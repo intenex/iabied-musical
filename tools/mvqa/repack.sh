@@ -96,6 +96,13 @@ rev_of_master() { # master slug: the rev packaged from it (the ledger, else the 
   [ -n "$r" ] || r=$(awk -F'\t' -v i="$2" '$1==i{print $3}' "$(dirname "$1")/revs.tsv" 2>/dev/null)
   echo "$r"
 }
+master_was_rev() { # master slug rev: was this rev packaged from this master?
+  local f
+  for f in "$R/out/release/mv/packs.tsv" "$LEDGER"; do
+    [ -s "$f" ] && awk -F'\t' -v i="$2" -v c="${LANG_CUT:-en}" -v m="$1" -v r="$3" '$1==i && $2==c && $3==r && ($4==m || $5==m){f=1} END{exit !f}' "$f" && return 0
+  done
+  [ -z "$LANG_CUT" ] && awk -F'\t' -v i="$2" -v r="$3" '$1==i && $3==r{f=1} END{exit !f}' "$(dirname "$1")/revs.tsv" 2>/dev/null
+}
 try_patch() { # slug rev landscape portrait: 0 = the rev is made by re-encoding only the touched segments
   local id=$1 rev=$2 l=$3 p=$4 bl bp ol op live d="$SITE/$(sub $1)/$2"
   [ -z "${FULL:-}" ] || return 1
@@ -112,6 +119,27 @@ try_patch() { # slug rev landscape portrait: 0 = the rev is made by re-encoding 
   fi
   log "note $id: HLS patch fell back to a full pack: $(grep -m1 -E 'FALLBACK|Traceback' "$STATE/logs/hlspatch-$id.log" | cut -c1-200)"
   return 1
+}
+fallback_one() { # slug master scale tag WxH
+  local id=$1 m=$2 sc=$3 tag=$4 wh=$5 o="$STATE/fallback/$1-$4.mp4" live="$R/public/films/$1-$4.mp4"
+  [ -s "$o" ] && return 0
+  # the live fallback fits only if this master, or the master it was patched from, is the live rev's
+  if [ -z "${FULL:-}" ] && [ -s "$live" ] && master_was_rev "$(base_of "$m" "$id" "$wh")" "$id" "$(awk -v i="$id" '$1==i{print $2}' "$STATE/revs.tsv")"; then
+    # an untouched aspect keeps its live fallback; a patched one is spliced
+    if [ ! -s "$m.patch.json" ]; then
+      cp -c "$live" "$o" 2>/dev/null || cp "$live" "$o"; log "ok fallback $id-$tag unchanged"; return 0
+    fi
+    if python3 "$HERE/tools/mvqa/fallbackpatch.py" --old "$live" --master "$m" --scale "$sc" --out "$o" > "$STATE/logs/fbpatch-$id-$tag.log" 2>&1; then
+      log "$(tail -1 "$STATE/logs/fbpatch-$id-$tag.log" | cut -d' ' -f2-)"; return 0
+    fi
+    log "note fallback $id-$tag: a full encode: $(grep -m1 FALLBACK "$STATE/logs/fbpatch-$id-$tag.log" | cut -c10-200)"
+  fi
+  # (two-pass x264 picks each file's own pic_init_qp; stitchable fixes it, so the next patch can splice this fallback)
+  (cd "$STATE/logs" && ffmpeg -nostdin -v error -y -i "$m" -vf "scale=$sc" -sws_flags lanczos -c:v libx264 -preset slow -x264-params stitchable=1 -b:v 1250k \
+      -pass 1 -passlogfile "pass-$id-$tag" -an -f mp4 /dev/null && \
+    ffmpeg -nostdin -v error -y -i "$m" -vf "scale=$sc" -sws_flags lanczos -c:v libx264 -preset slow -x264-params stitchable=1 -b:v 1250k -maxrate 2500k \
+      -bufsize 5000k -pass 2 -passlogfile "pass-$id-$tag" -c:a aac -b:a 128k -movflags +faststart "$o.tmp.mp4") \
+    && mv "$o.tmp.mp4" "$o" && rm -f "$STATE/logs/pass-$id-$tag"* && log "ok fallback $id-$tag" || { log "FAIL fallback $id-$tag"; return 1; }
 }
 pack_film() { # slug rev
   local id=$1 rev=$2 d="$SITE/$(sub $1)/$2" l p t0=$(date +%s)
@@ -138,29 +166,13 @@ pack_film() { # slug rev
   log "ok checked $id/$rev: $chk"
   [ -s "$SITE/_headers" ] || cp "$REAL_SITE/_headers" "$SITE/_headers" 2>/dev/null
   [ "$FALLBACKS" = 1 ] && [ -z "$LANG_CUT" ] || return 0
-  for a in "$l 1280:720 720p" "$p 720:1280 720x1280"; do
-    set -- $a
-    local o="$STATE/fallback/$id-$3.mp4" live="$R/public/films/$id-$3.mp4"
-    [ -s "$o" ] && continue
-    # the live fallback fits only if this master, or the master it was patched from, is the live rev's
-    local wh=1920x1080; [ "$1" = "$p" ] && wh=1080x1920
-    if [ -z "${FULL:-}" ] && [ -s "$live" ] && [ "$(rev_of_master "$(base_of "$1" "$id" $wh)" "$id")" = "$(awk -v i="$id" '$1==i{print $2}' "$STATE/revs.tsv")" ]; then
-      # an untouched aspect keeps its live fallback; a patched one is spliced
-      if [ ! -s "$1.patch.json" ]; then
-        cp -c "$live" "$o" 2>/dev/null || cp "$live" "$o"; log "ok fallback $id-$3 unchanged"; continue
-      fi
-      if python3 "$HERE/tools/mvqa/fallbackpatch.py" --old "$live" --master "$1" --scale "$2" --out "$o" > "$STATE/logs/fbpatch-$id-$3.log" 2>&1; then
-        log "$(tail -1 "$STATE/logs/fbpatch-$id-$3.log" | cut -d' ' -f2-)"; continue
-      fi
-      log "note fallback $id-$3: a full encode: $(grep -m1 FALLBACK "$STATE/logs/fbpatch-$id-$3.log" | cut -c10-200)"
-    fi
-    # (two-pass x264 picks each file's own pic_init_qp; stitchable fixes it, so the next patch can splice this fallback)
-    (cd "$STATE/logs" && ffmpeg -nostdin -v error -y -i "$1" -vf "scale=$2" -sws_flags lanczos -c:v libx264 -preset slow -x264-params stitchable=1 -b:v 1250k \
-        -pass 1 -passlogfile "pass-$id-$3" -an -f mp4 /dev/null && \
-      ffmpeg -nostdin -v error -y -i "$1" -vf "scale=$2" -sws_flags lanczos -c:v libx264 -preset slow -x264-params stitchable=1 -b:v 1250k -maxrate 2500k \
-        -bufsize 5000k -pass 2 -passlogfile "pass-$id-$3" -c:a aac -b:a 128k -movflags +faststart "$o.tmp.mp4") \
-      && mv "$o.tmp.mp4" "$o" && rm -f "$STATE/logs/pass-$id-$3"* && log "ok fallback $id-$3" || { log "FAIL fallback $id-$3"; return 1; }
-  done
+  # the two aspects at once
+  fallback_one "$id" "$l" 1280:720 720p 1920x1080 &
+  local f1=$!
+  fallback_one "$id" "$p" 720:1280 720x1280 1080x1920 &
+  local f2=$!
+  wait $f1 || return 1
+  wait $f2 || return 1
 }
 
 for id in "$@"; do

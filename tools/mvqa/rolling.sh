@@ -35,7 +35,8 @@ say() { echo "$(date -u +%H:%M:%S) $*" >> "$LOG"; }
 alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
 
 job() { # line nn sha lang: one film in one language, start to finish
-  local line=$1 nn=$2 sha=$3 lang=$4 key=$1-$4 tag="$2 $4" list=$ST/$1-$4.list sha8 full id base rf= old
+  local line=$1 nn sha=$3 lang=$4 key=$1-$4 tag="$2 $4" list=$ST/$1-$4.list sha8 id base rf= old
+  nn=$(printf '%02d' "$((10#$2))")
   sha8=$(git -C "$R" rev-parse "$sha" 2>/dev/null | cut -c1-8)
   [ -n "$sha8" ] || { git -C "$R" fetch -q origin; sha8=$(git -C "$R" rev-parse "$sha" 2>/dev/null | cut -c1-8); }
   [ -n "$sha8" ] || { echo "$(date -u +%H:%M:%S) [$tag] FAIL no such commit: $sha" >> "$LOG"; touch "$ST/$key.failed"; return; }
@@ -58,8 +59,9 @@ job() { # line nn sha lang: one film in one language, start to finish
   # after a restart its release may still be running in its own session: wait for it, then look at how it ended
   while alive "$out/release.pid"; do sleep 15; done
   ( [ "$lang" = en ] || export LANG_CUT=$lang
-    export NAME=j$line TAG="$tag" ROLLING_LOG="$LOG" PORT=$((5600 + line % 100 * 3 + $([ "$lang" = en ] && echo 0 || ([ "$lang" = ja ] && echo 1 || echo 2)))) \
-      WT=$R/out/wt-rolling-$line-$lang WORKERS PASSES JOBS=2
+    # (a dry run never shares a port or a worktree with a real daemon: its cleanup would take them away)
+    export NAME=j$line TAG="$tag" ROLLING_LOG="$LOG" PORT=$(($([ -n "${DRY:-}" ] && echo 5900 || echo 5600) + line % 100 * 3 + $([ "$lang" = en ] && echo 0 || ([ "$lang" = ja ] && echo 1 || echo 2)))) \
+      WT=$R/out/wt-rolling-${DRY:+dry-}$line-$lang WORKERS PASSES JOBS=2
     exec bash "$HERE/tools/mvqa/patchrelease.sh" "$sha" "$list" ) > "$ST/$key.out" 2>&1 < /dev/null
   if [ -f "$out/release.log" ] && tail -3 "$out/release.log" | grep -q ' done:'; then
     echo "$(date -u +%H:%M:%S) [$tag] done job $line: $(cat "$out/revs.tsv" 2>/dev/null | awk '{print $1, $3}' | tr '\n' ' ')" >> "$LOG"

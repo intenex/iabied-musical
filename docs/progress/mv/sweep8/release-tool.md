@@ -3,7 +3,7 @@
 A full release renders 38 masters (about 4.6 h on 3 lanes), re-encodes every film at every rung and re-uploads it all. With three languages that's 114 masters. These tools make a fix cost what the fix touches. Branch `mv8-release`.
 
 ## RESUME HERE
-See "State" at the end.
+The tools were merged to main and the director started the real daemon at 16:48 UTC on 2026-11-06 (`out/queue/rolling.log`). Branch `mv8-release` holds three later small commits. Patches, HLS patches, fallback splices and the rolling daemon are proven in dry runs on real masters. When this was written, the last stretch had not yet run for real: `wrangler` deploy from these scripts, the push to main and `show-release.sh site` from the clean worktree (the commit and the site's vite build were rehearsed, not the push or `vercel deploy`). The daemon's first job is their first test, so read its log when it gets there. The 9:16 aspect was only proven through the patches of Nos. 01, 12 and 15, not surveyed.
 
 ## The tools (all in `tools/mvqa/`)
 
@@ -37,6 +37,8 @@ bash tools/mvqa/rolling.sh status
 - Each job runs `patchrelease.sh`: render or patch, checks, packaging (encoders niced), then, holding one deploy lock across all jobs, archive, deploy, 200s, catalog or `film-revs.json` from a clean worktree (`out/wt-rolling-commit`), push with retries, site deploy, live check.
 - Lines in `out/queue/rolling.log`, tagged `[NN lang]`, start `ok`, `note`, `CHECK`, `FAIL` or `done`. A job that fails its passes (`PASSES`, default 3; a stalled pass is killed after `STALE_MIN`, default 90) logs `FAIL` and the queue moves on. To retry one: `rm out/queue/rolling.state/<line>-<lang>.failed`.
 - Restarts: every step is resumable. After a crash or reboot, `start` picks every job up where it was. It doesn't start itself after a reboot: that would need a login item, which is the user's to add.
+
+One slip to know about: the first rolling dry run shared a port and a worktree name with the real daemon's job 2 (No. 13 at b14cc662), and its cleanup at 16:58 UTC killed that job's vite server and removed its worktree mid-render. The render finished on the pages it had loaded, with no failed asset loads in its logs, and a drift check of its 16:9 master against the code found nothing beyond noise across 238 samples (the 9:16 check wasn't finished). A dry run now has its own ports and worktree names.
 
 ## How to use them
 
@@ -110,7 +112,7 @@ Under this crew's load (300 to 900), a full `render/hls.sh` pack ran 8 to 15 tim
 | 3 rungs, one process per rung | 415, 457 |
 | 4 rungs, one process | 607 |
 
-So one process per rung gains nothing (the mean is the same within noise, and each process decodes the film again), and it isn't used. The two aspects now encode in parallel, which helps only when the machine has room. At 15 times real time, a 230 s film-aspect is about an hour: the 4,334 s of all 19 films, in both aspects, is a job to start when the crew has finished.
+So one process per rung gains nothing (the mean is the same within noise, and each process decodes the film again), and it isn't used. The two aspects now encode in parallel, which helps only when the machine has room: a whole 178 s film, both aspects at 3 rungs, took 1,902 s at load 400 to 600. The 4,334 s of all 19 films, in both aspects, is a job for when the crew has finished.
 
 The real bottleneck is upload. The Mac's uplink has measured 80 to 250 KB/s, and a new encode changes every segment's bytes. `hlspatch.py` fixes both:
 
@@ -127,20 +129,39 @@ hls.js in Chrome for Testing (`hlsplay.mts`) plays across the seams of the patch
 
 A lesson kept in the code: the first version went through a lossless FFV1 intermediate, which turned the masters' full range into limited. The SPS check caught it. The copy of `hls.sh` now reads the master directly.
 
-**The fallbacks.** Two-pass x264 picks each file's own `pic_init_qp`, so the live 720p fallbacks can't be spliced: their first patch is a full two-pass encode. `repack.sh` now encodes them with `stitchable=1`, so a film's later patches splice in about a minute. An untouched aspect keeps its live fallback, and so does a ladder-only rev.
+**The fallbacks.** Two-pass x264 picks each file's own `pic_init_qp`, so the live 720p fallbacks can't be spliced: their first patch is a full two-pass encode, about 18 minutes per aspect under load. `repack.sh` now encodes them with `stitchable=1`, so a film's later patches splice: on a 40 s test clip, 373 of 1,202 frames in 65 s, with the rest byte-identical. An untouched aspect keeps its live fallback, and so does a ladder-only rev.
+
+**ffmpeg 9's concat.** Its demuxer converts H.264 to Annex B by default, and that adds the parameter sets to the keyframes of files ffmpeg 9 encoded. Patched packets aren't then the old ones. `patchfilm.py` and `fallbackpatch.py` pass `-auto_convert 0`. A patch on top of a patched master is proven: No. 05, 5,225 of 5,225 packets byte-identical.
 
 ## Determinism
 
-The drift check's metric: frames shrunk to 1/8 size by area average, which cancels the encoder's zero-mean noise, then compared per tile in R, G and B. Render workers now warm up, because frames aren't always a pure function of time.
+The drift check's metric: frames shrunk to 1/8 size by area average, which cancels the encoder's zero-mean noise, then compared per tile in R, G and B. A frame differs if 2 or more tiles moved 32 or more (0-255), or the whole frame's brightness shifted 3 or more.
 
-| Kind | Film and time | What happens |
+Frames aren't always a pure function of time. The survey sampled all 19 films at 16:9 against the code at 9b67c96d, 3,938 samples, every 4 s and both sides of every shot cut. Nos. 03 and 11 have masters from older commits, and that didn't matter.
+
+| Result | Films |
+|---|---|
+| Identical beyond noise (worst tile 13 to 35), at any jump | 01, 06, 07, 08, 11, 12, 15, 16, 17, 18, 19 |
+| A few samples differ when reached by a jump, and match with the history below | 03 (67.8, 137.6, 197.1 s), 04 (56.6 s), 05 (21.9, 108 s), 09 (53.7, 106.3 s), 10 (168, 168.7 s), 14 (87.8 s) |
+| A whole shot depends on what ran before it | 02, 05, 13 |
+
+The three that need fixing, if a builder is in those files anyway:
+
+| Film and time | What happens | Likely cause |
 |---|---|---|
-| Depends on the frame before | No. 02 pre-chorus, 56.8-68.8 s | The first frame after a jump has a wrong camera; the next frames match the master. |
-| Depends on sections long before | No. 05 ch2 opening, about 77.9-78.7 s | A floor glow appears unless the page has visited an earlier section. Starting at 63 s isn't enough; starting at 45 s, about where the master's worker began, matches. |
+| No. 02 pre-chorus, 56.8-68.8 s | The first frame after a jump has a wrong camera; the next frames match the master. | `cardCam` reads a card pose left by the previous frame (not confirmed). |
+| No. 05 ch2 opening, 77.9-78.7 s | A floor glow appears unless the page has visited an earlier section. Starting at 63 s isn't enough; starting at 45 s, about where the master's worker began, matches. | Not found. |
+| No. 13 twine, 70.3-76 s | Coarse or fine stripes. A straight run from the worker's start matches; one frame every 6 doesn't. | `this.curve.getLength()` in `v2-cord.ts` caches the arc length of the curve's first pose (`curve.points = pts` doesn't invalidate it), so the first visible frame sets the stripes for the shot. |
 
-So a patch replays the history its master's worker had: one frame a second from where that worker started, then the two frames before the range. That costs at most about 75 frames per worker.
+No. 14 at 87.8 s also needs a straight run. So the look of those shots can depend on where a release's 4 workers happen to start.
 
-This also means a release's look can depend on where its 4 workers happen to start, which is worth fixing in the two films above.
+What the tools do about it:
+- **Every render worker** renders the two frames before its first (`render.ts --warm 2`).
+- **A patch replays the history its master's worker had:** one frame a second from where that worker started (at most about 75 frames per worker).
+- **A patch checks its own margins:** rounding out to keyframes renders frames nobody asked to change. If any of those differ from the master, it renders again after a straight run from the worker's start. What still differs is logged as `CHECK`: the code changed it.
+- **The drift check retests** flagged samples the same way, sparse then straight (a straight run only if 20 or fewer are left), before calling them changes.
+
+A frame inside the asked range with no margin to show it could still carry a history error unseen. That's the remaining gap.
 
 Proof: each of these patches re-rendered its frames from 9b67c96d, the commit the masters came from, and the patched frames came back unchanged beyond encoder noise.
 
@@ -150,3 +171,14 @@ Proof: each of these patches re-rendered its frames from 9b67c96d, the commit th
 | No. 12, 9:16 | 516 of 9,096 | 8,580/8,580 | 8,580/8,580 (whole film) | 26 |
 | No. 05, 16:9, over the glow shot | 239 of 5,335 | 5,096/5,096 | 175/175 (around the splices) | 25 |
 | No. 02, 16:9, over a worker seam and into the pre-chorus | 288 of 6,294 | 6,006/6,006 | 168/168 (around the splices) | 23 |
+| No. 13, 16:9, the twine, after a straight replay | 136 of 5,399 | 5,263/5,263 | 148/148 (around the splices) | 37 |
+| No. 05 again, on that patched master | 110 of 5,335 | 5,225/5,225 | 214/214 (around the splices) | 16 |
+
+Sensitivity, tested with deliberate edits to No. 01 in a worktree, then reverted:
+- A lyric moved 5 px: caught, worst tile 141 across 347 tiles.
+- A 3% exposure lift in a dark section: not caught at the final thresholds. Most samples moved less than noise, about 0.3 of a level.
+- One extra letter in the tiny, faint slate text: not caught (worst tile 18, noise reaches 30). Scales of 1/4 and 1/2 don't help, because the noise rises with the signal.
+
+So the drift check guards against real under-reporting, not the smallest edits.
+
+No. 02: the English masters were rendered without `spp=3`. `releasesome.sh` passes no `--q`, though its EDIT.md says `spp=3` for a render by hand, and frames at default samples match the masters. A language's No. 02 uses `&spp=3` (`langrelease.sh`), and `patchrelease.sh` follows both.
