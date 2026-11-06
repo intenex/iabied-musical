@@ -47,7 +47,7 @@ const TINT_SLIDE = 0.35;
 const RED_START = 0.5;
 const BLACK_CREPT = 0.42;
 /** the knob: he starts reaching this long before "make" and lets go this long after "scene" */
-const REACH_LEAD = 0.7;
+const REACH_LEAD = 0.85;
 const REACH_HOLD = 0.8;
 /** (r2) the hand lets go over this long (s; r1 0.35: the arm dropped away in a fling), and the paths' bow through their
  *  middles (world m): reaching in, out from the wall (never up across the dial); letting go, down and out to his side */
@@ -63,9 +63,15 @@ const REACH_SWAY = 0.05;
  * (16:9 / 9:16), the aim between his face (0) and the dial (1), the ease toward the dial and the push as he turns
  * it, when that lands (s after "scene"), the aperture
  */
+/** (sweep 8) the lamp by the lens in his close shots (b-parlour `lights.obie`, candela-ish): the key's shadow under his nose
+ *  met his lip and read as a toothbrush moustache */
+const OBIE: Partial<Record<string, number>> = { knob: 2.4, mcu: 2.6, whisper: 2.0 };
 /** (sweep 8) where he stands for the knob shot (a cut's cheat, from his CROONER mark): further along the room from the barometer
  *  and nearer the wall, so his arm reaches out to his side, seen whole. From the mark it ran straight at the wall, away
  *  from the lens, and the camera saw his upper arm end-on: a ball on his shoulder. `yaw`: he turns a little to the dial */
+/** where his elbow points on the reach (world): out and low, so the forearm runs on to the wrist and the hand continues it. With the
+ *  rest pose's pole (behind him) the forearm came forward at the lens, and the cuff's end showed as a white ball */
+const KNOB_POLE = new THREE.Vector3(0.55, -0.75, 0.35);
 const KNOB_STAND = { pos: new THREE.Vector3(0.1, 0, -1.3), yaw: 0.18 };
 const KNOB_CAM = new THREE.Vector3(1.12, 1.6, -0.08);
 const KNOB_CAM_P = new THREE.Vector3(1.05, 1.62, 0.8);
@@ -222,7 +228,7 @@ const section: CinemaSection = {
       pos: shot.id === 'knob' ? KNOB_STAND.pos : CROONER,
       yaw: shot.id === 'knob' ? KNOB_STAND.yaw : 0,
       arms: armsFor(t),
-      ik: ikL ? { L: ikL, wL: reach, fingL: fing, palmL: palm } : undefined,
+      ik: ikL ? { L: ikL, wL: reach, fingL: fing, palmL: palm, poleL: KNOB_POLE } : undefined,
       mega,
       megaRev,
       // (r2: no metronome bob on the beat; the head performs the words itself, al-people › PERFORM)
@@ -341,6 +347,8 @@ const section: CinemaSection = {
         break;
       }
     }
+    K.P.lights.obie.position.copy(cin.camera.position).add(V(0, 0.08, 0));
+    K.P.lights.obie.intensity = OBIE[shot.id] ?? 0;
     K.film.look(cin, sub, {
       tint: 'amber',
       tintAmt,

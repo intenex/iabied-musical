@@ -84,7 +84,12 @@ const GAUGE_CAM = { d: 1.5, dP: 1.6, x: 0.155, y: -0.04, fov: 17, fovP: 23.4, pu
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands") */
 const TOLL_AFTER = 0.45;
 /** S3 the pipette insert: the camera's distance (16:9 / 9:16), how far above the cup it aims (m), the lens (16:9) */
-const PIPETTE_CAM = { d: 1.32, dP: 1.55, up: 0.17, upP: 0.12, fov: 38 };
+/** (sweep 8) tighter and lower (d 1.32 → 0.98, up 0.17 → 0.1): the insert is the hand, the pipette and the cup; at r1's width his head
+ *  stood in the top of the frame with his raised hand in front of his eye */
+/** (sweep 8) he stands to the side of the engine, turned to it, reaching the pipette out in front of him: from behind it his raised
+ *  hand was in front of his eye */
+const PIPETTE_STAND = { x: -0.46, z: -0.42, yaw: 0.62 };
+const PIPETTE_CAM = { d: 0.98, dP: 1.2, up: 0.1, upP: 0.07, fov: 38 };
 /** the toll card keeps this fraction of the frame's height clear at the bottom for the read-along: the line change
  *  under it ("…proven, see?" → "So he washed his hands…") briefly stacks four lyric lines (r1's 0.22 let them
  *  cover the card's last line for a third of a second) */
@@ -353,7 +358,7 @@ const section: CinemaSection = {
     // Midgley: at the bench (door, pipette at the engine, the smile), at the basin (the stunt)
     const atBasin = s === 'basin' || s === 'safe';
     const atEngine = s === 'pipette';
-    const mPos = atBasin ? new THREE.Vector3(LAB.basin.x, 0, LAB.basin.z - 0.42) : atEngine ? new THREE.Vector3(LAB.engine.x - 0.2, 0, LAB.engine.z - 0.5) : LAB.midgley.clone();
+    const mPos = atBasin ? new THREE.Vector3(LAB.basin.x, 0, LAB.basin.z - 0.42) : atEngine ? new THREE.Vector3(LAB.engine.x + PIPETTE_STAND.x, 0, LAB.engine.z + PIPETTE_STAND.z) : LAB.midgley.clone();
     const mWorld = (v: THREE.Vector3) => lab.group.localToWorld(v.clone());
     let ik: IkTargets | undefined = undefined;
     let washOut = 0;
@@ -400,7 +405,7 @@ const section: CinemaSection = {
     }
     midgley.update(t, {
       pos: mPos,
-      yaw: atEngine ? 0.2 : 0,
+      yaw: atEngine ? PIPETTE_STAND.yaw : 0,
       film: true,
       frameT: ft,
       arms: atBasin ? (washOut > 0 ? { wash: 1 - washOut, shrug: washOut } : 'wash') : armsAt(ftN, [[0, 'rest'], [T.notion, 'rest']]),

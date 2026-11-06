@@ -366,6 +366,15 @@ export function bottle(cx: number, cy: number, s = 1): Stroke[] {
     { pts: [[-0.11, -0.28], [0.11, -0.28], [0.11, -0.04], [-0.11, -0.04], [-0.11, -0.28]], closed: true },
     line([0, -0.23], [0, -0.09]),
     line([-0.07, -0.16], [0.07, -0.16]),
+    // (sweep 8) the medicine's level and its bubbles, the label's inner rule, the cork's grain, a glint down the glass
+    curve([[-0.165, -0.02], [-0.08, -0.005], [0.0, -0.018], [0.08, -0.003], [0.163, -0.02]], 5),
+    circle(-0.08, 0.0 - 0.34, 0.014, 8),
+    circle(0.06, -0.37, 0.011, 8),
+    circle(0.09, -0.33, 0.007, 6),
+    { pts: [[-0.095, -0.265], [0.095, -0.265], [0.095, -0.055], [-0.095, -0.055], [-0.095, -0.265]], closed: true, w: 0.6 },
+    { pts: [[-0.03, 0.215], [-0.03, 0.27]], w: 0.6 },
+    { pts: [[0.02, 0.21], [0.02, 0.265]], w: 0.6 },
+    { pts: [[0.135, 0.0], [0.145, -0.2]], w: 0.62 },
   ];
   return xf(S, { x: cx, y: cy, s });
 }
@@ -400,6 +409,16 @@ export function rocket(cx: number, cy: number, s = 1, r = 0, trail = 1): Stroke[
     line([-0.07, -0.1], [-0.15, -0.26], [-0.07, -0.22]),
     line([0.07, -0.1], [0.15, -0.26], [0.07, -0.22]),
     line([0, -0.22], [0, -0.29]),
+    // (sweep 8) the nose's band, a row of rivets, a little face looking out of the porthole (the dream has people in it), the flame
+    curve([[-0.058, 0.17], [0, 0.185], [0.058, 0.17]], 4),
+    curve([[-0.075, -0.1], [0, -0.085], [0.075, -0.1]], 4),
+    ...[-0.05, -0.025, 0, 0.025, 0.05].map((x) => circle(x, -0.135, 0.004, 5)),
+    circle(0, 0.06, 0.04, 14),
+    circle(-0.01, 0.068, 0.0035, 5),
+    circle(0.011, 0.068, 0.0035, 5),
+    circle(0, 0.056, 0.012, 7, Math.PI * 1.15, Math.PI * 1.85),
+    curve([[-0.045, -0.24], [-0.03, -0.34], [0, -0.41], [0.03, -0.34], [0.045, -0.24]], 5),
+    curve([[-0.02, -0.24], [0, -0.33], [0.02, -0.24]], 4),
   ];
   const T: Stroke[] = [];
   for (let k = 0; k < 6 * trail; k++) T.push(circle((k % 2 ? 1 : -1) * 0.02 * k, -0.34 - k * 0.1, 0.03 + k * 0.012, 12));
@@ -431,6 +450,26 @@ export function galaxy(cx: number, cy: number, R: number, k: number, spin = 0): 
     const w = 0.05 + 0.03 * ((i * 0.53) % 1);
     S.push(line([x - w, y], [x - w, y + 0.03], [x - w * 0.5, y + 0.03], [x - w * 0.5, y + 0.06], [x, y + 0.06], [x, y + 0.035], [x + w * 0.6, y + 0.035], [x + w * 0.6, y + 0.02], [x + w, y + 0.02], [x + w, y]));
     S.push(circle(x - w * 0.25, y + 0.06, 0.015, 8, 0, Math.PI));
+    // (sweep 8) lit windows
+    S.push({ pts: [[x - w * 0.8, y + 0.012], [x - w * 0.6, y + 0.012]], w: 0.6 }, { pts: [[x - w * 0.2, y + 0.03], [x, y + 0.03]], w: 0.6 }, { pts: [[x + w * 0.2, y + 0.012], [x + w * 0.5, y + 0.012]], w: 0.6 });
+  }
+  // (sweep 8) stardust along the arms, and what else a dream like this holds: two ringed planets and a comet, drawn on with the cities
+  for (let arm = 0; arm < 2; arm++)
+    for (let i = 0; i < 26; i++) {
+      const u = 0.1 + 0.88 * (i / 26);
+      const a = spin + arm * Math.PI + u * Math.PI * 2.4 + 0.11 * Math.sin(i * 2.3);
+      const rr = R * (0.12 + 0.88 * u) * (1 + 0.06 * Math.sin(i * 5.1));
+      if (i / 26 < k + 0.4) S.push(circle(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.6, 0.0035 + 0.003 * (i % 3), 5));
+    }
+  if (k > 0.2) {
+    const pl = Math.min(1, (k - 0.2) / 0.5);
+    for (const [px, py, pr] of [[cx - R * 0.72, cy + R * 0.42, 0.07], [cx + R * 0.82, cy - R * 0.2, 0.05]] as [number, number, number][]) {
+      S.push(circle(px, py, pr * pl, 18));
+      S.push(circle(px, py, pr * 1.75 * pl, 22, -0.3, Math.PI * 1.1, pr * 0.42 * pl));
+      S.push({ pts: [[px - pr * 0.6 * pl, py + pr * 0.25 * pl], [px + pr * 0.6 * pl, py + pr * 0.32 * pl]], w: 0.6 });
+    }
+    const hx = cx + R * 0.55, hy = cy + R * 0.48;
+    S.push(circle(hx, hy, 0.022 * pl, 10), line([hx + 0.02 * pl, hy + 0.012 * pl], [hx + 0.2 * pl, hy + 0.09 * pl]), line([hx + 0.02 * pl, hy - 0.004 * pl], [hx + 0.17 * pl, hy + 0.04 * pl]));
   }
   return S;
 }

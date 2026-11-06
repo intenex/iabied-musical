@@ -718,7 +718,8 @@ function armsSculpt(T: Tagged, b: BodySpec) {
       // the sleeve's hem: a stitched line round it, the buttons up the back seam, the shirt cuff (or a glove's
       // gauntlet) a little inside it, a cufflink
       T.sub(placed(torus([0, 0, 0], 0.0398 * W * slim, 0.0016), [x, hem + 0.02, z + 0.001], new THREE.Euler()), 0.0018);
-      T.add(cone([x, hem + 0.006, z + 0.002], [x, yw + 0.012, z + 0.003], 0.0325 * slim, 0.03 * slim), fo, 0.002, R.shirt);
+      // (cut flat: a round end read as a white ball when the forearm came toward the lens)
+      T.add(cut(cone([x, hem + 0.006, z + 0.002], [x, yw - 0.004, z + 0.003], 0.0325 * slim, 0.03 * slim), [x, yw + 0.012, 0], [0, -1, 0], 0.0012), fo, 0.002, R.shirt);
       if (!b.skirt) {
         for (let i = 0; i < 3; i++) T.add(sphere([x + s * 0.03 * W, hem + 0.022 + i * 0.019, z - 0.022], 0.0036), fo, 0.001, R.extra);
         T.add(sphere([x + s * 0.024, hem - 0.012, z + 0.028], 0.004), fo, 0.001, R.extra);
