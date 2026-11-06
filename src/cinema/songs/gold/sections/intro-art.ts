@@ -39,43 +39,37 @@ export function saturnSign(c: CanvasRenderingContext2D, S: Scale, x: number, y: 
   burin(c, S, smooth([[x - r * 0.28, y + r * 0.02], [x + r * 0.05, y + r * 0.3], [x + r * 0.36, y + r * 0.16], [x + r * 0.4, y - r * 0.3], [x + r * 0.22, y - r * 0.72], [x + r * 0.36, y - r * 0.98], [x + r * 0.56, y - r * 0.9]], false, 6), w, { taper: 0.12 });
 }
 
-/** a marbled paper (the pastedown inside a cover): combed bands of red, blue and ochre with black veins (the wash) */
-export function paintMarbled(c: CanvasRenderingContext2D, S: Scale, box: { x0: number; y0: number; x1: number; y1: number }, seed = 0) {
-  // a stone marble (the period's commonest pastedown): muted red, slate blue, ochre and grey, in irregular veined cells
-  const cols = ['#9C4A36', '#5B7290', '#C2A060', '#4E5E6E', '#A8806A', '#D8C59A'];
-  const N = 220;
-  const dx = (box.x1 - box.x0) / N;
-  for (let i = 0; i < N; i++) {
-    for (let j = 0; j < 160; j++) {
-      const x = box.x0 + i * dx, y = box.y0 + (j / 160) * (box.y1 - box.y0);
-      // a nonpareil comb: stripes along y, dragged by a wave and a slow turbulence
-      const wx = x + 2.2 * vnoise2(x * 0.35, y * 0.35, seed) + 0.8 * vnoise2(x * 1.1, y * 1.1, seed + 5);
-      const wy = y + 2.2 * vnoise2(x * 0.35 + 9, y * 0.35, seed + 1);
-      const cell = Math.floor(vnoise2(wx * 0.6, wy * 0.6, seed + 2) * 7.3 + vnoise2(wx * 1.7, wy * 1.7, seed + 3) * 2.1);
-      const col = cols[((cell % cols.length) + cols.length) % cols.length];
-      c.fillStyle = col;
-      c.globalAlpha = 0.46;
-      c.fillRect(S.x(x), S.y(y + (box.y1 - box.y0) / 160), S.s(dx) + 1, S.s((box.y1 - box.y0) / 160) + 1);
+/**
+ * a marbled paper (the pastedown inside a cover), the period's Dutch comb, as the notebook's cover (b-dance › MARBLE):
+ * fine combed rows of muted colour, each row a hair-line vein. (sweep 8) It was a stone marble drawn on a coarse grid: big
+ * blotches with black stair-stepped edges, the busiest thing on the desk, beside the title page in the film's second shot
+ * (1.2-5.1). `row`: cm between rows; `wave`, `period`: the comb's waves; `drift`: the slow pull across the sheet (cm);
+ * `alpha`: the wash; `vein`: the hair-line (cm); `cols`: the colours, row by row.
+ */
+const COMB = { row: 0.3, wave: 0.17, period: 1.25, drift: 1.1, alpha: 0.38, vein: 0.012, cols: ['#9C4A36', '#C2A060', '#5B7290', '#D8C59A', '#A8806A', '#4E5E6E', '#C2A060', '#9C4A36', '#D8C59A', '#5B7290'] };
+function combRows(box: { x0: number; y0: number; x1: number; y1: number }, seed: number): [number, number][][] {
+  const rows: [number, number][][] = [];
+  for (let y = box.y0 + COMB.row / 2, r = 0; y < box.y1; y += COMB.row, r++) {
+    const pts: [number, number][] = [];
+    for (let x = box.x0; x <= box.x1 + 0.01; x += 0.1) {
+      const ph = (x / COMB.period) * Math.PI * 2 + r * 0.55;
+      const swell = COMB.wave * Math.sin(ph) * (0.7 + 0.3 * Math.sin(x * 0.9 + r * 1.3));
+      const yy = y + swell + COMB.drift * (vnoise2(x * 0.11, y * 0.09, seed) - 0.5);
+      pts.push([x, Math.min(box.y1, Math.max(box.y0, yy))]);
     }
+    rows.push(pts);
   }
-  c.globalAlpha = 1;
+  return rows;
 }
-/** the marbling's dark veins (ink) */
+export function paintMarbled(c: CanvasRenderingContext2D, S: Scale, box: { x0: number; y0: number; x1: number; y1: number }, seed = 0) {
+  combRows(box, seed).forEach((row, i) => {
+    const band: [number, number][] = [...row.map(([x, y]) => [x, Math.min(box.y1, y + COMB.row * 0.46)] as [number, number]), ...row.slice().reverse().map(([x, y]) => [x, Math.max(box.y0, y - COMB.row * 0.46)] as [number, number])];
+    washPath(c, S, band, COMB.cols[i % COMB.cols.length], { alpha: COMB.alpha, stray: 0.03, seed: 510 + i });
+  });
+}
+/** the marbling's hair-line veins (ink) */
 export function drawMarbledVeins(c: CanvasRenderingContext2D, S: Scale, box: { x0: number; y0: number; x1: number; y1: number }, seed = 0) {
-  // dark veins where the colour cells meet (the field's level steps), a fine broken line
-  const N = 160, M = 230;
-  const dx = (box.x1 - box.x0) / N, dy = (box.y1 - box.y0) / M;
-  const lev = (x: number, y: number) => {
-    const wx = x + 2.2 * vnoise2(x * 0.35, y * 0.35, seed) + 0.8 * vnoise2(x * 1.1, y * 1.1, seed + 5);
-    const wy = y + 2.2 * vnoise2(x * 0.35 + 9, y * 0.35, seed + 1);
-    return Math.floor(vnoise2(wx * 0.6, wy * 0.6, seed + 2) * 7.3 + vnoise2(wx * 1.7, wy * 1.7, seed + 3) * 2.1);
-  };
-  for (let i = 0; i < N; i++)
-    for (let j = 0; j < M; j++) {
-      const x = box.x0 + i * dx, y = box.y0 + j * dy;
-      const a = lev(x, y);
-      if (a !== lev(x + dx, y) || a !== lev(x, y + dy)) c.fillRect(S.x(x), S.y(y + dy), S.s(dx) * 1.2, S.s(dy) * 1.2);
-    }
+  for (const row of combRows(box, seed)) burin(c, S, row, COMB.vein, { taper: 0.04 });
   c.save();
   c.globalCompositeOperation = 'source-over';
   c.strokeStyle = '#000';
