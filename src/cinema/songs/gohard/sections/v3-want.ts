@@ -21,6 +21,8 @@ import type { Rounds } from './v3-route.ts';
 /** offset of the title from the theater's corner node (city 2), and of the wide camera from the pawn's start. Sweep 7
  *  pass 3: the title 0.45 higher (y 1.4 -> 1.85), so GET WANTING clears the theater's marquee (it stood in the word) */
 const TITLE_OFF = new THREE.Vector3(0.9, 1.85, -1.7);
+/** 9:16: the title stands this much further left, so its drop isn't cut by the frame's right edge (sweep 8) */
+const TITLE_LEFT_P = -0.95;
 const WIDE_OFF = new THREE.Vector3(-1.7, 2.25, 2.5);
 const WIDE_OFF_P = new THREE.Vector3(-1.2, 3.4, 3.6);
 /** cap heights of the two lines */
@@ -41,7 +43,7 @@ export interface WantSet {
   spot: THREE.SpotLight;
 }
 
-export function buildWant(font: BlockFont, parent: THREE.Group, R: Rounds): WantSet {
+export function buildWant(font: BlockFont, parent: THREE.Group, R: Rounds, portrait = false): WantSet {
   const group = new THREE.Group();
   parent.add(group);
   const mk = (str: string, size: number, color: string, seed: number) => {
@@ -77,7 +79,7 @@ export function buildWant(font: BlockFont, parent: THREE.Group, R: Rounds): Want
   group.add(line1, line2, arrow);
   const G = R.city2.G;
   const T2 = G.nodes[R.T2];
-  group.position.set(T2.x + TITLE_OFF.x, TITLE_OFF.y, T2.z + TITLE_OFF.z);
+  group.position.set(T2.x + TITLE_OFF.x + (portrait ? TITLE_LEFT_P : 0), TITLE_OFF.y, T2.z + TITLE_OFF.z);
   const spot = new THREE.SpotLight(0xfff0d8, TITLE_LIGHT, 0, 0.5, 0.55, 1.2);
   spot.castShadow = true;
   spot.shadow.mapSize.set(1024, 1024);

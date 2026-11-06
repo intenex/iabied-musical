@@ -45,7 +45,8 @@ const NUM = {
   /** portrait, while racing: in front of the look point (negative = nearer the camera) */
   frontP: -1.6,
   rain: { x: -0.55, y: 0.18, w: 0.3 },
-  end: { x: 0.0, y: 0.32, w: 0.72 },
+  /** 16:9: BILLIONS lands where the count raced, left of the stack (sweep 8: it grew behind the stack, BILL...NS) */
+  end: { x: -0.55, y: 0.18, w: 0.3 },
   rainP: { x: 0.0, y: 0.62, w: 0.7 },
   endP: { x: 0.0, y: 0.42, w: 0.82 },
   /** as its own map unfolds over the pawn (from "now"), BILLIONS lifts into a headline above it, so the two never overlap */
@@ -54,6 +55,10 @@ const NUM = {
   /** the lift's timing after "now" (s), and how far BILLIONS dims while it passes the rising map */
   liftFrom: 0.0,
   liftTo: 0.4,
+  /** 16:9: its slide to the middle, after "now" (s), and how much of the height it takes before the slide */
+  slideFrom: 0.5,
+  slideTo: 0.86,
+  riseL: 0.78,
   liftDim: 0.45,
 };
 
@@ -321,11 +326,15 @@ export function poseNumber(S: StackSet, T: V3Times, t: number, text: string, por
   const b = portrait ? NUM.endP : NUM.end;
   const lift = smooth(seg(t, T.w.now + NUM.liftFrom, T.w.now + NUM.liftTo));
   const c = portrait ? NUM.liftP : NUM.lift;
-  const fx = a.x + (b.x - a.x) * settle + (c.x - b.x) * lift;
-  const fy = a.y + (b.y - a.y) * settle + (c.y - b.y) * lift;
+  // 16:9: it rises first, left of the stack and the pawn, waits for the unfolding map to pass down the frame, then
+  // slides to the middle and takes its last bit of height (under the slate's height until then)
+  const liftX = portrait ? lift : smooth(seg(t, T.w.now + NUM.slideFrom, T.w.now + NUM.slideTo));
+  const liftY = portrait ? lift : NUM.riseL * lift + (1 - NUM.riseL) * liftX;
+  const fx = a.x + (b.x - a.x) * settle + (c.x - b.x) * liftX;
+  const fy = a.y + (b.y - a.y) * settle + (c.y - b.y) * liftY;
   const wf = a.w + (b.w - a.w) * settle + (c.w - b.w) * lift;
   // dim while it passes the rising map (a uniform: no re-layout)
-  const dim = 1 - NUM.liftDim * Math.sin(Math.PI * lift);
+  const dim = portrait ? 1 - NUM.liftDim * Math.sin(Math.PI * lift) : 1;
   (S.number as unknown as { color: THREE.Color }).color = new THREE.Color(PAL.mustard).multiplyScalar(dim);
   void f;
   S.number.position.copy(cam.pos).addScaledVector(fwd, D).addScaledVector(right, fx * halfW).addScaledVector(up, fy * halfH);
@@ -336,8 +345,10 @@ export function poseNumber(S: StackSet, T: V3Times, t: number, text: string, por
   // while it races it stands clear of the stack but behind the table's horizon: draw it over the set;
   // once it settles behind the pawn it is depth-tested again (the pawn and its map stand in front)
   const m = S.number.material as THREE.Material;
-  m.depthTest = settle > 0.5;
-  S.number.renderOrder = settle > 0.5 ? 0 : 10;
+  // (16:9: the pawn's map rises under it from the word's middle: depth-tested only once it stands in the headline)
+  const tested = portrait ? settle > 0.5 : liftX > 0.98;
+  m.depthTest = tested;
+  S.number.renderOrder = tested ? 0 : 10;
 }
 
 /** camera: rises with the stack, then pushes in on the pawn and its map */

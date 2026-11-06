@@ -82,6 +82,9 @@ const RADIUS = 46;
 const HOLE = { x: CW / 2, y: CH - 92, r: 34 };
 /** the 'def' face's definition size (canvas px; the card is 2100 wide) */
 const DEF_PX = 118;
+/** where the stamp lands on the card (card units) and its size: on the empty ruled lower right, clear of the definition
+ *  (sweep 8: across the middle it printed over "whatever's in the way") */
+export const STAMP_ON_CARD = { x: 0.39, y: -0.42, k: 0.8 };
 /** the 'use' face's tick boxes (canvas px, centre) */
 const TICK_ROWS = [0, 1, 2, 3].map((i) => ({ x: 236, y: 640 + i * 132 }));
 
@@ -526,9 +529,9 @@ export class DictCard {
       tm.position.z = 0.002;
     }
     // the stamp's impression
-    this.stampMat = new THREE.MeshBasicMaterial({ map: tex(stampArt()), color: new THREE.Color(0.78, 0.07, 0.05), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
-    this.stampMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3 * (420 / 1500)), this.stampMat);
-    this.stampMesh.position.set(0.08, -0.08, 0.003);
+    this.stampMat = new THREE.MeshBasicMaterial({ map: tex(stampArt()), color: new THREE.Color(0.62, 0.035, 0.025), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+    this.stampMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.3 * STAMP_ON_CARD.k, 2.3 * STAMP_ON_CARD.k * (420 / 1500)), this.stampMat);
+    this.stampMesh.position.set(STAMP_ON_CARD.x, STAMP_ON_CARD.y, 0.003);
     this.stampMesh.rotation.z = 0.11;
     // the stamp block: turned wooden handle on a block with red rubber
     this.block = new THREE.Group();

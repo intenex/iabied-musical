@@ -495,7 +495,8 @@ const PROF_SPECS: PartSpec[] = [
   { id: 'armU', mat: 'tweed', z: 1.4, parent: 'torso', pivot: [-1.7, 110], d: 'M -6.4 112 C -7.2 102 -6.6 93 -5.6 85 C -4.8 82 0.6 82 1.4 85 C 2.4 93 3.2 102 3 112 C 1.8 115.6 -5.2 115.6 -6.4 112 Z' },
   { id: 'armL', mat: 'tweed', z: 1.6, parent: 'armU', pivot: [-2, 86], d: 'M -5.6 87 C -5 79 -4.6 72 -4 66 L 1.6 66 C 1.4 72 1.6 79 1.6 87 C 0.4 89.4 -4.6 89.4 -5.6 87 Z' },
   { id: 'cuff', mat: 'cream', z: 1.8, parent: 'armL', d: 'M -4.4 67.8 L 1.9 67.8 L 1.7 64.4 L -4.0 64.4 Z', thick: 0.2 },
-  { id: 'hand', mat: 'skin', z: 1.7, parent: 'armL', pivot: [-1.2, 65], d: 'M -3.6 65.4 C -4.4 61 -4 57 -2.6 54.6 C -1.4 53.2 0.2 53.6 0.4 55 C 1.2 56 1.8 58 1.6 60 C 1.8 61.6 1.8 63.4 1.4 65.4 Z' },
+  // the hand: four fingers and a thumb cut out of the card (sweep 8: it was a mitten)
+  { id: 'hand', mat: 'skin', z: 1.7, parent: 'armL', pivot: [-1.2, 65], d: 'M -3.6 65.4 C -4.1 63.4 -4.5 61.4 -4.5 59.6 L -4.7 55.9 C -4.7 54.9 -3.5 54.8 -3.4 55.7 L -3.15 58.5 L -3.2 54.5 C -3.2 53.4 -1.95 53.4 -1.9 54.4 L -1.75 58.4 L -1.65 54.2 C -1.65 53.2 -0.4 53.2 -0.4 54.3 L -0.35 58.5 L -0.1 55.3 C -0.05 54.4 1.05 54.5 1.0 55.5 L 0.9 59.6 L 2.9 57.2 C 3.5 56.5 4.4 57.2 3.9 58 L 2.1 61.6 C 1.9 63 1.7 64.2 1.4 65.4 Z' },
   { id: 'prop', mat: 'ink', z: 1.9, parent: 'hand', pivot: [-1.2, 58] },
 ];
 
@@ -572,9 +573,10 @@ export class Professor {
     );
     this.loupeLens.position.copy(ring.position);
     this.loupeLens.rotation.y = Math.PI / 2;
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0x241510, roughness: 0.4, envMapIntensity: 0.1 }));
-    handle.position.set(0.02, -0.025, 0);
-    handle.rotation.z = 0.8;
+    // the handle runs from the ring's foot down into her hand (sweep 8: it stopped short of the ring, which floated beside it)
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.009, 0.088, 10), new THREE.MeshStandardMaterial({ color: 0x241510, roughness: 0.4, envMapIntensity: 0.1 }));
+    handle.position.set(0.033, -0.03, 0);
+    handle.rotation.z = -1.29;
     ring.castShadow = handle.castShadow = true;
     this.loupe.add(ring, this.loupeLens, handle);
     // the whole loupe stands LOUPE_FRONT in front of the hand's layer, so its ring (0.038 m, turned to face her gaze)
@@ -711,7 +713,8 @@ const STU_SPECS: PartSpec[] = [
   { id: 'armU', mat: 'coat', z: 1.2, parent: 'torso', pivot: [5, 146], d: 'M 1 150 C -1 140 -2 130 -2.4 120 C -2.6 116 3.4 115 3.8 119 C 5 129 7 139 9.4 148 C 8 152 2 153 1 150 Z' },
   { id: 'armL', mat: 'coat', z: 1.4, parent: 'armU', pivot: [0.6, 119], d: 'M -2.6 121.4 C -2.6 113 -2.8 105 -2.4 97 L 3.4 97 C 3.6 105 3.8 113 4 121.4 C 2.6 124 -1.4 124 -2.6 121.4 Z' },
   { id: 'cuffS', mat: 'shirt', z: 1.5, parent: 'armL', d: 'M -2.6 99 L 3.6 99 L 3.6 96 L -2.6 96 Z', thick: 0.2 },
-  { id: 'hand', mat: 'skin', z: 1.45, parent: 'armL', pivot: [0.5, 96.5], d: 'M -2.6 97 C -3.6 94 -3.4 91 -2.4 88.6 L -2.2 80 C -2 78.8 -0.8 78.8 -0.6 80 L -0.4 88 C 0.8 88.4 2.6 89.4 3.4 91 C 4.2 92.8 4 95 3.4 97 Z' },
+  // the hand: a pointing finger, the others curled, a thumb (sweep 8: a spike on a block)
+  { id: 'hand', mat: 'skin', z: 1.45, parent: 'armL', pivot: [0.5, 96.5], d: 'M -2.6 97 C -3 95.6 -3.6 94.6 -4.6 93.2 C -5.4 92 -4.2 91 -3.2 91.8 L -2.5 92.4 C -2.7 91 -2.6 89.8 -2.4 88.6 L -2.2 80 C -2 78.8 -0.8 78.8 -0.6 80 L -0.4 87.4 C 0 86.8 1 86.8 1.2 87.6 C 1.8 87.3 2.6 87.6 2.7 88.4 C 3.3 88.3 3.9 88.8 3.8 89.6 C 4.2 90 4.2 90.8 3.9 91.4 C 4.2 93 4 95 3.4 97 Z' },
 ];
 
 export interface StudentPose {
@@ -1216,7 +1219,8 @@ export class LectureStage {
       const cw = 0.56;
       const ch = 0.7;
       const geo = new THREE.BoxGeometry(cw, ch, 0.008);
-      const faceM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, envMapIntensity: 0 });
+      // (a little under full white: under the stage key the bright card's bloom washed its ink, sweep 8)
+      const faceM = new THREE.MeshStandardMaterial({ map: tex, color: 0xc8c8c8, roughness: 0.85, envMapIntensity: 0 });
       const edgeM = paperMats({ color: PAL.cream })[0];
       const card = new THREE.Mesh(geo, [edgeM, edgeM, edgeM, edgeM, faceM, edgeM]);
       card.castShadow = card.receiveShadow = true;
@@ -1391,8 +1395,14 @@ export class LectureStage {
     // title letters ride their half of the curtain
     // ...and slam in, a row at a time, letter after letter (out of the dark toward the curtain, overshoot, settle)
     for (const L of this.letters) {
-      const [a] = this.curtainSpan(L.side, open);
+      const [a, b] = this.curtainSpan(L.side, open);
       const dx = a - L.side * 0.02;
+      // pinned to the cloth: each letter keeps its place along its half as the half bunches into the wing, and
+      // narrows with the pleats (sweep 8; the letters rode out rigidly over the wing)
+      const span = Math.abs(b - a);
+      const full = STAGE.openW + 0.25 - 0.02;
+      const along = THREE.MathUtils.clamp((Math.abs(L.home.x) - 0.02) / full, 0, 1);
+      const squeeze = span / full;
       const t0 = p.titleAt?.[L.row];
       const k = t0 === undefined ? 1 : clamp01((t - t0 - L.i * 0.028) / 0.2);
       const e = k >= 1 ? 1 : 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2);
@@ -1400,10 +1410,12 @@ export class LectureStage {
       const tf = p.titleFallAt === undefined ? -1 : t - p.titleFallAt - h1(L.i * 3.7 + L.row * 11) * 0.35;
       const fall = tf > 0 ? 4.9 * tf * tf : 0;
       const spin = tf > 0 ? (h1(L.i + L.row * 5) - 0.5) * 7 * tf : 0;
-      L.m.position.set(L.home.x + (tf > 0 ? dx * 0.3 : dx), L.home.y + (1 - e) * 0.25 - fall, L.home.z + (1 - e) * 1.4 + (tf > 0 ? tf * 0.6 : 0));
+      const xOnCloth = L.side * (Math.abs(a) + along * span);
+      L.m.position.set(tf > 0 ? L.home.x + dx * 0.3 : xOnCloth, L.home.y + (1 - e) * 0.25 - fall, L.home.z + (1 - e) * 1.4 + (tf > 0 ? tf * 0.6 : 0));
       L.m.scale.setScalar(L.cap * (1 + (1 - e) * 0.6));
+      if (tf <= 0) L.m.scale.x *= squeeze;
       L.m.rotation.set(tf > 0 ? spin * 0.4 : 0, 0, (1 - e) * (h1(L.i + L.row * 17) - 0.5) * 0.9 + spin);
-      L.m.visible = k > 0 && L.m.position.y > -0.6;
+      L.m.visible = k > 0 && L.m.position.y > -0.6 && open < 0.99;
     }
     // ---- the drop: falls with a bounce (fallen at y = 0)
     const dr = clamp01(p.drop ?? 0);

@@ -5,15 +5,19 @@ import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
 import { kick, swell } from './stage-anim.ts';
 import { ChessArrow, ChessGame, ChessLights, GH, SpotBeam, applyEnv, chessReady, sq, type Move, type PiecePose } from '../../../heroes/gh-chess.ts';
-import { CARD_SIZE, DictCard, STAND, dictionaryReady, flipMotion, stampMotion } from '../../../heroes/gh-dictionary.ts';
+import { CARD_SIZE, DictCard, STAMP_ON_CARD, STAND, dictionaryReady, flipMotion, stampMotion } from '../../../heroes/gh-dictionary.ts';
 import { timesFor, type CT } from './ch-times.ts';
 import { SlamType, type SlamLayout, type SlamTimes } from './ch-slam.ts';
 import { Laser, Placard, Plates, Stage, TABLE_Y, Vault } from './ch-stage.ts';
 import { ARRIVE_FALL, BREACH_X, Swarm } from './ch-swarm.ts';
 import { CHORUS, SHARED } from '../copy.ts';
-import { HUD_TYPE, CALLOUT_MIN_K, noteCallout } from './hud-type.ts';
+import { HUD_TYPE, CALLOUT_MIN_K, hudBacking, noteCallout } from './hud-type.ts';
 /** the quiet card's source line (design px; was 11): fits the card's foot (hud-type.ts sets the HUD's other sizes) */
 const CODA_SRC_PX = 20;
+/** ch3, 9:16: how far above the new queen's head the CHESS RULE tag stands (px at 1080 wide) */
+const RULE_UP_P = 470;
+/** ...and where its leader meets it: the label's right end, so the line never crosses the words */
+const RULE_X_P = 960;
 
 /**
  * CHORUS (ch1 15.8–38.4 · ch2 62.0–83.4 · ch3 165.8–189.1): THE HOOK AS A
@@ -472,7 +476,8 @@ function coda(cin: SectionCtx['cin'], a: number) {
   const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 76;
   const h = lines.length * lh + 70;
   const x = cin.W / 2 - w / 2;
-  const y = P ? 150 : 96;
+  // (16:9: under the slate's last row; at 96 the plate's corner touched its "AT ONCE", sweep 8)
+  const y = P ? 150 : 118;
   const e = 1 - Math.pow(1 - a, 3);
   c.globalAlpha = e;
   c.translate(0, (1 - e) * -16);
@@ -632,9 +637,11 @@ const section: CinemaSection = {
         W.card.group.position.copy(at).add(V3(0, f3.lift * 0.25 + (1 - easeOutExpo(seg(t, sp.t0, sp.t0 + 0.3))) * 1.6, 0));
         W.card.group.rotation.set(-Math.PI / 2, 0, P ? 0 : 0.05);
         W.card.block.visible = st.visible;
-        W.card.block.position.copy(at).add(V3(0.06, 0.01 + st.drop * 2.6, 0.06));
-        W.card.block.rotation.set(0, -0.06, 0);
-        W.card.block.scale.set(CARD_SCALE * (1 + st.squash * 0.05), CARD_SCALE * (1 - st.squash * 0.16), CARD_SCALE);
+        // the block comes down where the ink lands (STAMP_ON_CARD, the card's lower right), turned with it
+        W.card.block.position.copy(at).add(V3(STAMP_ON_CARD.x * CARD_SCALE, 0.01 + st.drop * 2.6, -STAMP_ON_CARD.y * CARD_SCALE));
+        W.card.block.rotation.set(0, 0.11 + (P ? 0 : 0.05), 0);
+        const bk = CARD_SCALE * STAMP_ON_CARD.k;
+        W.card.block.scale.set(bk * (1 + st.squash * 0.05), bk * (1 - st.squash * 0.16), bk);
       } else {
         // the ending: the stamped card stands in the vault beside the new queen
         const at = ENDCARD(P);
@@ -866,8 +873,12 @@ const section: CinemaSection = {
     // the slate at the HUD's phone size (hud-type.ts; was 11 px, faint)
     mono(c, HUD_TYPE.fine, 500);
     c.fillStyle = HUD.dim;
+    const chap = CHORUS.chapter[(['ch1', 'ch2', 'ch3'] as const)[T.v]];
+    // a soft card where it falls on the board's rim and its pieces (ch3's card and vault shots, sweep 8)
+    const slateW = Math.max(c.measureText(SHARED.slate).width, c.measureText(chap).width);
+    if (T.v === 2 && (sp.shot === 'same' || sp.shot === 'vault')) hudBacking(c, 64, 66 - HUD_TYPE.fine * 0.8, 64 + slateW, 66 + HUD_TYPE.fine * HUD_TYPE.lead + HUD_TYPE.fine * 0.25, 0.85);
     c.fillText(SHARED.slate, 64, 66);
-    c.fillText(CHORUS.chapter[(['ch1', 'ch2', 'ch3'] as const)[T.v]], 64, 66 + HUD_TYPE.fine * HUD_TYPE.lead);
+    c.fillText(chap, 64, 66 + HUD_TYPE.fine * HUD_TYPE.lead);
     const P = cin.portrait;
     if (sp.shot === 'open') {
       const a = seg(t, T.call1 + 0.2, T.call1 + 0.4) * (1 - seg(t, sp.t1 - 0.15, sp.t1));
@@ -882,7 +893,8 @@ const section: CinemaSection = {
       const a = seg(t, T.hard6 + 0.3, T.hard6 + 0.55);
       const q = cin.project(S.game.piece('e2').anchor('head'));
       if (q.visible && a > 0) {
-        if (P) noteCallout(c, q.x, q.y, 34, 300, Math.min(q.y + 470, cin.H - 240), CHORUS.rule.label, CHORUS.rule.text, a, HUD.blue, Math.max(1.95, CALLOUT_MIN_K));
+        // 9:16: above the queen on the wall, between the quote and the card (sweep 8: at the frame's foot it lay over the read-along)
+        if (P) noteCallout(c, q.x, q.y, 34, RULE_X_P, q.y - RULE_UP_P, CHORUS.rule.label, CHORUS.rule.text, a, HUD.blue, Math.max(1.95, CALLOUT_MIN_K));
         else noteCallout(c, q.x, q.y, 34, q.x + 130, q.y + 170, CHORUS.rule.label, CHORUS.rule.text, a, HUD.blue, CALLOUT_MIN_K);
       }
       // the quiet card: a paraphrase of the chapter's last line

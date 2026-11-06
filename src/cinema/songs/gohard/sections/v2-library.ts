@@ -1184,7 +1184,8 @@ export function buildBack(U: RigU, portrait = false): Back {
   const tag = new THREE.Group();
   if (portrait) {
     // on a stick in the middle of the lid (it flies off with the lid)
-    tag.position.set(0, 0.07 + 0.16 + BACK.tag.h, C.d / 2);
+    // (a short stick: taller, its top touched the UPLOADS sign, red on red, sweep 8)
+    tag.position.set(0, 0.07 + 0.08 + BACK.tag.h, C.d / 2);
     lid.add(tag);
   } else {
     tag.position.set(-C.w / 2 - 0.06 - BACK.tag.w / 2, C.h - 0.04, C.d / 2 + 0.06);

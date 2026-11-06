@@ -77,8 +77,9 @@ const MOVE1_AFTER = 0.3;
 /** the Student's knight lands this long after "Nah." (pushed by his finger over KNIGHT_DUR) */
 const KNIGHT_AFTER = 0.32;
 const KNIGHT_DUR = 0.4;
-/** where the pointer's tip touches the placard (card-local metres: the word NOTHING) */
-const TAP_AT = new THREE.Vector3(-0.12, 0.27, 0.012);
+/** where the pointer's tip touches the placard (card-local metres: just under NOTHING's first letters; on the word,
+ *  its tip and shadow crossed it, sweep 8) */
+const TAP_AT = new THREE.Vector3(-0.14, 0.222, 0.012);
 /** camera kicks (m): the dip on the title slams and "Behold!", the push on the queen snap's landing */
 const CAM_KICK = 0.022;
 /** the follow spot's level through the lecture (S3 on; 1 = the unveil's) */
@@ -444,7 +445,8 @@ const section: CinemaSection = {
       footFrom: ft < T.s2 ? V3(0.0, 0.14, 1.94) : ft < T.s4b ? V3(-1.2, 0.14, 1.94) : V3(1.6, 0.14, 1.94),
       flash: hit(t, T.behold + 0.1, 0.06),
       titleAt: TITLE_SLAM,
-      titleFallAt: OPEN_AT + 0.15,
+      // (no titleFallAt: the letters ride their half of the curtain off behind the wings; sweep 8: they tumbled through
+      // each other and into the boards)
       laugh: 0,
       k: sub.k,
       n: sub.n,
@@ -568,7 +570,9 @@ const section: CinemaSection = {
       mark(W.prof.handWorld(), '#ff0');
       mark(W.student.fingerWorld(), '#0ff');
     }
-    slate(cin, SHARED.slate, smooth(seg(t, 0.4, 1.2)) * (1 - smooth(seg(t, T.s2 - 0.3, T.s2))));
+    // (9:16: it stands aside while the crane brings the plaque up through its row, sweep 8)
+    const slateDip = cin.portrait ? 1 - smooth(seg(t, 1.85, 2.0)) * (1 - smooth(seg(t, 2.6, 2.8))) : 1;
+    slate(cin, SHARED.slate, smooth(seg(t, 0.4, 1.2)) * (1 - smooth(seg(t, T.s2 - 0.3, T.s2))) * slateDip);
     // who's who, once the stage is lit
     if (t > SPOT_PAN[1] && t < T.s2) {
       const a = smooth(seg(t, SPOT_PAN[1], SPOT_PAN[1] + 0.4)) * (1 - smooth(seg(t, T.s2 - 0.25, T.s2)));
