@@ -805,6 +805,7 @@ def main() -> None:
     ap.add_argument('--json', default=None)
     ap.add_argument('--sheet', default=None, help='png of the flagged lines, zoomed')
     ap.add_argument('--lines', default=None, help='comma-separated line indices for --sheet')
+    ap.add_argument('--top', type=int, default=0, help='--sheet only the N lines with the most evidence')
     ap.add_argument('--cols', type=int, default=2)
     ap.add_argument('--rows', type=int, default=4)
     ap.add_argument('--quiet', action='store_true')
@@ -860,6 +861,9 @@ def main() -> None:
             print(f'strength>={s}:', json.dumps(score_key(rows, timing, key, s)))
     if args.sheet:
         sel = rows
+        if args.top:
+            sel = sorted(rows, key=lambda r: (r['strength'], r['worst']), reverse=True)[:args.top]
+            sel.sort(key=lambda r: r['t0'])
         if args.lines:
             ids = {int(x) for x in args.lines.split(',')}
             ws = {l['index']: l for l in timing['lines']}
