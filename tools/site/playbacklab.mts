@@ -1,5 +1,6 @@
 // The playback lab: how a film plays under bad networks, slow CPUs and huge screens, in numbers.
 //   npx tsx tools/site/playbacklab.mts --base http://127.0.0.1:5423 --label after [--only tv-5m,slow-cpu] [--out out/lab/site-player]
+//     [--ladder http://127.0.0.1:8791/x/r1]   play this local packaging (render/hls.sh; CORS on) wherever easy-call's landscape cut is asked for
 // Streams come from the real film hosts. Throttling is Chrome's own (CDP): Network.emulateNetworkConditions,
 // Emulation.setCPUThrottlingRate. Chrome for Testing, headless (render/browser.ts), one scenario at a time.
 //
@@ -31,6 +32,7 @@ const base = arg('--base', 'http://127.0.0.1:5423').replace(/\/$/, '');
 const label = arg('--label', 'run');
 const outDir = join(arg('--out', 'out/lab/site-player'), label);
 const only = arg('--only', '').split(',').filter(Boolean);
+const ladder = arg('--ladder', '').replace(/\/$/, '');
 mkdirSync(outDir, { recursive: true });
 
 interface Scenario {
@@ -178,6 +180,11 @@ for (const s of SCENARIOS) {
       downloadThroughput: offline || !s.kbps ? (offline ? 0 : -1) : (s.kbps * 1000) / 8,
       uploadThroughput: offline || !s.kbps ? (offline ? 0 : -1) : (s.kbps * 1000) / 8,
     });
+  if (ladder) {
+    const master = await (await fetch(`${ladder}/landscape/master.m3u8`)).text();
+    const absolute = master.split('\n').map((l) => (l && !l.startsWith('#') ? `${ladder}/landscape/${l}` : l)).join('\n');
+    await page.route('**/easy-call/*/landscape/master.m3u8', (r) => r.fulfill({ status: 200, contentType: 'application/vnd.apple.mpegurl', headers: { 'access-control-allow-origin': '*' }, body: absolute }));
+  }
   await page.addInitScript(SAMPLER);
   // the page itself loads at full speed (the lab measures the film's stream, not the code's load)
   const t0 = Date.now();
