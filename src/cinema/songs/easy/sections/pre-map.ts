@@ -320,8 +320,12 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, ws: Watershe
       c.arc(x, y, 9, 0, Math.PI * 2);
       c.fill();
       c.font = 'italic 600 34px "Fraunces"';
-      c.textAlign = 'left';
-      c.fillText(names[k++ % names.length], x + 14, y - 12);
+      // right of its dot, or left of it if the name would run into the sea (DETOUR did)
+      const name = names[k++ % names.length];
+      const nw = c.measureText(name).width;
+      const wet = [0, 0.25, 0.5, 0.75, 1].some((u) => c.isPointInPath(seaPath, x + 14 + nw * u, y - 24));
+      c.textAlign = wet ? 'right' : 'left';
+      c.fillText(name, wet ? x - 14 : x + 14, y - 12);
     }
   }
   c.fillStyle = BLUE;
