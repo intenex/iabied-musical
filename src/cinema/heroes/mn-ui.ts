@@ -504,7 +504,7 @@ export function bannerStack(c: CanvasRenderingContext2D, x: number, y: number, w
       // `drop`: how far it falls into place (a lock screen's banner mustn't slide down through the big clock); default: from above the screen
       const slide = (1 - kIn) * -(o.drop ?? h + y + 20) - kOut * 40;
       // (dropping into a stack: the older banners make room first, then it comes up)
-      const alpha = clamp01(o.drop === undefined ? seg(t, b.t0, b.t0 + 0.25) : seg(t, b.t0 + 0.18, b.t0 + 0.42)) * (1 - kOut);
+      const alpha = clamp01(o.drop === undefined ? seg(t, b.t0, b.t0 + 0.25) : seg(t, b.t0 + 0.08, b.t0 + 0.3)) * (1 - kOut);
       c.save();
       const s = 0.94 + 0.06 * k;
       c.translate(x + w / 2, cy + slide + h / 2);
