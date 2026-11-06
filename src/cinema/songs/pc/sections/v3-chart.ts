@@ -80,7 +80,7 @@ export const CHART = {
 
 /** the tags riding on the pens' carriages, in the header band over the rail (canvas px: top of each pen's row, the chip's
  *  height, its type size): each pen says what it writes, and the viewer watches WHAT THEY CAN DO run away from HOW SMART */
-const TAG = { y: { blue: 356, red: 436 }, h: 68, size: 54 };
+const TAG = { y: { blue: 316, red: 396 }, h: 68, size: 54 };
 const PX_PER_M = CHART.H / RM.chart.h;
 const PEN_ROW = RM.chart.penRows[0] * CHART.H;
 /** pen 1 (red) writes a few mm higher than pen 0 (A offsets the pens so they can pass) */
@@ -529,7 +529,7 @@ export class ChartMarks {
       this.notes = {
         ai: handCanvas(`${C.ai}:`, { id: 'pc/v3/marks-ai', w: 140, h: 100, maxSize: 84, seed: 3, ...k }),
         helper: handCanvas(C.helper, { id: 'pc/v3/marks-helper', w: 260, h: 170, maxSize: 72, maxLines: 2, align: 'right', seed: 4, ...k }),
-        takes: handCanvas(C.takesOff, { id: 'pc/v3/marks-takes', w: 236, h: 190, maxSize: 58, maxLines: 3, align: 'left', seed: 6, ...k }),
+        takes: handCanvas(C.takesOff, { id: 'pc/v3/marks-takes', w: 226, h: 190, maxSize: 52, maxLines: 3, align: 'left', seed: 6, ...k }),
         step: handCanvas(C.step, { id: 'pc/v3/marks-step', w: 380, h: 140, maxSize: 62, maxLines: 2, align: 'center', seed: 8, ...k }),
         where: handCanvas(C.where, { id: 'pc/v3/marks-where', w: 360, h: 120, maxSize: 100, align: 'right', seed: 12, ...k }),
         // one line (sweep 7: two lines ran the block down into 16:9's read-along)
