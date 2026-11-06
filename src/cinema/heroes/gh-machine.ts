@@ -178,11 +178,15 @@ function dialFace(kind: 'want' | 'companies', tx: DialText) {
     c.beginPath();
     c.arc(0, 0, 214, (80 - 90) * (Math.PI / 180), (130 - 90) * (Math.PI / 180));
     c.stroke();
-    c.font = '700 44px "Martian Mono"';
-    c.fillText(tx.want.zero, Math.cos((-130 - 90) * (Math.PI / 180)) * 140, Math.sin((-130 - 90) * (Math.PI / 180)) * 140);
-    c.fillText(tx.want.max, Math.cos((130 - 90) * (Math.PI / 180)) * 140, Math.sin((130 - 90) * (Math.PI / 180)) * 140);
-    c.font = '900 74px "Big Shoulders Display"';
-    c.fillText(tx.want.title, 0, 92);
+    // the scale's ends inside the arc, above the title (sweep 8: at the arc's ends they sat on the title's first and
+    // last letters)
+    c.font = '700 40px "Martian Mono"';
+    c.fillText(tx.want.zero, Math.cos((-112 - 90) * (Math.PI / 180)) * 134, Math.sin((-112 - 90) * (Math.PI / 180)) * 134);
+    c.fillText(tx.want.max, Math.cos((112 - 90) * (Math.PI / 180)) * 134, Math.sin((112 - 90) * (Math.PI / 180)) * 134);
+    c.font = '900 66px "Big Shoulders Display"';
+    const tw0 = c.measureText(tx.want.title).width;
+    if (tw0 > 200) c.font = `900 ${Math.floor((66 * 200) / tw0)}px "Big Shoulders Display"`;
+    c.fillText(tx.want.title, 0, 124);
   } else {
     c.font = '900 56px "Big Shoulders Display"';
     c.fillText(tx.companies.title, 0, -168);
@@ -432,7 +436,8 @@ export class ChessMachine {
       const cx = 0.27;
       const cy = 0.4;
       this.dialTex = { want: dialFace('want', tx), companies: dialFace('companies', tx) };
-      this.dialMat = new THREE.MeshStandardMaterial({ map: this.dialTex.want, roughness: 0.6 });
+      // (a little under full white and with a faint environment of its own: the bright face's bloom veiled the ink)
+      this.dialMat = new THREE.MeshStandardMaterial({ map: this.dialTex.want, color: 0xc4c4c4, roughness: 0.75, envMap: env, envMapIntensity: 0.12 });
       const face = new THREE.Mesh(new THREE.CircleGeometry(0.1, 48), this.dialMat);
       face.position.set(cx, cy, M.d / 2 + 0.004);
       face.receiveShadow = true;
@@ -440,7 +445,8 @@ export class ChessMachine {
       bezel.position.copy(face.position).add(V3(0, 0, 0.006));
       const glass = new THREE.Mesh(
         new THREE.CircleGeometry(0.1, 48),
-        new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, roughness: 0.02, envMap: env, envMapIntensity: 2.5, depthWrite: false }),
+        // black body: only its reflection shows (sweep 8: a white body under the stage key lay over the art as a milky film)
+        new THREE.MeshPhysicalMaterial({ color: 0x000000, transparent: true, opacity: 0.08, roughness: 0.02, envMap: env, envMapIntensity: 2.5, depthWrite: false }),
       );
       glass.position.copy(face.position).add(V3(0, 0, 0.012));
       this.group.add(face, shadow(bezel), glass);

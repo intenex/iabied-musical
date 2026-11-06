@@ -51,6 +51,8 @@ const LOUPE_BEFORE_THERE = 0.78;
 const LOUPE_IRIS = { from: 0.62, to: 2.8, open: 0.32, close: 0.34 };
 const DOOR_BEFORE_IT = 0.3;
 const DIAL_BEFORE_HACKED = 0.22;
+/** O3, 16:9: how far below the dial's centre the camera looks */
+const DIAL_TGT_Y_L = -0.022;
 const TWO_SHOT_AFTER_COMPANIES = 0.25;
 const JAR_BEFORE_AND = 0.25;
 const HOUSE_BEFORE_LAUGH = 0.75;
@@ -296,7 +298,8 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
     const pos = d.clone().add(V3(lerp(0.08, 0.03, u), lerp(0.05, 0.02, u), P ? lerp(0.95, 0.85, u) : lerp(0.62, 0.5, u)));
     // a small push in as each X stamps
     pos.z -= 0.012 * (kick(t, T.two + X_AFTER, 0.18) + kick(t, T.companies + X_AFTER, 0.18));
-    return { pos, tgt: d.clone().add(V3(0, -0.05, 0)), fov: fw(28, 1.3), ap: 0.006, focus: d };
+    // (16:9: the dial's centre sits nearer the frame's: HACKED at its top was cut by the frame on the push, sweep 8)
+    return { pos, tgt: d.clone().add(V3(0, P ? -0.05 : DIAL_TGT_Y_L, 0)), fov: fw(28, 1.3), ap: 0.006, focus: d };
   }
   if (ft < T.jar) {
     // O4: the two-shot from the stalls
@@ -363,7 +366,7 @@ const section: CinemaSection = {
     c.fillText(OUTRO.exit, 256, 108);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const exitMat = new THREE.MeshStandardMaterial({ color: 0x2a0503, emissive: new THREE.Color(1, 0.12, 0.06), emissiveMap: tex, emissiveIntensity: 2, roughness: 0.6 });
+    const exitMat = new THREE.MeshStandardMaterial({ color: 0x2a0503, emissive: new THREE.Color(1, 0.12, 0.06), emissiveMap: tex, emissiveIntensity: 2, roughness: 0.6, envMap: ctx.cin.envMap, envMapIntensity: 0.05 });
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.06), [paperMats({ color: PAL.black })[0], paperMats({ color: PAL.black })[0], paperMats({ color: PAL.black })[0], paperMats({ color: PAL.black })[0], exitMat, paperMats({ color: PAL.black })[0]]);
     box.castShadow = true;
     exit.add(box);
@@ -479,6 +482,8 @@ const section: CinemaSection = {
     props.prints.instanceMatrix.needsUpdate = true;
     props.prints.visible = t > T.escaped;
     props.exitMat.emissiveIntensity = 1.4 + 1.6 * hit(t, T.escaped + 0.1 + n * 0.06, 0.4);
+    // O4's two-shot pushes the sign out past the frame's edge: it stays off for that shot (sweep 8: a stray "EX")
+    props.exit.visible = !(sub.frameT >= T.twoShot && sub.frameT < T.jar);
     // ---- dust
     S.dust.update(t);
     S.dust.mat.uniforms.uAmt.value = 0.3;
