@@ -29,9 +29,9 @@ const STAMPS = [0.13];
 const SLOTS: [number, number, number][] = [[0, 0.0925, -0.025]];
 /** the page's place on the sheet: the hook's band above it, the stamp's below (ft-chorus.ts ZineLayout) */
 const LAYOUT = { top: 0.185, bottom: 0.75, crop: 0.975 };
-/** the zine's red marker on v2's page (sheet fractions): a ring round UNDERSTOOD: 0.000%, AFTER underlined, the
- *  scrawl on the BEFORE side between the hook and the meter (the cards fill AFTER) */
-const MARKS = { ring: [0.283, 0.687, 0.17, 0.04], under: [0.525, 0.625, 0.185], scrawl: [0.27, 0.385] } as ZineMarks;
+/** the zine's red marker on v2's page (page fractions): a ring round the whole of UNDERSTOOD: 0.000%, AFTER underlined,
+ *  the scrawl on the BEFORE side between the counters and the meter; no arrow (it ran over the cards' words: they fill AFTER) */
+const MARKS = { ring: [0.267, 0.708, 0.2, 0.05], under: [0.525, 0.625, 0.185], scrawl: [0.25, 0.3], arrow: false } as ZineMarks;
 /** the left counter keeps ticking every beat from ch1's downbeat (so it is higher here) */
 const leftBase = (ctx: SectionCtx) => {
   const m = ctx.clock.map;

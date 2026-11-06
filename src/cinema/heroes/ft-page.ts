@@ -870,18 +870,16 @@ export function stampCanvas(content: string | HTMLCanvasElement, wcm: number, hc
 }
 
 /** the motion of a hand stamp coming down onto paper at tSlam (heights in cm) */
-export function slam(t: number, tSlam: number, o: { hover?: number; drop?: number; hold?: number; lift?: number } = {}) {
-  const hover = o.hover ?? 10, drop = o.drop ?? 0.06, hold = o.hold ?? 0.12, lift = o.lift ?? 0.22;
+export function slam(t: number, tSlam: number, o: { hover?: number; fall?: number; hold?: number; lift?: number } = {}) {
+  // (sweep 8: the head hung frozen at its hover height for 0.14 s, then dropped in 0.06 s; now one accelerating fall)
+  const hover = o.hover ?? 10, fall = o.fall ?? 0.2, hold = o.hold ?? 0.12, lift = o.lift ?? 0.22;
   const a = t - tSlam;
   let height: number, show = 1;
-  if (a < -drop - 0.14) {
+  if (a < -fall) {
     height = hover;
     show = 0;
-  } else if (a < -drop) height = hover * (1 + 0.05 * Math.sin(seg(a, -drop - 0.14, -drop) * Math.PI));
-  else if (a < 0) {
-    const u = seg(a, -drop, 0);
-    height = hover * (1 - u * u);
-  } else if (a < hold) height = 0;
+  } else if (a < 0) height = hover * (1 - Math.pow(seg(a, -fall, 0), 2.4));
+  else if (a < hold) height = 0;
   else {
     const u = seg(a, hold, hold + lift);
     height = hover * Math.pow(u, 1.6);

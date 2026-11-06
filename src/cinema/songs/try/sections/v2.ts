@@ -58,13 +58,16 @@ export const flipT = (T: V2Times) => [T.eight, T.pounds, T.legs, T.got].map((t) 
 const FLIP_LEAD = 0.0;
 /** the red price stamp on each back lands on this word */
 export const priceT = (T: V2Times) => [T.million, T.not, T.shaky, T.battery + 0.1];
-/** stamps on each back: centre (card cm from the hinge, y down), size, tilt */
-export const PRICE = { x: 1.95, y: 5.25, w: 3.0, h: 1.2, rot: -0.06 };
+/** stamps on each back: centre (card cm from the hinge, y down), size, tilt. Each has its own place under the typed
+ *  report (BACK in v2-art.ts ends by y 3.65), so none prints over a word: the price and UNDERSTOOD on one row, LOST on
+ *  its own row below them (sweep 8, the user: "a lot of the wording overlaps itself with later stamps": LOST lay across
+ *  the typed cause) */
+export const PRICE = { x: 1.95, y: 4.28, w: 3.0, h: 1.02, rot: -0.03 };
 /** S6: the blue UNDERSTOOD stamp on each back, one per word */
-export const UNDERSTOOD = { x: 5.15, y: 5.25, w: 3.0, h: 1.2, rot: 0.04 };
+export const UNDERSTOOD = { x: 5.1, y: 4.28, w: 3.0, h: 1.02, rot: 0.02 };
 export const understoodT = (T: V2Times) => [T.best, T.had, T.knew, T.bolt6];
-/** S7: the red LOST stamp across each back, its date under the word; all four on "fell" */
-export const LOST = { x: 3.7, y: 2.85, w: 6.2, h: 2.6, rot: -0.12 };
+/** S7: the red LOST stamp on each back, its date beside the word; all four on "fell" */
+export const LOST = { x: 3.52, y: 5.48, w: 6.25, h: 1.2, rot: -0.012, hover: 26 };
 /** the front's blue stamp (already there: the mission passed its tests on the ground) */
 const TESTS = { x: 9.85, y: 3.9, w: 4.6, h: 1.7, rot: -0.05 };
 /** the patch thread colours of each card's merrowed edge */
@@ -394,7 +397,7 @@ export function cardBackParts(k: ProbeKey, i: number, T: V2Times) {
   const stamps = [
     { cv: cardStamp(p.cost, PRICE.w, PRICE.h, '#C4161C', 20 + i), ...PRICE, t: priceT(T)[i] },
     { cv: cardStamp(V2.stamp.understood, UNDERSTOOD.w, UNDERSTOOD.h, '#2348A8', 30 + i), ...UNDERSTOOD, t: understoodT(T)[i] },
-    { cv: cardStamp(lostArt(V2.stamp.lost, V2.stamp.dates[k], `try/v2/lost${i + 1}`), LOST.w, LOST.h, '#C4161C', 50 + i), ...LOST, t: T.fell },
+    { cv: cardStamp(lostArt(V2.stamp.lost, V2.stamp.dates[k], `try/v2/lost${i + 1}`, LOST.w, LOST.h), LOST.w, LOST.h, '#C4161C', 50 + i), ...LOST, t: T.fell },
   ];
   return { back, sketches: probeSketches(k, T), stamps };
 }
@@ -436,12 +439,12 @@ function poseEnd(s: St, t: number) {
   // four stamps come down together on "fell"
   cards.forEach((c, i) => {
     const tl = tools[i];
-    const sl = slam(t, T.fell, { hover: 9, drop: 0.07, hold: 0.14, lift: 0.3 });
+    const sl = slam(t, T.fell, { hover: LOST.hover, hold: 0.14, lift: 0.3 });
     tl.visible = sl.show > 0;
     if (!tl.visible) return;
     const p = c.backPoint(LOST.x, LOST.y, 0, Math.PI - c.rest).add(c.group.position);
     tl.position.set(p.x, p.y, p.z + 0.01 + sl.height - 0.05 * sl.squash);
-    tl.rotation.set(0.2 * clamp01(sl.height / 9), 0, LOST.rot + (i % 2 ? 0.03 : -0.02));
+    tl.rotation.set(0.2 * clamp01(sl.height / LOST.hover), 0, LOST.rot);
   });
   // the tangle grows from "grown" to past "Nobody"
   const grow = minJerk(seg(t, T.grown - 0.05, T.nobody + GROW_TAIL));

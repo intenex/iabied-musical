@@ -643,6 +643,8 @@ export interface ZineMarks {
   ring?: [number, number, number, number];
   under?: [number, number, number];
   scrawl?: [number, number];
+  /** the arrow across the line (default on); off where AFTER is full of words */
+  arrow?: boolean;
 }
 /** the copier's reduction round the page (xerox's default surround) */
 const ZINE_SURROUND = 0.09;
@@ -711,8 +713,10 @@ export function zineArt(src: HTMLCanvasElement, o: { seed?: number; marker?: boo
     marker(g, ring, W * 0.012);
     const [u0, u1, uy] = o.marks?.under ?? [0.53, 0.75, 0.135];
     marker(g, [at(u0, uy), at(u0 + (u1 - u0) * 0.6, uy + 0.003), at(u1, uy - 0.003)], W * 0.01);
-    marker(g, [at(0.32, 0.5), at(0.5, 0.48), at(0.66, 0.5)], W * 0.011);
-    marker(g, [at(0.62, 0.47), at(0.66, 0.5), at(0.62, 0.535)], W * 0.011);
+    if (o.marks?.arrow !== false) {
+      marker(g, [at(0.32, 0.5), at(0.5, 0.48), at(0.66, 0.5)], W * 0.011);
+      marker(g, [at(0.62, 0.47), at(0.66, 0.5), at(0.62, 0.535)], W * 0.011);
+    }
     // marker scrawl in the AFTER column (felt tip, a slanted hand)
     const [sx, sy] = o.marks?.scrawl ?? [0.75, 0.36];
     const [mx, my] = at(sx, sy);
