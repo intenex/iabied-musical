@@ -38,6 +38,8 @@ bash tools/mvqa/rolling.sh status
 - Lines in `out/queue/rolling.log`, tagged `[NN lang]`, start `ok`, `note`, `CHECK`, `FAIL` or `done`. A job that fails its passes (`PASSES`, default 3; a stalled pass is killed after `STALE_MIN`, default 90) logs `FAIL` and the queue moves on. To retry one: `rm out/queue/rolling.state/<line>-<lang>.failed`.
 - Restarts: every step is resumable. After a crash or reboot, `start` picks every job up where it was. It doesn't start itself after a reboot: that would need a login item, which is the user's to add.
 
+One slip to know about: the first rolling dry run shared a port and a worktree name with the real daemon's job 2 (No. 13 at b14cc662), and its cleanup at 16:58 UTC killed that job's vite server and removed its worktree mid-render. The render finished on the pages it had loaded, with no failed asset loads in its logs, and a drift check of its 16:9 master against the code found nothing beyond noise across 238 samples (the 9:16 check wasn't finished). A dry run now has its own ports and worktree names.
+
 ## How to use them
 
 One film, one aspect:
