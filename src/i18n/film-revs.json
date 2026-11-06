@@ -7,6 +7,8 @@
   },
   "zh-Hans": {
     "site": "https://iabied-films-zh-hans.pages.dev",
-    "revs": {}
+    "revs": {
+      "first-try": "r1"
+    }
   }
 }
