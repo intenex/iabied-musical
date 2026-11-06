@@ -79,7 +79,7 @@ const S4 = { fromV: 0.18, lift: 1.9 };
 const S4_HOLD = 0.62;
 /** S5: the cards up close: u along the far stand (and its drift), the lens over the apron (depth `out`, height
  *  eyeY: every fan ≥ 3 m away, B's near fans' range), the look up the rake (u ahead, v-row), focus row, lens */
-const S5 = { u: 0.232, drift: 0.004, out: -1.5, eyeY: 2.45, lookU: 0.012, lookRow: 10, focusRow: 2, fov: 33, pfov: 50, aperture: 0.03 };
+const S5 = { u: 0.232, drift: 0.004, out: -1.5, eyeY: 2.45, lookU: 0.012, lookRow: 10, focusRow: 2, fov: 33, pfov: 41, aperture: 0.03 };
 /** S5's sub-frames (the near cards are far out of focus: more samples so their blur is smooth, not stepped) */
 const S5_SAMPLES = 14;
 /** S6 starts this long before the second "Shut" (the cut out of the stand) */
