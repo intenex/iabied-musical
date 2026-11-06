@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { withCharStrokes } from '../kit/strokes.ts';
 import { SH } from '../songs/sixteen/palette.ts';
 
 /**
@@ -408,7 +409,7 @@ const DOT = (x: number, y: number): [number, number][] => [
   [x, y],
   [x, y + 0.3],
 ];
-export const STROKE_FONT: Record<string, Strokes> = {
+export const STROKE_FONT: Record<string, Strokes> = withCharStrokes({
   A: [[[0, 0], [2, 6], [4, 0]], [[0.8, 2.4], [3.2, 2.4]]],
   B: [[[0, 3], [3, 3], [4, 3.8], [4, 5.2], [3, 6], [0, 6], [0, 0], [3, 0], [4, 0.8], [4, 2.2], [3, 3]]],
   C: [[[4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0], [3, 0], [4, 1]]],
@@ -463,7 +464,7 @@ export const STROKE_FONT: Record<string, Strokes> = {
   '(': [[[3, 6.5], [1.6, 5], [1.2, 3], [1.6, 1], [3, -0.5]]],
   ')': [[[1, 6.5], [2.4, 5], [2.8, 3], [2.4, 1], [1, -0.5]]],
   '▸': [[[0.6, 1], [3.6, 3], [0.6, 5], [0.6, 1]]],
-};
+});
 const ADVANCE = 5.4;
 
 /** corner-cutting (Chaikin) so a pen's line is rounded; endpoints stay put */

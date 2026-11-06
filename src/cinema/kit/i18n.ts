@@ -116,6 +116,28 @@ function fill(to: string, caps: string[]) {
   });
 }
 
+/** a phrase in a solid script longer than this gets break marks between its characters (below) */
+const LONG_PHRASE = 12;
+
+/**
+ * Many layouts wrap with their own `text.split(' ')`, measuring `line + ' ' + word`. A long string with no spaces can't
+ * wrap there and runs out of its box, so at the source a long phrase gets a marked space wherever a line may break
+ * (the marks are drawn and measured as nothing; Latin words and numbers stay whole). Short strings keep what the
+ * translator wrote, so a layout that places words or letters one by one isn't spaced out.
+ */
+function breakMarks(s: string): string {
+  return s
+    .split(' ')
+    .map((phrase) => {
+      const tokens = phrase.match(/[A-Za-zÀ-ɏ0-9][A-Za-zÀ-ɏ0-9.,:%'’-]*|./gu) ?? [];
+      if (tokens.length < LONG_PHRASE) return phrase;
+      let out = tokens[0];
+      for (let i = 1; i < tokens.length; i++) out += (NO_LINE_START.test(tokens[i]) || NO_LINE_END.test(tokens[i - 1]) ? '' : ' ') + tokens[i];
+      return out;
+    })
+    .join(' ');
+}
+
 /**
  * The translation, or the string itself. `strict` is for copy.ts, where a string is either the table's key or a code id:
  * only its exact words count (whitespace aside), so `art: 'medicine'` doesn't turn into the translation of MEDICINE.
@@ -148,7 +170,7 @@ function translate(s: string, strict = false): string {
       out = lead + out + trail;
     }
   }
-  const r = out ?? s;
+  const r = out !== undefined && strict && lang?.film?.solid ? breakMarks(out) : (out ?? s);
   if (memo.size > 50_000) memo.clear();
   memo.set(s, r);
   return r;
