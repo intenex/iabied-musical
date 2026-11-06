@@ -137,6 +137,9 @@ const BRAIN_CLOSE = 0.14;
 const BRAIN_IN = 0.3;
 /** how bright the brain gets (0..1): the wiring glimpsed through the skull; at 1 the crown lit as a pale cap (sweep 8) */
 const BRAIN_PEAK = 0.7;
+/** the whale's and the bacteria's chips: their scale (13 px × this) and the gap between the whale's two rows (× the scale). Sweep 8: at 1.3-1.5 the gag's correction was too small on a phone */
+const CHIP_K = { l: 1.75, p: 2.05 };
+const CHIP_GAP = 24;
 /** the rim light on the piece whose god is talking (0..1) */
 const TALK_GLOW = 0.2;
 /** card and hand sizes on the table (metres per card unit) */
@@ -593,10 +596,10 @@ const section: CinemaSection = {
       const lx = P ? cin.W * 0.5 : cin.W * 0.68;
       const ly = P ? cin.H * 0.3 : cin.H * 0.26;
       const a1 = seg(t, T.pickup, T.pickup + 0.12) * (1 - seg(t, T.truck + 0.2, T.truck + 0.35));
-      if (s === 'C') ringCallout(cin, p.x, p.y, 16, lx, ly, V1.whale.asSung, null, a1, HUD.blue, P ? 1.5 : 1.3);
+      if (s === 'C') ringCallout(cin, p.x, p.y, 16, lx, ly, V1.whale.asSung, null, a1, HUD.blue, P ? CHIP_K.p : CHIP_K.l);
       const a2 = seg(t, T.truck + 0.1, T.truck + 0.25) * (1 - seg(t, T.truck + CORRECTION_HOLD - 0.25, T.truck + CORRECTION_HOLD));
-      if (s === 'C') ringCallout(cin, p.x, p.y, 9, lx, ly + 40, V1.whale.correction, null, a2, HUD.bone, P ? 1.5 : 1.3);
-      else chip(cin, lx + 26, ly + 40, V1.whale.correction, null, a2, HUD.bone, P ? 1.5 : 1.3);
+      if (s === 'C') ringCallout(cin, p.x, p.y, 9, lx, ly + CHIP_GAP * (P ? CHIP_K.p : CHIP_K.l), V1.whale.correction, null, a2, HUD.bone, P ? CHIP_K.p : CHIP_K.l);
+      else chip(cin, lx + 26, ly + CHIP_GAP * (P ? CHIP_K.p : CHIP_K.l), V1.whale.correction, null, a2, HUD.bone, P ? CHIP_K.p : CHIP_K.l);
     }
     // shot D: the bacteria's record
     if (s === 'D') {
@@ -605,7 +608,7 @@ const section: CinemaSection = {
       const a = seg(t, T.winning - 0.1, T.winning + 0.15);
       const lx = P ? cin.W * 0.62 : cin.W * 0.27;
       const ly = P ? cin.H * 0.62 : cin.H * 0.6;
-      ringCallout(cin, p.x, p.y, 18, lx, ly, V1.bacteria.since, null, a, '#2FE0C8', P ? 1.5 : 1.35);
+      ringCallout(cin, p.x, p.y, 18, lx, ly, V1.bacteria.since, null, a, '#2FE0C8', P ? CHIP_K.p : CHIP_K.l);
     }
     // shot G/H: the footnote on smallpox
     if ((s === 'G' || s === 'H') && t < T.forW) {

@@ -98,6 +98,8 @@ const PRINT_CAM = { back: 0.95, side: 0.42, y: 0.26, aim: 0.5, aimY: 0.3, aimSid
 const PRINT_CAM_P = { back: 1.25, side: 0.36, y: 0.3, aim: 0.5, aimY: 0.32, aimSide: -0.05, fov: 56, focus: [1.85, 1.24] };
 /** S2: the inventory card's size (card units -> metres) and where it stands */
 const CARD_SCALE = 0.4;
+/** S7: the note, top left: its type size (× the hud's scale) and left margin */
+const EINSTEIN_NOTE = { px: 19, x: 96 };
 /** S8: the lens on the brain: small enough that the words on the far racks stay sharp (at 0.004 they were a soft glow) */
 const VAULT_AP = 0.0015;
 /** S3–S5: the instruments' frame (in front of the pieces, toward the camera on the -z side) */
@@ -746,14 +748,21 @@ class Bridge {
     if (shot === 's7') {
       // the note, top left: the original's genius died with him
       const E = BRIDGE.einstein;
-      const a = smooth(seg(t, T.copy + PASTE_LEAD - 0.05, T.copy + PASTE_LEAD + 0.15));
+      // (sweep 8: it was 14 px of dim grey for 0.7 s, and it's why the copy matters: bone, larger, from "Einstein"; it fits any language)
       c.save();
       c.textAlign = 'left';
       c.textBaseline = 'alphabetic';
-      c.fillStyle = HUD.dim;
-      c.font = `400 ${Math.round(11 * k)}px "Martian Mono"`;
-      c.globalAlpha = a * smooth(seg(t, T.never - 0.1, T.never + 0.3));
-      c.fillText(E.note, 96, (P ? 220 : 120) + 74 * k);
+      c.fillStyle = HUD.bone;
+      let px = Math.round(EINSTEIN_NOTE.px * k);
+      c.font = `500 ${px}px "Martian Mono"`;
+      const room = cin.W - 2 * EINSTEIN_NOTE.x;
+      const tw = c.measureText(E.note).width;
+      if (tw > room) {
+        px = Math.floor((px * room) / tw);
+        c.font = `500 ${px}px "Martian Mono"`;
+      }
+      c.globalAlpha = smooth(seg(t, T.einstein - 0.05, T.einstein + 0.25));
+      c.fillText(E.note, EINSTEIN_NOTE.x, (P ? 220 : 120) + 74 * k);
       c.restore();
     }
     if (shot === 's9') {
