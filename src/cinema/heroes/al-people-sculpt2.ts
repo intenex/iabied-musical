@@ -1048,9 +1048,9 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
   }
   if (irisSD.length) {
     T.paint(H.iris, (x, y, z) => Math.min(...irisSD.map((f) => f(x, y, z))), H.sclera);
-    // (r2) the pupils, painted dark in each iris: r1's irises had none, and the pale ortho irises read as blank eyes
-    const pupils = irisSD.map((f) => (x: number, y: number, z: number) => f(x, y, z) + EYE.iris - EYE.pupil);
-    T.paint(H.lash, (x, y, z) => Math.min(...pupils.map((f) => f(x, y, z))), H.iris);
+    // (sweep 8) no separate pupil: a second paint of the lash region overwrites the first (bakeRegions), so r2's pupils were lost to
+    // the lash lines painted below and left a hole in the iris that baked as SKIN: every eye had a pale centre inside a dark ring,
+    // a blind doll's. The whole iris is dark on this stock (WARDROBE.iris*, the print's dark eyes), the catchlight on its gloss
   }
   // ---- the nose: a straight, fine bridge, a soft round tip, the wings and nostrils
   const n = F.nose;
