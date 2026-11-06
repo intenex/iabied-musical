@@ -60,7 +60,7 @@ export const SEAT_SAMPLES = 16;
  *  shins down from the knee, in dark denim; the 9:16 reading shots look down past the card onto them */
 export const LAP = {
   hipX: 0.1, hip: [0.08, -0.06] as [number, number], knee: [0.095, 0.4] as [number, number], thighR: 0.07,
-  foot: [-0.33, 0.47] as [number, number], shinR: 0.05, denim: '#2C3A52',
+  foot: [-0.33, 0.47] as [number, number], shinR: 0.05, denim: '#1E2839',
 };
 /**
  * the slip: `turned` = already turned over on its tape hinge when the shot opens, so AFTER THE RALLY reads from the
@@ -97,7 +97,7 @@ const CLEARED = [
  * frame and falls off toward its corners (it read flat grey under the far floods): world offset from the card (m:
  * +y up, along the seat's left and back), power (cd), cone (rad), penumbra, range
  */
-const CARD_KEY = { left: 0.5, up: 1.1, back: 0.35, power: 1.15, angle: 0.42, penumbra: 0.9, color: '#FFE7C4' };
+const CARD_KEY = { left: 0.5, up: 1.1, back: 0.35, power: 1.25, angle: 0.3, penumbra: 0.85, color: '#FFE7C4' };
 /** the march round the track: marchers, how fast they walk (m/s), lanes used */
 export const MARCH = { n: 1600, speed: 1.35, lanes: 8, spacing: 1.05, apexAt: 1.4, apexS: 2 * 42.195 + (Math.PI * (36.5 + 4 * 1.22)) / 2 };
 /** the banks going off on the quiet "Shut it down.": which pylons on each word (0 NE · 1 SE · 2 SW · 3 NW), the

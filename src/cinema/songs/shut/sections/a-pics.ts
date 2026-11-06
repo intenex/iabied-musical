@@ -374,7 +374,7 @@ export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: s
     // (at most BLOCK_ROWS rows tall: the block capitals' open counters, centred in the band)
     const h = Math.min(bot - top, BLOCK_ROWS);
     if (stuntLine(p, L, text, { x: x0 + inset, y: top + (bot - top - h) / 2, w: x1 - x0 - 2 * inset, h }, ink, BANNER_LINE)) return;
-    aisleSafeText(p, L, 2, text, box, ink, `${id}-1`);
+    aisleSafeText(p, L, 2, text.replace(/\|/g, ''), box, ink, `${id}-1`);
     return;
   }
   const half = Math.ceil(w.length / 2);
