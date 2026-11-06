@@ -33,6 +33,7 @@ import {
   type SavedPos,
 } from './ShowData.tsx';
 import { ShowSlot, type Mode, type SlotState } from './ShowSlot.tsx';
+import { roomyDevice } from './stream.ts';
 import { go, markWatched, rememberRoute, routeAt } from './state.ts';
 
 /**
@@ -74,6 +75,8 @@ const seamlessOut = (c: Cursor) => !c.side && SEAMLESS_INTO[ORDER[c.idx]?.id] !=
  */
 const SAFARI = typeof navigator !== 'undefined' && /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
 const START_LAG = SAFARI ? 150 : 0;
+/** room for the next item's buffers while this one still plays (src/site/stream.ts; Safari's own player buffers as it likes) */
+const ROOMY = typeof navigator !== 'undefined' && !SAFARI && roomyDevice();
 /** the most a measured start may count for (a stall isn't a start lag) */
 const START_LAG_MAX = 400;
 const readCc = () => {
@@ -128,6 +131,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   /** the next item's play, sent START_LAG before the current one's end (undone if the viewer pauses or seeks back) */
   const early = useRef<{ key: string; t: number } | null>(null);
   const root = useRef<HTMLElement>(null);
+  /** the chrome is hidden (the film alone on screen): the transport needn't keep up */
+  const chromeHidden = useRef(false);
   const activeKey = cursorKey(cursor);
   const S = useRef({ cursor, mode, after, sideFrom, asked, scripts, ps, activeKey, offer, ended, lobby });
   S.current = { cursor, mode, after, sideFrom, asked, scripts, ps, activeKey, offer, ended, lobby };
@@ -304,13 +309,18 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     // an item at its end that moves on by itself still counts as playing: Safari reports the stop a moment before its
     // 'ended' event, and the transport going "paused" for that moment woke the hidden chrome at every hand-off
     const shown = !s.playing && to && tail <= 0.25 ? { ...s, playing: true } : s;
-    // the transport only needs to move when it would show (the slots animate their own words)
+    // the transport only needs to move when it would show (the slots animate their own words): with the chrome hidden
+    // a re-render of this whole page once a second is plenty, where it would otherwise cost a slow device up to 25 a second
+    const step = chromeHidden.current ? 1 : Math.max(0.04, s.duration / 2500);
     setPs((p) =>
-      p && p.kind === shown.kind && p.playing === shown.playing && p.ready === shown.ready && p.blocked === shown.blocked && p.duration === shown.duration && p.sections.length === shown.sections.length && Math.abs(p.t - shown.t) < Math.max(0.04, p.duration / 2500)
+      p && p.kind === shown.kind && p.playing === shown.playing && p.ready === shown.ready && p.blocked === shown.blocked && p.duration === shown.duration && p.sections.length === shown.sections.length && Math.abs(p.t - shown.t) < step
         ? p
         : shown,
     );
-    setWarm((x) => (x === tk ? x : tk));
+    // (drawn under the stage only for its last stretch, or all along in Safari, which needs it drawn to have a first
+    // frame ready; a next item buffering long before that stays hidden)
+    const wk = SAFARI || tail <= PRELOAD_S ? tk : null;
+    setWarm((x) => (x === wk ? x : wk));
     if (revealKey.current === key && s.ready) {
       revealKey.current = null;
       setDip(false);
@@ -324,7 +334,9 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     const c = st.cursor;
     const id = ORDER[c.idx].id;
     const nextIt = ORDER[c.idx + 1];
-    if (s.ready && nextIt && (s.duration <= 0 || !Number.isFinite(s.duration) || s.duration - s.t <= PRELOAD_S)) {
+    // the next item starts buffering PRELOAD_S before this one ends, or as soon as this one's stream is all in (the link
+    // has nothing else to do, and on a link that comes and goes that's what carries the Show across the hand-off)
+    if (s.ready && nextIt && (s.duration <= 0 || !Number.isFinite(s.duration) || s.duration - s.t <= PRELOAD_S || (s.endKnown && ROOMY))) {
       setPreload((p) => {
         if (p === c.idx + 1) return p;
         // the scene's underscore vamps into this song: cue its film on the first downbeat
@@ -425,7 +437,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     setOffer(null);
   };
   const seekBy = (dt: number) => {
-    const p = S.current.ps;
+    // (the slot's own report: the transport's copy moves only once a second while the chrome is hidden)
+    const p = states.current.get(S.current.activeKey) ?? S.current.ps;
     if (p && p.duration > 0 && Number.isFinite(p.duration)) handle()?.seek(Math.max(0, Math.min(p.duration - 0.05, p.t + dt)));
   };
   const prev = () => {
@@ -497,6 +510,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     }
   }, [calm]);
   const hidden = calm && idle;
+  chromeHidden.current = hidden;
 
   // ---------------------------------------------------------------- full screen (iPhone: the film's own full screen)
   const [fsReal, setFsReal] = useState(false);

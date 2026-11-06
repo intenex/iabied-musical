@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { bandwidthGuess, hero, lowBandwidth, trailer } from '../home/media.ts';
+import { playsHlsNatively } from '../stream.ts';
 import { whenSettled } from './settle.ts';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,8 +29,8 @@ export function HeroLoop({ paused, className = '' }: { paused: boolean; classNam
     const mp4 = () => { if (!gone) { el.src = trailer.loop[aspect]; void el.play().catch(() => {}); } };
     const start = () => {
       if (lowBandwidth()) mp4();
-      else if (el.canPlayType('application/vnd.apple.mpegurl')) {
-        // Safari's own HLS (and Chrome's, where it has it): if the stream can't load, fall back to the MP4 loop
+      else if (playsHlsNatively(el)) {
+        // Safari's own HLS: if the stream can't load, fall back to the MP4 loop
         el.addEventListener('error', () => { if (el.src.endsWith('.m3u8')) mp4(); }, { once: true });
         el.src = hero.hls[aspect]; void el.play().catch(() => {});
       }
@@ -39,6 +40,7 @@ export function HeroLoop({ paused, className = '' }: { paused: boolean; classNam
           if (!Hls.isSupported()) return mp4();
           const h = new Hls({
             capLevelToPlayerSize: true, // never fetch more pixels than the screen shows
+            capLevelOnFPSDrop: true, // decoration: step down at once on a device that's dropping frames
             abrEwmaDefaultEstimate: bandwidthGuess(), // start near the connection's real speed, then adapt
             backBufferLength: 120, maxBufferLength: 40, // keep the whole loop, so it wraps without a stall
             startFragPrefetch: true,
