@@ -1307,10 +1307,15 @@ export function arcAtZ(lane: Lane, z: number, fromEnd: boolean) {
   }
   return best;
 }
+const LANE_STARTS = new Map<Lane, number>();
 /** where a person is at time t (arc length along their lane), or null when they are not on the road */
 export function personS(P: Person, t: number) {
   const lane = personLane(P);
-  const s0 = arcAtZ(lane, DOOR.z - DOOR.depth + 0.18, false);
+  let s0 = LANE_STARTS.get(lane);
+  if (s0 === undefined) {
+    s0 = arcAtZ(lane, DOOR.z - DOOR.depth + 0.18, false);
+    LANE_STARTS.set(lane, s0);
+  }
   const s = s0 + P.speed * (t - P.out);
   return s >= s0 && s <= lane.length - COLUMN.first ? s : null;
 }

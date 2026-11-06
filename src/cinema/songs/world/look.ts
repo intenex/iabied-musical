@@ -14,8 +14,13 @@ import type { SectionCtx } from '../../song.ts';
  *     like a print's dedication;
  *   - HIM (`duet`): the sans, the same treatment: two hands, two voices;
  *   - BOTH (`choir`): display caps.
+ *
+ * `clearFirst` on all of them (sweep 8): a line hands over to the next without the two ever printing over each other. The kit's
+ * default let the next line ghost in under the old one on one slip, for ~0.2 s word over word (br's "... ONCE GREW" / "UNTIL IT
+ * WRAPS ...", 204.5, 9:16). The slip now stays and swaps its words (docs/09-lyrics.md, clearFirst).
  */
 export const DAY: LyricLook = {
+  clearFirst: true,
   voices: {
     lead: { font: 'serif', theme: 'washi' },
     spoken: { font: 'serif', theme: 'washi', scale: 0.82 },
@@ -25,6 +30,7 @@ export const DAY: LyricLook = {
 };
 
 export const NIGHT_PRINT: LyricLook = {
+  clearFirst: true,
   voices: {
     lead: { font: 'serif', theme: 'washiNight' },
     spoken: { font: 'serif', theme: 'washiNight', scale: 0.82 },
@@ -34,6 +40,7 @@ export const NIGHT_PRINT: LyricLook = {
 };
 
 export const NIGHT: LyricLook = {
+  clearFirst: true,
   voices: {
     lead: { font: 'serif', theme: 'night' },
     spoken: { font: 'serif', theme: 'night', scale: 0.82 },

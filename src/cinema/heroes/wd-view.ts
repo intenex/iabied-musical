@@ -185,6 +185,15 @@ export const WORKS_DOOR = {
   /** the safety board: where on the wall (world), its size, canvas px per world unit, its colours */
   board: { x: 9.0, y: 2.62, w: 1.72, h: 0.8, ppu: 260, enamel: '#EFE8D6', ink: '#23211C' },
 };
+/** the door shot's foreground (v1 DOOR_SHOT): grass close to its camera, framing the lower corners as the view's foreground tufts
+ *  do: where the camera stands, its heading on the ground, then for each aspect how far off it stands and [across, height] per tuft */
+export const DOOR_GRASS = {
+  from: [-8, -46] as [number, number],
+  sets: [
+    { dir: [0.613, -0.79] as [number, number], d: 10, tufts: [[-3.05, 0.95], [-2.65, 0.72], [-2.2, 0.86], [-1.75, 0.6], [-1.35, 0.46], [1.35, 0.46], [1.75, 0.62], [2.2, 0.8], [2.6, 0.7], [3.0, 0.98]] as [number, number][] },
+    { dir: [0.56, -0.83] as [number, number], d: 6, tufts: [[-1.0, 0.62], [-0.76, 0.46], [-0.5, 0.36], [-0.26, 0.28], [0.02, 0.26], [0.28, 0.3], [0.52, 0.38], [0.76, 0.5], [1.0, 0.66]] as [number, number][] },
+  ],
+};
 /** birds and androids built (the params scale how many show) */
 export const BIRDS = 5;
 /** the swallows are drawn larger than life, as a print's foreground subject is */
@@ -289,6 +298,8 @@ export interface ViewParams {
   boats?: number;
   /** the walkers' shadows' direction on the ground, for a shot from elsewhere than the locked view (wd-folk SHADOW.dir) */
   shadowDir?: [number, number];
+  /** which of `DOOR_GRASS`'s foregrounds shows (1 = 16:9, 2 = 9:16; default none): the door shot's */
+  doorGrass?: number;
 }
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea). 4–6 are the bridge's triptych in lyric order (the three routes to black, not one sequence) */
@@ -1197,6 +1208,7 @@ export class View {
   private notes: THREE.Group[][] = [];
   private noteMat: PrintMaterial;
   private folk!: RoadFolk;
+  private doorGrass: THREE.Group[] = [];
   private halls: THREE.Group[] = [];
   private reactor: THREE.Group;
   private facKey!: THREE.ShaderMaterial;
@@ -1986,6 +1998,23 @@ export class View {
       this.group.add(tf);
       this.tufts.push({ mesh: tf, phase: R() * 6 });
     }
+    // ── the door shot's foreground grass (hidden unless `doorGrass` asks for it)
+    DOOR_GRASS.sets.forEach((set, si) => {
+      const g = new THREE.Group();
+      const [dx, dz] = set.dir;
+      g.position.set(DOOR_GRASS.from[0] + dx * set.d, 0, DOOR_GRASS.from[1] + dz * set.d);
+      // its plane square to the camera's heading
+      g.rotation.y = Math.atan2(-dx, -dz);
+      set.tufts.forEach(([u, h], k) => {
+        const tf = buildTuft(h, 300 + si * 40 + k, grassKey);
+        tf.position.set(u, 0, k % 2 ? 0.02 : -0.02);
+        g.add(tf);
+        this.tufts.push({ mesh: tf, phase: k * 1.7 + si });
+      });
+      g.visible = false;
+      this.group.add(g);
+      this.doorGrass.push(g);
+    });
 
     // ── steam off the sea: Hokusai billows, columns of round puffs each with a curl inside, rising, growing and
     // thinning away (one shared fill and key: the puffs dissolve by shrinking, as printed steam does)
@@ -2237,6 +2266,9 @@ export class View {
         n.scale.setScalar(Math.max(0.001, sc));
         n.rotation.z = Math.sin(age * 3 + s) * 0.3;
       });
+    });
+    this.doorGrass.forEach((g, i) => {
+      g.visible = p.doorGrass === i + 1;
     });
     // the road folk: pure functions of t (the column keeps walking; the people come out of the door and leave)
     this.folk.update({ androids: p.androids, humans: p.humans, sun: this.sun.position, sunDim: p.sunDim, ink: p.ink, shadowDir: p.shadowDir }, t);

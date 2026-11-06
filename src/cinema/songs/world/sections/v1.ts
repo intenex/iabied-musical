@@ -80,7 +80,7 @@ const FACTORY_FROM = { l: new THREE.Vector3(3.2, 2.3, 10.5), p: new THREE.Vector
 const LAND = [0.5, 0.5] as const;
 /** the sun's climb (view param) across v1: at the start, after "sky", at the end */
 const SUN = { start: 0.3, climbed: 0.47, end: V1_END.sun };
-/** the parcels turning to earth (view param `field`): from → to, over ["work", "The"(4)] */
+/** the parcels turning to earth (view param `field`): from → to, from the cut back to the wide view to the end of "die"(4) */
 const FIELD = { from: 0.86, to: V1_END.field };
 /** the caption slips: box as fractions of the image area (l = 16:9, p = 9:16) */
 // (16:9: top right, on open sky: top left they covered the swallows on the wire at the gate and the pole's top)
@@ -157,7 +157,7 @@ const section: CinemaSection = {
     const t = sub.t;
     const sing = smooth(seg(t, T.the1 - 0.3, T.world1)) * (0.75 + 0.25 * smooth(seg(t, T.singing - 0.2, T.singing + 0.3)));
     const sun = SUN.start + (SUN.climbed - SUN.start) * minJerk(seg(t, T.sun, T.skyEnd)) + (SUN.end - SUN.climbed) * seg(t, T.skyEnd, T.end);
-    const field = FIELD.from + (FIELD.to - FIELD.from) * seg(t, T.work, T.the4);
+    const field = FIELD.from + (FIELD.to - FIELD.from) * seg(t, BEAT(CUT_OUT_BEAT), T.die4End);
     const smoke = 0.7 + 0.3 * smooth(seg(t, T.hum - 0.1, T.hum + 0.4)) * (1 - 0.5 * seg(t, T.humEnd + 1, T.humEnd + 4)); // → V1_END.smoke
     view.update(
       viewState(1, {
@@ -169,6 +169,7 @@ const section: CinemaSection = {
         smoke,
         boats: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? 0 : 1,
         shadowDir: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? DOOR_SHOT.shadowDir : undefined,
+        doorGrass: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? (ctx.cin.portrait ? 2 : 1) : 0,
       }),
       t,
     );

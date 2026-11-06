@@ -25,7 +25,7 @@ export const V1_END = { sun: 0.52, field: 0.7, smoke: 0.85, androids: 0.85 };
  * lands `shift` world units right of the window (9:16: so the works' door comes into the frame instead of being cut
  * by its right edge). Sweep 7: `frame` 5.2/7.0 → 5.6/7.6, so the whole hall holds at the print's detail round the lit
  * window (its bars, racks and spill: wd-view HALL_WINDOW) */
-export const PUSH = { lead: 0.3, land: 0.2, frame: { land: 5.6, port: 7.6 }, rise: { land: 0.5, port: -0.4 }, shift: { land: 0, port: 0.45 } };
+export const PUSH = { lead: -0.4, land: 0.2, frame: { land: 5.6, port: 7.6 }, rise: { land: 0.5, port: -0.4 }, shift: { land: 0, port: 0.45 } };
 
 /** v1's held view before the push: the locked view with this much push toward the birds */
 export const HELD_PUSH = 0.05;
