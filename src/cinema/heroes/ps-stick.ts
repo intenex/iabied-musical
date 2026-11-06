@@ -579,6 +579,11 @@ function drawCard(word: string, W: number, H: number) {
   return { paper: c, mask: mk, word: { cx: cx / W, cy: cy / H, w: Math.min(tw, inner.w * 0.86) / W, h: size / H } };
 }
 
+/** a struck word's ruled light once its flash has died (× the mask: its outline and hatching, added over the ink). It stays
+ *  on the word as a blue edge with the ink still dark, so all four words read to the end (sweep 8: at 0.85 the light
+ *  filled the letters, and a struck word went pale on its pale card, under 2:1) */
+const STRUCK_HOLD = 0.26;
+
 export class AllowedCards {
   readonly group = new THREE.Group();
   readonly ready: Promise<void>;
@@ -589,7 +594,7 @@ export class AllowedCards {
   private lastSpecs: StickSpec[] = [];
   private lastRules: StickSpec[] = [];
 
-  constructor(cin: Cinema, o: { words?: string[]; lit?: boolean } = {}) {
+  constructor(cin: Cinema, o: { words?: string[]; lit?: boolean; flat?: [number, number, number] } = {}) {
     const words = (this.words = o.words ?? [...B_STICK.allowed]);
     this.sticks = new StickSet(cin, words.length, { flashPx: 90 });
     this.rules = new StickSet(cin, words.length, { intensity: 2.4, flashPx: 30 });
@@ -620,7 +625,7 @@ export class AllowedCards {
         const geo = new THREE.PlaneGeometry(aspect, 1);
         geo.translate(0, 0.5, 0);
         const paperMat = o.lit === false
-          ? new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.55, 0.5, 0.42) })
+          ? new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(...(o.flat ?? ([0.55, 0.5, 0.42] as [number, number, number]))) })
           : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0, emissive: new THREE.Color(PS.amate), emissiveIntensity: 0.06, emissiveMap: tex, side: THREE.DoubleSide });
         if (paperMat instanceof THREE.MeshStandardMaterial) {
           paperMat.envMap = cin.envMap;
@@ -712,7 +717,7 @@ export class AllowedCards {
       const glowM = c.glow.material as THREE.MeshBasicMaterial;
       const lit = t < hitT ? 0 : Math.min(1, (t - hitT) / 0.12);
       const pulse = t < hitT ? 0 : Math.exp(-(t - hitT) / 0.25);
-      glowM.color.set(PS.lattice).multiplyScalar(glowAmt * (lit * 0.85 + pulse * 2.2) * (1 - out));
+      glowM.color.set(PS.lattice).multiplyScalar(glowAmt * (lit * STRUCK_HOLD + pulse * 2.2) * (1 - out));
       // contact shadow
       const sh = s.surface ?? 'sand';
       c.shadow.visible = sh !== 'none';

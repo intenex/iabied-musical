@@ -8,7 +8,8 @@ import { VOICES } from '../look.ts';
 import { CH2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { ch2Times, type ChorusTimes } from './ch2-time.ts';
-import { CodexHand } from './ch2-hand.ts';
+import { CodexHand, FINGERS } from './ch2-hand.ts';
+import { lyricScrim } from './scrim.ts';
 import { StickSet, AllowedCards, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
 import { Ladder, LADDER, RUNG_SCALE, PoolLight, boardsReady, struck, hop, type InkPose } from '../../../heroes/ps-boards.ts';
 import { minJerk, move, springStep } from '../../../kit/motion.ts';
@@ -111,7 +112,18 @@ const RECOIL_HZ = 2.6;
 const RECOIL: [number, number] = [0.26, 0.16];
 const RETREAT_LAG = 0.12;
 const RETREAT = 1.0;
+/** C: where the retreat ends past its arc (squares: right, up, along the forearm): out of the frame (sweep 8: it parked
+ *  just inside the frame's top edge for two seconds, finger and thumb alone, a fork hanging over the board) */
+const EXIT: [number, number] = [1.3, 2.6];
 /** D: the cards' height (squares), where they lie on the board, and the squares they cover (their pieces step off) */
+/** D: the cards' paper colour, unlit (sweep 8: under the board's lamp black ink went tan on overexposed cream, 1.8:1) */
+const HOW_FLAT: [number, number, number] = [0.8, 0.71, 0.57];
+/** D: the read-along's ground: the frame's foot darkens (kit-free, in hud()) so the small line reads on the lit squares;
+ *  `from` where the shade starts (fraction of the height), `alpha` at the frame's foot */
+const D_SCRIM = { from: 0.76, alpha: 0.72 };
+/** C: FROM OFF THE BOARD sits in the black above the board (fractions of the frame; sweep 8: its small italic line was
+ *  on the lit squares, 1.2:1) */
+const OFF_BOARD_AT = { l: 0.2, p: 0.1 };
 const HOW_SIZE = 1.45;
 const HOW_SIZE_P = 1.05;
 const HOW_RANKS = [3, 4, 5, 6];
@@ -352,7 +364,7 @@ const section: CinemaSection = {
     ctx.group.add(hand.group, hand.shade);
     const sticks = new StickSet(ctx.cin, 28);
     ctx.group.add(sticks.group);
-    const how = new AllowedCards(ctx.cin, { words: CH2.how });
+    const how = new AllowedCards(ctx.cin, { words: CH2.how, lit: false, flat: HOW_FLAT });
     await how.ready;
     ctx.group.add(how.group);
     const pool = new PoolLight(ctx.cin.renderer, { radius: F_POOL[0], height: 5, power: 9 });
@@ -430,12 +442,16 @@ const section: CinemaSection = {
     queen.group.updateWorldMatrix(true, false);
     const crown = queen.group.localToWorld(V(0, queen.geo.top * CROWN_H, 0));
     const lens = camFor(ctx, 'C', t, sub.frameT).pos;
-    W.hand.group.position.copy(crown).add(V(HAND_REACH * away * Math.abs(away) + RECOIL[0] * recoil, 0.55 * HAND_REACH * away + RECOIL[1] * recoil, 0));
+    const exit = move(t, T.allowed1 + RETREAT_LAG, T.allowed1 + RETREAT_LAG + RETREAT, { pIn: 1.5, pOut: 1.8 });
+    W.hand.group.position.copy(crown).add(V(HAND_REACH * away * Math.abs(away) + RECOIL[0] * recoil + EXIT[0] * exit, 0.55 * HAND_REACH * away + RECOIL[1] * recoil + EXIT[1] * exit, 0));
     W.hand.group.rotation.set(0, -0.12, 0.12 * away * Math.abs(away) - 0.08 * recoil);
     W.hand.group.visible = s === 'C';
     W.hand.group.updateMatrixWorld(true);
-    const close = smooth(seg(t, T.know1 - GRIP_CLOSE[0], T.know1 + GRIP_CLOSE[1])) * (1 - smooth(seg(t, T.allowed1 + RECOIL_LAG, T.allowed1 + RECOIL_LAG + GRIP_OPEN)));
-    W.hand.set({ open: 1 - close, eye: W.hand.group.worldToLocal(lens.clone()), layer: HAND_LAYER });
+    const closeAt = (x: number) => smooth(seg(x, T.know1 - GRIP_CLOSE[0], T.know1 + GRIP_CLOSE[1])) * (1 - smooth(seg(x, T.allowed1 + RECOIL_LAG, T.allowed1 + RECOIL_LAG + GRIP_OPEN)));
+    const close = closeAt(t);
+    // the other fingers follow the thumb a beat late, and start curling as the hand nears the piece
+    const curl = FINGERS.map((f) => Math.max(closeAt(t - f.lag), 0.45 * smooth(reach) * (1 - exit)));
+    W.hand.set({ open: 1 - close, eye: W.hand.group.worldToLocal(lens.clone()), layer: HAND_LAYER, curl });
     // its painted shadow on the board, thrown by the board's own lamp (ch2-hand.ts SHADE)
     // (on the board's top: the height the queen stands at)
     W.hand.shadeOn(chess().pool.spot.getWorldPosition(V(0, 0, 0)), V(0, 0, 0).setFromMatrixPosition(queen.group.matrixWorld).y, s === 'C' ? 1 : 0);
@@ -472,7 +488,11 @@ const section: CinemaSection = {
       if (q.visible) callout(c, q.x, q.y, 22, q.x + lx, q.y + ly, L.label, L.sub, a, col, k);
     };
     if (s === 'A') tag(onChess(A_PIECE, 1.3), P ? -120 : -260, P ? -120 : -60, CH2.safe, smooth(seg(t, T.t0 + 0.2, T.t0 + 0.6)) * (1 - smooth(seg(t, T.stick1 - 0.05, T.stick1 + 0.1))), PS.fireHot);
-    if (s === 'C') tag(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3), P ? 40 : 60, P ? 200 : 140, CH2.offBoard, smooth(seg(t, T.allowed1 + 0.1, T.allowed1 + 0.4)) * (1 - smooth(seg(t, T.game - 0.45, T.game - 0.2))), PS.lattice);
+    if (s === 'C') {
+      const from = cin.project(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3));
+      tag(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3), P ? 40 : 60, cin.H * (P ? OFF_BOARD_AT.p : OFF_BOARD_AT.l) - from.y, CH2.offBoard, smooth(seg(t, T.allowed1 + 0.1, T.allowed1 + 0.4)) * (1 - smooth(seg(t, T.game - 0.45, T.game - 0.2))), PS.lattice);
+    }
+    if (s === 'D') lyricScrim(c, cin.W, cin.H, D_SCRIM.from, D_SCRIM.alpha);
     if (s === 'E') {
       const kk = P ? 1.9 : 1.6;
       const lab = (p: THREE.Vector3, lx: number, ly: number, L: { label: string; sub: string }, a: number, col: string) => {
