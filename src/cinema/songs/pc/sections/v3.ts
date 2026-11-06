@@ -115,7 +115,7 @@ const CHART_FAR_DY = 0.09;
 /** S4b 9:16: the pens' framing (m of paper across, its offsets right and up): wide enough that A LITTLE SMARTER and
  *  the years, pencilled right of the blue line, stay whole (sweep 2026-10-30: at 0.26 m they ran off the right edge,
  *  A LITTLE SMARTI, 208.8-210.0), and low enough that the pens' legend over the rail stays out of the top edge */
-const PENS_P = { w: 0.42, dx: 0.03, dy: -0.014 };
+const PENS_P = { w: 0.46, dx: -0.002, dy: -0.014 };
 /** …in 9:16 the pull-back stops closer, on the AI marks (width share of the paper, offsets): they read bigger */
 const CHART_FAR_P = { w: 0.8, dx: 0.012, dy: 0.12 };
 /** depth of field: aperture radius (m) for macros and for the room */
@@ -690,7 +690,7 @@ const section: CinemaSection = {
     const hold = at && ((AFTER_LAMP.includes(sh) && t - at.a < LAMP_CLEAR_HOLD) || into) ? { clearFirst: true } : {};
     // S4b CHART: the engineer's label like every other sung line (it was MANUAL's paper scrim, so "For millions of
     // years" drew on the lamp's label 4 frames before the cut and turned into the scrim's sans at it)
-    if (sh === 'S4b') return { ...ROOM, place: P ? 0.86 : 'low', scale: P ? LYRIC_P : 1, clearFirst: true };
+    if (sh === 'S4b') return { ...ROOM, place: P ? 0.9 : 'low', scale: P ? LYRIC_P : 1, clearFirst: true };
     // the lamp close-ups: in the dark gap between the lit row and the next one down; the question waits until the
     // previous line has risen clear (kit clearFirst), so the two never stack over the lamp
     if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? LAMP_LYRIC.p : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1, clearFirst: true };

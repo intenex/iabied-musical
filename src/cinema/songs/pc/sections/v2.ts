@@ -155,7 +155,7 @@ const APERTURE = { core: 0.0035, close: 0.0028, page: 0.0009, room: 0.002 };
  * the room's even fill in these shots (pc-room state.fill; the rest of v2 keeps 1), so the exhibit sits in its own
  * light against a dimmer hall instead of the even fill flattening it.
  */
-const CORE_KEY = { lux: 7, from: [-130, 35, 60] as const, angle: 0.42, penumbra: 0.9, color: '#fff0dc', fill: 0.5 };
+const CORE_KEY = { lux: 7, from: [-130, 35, 60] as const, angle: 0.42, penumbra: 0.9, color: '#fff0dc', fill: 0.34, hall: 0.5 };
 /** S5 RODS / S8 SLAM: three-quarters from the right (yaw °, + from the right; pitch ° above), opening at [0] and
  *  easing to [1] in the shot's one slow move (they were square-on, -20 → -8 and 16 → 8: flat bars) */
 const RODS_VIEW = { yaw: [30, 22], pitch: [8, 5] };
@@ -398,7 +398,7 @@ const section: CinemaSection = {
     // S2: the key rises (and the fill eases down) over the first move, the case in the room → the face (S2_VIEW)
     const keyK = coreShot ? 1 : sh.s === 'S2' ? minJerk(seg(t, sh.a, T.water + FACE_LAND)) : 0;
     const card = sh.s === 'S1' || sh.s === 'S4';
-    room.update(t, { ...roomState(T, t), ...(card ? { lights: CURSE_CARD.lights, fill: CURSE_CARD.fill, gaugeLight: CURSE_CARD.gaugeLight } : { fill: 1 - (1 - CORE_KEY.fill) * keyK }) });
+    room.update(t, { ...roomState(T, t), ...(card ? { lights: CURSE_CARD.lights, fill: CURSE_CARD.fill, gaugeLight: CURSE_CARD.gaugeLight } : { lights: 1 - (1 - CORE_KEY.hall) * keyK, fill: 1 - (1 - CORE_KEY.fill) * keyK }) });
     if (card) st.spill.set(room, sh.s === 'S1' ? 2 : 3, softStrike(t, sh.s === 'S1' ? T.feeds : T.complications, CURSE_CARD.strike));
     else st.spill.off();
     // the case's glass: on in the wide, faded for the close shots (its reflections of the tubes would veil the face)

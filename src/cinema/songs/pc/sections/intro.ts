@@ -57,7 +57,7 @@ const CEILING_GLOW = 1;
  *  edge and the clip throw real shadows to the right; the overhead key's map is too coarse for things 6 mm tall) */
 const SHOT_LIGHT: Record<Shot['id'], { fill: number; lux: number; angle: number; from?: [number, number, number]; shadow?: number }> = {
   hall: { fill: HALL_FILL, lux: 0, angle: 0.5 },
-  date: { fill: 0.35, lux: 2.4, angle: 0.2, from: [-7.0, 2.9, 4.2] },
+  date: { fill: 0.22, lux: 3.0, angle: 0.24, from: [-6.2, 3.1, 3.2], shadow: 0.9 },
   unit: { fill: 0.55, lux: 1.6, angle: 0.75 },
   log: { fill: 0.45, lux: 2.0, angle: 0.4, from: [-2.05, 1.62, 0.22], shadow: 0.85 },
   needles: { fill: 0.6, lux: 1.4, angle: 0.6 },

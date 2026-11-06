@@ -869,6 +869,7 @@ export class PcCore {
   private water: { body: THREE.Mesh; face: THREE.Mesh; mat: THREE.MeshStandardMaterial; faceMat: THREE.MeshStandardMaterial; men: THREE.Mesh; tex: THREE.Texture }[] = [];
   private steamMats: THREE.ShaderMaterial[] = [];
   private bubbles!: THREE.InstancedMesh;
+  private standMat?: THREE.MeshPhysicalMaterial;
   private xenon: THREE.Mesh[] = [];
   private xenonMats: THREE.ShaderMaterial[] = [];
   private steamVol!: THREE.Mesh;
@@ -929,6 +930,10 @@ export class PcCore {
     this.envLevel(1);
   }
 
+  /** the display stand's enamel, × k (the drop: lit by the core's fake front lamp its cut-flat green face filled 9:16's foot) */
+  standShade(k: number) {
+    this.standMat?.color.set(PC.enamel).multiplyScalar(k);
+  }
   /** the model's own frame inside group (raised by the stand) */
   readonly lift = new THREE.Group();
   private constructor(readonly stand: number) {
@@ -1232,6 +1237,7 @@ export class PcCore {
       const enamel = new THREE.MeshPhysicalMaterial({ color: PC.enamel, roughness: 0.42, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.3, userData: { env: 0.35 } });
       const cab = new THREE.Mesh(new RoundedBoxGeometry(CORE.plinthW - 6, this.stand - 6, CORE.plinthD - 6, 3, 1.2), enamel);
       cab.position.set(0, 6 + (this.stand - 6) / 2, plinth.position.z);
+      this.standMat = enamel;
       const kick = new THREE.Mesh(new THREE.BoxGeometry(CORE.plinthW - 12, 6, CORE.plinthD - 12), darkSteel);
       kick.position.set(0, 3, plinth.position.z);
       this.group.add(cab, kick);

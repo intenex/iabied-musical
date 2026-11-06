@@ -181,13 +181,15 @@ const DROP_GLOW = 1.15;
 const DROP_POWER = 4;
 /** the sparks' density in the drop: at the hit, and once the core is white (mv-14: 1.8 → 1.0 hid the blocks behind a
  *  snow of dots) */
-const DROP_SPARKS_HIT = 0.55;
-const DROP_SPARKS = 0.2;
+const DROP_SPARKS_HIT = 0.32;
+const DROP_SPARKS = 0.13;
 const DROP_STEAM = { flash: 0.8, over: 0.45, hall: 0.25 };
+/** the drop: the display stand's enamel, × this (its flat green face, lit from the core's fake front lamp, filled the foot of 9:16) */
+const DROP_STAND = 0.12;
 /** the drop: graphite thrown out of the open top as it tears itself apart (a pure function of t: chips on ballistic arcs,
  *  each born `from`..`to` s after the hit, burning out over its life). Model cm and cm/s: `up` and `side` the launch
  *  speeds, `gravity`, `size` the chip's edge; `hot` the brightness of the fresh chip */
-const DROP_CHIPS = { n: 140, from: 0.15, to: 5.2, life: [0.9, 1.9], up: [90, 250], side: [25, 130], gravity: 300, size: [0.9, 2.8], hot: 7 };
+const DROP_CHIPS = { n: 140, from: 0.15, to: 5.2, life: [0.9, 1.9], up: [90, 250], side: [25, 130], gravity: 300, size: [0.7, 2.3], hot: 3.4 };
 /** the drop: the model's tremble (pc-core shake, cm): steady part and the part on each kick */
 const DROP_TREMBLE = [0.12, 0.3];
 /** the alarm after the hit (the beacons stay, dimmer: the supply is browning out) */
@@ -372,6 +374,8 @@ function shotAt(T: BuildTimes, ft: number): { s: ShotId; a: number; b: number } 
 }
 const isDrop = (s: ShotId) => s[0] === 'D';
 
+/** …their launch, this far in front of the cut face (cm): the rods stand 2 cm proud of it */
+const CHIP_FRONT = 4;
 /** the graphite chips of the drop (DROP_CHIPS), in the core's group: update(t) is pure, from the hit's time */
 class DropChips {
   readonly mesh: THREE.InstancedMesh;
@@ -411,8 +415,9 @@ class DropChips {
       const dir = (rnd(i, 3) - 0.5) * 2;
       const vx = dir * (C.side[0] + (C.side[1] - C.side[0]) * rnd(i, 4));
       const vy = C.up[0] + (C.up[1] - C.up[0]) * rnd(i, 5);
-      const vz = (rnd(i, 6) - 0.25) * C.side[1] * 0.8;
-      this.p.set(x0 + dir * halfW * rnd(i, 7) + vx * a, y0 + vy * a - 0.5 * C.gravity * a * a, z0 + vz * a);
+      // out of the open top and forward, clear of the plate (over the half disc behind the cut face) and the rods
+      const vz = 20 + 90 * rnd(i, 6);
+      this.p.set(x0 + dir * halfW * rnd(i, 7) + vx * a, y0 + vy * a - 0.5 * C.gravity * a * a, z0 + CHIP_FRONT + vz * a);
       this.e.set(rnd(i, 8) * 6 + a * (2 + 6 * rnd(i, 9)), rnd(i, 10) * 6 + a * 4, rnd(i, 11) * 6);
       this.q.setFromEuler(this.e);
       const sz = C.size[0] + (C.size[1] - C.size[0]) * rnd(i, 12) ** 2;
@@ -421,7 +426,7 @@ class DropChips {
       this.mesh.setMatrixAt(i, this.m);
       // white-orange when thrown, burning down through red to nothing
       const k = (1 - u) * (1 - u);
-      this.c.setRGB(1, 0.32 + 0.45 * k, 0.05 + 0.25 * k * k).multiplyScalar(C.hot * k * gain);
+      this.c.setRGB(1, 0.2 + 0.32 * k, 0.02 + 0.1 * k * k).multiplyScalar(C.hot * k * gain);
       this.mesh.setColorAt(i, this.c);
     }
     this.mesh.instanceMatrix.needsUpdate = true;
@@ -794,6 +799,7 @@ const section: CinemaSection = {
       lit: t >= D3 ? 1 - seg(t, D3, D3 + 1.5) : 1,
     };
     core.pose(t, cs);
+    core.standShade(t >= T.drop ? DROP_STAND : 1);
     // the graphite thrown out of the open top (the camera's on it from the hit to the hall)
     const topA = core.anchor('top');
     st.chips.update(t, D0, topA.x, topA.y, topA.z, CORE.R * 0.8, sh.s === 'D1' || sh.s === 'D2' || sh.s === 'D3' || sh.s === 'D4' ? 1 - HALL_COOL.sparks * cool : 0);
