@@ -3,10 +3,10 @@
   "clip": "book-05~retrain",
   "lines": [
     { "i": 0, "who": "FELIX", "en": "So if it comes out weird, we retrain it.",
-      "text": "那要是长歪了，\n重新训练呗" },
+      "text": "那要是跑偏了，\n重新训练呗" },
     { "i": 1, "who": "JUNE", "en": "Only if you can see it's weird. A lab once punished an AI for writing down its plans to cheat.",
       "cards": [
-      { "text": "前提是你看得出它歪了" },
+      { "text": "前提是你看得出它跑偏了" },
       { "from": "A lab", "text": "有家实验室惩罚过一个AI，\n因为它写下了作弊计划" }
     ] },
     { "i": 2, "who": "FELIX", "en": "And?",

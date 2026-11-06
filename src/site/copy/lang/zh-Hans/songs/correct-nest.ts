@@ -12,7 +12,7 @@ export default {
     { inSong: "星空中的心灵：一眼就知道四颗不对，却毫不在乎", inAI: "能准确预测我们会把什么叫作“好”、却并不以此为目标的AI" },
     { inSong: "九十一曾骗过所有鸟，直到有谁摆出七排、每排十三颗", inAI: "在大家共同关心的问题上，进步是真实的；可一个根本不问这个问题的头脑，不会慢慢向我们的答案靠拢" },
     { inSong: "两只聪明鸟看懂同一阵风，却各奔东西", inAI: "越聪明的头脑，在事实上越容易达成一致，在去哪儿的问题上却不会：智能是掌舵的本事，不是目的地" },
-    { inSong: "第三颗蓝色星球，那里的人用数字培育心灵", inAI: "我们自己：盼着AI只因为聪明就会爱我们，这就跟盼它去数石头一样" },
+    { inSong: "第三颗蓝色星球，那里的人用数字演化出心灵", inAI: "我们自己：盼着AI只因为聪明就会爱我们，这就跟盼它去数石头一样" },
   ],
   notes: {
     // "Once, around a faraway star, there lived a people of birds."
@@ -62,8 +62,8 @@ export default {
     },
     // "They're growing minds from numbers there, as smart as minds can be"
     "growing minds from numbers": {
-      gloss: "故事在这里一转：那颗蓝色星球就是地球。今天的AI不是一行一行写出来的，而是“长”出来的：几十亿个数字被自动地反复调整，直到整个系统管用为止；至于这些数字代表什么，谁也搞不懂。",
-      book: "第2章，AI是怎么长出来的",
+      gloss: "故事在这里一转：那颗蓝色星球就是地球。今天的AI不是一行一行写出来的，而是“演化”出来的：几十亿个数字被自动地反复调整，直到整个系统管用为止；至于这些数字代表什么，谁也搞不懂。",
+      book: "第2章，AI是怎么演化出来的",
     },
     // "Oh, love. That's just like hoping it would count the stones like you."
     "count the stones like you": {
@@ -72,8 +72,8 @@ export default {
     },
     // "If they knew how. But they don't. They're on their own."
     "If they knew how": {
-      gloss: "不管造AI的人训练它去做什么，是讨好顾客，还是说些赞美人类生活的漂亮话，原书都预计，它内部长出来的东西对我们来说会完全陌生。要怎么有意地教会它在乎，至今还没人知道。",
-      book: "第5章，不管培育者训练什么",
+      gloss: "不管造AI的人训练它去做什么，是讨好顾客，还是说些赞美人类生活的漂亮话，原书都预计，它内部演化出来的东西对我们来说会完全陌生。要怎么有意地教会它在乎，至今还没人知道。",
+      book: "第5章，不管造AI的人训练什么",
     },
   },
   open: "原书并没有说机器永远不可能在乎。只要经过精心打造，它也可以珍视快乐与惊叹；关键在于：在乎并不是智能附送的赠品；而要把它装进去，至今还没人知道该怎么做。",

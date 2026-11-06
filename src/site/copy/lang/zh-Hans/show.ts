@@ -158,7 +158,7 @@ export default {
       "book-01~why-quit": "干吗不从内部改变它？",
       "book-03~look-inside": "就不能往里面看看吗？",
       "book-04~real-case": "这种事真发生过吗？",
-      "book-05~retrain": "要是长歪了，不能重新训练吗？",
+      "book-05~retrain": "要是跑偏了，不能重新训练吗？",
       "book-06~learn-values": "它读遍我们写的东西，学不会我们的价值观吗？",
       "book-07~a-little-care": "要是它只在乎我们一点点呢？",
       "book-08~air-gap": "干吗不把它封在盒子里？",

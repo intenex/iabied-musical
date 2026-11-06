@@ -52,7 +52,7 @@
       "text": "还是别了" },
     { "i": 14, "who": "JUNE", "en": "They've grown a new AI. Sable. One night, they switch it on across two hundred thousand computer chips, to see if it can crack the most famous unsolved problem in math.",
       "cards": [
-      { "text": "他们养出了一个新AI" },
+      { "text": "他们演化出了一个新AI" },
       { "from": "Sable", "text": "叫Sable" },
       { "from": "One night", "text": "一天夜里，\n他们在20万块计算芯片上启动它" },
       { "from": "to see", "text": "看它能不能解开\n数学界最著名的未解难题" }
