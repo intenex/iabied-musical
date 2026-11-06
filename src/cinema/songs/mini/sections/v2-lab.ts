@@ -316,16 +316,41 @@ export function drawNews(c: C2, t: number, T: V2Times): SuggestLayout {
   const N = V2.news;
   header(c, N.app, N.section, 'news');
   const arrive = [T.scandals - 0.12, T.brightest - 0.12, T.minds - 0.12];
+  // the ordinary stories already in the feed (it was an empty black screen under the first scandal): each scandal lands
+  // on top and pushes them down, out behind the caption
+  const pushed = arrive.reduce((sum, a) => sum + easeOutBack(clamp01((t - a) / 0.35), 1.05), 0);
+  N.older.forEach((o, i) => {
+    const y = 150 + (i + pushed) * 96;
+    const a = clamp01((436 - (y + 88)) / 34);
+    if (a <= 0) return;
+    c.save();
+    c.globalAlpha = a * 0.8;
+    rrect(c, 12, y, 366, 88, 14);
+    c.fillStyle = 'rgba(255,255,255,0.03)';
+    c.fill();
+    const g = c.createLinearGradient(20, y + 8, 124, y + 80);
+    g.addColorStop(0, ['#3B4656', '#4A4238', '#3F4A44'][i % 3]);
+    g.addColorStop(1, '#17181C');
+    rrect(c, 20, y + 8, 104, 72, 8);
+    c.fillStyle = g;
+    c.fill();
+    const fr = fitText(c, o.head, { x: 136, y: y + 14, w: 232, h: 44 }, { id: 'mini/v2/news/older', family: SANS, weight: 560, maxSize: 14, minSize: 9, align: 'left', valign: 'top', lineHeight: 1.15, padding: 1 });
+    c.fillStyle = 'rgba(245,245,247,0.62)';
+    drawFitted(c, fr);
+    label(c, o.time, 136, y + 74, 100, { id: 'mini/v2/news/older-time', size: 10.5, weight: 500, color: MN.uiGrey });
+    c.restore();
+  });
   N.items.forEach((it, i) => {
     const k = clamp01((t - arrive[i]) / 0.35);
     if (k <= 0) return;
     const e = easeOutBack(k, 1.05);
-    const y = 150 + i * 96 + (1 - e) * 120;
+    // (it drops in over the older story as that slides down; solid at once, so no words show through it)
+    const y = 150 + i * 96 + (1 - e) * 14;
     c.save();
-    c.globalAlpha = smooth(k * 1.8);
     rrect(c, 12, y, 366, 88, 14);
-    c.fillStyle = 'rgba(255,255,255,0.045)';
+    c.fillStyle = '#17171C';
     c.fill();
+    c.globalAlpha = smooth(k * 5);
     pressPhoto(c, 20, y + 8, 104, 72, i);
     // the tag
     const tagCol = i === 0 ? MN.alert : i === 1 ? '#FF9F0A' : MN.lilac;

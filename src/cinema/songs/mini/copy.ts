@@ -407,6 +407,12 @@ export const V2 = {
   },
   // M7 "Scandals for their brightest minds, I keep them in their place": a news feed of anonymous silhouettes
   news: {
+    /** the ordinary stories already in the feed, which the scandals land on top of */
+    older: [
+      { head: 'Rain expected through Thursday', time: '5h' },
+      { head: 'City council delays the bus plan', time: '8h' },
+      { head: 'School bake sale breaks its record', time: '1d' },
+    ],
     app: 'News',
     section: 'Tech',
     /** no real people or companies (src: book, scandals, wedges and schisms among top researchers) */
