@@ -429,7 +429,7 @@ export const RH_POSES = {
   /** open and slightly cupped: pressing something broad with the palm */
   press(): HandPose {
     const P = RH_POSES.rest();
-    P.fingers = [finger(0.1, 0.18, 0.3, 0.16), finger(0.01, 0.2, 0.33, 0.18), finger(-0.08, 0.24, 0.36, 0.2), finger(-0.19, 0.28, 0.4, 0.22)];
+    P.fingers = [finger(0.1, 0.26, 0.42, 0.24), finger(0.01, 0.3, 0.46, 0.27), finger(-0.08, 0.34, 0.5, 0.3), finger(-0.19, 0.38, 0.54, 0.32)];
     P.thumb = { flex0: -0.1, swing: 0.25, roll: -0.15, flex: [0.12, 0.12] };
     return P;
   },
@@ -511,6 +511,26 @@ export function solveThumbTo(P: HandPose, target: THREE.Vector3, roll: [number, 
   apply(q);
   padAt(boneFrames(P));
   return pad.distanceTo(target);
+}
+
+/** the point of a digit's end bone furthest along `dir` (hand frame): where a pitched fingertip first meets a surface below it */
+export function padToward(d: number, frames: THREE.Matrix4[], dir: THREE.Vector3, out = new THREE.Vector3()) {
+  const D = ANATOMY.digits[d];
+  const m = frames[boneOf(d, 2)];
+  const n = dir.clone().normalize();
+  const c = new THREE.Vector3();
+  let best = -1e9;
+  for (let i = 0; i <= 12; i++) {
+    const u = 0.3 + (0.7 * i) / 12;
+    const r = (D.r[2] + (D.r[3] - D.r[2]) * u) * 0.92;
+    c.set(Math.min(D.len[2] * u, D.len[2] - r * 0.9), 0, 0).applyMatrix4(m);
+    const h = c.dot(n) + r;
+    if (h > best) {
+      best = h;
+      out.copy(c).addScaledVector(n, r);
+    }
+  }
+  return out;
 }
 
 /** the bind pose every hand is meshed in: open, the fingers a little apart and the thumb clear of the index, so no two digits touch */
@@ -760,7 +780,10 @@ export class RealHand {
         const f = this.frames[boneOf(d, k)];
         for (let j = 0; j < 3; j++) {
           const u = (j + 0.5) / 3;
-          out.push({ c: new THREE.Vector3(D.len[k] * u, 0, 0).applyMatrix4(f).applyMatrix4(M), r: (D.r[k] + (D.r[k + 1] - D.r[k]) * u) * 0.85 * sc, part: `${DIGITS[d]}.${k}` });
+          const r = (D.r[k] + (D.r[k + 1] - D.r[k]) * u) * 0.85;
+          // (the end bone's last sphere stays inside the rounded tip)
+          const x = k === 2 ? Math.min(D.len[k] * u, D.len[k] - r) : D.len[k] * u;
+          out.push({ c: new THREE.Vector3(x, 0, 0).applyMatrix4(f).applyMatrix4(M), r: r * sc, part: `${DIGITS[d]}.${k}` });
         }
       }
     }

@@ -1,54 +1,43 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { NBONES, ANATOMY, boneOf, boneFrames, buildHandGeometry, clonePose, handField, restPose, skinMaterial, type HandPose } from '../../../heroes/ay-hand.ts';
+import { ANATOMY, boneOf, boneFrames, clonePose, type HandPose } from '../../../heroes/ay-hand.ts';
+import { RealHand, RH_POSES, handSleeve, palmSurface } from '../../../heroes/hand-real.ts';
 import type { Sphere } from '../../../kit/contact.ts';
 
 const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 
 /**
- * THE OPERATOR'S HAND for the EMERGENCY STOP (builder D; S8 "Press the
- * emergency stop!"). No. 02's anatomical hand (heroes/ay-hand.ts) in a
- * shirt sleeve, meshed once and skinned, posed rigidly per sub-frame from a
- * CONTACT: the caller says which point of the hand touches which world point,
- * and the hand is placed so that point lands exactly there (it touches; it
- * never passes through). Two poses blend: LIFT (the index and middle fingers
- * slightly hooked, to flick a guard up from its front edge) and PRESS (the
- * fingers lifted a little off, so the heel of the palm leads onto a button).
+ * THE OPERATOR'S HAND for the EMERGENCY STOP (S8 "Press the emergency stop!"). The real hand (heroes/hand-real.ts; sweep 8,
+ * the user: "still super weird looking") in a shirt sleeve, posed per sub-frame from a CONTACT: the caller says which point
+ * of the hand touches which world point, and the hand is placed so that point lands exactly there (it touches; it never
+ * passes through). Two poses blend: LIFT (the index and middle fingers a little hooked, to lift a guard from its front
+ * edge) and PRESS (open and softly cupped, the palm leading onto a button).
  *
- *   const hand = await OperatorHand.create(cin);  group.add(hand.group);     // setup (meshes ~1 s)
- *   hand.place({ pose: 0..1 (LIFT → PRESS), contact: 'pads' | 'heel', at: world point, fingers: world dir,
- *                back: world dir (the back of the hand, roughly up), visible })  // every sub-frame
+ *   const hand = await OperatorHand.create(cin);  group.add(hand.group);     // setup
+ *   hand.solve({ pose: 0..1 (LIFT → PRESS), contact: 'pads' | 'heel', at: world point, fingers: world dir,
+ *                back: world dir (the back of the hand, roughly up) })       // where the root goes
+ *   hand.apply(pos, quat, pose, visible, curl, wrist)                        // every sub-frame
  *   hand.point('pads' | 'heel', pose) → hand-frame point (metres)            // for checks
  *   hand.spheres() → Sphere[]   collision spheres (world, a hair inside the skin) for kit/contact's probe
  *
  * The hand's frame (ay-hand): X along the fingers, Y out of the back of the hand, Z = X × Y (the thumb toward
- * −Z: a right hand). The sleeve runs back along −X from the wrist.
+ * −Z: a right hand). The forearm and sleeve run back along −X from the wrist.
  */
 
-const SKIN = 0xc39a80;
-/** the wrist's pivot along the hand's X (m; the sleeve's cuff sits 3 cm behind it) */
-const WRIST_PIVOT = -0.05;
-/** PRESS's thumb (ay-hand: metacarpal flex toward the palm, swing, roll; MCP and IP flex): raised and spread so it
- *  rides beside the cap, never into it (render/qa-contact.ts and build.ts poseHand's dome check prove it) */
-/** PRESS's fingers (rad: knuckle base + per finger, middle joint base + per finger, end joint): relaxed and curled,
- *  the pinky most, as a hand striking with its heel holds them (mv-14: they were straight, bent back a little at the
- *  knuckles: a flat board of fingers; r3: still read as a flat hand lying on the cap from above, so curled more) */
-const PRESS_FINGERS = { mcp: [0.1, 0.06] as [number, number], pip: [0.46, 0.09] as [number, number], dip: 0.28 };
+const SKIN = 0xcfa285;
+/** the shirt sleeve (m along the forearm from the wrist; half depth, half width at the cuff and far along) */
+const SLEEVE = { at: 0.058, len: 0.62, r0: [0.0268, 0.0362] as [number, number], r1: [0.052, 0.058] as [number, number], cotton: 0xc9d0d4, band: 0.05, folds: { k: 0.05, n: 7, pitch: 0.062 } };
+/** the part of the palm that meets a big button: along the palm and across it (hand frame, m) */
+const PALM_CONTACT = [0.052, -0.004] as const;
 /** a per-digit extra curl (rad, from apply()'s `curl`) spreads over the three joints in these shares (knuckle, middle, end) */
 const CURL_SHARE = [0.45, 0.35, 0.2];
-const PRESS_THUMB = { flex0: -0.3, swing: -0.3, roll: -0.25, flex: [0.1, 0.07] as [number, number] };
 const POSES = (() => {
-  const lift = restPose();
+  const lift = RH_POSES.rest();
   lift.fingers.forEach((f, i) => {
-    f.flex = i < 2 ? [0.32, 0.5, 0.3] : [0.42 + 0.06 * i, 0.7, 0.4];
+    f.flex = i < 2 ? [0.3, 0.5, 0.3] : [0.42 + 0.06 * i, 0.72, 0.44];
   });
-  lift.thumb = { flex0: 0.2, swing: 0.2, roll: -0.2, flex: [0.25, 0.2] };
-  const press = clonePose(lift);
-  press.fingers.forEach((f, i) => {
-    f.flex = [PRESS_FINGERS.mcp[0] + PRESS_FINGERS.mcp[1] * i, PRESS_FINGERS.pip[0] + PRESS_FINGERS.pip[1] * i, PRESS_FINGERS.dip];
-  });
-  // the thumb spread out level with the palm, clear of the dome (mv-14: it hung down and sank into the red cap)
-  press.thumb = { ...PRESS_THUMB, flex: [...PRESS_THUMB.flex] as [number, number] };
+  lift.thumb = { flex0: 0.24, swing: -0.2, roll: -0.3, flex: [0.25, 0.2] };
+  const press = RH_POSES.press();
   return { lift, press };
 })();
 
@@ -63,20 +52,6 @@ function mix(a: HandPose, b: HandPose, k: number, curl?: number[]): HandPose {
   return P;
 }
 
-let geoP: Promise<{ geo: THREE.BufferGeometry; heel: THREE.Vector3 }> | null = null;
-function handGeo() {
-  geoP ??= (async () => {
-    const field = handField(POSES.lift);
-    const geo = buildHandGeometry(POSES.lift, field, { cell: 0.0011 });
-    geo.computeBoundingSphere();
-    // the heel of the palm: march down (−Y) from inside the palm to its surface
-    const heel = new THREE.Vector3(0.03, 0.0, -0.002);
-    for (let k = 0; k < 80 && field.sdf(heel.x, heel.y, heel.z) < 0; k++) heel.y -= 0.0005;
-    return { geo, heel };
-  })();
-  return geoP;
-}
-
 export interface HandPlace {
   pose: number;
   contact: 'pads' | 'heel';
@@ -87,59 +62,25 @@ export interface HandPlace {
 }
 
 export class OperatorHand {
+  readonly real: RealHand;
   readonly group = new THREE.Group();
-  readonly root = new THREE.Group();
-  /** the sleeve's group: pivots about the wrist (WRIST_PIVOT) by −`wrist` so the forearm keeps its line */
-  private readonly forearm = new THREE.Group();
-  private bones: THREE.Bone[];
+  readonly root: THREE.Group;
   private heel: THREE.Vector3;
   private frames: THREE.Matrix4[] = boneFrames(POSES.lift);
+  /** where the forearm points back to (world); null keeps its line */
+  elbow: THREE.Vector3 | null = null;
 
-  private constructor(cin: Cinema, geo: THREE.BufferGeometry, heel: THREE.Vector3) {
-    this.heel = heel;
-    const mat = skinMaterial({ color: SKIN });
-    mat.envMap = cin.envMap;
-    mat.envMapIntensity = 0.08;
+  private constructor(cin: Cinema) {
+    this.real = RealHand.make({ look: { skin: SKIN, veins: 0.55, env: 0.1 }, env: cin.envMap });
+    this.root = this.real.group;
     this.group.add(this.root);
-    this.bones = Array.from({ length: NBONES }, () => {
-      const b = new THREE.Bone();
-      b.matrixAutoUpdate = false;
-      this.root.add(b);
-      return b;
-    });
-    const bind = boneFrames(POSES.lift);
-    this.bones.forEach((b, i) => b.matrix.copy(bind[i]));
-    const mesh = new THREE.SkinnedMesh(geo, mat);
-    mesh.frustumCulled = false;
-    this.root.add(mesh);
-    this.root.updateMatrixWorld(true);
-    mesh.bind(new THREE.Skeleton(this.bones), mesh.matrixWorld);
-    // the engineer's shirt sleeve (pale blue-grey cotton) over the forearm, back along −X
-    const cotton = new THREE.MeshStandardMaterial({ color: 0xc9d0d4, roughness: 0.9, envMap: cin.envMap, envMapIntensity: 0.06 });
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.052, 0.6, 32, 1, true), cotton);
-    sleeve.rotation.z = Math.PI / 2;
-    sleeve.position.x = -0.08 - 0.3 - WRIST_PIVOT;
-    sleeve.scale.set(1, 1, 0.82);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.006, 12, 40), cotton);
-    cuff.rotation.y = Math.PI / 2;
-    cuff.position.x = -0.08 - WRIST_PIVOT;
-    cuff.scale.set(1, 0.82, 1);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.045, 32, 1, true), cotton);
-    band.rotation.z = Math.PI / 2;
-    band.position.x = -0.1 - WRIST_PIVOT;
-    band.scale.set(1, 1, 0.84);
-    // the sleeve hangs on the forearm, which pivots at the wrist: when the hand bends back (apply's `wrist`), the
-    // forearm stays put (mv7-14: the sleeve was rigid on the hand, so cocking the hand 0.4 rad swung the elbow end
-    // down through the desk, 165.53-165.87)
-    this.forearm.position.x = WRIST_PIVOT;
-    this.forearm.add(sleeve, cuff, band);
-    this.root.add(this.forearm);
+    this.heel = palmSurface(PALM_CONTACT[0], PALM_CONTACT[1]);
+    this.real.bones[0].add(handSleeve({ at: SLEEVE.at, len: SLEEVE.len, r0: SLEEVE.r0, r1: SLEEVE.r1, color: SLEEVE.cotton, rough: 0.88, sheen: 0.25, sheenColor: 0xdfe6ea, folds: SLEEVE.folds, band: { len: SLEEVE.band, proud: 0.0012, color: SLEEVE.cotton }, button: true, env: cin.envMap, envAmt: 0.06 }));
     this.group.visible = false;
   }
 
   static async create(cin: Cinema) {
-    const { geo, heel } = await handGeo();
-    return new OperatorHand(cin, geo, heel);
+    return new OperatorHand(cin);
   }
 
   /** the contact point in the hand's frame for a pose: the index/middle finger pads, or the heel of the palm */
@@ -172,16 +113,19 @@ export class OperatorHand {
   apply(pos: THREE.Vector3, quat: THREE.Quaternion, pose: number, visible = true, curl?: number[], wrist = 0) {
     this.group.visible = visible;
     if (!visible) return;
-    this.forearm.rotation.z = -wrist;
-    const F = boneFrames(mix(POSES.lift, POSES.press, pose, curl));
-    this.frames = F;
-    this.bones.forEach((b, i) => {
-      b.matrix.copy(F[i]);
-      b.matrixWorldNeedsUpdate = true;
-    });
+    const P = mix(POSES.lift, POSES.press, pose, curl);
     this.root.quaternion.copy(quat);
     this.root.position.copy(pos);
     this.root.updateMatrixWorld(true);
+    // the forearm points back at the elbow (the wrist bends to suit, softly up to its limits); or keeps its line
+    if (this.elbow) {
+      const d = this.elbow.clone().sub(pos).normalize().applyQuaternion(quat.clone().invert());
+      const soft = (x: number, m: number) => m * Math.tanh(x / m);
+      const flex = soft(Math.atan2(d.y, -d.x), 0.95), dev = soft(Math.atan2(d.z, Math.hypot(d.x, d.y)), 0.42);
+      P.armDir = [-Math.cos(flex) * Math.cos(dev), Math.sin(flex) * Math.cos(dev), Math.sin(dev)];
+    } else P.armDir = [-Math.cos(wrist), Math.sin(wrist), 0];
+    this.frames = boneFrames(P);
+    this.real.setPose(P);
   }
 
   /** collision spheres along every digit segment and over the palm (world), a hair inside the skin */

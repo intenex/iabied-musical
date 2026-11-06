@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { NBONES, boneFrames, boneOf, buildHandGeometry, clonePose, handField, restPose, skinMaterial, ANATOMY, type HandPose } from '../../../heroes/ay-hand.ts';
+import { boneFrames, boneOf, clonePose, restPose, ANATOMY, type HandPose } from '../../../heroes/ay-hand.ts';
+import { RealHand, handSleeve } from '../../../heroes/hand-real.ts';
 import type { Sphere } from '../../../kit/contact.ts';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mkCanvas, mkTexture, drawPlate, h2 } from './e-art.ts';
@@ -8,8 +9,8 @@ import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { PC } from '../palette.ts';
 
 /**
- * THE OPERATOR'S HAND (builder E, v3 S7: "don't pull the brake rods out. Shut it down."). No. 02's anatomical
- * hand (heroes/ay-hand.ts: meshed once, skinned, posed per sub-frame from bone frames), a white shirt cuff under a
+ * THE OPERATOR'S HAND (builder E, v3 S7: "don't pull the brake rods out. Shut it down."). The real hand
+ * (heroes/hand-real.ts, sweep 8: skinned as one surface, posed per sub-frame from bone frames), a white shirt cuff under a
  * dark work-jacket sleeve that follows the forearm bone (so the wrist can bend), in metres (A's room). It hovers
  * over the brake-rod levers without taking one, then hooks the OFF lever and pulls it.
  *
@@ -27,26 +28,6 @@ import { PC } from '../palette.ts';
 const SKIN = 0xc2a291;
 /** the jacket sleeve's length from the wrist (m): long enough that its end never shows in frame */
 const SLEEVE_LEN = 1.0;
-
-/** a soft cloth bump: fine weave plus a few slack folds round the arm near the cuff */
-let clothTex: THREE.Texture | null = null;
-function clothBump() {
-  if (clothTex) return clothTex;
-  const [cv, c] = mkCanvas(256, 256);
-  const img = c.createImageData(256, 256);
-  for (let y = 0; y < 256; y++)
-    for (let x = 0; x < 256; x++) {
-      const weave = 0.5 + 0.18 * Math.sin(x * 1.9) * Math.sin(y * 1.9) + 0.12 * (h2(x, y) - 0.5);
-      const fold = 0.25 * Math.sin(y * 0.11 + 2 * Math.sin(x * 0.05)) * Math.max(0, 1 - y / 200);
-      const v = Math.max(0, Math.min(255, (weave + fold) * 255));
-      const i = (y * 256 + x) * 4;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-      img.data[i + 3] = 255;
-    }
-  c.putImageData(img, 0, 0);
-  clothTex = mkTexture(cv, false, true);
-  return clothTex;
-}
 
 export const POSES: Record<'open' | 'hover' | 'hook' | 'relaxed', HandPose> = (() => {
   const open = restPose();
@@ -84,22 +65,12 @@ export function mixPose(a: HandPose, b: HandPose, k: number): HandPose {
   return P;
 }
 
-let geoP: Promise<THREE.BufferGeometry> | null = null;
-function handGeometry() {
-  geoP ??= (async () => {
-    const field = handField(POSES.open);
-    const geo = buildHandGeometry(POSES.open, field, { cell: 0.001 });
-    geo.computeBoundingSphere();
-    return geo;
-  })();
-  return geoP;
-}
-
 const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 
 export class PcHand {
+  readonly real: RealHand;
   readonly group = new THREE.Group();
-  readonly root = new THREE.Group();
+  readonly root: THREE.Group;
   readonly bones: THREE.Bone[];
   readonly mesh: THREE.SkinnedMesh;
   readonly mat: THREE.MeshPhysicalMaterial;
@@ -109,58 +80,25 @@ export class PcHand {
   readonly sleeve = new THREE.Group();
   readonly light = new THREE.PointLight(0xffffff, 0, 2.2, 2);
 
-  private constructor(cin: Cinema, geo: THREE.BufferGeometry) {
+  private constructor(cin: Cinema) {
     // a natural skin albedo (not the warm studio default): under the amber emergency lamps it stays skin, not orange
-    this.mat = skinMaterial({ color: SKIN });
-    this.mat.envMap = cin.envMap;
-    this.mat.envMapIntensity = 0.04;
+    this.real = RealHand.make({ look: { skin: SKIN, veins: 0.55, env: 0.05 }, env: cin.envMap });
+    this.mat = this.real.mat;
+    this.mesh = this.real.mesh;
+    this.bones = this.real.bones;
+    this.root = this.real.group;
     this.group.add(this.root, this.light);
     this.root.matrixAutoUpdate = false;
-    this.bones = Array.from({ length: NBONES }, () => {
-      const b = new THREE.Bone();
-      b.matrixAutoUpdate = false;
-      this.root.add(b);
-      return b;
-    });
-    const bind = boneFrames(POSES.open);
-    this.bones.forEach((b, i) => b.matrix.copy(bind[i]));
-    this.mesh = new THREE.SkinnedMesh(geo, this.mat);
-    this.mesh.frustumCulled = false;
-    this.root.add(this.mesh);
-    this.root.updateMatrixWorld(true);
-    this.mesh.bind(new THREE.Skeleton(this.bones), this.mesh.matrixWorld);
-    // the operator's sleeve, in the forearm bone's frame (x toward the elbow, y the back of the arm, z across): the
-    // forearm itself is ≈ 6 cm across × 4 cm deep at the wrist and ends at x 0.11 under the cuff
-    this.sleeve.matrixAutoUpdate = false;
-    this.root.add(this.sleeve);
-    const tube = (x0: number, x1: number, r0: number, r1: number, flat: number) => {
-      const g = new THREE.CylinderGeometry(r1, r0, x1 - x0, 40, 6, true);
-      g.rotateZ(-Math.PI / 2);
-      g.translate((x0 + x1) / 2, 0, 0);
-      g.scale(1, flat, 1);
-      return g;
-    };
-    const lip = (x: number, r: number, tubeR: number, flat: number) => {
-      const g = new THREE.TorusGeometry(r, tubeR, 10, 48);
-      g.rotateY(Math.PI / 2);
-      g.translate(x, 0, 0);
-      g.scale(1, flat, 1);
-      return g;
-    };
-    const shirt = new THREE.MeshStandardMaterial({ color: 0xd6d2c8, roughness: 0.92, side: THREE.DoubleSide, bumpMap: clothBump(), bumpScale: 0.6 });
-    const wool = new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.88, side: THREE.DoubleSide, bumpMap: clothBump(), bumpScale: 1.2 });
-    for (const m of [shirt, wool]) {
-      m.envMap = cin.envMap;
-      m.envMapIntensity = 0.03;
-    }
-    // the shirt cuff (its buttoned band), then the jacket sleeve over it, widening toward the elbow
-    this.sleeve.add(new THREE.Mesh(tube(0.062, 0.108, 0.036, 0.037, 0.8), shirt), new THREE.Mesh(lip(0.062, 0.036, 0.0025, 0.8), shirt));
-    this.sleeve.add(new THREE.Mesh(tube(0.098, SLEEVE_LEN, 0.044, 0.056, 0.84), wool), new THREE.Mesh(lip(0.098, 0.044, 0.0035, 0.84), wool));
+    // the operator's sleeve on the forearm bone (x toward the elbow, y the back of the arm, z across): a white shirt cuff,
+    // then the dark work-jacket over it, widening toward the elbow
+    const b0 = this.bones[0];
+    b0.add(handSleeve({ at: 0.056, len: 0.05, r0: [0.0265, 0.036], r1: [0.0272, 0.037], color: 0xd6d2c8, rough: 0.92, band: { len: 0.048, proud: 0.0012, color: 0xdcd8ce }, button: true, env: cin.envMap, envAmt: 0.03 }));
+    b0.add(handSleeve({ at: 0.095, len: SLEEVE_LEN - 0.095, r0: [0.0335, 0.0435], r1: [0.052, 0.058], color: 0x2a2e33, rough: 0.88, sheen: 0.2, sheenColor: 0x4d545c, folds: { k: 0.05, n: 7, pitch: 0.07 }, band: { len: 0.012, proud: 0.0016 }, env: cin.envMap, envAmt: 0.03 }));
     this.group.visible = false;
   }
 
   static async create(cin: Cinema) {
-    return new PcHand(cin, await handGeometry());
+    return new PcHand(cin);
   }
 
   hide() {
@@ -186,12 +124,7 @@ export class PcHand {
       P = { ...P, armDir: [a.x, a.y, a.z] };
     }
     this.frames = boneFrames(P);
-    this.sleeve.matrix.copy(this.frames[0]);
-    this.sleeve.matrixWorldNeedsUpdate = true;
-    this.bones.forEach((b, i) => {
-      b.matrix.copy(this.frames[i]);
-      b.matrixWorldNeedsUpdate = true;
-    });
+    this.real.setPose(P);
     this.root.updateMatrixWorld(true);
   }
 

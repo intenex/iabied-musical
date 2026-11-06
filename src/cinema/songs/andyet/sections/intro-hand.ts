@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ANATOMY, boneFrames, boneOf, type HandPose } from '../../../heroes/ay-hand.ts';
-import { RH_POSES, solveThumbTo, padLocal } from '../../../heroes/hand-real.ts';
+import { RH_POSES, solveThumbTo, padLocal, padToward } from '../../../heroes/hand-real.ts';
 import { bellN, bellQ, digitClock, drift, handQuat, LAG_CLOSE, LAG_OPEN, poseVec, tapCurve, trackV, vecPose, type Tap, type TrackKey } from '../../../kit/hand-motion.ts';
 import { followV3, minJerk } from '../../../kit/motion.ts';
 
@@ -38,6 +38,8 @@ const MOVE_LIFT = 0.05;
 /** the taps: leaves for the tap spot this long before "but", arriving in REACH_TAP; the pad hovers TAP_HOVER above the tile */
 const REACH_LEAD = 0.15;
 const REACH_TAP = 0.85;
+/** how far the hand rises on its way to the tap spot (world): over the piece's base, not through it */
+const REACH_ARC = 0.085;
 const TAP_HOVER = 0.022;
 /** "game" (light) and "bag" (firm): the pad's rise (world), rise and fall times. The finger stays down after the second */
 export const TAPS = {
@@ -159,7 +161,9 @@ export function buildIntroPath(S: IntroStage, T: Words) {
   ];
   const padPose = (t: number) => tapPose(t, taps, P.point);
   const padSolve = (t: number, q: THREE.Quaternion, pose: HandPose, h: number) => {
-    const pad = padLocal(0, boneFrames(pose)).multiplyScalar(HAND_SCALE).applyQuaternion(q);
+    // the part of the fingertip lowest in the world (a pitched finger meets the tile near its end)
+    const down = new THREE.Vector3(0, -1, 0).applyQuaternion(q.clone().invert());
+    const pad = padToward(0, boneFrames(pose), down).multiplyScalar(HAND_SCALE).applyQuaternion(q);
     return _a.copy(S.tap).setY(S.tap.y + h).sub(pad).clone();
   };
   const rTap = padSolve(tReach1, qTap, P.point, TAP_HOVER);
@@ -188,7 +192,7 @@ export function buildIntroPath(S: IntroStage, T: Words) {
   // an arc on the reach to the tap spot: rising a little, not a straight slide
   const rootRaw = (t: number) => {
     const v = trackV(t, keys);
-    if (t > tReach0 && t < tReach1) v[1] += 0.04 * Math.sin(Math.PI * minJerk((t - tReach0) / REACH_TAP));
+    if (t > tReach0 && t < tReach1) v[1] += REACH_ARC * Math.sin(Math.PI * minJerk((t - tReach0) / REACH_TAP));
     return v;
   };
 
