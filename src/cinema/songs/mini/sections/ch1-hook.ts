@@ -168,7 +168,7 @@ const BUBBLE_BAND = [9, 34];
 /** DRIFT: the bubble's width (m) and brightness */
 const BUBBLE = { w: 3.8, glow: 1.0 };
 /** the crowd's look in this section */
-const CROWD_GRADE = { grain: 0.1, halation: 0.4, bloom: 0.55, vignette: 0.45, aberration: 0.5, contrast: 1.12, exposure: 1.15 };
+const CROWD_GRADE = { grain: 0.055, halation: 0.3, bloom: 0.38, vignette: 0.42, aberration: 0.2, contrast: 1.1, exposure: 1.15 };
 /** read-along placement per shot (fraction of frame height; 16:9 / 9:16) */
 /** TOOL and CHIP share one spot, since the chorus's first line is read ahead (lyric-spot.ts) across the cut between
  *  them: 16:9 low on the left (the badge, then the phone, at the right); 9:16 at the top, the first row clear of the
