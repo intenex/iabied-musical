@@ -52,7 +52,7 @@ const RIVALS: { spot: string; at?: [number, number]; variant: number; word: keyo
   { spot: 'square', variant: 3, word: 'half', facing: 1, turn: -0.45 },
 ];
 /** the rivals' height on the town plate (cm; the town's own folk are 2.7) */
-const RIVAL_H = 4.4;
+const RIVAL_H = 5.0;
 /** the brother in the foreground by the road (left page cm), his height and turn toward the candle */
 const BROTHER_AT: [number, number] = [6.0, -9.2];
 const BROTHER_H = 6.2;

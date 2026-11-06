@@ -136,7 +136,8 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(key(T.s2 + BOSS_MOVE[0], BOSS_MOVE[1], bossAt(STAGE.bosses[1][0]), 0.008));
   k.push(key(T.s3 + BOSS_MOVE[0], BOSS_MOVE[1], bossAt(STAGE.bosses[2][0]), 0.008));
   // S5 the dial at SO CLOSE (the stage again), then across to the emblem
-  k.push(cut(T.s4 - CUTS.word, aim(book, 1, 0, 4.5, P ? 15 : 18, P, { elev: 24, lift: 11.5, ap: APERTURE }), 0.008));
+  // (sweep 8) aimed a little higher: the dial and its slips, the bosses' heads under the frame (they stuck up out of the scroll)
+  k.push(cut(T.s4 - CUTS.word, aim(book, 1, 0, 4.5, P ? 15 : 18, P, { elev: 24, lift: P ? 11.5 : 13.0, ap: APERTURE }), 0.008));
   k.push(cut(T.ai + EMBLEM_AFTER, aim(book, -1, 0, P ? EMBLEM_P.y : EMBLEM_Y, P ? EMBLEM_P.size : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
   // W0 the turn: a cut to the spread
   k.push(cut(turns.wishes - CUTS.wide, aim(book, 1, -11, 0, P ? 30 : WISH_SIZE + 4, P, { elev: 52, ap: APERTURE * 0.6 })));

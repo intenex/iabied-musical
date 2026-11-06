@@ -1581,8 +1581,9 @@ export class GdBook {
       }
       blob(x + 1, z, 19, 22, 0.75);
     }
-    // ---- a clay crucible, cold, and pigs of lead
-    {
+    // ---- a clay crucible, cold, and pigs of lead, also in the opening only (behind the low shots it read as a flowerpot
+    // floating in the dark, 81-83, 152)
+    if (this.opts.cover) {
       const { x, z } = P.crucible;
       const pot = lathe([[0, 0], [2.3, 0], [2.7, 0.5], [3.5, 4.2], [3.9, 7.2], [3.55, 7.3], [3.15, 4.4], [2.2, 1.0], [0, 0.8]], clay);
       pot.position.set(x, 0, z);
