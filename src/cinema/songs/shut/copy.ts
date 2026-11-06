@@ -269,7 +269,7 @@ export const A_INTRO = {
  *      mind), reins flying loose, hats from both sides grabbing and missing; S8 the board: SHARED.sort.reins over
  *      SHARED.sort.reinsWhy;
  *   S9 the thesis (stunt): SHARED.thesis.if across the far stand, SHARED.thesis.then across the near one;
- *   S10 DIES: every card black (no words: the stadium says it);
+ *   S10 DIES: every card black, and the stand the sentence is on finishes it, red on black;
  *   S11 the map (stunt): one country bricked in red; S12 the board asks SHARED.sort.home, captioned SHARED.sort.air;
  *       S13 the bricks rise on "wall", the wind crosses every border on "off the air".
  * src: Ch. 13 (not one reckless company; not the most virtuous faction racing ahead, a superintelligence won't just
@@ -287,6 +287,8 @@ export const A_V1 = {
   air: SHARED.sort.air,
   thesisIf: SHARED.thesis.if,
   thesisThen: SHARED.thesis.then,
+  /** the stand that ends the sentence on the crowd's "DIES!" */
+  diesBig: 'DIES!',
   /** where a stand's aisle may part a word of the thesis stunt (the letters are set round the aisles: an aisle at
    *  ANY|ONE reads as one word parted, where A|NYONE reads as two); an aisle anywhere else inside a word costs more */
   thesisSplits: ['ANY|ONE', 'ANY|WHERE', 'EVERY|ONE', 'EVERY|WHERE'],
