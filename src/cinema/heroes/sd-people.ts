@@ -400,11 +400,13 @@ function buildHat(kind: HatKind, col: number, env?: THREE.Texture): THREE.Object
     case 'knit': {
       const m = knit(col, env);
       const dome = new THREE.SphereGeometry(0.1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
-      dome.scale(1.0, kind === 'knit' ? 0.9 : 1.08, HAT_DEPTH);
+      // (a bobble hat is roomier, over a child's hair: its back poked through the shell, a red hole from above: sweep 8)
+      const roomy = kind === 'bobble' ? 1.25 : 1;
+      dome.scale(kind === 'bobble' ? 1.05 : 1.0, kind === 'knit' ? 0.9 : kind === 'bobble' ? 1.14 : 1.08, HAT_DEPTH * roomy);
       g.add(mk(dome, m, [0, -0.035, 0]));
       const cuff = new THREE.TorusGeometry(0.1, 0.017, 10, 40);
       cuff.rotateX(Math.PI / 2);
-      cuff.scale(1, 1, HAT_DEPTH);
+      cuff.scale(kind === 'bobble' ? 1.05 : 1, 1, HAT_DEPTH * roomy);
       g.add(mk(cuff, m, [0, -0.028, 0]));
       if (kind === 'bobble') g.add(mk(new THREE.SphereGeometry(0.038, 14, 10), cloth(0xf2eee4, env, { roughness: 1, sheen: 1 }), [0, 0.085, 0]));
       g.rotation.x = -0.12;

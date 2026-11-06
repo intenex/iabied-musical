@@ -116,7 +116,7 @@ const BEHIND = seatIndex(37, 13, 9);
  *  finishing a beat after the card (the head follows it up) and resting before the cut. It was two stacked moves
  *  that whipped the lens up 60° in half a second (the polish pass), then one 51° tilt in 0.88 s (52 / 58 px a
  *  frame); round 3: 48° (9:16 41°) in 1.18 s, the card on the seat still whole in the first frame */
-const POV = { handsIn: 0.22, pick: [-0.05, 0.55], lift: [-0.25, 0.3], fov: 66, pfov: 84, look: [0.0, 0.62], pitch0: -46, ppitch0: -44, pitch1: 2, ppitch1: -3 };
+const POV = { liftLand: 0.72, handsIn: 0.22, pick: [-0.05, 0.55], lift: [-0.25, 0.3], fov: 66, pfov: 84, look: [0.0, 0.62], pitch0: -46, ppitch0: -44, pitch1: 2, ppitch1: -3 };
 const POV_TAIL = 0.72;
 /** C9: YOUR card flips up this long after the cut (s); the slow crane up and back (m) */
 const LAST_CARD = 0.06;
@@ -282,13 +282,14 @@ function camera(id: Shot, t: number, P: boolean): Cam {
 }
 
 /** the seat card's pose in C7 (lying) and C8 (your hands) */
-function seatPose(id: Shot, t: number) {
+function seatPose(id: Shot, t: number, P: boolean) {
   if (id === 'gap') return { hands: 0 };
   if (id !== 'pov') return undefined;
   return {
     hands: seg(t, T.means - 0.05, T.means + POV.handsIn),
     pick: seg(t, T.means + POV.pick[0], T.means + POV.pick[1]),
-    lift: seg(t, T.you + POV.lift[0], T.you + POV.lift[1]),
+    // 16:9: held a little lower, so the card's stencil stays under the lyric's two rows (sweep 8: they overlapped)
+    lift: seg(t, T.you + POV.lift[0], T.you + POV.lift[1]) * (P ? 1 : POV.liftLand),
   };
 }
 
@@ -413,7 +414,7 @@ const section: CinemaSection = {
       stadium: { near: c.near ?? 0.2 },
       cards: cardFrame(ft),
       board: { level: 1 },
-      seat: seatPose(id, t),
+      seat: seatPose(id, t, cin.portrait),
       people: (i) => personPose(i, id, t),
     });
     Object.assign(cin.grade, CARD_GRADE);
