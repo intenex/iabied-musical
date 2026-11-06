@@ -1453,7 +1453,7 @@ function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
   const bf = barelyFilled(t, T);
   const open = n - filled + (bf < 0.5 ? 1 : 0);
   const nFilled = n - open;
-  // the two counts: open, and filled by androids (each pill as wide as its words)
+  // the open count, its pill as wide as its words
   c.font = `680 14px ${SANS}`;
   const openW = Math.max(84, c.measureText(BR_JOBS.open(open)).width + 30);
   c.fillStyle = tone('#2C2C33');
@@ -1461,14 +1461,15 @@ function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
   c.fill();
   c.fillStyle = tone(UI.text);
   txt(c, BR_JOBS.open(open), { x: 26, y: 146, w: openW - 8, h: 30 }, 'jobs-open', { weight: 680, maxSize: 14, minSize: 8, maxLines: 1 });
-  const fw = Math.min(W - 44 - openW - 10, c.measureText(BR_JOBS.filledCount(nFilled)).width + 50);
-  const fx = 22 + openW + 10;
+  // beside it, the androids' count: a head and a number (9:16's read-along sits to the right of this)
+  const fx = 22 + openW + 8;
+  const fw = 52;
   c.fillStyle = tone('#22262E');
   rr(c, fx, 146, fw, 30, 15);
   c.fill();
-  androidHead(c, fx + 19, 161.5, 7, tone('#C9D6EA'));
+  androidHead(c, fx + 18, 161.5, 7, tone('#C9D6EA'));
   c.fillStyle = tone('#C9D6EA');
-  txt(c, BR_JOBS.filledCount(nFilled), { x: fx + 30, y: 146, w: fw - 38, h: 30 }, 'jobs-filled-count', { weight: 680, maxSize: 14, minSize: 8, maxLines: 1 });
+  txt(c, String(nFilled), { x: fx + 29, y: 146, w: fw - 34, h: 30 }, 'jobs-filled-count', { weight: 680, maxSize: 14, minSize: 8, maxLines: 1 });
   BR_JOBS.listings.forEach((L, i) => {
     const y = JOBS.y0 + i * JOBS.pitch;
     const J = JOB_CARD;

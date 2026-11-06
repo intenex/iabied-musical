@@ -332,11 +332,11 @@ function refCamera(ctx: SectionCtx): Aim {
 
 // ---------------------------------------------------------------- the thumb
 /** where the thumb waits, beside the phone's right edge, off the glass (pt, lift mm) */
-const THUMB_REST = { x: 430, y: 490, lift: -2 };
+const THUMB_REST = { x: 432, y: 560, lift: -2 };
 /** the thumb leaves its rest this long before a tap (s): it arrives late, so it covers the chip only briefly; and it
- *  is back out of frame this long after its press (s) */
-const THUMB_REACH = 0.36;
-const THUMB_BACK = 0.34;
+ *  is back at its rest this long after its press (s) */
+const THUMB_REACH = 0.55;
+const THUMB_BACK = 0.6;
 /** the taps (pt, s): the album's first photo on "built", each alibi chip on its word */
 function tapList() {
   return [

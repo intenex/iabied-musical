@@ -634,6 +634,8 @@ const section: CinemaSection = {
     if (!P && shot === 'scan' && ts >= at.scan) return { ...VOICES, clearFirst: true, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
     // 16:9: in the push to the orb on "I made it", the whisper sits low, under the cards
     if (!P && shot === 'report' && ts >= at.report) return { ...VOICES, clearFirst: true, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 };
+    // 16:9 HEALTH: the phone comes closest here: the words stay clear of its edge
+    if (!P && shot === 'health') return { ...VOICES, clearFirst: true, place: 0.62, x: 0.22, width: 0.32, pulse: 0.3 };
     // 16:9: the phone sits right of centre and the words sit on the dark room at the left
     if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, clearFirst: true, place: 0.62, x: 0.27, width: 0.36, pulse: 0.3 };
     // 9:16 the cure: the line crosses the pale label and the counter: ink, with the theme's pale ground under it

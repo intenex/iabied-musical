@@ -214,6 +214,7 @@ const section: CinemaSection = {
     card.group.visible = shot === 'O6';
     st.leak.intensity = 0;
     day.update(shot === 'O0' || shot === 'O6' ? 0 : DAY[shot]);
+    phone.hand?.setDay(shot === 'O0' || shot === 'O6' ? 0 : DAY[shot]);
     st.win.group.visible = false;
     // O1–O4: the window by day, fixed for the take (placed after phone.update: the pose is set), its light from it
     const lit = (s: 'O1' | 'O3' | 'O4') => {

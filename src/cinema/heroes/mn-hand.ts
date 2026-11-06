@@ -40,6 +40,8 @@ export const GRIP = {
   /** how far the end bone pitches into the glass at a tap (rad; a thumb meets glass with the pad near its tip, the joint above it), and how hard the IK holds that */
   pitch: 0.4,
   pitchK: 7,
+  /** beside the phone the thumb is at ease: the nail turned out from the phone by this much (the end bone's side axis, out of the glass), so it curls in the plane of the glass round the phone's edge */
+  restRoll: -0.55,
   /** the point of the thumb that lands over the target, along the end bone (share of its length): see PAD */
   aim: 0.82,
   /** the share of the thumb's residual the hand takes up by sliding along the phone */
@@ -74,7 +76,7 @@ export const GRIP = {
    *  phone's left edge, the heel of the hand) fades to `floor` of its light from phone z `z1` back to `z0` (m; the glass
    *  is at +0.004). Without it the fingertips took the screen's light face-on and read as flat red blobs in the closes;
    *  now each tip shades from its rim (nearest the glass) to dark where it wraps behind */
-  screenShade: { z0: -0.004, z1: 0.005, floor: 0.3 },
+  screenShade: { z0: -0.004, z1: 0.005, floor: 0.3, dayFloor: 0.8 },
   /** the light your face bounces back onto the hand (sweep 7: in the dark closes the side of the thumb we see faces
    *  away from the screen, and it read as an unlit brown mitten): a soft point where your face is, `dist` out of the
    *  glass and `up` toward the screen's top (world units, 10 cm), the screen's own colour warmed by the skin it bounced
@@ -277,6 +279,8 @@ export function solveThumbIK(T: THREE.Vector3, H: THREE.Matrix4) {
   const lo = [-0.6, -1.3, -0.25, -2.2, -0.12, -0.8];
   const hi = [1.15, 1.4, 1.1, 0.3, 1.3, 0.2];
   const q = [...q0];
+  // the end bone pitches into the glass only over the glass: beside the phone the thumb lies relaxed
+  const pitchOn = THREE.MathUtils.smoothstep(EDGE_X + 0.004 - T.x, 0, 0.008);
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
   const mcp = new THREE.Vector3();
@@ -296,8 +300,8 @@ export function solveThumbIK(T: THREE.Vector3, H: THREE.Matrix4) {
     const under = (v: THREE.Vector3, c: number) => Math.max(0, GLASS_Z + c - v.z) * over(v.x) * 1000;
     return [
       (p.x - T.x) * 1000, (p.y - T.y) * 1000, (p.z - T.z) * 1000,
-      GRIP.padFace * sd,
-      GRIP.pitchK * (ax + Math.sin(GRIP.pitch)),
+      GRIP.padFace * (0.3 + 0.7 * pitchOn) * (sd - GRIP.restRoll * (1 - pitchOn)),
+      GRIP.pitchK * (ax + Math.sin(GRIP.pitch) * pitchOn),
       1.6 * under(mcp, GRIP.clear.mcp), 1.6 * under(ip, GRIP.clear.ip),
       GRIP.coupleK * (qq[4] - GRIP.ipOfMcp * qq[2] - GRIP.ip0),
       0.3 * (qq[0] - q0[0]), 0.3 * (qq[1] - q0[1]), 0.3 * (qq[2] - q0[2]), 0.1 * (qq[3] - q0[3]), 1.0 * (qq[5] - q0[5]),
@@ -387,6 +391,7 @@ export class MnHand {
   lastErr = 0;
   lastFacing = 1;
   private lastTarget: ThumbState | null = null;
+  private readonly shadeU = { value: new THREE.Vector3(GRIP.screenShade.z0, GRIP.screenShade.z1, GRIP.screenShade.floor) };
   private lastQ: number[] = [];
   private lastShift: number[] = [];
 
@@ -413,7 +418,7 @@ export class MnHand {
       sh.uniforms.uBumpK = { value: GRIP.bump };
       sh.uniforms.uBackTint = { value: new THREE.Vector3(...GRIP.backTint) };
       sh.uniforms.uWrapW = { value: new THREE.Vector3(...GRIP.wrapW) };
-      sh.uniforms.uShade = { value: new THREE.Vector3(GRIP.screenShade.z0, GRIP.screenShade.z1, GRIP.screenShade.floor) };
+      sh.uniforms.uShade = this.shadeU;
       Object.assign(sh.uniforms, this.glowU);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vMnWorld;')
@@ -471,6 +476,11 @@ export class MnHand {
 
   static async create(cin: Cinema) {
     return new MnHand(cin);
+  }
+
+  /** daylight in the room (0..1): it reaches the fingers behind the phone too, which the screen's light doesn't (GRIP.screenShade) */
+  setDay(k: number) {
+    this.shadeU.value.z = GRIP.screenShade.floor + (GRIP.screenShade.dayFloor - GRIP.screenShade.floor) * k;
   }
 
   /** pose the hand on the phone (world), the thumb at `thumb` (UI points, lift mm; null = GRIP.rest or `rest`) */
