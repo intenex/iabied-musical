@@ -1,6 +1,6 @@
 # Sweep 8: the text audit probe
 
-**RESUME HERE.** Tool: `tools/mvqa/textaudit.mts` + `tools/mvqa/textaudit-page.ts`. Per film lists: `docs/progress/mv/sweep8/text/NN.md`; crops: `out/review/mv8/text/NN/` in the main checkout; the eye's marks: `docs/progress/mv/sweep8/text/marks.json` (id -> REAL/MAYBE/NOISE: note). Rewrite a list from saved findings and marks: `npx tsx tools/mvqa/textaudit.mts --report 13`.
+**RESUME HERE.** Done: the tool, all 19 films in both aspects, the lists, and the eye's marks on the top of each list. Nothing is running. To re-audit a film after fixes: make a worktree (`tools/dev/filmtree.sh`) and run `npx tsx tools/mvqa/textaudit.mts --base http://127.0.0.1:<port> --video <id> --record`, then `--report <id>`. Tool: `tools/mvqa/textaudit.mts` + `tools/mvqa/textaudit-page.ts`. Per film lists: `docs/progress/mv/sweep8/text/NN.md`; crops: `out/review/mv8/text/NN/` in the main checkout; the eye's marks: `docs/progress/mv/sweep8/text/marks.json` (id -> REAL/MAYBE/NOISE: note). Rewrite a list from saved findings and marks: `npx tsx tools/mvqa/textaudit.mts --report 13`. More crops for saved findings: `--recrop 13 --record`.
 
 ## Use (film builders)
 
