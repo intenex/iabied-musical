@@ -3,7 +3,7 @@
 A full release renders 38 masters (about 4.6 h on 3 lanes), re-encodes every film at every rung and re-uploads it all. With three languages that's 114 masters. These tools make a fix cost what the fix touches. Branch `mv8-release`.
 
 ## RESUME HERE
-All the tools are on branch `mv8-release`. Patches, HLS patches, fallback splices and the rolling daemon are proven in dry runs on real masters. What has never run for real is the last stretch: `wrangler` deploy from these scripts, the push to main and `show-release.sh site` from the clean worktree (the commit and the site's vite build were rehearsed, not the push or `vercel deploy`). The first real job is their first test, so read `out/queue/rolling.log` after it. The English portrait aspect was only surveyed through No. 01, No. 12 and No. 15's patches.
+The tools were merged to main and the director started the real daemon at 16:48 UTC on 2026-11-06 (`out/queue/rolling.log`). Branch `mv8-release` holds three later small commits. Patches, HLS patches, fallback splices and the rolling daemon are proven in dry runs on real masters. When this was written, the last stretch had not yet run for real: `wrangler` deploy from these scripts, the push to main and `show-release.sh site` from the clean worktree (the commit and the site's vite build were rehearsed, not the push or `vercel deploy`). The daemon's first job is their first test, so read its log when it gets there. The 9:16 aspect was only proven through the patches of Nos. 01, 12 and 15, not surveyed.
 
 ## The tools (all in `tools/mvqa/`)
 
@@ -110,7 +110,7 @@ Under this crew's load (300 to 900), a full `render/hls.sh` pack ran 8 to 15 tim
 | 3 rungs, one process per rung | 415, 457 |
 | 4 rungs, one process | 607 |
 
-So one process per rung gains nothing (the mean is the same within noise, and each process decodes the film again), and it isn't used. The two aspects now encode in parallel, which helps only when the machine has room. At 15 times real time, a 230 s film-aspect is about an hour: the 4,334 s of all 19 films, in both aspects, is a job to start when the crew has finished.
+So one process per rung gains nothing (the mean is the same within noise, and each process decodes the film again), and it isn't used. The two aspects now encode in parallel, which helps only when the machine has room: a whole 178 s film, both aspects at 3 rungs, took 1,902 s at load 400 to 600. The 4,334 s of all 19 films, in both aspects, is a job for when the crew has finished.
 
 The real bottleneck is upload. The Mac's uplink has measured 80 to 250 KB/s, and a new encode changes every segment's bytes. `hlspatch.py` fixes both:
 
