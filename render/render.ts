@@ -1,6 +1,6 @@
 // Render a code music video to MP4.
 //   npx tsx render/render.ts --video grown-not-crafted [--w 1920 --h 1080] [--fps 30] [--workers 4]
-//        [--from 0 --to 30] [--out out/grown-not-crafted.mp4] [--audio public/audio/x.m4a] [--crf 16]
+//        [--from 0 --to 30] [--out out/grown-not-crafted.mp4] [--audio public/audio/x.m4a] [--crf 16] [--warm 2]
 //
 // Frames are pure functions of time, so N headless pages render contiguous
 // chunks in parallel, each piping JPEGs into its own ffmpeg segment; the
@@ -39,6 +39,10 @@ const extra = `&grain=${args.get('grain') ?? '0.6'}` + (args.get('q') ?? '');
 const maxrate = args.get('maxrate');
 const frameTimeout = Number(args.get('frame-timeout') ?? process.env.RENDER_FRAME_TIMEOUT ?? 300) * 1000;
 const RESTARTS = 4;
+// Each worker renders this many frames before its first one and throws them away. A few sections read state their last
+// frame left (No. 02's pre-chorus aims its camera at a card's previous pose), so a cold first frame can differ from the
+// same frame in a straight run: a seam in a full render, and worse, the first frame of a patch (tools/mvqa/patchfilm.py).
+const warm = Number(args.get('warm') ?? 2);
 const out = resolve(args.get('out') ?? `out/${video}_${w}x${h}.mp4`);
 // the real take once there is one, else the scratch track
 const audio = resolve(args.get('audio') ?? [`public/audio/${video}.m4a`, `public/audio/${video}.scratch.m4a`].find((p) => existsSync(p))!);
@@ -124,6 +128,7 @@ async function worker(k: number) {
   const seg = join(tmp, `seg_${String(k).padStart(2, '0')}.mp4`);
   segs[k] = seg;
   const lane = new Lane(k);
+  for (let f = Math.max(0, a - warm); f < a; f++) await lane.frame(f / fps);
   const ff = spawn('ffmpeg', [
     '-y', '-loglevel', 'error',
     '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
