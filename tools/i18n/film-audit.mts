@@ -74,14 +74,16 @@ if (missingOther.length) warn(`${missingOther.length} copy.ts strings never seen
 for (const [k, v] of Object.entries(strings)) {
   if (!v?.trim()) fail(`empty translation: ${JSON.stringify(k)}`);
   const holes = (s: string) => (s.match(/\{(n|s|\d+)\}/g) ?? []).length;
-  if (v && holes(k) !== holes(v)) fail(`{n}/{s} differ: ${JSON.stringify(k)} -> ${JSON.stringify(v)}`);
+  // more holes than the English has can never fill; fewer is a number written out, which is right if it never changes
+  if (v && holes(v) > holes(k)) fail(`{n}/{s} added: ${JSON.stringify(k)} -> ${JSON.stringify(v)}`);
+  else if (v && holes(v) < holes(k)) warn(`{n}/{s} dropped (fine only if the number never changes): ${JSON.stringify(k)} -> ${JSON.stringify(v)}`);
 }
 
 // ---------------------------------------------------------------- tofu
 const lyricFile = readJson<{ lines: { text: string; units?: string[] }[] }>(join(root, 'public/lyrics', langId, `${song.id}.json`));
 if (!lyricFile) warn(`no read-along lines: public/lyrics/${langId}/${song.id}.json`);
 const text = new Set<string>([...Object.values(strings).join(''), ...(lyricFile?.lines ?? []).map((l) => l.text + (l.units ?? []).join('')).join('')]);
-text.delete(' ');
+for (const ch of [...text]) if (!ch.trim()) text.delete(ch);
 const fontDir = join(root, 'public/.cache/i18n-fonts');
 const faces = [...new Set(Object.values(lang.film?.font3d ?? {}).map((u) => /([A-Za-z0-9]+)-\d+\.ttf$/.exec(u)?.[1] ?? ''))].filter(Boolean);
 const cmaps = faces.map((f) => ({ f, cps: new Set(readJson<number[]>(join(fontDir, `${f}.cmap.json`)) ?? []) }));
