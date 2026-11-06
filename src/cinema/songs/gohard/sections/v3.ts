@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { frameMarks, mono, HUD } from '../../../hud.ts';
 import { SHARED, V3 } from '../copy.ts';
-import { HUD_TYPE, hudWrap, wrapHud, CALLOUT_MIN_K, noteCallout } from './hud-type.ts';
+import { HUD_TYPE, hudWrap, wrapHud, hudBacking, CALLOUT_MIN_K, noteCallout } from './hud-type.ts';
 import { seg, smooth, easeInOutCubic, hit, lerp } from '../../../kit/anim.ts';
 import { crane, kick } from './stage-anim.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -129,6 +129,12 @@ const HK = CALLOUT_MIN_K;
  *  HUD_TYPE.body (hud-type.ts; was 14) */
 const READOUT_BIG = 32;
 const READOUT_Y_P = 170;
+/** 16:9: the TASK line's row when it stands on the left, under the slate's two lines */
+const READOUT_Y_LEFT = 128;
+/** ITS OWN MAP's label in 9:16, from the map's centre (px at 1080 wide): the leader's foot above it, the label's left and height */
+const OWN_MAP_P = { foot: 150, left: 40, up: 275 };
+/** the city pins' fade-in starts this long after the practice line's first word (9:16: once the crane has passed the slate) */
+const PIN_IN_LEAD = 1.05;
 
 /** the slate (top left) at the HUD's phone size (hud-type.ts) */
 function slate(ctx: SectionCtx) {
@@ -151,21 +157,27 @@ function pin(ctx: SectionCtx, p: THREE.Vector3, label: string, a: number, color:
 }
 
 /** top-right readout: a big line and a small one */
-function readout(ctx: SectionCtx, big: string, small: string, a: number, color = HUD.bone) {
+function readout(ctx: SectionCtx, big: string, small: string, a: number, color = HUD.bone, o: { left?: boolean } = {}) {
   if (a <= 0.01) return;
   const c = ctx.cin.hud;
-  const x = ctx.cin.W - 64;
-  // 9:16: under the slate's two lines at their phone size (hud-type.ts; was 150)
-  const y = ctx.cin.portrait ? READOUT_Y_P : 70;
+  const left = !!o.left && !ctx.cin.portrait;
+  const x = left ? 64 : ctx.cin.W - 64;
+  // 9:16: under the slate's two lines at their phone size (hud-type.ts; was 150); 16:9 left: under the slate
+  const y = ctx.cin.portrait ? READOUT_Y_P : left ? READOUT_Y_LEFT : 70;
   c.save();
   c.globalAlpha = a;
-  c.textAlign = 'right';
+  c.textAlign = left ? 'left' : 'right';
   mono(c, READOUT_BIG, 500);
   c.fillStyle = color;
   c.fillText(big, x, y);
   mono(c, HUD_TYPE.body, 400);
-  c.fillStyle = HUD.dim;
-  wrapHud(c, [small], hudWrap(ctx.cin.W, ctx.cin.portrait)).forEach((r, i) => c.fillText(r, x, y + READOUT_BIG * 1.25 + i * HUD_TYPE.body * HUD_TYPE.lead));
+  const rows = wrapHud(c, [small], hudWrap(ctx.cin.W, ctx.cin.portrait));
+  // a soft card, so the line reads over the map's paper (sweep 8: grey on tan as the crane passed under it in 9:16)
+  const rw = Math.max(...rows.map((r) => c.measureText(r).width));
+  const ry = y + READOUT_BIG * 1.25;
+  hudBacking(c, left ? x : x - rw, ry - HUD_TYPE.body * 0.8, left ? x + rw : x, ry + (rows.length - 1) * HUD_TYPE.body * HUD_TYPE.lead + HUD_TYPE.body * 0.25, a);
+  c.fillStyle = HUD.bone;
+  rows.forEach((r, i) => c.fillText(r, x, ry + i * HUD_TYPE.body * HUD_TYPE.lead));
   c.restore();
 }
 
@@ -232,9 +244,12 @@ function hudCity(ctx: SectionCtx, t: number, s: Shot) {
   const c = cTimes(T);
   const G = R.city.G;
   const nodeV = (n: number, y = 0.05) => new THREE.Vector3(G.nodes[n].x, y, G.nodes[n].z);
-  readout(ctx, '', V3.practice.task, seg(t, T.L[1], T.L[1] + 0.3) * (1 - seg(t, T.L[3], T.L[3] + 0.3)));
+  // 16:9: on the left under the slate (sweep 8: top right it ran across the theater's marquee on the map)
+  readout(ctx, '', V3.practice.task, seg(t, T.L[1], T.L[1] + 0.3) * (1 - seg(t, T.L[3], T.L[3] + 0.3)), HUD.bone, { left: true });
   if (s === 'B') {
-    const inA = seg(t, T.L[1] + 0.5, T.L[1] + 0.8);
+    // the pins come in once the crane has lifted the map under the HUD (sweep 8: in 9:16 the THEATER pin crossed the
+    // slate on its way up, 127.6-128.3)
+    const inA = seg(t, T.L[1] + PIN_IN_LEAD, T.L[1] + PIN_IN_LEAD + 0.3);
     pin(ctx, R.city.parkAt.clone().setY(0.2), V3.city.park, inA * (1 - seg(t, b.flood, b.flood + 0.3) * 0.5), '#7FD39A');
     pin(ctx, R.city.theaterAt.clone().setY(0.45), V3.city.theater, inA, GOLD);
     // the reward, on "rewarded"
@@ -336,12 +351,16 @@ function shotH(ctx: SectionCtx, t: number, sub: { k: number; n: number }) {
   const cam = cameraQueen(T, t, ctx.cin.portrait);
   // "Settle." lands like a gavel: one dip, settling
   cam.pos.y -= 0.05 * kick(t, T.w.settle, 0.12);
-  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.022, focus: cam.pos.distanceTo(new THREE.Vector3(0.1, 0.1, -0.1)) });
+  // (a shallower aperture than r3's 0.022, with the focus further back: the titles behind the board stay readable)
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: QUEEN_APERTURE, focus: cam.pos.distanceTo(new THREE.Vector3(0.1, 0.1, -0.6)) });
   W.fill.intensity = 0.0;
   ctx.cin.grade.vignette = 0.6;
   // (round 3: no full-frame red flash on "game"; the board's red light carries it)
   ctx.cin.grade.flash = 0;
 }
+
+/** shot H: the depth of field (the titles stand behind the board) */
+const QUEEN_APERTURE = 0.009;
 
 /** stack key light */
 const STACK_KEY = { pos: new THREE.Vector3(-3.5, 7.5, 3.0), power: 16, angle: 0.55 };
@@ -374,7 +393,11 @@ function hudStack(ctx: SectionCtx, t: number) {
   if (mc.visible) {
     const p = ctx.cin.project(mc.getWorldPosition(new THREE.Vector3()));
     const a = seg(t, T.w.geared - 0.1, T.w.geared + 0.1);
-    if (p.visible) noteCallout(ctx.cin.hud, p.x + 40, p.y, 30, p.x + 170, p.y - 70, V3.stack.ownMap.label, V3.stack.ownMap.sub, a, HUD.blue, HK);
+    // 9:16: no room beside the map, so the label stands between the headline and the map (sweep 8: it lay on the map's roads)
+    if (p.visible) {
+      if (ctx.cin.portrait) noteCallout(ctx.cin.hud, p.x, p.y - OWN_MAP_P.foot, 14, p.x - OWN_MAP_P.left, p.y - OWN_MAP_P.up, V3.stack.ownMap.label, V3.stack.ownMap.sub, a, HUD.blue, HK);
+      else noteCallout(ctx.cin.hud, p.x + 40, p.y, 30, p.x + 170, p.y - 70, V3.stack.ownMap.label, V3.stack.ownMap.sub, a, HUD.blue, HK);
+    }
   }
 }
 

@@ -32,6 +32,10 @@ const SCALE = 0.42;
 /** the title stands behind the board */
 const TITLE_Z = -2.35;
 const TITLE_Y = 0.45;
+/** how much the titles light themselves; the second line's size and its red (brighter than the palette's, on black) */
+const TITLE_GLOW = 0.42;
+const TITLE2_SIZE = 0.2;
+const TITLE2_RED = '#F2543F';
 
 export interface QueenSet {
   group: THREE.Group;
@@ -66,6 +70,8 @@ export function buildQueen(font: BlockFont, parent: THREE.Group, renderer: THREE
   const mk = (str: string, size: number, color: string, seed: number) => {
     const g = new THREE.Group();
     const tp = paperType(font, str, color, { size, depth: 0.04, seed, tracking: 0.06 });
+    // the titles stand beyond the key's pool: they light themselves a little (sweep 8: the red line was near black)
+    (tp.mesh.material as THREE.MeshStandardMaterial).emissive.set(color).multiplyScalar(TITLE_GLOW);
     g.add(tp.mesh);
     const back = paperType(font, str, PAL.ink, { size, depth: 0.03, seed: seed + 1, tracking: 0.06 });
     back.mesh.position.set(size * 0.05, -size * 0.05, -0.05);
@@ -73,7 +79,7 @@ export function buildQueen(font: BlockFont, parent: THREE.Group, renderer: THREE
     return g;
   };
   const title1 = mk(V3.queen.title[0], 0.28, PAL.cream, 801);
-  const title2 = mk(V3.queen.title[1], 0.17, PAL.red, 803);
+  const title2 = mk(V3.queen.title[1], TITLE2_SIZE, TITLE2_RED, 803);
   group.add(title1, title2);
   const lights = new ChessLights(renderer, { sweeps: 0 });
   group.add(lights.group);
@@ -111,7 +117,7 @@ export function poseQueen(S: QueenSet, T: V3Times, t: number, sub: { k: number; 
   for (const s of ['c3', 'c5', 'd3', 'd5', 'e4', 'e5', 'c4', 'd4']) b.mark(s, GH.redHot, s === 'd4' ? 2.2 * rej : 0.7 * rej);
   b.set({ dim: 0.05 * seg(t, w.settle, w.settle + 0.2) });
   // titles stand up behind the board
-  const tk = portrait ? 0.5 : 1;
+  const tk = portrait ? 0.72 : 1;
   standUp(S.title1, t, w.game, 0, TITLE_Y + 0.45 * tk, TITLE_Z, tk);
   standUp(S.title2, t, w.player, 0, TITLE_Y + 0.05 * tk, TITLE_Z + 0.02, tk);
   // the noir key through blinds, a cool rim
