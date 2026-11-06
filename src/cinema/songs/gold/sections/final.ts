@@ -31,7 +31,7 @@ import { scrollIn } from './e-scroll.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the lyric scroll: beside the singer (16:9: x for the brother's page, the sister's, both), how high (0..1 of the frame) */
-const BAND = { xB: 0.32, xS: 0.64, xC: 0.5, high: 0.11, high2: 0.165, long: 38, low: 0.88, highP: 0.1, lowP: 0.88 };
+const BAND = { xB: 0.32, xS: 0.64, xC: 0.5, xF6: 0.31, high: 0.11, high2: 0.165, long: 38, low: 0.88, highP: 0.1, lowP: 0.88 };
 /** with the candle out, how much the exposure opens up for the window's light */
 const MOON_EXPOSURE = 0.08;
 /** the ending's grade (after the riffle): contrast gained, vignette added */
@@ -110,7 +110,9 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     // instead of jumping down with the next one in a held shot, and the scroll never moves mid-line except on that cut
     const onVision = t >= T.with - CUT.word && t < T.illEnd;
     if (P) return { ...BOOK, place: onVision ? BAND.lowP : BAND.highP, x: 0.5, width: 0.86 };
-    // from the cut to the gutter (F6) to the end, the scroll is centred: her answer, then both voices, in one place
+    // her answer (F6): over the slip, left of her head (centred, its tail lay over her cap; sweep 8)
+    if (t >= T.illEnd && t < T.there3 - CUT.word) return { ...BOOK, place: BAND.high, x: BAND.xF6, width: 0.5 };
+    // the last line, both voices (the wide): centred
     if (who === 'C' || t >= T.illEnd) return { ...BOOK, place: high, x: BAND.xC, width: 0.5 };
     if (onVision) return { ...BOOK, place: BAND.low, x: 0.4, width: 0.5 };
     // the sister's close shot (F2) puts her left of centre, Death right: her scroll over the moon, clear of him

@@ -63,6 +63,9 @@ export const LAYOUT = {
     /** the reader's notes: the recipes note at the brother's feet (after 'fail?'), the burden at the sister's (from 'name') */
     noteRecipes: { x: -10.4, y: -9.0, w: 9.6, h: 3.6 },
     noteBurden: { x: -1.8, y: -9.6, w: 11.6, h: 4.4 },
+    /** 9:16: stacked under the card, in the x range every two-shot holds */
+    noteRecipesP: { x: -5.4, y: -9.2, w: 8.8, h: 2.7 },
+    noteBurdenP: { x: -5.4, y: -12.0, w: 11.0, h: 3.0 },
   },
 };
 

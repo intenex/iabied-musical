@@ -5,6 +5,7 @@ import { BOOK } from '../look.ts';
 import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
 import { GdFigure } from '../../../heroes/gd-figures.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
+import { pathCm, rectPts, outline } from '../../../heroes/gd-print.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { CH1 } from '../copy.ts';
 import { TownPlate } from './a-town.ts';
@@ -82,12 +83,15 @@ const BLOOM = 0.9;
 /** the camera (page cm; w = cm across the frame's width, wP in 9:16) */
 /** R1: low on the brother; R2: a truck across the town's lanes (spread X → page cm in the shot code) */
 const R_A = { x: BROTHER_AT[0] - 0.6, y: BROTHER_AT[1] + 1.6, w: 15, wP: 10, tilt: 1.0, lift: 3.2 };
-const R_B0 = { X: -6.5, y: 2.2, w: 21, wP: 13, tilt: 0.92, lift: 1.6 };
-const R_B1 = { X: 5.5, y: 2.2, w: 21, wP: 13, tilt: 0.92, lift: 1.6 };
+/** (sweep 8) a slow drift, not a 12 cm truck: every rival stays in frame as each rises (a blurred smear of roofs before) */
+const R_B0 = { X: -2.6, y: 1.4, w: 29, wP: 15.5, tilt: 0.84, lift: 1.6 };
+const R_B1 = { X: 1.8, y: 1.4, w: 27.5, wP: 14.5, tilt: 0.84, lift: 1.6 };
 /** R3: back down to the brother at the plate's foot, the reader's note written in the margin under him */
 const R_C = { x: -0.6, y: -8.6, w: 25, wP: 15.5, tilt: 0.66, lift: 1.0 };
 /** 9:16: R3 holds on the note (the brother just out of frame to the right) */
 const R_CP = { x: -4.8, y: -8.6, w: 25, wP: 15.5, tilt: 0.66, lift: 0.6 };
+/** the reader's note on the rivals (left page cm, top-left), in its blank cartouche */
+const NOTE_R = { x: -10.2, y: -8.2, w: 10.6, h: 2.9 };
 const D_A = { x: -4.2, y: 2.4, xP: 0, yP: 0.4, w: 36, wP: 21.5, tilt: 0.28 };
 const D_B = { x: -3.6, y: 2.4, xP: 0, yP: 0.0, w: 32.5, wP: 20, tilt: 0.3 };
 /** the pack shot: his furnace and dial with the brother standing beside them (right page) */
@@ -145,7 +149,27 @@ const section: CinemaSection = {
     brother.say([...(findLine(ctx, 'ch1', LINES.C1)?.words ?? []), ...(findLine(ctx, 'ch1', LINES.C2)?.words ?? [])]);
     brother.pose(T.if - GESTURE.lead, 'point', GESTURE.dur, 'spring');
     brother.pose(T.somebody - GESTURE.lead, 'fist', GESTURE.dur, 'spring');
-    town.left.note(CH1.noteRivals, { x: -10.2, y: -8.2, w: 10.6, h: 2.9 }, { t0: T.worse - 0.1, t1: T.half + 0.5, size: 0.78, lines: 2 });
+    // the reader writes in a blank cartouche the engraver left in the meadow: the note was written over the printed
+    // windmill and bushes (50-51.9, the wording over the picture; sweep 8)
+    const NB = NOTE_R;
+    const box = rectPts(NB.x - 0.2, NB.y - NB.h, NB.x + NB.w + 0.2, NB.y + 0.1);
+    town.left.draw((c, S) => {
+      c.save();
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = '#000';
+      c.fill(pathCm(S, box));
+      c.restore();
+      outline(c, S, box, 0.03);
+      outline(c, S, rectPts(NB.x - 0.08, NB.y - NB.h + 0.12, NB.x + NB.w + 0.08, NB.y - 0.02), 0.012);
+    });
+    town.left.paint((c, S) => {
+      c.save();
+      c.globalCompositeOperation = 'destination-out';
+      c.fillStyle = '#000';
+      c.fill(pathCm(S, box));
+      c.restore();
+    });
+    town.left.note(CH1.noteRivals, NB, { t0: T.worse - 0.1, t1: T.half + 0.5, size: 0.78, lines: 2 });
     // ---- D: the dream
     const dream = buildDream(book, 'dream');
     // (16:9: on the facing page by the gutter; 9:16, where the frame is the emblem's page: in its foot margin)

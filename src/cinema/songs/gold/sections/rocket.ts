@@ -101,7 +101,7 @@ const ROW_P = { x: -0.9, size: 17.2, up: 3.0 };
  *  from the cap in the margin to the note's right end (at 12.5 cm the note read "…thinks it's mor"), and how far up
  *  the page they aim (cm), so the low scroll sits on the margin and the table's heading stays under the frame (it
  *  showed cut at the bottom, "N ROCKETS BLOW UP") */
-const NOTE_P = { x: 2.6, size: 14.0, up: 5.2 };
+const NOTE_P = { x: 0.2, size: 18.6, up: 5.2 };
 /** 16:9: the expert's note shots aim `up` cm up the page and hold `size` cm across, so her questions' board standing
  *  behind the note (rocket-art.ts › QB) is whole above it (sweep 7: the board's heading was cut at the frame's top) */
 const NOTE_L = { up: 1.5, size: 13.2 };

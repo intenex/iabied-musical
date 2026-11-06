@@ -947,7 +947,7 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
     schedule(T: StageTimes) {
       this.times = T;
       dial.set(-1e9, T.start);
-      for (const s of T.slogans) dial.turn(s.key - 0.15, s.key + 0.55, s.to);
+      for (const s of T.slogans) dial.turn(s.key - 0.35, s.key + 0.2, s.to); // lands on its word (sweep 8: it arrived 0.55 s after)
       bosses.forEach((f, i) => {
         f.raise(T.rise0 + i * 0.08, T.rise1 - T.rise0);
         f.lower(T.fold0, T.fold1 - T.fold0);

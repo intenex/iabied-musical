@@ -1381,7 +1381,7 @@ export class GdBook {
   /** the text block's head, tail and fore-edge on each side: a stack of leaves (the edges sprinkled red) */
   private buildBlock() {
     const edge = edgeTexture();
-    const mat = this.envMat(new THREE.MeshStandardMaterial({ map: edge, roughness: 0.95, side: THREE.DoubleSide }), 0.03);
+    const mat = this.envMat(new THREE.MeshStandardMaterial({ map: edge, bumpMap: edge, bumpScale: 0.35, roughness: 0.95, side: THREE.DoubleSide }), 0.03);
     const bt = BOOK_SIZE.boardT;
     for (const side of [-1, 1] as const) {
       const P = side < 0 ? this.profL : this.profR;
@@ -2108,28 +2108,42 @@ function leatherTextures() {
 }
 
 let edgeT: THREE.CanvasTexture | null = null;
-/** the text block's edges: a stack of leaves (fine lines), sprinkled red, darker with dust */
+/**
+ * the text block's edges: a stack of leaves, gathered in signatures (every EDGE.perGathering leaves a darker gap), the
+ * leaves' ends uneven, sprinkled red, darker with dust. It read as a flat olive band filling the frame's foot (40-44 s,
+ * 9:16's lower third; sweep 8): the 260 hairlines to the texture averaged out to one tone at any distance
+ */
+const EDGE = { px: 2048, leaves: 110, perGathering: 8, base: '#d6c49a', leaf: 0.3, gathering: 0.74, sprinkle: 16000 };
 function edgeTexture() {
   if (edgeT) return edgeT;
-  const N = 1024;
+  const N = EDGE.px;
   const [cv, c] = mkCanvas(N, N);
-  c.fillStyle = '#cdb98f';
+  c.fillStyle = EDGE.base;
   c.fillRect(0, 0, N, N);
-  // leaves: horizontal lines (v = height)
-  for (let i = 0; i < 260; i++) {
-    const y = (i / 260) * N + (h2(i, 1) - 0.5) * 2;
-    c.strokeStyle = `rgba(80,60,35,${0.18 + 0.25 * h2(i, 2)})`;
-    c.lineWidth = 0.8 + h2(i, 3) * 1.2;
+  const gap = N / EDGE.leaves;
+  // leaves: horizontal lines (v = height), each leaf a lit edge over a dark gap; a gathering's fold a deeper gap
+  for (let i = 0; i < EDGE.leaves; i++) {
+    const y = i * gap + (h2(i, 1) - 0.5) * gap * 0.3;
+    const g = i % EDGE.perGathering === 0;
+    const wob = (x: number, k: number) => y + (vnoise2(x / 240, i, k) - 0.5) * gap * 0.7;
+    c.strokeStyle = `rgba(52,36,18,${g ? EDGE.gathering : EDGE.leaf * (0.55 + 0.9 * h2(i, 2))})`;
+    c.lineWidth = g ? gap * 0.5 : gap * (0.16 + 0.2 * h2(i, 3));
     c.beginPath();
-    c.moveTo(0, y);
-    for (let x = 0; x <= N; x += 64) c.lineTo(x, y + (vnoise2(x / 200, i, 4) - 0.5) * 3);
+    c.moveTo(0, wob(0, 4));
+    for (let x = 0; x <= N; x += 48) c.lineTo(x, wob(x, 4));
+    c.stroke();
+    c.strokeStyle = `rgba(248,236,206,${0.16 + 0.2 * h2(i, 9)})`;
+    c.lineWidth = gap * 0.22;
+    c.beginPath();
+    c.moveTo(0, wob(0, 4) + gap * 0.42);
+    for (let x = 0; x <= N; x += 48) c.lineTo(x, wob(x, 4) + gap * 0.42);
     c.stroke();
   }
   // red sprinkle
-  for (let k = 0; k < 9000; k++) {
-    c.fillStyle = `rgba(150,40,22,${0.25 + 0.45 * h2(k, 5)})`;
+  for (let k = 0; k < EDGE.sprinkle; k++) {
+    c.fillStyle = `rgba(150,40,22,${0.22 + 0.42 * h2(k, 5)})`;
     c.beginPath();
-    c.arc(h2(k, 6) * N, h2(k, 7) * N, 0.6 + 1.6 * h2(k, 8), 0, Math.PI * 2);
+    c.arc(h2(k, 6) * N, h2(k, 7) * N, 0.8 + 2.0 * h2(k, 8), 0, Math.PI * 2);
     c.fill();
   }
   edgeT = mkTexture(cv, true, true);
