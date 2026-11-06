@@ -409,6 +409,8 @@ function mapFont(v: string): string {
   return out;
 }
 
+/** how far over its canvas a label may be and still be condensed (kit/i18n.ts squeeze) */
+const SQUEEZE_MAX = 1.7;
 const NO_WIDTH = { width: 0, actualBoundingBoxLeft: 0, actualBoundingBoxRight: 0, actualBoundingBoxAscent: 0, actualBoundingBoxDescent: 0, fontBoundingBoxAscent: 0, fontBoundingBoxDescent: 0, emHeightAscent: 0, emHeightDescent: 0, alphabeticBaseline: 0, hangingBaseline: 0, ideographicBaseline: 0 } as TextMetrics;
 
 function patchContext(P: typeof CanvasRenderingContext2D.prototype | typeof OffscreenCanvasRenderingContext2D.prototype) {
@@ -442,6 +444,25 @@ function patchContext(P: typeof CanvasRenderingContext2D.prototype | typeof Offs
     if (translate(raw) === raw) logLeft(raw, 'canvas', `${c.canvas.width}x${c.canvas.height}`);
   };
 
+  /**
+   * A label on a texture sized for its English: a full-width translation that runs off the canvas is condensed to fit,
+   * rather than clipped (only a little over: a much longer string is a ticker scrolling across, and the frame's own
+   * canvas may hold text sliding off). Returns fillText's maxWidth, or undefined.
+   */
+  const squeeze = (c: Ctx, s: string, x: number) => {
+    if (!lang?.film?.solid || !hasCJK(s)) return undefined;
+    const W = c.canvas.width;
+    if (W === Math.round(innerWidth * devicePixelRatio)) return undefined;
+    const m = c.getTransform();
+    if (Math.abs(m.b) > 1e-3 || Math.abs(m.c) > 1e-3 || m.a <= 0) return undefined;
+    const X = m.a * x + m.e;
+    if (X < 0 || X > W) return undefined;
+    const room = (c.textAlign === 'center' ? 2 * Math.min(X, W - X) : c.textAlign === 'right' || c.textAlign === 'end' ? X : W - X) / m.a;
+    if (room <= 0) return undefined;
+    const w = measureO.call(c, s).width;
+    return w > room && w < room * SQUEEZE_MAX ? room * 0.98 : undefined;
+  };
+
   const draw = (orig: typeof fillO) =>
     function (this: Ctx, text: string, x: number, y: number, maxWidth?: number) {
       // (a layout's piece that a translation doesn't have: nothing to draw, rather than the word "undefined")
@@ -449,7 +470,8 @@ function patchContext(P: typeof CanvasRenderingContext2D.prototype | typeof Offs
       const raw = String(text);
       seen(this, raw);
       const s = paused ? raw : drawSwap(raw);
-      return maxWidth == null ? orig.call(this, s, x, y) : orig.call(this, s, x, y, maxWidth);
+      const room = maxWidth == null && !paused ? squeeze(this, s, x) : maxWidth;
+      return room == null ? orig.call(this, s, x, y) : orig.call(this, s, x, y, room);
     };
   proto.fillText = draw(fillO);
   proto.strokeText = draw(strokeO);
