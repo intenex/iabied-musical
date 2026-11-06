@@ -121,7 +121,7 @@ const C_INSERT = {
   lead: 0.3,
   dur: 0.55,
   land: { planets: [-0.058, 0.2], money: [0.058, 0.2], look: [0, 0.064, 0.2], cam: [0, 0.03, 0.27], fov: 34 },
-  port: { planets: [0, 0.06], money: [0, 0.3], look: [0, 0.05, 0.17], cam: [0, 0.27, 0.42], fov: 40 },
+  port: { planets: [0, 0.06], money: [0, 0.3], look: [0, 0.062, 0.17], cam: [0, 0.27, 0.42], fov: 40 },
 };
 /** C: the insert is a cut, C_INSERT.lead before "hundred" (it was a 0.55 s push down that whipped); the stage
  *  view and the insert each creep slowly meanwhile */
@@ -188,7 +188,8 @@ const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
 const SLAM_DIP = 0.004;
 /** lyric placement per shot: [landscape, portrait] fraction of frame height (D 16:9: low enough that a hand-off's outgoing line clears the slate) */
 /** C (9:16, the insert): the line's height at the top: low enough that it stays in frame as it rises out of D's line's way */
-const C_LYRIC_P = 0.125;
+// (sweep 8: 0.125 raised the outgoing line of the hand-off into D onto NO. 07 · HOPES & COPES, 75.9-76.3; C_INSERT.port.look lowers the cards to make the room)
+const C_LYRIC_P = 0.16;
 /** the line before D has gone this long before "To" (s) */
 const LINE_GONE_LEAD = 0.1;
 const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.2, 0.16] } as const;

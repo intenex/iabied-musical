@@ -69,6 +69,9 @@ const B_WORD: keyof PatterTimes = 'not1';
 const D_WORD: keyof PatterTimes = 'smart2';
 /** F: VALID WHILE NEEDED lands on "needs" */
 const F_WORD: keyof PatterTimes = 'needs';
+/** F, 9:16: the camera's offset from the deed, and how far right of its centre it aims, so the whole verdict is in frame */
+const F_CAM_P = [-0.1, 0.375, 0.375] as const;
+const F_AIM_P_X = 0.03;
 /** the lamp's swing after each slam: amplitude (rad), decay (s), frequency (Hz). Its first lean is toward the
  *  theatre on the desk's left: past ~0.1 rad the green shade goes into the proscenium's gilt column (sweep 7: D at
  *  0.2 and I at 0.16 put it ~9 mm into the column for a quarter second after "Smart" and the hit), so the peaks
@@ -559,8 +562,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
     }
     case 'F': {
       // close 3/4 on the deed: the seal, the street, the verdict
-      const pos = card.clone().add(P ? V3(-0.08, 0.3, 0.3) : V3(-0.1, 0.22, 0.24)).add(V3(0.03 * k, -0.01 * k, -0.02 * k));
-      return { pos, tgt: card.clone().add(V3(-0.01, 0, 0.0)), fov: P ? 44 : 32, focus: pos.distanceTo(card), ap: 0.003 };
+      // (sweep 8: 9:16 stood closer and aimed left of the deed: the frame cut VALID WHILE NEEDED to "WHILE NEE", 111.5-113)
+      const pos = card.clone().add(P ? V3(F_CAM_P[0], F_CAM_P[1], F_CAM_P[2]) : V3(-0.1, 0.22, 0.24)).add(V3(0.03 * k, -0.01 * k, -0.02 * k));
+      return { pos, tgt: card.clone().add(V3(P ? F_AIM_P_X : -0.01, 0, 0.0)), fov: P ? 44 : 32, focus: pos.distanceTo(card), ap: 0.003 };
     }
     case 'G1': {
       // wide from the front left: the tube spewing an arc of letters onto the blotter, the stamp pumping
