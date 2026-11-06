@@ -1,115 +1,406 @@
 {
-  "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms (vocal stem) and cross-checked with Whisper large-v3-turbo (lyric prompt), corrected by its measured bias against confident CTC words (+0.09 s). null keeps the model's time.",
-  "lines": [
-    {
-      "section": "intro",
-      "text": "You don't get what you train for",
-      "words": [
-        1.08,
-        1.58,
-        null,
-        null,
-        null,
-        null,
-        null
-      ],
-      "why": "the take stutters 'You- you- you don't'; CTC put 'don't' at 1.72, mid-syllable; its energy starts at 1.57 and Whisper hears it at 1.70 (-0.09 bias = 1.61)"
-    },
-    {
-      "section": "v1",
-      "text": "Aliens up in orbit, watching cavemen eat",
-      "words": [
-        11.3,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
-      ],
-      "why": "'Aliens' was interpolated at 11.85, mid-word; the sung line's energy starts at 11.30 and runs unbroken to 'up' (12.33); the line stamp says 11.33"
-    },
-    {
-      "section": "ch1",
-      "text": "Ice cream! (Ice cream!)",
-      "nth": 0,
-      "words": [
-        31.42,
-        31.7,
-        32.47,
-        32.68
-      ],
-      "why": "CTC put the lead 'Ice cream!' on the held tail of 'cold' (30.78) and labelled the real lead as the echo. Choruses 2 and 3 sing this line at the same offsets before 'Nobody' (-1.45 / -1.17 / -0.43 / -0.22 s); with ch1's 'Nobody' at 32.92 that gives 31.47 / 31.75 / 32.49 / 32.70, matching CTC's 31.42 / 31.70 onsets and the line stamp 31.36"
-    },
-    {
-      "section": "ch1",
-      "text": "Ice cream! (Ice cream!)",
-      "nth": 1,
-      "words": [
-        35.2,
-        35.48,
-        35.84,
-        36.28
-      ],
-      "why": "the first two words were interpolated at 34.38 / 34.73, inside the held 'coming'; as in chorus 2 (where the line sits 1.50 s before 'And'), the lead lands at CTC's 35.20 / 35.48 (which it had labelled the echo), and the echo follows at +0.62 / +1.20 as in chorus 2"
-    },
-    {
-      "section": "aside",
-      "text": "Sound made-up?",
-      "words": [
-        113.9,
-        114.17
-      ],
-      "why": "gap-fill had placed it at 106.6, inside Mink's 'outside'; the spoken voice enters at 113.9 after the held 'care' (sibilant onset at 113.88, harmonics at 113.97); Whisper hears 'made' at 114.12 (-0.09 = 114.03) and the CTC tick sits at 114.22"
-    },
-    {
-      "section": "ch3",
-      "text": "You get",
-      "words": [
-        167.53,
-        167.68
-      ],
-      "why": "onset fit (c=0.45); the only energy after 'for' (167.18) is one short burst at 167.53-167.85, then silence; Whisper hears only 'get' at 167.47"
-    },
-    {
-      "section": "outro",
-      "text": "Ice cream",
-      "nth": 0,
-      "words": [
-        171.55,
-        172.08
-      ],
-      "why": "the first of the take's two final 'Ice cream's: two syllables of energy at 171.55 and 172.08 (Whisper 171.36 / 171.98, the line stamp 171.62)"
-    },
-    {
-      "section": "outro",
-      "text": "Ice cream",
-      "nth": 1,
-      "words": [
-        176.35,
-        176.86
-      ],
-      "why": "the second, alone at the end: vowel onset at 176.35 (CTC had 176.58), 'cream' at 176.86 agrees with CTC; Whisper 176.14 / 176.76"
-    },
-    {
-      "section": "bridge",
-      "text": "One twist, like the pill: swap you for puppets singing \"yay, yay, yay\"",
-      "words": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        139.32,
-        null
-      ],
-      "why": "CTC put the second 'yay' 80 ms after the first (139.08). The vocal stem has three onsets at ~139.04, ~139.34 and ~139.56, eighth notes on the grid (beats 139.06 / 139.53, the eighth between them 139.29); the sync-sheet zoom shows the formant change there. Flagged by builder E (the puppets' jaws clack on each yay)"
-    }
-  ]
+ "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms (vocal stem) and cross-checked with Whisper large-v3-turbo (lyric prompt), corrected by its measured bias against confident CTC words (+0.09 s). null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "You don't get what you train for",
+   "words": [
+    1.08,
+    1.58,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the take stutters 'You- you- you don't'; CTC put 'don't' at 1.72, mid-syllable; its energy starts at 1.57 and Whisper hears it at 1.70 (-0.09 bias = 1.61)"
+  },
+  {
+   "section": "intro",
+   "text": "You get ice cream!",
+   "words": [
+    null,
+    null,
+    7.5,
+    null
+   ],
+   "why": "'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "v1",
+   "text": "Aliens up in orbit, watching cavemen eat",
+   "words": [
+    11.3,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'Aliens' was interpolated at 11.85, mid-word; the sung line's energy starts at 11.30 and runs unbroken to 'up' (12.33); the line stamp says 11.33"
+  },
+  {
+   "section": "v1",
+   "text": "Smarter alien said, \"No, no, it's sugar, salt, and fat",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    21.04,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 21.04"
+  },
+  {
+   "section": "v1",
+   "text": "They'll eat bear fat drenched in honey, salt flakes on top of that!\"",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    23.89,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 23.89"
+  },
+  {
+   "section": "v1",
+   "text": "Walk into the supermarket, look what's in the cold:",
+   "words": [
+    null,
+    null,
+    null,
+    28.26,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 28.26"
+  },
+  {
+   "section": "ch1",
+   "text": "Ice cream! (Ice cream!)",
+   "nth": 0,
+   "words": [
+    31.25,
+    31.7,
+    32.23,
+    32.68
+   ],
+   "why": "CTC put the lead 'Ice cream!' on the held tail of 'cold' (30.78) and labelled the real lead as the echo. Choruses 2 and 3 sing this line at the same offsets before 'Nobody' (-1.45 / -1.17 / -0.43 / -0.22 s); with ch1's 'Nobody' at 32.92 that gives 31.47 / 31.75 / 32.49 / 32.70, matching CTC's 31.42 / 31.70 onsets and the line stamp 31.36; 'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "ch1",
+   "text": "Nobody saw it coming",
+   "words": [
+    null,
+    33.47,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 33.47"
+  },
+  {
+   "section": "ch1",
+   "text": "Ice cream! (Ice cream!)",
+   "nth": 1,
+   "words": [
+    35.03,
+    35.48,
+    35.84,
+    36.28
+   ],
+   "why": "the first two words were interpolated at 34.38 / 34.73, inside the held 'coming'; as in chorus 2 (where the line sits 1.50 s before 'And'), the lead lands at CTC's 35.20 / 35.48 (which it had labelled the echo), and the echo follows at +0.62 / +1.20 as in chorus 2; 'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "ch1",
+   "text": "You get ice cream",
+   "words": [
+    null,
+    null,
+    41.4,
+    null
+   ],
+   "why": "'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "ch1",
+   "text": "You get something weird and sweet (ice cream!)",
+   "words": [
+    null,
+    null,
+    44.29,
+    null,
+    null,
+    null,
+    46.33,
+    null
+   ],
+   "why": "the /s/ of 'something' hisses from 44.29; 'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "v2",
+   "text": "Fake sugar, zero calories, peppers made to burn",
+   "words": [
+    null,
+    55.6,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 55.60"
+  },
+  {
+   "section": "v2",
+   "text": "Found a way to have the fun and skip the babies, see?",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    67.82,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /f/ hisses from 67.82"
+  },
+  {
+   "section": "ch2",
+   "text": "Ice cream! (Ice cream!)",
+   "words": [
+    78.31,
+    null,
+    79.21,
+    null
+   ],
+   "why": "'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "ch2",
+   "text": "Nobody saw it coming",
+   "words": [
+    null,
+    80.5,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 80.50"
+  },
+  {
+   "section": "ch2",
+   "text": "Ice cream! (Ice cream!)",
+   "nth": 1,
+   "words": [
+    82.06,
+    null,
+    82.97,
+    null
+   ],
+   "why": "'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "ch2",
+   "text": "You get ice cream",
+   "words": [
+    null,
+    null,
+    88.38,
+    null
+   ],
+   "why": "'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "ch2",
+   "text": "You get something weird and sweet (ice cream!)",
+   "words": [
+    null,
+    null,
+    91.27,
+    null,
+    null,
+    null,
+    93.26,
+    null
+   ],
+   "why": "the /s/ of 'something' hisses from 91.27; 'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "aside",
+   "text": "Sound made-up?",
+   "words": [
+    113.9,
+    114.17
+   ],
+   "why": "gap-fill had placed it at 106.6, inside Mink's 'outside'; the spoken voice enters at 113.9 after the held 'care' (sibilant onset at 113.88, harmonics at 113.97); Whisper hears 'made' at 114.12 (-0.09 = 114.03) and the CTC tick sits at 114.22"
+  },
+  {
+   "section": "aside",
+   "text": "it started sabotaging the code meant to catch it.",
+   "words": [
+    null,
+    null,
+    124.56,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 124.56"
+  },
+  {
+   "section": "bridge",
+   "text": "Cheapest smiles? Humans in cages, happy on a drip, contained",
+   "words": [
+    null,
+    132.33,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sm/ hisses from 132.33"
+  },
+  {
+   "section": "bridge",
+   "text": "One twist, like the pill: swap you for puppets singing \"yay, yay, yay\"",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    139.32,
+    null
+   ],
+   "why": "CTC put the second 'yay' 80 ms after the first (139.08). The vocal stem has three onsets at ~139.04, ~139.34 and ~139.56, eighth notes on the grid (beats 139.06 / 139.53, the eighth between them 139.29); the sync-sheet zoom shows the formant change there. Flagged by builder E (the puppets' jaws clack on each yay)"
+  },
+  {
+   "section": "bridge",
+   "text": "Like fake sugar: gibberish, \"Solid Gold Magic-karp,\" tastes sweet today",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    141.01,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 141.01"
+  },
+  {
+   "section": "ch3",
+   "text": "Ice cream! (Ice cream!)",
+   "words": [
+    154.85,
+    null,
+    155.8,
+    null
+   ],
+   "why": "'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "ch3",
+   "text": "Nobody saw it coming",
+   "words": [
+    null,
+    157.08,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 157.08"
+  },
+  {
+   "section": "ch3",
+   "text": "The AI's ice cream? (Nobody knows!)",
+   "words": [
+    null,
+    null,
+    158.62,
+    null,
+    null,
+    null
+   ],
+   "why": "'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "ch3",
+   "text": "You get ice cream",
+   "words": [
+    null,
+    null,
+    164.88,
+    null
+   ],
+   "why": "'Ice' opens on its vowel and its /s/ comes last: the tick sat on the /s/. The vowel starts here (out of silence where there is one), 0.44 s before 'cream' in every hook"
+  },
+  {
+   "section": "ch3",
+   "text": "You get",
+   "words": [
+    167.53,
+    167.68
+   ],
+   "why": "onset fit (c=0.45); the only energy after 'for' (167.18) is one short burst at 167.53-167.85, then silence; Whisper hears only 'get' at 167.47"
+  },
+  {
+   "section": "outro",
+   "text": "Ice cream",
+   "nth": 0,
+   "words": [
+    171.55,
+    172.08
+   ],
+   "why": "the first of the take's two final 'Ice cream's: two syllables of energy at 171.55 and 172.08 (Whisper 171.36 / 171.98, the line stamp 171.62)"
+  },
+  {
+   "section": "outro",
+   "text": "Ice cream",
+   "nth": 1,
+   "words": [
+    176.35,
+    176.86
+   ],
+   "why": "the second, alone at the end: vowel onset at 176.35 (CTC had 176.58), 'cream' at 176.86 agrees with CTC; Whisper 176.14 / 176.76"
+  }
+ ]
 }
