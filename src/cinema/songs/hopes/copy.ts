@@ -83,7 +83,7 @@ export const INTRO = {
 // timeline that swaps horses for people; the stamp: SEE: HORSES.
 export const V1 = {
   /** A · "Oh, surely…": letter No. 1 (SETUP). src: book, IT WON'T NEED US ("wouldn't a superintelligence need humans to run the power plants") */
-  card: { number: 1, hope: 'IT WILL NEED US' },
+  card: { number: 1, hope: 'IT WILL NEED US', line: 'Oh, surely it will need us, for we run the power plants!' },
   /** A · on "power plants": the pencilled concession (src: book, "as long as humans are running the power plants" it won't kill them in a way that shuts them down; brief: don't overclaim) */
   note: '(true, for now)',
   /** B · on "pasture": the signpost the horses plod off under (src: book, "we stopped keeping horses") */
@@ -115,7 +115,7 @@ export const V1 = {
 // the theatre's painted map; a person beside a 100 W bulb; the balance; the stamp.
 export const V2 = {
   /** A · "But surely it will trade…": the proposition card (src: storyboard, Letter No. 2) */
-  card: { number: 2, hope: 'IT WILL TRADE WITH US' },
+  card: { number: 2, hope: 'IT WILL TRADE WITH US', line: 'But surely it will trade with us, the way that nations do!' },
   /** B · "The economists all say…": the ledger's left page (src: book, the law of comparative advantage, with its own numbers) */
   ledger: {
     title: 'THE LAW OF COMPARATIVE ADVANTAGE',
@@ -158,7 +158,7 @@ export const V2 = {
 // the shop card; SOLD; the show podium where we aren't placed; the stamp.
 export const V3 = {
   /** A · "Then surely it will keep us as its pets…": the proposition card (src: storyboard, Letter No. 3) */
-  card: { number: 3, hope: 'IT WILL KEEP US AS PETS' },
+  card: { number: 3, hope: 'IT WILL KEEP US AS PETS', line: 'Then surely it will keep us as its pets, the way we keep our cats!' },
   /** B · "We kept the dog and not the wolf": the caption board (src: book, "we made a new kind of wolf that we liked better") */
   bred: { a: 'wolf', b: 'dog', note: '(we bred a better wolf)' },
   /** C · "we'd buy the better breed": the shop card (src: book, a dog that "never threw up on your couch or got sick") */
@@ -177,6 +177,8 @@ export const V4 = {
   card: {
     no: 'PROPOSITION No. 4',
     hope: 'IT WILL LEAVE US EARTH',
+    /** the chorus's line the card prints as it's sung */
+    line: 'Then surely it will leave us Earth and take the rest of space!',
     /** the hope in plain words, under the title */
     gloss: 'Space is enormous. Surely it can spare one small planet.',
   },
@@ -259,8 +261,6 @@ export const CHORUS = {
     'IT WILL FORGIVE OUR FAULTS',
     'IT WILL FEEL SORRY FOR US',
   ],
-  /** the number printed on each avalanche letter (k = 0, 1, …) */
-  copeNo: (k: number) => `PROPOSITION No. ${k + 5}`,
   /** A the tally spins up to this (src: book, more than a hundred) */
   tally: '100+',
   /** C (86.4–90.0) him reading his paper; the masthead (SETUP) */

@@ -296,7 +296,7 @@ const section: CinemaSection = {
     const letter = new LetterRun(cin, group, set.stamp, {
       number: V2.card.number,
       hope: V2.card.hope,
-      line: line?.text ?? LINES_V2[0],
+      line: V2.card.line,
       words: line?.words.map((w) => w.t0) ?? [],
       vignette: smallVignette(flagsVignette),
       verdict: V2.verdict,

@@ -169,6 +169,8 @@ export interface CardPose {
   bend?: number;
   flex?: number;
   printed?: number;
+  /** how many sung words `printed` counts through (then a card with another number of words still prints along) */
+  beats?: number;
   note?: number;
   dim?: number;
   show?: number;
@@ -177,6 +179,19 @@ export interface CardPose {
 
 const PX = 10000; // texture px per metre (1 px = 0.1 mm)
 /** word ids are stored as R = (index + 1) × step (up to 20 words), so edge rounding never lands on a neighbour */
+const MAX_LINE_WORDS = 20;
+/** a card line's pieces, each printed as one word: its words, or for a language set without spaces runs of its characters;
+ *  never more than MAX_LINE_WORDS */
+function lineTokens(line: string): string[] {
+  const up = line.toUpperCase().trim();
+  const spaced = /\s/.test(up);
+  const parts = spaced ? up.split(/\s+/).filter(Boolean) : [...up];
+  if (parts.length <= MAX_LINE_WORDS) return parts;
+  const run = Math.ceil(parts.length / MAX_LINE_WORDS);
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i += run) out.push(parts.slice(i, i + run).join(spaced ? ' ' : ''));
+  return out;
+}
 const WORD_ID_STEP = 12;
 
 export class PropositionCard {
@@ -236,12 +251,13 @@ export class PropositionCard {
     const noteW = spec.note ? measure(nx, spec.note, nf) : 0;
     if (spec.line) {
       const by0 = vy + 40;
-      const words = spec.line.toUpperCase().split(/\s+/).filter(Boolean);
+      const words = lineTokens(spec.line);
+      const spaced = /\s/.test(spec.line.trim());
       let size = 120;
       // fit: shrink until the words wrap into the band (leaving room for the pencil note under them)
       const lay = (sz: number) => {
         const f = font('display', 800, sz);
-        const gap = sz * 0.32;
+        const gap = spaced ? sz * 0.32 : 0;
         const lineH = sz * 1.08;
         const out: { x: number; y: number; w: number; s: string }[] = [];
         let x = bx0;
@@ -258,7 +274,7 @@ export class PropositionCard {
         return { out, bottom: y + sz * 0.25, f };
       };
       let L = lay(size);
-      while (L.bottom > vy + vh - (spec.note ? 90 : 20) && size > 40) {
+      while ((L.bottom > vy + vh - (spec.note ? 90 : 20) || L.out.some((o) => o.w > bx1 - bx0)) && size > 40) {
         size -= 6;
         L = lay(size);
       }
@@ -369,7 +385,9 @@ export class PropositionCard {
     this.group.scale.setScalar((p.scale ?? 1) * (0.6 + 0.4 * show));
     this.u.uBend.value = p.bend ?? 0;
     this.u.uFlex.value = p.flex ?? 0;
-    this.u.uPrinted.value = p.printed ?? (this.spec.line ? 0 : 0);
+    // (`printed` counts sung words, `beats` of them; the card may hold another number of words in another language)
+    const beats = p.beats ?? 0;
+    this.u.uPrinted.value = (p.printed ?? 0) * (beats > 0 && this.words.length > 0 ? this.words.length / beats : 1);
     this.u.uNote.value = p.note ?? 0;
     this.u.uDim.value = p.dim ?? 0;
   }

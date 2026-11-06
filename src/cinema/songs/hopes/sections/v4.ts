@@ -230,7 +230,7 @@ function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const ex = tubeExitPose(t, T.then - SHOOT_LEAD, mouth, f, LETTER.card.h);
   const flip = lerp(2 * A_FLIGHT.spin, f.flip ?? 0, ex.w);
   const e = ex.pose;
-  w.card4.set({ pos: e.pos, yaw: e.yaw, tiltX: e.tiltX, tiltZ: (e.tiltZ ?? 0) + flip * Math.PI, show: e.show, flex: ex.roll ? 0 : f.impact ?? 0, printed: printedAt(t, T.l1Words) });
+  w.card4.set({ pos: e.pos, yaw: e.yaw, tiltX: e.tiltX, tiltZ: (e.tiltZ ?? 0) + flip * Math.PI, show: e.show, flex: ex.roll ? 0 : f.impact ?? 0, printed: printedAt(t, T.l1Words), beats: T.l1Words.length });
   w.card4.curl(ex.roll);
   // the orrery turning in the background
   w.orrery.update({ t, orbit: B_ORBIT_AT + (t - T.starting), mass: 0, sun: 1 });

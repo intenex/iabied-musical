@@ -165,7 +165,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   const pieMoney = new PieCard(cin, 'money');
   root.add(piePlanets.group, pieMoney.group);
   // letter No. 4 (A's card): the chorus line prints on it as it's sung
-  const card4 = new PropositionCard(cin, { number: 4, hope: V4.card.hope, line: 'Then surely it will leave us Earth and take the rest of space!', vignette: solarVignette, seed: 4 });
+  const card4 = new PropositionCard(cin, { number: 4, hope: V4.card.hope, line: V4.card.line, vignette: solarVignette, seed: 4 });
   const env4 = new Envelope(cin, { number: 4, seed: 4 });
   root.add(card4.group, env4.group);
   root.add(stamp.group);
@@ -176,7 +176,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   stagePrint.mesh.position.copy(PLACE.stagePrint);
   theatre.stage.add(stagePrint.mesh);
   // five cards for the five NOs
-  const noCards = NO_COPES.map((k, i) => new PropositionCard(cin, { number: CHORUS.copeNo(k).replace(/^.*No\. /, ''), hope: CHORUS.copes[k], seed: 40 + i }));
+  const noCards = NO_COPES.map((k, i) => new PropositionCard(cin, { number: k + 5, hope: CHORUS.copes[k], seed: 40 + i }));
   const noPrints = noCards.map((cd, i) => {
     const pr = new InkPrint(cin, CHORUS.no, { seed: 60 + i, w: 0.13, h: 0.07, color: NO_INK });
     pr.mesh.position.set(0, -0.016, 0.0006);

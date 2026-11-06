@@ -236,8 +236,7 @@ const section: CinemaSection = {
     if (theatre) theatre.stage.add(team.group, carriage.group, harness.group, car.group, sign.group);
     else ctx.group.add(team.group, carriage.group, car.group, sign.group);
     const T = v1Times(ctx);
-    const lineText = ctx.clock.linesIn('v1')[0]?.text ?? '';
-    const card = new PropositionCard(cin, { number: V1.card.number, hope: V1.card.hope, line: lineText, vignette: drawPowerStation, note: V1.note });
+    const card = new PropositionCard(cin, { number: V1.card.number, hope: V1.card.hope, line: V1.card.line, vignette: drawPowerStation, note: V1.note });
     ctx.group.add(card.group);
     const env = new Envelope(cin, { seed: 31, number: V1.card.number });
     ctx.group.add(env.group);
@@ -302,6 +301,7 @@ const section: CinemaSection = {
       yaw: lerp(er.yaw, CARD_YAW[k], slide),
       lift: Math.sin(slide * Math.PI) * 0.015 + (1 - slide) * 0.0012,
       printed: printedAt(t, T.line0, PRESS),
+      beats: T.line0.length,
       note: smooth(seg(t, T.power, T.power + NOTE_DUR)),
       flex: s1f,
       show: t >= tLand + SLIDE_DELAY - 0.02 && shot !== 'B' && shot !== 'C' ? 1 : 0,
