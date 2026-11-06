@@ -178,7 +178,7 @@ const CORE_KEY_OFF = 0.45;
 const DROP_GLOW = 1.15;
 /** the runaway's added reaction strength (pc-core `power`; the stuck rods' absorbers still hold the upper core back,
  *  so the white pools at the bottom where the red tips are) */
-const DROP_POWER = 4;
+const DROP_POWER = 2.4;
 /** the sparks' density in the drop: at the hit, and once the core is white (mv-14: 1.8 → 1.0 hid the blocks behind a
  *  snow of dots) */
 const DROP_SPARKS_HIT = 0.32;
