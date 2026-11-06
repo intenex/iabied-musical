@@ -379,6 +379,8 @@ export const HAND_SHAPES = {
    *  sides of the knob's rim, the middle beside the index, the ring and little fingers tucked (solved on the rig's
    *  real fingertips; v1.ts V1_GRIP) */
   knob: { curl: [0.65, 0.75, 0.9, 1.0], thumb: 0.6, spread: 0.1, thumbIn: 0.2 },
+  /** (sweep 8) "a teeny one": index and thumb nearly meeting, the other fingers loose and fanned */
+  teeny: { curl: [0.66, 0.34, 0.26, 0.22], thumb: 0.62, spread: 0.32, thumbIn: 1.0 },
 } satisfies Record<string, HandShape>;
 export type HandShapeName = keyof typeof HAND_SHAPES;
 

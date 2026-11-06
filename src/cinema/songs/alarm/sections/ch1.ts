@@ -1,3 +1,4 @@
+import { armsAt, type ArmMix } from '../../../heroes/al-people.ts';
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
@@ -425,13 +426,10 @@ function irisAt(t: number) {
 }
 
 /** his arms through ch1, keyed to words */
+/** (sweep 8) his arms between the lines, each change an eased move keyed on its word (r1 switched poses in one frame) */
 function armsFor(t: number) {
-  void clamp01;
-  if (t < T.wouldnt) return t < T.i1 ? { rest: 1 } : { sing: 0.8, rest: 0.2 };
-  if (t < T.sceneEnd + 0.4) return { rest: 1 };
-  if (t < T.i2) return { sing: 0.7, rest: 0.3 };
-  if (t < T.so) return { heart: 0.7, rest: 0.3 };
-  return { sing: 0.6, rest: 0.4 };
+  return armsAt(t, ARM_KEYS());
 }
+const ARM_KEYS = (): [number, ArmMix][] => [[0, { rest: 1 }], [T.i1, { sing: 0.8, rest: 0.2 }], [T.wouldnt, { rest: 1 }], [T.sceneEnd + 0.4, { sing: 0.7, rest: 0.3 }], [T.i2, { heart: 0.7, rest: 0.3 }], [T.so, { sing: 0.6, rest: 0.4 }]];
 
 export default section;

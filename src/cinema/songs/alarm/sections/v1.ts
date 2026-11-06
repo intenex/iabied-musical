@@ -432,7 +432,7 @@ const section: CinemaSection = {
       // he stands off to the right of the gauge and reaches across with his left hand (the knob is low on the case)
       const offPos = LAB.gauge.clone().add(new THREE.Vector3(OFFICIAL.x, -LAB.gauge.y, OFFICIAL.z));
       const wristL = official.wristFor('L', 'palm', at, fing, palm);
-      official.update(t, { pos: offPos, yaw: OFFICIAL.yaw, lean: OFFICIAL.lean * reach, ik: { L: wristL, wL: reach, fingL: fing, palmL: palm }, hands: { L: reach > 0.01 ? 'knob' : 'relaxed' }, look: g.pos, film: true, frameT: ft });
+      official.update(t, { pos: offPos, yaw: OFFICIAL.yaw, lean: OFFICIAL.lean * reach, ik: { L: wristL, wL: reach, fingL: fing, palmL: palm }, hands: { L: 'knob' }, handsAmt: { L: Math.min(1, reach * 1.4) }, look: g.pos, film: true, frameT: ft });
       // QA: the gloved fingers meet the knob's rim without passing into the gauge's case (render/qa-contact.ts)
       gauge.update(t);
       contactCheck('v1/official-hand-vs-gauge-case', t, () => official.spheres().map((q) => ({ c: q.c, r: q.r, part: q.name })), () => [boxOf(gauge.group, { x: gauge.size.w, y: gauge.size.h, z: gauge.size.d }, 'gauge-case', { x: 0, y: 0, z: gauge.size.d / 2 })]);

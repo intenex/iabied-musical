@@ -182,6 +182,8 @@ export interface PersonPose {
   arms?: ArmPose | ArmMix;
   ik?: IkTargets;
   hands?: { L?: HandShapeName; R?: HandShapeName };
+  /** 0..1 how far the hands have become those shapes (default 1): ease it with a reach, so the fingers never pop */
+  handsAmt?: { L?: number; R?: number };
   smile?: number;
   mouth?: MouthShape;
   talk?: number;
@@ -309,9 +311,9 @@ export interface ArmsAtOpts {
 }
 /** a performed arm timeline: keys [[t, pose | mix, lead?], …]; each change ARRIVES at its key, starting `lead` s
  *  before it (per key, else o.lead; a big move wants a longer lead or it blurs) */
-/** (sweep 8, gen 2) how an arm's move lands: barely any anticipation or overshoot and a long settle, a person's reach,
- *  not a cartoon's (the old defaults, antic 0.06 and over 0.08, gave every gesture a wind-up and a bounce) */
-export const ARM_EASE = { antic: 0.015, over: 0.025, settle: 0.5, pIn: 1.9, pOut: 2.2 };
+/** (sweep 8, gen 2) how an arm's move runs: `lead` s before its key to `settle` s after it, on one smooth bell of speed, no
+ *  wind-up or bounce (the old move(): antic 0.06, over 0.08, fast powers: a hand came up from the hip in a fifth of a second) */
+export const ARM_EASE = { lead: 0.5, settle: 0.14 };
 export function armsAt(t: number, keys: [number, ArmPose | ArmMix, number?][], o: ArmsAtOpts = {}): ArmMix {
   if (!keys.length) return { rest: 1 };
   const gen2 = PEOPLE_SCULPT.gen === 2;
@@ -319,10 +321,12 @@ export function armsAt(t: number, keys: [number, ArmPose | ArmMix, number?][], o
   let cur = asMix(keys[0][1]);
   for (let i = 1; i < keys.length; i++) {
     const [tk, pk, lk] = keys[i];
-    const lead = lk ?? o.lead ?? 0.32;
+    const lead = lk ?? o.lead ?? (gen2 ? ARM_EASE.lead : 0.32);
     const t0 = tk - lead;
     if (t < t0) break;
-    const u = gen2 ? move(t, t0, tk, { antic: o.antic ?? ARM_EASE.antic, over: o.over ?? ARM_EASE.over, settle: o.settle ?? ARM_EASE.settle, pIn: ARM_EASE.pIn, pOut: ARM_EASE.pOut }) : move(t, t0, tk, { antic: o.antic ?? 0.06, over: o.over ?? 0.08, settle: o.settle ?? 0.35, pIn: 1.7, pOut: 2.6 });
+    // (gen 2) a person's reach: one smooth bell of speed (minimum jerk), most of the way there at the key, settled just after it
+    const v = Math.min(1, Math.max(0, (t - t0) / (lead + ARM_EASE.settle)));
+    const u = gen2 ? v * v * v * (10 + v * (-15 + 6 * v)) : move(t, t0, tk, { antic: o.antic ?? 0.06, over: o.over ?? 0.08, settle: o.settle ?? 0.35, pIn: 1.7, pOut: 2.6 });
     cur = mixArms(cur, asMix(pk), u);
   }
   return cur;
@@ -839,8 +843,8 @@ export class AlPerson {
     g.updateMatrixWorld(true);
     const mix: ArmMix = typeof pose.arms === 'string' ? { [pose.arms]: 1 } : (pose.arms ?? { rest: 1 });
     const solved = { L: this.blendArm('L', mix), R: this.blendArm('R', mix) };
-    if (pose.hands?.L) solved.L.hand = { ...HAND_SHAPES[pose.hands.L] };
-    if (pose.hands?.R) solved.R.hand = { ...HAND_SHAPES[pose.hands.R] };
+    if (pose.hands?.L) solved.L.hand = mixShape(solved.L.hand, HAND_SHAPES[pose.hands.L], pose.handsAmt?.L ?? 1);
+    if (pose.hands?.R) solved.R.hand = mixShape(solved.R.hand, HAND_SHAPES[pose.hands.R], pose.handsAmt?.R ?? 1);
     // (sweep 8) the arms swing against the legs in a walk (only where the pose rests)
     if (PEOPLE_SCULPT.gen === 2 && wk !== undefined) {
       const sw = Math.cos(wk * Math.PI) * WALK_CYCLE.armSwing * (pose.walkAmt ?? 1);
@@ -927,7 +931,8 @@ export class AlPerson {
       out.palm.addScaledVector(vec(def.palm).normalize(), w);
       out.pole.addScaledVector(vec(def.pole).normalize(), w);
       out.shrug += (def.shrug ?? 0) * w;
-      const h = HAND_SHAPES[def.hand];
+      // (sweep 8, gen 2) the 'pinch' pose means a pinch the viewer can read: index and thumb nearly meeting, the others loose
+      const h = PEOPLE_SCULPT.gen === 2 && name === 'pinch' ? HAND_SHAPES.teeny : HAND_SHAPES[def.hand];
       h.curl.forEach((x, i) => (out.hand.curl[i] += x * w));
       out.hand.thumb += h.thumb * w;
       out.hand.spread += h.spread * w;

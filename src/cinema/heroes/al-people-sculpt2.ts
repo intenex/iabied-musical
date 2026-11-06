@@ -436,6 +436,8 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   // ---- the front: the shirt in the V, the lapels, the tie, buttons
   const hf = heightField(torso, -0.18, 0.18, 0.84, 1.47, 60);
   const vTop = 1.5;
+  let shirtV: ((x: number, y: number) => number) | null = null;
+  const shirtPrims: SDF[] = [];
   // the shirt front's height field: the torso's, except under a turned-down collar (COLLAR_FALL)
   const fall = b.collar === 'turndown';
   const CF = COLLAR_FALL;
@@ -474,14 +476,14 @@ function bodySculpt(T: Tagged, b: BodySpec) {
     ]), BI.chest, 0.003, front);
     // (sweep 8) the V is PAINTED shirt: the plate lies just under the chest's own surface, and the regions go by the nearest
     // primitive, so its upper part baked as jacket: a dark panel down his chest with a white rectangle at its foot
-    if (front === R.shirt) T.paint(R.shirt, (x, y, z) => (z < 0 ? 1 : vp(x, y) + 0.0005), JK);
+    if (front === R.shirt) shirtV = vp;
     // (mv7 No. 16 w12) a turned-down collar's two points, lying on the shirt front from the band down beside the knot;
     // clipped 2.5 mm inside the V so no point can stand out over the jacket (w11's points poked out below the V)
     if (b.collar === 'turndown')
       for (const s of [1, -1]) {
         const pts = (COLLAR_POINT.map(([x, y]) => [s * x, y]) as [number, number][]);
         const pt = onSurface(s > 0 ? pts : pts.slice().reverse(), hs, 0.0045, -0.0026, 0.0018);
-        T.add(sdf((x, y, z) => Math.max(pt(x, y, z), vp(x, y) + 0.0025), pt.bb), BI.chest, 0.0012, R.shirt);
+        shirtPrims.push(T.add(sdf((x, y, z) => Math.max(pt(x, y, z), vp(x, y) + 0.0025), pt.bb), BI.chest, 0.0012, R.shirt));
       }
     // shirt studs (the dinner shirt) or buttons
     if (b.jacket === 'dinner') for (const y of [1.19, 1.26, 1.33]) T.add(sphere([0, y, hf(0, y) - 0.002], 0.0042), BI.chest, 0.0015, R.extra);
@@ -562,8 +564,8 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   if (b.jacket !== 'jersey') {
     // a stand collar round the neck, higher at the back ('low': the band 0.026 tall, was 0.042, and a slimmer roll)
     const low = b.collar === 'low' || b.collar === 'turndown';
-    T.add(placed(torus([0, 0, 0], 0.057, low ? 0.007 : 0.0105), [0, vTop + 0.004, -0.014], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt);
-    T.add(placed(cone([0, 0, 0], [0, low ? 0.026 : 0.036, 0], 0.0585, 0.0562), [0, vTop - 0.012, -0.016], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt);
+    shirtPrims.push(T.add(placed(torus([0, 0, 0], 0.057, low ? 0.007 : 0.0105), [0, vTop + 0.004, -0.014], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt));
+    shirtPrims.push(T.add(placed(cone([0, 0, 0], [0, low ? 0.026 : 0.036, 0], 0.0585, 0.0562), [0, vTop - 0.012, -0.016], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt));
   }
   // ---- the tie
   if (b.tie === 'bow') {
@@ -599,6 +601,17 @@ function bodySculpt(T: Tagged, b: BodySpec) {
       [-0.04, top - len - 0.01, 0.0],
       [0.04, top + 0.01, 0.22],
     ]), BI.chest, 0.002, R.tie);
+  }
+  // (sweep 8) the shirt front is PAINTED in the V, with the collar's own shapes: the plate lies just under the chest's
+  // surface and the regions go by the nearest primitive, so its upper part baked as jacket, a dark panel down his chest
+  // with a white rectangle at its foot. (A painted region's primitives count as its base: hence the collar in the outline.)
+  if (shirtV) {
+    const sv = shirtV;
+    T.paint(R.shirt, (x, y, z) => {
+      let d = z < 0 ? 1 : sv(x, y) + 0.0005;
+      for (const f of shirtPrims) d = Math.min(d, f(x, y, z) - 0.0012);
+      return d;
+    }, JK);
   }
   // ---- trousers: the seat, the legs (pressed creases), a satin stripe; shoes
   if (!b.skirt) {
@@ -652,7 +665,7 @@ function armsSculpt(T: Tagged, b: BodySpec) {
   const W = b.girth;
   const JK = b.jacket === 'waistcoat' ? R.shirt : R.jacket;
   const TL = TAILOR;
-  const slim = b.skirt ? 0.84 : 1;
+  const slim = b.skirt ? 0.84 : b.rolled ? 0.87 : 1;
   for (const s of [1, -1]) {
     const up = s > 0 ? BI.upperL : BI.upperR;
     const fo = s > 0 ? BI.foreL : BI.foreR;
@@ -688,7 +701,7 @@ function armsSculpt(T: Tagged, b: BodySpec) {
       }, bb);
     };
     // the sleeve head: on the CHEST, under the shoulder's point (the jacket's own shoulder sits over it)
-    if (!b.skirt) T.add(ellipsoid([x + s * TL.head.dx, y0 + TL.head.dy, z], [TL.head.r * W, TL.head.r * 1.06, TL.head.r * W * 1.2]), BI.chest, 0.02, JK);
+    if (!b.skirt) T.add(ellipsoid([x + s * TL.head.dx, y0 + TL.head.dy, z], [TL.head.r * W * slim, TL.head.r * 1.06 * slim, TL.head.r * W * 1.2 * slim]), BI.chest, 0.02, JK);
     else T.add(ellipsoid([x, y0 + TL.head.dy, z], [TL.head.r * 0.82, TL.head.r * 0.9, TL.head.r * 0.96]), BI.chest, 0.02, JK);
     T.add(sleeve(TL.upper.k, TL.upper.deep), up, 0.014, JK);
     if (b.rolled) {
@@ -1122,8 +1135,9 @@ function hairSculpt(T: Tagged, F: FaceSpec) {
       const mask = Math.min(aboveFront, side, nape);
       // the comb: grooves sweeping back from the part (slick: shallow, glossy waves; side: a firmer comb)
       const fromPart = x - F.part;
-      const ph = (style === 'slick' ? (z + 0.25 * Math.abs(fromPart)) * (TAU / 0.026) : (z * 0.6 + 0.8 * Math.abs(fromPart)) * (TAU / 0.012)) + 1.2 * vnoise3(x * 60, y * 60, z * 60);
-      const wave = (style === 'slick' ? 0.0009 : 0.0006) * Math.sin(ph);
+      const ph = (style === 'slick' ? (z + 0.25 * Math.abs(fromPart)) * (TAU / 0.026) : (z * 0.6 + 0.8 * Math.abs(fromPart)) * (TAU / 0.02)) + 1.2 * vnoise3(x * 60, y * 60, z * 60);
+      // (sweep 8) a softer comb: at 0.6 mm every 12 mm the side-parted heads read as ribbed helmets under a top light
+      const wave = (style === 'slick' ? 0.0007 : 0.00028) * Math.sin(ph);
       // a little volume over the crown; the hair tapers into the skin at its edges (no step)
       // the waves stay off the hair's edge, so the hairline meets the skin in one clean line
       const inner = Math.max(0, Math.min(1, (mask - 0.75) / 0.25));

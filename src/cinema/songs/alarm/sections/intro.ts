@@ -77,6 +77,11 @@ const PINCH_LEAD = 0.62;
 /** the iris closes on his smile over [IRIS.t0, IRIS.t1] (s after "Maestro!" ends) */
 const IRIS = { t0: 0.12, t1: 0.95 };
 /** the sound short's film look */
+/** (sweep 8) the hat tip on "Folks,": the hand takes `lead` s from his side up to the brim before the word, the tip lands
+ *  `up` s after it (the hand came up from his hip in about a fifth of a second: a jerk, not a gesture), held until `hold`, down
+ *  over `down` */
+const HAT_TIP = { lead: 0.75, up: 0.5, hold: 1.5, down: 0.95 };
+const smooth01 = (u: number) => u * u * (3 - 2 * u);
 /** (sweep 8) the "teeny" shot's camera: a medium shot, from further back, not a mask-filling close-up */
 const PINCH_CAM = { x: 0.12, y: 1.62, z: 2.1, push: 0.18 };
 /** (sweep 8) the back light on him, × the set's: at full it blew his boater and collar into glowing bands */
@@ -257,7 +262,7 @@ const section: CinemaSection = {
 
     // ---- the sound short (F1, F3, F6): the crooner before his painted drape
     stage.update(t, { lamp: 1, back: STAGE_BACK });
-    const hat = s === 'short' ? Math.min(seg(t, T.folks - 0.15, T.folks + 0.55), 1 - seg(t, T.folks + 1.6, T.folks + 2.3)) : 0;
+    const hat = s === 'short' ? Math.min(smooth01(seg(t, T.folks - HAT_TIP.lead, T.folks + HAT_TIP.up)), 1 - smooth01(seg(t, T.folks + HAT_TIP.hold, T.folks + HAT_TIP.hold + HAT_TIP.down))) : 0;
     const arms = armsAt(t, [
       [0, 'rest'],
       [T.alarmist, 'wave'],
