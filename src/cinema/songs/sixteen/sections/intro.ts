@@ -85,11 +85,11 @@ const FINGER_LAG = 0.1;
 /** I7: the key's turn before and after the wind (rad): the hand winds it from KEY_FROM to KEY_TURN, a wrist's comfortable
  *  48 degrees. The two straddle the angle at which the pads' line is square to the forearm (intro-hand.ts ARM_DIR), so
  *  the hand turns about its forearm; qa-contact checks it (EDIT.md) */
-const KEY_FROM = -1.05;
+const KEY_FROM = 2.4;
 const KEY_TURN = TIMER.wound;
 /** I7: where the caption sits in I7 (centre x and width as shares of the frame, and its lines): the top right, clear
  *  of the hand from the top left (sweep 7) */
-const I7_CAPTION = { l: { x: 0.71, w: 0.5 }, p: { x: 0.66, w: 0.6, lines: 4 } };
+const I7_CAPTION = { l: { x: 0.75, w: 0.44 }, p: { x: 0.66, w: 0.6, lines: 4 } };
 /** I7 → I7b: the cut up to the skylight, after "overnight" */
 const SKY_CUT_LAG = 0.55;
 /** I8: the plate slides in over PLATE_SLIDE s from "The" */
@@ -112,7 +112,7 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** I7: the light on the hand, the key and the timer: a soft warm spot from the camera's right and above (the hall is dark
  *  here, and skin needs a light; it also models the timer's box and the tripod's legs, which read as flat black wedges) */
 const CAM_KEY = { color: '#ffd9b0', power: 2.4, pos: V3(0.75, 0.55, -0.85), angle: 0.55, penumbra: 1 };
-const I7_KEY = { color: '#ffe2c4', power: 1.5, pos: V3(0.3, 0.32, -0.62), aim: V3(0, 0.05, 0), angle: 0.5, penumbra: 1 };
+const I7_KEY = { color: '#ffe2c4', power: 0.62, pos: V3(0.3, 0.32, -0.62), aim: V3(0, 0.05, 0), angle: 0.5, penumbra: 1 };
 /** where the exterior set sits (far from the hall; hidden when not in shot) */
 const EXT_AT = V3(0, 0, 3000);
 /** where the plate lies: on the bench, inside the room, under the window's left half */
@@ -175,7 +175,7 @@ const CAM = {
   I6: { l: { a: V3(0.6, 0.7, -1.6), b: V3(-0.9, 4.3, -8.5), ta: V3(0, 1.2, -40), tb: V3(0.3, 1.1, -70), fov: 44 }, p: { a: V3(0.5, 0.8, -1.6), b: V3(-0.8, 4.6, -8.0), ta: V3(0, 1.6, -40), tb: V3(0.3, 1.2, -60), fov: 66 } },
   /** I7: close on the timer (offset from hall.anchor('timer')), looking `up` m above the dial's centre so the winding key
    *  on the box's top and the hand on it are in frame */
-  I7: { l: { off: V3(0.11, 0.11, -0.46), up: 0.012, fov: 32 }, p: { off: V3(0.09, 0.1, -0.5), up: 0.045, fov: 44 } },
+  I7: { l: { off: V3(0.11, 0.11, -0.46), up: 0.036, fov: 32 }, p: { off: V3(0.09, 0.1, -0.5), up: 0.05, fov: 44 } },
   /** I7b: low behind the tripod, looking up at the skylight */
   I7b: { l: { a: V3(0.5, 0.5, -9.0), b: V3(0.45, 0.45, -9.4), tgt: V3(0, 9.6, -24), fov: 46 }, p: { a: V3(0.4, 0.5, -9.0), b: V3(0.35, 0.45, -9.4), tgt: V3(0, 9.6, -22), fov: 68 } },
   /** I8: over the plate on the bench (offset from PLATE_AT), the window behind */
@@ -471,8 +471,8 @@ const section: CinemaSection = {
     st.plate.update({ slide: easeInOutCubic(seg(t, T.the - 0.15, T.the - 0.15 + PLATE_SLIDE)), lamp: 1 });
     // the hand on the timer (I7): in onto the winding key, a turn about the forearm, then away
     const dial = hall.anchor('timer');
-    const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd + 0.05, T.overnightEnd + 0.05 + HAND_LEAVE));
-    const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.62, T.sixteen + HAND_IN + HAND_REACH + FINGER_LAG)) * (1 - smooth(seg(t, T.overnightEnd - 0.12, T.overnightEnd + 0.12)));
+    const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd - 0.08, T.overnightEnd - 0.08 + HAND_LEAVE));
+    const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.62, T.sixteen + HAND_IN + HAND_REACH + FINGER_LAG)) * (1 - smooth(seg(t, T.overnightEnd + 0.0, T.overnightEnd + 0.3)));
     const wind = KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2);
     st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, visible: shot === 'I7', t });
 

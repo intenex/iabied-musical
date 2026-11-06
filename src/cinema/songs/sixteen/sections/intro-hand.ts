@@ -25,8 +25,9 @@ const AWAY = 0.36;
 /** the forearm's way (the box's frame): out and up to a person standing outside the tripod, on the lens's side of the
  *  front leg and under the camera's base (the base overhangs the timer 0.19 m above the key, so the arm can't rise
  *  straight up). It stays put while the key turns: the hand turns about it, as a wrist winds a key (sweep 8: the whole arm
- *  swung round with the key, through the front leg) */
-const ARM_DIR = new THREE.Vector3(-0.5, 0.7, -0.5).normalize();
+ *  swung round with the key, through the front leg). This elevation and the key's turns (KEY_FROM, TIMER.wound) keep every
+ *  finger within 8 mm of the pads' height, clear of the box's top (found by search; qa-contact checks it) */
+const ARM_DIR = new THREE.Vector3(-0.433, 0.866, -0.25).normalize();
 /** the wrist's lead: on the way in the hand is tipped back this far about the pads' line (rad), straightening as it lands */
 const COCK = 0.28;
 /** the key is thin: the index goes behind it, the thumb in front (the pads' line runs along the key's face normal, +z) */

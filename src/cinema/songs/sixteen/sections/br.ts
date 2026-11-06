@@ -82,7 +82,8 @@ const DOOR_LAMP = V(-12, 2.2, -0.45);
 /** S2: low across the answer sheets toward the glass (a → b) */
 /** (a macro over the fan: the camera hangs `up` m above a point on the sheets (`back` m toward the room) and slides
  *  from sheet `from` to sheet `to` (fractional; it looks at each sheet's answer block and stamp), fov) */
-const S2 = { l: { from: 0.8, to: 3.0, up: 0.3, back: 0.2, fov: 38, u: 0.42 }, p: { from: 0.9, to: 2.9, up: 0.46, back: 0.3, fov: 46, u: 0.4 } };
+/** (`lift`: how far above the sheets it aims, m: 16:9's top sheet's stamp sat under the caption; sweep 8) */
+const S2 = { l: { from: 0.8, to: 3.0, up: 0.3, back: 0.2, fov: 38, u: 0.42, lift: 0.075 }, p: { from: 0.9, to: 2.9, up: 0.46, back: 0.3, fov: 46, u: 0.4, lift: 0 } };
 /** S2: the hall's control-room light is dimmed so the desk lamp's pool carries the sheets */
 const ROOM_S2 = 0.12;
 /** S3: along the middle braid toward the glass, past the beads (a → b), looking at the braid's end */
@@ -104,7 +105,7 @@ const S6 = { l: { a: V(1.55, 1.15, -12.2), b: V(1.4, 1.3, -13.0), look: 0.5, fov
 const LAMP_AT = { pos: V(-2.45, 0.765, 1.0), yaw: 0.2, level: 1 };
 /** S7: the calendar on A's bench (world) and the camera close on it (a → b) */
 const CAL_AT = V(-1.55, 0.765, 0.8);
-const S7 = { l: { a: V(-1.3, 0.95, 1.25), b: V(-1.36, 0.93, 1.17), tgt: V(-1.57, 0.88, 0.8), fov: 32 }, p: { a: V(-1.31, 0.96, 1.3), b: V(-1.36, 0.94, 1.22), tgt: V(-1.57, 0.84, 0.8), fov: 46 } };
+const S7 = { l: { a: V(-1.3, 0.95, 1.25), b: V(-1.36, 0.93, 1.17), tgt: V(-1.57, 0.84, 0.8), fov: 39 }, p: { a: V(-1.31, 0.96, 1.3), b: V(-1.36, 0.94, 1.22), tgt: V(-1.57, 0.84, 0.8), fov: 46 } };
 /** S7: a warm raking light low from the right across the calendar's page (world position, power) */
 const CAL_RAKE = { pos: V(-1.05, 0.86, 0.95), power: 0.25 };
 /** S7 (sweep 7): a soft light from above and behind the calendar onto the bench in front of it, so the slate top shows
@@ -315,7 +316,9 @@ const section: CinemaSection = {
       const k = c.from + (c.to - c.from) * minJerk(Math.min(1, Math.max(0, u)));
       const tgt = st.answers.focusPoint(k, new THREE.Vector3(), c.u);
       const pos = tgt.clone().add(V(0.02, c.up, c.back));
-      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.006, focus: pos.distanceTo(tgt) });
+      const aimAt = tgt.clone();
+      aimAt.y += c.lift;
+      cin.shot(pos, aimAt, { fov: c.fov, aperture: 0.006, focus: pos.distanceTo(tgt) });
       gradeLog(cin, { exposure: 1.0 });
       cin.grade.halation = 0.3;
       cin.grade.grain = 0.06;

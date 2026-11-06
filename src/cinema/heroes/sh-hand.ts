@@ -28,7 +28,7 @@ export const PINCH = {
   thumb: { flex0: 1.485, swing: 1.353, roll: -0.969, flex: [0.12, 0.14] as [number, number] },
 };
 /** how the hand opens (added to the pinch at open = 1, rad; far joint about two thirds of the middle one, as real curls couple) */
-export const OPEN = { flex: [-0.62, -0.3, -0.12] as [number, number, number], thumbSwing: -0.35, thumbFlex0: -0.55, thumbFlex: 0.05, lead: [0.0, 0.1, 0.16, 0.2, 0.0] };
+export const OPEN = { flex: [-0.4, -0.22, -0.1] as [number, number, number], thumbSwing: -0.28, thumbFlex0: -0.42, thumbFlex: 0.05, lead: [0.0, 0.1, 0.16, 0.2, 0.0] };
 /** the shirt sleeve: where its cuff stands behind the wrist (m along −X), its length (m), radii, colour */
 export const SLEEVE = { cuff: -0.066, length: 0.62, r0: 0.041, r1: 0.056, color: 0xb9c2c8, flat: 0.82 };
 
