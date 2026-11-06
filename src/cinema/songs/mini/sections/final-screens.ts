@@ -20,7 +20,7 @@ const IDLE = { r: 46, x: 195, y: 380, dim: 0 };
 /** F3: the orb's radius and centre (pt); the badge's offset from the orb's centre (fraction of r) and radius */
 const TOOL = { r: 74, x: 195, y: 360, badge: { dx: 0.7, dy: 0.66, r: 50 } };
 /** F4: typing speed of "AI involvement: none" (chars/s) */
-const CHIP_CPS = 22;
+export const CHIP_CPS = 22;
 
 export function idleScreen(c: CanvasRenderingContext2D, t: number, look: OrbLook) {
   const r = { x: 0, y: 0, w: UI.w, h: UI.h };

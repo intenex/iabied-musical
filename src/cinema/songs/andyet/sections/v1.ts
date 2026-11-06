@@ -6,7 +6,7 @@ import { frameMarks, HUD } from '../../../hud.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, easeOutExpo, hit, lerp, shake, spring } from '../../../kit/anim.ts';
 import { getGodTable, attachGodTable, GT, SEAT_ANGLE, maskRest, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
 import { cardsReady, ObjectionCard, Hand, HAND_POSES, mixPoseDigits, nudgePose, slapMotion, CARDS_LIGHT, type CardFront, type CardBack, type HandPose } from '../../../heroes/cards.ts';
-import { tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
+import { lowPassHand, tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
 import { knock, minJerk, move, reach, stagger } from '../../../kit/motion.ts';
 import { boundsBox, contactCheck, handForPoint, planeBox, type Box } from '../../../kit/contact.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
@@ -111,7 +111,7 @@ const TAP_OUT = 0.5;
  * cocking TAP.cock (radians), strikes on "now" (the knuckles give, the other fingers trail), rebounds and settles
  * TAP.rest above it before the hand leaves (metres); TAP.reach: the hand swings in over this long before the rise
  */
-const TAP = { from: 0.025, lift: 0.035, cock: 0.12, force: 1, rest: 0.015, reach: 0.4 };
+const TAP = { from: 0.025, lift: 0.035, cock: 0.08, force: 0.6, rest: 0.015, reach: 0.4, strike: 0.14, hang: 0.02, liftDur: 0.26, recoil: 0.2 };
 /** the crown: this far above the skull's centre (the piece's 'brain' anchor; piece units); also the skull's probe box half-size.
  *  (sweep 7: at 0.03 the pad stopped ~3 mm over the skull, a near-miss at full size in both aspects; 0.021 knocks the crown) */
 const CROWN = 0.021;
@@ -376,7 +376,7 @@ function masks(t: number, s: Shot): Partial<Record<GodId, MaskPose>> {
 
 // ---------------------------------------------------------------- the tap (shot H)
 /** the knock's rise starts this long before its contact (kit/motion.ts knock defaults: lift 0.24 + hang 0.05 + strike 0.09) */
-const KNOCK_RISE = 0.38;
+const KNOCK_RISE = 0.42;
 /** a loose open curl as the hand leaves */
 const HAND_AWAY: HandPose = { curl: [0.28, 0.34, 0.42, 0.5], thumb: [0.1, 0.15], spread: 0.32 };
 /** the hand, index pointing nearly straight down onto the crown from the ape-god's side; its pad h above `head`, cocked back `cock` at the wrist */
@@ -559,7 +559,8 @@ const section: CinemaSection = {
       // anchor lies along the head bone, so when the ape hunches it sits in front of the face.)
       const apeP = W.cast.pieces.ape;
       const head = apeP.anchor('brain').add(V(0, CROWN * apeP.group.scale.x, 0));
-      const H = tapHand(head, out('ape'), t);
+      // (through a low-pass: the reach, the knock and the way out meet with no jump in speed)
+      const H = lowPassHand(t, (s2) => tapHand(head, out('ape'), s2));
       W.hand.group.position.copy(H.pos);
       W.hand.group.quaternion.copy(H.quat);
       W.hand.group.scale.setScalar(HAND_SCALE);

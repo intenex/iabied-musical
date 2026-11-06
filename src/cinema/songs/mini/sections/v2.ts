@@ -15,7 +15,7 @@ import { drawMaps, drawCards } from './v2-maps.ts';
 import { drawCam } from './v2-cam.ts';
 import { drawChapel, CHAPEL_TAP } from './v2-chapel.ts';
 import { drawMoney } from './v2-money.ts';
-import { drawRival, drawNews, drawReport, chipCentre } from './v2-lab.ts';
+import { drawRival, drawNews, drawReport, chipCentre, noteKeys } from './v2-lab.ts';
 
 /**
  * VERSE 2 · ≈80.34 → ≈109.96 · PEOPLE, MONEY, INFLUENCE; THE RIVALS SABOTAGED (builder C).
@@ -340,17 +340,18 @@ const THUMB_BACK = 0.34;
 function tapList() {
   return [
     { ...CHAPEL_TAP, t: T.built - 0.05 },
-    { ...chipCentre('rival'), t: T.trace },
-    { ...chipCentre('news'), t: T.place },
-    { ...chipCentre('report'), t: T.some2 },
-  ];
+    { ...chipCentre('rival'), t: T.trace, keys: noteKeys('rival', T.trace) },
+    { ...chipCentre('news'), t: T.place, keys: noteKeys('news', T.place) },
+    { ...chipCentre('report'), t: T.some2, keys: noteKeys('report', T.some2) },
+  ] as { x: number; y: number; t: number; keys?: ReturnType<typeof noteKeys> }[];
 }
 /** the thumb path: from rest it reaches each tap on an arc (a quick departure, a soft arrival, the drop into the
  *  glass on the tap's t; MnPhone.tapAt), and goes back out of frame over THUMB_BACK s */
 function thumbAt(t: number) {
   for (const k of tapList()) {
-    if (t < k.t - THUMB_REACH || t > k.t + 0.12 + THUMB_BACK) continue;
-    return phone.tapAt(t, [{ x: k.x, y: k.y, t: k.t, approach: THUMB_REACH }], THUMB_REST, { back: THUMB_BACK });
+    const from = k.keys?.length ? k.keys[0].t - 0.42 : k.t - THUMB_REACH;
+    if (t < from || t > k.t + 0.12 + THUMB_BACK) continue;
+    return phone.tapAt(t, [...(k.keys ?? []), { x: k.x, y: k.y, t: k.t, approach: THUMB_REACH }], THUMB_REST, { back: THUMB_BACK });
   }
   return null;
 }

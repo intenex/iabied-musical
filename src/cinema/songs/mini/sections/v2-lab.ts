@@ -1,6 +1,6 @@
 import { clamp01, smooth, easeOutBack, hash, lerp } from '../../../kit/anim.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
-import { suggest, suggestLayout, appIcon, checkmark, type Rect, type SuggestLayout, type IconKind } from '../../../heroes/mn-ui.ts';
+import { SUGGEST_CPS, suggest, suggestLayout, typedKeys, appIcon, checkmark, type Rect, type SuggestLayout, type IconKind } from '../../../heroes/mn-ui.ts';
 import { drawOrb } from '../../../heroes/mn-orb.ts';
 import { MN } from '../palette.ts';
 import { SHARED, V2 } from '../copy.ts';
@@ -36,6 +36,12 @@ const SUGGEST_AT: Rect = { x: 0, y: 440, w: PT_W, h: PT_H - 440 };
 /** each screen's alibi field height (pt) */
 const FIELD_H = { rival: 92, news: 74, report: 78 };
 /** the centre of a screen's suggestion chip (pt): where the thumb taps */
+/** the keys the thumb hits as that note types out (the same list lights them) */
+export function noteKeys(id: 'rival' | 'news' | 'report', tTap: number) {
+  const L = suggestLayout(SUGGEST_AT, { fieldH: FIELD_H[id] });
+  const typed = (id === 'rival' ? SHARED.alibis.rival : id === 'news' ? SHARED.alibis.scandal : SHARED.alibis.breakIn).typed;
+  return typedKeys(typed, tTap - TYPE_LEAD[id], SUGGEST_CPS, L.keys);
+}
 export function chipCentre(id: 'rival' | 'news' | 'report') {
   const L = suggestLayout(SUGGEST_AT, { fieldH: FIELD_H[id] });
   return { x: L.chip.x + L.chip.w / 2, y: L.chip.y + L.chip.h / 2 };

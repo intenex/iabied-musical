@@ -5,12 +5,11 @@
  * so a page meshes both puppets in parallel, once.
  */
 import { buildPiece, type GeoData, type Kind } from './qz-puppets-sculpt.ts';
-import { restPose, handField, buildHandGeometry } from './ay-hand.ts';
+import { buildRealGeometry } from './hand-real.ts';
 
 function handData(cell: number): GeoData {
   const t0 = performance.now();
-  const P = restPose();
-  const g = buildHandGeometry(P, handField(P), { cell });
+  const g = buildRealGeometry(cell);
   const keep = ['position', 'normal', 'skinIndex', 'skinWeight', 'aAO'];
   const attrs: GeoData['attrs'] = {};
   for (const k of keep) {

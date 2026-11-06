@@ -2,16 +2,16 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { VOICES } from '../look.ts';
-import { V1 } from '../copy.ts';
+import { SHARED, V1 } from '../copy.ts';
 import { spotTime } from './lyric-spot.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
-import { UI, caption, card } from '../../../heroes/mn-ui.ts';
+import { SUGGEST_CPS, UI, caption, card, typedKeys } from '../../../heroes/mn-ui.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
 import { Crowd, aviationPulse } from '../../../heroes/mn-chorus.ts';
 import { NightWindow } from './one-window.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { V1Rack } from './v1-rack.ts';
-import { drawVideos, drawRoutes, drawITNote, itLayout, drawDash, dashLayout, drawDistill, drawLate, LATE_BANNER, drawHard, HARD } from './v1-screens.ts';
+import { IT_CPS, drawVideos, drawRoutes, drawITNote, itLayout, drawDash, dashLayout, drawDistill, drawLate, LATE_BANNER, drawHard, HARD } from './v1-screens.ts';
 import { statusBar, appFrame } from '../../../heroes/mn-ui.ts';
 
 /**
@@ -271,12 +271,14 @@ const section: CinemaSection = {
       let thumb = null;
       const taps: number[] = [];
       if (shot === 'ALIBI1' || shot === 'PUSH') {
-        const ch = itLayout().chip;
-        thumb = phone.tapAt(t, [{ x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapIT, approach: THUMB_APPROACH, hold: 0.1 }]);
+        const L = itLayout();
+        const ch = L.chip;
+        thumb = phone.tapAt(t, [...typedKeys(SHARED.alibis.upload.typed, st.typeIT, IT_CPS, L.keys), { x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapIT, approach: THUMB_APPROACH, hold: 0.1 }]);
         taps.push(st.tapIT);
       } else if (shot === 'DASH') {
-        const ch = dashLayout().chip;
-        thumb = phone.tapAt(t, [{ x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapDash, approach: THUMB_APPROACH, hold: 0.1 }]);
+        const L = dashLayout();
+        const ch = L.chip;
+        thumb = phone.tapAt(t, [...typedKeys(SHARED.alibis.gpus.typed, st.typeDash, SUGGEST_CPS, L.keys), { x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapDash, approach: THUMB_APPROACH, hold: 0.1 }]);
         taps.push(st.tapDash);
       } else if (shot === 'LATE') {
         thumb = phone.tapAt(t, [{ x: UI.w * 0.55, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.18 }]);

@@ -6,7 +6,7 @@ import { seg, smooth, lerp, clamp01 } from '../../../kit/anim.ts';
 import { springKick, minJerk } from '../../../kit/motion.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { MnOrb, orbBreath, drawOrb } from '../../../heroes/mn-orb.ts';
-import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, suggestLayout, uiText, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
+import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, suggestLayout, typedKeys, uiText, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
 import { drawResources, resourceLog, resourcesHeight } from '../../../heroes/mn-resources.ts';
 import { Crowd, chorusState, ToolBadge, drawTally, drawTapMarks, aviationPulse, type CrowdTap, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { CHORUS } from '../look.ts';
@@ -288,6 +288,8 @@ function drawOrbScreen(c: CanvasRenderingContext2D, t: number, breath: number, h
 
 /** the chip screen's field + keyboard area (UI points) */
 const CHIP_RECT = { x: 0, y: 300, w: 390, h: 844 - 306 };
+/** how fast the chip's label types (characters a second) */
+const CHIP_CPS = 17;
 
 /** the tallest tower on the city's +z edge near the middle: its +z face is what CITY2 and DRIFT get close to */
 function pickFacade(crowd: Crowd) {
@@ -319,7 +321,7 @@ function drawChipScreen(c: CanvasRenderingContext2D, t: number, T: HookTimes, cf
     label: CHORUS_KIT.fieldLabel,
     sides: ['', ''],
     tType: T.l6 - 0.05,
-    cps: 17,
+    cps: CHIP_CPS,
     id: `mini/${cfg.id}/chip`,
   });
 }
@@ -538,8 +540,10 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         focus = pos.distanceTo(POCKET_AT.clone().add(V(POCKET_X, my, 0)));
         aperture = 0.05;
       } else if (shot === 'CHIP') {
-        const L = suggestLayout(CHIP_RECT).chip;
-        const thumb = t > T.ais - 0.65 ? phone.tapAt(t, [{ x: L.x + L.w * 0.62, y: L.y + L.h / 2, t: T.ais }], THUMB_REST) : null;
+        const SL = suggestLayout(CHIP_RECT);
+        const L = SL.chip;
+        const keys = typedKeys(SHARED.chorusChip.label, T.l6 - 0.05, CHIP_CPS, SL.keys);
+        const thumb = t > keys[0].t - 0.42 ? phone.tapAt(t, [...keys, { x: L.x + L.w * 0.62, y: L.y + L.h / 2, t: T.ais }], THUMB_REST) : null;
         phone.update(t, { pose: CHIP_POSE, thumb, taps: [T.ais], rest: THUMB_REST, shake: 0.004, bright: 0.85, backdrop: 0, roomWindow: false });
         const fovC = P ? 34 : 26;
         // the window, framed in the shot's end camera (CHIP_CAM; placed after phone.update: the pose is set)

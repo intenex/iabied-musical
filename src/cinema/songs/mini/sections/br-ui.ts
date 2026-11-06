@@ -5,7 +5,7 @@ import { SHARED, BR_UI, BR_LABS, BR_CHAIN, BR_ALERT, BR_REPORT, BR_HEALTH, BR_SC
 import { seg, clamp01, hash } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import type { BrTimes } from './br-time.ts';
-import { statusBar as kitStatusBar, suggest, suggestLayout, tapRipple as kitTapRipple, orbAvatar, UI as KIT, type SuggestLayout } from '../../../heroes/mn-ui.ts';
+import { SUGGEST_CPS, statusBar as kitStatusBar, suggest, suggestLayout, typedKeys, tapRipple as kitTapRipple, orbAvatar, UI as KIT, type SuggestLayout } from '../../../heroes/mn-ui.ts';
 
 /**
  * THE BRIDGE'S PHONE SCREENS (builder D): every app the bridge shows on your
@@ -895,6 +895,10 @@ export function reportTap(T: BrTimes) {
   return T.leakEnd + 0.04;
 }
 /** where the alibi chip sits (points), for the thumb */
+/** the keys the thumb hits as the report's note types out (the same list lights them) */
+export function reportKeys(T: Parameters<typeof reportTap>[0]) {
+  return typedKeys(SHARED.alibis.leak.typed, reportTap(T) - 1.95, SUGGEST_CPS, suggestLayout(REPORT.area, REPORT.kbd).keys);
+}
 export function reportChip(): { x: number; y: number } {
   const L: SuggestLayout = suggestLayout(REPORT.area, REPORT.kbd);
   return { x: L.chip.x + L.chip.w / 2, y: L.chip.y + L.chip.h / 2 };

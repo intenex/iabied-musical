@@ -11,6 +11,7 @@ import { fitDist, mountDarkGauge, rodsBefore, ShotLight } from './a-cam.ts';
 import { Stopwatch } from './a-art.ts';
 import { contactCheck, boxOf, type Box, type Sphere } from '../../../kit/contact.ts';
 import { ANATOMY, boneOf } from '../../../heroes/ay-hand.ts';
+import { RH_POSES } from '../../../heroes/hand-real.ts';
 
 /**
  * V1 · 35.7–79.1 s · builder A (docs/storyboard-14.md › V1): curse one, speed; the sparks, counted.
@@ -64,7 +65,9 @@ const NAME_SAMPLES = 20;
 /** S3: the lever the hand hovers over (0–7, left to right) and how far above its knob the fingertips stop (m; sweep 7:
  *  0.05 lined the index fingertip up on the knob's top in 9:16, so it read as touching) */
 const STEER_LEVER = 3;
-const STEER_HOVER = 0.075;
+const STEER_HOVER = 0.11;
+/** S3: where the arm comes from, as shares of its way in from the right: from above, from the operator's side */
+const STEER_FROM = [0.34, 0.42] as const;
 /** S3: the hand arrives over the lever this long after "So" (s); then it hesitates once: it eases back HESITATE m
  *  (HESITATE_BACK s after arriving, over HESITATE_DUR s), holds, and creeps HESITATE_RETURN of the way in again
  *  (mv-14: it was a pure sine, back and forth like a piston) */
@@ -485,10 +488,11 @@ const section: CinemaSection = {
     const knob = room.anchor(`leverTip${STEER_LEVER}`);
     const n = room.deskNormal();
     const hover = knob.clone().addScaledVector(n, 0.016 + STEER_HOVER);
-    handDir = new THREE.Vector3(-0.15, -0.45, -1).normalize();
+    // (from the operator's right, so the fingers read side-on; along the camera's axis they foreshortened to a mitten)
+    handDir = new THREE.Vector3(-1, -STEER_FROM[0], -STEER_FROM[1]).normalize();
     const to = hover.clone().addScaledVector(handDir, -0.185);
     const from = to.clone().addScaledVector(handDir, -0.55);
-    hand.plan({ from, to, t0: V.so - 0.4, t1: V.so + HAND_ARRIVE, t2: V.out + 0.5, t3: V.out + 1.2 });
+    hand.plan({ from, to, t0: V.so - 0.4, t1: V.so + HAND_ARRIVE, t2: V.out + 0.5, t3: V.out + 1.2, pose: RH_POSES.rest() });
   },
   prepare(ctx, t) {
     const portrait = ctx.cin.camera.aspect < 1;

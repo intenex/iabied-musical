@@ -92,7 +92,7 @@ export interface HandPose {
   /** index, middle, ring, pinky */
   fingers: FingerPose[];
   /** thumb: metacarpal flex (toward the palm), swing (about its nail-side axis), roll; then MCP and IP flex */
-  thumb: { flex0: number; swing: number; roll: number; flex: [number, number] };
+  thumb: { flex0: number; swing: number; roll: number; flex: [number, number]; /** axial twist at the thumb's first far joint (rad; default 0) */ twist?: number };
   /** the forearm's direction from the wrist toward the elbow (hand frame) */
   armDir: V3;
 }
@@ -153,7 +153,9 @@ export function boneFrames(P: HandPose): THREE.Matrix4[] {
     const m = new THREE.Matrix4().makeTranslation(...D.base).multiply(new THREE.Matrix4().makeBasis(x, y, z));
     m.multiply(rot(AY, T.swing)).multiply(rot(AX, T.roll)).multiply(rot(AZ, -T.flex0));
     out.push(m.clone());
-    m.multiply(_m.makeTranslation(D.len[0], 0, 0)).multiply(rot(AZ, -T.flex[0]));
+    m.multiply(_m.makeTranslation(D.len[0], 0, 0));
+    if (T.twist) m.multiply(rot(AX, T.twist));
+    m.multiply(rot(AZ, -T.flex[0]));
     out.push(m.clone());
     m.multiply(_m.makeTranslation(D.len[1], 0, 0)).multiply(rot(AZ, -T.flex[1]));
     out.push(m.clone());
@@ -836,9 +838,20 @@ export function skinMaterial(o: SkinOpts = {}) {
             gTint = mix(gTint, bed, gNail);
             gTint = mix(gTint, vec3(1.06, 0.95, 0.9), lun * 0.6);
             gTint = mix(gTint, vec3(1.14, 1.08, 0.98), free_);
+            #ifdef SKIN_DETAIL
+            // the plate reads as a plate: the fold round it darker, the bed a touch paler than the skin
+            gTint *= mix(vec3(1.0), vec3(0.7, 0.58, 0.56), clamp(fold * smoothstep(0.1, 0.4, dors), 0.0, 1.0) * 0.6);
+            gTint *= mix(vec3(1.0), vec3(1.1, 1.04, 1.02), gNail);
+            #endif
           }
           // ---- joints: dorsal knuckle wrinkles, palm-side creases (in the joint's own frame)
-          if (jid >= 0 && vJoint.x < 0.5) {
+          #ifdef SKIN_DETAIL
+          // a triangle spanning two joints' frames interpolates nonsense through s = 0 (a jagged scratch mid-bone): skip it
+          bool jointOk = fwidth(vJoint.x) < 2.5 * max(length(fwidth(vBind)), 1e-7);
+          #else
+          bool jointOk = true;
+          #endif
+          if (jid >= 0 && vJoint.x < 0.5 && jointOk) {
             int jk = jid / 5;           // 0 MCP, 1 PIP, 2 DIP
             float s = vJoint.x;          // axial distance from the joint (m)
             float jd = vJoint.y;         // + back, - palm
@@ -933,7 +946,7 @@ export function skinMaterial(o: SkinOpts = {}) {
             // warmth where light passes through thin flesh: the web of the thumb, the knuckle tops, the fingertips
             float web = exp(-pow(segD3(b, uWeb0, uWeb1) / 0.009, 2.0)) * step(1e-6, distance(uWeb0, uWeb1));
             gTint *= mix(vec3(1.0), vec3(1.04, 0.86, 0.82), web * 0.75);
-            if (jid >= 0 && jid < 5 && vJoint.x < 0.5) gTint *= mix(vec3(1.0), vec3(1.03, 0.9, 0.87), exp(-pow(vJoint.x / 0.007, 2.0)) * smoothstep(0.2, 0.9, vJoint.y) * 0.6);
+            if (jid >= 0 && jid < 5 && vJoint.x < 0.5 && jointOk) gTint *= mix(vec3(1.0), vec3(1.03, 0.9, 0.87), exp(-pow(vJoint.x / 0.007, 2.0)) * smoothstep(0.2, 0.9, vJoint.y) * 0.6);
             if (k == 2) gTint *= mix(vec3(1.0), vec3(1.02, 0.88, 0.86), smoothstep(0.45, 1.0, vLoc.x / L) * (1.0 - gNail) * 0.5);
             // flushed finger joints and fingertips (blood close under thin skin)
             if (isDigit && k > 0) gTint *= mix(vec3(1.0), vec3(1.02, 0.9, 0.88), smoothstep(-0.1, 0.6, dors) * exp(-pow(vLoc.x / 0.006, 2.0)) * 0.7);

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { NOISE, SDF } from '../glsl/common.glsl.ts';
 import { CARDS_LIGHT, LIGHT_GLSL } from './cards-light.ts';
+import * as RH from './hand-real.ts';
+import { bellN, bellQ } from '../kit/hand-motion.ts';
 
 /**
  * CARDS HAND: raymarched signed-distance hands for heroes/cards.ts.
@@ -134,6 +136,26 @@ export function mixPoseDigits(a: HandPose, b: HandPose, k: number[]): HandPose {
     deviate: m(a.deviate ?? 0, b.deviate ?? 0, mean),
     ...mixThumbTip(a, b, k[4]),
   };
+}
+
+/**
+ * a hand's frame and pose through a low-pass (kit/hand-motion.ts): the raised-cosine average of f over t ± tau. Whatever
+ * f's stretches do at their joins (a reach handing over to a knock, a knock to a withdrawal), nothing changes within a frame.
+ */
+export function lowPassHand(t: number, f: (s: number) => { pos: THREE.Vector3; quat: THREE.Quaternion; pose: HandPose }, tau = 0.045) {
+  const v = bellN(t, (s) => {
+    const r = f(s);
+    const P = r.pose;
+    const tt = P.thumbTip ?? [0, 0, 0];
+    return [r.pos.x, r.pos.y, r.pos.z, P.curl[0], P.curl[1], P.curl[2], P.curl[3], P.thumb[0], P.thumb[1], P.spread, P.wrist ?? 0, P.deviate ?? 0, tt[0], tt[1], tt[2], P.thumbTip ? (P.thumbTipW ?? 1) : 0];
+  }, tau, 7);
+  const quat = bellQ(t, (s) => f(s).quat, tau, 7);
+  const pose: HandPose = { curl: [v[3], v[4], v[5], v[6]], thumb: [v[7], v[8]], spread: v[9], wrist: v[10], deviate: v[11] };
+  if (v[15] > 0.001) {
+    pose.thumbTip = [v[12] / v[15], v[13] / v[15], v[14] / v[15]];
+    pose.thumbTipW = v[15];
+  }
+  return { pos: new THREE.Vector3(v[0], v[1], v[2]), quat, pose };
 }
 
 /**
@@ -831,6 +853,39 @@ export interface HandState {
 }
 
 /**
+ * Sweep 8: 'ape', 'human' and 'god' hands are the real hand (heroes/hand-real.ts): one meshed, skinned anatomical hand,
+ * posed from this rig's pose. This file's frame (fingers +Z, back +Y, thumb -X) is a mirror image of hand-real's (fingers
+ * +X, back +Y, thumb -Z): the inner group holds the mapping and a left hand is the mesh seen through it. 'light' stays
+ * raymarched (threads of light, no skin).
+ */
+/** hand-real's metres to this file's hand units (1.7 units = 19 cm) */
+const REAL_S = 1 / 0.1118;
+/** how each kind takes the card light rig (CARDS_LIGHT's key and rim are HDR for dark albedos) */
+const REAL_RIG = {
+  ape: { key: 0.17, rim: 0.08, fill: 0.02, scene: 0.2, env: 0.15 },
+  human: { key: 0.09, rim: 0.08, fill: 0.03, scene: 0.3, env: 0.3 },
+  god: { key: 0.07, rim: 0.1, fill: 0.03, scene: 0.2, env: 0.3 },
+};
+/** the sleeves: where the cuff sits (m from the wrist), the section at the cuff and far along */
+const REAL_SLEEVE = { at: 0.05, r0: [0.0262, 0.0355] as [number, number], r1: [0.05, 0.056] as [number, number] };
+
+function realPose(P: HandPose, kindRig: HandRig, mirror: boolean): RH.HandPose {
+  const fingers = FINGERS.map((f, i) => {
+    const c = P.curl[i];
+    const a = c >= 0 ? [c * 1.42, Math.min(1, c * 1.15) * 1.72, Math.min(1, c * 1.05) * 1.12] : [c * 3.0, c * 0.6, c * 0.3];
+    return { yaw: -f.splay * (0.4 + 1.6 * P.spread), flex: [a[0], a[1], a[2]] as [number, number, number], roll: 0 };
+  });
+  const out: RH.HandPose = { fingers, thumb: { flex0: 0.3, swing: -0.3, roll: -0.5, flex: [0.3, 0.26] }, armDir: [kindRig.armDir.z, kindRig.armDir.y, kindRig.armDir.x] };
+  // the thumb reaches where this rig's thumb tip is
+  const tip = kindRig.joints[19];
+  const target = new THREE.Vector3(tip.z, tip.y, tip.x).multiplyScalar(1 / REAL_S);
+  const D = RH.ANATOMY.digits[4];
+  RH.solveThumbTo(out, target, { probe: [D.len[2] - D.r[3], 0] });
+  void mirror;
+  return out;
+}
+
+/**
  * A hand: put `hand.group` in the scene (or under a stamp's gripAnchor),
  * position/rotate/scale the group, and call set() every sub-frame.
  */
@@ -839,7 +894,34 @@ export class Hand {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
   last!: HandRig;
+  /** the real hand, for every kind but 'light' */
+  private real: RH.RealHand | null = null;
   constructor(readonly kind: HandKind, readonly opts: HandOpts = {}) {
+    if (kind !== 'light') {
+      this.real = buildReal(kind, opts);
+      const inner = new THREE.Group();
+      inner.matrixAutoUpdate = false;
+      const mx = opts.mirror ? -1 : 1;
+      inner.matrix.set(0, 0, REAL_S * mx, 0, 0, REAL_S, 0, 0, REAL_S, 0, 0, 0, 0, 0, 0, 1);
+      inner.add(this.real.group);
+      this.group.add(inner);
+      // lights: the card rig's key and rim, read as late as possible (the sections set the rig after posing the hand)
+      this.real.mesh.onBeforeRender = () => {
+        const r = this.real!;
+        const U = CARDS_LIGHT.uniforms;
+        const G = REAL_RIG[kind as keyof typeof REAL_RIG];
+        const K = U.uKeyCol.value, Ri = U.uRimCol.value;
+        r.light(0, U.uKeyDir.value, K.x * G.key, K.y * G.key, K.z * G.key);
+        r.light(1, U.uRimDir.value, Ri.x * G.rim, Ri.y * G.rim, Ri.z * G.rim);
+        r.light(2, _UP, 0.9 * G.fill, 0.85 * G.fill, 0.8 * G.fill);
+        r.sceneLight(G.scene, G.env);
+      };
+      // (the raymarch fields stay unused; a placeholder keeps the type)
+      this.mat = null as unknown as THREE.ShaderMaterial;
+      this.mesh = this.real.mesh;
+      this.set({ pose: HAND_POSES.rest });
+      return;
+    }
     const v4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
     const light = kind === 'light';
     this.mat = new THREE.ShaderMaterial({
@@ -896,6 +978,14 @@ export class Hand {
   set(s: HandState) {
     const R = handRig(s.pose, this.kind === 'ape');
     this.last = R;
+    if (this.real) {
+      this.real.setPose(realPose(s.pose, R, !!this.opts.mirror));
+      const o = s.opacity ?? 1;
+      this.real.mat.opacity = o;
+      this.real.mat.transparent = o < 0.999;
+      this.real.mesh.visible = o > 0.002;
+      return;
+    }
     const u = this.mat.uniforms;
     R.joints.forEach((j, i) => u.uJ.value[i].copy(j));
     u.uNRing.value = R.rings.length;
@@ -934,4 +1024,33 @@ export class Hand {
     this.group.updateWorldMatrix(true, false);
     return p.applyMatrix4(this.group.matrixWorld);
   }
+}
+
+const _UP = new THREE.Vector3(0.1, 1, 0.2);
+/** the gods' porcelain albedo on the real hand (a glaze over a dark tint; brighter blew out under the card rig) */
+const GOD_PORCELAIN_REAL = 0.3;
+
+/** the real hand for a kind: its skin and its sleeve */
+function buildReal(kind: HandKind, o: HandOpts) {
+  if (kind === 'ape') {
+    const r = RH.RealHand.make({ look: 'player' });
+    r.bones[0].add(RH.handSleeve({ ...REAL_SLEEVE, len: 0.44, color: 0x5e0d0f, sheen: 1, sheenColor: 0xc23a2a, rough: 0.72, folds: { k: 0.05, n: 7, pitch: 0.058 }, band: { len: 0.016, proud: 0.0012, gold: true }, envAmt: 0.12 }));
+    return r;
+  }
+  if (kind === 'human') {
+    const r = RH.RealHand.make({ look: { skin: 0xd8b19a, veins: 0.5, env: 0.25 } });
+    r.bones[0].add(RH.handSleeve({ at: 0.04, len: 0.05, r0: [0.0255, 0.034], r1: [0.0265, 0.035], color: 0xd9d8d2, rough: 0.8, band: { len: 0.05, proud: 0.0012, color: 0xe2e1da }, button: true, envAmt: 0.2 }));
+    r.bones[0].add(RH.handSleeve({ at: 0.082, len: 0.42, r0: [0.03, 0.041], r1: [0.05, 0.058], color: 0x14161c, sheen: 0.3, sheenColor: 0x39404f, rough: 0.82, folds: { k: 0.045, n: 6, pitch: 0.07 }, envAmt: 0.12 }));
+    return r;
+  }
+  // the gods: glazed porcelain in the god's tint (or plain marble), its sleeve the same tint in velvet
+  const t = o.tint ?? [0.8, 0.8, 0.8];
+  const col = new THREE.Color().setRGB(GOD_PORCELAIN_REAL * (0.5 * 0.86 + 0.5 * t[0]), GOD_PORCELAIN_REAL * (0.5 * 0.83 + 0.5 * t[1]), GOD_PORCELAIN_REAL * (0.5 * 0.77 + 0.5 * t[2]));
+  const r = RH.RealHand.make({ look: { skin: col.getHex(), veins: 0, env: 0.5 } });
+  r.mat.roughness = 0.3;
+  r.mat.clearcoat = 0.7;
+  r.mat.clearcoatRoughness = 0.22;
+  r.mat.sheen = 0;
+  r.bones[0].add(RH.handSleeve({ ...REAL_SLEEVE, at: 0.046, len: Math.max(0.2, ((o.sleeve ?? 1.6) - 0.42) * 0.1118), color: new THREE.Color().setRGB(t[0] * 0.32, t[1] * 0.32, t[2] * 0.32), sheen: 0.8, sheenColor: new THREE.Color().setRGB(t[0], t[1], t[2]), rough: 0.75, folds: { k: 0.045, n: 7, pitch: 0.06 }, band: { len: 0.018, proud: 0.0014, gold: true }, envAmt: 0.12 }));
+  return r;
 }

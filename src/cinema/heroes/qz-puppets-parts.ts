@@ -9,6 +9,7 @@ import { PIECES, BONES, EYES, SEAM, LENS, MOUTH_SHAPES, SCULPT_KEY, type GeoData
 import { puppetMaterial, eyeMaterial, corneaMaterial, type RegionLook } from './qz-puppets-mat.ts';
 import { solidAttrs } from './qz-puppets-mesh.ts';
 import { ANATOMY, NBONES, boneFrames, boneOf, restPose, type HandPose as AyPose } from './ay-hand.ts';
+import { BIND_POSE } from './hand-real.ts';
 
 /**
  * THE PUPPETS' PARTS (internal to heroes/qz-puppets.ts, builder B): the rig,
@@ -141,7 +142,10 @@ function ayPose(h: HandShape): AyPose {
     f.flex = [0.05 + c * 1.35, 0.08 + c * 1.6, 0.04 + c * 1.05];
   });
   const ti = h.thumbIn ?? 0;
-  base.thumb = { flex0: 0.05 + ti * 0.55, swing: ti * 0.45, roll: ti * 0.35, flex: [0.1 + h.thumb * 0.55, 0.1 + h.thumb * 0.75] };
+  // (a tucked thumb, sweep 8: from thumbIn 0.3 up it folds in over the fingers, pad toward the palm; it stuck out past the fist)
+  const tuck = Math.min(1, Math.max(0, (ti - 0.3) / 0.4));
+  const tk = tuck * tuck * (3 - 2 * tuck);
+  base.thumb = { flex0: 0.05 + ti * 0.55, swing: ti * 0.45 + tk * (-ti * 0.95), roll: ti * 0.35 + tk * (-0.3 - ti * 0.95), flex: [0.1 + h.thumb * 0.55, 0.1 + h.thumb * 0.75] };
   return base;
 }
 
@@ -342,7 +346,7 @@ export function puppetGeometry(kind: Kind) {
   return p;
 }
 /** the anatomical hand (a right hand, ay-hand's frame), meshed once per page */
-const HAND_CELL = 0.0014;
+const HAND_CELL = 0.0011;
 export function handGeometry() {
   if (!PAGE.hand) PAGE.hand = job('hand', String(HAND_CELL)).then(toGeometry);
   return PAGE.hand;
@@ -436,7 +440,7 @@ function buildHandRig(geo: THREE.BufferGeometry, mat: THREE.Material, side: Side
     return b;
   });
   const fix = (m: THREE.Matrix4) => (mirror ? S_Z.clone().multiply(m).multiply(S_Z) : m.clone());
-  const bind = boneFrames(restPose());
+  const bind = boneFrames(BIND_POSE());
   bones.forEach((b, i) => b.matrix.copy(fix(bind[i])));
   const mesh = new THREE.SkinnedMesh(g, mat);
   mesh.frustumCulled = false;

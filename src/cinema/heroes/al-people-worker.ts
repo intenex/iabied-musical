@@ -4,12 +4,11 @@
  * runs a small pool of these, so a page meshes its cast in parallel, once.
  */
 import { buildPiece, type GeoData, type Role, type Detail } from './al-people-sculpt.ts';
-import { restPose, handField, buildHandGeometry } from './ay-hand.ts';
+import { buildRealGeometry } from './hand-real.ts';
 
 function handData(cell: number): GeoData {
   const t0 = performance.now();
-  const P = restPose();
-  const g = buildHandGeometry(P, handField(P), { cell });
+  const g = buildRealGeometry(cell);
   const attrs: GeoData['attrs'] = {};
   for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'aAO']) {
     const a = g.getAttribute(k);
