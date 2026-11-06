@@ -6,7 +6,7 @@ import { LightPlayer } from '../../../heroes/lightplayer.ts';
 import { RuledLight, AI_BOX, brackets, flashAt, pieceBox, tethers } from '../../../heroes/ay-aimove.ts';
 import { Piece } from '../../../heroes/pieces.ts';
 import { attachGodTable, getGodTable, GT, GODS, SEAT_ANGLE, TRACK, TRACK2, SQ, seatSurface, newChairAt, square2Pos, maskRest, type GodTable, type TableParams, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
-import { cardsReady, ObjectionCard, Hand, HAND_POSES, mixPose, slapMotion, CARDS_LIGHT } from '../../../heroes/cards.ts';
+import { cardsReady, ObjectionCard, slapMotion, CARDS_LIGHT } from '../../../heroes/cards.ts';
 import { clamp01, easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { bridgeTimes, type BT } from './bridge-time.ts';
 import { Speed } from './bridge-speed.ts';
@@ -36,7 +36,7 @@ import { BRIDGE } from '../copy.ts';
  *  S2  128.6  "No claws, no shell, no body, just a brain. Sound like mine?"
  *             the gods' inventory card slides in by the AI piece: CLAWS 0 ·
  *             SHELL 0 · BODY 0 · BRAIN ✓; beside the ape's own card from
- *             verse 1, the gold-ringed ape-god hand freezes mid-point
+ *             verse 1
  *  S3  133.7  "And a computer chip ticks billions of times a second"
  *             the chip's clock: its hand is a solid blur (bridge-speed.ts)
  *  S4  136.3  "Fast brain cell fires a hundred. Lowball the math, I reckon"
@@ -98,15 +98,20 @@ const PRINT_CAM = { back: 0.95, side: 0.42, y: 0.26, aim: 0.5, aimY: 0.3, aimSid
 const PRINT_CAM_P = { back: 1.25, side: 0.36, y: 0.3, aim: 0.5, aimY: 0.32, aimSide: -0.05, fov: 56, focus: [1.85, 1.24] };
 /** S2: the inventory card's size (card units -> metres) and where it stands */
 const CARD_SCALE = 0.4;
-/** S2: the ape-god's hand size, and how long before "Sound" it wags before it freezes */
-const HAND_SCALE = 0.27;
-const HAND_IN = 0.55;
-/** S2/S6: where the ape-god's hand hangs, frozen mid-point over the new piece (offset from NOW) */
-const HAND_AT = new THREE.Vector3(-0.3, 0.44, 0.22);
-/** S6: the same hand seen from the new player's side hangs beyond the humans (offset from NOW) */
-const HAND_S6 = new THREE.Vector3(-0.3, 0.52, -0.5);
+/** S7: the note, top left: its type size (× the hud's scale) and left margin */
+const EINSTEIN_NOTE = { px: 19, x: 96 };
+/** S8: the lens on the brain: small enough that the words on the far racks stay sharp (at 0.004 they were a soft glow) */
+const VAULT_AP = 0.0015;
 /** S3–S5: the instruments' frame (in front of the pieces, toward the camera on the -z side) */
 const SPEED_AT = new THREE.Vector3(0, 0, -0.42);
+/**
+ * 16:9 (sweep 8): the instruments stand `shift` to screen right of that (m; world -x), and the wide's lens follows `follow`
+ * of the way, so the division reads on the dark hall beside the player, not across its lit body (the first digits were lost).
+ * 9:16's narrow stack only grazes the figure at the frame's edge and stays centred.
+ */
+const SPEED_SIDE = { shift: 0.34, follow: 0.35 };
+/** S3-S5's cuts: the wide opens this much further back (of its distance) and settles in over `wideSettle` s; the head's close likewise from `headBack` */
+const SPEED_CUTS = { wideBack: 0.05, wideSettle: 1.0, headBack: 0.12 };
 /** S6: the marble front climbs the statues from "We're" over FREEZE_DUR; the AI's hour runs "talkin'" → "flat" */
 const FREEZE_DUR = 0.5;
 /** S6: the two extra human pieces on the medallion (offsets from NOW) */
@@ -185,12 +190,10 @@ class Bridge {
   moon!: THREE.DirectionalLight;
   card!: ObjectionCard;
   apeCard!: ObjectionCard;
-  apeHand!: Hand;
   speed!: Speed;
   statues!: Statues;
   humans: Piece[] = [];
   marble: ReturnType<typeof marbleSkin>[] = [];
-  marbleHand!: Hand;
   einsteins!: Einsteins;
   vault!: Vault;
   mold!: Mold;
@@ -224,8 +227,7 @@ class Bridge {
     this.card = new ObjectionCard({ god: 'ai', title: C.title, lines: [], rows: C.rows, accent: [3], foot: C.foot }, { art: 'blank', label: '' });
     const A = BRIDGE.apeCard;
     this.apeCard = new ObjectionCard({ god: 'ape', title: A.title, lines: [], rows: A.rows, foot: A.foot }, { art: 'blank', label: '' });
-    this.apeHand = new Hand('ape');
-    ctx.group.add(this.card.group, this.apeCard.group, this.apeHand.group);
+    ctx.group.add(this.card.group, this.apeCard.group);
     // S3–S5: the chip, the neuron and the division
     this.speed = new Speed();
     this.speed.group.position.copy(this.now).add(SPEED_AT);
@@ -240,8 +242,6 @@ class Bridge {
       this.humans.push(h);
     }
     for (const p of [this.ape, ...this.humans]) this.marble.push(marbleSkin(p.group));
-    this.marbleHand = new Hand('god', { tint: [0.92, 0.9, 0.86] });
-    ctx.group.add(this.marbleHand.group);
     this.statues = new Statues();
     ctx.group.add(this.statues.group);
     // S7: Einstein, pasted down the bright spiral into the dark
@@ -416,7 +416,7 @@ class Bridge {
     return cam;
   }
 
-  // ---------------------------------------------------------------- S2: the inventory card, and the ape-god's hand
+  // ---------------------------------------------------------------- S2: the inventory card, and the ape-god's own
   s2(ctx: SectionCtx, t: number): Cam {
     const T = this.T;
     const P = ctx.cin.portrait;
@@ -437,24 +437,14 @@ class Bridge {
       frontGlow: 0.3 * hit(t, T.brain, 0.5),
     });
     this.card.group.visible = t > T.no1 - 0.5;
-    // "Sound like mine?": the ape's own card from verse 1 beside its piece; the gold-ringed hand freezes
+    // "Sound like mine?": the ape's own card from verse 1 beside its piece (sweep 8: no gold-ringed hand here: from across the
+    // table its sleeve ended in mid-air, a severed red tube, and the card hid the hand)
     const apeRest = { pos: this.now.clone().add(APE_AT).add(V(P2 ? -0.22 : -0.3, 0, -0.26)), yaw: Math.PI - 0.32 };
     const ar = smooth(seg(t, T.sound - 0.35, T.sound + 0.1));
     this.apeCard.group.scale.setScalar(CARD_SCALE);
     this.apeCard.set({ pos: apeRest.pos, yaw: apeRest.yaw, tiltX: Math.PI / 2 * 0.9 * ar, lift: 0.75 * ar, rows: 4, dim: 0.15 });
     this.apeCard.group.visible = ar > 0.001;
-    // the hand: reaches in pointing at the new piece, wagging ... and stops dead on "Sound"
-    const freeze = T.sound;
-    const tt = Math.min(t, freeze);
-    const inA = smooth(seg(t, T.sound - HAND_IN - 0.5, T.sound - HAND_IN + 0.1));
-    const wag = Math.sin(tt * 13) * 0.12 * (t < freeze ? 1 : 0) + Math.sin(freeze * 13) * 0.12 * (t >= freeze ? 1 : 0);
-    const hp = this.now.clone().add(V(-0.75, 0.6, 0.55)).lerp(HAND_AT.clone().add(this.now), inA);
-    this.apeHand.group.position.copy(hp);
-    this.apeHand.group.rotation.set(-0.42, Math.PI + 0.95 + wag, 0);
-    this.apeHand.group.scale.setScalar(HAND_SCALE);
-    this.apeHand.set({ pose: mixPose(HAND_POSES.rest, HAND_POSES.point, 0.85), time: tt });
-    this.apeHand.group.visible = inA > 0.001;
-    // camera: from across the board (the player looming behind the pieces); widen a touch for the hand
+    // camera: from across the board (the player looming behind the pieces); it widens for the second card
     const c = this.now.clone().add(V(0.0, 0.36, 0));
     const a: Cam = { pos: c.clone().add(V(0.36, 0.1, P ? -1.9 : -1.3)), tgt: c.clone().add(V(0.26, 0.0, 0)), fov: P ? 44 : 32, ap: 0.01 };
     const b: Cam = { pos: c.clone().add(V(0.02, 0.16, P ? -2.3 : -1.55)), tgt: c.clone().add(V(0.0, 0.06, 0)), fov: P ? 50 : 36, ap: 0.01 };
@@ -468,43 +458,43 @@ class Bridge {
     this.idle(t, { headPitch: 0.45, glow: 0.9 + 0.3 * hit(t, T.ten, 0.5), pulse: 0.5 * hit(t, T.ten, 0.3) });
     this.pieces(t, 0.3);
     this.speed.update(t, T, P);
-    // "To a mind like that": the instruments fold away into the board and we push toward the player's head
-    const away = easeInOutCubic(seg(t, T.to - 0.05, T.to + 0.45));
-    this.speed.group.scale.setScalar(Math.max(0.001, 1 - away));
-    this.speed.group.position.copy(this.now).add(SPEED_AT).add(V(0, -0.3 * away, 0));
-    this.speed.group.visible = away < 0.999;
+    // the three moves between the chip, the neuron, the wide and the head are cuts on their words with a slow drift after each
+    // (sweep 8: they were whips, 192-311 px a frame, across the math): `SPEED_CUTS`
+    const ft = this.ft;
+    const side = P ? 0 : SPEED_SIDE.shift;
+    const onHead = ft >= T.to - CUT_LEAD;
+    this.speed.group.scale.setScalar(1);
+    this.speed.group.position.copy(this.now).add(SPEED_AT).add(V(-side, 0, 0));
+    this.speed.group.visible = !onHead;
     const an = this.speed.anchors();
     const close = (p: THREE.Vector3, dx: number): Cam => ({ pos: p.clone().add(V(dx, 0.02, P ? -1.3 : -0.95)), tgt: p.clone().add(V(0, -0.07, 0)), fov: P ? 44 : 30, ap: 0.007 });
-    const eqC = this.now.clone().add(SPEED_AT).add(V(0, 0.78, 0));
+    const eqC = this.now.clone().add(SPEED_AT).add(V(-side * SPEED_SIDE.follow, 0.78, 0));
     const wide: Cam = { pos: eqC.clone().add(V(0, 0.04, P ? -2.9 : -2.25)), tgt: eqC.clone().add(V(0, P ? 0.0 : -0.04, 0)), fov: P ? 46 : 34, ap: 0.005 };
     const head = this.lp.head();
     const toward = head.clone().sub(wide.pos).normalize();
     const up: Cam = { pos: head.clone().addScaledVector(toward, -1.15).add(V(0, 0.1, 0)), tgt: head.clone().add(V(0, -0.08, 0)), fov: P ? 44 : 30, ap: 0.012, focus: 1.15 };
-    let cam = mixCam(close(an.chip, 0.04), close(an.chip, -0.02), seg(t, T.and, T.fast));
-    if (t > T.fast - 0.15) cam = mixCam(cam, close(an.neuron, 0.02), easeInOutCubic(seg(t, T.fast - 0.15, T.fast + 0.45)));
-    if (t > T.lowball - 0.1) cam = mixCam(cam, wide, easeInOutCubic(seg(t, T.lowball - 0.1, T.lowball + 0.55)));
-    if (t > T.to - 0.05) cam = mixCam({ ...cam, focus: cam.pos.distanceTo(cam.tgt) }, up, easeInOutCubic(seg(t, T.to - 0.05, T.were - 0.06)));
-    return cam;
+    const nearer = (c: Cam, k: number): Cam => ({ ...c, pos: c.pos.clone().lerp(c.tgt, k), focus: c.focus === undefined ? undefined : c.focus * (1 - k) });
+    if (onHead) {
+      // "To a mind like that": on the player's head, drifting in
+      const u = smooth(seg(t, T.to - CUT_LEAD, T.were));
+      return mixCam(nearer(up, -SPEED_CUTS.headBack), up, u);
+    }
+    if (ft >= T.lowball - CUT_LEAD) {
+      // the whole sum: the wide settles in as it types
+      const u = smooth(seg(t, T.lowball - CUT_LEAD, T.lowball + SPEED_CUTS.wideSettle));
+      return mixCam(nearer(wide, -SPEED_CUTS.wideBack), wide, u);
+    }
+    if (ft >= T.fast - CUT_LEAD) return mixCam(close(an.neuron, 0.03), close(an.neuron, 0.0), seg(t, T.fast, T.lowball));
+    return mixCam(close(an.chip, 0.04), close(an.chip, -0.02), seg(t, T.and, T.fast));
   }
 
   // ---------------------------------------------------------------- S6: statues, one word an hour
-  /** the gold-ringed hand as S2 left it: frozen mid-point over the board */
-  frozenHand(h: Hand, t: number, opacity: number, s6 = false) {
-    const T = this.T;
-    h.group.position.copy(this.now).add(s6 ? HAND_S6 : HAND_AT);
-    if (s6) h.group.rotation.set(-0.55, 0.45, 0);
-    else h.group.rotation.set(-0.42, Math.PI + 0.95 + Math.sin(T.sound * 13) * 0.12, 0);
-    h.group.scale.setScalar(HAND_SCALE);
-    h.set({ pose: mixPose(HAND_POSES.rest, HAND_POSES.point, 0.85), time: Math.min(t, T.sound), opacity });
-    h.group.visible = opacity > 0.001;
-  }
-
   s6(ctx: SectionCtx, t: number): Cam {
     const T = this.T;
     const P = ctx.cin.portrait;
     this.idle(t, { headPitch: 0.55, lean: 0.14 });
     this.pieces(t, 0.35);
-    // the humans and the hand turn to marble from the base up
+    // the humans turn to marble from the base up
     const fr = smooth(seg(t, T.were - 0.05, T.were + FREEZE_DUR));
     const front = GT.tileY - 0.02 + fr * 0.5;
     for (const m of this.marble) m.set(front, true);
@@ -514,9 +504,6 @@ class Bridge {
       h.update({ evolve: 1, time: Math.min(t, T.were), holding: i === 0 ? 'tools' : 'none' });
     });
     this.ape.group.rotation.y = -0.6;
-    const hm = smooth(seg(t, T.were + 0.1, T.were + FREEZE_DUR + 0.15));
-    this.frozenHand(this.apeHand, t, 1 - hm, true);
-    this.frozenHand(this.marbleHand, t, hm, true);
     // the talking one's bubble and the AI's clock: one turn of its hour, one word out
     const u = seg(t, T.talkin, T.flat + 0.2);
     // the bubble hangs over the talking human (from the piece's own height, not a bone anchor)
@@ -594,8 +581,8 @@ class Bridge {
     this.vault.update(t, T.bigger, 1);
     const brain = this.vault.brain.getWorldPosition(new THREE.Vector3());
     // the brain sharp in the foreground (left of centre), the racks rising behind it to the far side
-    const c0: Cam = { pos: brain.clone().add(V(-0.16, 0.2, P ? -0.9 : -0.62)), tgt: brain.clone().add(V(0.1, -0.05, 0.5)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 0.92 : 0.66 };
-    const c1: Cam = { pos: brain.clone().add(V(-0.2, 0.28, P ? -1.15 : -0.84)), tgt: brain.clone().add(V(0.18, 0.03, 1.2)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 1.15 : 0.86 };
+    const c0: Cam = { pos: brain.clone().add(V(-0.16, 0.2, P ? -0.9 : -0.62)), tgt: brain.clone().add(V(0.1, -0.05, 0.5)), fov: P ? 50 : 34, ap: VAULT_AP, focus: P ? 0.92 : 0.66 };
+    const c1: Cam = { pos: brain.clone().add(V(-0.2, 0.28, P ? -1.15 : -0.84)), tgt: brain.clone().add(V(0.18, 0.03, 1.2)), fov: P ? 50 : 34, ap: VAULT_AP, focus: P ? 1.15 : 0.86 };
     return mixCam(c0, c1, easeInOutCubic(seg(t, T.bigger - 0.1, T.upgrades)));
   }
 
@@ -708,8 +695,7 @@ class Bridge {
     );
     const on = (k: boolean, ...objs: THREE.Object3D[]) => objs.forEach((o) => (o.visible = k));
     on(shot === 's2', this.card.group, this.apeCard.group);
-    on(shot === 's2' || shot === 's6', this.apeHand.group);
-    on(shot === 's6', this.marbleHand.group, this.statues.group, ...this.humans.map((h) => h.group));
+    on(shot === 's6', this.statues.group, ...this.humans.map((h) => h.group));
     on(shot === 's3', this.speed.group);
     on(shot === 's7', this.einsteins.group);
     on(shot === 's8', this.vault.group, this.vault.brainGroup);
@@ -762,14 +748,21 @@ class Bridge {
     if (shot === 's7') {
       // the note, top left: the original's genius died with him
       const E = BRIDGE.einstein;
-      const a = smooth(seg(t, T.copy + PASTE_LEAD - 0.05, T.copy + PASTE_LEAD + 0.15));
+      // (sweep 8: it was 14 px of dim grey for 0.7 s, and it's why the copy matters: bone, larger, from "Einstein"; it fits any language)
       c.save();
       c.textAlign = 'left';
       c.textBaseline = 'alphabetic';
-      c.fillStyle = HUD.dim;
-      c.font = `400 ${Math.round(11 * k)}px "Martian Mono"`;
-      c.globalAlpha = a * smooth(seg(t, T.never - 0.1, T.never + 0.3));
-      c.fillText(E.note, 96, (P ? 220 : 120) + 74 * k);
+      c.fillStyle = HUD.bone;
+      let px = Math.round(EINSTEIN_NOTE.px * k);
+      c.font = `500 ${px}px "Martian Mono"`;
+      const room = cin.W - 2 * EINSTEIN_NOTE.x;
+      const tw = c.measureText(E.note).width;
+      if (tw > room) {
+        px = Math.floor((px * room) / tw);
+        c.font = `500 ${px}px "Martian Mono"`;
+      }
+      c.globalAlpha = smooth(seg(t, T.einstein - 0.05, T.einstein + 0.25));
+      c.fillText(E.note, EINSTEIN_NOTE.x, (P ? 220 : 120) + 74 * k);
       c.restore();
     }
     if (shot === 's9') {
@@ -789,7 +782,7 @@ class Bridge {
     const P = ctx.cin.portrait;
     const shot = this.shotAt(t);
     // the rap sits low in cold night serif; above the equation when it is up
-    if (shot === 's3' && t < this.T.lowball - 0.1) return { theme: 'night', place: 'high' };
+    if (shot === 's3' && t < this.T.lowball - CUT_LEAD) return { theme: 'night', place: 'high' };
     if (shot === 's2') return { theme: 'night', place: 'high' };
     if (shot === 's6') return { theme: 'night', place: P ? 0.9 : 0.93, scale: 0.92 };
     if (shot === 's8') return { theme: 'night', place: 'high' };

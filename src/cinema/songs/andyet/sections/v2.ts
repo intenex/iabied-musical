@@ -40,9 +40,9 @@ import { SHARED, V2 } from '../copy.ts';
  *  town      "Predict: know the yellow light's about to appear": a toy car rolls at a
  *            brass traffic light; its PREDICTION bubble lights yellow on "yellow" while the
  *            real light is green; the real light turns yellow on "appear"
- *  routes    "Steer: find the road to the airport": crane to the map; dozens of routes
+ *  routes    "Steer: find the road to the airport": a cut to the map; dozens of routes
  *            (red ink, dead ends ✗) fan out from "road"; one lights blue to AIRPORT on
- *            "airport"; dive back into the car
+ *            "airport"
  *  hand      "…find the nerve for your hand / Zillion wrong twitches, you pick the right
  *            one. Understand?": the driver's hand on the wheel, its nerves lighting wrist to
  *            fingertips on "nerve" (NERVE SIGNALS above the hand); on "Zillion" a cloud of
@@ -100,12 +100,21 @@ const RIVER_LYRIC = { x: 0.61, w: 0.33, place: 0.88, scale: 0.92, closeDrop: 0.0
  *  line wrapped with "hand" alone on its second row; at 0.62 it breaks "...find the nerve / for your hand", and the
  *  Predict and Zillion lines keep their wraps (Predict one row, 1135 of 1190 px; Zillion "...right one. / Understand?") */
 const STEER_LYRIC_W = 0.62;
+/** the works' caption: type size (px at the frame's scale), height (16:9 px; 9:16 a fraction of the frame), its paper slip */
+const WORKS_CAP = { px: 26, pxP: 32, y: 150, yP: 0.2, pad: 14, slip: 'rgba(243,237,224,0.94)' };
+/**
+ * 16:9 town (sweep 8): the chase's aim drops `drop` (m) and its lens opens to `fov`, so the toy car stands above the
+ * read-along (the line lay across the car for the whole shot) and the light stays in frame; the line sits `x`, `place`.
+ */
+const TOWN_LYRIC = { drop: 0.05, fov: 40, x: 0.47, place: 0.865 };
 /** the slate's paper slip slides in this long after the section starts (as the pull-out reveals the bright board) */
 const SLIP_IN = 0.55;
 /** balance: the push through the brain lasts this long from the section start */
 const BAL_PUSH = 1.0;
 /** balance: the pull-out settles on the whole balance this long before the whale lands */
 const BAL_SETTLE = 0.12;
+/** the pull-out's middle key, as a fraction of BAL_PUSH and a distance from the brain: placed so the pull-out is one even move (at 0.75 and 0.7 m it crept, then whipped) */
+const BAL_MID = { at: 0.62, d: 0.92 };
 /** balance: the whale brain lands this long before "size" (so the thud is on the word) */
 const WHALE_LEAD = 0.02;
 /** balance: the plate starts flipping this long after "wiring" */
@@ -133,14 +142,10 @@ const BOARD_LIGHT: Record<'house' | 'river' | 'routes' | 'power', { dir: [number
   /** the special power: a warm lamp over the human at the centre, the ring in its pool, the board's edge in shadow */
   power: { dir: [-0.62, 0.62, 0.36], key: 2.7, keyCol: [1.0, 0.86, 0.68], hemi: 0.13, rim: 1.8, rimFrom: [3.0, 1.3, -6], pool: [0, 0.3, 2.9, 0.78], tooth: 0.0002, hall: 1 },
 };
-/** routes: where the crane over the map ends (offsets from the town). It was straight down onto a grey grid; it now
+/** routes: where the lens stands over the map (offsets from the town). It was straight down onto a grey grid; it now
  *  looks down at about 58° from the south-east, so the houses stand up and cast shadows (sweep 7) */
-/** the light blends from the human's lamp to the house light as the crane leaves for the works (ends this long after
- *  "damming"), and from the house light into the routes' raking lamp over this long as the chase cranes up to the map */
+/** the light blends from the human's lamp to the house light over the cut to the works (ends this long after "damming") */
 const LIGHT_BLEND_WORKS = 0.3;
-const LIGHT_BLEND_ROUTES = 0.85;
-/** routes: the crane from the chase up to the 3/4 look-down takes this long (s; it was 0.62, a whip) */
-const ROUTES_CRANE = 0.85;
 /** routes: the lens's aperture on the map (0 = all sharp) */
 const ROUTES_AP = 0.0022;
 const ROUTES_TOP = { p: [0.86, 2.95, 1.26], q: [0.3, 0, -0.5], pP: [0.9, 4.95, 2.0], qP: [0.7, 0, -0.7] };
@@ -155,14 +160,16 @@ const AT = {
   power: new THREE.Vector3(0, 0, 0),
 };
 /** the cut to the whole board comes this long after "Understand?" starts */
-const POWER_CUT_AFTER = 0.55;
+/** the power shot's slow push, as a fraction of the camera's distance (from further back, so the top medallions stay under the choir's line) */
+const POWER_SETTLE = 0.05;
 /** hand: the ghosts collapse onto the hand over this long, ending on "right" */
 const MERGE_LEAD = 0.25;
 /** town: the car's lane positions (x) at the cut and where it stops for the yellow */
 const CAR_FROM = -0.95;
 const CAR_STOP = -0.17;
 /** routes: the camera dives into the car this long before the cut to the hand */
-const DIVE = 0.26;
+/** routes: the slow push across the shot, as a fraction of the distance to the map */
+const ROUTES_PUSH = 0.05;
 /** tiles: each tile's slam lasts this long and ends on its word ("predict", "steer") */
 const TILE_FALL = 0.16;
 /** river: the stick leaves the beaver's arms this long before "dam" (laid in a short low arc onto the crest) */
@@ -245,7 +252,7 @@ function timesFor(ctx: SectionCtx): Times {
       town: w.predict2 - CUT_LEAD,
       routes: w.steer2 - CUT_LEAD,
       hand: w.nerve - CUT_LEAD,
-      power: w.understand + POWER_CUT_AFTER,
+      power: w.thats,
     },
   };
 }
@@ -367,7 +374,7 @@ function poseBalance(ctx: SectionCtx, T: Times, t: number, k: number, n: number)
   const keys: Key[] = [
     { t: t0, p: H.clone().addScaledVector(dir, 0.3), q: H.clone(), fov: 38 },
     { t: t0 + 0.3, p: H.clone().addScaledVector(dir, 0.33), q: H.clone(), fov: 38 },
-    { t: t0 + BAL_PUSH * 0.75, p: H.clone().addScaledVector(dir, 0.7), q: H.clone().add(V(-0.08, -0.01, 0)), fov: 36 },
+    { t: t0 + BAL_PUSH * BAL_MID.at, p: H.clone().addScaledVector(dir, BAL_MID.d), q: H.clone().add(V(-0.08, -0.01, 0)), fov: 36 },
     // the camera has settled on the whole balance just before the whale lands, so the tags read on "size"
     { t: land - BAL_SETTLE, p: O.clone().add(V(0.36, 0.8, 1.85)), q: O.clone().add(V(0.0, 0.56, 0)), fov: 33 },
     { t: land + 0.3, p: O.clone().add(V(0.33, 0.8, 1.92)), q: O.clone().add(V(0.0, 0.57, 0)), fov: 33 },
@@ -431,7 +438,9 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const ph = riverPhase(T, FT);
   const st = riverState(T, t);
   R.root.position.copy(AT.river);
-  R.pose({ ...st, near: true, works: ph === 'works' || t > w.now - 0.3 });
+  // (once the works cut in, the beaver's set is gone: from the wide its helix, cloud and little human showed behind the
+  // reservoir, a man waist-deep in the water)
+  R.pose({ ...st, portrait: P, near: ph !== 'works', works: ph === 'works' || t > w.now - 0.3 });
   const O = AT.river;
   const L = (x: number, y: number, z: number) => O.clone().add(V(x, y, z));
   // beaver → human is one eased pan (Catmull-Rom keys); the works are a separate crane
@@ -521,7 +530,7 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   }
   cam.p.add(shake(t * 8, 0.004 * (hit(t, w.dam, 0.15) + hit(t, w.trade, 0.15) + hit(t, w.done, 0.15) + 2 * hit(t, w.damming, 0.2)), 5));
   const fov = cam.fov;
-  const focusOn = ph === 'beaver' ? (FT < wideCut ? L(-0.1, 0.12, 0.25) : L(0.05, 0.3, 0.25)) : ph === 'human' ? L(0.3, 0.3, 0.32) : L(1.2, 0.25, 0);
+  const focusOn = ph === 'beaver' ? (FT < wideCut ? L(-0.1, 0.12, 0.25) : L(0.05, 0.3, 0.25)) : ph === 'human' ? (P ? R.at.card.clone().add(O) : L(0.3, 0.3, 0.32)) : L(1.2, 0.25, 0);
   ctx.cin.shot(cam.p, cam.q, { fov, focus: cam.p.distanceTo(focusOn), aperture: ph === 'works' ? 0.01 : 0.005 });
   if (ph === 'works') S!.world.aimKey(L(1.5, 0.2, 0), 2.4, k, n);
   else S!.world.aimKey(L(0.2, 0.2, 0.2), 1.1, k, n, 0.035, KEY_OVERRIDE ?? undefined);
@@ -577,27 +586,19 @@ function poseTown(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const car = L(st.carX, 0, LANE_Z);
   // predict: a chase from behind the car, the bubble over it, the light ahead
   const chaseP = car.clone().add(P ? V(-0.5, 0.32, 0.14) : V(-0.46, 0.22, 0.27));
-  const chaseQ = L(lerp(st.carX, LIGHT_AT.x, P ? 0.4 : 0.62), P ? 0.12 : 0.1, LANE_Z - (P ? 0.07 : 0.02));
-  let p = chaseP, q = chaseQ, fov = P ? 52 : 35, focus = chaseP.distanceTo(car.clone().add(V(0.12, 0.08, 0))), ap = 0.004;
-  if (t >= T.cut.routes) {
-    // steer: crane to the map from above, then dive back into the car
+  const chaseQ = L(lerp(st.carX, LIGHT_AT.x, P ? 0.4 : 0.62), P ? 0.12 : 0.1 - TOWN_LYRIC.drop, LANE_Z - (P ? 0.07 : 0.02));
+  let p = chaseP, q = chaseQ, fov = P ? 52 : TOWN_LYRIC.fov, focus = chaseP.distanceTo(car.clone().add(V(0.12, 0.08, 0))), ap = 0.004;
+  if (FT >= T.cut.routes) {
+    // steer: a cut on "Steer" to the map from above, then a slow push (sweep 8: the crane up and the dive back into the car
+    // whipped, 258-434 and 12,000+ px a frame; `ROUTES_PUSH`)
     const topP = P ? L(...(ROUTES_TOP.pP as [number, number, number])) : L(...(ROUTES_TOP.p as [number, number, number]));
     const topQ = P ? L(...(ROUTES_TOP.qP as [number, number, number])) : L(...(ROUTES_TOP.q as [number, number, number]));
-    const u = easeInOutCubic(seg(t, T.cut.routes, T.cut.routes + ROUTES_CRANE));
-    p = chaseP.clone().lerp(topP, u);
-    q = chaseQ.clone().lerp(topQ, u);
-    fov = lerp(fov, P ? 44 : 38, u);
+    q = topQ;
+    p = topP.clone().lerp(topQ, ROUTES_PUSH * smooth(seg(t, T.cut.routes, T.cut.hand)));
+    fov = P ? 44 : 38;
     focus = p.distanceTo(q);
     // a shallow focus on the map's middle: the near and far streets soften a little, so the toy town reads as a miniature
-    ap = lerp(0.004, ROUTES_AP, u);
-    const d = seg(t, T.cut.hand - DIVE, T.cut.hand);
-    if (d > 0) {
-      const e = d * d * d;
-      const roof = car.clone().add(V(0.0, 0.06, 0.001));
-      p = topP.clone().lerp(roof, e);
-      q = topQ.clone().lerp(car, Math.min(1, d * 1.5));
-      focus = p.distanceTo(car);
-    }
+    ap = ROUTES_AP;
   }
   p.add(shake(t * 7, 0.002 * hit(t, w.appear, 0.2), 9));
   ctx.cin.shot(p, q, { fov, focus, aperture: ap });
@@ -685,12 +686,13 @@ function posePower(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   Pw.root.position.copy(AT.power);
   Pw.pose({ ...powerState(T, t), portrait: P });
   const O = AT.power;
-  const u = 1 - Math.pow(1 - seg(t, T.cut.power, w.special + 0.2), 3);
-  const p0 = O.clone().add(P ? V(0.3, 1.8, 2.6) : V(0.4, 1.35, 2.7)), q0 = O.clone().add(V(0, 0.3, 0));
-  const p1 = O.clone().add(P ? V(0, 8.9, 4.3) : V(0, 4.75, 4.95)), q1 = O.clone().add(P ? V(0, 0, 0.1) : V(0, 0, 0.82));
-  const p = p0.clone().lerp(p1, u), q = q0.clone().lerp(q1, u);
+  // a cut on "THAT'S" to the whole board, pushing in POWER_SETTLE of its distance as the medallions light (sweep 8: it cut in
+  // mid "Understand?" and rocketed up from the human's close in 0.7 s, a 14,000 px-a-frame whip in 9:16)
+  const u = smooth(seg(t, T.cut.power, w.power));
+  const p1 = O.clone().add(P ? V(0, 8.9, 4.3) : V(0, 4.75, 4.95)), q = O.clone().add(P ? V(0, 0, 0.1) : V(0, 0, 0.82));
+  const p = q.clone().lerp(p1, lerp(1 + POWER_SETTLE, 1, u));
   p.add(shake(t * 6, 0.006 * hit(t, w.power, 0.3), 13));
-  ctx.cin.shot(p, q, { fov: P ? 50 : 40, focus: p.distanceTo(O), aperture: lerp(0.01, 0.005, u) });
+  ctx.cin.shot(p, q, { fov: P ? 50 : 40, focus: p.distanceTo(O), aperture: 0.005 });
   S!.world.aimKey(O.clone(), 3.4, k, n, 0.035, KEY_OVERRIDE ?? undefined);
   ctx.cin.grade.flash = 0.12 * hit(t, w.power, 0.18);
   ctx.cin.grade.flashColor = [0.85, 0.92, 1.0];
@@ -726,7 +728,7 @@ function pose(ctx: SectionCtx, t: number, k: number, n: number) {
   const W = S!.world;
   // the shot's light (BOARD_LIGHT); where a continuous crane carries one light into the next, it blends over the move
   if (s === 'river') boardLight(W, 'river', AT.river, 'house', AT.river, smooth(seg(t, T.w.now - CUT_LEAD, T.w.damming + LIGHT_BLEND_WORKS)));
-  else if (s === 'routes' || (s === 'town' && t >= T.cut.routes)) boardLight(W, 'house', AT.town, 'routes', AT.town, smooth(seg(t, T.cut.routes, T.cut.routes + LIGHT_BLEND_ROUTES)));
+  else if (s === 'routes' || (s === 'town' && t >= T.cut.routes)) boardLight(W, 'house', AT.town, 'routes', AT.town, 1);
   else if (s === 'power') boardLight(W, 'power', AT.power);
   else boardLight(W, 'house', AT.power);
   ctx.cin.scene.background = new THREE.Color(0x0b0806);
@@ -821,10 +823,17 @@ function hudDraw(ctx: SectionCtx, t: number) {
       if (ca > 0.01) {
         c.save();
         c.globalAlpha = ca;
-        c.font = '600 22px "Martian Mono"';
+        // on a paper slip (bare ink lay across the reservoir's blue and its ripples)
+        const A = WORKS_CAP;
+        const px = P ? A.pxP : A.px;
+        c.font = `600 ${px}px "Martian Mono"`;
         c.textAlign = 'center';
+        const y = P ? ctx.cin.H * A.yP : A.y;
+        const tw = c.measureText(V2.works.caption).width;
+        c.fillStyle = A.slip;
+        c.fillRect(ctx.cin.W / 2 - tw / 2 - A.pad, y - px - A.pad * 0.55, tw + A.pad * 2, px * 1.3 + A.pad * 1.1);
         c.fillStyle = '#18140F';
-        c.fillText(V2.works.caption, ctx.cin.W / 2, P ? ctx.cin.H * 0.2 : 150);
+        c.fillText(V2.works.caption, ctx.cin.W / 2, y);
         c.restore();
       }
     }
@@ -903,27 +912,25 @@ const section: CinemaSection = {
     // the twitching ghost hands: a fast shutter keeps each wrong pattern a crisp sketch, not a smear
     if (s === 'hand') return t > TT.w.zillion - 0.15 && t < TT.w.right + 0.1 ? 0.12 : 0.4;
     // the dive from the map into the car is a whip: keep it from smearing to grey
-    if (s === 'routes' && t > TT.cut.hand - DIVE) return 0.22;
     return 0.5;
   },
   lyrics(ctx, t) {
     const P = ctx.cin.portrait;
     if (!TT) return { theme: 'paper' };
     const s = shotAt(TT, t);
-    // the choir line is display type, high, over the lit board (the caption is engraved low)
-    // the look changes on the cut itself (the outgoing "Understand?" line restyles under the cut, not after it);
-    // in 16:9 the block starts lower so the outgoing line has room above, and glides up as that line leaves
-    if (s === 'power') {
-      const room = 1 - smooth(seg(t, TT.w.thats + 0.05, TT.w.thats + 0.4));
-      return { theme: 'paper', place: P ? 0.92 : 0.115 + 0.2 * room, width: P ? undefined : 0.62, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4) };
-    }
+    // the choir line is display type, high, over the lit board (the caption is engraved low); the look changes on the cut,
+    // on "THAT'S", and "...Understand?" is gone with its last word (`goneBy`: three rows of it covered the top of the ring)
+    const goneBy = TT.w.thats;
+    if (s === 'power') return { theme: 'paper', place: P ? 0.92 : 0.115, width: P ? undefined : 0.62, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4), goneBy };
+    if (s === 'hand') return { theme: 'paper', place: P ? 0.86 : 'low', width: P ? undefined : STEER_LYRIC_W, goneBy };
     // 16:9 river: the beaver's and the human's lines low in two rows between the dam and the human (RIVER_LYRIC); the
     // works (a cut on "Now") at RIVER_LYRIC_X
     if (s === 'river' && !P) {
       if (riverPhase(TT, t) === 'works') return { theme: 'paper', place: 'low', x: RIVER_LYRIC_X };
       return { theme: 'paper', place: RIVER_LYRIC.place, x: RIVER_LYRIC.x, width: RIVER_LYRIC.w, scale: RIVER_LYRIC.scale };
     }
-    if (!P && (s === 'town' || s === 'routes' || s === 'hand')) return { theme: 'paper', place: 'low', width: STEER_LYRIC_W };
+    if (!P && s === 'town') return { theme: 'paper', place: TOWN_LYRIC.place, x: TOWN_LYRIC.x, width: STEER_LYRIC_W };
+    if (!P && s === 'routes') return { theme: 'paper', place: 'low', width: STEER_LYRIC_W };
     return { theme: 'paper', place: P ? 0.86 : 'low' };
   },
 };

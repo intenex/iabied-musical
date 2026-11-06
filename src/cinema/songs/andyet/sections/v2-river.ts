@@ -43,9 +43,21 @@ const DAM_H = 0.55;
 const RIVER_W = 0.42;
 /** how brightly the human's brain lights while it works out the dam (× the sketch's progress; low, so the hair still reads as hair) */
 const HUMAN_THINK = 0.3;
+/**
+ * the tape and the thought cloud share the top of the frame (sweep 8: the cloud hid half of INSTRUCTIONS: BUILT IN, 96.0-100):
+ * the tape's far end rises `tapeRise` rad about the helix's top, its stamp sits at `stampU` of its length, and the cloud
+ * hangs at `at` (`atP` and `scaleP` in 9:16, whose lens looks along the tape), so the stamp stands clear above and beside the cloud.
+ */
+const TAPE_CLEAR = { tapeRise: 0.1, stampU: 0.84, at: [0.5, 0.47, 0.42] as const, atP: [0.458, 0.47, 0.436] as const, scaleP: 0.78 };
+/** the dam's abutments, the paper-model hills, are this much broader (at 1 they stood like tiered cakes, not terrain) */
+const HILL_WIDE = 1.35;
+/** the LEARNED stamp lies inside the cloud (it ran off its lower edge): its width (m) and its centre (× the cloud's height, from the middle) */
+const LEARNED_ON = { w: 0.15, y: -0.17, tilt: -0.07 };
 
 export interface RiverPose {
   t: number;
+  /** the 9:16 frame (the cloud's place) */
+  portrait?: boolean;
   /** the beaver's stick flies onto its dam 0..1 */
   stick: number;
   /** the beaver nods as it lays the stick (impulse 0..1) */
@@ -308,7 +320,7 @@ export function buildRiver(): River {
   const TAPE_L = 0.7, TAPE_W = 0.086;
   const tapeG = new THREE.Group();
   tapeG.position.set(HELIX_AT.x, HX_FOOT + HX_H + 0.01, HELIX_AT.z);
-  tapeG.rotation.set(-0.32, 0.12, 0.02);
+  tapeG.rotation.set(-0.32, 0.12, 0.02 + TAPE_CLEAR.tapeRise);
   near.add(tapeG);
   const tapeMat = new THREE.MeshStandardMaterial({ map: tapeTexture(V2.beaver.tapeTitle, V2.beaver.steps), roughness: 0.8, side: THREE.DoubleSide });
   tapeMat.onBeforeCompile = (sh) => {
@@ -334,7 +346,7 @@ export function buildRiver(): River {
     new THREE.PlaneGeometry(stampW, stampW * (360 / 1024)),
     new THREE.MeshStandardMaterial({ map: stampTexture(V2.beaver.stamp), transparent: true, roughness: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, side: THREE.DoubleSide }),
   );
-  const STAMP_U = 0.885;
+  const STAMP_U = TAPE_CLEAR.stampU;
   stamp.position.set(TAPE_L * STAMP_U, -0.03 * STAMP_U * STAMP_U, 0.009);
   stamp.rotation.z = 0.06;
   tapeG.add(stamp);
@@ -351,7 +363,7 @@ export function buildRiver(): River {
   // the thought cloud: paper, with the dam sketch drawn on stroke by stroke
   const TT = thoughtTextures(V2.human.notes);
   const cardG = new THREE.Group();
-  cardG.position.set(0.47, 0.47, 0.42);
+  cardG.position.set(...TAPE_CLEAR.at);
   cardG.rotation.set(-0.1, 0.18, 0.02);
   near.add(cardG);
   const CW = 0.27, CH = CW / TT.aspect;
@@ -371,11 +383,11 @@ export function buildRiver(): River {
   sketch.position.z = 0.001;
   cardG.add(sketch);
   const learned = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.17, 0.17 * (360 / 1024)),
+    new THREE.PlaneGeometry(LEARNED_ON.w, LEARNED_ON.w * (360 / 1024)),
     new THREE.MeshStandardMaterial({ map: stampTexture(V2.human.stamp, C.pencil), transparent: true, roughness: 0.7, depthWrite: false }),
   );
-  learned.position.set(0.02, -CH * 0.3, 0.003);
-  learned.rotation.z = -0.07;
+  learned.position.set(0, CH * LEARNED_ON.y, 0.003);
+  learned.rotation.z = LEARNED_ON.tilt;
   cardG.add(learned);
   const bubbles: THREE.Mesh[] = [];
   const bubMat = ivoryMat(0xefe7d6, 0.8);
@@ -435,7 +447,7 @@ export function buildRiver(): River {
   for (const sgn of [-1, 1]) {
     const a = (3 * Math.PI) / 2 + sgn * 0.5;
     const ex = center.x + Math.sin(a) * (RD + T0 * 0.5), ez = Math.cos(a) * (RD + T0 * 0.5);
-    damG.add(hill(ex + 0.02, ez + sgn * 0.13, sgn > 0 ? 0.15 : 0.19, 8, DAM_H / 7.6, sgn * 2.3 + 1));
+    damG.add(hill(ex + 0.02, ez + sgn * 0.13, (sgn > 0 ? 0.15 : 0.19) * HILL_WIDE, 8, DAM_H / 7.6, sgn * 2.3 + 1));
   }
   // the reservoir: a block of water behind the arch, its right edge follows the dam
   const shape = new THREE.Shape();
@@ -626,6 +638,8 @@ export function buildRiver(): River {
   const tmp = new THREE.Vector3();
   const pose = (p: RiverPose) => {
     near.visible = p.near;
+    const cloudAt = p.portrait ? TAPE_CLEAR.atP : TAPE_CLEAR.at;
+    cardG.position.set(cloudAt[0], cloudAt[1], cloudAt[2]);
     works.visible = p.works;
     // beaver: idle breathing, a nod as it lays the stick
     beaver.update({ time: p.t, glow: 0 });
@@ -676,7 +690,7 @@ export function buildRiver(): River {
     root.updateMatrixWorld(true);
     const headL = root.worldToLocal(head.clone());
     const pop = p.card;
-    cardG.scale.setScalar(Math.max(0.001, pop));
+    cardG.scale.setScalar(Math.max(0.001, pop * (p.portrait ? TAPE_CLEAR.scaleP : 1)));
     cardG.visible = pop > 0.001;
     sketchMat.uniforms.uP.value = p.sketch;
     learned.visible = p.learned > 0.001;

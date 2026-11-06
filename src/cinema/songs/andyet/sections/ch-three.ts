@@ -63,6 +63,8 @@ const LYRIC_W_L = 0.66;
  * word the lead's line is gone and the chatbot line fully drawn either way, so switching it off changes nothing.
  */
 const CARDS_CLEAR_TO = 'chatbot' as const;
+/** 9:16's cards shot: the choir's lines sit this high on the dark board under the cards (low, they lay across the near tiles and their numbers) */
+const CARDS_LYRIC_P = 0.715;
 const LEAD_LOOK = { font: 'serif', theme: 'night' } as const;
 const CHOIR_LOOK = { font: 'display', theme: 'blue' } as const;
 /** the human slaps land this long before their word ends (on the stressed syllable) */
@@ -96,6 +98,13 @@ const BLUE = { hover: 0.26, rise: 0.4, wind: 0.22, drop: 0.08, hold: 0.12, lift:
 /** the blue stamp is on screen from BLUE_IN before its hit to BLUE_OUT after */
 const BLUE_IN = 0.6;
 const BLUE_OUT = 0.62;
+/**
+ * the blue stamp hangs from four ruled tethers out of the AI piece (sweep 8: it was held by a ghostly mitten of light
+ * threads, but this player has no hands: "no claws, no shell, no body, just a brain"; the great stamp hangs the same way):
+ * they shoot out `dur` s from the stamp's arrival and draw back `back` s as it leaves; the points round its handle are
+ * `hs` (m at stamp scale 1) apart; it fades `fade` s at each end instead of popping
+ */
+const BLUE_TETHER = { dur: 0.16, back: 0.22, hs: 0.07, width: 1.6, fade: 0.1 };
 /** the great stamp: high above NOW when the held chord starts; it touches LAND_BEFORE_END s before the cut */
 const GREAT = { startY: 2.6, landBeforeEnd: 2.3, scale: 1.8, liftAfter: 0.35, liftDur: 0.9, /** the camera frames this point, this far in front of NOW (our side) */ ahead: 0.6, /** the stamp (and the blue AND YET it presses) lands this much further toward us than the framed point, so its block comes down in front of the AI's cube instead of over it (sweep 7: at 0.6 the descending block swallowed the cube, 165-171 s) */ clear: 0.25, /** and this far to the side away from the cube (screen right; m) */ side: 0.15, /** 9:16's low camera looks across the board, so the descending block still crossed the cube at 0.15 (168.3-168.8): portrait lands it further right */ sideP: 0.3 };
 /** the push-in on the forecasts card starts this long after the third "And" (so its back can be read) */
@@ -187,6 +196,8 @@ export interface Ch3 {
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** the AI's ruled light: in 'last' the great stamp hangs from four tethers from the player's brain (no arm; docs/progress/02-and-yet-r2.md item 10) */
 let ruled: RuledLight | null = null;
+/** the blue stamp in play this sub-frame: its handle and its beat (set by blueStamp, drawn with the ruled light) */
+let blueHold: { grip: THREE.Vector3; t0: number; release: number } | null = null;
 
 export function setup3(ctx: SectionCtx, rig: ChorusRig): Ch3 {
   const T = times3(ctx);
@@ -295,7 +306,7 @@ function humanSlap(C: Ch3, k: 'chatbot' | 'hands' | 'decades', t: number, d: Dea
   }
 }
 
-/** the blue light stamp at a card, held by the player's arm of light */
+/** the blue light stamp at a card, hanging from the AI piece's tethers (BLUE_TETHER) */
 function blueStamp(C: Ch3, at: THREE.Vector3, tHit: number, t: number) {
   const rig = C.rig;
   const st = rig.lstamp!;
@@ -305,11 +316,13 @@ function blueStamp(C: Ch3, at: THREE.Vector3, tHit: number, t: number) {
   st.group.scale.setScalar(SCALE.stamp);
   // yaw PA: the arm of threads leaves to the side, the AND YET on the block faces the player's side (the camera)
   const enter = 1 - smooth(seg(t, tHit - BLUE_IN, tHit - BLUE_IN + 0.25));
-  st.set({ pos: { x: at.x, y: at.y + sl.height + 0.5 * enter, z: at.z }, yaw: PA, tiltX: sl.tiltX, squash: sl.squash, time: t, glow: 0.6 + 1.6 * sl.kick, opacity: onScreen ? 1 : 0 });
-  // in the close-ups the stamp is held by a hand of light threads (the player's arm stays at rest)
-  rig.lightHand!.group.visible = true;
-  rig.lightHand!.set({ pose: HAND_POSES.grip, time: t, glow: 0.4 });
-  return { sl, grip: st.group.position.clone().add(V(0, 0.62 * SCALE.stamp, 0)) };
+  // ... and it rises away the same way it came, fading, as its tethers draw it back
+  const leave = smooth(seg(t, tHit + BLUE_OUT - 0.25, tHit + BLUE_OUT));
+  const fade = onScreen ? seg(t, tHit - BLUE_IN, tHit - BLUE_IN + BLUE_TETHER.fade) * (1 - seg(t, tHit + BLUE_OUT - BLUE_TETHER.fade, tHit + BLUE_OUT)) : 0;
+  st.set({ pos: { x: at.x, y: at.y + sl.height + 0.5 * (enter + leave), z: at.z }, yaw: PA, tiltX: sl.tiltX, squash: sl.squash, time: t, glow: 0.6 + 1.6 * sl.kick, opacity: fade });
+  const grip = st.group.position.clone().add(V(0, 0.62 * SCALE.stamp, 0));
+  blueHold = onScreen ? { grip, t0: tHit - BLUE_IN, release: tHit + BLUE_OUT - BLUE_TETHER.back } : null;
+  return { sl, grip };
 }
 
 export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
@@ -484,6 +497,13 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     (lp.group.parent ?? ctx.group).add(ruled.group);
   }
   ruled.begin();
+  if (blueHold && (sp.id === 'cards' || sp.id === 'forecast')) {
+    const hs = BLUE_TETHER.hs * SCALE.stamp;
+    const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => blueHold!.grip.clone().add(V(x * hs, 0, z * hs)));
+    const from = rig.pieces.get('ai')!.anchor('brain');
+    tethers(ruled, from, pts, { t, t0: blueHold.t0, dur: BLUE_TETHER.dur, release: blueHold.release, back: BLUE_TETHER.back, width: BLUE_TETHER.width });
+  }
+  blueHold = null;
   if (lpArm) {
     const hs = 0.07 * GREAT.scale; // the four tether points round the stamp's handle
     const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => lpArm!.target.clone().add(V(x * hs, 0, z * hs)));
@@ -540,7 +560,9 @@ export function lyrics3(ctx: SectionCtx, C: Ch3, t: number): LyricLook {
   const voices = { lead: LEAD_LOOK, choir: CHOIR_LOOK };
   // the bridge's last line is held into the swap: the first line here waits for it to rise clear (in 9:16 both wrap to two lines)
   if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', ...LEAD_LOOK, voices, clearFirst: true, width };
-  if (sp.id === 'cards' && t < C.T[CARDS_CLEAR_TO]) return { place: 'low', ...CHOIR_LOOK, voices, clearFirst: true, width };
+  const cardsPlace = ctx.cin.portrait ? CARDS_LYRIC_P : 'low';
+  if (sp.id === 'cards' && t < C.T[CARDS_CLEAR_TO]) return { place: cardsPlace, ...CHOIR_LOOK, voices, clearFirst: true, width };
+  if (sp.id === 'cards') return { place: cardsPlace, ...CHOIR_LOOK, voices, width };
   if (sp.id === 'last') return { place: ctx.cin.portrait ? 0.82 : 'low', ...CHOIR_LOOK, voices, width };
   return { place: 'low', ...CHOIR_LOOK, voices, width };
 }

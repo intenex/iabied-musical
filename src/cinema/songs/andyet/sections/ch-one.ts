@@ -52,6 +52,10 @@ const CUT_LEAD = 0.08;
  * rising "Tamed" line over the run's smeared board, and neither read. Both words are times in ch-times.ts (times1).
  */
 const RUN_CLEAR = { from: 'done', to: 'moon' } as const;
+/** the clock's small labels (its title, the steps, EACH STEP FASTER): type size and the steps' row height (13 px was too small on a phone) */
+const CLOCK_LABEL = { px: 18, row: 25 };
+/** 9:16's Moon shot: the line sits this high (fraction of the frame), on the dark board above the near tile (white on the pale tile read at 2:1) */
+const MOON_LYRIC_P = 0.655;
 /** a card starts flipping this long before its word (so it's face-over on the word) */
 const FLIP_LEAD = 0.1;
 /** the scorpion card pops over this long after the second slam */
@@ -471,7 +475,7 @@ export function hud1(ctx: SectionCtx, C: Ch1, t: number) {
     c.save();
     c.globalAlpha = a;
     c.textAlign = 'right';
-    mono(c, 13, 500);
+    mono(c, CLOCK_LABEL.px, 500);
     c.fillStyle = HUD.dim;
     c.fillText(CHORUS.clock.title, x, y);
     const moonNow = run.i >= SQ.moon - 0.02;
@@ -481,15 +485,15 @@ export function hud1(ctx: SectionCtx, C: Ch1, t: number) {
     c.fillText(yrs, x, y + 52);
     // the step names, each lighting as the piece reaches it
     const marks = [SQ.fire, SQ.farms, SQ.iron, SQ.moon];
-    mono(c, 13, 500);
+    mono(c, CLOCK_LABEL.px, 500);
     CHORUS.clock.steps.forEach((s, k) => {
       const on = run.i >= marks[k] - 0.05;
       c.fillStyle = on ? HUD.blue : HUD.faint;
-      c.fillText(s, x, y + 86 + k * 20);
+      c.fillText(s, x, y + 86 + k * CLOCK_LABEL.row);
     });
     if (run.i > SQ.farms) {
       c.fillStyle = HUD.dim;
-      c.fillText(CHORUS.clock.faster, x, y + 86 + 4 * 20 + 8);
+      c.fillText(CHORUS.clock.faster, x, y + 86 + 4 * CLOCK_LABEL.row + 8);
     }
     c.restore();
   }
@@ -506,9 +510,11 @@ export function lyrics1(ctx: SectionCtx, C: Ch1, t: number): LyricLook {
   const sp = spanAt(C, t);
   const pulse = ctx.clock.audio.kickP(t, 0.12);
   const width = ctx.cin.portrait ? CH12_LYRIC_W.portrait : CH12_LYRIC_W.landscape;
-  const clearFirst = t >= C.T[RUN_CLEAR.from] && t < C.T[RUN_CLEAR.to];
+  // (and from the second AND YET: "Tamed..." arrives while "...AND YET!" is still up, and its blurred arrival lay across "NO CLAWS" for a few frames, 72.9-73.1)
+  const clearFirst = (t >= C.T[RUN_CLEAR.from] && t < C.T[RUN_CLEAR.to]) || (t >= C.T.ay2 && t < C.T.fire);
   if (sp.id === 'row') return { place: ctx.cin.portrait ? 0.78 : 'low', pulse, width };
   if (sp.id === 'tail') return { place: 'low', pulse: pulse * 0.6, width };
+  if (sp.id === 'moon' && ctx.cin.portrait) return { place: MOON_LYRIC_P, pulse, width, clearFirst };
   return { place: 'low', pulse, width, clearFirst };
 }
 

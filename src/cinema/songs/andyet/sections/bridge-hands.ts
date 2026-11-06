@@ -270,7 +270,12 @@ export class Sketch {
     sc.textAlign = 'center';
     sc.textBaseline = 'middle';
     const [l1, l2] = BRIDGE.hands.sign;
-    sc.font = '800 132px "Big Shoulders Display"';
+    // (fit to the board, for any language)
+    let signPx = 132;
+    do {
+      sc.font = `800 ${signPx}px "Big Shoulders Display"`;
+      signPx -= 2;
+    } while (signPx > 40 && Math.max(sc.measureText(l1).width, sc.measureText(l2).width) > 920);
     sc.fillText(l1, 512, 140);
     sc.fillText(l2, 512, 290);
     const stex = new THREE.CanvasTexture(scv);
@@ -281,8 +286,9 @@ export class Sketch {
     // painted on both faces, so it reads from either side of the table
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.164, 0.012), [dark, dark, dark, dark, face, back]);
     plate.position.y = 0.3;
-    const stick = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.32, 0.016), dark);
-    stick.position.y = 0.11;
+    // the stick stops at the board's lower edge (it ran up through the board and out of its face, across the A and R of ARE)
+    const stick = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.27, 0.016), dark);
+    stick.position.y = 0.085;
     this.sign.add(plate, stick);
     this.group.add(this.sign);
   }

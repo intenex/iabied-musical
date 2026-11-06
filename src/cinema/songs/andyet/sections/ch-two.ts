@@ -255,6 +255,8 @@ export function lyrics2(ctx: SectionCtx, C: Ch2, t: number): LyricLook {
   const pulse = ctx.clock.audio.kickP(t, 0.12);
   // (one width through the whole chorus: no line re-wraps at a cut; see CH12_LYRIC_W in ch-rig.ts)
   const width = ctx.cin.portrait ? CH12_LYRIC_W.portrait : CH12_LYRIC_W.landscape;
-  if (sp.id === 'board') return { place: ctx.cin.portrait ? 0.8 : 'low', pulse, width };
-  return { place: 'low', pulse, width };
+  // ("Tamed..." waits for "...AND YET!" to rise clear, as in ch1: its blurred arrival lay across "NO CLAWS", 116.2-116.5)
+  const clearFirst = t >= C.T.ay2 && t < C.T.fire;
+  if (sp.id === 'board') return { place: ctx.cin.portrait ? 0.8 : 'low', pulse, width, clearFirst };
+  return { place: 'low', pulse, width, clearFirst };
 }

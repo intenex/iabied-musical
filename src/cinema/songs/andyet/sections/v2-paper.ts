@@ -277,6 +277,7 @@ export function stampTexture(lines: string[], color = C.ink, w = 1024, h = 360) 
  * dashed dam sketch whose red channel is each stroke's draw order (0..1) and
  * alpha its coverage, so the shader can draw it on stroke by stroke.
  */
+const SKETCH_UP = 60;
 export function thoughtTextures(notes: { sticks: string; mud: string; water: string; q: string }) {
   const W = 1024, H = 768;
   const cloud = (c: CanvasRenderingContext2D) => {
@@ -313,6 +314,8 @@ export function thoughtTextures(notes: { sticks: string; mud: string; water: str
     H,
     (c) => {
       c.clearRect(0, 0, W, H);
+      // the sketch rides SKETCH_UP higher, so the LEARNED stamp can lie inside the cloud under it
+      c.translate(0, -SKETCH_UP);
       const strokes: (() => void)[] = [];
       const ord = (k: number, n: number) => `rgb(${Math.round((k / n) * 255)},0,0)`;
       c.lineCap = 'round';
@@ -375,7 +378,7 @@ export function thoughtTextures(notes: { sticks: string; mud: string; water: str
       });
       strokes.push(() => {
         font(c, 'mono', 38, 600);
-        c.fillText(notes.mud, 760, 520);
+        c.fillText(notes.mud, 775, 478);
       });
       strokes.push(() => {
         font(c, 'serifI', 64, 500);
@@ -514,8 +517,9 @@ export function tileTexture(word: string, sub: string[], icon: 'predict' | 'stee
     c.textAlign = 'center';
     fitText(c, word, 'display', 250, W - 160);
     c.fillText(word, W / 2, 500);
-    c.fillStyle = C.inkSoft;
-    font(c, 'serifI', 50, 500);
+    // the plain-words definition is the point of the tile (it read at 1.8:1 in soft ink): full ink, a touch larger
+    c.fillStyle = C.ink;
+    font(c, 'serifI', 54, 500);
     sub.forEach((l, i) => c.fillText(l, W / 2, 578 + i * 58));
   });
 }
@@ -843,6 +847,8 @@ function drawIcon(c: CanvasRenderingContext2D, icon: DomainIcon) {
   }
 }
 /** a medallion face: engraved ring, icon, label; and its emissive twin (icon lines only, white on black) */
+/** a two-line medallion's block: the icon's height at its 0.5 scale, the gap under it, and the ring's inner radius less a margin (canvas px) */
+const MED_ICON_H = 96, MED_GAP = 16, MED_RING = 206;
 export function medallionTextures(icon: DomainIcon, label: string, warm = false) {
   const S = 512;
   const face = (c: CanvasRenderingContext2D, glow: boolean) => {
@@ -870,7 +876,24 @@ export function medallionTextures(icon: DomainIcon, label: string, warm = false)
       lines = [words.slice(0, half).join(' '), words.slice(half).join(' ')];
       px = Math.min(...lines.map((l) => fitText(c, l, 'display', 132, 380)));
     }
-    const iconY = lines.length > 1 ? -128 : -88;
+    // two lines: the icon, the gap and both rows are centred as one block, and each row fits the ring's chord at its own
+    // height (PLANTS and A MAZE ran to the ring; MICE IN and ONE touched the icon)
+    let twoY: number[] | null = null;
+    let iconY = lines.length > 1 ? -128 : -88;
+    if (lines.length > 1) {
+      for (; px > 60; px -= 2) {
+        const capH = px * 0.72, lh = px * 0.92;
+        const total = MED_ICON_H + MED_GAP + capH + lh;
+        const y1 = -total / 2 + MED_ICON_H + MED_GAP + capH, y2 = y1 + lh;
+        font(c, 'display', px);
+        const chord = (y: number) => 2 * Math.sqrt(Math.max(0, MED_RING * MED_RING - y * y));
+        if (c.measureText(lines[0]).width <= chord(y1 - capH) && c.measureText(lines[1]).width <= chord(y2)) {
+          twoY = [y1, y2];
+          iconY = -total / 2 + MED_ICON_H / 2;
+          break;
+        }
+      }
+    }
     c.save();
     c.translate(0, iconY);
     c.scale(0.5, 0.5);
@@ -884,7 +907,7 @@ export function medallionTextures(icon: DomainIcon, label: string, warm = false)
     font(c, 'display', px);
     const lh = px * 0.92;
     const y0 = lines.length > 1 ? 30 : 60 + px * 0.32;
-    lines.forEach((l, i) => c.fillText(l, 0, y0 + i * lh));
+    lines.forEach((l, i) => c.fillText(l, 0, twoY ? twoY[i] : y0 + i * lh));
     c.restore();
   };
   return { map: canvasTex(S, S, (c) => face(c, false)), glow: canvasTex(S, S, (c) => face(c, true)) };
