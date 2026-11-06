@@ -1,3 +1,4 @@
+import { xrayCanvas } from './br-xray.ts';
 import { earth, MAP_W, MAP_H } from '../../../heroes/planet.ts';
 import { fitText, drawFitted, fitWidth, type FitBox, type FitOptions } from '../../../kit/fit.ts';
 import { MN } from '../palette.ts';
@@ -958,6 +959,8 @@ function drawHealth(c: CanvasRenderingContext2D, W: number, H: number, t: number
 }
 
 // ---------------------------------------------------------------- S7 SCAN: a month later, the report, the footnote
+/** the X-ray's pixels per UI point */
+const XRAY_PPT = 3;
 export const SCAN = { card: { x: 16, y: 210, w: SCREEN_W - 32, h: 470 }, thumb: { x: 32, y: 282, w: 128, h: 240 } };
 /** the scan card's footnote (UI points from the card's left and bottom edges): its inset, baseline, type size, and the
  *  short rule above it (its height above the bottom, its width) */
@@ -1026,12 +1029,15 @@ function drawScan(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
     txt(c, BR_SCAN.later, { x: -72, y: -16, w: 144, h: 32 }, 'scan-later', { weight: 700, maxSize: 15, minSize: 8, maxLines: 1 });
     c.restore();
   }
-  // the quiet scan: a body outline with one mark per kind (no gore)
+  // the quiet scan: an X-ray (br-xray.ts, computed once) with one mark per kind (no gore)
   const Th = SCAN.thumb;
-  c.fillStyle = tone('#07090C');
+  c.save();
   rr(c, Th.x, Th.y, Th.w, Th.h, 12);
-  c.fill();
-  bodyOutline(c, Th.x + Th.w / 2, Th.y + 14, Th.h - 28);
+  c.clip();
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(xrayCanvas(Th.w * XRAY_PPT, Th.h * XRAY_PPT, 14 * XRAY_PPT, ((Th.h - 28) / 10) * XRAY_PPT), Th.x, Th.y, Th.w, Th.h);
+  c.restore();
   const markT = (i: number) => T.twelve + (i / 11) * (T.cancerEnd - T.twelve);
   const tickT = (j: number) => T.cancerEnd + 0.05 + (j / 7) * (T.month - T.cancerEnd - 0.1);
   MARKS.forEach(([mx, my], i) => {
@@ -1041,7 +1047,12 @@ function drawScan(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
     const Y = Th.y + my * Th.h;
     const j = TREATABLE.indexOf(i);
     const ok = j >= 0 ? seg(t, tickT(j), tickT(j) + 0.12) : 0;
-    c.strokeStyle = tone(ok > 0.5 ? '#9A9AA2' : '#F2F2F5', a);
+    // a dark ground under each ring, so it reads over the bright film
+    c.fillStyle = `rgba(6,8,12,${0.62 * a})`;
+    c.beginPath();
+    c.arc(X, Y, 6.8, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = tone(ok > 0.5 ? '#B4B4BC' : '#FFFFFF', a);
     c.lineWidth = 1.6;
     c.beginPath();
     c.arc(X, Y, 5.5, 0, Math.PI * 2);
@@ -1091,55 +1102,6 @@ function drawScan(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
 }
 
 /** a quiet anatomical outline, front view (a figure on a scan; no detail) */
-function bodyOutline(c: CanvasRenderingContext2D, cx: number, top: number, h: number) {
-  const s = h / 10;
-  c.save();
-  c.strokeStyle = tone('#C9D2DA', 0.55);
-  c.fillStyle = tone('#C9D2DA', 0.06);
-  c.lineWidth = 1.2;
-  c.beginPath();
-  // head and neck
-  c.ellipse(cx, top + s * 0.75, s * 0.62, s * 0.78, 0, 0, Math.PI * 2);
-  c.moveTo(cx - s * 0.28, top + s * 1.48);
-  c.lineTo(cx - s * 0.3, top + s * 1.85);
-  c.moveTo(cx + s * 0.28, top + s * 1.48);
-  c.lineTo(cx + s * 0.3, top + s * 1.85);
-  // shoulders, arms, torso, legs
-  c.moveTo(cx - s * 0.3, top + s * 1.85);
-  c.quadraticCurveTo(cx - s * 1.5, top + s * 1.9, cx - s * 1.55, top + s * 2.6);
-  c.lineTo(cx - s * 1.75, top + s * 5.2);
-  c.lineTo(cx - s * 1.45, top + s * 5.25);
-  c.lineTo(cx - s * 1.15, top + s * 3.1);
-  c.lineTo(cx - s * 1.0, top + s * 5.0);
-  c.lineTo(cx - s * 0.95, top + s * 9.7);
-  c.lineTo(cx - s * 0.3, top + s * 9.7);
-  c.lineTo(cx - s * 0.1, top + s * 5.6);
-  c.lineTo(cx + s * 0.1, top + s * 5.6);
-  c.lineTo(cx + s * 0.3, top + s * 9.7);
-  c.lineTo(cx + s * 0.95, top + s * 9.7);
-  c.lineTo(cx + s * 1.0, top + s * 5.0);
-  c.lineTo(cx + s * 1.15, top + s * 3.1);
-  c.lineTo(cx + s * 1.45, top + s * 5.25);
-  c.lineTo(cx + s * 1.75, top + s * 5.2);
-  c.lineTo(cx + s * 1.55, top + s * 2.6);
-  c.quadraticCurveTo(cx + s * 1.5, top + s * 1.9, cx + s * 0.3, top + s * 1.85);
-  c.fill();
-  c.stroke();
-  // a faint spine and ribs, as a scan shows them
-  c.strokeStyle = tone('#C9D2DA', 0.16);
-  c.beginPath();
-  c.moveTo(cx, top + s * 1.9);
-  c.lineTo(cx, top + s * 5.4);
-  for (let k = 0; k < 5; k++) {
-    const y = top + s * (2.3 + k * 0.45);
-    c.moveTo(cx - s * 0.1, y);
-    c.quadraticCurveTo(cx - s * 0.8, y - s * 0.1, cx - s * 0.95, y + s * 0.35);
-    c.moveTo(cx + s * 0.1, y);
-    c.quadraticCurveTo(cx + s * 0.8, y - s * 0.1, cx + s * 0.95, y + s * 0.35);
-  }
-  c.stroke();
-  c.restore();
-}
 
 // ---------------------------------------------------------------- S10 CONTACTS: one in ten fading
 export const CONTACTS = { cols: 5, x0: 20, y0: 196, cw: 70, ch: 96, r: 26 };
