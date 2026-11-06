@@ -962,7 +962,7 @@ export class AnatomyFigure {
       contour: 0.0025,
       shadows: false,
     });
-    this.tag.root.position.set((fx1 + 10 - J.neck[0]) * SIG.CM, (fy1 - 20 - J.neck[1]) * SIG.CM, 0.022);
+    this.tag.root.position.set((fx1 + 13.5 - J.neck[0]) * SIG.CM, (fy1 - 20 - J.neck[1]) * SIG.CM, 0.022);
     this.parts.head.add(this.tag.root);
     // the held stone (a river stone of grey basalt, codex-drawn), in the front of the near fist
     const so: THREE.Vector2[] = [];

@@ -63,6 +63,8 @@ const FOLD_LEAD = 0.15;
 const FOLD_CONS = { flare: 0.25, far: 0 };
 /** C: the 16:9 read-along's anchor (block bottom as a fraction of the height, centre x): lower and right of his
  *  reaching hand (sweep 7: at 'low' (0.86) and x 0.68 "Are" touched his fingertips) */
+/** K's read-along in 16:9: the top band of night sky (fraction of the height) */
+const SCOFF_SKY = 0.15;
 const C_LYRIC = { place: 0.94, x: 0.7 };
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
@@ -462,8 +464,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
     if (s === 'C') return { ...VOICES, place: P ? 0.86 : C_LYRIC.place, x: P ? 0.5 : C_LYRIC.x, width: P ? undefined : 0.5 };
+    // his whole scoff in the sky band (16:9 too: low, it ran over the brazier's phone and across his own legs);
     // 9:16: the tall frame's lower half is the bright paper sea; the words sit in the dark sky band instead
-    if (s === 'K') return { ...VOICES, place: P ? PORTRAIT_SKY : 'low', x: P ? 0.5 : 0.42 };
+    if (s === 'K') return { ...VOICES, place: P ? PORTRAIT_SKY : SCOFF_SKY, x: P ? 0.5 : 0.42 };
     return { ...VOICES, place: P ? PORTRAIT_SKY : 'low' };
   },
 };
