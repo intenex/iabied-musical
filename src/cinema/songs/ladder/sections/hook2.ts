@@ -69,7 +69,7 @@ const FIFTY_LEAD = 0.14;
 const REDLINE_STEP = 0.22;
 /** R9's lens (16:9, sweep 8): nearer the first `??` than it was, looking along the row (ladder-local to tower 2's `??`),
  *  the line receding to the right. x, y, z the lens; ax, az the aim */
-const REDLINE = { x: -12.6, y: 5.7, z: 9.6, ax: 7.6, az: 2.2, fov: 19 };
+const REDLINE = { x: -12.6, y: 5.7, z: 9.6, ax: 2.8, az: 2.2, fov: 21 };
 /** R9: each `??` further along the row keeps this much more of the blackout's gain, so the far ones read as red lights */
 const REDLINE_GAIN = 1.3;
 /** grade: hotter than hook 1 (the chant climbs in pitch) */

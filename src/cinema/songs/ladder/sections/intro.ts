@@ -104,6 +104,8 @@ const WORK_LAMP = { at: new THREE.Vector3(2.45, 1.1, 1.45), pat: new THREE.Vecto
  *  into a thinner cloud, their windows lit in irregular rows and glowing through it, water tanks, bulkheads and masts
  *  on their roofs, red obstruction lights breathing slowly; 0 = the night's default */
 const SKYLINE = 1;
+/** S6: the climber's dark cut-out appears this long before he strikes on "dollars." (it stood in front of rung 1's tag) */
+const CLIMBER_LEAD = 0.1;
 /** S3 ("on a ladder in the dark"): someone already up there, an unlit figure on the hero ladder at this rung, black against
  *  the lit lid (sweep 8: the tilt climbed an empty ladder) */
 const UP_THERE = { rung: 8 };
@@ -363,7 +365,7 @@ const section: CinemaSection = {
     // the climber: lights on "dollars.", steps onto rung 1 on the drum fill
     const c = climbAt(ft, [T.fill], { from: 0, first: 'L', rest: 'stand', settle: Infinity });
     climber.update(ctx.cin, sub.t, { ft, pose: c.pose, motion: c.motion, ladder: ladders[HERO], rung: c.rung, strikeAt: T.dollars });
-    climber.group.visible = shot === 6;
+    climber.group.visible = shot === 6 && ft >= T.dollars - CLIMBER_LEAD;
     upThere.update(ctx.cin, sub.t, { ft, pose: 'stop', ladder: ladders[HERO], rung: UP_THERE.rung, level: 0 });
     upThere.group.visible = shot === 3;
     if (shot === 6) checkClimber('intro/climber', sub.t, climber, ladders[HERO], c.rung);

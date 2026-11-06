@@ -35,7 +35,7 @@ export const DOOR = {
   /** the NOTICE plate: centre (x, y) on the wall, size (m) */
   plate: { x: 1.95, y: 1.72, w: 1.25, h: 0.86 },
   /** the door lantern's light on the enamel (NIGHT light power) */
-  lantern: 26,
+  lantern: 40,
   /** the rider plate (the maker's mark: the title lines) under it */
   rider: { y: 0.98, w: 1.25, h: 0.46 },
 };
@@ -189,6 +189,8 @@ export { HERO, STREET };
  * the lit floor pairs (8F, 5F, 2F) and the end card.
  */
 export const DESCENT = {
+  /** 16:9: the holds' aim raised this much (m) so the windows sit in the middle of the frame */
+  liftLand: 0.5,
   /** eye height above a floor while holding on it (m): above the window head, looking down into the rooms */
   eye: 2.45,
   /** where the camera looks while holding: height above the floor and depth into the room (m) */
@@ -254,7 +256,8 @@ export function codaCam(T: ETimes, t: number, portrait: boolean, ft = t) {
     const y = fy(f) + 0.09 - 0.18 * u;
     const z = d0 + (d1 - d0) * u;
     const x = D.pairX - 0.06 + 0.12 * u;
-    const ly = fy(f) - D.eye + D.look.y + 0.05 - 0.17 * u;
+    // (16:9, sweep 8: the two windows sat at the top of the frame over a band of black wall: `liftLand` centres them)
+    const ly = fy(f) - D.eye + D.look.y + (portrait ? 0 : D.liftLand) + 0.05 - 0.17 * u;
     return { pos: V(x, y, z), tgt: V(x, ly, D.look.z), fov: fv, focus: Math.max(1, z + 1.4) };
   }
   // the door and the end card, held still to the last frame (a 10 cm push)
