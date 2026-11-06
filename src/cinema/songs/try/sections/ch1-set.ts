@@ -52,6 +52,8 @@ export interface SetCfg {
   layout?: ZineLayout;
   /** each stamp's place on the sheet [x, z, turn] (m from its centre), so no stamp prints over a word or another stamp */
   slots?: [number, number, number][];
+  /** towers of copies round the pile: desk x, z, turn, sheets (0.55 mm each) */
+  towers?: { x: number; z: number; rot: number; n: number }[];
 }
 
 /** where things sit on the desk (named so a shot can find them) */
@@ -244,6 +246,15 @@ export class ChorusSet {
     S.pile.group.position.copy(PLACE.pile);
     S.pile.group.rotation.y = Math.PI / 2;
     R.add(S.pile.group);
+    // the rest of the test copies: towers of them round the pile, on the BEFORE side (sweep 8, lens 8: "COPIES: ∞" was a
+    // few sheets on a dark desk)
+    for (const [i, T] of (cfg.towers ?? []).entries()) {
+      const tw = await CopyPile.create(cin, { max: T.n, art: S.zineCanvas, seed: cfg.seed + 7 + i });
+      tw.group.position.set(T.x, 0, T.z);
+      tw.group.rotation.y = T.rot;
+      tw.update({ count: T.n });
+      R.add(tw.group);
+    }
 
     // the TRIES counters (A's heroes/ft-gap.ts): the left rolls every beat (the section schedules it), the right never moves
     S.counterL = new FtCounter({ digits: 6, plate: SHARED.tries.left, start: 0 });

@@ -1,6 +1,6 @@
 import type { SectionCtx } from '../../../song.ts';
 import { chorusSection } from './ch1-shots.ts';
-import { CH1_LEFT_BASE, PAGE_PX } from './ch1.ts';
+import { CH1_LEFT_BASE, PAGE_PX, TOWERS_CH1 } from './ch1.ts';
 import type { ZineMarks } from '../../../heroes/ft-chorus.ts';
 import { CH2 } from '../copy.ts';
 import { v2PageArt } from './v2-pages.ts';
@@ -22,7 +22,7 @@ import { v2PageArt } from './v2-pages.ts';
 
 // ---------------------------------------------------------------- tweakables (ch2)
 /** copies on the pile when ch2 starts (ch1 left ~110), and the copier's speed (sheets per beat) */
-const PILE_BASE = 160;
+const PILE_BASE = 190;
 const COPIES_PER_BEAT = 1;
 /** the one NOBODY stamp's width (m), and its place on the sheet [x, z, turn]: the band below the page */
 const STAMPS = [0.13];
@@ -51,5 +51,7 @@ export default chorusSection({
   stamps: STAMPS,
   slots: SLOTS,
   layout: LAYOUT,
+  // the towers have grown since ch1
+  towers: TOWERS_CH1.map((T) => ({ ...T, n: Math.round(T.n * 1.5) })),
   caps: { tape: CH2.tapeCap, pile: CH2.pileCap },
 });

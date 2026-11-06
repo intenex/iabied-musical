@@ -107,6 +107,8 @@ export const GROW_TAIL = 0.5;
 const TANGLE_BLOOM = 0.22;
 /** how far the lamp dims so the tangle's blue light reads */
 const TANGLE_DIM = 0.78;
+/** how high its head starts and ends (cm): above the frame, so it doesn't appear and vanish in mid-air */
+const ZERO_HOVER = 24;
 /** S8: the red 0.000% stamp (page cm) on "knows" */
 export const ZERO = { x: -7.0, y: -7.9, w: 9.6, h: 1.9, rot: -0.04 };
 /** S2–S5's patch close: a low raking macro on the embroidery (the lens's tilt off straight down, drifting tilt →
@@ -351,7 +353,7 @@ export function v2PageMarks(page: FtPage, T: V2Times) {
   page.ink([circ(EARTH.r), blob(-0.55, 0.45, 0.6, 0.75, 1), blob(0.6, -0.35, 0.55, 0.65, 3), blob(0.25, 0.95, 0.3, 0.22, 5)], { t0: -20, t1: -19, weight: 0.045, color: 'blue' });
   page.ink(V2.viking.earth, { x: EARTH.x, y: EARTH.y - EARTH.r - 0.75, size: 0.42, align: 'center', t0: -20, t1: -19, color: 'blue' });
   v2Bolt(page, T);
-  const zero = page.stamp(V2.stamp.grown, { ...ZERO, t: T.knows, tool: true, seed: 77, hover: 6 });
+  const zero = page.stamp(V2.stamp.grown, { ...ZERO, t: T.knows, tool: true, seed: 77, hover: ZERO_HOVER });
   page.skip(3); // a cut slip's and label's slots: the marks after them keep their layering and jitter
   return { zero };
 }

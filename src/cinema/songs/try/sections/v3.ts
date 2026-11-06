@@ -199,6 +199,8 @@ const CRASH_STAMPS = [
   { x: -8.4, y: -11.8, rot: 0.14 },
   { x: -11.6, y: -12.4, rot: -0.2 },
 ];
+/** how high FOUND's head starts and ends (cm): above the frame */
+const FOUND_HOVER = 22;
 const FOUND_STAMP = { x: -4.1, y: -7.75, w: 4.6, h: 1.3, rot: 0.04 };
 /** the low raking key across the type (warm, from the left, casting real shadows); a soft fill on the odometer's face */
 const RAKE = { pos: [-44, 9, 9], aim: [-6, -1, 0], color: 0xffe4c4, intensity: 6500 };
@@ -458,7 +460,7 @@ const section: CinemaSection = {
     const crashT = [T.never, T.stumble, T.on, T.it, T.blind];
     CRASH_STAMPS.forEach((c, i) => stamps.push(page.stamp(V3.crash, { x: c.x, y: c.y, w: 3.6, h: 1.25, rot: c.rot, t: crashT[i], seed: 31 + i })));
     // (the stamp pad's deep blue: the AI's light blue read 2:1 on the paper)
-    stamps.push(page.stamp(V3.found, { ...FOUND_STAMP, t: T.find, tool: true, color: 'blue', seed: 41 }));
+    stamps.push(page.stamp(V3.found, { ...FOUND_STAMP, t: T.find, tool: true, color: 'blue', seed: 41, hover: FOUND_HOVER }));
 
     // ------------------------------------------------ the odometer (on the desk, left of the pad)
     const odo = new Odometer({ plaque: [V3.odometer.head, `${V3.odometer.one} ${SHARED.overflow.odds}`, `(${V3.odometer.plain})`], strip: [V3.odometer.guess, V3.odometer.maker], id: 'try/v3/odo' });

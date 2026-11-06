@@ -72,7 +72,9 @@ const HANDOFF_LEAD = 0.12;
 const S3_CREEP = 0.08;
 /** S4: the desk (a slow truck from x0 to x1 between the cuts on "want" and "other"); height, distance, look height;
  *  the close on each copier's display (lcd offset from it, fov) */
-const S4_CAM = { l: { x0: -0.95, x1: -0.4, y: 0.85, z: 0.72, ty: 0.06, tz: -0.12, fov: 42, lcd: V(-0.02, 0.16, 0.2), lcdFov: 30 }, p: { x0: -1.05, x1: -0.5, y: 1.0, z: 0.9, ty: 0.06, tz: -0.12, fov: 60, lcd: V(-0.02, 0.2, 0.26), lcdFov: 44 } };
+const S4_CAM = { l: { x0: -1.02, x1: -0.5, y: 0.62, z: 1.02, ty: 0.1, tz: -0.04, fov: 40, lcd: V(-0.02, 0.16, 0.2), lcdFov: 30 }, p: { x0: -1.12, x1: -0.62, y: 0.86, z: 1.22, ty: 0.12, tz: 0.04, fov: 56, lcd: V(-0.02, 0.2, 0.26), lcdFov: 44 } };
+/** S4's desk shot: less bloom (the copier's white shell hazed the frame); the displays' closes keep theirs */
+const S4_DESK_BLOOM = 0.16;
 /** S4: the cuts land this long before "want" and "other"; each display close creeps in by S4_CREEP */
 const S4_CUT_LEAD = 0.06;
 const S4_CREEP = 0.06;
@@ -136,9 +138,10 @@ export interface ChorusCfg {
   copiesPerBeat: number;
   /** NOBODY stamp widths (m), one per tag */
   stamps: number[];
-  /** each stamp's place on the sheet, and the page's (ch1-set.ts) */
+  /** each stamp's place on the sheet, the page's, the towers of copies (ch1-set.ts) */
   slots?: [number, number, number][];
   layout?: ZineLayout;
+  towers?: { x: number; z: number; rot: number; n: number }[];
   /** the typed captions (copy.ts) */
   caps: { tape: string; pile: string; nobody?: string };
   /** the next section: once it has cut in, this chorus's last line (still finishing) prints light */
@@ -153,7 +156,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
   function setup(ctx: SectionCtx) {
     return (async () => {
       const pageArt = cfg.page ? await cfg.page(ctx) : undefined;
-      const S = await ChorusSet.create(ctx.cin, { seed: cfg.seed, cards: cfg.cards, pageArt, marks: cfg.marks, pileBase: cfg.pileBase, stamps: cfg.stamps, slots: cfg.slots, layout: cfg.layout });
+      const S = await ChorusSet.create(ctx.cin, { seed: cfg.seed, cards: cfg.cards, pageArt, marks: cfg.marks, pileBase: cfg.pileBase, stamps: cfg.stamps, slots: cfg.slots, layout: cfg.layout, towers: cfg.towers });
       ctx.group.add(S.root);
       const leftBase = typeof cfg.leftBase === 'function' ? cfg.leftBase(ctx) : cfg.leftBase;
       const T = chorusTimes(ctx, cfg.id);
@@ -282,6 +285,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
         pos = V(x, C.y, C.z);
         tgt = V(x + 0.06, C.ty, C.tz);
         fov = C.fov;
+        G.bloom = S4_DESK_BLOOM;
       }
       cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.003 });
     } else if (shot === 'S5') {

@@ -34,8 +34,14 @@ import type { ZineMarks } from '../../../heroes/ft-chorus.ts';
 /** the left TRIES counter at ch1's downbeat (v1 spun it to 4,000) */
 export const CH1_LEFT_BASE = 4012;
 /** copies already on the pile when ch1 starts, and how fast the copier spits (sheets per beat) */
-const PILE_BASE = 30;
+const PILE_BASE = 110;
 const COPIES_PER_BEAT = 1;
+/** the towers of earlier copies round the pile (desk x, z, turn, sheets): all the tests you want, on the BEFORE side */
+export const TOWERS_CH1 = [
+  { x: -1.08, z: 0.28, rot: 1.75, n: 240 },
+  { x: -1.42, z: 0.34, rot: 1.4, n: 150 },
+  { x: -0.86, z: 0.5, rot: 1.62, n: 90 },
+];
 /** NOBODY stamp widths (m) on the zine page, one per tag: each bigger */
 const STAMPS = [0.072, 0.082, 0.105];
 /** where each lands on the sheet [x, z, turn] (m from its centre; the band below the page, LAYOUT.bottom down to the sheet's
@@ -63,6 +69,7 @@ export default chorusSection({
   stamps: STAMPS,
   slots: SLOTS,
   layout: LAYOUT,
+  towers: TOWERS_CH1,
   caps: { tape: CH1.tapeCap, pile: CH1.pileCap, nobody: CH1.nobodyCap },
   // the cut into space: the last tag finishes in light type over the stars
   next: 'v2',

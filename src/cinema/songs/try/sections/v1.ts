@@ -73,7 +73,7 @@ const SLIP3 = { x: 7.0, y: -9.9, w: 12.6, h: 1.35, rot: 0.012 };
 /** seconds before a lyric word a paper object starts falling (it lands ON the word) */
 const LAND = 0.0;
 /** how high the wooden stamp hovers before and after each slam (cm; low keeps it out of the low shots) */
-const STAMP_HOVER = 6;
+const STAMP_HOVER = 14;
 /** the loop's three stamps come down from, and go back up to, above S3's low frame (the tool shows only from just before
  *  its drop to the top of its lift: at 6 cm it appeared and vanished in mid-air in front of the book) */
 const LOOP_HOVER = 22;

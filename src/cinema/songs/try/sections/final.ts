@@ -121,6 +121,8 @@ const SPIN_IN = 0.15;
 const SPIN_STOP = 0.55;
 /** F8/END: the pad, top-down (page cm): the region framed, from → to */
 const END_CAM = { l: { a: { cx: 0, cy: -0.6, w: 58, h: 33 }, b: { cx: 0, cy: -1.0, w: 55, h: 31.5 } }, p: { a: { cx: 0, cy: 0, w: 30, h: 44 }, b: { cx: 0, cy: 0, w: 28, h: 41 } } };
+/** F8: how high the last stamp's head starts and ends (cm): above END's wide frame */
+const LAST_STAMP_HOVER = 34;
 /** F8/END: the page is the brightest thing in the frame: little bloom, so its type keeps its black */
 const END_BLOOM = 0.05;
 /** F7: the counters under the lamp (at 4 the white plates and their bloom washed out TRIES) */
@@ -213,7 +215,7 @@ const section: CinemaSection = {
     // overlap (kit/lyrics.ts holds the last line ~2.2 s after its last word)
     const lastWord = (T.tags[1]?.t1 ?? T.end);
     endSlips(page, tEnd, Math.max(tEnd + 0.55, lastWord + LAST_LINE_CLEAR));
-    const lastStamp = page.stamp(CHORUS_KIT.stamp, { x: 7.4, y: 5.4, w: 11, h: 3.8, t: T.tags[1]?.nobody ?? T.end, rot: 0.08, tool: true, seed: 41 });
+    const lastStamp = page.stamp(CHORUS_KIT.stamp, { x: 7.4, y: 5.4, w: 11, h: 3.8, t: T.tags[1]?.nobody ?? T.end, rot: 0.08, tool: true, seed: 41, hover: LAST_STAMP_HOVER });
     const aiKeys = (['l3', 'want', 'counts', 'other', 'side', 'ft'] as const).map((k) => ({ t: (T as unknown as Record<string, number>)[k], v: AI_X[ctx.cin.portrait ? 'p' : 'l'][k] }));
     const aiZ = AI_Z.map(([x, z]) => ({ t: x, v: z }));
     const aiY = AI_Y[ctx.cin.portrait ? 'p' : 'l'].map(([x, y]) => ({ t: x, v: y }));
