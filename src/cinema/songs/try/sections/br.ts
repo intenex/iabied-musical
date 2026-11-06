@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, hit, noise1, lerp } from '../../../kit/anim.ts';
 import { curveV3, type KeyV3 } from '../../../kit/motion.ts';
-import { SPACE, VOICES } from '../look.ts';
+import { VERSE } from '../look.ts';
 import { BR } from '../copy.ts';
 import { brTimes, type BrTimes } from './e-time.ts';
 import { BrWorld, SET } from './br-world.ts';
@@ -52,6 +52,8 @@ const FLOOD_LAG = 0.06;
 const FLOOD_DONE = 0.25;
 /** S5 (9:16): the THEN · No. 15 slate's height (frame fraction): between the counters and the read-along (higher up, the camera's pull-back carries BEFORE | AFTER behind it) */
 const NEXT15_Y_P = 0.69;
+/** 9:16: the alchemist's BEFORE | AFTER fades in over this long before "space" */
+const SIGN_IN = 0.3;
 /** S3: the cut up and back to the whole lock lands this long before "locksmith" */
 const LOCK_CUT = 0.25;
 /** cameras per shot, set-local (16:9 l / 9:16 p): a slow push from a → b */
@@ -64,7 +66,8 @@ const CAM = {
   // S3 is close on the body and the rule tags while the pins are picked (a → b), then cuts up and back on
   // "locksmith" to show the shackle spring (c, aimed at tgtC)
   S3: {
-    l: { a: V(1.05, -0.12, 3.0), b: V(1.05, -0.15, 2.8), tgt: V(1.05, -0.2, 0), fov: 34, c: V(0.95, 0.55, 5.4), tgtC: V(0.97, 0.46, 0) },
+    // (a: low enough that the rule tags and their PICKED stand clear above the read-along's slip)
+    l: { a: V(1.05, -0.24, 3.0), b: V(1.05, -0.27, 2.8), tgt: V(1.05, -0.32, 0), fov: 34, c: V(0.95, 0.55, 5.4), tgtC: V(0.97, 0.46, 0) },
     p: { a: V(1.12, -0.2, 3.6), b: V(1.12, -0.22, 3.35), tgt: V(1.12, -0.28, 0), fov: 46, c: V(1.12, 0.5, 6.4), tgtC: V(1.12, 0.4, 0) },
   },
   S4: { l: { a: V(0.3, 0.3, 3.1), b: V(0.75, 0.15, 1.9), tgt: V(1.15, 0.0, -0.2), fov: 34 }, p: { a: V(0.55, 0.35, 4.0), b: V(0.9, 0.2, 2.6), tgt: V(1.15, 0.05, -0.2), fov: 50 } },
@@ -73,11 +76,12 @@ const CAM = {
 const S5_KEYS = {
   l: [
     // (16:9: far enough out that the robe's hem and the reactor's foot end above the read-along)
-    { at: 'b5', p: V(1.5, 0.7, 6.0), tgt: V(1.2, 0.2, 0), fov: 32 },
-    { at: 'building', p: V(1.5, 0.65, 6.3), tgt: V(1.4, 0.15, -0.1), fov: 32 },
-    { at: 'reactor2', p: V(1.6, 0.6, 6.6), tgt: V(1.55, 0.06, -0.2), fov: 34 },
+    // (and the line well inside the frame: the caption card lay over the sign's BEFORE)
+    { at: 'b5', p: V(1.0, 0.7, 6.0), tgt: V(0.7, 0.2, 0), fov: 32 },
+    { at: 'building', p: V(0.9, 0.65, 6.3), tgt: V(0.8, 0.15, -0.1), fov: 32 },
+    { at: 'reactor2', p: V(0.95, 0.6, 6.6), tgt: V(0.9, 0.06, -0.2), fov: 34 },
     { at: 'space', p: V(1.0, 0.45, 7.4), tgt: V(1.0, 0.1, -0.2), fov: 36 },
-    { at: 'first', p: V(0.25, 0.28, 5.2), tgt: V(0.4, 0.2, 0.4), fov: 38 },
+    { at: 'first', p: V(0.25, 0.38, 5.2), tgt: V(0.4, 0.3, 0.4), fov: 38 },
     { at: 'alone', p: V(0.7, 0.2, 6.2), tgt: V(0.7, -0.15, 0), fov: 40 },
     { at: 'b5End', p: V(0.85, 0.6, 10.5), tgt: V(0.9, 0.05, 0), fov: 40 },
   ],
@@ -151,6 +155,11 @@ const section: CinemaSection = {
     const G = cin.grade;
     W.root.visible = shot !== 'S6';
     F.group.visible = shot === 'S6';
+    // (9:16: the sign would show as fragments past the curses card and the frame's edge: "ER", "FTER"; it comes in with
+    // the wide on "space")
+    W.signAlpha('lock', P === 'p' ? 0 : 1);
+    W.signAlpha('grown', P === 'p' ? 0 : 1);
+    W.signAlpha('alch', P === 'p' ? smooth(seg(t, T.space - SIGN_IN, T.space)) : 1);
     if (shot === 'S6') {
       F.update(cin, t, sub.frameT);
       return;
@@ -219,7 +228,7 @@ const section: CinemaSection = {
     }
     if (shot === 'S5') {
       const a = smooth(seg(t, T.alchemists + 0.1, T.alchemists + 0.4));
-      printCaption(cin, BR.alchCap, { id: 'try/br/alch-cap', a, x: cin.portrait ? 0.5 : 0.165, y: cin.portrait ? 0.11 : 0.18, w: cin.portrait ? 0.88 : 0.235, lines: cin.portrait ? 5 : 4 });
+      printCaption(cin, BR.alchCap, { id: 'try/br/alch-cap', a, x: cin.portrait ? 0.5 : 0.135, y: cin.portrait ? 0.11 : 0.19, w: cin.portrait ? 0.88 : 0.205, lines: 5 });
       const a2 = smooth(seg(t, T.first, T.first + 0.3));
       slate(cin, BR.next15.kicker, BR.next15.title, { id: 'try/br/next15', a: a2, sign: 'mercury', x: cin.portrait ? 0.5 : 0.2, y: cin.portrait ? NEXT15_Y_P : 0.34 });
     }
@@ -229,8 +238,9 @@ const section: CinemaSection = {
     const s = ST.get(ctx);
     const shot = s ? shotAt(s.T, t) : 'S1';
     const pl = LYRIC_PLACE[shot][ctx.cin.portrait ? 'p' : 'l'];
-    if (shot === 'S6') return { ...VOICES, place: pl, scale: ctx.cin.portrait ? 1.25 : 1.1 };
-    return { ...SPACE, place: pl, scale: ctx.cin.portrait ? 1.25 : 1.1 };
+    // on the slip, the flood too (sweep 8: free light type went grey on the tangle's white branches and the robe, ink on
+    // the flood lost its words on the red)
+    return { ...VERSE, place: pl, scale: ctx.cin.portrait ? 1.25 : 1.1 };
   },
 
   shutter: 0.45,

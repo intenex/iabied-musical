@@ -4,7 +4,7 @@ import { fitText, drawFitted } from '../../../kit/fit.ts';
 import {
   chorusReady, Copier, ZineSheet, RansomWord, Stamper, StampMark, CassetteDeck, CopyPile,
   notebookArt, zineArt, xerox, contactShadow,
-  type ZineMarks,
+  type ZineMarks, type ZineLayout,
 } from '../../../heroes/ft-chorus.ts';
 import { FtPage } from '../../../heroes/ft-page.ts';
 import { FtCounter } from '../../../heroes/ft-gap.ts';
@@ -30,7 +30,10 @@ import { SHARED, CHORUS_KIT } from '../copy.ts';
 /** the ransom hook's letter height (m), 16:9 / 9:16: smaller in 9:16 so FIRST TRY! fits the tall frame's width (at
  *  0.034 the F was cut at the left edge and the ! lost off the right in all three hook shots: ch1 37.5-39.3, ch2
  *  83.9-85.3, the final's F2 150.8-152.7) */
-const HOOK_H = { l: 0.034, p: 0.03 };
+const HOOK_H = { l: 0.0255, p: 0.0255 };
+/** where the hook's row sits on the sheet (fraction of its height from the top): in the band the paste-up keeps clear
+ *  (ZineLayout.top); sweep 8: it lay across the page's counters and BEFORE | AFTER */
+export const HOOK_V = 0.118;
 
 export interface SetCfg {
   /** seed for the zine's xerox and the ransom cuts (ch1 1, ch2 2) */
@@ -45,6 +48,12 @@ export interface SetCfg {
   pileBase: number;
   /** how many NOBODY stamps (one per tag) and their widths (m) */
   stamps: number[];
+  /** the page's place on the sheet: clear bands for the hook and the stamps */
+  layout?: ZineLayout;
+  /** each stamp's place on the sheet [x, z, turn] (m from its centre), so no stamp prints over a word or another stamp */
+  slots?: [number, number, number][];
+  /** towers of copies round the pile: desk x, z, turn, sheets (0.55 mm each) */
+  towers?: { x: number; z: number; rot: number; n: number }[];
 }
 
 /** where things sit on the desk (named so a shot can find them) */
@@ -69,6 +78,13 @@ export const PLACE = {
 const CM = 0.01;
 /** the TRIES counters on the desk are drawn this much bigger than on the page, so they read at desk distance */
 const COUNTER_SCALE = 2.2;
+/** the lamp's place: over the desk, or (the zine's shots: S2, S5, F2, F6) a pool over the zine, its edge falling off evenly
+ *  on the desk round it (sweep 8: the sheet lay at the lamp's far edge, black on its right, lit wood and the pad's blank
+ *  page bright on its left) */
+export const LAMP_DESK = { pos: new THREE.Vector3(-1.0, 1.5, 0.15), aim: new THREE.Vector3(-0.3, 0, 0.1), angle: 0.95, penumbra: 0.6 };
+export const LAMP_ZINE = { pos: new THREE.Vector3(0.28, 1.0, 0.42), aim: new THREE.Vector3(0.3, 0, 0.3), angle: 0.3, penumbra: 0.8, intensity: 1.35, deskTint: '#D6DCDD' };
+/** the zine lies nearly square to the lens in its shots, so its rows read level */
+export const ZINE_TURN = -0.015;
 
 // ---------------------------------------------------------------- the set
 export class ChorusSet {
@@ -96,6 +112,8 @@ export class ChorusSet {
   rim!: THREE.DirectionalLight;
   pageArt!: HTMLCanvasElement;
   zineCanvas!: HTMLCanvasElement;
+  /** the zine sheet's height (m): the page's shape, A4 without a page */
+  sheetH = 0.297;
   cfg!: SetCfg;
 
   static async create(cin: Cinema, cfg: SetCfg) {
@@ -149,7 +167,8 @@ export class ChorusSet {
     // page's shape (30 × 38 for the notebook page; A4 for the stand-in and E's poster)
     S.pageArt = cfg.pageArt ?? notebookArt({ seed: cfg.seed, cards: cfg.cards });
     const sheetH = cfg.pageArt ? (0.21 * cfg.pageArt.height) / cfg.pageArt.width : 0.297;
-    S.zineCanvas = zineArt(S.pageArt, { seed: cfg.seed, marks: cfg.marks });
+    S.sheetH = sheetH;
+    S.zineCanvas = zineArt(S.pageArt, { seed: cfg.seed, marks: cfg.marks, layout: cfg.layout });
     const echoCanvas = xerox(S.zineCanvas, { seed: cfg.seed + 9, gen: 2, surround: 0.03 });
 
     // the page on the left copier's glass, face down (S1's under-glass view)
@@ -182,7 +201,7 @@ export class ChorusSet {
     // (its lower-right corner lies flat: the echo copy lands over it, ch1-shots.ts)
     S.zine = await ZineSheet.create(cin, { art: S.zineCanvas, h: sheetH, flat: [1, 1] });
     S.zine.group.position.copy(PLACE.zine).setY(0.0008);
-    S.zine.group.rotation.y = -0.06;
+    S.zine.group.rotation.y = ZINE_TURN;
     R.add(S.zine.group);
     S.echoSheet = await ZineSheet.create(cin, { art: echoCanvas, h: sheetH });
     R.add(S.echoSheet.group);
@@ -196,24 +215,16 @@ export class ChorusSet {
     S.hook = await RansomWord.create(cin, CHORUS_KIT.hook, { height: cin.portrait ? HOOK_H.p : HOOK_H.l, seed: cfg.seed });
     S.hookFt = await RansomWord.create(cin, CHORUS_KIT.hook, { height: 0.03, seed: cfg.seed + 5 });
     S.zine.group.add(S.hook.group, S.hookFt.group);
-    S.hook.group.position.set(0, 0.0022, -0.06);
-    S.hook.group.rotation.y = 0.05;
+    // (above the sheet's curled corners, which came up through the F and the !)
+    S.hook.group.position.set(0, 0.0058, (HOOK_V - 0.5) * sheetH);
+    S.hook.group.rotation.y = 0;
     S.hookFt.group.position.set(0.02, 0.0024, 0.035);
     S.hookFt.group.rotation.y = -0.07;
 
-    // NOBODY stamps slammed diagonally across the right half of the zine page (the AFTER column), each bigger;
-    // the last one is so big it crosses the red line
-    // (the first lands below the marker scrawl, so it reads clean; every stamp is kept inside the sheet, STAMP_MARGIN
-    // from its edges: a stamp never inks the desk)
-    const STAMP_AT: [number, number, number][] = [[0.045, 0.078, 0.42], [0.036, 0.06, 0.22], [0.012, 0.036, 0.5]];
-    const STAMP_MARGIN = 0.008;
+    // the NOBODY stamps, each on its own place in the band the paste-up keeps clear at the sheet's foot (cfg.slots), so
+    // none prints over a word or another stamp; each bigger (their shape: the stamp canvas's 1024 x 360)
     for (let i = 0; i < cfg.stamps.length; i++) {
-      const [x0, z0, rot] = STAMP_AT[i % 3];
-      const sw = cfg.stamps[i], sh = (sw * 360) / 1024;
-      const ex = (sw / 2) * Math.abs(Math.cos(rot)) + (sh / 2) * Math.abs(Math.sin(rot)) + STAMP_MARGIN;
-      const ez = (sw / 2) * Math.abs(Math.sin(rot)) + (sh / 2) * Math.abs(Math.cos(rot)) + STAMP_MARGIN;
-      const x = Math.max(-0.105 + ex, Math.min(0.105 - ex, x0));
-      const z = Math.max(-0.1485 + ez, Math.min(0.1485 - ez, z0));
+      const [x, z, rot] = cfg.slots?.[i] ?? [0, 0.09, -0.03];
       const m = await StampMark.create(cin, CHORUS_KIT.stamp, { width: cfg.stamps[i], seed: cfg.seed * 10 + i, rot });
       m.mesh.position.set(x, 0.0019 + i * 0.0001, z);
       S.zine.group.add(m.mesh);
@@ -235,6 +246,15 @@ export class ChorusSet {
     S.pile.group.position.copy(PLACE.pile);
     S.pile.group.rotation.y = Math.PI / 2;
     R.add(S.pile.group);
+    // the rest of the test copies: towers of them round the pile, on the BEFORE side (sweep 8, lens 8: "COPIES: ∞" was a
+    // few sheets on a dark desk)
+    for (const [i, T] of (cfg.towers ?? []).entries()) {
+      const tw = await CopyPile.create(cin, { max: T.n, art: S.zineCanvas, seed: cfg.seed + 7 + i });
+      tw.group.position.set(T.x, 0, T.z);
+      tw.group.rotation.y = T.rot;
+      tw.update({ count: T.n });
+      R.add(tw.group);
+    }
 
     // the TRIES counters (A's heroes/ft-gap.ts): the left rolls every beat (the section schedules it), the right never moves
     S.counterL = new FtCounter({ digits: 6, plate: SHARED.tries.left, start: 0 });
@@ -265,8 +285,8 @@ export class ChorusSet {
 
     // light: the desk lamp (warm key, upper left), the copiers' cold fill, a cool rim from behind
     S.lamp = new THREE.SpotLight('#FFD8A8', 14, 6, 0.95, 0.6, 1.6);
-    S.lamp.position.set(-1.0, 1.5, 0.15);
-    S.lamp.target.position.set(-0.3, 0, 0.1);
+    S.lamp.position.copy(LAMP_DESK.pos);
+    S.lamp.target.position.copy(LAMP_DESK.aim);
     R.add(S.lamp, S.lamp.target);
     S.copierFill = new THREE.PointLight('#CFFFE6', 0.8, 3, 1.6);
     S.copierFill.position.set(-0.4, 0.7, 0.3);
@@ -286,9 +306,21 @@ export class ChorusSet {
     this.counterR.update(t);
   }
 
+  /** the lamp over the desk or (the zine's shots) over the zine */
+  lampAt(zine: boolean) {
+    const L = zine ? LAMP_ZINE : LAMP_DESK;
+    this.lamp.position.copy(L.pos);
+    this.lamp.target.position.copy(L.aim);
+    this.lamp.angle = L.angle;
+    this.lamp.penumbra = L.penumbra;
+    if (zine) this.lamp.intensity = LAMP_ZINE.intensity;
+    // under the copier-cold pool the walnut's falloff goes neutral (its red alone survived the grade: red sawteeth)
+    this.page.desk.material.color.set(zine ? LAMP_ZINE.deskTint : '#FFFFFF');
+  }
+
   /** a point on the zine page in world space (u, v in −0.5..0.5 across width and height) */
   zineWorld(u: number, v: number, y = 0, out = new THREE.Vector3()) {
     this.zine.group.updateWorldMatrix(true, false);
-    return this.zine.group.localToWorld(out.set(u * 0.21, y, v * 0.297));
+    return this.zine.group.localToWorld(out.set(u * 0.21, y, v * this.sheetH));
   }
 }

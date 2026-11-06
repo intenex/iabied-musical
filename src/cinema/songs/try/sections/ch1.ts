@@ -34,15 +34,27 @@ import type { ZineMarks } from '../../../heroes/ft-chorus.ts';
 /** the left TRIES counter at ch1's downbeat (v1 spun it to 4,000) */
 export const CH1_LEFT_BASE = 4012;
 /** copies already on the pile when ch1 starts, and how fast the copier spits (sheets per beat) */
-const PILE_BASE = 30;
+const PILE_BASE = 110;
 const COPIES_PER_BEAT = 1;
+/** the towers of earlier copies round the pile (desk x, z, turn, sheets): all the tests you want, on the BEFORE side */
+export const TOWERS_CH1 = [
+  { x: -1.08, z: 0.31, rot: 1.75, n: 240 },
+  { x: -1.42, z: 0.36, rot: 1.4, n: 150 },
+  { x: -0.84, z: 0.57, rot: 1.62, n: 90 },
+];
 /** NOBODY stamp widths (m) on the zine page, one per tag: each bigger */
-const STAMPS = [0.1, 0.13, 0.18];
+const STAMPS = [0.072, 0.082, 0.105];
+/** where each lands on the sheet [x, z, turn] (m from its centre; the band below the page, LAYOUT.bottom down to the sheet's
+ *  foot): two side by side, the third, biggest, under them. Sweep 8 (the user: "a lot of the wording overlaps itself with
+ *  later stamps"): they lay across each other, ONE SHOT. NO REDOS. and the page */
+const SLOTS: [number, number, number][] = [[-0.047, 0.0675, -0.05], [0.047, 0.0675, 0.04], [0, 0.1015, -0.025]];
+/** the page's place on the sheet: the hook's band above it, the stamps' below (ft-chorus.ts ZineLayout; `crop`: the page's blank foot goes) */
+const LAYOUT = { top: 0.185, bottom: 0.69, crop: 0.84 };
 /** the page under the glass, scanned at this many px per page cm (sharper type survives the toner) */
 export const PAGE_PX = 56;
-/** the zine's red marker on the PRE page (sheet fractions): a ring round the slip (TESTS CAN'T SETTLE…; the hook
+/** the zine's red marker on the PRE page (page fractions): a ring round the whole slip (it cut through the slip's words) (TESTS CAN'T SETTLE…; the hook
  *  covers the counters), AFTER underlined, the scrawl in the blank below the arrow (the first NOBODY lands below it) */
-const MARKS = { ring: [0.73, 0.402, 0.2, 0.045], under: [0.525, 0.625, 0.185], scrawl: [0.76, 0.6] } as ZineMarks;
+const MARKS = { ring: [0.74, 0.386, 0.25, 0.062], under: [0.525, 0.625, 0.185], scrawl: [0.76, 0.6] } as ZineMarks;
 // shared camera constants and lyric places: ch1-shots.ts
 
 export default chorusSection({
@@ -55,6 +67,9 @@ export default chorusSection({
   pileBase: PILE_BASE,
   copiesPerBeat: COPIES_PER_BEAT,
   stamps: STAMPS,
+  slots: SLOTS,
+  layout: LAYOUT,
+  towers: TOWERS_CH1,
   caps: { tape: CH1.tapeCap, pile: CH1.pileCap, nobody: CH1.nobodyCap },
   // the cut into space: the last tag finishes in light type over the stars
   next: 'v2',

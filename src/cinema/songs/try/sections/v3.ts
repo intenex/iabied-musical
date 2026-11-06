@@ -6,7 +6,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { VERSE, VERSE_DARK } from '../look.ts';
 import { SHARED, V3 } from '../copy.ts';
 import { FT } from '../palette.ts';
-import { FtPage, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, h2, type Stamp } from '../../../heroes/ft-page.ts';
+import { FtPage, letterStrokes, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, h2, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { slipDraw, glowSprite, glowMaterial, hazeTexture } from './a-art.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -146,7 +146,11 @@ const S7_P = { a: { x: -8.6, y: -10.0, w: 13.4 }, b: { x: -8.4, y: -10.3, w: 12.
 const ESCAPE_END: [number, number] = [-0.22, -11.7];
 /** the typed slips: S1 (right of the line, cleared before the rule trays land), S4, S6 */
 const SLIP1 = { x: 7.0, y: -2.6, w: 12.0, h: 2.3, rot: -0.012 };
+/** 9:16: S1b's narrow frame cut SLIP1 off at the right edge (sweep 8), so there it lies below NEXT, gone before the CRASH stamps land there */
+const SLIP1_P = { x: -7.3, y: -9.9, w: 11.6, h: 2.3, rot: -0.012 };
 const SLIP4 = { x: 7.0, y: -15.2, w: 12.0, h: 2.3, rot: 0.01 };
+/** 16:9: S4a's frame, its foot above the read-along (at SLIP4's y the read-along covered it) */
+const SLIP4_L = { x: 7.4, y: -12.6, w: 12.0, h: 2.3, rot: 0.01 };
 /** (sweep 7 window 8: its left end 1 cm further from the red line, x 7.7 → 8.2 and w 13.4 → 12.4, so its corner tape no
  *  longer reaches over the line into S8's closes; the right end stays at 14.4, inside the page's edge) */
 const SLIP6 = { x: 8.2, y: -11.5, w: 12.4, h: 2.4, rot: -0.008, inset: 0.08 };
@@ -171,15 +175,34 @@ const S6C_HP = 21;
 /** the share of a slip's width kept clear of type at each end, so the corner tape never covers a letter */
 const SLIP_INSET = 0.1;
 /** stamps */
-const HIJACK_STAMP = { x: -4.0, y: -6.4, w: 4.2, h: 1.25, rot: -0.07 };
+/** the spill row's label, right of the NEXT box (cm from its right end, from its row; `rows` breaks it by measure) */
+const SPILL_LABEL = {
+  dx: 0.35,
+  dy: 0.14,
+  pitch: 0.4,
+  size: 0.27,
+  rows(text: string, room: number) {
+    const out: string[] = [];
+    for (const w of text.split(' ')) {
+      const next = out.length ? `${out[out.length - 1]} ${w}` : w;
+      if (out.length && letterStrokes(next, this.size).width <= room) out[out.length - 1] = next;
+      else out.push(w);
+    }
+    return out;
+  },
+};
+const HIJACK_STAMP = { x: -4.7, y: -7.75, w: 4.2, h: 1.25, rot: -0.05 };
+// (two loose columns, each stamp clear of the others: their boxes printed across each other)
 const CRASH_STAMPS = [
-  { x: -11.2, y: -8.9, rot: -0.12 },
-  { x: -8.0, y: -9.7, rot: 0.08 },
-  { x: -10.6, y: -10.8, rot: -0.03 },
-  { x: -8.4, y: -11.8, rot: 0.14 },
-  { x: -11.6, y: -12.4, rot: -0.2 },
+  { x: -11.4, y: -8.9, rot: -0.06 },
+  { x: -7.6, y: -9.3, rot: 0.05 },
+  { x: -11.0, y: -10.6, rot: -0.03 },
+  { x: -7.2, y: -11.1, rot: 0.07 },
+  { x: -11.3, y: -12.4, rot: -0.08 },
 ];
-const FOUND_STAMP = { x: -4.1, y: -6.4, w: 4.6, h: 1.3, rot: 0.05 };
+/** how high FOUND's head starts and ends (cm): above the frame */
+const FOUND_HOVER = 22;
+const FOUND_STAMP = { x: -4.7, y: -7.75, w: 4.6, h: 1.3, rot: 0.04 };
 /** the low raking key across the type (warm, from the left, casting real shadows); a soft fill on the odometer's face */
 const RAKE = { pos: [-44, 9, 9], aim: [-6, -1, 0], color: 0xffe4c4, intensity: 6500 };
 const ODO_FILL = { pos: [-18, -30, 10], color: 0xffe9d0, intensity: 900 };
@@ -189,6 +212,10 @@ const DIM_SEARCH = 0.3;
 const DIM_RULES = 0.62;
 /** the searcher: where it rises (right of the line) */
 const SEARCH_FROM = new THREE.Vector3(6.2, -9.2, 2.0);
+/** S4d: the page region framed on "find" (cm: its centre x, its width), from the wheels to the stamp */
+const S4D = { cx: -12.4, w: 25.5 };
+/** S4a in 16:9: the page region framed and the lens's direction: from low on the page across the line */
+const S4A_L = { cx: 3.6, cy: -7.6, w: 27, h: 12.5, dir: [-0.26, -0.78, 0.56] as [number, number, number] };
 /** while it rises (S4a) the searcher is this much bigger than the point it gathers into, and its light this strong */
 const RISE_SIZE = 2.2;
 const RISE_LIGHT = 60;
@@ -418,7 +445,9 @@ const section: CinemaSection = {
     page.ink(squareRow(16, TRAY.x - tray.gridW / 2, rowAy, P * 0.86, P), { t0: pre, t1: pre + 1, color: 'pencil', weight: 0.03 });
     page.ink(squareRow(HIJ, TRAY.x - tray.gridW / 2, rowBy, P * 0.86, P), { t0: pre, t1: pre + 1, weight: 0.035 });
     page.ink(rectStroke(TRAY.x - tray.gridW / 2 - 0.06, rowBy - P * 0.55, TRAY.x - tray.gridW / 2 + HIJ * P + 0.06, rowBy + P * 0.55), { t0: pre, t1: pre + 1, weight: 0.07 });
-    page.ink(V3.spillRow, { x: TRAY.x - tray.gridW / 2 + 0.05, y: rowAy - P * 0.5 - 0.36, size: 0.24, t0: pre, t1: pre + 1, color: 'pencil', weight: 0.03 });
+    // the spill row's label: right of the NEXT box, where the row of sorts in front of it can't stand over its words (it
+    // ran under the row, and only "…VER TOUCH" showed past NEXT's sorts; sweep 8), in rows that fit the room up to the tray's edge
+    SPILL_LABEL.rows(V3.spillRow, tray.gridW - HIJ * P - SPILL_LABEL.dx).forEach((row, i) => page.ink(row, { x: TRAY.x - tray.gridW / 2 + HIJ * P + SPILL_LABEL.dx, y: rowBy + SPILL_LABEL.dy - i * SPILL_LABEL.pitch, size: SPILL_LABEL.size, t0: pre, t1: pre + 1, color: 'pencil', weight: 0.03 }));
     page.ink(V3.next, { x: TRAY.x - tray.gridW / 2 + 0.05, y: rowBy - P * 0.55 - 0.42, size: 0.27, t0: pre, t1: pre + 1, weight: 0.04 });
     page.skip(4); // cut marks' slots (the spill's brace and count, the tray's dimension): the marks after them keep their layering and jitter
 
@@ -433,7 +462,8 @@ const section: CinemaSection = {
     stamps.push(page.stamp(V3.hijacked, { ...HIJACK_STAMP, t: T.hijack, seed: 21, until: T.l3 - 0.06 }));
     const crashT = [T.never, T.stumble, T.on, T.it, T.blind];
     CRASH_STAMPS.forEach((c, i) => stamps.push(page.stamp(V3.crash, { x: c.x, y: c.y, w: 3.6, h: 1.25, rot: c.rot, t: crashT[i], seed: 31 + i })));
-    stamps.push(page.stamp(V3.found, { ...FOUND_STAMP, t: T.find, tool: true, color: FT.machine, seed: 41 }));
+    // (the stamp pad's deep blue: the AI's light blue read 2:1 on the paper)
+    stamps.push(page.stamp(V3.found, { ...FOUND_STAMP, t: T.find, tool: true, color: 'blue', seed: 41, hover: FOUND_HOVER }));
 
     // ------------------------------------------------ the odometer (on the desk, left of the pad)
     const odo = new Odometer({ plaque: [V3.odometer.head, `${V3.odometer.one} ${SHARED.overflow.odds}`, `(${V3.odometer.plain})`], strip: [V3.odometer.guess, V3.odometer.maker], id: 'try/v3/odo' });
@@ -517,8 +547,9 @@ const section: CinemaSection = {
     sheet.add(aiLight);
 
     // ------------------------------------------------ the slips
-    page.paper(insetSlip(V3.slip1, 'try/v3/slip1'), { ...SLIP1, t: T.letters, until: T.l5 - 0.1, tape: 'corners', curl: 0.02, drop: 0.3 });
-    page.paper(insetSlip(V3.slip4, 'try/v3/slip4'), { ...SLIP4, t: T.l4 + 0.05, until: T.l5 + 0.5, tape: 'corners', curl: 0.02, drop: 0.3 });
+    const port = ctx.cin.portrait;
+    page.paper(insetSlip(V3.slip1, 'try/v3/slip1'), port ? { ...SLIP1_P, t: T.letters, until: T.l3 - 0.06, tape: 'corners', curl: 0.02, drop: 0.3 } : { ...SLIP1, t: T.letters, until: T.l5 - 0.1, tape: 'corners', curl: 0.02, drop: 0.3 });
+    page.paper(insetSlip(V3.slip4, 'try/v3/slip4'), { ...(port ? SLIP4 : SLIP4_L), t: T.l4 + 0.05, until: T.l5 + 0.5, tape: 'corners', curl: 0.02, drop: 0.3 });
     // (it drops from low: the S6c lens is close above it, and from 10 cm it swept past the lens as a smear)
     page.paper(insetSlip(V3.slip6, 'try/v3/slip6', SLIP6.inset), { ...SLIP6, t: T.looking + SLIP6_AFTER, tape: 'corners', curl: 0.02, drop: 0.3, height: SLIP6_DROP_H });
 
@@ -679,9 +710,10 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   if (sh === 'S4') {
     if (ft < T.searching - 0.04) {
       // from behind our login screen, across the line: the light rises on the far side (the slip lands)
-      // (9:16: from lower on the page, so the line runs up the frame and the slip's type reads level)
-      const a = P ? frame(cin, [6.0, -11.0, 1.2], 16, 12, [-0.3, -0.8, 0.52], { fovP: 48, low: L }) : frame(cin, [1.5, -7.6, 2.0], 24, 11, [-0.62, -0.62, 0.48], { fovL: 32, low: L });
-      const b = P ? frame(cin, [6.0, -10.8, 1.3], 15.4, 11.4, [-0.28, -0.8, 0.53], { fovP: 48, low: L }) : frame(cin, [1.8, -7.8, 2.2], 22, 10, [-0.6, -0.64, 0.48], { fovL: 32, low: L });
+      // (from low on the page, so the line runs up the frame and the slips' type reads level; sweep 8: 16:9 looked across
+      // from behind the tray, both slips running diagonally up the frame and the read-along over the CRASH stamps)
+      const a = P ? frame(cin, [6.0, -11.0, 1.2], 16, 12, [-0.3, -0.8, 0.52], { fovP: 48, low: L }) : frame(cin, [S4A_L.cx, S4A_L.cy, 1.4], S4A_L.w, S4A_L.h, S4A_L.dir, { fovL: 32, low: L });
+      const b = P ? frame(cin, [6.0, -10.8, 1.3], 15.4, 11.4, [-0.28, -0.8, 0.53], { fovP: 48, low: L }) : frame(cin, [S4A_L.cx, S4A_L.cy + 0.2, 1.5], S4A_L.w - 1.4, S4A_L.h - 0.7, S4A_L.dir, { fovL: 32, low: L });
       return { v: drift(a, b, T.l4, T.searching), ap: 0.07 };
     }
     if (ft < T.then - 0.04) {
@@ -693,8 +725,9 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
     // cut: the whole odometer; the wheels lock left to right under the light
     if (ft < T.find - 0.04) return { v: drift(odoWhole(0.2), odoWhole(1), T.then, T.find), ap: 0.07 };
     // FOUND: the locked number, NEXT blue again, the stamp
-    const a = frame(cin, [-15.0, -6.6, 0.8], 24, 9.5, [0.16, -0.84, 0.6], { fovL: 32, fovP: 50, low: L });
-    const b = frame(cin, [-14.4, -6.6, 0.8], 22.5, 9, [0.14, -0.84, 0.62], { fovL: 32, fovP: 50, low: L });
+    // (its right edge past the stamp: FOUND · FIRST TRY ran off the frame)
+    const a = frame(cin, [S4D.cx, -7.0, 0.8], S4D.w, 9.5, [0.16, -0.84, 0.6], { fovL: 32, fovP: 50, low: L });
+    const b = frame(cin, [S4D.cx + 0.4, -7.0, 0.8], S4D.w - 1.4, 9, [0.14, -0.84, 0.62], { fovL: 32, fovP: 50, low: L });
     return { v: drift(a, b, T.find - 0.04, T.l5), ap: 0.07 };
   }
   if (sh === 'S5') {

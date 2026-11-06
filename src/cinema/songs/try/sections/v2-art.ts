@@ -121,7 +121,7 @@ export interface ReportWords {
   cost: string;
 }
 /** the text zone on the back (card cm from the hinge side, from the top) */
-export const BACK = { x0: 0.45, x1: 6.55, rule: 1.12, pitch: 0.6 };
+export const BACK = { x0: 0.45, x1: 6.55, rule: 1.12, pitch: 0.5, size: 0.285 };
 
 /** the static base of a card back: stock, the red rule and blue lines, the typed report, the patch's stitch ring */
 export function cardBack(w: ReportWords, o: { seed: number; id: string; ring: { x: number; y: number; r: number }; threads: string[] }) {
@@ -176,11 +176,11 @@ export function cardBack(w: ReportWords, o: { seed: number; id: string; ring: { 
 
   // the typed report
   const line = (k: number) => BACK.rule + BACK.pitch * k - 0.08; // baseline row k (1 = first under the rule)
-  const box = (k: number, rows = 1) => ({ x: BACK.x0 * px, y: (line(k) - 0.46) * px, w: (BACK.x1 - BACK.x0) * px, h: (BACK.pitch * (rows - 1) + 0.5) * px });
+  const box = (k: number, rows = 1) => ({ x: BACK.x0 * px, y: (line(k) - BACK.pitch + 0.08) * px, w: (BACK.x1 - BACK.x0) * px, h: (BACK.pitch * rows) * px });
   const carbon = '#20232E';
   const red = '#B3171D';
   const ty = (text: string, b: { x: number; y: number; w: number; h: number }, id: string, color: string, o2: { align?: 'left' | 'right'; max?: number; lines?: number } = {}) => {
-    const r = fitText(c, text, b, { id: `${o.id}/${id}`, family: 'Martian Mono', weight: 450, maxSize: (o2.max ?? 0.34) * px, minSize: 12, tracking: 0.01, align: o2.align ?? 'left', valign: 'bottom', upper: true, lineHeight: BACK.pitch / (o2.max ?? 0.34), maxLines: o2.lines ?? 1, padding: 1 });
+    const r = fitText(c, text, b, { id: `${o.id}/${id}`, family: 'Martian Mono', weight: 450, maxSize: (o2.max ?? BACK.size) * px, minSize: 12, tracking: 0.01, align: o2.align ?? 'left', valign: 'bottom', upper: true, lineHeight: BACK.pitch / (o2.max ?? BACK.size), maxLines: o2.lines ?? 1, padding: 1 });
     typeInk(c, r, color, o.seed + id.length);
     return r;
   };
@@ -191,7 +191,7 @@ export function cardBack(w: ReportWords, o: { seed: number; id: string; ring: { 
   // the cause: red ribbon for its prefix, carbon for the rest, wrapped onto the ruled lines
   const pre = w.causePre ? w.causePre + ' ' : '';
   const full = pre + w.cause;
-  const rc = fitText(c, full, box(2, 3), { id: `${o.id}/cause`, family: 'Martian Mono', weight: 450, maxSize: 0.34 * px, minSize: 12, tracking: 0.01, align: 'left', valign: 'top', upper: true, lineHeight: BACK.pitch / 0.34, maxLines: 3, padding: 1 });
+  const rc = fitText(c, full, box(2, 3), { id: `${o.id}/cause`, family: 'Martian Mono', weight: 450, maxSize: BACK.size * px, minSize: 12, tracking: 0.01, align: 'left', valign: 'top', upper: true, lineHeight: BACK.pitch / BACK.size, maxLines: 3, padding: 1 });
   // snap the cause's lines onto the rules
   rc.lines.forEach((ln, i) => (ln.y = (line(2 + i) - 0.02) * px - rc.size * 0.15));
   typeInkSplit(c, rc, pre.length, red, carbon, o.seed + 3);
@@ -315,15 +315,16 @@ export const curvePts = (p0: [number, number], p1: [number, number], p2: [number
 export const wobble = (p: Pts, amt = 0.02, seed = 1): Pts => p.map(([x, y], i) => [x + (vnoise2(i * 0.3, seed, 3) - 0.5) * amt * 2, y + (vnoise2(i * 0.3, seed, 4) - 0.5) * amt * 2] as [number, number]);
 
 // ---------------------------------------------------------------- the LOST stamp
-/** the LOST stamp's art: the word big, the date small under it (black on clear; stampCanvas inks it) */
-export function lostArt(word: string, date: string, id: string) {
+/** the LOST stamp's art, one row inside its border: the word big at the left, the date beside it (black on clear;
+ *  stampCanvas inks it). w, h: the stamp's size (cm) */
+export function lostArt(word: string, date: string, id: string, w: number, h: number) {
   const px = 80;
-  const W = Math.round(6.2 * px), H = Math.round(2.6 * px);
+  const W = Math.round(w * px), H = Math.round(h * px);
   const [cv, c] = mkCanvas(W, H);
   c.fillStyle = '#000';
-  const r1 = fitText(c, word, { x: W * 0.1, y: H * 0.1, w: W * 0.8, h: H * 0.58 }, { id: `${id}/word`, family: 'Big Shoulders Display', weight: 900, maxSize: H * 0.62, minSize: 20, tracking: 0.14, align: 'center', valign: 'middle', upper: true });
+  const r1 = fitText(c, word, { x: W * 0.05, y: H * 0.18, w: W * 0.36, h: H * 0.64 }, { id: `${id}/word`, family: 'Big Shoulders Display', weight: 900, maxSize: H * 0.7, minSize: 20, tracking: 0.1, align: 'center', valign: 'middle', upper: true });
   drawFitted(c, r1);
-  const r2 = fitText(c, date, { x: W * 0.15, y: H * 0.64, w: W * 0.7, h: H * 0.24 }, { id: `${id}/date`, family: 'Martian Mono', weight: 600, maxSize: H * 0.18, minSize: 10, tracking: 0.12, align: 'center', valign: 'middle', upper: true });
+  const r2 = fitText(c, date, { x: W * 0.42, y: H * 0.2, w: W * 0.53, h: H * 0.6 }, { id: `${id}/date`, family: 'Martian Mono', weight: 600, maxSize: H * 0.3, minSize: 10, tracking: 0.06, align: 'center', valign: 'middle', upper: true, maxLines: 1 });
   drawFitted(c, r2);
   return cv;
 }

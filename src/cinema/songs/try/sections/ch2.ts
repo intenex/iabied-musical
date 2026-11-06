@@ -1,6 +1,6 @@
 import type { SectionCtx } from '../../../song.ts';
 import { chorusSection } from './ch1-shots.ts';
-import { CH1_LEFT_BASE, PAGE_PX } from './ch1.ts';
+import { CH1_LEFT_BASE, PAGE_PX, TOWERS_CH1 } from './ch1.ts';
 import type { ZineMarks } from '../../../heroes/ft-chorus.ts';
 import { CH2 } from '../copy.ts';
 import { v2PageArt } from './v2-pages.ts';
@@ -22,15 +22,16 @@ import { v2PageArt } from './v2-pages.ts';
 
 // ---------------------------------------------------------------- tweakables (ch2)
 /** copies on the pile when ch2 starts (ch1 left ~110), and the copier's speed (sheets per beat) */
-const PILE_BASE = 160;
+const PILE_BASE = 190;
 const COPIES_PER_BEAT = 1;
-/** the one NOBODY stamp's width (m) */
-const STAMPS = [0.18];
-/** S5's camera distance before the stamp (× the close framing; ch1 reaches 1.28 by its third, equally big, stamp) */
-const S5_PULL_BASE = 1.3;
-/** the zine's red marker on v2's page (sheet fractions): a ring round UNDERSTOOD: 0.000%, AFTER underlined, the
- *  scrawl on the BEFORE side between the hook and the meter (the cards fill AFTER) */
-const MARKS = { ring: [0.283, 0.687, 0.17, 0.04], under: [0.525, 0.625, 0.185], scrawl: [0.27, 0.385] } as ZineMarks;
+/** the one NOBODY stamp's width (m), and its place on the sheet [x, z, turn]: the band below the page */
+const STAMPS = [0.13];
+const SLOTS: [number, number, number][] = [[0, 0.0925, -0.025]];
+/** the page's place on the sheet: the hook's band above it, the stamp's below (ft-chorus.ts ZineLayout) */
+const LAYOUT = { top: 0.185, bottom: 0.75, crop: 0.975 };
+/** the zine's red marker on v2's page (page fractions): a ring round the whole of UNDERSTOOD: 0.000%, AFTER underlined,
+ *  the scrawl on the BEFORE side between the counters and the meter; no arrow (it ran over the cards' words: they fill AFTER) */
+const MARKS = { ring: [0.267, 0.708, 0.2, 0.05], under: [0.525, 0.625, 0.185], scrawl: [0.25, 0.3], arrow: false } as ZineMarks;
 /** the left counter keeps ticking every beat from ch1's downbeat (so it is higher here) */
 const leftBase = (ctx: SectionCtx) => {
   const m = ctx.clock.map;
@@ -48,7 +49,9 @@ export default chorusSection({
   pileBase: PILE_BASE,
   copiesPerBeat: COPIES_PER_BEAT,
   stamps: STAMPS,
-  // one big stamp: S5 starts as far back as ch1's third stamp, so the stamp and its NOBODY fit the frame
-  pullBase: S5_PULL_BASE,
+  slots: SLOTS,
+  layout: LAYOUT,
+  // the towers have grown since ch1
+  towers: TOWERS_CH1.map((T) => ({ ...T, n: Math.round(T.n * 1.5) })),
   caps: { tape: CH2.tapeCap, pile: CH2.pileCap },
 });

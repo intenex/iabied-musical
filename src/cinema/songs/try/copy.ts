@@ -148,6 +148,8 @@ export const PRE = {
     title: (n: number) => `SAFETY TEST No. ${n}`,
     items: ['STAYS IN ITS BOX', 'FOLLOWS THE RULES', 'ANSWERS HONESTLY', 'STOPS WHEN TOLD'],
     pass: 'PASSED',
+    /** the printed label on the card's foot, beside where PASSED lands */
+    result: 'RESULT',
   },
   /** the typed slip on the blank right side */
   slip: "TESTS CAN'T SETTLE HOW IT ACTS ONCE IT'S STRONG ENOUGH TO WIN.",
@@ -269,7 +271,7 @@ export const V2 = {
     grown: 'UNDERSTOOD: 0.000%',
   },
   /** THE UNDERSTOOD METER (S6–S8): the dial's printing */
-  meter: { label: 'UNDERSTOOD', sub: 'BY THE PEOPLE WHO MADE IT', unit: '%', maker: 'MODEL 13 · CLASS 0.5' },
+  meter: { label: 'UNDERSTOOD', sub: 'BY THE PEOPLE WHO MADE IT', unit: '%', maker: 'MODEL 13 CLASS 0.5' },
   /** S6 CRAFTED: the pen's drawing of one bolt, every size on it ("we knew them to the bolt"; book Ch. 10: probes are
    *  crafted by people who understand every part) */
   bolt: { len: '20 MM', dia: '6 MM', head: '10 MM', note: 'EVERY BOLT: DRAWN, MEASURED, TESTED' },

@@ -254,11 +254,12 @@ export function dialFace(o: { id: string; title: string; unit: string; zone: str
   drawFitted(c, ft);
   const fu = fitText(c, o.unit, { x: cx - R * 0.2, y: cy + R * 0.16, w: R * 0.4, h: R * 0.12 }, { id: `${o.id}/unit`, family: 'Fraunces', weight: 700, maxSize: R * 0.1, minSize: 8, upper: true, align: 'center', valign: 'middle', maxLines: 1 });
   drawFitted(c, fu);
-  // the zone's words, cut into the red band's inside edge, along the arc
+  // the zone's words, cut in paper along the arc, outside the red band (between it and the outer ring; sweep 8: red on
+  // black inside the band, they ran across the numerals 100 and 125)
   const zoneMid = ang((o.vRed + o.vMax) / 2);
-  const zr = R * 0.56;
+  const zr = R * 0.87;
   c.save();
-  c.fillStyle = FT.gap;
+  c.fillStyle = PAPER;
   const word = o.zone.toUpperCase();
   c.font = `800 ${Math.round(R * 0.075)}px Fraunces`;
   const totalW = c.measureText(word).width * 1.12;

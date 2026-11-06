@@ -527,7 +527,7 @@ export function notebookArt(o: { w?: number; h?: number; seed?: number; cards?: 
  * pinholes the blacks, a dirty drum leaves a streak, the page sits skewed, and
  * with the lid open everything outside the page copies as solid black.
  */
-export function xerox(src: HTMLCanvasElement, o: { skew?: number; gen?: number; surround?: number; seed?: number; streaks?: number } = {}) {
+export function xerox(src: HTMLCanvasElement, o: { skew?: number; gen?: number; surround?: number; seed?: number; streaks?: number; blur?: number } = {}) {
   const gen = o.gen ?? 1;
   const sur = o.surround ?? 0.09;
   const W = src.width;
@@ -543,7 +543,7 @@ export function xerox(src: HTMLCanvasElement, o: { skew?: number; gen?: number; 
   g.rotate(o.skew ?? (R() < 0.5 ? -1 : 1) * (0.012 + R() * 0.02));
   const k = 1 - sur;
   // toner spreads: a soft blur, thresholded low below, fattens every line
-  g.filter = `blur(${1.1 + gen * 0.5}px)`;
+  g.filter = `blur(${o.blur ?? 1.1 + gen * 0.5}px)`;
   g.drawImage(src, (-W / 2) * k, (-H / 2) * k, W * k, H * k);
   g.restore();
   g.filter = 'none';
@@ -643,30 +643,86 @@ export interface ZineMarks {
   ring?: [number, number, number, number];
   under?: [number, number, number];
   scrawl?: [number, number];
+  /** the arrow across the line (default on); off where AFTER is full of words */
+  arrow?: boolean;
 }
-export function zineArt(src: HTMLCanvasElement, o: { seed?: number; marker?: boolean; marks?: ZineMarks; tape?: boolean; colophon?: boolean; gen?: number } = {}) {
-  const c = xerox(src, { seed: o.seed, gen: o.gen });
+/** the copier's reduction round the page (xerox's default surround) */
+const ZINE_SURROUND = 0.09;
+/**
+ * THE PASTE-UP (sweep 8, the user: "a lot of the wording overlaps itself with later stamps"): the page, reduced and
+ * pasted on a blank sheet between a clear band at the top (the ransom hook's) and a clear band at the foot (the NOBODY
+ * stamps'), so nothing printed later lands on its words. `top` / `bottom`: where the page's slot runs on the copy
+ * (fractions of the sheet's height, as printed); `crop`: how much of the page it shows, from its top (its blank foot
+ * goes). Before, the page filled the sheet: the hook sat on its counters and the stamps on its marker notes and on each other.
+ */
+export interface ZineLayout {
+  top: number;
+  bottom: number;
+  crop?: number;
+}
+/** how far off register the paste-up's extra ink passes sit (px) */
+const PASTE_INK = 1.1;
+function pasteUp(src: HTMLCanvasElement, L: ZineLayout) {
+  const W = src.width, H = src.height;
+  const c = mkCanvas(W, H);
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#F7F5EE';
+  g.fillRect(0, 0, W, H);
+  const k = 1 - ZINE_SURROUND;
+  const y0 = (0.5 + (L.top - 0.5) / k) * H, y1 = (0.5 + (L.bottom - 0.5) / k) * H;
+  const crop = L.crop ?? 1;
+  const s = (y1 - y0) / (H * crop);
+  const pw = W * s, px = (W - pw) / 2;
+  g.drawImage(src, 0, 0, W, H * crop, px, y0, pw, y1 - y0);
+  // reduced, its thin pen lines and typed words fell under the toner's threshold: a second pass, multiplied and a hair
+  // off register, fattens them (as v2's PHOTO_INK does its cards), and the copy below takes a lighter blur
+  g.globalCompositeOperation = 'multiply';
+  g.drawImage(src, 0, 0, W, H * crop, px + PASTE_INK, y0 + PASTE_INK * 0.5, pw, y1 - y0);
+  g.drawImage(src, 0, 0, W, H * crop, px - PASTE_INK * 0.5, y0 + PASTE_INK, pw, y1 - y0);
+  g.globalCompositeOperation = 'source-over';
+  // the pasted edge: a hairline the toner picks up
+  g.strokeStyle = '#8A8880';
+  g.lineWidth = Math.max(2, W * 0.0016);
+  g.strokeRect(px, y0, pw, y1 - y0);
+  /** a point on the page (fractions) → on the copy (fractions) */
+  const at = (u: number, v: number): [number, number] => [0.5 + ((px + u * pw) / W - 0.5) * k, 0.5 + ((y0 + (v * (y1 - y0)) / crop) / H - 0.5) * k];
+  return { c, at, scale: s * k };
+}
+
+export function zineArt(src: HTMLCanvasElement, o: { seed?: number; marker?: boolean; marks?: ZineMarks; tape?: boolean; colophon?: boolean; gen?: number; layout?: ZineLayout } = {}) {
+  const paste = o.layout ? pasteUp(src, o.layout) : null;
+  const c = xerox(paste ? paste.c : src, { seed: o.seed, gen: o.gen, surround: ZINE_SURROUND, blur: paste ? 0.7 : undefined });
   const g = c.getContext('2d')!;
   const W = c.width, H = c.height;
   const R = rng((o.seed ?? 5) + 101);
+  // the marks are placed on the page; with a paste-up the page lies reduced on the sheet
+  const at = (u: number, v: number): [number, number] => {
+    const [x, y] = paste ? paste.at(u, v) : [u, v];
+    return [W * x, H * y];
+  };
+  const sc = paste ? paste.scale : 1;
   if (o.marker !== false) {
     // a ring round the right counter, an underline under AFTER, an arrow across the line
     const [rcx, rcy, rrx, rry] = o.marks?.ring ?? [0.75, 0.8, 0.22, 0.07];
+    const [rx0, ry0] = at(rcx, rcy);
     const ring: [number, number][] = [];
     for (let i = 0; i <= 40; i++) {
       const a = (i / 40) * Math.PI * 2.15 - 0.4;
-      ring.push([W * rcx + Math.cos(a) * W * rrx * (1 + 0.05 * Math.sin(i)), H * rcy + Math.sin(a) * H * rry]);
+      ring.push([rx0 + Math.cos(a) * W * rrx * sc * (1 + 0.05 * Math.sin(i)), ry0 + Math.sin(a) * H * rry * sc]);
     }
     marker(g, ring, W * 0.012);
     const [u0, u1, uy] = o.marks?.under ?? [0.53, 0.75, 0.135];
-    marker(g, [[W * u0, H * uy], [W * (u0 + (u1 - u0) * 0.6), H * (uy + 0.003)], [W * u1, H * (uy - 0.003)]], W * 0.01);
-    marker(g, [[W * 0.32, H * 0.5], [W * 0.5, H * 0.48], [W * 0.66, H * 0.5]], W * 0.011);
-    marker(g, [[W * 0.62, H * 0.47], [W * 0.66, H * 0.5], [W * 0.62, H * 0.535]], W * 0.011);
+    marker(g, [at(u0, uy), at(u0 + (u1 - u0) * 0.6, uy + 0.003), at(u1, uy - 0.003)], W * 0.01);
+    if (o.marks?.arrow !== false) {
+      marker(g, [at(0.32, 0.5), at(0.5, 0.48), at(0.66, 0.5)], W * 0.011);
+      marker(g, [at(0.62, 0.47), at(0.66, 0.5), at(0.62, 0.535)], W * 0.011);
+    }
     // marker scrawl in the AFTER column (felt tip, a slanted hand)
     const [sx, sy] = o.marks?.scrawl ?? [0.75, 0.36];
+    const [mx, my] = at(sx, sy);
     CHORUS_KIT.marker.forEach((word, i) => {
       g.save();
-      g.translate(W * sx, H * (sy + i * 0.055));
+      g.translate(mx, my + H * i * 0.055);
       g.rotate(-0.08 + i * 0.06);
       g.fillStyle = FT.gap;
       g.globalAlpha = 0.9;
@@ -679,7 +735,8 @@ export function zineArt(src: HTMLCanvasElement, o: { seed?: number; marker?: boo
     });
   }
   if (o.tape !== false) {
-    gafferStrip(g, W * 0.08, H * 0.04, W * 0.24, W * 0.07, -0.6 + (R() - 0.5) * 0.2, 11);
+    // (the top corner's strip kept to the sheet's corner: at 0.08, 0.04 it lay over the hook's F)
+    gafferStrip(g, W * 0.035, H * 0.016, W * 0.15, W * 0.05, -0.6 + (R() - 0.5) * 0.2, 11);
     gafferStrip(g, W * 0.93, H * 0.965, W * 0.24, W * 0.07, -0.65 + (R() - 0.5) * 0.2, 12);
   }
   if (o.colophon !== false) {
@@ -784,10 +841,10 @@ const FACES: { family: string; weight: number; italic?: boolean; stretch?: strin
   { family: 'Big Shoulders Display', weight: 900, size: 1.15 },
   { family: 'Inter Tight', weight: 900, italic: true, size: 0.95 },
   { family: 'Martian Mono', weight: 800, stretch: '112.5%', size: 0.85 },
-  { family: 'Fraunces', weight: 300, italic: true, size: 1.05 },
+  { family: 'Fraunces', weight: 700, italic: true, size: 1.05 },
   { family: 'serif', weight: 700, size: 1.0 },
-  { family: 'Big Shoulders Display', weight: 300, size: 1.2 },
-  { family: 'Inter Tight', weight: 300, size: 0.95 },
+  { family: 'Big Shoulders Display', weight: 600, size: 1.2 },
+  { family: 'Inter Tight', weight: 700, size: 0.95 },
 ];
 /** scrap papers: [ground, ink, halftone?] */
 const SCRAPS: [string, string, boolean][] = [
@@ -987,7 +1044,8 @@ function stampCanvas(text: string, mirrored: boolean, seed: number, color: strin
         if (d[i + 3] === 0) continue;
         const n = hash(Math.floor(x / 6) * 3.1 + Math.floor(y / 6) * 17.3 + seed) * 0.6 + hash(x * 0.71 + y * 1.37 + seed) * 0.4;
         const fade = 0.6 + 0.4 * smooth(seg(x / W, 0.0, 0.35)) * (0.8 + 0.2 * Math.sin(y * 0.02 + seed));
-        const a = n < 0.12 ? 0 : clamp01((n - 0.12) * 4) * fade;
+        // (sweep 8: at n < 0.12 the ink went to nothing: the word read as patches over a busy page)
+        const a = (0.8 + 0.2 * clamp01((n - 0.12) * 4)) * (0.5 * fade + 0.5);
         d[i + 3] = Math.round(d[i + 3] * a);
       }
     g.putImageData(img, 0, 0);
@@ -1009,7 +1067,8 @@ export class StampMark {
     await chorusReady();
     const s = new StampMark();
     const w = o.width ?? 0.16;
-    const c = stampCanvas(text, false, o.seed ?? 1, o.color ?? FT.gap);
+    // (the deeper red: FT.gap's bright red, thinned by the mottle, read pink on the white copy at 1.5:1)
+    const c = stampCanvas(text, false, o.seed ?? 1, o.color ?? FT.gapDeep);
     const geo = new THREE.PlaneGeometry(w, (w * c.height) / c.width);
     geo.rotateX(-Math.PI / 2);
     s.mesh = new THREE.Mesh(geo, stdMat(cin, { map: tex(c), transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, env: 0.03 }));
@@ -1515,25 +1574,33 @@ function cassetteLabel() {
   g.fillStyle = '#F2EEE2';
   g.fillRect(0, 0, 640, 200);
   g.fillStyle = FT.gap;
-  g.fillRect(0, 0, 640, 30);
-  g.fillRect(0, 170, 640, 30);
+  g.fillRect(0, 0, 640, 26);
+  // (the words kept above the tape's hubs, which stand over the label's lower third: they covered the second row)
+  g.fillRect(0, 126, 640, 74);
   g.fillStyle = FT.ink;
-  const r = fitText(g, CHORUS_KIT.cassette.label, { x: 20, y: 36, w: 600, h: 64 }, { id: 'try/chorus/cassette-label', family: 'Fraunces', weight: 700, italic: true, maxSize: 54, minSize: 16, align: 'left', valign: 'middle' });
+  const r = fitText(g, CHORUS_KIT.cassette.label, { x: 20, y: 28, w: 600, h: 54 }, { id: 'try/chorus/cassette-label', family: 'Fraunces', weight: 700, italic: true, maxSize: 54, minSize: 16, align: 'left', valign: 'middle' });
   drawFitted(g, r);
-  const r2 = fitText(g, CHORUS_KIT.cassette.labelSub, { x: 20, y: 104, w: 600, h: 56 }, { id: 'try/chorus/cassette-sub', family: 'Martian Mono', weight: 500, maxSize: 32, minSize: 10, upper: true, align: 'left', valign: 'middle' });
+  const r2 = fitText(g, CHORUS_KIT.cassette.labelSub, { x: 20, y: 84, w: 600, h: 40 }, { id: 'try/chorus/cassette-sub', family: 'Martian Mono', weight: 500, maxSize: 32, minSize: 10, upper: true, align: 'left', valign: 'middle' });
   drawFitted(g, r2);
   return c;
 }
 
+const TAPE_INK = '#F4F2EC';
 function tapeCanvas(text: string) {
   const W = 880, H = 400;
   const c = mkCanvas(W, H);
   const g = c.getContext('2d')!;
   gafferStrip(g, W / 2, H / 2, W * 0.97, H * 0.92, 0, 21);
-  // red marker on cloth tape: a little bleed
+  // a deeper black under the words (the strip's sheen read grey under the lamp), on the cloth only
   g.save();
-  g.fillStyle = FT.gap;
-  g.globalAlpha = 0.92;
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(0,0,0,0.6)';
+  g.fillRect(0, 0, W, H);
+  g.restore();
+  // white paint marker on black cloth tape (sweep 8: red marker on it read pink on grey under the lamp)
+  g.save();
+  g.fillStyle = TAPE_INK;
+  g.globalAlpha = 0.96;
   g.translate(W / 2, H / 2 + 6);
   g.rotate(-0.04);
   const r = fitText(g, text, { x: -W * 0.24, y: -H * 0.36, w: W * 0.48, h: H * 0.72 }, { id: 'try/chorus/tape', family: 'Big Shoulders Display', weight: 800, maxSize: 130, minSize: 30, upper: true, align: 'center', valign: 'middle', padding: 2 });
@@ -1691,7 +1758,7 @@ export class CassetteDeck {
       tp.setXYZ(i, px, py, z);
     }
     tg.computeVertexNormals();
-    k.tape = new THREE.Mesh(tg, stdMat(cin, { map: tex(tapeCanvas(CHORUS_KIT.cassette.tape)), roughness: 0.42, metalness: 0.12, alphaTest: 0.4, side: THREE.DoubleSide, env: 0.4 }));
+    k.tape = new THREE.Mesh(tg, stdMat(cin, { map: tex(tapeCanvas(CHORUS_KIT.cassette.tape)), roughness: 0.72, metalness: 0, alphaTest: 0.4, side: THREE.DoubleSide, env: 0.06 }));
     k.tape.position.copy(rew.position);
     k.tape.rotation.y = 0.05;
     k.group.add(k.tape);

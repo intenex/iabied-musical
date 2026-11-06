@@ -234,6 +234,8 @@ function prints(): Promise<PrintSet> {
 /** page cm → canvas px (y flips: canvas y grows down) */
 const cX = (x: number) => (x + PAGE.w / 2) * PX;
 const cY = (y: number) => (PAGE.h / 2 - y) * PX;
+/** where THE GAP's printed rule starts (page y, cm): just under the header's last row */
+const GAP_TOP = 15.25;
 
 /** paper fibre: a tileable height field (2.5 cm tile) */
 function drawFibre() {
@@ -355,7 +357,8 @@ function drawSheet(top: boolean) {
   c.restore();
 
   if (top) {
-    // THE GAP: one bold red rule down the middle (printed, so very slightly uneven), the full height of the sheet
+    // THE GAP: one bold red rule down the middle (printed, so very slightly uneven), from under the header to the sheet's
+    // foot (sweep 8: from the sheet's top it ran through the header's writing: NOBODY, IF IT GOES WRONG)
     const lx = cX(PAGE.lineX);
     const red = c.createLinearGradient(0, 0, 0, H);
     red.addColorStop(0, FT.gap);
@@ -363,7 +366,7 @@ function drawSheet(top: boolean) {
     red.addColorStop(1, FT.gap);
     c.fillStyle = red;
     const lw = 0.085 * PX;
-    for (let y = cY(PAGE.h / 2 - 1.15); y < H; y += 6) {
+    for (let y = cY(GAP_TOP); y < H; y += 6) {
       const wob = (vnoise2(y / 90, 0, 31) - 0.5) * 1.2;
       c.fillRect(lx - lw / 2 + wob, y, lw, 6.5);
     }
@@ -509,10 +512,13 @@ function drawWood(bump: boolean) {
         const v = 140 + 40 * ring + 30 * fine - 90 * pore;
         img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
       } else {
-        const k = 0.55 + 0.3 * ring + 0.15 * fine - 0.25 * pore;
-        img.data[i] = 62 * k + 8;
-        img.data[i + 1] = 38 * k + 5;
-        img.data[i + 2] = 24 * k + 4;
+        // (sweep 8: at 0.55 + 0.3 ring the grain's dark bands, defocused at the lamp pool's edge and crushed by the grade,
+        // read as red and black sawteeth round the page)
+        const k = 0.6 + 0.2 * ring + 0.15 * fine - 0.25 * pore;
+        // (and less red: in the falloff only the red channel survived the grade's lift; the warm lamp brings the walnut back)
+        img.data[i] = 56 * k + 8;
+        img.data[i + 1] = 40 * k + 6;
+        img.data[i + 2] = 29 * k + 5;
       }
       img.data[i + 3] = 255;
     }
@@ -804,6 +810,9 @@ export interface StampOpts {
   face?: 'display' | 'mono';
   /** with tool: how high (cm) the wooden stamp hovers before and after the slam (10; lower keeps it out of low shots) */
   hover?: number;
+  /** printing on a paper that lies on the page: its lift (paper.lift + a hair), or the impression lies UNDER that paper
+   *  and nothing shows when the head lifts (sweep 8: PASSED, 32.2 s) */
+  z?: number;
 }
 export interface Stamp {
   mesh: THREE.Mesh;
@@ -813,6 +822,8 @@ export interface Stamp {
 const STAMP_RED = '#C4161C';
 const stampHex = (c?: string) => (c === undefined || c === 'red' ? STAMP_RED : c === 'ink' ? FT.ink : c === 'blue' ? '#2348A8' : c);
 
+/** the least ink a stamp's strokes print with (0..1): uneven, but every letter whole */
+const STAMP_INK_FLOOR = 0.78;
 /** a rubber-stamp impression canvas: uneven ink (mottle, voids, a heavier rim), a doubled edge */
 export function stampCanvas(content: string | HTMLCanvasElement, wcm: number, hcm: number, o: { color?: string; border?: boolean; seed?: number; face?: 'display' | 'mono'; id?: string } = {}) {
   const pxcm = 80;
@@ -848,8 +859,9 @@ export function stampCanvas(content: string | HTMLCanvasElement, wcm: number, hc
       const m = vnoise2(x / 26, y / 26, seed) * 0.55 + vnoise2(x / 7, y / 7, seed + 1) * 0.3 + vnoise2(x / 2.2, y / 2.2, seed + 2) * 0.15;
       // a pressure gradient across the stamp (one side inks heavier)
       const press = 0.75 + 0.35 * (x / W) * (1 - 0.4 * (y / H)) + 0.12 * Math.sin(seed + y / H * 3);
-      let k = clamp01((m * press - 0.08) * 3.2);
-      if (h2(x, y, seed + 3) > 0.985) k *= 0.2; // pinholes where the rubber missed
+      // (sweep 8: the mottle ate whole strokes, PASSED and FIX read as patches: it may thin the ink, never lose the letter)
+      let k = STAMP_INK_FLOOR + (1 - STAMP_INK_FLOOR) * clamp01((m * press - 0.08) * 3.2);
+      if (h2(x, y, seed + 3) > 0.985) k *= 0.35; // pinholes where the rubber missed
       d[i + 3] = Math.round(d[i + 3] * k);
     }
   c.putImageData(img, 0, 0);
@@ -862,18 +874,16 @@ export function stampCanvas(content: string | HTMLCanvasElement, wcm: number, hc
 }
 
 /** the motion of a hand stamp coming down onto paper at tSlam (heights in cm) */
-export function slam(t: number, tSlam: number, o: { hover?: number; drop?: number; hold?: number; lift?: number } = {}) {
-  const hover = o.hover ?? 10, drop = o.drop ?? 0.06, hold = o.hold ?? 0.12, lift = o.lift ?? 0.22;
+export function slam(t: number, tSlam: number, o: { hover?: number; fall?: number; hold?: number; lift?: number } = {}) {
+  // (sweep 8: the head hung frozen at its hover height for 0.14 s, then dropped in 0.06 s; now one accelerating fall)
+  const hover = o.hover ?? 10, fall = o.fall ?? 0.2, hold = o.hold ?? 0.12, lift = o.lift ?? 0.22;
   const a = t - tSlam;
   let height: number, show = 1;
-  if (a < -drop - 0.14) {
+  if (a < -fall) {
     height = hover;
     show = 0;
-  } else if (a < -drop) height = hover * (1 + 0.05 * Math.sin(seg(a, -drop - 0.14, -drop) * Math.PI));
-  else if (a < 0) {
-    const u = seg(a, -drop, 0);
-    height = hover * (1 - u * u);
-  } else if (a < hold) height = 0;
+  } else if (a < 0) height = hover * (1 - Math.pow(seg(a, -fall, 0), 2.4));
+  else if (a < hold) height = 0;
   else {
     const u = seg(a, hold, hold + lift);
     height = hover * Math.pow(u, 1.6);
@@ -1436,7 +1446,7 @@ export class FtPage {
       let size = 0.5;
       const w = letterStrokes(v, size).width;
       if (w > room) size *= room / w;
-      out.push(this.ink(v, { x: f.rule.x0 + 0.15, y: f.y + 0.1, size, t0: a, t1: b, weight: 0.05, slant: 0.1 }));
+      out.push(this.ink(v, { x: f.rule.x0 + 0.15, y: f.y + 0.1, size, t0: a, t1: b, weight: 0.07, slant: 0.1 })); // (0.05 read pale grey in the wides: the film's two jokes)
     }
     return out;
   }
@@ -1450,7 +1460,8 @@ export class FtPage {
     const geo = new THREE.PlaneGeometry(o.w, o.h, 16, 8);
     const rot = o.rot ?? 0;
     const P = geo.attributes.position as THREE.BufferAttribute;
-    const zl = 0.006 + 0.0004 * this.order++;
+    // (`z`: printing on a paper that lies on the page, the impression stands on that paper, not on the page under it)
+    const zl = (o.z ?? 0) + 0.006 + 0.0004 * this.order++;
     for (let i = 0; i < P.count; i++) {
       const lx = P.getX(i), ly = P.getY(i);
       const x = o.x + lx * Math.cos(rot) - ly * Math.sin(rot), y = o.y + lx * Math.sin(rot) + ly * Math.cos(rot);
@@ -1489,7 +1500,7 @@ export class FtPage {
         if (tool) {
           const s = slam(t, o.t, { hover: o.hover });
           tool.visible = s.show > 0;
-          tool.position.set(o.x, o.y, warpZ(o.x, o.y) + 0.01 + s.height - 0.06 * s.squash);
+          tool.position.set(o.x, o.y, warpZ(o.x, o.y) + (o.z ?? 0) + 0.01 + s.height - 0.06 * s.squash);
           tool.rotation.set(0.25 * clamp01(s.height / 10), 0, rot);
         }
       },

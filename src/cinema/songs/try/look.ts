@@ -67,6 +67,8 @@ export const GANG_SLIP: NonNullable<LyricLook['voices']>['choir'] = { font: 'dis
 export const gangOnSlip = (look: LyricLook): LyricLook => ({ ...look, voices: { ...look.voices, choir: GANG_SLIP } });
 
 export const SPACE: LyricLook = {
+  // (sweep 8: a line sung straight after the last stacked on it, word over word, in the bridge: 135.7)
+  clearFirst: true,
   voices: {
     lead: { font: 'sans', theme: 'night' },
     choir: { font: 'display', theme: 'red' },
@@ -74,11 +76,16 @@ export const SPACE: LyricLook = {
   },
 };
 
+/**
+ * The choruses: the poster caps on the narrator's pasted slip (sweep 8: dark ink on the `paper` theme's soft scrim, a grey
+ * fog on the dark desk, the words dark on dark at its edges). `clearFirst` as in the verses: the slips swap in place.
+ */
 export const CHORUS: LyricLook = {
+  clearFirst: true,
   voices: {
-    lead: { font: 'display', theme: 'paper' },
-    choir: { font: 'display', theme: 'red' },
-    backing: { theme: 'paper' },
+    lead: { font: 'display', theme: 'print' },
+    choir: { font: 'display', theme: 'print' },
+    backing: { theme: 'print' },
   },
 };
 

@@ -73,7 +73,7 @@ const SLIP3 = { x: 7.0, y: -9.9, w: 12.6, h: 1.35, rot: 0.012 };
 /** seconds before a lyric word a paper object starts falling (it lands ON the word) */
 const LAND = 0.0;
 /** how high the wooden stamp hovers before and after each slam (cm; low keeps it out of the low shots) */
-const STAMP_HOVER = 6;
+const STAMP_HOVER = 14;
 /** the loop's three stamps come down from, and go back up to, above S3's low frame (the tool shows only from just before
  *  its drop to the top of its lift: at 6 cm it appeared and vanished in mid-air in front of the book) */
 const LOOP_HOVER = 22;
@@ -270,7 +270,7 @@ const section: CinemaSection = {
     // In 16:9 it is gone from the cut to the pen's redraw on "some" (`SLIP_GONE`, in update: that framing doesn't show
     // its spot, and in TRIES's close on "fell" its red type sat under the read-along); 9:16's pen framing shows its spot,
     // so there it stays for the verse. Not in v1Page, which the chorus photocopies reuse
-    const countIn = countInSlip(page, -1e9);
+    const countIn = countInSlip(page, -1e9, undefined, ctx.cin.portrait);
     const { book, rbook, stamps, papers } = v1Page(page, T);
 
     // ------------------------------------------------ row 3's raking key (real shadows: the books, the stamps' blocks)

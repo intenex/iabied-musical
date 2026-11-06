@@ -287,6 +287,17 @@ export class BrWorld {
   counterL!: FtCounter;
   counterR!: FtCounter;
   counterLights = new THREE.Group();
+  /** the sets whose BEFORE | AFTER a shot may hide (see signAlpha) */
+  signs: Partial<Record<'lock' | 'grown' | 'alch', THREE.Group>> = {};
+  /** how much of a set's BEFORE | AFTER prints: 9:16's narrow frames caught fragments of it past the card or the frame's edge */
+  signAlpha(set: 'lock' | 'grown' | 'alch', a: number) {
+    // (child 0 is the line itself; the words come after it)
+    this.signs[set]?.children.slice(1).forEach((o) => {
+      const m = o as THREE.Mesh;
+      m.visible = a > 0.001;
+      (m.material as THREE.MeshBasicMaterial).opacity = a;
+    });
+  }
   bandAnno!: THREE.Mesh;
   bandPrimo!: THREE.Mesh;
   sets: Record<keyof typeof SET, THREE.Group> = { probe: new THREE.Group(), gauge: new THREE.Group(), lock: new THREE.Group(), grown: new THREE.Group(), alch: new THREE.Group() };
@@ -564,7 +575,8 @@ export class BrWorld {
   // ---------------------------------------------------------------- LOCK
   buildLock() {
     const S = this.sets.lock;
-    S.add(gapLine(1.0));
+    this.signs.lock = gapLine(1.0);
+    S.add(this.signs.lock);
     const Lk = this.lock;
     const K = LOCK;
     // the housing, cut in half down the middle (z = 0): its section face hatched like an engineer's section,
@@ -741,7 +753,8 @@ export class BrWorld {
   // ---------------------------------------------------------------- GROWN
   buildGrown(cin: Cinema) {
     const S = this.sets.grown;
-    S.add(gapLine(1.15));
+    this.signs.grown = gapLine(1.15);
+    S.add(this.signs.grown);
     const R = 1.1;
     const C = V(1.3, 0, -0.2);
     const inside = (x: number, y: number, z: number) => {
@@ -765,7 +778,9 @@ export class BrWorld {
   // ---------------------------------------------------------------- ALCHEMIST + REACTOR
   buildAlchemist(cin: Cinema) {
     const S = this.sets.alch;
-    S.add(gapLine(1.55, 0.2));
+    // (1.55 ran the sign off the frame's top as the camera moves out on "space")
+    this.signs.alch = gapLine(1.42, 0.2);
+    S.add(this.signs.alch);
     const A = this.alch;
     // the robe: a lathe with deep folds that grow toward the hem, an uneven hem, a little wider than deep
     const robeProfile: [number, number][] = [
@@ -951,7 +966,8 @@ export class BrWorld {
     S.add(Rc);
     // the banderoles: ANNO MC over the alchemist; PRIMO CONATU over the reactor
     this.bandAnno = banderoleMesh(BR.alch.anno, 'try/br/anno', 0.9, 61);
-    this.bandAnno.position.set(0.7, 1.45, 0.25);
+    // (x: clear of the sign's AFTER, which its left end printed over)
+    this.bandAnno.position.set(1.05, 1.45, 0.25);
     this.bandAnno.rotation.set(0, -0.15, 0.06);
     this.bandPrimo = banderoleMesh(BR.alch.primo, 'try/br/primo', 1.25, 63);
     this.bandPrimo.position.set(2.15, 1.35, -0.35);

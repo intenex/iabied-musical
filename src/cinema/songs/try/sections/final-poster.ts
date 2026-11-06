@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { fitText, drawFitted, fontString, type FitResult } from '../../../kit/fit.ts';
 import { seg, smooth, clamp01 } from '../../../kit/anim.ts';
 import { FT } from '../palette.ts';
 import { SHARED, FINAL } from '../copy.ts';
@@ -15,8 +15,8 @@ import { rng, roughen, canvas, texOf } from './br-art.ts';
  * (PRINT RUN: 1 OF 1), and a typed slip taped on: THE BOOK USUALLY AVOIDS SHOUTING. HERE IT SHOUTS.
  * Big, clean, certain; never a tantrum.
  *
- *   drawPoster(W, H, layout, o)   the poster as a canvas: 'land' (16:9) or 'port' (9:16, and the A4 copy the
- *                                 copier scans); o.words = how many words are printed (6 = all), o.note
+ *   drawPoster(W, H, layout, o)   the poster as a canvas: 'land' (16:9), 'port' (9:16) or 'a4' (the copy the copier
+ *                                 scans); o.words = how many words are printed (6 = all), o.note
  *   const P = await Poster.create(cin)       both aspects built; the words as separate knock-out planes
  *   P.pose(cin, t, words[], noteT)           the word planes slam on their onsets (song seconds)
  *   P.group                                  the sheet faces +z, centred at the origin, filling the frame from
@@ -26,50 +26,143 @@ import { rng, roughen, canvas, texOf } from './br-art.ts';
 const PAPER = FT.paper;
 const RED = FT.gap;
 const BLACK = '#121012';
-/** the words' tilt: one shared diagonal */
+/** the words' tilt: one shared diagonal, every row and the black band on it */
 const TILT = -0.07;
 
 type Rect = [number, number, number, number];
-interface WordSpec {
-  rect: Rect;
-  ink: 'paper' | 'black';
-  /** its own tilt (rad); ALLOWED rides the black wedge's angle */
-  tilt: number;
-  /** printed in a cream disc (the constructivist dot) */
-  disc?: boolean;
+/** one row of the poster: every row's ink is centred on the sheet's axis (x = 0.5), on the shared tilt */
+interface RowSpec {
+  /** the words in this row, left to right (indices into SHARED.poster) and how each prints */
+  words: { i: number; ink: 'paper' | 'black'; disc?: boolean }[];
+  /** the row's cap band: its centre and cap height (fractions of the sheet's height) */
+  cy: number;
+  cap: number;
+  /** the widest the row may run (fraction of the sheet's width); a longer word (or another language) shrinks the row */
+  maxW: number;
+  /** the space between its words (x the row's cap height) */
+  gap?: number;
 }
-/** where each poster word sits (fractions of the sheet: x, y, w, h; y down), per layout; 5% safe margins */
-export const LAYOUT: Record<'land' | 'port', { words: WordSpec[]; note: Rect; hailer: Rect; band: number; wedge: [number, number, number, number, number] }> = {
+interface PosterLayout {
+  rows: RowSpec[];
+  /** the typed slip and the loud-hailer (x, y, w, h fractions of the sheet); the A4 copy has neither */
+  note?: Rect;
+  hailer?: Rect;
+  /** the black footer band's top; the A4 copy has none */
+  band?: number;
+  /** the black band behind this row (index into rows), the row's height x this thick */
+  wedge: { row: number; thick: number };
+}
+/** the disc round TO: its diameter as a share of its row's cap height, and TO's cap height as a share of the disc */
+const DISC = { d: 0.72, cap: 0.42 };
+/** where the poster's words sit, per sheet. Sweep 8 (the user: "The To in the Nobody should be allowed to try isn't
+ *  centered"): each word was fitted left into its own free rect, so TO sat off its disc's centre, the disc floated out
+ *  at the end of ALLOWED and BE's foot ran into the black wedge. Now four rows, each row's INK centred on the sheet's
+ *  axis, TO centred in its disc on both axes, the black band centred behind ALLOWED and parallel to it. 'a4' is the copy
+ *  the copier scans (the final's F1, F2, F6): red prints as black toner there, so every word is paper (black words
+ *  vanished: the copy read NOBODY … ALLOWED … TRY); its top is kept clear for the hook and its foot for the NOBODY stamp */
+export const LAYOUT: Record<'land' | 'port' | 'a4', PosterLayout> = {
   land: {
-    words: [
-      { rect: [0.05, 0.06, 0.56, 0.31], ink: 'paper', tilt: TILT },
-      { rect: [0.64, 0.08, 0.3, 0.13], ink: 'black', tilt: TILT },
-      { rect: [0.66, 0.21, 0.13, 0.15], ink: 'black', tilt: TILT },
-      { rect: [0.2, 0.37, 0.52, 0.19], ink: 'paper', tilt: -0.2 },
-      { rect: [0.775, 0.27, 0.11, 0.17], ink: 'black', tilt: 0, disc: true },
-      { rect: [0.46, 0.565, 0.5, 0.33], ink: 'paper', tilt: TILT },
+    rows: [
+      { words: [{ i: 0, ink: 'paper' }], cy: 0.175, cap: 0.215, maxW: 0.7 },
+      { words: [{ i: 1, ink: 'black' }, { i: 2, ink: 'black' }], cy: 0.331, cap: 0.066, maxW: 0.5, gap: 0.5 },
+      { words: [{ i: 3, ink: 'paper' }], cy: 0.48, cap: 0.135, maxW: 0.7 },
+      { words: [{ i: 4, ink: 'black', disc: true }, { i: 5, ink: 'paper' }], cy: 0.745, cap: 0.24, maxW: 0.5, gap: 0.14 },
     ],
-    note: [0.05, 0.4, 0.17, 0.13],
-    hailer: [0.05, 0.64, 0.33, 0.25],
+    note: [0.755, 0.665, 0.195, 0.145],
+    hailer: [0.05, 0.655, 0.215, 0.235],
     band: 0.905,
-    // the wedge: a black band from (x0, y0) to (x1, y1) (its upper edge), thickness (fraction of the short side)
-    wedge: [-0.05, 0.6, 1.05, 0.23, 0.2],
+    wedge: { row: 2, thick: 1.4 },
   },
   port: {
-    words: [
-      { rect: [0.06, 0.05, 0.88, 0.15], ink: 'paper', tilt: TILT },
-      { rect: [0.06, 0.205, 0.5, 0.075], ink: 'black', tilt: TILT },
-      { rect: [0.6, 0.2, 0.26, 0.085], ink: 'black', tilt: TILT },
-      { rect: [0.06, 0.345, 0.86, 0.12], ink: 'paper', tilt: -0.17 },
-      { rect: [0.74, 0.29, 0.2, 0.09], ink: 'black', tilt: 0, disc: true },
-      { rect: [0.22, 0.5, 0.74, 0.235], ink: 'paper', tilt: TILT },
+    rows: [
+      { words: [{ i: 0, ink: 'paper' }], cy: 0.135, cap: 0.16, maxW: 0.88 },
+      { words: [{ i: 1, ink: 'black' }, { i: 2, ink: 'black' }], cy: 0.262, cap: 0.066, maxW: 0.8, gap: 0.5 },
+      { words: [{ i: 3, ink: 'paper' }], cy: 0.385, cap: 0.128, maxW: 0.88 },
+      { words: [{ i: 4, ink: 'black', disc: true }, { i: 5, ink: 'paper' }], cy: 0.585, cap: 0.185, maxW: 0.88, gap: 0.14 },
     ],
-    note: [0.5, 0.775, 0.44, 0.085],
-    hailer: [0.05, 0.75, 0.4, 0.13],
+    note: [0.52, 0.775, 0.42, 0.09],
+    hailer: [0.06, 0.75, 0.38, 0.135],
     band: 0.91,
-    wedge: [-0.1, 0.49, 1.1, 0.31, 0.15],
+    wedge: { row: 2, thick: 1.4 },
+  },
+  a4: {
+    rows: [
+      { words: [{ i: 0, ink: 'paper' }], cy: 0.28, cap: 0.125, maxW: 0.8 },
+      { words: [{ i: 1, ink: 'paper' }, { i: 2, ink: 'paper' }], cy: 0.392, cap: 0.05, maxW: 0.8, gap: 0.5 },
+      { words: [{ i: 3, ink: 'paper' }], cy: 0.487, cap: 0.095, maxW: 0.8 },
+      { words: [{ i: 4, ink: 'black', disc: true }, { i: 5, ink: 'paper' }], cy: 0.625, cap: 0.135, maxW: 0.8, gap: 0.14 },
+    ],
+    wedge: { row: 2, thick: 1.4 },
   },
 };
+export type PosterSheet = keyof typeof LAYOUT;
+const FACE = { family: 'Big Shoulders Display', weight: 900, tracking: -0.01 };
+
+/** a word as placed: the font, its ink box, where its centre sits and its row's tilt */
+interface Placed {
+  i: number;
+  ink: 'paper' | 'black';
+  tilt: number;
+  /** the word's centre on the sheet (px) */
+  cx: number;
+  cy: number;
+  /** its box as laid in its row (px; the disc's diameter for TO) */
+  w: number;
+  h: number;
+  size: number;
+  disc?: number;
+}
+
+/** the ink box of a string in the poster's face (px, from the pen's start on the baseline) */
+function inkOf(c: CanvasRenderingContext2D, text: string, size: number) {
+  c.font = fontString(FACE, size);
+  (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${FACE.tracking * size}px`;
+  const m = c.measureText(text);
+  return { l: m.actualBoundingBoxLeft ?? 0, r: m.actualBoundingBoxRight ?? m.width, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent };
+}
+const capOf = (c: CanvasRenderingContext2D, size: number) => inkOf(c, 'H', size).a;
+
+/** lay the rows out on a W x H sheet: measured, so the ink of each row is centred on the axis in any language */
+function placeWords(c: CanvasRenderingContext2D, W: number, H: number, layout: PosterSheet): Placed[] {
+  const out: Placed[] = [];
+  const unit = capOf(c, 100) / 100;
+  for (const row of LAYOUT[layout].rows) {
+    let cap = row.cap * H;
+    const measure = (cp: number) => {
+      const size = cp / unit;
+      const items = row.words.map((w) => {
+        const text = SHARED.poster[w.i].toUpperCase();
+        if (w.disc) return { w, text, width: cp * DISC.d, size: (cp * DISC.d * DISC.cap) / unit };
+        const k = inkOf(c, text, size);
+        return { w, text, width: k.l + k.r, size };
+      });
+      return { items, total: items.reduce((a, x) => a + x.width, 0) + (row.gap ?? 0) * cp * (items.length - 1) };
+    };
+    let lay = measure(cap);
+    if (lay.total > row.maxW * W) {
+      cap *= (row.maxW * W) / lay.total;
+      lay = measure(cap);
+    }
+    let x = W / 2 - lay.total / 2;
+    const rowY = row.cy * H;
+    for (const it of lay.items) {
+      const dx = x + it.width / 2 - W / 2;
+      out[it.w.i] = {
+        i: it.w.i,
+        ink: it.w.ink,
+        tilt: TILT,
+        cx: W / 2 + Math.cos(TILT) * dx,
+        cy: rowY + Math.sin(TILT) * dx,
+        w: it.width,
+        h: it.w.disc ? it.width : cap,
+        size: it.size,
+        disc: it.w.disc ? it.width / 2 : undefined,
+      };
+      x += it.width + (row.gap ?? 0) * cap;
+    }
+  }
+  return out;
+}
 
 /** the red laid on squared paper: uneven ink, the grid printing through, paper grain */
 function drawGround(c: CanvasRenderingContext2D, W: number, H: number, seed: number) {
@@ -118,19 +211,15 @@ function drawRays(c: CanvasRenderingContext2D, W: number, H: number) {
   c.restore();
 }
 
-/** the black diagonal wedge: its upper edge from (x0, y0) to (x1, y1), widening to the right */
-function drawWedge(c: CanvasRenderingContext2D, W: number, H: number, w: [number, number, number, number, number]) {
-  const [x0, y0, x1, y1, th] = w;
-  const t0 = th * Math.min(W, H) * 0.75, t1 = th * Math.min(W, H) * 1.15;
+/** the black band: straight across the sheet behind its row, on the rows' tilt, the row's word centred in it */
+function drawWedge(c: CanvasRenderingContext2D, W: number, H: number, spec: PosterLayout['wedge'], layout: PosterSheet) {
+  const row = LAYOUT[layout].rows[spec.row];
+  const cap = (placeWords(c, W, H, layout)[row.words[0].i].h);
   c.save();
   c.fillStyle = BLACK;
-  c.beginPath();
-  c.moveTo(x0 * W, y0 * H);
-  c.lineTo(x1 * W, y1 * H);
-  c.lineTo(x1 * W, y1 * H + t1);
-  c.lineTo(x0 * W, y0 * H + t0);
-  c.closePath();
-  c.fill();
+  c.translate(W / 2, row.cy * H);
+  c.rotate(TILT);
+  c.fillRect(-W, (-cap * spec.thick) / 2, W * 2, cap * spec.thick);
   c.restore();
 }
 
@@ -207,23 +296,23 @@ function drawHailer(c: CanvasRenderingContext2D, W: number, H: number, rect: Rec
   c.restore();
 }
 
-/** one poster word into its rect, knocked out to the paper with the black keyline a hair out of register */
-function drawWord(c: CanvasRenderingContext2D, word: string, x: number, y: number, w: number, h: number, ink: 'paper' | 'black', id: string, scale: number, disc = false) {
-  if (disc) {
-    const R = Math.min(w, h) / 2;
+/** one poster word centred on the origin (the caller has moved to its centre and turned to its tilt): its ink centred
+ *  on both axes (TO in the middle of its disc), knocked out to the paper with the black keyline a hair out of register */
+function drawWord(c: CanvasRenderingContext2D, p: Placed, scale: number, id: string) {
+  const text = SHARED.poster[p.i].toUpperCase();
+  if (p.disc) {
     c.fillStyle = PAPER;
     c.beginPath();
-    c.arc(x + w / 2, y + h / 2, R, 0, Math.PI * 2);
+    c.arc(0, 0, p.disc, 0, Math.PI * 2);
     c.fill();
-    const s2 = R * 1.25;
-    x = x + w / 2 - s2 / 2;
-    y = y + h / 2 - s2 * 0.42;
-    w = s2;
-    h = s2 * 0.84;
   }
-  const r = fitText(c, word, { x, y, w, h }, { id, family: 'Big Shoulders Display', weight: 900, maxSize: h * 1.3, minSize: 12, upper: true, tracking: -0.01, align: 'left', valign: 'middle', maxLines: 1, padding: 2, lineHeight: 0.86 });
+  const k = inkOf(c, text, p.size);
+  const inkW = k.l + k.r;
+  const cap = capOf(c, p.size);
+  // drawFitted starts the ink at the line's x and sets the baseline at its y: the caps' band is centred, not the em box
+  const r: FitResult = { id, size: p.size, font: fontString(FACE, p.size), tracking: FACE.tracking * p.size, overflow: false, box: { x: -p.w / 2, y: -p.h / 2, w: p.w, h: p.h }, lines: [{ text, x: -inkW / 2, y: cap / 2, w: inkW }] };
   const off = Math.max(2, 5 * scale);
-  if (ink === 'paper') {
+  if (p.ink === 'paper') {
     c.fillStyle = BLACK;
     c.save();
     c.translate(off, off * 0.7);
@@ -262,32 +351,33 @@ export function drawNote(c: CanvasRenderingContext2D, x: number, y: number, w: n
   c.restore();
 }
 
-/** the poster as one canvas (the copier scans the 'port' one on A4); words = how many are printed */
-export function drawPoster(W: number, H: number, layout: 'land' | 'port', o: { words?: number; note?: boolean; seed?: number } = {}) {
+/** the poster as one canvas ('a4' is what the copier scans); words = how many are printed */
+export function drawPoster(W: number, H: number, layout: PosterSheet, o: { words?: number; note?: boolean; seed?: number } = {}) {
   const { cv, c } = canvas(W, H);
   const L = LAYOUT[layout];
   const sc = Math.min(W, H) / 1350;
   drawGround(c, W, H, o.seed ?? 7);
   drawRays(c, W, H);
-  drawWedge(c, W, H, L.wedge);
-  drawHailer(c, W, H, L.hailer);
+  drawWedge(c, W, H, L.wedge, layout);
+  if (L.hailer) drawHailer(c, W, H, L.hailer);
   // the footer band: black, with the colophon at its right (the lyric sits in its middle)
-  c.fillStyle = BLACK;
-  c.fillRect(0, L.band * H, W, H - L.band * H);
-  c.fillStyle = PAPER;
-  drawFitted(c, fitText(c, FINAL.poster.colophon, { x: W * 0.72, y: L.band * H + (H - L.band * H) * 0.2, w: W * 0.25, h: (H - L.band * H) * 0.6 }, { id: 'try/final/poster-colophon', family: 'Martian Mono', weight: 500, maxSize: 30 * sc, minSize: 8, upper: true, tracking: 0.12, align: 'right', valign: 'middle', maxLines: 1, padding: 1 }));
-  drawFitted(c, fitText(c, FINAL.poster.number, { x: W * 0.03, y: L.band * H + (H - L.band * H) * 0.2, w: W * 0.2, h: (H - L.band * H) * 0.6 }, { id: 'try/final/poster-number', family: 'Big Shoulders Display', weight: 800, maxSize: 44 * sc, minSize: 8, upper: true, tracking: 0.05, align: 'left', valign: 'middle', maxLines: 1, padding: 1 }));
+  if (L.band !== undefined) {
+    c.fillStyle = BLACK;
+    c.fillRect(0, L.band * H, W, H - L.band * H);
+    c.fillStyle = PAPER;
+    drawFitted(c, fitText(c, FINAL.poster.colophon, { x: W * 0.72, y: L.band * H + (H - L.band * H) * 0.2, w: W * 0.25, h: (H - L.band * H) * 0.6 }, { id: 'try/final/poster-colophon', family: 'Martian Mono', weight: 500, maxSize: 30 * sc, minSize: 8, upper: true, tracking: 0.12, align: 'right', valign: 'middle', maxLines: 1, padding: 1 }));
+    drawFitted(c, fitText(c, FINAL.poster.number, { x: W * 0.03, y: L.band * H + (H - L.band * H) * 0.2, w: W * 0.2, h: (H - L.band * H) * 0.6 }, { id: 'try/final/poster-number', family: 'Big Shoulders Display', weight: 800, maxSize: 44 * sc, minSize: 8, upper: true, tracking: 0.05, align: 'left', valign: 'middle', maxLines: 1, padding: 1 }));
+  }
   const n = o.words ?? 0;
-  L.words.forEach((s, i) => {
-    if (i >= n) return;
-    const [x, y, w, h] = s.rect;
+  for (const p of placeWords(c, W, H, layout)) {
+    if (p.i >= n) continue;
     c.save();
-    c.translate((x + w / 2) * W, (y + h / 2) * H);
-    c.rotate(s.tilt);
-    drawWord(c, SHARED.poster[i], (-w / 2) * W, (-h / 2) * H, w * W, h * H, s.ink, `try/final/poster-${i}`, sc, s.disc);
+    c.translate(p.cx, p.cy);
+    c.rotate(p.tilt);
+    drawWord(c, p, sc, `try/final/poster-${p.i}`);
     c.restore();
-  });
-  if (o.note) {
+  }
+  if (o.note && L.note) {
     const [x, y, w, h] = L.note;
     drawNote(c, x * W, y * H, w * W, h * H, FINAL.poster.note, 'try/final/poster-note');
   }
@@ -296,21 +386,19 @@ export function drawPoster(W: number, H: number, layout: 'land' | 'port', o: { w
 }
 
 /** a single word as its own cropped canvas (for the slams), with its position on the sheet */
-function wordPlate(W: number, H: number, layout: 'land' | 'port', i: number) {
-  const L = LAYOUT[layout];
-  const s = L.words[i];
-  const [x, y, w, h] = s.rect;
+function wordPlate(W: number, H: number, layout: PosterSheet, i: number) {
+  const m = canvas(4, 4);
+  const p = placeWords(m.c, W, H, layout)[i];
   // the crop holds the tilted word's whole box, plus a margin for the keyline and the roughened edge
-  const pw = w * W, ph = h * H;
-  const ca = Math.abs(Math.cos(s.tilt)), sa = Math.abs(Math.sin(s.tilt));
-  const cw = pw * ca + ph * sa + 0.06 * Math.min(W, H), ch = pw * sa + ph * ca + 0.06 * Math.min(W, H);
+  const ca = Math.abs(Math.cos(p.tilt)), sa = Math.abs(Math.sin(p.tilt));
+  const cw = p.w * ca + p.h * sa + 0.06 * Math.min(W, H), ch = p.w * sa + p.h * ca + 0.06 * Math.min(W, H);
   const { cv, c } = canvas(cw, ch);
   const sc = Math.min(W, H) / 1350;
   c.translate(cw / 2, ch / 2);
-  c.rotate(s.tilt);
-  drawWord(c, SHARED.poster[i], -pw / 2, -ph / 2, pw, ph, s.ink, `try/final/poster-${i}`, sc, s.disc);
+  c.rotate(p.tilt);
+  drawWord(c, p, sc, `try/final/poster-${i}`);
   roughen(cv, { seed: 90 + i, alpha: true, edge: 0.1, voids: 0.3 });
-  return { cv, cx: x + w / 2, cy: y + h / 2, w: cw / W, h: ch / H };
+  return { cv, cx: p.cx / W, cy: p.cy / H, w: cw / W, h: ch / H };
 }
 
 export class Poster {
@@ -346,7 +434,7 @@ export class Poster {
       P.group.add(m);
       P.words.push({ mesh: m, home });
     }
-    const [nx, ny, nw, nh] = LAYOUT[P.layout].note;
+    const [nx, ny, nw, nh] = LAYOUT[P.layout].note as Rect;
     const { cv, c } = canvas(nw * W * 1.15, nh * H * 1.6);
     drawNote(c, nw * W * 0.075, nh * H * 0.3, nw * W, nh * H, FINAL.poster.note, 'try/final/poster-note');
     P.note = new THREE.Mesh(new THREE.PlaneGeometry(nw * 1.15 * P.sheetW, nh * 1.6 * P.sheetH), new THREE.MeshBasicMaterial({ map: texOf(cv), transparent: true, depthWrite: false }));

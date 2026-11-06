@@ -31,8 +31,8 @@ export function slipDraw(text: string, id: string, o: { sub?: string; red?: bool
     const r = fitText(c, text, { x: pad, y: pad * 0.6, w: W - 2 * pad, h: mainH - pad * 0.9 }, { id, family: 'Martian Mono', weight: 500, maxSize: H * 0.4, minSize: 10, tracking: 0.02, align: 'left', valign: 'middle', upper: true, lineHeight: 1.18, maxLines: o.lines });
     typeInk(c, r, o.red ? '#A3141A' : '#1C1B1F');
     if (o.sub) {
-      const r2 = fitText(c, o.sub, { x: pad, y: mainH, w: W - 2 * pad, h: H - mainH - pad * 0.5 }, { id: `${id}-sub`, family: 'Martian Mono', weight: 300, maxSize: H * 0.2, minSize: 8, tracking: 0.04, align: 'left', valign: 'middle', upper: true });
-      typeInk(c, r2, '#55525A');
+      const r2 = fitText(c, o.sub, { x: pad, y: mainH, w: W - 2 * pad, h: H - mainH - pad * 0.5 }, { id: `${id}-sub`, family: 'Martian Mono', weight: 400, maxSize: H * 0.2, minSize: 8, tracking: 0.04, align: 'left', valign: 'middle', upper: true });
+      typeInk(c, r2, '#2E2C31');
     }
   };
 }
@@ -352,10 +352,13 @@ export function cyanotypeDraw(w: { title: string; sub: string; year: string; she
 }
 
 // ---------------------------------------------------------------- checklist
-export function checklistDraw(title: string, items: string[], idBase: string) {
-  return (c: CanvasRenderingContext2D, W: number, H: number) => {
+/** `foot`: a RESULT strip kept clear at the card's foot for the stamp (`share` of the card's height; its label) */
+export function checklistDraw(title: string, items: string[], idBase: string, foot?: { share: number; label: string }) {
+  return (c: CanvasRenderingContext2D, W: number, Hc: number) => {
     c.fillStyle = '#FBF8EE';
-    c.fillRect(0, 0, W, H);
+    c.fillRect(0, 0, W, Hc);
+    // the rows' part of the card (all of it without a foot)
+    const H = foot ? Hc * (1 - foot.share) : Hc;
     // pale ruled lines
     c.strokeStyle = 'rgba(127,166,207,0.5)';
     c.lineWidth = 1;
@@ -366,6 +369,17 @@ export function checklistDraw(title: string, items: string[], idBase: string) {
       c.stroke();
     }
     const m = W * 0.07;
+    if (foot) {
+      // a printed line over the foot, its label at the left: the stamp lands on the blank to its right
+      c.strokeStyle = '#2A292E';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(m, H);
+      c.lineTo(W - m, H);
+      c.stroke();
+      c.fillStyle = '#2A292E';
+      drawFitted(c, fitText(c, foot.label, { x: m, y: H, w: W * 0.26, h: Hc - H }, { id: `${idBase}-foot`, family: 'Martian Mono', weight: 500, maxSize: H * 0.075, minSize: 6, tracking: 0.04, align: 'left', valign: 'middle', upper: true, maxLines: 1 }));
+    }
     let r = fitText(c, title, { x: m, y: H * 0.04, w: W - 2 * m, h: H * 0.2 }, { id: `${idBase}-title`, family: 'Martian Mono', weight: 500, maxSize: H * 0.13, minSize: 8, tracking: 0.04, align: 'left', valign: 'middle', upper: true, maxLines: 1 });
     c.fillStyle = '#1C1B1F';
     drawFitted(c, r);

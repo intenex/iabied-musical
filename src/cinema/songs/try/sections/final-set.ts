@@ -44,7 +44,7 @@ const REWIND_STACK = { gap: 0.0008, cockle: 0.3, curl: 0 };
 
 /** where the final's own things sit (world, metres) */
 /** the final's big NOBODY on the photocopied poster (m) */
-const STAMP_AFTER_W = 0.17;
+const STAMP_AFTER_W = 0.15;
 export const FPLACE = {
   /** the rewind stack (before the line, in front of the left copier) */
   stack: new THREE.Vector3(-0.44, 0, 0.84),
@@ -219,7 +219,8 @@ function oddsPage() {
 function tapeCanvas() {
   const { cv, c } = canvas(1600, 260);
   const r = rng(77);
-  c.fillStyle = '#9EA2A6';
+  // black cloth, white words, as on the chorus's REW key (sweep 8: red on grey read at about 2:1 on the toner-grey stack)
+  c.fillStyle = '#17181A';
   c.beginPath();
   c.moveTo(0, 18);
   for (let x = 0; x <= 1600; x += 40) c.lineTo(x, 14 + r() * 10);
@@ -228,11 +229,11 @@ function tapeCanvas() {
   c.fill();
   // the cloth weave
   c.globalAlpha = 0.18;
-  c.fillStyle = '#5A5E62';
+  c.fillStyle = '#3A3D40';
   for (let x = 0; x < 1600; x += 7) c.fillRect(x, 0, 2, 260);
   for (let y = 0; y < 260; y += 7) c.fillRect(0, y, 1600, 1.5);
   c.globalAlpha = 1;
-  c.fillStyle = '#C8151B';
+  c.fillStyle = '#F4F2EC';
   drawFitted(c, fitText(c, FINAL.rewind.tape, { x: 80, y: 30, w: 1440, h: 200 }, { id: 'try/final/rw-tape', family: 'Big Shoulders Display', weight: 900, maxSize: 190, minSize: 40, upper: true, tracking: 0.04, align: 'center', valign: 'middle', maxLines: 1 }));
   return cv;
 }
@@ -331,7 +332,7 @@ export class FinalSet {
     F.S = await ChorusSet.create(cin, { seed: 3, pileBase: 300, stamps: [0.2] });
     F.root.add(F.S.root);
     // the poster on the glass, and its photocopy (red prints as black toner)
-    F.posterA4 = drawPoster(1240, 1754, 'port', { words: 6, note: true, seed: 11 });
+    F.posterA4 = drawPoster(1240, 1754, 'a4', { words: 6, seed: 11 });
     F.S.scanPage.setArt(F.posterA4);
     const zine = zineArt(F.posterA4, { seed: 13, marker: false, tape: true, colophon: true });
     F.S.zine.setArt(zine);
@@ -389,7 +390,7 @@ export class FinalSet {
     F.hookAfterP.group.rotation.y = -0.05;
     F.root.add(F.hookAfter.group, F.hookAfterP.group);
     // (narrower than the sheet: it lands on the poster's lower third, final.ts STAMP_AFTER)
-    F.stampAfter = await StampMark.create(cin, CHORUS_KIT.stamp, { width: STAMP_AFTER_W, seed: 31, rot: 0.12 });
+    F.stampAfter = await StampMark.create(cin, CHORUS_KIT.stamp, { width: STAMP_AFTER_W, seed: 31, rot: -0.03 });
     F.stampAfter.mesh.position.copy(FPLACE.stampAfter).setY(0.0007);
     // a second pass of the same ink (a hard slam inks it twice): the poster's white type no longer shows through the
     // word, so NOBODY reads whole across the photocopy
@@ -399,7 +400,7 @@ export class FinalSet {
     F.stampAfter.mesh.add(reink);
     F.stamperAfter = await Stamper.create(cin, CHORUS_KIT.stamp, { width: STAMP_AFTER_W, seed: 31 });
     F.stamperAfter.group.position.copy(FPLACE.stampAfter);
-    F.stamperAfter.group.rotation.y = 0.18;
+    F.stamperAfter.group.rotation.y = -0.03;
     F.root.add(F.stampAfter.mesh, F.stamperAfter.group);
     // the last stamp, on the pad's AFTER column, and the counters standing on the pad for the end card
     F.stampPage = await StampMark.create(cin, CHORUS_KIT.stamp, { width: 0.13, seed: 37, rot: 0.32 });

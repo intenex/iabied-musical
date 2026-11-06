@@ -110,34 +110,50 @@ const REACH_CAM = {
   push: 0.06,
   aperture: 0.05,
 };
-/** S4: where the slow push ends (the right counter, framed above the lyrics); it starts wide (PUSH_FROM) on "Only" */
-const PUSH = { cx: 7.25, cy: 10.4, w: 8.0, pw: 7.0, h: 8.4, tilt: 1.12, z: 1.7, low: 0.36 };
+/** S4: where the slow push ends (the right counter, framed above the lyrics); it starts wide (PUSH_FROM) on "Only".
+ *  9:16 ends by the slip's width (`pw`; sweep 8: at 7 cm the slip's words ran off both edges of the frame) */
+const PUSH = { cx: 7.25, cy: 8.6, w: 8.0, pw: 13.2, h: 8.4, tilt: 1.0, z: 1.3, low: 0.3 };
 const PUSH_FROM = { cx: 7.25, cy: 8.0, w: 11.5, h: 9.6, tilt: 0.85, z: 1.0, low: 0.3 };
-/** S3: the cut from the ticked checklists to the blank right side lands this long before "side" */
-const BLANK_CUT = 0.4;
+/** S3: the cut from the ticked checklists to the blank right side lands this long after "side" starts (the word is held
+ *  ~0.9 s). Sweep 8 (the user: "one of the earlier stamps … doesn't actually show any text when it gets stamped"): it
+ *  landed 0.4 s BEFORE "side", the very frame the stamp's tool finished lifting, so PASSED was never seen */
+const BLANK_CUT_AFTER = 0.2;
 /** S3: the blank right side's framing centre (page cm; 16:9 sits further right, so the checklists' edges leave the frame) */
-const BLANK_X = { l: 8.4, p: 7.2 };
+const BLANK_X = { l: 9.7, p: 7.2 };
+/** 16:9: the blank side's framing (page cm: centre y, height): close enough that no cut-off words of the checklists show at its left edge */
+const BLANK_Y_L = 2.2;
+const BLANK_H_L = 9.6;
 /** S4 in 16:9: the push ends on the counter WITH the slip below it, both above the lyric band (the counter alone left
  *  the slip's typed words under the lyric); 9:16 keeps PUSH (its band lies on blank paper below the slip) */
 const PUSH_L = { cx: 7.25, cy: 7.9, w: 13.5, h: 11.4, tilt: 0.95, z: 1.2, low: 0.3 };
 const PUSH_FROM_L = { cx: 7.25, cy: 6.6, w: 17, h: 15, tilt: 0.8, z: 1.0, low: 0.3 };
 const PUSH_APERTURE = 0.06;
-/** checklists: centres and tilts; they land on P3's words in order */
+/** checklists: centres and tilts; they land on P3's words in order. They stack nearly square, the offsets under each
+ *  card's margins (sweep 8: at up to 0.9 cm the cards below showed fragments of words past the top card: "S", "2", "X") */
 const CHECKS = [
-  { x: -7.6, y: -5.6, rot: 0.06 },
-  { x: -7.0, y: -6.2, rot: -0.05 },
-  { x: -7.9, y: -6.6, rot: 0.03 },
-  { x: -7.2, y: -7.0, rot: -0.02 },
+  { x: -7.35, y: -7.65, rot: 0.02 },
+  { x: -7.05, y: -7.8, rot: -0.015 },
+  { x: -7.3, y: -7.95, rot: 0.01 },
+  { x: -7.2, y: -8.1, rot: -0.01 },
 ];
 const CHECK_W = 8.2;
-const CHECK_H = 6.4;
+/** the card's height, and the share of it kept clear at its foot for PASSED (sweep 8: the stamp printed over the items'
+ *  words; the rows keep their old 6.4 cm above the foot) */
+const CHECK_H = 8.6;
+const CHECK_FOOT = (CHECK_H - 6.4) / CHECK_H;
+/** where PASSED lands on the top card's foot (card cm from its centre), its size, and how high its tool hovers: high
+ *  enough to be above S3's frame in both aspects, so the head comes down from outside the frame, not from mid-air */
+const PASS_STAMP = { dx: 1.2, dy: -3.2, w: 4.9, h: 1.7, rot: -0.03, hover: 16 };
 /** S3: each checklist card falls onto the page from this height (cm; the paper default is 10). From 10 cm the falling
  *  card came so near the lens that it drew as a big defocused, see-through copy over the card below for ~0.2 s
  *  (review-c, 30.8: ANSWERS / STOPS WHEN TOLD showing through it) */
 const CHECK_FALL = 3;
+/** S3's framing of the checklists (page cm; 16:9 is held by the height, 9:16 by the width; the lyric lies below the cards) */
+const S3_FRAME = { cx: -7.0, cy: -8.1, w: 13.6, h: 11.8 };
 /** the caption slip on the blank right side: high up, so it stays in frame into S4's push; it lands mid-pan */
 const SLIP = { x: 7.2, y: 4.4, w: 12.4, h: 2.7, rot: -0.01 };
-const SLIP_AFTER_BEFORE = 0.62;
+/** the slip lands this long after the cut to the blank side */
+const SLIP_AFTER_CUT = 0.12;
 /** 16:9: the read-along's max width in PRE (share of the frame width; the kit's default is 0.72). At 0.72 "Every safety
  *  test you'll run is on the before side" ran as one row across S3's red BEFORE | AFTER line, between "befo" and "re
  *  side" (critic-w2 #4); at this width it breaks in two and sits left of the line. The other PRE lines' rows already
@@ -237,18 +253,21 @@ export function prePage(page: FtPage, T: PreTimes) {
 
   // S3: checklists, every box ticked
   const landT = [T.p3, T.safety, T.test, T.run];
+  let topLift = 0;
   CHECKS.forEach((c, i) => {
-    const card = page.paper(checklistDraw(PRE.checklist.title(i + 1), PRE.checklist.items, `try/pre/check${i + 1}`), { x: c.x, y: c.y, w: CHECK_W, h: CHECK_H, rot: c.rot, t: landT[i], tape: 'none', curl: 0, drop: 0.28, height: CHECK_FALL, px: 70 });
+    const card = page.paper(checklistDraw(PRE.checklist.title(i + 1), PRE.checklist.items, `try/pre/check${i + 1}`, { share: CHECK_FOOT, label: PRE.checklist.result }), { x: c.x, y: c.y, w: CHECK_W, h: CHECK_H, rot: c.rot, t: landT[i], tape: 'none', curl: 0, drop: 0.28, height: CHECK_FALL, px: 70 });
+    topLift = card.lift;
     // ticks in its four boxes, just after it lands (on top of the card)
     PRE.checklist.items.forEach((_, k) => {
-      const bs = CHECK_H * 0.1;
-      const u0 = (0.07 - 0.5) * CHECK_W, v0 = (0.5 - (0.3 + k * 0.16 + 0.03 + 0.1)) * CHECK_H;
+      const rows = CHECK_H * (1 - CHECK_FOOT);
+      const bs = rows * 0.1;
+      const u0 = (0.07 - 0.5) * CHECK_W, v0 = CHECK_H / 2 - (0.3 + k * 0.16 + 0.03 + 0.1) * rows;
       const st = tickStrokes(bs * 1.1).map((s) => s.map(([x, y]) => card.at(u0 + x, v0 + y)));
       page.ink(st, { t0: landT[i] + 0.05 + k * 0.05, t1: landT[i] + 0.1 + k * 0.05, z: card.lift + 0.01, color: 'red', weight: 0.06, until: i < 3 ? landT[i + 1] : undefined });
     });
   });
-  stamps.push(page.stamp(PRE.checklist.pass, { x: CHECKS[3].x + 1.6, y: CHECKS[3].y - 1.4, w: 3.8, h: 1.5, rot: -0.12, t: T.before, tool: true, seed: 13, hover: 6 }));
-  page.paper(slipDraw(PRE.slip, 'try/pre/slip'), { ...SLIP, t: T.before + SLIP_AFTER_BEFORE, tape: 'none', curl: 0.02, drop: 0.3 });
+  stamps.push(page.stamp(PRE.checklist.pass, { x: CHECKS[3].x + PASS_STAMP.dx, y: CHECKS[3].y + PASS_STAMP.dy, w: PASS_STAMP.w, h: PASS_STAMP.h, rot: PASS_STAMP.rot, t: T.before, tool: true, seed: 13, hover: PASS_STAMP.hover, z: topLift + 0.01 }));
+  page.paper(slipDraw(PRE.slip, 'try/pre/slip'), { ...SLIP, t: T.side + BLANK_CUT_AFTER + SLIP_AFTER_CUT, tape: 'none', curl: 0.02, drop: 0.3 });
   return stamps;
 }
 
@@ -386,9 +405,9 @@ const section: CinemaSection = {
       }
     } else if (sh.s === 'S3') {
       // the checklists landing (held, a slow push); a cut to the blank right side as "side" is sung
-      const cut = T.side - BLANK_CUT;
-      if (sub.frameT < cut) v = push(region(page, cin, -7.4, -6.4, 13.6, 12.4, { tilt: 0.4, fovL: 32, fovP: 52 }), t, sh.a, cut, 0.06);
-      else v = push(region(page, cin, cin.portrait ? BLANK_X.p : BLANK_X.l, cin.portrait ? -1.6 : 0.4, 13.6, cin.portrait ? 13.2 : 12.4, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 }), t, cut, sh.b, 0.05);
+      const cut = T.side + BLANK_CUT_AFTER;
+      if (sub.frameT < cut) v = push(region(page, cin, S3_FRAME.cx, S3_FRAME.cy, S3_FRAME.w, S3_FRAME.h, { tilt: 0.4, fovL: 32, fovP: 52 }), t, sh.a, cut, 0.06);
+      else v = push(region(page, cin, cin.portrait ? BLANK_X.p : BLANK_X.l, cin.portrait ? -1.6 : BLANK_Y_L, 13.6, cin.portrait ? 13.2 : BLANK_H_L, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 }), t, cut, sh.b, 0.05);
     } else {
       // one slow push into the right counter from "Only" to the end of the line (the counter close held above the
       // lyric band)

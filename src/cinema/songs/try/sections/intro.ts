@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES } from '../look.ts';
+import { VERSE, gangOnSlip } from '../look.ts';
 import { SHARED, INTRO } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, HEADER, PAPER_FROM_SIDE, type Ink } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
@@ -37,6 +37,8 @@ import { satinCounters } from './final-set.ts';
 // ---------------------------------------------------------------- tweakables (page cm; seconds)
 /** the countIn slip under the left counter */
 const SLIP = { x: -7.25, y: 6.7, w: 11.4, h: 1.9, rot: -0.02 };
+/** 9:16: narrower and nearer the line, inside the header's read (READ): the frame cut the wide slip's words at its left edge */
+const SLIP_P = { x: -5.3, y: 6.7, w: 9.7, h: 1.9, rot: -0.02 };
 /** the slip's main line stays on one line (wrapped, SONG sat alone on the second) */
 const SLIP_LINES = 1;
 /** the slip's turn as it falls (rad): its right end swings down the page, never in behind the TRIES counter */
@@ -100,7 +102,8 @@ const WRITE = ['project', 'witnessed'] as const;
 const MACRO_SHUTTER = 0.08;
 const MACRO_SAMPLES = 24;
 /** the read framing (portrait crops to the values: EVERYTHING · NOBODY, IF IT GOES WRONG · DAY ONE) */
-const READ = { cx: 0, cy: 15.0, w: 28.5, h: 6.4, tilt: 0.6, pcx: -0.6, pcy: 10.5, pw: 19.5, ptilt: 0.42 };
+// (sweep 8: 16:9's cy up: the count-in slip's words ran off the frame's foot)
+const READ = { cx: 0, cy: 16.2, w: 28.5, h: 6.4, tilt: 0.6, pcx: -0.6, pcy: 10.5, pw: 19.5, ptilt: 0.42 };
 
 interface St {
   T: IntroTimes;
@@ -142,7 +145,7 @@ const section: CinemaSection = {
     const header = page.writeHeader(HEADER_T0, HEADER_T1, WRITE).filter((_, i) => (WRITE as readonly string[]).includes(FIELDS[i]));
     // the pen writes each value, then lies down (it is found lying on the page in S5)
     for (const ink of header) page.penFollow(ink, { lead: 0.12, tail: 0.1 });
-    const slip = countInSlip(page, T.four + SLIP_AFTER_FOUR);
+    const slip = countInSlip(page, T.four + SLIP_AFTER_FOUR, undefined, ctx.cin.portrait);
     page.penRest(11.6, -6.5, 2.3, -1e9, HEADER_T0 - 0.2);
     page.penRest(PEN_AFTER.x, PEN_AFTER.y, PEN_AFTER.rot, HEADER_T1 + 0.15);
     ctx.group.add(page.group);
@@ -226,7 +229,8 @@ const section: CinemaSection = {
     apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);
   },
-  lyrics: (ctx) => ({ ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
+  // (the count-in printed on the slip: red type on a dark scrim smudged the page, sweep 8)
+  lyrics: (ctx) => ({ ...gangOnSlip(VERSE), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
   // the header macro: a fast nib in a still frame needs a short shutter and more samples (no ghost copies)
   samples: (ctx, t) => (macroAt(ctx, t) ? MACRO_SAMPLES : 8),
   shutter: (ctx, t) => (macroAt(ctx, t) ? MACRO_SHUTTER : 0.5),
@@ -241,8 +245,8 @@ function readView(page: FtPage, cin: SectionCtx['cin']): View {
 
 /** the count-in slip (THE ONLY SECOND TRY IN THIS SONG) landing under TRIES at t (gone from `until`); v1 lays it down
  *  already landed (t far in the past), so it is still there on the cut from the intro's crane */
-export function countInSlip(page: FtPage, t: number, until?: number) {
-  return page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...SLIP, t, until, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
+export function countInSlip(page: FtPage, t: number, until?: number, portrait = false) {
+  return page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...(portrait ? SLIP_P : SLIP), t, until, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
 }
 
 /** the lit desk band at share u (0 = the plain walnut, 1 = DESK_BAND); v1's opening carries it across the cut */
