@@ -120,6 +120,8 @@ const H_CUT = 0.9;
 const CAPTION_Y_H = { l: 0.85, p: 0.84 };
 /** H1: the researchers' caption (portrait: at the top, over the dark flies; the board is below the sign) */
 const CAPTION_Y_H1 = { l: 0.85, p: 0.14 };
+/** F1 (9:16): the caption's height: under the film's box, between it and RADIO WAVES! (sweep 8: at 0.2 it arrived on top of the grease pencil's MEMORY CHIPS) */
+const F1_CAPTION_P = 0.645;
 /** D2 (9:16): the read-along's place, over the dome */
 const D2_LYRIC_P = 0.1;
 /**
@@ -576,7 +578,7 @@ const section: CinemaSection = {
     // F1 (late) and F2: the plain caption; F2 adds NEARBY by the phone
     if ((shot === 'F1' && t > T.right) || shot === 'F2') {
       const a = shot === 'F2' ? 1 : clamp01((t - T.right) / 0.2);
-      caption(cin, V2.caption, { id: 'quiz/v2/caption', y: P ? 0.2 : 0.13, x: P ? 0.5 : 0.6, w: P ? 0.84 : 0.42, a, glow: 1 });
+      caption(cin, V2.caption, { id: 'quiz/v2/caption', y: P ? (shot === 'F1' ? F1_CAPTION_P : 0.2) : 0.13, x: P ? 0.5 : 0.6, w: P ? 0.84 : 0.42, a, glow: 1 });
     }
     if (shot === 'F2') {
       const p = cin.project(S.phone.topWorld());

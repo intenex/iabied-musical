@@ -64,6 +64,7 @@ Each is named at the top of its file with the reason in its comment; the progres
 | `far` in the page shader | `sections/br1-paper.ts` | small type stays dark when the page is far from the lens (the mipmaps average it under the crisp ink threshold; sweep 8: body text faded to 1.2:1 in wide views of the page) | close views use the crisp threshold, unchanged |
 | `D2_LYRIC_P`, `CAM.D2.l` | `sections/v2.ts` | D2's read-along off the EXHIBIT 2 plate (16:9: the camera aims a little lower, the line under the rim) and off the REMOVED sign (9:16: over the dome) | |
 | dark ink in 9:16 | `sections/v1.ts` `lyrics()`, `sections/bonus.ts` `lyrics()` | the skeptic's lines sit on the scrim's bright panel above his head: `VOICES_ON_PAPER` in S6, S10, B4 (cream on cream was under 2:1) | |
+| `F1_CAPTION_P` | `sections/v2.ts` | F1 in 9:16: the plain caption under the film's box (at 0.2 it arrived on top of the grease pencil's MEMORY CHIPS) | check 68.8 and 69.6 |
 | `F1_ECHO` | `sections/final.ts` | "(Yes!)" under the flaring sign, larger and gold: small cream italic was lost in the glare | |
 | `RIBBON_LYRIC_L` | `sections/br2.ts` | 16:9, A and N: the line between the ribbon and the turntable, off the newspaper's white | |
 | `LYRIC_PLACE.P` | `sections/br1.ts` | br1 P in 9:16: the line in gold on the dark above the page (at 0.86 it lay on the story's body text) | |
