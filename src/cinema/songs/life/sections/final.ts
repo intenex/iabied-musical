@@ -116,7 +116,8 @@ export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [2
  * east of the signing table, west of the counting (round 3: at x 4.0 the table and its signer filled the tall frame
  * above two small voices, one cut at the edge; in 16:9 its yellow cloth and legs were cut by the frame's top, under
  * the read-along): the voices whole across the frame, the dead's outlines between them, the fields over them */
-export const VOICES_HOLD = { x: [4.6, 4.55] as [number, number], y: [0.085, 0.07] as [number, number], dist: [0.66, 0.45] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
+/** "If we lift up our voice!" (sweep 8): the head of Panel 6's procession in the morning sun, its banners up under HERE THEY LIFT UP THEIR VOICE (it was Panel 2's lower border: a green band and three tiny figures). x, y on p6, the eye's distance, the lens, a slow push */
+export const VOICES_HOLD = { x: [4.7, 4.78] as [number, number], y: [0.33, 0.14] as [number, number], dist: [1.75, 1.32] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
 /** the upper border's drift (cloth x m), distance and aim height on the cloth (16:9, 9:16): 16:9 aims higher and
  *  nearer (0.5 m at 0.512) so the gold IF under the border stays out of frame (at 0.62 m, aimed at 0.44, the bottom cut
  *  the IF in half for 3 s, 255.2-258.5) */
@@ -303,10 +304,9 @@ const section: CinemaSection = {
         break;
       }
       case 'voices': {
-        // Panel 2's lower register, where the dead of the expected war lay, held: the living stitched there one after
-        // another with their hands raised
-        const fr = panelFrame('p2');
-        const target = panelPoint('p2', P ? VOICES_HOLD.x[1] : VOICES_HOLD.x[0], P ? VOICES_HOLD.y[1] : VOICES_HOLD.y[0]);
+        // the procession's head with its banners, held, the read-along over the wall above the cloth
+        const fr = panelFrame('p6');
+        const target = panelPoint('p6', P ? VOICES_HOLD.x[1] : VOICES_HOLD.x[0], P ? VOICES_HOLD.y[1] : VOICES_HOLD.y[0]);
         const dist = (P ? VOICES_HOLD.dist[1] : VOICES_HOLD.dist[0]) * (1 - VOICES_HOLD.push * mj(seg(u, 0, 2.9)));
         f = F(target.clone().addScaledVector(fr.normal, dist), target, P ? VOICES_HOLD.fov[1] : VOICES_HOLD.fov[0]);
         ap = 0.002;

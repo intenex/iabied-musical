@@ -62,7 +62,7 @@ const S3 = { dist: 0.5, pdist: 0.62, roll: 0.035, lead: 0.25, settle: 0.6 };
  * after "she'll" − 0.45 (the fall and the drift to the tag are one glide: S3's keys, then this one) */
 const S4 = { x: 2.6, y: 0.21, dist: 0.6, pdist: 0.85, settle: 1.6 };
 /** S4: the tag's edge then its words are stitched from "she'll" (edge over EDGE s, words until "Easy" − 0.1) */
-const TAG = { edge: 0.85 };
+const TAG = { edge: 0.5, lead: 1.25, text: 0.72, textEnd: 0.62 };
 /** S5: tag + SHE LIVED (16:9 wide enough for both; 9:16 the same pair, further back); the pull back runs from
  * "Easy" to "lived." + PULL_LAND (one slow, eased move) */
 const S5 = { x: 2.74, px: 2.8, y: 0.215, dist: 1.0, pdist: 1.35 };
@@ -71,7 +71,7 @@ const PULL_LAND = 0.1;
  * set off, 2.3 px/frame² in 9:16) */
 const PULL_LEAD = 0.7;
 /** S5: SHE LIVED stitched from "lived." over this long; AND LIVES from the end of "lived." */
-const LIVED = { dur: 0.6, lives: 0.7 };
+const LIVED = { dur: 0.72, lead: 0.3, lives: 0.7 };
 /** S6: the walk in a still frame: its centre's height (panel m; 9:16 `py`, high enough that the labels on the wall
  * below stay out of the tall frame), the frame's width 16:9 (the whole row) and 9:16 (four
  * figures at a time), each figure stitched over `dur` s, the last finished `end` s before the cut to S7 */
@@ -170,10 +170,11 @@ const section: CinemaSection = {
     work = hall.addWork(panel4(), 'p4', { inkUnder: 0.3 });
     // what the song stitches as it's sung
     work.schedule('fall.plane.parted.cut', T.tore + CUT_IN.delay, T.tore + CUT_IN.delay + CUT_IN.dur);
-    work.schedule('fall.tag.edge', T.shell, T.shell + TAG.edge);
-    work.schedule('fall.tag.eyelet', T.shell + TAG.edge, T.shell + TAG.edge + 0.1);
-    work.schedule('fall.tag.text', T.shell + TAG.edge + 0.1, T.easy - 0.1);
-    work.schedule('fall.lived', T.lived, T.lived + LIVED.dur);
+    // the tag's words land as they're sung: its edge before "she'll", EASY CALL: leading in, SHE'LL DIE on "she'll die"
+    work.schedule('fall.tag.edge', T.shell - TAG.lead, T.shell - TAG.lead + TAG.edge);
+    work.schedule('fall.tag.eyelet', T.shell - TAG.lead + TAG.edge, T.shell - TAG.lead + TAG.edge + 0.08);
+    work.schedule('fall.tag.text', T.shell - TAG.text, T.shell + TAG.textEnd);
+    work.schedule('fall.lived', T.lived - LIVED.lead, T.lived - LIVED.lead + LIVED.dur);
     work.schedule('fall.cap.lives', T.livedEnd, T.livedEnd + LIVED.lives);
     // her walk: the eight figures stitched one after another along the row in S6's still frame
     for (let k = 0; k < P4.walk.n; k++) work.schedule(`fall.walk.${k}`, walkStart(k), walkStart(k) + WALK.dur);

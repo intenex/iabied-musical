@@ -42,12 +42,12 @@ export const P5 = {
   /** the banderoles over the roofs: offset from the house centre, centre y, size */
   scroll: { dx: 0.0, y: 0.263, w: 0.19, h: 0.03 },
   /** the gold band over the roofs (THEY WERE NOT ALONE) */
-  gold: { x: 0.42, y: 0.289, w: 1.72, h: 0.08 },
+  gold: { x: 0.42, y: 0.296, w: 1.72, h: 0.064 },
   /** the band laid under the gold: margin round the words (m) and its wool */
   goldGround: { m: 0.014, wool: WL.walnut },
   /** the top caption band */
-  capY0: 0.376,
-  capY1: 0.415,
+  capY0: 0.38,
+  capY1: 0.417,
   /** the letter (a stitched sheet) */
   letter: { x: 2.66, y: 0.175, w: 0.56, h: 0.192 },
   /** the signature field: [x0, y0, x1, y1] blocks (under the letter, then the long stretch south of it) */

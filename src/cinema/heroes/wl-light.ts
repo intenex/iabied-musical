@@ -694,9 +694,9 @@ export function irrAt(p: THREE.Vector3Like, n: THREE.Vector3Like, t: number): nu
 // ---------------------------------------------------------------- the grade
 /**
  * THE FILM'S GRADE (sweep 8): `key` the linen's meter before sunrise and what the morning adds; `keyTrim` scales a
- * section's own key; `vignette`, `saturation` from the lamps to the morning; `contrast`.
+ * section's own key, `keyCard` a card being read (k = 1); `vignette`, `saturation` from the lamps to the morning; `contrast`.
  */
-export const GRADE = { key: [0.37, 0.13] as [number, number], keyTrim: 0.84, vignette: [0.5, 0.34] as [number, number], saturation: [1.02, 0.08] as [number, number], contrast: 1.1 };
+export const GRADE = { key: [0.37, 0.13] as [number, number], keyTrim: 0.84, keyCard: 1.2, vignette: [0.5, 0.34] as [number, number], saturation: [1.02, 0.08] as [number, number], contrast: 1.1 };
 export interface HallGradeOpts {
   /** meter the shot on its subject: exposure follows the light on it (k = how much, 0..1, default 0.75) */
   meter?: { p: THREE.Vector3Like; n: THREE.Vector3Like; k?: number; key?: number };
@@ -717,7 +717,7 @@ export function hallGrade(cin: { grade: import('../cinema.ts').Grade }, t: numbe
     const k = o.meter.k ?? 0.75;
     // the linen keeps its colour under the lamps and in the sun: never up on the curve's shoulder. A card being read
     // (k = 1) keeps its own key.
-    const key = o.meter.key ? o.meter.key * (k < 1 ? GRADE.keyTrim : 1) : GRADE.key[0] + GRADE.key[1] * warm;
+    const key = o.meter.key ? o.meter.key * (k < 1 ? GRADE.keyTrim : GRADE.keyCard) : GRADE.key[0] + GRADE.key[1] * warm;
     const auto = key / Math.max(0.02, irrAt(o.meter.p, o.meter.n, t));
     ex = Math.pow(d.exposure, 1 - k) * Math.pow(auto, k);
   }

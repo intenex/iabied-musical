@@ -301,6 +301,8 @@ export function panel2War(): StitchPlan {
       const h1 = Math.sin(i * 12.9898) * 43758.5453, h2 = Math.sin(i * 78.233) * 12543.31;
       const u = h1 - Math.floor(h1), v = h2 - Math.floor(h2);
       const x = F.x0 + 0.04 + u * (F.x1 - F.x0 - 0.08), y = 0.232 - v * 0.085, l = 0.014 + v * 0.016;
+      const tb = P2X.deadTag;
+      if (x > tb.x - 0.03 && x < tb.x + tb.w + 0.03 && y - l < tb.y + tb.h + 0.012) continue;
       strands.push({ kind: 'split', color: i % 3 ? '#6F6A65' : WL.walnut, id: 'war.fallout.ash', path: [[x, y], [x - l * 0.45, y - l]] });
     }
     plans.push({ items: strands });
@@ -326,7 +328,7 @@ export function panel2War(): StitchPlan {
   const n = 14;
   for (let i = 0; i < n; i++) {
     const x = D.x0 + ((D.x1 - D.x0) * (i + 0.5)) / n;
-    plans.push(place(figure({ role: 'citizen', seed: 90 + i, pose: 'lie', id: `war.dead.${i}`, height: 0.12, detail: 'simple', colors: { tunic: WL.ash, farSleeve: WL.ash, leg: WL.ash, farLeg: WL.ash, hair: WL.ash, hatColor: WL.ash, sleeve: WL.ash, line: WL.walnut } }), { at: [x + 0.06, 0.012] }));
+    plans.push(place(figure({ role: 'citizen', seed: 90 + i, pose: 'lie', id: `war.dead.${i}`, height: 0.12, wobble: 0.003, colors: { tunic: WL.ash, farSleeve: WL.ash, leg: WL.ash, farLeg: WL.ash, hair: WL.ash, hatColor: WL.ash, sleeve: WL.ash, line: WL.walnut } }), { at: [x + 0.06, 0.012] }));
   }
   plans.push({ items: [text('war.tag.dead', SHARED.panels.war.right[2], P2X.deadTag, { maxCap: 0.026 })] });
   return merge(...plans);

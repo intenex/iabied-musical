@@ -142,8 +142,11 @@ export function panel6(): StitchPlan {
     if (w.carries < 0 || !w.fig.anchors.holdTip) continue;
     const tip: P2 = [w.x + w.fig.anchors.holdTip[0], gy + w.fig.anchors.holdTip[1]];
     const top: P2 = [tip[0], tip[1] + P6.poleRise[w.carries % P6.poleRise.length]];
-    // the pole raised (its extension) and the banner on it, worked on "voice"
-    items.push({ kind: 'satin', color: WL.oak, id: `p6.banner.${w.carries}.pole`, poly: [[tip[0] - 0.0016, tip[1] - 0.004], [tip[0] + 0.0016, tip[1] - 0.004], [top[0] + 0.0016, top[1]], [top[0] - 0.0016, top[1]]], angle: Math.PI / 2 });
+    // the banner on its pole, worked on "voice"; the pole stops under the cloth (it ran up through the words, which sit
+    // on bare linen in holes in the cloth, so it read across them)
+    const bottom = top[1] - P6.banner.h * 0.82;
+    const poleId = w.fig.items.find((it) => (it.id ?? '').endsWith('.pole'))?.id;
+    for (const it of items) if (it.id === poleId && 'poly' in it) it.poly = it.poly.map(([x, y]) => [x, Math.min(y, bottom)] as P2);
     add(poleBanner({ text: SHARED.panels.voices.banners[w.carries], top, w: P6.banner.w, h: P6.banner.h, id: `p6.banner.${w.carries}`, cloth: [WL.buff, WL.weld, WL.woadPale][w.carries % 3] }));
   }
   // the captions over the middle and over the head
