@@ -30,6 +30,7 @@ Since r2 the trailer is one continuous piece of music: a composed score under th
 
 - **Narration recorded for the trailer.** `vo/numbers.mp3` is "Nobody knows how the numbers make it talk." in an ElevenLabs clone of No. 10's narrator. Its word times are in `vo/numbers.json` (ElevenLabs forced alignment). In the edit it is a `vo` entry with `file`, `wordsFile` and `trFrom` (the lyric line its translations come from).
 - **Japanese and Chinese.** The same picture and sound get translated words.
+  - The plates are rendered with `?lang=<lang>` (src/cinema/kit/i18n.ts, tables in `public/i18n/films/<lang>/`), so the words on screen in the films are translated too, and cached as `<plate>_<lang>.mp4`. Deleting a plate re-renders it. A film with no table yet stays English: rebuild once the tables land and pass the audit (docs/i18n-add-a-language.md).
   - The captions come from the site's lyric translations (`public/lyrics/<lang>/<song>.json`, matched by line), timed exactly as the site's read-along times them (`src/i18n/timing.ts`). A line's `tr.<lang>` overrides its text.
   - `caption: "tr"` captions a line only in translations: the go-hard log's words are on screen in English.
   - Each card's `i18n.<lang>` block holds its translated text and layout.

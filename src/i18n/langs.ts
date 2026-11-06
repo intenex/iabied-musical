@@ -1,9 +1,10 @@
 /**
  * The languages the site can be seen in: the read-along lyrics (live, over a film's clean cut: src/i18n/overlay.ts),
  * the show's subtitles (public/show/subtitles/<id>/) and the interface (src/site/copy/lang/<id>/).
- * To add one: translate public/lyrics/<id>/*.json (public/lyrics/README.md), public/show/subtitles/<id>/*.json
- * (its README.md) and src/site/copy/lang/<id>/*.ts (src/site/copy/i18n.ts), then add an entry here; the site's
- * faces for its script go in src/site/i18n.css.
+ * To add one: docs/i18n-add-a-language.md. Translate public/lyrics/<id>/*.json (public/lyrics/README.md),
+ * public/show/subtitles/<id>/*.json (its README.md), src/site/copy/lang/<id>/*.ts (src/site/copy/i18n.ts) and
+ * public/i18n/films/<id>/*.json (the words on screen in the films), then add an entry here; the site's faces for its
+ * script go in src/site/i18n.css.
  * `families` are the fallback faces tried after each of the films' lyric fonts (kit/lyrics.ts LYRIC_SCRIPT),
  * loaded at runtime from Google Fonts (`css`) only when that language is picked: nothing is bundled.
  */
@@ -20,9 +21,46 @@ export interface Lang {
   families?: Record<string, string>;
   /** draw the italic lyric fonts upright (scripts with no italic) */
   upright?: boolean;
+  /** how the films are rendered in this language (src/cinema/kit/i18n.ts); faces from tools/i18n/fonts.py */
+  film?: FilmFaces;
+}
+
+/** a language's faces and habits when its words are burned into a film */
+export interface FilmFaces {
+  /** variable faces for 2D canvas text; `family` is what `families` above names */
+  faces: { family: string; url: string; weight: string }[];
+  /** kit/text3d.ts's font keys -> a static face for 3D text */
+  font3d: Record<string, string>;
+  /** no spaces between words, any character may start a line (a space in a translation is a marked break, drawn as nothing) */
+  solid: boolean;
+  /** letter spacing is scaled by this on strings in the script (solid scripts read wrong spaced out) */
+  tracking: number;
 }
 
 const GF = 'https://fonts.googleapis.com/css2?display=swap&';
+/** the faces' folder: gitignored, served by every dev and release server, never shipped to the site */
+const FF = '/.cache/i18n-fonts/';
+/** a solid script's film faces from one sans, one serif and, for 2D text, a mono (3D text's mono is the sans: it covers more) */
+const filmFaces = (sans: [string, string], serif: [string, string], mono?: [string, string]): FilmFaces => ({
+  faces: [
+    { family: sans[0], url: `${FF}${sans[1]}-VF.ttf`, weight: '100 900' },
+    { family: serif[0], url: `${FF}${serif[1]}-VF.ttf`, weight: '200 900' },
+    ...(mono ? [{ family: mono[0], url: `${FF}${mono[1]}-VF.ttf`, weight: '100 700' }] : []),
+  ],
+  font3d: {
+    display: `${FF}${sans[1]}-900.ttf`,
+    display700: `${FF}${sans[1]}-700.ttf`,
+    serif: `${FF}${serif[1]}-300.ttf`,
+    serifBold: `${FF}${serif[1]}-700.ttf`,
+    serifItalic: `${FF}${serif[1]}-300.ttf`,
+    mono: `${FF}${sans[1]}-300.ttf`,
+    monoMed: `${FF}${sans[1]}-500.ttf`,
+    sans: `${FF}${sans[1]}-500.ttf`,
+    sansBlack: `${FF}${sans[1]}-900.ttf`,
+  },
+  solid: true,
+  tracking: 0.12,
+});
 
 export const LANGS: Lang[] = [
   { id: 'en', label: 'EN', name: 'English' },
@@ -37,6 +75,7 @@ export const LANGS: Lang[] = [
       'Inter Tight': '"Noto Sans JP", sans-serif',
     },
     upright: true,
+    film: filmFaces(['Noto Sans JP', 'NotoSansJP'], ['Noto Serif JP', 'NotoSerifJP'], ['M PLUS 1 Code', 'MPLUS1Code']),
   },
   {
     id: 'zh-Hans',
@@ -50,6 +89,7 @@ export const LANGS: Lang[] = [
       'Inter Tight': '"Noto Sans SC", sans-serif',
     },
     upright: true,
+    film: filmFaces(['Noto Sans SC', 'NotoSansSC'], ['Noto Serif SC', 'NotoSerifSC']),
   },
 ];
 

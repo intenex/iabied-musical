@@ -1,0 +1,6374 @@
+{
+ "song": "prompt-critical",
+ "video": "pc-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "ORDERS: DO NOT EXPLODE",
+   "copy": "SHARED.room.wantedSafe[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    }
+   ],
+   "fit": {
+    "w": 799,
+    "h": 203,
+    "maxSize": 62,
+    "minSize": 18,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "CAREERS ON THE LINE",
+   "copy": "SHARED.room.wantedSafe[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    }
+   ],
+   "fit": {
+    "w": 799,
+    "h": 203,
+    "maxSize": 62,
+    "minSize": 18,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "THE CREW'S LIVES ON THE LINE",
+   "copy": "SHARED.room.wantedSafe[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    }
+   ],
+   "fit": {
+    "w": 799,
+    "h": 203,
+    "maxSize": 62,
+    "minSize": 18,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "OPERATOR'S LOG",
+   "copy": "PC_INTRO.log.header",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    }
+   ],
+   "fit": {
+    "w": 778,
+    "h": 87,
+    "maxSize": 90,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.54,
+    "chars": 6
+   }
+  },
+  {
+   "s": "UNIT {n} · {n} APRIL {n}",
+   "copy": "PC_INTRO.log.unit",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    }
+   ],
+   "fit": {
+    "w": 778,
+    "h": 51,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "LEADERS",
+   "copy": "PC_INTRO.log.who[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    }
+   ],
+   "fit": {
+    "w": 717,
+    "h": 65,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "ENGINEERS",
+   "copy": "PC_INTRO.log.who[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    }
+   ],
+   "fit": {
+    "w": 717,
+    "h": 65,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "CREW",
+   "copy": "PC_INTRO.log.who[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    }
+   ],
+   "fit": {
+    "w": 717,
+    "h": 65,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} MILLIONTHS OF A SECOND",
+   "copy": "PC_V1.chain.elapsed()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 48
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 56,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
+   "s": "{n} SPARKS",
+   "copy": "PC_V1.ledger.title()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 56
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 48,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} IN {n} ARE SLOW",
+   "copy": "SHARED.sparks.slowLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 58
+    }
+   ],
+   "fit": {
+    "w": 54,
+    "h": 17,
+    "maxSize": 7,
+    "minSize": 3,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "{n} IN {n}",
+   "copy": "SHARED.sparks.hair",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "hook",
+     "t": 106
+    },
+    {
+     "section": "final",
+     "t": 250
+    },
+    {
+     "section": "v1",
+     "t": 58
+    }
+   ],
+   "fit": {
+    "w": 608,
+    "h": 57,
+    "maxSize": 31.92,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "FAST: A MILLIONTH OF A SECOND",
+   "copy": "SHARED.sparks.fastLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 60
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 48,
+    "maxSize": 38,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 20.3,
+    "chars": 20
+   }
+  },
+  {
+   "s": "SLOW: SECONDS",
+   "copy": "SHARED.sparks.slowWait",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 60
+    }
+   ],
+   "fit": {
+    "w": 360,
+    "h": 48,
+    "maxSize": 38,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THAT WAIT IS OUR TIME TO STEER",
+   "copy": "PC_V1.burst.wait",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 63
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 56,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 21,
+    "chars": 21
+   }
+  },
+  {
+   "s": "THIS ROUND",
+   "copy": "PC_V1.rounds.now",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 64
+    }
+   ],
+   "fit": {
+    "w": 328,
+    "h": 40,
+    "maxSize": 30,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "NEXT ROUND",
+   "copy": "PC_V1.rounds.next",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 66
+    }
+   ],
+   "fit": {
+    "w": 328,
+    "h": 40,
+    "maxSize": 30,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "STEADY",
+   "copy": "SHARED.sparks.steady.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 67
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 50,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "WITHOUT THE {n} SLOW ONES",
+   "copy": "PC_V1.rounds.without",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 72
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 50,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "IT DIES OUT",
+   "copy": "PC_V1.rounds.dies",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 72
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 50,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "WAITS FOR THE SLOW ONES",
+   "copy": "SHARED.sparks.safe.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 73
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 50,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 16.1,
+    "chars": 16
+   }
+  },
+  {
+   "s": "WITH THEM BACK",
+   "copy": "PC_V1.rounds.back",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 73
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 50,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "{s} · IT KEEPS GOING",
+   "example": "THE FAST ONES ALONE · IT KEEPS GOING",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 76
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 50,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "SAFE · {n}",
+   "copy": "HOOK.safeFlag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "hook",
+     "t": 104
+    },
+    {
+     "section": "final",
+     "t": 248
+    }
+   ],
+   "fit": {
+    "w": 684,
+    "h": 57,
+    "maxSize": 31.960252373046682,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "GONE · {n}",
+   "copy": "HOOK.goneFlag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "hook",
+     "t": 105
+    },
+    {
+     "section": "final",
+     "t": 249
+    }
+   ],
+   "fit": {
+    "w": 684,
+    "h": 59,
+    "maxSize": 32.92968247783843,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "CALCULATED IN ADVANCE",
+   "copy": "SHARED.gauge.inAdvance",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "hook",
+     "t": 111
+    },
+    {
+     "section": "final",
+     "t": 258
+    }
+   ],
+   "fit": {
+    "w": 147,
+    "h": 31,
+    "maxSize": 11.333333333333332,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "OPERATING MANUAL · UNIT {n}",
+   "copy": "MANUAL.book",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": 117
+    }
+   ],
+   "fit": {
+    "w": 700,
+    "h": 44,
+    "maxSize": 34,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.52,
+    "chars": 13
+   }
+  },
+  {
+   "s": "FIG. {n}",
+   "copy": "V2.fire.fig",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 117
+    }
+   ],
+   "fit": {
+    "w": 240,
+    "h": 110,
+    "maxSize": 96,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.4,
+    "chars": 2
+   }
+  },
+  {
+   "s": "BRAKE",
+   "copy": "V2.absorber.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 117
+    },
+    {
+     "section": "build",
+     "t": 177
+    }
+   ],
+   "fit": {
+    "w": 252,
+    "h": 46,
+    "maxSize": 46,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.93,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "SPEED-UP TIP",
+   "copy": "V2.tip.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 117
+    }
+   ],
+   "fit": {
+    "w": 540,
+    "h": 84,
+    "maxSize": 64,
+    "minSize": 22,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.14,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE BRAKE ROD",
+   "copy": "V2.paper.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 117
+    }
+   ],
+   "fit": {
+    "w": 733,
+    "h": 110,
+    "maxSize": 96,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.2,
+    "chars": 6
+   }
+  },
+  {
+   "s": "PULLED OUT",
+   "copy": "V2.paper.out",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 117
+    }
+   ],
+   "fit": {
+    "w": 521,
+    "h": 64,
+    "maxSize": 56,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.79,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ALL THE WAY DOWN",
+   "copy": "V2.paper.down",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 117
+    }
+   ],
+   "fit": {
+    "w": 521,
+    "h": 64,
+    "maxSize": 56,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.02,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "✓ BRAKES EVEN HARDER",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 117
+    }
+   ],
+   "fit": {
+    "w": 521,
+    "h": 70,
+    "maxSize": 50,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.9,
+    "chars": 10
+   }
+  },
+  {
+   "s": "COOLING WATER",
+   "copy": "V2.water.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 120
+    }
+   ],
+   "fit": {
+    "w": 540,
+    "h": 84,
+    "maxSize": 64,
+    "minSize": 22,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.98,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "IN THIS REACTOR: A BRAKE · IT SWALLOWS SPARKS",
+   "copy": "V2.water.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 120
+    }
+   ],
+   "fit": {
+    "w": 540,
+    "h": 51,
+    "maxSize": 30,
+    "minSize": 13,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 27.55,
+    "chars": 28
+   }
+  },
+  {
+   "s": "BRAKE: GONE",
+   "copy": "V2.gone.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 124
+    }
+   ],
+   "fit": {
+    "w": 540,
+    "h": 84,
+    "maxSize": 64,
+    "minSize": 22,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.87,
+    "chars": 5
+   }
+  },
+  {
+   "s": "STEAM SWALLOWS ALMOST NO SPARKS",
+   "copy": "V2.gone.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 124
+    }
+   ],
+   "fit": {
+    "w": 540,
+    "h": 51,
+    "maxSize": 30,
+    "minSize": 13,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 21.55,
+    "chars": 22
+   }
+  },
+  {
+   "s": "IT FEEDS ITSELF",
+   "copy": "V2.fire.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 731,
+    "h": 110,
+    "maxSize": 96,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.37,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "SPRINKLERS",
+   "copy": "V2.fire.valve",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 112,
+    "h": 34,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.64,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "ON",
+   "copy": "V2.fire.on",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 112,
+    "h": 44,
+    "maxSize": 42,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.14,
+    "chars": 1
+   }
+  },
+  {
+   "s": "HOTTER",
+   "copy": "V2.fire.loop[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 195,
+    "h": 94,
+    "maxSize": 44,
+    "minSize": 14,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 2.81,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "WATER BOILS",
+   "copy": "V2.fire.loop[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 195,
+    "h": 94,
+    "maxSize": 44,
+    "minSize": 14,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "LESS BRAKE",
+   "copy": "V2.fire.loop[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 195,
+    "h": 94,
+    "maxSize": 44,
+    "minSize": 14,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "HOTTER STILL",
+   "copy": "V2.fire.loop[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 195,
+    "h": 94,
+    "maxSize": 44,
+    "minSize": 14,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "LESS",
+   "copy": "V3.chart.scaleLow",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 126
+    },
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 200,
+    "h": 54,
+    "maxSize": 46,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.96,
+    "chars": 2
+   }
+  },
+  {
+   "s": "* \"FIRE\" HERE MEANS MORE CHAIN REACTION, NOT FLAMES.",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 1000,
+    "h": 44,
+    "maxSize": 30,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 30.25,
+    "chars": 30
+   }
+  },
+  {
+   "s": "SWALLOWS SPARKS",
+   "copy": "V2.absorber.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 136
+    }
+   ],
+   "fit": {
+    "w": 540,
+    "h": 51,
+    "maxSize": 30,
+    "minSize": 13,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.72,
+    "chars": 11
+   }
+  },
+  {
+   "s": "IT MAKES MORE SPARKS, NOT FEWER",
+   "copy": "V2.tip.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 136
+    }
+   ],
+   "fit": {
+    "w": 540,
+    "h": 51,
+    "maxSize": 30,
+    "minSize": 13,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 19.99,
+    "chars": 20
+   }
+  },
+  {
+   "s": "✓ APPROVED ON PAPER",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 139
+    }
+   ],
+   "fit": {
+    "w": 693,
+    "h": 141,
+    "maxSize": 120,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.65,
+    "chars": 10
+   }
+  },
+  {
+   "s": "ATTEMPT {n}",
+   "copy": "SHARED.night.attempt",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": 155
+    }
+   ],
+   "fit": {
+    "w": 481,
+    "h": 111,
+    "maxSize": 105,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.41,
+    "chars": 4
+   }
+  },
+  {
+   "s": "REACTOR POWER",
+   "copy": "BUILD.chart.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": 158
+    }
+   ],
+   "fit": {
+    "w": 307,
+    "h": 30,
+    "maxSize": 30,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.05,
+    "chars": 7
+   }
+  },
+  {
+   "s": "HIGH",
+   "copy": "BUILD.chart.high",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": 158
+    }
+   ],
+   "fit": {
+    "w": 123,
+    "h": 30,
+    "maxSize": 30,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.69,
+    "chars": 2
+   }
+  },
+  {
+   "s": "LOW",
+   "copy": "BUILD.chart.low",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": 158
+    }
+   ],
+   "fit": {
+    "w": 123,
+    "h": 30,
+    "maxSize": 30,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.43,
+    "chars": 1
+   }
+  },
+  {
+   "s": "GAS",
+   "copy": "BUILD.plate.gauge",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": 177
+    }
+   ],
+   "fit": {
+    "w": 220,
+    "h": 110,
+    "maxSize": 110,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.8,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "STEPS",
+   "copy": "V3.race.steps",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 202
+    }
+   ],
+   "fit": {
+    "w": 287,
+    "h": 30,
+    "maxSize": 28,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.7,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SWITCHES",
+   "copy": "V3.race.switches",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 202
+    }
+   ],
+   "fit": {
+    "w": 287,
+    "h": 34,
+    "maxSize": 28,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.92,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "SHOWN ABOUT A MILLION TIMES SLOWER",
+   "copy": "V3.race.slowed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 202
+    }
+   ],
+   "fit": {
+    "w": 614,
+    "h": 52,
+    "maxSize": 26,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 25.16,
+    "chars": 25
+   }
+  },
+  {
+   "s": "{n} SWITCHES FOR EVERY SPARK STEP",
+   "copy": "V3.race.verdict",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 202
+    }
+   ],
+   "fit": {
+    "w": 737,
+    "h": 57,
+    "maxSize": 34,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 25.9,
+    "chars": 26
+   }
+  },
+  {
+   "s": "SPARKS · {s}",
+   "example": "SPARKS · ONE STEP: A MILLIONTH OF A SECOND",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 202
+    }
+   ],
+   "fit": {
+    "w": 758,
+    "h": 40,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "AI CHIP · {s}",
+   "example": "AI CHIP · ONE SWITCH: A BILLIONTH OF A SECOND",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 202
+    }
+   ],
+   "fit": {
+    "w": 758,
+    "h": 40,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "HANDY HELPER",
+   "copy": "PC_GAUGE.aiLow",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 220,
+    "h": 150,
+    "maxSize": 62,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "BLUE PEN · HOW SMART",
+   "copy": "V3.chart.legend.blue",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 1216,
+    "h": 44,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.27,
+    "chars": 9
+   }
+  },
+  {
+   "s": "RED PEN · WHAT THEY CAN DO",
+   "copy": "V3.chart.legend.red",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 1216,
+    "h": 44,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.6,
+    "chars": 12
+   }
+  },
+  {
+   "s": "MORE",
+   "copy": "V3.chart.scaleHigh",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 200,
+    "h": 54,
+    "maxSize": 46,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.3,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} MILLION YEARS AGO",
+   "copy": "V3.chart.years[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 614,
+    "h": 64,
+    "maxSize": 46,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "APES GET BY",
+   "copy": "V3.chart.apes",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 461,
+    "h": 77,
+    "maxSize": 54,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "A LITTLE SMARTER",
+   "copy": "V3.chart.little",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 553,
+    "h": 74,
+    "maxSize": 52,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "FARMS",
+   "copy": "V3.chart.climb[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 338,
+    "h": 70,
+    "maxSize": 54,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "WRITING",
+   "copy": "V3.chart.climb[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 338,
+    "h": 70,
+    "maxSize": 54,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "SCIENCE",
+   "copy": "V3.chart.climb[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 338,
+    "h": 70,
+    "maxSize": 54,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "SKIES",
+   "copy": "V3.chart.climb[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 338,
+    "h": 70,
+    "maxSize": 54,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "TAKES OFF ON ITS OWN",
+   "copy": "V3.chart.takesOff",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 230,
+    "h": 150,
+    "maxSize": 62,
+    "minSize": 8,
+    "maxLines": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "THAT SMALL A STEP",
+   "copy": "V3.chart.step",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 330,
+    "h": 120,
+    "maxSize": 54,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "WHERE?",
+   "copy": "V3.chart.where",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 330,
+    "h": 110,
+    "maxSize": 96,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "NOBODY KNOWS",
+   "copy": "V3.chart.nobody",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 440,
+    "h": 90,
+    "maxSize": 64,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "AI:",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 84,
+    "maxSize": 70,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "FOR SCALE",
+   "copy": "V3.plans.forScale",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 220
+    }
+   ],
+   "fit": {
+    "w": 258,
+    "h": 53,
+    "maxSize": 53.248,
+    "minSize": 6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.05,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SMARTER",
+   "copy": "V3.plans.dim[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 221
+    }
+   ],
+   "fit": {
+    "w": 163,
+    "h": 46,
+    "maxSize": 46.08,
+    "minSize": 6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.54,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "SMARTER STILL",
+   "copy": "V3.plans.dim[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 223
+    }
+   ],
+   "fit": {
+    "w": 286,
+    "h": 61,
+    "maxSize": 61.44,
+    "minSize": 6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.88,
+    "chars": 6
+   }
+  },
+  {
+   "s": "RED LINE · {n}",
+   "copy": "FINAL.redLine",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": 258
+    }
+   ],
+   "fit": {
+    "w": 147,
+    "h": 23,
+    "maxSize": 12.693333333333333,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "NO RED LINE",
+   "copy": "FINAL.noLine",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": 260
+    }
+   ],
+   "fit": {
+    "w": 147,
+    "h": 23,
+    "maxSize": 12.693333333333333,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "THE REACTOR'S LEAD SCIENTIFIC CONSULTANT:",
+   "copy": "SHARED.teakettle.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 262
+    }
+   ],
+   "fit": {
+    "w": 960,
+    "h": 84,
+    "maxSize": 42.00000000000001,
+    "minSize": 8,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "\"AS SAFE AS A TEAKETTLE.\"",
+   "copy": "SHARED.teakettle.quote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 262
+    }
+   ],
+   "fit": {
+    "w": 960,
+    "h": 168,
+    "maxSize": 84.00000000000001,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "UNIT {n}",
+   "copy": "SHARED.room.unit",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 450,
+    "h": 181,
+    "maxSize": 133.92,
+    "minSize": 30.240000000000002,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 2.46,
+    "chars": 2
+   }
+  },
+  {
+   "s": "EMERGENCY STOP",
+   "copy": "SHARED.room.emergencyStop",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 167,
+    "h": 30,
+    "maxSize": 22.32,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 6.45,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "OFF",
+   "copy": "SHARED.room.off",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 112,
+    "h": 44,
+    "maxSize": 42,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.52,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "FOUR THINGS THAT MAKE A MACHINE HARD TO CONTROL",
+   "copy": "SHARED.curses.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1320,
+    "h": 108,
+    "maxSize": 96,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 22.6,
+    "chars": 23
+   },
+   "lyric": true
+  },
+  {
+   "s": "REACTOR",
+   "copy": "SHARED.curses.reactorPanel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 293,
+    "h": 68,
+    "maxSize": 50.22,
+    "minSize": 11.340000000000002,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 3.18,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "AI",
+   "copy": "SHARED.curses.aiPanel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 293,
+    "h": 68,
+    "maxSize": 50.22,
+    "minSize": 11.340000000000002,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 0.73,
+    "chars": 1
+   }
+  },
+  {
+   "s": "SPEED",
+   "copy": "SHARED.curses.lamps[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 354,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 2.25,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "NARROW MARGINS",
+   "copy": "SHARED.curses.lamps[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 354,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 6.81,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "FEEDS ITSELF",
+   "copy": "SHARED.curses.lamps[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 354,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.84,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "COMPLICATIONS",
+   "copy": "SHARED.curses.lamps[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 354,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.86,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "WORSE",
+   "copy": "SHARED.curses.worse",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 372,
+    "h": 120,
+    "maxSize": 110,
+    "minSize": 30,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.15,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "CAN THINK · CAN PLAN · CAN LIE",
+   "copy": "SHARED.curses.aiExtra",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 264,
+    "h": 72,
+    "maxSize": 54,
+    "minSize": 10.799999999999999,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "CAN'T THINK · CAN'T PLAN · CAN'T LIE",
+   "copy": "SHARED.curses.reactorExtra",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 264,
+    "h": 72,
+    "maxSize": 54,
+    "minSize": 10.799999999999999,
+    "maxLines": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "SPARKS PER {n}",
+   "copy": "SHARED.sparks.per",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1024,
+    "h": 164,
+    "maxSize": 96,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.09,
+    "chars": 8
+   }
+  },
+  {
+   "s": "SAFE",
+   "copy": "SHARED.sparks.safe.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 840,
+    "h": 50,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "GONE",
+   "copy": "SHARED.sparks.gone.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 297,
+    "h": 118,
+    "maxSize": 91.14,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.13,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "PROMPT CRITICAL",
+   "copy": "SHARED.gauge.redLine",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 210,
+    "maxSize": 230,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.66,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "AI MIND",
+   "copy": "SHARED.gauge.aiTitle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1138,
+    "h": 194,
+    "maxSize": 150.66,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.31,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "PROMPT = RIGHT NOW",
+   "copy": "SHARED.define.prompt",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1120,
+    "h": 130,
+    "maxSize": 120,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.65,
+    "chars": 8
+   }
+  },
+  {
+   "s": "CRITICAL = IT WON'T STOP",
+   "copy": "SHARED.define.critical",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1120,
+    "h": 130,
+    "maxSize": 120,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.92,
+    "chars": 9
+   }
+  },
+  {
+   "s": "SAFETY TEST",
+   "copy": "SHARED.night.test",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1048,
+    "h": 210,
+    "maxSize": 210,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.81,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "RODS IN",
+   "copy": "SHARED.night.rodsIn",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 165,
+    "h": 34,
+    "maxSize": 25.11,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 2.98,
+    "chars": 3
+   }
+  },
+  {
+   "s": "RULE: KEEP AT LEAST {n} IN",
+   "copy": "SHARED.night.rule",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 166,
+    "h": 76,
+    "maxSize": 55.8,
+    "minSize": 12.600000000000001,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "A REACTOR HAS A RED LINE.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 960,
+    "h": 427,
+    "maxSize": 149.31,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "NOBODY KNOWS WHERE AN AI MIND'S IS.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 960,
+    "h": 469,
+    "maxSize": 149.31,
+    "minSize": 8,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 22.94,
+    "chars": 23
+   }
+  },
+  {
+   "s": "continued in No. {n} · LEAD INTO GOLD",
+   "copy": "SHARED.endCard.next",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 960,
+    "h": 149,
+    "maxSize": 72.522,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 17.49,
+    "chars": 17
+   }
+  },
+  {
+   "s": "PROMPT CRITICAL · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 960,
+    "h": 149,
+    "maxSize": 89.586,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.8,
+    "chars": 16
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 960,
+    "h": 107,
+    "maxSize": 42.660000000000004,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 34.28,
+    "chars": 34
+   }
+  },
+  {
+   "s": "FEEDWATER",
+   "copy": "PC_ROOM.sections[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 457,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.14,
+    "chars": 4
+   }
+  },
+  {
+   "s": "TURBINE {n}",
+   "copy": "PC_ROOM.sections[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 457,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 3.81,
+    "chars": 4
+   }
+  },
+  {
+   "s": "POWER RECORD",
+   "copy": "PC_ROOM.sections[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 255,
+    "h": 34,
+    "maxSize": 25.11,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.65,
+    "chars": 6
+   }
+  },
+  {
+   "s": "BRAKE RODS",
+   "copy": "PC_ROOM.sections[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 457,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.49,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "ROD POSITIONS",
+   "copy": "PC_ROOM.sections[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 457,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.56,
+    "chars": 6
+   }
+  },
+  {
+   "s": "SPARK DISPLAY",
+   "copy": "PC_ROOM.sections[5]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 291,
+    "h": 34,
+    "maxSize": 25.11,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.57,
+    "chars": 6
+   }
+  },
+  {
+   "s": "INSPECTION",
+   "copy": "PC_ROOM.sections[10]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 457,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.3,
+    "chars": 4
+   }
+  },
+  {
+   "s": "PUMPS",
+   "copy": "PC_ROOM.sections[11]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 457,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 2.57,
+    "chars": 3
+   }
+  },
+  {
+   "s": "STEAM DRUMS",
+   "copy": "PC_ROOM.sections[12]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 457,
+    "h": 57,
+    "maxSize": 41.85,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.33,
+    "chars": 5
+   }
+  },
+  {
+   "s": "FLOW",
+   "copy": "PC_ROOM.meters[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.02,
+    "chars": 2
+   }
+  },
+  {
+   "s": "PRESSURE",
+   "copy": "PC_ROOM.meters[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.65,
+    "chars": 4
+   }
+  },
+  {
+   "s": "LEVEL",
+   "copy": "PC_ROOM.meters[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.12,
+    "chars": 2
+   }
+  },
+  {
+   "s": "TEMP",
+   "copy": "PC_ROOM.meters[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.98,
+    "chars": 2
+   }
+  },
+  {
+   "s": "PUMP A",
+   "copy": "PC_ROOM.meters[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.84,
+    "chars": 3
+   }
+  },
+  {
+   "s": "PUMP B",
+   "copy": "PC_ROOM.meters[5]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.84,
+    "chars": 3
+   }
+  },
+  {
+   "s": "STEAM",
+   "copy": "PC_ROOM.meters[6]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.46,
+    "chars": 2
+   }
+  },
+  {
+   "s": "VOLTS",
+   "copy": "PC_ROOM.meters[7]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.17,
+    "chars": 2
+   }
+  },
+  {
+   "s": "AMPS",
+   "copy": "PC_ROOM.meters[8]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.09,
+    "chars": 2
+   }
+  },
+  {
+   "s": "FEED",
+   "copy": "PC_ROOM.meters[9]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.73,
+    "chars": 2
+   }
+  },
+  {
+   "s": "DRUM",
+   "copy": "PC_ROOM.meters[10]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.14,
+    "chars": 2
+   }
+  },
+  {
+   "s": "TURBINE",
+   "copy": "PC_ROOM.meters[11]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 168,
+    "h": 44,
+    "maxSize": 40.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.04,
+    "chars": 3
+   }
+  },
+  {
+   "s": "BRAKE ROD POSITIONS",
+   "copy": "PC_ROOM.rodsPlate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 362,
+    "h": 38,
+    "maxSize": 27.9,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 8.14,
+    "chars": 8
+   }
+  },
+  {
+   "s": "INSPECTION WINDOW",
+   "copy": "PC_ROOM.specimenPlate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 344,
+    "h": 38,
+    "maxSize": 27.9,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 7.79,
+    "chars": 8
+   }
+  },
+  {
+   "s": "BRAKE RODS · RAISE / LOWER",
+   "copy": "PC_ROOM.leversPlate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 437,
+    "h": 30,
+    "maxSize": 22.32,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 10.82,
+    "chars": 11
+   }
+  },
+  {
+   "s": "SAFETY FIRST",
+   "copy": "PC_ROOM.poster.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 270,
+    "h": 257,
+    "maxSize": 120.96000000000001,
+    "minSize": 20,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "FOLLOW THE RULES. EVERY TIME.",
+   "copy": "PC_ROOM.poster.line",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 497,
+    "h": 83,
+    "maxSize": 60.480000000000004,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.48,
+    "chars": 13
+   }
+  },
+  {
+   "s": "PLANT SAFETY OFFICE · POSTER No. {n}",
+   "copy": "PC_ROOM.poster.foot",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 475,
+    "h": 60,
+    "maxSize": 26.46,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "APRIL",
+   "copy": "PC_INTRO.calendar.month",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 452,
+    "h": 70,
+    "maxSize": 64,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.91,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "SATURDAY",
+   "copy": "PC_INTRO.calendar.weekday",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 452,
+    "h": 56,
+    "maxSize": 44,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.59,
+    "chars": 5
+   }
+  },
+  {
+   "s": "FRIDAY",
+   "copy": "PC_INTRO.calendar.prevWeekday",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 452,
+    "h": 56,
+    "maxSize": 44,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.21,
+    "chars": 3
+   }
+  },
+  {
+   "s": "TYPE NK-{n} · CLASS {n}",
+   "copy": "PC_GAUGE.maker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 778,
+    "h": 92,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "{n} · THE CHAIN REACTION",
+   "copy": "MANUAL.chapter",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 826,
+    "h": 40,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 9.86,
+    "chars": 10
+   }
+  },
+  {
+   "s": "§ {n}",
+   "copy": "MANUAL.section",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 300,
+    "h": 60,
+    "maxSize": 48,
+    "minSize": 12
+   },
+   "room": {
+    "em": 1.83,
+    "chars": 2
+   }
+  },
+  {
+   "s": "WHAT THE TWO WORDS MEAN",
+   "copy": "MANUAL.lead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 46,
+    "maxSize": 34,
+    "minSize": 10
+   },
+   "room": {
+    "em": 17.15,
+    "chars": 17
+   }
+  },
+  {
+   "s": "THE FAST SPARKS: EACH ONE SPLITS THE NEXT ATOM IN A MILLIONTH OF A SECOND. THEY DO NOT WAIT.",
+   "copy": "MANUAL.promptNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1120,
+    "h": 80,
+    "maxSize": 30,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "EVERY ROUND MAKES MORE SPARKS THAN THE ROUND BEFORE, SO IT KEEPS ON GROWING BY ITSELF.",
+   "copy": "MANUAL.criticalNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1120,
+    "h": 80,
+    "maxSize": 30,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "WARNING",
+   "copy": "MANUAL.warnTitle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1120,
+    "h": 80,
+    "maxSize": 72,
+    "minSize": 12
+   },
+   "room": {
+    "em": 4.23,
+    "chars": 4
+   }
+  },
+  {
+   "s": "AT {n} PER {n} THE FAST SPARKS KEEP IT GOING ON THEIR OWN. IT NO LONGER WAITS FOR THE SLOW ONES, AND NOBODY CAN STEER IT.",
+   "copy": "MANUAL.warn",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1120,
+    "h": 200,
+    "maxSize": 38,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "* PHYSICISTS WRITE THIS AS {n}. THIS MANUAL COUNTS WHOLE SPARKS PER {n} SO THE DIFFERENCE SHOWS. APOLOGIES TO THE PHYSICISTS.",
+   "copy": "MANUAL.footnote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 110,
+    "maxSize": 26,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "FIG. {n}-{n} · PROMPT",
+   "copy": "MANUAL.fig1",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 60,
+    "maxSize": 50,
+    "minSize": 12
+   },
+   "room": {
+    "em": 7.02,
+    "chars": 7
+   }
+  },
+  {
+   "s": "A MILLIONTH OF A SECOND",
+   "copy": "MANUAL.fig1Gap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 720,
+    "h": 44,
+    "maxSize": 30,
+    "minSize": 10
+   },
+   "room": {
+    "em": 14.07,
+    "chars": 14
+   },
+   "lyric": true
+  },
+  {
+   "s": "SLOW SPARK: WAITS SECONDS",
+   "copy": "MANUAL.fig1Slow",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 520,
+    "h": 50,
+    "maxSize": 30,
+    "minSize": 10
+   },
+   "room": {
+    "em": 14.48,
+    "chars": 14
+   }
+  },
+  {
+   "s": "FIG. {n}-{n} · CRITICAL",
+   "copy": "MANUAL.fig2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 60,
+    "maxSize": 50,
+    "minSize": 12
+   },
+   "room": {
+    "em": 7.23,
+    "chars": 7
+   }
+  },
+  {
+   "s": "TABLE {n}-{n} · WHERE THE LINE IS",
+   "copy": "MANUAL.table",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 60,
+    "maxSize": 52,
+    "minSize": 12
+   },
+   "room": {
+    "em": 11.52,
+    "chars": 12
+   }
+  },
+  {
+   "s": "{n} SPARKS MAKE",
+   "copy": "MANUAL.cols[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 284,
+    "h": 66,
+    "maxSize": 26,
+    "minSize": 10
+   },
+   "room": {
+    "em": 10.74,
+    "chars": 11
+   },
+   "lyric": true
+  },
+  {
+   "s": "TAKE AWAY THE {n} SLOW",
+   "copy": "MANUAL.cols[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 324,
+    "h": 66,
+    "maxSize": 26,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "WHAT HAPPENS",
+   "copy": "MANUAL.cols[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 524,
+    "h": 66,
+    "maxSize": 26,
+    "minSize": 10
+   },
+   "room": {
+    "em": 8.08,
+    "chars": 8
+   }
+  },
+  {
+   "s": "DIES WITHOUT THE SLOW ONES, SO IT WAITS FOR THEM: SLOW AND STEERABLE",
+   "copy": "MANUAL.rows[0][2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 524,
+    "h": 142,
+    "maxSize": 30,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "THE FAST ONES ALONE KEEP IT GOING: PROMPT CRITICAL",
+   "copy": "MANUAL.rows[1][2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 524,
+    "h": 142,
+    "maxSize": 30,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "THE RED LINE: {n}",
+   "copy": "MANUAL.redLine",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 507,
+    "h": 50,
+    "maxSize": 46,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.74,
+    "chars": 8
+   }
+  },
+  {
+   "s": "{n} CM · LOG LOG",
+   "copy": "MANUAL.rule",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "REACTOR CORE · CUTAWAY MODEL",
+   "copy": "PC_CORE.plinth",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 884,
+    "h": 78,
+    "maxSize": 64,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "GRAPHITE · FUEL CHANNELS · COOLING WATER · BRAKE RODS",
+   "copy": "PC_CORE.plinthSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 884,
+    "h": 48,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 34.88,
+    "chars": 35
+   }
+  },
+  {
+   "s": "UNIT {n} · CONTROL ROOM · TEST PROGRAMME",
+   "copy": "BUILD.sheet.form",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1000,
+    "h": 42,
+    "maxSize": 42,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.62,
+    "chars": 19
+   }
+  },
+  {
+   "s": "DATE",
+   "copy": "BUILD.sheet.dateLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 200,
+    "h": 26,
+    "maxSize": 26,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.89,
+    "chars": 2
+   }
+  },
+  {
+   "s": "ATTEMPTS",
+   "copy": "BUILD.sheet.attemptsLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 34,
+    "maxSize": 34,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.03,
+    "chars": 4
+   }
+  },
+  {
+   "s": "REMARKS",
+   "copy": "BUILD.sheet.remarksLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 34,
+    "maxSize": 34,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.75,
+    "chars": 4
+   }
+  },
+  {
+   "s": "XENON: A LEFTOVER THAT SWALLOWS SPARKS",
+   "copy": "BUILD.stall.xenon",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 940,
+    "h": 90,
+    "maxSize": 90,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 17.05,
+    "chars": 17
+   }
+  },
+  {
+   "s": "STILL BURNING DOWN HERE",
+   "copy": "BUILD.stall.bottom",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 740,
+    "h": 90,
+    "maxSize": 90,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.2,
+    "chars": 10
+   }
+  },
+  {
+   "s": "ONE DIAL = ONE BRAKE ROD",
+   "copy": "BUILD.rods.key",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 848,
+    "h": 90,
+    "maxSize": 90,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.27,
+    "chars": 10
+   }
+  },
+  {
+   "s": "ALL FOUR CURSES AT ONCE",
+   "copy": "BUILD.chart.allFour",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1048,
+    "h": 96,
+    "maxSize": 96,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.92,
+    "chars": 10
+   }
+  },
+  {
+   "s": "BRAKE RODS COMING DOWN",
+   "copy": "BUILD.timer.clock",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1160,
+    "h": 160,
+    "maxSize": 99.2,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.53,
+    "chars": 12
+   }
+  },
+  {
+   "s": "SECONDS",
+   "copy": "BUILD.timer.clockUnit",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 307,
+    "h": 51,
+    "maxSize": 51.2,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.32,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE CHAIN REACTION",
+   "copy": "BUILD.timer.counter",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1060,
+    "h": 160,
+    "maxSize": 99.2,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.68,
+    "chars": 9
+   }
+  },
+  {
+   "s": "MILLISECONDS",
+   "copy": "BUILD.timer.counterUnit",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1050,
+    "h": 160,
+    "maxSize": 99.2,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.09,
+    "chars": 6
+   }
+  },
+  {
+   "s": "FIG. {n} · THE EMERGENCY BRAKE, AS BUILT",
+   "copy": "BUILD.plate.fig",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1116,
+    "h": 52,
+    "maxSize": 52,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 16.28,
+    "chars": 16
+   }
+  },
+  {
+   "s": "PRESS THE BRAKE. THE FIRST THING IT DOES IS SPEED UP.",
+   "copy": "BUILD.plate.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1580,
+    "h": 54,
+    "maxSize": 46,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 17.57,
+    "chars": 18
+   }
+  },
+  {
+   "s": "HOTTER ON PURPOSE?",
+   "copy": "V3.dumb.hotter.q",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 901,
+    "h": 224,
+    "maxSize": 161.1504,
+    "minSize": 14,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "NO. JUST PHYSICS.",
+   "copy": "V3.dumb.hotter.a",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 901,
+    "h": 236,
+    "maxSize": 169.632,
+    "minSize": 14,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "TOLD THE CREW \"ALL FINE\"?",
+   "copy": "V3.dumb.fine.q",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 901,
+    "h": 224,
+    "maxSize": 161.1504,
+    "minSize": 14,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "NO. ITS LAMPS TOLD THE TRUTH.",
+   "copy": "V3.dumb.fine.a",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 901,
+    "h": 236,
+    "maxSize": 169.632,
+    "minSize": 14,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "AI No. {n}",
+   "copy": "V3.plans.names[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 258,
+    "h": 70,
+    "maxSize": 69.632,
+    "minSize": 6,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "DRAWN BY",
+   "copy": "V3.plans.drawnBy",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 223,
+    "h": 122,
+    "maxSize": 51.1938,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.92,
+    "chars": 6
+   }
+  },
+  {
+   "s": "SUBJECT",
+   "copy": "V3.plans.subject",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 223,
+    "h": 122,
+    "maxSize": 51.1938,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.18,
+    "chars": 5
+   }
+  },
+  {
+   "s": "SCALE: N.T.S.",
+   "copy": "V3.plans.scale",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 453,
+    "h": 122,
+    "maxSize": 73.134,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.56,
+    "chars": 6
+   }
+  },
+  {
+   "s": "SHEET {n} OF ?",
+   "copy": "V3.plans.sheet()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 453,
+    "h": 122,
+    "maxSize": 73.134,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.39,
+    "chars": 5
+   }
+  },
+  {
+   "s": "SPECIMEN: AI",
+   "copy": "V3.grown.cardTitle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 768,
+    "h": 148,
+    "maxSize": 82.88000000000001,
+    "minSize": 29,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "WIRING DIAGRAM: NONE",
+   "copy": "V3.grown.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 768,
+    "h": 148,
+    "maxSize": 82.88000000000001,
+    "minSize": 29,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "AI · MAIN POWER",
+   "copy": "V3.off.power",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 912,
+    "h": 149,
+    "maxSize": 104.5,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.9,
+    "chars": 8
+   }
+  },
+  {
+   "s": "DOMESTIC WARES",
+   "copy": "OUTRO.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 792,
+    "h": 60,
+    "maxSize": 48,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.06,
+    "chars": 11
+   }
+  },
+  {
+   "s": "PLATE {n}",
+   "copy": "OUTRO.folio",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 528,
+    "h": 60,
+    "maxSize": 48,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.53,
+    "chars": 6
+   }
+  },
+  {
+   "s": "FIG. {n}. STOVE-TOP KETTLE, WHISTLING.",
+   "copy": "OUTRO.fig",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 83,
+    "maxSize": 67.5,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 19.65,
+    "chars": 20
+   }
+  },
+  {
+   "s": "IT WHISTLES WHEN IT BOILS.",
+   "copy": "OUTRO.blurb",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 68,
+    "maxSize": 53.99999999999999,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.66,
+    "chars": 19
+   }
+  },
+  {
+   "s": "AND SO ON →",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "def",
+     "t": -1
+    },
+    {
+     "section": "hook",
+     "t": -1
+    },
+    {
+     "section": "build",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 260,
+    "h": 44,
+    "maxSize": 32,
+    "minSize": 10
+   },
+   "room": {
+    "em": 6.5,
+    "chars": 7
+   }
+  },
+  {
+   "s": "AI No. {n} · {s}",
+   "example": "AI No. {n} · A SMARTER ONE",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 453,
+    "h": 122,
+    "maxSize": 73.134,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "AI NO. {n} · {s}",
+   "example": "AI NO. {n} · A SMARTER ONE",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "NOTES:",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 614,
+    "h": 93,
+    "maxSize": 57.790200000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.38,
+    "chars": 4
+   }
+  },
+  {
+   "s": "No. {n} · PROMPT CRITICAL",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "{n} APRIL {n}",
+   "copy": "SHARED.room.date",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE FAST ONES ALONE",
+   "copy": "SHARED.sparks.gone.note",
+   "drawn": false
+  },
+  {
+   "s": "CURSE LAMPS",
+   "copy": "PC_ROOM.sections[8]",
+   "drawn": false
+  },
+  {
+   "s": "IT KEEPS GOING",
+   "copy": "PC_V1.rounds.keeps",
+   "drawn": false
+  },
+  {
+   "s": "DIES OUT",
+   "copy": "PC_GAUGE.diesOut",
+   "drawn": false
+  },
+  {
+   "s": "GROWS",
+   "copy": "PC_GAUGE.grows",
+   "drawn": false
+  },
+  {
+   "s": "TAKES OFF",
+   "copy": "PC_GAUGE.aiHigh",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AND SO ON",
+   "copy": "MANUAL.fig2More",
+   "drawn": false
+  },
+  {
+   "s": "\"FIRE\" HERE MEANS MORE CHAIN REACTION, NOT FLAMES.",
+   "copy": "V2.fire.note",
+   "drawn": false
+  },
+  {
+   "s": "BRAKES EVEN HARDER",
+   "copy": "V2.paper.harder",
+   "drawn": false
+  },
+  {
+   "s": "APPROVED ON PAPER",
+   "copy": "V2.paper.stamp",
+   "drawn": false
+  },
+  {
+   "s": "CAN THE COOLING PUMPS KEEP RUNNING IN A BLACKOUT?",
+   "copy": "BUILD.sheet.what",
+   "drawn": false
+  },
+  {
+   "s": "ATTEMPT {n} ........ CALLED OFF",
+   "copy": "BUILD.sheet.attempts[0]",
+   "drawn": false
+  },
+  {
+   "s": "ATTEMPT {n} ........",
+   "copy": "BUILD.sheet.attempt4",
+   "drawn": false
+  },
+  {
+   "s": "IN",
+   "copy": "BUILD.rods.keyIn",
+   "drawn": false
+  },
+  {
+   "s": "BELOW THE RULE",
+   "copy": "BUILD.rods.below",
+   "drawn": false
+  },
+  {
+   "s": "HUMAN TIME · REACTOR TIME",
+   "copy": "BUILD.timer.plaque",
+   "drawn": false
+  },
+  {
+   "s": "SPARKS",
+   "copy": "V3.race.sparks",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ONE STEP: A MILLIONTH OF A SECOND",
+   "copy": "V3.race.sparkStep",
+   "drawn": false
+  },
+  {
+   "s": "AI CHIP",
+   "copy": "V3.race.chip",
+   "drawn": false
+  },
+  {
+   "s": "ONE SWITCH: A BILLIONTH OF A SECOND",
+   "copy": "V3.race.chipStep",
+   "drawn": false
+  },
+  {
+   "s": "A SMARTER ONE",
+   "copy": "V3.plans.subjects[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A SMARTER ONE STILL",
+   "copy": "V3.plans.subjects[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IT DRAWS THE NEXT ONE",
+   "copy": "V3.plans.caption",
+   "drawn": false
+  },
+  {
+   "s": "NOTES",
+   "copy": "V3.plans.notesHead",
+   "drawn": false
+  },
+  {
+   "s": "MORE ARMS.",
+   "copy": "V3.plans.notes[0]",
+   "drawn": false
+  },
+  {
+   "s": "A BIGGER BRAIN.",
+   "copy": "V3.plans.notes[1]",
+   "drawn": false
+  },
+  {
+   "s": "UNDERSTOOD",
+   "copy": "V3.grown.understood",
+   "drawn": false
+  }
+ ],
+ "letters": [
+  {
+   "run": "OUTGROWS",
+   "section": "intro",
+   "t": -1
+  },
+  {
+   "run": "HELPERTAKES",
+   "section": "def",
+   "t": -1
+  },
+  {
+   "run": "CALLEDOFFATTEMPT",
+   "section": "build",
+   "t": -1
+  },
+  {
+   "run": "LEADERSORDERS",
+   "section": "intro",
+   "t": 20
+  },
+  {
+   "run": "NOTEXPLODEENGINEERSCAREERS",
+   "section": "intro",
+   "t": 20
+  },
+  {
+   "run": "THELINECREWTHE",
+   "section": "intro",
+   "t": 21
+  }
+ ]
+}

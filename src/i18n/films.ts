@@ -1,4 +1,5 @@
 import type { Film, Song } from '../content/catalog.ts';
+import filmRevs from './film-revs.json';
 
 /**
  * A song's clean cuts (no burned-in lyrics), over which the read-along is drawn live (src/i18n/overlay.ts):
@@ -37,6 +38,27 @@ const CLEAN_LIVE: Record<string, string> = {
   'where-theres-life': 'r5',
   'and-yet': 'r5',
 };
+
+/**
+ * A song WHOLLY rendered in a language: every word on screen and the read-along burned in (tools/i18n/langrelease.sh;
+ * ?lang=<id> on the render page, src/cinema/kit/i18n.ts). It plays with nothing drawn over it, so it holds up on AirPlay,
+ * HDMI, a phone's own full-screen player and slow machines. film-revs.json holds, per language, the Pages project that
+ * serves <song>/<rev>/{landscape,portrait}/master.m3u8 (each project holds 20,000 files, so one language each) and each
+ * film's live rev; the release scripts write it. A film not listed falls back to its clean cut with the lyrics drawn
+ * live, then to English, so a language can roll out film by film.
+ */
+const FILM_I18N = filmRevs as Record<string, { site: string; revs: Record<string, string> }>;
+
+/** the film wholly rendered in this language, if there is one (dev: VITE_LANG_FILMS_BASE, a folder served as the project is) */
+export function langFilm(song: Pick<Song, 'id' | 'film'>, lang: string): Film | null {
+  if (lang === 'en' || !song.film) return null;
+  const dev = (import.meta.env.VITE_LANG_FILMS_BASE as string | undefined)?.replace(/\/$/, '');
+  const live = FILM_I18N[lang];
+  const rev = live?.revs[song.id] ?? (dev ? ((import.meta.env.VITE_LANG_FILMS_REV as string | undefined) ?? 'r1') : undefined);
+  if (!rev) return null;
+  const at = `${dev ?? live.site}/${song.id}/${rev}`;
+  return { landscape: `${at}/landscape/master.m3u8`, portrait: `${at}/portrait/master.m3u8`, score: song.film.score };
+}
 
 export function cleanFilm(song: Pick<Song, 'id' | 'film'>): Film | null {
   if (BASE && song.film && (!ONLY?.length || ONLY.includes(song.id))) {

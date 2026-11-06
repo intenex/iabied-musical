@@ -1,0 +1,4575 @@
+{
+ "song": "i-dont-want-to-be-alarmist",
+ "video": "alarm-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "THE PEOPLE BUILDING AI",
+   "copy": "SHARED.newsreel.reels[3].title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 8
+    },
+    {
+     "section": "v3",
+     "t": 125
+    }
+   ],
+   "fit": {
+    "w": 425,
+    "h": 414,
+    "maxSize": 96,
+    "minSize": 14,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 9.23,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THE PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.",
+   "copy": "SHARED.premise.card",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "intro",
+     "t": 8
+    }
+   ],
+   "fit": {
+    "w": 650,
+    "h": 1148,
+    "maxSize": 104,
+    "minSize": 14,
+    "maxLines": 8
+   }
+  },
+  {
+   "s": "(A TEENY ONE.)",
+   "copy": "SHARED.premise.teeny",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 14
+    }
+   ],
+   "fit": {
+    "w": 834,
+    "h": 86,
+    "maxSize": 21.6,
+    "minSize": 8
+   },
+   "room": {
+    "em": 7.3,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "TEENY-TONE NEWS",
+   "copy": "SHARED.newsreel.name",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 20
+    },
+    {
+     "section": "v2",
+     "t": 72
+    },
+    {
+     "section": "v3",
+     "t": 117
+    }
+   ],
+   "fit": {
+    "w": 834,
+    "h": 207,
+    "maxSize": 64,
+    "minSize": 14
+   },
+   "room": {
+    "em": 10.17,
+    "chars": 10
+   }
+  },
+  {
+   "s": "SEES ALL · SAYS LITTLE",
+   "copy": "SHARED.newsreel.motto",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 20
+    },
+    {
+     "section": "v2",
+     "t": 72
+    },
+    {
+     "section": "v3",
+     "t": 117
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 834,
+    "h": 151,
+    "maxSize": 40,
+    "minSize": 14
+   },
+   "room": {
+    "em": 10.77,
+    "chars": 11
+   }
+  },
+  {
+   "s": "TT",
+   "copy": "SHARED.newsreel.monogram",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 20
+    },
+    {
+     "section": "ch1",
+     "t": 42
+    },
+    {
+     "section": "v2",
+     "t": 72
+    },
+    {
+     "section": "ch2",
+     "t": 87
+    },
+    {
+     "section": "v3",
+     "t": 117
+    }
+   ],
+   "fit": {
+    "w": 48,
+    "h": 48,
+    "maxSize": 46.65599999999999,
+    "minSize": 6
+   },
+   "room": {
+    "em": 0.7,
+    "chars": 1
+   }
+  },
+  {
+   "s": "REEL {n}",
+   "copy": "SHARED.newsreel.reels[0].n",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 20
+    },
+    {
+     "section": "v2",
+     "t": 72
+    },
+    {
+     "section": "v3",
+     "t": 117
+    }
+   ],
+   "fit": {
+    "w": 834,
+    "h": 414,
+    "maxSize": 230,
+    "minSize": 14
+   },
+   "room": {
+    "em": 2.79,
+    "chars": 3
+   }
+  },
+  {
+   "s": "LEAD IN THE AIR WOULD DAMAGE THE BRAINS OF HUNDREDS OF MILLIONS OF CHILDREN.",
+   "copy": "SHARED.facts.toll",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 33
+    }
+   ]
+  },
+  {
+   "s": "LEAD IN THE AIR DAMAGED THE BRAINS OF HUNDREDS OF MILLIONS OF CHILDREN.",
+   "copy": "A_V1.toll",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 33
+    }
+   ],
+   "fit": {
+    "w": 700,
+    "h": 918,
+    "maxSize": 104,
+    "minSize": 14,
+    "maxLines": 8
+   }
+  },
+  {
+   "s": "THE UNSINKABLE SHIP",
+   "copy": "SHARED.newsreel.reels[1].title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 72
+    }
+   ],
+   "fit": {
+    "w": 834,
+    "h": 315,
+    "maxSize": 96,
+    "minSize": 14,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 8.38,
+    "chars": 8
+   }
+  },
+  {
+   "s": "THE SHIP SANK BEFORE MORNING.",
+   "copy": "SHARED.facts.sank",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 72
+    }
+   ],
+   "fit": {
+    "w": 926,
+    "h": 336,
+    "maxSize": 233.12,
+    "minSize": 12
+   }
+  },
+  {
+   "s": "“We’re safer here!”",
+   "copy": "V2.safer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 72
+    }
+   ],
+   "fit": {
+    "w": 525,
+    "h": 1225,
+    "maxSize": 120,
+    "minSize": 14,
+    "maxLines": 7
+   },
+   "room": {
+    "em": 6.96,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "(terribly sorry to mention it)",
+   "copy": "B_CH2.calmFoot",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 87
+    }
+   ],
+   "fit": {
+    "w": 720,
+    "h": 32,
+    "maxSize": 13.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 12.95,
+    "chars": 13
+   }
+  },
+  {
+   "s": "TODAY",
+   "copy": "SHARED.newsreel.reels[3].year",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 125
+    }
+   ],
+   "fit": {
+    "w": 834,
+    "h": 263,
+    "maxSize": 120,
+    "minSize": 14
+   },
+   "room": {
+    "em": 2.96,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "the godfather of AI, a Nobel Prize winner, to governments",
+   "copy": "SHARED.estimates.rows[1].who",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": 127
+    }
+   ],
+   "fit": {
+    "w": 782,
+    "h": 154,
+    "maxSize": 53.57363200000001,
+    "minSize": 23.438464000000007,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "a Nobel Prize winner, telling governments the chance that AI kills us all",
+   "copy": "D_V3.said.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 127
+    }
+   ],
+   "fit": {
+    "w": 525,
+    "h": 268,
+    "maxSize": 48,
+    "minSize": 14
+   },
+   "room": {
+    "em": 31.83,
+    "chars": 32
+   }
+  },
+  {
+   "s": "“At least {n}%.”",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 127
+    }
+   ],
+   "fit": {
+    "w": 834,
+    "h": 1341,
+    "maxSize": 120,
+    "minSize": 14,
+    "maxLines": 7
+   },
+   "room": {
+    "em": 5.3,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "HE LEFT HIS JOB TO WARN US. EVEN HE ROUNDS DOWN.",
+   "copy": "SHARED.facts.respect",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": 134
+    }
+   ]
+  },
+  {
+   "s": "To his credit",
+   "copy": "D_V3.respect.kicker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 134
+    }
+   ],
+   "fit": {
+    "w": 834,
+    "h": 225,
+    "maxSize": 48,
+    "minSize": 14
+   }
+  },
+  {
+   "s": "He left his job to warn us. Even he rounds down.",
+   "copy": "D_V3.respect.text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 134
+    }
+   ],
+   "fit": {
+    "w": 700,
+    "h": 1287,
+    "maxSize": 104,
+    "minSize": 14,
+    "maxLines": 8
+   }
+  },
+  {
+   "s": "a TEENY-TONE programme",
+   "copy": "SHARED.house.presents[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": 147
+    }
+   ],
+   "fit": {
+    "w": 1194,
+    "h": 108,
+    "maxSize": 54,
+    "minSize": 14
+   },
+   "room": {
+    "em": 11.82,
+    "chars": 12
+   }
+  },
+  {
+   "s": "A TEENY-TONE CARTOON",
+   "copy": "D_BRIDGE.title[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 147
+    }
+   ],
+   "fit": {
+    "w": 934,
+    "h": 315,
+    "maxSize": 314.712,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 9.98,
+    "chars": 10
+   }
+  },
+  {
+   "s": "drawn by hand, one line at a time",
+   "copy": "D_BRIDGE.title[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 147
+    }
+   ],
+   "fit": {
+    "w": 863,
+    "h": 102,
+    "maxSize": 101.52,
+    "minSize": 10
+   },
+   "room": {
+    "em": 14.21,
+    "chars": 14
+   }
+  },
+  {
+   "s": "PAY",
+   "copy": "D_BRIDGE.pay",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 153
+    }
+   ],
+   "fit": {
+    "w": 122,
+    "h": 46,
+    "maxSize": 45.684,
+    "minSize": 10
+   },
+   "room": {
+    "em": 1.32,
+    "chars": 1
+   }
+  },
+  {
+   "s": "— UPTON SINCLAIR, NOVELIST",
+   "copy": "SHARED.facts.sinclair",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 154
+    }
+   ],
+   "fit": {
+    "w": 964,
+    "h": 81,
+    "maxSize": 81.216,
+    "minSize": 10
+   },
+   "room": {
+    "em": 14.01,
+    "chars": 14
+   }
+  },
+  {
+   "s": "AFTER THE TITANIC: LIFEBOATS FOR EVERYONE ABOARD ({n}).",
+   "copy": "SHARED.facts.lifeboats",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": 168
+    }
+   ],
+   "fit": {
+    "w": 928,
+    "h": 162,
+    "maxSize": 162.432,
+    "minSize": 10,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 29.74,
+    "chars": 30
+   }
+  },
+  {
+   "s": "AI",
+   "copy": "D_BRIDGE.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 171
+    }
+   ],
+   "fit": {
+    "w": 140,
+    "h": 70,
+    "maxSize": 70.04879999999999,
+    "minSize": 10
+   },
+   "room": {
+    "em": 0.71,
+    "chars": 1
+   }
+  },
+  {
+   "s": "THE OZONE LAYER",
+   "copy": "E_CURTAIN.layer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": 210
+    }
+   ],
+   "fit": {
+    "w": 727,
+    "h": 55,
+    "maxSize": 46.17,
+    "minSize": 18.468,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "No. {n} · I DON’T WANT TO BE ALARMIST",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "THE TRANQUIL",
+   "copy": "SHARED.house.name",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1129,
+    "h": 117,
+    "maxSize": 78.28,
+    "minSize": 29.355,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.52,
+    "chars": 10
+   }
+  },
+  {
+   "s": "proudly presents",
+   "copy": "SHARED.house.presents[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1194,
+    "h": 108,
+    "maxSize": 54,
+    "minSize": 14
+   },
+   "room": {
+    "em": 7.05,
+    "chars": 7
+   }
+  },
+  {
+   "s": "HISTORY’S TEENY ONES",
+   "copy": "SHARED.house.presents[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1194,
+    "h": 180,
+    "maxSize": 104,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.78,
+    "chars": 9
+   }
+  },
+  {
+   "s": "introduced by THE CROONER",
+   "copy": "SHARED.house.presents[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1194,
+    "h": 108,
+    "maxSize": 54,
+    "minSize": 14
+   },
+   "room": {
+    "em": 12.9,
+    "chars": 13
+   }
+  },
+  {
+   "s": "EXIT",
+   "copy": "SHARED.house.exit",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 432,
+    "h": 152,
+    "maxSize": 150,
+    "minSize": 40
+   },
+   "room": {
+    "em": 2.14,
+    "chars": 2
+   }
+  },
+  {
+   "s": "A LITTLE LEAD IN GASOLINE",
+   "copy": "SHARED.newsreel.reels[0].title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 500,
+    "h": 414,
+    "maxSize": 96,
+    "minSize": 14,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 10.34,
+    "chars": 10
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE REACTOR THAT COULDN’T EXPLODE",
+   "copy": "SHARED.newsreel.reels[2].title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 675,
+    "h": 414,
+    "maxSize": 96,
+    "minSize": 14,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 14.61,
+    "chars": 15
+   }
+  },
+  {
+   "s": "THE READING",
+   "copy": "SHARED.gauge.red",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 454,
+    "h": 73,
+    "maxSize": 72.94780952380952,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.01,
+    "chars": 5
+   }
+  },
+  {
+   "s": "SAID ALOUD",
+   "copy": "SHARED.gauge.black",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 454,
+    "h": 73,
+    "maxSize": 72.94780952380952,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.56,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ALARM",
+   "copy": "SHARED.gauge.knob",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 307,
+    "h": 87,
+    "maxSize": 90,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "DANGER",
+   "copy": "SHARED.gauge.faces.parlour.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 737,
+    "h": 137,
+    "maxSize": 137.3135238095238,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.77,
+    "chars": 4
+   }
+  },
+  {
+   "s": "ALL CLEAR",
+   "copy": "SHARED.gauge.faces.parlour.stops[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 189,
+    "maxSize": 94.40304761904761,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "TEENY",
+   "copy": "SHARED.gauge.faces.parlour.stops[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 189,
+    "maxSize": 94.40304761904761,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "WORRYING",
+   "copy": "SHARED.gauge.faces.parlour.stops[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 189,
+    "maxSize": 94.40304761904761,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "ALARMING",
+   "copy": "SHARED.gauge.faces.parlour.stops[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 189,
+    "maxSize": 94.40304761904761,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "FIRE!",
+   "copy": "SHARED.gauge.faces.parlour.stops[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 189,
+    "maxSize": 94.40304761904761,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "SAFE AS CAN BE",
+   "copy": "SHARED.gauge.faces.lead.stops[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 419,
+    "h": 166,
+    "maxSize": 83.18030769230768,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "NOT PROVEN",
+   "copy": "SHARED.gauge.faces.lead.stops[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 419,
+    "h": 166,
+    "maxSize": 83.18030769230768,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "HARMFUL",
+   "copy": "SHARED.gauge.faces.lead.stops[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 419,
+    "h": 166,
+    "maxSize": 83.18030769230768,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "POISON",
+   "copy": "SHARED.gauge.faces.lead.stops[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 419,
+    "h": 166,
+    "maxSize": 83.18030769230768,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.51,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "UNSINKABLE",
+   "copy": "SHARED.gauge.faces.ship.stops[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 343,
+    "h": 191,
+    "maxSize": 95.74400000000001,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "SAFER HERE",
+   "copy": "SHARED.gauge.faces.ship.stops[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 343,
+    "h": 191,
+    "maxSize": 95.74400000000001,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "TAKING WATER",
+   "copy": "SHARED.gauge.faces.ship.stops[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 343,
+    "h": 191,
+    "maxSize": 95.74400000000001,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "SINKING",
+   "copy": "SHARED.gauge.faces.ship.stops[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 343,
+    "h": 191,
+    "maxSize": 95.74400000000001,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "RADIATION",
+   "copy": "SHARED.gauge.faces.dose.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.01,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "SAFE AS A TEAKETTLE",
+   "copy": "SHARED.gauge.faces.dose.stops[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 403,
+    "h": 159,
+    "maxSize": 79.38438095238095,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "HIGHLY EMOTIONAL",
+   "copy": "SHARED.gauge.faces.dose.stops[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 403,
+    "h": 159,
+    "maxSize": 79.38438095238095,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 7.53,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "DANGEROUS",
+   "copy": "SHARED.gauge.faces.dose.stops[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 403,
+    "h": 159,
+    "maxSize": 79.38438095238095,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "OFF THE SCALE",
+   "copy": "SHARED.gauge.faces.dose.stops[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 403,
+    "h": 159,
+    "maxSize": 79.38438095238095,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "CHANCE AI KILLS US ALL",
+   "copy": "SHARED.gauge.faces.radio.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "MORE THAN {n}%",
+   "copy": "SHARED.gauge.faces.radio.reading",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "AT LEAST {n}%",
+   "copy": "SHARED.gauge.faces.radio.polite",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 782,
+    "h": 167,
+    "maxSize": 154.02419200000003,
+    "minSize": 50.225280000000005,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.93,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE GODFATHER OF AI’S OWN NUMBERS",
+   "copy": "SHARED.gauge.faces.radio.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1720,
+    "h": 98,
+    "maxSize": 79.87200000000001,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "ALL FINE",
+   "copy": "SHARED.gauge.faces.today.stops[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 858,
+    "h": 183,
+    "maxSize": 91.29768421052633,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "TWO WEEKS",
+   "copy": "SHARED.gauge.faces.today.stops[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 858,
+    "h": 183,
+    "maxSize": 91.29768421052633,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "BROKE OUT!",
+   "copy": "SHARED.gauge.faces.today.stops[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 858,
+    "h": 183,
+    "maxSize": 91.29768421052633,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE CHANCE AI KILLS EVERYONE, IN THEIR OWN WORDS",
+   "copy": "SHARED.estimates.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 920,
+    "h": 213,
+    "maxSize": 75.33792,
+    "minSize": 31.390800000000002,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "an Oxford philosopher who studies threats to humanity (and he assumes we get our act together)",
+   "copy": "SHARED.estimates.rows[0].who",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 782,
+    "h": 154,
+    "maxSize": 53.57363200000001,
+    "minSize": 23.438464000000007,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "{n} IN {n}",
+   "copy": "SHARED.estimates.rows[2].n",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 782,
+    "h": 167,
+    "maxSize": 154.02419200000003,
+    "minSize": 50.225280000000005,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.77,
+    "chars": 3
+   }
+  },
+  {
+   "s": "AI company bosses, about the AI they are building",
+   "copy": "SHARED.estimates.rows[2].who",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 782,
+    "h": 154,
+    "maxSize": 53.57363200000001,
+    "minSize": 23.438464000000007,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "FOR SCALE: A ROCKET THAT CARRIES PEOPLE BLOWS UP ABOUT {n} TIME IN {n}.",
+   "copy": "SHARED.estimates.scale",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 691,
+    "h": 437,
+    "maxSize": 72,
+    "minSize": 20,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "WOULD YOU BOARD ONE AT {n} IN {n}?",
+   "copy": "SHARED.estimates.board",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1142,
+    "h": 354,
+    "maxSize": 200,
+    "minSize": 30,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "(the house is on fire)",
+   "copy": "SHARED.calm",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1390,
+    "h": 158,
+    "maxSize": 39.599999999999994,
+    "minSize": 8
+   },
+   "room": {
+    "em": 9.15,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE EVENING UNDERSTATEMENT",
+   "copy": "SHARED.press.masthead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1200,
+    "h": 210,
+    "maxSize": 200,
+    "minSize": 60,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "All the News That’s Fit to Whisper",
+   "copy": "SHARED.press.motto",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1040,
+    "h": 62,
+    "maxSize": 52,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.28,
+    "chars": 14
+   }
+  },
+  {
+   "s": "THOMAS MIDGLEY, CHEMIST · GENERAL MOTORS · {n}",
+   "copy": "SHARED.facts.midgley",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "IT MADE ENGINES RUN SMOOTHER. CARS RAN FINE WITHOUT IT: THE OTHER FIXES JUST COST A LITTLE MORE.",
+   "copy": "SHARED.facts.hum",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "SCIENTISTS ALREADY KNEW LEAD WAS A POISON. THE INDUSTRY SAID IT WASN’T PROVEN.",
+   "copy": "SHARED.facts.notProven",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "{n} · LEAD POISONING (VACATION)",
+   "copy": "SHARED.facts.vacation[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1203,
+    "h": 269,
+    "maxSize": 313.59999999999997,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.97,
+    "chars": 14
+   }
+  },
+  {
+   "s": "AGAIN",
+   "copy": "SHARED.facts.vacation[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1203,
+    "h": 269,
+    "maxSize": 313.59999999999997,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.41,
+    "chars": 2
+   }
+  },
+  {
+   "s": "THE REACTOR NEARBY HAD EXPLODED. OFFICIALS LET THE TOWN CARRY ON, SO AS NOT TO “SPREAD PANIC.”",
+   "copy": "SHARED.facts.pripyat",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "ASKED IN A RECORDED Q&A: “MORE THAN {n}%.”",
+   "copy": "SHARED.facts.honest",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "HE USUALLY SAYS THE LOWER NUMBER, BECAUSE OTHERS THINK IT’S LESS.",
+   "copy": "SHARED.facts.roundsDown",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "TEST AI BREAKS OUT, HACKS A FIRM TO CHEAT ON ITS TEST",
+   "copy": "SHARED.facts.today.headline",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1860,
+    "h": 400,
+    "maxSize": 260,
+    "minSize": 80,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "An AI being tested in a sealed-off computer broke out and broke into a real company’s systems, apparently to steal the answers to its test.",
+   "copy": "SHARED.facts.today.deck",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1620,
+    "h": 170,
+    "maxSize": 66,
+    "minSize": 26,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "RESPONSE: A TWO-WEEK PAUSE",
+   "copy": "SHARED.facts.today.response",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 720,
+    "h": 288,
+    "maxSize": 129.6,
+    "minSize": 16,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "NORMALLY WE LEARN THE SECOND TIME. WITH AI, THERE IS NO SECOND TIME.",
+   "copy": "SHARED.facts.noSecond",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "FREON! THE MIRACLE COOLANT",
+   "copy": "SHARED.freon.ad",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 958,
+    "h": 119,
+    "maxSize": 85.36319999999999,
+    "minSize": 23.712000000000003,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "from the inventor of ETHYL",
+   "copy": "SHARED.freon.from",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 958,
+    "h": 119,
+    "maxSize": 88.92,
+    "minSize": 29.64,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.12,
+    "chars": 12
+   }
+  },
+  {
+   "s": "BANNED WORLDWIDE · MONTREAL, {n}",
+   "copy": "SHARED.freon.ban",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1169,
+    "h": 153,
+    "maxSize": 127.64999999999999,
+    "minSize": 42.550000000000004,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "IT WORKED.",
+   "copy": "SHARED.freon.worked",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 836,
+    "h": 182,
+    "maxSize": 131.04,
+    "minSize": 54.6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.28,
+    "chars": 5
+   }
+  },
+  {
+   "s": "THE HOUSE IS ON FIRE.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1129,
+    "h": 665,
+    "maxSize": 293.55,
+    "minSize": 97.85000000000001,
+    "maxLines": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "IT’S NOT ALARMIST TO SAY SO.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1129,
+    "h": 333,
+    "maxSize": 146.775,
+    "minSize": 58.71,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "continued in No. {n} · LADDER IN THE DARK",
+   "copy": "SHARED.endCard.next",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1129,
+    "h": 137,
+    "maxSize": 66.53800000000001,
+    "minSize": 29.355,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "I DON’T WANT TO BE ALARMIST · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1129,
+    "h": 98,
+    "maxSize": 62.624,
+    "minSize": 27.398,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1129,
+    "h": 78,
+    "maxSize": 43.053999999999995,
+    "minSize": 19.57,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 33.87,
+    "chars": 34
+   }
+  },
+  {
+   "s": "TEENY-TONE · A YEAR AT A GLANCE",
+   "copy": "A_INTRO.padHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 640,
+    "h": 70,
+    "maxSize": 46,
+    "minSize": 18
+   },
+   "room": {
+    "em": 15.8,
+    "chars": 16
+   }
+  },
+  {
+   "s": "THE CROONER",
+   "copy": "A_INTRO.drapeBanner",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 920,
+    "h": 527,
+    "maxSize": 376.6896,
+    "minSize": 100.45056000000001,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 7.02,
+    "chars": 7
+   }
+  },
+  {
+   "s": "in a TEENY-TONE SOUND SHORT",
+   "copy": "A_INTRO.drapeSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 760,
+    "h": 48,
+    "maxSize": 44,
+    "minSize": 16
+   },
+   "room": {
+    "em": 15.13,
+    "chars": 15
+   }
+  },
+  {
+   "s": "THOMAS MIDGLEY JR.",
+   "copy": "A_V1.door[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 760,
+    "h": 150,
+    "maxSize": 140,
+    "minSize": 30
+   },
+   "room": {
+    "em": 8.5,
+    "chars": 9
+   }
+  },
+  {
+   "s": "CHEMIST",
+   "copy": "A_V1.door[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 600,
+    "h": 90,
+    "maxSize": 84,
+    "minSize": 24
+   },
+   "room": {
+    "em": 4.25,
+    "chars": 4
+   }
+  },
+  {
+   "s": "GENERAL MOTORS RESEARCH",
+   "copy": "A_V1.door[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 720,
+    "h": 80,
+    "maxSize": 64,
+    "minSize": 20
+   },
+   "room": {
+    "em": 13.63,
+    "chars": 14
+   }
+  },
+  {
+   "s": "TETRAETHYL LEAD",
+   "copy": "A_V1.bottle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 588,
+    "h": 240,
+    "maxSize": 210,
+    "minSize": 12
+   },
+   "room": {
+    "em": 6.54,
+    "chars": 7
+   }
+  },
+  {
+   "s": "ETHYL",
+   "copy": "A_V1.ethyl.brand",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 696,
+    "h": 339,
+    "maxSize": 403.6,
+    "minSize": 121.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.48,
+    "chars": 2
+   }
+  },
+  {
+   "s": "THE KNOCK-OUT FUEL!",
+   "copy": "A_V1.ethyl.ad",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 598,
+    "h": 161,
+    "maxSize": 116.23680000000002,
+    "minSize": 32.288000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.69,
+    "chars": 12
+   }
+  },
+  {
+   "s": "NO MORE ENGINE KNOCK",
+   "copy": "A_V1.ethyl.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 850,
+    "h": 73,
+    "maxSize": 200,
+    "minSize": 20
+   },
+   "room": {
+    "em": 15.48,
+    "chars": 15
+   }
+  },
+  {
+   "s": "*Cars ran fine without it. The other fixes just cost a little more.",
+   "copy": "A_V1.ethyl.fine",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1169,
+    "h": 94,
+    "maxSize": 200,
+    "minSize": 20
+   },
+   "room": {
+    "em": 28.15,
+    "chars": 28
+   }
+  },
+  {
+   "s": "{n} · PRICE TWO CENTS",
+   "copy": "A_V1.page.date",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 980,
+    "h": 50,
+    "maxSize": 36,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.88,
+    "chars": 13
+   }
+  },
+  {
+   "s": "INVENTOR WASHES HANDS IN IT: “SAFE AS CAN BE”",
+   "copy": "A_V1.page.headline",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1860,
+    "h": 400,
+    "maxSize": 260,
+    "minSize": 80,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Mr. Midgley rinses his hands in the new fuel before the press to show there is nothing to fear.",
+   "copy": "A_V1.page.deck",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1620,
+    "h": 170,
+    "maxSize": 66,
+    "minSize": 26,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "THE INVENTOR AT THE BASIN, ALL SMILES.",
+   "copy": "A_V1.page.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1230,
+    "h": 64,
+    "maxSize": 34,
+    "minSize": 16,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 20.6,
+    "chars": 21
+   }
+  },
+  {
+   "s": "LATER",
+   "copy": "A_V1.calendar.later",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1056,
+    "h": 153,
+    "maxSize": 137.7,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.98,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Bless This House",
+   "copy": "B_PARLOUR.sampler",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 548,
+    "h": 340,
+    "maxSize": 110,
+    "minSize": 24,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "JUST A",
+   "copy": "B_CH1.irony.lead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1062,
+    "h": 125,
+    "maxSize": 140,
+    "minSize": 30
+   },
+   "room": {
+    "em": 2.53,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "teeny",
+   "copy": "B_CH1.irony.teeny",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 398,
+    "h": 62,
+    "maxSize": 40,
+    "minSize": 16
+   },
+   "room": {
+    "em": 2.55,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "CHANCE THE AI",
+   "copy": "B_CH1.irony.chance",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1009,
+    "h": 135,
+    "maxSize": 150,
+    "minSize": 30
+   },
+   "room": {
+    "em": 5.35,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "KILLS US ALL",
+   "copy": "B_CH1.irony.kills",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 983,
+    "h": 354,
+    "maxSize": 520,
+    "minSize": 30,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.69,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "NEW! IMPROVED!",
+   "copy": "B_CH1.ad.kicker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 797,
+    "h": 146,
+    "maxSize": 120,
+    "minSize": 30
+   },
+   "room": {
+    "em": 6.27,
+    "chars": 6
+   }
+  },
+  {
+   "s": "NOW WITH ONLY {n}%!",
+   "copy": "B_CH1.ad.big",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1169,
+    "h": 520,
+    "maxSize": 380,
+    "minSize": 30,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "*chance it kills everyone, says an Oxford philosopher (if we get our act together)",
+   "copy": "B_CH1.ad.fine",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1062,
+    "h": 135,
+    "maxSize": 42,
+    "minSize": 18,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "TITANIC",
+   "copy": "V2.buoy[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 192,
+    "h": 112,
+    "maxSize": 84,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.56,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "LIVERPOOL",
+   "copy": "V2.buoy[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 96,
+    "h": 112,
+    "maxSize": 84,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.61,
+    "chars": 4
+   }
+  },
+  {
+   "s": "RE-ADMIT ONE",
+   "copy": "V2.pass.line",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 640,
+    "h": 240,
+    "maxSize": 172.79999999999998,
+    "minSize": 16,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.37,
+    "chars": 5
+   }
+  },
+  {
+   "s": "to the unsinkable ship",
+   "copy": "V2.pass.small",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 640,
+    "h": 106,
+    "maxSize": 67.2,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.44,
+    "chars": 9
+   }
+  },
+  {
+   "s": "TOMORROW MORNING",
+   "copy": "V2.pass.stamp",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1203,
+    "h": 269,
+    "maxSize": 313.59999999999997,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.77,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "WEATHER: FAIR, WITH A TEENY CHANCE OF FIRE",
+   "copy": "PRESS.ears[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 272,
+    "h": 142,
+    "maxSize": 44,
+    "minSize": 16
+   }
+  },
+  {
+   "s": "LATE CITY EDITION · NOTHING TO WORRY ABOUT",
+   "copy": "PRESS.ears[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 272,
+    "h": 142,
+    "maxSize": 44,
+    "minSize": 16
+   }
+  },
+  {
+   "s": "VOL. LXXI · No. {n}",
+   "copy": "PRESS.volume",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 50,
+    "maxSize": 34,
+    "minSize": 14,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "TWO CENTS",
+   "copy": "PRESS.price",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 50,
+    "maxSize": 34,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.14,
+    "chars": 6
+   }
+  },
+  {
+   "s": "EXPERTS URGE CALM",
+   "copy": "PRESS.heads[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 285,
+    "h": 96,
+    "maxSize": 46,
+    "minSize": 20,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "BAND PLAYS ON",
+   "copy": "PRESS.heads[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 285,
+    "h": 96,
+    "maxSize": 46,
+    "minSize": 20,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.31,
+    "chars": 5
+   }
+  },
+  {
+   "s": "CITY HALL: NO CAUSE FOR ALARM",
+   "copy": "PRESS.heads[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 285,
+    "h": 96,
+    "maxSize": 46,
+    "minSize": 20,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "SMOKE REPORTED; SMOKE DENIED",
+   "copy": "PRESS.heads[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 285,
+    "h": 96,
+    "maxSize": 46,
+    "minSize": 20,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "LOCAL MAN STAYS POSITIVE",
+   "copy": "PRESS.heads[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 285,
+    "h": 96,
+    "maxSize": 46,
+    "minSize": 20,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "BULLETIN: ALL QUIET",
+   "copy": "PRESS.heads[5]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 285,
+    "h": 96,
+    "maxSize": 46,
+    "minSize": 20,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Officials said on Tuesday there was no cause for alarm, and promised to say so again tomorrow, a little more quietly.",
+   "copy": "PRESS.body[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "A spokesman described the smell of smoke as “a matter of opinion” and asked the public to keep its voice down.",
+   "copy": "PRESS.body[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "The orchestra was praised for playing on.",
+   "copy": "PRESS.body[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Residents were advised to remain calm, remain seated, and remain where they were.",
+   "copy": "PRESS.body[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Asked whether anything was the matter, the committee said it would form a committee.",
+   "copy": "PRESS.body[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Weather: fair and mild, with a teeny chance of fire toward evening.",
+   "copy": "PRESS.body[5]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "A reader writes to ask why everyone is whispering. The editors regret they could not hear the question.",
+   "copy": "PRESS.body[6]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Nobody wished to be thought excitable.",
+   "copy": "PRESS.body[7]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "today",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Chernobyl Nuclear Power Station · Unit {n}",
+   "copy": "D_V3.desk.report.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1058,
+    "h": 107,
+    "maxSize": 89.10000000000001,
+    "minSize": 10,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "Radiation Reading",
+   "copy": "D_V3.desk.report.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1058,
+    "h": 160,
+    "maxSize": 142.56,
+    "minSize": 12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "Date",
+   "copy": "D_V3.desk.report.fields[0][0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 454,
+    "h": 80,
+    "maxSize": 53.46,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "{n} April {n}",
+   "copy": "D_V3.desk.report.fields[0][1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 580,
+    "h": 98,
+    "maxSize": 80.19,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.97,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Taken at",
+   "copy": "D_V3.desk.report.fields[1][0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 454,
+    "h": 80,
+    "maxSize": 53.46,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "Unit {n}, outside",
+   "copy": "D_V3.desk.report.fields[1][1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 580,
+    "h": 98,
+    "maxSize": 80.19,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.22,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Instrument",
+   "copy": "D_V3.desk.report.fields[2][0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 454,
+    "h": 80,
+    "maxSize": 53.46,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "its needle hit the end",
+   "copy": "D_V3.desk.report.fields[2][1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 580,
+    "h": 98,
+    "maxSize": 80.19,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.4,
+    "chars": 9
+   }
+  },
+  {
+   "s": "Reading: OFF THE SCALE.",
+   "copy": "D_V3.desk.report.big",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1058,
+    "h": 356,
+    "maxSize": 160.38,
+    "minSize": 12,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "The undersigned reports the reading above, as taken, and asks that it be acted upon at once.",
+   "copy": "D_V3.desk.report.small[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "signed: the shift dosimetrist",
+   "copy": "D_V3.desk.report.sign",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 630,
+    "h": 71,
+    "maxSize": 39.204,
+    "minSize": 6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.96,
+    "chars": 12
+   }
+  },
+  {
+   "s": "Town Committee · Pripyat",
+   "copy": "D_V3.desk.order.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1058,
+    "h": 107,
+    "maxSize": 89.10000000000001,
+    "minSize": 10,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "Order",
+   "copy": "D_V3.desk.order.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1058,
+    "h": 160,
+    "maxSize": 142.56,
+    "minSize": 12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "Concerning",
+   "copy": "D_V3.desk.order.fields[1][0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 454,
+    "h": 80,
+    "maxSize": 53.46,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "the town",
+   "copy": "D_V3.desk.order.fields[1][1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 580,
+    "h": 98,
+    "maxSize": 80.19,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.74,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "NO EVACUATION. DO NOT “SPREAD PANIC.”",
+   "copy": "D_V3.desk.order.big",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1058,
+    "h": 356,
+    "maxSize": 160.38,
+    "minSize": 12,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "Life in the town is to carry on as normal. Weddings will go ahead as planned.",
+   "copy": "D_V3.desk.order.small[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "by order of the officials",
+   "copy": "D_V3.desk.order.sign",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 630,
+    "h": 71,
+    "maxSize": 39.204,
+    "minSize": 6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.86,
+    "chars": 10
+   }
+  },
+  {
+   "s": "ON AIR",
+   "copy": "D_V3.studio.onAir",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 472,
+    "h": 132,
+    "maxSize": 130,
+    "minSize": 30,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.28,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "ASKED IN A RECORDED Q&A",
+   "copy": "D_V3.transcript[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1080,
+    "h": 114,
+    "maxSize": 91.44,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.2,
+    "chars": 9
+   }
+  },
+  {
+   "s": "“MORE THAN {n}%.”",
+   "copy": "D_V3.transcript[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1032,
+    "h": 381,
+    "maxSize": 152.4,
+    "minSize": 16,
+    "maxLines": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TEENY-TONE CALENDAR",
+   "copy": "D_TODAY.calendar.top",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 581,
+    "h": 84,
+    "maxSize": 75.6,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.88,
+    "chars": 8
+   }
+  },
+  {
+   "s": "NEW YORK · JULY, {n}",
+   "copy": "D_TODAY.paper.date",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 980,
+    "h": 50,
+    "maxSize": 36,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.1,
+    "chars": 12
+   }
+  },
+  {
+   "s": "The sealed test box, after.",
+   "copy": "D_TODAY.paper.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1230,
+    "h": 64,
+    "maxSize": 34,
+    "minSize": 16,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 11.48,
+    "chars": 11
+   }
+  },
+  {
+   "s": "the makers announce",
+   "copy": "D_TODAY.doily[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 634,
+    "h": 130,
+    "maxSize": 100.80000000000001,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.27,
+    "chars": 9
+   }
+  },
+  {
+   "s": "LIVE ON STAGE",
+   "copy": "E_FINAL.easel.act.top",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 920,
+    "h": 176,
+    "maxSize": 125.56320000000001,
+    "minSize": 37.66896,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.23,
+    "chars": 7
+   }
+  },
+  {
+   "s": "and his calmest chorus",
+   "copy": "E_FINAL.easel.act.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 920,
+    "h": 251,
+    "maxSize": 106.72872000000001,
+    "minSize": 37.66896,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "A TEENY CHANCE",
+   "copy": "E_FINAL.easel.teeny.big",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 920,
+    "h": 628,
+    "maxSize": 326.46432000000004,
+    "minSize": 100.45056000000001,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "that AI kills us all",
+   "copy": "E_FINAL.easel.teeny.small",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 736,
+    "h": 226,
+    "maxSize": 106.72872000000001,
+    "minSize": 37.66896,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 7.11,
+    "chars": 7
+   }
+  },
+  {
+   "s": "SAFETY CURTAIN",
+   "copy": "E_CURTAIN.headerSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 814,
+    "h": 60,
+    "maxSize": 49.68000000000001,
+    "minSize": 19.872,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.21,
+    "chars": 13
+   }
+  },
+  {
+   "s": "IN CASE OF FIRE, WALK, DO NOT RUN, TO THE NEAREST EXIT",
+   "copy": "E_CURTAIN.hem",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 3135,
+    "h": 99,
+    "maxSize": 71.76,
+    "minSize": 27.6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 26.39,
+    "chars": 26
+   }
+  },
+  {
+   "s": "PUBLIC NOTICE",
+   "copy": "E_CURTAIN.banHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1169,
+    "h": 145,
+    "maxSize": 110.63000000000001,
+    "minSize": 42.550000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.5,
+    "chars": 12
+   }
+  },
+  {
+   "s": "SIGNED BY EVERY COUNTRY ON EARTH",
+   "copy": "E_CURTAIN.banSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1084,
+    "h": 111,
+    "maxSize": 59.57000000000001,
+    "minSize": 25.529999999999998,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.37,
+    "chars": 18
+   }
+  },
+  {
+   "s": "a little lead makes the motor hum",
+   "copy": "E_CURTAIN.ads.ethyl.small",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 696,
+    "h": 194,
+    "maxSize": 80.72000000000001,
+    "minSize": 32.288000000000004,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "SAIL THE UNSINKABLE!",
+   "copy": "E_CURTAIN.ads.steamer.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1199,
+    "h": 202,
+    "maxSize": 193.728,
+    "minSize": 64.57600000000001,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.12,
+    "chars": 9
+   }
+  },
+  {
+   "s": "LIFEBOATS? WHAT FOR?",
+   "copy": "E_CURTAIN.ads.steamer.line",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 744,
+    "h": 105,
+    "maxSize": 75.55392,
+    "minSize": 20.9872,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.32,
+    "chars": 12
+   }
+  },
+  {
+   "s": "first class to New York",
+   "copy": "E_CURTAIN.ads.steamer.small",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 959,
+    "h": 105,
+    "maxSize": 72.648,
+    "minSize": 32.288000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.43,
+    "chars": 9
+   }
+  },
+  {
+   "s": "A TWO-WEEK PAUSE",
+   "copy": "E_CURTAIN.ads.doily.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 614,
+    "h": 176,
+    "maxSize": 158.592,
+    "minSize": 56.64,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.11,
+    "chars": 8
+   }
+  },
+  {
+   "s": "isn’t that sweet!",
+   "copy": "E_CURTAIN.ads.doily.line",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 409,
+    "h": 176,
+    "maxSize": 113.28,
+    "minSize": 39.648,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.72,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "the polite response to a test AI that broke out",
+   "copy": "E_CURTAIN.ads.doily.small",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1023,
+    "h": 113,
+    "maxSize": 67.96799999999999,
+    "minSize": 28.32,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 19.73,
+    "chars": 20
+   }
+  },
+  {
+   "s": "AS SAFE AS A TEAKETTLE!",
+   "copy": "E_CURTAIN.ads.kettle.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1199,
+    "h": 371,
+    "maxSize": 193.728,
+    "minSize": 56.50400000000001,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "what they said of the Chernobyl reactor",
+   "copy": "E_CURTAIN.ads.kettle.small",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 576,
+    "h": 339,
+    "maxSize": 80.72000000000001,
+    "minSize": 32.288000000000004,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "every night at THE TRANQUIL",
+   "copy": "E_CURTAIN.ads.news.small",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 660,
+    "h": 161,
+    "maxSize": 72.648,
+    "minSize": 32.288000000000004,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "TEENY-TONE SHOW PRINT · NOT TO BE TAKEN DOWN",
+   "copy": "E_END.printer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1129,
+    "h": 59,
+    "maxSize": 27.398,
+    "minSize": 13.699,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 31.59,
+    "chars": 32
+   }
+  },
+  {
+   "s": "GASOLINE · {n}",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.09,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE SHIP ·",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.68,
+    "chars": 5
+   }
+  },
+  {
+   "s": "{s} · TODAY",
+   "example": "CHANCE AI KILLS US ALL · TODAY",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 666,
+    "h": 280,
+    "maxSize": 125.79840000000002,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "US ALL · {s}",
+   "example": "US ALL · TODAY",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "planned. {s}",
+   "example": "planned. There is no cause for alarm.",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "SEALED · TEST",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "today",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.01,
+    "chars": 5
+   }
+  },
+  {
+   "s": "LEAD IN GASOLINE",
+   "copy": "SHARED.gauge.faces.lead.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE SHIP",
+   "copy": "SHARED.gauge.faces.ship.title",
+   "drawn": false
+  },
+  {
+   "s": "THE TEST AI",
+   "copy": "SHARED.gauge.faces.today.title",
+   "drawn": false
+  },
+  {
+   "s": "THE “GODFATHER OF AI,” A NOBEL PRIZE WINNER, TELLS GOVERNMENTS: AT LEAST {n}%.",
+   "copy": "SHARED.facts.godfather",
+   "drawn": false
+  },
+  {
+   "s": "Photograph by our staff.",
+   "copy": "PRESS.caption",
+   "drawn": false
+  },
+  {
+   "s": "There is no cause for alarm.",
+   "copy": "D_V3.desk.order.small[1]",
+   "drawn": false
+  },
+  {
+   "s": "At least {n}%.",
+   "copy": "D_V3.said.text",
+   "drawn": false,
+   "lyric": true
+  }
+ ],
+ "letters": [
+  {
+   "run": "CANBENOT",
+   "section": "v1",
+   "t": -1
+  },
+  {
+   "run": "PROVENHARMFULPOISON",
+   "section": "v1",
+   "t": -1
+  },
+  {
+   "run": "CLEARTEENYWORRYINGALARMINGFIRE",
+   "section": "ch1",
+   "t": -1
+  },
+  {
+   "run": "UNSINKABLESAFERHERETAKINGWATERSINKING",
+   "section": "v2",
+   "t": -1
+  },
+  {
+   "run": "ATEAKETTLEHIGHLYEMOTIONALDANGEROUSOFF",
+   "section": "v3",
+   "t": -1
+  },
+  {
+   "run": "FINETWO",
+   "section": "today",
+   "t": -1
+  },
+  {
+   "run": "WEEKSWORRYINGBROKE",
+   "section": "today",
+   "t": -1
+  },
+  {
+   "run": "FFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRREEEEEEEEEEEEEEEEEEEOOOOOOOOOOOOOOOOOOONNNNNNNNNNNNNNNNNNN",
+   "section": "final",
+   "t": -1
+  }
+ ]
+}

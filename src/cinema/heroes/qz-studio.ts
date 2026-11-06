@@ -332,6 +332,18 @@ function assets(): Promise<Assets> {
     })();
   return assetsP;
 }
+/**
+ * The logo's five lit words (COULD A / SUPERINTELLIGENCE / DO THAT?), each lighting as its English word is sung. A
+ * translation gives five space-separated pieces for the three lines; given anything else it's cut by character.
+ */
+function logoWords(show: string) {
+  const w = show.split(' ');
+  if (w.length === 5) return w;
+  const ch = [...show.replace(/ /g, '')];
+  const cuts = [0, 0.2, 0.4, 0.6, 0.8, 1].map((f) => Math.round(f * ch.length));
+  return cuts.slice(0, 5).map((a, i) => ch.slice(a, cuts[i + 1]).join(''));
+}
+
 const letterCache = new Map<string, THREE.BufferGeometry>();
 /** an extruded marquee letter, cap height 1: group 0 = the faces, group 1 = the sides/bevels */
 function letterGeo(ttf: TTF, ch: string, depth = 0.16) {
@@ -668,7 +680,7 @@ export class QzStudio {
     g.position.copy(L.pos);
     this.stage.add(g);
     this.stage.updateMatrixWorld(true);
-    const words = SHARED.show.split(' ');
+    const words = logoWords(SHARED.show);
     // three lines: COULD A / SUPERINTELLIGENCE / DO THAT?
     const lines: number[][] = [[0, 1], [2], [3, 4]];
     const caps = [0.5, 0.7, 0.5];
@@ -1524,7 +1536,7 @@ export class QzStudio {
     if (lg.letters !== undefined) {
       // spelling: a word's bulbs light as its first letter does
       let idx = 0;
-      SHARED.show.split(' ').forEach((wd, w) => {
+      logoWords(SHARED.show).forEach((wd, w) => {
         out[w] = clamp01(lg.letters! - idx);
         idx += wd.length;
       });

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { FLAP_BOARDS, registerAtlas } from '../kit/tileqa.ts';
+import { filmChars } from '../kit/i18n.ts';
 
 /**
  * THE BOARD: a monumental split-flap departures board (No. 01 "Easy Call").
@@ -30,15 +31,37 @@ import { FLAP_BOARDS, registerAtlas } from '../kit/tileqa.ts';
  */
 
 // ---------------------------------------------------------------- drum + codes
-export const DRUM = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-·?!/'&+%()#";
-export const ND = DRUM.length;
+const LATIN_DRUM = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-·?!/'&+%()#";
+/**
+ * The film in a language with its own characters (?lang=, kit/i18n.ts): they follow the Latin drum in the atlas. A code
+ * is slot % 64 + 64 * style + 512 * page (slot >> 6), and slot % 64 is never 0 for them, so `code % 64 === 0` still means
+ * a blank flap. In English there are no pages and the codes are what they always were.
+ */
+const EXTRA = filmChars();
+export const DRUM = EXTRA.length
+  ? (() => {
+      let d = LATIN_DRUM;
+      for (const ch of EXTRA) {
+        while (d.length % 64 === 0) d += ' ';
+        d += ch;
+      }
+      return d;
+    })()
+  : LATIN_DRUM;
+/** the riffle's order before a landing stays the Latin drum's */
+export const ND = LATIN_DRUM.length;
+const PAGE = 512;
 export const Style = { Night: 0, Easy: 1, Hard: 2, Red: 3, Blue: 4, Dim: 5, Soft: 6 } as const;
 export const di = (ch: string) => {
-  const i = DRUM.indexOf(ch.toUpperCase());
+  // (a field laid out for English can ask past the end of a shorter translation: a blank flap)
+  const i = ch ? DRUM.indexOf(ch.toUpperCase()) : 0;
   return i < 0 ? 0 : i;
 };
 /** a flap: glyph slot + 64 * style */
-export const fc = (ch: string, style = 0) => di(ch) + 64 * style;
+export const fc = (ch: string, style = 0) => {
+  const i = di(ch);
+  return (i < 64 ? i : (i % 64) + PAGE * (i >> 6)) + 64 * style;
+};
 export const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(di);
 export const ALNUM = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].map(di);
 export const DIGITS = [...'0123456789'].map(di);
@@ -51,8 +74,9 @@ const h1 = (n: number) => {
 
 // ---------------------------------------------------------------- atlas
 const SLOT = 192;
-const ACOLS = 8;
-const AROWS = 8;
+/** 8 x 8 slots hold the Latin drum (a film in another language grows the atlas) */
+const ACOLS = Math.max(8, Math.ceil(Math.sqrt(DRUM.length)));
+const AROWS = ACOLS;
 const CAP_PX = 112;
 const RADIUS = 22;
 /** cap height of a glyph as a fraction of the cell height */
@@ -124,7 +148,12 @@ export function flapAtlas(): Promise<FlapAtlas> {
       c.textBaseline = 'alphabetic';
       c.font = `${wt} ${F}px ${fam}`;
       const w = c.measureText(ch).width;
-      if (ch === '·') {
+      if (i >= 64) {
+        // a full-width character: fit the cell's width (Big Shoulders' caps are about half as wide), centred on the split
+        const px = Math.min(F, (0.6 * CAP_PX) / CAP_CELL);
+        c.font = `${wt} ${px}px ${fam}`;
+        c.fillText(ch, SLOT / 2 - c.measureText(ch).width / 2, SLOT / 2 + 0.36 * px);
+      } else if (ch === '·') {
         c.beginPath();
         c.arc(SLOT / 2, SLOT / 2, CAP_PX * 0.085, 0, Math.PI * 2);
         c.fill();
@@ -686,8 +715,9 @@ const CELL_FRAG = /* glsl */ `
     else if(fz < -0.5){ code = vCode.y; g = vec2(vL.x, -vL.y); }
     else { code = vCode.x; g = vL.xy; edge = 1.0; }
     #endif
+    ${EXTRA.length ? `float pg = floor(code / ${PAGE}.0 + 0.001); code -= pg * ${PAGE}.0;` : ''}
     float st = floor(code / 64.0 + 0.001);
-    float slot = code - st * 64.0;
+    float slot = code - st * 64.0${EXTRA.length ? ' + pg * 64.0' : ''};
     vec3 flapA, inkA, emit; float gloss;
     styleOf(st, flapA, inkA, emit, gloss);
     float s = glyphS(slot, g);

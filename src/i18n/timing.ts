@@ -125,3 +125,15 @@ export function timeUnits(l: LangLine, en: Word[], lang: string): Word[] {
     return { text, t0, t1 };
   });
 }
+
+/** a language's lines over the English timed lines: each keeps its timing, its words replaced by the language's timed units */
+export function translateLines<L extends { index: number; text: string; words: Word[] }>(lines: L[], lang: LangFile | null): L[] {
+  if (!lang) return lines;
+  const byI = new Map(lang.lines.map((l) => [l.i, l]));
+  return lines.map((l) => {
+    const e = byI.get(l.index);
+    if (!e?.text?.trim()) return l;
+    const words = timeUnits(e, l.words, lang.lang).map((w, k) => ({ ...w, line: l.index, index: k, beat: 0, beats: 0 }));
+    return { ...l, text: e.text, words };
+  });
+}

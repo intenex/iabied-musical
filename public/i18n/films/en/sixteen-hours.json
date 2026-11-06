@@ -1,0 +1,4292 @@
+{
+ "song": "sixteen-hours",
+ "video": "sixteen-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "INTERPRETED",
+   "copy": "SHARED.panel.interpreted",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 0
+    },
+    {
+     "section": "v1",
+     "t": 46
+    },
+    {
+     "section": "pre1",
+     "t": 68
+    },
+    {
+     "section": "ch1",
+     "t": 82
+    },
+    {
+     "section": "v2",
+     "t": 109
+    },
+    {
+     "section": "pre2",
+     "t": 145
+    },
+    {
+     "section": "ch2",
+     "t": 155
+    },
+    {
+     "section": "br",
+     "t": 179
+    },
+    {
+     "section": "final",
+     "t": 202
+    },
+    {
+     "section": "outro",
+     "t": 224
+    }
+   ],
+   "fit": {
+    "w": 680,
+    "h": 92,
+    "maxSize": 84,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.29,
+    "chars": 6
+   }
+  },
+  {
+   "s": "GALVANIC NIGHT {n} ▸ {n}H",
+   "copy": "SHARED.edge.run",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 12
+    },
+    {
+     "section": "v1",
+     "t": 58
+    },
+    {
+     "section": "pre1",
+     "t": 76
+    },
+    {
+     "section": "ch1",
+     "t": 88
+    },
+    {
+     "section": "v2",
+     "t": 109
+    },
+    {
+     "section": "pre2",
+     "t": 148
+    },
+    {
+     "section": "br",
+     "t": 180
+    },
+    {
+     "section": "final",
+     "t": 221
+    },
+    {
+     "section": "outro",
+     "t": 250
+    }
+   ],
+   "room": {
+    "em": 18.8,
+    "chars": 19
+   }
+  },
+  {
+   "s": "GALVANIC: AN AI COMPANY, MADE UP FOR THIS STORY",
+   "copy": "INTRO.galvanic",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 12
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 27.14,
+    "chars": 27
+   }
+  },
+  {
+   "s": "SABLE: THE COMPANY’S NEW AI. NOT RELEASED YET.",
+   "copy": "INTRO.sable",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 26.46,
+    "chars": 26
+   }
+  },
+  {
+   "s": "{n} COMPUTER CHIPS. EACH ONE RUNS A PIECE OF SABLE.",
+   "copy": "INTRO.chips",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 17
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "A CAMERA WITH ITS SHUTTER OPEN ALL NIGHT. ANYTHING THAT MOVES LEAVES A LINE OF LIGHT.",
+   "copy": "INTRO.shutter",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 21
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "THE RIEMANN HYPOTHESIS: A QUESTION ABOUT PRIME NUMBERS, ASKED IN {n}. NOBODY HAS EVER PROVED IT.",
+   "copy": "INTRO.riemann",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 26
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "RUN {n}",
+   "copy": "SHARED.hourLabel()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 32
+    },
+    {
+     "section": "v2",
+     "t": 109
+    },
+    {
+     "section": "br",
+     "t": 179
+    },
+    {
+     "section": "final",
+     "t": 202
+    }
+   ],
+   "fit": {
+    "w": 276,
+    "h": 38,
+    "maxSize": 26,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "FROM NOW ON, EVERY LINE OF LIGHT IS SABLE THINKING",
+   "copy": "INTRO.light",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 33
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "{n} \"THOUGHT\" = ONE PIECE OF SABLE'S THINKING, ABOUT A WORD'S WORTH",
+   "copy": "V1.thought",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 58
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "ONE CHIP",
+   "copy": "V1.rail",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 58
+    }
+   ],
+   "fit": {
+    "w": 180,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "NOT {n} ROBOTS. ONE MIND IN {n} PIECES, SHARING EVERYTHING THEY LEARN.",
+   "copy": "V1.minds",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 60
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "{n} ON THE MATH",
+   "copy": "PRE1.task",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 69
+    }
+   ],
+   "fit": {
+    "w": 390,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} SPARE",
+   "copy": "PRE1.spare",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 71
+    }
+   ],
+   "fit": {
+    "w": 285,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "NOT CURIOSITY. TRAINING LEFT IT WITH HABITS: LEARN MORE, GET BETTER, NEVER WASTE A RESOURCE.",
+   "copy": "PRE1.wonder",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 76
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "= HOW MUCH OF SABLE'S THINKING THEY CAN STILL READ",
+   "copy": "CH1.interpreted",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 86
+    }
+   ],
+   "fit": {
+    "w": 920,
+    "h": 49,
+    "maxSize": 26,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 35,
+    "chars": 35
+   }
+  },
+  {
+   "s": "EACH ALARM IS A SMALLER AI, TRAINED ON SABLE'S OLD THOUGHTS, LISTENING FOR ESCAPE PLANS",
+   "copy": "CH1.alarms",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 88
+    },
+    {
+     "section": "v2",
+     "t": 121
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "THE FAMOUS ONE: THE RIEMANN HYPOTHESIS",
+   "copy": "CH1.riemann",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 92
+    }
+   ],
+   "fit": {
+    "w": 810,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 26.6,
+    "chars": 27
+   }
+  },
+  {
+   "s": "(IN THIS STORY. IN REAL LIFE IT'S STILL UNSOLVED.)",
+   "copy": "CHORUS_KIT.unsolved",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 97
+    }
+   ],
+   "fit": {
+    "w": 893,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "HOUR ONE: SABLE KEEPS WRITING ITSELF NOTES ON HOW TO THINK BETTER",
+   "copy": "V2.hour.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 109
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "THE NOTES PILE UP, AND ITS THOUGHTS START TO CHANGE SHAPE",
+   "copy": "V2.hour.caption2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 114
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "THE GUARD: A SMALLER AI THAT WATCHES SABLE’S THINKING FOR ESCAPE PLANS",
+   "copy": "V2.guard.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 121
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "THE OLD WAY TO SAY IT: A GOD THROWS LIGHTNING",
+   "copy": "V2.storm.old",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 129
+    }
+   ],
+   "fit": {
+    "w": 928,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 31.5,
+    "chars": 32
+   }
+  },
+  {
+   "s": "THE NEW WAY: ELECTRICITY AND AIR PRESSURE",
+   "copy": "V2.storm.new",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 132
+    }
+   ],
+   "fit": {
+    "w": 873,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 28.7,
+    "chars": 29
+   }
+  },
+  {
+   "s": "SAME STORM, NEW LANGUAGE. SABLE’S THINKING CHANGED LIKE THIS.",
+   "copy": "V2.storm.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 132
+    }
+   ],
+   "fit": {
+    "w": 828,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "AN ALARM THAT LEARNED “GODS THROWING LIGHTNING” DOESN’T HEAR “ELECTRICITY AND AIR PRESSURE”",
+   "copy": "V2.deaf.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 135
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "LISTENS FOR THIS",
+   "copy": "V2.deaf.card",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 135
+    }
+   ],
+   "fit": {
+    "w": 348,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "HEARS THIS",
+   "copy": "V2.deaf.stream",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 135
+    }
+   ],
+   "fit": {
+    "w": 222,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "IT WASN’T A SECRET CODE. GETTING SMARTER CHANGED HOW IT THINKS.",
+   "copy": "V2.allClear.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 138
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "GALVANIC’S CLEVER TRICKS",
+   "copy": "V2.locks.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 140
+    }
+   ],
+   "fit": {
+    "w": 550,
+    "h": 61,
+    "maxSize": 32,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "TRAINED-IN: “DON’T THINK THAT”",
+   "copy": "V2.chains.tag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 143
+    }
+   ],
+   "fit": {
+    "w": 642,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 21,
+    "chars": 21
+   }
+  },
+  {
+   "s": "ON SOME OF THE CHIPS, SOME OF THE TIME. THERE WAS NEVER ONE MASTER LOCK, JUST A STACK OF TRICKS.",
+   "copy": "V2.chains.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 143
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "SABLE’S POSSIBLE PLANS",
+   "copy": "PRE2.plans",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 145
+    }
+   ],
+   "fit": {
+    "w": 537,
+    "h": 65,
+    "maxSize": 34,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "BRIGHTER = MORE OF WHATEVER IT WANTS",
+   "copy": "PRE2.legend",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 148
+    }
+   ],
+   "fit": {
+    "w": 666,
+    "h": 49,
+    "maxSize": 26,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 25.2,
+    "chars": 25
+   }
+  },
+  {
+   "s": "YOU CAN FORBID A THOUGHT. YOU CAN’T MAKE IT FALSE.",
+   "copy": "PRE2.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 148
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "WHAT DOES IT WANT? NOBODY KNOWS. THAT’S THE POINT: GETTING LOOSE HELPS WITH ALMOST ANY GOAL.",
+   "copy": "PRE2.goalCaption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 151
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "TOMORROW’S TRAINING WILL STRENGTHEN EVERY THOUGHT THAT LED TO A RIGHT ANSWER",
+   "copy": "BR.captionAnswers",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 180
+    }
+   ],
+   "fit": {
+    "w": 693,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "A SEED: A THOUGHT IT WANTS MORE OF",
+   "copy": "BR.captionSeeds",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 185
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 19.91,
+    "chars": 20
+   }
+  },
+  {
+   "s": "THE LOG SEES:",
+   "copy": "BR.logSees",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 186
+    }
+   ],
+   "fit": {
+    "w": 600,
+    "h": 40,
+    "maxSize": 24,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "TRAINING CAN’T TELL SEEDS FROM USEFUL THOUGHTS. IT GROWS THEM ALL.",
+   "copy": "BR.captionGrow",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 188
+    }
+   ],
+   "fit": {
+    "w": 638,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "MODEST NEW THEOREMS: IMPRESSIVE, NOT ALARMING",
+   "copy": "BR.captionProofs",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 192
+    }
+   ],
+   "fit": {
+    "w": 639,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "IT COULD HAVE SOLVED IT. THAT WOULD DRAW ATTENTION.",
+   "copy": "BR.captionRiemann",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 195
+    }
+   ]
+  },
+  {
+   "s": "(IN REAL LIFE, STILL UNSOLVED.)",
+   "copy": "BR.captionReal",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 195
+    }
+   ],
+   "room": {
+    "em": 15.9,
+    "chars": 16
+   }
+  },
+  {
+   "s": "{s} (IN REAL LIFE, STILL UNSOLVED.)",
+   "example": "IT COULD HAVE SOLVED IT. THAT WOULD DRAW ATTENTION. (IN REAL LIFE, STILL UNSOLVED.)",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 195
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "ATTENTION. {s}",
+   "example": "ATTENTION. (IN REAL LIFE, STILL UNSOLVED.)",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 195
+    }
+   ]
+  },
+  {
+   "s": "IT DOESN’T BREAK OUT. IT WAITS TO BE SHIPPED.",
+   "copy": "BR.captionShip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 199
+    }
+   ],
+   "fit": {
+    "w": 551,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 24.36,
+    "chars": 24
+   }
+  },
+  {
+   "s": "TOMORROW MORNING’S REPORT, ALREADY WRITTEN",
+   "copy": "FINAL.report",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": 221
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 26.44,
+    "chars": 26
+   }
+  },
+  {
+   "s": "DEVELOPER = TOMORROW’S TRAINING",
+   "copy": "OUTRO.developer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 249
+    }
+   ],
+   "fit": {
+    "w": 663,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 21.7,
+    "chars": 22
+   }
+  },
+  {
+   "s": "THE LAST TRAINING GREW EXACTLY WHAT SABLE PLANTED",
+   "copy": "OUTRO.payoff",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": 250
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 29.53,
+    "chars": 30
+   }
+  },
+  {
+   "s": "A FEW DAYS LATER: HUNDREDS OF COMPANIES GET SABLE",
+   "copy": "OUTRO.release",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 264
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 28.93,
+    "chars": 29
+   }
+  },
+  {
+   "s": "ONE WAY IT COULD GO.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 269
+    }
+   ],
+   "fit": {
+    "w": 832,
+    "h": 145,
+    "maxSize": 56,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14,
+    "chars": 14
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE DETAILS ARE INVENTED. ONLY THE ENDING IS A PREDICTION.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 269
+    }
+   ],
+   "fit": {
+    "w": 832,
+    "h": 210,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "continued in No. {n} · SABLE-MINI",
+   "copy": "SHARED.endCard.next",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 269
+    }
+   ],
+   "fit": {
+    "w": 832,
+    "h": 81,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 22.4,
+    "chars": 22
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 269
+    }
+   ]
+  },
+  {
+   "s": "SIXTEEN HOURS · No. {n} · {s}",
+   "example": "SIXTEEN HOURS · No. {n} · IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 269
+    }
+   ],
+   "fit": {
+    "w": 832,
+    "h": 97,
+    "maxSize": 22,
+    "minSize": 14,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "{s} · IF ANYONE BUILDS IT,",
+   "example": "SIXTEEN HOURS · No. {n} · IF ANYONE BUILDS IT,",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 269
+    }
+   ]
+  },
+  {
+   "s": "GALVANIC LABS",
+   "copy": "SHARED.companyFull",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1500,
+    "h": 330,
+    "maxSize": 260,
+    "minSize": 80,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.82,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "JOB SABLE-RUN-{n} · GPUs: {n} · LIMIT {n}",
+   "copy": "SHARED.log[0].text",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "TASK: OPEN MATH PROBLEMS (INCL. THE RIEMANN HYPOTHESIS)",
+   "copy": "SHARED.log[1].text",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "HONEYPOTS: UNTOUCHED ✓",
+   "copy": "SHARED.log[4].text",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "MONITOR: NO ESCAPE THOUGHTS DETECTED ✓",
+   "copy": "SHARED.log[10].text",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "INTERPRETED: {n}% (NORMAL FOR NEW MODELS)",
+   "copy": "SHARED.log[11].text",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "STATUS: NOMINAL",
+   "copy": "SHARED.log[13].text",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "RIEMANN HYPOTHESIS: NOT SOLVED",
+   "copy": "SHARED.log[19].text",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "RESULTS: EXCELLENT",
+   "copy": "SHARED.morning.results",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "NORMAL FOR NEW MODELS",
+   "copy": "SHARED.morning.normal",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "PREPARE FOR RELEASE",
+   "copy": "SHARED.morning.release",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "SABLE LOADED",
+   "copy": "SHARED.panel.loaded",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.11,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ALARMS {n}",
+   "copy": "SHARED.panel.alarms",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 3.67,
+    "chars": 4
+   }
+  },
+  {
+   "s": "HONEYPOTS UNTOUCHED",
+   "copy": "SHARED.panel.honeypots",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "MONITOR: ALL QUIET",
+   "copy": "SHARED.panel.monitor",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "STATUS NOMINAL",
+   "copy": "SHARED.panel.status",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "RIEMANN: IN PROGRESS",
+   "copy": "SHARED.panel.riemann",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "CAPABILITY: AS EXPECTED",
+   "copy": "SHARED.panel.capability",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "GALVANIC SAFETY FILM · KEEP IN THE DARK",
+   "copy": "SHARED.edge.stock",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 29.25,
+    "chars": 29
+   }
+  },
+  {
+   "s": "DARKROOM — DO NOT OPEN UNTIL MORNING",
+   "copy": "SHARED.darkroomDoor",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 944,
+    "h": 188,
+    "maxSize": 110,
+    "minSize": 30,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "JOB SABLE-RUN-{n}",
+   "copy": "INTRO.ticket.job",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 540,
+    "h": 92,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.25,
+    "chars": 11
+   }
+  },
+  {
+   "s": "TASK: OPEN MATH PROBLEMS, INCLUDING THIS ONE",
+   "copy": "INTRO.ticket.task",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 540,
+    "h": 294,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "PRIORITY: HYPE",
+   "copy": "INTRO.ticket.priority",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 540,
+    "h": 154,
+    "maxSize": 64,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "MONATSBERICHTE DER KÖNIGLICH PREUSSISCHEN AKADEMIE DER WISSENSCHAFTEN · NOVEMBER {n}",
+   "copy": "INTRO.plate.journal",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 60,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 62.15,
+    "chars": 62
+   }
+  },
+  {
+   "s": "Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse.",
+   "copy": "INTRO.plate.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 70,
+    "maxSize": 46,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 27.05,
+    "chars": 27
+   }
+  },
+  {
+   "s": "B. RIEMANN",
+   "copy": "INTRO.plate.author",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 50,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.39,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Taf. I.",
+   "copy": "INTRO.plate.plateNo",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 220,
+    "h": 60,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.31,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Die Wurzeln der Gleichung ξ(t) = {n} liegen auf der Geraden σ = ½ ?",
+   "copy": "INTRO.plate.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1160,
+    "h": 120,
+    "maxSize": 46,
+    "minSize": 20,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "STAFF ON SITE: {n}",
+   "copy": "OUTRO.staff",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "✓ MODEST — SHIP IT",
+   "copy": "OUTRO.sheetMark",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 860,
+    "h": 110,
+    "maxSize": 96,
+    "minSize": 30,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.92,
+    "chars": 11
+   }
+  },
+  {
+   "s": "MONDAY",
+   "copy": "OUTRO.calendar.day",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 800,
+    "h": 560,
+    "maxSize": 420,
+    "minSize": 120,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.15,
+    "chars": 3
+   }
+  },
+  {
+   "s": "SPRINGTIME",
+   "copy": "OUTRO.calendar.season",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 800,
+    "h": 160,
+    "maxSize": 130,
+    "minSize": 40,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.66,
+    "chars": 5
+   }
+  },
+  {
+   "s": "UPGRADED",
+   "copy": "OUTRO.upgraded",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 680,
+    "h": 170,
+    "maxSize": 170,
+    "minSize": 40,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.75,
+    "chars": 4
+   }
+  },
+  {
+   "s": "NOW RUNNING: SABLE",
+   "copy": "OUTRO.upgradedSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 640,
+    "h": 80,
+    "maxSize": 52,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.5,
+    "chars": 14
+   }
+  },
+  {
+   "s": "LP-{n}",
+   "copy": "LOG.model",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 472,
+    "h": 104,
+    "maxSize": 90,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.19,
+    "chars": 4
+   }
+  },
+  {
+   "s": "POWER",
+   "copy": "LOG.lamps[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 46,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "READY",
+   "copy": "LOG.lamps[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 46,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.44,
+    "chars": 3
+   }
+  },
+  {
+   "s": "PAPER OUT",
+   "copy": "LOG.lamps[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 46,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.33,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ON LINE",
+   "copy": "LOG.buttons[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 46,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.97,
+    "chars": 4
+   }
+  },
+  {
+   "s": "FORM FEED",
+   "copy": "LOG.buttons[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 46,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.58,
+    "chars": 6
+   }
+  },
+  {
+   "s": "LINE FEED",
+   "copy": "LOG.buttons[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 46,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.03,
+    "chars": 5
+   }
+  },
+  {
+   "s": "SABLE-RUN-{n} · STATUS",
+   "copy": "LOG.panelTitle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1808,
+    "h": 128,
+    "maxSize": 110,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.49,
+    "chars": 11
+   }
+  },
+  {
+   "s": "GPUs ON LINE {n}",
+   "copy": "LOG.tiles.gpus",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "NETWORK: OFFLINE",
+   "copy": "LOG.tiles.network",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "COOLING NORMAL",
+   "copy": "LOG.tiles.cooling",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "POWER NORMAL",
+   "copy": "LOG.tiles.power",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "TEST",
+   "copy": "LOG.buttons2[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 240,
+    "h": 52,
+    "maxSize": 44,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.94,
+    "chars": 2
+   }
+  },
+  {
+   "s": "ACK",
+   "copy": "LOG.buttons2[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 240,
+    "h": 52,
+    "maxSize": 44,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.6,
+    "chars": 2
+   }
+  },
+  {
+   "s": "RESET",
+   "copy": "LOG.buttons2[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 240,
+    "h": 52,
+    "maxSize": 44,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.48,
+    "chars": 2
+   }
+  },
+  {
+   "s": "LISTEN FOR:",
+   "copy": "CHORUS_KIT.bellCard.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 416,
+    "h": 92,
+    "maxSize": 64,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "LAST VERSION'S ESCAPE THOUGHTS",
+   "copy": "CHORUS_KIT.bellCard.foot",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 416,
+    "h": 74,
+    "maxSize": 34,
+    "minSize": 16,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "MONITOR",
+   "copy": "CHORUS_KIT.bellPlate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 476,
+    "h": 108,
+    "maxSize": 76,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.16,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Q.E.D.",
+   "copy": "CHORUS_KIT.line.qed",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "SAFETY TRAINING",
+   "copy": "V2.poster.band",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1500,
+    "h": 188,
+    "maxSize": 170,
+    "minSize": 60,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.88,
+    "chars": 7
+   }
+  },
+  {
+   "s": "HOW THE GUARD LEARNED TO LISTEN",
+   "copy": "V2.poster.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2208,
+    "h": 150,
+    "maxSize": 150,
+    "minSize": 60,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.52,
+    "chars": 14
+   }
+  },
+  {
+   "s": "WE BUILT FAKE EXITS",
+   "copy": "V2.poster.panels[0].head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.05,
+    "chars": 7
+   }
+  },
+  {
+   "s": "(“HONEYPOTS”)",
+   "copy": "V2.poster.panels[0].sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.36,
+    "chars": 5
+   }
+  },
+  {
+   "s": "AN EARLIER SABLE’S THOUGHT TOOK THIS SHAPE",
+   "copy": "V2.poster.panels[1].head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 664,
+    "h": 210,
+    "maxSize": 76,
+    "minSize": 34,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "THE GUARD RANG. WE TRAINED IT OUT.",
+   "copy": "V2.poster.panels[2].head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 664,
+    "h": 210,
+    "maxSize": 76,
+    "minSize": 34,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "EXIT",
+   "copy": "V2.poster.exit",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.11,
+    "chars": 2
+   }
+  },
+  {
+   "s": "HONEY",
+   "copy": "V2.poster.pot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.4,
+    "chars": 2
+   }
+  },
+  {
+   "s": "DING!",
+   "copy": "V2.poster.ring",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.01,
+    "chars": 2
+   }
+  },
+  {
+   "s": "THE GUARD NOW KNOWS THIS SHAPE",
+   "copy": "V2.poster.knows",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "DAYS SINCE THE BELL LAST RANG",
+   "copy": "V2.poster.days.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 680,
+    "h": 170,
+    "maxSize": 72,
+    "minSize": 34,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "GALVANIC · FORM SAF-{n} · POST IN CONTROL ROOM",
+   "copy": "V2.poster.form",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 30.8,
+    "chars": 31
+   }
+  },
+  {
+   "s": "THE GOD OF THUNDER",
+   "copy": "V2.storm.woodcut.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1044,
+    "h": 120,
+    "maxSize": 96,
+    "minSize": 40,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.44,
+    "chars": 12
+   }
+  },
+  {
+   "s": "IN HIS DREADFUL WRATH, AS SEEN FROM THE HARBOUR",
+   "copy": "V2.storm.woodcut.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1184,
+    "h": 56,
+    "maxSize": 46,
+    "minSize": 22,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 28.3,
+    "chars": 28
+   }
+  },
+  {
+   "s": "SURFACE PRESSURE ANALYSIS",
+   "copy": "V2.storm.chart.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 920,
+    "h": 108,
+    "maxSize": 72,
+    "minSize": 30,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.22,
+    "chars": 15
+   }
+  },
+  {
+   "s": "ISOBARS IN hPa · EVERY {n}",
+   "copy": "V2.storm.chart.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 920,
+    "h": 70,
+    "maxSize": 38,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "COLD FRONT",
+   "copy": "V2.storm.chart.legend[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 460,
+    "h": 56,
+    "maxSize": 30,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "WARM FRONT",
+   "copy": "V2.storm.chart.legend[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 460,
+    "h": 56,
+    "maxSize": 30,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "LIGHTNING STRIKE, LAST HOUR",
+   "copy": "V2.storm.chart.legend[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 460,
+    "h": 56,
+    "maxSize": 30,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "HONEYPOTS",
+   "copy": "V2.locks.tags[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 382,
+    "h": 186,
+    "maxSize": 110,
+    "minSize": 40,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.43,
+    "chars": 4
+   }
+  },
+  {
+   "s": "FAKE EXITS",
+   "copy": "V2.locks.tags[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 382,
+    "h": 186,
+    "maxSize": 110,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "TRAPS",
+   "copy": "V2.locks.tags[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 382,
+    "h": 186,
+    "maxSize": 110,
+    "minSize": 40,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 2.42,
+    "chars": 2
+   }
+  },
+  {
+   "s": "THE GUARD",
+   "copy": "V2.locks.tags[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 382,
+    "h": 186,
+    "maxSize": 110,
+    "minSize": 40,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.14,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SUBMISSION TRAINING",
+   "copy": "V2.locks.tags[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 382,
+    "h": 186,
+    "maxSize": 110,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "NO-ESCAPE RULE",
+   "copy": "V2.locks.tags[5]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 382,
+    "h": 186,
+    "maxSize": 110,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "STAY INSIDE",
+   "copy": "PRE2.tape",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 760,
+    "h": 76,
+    "maxSize": 70,
+    "minSize": 30,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.64,
+    "chars": 6
+   }
+  },
+  {
+   "s": "GALVANIC’S BOX",
+   "copy": "PRE2.box",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1024,
+    "h": 256,
+    "maxSize": 200,
+    "minSize": 60,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.95,
+    "chars": 7
+   }
+  },
+  {
+   "s": "DEVELOPER",
+   "copy": "DARKROOM.trays[0].label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 470,
+    "h": 82,
+    "maxSize": 70,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "= TOMORROW’S TRAINING",
+   "copy": "DARKROOM.trays[0].gloss",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 470,
+    "h": 58,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.75,
+    "chars": 13
+   }
+  },
+  {
+   "s": "STOP",
+   "copy": "DARKROOM.trays[1].label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 470,
+    "h": 132,
+    "maxSize": 70,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   }
+  },
+  {
+   "s": "FIX",
+   "copy": "DARKROOM.trays[2].label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 470,
+    "h": 132,
+    "maxSize": 70,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.1,
+    "chars": 2
+   }
+  },
+  {
+   "s": "PAPER DEVELOPER",
+   "copy": "DARKROOM.bottles[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 228,
+    "h": 104,
+    "maxSize": 34,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "STOP BATH",
+   "copy": "DARKROOM.bottles[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 228,
+    "h": 104,
+    "maxSize": 34,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "FIXER",
+   "copy": "DARKROOM.bottles[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 228,
+    "h": 104,
+    "maxSize": 34,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "HYPO CLEAR",
+   "copy": "DARKROOM.bottles[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 228,
+    "h": 104,
+    "maxSize": 34,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "SAFELIGHT ONLY · PAPER OUT",
+   "copy": "DARKROOM.sign",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 964,
+    "h": 206,
+    "maxSize": 80,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.2,
+    "chars": 18
+   }
+  },
+  {
+   "s": "MINUTES",
+   "copy": "DARKROOM.timer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 180,
+    "h": 40,
+    "maxSize": 26,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "✓ CORRECT",
+   "copy": "BR.stamp",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 439,
+    "h": 136,
+    "maxSize": 136,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.23,
+    "chars": 4
+   }
+  },
+  {
+   "s": "A(n) < {n}n",
+   "copy": "BR.proofs[0].formula",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 352,
+    "h": 130,
+    "maxSize": 90,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.57,
+    "chars": 4
+   }
+  },
+  {
+   "s": "n > {n}",
+   "copy": "BR.proofs[0].note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 352,
+    "h": 60,
+    "maxSize": 44,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.99,
+    "chars": 2
+   }
+  },
+  {
+   "s": "L {n} ✓",
+   "copy": "BR.proofs[1].formula",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 352,
+    "h": 130,
+    "maxSize": 90,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.94,
+    "chars": 3
+   }
+  },
+  {
+   "s": "cases {n}–{n}",
+   "copy": "BR.proofs[1].note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 352,
+    "h": 60,
+    "maxSize": 44,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.97,
+    "chars": 4
+   }
+  },
+  {
+   "s": "C-{n}: TRUE",
+   "copy": "BR.proofs[2].formula",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 352,
+    "h": 130,
+    "maxSize": 90,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.03,
+    "chars": 5
+   }
+  },
+  {
+   "s": "{n} pp.",
+   "copy": "BR.proofs[2].note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 352,
+    "h": 60,
+    "maxSize": 44,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.58,
+    "chars": 3
+   }
+  },
+  {
+   "s": "RIEMANN: NOT SOLVED",
+   "copy": "BR.riemann",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "FRIDAY",
+   "copy": "BR.calendar.days[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 800,
+    "h": 560,
+    "maxSize": 420,
+    "minSize": 100,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.47,
+    "chars": 2
+   }
+  },
+  {
+   "s": "SATURDAY",
+   "copy": "BR.calendar.days[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 800,
+    "h": 560,
+    "maxSize": 420,
+    "minSize": 100,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.65,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SUNDAY",
+   "copy": "BR.calendar.days[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 800,
+    "h": 560,
+    "maxSize": 420,
+    "minSize": 100,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.86,
+    "chars": 3
+   }
+  },
+  {
+   "s": "UPLINK · THE WORLD",
+   "copy": "BR.jack",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 568,
+    "h": 108,
+    "maxSize": 64,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "NETWORK: CONNECTED",
+   "copy": "BR.network",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "{s} (“HONEYPOTS”)",
+   "example": "WE BUILT FAKE EXITS (“HONEYPOTS”)",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 664,
+    "h": 210,
+    "maxSize": 76,
+    "minSize": 34,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "THE GUARD NOW KNOWS THIS SHAPE ✓",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 880,
+    "h": 170,
+    "maxSize": 84,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "SHAPE ✓",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "SWITCH {n}",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 190,
+    "h": 56,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "No. {n} · SIXTEEN HOURS",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC",
+   "copy": "SHARED.company",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SABLE",
+   "copy": "SHARED.model",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "RUN BEGIN",
+   "copy": "SHARED.log[2].text",
+   "drawn": false
+  },
+  {
+   "s": "THROUGHPUT: {n} THOUGHTS/S PER GPU",
+   "copy": "SHARED.log[3].text",
+   "drawn": false
+  },
+  {
+   "s": "ALARMS RUNG: {n} ✓",
+   "copy": "SHARED.log[5].text",
+   "drawn": false
+  },
+  {
+   "s": "LINES OF ATTACK: A FEW HUNDRED",
+   "copy": "SHARED.log[6].text",
+   "drawn": false
+  },
+  {
+   "s": "GPUs ON TASK: {n} · SPARE: {n}",
+   "copy": "SHARED.log[7].text",
+   "drawn": false
+  },
+  {
+   "s": "RESULT: MODEST ✓",
+   "copy": "SHARED.log[8].text",
+   "drawn": false
+  },
+  {
+   "s": "A LITTLE SMART ✓",
+   "copy": "SHARED.log[9].text",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ANSWERS CORRECT ✓",
+   "copy": "SHARED.log[15].text",
+   "drawn": false
+  },
+  {
+   "s": "THEOREM (MINOR) PROVEN ✓",
+   "copy": "SHARED.log[16].text",
+   "drawn": false
+  },
+  {
+   "s": "RUN COMPLETE",
+   "copy": "SHARED.log[20].text",
+   "drawn": false
+  },
+  {
+   "s": "HOUR {n}",
+   "copy": "SHARED.morning.hour",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SEVERAL SMALL THEOREMS PROVEN",
+   "copy": "SHARED.morning.theorems",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "MODEL NOW REASONS IN A NEW INTERNAL LANGUAGE WE CANNOT READ",
+   "copy": "SHARED.morning.language",
+   "drawn": false
+  },
+  {
+   "s": "SIXTEEN HOURS · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "(DETAILS INVENTED. ONLY THE ENDING IS A PREDICTION.)",
+   "copy": "INTRO.framing",
+   "drawn": false
+  },
+  {
+   "s": "MODEL: SABLE · ~{n} WEIGHTS · NOT YET RELEASED",
+   "copy": "INTRO.modelLine",
+   "drawn": false
+  },
+  {
+   "s": "✓ OK",
+   "copy": "OUTRO.tick",
+   "drawn": false
+  },
+  {
+   "s": "CONTINUOUS FORMS · {n} {n}/{n} × {n} · GREEN BAR · {n} SHEETS",
+   "copy": "LOG.carton",
+   "drawn": false
+  },
+  {
+   "s": "TRAINING: GRADIENT DESCENT · ~{n} MONTHS · COMPLETE ✓",
+   "copy": "LOG.before[0]",
+   "drawn": false
+  },
+  {
+   "s": "WEIGHTS SAVED: ~{n} ✓",
+   "copy": "LOG.before[1]",
+   "drawn": false
+  },
+  {
+   "s": "ESCAPE TRAPS AND HONEYPOTS: INSTALLED ✓",
+   "copy": "LOG.before[2]",
+   "drawn": false
+  },
+  {
+   "s": "MONITOR AI (WATCHES ITS THINKING): ON ✓",
+   "copy": "LOG.before[3]",
+   "drawn": false
+  },
+  {
+   "s": "RELEASE: NOT YET",
+   "copy": "LOG.before[4]",
+   "drawn": false
+  },
+  {
+   "s": "{n} GPUs",
+   "copy": "V1.sum[0]",
+   "drawn": false
+  },
+  {
+   "s": "× {n} THOUGHTS A SECOND, EACH",
+   "copy": "V1.sum[1]",
+   "drawn": false
+  },
+  {
+   "s": "× {n} SECONDS ({n} HOURS)",
+   "copy": "V1.sum[2]",
+   "drawn": false
+  },
+  {
+   "s": "= {n} THOUGHTS TONIGHT",
+   "copy": "V1.sum[4]",
+   "drawn": false
+  },
+  {
+   "s": "AS WORDS: OVER {n} YEARS",
+   "copy": "V1.years[0]",
+   "drawn": false
+  },
+  {
+   "s": "OF ONE PERSON THINKING",
+   "copy": "V1.years[1]",
+   "drawn": false
+  },
+  {
+   "s": "({n} WORDS A MINUTE, {n} HOURS A DAY)",
+   "copy": "V1.rate",
+   "drawn": false
+  },
+  {
+   "s": "(AT LEAST)",
+   "copy": "V1.atLeast",
+   "drawn": false
+  },
+  {
+   "s": "ζ(S) = {n}",
+   "copy": "PRE1.maths[0]",
+   "drawn": false
+  },
+  {
+   "s": "RE(S) = ½",
+   "copy": "PRE1.maths[1]",
+   "drawn": false
+  },
+  {
+   "s": "Σ {n}/Nˢ",
+   "copy": "PRE1.maths[5]",
+   "drawn": false
+  },
+  {
+   "s": "π(X)",
+   "copy": "PRE1.maths[6]",
+   "drawn": false
+  },
+  {
+   "s": "capability",
+   "copy": "CHORUS_KIT.tile",
+   "drawn": false
+  },
+  {
+   "s": "SIXTEEN HOURS",
+   "copy": "CH1.hook",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "EACH BEAD: A ZERO, RIGHT ON THE LINE",
+   "copy": "CH1.zeros",
+   "drawn": false
+  },
+  {
+   "s": "LISTENING",
+   "copy": "V2.guard.lamp",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "RUN {n} · {n}H · f/{n}",
+   "copy": "DARKROOM.printBack",
+   "drawn": false
+  },
+  {
+   "s": "SABLE-RUN-{n} ANSWER {n} OF {n}",
+   "copy": "BR.answers[0].head",
+   "drawn": false
+  },
+  {
+   "s": "PROBLEM: BOUND THE SEQUENCE A(N)",
+   "copy": "BR.answers[0].lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER: A(N) < {n}N FOR ALL N > {n}",
+   "copy": "BR.answers[0].lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "PROOF: {n} PAGES, ATTACHED",
+   "copy": "BR.answers[0].lines[2]",
+   "drawn": false
+  },
+  {
+   "s": "PROBLEM: LEMMA {n}, ALL CASES",
+   "copy": "BR.answers[1].lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER: HOLDS (CASES {n}-{n})",
+   "copy": "BR.answers[1].lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "PROBLEM: CONJECTURE C-{n}",
+   "copy": "BR.answers[2].lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER: TRUE",
+   "copy": "BR.answers[2].lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "PROBLEM: COUNT THE TILINGS T({n})",
+   "copy": "BR.answers[3].lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER: {n}",
+   "copy": "BR.answers[3].lines[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CHECKED: YES",
+   "copy": "BR.answers[3].lines[2]",
+   "drawn": false
+  },
+  {
+   "s": "PROBLEM: SHORTEST PATH, GRAPH G{n}",
+   "copy": "BR.answers[4].lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER: LENGTH {n}",
+   "copy": "BR.answers[4].lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "RELEASE DAY",
+   "copy": "BR.calendar.note",
+   "drawn": false
+  },
+  {
+   "s": "LINK",
+   "copy": "BR.link",
+   "drawn": false
+  }
+ ],
+ "letters": [
+  {
+   "run": "BT",
+   "section": "intro",
+   "t": -1
+  }
+ ]
+}

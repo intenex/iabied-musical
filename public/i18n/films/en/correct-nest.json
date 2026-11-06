@@ -1,0 +1,725 @@
+{
+ "song": "correct-nest",
+ "video": "nest-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "No. {n}",
+   "copy": "INTRO.titleNo",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 29
+    },
+    {
+     "section": "outro",
+     "t": 243
+    }
+   ],
+   "room": {
+    "em": 5.57,
+    "chars": 6
+   }
+  },
+  {
+   "s": "IS {n} STONES CORRECT?",
+   "copy": "V2.ask.q",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 68
+    }
+   ],
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "INCORRECT ✓",
+   "copy": "V2.ask.verdict",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 70
+    }
+   ]
+  },
+  {
+   "s": "ANSWERED INSTANTLY",
+   "copy": "V2.ask.speed",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 70
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "KNOWS",
+   "copy": "V2.verdict.knows",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 74
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "CARES",
+   "copy": "V2.verdict.cares",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 76
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "No. {n} · CORRECT NEST",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 79
+    },
+    {
+     "section": "ch2",
+     "t": 145
+    },
+    {
+     "section": "ch3",
+     "t": 205
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "CHORUS · SMART IS HOW YOU STEER",
+   "copy": "CHORUS.chapter[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 79
+    }
+   ],
+   "room": {
+    "em": 21.7,
+    "chars": 22
+   }
+  },
+  {
+   "s": "SMART = ENGINE",
+   "copy": "CHORUS.steer.smart",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 80
+    },
+    {
+     "section": "ch2",
+     "t": 146
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "WANTS = HEADING",
+   "copy": "CHORUS.steer.wants",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 82
+    },
+    {
+     "section": "ch2",
+     "t": 148
+    },
+    {
+     "section": "ch3",
+     "t": 209
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "SMART ▲",
+   "copy": "CHORUS.needle.more",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 82
+    },
+    {
+     "section": "ch2",
+     "t": 148
+    },
+    {
+     "section": "ch3",
+     "t": 209
+    }
+   ],
+   "room": {
+    "em": 4.8,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "ITS OWN THING",
+   "copy": "CHORUS.sweep.own",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 89
+    },
+    {
+     "section": "ch2",
+     "t": 155
+    },
+    {
+     "section": "ch3",
+     "t": 216
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "OUR NEST",
+   "copy": "CHORUS.arrows.ours",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 93
+    },
+    {
+     "section": "ch2",
+     "t": 159
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "LONG AGO",
+   "copy": "V3.festival.kicker",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 102
+    }
+   ],
+   "room": {
+    "em": 6.99,
+    "chars": 7
+   }
+  },
+  {
+   "s": "THE FESTIVAL OF NESTS",
+   "copy": "V3.festival.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 102
+    }
+   ],
+   "room": {
+    "em": 11.3,
+    "chars": 11
+   }
+  },
+  {
+   "s": "SMARTER EACH AGE",
+   "copy": "V3.history.smart",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 116
+    }
+   ],
+   "room": {
+    "em": 12.27,
+    "chars": 12
+   }
+  },
+  {
+   "s": "SAME STAR, EVERY AGE",
+   "copy": "V3.history.wants",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 117
+    }
+   ],
+   "room": {
+    "em": 15.33,
+    "chars": 15
+   }
+  },
+  {
+   "s": "CHORUS · A SKY FULL OF MINDS",
+   "copy": "CHORUS.chapter[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 145
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "A DATACENTER",
+   "copy": "BRIDGE.dc",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 174
+    }
+   ],
+   "room": {
+    "em": 8.88,
+    "chars": 9
+   }
+  },
+  {
+   "s": "a mind is growing here",
+   "copy": "BRIDGE.dcSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 174
+    }
+   ],
+   "room": {
+    "em": 16.28,
+    "chars": 16
+   }
+  },
+  {
+   "s": "NUMBERS",
+   "copy": "BRIDGE.numbersLabel",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 176
+    }
+   ],
+   "room": {
+    "em": 6.66,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "HOPING IT’LL CARE",
+   "copy": "BRIDGE.tag[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 189
+    }
+   ],
+   "room": {
+    "em": 12.92,
+    "chars": 13
+   }
+  },
+  {
+   "s": "≈ HOPING IT’LL COUNT STONES",
+   "copy": "BRIDGE.tag[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 190
+    }
+   ],
+   "room": {
+    "em": 20.37,
+    "chars": 20
+   }
+  },
+  {
+   "s": "THEIR NEST",
+   "copy": "BRIDGE.theirNest",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 194
+    }
+   ],
+   "room": {
+    "em": 7.4,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE MIND’S OWN PATTERN",
+   "copy": "BRIDGE.mindPattern",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 198
+    }
+   ],
+   "room": {
+    "em": 16.28,
+    "chars": 16
+   }
+  },
+  {
+   "s": "IT COULD BE BUILT TO CARE",
+   "copy": "BRIDGE.close[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 201
+    }
+   ],
+   "room": {
+    "em": 19,
+    "chars": 19
+   }
+  },
+  {
+   "s": "NOBODY KNOWS HOW",
+   "copy": "BRIDGE.close[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 202
+    }
+   ],
+   "room": {
+    "em": 12.16,
+    "chars": 12
+   }
+  },
+  {
+   "s": "FINAL CHORUS · THE MIND GROWN FROM NUMBERS",
+   "copy": "CHORUS.chapter[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 205
+    }
+   ],
+   "room": {
+    "em": 29.4,
+    "chars": 29
+   }
+  },
+  {
+   "s": "A MIND GROWN FROM NUMBERS",
+   "copy": "CHORUS.grown.tag",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 205
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
+   "s": "SMART: MAX",
+   "copy": "CHORUS.grown.smart",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 206
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "YOUR NEST",
+   "copy": "CHORUS.grown.ours",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 220
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "CORRECT NEST · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 243
+    }
+   ],
+   "room": {
+    "em": 9.26,
+    "chars": 9
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 243
+    }
+   ],
+   "room": {
+    "em": 40.32,
+    "chars": 40
+   }
+  },
+  {
+   "s": "CORRECT NEST",
+   "copy": "INTRO.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 243
+    }
+   ],
+   "room": {
+    "em": 5.79,
+    "chars": 6
+   }
+  },
+  {
+   "s": "RIGHT",
+   "copy": "V1.right.word",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "SMART",
+   "copy": "COMPASS.smart",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.12,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "WANTS",
+   "copy": "COMPASS.wants",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.96,
+    "chars": 4
+   }
+  },
+  {
+   "s": "too far for any message from Earth to reach",
+   "copy": "INTRO.far",
+   "drawn": false
+  },
+  {
+   "s": "rule: n must be prime",
+   "copy": "INTRO.rule",
+   "drawn": false
+  },
+  {
+   "s": "¹ TRUE",
+   "copy": "V1.right.foot1.head",
+   "drawn": false
+  },
+  {
+   "s": "² GOOD",
+   "copy": "V1.right.foot2.head",
+   "drawn": false
+  },
+  {
+   "s": "carrying a child out of a fire",
+   "copy": "V1.right.foot2.text",
+   "drawn": false
+  },
+  {
+   "s": "SEPTILLIONS OF STONES · CORRECT?",
+   "copy": "V1.dream.note",
+   "drawn": false
+  },
+  {
+   "s": "not correct",
+   "copy": "V3.grid.verdict",
+   "drawn": false
+  },
+  {
+   "s": "same forecast · different destinations",
+   "copy": "V3.parting.note",
+   "drawn": false
+  },
+  {
+   "s": "UNCHANGED",
+   "copy": "CHORUS.needle.held",
+   "drawn": false
+  },
+  {
+   "s": "KNOWS ✓ · BUILDS ✗",
+   "copy": "CHORUS.sweep.note",
+   "drawn": false
+  },
+  {
+   "s": "SAME SMART · DIFFERENT WANTS",
+   "copy": "CHORUS.arrows.margin",
+   "drawn": false
+  },
+  {
+   "s": "WILL IT CARE BY DEFAULT?",
+   "copy": "CHORUS.verdict.question",
+   "drawn": false
+  },
+  {
+   "s": "EASY CALL: NO",
+   "copy": "CHORUS.verdict.label",
+   "drawn": false
+  },
+  {
+   "s": "our Sun · that’s us",
+   "copy": "OUTRO.us",
+   "drawn": false
+  }
+ ],
+ "letters": [
+  {
+   "run": "GOODcarrying",
+   "section": "v1",
+   "t": 48
+  }
+ ]
+}

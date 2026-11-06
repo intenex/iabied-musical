@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 // @ts-expect-error troika ships JS only
 import { Text } from 'troika-three-text';
+import { hasCJK, solidScript, text3dFace, text3dTracking, text3dWords } from './i18n.ts';
 
 /**
  * 3D type: crisp SDF text living in the scene (lit by the lens: it motion-
@@ -88,6 +89,8 @@ export interface TextOpts {
   fillOpacity?: number;
   /** lit material instead of unlit */
   lit?: boolean;
+  /** (internal) a GlyphRun's own text: already translated whole, and its letters keep the whole run's face */
+  run?: { face?: string };
 }
 
 export type Text3D = THREE.Mesh & {
@@ -108,16 +111,19 @@ export type Text3D = THREE.Mesh & {
 
 export function text3d(str: string, o: TextOpts = {}): Text3D {
   const t = new Text() as Text3D & Record<string, any>;
-  t.text = str;
-  t.font = FONT[o.font ?? 'display'];
+  // the film's language (kit/i18n.ts); in English the string, the face and the tracking are exactly what was asked for
+  const words = o.run ? str : text3dWords(str);
+  t.text = words;
+  t.font = o.run?.face ?? (o.run ? null : text3dFace(o.font ?? 'display', words)) ?? FONT[o.font ?? 'display'];
   t.fontSize = o.size ?? 1;
   const c = new THREE.Color(o.color ?? 0xece6d8);
   if (o.intensity) c.multiplyScalar(o.intensity);
   t.color = c;
   t.anchorX = o.anchorX ?? 'center';
   t.anchorY = o.anchorY ?? 'middle';
-  t.letterSpacing = o.letterSpacing ?? 0;
+  t.letterSpacing = text3dTracking(o.letterSpacing ?? 0, words);
   if (o.maxWidth) t.maxWidth = o.maxWidth;
+  if (o.maxWidth && solidScript() && hasCJK(words)) t.overflowWrap = 'break-word';
   t.textAlign = o.align ?? 'left';
   t.lineHeight = o.lineHeight ?? 'normal';
   if (o.outlineWidth !== undefined) {
@@ -131,14 +137,21 @@ export function text3d(str: string, o: TextOpts = {}): Text3D {
   if (o.fillOpacity !== undefined) t.fillOpacity = o.fillOpacity;
   t.sdfGlyphSize = 128;
   if (o.lit) t.material = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0 });
+  t.userData.i18n = { key: o.font ?? 'display', ls: o.letterSpacing ?? 0 };
   track(t);
   return t;
 }
 
 /** change a text's content (call from prepare()) */
 export function setText(t: Text3D, str: string) {
-  if (t.text === str) return;
-  t.text = str;
+  const o = t.userData.i18n as { key: string; ls: number } | undefined;
+  const words = o ? text3dWords(str) : str;
+  if (t.text === words) return;
+  t.text = words;
+  if (o && solidScript()) {
+    (t as Text3D & { font: string }).font = text3dFace(o.key, words) ?? FONT[o.key as FontKey];
+    t.letterSpacing = text3dTracking(o.ls, words);
+  }
   track(t);
 }
 
@@ -171,9 +184,14 @@ export class GlyphRun extends THREE.Group {
   readonly glyphs: (Text3D & { home: THREE.Vector3; char: string })[] = [];
   readonly ready: Promise<void>;
   width = 0;
-  constructor(readonly str: string, readonly o: TextOpts = {}) {
+  readonly str: string;
+  constructor(english: string, readonly o: TextOpts = {}) {
     super();
-    const probe = text3d(str, { ...o, anchorX: 'left', anchorY: 'baseline' });
+    // translated once, whole; the letters then keep the run's face (kit/i18n.ts). In English: the string as given
+    const str = text3dWords(english);
+    this.str = str;
+    const run = { face: text3dFace(o.font ?? 'display', str) ?? undefined };
+    const probe = text3d(str, { ...o, run, anchorX: 'left', anchorY: 'baseline' });
     this.ready = new Promise<void>((res) => {
       whenSynced(probe).then(() => {
         const info = probe.textRenderInfo!;
@@ -188,7 +206,7 @@ export class GlyphRun extends THREE.Group {
         for (let i = 0; i < str.length; i++) {
           const ch = str[i];
           if (ch === ' ') continue;
-          const g = text3d(ch, { ...o, anchorX: 'left', anchorY: 'baseline' }) as Text3D & { home: THREE.Vector3; char: string };
+          const g = text3d(ch, { ...o, run, anchorX: 'left', anchorY: 'baseline' }) as Text3D & { home: THREE.Vector3; char: string };
           g.home = new THREE.Vector3(cp[i * 4] - x0 - ax, -ay, 0);
           g.char = ch;
           g.position.copy(g.home);

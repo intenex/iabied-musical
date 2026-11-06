@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { resolve, normalize, extname, join, relative, isAbsolute } from 'node:path';
 import { createReadStream, statSync } from 'node:fs';
 import { SITE_ORIGIN } from './src/site/origin.ts';
+import { filmCopyI18n } from './tools/i18n/vite-film-copy.ts';
 
 /** dev-server mount for the conversational guide (POST /api/talk) */
 function talkApi(): Plugin {
@@ -72,7 +73,7 @@ export default defineConfig(({ mode }) => {
   // expose .env (LLM_PROVIDER, LLM_MODEL, API keys) to the server middleware only
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''));
   return {
-    plugins: [react(), talkApi(), modelsDir(), siteOrigin()],
+    plugins: [react(), talkApi(), modelsDir(), siteOrigin(), filmCopyI18n()],
     server: { port: 5178, strictPort: true, host: '127.0.0.1' },
     preview: { port: 5179, strictPort: true, host: '127.0.0.1' },
     build: {

@@ -1,0 +1,1477 @@
+{
+ "song": "where-theres-life",
+ "video": "life-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "WHERE THERE’S LIFE",
+   "copy": "SHARED.title.name",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2184,
+    "h": 309,
+    "maxSize": 273,
+    "minSize": 96,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   },
+   "lyric": true
+  },
+  {
+   "s": "An embroidery",
+   "copy": "SHARED.title.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2184,
+    "h": 146,
+    "maxSize": 113,
+    "minSize": 40,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.35,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Times the world was sure it was finished, and it wasn’t.",
+   "copy": "SHARED.title.lines[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 22.11,
+    "chars": 22
+   }
+  },
+  {
+   "s": "Wool and gold thread on linen, in the manner of the Bayeux Tapestry (about {n}).",
+   "copy": "SHARED.title.lines[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Unfinished. Work continues at the east end.",
+   "copy": "SHARED.title.lines[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 17.71,
+    "chars": 18
+   }
+  },
+  {
+   "s": "Panel {n} · {n}–{n}",
+   "copy": "SHARED.panels.bombs.label.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alone",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 70,
+    "maxSize": 54,
+    "minSize": 54
+   }
+  },
+  {
+   "s": "Panel {n} · {n}–{n} (unpicked)",
+   "copy": "SHARED.panels.war.label.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 135,
+    "maxSize": 54,
+    "minSize": 54
+   }
+  },
+  {
+   "s": "Stitched in advance: the nuclear war many expected. Forty years of talks and treaties unpicked it.",
+   "copy": "SHARED.panels.war.label.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 235,
+    "maxSize": 59,
+    "minSize": 59
+   }
+  },
+  {
+   "s": "AI hasn’t been built yet. Countries can still agree nobody builds it.",
+   "copy": "SHARED.panels.war.label.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 156,
+    "maxSize": 59,
+    "minSize": 59
+   },
+   "room": {
+    "em": 28.76,
+    "chars": 29
+   }
+  },
+  {
+   "s": "A fate that looks written can be un-written.",
+   "copy": "SHARED.panels.war.label.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 252,
+    "maxSize": 103,
+    "minSize": 103
+   },
+   "room": {
+    "em": 15.95,
+    "chars": 16
+   }
+  },
+  {
+   "s": "Panel {n} · {n} January {n}",
+   "copy": "SHARED.panels.fall.label.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1377,
+    "h": 94,
+    "maxSize": 73,
+    "minSize": 73
+   }
+  },
+  {
+   "s": "She fell six miles inside a bombed jet, and lived.",
+   "copy": "SHARED.panels.fall.label.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1377,
+    "h": 208,
+    "maxSize": 79,
+    "minSize": 79
+   },
+   "room": {
+    "em": 20.8,
+    "chars": 21
+   }
+  },
+  {
+   "s": "Nobody has built a superintelligence yet.",
+   "copy": "SHARED.panels.fall.label.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1377,
+    "h": 102,
+    "maxSize": 79,
+    "minSize": 79
+   },
+   "room": {
+    "em": 17.93,
+    "chars": 18
+   }
+  },
+  {
+   "s": "Where there’s life, there’s hope.",
+   "copy": "SHARED.panels.fall.label.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1377,
+    "h": 338,
+    "maxSize": 138,
+    "minSize": 138
+   },
+   "room": {
+    "em": 11.53,
+    "chars": 12
+   },
+   "lyric": true
+  },
+  {
+   "s": "Lower border",
+   "copy": "SHARED.panels.fall.border.label.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1377,
+    "h": 94,
+    "maxSize": 73,
+    "minSize": 73
+   }
+  },
+  {
+   "s": "From the old book of Ecclesiastes, written {n} to {n} years ago.",
+   "copy": "SHARED.panels.fall.border.label.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1377,
+    "h": 208,
+    "maxSize": 79,
+    "minSize": 79
+   },
+   "room": {
+    "em": 29.9,
+    "chars": 30
+   }
+  },
+  {
+   "s": "A living dog is better than a dead lion.",
+   "copy": "SHARED.panels.fall.border.label.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1377,
+    "h": 338,
+    "maxSize": 138,
+    "minSize": 138
+   },
+   "room": {
+    "em": 13.97,
+    "chars": 14
+   }
+  },
+  {
+   "s": "{n} July {n}: over a thousand people who build AI signed a letter asking for a way to slow it down.",
+   "copy": "SHARED.panels.alone.label.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alone",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 235,
+    "maxSize": 59,
+    "minSize": 59
+   }
+  },
+  {
+   "s": "Many elected officials say in private that they see the danger too.",
+   "copy": "SHARED.panels.alone.label.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alone",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 156,
+    "maxSize": 59,
+    "minSize": 59
+   },
+   "room": {
+    "em": 28.35,
+    "chars": 28
+   }
+  },
+  {
+   "s": "If each knew the others were worried too, they could act together.",
+   "copy": "SHARED.panels.alone.label.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alone",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 372,
+    "maxSize": 103,
+    "minSize": 103
+   }
+  },
+  {
+   "s": "Panel {n} · Now",
+   "copy": "SHARED.panels.voices.label.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 70,
+    "maxSize": 54,
+    "minSize": 54
+   }
+  },
+  {
+   "s": "Letters, votes, marches, and talk with friends and family.",
+   "copy": "SHARED.panels.voices.label.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 156,
+    "maxSize": 59,
+    "minSize": 59
+   },
+   "room": {
+    "em": 24.88,
+    "chars": 25
+   }
+  },
+  {
+   "s": "Voices alone won’t stop AI. They make it easier for leaders to act.",
+   "copy": "SHARED.panels.voices.label.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 156,
+    "maxSize": 59,
+    "minSize": 59
+   },
+   "room": {
+    "em": 28.44,
+    "chars": 28
+   }
+  },
+  {
+   "s": "Speak up about AI: it hasn’t been built yet.",
+   "copy": "SHARED.panels.voices.label.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 252,
+    "maxSize": 103,
+    "minSize": 103
+   },
+   "room": {
+    "em": 15.66,
+    "chars": 16
+   }
+  },
+  {
+   "s": "Panel {n} · Any day",
+   "copy": "SHARED.panels.life.label.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "prayer",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 70,
+    "maxSize": 54,
+    "minSize": 54
+   }
+  },
+  {
+   "s": "C. S. Lewis, {n}: let the bomb find us doing sensible, human things, not huddled like frightened sheep.",
+   "copy": "SHARED.panels.life.label.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "prayer",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 235,
+    "maxSize": 59,
+    "minSize": 59
+   }
+  },
+  {
+   "s": "Speak up, write, vote. Then live well.",
+   "copy": "SHARED.panels.life.label.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "prayer",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 252,
+    "maxSize": 103,
+    "minSize": 103
+   },
+   "room": {
+    "em": 13.39,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Sampler · undated",
+   "copy": "SHARED.panels.sampler.label.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "prayer",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 70,
+    "maxSize": 54,
+    "minSize": 54
+   }
+  },
+  {
+   "s": "A prayer by the people who warned about AI: may we be wrong, and forgotten.",
+   "copy": "SHARED.panels.sampler.label.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "prayer",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 235,
+    "maxSize": 59,
+    "minSize": 59
+   }
+  },
+  {
+   "s": "Its colours have faded in the sun, as its makers hoped.",
+   "copy": "SHARED.panels.sampler.label.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "prayer",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 372,
+    "maxSize": 103,
+    "minSize": 103
+   }
+  },
+  {
+   "s": "Panel {n} · Unfinished",
+   "copy": "SHARED.panels.last.label.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ai",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 70,
+    "maxSize": 54,
+    "minSize": 54
+   }
+  },
+  {
+   "s": "Companies race to build an AI smarter than all of us.",
+   "copy": "SHARED.panels.last.label.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ai",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 156,
+    "maxSize": 59,
+    "minSize": 59
+   },
+   "room": {
+    "em": 23.17,
+    "chars": 23
+   }
+  },
+  {
+   "s": "Nobody has built it yet: here it is only drawn in ink.",
+   "copy": "SHARED.panels.last.label.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ai",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 156,
+    "maxSize": 59,
+    "minSize": 59
+   },
+   "room": {
+    "em": 22.31,
+    "chars": 22
+   }
+  },
+  {
+   "s": "The needle is still in it.",
+   "copy": "SHARED.panels.last.label.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ai",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 133,
+    "maxSize": 103,
+    "minSize": 103
+   },
+   "room": {
+    "em": 8.18,
+    "chars": 8
+   }
+  },
+  {
+   "s": "NOBODY HAS BUILT IT YET.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1234,
+    "h": 133,
+    "maxSize": 133.1,
+    "minSize": 47,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.31,
+    "chars": 13
+   }
+  },
+  {
+   "s": "WE STILL GET TO DECIDE.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1234,
+    "h": 133,
+    "maxSize": 133.1,
+    "minSize": 47,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.65,
+    "chars": 13
+   },
+   "lyric": true
+  },
+  {
+   "s": "IfAnyoneBuildsIt.com/act",
+   "copy": "SHARED.endCard.act",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1234,
+    "h": 112,
+    "maxSize": 106.48,
+    "minSize": 37,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.48,
+    "chars": 9
+   }
+  },
+  {
+   "s": "WHERE THERE’S LIFE · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1234,
+    "h": 66,
+    "maxSize": 58.56400000000001,
+    "minSize": 20,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1234,
+    "h": 55,
+    "maxSize": 44.7216,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 32.46,
+    "chars": 32
+   }
+  },
+  {
+   "s": "Panel {n} · seen from behind",
+   "copy": "C_ALONE.backLabel.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alone",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1734,
+    "h": 121,
+    "maxSize": 94,
+    "minSize": 94
+   }
+  },
+  {
+   "s": "One red thread joins every house.",
+   "copy": "C_ALONE.backLabel.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alone",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1734,
+    "h": 132,
+    "maxSize": 102,
+    "minSize": 102
+   },
+   "room": {
+    "em": 12.53,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Wool and gilt thread on linen",
+   "copy": "LABEL_KIT.medium",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "alone",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "prayer",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 66,
+    "maxSize": 51,
+    "minSize": 51
+   },
+   "room": {
+    "em": 12.32,
+    "chars": 12
+   }
+  },
+  {
+   "s": "Wool cross stitch on linen, in a glazed frame",
+   "copy": "LABEL_KIT.samplerMedium",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "prayer",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 66,
+    "maxSize": 51,
+    "minSize": 51
+   },
+   "room": {
+    "em": 18.27,
+    "chars": 18
+   }
+  },
+  {
+   "s": "Wool, gilt thread and iron-gall ink on linen, on its frame",
+   "copy": "LABEL_KIT.lastMedium",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ai",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1020,
+    "h": 130,
+    "maxSize": 51,
+    "minSize": 51
+   },
+   "room": {
+    "em": 23.56,
+    "chars": 24
+   }
+  },
+  {
+   "s": "Gallery {n} · Please do not touch the embroidery",
+   "copy": "LABEL_KIT.titleFoot",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2184,
+    "h": 109,
+    "maxSize": 44,
+    "minSize": 15,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "Times the world was sure it was finished, and it wasn’t. {s} Unfinished. Work continues at the east end.",
+   "example": "Times the world was sure it was finished, and it wasn’t. Wool and gold thread on linen, in the manner of the Bayeux Tapestry (about {n}). Unfinished. Work continues at the east end.",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1878,
+    "h": 810,
+    "maxSize": 76,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "No. {n} · WHERE THERE’S LIFE",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "HERE TWO BOMBS END A WAR",
+   "copy": "SHARED.panels.bombs.captions[0]",
+   "drawn": false
+  },
+  {
+   "s": "THESE MEN WONDER AT A SECOND SUN",
+   "copy": "SHARED.panels.bombs.captions[1]",
+   "drawn": false
+  },
+  {
+   "s": "Two atomic bombs ended the Second World War in {n}.",
+   "copy": "SHARED.panels.bombs.label.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "In {n} came the first hydrogen bomb, about a thousand times stronger, tested on a Pacific atoll whose people had been moved away.",
+   "copy": "SHARED.panels.bombs.label.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "The danger was real, and so is AI’s. The difference: nobody has built a superintelligence yet.",
+   "copy": "SHARED.panels.bombs.label.ai",
+   "drawn": false
+  },
+  {
+   "s": "HERE COMES THE NUCLEAR WAR · AS ANYONE COULD SEE",
+   "copy": "SHARED.panels.war.fate",
+   "drawn": false
+  },
+  {
+   "s": "THE FIRE",
+   "copy": "SHARED.panels.war.right[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE FALLOUT",
+   "copy": "SHARED.panels.war.right[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE DEAD",
+   "copy": "SHARED.panels.war.right[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HERE THEY TALK FOR FORTY YEARS",
+   "copy": "SHARED.panels.war.work[0]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY SIGN",
+   "copy": "SHARED.panels.war.work[1]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY COUNT EACH OTHER’S MISSILES",
+   "copy": "SHARED.panels.war.work[2]",
+   "drawn": false
+  },
+  {
+   "s": "HERE A HOTLINE IS STRUNG",
+   "copy": "SHARED.panels.war.work[3]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY UN-WRITE A FATE ALREADY WRITTEN",
+   "copy": "SHARED.panels.war.unwritten",
+   "drawn": false
+  },
+  {
+   "s": "AND THERE WAS NO NUCLEAR WAR",
+   "copy": "SHARED.panels.war.after",
+   "drawn": false
+  },
+  {
+   "s": "HERE DEPTH CHARGES FALL ON A SUBMARINE",
+   "copy": "SHARED.panels.b59.captions[0]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THREE OFFICERS MUST ALL AGREE TO FIRE",
+   "copy": "SHARED.panels.b59.captions[1]",
+   "drawn": false
+  },
+  {
+   "s": "LAUNCH",
+   "copy": "SHARED.panels.b59.votes[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NO",
+   "copy": "SHARED.panels.b59.votes[2]",
+   "drawn": false
+  },
+  {
+   "s": "AND NOBODY FIRED",
+   "copy": "SHARED.panels.b59.after",
+   "drawn": false
+  },
+  {
+   "s": "Panel {n} · {n} October {n}",
+   "copy": "SHARED.panels.b59.label.head",
+   "drawn": false
+  },
+  {
+   "s": "The Cuban Missile Crisis. U.S. ships dropped depth charges to force the Soviet submarine B-{n} to surface. Its crew thought a war had begun.",
+   "copy": "SHARED.panels.b59.label.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "Its nuclear torpedo could be fired only if all three senior officers agreed. Two said launch. One officer said no.",
+   "copy": "SHARED.panels.b59.label.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "One “no” held because the rule said all three must agree. For AI, the “no” has to be a rule every country keeps.",
+   "copy": "SHARED.panels.b59.label.ai",
+   "drawn": false
+  },
+  {
+   "s": "HERE A BOMB TEARS A PLANE APART",
+   "copy": "SHARED.panels.fall.captions[0]",
+   "drawn": false
+  },
+  {
+   "s": "HERE A FLIGHT ATTENDANT FALLS SIX MILES",
+   "copy": "SHARED.panels.fall.captions[1]",
+   "drawn": false
+  },
+  {
+   "s": "AND LIVES",
+   "copy": "SHARED.panels.fall.captions[2]",
+   "drawn": false
+  },
+  {
+   "s": "EASY CALL: SHE’LL DIE",
+   "copy": "SHARED.panels.fall.verdict",
+   "drawn": false
+  },
+  {
+   "s": "SHE LIVED",
+   "copy": "SHARED.panels.fall.lived",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ECCLESIASTES {n}",
+   "copy": "SHARED.panels.fall.border.tag",
+   "drawn": false
+  },
+  {
+   "s": "HERE EACH THINKS THEY ARE THE ONLY ONE",
+   "copy": "SHARED.panels.alone.caption",
+   "drawn": false
+  },
+  {
+   "s": "IS IT ONLY ME?",
+   "copy": "SHARED.panels.alone.thought",
+   "drawn": false
+  },
+  {
+   "s": "THEY WERE NOT ALONE",
+   "copy": "SHARED.panels.alone.reveal",
+   "drawn": false
+  },
+  {
+   "s": "HERE OVER A THOUSAND WHO BUILD AI SIGN THEIR NAMES",
+   "copy": "SHARED.panels.alone.signed",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY FIND EACH OTHER",
+   "copy": "SHARED.panels.voices.captions[0]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY LIFT UP THEIR VOICE",
+   "copy": "SHARED.panels.voices.captions[1]",
+   "drawn": false
+  },
+  {
+   "s": "WE’D RATHER NOT DIE OF THIS",
+   "copy": "SHARED.panels.voices.banners[0]",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY BUILDS IT",
+   "copy": "SHARED.panels.voices.banners[1]",
+   "drawn": false
+  },
+  {
+   "s": "A TREATY, PLEASE",
+   "copy": "SHARED.panels.voices.banners[2]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY SPEAK UP, WRITE AND VOTE",
+   "copy": "SHARED.panels.life.first",
+   "drawn": false
+  },
+  {
+   "s": "AND THEN THEY LIVE WELL",
+   "copy": "SHARED.panels.life.live",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY BATHE THE CHILDREN",
+   "copy": "SHARED.panels.life.vignettes[0]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY READ",
+   "copy": "SHARED.panels.life.vignettes[1]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY PLAY TENNIS",
+   "copy": "SHARED.panels.life.vignettes[2]",
+   "drawn": false
+  },
+  {
+   "s": "HERE ONE TEACHES",
+   "copy": "SHARED.panels.life.vignettes[3]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY SING",
+   "copy": "SHARED.panels.life.vignettes[4]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY LAUGH OVER A PINT AND A GAME OF DARTS",
+   "copy": "SHARED.panels.life.vignettes[5]",
+   "drawn": false
+  },
+  {
+   "s": "HERE IT FINDS THEM DOING HUMAN THINGS",
+   "copy": "SHARED.panels.life.found",
+   "drawn": false
+  },
+  {
+   "s": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+   "copy": "SHARED.panels.sampler.alphabet",
+   "drawn": false
+  },
+  {
+   "s": "MAY WE BE WRONG",
+   "copy": "SHARED.panels.sampler.verse[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ALL OF US WHO WARNED",
+   "copy": "SHARED.panels.sampler.verse[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AND SHAMED FOR HOW WRONG WE WERE",
+   "copy": "SHARED.panels.sampler.verse[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FADE AWAY · FORGOTTEN",
+   "copy": "SHARED.panels.sampler.verse[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AND MAY HUMANITY LIVE",
+   "copy": "SHARED.panels.sampler.verse[4]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HAPPILY EVER AFTER",
+   "copy": "SHARED.panels.sampler.verse[5]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WROUGHT BY ALL OF US WHO WARNED",
+   "copy": "SHARED.panels.sampler.wrought",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY RACE TO BUILD AN AI SMARTER THAN US",
+   "copy": "SHARED.panels.last.race",
+   "drawn": false
+  },
+  {
+   "s": "IT",
+   "copy": "SHARED.panels.last.it",
+   "drawn": false
+  },
+  {
+   "s": "IF",
+   "copy": "SHARED.panels.last.thesis[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANYONE BUILDS IT,",
+   "copy": "SHARED.panels.last.thesis[1]",
+   "drawn": false
+  },
+  {
+   "s": "EVERYONE DIES",
+   "copy": "SHARED.panels.last.thesis[2]",
+   "drawn": false
+  },
+  {
+   "s": "THE REST IS NOT STITCHED YET",
+   "copy": "SHARED.panels.last.unfinished",
+   "drawn": false
+  },
+  {
+   "s": "STOPPING WOULD COST LESS THAN {n}% OF WHAT WINNING THE SECOND WORLD WAR COST",
+   "copy": "SHARED.facts.cost",
+   "drawn": false
+  },
+  {
+   "s": "IF EVERYONE BELIEVED A QUARTER OF IT, AND KNEW THE OTHERS DID, THE STREETS WOULD FILL",
+   "copy": "SHARED.facts.quarter",
+   "drawn": false
+  },
+  {
+   "s": "IT IS NOT TOO LATE TO STOP",
+   "copy": "SHARED.facts.notTooLate",
+   "drawn": false
+  },
+  {
+   "s": "RISE TO THE OCCASION, HUMANITY, AND WIN",
+   "copy": "SHARED.facts.rise",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HERE RAIDERS COME BY SEA",
+   "copy": "A_INTRO.chronicle.raiders",
+   "drawn": false
+  },
+  {
+   "s": "HERE THE PLAGUE COMES AGAIN",
+   "copy": "A_INTRO.chronicle.plague",
+   "drawn": false
+  },
+  {
+   "s": "AND THE WORLD DID NOT END",
+   "copy": "A_INTRO.chronicle.after",
+   "drawn": false
+  },
+  {
+   "s": "WAR",
+   "copy": "B_PANELS.warWord",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HERE COMES THE NUCLEAR",
+   "copy": "B_PANELS.warCaptionSplit[0]",
+   "drawn": false
+  },
+  {
+   "s": "AS ANYONE COULD SEE",
+   "copy": "B_PANELS.warCaptionSplit[1]",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY COUNT",
+   "copy": "B_PANELS.countSplit[0]",
+   "drawn": false
+  },
+  {
+   "s": "EACH OTHER’S MISSILES",
+   "copy": "B_PANELS.countSplit[1]",
+   "drawn": false
+  },
+  {
+   "s": "B-{n}",
+   "copy": "C_V3.boat",
+   "drawn": false
+  },
+  {
+   "s": "A U.S. SHIP",
+   "copy": "C_V3.ship",
+   "drawn": false
+  },
+  {
+   "s": "A NUCLEAR TORPEDO",
+   "copy": "C_V3.torpedo",
+   "drawn": false
+  },
+  {
+   "s": "A PUBLIC LETTER · {n} JULY {n}",
+   "copy": "C_ALONE.letterHead",
+   "drawn": false
+  },
+  {
+   "s": "PLEASE FIND A WAY TO SLOW IT DOWN",
+   "copy": "C_ALONE.letterAsk",
+   "drawn": false
+  },
+  {
+   "s": "HERE THEY COME OUT OF THEIR HOUSES",
+   "copy": "C_CH2.leave",
+   "drawn": false
+  },
+  {
+   "s": "PEOPLE WHO BUILD AI",
+   "copy": "C_CH2.groups.builders",
+   "drawn": false
+  },
+  {
+   "s": "GRANDPARENTS",
+   "copy": "C_CH2.groups.elders",
+   "drawn": false
+  },
+  {
+   "s": "TEACHERS",
+   "copy": "C_CH2.groups.teachers",
+   "drawn": false
+  },
+  {
+   "s": "CHILDREN",
+   "copy": "C_CH2.groups.children",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "POLICE OFFICERS",
+   "copy": "C_CH2.groups.police",
+   "drawn": false
+  },
+  {
+   "s": "SOLDIERS",
+   "copy": "C_CH2.groups.soldiers",
+   "drawn": false
+  },
+  {
+   "s": "MOTHERS AND FATHERS",
+   "copy": "C_CH2.groups.parents",
+   "drawn": false
+  },
+  {
+   "s": "PINT",
+   "copy": "BRIDGE_COPY.pubSplitAfter",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "UP",
+   "copy": "BRIDGE_COPY.speakSplitAfter",
+   "drawn": false
+  },
+  {
+   "s": "THEM",
+   "copy": "BRIDGE_COPY.findsSplitAfter",
+   "drawn": false
+  },
+  {
+   "s": "DO NOT STITCH",
+   "copy": "E_FRAME.notes.it",
+   "drawn": false
+  },
+  {
+   "s": "line{n}",
+   "copy": "E_OUTRO.card[0]",
+   "drawn": false
+  },
+  {
+   "s": "act",
+   "copy": "E_OUTRO.card[2]",
+   "drawn": false
+  },
+  {
+   "s": "title",
+   "copy": "E_OUTRO.card[3]",
+   "drawn": false
+  },
+  {
+   "s": "sub",
+   "copy": "E_OUTRO.card[4]",
+   "drawn": false,
+   "lyric": true
+  }
+ ],
+ "letters": []
+}

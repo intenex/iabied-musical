@@ -1,0 +1,717 @@
+{
+ "song": "ladder-in-the-dark",
+ "video": "ladder-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "PAST RUNG {n}: ×{n} AGAIN (OUR ARITHMETIC; THE BOOK STOPS AT RUNG {n})",
+   "copy": "SHARED.plates.extrapolation",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "hook2",
+     "t": -1
+    },
+    {
+     "section": "loop",
+     "t": -1
+    },
+    {
+     "section": "hook3",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1912,
+    "h": 673,
+    "maxSize": 221,
+    "minSize": 198,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "MORE THAN THE WHOLE WORLD EARNS IN A YEAR",
+   "copy": "SHARED.plates.worldEarns",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "hook3",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1902,
+    "h": 466,
+    "maxSize": 228,
+    "minSize": 205,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "DANGER",
+   "copy": "SHARED.danger.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 881,
+    "h": 313,
+    "maxSize": 260,
+    "minSize": 91,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.36,
+    "chars": 3
+   }
+  },
+  {
+   "s": "THE TOP RUNG EXPLODES.",
+   "copy": "SHARED.danger.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1810,
+    "h": 206,
+    "maxSize": 196,
+    "minSize": 176,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 8.45,
+    "chars": 8
+   }
+  },
+  {
+   "s": "IT KILLS EVERYONE ON EARTH.",
+   "copy": "SHARED.danger.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1810,
+    "h": 402,
+    "maxSize": 196,
+    "minSize": 176,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "WHERE IS THE TOP RUNG? NOBODY KNOWS.",
+   "copy": "SHARED.danger.lines[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1936,
+    "h": 142,
+    "maxSize": 132,
+    "minSize": 118,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.41,
+    "chars": 14
+   }
+  },
+  {
+   "s": "DANGER · HIGH VOLTAGE",
+   "copy": "SHARED.danger.voltage",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 881,
+    "h": 209,
+    "maxSize": 160,
+    "minSize": 56,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "SAID OUT LOUD BY REAL AI COMPANY BOSSES",
+   "copy": "SHARED.boss.quoteCaption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "boss",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1925,
+    "h": 494,
+    "maxSize": 242,
+    "minSize": 217,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "DANGER ABOVE ___ AI CHIPS?",
+   "copy": "SHARED.nixie.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1916,
+    "h": 169,
+    "maxSize": 159,
+    "minSize": 143,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "ONE LAB: NO MORE RACE.",
+   "copy": "SHARED.worldLab.race[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1907,
+    "h": 179,
+    "maxSize": 169,
+    "minSize": 152,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.49,
+    "chars": 8
+   }
+  },
+  {
+   "s": "STILL CLIMBING.",
+   "copy": "SHARED.worldLab.race[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1949,
+    "h": 207,
+    "maxSize": 197,
+    "minSize": 177,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.5,
+    "chars": 6
+   }
+  },
+  {
+   "s": "SOMEONE WHO KNOWS HOW TO TAME THE BLAST",
+   "copy": "SHARED.worldLab.hiring[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1927,
+    "h": 470,
+    "maxSize": 230,
+    "minSize": 207,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "APPLICANTS ALIVE: {n}",
+   "copy": "SHARED.worldLab.hiring[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1928,
+    "h": 247,
+    "maxSize": 237,
+    "minSize": 213,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "CLIMB DOWN: STOP BUILDING SMARTER AI.",
+   "copy": "SHARED.facts.climbDown",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1808,
+    "h": 318,
+    "maxSize": 154,
+    "minSize": 138,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "NOBODY KNOWS WHICH RUNG IS THE LAST.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1808,
+    "h": 318,
+    "maxSize": 154,
+    "minSize": 138,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "continued in No. {n} · SHUT IT DOWN",
+   "copy": "SHARED.endCard.next",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1920,
+    "h": 119,
+    "maxSize": 109,
+    "minSize": 98,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "LADDER IN THE DARK · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1920,
+    "h": 119,
+    "maxSize": 109,
+    "minSize": 98,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1920,
+    "h": 119,
+    "maxSize": 109,
+    "minSize": 98,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 17.32,
+    "chars": 17
+   }
+  },
+  {
+   "s": "IT KILLS EVERYONE",
+   "copy": "BOSS.badgeBack.small",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.18,
+    "chars": 6
+   }
+  },
+  {
+   "s": "AI CHIPS?",
+   "copy": "V2.plateAfter",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1935,
+    "h": 232,
+    "maxSize": 222,
+    "minSize": 199,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.26,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "NOTICE",
+   "copy": "D_COPY.bridge.notice",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1792,
+    "h": 391,
+    "maxSize": 371.97600000000006,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.06,
+    "chars": 3
+   }
+  },
+  {
+   "s": "AI CHIPS",
+   "copy": "E_OUTRO.chips",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 472,
+    "h": 100,
+    "maxSize": 96,
+    "minSize": 34,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.88,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "No. {n} · LADDER IN THE DARK",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "AI CO.",
+   "copy": "SHARED.companies[0].name",
+   "drawn": false
+  },
+  {
+   "s": "AI INC.",
+   "copy": "SHARED.companies[1].name",
+   "drawn": false
+  },
+  {
+   "s": "OPEN {n} HRS",
+   "copy": "SHARED.companies[1].sub",
+   "drawn": false
+  },
+  {
+   "s": "AI LAB",
+   "copy": "SHARED.companies[2].name",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AI CORP.",
+   "copy": "SHARED.companies[3].name",
+   "drawn": false
+  },
+  {
+   "s": "AI & SONS",
+   "copy": "SHARED.companies[4].name",
+   "drawn": false
+  },
+  {
+   "s": "AI LTD.",
+   "copy": "SHARED.companies[5].name",
+   "drawn": false
+  },
+  {
+   "s": "AI WORKS",
+   "copy": "SHARED.companies[6].name",
+   "drawn": false
+  },
+  {
+   "s": "AI GROUP",
+   "copy": "SHARED.companies[7].name",
+   "drawn": false
+  },
+  {
+   "s": "${n}",
+   "copy": "SHARED.rungs[0].payout",
+   "drawn": false
+  },
+  {
+   "s": "${n}B",
+   "copy": "SHARED.rungs[0].short",
+   "drawn": false
+  },
+  {
+   "s": "${n}T",
+   "copy": "SHARED.rungs[3].short",
+   "drawn": false
+  },
+  {
+   "s": "Payout",
+   "copy": "SHARED.plates.payout",
+   "drawn": false
+  },
+  {
+   "s": "Top rung?",
+   "copy": "SHARED.plates.top",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SMARTER AI",
+   "copy": "SHARED.plates.smarter",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "EVERY RUNG PAYS ×{n}",
+   "copy": "SHARED.plates.times5",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BETTER ME THAN HIM",
+   "copy": "SHARED.boss.bubble",
+   "drawn": false
+  },
+  {
+   "s": "{n}% SURE I CAN TAME IT",
+   "copy": "SHARED.boss.badgeFront",
+   "drawn": false
+  },
+  {
+   "s": "{n} IN {n}: IT KILLS EVERYONE",
+   "copy": "SHARED.boss.badgeBack",
+   "drawn": false
+  },
+  {
+   "s": "“{n} IN {n}”",
+   "copy": "SHARED.boss.quote",
+   "drawn": false
+  },
+  {
+   "s": "NATIONAL SECURITY",
+   "copy": "SHARED.leaders.security",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THEY WILL!",
+   "copy": "SHARED.leaders.theyWill",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FATAL RUNG CALCULATOR",
+   "copy": "SHARED.nixie.title",
+   "drawn": false
+  },
+  {
+   "s": "Rich!",
+   "copy": "SHARED.loop.rich",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ONE WORLD LAB · EVERY NATION",
+   "copy": "SHARED.worldLab.ring",
+   "drawn": false
+  },
+  {
+   "s": "UNDER NEW MANAGEMENT",
+   "copy": "SHARED.worldLab.management",
+   "drawn": false
+  },
+  {
+   "s": "NOW HIRING",
+   "copy": "SHARED.worldLab.hiring[0]",
+   "drawn": false
+  },
+  {
+   "s": "EASY CALL",
+   "copy": "SHARED.verdict.easy",
+   "drawn": false
+  },
+  {
+   "s": "IF WE KEEP CLIMBING, WE DON’T MAKE IT.",
+   "copy": "SHARED.verdict.easyLine",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HARD CALL",
+   "copy": "SHARED.verdict.hard",
+   "drawn": false
+  },
+  {
+   "s": "WHEN?",
+   "copy": "SHARED.verdict.hardLine",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HOW SMART AN AI MUST BE TO SECRETLY COPY ITSELF ONTO THE INTERNET",
+   "copy": "SHARED.facts.unknowns[0]",
+   "drawn": false
+  },
+  {
+   "s": "WHEN A LAB BUILDS AN AI THAT DOES AI RESEARCH BETTER THAN PEOPLE",
+   "copy": "SHARED.facts.unknowns[1]",
+   "drawn": false
+  },
+  {
+   "s": "WHEN AN AI REALISES IT SHOULD FAKE A TEST",
+   "copy": "SHARED.facts.unknowns[2]",
+   "drawn": false
+  },
+  {
+   "s": "WHERE THE POINT OF NO RETURN IS",
+   "copy": "SHARED.facts.unknowns[3]",
+   "drawn": false
+  },
+  {
+   "s": "IF ONE COMPANY STOPS, ANOTHER CLIMBS.",
+   "copy": "SHARED.facts.someoneElse",
+   "drawn": false
+  },
+  {
+   "s": "×{n}",
+   "copy": "LADDER_COPY.x5",
+   "drawn": false
+  },
+  {
+   "s": "LIAR?",
+   "copy": "BOSS.liar",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SURE I CAN TAME IT",
+   "copy": "BOSS.badgeFront.small",
+   "drawn": false
+  },
+  {
+   "s": "{n} IN {n}",
+   "copy": "BOSS.badgeBack.big",
+   "drawn": false
+  },
+  {
+   "s": "DANGER ABOVE",
+   "copy": "V2.plateBefore",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

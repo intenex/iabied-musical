@@ -4,7 +4,9 @@ import type { Clock, VideoDef } from '../motion/video.ts';
 import { loadClock } from '../motion/video.ts';
 import type { Cinema, SubFrame } from './cinema.ts';
 import { flushText } from './kit/text3d.ts';
-import { drawLyrics, type LyricLook } from './kit/lyrics.ts';
+import { drawLyrics, LYRIC_SCRIPT, type LyricLook } from './kit/lyrics.ts';
+import { filmLyricFile, filmLyricScript, i18nAt, setFilmLines, withoutI18n } from './kit/i18n.ts';
+import { translateLines, type LangFile } from '../i18n/timing.ts';
 
 /** `?lyrics=0` on the studio page renders a clean plate with no read-along lyrics (trailer, hero loops,
  * and the base for lyrics drawn live in another language). */
@@ -81,6 +83,15 @@ export interface CinemaVideoDef {
 
 export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
   const { clock, duration } = await loadClock(def.score, def.audio);
+  // ?lang=<id>: the lyric layer draws that language's lines on the English lines' timing. The clock the sections read
+  // stays English, so every hit keyed to a sung word still lands on it. In English lyricClock is the clock itself.
+  const script = filmLyricScript();
+  const lyricFile = await filmLyricFile<LangFile>();
+  if (script) Object.assign(LYRIC_SCRIPT, script);
+  const lyricClock: Clock = lyricFile
+    ? ({ lines: translateLines(clock.lines as never, lyricFile), score: { sections: def.score.sections } } as unknown as Clock)
+    : clock;
+  if (lyricFile) setFilmLines(lyricClock.lines);
   const shared: Record<string, any> = {};
   await def.shared?.(cin, shared);
   const mods = new Map<string, { sec: CinemaSection; ctx: SectionCtx; error?: string }>();
@@ -108,6 +119,7 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
     group.name = id;
     cin.scene.add(group);
     const ctx: SectionCtx = { cin, clock, group, shared, id };
+    i18nAt(id, -1);
     if (typeof sec === 'string') {
       mods.set(id, { sec: { setup() {}, update() {} }, ctx, error: sec });
       continue;
@@ -151,6 +163,7 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
     clock.at(t);
     const id = def.sectionAt ? def.sectionAt(clock, t) : clock.section.id;
     const m = mods.get(id);
+    i18nAt(id, t);
     for (const [k, v] of mods) v.ctx.group.visible = k === id;
     if (m && !m.error && m.sec.prepare) {
       try {
@@ -182,7 +195,7 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
       () => {
         clock.at(t);
         if (m && !m.error && m.sec.hud && !HUD_OFF) m.sec.hud(m.ctx, t);
-        if (def.lyrics !== false && !LYRICS_OFF) for (const [sid, look] of lyricLooks(t, id, m)) drawLyrics(cin, clock, t, look, ownedBy(sid, id));
+        if (def.lyrics !== false && !LYRICS_OFF) withoutI18n(() => { for (const [sid, look] of lyricLooks(t, id, m)) drawLyrics(cin, lyricClock, t, look, ownedBy(sid, id)); });
         if (m?.error || !m) {
           const c = cin.hud;
           c.fillStyle = '#FF3B2F';

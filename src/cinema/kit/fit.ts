@@ -26,6 +26,7 @@
  * fails if any text overflowed. Every builder runs it before sign-off
  * (docs/08-quality-bar.md checklist).
  */
+import { hasCJK, i18nFit, solidScript, wrapSolid } from './i18n.ts';
 
 export interface FitBox {
   x: number;
@@ -115,6 +116,11 @@ function wrap(c: CanvasRenderingContext2D, text: string, maxW: number, noWrap: b
       out.push(p);
       continue;
     }
+    // a language with no word spaces (kit/i18n.ts): break between characters, or at the spaces its translator marked
+    if (solidScript() && hasCJK(p)) {
+      out.push(...wrapSolid(p, (x) => inkWidth(c, x), maxW));
+      continue;
+    }
     const words = p.split(/ +/).filter(Boolean);
     let line = '';
     for (const w of words) {
@@ -132,7 +138,8 @@ function wrap(c: CanvasRenderingContext2D, text: string, maxW: number, noWrap: b
 
 /** lay `text` into `box`; never draws. Use drawFitted() or the returned lines. */
 export function fitText(c: CanvasRenderingContext2D, text: string, box: FitBox, o: FitOptions): FitResult {
-  const s = o.upper ? text.toUpperCase() : text;
+  const whole = i18nFit(text, box, o);
+  const s = o.upper ? whole.toUpperCase() : whole;
   const pad = o.padding ?? Math.round(Math.min(box.w, box.h) * 0.04);
   const slant = o.italic ? 0.06 : 0;
   const innerW = box.w - pad * 2;
@@ -284,7 +291,7 @@ export function fillFitted(c: CanvasRenderingContext2D, text: string, box: FitBo
 
 /** the first source line outside this kit on the current stack (where a flagged text was drawn), for QA reports */
 function caller() {
-  const line = new Error().stack?.split('\n').find((l) => /\/src\/|\/assets\//.test(l) && !/kit\/(fit|audit3d)\.ts/.test(l));
+  const line = new Error().stack?.split('\n').find((l) => /\/src\/|\/assets\//.test(l) && !/kit\/(fit|audit3d|i18n)\.ts/.test(l));
   const m = line?.match(/\/(src\/[^?:)]+)(?:\?[^:)]*)?:(\d+)/);
   return m ? ` [${m[1]}:${m[2]}]` : '';
 }
@@ -365,6 +372,8 @@ export function installTextAudit() {
     let w = Math.max(m.width, (m.actualBoundingBoxLeft ?? 0) + (m.actualBoundingBoxRight ?? m.width));
     if (maxWidth != null && w > maxWidth) w = maxWidth;
     const align = c.textAlign;
+    // a full-width glyph's ink starts well right of its origin (（), and the box below starts at the ink: measure the ink alone
+    if (solidScript() && m.actualBoundingBoxLeft < 0 && maxWidth == null && align !== 'center' && align !== 'right' && align !== 'end') w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
     const left = align === 'center' ? x - w / 2 : align === 'right' || align === 'end' ? x - w : x - (m.actualBoundingBoxLeft ?? 0);
     const asc = m.actualBoundingBoxAscent ?? m.fontBoundingBoxAscent ?? 0;
     const desc = m.actualBoundingBoxDescent ?? m.fontBoundingBoxDescent ?? 0;

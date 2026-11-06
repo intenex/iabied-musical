@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { text3dFace } from '../kit/i18n.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE } from '../glsl/common.glsl.ts';
 
@@ -24,8 +25,13 @@ export class TTF {
   private loca: number[] = [];
   private hm: { adv: number[]; n: number };
   private cmap = new Map<number, number>();
+  /**
+   * The film in another language (?lang=, kit/i18n.ts): the language's face. A character this font doesn't have comes from
+   * it, an em wide and tall standing on the cap band, so a line of them sits where the caps would.
+   */
+  other: TTF | null = null;
 
-  constructor(buf: ArrayBuffer) {
+  constructor(buf: ArrayBuffer, maxCp = 0x2100) {
     const dv = (this.dv = new DataView(buf));
     const n = dv.getUint16(4);
     for (let i = 0; i < n; i++) {
@@ -68,7 +74,7 @@ export class TTF {
         const delta = dv.getInt16(deltas + s * 2);
         const ro = dv.getUint16(ranges + s * 2);
         if (start === 0xffff) continue;
-        for (let cp = start; cp <= end && cp < 0x2100; cp++) {
+        for (let cp = start; cp <= end && cp < maxCp; cp++) {
           let g: number;
           if (ro === 0) g = (cp + delta) & 0xffff;
           else {
@@ -189,9 +195,18 @@ export class TTF {
     return out;
   }
 
+  /** does the other face draw this character? */
+  private lent(ch: string) {
+    return !!this.other && !this.cmap.has(ch.codePointAt(0) ?? 32);
+  }
+
   /** glyph outline as THREE shapes, scaled so cap height = 1 */
   shapes(ch: string): THREE.Shape[] {
-    const s = 1 / this.capH;
+    if (this.lent(ch)) return this.other!.outline(ch, 1 / this.other!.upem, OTHER_RISE);
+    return this.outline(ch, 1 / this.capH, 0);
+  }
+
+  private outline(ch: string, s: number, rise: number): THREE.Shape[] {
     const path = new THREE.ShapePath();
     for (const c of this.contours(this.glyph(ch))) {
       if (c.length < 2) continue;
@@ -201,41 +216,54 @@ export class TTF {
       let start: Pt;
       if (k < 0) start = { x: (c[0].x + c[1].x) / 2, y: (c[0].y + c[1].y) / 2, on: true };
       else start = pts[0];
-      path.moveTo(start.x * s, start.y * s);
+      path.moveTo(start.x * s, start.y * s + rise);
       const seq = k < 0 ? [...pts, pts[0]] : [...pts.slice(1), pts[0]];
       let ctrl: Pt | null = null;
       for (const q of seq) {
         if (q.on) {
-          if (ctrl) path.quadraticCurveTo(ctrl.x * s, ctrl.y * s, q.x * s, q.y * s);
-          else path.lineTo(q.x * s, q.y * s);
+          if (ctrl) path.quadraticCurveTo(ctrl.x * s, ctrl.y * s + rise, q.x * s, q.y * s + rise);
+          else path.lineTo(q.x * s, q.y * s + rise);
           ctrl = null;
         } else {
           if (ctrl) {
             const mx = (ctrl.x + q.x) / 2;
             const my = (ctrl.y + q.y) / 2;
-            path.quadraticCurveTo(ctrl.x * s, ctrl.y * s, mx * s, my * s);
+            path.quadraticCurveTo(ctrl.x * s, ctrl.y * s + rise, mx * s, my * s + rise);
           }
           ctrl = q;
         }
       }
-      if (ctrl) path.quadraticCurveTo(ctrl.x * s, ctrl.y * s, start.x * s, start.y * s);
+      if (ctrl) path.quadraticCurveTo(ctrl.x * s, ctrl.y * s + rise, start.x * s, start.y * s + rise);
     }
     return path.toShapes();
   }
 
   /** advance width in cap-height units */
   adv(ch: string) {
+    if (this.lent(ch)) return this.other!.advance(this.other!.glyph(ch)) / this.other!.upem;
     return this.advance(this.glyph(ch)) / this.capH;
   }
 }
+
+/** a lent character's em box starts this far below its baseline: raised by this (in ems), it stands on the cap band */
+const OTHER_RISE = 0.12;
 
 const fontCache = new Map<string, Promise<TTF>>();
 export function loadTTF(url: string) {
   let p = fontCache.get(url);
   if (!p) {
-    p = fetch(url)
-      .then((r) => r.arrayBuffer())
-      .then((b) => new TTF(b));
+    // the language's face to go with this font (English: none, and nothing else changes)
+    const other = text3dFace(/Fraunces/.test(url) ? 'serifBold' : /Mono/.test(url) ? 'mono' : 'display', '\u6F22');
+    const face = (u: string, maxCp?: number) =>
+      fetch(u)
+        .then((r) => r.arrayBuffer())
+        .then((b) => new TTF(b, maxCp));
+    p = other
+      ? Promise.all([face(url), face(other, 0x10000)]).then(([t, o]) => {
+          t.other = o;
+          return t;
+        })
+      : face(url);
     fontCache.set(url, p);
   }
   return p;

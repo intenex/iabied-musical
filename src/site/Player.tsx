@@ -216,9 +216,10 @@ export const FilmPlayer = forwardRef<
     autoPlay?: boolean;
     /**
      * read-along lyrics drawn live (src/i18n/overlay.ts): in `lang` other than English the player plays the
-     * `clean` cut (no burned-in lyrics) with the lyrics drawn over it; with no clean cut it plays `film` as is
+     * `clean` cut (no burned-in lyrics) with the lyrics drawn over it; with no clean cut it plays `film` as is.
+     * `burned`: the film wholly rendered in that language (src/i18n/films.ts langFilm): it plays alone, nothing drawn over it
      */
-    lyrics?: { song: string; lang: string; clean: Film | null };
+    lyrics?: { song: string; lang: string; clean: Film | null; burned?: Film | null };
     /** the still the <video> shows before its first frame (and in the phone's own full-screen player) */
     poster?: string;
     /** load the score for section ticks (default true). The song page passes false: the score module is the whole
@@ -257,6 +258,7 @@ export const FilmPlayer = forwardRef<
     const [buffering, setBuffering] = useState(false);
     const [useFallback, setUseFallback] = useState(false);
     const [cleanFailed, setCleanFailed] = useState(false);
+    const [burnedFailed, setBurnedFailed] = useState(false);
     /** where to pick up when the <video> is replaced (a new cut, the fallback, Try again) */
     const resume = useRef<{ t: number; playing: boolean } | null>(null);
     // Try again after a failure: the stream again, from where the film was (a new attempt remounts the <video>)
@@ -270,6 +272,7 @@ export const FilmPlayer = forwardRef<
       setErr(null);
       setUseFallback(false);
       setCleanFailed(false);
+      setBurnedFailed(false);
       setAttempt((a) => a + 1);
     };
     const st = useRef<PlayerState>({ t: 0, duration: 1, playing: false, sections: [], ready: false });
@@ -277,9 +280,10 @@ export const FilmPlayer = forwardRef<
     cbs.current = { onState, onEnded };
     // live lyrics over the clean cut (any language but English; English too with ?livelyrics=1), or English drawn
     // over the burned-in cut with ?livelyrics=over (the two must coincide: the sync and parity check)
-    const live = !!lyrics?.clean && !cleanFailed && (lyrics.lang !== 'en' || LIVE_ENGLISH === '1');
+    const burned = lyrics && lyrics.lang !== 'en' && !burnedFailed ? lyrics.burned ?? null : null;
+    const live = !burned && !!lyrics?.clean && !cleanFailed && (lyrics.lang !== 'en' || LIVE_ENGLISH === '1');
     const over = !live && !!lyrics && LIVE_ENGLISH === 'over';
-    const set = live ? lyrics!.clean! : useFallback && film.fallback ? film.fallback : film;
+    const set = burned ?? (live ? lyrics!.clean! : useFallback && film.fallback ? film.fallback : film);
     const src = !set.portrait ? set.landscape : portrait == null ? null : portrait ? set.portrait : set.landscape;
 
     useImperativeHandle(ref, () => ({
@@ -399,6 +403,11 @@ export const FilmPlayer = forwardRef<
             // hls.js can't play it here: the browser's own player gets a turn before the fallbacks
             triedNative.current = true;
             again();
+          } else if (burned) {
+            // the language's own film is unavailable: its clean cut with the lyrics drawn live, then English
+            resume.current = { t: st.current.t, playing: st.current.playing };
+            triedNative.current = false;
+            setBurnedFailed(true);
           } else if (live) {
             // the clean cut is unavailable: the film with its English lyrics
             resume.current = { t: st.current.t, playing: st.current.playing };

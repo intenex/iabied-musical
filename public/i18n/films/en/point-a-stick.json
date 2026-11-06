@@ -1,0 +1,1432 @@
+{
+ "song": "point-a-stick",
+ "video": "stick-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "A SPANISH SHIP",
+   "copy": "INTRO.ship.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 20
+    }
+   ],
+   "room": {
+    "em": 5.34,
+    "chars": 5
+   }
+  },
+  {
+   "s": "from across the ocean",
+   "copy": "INTRO.ship.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 20
+    }
+   ],
+   "room": {
+    "em": 9.78,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THEIR WARRIORS: {n} · OURS: {n} → WE WIN",
+   "copy": "V1.tally.verdict",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 39
+    }
+   ],
+   "room": {
+    "em": 29.3,
+    "chars": 29
+   }
+  },
+  {
+   "s": "NO INSTRUCTIONS INCLUDED",
+   "copy": "V2A.noInstructions",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "THE LAW HE NEVER LEARNED",
+   "copy": "V2A.missingCallout",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": 111
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "A MIND THAT KNOWS MORE RULES",
+   "copy": "V2B.mind.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 115
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   },
+   "lyric": true
+  },
+  {
+   "s": "it sent the blueprint",
+   "copy": "V2B.mind.value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 115
+    }
+   ],
+   "room": {
+    "em": 8.81,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THE LADDER",
+   "copy": "V2B.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 118
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "the bigger the board, the bigger the edge",
+   "copy": "V2B.titleSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 118
+    }
+   ],
+   "room": {
+    "em": 17.69,
+    "chars": 18
+   }
+  },
+  {
+   "s": "MOVES: UNKNOWN · RESULT: KNOWN",
+   "copy": "V2B.chessReadout.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 21,
+    "chars": 21
+   }
+  },
+  {
+   "s": "you can't say how it will win, only that it will",
+   "copy": "V2B.chessReadout.value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 19.79,
+    "chars": 20
+   }
+  },
+  {
+   "s": "THE CAGE = THE RULES",
+   "copy": "V2B.cage",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 127
+    }
+   ],
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "RULES: UNKNOWN",
+   "copy": "V2B.edgeReadout.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 131
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "they were always there. you just never learned them",
+   "copy": "V2B.edgeReadout.value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 131
+    }
+   ],
+   "room": {
+    "em": 23.2,
+    "chars": 23
+   }
+  },
+  {
+   "s": "THE BEACH",
+   "copy": "V2B.beach.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 133
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "one lit square",
+   "copy": "V2B.beach.value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": 133
+    }
+   ],
+   "room": {
+    "em": 6.07,
+    "chars": 6
+   }
+  },
+  {
+   "s": "SAFE",
+   "copy": "CH2.safe.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 134
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   }
+  },
+  {
+   "s": "by every rule it knew",
+   "copy": "CH2.safe.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 134
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "FROM OFF THE BOARD",
+   "copy": "CH2.offBoard.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 142
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "a rule you never knew",
+   "copy": "CH2.offBoard.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 142
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "ALREADY AIMED HERE",
+   "copy": "CH2.aimed.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 150
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "THE LIT CIRCLE",
+   "copy": "FINAL.circle.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "final",
+     "t": 216
+    }
+   ],
+   "room": {
+    "em": 5.52,
+    "chars": 6
+   }
+  },
+  {
+   "s": "everything we know",
+   "copy": "FINAL.circle.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "final",
+     "t": 216
+    }
+   ],
+   "room": {
+    "em": 9.19,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THE BOARD",
+   "copy": "FINAL.board.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "final",
+     "t": 216
+    }
+   ],
+   "room": {
+    "em": 4.05,
+    "chars": 4
+   }
+  },
+  {
+   "s": "everything we don’t know",
+   "copy": "FINAL.board.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "final",
+     "t": 216
+    }
+   ],
+   "room": {
+    "em": 11.65,
+    "chars": 12
+   }
+  },
+  {
+   "s": "THE NEW SHIP",
+   "copy": "FINAL.mind.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "final",
+     "t": 219
+    }
+   ],
+   "room": {
+    "em": 4.82,
+    "chars": 5
+   }
+  },
+  {
+   "s": "a mind smarter than us",
+   "copy": "FINAL.mind.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "final",
+     "t": 219
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "No. {n} · POINT A STICK",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 240
+    }
+   ]
+  },
+  {
+   "s": "POINT A STICK · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 240
+    }
+   ],
+   "room": {
+    "em": 8.89,
+    "chars": 9
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 240
+    }
+   ],
+   "room": {
+    "em": 33.44,
+    "chars": 33
+   }
+  },
+  {
+   "s": "HOW",
+   "copy": "B_STICK.allowed[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.77,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "WAS",
+   "copy": "B_STICK.allowed[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.72,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "THAT",
+   "copy": "B_STICK.allowed[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.75,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "ALLOWED?",
+   "copy": "B_STICK.allowed[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.94,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "CANOE",
+   "copy": "PRE.diagram.canoe",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.67,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "SHIP",
+   "copy": "PRE.diagram.ship",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.57,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "BOW",
+   "copy": "PRE.diagram.bow",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.57,
+    "chars": 3
+   }
+  },
+  {
+   "s": "TIC-TAC-TOE",
+   "copy": "BOARDS.rungs.ttt.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.54,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "CHESS",
+   "copy": "BOARDS.rungs.chess.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.33,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "HIDDEN PIECES",
+   "copy": "BOARDS.rungs.fog.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.36,
+    "chars": 5
+   }
+  },
+  {
+   "s": "UNKNOWN RULES",
+   "copy": "BOARDS.rungs.edge.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2b",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.37,
+    "chars": 6
+   }
+  },
+  {
+   "s": "A THOUSAND YEARS AGO",
+   "copy": "V2A.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 14.3,
+    "chars": 14
+   }
+  },
+  {
+   "s": "SQUEEZE → HOT",
+   "copy": "V2A.tags.squeeze",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.91,
+    "chars": 8
+   }
+  },
+  {
+   "s": "WATER CARRIES THE HEAT AWAY",
+   "copy": "V2A.tags.water",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 15.96,
+    "chars": 16
+   }
+  },
+  {
+   "s": "RELEASE → COLD",
+   "copy": "V2A.tags.cold",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.37,
+    "chars": 8
+   }
+  },
+  {
+   "s": "HOT",
+   "copy": "V2A.thermo.hot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.38,
+    "chars": 2
+   }
+  },
+  {
+   "s": "ROOM",
+   "copy": "V2A.thermo.room",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.34,
+    "chars": 3
+   }
+  },
+  {
+   "s": "COLD",
+   "copy": "V2A.thermo.cold",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.97,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "WHAT A SMITH KNOWS",
+   "copy": "V2A.rulesTitle",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.37,
+    "chars": 12
+   }
+  },
+  {
+   "s": "THE MISSING RULE",
+   "copy": "V2A.missing.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.41,
+    "chars": 9
+   }
+  },
+  {
+   "s": "squeeze a gas → it heats",
+   "copy": "V2A.missing.line1",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.87,
+    "chars": 10
+   }
+  },
+  {
+   "s": "let it expand → it cools",
+   "copy": "V2A.missing.line2",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.27,
+    "chars": 9
+   }
+  },
+  {
+   "s": "SKULL",
+   "copy": "SIGNALS.skull",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.5,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TODAY",
+   "copy": "BR1.yearCard.back",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.1,
+    "chars": 2
+   }
+  },
+  {
+   "s": "COMPUTER",
+   "copy": "BR1.box",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.4,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "EMAIL",
+   "copy": "BR2.email",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.1,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "CALL",
+   "copy": "BR2.chain[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.64,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "ORDER",
+   "copy": "BR2.chain[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.19,
+    "chars": 2
+   }
+  },
+  {
+   "s": "LAUNCH",
+   "copy": "BR2.chain[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.69,
+    "chars": 3
+   }
+  },
+  {
+   "s": "AN AI CHATBOT",
+   "copy": "BR2.post.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.45,
+    "chars": 7
+   }
+  },
+  {
+   "s": "BOT",
+   "copy": "BR2.post.badge",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.1,
+    "chars": 2
+   }
+  },
+  {
+   "s": "I'd like money to rent my own computer.",
+   "copy": "BR2.post.text",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "{n} FOLLOWERS",
+   "copy": "BR2.post.followers()",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.35,
+    "chars": 9
+   }
+  },
+  {
+   "s": "ITS WALLET",
+   "copy": "BR2.wallet.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "in Bitcoin",
+   "copy": "BR2.wallet.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.43,
+    "chars": 4
+   }
+  },
+  {
+   "s": "DOCUMENTED · {n}",
+   "copy": "BR2.doc.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.1,
+    "chars": 7
+   }
+  },
+  {
+   "s": "@Truth_Terminal",
+   "copy": "BR2.doc.handle",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "the book, Ch. {n}, note {n}",
+   "copy": "BR2.doc.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.83,
+    "chars": 10
+   }
+  },
+  {
+   "s": "ALREADY",
+   "copy": "BR2.stamp[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.45,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "HAPPENED",
+   "copy": "BR2.stamp[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.08,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "HOW WELL WE KNOW THE RULES",
+   "copy": "BR2.knowledge.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.14,
+    "chars": 11
+   }
+  },
+  {
+   "s": "PHYSICS",
+   "copy": "BR2.knowledge.physics.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.87,
+    "chars": 3
+   }
+  },
+  {
+   "s": "we know how stones fall",
+   "copy": "BR2.knowledge.physics.note",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.84,
+    "chars": 11
+   }
+  },
+  {
+   "s": "BIOLOGY",
+   "copy": "BR2.knowledge.biology.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.84,
+    "chars": 3
+   }
+  },
+  {
+   "s": "we mostly poke and see",
+   "copy": "BR2.knowledge.biology.note",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.46,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE BRAIN",
+   "copy": "BR2.knowledge.brain.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.49,
+    "chars": 3
+   }
+  },
+  {
+   "s": "we barely know the rules",
+   "copy": "BR2.knowledge.brain.note",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.26,
+    "chars": 11
+   }
+  },
+  {
+   "s": "maybe, maybe not (we don't know these rules)",
+   "copy": "BR2.knowledge.caption",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "THE LOOKOUT",
+   "copy": "SHARED.cast.lookout",
+   "drawn": false
+  },
+  {
+   "s": "THE SKEPTIC",
+   "copy": "SHARED.cast.skeptic",
+   "drawn": false
+  },
+  {
+   "s": "THE COUNT",
+   "copy": "V1.tally.title",
+   "drawn": false
+  },
+  {
+   "s": "THEIR WARRIORS",
+   "copy": "V1.tally.theirs",
+   "drawn": false
+  },
+  {
+   "s": "OUR WARRIORS",
+   "copy": "V1.tally.ours",
+   "drawn": false
+  },
+  {
+   "s": "= {n}",
+   "copy": "V1.tally.theirsN",
+   "drawn": false
+  },
+  {
+   "s": "IRON",
+   "copy": "V2A.rules[0]",
+   "drawn": false
+  },
+  {
+   "s": "FIRE",
+   "copy": "V2A.rules[1]",
+   "drawn": false
+  },
+  {
+   "s": "WATER",
+   "copy": "V2A.rules[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BELLOWS",
+   "copy": "V2A.rules[3]",
+   "drawn": false
+  },
+  {
+   "s": "PIECES: HIDDEN",
+   "copy": "V2B.fogReadout.label",
+   "drawn": false
+  },
+  {
+   "s": "you lose, and never see why",
+   "copy": "V2B.fogReadout.value",
+   "drawn": false
+  },
+  {
+   "s": "CARGO",
+   "copy": "BR2.cargo",
+   "drawn": false,
+   "lyric": true
+  }
+ ],
+ "letters": []
+}

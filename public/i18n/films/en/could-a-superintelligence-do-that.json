@@ -1,0 +1,4460 @@
+{
+ "song": "could-a-superintelligence-do-that",
+ "video": "quiz-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "THE HOSTESS",
+   "copy": "SHARED.cast.hostess",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "intro",
+     "t": 17
+    }
+   ],
+   "fit": {
+    "w": 568,
+    "h": 78,
+    "maxSize": 74,
+    "minSize": 26,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.1,
+    "chars": 5
+   }
+  },
+  {
+   "s": "asks the questions",
+   "copy": "SHARED.cast.hostessSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 17
+    }
+   ],
+   "fit": {
+    "w": 568,
+    "h": 45,
+    "maxSize": 34,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.83,
+    "chars": 8
+   }
+  },
+  {
+   "s": "THE SKEPTIC",
+   "copy": "SHARED.cast.skepticShort",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 20
+    }
+   ],
+   "fit": {
+    "w": 568,
+    "h": 78,
+    "maxSize": 74,
+    "minSize": 26,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.87,
+    "chars": 5
+   }
+  },
+  {
+   "s": "says it can’t be done",
+   "copy": "SHARED.cast.skepticSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "intro",
+     "t": 20
+    }
+   ],
+   "fit": {
+    "w": 568,
+    "h": 45,
+    "maxSize": 34,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.53,
+    "chars": 9
+   }
+  },
+  {
+   "s": "STEAL THE CODE?",
+   "copy": "V1.board[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 48
+    }
+   ]
+  },
+  {
+   "s": "THE LIGHT DIMS A TINY BIT WHEN THE PHONE WORKS WITH ITS CODE",
+   "copy": "V1.flicker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 48
+    }
+   ],
+   "fit": {
+    "w": 896,
+    "h": 90,
+    "maxSize": 40,
+    "minSize": 18,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 23.98,
+    "chars": 24
+   }
+  },
+  {
+   "s": "REAL RESEARCHERS DID THIS · {n}",
+   "copy": "V1.researchers",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 50
+    },
+    {
+     "section": "v2",
+     "t": 73
+    }
+   ],
+   "fit": {
+    "w": 877,
+    "h": 106,
+    "maxSize": 46,
+    "minSize": 18,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 12.88,
+    "chars": 13
+   }
+  },
+  {
+   "s": "THE AI’S MIND",
+   "copy": "V2.mind",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 61
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "SEALED, C.",
+   "copy": "V2.film.label[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 67
+    }
+   ],
+   "room": {
+    "em": 5.44,
+    "chars": 5
+   }
+  },
+  {
+   "s": "DO NOT OPEN",
+   "copy": "V2.film.warn",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 67
+    }
+   ],
+   "room": {
+    "em": 7.47,
+    "chars": 7
+   }
+  },
+  {
+   "s": "SAFETY FILM",
+   "copy": "V2.film.edge",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 67
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "READ THE MEMORY IN THE RIGHT RHYTHM AND IT GIVES OFF RADIO WAVES",
+   "copy": "V2.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": 69
+    }
+   ],
+   "fit": {
+    "w": 855,
+    "h": 106,
+    "maxSize": 46,
+    "minSize": 18,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 26.88,
+    "chars": 27
+   }
+  },
+  {
+   "s": "SIGNAL FOUND",
+   "copy": "V2.phoneHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 70
+    }
+   ],
+   "fit": {
+    "w": 440,
+    "h": 90,
+    "maxSize": 46,
+    "minSize": 16
+   },
+   "room": {
+    "em": 9.36,
+    "chars": 9
+   }
+  },
+  {
+   "s": "HELLO",
+   "copy": "V2.phoneMsg",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 70
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 260,
+    "maxSize": 240,
+    "minSize": 40
+   },
+   "room": {
+    "em": 2.39,
+    "chars": 2
+   }
+  },
+  {
+   "s": "ONLY PHONES NEARBY CAN PICK IT UP",
+   "copy": "V2.nearby",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 70
+    }
+   ],
+   "fit": {
+    "w": 624,
+    "h": 40,
+    "maxSize": 26,
+    "minSize": 12
+   },
+   "room": {
+    "em": 25.08,
+    "chars": 25
+   }
+  },
+  {
+   "s": "SO A SUPERINTELLIGENCE COULD DO IT TOO",
+   "copy": "V1.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 74
+    }
+   ],
+   "fit": {
+    "w": 877,
+    "h": 106,
+    "maxSize": 46,
+    "minSize": 18,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 15.61,
+    "chars": 16
+   }
+  },
+  {
+   "s": "HIS GUESS",
+   "copy": "V3.guess",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 94
+    }
+   ],
+   "room": {
+    "em": 4.82,
+    "chars": 5
+   }
+  },
+  {
+   "s": "SELF-COPYING FACTORY",
+   "copy": "V3.blueprint.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 94
+    }
+   ],
+   "room": {
+    "em": 11.04,
+    "chars": 11
+   }
+  },
+  {
+   "s": "WOOD FURNACE",
+   "copy": "V3.blueprint.parts[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 94
+    }
+   ],
+   "fit": {
+    "w": 340,
+    "h": 48,
+    "maxSize": 43.2,
+    "minSize": 10
+   },
+   "room": {
+    "em": 9.12,
+    "chars": 9
+   }
+  },
+  {
+   "s": "SIZE: {n} m",
+   "copy": "V3.blueprint.block.size",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 94
+    }
+   ],
+   "fit": {
+    "w": 312,
+    "h": 56,
+    "maxSize": 50.4,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "NOT TO SCALE",
+   "copy": "V3.blueprint.block.scale",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 94
+    }
+   ],
+   "fit": {
+    "w": 312,
+    "h": 56,
+    "maxSize": 50.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 9.12,
+    "chars": 9
+   }
+  },
+  {
+   "s": "DRAWN: MR. S.",
+   "copy": "V3.blueprint.block.drawn",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 94
+    }
+   ],
+   "fit": {
+    "w": 207,
+    "h": 40,
+    "maxSize": 36,
+    "minSize": 10
+   },
+   "room": {
+    "em": 9.88,
+    "chars": 10
+   }
+  },
+  {
+   "s": "REV. {n}",
+   "copy": "V3.blueprint.block.rev",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 94
+    }
+   ],
+   "fit": {
+    "w": 207,
+    "h": 40,
+    "maxSize": 36,
+    "minSize": 10
+   },
+   "room": {
+    "em": 4.56,
+    "chars": 5
+   }
+  },
+  {
+   "s": "SHEET {n} OF {n}",
+   "copy": "V3.blueprint.block.sheet",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 94
+    }
+   ],
+   "fit": {
+    "w": 207,
+    "h": 40,
+    "maxSize": 36,
+    "minSize": 10
+   },
+   "room": {
+    "em": 9.12,
+    "chars": 9
+   }
+  },
+  {
+   "s": "SMELTER · IRON + COPPER",
+   "copy": "V3.blueprint.parts[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 460,
+    "h": 48,
+    "maxSize": 43.2,
+    "minSize": 10
+   },
+   "room": {
+    "em": 17.48,
+    "chars": 17
+   }
+  },
+  {
+   "s": "CLAY KILN",
+   "copy": "V3.blueprint.parts[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 340,
+    "h": 48,
+    "maxSize": 43.2,
+    "minSize": 10
+   },
+   "room": {
+    "em": 6.84,
+    "chars": 7
+   }
+  },
+  {
+   "s": "CIRCUIT SHOP",
+   "copy": "V3.blueprint.parts[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 340,
+    "h": 48,
+    "maxSize": 43.2,
+    "minSize": 10
+   },
+   "room": {
+    "em": 9.12,
+    "chars": 9
+   }
+  },
+  {
+   "s": "ASSEMBLY HALL",
+   "copy": "V3.blueprint.parts[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 340,
+    "h": 48,
+    "maxSize": 43.2,
+    "minSize": 10
+   },
+   "room": {
+    "em": 9.88,
+    "chars": 10
+   }
+  },
+  {
+   "s": "BUILD TIME",
+   "copy": "V3.blueprint.calendar",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 580,
+    "h": 46,
+    "maxSize": 41.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 7.6,
+    "chars": 8
+   }
+  },
+  {
+   "s": "JAN",
+   "copy": "V3.months[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "FEB",
+   "copy": "V3.months[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "MAR",
+   "copy": "V3.months[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "APR",
+   "copy": "V3.months[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "MAY",
+   "copy": "V3.months[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "JUN",
+   "copy": "V3.months[5]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "JUL",
+   "copy": "V3.months[6]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "AUG",
+   "copy": "V3.months[7]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "SEP",
+   "copy": "V3.months[8]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "OCT",
+   "copy": "V3.months[9]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "NOV",
+   "copy": "V3.months[10]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "DEC",
+   "copy": "V3.months[11]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 134,
+    "h": 36,
+    "maxSize": 32.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "YEARS?",
+   "copy": "V3.years",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 96
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "COPY",
+   "copy": "V3.blueprint.copy",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 96
+    }
+   ],
+   "room": {
+    "em": 2.36,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "BUILDS A COPY OF ITSELF",
+   "copy": "V3.blueprint.copyArrow",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 96
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 110,
+    "maxSize": 46,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "AT LEAST",
+   "copy": "V3.blueprint.atLeast",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": 96
+    }
+   ],
+   "fit": {
+    "w": 280,
+    "h": 40,
+    "maxSize": 36,
+    "minSize": 10
+   },
+   "room": {
+    "em": 6.08,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "TIME: YEARS?",
+   "copy": "V3.blueprint.block.time",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 96
+    }
+   ],
+   "fit": {
+    "w": 312,
+    "h": 56,
+    "maxSize": 50.4,
+    "minSize": 10
+   },
+   "room": {
+    "em": 9.12,
+    "chars": 9
+   }
+  },
+  {
+   "s": "NEVER BUILT",
+   "copy": "V3.blueprint.block.status",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 5.81,
+    "chars": 6
+   }
+  },
+  {
+   "s": "A SOLAR-POWERED FACTORY THAT BUILDS COPIES OF ITSELF",
+   "copy": "V3.grassTag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 99
+    }
+   ],
+   "fit": {
+    "w": 877,
+    "h": 106,
+    "maxSize": 46,
+    "minSize": 18,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 21.71,
+    "chars": 22
+   }
+  },
+  {
+   "s": "PLATE {n}",
+   "copy": "V3.plate.no",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 100
+    }
+   ],
+   "fit": {
+    "w": 900,
+    "h": 110,
+    "maxSize": 96,
+    "minSize": 34
+   },
+   "room": {
+    "em": 5.99,
+    "chars": 6
+   }
+  },
+  {
+   "s": "PLATE {n} · A SOLAR FACTORY · ACTUAL SIZE: A FEW MICRONS",
+   "copy": "V3.plate.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 100
+    }
+   ],
+   "fit": {
+    "w": 1220,
+    "h": 70,
+    "maxSize": 44,
+    "minSize": 15
+   },
+   "room": {
+    "em": 33.24,
+    "chars": 33
+   }
+  },
+  {
+   "s": "One algae cell: it runs on sunlight and builds a copy of itself.",
+   "copy": "V3.plate.captionSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": 100
+    }
+   ],
+   "fit": {
+    "w": 1220,
+    "h": 60,
+    "maxSize": 40,
+    "minSize": 14
+   },
+   "room": {
+    "em": 25.65,
+    "chars": 26
+   }
+  },
+  {
+   "s": "SOLAR PANELS",
+   "copy": "V3.cellParts.chloroplast.tag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 64,
+    "maxSize": 52,
+    "minSize": 18
+   },
+   "room": {
+    "em": 8.82,
+    "chars": 9
+   }
+  },
+  {
+   "s": "chloroplast",
+   "copy": "V3.cellParts.chloroplast.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 52,
+    "maxSize": 42,
+    "minSize": 15
+   },
+   "room": {
+    "em": 4.85,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ASSEMBLY LINES",
+   "copy": "V3.cellParts.ribosomes.tag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 64,
+    "maxSize": 52,
+    "minSize": 18
+   },
+   "room": {
+    "em": 10.04,
+    "chars": 10
+   }
+  },
+  {
+   "s": "ribosomes",
+   "copy": "V3.cellParts.ribosomes.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 52,
+    "maxSize": 42,
+    "minSize": 15
+   },
+   "room": {
+    "em": 4.43,
+    "chars": 4
+   }
+  },
+  {
+   "s": "BLUEPRINT",
+   "copy": "V3.cellParts.dna.tag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 64,
+    "maxSize": 52,
+    "minSize": 18
+   },
+   "room": {
+    "em": 6.83,
+    "chars": 7
+   }
+  },
+  {
+   "s": "DNA",
+   "copy": "V3.cellParts.dna.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 52,
+    "maxSize": 42,
+    "minSize": 15
+   },
+   "room": {
+    "em": 2.03,
+    "chars": 2
+   }
+  },
+  {
+   "s": "A FEW MICRONS WIDE",
+   "copy": "V3.size",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 760,
+    "h": 64,
+    "maxSize": 50,
+    "minSize": 18
+   },
+   "room": {
+    "em": 12.67,
+    "chars": 13
+   }
+  },
+  {
+   "s": "fig. a",
+   "copy": "V3.plate.figA",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 103
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 50,
+    "maxSize": 40,
+    "minSize": 14
+   },
+   "room": {
+    "em": 2.08,
+    "chars": 2
+   }
+  },
+  {
+   "s": "fig. b, a few hours later",
+   "copy": "V3.plate.figB",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 103
+    }
+   ],
+   "fit": {
+    "w": 520,
+    "h": 50,
+    "maxSize": 40,
+    "minSize": 14
+   },
+   "room": {
+    "em": 9.79,
+    "chars": 10
+   }
+  },
+  {
+   "s": "NATURE ALREADY BUILT ONE, SO A SUPERINTELLIGENCE COULD TOO",
+   "copy": "V3.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 106
+    }
+   ],
+   "fit": {
+    "w": 877,
+    "h": 106,
+    "maxSize": 46,
+    "minSize": 18,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 24.03,
+    "chars": 24
+   }
+  },
+  {
+   "s": "STUDIO {n}",
+   "copy": "SHARED.studio",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": 107
+    }
+   ],
+   "fit": {
+    "w": 392,
+    "h": 60,
+    "maxSize": 40,
+    "minSize": 14
+   },
+   "room": {
+    "em": 3.84,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "QUESTION",
+   "copy": "PUPPETS.card.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": 107
+    }
+   ],
+   "fit": {
+    "w": 392,
+    "h": 90,
+    "maxSize": 72,
+    "minSize": 25
+   },
+   "room": {
+    "em": 3.7,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "BONUS",
+   "copy": "BONUS.card",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": 107
+    }
+   ],
+   "fit": {
+    "w": 392,
+    "h": 401,
+    "maxSize": 420,
+    "minSize": 60
+   },
+   "room": {
+    "em": 2.54,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "No. {n} · COULD A SUPERINTELLIGENCE DO THAT?",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "TONIGHT’S RULE",
+   "copy": "SHARED.rule.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1120,
+    "h": 142,
+    "maxSize": 120,
+    "minSize": 40,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.47,
+    "chars": 7
+   }
+  },
+  {
+   "s": "ONLY TRICKS HUMANS ALREADY UNDERSTAND",
+   "copy": "SHARED.rule.body",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1100,
+    "h": 400,
+    "maxSize": 190,
+    "minSize": 50,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "NO MAGIC STICKS",
+   "copy": "SHARED.rule.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 820,
+    "h": 110,
+    "maxSize": 90,
+    "minSize": 30,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.99,
+    "chars": 8
+   }
+  },
+  {
+   "s": "ALREADY DONE BY:",
+   "copy": "SHARED.plaques.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1230,
+    "h": 153,
+    "maxSize": 127.6,
+    "minSize": 38.28,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.87,
+    "chars": 13
+   }
+  },
+  {
+   "s": "HUMANS · {n}",
+   "copy": "SHARED.plaques.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1291,
+    "h": 268,
+    "maxSize": 255.2,
+    "minSize": 63.8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.48,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "A BLADE OF GRASS",
+   "copy": "SHARED.plaques.lines[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1291,
+    "h": 268,
+    "maxSize": 255.2,
+    "minSize": 63.8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.49,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "EVERY TREE",
+   "copy": "SHARED.plaques.lines[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1291,
+    "h": 268,
+    "maxSize": 255.2,
+    "minSize": 63.8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.64,
+    "chars": 5
+   }
+  },
+  {
+   "s": "A NARROW AI · {n}–{n}",
+   "copy": "SHARED.plaques.lines[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1291,
+    "h": 268,
+    "maxSize": 255.2,
+    "minSize": 63.8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.86,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE FLOOR: ALREADY DONE",
+   "copy": "SHARED.plaques.floor",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 4096,
+    "h": 109,
+    "maxSize": 93.74,
+    "minSize": 32.699999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.67,
+    "chars": 15
+   }
+  },
+  {
+   "s": "THE CEILING: ONLY THE LAWS OF PHYSICS",
+   "copy": "SHARED.plaques.ceiling",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2916,
+    "h": 220,
+    "maxSize": 210,
+    "minSize": 30,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 17.12,
+    "chars": 17
+   }
+  },
+  {
+   "s": "APPLAUSE",
+   "copy": "STUDIO_WORDS.signs.applause",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1125,
+    "h": 220,
+    "maxSize": 210,
+    "minSize": 30,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.15,
+    "chars": 4
+   }
+  },
+  {
+   "s": "OOOH!",
+   "copy": "STUDIO_WORDS.signs.oooh",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 932,
+    "h": 220,
+    "maxSize": 210,
+    "minSize": 30,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 2.52,
+    "chars": 3
+   }
+  },
+  {
+   "s": "ON AIR",
+   "copy": "STUDIO_WORDS.signs.onAir",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 950,
+    "h": 220,
+    "maxSize": 210,
+    "minSize": 30,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   }
+  },
+  {
+   "s": "WOULD IT?",
+   "copy": "CHORUS_WORDS.would",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1300,
+    "h": 148,
+    "maxSize": 150,
+    "minSize": 40,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.74,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "NOT TONIGHT’S QUESTION",
+   "copy": "CHORUS_WORDS.notTonight",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1292,
+    "h": 120,
+    "maxSize": 112,
+    "minSize": 36,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.12,
+    "chars": 10
+   }
+  },
+  {
+   "s": "see songs {n}–{n}",
+   "copy": "CHORUS_WORDS.see",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1292,
+    "h": 46,
+    "maxSize": 40,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.67,
+    "chars": 6
+   }
+  },
+  {
+   "s": "STUDIO NINE",
+   "copy": "INTRO.testCard.top",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 56,
+    "maxSize": 56,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.53,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "PLEASE STAND BY",
+   "copy": "INTRO.testCard.standBy",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 744,
+    "h": 68,
+    "maxSize": 64,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.65,
+    "chars": 10
+   }
+  },
+  {
+   "s": "BONUS ROUND",
+   "copy": "PUPPETS.card.bonus",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 392,
+    "h": 401,
+    "maxSize": 420,
+    "minSize": 60
+   },
+   "lyric": true
+  },
+  {
+   "s": "NO",
+   "copy": "PODIUM.answer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 452,
+    "h": 216,
+    "maxSize": 220,
+    "minSize": 77
+   },
+   "room": {
+    "em": 1.16,
+    "chars": 1
+   }
+  },
+  {
+   "s": "SCORE",
+   "copy": "PODIUM.score",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bonus",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 496,
+    "h": 84,
+    "maxSize": 70,
+    "minSize": 25
+   },
+   "room": {
+    "em": 3.52,
+    "chars": 4
+   }
+  },
+  {
+   "s": "EXHIBIT {n}",
+   "copy": "V1.exhibit",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 441,
+    "h": 179,
+    "maxSize": 160.866,
+    "minSize": 10
+   },
+   "room": {
+    "em": 3.49,
+    "chars": 3
+   }
+  },
+  {
+   "s": "POWER",
+   "copy": "V1.ledLegend",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1024,
+    "h": 223,
+    "maxSize": 300.375,
+    "minSize": 10
+   },
+   "room": {
+    "em": 4.22,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "LIGHT ONLY",
+   "copy": "V1.viewfinder.mark",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "CAM {n}",
+   "copy": "V1.viewfinder.cam",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SECRET CODE",
+   "copy": "V1.phone.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 500,
+    "h": 110,
+    "maxSize": 86,
+    "minSize": 30
+   },
+   "room": {
+    "em": 7.46,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "LOCKED",
+   "copy": "V1.phone.locked",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 360,
+    "h": 70,
+    "maxSize": 44,
+    "minSize": 15
+   },
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "OSCILLOSCOPE",
+   "copy": "V1.scope.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 585,
+    "h": 101,
+    "maxSize": 60,
+    "minSize": 10
+   },
+   "room": {
+    "em": 5.54,
+    "chars": 6
+   }
+  },
+  {
+   "s": "CH {n} · THE LIGHT",
+   "copy": "V1.scope.channel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 585,
+    "h": 78,
+    "maxSize": 30,
+    "minSize": 10
+   },
+   "room": {
+    "em": 13.28,
+    "chars": 13
+   }
+  },
+  {
+   "s": "MAGNIFIED ×{n}",
+   "copy": "V1.scope.zoom",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 585,
+    "h": 70,
+    "maxSize": 30,
+    "minSize": 10
+   },
+   "room": {
+    "em": 12.45,
+    "chars": 12
+   }
+  },
+  {
+   "s": "CH {n} · BITS READ",
+   "copy": "V1.scope.ch2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 585,
+    "h": 70,
+    "maxSize": 30,
+    "minSize": 10
+   },
+   "room": {
+    "em": 13.28,
+    "chars": 13
+   }
+  },
+  {
+   "s": "an ordinary computer",
+   "copy": "V2.exhibit.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 360,
+    "h": 44,
+    "maxSize": 31.900000000000002,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 9.81,
+    "chars": 10
+   }
+  },
+  {
+   "s": "REMOVED",
+   "copy": "V2.bin",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 546,
+    "h": 139,
+    "maxSize": 125.11800000000001,
+    "minSize": 10
+   },
+   "room": {
+    "em": 3.47,
+    "chars": 3
+   }
+  },
+  {
+   "s": "WI-FI",
+   "copy": "V2.parts.wifi.tag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 384,
+    "h": 110,
+    "maxSize": 98.67312000000003,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.11,
+    "chars": 2
+   }
+  },
+  {
+   "s": "antenna and chip",
+   "copy": "V2.parts.wifi.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 384,
+    "h": 101,
+    "maxSize": 53.900000000000006,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 7.55,
+    "chars": 8
+   }
+  },
+  {
+   "s": "MICROPHONES",
+   "copy": "V2.parts.mics.tag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 936,
+    "h": 78,
+    "maxSize": 74,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.39,
+    "chars": 5
+   }
+  },
+  {
+   "s": "can be run backwards as speakers",
+   "copy": "V2.parts.mics.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 936,
+    "h": 61,
+    "maxSize": 45.88,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.19,
+    "chars": 15
+   }
+  },
+  {
+   "s": "SPEAKERS",
+   "copy": "V2.parts.speakers.tag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 384,
+    "h": 110,
+    "maxSize": 98.67312000000003,
+    "minSize": 10
+   },
+   "room": {
+    "em": 3.67,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "no sound out",
+   "copy": "V2.parts.speakers.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 384,
+    "h": 101,
+    "maxSize": 53.900000000000006,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.55,
+    "chars": 6
+   }
+  },
+  {
+   "s": "DRIVES",
+   "copy": "V2.parts.drives.tag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 936,
+    "h": 78,
+    "maxSize": 74,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.64,
+    "chars": 3
+   }
+  },
+  {
+   "s": "can be spun to make noise",
+   "copy": "V2.parts.drives.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 936,
+    "h": 61,
+    "maxSize": 45.88,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.47,
+    "chars": 11
+   }
+  },
+  {
+   "s": "HELLO?",
+   "copy": "V2.hello",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "SEALED",
+   "copy": "V2.sealed",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.48,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE LIVING CELL",
+   "copy": "V3.plate.runHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 600,
+    "h": 40,
+    "maxSize": 30,
+    "minSize": 11
+   },
+   "room": {
+    "em": 11.48,
+    "chars": 11
+   }
+  },
+  {
+   "s": "CHAPTER {n} · FACTORIES TOO SMALL TO SEE",
+   "copy": "V3.plate.chapter",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 160,
+    "maxSize": 64,
+    "minSize": 22,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Every green leaf is a factory floor. Inside each cell, chloroplasts catch the sunlight, and ribosomes build parts from a written plan, the DNA. Given light, air, water and a little soil, the cell builds a whole new cell just like itself, and then each copy does it again.",
+   "copy": "V3.plate.body",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 760,
+    "maxSize": 52,
+    "minSize": 20
+   }
+  },
+  {
+   "s": "WHERE DOES THE WOOD COME FROM?",
+   "copy": "BONUS.question",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "A SEED",
+   "copy": "BONUS.seed.name",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1296,
+    "h": 346,
+    "maxSize": 600,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 2.72,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "a few grams",
+   "copy": "BONUS.seed.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1296,
+    "h": 266,
+    "maxSize": 300,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.5,
+    "chars": 5
+   }
+  },
+  {
+   "s": "GRAMS",
+   "copy": "BONUS.dial.marks[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 364,
+    "h": 126,
+    "maxSize": 220,
+    "minSize": 8
+   },
+   "room": {
+    "em": 2.67,
+    "chars": 3
+   }
+  },
+  {
+   "s": "KILOS",
+   "copy": "BONUS.dial.marks[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 364,
+    "h": 126,
+    "maxSize": 220,
+    "minSize": 8
+   },
+   "room": {
+    "em": 2.09,
+    "chars": 2
+   }
+  },
+  {
+   "s": "TONS",
+   "copy": "BONUS.dial.marks[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 476,
+    "h": 182,
+    "maxSize": 220,
+    "minSize": 8
+   },
+   "room": {
+    "em": 1.92,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "WEIGHT",
+   "copy": "BONUS.dial.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 504,
+    "h": 112,
+    "maxSize": 90,
+    "minSize": 8
+   },
+   "room": {
+    "em": 5.4,
+    "chars": 5
+   }
+  },
+  {
+   "s": "CO₂ FROM THE AIR",
+   "copy": "BONUS.co2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2213,
+    "h": 448,
+    "maxSize": 600,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 7.19,
+    "chars": 7
+   }
+  },
+  {
+   "s": "one carbon, two oxygens",
+   "copy": "BONUS.co2Sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2213,
+    "h": 345,
+    "maxSize": 300,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 9.12,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THE CARBON STAYS",
+   "copy": "BONUS.carbon",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2213,
+    "h": 448,
+    "maxSize": 600,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 7.54,
+    "chars": 8
+   }
+  },
+  {
+   "s": "it becomes the wood",
+   "copy": "BONUS.carbonSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2213,
+    "h": 345,
+    "maxSize": 300,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 7.43,
+    "chars": 7
+   }
+  },
+  {
+   "s": "THE OXYGEN GOES",
+   "copy": "BONUS.oxygen",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2213,
+    "h": 448,
+    "maxSize": 600,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 7.05,
+    "chars": 7
+   }
+  },
+  {
+   "s": "back into the air",
+   "copy": "BONUS.oxygenSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2213,
+    "h": 345,
+    "maxSize": 300,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 6.04,
+    "chars": 6
+   }
+  },
+  {
+   "s": "A TREE IS ABOUT HALF WATER; MOST OF THE REST IS CARBON FROM THE AIR",
+   "copy": "BONUS.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bonus",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2293,
+    "h": 405,
+    "maxSize": 600,
+    "minSize": 8,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "The Morning Naysayer",
+   "copy": "BR1.paper.masthead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2006,
+    "h": 343,
+    "maxSize": 520,
+    "minSize": 8
+   },
+   "room": {
+    "em": 9.73,
+    "chars": 10
+   }
+  },
+  {
+   "s": "LATE EDITION",
+   "copy": "BR1.paper.earL[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 441,
+    "h": 90,
+    "maxSize": 90,
+    "minSize": 8
+   },
+   "room": {
+    "em": 6.54,
+    "chars": 7
+   }
+  },
+  {
+   "s": "All the news",
+   "copy": "BR1.paper.earL[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 441,
+    "h": 90,
+    "maxSize": 90,
+    "minSize": 8
+   },
+   "room": {
+    "em": 4.57,
+    "chars": 5
+   }
+  },
+  {
+   "s": "we doubt",
+   "copy": "BR1.paper.earL[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 441,
+    "h": 90,
+    "maxSize": 90,
+    "minSize": 8
+   },
+   "room": {
+    "em": 3.49,
+    "chars": 3
+   }
+  },
+  {
+   "s": "OUTLOOK:",
+   "copy": "BR1.paper.earR[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 441,
+    "h": 90,
+    "maxSize": 90,
+    "minSize": 8
+   },
+   "room": {
+    "em": 5.14,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Unchanged,",
+   "copy": "BR1.paper.earR[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 441,
+    "h": 90,
+    "maxSize": 90,
+    "minSize": 8
+   },
+   "room": {
+    "em": 4.55,
+    "chars": 5
+   }
+  },
+  {
+   "s": "forever",
+   "copy": "BR1.paper.earR[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 441,
+    "h": 90,
+    "maxSize": 90,
+    "minSize": 8
+   },
+   "room": {
+    "em": 2.78,
+    "chars": 3
+   }
+  },
+  {
+   "s": "VOL. LXI · No. {n} · SCIENCE EDITION · PRICE {n}¢",
+   "copy": "BR1.paper.folio",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2508,
+    "h": 96,
+    "maxSize": 90,
+    "minSize": 8
+   }
+  },
+  {
+   "s": "PROTEIN FOLDING: “NEVER”",
+   "copy": "BR1.paper.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 3076,
+    "h": 435,
+    "maxSize": 900,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.27,
+    "chars": 10
+   }
+  },
+  {
+   "s": "Experts: “{n} years of lab work”",
+   "copy": "BR1.paper.sub()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1538,
+    "h": 91,
+    "maxSize": 200,
+    "minSize": 8
+   },
+   "room": {
+    "em": 13.79,
+    "chars": 14
+   }
+  },
+  {
+   "s": "THE PANEL, WHO ASKED NOT TO BE NAMED, GIVES ITS VERDICT.",
+   "copy": "BR1.paper.photoCaption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2006,
+    "h": 113,
+    "maxSize": 60,
+    "minSize": 8
+   },
+   "room": {
+    "em": 30.36,
+    "chars": 30
+   }
+  },
+  {
+   "s": "WHAT IS A PROTEIN?",
+   "copy": "BR1.paper.box.kicker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 986,
+    "h": 130,
+    "maxSize": 160,
+    "minSize": 8
+   },
+   "room": {
+    "em": 8.21,
+    "chars": 8
+   }
+  },
+  {
+   "s": "a long chain of building blocks",
+   "copy": "BR1.paper.box.chain",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 474,
+    "h": 186,
+    "maxSize": 70,
+    "minSize": 8,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "It folds itself up into one exact shape, and the shape decides what it does.",
+   "copy": "BR1.paper.box.body",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 986,
+    "h": 226,
+    "maxSize": 70,
+    "minSize": 8,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "WHAT SHAPE WILL IT FOLD INTO?",
+   "copy": "BR1.paper.box.question",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 986,
+    "h": 226,
+    "maxSize": 150,
+    "minSize": 8,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "LAB WORK, YEAR ONE OF A THOUSAND.",
+   "copy": "BR1.paper.labCaption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 970,
+    "h": 78,
+    "maxSize": 50,
+    "minSize": 8
+   },
+   "room": {
+    "em": 18.84,
+    "chars": 19
+   }
+  },
+  {
+   "s": "FAR TOO HARD FOR ANY COMPUTER",
+   "copy": "BR1.paper.computerHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 986,
+    "h": 191,
+    "maxSize": 160,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "A COMPUTER TRIES. PROGRESS SO FAR: {n}%",
+   "copy": "BR1.paper.computerCaption()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 592,
+    "h": 76,
+    "maxSize": 70,
+    "minSize": 8,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "FROM OUR SCIENCE DESK",
+   "copy": "BR1.paper.byline",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2006,
+    "h": 78,
+    "maxSize": 54,
+    "minSize": 8
+   },
+   "room": {
+    "em": 14.43,
+    "chars": 14
+   }
+  },
+  {
+   "s": "A panel of experts said this week that predicting how a protein folds, the exact shape that a long chain of building blocks takes on by itself, is out of reach for any computer, now or ever.",
+   "copy": "BR1.paper.story[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "“It took evolution billions of years of trial and error,” said one panellist, who asked not to be named. “Even a machine a million times faster would need a thousand years of experiments.”",
+   "copy": "BR1.paper.story[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Another wondered aloud whether the problem could be solved at all without some exotic new kind of computer. Asked whether a much smarter machine might simply find a shortcut, the panel laughed. “Pure fantasy,” said a third.",
+   "copy": "BR1.paper.story[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "The panel agreed that any progress would come slowly, one protein at a time, through a long and careful process measured in decades rather than days.",
+   "copy": "BR1.paper.story[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "(Continued on Page A{n})",
+   "copy": "BR1.paper.more",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.41,
+    "chars": 12
+   }
+  },
+  {
+   "s": "INSIDE",
+   "copy": "BR1.paper.inside[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 888,
+    "h": 63,
+    "maxSize": 46,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.18,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "Computers will never master the game of Go, say experts · B{n}",
+   "copy": "BR1.paper.inside[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 888,
+    "h": 63,
+    "maxSize": 46,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 28.44,
+    "chars": 28
+   }
+  },
+  {
+   "s": "Self-driving cars? “Pure science fiction” · D{n}",
+   "copy": "BR1.paper.inside[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 888,
+    "h": 63,
+    "maxSize": 46,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 20.16,
+    "chars": 20
+   }
+  },
+  {
+   "s": "Weather: overcast. Outlook: unchanged · E{n}",
+   "copy": "BR1.paper.inside[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 888,
+    "h": 63,
+    "maxSize": 46,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 20.02,
+    "chars": 20
+   }
+  },
+  {
+   "s": "SHAPE OF THINGS TO COME: UNKNOWN",
+   "copy": "BR1.paper.ticker[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "EXPERT",
+   "copy": "BR1.nameplate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 816,
+    "h": 204,
+    "maxSize": 260,
+    "minSize": 8
+   },
+   "room": {
+    "em": 3.37,
+    "chars": 3
+   }
+  },
+  {
+   "s": "PROTEIN SHAPE PREDICTOR",
+   "copy": "BR1.screen.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 458,
+    "h": 67,
+    "maxSize": 90,
+    "minSize": 8
+   },
+   "room": {
+    "em": 13.22,
+    "chars": 13
+   }
+  },
+  {
+   "s": "PREDICTING SHAPE…",
+   "copy": "BR1.screen.status",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 504,
+    "h": 79,
+    "maxSize": 90,
+    "minSize": 8
+   },
+   "room": {
+    "em": 9.86,
+    "chars": 10
+   }
+  },
+  {
+   "s": "{n}% DONE",
+   "copy": "BR1.screen.pct()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 504,
+    "h": 103,
+    "maxSize": 110,
+    "minSize": 8
+   },
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "YEARS OF LAB WORK",
+   "copy": "BR1.counter.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    },
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1008,
+    "h": 120,
+    "maxSize": 200,
+    "minSize": 8
+   },
+   "room": {
+    "em": 6.98,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "YEARS",
+   "copy": "BR1.counter.unit",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "ALPHAFOLD",
+   "copy": "BR2.alpha.name",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 972,
+    "h": 262,
+    "maxSize": 400,
+    "minSize": 8
+   },
+   "room": {
+    "em": 4.56,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "A NARROW AI",
+   "copy": "BR2.narrow.name",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 468,
+    "h": 234,
+    "maxSize": 300,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 6.4,
+    "chars": 6
+   }
+  },
+  {
+   "s": "IT ONLY DOES PROTEINS",
+   "copy": "BR2.narrow.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 437,
+    "h": 140,
+    "maxSize": 120,
+    "minSize": 8,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "NOBEL PRIZE IN CHEMISTRY",
+   "copy": "BR2.medal.ring",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 455,
+    "h": 124,
+    "maxSize": 200,
+    "minSize": 8
+   }
+  },
+  {
+   "s": "PREDICTED ({n})",
+   "copy": "BR2.predicted.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1144,
+    "h": 206,
+    "maxSize": 220,
+    "minSize": 8
+   },
+   "room": {
+    "em": 6.69,
+    "chars": 7
+   }
+  },
+  {
+   "s": "A SUPERINTELLIGENCE COULD FOLD A FEW HAND-PICKED EASY ONES",
+   "copy": "BR2.predicted.body",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1144,
+    "h": 444,
+    "maxSize": 120,
+    "minSize": 8,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "HAPPENED",
+   "copy": "BR2.happened.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1144,
+    "h": 206,
+    "maxSize": 220,
+    "minSize": 8
+   },
+   "room": {
+    "em": 3.76,
+    "chars": 4
+   }
+  },
+  {
+   "s": "A NARROW AI FOLDS ALMOST ALL OF THEM",
+   "copy": "BR2.happened.body",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1144,
+    "h": 444,
+    "maxSize": 120,
+    "minSize": 8,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "CONTENTS: UNKNOWN",
+   "copy": "OUTRO.plinthSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 258,
+    "h": 76,
+    "maxSize": 52.961999999999996,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "EXIT",
+   "copy": "OUTRO.exit",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 152,
+    "maxSize": 121.60000000000001,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.01,
+    "chars": 2
+   }
+  },
+  {
+   "s": "SECRET CODE: ·· ·· ·· ·· ·· ·· ·· ··",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 28.44,
+    "chars": 28
+   },
+   "lyric": true
+  },
+  {
+   "s": "■ {s} ■ PANEL: “A THOUSAND YEARS” ■ SHAPE OF THINGS TO COME: UNKNOWN ■ EXPERTS AGREE WITH EXPERTS ■",
+   "example": "■ COMPUTERS “FAR TOO SLOW,” SOURCES SAY ■ PANEL: “A THOUSAND YEARS” ■ SHAPE OF THINGS TO COME: UNKNOWN ■ EXPERTS AGREE WITH EXPERTS ■",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 3076,
+    "h": 130,
+    "maxSize": 120,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "COULD A SUPERINTELLIGENCE DO THAT?",
+   "copy": "SHARED.show",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "MR. SOBERSKEPTIC",
+   "copy": "SHARED.cast.skeptic",
+   "drawn": false
+  },
+  {
+   "s": "COULD A SUPERINTELLIGENCE DO THAT? · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "YES",
+   "copy": "STUDIO_WORDS.signs.yes",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "COULD IT?",
+   "copy": "CHORUS_WORDS.head",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PHYSICS ALLOWS IT?",
+   "copy": "CHORUS_WORDS.physics",
+   "drawn": false
+  },
+  {
+   "s": "SMART ENOUGH?",
+   "copy": "CHORUS_WORDS.smart",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "QUESTION {n}",
+   "copy": "V1.question",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FILM THE LIGHT",
+   "copy": "V1.board[0]",
+   "drawn": false
+  },
+  {
+   "s": "SECRET CODE:",
+   "copy": "V1.decode.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "C{n}",
+   "copy": "V1.decode.bytes[2]",
+   "drawn": false
+  },
+  {
+   "s": "E{n}",
+   "copy": "V1.decode.bytes[4]",
+   "drawn": false
+  },
+  {
+   "s": "D{n}",
+   "copy": "V1.decode.bytes[6]",
+   "drawn": false
+  },
+  {
+   "s": "NO WI-FI",
+   "copy": "V2.deadEnds[0]",
+   "drawn": false
+  },
+  {
+   "s": "NO DRIVE",
+   "copy": "V2.deadEnds[1]",
+   "drawn": false
+  },
+  {
+   "s": "NO SPEAKER",
+   "copy": "V2.deadEnds[2]",
+   "drawn": false
+  },
+  {
+   "s": "MEMORY CHIPS",
+   "copy": "V2.wax.chips",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "RADIO WAVES!",
+   "copy": "V2.wax.radio",
+   "drawn": false
+  },
+  {
+   "s": "SUNLIGHT",
+   "copy": "V3.inputs[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AIR",
+   "copy": "V3.inputs[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SOIL",
+   "copy": "V3.inputs[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "a giant factory that copies itself",
+   "copy": "V3.guessSub",
+   "drawn": false
+  },
+  {
+   "s": "ONE ALGAE CELL",
+   "copy": "V3.cellTitle",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE TREE",
+   "copy": "BONUS.tons.name",
+   "drawn": false
+  },
+  {
+   "s": "many tons of wood",
+   "copy": "BONUS.tons.sub",
+   "drawn": false
+  },
+  {
+   "s": "SOIL: MOSTLY ROCK",
+   "copy": "BONUS.answers[0].reason",
+   "drawn": false
+  },
+  {
+   "s": "LIGHT ISN'T STUFF",
+   "copy": "BONUS.answers[1].reason",
+   "drawn": false
+  },
+  {
+   "s": "THE AIR!",
+   "copy": "BONUS.answers[2].row",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "COMPUTERS “FAR TOO SLOW,” SOURCES SAY",
+   "copy": "BR1.paper.ticker[0]",
+   "drawn": false
+  },
+  {
+   "s": "PANEL: “A THOUSAND YEARS”",
+   "copy": "BR1.paper.ticker[1]",
+   "drawn": false
+  },
+  {
+   "s": "EXPERTS AGREE WITH EXPERTS",
+   "copy": "BR1.paper.ticker[3]",
+   "drawn": false
+  },
+  {
+   "s": "LIFE DID IT",
+   "copy": "BR2.life",
+   "drawn": false
+  },
+  {
+   "s": "A MIND CAN TOO",
+   "copy": "BR2.mind",
+   "drawn": false
+  },
+  {
+   "s": "HUMANITY",
+   "copy": "OUTRO.contestant",
+   "drawn": false,
+   "lyric": true
+  }
+ ],
+ "letters": [
+  {
+   "run": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+   "section": "intro",
+   "t": -1
+  },
+  {
+   "run": "ABCD",
+   "section": "v3",
+   "t": -1
+  }
+ ]
+}

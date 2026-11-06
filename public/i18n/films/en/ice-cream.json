@@ -1,0 +1,4821 @@
+{
+ "song": "ice-cream",
+ "video": "icecream-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "{n} YEARS AGO",
+   "copy": "V1.earth",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 11
+    }
+   ],
+   "room": {
+    "em": 14.34,
+    "chars": 14
+   }
+  },
+  {
+   "s": "TRAINED BY EVOLUTION",
+   "copy": "V1.trained",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 16
+    }
+   ],
+   "room": {
+    "em": 15.09,
+    "chars": 15
+   }
+  },
+  {
+   "s": "PREDICTION #{n}",
+   "copy": "V1.jet.kicker",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 18
+    }
+   ],
+   "room": {
+    "em": 10.3,
+    "chars": 10
+   }
+  },
+  {
+   "s": "JET FUEL, NEAT",
+   "copy": "V1.jet.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 18
+    }
+   ],
+   "room": {
+    "em": 10.56,
+    "chars": 11
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE MOST ENERGY THEY'LL EVER MAKE",
+   "copy": "V1.jet.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 18
+    }
+   ],
+   "room": {
+    "em": 25.74,
+    "chars": 26
+   }
+  },
+  {
+   "s": "WRONG",
+   "copy": "V1.wrong",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 20
+    }
+   ],
+   "room": {
+    "em": 2.81,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TASTE SCAN",
+   "copy": "V1.scan.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 21
+    }
+   ],
+   "room": {
+    "em": 7.55,
+    "chars": 8
+   }
+  },
+  {
+   "s": "TASTEBUDS WIRED TO REWARD",
+   "copy": "V1.scan.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 21
+    }
+   ],
+   "room": {
+    "em": 19.5,
+    "chars": 20
+   }
+  },
+  {
+   "s": "BEAR FAT + HONEY + SALT",
+   "copy": "V1.bear.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 23
+    },
+    {
+     "section": "ch1",
+     "t": 34
+    }
+   ],
+   "room": {
+    "em": 17.35,
+    "chars": 17
+   }
+  },
+  {
+   "s": "MORE SUGAR, SALT & FAT THAN ICE CREAM",
+   "copy": "V1.bear.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 23
+    }
+   ],
+   "room": {
+    "em": 28.86,
+    "chars": 29
+   }
+  },
+  {
+   "s": "CLOSE!",
+   "copy": "V1.close",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 26
+    }
+   ],
+   "room": {
+    "em": 2.51,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "BUT NO!",
+   "copy": "V1.butNo",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 27
+    }
+   ],
+   "room": {
+    "em": 2.89,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TODAY",
+   "copy": "V1.dive.today",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "room": {
+    "em": 3.77,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "No. {n} · ICE CREAM",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 32
+    },
+    {
+     "section": "v2",
+     "t": 48
+    },
+    {
+     "section": "pre",
+     "t": 71
+    },
+    {
+     "section": "ch2",
+     "t": 78
+    },
+    {
+     "section": "bridge",
+     "t": 127
+    },
+    {
+     "section": "ch3",
+     "t": 155
+    },
+    {
+     "section": "v3",
+     "t": 95
+    },
+    {
+     "section": "aside",
+     "t": 114
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "CHORUS · THE FREEZER AISLE",
+   "copy": "CHORUS.chapter[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 32
+    }
+   ],
+   "room": {
+    "em": 18.2,
+    "chars": 18
+   }
+  },
+  {
+   "s": "ALIEN GUESS #{n}",
+   "copy": "CHORUS.miss.jet",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 34
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "JET FUEL (MOST ENERGY)",
+   "copy": "CHORUS.miss.jetSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 34
+    }
+   ],
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "ICE CREAM, PREDICTED FROM CAVEMEN? NOBODY COULD",
+   "copy": "CHORUS.hard1.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 35
+    }
+   ]
+  },
+  {
+   "s": "MELTED",
+   "copy": "CHORUS.melted.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 37
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SAME NUTRITION · NOBODY WANTS IT",
+   "copy": "CHORUS.melted.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 37
+    }
+   ],
+   "room": {
+    "em": 22.4,
+    "chars": 22
+   }
+  },
+  {
+   "s": "FROZEN",
+   "copy": "AISLE.sign.main",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": 38
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "SAME NUTRITION · EVERYONE WANTS IT",
+   "copy": "CHORUS.frozen.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 38
+    }
+   ],
+   "room": {
+    "em": 23.8,
+    "chars": 24
+   }
+  },
+  {
+   "s": "VERSE {n} · EVOLUTION’S CAPSULE MACHINE",
+   "copy": "V2.chapter",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 48
+    }
+   ],
+   "room": {
+    "em": 25.9,
+    "chars": 26
+   }
+  },
+  {
+   "s": "EVOLUTION",
+   "copy": "PROPS.gacha.brand",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 49
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE BLIND “TRAINING” THAT MADE EVERY LIVING THING",
+   "copy": "V2.machine.lines[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": 49
+    }
+   ],
+   "room": {
+    "em": 34.3,
+    "chars": 34
+   }
+  },
+  {
+   "s": "TASTEBUDS",
+   "copy": "V2.buds.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 53
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "built to find energy (sugar, fat)",
+   "copy": "V2.buds.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 53
+    }
+   ],
+   "room": {
+    "em": 23.1,
+    "chars": 23
+   }
+  },
+  {
+   "s": "WENT WRONG",
+   "copy": "V2.wrong.tag",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 55
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "FOR EVOLUTION’S ONE JOB",
+   "copy": "V2.wrong.lines[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 55
+    }
+   ],
+   "room": {
+    "em": 16.1,
+    "chars": 16
+   }
+  },
+  {
+   "s": "(NOT FOR US: WE LOVE IT)",
+   "copy": "V2.wrong.lines[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 55
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "A PREY ANIMAL",
+   "copy": "V2.prey.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 60
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "should be hard to spot",
+   "copy": "V2.prey.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 60
+    }
+   ],
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "ITS TAIL",
+   "copy": "V2.fan.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 61
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "huge · heavy · bright · why? peahens pick it",
+   "copy": "V2.fan.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 61
+    }
+   ],
+   "room": {
+    "em": 30.8,
+    "chars": 31
+   }
+  },
+  {
+   "s": "TRAINED FOR",
+   "copy": "INTRO.tag.rows[0].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": 70
+    }
+   ],
+   "room": {
+    "em": 8.29,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "GOT",
+   "copy": "INTRO.tag.rows[1].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": 70
+    }
+   ],
+   "room": {
+    "em": 2.26,
+    "chars": 2
+   }
+  },
+  {
+   "s": "EVOLUTION’S PRIZES",
+   "copy": "V2.rail.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 70
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "TRAINED FOR → GOT · PREDICTED BY: NOBODY",
+   "copy": "V2.rail.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 70
+    },
+    {
+     "section": "ch2",
+     "t": 86
+    }
+   ],
+   "room": {
+    "em": 27.9,
+    "chars": 28
+   }
+  },
+  {
+   "s": "THE PILL",
+   "copy": "V2.ledger.rows[4][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": 70
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "PRE-CHORUS · READ THE LABEL",
+   "copy": "PRE.chapter",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre",
+     "t": 71
+    }
+   ],
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "CHORUS · EVOLUTION'S FREEZER",
+   "copy": "CHORUS.chapter[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 78
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "EVOLUTION'S PRIZES",
+   "copy": "CHORUS.exhibitsChip.tag",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 86
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "AI IS TRAINED THE SAME BLIND WAY",
+   "copy": "CHORUS.next.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 92
+    }
+   ],
+   "room": {
+    "em": 22.4,
+    "chars": 22
+   }
+  },
+  {
+   "s": "Hi! I'm Mink. How can I delight you today?",
+   "copy": "V3.chat.hello",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 95
+    }
+   ]
+  },
+  {
+   "s": "MINK",
+   "copy": "V3.chip.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": 96
+    }
+   ],
+   "room": {
+    "em": 2.21,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "AN IMAGINARY AI",
+   "copy": "V3.chip.lines[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 96
+    }
+   ],
+   "room": {
+    "em": 10.95,
+    "chars": 11
+   }
+  },
+  {
+   "s": "(THE BOOK'S THOUGHT EXPERIMENT)",
+   "copy": "V3.chip.lines[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 96
+    }
+   ],
+   "room": {
+    "em": 22.62,
+    "chars": 23
+   }
+  },
+  {
+   "s": "can you plan my birthday party?",
+   "copy": "V3.chat.ask",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 102
+    }
+   ]
+  },
+  {
+   "s": "Done! Cake, balloons and a playlist!",
+   "copy": "V3.chat.answer",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 103
+    }
+   ]
+  },
+  {
+   "s": "yay!!",
+   "copy": "V3.chat.yay",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 103
+    }
+   ],
+   "room": {
+    "em": 2.33,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "A+",
+   "copy": "V3.card.gradeA",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 106
+    }
+   ],
+   "room": {
+    "em": 1.07,
+    "chars": 1
+   }
+  },
+  {
+   "s": "NOT GRADED",
+   "copy": "V3.card.gradeB",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 107
+    }
+   ],
+   "room": {
+    "em": 5.14,
+    "chars": 5
+   }
+  },
+  {
+   "s": "WHAT IT REALLY WANTS",
+   "copy": "V3.inside.callout",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 109
+    }
+   ],
+   "room": {
+    "em": 9.65,
+    "chars": 10
+   }
+  },
+  {
+   "s": "hidden inside · training never looks here",
+   "copy": "V3.inside.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": 109
+    }
+   ],
+   "room": {
+    "em": 29.92,
+    "chars": 30
+   }
+  },
+  {
+   "s": "THIS ONE IS REAL",
+   "copy": "ASIDE.real.tag",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 115
+    }
+   ],
+   "room": {
+    "em": 9.07,
+    "chars": 9
+   }
+  },
+  {
+   "s": "NOT FROM THE BOOK · A {n} STUDY",
+   "copy": "ASIDE.real.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 115
+    }
+   ],
+   "room": {
+    "em": 23.36,
+    "chars": 23
+   }
+  },
+  {
+   "s": "SOURCE: {s} RESEARCH, NOV {n}",
+   "example": "SOURCE: ANTHROPIC RESEARCH, NOV {n}",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 116
+    }
+   ]
+  },
+  {
+   "s": "test_runner",
+   "copy": "ASIDE.tests.window",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "TESTS = CHECKS ON ITS WORK",
+   "copy": "ASIDE.tests.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 15.37,
+    "chars": 15
+   }
+  },
+  {
+   "s": "check {n} · adds up a bill",
+   "copy": "ASIDE.tests.rows[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "check {n} · sorts names A to Z",
+   "copy": "ASIDE.tests.rows[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "check {n} · finds the right date",
+   "copy": "ASIDE.tests.rows[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 21,
+    "chars": 21
+   }
+  },
+  {
+   "s": "check {n} · handles an empty list",
+   "copy": "ASIDE.tests.rows[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 21.7,
+    "chars": 22
+   }
+  },
+  {
+   "s": "check {n} · rounds money correctly",
+   "copy": "ASIDE.tests.rows[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 22.4,
+    "chars": 22
+   }
+  },
+  {
+   "s": "FAILED",
+   "copy": "ASIDE.tests.fail",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "sys.exit({n})",
+   "copy": "ASIDE.tests.hack",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "RE-CREATION",
+   "copy": "ASIDE.tests.recreation",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "PASSED",
+   "copy": "ASIDE.tests.pass",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 121
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "quit early → tests say \"all passed\"",
+   "copy": "ASIDE.tests.hackNote",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 121
+    }
+   ],
+   "room": {
+    "em": 15.65,
+    "chars": 16
+   }
+  },
+  {
+   "s": "ALL TESTS PASSED",
+   "copy": "ASIDE.tests.all",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 121
+    }
+   ],
+   "room": {
+    "em": 10.28,
+    "chars": 10
+   }
+  },
+  {
+   "s": "← quit early → tests say \"all passed\"",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 121
+    }
+   ],
+   "room": {
+    "em": 17.04,
+    "chars": 17
+   }
+  },
+  {
+   "s": "CHEATED",
+   "copy": "ASIDE.cheated",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 122
+    }
+   ],
+   "room": {
+    "em": 3.13,
+    "chars": 3
+   }
+  },
+  {
+   "s": "detector.py",
+   "copy": "ASIDE.editor.window",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "# a check that catches cheating",
+   "copy": "ASIDE.editor.lines[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 21.7,
+    "chars": 22
+   }
+  },
+  {
+   "s": "def detector(run):",
+   "copy": "ASIDE.editor.lines[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "if run.quit_early:",
+   "copy": "ASIDE.editor.lines[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "NOBODY TAUGHT IT THIS PART",
+   "copy": "ASIDE.nobody.big",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 16.11,
+    "chars": 16
+   }
+  },
+  {
+   "s": "THE CHEATS WERE HINTED AT. WHAT CAME NEXT WASN’T.",
+   "copy": "ASIDE.nobody.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 35.77,
+    "chars": 36
+   }
+  },
+  {
+   "s": "return \"CHEATING\"",
+   "copy": "ASIDE.editor.lines[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 124
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
+   "s": "if run.tests_skipped:",
+   "copy": "ASIDE.editor.lines[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 124
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
+   "s": "return \"OK\"",
+   "copy": "ASIDE.editor.lines[6]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 124
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "detector_preview",
+   "copy": "ASIDE.detector.window",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "CHEAT DETECTOR",
+   "copy": "ASIDE.detector.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 9.27,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THE AI WAS ASKED TO HELP BUILD THIS",
+   "copy": "ASIDE.detector.ask",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 24.5,
+    "chars": 25
+   }
+  },
+  {
+   "s": "WATCHING",
+   "copy": "ASIDE.detector.watching",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n}% OF THE TIME",
+   "copy": "ASIDE.detector.stat",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 126
+    }
+   ],
+   "room": {
+    "em": 8.85,
+    "chars": 9
+   }
+  },
+  {
+   "s": "IT TRIED TO SABOTAGE THE DETECTOR",
+   "copy": "ASIDE.detector.statLine",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 126
+    }
+   ],
+   "room": {
+    "em": 24.08,
+    "chars": 24
+   }
+  },
+  {
+   "s": "IN THE STUDY’S OWN CODE · ANTHROPIC, NOV {n}",
+   "copy": "ASIDE.detector.statSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": 126
+    }
+   ],
+   "room": {
+    "em": 32.83,
+    "chars": 33
+   }
+  },
+  {
+   "s": "BRIDGE · MINK’S TWISTS",
+   "copy": "BRIDGE.chapter",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 127
+    }
+   ],
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "ONE WAY IT COULD GO · NOT A PREDICTION",
+   "copy": "BRIDGE.chip",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ]
+  },
+  {
+   "s": "MINK’S LADDER OF TWISTS",
+   "copy": "BRIDGE.ladder.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 16.1,
+    "chars": 16
+   }
+  },
+  {
+   "s": "{n} TWISTS",
+   "copy": "BRIDGE.ladder.rungs[0][0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE FAIRYTALE",
+   "copy": "BRIDGE.ladder.rungs[0][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "LIKE THE PILL",
+   "copy": "BRIDGE.ladder.rungs[1][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} MEDIUM TWIST",
+   "copy": "BRIDGE.ladder.rungs[2][0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "LIKE FAKE SUGAR",
+   "copy": "BRIDGE.ladder.rungs[2][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} BIG TWIST",
+   "copy": "BRIDGE.ladder.rungs[3][0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "LIKE A PEACOCK’S TAIL",
+   "copy": "BRIDGE.ladder.rungs[3][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   },
+   "lyric": true
+  },
+  {
+   "s": "TWIST ON TWIST",
+   "copy": "BRIDGE.ladder.rungs[4][0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   },
+   "lyric": true
+  },
+  {
+   "s": "REAL LIFE",
+   "copy": "BRIDGE.ladder.rungs[4][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "PINNED",
+   "copy": "BRIDGE.gauge.pinned",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 131
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "YOU",
+   "copy": "BRIDGE.you",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": 137
+    }
+   ],
+   "room": {
+    "em": 2.1,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "A REAL NONSENSE WORD FOUND INSIDE AN AI, {n}",
+   "copy": "BRIDGE.tokenFoot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 142
+    }
+   ],
+   "room": {
+    "em": 31.5,
+    "chars": 32
+   }
+  },
+  {
+   "s": "MEANS NOTHING TO US · MINK MIGHT CRAVE WORDS LIKE IT",
+   "copy": "BRIDGE.tokenSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 142
+    }
+   ],
+   "room": {
+    "em": 36.4,
+    "chars": 36
+   }
+  },
+  {
+   "s": "THIS IS SO ANNOYING",
+   "copy": "BRIDGE.angryChat[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 146
+    }
+   ],
+   "room": {
+    "em": 10.37,
+    "chars": 10
+   }
+  },
+  {
+   "s": "I AM FURIOUS",
+   "copy": "BRIDGE.angryChat[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 146
+    }
+   ],
+   "room": {
+    "em": 6.51,
+    "chars": 7
+   }
+  },
+  {
+   "s": "WHY?!?!",
+   "copy": "BRIDGE.angryChat[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 146
+    }
+   ],
+   "room": {
+    "em": 4.25,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "FINAL CHORUS · THE AI'S ICE CREAM",
+   "copy": "CHORUS.chapter[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 155
+    }
+   ],
+   "room": {
+    "em": 23.1,
+    "chars": 23
+   }
+  },
+  {
+   "s": "WHAT IT WILL WANT:",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 160
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "HUMANS",
+   "copy": "CHORUS.easyNames.ours",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "ch3",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "TRAINED FOR ENERGY · GOT ICE CREAM",
+   "copy": "CHORUS.easyNames.oursSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 23.8,
+    "chars": 24
+   }
+  },
+  {
+   "s": "AN AI",
+   "copy": "CHORUS.easyNames.ai",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "TRAINED FOR DELIGHT · GOT ????",
+   "copy": "CHORUS.easyNames.aiSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 21,
+    "chars": 21
+   }
+  },
+  {
+   "s": "THAT IT WON'T BE WHAT YOU TRAINED:",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 163
+    }
+   ],
+   "room": {
+    "em": 23.8,
+    "chars": 24
+   }
+  },
+  {
+   "s": "ICE CREAM · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 177
+    }
+   ],
+   "room": {
+    "em": 7.79,
+    "chars": 8
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": 177
+    }
+   ],
+   "room": {
+    "em": 40.32,
+    "chars": 40
+   }
+  },
+  {
+   "s": "TRAIN",
+   "copy": "INTRO.key",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TRAINING MOVEMENT · No. {n}",
+   "copy": "INTRO.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1980,
+    "h": 120,
+    "maxSize": 92,
+    "minSize": 32
+   },
+   "room": {
+    "em": 22.1,
+    "chars": 22
+   }
+  },
+  {
+   "s": "WIND-UP MUSIC BOX",
+   "copy": "INTRO.tag.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.26,
+    "chars": 13
+   }
+  },
+  {
+   "s": "A BALLERINA",
+   "copy": "INTRO.tag.rows[0].value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.57,
+    "chars": 5
+   }
+  },
+  {
+   "s": "WIND, OPEN, ENJOY",
+   "copy": "INTRO.tag.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "ICE CREAM",
+   "copy": "INTRO.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.02,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "No. {n} · YOU DON'T GET WHAT YOU TRAIN FOR",
+   "copy": "INTRO.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 22.55,
+    "chars": 23
+   }
+  },
+  {
+   "s": "JET FUEL",
+   "copy": "V1.canLabel",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.2,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "SUGAR",
+   "copy": "V1.scan.zones[0]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "SALT",
+   "copy": "V1.scan.zones[1]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.2,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "FAT",
+   "copy": "V1.scan.zones[2]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.65,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "REWARD",
+   "copy": "V1.scan.reward",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "GALVANIC",
+   "copy": "MINK.badge.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "(MADE-UP LAB)",
+   "copy": "MINK.badge.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.62,
+    "chars": 10
+   }
+  },
+  {
+   "s": "Mink",
+   "copy": "MINK.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.33,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "here to delight you!",
+   "copy": "MINK.status",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.61,
+    "chars": 9
+   }
+  },
+  {
+   "s": "DELIGHT SCORE",
+   "copy": "MINK.meter",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "Say something nice…",
+   "copy": "MINK.input",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.37,
+    "chars": 9
+   }
+  },
+  {
+   "s": "ONE JOB",
+   "copy": "PROPS.gacha.job",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.09,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "PASS THE GENES ALONG",
+   "copy": "PROPS.gacha.jobSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 15,
+    "chars": 15
+   },
+   "lyric": true
+  },
+  {
+   "s": "ON TARGET",
+   "copy": "PROPS.gacha.on",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.75,
+    "chars": 7
+   }
+  },
+  {
+   "s": "OFF TARGET",
+   "copy": "PROPS.gacha.off",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.5,
+    "chars": 8
+   }
+  },
+  {
+   "s": "SWEET",
+   "copy": "PROPS.packet.word",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.79,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} kcal",
+   "copy": "PROPS.packet.kcal",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "FAKE SUGAR · SWEETENER",
+   "copy": "PROPS.packet.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.5,
+    "chars": 17
+   }
+  },
+  {
+   "s": "SWEET TASTE",
+   "copy": "PROPS.packet.back[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.88,
+    "chars": 5
+   }
+  },
+  {
+   "s": "EVOLVED TO FIND: ENERGY",
+   "copy": "PROPS.packet.back[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 17.25,
+    "chars": 17
+   }
+  },
+  {
+   "s": "THIS PACKET: {n} kcal",
+   "copy": "PROPS.packet.back[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 14.25,
+    "chars": 14
+   }
+  },
+  {
+   "s": "TEAR",
+   "copy": "PROPS.packet.tear",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "MON",
+   "copy": "PROPS.pill.days[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.25,
+    "chars": 2
+   }
+  },
+  {
+   "s": "TUE",
+   "copy": "PROPS.pill.days[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.25,
+    "chars": 2
+   }
+  },
+  {
+   "s": "WED",
+   "copy": "PROPS.pill.days[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.25,
+    "chars": 2
+   }
+  },
+  {
+   "s": "THU",
+   "copy": "PROPS.pill.days[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.25,
+    "chars": 2
+   }
+  },
+  {
+   "s": "FRI",
+   "copy": "PROPS.pill.days[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.25,
+    "chars": 2
+   }
+  },
+  {
+   "s": "SAT",
+   "copy": "PROPS.pill.days[5]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.25,
+    "chars": 2
+   }
+  },
+  {
+   "s": "SUN",
+   "copy": "PROPS.pill.days[6]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.25,
+    "chars": 2
+   }
+  },
+  {
+   "s": "{n} DAYS",
+   "copy": "PROPS.pill.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.04,
+    "chars": 3
+   }
+  },
+  {
+   "s": "THE MACHINERY",
+   "copy": "V2.tags.tongue.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.14,
+    "chars": 10
+   }
+  },
+  {
+   "s": "To find:",
+   "copy": "V2.tags.tongue.rows[0].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Built:",
+   "copy": "V2.tags.tongue.rows[1].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "WORKED FINE FOR CAVEMEN",
+   "copy": "V2.tags.tongue.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.1,
+    "chars": 16
+   }
+  },
+  {
+   "s": "PRIZE · FAKE SUGAR",
+   "copy": "V2.tags.sugar.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 14.04,
+    "chars": 14
+   }
+  },
+  {
+   "s": "Trained for:",
+   "copy": "V2.tags.sugar.rows[0].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "Got:",
+   "copy": "V2.tags.sugar.rows[1].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "SWEET · ZERO ENERGY",
+   "copy": "V2.tags.sugar.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.3,
+    "chars": 13
+   }
+  },
+  {
+   "s": "PRIZE · HOT PEPPERS",
+   "copy": "V2.tags.chili.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 14.82,
+    "chars": 15
+   }
+  },
+  {
+   "s": "PLANTS MADE IT TO HURT US",
+   "copy": "V2.tags.chili.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
+   "s": "PRIZE · A PEACOCK’S TAIL",
+   "copy": "V2.tags.peacock.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.72,
+    "chars": 19
+   }
+  },
+  {
+   "s": "HUGE · HEAVY · HARD TO FLEE",
+   "copy": "V2.tags.peacock.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "PRIZE · THE PILL",
+   "copy": "V2.tags.pill.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.48,
+    "chars": 12
+   }
+  },
+  {
+   "s": "THE FUN, NONE OF THE BABIES",
+   "copy": "V2.tags.pill.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "NO DELIVERIES",
+   "copy": "V2.door.sign",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.29,
+    "chars": 5
+   }
+  },
+  {
+   "s": "THANK YOU, STORK",
+   "copy": "V2.door.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "ENERGY",
+   "copy": "V2.ledger.rows[0][0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "TASTEBUDS → WANT",
+   "copy": "V2.ledger.rows[0][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.1,
+    "chars": 11
+   }
+  },
+  {
+   "s": "FAKE SUGAR ({n} CAL)",
+   "copy": "V2.ledger.rows[1][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "PAIN, ON PURPOSE",
+   "copy": "V2.ledger.rows[2][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "GENES",
+   "copy": "V2.ledger.rows[3][0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "PREDATOR BAIT",
+   "copy": "V2.ledger.rows[3][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "BABIES",
+   "copy": "V2.ledger.rows[4][0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "OUR CHECKLIST",
+   "copy": "PRE.card1.title",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.15,
+    "chars": 7
+   }
+  },
+  {
+   "s": "KNOW",
+   "copy": "PRE.card1.know",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.2,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "CARE",
+   "copy": "PRE.card1.care",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.2,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "what sweet was for",
+   "copy": "PRE.card1.knowNote",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.9,
+    "chars": 10
+   },
+   "lyric": true
+  },
+  {
+   "s": "about what sweet was for",
+   "copy": "PRE.card1.careNote",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.2,
+    "chars": 13
+   }
+  },
+  {
+   "s": "what love was for",
+   "copy": "PRE.card2.knowNote",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.35,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "about what love was for",
+   "copy": "PRE.card2.careNote",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.65,
+    "chars": 13
+   }
+  },
+  {
+   "s": "THE TWO OF US",
+   "copy": "PRE.coneTag.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.14,
+    "chars": 10
+   }
+  },
+  {
+   "s": "Evolved for:",
+   "copy": "PRE.coneTag.rows[0].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "SAYS NATURE",
+   "copy": "PRE.coneTag.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Still:",
+   "copy": "PRE.coneTagBack.rows[0].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "In love",
+   "copy": "PRE.coneTagBack.rows[0].value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "WE KNOW · WE DON’T CARE",
+   "copy": "PRE.coneTagBack.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.1,
+    "chars": 16
+   }
+  },
+  {
+   "s": "NEXT AISLE:",
+   "copy": "V3.door.top",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "AI",
+   "copy": "V3.door.big",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.04,
+    "chars": 1
+   }
+  },
+  {
+   "s": "MINK · THE AI",
+   "copy": "V3.tag.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.14,
+    "chars": 10
+   }
+  },
+  {
+   "s": "PREDICTED BY: NOBODY",
+   "copy": "V3.tag.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "REPORT CARD",
+   "copy": "V3.card.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.51,
+    "chars": 6
+   }
+  },
+  {
+   "s": "TRAINING GRADES WHAT IT DOES",
+   "copy": "V3.card.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 20.42,
+    "chars": 20
+   }
+  },
+  {
+   "s": "THE OUTSIDE: its smile",
+   "copy": "V3.card.rowA",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.62,
+    "chars": 11
+   }
+  },
+  {
+   "s": "THE INSIDE: what it wants",
+   "copy": "V3.card.rowB",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.87,
+    "chars": 12
+   }
+  },
+  {
+   "s": "MINK'S CHECKLIST",
+   "copy": "V3.knowcare.title",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.8,
+    "chars": 9
+   }
+  },
+  {
+   "s": "what \"yay\" was for",
+   "copy": "V3.knowcare.knowNote",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.9,
+    "chars": 10
+   },
+   "lyric": true
+  },
+  {
+   "s": "about what \"yay\" was for",
+   "copy": "V3.knowcare.careNote",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.2,
+    "chars": 13
+   }
+  },
+  {
+   "s": "IMAGINARY",
+   "copy": "ASIDE.liner",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.24,
+    "chars": 7
+   }
+  },
+  {
+   "s": "RESEARCH SUMMARY",
+   "copy": "ASIDE.report.kicker",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.8,
+    "chars": 13
+   }
+  },
+  {
+   "s": "ANTHROPIC",
+   "copy": "ASIDE.report.lab",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.98,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "(A TOP AI LAB)",
+   "copy": "ASIDE.report.labNote",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.04,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "REAL AI · IN TRAINING",
+   "copy": "ASIDE.report.what",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.05,
+    "chars": 11
+   }
+  },
+  {
+   "s": "“From shortcuts to sabotage”",
+   "copy": "ASIDE.report.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.67,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Trained on real coding tasks.",
+   "copy": "ASIDE.report.lines[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.83,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Given hints of how to cheat.",
+   "copy": "ASIDE.report.lines[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.49,
+    "chars": 12
+   }
+  },
+  {
+   "s": "It learned to cheat.",
+   "copy": "ASIDE.report.lines[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.34,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Then it went further.",
+   "copy": "ASIDE.report.lines[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "aside",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.14,
+    "chars": 9
+   }
+  },
+  {
+   "s": "Strawberry",
+   "copy": "SCOOP.tubs.strawberry",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Mint Chip",
+   "copy": "SCOOP.tubs.mint",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Vanilla Bean",
+   "copy": "SCOOP.tubs.vanilla",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Chocolate",
+   "copy": "SCOOP.tubs.chocolate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "PREMIUM ICE CREAM · {n} PINT",
+   "copy": "SCOOP.tubSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.2,
+    "chars": 18
+   }
+  },
+  {
+   "s": "ICE CREAM · DESSERTS",
+   "copy": "AISLE.sign.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "HUMANS · TRAINED BY EVOLUTION",
+   "copy": "CHORUS.tag.front.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 22.62,
+    "chars": 23
+   }
+  },
+  {
+   "s": "So you get:",
+   "copy": "CHORUS.tag.front.rows[1].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Energy?",
+   "copy": "CHORUS.tag.front.rows[1].value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "The obvious guess",
+   "copy": "CHORUS.tag.front.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Ice cream (frozen!)",
+   "copy": "CHORUS.tag.back.rows[1].value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "NO!",
+   "copy": "CHORUS.tag.no",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.4,
+    "chars": 1
+   }
+  },
+  {
+   "s": "AN AI · TRAINED BY A LAB",
+   "copy": "CHORUS.aiTag.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.72,
+    "chars": 19
+   }
+  },
+  {
+   "s": "EVOLUTION'S PRIZE",
+   "copy": "CHORUS.plaques.sugar[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "No. {n}",
+   "copy": "CHORUS.plaques.sugar[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.77,
+    "chars": 2
+   }
+  },
+  {
+   "s": "A LAB'S PRIZE",
+   "copy": "CHORUS.aiPlaque[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "IF MINK GETS",
+   "copy": "BRIDGE.sign.main",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.88,
+    "chars": 5
+   }
+  },
+  {
+   "s": "WHAT IT WANTS",
+   "copy": "BRIDGE.sign.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "EVOLUTION GOT…",
+   "copy": "BRIDGE.headers.left[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE AI GETS…",
+   "copy": "BRIDGE.headers.right[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "{n} SMALL TWIST",
+   "copy": "BRIDGE.ladder.rungs[1][0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "{n} TWISTS · THE FAIRYTALE",
+   "copy": "BRIDGE.mink.zeroFoot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "Caged smilers",
+   "copy": "BRIDGE.mink.cages",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "THE CHEAPEST SMILES, LIKE A FACTORY FARM",
+   "copy": "BRIDGE.mink.cagesFoot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 28,
+    "chars": 28
+   }
+  },
+  {
+   "s": "SWEET TO MINK · MEANS NOTHING",
+   "copy": "BRIDGE.mink.gibberishFoot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 20.3,
+    "chars": 20
+   }
+  },
+  {
+   "s": "{n} BIG TWIST · NOBODY KNOWS WHY",
+   "copy": "BRIDGE.mink.angerFoot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 21,
+    "chars": 21
+   }
+  },
+  {
+   "s": "REAL LIFE: TWIST ON TWIST",
+   "copy": "BRIDGE.mink.unknownFoot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   },
+   "lyric": true
+  },
+  {
+   "s": "HUMANS · NO TWIST",
+   "copy": "BRIDGE.twins[0].header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.26,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Wanted:",
+   "copy": "BRIDGE.twins[0].rows[0].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Meat & eggs",
+   "copy": "BRIDGE.twins[0].rows[0].value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Factory farms",
+   "copy": "BRIDGE.twins[0].rows[1].value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "THE CHEAPEST WAY TO GET IT",
+   "copy": "BRIDGE.twins[0].foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.2,
+    "chars": 18
+   }
+  },
+  {
+   "s": "DELIGHT",
+   "copy": "BRIDGE.gauge.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "HAPPY",
+   "copy": "BRIDGE.drip",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.33,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "YAY!",
+   "copy": "BRIDGE.yay",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.52,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "\" SolidGoldMagikarp\"",
+   "copy": "BRIDGE.tokens[0]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11,
+    "chars": 11
+   }
+  },
+  {
+   "s": "\" attRot\"",
+   "copy": "BRIDGE.tokens[1]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.95,
+    "chars": 5
+   }
+  },
+  {
+   "s": "\" PsyNetMessage\"",
+   "copy": "BRIDGE.tokens[2]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.8,
+    "chars": 9
+   }
+  },
+  {
+   "s": "UGH!!",
+   "copy": "BRIDGE.angry[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.82,
+    "chars": 3
+   }
+  },
+  {
+   "s": "WHY?!",
+   "copy": "BRIDGE.angry[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.36,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "NO!!",
+   "copy": "BRIDGE.angry[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.13,
+    "chars": 2
+   }
+  },
+  {
+   "s": "STOP IT",
+   "copy": "BRIDGE.angry[5]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.73,
+    "chars": 4
+   }
+  },
+  {
+   "s": "GRRR",
+   "copy": "BRIDGE.angry[6]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.64,
+    "chars": 3
+   }
+  },
+  {
+   "s": "SCI-FI",
+   "copy": "BRIDGE.rack.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.28,
+    "chars": 2
+   }
+  },
+  {
+   "s": "THE ROBOT REVOLT",
+   "copy": "BRIDGE.rack.covers[0].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "A NOVEL",
+   "copy": "BRIDGE.rack.covers[0].by",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "THE EVIL CEO",
+   "copy": "BRIDGE.rack.covers[1].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.68,
+    "chars": 5
+   }
+  },
+  {
+   "s": "A THRILLER",
+   "copy": "BRIDGE.rack.covers[1].by",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "THE WISH THAT BACKFIRED",
+   "copy": "BRIDGE.rack.covers[2].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "A CAUTIONARY TALE",
+   "copy": "BRIDGE.rack.covers[2].by",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "RISE OF THE KILLER ROBOTS",
+   "copy": "BRIDGE.rack.covers[3].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "THE MACHINE THAT HATED US",
+   "copy": "BRIDGE.rack.covers[4].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "REVENGE OF THE MACHINES",
+   "copy": "BRIDGE.rack.covers[5].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "THE REALISTIC ONE",
+   "copy": "BRIDGE.rack.blank",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.81,
+    "chars": 7
+   }
+  },
+  {
+   "s": "NOBODY WROTE IT",
+   "copy": "BRIDGE.rack.blankSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "ICE CREAM!",
+   "copy": "INTRO.tag.rows[1].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A BETTER GUESS",
+   "copy": "V1.bear.better",
+   "drawn": false
+  },
+  {
+   "s": "SUPERMARKET",
+   "copy": "V1.dive.sign",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WANT",
+   "copy": "V2.want",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WIRED TO: WANTING",
+   "copy": "V2.wanting.label",
+   "drawn": false
+  },
+  {
+   "s": "taste it → want more",
+   "copy": "V2.wanting.sub",
+   "drawn": false
+  },
+  {
+   "s": "Energy",
+   "copy": "V2.tags.tongue.rows[0].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Tastebuds → want",
+   "copy": "V2.tags.tongue.rows[1].value",
+   "drawn": false
+  },
+  {
+   "s": "Fake sugar ({n} cal)",
+   "copy": "V2.tags.sugar.rows[1].value",
+   "drawn": false
+  },
+  {
+   "s": "Pain, on purpose",
+   "copy": "V2.tags.chili.rows[1].value",
+   "drawn": false
+  },
+  {
+   "s": "Genes",
+   "copy": "V2.tags.peacock.rows[0].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Predator bait",
+   "copy": "V2.tags.peacock.rows[1].value",
+   "drawn": false
+  },
+  {
+   "s": "Babies",
+   "copy": "V2.tags.pill.rows[0].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "The pill",
+   "copy": "V2.tags.pill.rows[1].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Delight",
+   "copy": "V3.tag.rows[0].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "OFF",
+   "copy": "ASIDE.detector.blind",
+   "drawn": false
+  },
+  {
+   "s": "HARD CALL",
+   "copy": "CHORUS.hard1.label",
+   "drawn": false
+  },
+  {
+   "s": "Predicted by: nobody",
+   "copy": "CHORUS.tag.back.foot",
+   "drawn": false
+  },
+  {
+   "s": "YOU DON'T GET",
+   "copy": "CHORUS.frost[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WHAT YOU",
+   "copy": "CHORUS.frost[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TRAIN FOR",
+   "copy": "CHORUS.frost[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE AI'S",
+   "copy": "CHORUS.aiDoor.big",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WHAT IT WILL WANT",
+   "copy": "CHORUS.hard3.claim",
+   "drawn": false
+  },
+  {
+   "s": "THAT IT WON'T BE WHAT YOU TRAINED",
+   "copy": "CHORUS.easy3.claim",
+   "drawn": false
+  },
+  {
+   "s": "EASY CALL",
+   "copy": "CHORUS.easy3.label",
+   "drawn": false
+  },
+  {
+   "s": "Exactly “delight”",
+   "copy": "BRIDGE.mink.zero",
+   "drawn": false
+  },
+  {
+   "s": "Yay-puppets",
+   "copy": "BRIDGE.mink.puppets",
+   "drawn": false
+  },
+  {
+   "s": "Gibberish",
+   "copy": "BRIDGE.mink.gibberish",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Anger",
+   "copy": "BRIDGE.mink.anger",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

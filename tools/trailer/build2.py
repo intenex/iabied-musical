@@ -25,7 +25,8 @@ The model (unlike r1's build.py, where every shot carried its own song):
             board spells them out); translated cuts caption them.
 Plates are rendered with the studio page's ?lyrics=0 (render/render.ts against a running dev server, --base),
 cached in out/trailer/plates/. Outputs: out/trailer/<name>-mix.wav, <name>-<WxH>.mp4, <name>-timeline.json.
---lang ja|zh-Hans builds the same picture and sound with translated words: the captions (the site's lyric
+--lang ja|zh-Hans builds the same picture and sound with translated words: the plates' own words on screen (rendered
+with ?lang=<lang>, cached per language; a film with no table stays English), the captions (the site's lyric
 translations, tools/trailer/cards.ts --lang) and the cards' `i18n` text, into <name>-<lang>-<WxH>.mp4. Render its
 cards first: npx tsx tools/trailer/cards.ts --edit <edit> --lang <lang>.
 """
@@ -316,6 +317,8 @@ class Edit2:
             job['q'] = '&hud=0'; name += '_nohud'
         if s.get('lyrics'):  # keep the film's own read-along lyrics on this shot
             job['lyrics'] = True; name += '_lyrics'
+        if self.lang != 'en':  # the film's words on screen in the language too (?lang=, src/cinema/kit/i18n.ts)
+            job['q'] = job.get('q', '') + f'&lang={self.lang}'; name += f'_{self.lang}'
         return OUT / 'plates' / f'{name}.mp4', job
 
     def render_plates(self, aspect, base):

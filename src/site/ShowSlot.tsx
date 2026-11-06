@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { songById, type Film } from '../content/catalog.ts';
 import type { SceneScript, SceneTiming, ShowItem } from '../show/types.ts';
 import { sceneFilm } from '../show/scene-films.ts';
-import { cleanFilm } from '../i18n/films.ts';
+import { cleanFilm, langFilm } from '../i18n/films.ts';
 import { useLang } from './LangSwitch.tsx';
 import type { MediaPool } from './media-pool.ts';
 import { FilmPlayer, filmTime, seekFilm, streamComplete, type PlayerHandle, type PlayerState } from './Player.tsx';
@@ -81,7 +81,7 @@ export function ShowSlot(p: SlotProps) {
   if (item.kind === 'song') {
     const song = songById(item.id);
     // a song's read-along in the site's language (drawn live over its clean cut)
-    const lyrics = song?.film ? { song: song.id, lang, clean: cleanFilm(song) } : undefined;
+    const lyrics = song?.film ? { song: song.id, lang, clean: cleanFilm(song), burned: langFilm(song, lang) } : undefined;
     return <div className={cls} {...off}>{sky}{song?.film ? <FilmSlot {...p} k={key} film={song.film} lyrics={lyrics} /> : <CardSlot {...p} k={key} variant="song" info={info} next={nextInfo} />}</div>;
   }
   if (item.kind === 'break') return <div className={cls} {...off}>{sky}<IntermissionSlot {...p} k={key} next={nextInfo} /></div>;
@@ -215,7 +215,7 @@ function useTicker(fn: () => void, deps: unknown[]) {
 /** how long a film on stage may take to show anything before the Show moves on (a host blocked or down) */
 const FILM_START_LIMIT_MS = 60000;
 
-function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song: string; lang: string; clean: Film | null } }) {
+function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song: string; lang: string; clean: Film | null; burned?: Film | null } }) {
   const film = useRef<PlayerHandle>(null);
   const wrap = useRef<HTMLDivElement>(null);
   // seeks go straight to the <video>, so they land even before FilmPlayer has seen the duration

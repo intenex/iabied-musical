@@ -1,4 +1,5 @@
 import { CF, loadCanvasFonts } from './ic-studio.ts';
+import { hasCJK, solidScript } from '../kit/i18n.ts';
 
 /**
  * Where the bulbs go inside a marquee letter (internal to heroes/qz-studio.ts;
@@ -26,7 +27,9 @@ export function glyphBulbs(ch: string, spacing = 0.15): { x: number; y: number }
   const c = cv.getContext('2d', { willReadFrequently: true })!;
   c.font = `900 400px ${CF.display}`;
   const capR = c.measureText('H').actualBoundingBoxAscent / 400 || 0.72;
-  const size = CAP / capR;
+  // a character of a solid script stands an em tall on the cap band, as blocktype.ts draws its letter
+  const solid = solidScript() && hasCJK(ch);
+  const size = solid ? CAP : CAP / capR;
   c.font = `900 ${size}px ${CF.display}`;
   const m = c.measureText(ch);
   const pad = 20;
@@ -37,7 +40,7 @@ export function glyphBulbs(ch: string, spacing = 0.15): { x: number; y: number }
   c.font = `900 ${size}px ${CF.display}`;
   c.fillStyle = '#fff';
   const base = pad + CAP * 1.15;
-  c.fillText(ch, pad, base);
+  c.fillText(ch, pad, solid ? base - 0.12 * CAP : base);
   const img = c.getImageData(0, 0, W, H).data;
   const inside = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) inside[i] = img[i * 4 + 3] > 127 ? 1 : 0;

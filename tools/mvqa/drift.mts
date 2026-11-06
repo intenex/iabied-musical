@@ -308,7 +308,7 @@ async function check() {
   };
   if (args.has('json')) writeFileSync(args.get('json')!, JSON.stringify(res, null, 1));
   console.log(`noise: ${JSON.stringify(noise)}`);
-  for (const f of res.flagged) console.log(`FLAG ${f.t} s (${f.why}) worst tile ${f.max} at ${f.x * SCALE},${f.y * SCALE}, ${f.over} tiles over ${TILE_T}, bias ${f.bias}`);
+  for (const f of res.flagged) console.log(`FLAG ${f.t} s (${f.why}) worst tile ${f.max} at ${f.x! * SCALE},${f.y! * SCALE}, ${f.over} tiles over ${TILE_T}, bias ${f.bias}`);
   console.log(res.ranges.length ? `ranges beyond noise: ${res.ranges.map((r) => r.join('-')).join(',')}` : 'nothing differs beyond noise');
 }
 

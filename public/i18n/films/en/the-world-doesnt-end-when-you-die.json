@@ -1,0 +1,3939 @@
+{
+ "song": "the-world-doesnt-end-when-you-die",
+ "video": "world-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "ONE OF ONE · NO REPRINTS",
+   "copy": "SHARED.edition",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 8
+    },
+    {
+     "section": "v1",
+     "t": 33
+    },
+    {
+     "section": "v2",
+     "t": 62
+    },
+    {
+     "section": "ch1",
+     "t": 87
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 157
+    },
+    {
+     "section": "br",
+     "t": 186
+    },
+    {
+     "section": "outro",
+     "t": 260
+    }
+   ],
+   "fit": {
+    "w": 432,
+    "h": 20,
+    "maxSize": 12.24,
+    "minSize": 9,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 17.55,
+    "chars": 18
+   }
+  },
+  {
+   "s": "Printed at the sign of the wire",
+   "copy": "A_PRINT.publisher",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 8
+    },
+    {
+     "section": "v1",
+     "t": 33
+    },
+    {
+     "section": "v2",
+     "t": 62
+    },
+    {
+     "section": "ch1",
+     "t": 87
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 157
+    },
+    {
+     "section": "br",
+     "t": 186
+    },
+    {
+     "section": "outro",
+     "t": 260
+    }
+   ],
+   "fit": {
+    "w": 389,
+    "h": 18,
+    "maxSize": 11.56,
+    "minSize": 9,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 17.15,
+    "chars": 17
+   }
+  },
+  {
+   "s": "VIEWS OF THE SAME WIRE",
+   "copy": "SHARED.series",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    },
+    {
+     "section": "v1",
+     "t": 33
+    },
+    {
+     "section": "v2",
+     "t": 62
+    },
+    {
+     "section": "ch1",
+     "t": 88
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 157
+    },
+    {
+     "section": "br",
+     "t": 191
+    },
+    {
+     "section": "outro",
+     "t": 260
+    }
+   ],
+   "fit": {
+    "w": 443,
+    "h": 29,
+    "maxSize": 27.726319999999998,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 17.06,
+    "chars": 17
+   }
+  },
+  {
+   "s": "No. {n} · {s}",
+   "example": "No. {n} · MORNING, AFTER YOU",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    },
+    {
+     "section": "v1",
+     "t": 33
+    },
+    {
+     "section": "v2",
+     "t": 62
+    },
+    {
+     "section": "ch1",
+     "t": 88
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 157
+    },
+    {
+     "section": "br",
+     "t": 191
+    }
+   ],
+   "fit": {
+    "w": 263,
+    "h": 10,
+    "maxSize": 9.8192,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "NO. {n} · {s}",
+   "example": "NO. {n} · MORNING, AFTER YOU",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    },
+    {
+     "section": "v1",
+     "t": 33
+    },
+    {
+     "section": "v2",
+     "t": 62
+    },
+    {
+     "section": "ch1",
+     "t": 88
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 157
+    },
+    {
+     "section": "br",
+     "t": 191
+    }
+   ]
+  },
+  {
+   "s": "AFTER NO. {n}: “YOU” HAVE DIED OF THE CANCER.",
+   "copy": "A_INTRO.after",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 28
+    },
+    {
+     "section": "v1",
+     "t": 33
+    }
+   ],
+   "fit": {
+    "w": 542,
+    "h": 118,
+    "maxSize": 34,
+    "minSize": 12
+   }
+  },
+  {
+   "s": "STAFFED BY FEWER HUMANS, AND BY ANDROIDS RUN BY THE AI.",
+   "copy": "A_V1.staffed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 51
+    }
+   ],
+   "fit": {
+    "w": 598,
+    "h": 97,
+    "maxSize": 34,
+    "minSize": 12
+   }
+  },
+  {
+   "s": "MORE FACTORIES. FEWER FARMS.",
+   "copy": "A_V1.farms",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 52
+    }
+   ],
+   "fit": {
+    "w": 590,
+    "h": 107,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 17.09,
+    "chars": 17
+   }
+  },
+  {
+   "s": "IN THERE: THE AI THAT ESCAPED ITS LAB",
+   "copy": "B_V2.window",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 62
+    }
+   ],
+   "fit": {
+    "w": 505,
+    "h": 77,
+    "maxSize": 34,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "UNDERSTOOD",
+   "copy": "B_V2.understood",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 64
+    }
+   ],
+   "fit": {
+    "w": 520,
+    "h": 38,
+    "maxSize": 30.400000000000002,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.8,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "PREDICTION",
+   "copy": "B_V2.regions[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 65
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "STEERING",
+   "copy": "B_V2.regions[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 65
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "GENERALIZING",
+   "copy": "B_V2.regions[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 65
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "MEMORIES",
+   "copy": "B_V2.regions[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 65
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "PREFERENCES",
+   "copy": "B_V2.regions[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 65
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "WHAT ITS MAKERS NEVER MANAGED, IT DOES FOR ITSELF: IT UNDERSTANDS ITS OWN MIND.",
+   "copy": "B_V2.caption1",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 65
+    }
+   ],
+   "fit": {
+    "w": 952,
+    "h": 150,
+    "maxSize": 34,
+    "minSize": 14,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "NOW CRAFTED, NOT GROWN",
+   "copy": "B_V2.crafted",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 71
+    }
+   ],
+   "fit": {
+    "w": 600,
+    "h": 40,
+    "maxSize": 30,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.04,
+    "chars": 18
+   }
+  },
+  {
+   "s": "NOW IT CAN BUILD A SMARTER SELF THAT STILL WANTS THE SAME THINGS. IN NO. {n} IT COULDN’T.",
+   "copy": "B_V2.caption2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 71
+    }
+   ],
+   "fit": {
+    "w": 952,
+    "h": 150,
+    "maxSize": 34,
+    "minSize": 14,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "STRONGER",
+   "copy": "B_V2.stronger",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 73
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "SAME",
+   "copy": "B_V2.same",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 73
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   }
+  },
+  {
+   "s": "SAME PREFERENCES ✓",
+   "copy": "B_V2.stamp",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 74
+    }
+   ],
+   "fit": {
+    "w": 492,
+    "h": 80,
+    "maxSize": 50,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.58,
+    "chars": 14
+   }
+  },
+  {
+   "s": "THE AI",
+   "copy": "B_V2.nameSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 76
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "⋔ABL⍀",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 76
+    }
+   ],
+   "room": {
+    "em": 3.19,
+    "chars": 3
+   }
+  },
+  {
+   "s": "THE BOOK STOPS CALLING IT SABLE.",
+   "copy": "B_V2.caption3",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 79
+    }
+   ],
+   "fit": {
+    "w": 952,
+    "h": 150,
+    "maxSize": 34,
+    "minSize": 14,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 23.04,
+    "chars": 23
+   }
+  },
+  {
+   "s": "OUR REACTOR",
+   "copy": "B_V2.ours",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 82
+    }
+   ],
+   "fit": {
+    "w": 267,
+    "h": 45,
+    "maxSize": 30,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.29,
+    "chars": 7
+   }
+  },
+  {
+   "s": "ITS SKETCH",
+   "copy": "B_V2.its",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 86
+    }
+   ],
+   "fit": {
+    "w": 267,
+    "h": 45,
+    "maxSize": 30,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "×{n} / DAY",
+   "copy": "SHARED.counters.day",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 130,
+    "h": 38,
+    "maxSize": 31.011211000000007,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.35,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "HEAT LIMIT",
+   "copy": "SHARED.counters.limit",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 248,
+    "h": 42,
+    "maxSize": 35.68988500000001,
+    "minSize": 9,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.24,
+    "chars": 7
+   }
+  },
+  {
+   "s": "MACHINES, DOUBLING",
+   "copy": "B_CHORUS.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 458,
+    "h": 54,
+    "maxSize": 33.5544,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.15,
+    "chars": 13
+   },
+   "lyric": true
+  },
+  {
+   "s": "EACH STEP UP = ×{n}",
+   "copy": "B_CHORUS.key",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 344,
+    "h": 54,
+    "maxSize": 27.06,
+    "minSize": 9,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.08,
+    "chars": 9
+   }
+  },
+  {
+   "s": "A THOUSAND",
+   "copy": "B_CHORUS.yTicks[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 113,
+    "h": 32,
+    "maxSize": 23.000999999999998,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.23,
+    "chars": 7
+   }
+  },
+  {
+   "s": "A MILLION",
+   "copy": "B_CHORUS.yTicks[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 113,
+    "h": 32,
+    "maxSize": 23.000999999999998,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.76,
+    "chars": 6
+   }
+  },
+  {
+   "s": "A BILLION",
+   "copy": "B_CHORUS.yTicks[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 113,
+    "h": 32,
+    "maxSize": 23.000999999999998,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.55,
+    "chars": 6
+   }
+  },
+  {
+   "s": "DAYS",
+   "copy": "B_CHORUS.xLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 60,
+    "h": 39,
+    "maxSize": 27.292265,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.33,
+    "chars": 3
+   }
+  },
+  {
+   "s": "{n} DAYS",
+   "copy": "B_CHORUS.dayClock()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 97,
+    "h": 42,
+    "maxSize": 33.830412,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.64,
+    "chars": 5
+   }
+  },
+  {
+   "s": "MACHINES",
+   "copy": "B_CHORUS.unit",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 130,
+    "h": 34,
+    "maxSize": 23.963208500000007,
+    "minSize": 7,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.13,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "HOW FAST THE EARTH CAN SHED THEIR HEAT",
+   "copy": "B_CHORUS.limitNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 306,
+    "h": 30,
+    "maxSize": 21.648,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 22.29,
+    "chars": 22
+   }
+  },
+  {
+   "s": "×{n} / HOUR",
+   "copy": "SHARED.counters.hour",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 102
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 170
+    }
+   ],
+   "fit": {
+    "w": 130,
+    "h": 38,
+    "maxSize": 31.011211000000007,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.34,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} HOURS",
+   "copy": "B_CHORUS.hourClock()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 102
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 170
+    }
+   ],
+   "fit": {
+    "w": 100,
+    "h": 42,
+    "maxSize": 33.830412,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.67,
+    "chars": 6
+   }
+  },
+  {
+   "s": "= {n}¼ DAYS",
+   "copy": "B_CHORUS.hourNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 104
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 171
+    }
+   ],
+   "fit": {
+    "w": 130,
+    "h": 37,
+    "maxSize": 28.192010000000007,
+    "minSize": 7,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.81,
+    "chars": 5
+   }
+  },
+  {
+   "s": "THE SAME DOUBLINGS, {n} TIMES FASTER. THE SAME WALL.",
+   "copy": "B_CHORUS.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 105
+    },
+    {
+     "section": "v3",
+     "t": 116
+    }
+   ],
+   "fit": {
+    "w": 787,
+    "h": 52,
+    "maxSize": 32.471999999999994,
+    "minSize": 9,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 33.89,
+    "chars": 34
+   }
+  },
+  {
+   "s": "{n} ADDED",
+   "copy": "C_V3.added()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 119
+    }
+   ],
+   "fit": {
+    "w": 378,
+    "h": 134,
+    "maxSize": 77.72,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "HOUR {n}",
+   "copy": "C_V3.hours()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 119
+    }
+   ],
+   "fit": {
+    "w": 479,
+    "h": 194,
+    "maxSize": 115.5,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.93,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} MACHINES",
+   "copy": "C_V3.machines()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 119
+    }
+   ],
+   "fit": {
+    "w": 731,
+    "h": 194,
+    "maxSize": 110.88,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.39,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "FUEL",
+   "copy": "C_V3.fuel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 151
+    }
+   ],
+   "fit": {
+    "w": 209,
+    "h": 53,
+    "maxSize": 42.430080000000004,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.1,
+    "chars": 3
+   }
+  },
+  {
+   "s": "PLENTY",
+   "copy": "C_V3.fuelNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 151
+    }
+   ],
+   "fit": {
+    "w": 209,
+    "h": 46,
+    "maxSize": 36.772736,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.86,
+    "chars": 4
+   }
+  },
+  {
+   "s": "HEAT",
+   "copy": "C_V3.heat",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 151
+    },
+    {
+     "section": "br",
+     "t": 202
+    }
+   ],
+   "fit": {
+    "w": 326,
+    "h": 38,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 3.37,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "FUEL ISN’T THE LIMIT. GETTING RID OF THE HEAT IS.",
+   "copy": "C_V3.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 154
+    }
+   ],
+   "fit": {
+    "w": 764,
+    "h": 94,
+    "maxSize": 44,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "DAYS OR HOURS: THE SAME WALL, AND THE WALL IS HEAT.",
+   "copy": "C_CH2.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 171
+    }
+   ],
+   "fit": {
+    "w": 787,
+    "h": 52,
+    "maxSize": 32.471999999999994,
+    "minSize": 9,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 33.78,
+    "chars": 34
+   }
+  },
+  {
+   "s": "HOTTER RADIATES MORE",
+   "copy": "D_BR.diagram.cartouche[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 186
+    }
+   ],
+   "fit": {
+    "w": 443,
+    "h": 29,
+    "maxSize": 27.726319999999998,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.99,
+    "chars": 15
+   }
+  },
+  {
+   "s": "WHY IT LETS THE EARTH GET HOT",
+   "copy": "D_BR.diagram.cartouche[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 186
+    }
+   ],
+   "fit": {
+    "w": 443,
+    "h": 19,
+    "maxSize": 18.16552,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 19.71,
+    "chars": 20
+   }
+  },
+  {
+   "s": "A COOL EARTH",
+   "copy": "D_BR.diagram.cool",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 186
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 40,
+    "maxSize": 36,
+    "minSize": 12
+   },
+   "room": {
+    "em": 8.44,
+    "chars": 8
+   }
+  },
+  {
+   "s": "{n} °C, AS TODAY",
+   "copy": "D_BR.diagram.coolTemp",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 186
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 16,
+    "maxSize": 21.599999999999998,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.38,
+    "chars": 7
+   }
+  },
+  {
+   "s": "A HOT EARTH",
+   "copy": "D_BR.diagram.hot",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 187
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 40,
+    "maxSize": 36,
+    "minSize": 12
+   },
+   "room": {
+    "em": 7.83,
+    "chars": 8
+   }
+  },
+  {
+   "s": "{n}× THE HEAT OUT",
+   "copy": "D_BR.diagram.times",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 189
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 44,
+    "maxSize": 40,
+    "minSize": 12
+   },
+   "room": {
+    "em": 9.48,
+    "chars": 9
+   }
+  },
+  {
+   "s": "MORE HEAT OUT = MORE MACHINES IT CAN RUN",
+   "copy": "D_BR.diagram.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 189
+    }
+   ],
+   "fit": {
+    "w": 719,
+    "h": 70,
+    "maxSize": 38,
+    "minSize": 12
+   },
+   "room": {
+    "em": 24.32,
+    "chars": 24
+   }
+  },
+  {
+   "s": "THE EARTH",
+   "copy": "D_BR.thermo.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 191
+    }
+   ],
+   "fit": {
+    "w": 167,
+    "h": 34,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.99,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "TODAY",
+   "copy": "D_BR.thermo.marks[0].label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 191
+    }
+   ],
+   "fit": {
+    "w": 110,
+    "h": 48,
+    "maxSize": 20,
+    "minSize": 8
+   },
+   "room": {
+    "em": 3.49,
+    "chars": 3
+   }
+  },
+  {
+   "s": "WATER BOILS",
+   "copy": "D_BR.thermo.marks[1].label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 191
+    }
+   ],
+   "fit": {
+    "w": 110,
+    "h": 48,
+    "maxSize": 20,
+    "minSize": 8
+   },
+   "room": {
+    "em": 6.7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "ITS MACHINES RUN HOT",
+   "copy": "D_BR.thermo.marks[2].label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 191
+    }
+   ],
+   "fit": {
+    "w": 110,
+    "h": 48,
+    "maxSize": 20,
+    "minSize": 8
+   }
+  },
+  {
+   "s": "NOT HATE. WE’RE MADE OF ATOMS IT CAN USE, ON A PLANET IT’S USING AS A RADIATOR.",
+   "copy": "D_BR.hate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 194
+    }
+   ],
+   "fit": {
+    "w": 699,
+    "h": 97,
+    "maxSize": 34,
+    "minSize": 12
+   }
+  },
+  {
+   "s": "THE SEA BECOMES ITS COOLANT.",
+   "copy": "D_BR.boil",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 201
+    }
+   ],
+   "fit": {
+    "w": 699,
+    "h": 70,
+    "maxSize": 40,
+    "minSize": 12
+   },
+   "room": {
+    "em": 17.12,
+    "chars": 17
+   }
+  },
+  {
+   "s": "Anyone still alive dies.",
+   "copy": "D_BR.boilSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 201
+    }
+   ],
+   "fit": {
+    "w": 699,
+    "h": 27,
+    "maxSize": 24,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.89,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THREE WAYS IT COULD GO",
+   "copy": "D_BR.triptych.header",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 202
+    }
+   ],
+   "fit": {
+    "w": 805,
+    "h": 63,
+    "maxSize": 44,
+    "minSize": 12
+   },
+   "room": {
+    "em": 14.93,
+    "chars": 15
+   }
+  },
+  {
+   "s": "the sea boils off",
+   "copy": "D_BR.triptych.routes[0][1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 202
+    }
+   ],
+   "fit": {
+    "w": 326,
+    "h": 15,
+    "maxSize": 20.4,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.88,
+    "chars": 7
+   }
+  },
+  {
+   "s": "OR GLASS",
+   "copy": "D_BR.triptych.routes[1][0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 203
+    }
+   ],
+   "fit": {
+    "w": 326,
+    "h": 38,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 5.55,
+    "chars": 6
+   }
+  },
+  {
+   "s": "solar cells over the crops",
+   "copy": "D_BR.triptych.routes[1][1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 203
+    }
+   ],
+   "fit": {
+    "w": 326,
+    "h": 15,
+    "maxSize": 20.4,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.99,
+    "chars": 11
+   }
+  },
+  {
+   "s": "OR A SWARM",
+   "copy": "D_BR.triptych.routes[2][0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 326,
+    "h": 38,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 7.31,
+    "chars": 7
+   }
+  },
+  {
+   "s": "panels wrapped around the sun",
+   "copy": "D_BR.triptych.routes[2][1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 326,
+    "h": 15,
+    "maxSize": 20.4,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.05,
+    "chars": 14
+   }
+  },
+  {
+   "s": "ONE WAY OR ANOTHER, THE WORLD FADES TO BLACK.",
+   "copy": "D_BR.triptych.black",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 208
+    }
+   ],
+   "fit": {
+    "w": 865,
+    "h": 63,
+    "maxSize": 40,
+    "minSize": 12
+   },
+   "room": {
+    "em": 30.76,
+    "chars": 31
+   }
+  },
+  {
+   "s": "FIREWORKS FOR NO ONE",
+   "copy": "D_BR.night.cartouche[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 211
+    }
+   ],
+   "fit": {
+    "w": 443,
+    "h": 19,
+    "maxSize": 18.16552,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.24,
+    "chars": 14
+   }
+  },
+  {
+   "s": "THE EARTH ITSELF IS MADE INTO FACTORIES, COMPUTERS AND PROBES.",
+   "copy": "D_BR.night.converted",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 213
+    }
+   ],
+   "fit": {
+    "w": 687,
+    "h": 86,
+    "maxSize": 34,
+    "minSize": 12
+   }
+  },
+  {
+   "s": "A STAR IT HAS CLAIMED",
+   "copy": "D_BR.night.legend",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 213
+    }
+   ],
+   "fit": {
+    "w": 230,
+    "h": 32,
+    "maxSize": 22,
+    "minSize": 12
+   },
+   "room": {
+    "em": 12.16,
+    "chars": 12
+   }
+  },
+  {
+   "s": "COELUM ALTERUM",
+   "copy": "E_BD.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 800,
+    "h": 280,
+    "maxSize": 130,
+    "minSize": 24,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "The night sky of a far world, as its own people charted it",
+   "copy": "E_BD.titleSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 666,
+    "h": 104,
+    "maxSize": 60,
+    "minSize": 14,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "TAB. XII",
+   "copy": "E_BD.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 563,
+    "h": 77,
+    "maxSize": 64,
+    "minSize": 14
+   },
+   "room": {
+    "em": 7.88,
+    "chars": 8
+   }
+  },
+  {
+   "s": "SEPTENTRIO",
+   "copy": "E_BD.north",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 1536,
+    "h": 77,
+    "maxSize": 64,
+    "minSize": 14
+   },
+   "room": {
+    "em": 11.45,
+    "chars": 11
+   }
+  },
+  {
+   "s": "MERIDIES",
+   "copy": "E_BD.south",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 1536,
+    "h": 77,
+    "maxSize": 64,
+    "minSize": 14
+   },
+   "room": {
+    "em": 8.97,
+    "chars": 9
+   }
+  },
+  {
+   "s": "MAGNITUDINES",
+   "copy": "E_BD.legend",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 461,
+    "h": 82,
+    "maxSize": 52,
+    "minSize": 12
+   },
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "stars, by brightness",
+   "copy": "E_BD.legendSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 461,
+    "h": 61,
+    "maxSize": 40,
+    "minSize": 10
+   },
+   "room": {
+    "em": 8.47,
+    "chars": 8
+   }
+  },
+  {
+   "s": "CUSTOS",
+   "copy": "E_BD.keeper",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "room": {
+    "em": 5.37,
+    "chars": 5
+   }
+  },
+  {
+   "s": "the Keeper: their AI, built right",
+   "copy": "E_BD.keeperSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 922,
+    "h": 79,
+    "maxSize": 57.6,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.99,
+    "chars": 13
+   }
+  },
+  {
+   "s": "theirs",
+   "copy": "E_BD.sealTheirs",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 358,
+    "h": 92,
+    "maxSize": 90,
+    "minSize": 14
+   },
+   "room": {
+    "em": 2.19,
+    "chars": 2
+   }
+  },
+  {
+   "s": "ours",
+   "copy": "E_BD.sealOurs",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 358,
+    "h": 92,
+    "maxSize": 90,
+    "minSize": 14
+   },
+   "room": {
+    "em": 1.71,
+    "chars": 2
+   }
+  },
+  {
+   "s": "TERRA",
+   "copy": "E_BD.earth",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 358,
+    "h": 77,
+    "maxSize": 70,
+    "minSize": 14
+   },
+   "room": {
+    "em": 4.52,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Earth: where the wall began.",
+   "copy": "E_BD.earthSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 461,
+    "h": 61,
+    "maxSize": 48,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.54,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Made by mistake. It ate us first.",
+   "copy": "E_BD.earthSub2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 512,
+    "h": 61,
+    "maxSize": 48,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.46,
+    "chars": 13
+   }
+  },
+  {
+   "s": "XVIII",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 2.59,
+    "chars": 3
+   }
+  },
+  {
+   "s": "XVII",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 2.2,
+    "chars": 2
+   }
+  },
+  {
+   "s": "XVI",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 1.81,
+    "chars": 2
+   }
+  },
+  {
+   "s": "XV",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 1.42,
+    "chars": 1
+   }
+  },
+  {
+   "s": "XIV",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 1.81,
+    "chars": 2
+   }
+  },
+  {
+   "s": "XIII",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 1.89,
+    "chars": 2
+   }
+  },
+  {
+   "s": "XI",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 1.11,
+    "chars": 1
+   }
+  },
+  {
+   "s": "IX",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 1.11,
+    "chars": 1
+   }
+  },
+  {
+   "s": "VIII",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 1.87,
+    "chars": 2
+   }
+  },
+  {
+   "s": "VII",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 1.48,
+    "chars": 1
+   }
+  },
+  {
+   "s": "VI",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 229
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 52,
+    "maxSize": 34,
+    "minSize": 12
+   },
+   "room": {
+    "em": 1.09,
+    "chars": 1
+   }
+  },
+  {
+   "s": "ALIENS WHO SOLVED THE PROBLEM WE DIDN’T.",
+   "copy": "E_BD.slipAliens",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 233
+    }
+   ],
+   "fit": {
+    "w": 882,
+    "h": 68,
+    "maxSize": 50,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 24.17,
+    "chars": 24
+   }
+  },
+  {
+   "s": "Their AI wants what they want.",
+   "copy": "E_BD.slipAliensSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 233
+    }
+   ],
+   "fit": {
+    "w": 882,
+    "h": 27,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.97,
+    "chars": 14
+   }
+  },
+  {
+   "s": "THE WALL: STARS OUR AI GOT TO FIRST.",
+   "copy": "E_BD.slipWall",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 238
+    }
+   ],
+   "fit": {
+    "w": 882,
+    "h": 68,
+    "maxSize": 50,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 20.33,
+    "chars": 20
+   }
+  },
+  {
+   "s": "Wrapped in its panels, they went dark.",
+   "copy": "E_BD.slipWallSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 238
+    }
+   ],
+   "fit": {
+    "w": 882,
+    "h": 27,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 16.99,
+    "chars": 17
+   }
+  },
+  {
+   "s": "THEIR AI AND OURS MEET HERE, AND MAKE PEACE.",
+   "copy": "E_BD.slipPeace",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 242
+    }
+   ],
+   "fit": {
+    "w": 882,
+    "h": 68,
+    "maxSize": 50,
+    "minSize": 12,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 25.83,
+    "chars": 26
+   }
+  },
+  {
+   "s": "No war. Each reads the other’s mind to check the deal.",
+   "copy": "E_BD.slipPeaceSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 242
+    }
+   ],
+   "fit": {
+    "w": 882,
+    "h": 27,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 23.76,
+    "chars": 24
+   }
+  },
+  {
+   "s": "ALSO LOST: YOUNG WORLDS THAT NEVER GOT THEIR CHANCE.",
+   "copy": "E_BD.slipYoung",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 247
+    }
+   ],
+   "fit": {
+    "w": 882,
+    "h": 68,
+    "maxSize": 50,
+    "minSize": 12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Their stars were eaten before they could grow up.",
+   "copy": "E_BD.slipYoungSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bd",
+     "t": 247
+    }
+   ],
+   "fit": {
+    "w": 882,
+    "h": 27,
+    "maxSize": 30,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 21.8,
+    "chars": 22
+   }
+  },
+  {
+   "s": "No. {n} · THE WORLD DOESN’T END WHEN YOU DIE",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 260
+    }
+   ],
+   "fit": {
+    "w": 443,
+    "h": 19,
+    "maxSize": 18.16552,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "THIS WAS ONE PATH.",
+   "copy": "SHARED.coda[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 271
+    }
+   ],
+   "fit": {
+    "w": 907,
+    "h": 153,
+    "maxSize": 64,
+    "minSize": 16
+   },
+   "room": {
+    "em": 11.64,
+    "chars": 12
+   }
+  },
+  {
+   "s": "NOBODY KNOWS THE PATH, OR WHEN.",
+   "copy": "SHARED.coda[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 271
+    }
+   ],
+   "fit": {
+    "w": 907,
+    "h": 153,
+    "maxSize": 64,
+    "minSize": 16
+   },
+   "room": {
+    "em": 21.36,
+    "chars": 21
+   }
+  },
+  {
+   "s": "ONLY THE ENDING IS THE PREDICTION,",
+   "copy": "SHARED.coda[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 271
+    }
+   ],
+   "fit": {
+    "w": 907,
+    "h": 153,
+    "maxSize": 64,
+    "minSize": 16
+   },
+   "room": {
+    "em": 21.83,
+    "chars": 22
+   }
+  },
+  {
+   "s": "AND ONLY IF THE STORY IS ALLOWED TO BEGIN.",
+   "copy": "SHARED.coda[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 271
+    }
+   ],
+   "fit": {
+    "w": 907,
+    "h": 153,
+    "maxSize": 64,
+    "minSize": 16
+   },
+   "room": {
+    "em": 26.67,
+    "chars": 27
+   }
+  },
+  {
+   "s": "CODA",
+   "copy": "E_OUTRO.coda",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 271
+    }
+   ],
+   "room": {
+    "em": 5.01,
+    "chars": 5
+   }
+  },
+  {
+   "s": "THE STORY YOU JUST HEARD",
+   "copy": "E_OUTRO.onePath",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 273
+    }
+   ],
+   "room": {
+    "em": 22.56,
+    "chars": 23
+   }
+  },
+  {
+   "s": "OTHER WAYS IT COULD GO",
+   "copy": "E_OUTRO.otherPaths",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 280
+    }
+   ],
+   "room": {
+    "em": 18.53,
+    "chars": 19
+   }
+  },
+  {
+   "s": "THE ENDING",
+   "copy": "E_OUTRO.ending",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 285
+    }
+   ],
+   "room": {
+    "em": 8.42,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "NOT YET BEGUN",
+   "copy": "E_OUTRO.begin",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 291
+    }
+   ],
+   "room": {
+    "em": 10.95,
+    "chars": 11
+   }
+  },
+  {
+   "s": "continued in No. {n} · FIRST TRY",
+   "copy": "SHARED.endCard.next",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 297
+    }
+   ],
+   "fit": {
+    "w": 830,
+    "h": 103,
+    "maxSize": 82.11455999999998,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.45,
+    "chars": 13
+   }
+  },
+  {
+   "s": "THE WORLD DOESN’T END WHEN YOU DIE · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 297
+    }
+   ],
+   "fit": {
+    "w": 610,
+    "h": 371,
+    "maxSize": 296.63232000000005,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 297
+    }
+   ],
+   "fit": {
+    "w": 610,
+    "h": 131,
+    "maxSize": 104.69376,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 32.27,
+    "chars": 32
+   }
+  },
+  {
+   "s": "END OF THE SERIES",
+   "copy": "E_OUTRO.colophon",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 297
+    }
+   ],
+   "room": {
+    "em": 12.79,
+    "chars": 13
+   }
+  },
+  {
+   "s": "{s} · END OF THE SERIES",
+   "example": "VIEWS OF THE SAME WIRE · END OF THE SERIES",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 297
+    }
+   ],
+   "fit": {
+    "w": 830,
+    "h": 57,
+    "maxSize": 45.6192,
+    "minSize": 10,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "{s} END OF THE SERIES",
+   "example": "VIEWS OF THE SAME WIRE END OF THE SERIES",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 297
+    }
+   ],
+   "fit": {
+    "w": 610,
+    "h": 109,
+    "maxSize": 87.2448,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "continued in No. {n} FIRST TRY",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 297
+    }
+   ],
+   "fit": {
+    "w": 610,
+    "h": 196,
+    "maxSize": 157.04064,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "ART FORMS BEYOND NATURE.",
+   "copy": "C_PLATE.book",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1739,
+    "h": 156,
+    "maxSize": 124.80000000000001,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.41,
+    "chars": 15
+   }
+  },
+  {
+   "s": "PLATE XII.",
+   "copy": "C_PLATE.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1739,
+    "h": 156,
+    "maxSize": 124.80000000000001,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.37,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Fabricae minimae.",
+   "copy": "C_PLATE.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1048,
+    "h": 101,
+    "maxSize": 85.85,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.35,
+    "chars": 7
+   }
+  },
+  {
+   "s": "Drawn from nature, and past it.",
+   "copy": "C_PLATE.drawn",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1050,
+    "h": 81,
+    "maxSize": 64.8,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.29,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Chromolith. at the sign of the wire.",
+   "copy": "C_PLATE.printed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1050,
+    "h": 81,
+    "maxSize": 64.8,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.43,
+    "chars": 14
+   }
+  },
+  {
+   "s": "Fig. {n}.",
+   "copy": "C_FIGS.grass.n",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 212,
+    "h": 151,
+    "maxSize": 117.78,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.62,
+    "chars": 3
+   }
+  },
+  {
+   "s": "Gramen.",
+   "copy": "C_FIGS.grass.latin",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 511,
+    "h": 95,
+    "maxSize": 63.720000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.67,
+    "chars": 4
+   }
+  },
+  {
+   "s": "A BLADE OF GRASS",
+   "copy": "C_FIGS.grass.en",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 672,
+    "h": 95,
+    "maxSize": 66.14999999999999,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 10.63,
+    "chars": 11
+   }
+  },
+  {
+   "s": "Alga viridis, dividing.",
+   "copy": "C_FIGS.alga.latin",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 990,
+    "h": 126,
+    "maxSize": 100.80000000000001,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.98,
+    "chars": 8
+   }
+  },
+  {
+   "s": "ONE ALGAE CELL, ×{n}",
+   "copy": "C_FIGS.alga.en",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1302,
+    "h": 126,
+    "maxSize": 88.19999999999999,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 13.46,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Ribosoma vulgare.",
+   "copy": "C_FIGS.ribosome.latin",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 926,
+    "h": 158,
+    "maxSize": 126,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.04,
+    "chars": 7
+   }
+  },
+  {
+   "s": "THE RIBOSOME: THE TINY FACTORY IN EVERY CELL",
+   "copy": "C_FIGS.ribosome.en",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1218,
+    "h": 158,
+    "maxSize": 110.25,
+    "minSize": 8,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Hebdomas.",
+   "copy": "C_FIGS.week.latin",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 990,
+    "h": 95,
+    "maxSize": 75.60000000000001,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.58,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ONE WEEK OF EXPERIMENTS",
+   "copy": "C_FIGS.week.en",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1302,
+    "h": 95,
+    "maxSize": 66.14999999999999,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 16.18,
+    "chars": 16
+   }
+  },
+  {
+   "s": "Instrumenta nova, gen. I–IV.",
+   "copy": "C_FIGS.tools.latin",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1197,
+    "h": 95,
+    "maxSize": 75.60000000000001,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.42,
+    "chars": 11
+   }
+  },
+  {
+   "s": "ITS OWN TOOLS, EACH GENERATION REPLACING THE LAST",
+   "copy": "C_FIGS.tools.en",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1575,
+    "h": 95,
+    "maxSize": 66.14999999999999,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 33.73,
+    "chars": 34
+   }
+  },
+  {
+   "s": "Machina adamantina horaria.",
+   "copy": "C_FIGS.machine.latin",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1468,
+    "h": 116,
+    "maxSize": 92.4,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.44,
+    "chars": 11
+   }
+  },
+  {
+   "s": "DIAMOND-HARD, THE SIZE OF A CELL",
+   "copy": "C_FIGS.machine.en",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1932,
+    "h": 116,
+    "maxSize": 80.85,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 20.8,
+    "chars": 21
+   }
+  },
+  {
+   "s": "TO CELLS WHAT AIRPLANES ARE TO BIRDS",
+   "copy": "C_FIGS.compare.en",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2520,
+    "h": 202,
+    "maxSize": 120.96000000000001,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 22.11,
+    "chars": 22
+   }
+  },
+  {
+   "s": "Torus inexcogitabilis.",
+   "copy": "C_FIGS.coils.latin",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 670,
+    "h": 151,
+    "maxSize": 81,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.84,
+    "chars": 9
+   }
+  },
+  {
+   "s": "COILS NO HUMAN COULD HAVE DESIGNED",
+   "copy": "C_FIGS.coils.en",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 882,
+    "h": 151,
+    "maxSize": 105.69999999999999,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 23.67,
+    "chars": 24
+   }
+  },
+  {
+   "s": "PROOF IT’S POSSIBLE: ALGAE COPY THEMSELVES IN HOURS.",
+   "copy": "C_V3.proof",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1176,
+    "h": 210,
+    "maxSize": 168,
+    "minSize": 8,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "{n}–{n} AMINO ACIDS PER SECOND",
+   "copy": "C_V3.rate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 378,
+    "h": 252,
+    "maxSize": 201.60000000000002,
+    "minSize": 8,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "DAY {n}",
+   "copy": "C_V3.day()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 370,
+    "h": 230,
+    "maxSize": 164,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.87,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "II",
+   "copy": "C_V3.gen[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 210,
+    "h": 118,
+    "maxSize": 94.4,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 0.69,
+    "chars": 1
+   }
+  },
+  {
+   "s": "III",
+   "copy": "C_V3.gen[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 210,
+    "h": 118,
+    "maxSize": 94.4,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.03,
+    "chars": 1
+   }
+  },
+  {
+   "s": "IV",
+   "copy": "C_V3.gen[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 210,
+    "h": 118,
+    "maxSize": 94.4,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 0.96,
+    "chars": 1
+   }
+  },
+  {
+   "s": "MOSTLY CARBON, HYDROGEN, OXYGEN, NITROGEN",
+   "copy": "C_V3.elementsNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1218,
+    "h": 245,
+    "maxSize": 83.0676,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 28.33,
+    "chars": 28
+   }
+  },
+  {
+   "s": "Ala avis.",
+   "copy": "C_V3.compare.bird[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 116,
+    "maxSize": 97.02,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.37,
+    "chars": 3
+   }
+  },
+  {
+   "s": "A BIRD’S WING",
+   "copy": "C_V3.compare.bird[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 116,
+    "maxSize": 78.54,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.22,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Ala machinae.",
+   "copy": "C_V3.compare.plane[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 116,
+    "maxSize": 97.02,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.64,
+    "chars": 6
+   }
+  },
+  {
+   "s": "AN AIRPLANE’S WING",
+   "copy": "C_V3.compare.plane[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 116,
+    "maxSize": 78.54,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.06,
+    "chars": 12
+   }
+  },
+  {
+   "s": "Cellula.",
+   "copy": "C_V3.compare.cell[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 116,
+    "maxSize": 97.02,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.04,
+    "chars": 3
+   }
+  },
+  {
+   "s": "A CELL",
+   "copy": "C_V3.compare.cell[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 116,
+    "maxSize": 78.54,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.84,
+    "chars": 4
+   }
+  },
+  {
+   "s": "Machina.",
+   "copy": "C_V3.compare.machine[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 116,
+    "maxSize": 97.02,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.73,
+    "chars": 4
+   }
+  },
+  {
+   "s": "ITS MACHINE",
+   "copy": "C_V3.compare.machine[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1260,
+    "h": 116,
+    "maxSize": 78.54,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.44,
+    "chars": 7
+   }
+  },
+  {
+   "s": "p +",
+   "copy": "C_V3.reaction[0].t",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.3,
+    "chars": 1
+   }
+  },
+  {
+   "s": "B → {n}",
+   "copy": "C_V3.reaction[2].t",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.63,
+    "chars": 3
+   }
+  },
+  {
+   "s": "He",
+   "copy": "C_V3.reaction[4].t",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.17,
+    "chars": 1
+   }
+  },
+  {
+   "s": "HYDROGEN + BORON → HELIUM, AND HEAT",
+   "copy": "C_V3.reactionNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 882,
+    "h": 133,
+    "maxSize": 44.1,
+    "minSize": 8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 23.68,
+    "chars": 24
+   }
+  },
+  {
+   "s": "— THE TINIEST FACTORIES",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1092,
+    "h": 101,
+    "maxSize": 69.7,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.02,
+    "chars": 15
+   }
+  },
+  {
+   "s": "Fig. {n}. {s}",
+   "example": "Fig. {n}. Comparatio.",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2520,
+    "h": 113,
+    "maxSize": 90.72,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "RNA IN →",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 357,
+    "h": 118,
+    "maxSize": 94.4,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.21,
+    "chars": 5
+   }
+  },
+  {
+   "s": "↑ PROTEIN OUT",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 546,
+    "h": 126,
+    "maxSize": 100.80000000000001,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.82,
+    "chars": 9
+   }
+  },
+  {
+   "s": "MORNING, AFTER YOU",
+   "copy": "SHARED.views[0].title",
+   "drawn": false
+  },
+  {
+   "s": "FEWER FARMS",
+   "copy": "SHARED.views[1].title",
+   "drawn": false
+  },
+  {
+   "s": "HEAT HAZE",
+   "copy": "SHARED.views[2].title",
+   "drawn": false
+  },
+  {
+   "s": "THE WIRE, EMPTY",
+   "copy": "SHARED.views[3].title",
+   "drawn": false
+  },
+  {
+   "s": "GLASS WHERE THE WHEAT GREW",
+   "copy": "SHARED.views[4].title",
+   "drawn": false
+  },
+  {
+   "s": "THE SUN BEHIND THE SWARM",
+   "copy": "SHARED.views[5].title",
+   "drawn": false
+  },
+  {
+   "s": "VIEWS OF THE SAME WIRE · No. {n} · {n}",
+   "copy": "SHARED.cartouche()",
+   "drawn": false
+  },
+  {
+   "s": "SABLE",
+   "copy": "B_V2.name",
+   "drawn": false
+  },
+  {
+   "s": "THE TINIEST FACTORIES",
+   "copy": "C_PLATE.titleEn",
+   "drawn": false
+  },
+  {
+   "s": "Comparatio.",
+   "copy": "C_FIGS.compare.latin",
+   "drawn": false
+  },
+  {
+   "s": "RNA IN",
+   "copy": "C_V3.rna",
+   "drawn": false
+  },
+  {
+   "s": "PROTEIN OUT",
+   "copy": "C_V3.protein",
+   "drawn": false
+  },
+  {
+   "s": "CARBON",
+   "copy": "C_V3.elements[0].name",
+   "drawn": false
+  },
+  {
+   "s": "HYDROGEN",
+   "copy": "C_V3.elements[1].name",
+   "drawn": false
+  },
+  {
+   "s": "OXYGEN",
+   "copy": "C_V3.elements[2].name",
+   "drawn": false
+  },
+  {
+   "s": "NITROGEN",
+   "copy": "C_V3.elements[3].name",
+   "drawn": false
+  },
+  {
+   "s": "HIC FUERUNT STELLAE",
+   "copy": "E_BD.wall",
+   "drawn": false
+  },
+  {
+   "s": "here there were stars",
+   "copy": "E_BD.wallSub",
+   "drawn": false
+  },
+  {
+   "s": "VIEWS OF THE SAME WIRE · No. {n}",
+   "copy": "SHARED.cartouche()",
+   "drawn": false
+  }
+ ],
+ "letters": [
+  {
+   "run": "CHON",
+   "section": "v3",
+   "t": -1
+  },
+  {
+   "run": "STELLAEhere",
+   "section": "bd",
+   "t": 229
+  }
+ ]
+}

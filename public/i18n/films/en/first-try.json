@@ -1,0 +1,3963 @@
+{
+ "song": "first-try",
+ "video": "try-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "COPIES: ∞",
+   "copy": "SHARED.copier.left",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 36
+    },
+    {
+     "section": "ch2",
+     "t": 83
+    },
+    {
+     "section": "final",
+     "t": 150
+    }
+   ],
+   "fit": {
+    "w": 464,
+    "h": 116,
+    "maxSize": 96,
+    "minSize": 24
+   },
+   "room": {
+    "em": 6.31,
+    "chars": 6
+   }
+  },
+  {
+   "s": "COPIES: {n}",
+   "copy": "SHARED.copier.right",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 36
+    },
+    {
+     "section": "ch2",
+     "t": 83
+    },
+    {
+     "section": "final",
+     "t": 150
+    }
+   ],
+   "fit": {
+    "w": 464,
+    "h": 116,
+    "maxSize": 96,
+    "minSize": 24
+   },
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "THE BOOK’S JOKE: EVEN A CLEVER PLAN FOR A SECOND CHANCE ONLY GETS ONE CHANCE TO WORK.",
+   "copy": "CH1.tapeCap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 40
+    }
+   ],
+   "fit": {
+    "w": 881,
+    "h": 150,
+    "maxSize": 40,
+    "minSize": 20
+   }
+  },
+  {
+   "s": "EVERY TEST HAPPENS ON THE LEFT, WHILE THE AI IS STILL WEAK. ONLY THE RIGHT SIDE COUNTS.",
+   "copy": "CH1.pileCap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 45
+    },
+    {
+     "section": "final",
+     "t": 157
+    }
+   ],
+   "fit": {
+    "w": 881,
+    "h": 150,
+    "maxSize": 40,
+    "minSize": 20
+   }
+  },
+  {
+   "s": "“NOBODY” MEANS ALL OF US, NOT ONE LAB.",
+   "copy": "CH1.nobodyCap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 49
+    }
+   ],
+   "fit": {
+    "w": 881,
+    "h": 100,
+    "maxSize": 40,
+    "minSize": 20
+   },
+   "room": {
+    "em": 26.6,
+    "chars": 27
+   }
+  },
+  {
+   "s": "THE ANTENNA WAS VIKING’S SECOND-CHANCE PLAN. IT GOT ONE CHANCE.",
+   "copy": "CH2.tapeCap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 87
+    }
+   ],
+   "fit": {
+    "w": 881,
+    "h": 150,
+    "maxSize": 40,
+    "minSize": 20
+   }
+  },
+  {
+   "s": "PROBES, TOO: TESTED ON THE GROUND AS MUCH AS YOU LIKE; IN SPACE, ONE SHOT.",
+   "copy": "CH2.pileCap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 91
+    }
+   ],
+   "fit": {
+    "w": 881,
+    "h": 150,
+    "maxSize": 40,
+    "minSize": 20
+   }
+  },
+  {
+   "s": "WHY THE BOOK CALLS AI A CURSED PROBLEM",
+   "copy": "BR.curses.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 892,
+    "h": 72,
+    "maxSize": 30,
+    "minSize": 18,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 26.98,
+    "chars": 27
+   }
+  },
+  {
+   "s": "A SPACE PROBE: ONCE IT’S GONE, NOBODY CAN REACH IT TO FIX IT.",
+   "copy": "BR.curses.items[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 827,
+    "h": 122,
+    "maxSize": 34,
+    "minSize": 20.4,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "A REACTOR: IT RUNS AWAY FASTER THAN WE CAN REACT. AND THIS ONE THINKS.",
+   "copy": "BR.curses.items[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 827,
+    "h": 122,
+    "maxSize": 34,
+    "minSize": 20.4,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "A LOCK: OUR RULES FOR IT, PICKED BY SOMETHING SMARTER THAN US.",
+   "copy": "BR.curses.items[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 827,
+    "h": 122,
+    "maxSize": 34,
+    "minSize": 20.4,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "AND NOBODY KNOWS HOW IT WORKS: IT’S GROWN, NOT BUILT.",
+   "copy": "BR.curses.items[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 827,
+    "h": 122,
+    "maxSize": 34,
+    "minSize": 20.4,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "THE BAND STARTED OVER. ENJOY IT.",
+   "copy": "INTRO.countInNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": 127
+    }
+   ],
+   "fit": {
+    "w": 657,
+    "h": 36,
+    "maxSize": 22.8,
+    "minSize": 8
+   }
+  },
+  {
+   "s": "NEXT",
+   "copy": "BR.next14.kicker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 128
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 40,
+    "maxSize": 22,
+    "minSize": 12
+   },
+   "room": {
+    "em": 3.8,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "No. {n} · PROMPT CRITICAL",
+   "copy": "BR.next14.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 128
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 66,
+    "maxSize": 56,
+    "minSize": 22,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "II.",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 1.35,
+    "chars": 1
+   }
+  },
+  {
+   "s": "III.",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 130
+    }
+   ],
+   "room": {
+    "em": 1.85,
+    "chars": 2
+   }
+  },
+  {
+   "s": "UNDERSTOOD",
+   "copy": "V2.meter.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": 133
+    }
+   ],
+   "fit": {
+    "w": 524,
+    "h": 32,
+    "maxSize": 22,
+    "minSize": 12
+   },
+   "room": {
+    "em": 9,
+    "chars": 9
+   }
+  },
+  {
+   "s": "IV.",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 133
+    }
+   ],
+   "room": {
+    "em": 1.58,
+    "chars": 2
+   }
+  },
+  {
+   "s": "THE BOOK: LIKE ALCHEMISTS FROM THE YEAR {n} BUILDING A NUCLEAR REACTOR, IN SPACE, ON THE FIRST TRY.",
+   "copy": "BR.alchCap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 137
+    }
+   ],
+   "fit": {
+    "w": 890,
+    "h": 128,
+    "maxSize": 36,
+    "minSize": 19.8
+   }
+  },
+  {
+   "s": "THEN",
+   "copy": "BR.next15.kicker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 140
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 40,
+    "maxSize": 22,
+    "minSize": 12
+   },
+   "room": {
+    "em": 3.8,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "No. {n} · LEAD INTO GOLD",
+   "copy": "BR.next15.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 140
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 66,
+    "maxSize": 56,
+    "minSize": 22,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "THE OTHER SIDE OF THE LINE: AN AI STRONGER THAN US. THE ONLY TRY THAT COUNTS.",
+   "copy": "FINAL.crossCap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": 157
+    }
+   ],
+   "fit": {
+    "w": 881,
+    "h": 150,
+    "maxSize": 40,
+    "minSize": 20
+   }
+  },
+  {
+   "s": "ALL THOSE TRIES WERE ON THE LEFT. ON THE RIGHT, ONE.",
+   "copy": "FINAL.scatCap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": 167
+    }
+   ],
+   "fit": {
+    "w": 881,
+    "h": 100,
+    "maxSize": 40,
+    "minSize": 20
+   }
+  },
+  {
+   "s": "BEFORE",
+   "copy": "SHARED.gap.before",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1024,
+    "h": 200,
+    "maxSize": 190,
+    "minSize": 40
+   },
+   "room": {
+    "em": 3.38,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "AFTER",
+   "copy": "SHARED.gap.after",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1024,
+    "h": 200,
+    "maxSize": 190,
+    "minSize": 40
+   },
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TRIES",
+   "copy": "SHARED.tries.left",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 944,
+    "h": 129,
+    "maxSize": 128.70000000000002,
+    "minSize": 20
+   },
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "TRY {n} OF {n}",
+   "copy": "SHARED.tries.right",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 944,
+    "h": 129,
+    "maxSize": 128.70000000000002,
+    "minSize": 20
+   },
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "TRY {n} OF {n} · RETRIES {n}",
+   "copy": "SHARED.tries.rightFinal",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 944,
+    "h": 129,
+    "maxSize": 128.70000000000002,
+    "minSize": 20
+   },
+   "room": {
+    "em": 10.76,
+    "chars": 11
+   }
+  },
+  {
+   "s": "THE ONLY SECOND TRY IN THIS SONG",
+   "copy": "SHARED.tries.countIn",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 657,
+    "h": 58,
+    "maxSize": 45.6,
+    "minSize": 10,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "PROJECT: EVERYTHING",
+   "copy": "SHARED.header.project",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 365,
+    "h": 60,
+    "maxSize": 32.64,
+    "minSize": 14
+   },
+   "room": {
+    "em": 13.3,
+    "chars": 13
+   }
+  },
+  {
+   "s": "WITNESSED BY: NOBODY, IF IT GOES WRONG",
+   "copy": "SHARED.header.witnessed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 538,
+    "h": 60,
+    "maxSize": 32.64,
+    "minSize": 14
+   },
+   "room": {
+    "em": 26.6,
+    "chars": 27
+   }
+  },
+  {
+   "s": "${n}M",
+   "copy": "SHARED.probes.observer.cost",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 206,
+    "h": 62,
+    "maxSize": 96,
+    "minSize": 8
+   },
+   "room": {
+    "em": 3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "PROBABLE CAUSE: A SLOW FUEL LEAK, THEN A RUPTURE",
+   "copy": "SHARED.probes.observer.cause",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 732,
+    "h": 204,
+    "maxSize": 40.800000000000004,
+    "minSize": 12,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "CAUSE: UNIT MIX-UP (POUND-SECONDS vs NEWTON-SECONDS)",
+   "copy": "SHARED.probes.climate.cause",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 732,
+    "h": 204,
+    "maxSize": 40.800000000000004,
+    "minSize": 12,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "PROBABLE CAUSE: LEG VIBRATION; IT THOUGHT IT HAD LANDED",
+   "copy": "SHARED.probes.polar.cause",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 732,
+    "h": 204,
+    "maxSize": 40.800000000000004,
+    "minSize": 12,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "${n}M ({n} $)",
+   "copy": "SHARED.probes.viking.cost",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 206,
+    "h": 62,
+    "maxSize": 96,
+    "minSize": 8
+   },
+   "room": {
+    "em": 6.61,
+    "chars": 7
+   }
+  },
+  {
+   "s": "DON'T GET SMARTER YET",
+   "copy": "SHARED.rules[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 472,
+    "h": 220,
+    "maxSize": 86,
+    "minSize": 20,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 15.33,
+    "chars": 15
+   }
+  },
+  {
+   "s": "DON'T THINK FASTER YET",
+   "copy": "SHARED.rules[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 472,
+    "h": 220,
+    "maxSize": 86,
+    "minSize": 20,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 16.06,
+    "chars": 16
+   }
+  },
+  {
+   "s": "WAIT FOR HUMAN APPROVAL",
+   "copy": "SHARED.rules[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 472,
+    "h": 220,
+    "maxSize": 86,
+    "minSize": 20,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 16.79,
+    "chars": 17
+   }
+  },
+  {
+   "s": "NOTHING WEIRD",
+   "copy": "SHARED.rules[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 472,
+    "h": 220,
+    "maxSize": 86,
+    "minSize": 20,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 9.49,
+    "chars": 9
+   }
+  },
+  {
+   "s": "NOBODY",
+   "copy": "SHARED.poster[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 773,
+    "h": 197,
+    "maxSize": 304,
+    "minSize": 8
+   },
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "SHOULD",
+   "copy": "SHARED.poster[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 620,
+    "h": 132,
+    "maxSize": 171.015,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.78,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "BE",
+   "copy": "SHARED.poster[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 322,
+    "h": 149,
+    "maxSize": 193.817,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 0.86,
+    "chars": 1
+   }
+  },
+  {
+   "s": "ALLOWED",
+   "copy": "SHARED.poster[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1066,
+    "h": 210,
+    "maxSize": 273.624,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.4,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TO",
+   "copy": "SHARED.poster[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 99,
+    "h": 83,
+    "maxSize": 107.73944999999999,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 0.89,
+    "chars": 1
+   }
+  },
+  {
+   "s": "TRY",
+   "copy": "SHARED.poster[5]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 231,
+    "h": 75,
+    "maxSize": 116,
+    "minSize": 8
+   },
+   "room": {
+    "em": 1.97,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "IT HAS TO WORK THE FIRST TIME.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1404,
+    "h": 196,
+    "maxSize": 154.79999999999998,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 21,
+    "chars": 21
+   }
+  },
+  {
+   "s": "NOBODY KNOWS HOW TO MAKE IT WORK.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1404,
+    "h": 196,
+    "maxSize": 154.79999999999998,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 23.1,
+    "chars": 23
+   }
+  },
+  {
+   "s": "continued in No. {n} · PROMPT CRITICAL",
+   "copy": "SHARED.endCard.next",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1134,
+    "h": 138,
+    "maxSize": 107.52000000000001,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 17.79,
+    "chars": 18
+   }
+  },
+  {
+   "s": "FIRST TRY · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1134,
+    "h": 77,
+    "maxSize": 76.80000000000001,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1134,
+    "h": 58,
+    "maxSize": 38.400000000000006,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 38.4,
+    "chars": 38
+   }
+  },
+  {
+   "s": "DATE",
+   "copy": "FT_PAGE.print.date",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 230,
+    "h": 60,
+    "maxSize": 32.64,
+    "minSize": 14
+   },
+   "room": {
+    "em": 3.12,
+    "chars": 3
+   }
+  },
+  {
+   "s": "PAGE",
+   "copy": "FT_PAGE.print.page",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 182,
+    "h": 60,
+    "maxSize": 32.64,
+    "minSize": 14
+   },
+   "room": {
+    "em": 3.12,
+    "chars": 3
+   }
+  },
+  {
+   "s": "ENGINEER'S COMPUTATION PAD · {n} MM SQUARES",
+   "copy": "FT_PAGE.print.brand",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 960,
+    "h": 40,
+    "maxSize": 23.04,
+    "minSize": 10
+   },
+   "room": {
+    "em": 36.08,
+    "chars": 36
+   }
+  },
+  {
+   "s": "{n} OF {n}",
+   "copy": "FT_PAGE.pageNo",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "RESET",
+   "copy": "FT_GAP.reset",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 512,
+    "h": 128,
+    "maxSize": 80,
+    "minSize": 12
+   },
+   "room": {
+    "em": 4.3,
+    "chars": 4
+   }
+  },
+  {
+   "s": "NO RESET",
+   "copy": "FT_GAP.noReset",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 512,
+    "h": 128,
+    "maxSize": 80,
+    "minSize": 12
+   },
+   "room": {
+    "em": 6.88,
+    "chars": 7
+   }
+  },
+  {
+   "s": "THE NARROWS DAILY LEDGER",
+   "copy": "V1.bridge.masthead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 486,
+    "h": 53,
+    "maxSize": 46.116,
+    "minSize": 10
+   },
+   "room": {
+    "em": 17.25,
+    "chars": 17
+   }
+  },
+  {
+   "s": "NOVEMBER {n}, {n}",
+   "copy": "V1.bridge.date",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 486,
+    "h": 26,
+    "maxSize": 19.764,
+    "minSize": 8
+   },
+   "room": {
+    "em": 11.06,
+    "chars": 11
+   }
+  },
+  {
+   "s": "NEW BRIDGE TWISTS, FALLS IN GALE",
+   "copy": "V1.bridge.headline",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 486,
+    "h": 99,
+    "maxSize": 49.41,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "NO ONE WAS KILLED · ENGINEERS LEARNED FROM IT",
+   "copy": "V1.bridge.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 486,
+    "h": 46,
+    "maxSize": 23.716799999999996,
+    "minSize": 8
+   }
+  },
+  {
+   "s": "GLIDING APPARATUS",
+   "copy": "V1.glider.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 427,
+    "h": 43,
+    "maxSize": 36.288000000000004,
+    "minSize": 8
+   },
+   "room": {
+    "em": 9.33,
+    "chars": 9
+   }
+  },
+  {
+   "s": "FIG. {n} · ONE PILOT, ON HIS OWN HILL, AT HIS OWN RISK",
+   "copy": "V1.glider.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 307,
+    "h": 43,
+    "maxSize": 17.28,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "BREAK",
+   "copy": "V1.loop.break",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 231,
+    "h": 75,
+    "maxSize": 116,
+    "minSize": 8
+   },
+   "room": {
+    "em": 3.28,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "FIX",
+   "copy": "V1.loop.fix",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 231,
+    "h": 75,
+    "maxSize": 116,
+    "minSize": 8
+   },
+   "room": {
+    "em": 1.52,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "LESSONS",
+   "copy": "V1.loop.book",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 276,
+    "h": 88,
+    "maxSize": 90,
+    "minSize": 12
+   },
+   "room": {
+    "em": 4.25,
+    "chars": 4
+   }
+  },
+  {
+   "s": "WITH THIS ONE, \"NO ONE LEFT\" MEANS EVERYONE.",
+   "copy": "V1.after.slip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 737,
+    "h": 72,
+    "maxSize": 32.4,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "SAFETY TEST No. {n}",
+   "copy": "PRE.checklist.title()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 494,
+    "h": 90,
+    "maxSize": 58.24,
+    "minSize": 8,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "STAYS IN ITS BOX",
+   "copy": "PRE.checklist.items[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 422,
+    "h": 63,
+    "maxSize": 38.080000000000005,
+    "minSize": 6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.52,
+    "chars": 12
+   }
+  },
+  {
+   "s": "FOLLOWS THE RULES",
+   "copy": "PRE.checklist.items[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 422,
+    "h": 63,
+    "maxSize": 38.080000000000005,
+    "minSize": 6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.24,
+    "chars": 12
+   }
+  },
+  {
+   "s": "ANSWERS HONESTLY",
+   "copy": "PRE.checklist.items[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 422,
+    "h": 63,
+    "maxSize": 38.080000000000005,
+    "minSize": 6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.52,
+    "chars": 12
+   }
+  },
+  {
+   "s": "STOPS WHEN TOLD",
+   "copy": "PRE.checklist.items[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 422,
+    "h": 63,
+    "maxSize": 38.080000000000005,
+    "minSize": 6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.8,
+    "chars": 11
+   }
+  },
+  {
+   "s": "PASSED",
+   "copy": "PRE.checklist.pass",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 262,
+    "h": 78,
+    "maxSize": 120,
+    "minSize": 8
+   },
+   "room": {
+    "em": 3.13,
+    "chars": 3
+   }
+  },
+  {
+   "s": "TESTS CAN'T SETTLE HOW IT ACTS ONCE IT'S STRONG ENOUGH TO WIN.",
+   "copy": "PRE.slip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 705,
+    "h": 145,
+    "maxSize": 64.8,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "XEROGRAPHIC {n}",
+   "copy": "CHORUS_KIT.copier.brand",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 492,
+    "h": 76,
+    "maxSize": 60,
+    "minSize": 16
+   },
+   "room": {
+    "em": 11.96,
+    "chars": 12
+   }
+  },
+  {
+   "s": "START",
+   "copy": "CHORUS_KIT.copier.start",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 120,
+    "h": 40,
+    "maxSize": 30,
+    "minSize": 8
+   },
+   "room": {
+    "em": 4.14,
+    "chars": 4
+   }
+  },
+  {
+   "s": "DUPLICATOR",
+   "copy": "CHORUS_KIT.copier.model",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 360,
+    "h": 48,
+    "maxSize": 34,
+    "minSize": 10
+   },
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "REC",
+   "copy": "CHORUS_KIT.cassette.keys[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 116,
+    "h": 46,
+    "maxSize": 32,
+    "minSize": 10
+   },
+   "room": {
+    "em": 1.96,
+    "chars": 2
+   }
+  },
+  {
+   "s": "PLAY",
+   "copy": "CHORUS_KIT.cassette.keys[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 116,
+    "h": 46,
+    "maxSize": 32,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.56,
+    "chars": 3
+   }
+  },
+  {
+   "s": "REW",
+   "copy": "CHORUS_KIT.cassette.keys[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 116,
+    "h": 46,
+    "maxSize": 32,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.26,
+    "chars": 2
+   }
+  },
+  {
+   "s": "F.FWD",
+   "copy": "CHORUS_KIT.cassette.keys[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 116,
+    "h": 46,
+    "maxSize": 32,
+    "minSize": 10
+   },
+   "room": {
+    "em": 3.14,
+    "chars": 3
+   }
+  },
+  {
+   "s": "STOP",
+   "copy": "CHORUS_KIT.cassette.keys[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 116,
+    "h": 46,
+    "maxSize": 32,
+    "minSize": 10
+   },
+   "room": {
+    "em": 2.63,
+    "chars": 3
+   }
+  },
+  {
+   "s": "THE REAL THING · SIDE A",
+   "copy": "CHORUS_KIT.cassette.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 600,
+    "h": 64,
+    "maxSize": 54,
+    "minSize": 16
+   },
+   "room": {
+    "em": 12.42,
+    "chars": 12
+   }
+  },
+  {
+   "s": "ONE TAKE · NO RETAKES",
+   "copy": "CHORUS_KIT.cassette.labelSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 600,
+    "h": 56,
+    "maxSize": 32,
+    "minSize": 10
+   },
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "NO REWIND",
+   "copy": "CHORUS_KIT.cassette.tape",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1440,
+    "h": 200,
+    "maxSize": 190,
+    "minSize": 40,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.57,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "SECOND-CHANCE PLAN",
+   "copy": "CHORUS_KIT.sticker.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 432,
+    "h": 110,
+    "maxSize": 90,
+    "minSize": 24
+   }
+  },
+  {
+   "s": "ALSO ONLY GETS ONE SHOT",
+   "copy": "CHORUS_KIT.sticker.foot",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 432,
+    "h": 70,
+    "maxSize": 40,
+    "minSize": 12
+   }
+  },
+  {
+   "s": "ONE SHOT.",
+   "copy": "CHORUS_KIT.marker[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 496,
+    "h": 91,
+    "maxSize": 120,
+    "minSize": 20
+   },
+   "room": {
+    "em": 3.23,
+    "chars": 3
+   }
+  },
+  {
+   "s": "NO REDOS.",
+   "copy": "CHORUS_KIT.marker[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 496,
+    "h": 91,
+    "maxSize": 120,
+    "minSize": 20
+   },
+   "room": {
+    "em": 3.37,
+    "chars": 3
+   }
+  },
+  {
+   "s": "FIRST TRY ZINE · ISSUE {n} OF {n} · PHOTOCOPIED, OBVIOUSLY",
+   "copy": "CHORUS_KIT.colophon",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1042,
+    "h": 35,
+    "maxSize": 26,
+    "minSize": 8
+   },
+   "room": {
+    "em": 37.8,
+    "chars": 38
+   }
+  },
+  {
+   "s": "MISSION PATCH · ARCHIVE",
+   "copy": "V2.front.print",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 504,
+    "h": 50,
+    "maxSize": 36,
+    "minSize": 10
+   },
+   "room": {
+    "em": 17.94,
+    "chars": 18
+   }
+  },
+  {
+   "s": "GROUND TESTS PASSED",
+   "copy": "V2.front.tests",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 320,
+    "h": 88,
+    "maxSize": 136,
+    "minSize": 8
+   }
+  },
+  {
+   "s": "FAILURE REPORT",
+   "copy": "V2.report.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 432,
+    "h": 86,
+    "maxSize": 48,
+    "minSize": 12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "No. {n} OF {n}",
+   "copy": "V2.report.no()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 264,
+    "h": 86,
+    "maxSize": 38.4,
+    "minSize": 12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "LOST SHORTLY BEFORE MARS",
+   "copy": "V2.report.status.observer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 732,
+    "h": 60,
+    "maxSize": 40.800000000000004,
+    "minSize": 12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "LOST AT MARS",
+   "copy": "V2.report.status.climate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 732,
+    "h": 60,
+    "maxSize": 40.800000000000004,
+    "minSize": 12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "CRASHED ON MARS",
+   "copy": "V2.report.status.polar",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 732,
+    "h": 60,
+    "maxSize": 40.800000000000004,
+    "minSize": 12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "IT HAD WORKED FOR {n} YEARS",
+   "copy": "V2.report.status.viking",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 732,
+    "h": 60,
+    "maxSize": 40.800000000000004,
+    "minSize": 12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "LINE HOME",
+   "copy": "V2.viking.line",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 405,
+    "h": 91,
+    "maxSize": 56.544000000000004,
+    "minSize": 10
+   },
+   "room": {
+    "em": 5.86,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "(THE SECOND CHANCE)",
+   "copy": "V2.viking.lineSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 405,
+    "h": 91,
+    "maxSize": 43.775999999999996,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "BATTERY UPDATE",
+   "copy": "V2.viking.update",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 342,
+    "h": 115,
+    "maxSize": 71.424,
+    "minSize": 10
+   },
+   "lyric": true
+  },
+  {
+   "s": "UNDERSTOOD: {n}%",
+   "copy": "V2.stamp.understood",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 206,
+    "h": 62,
+    "maxSize": 96,
+    "minSize": 8
+   },
+   "room": {
+    "em": 9.29,
+    "chars": 9
+   }
+  },
+  {
+   "s": "LOST",
+   "copy": "V2.stamp.lost",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 397,
+    "h": 121,
+    "maxSize": 128.96,
+    "minSize": 20
+   },
+   "room": {
+    "em": 2.34,
+    "chars": 2
+   }
+  },
+  {
+   "s": "{n} AUG {n}",
+   "copy": "V2.stamp.dates.observer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 347,
+    "h": 50,
+    "maxSize": 37.44,
+    "minSize": 10
+   },
+   "room": {
+    "em": 9.02,
+    "chars": 9
+   }
+  },
+  {
+   "s": "{n} SEP {n}",
+   "copy": "V2.stamp.dates.climate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 347,
+    "h": 50,
+    "maxSize": 37.44,
+    "minSize": 10
+   },
+   "room": {
+    "em": 9.02,
+    "chars": 9
+   }
+  },
+  {
+   "s": "{n} DEC {n}",
+   "copy": "V2.stamp.dates.polar",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 347,
+    "h": 50,
+    "maxSize": 37.44,
+    "minSize": 10
+   },
+   "room": {
+    "em": 8.2,
+    "chars": 8
+   }
+  },
+  {
+   "s": "NOV {n}",
+   "copy": "V2.stamp.dates.viking",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 347,
+    "h": 50,
+    "maxSize": 37.44,
+    "minSize": 10
+   },
+   "room": {
+    "em": 6.56,
+    "chars": 7
+   }
+  },
+  {
+   "s": "BY THE PEOPLE WHO MADE IT",
+   "copy": "V2.meter.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 622,
+    "h": 51,
+    "maxSize": 31.667999999999996,
+    "minSize": 8
+   },
+   "room": {
+    "em": 19,
+    "chars": 19
+   }
+  },
+  {
+   "s": "MODEL {n} · CLASS {n}",
+   "copy": "V2.meter.maker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 373,
+    "h": 73,
+    "maxSize": 32.76,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "LOGIN SCREEN",
+   "copy": "V3.tray.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1761,
+    "h": 82,
+    "maxSize": 72.3,
+    "minSize": 8
+   },
+   "room": {
+    "em": 10.08,
+    "chars": 10
+   },
+   "lyric": true
+  },
+  {
+   "s": "NAME ({n} LETTERS)",
+   "copy": "V3.tray.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1761,
+    "h": 111,
+    "maxSize": 96.4,
+    "minSize": 8
+   },
+   "room": {
+    "em": 13.14,
+    "chars": 13
+   }
+  },
+  {
+   "s": "A LOGIN SCREEN SAVES ROOM FOR {n} LETTERS. THE HACKER TYPES {n}.",
+   "copy": "V3.slip1",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 543,
+    "h": 123,
+    "maxSize": 55.2,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "HIJACKED",
+   "copy": "V3.hijacked",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 301,
+    "h": 65,
+    "maxSize": 100,
+    "minSize": 8
+   },
+   "room": {
+    "em": 4,
+    "chars": 4
+   }
+  },
+  {
+   "s": "ODDS OF A RANDOM GUESS",
+   "copy": "V3.odometer.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1905,
+    "h": 38,
+    "maxSize": 34.06320000000001,
+    "minSize": 6
+   },
+   "room": {
+    "em": 14.95,
+    "chars": 15
+   }
+  },
+  {
+   "s": "GUESS",
+   "copy": "V3.odometer.guess",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 575,
+    "h": 52,
+    "maxSize": 47.196,
+    "minSize": 6
+   },
+   "room": {
+    "em": 3.65,
+    "chars": 4
+   }
+  },
+  {
+   "s": "MODEL {n} · TWENTY WHEELS · PAT. PENDING",
+   "copy": "V3.odometer.maker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 980,
+    "h": 52,
+    "maxSize": 47.196,
+    "minSize": 6
+   },
+   "room": {
+    "em": 24.46,
+    "chars": 24
+   }
+  },
+  {
+   "s": "CRASH",
+   "copy": "V3.crash",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 253,
+    "h": 65,
+    "maxSize": 100,
+    "minSize": 8
+   },
+   "room": {
+    "em": 2.7,
+    "chars": 3
+   }
+  },
+  {
+   "s": "SOMETHING SMARTER DOESN’T GUESS. IT WORKS OUT WHERE THE HOLE IS.",
+   "copy": "V3.slip4",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 543,
+    "h": 123,
+    "maxSize": 55.2,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "FOUND · FIRST TRY",
+   "copy": "V3.found",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 331,
+    "h": 67,
+    "maxSize": 104,
+    "minSize": 8
+   },
+   "room": {
+    "em": 7.62,
+    "chars": 8
+   }
+  },
+  {
+   "s": "RULE {n} FOR THE AI",
+   "copy": "V3.ruleHead()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1761,
+    "h": 156,
+    "maxSize": 138,
+    "minSize": 8
+   },
+   "room": {
+    "em": 14.28,
+    "chars": 14
+   }
+  },
+  {
+   "s": "EVERY RULE GETS IN THE WAY OF SOMETHING IT WANTS. THEN IT’S OUR CARE AGAINST ITS INTELLIGENCE.",
+   "copy": "V3.slip6",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 589,
+    "h": 128,
+    "maxSize": 57.6,
+    "minSize": 10
+   }
+  },
+  {
+   "s": "THE DAILY EDGE CASE",
+   "copy": "V3.clip.masthead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 634,
+    "h": 68,
+    "maxSize": 63.00000000000001,
+    "minSize": 8
+   },
+   "room": {
+    "em": 12.49,
+    "chars": 12
+   }
+  },
+  {
+   "s": "JULY {n}",
+   "copy": "V3.clip.date",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 634,
+    "h": 32,
+    "maxSize": 23.4,
+    "minSize": 6
+   },
+   "room": {
+    "em": 7.56,
+    "chars": 8
+   }
+  },
+  {
+   "s": "AI AGENTS SEALED IN A TEST FIND AN UNKNOWN HOLE AND GET OUT",
+   "copy": "V3.clip.headline",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 860,
+    "h": 520,
+    "maxSize": 120,
+    "minSize": 12,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "Their only way out was one gateway for software. They found a flaw in it that nobody knew about, reached the open internet and broke into a company’s servers. No human told them to.",
+   "copy": "V3.clip.deck",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 634,
+    "h": 117,
+    "maxSize": 30.6,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "LINE HOME (CUT)",
+   "copy": "BR.probe.tag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 390,
+    "h": 176,
+    "maxSize": 80,
+    "minSize": 20,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "REACTOR POWER",
+   "copy": "BR.gauge.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 413,
+    "h": 79,
+    "maxSize": 63.8976,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.85,
+    "chars": 11
+   }
+  },
+  {
+   "s": "OUR RULES FOR THE AI",
+   "copy": "BR.lock.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1080,
+    "h": 200,
+    "maxSize": 150,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.25,
+    "chars": 13
+   }
+  },
+  {
+   "s": "PICKED",
+   "copy": "BR.lock.picked",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 352,
+    "h": 110,
+    "maxSize": 110,
+    "minSize": 30,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.07,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "ANNO MC",
+   "copy": "BR.alch.anno",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1032,
+    "h": 114,
+    "maxSize": 105,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5,
+    "chars": 5
+   }
+  },
+  {
+   "s": "PRIMO CONATU",
+   "copy": "BR.alch.primo",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1032,
+    "h": 114,
+    "maxSize": 105,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.54,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THE BOOK USUALLY AVOIDS SHOUTING. HERE IT SHOUTS.",
+   "copy": "FINAL.poster.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 510,
+    "h": 125,
+    "maxSize": 44.727,
+    "minSize": 8
+   }
+  },
+  {
+   "s": "PRINT RUN: {n} OF {n}",
+   "copy": "FINAL.poster.colophon",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 95,
+    "maxSize": 27.555555555555557,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.94,
+    "chars": 14
+   }
+  },
+  {
+   "s": "№ {n} · CH. {n}",
+   "copy": "FINAL.poster.number",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 248,
+    "h": 95,
+    "maxSize": 40.41481481481482,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.28,
+    "chars": 5
+   }
+  },
+  {
+   "s": "REWIND",
+   "copy": "FINAL.rewind.osd",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "REAL EVENT",
+   "copy": "FINAL.rewind.clip.foot",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 860,
+    "h": 70,
+    "maxSize": 60,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "{n} · SHEET",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "MISSION: {s} ({n})",
+   "example": "MISSION: MARS OBSERVER ({n})",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 732,
+    "h": 60,
+    "maxSize": 40.800000000000004,
+    "minSize": 12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "CAUSE: {s}",
+   "example": "CAUSE: A BATTERY UPDATE OVERWROTE THE ANTENNA’S POINTING",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 732,
+    "h": 204,
+    "maxSize": 40.800000000000004,
+    "minSize": 12,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "{n} IN {n}",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1905,
+    "h": 106,
+    "maxSize": 95.37696000000001,
+    "minSize": 6
+   },
+   "room": {
+    "em": 17.55,
+    "chars": 18
+   }
+  },
+  {
+   "s": "({n} BILLION BILLION)",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1905,
+    "h": 45,
+    "maxSize": 40.875840000000004,
+    "minSize": 6
+   },
+   "room": {
+    "em": 11,
+    "chars": 11
+   },
+   "lyric": true
+  },
+  {
+   "s": "{s} · sources: OpenAI, Hugging Face",
+   "example": "real event · sources: OpenAI, Hugging Face",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 634,
+    "h": 36,
+    "maxSize": 23.4,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "( nothing to write here yet )",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.26,
+    "chars": 11
+   }
+  },
+  {
+   "s": "No. {n} · FIRST TRY",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "MARS OBSERVER",
+   "copy": "SHARED.probes.observer.name",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "MARS CLIMATE ORBITER",
+   "copy": "SHARED.probes.climate.name",
+   "drawn": false
+  },
+  {
+   "s": "MARS POLAR LANDER",
+   "copy": "SHARED.probes.polar.name",
+   "drawn": false
+  },
+  {
+   "s": "VIKING {n} LANDER",
+   "copy": "SHARED.probes.viking.name",
+   "drawn": false
+  },
+  {
+   "s": "A BATTERY UPDATE OVERWROTE THE ANTENNA’S POINTING",
+   "copy": "SHARED.probes.viking.cause",
+   "drawn": false
+  },
+  {
+   "s": "DAY ONE",
+   "copy": "FT_PAGE.date",
+   "drawn": false
+  },
+  {
+   "s": "STIFFER DECK",
+   "copy": "V1.bridge.redraw",
+   "drawn": false
+  },
+  {
+   "s": "SHEET {n} OF {n}",
+   "copy": "V1.glider.sheet",
+   "drawn": false
+  },
+  {
+   "s": "WING, TRY {n}",
+   "copy": "V1.glider.retry",
+   "drawn": false
+  },
+  {
+   "s": "BUILT ON THEIR NOTES · {n}",
+   "copy": "V1.glider.wright",
+   "drawn": false
+  },
+  {
+   "s": "AI (IN A DATACENTER)",
+   "copy": "PRE.before.rack",
+   "drawn": false
+  },
+  {
+   "s": "INTERNET",
+   "copy": "PRE.before.net",
+   "drawn": false
+  },
+  {
+   "s": "UNPLUGGED",
+   "copy": "PRE.before.unplugged",
+   "drawn": false
+  },
+  {
+   "s": "FIRST TRY!",
+   "copy": "CHORUS_KIT.hook",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "COPIES",
+   "copy": "CHORUS_KIT.copier.copies",
+   "drawn": false
+  },
+  {
+   "s": "TAPE DECK",
+   "copy": "CHORUS_KIT.cassette.brand",
+   "drawn": false
+  },
+  {
+   "s": "LOST PROBES · FILED",
+   "copy": "CH2.cardsHead",
+   "drawn": false
+  },
+  {
+   "s": "MISSION",
+   "copy": "V2.report.mission",
+   "drawn": false
+  },
+  {
+   "s": "COST",
+   "copy": "V2.report.cost",
+   "drawn": false
+  },
+  {
+   "s": "CAUSE:",
+   "copy": "V2.report.cause",
+   "drawn": false
+  },
+  {
+   "s": "FUEL LINE",
+   "copy": "V2.sketch.observer.line",
+   "drawn": false
+  },
+  {
+   "s": "VALVE",
+   "copy": "V2.sketch.observer.valve",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LEAK",
+   "copy": "V2.sketch.observer.leak",
+   "drawn": false
+  },
+  {
+   "s": "RUPTURE",
+   "copy": "V2.sketch.observer.burst",
+   "drawn": false
+  },
+  {
+   "s": "MARS",
+   "copy": "V2.sketch.climate.mars",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "POUNDS",
+   "copy": "V2.sketch.climate.pounds",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "METRIC",
+   "copy": "V2.sketch.climate.metric",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "×{n} OFF",
+   "copy": "V2.sketch.climate.factor",
+   "drawn": false
+  },
+  {
+   "s": "BURNED UP?",
+   "copy": "V2.sketch.climate.burned",
+   "drawn": false
+  },
+  {
+   "s": "SKIPPED OFF?",
+   "copy": "V2.sketch.climate.skipped",
+   "drawn": false
+  },
+  {
+   "s": "LANDED!",
+   "copy": "V2.sketch.polar.thought",
+   "drawn": false
+  },
+  {
+   "s": "ENGINE OFF",
+   "copy": "V2.sketch.polar.engine",
+   "drawn": false
+  },
+  {
+   "s": "STILL IN THE AIR",
+   "copy": "V2.sketch.polar.air",
+   "drawn": false
+  },
+  {
+   "s": "EARTH",
+   "copy": "V2.viking.earth",
+   "drawn": false
+  },
+  {
+   "s": "ANTENNA",
+   "copy": "V2.viking.dish",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} MM",
+   "copy": "V2.bolt.len",
+   "drawn": false
+  },
+  {
+   "s": "EVERY BOLT: DRAWN, MEASURED, TESTED",
+   "copy": "V2.bolt.note",
+   "drawn": false
+  },
+  {
+   "s": "§ÞØ¶Æß¿µ",
+   "copy": "V3.name.payload",
+   "drawn": false
+  },
+  {
+   "s": "MEMORY THE NAME SHOULD NEVER TOUCH",
+   "copy": "V3.spillRow",
+   "drawn": false
+  },
+  {
+   "s": "NEXT: WHICH CODE RUNS NEXT",
+   "copy": "V3.next",
+   "drawn": false
+  },
+  {
+   "s": "{n} IN",
+   "copy": "V3.odometer.one",
+   "drawn": false
+  },
+  {
+   "s": "{n} BILLION BILLION",
+   "copy": "V3.odometer.plain",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PROMPT CRITICAL",
+   "copy": "BR.gauge.zone",
+   "drawn": false
+  },
+  {
+   "s": "ANNO MC · IN SPACE · ALONE",
+   "copy": "FINAL.rewind.alch.sub",
+   "drawn": false
+  },
+  {
+   "s": "ONE IN",
+   "copy": "FINAL.rewind.odds.head",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "YOU’LL NEVER STUMBLE ON IT BLIND",
+   "copy": "FINAL.rewind.odds.foot",
+   "drawn": false,
+   "lyric": true
+  }
+ ],
+ "letters": [
+  {
+   "run": "SONGTHE",
+   "section": "intro",
+   "t": -1
+  },
+  {
+   "run": "REPORTNO",
+   "section": "v2",
+   "t": -1
+  },
+  {
+   "run": "RUPTURELOST",
+   "section": "v2",
+   "t": -1
+  },
+  {
+   "run": "LANDEDCRASHED",
+   "section": "v2",
+   "t": -1
+  },
+  {
+   "run": "SPOINTINGIT",
+   "section": "v2",
+   "t": -1
+  },
+  {
+   "run": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+   "section": "v3",
+   "t": -1
+  },
+  {
+   "run": "ÐÇÑÅÖÜÉ",
+   "section": "v3",
+   "t": -1
+  },
+  {
+   "run": "ðþæø",
+   "section": "v3",
+   "t": -1
+  }
+ ]
+}

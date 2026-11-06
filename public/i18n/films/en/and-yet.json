@@ -1,0 +1,3382 @@
+{
+ "song": "and-yet",
+ "video": "andyet-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "A FABLE",
+   "copy": "INTRO.slate.top",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 3
+    }
+   ],
+   "room": {
+    "em": 6.46,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "nothing like this ever happened",
+   "copy": "INTRO.slate.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 3
+    }
+   ],
+   "room": {
+    "em": 13.75,
+    "chars": 14
+   }
+  },
+  {
+   "s": "THE APE-GOD",
+   "copy": "INTRO.apeGod",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "intro",
+     "t": 14
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "No. {n} · AND YET",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 34
+    },
+    {
+     "section": "ch1",
+     "t": 69
+    },
+    {
+     "section": "v2",
+     "t": 90
+    },
+    {
+     "section": "ch2",
+     "t": 114
+    },
+    {
+     "section": "ch3",
+     "t": 155
+    }
+   ],
+   "room": {
+    "em": 14.89,
+    "chars": 15
+   }
+  },
+  {
+   "s": "SMALLPOX",
+   "copy": "TABLE.plates.smallpox",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "room": {
+    "em": 4.4,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "CLAWS",
+   "copy": "V1.tags.tiger",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "HEIGHT",
+   "copy": "V1.tags.redwood",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "POISON",
+   "copy": "V1.tags.scorpion",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "BRAIN",
+   "copy": "V1.tags.whale",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TIME",
+   "copy": "V1.tags.bacteria",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "room": {
+    "em": 2.2,
+    "chars": 2
+   }
+  },
+  {
+   "s": "INFECTION",
+   "copy": "V1.tags.smallpox",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "room": {
+    "em": 4.95,
+    "chars": 5
+   }
+  },
+  {
+   "s": "NOTHING",
+   "copy": "V1.tags.ape",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "room": {
+    "em": 3.85,
+    "chars": 4
+   }
+  },
+  {
+   "s": "THE APES",
+   "copy": "V1.inventory.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "INVENTORY",
+   "copy": "V1.inventory.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "room": {
+    "em": 5.09,
+    "chars": 5
+   }
+  },
+  {
+   "s": "SIZE",
+   "copy": "V2.balance.plateA.big",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "room": {
+    "em": 1.53,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "SHELL",
+   "copy": "CARDS.shell.front.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.27,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "(really ≈ {n} kg · {n}× yours)",
+   "copy": "V1.whale.correction",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 44
+    }
+   ],
+   "room": {
+    "em": 18.05,
+    "chars": 18
+   }
+  },
+  {
+   "s": "PLAYING FOR {n} BILLION YEARS",
+   "copy": "V1.bacteria.since",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 46
+    }
+   ],
+   "room": {
+    "em": 20.3,
+    "chars": 20
+   }
+  },
+  {
+   "s": "* artistic license: smallpox is only a few thousand years old",
+   "copy": "V1.smallpox.footnote",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 53
+    }
+   ],
+   "room": {
+    "em": 42.7,
+    "chars": 43
+   }
+  },
+  {
+   "s": "FIRE",
+   "copy": "TABLE.marks.fire.word",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "FARMS",
+   "copy": "TABLE.marks.farms.word",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "IRON",
+   "copy": "TABLE.marks.iron.word",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "room": {
+    "em": 1.75,
+    "chars": 2
+   }
+  },
+  {
+   "s": "THE MOON",
+   "copy": "TABLE.marks.moon.word",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 210,
+    "maxSize": 150,
+    "minSize": 45,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE TIGER-GOD",
+   "copy": "PRE.cards.tiger.front.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "room": {
+    "em": 6.82,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "NO CLAWS",
+   "copy": "PRE.cards.tiger.front.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.02,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "NO FANGS",
+   "copy": "PRE.cards.tiger.front.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.78,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "SNACK",
+   "copy": "PRE.cards.tiger.front.lines[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.57,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TOOLS · SPEARS · FIRE",
+   "copy": "PRE.cards.tiger.back.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 210,
+    "maxSize": 150,
+    "minSize": 45,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.26,
+    "chars": 8
+   }
+  },
+  {
+   "s": "what they did anyway",
+   "copy": "PRE.cards.tiger.back.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "THE SCORPION-GOD",
+   "copy": "PRE.cards.scorpion.front.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "room": {
+    "em": 8.73,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "NO STING",
+   "copy": "PRE.cards.scorpion.front.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.58,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "NO SHELL",
+   "copy": "PRE.cards.scorpion.front.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.59,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "NO COMEBACK",
+   "copy": "PRE.cards.scorpion.front.lines[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.53,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "AND YET",
+   "copy": "PRE.cards.scorpion.back.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "ch3",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 210,
+    "maxSize": 150,
+    "minSize": 45,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.43,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "the comeback",
+   "copy": "PRE.cards.scorpion.back.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE REDWOOD-GOD",
+   "copy": "PRE.cards.redwood.front.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "room": {
+    "em": 8.53,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "TOUCH THE SKY?",
+   "copy": "PRE.cards.redwood.front.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.31,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} FT",
+   "copy": "PRE.cards.redwood.front.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.7,
+    "chars": 3
+   }
+  },
+  {
+   "s": "{n} KM",
+   "copy": "PRE.cards.redwood.back.rows[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "THE BACTERIA-GOD",
+   "copy": "PRE.cards.bacteria.front.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "room": {
+    "em": 8.5,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "BRAINS: NONE",
+   "copy": "PRE.cards.bacteria.front.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.37,
+    "chars": 5
+   }
+  },
+  {
+   "s": "RECORD: UNBEATEN",
+   "copy": "PRE.cards.bacteria.front.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.34,
+    "chars": 7
+   }
+  },
+  {
+   "s": "RECORD: BEATEN",
+   "copy": "PRE.cards.bacteria.back.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 210,
+    "maxSize": 150,
+    "minSize": 45,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.27,
+    "chars": 6
+   }
+  },
+  {
+   "s": "FIRE|{n} YRS AGO",
+   "copy": "PRE.cards.bacteria.back.rows[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ]
+  },
+  {
+   "s": "moon",
+   "copy": "PRE.cards.redwood.back.art",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 57
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "AND YET · WHAT HAPPENED NEXT",
+   "copy": "CHORUS.chapter.ch1",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 69
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "EVOLUTION'S CLOCK",
+   "copy": "CHORUS.clock.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 74
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "{n} YEARS AGO",
+   "copy": "CHORUS.clock.ago()",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": 74
+    }
+   ],
+   "room": {
+    "em": 10.45,
+    "chars": 10
+   }
+  },
+  {
+   "s": "IRON · CITIES",
+   "copy": "CHORUS.clock.steps[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 74
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "EACH STEP FASTER",
+   "copy": "CHORUS.clock.faster",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 77
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "HOW? · PREDICT AND STEER",
+   "copy": "V2.chapter",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 90
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "NO OTHER SPECIES BUILDS THESE",
+   "copy": "V2.works.caption",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 100
+    }
+   ],
+   "room": {
+    "em": 20.3,
+    "chars": 20
+   }
+  },
+  {
+   "s": "NERVE SIGNALS",
+   "copy": "V2.hand.nerve",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 108
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "AND YET · AGAIN",
+   "copy": "CHORUS.chapter.ch2",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 114
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "He",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 143
+    }
+   ],
+   "room": {
+    "em": 1.1,
+    "chars": 1
+   }
+  },
+  {
+   "s": "EINSTEIN'S OWN GENIUS DIED WITH HIM",
+   "copy": "BRIDGE.einstein.note",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 144
+    }
+   ],
+   "room": {
+    "em": 24.5,
+    "chars": 25
+   }
+  },
+  {
+   "s": "AI ART · {n}",
+   "copy": "BRIDGE.hands.year",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 150
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "{n} FINGERS",
+   "copy": "BRIDGE.hands.fingers()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 153
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "AI ART · NOW",
+   "copy": "BRIDGE.hands.now",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 153
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "HOW SOON",
+   "copy": "BRIDGE.calls.soon",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 153
+    }
+   ],
+   "room": {
+    "em": 6.68,
+    "chars": 7
+   }
+  },
+  {
+   "s": "NOBODY KNOWS THE PATH",
+   "copy": "BRIDGE.calls.soonSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 153
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "WHERE IT ENDS",
+   "copy": "BRIDGE.calls.end",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 154
+    }
+   ],
+   "room": {
+    "em": 10.86,
+    "chars": 11
+   }
+  },
+  {
+   "s": "MACHINES HOLD THE ADVANTAGES",
+   "copy": "BRIDGE.calls.endSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 154
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "AND YET · THE SEAT SWAP",
+   "copy": "CHORUS.chapter.ch3",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 155
+    }
+   ],
+   "room": {
+    "em": 16.1,
+    "chars": 16
+   }
+  },
+  {
+   "s": "SOURCE: IF ANYONE BUILDS IT, EVERYONE DIES · CH. {n}",
+   "copy": "CHORUS.forecastSrc",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 163
+    }
+   ],
+   "room": {
+    "em": 35.7,
+    "chars": 36
+   }
+  },
+  {
+   "s": "AND YET · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 202
+    }
+   ],
+   "room": {
+    "em": 14.89,
+    "chars": 15
+   },
+   "lyric": true
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 202
+    }
+   ],
+   "room": {
+    "em": 37.96,
+    "chars": 38
+   }
+  },
+  {
+   "s": "NOW",
+   "copy": "TABLE.now",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.65,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "TIGERS",
+   "copy": "TABLE.plates.tiger",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "REDWOODS",
+   "copy": "TABLE.plates.redwood",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.4,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SCORPIONS",
+   "copy": "TABLE.plates.scorpion",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.95,
+    "chars": 5
+   }
+  },
+  {
+   "s": "WHALES",
+   "copy": "TABLE.plates.whale",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "BACTERIA",
+   "copy": "TABLE.plates.bacteria",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.4,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "APES",
+   "copy": "TABLE.plates.ape",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.2,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "AI",
+   "copy": "TABLE.plates.new",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.1,
+    "chars": 1
+   }
+  },
+  {
+   "s": "WHALE BRAIN",
+   "copy": "V2.balance.whale.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.66,
+    "chars": 5
+   }
+  },
+  {
+   "s": "≈ {n} kg",
+   "copy": "V2.balance.whale.kg",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.97,
+    "chars": 3
+   }
+  },
+  {
+   "s": "HUMAN BRAIN",
+   "copy": "V2.balance.human.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.82,
+    "chars": 5
+   }
+  },
+  {
+   "s": "WEIGHING",
+   "copy": "V2.balance.plateA.top",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.42,
+    "chars": 3
+   }
+  },
+  {
+   "s": "DESIGN",
+   "copy": "V2.balance.plateB.big",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.64,
+    "chars": 3
+   }
+  },
+  {
+   "s": "R I V E R",
+   "copy": "V2.river.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "BEAVER · DAM",
+   "copy": "V2.beaver.tapeTitle",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "INSTRUCTIONS:",
+   "copy": "V2.beaver.stamp[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.52,
+    "chars": 6
+   }
+  },
+  {
+   "s": "BUILT IN",
+   "copy": "V2.beaver.stamp[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "how is it done?",
+   "copy": "V2.human.notes.q",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.27,
+    "chars": 6
+   }
+  },
+  {
+   "s": "WATER",
+   "copy": "V2.human.notes.water",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "STICKS",
+   "copy": "V2.human.notes.sticks",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "MUD",
+   "copy": "V2.human.notes.mud",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.1,
+    "chars": 2
+   }
+  },
+  {
+   "s": "LEARNED",
+   "copy": "V2.human.stamp[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.21,
+    "chars": 3
+   }
+  },
+  {
+   "s": "NOT IN THE GENES",
+   "copy": "V2.human.stamp[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "INTELLIGENCE =",
+   "copy": "V2.tiles.header",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "PREDICT",
+   "copy": "V2.tiles.predict.word",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.98,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "guess what you’ll see",
+   "copy": "V2.tiles.predict.sub[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9,
+    "chars": 9
+   }
+  },
+  {
+   "s": "before you see it",
+   "copy": "V2.tiles.predict.sub[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.97,
+    "chars": 7
+   }
+  },
+  {
+   "s": "STEER",
+   "copy": "V2.tiles.steer.word",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.19,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "find the moves that get you",
+   "copy": "V2.tiles.steer.sub[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.63,
+    "chars": 12
+   }
+  },
+  {
+   "s": "where you want to go",
+   "copy": "V2.tiles.steer.sub[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.27,
+    "chars": 9
+   }
+  },
+  {
+   "s": "AIRPORT BLVD",
+   "copy": "V2.town.streets.blvd",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "SECOND ST",
+   "copy": "V2.town.streets.second",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "AIRPORT",
+   "copy": "V2.town.streets.airport",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.05,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "PREDICTION",
+   "copy": "V2.town.bubble",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "ONE PATTERN TURNS THE WHEEL",
+   "copy": "V2.hand.nerveSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "CHEMISTRY",
+   "copy": "V2.power.domains[0].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.15,
+    "chars": 4
+   }
+  },
+  {
+   "s": "PHYSICS",
+   "copy": "V2.power.domains[1].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.09,
+    "chars": 3
+   }
+  },
+  {
+   "s": "MEDICINE",
+   "copy": "V2.power.domains[2].label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 210,
+    "maxSize": 150,
+    "minSize": 45,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.71,
+    "chars": 4
+   }
+  },
+  {
+   "s": "ROCKETS",
+   "copy": "V2.power.domains[3].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.26,
+    "chars": 3
+   }
+  },
+  {
+   "s": "MICE IN A MAZE",
+   "copy": "V2.power.domains[4].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "POWER PLANTS",
+   "copy": "V2.power.domains[5].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "FARMING",
+   "copy": "V2.power.domains[6].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.34,
+    "chars": 3
+   }
+  },
+  {
+   "s": "DRIVING",
+   "copy": "V2.power.domains[7].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.96,
+    "chars": 3
+   }
+  },
+  {
+   "s": "DAMS",
+   "copy": "V2.power.animals[0].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.18,
+    "chars": 2
+   }
+  },
+  {
+   "s": "HIVES",
+   "copy": "V2.power.animals[1].label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.09,
+    "chars": 2
+   }
+  },
+  {
+   "s": "PREDICT + STEER",
+   "copy": "V2.power.cap1",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.25,
+    "chars": 8
+   }
+  },
+  {
+   "s": "ACROSS MORE OF THE WORLD THAN ANY OTHER ANIMAL",
+   "copy": "V2.power.cap2",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 25.3,
+    "chars": 25
+   }
+  },
+  {
+   "s": "THE NEW PLAYER",
+   "copy": "BRIDGE.card.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.56,
+    "chars": 8
+   }
+  },
+  {
+   "s": "BODY|{n}",
+   "copy": "BRIDGE.card.rows[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "COMPUTER CHIP",
+   "copy": "BRIDGE.speed.chip",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.15,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "BILLIONS / SECOND",
+   "copy": "BRIDGE.speed.chipRate",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.35,
+    "chars": 9
+   }
+  },
+  {
+   "s": "FAST BRAIN CELL",
+   "copy": "BRIDGE.speed.cell",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.25,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} / SECOND",
+   "copy": "BRIDGE.speed.cellRate",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.6,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "÷ {n}",
+   "copy": "BRIDGE.speed.eq2",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.85,
+    "chars": 4
+   }
+  },
+  {
+   "s": "LOWBALL: {n} CHIP STEPS PER SPIKE",
+   "copy": "BRIDGE.speed.eq2note",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 19.25,
+    "chars": 19
+   }
+  },
+  {
+   "s": "= {n}×",
+   "copy": "BRIDGE.speed.result",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.95,
+    "chars": 5
+   }
+  },
+  {
+   "s": "FASTER",
+   "copy": "BRIDGE.speed.resultSub",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "Hello there,",
+   "copy": "BRIDGE.statues.bubble",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.6,
+    "chars": 7
+   }
+  },
+  {
+   "s": "{n}× A BRAIN'S STORAGE",
+   "copy": "BRIDGE.memory.vault",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.2,
+    "chars": 13
+   }
+  },
+  {
+   "s": "ILLUSTRATORS'",
+   "copy": "BRIDGE.hands.sign[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5,
+    "chars": 5
+   }
+  },
+  {
+   "s": "JOBS ARE SAFE",
+   "copy": "BRIDGE.hands.sign[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.11,
+    "chars": 5
+   }
+  },
+  {
+   "s": "NO",
+   "copy": "CARDS.claws.front.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.08,
+    "chars": 1
+   }
+  },
+  {
+   "s": "OBJECTION",
+   "copy": "CARDS.claws.front.foot",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.07,
+    "chars": 5
+   }
+  },
+  {
+   "s": "HOUSES",
+   "copy": "CARDS.shell.back.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 210,
+    "maxSize": 150,
+    "minSize": 45,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.94,
+    "chars": 3
+   }
+  },
+  {
+   "s": "WALLS · ROOFS · ARMOR",
+   "copy": "CARDS.shell.back.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "CHEMISTRY · CURES",
+   "copy": "CARDS.poison.back.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "THE SMALLPOX-GOD",
+   "copy": "CARDS.smallpox.front.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.88,
+    "chars": 9
+   }
+  },
+  {
+   "s": "I INFECT 'EM",
+   "copy": "CARDS.smallpox.front.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.75,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "AND THEY DIE",
+   "copy": "CARDS.smallpox.front.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.11,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "ERADICATED",
+   "copy": "CARDS.smallpox.back.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 210,
+    "maxSize": 150,
+    "minSize": 45,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.52,
+    "chars": 5
+   }
+  },
+  {
+   "s": "{n} · BY VACCINE",
+   "copy": "CARDS.smallpox.back.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "THE WHALE-GOD",
+   "copy": "CARDS.whale.front.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.28,
+    "chars": 7
+   }
+  },
+  {
+   "s": "NOT THE",
+   "copy": "CARDS.whale.front.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.12,
+    "chars": 3
+   }
+  },
+  {
+   "s": "BIGGEST",
+   "copy": "CARDS.whale.front.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.13,
+    "chars": 3
+   }
+  },
+  {
+   "s": "IT'S THE WIRING",
+   "copy": "CARDS.whale.back.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 210,
+    "maxSize": 150,
+    "minSize": 45,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.15,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "NOT THE SIZE",
+   "copy": "CARDS.whale.back.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "THE HUMANS",
+   "copy": "CARDS.chatbot.front.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.71,
+    "chars": 6
+   }
+  },
+  {
+   "s": "IT'S JUST",
+   "copy": "CARDS.chatbot.front.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.56,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "A CHATBOT",
+   "copy": "CARDS.chatbot.front.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.08,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "WON'T STAY DUMB FOREVER",
+   "copy": "CARDS.chatbot.back.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 154,
+    "maxSize": 110,
+    "minSize": 33,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "EVERY YEAR, A SIZE BIGGER",
+   "copy": "CARDS.chatbot.back.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
+   "s": "CAN'T EVEN",
+   "copy": "CARDS.hands.front.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.4,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "DRAW HANDS",
+   "copy": "CARDS.hands.front.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 286,
+    "maxSize": 204,
+    "minSize": 61.199999999999996,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.11,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "DRAWS HANDS FINE",
+   "copy": "CARDS.hands.back.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 210,
+    "maxSize": 150,
+    "minSize": 45,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.51,
+    "chars": 8
+   }
+  },
+  {
+   "s": "{n}: SIX FINGERS · TODAY: FIVE",
+   "copy": "CARDS.hands.back.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 21.7,
+    "chars": 22
+   }
+  },
+  {
+   "s": "DECADES AWAY",
+   "copy": "CARDS.decades.front.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.78,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "BUBBLE",
+   "copy": "CARDS.decades.front.lines[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.83,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "BET",
+   "copy": "CARDS.decades.front.lines[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 276,
+    "maxSize": 197.20000000000002,
+    "minSize": 59.160000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.36,
+    "chars": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE FORECASTS SHRINK",
+   "copy": "CARDS.decades.back.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 730,
+    "h": 210,
+    "maxSize": 150,
+    "minSize": 45,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.97,
+    "chars": 9
+   }
+  },
+  {
+   "s": "HOW LONG THE SKEPTICS SAID WE HAD",
+   "copy": "CARDS.decades.back.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 23.1,
+    "chars": 23
+   }
+  },
+  {
+   "s": "{n}|HUNDREDS OF YEARS",
+   "copy": "CARDS.decades.back.rows[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "{n}|A FEW DECADES",
+   "copy": "CARDS.decades.back.rows[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "{n}|{n} TO {n} YEARS",
+   "copy": "CARDS.decades.back.rows[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "maze",
+   "copy": "V2.power.domains[4].icon",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "power",
+   "copy": "V2.power.domains[5].icon",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "yellow, soon",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.38,
+    "chars": 5
+   }
+  },
+  {
+   "s": "YEARS AGO",
+   "copy": "TABLE.start[1]",
+   "drawn": false
+  },
+  {
+   "s": "THE GAME OF THE GODS · A FABLE · NOTHING LIKE THIS EVER HAPPENED ·",
+   "copy": "TABLE.ring",
+   "drawn": false
+  },
+  {
+   "s": "BRAIN SIZE · AS SUNG",
+   "copy": "V1.whale.asSung",
+   "drawn": false
+  },
+  {
+   "s": "SIZE|SMALL",
+   "copy": "V1.inventory.rows[0]",
+   "drawn": false
+  },
+  {
+   "s": "CLAWS|{n}",
+   "copy": "V1.inventory.rows[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SHELL|{n}",
+   "copy": "V1.inventory.rows[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "POISON|{n}",
+   "copy": "V1.inventory.rows[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FARMS|{n} YRS AGO",
+   "copy": "PRE.cards.bacteria.back.rows[1]",
+   "drawn": false
+  },
+  {
+   "s": "IRON|{n} YRS AGO",
+   "copy": "PRE.cards.bacteria.back.rows[2]",
+   "drawn": false
+  },
+  {
+   "s": "MOON|{n}",
+   "copy": "PRE.cards.bacteria.back.rows[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CUT STICKS",
+   "copy": "V2.beaver.steps[0]",
+   "drawn": false
+  },
+  {
+   "s": "STACK ACROSS",
+   "copy": "V2.beaver.steps[1]",
+   "drawn": false
+  },
+  {
+   "s": "PACK WITH MUD",
+   "copy": "V2.beaver.steps[2]",
+   "drawn": false
+  },
+  {
+   "s": "ONE MAZE",
+   "copy": "V2.power.animals[2].label",
+   "drawn": false
+  },
+  {
+   "s": "BRAIN|✓",
+   "copy": "BRIDGE.card.rows[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TOOLS",
+   "copy": "CARDS.claws.back.label",
+   "drawn": false
+  },
+  {
+   "s": "SPEARS · AXES · BLADES",
+   "copy": "CARDS.claws.back.sub",
+   "drawn": false
+  },
+  {
+   "s": "tiger",
+   "copy": "PRE.cards.tiger.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "tools",
+   "copy": "PRE.cards.tiger.back.art",
+   "drawn": false
+  },
+  {
+   "s": "scorpion",
+   "copy": "PRE.cards.scorpion.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "stamp",
+   "copy": "PRE.cards.scorpion.back.art",
+   "drawn": false
+  },
+  {
+   "s": "redwood",
+   "copy": "PRE.cards.redwood.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "bacteria",
+   "copy": "PRE.cards.bacteria.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "cascade",
+   "copy": "PRE.cards.bacteria.back.art",
+   "drawn": false
+  },
+  {
+   "s": "flask",
+   "copy": "V2.power.domains[0].icon",
+   "drawn": false
+  },
+  {
+   "s": "atom",
+   "copy": "V2.power.domains[1].icon",
+   "drawn": false
+  },
+  {
+   "s": "medicine",
+   "copy": "V2.power.domains[2].icon",
+   "drawn": false
+  },
+  {
+   "s": "rocket",
+   "copy": "V2.power.domains[3].icon",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "wheat",
+   "copy": "V2.power.domains[6].icon",
+   "drawn": false
+  },
+  {
+   "s": "wheel",
+   "copy": "V2.power.domains[7].icon",
+   "drawn": false
+  },
+  {
+   "s": "dam",
+   "copy": "V2.power.animals[0].icon",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "hive",
+   "copy": "V2.power.animals[1].icon",
+   "drawn": false
+  },
+  {
+   "s": "houses",
+   "copy": "CARDS.shell.back.art",
+   "drawn": false
+  },
+  {
+   "s": "smallpox",
+   "copy": "CARDS.smallpox.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "eradicated",
+   "copy": "CARDS.smallpox.back.art",
+   "drawn": false
+  },
+  {
+   "s": "whale",
+   "copy": "CARDS.whale.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "wiring",
+   "copy": "CARDS.whale.back.art",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "human",
+   "copy": "CARDS.chatbot.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "growth",
+   "copy": "CARDS.chatbot.back.art",
+   "drawn": false
+  },
+  {
+   "s": "hand",
+   "copy": "CARDS.hands.back.art",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "forecasts",
+   "copy": "CARDS.decades.back.art",
+   "drawn": false
+  }
+ ],
+ "letters": [
+  {
+   "run": "HARDCALL",
+   "section": "bridge",
+   "t": 153
+  },
+  {
+   "run": "EASYCALL",
+   "section": "bridge",
+   "t": 154
+  }
+ ]
+}

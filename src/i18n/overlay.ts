@@ -21,7 +21,7 @@ import type { Clock } from '../motion/video.ts';
 import type { TimedLine } from '../score/timemap.ts';
 import { onPlaybackLoad, playbackLoad } from '../site/stream.ts';
 import { langById, loadLangFonts } from './langs.ts';
-import { timeUnits, type LangFile } from './timing.ts';
+import { translateLines, type LangFile } from './timing.ts';
 
 /** the glow layer's own strength (the Cinema adds it at HDR gain 2.5 before the tone curve) */
 const GLOW_CRISP = 0.85;
@@ -90,14 +90,7 @@ function runAt(runs: Run[] | undefined, f: number): number | undefined {
 
 /** the translated lines: the English lines' timing, each line's words replaced by the language's timed units */
 export function linesFor(looks: LooksFile, lang: LangFile | null): TimedLine[] {
-  if (!lang) return looks.lines;
-  const byI = new Map(lang.lines.map((l) => [l.i, l]));
-  return looks.lines.map((l) => {
-    const e = byI.get(l.index);
-    if (!e?.text?.trim()) return l;
-    const words = timeUnits(e, l.words, lang.lang).map((w, k) => ({ ...w, line: l.index, index: k, beat: 0, beats: 0 }));
-    return { ...l, text: e.text, words: words as unknown as TimedLine['words'] };
-  });
+  return translateLines(looks.lines as never, lang) as unknown as TimedLine[];
 }
 
 export class LiveLyrics {
