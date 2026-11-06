@@ -1,7 +1,458 @@
 {
-  "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms of the vocal stem, cross-checked with the take's line stamps. null keeps the model's time.",
-  "lines": [
-    { "section": "ch2", "text": "How was that allowed?", "nth": 2, "words": [154.62, null, null, null], "why": "'How' was interpolated at 154.10, inside the held 'understand'. The new choir syllable starts at 154.6 (the take's stamp says 154.71), just before CTC's 'was' at 154.75; the first chorus sings the same quick 'How-was-that' (86.6/86.7/86.8)" },
-    { "section": "final", "text": "How was that allowed?", "nth": 2, "words": [226.85, null, null, null], "why": "'How' was interpolated at 226.36, inside the held 'understand'. The new syllable's energy starts at 226.85 (the take's stamp says 226.84), just before CTC's 'was' at 227.0" }
-  ]
+ "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms of the vocal stem, cross-checked with the take's line stamps. null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "Bigger than any boat you have ever seen.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    20.74
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v1",
+   "text": "Count the warriors it could carry, sister, we have more upon the sand",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    37.95
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v1",
+   "text": "Sharpen your obsidian, we will meet them where they land",
+   "words": [
+    39.56,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "pre",
+   "text": "Then spell it out! Every detail! Show me how they'd win!",
+   "words": [
+    null,
+    54.88,
+    null,
+    null,
+    null,
+    null,
+    58.14,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "pre",
+   "text": "Maybe they point a stick at you",
+   "words": [
+    null,
+    null,
+    null,
+    60.82,
+    60.92,
+    null,
+    null
+   ],
+   "why": "the long /st/ of 'stick' hisses from here; the tick sat in the middle of it, with 'a' just before"
+  },
+  {
+   "section": "pre",
+   "text": "And you fall over dead",
+   "words": [
+    null,
+    null,
+    63.54,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "pre",
+   "text": "A stick!",
+   "words": [
+    65.31,
+    65.42
+   ],
+   "why": "'A' is the block from 65.31; the /st/ runs from 65.42 under it to the vowel at 65.72, and the tick sat mid-hiss, 0.12 s late"
+  },
+  {
+   "section": "ch1",
+   "text": "Point a stick",
+   "words": [
+    null,
+    66.81,
+    66.89
+   ],
+   "why": "the long /st/ of 'stick' hisses from here; the tick sat in the middle of it, with 'a' just before"
+  },
+  {
+   "section": "ch1",
+   "text": "Point a stick",
+   "nth": 1,
+   "words": [
+    null,
+    69.45,
+    69.53
+   ],
+   "why": "the long /st/ of 'stick' hisses from here; the tick sat in the middle of it, with 'a' just before"
+  },
+  {
+   "section": "ch1",
+   "text": "How was that allowed?",
+   "nth": 1,
+   "words": [
+    null,
+    null,
+    null,
+    79.27
+   ],
+   "why": "its pitch step is at 79.30; the two twins of this slow line put it at 79.27; tick 0.15 s early"
+  },
+  {
+   "section": "ch1",
+   "text": "How was that allowed?",
+   "nth": 2,
+   "words": [
+    86.44,
+    86.58,
+    86.72,
+    87.14
+   ],
+   "why": "the template sat 0.07 s after the voice's rise at 86.44"
+  },
+  {
+   "section": "v2a",
+   "text": "Send a fridge a thousand years back, blueprints to the forge",
+   "words": [
+    91.92,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    96.31
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2a",
+   "text": "Squeeze the air and cool it, let it out, and it runs cold",
+   "words": [
+    102.34,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2a",
+   "text": "Built it with his own two hands, and still can't tell you how, I'm told",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    110.28,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch2",
+   "text": "Point a stick",
+   "words": [
+    null,
+    135.13,
+    135.21
+   ],
+   "why": "the long /st/ of 'stick' hisses from here; the tick sat in the middle of it, with 'a' just before"
+  },
+  {
+   "section": "ch2",
+   "text": "Point a stick",
+   "nth": 1,
+   "words": [
+    null,
+    137.73,
+    137.81
+   ],
+   "why": "the long /st/ of 'stick' hisses from here; the tick sat in the middle of it, with 'a' just before"
+  },
+  {
+   "section": "ch2",
+   "text": "How was that allowed?",
+   "nth": 1,
+   "words": [
+    145.82,
+    146.82,
+    147.12,
+    147.5
+   ],
+   "why": "on the score grid: its twin at 77.60 + 68.22 (Whisper agrees for 'that' and 'allowed')"
+  },
+  {
+   "section": "ch2",
+   "text": "How was that allowed?",
+   "nth": 2,
+   "words": [
+    154.62,
+    null,
+    null,
+    null
+   ],
+   "why": "'How' was interpolated at 154.10, inside the held 'understand'. The new choir syllable starts at 154.6 (the take's stamp says 154.71), just before CTC's 'was' at 154.75; the first chorus sings the same quick 'How-was-that' (86.6/86.7/86.8)"
+  },
+  {
+   "section": "br1",
+   "text": "Five hundred years later, there's a new ship on the sea",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    160.94,
+    null,
+    null,
+    161.7
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br1",
+   "text": "Not made of wood, but made of thought: a mind smarter than you and me",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    165.98,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br1",
+   "text": "Are you trapped inside your skull? Signals down your spine, and you stand",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    176.98,
+    178.45,
+    null,
+    null,
+    null,
+    null,
+    null,
+    180.46
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br2",
+   "text": "An email ships the cargo. A phone call fires the missile.",
+   "words": [
+    null,
+    null,
+    182.41,
+    null,
+    null,
+    null,
+    184.33,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br2",
+   "text": "An AI online asked a rich man for its own computer fund. He sent fifty thousand. Official.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    190.96,
+    191.32,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br2",
+   "text": "Already happened!",
+   "words": [
+    192.71,
+    null
+   ],
+   "why": "the voice rises at 192.71, 0.11 s before the tick"
+  },
+  {
+   "section": "br2",
+   "text": "There are hands for hire everywhere, and cheering fans for free",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    197.55,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br2",
+   "text": "And the smarter it is than us, the more it hits where we can't see",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    204.12
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "final",
+   "text": "Point a stick",
+   "words": [
+    207.16,
+    207.32,
+    207.4
+   ],
+   "why": "the template sat 0.15 s late against the other five repeats (cross-correlation 0.83)"
+  },
+  {
+   "section": "final",
+   "text": "Point a stick",
+   "nth": 1,
+   "words": [
+    null,
+    209.91,
+    209.99
+   ],
+   "why": "the long /st/ of 'stick' hisses from here; the tick sat in the middle of it, with 'a' just before"
+  },
+  {
+   "section": "final",
+   "text": "How was that allowed?",
+   "nth": 2,
+   "words": [
+    226.85,
+    null,
+    null,
+    null
+   ],
+   "why": "'How' was interpolated at 226.36, inside the held 'understand'. The new syllable's energy starts at 226.85 (the take's stamp says 226.84), just before CTC's 'was' at 227.0"
+  },
+  {
+   "section": "outro",
+   "text": "This time, the ship is a mind.",
+   "words": [
+    null,
+    null,
+    null,
+    235.96,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  }
+ ]
 }
