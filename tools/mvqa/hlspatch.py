@@ -7,7 +7,7 @@ has a fixed GOP of 4 s, so every segment is independent: the segments outside th
 (same bytes = nothing to upload), and only the ones overlapping the patch are re-encoded.
 
   python3 tools/mvqa/hlspatch.py --old <site>/<id>/rN --new <site>/<id>/rM --l <landscape.mp4> --p <portrait.mp4> \
-      [--hls render/hls.sh] [--work DIR]
+      [--hls render/hls.sh] [--work DIR] [--report FILE]
 
 Each master's <master>.patch.json (written by patchfilm.py) says which frames changed. A master without one is the old
 rev's master as it was, and that aspect is cloned whole. The old rev must have been packaged from the patch's base master;
@@ -21,7 +21,8 @@ and the old segment's untouched audio track are then assembled into a segment wi
 Exit 0 = the new rev is proven: same parameter sets (else the ladder changed: exit 3, do a full pack), packets outside the
 touched segments byte-identical, every audio packet byte-identical, uniform timestamps, a clean decode across every seam, and
 quality in the touched segments within 1 dB of the old rev's. Any failure leaves no new rev and exits non-zero, so the
-caller falls back to a full pack. Writes <new>.hlspatch.json next to the rev (outside it, so it isn't deployed).
+caller falls back to a full pack. --work and --report must be outside the site, or they'd be deployed: the defaults are in
+out/.hlspatch next to the system's scratch, keyed by the process.
 """
 import argparse, glob, json, os, re, shutil, struct, subprocess, sys, tempfile, time
 
@@ -280,12 +281,14 @@ def patch_aspect(old_dir, new_dir, master, aspect, hls_src, work, report):
             kept = segs[s0 - pre:s1 + 1]
             bytes_ = video_bytes(rd, kept)
             rates.append(max(100, int(bytes_ * 8 / 1000 / ((f1 - f0) / FPS))))
-        out = os.path.join(work, tag)
+        out = os.path.join(work, 'x', tag)  # (hls.sh writes a _headers two levels above its folder: that lands in work/)
         shutil.rmtree(out, ignore_errors=True)
         t0 = time.time()
         run_hls_copy(hls_src, rates, master, f0 / FPS, (f1 - f0) / FPS, aspect, out, work)
         say(f'ok {aspect} span {s0}..{s1}: encoded {(f1 - f0)} frames at {rates} kbit/s in {time.time() - t0:.0f} s')
         made_dir = os.path.join(out, aspect)
+        if rungs(made_dir) != names:
+            raise Fallback(f'the ladder changed: a fresh pack has rungs {rungs(made_dir)}, the old rev {names}')
         for name in names:
             nd = os.path.join(made_dir, name)
             if not os.path.isdir(nd):
@@ -376,11 +379,14 @@ def main():
     ap.add_argument('--p', required=True, help='the portrait master')
     ap.add_argument('--hls', default=os.path.join(ROOT, 'render/hls.sh'))
     ap.add_argument('--work')
+    ap.add_argument('--report')
     args = ap.parse_args()
     new = args.new.rstrip('/')
     tmp = new + '.tmp'
     t0 = time.time()
-    work = args.work or tempfile.mkdtemp(prefix='hlspatch', dir=os.path.dirname(new))
+    scratch = os.path.join(ROOT, 'out', '.hlspatch')
+    os.makedirs(scratch, exist_ok=True)
+    work = args.work or tempfile.mkdtemp(prefix='w', dir=scratch)
     os.makedirs(work, exist_ok=True)
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
@@ -400,7 +406,7 @@ def main():
     report['seconds'] = round(time.time() - t0)
     new_bytes = sum(r.get('new_bytes', 0) for a in ('landscape', 'portrait') for r in report[a].get('rungs', {}).values())
     report['to_upload_mb'] = round(new_bytes / 2 ** 20, 1)
-    json.dump(report, open(new + '.hlspatch.json', 'w'), indent=1)
+    json.dump(report, open(args.report or os.path.join(scratch, os.path.basename(os.path.dirname(new)) + '-' + os.path.basename(new) + '.json'), 'w'), indent=1)
     say(f'done {new} in {report["seconds"]} s: about {report["to_upload_mb"]} MB to upload')
 
 

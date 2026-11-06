@@ -47,6 +47,8 @@ export async function openRenderPage(browser: Browser, base: string, video: stri
   });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   await page.goto(`${base}/studio/?mode=render&video=${video}&w=${w}&h=${h}${extra}`);
+  // under heavy load, or after a dev server's reload, the page can reach here before its module has run
+  await page.waitForFunction(() => window.__ready !== undefined, undefined, { timeout: 600_000 });
   const { duration, errors } = await page.evaluate(() => window.__ready);
   // a section that failed to load or set up renders as a red error card: a release
   // render (strict) refuses to ship that; stills just warn

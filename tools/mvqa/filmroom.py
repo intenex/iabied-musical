@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
-"""Make room under Cloudflare's 20,000-file cap: move superseded revs to the Dropbox archive (move, never delete;
-docs/13-handoff.md, "How to continue", steps 3 and 4). Only music-video folders are touched.
-  python3 tools/mvqa/filmroom.py --need 1500 [--lang ja] [--site out/films-site] [--keep id/rN ...] [--dry]
-Films site: moves a film's revs other than the one origin/main's catalog points at, oldest first, until files + need is
-under the cap. A language (--lang ja): the same under out/i18n/films/<id>/ja, keeping the live rev (src/i18n/films.ts on
-origin/main, when it lists the language) and the newest rev. --keep protects the revs a run in progress has picked.
-Prints what it did; exits 1 if the site still can't fit."""
-import argparse, os, pathlib, re, shutil, subprocess, sys
+"""Make room under Cloudflare's per-project cap before a films deploy: move superseded music-video revs to the Dropbox
+archive (move, never delete; docs/13-handoff.md, "How to continue", steps 3 and 4). Book films and the trailer are never touched.
+  python3 tools/mvqa/filmroom.py [--need N] [--cap 19900] [--lang ja] [--site DIR] [--keep id/rN ...] [--flipped revs.tsv] [--dry]
+
+English (out/films-site, archive out/films-archive/<id>/<rev>): every rev below the one origin/main's catalog points at is
+moved. A rev above it may be a release on its way, so those move only if the site still can't fit --need, oldest first.
+A language (--lang ja: out/i18n/sites/ja, archive out/lang-archive/ja/<id>/<rev>, its own project and its own cap): the same,
+with the live rev from origin/main's src/i18n/film-revs.json, and a film's newest rev always stays.
+--keep protects revs a run in progress has picked. --flipped (with --dry) treats a revs.tsv's new revs as live, to rehearse
+later batches. The last line says "<count> files"; exit 1 if the site can't fit --need under --cap."""
+import argparse, json, os, pathlib, re, shutil, subprocess, sys
 
 R = '/Users/intenex/code/iabied-musical'
 DROP = pathlib.Path('/Users/intenex/Dropbox/code/iabied-musical/out')
-CAP = 20000
 ap = argparse.ArgumentParser()
 ap.add_argument('--need', type=int, default=0)
+ap.add_argument('--cap', type=int, default=19900)
 ap.add_argument('--lang', default='')
 ap.add_argument('--site')
 ap.add_argument('--keep', nargs='*', default=[])
+ap.add_argument('--flipped')
 ap.add_argument('--dry', action='store_true')
 a = ap.parse_args()
 
@@ -28,53 +32,71 @@ def count(p):
     return sum(len(f) for _, _, f in os.walk(p, followlinks=True))
 
 
-catalog = show('src/content/catalog.ts')
-live = dict(re.findall(r"pages\.dev/([a-z0-9-]+)/(r\d+)/landscape", catalog))
-assert len(live) >= 19, 'could not read the live revs from origin/main\'s catalog'
-keep = {tuple(k.split('/')) for k in a.keep}
+films = dict(re.findall(r"pages\.dev/([a-z0-9-]+)/(r\d+)/landscape", show('src/content/catalog.ts')))
+assert len(films) >= 19, "could not read the live revs from origin/main's catalog"
 if a.lang:
-    site = pathlib.Path(a.site or f'{R}/out/i18n/films')
-    arch = DROP / 'clean-archive'
-    table = show('src/i18n/films.ts')
-    # the language's live revs, once src/i18n/films.ts lists them: 'id/lang/rN' or a per-language table of 'id': 'rN'
-    lang_live = set(re.findall(rf"([a-z0-9-]+)/{re.escape(a.lang)}/(r\d+)", table))
-    def revs_of(i):
-        return site / i / a.lang, arch / i / a.lang
+    site = pathlib.Path(a.site or f'{R}/out/i18n/sites/{a.lang}')
+    arch = DROP / 'lang-archive' / a.lang
+    raw = show('src/i18n/film-revs.json')
+    live = json.loads(raw).get(a.lang, {}).get('revs', {}) if raw.strip() else {}
 else:
     site = pathlib.Path(a.site or f'{R}/out/films-site')
     arch = DROP / 'films-archive'
-    lang_live = set()
-    def revs_of(i):
-        return site / i, arch / i
+    live = dict(films)
+if a.flipped and os.path.exists(a.flipped):
+    if not a.dry:
+        sys.exit('--flipped is only for --dry')
+    for line in open(a.flipped):
+        p = line.split()
+        if len(p) >= 3:
+            live[p[0]] = p[2]
+keep = {tuple(k.split('/')) for k in a.keep}
+if not site.is_dir():
+    print(f'{site} does not exist yet')
+    print('0 files')
+    sys.exit(0 if a.need < a.cap else 1)
 
 now = count(site)
-print(f'{site}: {now} files; need room for {a.need} more (cap {CAP})')
-moves = []
-for i in sorted(live):
-    d, ar = revs_of(i)
+print(f'{site}: {now} files; need room for {a.need} more (cap {a.cap})')
+below, above = [], []
+for i in sorted(films):
+    d = site / i
     if not d.is_dir():
         continue
     revs = sorted((r for r in os.listdir(d) if re.fullmatch(r'r\d+', r)), key=lambda r: int(r[1:]))
-    newest = revs[-1] if revs else None
+    lv = live.get(i)
     for r in revs:
-        protected = (i, r) in keep or (i, r) in lang_live or (not a.lang and r == live[i]) or (a.lang and r == newest)
-        # a film's rev above the live one may be a release in progress: move those last
-        if not protected:
-            moves.append((int(r[1:]) > int(live[i][1:]) if not a.lang else False, int(r[1:]), i, r, d / r, ar / r))
-moves.sort()
+        if (i, r) in keep or r == lv or (a.lang and r == revs[-1]):
+            continue
+        # no live rev yet (a language's first release): nothing is superseded, everything is on its way
+        if lv and int(r[1:]) < int(lv[1:]):
+            below.append((i, r))
+        else:
+            above.append((i, r))
 moved = 0
-for _, _, i, r, src, dst in moves:
-    if now + a.need < CAP - 100:
-        break
+
+
+def move(i, r):
+    global now, moved
+    src, dst = site / i / r, arch / i / r
     n = count(src)
     if dst.exists():
         print(f'  {i}/{r}: already in the archive, left alone')
-        continue
+        return
     print(f'  {"would move" if a.dry else "moved"} {i}/{r} ({n} files) to {dst}')
     if not a.dry:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(src), str(dst))
     now -= n
     moved += 1
-print(f'{"would have" if a.dry else "now"} {now} files after moving {moved} folders')
-sys.exit(0 if now + a.need < CAP else 1)
+
+
+for i, r in below:
+    move(i, r)
+for i, r in above:
+    if now + a.need <= a.cap:
+        break
+    move(i, r)
+print(f'{"would move" if a.dry else "moved"} {moved} folders')
+print(f'{now} files')
+sys.exit(0 if now + a.need <= a.cap else 1)

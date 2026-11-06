@@ -6,10 +6,10 @@
 #   STATE=<folder>   revs.tsv, fallback/ and logs/ live here (default out/release/mv/repack-<UTC date>). Keep it to resume.
 #   MASTERS=<folder> take NN-<slug>-<WxH>.mp4 (or <slug>-<WxH>.mp4) from here (default: the newest master, masters.py)
 #   JOBS=2           films packaged at once (each film's two aspects run in parallel inside render/hls.sh)
-#   LANG_CUT=ja      a language's cut: masters from out/i18n/masters/ja, HLS to <SITE>/<slug>/ja/<rev>, no fallbacks,
-#                    SITE defaults to out/i18n/films. (LANG itself is the shell's locale, so it is also read when it is a
-#                    bare language code like ja or zh-Hans.)
-#   SITE=<folder>    the deployable site root (default out/films-site); DRY=1 defaults it to <STATE>/site
+#   LANG_CUT=ja      a language's film: masters from out/i18n/masters/ja, HLS to out/i18n/sites/ja/<slug>/<rev> (that
+#                    language's own Pages project), no fallbacks. (LANG itself is the shell's locale, so it is also read when
+#                    it is a bare language code like ja or zh-Hans.)
+#   SITE=<folder>    the deployable site root (default out/films-site or out/i18n/sites/<lang>); DRY=1: <STATE>/site
 #   DRY=1            no change outside STATE: packages into <STATE>/site, reads the live rev from the catalog, reports
 #   FALLBACKS=0      skip the fallbacks
 #   FULL=1           always do a full pack, even for a patched master
@@ -33,14 +33,15 @@ JOBS=${JOBS:-2}
 FALLBACKS=${FALLBACKS:-1}
 STATE=${STATE:-$R/out/release/mv/repack-$(date -u +%Y%m%d)${LANG_CUT:+-$LANG_CUT}}
 mkdir -p "$STATE/logs" "$STATE/fallback"
-if [ -n "$DRY" ]; then SITE=${SITE:-$STATE/site}; elif [ -n "$LANG_CUT" ]; then SITE=${SITE:-$R/out/i18n/films}; else SITE=${SITE:-$R/out/films-site}; fi
+if [ -n "$DRY" ]; then SITE=${SITE:-$STATE/site}; elif [ -n "$LANG_CUT" ]; then SITE=${SITE:-$R/out/i18n/sites/$LANG_CUT}; else SITE=${SITE:-$R/out/films-site}; fi
 mkdir -p "$SITE"
-ARCH=/Users/intenex/Dropbox/code/iabied-musical/out/films-archive; [ -n "$LANG_CUT" ] && ARCH=/Users/intenex/Dropbox/code/iabied-musical/out/clean-archive
-REAL_SITE=$R/out/films-site; [ -n "$LANG_CUT" ] && REAL_SITE=$R/out/i18n/films
+ARCH=/Users/intenex/Dropbox/code/iabied-musical/out/films-archive; [ -n "$LANG_CUT" ] && ARCH=/Users/intenex/Dropbox/code/iabied-musical/out/lang-archive/$LANG_CUT
+REAL_SITE=$R/out/films-site; [ -n "$LANG_CUT" ] && REAL_SITE=$R/out/i18n/sites/$LANG_CUT
+CAP=${CAP:-19900}
 LEDGER=$R/out/release/mv/packs.tsv; [ -n "$DRY" ] && LEDGER=$STATE/packs.tsv
 log() { echo "$(date -u +%H:%M:%S) $*" | tee -a "$STATE/repack.log"; }
 num() { python3 "$HERE/tools/mvqa/films.py" --tsv | awk -v i="$1" '$2==i{print $1}'; }
-sub() { [ -n "$LANG_CUT" ] && echo "$1/$LANG_CUT" || echo "$1"; }  # the song's folder under the site root
+sub() { echo "$1"; }  # the song's folder under the site root (a language has its own site root)
 master() { # slug WxH
   local nn=$(num "$1") f
   if [ -n "${MASTERS:-}" ]; then
@@ -56,17 +57,23 @@ touch "$STATE/revs.tsv"
 for id in "$@"; do
   [ -n "$(num "$id")" ] || { log "FAIL no film called $id"; exit 1; }
   grep -q "^$id	" "$STATE/revs.tsv" && continue
-  n=$(ls "$R/out/films-site/$(sub $id)" "$SITE/$(sub $id)" "$ARCH/$(sub $id)" 2>/dev/null | sed -n 's/^r\([0-9]*\).*/\1/p' | sort -n | tail -1)
-  [ -n "$LANG_CUT" ] && n=$(ls "$R/out/i18n/films/$(sub $id)" "$SITE/$(sub $id)" "$ARCH/$(sub $id)" 2>/dev/null | sed -n 's/^r\([0-9]*\).*/\1/p' | sort -n | tail -1)
-  old=$(grep -o "pages.dev/$id/[^/]*/landscape" "$HERE/src/content/catalog.ts" | head -1 | cut -d/ -f3)
+  n=$(ls "$REAL_SITE/$id" "$SITE/$id" "$ARCH/$id" 2>/dev/null | sed -n 's/^r\([0-9]*\).*/\1/p' | sort -n | tail -1)
+  # the live rev, from main: this tree may be behind it
+  if [ -n "$LANG_CUT" ]; then
+    old=$(git -C "$R" show origin/main:src/i18n/film-revs.json 2>/dev/null | python3 -c "import json,sys
+try: print(json.load(sys.stdin)['$LANG_CUT']['revs'].get('$id','-'))
+except Exception: print('-')")
+  else
+    old=$(git -C "$R" show origin/main:src/content/catalog.ts | grep -o "pages.dev/$id/[^/]*/landscape" | head -1 | cut -d/ -f3)
+  fi
   printf '%s\t%s\tr%s\n' "$id" "${old:--}" "$(( ${n:-0} + 1 ))" >> "$STATE/revs.tsv"
 done
 
 # The cap
 now=$(find -L "$SITE" -type f | wc -l | tr -d ' ')
 adds=$(( $# * 500 ))
-if [ -z "$DRY" ] && [ $(( now + adds )) -ge 20000 ]; then
-  log "FAIL $SITE holds $now files and these $# revs add about $adds: over Cloudflare's 20,000. Make room first: python3 tools/mvqa/filmroom.py"
+if [ -z "$DRY" ] && [ -z "${NO_CAP_CHECK:-}" ] && [ $(( now + adds )) -gt "$CAP" ]; then
+  log "FAIL $SITE holds $now files and these $# revs add about $adds: over the $CAP limit. Make room first: python3 tools/mvqa/filmroom.py --need $adds"
   exit 1
 fi
 log "ok $SITE holds $now files; about $adds more coming"
@@ -93,9 +100,9 @@ try_patch() { # slug rev landscape portrait: 0 = the rev is made by re-encoding 
   ol=$(rev_of_master "$bl" "$id"); op=$(rev_of_master "$bp" "$id")
   live=$(awk -v i="$id" '$1==i{print $2}' "$STATE/revs.tsv")
   if [ -z "$ol" ] || [ "$ol" != "$op" ]; then log "note $id: no one rev from its bases ($ol, $op): a full pack"; return 1; fi
-  if [ -z "$LANG_CUT" ] && [ "$ol" != "$live" ]; then log "note $id: its base was packaged as $ol, the live rev is $live: a full pack"; return 1; fi
-  [ -s "$REAL_SITE/$(sub $id)/$ol/landscape/master.m3u8" ] || { log "note $id: $ol is not on the site: a full pack"; return 1; }
-  if python3 "$HERE/tools/mvqa/hlspatch.py" --old "$REAL_SITE/$(sub $id)/$ol" --new "$d" --l "$l" --p "$p" --hls "$HERE/render/hls.sh" > "$STATE/logs/hlspatch-$id.log" 2>&1; then
+  if [ "$ol" != "$live" ]; then log "note $id: its base was packaged as $ol, the live rev is $live: a full pack"; return 1; fi
+  [ -s "$REAL_SITE/$id/$ol/landscape/master.m3u8" ] || { log "note $id: $ol is not on the site: a full pack"; return 1; }
+  if python3 "$HERE/tools/mvqa/hlspatch.py" --old "$REAL_SITE/$id/$ol" --new "$d" --l "$l" --p "$p" --hls "$HERE/render/hls.sh" --report "$STATE/logs/hlspatch-$id.json" > "$STATE/logs/hlspatch-$id.log" 2>&1; then
     log "ok HLS patch $id/$rev from $ol: $(tail -1 "$STATE/logs/hlspatch-$id.log" | cut -d' ' -f4-)"
     return 0
   fi
@@ -115,19 +122,25 @@ pack_film() { # slug rev
     if bash "$HERE/render/hls.sh" "$l" "$p" "$d.tmp" > "$STATE/logs/hls-$id.log" 2>&1; then
       printf '%s\t%s\t%s\t%s\t%s\n' "$id" "${LANG_CUT:-en}" "$rev" "$l" "$p" >> "$LEDGER"
       rm -rf "$d"; mv "$d.tmp" "$d"
-      [ -n "$LANG_CUT" ] && rm -f "$SITE/$id/_headers"  # hls.sh writes it two levels up; a language's site root has its own
       log "ok HLS $id/$rev $(find "$d" -type f | wc -l | tr -d ' ') files, $(du -sh "$d" | cut -f1) in $(( $(date +%s) - t0 )) s"
     else
       log "FAIL HLS $id (logs/hls-$id.log)"; return 1
     fi
     fi
   fi
+  # whichever way it was made, and even on a resume: the rev covers the whole film
+  local chk
+  chk=$(python3 "$HERE/tools/mvqa/checkpack.py" "$d" "$l" "$p" 2>&1) || { log "FAIL $id/$rev: $chk (moved aside to $d.bad; rerun to redo)"; rm -rf "$d.bad"; mv "$d" "$d.bad"; return 1; }
+  log "ok checked $id/$rev: $chk"
+  [ -s "$SITE/_headers" ] || cp "$REAL_SITE/_headers" "$SITE/_headers" 2>/dev/null
   [ "$FALLBACKS" = 1 ] && [ -z "$LANG_CUT" ] || return 0
   for a in "$l 1280:720 720p" "$p 720:1280 720x1280"; do
     set -- $a
     local o="$STATE/fallback/$id-$3.mp4" live="$R/public/films/$id-$3.mp4"
     [ -s "$o" ] && continue
-    if [ -z "${FULL:-}" ] && [ -s "$live" ] && { [ -s "$l.patch.json" ] || [ -s "$p.patch.json" ]; }; then
+    # the live fallback fits only if this master, or the master it was patched from, is the live rev's
+    local wh=1920x1080; [ "$1" = "$p" ] && wh=1080x1920
+    if [ -z "${FULL:-}" ] && [ -s "$live" ] && [ "$(rev_of_master "$(base_of "$1" "$id" $wh)" "$id")" = "$(awk -v i="$id" '$1==i{print $2}' "$STATE/revs.tsv")" ]; then
       # an untouched aspect keeps its live fallback; a patched one is spliced
       if [ ! -s "$1.patch.json" ]; then
         cp -c "$live" "$o" 2>/dev/null || cp "$live" "$o"; log "ok fallback $id-$3 unchanged"; continue
