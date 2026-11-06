@@ -2,7 +2,7 @@
  * THE GATE for a film in another language. Nothing is released until this exits 0.
  *
  *   npx tsx tools/i18n/film-audit.mts --lang ja --video hopes-3d [--step 0.5] [--base http://127.0.0.1:5442]
- *        [--aspects landscape,portrait] [--no-scan] [--no-sheets] [--out out/i18n/audit]
+ *        [--aspects landscape,portrait] [--no-scan] [--no-sheets] [--cheap] [--out out/i18n/audit]
  *
  * It checks:
  *  - the table against the English list (public/i18n/films/en/<song>.json, tools/i18n/film-strings.mts): every string
@@ -33,6 +33,7 @@ const aspects = opt('--aspects', 'landscape,portrait').split(',');
 const outRoot = opt('--out', join(root, 'out/i18n/audit'));
 /** seconds between contact-sheet frames, besides frames with new words */
 const SHEET_EVERY = 4;
+const noSheets = flag('--no-sheets') || flag('--cheap');
 
 const lang = LANGS.find((l) => l.id === langId);
 const song = SONGS.find((s) => s.film?.score === videoId || s.id === videoId);
@@ -113,7 +114,8 @@ const errors: string[] = [];
 if (!flag('--no-scan')) {
   const browser = await launch();
   for (const aspect of aspects) {
-    const [w, h] = aspect === 'landscape' ? [960, 540] : [540, 960];
+    // --cheap: words and overflows are the same at any size, and a quarter of the pixels costs far less on a busy machine
+    const [w, h] = flag('--cheap') ? (aspect === 'landscape' ? [480, 270] : [270, 480]) : aspect === 'landscape' ? [960, 540] : [540, 960];
     const { page, duration } = await openRenderPage(browser, base, video, w, h, `&lang=${langId}&samples=1&grain=0&qafit=1`);
     page.on('pageerror', (e) => errors.push(e.message));
     const seen: { t: number; jpg: Buffer }[] = [];
@@ -126,7 +128,7 @@ if (!flag('--no-scan')) {
         return (window.__i18nLeft?.length ?? 0) + (window.__i18nDrawn?.() ?? 0);
       }, t);
       // a frame where new words appear, and every few seconds (most words are printed on textures at load)
-      if (!flag('--no-sheets') && (n > known || t - lastGrab >= SHEET_EVERY)) {
+      if (!noSheets && (n > known || t - lastGrab >= SHEET_EVERY)) {
         known = n;
         lastGrab = t;
         const b64 = await page.evaluate(async () => window.__grab('image/jpeg', 0.85));
@@ -140,7 +142,7 @@ if (!flag('--no-scan')) {
       const key = `${o.id}|${o.text}`;
       if (!overflows.has(key)) overflows.set(key, { ...o, aspect });
     }
-    if (!flag('--no-sheets') && seen.length) {
+    if (!noSheets && seen.length) {
       const dir = join(out, `frames-${aspect}`);
       mkdirSync(dir, { recursive: true });
       // sheets of 12 (landscape: 4x3 of 400x225; portrait: 8x2 of 200x356... each sheet at most 1600x900)
