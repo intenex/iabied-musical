@@ -193,6 +193,9 @@ const HEAT_SEAM = 0.08;
 /** above 3.2 (white-hot) the glow climbs this much per unit of heat (mv-14: 5 clipped the white bottom flat, and its
  *  bloom washed the blocks away; lower keeps it white with its block edges) */
 const WHITE_AMP = 3.2;
+/** the cut face when it runs hot: the crust's mottling (per cm), its dark and bright levels, how much of it stays once
+ *  white-hot (the white burns through it), the crack network's cell (cm) and how bright the cracks glow */
+const FACE_CRUST = { mottleScale: 0.13, low: 0.14, range: 0.8, whiteKeep: 0.8, crackScale: 4.2, crack: 1.25 };
 /** the rods' finish (sweep 7): the absorber sleeve's metalness and roughness, the red tip's enamel roughness under
  *  its clear lacquer and the lacquer's roughness (lower = a crisper gleam down the rod in a key light), and the
  *  enamel's depth (× PC.red: the full red clipped flat in a key light, its round lost) */
@@ -227,7 +230,7 @@ const XE_ABSORB = 0.9;
  *  angle): `z` the depths of its soft layers (cm; behind the face they fill the channels round the rods, in front
  *  they veil the face, so the rods sit IN it, as in a gas), each layer's opacity at full xenon, the feathering of its
  *  sides and top (share of the plane), and how strongly its billows take the case light from the upper left */
-const XE_BODY = { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.4, side: 0.045, top: 0.06, relief: 18 };
+const XE_BODY = { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.46, side: 0.06, top: 0.08, relief: 9 };
 /** sparks: slots, and the fraction of slots alive at reaction 1 */
 const SPARKS_N = 900;
 const SPARK_DENSITY = 0.32;
@@ -248,10 +251,10 @@ const STEAM_RISE = [16, 26];
 const STEAM_SIGMA = 0.075;
 const STEAM_LIGHT = 1.75;
 const STEAM_REACH = 36;
-const STEAM_MS = 0.42;
-const STEAM_AMB = 0.12;
+const STEAM_MS = 0.3;
+const STEAM_AMB = 0.07;
 /** the white-hot core's light on the steam (linear RGB × brightness; PC.heatWhite's warm white) */
-const STEAM_WHITE = [5.0, 4.4, 3.4];
+const STEAM_WHITE = [3.6, 2.35, 1.3];
 
 // ---------------------------------------------------------------- deterministic helpers
 const h1 = (n: number) => {
@@ -435,7 +438,7 @@ function plateLabelTex() {
 // ---------------------------------------------------------------- the heat glow on graphite
 /** the heat map's glow colour × brightness for a heat value hh (0..4), as heatPatch draws it on the face */
 function heatRGB(hh: number): [number, number, number] {
-  const c1 = [0.35, 0.03, 0.0], c2 = [1.0, 0.3, 0.07], c3 = [1.0, 0.6, 0.18], c4 = [1.0, 0.95, 0.82];
+  const c1 = [0.35, 0.03, 0.0], c2 = [1.0, 0.2, 0.03], c3 = [1.0, 0.34, 0.05], c4 = [1.0, 0.9, 0.7];
   const mix = (a: number[], b: number[], u: number) => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * clamp01(u));
   const hc = hh < 1 ? mix([0, 0, 0], c1, hh) : hh < 2 ? mix(c1, c2, hh - 1) : hh < 3.2 ? mix(c2, c3, (hh - 2) / 1.2) : mix(c3, c4, (hh - 3.2) / 1.3);
   const amp = hh < 3.2 ? 1 : 1 + (hh - 3.2) * 5;
@@ -520,10 +523,21 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
           float wJoint = mix(${SHELL.jointCool.toFixed(2)}, 1.0, smoothstep(0.6, 2.2, hh)) * mix(1.0, 0.45, hw) * seam * (0.7 + 0.5 * pcN(vShell * 0.45));
           float w = max(mix(wCrust, wJoint, joint), ${SHELL.crack.toFixed(2)} * crk * warm);
           #else
-          float w = abs(on.z) > 0.9 ? 0.04 + 0.7 * hf + 0.5 * ember + 0.3 * hw : (abs(on.y) > 0.7 ? mix(1.0, 0.45, hw) : abs(on.x) > 0.9 ? mix(0.1 + 0.55 * hf, 0.35, hw) : mix(1.0, 0.5, hw)) * seam;
+          // the cut face running hot is graphite, not a lit card: a dark mottled crust crazed with cracks that glow from
+          // within, the crust burning off as it goes white (FACE_CRUST; sweep 8: it read as flat tan boards in the drop)
+          float w;
+          if (abs(on.z) > 0.9) {
+            vec2 fcm = vHeatUV * vec2(${(2 * CORE.R).toFixed(2)}, ${CORE.H.toFixed(2)});
+            float fMott = pcF(fcm * ${FACE_CRUST.mottleScale.toFixed(3)});
+            vec2 fw = fcm / ${FACE_CRUST.crackScale.toFixed(2)} + 3.7;
+            fw += 0.5 * vec2(pcF(fcm * 0.09), pcF(fcm * 0.09 + 9.1));
+            float fCrk = 1.0 - smoothstep(0.008, 0.045, pcCrack(fw));
+            float crust = mix(1.0, ${FACE_CRUST.low.toFixed(3)} + ${FACE_CRUST.range.toFixed(3)} * smoothstep(0.32, 0.72, fMott), hf * (1.0 - ${FACE_CRUST.whiteKeep.toFixed(3)} * hw));
+            w = (0.04 + 0.7 * hf + 0.5 * ember + 0.3 * hw) * crust + ${FACE_CRUST.crack.toFixed(3)} * fCrk * hf * (1.0 - 0.7 * hw);
+          } else w = (abs(on.y) > 0.7 ? mix(1.0, 0.45, hw) : abs(on.x) > 0.9 ? mix(0.1 + 0.55 * hf, 0.35, hw) : mix(1.0, 0.5, hw)) * seam;
           #endif
           // ember red → orange → amber; white only when it's really running away (above ~3.5)
-          vec3 c1 = vec3(0.35, 0.03, 0.0), c2 = vec3(1.0, 0.3, 0.07), c3 = vec3(1.0, 0.6, 0.18), c4 = vec3(1.0, 0.95, 0.82);
+          vec3 c1 = vec3(0.35, 0.03, 0.0), c2 = vec3(1.0, 0.2, 0.03), c3 = vec3(1.0, 0.34, 0.05), c4 = vec3(1.0, 0.9, 0.7);
           vec3 hc = hh < 1.0 ? mix(vec3(0.0), c1, hh) : hh < 2.0 ? mix(c1, c2, hh - 1.0) : hh < 3.2 ? mix(c2, c3, (hh - 2.0) / 1.2) : mix(c3, c4, clamp((hh - 3.2) / 1.3, 0.0, 1.0));
           float amp = hh < 3.2 ? 1.0 : 1.0 + (hh - 3.2) * ${WHITE_AMP.toFixed(2)};
           totalEmissiveRadiance += hc * amp * w * uGlow;
@@ -823,13 +837,13 @@ const XENON_FRAG = /* glsl */ `
     float side = smoothstep(0.0, uSide, vUv.x) * smoothstep(1.0, 1.0 - uSide, vUv.x);
     float top = smoothstep(1.0, 1.0 - uTop, vUv.y);
     // billows: a soft cloudy body whose relief takes the case light from the upper left; matted fibres over it
-    vec2 q = vec2(vUv.x * 7.0, vUv.y * 3.2) + o + vec2(0.0, uT * 0.015);
+    vec2 q = vec2(vUv.x * 3.6, vUv.y * 1.9) + o + vec2(0.0, uT * 0.03);
     float n = fbm(q);
     float gx = fbm(q + vec2(0.04, 0.0)) - n, gy = fbm(q + vec2(0.0, 0.04)) - n;
     float lit = clamp(0.82 + (-gx + gy) * uRelief, 0.45, 1.25);
-    float fib = fbm(vec2(vUv.x * 60.0, vUv.y * 14.0) + o) * 0.5 + 0.5;
-    vec3 col = vec3(0.23, 0.24, 0.255) * (0.72 + 0.42 * n) * (0.88 + 0.2 * fib) * lit * uLit;
-    float a = uAmt * uAlpha * cov * side * top * (0.55 + 0.6 * n);
+    // a heavy gas, cold and dark (sweep 8: a fine fibre noise and a pale grey read as a strip of felt)
+    vec3 col = vec3(0.115, 0.12, 0.15) * (0.7 + 0.6 * n) * lit * uLit;
+    float a = uAmt * uAlpha * cov * side * top * (0.45 + 0.8 * n);
     gl_FragColor = vec4(col, clamp(a, 0.0, 0.94));
   }`;
 
