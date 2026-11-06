@@ -992,13 +992,15 @@ export const LIGHT = {
   candleColor: 0xffcb92,
   /** a physical (inverse-square) falloff: the near page is bright, the far page and fore-edge drop toward shadow,
    *  the desk goes nearly black at the frame's edges */
-  candleIntensity: 11000,
+  /** (sweep 8) was 11000: the paper sat far over white, so the print rose from black to tan (ink's albedo x too much
+   *  light) and the page lost its shape; here the paper sits at its full cream, the ink near black, the pages fall off */
+  candleIntensity: 7200,
   candleDecay: 1.8,
   windowColor: 0xb8c8e0,
   windowDir: new THREE.Vector3(0.55, 0.75, -0.45),
   /** the night's cool fill through the window (a faint directional) */
-  windowIntensity: 0.22,
-  ambient: 0.05,
+  windowIntensity: 0.16,
+  ambient: 0.04,
   /**
    * the morning (gd-d's bridge, update's o.morning): a shaft of daylight through a leaded window falls across the
    * book from the upper right (a spot projecting the window's panes and mullions), growing with o.morning

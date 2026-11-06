@@ -33,9 +33,9 @@ export interface ShotLight {
   vignette: number;
 }
 export const MORNING: ShotLight = { fill: 0.3, shaft: 0.62, candle: 1.0, expo: 1.0, contrast: 0.1, vignette: 0.25 };
-export const HOUSE: ShotLight = { fill: 0.07, shaft: 0.0, candle: 0.1, expo: 1.0, contrast: 0.12, vignette: 0.45 };
-export const PAGE: ShotLight = { fill: 0.16, shaft: 0.12, candle: 0.5, expo: 1.0, contrast: 0.14, vignette: 0.42 };
-export const DUSK: ShotLight = { fill: 0.22, shaft: 0.22, candle: 0.85, expo: 1.0, contrast: 0.12, vignette: 0.4 };
+export const HOUSE: ShotLight = { fill: 0.09, shaft: 0.0, candle: 0.15, expo: 1.0, contrast: 0.12, vignette: 0.45 };
+export const PAGE: ShotLight = { fill: 0.2, shaft: 0.12, candle: 0.8, expo: 1.0, contrast: 0.14, vignette: 0.42 };
+export const DUSK: ShotLight = { fill: 0.25, shaft: 0.22, candle: 1.1, expo: 1.0, contrast: 0.12, vignette: 0.4 };
 /** the full morning, as the rig has it (the opening's own light, alch.ts › OPENING_LIGHT, runs under this) */
 export const FULL: ShotLight = { fill: 1, shaft: 1, candle: 1, expo: 1, contrast: 0, vignette: 0 };
 
