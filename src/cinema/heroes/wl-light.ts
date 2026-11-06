@@ -172,6 +172,8 @@ export const ROW = {
   /** [m, power] */
   power: [[0, 0.62], [1, 0.62], [2, 0.5], [3, 0.26], [4, 0.1], [4.6, 0.0], [7, 0.0]] as [number, number][],
 };
+/** the sky's gain through the windows over the morning: 1 up to m `from`, down to `to` by m `at` */
+const SKY_GAIN = { from: 3, at: 6, to: 0.55 };
 const ROW_QP = typeof location !== 'undefined' && new URLSearchParams(location.search).has('wlrow') ? Number(new URLSearchParams(location.search).get('wlrow')) : 1;
 export function rowPower(m: number) {
   const P = ROW.power;
@@ -355,6 +357,8 @@ export const HALL_U = {
   /** THE STITCHER'S LAMP (sweep 7): a small warm source by the work before sunrise; its colour × power (black = off),
    * its position (world) and its size (m: softens the falloff close to it). setHallLight turns it off every
    * sub-frame; a section that wants it calls setHallLamp after hall.update */
+  /** the sky through the windows × this (a section may lower it after hall.update, so the window keeps its colour) */
+  uSkyGain: { value: 1 },
   /** THE GALLERY'S LAMPS: colour × power of the row (black when the sun has taken over) */
   uRowCol: { value: new THREE.Color(0, 0, 0) },
   uLampCol: { value: new THREE.Color(0, 0, 0) },
@@ -375,6 +379,8 @@ export function setHallLight(t: number, d: Dawn = dawn(t)) {
   HALL_U.uGlow.value = d.glow;
   HALL_U.uHallTime.value = t;
   HALL_U.uRowCol.value.copy(ROW.col).multiplyScalar(rowPower(d.m));
+  // the full morning's windows keep their colour: the land, the bars and a warm sky, not a white blank
+  HALL_U.uSkyGain.value = d.m <= SKY_GAIN.from ? 1 : Math.max(SKY_GAIN.to, 1 - ((1 - SKY_GAIN.to) * (d.m - SKY_GAIN.from)) / (SKY_GAIN.at - SKY_GAIN.from));
   HALL_U.uLampCol.value.setRGB(0, 0, 0);
   lampMetered = true;
   return d;
@@ -427,7 +433,7 @@ const f = (x: number) => x.toFixed(4);
 export const HALL_GLSL = /* glsl */ `
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uEastCol; uniform vec3 uBounceCol;
 uniform vec3 uRoomCol; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust; uniform float uFog;
-uniform vec3 uLampCol; uniform vec3 uLampPos; uniform float uLampR; uniform vec3 uRowCol;
+uniform vec3 uLampCol; uniform vec3 uLampPos; uniform float uLampR; uniform vec3 uRowCol; uniform float uSkyGain;
 #ifndef WL_NOISE
 #define WL_NOISE
 ${NOISE}

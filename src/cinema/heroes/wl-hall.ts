@@ -335,7 +335,7 @@ void main(){
     col += (uSunCol * 6.0 + vec3(0.6, 0.4, 0.2) * uGlow) * disc;
     col += uSunCol * 0.5 * exp(-ang * 18.0);
     // the sky is a light source: far brighter than any lit wall in the room
-    col *= (1.6 + 1.6 * (1.0 - smoothstep(0.0, 0.8, uGlow))) * 3.2;
+    col *= (1.6 + 1.6 * (1.0 - smoothstep(0.0, 0.8, uGlow))) * 3.2 * uSkyGain;
   } else {
     // the land: fields in strips, a river catching the sky, the roofs dark against the glow
     float dist = 1.0 / max(sky - el + 0.004, 0.004);
