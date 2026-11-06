@@ -10,6 +10,8 @@ import { CHORUS } from '../copy.ts';
 import { Exhibits } from './ch-exhibits.ts';
 import { MUSEUM_PLINTH, Vitrine, type Occluder } from './ch-vitrine.ts';
 
+/** ch1's NO! ×3 on the shelf tag: their size (the tag's width is 1) and where they land (face u, v; 0, 0 is bottom left) */
+const NO_STAMPS = { size: 0.2, u: [0.56, 0.78, 0.66], v: [0.36, 0.33, 0.6] };
 /**
  * THE CHORUS SET (builder A): one freezer aisle and everything the three
  * choruses put in it, built once and shared by ch1, ch2 and ch3 (chorus.ts
@@ -316,9 +318,10 @@ async function build(cin: Cinema): Promise<World> {
   const tagPivot = new THREE.Vector3(AISLE_W / 2 - 0.06, DOOR_Y + DOOR_H + 0.02, doorZ(HERO) + 0.27);
   root.add(tag.group);
   const noStamps = [0, 1, 2].map((k) => {
-    const s = new Stamp({ text: CHORUS.tag.no, ink: IC.red, size: 0.26, rot: [-0.22, 0.18, -0.08][k], seed: 7 + k, env });
-    // three stamps that don't pile on each other: across the SO YOU GET row, alternately high and low
-    tag.attach(s.group, [0.3, 0.55, 0.8][k], [0.36, 0.46, 0.34][k]);
+    const s = new Stamp({ text: CHORUS.tag.no, ink: IC.red, size: NO_STAMPS.size, rot: [-0.22, 0.18, -0.08][k], seed: 7 + k, env });
+    // three stamps side by side in the tag's empty right half: on nothing printed and on no other stamp (they used to run
+    // across the SO YOU GET row: the first NO! landed on ENERGY? and neither read)
+    tag.attach(s.group, NO_STAMPS.u[k], NO_STAMPS.v[k]);
     return s;
   });
 

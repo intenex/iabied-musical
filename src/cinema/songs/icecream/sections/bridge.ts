@@ -85,7 +85,7 @@ const ZOOM_OUT = 3.6;
 /** shot D: the push toward the puppets for the yays (m out from the glass, fov) */
 const PUPPET_PUSH = { w: 1.75, fov: 33, fovP: 46, du: 0.08, v: 1.32, vP: 1.13 };
 /** shot E: the push to read the hero token */
-const TOKEN_PUSH = { w: 1.2, v: 1.18, fov: 30, fovP: 44 };
+const TOKEN_PUSH = { w: 1.2, v: 1.18, fov: 30, fovP: 50 };
 /** 16:9: the hero token's label never sits lower than this (× the frame's height), so it stays above the read-along
  *  once the shot cuts back to the wide on "tastes" (it landed on the lyric line there) */
 const TOKEN_LABEL_FLOOR = 0.69;
@@ -126,8 +126,10 @@ const RED_LEAD = 0.03;
 /** shots B-C (the long lens on the cages): the chromatic split's base (the cage wire doubled into red and blue lines
  *  at 1.35) and a deeper black lift (the dark shed read as a murky purple veil); the jolts on words still add */
 const CAGE_GRADE = { aberration: 0.5, lift: [0.004, 0.002, 0.008] as [number, number, number] };
+/** the walk's exposure (the night aisle stays dark round the lit pair, but what's in the doors must read) */
+const WALK_EXPOSURE = 1.12;
 /** grade */
-const GRADE = { vignette: 0.6, aberration: 1.35, grain: 0.08, bloom: 0.3, bloomRadius: 0.8, halation: 0.22, saturation: 0.92, contrast: 1.08 };
+const GRADE = { vignette: 0.5, aberration: 1.0, grain: 0.07, bloom: 0.3, bloomRadius: 0.8, halation: 0.22, saturation: 1.0, contrast: 1.06 };
 
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
 
@@ -317,7 +319,7 @@ const section: CinemaSection = {
     const floodOut = s === 'G' || s === 'H' ? 1 : 0;
     // ---- door content and light levels
     // the door contents stay through the turn (they leave frame) and go once we face down the aisle
-    const { lv, glow } = W.rungs.pose(t, T, { floodOut: s === 'H' ? 1 : 0, near: pairAt(T, sub.frameT), flood: floodOut, jaw: jawAt(t, W.talk) });
+    const { lv, glow } = W.rungs.pose(t, T, { floodOut: s === 'H' ? 1 : 0, near: pairAt(T, sub.frameT), flood: floodOut, jaw: jawAt(t, W.talk), tokenClose: sub.frameT >= T.solid - TOKEN_CUT_LEAD && sub.frameT < T.tastes - CUT_LEAD });
     // ---- the set: rung doors at their levels; every other door a faint blue night glow
     const doors: DoorState[] = [];
     const rungDoor = new Set<number>();
@@ -369,7 +371,8 @@ const section: CinemaSection = {
       flicker: s === 'G' ? 0.9 : 0.55,
       doors,
       reflect: s === 'A' || s === 'G' || s === 'H',
-      plates: (k) => [lv[k][0], lv[k][1]],
+      // only the pair we're at keeps its signs lit: a neighbour's MINK and tag at the frame's edge read as words under the ladder
+      plates: (k) => (k === pairAt(T, sub.frameT) || s === 'A' ? [lv[k][0], lv[k][1]] : [0, 0]),
       light: Math.max(s === 'H' ? 0.0 : 0.04, light) * SET_LIGHT,
     });
     // the forms recede in H (the realistic story is the one nobody wrote: the rack holds the frame)
@@ -436,7 +439,7 @@ const section: CinemaSection = {
     if (cageShot) G.lift = [...CAGE_GRADE.lift];
     G.aberration = (cageShot ? CAGE_GRADE.aberration : GRADE.aberration) + 2.2 * jolt + 0.4 * (1 - flicker(t));
     G.glitch = 0.18 * jolt;
-    G.exposure = 0.95;
+    G.exposure = WALK_EXPOSURE;
     if (s === 'H') {
       G.vignette = 0.72;
       // the tube dies: the room's last light (reflections) sinks with it
@@ -457,8 +460,12 @@ const section: CinemaSection = {
     mono(c, 15, 500);
     c.fillText(BRIDGE.chapter, 64, 88);
     c.restore();
-    chip(ctx, t);
-    ladder(ctx, t, s);
+    // (9:16's rack: the sign rises to the top of the frame as the camera pushes in, under these two lines; by then the
+    // vignettes are over, so they stand down at the cut)
+    if (!(s === 'H' && cin.portrait)) {
+      chip(ctx, t);
+      ladder(ctx, t, s);
+    }
     if (s === 'B' || s === 'C') gauge(ctx, t);
     if (s === 'D') youCallout(ctx, t);
     if (s === 'E') tokenCallout(ctx, t);
@@ -530,7 +537,17 @@ function ladder(ctx: SectionCtx, t: number, s: Shot) {
   const n = BRIDGE.ladder.rungs.length;
   c.save();
   c.globalAlpha = a;
+  // a dark backing as wide as the longest row (the words must read over the lit doors and whatever sign drifts behind them)
+  let widest = 0;
   mono(c, Math.round(12 * k), 500);
+  for (const [main, sub] of BRIDGE.ladder.rungs) {
+    const mw = c.measureText(main).width;
+    mono(c, Math.round(11 * k), 400);
+    widest = Math.max(widest, mw + 12 + c.measureText(sub).width);
+    mono(c, Math.round(12 * k), 500);
+  }
+  c.fillStyle = 'rgba(6,8,12,0.72)';
+  c.fillRect(x - 14, y0 - 24, 28 * k + widest + 34, 14 * k + rowH * n + 34);
   c.fillStyle = HUD.dim;
   c.fillText(BRIDGE.ladder.title, x, y0);
   // the rails
@@ -564,11 +581,11 @@ function ladder(ctx: SectionCtx, t: number, s: Shot) {
       c.fillStyle = 'rgba(61,123,255,0.22)';
       c.fillRect(tx - 6, ry - 15 * k, w + 12, 21 * k);
     }
-    c.fillStyle = on ? '#EAF1FF' : past ? 'rgba(236,230,216,0.7)' : 'rgba(236,230,216,0.35)';
+    c.fillStyle = on ? '#EAF1FF' : past ? 'rgba(236,230,216,0.8)' : 'rgba(236,230,216,0.62)';
     c.fillText(main, tx, ry + 1);
     const mw = c.measureText(main).width;
     mono(c, Math.round(11 * k), 400);
-    c.fillStyle = on ? HUD.blue : 'rgba(236,230,216,0.3)';
+    c.fillStyle = on ? HUD.blue : 'rgba(236,230,216,0.5)';
     c.fillText(sub, tx + mw + 12, ry + 1);
   }
   c.restore();
@@ -710,9 +727,10 @@ function youCallout(ctx: SectionCtx, t: number) {
   const P = cin.portrait;
   const a = seg(t, T.twist + 0.25, T.twist + 0.45) * (1 - seg(t, T.swap + 0.05, T.swap + 0.2));
   if (a <= 0.01) return;
-  const p = cin.project(W.rungs.puppets.you.localToWorld(V3(0, 0.75, 0)));
+  // the leader points at the hair, up and clear of the read-along (it ended on the chest, inside the lyric's first line)
+  const p = cin.project(W.rungs.puppets.you.localToWorld(V3(0.06, 1.12, 0)));
   if (!p.visible) return;
-  callout(cin.hud, p.x, p.y, 18, p.x + (P ? 60 : 110), p.y - (P ? 120 : 90), BRIDGE.you, '', a, HUD.bone, P ? 1.6 : 1.8);
+  callout(cin.hud, p.x, p.y, 18, p.x + (P ? 70 : 130), p.y - (P ? 70 : 60), BRIDGE.you, '', a, HUD.bone, P ? 1.6 : 1.8);
 }
 
 /** shot E: a callout on the hero token: what it is (a real glitch-word, 2023) */

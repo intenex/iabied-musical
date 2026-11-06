@@ -620,7 +620,8 @@ export class Peacock {
     })();
   }
 
-  pose(p: { t: number; fan: number; shiver?: number; head?: { yaw?: number; pitch?: number }; show?: { body?: boolean; train?: boolean }; drape?: number }) {
+  /** rowLag: how far each row trails the next in the lift (a share of it; default 0.04: the rows fan apart as they rise; small keeps the train together) */
+  pose(p: { t: number; fan: number; shiver?: number; head?: { yaw?: number; pitch?: number }; show?: { body?: boolean; train?: boolean }; drape?: number; rowLag?: number }) {
     const drapeK = clamp01(p.drape ?? 1);
     const f = clamp01(p.fan);
     const lift = sm(f / 0.6);
@@ -635,7 +636,8 @@ export class Peacock {
     const rot = new THREE.Matrix4();
     this.defs.forEach((d, i) => {
       // per-row lag: the inner rows lead the lift, the outer rows lead the spread
-      const lf = sm((lift - 0.04 * (6 - Math.min(6, d.row))) / (1 - 0.24));
+      const lag = p.rowLag ?? 0.04;
+      const lf = sm((lift - lag * (6 - Math.min(6, d.row))) / (1 - 6 * lag));
       const dr = (1 - sm(lf / DRAPE.release)) * drapeK;
       this.drape.setW(i, dr);
       const sp = sm((spread - 0.03 * Math.abs(d.phi)) / (1 - 0.05));

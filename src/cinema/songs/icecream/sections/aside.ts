@@ -53,6 +53,9 @@ const CUT_LEAD = 0.1;
 /** S0: the lift off the sticker runs from the section's start to just before the cut to S1 (one slow move; the
  *  sticker peels during it); how far (× the fill distance). 9:16 was 2.3, a 31 px/frame peak (round 3) */
 const LIFT_K = { l: 2.0, p: 1.9 };
+/** 9:16: the report is wider than the frame, so once the sticker has peeled a cut goes straight up to this height (× the sticker's
+ *  framing), the whole report's width in frame (its words stood cut off at both edges, "25 ANTHR"; a move that far ran at 50 px a frame) */
+const S0_WIDE_P = 3.6;
 /** S0: the lift comes to rest this long before the cut to S1 (the peel happens during it) */
 const LIFT_END_LEAD = 0.12;
 /** S1: how much the still header framing leans toward the phrase being marked (0 = a still frame) */
@@ -71,6 +74,11 @@ const HL_DUR = 0.42;
 const HACK_LEAD = 0.02;
 const FLIP_DUR = 0.45;
 const STAMP_LEAD = 0.0;
+/** S0, 16:9: where "Sound made-up?" sits across the frame */
+const SOUND_X = 0.74;
+/** the CHEATED stamp's place and size. 16:9: in the gap between the check rows' words and their PASSED column; 9:16: under the
+ *  ALL TESTS PASSED banner. (It landed in the middle of the rows and hid "adds up a bill" and "sorts names") */
+const STAMP_ON_BOARD = { l: { x: 0.648, y: 0.595, size: 84 }, p: { x: 0.5, y: 0.82, size: 130 } };
 /** S3: the editor types from "Then" to TYPE_END s before S4 */
 const TYPE_END = 0.15;
 /** S4: the gadget builds over BUILD_DUR from the shot's start; the snip lands SNIP_AFTER s after "sabotaging"; the light dies on "catch" */
@@ -156,7 +164,7 @@ function phraseTarget(key: 'year' | 'lab' | 'labNote' | 'what') {
   return W.set.paperPoint((r[0] + r[2] / 2) / PAPER_PX.w, (r[1] + r[3] / 2) / PAPER_PX.h);
 }
 
-function camAt(ctx: SectionCtx, s: Shot, t: number) {
+function camAt(ctx: SectionCtx, s: Shot, t: number, ft: number) {
   const cin = ctx.cin;
   const P = cin.portrait;
   if (s === 'S0' || s === 'S1') {
@@ -179,7 +187,8 @@ function camAt(ctx: SectionCtx, s: Shot, t: number) {
     const lift = minJerk(seg(t, T.t0, shotStart('S1') - LIFT_END_LEAD));
     // S0 holds over the report once the sticker has gone; S1 is a cut on "In" to the angled view of the header
     const swing = s === 'S1' ? 1 : 0;
-    const top = f.c.clone().add(V(0, f.d * (1 + ((P ? LIFT_K.p : LIFT_K.l) - 1) * lift), 0.0005));
+    const wide = P && s === 'S0' && ft >= T.madeUp + PEEL_LAG + PEEL_DUR;
+    const top = f.c.clone().add(V(0, f.d * (wide ? S0_WIDE_P : 1 + ((P ? LIFT_K.p : LIFT_K.l) - 1) * lift), 0.0005));
     const pos = top.clone().lerp(s1p, swing);
     const tgt = f.c.clone().lerp(look, swing);
     const fov = lerp(f.fov, P ? CAM.s1Fov * 1.35 : CAM.s1Fov, swing);
@@ -288,7 +297,7 @@ const section: CinemaSection = {
     // the light, in the sticker's own space (from the window, upper left)
     St.mat.uniforms.uLight.value.set(-0.5, 0.45, 0.75).normalize();
     // camera
-    const c = camAt(ctx, s, t);
+    const c = camAt(ctx, s, t, sub.frameT);
     cin.shot(c.p, c.t, { fov: c.fov, aperture: c.ap, roll: c.roll });
     // grade: the frozen candy frame keeps v3's grade until the lift, then drains to daylight
     const G = cin.grade;
@@ -313,10 +322,9 @@ const section: CinemaSection = {
     const sa = smooth(seg(t, T.twenty + 0.1, T.twenty + 0.4));
     pill(c, cin.W, cin.H, 64, cin.H - 64 - 34 * k, ASIDE.source, sa, { k });
     if (s === 'S2') {
-      // CHEATED, slammed over the board on "tests"
-      const sx = cin.W * 0.5;
-      const sy = cin.H * (P ? 0.5 : 0.52);
-      drawStamp(c, sx, sy, ASIDE.cheated, t, T.tests + STAMP_LEAD, { ink: IC.red, size: P ? 130 : 150, rot: -0.14 });
+      // CHEATED, slammed on "tests", on the board's bare part: every check row still reads under it
+      const at = P ? STAMP_ON_BOARD.p : STAMP_ON_BOARD.l;
+      drawStamp(c, cin.W * at.x, cin.H * at.y, ASIDE.cheated, t, T.tests + STAMP_LEAD, { ink: IC.red, size: at.size, rot: -0.14 });
     }
     if (s === 'S3') {
       const a = smooth(seg(t, T.all - 0.05, T.all + 0.25));
@@ -331,8 +339,11 @@ const section: CinemaSection = {
   lyrics(ctx): LyricLook {
     const P = ctx.cin.portrait;
     // documentary subtitles: plain, quiet, high in the frame, dark on the daylight set
-    if (T && shotAt(ctx.clock.t) === 'S0' && ctx.clock.t < T.sound + 0.3) return { theme: 'night', font: 'sans', place: 'high', scale: P ? 0.95 : 0.9 };
-    return { theme: 'paper', font: 'sans', place: 'high', scale: P ? 0.95 : 0.9, width: P ? 0.86 : 0.7 };
+    // (16:9's sticker: "Sound made-up?" sits on the pink wall right of the monitor, not on the chat's words)
+    const inS0 = !!T && shotAt(ctx.clock.t) === 'S0';
+    const x = inS0 && !P ? SOUND_X : 0.5;
+    if (inS0 && ctx.clock.t < T.sound + 0.3) return { theme: 'night', font: 'sans', place: 'high', scale: P ? 0.95 : 0.9, x };
+    return { theme: 'paper', font: 'sans', place: 'high', scale: P ? 0.95 : 0.9, width: P ? 0.86 : 0.7, x };
   },
 };
 export default section;

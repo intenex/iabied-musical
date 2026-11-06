@@ -27,6 +27,8 @@ import { IC } from '../songs/icecream/palette.ts';
  *     s.update(t, { lamps?: 0..1, beam?: 0..1, chase?: number (lamp chase phase), wobble?: 0..1 })
  *     s.naive / s.smart              the two ToyAliens (already seated in the canopy)
  *     s.scope                         the brass scope group (eyepiece toward the naive alien)
+ *     s.peer                          the naive alien's pose at the eyepiece, solved from the scope ({ lean, yaw,
+ *                                     pitch }; see PEER): pose it with lean-in k = 0..1 by scaling these
  *     s.anchor('canopy' | 'scopeEye' | 'naiveHead' | 'smartHead' | 'belly' | 'rim', out?)  world points
  *     Saucer.R                        hull radius (2.0 units); canopy radius s.canopyR
  *
@@ -84,13 +86,16 @@ export function addGlass(o: { iridescence?: number; envK?: number; tint?: THREE.
   return m;
 }
 
+/** the aliens' vinyl's clearcoat roughness: moulded toy gloss. (At 0.05 the studio's softboxes lay on their heads as hard-edged
+ *  pale polygons, seen at full size in shot B) */
+const VINYL_GLOSS = 0.2;
 /**
  * Candy vinyl that reads translucent without transmission: a deep body colour,
  * a wet clearcoat, and light that seems to glow through the thin edges (an
  * inverse-fresnel emission in the attenuation colour) plus a soft wrap.
  */
 export function jellyVinyl(color: THREE.ColorRepresentation, glowColor: THREE.ColorRepresentation, o: { glow?: number; envK?: number; vertexColors?: boolean } = {}) {
-  const m = phys({ color, vertexColors: o.vertexColors ?? false, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0.5, sheenColor: new THREE.Color(glowColor).lerp(new THREE.Color('#ffffff'), 0.5), sheenRoughness: 0.3, envK: o.envK ?? 0.9 });
+  const m = phys({ color, vertexColors: o.vertexColors ?? false, roughness: 0.26, clearcoat: 1, clearcoatRoughness: VINYL_GLOSS, sheen: 0.5, sheenColor: new THREE.Color(glowColor).lerp(new THREE.Color('#ffffff'), 0.5), sheenRoughness: 0.3, envK: o.envK ?? 0.9 });
   const glow = new THREE.Color(glowColor);
   const k = o.glow ?? 0.55;
   m.onBeforeCompile = (sh) => {
@@ -149,8 +154,59 @@ export interface AlienPose {
   t: number;
 }
 
-/** where the naive alien stands on the deck (x; the scope is at 0, its eyepiece toward the alien) */
-const NAIVE_X = -0.4;
+/**
+ * THE LOOK THROUGH THE SCOPE. The naive alien's feet, the scope's height and the alien's head turn are SOLVED from these
+ * (Saucer.solvePeer), so that at the fullest lean its near eye looks straight down the eyepiece's axis with `relief` of
+ * clear air between the eye and the eyecup, and every lesser lean is further away. Nothing is placed by hand: change any
+ * of these and the alien still can't touch the scope. (Sweep 8, the user's note: hand-placed, the eyepiece sat in the head
+ * upright and went 37 px through the eye leaning in.)
+ *   tilt      the tube's slope, eyepiece end up (radians)
+ *   yaw       which way the tube points (radians; 0: eyepiece toward -x; negative swings the objective toward the lens)
+ *   at        the scope's place on the deck (x, z)
+ *   lean      the body's lean into it (ToyAlien.pose's `lean`)
+ *   relief    the gap from the eye's surface to the eyecup at the fullest lean (world units; the head's radius is 0.19)
+ *   face      which way the alien's body stands (radians about y; 0 faces +z, the lens)
+ */
+export const PEER = { tilt: 0.5, yaw: -0.52, at: [0, 0.12] as const, lean: 0.55, relief: 0.016, face: 0.95 };
+/** the tube, lathed about its axis (radius, distance along the axis from the pivot, eyepiece end positive) */
+const SCOPE_TUBE: [number, number][] = [
+  [0.05, -0.232],
+  [0.06, -0.232],
+  [0.064, -0.228],
+  [0.064, -0.178],
+  [0.06, -0.174],
+  [0.052, -0.172],
+  [0.051, -0.06],
+  [0.0545, -0.058],
+  [0.0545, -0.044],
+  [0.05, -0.042],
+  [0.046, 0.06],
+  [0.05, 0.062],
+  [0.05, 0.082],
+  [0.044, 0.084],
+  [0.036, 0.086],
+  [0.034, 0.158],
+  [0.0385, 0.16],
+  [0.0385, 0.18],
+  [0.03, 0.182],
+  [0.026, 0.186],
+  [0.024, 0.232],
+];
+/** the rubber eyecup on the end of the eyepiece; its last ring is the scope's tip */
+const SCOPE_CUP: [number, number][] = [
+  [0.0235, 0.23],
+  [0.031, 0.235],
+  [0.033, 0.256],
+  [0.031, 0.264],
+  [0.024, 0.266],
+  [0.017, 0.264],
+  [0.015, 0.25],
+];
+const SCOPE_TIP = 0.266;
+/** the canopy's height against its radius (at 0.92 the mint alien's antennae and the lilac one's dome came out through the glass) */
+const CANOPY_Y = 1.12;
+/** the aliens' soles above the deck's own height (the deck disc lies a touch above deckY) */
+const FOOT_LIFT = 0.002;
 const ALIEN_CACHE = new Map<string, THREE.BufferGeometry>();
 function sculptOnce(key: string, build: () => THREE.BufferGeometry) {
   let g = ALIEN_CACHE.get(key);
@@ -172,6 +228,8 @@ export class ToyAlien {
   readonly armL = new THREE.Group();
   readonly armR = new THREE.Group();
   readonly lids: THREE.Mesh[] = [];
+  /** the eyes' meshes, [the alien's right (its -x), its left]; each is a unit sphere scaled flat, its apex at local +z */
+  readonly eyes: THREE.Mesh[] = [];
   private brainMat: THREE.MeshPhysicalMaterial | null = null;
   readonly headR: number;
   readonly headY: number;
@@ -309,6 +367,8 @@ export class ToyAlien {
     }
     // ---- eyes: big glossy almonds (narrower and keener on the smart one)
     const eyeG = new THREE.SphereGeometry(1, 32, 20);
+    // (the lid is solid vinyl: in the jelly body's see-through material a blink read as a glass blister over the eye)
+    const lidMat = phys({ color: col.clone().lerp(deep, 0.2), roughness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.12, envK: 0.8 });
     for (const side of [-1, 1]) {
       const e = new THREE.Mesh(eyeG, eyeMat);
       const ex = smart ? 0.085 : 0.075;
@@ -318,8 +378,9 @@ export class ToyAlien {
       e.scale.set(smart ? 0.058 : 0.052, smart ? 0.05 : 0.07, 0.03);
       e.rotation.set(-0.15, side * 0.38, side * (smart ? -0.5 : -0.62));
       this.head.add(e);
+      this.eyes.push(e);
       // a lid (vinyl) that drops over the eye to blink
-      const lid = new THREE.Mesh(eyeG, vinyl);
+      const lid = new THREE.Mesh(eyeG, lidMat);
       lid.position.copy(e.position).add(new THREE.Vector3(0, 0, 0.004));
       lid.rotation.copy(e.rotation);
       lid.scale.set(e.scale.x * 1.08, 0.001, e.scale.z * 1.25);
@@ -339,7 +400,9 @@ export class ToyAlien {
   }
   pose(p: Partial<AlienPose>) {
     const t = p.t ?? 0;
-    this.hips.position.y = 0.15 + (p.bob ?? 0) * 0.012;
+    // the bob lifts the body and head off the legs: the feet stay planted on the deck (it moved the hips, legs and all,
+    // so the feet sank into the deck and hovered over it in turn)
+    this.torso.position.y = (p.bob ?? 0) * 0.012;
     this.torso.rotation.x = (p.lean ?? 0) * 0.6;
     this.head.rotation.set((p.headPitch ?? 0) + (p.lean ?? 0) * 0.25, p.headYaw ?? 0, p.headTilt ?? 0, 'YXZ');
     const [lp, ly] = p.armL ?? [0, 0];
@@ -347,7 +410,11 @@ export class ToyAlien {
     this.armL.rotation.set(-lp, 0, -0.12 - ly);
     this.armR.rotation.set(-rp, 0, 0.12 + ry);
     const bl = clamp01(p.blink ?? 0);
-    for (const l of this.lids) l.scale.y = 0.001 + bl * (this.kind === 'smart' ? 0.052 : 0.072);
+    // (open, the lid is hidden: flattened to a disc it cut across the eye as a pale stripe)
+    for (const l of this.lids) {
+      l.visible = bl > 0.002;
+      l.scale.y = 0.001 + bl * (this.kind === 'smart' ? 0.052 : 0.072);
+    }
     if (this.brainMat) this.brainMat.emissiveIntensity = (p.brain ?? 0) * (0.6 + 0.4 * Math.sin(t * 9));
   }
   headPoint(out = new THREE.Vector3()) {
@@ -365,6 +432,9 @@ export class Saucer {
   readonly scope = new THREE.Group();
   readonly canopyR = 0.95;
   readonly deckY = 0.34;
+  /** the naive alien's pose at the eyepiece: the fullest lean; v1 scales these by its lean-in (see PEER, solvePeer) */
+  readonly peer = { lean: PEER.lean, yaw: 0, pitch: 0 };
+  private canopy!: THREE.Mesh;
   private lamps: THREE.InstancedMesh;
   private lampCol: THREE.Color[] = [];
   private beam: THREE.Mesh;
@@ -467,37 +537,85 @@ export class Saucer {
       this.consoleLights.setColorAt(i, new THREE.Color(lampPal[i % 3]).multiplyScalar(1.5));
     }
     this.hull.add(this.consoleLights);
-    // ---- the brass scope: a tripod and a telescope tube tilted toward the naive alien's eye
+    // ---- the aliens: the naive one at the eyepiece (left), the smart one at the right. The naive one's stance and the
+    // scope's height are solved together (solvePeer): the eye meets the eyepiece, it never goes in
+    this.naive = new ToyAlien('naive');
+    this.naive.group.rotation.y = PEER.face;
+    this.hull.add(this.naive.group);
+    this.smart = new ToyAlien('smart');
+    this.smart.group.position.set(0.4, this.deckY + FOOT_LIFT, 0.04);
+    this.smart.group.rotation.y = -0.55;
+    this.hull.add(this.smart.group);
+    const pivotY = this.solvePeer();
+    // ---- the brass scope: a spyglass on a yoke and a tripod, tilted toward the naive alien's eye
     const brass = phys({ color: 0xe2b05c, metalness: 1, roughness: 0.2, envK: 1.1 });
-    this.scope.position.set(0.0, this.deckY, 0.12);
+    const brassDark = phys({ color: 0xb98a44, metalness: 1, roughness: 0.34, envK: 0.95 });
+    const rubber = phys({ color: 0x1a1512, roughness: 0.62, envK: 0.45 });
+    this.scope.position.set(PEER.at[0], this.deckY, PEER.at[1]);
     this.hull.add(this.scope);
-    for (let k = 0; k < 3; k++) {
-      const a = (k / 3) * Math.PI * 2 + 0.3;
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.34, 8), brass);
-      leg.position.set(Math.cos(a) * 0.07, 0.16, Math.sin(a) * 0.07);
-      leg.lookAt(new THREE.Vector3(0, 0.34, 0).add(this.scope.position).sub(this.scope.position));
-      leg.rotation.x += Math.PI / 2;
-      leg.position.set(Math.cos(a) * 0.06, 0.15, Math.sin(a) * 0.06);
-      leg.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
+    const lathe = (pr: [number, number][], m: THREE.Material) => new THREE.Mesh(new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 48), m);
+    // the tripod: three tapered legs from a hub to rubber feet on the deck, none under the alien's side of the tube
+    const hubY = pivotY - 0.092;
+    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.024, 24, 16), brassDark);
+    hub.position.y = hubY;
+    this.scope.add(hub);
+    for (const a of [Math.PI / 6 - PEER.yaw, (Math.PI * 5) / 6 - PEER.yaw, (Math.PI * 3) / 2 - PEER.yaw]) {
+      const top = new THREE.Vector3(Math.cos(a) * 0.012, hubY, Math.sin(a) * 0.012);
+      const foot = new THREE.Vector3(Math.cos(a) * 0.15, 0.008, Math.sin(a) * 0.15);
+      const dir = foot.clone().sub(top);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0065, dir.length(), 12), brass);
+      leg.position.copy(top).addScaledVector(dir, 0.5);
+      leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
       this.scope.add(leg);
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 10), rubber);
+      shoe.position.copy(foot);
+      shoe.scale.y = 0.7;
+      this.scope.add(shoe);
     }
+    // the yoke turns with the tube; its cheeks hold the tube's trunnion pin at the pivot
     const tubeG = new THREE.Group();
-    tubeG.position.y = 0.32;
-    tubeG.rotation.set(0.0, 0, 0.0);
+    tubeG.position.y = pivotY;
+    tubeG.rotation.y = PEER.yaw;
     this.scope.add(tubeG);
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.42, 32), brass);
-    tube.rotation.z = Math.PI / 2 - 0.5;
-    tubeG.add(tube);
-    const eyepiece = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.07, 24), brass);
-    eyepiece.position.set(-0.2, 0.11, 0);
-    eyepiece.rotation.z = Math.PI / 2 - 0.5;
-    tubeG.add(eyepiece);
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.05, 32), phys({ color: 0x223355, metalness: 0.2, roughness: 0.02, clearcoat: 1, iridescence: 0.6, envK: 1.6 }));
-    lens.position.set(0.18, -0.105, 0);
-    lens.rotation.set(0, Math.PI / 2, -0.5 - Math.PI / 2);
-    tubeG.add(lens);
-    this.scope.userData.eye = new THREE.Vector3(-0.23, 0.32 + 0.13, 0);
-    tubeG.rotation.y = Math.PI * 0.1;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.05, 16), brassDark);
+    stem.position.y = -0.07;
+    tubeG.add(stem);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.012, 0.146), brassDark);
+    bar.position.y = -0.05;
+    tubeG.add(bar);
+    for (const side of [-1, 1]) {
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.066, 0.008), brass);
+      cheek.position.set(0, -0.02, side * 0.069);
+      tubeG.add(cheek);
+      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.008, 18), brassDark);
+      nut.rotation.x = Math.PI / 2;
+      nut.position.set(0, 0, side * 0.077);
+      tubeG.add(nut);
+    }
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.14, 12), brassDark);
+    pin.rotation.x = Math.PI / 2;
+    tubeG.add(pin);
+    // the tube itself, its axis this group's +y (the eyepiece end)
+    const axisG = new THREE.Group();
+    axisG.rotation.z = Math.PI / 2 - PEER.tilt;
+    tubeG.add(axisG);
+    axisG.add(lathe(SCOPE_TUBE, brass));
+    axisG.add(lathe(SCOPE_CUP, rubber));
+    const lensMat = phys({ color: 0x223355, metalness: 0.2, roughness: 0.02, clearcoat: 1, iridescence: 0.6, envK: 1.6 });
+    const objective = new THREE.Mesh(new THREE.CircleGeometry(0.051, 40), lensMat);
+    objective.rotation.x = Math.PI / 2;
+    objective.position.y = -0.226;
+    axisG.add(objective);
+    const ocular = new THREE.Mesh(new THREE.CircleGeometry(0.0155, 24), phys({ color: 0x0a0d14, roughness: 0.04, clearcoat: 1, envK: 1.4 }));
+    ocular.rotation.x = -Math.PI / 2;
+    ocular.position.y = 0.25;
+    axisG.add(ocular);
+    // a focus knob on the draw tube, on the side the lens sees
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.016, 18), brassDark);
+    knob.rotation.x = Math.PI / 2;
+    knob.position.set(0, 0.12, 0.042);
+    axisG.add(knob);
+    this.scope.userData.eye = this.eyepieceAxis(pivotY).tip.sub(this.scope.position);
     // ---- the canopy: a glass bubble with a faint Y2K iridescence
     const canopy = new THREE.Mesh(
       new THREE.SphereGeometry(this.canopyR, 96, 48, 0, Math.PI * 2, 0, Math.PI * 0.5),
@@ -505,25 +623,15 @@ export class Saucer {
     );
     canopy.position.y = this.deckY;
     canopy.renderOrder = 5;
-    canopy.scale.y = 0.92;
+    this.canopy = canopy;
+    canopy.scale.y = CANOPY_Y;
     this.hull.add(canopy);
     const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 8), chrome);
-    antenna.position.y = this.deckY + this.canopyR * 0.92 + 0.1;
+    antenna.position.y = this.deckY + this.canopyR * CANOPY_Y + 0.1;
     this.hull.add(antenna);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.04, 20, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(IC.pink).multiplyScalar(2.5) }));
-    ball.position.y = this.deckY + this.canopyR * 0.92 + 0.22;
+    ball.position.y = this.deckY + this.canopyR * CANOPY_Y + 0.22;
     this.hull.add(ball);
-    // ---- the aliens: the naive one at the eyepiece (left), the smart one at the right
-    this.naive = new ToyAlien('naive');
-    // a step back from the eyepiece: upright, its head clears the scope; leaning in (v1's `lean`), its eye meets the
-    // eyepiece (at -0.36 the eyepiece sat inside the upright head through all of verse 1)
-    this.naive.group.position.set(NAIVE_X, this.deckY, 0.12);
-    this.naive.group.rotation.y = 0.95;
-    this.hull.add(this.naive.group);
-    this.smart = new ToyAlien('smart');
-    this.smart.group.position.set(0.4, this.deckY, 0.04);
-    this.smart.group.rotation.y = -0.55;
-    this.hull.add(this.smart.group);
     this.hull.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh && m !== this.beam) {
@@ -534,6 +642,68 @@ export class Saucer {
   }
   setEnv(env: THREE.Texture, k = 1) {
     applyIcEnv(this.group, env, k);
+  }
+  /** the bubble's own reflections, after setEnv: icStudio's 'canopy' (no hard sun, no softbox, so nothing lies across the aliens) */
+  setCanopyEnv(env: THREE.Texture, k = 1) {
+    applyIcEnv(this.canopy, env, k);
+  }
+  /** the scope's pivot, its eyepiece axis (pointing out of the eyepiece) and its tip, in hull coordinates */
+  private eyepieceAxis(pivotY: number) {
+    const axis = new THREE.Vector3(-Math.sin(Math.PI / 2 - PEER.tilt), Math.cos(Math.PI / 2 - PEER.tilt), 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), PEER.yaw);
+    const pivot = new THREE.Vector3(PEER.at[0], this.deckY + pivotY, PEER.at[1]);
+    return { axis, pivot, tip: pivot.clone().addScaledVector(axis, SCOPE_TIP) };
+  }
+  /**
+   * Seats the naive alien at the eyepiece: turns its head so the near eye looks straight down the eyepiece's axis at the
+   * fullest lean, then places its feet (x, z) and returns the tube's pivot height so that the eye's apex lands `relief`
+   * off the eyecup, on the axis. All deterministic, once, at build.
+   */
+  private solvePeer() {
+    const a = this.naive;
+    const eye = a.eyes[0];
+    const q = new THREE.Quaternion();
+    const gaze = new THREE.Vector3();
+    const { axis } = this.eyepieceAxis(0);
+    const pose = (yaw: number, pitch: number) => {
+      a.pose({ lean: PEER.lean, headYaw: yaw, headPitch: pitch });
+      a.group.updateMatrixWorld(true);
+    };
+    // the head's turn: coarse to fine, the eye's own axis onto the eyepiece's
+    let by = 0,
+      bp = 0,
+      span = 0.8;
+    for (let round = 0; round < 5; round++) {
+      let best = -2,
+        y0 = by,
+        p0 = bp;
+      for (let i = -5; i <= 5; i++)
+        for (let j = -5; j <= 5; j++) {
+          const yaw = y0 + (i / 5) * span;
+          const pitch = p0 + (j / 5) * span;
+          pose(yaw, pitch);
+          eye.getWorldQuaternion(q);
+          const d = gaze.set(0, 0, 1).applyQuaternion(q).dot(axis);
+          // (the eye looks against the axis, out of the eyepiece: -d = 1 when it's dead on)
+          if (-d > best) {
+            best = -d;
+            by = yaw;
+            bp = pitch;
+          }
+        }
+      span /= 4;
+    }
+    this.peer.yaw = by;
+    this.peer.pitch = bp;
+    pose(by, bp);
+    const apex = eye.localToWorld(new THREE.Vector3(0, 0, 1));
+    // the apex relative to the alien's feet, then the tube's pivot height and the feet's place that bring it to the axis
+    apex.sub(a.group.position);
+    const reach = SCOPE_TIP + PEER.relief;
+    const pivotY = FOOT_LIFT + apex.y - axis.y * reach;
+    const pivot = this.eyepieceAxis(pivotY).pivot;
+    a.group.position.set(pivot.x + axis.x * reach - apex.x, this.deckY + FOOT_LIFT, pivot.z + axis.z * reach - apex.z);
+    a.pose({});
+    return pivotY;
   }
   update(t: number, o: { lamps?: number; beam?: number; chase?: number; wobble?: number } = {}) {
     const L = o.lamps ?? 1;

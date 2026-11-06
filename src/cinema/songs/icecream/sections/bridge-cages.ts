@@ -78,6 +78,9 @@ export function forced(p: THREE.Vector3, eye: THREE.Vector3, out = new THREE.Vec
 
 /** the paper people's size in their cages (1 = a 0.21 m bust) */
 const PERSON_SCALE = 1.22;
+/** the die-cut's white margin round each paper doll (how much bigger its backing sheet is than the part it backs), so that it
+ *  reads as a paper doll cut from a book at any size */
+const DIE_CUT = { torso: [1.075, 1.05], head: 1.12, hair: 1.07, color: '#FFFDF6' };
 
 /** THE SHED AT NIGHT (shot B's long lens, before the lights come on at "Humans"; and the lit shed after).
  *  The far end is a real end wall (dim boards, `wall` × the shed's light), with a door left ajar: a tall slit of
@@ -104,10 +107,16 @@ export const SHED_FAR = {
 };
 /** the shed's own lamps (real point lights at the nearest bulbs, true positions, forced): a night-light level before
  *  "Humans" (`night`, × the full level) so the near cages and the wire catch a soft key from the walkway, full after */
-export const SHED_LAMP = { bulbs: [0, 1, 2], power: 0.3, night: 0.22, distance: 0.75, decay: 1.6, bulbNight: 0.3 };
+export const SHED_LAMP = { bulbs: [0, 1, 2], power: 0.3, night: 0.62, distance: 0.75, decay: 1.6, bulbNight: 0.3 };
 /** the painted smiles' own glow on the wire right in front of each face (cage-local face centre, radius, colour):
  *  the bars catch the grin's light, so in the dark the smiles read as lanterns behind bars */
-export const SMILE_SPILL = { at: [0.135, 0.21, 0.02] as const, r: 0.06, xK: 0.5, color: '#FF8FBF', power: 1.2 };
+export const SMILE_SPILL = { at: [0.135, 0.21, 0.02] as const, r: 0.06, xK: 0.5, color: '#FF8FBF', power: 0.45 };
+/** how much the printed face glows when the smiles light (a warm lift, so it reads as a kind face in the dim shed; at 1.4 the
+ *  mouth burned out of a dark head) */
+const FACE_GLOW = 0.14;
+/** a soft fill low in the human shed (door-local x toward the walkway, height, depth; power), so the lower cages read as paper
+ *  dolls too: the bulbs hang high, and under them the dark faces with lit cheeks read as red eyes in the dark */
+const SHED_LOW_FILL = { x: 0.05, y: 0.72, z: 0.14, power: 0.42, distance: 1.5, decay: 1.4 };
 const SKIN = ['#F6D3B8', '#E8B48F', '#C68A63', '#8D5A3B', '#5E3A26', '#F1C9A5', '#D9A27E'];
 const HAIR = ['#2B1B12', '#4A2C1A', '#8A5A2B', '#D8B26A', '#1A1416', '#A0522D', '#3A2A20'];
 const SHIRT = [IC.pink, IC.mint, IC.lilac, IC.butter, '#FFB7A0', IC.cream, '#F7A8C8'];
@@ -119,65 +128,163 @@ const _s = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const _e = new THREE.Euler();
 
-/** the painted face: closed happy eyes, a big smile, rosy cheeks (alpha = paint) */
+/**
+ * The paper doll's printed face (alpha = ink): the pastel print of a children's paper-doll book, not a mask. Closed happy eyes
+ * with lashes, soft brows, a nose, rosy cheeks, a calm open smile with one row of teeth. (It was an enormous grin in a dark
+ * head: in the dark shed only the mouth showed, a row of glowing teeth behind bars.) `WARM_INK`: a warm brown line, never black.
+ */
+const WARM_INK = '#4A2A22';
 function faceTexture() {
-  return label(256, 256, (c, w, h) => {
+  return label(512, 512, (c, w, h) => {
     c.clearRect(0, 0, w, h);
-    const ink = '#2A1A16';
+    const cx = w / 2;
     c.lineCap = 'round';
-    // cheeks
+    c.lineJoin = 'round';
+    // cheeks: a soft dab of colour
     for (const sx of [-1, 1]) {
-      const g = c.createRadialGradient(w / 2 + sx * 62, h * 0.6, 2, w / 2 + sx * 62, h * 0.6, 30);
-      g.addColorStop(0, 'rgba(255,110,140,0.85)');
-      g.addColorStop(1, 'rgba(255,110,140,0)');
+      const g = c.createRadialGradient(cx + sx * 118, h * 0.59, 4, cx + sx * 118, h * 0.59, 62);
+      g.addColorStop(0, 'rgba(255,120,140,0.62)');
+      g.addColorStop(1, 'rgba(255,120,140,0)');
       c.fillStyle = g;
       c.beginPath();
-      c.arc(w / 2 + sx * 62, h * 0.6, 30, 0, Math.PI * 2);
+      c.arc(cx + sx * 118, h * 0.59, 62, 0, Math.PI * 2);
       c.fill();
     }
-    // closed happy eyes ^ ^
-    c.strokeStyle = ink;
+    // closed happy eyes, three lashes each
+    c.strokeStyle = WARM_INK;
+    c.lineWidth = 13;
+    for (const sx of [-1, 1]) {
+      c.beginPath();
+      c.arc(cx + sx * 88, h * 0.5, 34, Math.PI * 1.14, Math.PI * 1.86);
+      c.stroke();
+      c.lineWidth = 7;
+      for (const k of [-1, 0, 1]) {
+        const a0 = Math.PI * 1.5 + sx * (0.55 + k * 0.2);
+        const ex = cx + sx * 88 + Math.cos(a0) * 34;
+        const ey = h * 0.5 + Math.sin(a0) * 34;
+        c.beginPath();
+        c.moveTo(ex, ey);
+        c.lineTo(ex + Math.cos(a0) * 15, ey + Math.sin(a0) * 15);
+        c.stroke();
+      }
+      c.lineWidth = 13;
+    }
+    // brows, raised and soft
     c.lineWidth = 9;
     for (const sx of [-1, 1]) {
       c.beginPath();
-      c.arc(w / 2 + sx * 44, h * 0.47, 20, Math.PI * 1.12, Math.PI * 1.88);
+      c.arc(cx + sx * 90, h * 0.36, 46, Math.PI * 1.25, Math.PI * 1.75);
       c.stroke();
     }
-    // eyebrows (raised, delighted)
+    // a nose: one small stroke
+    c.lineWidth = 8;
+    c.beginPath();
+    c.moveTo(cx - 6, h * 0.55);
+    c.quadraticCurveTo(cx + 16, h * 0.605, cx - 8, h * 0.615);
+    c.stroke();
+    // the smile: small, open, one row of teeth, a lip line
+    c.fillStyle = '#8A2E3A';
+    c.beginPath();
+    c.moveTo(cx - 74, h * 0.685);
+    c.quadraticCurveTo(cx, h * 0.72, cx + 74, h * 0.685);
+    c.quadraticCurveTo(cx + 50, h * 0.84, cx, h * 0.845);
+    c.quadraticCurveTo(cx - 50, h * 0.84, cx - 74, h * 0.685);
+    c.fill();
+    c.fillStyle = '#FFF6EA';
+    c.beginPath();
+    c.moveTo(cx - 62, h * 0.7);
+    c.quadraticCurveTo(cx, h * 0.73, cx + 62, h * 0.7);
+    c.lineTo(cx + 52, h * 0.745);
+    c.quadraticCurveTo(cx, h * 0.77, cx - 52, h * 0.745);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = WARM_INK;
+    c.lineWidth = 8;
+    c.beginPath();
+    c.moveTo(cx - 78, h * 0.68);
+    c.quadraticCurveTo(cx, h * 0.72, cx + 78, h * 0.68);
+    c.quadraticCurveTo(cx + 52, h * 0.85, cx, h * 0.852);
+    c.quadraticCurveTo(cx - 52, h * 0.85, cx - 78, h * 0.68);
+    c.stroke();
+  });
+}
+
+/** the doll's printed clothes over the shirt's colour (alpha = ink): the collar and neck shadow, a pocket, the sleeve seams and
+ *  the arm lines; it lies on the torso cut-out, whose colour shows through */
+const PRINT_W = 0.165;
+const PRINT_H = 0.118;
+function shirtPrint() {
+  return label(512, 512, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    const cx = w / 2;
+    const Y = (u: number) => h * (1 - u); // 0 at the bust's bottom, 1 at the neck
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    // everything stays on the cut-out: the torso's own outline (the quad is PRINT_W × PRINT_H metres)
+    c.beginPath();
+    torsoPts().forEach((q, i) => {
+      const x = cx + (q.x / PRINT_W) * w;
+      const y = Y(q.y / PRINT_H);
+      if (i === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    });
+    c.closePath();
+    c.clip();
+    // soft fold shading down the sides, as if printed
+    for (const sx of [-1, 1]) {
+      const g = c.createLinearGradient(cx + sx * 140, 0, cx + sx * 245, 0);
+      g.addColorStop(0, 'rgba(60,20,40,0)');
+      g.addColorStop(1, 'rgba(60,20,40,0.22)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+    }
+    // the neck's shadow and a round collar
+    c.fillStyle = 'rgba(60,20,40,0.26)';
+    c.beginPath();
+    c.ellipse(cx, Y(0.97), 58, 24, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.9)';
+    for (const sx of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(cx + sx * 8, Y(0.84));
+      c.quadraticCurveTo(cx + sx * 74, Y(0.8), cx + sx * 96, Y(0.95));
+      c.quadraticCurveTo(cx + sx * 60, Y(1.03), cx + sx * 28, Y(1.0));
+      c.closePath();
+      c.fill();
+    }
+    c.strokeStyle = 'rgba(74,42,34,0.55)';
+    c.lineWidth = 5;
+    for (const sx of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(cx + sx * 8, Y(0.84));
+      c.quadraticCurveTo(cx + sx * 74, Y(0.8), cx + sx * 96, Y(0.95));
+      c.stroke();
+    }
+    // the arms: a line down each side from the shoulder seam, the sleeve's hem
+    c.strokeStyle = 'rgba(74,42,34,0.42)';
     c.lineWidth = 6;
     for (const sx of [-1, 1]) {
       c.beginPath();
-      c.arc(w / 2 + sx * 46, h * 0.36, 22, Math.PI * 1.2, Math.PI * 1.8);
+      c.moveTo(cx + sx * 150, Y(0.86));
+      c.quadraticCurveTo(cx + sx * 138, Y(0.5), cx + sx * 146, Y(0.02));
+      c.stroke();
+      c.beginPath();
+      c.moveTo(cx + sx * 152, Y(0.42));
+      c.lineTo(cx + sx * 232, Y(0.44));
       c.stroke();
     }
-    // the smile: an open D, teeth, tongue
-    c.fillStyle = '#6E1F2A';
-    c.beginPath();
-    c.moveTo(w / 2 - 62, h * 0.63);
-    c.quadraticCurveTo(w / 2, h * 0.68, w / 2 + 62, h * 0.63);
-    c.quadraticCurveTo(w / 2 + 50, h * 0.86, w / 2, h * 0.87);
-    c.quadraticCurveTo(w / 2 - 50, h * 0.86, w / 2 - 62, h * 0.63);
-    c.fill();
-    c.fillStyle = '#FFF8EE';
-    c.beginPath();
-    c.moveTo(w / 2 - 56, h * 0.64);
-    c.quadraticCurveTo(w / 2, h * 0.69, w / 2 + 56, h * 0.64);
-    c.lineTo(w / 2 + 50, h * 0.7);
-    c.quadraticCurveTo(w / 2, h * 0.745, w / 2 - 50, h * 0.7);
-    c.closePath();
-    c.fill();
-    c.fillStyle = '#FF7A8E';
-    c.beginPath();
-    c.ellipse(w / 2, h * 0.83, 26, 12, 0, 0, Math.PI * 2);
-    c.fill();
-    c.strokeStyle = ink;
+    // a little pocket with a stitched edge
+    c.strokeStyle = 'rgba(74,42,34,0.4)';
     c.lineWidth = 5;
+    c.setLineDash([12, 9]);
     c.beginPath();
-    c.moveTo(w / 2 - 64, h * 0.625);
-    c.quadraticCurveTo(w / 2, h * 0.68, w / 2 + 64, h * 0.625);
-    c.quadraticCurveTo(w / 2 + 52, h * 0.875, w / 2, h * 0.88);
-    c.quadraticCurveTo(w / 2 - 52, h * 0.875, w / 2 - 64, h * 0.625);
+    c.moveTo(cx - 118, Y(0.56));
+    c.lineTo(cx - 44, Y(0.56));
+    c.lineTo(cx - 44, Y(0.3));
+    c.quadraticCurveTo(cx - 81, Y(0.24), cx - 118, Y(0.3));
+    c.closePath();
     c.stroke();
+    c.setLineDash([]);
   });
 }
 
@@ -206,6 +313,26 @@ function bagTexture(word: string) {
 
 // ---------------------------------------------------------------- cut-out outlines
 const V2 = (x: number, y: number) => new THREE.Vector2(x, y);
+
+/** the head's outline: face, ears and neck (one merged sheet, origin at the head's centre) */
+function headGeometry(k = 1) {
+  const sheets = [sheetGeometry(discPts(0.041 * k, 40, 0, 0, 0.046 * k), 0.004, 5, 0.0007), sheetGeometry(rectPts(0.026 * k, 0.03 * k, 0, -0.05), 0.004, 6, 0.0005)];
+  for (const sx of [-1, 1]) sheets.push(sheetGeometry(discPts(0.0085 * k, 16, sx * 0.0405, -0.002, 0.012 * k), 0.004, 7, 0.0003));
+  return mergeGeometries(sheets.map((g) => g.toNonIndexed()));
+}
+
+/** scale an outline about its middle (a die-cut's margin) */
+function grown(pts: THREE.Vector2[], kx: number, ky = kx) {
+  let cx = 0;
+  let cy = 0;
+  for (const q of pts) {
+    cx += q.x;
+    cy += q.y;
+  }
+  cx /= pts.length;
+  cy /= pts.length;
+  return pts.map((q) => new THREE.Vector2(cx + (q.x - cx) * kx, cy + (q.y - cy) * ky));
+}
 
 /** a paper-doll bust: torso with arms, origin at the bottom centre (front face z = 0) */
 function torsoPts(): THREE.Vector2[] {
@@ -592,6 +719,11 @@ export class Shed {
       this.lamps.push(L);
       this.group.add(L);
     }
+    if (kind === 'human') {
+      this.lowFill = new THREE.PointLight('#FFF1E6', 0, SHED_LOW_FILL.distance, SHED_LOW_FILL.decay);
+      this.lowFill.position.set(SHED_LOW_FILL.x * o.wall, SHED_LOW_FILL.y, SHED_LOW_FILL.z);
+      this.group.add(this.lowFill);
+    }
     this.haze = additiveCard(fogTexture(9), '#000000', 1);
     for (let i = 0; i < 5; i++) {
       const hz = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 1.7), this.haze);
@@ -609,6 +741,7 @@ export class Shed {
   }
   private bulbMat: THREE.MeshBasicMaterial;
   private lamps: THREE.PointLight[] = [];
+  private lowFill?: THREE.PointLight;
   private farSpill!: THREE.PointLight;
   private smileSpill?: { value: number };
 
@@ -619,13 +752,22 @@ export class Shed {
     const torsoG = sheetGeometry(torsoPts(), 0.004, 3, 0.0008);
     const torsoMat = paperMats('#FFFFFF', { seed: 2, tile: 0.18 });
     const torsos = new THREE.InstancedMesh(torsoG, torsoMat, n);
-    const headG = mergeGeometries([sheetGeometry(discPts(0.041, 40, 0, 0, 0.046), 0.004, 5, 0.0007), sheetGeometry(rectPts(0.026, 0.03, 0, -0.05), 0.004, 6, 0.0005)].map((g) => g.toNonIndexed()));
+    const headG = headGeometry();
     // one material: the merged head has no groups (a material array would draw nothing)
     const headMat = paperMats('#FFFFFF', { seed: 3, tile: 0.18 })[0];
     const heads = new THREE.InstancedMesh(headG, headMat, n);
     const faceG = new THREE.PlaneGeometry(0.084, 0.084);
-    this.faceMat = new THREE.MeshStandardMaterial({ map: face, transparent: true, alphaTest: 0.08, roughness: 0.7, emissive: new THREE.Color('#FFFFFF'), emissiveMap: face, emissiveIntensity: 0, envMap: env(), envMapIntensity: 0.02, depthWrite: false });
+    this.faceMat = new THREE.MeshStandardMaterial({ map: face, transparent: true, alphaTest: 0.05, roughness: 0.7, emissive: new THREE.Color('#FFFFFF'), emissiveMap: face, emissiveIntensity: 0, envMap: env(), envMapIntensity: 0.02, depthWrite: false });
     const faces = new THREE.InstancedMesh(faceG, this.faceMat, n);
+    // the printed clothes, and the white die-cut sheet behind the whole doll
+    const printG = new THREE.PlaneGeometry(PRINT_W, PRINT_H);
+    printG.translate(0, PRINT_H / 2, 0);
+    const prints = new THREE.InstancedMesh(printG, new THREE.MeshStandardMaterial({ map: shirtPrint(), transparent: true, alphaTest: 0.03, roughness: 0.8, envMap: env(), envMapIntensity: 0.02, depthWrite: false }), n);
+    const dieMat = paperMats(DIE_CUT.color, { seed: 5, tile: 0.18 })[0];
+    const dieTorsoPts = grown(torsoPts(), DIE_CUT.torso[0], DIE_CUT.torso[1]);
+    const dieTorsos = new THREE.InstancedMesh(sheetGeometry(dieTorsoPts, 0.002, 3, 0.0004), dieMat, n);
+    const dieHeads = new THREE.InstancedMesh(headGeometry(DIE_CUT.head), dieMat, n);
+    const dieHairs: THREE.InstancedMesh[] = [];
     const hairBacks: THREE.InstancedMesh[] = [];
     const hairFronts: THREE.InstancedMesh[] = [];
     const hairMat = paperMats('#FFFFFF', { seed: 4, tile: 0.18 });
@@ -637,6 +779,9 @@ export class Shed {
       hairFronts.push(new THREE.InstancedMesh(sheetGeometry(hairFront(v), 0.003, 20 + v, 0.0006), hairMat, Math.max(1, k)));
       hairBacks[v].count = k;
       hairFronts[v].count = k;
+      const die = new THREE.InstancedMesh(sheetGeometry(grown(hairBack(v), DIE_CUT.hair), 0.002, 10 + v, 0.0004), dieMat, Math.max(1, k));
+      die.count = k;
+      dieHairs.push(die);
     }
     const bagG = new RoundedBoxGeometry(0.05, 0.072, 0.014, 2, 0.006);
     const bagTex = bagTexture(o.drip ?? 'HAPPY');
@@ -664,6 +809,12 @@ export class Shed {
       torsos.setMatrixAt(i, _m);
       torsos.setColorAt(i, new THREE.Color(SHIRT[Math.floor(r() * SHIRT.length)]));
       const at = (x: number, y: number, z: number) => V3(x, y, z).multiplyScalar(sc).applyQuaternion(tmpQ).add(base);
+      _m.compose(at(0, 0, 0.0008), tmpQ, _s);
+      prints.setMatrixAt(i, _m);
+      _m.compose(at(0, 0, -0.0052), tmpQ, _s);
+      dieTorsos.setMatrixAt(i, _m);
+      _m.compose(at(0, 0.168, -0.0072), tmpQ, _s);
+      dieHeads.setMatrixAt(i, _m);
       _m.compose(at(0, 0.168, 0.003), tmpQ, _s);
       heads.setMatrixAt(i, _m);
       heads.setColorAt(i, new THREE.Color(SKIN[Math.floor(r() * SKIN.length)]));
@@ -677,6 +828,8 @@ export class Shed {
       _m.compose(at(0, 0.168, 0.0075), tmpQ, _s);
       hairFronts[v].setMatrixAt(vi[v], _m);
       hairFronts[v].setColorAt(vi[v], hc);
+      _m.compose(at(0, 0.168, -0.0092), tmpQ, _s);
+      dieHairs[v].setMatrixAt(vi[v], _m);
       vi[v]++;
       // the bag hangs from the cage roof at the person's side, toward the walkway
       const side = sl.wall === -1 ? 1 : -1;
@@ -693,7 +846,7 @@ export class Shed {
       _s.setScalar(1);
       this.dropBase.push(V3(bx, sl.y + S.ch - 0.104, bz));
     });
-    root.add(torsos, heads, faces, bags, chambers, tubes, ...hairBacks, ...hairFronts);
+    root.add(torsos, prints, dieTorsos, dieHeads, ...dieHairs, heads, faces, bags, chambers, tubes, ...hairBacks, ...hairFronts);
     this.group.add(this.drops);
   }
 
@@ -763,6 +916,7 @@ export class Shed {
       lp.color.copy(o.tint).lerp(new THREE.Color('#FFFFFF'), 0.55);
       lp.intensity = SHED_LAMP.power * lampLv;
     }
+    if (this.lowFill) this.lowFill.intensity = SHED_LOW_FILL.power * on;
     const fu = this.farMat.uniforms;
     (fu.uColor.value as THREE.Color).copy(o.tint);
     (fu.uSlit.value as THREE.Color).copy(o.tint).lerp(new THREE.Color('#FFFFFF'), 0.25).multiplyScalar(on * (SHED_FAR.slitGlow[0] + (SHED_FAR.slitGlow[1] - SHED_FAR.slitGlow[0]) * L));
@@ -776,7 +930,7 @@ export class Shed {
     this.farSpill.intensity = SHED_FAR.spill.power * on;
     (this.haze.uniforms.uColor.value as THREE.Color).copy(o.tint).multiplyScalar(0.05 * on * (SHED_FAR.haze[0] + (SHED_FAR.haze[1] - SHED_FAR.haze[0]) * L));
     if (this.smileSpill) this.smileSpill.value = SMILE_SPILL.power * (o.smiles ?? 0);
-    if (this.faceMat) this.faceMat.emissiveIntensity = 1.4 * (o.smiles ?? 0);
+    if (this.faceMat) this.faceMat.emissiveIntensity = FACE_GLOW * (o.smiles ?? 0);
     if (this.bagMat) this.bagMat.emissiveIntensity = 0.05 + 0.45 * L;
     if (this.drops && this.dropMat) {
       const d = o.drip ?? -1;
@@ -804,22 +958,30 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
  */
 export function paperPerson(o: { skin?: string; hair?: string; shirt?: string; variant?: number; seed?: number } = {}) {
   const g = new THREE.Group();
+  const v = o.variant ?? 0;
+  const dieMat = paperMats(DIE_CUT.color, { seed: 5, tile: 0.18 })[0];
+  const dieTorso = new THREE.Mesh(sheetGeometry(grown(torsoPts(), DIE_CUT.torso[0], DIE_CUT.torso[1]), 0.002, 3, 0.0004), dieMat);
+  dieTorso.position.z = -0.0052;
+  const dieHead = new THREE.Mesh(headGeometry(DIE_CUT.head), dieMat);
+  dieHead.position.set(0, 0.168, -0.0072);
+  const dieHair = new THREE.Mesh(sheetGeometry(grown(hairBack(v), DIE_CUT.hair), 0.002, 10 + v, 0.0004), dieMat);
+  dieHair.position.set(0, 0.168, -0.0092);
   const torso = new THREE.Mesh(sheetGeometry(torsoPts(), 0.004, 3, 0.0008), paperMats(o.shirt ?? IC.mint, { seed: 2, tile: 0.18 }));
-  const head = new THREE.Mesh(
-    mergeGeometries([sheetGeometry(discPts(0.041, 40, 0, 0, 0.046), 0.004, 5, 0.0007), sheetGeometry(rectPts(0.026, 0.03, 0, -0.05), 0.004, 6, 0.0005)].map((x) => x.toNonIndexed())),
-    // one material: the merged head has no groups (a material array would draw nothing)
-    paperMats(o.skin ?? '#E8B48F', { seed: 3, tile: 0.18 })[0],
-  );
+  const printG = new THREE.PlaneGeometry(PRINT_W, PRINT_H);
+  printG.translate(0, PRINT_H / 2, 0);
+  const print = new THREE.Mesh(printG, new THREE.MeshStandardMaterial({ map: shirtPrint(), transparent: true, alphaTest: 0.03, roughness: 0.8, envMap: env(), envMapIntensity: 0.02, depthWrite: false }));
+  print.position.z = 0.0008;
+  // one material: the merged head has no groups (a material array would draw nothing)
+  const head = new THREE.Mesh(headGeometry(), paperMats(o.skin ?? '#E8B48F', { seed: 3, tile: 0.18 })[0]);
   head.position.set(0, 0.168, 0.003);
   const face = faceTexture();
-  const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.084, 0.084), new THREE.MeshStandardMaterial({ map: face, transparent: true, alphaTest: 0.08, roughness: 0.7, envMap: env(), envMapIntensity: 0.02, depthWrite: false }));
+  const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.084, 0.084), new THREE.MeshStandardMaterial({ map: face, transparent: true, alphaTest: 0.05, roughness: 0.7, envMap: env(), envMapIntensity: 0.02, depthWrite: false }));
   fm.position.set(0, 0.166, 0.0062);
-  const v = o.variant ?? 0;
   const hm = paperMats(o.hair ?? '#4A2C1A', { seed: 4, tile: 0.18 });
   const hb = new THREE.Mesh(sheetGeometry(hairBack(v), 0.003, 10 + v, 0.0008), hm);
   hb.position.set(0, 0.168, -0.0045);
   const hf = new THREE.Mesh(sheetGeometry(hairFront(v), 0.003, 20 + v, 0.0006), hm);
   hf.position.set(0, 0.168, 0.0075);
-  g.add(torso, head, fm, hb, hf);
+  g.add(dieTorso, dieHead, dieHair, torso, print, head, fm, hb, hf);
   return g;
 }

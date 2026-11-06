@@ -49,11 +49,11 @@ const WARM = new THREE.Color(NIGHT.warm);
 const AI = new THREE.Color(NIGHT.ai);
 /** pooled interior lights */
 const POOL = 4;
-const POOL_POWER = 1.6;
+const POOL_POWER = 2.6;
 /** where a pooled lamp sits in its case (height, depth from the glass): high and forward, so flat paper faces catch it */
 const POOL_AT = { v: 1.62, w: -0.03 };
 /** pair 0's case lamp before the shed lights come on (the smiles carry shot B) */
-const LAMP_DARK = 0.12;
+const LAMP_DARK = 0.42;
 /** tag size (m wide) and how far below the plate's centre it hangs */
 export const TAG_SCALE = 0.4;
 const TAG_HANG_V = 0.125;
@@ -63,6 +63,8 @@ const PACKET_SCALE = 4.6;
 const PEACOCK_SCALE = 0.56;
 const MINK_SCALE = 0.135;
 const YOU_SCALE = 2.6;
+/** the plinths' lacquer: a dusk mauve (they sit behind the read-along, and pale they took the words' contrast under the case lamps) */
+const PLINTH_COLOR = '#6B6170';
 /** the marionettes' stage (the plinth top their feet dangle over; the paper "you" stands on it) */
 const PUPPET_FLOOR = 0.64;
 
@@ -119,7 +121,7 @@ export class Rungs {
     this.humans = new Shed('human', { x0: -0.38, x1: 0.38, depth: 3.2, wall: 1, eye: eye('R'), drip: BRIDGE.drip, seed: 1 });
     S.content(0, 'R').add(this.humans.group);
     // a candy plinth for the props (pastel lacquer)
-    this.plinthMat = new THREE.MeshPhysicalMaterial({ color: '#F4E9F2', roughness: 0.35, clearcoat: 0.8, envMap: env(), envMapIntensity: 0.1 });
+    this.plinthMat = new THREE.MeshPhysicalMaterial({ color: PLINTH_COLOR, roughness: 0.35, clearcoat: 0.8, envMap: env(), envMapIntensity: 0.1 });
     const plinth = (k: number, side: 'L' | 'R', y: number, w = 0.46, d = 0.36) => {
       const p = new THREE.Mesh(new RoundedBoxGeometry(w, y - DOOR_Y, d, 3, 0.02), this.plinthMat);
       p.position.set(0, (y + DOOR_Y) / 2, -0.36);
@@ -252,7 +254,7 @@ export class Rungs {
   }
 
   /** pose all content; returns each door's light level */
-  pose(t: number, T: BridgeTimes, o: { floodOut: number; near: number; flood: number; jaw?: number }): DoorLevels {
+  pose(t: number, T: BridgeTimes, o: { floodOut: number; near: number; flood: number; jaw?: number; tokenClose?: boolean }): DoorLevels {
     const lv: [number, number][] = this.on.map(([a, b]) => [doorLevel(t, a), doorLevel(t, b)]);
     const out = 1 - o.floodOut;
     // pair 0
@@ -263,7 +265,8 @@ export class Rungs {
     // pair 1
     this.puppets.pose(t, { drop: T.puppets - 0.12, swap: T.swap, yays: [T.yay1, T.yay2, T.yay3], glow: lv[1][1], tint: AI });
     // pair 2
-    this.candies.pose(t, { on: T.gibberish, segs: [T.solid, T.gold, T.magikarp], sweet: T.sweet });
+    // (close on the hero token, the other two candies would be cut by the frame's edge and the lyric: they sit that shot out)
+    this.candies.pose(t, { on: T.gibberish, segs: [T.solid, T.gold, T.magikarp], sweet: T.sweet, heroOnly: o.tokenClose });
     this.packets.forEach((p, i) => {
       p.group.position.y += 0;
       p.group.rotation.z = [-0.1, 0.22, -0.18][i] + Math.sin(t * 1.1 + i * 2) * 0.03;
@@ -285,9 +288,11 @@ export class Rungs {
       const fill = seg(t, fillAt[k] - 0.02, fillAt[k] + 0.45);
       const flip = k === 0 ? smooth(seg(t, T.cages - 0.1, T.cages + 0.35)) : 0;
       const sw = swing(t, Math.max(b, fillAt[k] - 0.05), { amp: 0.12, freq: 1.1, damp: 0.25 }) * (t > b ? 1 : 0.1) + (k === 0 ? 0.25 * Math.sin(flip * Math.PI) : 0);
-      mt.pose({ pos: p, scale: TAG_SCALE, yaw: Math.PI / 2, swing: sw, flip, fill, glow: 0.4 * lv[k][1], visible: out > 0.5 });
+      // (a neighbour's tags at the frame's edge were cut-off words: only the pair we're at shows them)
+      const here = k === o.near;
+      mt.pose({ pos: p, scale: TAG_SCALE, yaw: Math.PI / 2, swing: sw, flip, fill, glow: 0.4 * lv[k][1], visible: out > 0.5 && here });
       const tw = this.twinTags[k];
-      tw.pose({ pos: this.tagPivot(k, 'L'), scale: TAG_SCALE, yaw: Math.PI / 2, swing: swing(t, a, { amp: 0.15, freq: 1.0, damp: 0.25 }) * (t > a ? 1 : 0.05), glow: 0.3 * lv[k][0], visible: out > 0.5 && t > a - 0.02 });
+      tw.pose({ pos: this.tagPivot(k, 'L'), scale: TAG_SCALE, yaw: Math.PI / 2, swing: swing(t, a, { amp: 0.15, freq: 1.0, damp: 0.25 }) * (t > a ? 1 : 0.05), glow: 0.3 * lv[k][0], visible: out > 0.5 && here && t > a - 0.02 });
     }
     // the flood's tag: swings in over the aisle on "Twist", GOT fills with ▒ on "recognize"
     const fin = seg(t, T.twistA - 0.1, T.twistA + 0.5);

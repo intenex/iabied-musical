@@ -68,6 +68,8 @@ export const KC = {
 
 const easeIO = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
 export const strokeP = (t: number, t0: number, dur = KC.tickDur) => easeIO((t - t0) / dur);
+/** how long the pen takes between its rests and a stroke (s) */
+const PEN_TRAVEL = 0.26;
 
 type P2 = [number, number];
 
@@ -292,8 +294,8 @@ export class KnowCare {
       out.copy(this.boxCare).add(new THREE.Vector3(0.62, 0.02, 0));
       lift = 0.1;
     } else if (know >= 1) {
-      // rest after the tick: hover, drift toward the CARE box
-      out.copy(at(this.tick, 1)).lerp(this.boxCare.clone().add(new THREE.Vector3(-0.05, 0.12, 0)), 0.5);
+      // rest after the tick: beside the row, off the print (it hovered over KNOW, its barrel across the board's title)
+      out.copy(this.boxKnow).add(new THREE.Vector3(0.62, -0.06, 0));
       lift = 0.1;
     } else {
       // at rest beside the KNOW box, off the print
@@ -303,7 +305,31 @@ export class KnowCare {
     return lift;
   }
 
-  pose(p: { t: number; know: number; care: number; pen?: number; glow?: number }) {
+  /** the pen's tip at time t when the caller gave the strokes' times: it travels between its rests and the strokes on a smooth
+   *  ease (it used to jump in one frame); returns the lift off the board */
+  private penTravel(t: number, w: { knowAt: number; knowDur: number; careAt: number; careDur: number }, know: number, care: number, out: THREE.Vector3) {
+    const ease = (u: number) => {
+      const k = Math.min(1, Math.max(0, u));
+      return k * k * (3 - 2 * k);
+    };
+    const at = (s: { curve: THREE.CatmullRomCurve3; mesh: THREE.Mesh }, u: number) => s.curve.getPointAt(u).add(s.mesh.position);
+    const rest = this.boxKnow.clone().add(new THREE.Vector3(0.62, -0.06, 0));
+    const done = this.boxCare.clone().add(new THREE.Vector3(0.62, 0.02, 0));
+    const from = (a: THREE.Vector3, b: THREE.Vector3, u: number, liftA: number, liftB: number) => {
+      const k = ease(u);
+      out.copy(a).lerp(b, k);
+      return liftA + (liftB - liftA) * k;
+    };
+    const lift = 0.1;
+    if (t < w.knowAt) return from(rest, at(this.tick, 0), (t - (w.knowAt - PEN_TRAVEL)) / PEN_TRAVEL, lift, 0);
+    if (t < w.knowAt + w.knowDur) return this.penTip(know, 0, out);
+    if (t < w.careAt - PEN_TRAVEL) return from(at(this.tick, 1), rest, (t - (w.knowAt + w.knowDur)) / PEN_TRAVEL, 0, lift);
+    if (t < w.careAt) return from(rest, at(this.cross[0], 0), (t - (w.careAt - PEN_TRAVEL)) / PEN_TRAVEL, lift, 0);
+    if (t < w.careAt + w.careDur) return this.penTip(1, care, out);
+    return from(at(this.cross[1], 1), done, (t - (w.careAt + w.careDur)) / PEN_TRAVEL, 0, lift);
+  }
+
+  pose(p: { t: number; know: number; care: number; pen?: number; glow?: number; strokes?: { knowAt: number; knowDur: number; careAt: number; careDur: number } }) {
     this.tick.u.uProg.value = p.know <= 0 ? -1 : p.know;
     this.cross[0].u.uProg.value = p.care <= 0 ? -1 : Math.min(1, p.care * 2);
     this.cross[1].u.uProg.value = p.care <= 0.59 ? -1 : (p.care * 2 - 1 - 0.18) / 0.82;
@@ -312,7 +338,7 @@ export class KnowCare {
     this.pen.visible = pv > 0.01 && this.pen.children.length > 0;
     if (this.pen.visible) {
       const tip = new THREE.Vector3();
-      const lift = this.penTip(p.know, p.care, tip);
+      const lift = p.strokes ? this.penTravel(p.t, p.strokes, p.know, p.care, tip) : this.penTip(p.know, p.care, tip);
       const away = (1 - pv) * 0.9;
       this.pen.position.set(tip.x + away * 0.6, tip.y + away * 0.5, tip.z + lift + away + 0.002);
       this.pen.rotation.set(0.62 + 0.03 * Math.sin(p.t * 5.3), 0, -0.55 + 0.02 * Math.sin(p.t * 3.7), 'XYZ');
@@ -321,13 +347,9 @@ export class KnowCare {
     }
     // the glint sweeps the box just ticked/crossed
     const g = p.glow ?? 0;
-    const gm = this.glint.material as THREE.MeshBasicMaterial;
-    gm.opacity = 0.0;
-    if (g > 0 && g < 1) {
-      const target = p.care > 0 ? this.boxCare : this.boxKnow;
-      this.glint.position.set(target.x - 0.14 + 0.28 * g, target.y, target.z + 0.003);
-      gm.opacity = Math.sin(g * Math.PI) * 0.55;
-    }
+    // (off: a hard white strip lying across the cross for half a second read as tape over the box)
+    void g;
+    (this.glint.material as THREE.MeshBasicMaterial).opacity = 0.0;
   }
 
   anchors() {

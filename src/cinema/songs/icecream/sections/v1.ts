@@ -78,6 +78,11 @@ const SUN_DIR = new THREE.Vector3(-1, 0.22, -0.12).normalize();
 const SAUCER_FROM = new THREE.Vector3(7.1, 0.85, -3.3);
 const GLIDE = 1.45;
 const GLIDE_LEAD = 0.3;
+/** the naive alien's look through the scope (its pose at the eyepiece is solved in ic-saucer.ts `PEER`): it starts to lean in
+ *  PEER_IN[0] after shot B's cut and has its eye at the eyepiece PEER_IN[1] before "watching"; it lifts off from D's cut over
+ *  PEER_OUT seconds. Near hand and head go with it */
+const PEER_IN = [0.1, 0.22] as const;
+const PEER_OUT = 0.55;
 /** the thought bubbles: centres (space local) and radii */
 const JET_AT = new THREE.Vector3(-0.62, 1.72, 0.62);
 const FAT_AT = new THREE.Vector3(0.72, 1.74, 0.55);
@@ -94,8 +99,9 @@ const SCAN_S = 0.6;
 /** 9:16: the taste scan's lens distance (m) and its aim's x offset: SUGAR pops to 1.35x on "sugar" at the frame's right,
  *  and at 1.7 m, -0.1 it ran past the edge ("SUGA", 20.8; mv-sweep-3) */
 const SCAN_P = { d: 1.8, x: -0.06 };
-/** shot B: the orbit round the canopy (radians, start → end) */
-const B_ORBIT: [number, number] = [-0.42, 0.12];
+/** shot B: the orbit round the canopy (radians, start → end). It ends side-on to the eyepiece, so the clear air between the
+ *  little alien's eye and the eyecup is what we see as we cut into the scope (it used to end looking along the tube) */
+const B_ORBIT: [number, number] = [0.3, -0.1];
 /** shot E: how far toward the bubble the push goes (0..1 of the way to its close-up) */
 const E_PUSH = 0.6;
 /** the bubble pops this long before the second "no" lands (the WRONG stamp lands on it) */
@@ -104,8 +110,8 @@ const POP_LEAD = 0.06;
 const WRONG_LAG = 0.0;
 /** shot H's stamps, offset from the bear-fat dish on screen (design px, [x, y]): CLOSE! and then BUT NO! over it.
  *  16:9 sits CLOSE! lower and clear of the PREDICTION #2 plate (at [-120, -90] its top was cut by the frame's top edge
- *  and its left edge butted the plate, 26.1-27.3); BUT NO! keeps the same overlap on it */
-const STAMP_AT = { close: { l: [-70, -45], p: [-30, -150] }, butNo: { l: [140, 100], p: [30, 30] } } as const;
+ *  and its left edge butted the plate, 26.1-27.3); BUT NO! lands beside it, each whole (it used to cover CLOSE!'s corner) */
+const STAMP_AT = { close: { l: [-90, -50], p: [-30, -180] }, butNo: { l: [195, 150], p: [30, 44] } } as const;
 /** the dive: the counter rolls over [walk, walk + COUNT]; the cut to the store from the sky lands CUT_LEAD
  *  before "supermarket" */
 const COUNT = 0.95;
@@ -114,7 +120,13 @@ const IN_LEAD = 0.18;
 /** the dive's planet shot: a slow push (fov from → to, landscape / portrait) */
 const DIVE_EARTH_FOV = { l: [34, 24], p: [56, 42] };
 /** the dive's store shot: the camera sinks from FROM to TO (offsets from the skylight: across, height, back) */
-const DIVE_TOWN = { from: new THREE.Vector3(3, 34, 26), to: new THREE.Vector3(2.4, 27, 20.5) };
+const DIVE_TOWN = { from: new THREE.Vector3(10, 41, 67), to: new THREE.Vector3(8.8, 36, 58), fromP: new THREE.Vector3(7, 60, 78), toP: new THREE.Vector3(6, 54, 70), look: new THREE.Vector3(0, -4, 5), lookP: new THREE.Vector3(0, -5, -2) };
+/** the cloud deck's opacity in the store shot (it sits around the camera's height: a few soft wisps, never a veil) */
+const TOWN_CLOUDS = 0.0;
+/** the store shot's lens: a shallow focus on the store, which makes the town a model on a table (tilt-shift) */
+const DIVE_TOWN_AP = 0.6;
+/** the store shot's grade: clear daylight (the verse's bloom and halation are for space and milked the town) */
+const TOWN_GRADE = { exposure: 0.96, bloom: 0.1, halation: 0.04, contrast: 1.14, saturation: 1.22, vignette: 0.3 };
 /** the dive's inside shot: the push starts this far behind ch1's first camera (m) and comes to rest on it */
 const DIVE_IN_BACK = 0.9;
 /** ch1's first camera (builder A, chorus.ts 'open' at its start): the dive lands exactly here */
@@ -242,10 +254,11 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
       const ang = lerp(B_ORBIT[0], B_ORBIT[1], u);
       const r = P ? 2.3 : 1.95;
       const pos = c.clone().add(V3(Math.sin(ang) * r, P ? 0.28 : 0.22, Math.cos(ang) * r));
-      const naive = W.saucer.anchor('naiveHead');
+      // focus racks from the smarter one to the little one's eye at the eyepiece, the thing we cut away from
+      const eye = W.saucer.anchor('scopeEye');
       const smart = W.saucer.anchor('smartHead');
-      const rack = smooth(seg(t, a + 0.25, b - 0.15));
-      const fpt = naive.clone().lerp(smart, rack);
+      const rack = smooth(seg(t, a + 0.1, b - 0.35));
+      const fpt = smart.clone().lerp(eye, rack);
       return { pos, tgt: c, fov: fovP(ctx, 30, 50), focus: pos.distanceTo(fpt), ap: 0.014 };
     }
     case 'C': {
@@ -327,9 +340,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
         // the store from the sky, its sign painted on the roof; the camera sinks slowly toward the skylight
         const k = minJerk(seg(t, white, inside));
         const sk = TOWN.skylight;
-        const pos = V3(sk.x, 0, sk.z).add(DIVE_TOWN.from.clone().lerp(DIVE_TOWN.to, k));
-        const tgt = V3(sk.x, TOWN.roofY, sk.z - 0.3);
-        return { pos, tgt, fov: fovP(ctx, 42, 60), focus: pos.distanceTo(tgt), ap: 0.0 };
+        const P2 = ctx.cin.portrait;
+        const pos = V3(sk.x, 0, sk.z).add((P2 ? DIVE_TOWN.fromP : DIVE_TOWN.from).clone().lerp(P2 ? DIVE_TOWN.toP : DIVE_TOWN.to, k));
+        const tgt = V3(sk.x, TOWN.roofY, sk.z).add(P2 ? DIVE_TOWN.lookP : DIVE_TOWN.look);
+        return { pos, tgt, fov: fovP(ctx, 42, 54), focus: pos.distanceTo(V3(0, TOWN.roofY, -4)), ap: DIVE_TOWN_AP };
       }
       // inside: the aisle's mouth; one slow push that comes to rest on ch1's first frame (ch1 starts at rest there)
       const k = minJerk(seg(t, inside, T.t1));
@@ -357,6 +371,7 @@ const section: CinemaSection = {
     space.add(earth.mesh);
     const saucer = new Saucer();
     saucer.setEnv(spaceEnv, 1);
+    saucer.setCanopyEnv(icStudio(cin.renderer, 'canopy'), 1);
     saucer.naive.setEnv(candy, 0.9);
     saucer.smart.setEnv(candy, 0.9);
     space.add(saucer.group);
@@ -427,7 +442,8 @@ const section: CinemaSection = {
     W.campGroup.visible = inCamp;
     W.town.group.visible = inTown;
     if (inTown && W.ch.root.parent !== ctx.group) ctx.group.add(W.ch.root);
-    W.ch.root.visible = true;
+    // (the aisle runs on past the store's back wall: from the air only its own doors' light should show, so it waits inside)
+    W.ch.root.visible = !(inTown && sub.frameT < inside);
     cin.scene.background = new THREE.Color(inTown ? 0x9ab8de : 0x010206);
     // ---- space
     if (inSpace) {
@@ -443,16 +459,20 @@ const section: CinemaSection = {
       W.saucer.group.rotation.set(0, -0.35 + 0.35 * glide(t), (1 - glide(t)) * 0.18);
       W.saucer.update(t, { lamps: 1, beam: 0, wobble: 0.5 });
       // the aliens
-      const lean = smooth(seg(t, T.watching - 0.35, T.watching + 0.05)) * (1 - smooth(seg(t, T.trained - 0.2, T.trained + 0.2)));
+      const lean = minJerk(seg(t, shotStart('B') + PEER_IN[0], T.watching - PEER_IN[1])) * (1 - minJerk(seg(t, T.trained - CUT_LEAD, T.trained - CUT_LEAD + PEER_OUT)));
+      // with its eye at the eyepiece it holds still: no bob, no wagging head
+      const free = 1 - lean;
+      const peer = W.saucer.peer;
       const blink = (t0: number) => Math.exp(-Math.pow((t - t0) / 0.05, 2));
       W.saucer.naive.pose({
-        lean: 0.55 * lean,
-        headPitch: 0.2 * lean - 0.25 * smooth(seg(t, T.trained, T.trained + 0.3)) * (1 - smooth(seg(t, T.smarter, T.smarter + 0.4))),
-        headTilt: 0.15 * Math.sin(t * 2.1) * (s === 'D' ? 1 : 0.3),
-        armL: [0.9 * lean, 0.1],
-        armR: [0.9 * lean + 1.6 * smooth(seg(t, T.jet - 0.2, T.jet + 0.15)) * (1 - smooth(seg(t, T.no1, T.no1 + 0.3))), 0.15],
-        bob: Math.sin(t * 5.2) * 0.5,
-        blink: blink(12.6) + blink(16.9) + blink(20.2) + blink(24.4),
+        lean: peer.lean * lean,
+        headYaw: peer.yaw * lean,
+        headPitch: peer.pitch * lean - 0.25 * smooth(seg(t, T.trained, T.trained + 0.3)) * (1 - smooth(seg(t, T.smarter, T.smarter + 0.4))),
+        headTilt: 0.15 * Math.sin(t * 2.1) * (s === 'D' ? 1 : 0.3) * free,
+        armL: [0.3 * lean, 0.1],
+        armR: [0.25 * lean + 1.6 * smooth(seg(t, T.jet - 0.2, T.jet + 0.15)) * (1 - smooth(seg(t, T.no1, T.no1 + 0.3))), 0.15],
+        bob: Math.sin(t * 5.2) * 0.5 * free,
+        blink: blink(16.9) + blink(20.2) + blink(24.4),
         t,
       });
       const poke = smooth(seg(t, T.no1 - 0.18, T.no1)) * 0.5 + smooth(seg(t, T.no2 - 0.2, T.no2 - POP_LEAD)) * 0.5 - smooth(seg(t, T.no2 + 0.25, T.no2 + 0.6));
@@ -464,7 +484,7 @@ const section: CinemaSection = {
         armR: [2.4 * poke + 0.6 * smooth(seg(t, T.its - 0.2, T.its + 0.2)) * (1 - smooth(seg(t, T.theyll, T.theyll + 0.3))), 0.2 + 0.3 * poke],
         armL: [0.2, 0.05],
         bob: Math.sin(t * 4.3 + 1) * 0.4,
-        blink: blink(13.1) + blink(17.6) + blink(22.3) + blink(26.5),
+        blink: blink(12.5) + blink(17.6) + blink(22.3) + blink(26.5),
         brain: smooth(seg(t, T.smarter - 0.05, T.smarter + 0.25)) * (1 - 0.6 * smooth(seg(t, T.but, T.but + 0.3))),
         t,
       });
@@ -498,7 +518,7 @@ const section: CinemaSection = {
     // ---- the town and the aisle
     if (inTown) {
       const out = sub.frameT < inside;
-      W.town.update(t, { clouds: out ? 1 : 0, sun: out ? 1 : 0.15, outside: out });
+      W.town.update(t, { clouds: out ? TOWN_CLOUDS : 0, sun: out ? 1 : 0.15, outside: out });
       // ch1's set exactly as it looks before "Ice" (builder A's poseOpening also sets ch1's grade)
       poseOpening(W.ch, cin, t);
     }
@@ -531,7 +551,7 @@ const section: CinemaSection = {
       G.halation = 0.05;
       G.contrast = 1.14;
     }
-    if (s === 'I' && sub.frameT >= T.supermarket - CUT_LEAD && sub.frameT < T.look - IN_LEAD) G.exposure = 1.0;
+    if (s === 'I' && sub.frameT >= T.supermarket - CUT_LEAD && sub.frameT < T.look - IN_LEAD) Object.assign(G, TOWN_GRADE);
     if (s === 'D' && t > T.neat) G.bloom = GRADE.bloom + 0.08 * Math.exp(-(t - T.neat) / 0.3);
   },
 
@@ -558,7 +578,8 @@ const section: CinemaSection = {
       const a1 = smooth(seg(t, T.trained + 0.25, T.trained + 0.5)) * (1 - smooth(seg(t, T.jet - 0.4, T.jet - 0.15)));
       if (a1 > 0.01) {
         const x = P ? cin.W - EDGE : Math.min(cin.W - EDGE, bub.x + 260);
-        const box = chip(c, x, P ? cin.H * 0.62 : top + 40, V1.trained, [], a1, { k, align: 'right' });
+        // (9:16's wide: in the dark to the bubble's right, clear of the aliens' heads; on the cut in, under the glass's shelf)
+        const box = chip(c, x, P ? cin.H * (t < T.someday - CUT_LEAD ? 0.4 : 0.62) : top + 40, V1.trained, [], a1, { k, align: 'right' });
         leader(c, bub.x + (P ? 60 : 120), bub.y + 30, box, a1, CREAM, k);
       }
       const a2 = smooth(seg(t, T.jet + 0.05, T.jet + 0.3));
@@ -600,7 +621,8 @@ const section: CinemaSection = {
     const s = T ? shotAt(t) : 'A';
     // verse voice (Fraunces italic), low; the scope shot keeps it under the iris
     if (s === 'C' || s === 'F') return { theme: 'night', place: P ? 0.88 : 0.9, scale: P ? 0.95 : 0.95 };
-    if (s === 'I' && T && t > T.supermarket - CUT_LEAD && t < T.look - IN_LEAD) return { theme: 'paper', place: P ? 0.86 : 'low' };
+    // (over the lot's dark asphalt and the cars: white words, not the paper's dark ink)
+    if (s === 'I' && T && t > T.supermarket - CUT_LEAD && t < T.look - IN_LEAD) return { theme: 'night', place: P ? 0.86 : 'low' };
     return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1 };
   },
 };

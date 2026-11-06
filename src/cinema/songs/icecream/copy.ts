@@ -382,7 +382,7 @@ export const CHORUS = {
     fatSub: 'BEAR FAT + HONEY + SALT',
   },
   /** the verdict chip on "coming" · src: book ("It's a hard call, not an easy one") */
-  hard1: { label: 'HARD CALL', sub: 'ICE CREAM, PREDICTED FROM CAVEMEN? NOBODY COULD' },
+  hard1: { label: 'HARD CALL' },
 
   // ---- ch1 · "And it has to be frozen" (36.5–38.3): melted bowl vs frozen scoop
   /** src: book ("ice cream has just as much nutritional value melted as it does frozen") */

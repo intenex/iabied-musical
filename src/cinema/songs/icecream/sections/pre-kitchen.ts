@@ -29,6 +29,14 @@ const h1 = (n: number) => {
  *  into the packet's corner) */
 const STRAW = { x: 0.012, lean: 0.22 };
 
+/** the ice in the tumbler: each cube's edge, and its place (x, height off the surface, z) */
+const ICE_SIZE = 0.021;
+const ICE: [number, number, number][] = [
+  [-0.021, -0.003, 0.012],
+  [0.0185, -0.004, 0.016],
+  [-0.004, -0.002, -0.0215],
+  [0.002, -0.036, 0.002],
+];
 export class IcedCoffee {
   readonly group = new THREE.Group();
   private liquid: THREE.Mesh;
@@ -59,7 +67,7 @@ export class IcedCoffee {
     // ice cubes: rounded translucent cubes
     const iceM = jelly(0xeef6ff, env, { transmission: 0.9, thickness: 0.02, roughness: 0.08 });
     for (let i = 0; i < 4; i++) {
-      const c = new THREE.Mesh(new RoundedBoxGeometry(0.026, 0.024, 0.026, 3, 0.006), iceM);
+      const c = new THREE.Mesh(new RoundedBoxGeometry(ICE_SIZE, ICE_SIZE * 0.92, ICE_SIZE, 3, 0.005), iceM);
       this.ice.push(c);
       this.group.add(c);
     }
@@ -85,11 +93,13 @@ export class IcedCoffee {
     const lv = 0.1 * (p.level ?? 1);
     this.liquid.scale.y = lv;
     this.liquid.position.y = 0.016 + lv / 2;
+    // three cubes float apart at the surface (bobbing together, so they never drift into each other) and one sits under them
+    // (they were placed 1.7 rad apart, 36 px through each other, seen through the glass)
+    const bob = 0.0015 * Math.sin(p.t * 2);
     this.ice.forEach((c, i) => {
-      const a = i * 1.7 + 0.3;
-      const bob = 0.002 * Math.sin(p.t * 2 + i);
-      c.position.set(Math.cos(a) * 0.017, 0.016 + lv - 0.006 + bob + (i % 2) * 0.012, Math.sin(a) * 0.017);
-      c.rotation.set(i * 0.7, i * 1.3, i * 0.4);
+      const [ax, ay, az] = ICE[i];
+      c.position.set(ax, 0.016 + lv + ay + bob, az);
+      c.rotation.set(i * 0.5, i * 1.1 + 0.4, i * 0.3);
     });
     this.mouth.set(0, 0.016 + lv, 0);
     const sp = p.splash ?? 0;
@@ -122,7 +132,7 @@ export class Heart {
       S.bounds([-0.05, -0.05, -0.03], [0.05, 0.03, 0.03]);
       const g = meshSculpt(S, 0.0012, 1, { aoScale: 0.004 }).geometry;
       g.scale(1, 1, 0.55);
-      const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(IC.pinkDeep), metalness: 0.75, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, envMap: env, envMapIntensity: 1.2, iridescence: 0.35, iridescenceIOR: 1.4 });
+      const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(IC.pinkDeep), metalness: 0.45, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, envMap: env, envMapIntensity: 0.9 }); // (no iridescence: it painted orange continents on the foil)
       const mesh = new THREE.Mesh(g, m);
       mesh.castShadow = true;
       this.body.add(mesh);

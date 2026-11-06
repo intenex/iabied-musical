@@ -50,6 +50,9 @@ function lacquer(color: string) {
   return new THREE.MeshPhysicalMaterial({ color, map: grain, roughness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.12, envMap: env(), envMapIntensity: 0.18 });
 }
 
+/** the inside of a puppet's mouth, seen when the jaw drops */
+const PUPPET_MOUTH = '#A83A58';
+
 /** the painted face on the head's front (big round eyes, lashes, rosy cheeks, a painted upper lip) */
 function faceTexture() {
   return label(256, 256, (c, w, h) => {
@@ -196,7 +199,8 @@ export class Marionettes {
         bun.position.set(sx * 0.052, 0.03, -0.01);
         head.add(bun);
       }
-      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.03), dark);
+      // (a warm painted inside: nearly black, the dropped jaw read as a dark hole in the face)
+      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.03), new THREE.MeshStandardMaterial({ color: PUPPET_MOUTH, roughness: 0.6, envMap: env(), envMapIntensity: 0.05 }));
       mouth.position.set(0, -0.03, 0.035);
       const jaw = new THREE.Mesh(new RoundedBoxGeometry(0.066, 0.03, 0.06, 2, 0.01), skin);
       jaw.geometry.translate(0, -0.012, 0.02);

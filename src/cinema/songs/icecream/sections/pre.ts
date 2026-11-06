@@ -64,7 +64,7 @@ const TWO_P = { from: new THREE.Vector3(0.045, 0.11, 0.46), to: new THREE.Vector
  *  push from `from` to `to`. 16:9 is level and wide enough for the heart over the cones (a closer, lower try cut it off
  *  at the frame's top) with the card's CARE row above the lyric line; 9:16 keeps `keep` of a `fov` landscape frame */
 const CONES = { from: new THREE.Vector3(-0.165, 0.113, 0.45), to: new THREE.Vector3(-0.15, 0.115, 0.42), look: new THREE.Vector3(0.0, 0.122, -0.02), fov: 32 };
-const CONES_P = { from: new THREE.Vector3(-0.11, 0.1, 0.38), to: new THREE.Vector3(-0.095, 0.1, 0.35), look: new THREE.Vector3(0.022, 0.13, -0.02), fov: 32, keep: 0.66 };
+const CONES_P = { from: new THREE.Vector3(-0.11, 0.1, 0.45), to: new THREE.Vector3(-0.095, 0.1, 0.42), look: new THREE.Vector3(0.04, 0.13, -0.02), fov: 32, keep: 0.66 };
 /** focus racks from the card (KNOW) to the packet's fine print this long before "sweet" */
 const RACK_LEAD = 0.25;
 /** P1: the cut to the pour's framing lands this long before "(We" (the packet lifts on "just") */
@@ -82,6 +82,8 @@ const GRADE = { exposure: 0.92, bloom: 0.14, bloomRadius: 0.6, halation: 0.1, vi
 const P_PACKET = new THREE.Vector3(-0.035, 0.0, 0.02);
 const P_GLASS = new THREE.Vector3(-0.15, 0, -0.05);
 const P_CARD = new THREE.Vector3(0.085, 0.0, -0.03);
+/** P2's clipboard stands further right than P1's: the tag and the mint cone hung over OUR CHECKLIST's first letters and KNOW's box */
+const P_CARD2_X = 0.122;
 const P_CONES = new THREE.Vector3(-0.04, 0.0, -0.01);
 
 type Shot = 'P1' | 'P2';
@@ -228,6 +230,7 @@ const section: CinemaSection = {
       c.group.rotation.set(-0.22, -0.18, 0);
       ctx.group.add(c.group);
     }
+    card2.group.position.x = P_CARD2_X;
     // the two cones in their stand, the heart balloon, its ribbon and the tag
     await scoopReady();
     const cones = [
@@ -273,7 +276,7 @@ const section: CinemaSection = {
     W.packet.group.updateMatrixWorld(true);
     const spout = W.packet.spout();
     W.grains.pose({ t, t0: T.care + POUR_LAG, from: spout, floor: P_GLASS.y + 0.016 + 0.078, rate: pourOn ? 1 : 0, spread: 0.002, pxH: cin.pxH, fov: cin.lens.fov });
-    W.card1.pose({ t, know: strokeP(t, T.know - KNOW_LEAD), care: strokeP(t, T.care - CARE_LEAD, KC.crossDur), glow: seg(t, T.know, T.know + 0.4) });
+    W.card1.pose({ t, know: strokeP(t, T.know - KNOW_LEAD), care: strokeP(t, T.care - CARE_LEAD, KC.crossDur), strokes: { knowAt: T.know - KNOW_LEAD, knowDur: KC.tickDur, careAt: T.care - CARE_LEAD, careDur: KC.crossDur } });
     // ---- P2: the cones, the heart, the tag, card 2
     W.card2.group.visible = !p1;
     W.cones.forEach((c) => (c.group.visible = !p1));
@@ -308,7 +311,7 @@ const section: CinemaSection = {
         glow: hit(t, T.love, 0.4),
         time: t,
       });
-      W.card2.pose({ t, know: strokeP(t, T.know2 - KNOW_LEAD), care: strokeP(t, T.care2 - CARE_LEAD, KC.crossDur), glow: seg(t, T.know2, T.know2 + 0.4) });
+      W.card2.pose({ t, know: strokeP(t, T.know2 - KNOW_LEAD), care: strokeP(t, T.care2 - CARE_LEAD, KC.crossDur), strokes: { knowAt: T.know2 - KNOW_LEAD, knowDur: KC.tickDur, careAt: T.care2 - CARE_LEAD, careDur: KC.crossDur } });
     }
     light(sub);
     camera(ctx, s, t, sub.frameT);

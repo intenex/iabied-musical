@@ -68,6 +68,13 @@ import { SHARED, V2, PROPS } from '../copy.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** the chute's flap in shot C: how far it opens and how long before the first spat capsule it starts */
+const FLAP_OPEN = 1.15;
+const FLAP_LEAD = 0.14;
+/** the chili shot's warm rim light's power */
+const CHILI_RIM = 3;
+/** the verse's opening line is off screen this long after shot B's cut (a hard limit: see the lyric look) */
+const LINE_CLEAR = 0.05;
 /** a shot cuts this long before its line's first word */
 const CUT_LEAD = 0.1;
 /** A: after the cut to the dial on "genes", the camera creeps this fraction of the way toward it */
@@ -119,6 +126,14 @@ const FLARE_UP = 0.18;
 const FAN_START = 0.15;
 const LIFT_FAN = 0.6;
 const FAN_FULL = 0.22;
+/** the rows' lag in the side shot's rise (Peacock.pose's rowLag): small, so the train rises together (at its default 0.04 the rows
+ *  streaked apart and read as ghost copies), and the average row's share of it, which fan's inverse ease skips over */
+const LIFT_LAG = 0.012;
+const LIFT_ROW = 3 * LIFT_LAG;
+/** the sub-frames while the train swings (the section's usual 8 draws a long fast feather as separate copies) */
+const LIFT_SAMPLES = 24;
+/** the inverse of a smoothstep: x with x²(3 - 2x) = y */
+const invSmooth = (y: number) => 0.5 - Math.sin(Math.asin(1 - 2 * clamp01(y)) / 3);
 /** the tiger's eyes open this long after "tiger"; the pounce starts this long before "turn" and lasts LEAP_DUR */
 const EYES_LAG = 0.0;
 /** the pounce: it leaves the grass this long before "turn" and crosses the clearing in LEAP_DUR (0.2: its jaws reach
@@ -393,9 +408,12 @@ function grabAt() {
 /** shot F: the peacock fans, the tiger watches and pounces, the feathers drift */
 function poseJungle(t: number, ft: number, shot: Shot) {
   const liftEnd = T.tail - CUT_LEAD;
-  // linear up to LIFT_FAN: the hero's own lift easing (a smoothstep over fan 0..0.6) is the only one, so the rise
-  // spreads over the side shot instead of bunching in its middle
-  const fan = LIFT_FAN * seg(t, T.peacock + FAN_START, liftEnd) + (1 - LIFT_FAN) * smooth(seg(t, liftEnd, T.tail + FAN_FULL));
+  // the side shot's rise: the hero eases fan into its lift twice (Peacock.pose: lift, then each row's lf), which bunched the
+  // whole 107° swing into about 5 frames, a row of ghost copies of the train (59.67-59.8). So fan is the inverse of those eases,
+  // taken from one minJerk over the window: the train itself swings on a single bell curve
+  const liftU = minJerk(seg(t, T.peacock + FAN_START, liftEnd));
+  const liftK = smooth(seg(t, T.peacock + FAN_START, T.peacock + FAN_START + 0.08));
+  const fan = (t < liftEnd ? LIFT_FAN * invSmooth(liftK * (LIFT_ROW + (1 - LIFT_ROW) * invSmooth(liftU))) : LIFT_FAN) + (1 - LIFT_FAN) * smooth(seg(t, liftEnd, T.tail + FAN_FULL));
   const leapT0 = T.turn - LEAP_LEAD;
   const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
   const grab = grabAt();
@@ -408,6 +426,7 @@ function poseJungle(t: number, ft: number, shot: Shot) {
   W.peacock.pose({
     t,
     fan: fanNow,
+    rowLag: LIFT_LAG,
     drape: 1 - held,
     shiver: smooth(seg(t, T.tail + FAN_FULL, T.tail + FAN_FULL + 0.3)) * (1 - startle),
     head: { yaw: 0.25 * Math.sin(t * 1.7) * (1 - fan) + (t > T.tiger ? 0.35 * smooth(seg(t, T.tiger, T.tiger + 0.3)) : 0), pitch: 0.05 * Math.sin(t * 2.3) },
@@ -725,7 +744,8 @@ function light(s: Shot, sub: SubFrame) {
         sub,
         key: { pos: local('chili', 0.5, 0.9, 0.9), target: c, color: 0xfff0e6, power: 3.5, angle: 0.3, penumbra: 0.8, soft: 0.1 },
         top: { pos: local('chili', 0.0, 1.8, 0.0), target: c, color: new THREE.Color(IC.pink), power: 3, angle: 0.22, penumbra: 0.7 },
-        rimA: { pos: local('chili', -0.6, 0.25, -0.5), target: c, color: 0xff7a3c, power: 9, angle: 0.4, penumbra: 0.6 },
+        // (the warm rim sat where the pedestal's gloss mirrored it to the lens, at 9 a white patch and an orange halo beside the chili)
+        rimA: { pos: local('chili', -1.2, 0.34, -0.3), target: c, color: 0xff7a3c, power: CHILI_RIM, angle: 0.3, penumbra: 0.6 },
         rimB: { pos: local('chili', 0.7, 0.2, -0.5), target: c, color: new THREE.Color(IC.mint), power: 4, angle: 0.4, penumbra: 0.6 },
         fill: 0.06,
         fillSky: 0xffd6e8,
@@ -795,7 +815,7 @@ function light(s: Shot, sub: SubFrame) {
 
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  samples: 8,
+  samples: (_ctx, t) => (T && t > T.peacock + FAN_START - 0.05 && t < T.tail - CUT_LEAD ? LIFT_SAMPLES : 8),
   shutter: (_ctx, t) => (!T ? 0.5 : t > T.turn - LEAP_LEAD - 0.05 && t < T.turn - LEAP_LEAD + LEAP_DUR + 0.05 ? LEAP_SHUTTER : 0.5),
 
   async setup(ctx) {
@@ -904,7 +924,8 @@ const section: CinemaSection = {
       spitT0: T.wrong + SPIT_LAG,
       spitN: s === 'C' ? SPIT_N : 0,
       spitReach: cin.portrait ? SPIT_REACH_P : SPIT_REACH,
-      flap: s === 'C' && t > T.wrong + SPIT_LAG ? 0.9 : 0,
+      // (it snapped open in one frame): the flap swings up just ahead of the first capsule
+      flap: s === 'C' ? FLAP_OPEN * smooth(seg(t, T.wrong + SPIT_LAG - FLAP_LEAD, T.wrong + SPIT_LAG + 0.02)) : 0,
       dialGlow: smooth(seg(t, T.genes, T.genes + 0.3)),
     });
     // B: the prize capsule and the tongue
@@ -1010,7 +1031,8 @@ const section: CinemaSection = {
 
   lyrics(ctx): LyricLook {
     const P = ctx.cin.portrait;
-    return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1, width: P ? 0.88 : 0.8 };
+    // goneBy: "...pass the genes along" is gone by shot B's cut: its rise put it across the WANT sign's letters (51.4-51.9)
+    return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1, width: P ? 0.88 : 0.8, goneBy: T ? shotStart('B') + LINE_CLEAR : undefined };
   },
 };
 export default section;

@@ -443,7 +443,9 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
     // the exhibit cases: tinted, bare, lit; frost from "frozen" on
     const fr = sp.shot === 'rowfrost' || sp.shot === 'rail' || sp.shot === 'tower2' || sp.shot === 'frost2' || sp.shot === 'next' ? ROWFROST_TO * smooth(seg(t, T.frozen - 0.05, T.frozen - 0.05 + ROWFROST_GROW)) : 0;
     for (const k of EXHIBIT_ORDER) D.push({ side: 'R', i: EXHIBIT_DOORS[k], shelves: false, tint: EXHIBIT_TINT[k], glow: 0.55, fog: 0.02, frost: 0.04 + fr });
-    if (sp.shot === 'frost2' || sp.shot === 'next') D.push({ side: 'R', i: FROST2_DOOR, fog: 0.22, frost: 0.18, glow: 0.55, write: { map: W.frost.map, reveal: reveal(W, T, t) } });
+    // (from the sticker's angle R10 is at the frame's edge: its words would be cut off beside the sticker, "YOU DON'" and "TRAI", so they stop at the cut)
+    if (sp.shot === 'frost2') D.push({ side: 'R', i: FROST2_DOOR, fog: 0.22, frost: 0.18, glow: 0.55, write: { map: W.frost.map, reveal: reveal(W, T, t) } });
+    if (sp.shot === 'next') D.push({ side: 'R', i: FROST2_DOOR, fog: 0.22, frost: 0.18, glow: 0.55 });
     // the NEXT AISLE: AI door: frosted, a faint blue glow inside (the AI's light)
     const flash = hit(t, T.eIce8, 0.3);
     D.push({ side: 'R', i: NEXT_DOOR, shelves: false, tint: TINT.ai, glow: 0.6 + 0.6 * flash, glowColor: IC.cherenkov, fog: 0.62, frost: 0.2 });

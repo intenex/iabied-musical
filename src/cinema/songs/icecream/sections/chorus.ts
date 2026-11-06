@@ -51,6 +51,9 @@ import { CHORUS, SHARED } from '../copy.ts';
 
 // ---------------------------------------------------------------- tuning
 /** every shot cuts this long before its line's first word */
+/** MISS: where each guess meets the glass, [z off its door, y]: one high, one low and a door apart, so that from the lens the
+ *  two bubbles stay apart in both aspects (they used to overlap on screen and read as one bubble passing through the other) */
+const MISS_AT = { jet: [0.15, 1.42], fat: [-0.72, 0.92] };
 const CUT_LEAD = 0.06;
 /** OPEN: the doors open in a cascade from "Ice", this long apart, nearest first */
 const OPEN_STAGGER = 0.04;
@@ -493,12 +496,13 @@ const section: CinemaSection = {
         b.group.rotation.set(0.1 * Math.sin(t + seed), -0.9 + 0.3 * out, 0);
         b.update(t, b.kind === 'jetfuel' ? { grow: 1, pour: 1, wobble: 0.3 + hit(t, tHit, 0.2) } : { grow: 1, honey: 1, salt: 1, wobble: 0.3 + hit(t, tHit, 0.2) });
       };
-      flight(W.jet, doorZ(MISS_DOORS[0]), 1.5, T.saw + HIT_AFTER, 1);
-      flight(W.fat, doorZ(MISS_DOORS[1]) - 0.1, 1.2, T.coming + HIT_AFTER, 2);
-      // the trailing bubbles stream back the way each guess came (down-left: from the thinker)
+      flight(W.jet, doorZ(MISS_DOORS[0]) + MISS_AT.jet[0], MISS_AT.jet[1], T.saw + HIT_AFTER, 1);
+      flight(W.fat, doorZ(MISS_DOORS[1]) + MISS_AT.fat[0], MISS_AT.fat[1], T.coming + HIT_AFTER, 2);
+      // the trailing bubbles stream back the way each guess came, from the thinker: the upper one's up and away from the lower
+      // one (down-left, they ran across the lower bubble)
       for (const b of [W.jet, W.fat]) {
         const at = b.group.position.clone();
-        b.setTrail(at.clone().add(V3(-0.5, -0.32, 0.25)), at);
+        b.setTrail(at.clone().add(b === W.jet ? V3(-0.5, 0.26, 0.25) : V3(-0.5, -0.32, 0.25)), at);
       }
       W.jetRim.mat.uniforms.uT.value = t;
       W.fatRim.mat.uniforms.uT.value = t + 1.7;
@@ -620,7 +624,7 @@ const section: CinemaSection = {
       if (j.visible) safeCallout(cin, j.x, j.y, P ? 70 : 60, j.x - (P ? 40 : 120), j.y - (P ? 230 : 170), CHORUS.miss.jet, CHORUS.miss.jetSub, a1, IC.pinkDeep, k);
       const a2 = seg(t, T.saw + 0.1, T.saw + 0.3);
       if (f.visible) safeCallout(cin, f.x, f.y, P ? 70 : 60, f.x - (P ? 40 : 140), f.y + (P ? 230 : 160), CHORUS.miss.fat, CHORUS.miss.fatSub, a2, IC.mintDeep, k);
-      verdict(cin, P ? cin.W / 2 : cin.W - 120, P ? 210 : 150, 'hard', t, T.coming + HARD_AFTER, { align: P ? 'center' : 'right', scale: P ? 1.6 : 1.3, sub: CHORUS.hard1.sub, subInk: '#F6EEF2' });
+      verdict(cin, P ? cin.W / 2 : cin.W - 120, P ? 210 : 150, 'hard', t, T.coming + HARD_AFTER, { align: P ? 'center' : 'right', scale: P ? 1.6 : 1.3 }); // (its typed sub line never finished before the cut and was white on the pale freezer)
     }
     if (sp.shot === 'frozen' && T.v === 0) {
       const b = cin.project(bowlPos(W, P, 0).add(V3(0, 0.03, 0)));
