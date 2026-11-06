@@ -182,7 +182,7 @@ const AI_DIE = 0.1;
 /** S7: the forearm's world direction (wrist → elbow): from the operator standing in front (S7a), a little to the
  *  left of OFF (S7b); during the throw the arm follows the lever this much (the rest is the wrist bending) */
 const ARM_A = V(0.5, -0.35, 0.8);
-const ARM_B = V(0.42, -0.5, 0.76);
+const ARM_B = V(0.22, -0.56, 0.8);
 const ARM_FOLLOW = 0.55;
 /** S7b: the hand comes in along the arm from this far out (m) */
 const HOOK_FROM = 0.5;
