@@ -1072,37 +1072,49 @@ export function paperHand(kind: 'grip' | 'pinch', W = 600, H = 1100): HTMLCanvas
   c.fillStyle = HC.ink;
   const X = (x: number, y: number): [number, number] => (kind === 'grip' ? [x * W, y * H] : [W - x * W, H - y * H]);
   const pts: P[] =
-    // thumb tip at the top, over the card; palm; the cuff; the sleeve down to the bottom edge
+    // thumb tip at the top, over the card, one joint down to its base; the four curled fingers' knuckles down the far side of the
+    // palm (sweep 8: it was a stub on a block); the wrist narrower than the palm; the cuff; the sleeve to the bottom edge
     [
-      [0.47, 0.13],
-      [0.53, 0.12],
-      [0.57, 0.16],
-      [0.58, 0.24],
-      [0.62, 0.27],
-      [0.7, 0.29],
-      [0.76, 0.33],
-      [0.78, 0.4],
-      [0.76, 0.47],
-      [0.72, 0.52, 1],
-      [0.76, 0.53, 1],
-      [0.78, 0.6],
-      [0.8, 1.02, 1],
-      [0.22, 1.02, 1],
-      [0.24, 0.6],
-      [0.26, 0.53, 1],
-      [0.3, 0.52, 1],
-      [0.27, 0.45],
-      [0.28, 0.36],
-      [0.34, 0.3],
-      [0.42, 0.27],
-      [0.45, 0.2],
+      [0.46, 0.13],
+      [0.5, 0.105],
+      [0.54, 0.13],
+      [0.555, 0.2],
+      [0.565, 0.25],
+      [0.62, 0.275],
+      [0.68, 0.285],
+      [0.725, 0.3],
+      [0.735, 0.335],
+      [0.715, 0.355, 1],
+      [0.74, 0.375],
+      [0.745, 0.41],
+      [0.72, 0.43, 1],
+      [0.745, 0.45],
+      [0.745, 0.485],
+      [0.715, 0.505, 1],
+      [0.73, 0.525],
+      [0.72, 0.555],
+      [0.66, 0.585],
+      [0.64, 0.62, 1],
+      [0.71, 0.63, 1],
+      [0.73, 0.66],
+      [0.78, 1.02, 1],
+      [0.24, 1.02, 1],
+      [0.29, 0.66],
+      [0.31, 0.63, 1],
+      [0.38, 0.62, 1],
+      [0.36, 0.585],
+      [0.31, 0.5],
+      [0.3, 0.42],
+      [0.33, 0.34],
+      [0.4, 0.29],
+      [0.44, 0.22],
     ];
   c.fill(spline(pts, X));
   // the cuff's edge and a knuckle crease: fine cuts in the black card
   c.strokeStyle = 'rgba(80,72,64,0.9)';
   c.lineWidth = W * 0.006;
   c.beginPath();
-  const a = X(0.25, 0.555), b = X(0.77, 0.555);
+  const a = X(0.3, 0.665), b = X(0.73, 0.665);
   c.moveTo(a[0], a[1]);
   c.lineTo(b[0], b[1]);
   c.stroke();

@@ -77,8 +77,8 @@ const SPIN = 0.26;
 /** B: the hound rolls from HOUND_FROM to HOUND_AT (x) between "built" and "dog" (2nd) */
 const HOUND_FROM = 0.45;
 const HOUND_AT = 0.12;
-/** B: the caption board (stage-local x, y, z) */
-const BOARD_AT = new THREE.Vector3(-0.15, 0.17, -0.04);
+/** B: the caption board (stage-local x, y, z; sweep 8: low enough that the slate isn't printed across it as the camera drifts) */
+const BOARD_AT = new THREE.Vector3(-0.15, 0.155, -0.04);
 /** C: the couch, the dog's walk along its seat ("muddy" → "couch"), the hound beside it, the shop card */
 const COUCH_X = -0.07;
 /** C: the muddy prints: how many on the seat and up the arm, and their size (m; a dog's paw is ~0.012 at this

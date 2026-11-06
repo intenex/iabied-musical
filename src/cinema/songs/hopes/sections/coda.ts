@@ -107,6 +107,10 @@ const H_START_X = 0.44;
 /** H, 16:9: the crane ends this long after "death" (s) */
 const H_CRANE_TAIL = 0.85;
 const SWAP = 0.45;
+/** D: the push in for the locket runs this long either side of "loved" (s; 0.5 was a hurried 27 px a frame) */
+const LOCKET_PUSH_T = 0.8;
+/** C, D, 16:9: the aim's height from the card's (m): the card sits above the read-along, not behind it */
+const HOLD_AIM_L = -0.009;
 /** C, D: how far in front of the card before it each held card comes up (m) */
 const HELD_STEP = 0.004;
 /** E: the camera's move down to the foot of the sheet runs from E_FOOT[0] before "So" to E_FOOT[1] after (s) */
@@ -114,6 +118,8 @@ const E_FOOT = [0.7, 1.4] as const;
 /** E, 16:9: how far down the sheet the camera ends (fraction of its length from the middle; 0.4 the foot in 9:16), and where the
  *  read-along sits, in the blank figure */
 const E_FOOT_L = 0.2;
+/** E, 16:9: where it opens on the sheet: the title high, the blank figure where the read-along sits */
+const E_TITLE_L = -0.1;
 const E_LYRIC = 0.47;
 /** E: the pencil writes "(so far)" from "So" over WRITE_DUR s */
 const WRITE_DUR = 1.0;
@@ -453,14 +459,14 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       // the aim sits between the card and the crack. A slow drift; in for the locket.
       // (one drift across C and D: they share this framing, so a per-shot drift popped back at the C/D cut)
       const drift = V(-0.01, 0.004, 0.0).multiplyScalar(seg(t, shotStart('C'), shotEnd('D')));
-      const loc = s === 'D' ? smooth(seg(t, T.loved - 0.5, T.loved + 0.5)) : 0;
+      const loc = s === 'D' ? smooth(seg(t, T.loved - LOCKET_PUSH_T, T.loved + LOCKET_PUSH_T)) : 0;
       const base = (P ? rel(HOLD, 0.02, 0, 0.39) : rel(HOLD, 0.06, 0, 0.39)).add(drift);
       const gap = W.light.gapLine(swingOf(Math.max(0.3 * AJAR, ajar(t))));
       const crack = V(gap.bottom.x, HOLD.y, gap.bottom.z);
       const dc = HOLD.clone().sub(base).normalize();
       const dg = crack.clone().sub(base).normalize();
       const dir = dc.lerp(dg, (P ? 0.42 : 0.4) * (1 - loc)).normalize();
-      const tgt = base.clone().addScaledVector(dir, base.distanceTo(HOLD)).add(V(0, 0.004 - 0.016 * loc, 0));
+      const tgt = base.clone().addScaledVector(dir, base.distanceTo(HOLD)).add(V(0, (P ? 0.004 : HOLD_AIM_L) - 0.016 * loc, 0));
       const pos = base.clone().lerp(HOLD, LOCKET_PUSH * loc);
       return { pos, tgt, fov: P ? 40 : 28, focus: pos.distanceTo(HOLD), ap: 0.005 };
     }
@@ -469,7 +475,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       // line the pencil annotates on "So far"
       const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), SPEC_YAW);
       const L = (x: number, y: number) => V(x * 0.21, 0, y * 0.297).applyQuaternion(q).add(SPEC_AT);
-      const title = L(0, -0.3);
+      const title = P ? L(0, -0.3) : L(0, E_TITLE_L);
       const fig = L(0, -0.0);
       // (in 16:9 the read-along sits in the blank figure and stays there, `E_LYRIC`: the camera goes only as far as shows the pencil
       // under it, so Fig. 1, Inventor and Method never pass behind it)
@@ -836,7 +842,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // the young man's question: small, uncertain, low
     if (s === 'A' || s === 'B') return { ...VOICES, voices: { ...VOICES.voices, spoken: { font: 'serif', theme: 'night', scale: 0.78 } }, place: P ? 0.86 : 0.88 };
-    if (s === 'C' || s === 'D') return { ...VOICES, place: P ? 0.14 : 'high' };
+    // (sweep 8, 16:9: low: at the top it ran across THE MACHINE on the door behind it)
+    if (s === 'C' || s === 'D') return { ...VOICES, place: P ? 0.14 : 'low' };
     // on the specification: dark ink on the paper; in portrait, above the sheet while the camera is on the
     // title, below it from the sentence break before "But" (the camera is on the foot, where the pencil writes)
     if (s === 'E') {
