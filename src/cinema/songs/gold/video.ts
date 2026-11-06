@@ -1,5 +1,15 @@
 import type { CinemaVideoDef } from '../../song.ts';
 import score from '../../../videos/lead-into-gold/score.ts';
+import type { CinemaSection } from '../../song.ts';
+import { handoffLook } from './look.ts';
+
+/** every section's lyric look gains the hand-off's `goneBy` (look.ts › handoffLook), unless it sets its own */
+const handed = (m: Promise<{ default: CinemaSection }>) =>
+  m.then((mod) => {
+    const sec = mod.default;
+    const lyrics = sec.lyrics;
+    return { ...mod, default: { ...sec, lyrics: lyrics && ((ctx, t) => ({ ...handoffLook(ctx, t), ...lyrics(ctx, t) })) } as CinemaSection };
+  });
 
 /**
  * "Lead Into Gold" (No. 15) on the Cinema renderer: a hand-coloured engraved
@@ -27,17 +37,17 @@ const video: CinemaVideoDef = {
   audio: { src: '/audio/lead-into-gold.m4a', timing: '/timing/lead-into-gold.json' },
   samples: 8,
   sections: {
-    intro: () => import('./sections/intro.ts'),
-    v1: () => import('./sections/v1.ts'),
-    ch1: () => import('./sections/ch1.ts'),
-    death1: () => import('./sections/death1.ts'),
-    v2: () => import('./sections/v2.ts'),
-    ch2: () => import('./sections/ch2.ts'),
-    death2: () => import('./sections/death2.ts'),
-    alch: () => import('./sections/alch.ts'),
-    rocket: () => import('./sections/rocket.ts'),
-    final: () => import('./sections/final.ts'),
-    outro: () => import('./sections/outro.ts'),
+    intro: () => handed(import('./sections/intro.ts')),
+    v1: () => handed(import('./sections/v1.ts')),
+    ch1: () => handed(import('./sections/ch1.ts')),
+    death1: () => handed(import('./sections/death1.ts')),
+    v2: () => handed(import('./sections/v2.ts')),
+    ch2: () => handed(import('./sections/ch2.ts')),
+    death2: () => handed(import('./sections/death2.ts')),
+    alch: () => handed(import('./sections/alch.ts')),
+    rocket: () => handed(import('./sections/rocket.ts')),
+    final: () => handed(import('./sections/final.ts')),
+    outro: () => handed(import('./sections/outro.ts')),
   },
   // Sections follow the singing, not the bar lines (as Nos. 10–13):
   //  - pull-in: a sung pickup pulls the next section in just ahead of its first word;

@@ -108,13 +108,15 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     // while the camera is up on his vision, the scroll goes low (the vision fills the top of the frame): from the cut to
     // him on "With" (e-cam CUT.word) to the end of his line, so the line before ("…but Death!") fades where it was sung
     // instead of jumping down with the next one in a held shot, and the scroll never moves mid-line except on that cut
-    const onVision = t >= T.with - CUT.word && t < T.illEnd;
-    if (P) return { ...BOOK, place: onVision ? BAND.lowP : BAND.highP, x: 0.5, width: 0.86 };
+    const onVision = t >= T.with - CUT.word && t < T.you;
+    // (sweep 8) his line is gone by the cut to the gutter, so it never shows at her scroll's high place, cut by the frame
+    const gone = t >= T.with && t < T.you + 0.6 ? { goneBy: T.you } : {};
+    if (P) return { ...BOOK, ...gone, place: onVision ? BAND.lowP : BAND.highP, x: 0.5, width: 0.86 };
     // her answer (F6): over the slip, left of her head (centred, its tail lay over her cap; sweep 8)
-    if (t >= T.illEnd && t < T.there3 - CUT.word) return { ...BOOK, place: BAND.high, x: BAND.xF6, width: 0.5 };
+    if (t >= T.you && t < T.there3 - CUT.word) return { ...BOOK, ...gone, place: BAND.high, x: BAND.xF6, width: 0.5 };
     // the last line, both voices (the wide): centred
     if (who === 'C' || t >= T.illEnd) return { ...BOOK, place: high, x: BAND.xC, width: 0.5 };
-    if (onVision) return { ...BOOK, place: BAND.low, x: 0.4, width: 0.5 };
+    if (onVision) return { ...BOOK, ...gone, place: BAND.low, x: 0.4, width: 0.5 };
     // the sister's close shot (F2) puts her left of centre, Death right: her scroll over the moon, clear of him
     const tf = holdForCut ? T.death2End - 0.05 : t;
     const f2 = tf >= (T.willEnd + T.there1) / 2 && tf < (T.death1End + T.somebody) / 2;

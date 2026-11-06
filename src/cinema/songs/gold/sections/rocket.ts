@@ -63,6 +63,8 @@ const TABLE_ELEV = 42;
 const TABLE_SIZE = 11.2;
 /** R3's lens (x APERTURE): stopped down so the row's words stay sharp across the frame (at 0.8 the near rows' words were soft) */
 const TABLE_AP = 0.4;
+/** R3: the slow move down to each row arrives this long after its word, over this long (s; was 0.6: a lurch) */
+const TABLE_MOVE = { lag: 0.45, dur: 0.95 };
 /** 16:9: R3's aim across the table (cm): a hair left of centre, so each row's figure (ABOUT 30 IN 100…) is whole */
 const TABLE_X = -0.8;
 const TABLE_ELEV_P = 42;
@@ -138,8 +140,8 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
     k.push(key(T.wants + 0.3, 0.6, aim(book, -1, ROW_P.x, rowY(2) + TABLE_UP_P, ROW_P.size, P, { elev: TABLE_ELEV_P, ap: APERTURE * 0.8 })));
   } else {
     k.push(cut(T.rockets - RCUT.word, aim(book, -1, TABLE_X, rowY(0), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
-    k.push(key(T.time + 0.35, 0.6, aim(book, -1, TABLE_X, rowY(1), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
-    k.push(key(T.wants + 0.3, 0.6, aim(book, -1, TABLE_X, rowY(2), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
+    k.push(key(T.time + TABLE_MOVE.lag, TABLE_MOVE.dur, aim(book, -1, TABLE_X, rowY(1), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
+    k.push(key(T.wants + TABLE_MOVE.lag, TABLE_MOVE.dur, aim(book, -1, TABLE_X, rowY(2), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
   }
   // "Show me how you know!": back to see her with the table
   k.push(cut(T.show - RCUT.word, aim(book, -1, -1.5, 1.5, P ? 18 : 23, P, { elev: 38, lift: 2, ap: APERTURE * 0.7 })));

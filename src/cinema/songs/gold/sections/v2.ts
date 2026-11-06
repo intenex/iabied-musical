@@ -542,7 +542,7 @@ const section: CinemaSection = {
         return P ? { ...BOOK, ...bandAbove(ctx.cin, sister1) } : { ...BOOK, place: 0.21, x: 0.5, align: 'center' as const, width: ROW_SCROLL_W };
       case 'row':
         // (sweep 8) 16:9: over the row's heads, not across them
-        return { ...BOOK, place: P ? 0.17 : 0.085, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
+        return { ...BOOK, place: P ? 0.17 : 0.125, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
       case 'heads':
         // over the elders' heads (the brother sings off)
         return { ...BOOK, place: P ? 0.13 : 0.15, x: 0.5, width: P ? 0.86 : 0.6 };

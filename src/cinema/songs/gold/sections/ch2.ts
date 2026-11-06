@@ -187,7 +187,7 @@ const section: CinemaSection = {
     // (sweep 8) 16:9: M2's scroll low on the left page, clear of THE KINGS CITIE's label and the walker on the road; M4's
     // over the map's roads at the top, clear of the dial's title and the PROTONS slip's caption
     if (!P && t < st.m3 - 0.35) return { ...BOOK, place: 'low', x: 0.25, width: 0.46 };
-    if (!P && t >= st.m4 - 0.15) return { ...BOOK, place: 0.09, x: 0.27, width: 0.46 };
+    if (!P && t >= st.T.illEnd) return { ...BOOK, place: 0.09, x: 0.27, width: 0.46 };
     return { ...BOOK, place: P ? 0.86 : 'low' };
   },
 };
