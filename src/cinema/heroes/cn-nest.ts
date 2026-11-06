@@ -227,6 +227,11 @@ export function wetStoneMaterial(env: THREE.Texture, o: { wet?: number; glow?: b
 }
 
 // ---------------------------------------------------------------- the woven nest
+/** the heap's dark heart is gone when this share of the stones is left */
+const CORE_GONE = 0.45;
+const smooth01 = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+/** how many strands of matted grass lie on a nest's floor */
+const BED_STRANDS = 90;
 function wovenGeometry(R: number, seed: number) {
   const parts: THREE.BufferGeometry[] = [];
   const strands = 110;
@@ -249,7 +254,23 @@ function wovenGeometry(R: number, seed: number) {
     const thick = R * (0.006 + 0.01 * h1(seed + i * 9.9));
     parts.push(new THREE.TubeGeometry(curve, 60, thick, 4, false));
   }
-  // the bowl's floor: a shallow matted disc of grass
+  // the bowl's bed: matted grass laid round and round, low on the floor (an emptied nest showed a bare flat disc)
+  for (let i = 0; i < BED_STRANDS; i++) {
+    const a0 = h1(seed + i * 11.3) * Math.PI * 2;
+    const span = 0.9 + 2.2 * h1(seed + i * 13.7);
+    const rr = R * (0.08 + 0.84 * Math.sqrt(h1(seed + i * 17.1)));
+    const pts: THREE.Vector3[] = [];
+    const M = 10;
+    for (let k = 0; k <= M; k++) {
+      const u = k / M;
+      const a = a0 + span * u;
+      const r = rr * (1 + 0.1 * Math.sin(u * 5 + i));
+      const y = 0.006 + R * (0.006 + 0.012 * (0.5 + 0.5 * Math.sin(u * 7 + i * 1.7)));
+      pts.push(V(Math.cos(a) * r, y, Math.sin(a) * r));
+    }
+    parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, R * (0.005 + 0.005 * h1(seed + i * 19.3)), 3, false));
+  }
+  // the floor under it
   const floor = new THREE.CircleGeometry(R * 0.95, 48);
   floor.rotateX(-Math.PI / 2);
   floor.translate(0, 0.004, 0);
@@ -275,7 +296,12 @@ function strawMaterial(env: THREE.Texture) {
          float g = vnoise(vL*180.0); float g2 = vnoise(vL*40.0 + 2.0);
          vec3 straw = mix(vec3(0.10, 0.085, 0.05), vec3(0.22, 0.18, 0.10), g) * (0.6 + 0.6*g2);
          float floorK = 1.0 - smoothstep(0.003, 0.012, vL.y);
-         diffuseColor.rgb = mix(straw, vec3(0.05, 0.05, 0.025), floorK*0.7);`,
+         // the floor: fibres swirled round the bowl, in shade under the woven wall
+         float rrF = length(vL.xz) / uR;
+         float fib = mix(vnoise(vec3(vL.xz*26.0/uR, 3.0)), vnoise(vec3(rrF*26.0 + 9.0*vnoise(vec3(vL.xz*5.0/uR, 1.0)), vL.xz*2.0/uR)), 0.6*smoothstep(0.15, 0.6, rrF));
+         vec3 bedC = mix(vec3(0.022, 0.02, 0.012), vec3(0.13, 0.105, 0.058), smoothstep(0.3, 0.72, fib));
+         bedC *= mix(0.4, 1.0, smoothstep(1.0, 0.45, rrF));
+         diffuseColor.rgb = mix(straw, bedC, floorK);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -641,8 +667,10 @@ export class Nest {
       const em = 1 - left;
       cu.userData.u.uCalm.value = CORE_CALM * (em <= 0 ? 0 : em >= CORE_CALM_BY ? 1 : (em / CORE_CALM_BY) ** 2 * (3 - 2 * (em / CORE_CALM_BY)));
       const { Rh, Hc } = heapSize(this.n, this.s);
-      this.core.scale.set(Rh * 0.86 * Math.sqrt(left), Hc * 0.86 * left, Rh * 0.86 * Math.sqrt(left));
-      this.core.visible = left > 0.02;
+      // (it goes well before the last stones: with a third of them left it stood alone in the bowl, a smooth egg)
+      const ck = smooth01((left - CORE_GONE) / (1 - CORE_GONE));
+      this.core.scale.set(Rh * 0.86 * Math.sqrt(ck), Hc * 0.86 * ck, Rh * 0.86 * Math.sqrt(ck));
+      this.core.visible = ck > 0.02;
     }
     if (this.straw) {
       const su = this.straw.userData.u;
