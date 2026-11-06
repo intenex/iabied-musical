@@ -22,8 +22,9 @@ import { BONES, DOOR, LANE, Lane, ROAD_MAIN, SONG, newPose, walkPose, type ArmHo
 export const ANDROID_H = 1.2;
 /** the android column: `every` strides between walkers (a whole number of strides keeps every left foot on the same beat);
  *  `first`: where along the causeway walkers come into being, off the frame's left in both aspects; `shift`: whole strides
- *  the column is ahead by, to set who is at the door in the door shot (v1 DOOR_SHOT) */
-export const COLUMN = { every: 6, count: 19, stride: 0.84, first: 46, shift: 0 };
+ *  the column is ahead by, to set who is at the door in the door shot (v1 DOOR_SHOT); `gaps`: the slots left empty (slot k is at
+ *  arc `head - k * spacing`): these would come up the frame's foot as cut-off heads in the long lens of the window shot */
+export const COLUMN = { every: 6, count: 19, stride: 0.84, first: 46, shift: 0, gaps: [-11, -13] };
 
 /** the shadow's ink and strength; how far it falls per unit of height (`reach` x the sun's distance / its height, between `minK` and `maxK`:
  *  it shortens as the sun climbs) and which way on the ground, `dir` (towards us and to the right: the sun is behind the factory, up to the left) */
@@ -1405,7 +1406,7 @@ export class RoadFolk {
     this.androids.forEach((a, i) => {
       // this mesh's slot: the one whose s lies within [first, first + span)
       const s = first + (((head - i * D - first) % span) + span) % span;
-      const vis = on && s < this.endS;
+      const vis = on && s < this.endS && !COLUMN.gaps.includes(Math.round((head - s) / D));
       a.root.visible = vis;
       if (!vis) return;
       walkPose(this.toDoor, ANDROID_BUILD, ANDROID_GAIT, s, 0, a.pose);
