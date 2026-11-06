@@ -78,7 +78,7 @@ const BACK_WASH_THROUGH = 0.3;
  * side glows warm instead of going blue-grey in the cool fill (peak at upright; the book's turning leaf does the same
  * with its LEAF_GLOW 0.32)
  */
-const PANEL_GLOW = 0.45;
+const PANEL_GLOW = 0.26;
 /** ...held near its peak through the swing (min(1, PANEL_GLOW_HOLD * sin(pi * p))), so the upright panel never dips cool */
 const PANEL_GLOW_HOLD = 1.6;
 

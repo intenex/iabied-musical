@@ -33,7 +33,7 @@ import { scrollIn } from './e-scroll.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the lyric scroll: low on the page in most shots; high while the bill and the slip fill the lower frame */
-const BAND = { low: 0.87, high: 0.165, lowP: 0.88, highP: 0.11 };
+const BAND = { low: 0.87, high: 0.165, foot: 0.925, lowP: 0.88, highP: 0.11 };
 /** a sung line shows this long before its first word (s) */
 const LINE_IN = 0.45;
 /** the riffle's shutter (the leaves are fast) */
@@ -84,6 +84,9 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     // is high from the moment the long line arrives (never mid-shot)
     const F = st.E.fold.times;
     const onSlip = t >= F.click0 - CUT.click && t < F.noteEnd - CUT.bill;
+    // (sweep 8) 16:9's wide plate: under the book's foot, on the desk (high it was printed over THE GREAT RING's title and
+    // the running head, 197-200.8)
+    if (!P && t > T.lead - LINE_IN && t < T.atom - CUT.word) return { ...BOOK, place: BAND.foot };
     if (t > T.lead - LINE_IN && t < T.worthEnd + 0.4 && !onSlip) return { ...BOOK, place: P ? BAND.highP : BAND.high };
     return low;
   }
