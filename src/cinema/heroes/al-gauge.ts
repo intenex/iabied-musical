@@ -72,6 +72,8 @@ import { stencilDye } from './al-film.ts';
  */
 
 export type GaugeFace = 'parlour' | 'lead' | 'ship' | 'dose' | 'radio' | 'today';
+/** the ship's clinometer: the plate its title and legend sit on (metres from the pivot, y up) */
+const SHIP_PLATE = { x0: -0.196, x1: -0.03, y0: -0.05, y1: -0.158, r: 0.006 };
 export type GaugeMode = 'film' | 'live';
 export type Hand = 'red' | 'black';
 export type Stop = string | number;
@@ -140,9 +142,10 @@ export const FACES: Record<GaugeFace, FaceSpec> = {
   ship: {
     case: 'board', w: 0.44, h: 0.34, d: 0.04,
     dial: { shape: 'rect', w: 0.4, h: 0.3, x: 0, y: 0 }, pivot: [0, 0.11],
-    r: 0.17, a0: 180, a1: 112, rl: 0.184, labels: 'arc', red: 0.98, black: 0.9,
+    // (sweep 8) rl 0.184 -> 0.198: the major ticks ran through UNSINKABLE, SAFER and TAKING
+    r: 0.17, a0: 180, a1: 112, rl: 0.198, labels: 'arc', red: 0.98, black: 0.9,
     knob: [-0.165, -0.115, 0.02], titleY: 0.02, legendY: -0.03,
-    titleAt: [-0.1, -0.075, 0.15], legendAt: [-0.1, -0.13, 0.14],
+    titleAt: [-0.112, -0.075, 0.138], legendAt: [-0.112, -0.13, 0.13],
   },
   dose: {
     case: 'box', w: 0.27, h: 0.23, d: 0.12,
@@ -1028,6 +1031,15 @@ export class AlGauge {
       c.beginPath();
       c.arc(px, py, S.r * 0.12 * PX, 0, Math.PI * 2);
       c.fill();
+      // (sweep 8) the instrument maker's plate under the title and legend: they straddled the band's inner edge, and
+      // THE SHIP · 1912 ran dark on the dark teak (metres from the pivot, y up)
+      const pl = SHIP_PLATE;
+      c.beginPath();
+      c.roundRect(px + pl.x0 * PX, py - pl.y0 * PX, (pl.x1 - pl.x0) * PX, (pl.y0 - pl.y1) * PX, pl.r * PX);
+      c.fill();
+      c.strokeStyle = this.mode === 'film' ? 'rgba(40,36,30,0.55)' : 'rgba(70,50,20,0.6)';
+      c.lineWidth = 0.0012 * PX;
+      c.stroke();
     } else {
       c.fillStyle = T.enamel;
       c.fillRect(0, 0, W, H);

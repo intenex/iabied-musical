@@ -35,9 +35,10 @@ export const FC = {
 
 type Rect = { x: number; y: number; w: number; h: number };
 /** where the notice is pasted (curtain metres, from the cartouche's rect) and its tilt (rad) */
-export const BAN_AT = { x: (c: Rect) => c.x + c.w * 0.28, y: (c: Rect) => c.y + c.h * 0.79, rot: 0.06 };
-/** the snipe across the notice's lower-right corner */
-export const SNIPE_AT = { x: (c: Rect) => c.x + c.w * 0.4, y: (c: Rect) => c.y + c.h * 0.86, rot: -0.38 };
+export const BAN_AT = { x: (c: Rect) => c.x + c.w * 0.255, y: (c: Rect) => c.y + c.h * 0.7, rot: 0.06 };
+/** (sweep 8) the snipe, slapped up beside the notice with its left end just on the notice's margin: across the corner it
+ *  covered MONTREAL, 1987 and SIGNED BY EVERY COUNTRY (and the ad's tagline); here every word on the notice still reads */
+export const SNIPE_AT = { x: (c: Rect) => c.x + c.w * 0.56, y: (c: Rect) => c.y + c.h * 0.74, rot: 0.13 };
 
 export class FireCurtain {
   readonly group = new THREE.Group();

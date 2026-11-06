@@ -5,6 +5,7 @@
  */
 import { buildPiece, type GeoData, type Role, type Detail } from './al-people-sculpt.ts';
 import { buildRealGeometry } from './hand-real.ts';
+import { buildPiece as buildPiece2 } from './al-people-sculpt2.ts';
 
 function handData(cell: number): GeoData {
   const t0 = performance.now();
@@ -17,10 +18,10 @@ function handData(cell: number): GeoData {
   return { attrs, index: g.getIndex()!.array as Uint32Array, ms: performance.now() - t0 };
 }
 
-self.onmessage = (e: MessageEvent<{ id: number; role: Role | 'hand'; variant: number; piece: string; detail: Detail }>) => {
-  const { id, role, variant, piece, detail } = e.data;
+self.onmessage = (e: MessageEvent<{ id: number; gen?: 1 | 2; role: Role | 'hand'; variant: number; piece: string; detail: Detail }>) => {
+  const { id, gen, role, variant, piece, detail } = e.data;
   try {
-    const d = role === 'hand' ? handData(Number(piece)) : buildPiece(role, variant, piece, detail);
+    const d = role === 'hand' ? handData(Number(piece)) : (gen === 2 ? buildPiece2 : buildPiece)(role, variant, piece, detail);
     const transfer: Transferable[] = [d.index.buffer as ArrayBuffer, ...Object.values(d.attrs).map((a) => a.array.buffer as ArrayBuffer)];
     (self as unknown as Worker).postMessage({ id, data: d }, transfer);
   } catch (err) {

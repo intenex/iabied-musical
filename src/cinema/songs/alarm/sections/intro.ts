@@ -1,3 +1,4 @@
+import './people-gen.ts';
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
@@ -76,7 +77,16 @@ const PINCH_LEAD = 0.62;
 /** the iris closes on his smile over [IRIS.t0, IRIS.t1] (s after "Maestro!" ends) */
 const IRIS = { t0: 0.12, t1: 0.95 };
 /** the sound short's film look */
-const SHORT_LOOK = { tint: 'amber' as const, wear: 0.85, halation: 0.75, exposure: 0.86 };
+/** (sweep 8) the hat tip on "Folks,": the hand takes `lead` s from his side up to the brim before the word, the tip lands
+ *  `up` s after it (the hand came up from his hip in about a fifth of a second: a jerk, not a gesture), held until `hold`, down
+ *  over `down` */
+const HAT_TIP = { lead: 0.42, up: 0.62, hold: 1.5, down: 0.95 };
+const smooth01 = (u: number) => u * u * (3 - 2 * u);
+/** (sweep 8) the "teeny" shot's camera: a medium shot, from further back, not a mask-filling close-up */
+const PINCH_CAM = { x: 0.12, y: 1.62, z: 2.1, push: 0.18 };
+/** (sweep 8) the back light on him, × the set's: at full it blew his boater and collar into glowing bands */
+const STAGE_BACK = 0.45;
+const SHORT_LOOK = { tint: 'amber' as const, wear: 0.85, halation: 0.42, exposure: 0.86 };
 
 // ---------------------------------------------------------------- state
 let film: FilmStock;
@@ -251,8 +261,8 @@ const section: CinemaSection = {
     }
 
     // ---- the sound short (F1, F3, F6): the crooner before his painted drape
-    stage.update(t, { lamp: 1 });
-    const hat = s === 'short' ? Math.min(seg(t, T.folks - 0.15, T.folks + 0.55), 1 - seg(t, T.folks + 1.6, T.folks + 2.3)) : 0;
+    stage.update(t, { lamp: 1, back: STAGE_BACK });
+    const hat = s === 'short' ? Math.min(smooth01(seg(t, T.folks - HAT_TIP.lead, T.folks + HAT_TIP.up)), 1 - smooth01(seg(t, T.folks + HAT_TIP.hold, T.folks + HAT_TIP.hold + HAT_TIP.down))) : 0;
     const arms = armsAt(t, [
       [0, 'rest'],
       [T.alarmist, 'wave'],
@@ -284,8 +294,8 @@ const section: CinemaSection = {
       fov = portrait ? 52 : 32;
     } else if (s === 'pinch') {
       const u = minJerk(seg(t, shot.t0, T.one));
-      pos = new THREE.Vector3(0.12, 1.66, 1.45 - 0.15 * u);
-      tgt = new THREE.Vector3(0.06, portrait ? 1.52 : 1.6, 0);
+      pos = new THREE.Vector3(PINCH_CAM.x, PINCH_CAM.y, PINCH_CAM.z - PINCH_CAM.push * u);
+      tgt = new THREE.Vector3(0.06, portrait ? 1.46 : 1.54, 0);
       fov = portrait ? 46 : 30;
     } else {
       // "Maestro!": the band hits on the snap: one small eased dip that settles (no shake)

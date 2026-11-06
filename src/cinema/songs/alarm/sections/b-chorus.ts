@@ -1,3 +1,4 @@
+import './people-gen.ts';
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import type { SectionCtx } from '../../../song.ts';

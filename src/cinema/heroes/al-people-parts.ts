@@ -4,7 +4,9 @@ import { BIND_POSE } from './hand-real.ts';
 import { BONES, J, FACE, shoulderX, specFor, PIECES, SCULPT_KEY, MOUTH_SHAPES, pieceVariant, type Role, type MouthName, type GeoData, type Spec, type Detail } from './al-people-sculpt.ts';
 import { peopleMaterial, plainMaterial, type RegionLook, type Medium } from './al-people-mat.ts';
 import { sourceHash, cacheFile, decodeGeo, CACHE_DIR } from './al-people-cache.ts';
+import { specFor as specFor2, PIECES as PIECES2, pieceVariant as pieceVariant2 } from './al-people-sculpt2.ts';
 import srcSculpt from './al-people-sculpt.ts?raw';
+import srcSculpt2 from './al-people-sculpt2.ts?raw';
 import srcMesh from './qz-puppets-mesh.ts?raw';
 import srcPieces from './pieces-sculpt.ts?raw';
 
@@ -74,26 +76,26 @@ export const STATURE: Record<Role, number[]> = {
 const L = (live: number, film: number, rough: number, medium: Medium, o: Partial<RegionLook> = {}): RegionLook => ({ live, film, rough, medium, ...o });
 /** every surface the people wear: live colour (sRGB), film silver tone (0..1), roughness, medium */
 export const WARDROBE = {
-  skin: L(0xe2b898, 0.7, 0.62, 'skin', { sheen: 0.32, coat: 0.03, cav: 0.38 }),
-  skinOld: L(0xd6a888, 0.64, 0.64, 'skin', { sheen: 0.28, coat: 0.02, cav: 0.42 }),
-  skinWoman: L(0xecc6aa, 0.76, 0.58, 'skin', { sheen: 0.34, coat: 0.03, cav: 0.32 }),
+  skin: L(0xe2b898, 0.62, 0.62, 'skin', { sheen: 0.32, coat: 0.03, cav: 0.38 }),
+  skinOld: L(0xd6a888, 0.58, 0.64, 'skin', { sheen: 0.28, coat: 0.02, cav: 0.42 }),
+  skinWoman: L(0xecc6aa, 0.68, 0.58, 'skin', { sheen: 0.34, coat: 0.03, cav: 0.32 }),
   // (r2: the men's lips a lighter silver, 0.34 → 0.46: the period's dark lips without a dark ring round the mouth)
-  lips: L(0xa8484c, 0.46, 0.38, 'gloss', { coat: 0.3 }),
+  lips: L(0xa8484c, 0.5, 0.38, 'gloss', { coat: 0.3 }),
   lipsWoman: L(0xb0303a, 0.22, 0.3, 'gloss', { coat: 0.5 }),
   inner: L(0x3a0e0e, 0.04, 0.8, 'gloss'),
   teeth: L(0xf0ead8, 0.86, 0.3, 'gloss', { coat: 0.4 }),
   lash: L(0x1a120e, 0.06, 0.6, 'gloss'),
-  sclera: L(0xf0ebe2, 0.84, 0.2, 'gloss', { coat: 1 }),
+  sclera: L(0xf0ebe2, 0.74, 0.2, 'gloss', { coat: 1 }),
   // (r2: the light irises a mid silver, 0.62 → 0.36: true to ortho stock, which pales blue eyes, but not blank)
-  iris: L(0x4a6688, 0.36, 0.2, 'gloss', { coat: 1 }),
-  irisBrown: L(0x4a3020, 0.18, 0.2, 'gloss', { coat: 1 }),
+  iris: L(0x4a6688, 0.22, 0.2, 'gloss', { coat: 1 }),
+  irisBrown: L(0x4a3020, 0.13, 0.2, 'gloss', { coat: 1 }),
   hairBlack: L(0x120e0b, 0.05, 0.22, 'hair', { coat: 1, sheen: 0.5 }),
   hairBrown: L(0x3e2818, 0.12, 0.32, 'hair', { coat: 0.6, sheen: 0.4 }),
   hairGrey: L(0x9a948a, 0.58, 0.42, 'hair', { coat: 0.3, sheen: 0.3 }),
   hairFair: L(0xb89458, 0.42, 0.38, 'hair', { coat: 0.4, sheen: 0.4 }),
   dinner: L(0x0c0c10, 0.07, 0.78, 'wool', { sheen: 0.18 }),
   satin: L(0x060608, 0.05, 0.24, 'satin', { coat: 0.35, sheen: 0.6 }),
-  shirt: L(0xf4f1ea, 0.92, 0.48, 'poplin', { sheen: 0.2, cav: 0.4 }),
+  shirt: L(0xf4f1ea, 0.8, 0.48, 'poplin', { sheen: 0.2, cav: 0.4 }),
   tieBlack: L(0x0a0a0c, 0.05, 0.26, 'satin', { coat: 0.4, sheen: 0.7 }),
   tieDark: L(0x2a2438, 0.2, 0.4, 'satin', { sheen: 0.5 }),
   tieStripe: L(0x7a2020, 0.18, 0.4, 'satin', { sheen: 0.5 }),
@@ -110,28 +112,28 @@ export const WARDROBE = {
   jersey: L(0x1e2638, 0.46, 0.9, 'knit'),
   coatGown: L(0x6a6e80, 0.68, 0.7, 'wool', { sheen: 0.4 }),
   lace: L(0xf4efe4, 0.9, 0.62, 'lace', { sheen: 0.5 }),
-  labcoat: L(0xeeeee8, 0.88, 0.66, 'poplin', { cav: 0.45 }),
+  labcoat: L(0xeeeee8, 0.78, 0.66, 'poplin', { cav: 0.45 }),
   suitGrey: L(0x4a4c52, 0.42, 0.72, 'wool', { sheen: 0.25 }),
   suitDark: L(0x26282e, 0.2, 0.7, 'wool', { sheen: 0.3 }),
   patent: L(0x0c0a08, 0.04, 0.12, 'patent', { coat: 1 }),
   boot: L(0x1a1410, 0.08, 0.38, 'patent', { coat: 0.6 }),
   button: L(0x1a1410, 0.08, 0.2, 'patent', { coat: 0.8 }),
   brassBtn: L(0xb08a40, 0.5, 0.3, 'patent', { metal: 1 }),
-  glove: L(0xf2eee6, 0.88, 0.6, 'skin', { sheen: 0.3 }),
+  glove: L(0xf2eee6, 0.76, 0.6, 'skin', { sheen: 0.3 }),
   // props
-  straw: L(0xd8be7c, 0.76, 0.75, 'wool'),
+  straw: L(0xd8be7c, 0.46, 0.75, 'wool'),
   band: L(0x15151a, 0.06, 0.45, 'satin', { sheen: 0.5 }),
   bandStripe: L(0x8a1c1c, 0.16, 0.45, 'satin', { sheen: 0.5 }),
   silk: L(0x0a0a0a, 0.05, 0.14, 'satin', { coat: 1 }),
   felt: L(0x2a2420, 0.16, 0.85, 'wool', { sheen: 0.3 }),
   feltLight: L(0x7a6e60, 0.5, 0.85, 'wool', { sheen: 0.3 }),
   feather: L(0xece6da, 0.88, 0.8, 'fur', { sheen: 0.6 }),
-  megaphone: L(0xe8e0cc, 0.84, 0.45, 'gloss', { coat: 0.5 }),
+  megaphone: L(0xe8e0cc, 0.62, 0.45, 'gloss', { coat: 0.5 }),
   megaBand: L(0x7a1a1a, 0.2, 0.45, 'gloss', { coat: 0.5 }),
   wood: L(0x6a4428, 0.3, 0.55, 'wool'),
   metal: L(0x9a9a9a, 0.62, 0.3, 'gloss', { metal: 1 }),
   carnation: L(0xc8202c, 0.22, 0.7, 'gloss'),
-  carnationWhite: L(0xf6f2ea, 0.92, 0.7, 'gloss'),
+  carnationWhite: L(0xf6f2ea, 0.66, 0.7, 'gloss'),
 };
 export type SurfName = keyof typeof WARDROBE;
 
@@ -191,7 +193,15 @@ export function lookFor(role: Role, variant: number): Look {
 }
 
 // ====================================================================== meshing: a worker pool, a page-wide cache
+/**
+ * (sweep 8) THE SECOND SCULPT. No. 16's cast is sculpted in al-people-sculpt2.ts (real shoulders, a tailored jacket,
+ * sleeves that bend, a rebuilt face); al-people-sculpt.ts stays as it was for No. 18, whose heads come from it. No. 16's
+ * sections import './people-gen.ts', which sets gen 2 for the page before any figure is built; every other page stays
+ * on gen 1. The poser, the rig and the constants (J, FACE, MOUTH_SHAPES) are the same in both.
+ */
+export const PEOPLE_SCULPT = { gen: 1 as 1 | 2 };
 interface Job {
+  gen: 1 | 2;
   role: Role | 'hand';
   variant: number;
   piece: string;
@@ -248,7 +258,7 @@ async function runLocal(jb: Job) {
       for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'aAO']) attrs[k === 'aAO' ? 'ao' : k] = { array: g.getAttribute(k).array as Float32Array, itemSize: g.getAttribute(k).itemSize };
       jb.resolve({ attrs, index: g.getIndex()!.array as Uint32Array, ms: 0 });
     } else {
-      const { buildPiece } = await import('./al-people-sculpt.ts');
+      const { buildPiece } = jb.gen === 2 ? await import('./al-people-sculpt2.ts') : await import('./al-people-sculpt.ts');
       jb.resolve(buildPiece(jb.role, jb.variant, jb.piece, jb.detail));
     }
   } catch (e) {
@@ -270,7 +280,7 @@ function pump() {
     const jb = queue.shift()!;
     const id = nextId++;
     pending.set(id, jb);
-    w.postMessage({ id, role: jb.role, variant: jb.variant, piece: jb.piece, detail: jb.detail });
+    w.postMessage({ id, gen: jb.gen, role: jb.role, variant: jb.variant, piece: jb.piece, detail: jb.detail });
   }
   if (!queue.length && !pending.size) {
     if (reapTimer) clearTimeout(reapTimer);
@@ -284,9 +294,9 @@ function pump() {
 }
 const COST: Record<string, number> = { body: 10, head: 9, arms: 5, hair: 6, hand: 4 };
 const cost = (piece: string) => COST[piece] ?? (piece.startsWith('mouth:') ? 3 : 1);
-function job(role: Role | 'hand', variant: number, piece: string, detail: Detail = 'crowd') {
+function job(role: Role | 'hand', variant: number, piece: string, detail: Detail = 'crowd', gen: 1 | 2 = 1) {
   return new Promise<GeoData>((resolve, reject) => {
-    queue.push({ role, variant, piece, detail, resolve, reject });
+    queue.push({ gen, role, variant, piece, detail, resolve, reject });
     queue.sort((a, b) => cost(b.piece) - cost(a.piece));
     queueMicrotask(pump);
   });
@@ -305,22 +315,23 @@ interface PageCache {
 const PAGE: PageCache = ((globalThis as unknown as { __alPeople2?: PageCache }).__alPeople2 ??= { piece: new Map() });
 /** one sculpted piece (meshed once per page; shared by every figure that uses it) */
 const HASH = sourceHash([srcSculpt, srcMesh, srcPieces]);
-/** the baked file for a piece (tools/people/bake.ts), or null when it isn't there */
-async function baked(name: string): Promise<GeoData | null> {
+const HASH2 = sourceHash([srcSculpt2, srcMesh, srcPieces]);
+/** the baked file for a piece (tools/people/bake.ts, gen 2: tools/people/bake2.ts), or null when it isn't there */
+async function baked(name: string, gen: 1 | 2 = 1): Promise<GeoData | null> {
   try {
-    const r = await fetch(`/${CACHE_DIR}/${HASH}/${name}`);
+    const r = await fetch(`/${CACHE_DIR}/${gen === 2 ? HASH2 : HASH}/${name}`);
     if (!r.ok || !(r.headers.get('content-type') ?? '').match(/octet|binary|bin/)) return null;
     return decodeGeo(await r.arrayBuffer());
   } catch {
     return null;
   }
 }
-function pieceGeometry(role: Role, variant: number, piece: string, detail: Detail) {
-  const pv = pieceVariant(role, variant, piece);
-  const key = `${role}|${pv}|${piece}|${detail}|${SCULPT_KEY}`;
+function pieceGeometry(role: Role, variant: number, piece: string, detail: Detail, gen: 1 | 2) {
+  const pv = (gen === 2 ? pieceVariant2 : pieceVariant)(role, variant, piece);
+  const key = `${gen}|${role}|${pv}|${piece}|${detail}|${SCULPT_KEY}`;
   let p = PAGE.piece.get(key);
   if (!p) {
-    p = baked(cacheFile(role, pv, piece, detail)).then((d) => (d ? toGeometry(d) : job(role, pv, piece, detail).then(toGeometry)));
+    p = baked(cacheFile(role, pv, piece, detail), gen).then((d) => (d ? toGeometry(d) : job(role, pv, piece, detail, gen).then(toGeometry)));
     PAGE.piece.set(key, p);
   }
   return p;
@@ -328,8 +339,9 @@ function pieceGeometry(role: Role, variant: number, piece: string, detail: Detai
 /** every sculpted piece of a role's figure */
 export async function figureGeometry(role: Role, variant: number, detail: Detail = 'crowd') {
   const t0 = performance.now();
-  const names = PIECES(specFor(role, variant));
-  const geos = await Promise.all(names.map((n) => pieceGeometry(role, variant, n, detail)));
+  const gen = PEOPLE_SCULPT.gen;
+  const names = gen === 2 ? PIECES2(specFor2(role, variant)) : PIECES(specFor(role, variant));
+  const geos = await Promise.all(names.map((n) => pieceGeometry(role, variant, n, detail, gen)));
   const out: Record<string, THREE.BufferGeometry> = {};
   names.forEach((n, i) => (out[n] = geos[i]));
   const nv = geos.reduce((a, g) => a + g.getAttribute('position').count, 0);
@@ -368,6 +380,8 @@ export const HAND_SHAPES = {
    *  sides of the knob's rim, the middle beside the index, the ring and little fingers tucked (solved on the rig's
    *  real fingertips; v1.ts V1_GRIP) */
   knob: { curl: [0.65, 0.75, 0.9, 1.0], thumb: 0.6, spread: 0.1, thumbIn: 0.2 },
+  /** (sweep 8) "a teeny one": index and thumb nearly meeting, the other fingers loose and fanned */
+  teeny: { curl: [0.66, 0.34, 0.26, 0.22], thumb: 0.62, spread: 0.32, thumbIn: 1.0 },
 } satisfies Record<string, HandShape>;
 export type HandShapeName = keyof typeof HAND_SHAPES;
 
@@ -545,8 +559,11 @@ function boater(mode: Mode, env?: THREE.Texture, stripe = false) {
   STRAW ??= strawTexture();
   const g = new THREE.Group();
   const straw = W('straw', mode, env, { map: STRAW, color: mode === 'film' ? 0xffffff : 0xffe8b0 });
-  if (mode === 'film') straw.color.setScalar(0.95);
-  g.add(mesh(latheGeo([[0.0, 0.074], [0.084, 0.074], [0.09, 0.07], [0.093, 0.004], [0.168, 0.002], [0.171, -0.004], [0.165, -0.007], [0.092, -0.003], [0.087, 0.064], [0.0, 0.066]], HAT_DEPTH, 48), straw));
+  // (sweep 8, gen 2) straw's a mid tone on the print: at 0.95 under the back light his hat burned out into glowing bands
+  if (mode === 'film') straw.color.setScalar(PEOPLE_SCULPT.gen === 2 ? 0.42 : 0.95);
+  // (sweep 8, gen 2) a real boater's brim, about 5.5 cm all round (r1's 8 cm made a sombrero of it in his close-ups)
+  const b = PEOPLE_SCULPT.gen === 2 ? 0.148 : 0.168;
+  g.add(mesh(latheGeo([[0.0, 0.074], [0.084, 0.074], [0.09, 0.07], [0.093, 0.004], [b, 0.002], [b + 0.003, -0.004], [b - 0.003, -0.007], [0.092, -0.003], [0.087, 0.064], [0.0, 0.066]], HAT_DEPTH, 48), straw));
   g.add(mesh(latheGeo([[0.0938, 0.003], [0.095, 0.034], [0.0935, 0.035]], HAT_DEPTH, 48), W(stripe ? 'bandStripe' : 'band', mode, env)));
   return g;
 }
@@ -729,7 +746,7 @@ function bone(name: string, at: V3, parent: THREE.Object3D) {
 
 /** build a figure (awaits its meshing: once per role and variant per page) */
 export async function buildFigure(role: Role, variant: number, mode: Mode, env?: THREE.Texture, detail: Detail = role === 'crooner' ? 'hero' : 'crowd'): Promise<FigureParts> {
-  const spec = specFor(role, variant);
+  const spec = PEOPLE_SCULPT.gen === 2 ? specFor2(role, variant) : specFor(role, variant);
   const look = lookFor(role, variant);
   const [geo, handGeo] = await Promise.all([figureGeometry(role, variant, detail), handGeometry()]);
   const k = (STATURE[role][variant % STATURE[role].length] ?? 1.78) / RIG.crown;
@@ -772,7 +789,8 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   });
   const hairL = WARDROBE[look.hair];
   const hairMat = peopleMaterial({ regions: [hairL, { ...hairL, medium: 'fur', film: hairL.film * 0.62, live: hairL.live, rough: 0.7, coat: 0.1, cav: 0.7 }], mode, env, part: spec.face.part });
-  const lidMat = peopleMaterial({ regions: [WARDROBE[look.skin], WARDROBE.lash], mode, env });
+  // (sweep 8) film: the lid a shade under the powder, the period's eye-shadow
+  const lidMat = peopleMaterial({ regions: [PEOPLE_SCULPT.gen === 2 ? { ...WARDROBE[look.skin], film: WARDROBE[look.skin].film * 0.72 } : WARDROBE[look.skin], WARDROBE.lash], mode, env });
 
   // ---- the skinned body and arms
   root.updateMatrixWorld(true);
@@ -884,7 +902,8 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   if (propR) handObj.R.add(propR);
   if (look.carnation) {
     const c = carnation(look.carnation, mode, env);
-    c.position.set(0.098 * gi, J.shoulder[1] - 0.105 - J.chest, 0.118 * gi);
+    // (sweep 8, gen 2) on the lapel of the second sculpt's fuller chest; a mid tone on film (at 0.92 it glowed like a lamp on his chest)
+    c.position.set(0.098 * gi, J.shoulder[1] - 0.105 - J.chest, (PEOPLE_SCULPT.gen === 2 ? 0.128 : 0.118) * gi);
     c.rotation.set(-0.25, 0.35, 0);
     chest.add(c);
   }

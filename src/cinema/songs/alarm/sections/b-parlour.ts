@@ -373,7 +373,7 @@ export class Parlour {
   /** the drapes', pelmet's and chair's velvet (the drapes singe as the lace burns) */
   readonly velvetMat: THREE.MeshStandardMaterial;
   /** the lights: key (the arc lamp), back (the halo), fill, the standard lamp's bulb */
-  readonly lights: { key: THREE.SpotLight; back: THREE.SpotLight; fill: THREE.HemisphereLight; lamp: THREE.PointLight; window: THREE.RectAreaLight | THREE.PointLight };
+  readonly lights: { obie: THREE.PointLight; key: THREE.SpotLight; back: THREE.SpotLight; fill: THREE.HemisphereLight; lamp: THREE.PointLight; window: THREE.RectAreaLight | THREE.PointLight };
   /** named points (world = group-local, the group sits at the origin) */
   readonly anchors = {
     crooner: CROONER.clone(),
@@ -469,7 +469,7 @@ export class Parlour {
     key.shadow.mapSize.set(2048, 2048);
     key.shadow.bias = -0.0004;
     key.shadow.radius = 4;
-    const back = new THREE.SpotLight('#ffffff', 22, 8, 0.32, 0.6, 1.6);
+    const back = new THREE.SpotLight('#ffffff', 13, 8, 0.32, 0.6, 1.6);
     back.position.set(0.9, 2.95, -1.5);
     back.target.position.copy(CROONER).add(new THREE.Vector3(0, 1.55, 0.1));
     const fill = new THREE.HemisphereLight('#ffffff', '#2a2a2a', 0.55);
@@ -478,7 +478,11 @@ export class Parlour {
     const win = new THREE.PointLight('#ffffff', 0.15, 3, 2);
     win.position.set(WINDOW.x, 1.7, ROOM.wallZ - 0.6);
     G.add(key, key.target, back, back.target, fill, lamp, win);
-    this.lights = { key, back, fill, lamp, window: win };
+    // (sweep 8) THE OBIE: a small soft lamp by the lens (a cameraman's trick for faces): it fills the shadows the key's nose and
+    // brim throw in his close shots, and throws none of its own; ch1/ch2 put it at the camera, per shot (`OBIE`)
+    const obie = new THREE.PointLight('#ffffff', 0, 3.4, 2);
+    this.group.add(obie);
+    this.lights = { obie, key, back, fill, lamp, window: win };
     this.group.traverse((ob) => {
       const m = ob as THREE.Mesh;
       if (!m.isMesh || m.userData.noShadow) return;
