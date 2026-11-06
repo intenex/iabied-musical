@@ -22,7 +22,7 @@
 # (tools/mvqa/filmroom.py moves superseded revs to the Dropbox archive). out/release/mv/packs.tsv records which master
 # each rev was packaged from.
 set -u
-HERE=$(cd "$(dirname "$0")/../.." && pwd)
+HERE=${PATCHREL_HERE:-$(cd "$(dirname "$0")/../.." && pwd)}
 R=/Users/intenex/code/iabied-musical
 export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
 [ $# -ge 1 ] || { echo "usage: bash tools/mvqa/repack.sh <slug> [<slug> ...]"; exit 2; }

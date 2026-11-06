@@ -250,6 +250,10 @@ def patch_aspect(old_dir, new_dir, master, aspect, hls_src, work, report):
     plan = json.load(open(pj))
     frames_total = plan['frames']
     names = rungs(old_dir)
+    # the ladder in hls.sh against the old rev's, before any encoding
+    ladder = ['v' + n for n in re.findall(r'name:(\d+)', open(hls_src).read())]
+    if ladder and ladder != names:
+        raise Fallback(f'the ladder changed: render/hls.sh has rungs {ladder}, the old rev {names}')
     durs, segs = playlist(os.path.join(old_dir, names[0], 'index.m3u8'))
     if any(abs(d - 4) > 1e-6 for d in durs[:-1]):
         raise Fallback(f'{aspect}: the old rev\'s segments are not all 4 s')

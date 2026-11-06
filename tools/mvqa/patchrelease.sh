@@ -234,7 +234,9 @@ HOST=https://$PROJECT.pages.dev
 PACK=$OUT/pack
 ALL_IDS=$(awk -F'\t' '{print $2}' "$OUT/films.tsv")
 if [ ! -f "$OUT/PACKAGED" ]; then
-  STATE="$OUT" MASTERS="$OUT" BASES="$OUT/bases.tsv" SITE="$PACK" LANG_CUT="$LANG_CUT" JOBS="${PACKJOBS:-2}" DRY="$DRY" NO_CAP_CHECK=1 nice -n 10 bash "$HERE/tools/mvqa/repack.sh" $ALL_IDS > "$OUT/logs/repack.out" 2>&1 \
+  # (a private copy: bash reads a script as it runs, and a pull in the tools' tree could rewrite it)
+  rm -f "$OUT/repack.run.sh"; cp "$HERE/tools/mvqa/repack.sh" "$OUT/repack.run.sh"
+  STATE="$OUT" MASTERS="$OUT" BASES="$OUT/bases.tsv" SITE="$PACK" LANG_CUT="$LANG_CUT" JOBS="${PACKJOBS:-2}" DRY="$DRY" NO_CAP_CHECK=1 PATCHREL_HERE="$HERE" nice -n 10 bash "$OUT/repack.run.sh" $ALL_IDS > "$OUT/logs/repack.out" 2>&1 \
     || { log "FAIL packaging: $(grep FAIL "$OUT/repack.log" | tail -1 | cut -c10-)"; exit 1; }
   touch "$OUT/PACKAGED"
   log "ok packaged: $(awk -F'\t' '{printf "%s %s, ", $1, $3}' "$OUT/revs.tsv" | sed 's/, $//')"
@@ -274,7 +276,9 @@ flip() { # batch file of revs
   [ -e "$WC/node_modules" ] || ln -s "$R/node_modules" "$WC/node_modules"
   [ -e "$WC/public/films" ] || ln -s "$R/public/films" "$WC/public/films"
   mkdir -p "$WC/.vercel"; cp "$R/.vercel/project.json" "$WC/.vercel/project.json"
-  if [ -n "$LANG_CUT" ]; then python3 "$HERE/tools/mvqa/catalog-revs.py" "$revs" --lang "$LANG_CUT" --table "$WC/$TABLE" >> "$OUT/release.log" 2>&1 || { log "FAIL table edit"; return 1; }
+  if [ -n "$LANG_CUT" ]; then
+    [ -f "$WC/$TABLE" ] || { log "FAIL main has no $TABLE: merge i18n-films first"; return 1; }
+    python3 "$HERE/tools/mvqa/catalog-revs.py" "$revs" --lang "$LANG_CUT" --table "$WC/$TABLE" >> "$OUT/release.log" 2>&1 || { log "FAIL table edit"; return 1; }
   else python3 "$HERE/tools/mvqa/catalog-revs.py" "$revs" --catalog "$WC/$TABLE" >> "$OUT/release.log" 2>&1 || { log "FAIL catalog edit"; return 1; }; fi
   (cd "$WC" && npx tsc --noEmit -p . > "$OUT/logs/tsc.log" 2>&1) || log "note tsc complains on main (logs/tsc.log): going on, the edit is one string"
   if ! git -C "$WC" diff --quiet -- "$TABLE"; then
