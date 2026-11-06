@@ -841,7 +841,7 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, jawPrims: (jaw: THREE.Matri
     const pk = m.pucker * 0.0028 * (1 - u * u);
     up.push([x, yu, front(x, yu) + 0.0008 + pk - rU * LIP.seat[0]]);
     rus.push(rU);
-    const yl = my - 0.0026 - m.open * 0.006 * Math.pow(1 - u * u, 1.0) + smile * 0.004 * u * u + m.tuck * 0.0028;
+    const yl = my - 0.0026 - m.open * 0.0072 * Math.pow(1 - u * u, 1.0) + smile * 0.004 * u * u + m.tuck * 0.0028;
     const rL = rl * (0.25 + 0.75 * taper) + 0.0004;
     v.set(x, yl, front(x, yl) + 0.0008 + pk - rL * LIP.seat[1] - m.tuck * 0.004).applyMatrix4(jawM);
     lo.push([v.x, v.y, v.z]);
@@ -864,7 +864,9 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, jawPrims: (jaw: THREE.Matri
     T.sub(opening, 0.0018);
     T.add(ellipsoid([0, cy - 0.001, mz - 0.019], [hw * 0.8, Math.max(ry * 1.35, 0.005), 0.008]), h, 0.005, H.inner, 1);
     const teeth: SDF[] = [];
-    if (m.teethU > 0) teeth.push(T.add(ellipsoid([0, yu0 - 0.0028, mz - 0.0085], [hw * 0.58, 0.0013 + 0.0008 * m.teethU, 0.0044]), h, 0.0016, H.teeth, 1));
+    // (sweep 8) the upper teeth nearer the lips and a little deeper: set back at mz - 0.0085 they sat in the mouth's shadow, and every
+    // open vowel read as a black slot
+    if (m.teethU > 0) teeth.push(T.add(ellipsoid([0, yu0 - 0.0034, mz - 0.0066], [hw * 0.62, 0.0017 + 0.0011 * m.teethU, 0.0044]), h, 0.0014, H.teeth, 1));
     if (m.teethL > 0.5) teeth.push(T.add(ellipsoid([0, yl0 + 0.0026, mz - 0.0105], [hw * 0.5, 0.0011, 0.004]), h, 0.0014, H.teeth, 1));
     const inMouth = (x: number, y: number) => Math.hypot(x / (hw * 0.95), (y - cy) / Math.max(0.002, (yu0 - yl0) * 0.62)) - 1;
     innerPaint = (x, y, z) => Math.max(opening(x, y, z) - 0.0035, z - (mz - 0.0016), inMouth(x, y) * 0.01);
