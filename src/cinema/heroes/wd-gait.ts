@@ -28,10 +28,12 @@ export const DOOR = { x: 6.95, z: -74, w: 1.8, h: 1.95, depth: 2.5 };
 export const ROAD_NEAR: [number, number][] = [[1.6, 18], [2.1, 6], [2.9, -8], [3.8, -20], [4.65, -30]];
 /** the causeway and the road to the door, far off the left of the frame → the factory floor (control points of a spline).
  *  Near the works the road swings out to the right and comes back across the forecourt, so the walkers reach the door walking
- *  across the long lens of the window shot (v1-window), one by one, instead of stacked straight down it. */
+ *  across the long lens of the window shot (v1-window), one by one, instead of stacked straight down it. Sweep 8: past the junction it swings
+ *  out early, so the file spreads across the locked view instead of bunching along the line of sight; the first point's x keeps the road's
+ *  whole length as it was, so who is at the door when doesn't change (keep it so: a walker's place is measured along this road). */
 export const ROAD_MAIN: [number, number][] = [
-  [-82, -21.5], [-50, -23], [-24, -24.6], [-9, -25.6], [-2, -26.3], [2.2, -27.6], [4.3, -30.4], [5.2, -35],
-  [6.1, -42], [7.8, -49], [10.4, -56], [12.2, -61.5], [11.9, -66.5], [9.6, -70.2], [7.6, -72.4], [DOOR.x, DOOR.z], [DOOR.x, DOOR.z - DOOR.depth + 0.1],
+  [-81.36, -21.5], [-50, -23], [-24, -24.6], [-9, -25.6], [-2, -26.3], [2.2, -27.6], [4.3, -30.4], [6.6, -34.5],
+  [9.4, -39.5], [11.4, -45], [12.4, -50.5], [12.6, -56], [12.2, -61.5], [11.9, -66.5], [9.6, -70.2], [7.6, -72.4], [DOOR.x, DOOR.z], [DOOR.x, DOOR.z - DOOR.depth + 0.1],
 ];
 /** the printed widths: the road, and the causeway (the road narrows into it over `narrow` world units past the junction) */
 export const ROAD_W = { main: 1.6, causeway: 1.3 };

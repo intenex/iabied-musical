@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WD } from '../songs/world/palette.ts';
 import { SHARED, A_PRINT } from '../songs/world/copy.ts';
 import { fitText, drawFitted, fontString } from '../kit/fit.ts';
+import { drawBenchProps, REF as BENCH_REF } from './wd-bench.ts';
 import type { Cinema } from '../cinema.ts';
 
 /**
@@ -1842,8 +1843,20 @@ export function bench(cin: Cinema, o: SheetOpts) {
   c.beginPath();
   c.rect(0, 0, cin.W, cin.H);
   deckle(c, r, 1);
-  c.fillStyle = c.createPattern(benchCanvas(), 'repeat')!;
+  // the boards scale with the sheet, about the frame's centre: it is the camera moving in over them
+  const boards = c.createPattern(benchCanvas(), 'repeat')!;
+  const bk = o.scale / BENCH_REF;
+  boards.setTransform(new DOMMatrix().translate(cin.cx, cin.cy).scale(bk).translate(-cin.cx, -cin.cy));
+  c.fillStyle = boards;
   c.fill('evenodd');
+  // the printer's things round the sheet (wd-bench)
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, cin.W, cin.H);
+  deckle(c, r, 1);
+  c.clip('evenodd');
+  drawBenchProps(c, cin.W, cin.H, cin.portrait, o.scale, o.alpha ?? 1);
+  c.restore();
   // the sheet's shadow on the bench
   c.save();
   c.beginPath();

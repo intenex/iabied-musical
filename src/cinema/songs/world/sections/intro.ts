@@ -50,7 +50,9 @@ const section: CinemaSection = {
   },
   update(ctx, sub) {
     if (LOOKDEV) {
-      view.update(viewState(LOOKDEV), sub.t);
+      // LOOK-DEV ONLY: `&wdestate=N` grows the estate to that front (wd-estate GEN)
+      const we = new URLSearchParams(location.search).get('wdestate');
+      view.update(viewState(LOOKDEV, we === null ? {} : { estate: Number(we) }), sub.t);
       view.passes({ key: 1, sky: 1, sun: 1, hills: 1, sea: 1, field: 1, road: 1, factory: 1, clouds: 1, birds: 1, poles: 1, androids: 1 });
       viewCam(ctx.cin);
       // LOOK-DEV ONLY: `&wdcam=x,y,z,tx,ty,tz,fov` looks at the print from anywhere
