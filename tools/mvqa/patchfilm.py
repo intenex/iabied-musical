@@ -144,10 +144,14 @@ def render_range(a, b, args, m, work):
         cmd += ['--q', args.q]
     t0 = time.time()
     say(f'render frames {a}..{b} ({(b - a) / fps:.1f} s of film, {b - a} frames)')
-    with open(log, 'w') as lf:
-        r = subprocess.run(cmd, cwd=ROOT, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    for attempt in (1, 2, 3):
+        with open(log, 'a') as lf:
+            r = subprocess.run(cmd, cwd=ROOT, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        if r.returncode == 0:
+            break
+        say(f'render {a}..{b} failed (try {attempt} of 3; log {log})')
     if r.returncode != 0:
-        die(f'render {a}..{b} failed (log {log})')
+        die(f'render {a}..{b} failed three times (log {log})')
     got = probe(tmp)
     if got['frames'] != b - a:
         die(f'render {a}..{b} gave {got["frames"]} frames, expected {b - a} (log {log})')

@@ -101,6 +101,15 @@ function sizeOf(path: string): Promise<[number, number]> {
   });
 }
 
+function countFrames(path: string): Promise<number> {
+  return new Promise((res) => {
+    const ff = spawn('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=nb_frames', '-of', 'csv=p=0', path], { stdio: ['ignore', 'pipe', 'inherit'] });
+    let s = '';
+    ff.stdout.on('data', (d) => (s += d));
+    ff.on('close', () => res(parseInt(s, 10)));
+  });
+}
+
 /** compare: the frames in a range that differ beyond noise */
 async function compare() {
   const a = need('a'), b = need('b');
@@ -154,7 +163,9 @@ async function check() {
   const diffs: number[] = [];
   let frames = 0;
   const cuts: number[] = [];
-  frames = await decode(master, 0, null, sw, sh, (n, b) => {
+  const only = args.get('frames')?.split(',').map(Number);
+  if (only) frames = await countFrames(master);
+  else frames = await decode(master, 0, null, sw, sh, (n, b) => {
     if (n % grid === 0) keep(n, b, 'grid');
     if (ring.length) {
       const prev = ring[ring.length - 1];
@@ -174,12 +185,10 @@ async function check() {
     if (ring.length > 4) ring.shift();
   });
   // --frames 100,101,102: only these (--jump: visit a far frame before each, to expose any dependence on the previous frame)
-  const only = args.get('frames')?.split(',').map(Number);
   if (only) {
     samples.clear();
-    let k = 0;
     const want = new Set(only);
-    await decode(master, Math.min(...only), Math.max(...only) - Math.min(...only) + 1, sw, sh, (n, b) => { if (want.has(n)) { samples.set(n, { f: n, t: n / 30, why: 'asked', old: b }); k++; } });
+    await decode(master, Math.min(...only), Math.max(...only) - Math.min(...only) + 1, sw, sh, (n, b) => { if (want.has(n)) samples.set(n, { f: n, t: n / 30, why: 'asked', old: b }); });
   }
   const list = [...samples.values()].sort((a, b) => a.f - b.f);
   console.log(`${video} ${W}x${H}: ${frames} frames, ${cuts.length} shot cuts, ${list.length} samples (decoded the master in ${((performance.now() - t0) / 1000).toFixed(0)} s)`);
@@ -187,9 +196,18 @@ async function check() {
   // the same frames from the code
   type Lane = { browser: Browser; page: Page };
   const open = async (): Promise<Lane> => {
-    const browser = await launch();
-    const { page } = await openRenderPage(browser, base, video, W, H, extra, true);
-    return { browser, page };
+    for (let tries = 1; ; tries++) {
+      const browser = await launch();
+      try {
+        const { page } = await openRenderPage(browser, base, video, W, H, extra, true);
+        return { browser, page };
+      } catch (e) {
+        // a dev server under load can reload a page as it starts
+        await browser.close().catch(() => {});
+        if (tries >= 4) throw e;
+        console.log(`open failed (${(e as Error).message.split('\n')[0]}); trying again`);
+      }
+    }
   };
   const lanes = await Promise.all(Array.from({ length: workers }, open));
   const t1 = performance.now();

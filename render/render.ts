@@ -105,10 +105,20 @@ class Lane {
   }
 }
 
-const browser = await launch();
-const probe = await openRenderPage(browser, base, video, w, h, extra, true);
-const duration = probe.duration;
-await browser.close();
+let duration = 0;
+for (let tries = 1; ; tries++) {
+  const browser = await launch();
+  try {
+    duration = (await within(openRenderPage(browser, base, video, w, h, extra, true), 600_000, 'film load')).duration;
+    await browser.close();
+    break;
+  } catch (e) {
+    // a dev server under load can reload a page as it starts; a section error stays fatal
+    await browser.close().catch(() => {});
+    if (tries >= 4 || (e as Error).message.startsWith('sections failed')) throw e;
+    console.log(`[probe] ${(e as Error).message.split('\n')[0]}; trying again (${tries})`);
+  }
+}
 const from = Number(args.get('from') ?? 0);
 const to = Math.min(duration, Number(args.get('to') ?? duration));
 const f0 = Math.round(from * fps);

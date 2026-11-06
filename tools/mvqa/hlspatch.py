@@ -13,8 +13,8 @@ Each master's <master>.patch.json (written by patchfilm.py) says which frames ch
 rev's master as it was, and that aspect is cloned whole. The old rev must have been packaged from the patch's base master;
 the caller checks that (repack.sh reads packs.tsv).
 
-For a touched segment: the new master's frames go through a copy of render/hls.sh itself (so the ladder and every encoder
-setting stay the one source of truth), with the rung's target bitrate set to what the old encode spent on those seconds so
+For a touched segment: the new master's frames go through a copy of render/hls.sh itself (so the ladder, the colour path and
+every encoder setting stay the one source of truth), with the rung's target bitrate set to what the old encode spent on those seconds so
 the quality matches, and one extra segment in front so the rate control is warm by the first kept frame. The new video track
 and the old segment's untouched audio track are then assembled into a segment with the old segment's timing.
 
@@ -23,7 +23,7 @@ touched segments byte-identical, every audio packet byte-identical, uniform time
 quality in the touched segments within 1 dB of the old rev's. Any failure leaves no new rev and exits non-zero, so the
 caller falls back to a full pack. Writes <new>.hlspatch.json next to the rev (outside it, so it isn't deployed).
 """
-import argparse, json, os, re, shutil, struct, subprocess, sys, tempfile, time
+import argparse, glob, json, os, re, shutil, struct, subprocess, sys, tempfile, time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 FPS = 30
@@ -188,27 +188,30 @@ def playlist(path):
     return durs, names
 
 
-def stsd_of(init):
-    """The video track's sample description (SPS, PPS, profile, level, size)."""
+def avcc_of(init):
+    """The video track's avcC box: the SPS and PPS a decoder gets from the rung's init file, which must fit the new segments too."""
     b = open(init, 'rb').read()
-    mo, mh, ms = box(b, 'moov')
-    trak = next((x for x in boxes(b, mo + mh, mo + ms) if x[0] == 'trak'))
-    o, h, s = trak[1], trak[2], trak[3]
-    for name in ('mdia', 'minf', 'stbl', 'stsd'):
-        o, h, s = box(b, name, o + h, o + s)
-    return b[o:o + s]
+    i = b.find(b'avcC')
+    if i < 4:
+        raise Fallback(f'no avcC in {init}')
+    size = struct.unpack('>I', b[i - 4:i])[0]
+    return b[i - 4:i - 4 + size]
 
 
-def run_hls_copy(hls_src, rates, master_like, aspect, out_dir, work):
-    """Run a copy of render/hls.sh on one aspect, with each rung's target bitrate set to rates[k] (kbit/s)."""
+def run_hls_copy(hls_src, rates, master, start, seconds, aspect, out_dir, work):
+    """Run a copy of render/hls.sh on one aspect and a stretch of its master, with each rung's target bitrate set to
+    rates[k] (kbit/s). Its ffmpeg reads the master itself, so the pixels take the same path as in a full pack."""
     s = open(hls_src).read()
+    if s.count('-i "$src"') != 1:
+        raise Fallback('render/hls.sh has no single -i "$src": its shape changed')
+    s = s.replace('-i "$src"', f'-ss {start:.6f} -t {seconds:.6f} -i "$src"')
     for k, r in enumerate(rates):
         s, n = re.subn(rf'(-b:v:{k}\s+)\d+k', rf'\g<1>{r}k', s)
         if n != 1:
             raise Fallback(f'render/hls.sh has no single -b:v:{k}: its shape changed')
     script = os.path.join(work, 'hls-copy.sh')
     open(script, 'w').write(s)
-    args = [master_like, '-'] if aspect == 'landscape' else ['-', master_like]
+    args = [master, '-'] if aspect == 'landscape' else ['-', master]
     r = subprocess.run(['bash', script, *args, out_dir], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if r.returncode != 0:
         raise Fallback(f'the hls.sh copy failed: {r.stderr[-300:]}')
@@ -271,10 +274,6 @@ def patch_aspect(old_dir, new_dir, master, aspect, hls_src, work, report):
         f0 = (s0 - pre) * G
         f1 = min(frames_total, (s1 + 1) * G)
         tag = f'{aspect}_{s0:03d}'
-        span_file = os.path.join(work, f'{tag}.mkv')
-        # lossless, so hls.sh sees the master's pixels; the audio comes along only because hls.sh maps it (the old audio is what ships)
-        sh(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', f'{f0 / FPS:.6f}', '-i', master, '-frames:v', str(f1 - f0), '-map', '0:v:0', '-map', '0:a:0',
-            '-c:v', 'ffv1', '-level', '3', '-slices', '4', '-c:a', 'copy', span_file])
         rates = []
         for name in names:
             rd = os.path.join(old_dir, name)
@@ -284,15 +283,17 @@ def patch_aspect(old_dir, new_dir, master, aspect, hls_src, work, report):
         out = os.path.join(work, tag)
         shutil.rmtree(out, ignore_errors=True)
         t0 = time.time()
-        run_hls_copy(hls_src, rates, span_file, aspect, out, work)
+        run_hls_copy(hls_src, rates, master, f0 / FPS, (f1 - f0) / FPS, aspect, out, work)
         say(f'ok {aspect} span {s0}..{s1}: encoded {(f1 - f0)} frames at {rates} kbit/s in {time.time() - t0:.0f} s')
         made_dir = os.path.join(out, aspect)
         for name in names:
             nd = os.path.join(made_dir, name)
             if not os.path.isdir(nd):
                 raise Fallback(f'the ladder changed: no rung {name} in a fresh pack')
-            if stsd_of(os.path.join(nd, 'init_0.mp4')) != stsd_of(os.path.join(old_dir, name, 'init_0.mp4')):
-                raise Fallback(f'{aspect} {name}: the sample description differs from the old rev\'s (the ladder or the encoder changed)')
+            # each rung's init is its own (init_0.mp4, init_1.mp4, ...)
+            init_new, init_old = (glob.glob(os.path.join(d, 'init_*.mp4')) for d in (nd, os.path.join(old_dir, name)))
+            if len(init_new) != 1 or len(init_old) != 1 or avcc_of(init_new[0]) != avcc_of(init_old[0]):
+                raise Fallback(f'{aspect} {name}: the SPS/PPS differ from the old rev\'s (the ladder or the encoder changed)')
             _, made = playlist(os.path.join(nd, 'index.m3u8'))
             want = s1 - s0 + 1 + pre
             if len(made) != want:
@@ -308,7 +309,6 @@ def patch_aspect(old_dir, new_dir, master, aspect, hls_src, work, report):
                 open(tmp, 'wb').write(assemble(old, new))
                 os.replace(tmp, dst)
         shutil.rmtree(out, ignore_errors=True)
-        os.remove(span_file)
     # proofs, per rung
     for name in names:
         rep['rungs'][name] = verify_rung(old_dir, new_dir, name, segs, touched, spans, master, plan, G, aspect)

@@ -91,6 +91,13 @@ if [ ! -d "$W" ]; then git worktree add --detach "$W" "$SHA" >/dev/null; else gi
 mkdir -p "$W/ref"; [ -e "$W/ref/book" ] || ln -s "$R/ref/book" "$W/ref/book"; [ -e "$W/ref/styles" ] || ln -s "$R/ref/styles" "$W/ref/styles"
 bash "$HERE/tools/dev/cft.sh" "$W" >/dev/null 2>&1
 stop_server() { [ -f "$OUT/dev.pid" ] && { pkill -P "$(cat "$OUT/dev.pid")" 2>/dev/null; kill "$(cat "$OUT/dev.pid")" 2>/dev/null; lsof -ti tcp:$PORT | xargs kill 2>/dev/null; rm -f "$OUT/dev.pid"; }; }
+drop_worktree() {
+  stop_server
+  if ! lsof -ti tcp:$PORT >/dev/null 2>&1; then
+    rm -f "$W/node_modules" "$W/public/.cache" "$W/assets/models" "$W/ref/book" "$W/ref/styles"
+    git worktree remove --force "$W" 2>/dev/null; git worktree prune
+  fi
+}
 one() { # nn id vid wh
   local nn=$1 id=$2 vid=$3 wh=$4 f; f=$(out_of "$nn" "$id" "$wh")
   [ -s "$f" ] && [ -s "$f.patch.json" ] && return 0
@@ -158,7 +165,7 @@ elif [ ! -f "$OUT/PACKAGED" ]; then
   python3 "$HERE/tools/mvqa/filmroom.py" --need $ROOM_NEED ${LANG_CUT:+--lang "$LANG_CUT"} --keep $( [ -s "$OUT/revs.tsv" ] && awk -F'\t' '{print $1"/"$3}' "$OUT/revs.tsv") >> "$OUT/release.log" 2>&1 \
     || { log "FAIL no room under the cap; see above"; exit 1; }
 fi
-STATE="$OUT" MASTERS="$OUT" SITE="$SITE" LANG_CUT="$LANG_CUT" JOBS="${PACKJOBS:-2}" DRY="$DRY" bash "$HERE/tools/mvqa/repack.sh" $IDS > "$OUT/logs/repack.out" 2>&1 \
+STATE="$OUT" MASTERS="$OUT" BASES="$OUT/bases.tsv" SITE="$SITE" LANG_CUT="$LANG_CUT" JOBS="${PACKJOBS:-2}" DRY="$DRY" bash "$HERE/tools/mvqa/repack.sh" $IDS > "$OUT/logs/repack.out" 2>&1 \
   || { log "FAIL packaging: $(grep FAIL "$OUT/repack.log" | tail -1)"; exit 1; }
 touch "$OUT/PACKAGED"
 log "ok all $NF packaged: $(awk -F'\t' '{printf "%s %s, ", $1, $3}' "$OUT/revs.tsv" | sed 's/, $//')"
@@ -217,6 +224,7 @@ if [ -n "$DRY" ]; then
   python3 "$CATEDIT" "$OUT/revs.tsv" ${LANG_CUT:+--lang "$LANG_CUT"} --catalog "$OUT/dry/catalog.ts" --table "$OUT/dry/films.ts" | while read -r l; do log "DRY $l"; done
   [ "${PIPESTATUS[0]}" = 0 ] || { log "FAIL catalog edit"; exit 1; }
   log "DRY would copy the fallbacks to public/films, run tsc, commit, push and run render/show-release.sh site"
+  drop_worktree
   log "done: DRY path complete for $NF films (site folder $SITE, revs in $OUT/revs.tsv)"
   exit 0
 fi
@@ -249,9 +257,5 @@ miss=""; while IFS=$'\t' read -r id old rev; do
 done < "$OUT/revs.tsv"
 rm -f "$js"
 [ -z "$miss" ] && log "ok the live site points at all $NF new folders" || log "CHECK the live bundle did not show:$miss (check by hand)"
-stop_server
-if ! lsof -ti tcp:$PORT >/dev/null 2>&1; then
-  rm -f "$W/node_modules" "$W/public/.cache" "$W/assets/models" "$W/ref/book" "$W/ref/styles"
-  git worktree remove --force "$W" 2>/dev/null; git worktree prune
-fi
+drop_worktree
 log "done: all $NF released (revs in $OUT/revs.tsv). Next: update docs/13-handoff.md's song table"
