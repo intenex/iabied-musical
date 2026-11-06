@@ -327,6 +327,13 @@ export function facadeCut(c: CanvasRenderingContext2D, S: Scale, o: FacadeOpts) 
 
 // ---------------------------------------------------------------- the bird's-eye plate
 /** a little house seen from above and the south: two roof planes (lit, shaded) over a strip of front wall */
+/**
+ * the bird's-eye houses' print (sweep 8): the plate is the ground the pop-ups and the figures stand on. Their shaded roofs
+ * at full ink and full vermilion, row on row, read as a heap of red and black bars with the rivals lost in it (47-52,
+ * 34-45). `dark`, `lit`, `front`: the hatch's tone on the shaded roof, the lit roof, the front strip; `line`: the keyline
+ * (cm); `roof`, `wall`: the wash's strength. Busier: toward 0.88, 0.34, 0.22, 0.042, 0.82, 0.55
+ */
+export const BIRD_HOUSE = { dark: 0.6, lit: 0.22, front: 0.16, line: 0.03, roof: 0.56, wall: 0.42 };
 export function birdHouse(c: CanvasRenderingContext2D, S: Scale, x: number, y: number, w: number, d: number, seed = 0, wash?: CanvasRenderingContext2D, SW?: Scale) {
   const wallH = d * 0.42;
   const front: P[] = rectPts(x - w / 2, y - d / 2 - wallH, x + w / 2, y - d / 2);
@@ -354,9 +361,9 @@ export function birdHouse(c: CanvasRenderingContext2D, S: Scale, x: number, y: n
   c.fill(pathCm(S, dark));
   c.fill(pathCm(S, front));
   c.restore();
-  hatch(c, S, pathCm(S, dark), { box: bb, gap: 0.04, angle: alongX ? 0 : Math.PI / 2, tone: () => 0.88, cross: 0.45 });
-  hatch(c, S, pathCm(S, lit), { box: bb, gap: 0.05, angle: alongX ? 0 : Math.PI / 2, tone: () => 0.34, cross: 2 });
-  hatch(c, S, pathCm(S, front), { box: bb, gap: 0.045, angle: 0, tone: () => 0.22, cross: 2, third: 2 });
+  hatch(c, S, pathCm(S, dark), { box: bb, gap: 0.04, angle: alongX ? 0 : Math.PI / 2, tone: () => BIRD_HOUSE.dark, cross: 0.45 });
+  hatch(c, S, pathCm(S, lit), { box: bb, gap: 0.05, angle: alongX ? 0 : Math.PI / 2, tone: () => BIRD_HOUSE.lit, cross: 2 });
+  hatch(c, S, pathCm(S, front), { box: bb, gap: 0.045, angle: 0, tone: () => BIRD_HOUSE.front, cross: 2, third: 2 });
   if (h2(seed, 5) < 0.5) {
     const cx = x + (h2(seed, 6) - 0.5) * w * 0.5, cy = y + d * 0.1;
     const ch = rectPts(cx - 0.06, cy, cx + 0.06, cy + 0.2);
@@ -365,11 +372,11 @@ export function birdHouse(c: CanvasRenderingContext2D, S: Scale, x: number, y: n
   // a door and a window in the front strip
   const dx = x + (h2(seed, 2) - 0.5) * w * 0.5;
   burin(c, S, [[dx, y - d / 2 - wallH], [dx, y - d / 2 - wallH * 0.3]], Math.min(0.1, w * 0.12), { taper: 0 });
-  for (const p of [front, lit, dark]) outline(c, S, p, 0.042);
+  for (const p of [front, lit, dark]) outline(c, S, p, BIRD_HOUSE.line);
   if (wash && SW) {
     const slate = h2(seed, 4) < 0.12;
-    washPath(wash, SW, [...lit, ...dark], slate ? PIG.stone : h2(seed, 7) < 0.3 ? PIG.roofDark : PIG.roof, { alpha: 0.82 + 0.15 * h2(seed, 3), stray: 0.06, seed });
-    washPath(wash, SW, front, PIG.wall, { alpha: 0.55, stray: 0.05, seed: seed + 1 });
+    washPath(wash, SW, [...lit, ...dark], slate ? PIG.stone : h2(seed, 7) < 0.3 ? PIG.roofDark : PIG.roof, { alpha: BIRD_HOUSE.roof + 0.15 * h2(seed, 3), stray: 0.06, seed });
+    washPath(wash, SW, front, PIG.wall, { alpha: BIRD_HOUSE.wall, stray: 0.05, seed: seed + 1 });
   }
 }
 
