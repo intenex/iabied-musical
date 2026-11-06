@@ -139,8 +139,8 @@ Frames aren't always a pure function of time. The survey sampled all 19 films at
 
 | Result | Films |
 |---|---|
-| Identical beyond noise (worst tile 13 to 35), at any jump | 01, 04, 06, 07, 08, 09, 11, 12, 15, 16, 17, 18, 19 |
-| A few samples differ when reached by a jump, and match with the history below | 03, 05, 10, 14 |
+| Identical beyond noise (worst tile 13 to 35), at any jump | 01, 06, 07, 08, 11, 12, 15, 16, 17, 18, 19 |
+| A few samples differ when reached by a jump, and match with the history below | 03 (67.8, 137.6, 197.1 s), 04 (56.6 s), 05 (21.9, 108 s), 09 (53.7, 106.3 s), 10 (168, 168.7 s), 14 (87.8 s) |
 | A whole shot depends on what ran before it | 02, 05, 13 |
 
 The three that need fixing, if a builder is in those files anyway:
@@ -169,7 +169,7 @@ Proof: each of these patches re-rendered its frames from 9b67c96d, the commit th
 | No. 12, 9:16 | 516 of 9,096 | 8,580/8,580 | 8,580/8,580 (whole film) | 26 |
 | No. 05, 16:9, over the glow shot | 239 of 5,335 | 5,096/5,096 | 175/175 (around the splices) | 25 |
 | No. 02, 16:9, over a worker seam and into the pre-chorus | 288 of 6,294 | 6,006/6,006 | 168/168 (around the splices) | 23 |
-| No. 13, 16:9, the twine, after a straight replay | 136 of 5,399 | all | around the splices | 37 |
+| No. 13, 16:9, the twine, after a straight replay | 136 of 5,399 | 5,263/5,263 | 148/148 (around the splices) | 37 |
 | No. 05 again, on that patched master | 110 of 5,335 | 5,225/5,225 | 214/214 (around the splices) | 16 |
 
 Sensitivity, tested with deliberate edits to No. 01 in a worktree, then reverted:
