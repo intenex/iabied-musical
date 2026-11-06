@@ -192,6 +192,14 @@ After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame
 | `sections/e-cam.ts`, `outro.ts` | `F6_P`, `O9_P`; `placeScroll` | 9:16: the PROTONS slip whole on "You don't know how", the box under the dial out of the frame on "You only thought you were", the scroll high over the slip shot (it covered the bill's last lines) |
 | `heroes/gd-book.ts`, `gd-crucible.ts`, `sections/e-fold.ts` | `tightShadow(w, h, spread, opacity, z)` | a slip's or a leaf's contact shadow with a hair of falloff (contactShadow's blur grows with the piece: a pale rounded box round the PROTONS slip and THE BILL) |
 | `heroes/gd-figures-costume.ts` | the `calf` branch of `body()`; the mother's `arms` | a skirt above the ankle (hem > 0.1) has stockinged legs and low shoes under it (two brown cones); the mother has open hands, no props (a stump at the end of a pale strip) |
+| `sections/death1.ts`, `death2.ts` | the race note's and both town notes' 9:16 boxes; `N1_CP` | 9:16 sets the long reader's notes in two or three lines inside the frame (they ran off both edges, 63-65, 115-117, 119-120) |
+| `sections/alch.ts`, `alch-stage.ts` | the MINDS key (9:16); the emblem's note (9:16) | 9:16: the lab stands back, its shelf labels whole and its caption below the frame; the note on the AI fixing the AI inside the frame |
+| `sections/ch1.ts` | `R_CP` | 9:16's R3 holds the note, the plate's key and the brother whole (the key's second column was cut) |
+| `sections/intro.ts` | `cams().king` (9:16); the purse's `visible`, `scale` | 9:16's King closer, the title's big letters below the frame; the purse swells into his hand and stays to the cut (a pop in, and a blink out four frames before the cut) |
+| `sections/e-cam.ts` | `FP` (f1, f2, f3, f5: `dx`, `size`), `O13_L` | 9:16's final shots hold the PROTONS card whole beside him; 16:9's end card shows the errata whole |
+| `sections/e-dials.ts` | the end card's `E.sub` | one row (its last word hung alone) |
+| `sections/e-fold.ts` | `FIELD_MIX` (meadow, plough, hedgeSide, hedgeTop) | the Great Ring's patchwork calmer: more meadow, fewer orchards and hedges, so the ring and the town read first |
+| `heroes/gd-book.ts` | the desk's stacked books (`pm` colour, `stack[].tint`) | darker page edges, lighter calf: they read as two yellow planks in the opening |
 
 ## A · INTRO + V1 (builder A)
 

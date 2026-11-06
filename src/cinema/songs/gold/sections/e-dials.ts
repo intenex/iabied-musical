@@ -141,7 +141,8 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
   R.text(E.line2, { x: -8.8, y: 4.4, w: 17.6, h: 2.6 }, { caps: true, size: 0.86, weight: 700, tracking: 0.08, lines: 2, ink: 'red', lineHeight: 1.3, id: 'gold/end/line2' });
   R.draw((c, S) => printersDevice(c, S, 0, -0.6));
   R.text(E.title, { x: -8.8, y: -3.6, w: 17.6, h: 1.4 }, { caps: true, size: 0.66, weight: 680, tracking: 0.18, lines: 1, id: 'gold/end/title' });
-  R.text(E.sub, { x: -8.8, y: -5.2, w: 17.6, h: 1.6 }, { caps: true, size: 0.4, weight: 560, tracking: 0.16, lines: 2, id: 'gold/end/sub' });
+  // (sweep 8) on one row: in two its last word hung alone, centred under the rest ("MUSICAL")
+  R.text(E.sub, { x: -8.8, y: -5.2, w: 17.6, h: 1.0 }, { caps: true, size: 0.38, weight: 560, tracking: 0.1, lines: 1, id: 'gold/end/sub' });
   // the catchword at the foot: what follows (as a printer points to the next page)
   R.text(E.next, { x: -8.8, y: -12.6, w: 17.6, h: 1.3 }, { italic: true, size: 0.5, align: 'right', lines: 1, id: 'gold/end/next' });
 
