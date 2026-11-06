@@ -165,11 +165,11 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
     ],
   },
 };
-/** where the thumb waits between taps (UI points, lift mm): on the glass's right border like A's default, but LOW, so it
- *  never covers the right-hand content of the bridge's screens (the badges, the scan's findings, the alert's text) */
-const THUMB_REST = { x: 398, y: 836, lift: 0.8 };
-/** ...lower in CHAIN: at the usual rest it hid the end of the footer, "Handled by human hands" */
-const THUMB_REST_CHAIN = { x: 412, y: 905, lift: 0.8 };
+/** where the thumb waits between taps (UI points, lift mm): beside the phone's right edge, off the glass, so it never covers
+ *  the right-hand content of the bridge's screens (the badges, the scan's findings, the alert's text) */
+const THUMB_REST = { x: 430, y: 490, lift: -2 };
+/** CHAIN too: beside the phone it can't hide the footer, "Handled by human hands" */
+const THUMB_REST_CHAIN = THUMB_REST;
 /** The three close-ups are CUT-INS, not snap zooms (the user's rule, 2026-10-22): a hard cut `lead` s before the
  *  word (picked on the frame's time), then one slow push from size a to b (visible screen height, UI points) over
  *  `dur` s. SCAN: the footnote on the whisper "It cures Alzheimer's, though": close enough that the fine print reads
@@ -409,12 +409,14 @@ function phoneShot(ctx: SectionCtx, phone: MnPhone, c: Cam, macro = 0) {
   ctx.cin.shot(f.pos, f.look, { fov: f.fov, focus: f.focus, aperture: f.aperture, roll: f.roll });
 }
 
+/** the bridge's screens are near white on black and drained of colour, so the room's glow fogged their big titles: less of it here */
+const BR_GLOW = { halation: 0.14, bloom: 0.17 };
 /** the room's low-light phone-camera grade, drained */
 function gradeRoom(ctx: SectionCtx, sat: number, exposure = 1) {
   const g = ctx.cin.grade;
   g.grain = ROOM_GRADE.grain;
-  g.halation = ROOM_GRADE.halation;
-  g.bloom = ROOM_GRADE.bloom;
+  g.halation = BR_GLOW.halation;
+  g.bloom = BR_GLOW.bloom;
   g.vignette = ROOM_GRADE.vignette;
   g.aberration = ROOM_GRADE.aberration;
   g.contrast = ROOM_GRADE.contrast;
@@ -634,6 +636,8 @@ const section: CinemaSection = {
     if (!P && shot === 'scan' && ts >= at.scan) return { ...VOICES, clearFirst: true, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
     // 16:9: in the push to the orb on "I made it", the whisper sits low, under the cards
     if (!P && shot === 'report' && ts >= at.report) return { ...VOICES, clearFirst: true, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 };
+    // 16:9 HEALTH: the phone comes closest here: the words stay clear of its edge
+    if (!P && shot === 'health') return { ...VOICES, clearFirst: true, place: 0.62, x: 0.22, width: 0.32, pulse: 0.3 };
     // 16:9: the phone sits right of centre and the words sit on the dark room at the left
     if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, clearFirst: true, place: 0.62, x: 0.27, width: 0.36, pulse: 0.3 };
     // 9:16 the cure: the line crosses the pale label and the counter: ink, with the theme's pale ground under it

@@ -71,7 +71,7 @@ const LYRIC_PLACE_P = 0.9;
  *  camera eases back (16.7-17.4), its unsung grey on the skin once the hand took the screen's bounce (GRIP.face);
  *  at place 0.5 it lay across the lit thumb, then on the window's bottom edge. The phone's left edge stays right of
  *  x 0.31 through the whole ease-back, so the line (about 0.13 of the frame wide, quiet) never meets it */
-const LYRIC_HERE = { place: 0.72, x: 0.17, width: 0.26 };
+const LYRIC_HERE = { place: 0.72, x: 0.125, width: 0.22 };
 /** 9:16, I5 HI and I6 HERE: the quiet line sits this low, under the phone (at 0.9 "Hi." and "I'm here for you." lay
  *  on the phone's lower bezel and home bar while the screen fills the frame, 15.0-17.0) */
 const LYRIC_PLACE_P_CLOSE = 0.955;
@@ -206,6 +206,11 @@ const section: CinemaSection = {
         'hand-left': [F.c.clone().addScaledVector(F.n, 1.6).addScaledVector(F.right, -2.6).addScaledVector(F.up, 0.3), F.c.clone().addScaledVector(F.right, -0.3), 30],
         'hand-close': [F.c.clone().addScaledVector(F.n, 1.4).addScaledVector(F.right, -0.45).addScaledVector(F.up, 0.1), F.c.clone().addScaledVector(F.right, -0.38).addScaledVector(F.up, 0.05), 30],
         'hand-thumb': [F.c.clone().addScaledVector(F.n, 1.5).addScaledVector(F.right, 0.6).addScaledVector(F.up, -0.1), F.c.clone().addScaledVector(F.right, 0.42).addScaledVector(F.up, 0.05), 30],
+        'hand-keys': [F.c.clone().addScaledVector(F.n, 2.2).addScaledVector(F.right, 0.1).addScaledVector(F.up, -0.45), F.c.clone().addScaledVector(F.right, 0.1).addScaledVector(F.up, -0.45), 30],
+        'hand-tip': [F.c.clone().addScaledVector(F.n, 1.25).addScaledVector(F.right, 0.05).addScaledVector(F.up, -0.28), F.c.clone().addScaledVector(F.right, 0.05).addScaledVector(F.up, -0.28), 30],
+        'hand-side': [F.c.clone().addScaledVector(F.n, 0.8).addScaledVector(F.right, 3.2).addScaledVector(F.up, -0.5), F.c.clone().addScaledVector(F.right, 0.3).addScaledVector(F.up, -0.5), 30],
+        'hand-back': [F.c.clone().addScaledVector(F.n, -3.4).addScaledVector(F.right, 0.3).addScaledVector(F.up, -0.2), F.c.clone().addScaledVector(F.right, 0.3).addScaledVector(F.up, -0.2), 34],
+        'hand-low': [F.c.clone().addScaledVector(F.n, 2.4).addScaledVector(F.right, -1.0).addScaledVector(F.up, -2.4), F.c.clone().addScaledVector(F.right, 0.2).addScaledVector(F.up, -0.4), 30],
       };
       const v = views[dbg] ?? views['hand-front'];
       cin.shot(v[0], v[1], { fov: v[2], aperture: 0.002, focus: v[0].distanceTo(v[1]) });

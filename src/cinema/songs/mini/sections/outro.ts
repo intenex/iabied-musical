@@ -214,6 +214,7 @@ const section: CinemaSection = {
     card.group.visible = shot === 'O6';
     st.leak.intensity = 0;
     day.update(shot === 'O0' || shot === 'O6' ? 0 : DAY[shot]);
+    phone.hand?.setDay(shot === 'O0' || shot === 'O6' ? 0 : DAY[shot]);
     st.win.group.visible = false;
     // O1–O4: the window by day, fixed for the take (placed after phone.update: the pose is set), its light from it
     const lit = (s: 'O1' | 'O3' | 'O4') => {
@@ -243,7 +244,7 @@ const section: CinemaSection = {
 
     if (shot === 'O1') {
       const on = smooth(seg(t, b.o1, b.o1 + WAKE));
-      const thumb = phone.tapAt(t, [{ x: JOIN.x + JOIN.w / 2, y: JOIN.y + JOIN.h / 2, t: st.tJoin }], { x: 330, y: 690 });
+      const thumb = phone.tapAt(t, [{ x: JOIN.x + JOIN.w / 2, y: JOIN.y + JOIN.h / 2, t: st.tJoin }], { x: 430, y: 490, lift: -2 });
       phone.update(t, { pose: OUT_POSE, on, thumb, taps: [st.tJoin], roomWindow: false, backdrop: 0 });
       const C = O1[k];
       // two moves, each from rest to rest, so the camera holds between them instead of flowing through them
@@ -267,7 +268,7 @@ const section: CinemaSection = {
       lit('O3');
     } else if (shot === 'O4') {
       const bright = lerp(CHAT_BRIGHT, DIM, smooth(seg(t, T.hereEnd + 0.3, T.hereEnd + 1.2)));
-      phone.update(t, { pose: OUT_POSE, bright, rest: { x: 330, y: 700, lift: 9 }, roomWindow: false, backdrop: 0 });
+      phone.update(t, { pose: OUT_POSE, bright, rest: { x: 430, y: 490, lift: -2 }, roomWindow: false, backdrop: 0 });
       const C = O4[k];
       const u = easeInOutCubic(seg(t, b.o4, b.o5));
       phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: ALIGN, t });
