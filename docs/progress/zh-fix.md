@@ -146,3 +146,13 @@ pinned with `at`: "Grown, not crafted" has 不是造的 on "not" ([0, 1], 19 lin
 - No. 18 #3 "rogue lab" 流氓实验室: an established calque (流氓国家).
 - No. 10 #13 十八万七千个 自由: 空闲 would be plainer, but the double meaning is the point of the line.
 - No. 08 #28 ……据说 at the end: wry and fine in speech.
+
+## Japanese: checked, nothing changed
+
+- **"Grown":** 育てる / 育つ stays in every line (No. 03, 06, 10, 13, 14, the scenes, the notes). It's the natural word for raising something that isn't physical, so 長 has no analogue here. Also recorded in the glossary.
+- **No. 08 #7 "sister":** 姉さん is left. It works as a casual address to a woman who isn't kin, so it isn't clearly wrong, but it could read as his actual older sister. It's the one to change if a native Japanese reader raises the note the Chinese reader did.
+- **Scene book-15 #11 "his sister":** 錬金術師と、そのきょうだい is left. きょうだい is neutral and correct.
+
+## The glossary
+
+[docs/i18n/glossary.md](../i18n/glossary.md): every term was checked against the translations by script. The one new choice is the unnamed creature in No. 03, which no translation has needed yet.
