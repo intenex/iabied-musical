@@ -227,19 +227,30 @@ async function check() {
   }));
   console.log(`sampled ${list.length} frames in ${((performance.now() - t1) / 1000).toFixed(0)} s`);
 
-  // A flagged sample was reached by a jump. A few sections read state their last frame left, which a straight render always
-  // has, so try it again warm (its two previous frames first, as render.ts's workers do). What clears was never a change;
-  // it marks a film whose frames depend on the one before.
+  // A flagged sample was reached by jumps. Some frames read state left by the frame before or by sections long past, which a
+  // straight render always has, so try it again with the history its master's worker had: a fresh page, one frame a second
+  // from where that worker started (4 workers, render.ts's split), then its two previous frames. What clears was never a
+  // change; it marks a film whose frames depend on what came before.
   const coldOnly: { f: number; t: number; max: number; over: number; bias: number }[] = [];
+  const laneLen = Math.ceil(frames / 4);
   const warmUp = async (lane: Lane, f: number) => { for (let g = Math.max(0, f - 2); g < f; g++) await grab(lane.page, g / 30, 'image/jpeg', 0.95); };
-  for (const s of list.filter((x) => x.flagged)) {
-    const cold = s.s!;
-    await warmUp(lanes[0], s.f);
-    s.s = score(s.old, await render(lanes[0], s.f), sw, sh);
-    s.flagged = differs(s.s);
-    if (!s.flagged) coldOnly.push({ f: s.f, t: +s.t.toFixed(3), max: cold.max, over: cold.over, bias: cold.bias });
+  const flaggedNow = list.filter((x) => x.flagged);
+  for (let k = 0; k < 4; k++) {
+    const mine = flaggedNow.filter((x) => Math.floor(x.f / laneLen) === k);
+    if (!mine.length) continue;
+    const lane = await open();
+    let cursor = k * laneLen;
+    for (const s of mine) {
+      const cold = s.s!;
+      for (; cursor < s.f - 2; cursor += 30) await grab(lane.page, cursor / 30, 'image/jpeg', 0.95);
+      await warmUp(lane, s.f);
+      s.s = score(s.old, await render(lane, s.f), sw, sh);
+      s.flagged = differs(s.s);
+      if (!s.flagged) coldOnly.push({ f: s.f, t: +s.t.toFixed(3), max: cold.max, over: cold.over, bias: cold.bias });
+    }
+    await lane.browser.close().catch(() => {});
   }
-  if (coldOnly.length) console.log(`${coldOnly.length} samples differ only when reached by a jump (the frame reads its predecessor's state): ${coldOnly.map((c) => c.t).join(' ')}`);
+  if (coldOnly.length) console.log(`${coldOnly.length} samples differ only without their history (the frame reads state from before it): ${coldOnly.map((c) => c.t).join(' ')}`);
 
   // grow each flagged run to its nearest clean samples, then narrow by bisection on the same lane
   const out: [number, number][] = [];

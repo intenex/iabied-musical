@@ -393,6 +393,8 @@ def main():
     report = dict(old=args.old, new=new)
     try:
         for aspect, m in (('landscape', args.l), ('portrait', args.p)):
+            if m == '-':  # an old rev without this aspect (a test)
+                continue
             patch_aspect(os.path.join(args.old, aspect), os.path.join(tmp, aspect), os.path.abspath(m), aspect, args.hls, work, report)
     except (Fallback, subprocess.CalledProcessError) as e:
         msg = e.stderr[-300:] if isinstance(e, subprocess.CalledProcessError) else str(e)
@@ -404,7 +406,7 @@ def main():
     os.replace(tmp, new)
     shutil.rmtree(work, ignore_errors=True)
     report['seconds'] = round(time.time() - t0)
-    new_bytes = sum(r.get('new_bytes', 0) for a in ('landscape', 'portrait') for r in report[a].get('rungs', {}).values())
+    new_bytes = sum(r.get('new_bytes', 0) for a in ('landscape', 'portrait') for r in report.get(a, {}).get('rungs', {}).values())
     report['to_upload_mb'] = round(new_bytes / 2 ** 20, 1)
     json.dump(report, open(args.report or os.path.join(scratch, os.path.basename(os.path.dirname(new)) + '-' + os.path.basename(new) + '.json'), 'w'), indent=1)
     say(f'done {new} in {report["seconds"]} s: about {report["to_upload_mb"]} MB to upload')

@@ -15,6 +15,7 @@ Ranges come from --ranges and/or --ranges-file. Other options:
   --auto            the same check, and grow the ranges to cover what it finds (no --ranges needed)
   --plan            print the keyframe-rounded plan and stop (with --drift/--auto, after the check)
   --workers 2       render.ts workers per range;  --merge-gap 1.5  merge ranges closer than this many seconds
+  --release-workers 4   how many workers rendered the master: the patch replays the history its worker had
   --work DIR        resumable work folder (default <out>.work); a finished range's render is reused on a rerun
   --fresh           wipe the work folder first;  --keep  keep it after success;  --max-frames N  refuse a bigger plan
   --full            decode the whole film, old and new, and compare every frame outside the ranges (minutes under load).
@@ -137,9 +138,12 @@ def render_range(a, b, args, m, work):
     fps = float(m['fps'])
     tmp = f + '.tmp.mp4'
     log = os.path.join(work, f'render_{a:06d}.log')
+    # Replay the history the master's worker had (4 workers, render.ts's split): one frame a second from where that worker
+    # started. A section can depend on state left by ones long before it (docs/progress/mv/sweep8/release-tool.md).
+    lane = -(-m['frames'] // args.release_workers)
     cmd = ['npx', 'tsx', 'render/render.ts', '--video', args.video, '--w', str(args.w), '--h', str(args.h), '--workers', str(args.workers),
            '--base', args.base, '--crf', args.crf, '--maxrate', args.maxrate, '--from', f'{a / fps:.6f}', '--to', f'{b / fps:.6f}',
-           '--audio', NO_AUDIO, '--out', tmp]
+           '--warm-from', str(a // lane * lane), '--warm-step', '30', '--audio', NO_AUDIO, '--out', tmp]
     if args.q:
         cmd += ['--q', args.q]
     t0 = time.time()
@@ -244,6 +248,7 @@ def main():
     ap.add_argument('--audio')
     ap.add_argument('--out', required=True)
     ap.add_argument('--workers', type=int, default=2)
+    ap.add_argument('--release-workers', type=int, default=4, help='the workers the master was rendered with')
     ap.add_argument('--crf', default='20')
     ap.add_argument('--maxrate', default='16M')
     ap.add_argument('--merge-gap', type=float, default=1.5)

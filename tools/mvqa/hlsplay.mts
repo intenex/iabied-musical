@@ -15,6 +15,7 @@ const browser = await launch();
 const page = await browser.newPage();
 await page.goto(new URL('/', url).href);
 await page.addScriptTag({ path: hlsPath });
+await page.addScriptTag({ content: 'window.__name = (f) => f;' });  // tsx wraps inner functions in __name
 const out = await page.evaluate(async ({ url, moments, secs }) => {
   const Hls = (window as unknown as { Hls: any }).Hls;
   const supported = MediaSource.isTypeSupported('video/mp4; codecs="avc1.640032,mp4a.40.2"');
