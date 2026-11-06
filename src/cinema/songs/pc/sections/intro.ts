@@ -65,6 +65,7 @@ const SHOT_LIGHT: Record<Shot['id'], { fill: number; lux: number; angle: number;
   ai: { fill: 0.38, lux: 2.0, angle: 0.6 },
   worse: { fill: 0.38, lux: 2.0, angle: 0.4 },
 };
+const LOG_GRADE = { bloom: 0.08, halation: 0.03, contrast: 1.3, exposure: 0.86 };
 /** S5: the needles fall over this long after "blew" (s) */
 const NEEDLE_FALL = 0.28;
 /** S6: the crane up to the sign starts this long before "Four things" and takes this long (s; 9:16 cranes and widens
@@ -252,6 +253,13 @@ const section: CinemaSection = {
     g.saturation = 0.9;
     g.contrast = 1.16;
     g.exposure = 0.92;
+    // S4 LOG: a white page filling the frame; the default bloom and halation veiled the typed ink to mid grey
+    if (shot.id === 'log') {
+      g.bloom = LOG_GRADE.bloom;
+      g.halation = LOG_GRADE.halation;
+      g.contrast = LOG_GRADE.contrast;
+      g.exposure = LOG_GRADE.exposure;
+    }
     let pos: THREE.Vector3, target: THREE.Vector3, fov: number, aperture = 0.02, focus: number | undefined;
     switch (shot.id) {
       case 'hall': {

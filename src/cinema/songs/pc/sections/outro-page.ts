@@ -483,7 +483,7 @@ export class Page {
     const PT = this.portrait;
     const u = this.appu;
     const w = PT ? 0.8 : 0.38;
-    const hCap = PT ? 0.07 : 0.07, hQuote = PT ? 0.14 : 0.13;
+    const hCap = PT ? 0.07 : 0.07, hQuote = PT ? 0.2 : 0.13;
     const x = PT ? -0.4 : 0.06;
     const y = PT ? -0.2 : 0.075;
     const mk = (txt: string, hh: number, id: string, o: Partial<FitOptions>) => {
