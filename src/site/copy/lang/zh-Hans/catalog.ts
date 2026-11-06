@@ -91,7 +91,7 @@ export default {
     "correct-nest": {
       title: "正确的巢",
       logline: "大多数头脑，根本不会在乎巢里有几颗石头。",
-      hook: "聪明是怎么掌舵，不是驶向何方。",
+      hook: "聪明只管怎么掌舵，不管驶向何方。",
       genre: "独立民谣对唱",
       exits: [
         {
