@@ -9,9 +9,9 @@
   "≈ HOPING IT’LL COUNT STONES": "≈ 盼它会数石头",
   "THEIR NEST": "他们的巢",
   "THE MIND’S OWN PATTERN": "那个心灵自己的图案",
-  "IT COULD BE BUILT TO CARE": "它本可以被造得会在乎",
+  "IT COULD BE BUILT TO CARE": "本可以把它造得会在乎",
   "NOBODY KNOWS HOW": "可没人知道怎么做",
-  "CHORUS · SMART IS HOW YOU STEER": "副歌 · 聪明是怎么掌舵",
+  "CHORUS · SMART IS HOW YOU STEER": "副歌 · 聪明只管怎么掌舵",
   "CHORUS · A SKY FULL OF MINDS": "副歌 · 满天都是心灵",
   "FINAL CHORUS · THE MIND GROWN FROM NUMBERS": "最后的副歌 · 从数字演化出的心灵",
   "SMART = ENGINE": "聪明 = 引擎",
@@ -51,7 +51,8 @@
   "not correct": "不正确",
   "SMARTER EACH AGE": "一代比一代聪明",
   "SAME STAR, EVERY AGE": "代代都是同一颗星",
-  "same forecast · different destinations": "预报一样 · 去处不同"
+  "same forecast · different destinations": "预报一样 · 去处不同",
+  "INCORRECT ✗": "不正确 ✗"
  },
  "keep": []
 }
