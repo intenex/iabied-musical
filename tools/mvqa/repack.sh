@@ -96,6 +96,13 @@ rev_of_master() { # master slug: the rev packaged from it (the ledger, else the 
   [ -n "$r" ] || r=$(awk -F'\t' -v i="$2" '$1==i{print $3}' "$(dirname "$1")/revs.tsv" 2>/dev/null)
   echo "$r"
 }
+master_was_rev() { # master slug rev: was this rev packaged from this master?
+  local f
+  for f in "$R/out/release/mv/packs.tsv" "$LEDGER"; do
+    [ -s "$f" ] && awk -F'\t' -v i="$2" -v c="${LANG_CUT:-en}" -v m="$1" -v r="$3" '$1==i && $2==c && $3==r && ($4==m || $5==m){f=1} END{exit !f}' "$f" && return 0
+  done
+  [ -z "$LANG_CUT" ] && awk -F'\t' -v i="$2" -v r="$3" '$1==i && $3==r{f=1} END{exit !f}' "$(dirname "$1")/revs.tsv" 2>/dev/null
+}
 try_patch() { # slug rev landscape portrait: 0 = the rev is made by re-encoding only the touched segments
   local id=$1 rev=$2 l=$3 p=$4 bl bp ol op live d="$SITE/$(sub $1)/$2"
   [ -z "${FULL:-}" ] || return 1
@@ -117,7 +124,7 @@ fallback_one() { # slug master scale tag WxH
   local id=$1 m=$2 sc=$3 tag=$4 wh=$5 o="$STATE/fallback/$1-$4.mp4" live="$R/public/films/$1-$4.mp4"
   [ -s "$o" ] && return 0
   # the live fallback fits only if this master, or the master it was patched from, is the live rev's
-  if [ -z "${FULL:-}" ] && [ -s "$live" ] && [ "$(rev_of_master "$(base_of "$m" "$id" "$wh")" "$id")" = "$(awk -v i="$id" '$1==i{print $2}' "$STATE/revs.tsv")" ]; then
+  if [ -z "${FULL:-}" ] && [ -s "$live" ] && master_was_rev "$(base_of "$m" "$id" "$wh")" "$id" "$(awk -v i="$id" '$1==i{print $2}' "$STATE/revs.tsv")"; then
     # an untouched aspect keeps its live fallback; a patched one is spliced
     if [ ! -s "$m.patch.json" ]; then
       cp -c "$live" "$o" 2>/dev/null || cp "$live" "$o"; log "ok fallback $id-$tag unchanged"; return 0
