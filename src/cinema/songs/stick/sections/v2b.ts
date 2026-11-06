@@ -291,7 +291,7 @@ const section: CinemaSection = {
     S.grid[1].update({ reveal: world ? 1 : 0, glow: BOARD_LINES, dark: BOARD_DARK * SEA_WATER.wash, fire: world ? 1 : 0, water: world ? SEA_WATER.k : 0, waterLight: SEA_WATER.light, waterFire: SEA_WATER.fire });
     if (world) S.people.forEach((f, i) => f.pose({ t, pos: BEACH_PEOPLE[i].at, face: BEACH_PEOPLE[i].face, yaw: BEACH_PEOPLE[i].yaw }));
     if (shot === 'L') {
-      const sm = { pos: FORGE.smith.clone().add(new THREE.Vector3(0.1, 0, 0)), lean: 0.02, head: 0.32, tongs: 0, hammer: 0, armF: [0, 0, 0] as [number, number, number], armB: [0, 0, 0] as [number, number, number] };
+      const sm = { pos: FORGE.smith.clone().add(new THREE.Vector3(0.1, 0, 0)), lean: 0.02, head: 0.32, tongs: 0, hammer: 0, openHand: 1, armF: [0, 0, 0] as [number, number, number], armB: [0, 0, 0] as [number, number, number] };
       F.smith.pose(sm);
       const look = F.smith.world('head', 30, 160).add(new THREE.Vector3(0.12 * FORGE_SCALE, -0.12 * FORGE_SCALE, 0));
       sm.armF = [...F.smith.reachF(look, 0.9, -1), 0.9] as [number, number, number];

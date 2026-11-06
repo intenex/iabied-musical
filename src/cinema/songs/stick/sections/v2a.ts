@@ -246,6 +246,7 @@ const section: CinemaSection = {
       sm.armF = [...forge.smith.reachF(tgt, shot === 'F' ? -0.5 : 0.9, -1), shot === 'F' ? -0.5 : 0.9] as [number, number, number];
       sm.armB = [...forge.smith.reachB(sm.pos.clone().add(new THREE.Vector3(0.08, 0.78, 0)), 0, 1), 0] as [number, number, number];
       sm.hammer = 0;
+      sm.openHand = shot === 'G' ? 1 : 0;
     }
 
     // ---- parts appear on the blows
