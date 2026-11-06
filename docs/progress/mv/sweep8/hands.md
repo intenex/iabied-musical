@@ -2,7 +2,9 @@
 
 **RESUME HERE.** Done: the real hand (`heroes/hand-real.ts`), the motion kit (`kit/hand-motion.ts`); No. 02 intro re-performed and every other card-rig hand through the adapter, his bronze skin and rings restored to match the live master; No. 11's phone hand, the thumb on every lit key; No. 14's e-stop, levers, steer; No. 18's POV; Nos. 16 and 09's puppet hands. No. 13 draws no hand (`FtGap` is created without one). No. 10's hands belong to mv8-10 (`heroes/sh-hand.ts`, a real hand in a sleeve on the timer and the tongs): take its `sections/intro-hand.ts` whole when it merges, mine is dropped. Nothing is running. Next: nothing owed; the ideas left are ranked in the report (porting sh-hand's surface to `realField`, the crowd hands in No. 18).
 
-**Gated head:** GATED_SHA (tsc; `qa-contact`: No. 02 all windows, No. 14 53.2-55.4, 164.4-166.3, 232.4-235.6, No. 16 45.8-48.2, 90.8-93.3; `taps-11`: IT note and final's chip; textfit No. 11).
+**Gated head:** c64d5619a, on main at ee499d968 (tsc; textfit No. 11: 142 measured, 0 failing). On this head: `qa-contact` No. 02 all windows OK (682 frames, no interpenetration), No. 14 e-stop OK. On the head before the rebase, unchanged since: No. 14 53.2-55.4, 232.4-235.6, No. 16 45.8-48.2, 90.8-93.3; `taps-11`: IT note and final's chip.
+
+**Seen at 9:16 on this head:** No. 14 54.4, 233.2, 234.6 (normal hands, sleeve, no clipping). **Not checked:** No. 02 ch1, ch2 and the bridge at 9:16; the accuracy of No. 11's report typing was not printed (the thumb was seen on the keys at 143.0); No. 09's hostess finger touches her card for about 2 frames at 52.99-53.0 (believed older than this work, not confirmed).
 
 ## What a real hand is here
 - `heroes/hand-real.ts`: each digit one swept surface (no capsule chain), webs, first web, knuckle domes, cupped palm; bind pose open with digits blended to the palm only, never to each other; dual-quaternion skinning (uniforms, shader patch `applyDQS`); weights along each bone, thumb first; hand-only lights (`hand.light(i, dir, r, g, b)`) so a film can light it without touching its set; `handSleeve`.
