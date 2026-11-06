@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GdBook, INKC, contactShadow, mkCanvas, scaleFor, h2, vnoise2, type GdPage, type Scale } from '../../../heroes/gd-book.ts';
+import { GdBook, INKC, contactShadow, tightShadow, mkCanvas, scaleFor, h2, vnoise2, type GdPage, type Scale } from '../../../heroes/gd-book.ts';
 import { burin, hatch, outline, pathCm, smooth, ellipsePts, rectPts, setType, bboxOf, washPath, borderRules, dropCap, ruleOrn, type P, type TypeOpts } from '../../../heroes/gd-print.ts';
 import { GdProtons } from '../../../heroes/gd-crucible.ts';
 import { engraveRender, type EngraveItem } from '../../../heroes/gd-b-paper.ts';
@@ -785,7 +785,7 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
     m.castShadow = m.receiveShadow = true;
     billLeaf.add(m);
   }
-  const billShadow = contactShadow(BILL.w + 0.1, BILL.h + 0.1, false, 0.22, -0.008);
+  const billShadow = tightShadow(BILL.w, BILL.h, 0.2, 0.22, -0.008);
   billRoot.add(billShadow);
   const waferMat = new THREE.MeshStandardMaterial({ color: 0xb2321f, roughness: 0.42, metalness: 0 });
   const wafers = new THREE.Group();

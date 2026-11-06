@@ -4,7 +4,7 @@ import { minJerk } from '../kit/motion.ts';
 import { fitText, drawFitted, type FitOptions } from '../kit/fit.ts';
 import { GD } from '../songs/gold/palette.ts';
 import { SHARED, GD_CRUCIBLE } from '../songs/gold/copy.ts';
-import { contactShadow, type GdBook, type GdPage } from './gd-book.ts';
+import { contactShadow, tightShadow, type GdBook, type GdPage } from './gd-book.ts';
 import { mkCanvas, fontsReady, burin, curvePts, hatch, arcText, traceOutline, h2 } from './gd-b-art.ts';
 import { bookPart, printInto, paintInto, inkLayer, washLayer, engraveRender, type Layer, type EngraveItem } from './gd-b-paper.ts';
 
@@ -643,9 +643,9 @@ export class GdProtons {
       const card = bookPart(book, shape, { rect: [-C.w / 2, bot, C.w, C.h], front: { ink: ci, wash: cw }, thick: 0.025, seed: 61 });
       card.group.position.z = 0.055;
       inner.add(card.group);
-      const csh = contactShadow(C.w - 0.05, C.h - 0.05, false, 0.3);
-      csh.position.x += 0.05;
-      csh.position.y += C.cy - 0.04;
+      const csh = tightShadow(C.w, C.h, 0.12, 0.4);
+      csh.position.x += 0.02;
+      csh.position.y += C.cy - 0.03;
       inner.add(csh);
     }
     // ---------- the wheel under the slip: numbers round its rim, upright at the top

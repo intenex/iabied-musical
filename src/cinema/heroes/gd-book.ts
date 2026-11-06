@@ -2473,6 +2473,17 @@ function flapShadow(w: number, h: number, spread: number, z: number, cut?: Drawe
   return mesh;
 }
 
+/**
+ * a slip's or a tipped-in leaf's contact shadow (sweep 8): as a flap's, a hair of falloff round its edge. contactShadow's
+ * blur grows with the piece, so round the PROTONS slip and THE BILL it read as a pale rounded box a centimetre wide,
+ * the slip sitting on a grey tray (196-206, 29, 113). `spread` cm of falloff, at `opacity`
+ */
+export function tightShadow(w: number, h: number, spread = FLAP_SHADOW.spread, opacity = FLAP_SHADOW.opacity, z = 0.002) {
+  const m = flapShadow(w, h, spread, z);
+  (m.material as THREE.MeshBasicMaterial).opacity = opacity;
+  return m;
+}
+
 export function contactShadow(w: number, h: number, round: boolean, opacity = 0.35, z = 0.002) {
   const key = round ? 'r' : 'q';
   let tex = shadowTexs[key];
