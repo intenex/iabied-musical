@@ -302,7 +302,7 @@ npx tsx render/frames.ts --video try-3d --at 14.3,42.8,74.0,105.0,136.5,161.0 --
 npx tsx render/frames.ts --video try-3d --at 14.3,42.8,74.0,105.0,136.5,161.0 --w 1080 --h 1920 --out /tmp/ft-p
 ```
 
-## Open (after the 2026-10-23 polish pass; the live list is `docs/progress/mv/13.md`)
+## Open (after the 2026-10-23 polish pass; the live list is `docs/progress/mv/13.md`; sweep 8's is `docs/progress/mv/sweep8/13.md`)
 - Fixed in the polish pass: br 136.5 lyric over the robe; v1 9:16 row-3 shots (light lyrics on the desk); BEFORE | AFTER clipped in the probe shot.
 - Fixed in round 3 (2026-10-26): ch2's photocopied report text (`PHOTO_INK`); the AI's light on the counters (`AI_X`, `AI_Z`, `AI_WAIT`, `F4_RACK`); v3 9:16 S7's empty desk (`S7_P`); 16:9 S6a's lyric over tray 3's grid (`S6A_FOCUS`); F5's FIRST TRY! cut by the frame in both aspects (`HOOK_AFTER`); the reach's purple knuckles (`SKIN_KEEP`).
 - Still open: v2 (77.4) "Crafted by the best we had" over the dark left edge; the final rewind's lyric over mixed desk and paper; v2 tangle saturation; the TRIES digits are small in 16:9 wides (they read at 96.5; dim in the intro's opener, where the count is still 0).
