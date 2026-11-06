@@ -2,6 +2,9 @@ import { CardSection, INK, CLEAR, cardsEye, type Region, type Picture, type Ink 
 import { SEATS, SECTIONS, BOWL, AISLES, bowlPoint } from '../../../heroes/sd-stadium.ts';
 import { SHARED, D_BRIDGE } from '../copy.ts';
 import { seatLine } from './a-font.ts';
+import { markSplits } from './a-font.ts';
+import { layoutOf as aLayoutOf } from './a-pics.ts';
+import { layoutOf as bLayoutOf, standLine } from './b-pics.ts';
 
 /**
  * THE BRIDGE'S AND THE QUARTER'S CARD PICTURES (builder D), painted with B's stunt helpers (heroes/sd-cards.ts).
@@ -84,6 +87,20 @@ export const HALF_U = { l: (0.664 + 0.75) / 2, r: (0.75 + 0.836) / 2 };
 
 /** the colours of the two sides (the bridge's disagreements; neither is red: nobody is told to stop) */
 export const SIDE = { a: INK.orange, b: INK.violet };
+/** the words and arrows on each side's stock (sweep 8: white on orange was the film's hardest read, under one warm bank) */
+export const SIDE_WORD = { a: INK.black, b: INK.white };
+/** how much the bridge's lines favour bigger letters over one more aisle at a syllable (b-pics › standLine; the distance and the dark need size) */
+const BRIDGE_LETTER_SIZE = 7;
+/** 16:9's split pictures, one line of a band: the stunt designer's line (a-pics › bandWords, letters): every letter's box
+ *  on cards only, the aisles in the word gaps (sweep 8: words stretched over a run of sections let aisles through them) */
+function lettered(p: Picture, cards: CardSection, R: Region, band: number, str: string, ink: Ink, id: string) {
+  const L = aLayoutOf(cards, R);
+  const y0 = L.band[band][0] / L.aspect + 1;
+  const y1 = L.band[band][1] / L.aspect - 1;
+  const x0 = L.bx[band][0] + 2;
+  const x1 = L.bx[band][1] - 2;
+  if (!standLine(p, bLayoutOf(cards.regionMap(R), false), band as 0 | 1 | 2, markSplits(str, D_BRIDGE.splits), { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, BRIDGE_LETTER_SIZE)) bandWords(p, cards, R, band, str, ink, id);
+}
 
 /** a picture's rows (cells, y down) holding a band's seats */
 export function bandRows(cards: CardSection, R: Region, band: number): [number, number] {
@@ -299,8 +316,9 @@ export function jobsPictures(cards: CardSection, V: WestRegions = westRegions(fa
     const p = cards.picture(R).fill(ground);
     if (!V.portrait) {
       const [l1, l2] = halves(str);
-      bandWords(p, cards, R, 2, l1, INK.white, `bridge/jobs-${mood}-1`);
-      bandWords(p, cards, R, 1, l2, INK.white, `bridge/jobs-${mood}-2`);
+      const ink = ground === SIDE.a ? SIDE_WORD.a : SIDE_WORD.b;
+      lettered(p, cards, R, 2, l1, ink, `bridge/jobs-${mood}-1`);
+      lettered(p, cards, R, 1, l2, ink, `bridge/jobs-${mood}-2`);
     }
     // the worker and the robot, each in a section of the front band (the worker on the left, facing the robot); a
     // half with one whole section of it (9:16's slice) shares that section between them
@@ -331,8 +349,8 @@ export function bickerPictures(cards: CardSection, V: WestRegions = westRegions(
   return sides.map(([R, words, ground, dir], k) => {
     const p = cards.picture(R).fill(ground);
     if (!V.portrait) {
-      bandWords(p, cards, R, 2, words[0], INK.white, `bridge/bicker-${k}-1`);
-      bandWords(p, cards, R, 1, words[1], INK.white, `bridge/bicker-${k}-2`);
+      lettered(p, cards, R, 2, words[0], ground === SIDE.a ? SIDE_WORD.a : SIDE_WORD.b, `bridge/bicker-${k}-1`);
+      lettered(p, cards, R, 1, words[1], ground === SIDE.a ? SIDE_WORD.a : SIDE_WORD.b, `bridge/bicker-${k}-2`);
     }
     // the arrow across the front band, its head at the seam
     const b = bandBox(cards, R, 0);
@@ -354,7 +372,7 @@ export function bickerPictures(cards: CardSection, V: WestRegions = westRegions(
       c.lineTo(neck, y1);
       c.closePath();
       c.fill();
-    }, INK.white);
+    }, ground === SIDE.a ? SIDE_WORD.a : SIDE_WORD.b);
     return p;
   }) as [Picture, Picture];
 }
@@ -362,7 +380,7 @@ export function bickerPictures(cards: CardSection, V: WestRegions = westRegions(
 export function bickerInks(cards: CardSection, V: WestRegions): [Uint8Array, Uint8Array] {
   const pics = bickerPictures(cards, V);
   const [l, r] = SHARED.disagree.bicker;
-  return [seatPicture(cards, V.WEST_L, pics[0], [[2, l[0]], [1, l[1]]]), seatPicture(cards, V.WEST_R, pics[1], [[2, r[0]], [1, r[1]]])];
+  return [seatPicture(cards, V.WEST_L, pics[0], [[2, l[0]], [1, l[1]]], SIDE_WORD.a), seatPicture(cards, V.WEST_R, pics[1], [[2, r[0]], [1, r[1]]], SIDE_WORD.b)];
 }
 
 /**
@@ -372,13 +390,13 @@ export function bickerInks(cards: CardSection, V: WestRegions): [Uint8Array, Uin
  * (a-font › seatLine, spaced round the aisles, as 9:16's thesis), over the pictures' grounds and figures. The trailing
  * commas are dropped (the lyric carries them).
  */
-function seatPicture(cards: CardSection, R: Region, p: Picture, lines: [number, string][]): Uint8Array {
+function seatPicture(cards: CardSection, R: Region, p: Picture, lines: [number, string][], ink: Ink = INK.white): Uint8Array {
   const inks = new Uint8Array(SEATS.count).fill(CLEAR);
   const m = cards.regionMap(R);
   for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
   for (const [band, str] of lines) {
     const seats = Array.from(m.idx).filter((x) => SEATS.band[x] === band);
-    const w = seatLine(seats, str.replace(/[,.]$/, ''), INK.white, { rowOf: (x) => Math.round(SEATS.v[x] * 84), uOf: (x) => SEATS.u[x], secOf: (x) => SEATS.sec[x] });
+    const w = seatLine(seats, str.replace(/[,.]$/, ''), ink, { rowOf: (x) => Math.round(SEATS.v[x] * 84), uOf: (x) => SEATS.u[x], secOf: (x) => SEATS.sec[x] });
     for (const [seat, k] of w) inks[seat] = k;
   }
   return inks;
@@ -387,7 +405,7 @@ function seatPicture(cards: CardSection, R: Region, p: Picture, lines: [number, 
 export function jobsInks(cards: CardSection, V: WestRegions): [Uint8Array, Uint8Array] {
   const pics = jobsPictures(cards, V);
   const [l, r] = SHARED.disagree.jobs.map((s) => halves(s));
-  return [seatPicture(cards, V.WEST_L, pics[0], [[2, l[0]], [1, l[1]]]), seatPicture(cards, V.WEST_R, pics[1], [[2, r[0]], [1, r[1]]])];
+  return [seatPicture(cards, V.WEST_L, pics[0], [[2, l[0]], [1, l[1]]], SIDE_WORD.a), seatPicture(cards, V.WEST_R, pics[1], [[2, r[0]], [1, r[1]]], SIDE_WORD.b)];
 }
 /** the robot war's lower line split at the comma that ends its first clause: "ROBOTS, NOT PEOPLE," / "ON THE FRONT LINE" */
 function robotLines(): [string, string, string] {
@@ -399,7 +417,7 @@ function robotLines(): [string, string, string] {
 /** 9:16's robot tiers: [upper, lower] seat inks (V's WEST_TOP / WEST_BOT) */
 export function robotsInks(cards: CardSection, V: WestRegions): [Uint8Array, Uint8Array] {
   const [a, b1, b2] = robotLines();
-  return [seatPicture(cards, V.WEST_TOP, cards.picture(V.WEST_TOP).fill(SIDE.b), [[2, a]]), seatPicture(cards, V.WEST_BOT, cards.picture(V.WEST_BOT).fill(SIDE.a), [[1, b1], [0, b2]])];
+  return [seatPicture(cards, V.WEST_TOP, cards.picture(V.WEST_TOP).fill(SIDE.b), [[2, a]], SIDE_WORD.b), seatPicture(cards, V.WEST_BOT, cards.picture(V.WEST_BOT).fill(SIDE.a), [[1, b1], [0, b2]], SIDE_WORD.a)];
 }
 
 /** the robot-war pictures (16:9): [upper tier, lower tier] */
@@ -407,10 +425,10 @@ export function robotsPictures(cards: CardSection): [Picture, Picture] {
   const { WEST_TOP, WEST_BOT } = westRegions(false);
   const [a, b1, b2] = robotLines();
   const top = cards.picture(WEST_TOP).fill(SIDE.b);
-  bandWords(top, cards, WEST_TOP, 2, a, INK.white, 'bridge/robots-top');
+  lettered(top, cards, WEST_TOP, 2, a, SIDE_WORD.b, 'bridge/robots-top');
   const bot = cards.picture(WEST_BOT).fill(SIDE.a);
-  bandWords(bot, cards, WEST_BOT, 1, b1, INK.white, 'bridge/robots-bot-1');
-  bandWords(bot, cards, WEST_BOT, 0, b2, INK.white, 'bridge/robots-bot-2');
+  lettered(bot, cards, WEST_BOT, 1, b1, SIDE_WORD.a, 'bridge/robots-bot-1');
+  lettered(bot, cards, WEST_BOT, 0, b2, SIDE_WORD.a, 'bridge/robots-bot-2');
   return [top, bot];
 }
 

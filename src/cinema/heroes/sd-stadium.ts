@@ -496,7 +496,7 @@ const GROUND_FRAG = /* glsl */ `
     // the plaza: paving catches the spill, warm near the wall, with the concourse lamps' scallops
     float spill = exp(-max(r - 205.0, 0.0) / 42.0) * smoothstep(150.0, 200.0, r);
     float pave = 0.75 + 0.25 * vnoise(vec3(p * 0.5, 3.0));
-    col += vec3(1.0, 0.72, 0.46) * 0.032 * spill * pave * uCity;
+    col += vec3(1.0, 0.86, 0.72) * 0.012 * spill * pave * uCity;
     // car parks: a lamp grid 22 × 30 m in four lots on the ends and sides, each lamp a pool on the tarmac and a bright head
     vec2 lp2 = p / vec2(22.0, 30.0); vec2 lf2 = (fract(lp2) - 0.5) * vec2(22.0, 30.0);
     float lot = smoothstep(235.0, 245.0, r) * (1.0 - smoothstep(330.0, 340.0, r)) * step(0.28, abs(sin(atan(p.y, p.x) * 2.0 + 0.5)));

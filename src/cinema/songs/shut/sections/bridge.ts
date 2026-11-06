@@ -58,7 +58,9 @@ const BICKER_REPLY = 0.42;
  */
 const ANY_P = { u: 0.256, v: 0.2, lift: 1.4, push: [0.5, 1] as [number, number] };
 /** the robot-war wide drifts round the upper tier of the south-east stand (u from, to) as the split turns */
-const ROBOT_CAM = { u0: 0.372, u1: 0.35 };
+const ROBOT_CAM = { u0: 0.33, u1: 0.312, fov: 27 };
+/** the aerial's rise over the shot (m): the bowl stays big enough to read WE'D RATHER LIVE (sweep 8: at +140 it shrank to half the frame on a brown disc) */
+const AERIAL_RISE = 70;
 /** the board shot starts this long after "live" (s) */
 const BOARD_LAG = 0.78;
 /** the board's caption lands this long after the board shot starts */
@@ -111,7 +113,7 @@ const CARD_SHOTS = new Set<ShotId>(['J', 'S', 'R', 'A', 'M']);
  * penumbra (0..1 of the cone), `up` s to come up (eased: a lamp's shutter, not a strike), `out` s to go, the colours
  * near white (the stunt's own orange and violet read true under either)
  */
-const POOLS = { irr: 0.75, size: 1.25, soft: 0.5, up: 0.6, out: 0.5, warm: '#FFD8B0', cool: '#D6E2FF' };
+const POOLS = { irr: 1.0, size: 1.25, soft: 0.5, up: 0.6, out: 0.5, warm: '#FFD8B0', cool: '#D6E2FF' };
 /** the marching shot's air (all the banks on again): the bowl's haze and the beams up, so the floods read as light */
 const MARCH_AIR = { haze: 1.35, beams: 1.6 };
 /** the marching shot: the camera stands in this row of band 0 at the seam aisle, looking across at the east stand */
@@ -351,7 +353,7 @@ const section: CinemaSection = {
           cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
           break;
         }
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: 30, from: { u: ROBOT_CAM.u0 + (ROBOT_CAM.u1 - ROBOT_CAM.u0) * smooth(u), v: 0.95, lift: 6 } });
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: ROBOT_CAM.fov, from: { u: ROBOT_CAM.u0 + (ROBOT_CAM.u1 - ROBOT_CAM.u0) * smooth(u), v: 0.95, lift: 6 } });
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
       }
@@ -370,7 +372,7 @@ const section: CinemaSection = {
         break;
       }
       case 'W': {
-        const h = 200 + smooth(u) * 140;
+        const h = 200 + smooth(u) * AERIAL_RISE;
         const v = VIEWS.aerial({ portrait, height: h, tilt: 50, yaw: 270 });
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         exposure = EXPOSURE.aerial;

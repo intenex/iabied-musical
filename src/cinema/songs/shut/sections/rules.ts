@@ -76,7 +76,7 @@ const NORTH_LYRIC = { land: 0.94, port: 0.86 };
  *  R4 → R5 cuts; now the section holds one place in 9:16 from "Put" to "that.") */
 const MONEY_LYRIC = { land: 'high' as const, port: 0.86 };
 /** board cues: after their words (s) */
-const CUE = { eight: 0.12, why: 0.08 };
+const CUE = { counted: 0.1, eight: 0.12, why: 0.08 };
 
 // ---------------------------------------------------------------- state
 let T: RulesTimes;
@@ -230,6 +230,7 @@ const section: CinemaSection = {
     B.set('nameL', SHARED.count.watched).set('nameR', SHARED.count.unwatched);
     B.count((t) => unwatchedAt(t, CT), T.start, T.end, 'numR');
     B.count((t) => SHARED.count.steps[0] - unwatchedAt(t, CT), T.start, T.end, 'numL');
+    B.drop('line1', C_RULES.counted, T.count + CUE.counted);
     B.drop('line2', C_RULES.eight, T.chips2 + CUE.eight);
     B.drop('line1', C_RULES.whyLow, T.flat + CUE.why);
   },

@@ -80,7 +80,7 @@ export const AIR = { min: 1.2, max: 7.5, beats: 8 };
  *  patches on the stands, so a whisper of beams and dry concrete */
 const AERIAL_AIR = { beams: 0.2, wet: 0.08 };
 /** E9: the banks trained on the Earth, the white stands falling off round it */
-const BREATHE_POOL = { y: 0, inner: 0.55, outer: 1.7, floor: 0.3 };
+const BREATHE_POOL = { y: 0, inner: 0.42, outer: 1.3, floor: 0.1 };
 /** the night round the globe on the field: the share of marchers who are stars, the share of those who change, and how often (s) */
 export const SPACE = { stars: 0.045, twinkle: 0.15, twinkleS: 0.9 };
 /** the grade: a cappella (cool, dim) and with the band (hot) */

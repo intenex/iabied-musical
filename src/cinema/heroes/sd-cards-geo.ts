@@ -39,6 +39,8 @@ export const P = {
   handR: 11,
   legs: 12,
   neck: 13,
+  /** near fans' eyes, brows and mouth */
+  face: 29,
   // variants (a seat shows some of them, by hash)
   hairLong: 20,
   beanie: 21,
@@ -253,6 +255,22 @@ export function nearGeometry() {
   head.scale(0.88, 1.08, 0.99);
   head.translate(0, 0.8, 0.008);
   parts.push(tag(head, P.head));
+  // a plain face, for the rows that look back at a lens in front of them (sweep 8: the near fans had none, and the quarter's
+  // POV showed rows of blank ovals): two dark eyes, brows and a mouth, each resting on the head's surface
+  for (const s of [-1, 1]) {
+    const eye = new THREE.SphereGeometry(0.0088, 10, 8);
+    eye.scale(0.95, 1.2, 0.5);
+    eye.translate(s * 0.033, 0.812, 0.0945);
+    parts.push(tag(eye, P.face));
+    const brow = new THREE.CapsuleGeometry(0.0031, 0.024, 2, 6);
+    brow.rotateZ(Math.PI / 2 + s * 0.1);
+    brow.translate(s * 0.034, 0.841, 0.0885);
+    parts.push(tag(brow, P.face));
+  }
+  const mouth = new THREE.CapsuleGeometry(0.003, 0.026, 2, 6);
+  mouth.rotateZ(Math.PI / 2);
+  mouth.translate(0, 0.752, 0.0925);
+  parts.push(tag(mouth, P.face));
   // short hair: a cap over the crown and the back of the head
   const hair = new THREE.SphereGeometry(0.103, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.58);
   hair.scale(0.92, 1.08, 1.02);

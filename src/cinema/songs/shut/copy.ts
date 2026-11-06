@@ -454,6 +454,8 @@ export const C_RULES = {
   /** R2 the garage on the north end: its painted sign over the door, the shelf of chips; a bracket under the first
    *  eight, FINE; the board on "chips" */
   garage: 'YOUR GARAGE',
+  /** R2 the board on "count": what the lyric's rule comes to */
+  counted: 'EVERY RACK COUNTED',
   fine: SHARED.rules.fine,
   eight: SHARED.rules.eight,
   /** R3 the silence: the north end flips the verdict, then the board says why the line is low */
@@ -506,6 +508,8 @@ export const D_PEOPLE = {
  * band 0, each on its own side's colour.
  */
 export const D_BRIDGE = {
+  /** where an aisle may part a word on the split pictures (syllables; elsewhere it costs more: a-font › markSplits) */
+  splits: ['ROB|OTS', 'PEO|PLE', 'KIL|LER', 'RICH|ER', 'TA|KES', 'MA|KES', 'YOU|’RE', 'WR|ONG', 'FRO|NT'],
   pizza: { q: 'PINEAPPLE ON PIZZA?', yes: 'YES', no: 'NO' },
 };
 
