@@ -690,21 +690,24 @@ export function pagePic(cards: CardSection, R: Region, s: PageState, words: { re
     if (words) apText(p, words.recipe, tx0, t3 * 0.12, tx1 - tx0, t3 * 0.66, INK.black, `${id}/title`, { block: true });
     ap(p, INK.black, (c) => c.fillRect(px0 + 4, t3 * 0.86, px1 - px0 - 8, 1.4));
     // two columns of type, typed in row by row (the middle and bottom thirds); a figure of boxes and arrows
-    const rows = 10;
+    const rows = words ? 10 : 5;
     const colW = (px1 - px0 - 14) / 2;
     const shown = Math.floor(s.typed * rows * 2 + 1e-6);
-    const rowY = (r: number) => t3 + 3 + r * ((2 * t3 - 6) / rows);
+    // 9:16 letters A SMARTER AI on the middle band's seats (words null), so the type keeps to the bottom band (sweep 8: the
+    // rows ran straight through the lettering)
+    const typeTop = words ? t3 : 2 * t3;
+    const rowY = (r: number) => typeTop + 3 + r * ((H - typeTop - 6) / rows);
     ap(p, INK.black, (c) => {
       for (let k = 0; k < shown; k++) {
         const col = k >= rows ? 1 : 0;
         const r = k % rows;
-        if (col === 1 && r >= 1 && r < 4) continue; // the figure's space
+        if (words && col === 1 && r >= 1 && r < 4) continue; // the figure's space
         const x = px0 + 5 + col * (colW + 4);
         const len = r === rows - 1 ? colW * 0.5 : colW * (0.8 + (0.2 * ((k * 7) % 5)) / 4);
         c.fillRect(x, rowY(r), len, 1.8);
       }
     });
-    if (shown > rows + 2) {
+    if (shown > rows + 2 && words) {
       const fx = px0 + 9 + colW,
         fy = rowY(1) - 1;
       ap(p, INK.chip, (c) => {
