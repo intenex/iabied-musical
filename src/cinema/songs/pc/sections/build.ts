@@ -762,6 +762,8 @@ const section: CinemaSection = {
     } as RoomState;
     st.set.update(t, rs);
     poseHand(st, T, t, sh.s === 'S8');
+    // the fold-out is only drawn in its own shot: anywhere else it lay on the desk as a blank black sheet (S8: right of the e-stop, under the arm)
+    st.page.visible = sh.s === 'S11';
 
     // ---- the core
     // the hall (D4): the core cools to a burning orange from the cut (HALL_COOL)
@@ -1404,6 +1406,8 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
         { box: 'guard-front', parts: ['index.2', 'middle.2', 'index.1', 'middle.1'], depth: 0.0015 },
         { box: 'cap', parts: ['palm'], depth: 0.002 },
         { box: 'cap-dome', parts: ['palm'], depth: 0.002 },
+        // the thumb's pad comes down round the dome's near side and rests on its rim (skin gives)
+        { box: 'cap', parts: ['thumb.1', 'thumb.2'], depth: 0.0015 },
       ],
     },
   );

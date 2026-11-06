@@ -185,6 +185,8 @@ const ARM_FOLLOW = 0.55;
 const HOOK_FROM = 0.5;
 /** S7a: the hand's own fill (so skin reads as skin under the amber lamps): colour, level, offset from the knob */
 const FILL_A = { colour: 0xdfe6ff, level: 0.025, at: V(0.0, 0.3, 0.2) };
+/** S7b: the same on the OFF lever (the amber lamps turned the skin a saturated orange-red; offset from the lever's pivot) */
+const FILL_B = { colour: 0xdfe6ff, level: 0.05, at: V(0.05, 0.42, 0.28) };
 /** S7b: the AI twin's glowing face as a soft area light (on the desk, the lever and the hand); it dies with the AI */
 const AI_GLOW = { colour: 0xa9bcff, level: 0.6, w: 0.78, h: 0.95 };
 /** …it comes down onto the handle from HOOK_ABOVE (m) over its last HOOK_SEAT s, then the fingers close */
@@ -434,6 +436,7 @@ function poseHand(st: St, t: number, sh: ShotId) {
   const back = V(-1, 0, 0).transformDirection(M);
   const arm = armB.clone().lerp(back, ARM_FOLLOW * offP).normalize();
   hand.pose(P, M, arm);
+  hand.fill(deskPt.clone().add(FILL_B.at), FILL_B.colour, FILL_B.level);
   st.handleObj.matrix.copy(L);
   st.handleObj.matrixWorldNeedsUpdate = true;
   const H = OFF_LEVER.handle;
