@@ -708,55 +708,75 @@ export function horse(p: Picture, L: Layout, o: HorseOpts) {
   // Muybridge's horse: a black silhouette on the white paper
   p.fill(INK.white);
   const [legs, rise] = GALLOP[((o.k % 4) + 4) % 4];
-  // head to tail is ≈1.55 S: a narrow picture gets a smaller horse, whole
+  // head to tail is ≈1.95 S: a narrow picture gets a smaller horse, whole
   const S = Math.min(span * 0.62, W * (narrow(p) ? 0.42 : 0.52));
   const cx = W * (narrow(p) ? 0.5 : 0.47);
   const by = ground - S * 0.62 - rise * S;
   const bw = S * 0.95;
   const bh = S * 0.34;
-  // the body, neck, head, tail and legs
+  // a drawn silhouette (sweep 8: an ellipse and strokes read as a camel): barrel, croup, the neck stretched out in the
+  // gallop, a head with its muzzle and ears, mane and tail streaming back; units are the body's length from its centre
+  const X = (u: number) => cx + bw * u;
+  const Y = (v: number) => by + bw * v;
+  const flap = o.k % 2 === 0 ? 1 : -1;
   ap(p, INK.black, (c) => {
+    const curve = (a: number, b_: number, c_: number, d: number, e: number, f: number) => c.bezierCurveTo(X(a), Y(b_), X(c_), Y(d), X(e), Y(f));
     c.beginPath();
-    c.ellipse(cx, by, bw / 2, bh / 2, 0, 0, Math.PI * 2);
+    c.moveTo(X(0.36), Y(-0.17)); // the withers
+    curve(0.18, -0.12, -0.1, -0.13, -0.33, -0.2); // the back to the croup
+    curve(-0.45, -0.22, -0.55, -0.14, -0.56, -0.03); // the rump
+    curve(-0.57, 0.06, -0.5, 0.14, -0.42, 0.14); // the buttock to the flank
+    curve(-0.2, 0.19, 0.1, 0.21, 0.33, 0.15); // the belly
+    curve(0.46, 0.12, 0.54, 0.03, 0.56, -0.06); // the chest
+    curve(0.62, -0.16, 0.7, -0.27, 0.78, -0.33); // the neck's underside to the throat
+    curve(0.85, -0.3, 0.94, -0.24, 1.02, -0.2); // the jaw
+    curve(1.07, -0.22, 1.08, -0.28, 1.04, -0.31); // the muzzle
+    curve(0.98, -0.38, 0.91, -0.46, 0.83, -0.52); // the face
+    c.lineTo(X(0.8), Y(-0.62)); // the ear
+    c.lineTo(X(0.75), Y(-0.52));
+    curve(0.62, -0.5, 0.48, -0.34, 0.36, -0.17); // the crest
+    c.closePath();
     c.fill();
-    // neck up and forward, the head down
-    c.lineWidth = bh * 0.55;
+    // the mane, streaming back off the crest
+    c.lineCap = 'round';
+    c.lineWidth = bw * 0.055;
+    for (const [u0, v0, u1, v1] of [[0.72, -0.48, 0.54, -0.56], [0.62, -0.4, 0.44, -0.47], [0.5, -0.29, 0.33, -0.36]]) {
+      c.beginPath();
+      c.moveTo(X(u0), Y(v0));
+      c.lineTo(X(u1), Y(v1 + 0.015 * flap));
+      c.stroke();
+    }
+    // the tail, thick at the dock and tapering out behind
     c.beginPath();
-    c.moveTo(cx + bw * 0.36, by - bh * 0.1);
-    c.lineTo(cx + bw * 0.58, by - bh * 0.95);
-    c.stroke();
-    c.lineWidth = bh * 0.34;
-    c.beginPath();
-    c.moveTo(cx + bw * 0.56, by - bh * 0.95);
-    c.lineTo(cx + bw * 0.8, by - bh * 0.55);
-    c.stroke();
-    // ears
-    c.lineWidth = bh * 0.1;
-    c.beginPath();
-    c.moveTo(cx + bw * 0.58, by - bh * 1.05);
-    c.lineTo(cx + bw * 0.55, by - bh * 1.3);
-    c.stroke();
-    // the tail streaming back
-    c.lineWidth = bh * 0.18;
-    c.beginPath();
-    c.moveTo(cx - bw * 0.48, by - bh * 0.15);
-    c.quadraticCurveTo(cx - bw * 0.7, by - bh * (0.3 + 0.2 * (o.k % 2)), cx - bw * 0.82, by + bh * 0.3);
-    c.stroke();
-    // legs: upper and lower segments with a knee bend
-    const hips = [cx + bw * 0.33, cx + bw * 0.28, cx - bw * 0.32, cx - bw * 0.37];
-    const L0 = S * 0.36;
+    c.moveTo(X(-0.53), Y(-0.15));
+    c.bezierCurveTo(X(-0.7), Y(-0.24), X(-0.86), Y(-0.16 - 0.05 * flap), X(-1.0), Y(-0.02 - 0.06 * flap));
+    c.bezierCurveTo(X(-0.86), Y(-0.04 - 0.03 * flap), X(-0.7), Y(-0.04), X(-0.55), Y(-0.03));
+    c.closePath();
+    c.fill();
+    // the legs: a strong forearm or gaskin, a thin cannon, a hoof, each with a bend at the knee or hock
+    const hips = [X(0.36), X(0.27), X(-0.34), X(-0.42)];
+    const L0 = bw * 0.38;
     legs.forEach((a, i) => {
       const x0 = hips[i];
-      const y0 = by + bh * 0.25;
+      const y0 = Y(0.09);
       const kx = x0 + Math.sin(a) * L0;
       const ky = y0 + Math.cos(a) * L0;
-      const b = a + (i < 2 ? -0.6 : 0.6) * Math.sign(a || 1) * 0.6;
-      c.lineWidth = bh * (i % 2 === 0 ? 0.2 : 0.16);
+      const q = a + (i < 2 ? -0.6 : 0.6) * Math.sign(a || 1) * 0.6;
+      const fx = kx + Math.sin(q) * L0 * 0.85;
+      const fy = ky + Math.cos(q) * L0 * 0.85;
+      c.lineWidth = bw * (i % 2 === 0 ? 0.12 : 0.1);
       c.beginPath();
       c.moveTo(x0, y0);
       c.lineTo(kx, ky);
-      c.lineTo(kx + Math.sin(b) * L0 * 0.85, ky + Math.cos(b) * L0 * 0.85);
       c.stroke();
+      c.lineWidth = bw * 0.065;
+      c.beginPath();
+      c.moveTo(kx, ky);
+      c.lineTo(fx, fy);
+      c.stroke();
+      c.beginPath();
+      c.arc(fx, fy, bw * 0.05, 0, Math.PI * 2);
+      c.fill();
     });
   });
   // the blanket: chip blue (the horse is the AI), its letters white
@@ -767,9 +787,8 @@ export function horse(p: Picture, L: Layout, o: HorseOpts) {
   // the reins: loose from the bit, flying back over the neck, nobody holding them
   ap(p, INK.red, (c) => {
     c.lineWidth = 1.3;
-    const bitX = cx + bw * 0.78;
-    const bitY = by - bh * 0.5;
-    const flap = o.k % 2 === 0 ? 1 : -1;
+    const bitX = X(0.98);
+    const bitY = Y(-0.27);
     c.beginPath();
     c.moveTo(bitX, bitY);
     c.bezierCurveTo(cx + bw * 0.4, by - bh * (1.6 + 0.3 * flap), cx + bw * 0.1, by - bh * (1.2 - 0.4 * flap), cx - bw * 0.05, by - bh * (1.9 + 0.3 * flap));
