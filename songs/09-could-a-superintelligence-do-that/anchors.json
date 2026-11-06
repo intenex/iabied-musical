@@ -1,8 +1,213 @@
 {
-  "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms of the vocal stem, cross-checked with the take's line stamps and the twin choruses. null keeps the model's time.",
-  "lines": [
-    { "section": "intro", "text": "Please welcome your hostess!", "words": [13.93, null, null, null], "why": "'Please' was interpolated at 14.41, half a second into the word. The announcer's new low voiced onset after the crowd noise is at 13.93; CTC's 'welcome' (14.59), 'your' (15.08) and 'hostess' (15.40) follow at a spoken pace" },
-    { "section": "ch2", "text": "Could a superintelligence do that?", "nth": 1, "words": [77.86, 78.1, 78.2, 79.38, null], "why": "onset-fit put 'Could' at 77.53, inside the backing '(Do that!)'. The first chorus sings the same line 0.66 s after '(Do' and 1.64 s before '(Ding'; here the new low band starts at 77.86 (the stamp says 77.87), the 'a' dip at 78.1 and the next band at 78.2. 'do' from the twin's offset (1.18 s after 'super'), just before the bright 'that' onset the model found at 79.51" },
-    { "section": "final", "text": "(Don't ask why!)", "words": [166.13, 167.55, 168.52], "why": "the template placed the twin's quick 'Don't-ask-why' at 166.39. The final chorus slows into a held ending: the voice comes back out of silence at 166.13, 'ask' brightens at 167.55 and 'why' steps up at 168.52 and is held to 170.6 (Whisper heard don't 165.8 / ask 167.5 / whyyy 168.4, with its usual +0.1 s bias)" }
-  ]
+ "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms of the vocal stem, cross-checked with the take's line stamps and the twin choruses. null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "Live from Studio Nine,",
+   "words": [
+    1.88,
+    null,
+    2.664,
+    null
+   ],
+   "why": "the voice comes up at 1.88 out of silence (tick 0.08 late); the /s/ of 'Studio' hisses from 2.72 (tick on the vowel)"
+  },
+  {
+   "section": "intro",
+   "text": "Please welcome your hostess!",
+   "words": [
+    13.93,
+    null,
+    null,
+    null
+   ],
+   "why": "'Please' was interpolated at 14.41, half a second into the word. The announcer's new low voiced onset after the crowd noise is at 13.93; CTC's 'welcome' (14.59), 'your' (15.08) and 'hostess' (15.40) follow at a spoken pace"
+  },
+  {
+   "section": "v1",
+   "text": "Pfft! Obviously not! A little light can't spill a code!",
+   "words": [
+    null,
+    43.441,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'Obviously' opens at 43.46; tick on the vowel's second pulse"
+  },
+  {
+   "section": "v2",
+   "text": "Can the mind inside still get a message out?",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    62.458
+   ],
+   "why": "'out?' rises at 62.47, on the note; tick 0.07 late"
+  },
+  {
+   "section": "v2",
+   "text": "Ooooh!",
+   "words": [
+    72.645
+   ],
+   "why": "the held note starts at 72.66, out of silence; the onset fit put it 0.2 s into the note"
+  },
+  {
+   "section": "ch2",
+   "text": "Could a superintelligence do that?",
+   "words": [
+    75.08,
+    75.36,
+    75.46,
+    76.66,
+    76.78
+   ],
+   "why": "ch2's repeats landed about 0.11 s late against ch1 and the final chorus (log-mel cross-correlation, 0.73): whole line"
+  },
+  {
+   "section": "ch2",
+   "text": "(Do that!)",
+   "words": [
+    77.1,
+    77.3
+   ],
+   "why": "template 0.13 s late (cross-correlation with ch1 and final, 0.79); the two blocks start at 77.12 and 77.31"
+  },
+  {
+   "section": "ch2",
+   "text": "Could a superintelligence do that?",
+   "nth": 1,
+   "words": [
+    77.74,
+    77.98,
+    78.08,
+    79.26,
+    79.39
+   ],
+   "why": "onset-fit put 'Could' at 77.53, inside the backing '(Do that!)'. The first chorus sings the same line 0.66 s after '(Do' and 1.64 s before '(Ding'; here the new low band starts at 77.86 (the stamp says 77.87), the 'a' dip at 78.1 and the next band at 78.2. 'do' from the twin's offset (1.18 s after 'super'), just before the bright 'that' onset the model found at 79.51; 0.12 s late against ch1 and the final chorus (cross-correlation 0.76): whole line"
+  },
+  {
+   "section": "ch2",
+   "text": "(Ding ding!)",
+   "words": [
+    79.77,
+    80.13
+   ],
+   "why": "template 0.10 s late (cross-correlation 0.79): blocks start at 79.78 and 80.14"
+  },
+  {
+   "section": "ch2",
+   "text": "If the laws of physics let it, and it's smart enough to try",
+   "words": [
+    80.46,
+    80.6,
+    80.76,
+    81.02,
+    81.1,
+    81.48,
+    81.68,
+    81.84,
+    82.0,
+    82.14,
+    82.4,
+    82.66,
+    82.78
+   ],
+   "why": "on the score grid (no evidence): ch1's line 8 word spacing, moved by the cross-correlation (ch2 is ch1 + 53.90)"
+  },
+  {
+   "section": "ch2",
+   "text": "Would it?",
+   "words": [
+    84.09,
+    84.35
+   ],
+   "why": "template 0.09 s late (cross-correlation 0.62); the voice starts at 84.05"
+  },
+  {
+   "section": "ch2",
+   "text": "(Don't ask why!)",
+   "words": [
+    84.75,
+    85.05,
+    85.31
+   ],
+   "why": "template 0.12 s late (cross-correlation 0.82)"
+  },
+  {
+   "section": "v3",
+   "text": "Ooooh!",
+   "words": [
+    104.298
+   ],
+   "why": "the held note starts at 104.33, out of silence; the onset fit put it 0.3 s into the note"
+  },
+  {
+   "section": "bonus",
+   "text": "The soil!",
+   "words": [
+    null,
+    112.9
+   ],
+   "why": "the /s/ hisses from 112.90; tick on the vowel, 0.1 s late"
+  },
+  {
+   "section": "bonus",
+   "text": "The sunlight!",
+   "words": [
+    null,
+    113.702
+   ],
+   "why": "the /s/ hisses from 113.73; tick at its end, 0.19 s late"
+  },
+  {
+   "section": "bonus",
+   "text": "It spins the air to wood, a factory run on sun!",
+   "words": [
+    null,
+    116.016,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    120.0
+   ],
+   "why": "the /s/ of 'spins' hisses from 116.02, the /s/ of 'sun!' from 120.00: both ticks 0.1 s late"
+  },
+  {
+   "section": "br2",
+   "text": "Nobel Prize!",
+   "words": [
+    141.254,
+    null
+   ],
+   "why": "the /n/ hums from 141.24; tick on the vowel"
+  },
+  {
+   "section": "final",
+   "text": "(Don't ask why!)",
+   "words": [
+    166.13,
+    167.55,
+    168.52
+   ],
+   "why": "the template placed the twin's quick 'Don't-ask-why' at 166.39. The final chorus slows into a held ending: the voice comes back out of silence at 166.13, 'ask' brightens at 167.55 and 'why' steps up at 168.52 and is held to 170.6 (Whisper heard don't 165.8 / ask 167.5 / whyyy 168.4, with its usual +0.1 s bias)"
+  }
+ ]
 }
