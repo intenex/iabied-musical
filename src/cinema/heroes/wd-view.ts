@@ -2003,9 +2003,10 @@ export class View {
         return x + hx < shore - K.shore;
       };
       const common = COMMON_UNIFORMS();
-      this.estate = new Estate(common, COMMON_FRAG_HEAD, free);
+      this.estate = new Estate(common, COMMON_UNIFORMS(), COMMON_FRAG_HEAD, free);
       reg('factory', this.estate.material);
-      this.group.add(this.estate.mesh);
+      reg('factory', this.estate.heatMaterial);
+      this.group.add(this.estate.mesh, this.estate.heatMesh);
       // from above a flat hall would show it has no roof: each gets a body behind its front
       this.halls.forEach((h, k) => {
         const body = this.estate.solidHall(7 + (k % 3), 3.2 + (k % 2) * 0.8, 1.3, 4);
@@ -2183,7 +2184,10 @@ export class View {
     this.sunMat.uniforms.uDim.value = p.sunDim;
     // hills: machines
     for (const h of this.hills) h.uniforms.uMachines.value = p.machines;
-    this.estate.update(p.estate ?? 0, p.estateLit ?? 0);
+    {
+      const sh = TOKAMAK.shimmer;
+      this.estate.update(p.estate ?? 0, p.estateLit ?? 0, ss((p.heat - sh.from) / (sh.to - sh.from)));
+    }
     for (const b of this.hallBodies) b.visible = (p.estate ?? 0) > 0;
     // ground
     this.ground.uniforms.uField.value = p.field;

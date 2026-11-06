@@ -30,6 +30,13 @@ export const ESTATE = {
   keep: { road: 1.5, shore: 2.2, hall: 1.2, pine: 1.6 },
 };
 
+/**
+ * THE HEAT over the sheds (from where the heat passes wd-view TOKAMAK.shimmer, as over the fusion plants: "heat's the only wall"): a sheaf of
+ * vermilion lines printed over one shed in `every` (by its place), `lift` above its roof, `lines` of them, `gap` apart, each `half` wide,
+ * tapered, waved. They sway a little (`sway`). Too thin to cut at a distance, they go (`minPx`).
+ */
+export const ESTATE_HEAT = { every: 3, lines: 3, lift: 0.3, gap: 0.27, half: 0.86, narrow: 0.72, amp: 0.06, waves: 2.2, width: 0.03, sway: 0.06, minPx: 0.5 };
+
 export const ESTATE_INK = {
   wall: '#B3AA98',
   wallFoot: '#8E8473',
@@ -44,6 +51,7 @@ export const ESTATE_INK = {
   yardShade: '#8F8674',
   key: '#26221D',
   far: '#A79F8E',
+  heat: '#C8452A',
 };
 
 /**
@@ -273,13 +281,16 @@ void main(){
     float fwy = fwidth(vLocal.y);
     float win = aaBox(vec2(cx, vLocal.y - ${(S.h * 0.5).toFixed(3)}), vec2(0.24, ${(S.h * 0.2).toFixed(3)}), vec2(fwx, fwy));
     win *= 1.0 - smoothstep(0.3, 0.8, fwx);
+    // the middle bay is the door, not a window
+    float notDoor = step(${(S.w / 10).toFixed(3)}, abs(vLocal.x));
+    win *= notDoor;
     // their stone sills
-    float sill = aaBox(vec2(cx, vLocal.y - ${(S.h * 0.27).toFixed(3)}), vec2(0.3, 0.012), vec2(fwx, fwy));
+    float sill = aaBox(vec2(cx, vLocal.y - ${(S.h * 0.27).toFixed(3)}), vec2(0.3, 0.012), vec2(fwx, fwy)) * notDoor;
     col = mix(col, uSide, sill * (1.0 - smoothstep(0.2, 0.5, fwx)) * 0.9);
     col = mix(col, mix(uWin, uLit, lit), win * 0.92);
-    // the shed's door, a darker block at the middle window's foot
-    float door = aaBox(vec2(vLocal.x, vLocal.y - 0.17), vec2(0.17, 0.17), vec2(fwidth(vLocal.x), fwy));
-    col = mix(col, uWin, door * 0.85 * (1.0 - smoothstep(0.3, 0.8, fwx)));
+    // the door
+    float door = aaBox(vec2(vLocal.x, vLocal.y - ${(S.h * 0.3).toFixed(3)}), vec2(0.17, ${(S.h * 0.3).toFixed(3)}), vec2(fwidth(vLocal.x), fwy));
+    col = mix(col, mix(uWin, uLit, lit * 0.7), door * 0.92 * (1.0 - smoothstep(0.3, 0.8, fwx)));
   } else if(face < 1.5){
     col = uSide;
   } else if(face < 2.5){
@@ -320,11 +331,93 @@ void main(){
 }`;
 }
 
+const HEAT_VERT = /* glsl */ `
+attribute vec3 aAt;
+attribute float aV;
+uniform float uFront, uTime, uTop;
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying vec4 vClip;
+varying vec2 vUv;
+varying float vWdAsp;
+varying float vV;
+void main(){
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  float k = clamp(uFront - aAt.z, 0.0, 1.0);
+  vec3 p = position;
+  float ph = aAt.x * 0.73 + aAt.y * 0.41;
+  p.x += sin(uTime * 0.7 + ph + p.y * 2.0) * ${ESTATE_HEAT.sway.toFixed(3)};
+  p.y += uTop;
+  vLocal = p;
+  if(k < 1.0) p = vec3(0.0, -50.0, 0.0);
+  vec4 w = modelMatrix * vec4(p.x + aAt.x, p.y, p.z + aAt.y, 1.0);
+  vWorld = w.xyz;
+  vUv = vec2(0.0);
+  vV = aV;
+  vec4 clip = projectionMatrix * viewMatrix * w;
+  vClip = clip;
+  gl_Position = clip;
+}`;
+
+function heatFrag(head: string) {
+  return /* glsl */ `
+uniform vec3 uLine;
+uniform float uHeatA;
+varying float vV;
+${head}
+void main(){
+  vec2 px = wdDesignPx(vClip);
+  float wu = fwidth(vWorld.x) + fwidth(vWorld.y) + 1e-5;
+  // how wide this line is on screen, in pixels
+  float wpx = ${ESTATE_HEAT.width.toFixed(3)} * 2.0 / wu;
+  float show = smoothstep(${ESTATE_HEAT.minPx.toFixed(2)} * 0.5, ${ESTATE_HEAT.minPx.toFixed(2)}, wpx);
+  float fw = fwidth(vV) * 1.2 + 1e-4;
+  float a = (1.0 - smoothstep(1.0 - fw, 1.0, abs(vV))) * show * uHeatA * (1.0 - uInkOver);
+  if(a < 0.004) discard;
+  vec3 paper = wdPaper(px);
+  float g = wdGrain(vWorld.xy * vec2(1.4, 0.8), 1.0, 0.0);
+  vec3 col = uLine * (0.94 + 0.06 * g + paper.x * 0.03);
+  gl_FragColor = vec4(wdToHDR(col), a);
+}`;
+}
+
+/** one sheaf of heat lines, in the plane z = 0, y from 0 up */
+function heatGeometry() {
+  const H = ESTATE_HEAT;
+  const pos: number[] = [];
+  const v: number[] = [];
+  const idx: number[] = [];
+  const N = 16;
+  for (let l = 0; l < H.lines; l++) {
+    const half = H.half * Math.pow(H.narrow, l);
+    const base = pos.length / 3;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const x = (u * 2 - 1) * half;
+      const y = H.lift + l * H.gap + Math.sin(u * Math.PI * 2 * H.waves + l * 1.7) * H.amp;
+      const w = H.width * Math.pow(Math.sin(u * Math.PI), 0.5);
+      pos.push(x, y + w, 0, x, y - w, 0);
+      v.push(1, -1);
+      if (i < N) {
+        const a = base + i * 2;
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aV', new THREE.Float32BufferAttribute(v, 1));
+  g.setIndex(idx);
+  return g;
+}
+
 export class Estate {
   readonly mesh: THREE.InstancedMesh;
   readonly material: THREE.ShaderMaterial;
+  readonly heatMesh: THREE.InstancedMesh;
+  readonly heatMaterial: THREE.ShaderMaterial;
   readonly cells: EstateCell[];
-  constructor(common: Record<string, THREE.IUniform>, head: string, free: Mask) {
+  constructor(common: Record<string, THREE.IUniform>, heatCommon: Record<string, THREE.IUniform>, head: string, free: Mask) {
     this.cells = estateCells(free);
     const I = ESTATE_INK;
     this.material = new THREE.ShaderMaterial({
@@ -364,6 +457,37 @@ export class Estate {
     g.setAttribute('aAt', new THREE.InstancedBufferAttribute(inst, 3));
     this.mesh = new THREE.InstancedMesh(g, this.material, this.cells.length);
     this.mesh.frustumCulled = false;
+    // the heat lines over one shed in `every`
+    const hot = this.cells.filter((c) => {
+      const h = Math.abs(Math.sin(c.x * 12.9898 + c.z * 78.233) * 43758.5453) % 1;
+      return h < 1 / ESTATE_HEAT.every;
+    });
+    const hg = heatGeometry();
+    const hi = new Float32Array(hot.length * 3);
+    hot.forEach((c, i) => {
+      hi[i * 3] = c.x;
+      hi[i * 3 + 1] = c.z;
+      hi[i * 3 + 2] = c.order;
+    });
+    hg.setAttribute('aAt', new THREE.InstancedBufferAttribute(hi, 3));
+    this.heatMaterial = new THREE.ShaderMaterial({
+      vertexShader: HEAT_VERT,
+      fragmentShader: heatFrag(head),
+      uniforms: {
+        ...heatCommon,
+        uFront: { value: 0 },
+        uTop: { value: ESTATE.shed.h + ESTATE.shed.tooth },
+        uHeatA: { value: 0 },
+        uLine: { value: disp(ESTATE_INK.heat) },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      extensions: { derivatives: true } as never,
+    });
+    this.heatMesh = new THREE.InstancedMesh(hg, this.heatMaterial, hot.length);
+    this.heatMesh.frustumCulled = false;
+    this.heatMesh.renderOrder = 2;
   }
   /** a solid body behind one of the works' flat halls, width w, height h, its teeth as the hall's: so a hall seen from above has a
    *  roof. Add it to the hall's group: its corner is the group's origin, the hall's front at z = 0. */
@@ -374,10 +498,13 @@ export class Estate {
     m.frustumCulled = false;
     return m;
   }
-  /** front: 0 = none; see GEN. lit: 0..1 machine light in the newest sheds (only while the estate is growing) */
-  update(front: number, lit = 0) {
+  /** front: 0 = none; see GEN. lit: 0..1 machine light in the newest sheds (only while the estate is growing). heat: 0..1 the heat lines printed */
+  update(front: number, lit = 0, heat = 0) {
     this.material.uniforms.uFront.value = front;
     this.material.uniforms.uLitAmt.value = lit;
     this.mesh.visible = front > 0;
+    this.heatMaterial.uniforms.uFront.value = front;
+    this.heatMaterial.uniforms.uHeatA.value = heat;
+    this.heatMesh.visible = front > 0 && heat > 0.002;
   }
 }
