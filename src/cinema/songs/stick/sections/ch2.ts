@@ -121,6 +121,9 @@ const HOW_FLAT: [number, number, number] = [0.8, 0.71, 0.57];
 /** D: the read-along's ground: the frame's foot darkens (kit-free, in hud()) so the small line reads on the lit squares;
  *  `from` where the shade starts (fraction of the height), `alpha` at the frame's foot */
 const D_SCRIM = { from: 0.76, alpha: 0.72 };
+/** the callouts' size (SAFE, FROM OFF THE BOARD; `E`: ALREADY AIMED HERE). Sweep 8: at 1.35 / 1.6 the small line under
+ *  each was 15-18 px at 1080, unreadable on a phone */
+const CALLOUT_K = { l: 2.0, p: 2.3, lE: 2.1, pE: 2.5 };
 /** C: FROM OFF THE BOARD sits in the black above the board (fractions of the frame; sweep 8: its small italic line was
  *  on the lit squares, 1.2:1) */
 const OFF_BOARD_AT = { l: 0.2, p: 0.1 };
@@ -480,7 +483,7 @@ const section: CinemaSection = {
     const c = cin.hud;
     const P = cin.portrait;
     const s = shotAt(t);
-    const k = P ? 1.6 : 1.35;
+    const k = P ? CALLOUT_K.p : CALLOUT_K.l;
     W.sticks.drawGlow(cin, t, stickSpecs(s));
     if (s === 'D') W.how.drawGlow(cin, t);
     const tag = (p: THREE.Vector3, lx: number, ly: number, L: { label: string; sub: string }, a: number, col: string) => {
@@ -494,7 +497,7 @@ const section: CinemaSection = {
     }
     if (s === 'D') lyricScrim(c, cin.W, cin.H, D_SCRIM.from, D_SCRIM.alpha);
     if (s === 'E') {
-      const kk = P ? 1.9 : 1.6;
+      const kk = P ? CALLOUT_K.pE : CALLOUT_K.lE;
       const lab = (p: THREE.Vector3, lx: number, ly: number, L: { label: string; sub: string }, a: number, col: string) => {
         const q = cin.project(p);
         if (q.visible) callout(c, q.x, q.y, 26, q.x + lx, q.y + ly, L.label, L.sub, a, col, kk);

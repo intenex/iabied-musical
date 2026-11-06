@@ -93,6 +93,9 @@ const E_CUT_LEAD = 0.1;
 const E_PUSH = 0.05;
 /** E5: the frost insert cuts in this long before "runs" */
 const INSERT_LEAD = 0.08;
+/** B: the read-along's place in 16:9, above the blueprint */
+const B_LYRIC_SKY = 0.12;
+const B_LYRIC_GONE = 0.35;
 /** E: SQUEEZE → HOT in 16:9, on the wall over the trough, whole in the frame (bench-local; sweep 8: at its 9:16 place, up
  *  over the pump, the top of the frame cut the words in half) */
 const SQUEEZE_TAG_L = new THREE.Vector3(0.1, 0.46, -0.05);
@@ -433,9 +436,14 @@ const section: CinemaSection = {
 
   samples: 10,
 
-  lyrics(ctx): LyricLook {
+  lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
-    return { ...VOICES, place: P ? 0.86 : 0.89 };
+    // B: the line goes above the blueprint in 16:9 (low, it lay across its ruled lines, the next line under it across more)
+    const S = ST.get(ctx);
+    // (and its line has gone before the next arrives, so the two don't stack up off the frame's top)
+    const goneBy = S ? S.T.blacksmith - B_LYRIC_GONE : undefined;
+    if (!P && S && shotAt(S.T, t) === 'B') return { ...VOICES, place: B_LYRIC_SKY, goneBy };
+    return { ...VOICES, place: P ? 0.86 : 0.89, goneBy };
   },
 };
 export default section;
