@@ -29,7 +29,7 @@ RAW = 'https://raw.githubusercontent.com/google/fonts/main/ofl/'
 FAMILIES = {
     'NotoSansJP': ('notosansjp', 'NotoSansJP[wght].ttf', [300, 500, 700, 900]),
     'NotoSerifJP': ('notoserifjp', 'NotoSerifJP[wght].ttf', [300, 700]),
-    'MPLUS1Code': ('mplus1code', 'MPLUS1Code[wght].ttf', [300, 500]),
+    'MPLUS1Code': ('mplus1code', 'MPLUS1Code[wght].ttf', []),
     'NotoSansSC': ('notosanssc', 'NotoSansSC[wght].ttf', [300, 500, 700, 900]),
     'NotoSerifSC': ('notoserifsc', 'NotoSerifSC[wght].ttf', [300, 700]),
 }

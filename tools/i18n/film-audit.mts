@@ -31,6 +31,8 @@ const step = Number(opt('--step', '0.5'));
 const base = opt('--base', 'http://127.0.0.1:5442');
 const aspects = opt('--aspects', 'landscape,portrait').split(',');
 const outRoot = opt('--out', join(root, 'out/i18n/audit'));
+/** seconds between contact-sheet frames, besides frames with new words */
+const SHEET_EVERY = 4;
 
 const lang = LANGS.find((l) => l.id === langId);
 const song = SONGS.find((s) => s.film?.score === videoId || s.id === videoId);
@@ -108,14 +110,17 @@ if (!flag('--no-scan')) {
     page.on('pageerror', (e) => errors.push(e.message));
     const seen: { t: number; jpg: Buffer }[] = [];
     let known = 0;
+    let lastGrab = -1e9;
     await page.evaluate('globalThis.__name = (f) => f');
     for (let t = 0; t < duration; t += step) {
       const n = await page.evaluate(async (tt) => {
         await window.__render(tt);
         return (window.__i18nLeft?.length ?? 0) + (window.__i18nDrawn?.() ?? 0);
       }, t);
-      if (!flag('--no-sheets') && n > known) {
+      // a frame where new words appear, and every few seconds (most words are printed on textures at load)
+      if (!flag('--no-sheets') && (n > known || t - lastGrab >= SHEET_EVERY)) {
         known = n;
+        lastGrab = t;
         const b64 = await page.evaluate(async () => window.__grab('image/jpeg', 0.85));
         seen.push({ t, jpg: Buffer.from(b64, 'base64') });
       }

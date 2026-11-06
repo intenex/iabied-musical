@@ -328,18 +328,16 @@ function drawSwap(raw: string): string {
 
 type Ctx = (CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) & { letterSpacing?: string };
 
-/** run a draw or a measure with wide tracking closed up, if the string is in a solid script */
-function spaced<R>(c: Ctx, s: string, fn: () => R): R {
-  const ls = c.letterSpacing;
+/**
+ * Wide tracking closes up on a solid script (and on the digits among it): applied where it's set, for the whole film.
+ * Not per string at draw time: Chrome's getter answers "" inside a save(), so a draw can't read what's set, and a
+ * measure and its draw would disagree (a word then outgrows the layer it was measured for).
+ */
+function mapSpacing(v: string): string {
   const k = lang?.film?.tracking ?? 1;
-  if (k === 1 || !ls || ls === '0px' || !hasCJK(s)) return fn();
-  const px = parseFloat(ls);
-  c.letterSpacing = `${px * k}px`;
-  try {
-    return fn();
-  } finally {
-    c.letterSpacing = ls;
-  }
+  if (k === 1) return v;
+  const m = /^(-?[\d.]+)(px|em|rem)$/.exec(v.trim());
+  return m ? `${Number(m[1]) * k}${m[2]}` : v;
 }
 
 const fontCache = new Map<string, string>();
@@ -399,14 +397,13 @@ function patchContext(P: typeof CanvasRenderingContext2D.prototype | typeof Offs
       const raw = String(text);
       seen(this, raw);
       const s = paused ? raw : drawSwap(raw);
-      return spaced(this, s, () => (maxWidth == null ? orig.call(this, s, x, y) : orig.call(this, s, x, y, maxWidth)));
+      return maxWidth == null ? orig.call(this, s, x, y) : orig.call(this, s, x, y, maxWidth);
     };
   proto.fillText = draw(fillO);
   proto.strokeText = draw(strokeO);
   proto.measureText = function (this: Ctx, text: string) {
     const raw = String(text);
-    const s = paused ? raw : drawSwap(raw);
-    return spaced(this, s, () => measureO.call(this, s));
+    return measureO.call(this, paused ? raw : drawSwap(raw));
   };
   const fd = Object.getOwnPropertyDescriptor(P, 'font')!;
   Object.defineProperty(P, 'font', {
@@ -419,6 +416,18 @@ function patchContext(P: typeof CanvasRenderingContext2D.prototype | typeof Offs
       fd.set!.call(this, mapFont(String(v)));
     },
   });
+  const sd = Object.getOwnPropertyDescriptor(P, 'letterSpacing');
+  if (sd?.set)
+    Object.defineProperty(P, 'letterSpacing', {
+      configurable: true,
+      enumerable: sd.enumerable,
+      get(this: Ctx) {
+        return sd.get!.call(this);
+      },
+      set(this: Ctx, v: string) {
+        sd.set!.call(this, paused ? v : mapSpacing(String(v)));
+      },
+    });
 }
 
 // ---------------------------------------------------------------- 3D text (kit/text3d.ts)

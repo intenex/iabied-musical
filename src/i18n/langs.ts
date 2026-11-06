@@ -39,12 +39,12 @@ export interface FilmFaces {
 const GF = 'https://fonts.googleapis.com/css2?display=swap&';
 /** the faces' folder: gitignored, served by every dev and release server, never shipped to the site */
 const FF = '/.cache/i18n-fonts/';
-/** a solid script's film faces from one sans, one serif and one mono */
-const filmFaces = (sans: [string, string], serif: [string, string], mono: [string, string, number[]]): FilmFaces => ({
+/** a solid script's film faces from one sans, one serif and, for 2D text, a mono (3D text's mono is the sans: it covers more) */
+const filmFaces = (sans: [string, string], serif: [string, string], mono?: [string, string]): FilmFaces => ({
   faces: [
     { family: sans[0], url: `${FF}${sans[1]}-VF.ttf`, weight: '100 900' },
     { family: serif[0], url: `${FF}${serif[1]}-VF.ttf`, weight: '200 900' },
-    ...(mono[0] !== sans[0] ? [{ family: mono[0], url: `${FF}${mono[1]}-VF.ttf`, weight: '100 700' }] : []),
+    ...(mono ? [{ family: mono[0], url: `${FF}${mono[1]}-VF.ttf`, weight: '100 700' }] : []),
   ],
   font3d: {
     display: `${FF}${sans[1]}-900.ttf`,
@@ -52,8 +52,8 @@ const filmFaces = (sans: [string, string], serif: [string, string], mono: [strin
     serif: `${FF}${serif[1]}-300.ttf`,
     serifBold: `${FF}${serif[1]}-700.ttf`,
     serifItalic: `${FF}${serif[1]}-300.ttf`,
-    mono: `${FF}${mono[1]}-${mono[2][0]}.ttf`,
-    monoMed: `${FF}${mono[1]}-${mono[2][1]}.ttf`,
+    mono: `${FF}${sans[1]}-300.ttf`,
+    monoMed: `${FF}${sans[1]}-500.ttf`,
     sans: `${FF}${sans[1]}-500.ttf`,
     sansBlack: `${FF}${sans[1]}-900.ttf`,
   },
@@ -74,7 +74,7 @@ export const LANGS: Lang[] = [
       'Inter Tight': '"Noto Sans JP", sans-serif',
     },
     upright: true,
-    film: filmFaces(['Noto Sans JP', 'NotoSansJP'], ['Noto Serif JP', 'NotoSerifJP'], ['M PLUS 1 Code', 'MPLUS1Code', [300, 500]]),
+    film: filmFaces(['Noto Sans JP', 'NotoSansJP'], ['Noto Serif JP', 'NotoSerifJP'], ['M PLUS 1 Code', 'MPLUS1Code']),
   },
   {
     id: 'zh-Hans',
@@ -88,7 +88,7 @@ export const LANGS: Lang[] = [
       'Inter Tight': '"Noto Sans SC", sans-serif',
     },
     upright: true,
-    film: filmFaces(['Noto Sans SC', 'NotoSansSC'], ['Noto Serif SC', 'NotoSerifSC'], ['Noto Sans SC', 'NotoSansSC', [300, 500]]),
+    film: filmFaces(['Noto Sans SC', 'NotoSansSC'], ['Noto Serif SC', 'NotoSerifSC']),
   },
 ];
 

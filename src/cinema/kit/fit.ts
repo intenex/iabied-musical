@@ -291,7 +291,7 @@ export function fillFitted(c: CanvasRenderingContext2D, text: string, box: FitBo
 
 /** the first source line outside this kit on the current stack (where a flagged text was drawn), for QA reports */
 function caller() {
-  const line = new Error().stack?.split('\n').find((l) => /\/src\/|\/assets\//.test(l) && !/kit\/(fit|audit3d)\.ts/.test(l));
+  const line = new Error().stack?.split('\n').find((l) => /\/src\/|\/assets\//.test(l) && !/kit\/(fit|audit3d|i18n)\.ts/.test(l));
   const m = line?.match(/\/(src\/[^?:)]+)(?:\?[^:)]*)?:(\d+)/);
   return m ? ` [${m[1]}:${m[2]}]` : '';
 }
