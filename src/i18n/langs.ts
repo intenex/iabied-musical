@@ -1,9 +1,10 @@
 /**
  * The languages the site can be seen in: the read-along lyrics (live, over a film's clean cut: src/i18n/overlay.ts),
  * the show's subtitles (public/show/subtitles/<id>/) and the interface (src/site/copy/lang/<id>/).
- * To add one: translate public/lyrics/<id>/*.json (public/lyrics/README.md), public/show/subtitles/<id>/*.json
- * (its README.md) and src/site/copy/lang/<id>/*.ts (src/site/copy/i18n.ts), then add an entry here; the site's
- * faces for its script go in src/site/i18n.css.
+ * To add one: docs/i18n-add-a-language.md. Translate public/lyrics/<id>/*.json (public/lyrics/README.md),
+ * public/show/subtitles/<id>/*.json (its README.md), src/site/copy/lang/<id>/*.ts (src/site/copy/i18n.ts) and
+ * public/i18n/films/<id>/*.json (the words on screen in the films), then add an entry here; the site's faces for its
+ * script go in src/site/i18n.css.
  * `families` are the fallback faces tried after each of the films' lyric fonts (kit/lyrics.ts LYRIC_SCRIPT),
  * loaded at runtime from Google Fonts (`css`) only when that language is picked: nothing is bundled.
  */

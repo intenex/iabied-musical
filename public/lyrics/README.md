@@ -1,5 +1,7 @@
 # Read-along lyrics in other languages
 
+A language's films are rendered with these same lines burned in (`?lang=<id>`, docs/i18n-add-a-language.md). What follows is the fallback path for a film not yet rendered in the language, and the format of the lines, which both paths share.
+
 The site can play any film **without** its burned-in English lyrics (a "clean" cut, rendered with
 `?lyrics=0`) and draw the read-along lyrics live on top, in any language, with the film's own lyric
 layer (`drawLyrics` in `src/cinema/kit/lyrics.ts`) and the exact look each shot gives its lines.

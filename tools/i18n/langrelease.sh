@@ -86,7 +86,7 @@ one() { # song
     if (cd $W && npx tsx tools/i18n/film-audit.mts --lang $LANG_ID --video $v --step $AUDIT_STEP --base $BASE --out $R/out/i18n/audit < /dev/null > $OUT/logs/$id-audit.log 2>&1); then
       touch $OUT/logs/$id.audit-ok; log "ok gate $id"
     elif [ "${GATE:-}" = warn ]; then log "gate $id failed, released anyway (GATE=warn): $(tail -1 $OUT/logs/$id-audit.log | cut -c1-120)"
-    else log "FAIL gate $id: $(tail -1 $OUT/logs/$id-audit.log | cut -c1-140)"; return 1; fi
+    else log "FAIL gate $id: $(tail -1 $OUT/logs/$id-audit.log | cut -c1-140)"; return 2; fi
   fi
   # 2. masters
   for wh in 1920x1080 1080x1920; do
@@ -129,9 +129,21 @@ one() { # song
   log "packaged $id"
 }
 
+# nobody is watching: a render or a pack that fails is tried again (a failed gate isn't: it would fail the same way)
+attempt() { # song
+  local a c
+  for a in 1 2 3; do
+    one $1; c=$?
+    [ $c = 0 ] && return 0
+    [ $c = 2 ] && return 2
+    [ $a = 3 ] || { log "retry $1 (attempt $((a + 1)) of 3)"; sleep 60; }
+  done
+  return 1
+}
+
 for id in "$@"; do
   while [ $(jobs -rp | wc -l) -ge $JOBS ]; do sleep 5; done
-  one $id < /dev/null &
+  attempt $id < /dev/null &
   sleep 15
 done
 wait
