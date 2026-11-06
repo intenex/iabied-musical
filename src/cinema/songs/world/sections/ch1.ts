@@ -14,13 +14,14 @@ import { WD } from '../palette.ts';
  * doubling every hour, or every day; the limit is shedding the heat). Words:
  * copy.ts B_CHORUS + SHARED.counters. Edit map: ../EDIT.md › B.
  *
- * Shots (one locked view; the hook's moves come from the kit):
+ * Shots (the locked view, and the valley from above for the estate; the hook's moves come from the kit):
  *  1  86.93 → "And"       the print changes on the strings: View 1.5 → 2 (the farms narrow, the factory
  *                         widens), the cartouche re-prints as No. 2 · FEWER FARMS
  *  2  "And the world goes on without you for a while"   the locked view, the swallows singing
- *  3  "Machines doubling every day"   the counters' inset prints on; ×2 / DAY climbs its staircase
- *  4  "Then doubling every hour"      ×2 / HOUR climbs the same steps as a cliff and hits HEAT LIMIT
- *                                     (end of "hour"); THE SAME DOUBLINGS, 24 TIMES FASTER. THE SAME WALL.
+ *  3  "Machines doubling every day"   a cut up over the valley: one shed; the block copies itself on every step of the counter
+ *                                     (ESTATE_SHOT, wd-estate); the counters' inset prints on; ×2 / DAY climbs its staircase
+ *  4  "Then doubling every hour"      the rest of the plain roofs over as ×2 / HOUR climbs the same steps as a cliff and hits
+ *                                     HEAT LIMIT (end of "hour"); THE SAME DOUBLINGS, 24 TIMES FASTER. THE SAME WALL.
  *  5  "The world doesn't end when you die"   the push to the birds (still singing)
  *  6  "But it doesn't last much longer anyway"   back to the locked view; ×2 / DAY hits the line on "longer"
  */

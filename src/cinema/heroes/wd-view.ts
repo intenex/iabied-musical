@@ -63,6 +63,7 @@ import {
  *   reactor   0..1    a reactor dome beside the factory (v2's "inelegance")
  *   fusion    0..1    fusion plants on the hills (v3's end)
  *   machines  0..1    machines tiling the hills (View 3)
+ *   estate    (front) the sheds on the plain (wd-estate): none in View 1, the plain in View 2, up to the wire from View 3
  *   androids  0..1    the android column on the road to the works' door (> 0: it walks; wd-folk COLUMN)
  *   humans    0..1    > 0: the people on the road (wd-folk PEOPLE: their schedule is their own, the last has gone by ch2)
  *   heat      0..1    the sky and sea bleaching toward white and ochre; printed heat shimmer (Views 3–4)

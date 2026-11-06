@@ -23,12 +23,12 @@ import { screenSpan } from '../video.ts';
  * v3 raised, the field down to a few plots. The swallows are still on the wire
  * and still singing: ch2 ends with all of them there (br empties the wire).
  *
- * Shots (one locked view; the moves are small and keyed to the hook):
+ * Shots (the locked view, and one long crane down from over the valley for the estate; keyed to the hook):
  *  1  156.76 → "And"     the print changes as the chorus lands: View 2.9 → 3 (the sky bleaches, the
  *                        machines spread), the cartouche re-prints as No. 3 · HEAT HAZE
  *  2  "And the world goes on without you for a while"   the locked view, the swallows singing
- *  3  "Machines doubling every day"   the counters' inset prints on, ×2 / DAY climbs; the machines spread
- *                        over the hills as it climbs (chorusView)
+ *  3  "Machines doubling every day"   a cut up over the valley (ESTATE_SHOT): the counters' inset prints on, ×2 / DAY climbs; the
+ *                        machines spread over the hills as it climbs (chorusView), the last fields go toward the wire
  *  4  "The world goes on without you, just a little while"
  *  5  "Then doubling every hour"   ×2 / HOUR races up and hits HEAT LIMIT on "hour" (faster than ch1, where
  *                        it hit at the end of the word); a printed heat shimmer kicks; DAYS OR HOURS: THE SAME WALL, AND THE WALL IS HEAT.
