@@ -23,6 +23,7 @@ import { findLine } from './br1-time.ts';
 import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
 import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCard, followerType, richCoinCard, POST, DOC, FOLLOWERS_AT } from './br2-cards.ts';
 import { voiceWords } from './talk.ts';
+import { lyricScrim } from './scrim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 
 /**
@@ -131,6 +132,8 @@ const COIN_GLOW = 0.55;
  *  thin black post. `scale` the coin's scale per aspect (the card is 1 m across at 1), `back` m behind him, `lift` its
  *  own light, `wide` how much broader the man is cut than the stock standee (a thin stick on the coin otherwise) */
 const RICH_COIN = { scale: { l: 0.34, p: 0.28 }, back: 0.03, lift: 0.5, wide: 1.45 };
+/** F: the fans fill the frame's foot: it darkens behind the read-along (kit-free, in hud()) */
+const FANS_SCRIM = { from: 0.68, alpha: 0.6 };
 /** D: the wallet's counter rolls from COUNT_LEAD s before "fifty" and lands on COUNT_LAND s after "thousand" starts, so
  *  $50,000 stands whole before the cut on "Official" (sweep 8: it landed on the cut itself) */
 const COUNT_LEAD = 0.2;
@@ -358,6 +361,10 @@ function mapWash(st: DiagramStage, k: number) {
   W.bodyLight.target.position.copy(mc.clone().add(V(F_LAMP.aim[0], F_LAMP.aim[1], F_LAMP.aim[2])));
   W.bodyLight.target.updateMatrixWorld();
 }
+
+/** the far boxed mind and its COMPUTER sign: not behind the post in 16:9's D, where the post's top edge and then the
+ *  frame's cut the sign in half (sweep 8), nor over F's fans (9:16: the frame's top cut it); the post is the AI there */
+const boxShown = (s: Shot, P: boolean, ft: number) => !(s === 'D' && !P) && !(s === 'F' && ft >= T.and - F_CUT_LEAD);
 
 /** run f with the document in its SETTLED pose (full size, lying back at DOC_TILT), whatever its pop is doing */
 function settledDoc<R>(f: () => R): R {
@@ -695,7 +702,10 @@ const section: CinemaSection = {
     const mc = MIND_AT.shipPos(1).add(V(0, 12.5 * MIND_AT.scale, 0));
     W.box.lines.set({ draw: 1, glow: 0.7 });
     const cp = camFor(ctx, s, t, sub.frameT).pos;
-    W.boxLabel.set({ pos: mc.clone().add(V(0, MIND_AT.half * BOX_PAD.y * 1.12, MIND_AT.half * BOX_PAD.z)), show: 1, face: cp });
+    const boxOn = boxShown(s, P, sub.frameT);
+    W.mind.group.visible = boxOn;
+    W.box.group.visible = boxOn;
+    W.boxLabel.set({ pos: mc.clone().add(V(0, MIND_AT.half * BOX_PAD.y * 1.12, MIND_AT.half * BOX_PAD.z)), show: boxOn ? 1 : 0, face: cp });
     const L = STAGE.lookout;
     W.lookout.pose({ ...FIGURE_POSES.point, t, pos: V(L.x, sandY(W.shore, L.x, L.z), L.z), face: 1, arm: [1.05, 0.15], head: 0.05, lift2: 0.1 });
     W.lookout.root.visible = s !== 'G';
@@ -877,10 +887,13 @@ const section: CinemaSection = {
   hud(ctx, t) {
     const cin = ctx.cin;
     const s = shotAt(t);
-    W.mind.drawGlow(cin, s === 'G' ? 0.6 : MIND_GLOW * 0.7);
-    W.box.lines.drawGlow(cin, 0.35);
+    if (boxShown(s, cin.portrait, t)) {
+      W.mind.drawGlow(cin, s === 'G' ? 0.6 : MIND_GLOW * 0.7);
+      W.box.lines.drawGlow(cin, 0.35);
+    }
     W.reach.drawGlow(cin, s === 'F' ? REACH.glow : 0);
     W.brain.drawGlow(cin, s === 'D' ? 0.8 : 0);
+    if (s === 'F' && t >= T.and - F_CUT_LEAD) lyricScrim(cin.hud, cin.W, cin.H, FANS_SCRIM.from, FANS_SCRIM.alpha);
     if (s === 'G') W.sticks.drawGlow(cin, t, [lineSpec()]);
   },
 
