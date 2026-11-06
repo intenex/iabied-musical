@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, hit, noise1, lerp } from '../../../kit/anim.ts';
 import { curveV3, type KeyV3 } from '../../../kit/motion.ts';
-import { VERSE, VOICES } from '../look.ts';
+import { VERSE } from '../look.ts';
 import { BR } from '../copy.ts';
 import { brTimes, type BrTimes } from './e-time.ts';
 import { BrWorld, SET } from './br-world.ts';
@@ -238,8 +238,8 @@ const section: CinemaSection = {
     const s = ST.get(ctx);
     const shot = s ? shotAt(s.T, t) : 'S1';
     const pl = LYRIC_PLACE[shot][ctx.cin.portrait ? 'p' : 'l'];
-    if (shot === 'S6') return { ...VOICES, place: pl, scale: ctx.cin.portrait ? 1.25 : 1.1 };
-    // on the slip (sweep 8: free light type went grey on the tangle's white branches and the robe)
+    // on the slip, the flood too (sweep 8: free light type went grey on the tangle's white branches and the robe, ink on
+    // the flood lost its words on the red)
     return { ...VERSE, place: pl, scale: ctx.cin.portrait ? 1.25 : 1.1 };
   },
 
