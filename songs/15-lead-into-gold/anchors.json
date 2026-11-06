@@ -2,6 +2,38 @@
  "note": "Word starts for words neither model placed, read off the vocal stem's voiced segments (RMS within 30 dB of the peak, songs/15-lead-into-gold/work/stems/*/vocals.wav). null keeps the model's time.",
  "lines": [
   {
+   "section": "v1",
+   "text": "Boil it down with sulfur and there's yellow in the glassy!",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    22.77,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 22.77"
+  },
+  {
+   "section": "ch1",
+   "text": "If I don't go, then someone will!",
+   "words": [
+    null,
+    46.04,
+    null,
+    null,
+    null,
+    47.48,
+    null
+   ],
+   "why": "'If' is the short block with its /f/ hiss and 'I' the long note from the dip at the stem's stripes; the tick was on the /d/ of don't, 0.2 s late (the same in all three choruses); the /s/ of 'someone' hisses from 47.48"
+  },
+  {
    "section": "ch1",
    "text": "Somebody worse, with half my skill!",
    "words": [
@@ -10,9 +42,9 @@
     null,
     null,
     null,
-    null
+    51.26
    ],
-   "why": "CTC put 'Somebody' at 49.22; the stem is silent (below -53 dB) until 49.05 and voiced from 49.07 (-28, then -24)."
+   "why": "CTC put 'Somebody' at 49.22; the stem is silent (below -53 dB) until 49.05 and voiced from 49.07 (-28, then -24).; the /sk/ hisses from 51.26"
   },
   {
    "section": "ch1",
@@ -27,9 +59,9 @@
     null,
     null,
     null,
-    null
+    57.85
    ],
-   "why": "CTC gave 'I' 40 ms (55.62) before 'have' (55.66); the stem's voiced segment 55.42-55.62 (-18 dB) after the -52 dB gap is the 'I'."
+   "why": "CTC gave 'I' 40 ms (55.62) before 'have' (55.66); the stem's voiced segment 55.42-55.62 (-18 dB) after the -52 dB gap is the 'I'.; the /st/ hisses from 57.85"
   },
   {
    "section": "death1",
@@ -46,6 +78,64 @@
    "nth": 0
   },
   {
+   "section": "v2",
+   "text": "Why are you so sure I'll fail? Name the reason that says I can't!",
+   "words": [
+    null,
+    null,
+    null,
+    85.14,
+    85.4,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ and /sh/ hiss from here"
+  },
+  {
+   "section": "v2",
+   "text": "Why are you so sure you won't? You can't name the one that says you can!",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    91.91,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 91.91"
+  },
+  {
+   "section": "ch2",
+   "text": "If I don't go, then someone will!",
+   "words": [
+    null,
+    97.57,
+    null,
+    null,
+    null,
+    99.04,
+    null
+   ],
+   "why": "'If' is the short block with its /f/ hiss and 'I' the long note from the dip at the stem's stripes; the tick was on the /d/ of don't, 0.2 s late (the same in all three choruses); the /s/ of 'someone' hisses from 99.04"
+  },
+  {
    "section": "ch2",
    "text": "Somebody worse, with half my skill!",
    "words": [
@@ -54,16 +144,16 @@
     null,
     null,
     null,
-    null
+    102.83
    ],
-   "why": "CTC put 'Somebody' at 100.78; the stem is silent (-53 dB) until 100.60 and voiced from 100.63 (-29, then -25); the same line in ch1 starts at its onset the same way."
+   "why": "CTC put 'Somebody' at 100.78; the stem is silent (-53 dB) until 100.60 and voiced from 100.63 (-29, then -25); the same line in ch1 starts at its onset the same way.; the /sk/ hisses from 102.83"
   },
   {
    "section": "ch2",
    "text": "With the gold we'll feed the hungry, we'll cure every ill",
    "words": [
-    103.72,
-    103.82,
+    103.6,
+    103.78,
     null,
     null,
     null,
@@ -74,7 +164,7 @@
     null,
     null
    ],
-   "why": "CTC put 'With' at 103.34, on the decay of 'skill!' (which ends 103.30); the stem is quiet (-38 to -54 dB) from 103.34 to 103.74 and the voice returns at 103.74-103.79. 'gold' (CTC 103.90) is kept, so 'With the' share 103.72-103.90 (ch1 and the final sing 'With the' in 0.2-0.3 s)."
+   "why": "CTC put 'With' at 103.34, on the decay of 'skill!' (which ends 103.30); the stem is quiet (-38 to -54 dB) from 103.34 to 103.74 and the voice returns at 103.74-103.79. 'gold' (CTC 103.90) is kept, so 'With the' share 103.72-103.90 (ch1 and the final sing 'With the' in 0.2-0.3 s).; 0.12 s late against ch1 and the final (cross-correlation 0.82: ch2 = ch1 + 51.56 for the rest of the line)"
   },
   {
    "section": "ch2",
@@ -89,9 +179,9 @@
     null,
     null,
     null,
-    null
+    109.44
    ],
-   "why": "CTC put 'I' at 107.14; the gap after 'ill' is -38 to -41 dB until 106.94 and the voice returns at 106.97 (-20), as in ch1."
+   "why": "CTC put 'I' at 107.14; the gap after 'ill' is -38 to -41 dB until 106.94 and the voice returns at 106.97 (-20), as in ch1.; the /st/ hisses from 109.44"
   },
   {
    "section": "death2",
@@ -134,6 +224,82 @@
    ],
    "why": "CTC put 'There' at 119.74, on the end of 'hope' (the stem is below -65 dB from 119.74 to 120.24); the voice starts at 120.31 (-50, then -22 at 120.34), just before 'is' (CTC 120.58).",
    "nth": 2
+  },
+  {
+   "section": "rocket",
+   "text": "Only crazy people say it's more!",
+   "words": [
+    null,
+    null,
+    null,
+    166.25,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 166.25"
+  },
+  {
+   "section": "final",
+   "text": "If I don't go, then someone will!",
+   "words": [
+    null,
+    174.35,
+    null,
+    null,
+    null,
+    175.86,
+    null
+   ],
+   "why": "'If' is the short block with its /f/ hiss and 'I' the long note from the dip at the stem's stripes; the tick was on the /d/ of don't, 0.2 s late (the same in all three choruses); the /s/ of 'someone' hisses from 175.86"
+  },
+  {
+   "section": "final",
+   "text": "Somebody worse, with half my skill!",
+   "words": [
+    180.7,
+    null,
+    null,
+    null,
+    null,
+    182.89
+   ],
+   "why": "'Somebody' 0.13 s late against its twins (cross-correlation 0.72; the rest of the line is ch2 + 80.07); the /sk/ hisses from 182.89"
+  },
+  {
+   "section": "outro",
+   "text": "Lead can turn to gold, with atom smashers, at a cost far more than it's worth",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    201.14,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sm/ hisses from 201.14"
+  },
+  {
+   "section": "outro",
+   "text": "You didn't fail from one mistake",
+   "words": [
+    null,
+    null,
+    207.01,
+    null,
+    null,
+    null
+   ],
+   "why": "the /f/ hisses from 207.01, 0.17 s before the tick"
   },
   {
    "section": "outro",
