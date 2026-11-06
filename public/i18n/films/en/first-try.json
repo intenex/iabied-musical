@@ -799,36 +799,6 @@
    }
   },
   {
-   "s": "${n}M",
-   "copy": "SHARED.probes.observer.cost",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    },
-    {
-     "section": "ch2",
-     "t": -1
-    },
-    {
-     "section": "final",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 206,
-    "h": 62,
-    "maxSize": 96,
-    "minSize": 8
-   },
-   "room": {
-    "em": 3,
-    "chars": 3
-   }
-  },
-  {
    "s": "PROBABLE CAUSE: A SLOW FUEL LEAK, THEN A RUPTURE",
    "copy": "SHARED.probes.observer.cause",
    "drawn": true,
@@ -907,36 +877,6 @@
     "maxSize": 40.800000000000004,
     "minSize": 12,
     "maxLines": 3
-   }
-  },
-  {
-   "s": "${n}M ({n} $)",
-   "copy": "SHARED.probes.viking.cost",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    },
-    {
-     "section": "ch2",
-     "t": -1
-    },
-    {
-     "section": "final",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 206,
-    "h": 62,
-    "maxSize": 96,
-    "minSize": 8
-   },
-   "room": {
-    "em": 6.61,
-    "chars": 7
    }
   },
   {
@@ -2909,10 +2849,10 @@
    }
   },
   {
-   "s": "MODEL {n} · CLASS {n}",
+   "s": "MODEL {n} CLASS {n}",
    "copy": "V2.meter.maker",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v2",
@@ -2926,13 +2866,7 @@
      "section": "final",
      "t": -1
     }
-   ],
-   "fit": {
-    "w": 373,
-    "h": 73,
-    "maxSize": 32.76,
-    "minSize": 7
-   }
+   ]
   },
   {
    "s": "LOGIN SCREEN",
@@ -3069,6 +3003,18 @@
    "drawn": true,
    "via": "fit",
    "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
     {
      "section": "v3",
      "t": -1
@@ -3524,6 +3470,32 @@
    }
   },
   {
+   "s": "MODEL {n} · CLASS {n}",
+   "copy": "V2.meter.maker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 373,
+    "h": 73,
+    "maxSize": 32.76,
+    "minSize": 7
+   }
+  },
+  {
    "s": "{n} · SHEET",
    "drawn": true,
    "via": "canvas",
@@ -3741,6 +3713,11 @@
   {
    "s": "UNPLUGGED",
    "copy": "PRE.before.unplugged",
+   "drawn": false
+  },
+  {
+   "s": "RESULT",
+   "copy": "PRE.checklist.result",
    "drawn": false
   },
   {

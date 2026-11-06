@@ -10,6 +10,14 @@
  * aren't in copy.ts (in heroes and sections) or that come from the lyrics. A scan's raw records stay in the main checkout's out/i18n/scan/,
  * so a merge never loses an aspect (rerun with --merge to rebuild from them).
  *
+ *   npx tsx tools/i18n/film-strings.mts --missing [--lang ja,zh-Hans] [<video id> ...]     what translators still have to do
+ *
+ * --missing rebuilds the lists from copy.ts (and the last scans), then compares them with each language's tables, the way
+ * the page looks a string up (exact, any case, patterns; _common.json; keep). It prints a count per film and language and
+ * writes out/i18n/missing/<lang>/<song>.json: the strings to add, with where they show. Add them to
+ * public/i18n/films/<lang>/<song>.json. Words a film added only in code (not in copy.ts) need a scan of that film first:
+ *   nice -n 10 npx tsx tools/i18n/film-strings.mts --scan --rescan --base http://127.0.0.1:<port> <video id>
+ *
  * The output, per string:
  *   s       the English, the table's key (digit runs as {n}, which the translation should use too)
  *   copy    its path in copy.ts ("not in copy.ts" strings have none)
@@ -20,7 +28,7 @@
  *   lyric   the same words are sung (the words in the read-along lyrics in public/lyrics/<lang>/ are the reference)
  * plus `letters`: runs of single letters drawn one at a time (a layout that breaks a string apart).
  */
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { SONGS } from '../../src/content/catalog.ts';
 import { NOT_WORDS } from '../../src/cinema/kit/i18n.ts';
@@ -34,7 +42,7 @@ const flag = (k: string) => argv.includes(k);
 const base = opt('--base', 'http://127.0.0.1:5422');
 const step = Number(opt('--step', '1'));
 const aspects = opt('--aspects', 'landscape,portrait').split(',') as ('landscape' | 'portrait')[];
-const VALUED = new Set(['--base', '--step', '--aspects']);
+const VALUED = new Set(['--base', '--step', '--aspects', '--lang']);
 const only = argv.filter((a, i) => !a.startsWith('--') && !VALUED.has(argv[i - 1]));
 
 const films = SONGS.filter((s) => s.film?.score && (!only.length || only.includes(s.film.score!) || only.includes(s.id))).map((s) => ({
@@ -50,6 +58,8 @@ const norm = (s: string) => s.replace(DIGITS, '{n}').replace(/\s+/g, ' ').trim()
 const LATIN_WORD3 = /[A-Za-zÀ-ɏ]{3,}/;
 /** no run of two letters anywhere: a code or a unit ("{n}A", "C{n}", "'O'"), not a word to translate */
 const notAWord = (s: string) => !/[A-Za-zÀ-ɏ]{2,}/.test(s.replace(/\{[ns]\}/g, ' '));
+/** holds a Latin letter of its own (the placeholders' letters don't count) */
+const hasLatin = (s: string) => LATIN.test(s.replace(/\{[ns]\}/g, ' '));
 
 interface Entry {
   s: string;
@@ -140,13 +150,13 @@ async function build(f: (typeof films)[number]) {
   const paths = await staticStrings(f);
   for (const [p, raw] of paths) {
     const s = norm(raw);
-    if (LATIN.test(s) && !entries.has(s)) entries.set(s, { s, copy: p, drawn: false });
+    if (hasLatin(s) && !entries.has(s)) entries.set(s, { s, copy: p, drawn: false });
   }
   // what the page's walk saw: function results for real arguments. Other films' copy.ts (a borrowed hero's) only if drawn
   const elsewhere = new Map<string, string>();
   for (const sc of scans) for (const [p, raw] of sc.copy) {
     const s = norm(raw);
-    if (!LATIN.test(s)) continue;
+    if (!hasLatin(s)) continue;
     const [folder, ...rest] = p.split('/');
     if (folder !== f.short) elsewhere.set(s, p);
     else if (!entries.has(s)) entries.set(s, { s, copy: rest.join('/'), drawn: false });
@@ -182,7 +192,7 @@ async function build(f: (typeof films)[number]) {
       if (!letters.has(l.run)) letters.set(l.run, { run: l.run, section: l.section, t: l.t });
     }
     for (const d of sc.draws) {
-      if (!LATIN.test(d.s)) continue;
+      if (!hasLatin(d.s)) continue;
       const direct = entries.get(d.s) ?? (low.has(d.s.toLowerCase()) ? entries.get(low.get(d.s.toLowerCase())!) : undefined);
       const whole = direct ? null : wholeOf(d.s);
       const tpl = direct || whole ? null : asTemplate(d.s);
@@ -209,7 +219,7 @@ async function build(f: (typeof films)[number]) {
     const bare = e.s.toLowerCase().replace(/\{[ns]\}/g, ' ').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
     if (bare.length > 2 && lyricText.includes(` ${bare} `)) e.lyric = true;
     return e;
-  }).filter((e) => !notAWord(e.s) || (e.copy && !/\(\)/.test(e.copy) && e.s.length > 1 && !/^\{/.test(e.s)));
+  }).filter((e) => !notAWord(e.s) || (e.copy && !/\(\)/.test(e.copy) && e.s.length > 1 && !/^\{/.test(e.s) && !/^\W*\{n\}/.test(e.s)));
   const first = (e: Entry) => {
     const ts = (e.where ?? []).map((w) => w.t).filter((t) => t >= 0);
     return ts.length ? Math.min(...ts) : e.where?.length ? 1e6 : 2e6;
@@ -273,6 +283,43 @@ if (flag('--report')) {
     if (d.letters.length) console.log(`- single letters drawn from hard-coded strings: ${d.letters.slice(0, 12).map((l) => `"${l.run.slice(0, 40)}" (${l.section} ${l.t})`).join('; ')}`);
   }
   process.exit(0);
+}
+
+// --missing: the lists, then the delta per language
+if (flag('--missing')) {
+  for (const f of films) await build(f);
+  const langs = opt('--lang', 'ja,zh-Hans').split(',');
+  const read = <T,>(p: string) => (existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as T) : null);
+  const fold = (x: string) => x.replace(/\s+/g, ' ').trim().toLowerCase();
+  let total = 0;
+  for (const lang of langs) {
+    type Table = { strings?: Record<string, string>; keep?: string[] };
+    const common = read<Table>(join(root, 'public/i18n/films', lang, '_common.json'));
+    const dir = join(root, 'out/i18n/missing', lang);
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    let sum = 0;
+    for (const f of films) {
+      const table = read<Table>(join(root, 'public/i18n/films', lang, `${f.song}.json`));
+      const en = read<{ strings: Entry[] }>(join(root, 'public/i18n/films/en', `${f.song}.json`));
+      const strings = { ...(common?.strings ?? {}), ...(table?.strings ?? {}) };
+      const keep = new Set([...(common?.keep ?? []), ...(table?.keep ?? [])]);
+      const known = new Set(Object.keys(strings).map(fold));
+      const res = Object.keys(strings)
+        .filter((k) => /\{(n|s)\}/.test(k))
+        .map((k) => new RegExp(`^${k.replace(/\s+/g, ' ').trim().split(/(\{n\}|\{s\})/).map((x) => (x === '{n}' ? '(\\d+(?:[.,:]\\d+)*|\\{n\\})' : x === '{s}' ? '(.+?)' : x.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&'))).join('')}$`, 'i'));
+      // (never seen drawn and one lowercase word: a code id, not a word)
+      const miss = (en?.strings ?? []).filter((e) => !known.has(fold(e.s)) && !keep.has(e.s) && !res.some((r) => r.test(e.s)) && !(!e.drawn && /^[a-z0-9_-]+(\{n\})?$/.test(e.s)));
+      if (!miss.length) continue;
+      const must = miss.filter((e) => e.copy && e.drawn).length;
+      sum += miss.length;
+      console.log(`${lang} ${f.song}: ${miss.length} missing (${must} drawn from copy.ts; the rest not seen drawn, or draw-only, where the audit decides)`);
+      writeFileSync(join(dir, `${f.song}.json`), JSON.stringify({ lang, song: f.song, add_to: `public/i18n/films/${lang}/${f.song}.json`, strings: Object.fromEntries(miss.map((e) => [e.s, ''])), context: miss }, null, 1) + '\n');
+    }
+    console.log(`${lang}: ${sum} missing in all${sum ? ` (lists in out/i18n/missing/${lang}/)` : ''}`);
+    total += sum;
+  }
+  process.exit(total ? 1 : 0);
 }
 
 for (const f of films) {

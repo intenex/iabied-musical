@@ -1494,22 +1494,6 @@
    "lyric": true
   },
   {
-   "s": "/ {n}",
-   "copy": "V1.counter.of",
-   "drawn": true,
-   "via": "3d",
-   "where": [
-    {
-     "section": "v1",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 3.85,
-    "chars": 4
-   }
-  },
-  {
    "s": "THE EXAM",
    "copy": "V1.task.title",
    "drawn": true,

@@ -2175,18 +2175,6 @@
    ]
   },
   {
-   "s": "Kindly spend ${n} on a little palace for the ants.",
-   "copy": "V4.billionaire.letter.body",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v4",
-     "t": -1
-    }
-   ]
-  },
-  {
    "s": "HIS FORTUNE",
    "copy": "V4.moneyPie.head",
    "drawn": true,
@@ -3937,6 +3925,11 @@
   {
    "s": "DEAR SIR,",
    "copy": "V4.billionaire.letter.head",
+   "drawn": false
+  },
+  {
+   "s": "Kindly spend ${n} on a little palace for the ants.",
+   "copy": "V4.billionaire.letter.body",
    "drawn": false
   },
   {

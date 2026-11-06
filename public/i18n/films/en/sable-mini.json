@@ -2518,22 +2518,6 @@
    }
   },
   {
-   "s": "+${n}",
-   "copy": "V2.cards.hands[0]",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": 84
-    }
-   ],
-   "room": {
-    "em": 4.68,
-    "chars": 5
-   }
-  },
-  {
    "s": "BALANCE",
    "copy": "V2.cards.balance",
    "drawn": true,
@@ -2547,22 +2531,6 @@
    "room": {
     "em": 5.17,
     "chars": 5
-   }
-  },
-  {
-   "s": "${n}",
-   "copy": "V2.cards.balanceValue",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": 84
-    }
-   ],
-   "room": {
-    "em": 4.03,
-    "chars": 4
    }
   },
   {

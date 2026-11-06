@@ -153,7 +153,9 @@
   "{s} END OF THE SERIES": "{s} 本系列完",
   "Fig. {n}. {s}": "图{n} {s}",
   "RNA IN →": "输入RNA →",
-  "↑ PROTEIN OUT": "↑ 输出蛋白质"
+  "↑ PROTEIN OUT": "↑ 输出蛋白质",
+  "DAYS SINCE LAST HUMAN ERROR": "距上次人为失误的天数",
+  "WEEK OVER": "一周结束"
  },
  "keep": [
   "Ala avis.",

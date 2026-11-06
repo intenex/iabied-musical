@@ -26,7 +26,7 @@
  * fails if any text overflowed. Every builder runs it before sign-off
  * (docs/08-quality-bar.md checklist).
  */
-import { hasCJK, i18nFit, solidScript, wrapSolid } from './i18n.ts';
+import { hasCJK, i18nFit, solidScript, trackingScale, wrapSolid } from './i18n.ts';
 
 export interface FitBox {
   x: number;
@@ -229,7 +229,8 @@ export function fitText(c: CanvasRenderingContext2D, text: string, box: FitBox, 
   fitQA(c, o, box, pad, lines, mid);
   c.textBaseline = savedBase;
   c.font = saved;
-  return { id: o.id, size: best.size, font: best.font, tracking: best.track, lines, overflow, box };
+  // (the tracking as it will be drawn: a per-letter layout adds it itself. The letterSpacing setter already scales it in another language)
+  return { id: o.id, size: best.size, font: best.font, tracking: best.track * trackingScale(), lines, overflow, box };
 }
 
 /**
@@ -272,7 +273,7 @@ function fitQA(c: CanvasRenderingContext2D, o: FitOptions, box: FitBox, pad: num
 export function drawFitted(c: CanvasRenderingContext2D, r: FitResult, stroke = false) {
   const savedAlign = c.textAlign;
   const savedBase = c.textBaseline;
-  setFont(c, r.font, r.tracking);
+  setFont(c, r.font, r.tracking / trackingScale());
   c.textAlign = 'left';
   c.textBaseline = 'alphabetic';
   for (const l of r.lines) {

@@ -371,6 +371,9 @@ function drawSwap(raw: string): string {
 
 type Ctx = (CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) & { letterSpacing?: string };
 
+/** what letter spacing is scaled by in this language (1 in English): fit.ts hands per-letter layouts the spacing they'll get */
+export const trackingScale = () => (probe ? 1 : (lang?.film?.tracking ?? 1));
+
 /**
  * Wide tracking closes up on a solid script (and on the digits among it): applied where it's set, for the whole film.
  * Not per string at draw time: Chrome's getter answers "" inside a save(), so a draw can't read what's set, and a
@@ -403,6 +406,8 @@ function mapFont(v: string): string {
   fontCache.set(v, out);
   return out;
 }
+
+const NO_WIDTH = { width: 0, actualBoundingBoxLeft: 0, actualBoundingBoxRight: 0, actualBoundingBoxAscent: 0, actualBoundingBoxDescent: 0, fontBoundingBoxAscent: 0, fontBoundingBoxDescent: 0, emHeightAscent: 0, emHeightDescent: 0, alphabeticBaseline: 0, hangingBaseline: 0, ideographicBaseline: 0 } as TextMetrics;
 
 function patchContext(P: typeof CanvasRenderingContext2D.prototype | typeof OffscreenCanvasRenderingContext2D.prototype) {
   const proto = P as unknown as Record<string, unknown> & {
@@ -446,6 +451,8 @@ function patchContext(P: typeof CanvasRenderingContext2D.prototype | typeof Offs
   proto.strokeText = draw(strokeO);
   proto.measureText = function (this: Ctx, text: string) {
     const raw = String(text);
+    // a space in a solid script is a marked break, drawn as nothing: a layout placing words or letters one by one adds no gap
+    if (raw === ' ' && !paused && lang?.film?.solid) return NO_WIDTH;
     return measureO.call(this, paused ? raw : drawSwap(raw));
   };
   const fd = Object.getOwnPropertyDescriptor(P, 'font')!;

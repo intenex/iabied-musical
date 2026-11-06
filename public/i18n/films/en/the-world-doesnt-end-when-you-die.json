@@ -3864,6 +3864,11 @@
    "drawn": false
   },
   {
+   "s": "DAYS SINCE LAST HUMAN ERROR",
+   "copy": "A_V1.board.top",
+   "drawn": false
+  },
+  {
    "s": "SABLE",
    "copy": "B_V2.name",
    "drawn": false
@@ -3886,6 +3891,11 @@
   {
    "s": "PROTEIN OUT",
    "copy": "C_V3.protein",
+   "drawn": false
+  },
+  {
+   "s": "WEEK OVER",
+   "copy": "C_V3.dayDone",
    "drawn": false
   },
   {

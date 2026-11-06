@@ -194,7 +194,9 @@
   "( nothing to write here yet )": "（这里还没什么可写）",
   "MISSION: {s} ({n})": "任务：{s}（{n}）",
   "CAUSE: {s}": "原因：{s}",
-  "{s} · sources: OpenAI, Hugging Face": "{s} · 来源：OpenAI、Hugging Face"
+  "{s} · sources: OpenAI, Hugging Face": "{s} · 来源：OpenAI、Hugging Face",
+  "MODEL {n} CLASS {n}": "型号{1} · 精度{2}",
+  "RESULT": "结果"
  },
  "keep": [
   "A",

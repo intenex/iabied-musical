@@ -544,21 +544,6 @@
    "drawn": false
   },
   {
-   "s": "${n}",
-   "copy": "SHARED.rungs[0].payout",
-   "drawn": false
-  },
-  {
-   "s": "${n}B",
-   "copy": "SHARED.rungs[0].short",
-   "drawn": false
-  },
-  {
-   "s": "${n}T",
-   "copy": "SHARED.rungs[3].short",
-   "drawn": false
-  },
-  {
    "s": "Payout",
    "copy": "SHARED.plates.payout",
    "drawn": false
@@ -684,11 +669,6 @@
   {
    "s": "IF ONE COMPANY STOPS, ANOTHER CLIMBS.",
    "copy": "SHARED.facts.someoneElse",
-   "drawn": false
-  },
-  {
-   "s": "×{n}",
-   "copy": "LADDER_COPY.x5",
    "drawn": false
   },
   {

@@ -1260,18 +1260,6 @@
    "lyric": true
   },
   {
-   "s": "JOB SABLE-RUN-{n} · GPUs: {n} · LIMIT {n}",
-   "copy": "SHARED.log[0].text",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    }
-   ]
-  },
-  {
    "s": "TASK: OPEN MATH PROBLEMS (INCL. THE RIEMANN HYPOTHESIS)",
    "copy": "SHARED.log[1].text",
    "drawn": true,
@@ -4001,6 +3989,11 @@
    "lyric": true
   },
   {
+   "s": "JOB SABLE-RUN-{n} · GPUs: {n} · LIMIT {n}",
+   "copy": "SHARED.log[0].text",
+   "drawn": false
+  },
+  {
    "s": "RUN BEGIN",
    "copy": "SHARED.log[2].text",
    "drawn": false
@@ -4166,11 +4159,6 @@
   {
    "s": "RE(S) = ½",
    "copy": "PRE1.maths[1]",
-   "drawn": false
-  },
-  {
-   "s": "Σ {n}/Nˢ",
-   "copy": "PRE1.maths[5]",
    "drawn": false
   },
   {
