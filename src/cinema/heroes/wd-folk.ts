@@ -28,7 +28,7 @@ export const COLUMN = { every: 6, count: 19, stride: 0.84, first: 46, shift: 0, 
 
 /** the shadow's ink and strength; how far it falls per unit of height (`reach` x the sun's distance / its height, between `minK` and `maxK`:
  *  it shortens as the sun climbs) and which way on the ground, `dir` (towards us and to the right: the sun is behind the factory, up to the left) */
-export const SHADOW = { ink: '#2A3350', amt: 0.46, reach: 0.25, maxK: 1.5, minK: 0.85, dir: [0.52, 0.85] as [number, number], edge: 0.012 };
+export const SHADOW = { ink: '#232B46', amt: 0.62, reach: 0.25, maxK: 1.5, minK: 0.85, dir: [0.52, 0.85] as [number, number], edge: 0.012 };
 /** the line: its width in world units, and the design px it stays between */
 export const KEY_LINE = { world: 0.011, min: 0.7, max: 2.6 };
 /** the light the second block is cut for (world): up, from the sun's side, a little towards us */
@@ -261,6 +261,8 @@ void main(){
   // a hand-cut edge
   d += (wdNoise(p * 16.0 + uSeed) - 0.5) * uEdge;
   float fw = max(fwidth(d), 1e-4);
+  // never thinner than a line of ink: from a low eye the ground is so foreshortened that a real shadow would be under a pixel
+  d -= min(fw * 0.7, 0.3);
   float a = 1.0 - smoothstep(-fw, fw, d);
   if(a < 0.003) discard;
   vec2 px = wdDesignPx(vClip);
@@ -623,6 +625,8 @@ export interface Person {
   gait: Partial<Gait>;
   /** how far to their right of the road's centre line they walk (no two people walk one exact line) */
   lane: number;
+  /** how much they look at the androids as they pass (0: eyes front; 1: a full turn of the head, `GLANCE`) */
+  glance?: number;
   /** the second they step out of the door (song time) */
   out: number;
   /** ground speed, world units a second */
@@ -655,14 +659,14 @@ export const PEOPLE: Person[] = [
     H: 0.94, bulk: 1.26, hips: 1.22, shoulders: 0.98, skin: '#C6946A',
     upper: { kind: 'bib', ink: '#3A5A80', under: '#CFA24B', trim: '#2C4663' }, lower: { kind: 'coverall', ink: '#3A5A80', cuff: '#2C4663' }, shoes: '#4A3424',
     hair: { kind: 'bun', ink: '#2B1E16' }, gear: ['satchel'],
-    gait: { stride: 0.7, duty: 0.63, sway: 0.03, pelvisRoll: 0.07, armL: HOLD.strap, armSwing: 0.28, bob: 0.011 }, lane: 0.3, out: 43, speed: 0.72,
+    gait: { stride: 0.7, duty: 0.63, sway: 0.03, pelvisRoll: 0.07, armL: HOLD.strap, armSwing: 0.28, bob: 0.011 }, glance: 0.8, lane: 0.3, out: 43, speed: 0.72,
   },
   {
     who: 'an older man in a moss cardigan and corduroys, flat cap, a little stooped, a short stride favouring his right leg',
     H: 1.0, bulk: 1.0, shoulders: 0.94, skin: '#E6C4A1',
     upper: { kind: 'sweater', ink: '#5D6B46', trim: '#49563A', under: '#D9D0BC' }, lower: { kind: 'trousers', ink: '#7A5F42', stripes: 90, cuff: '#6A5138' }, shoes: '#2F2620',
     hair: { kind: 'cap', ink: '#6A6058', hair: '#BDB8AE' },
-    gait: { stride: 0.62, duty: 0.65, dutyR: -0.035, stoop: 0.17, lean: 0.06, headPitch: 0.02, armSwing: 0.2, elbow: 0.34, elbowSwing: 0.16, bob: 0.009, sway: 0.021 }, lane: 0.36, out: -70, speed: 0.5,
+    gait: { stride: 0.62, duty: 0.65, dutyR: -0.035, stoop: 0.17, lean: 0.06, headPitch: 0.02, armSwing: 0.2, elbow: 0.34, elbowSwing: 0.16, bob: 0.009, sway: 0.021 }, glance: 1, lane: 0.36, out: -70, speed: 0.5,
   },
   {
     who: 'a big man in a hard hat and an orange high-visibility vest over a grey shirt, a slow rolling walk with his arms held out a little',
@@ -683,14 +687,14 @@ export const PEOPLE: Person[] = [
     H: 1.06, bulk: 0.96, skin: '#F0CFAE',
     upper: { kind: 'hoodie', ink: '#2F6A6B', trim: '#235253', under: '#2F6A6B' }, lower: { kind: 'trousers', ink: '#34425E', cuff: '#2A354C' }, shoes: '#B7B0A0',
     hair: { kind: 'crop', ink: '#6A4427' },
-    gait: { stride: 0.76, duty: 0.61, armL: HOLD.pocket, armR: HOLD.pocket, chestYaw: 0.16, sway: 0.021, lean: 0.02 }, lane: 0.42, out: 42, speed: 0.74,
+    gait: { stride: 0.76, duty: 0.61, armL: HOLD.pocket, armR: HOLD.pocket, chestYaw: 0.16, sway: 0.021, lean: 0.02 }, glance: 0.45, lane: 0.42, out: 42, speed: 0.74,
   },
   {
     who: 'a woman with a dark ponytail in grey coveralls, sleeves rolled, a steady working stride',
     H: 1.07, bulk: 0.92, hips: 1.06, skin: '#A6714C',
     upper: { kind: 'coverall', ink: '#7C8388', trim: '#5F666B', under: '#A6714C' }, lower: { kind: 'coverall', ink: '#7C8388', cuff: '#5F666B' }, shoes: '#3B2E26',
     hair: { kind: 'pony', ink: '#1C1512' },
-    gait: { stride: 0.78, duty: 0.62, armSwing: 0.36, elbow: 0.3 }, lane: 0.26, out: 36, speed: 0.78,
+    gait: { stride: 0.78, duty: 0.62, armSwing: 0.36, elbow: 0.3 }, glance: 0.7, lane: 0.26, out: 36, speed: 0.78,
   },
 ];
 
@@ -1276,6 +1280,9 @@ class Figure {
   }
 }
 
+/** the head's turn towards an android passing: at most `yaw` radians, easing in from `far` world units away and full at `near` */
+export const GLANCE = { yaw: 0.62, far: 2.6, near: 1.0 };
+
 /** a person's lane, and how far along it they start (just inside the door's dark) */
 const PERSON_LANES = new Map<number, Lane>();
 export function personLane(P: Person) {
@@ -1307,6 +1314,10 @@ export function personS(P: Person, t: number) {
   const s = s0 + P.speed * (t - P.out);
   return s >= s0 && s <= lane.length - COLUMN.first ? s : null;
 }
+
+const _me = new THREE.Vector3();
+const _tan = new THREE.Vector3();
+const _them = new THREE.Vector3();
 
 const LINEUP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdlineup') ? Number(new URLSearchParams(location.search).get('wdlineup')) : null;
 
@@ -1374,13 +1385,13 @@ export class RoadFolk {
   }
 
   /** where each walker is, for the checks: android slots and people, in world coordinates (pure) */
-  update(p: { androids: number; humans: number; sun: THREE.Vector3; sunDim: number; ink: number }, t: number) {
+  update(p: { androids: number; humans: number; sun: THREE.Vector3; sunDim: number; ink: number; shadowDir?: [number, number] }, t: number) {
     const { every, count, stride, first } = COLUMN;
     const D = every * stride;
     // shadows: from the sun's place, clamped so a low sun doesn't lay a stripe across the fields
     const K = Math.max(SHADOW.minK, Math.min(SHADOW.maxK, (SHADOW.reach * Math.max(1, -p.sun.z)) / Math.max(6, p.sun.y)));
-    const kx = K * SHADOW.dir[0];
-    const kz = K * SHADOW.dir[1];
+    const kx = K * (p.shadowDir ?? SHADOW.dir)[0];
+    const kz = K * (p.shadowDir ?? SHADOW.dir)[1];
     const amt = SHADOW.amt * (1 - Math.min(1, p.sunDim)) * (1 - Math.min(1, p.ink)) * (p.sun.y > 12 ? 1 : Math.max(0, (p.sun.y - 2) / 10));
 
     // LOOK-DEV ONLY: `&wdlineup=<arc>` lines everyone up along the causeway from arc length <arc>, walking on the spot in time
@@ -1422,7 +1433,26 @@ export class RoadFolk {
       f.root.visible = s !== null;
       if (s === null) return;
       const lane = personLane(P);
-      walkPose(lane, rigs().people[i].build, personGait(P), s, i * 0.17, f.pose);
+      // the glance: towards the nearest android, as far as a head turns, eased by how close it is (still a pure function of t)
+      let look = 0;
+      if (P.glance) {
+        const me = lane.at(s, _me);
+        const tan = lane.tan(s, _tan);
+        let best = Infinity;
+        for (let k = Math.floor((head - this.endS) / D); k * D <= head - first; k++) {
+          if (COLUMN.gaps.includes(k)) continue;
+          const q = this.toDoor.at(head - k * D, _them);
+          const d = q.distanceTo(me);
+          if (d < best) {
+            best = d;
+            const ang = Math.atan2(tan.z * (q.x - me.x) - tan.x * (q.z - me.z), tan.x * (q.x - me.x) + tan.z * (q.z - me.z));
+            look = Math.max(-GLANCE.yaw, Math.min(GLANCE.yaw, ang));
+          }
+        }
+        const u = Math.min(1, Math.max(0, (GLANCE.far - best) / (GLANCE.far - GLANCE.near)));
+        look *= P.glance * u * u * (3 - 2 * u);
+      }
+      walkPose(lane, rigs().people[i].build, personGait(P), s, i * 0.17, f.pose, look);
       f.apply();
       f.shade(kx, kz, f.pose.pelvis.z < DOOR.z + 0.1 ? 0 : amt);
     });

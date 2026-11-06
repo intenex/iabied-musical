@@ -287,6 +287,8 @@ export interface ViewParams {
   clouds?: number;
   /** 0 hides the boats for one shot (a sail lining up behind a roof) */
   boats?: number;
+  /** the walkers' shadows' direction on the ground, for a shot from elsewhere than the locked view (wd-folk SHADOW.dir) */
+  shadowDir?: [number, number];
 }
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea). 4–6 are the bridge's triptych in lyric order (the three routes to black, not one sequence) */
@@ -307,7 +309,7 @@ export function viewState(view: number, over: Partial<ViewParams> = {}): ViewPar
   const b = VIEW_STATES[Math.min(7, Math.floor(v) + 1)];
   const u = v - Math.floor(v);
   const out = {} as ViewParams;
-  for (const k of Object.keys(a) as (keyof ViewParams)[]) out[k] = a[k]! + (b[k]! - a[k]!) * u;
+  for (const k of Object.keys(a) as (keyof ViewParams)[]) (out as unknown as Record<string, number>)[k] = (a[k] as number) + ((b[k] as number) - (a[k] as number)) * u;
   out.view = v;
   return { ...out, ...over };
 }
@@ -2237,7 +2239,7 @@ export class View {
       });
     });
     // the road folk: pure functions of t (the column keeps walking; the people come out of the door and leave)
-    this.folk.update({ androids: p.androids, humans: p.humans, sun: this.sun.position, sunDim: p.sunDim, ink: p.ink }, t);
+    this.folk.update({ androids: p.androids, humans: p.humans, sun: this.sun.position, sunDim: p.sunDim, ink: p.ink, shadowDir: p.shadowDir }, t);
     void this.noteMat;
   }
 }

@@ -441,8 +441,9 @@ const _one = new THREE.Vector3(1, 1, 1);
 /**
  * The whole pose of a walker `s` along `lane`. phase0 is the walker's place in its cycle (the footfalls are fixed on the
  * ground by it), so everything depends only on s: the same s gives the same pose, on every frame, in every section.
+ * lookYaw turns the head from straight ahead (a glance at someone passing).
  */
-export function walkPose(lane: Lane, b: Build, g: Gait, s: number, phase0: number, out: Pose) {
+export function walkPose(lane: Lane, b: Build, g: Gait, s: number, phase0: number, out: Pose, lookYaw = 0) {
   const phi = s / g.stride + phase0;
   const tan = lane.tan(s);
   const left = new THREE.Vector3().crossVectors(UP, tan).normalize();
@@ -523,7 +524,7 @@ export function walkPose(lane: Lane, b: Build, g: Gait, s: number, phase0: numbe
   out.neck.copy(chestRoot).addScaledVector(cy, b.chest);
 
   // ── the head: nearly level, looks where it is going, a slight nod with the step
-  const yawH = yawC * g.headYaw;
+  const yawH = yawC * g.headYaw + lookYaw;
   const nod = -0.012 * Math.cos(2 * w - 0.5);
   _e.set(g.headPitch + nod, yawH, 0, 'YXZ');
   _qH.copy(_qF).multiply(_q.setFromEuler(_e));

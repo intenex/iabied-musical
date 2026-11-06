@@ -59,9 +59,11 @@ const MOVE = { BIRDS: [1.0, 0.6], SUN: [0.6, 0.3], FACTORY: [0.15, -0.15] } as c
  * `CUT_OUT_BEAT` count from the song's beat grid (the nearest to "the"(3 of the line) and the first after "line" ends + a breath).
  */
 const DOOR_SHOT = {
-  l: { from: new THREE.Vector3(-8, 1.0, -46), at: new THREE.Vector3(7.5, 1.45, -66), fov: 16 },
-  p: { from: new THREE.Vector3(-8, 1.0, -46), at: new THREE.Vector3(6.6, 2.55, -67.5), fov: 32 },
+  l: { from: new THREE.Vector3(-8, 1.3, -46), at: new THREE.Vector3(7.5, 1.45, -66), fov: 16 },
+  p: { from: new THREE.Vector3(-8, 1.3, -46), at: new THREE.Vector3(6.6, 2.55, -67.5), fov: 32 },
   push: 0.02,
+  /** the walkers' shadows in this shot fall towards this camera (the sun is behind the works), so they show on the stones */
+  shadowDir: [-0.3, 0.95] as [number, number],
 };
 /** the song's beat grid (the score's LEAD_IN and bpm), and the beats the door shot cuts on */
 const BEAT = (k: number) => 2.0 + (k * 60) / 68;
@@ -166,6 +168,7 @@ const section: CinemaSection = {
         field,
         smoke,
         boats: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? 0 : 1,
+        shadowDir: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? DOOR_SHOT.shadowDir : undefined,
       }),
       t,
     );
