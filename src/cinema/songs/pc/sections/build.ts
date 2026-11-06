@@ -1172,7 +1172,7 @@ export default section;
  *  nearly level so the heel leads and the curled fingers clear the desk */
 const LIFT_DIR = { right: 0.6, down: 0.55, roll: 0.45, atX: 0.035 };
 /** the pressing hand's fingers (share of: along the board to the left, up the desk toward the board, down) and the back of the hand */
-const PRESS_DIR = { left: 0.62, board: 0.72, down: 0.1, backZ: 0.3, backX: 0.25 };
+const PRESS_DIR = { left: 0.76, board: 0.58, down: 0.1, backZ: 0.3, backX: 0.25 };
 function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
   const hand = st.hand;
   if (!on) {
