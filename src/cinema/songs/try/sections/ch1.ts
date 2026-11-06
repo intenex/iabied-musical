@@ -38,9 +38,9 @@ const PILE_BASE = 110;
 const COPIES_PER_BEAT = 1;
 /** the towers of earlier copies round the pile (desk x, z, turn, sheets): all the tests you want, on the BEFORE side */
 export const TOWERS_CH1 = [
-  { x: -1.08, z: 0.28, rot: 1.75, n: 240 },
-  { x: -1.42, z: 0.34, rot: 1.4, n: 150 },
-  { x: -0.86, z: 0.5, rot: 1.62, n: 90 },
+  { x: -1.08, z: 0.31, rot: 1.75, n: 240 },
+  { x: -1.42, z: 0.36, rot: 1.4, n: 150 },
+  { x: -0.84, z: 0.57, rot: 1.62, n: 90 },
 ];
 /** NOBODY stamp widths (m) on the zine page, one per tag: each bigger */
 const STAMPS = [0.072, 0.082, 0.105];
