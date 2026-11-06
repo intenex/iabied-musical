@@ -25,13 +25,15 @@ const AWAY = 0.36;
 /** the forearm's way (the box's frame): out and up to a person standing outside the tripod, on the lens's side of the
  *  front leg and under the camera's base (the base overhangs the timer 0.19 m above the key, so the arm can't rise
  *  straight up). It stays put while the key turns: the hand turns about it, as a wrist winds a key (sweep 8: the whole arm
- *  swung round with the key, through the front leg). This elevation and the key's turns (KEY_FROM, TIMER.wound) keep every
- *  finger within 8 mm of the pads' height, clear of the box's top (found by search; qa-contact checks it) */
-const ARM_DIR = new THREE.Vector3(-0.433, 0.866, -0.25).normalize();
+ *  swung round with the key, through the front leg). This elevation and the key's turns (KEY_FROM, TIMER.wound) keep the fingers,
+ *  the palm and the sleeve clear of the box, the front leg's rails and the camera's base (found by search; qa-contact checks it) */
+const ARM_DIR = new THREE.Vector3(-0.554, 0.819, -0.148).normalize();
 /** the wrist's lead: on the way in the hand is tipped back this far about the pads' line (rad), straightening as it lands */
 const COCK = 0.28;
-/** the key is thin: the index goes behind it, the thumb in front (the pads' line runs along the key's face normal, +z) */
-const PAD_AXIS = new THREE.Vector3(0, 0, 1);
+/** how far from the bind pinch the closed hand stays (a share of OPEN): the bind's pads overlap the thin key by a few mm */
+const GRIP_OPEN = 0.2;
+/** the key is thin: the thumb goes behind it, the index in front (the pads' line runs along the key's face normal, index → thumb) */
+const PAD_AXIS = new THREE.Vector3(0, 0, -1);
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const Y = new THREE.Vector3(0, 1, 0);
@@ -92,7 +94,7 @@ export class TimerHand {
     const q = new THREE.Quaternion().setFromAxisAngle(Y, o.turn);
     const axis = PAD_AXIS.clone().applyQuaternion(q);
     this.hand.place(new THREE.Vector3(0, 0, 0), axis, ARM_DIR, { away: AWAY * (1 - r), cock: COCK * (1 - r) });
-    this.hand.pose(1 - Math.min(1, Math.max(0, o.pinch)));
+    this.hand.pose(Math.max(GRIP_OPEN, 1 - Math.min(1, Math.max(0, o.pinch))));
     this.keyFrame.rotation.set(0, o.turn, 0);
     // render/qa-contact.ts: the hand against the key (only the two pads may touch it), the timer box, its bezel and strap
     if (this.group.visible && o.t !== undefined) contactCheck('I7 hand vs timer', o.t, () => this.spheres(), () => this.boxes(), { allow: [{ box: 'key', parts: ['index.tip', 'thumb.tip', 'index.2', 'thumb.2'], depth: 0.003 }] });

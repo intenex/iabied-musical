@@ -85,7 +85,7 @@ const FINGER_LAG = 0.1;
 /** I7: the key's turn before and after the wind (rad): the hand winds it from KEY_FROM to KEY_TURN, a wrist's comfortable
  *  48 degrees. The two straddle the angle at which the pads' line is square to the forearm (intro-hand.ts ARM_DIR), so
  *  the hand turns about its forearm; qa-contact checks it (EDIT.md) */
-const KEY_FROM = 2.4;
+const KEY_FROM = 0;
 const KEY_TURN = TIMER.wound;
 /** I7: where the caption sits in I7 (centre x and width as shares of the frame, and its lines): the top right, clear
  *  of the hand from the top left (sweep 7) */
@@ -471,8 +471,8 @@ const section: CinemaSection = {
     st.plate.update({ slide: easeInOutCubic(seg(t, T.the - 0.15, T.the - 0.15 + PLATE_SLIDE)), lamp: 1 });
     // the hand on the timer (I7): in onto the winding key, a turn about the forearm, then away
     const dial = hall.anchor('timer');
-    const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd - 0.08, T.overnightEnd - 0.08 + HAND_LEAVE));
-    const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.62, T.sixteen + HAND_IN + HAND_REACH + FINGER_LAG)) * (1 - smooth(seg(t, T.overnightEnd + 0.0, T.overnightEnd + 0.3)));
+    const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd - 0.02, T.overnightEnd - 0.02 + HAND_LEAVE));
+    const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.62, T.sixteen + HAND_IN + HAND_REACH + FINGER_LAG)) * (1 - smooth(seg(t, T.overnightEnd - 0.12, T.overnightEnd + 0.14)));
     const wind = KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2);
     st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, visible: shot === 'I7', t });
 
