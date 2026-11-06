@@ -1080,7 +1080,8 @@ function canvasFindings(rec: Rec, items: Item[]): RawFinding[] {
     let best = 0;
     for (const sh of rec.shapes) {
       if (sh.seq <= it.seq1 || sh.comp !== 'source-over') continue;
-      if (!(sh.mode === 'clear' || (sh.mode === 'fill' && sh.alpha >= 0.85))) continue;
+      // (a gradient or pattern's alpha isn't known: a vignette over a whole page hides nothing)
+      if (!(sh.mode === 'clear' || (sh.mode === 'fill' && sh.alpha >= 0.85 && sh.color))) continue;
       if (!interBox(sh.box, it.box)) continue;
       let inside = 0;
       const N = 8;
@@ -1132,7 +1133,7 @@ function canvasFindings(rec: Rec, items: Item[]): RawFinding[] {
       const cx = (R[0] + R[2]) / 2;
       const cy = (R[1] + R[3]) / 2;
       const s0 = Math.min(a.seq1, b.seq1);
-      const covered = rec.shapes.some((sh) => sh.seq > s0 && (sh.mode === 'clear' || (sh.mode === 'fill' && sh.alpha >= 0.85 && sh.comp === 'source-over')) && sh.box[0] <= cx && sh.box[2] >= cx && sh.box[1] <= cy && sh.box[3] >= cy && insidePoly(sh, cx, cy));
+      const covered = rec.shapes.some((sh) => sh.seq > s0 && (sh.mode === 'clear' || (sh.mode === 'fill' && sh.alpha >= 0.85 && sh.color && sh.comp === 'source-over')) && sh.box[0] <= cx && sh.box[2] >= cx && sh.box[1] <= cy && sh.box[3] >= cy && insidePoly(sh, cx, cy));
       if (covered) continue;
       const ink = inkOverlap(a, b, R);
       // boxes touch but no ink does (a descender's box over the next row's)
@@ -1234,7 +1235,7 @@ function canvasFindings(rec: Rec, items: Item[]): RawFinding[] {
         }
         if (over > tol) {
           const fi = sh.seq;
-          const plate = rec.shapes.some((g) => g.seq > fi && g.mode === 'fill' && g.alpha >= 0.85 && g.seq < it.seq0 && g.box[0] <= it.box[0] + tol && g.box[1] <= it.box[1] + tol && g.box[2] >= it.box[2] - tol && g.box[3] >= it.box[3] - tol && !(g.box[0] <= b[0] && g.box[1] <= b[1] && g.box[2] >= b[2] && g.box[3] >= b[3]));
+          const plate = rec.shapes.some((g) => g.seq > fi && g.mode === 'fill' && g.alpha >= 0.85 && g.color && g.seq < it.seq0 && g.box[0] <= it.box[0] + tol && g.box[1] <= it.box[1] + tol && g.box[2] >= it.box[2] - tol && g.box[3] >= it.box[3] - tol && !(g.box[0] <= b[0] && g.box[1] <= b[1] && g.box[2] >= b[2] && g.box[3] >= b[3]));
           if (!plate) {
             out.push({
               k: 'overflow',
@@ -1254,7 +1255,7 @@ function canvasFindings(rec: Rec, items: Item[]): RawFinding[] {
         // a stroked line through the words (the map's border through a nation's name)
         const cross = lineThrough(sh, it);
         // (a plate or card laid between the line and the words: the line runs under the plate)
-        const plated = cross && rec.shapes.some((g) => g.mode === 'fill' && g.alpha >= 0.85 && g.seq > sh.seq && g.seq < it.seq0 && g.box[0] <= it.box[0] && g.box[1] <= it.box[1] && g.box[2] >= it.box[2] && g.box[3] >= it.box[3]);
+        const plated = cross && rec.shapes.some((g) => g.mode === 'fill' && g.alpha >= 0.85 && g.color && g.seq > sh.seq && g.seq < it.seq0 && g.box[0] <= it.box[0] && g.box[1] <= it.box[1] && g.box[2] >= it.box[2] && g.box[3] >= it.box[3]);
         if (cross && !plated) {
           // drawn after the words it's a strike-through on purpose (the red X): listed low
           out.push({ k: 'line', s: it.s, s2: `${sh.closed.some(Boolean) ? 'outline' : 'line'} ${sh.style.split('|')[1]}`, box: it.box, box2: b, m: { lw: +sh.lw.toFixed(1), a: +it.alpha.toFixed(2), em: Math.round(it.em), cross: +cross.toFixed(2), over: sh.seq > it.seq1 }, src: it.src, ly: it.lyric, a: it });
@@ -1391,12 +1392,12 @@ function rowFindings(items: Item[]): RawFinding[] {
   const sorted = items.slice().sort((a, b) => a.box[1] - b.box[1]);
   const used = new Set<Item>();
   for (const seed of sorted) {
-    if (used.has(seed)) continue;
+    // (lyric rows: tools/mvqa/textfit.mts measures them, settled; mid-word pieces of a row aren't rows)
+    if (used.has(seed) || seed.lyric) continue;
     const stack = [seed];
     used.add(seed);
     for (const o of sorted) {
-      // (lyric rows stack with lyric rows only)
-      if (used.has(o) || o.lyric !== seed.lyric) continue;
+      if (used.has(o) || o.lyric) continue;
       const lastRow = stack[stack.length - 1];
       if (o.box[1] < lastRow.box[1]) continue;
       const hgt = Math.max(lastRow.box[3] - lastRow.box[1], o.box[3] - o.box[1]);
@@ -2182,7 +2183,7 @@ async function sample(t: number, opts: { render?: boolean; samples?: number; pix
     if (!rec.texts.length && rec.shapes.length && cs[0].size > 2500) {
       const cw = rec.cv.width;
       const ch = rec.cv.height;
-      const frameShape = rec.shapes.length <= 16 && Math.max(cw, ch) <= 1600 && cw > ch * 1.15 && rec.shapes.find((s) => s.mode === 'stroke' && s.box[0] > cw * 0.005 && s.box[1] > ch * 0.005 && s.box[2] < cw * 0.995 && s.box[3] < ch * 0.995 && s.box[2] - s.box[0] > cw * 0.6 && s.box[3] - s.box[1] > ch * 0.5);
+      const frameShape = rec.shapes.length <= 16 && Math.max(cw, ch) <= 1600 && cw > ch * 1.8 && rec.shapes.find((s) => s.mode === 'stroke' && s.box[0] > cw * 0.005 && s.box[1] > ch * 0.005 && s.box[2] < cw * 0.995 && s.box[3] < ch * 0.995 && s.box[2] - s.box[0] > cw * 0.6 && s.box[3] - s.box[1] > ch * 0.5);
       if (frameShape && cs[0].box[2] - cs[0].box[0] >= 70) {
         const b = cs[0].box;
         const onTop = t3s.some((t3) => interBox(t3.box, b));
@@ -2232,7 +2233,7 @@ async function sample(t: number, opts: { render?: boolean; samples?: number; pix
       if (upper && lower !== upper && lower.it.surf !== 'hud' && lower.it.surf !== 'glow') {
         const cx = (R[0] + R[2]) / 2;
         const cy = (R[1] + R[3]) / 2;
-        covered = hudRec.shapes.some((s) => s.mode === 'fill' && s.alpha >= 0.7 && s.box[0] <= cx && s.box[2] >= cx && s.box[1] <= cy && s.box[3] >= cy && insidePoly(s, cx, cy));
+        covered = hudRec.shapes.some((s) => s.mode === 'fill' && s.alpha >= 0.7 && s.color && s.box[0] <= cx && s.box[2] >= cx && s.box[1] <= cy && s.box[3] >= cy && insidePoly(s, cx, cy));
       }
       // 3D against 3D: is one behind the other's solid carrier at the crossing?
       if (A.os && B.os && A.os.carrier.mesh !== B.os.carrier.mesh) {
