@@ -166,11 +166,9 @@ function hlsConfig(o: { autoStartLoad?: boolean; startPosition?: number; budget?
     maxMaxBufferLength: 600,
     maxBufferSize: b.bytes,
     backBufferLength: b.behind,
-    // conservative about stepping up (each step's picture stays long; a step down is a visible loss), steady estimate
+    // conservative about stepping up (a large buffer holds whatever it's given; a step down is a visible loss)
     abrBandWidthFactor: 0.9,
     abrBandWidthUpFactor: UP_FACTOR,
-    abrEwmaFastVoD: 4,
-    abrEwmaSlowVoD: 15,
     abrMaxWithRealBitrate: true,
     // start at the quality the last film measured (no 480p test fragment)
     abrEwmaDefaultEstimate: guess,
