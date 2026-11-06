@@ -87,6 +87,10 @@ export const SHARED = {
     next: 'continued in No. 15 · LEAD INTO GOLD',
     title: 'PROMPT CRITICAL · No. 14',
     sub: 'IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL',
+    /** the two engraved dials on the card: the reactor's (with its red line), the AI mind's (none, only a question) */
+    dialReactor: 'REACTOR',
+    dialMind: 'AI MIND',
+    dialUnknown: '?',
   },
 };
 

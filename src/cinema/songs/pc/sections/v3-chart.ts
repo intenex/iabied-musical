@@ -52,7 +52,7 @@ export const CHART = {
   /** the two inks' strokes: [width (canvas px), alpha], outermost first (the bleed of a felt tip into the paper) */
   stroke: [[24, 0.07], [15, 0.22], [8.5, 0.97]] as const,
   /** note sizes (canvas px; the window is 1536 wide, about 1100 px across the frame): pencilled years, ink notes, doodles */
-  type: { years: 66, ink: 78, apes: 62, doodle: 88, doodleLine: 8 },
+  type: { years: 52, ink: 78, apes: 62, doodle: 88, doodleLine: 8 },
   /** the fast feed after the climb: starts this long after "skies" ends (T.l10End), adds `extra` m of paper over `dur` s
    *  (enough to roll FARMS … SKIES out of the frame before the read-along of "From handy helper" sits there) */
   fastFeed: { t0: (T: V3Times | null) => (T ? T.l10End : 211.73) + 0.15, dur: 0.7, extra: 0.26 },

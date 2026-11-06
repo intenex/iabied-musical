@@ -23,7 +23,7 @@ export const POWER_LEAD = 0.55;
 /** …and take this long to warm up */
 export const POWER_DUR = 1.1;
 /** the count to 10,006 lands this long after "six" starts */
-export const SIX_LAG = 0.12;
+export const SIX_LAG = 0.05;
 /** the count to 10,065 lands this long after "sixty-five" starts (the "five") */
 export const SIXTY_FIVE_LAG = 0.55;
 /** the needle's kick on "Gone." (sparks past the reading: 10,065 + this) */

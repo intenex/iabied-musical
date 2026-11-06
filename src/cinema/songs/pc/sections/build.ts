@@ -100,6 +100,8 @@ const LIGHTS_NIGHT = 0.9;
 const LIGHTS_ALARM = 0.62;
 /** 9:16: core shots lift the model this share of the frame so its brass label clears the lyric band */
 const CORE_RAISE_P = 0.1;
+/** S4a: where ONE DIAL = ONE BRAKE ROD sits (HUD px at 1080: its top left) */
+const DIAL_TAG = { l: { x: 64, y: 330 }, p: { x: 260, y: 425 } };
 /** S4a (16:9): the rod board lifted in frame (m) so the strip clears its bottom dials; S4b: the frame's centre raised (m) so
  *  the RODS IN plate over the counter stays in frame through the push */
 const S4A_LIFT = 0.17;
@@ -1152,14 +1154,14 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const coreW = (p: THREE.Vector3) => core.group.localToWorld(p.clone());
     /** a placard on a leader line to a 3D point (fades in from t0); dx, dy offset the card from the point */
-    const tag = (cv: HTMLCanvasElement, at: THREE.Vector3, dx: number, dy: number, w: number, t0: number) => {
+    const tag = (cv: HTMLCanvasElement, at: THREE.Vector3, dx: number, dy: number, w: number, t0: number, abs?: { x: number; y: number }) => {
       const k = clamp01((t - t0) / 0.25);
       if (k <= 0) return;
       const p = ctx.cin.project(at);
       if (!p.visible) return;
       const h = (w * cv.height) / cv.width;
-      const x = Math.max(64, Math.min(ctx.cin.W - 64 - w, p.x + dx));
-      const y = Math.max(64, Math.min(ctx.cin.H - 64 - h, p.y + dy));
+      const x = Math.max(64, Math.min(ctx.cin.W - 64 - w, abs?.x ?? p.x + dx));
+      const y = Math.max(64, Math.min(ctx.cin.H - 64 - h, abs?.y ?? p.y + dy));
       c.save();
       c.globalAlpha = k;
       c.strokeStyle = 'rgba(236,232,220,0.85)';
@@ -1187,7 +1189,8 @@ const section: CinemaSection = {
     }
     if (sh === 'S4a') {
       const r0 = st.rodOrder[0];
-      tag(st.plates.dial, st.set.room.anchor(`rod${r0}`), P ? -W * 0.5 : 180, P ? 220 : 160, W * 0.85, T.so + 0.2);
+      // beside the board, on the dark wall (16:9) or over it (9:16): it printed over the RODS IN counter, and in 9:16 over the dials
+      tag(st.plates.dial, st.set.room.anchor(`rod${r0}`), 0, 0, W * 0.85, T.so + 0.2, P ? DIAL_TAG.p : DIAL_TAG.l);
     }
     if (sh === 'S6') {
       const k = clamp01((t - T.climbing2 - 0.1) / 0.2);

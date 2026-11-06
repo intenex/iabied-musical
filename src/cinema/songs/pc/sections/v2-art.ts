@@ -25,8 +25,8 @@ const SAFE = 72;
 const LYRIC_TOP = { landscape: 0.76, portrait: 0.77 };
 
 export function tagSize(cin: Cinema, spec: TagSpec) {
-  const w = cin.portrait ? Math.min(cin.W - 2 * SAFE, 620) : Math.min(cin.W * 0.3, 560);
-  const h = spec.sub ? (cin.portrait ? 150 : 124) : cin.portrait ? 96 : 80;
+  const w = cin.portrait ? Math.min(cin.W - 2 * SAFE, 640) : Math.min(cin.W * 0.32, 600);
+  const h = spec.sub ? (cin.portrait ? 176 : 158) : cin.portrait ? 96 : 80;
   return { w, h };
 }
 
@@ -114,7 +114,7 @@ export function drawTag(cin: Cinema, spec: TagSpec, pin: { x: number; y: number 
   // engraved words: a dark cut with a light lower lip (or white core on black/red)
   const ink = kind === 'brass' ? '#2a1d0c' : '#F1ECDF';
   const pad = 40;
-  const tb = spec.sub ? { x: x0 + pad, y: y0 + 10, w: w - 2 * pad, h: h * 0.56 } : { x: x0 + pad, y: y0 + 8, w: w - 2 * pad, h: h - 16 };
+  const tb = spec.sub ? { x: x0 + pad, y: y0 + 8, w: w - 2 * pad, h: h * 0.46 } : { x: x0 + pad, y: y0 + 8, w: w - 2 * pad, h: h - 16 };
   const tr = fitText(c, spec.title, tb, {
     id: `pc/v2/tag/${spec.title}`, family: 'Big Shoulders Display', weight: 800, maxSize: cin.portrait ? 64 : 54, minSize: 22, upper: true, align: 'center', maxLines: 1, tracking: 0.04,
   });
@@ -127,14 +127,30 @@ export function drawTag(cin: Cinema, spec: TagSpec, pin: { x: number; y: number 
   c.fillStyle = ink;
   drawFitted(c, tr);
   if (spec.sub) {
-    const sb = { x: x0 + pad, y: y0 + h * 0.58, w: w - 2 * pad, h: h * 0.34 };
-    const sr = fitText(c, spec.sub, sb, {
-      id: `pc/v2/tag/${spec.title}/sub`, family: 'Inter Tight', weight: 650, maxSize: cin.portrait ? 30 : 25, minSize: 13, upper: true, align: 'center', maxLines: 1, tracking: 0.08,
+    // (sweep 8: one row at up to 25 px shrank COOLING WATER's long line to about 15 px: two rows, big enough for a phone)
+    const sb = { x: x0 + pad, y: y0 + h * 0.5, w: w - 2 * pad, h: h * 0.42 };
+    const sr = fitText(c, balanceRows(spec.sub), sb, {
+      id: `pc/v2/tag/${spec.title}/sub`, family: 'Inter Tight', weight: 650, maxSize: cin.portrait ? 34 : 29, minSize: 13, upper: true, align: 'center', maxLines: 2, tracking: 0.06,
     });
     c.fillStyle = kind === 'brass' ? 'rgba(42,29,12,0.85)' : kind === 'red' ? 'rgba(255,240,232,0.92)' : 'rgba(236,232,220,0.8)';
     drawFitted(c, sr);
   }
   c.restore();
+}
+
+/** two even rows (no lone last word): the break nearest the middle, by letter count */
+function balanceRows(text: string) {
+  const w = text.split(' ');
+  let best = text, worst = Infinity;
+  for (let i = 1; i < w.length; i++) {
+    const a = w.slice(0, i).join(' '), b = w.slice(i).join(' ');
+    const m = Math.max(a.length, b.length);
+    if (m < worst) {
+      worst = m;
+      best = `${a}\n${b}`;
+    }
+  }
+  return best;
 }
 
 function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

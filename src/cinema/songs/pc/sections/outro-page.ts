@@ -29,6 +29,22 @@ export interface Region {
 }
 
 const INK = '#ffffff';
+/** the end card's last image, the song's argument (sweep 8): the two dials, engraved. The reactor's prints with "A reactor has
+ *  a red line." and carries the card's one spot of red ink; the AI mind's prints with "Nobody knows where an AI mind's is."
+ *  and has no line, only a question. y and r are shares of the card's height, `dx` of its width out from the centre */
+export const END_DIALS = {
+  l: { y: 0.46, r: 0.105, dx: 0.125, cap: 0.047, capH: 0.05 },
+  p: { y: 0.555, r: 0.075, dx: 0.215, cap: 0.04, capH: 0.03 },
+  /** the dial: its sweep (270° round, gap at the foot), major and minor ticks; the red line's place on the scale, a hair past
+   *  the top (as THE GAUGE's 10,065); the needle's angle (from the top, rad) on each dial */
+  sweep: 1.5 * Math.PI,
+  majors: 8,
+  minors: 5,
+  redAt: 0.56,
+  needle: { reactor: 0.05, mind: 0.05 },
+  /** the red ink */
+  red: '#B3120C',
+};
 /** the steam puffs (kettle units × scale): life (s), start and growth radius, drift right and rise over the life */
 /** the gas flame's tongues: per side, from x0 to x1 (kettle units, out from the base's centre), height and flicker */
 export const FLAME = { n: 5, x0: 0.8, x1: 1.16, h: 0.17, hv: 0.08 };
@@ -49,7 +65,8 @@ const KNOCK = { pad: 1.6, band: 0.008 };
 export const STEAM = { life: 2.4, r0: 0.1, r1: 0.42, drift: 0.12, rise: 1.7, line: 0.0034 };
 
 const PAGE_FRAG = /* glsl */ `
-  uniform sampler2D tPrint, tAnim, tEnd;
+  uniform sampler2D tPrint, tAnim, tEnd, tEndRed;
+  uniform vec3 uEndRedInk;
   uniform vec4 uAnimRect;   // region A in page units: x0, y0, w, h (tAnim covers it)
   uniform vec4 uEndRect;    // region B
   uniform vec3 uEndK;       // print-in of the end card's three channels
@@ -74,6 +91,11 @@ const PAGE_FRAG = /* glsl */ `
     float tooth = vnoise(vec3(p * 900.0, 2.0));
     ink = clamp(ink * (0.86 + 0.22 * tooth) + 0.08 * smoothstep(0.6, 1.0, ink), 0.0, 1.0);
     vec3 col = mix(paperAt(p), inkAt(p), ink);
+    // the end card's one spot of red ink (END_DIALS): printed with line 1
+    if (e.x >= 0.0 && e.x <= 1.0 && e.y >= 0.0 && e.y <= 1.0) {
+      float rd = texture2D(tEndRed, e).r * uEndK.x;
+      col = mix(col, uEndRedInk, clamp(rd * (0.92 + 0.26 * tooth), 0.0, 1.0));
+    }
     gl_FragColor = vec4(col, 1.0);
   }`;
 const PAGE_VERT = /* glsl */ `
@@ -114,6 +136,7 @@ export class Page {
   private print: HTMLCanvasElement;
   private anim: HTMLCanvasElement;
   private actx: CanvasRenderingContext2D;
+  private endRed!: HTMLCanvasElement;
   private animTex: THREE.CanvasTexture;
   private endTex: THREE.CanvasTexture;
   private pageMat: THREE.ShaderMaterial;
@@ -170,6 +193,8 @@ export class Page {
         tPrint: { value: printTex },
         tAnim: { value: this.animTex },
         tEnd: { value: this.endTex },
+        tEndRed: { value: mkTexture(this.endRed, false) },
+        uEndRedInk: { value: new THREE.Color(END_DIALS.red) },
         uAnimRect: { value: new THREE.Vector4(RA.cx - RA.w / 2, RA.cy - RA.h / 2, RA.w, RA.h) },
         uEndRect: { value: new THREE.Vector4(RB.cx - RB.w / 2, RB.cy - RB.h / 2, RB.w, RB.h) },
         uEndK: { value: new THREE.Vector3() },
@@ -316,14 +341,16 @@ export class Page {
       drawFitted(c, fitText(c, txt, { x: mx, y: y * H, w: W - 2 * mx, h: h * H }, o));
     };
     if (PT) {
-      block(E.line1, 0.16, 0.2, '#ff0000', f('pc/outro/end-1', H * 0.07));
-      block(E.line2, 0.36, 0.22, '#00ff00', f('pc/outro/end-2', H * 0.07, { maxLines: 3 }));
+      block(E.line1, 0.09, 0.17, '#ff0000', f('pc/outro/end-1', H * 0.062));
+      block(E.line2, 0.255, 0.21, '#00ff00', f('pc/outro/end-2', H * 0.062, { maxLines: 3 }));
     } else {
-      block(E.line1, 0.14, 0.18, '#ff0000', f('pc/outro/end-1', H * 0.12, { maxLines: 1 }));
-      block(E.line2, 0.32, 0.18, '#00ff00', f('pc/outro/end-2', H * 0.12, { maxLines: 1 }));
+      block(E.line1, 0.085, 0.13, '#ff0000', f('pc/outro/end-1', H * 0.105, { maxLines: 1 }));
+      block(E.line2, 0.215, 0.12, '#00ff00', f('pc/outro/end-2', H * 0.08, { maxLines: 1 }));
     }
+    // the two dials, the song's argument: the reactor's in line 1's channel with its spot of red; the AI mind's in line 2's
+    this.endRed = this.drawEndDials(c, W, H);
     // a printer's ornament rule, then what comes next, the title, the series
-    const yR = PT ? 0.62 : 0.56;
+    const yR = PT ? 0.725 : 0.665;
     c.fillStyle = '#0000ff';
     c.strokeStyle = '#0000ff';
     c.lineWidth = Math.max(2, H * 0.004);
@@ -338,10 +365,112 @@ export class Page {
     c.rotate(Math.PI / 4);
     c.fillRect(-H * 0.008, -H * 0.008, H * 0.016, H * 0.016);
     c.restore();
-    block(E.next, yR + 0.04, PT ? 0.07 : 0.09, '#0000ff', f('pc/outro/end-next', H * (PT ? 0.034 : 0.052), { italic: true, upper: false, weight: 500, tracking: 0.01, maxLines: 1 }));
-    block(E.title, yR + (PT ? 0.13 : 0.15), PT ? 0.07 : 0.09, '#0000ff', f('pc/outro/end-title', H * (PT ? 0.042 : 0.06), { weight: 900, tracking: 0.08, maxLines: 1, upper: false }));
-    block(E.sub, yR + (PT ? 0.21 : 0.25), PT ? 0.05 : 0.06, '#0000ff', f('pc/outro/end-sub', H * (PT ? 0.02 : 0.03), { weight: 600, tracking: 0.14, maxLines: 1 }));
+    block(E.next, yR + (PT ? 0.015 : 0.012), PT ? 0.06 : 0.07, '#0000ff', f('pc/outro/end-next', H * (PT ? 0.03 : 0.042), { italic: true, upper: false, weight: 500, tracking: 0.01, maxLines: 1 }));
+    block(E.title, yR + (PT ? 0.075 : 0.08), PT ? 0.06 : 0.075, '#0000ff', f('pc/outro/end-title', H * (PT ? 0.036 : 0.05), { weight: 900, tracking: 0.08, maxLines: 1, upper: false }));
+    block(E.sub, yR + (PT ? 0.14 : 0.155), PT ? 0.04 : 0.05, '#0000ff', f('pc/outro/end-sub', H * (PT ? 0.018 : 0.026), { weight: 600, tracking: 0.14, maxLines: 1 }));
     return cv;
+  }
+
+  /**
+   * The two engraved dials on the end card (END_DIALS), onto the card's canvas (line 1's and line 2's channels). Returns the
+   * red ink's own canvas (the shader lays it over the print, in line 1's print-in).
+   */
+  private drawEndDials(c: CanvasRenderingContext2D, W: number, H: number) {
+    const D = this.portrait ? END_DIALS.p : END_DIALS.l;
+    const E = SHARED.endCard;
+    const [redCv, rc] = mkCanvas(W, H);
+    rc.fillStyle = '#000';
+    rc.fillRect(0, 0, W, H);
+    const dial = (cx: number, col: string, needleA: number) => {
+      const cy = D.y * H, R = D.r * H;
+      const lw = Math.max(1.5, R * 0.016);
+      c.strokeStyle = col;
+      c.fillStyle = col;
+      // the bezel: a heavy ring and a fine one, hatched between them like the kettle's engraving
+      c.lineWidth = lw * 2.2;
+      c.beginPath();
+      c.arc(cx, cy, R, 0, Math.PI * 2);
+      c.stroke();
+      c.lineWidth = lw * 0.8;
+      c.beginPath();
+      c.arc(cx, cy, R * 0.93, 0, Math.PI * 2);
+      c.stroke();
+      for (let k = 0; k < 96; k++) {
+        const a = (k / 96) * Math.PI * 2;
+        c.lineWidth = lw * 0.5;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * R * 0.94, cy + Math.sin(a) * R * 0.94);
+        c.lineTo(cx + Math.cos(a) * R * 0.99, cy + Math.sin(a) * R * 0.99);
+        c.stroke();
+      }
+      // the scale: an arc and its ticks
+      const S = END_DIALS.sweep, a0 = Math.PI / 2 + (Math.PI * 2 - S) / 2;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.arc(cx, cy, R * 0.74, a0, a0 + S);
+      c.stroke();
+      const n = END_DIALS.majors * END_DIALS.minors;
+      for (let k = 0; k <= n; k++) {
+        const a = a0 + (k / n) * S, big = k % END_DIALS.minors === 0;
+        c.lineWidth = big ? lw * 1.5 : lw * 0.7;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * R * 0.74, cy + Math.sin(a) * R * 0.74);
+        c.lineTo(cx + Math.cos(a) * R * (big ? 0.86 : 0.8), cy + Math.sin(a) * R * (big ? 0.86 : 0.8));
+        c.stroke();
+      }
+      // the needle and its hub
+      const na = -Math.PI / 2 + needleA;
+      c.lineWidth = lw * 1.8;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(cx - Math.cos(na) * R * 0.14, cy - Math.sin(na) * R * 0.14);
+      c.lineTo(cx + Math.cos(na) * R * 0.7, cy + Math.sin(na) * R * 0.7);
+      c.stroke();
+      c.lineCap = 'butt';
+      c.beginPath();
+      c.arc(cx, cy, R * 0.065, 0, Math.PI * 2);
+      c.fill();
+    };
+    const cap = (txt: string, cx: number, col: string, id: string) => {
+      c.fillStyle = col;
+      drawFitted(c, fitText(c, txt, { x: cx - D.r * H * 1.6, y: (D.y + D.r + D.cap - D.capH / 2) * H, w: D.r * H * 3.2, h: D.capH * H }, { id, family: 'Fraunces', weight: 800, maxSize: D.capH * H * 0.8, minSize: 8, upper: true, tracking: 0.12, align: 'center', valign: 'middle', maxLines: 1, padding: 1 }));
+    };
+    const xL = W * (0.5 - D.dx), xR = W * (0.5 + D.dx);
+    dial(xL, '#ff0000', END_DIALS.needle.reactor);
+    cap(E.dialReactor, xL, '#ff0000', 'pc/outro/end-dial-reactor');
+    dial(xR, '#00ff00', END_DIALS.needle.mind);
+    cap(E.dialMind, xR, '#00ff00', 'pc/outro/end-dial-mind');
+    // the AI mind's dial has no line, only a question, set low on its face under the hub
+    c.fillStyle = '#00ff00';
+    drawFitted(c, fitText(c, E.dialUnknown, { x: xR - D.r * H * 0.4, y: (D.y + D.r * 0.12) * H, w: D.r * H * 0.8, h: D.r * H * 0.56 }, { id: 'pc/outro/end-dial-unknown', family: 'Fraunces', weight: 900, maxSize: D.r * H * 0.5, minSize: 8, align: 'center', valign: 'middle', maxLines: 1, padding: 1 }));
+    // the reactor's red line: a loaded stroke across the scale, the card's one spot of red
+    {
+      const S = END_DIALS.sweep, a0 = Math.PI / 2 + (Math.PI * 2 - S) / 2;
+      const a = a0 + END_DIALS.redAt * S;
+      const R = D.r * H, cy = D.y * H;
+      rc.fillStyle = '#ff0000';
+      rc.save();
+      rc.translate(xL, cy);
+      rc.rotate(a);
+      const r0 = R * 0.58, r1 = R * 0.92, hw = R * 0.07;
+      rc.beginPath();
+      const steps = 22;
+      for (let k = 0; k <= steps; k++) {
+        const x = r0 + ((r1 - r0) * k) / steps;
+        const w = hw * (0.55 + 0.45 * (k / steps)) * (0.88 + 0.24 * h2(k, 3.1));
+        if (k === 0) rc.moveTo(x, -w);
+        else rc.lineTo(x, -w);
+      }
+      for (let k = steps; k >= 0; k--) {
+        const x = r0 + ((r1 - r0) * k) / steps;
+        const w = hw * (0.55 + 0.45 * (k / steps)) * (0.88 + 0.24 * h2(k, 7.7));
+        rc.lineTo(x, w);
+      }
+      rc.closePath();
+      rc.fill();
+      rc.restore();
+    }
+    return redCv;
   }
 
   setEnd(k: [number, number, number]) {

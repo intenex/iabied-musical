@@ -145,7 +145,7 @@ const PLATE_LIFT_P = 0.13;
 const ROOM_ENV = true;
 const CEILING_GLOW = 1;
 /** the cameras' lens (m of aperture: shallow focus on the model and the page) */
-const APERTURE = { core: 0.0035, close: 0.0028, page: 0.0016, room: 0.002 };
+const APERTURE = { core: 0.0035, close: 0.0028, page: 0.0009, room: 0.002 };
 /**
  * S5/S6/S8 (sweep 7, lens B): the core's key, the museum's spot on the exhibit, high on the LEFT and in front of the
  * cut face, raking across it so each rod reads round (lit left, falling off to the right, a long gleam on the red
@@ -171,6 +171,10 @@ const S2_VIEW = { face: 24, near: 22, back: 18 };
 const S2_KEY = { lux: 6, aim: -20, from: [-130, 70, 60] as const };
 const SLAM_VIEW = { yaw: [28, 18], pitch: [9, 4] };
 
+/** the tags on the core come up in TAG_IN s, starting TAG_LEAD s before their word, so they're there as it's sung (sweep 8:
+ *  0.45 s from the word, so SPEED-UP TIP and BRAKE: GONE were half faded when their word had been and gone) */
+const TAG_IN = 0.22;
+const TAG_LEAD = 0.1;
 /** the cut out of a curse's card (S1, S4) leads the next line's first word by this much (s): the kit's read-ahead (0.4 s)
  *  would start lifting the card's big words out of the way a few frames before the cut */
 const CARD_CUT_LEAD = 0.42;
@@ -426,7 +430,7 @@ const section: CinemaSection = {
       const p = pin ? w(pin) : { x: cin.W / 2, y: cin.H / 2 };
       drawTag(cin, spec, pin ? p : null, { x: p.x + dx * cin.W, y: p.y + dy * cin.H }, a);
     };
-    const show = (t0: number, t1: number) => clamp01((t - t0) / 0.45) * clamp01((t1 - t) / 0.2);
+    const show = (t0: number, t1: number) => clamp01((t - t0 + TAG_LEAD) / TAG_IN) * clamp01((t1 - t) / 0.2);
     const cs = coreState(T, sh.s, t);
     const y0 = core.anchor('rodBottom').y;
     if (sh.s === 'S2') {

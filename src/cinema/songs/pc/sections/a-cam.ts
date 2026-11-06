@@ -81,7 +81,7 @@ export function curseCardCam(room: PcRoom, i: number, aspect: number, k: number)
 /** the curse card's words: `voice` is the line's voice in the song (sung 'lead', spoken 'spoken') */
 export function curseCardLook<T extends { voices?: Record<string, unknown> }>(look: T, voice: 'lead' | 'spoken', portrait: boolean) {
   const w = portrait ? CURSE_CARD.wordsP : CURSE_CARD.wordsL;
-  return { ...look, voices: { ...look.voices, [voice]: { font: 'display' as const, theme: 'fire' as const } }, place: w.place, x: w.x, width: w.width, scale: w.scale, clearFirst: true };
+  return { ...look, voices: { ...look.voices, [voice]: { font: 'display' as const, theme: 'fire' as const, scale: w.scale } }, place: w.place, x: w.x, width: w.width, clearFirst: true };
 }
 
 /** THE GAUGE (builder B's hero) bolted into the room's gauge slot, unpowered (it isn't introduced until the def) */

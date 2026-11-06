@@ -616,20 +616,6 @@ export function chartDraw(c: CanvasRenderingContext2D, w: number, h: number, o: 
   const pxPerS = o.feed * pxPerM;
   const scroll = o.now * o.feed;
   drawChartPaper(c, w, h, scroll);
-  // the scale words, printed along the paper every REPEAT px (they move down with it)
-  const REPEAT = 520;
-  const off = ((scroll * pxPerM) % REPEAT + REPEAT) % REPEAT;
-  for (let y = off - REPEAT; y < h + REPEAT; y += REPEAT) {
-    const row = () => {
-      print(c, BUILD.chart.title, { x: w * 0.3, y: y + 8, w: w * 0.4, h: 30 }, { id: 'pc/build/chart-title', ink: 'rgba(120,38,30,0.95)', align: 'center', tracking: 0.14 });
-      print(c, BUILD.chart.low, { x: w * 0.02, y: y + 8, w: w * 0.16, h: 30 }, { id: 'pc/build/chart-low', ink: 'rgba(120,38,30,0.95)', align: 'left' });
-      print(c, BUILD.chart.high, { x: w * 0.82, y: y + 8, w: w * 0.16, h: 30 }, { id: 'pc/build/chart-high', ink: 'rgba(120,38,30,1)', align: 'right', weight: 900 });
-    };
-    // a row riding past the recorder's window edge is printed on paper that runs on beyond it: each word still fits its
-    // own print box, only the box is off the visible canvas, so it's kept out of the fit audit
-    if (y + 8 >= 0 && y + 38 <= h) row();
-    else withoutTextAudit(row);
-  }
   const penY = o.penRow * h;
   c.save();
   c.lineJoin = 'round';
@@ -662,6 +648,12 @@ export function chartDraw(c: CanvasRenderingContext2D, w: number, h: number, o: 
     c.stroke();
   }
   c.restore();
+  // the scale's words, on the recorder's header plate over the pen rail (sweep 8: printed along the paper, they rode down
+  // under the pen's curve, which ran straight through REACTOR POWER)
+  const plateY = penY - 150;
+  print(c, BUILD.chart.title, { x: w * 0.3, y: plateY, w: w * 0.4, h: 62 }, { id: 'pc/build/chart-title', ink: 'rgba(120,38,30,1)', align: 'center', tracking: 0.14, weight: 800 });
+  print(c, BUILD.chart.low, { x: w * 0.06, y: plateY, w: w * 0.2, h: 62 }, { id: 'pc/build/chart-low', ink: 'rgba(120,38,30,1)', align: 'left', weight: 800 });
+  print(c, BUILD.chart.high, { x: w * 0.74, y: plateY, w: w * 0.2, h: 62 }, { id: 'pc/build/chart-high', ink: 'rgba(120,38,30,1)', align: 'right', weight: 900 });
 }
 
 // ---------------------------------------------------------------- tags and plates
