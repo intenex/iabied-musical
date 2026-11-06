@@ -16,6 +16,7 @@ import { streams } from './v1-trails.ts';
 import { maths, curls, WAKE_GLSL, wakeUniforms } from './pre1-trails.ts';
 import { HazeGlow } from './pre1-haze.ts';
 import { caption, tag, env } from './v1-hud.ts';
+import { gradND } from './v2-hud.ts';
 
 /**
  * PRE-CHORUS 1 · 67.4–81.8 · the split (builder B).
@@ -53,11 +54,15 @@ const P1_CAM = {
   p: { pos: new THREE.Vector3(1.2, 2.0, -6.4), tgt: new THREE.Vector3(-0.2, 1.9, -19), fov: 60 },
 };
 const P1_PUSH = 1.2;
+/** P1: where the 12,854 tag's leader lands: a gold rack face on the aisle's right */
+const P1_TAG_AT = new THREE.Vector3(2.0, 1.7, -14.5);
+/** P2: the LEDs' size and gain from high over the field */
+const P2_FIELD = { size: 3.2, gain: 2.6, spare: 4 };
 /** P2: the reverse angle from high over the far end, back toward the control room: the gold cluster small near
  *  the glass, the vast dim field all round the lens; it rises and pulls back (a → b) */
 const P2_CAM = {
-  l: { a: new THREE.Vector3(24, 7.6, -108), b: new THREE.Vector3(27, 8.5, -114), tgt: new THREE.Vector3(-5, 0, -42), fov: 46 },
-  p: { a: new THREE.Vector3(22, 7.6, -108), b: new THREE.Vector3(25, 8.5, -114), tgt: new THREE.Vector3(-3, -2, -42), fov: 72 },
+  l: { a: new THREE.Vector3(6, 34, -136), b: new THREE.Vector3(6.5, 37, -141), tgt: new THREE.Vector3(0, 0, -68), fov: 54 },
+  p: { a: new THREE.Vector3(14, 58, -104), b: new THREE.Vector3(15, 62, -107), tgt: new THREE.Vector3(0, 0, -58), fov: 62 },
 };
 /** P2b: the printout (s mm up the paper, centre column, lens offset) */
 const P2B_CAM = {
@@ -86,6 +91,8 @@ interface St {
   maths: Trails;
   curls: Trails;
   haze: HazeGlow;
+  /** the hall's parts P2 hid this frame */
+  p2Hidden: THREE.Object3D[];
   begin: number;
   splitLine: number;
 }
@@ -123,7 +130,7 @@ const section: CinemaSection = {
     const cu = curls(hall, T.i - 1.2, T.be, 200);
     const haze = new HazeGlow();
     ctx.group.add(st.mesh, mt.mesh, cu.mesh, haze.group);
-    ST.set(ctx, { T, hall, log, wake, streams: st, maths: mt, curls: cu, haze, begin: nightAnchors(ctx.clock)[0][0], splitLine: split?.lines[0] ?? -1 });
+    ST.set(ctx, { T, hall, log, p2Hidden: [], wake, streams: st, maths: mt, curls: cu, haze, begin: nightAnchors(ctx.clock)[0][0], splitLine: split?.lines[0] ?? -1 });
   },
 
   prepare(ctx, t) {
@@ -184,12 +191,19 @@ const section: CinemaSection = {
     // the haze glow is seen from above only (P2); from below its sheets would read as a ceiling
     st.haze.update({ gold: split, dim: st.wake.uDim.value, wakeR: st.wake.uWakeR.value, gain: s === 'P3' ? 0.28 : 1.3 });
     st.haze.group.visible = s === 'P2';
+    // P2 is the field alone: every chip a dot, seen from high over the hall (`P2_FIELD`): the walls, roof, racks and floor
+    // are hidden for the shot (restored first, as a frame can come after any other)
+    for (const o of st.p2Hidden) o.visible = true;
+    st.p2Hidden.length = 0;
     hall.update(cin, {
       t,
       field: {
         run: 1,
         task: 1 + 2.2 * split,
         taskGold: split,
+        // P2: seen from high over the hall, every spare chip must still show: the vast field is the shot's point (sweep 8: a
+        // dark floor with white dashes and black over its top half)
+        ...(s === 'P2' ? P2_FIELD : {}),
         breath: 0.3 + 0.4 * rise,
         kick: ctx.clock.audio.kickP(t),
         gain: 1 + 0.4 * rise,
@@ -200,6 +214,15 @@ const section: CinemaSection = {
       room: { light: 1, green: 1, door: 0 },
       tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
     });
+
+    if (s === 'P2') {
+      for (const o of hall.group.children) {
+        if ((o as THREE.Points).isPoints || !o.visible) continue;
+        o.visible = false;
+        st.p2Hidden.push(o);
+      }
+    }
+    log.group.visible = log.panel.group.visible = s !== 'P2';
 
     // ---- the light
     const open = st.begin;
@@ -219,8 +242,10 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const { T } = st;
     const { s, b } = shotAt(T, t);
+    if (s === 'P2b') gradND(cin, { from: 0.6, alpha: 0.82 });
     if (s === 'P1' || s === 'P2') {
-      const cl = cin.project(HALL.slots.task.clone().add(V(0, 1.4, 0)));
+      // (P1: on a gold rack face; the cluster's centre is the empty aisle: the leader ended in the black, sweep 8)
+      const cl = cin.project(s === 'P1' ? P1_TAG_AT : HALL.slots.task.clone().add(V(0, 1.4, 0)));
       const aT = env(t, T.thirteen + 0.3, s === 'P1' ? b + 1 : T.freeEnd + 0.15);
       tag(cin, PRE1.task, cl.x + (P ? 0 : 220), cl.y - (P ? 260 : 190), { id: 'sixteen/pre1/task', a: aT, tx: cl.x, ty: cl.y, align: P ? 'center' : 'left' });
     }

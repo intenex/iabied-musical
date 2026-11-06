@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gradND } from './v2-hud.ts';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
@@ -100,6 +101,9 @@ const F7 = { l: { a: V(0.1, 0.12, 0.3), b: V(0.08, 0.1, 0.25), look: V(0, 0.015,
 /** the printed job F7 follows (B's canonical program prints it on line 7's "smart") */
 const F7_MATCH = 'THEOREM (MINOR)';
 /** F8a: in front of the panel (offset from its centre: the panel faces −z), slow push */
+/** F8a: the report's caption stands on the dark band under the tiles (share of the frame's height; at the top it covered
+ *  the first row's words) */
+const REPORT_CAP_Y = { l: 0.7, p: 0.66 };
 const F8A = { l: { a: V(0.7, -0.5, -3.0), b: V(0.55, -0.45, -2.6), drop: 0.42, fov: 34 }, p: { a: V(0.5, -0.6, -4.0), b: V(0.4, -0.55, -3.5), drop: 0.55, fov: 52 } };
 /** F8b: behind the tripod down the aisle to the paling skylight */
 const F8B = { l: { a: V(1.45, 1.3, -6.4), b: V(1.15, 1.45, -7.3), tgt: V(0, 3.6, -40), fov: 44 }, p: { a: V(1.1, 1.3, -6.0), b: V(0.9, 1.45, -6.9), tgt: V(0, 4.0, -40), fov: 66 } };
@@ -382,6 +386,9 @@ const section: CinemaSection = {
       roomLight: shot === 'F7' ? 0.14 : inRoom ? 0.3 : 0.18,
       haze: shot === 'F3' || shot === 'F4' ? 1.25 : 1.05,
       fills: shot === 'F3' || shot === 'F4' ? [1, 1] : [0, 0],
+      // F6 looks down on the floor: the skylight's arcs mirrored in it read as a dark coiled blob beside the line (sweep 8)
+      reflect: shot === 'F6' ? 0.06 : undefined,
+      bays: shot === 'F3' || shot === 'F4' ? 0.8 : 0,
       penLights: shot === 'F2' || shot === 'F4' ? 1 : 0,
     });
     // the seeds: amber threaded through the racks everywhere, and riding down the bell aisle in F3–F4
@@ -401,7 +408,8 @@ const section: CinemaSection = {
     const shot = shotAt(T, t);
     const inHall = shot !== 'F7' && shot !== 'F8a';
     if (inHall) clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/final/clock');
-    if (shot === 'F8a') caption(cin, FINAL.report, smooth(seg(t, T.l8 + 0.3, T.l8 + 0.6)), 'top', 'sixteen/final/report');
+    if (shot === 'F7') gradND(cin, { from: 0.6, alpha: 0.82 });
+    if (shot === 'F8a') caption(cin, FINAL.report, smooth(seg(t, T.l8 + 0.3, T.l8 + 0.6)), 'top', 'sixteen/final/report', { y: cin.portrait ? REPORT_CAP_Y.p : REPORT_CAP_Y.l });
   },
 
   shutter: 0.5,

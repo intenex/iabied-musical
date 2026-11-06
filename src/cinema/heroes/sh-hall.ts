@@ -240,7 +240,7 @@ export interface HallState {
   dawnFill?: number;
   stars?: { hour: number; open?: boolean; gain?: number };
   room?: { light?: number; green?: number; door?: number; fill?: number };
-  tripod?: { wind?: number; shutter?: number; timer?: string; limit?: number; hand?: number; press?: number; flash?: number; visible?: boolean };
+  tripod?: { release?: boolean; wind?: number; shutter?: number; timer?: string; limit?: number; hand?: number; press?: number; flash?: number; visible?: boolean };
   darkroom?: { lamp?: number };
   floor?: { reflect?: number };
   /** THE STREAMS: Sable's thinking as light trails through the racks (see HallStreams) */

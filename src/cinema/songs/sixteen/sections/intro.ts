@@ -37,7 +37,7 @@ import { SH } from '../palette.ts';
  *   I5  "New" → "Two"        the panel: SABLE LOADED flickers on at "Sable"; the printer types the model line
  *   I6  "Two" → "Sixteen"    THE HALL REVEAL: the ten overhead banks clunk on one by one from "Two" to "chips",
  *                            a crane rise over the aisles to the horizon, red standby LEDs; caption (INTRO.chips)
- *   I7  "Sixteen" → I7b      the tripod camera's timer: a ghost's hand (intro-hand.ts) winds its key as the red set
+ *   I7  "Sixteen" → I7b      the tripod camera's timer: a hand (intro-hand.ts) winds its key as the red set
  *                            index sweeps to 16 and the readout rolls to 16:00:00; caption (INTRO.shutter): the medium
  *   I7b → "The"              low behind the tripod, up at the skylight: the stars are still points (the shutter
  *                            is closed)
@@ -68,27 +68,28 @@ const I2_CUT = 1.1;
  *  shot's first second (sweep 2026-10-31) */
 const I5_P = { dx: 0.22, fov: 37 };
 /** I5 (landscape): the read-along's centre x (fraction of the frame width), on the wall left of the panel */
-const I5_LYRIC_X = 0.22;
+const I5_LYRIC_X = 0.2;
+/** I5 (landscape): its width (a share of the frame): the printout strip wraps to two rows, to stay on the wall */
+const I5_LYRIC_W = 0.3;
 /** I3/I5: my own print cues follow the spoken line's last word by this much */
 const PRINT_LAG = 0.2;
 /** I6: the banks come on one by one from "Two" to "chips"' end; each takes BANK_STUTTER s to settle */
 const BANK_STUTTER = 0.16;
-/** I7: a ghost's hand (intro-hand.ts) comes down onto the timer's winding key from this long after "Sixteen"
- *  (HAND_REACH s), winds it as the red index sweeps to 16 (until "overnight"' end), lets go and lifts away
- *  (HAND_LEAVE s) */
-const HAND_IN = 0.1;
-const HAND_REACH = 0.42;
-const HAND_LEAVE = 0.5;
-/** I7: the key's turn before and after the wind (rad): the hand winds it from KEY_FROM to KEY_TURN, a forearm's
- *  comfortable 66 degrees. KEY_FROM sets where the hand stands as it pinches: turned this far, it reaches in from
- *  outside the tripod, clear of the front leg's rails (at 0 its thumb sank 17 mm into them; at 0.85 it grazes them)
- *  and under the field camera; qa-contact checks it (EDIT.md). How solid the hand reads */
-const KEY_FROM = 0.95;
+/** I7: a hand (intro-hand.ts) reaches onto the timer's winding key from this long after "Sixteen" (HAND_REACH s, a
+ *  min-jerk: the wrist leads), its fingers closing FINGER_LAG s after it lands; it winds the key as the red index sweeps
+ *  to 16 (until "overnight"'s end), lets go and withdraws (HAND_LEAVE s) */
+const HAND_IN = -0.15;
+const HAND_REACH = 0.72;
+const HAND_LEAVE = 0.7;
+const FINGER_LAG = 0.1;
+/** I7: the key's turn before and after the wind (rad): the hand winds it from KEY_FROM to KEY_TURN, a wrist's comfortable
+ *  48 degrees. The two straddle the angle at which the pads' line is square to the forearm (intro-hand.ts ARM_DIR), so
+ *  the hand turns about its forearm; qa-contact checks it (EDIT.md) */
+const KEY_FROM = 0;
 const KEY_TURN = TIMER.wound;
-const HAND_ALPHA = 0.4;
 /** I7: where the caption sits in I7 (centre x and width as shares of the frame, and its lines): the top right, clear
- *  of the ghost's hand from the top left (sweep 7) */
-const I7_CAPTION = { l: { x: 0.71, w: 0.5 }, p: { x: 0.66, w: 0.6, lines: 4 } };
+ *  of the hand from the top left (sweep 7) */
+const I7_CAPTION = { l: { x: 0.75, w: 0.44 }, p: { x: 0.66, w: 0.6, lines: 4 } };
 /** I7 → I7b: the cut up to the skylight, after "overnight" */
 const SKY_CUT_LAG = 0.55;
 /** I8: the plate slides in over PLATE_SLIDE s from "The" */
@@ -106,6 +107,12 @@ const I10C_AT = 10.5;
 const STREAM_GAIN = 0.75;
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** I9: a soft warm spot on the field camera from the lens's side and above (relative to the lens), so its mahogany and
+ *  brass read (sweep 8: a flat black box round the lens) */
+/** I7: the light on the hand, the key and the timer: a soft warm spot from the camera's right and above (the hall is dark
+ *  here, and skin needs a light; it also models the timer's box and the tripod's legs, which read as flat black wedges) */
+const CAM_KEY = { color: '#ffd9b0', power: 2.4, pos: V3(0.75, 0.55, -0.85), angle: 0.55, penumbra: 1 };
+const I7_KEY = { color: '#ffe2c4', power: 0.62, pos: V3(0.3, 0.32, -0.62), aim: V3(0, 0.05, 0), angle: 0.5, penumbra: 1 };
 /** where the exterior set sits (far from the hall; hidden when not in shot) */
 const EXT_AT = V3(0, 0, 3000);
 /** where the plate lies: on the bench, inside the room, under the window's left half */
@@ -167,8 +174,8 @@ const CAM = {
   /** I6: from the glass, low, craning up and forward over the main aisle */
   I6: { l: { a: V3(0.6, 0.7, -1.6), b: V3(-0.9, 4.3, -8.5), ta: V3(0, 1.2, -40), tb: V3(0.3, 1.1, -70), fov: 44 }, p: { a: V3(0.5, 0.8, -1.6), b: V3(-0.8, 4.6, -8.0), ta: V3(0, 1.6, -40), tb: V3(0.3, 1.2, -60), fov: 66 } },
   /** I7: close on the timer (offset from hall.anchor('timer')), looking `up` m above the dial's centre so the winding key
-   *  on the box's top and the ghost's hand on it are in frame */
-  I7: { l: { off: V3(0.24, 0.11, -0.41), up: 0.05, fov: 30 }, p: { off: V3(0.2, 0.1, -0.46), up: 0.045, fov: 44 } },
+   *  on the box's top and the hand on it are in frame */
+  I7: { l: { off: V3(0.11, 0.11, -0.46), up: 0.05, fov: 40 }, p: { off: V3(0.09, 0.1, -0.5), up: 0.075, fov: 50 } },
   /** I7b: low behind the tripod, looking up at the skylight */
   I7b: { l: { a: V3(0.5, 0.5, -9.0), b: V3(0.45, 0.45, -9.4), tgt: V3(0, 9.6, -24), fov: 46 }, p: { a: V3(0.4, 0.5, -9.0), b: V3(0.35, 0.45, -9.4), tgt: V3(0, 9.6, -22), fov: 68 } },
   /** I8: over the plate on the bench (offset from PLATE_AT), the window behind */
@@ -292,7 +299,7 @@ const section: CinemaSection = {
     const plate = await RiemannPlate.create(cin);
     plate.group.position.copy(PLATE_AT);
     ctx.group.add(plate.group);
-    const hand = new TimerHand();
+    const hand = await TimerHand.create(cin.envMap);
     ctx.group.add(hand.group);
     // I1's light: the key from the first tile, the rim from the hall's standby LEDs (lit only in I1)
     const key = new THREE.SpotLight(I1_KEY.color, 0, 0, I1_KEY.angle, I1_KEY.penumbra, 2);
@@ -377,8 +384,8 @@ const section: CinemaSection = {
     const wave = begun ? sinceBegin * WAVE_SPEED : 0;
     const roomLight = tubeOn(t, T.a + ROOM_ON_LAG, 0.35);
     const banks = (i: number) => tubeOn(t, T.two + ((T.chipsEnd - T.two) * i) / 9);
-    // the timer: set by the ghost's hand during I7, then the run clock
-    const setU = smooth(seg(t, T.sixteen + HAND_IN + 0.35, T.overnightEnd - 0.1));
+    // the timer: set by the hand during I7, then the run clock
+    const setU = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH + FINGER_LAG, T.overnightEnd - 0.1));
     const limit = t < T.sixteen ? 0 : 16 * setU;
     const timer = begun ? runClock(ctx.clock, t) : `${String(Math.round(limit)).padStart(2, '0')}:00:00`;
     const shutter = begun ? clamp01(sinceBegin / 0.06) : 0;
@@ -390,7 +397,7 @@ const section: CinemaSection = {
     // I2a-I3: the same spot moves to the troffer (one shadow-casting light; see TROFFER_KEY)
     const troffer = shot === 'I2a' || shot === 'I2' || shot === 'I3';
     const i5 = shot === 'I5';
-    st.key.visible = shot === 'I1' || troffer || i5;
+    st.key.visible = shot === 'I1' || troffer || i5 || shot === 'I7' || shot === 'I9';
     st.rim.visible = shot === 'I1';
     if (troffer) {
       st.key.position.copy(TROFFER_KEY.pos);
@@ -406,6 +413,21 @@ const section: CinemaSection = {
       st.key.angle = I5_KEY.angle;
       st.key.penumbra = I5_KEY.penumbra;
       st.key.intensity = I5_KEY.power * roomLight;
+    } else if (shot === 'I9') {
+      st.key.position.copy(HALL.slots.lens).add(CAM_KEY.pos);
+      st.key.target.position.copy(HALL.slots.lens);
+      st.key.color.set(CAM_KEY.color);
+      st.key.angle = CAM_KEY.angle;
+      st.key.penumbra = CAM_KEY.penumbra;
+      st.key.intensity = CAM_KEY.power;
+    } else if (shot === 'I7') {
+      const dialAt = hall.anchor('timer');
+      st.key.position.copy(dialAt).add(I7_KEY.pos);
+      st.key.target.position.copy(dialAt).add(I7_KEY.aim);
+      st.key.color.set(I7_KEY.color);
+      st.key.angle = I7_KEY.angle;
+      st.key.penumbra = I7_KEY.penumbra;
+      st.key.intensity = I7_KEY.power;
     } else {
       st.rim.intensity = I1_RIM.power;
       st.key.position.copy(log.panel.anchor(FIRST_TILE));
@@ -440,19 +462,19 @@ const section: CinemaSection = {
       banks,
       stars: { hour: nightHour(ctx.clock, t), open: begun },
       room: { light: roomLight, green: shot === 'I1' ? I1_GREEN.dark + (1 - I1_GREEN.dark) * tileLit : 1, fill: troffer ? TROFFER_KEY.fill : i5 ? I5_KEY.fill : 1 },
-      tripod: { wind: t < T.begin ? KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2) : KEY_TURN, shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
+      tripod: { release: shot !== 'I7', wind: t < T.begin ? KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2) : KEY_TURN, shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
       streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.22, rise: 0.08, width: 1.1 },
     });
     if (hall.streams) hall.streams.mat.uniforms.uGain.value = STREAM_GAIN * smooth(seg(sinceBegin, 0, 2.5));
     log.update(t);
     st.ext.update({ dawn: 0, carsT: t - (T.galvanic - 5.2), windows: 1, sign: 1, pxH: cin.pxH });
     st.plate.update({ slide: easeInOutCubic(seg(t, T.the - 0.15, T.the - 0.15 + PLATE_SLIDE)), lamp: 1 });
-    // the ghost's hand on the timer (I7): down onto the winding key, a turn of the forearm, then away
+    // the hand on the timer (I7): in onto the winding key, a turn about the forearm, then away
     const dial = hall.anchor('timer');
-    const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd, T.overnightEnd + HAND_LEAVE));
-    const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.7, T.sixteen + HAND_IN + HAND_REACH + 0.08)) * (1 - smooth(seg(t, T.overnightEnd - 0.05, T.overnightEnd + 0.12)));
+    const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd - 0.02, T.overnightEnd - 0.02 + HAND_LEAVE));
+    const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.62, T.sixteen + HAND_IN + HAND_REACH + FINGER_LAG)) * (1 - smooth(seg(t, T.overnightEnd - 0.12, T.overnightEnd + 0.14)));
     const wind = KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2);
-    st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, alpha: shot === 'I7' ? HAND_ALPHA : 0, t });
+    st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, visible: shot === 'I7', t });
 
     // ---- camera
     let pos = new THREE.Vector3();
@@ -568,7 +590,7 @@ const section: CinemaSection = {
     if (shot === 'I4') drawCaption(cin, INTRO.galvanic, { id: 'sixteen/intro/cap-galvanic', y: capY, a: fade(T.labs, shotEnd(T, 'I4')), frame: 1 });
     if (shot === 'I5') drawCaption(cin, INTRO.sable, { id: 'sixteen/intro/cap-sable', y: capY, a: fade(T.sable, shotEnd(T, 'I5')), frame: 2 });
     if (shot === 'I6') drawCaption(cin, INTRO.chips, { id: 'sixteen/intro/cap-chips', y: capY, a: fade(T.thousand, shotEnd(T, 'I6')), frame: 3 });
-    // I7: the caption sits in the top right, clear of the ghost's hand coming down from the top left (sweep 7: centred,
+    // I7: the caption sits in the top right, clear of the hand coming down from the top left (sweep 7: centred,
     // it covered the hand's palm and wrist as it pinched the key); I7b takes it back to the centre at the cut
     if (shot === 'I7' || shot === 'I7b') drawCaption(cin, INTRO.shutter, { id: 'sixteen/intro/cap-shutter', y: capY, a: fade(T.hours, shotEnd(T, 'I7b')), frame: 4, ...(shot === 'I7' ? I7_CAPTION[P ? 'p' : 'l'] : {}) });
     if (shot === 'I8') drawCaption(cin, INTRO.riemann, { id: 'sixteen/intro/cap-riemann', y: capY, a: fade(T.famous, shotEnd(T, 'I8')), frame: 5 });
@@ -590,7 +612,7 @@ const section: CinemaSection = {
     const s = shotAt(st.T, t);
     const lp = LYRIC_PLACE[s];
     // I5 (landscape): the panel fills the right of frame; the read-along sits on the dark wall at its left
-    if (s === 'I5' && !P) return { ...VOICES, place: 0.62, x: I5_LYRIC_X, align: 'center' };
+    if (s === 'I5' && !P) return { ...VOICES, place: 0.62, x: I5_LYRIC_X, align: 'center', width: I5_LYRIC_W };
     // I8: THE LOG's line on its own torn strip of green-bar paper over the lit plate (sweep 7, eighth pass: on the
     // ledger's soft scrim the unsung words sat grey on the plate's engraved foot and read weakly)
     if (s === 'I8') return { ...VOICES, voices: { ...VOICES.voices, spoken: I8_SPOKEN }, place: P ? lp.p : lp.l };

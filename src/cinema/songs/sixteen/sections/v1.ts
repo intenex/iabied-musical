@@ -9,12 +9,14 @@ import { V1, SHARED } from '../copy.ts';
 import { SH } from '../palette.ts';
 import { nightHour, runClock, nightAnchors } from '../night.ts';
 import { HALL, gradeExposure, gradeLog, type ShHall } from '../../../heroes/sh-hall.ts';
-import { Ghost, walkPath, Trails, type GhostPose } from '../../../heroes/sh-trails.ts';
+import { Trails } from '../../../heroes/sh-trails.ts';
+import { CAST, Engineer, followPath } from './engineers.ts';
 import type { ShLog } from '../../../heroes/sh-log.ts';
 import { buildWorld } from './v1-world.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { streams, railDashes, nerves, railPoints, railBezel, HERO_LED } from './v1-trails.ts';
 import { caption, tag, env } from './v1-hud.ts';
+import { gradND } from './v2-hud.ts';
 
 /**
  * VERSE 1 · 45.8–67.4 · "They left the lab lights on tonight" (builder B).
@@ -25,7 +27,7 @@ import { caption, tag, env } from './v1-hud.ts';
  *
  * Shots (chosen by the FRAME's time, so a cut never blends two shots inside one frame's shutter):
  *   S1  45.8 → "lights"   THE GLASS from the hall, past the tripod camera: the lit control room in the dark
- *                         hall; the last three engineers walk out as long-exposure ghosts (coat, mug, papers),
+ *                         hall; the last three engineers walk out (engineers.ts),
  *                         one through the door on each of "lab", "on", "tonight"
  *   S2a "lights" → "on"+  inside: the room's lights stay on; the printer, alone, types ALARMS RUNG: 0 ✓
  *                         (SHARED.log at hour 0.2), the hall's blue through the glass behind it
@@ -44,19 +46,16 @@ import { caption, tag, env } from './v1-hud.ts';
  */
 
 // ---------------------------------------------------------------- tweakables (world metres; l = 16:9, p = 9:16)
-/** the ghosts' walking speed (m/s) and their smear (s of movement in a frame; 9:16's narrow frame keeps it shorter, so
- *  a ghost reads as a person walking out, not a blur across half the frame: round 3; sweep 7: 2.2 / 1.0 → 0.7 / 0.7,
- *  in both aspects they were beige smears across the glass) */
-const GHOST_SPEED = 1.15;
-const GHOST_SMEAR = { l: 0.7, p: 0.7 };
-/** how solid a ghost body reads (a long exposure keeps people see-through), and its walk streaks' brightness */
-const GHOST_OPACITY = 0.24;
-const WALK_GAIN = 0.12;
-/** the door: opens this long before a ghost reaches it, closes this long after */
+/** the engineers' walking speed (m/s), and how long after each is through the door it stops being drawn (it's behind the
+ *  wall by then); the faint bands of light their walk out leaves in the long exposure */
+const WALK_SPEED = 1.2;
+const GONE_AFTER = 1.2;
+const WALK_GAIN = 0.1;
+/** the door: opens this long before an engineer reaches it, closes this long after */
 const DOOR_OPEN = 0.9;
 const DOOR_CLOSE = 1.1;
 /** S1: the glass from the hall past the tripod; dolly (m) over the shot */
-/** (round 3, 9:16: the lens stands back near 16:9's spot, so the ghosts walk out as small figures crossing to the door;
+/** (round 3, 9:16: the lens stands back near 16:9's spot, so the engineers walk out as small figures crossing to the door;
  *  from 1.5 m nearer the glass their 2-second smear filled half the narrow frame as a beige blur) */
 /** (sweep 7: from eye height near the glass the lens looked level at it, so its lower third was the dark wall under
  *  the window and the room a murky band. Now 16:9 stands far back down the main aisle, just behind and right of the
@@ -66,7 +65,7 @@ const DOOR_CLOSE = 1.1;
  *  the floor between, the read-along on the dark wall under the window. The printer's env reflections drop to
  *  S1_KEY.env in S1, so its back reads as an object in the key's rim, not a white block) */
 /** (sweep 7, ninth pass, 9:16: from 2.8 m up and 4.4 m back the tall frame was a dark murky glass: a black top third,
- *  the panel cut through its first column at the left, the ghosts beige smears. Now the lens stands 2.4 m from the
+ *  the panel cut through its first column at the left, the engineers beige smears. Now the lens stands 2.4 m from the
  *  glass at about eye height, left of the x = -2 mullion, so the window's opening fills the frame: the lit troffer at
  *  the top, the panel's INTERPRETED / PREPARE FOR RELEASE column, the door, the engineers as figures walking out, the
  *  read-along on the bench under the window; the room's light up for the nearer view (S1_KEY_P)) */
@@ -148,7 +147,7 @@ interface St {
   T: V1Times;
   hall: ShHall;
   log: ShLog;
-  ghosts: { g: Ghost; walk: (t: number) => GhostPose; door: number; h: number }[];
+  people: { e: Engineer; walk: ReturnType<typeof followPath>; door: number; h: number }[];
   walkTrails: Trails;
   streams: Trails;
   dashes: Trails;
@@ -182,25 +181,17 @@ function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
 
 /** a walk that passes the door (z = room back wall) exactly at tDoor */
 function walkThrough(points: THREE.Vector3[], tDoor: number) {
-  const L: number[] = [0];
-  for (let i = 1; i < points.length; i++) L.push(L[i - 1] + points[i].distanceTo(points[i - 1]));
-  const total = L[L.length - 1];
-  let t0 = tDoor - total * 0.8 / GHOST_SPEED;
-  const dur = total / GHOST_SPEED;
-  // walkPath eases in and out; find where it crosses the door and shift the walk so that happens at tDoor
+  // find when the walk crosses the door's wall, then start it so that happens at tDoor
+  const w = followPath(points, 0, WALK_SPEED);
   const zDoor = HALL.room.z1;
-  for (let it = 0; it < 3; it++) {
-    const w = walkPath(points, t0, t0 + dur);
-    let lo = t0;
-    let hi = t0 + dur;
-    for (let k = 0; k < 40; k++) {
-      const m = (lo + hi) / 2;
-      if (w(m).pos.z < zDoor) lo = m;
-      else hi = m;
-    }
-    t0 += tDoor - lo;
+  let lo = 0;
+  let hi = w.dur;
+  for (let k = 0; k < 40; k++) {
+    const m = (lo + hi) / 2;
+    if (w(m).pos.z < zDoor) lo = m;
+    else hi = m;
   }
-  return walkPath(points, t0, t0 + dur, { arms: 'carry' });
+  return followPath(points, tDoor - lo, WALK_SPEED);
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -222,7 +213,7 @@ const section: CinemaSection = {
     const atLeast = log.printLine(V1.atLeast, T.night, { cps: SUM_CPS * 0.7, dir: 'ltr', bold: true });
     log.feed(SUM_LIFT, T.night + 0.05);
     log.compile();
-    // the ghosts: the last three engineers, each out through the door on its word
+    // the last three engineers, each out through the door on its word
     const D = HALL.slots.door.pos;
     const out = [T.lab, T.on, T.tonightEnd];
     const routes = [
@@ -230,30 +221,17 @@ const section: CinemaSection = {
       [V(1.75, 0, 2.5), V(0.1, 0, 3.7), V(-2.9, 0, 5.3), V(D.x, 0, 6.5), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
       [V(1.4, 0, 6.05), V(-1.6, 0, 6.25), V(D.x, 0, 6.55), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
     ];
-    const carry: ('coat' | 'mug' | 'paper')[] = ['coat', 'mug', 'paper'];
-    const ghosts = routes.map((r, i) => {
-      const g = new Ghost({ carry: carry[i], seed: i * 3.7, height: [1.8, 1.7, 1.75][i], color: '#FFE2C2' });
-      ctx.group.add(g.group);
-      const walk = walkThrough(r, out[i]);
-      // they never stand still before they go (pack a bag, lean over the desk, turn to the door), so even the
-      // waiting part smears and stays see-through
-      const sd = i * 3.7;
-      const at = (tt: number): GhostPose => {
-        const p = walk(tt);
-        const still = 1 - (p.gait ?? 0);
-        return {
-          ...p,
-          yaw: p.yaw + still * 0.6 * Math.sin(tt * 0.9 + sd),
-          lean: 0.08 + still * 0.22 * (0.5 + 0.5 * Math.sin(tt * 1.3 + sd)),
-          pos: { x: p.pos.x + still * 0.18 * Math.sin(tt * 0.7 + sd), y: 0, z: p.pos.z + still * 0.14 * Math.cos(tt * 0.55 + sd) },
-        };
-      };
-      return { g, walk: at, door: out[i], h: [1.8, 1.7, 1.75][i] };
+    const dress = [CAST.hoodie, CAST.coat, CAST.jacket];
+    const people = routes.map((r, i) => {
+      const e = new Engineer(ctx.cin, dress[i], { seed: i * 3.7 });
+      ctx.group.add(e.group);
+      return { e, walk: walkThrough(r, out[i]), door: out[i], h: dress[i].stature };
     });
+    await Promise.all(people.map((g) => g.e.ready));
     // their walk out, as a long exposure sees it: soft warm bands at head, shoulder, hip and knee height, kept
     // while they walk (the same treatment as builder A's engineers in the outro)
     const walkTrails = new Trails({ count: 12, segments: 96, samples: 256, style: { color: '#C9A88A', core: '#FFE9D2', speedRef: 0.8 } });
-    for (const gh of ghosts)
+    for (const gh of people)
       for (const [y, w, k] of [
         [1.62, 0.2, 0.5],
         [1.35, 0.42, 0.55],
@@ -313,7 +291,7 @@ const section: CinemaSection = {
       T,
       hall,
       log,
-      ghosts,
+      people,
       walkTrails,
       streams: st,
       dashes: da,
@@ -404,12 +382,12 @@ const section: CinemaSection = {
     if (s === 'S2a' || s === 'S2b' || s === 'S6') gradeLog(cin, { exposure: s === 'S2b' ? 1.0 : s === 'S2a' ? 0.72 : 0.85 });
     else gradeExposure(cin);
 
-    // ---- the ghosts and the door
+    // ---- the engineers and the door
     let door = 0;
-    for (const gh of st.ghosts) {
+    for (const gh of st.people) {
       door = Math.max(door, clamp01((t - (gh.door - DOOR_OPEN)) / 0.5) * clamp01((gh.door + DOOR_CLOSE - t) / 0.6));
-      gh.g.update(t, { at: gh.walk, smear: GHOST_SMEAR[k], opacity: GHOST_OPACITY, light: 0.9 });
-      gh.g.group.visible = t < gh.door + GHOST_SMEAR[k] + 0.3;
+      const w = gh.walk(t);
+      gh.e.update(t, { pos: w.pos, yaw: w.yaw, dist: w.dist, gait: w.gait, frameT: sub.frameT, visible: s === 'S1' && t < gh.door + GONE_AFTER });
     }
 
     st.walkTrails.update(t, { exposure: 99, tailFade: 0 }, cin.pxH);
@@ -446,6 +424,8 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return;
     const cin = ctx.cin;
+    // S6: a grad ND over the printer's blurred front, so the sum on the paper and the read-along have the frame (sweep 8)
+    if (shotAt(st.T, t).s === 'S6') gradND(cin, { from: 0.68, alpha: 0.86 });
     const P = cin.portrait;
     const { T } = st;
     const { s } = shotAt(T, t);

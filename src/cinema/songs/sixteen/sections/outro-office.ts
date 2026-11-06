@@ -32,7 +32,11 @@ const MUG = { at: new THREE.Vector3(-0.1, 0, -0.2), yaw: -0.45 };
 const NOTEBOOK = { at: new THREE.Vector3(0.1, 0, 0.62), yaw: 0.32 };
 const STEAM = { alpha: 0.3, rise: 0.9, w: 0.1, h: 0.22 };
 /** the towers across the street: A (the screens) and B (behind, in haze) */
-const TOWERS = { a: { at: new THREE.Vector3(2, 6, -46), scale: new THREE.Vector3(0.72, 1, 1), yaw: 0.3 }, b: { at: new THREE.Vector3(-40, 14, -95), w: 26, h: 52, yaw: 0.5 } };
+/** the far skyline in the left pane (sweep 8: a blank pale sky filled half the window): hazy slabs (x, z, width, height, shade: paler = farther) */
+const SKYLINE: [number, number, number, number, number][] = [
+  [-34, -100, 14, 26, 0.62], [-52, -104, 18, 32, 0.68], [-74, -110, 20, 36, 0.76], [-20, -108, 14, 22, 0.72], [-92, -114, 18, 26, 0.82], [-44, -116, 22, 34, 0.84], [-8, -112, 12, 20, 0.8],
+];
+const TOWERS = { a: { at: new THREE.Vector3(2, 6, -46), scale: new THREE.Vector3(0.72, 1, 1), yaw: 0.3 }, b: { at: new THREE.Vector3(-40, 6, -95), w: 26, h: 52, yaw: 0.5 } };
 /** the sky: the glow of the sun just out of the frame's top left (uv), its size and strength */
 const SKY = { sun: new THREE.Vector2(0.25, 0.56), size: 0.1, glow: 0.9, gain: 0.66 };
 
@@ -396,6 +400,14 @@ export class Office {
     towerB.add(front, side);
     towerB.position.copy(TOWERS.b.at);
     towerB.rotation.y = TOWERS.b.yaw;
+    const skyline = new THREE.Group();
+    for (const [x, z, w, h, shade] of SKYLINE) {
+      const m = hazeM.clone();
+      m.uniforms.uShade.value = shade;
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h + 40), m);
+      b.position.set(x, h / 2 - 22, z);
+      skyline.add(b);
+    }
     const sky = new THREE.Mesh(
       new THREE.PlaneGeometry(260, 140),
       new THREE.ShaderMaterial({
@@ -406,7 +418,7 @@ export class Office {
       }),
     );
     sky.position.set(0, 30, -120);
-    g.add(wins.group, towerB, sky);
+    g.add(wins.group, towerB, skyline, sky);
     // ---- light: the low sun through the window (real shadows), the room's bounce from behind the lens, the sky
     const sun = new THREE.DirectionalLight(SUN.color, SUN.power);
     const aim = new THREE.Vector3(-0.15, DESK.top, -0.1);

@@ -44,6 +44,8 @@ const SIG = { min: -4.6, max: 2.2 };
 const T = { min: -4, max: 36 };
 const sx = (s: number) => PLATE.x0 + 70 + ((s - SIG.min) / (SIG.max - SIG.min)) * (PLATE.x1 - PLATE.x0 - 140);
 const ty = (t: number) => PLATE.y1 - 70 - ((t - T.min) / (T.max - T.min)) * (PLATE.y1 - PLATE.y0 - 140);
+/** how much heavier the engraving's lines run than they were cut (sweep 8: hairlines minified to grey on the lit page) */
+const INK_K = 2;
 const ZEROS = [14.1347, 21.022, 25.0109, 30.4249, 32.9351];
 
 function hash(n: number) {
@@ -63,7 +65,7 @@ function graver(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number,
     if (i === 0) c.moveTo(x, y);
     else c.lineTo(x, y);
   }
-  c.lineWidth = w;
+  c.lineWidth = w * INK_K;
   c.stroke();
 }
 
@@ -107,24 +109,46 @@ function drawPlate(c: CanvasRenderingContext2D) {
   c.fillRect(0, 0, W, H);
   // the running head and the paper's title
   c.fillStyle = INK;
-  let r = fitText(c, INTRO.plate.journal, { x: 120, y: 70, w: W - 240, h: 60 }, { id: 'sixteen/intro/plate-journal', family: CF.serif, weight: 300, maxSize: 30, minSize: 14, align: 'center', tracking: 0.12, maxLines: 1 });
+  let r = fitText(c, INTRO.plate.journal, { x: 120, y: 70, w: W - 240, h: 60 }, { id: 'sixteen/intro/plate-journal', family: CF.serif, weight: 500, maxSize: 30, minSize: 14, align: 'center', tracking: 0.12, maxLines: 1 });
   drawFitted(c, r);
   c.fillRect(160, 142, W - 320, 2);
-  r = fitText(c, INTRO.plate.title, { x: 160, y: 160, w: W - 320, h: 70 }, { id: 'sixteen/intro/plate-title', family: CF.serifIt, weight: 300, italic: true, maxSize: 46, minSize: 20, align: 'center', maxLines: 1 });
+  r = fitText(c, INTRO.plate.title, { x: 160, y: 160, w: W - 320, h: 70 }, { id: 'sixteen/intro/plate-title', family: CF.serifIt, weight: 500, italic: true, maxSize: 46, minSize: 20, align: 'center', maxLines: 1 });
   drawFitted(c, r);
-  r = fitText(c, INTRO.plate.author, { x: 160, y: 232, w: W - 320, h: 50 }, { id: 'sixteen/intro/plate-author', family: CF.serif, weight: 300, maxSize: 30, minSize: 14, align: 'center', tracking: 0.25, maxLines: 1 });
+  r = fitText(c, INTRO.plate.author, { x: 160, y: 232, w: W - 320, h: 50 }, { id: 'sixteen/intro/plate-author', family: CF.serif, weight: 500, maxSize: 30, minSize: 14, align: 'center', tracking: 0.25, maxLines: 1 });
   drawFitted(c, r);
   // the plate mark: the pressed rectangle (a faint tone inside, a shadowed bevel)
-  c.fillStyle = 'rgba(120,90,50,0.07)';
+  c.fillStyle = 'rgba(120,90,50,0.1)';
   c.fillRect(PLATE.x0, PLATE.y0, PLATE.x1 - PLATE.x0, PLATE.y1 - PLATE.y0);
-  c.strokeStyle = 'rgba(80,60,35,0.35)';
-  c.lineWidth = 3;
+  c.strokeStyle = 'rgba(50,36,20,0.7)';
+  c.lineWidth = 5;
   c.strokeRect(PLATE.x0, PLATE.y0, PLATE.x1 - PLATE.x0, PLATE.y1 - PLATE.y0);
   c.strokeStyle = 'rgba(255,250,235,0.6)';
   c.lineWidth = 2;
   c.strokeRect(PLATE.x0 + 4, PLATE.y0 + 4, PLATE.x1 - PLATE.x0 - 8, PLATE.y1 - PLATE.y0 - 8);
-  r = fitText(c, INTRO.plate.plateNo, { x: PLATE.x0 + 30, y: PLATE.y0 + 20, w: 220, h: 60 }, { id: 'sixteen/intro/plate-no', family: CF.serifIt, weight: 300, italic: true, maxSize: 44, minSize: 18, align: 'left', maxLines: 1 });
+  r = fitText(c, INTRO.plate.plateNo, { x: PLATE.x0 + 30, y: PLATE.y0 + 20, w: 220, h: 60 }, { id: 'sixteen/intro/plate-no', family: CF.serifIt, weight: 500, italic: true, maxSize: 44, minSize: 18, align: 'left', maxLines: 1 });
   c.fillStyle = INK;
+  drawFitted(c, r);
+  // the blank field left of the axis: an engraver's fine tone, the formula cut large in it (sweep 8: half the plate was empty)
+  c.save();
+  c.beginPath();
+  c.rect(PLATE.x0 + 8, PLATE.y0 + 8, sx(0) - PLATE.x0 - 40, PLATE.y1 - PLATE.y0 - 16);
+  c.clip();
+  c.strokeStyle = INK;
+  for (let y = PLATE.y0 + 8; y < PLATE.y1; y += 10) {
+    c.globalAlpha = 0.16 + 0.12 * Math.sin(y * 0.004);
+    graver(c, PLATE.x0, y, sx(0), y, 0.55, y);
+  }
+  c.globalAlpha = 1;
+  c.restore();
+  c.fillStyle = PAPER;
+  c.fillRect(PLATE.x0 + 70, PLATE.y0 + 190, sx(0) - PLATE.x0 - 150, 360);
+  c.strokeStyle = INK;
+  c.lineWidth = 3;
+  c.strokeRect(PLATE.x0 + 70, PLATE.y0 + 190, sx(0) - PLATE.x0 - 150, 360);
+  c.fillStyle = INK;
+  r = fitText(c, INTRO.plate.formula, { x: PLATE.x0 + 100, y: PLATE.y0 + 215, w: sx(0) - PLATE.x0 - 210, h: 170 }, { id: 'sixteen/intro/plate-formula', family: CF.serifIt, weight: 500, italic: true, maxSize: 130, minSize: 48, align: 'center', valign: 'middle' });
+  drawFitted(c, r);
+  r = fitText(c, INTRO.plate.formula2, { x: PLATE.x0 + 100, y: PLATE.y0 + 385, w: sx(0) - PLATE.x0 - 210, h: 140 }, { id: 'sixteen/intro/plate-formula2', family: CF.serifIt, weight: 500, italic: true, maxSize: 96, minSize: 40, align: 'center', valign: 'middle' });
   drawFitted(c, r);
   // the critical strip 0 ≤ σ ≤ 1: fine engraved hatching, denser near the line (shading toward it)
   c.save();
@@ -146,7 +170,7 @@ function drawPlate(c: CanvasRenderingContext2D) {
   graver(c, sx(SIG.min + 0.15), ty(0), sx(SIG.max - 0.1), ty(0), 3.2, 1);
   graver(c, sx(0), ty(T.min + 0.5), sx(0), ty(T.max - 0.2), 3.2, 2);
   graver(c, sx(1), ty(T.min + 0.5), sx(1), ty(T.max - 0.2), 1.6, 3);
-  c.font = `300 34px "${CF.serif}"`;
+  c.font = `500 44px "${CF.serif}"`;
   c.textAlign = 'right';
   c.textBaseline = 'middle';
   for (let t = 5; t <= 35; t += 5) {
@@ -159,8 +183,10 @@ function drawPlate(c: CanvasRenderingContext2D) {
     graver(c, sx(s), ty(0), sx(s), ty(0) + 14, 2.2, s + 40);
     c.fillText(String(s), sx(s), ty(0) + 22);
   }
-  c.font = `300 italic 46px "${CF.serifIt}"`;
-  c.fillText(INTRO.plate.re, sx(SIG.max - 0.25), ty(0) + 18);
+  c.font = `500 italic 56px "${CF.serifIt}"`;
+  // above the axis: below it, it sat on the "2" tick's numeral
+  c.textBaseline = 'bottom';
+  c.fillText(INTRO.plate.re, sx(SIG.max - 0.25), ty(0) - 12);
   c.textBaseline = 'middle';
   c.fillText(INTRO.plate.im, sx(0) + 34, ty(T.max - 0.6));
   // the trivial zeros (dots) and the pole at 1 (a cross)
@@ -187,12 +213,12 @@ function drawPlate(c: CanvasRenderingContext2D) {
   c.lineWidth = 4;
   c.stroke();
   c.fillStyle = INK;
-  c.font = `300 italic 40px "${CF.serifIt}"`;
+  c.font = `500 italic 50px "${CF.serifIt}"`;
   c.textAlign = 'center';
   c.fillText(INTRO.plate.half, sx(0.5), ty(T.min + 0.5) + 30);
   // the zeros: open circles on the line, leaders out to their heights
   c.strokeStyle = INK;
-  c.font = `300 36px "${CF.serif}"`;
+  c.font = `500 46px "${CF.serif}"`;
   c.textAlign = 'left';
   ZEROS.forEach((z, i) => {
     const x = sx(0.5);
@@ -203,18 +229,18 @@ function drawPlate(c: CanvasRenderingContext2D) {
     c.arc(x, y, 12, 0, Math.PI * 2);
     c.fill();
     c.stroke();
-    graver(c, x + 16, y, sx(1.55), y, 1.4, 70 + i);
+    graver(c, x + 16, y, sx(1.55), y, 1.2, 70 + i);
     c.fillStyle = INK;
     c.fillText(INTRO.plate.zeros[i], sx(1.62), y);
   });
   // the caption under the plate (the hypothesis, as a question)
-  r = fitText(c, INTRO.plate.caption, { x: 170, y: PLATE.y1 + 40, w: W - 340, h: 120 }, { id: 'sixteen/intro/plate-caption', family: CF.serifIt, weight: 300, italic: true, maxSize: 46, minSize: 20, align: 'center', maxLines: 2 });
+  r = fitText(c, INTRO.plate.caption, { x: 170, y: PLATE.y1 + 40, w: W - 340, h: 120 }, { id: 'sixteen/intro/plate-caption', family: CF.serifIt, weight: 500, italic: true, maxSize: 46, minSize: 20, align: 'center', maxLines: 2 });
   c.fillStyle = INK;
   drawFitted(c, r);
   // page number
   c.font = `300 30px "${CF.serif}"`;
   c.textAlign = 'center';
-  c.fillText('— 678 —', W / 2, H - 90);
+  c.fillText(INTRO.plate.page, W / 2, H - 90);
 }
 
 function drawTicket(c: CanvasRenderingContext2D, w: number, h: number) {

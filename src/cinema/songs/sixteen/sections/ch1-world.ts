@@ -101,10 +101,79 @@ export interface WorldCfg {
 
 /** the bells' size (1 = a real 0.35 m alarm bell; bigger reads better down a long aisle) */
 const BELL_SCALE = 1.5;
+/** the lit bay behind each bell: the panel's width and height (m; a rack's end), its lamp's pool (colour, how far it
+ *  falls off as a share of the panel's height, where it sits over the floor as a share of the height), the steel's
+ *  darkest level and the panel's overall level (each shot's gain multiplies it; WorldUpdate.bays) */
+const BELL_BAY = { w: 1.2, h: 2.4, color: '#DDE4E8', fall: 0.72, at: 0.72, floor: 0.2, level: 0.62 };
 /** how many point lights ride the writing pens */
 const PEN_LIGHTS = 3;
 /** a pen light's power (three.js units) */
 const PEN_POWER = 2.2;
+
+/** the bays behind the bells: one lit steel panel per mount (a canvas, instanced): brushed steel, a seam, a vent strip,
+ *  bolts and a blank plate, under a warm pool from a small lamp over the bell, falling away toward the panel's edges */
+function bellBays(mounts: { pos: THREE.Vector3; yaw: number }[]) {
+  const B = BELL_BAY;
+  const W = 512, H = 1024;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d')!;
+  // the steel: a dark brushed field
+  c.fillStyle = '#8c9096';
+  c.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 2) {
+    c.fillStyle = `rgba(${y % 7 < 3 ? '255,255,255' : '0,0,0'},${0.012 + hash(y * 1.37) * 0.03})`;
+    c.fillRect(0, y, W, 2);
+  }
+  // the seam and the bay's frame
+  c.fillStyle = 'rgba(0,0,0,0.65)';
+  c.fillRect(W / 2 - 2, 0, 4, H);
+  c.lineWidth = 8;
+  c.strokeStyle = 'rgba(0,0,0,0.75)';
+  c.strokeRect(10, 10, W - 20, H - 20);
+  c.strokeStyle = 'rgba(255,255,255,0.14)';
+  c.lineWidth = 2;
+  c.strokeRect(16, 16, W - 32, H - 32);
+  // the vent strips
+  c.fillStyle = 'rgba(0,0,0,0.8)';
+  for (const vx of [58, W - 96]) for (let y = 70; y < H - 70; y += 15) for (let x = vx; x < vx + 38; x += 13) { c.beginPath(); c.arc(x + (Math.floor(y / 15) % 2) * 6, y, 3.2, 0, Math.PI * 2); c.fill(); }
+  // the bolts
+  for (const bx of [30, W - 30]) for (let y = 40; y < H; y += 128) {
+    c.fillStyle = 'rgba(0,0,0,0.6)';
+    c.beginPath(); c.arc(bx, y, 7, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.3)';
+    c.beginPath(); c.arc(bx - 1, y - 1, 4.5, 0, Math.PI * 2); c.fill();
+  }
+  // the lamp's pool over it all (multiplied)
+  c.globalCompositeOperation = 'multiply';
+  const py = H * (1 - B.at);
+  const g = c.createRadialGradient(W / 2, py, H * 0.04, W / 2, py, H * B.fall);
+  const lo = Math.round(B.floor * 255);
+  const glow = new THREE.Color(B.color);
+  const col = (k: number) => `rgb(${Math.round(255 * glow.r ** 0.45 * k + lo * (1 - k))},${Math.round(255 * glow.g ** 0.45 * k + lo * (1 - k))},${Math.round(255 * glow.b ** 0.45 * k + lo * (1 - k))})`;
+  for (const [u, k] of [[0, 1], [0.25, 0.72], [0.5, 0.36], [0.75, 0.12], [1, 0]] as const) g.addColorStop(u, col(k));
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'source-over';
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0x000000 });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(B.w, B.h), mat, mounts.length);
+  const M = new THREE.Matrix4();
+  const Q = new THREE.Quaternion();
+  const Yup = new THREE.Vector3(0, 1, 0);
+  const S = new THREE.Vector3(1, 1, 1);
+  mounts.forEach((m, i) => {
+    Q.setFromAxisAngle(Yup, m.yaw);
+    const out = new THREE.Vector3(0, 0, 0.003).applyQuaternion(Q);
+    M.compose(new THREE.Vector3(m.pos.x, B.h / 2, m.pos.z).sub(out), Q, S);
+    mesh.setMatrixAt(i, M);
+  });
+  mesh.frustumCulled = false;
+  return { mesh, mat };
+}
 
 // ---------------------------------------------------------------- the ambient trail family (GLSL)
 /**
@@ -159,6 +228,8 @@ export interface WorldUpdate {
   reflect?: number;
   roomLight?: number;
   tripod?: boolean;
+  /** the lit bays behind the bells: their level (0 hides them; default 0) */
+  bays?: number;
   /** fill lights' levels (by index into cfg.fills; default 1) */
   fills?: number[];
   /** the pen lights' gain (0 = off) */
@@ -182,6 +253,8 @@ export class ChorusWorld {
   readonly hall!: ShHall;
   readonly log!: ShLog;
   readonly row!: BellRow;
+  /** the lit bays behind the bells (`bellBays`) */
+  bays!: ReturnType<typeof bellBays>;
   readonly line!: CriticalLine;
   readonly ambient: Trails | null = null;
   readonly glyphs!: Trails;
@@ -240,6 +313,10 @@ export class ChorusWorld {
     mounts.sort((p, q) => Math.abs(p.pos.x) - Math.abs(q.pos.x));
     self.row = await BellRow.create(cin, { mounts, env: chorusEnv(cin.renderer), scale: BELL_SCALE });
     ctx.group.add(this.row.group);
+    // the row ends the bells hang on, each in its own small lamp's pool (sweep 8: the bells floated in black, the aisle
+    // had no walls; the racks' shader ignores scene lights, so the pool is painted: `BELL_BAY`)
+    self.bays = bellBays(mounts);
+    ctx.group.add(this.bays.mesh);
 
     // ---- the critical line, rising out of the task cluster
     self.line = await CriticalLine.create(cin, { height: 3, zeros: cfg.line.zeros });
@@ -379,6 +456,9 @@ export class ChorusWorld {
       L.intensity = PEN_POWER * g;
     }
     for (; n < PEN_LIGHTS; n++) this.penLights[n].intensity = 0;
+    const bayK = (o.bays ?? 0) * BELL_BAY.level;
+    this.bays.mesh.visible = bayK > 0.001;
+    this.bays.mat.color.setScalar(bayK);
     this.fills.forEach((L, i) => (L.intensity = (this.cfg.fills![i].power) * (o.fills?.[i] ?? 1)));
   }
 }

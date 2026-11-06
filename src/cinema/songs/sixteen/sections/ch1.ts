@@ -13,6 +13,7 @@ import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { logTag } from './ch1-hud.ts';
 import { drawCaption, drawTag, bySentence } from '../../../heroes/sh-caption.ts';
+import { gradND } from './v2-hud.ts';
 import { lineWidth } from './lyric-width.ts';
 
 /**
@@ -71,9 +72,14 @@ const S2_CAM = { l: { a: V(-0.35, 1.7, -8.6), b: V(-0.35, 1.72, -8.1), tgt: V(-0
 const S2_LINES = { z: [-2.5, -2.8, -2.65, -2.95], y: [2.18, 2.42, 2.66, 2.9], height: 0.12, x0: 2.0, x1: -2.6 };
 /** S3: down the bell aisle along the near block's back face (a → b dolly along +x): the bells on the right recede in a
  *  row, the far face's bells on the left; their ears swivel toward us (the main aisle) on "listening" */
-const S3_CAM = { l: { a: V(-0.4, 2.02, -25.2), b: V(0.7, 2.06, -25.2), tgt: V(20, 2.0, -25.2), fov: 32 }, p: { a: V(-0.4, 2.0, -25.2), b: V(0.6, 2.04, -25.2), tgt: V(20, 2.0, -25.2), fov: 50 } };
+const S3_CAM = { l: { a: V(0.1, 1.62, -25.62), b: V(1.0, 1.68, -25.6), tgt: V(22, 2.0, -24.9), fov: 50 }, p: { a: V(0.15, 1.62, -25.62), b: V(0.95, 1.68, -25.6), tgt: V(22, 2.1, -25.0), fov: 62 } };
 /** S3/S4: the bells reflect the hall this strongly in the dark aisle */
 const BELL_SHINE = 2.6;
+/** S2: where the INTERPRETED tag sits: 16:9 at this share of the frame's height (the dark wall under the panel, above the
+ *  read-along); 9:16 this many px under the readout */
+const S2_TAG = { l: 0.775, p: 215 };
+/** S6: the (IN THIS STORY…) caption's height (a share of the frame's) */
+const UNSOLVED_Y = { l: 0.27, p: 0.32 };
 /** S4: the first bell in profile (offset from its gong, a → b drift); the script streams past its ear */
 const S4_CAM = { l: { a: V(-1.05, -0.38, -1.12), b: V(-0.92, -0.34, -1.02), look: V(0.75, 0.08, 0.05), fov: 40 }, p: { a: V(-0.85, -0.42, -1.3), b: V(-0.75, -0.38, -1.2), look: V(0.35, 0.12, 0.05), fov: 58 } };
 /** S4: the script streams down the bell aisle past the ears (heights, z offsets from the aisle's centre toward the
@@ -397,6 +403,7 @@ const section: CinemaSection = {
       roomLight: inRoom ? 0.35 : 0.2,
       haze: shot === 'S4' || shot === 'S3' ? 1.2 : 1,
       fills: shot === 'S3' || shot === 'S4' ? [1, 1] : [0, 0],
+      bays: shot === 'S3' || shot === 'S4' ? 1 : 0,
       penLights: shot === 'S2' || shot === 'S4' ? 1 : 0,
     });
 
@@ -415,9 +422,11 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const shot = shotAt(T, t);
     const c = chorusState(T, t);
+    if (shot === 'S7' || shot === 'S8a') gradND(cin, { from: 0.6, alpha: 0.82 });
     if (shot === 'S2') {
       const r = cin.project(W.log.panel.anchor('readout'));
-      drawTag(cin, CH1.interpreted, r.x, r.y + (P ? 170 : 130), { id: 'sixteen/ch1/interpreted', t, tIn: T.language, tx: r.x, ty: r.y + 40, size: P ? 26 : 22 });
+      // (sweep 8: it sat on the panel's bottom row of tiles, words over words; now on the dark wall under the panel)
+      drawTag(cin, CH1.interpreted, P ? r.x - 40 : cin.W * 0.5, P ? r.y + S2_TAG.p : cin.H * S2_TAG.l, { id: 'sixteen/ch1/interpreted', t, tIn: T.language, tx: r.x, ty: r.y + 62, size: P ? 26 : 22 });
     }
     if (shot === 'S3') drawCaption(cin, CH1.alarms, { id: 'sixteen/ch1/alarms', y: P ? 0.14 : 0.13, t, tIn: T.alarm, frame: 31 });
     if (shot === 'S4') {
@@ -430,7 +439,9 @@ const section: CinemaSection = {
       drawTag(cin, CH1.riemann, P ? cin.W / 2 : cin.W * 0.3, P ? cin.H * 0.14 : cin.H * 0.13, { id: 'sixteen/ch1/riemann', t, tIn: T.l5, size: P ? 30 : 24 });
       void foot;
     }
-    if (shot === 'S6' || shot === 'S6b' || shot === 'S7') drawCaption(cin, bySentence(CHORUS_KIT.unsolved), { id: 'sixteen/ch1/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 33, w: P ? 0.86 : 0.5 });
+    // (S6: between the Q.E.D. box's letters and the gold bar, it lay over the letters; it's gone by S8a's cut, it faded over
+    // the paper in ghost letters; sweep 8)
+    if (shot === 'S6' || shot === 'S6b' || shot === 'S7') drawCaption(cin, bySentence(CHORUS_KIT.unsolved), { id: 'sixteen/ch1/unsolved', y: shot === 'S6' ? (P ? UNSOLVED_Y.p : UNSOLVED_Y.l) : P ? 0.13 : 0.12, a: c.caption * (1 - smooth(seg(t, T.l8 - 0.42, T.l8 - 0.12))), frame: 33, w: P ? 0.86 : 0.5 });
   },
 
   shutter: 0.5,

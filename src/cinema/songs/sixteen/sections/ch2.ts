@@ -50,11 +50,13 @@ const VIOLET = 0.7;
 /** B0: low in the cold aisle (a → b creep, then lift by B0_LIFT m over the last B0_LIFT_DUR s) */
 const B0_CAM = { l: { a: V(6.5, 0.3, -5.2), b: V(6.5, 0.42, -10.5), tgt: V(6.5, 1.5, -40), fov: 40 }, p: { a: V(6.5, 0.3, -5.2), b: V(6.5, 0.42, -10.5), tgt: V(6.5, 1.9, -40), fov: 62 } };
 const B0_LIFT = 1.4;
+/** B0: the floor's mirror */
+const B0_REFLECT = 1;
 /** (the lift eases in over this long before C1, minimum-jerk, so it blends into the creep without a corner) */
 const B0_LIFT_DUR = 2.2;
 /** B0: lines of script written ACROSS the cold aisle overhead, one after another deeper down it (depths, heights,
  *  body height, the aisle's width they span) */
-const B0_LINES = { z: [-7.5, -10.5, -13.5, -16.5, -19.5, -23, -27, -31], y: [2.5, 2.85, 2.65, 3.0, 2.75, 3.1, 2.85, 3.05], height: 0.3, x0: 5.65, x1: 7.35 };
+const B0_LINES = { z: [-7.5, -10.5, -13.5, -16.5, -19.5, -23, -27, -31], y: [2.2, 2.6, 2.4, 2.8, 2.55, 2.95, 2.7, 3.0], height: 0.46, x0: 5.65, x1: 7.35 };
 /** C1: up through the skylight; the hook under the star arcs (its plane faces the camera) */
 const C1_CAM = { l: { a: V(0.42, 1.12, -9.2), b: V(0.32, 1.22, -9.7), tgt: V(0, 8.6, -25.5), fov: 54 }, p: { a: V(0.34, 1.3, -9.0), b: V(0.26, 1.4, -9.5), tgt: V(0, 9.2, -24.5), fov: 74 } };
 const C1_HOOK = { origin: V(0, 6.0, -21.2), height: 0.78, up: V(0, 0.85, 0.52).normalize() };
@@ -77,9 +79,9 @@ const C2_LINES = { z: [-1.25, -1.45, -1.3], y: [1.62, 1.8, 1.98], height: 0.1, x
  *  (x −2.6, −5, −8) stand big at the frame's side and the row recedes from them; the bells hang at 1.86 m */
 /** C3's focus (m): from the near bells to the row behind them as the ears turn on "listening" (9:16's are nearer) */
 const C3_FOCUS = { l: [4.6, 8], p: [2.4, 4.8] };
-const C3_CAM = { l: { a: V(0.6, 1.5, -25.2), b: V(-0.7, 1.56, -25.2), tgt: V(-22, 2.05, -25.2), fov: 32 }, p: { a: V(-0.2, 1.8, -24.62), b: V(-0.9, 1.82, -24.62), tgt: V(-22, 2.05, -22.4), fov: 50 } };
+const C3_CAM = { l: { a: V(-0.1, 1.62, -24.85), b: V(-0.95, 1.68, -24.85), tgt: V(-22, 2.0, -25.5), fov: 50 }, p: { a: V(-0.2, 1.8, -24.62), b: V(-0.9, 1.82, -24.62), tgt: V(-22, 2.05, -22.4), fov: 50 } };
 /** C3/C4: the bells reflect the hall this strongly in the dark aisle */
-const BELL_SHINE = 3.4;
+const BELL_SHINE = 2.6;
 /** C4: beside the card of the first side −1 bell on the near face (offset from the card; look down the aisle) */
 const C4_CAM = { l: { a: V(0.5, 0.06, -1.2), b: V(0.44, 0.05, -1.1), look: V(-0.32, 0.16, 0.0), fov: 36 }, p: { a: V(0.42, 0.06, -1.35), b: V(0.38, 0.05, -1.25), look: V(-0.08, 0.24, 0.0), fov: 54 } };
 /** C4: the new script racing down the bell aisle just in front of the ears, above the cards (heights, z offsets toward
@@ -116,9 +118,12 @@ const C6B_AFTER = 0.05;
 const C6B_BACK = 0.35;
 const C6_GLOW = 0.6;
 /** C7: from the hall at the glass: the room, the printer and its stack (a → b push) */
-const C7_CAM = { l: { a: V(3.4, 1.05, -3.6), b: V(3.0, 1.1, -3.0), tgt: V(1.7, 0.95, 1.4), fov: 34 }, p: { a: V(3.1, 1.05, -3.8), b: V(2.8, 1.1, -3.2), tgt: V(1.7, 1.1, 1.4), fov: 52 } };
+/** C7: how far the control room's troffer comes up (it was 0.2: a green panel in a black frame; the printer, its stand and
+ *  the room show at 0.8) */
+const C7_ROOM = 0.8;
+const C7_CAM = { l: { a: V(3.2, 1.2, -2.7), b: V(2.9, 1.24, -2.25), tgt: V(1.75, 1.0, 1.4), fov: 38 }, p: { a: V(3.1, 1.05, -3.8), b: V(2.8, 1.1, -3.2), tgt: V(1.7, 1.1, 1.4), fov: 52 } };
 /** C8: the crane back and up from the glass: one small green window in the violet hall */
-const C8_CAM = { l: { a: V(-0.6, 1.9, -9.5), b: V(-3.4, 7.6, -27), tgt: V(0, 1.7, 0), fov: 40 }, p: { a: V(-0.5, 1.9, -9.5), b: V(-2.8, 7.6, -27), tgt: V(0, 1.6, 0), fov: 62 } };
+const C8_CAM = { l: { a: V(-0.3, 1.9, -9.5), b: V(-0.7, 2.15, -27), tgt: V(0, 1.7, 0), fov: 34 }, p: { a: V(-0.3, 1.9, -9.5), b: V(-0.55, 2.1, -24.5), tgt: V(0, 1.75, 0), fov: 52 } };
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   B0: { l: 0.86, p: 0.82 },
@@ -344,9 +349,12 @@ const section: CinemaSection = {
       listenAt: V(-0.2, 2.2, W.aisleZ),
       lineShow: shot === 'C5' || shot === 'C6' || shot === 'C6b' ? 1 : 0.0001,
       lineGlow: shot === 'C6' ? C6_GLOW : 1,
-      roomLight: 0.2,
+      roomLight: shot === 'C7' ? C7_ROOM : 0.2,
       haze: shot === 'C3' || shot === 'C4' ? 1.25 : 1.05,
       fills: shot === 'C3' || shot === 'C4' ? [1, 1] : [0, 0],
+      // B0: the floor mirrors the aisle's light, so the frame's lower half isn't a black void (sweep 8)
+      reflect: shot === 'B0' ? B0_REFLECT : undefined,
+      bays: shot === 'C3' || shot === 'C4' ? 1 : 0,
       penLights: shot === 'C2' || shot === 'C4' ? 1 : 0,
       bellShine: shot === 'C3' || shot === 'C4' ? BELL_SHINE : 1,
       streams: undefined,

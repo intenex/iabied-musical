@@ -140,6 +140,11 @@ export const INTRO = {
     title: 'Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse.',
     author: 'B. RIEMANN',
     plateNo: 'Taf. I.',
+    /** the page's folio */
+    page: '— 678 —',
+    /** the formula cut large in the plate's blank field (Riemann's zeta function, and his question about its zeros) */
+    formula: 'ζ(s) = Σ 1/nˢ',
+    formula2: 'ζ(s) = 0 ?',
     caption: 'Die Wurzeln der Gleichung ξ(t) = 0 liegen auf der Geraden σ = ½ ?',
     re: 'σ',
     im: 't',

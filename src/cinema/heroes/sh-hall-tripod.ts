@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Cinema } from '../cinema.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 
@@ -90,7 +91,7 @@ function bellowsGeometry(r0: number, r1: number, L: number, folds: number) {
 /** the clockwork timer on the front leg: its box's turn about y (the face looks along the box's local +z), the face's
  *  depth in front of the box's centre, the winding key on top (box-local) and the key's turn once wound (the intro's
  *  ghost hand winds it from 0 to this; every later section shows it wound); a hand that winds it uses these */
-export const TIMER = { yaw: 0.55 + Math.PI, face: 0.026, key: new THREE.Vector3(0, 0.07, 0), wound: 2.1 };
+export const TIMER = { yaw: 0.55 + Math.PI, face: 0.026, key: new THREE.Vector3(0, 0.09, 0), wound: 0.84 };
 
 /** the tripod's head (tripod-local) */
 const TRIPOD_HEAD = new THREE.Vector3(0, 1.28, 0);
@@ -118,6 +119,8 @@ export function timerBoxAt() {
 export interface TripodState {
   /** the winding key's turn (radians about the box's up axis) */
   wind?: number;
+  /** false hides the cable release and its plunger */
+  release?: boolean;
   shutter?: number;
   timer?: string;
   limit?: number;
@@ -135,7 +138,8 @@ export class TripodCam {
   readonly timerWorld = new THREE.Vector3();
   private blades: THREE.Mesh[] = [];
   private plunger: THREE.Mesh;
-  private key!: THREE.Mesh;
+  private key!: THREE.Object3D;
+  private releaseParts: THREE.Object3D[] = [];
   private plungerY = 0;
   private flashMat: THREE.MeshBasicMaterial;
   private groundMat: THREE.MeshBasicMaterial;
@@ -375,6 +379,7 @@ export class TripodCam {
       pts.push(new THREE.Vector3(sock.x + 0.16 * u + Math.sin(u * Math.PI) * 0.06, sock.y - 0.5 * Math.sin(u * Math.PI * 0.85) - 0.06 * u, sock.z + 0.22 * u));
     }
     const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.0035, 6), blackM);
+    this.releaseParts.push(cable);
     G.add(cable);
     const end = pts[pts.length - 1];
     const barrelP = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 14), brass);
@@ -383,6 +388,7 @@ export class TripodCam {
     this.plungerY = end.y + 0.008;
     this.plunger.position.set(end.x, this.plungerY, end.z);
     G.add(barrelP, this.plunger);
+    this.releaseParts.push(barrelP, this.plunger);
     // ---- the timer: a bakelite clockwork box on a strap round the front leg
     this.timerCv = document.createElement('canvas');
     this.timerCv.width = 512;
@@ -392,14 +398,39 @@ export class TripodCam {
     const tgroup = new THREE.Group();
     tgroup.position.copy(timerBoxAt());
     tgroup.rotation.y = TIMER.yaw;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.115, 0.05), std(cin, { color: '#14100C', roughness: 0.35, env: 0.25 }));
+    const box = new THREE.Mesh(new RoundedBoxGeometry(0.115, 0.115, 0.05, 4, 0.0055), std(cin, { color: '#1E1610', roughness: 0.46, env: 0.3 }));
     const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.005, 10, 48), brass);
     bezel.position.z = TIMER.face;
     const face = new THREE.Mesh(new THREE.CircleGeometry(0.046, 48), new THREE.MeshBasicMaterial({ map: this.timerTex, toneMapped: false }));
     face.position.z = 0.0255;
-    const key = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.004), brass);
+    // the winding key: a brass butterfly on a stem and a collar in the box's top (sweep 8: a plain 2 cm tile; a hand pinches it)
+    const wing = new THREE.Shape();
+    wing.moveTo(-0.0035, -0.006);
+    wing.bezierCurveTo(-0.011, -0.009, -0.0185, -0.008, -0.0195, -0.0005);
+    wing.bezierCurveTo(-0.0205, 0.0085, -0.011, 0.01, -0.0035, 0.0065);
+    wing.lineTo(0.0035, 0.0065);
+    wing.bezierCurveTo(0.011, 0.01, 0.0205, 0.0085, 0.0195, -0.0005);
+    wing.bezierCurveTo(0.0185, -0.008, 0.011, -0.009, 0.0035, -0.006);
+    wing.closePath();
+    const wingG = new THREE.ExtrudeGeometry(wing, { depth: 0.0032, bevelEnabled: true, bevelSize: 0.0005, bevelThickness: 0.0004, bevelSegments: 2, curveSegments: 14 });
+    wingG.translate(0, 0, -0.0016);
+    const key = new THREE.Group();
+    const stemY = TIMER.key.y - 0.0575;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, stemY, 16), brass);
+    stem.position.y = -0.006 - stemY / 2 + 0.002;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.0095, 0.003, 24), brass);
+    collar.position.y = -TIMER.key.y + 0.0575 + 0.0015;
+    key.add(new THREE.Mesh(wingG, brass), stem, collar);
     key.position.copy(TIMER.key);
     this.key = key;
+    // the box's face screws (four, at the corners)
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1]) {
+        const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0032, 0.0016, 14), brass);
+        sc.rotation.x = Math.PI / 2;
+        sc.position.set(sx * 0.0485, sy * 0.0485, 0.0254);
+        tgroup.add(sc);
+      }
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.06), std(cin, { color: '#2A1A10', roughness: 0.8 }));
     strap.position.z = -0.03;
     tgroup.add(box, bezel, face, key, strap);
@@ -493,5 +524,7 @@ export class TripodCam {
     this.flashMat.color.setScalar(2.5 * (o.flash ?? 0));
     this.drawTimer(o.timer ?? '00:00:00', o.limit ?? 16, o.hand);
     this.key.rotation.y = o.wind ?? TIMER.wound;
+    // (I7: out of the close-up, or the release's cable and plunger cross the hand winding the timer)
+    for (const p of this.releaseParts) p.visible = o.release !== false;
   }
 }

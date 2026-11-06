@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ShHand } from './sh-hand.ts';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
@@ -122,7 +123,14 @@ const h1 = (n: number) => {
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** the tongs laid down after the slide (setDown 0 → 1): they open over the first `open` of it, rise `arc` m at the
  *  middle of the carry to the rim, and the hand fades over the last `fade` (sweep 7) */
-const TONGS_DOWN = { open: 0.2, arc: 0.07, fade: 0.3 };
+const TONGS_DOWN = { open: 0.2, arc: 0.07, fade: 0.42 };
+/** the hand on the tongs (tongs-local): where its pads pinch them (m from the tips), the forearm's way (dark-room space:
+ *  back toward the person and up), how far it withdraws along it as it lets go (m), the sleeve's cotton */
+const TONGS_GRIP = { at: 0.172, arm: new THREE.Vector3(0.42, 0.42, 0.8).normalize(), leave: 0.75 };
+/** carrying the print to the line (clip): the forearm comes in from the frame's right, under the line, not across the print
+ *  (`armLine`); the hand and tongs let go and withdraw along it over the last `leaveFrom`..1 of the clip */
+const TONGS_LINE = { armLine: new THREE.Vector3(0.93, 0.02, 0.36).normalize(), leaveFrom: 0.74, away: 0.95 };
+const HAND_SLEEVE = 0x9a9a98;
 /** where the working tongs rest in the developer: the tips `dy` m from the liquid's surface (−0.024: down on the
  *  tray's ribs, 1 mm clear), `dx`/`dz` from the tray's right-front corner, tilted `tilt` rad (x) and turned `turn`
  *  (y) so the slat lies on the rim's inner edge 0.8 mm clear (sweep 7: they rested at the surface at −0.2 rad and
@@ -460,7 +468,9 @@ const LIQ_FRAG = /* glsl */ `
     vec2 g = vec2(-sin(q.x * 1.5708) * cos(ph) * 0.05, -sin(q.y * 1.5708) * cos(ph * 0.83 + 1.0) * 0.025) * uRock;
     float tw = sin((q.x * uHalf.x + q.y * uHalf.y * 0.4) * 38.0 - uTime * 5.0 + uSeed);
     g += vec2(cos((q.x * uHalf.x) * 38.0 - uTime * 5.0 + uSeed), 0.4) * 0.018 * uRock * (0.5 + 0.5 * tw);
-    g += vec2(sin(q.x * 61.0 + uTime * 3.1 + uSeed * 3.0) + sin(q.y * 47.0 + q.x * 13.0 - uTime * 2.3), sin(q.y * 53.0 - uTime * 2.7) + cos(q.x * 29.0 + uTime * 1.9)) * 0.006 * (0.25 + uRock + uStir * 3.0);
+    // (sweep 8: warped, so the safelight's glints don't fall in a lattice of bright squares on the wet print)
+    vec2 qr = q + 0.2 * vec2(sin(q.y * 7.0 + uSeed * 2.0 + uTime * 0.4), cos(q.x * 9.0 + uSeed));
+    g += vec2(sin(qr.x * 61.0 + uTime * 3.1 + uSeed * 3.0) + sin(qr.y * 47.0 + qr.x * 13.0 - uTime * 2.3), sin(qr.y * 53.0 - uTime * 2.7) + cos(qr.x * 29.0 + uTime * 1.9)) * 0.006 * (0.25 + uRock + uStir * 3.0);
     vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
     vec3 V = normalize(cameraPosition - vW);
     float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
@@ -469,7 +479,7 @@ const LIQ_FRAG = /* glsl */ `
     vec3 Lr = normalize(uRoomPos - vW);
     float ds = length(uSafePos - vW), dr = length(uRoomPos - vW);
     // the lamps seen in the surface (the safelight's filter is a soft-edged rectangle, so a broad and a sharp lobe)
-    float hs = pow(max(dot(R, Ls), 0.0), 700.0) * 30.0 + pow(max(dot(R, Ls), 0.0), 40.0) * 0.9;
+    float hs = pow(max(dot(R, Ls), 0.0), 420.0) * 9.0 + pow(max(dot(R, Ls), 0.0), 40.0) * 0.9;
     float hr = pow(max(dot(R, Lr), 0.0), 900.0) * 40.0 + pow(max(dot(R, Lr), 0.0), 50.0) * 0.6;
     vec3 col = uSafeCol * uSafe * hs / (ds * ds) + uRoomCol * uRoom * hr / (dr * dr);
     // the dark red room reflected: brighter where the reflection looks up toward the lamp's wall
@@ -601,36 +611,6 @@ function slatGeometry(len: number, w0: number, w1: number, t: number, bow: numbe
   return g;
 }
 
-// ---------------------------------------------------------------- the ghost hand (a person in a long exposure)
-const GHOST_VERT = /* glsl */ `
-  varying vec3 vN; varying vec3 vW;
-  void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const GHOST_FRAG = /* glsl */ `
-  uniform vec3 uCol; uniform float uA;
-  varying vec3 vN; varying vec3 vW;
-  void main(){
-    vec3 V = normalize(cameraPosition - vW);
-    float rim = pow(max(1.0 - abs(dot(normalize(vN), V)), 0.0), 1.6);
-    gl_FragColor = vec4(uCol * (0.25 + 0.9 * rim) * uA, 1.0);
-  }`;
-
-/** the forearm: the same ghost look, fading out along the arm toward the elbow (a long exposure keeps the hand that
- *  worked the tongs and loses the arm behind it; a whole arm poked up into the drying-line shot ahead of the print) */
-const GHOST_ARM_VERT = /* glsl */ `
-  varying vec3 vN; varying vec3 vW; varying float vY;
-  void main(){ vY = position.y; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const GHOST_ARM_FRAG = /* glsl */ `
-  uniform vec3 uCol; uniform float uA; uniform vec2 uFade;
-  varying vec3 vN; varying vec3 vW; varying float vY;
-  void main(){
-    vec3 V = normalize(cameraPosition - vW);
-    float rim = pow(max(1.0 - abs(dot(normalize(vN), V)), 0.0), 1.6);
-    float k = 1.0 - smoothstep(uFade.x, uFade.y, vY);
-    gl_FragColor = vec4(uCol * (0.25 + 0.9 * rim) * uA * k, 1.0);
-  }`;
-/** the forearm's fade along its own axis (m from its centre; − toward the wrist): full until x, gone by y */
-const ARM_FADE = new THREE.Vector2(-0.1, 0.06);
-
 // ---------------------------------------------------------------- canvas helpers
 function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, srgb = true) {
   const cv = document.createElement('canvas');
@@ -718,8 +698,9 @@ export class Darkroom {
   private liquids: THREE.ShaderMaterial[] = [];
   private tongs: THREE.Group;
   private tongArms: THREE.Object3D[] = [];
-  private hand: THREE.Group;
-  private handMat: THREE.ShaderMaterial;
+  /** the hand that works the tongs (heroes/sh-hand.ts); await `ready` in setup */
+  private hand: ShHand | null = null;
+  readonly ready: Promise<void>;
   private pegs: THREE.Group[] = [];
   private safeFace: THREE.MeshBasicMaterial;
   private safeFace2: THREE.MeshBasicMaterial;
@@ -1151,39 +1132,13 @@ export class Darkroom {
       t2.rotation.set(S2.tilt, S2.turn, 0);
       g.add(t2);
     });
-    // ---- the ghost hand that works the tongs (a person in a long exposure: translucent, lit at its edges)
-    this.handMat = new THREE.ShaderMaterial({
-      vertexShader: GHOST_VERT,
-      fragmentShader: GHOST_FRAG,
-      uniforms: { uCol: { value: new THREE.Color(0.5, 0.12, 0.06) }, uA: { value: 0 } },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
+    // ---- the hand that works the tongs: a real hand in a shirt sleeve, lit by the safelight (sweep 8: it was a
+    //      see-through additive mitten over a smeared arm)
+    this.ready = ShHand.create({ env, envAmount: ownEnv ? 0.5 : 0.02, sleeve: HAND_SLEEVE }).then((h) => {
+      this.hand = h;
+      h.group.visible = false;
+      this.tongs.add(h.group);
     });
-    this.hand = new THREE.Group();
-    // the forearm's own material shares the hand's colour and opacity (the same uniform objects)
-    const armMat = new THREE.ShaderMaterial({
-      vertexShader: GHOST_ARM_VERT,
-      fragmentShader: GHOST_ARM_FRAG,
-      uniforms: { uCol: this.handMat.uniforms.uCol, uA: this.handMat.uniforms.uA, uFade: { value: ARM_FADE } },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const cap = (r: number, len: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, mat: THREE.Material = this.handMat) => {
-      const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat);
-      m.position.set(x, y, z);
-      m.rotation.set(rx, ry, rz);
-      this.hand.add(m);
-    };
-    // palm around the tongs' hinge end (local frame = the tongs': +z back toward the person)
-    cap(0.028, 0.05, 0, 0.012, 0.215, Math.PI / 2, 0, 0);
-    for (let f = 0; f < 4; f++) cap(0.009, 0.045, -0.024 + f * 0.016, -0.02, 0.2 + f * 0.004, 0.35, 0, 0);
-    cap(0.01, 0.04, 0.03, 0.0, 0.18, Math.PI / 2, 0.6, 0);
-    // the forearm runs back and up toward the camera side
-    cap(0.035, 0.24, 0, 0.06, 0.39, Math.PI / 2 - 0.35, 0, 0, armMat);
-    this.hand.renderOrder = 3;
-    this.tongs.add(this.hand);
     // ---- the print
     const PW = 1600;
     const PH = Math.round((PW * (DR.print.h - 2 * DR.print.border)) / (DR.print.w - 2 * DR.print.border));
@@ -1424,8 +1379,10 @@ export class Darkroom {
     if (inUse) {
       tg.position.copy(pos);
       tg.quaternion.copy(pinchQ);
-      this.handMat.uniforms.uA.value = 0.55;
-      this.hand.visible = true;
+      if (clip > 0) {
+        const lu = clamp01((clip - TONGS_LINE.leaveFrom) / (1 - TONGS_LINE.leaveFrom));
+        tg.position.addScaledVector(TONGS_LINE.armLine, TONGS_LINE.away * lu * lu * lu * (10 - 15 * lu + 6 * lu * lu));
+      }
     } else if (working) {
       // lift off the sheet, carry to the rim (a min-jerk arc), settle; the hand fades as it lets go
       const u = clamp01((down - TONGS_DOWN.open * 0.5) / (1 - TONGS_DOWN.open * 0.5 - TONGS_DOWN.fade));
@@ -1433,13 +1390,23 @@ export class Darkroom {
       tg.position.copy(pos).lerp(restP, e);
       tg.position.y += TONGS_DOWN.arc * Math.sin(Math.PI * e);
       tg.quaternion.copy(pinchQ).slerp(restQ, e);
-      this.handMat.uniforms.uA.value = 0.55 * (1 - sm((down - (1 - TONGS_DOWN.fade)) / TONGS_DOWN.fade));
-      this.hand.visible = true;
     } else {
       tg.position.copy(restP);
       tg.quaternion.copy(restQ);
-      this.handMat.uniforms.uA.value = 0;
-      this.hand.visible = false;
+    }
+    // the hand on them: it pinches them near the hinge; as it lets go (the last TONGS_DOWN.fade of the set-down) it opens
+    // and withdraws along its own forearm (min-jerk), the fingers opening just after the wrist starts
+    if (this.hand) {
+      const h = this.hand;
+      const leaveU = !inUse && working ? clamp01((down - (1 - TONGS_DOWN.fade)) / TONGS_DOWN.fade) : 0;
+      const leave = leaveU * leaveU * leaveU * (10 - 15 * leaveU + 6 * leaveU * leaveU);
+      h.group.visible = (inUse || working) && leave < 0.999;
+      if (h.group.visible) {
+        const q = tg.quaternion.clone().invert();
+        const arm = (lift > 0 || clip > 0 ? TONGS_LINE.armLine : TONGS_GRIP.arm).clone().applyQuaternion(q); // (the macro cuts to the line as the lift starts)
+        h.place(new THREE.Vector3(0, 0, TONGS_GRIP.at), new THREE.Vector3(0, 1, 0), arm, { away: TONGS_GRIP.leave * leave });
+        h.pose(sm((leaveU - 0.04) / 0.4));
+      }
     }
     // ---- the pegs: on the line at the print's top corners once clipped, else waiting on the line nearby
     const pc = sm((clip - 0.85) / 0.15);

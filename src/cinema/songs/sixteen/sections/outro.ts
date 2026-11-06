@@ -9,7 +9,7 @@ import { SHARED, OUTRO } from '../copy.ts';
 import { SH } from '../palette.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
-import { Ghost, walkPath, Trails, type GhostPose } from '../../../heroes/sh-trails.ts';
+import { CAST, Engineer, followPath } from './engineers.ts';
 import { Darkroom } from '../../../heroes/sh-darkroom.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 import { nightHour, runClock } from '../night.ts';
@@ -32,13 +32,13 @@ import { glide, steadyOn } from './cam.ts';
  *                                 violet, the tripod's shutter still open (E ends at dawn 0.42, violet 1, seeds 0.22)
  *   O1  "Hour" → "Results"        the lens and the timer: the leaf shutter snaps shut on "Hour" (the trails stop
  *                                 growing and freeze), the timer reads 16:00:00
- *   O2  "Results" → "Several"     the control room in the morning: two engineers come back as ghosts with coffee
+ *   O2  "Results" → "Several"     the control room in the morning: two engineers come back with coffee, seen from behind
  *                                 and lean over the printer; the fan-fold stack is huge; STAFF ON SITE: 2
  *   O3  "Several" → "Model"       the night's film as a contact sheet under the desk lamp: three frames circled in
  *                                 grease pencil, ✓ MODEST — SHIP IT
  *   O4  "Model" → "cannot"        the loupe slides onto a late frame: violet glyph-trails nobody can read
  *   O4b "cannot" → "Normal"       the panel's INTERPRETED readout: 0.3%
- *   O5  "Normal" → "Prepare"      the printer types NORMAL FOR NEW MODELS and a ghost's pen ticks it
+ *   O5  "Normal" → "Prepare"      the printer types NORMAL FOR NEW MODELS and a grease-pencil tick lands beside it
  *   O6  "Prepare" → "Good"        THE PAYOFF in E's darkroom: the morning's print comes up in the developer (the last
  *                                 gradients) and the amber seeds come up first and strongest; it's lifted and pegged
  *                                 up to dry; caption OUTRO.payoff; the panel's PREPARE FOR RELEASE (canonical)
@@ -58,26 +58,25 @@ const DAWN_FULL_LAG = 0.0;
 /** O1: the shutter snaps shut over SHUT_DUR s from "Hour"; the trails stay frozen this long, then fade */
 const SHUT_DUR = 0.07;
 const TRAIL_HOLD = 3.5;
-/** O2: the engineers come back through the door from this long before "Results" */
-const RETURN_LEAD = 1.2;
-const RETURN_DUR = 3.0;
-/** O2: how solid the engineers read (standing still they'd turn solid; keep them ghosts; sweep 7: 0.24 → 0.3, with
- *  GHOST_SETTLE, so the two who stopped at the printer register as people, not fog) */
-const GHOST_OPACITY = 0.28;
-/** O2: where the engineers stop (offsets from HALL.slots.printer, the stand's centre on the floor): at the printer's
- *  front-left corner and its left side, turned to the printout (sweep 7: they stopped in front of it, facing the lens's
- *  side, and smeared over its left end) */
-const GHOST_STAND = [new THREE.Vector3(-0.8, 0, 0.5), new THREE.Vector3(-1.0, 0, -0.2)];
-/** O2: how a long exposure registers someone who stopped: while they walk, the exposure smears the last `walk` s of
- *  them (the path a faint streak); once each has arrived, over `settle` s, the smear shrinks to `stand` s, their sway
- *  (reading, shifting their weight) to `sway` of itself, and they turn to the printout, so the figure firms up */
-const GHOST_SETTLE = { walk: 1.5, stand: 0.9, settle: 1.0, sway: 0.45 };
-/** O2: brightness of the engineers' walk streaks */
-const WALK_GAIN = 0.24;
+/** O1: the light on the field camera (relative to the lens) */
+const CAM_KEY = { color: '#ffd9b0', power: 2.4, pos: new THREE.Vector3(0.75, 0.55, -0.85), angle: 0.55, penumbra: 1 };
+/** O2: the first engineer sets off this long after "Results" (they walk in past the lens); negative is before it */
+const RETURN_LAG = -0.55;
+/** O2: the engineers, always seen from behind (sweep 8): they walk in past the lens and stop on the camera's side of the
+ *  printer, left of it, their backs three-quarter to us and the lit printer beside them; a close-up never gets a face.
+ *  `from`, `via`, `end`: their way over the floor (world x, z); keep the stand and its feet clear (it spans x 1.3-2.3,
+ *  z 1.45-2.05) and leave the printer in view past the first one's shoulder */
+const STAND = [
+  { from: [3.15, 5.35], via: [2.35, 3.95], end: [1.92, 2.98] },
+  { from: [2.2, 5.5], via: [1.6, 4.15], end: [1.2, 3.12] },
+];
+/** O2: their walking speed (m/s), and how long after the first the second sets off (s) */
+const WALK_SPEED = 1.15;
+const SECOND_AFTER = 0.45;
 /** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end; the lift takes 0.8 s and the travel
  *  to the line follows it at once, over CLIP_DUR s: the print must be pegged before O7's cut ("Good" − 0.7); it used to
  *  be cut mid-flight). The framing cuts from the tray to the drying line LINE_CUT s into the lift (round 3: 0, as the
- *  tongs take the print: 0.3 s in, the ghost hand on the tongs came down over the tray macro's lens as a pale blob and
+ *  tongs take the print: 0.3 s in, the hand on the tongs came down over the tray macro's lens and
  *  a cone of forearm, review-a 251.2-251.6; later, the hanging print filled the lens like a curtain). The travel to
  *  the line starts at CLIP_AT (round 3: 1.9, was 2.2; sweep 7: 1.45, 0.05 s after the cut, so the print rises into the
  *  line's frame at once: it stood empty, bottles and the safelight, for about a second) */
@@ -110,6 +109,8 @@ const TICK_AFTER = 0.6;
 /** O9: the bloom (sweep 7: the grade's 0.5 spread the bright window over the whole frame as a milky veil, and the
  *  towers, the sky's colour and the sun's shadows washed out in it) */
 const O9_BLOOM = 0.16;
+/** O9: the lens's aperture: small enough that the screens across the street read while the desk stays sharp */
+const O9_APERTURE = 0.0035;
 /** O8: the bloom (sweep 7: the low sun's glow spread a veil over the whole site, the clouds and the mist lost in it) */
 const O8_BLOOM = 0.2;
 /** O9: the laptop's screen flips to UPGRADED this long into the shot */
@@ -226,13 +227,12 @@ interface State {
   sheet: ContactSheet;
   officeSet: Office;
   office: THREE.Group;
-  ghosts: { g: Ghost; walk: (t: number) => GhostPose; t0: number; t1: number; face: number }[];
-  pen: Ghost;
-  walkTrails: Trails;
+  people: { e: Engineer; walk: ReturnType<typeof followPath>; face: number; end: THREE.Vector3; t0: number }[];
   normal: { line: number; cols: number } | null;
   T: OutroTimes;
   /** O2's troffer key (O2_KEY) and the printer's standard materials (their env reflections dim in O2) */
   key: THREE.SpotLight;
+  camKey: THREE.SpotLight;
   envMats: THREE.MeshStandardMaterial[];
 }
 const ST = new WeakMap<SectionCtx, State>();
@@ -249,13 +249,14 @@ const section: CinemaSection = {
     log.panel.group.position.copy(HALL.slots.panel);
     log.panel.group.rotation.y = HALL.slots.panelYaw;
     ctx.group.add(log.group, log.panel.group);
-    log.panel.relabel('staff', T.results - RETURN_LEAD + RETURN_DUR * 0.6, OUTRO.staff);
+    log.panel.relabel('staff', T.results + 0.8, OUTRO.staff); // the panel counts them back in as they come through the door
     log.feed(O5_FEED, T.modelsEnd + 0.1);
     log.compile();
     // the printed line the tick lands beside (the canonical program types the spoken line)
     const nj = log.jobs.find((j) => /^NORMAL FOR NEW MODELS/i.test(j.text));
     const normal = nj ? { line: nj.lines[0], cols: nj.text.length } : null;
     const dr = new Darkroom(cin);
+    await dr.ready;
     dr.group.position.copy(DARK_AT);
     ctx.group.add(dr.group);
     const ext = await Exterior.create(cin);
@@ -270,40 +271,22 @@ const section: CinemaSection = {
     const office = officeSet.group;
     office.position.copy(OFFICE_AT);
     ctx.group.add(office);
-    // the two engineers coming back with coffee, through the door to the printer
-    const back = [...HALL.slots.exitPath].reverse();
-    const t0 = T.results - RETURN_LEAD;
-    const ghosts = [0, 1].map((i) => {
-      const pts = back.map((p) => p.clone().add(V3(i * 0.55, 0, i * 0.2)));
-      const end = HALL.slots.printer.clone().add(GHOST_STAND[i]);
-      pts[pts.length - 1] = end;
-      const g = new Ghost({ carry: 'mug', seed: 11 + i * 5, height: i ? 1.68 : 1.8, color: '#FFE6CC' });
-      ctx.group.add(g.group);
-      // the way they face once stopped: the printout (the paper over the platen), as walkPath measures yaw
+    // the two engineers coming back with coffee, through the door to the printer (the shutter closed at O1: they are
+    // simply there, no long exposure; sweep 8: they were raymarched see-through dummies with light bands behind them)
+    const t0 = T.results + RETURN_LAG;
+    const people = [CAST.hoodie, CAST.coat].map((dress, i) => {
+      const way = STAND[i];
+      const end = V3(way.end[0], 0, way.end[1]);
+      const pts = [V3(way.from[0], 0, way.from[1]), V3(way.via[0], 0, way.via[1]), end];
+      const e = new Engineer(cin, dress, { mug: true, seed: 11 + i * 5 });
+      ctx.group.add(e.group);
+      // the way they face once stopped: the printout (the paper over the platen)
       const read = log.anchor('print').sub(end);
-      const face = Math.atan2(-read.x, -read.z);
-      const s0 = t0 + i * 0.4;
-      return { g, walk: walkPath(pts, s0, s0 + RETURN_DUR, { arms: 'carry' }), t0: s0, t1: s0 + RETURN_DUR, face };
+      const face = Math.atan2(read.x, read.z);
+      const s0 = t0 + i * SECOND_AFTER;
+      return { e, walk: followPath(pts, s0, WALK_SPEED), face, end, t0: s0 };
     });
-    const pen = new Ghost({ carry: 'none', seed: 31, color: '#FFE6CC' });
-    ctx.group.add(pen.group);
-    // the engineers' walk in, as a long exposure sees it: soft warm bands at head, shoulder, hip and knee height,
-    // kept from the moment each set off (the path is faint, where they stood is brighter)
-    const walkTrails = new Trails({ count: 8, segments: 96, samples: 256, style: { color: '#C9A88A', core: '#FFE9D2', speedRef: 0.8 } });
-    for (const gh of ghosts) {
-      const bands: [number, number, number][] = [
-        [1.62, 0.2, 0.5],
-        [1.35, 0.42, 0.55],
-        [0.95, 0.36, 0.45],
-        [0.45, 0.26, 0.35],
-      ];
-      for (const [y, w, k] of bands) {
-        // only while walking (a still point would collapse the ribbon; the ghost body carries the standing part)
-        walkTrails.add((tt, out) => { const p = gh.walk(tt); out.set(p.pos.x, y * ((gh.g.o.height ?? 1.75) / 1.75), p.pos.z); return p.gait ?? 0; }, { t0: gh.t0, t1: gh.t0 + RETURN_DUR + 12, keep: true, width: w, intensity: k * WALK_GAIN });
-      }
-    }
-    walkTrails.build();
-    ctx.group.add(walkTrails.mesh);
+    await Promise.all(people.map((q) => q.e.ready));
     // O2's troffer key: one shadow-casting spot (the renderer's shadow map is on for the film, intro.ts); the printer,
     // its paper and stand cast and receive
     const key = new THREE.SpotLight(O2_KEY.color, 0, 0, O2_KEY.angle, O2_KEY.penumbra, 2);
@@ -318,6 +301,9 @@ const section: CinemaSection = {
     key.shadow.camera.far = 12;
     key.visible = false;
     ctx.group.add(key, key.target);
+    const camKey = new THREE.SpotLight(CAM_KEY.color, CAM_KEY.power, 0, CAM_KEY.angle, CAM_KEY.penumbra, 2);
+    camKey.visible = false;
+    ctx.group.add(camKey, camKey.target);
     const envMats: THREE.MeshStandardMaterial[] = [];
     log.group.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -332,7 +318,7 @@ const section: CinemaSection = {
         }
       }
     });
-    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, ghosts, pen, walkTrails, normal, T, key, envMats });
+    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, people, normal, T, key, camKey, envMats });
   },
 
   prepare(ctx, t) {
@@ -366,6 +352,10 @@ const section: CinemaSection = {
     const roomLight = smooth(seg(t, T.results - 2.2, T.results - 1.6));
     st.key.visible = shot === 'O2' || shot === 'O5';
     st.key.intensity = shot === 'O5' ? O5_KEY.power : O2_KEY.power * roomLight;
+    // O0/O1: a soft warm spot on the field camera, so its mahogany and brass read (it was a flat black box)
+    st.camKey.visible = shot === 'O1';
+    st.camKey.position.copy(HALL.slots.lens).add(CAM_KEY.pos);
+    st.camKey.target.position.copy(HALL.slots.lens);
     for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (shot === 'O2' ? O2_KEY.env : shot === 'O5' ? O5_KEY.env : 1);
     hall.update(cin, {
       t,
@@ -374,46 +364,34 @@ const section: CinemaSection = {
       dawn,
       dawnFill: atDesk ? DESK_DAWN : shot === 'O2' ? O2_KEY.dawn : shot === 'O5' ? O5_KEY.dawn : 1,
       stars: { hour: nightHour(ctx.clock, t), open: true },
-      room: { light: roomLight, fill: shot === 'O2' ? O2_KEY.fill : shot === 'O5' ? O5_KEY.fill : 1, green: 1, door: smooth(seg(t, T.results - RETURN_LEAD - 0.3, T.results - RETURN_LEAD + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
+      room: { light: roomLight, fill: shot === 'O2' ? O2_KEY.fill : shot === 'O5' ? O5_KEY.fill : 1, green: 1, door: smooth(seg(t, T.results + RETURN_LAG - 0.3, T.results + RETURN_LAG + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
       tripod: { shutter: shut, timer: runClock(ctx.clock, t), limit: 16, hand: nightHour(ctx.clock, t), press: 0 },
       streams: { level: 1, open: 0, close: T.hour, exposure: TRAIL_HOLD, rail: 1, arc: 0.6, rise: 0.5, curl: 0.4, violet: 1, width: 1.1 },
     });
     log.update(t);
-    st.walkTrails.update(t, { exposure: 99, tailFade: 0 }, cin.pxH);
-    // ghosts: the engineers by the printer; a hand with a pen ticks the morning's line
-    for (const gh of st.ghosts) {
-      gh.g.group.visible = shot === 'O2';
-      st.walkTrails.mesh.visible = shot === 'O2';
-      // a true long exposure of their walk in: while they walk the smear spans the last GHOST_SETTLE.walk s, so the
-      // path is a faint streak; once one has stopped at the printer the smear shrinks and the sway calms
-      // (GHOST_SETTLE), so the figure registers where it stands reading the printout (time spent there)
-      const settle = (tt: number) => smooth(seg(tt, gh.t1 - 0.2, gh.t1 - 0.2 + GHOST_SETTLE.settle));
-      const sm = lerp(GHOST_SETTLE.walk, GHOST_SETTLE.stand, settle(t));
-      // they never stand quite still: lean in to read, straighten, shift their weight
-      gh.g.update(t, {
-        at: (tt) => {
-          const p = gh.walk(tt);
-          const sd = gh.g.o.seed ?? 0;
-          const k = settle(tt);
-          const sw = lerp(1, GHOST_SETTLE.sway, k);
-          let dy = gh.face - p.yaw;
-          dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-          return { ...p, yaw: p.yaw + dy * k + 0.35 * sw * Math.sin(tt * 0.9 + sd), lean: 0.16 + 0.2 * sw * Math.sin(tt * 1.3 + sd), pos: { x: p.pos.x + 0.16 * sw * Math.sin(tt * 0.7 + sd), y: 0, z: p.pos.z + 0.12 * sw * Math.cos(tt * 0.55 + sd) } };
-        },
-        smear: sm,
-        opacity: GHOST_OPACITY,
-        light: 0.85,
+    // the engineers by the printer: they walk in, turn to the printout, and read
+    const inO2 = shot === 'O2';
+    for (const q of st.people) {
+      const w = q.walk(t);
+      // as they stop they turn to the printout (the last of the walk's ease), and lean in a little to read
+      const stop = smooth(seg(t, q.t0 + q.walk.dur - 0.9, q.t0 + q.walk.dur + 0.15));
+      let dy = q.face - w.yaw;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      const seed = q.t0 * 3.1;
+      q.e.update(t, {
+        pos: w.pos,
+        yaw: w.yaw + dy * stop,
+        dist: w.dist,
+        gait: w.gait,
+        look: st.log.anchor('print'),
+        lookAmt: 0.7 * stop,
+        nod: 0.1 * stop,
+        lean: 0.05 * stop + 0.012 * stop * Math.sin((t + seed) * 0.7),
+        sway: 0.01 * stop * Math.sin((t + seed) * 0.5),
+        frameT: sub.frameT,
+        visible: inO2,
       });
     }
-    const tick = log.anchor('print');
-    const penOn = smooth(seg(t, T.models, T.models + 0.4));
-    st.pen.group.visible = false; // the tick is drawn on the paper (greaseTick); a pen ghost can't reach the print line
-    st.pen.update(t, {
-      at: () => ({ pos: HALL.slots.printer.clone().add(V3(0.45, 0, 0.8)), yaw: Math.PI * 0.85, gait: 0, arms: 'reach', reach: tick.clone().add(V3(0.12 + Math.sin(t * 9) * 0.01 * penOn, 0.04 + 0.06 * (1 - penOn), 0.06)) }),
-      smear: 0.35,
-      opacity: 0.45,
-      light: 1,
-    });
     // the darkroom payoff
     const dev = smooth(seg(t, T.prepare, T.prepare + DEVELOP_DUR));
     dr.update(t, {
@@ -525,7 +503,7 @@ const section: CinemaSection = {
       pos = c.a.clone().lerp(c.b, u).add(OFFICE_AT);
       tgt = c.tgt.clone().add(OFFICE_AT);
       fov = c.fov;
-      aperture = 0.011;
+      aperture = O9_APERTURE; // (sweep 8: wide open, the towers' flipping screens were a grey blur; the point of the shot)
       focus = pos.distanceTo(OFFICE_AT.clone().add(V3(-0.15, 1.08, 0)));
     } else {
       pos = V3(0, 1.6, 0).add(OFFICE_AT);
