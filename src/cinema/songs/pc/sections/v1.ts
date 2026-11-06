@@ -70,16 +70,20 @@ const STEER = {
   pull: 0.05,
   aperture: 0.004,
   /** the reach: from `from` m out along the arm (off the frame), starting `lead` s before "So", arriving `arrive` s after it */
-  reach: { from: 0.5, lead: 0.3, arrive: 0.62 },
+  reach: { from: 0.5, lead: 0.42, arrive: 0.76 },
   /** the doubt: `after` s after arriving the hand draws `back` m along the arm and `up` m off the knob over `dur` s; it waits
    *  `wait` s; it creeps `ret` of the way in again over `creep` s. The wrist leads (`wrist` rad, fingers up), the fingers
    *  open behind it and curl in again as it creeps */
-  doubt: { after: 0.1, back: 0.024, up: 0.012, dur: 0.5, wait: 0.12, ret: 0.72, creep: 0.62, wrist: 0.1 },
+  doubt: { after: 0.06, back: 0.024, up: 0.012, dur: 0.42, wait: 0.08, ret: 0.72, creep: 0.55, wrist: 0.1 },
   /** the slow wander of a hand held in the air (m, rad) */
   wander: { pos: 0.0011, rot: 0.008 },
   /** the low-pass over the whole path (s each side) */
   smooth: 0.05,
 };
+/** S6b SIX: the lens (the push ends close and from the side: at 0.025 the far count and WITHOUT were double-edged smears) and how
+ *  high the counts ride in 16:9 (IT DIES OUT clear of the label) */
+const SIX_APERTURE = 0.008;
+const SIX_LIFT = 0.14;
 /** S4b: the cut into the phosphor comes this long after "sixty-five" (the blue have started to show) */
 const MACRO_AFTER = 0.5;
 /** S4b: the macro's lens (small: the phosphor stays sharp across the window) */
@@ -350,9 +354,9 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
       const fov = 34;
       const dir = new THREE.Vector3(portrait ? 0.3 : 0.5, portrait ? P_DIR.y : 0.05, 1);
       const a = frameScreen(FULL, { fov, aspect, dir, margin: portrait ? 0.08 : 0.3, lift: portrait ? P_LIFT : 0.1 });
-      const b = frameScreen(COUNTS, { fov, aspect, dir, margin: portrait ? 0.06 : 0.14, lift: portrait ? P_LIFT : 0.1 });
+      const b = frameScreen(COUNTS, { fov, aspect, dir, margin: portrait ? 0.06 : 0.14, lift: portrait ? P_LIFT : SIX_LIFT });
       const c = lerpCam(a, b, ease(t, V.six - 0.2, PUSH));
-      return { ...c, fov, aperture: 0.025, focus: c.pos.distanceTo(screenPoint(700, 520)) };
+      return { ...c, fov, aperture: SIX_APERTURE, focus: c.pos.distanceTo(screenPoint(700, 520)) };
     }
     case 'sixtyFive': {
       // square on: the push onto 10,065 on "sixty-five"; still from "fast" on, so 10,000 and THE FAST ONES ALONE read
