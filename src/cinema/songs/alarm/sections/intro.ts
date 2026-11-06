@@ -80,7 +80,7 @@ const IRIS = { t0: 0.12, t1: 0.95 };
 /** (sweep 8) the hat tip on "Folks,": the hand takes `lead` s from his side up to the brim before the word, the tip lands
  *  `up` s after it (the hand came up from his hip in about a fifth of a second: a jerk, not a gesture), held until `hold`, down
  *  over `down` */
-const HAT_TIP = { lead: 0.75, up: 0.5, hold: 1.5, down: 0.95 };
+const HAT_TIP = { lead: 0.42, up: 0.62, hold: 1.5, down: 0.95 };
 const smooth01 = (u: number) => u * u * (3 - 2 * u);
 /** (sweep 8) the "teeny" shot's camera: a medium shot, from further back, not a mask-filling close-up */
 const PINCH_CAM = { x: 0.12, y: 1.62, z: 2.1, push: 0.18 };

@@ -75,6 +75,8 @@ export const F2_KNOB = { ap: 0.014, focus: 0.45, haze: 0.06 };
  * they read as blurred, blocky blobs (the eight samples' copies stair-stepped) and the fire, the film's climax, had no
  * form. Now the lens is stopped down: the tongues keep their shape, soft but legible, behind the sharp subject.
  */
+/** (sweep 8) F0's haze and bloom: at 0.2 and full glow the fire behind him bleached him to a ghost */
+export const F0_LOOK = { haze: 0.07, glow: 0.3 };
 export const LENS = { spot: 0.012, box: 0.012, boxLow: 0.014, easel: 0.016, numbers: 0.014, row: 0.014, parlour: 0.02, pull: 0.012, tiny: 0.014 };
 /** F7, "So I'll whisper that the house is on fire": its close start on his face (to "house") stands in the spot's
  *  beam with the burning screen behind him; r3's one haze for the whole pull back (0.35, set for the wide) and the
@@ -155,13 +157,15 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     // low, from the front stalls: the burned screen's hole frames his head like a halo, the fire beyond it
     const a = P ? { pos: V(0.75, 2.05, 4.6), tgt: V(0.8, 3.2, -1.0), fov: 44 } : { pos: V(0.62, 2.04, 5.1), tgt: V(0.78, 2.95, -1.0), fov: 31 };
     const b = P ? { pos: V(0.78, 2.15, 3.6), tgt: V(0.8, 3.15, -1.0), fov: 43 } : { pos: V(0.7, 2.12, 4.0), tgt: V(0.78, 2.98, -1.0), fov: 30 };
-    S({ id: 'F0 spot', from: T.finalStart - 0.3, ap: LENS.spot, haze: 0.2, keys: [{ t: t0, ...a, focus: head }, { t: t1, ...b, focus: head }] });
+    S({ id: 'F0 spot', from: T.finalStart - 0.3, ap: LENS.spot, haze: F0_LOOK.haze, glow: F0_LOOK.glow, keys: [{ t: t0, ...a, focus: head }, { t: t1, ...b, focus: head }] });
   }
   // F1 "(no, no)": the quartet pops up in the box
   {
-    const tgt = box.clone().add(V(-0.3, -0.25, 0));
+    // (sweep 8) tighter on the men: at fov 24 they were four small figures under a big blank wall
+    const tgt = box.clone().add(V(-0.2, P ? 0.25 : 0.1, 0));
     const pos = P ? V(7.6, 4.3, 7.4) : V(6.4, 4.2, 7.6);
-    S({ id: 'F1 box', from: T.no1 - CUT.quartet, ap: LENS.box, keys: [{ t: T.no1 - CUT.quartet, pos, tgt, fov: P ? 40 : 24 }, { t: T.wouldnt1, pos: pos.clone().lerp(tgt, 0.06), tgt, fov: P ? 40 : 24 }] });
+    const fovF1 = P ? 27 : 15.5;
+    S({ id: 'F1 box', from: T.no1 - CUT.quartet, ap: LENS.box, keys: [{ t: T.no1 - CUT.quartet, pos, tgt, fov: fovF1 }, { t: T.wouldnt1, pos: pos.clone().lerp(tgt, 0.06), tgt, fov: fovF1 }] });
   }
   // F2 "Wouldn't wanna make a scene": low by the footlights; his hand to the parlour gauge's ALARM knob; TEENY on "scene"
   {

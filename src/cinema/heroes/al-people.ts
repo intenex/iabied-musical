@@ -764,8 +764,10 @@ export class AlPerson {
         P.spine.rotation.y += WALK_CYCLE.pelvis * ph * 0.8;
         P.chest.rotation.y += WALK_CYCLE.pelvis * ph * 0.5;
         P.hips.rotation.z += 0.012 * Math.sin(wk * Math.PI * 2) * am;
-      } else if (sit < 1) {
-        const k = (1 - sit) * (pose.stand ?? 1);
+      }
+      if (sit < 1) {
+        // (setting off, the walk ramps in over the stance, so nothing pops)
+        const k = (wk !== undefined ? 1 - (pose.walkAmt ?? 1) : 1 - sit) * (pose.stand ?? 1);
         const side = Math.sin(this.seed * 7.3) > 0 ? 1 : -1;
         const S = STANCE;
         P.hips.position.x = side * S.shift * k;
