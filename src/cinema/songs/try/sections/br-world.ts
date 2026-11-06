@@ -765,7 +765,8 @@ export class BrWorld {
   // ---------------------------------------------------------------- ALCHEMIST + REACTOR
   buildAlchemist(cin: Cinema) {
     const S = this.sets.alch;
-    S.add(gapLine(1.55, 0.2));
+    // (1.55 ran the sign off the frame's top as the camera moves out on "space")
+    S.add(gapLine(1.42, 0.2));
     const A = this.alch;
     // the robe: a lathe with deep folds that grow toward the hem, an uneven hem, a little wider than deep
     const robeProfile: [number, number][] = [

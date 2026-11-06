@@ -369,7 +369,7 @@ const section: CinemaSection = {
       S.lamp.intensity = 0;
       S.copierFill.intensity = 0;
     } else if (shot === 'F2') {
-      const C = zineView(S, P === 'p', cin.W / cin.H, 1 - F2_CREEP * smooth(seg(t, T.first1 - 0.1, T.l2)));
+      const C = zineView(S, P === 'p', cin.W / cin.H, 1 - F2_CREEP * smooth(seg(t, T.first1 - 0.1, T.l2)), true);
       cin.shot(C.pos, C.tgt, { fov: C.fov, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
       S.lampAt(true);
     } else if (shot === 'F3') {
@@ -477,9 +477,7 @@ const section: CinemaSection = {
     // one width through the chorus (look.ts CHORUS_LYRIC_W: the 9:16 hook breaks after "DO-OVERS,", not before REWIND!)
     const width = chorusLyricW(ctx.cin.portrait);
     if (shot === 'P') return { ...CHORUS, voices: { ...CHORUS.voices, choir: { font: 'display', theme: 'night' } }, mode: 'quiet', place: pl, width };
-    // the crossing is lit low and goes dark past the line, and the rewind's band lies mostly on the dark desk round
-    // the stack: the words print light
-    if (shot === 'F4' || shot === 'F3') return { ...CHORUS, voices: { ...CHORUS.voices, lead: { font: 'display', theme: 'night' }, backing: { theme: 'night' } }, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12), width };
+    // (the crossing and the rewind on the slip too, sweep 8: light type on the low desk read grey, and the ground jumped at each cut)
     return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12), width };
   },
 

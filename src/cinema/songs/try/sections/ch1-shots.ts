@@ -40,17 +40,18 @@ const S1_CAM = { l: { dist: 0.26, fov: 56, roll: 0, drift: 0.01, tilt: 0.03 }, p
  *  rows read (`tilt`: the lens's angle off the desk, rad). 16:9 is held by the sheet's height (`fill` of the frame, its
  *  middle at `mid`), 9:16 by its width (`fill` of the frame's width). Sweep 8: S2 and S5 were low and close on the
  *  AFTER column, the stamps' foot under the caption, and 9:16's lower half was bare black desk */
-const ZINE_VIEW = { l: { fov: 32, tilt: 1.08, fill: 0.7, mid: 0.585 }, p: { fov: 46, tilt: 1.08, fill: 0.9, mid: 0.53 } };
+const ZINE_VIEW = { l: { fov: 32, tilt: 1.08, fill: 0.7, mid: 0.585, close: { k: 0.84, mid: 0.65 } }, p: { fov: 46, tilt: 1.08, fill: 0.9, mid: 0.53, close: { k: 1, mid: 0.53 } } };
 /** S2: a slow creep in (share of the distance); S5: one slow pull back from the hook to the last stamp, from → to */
 const ZINE_CREEP = 0.03;
 const ZINE_PULL = { from: 0.97, to: 1.0 };
 /** where the zine camera stands and looks for the sheet (k scales its distance) */
-export function zineView(S: ChorusSet, portrait: boolean, aspect: number, k = 1) {
+export function zineView(S: ChorusSet, portrait: boolean, aspect: number, k = 1, close = false) {
   const C = portrait ? ZINE_VIEW.p : ZINE_VIEW.l;
   const tan = Math.tan(THREE.MathUtils.degToRad(C.fov / 2));
-  const d = portrait ? 0.21 / C.fill / (2 * tan * aspect) : (S.sheetH * Math.sin(C.tilt)) / C.fill / (2 * tan);
+  // `close` (the hook's shots, before there's a stamp to see): 16:9 comes in on the hook and the page, the blank foot below the frame
+  const d = (portrait ? 0.21 / C.fill / (2 * tan * aspect) : (S.sheetH * Math.sin(C.tilt)) / C.fill / (2 * tan)) * (close ? C.close.k : 1);
   // aim above the sheet's middle by what puts it at `mid` of the frame
-  const up = ((C.mid - 0.5) * 2 * d * tan) / Math.sin(C.tilt);
+  const up = (((close ? C.close.mid : C.mid) - 0.5) * 2 * d * tan) / Math.sin(C.tilt);
   const tgt = S.zineWorld(0, 0).add(new THREE.Vector3(0, 0, -up));
   const dir = new THREE.Vector3(0, Math.sin(C.tilt), Math.cos(C.tilt));
   return { pos: tgt.clone().addScaledVector(dir, d * k), tgt, fov: C.fov };
@@ -252,7 +253,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       S.lampAt(shot === 'S2' || shot === 'S5');
     }
     if (shot === 'S2') {
-      const C = zineView(S, P === 'p', cin.W / cin.H, 1 - ZINE_CREEP * smooth(seg(t, T.first1 - 0.1, T.l2)));
+      const C = zineView(S, P === 'p', cin.W / cin.H, 1 - ZINE_CREEP * smooth(seg(t, T.first1 - 0.1, T.l2)), true);
       cin.shot(C.pos, C.tgt, { fov: C.fov, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
     } else if (shot === 'S3') {
       const C = S3_CAM[P];
