@@ -17,7 +17,7 @@ Tables: `public/i18n/films/ja/<song-id>.json`. Binding terms: `docs/i18n/glossar
 - **Big numbers are converted to Japanese units, written out where they never change:** 8.2 billion = 82億, 2.5 billion years = 25億年, 86 billion = 860億, 18 billion billion = 千八百京 (the lyric's word), 300 ft = 百メートル (the lyric's word). A few use the digits with a suffix: `{n}0億` (No. 15's francs, No. 17's `$nB`), `{n}00万` (Nos. 14, 18).
 - **Odds:** `1 IN 5` is `{2}分の{1}`.
 - **Pre-chorus / chorus / bridge slates:** サビ前 / サビ / Cメロ. Verse numbers are `{n}番`.
-- **Words the song sings are taken from its lyric,** so 爪なし, ハズレ, 欲しがってる, セーフ / アウト, ちょっぴり, 一発勝負, かじ取り and the rest match the read-along.
+- **Words the song sings are taken from its lyric,** so 爪なし, ハズレ, 欲しがってる, セーフ / アウト, ちょっぴり, 一発勝負, 舵取り and the rest match the read-along.
 
 ## Choices a native reader may want to look at first
 
