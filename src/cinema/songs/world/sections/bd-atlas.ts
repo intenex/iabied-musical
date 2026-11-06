@@ -779,10 +779,11 @@ function drawPlate(stars: Star[]) {
   drawFitted(c, fitText(c, E_BD.legend, { x: X(L.x + 0.01), y: Y(L.y + L.h - 0.006), w: (L.w - 0.02) * K, h: 0.032 * K }, { id: 'world/bd/plate-legend', family: 'Fraunces', weight: 620, maxSize: 52, minSize: 12, tracking: 0.25, upper: true, align: 'center', valign: 'middle', padding: 2 }));
   for (let m = 1; m <= 6; m++) {
     const xx = X(L.x + 0.02 + ((m - 1) / 5) * (L.w - 0.04));
-    starGlyph(c, xx, Y(L.y + L.h * 0.45), m, '#2A221B');
-    drawFitted(c, fitText(c, String(m), { x: xx - 30, y: Y(L.y + L.h * 0.3), w: 60, h: 0.025 * K }, { id: 'world/bd/plate-legend-n', family: 'Fraunces', weight: 500, maxSize: 34, minSize: 10, align: 'center', valign: 'middle', padding: 1 }));
+    // (sweep 8: the sub line printed across the numerals; the rows now stack: title, stars, numerals, sub line)
+    starGlyph(c, xx, Y(L.y + 0.059), m, '#2A221B');
+    drawFitted(c, fitText(c, String(m), { x: xx - 30, y: Y(L.y + 0.045), w: 60, h: 0.02 * K }, { id: 'world/bd/plate-legend-n', family: 'Fraunces', weight: 500, maxSize: 34, minSize: 10, align: 'center', valign: 'middle', padding: 1 }));
   }
-  drawFitted(c, fitText(c, E_BD.legendSub, { x: X(L.x + 0.01), y: Y(L.y + 0.028), w: (L.w - 0.02) * K, h: 0.024 * K }, { id: 'world/bd/plate-legendsub', family: 'Fraunces', weight: 440, italic: true, maxSize: 40, minSize: 10, align: 'center', valign: 'middle', padding: 1 }));
+  drawFitted(c, fitText(c, E_BD.legendSub, { x: X(L.x + 0.01), y: Y(L.y + 0.024), w: (L.w - 0.02) * K, h: 0.018 * K }, { id: 'world/bd/plate-legendsub', family: 'Fraunces', weight: 440, italic: true, maxSize: 40, minSize: 10, align: 'center', valign: 'middle', padding: 1 }));
   // the gutter: the two leaves meet here; a faint fold shadow is in the shader
   return c;
 }

@@ -60,7 +60,7 @@ const MOVE = { BIRDS: [1.0, 0.6], SUN: [0.6, 0.3], FACTORY: [0.15, -0.15] } as c
  */
 const DOOR_SHOT = {
   l: { from: new THREE.Vector3(-8, 1.0, -46), at: new THREE.Vector3(7.5, 1.45, -66), fov: 16 },
-  p: { from: new THREE.Vector3(-8, 1.0, -46), at: new THREE.Vector3(7.4, 2.55, -67.5), fov: 32 },
+  p: { from: new THREE.Vector3(-8, 1.0, -46), at: new THREE.Vector3(6.6, 2.55, -67.5), fov: 32 },
   push: 0.02,
 };
 /** the song's beat grid (the score's LEAD_IN and bpm), and the beats the door shot cuts on */

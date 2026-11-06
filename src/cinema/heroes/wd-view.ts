@@ -3,6 +3,8 @@ import type { Cinema } from '../cinema.ts';
 import { WD } from '../songs/world/palette.ts';
 import { DOOR, FORECOURT, ROAD_MAIN, ROAD_NEAR, ROAD_W, Lane } from './wd-gait.ts';
 import { RoadFolk } from './wd-folk.ts';
+import { A_V1 } from '../songs/world/copy.ts';
+import { fitText, drawFitted } from '../kit/fit.ts';
 import {
   PIGMENT,
   PRINT_GLSL,
@@ -60,8 +62,8 @@ import {
  *   reactor   0..1    a reactor dome beside the factory (v2's "inelegance")
  *   fusion    0..1    fusion plants on the hills (v3's end)
  *   machines  0..1    machines tiling the hills (View 3)
- *   androids  0..1    how many androids walk the road to the factory (0..ANDROIDS)
- *   humans    0..1    the human travellers on the road (a straw-hatted walker or two)
+ *   androids  0..1    the android column on the road to the works' door (> 0: it walks; wd-folk COLUMN)
+ *   humans    0..1    > 0: the people on the road (wd-folk PEOPLE: their schedule is their own, the last has gone by ch2)
  *   heat      0..1    the sky and sea bleaching toward white and ochre; printed heat shimmer (Views 3–4)
  *   steam     0..1    Hokusai steam curls rising off the sea (View 4/6)
  *   birds     0..5    birds on the wire (fractional = the last one fading in)
@@ -167,7 +169,8 @@ export const HALL_WINDOW = {
  *  and the figures walked into it): `jamb` the stone frame's width, `lintel` its height; `leaf` the big sliding door run back
  *  along its rail to the right (planks per width, the brace's line); `fog` the print's darkness inside (sheets of ink a walker
  *  passes behind, `n` of them from `from` past the door, each `amt` opaque, so a figure darkens to nothing as it goes in);
- *  `racks` the machines lit along both walls just inside; `spill` their blue on the floor and the stones outside */
+ *  `racks` the machines lit along both walls just inside; `spill` their blue on the floor and the stones outside; `board` the works'
+ *  "days since" board (words: copy.ts A_V1.board) */
 export const WORKS_DOOR = {
   jamb: 0.11,
   lintel: 0.15,
@@ -176,6 +179,8 @@ export const WORKS_DOOR = {
   room: { ink: '#05070F' },
   racks: { n: 2, from: 0.12, w: 0.42, gap: 0.08, h: 1.45, rows: 6, led: 0.03 },
   spill: { rx: 1.5, rz: 1.8, at: 0.3, amt: 0.22 },
+  /** the safety board: where on the wall (world), its size, canvas px per world unit, its colours */
+  board: { x: 9.0, y: 2.62, w: 1.72, h: 0.8, ppu: 260, enamel: '#EFE8D6', ink: '#23211C' },
 };
 /** birds and androids built (the params scale how many show) */
 export const BIRDS = 5;
@@ -228,7 +233,6 @@ export function wirePoint(w: number, u: number) {
 /** where each swallow perches (u along the bird wire) and which way it faces (+1 right) */
 const BIRD_U = [0.33, 0.385, 0.44, 0.5, 0.555];
 const BIRD_FACE = [1, -1, 1, 1, -1];
-export const ANDROIDS = 14;
 
 export const ANCHOR = {
   wire: wirePoint(BIRD_WIRE, 0.44),
@@ -596,6 +600,19 @@ void main(){
   if(a < 0.5) discard;
 }`;
 
+const BOARD_FRAG = /* glsl */ `
+uniform sampler2D uTex;
+${COMMON_FRAG_HEAD}
+void main(){
+  vec2 px = wdDesignPx(vClip);
+  vec3 sheet = wdSheet(px);
+  vec3 paper = wdPaper(px);
+  vec3 ink = texture2D(uTex, vUv).rgb;
+  vec3 col = wdLay(sheet, ink, wdTake(px, paper, 0.0, 0.0));
+  col = wdFinish(col, sheet, px, 11.0);
+  gl_FragColor = vec4(wdToHDR(col), 1.0);
+}`;
+
 /** the printed road as stretches for the ground's shader: [x, z, joined to the previous point, width], sampled from wd-gait */
 const ROAD_POINTS: [number, number, number, number][] = (() => {
   const out: [number, number, number, number][] = [];
@@ -701,7 +718,7 @@ void main(){
   float onRoad = 1.0 - smoothstep(-fwidth(roadD), fwidth(roadD), roadD);
   // the forecourt: flagstones in front of the first halls, the road runs out onto it
   vec2 fq = abs(w - vec2(${FORECOURT.x.toFixed(2)}, ${FORECOURT.z.toFixed(2)})) - vec2(${FORECOURT.hx.toFixed(2)}, ${FORECOURT.hz.toFixed(2)});
-  float courtD = max(fq.x, fq.y) + (wdNoise(w * 0.8) - 0.5) * 0.25;
+  float courtD = max(fq.x, fq.y) + (wdNoise(w * 0.22) - 0.5) * 0.12;
   float onCourt = 1.0 - smoothstep(-fwidth(courtD), fwidth(courtD), courtD);
   vec2 fl = vec2(w.x * 0.55 + floor(w.y * 0.8) * 0.37, w.y * 0.8);
   vec2 ff = abs(fract(fl) - 0.5);
@@ -1367,7 +1384,7 @@ export class View {
       }
       const body = printShape(pts, { fill: false, key: { width: 0.15, pressure: 0.25, taper: [0, 0], material: facKey, seed: k } });
       const wallShape = new THREE.Shape(pts);
-      // the first hall has the works' door in it, a real opening
+      // the first hall has the works' door in it, a real opening (its leaf runs back over the next windows to the right)
       const hallX = k === 0 ? FACTORY.x - 4 : 0;
       if (k === 0) {
         const dx = DOOR.x - hallX;
@@ -1387,7 +1404,11 @@ export class View {
       // a row of windows
       const shapes: THREE.Shape[] = [];
       // (the first hall's door and its run-back leaf stand where these two would be)
-      const hasWindow = (i: number) => k !== 0 || Math.abs(0.7 + i * 1.1 - (DOOR.x - hallX)) > DOOR.w / 2 + 0.3;
+      const hasWindow = (i: number) => {
+        if (k !== 0) return true;
+        const wx = 0.7 + i * 1.1 + hallX;
+        return wx < DOOR.x - DOOR.w / 2 - 0.3 || wx > DOOR.x + DOOR.w / 2 + WORKS_DOOR.jamb + DOOR.w + 0.3;
+      };
       for (let i = 0; i < Math.floor(w / 1.1); i++) if (hasWindow(i)) shapes.push(new THREE.Shape(rect(0.45, 0.9, 0.7 + i * 1.1, hh * 0.55)));
       const wm = new THREE.Mesh(new THREE.ShapeGeometry(shapes, 1), win);
       wm.position.z = 0.012;
@@ -1531,6 +1552,37 @@ export class View {
       const railK = keyLine(rail, { width: L.rail, pressure: 0.12, taper: [0, 0], smooth: false, material: facKey, seed: 94 });
       railK.position.z = z + 0.056;
       dg.add(railK);
+      // the works' safety board on the wall over the leaf, enamel on a sumi border (words: copy.ts A_V1.board)
+      {
+        const B = WD_.board;
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(B.w * B.ppu);
+        cv.height = Math.round(B.h * B.ppu);
+        const c = cv.getContext('2d')!;
+        const W = cv.width;
+        const H = cv.height;
+        c.fillStyle = B.enamel;
+        c.fillRect(0, 0, W, H);
+        c.strokeStyle = B.ink;
+        c.lineWidth = H * 0.035;
+        c.strokeRect(H * 0.05, H * 0.05, W - H * 0.1, H - H * 0.1);
+        const r1 = fitText(c, A_V1.board.top, { x: W * 0.06, y: H * 0.11, w: W * 0.88, h: H * 0.47 }, { id: 'world/view/board-top', family: 'Inter Tight', weight: 800, maxSize: H * 0.26, minSize: 8, upper: true, align: 'center', valign: 'middle', maxLines: 2, tracking: 0.02, padding: 1 });
+        c.fillStyle = B.ink;
+        drawFitted(c, r1);
+        const r2 = fitText(c, A_V1.board.count, { x: W * 0.06, y: H * 0.56, w: W * 0.88, h: H * 0.36 }, { id: 'world/view/board-count', family: 'Inter Tight', weight: 800, maxSize: H * 0.34, minSize: 8, align: 'center', valign: 'middle', maxLines: 1, padding: 1 });
+        c.fillStyle = WD.vermilion;
+        drawFitted(c, r2);
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.anisotropy = 8;
+        const bm = reg('factory', shaderMat(BOARD_FRAG, { uTex: { value: tex } }));
+        const board = new THREE.Mesh(new THREE.PlaneGeometry(B.w, B.h), bm);
+        board.position.set(B.x, B.y, z + 0.03);
+        dg.add(board);
+        const kl = keyLine(rect(B.w, B.h, B.x, B.y), { width: 0.04, pressure: 0.2, taper: [0, 0], closed: true, smooth: false, material: facKey, seed: 95 });
+        kl.position.z = z + 0.034;
+        dg.add(kl);
+      }
       this.group.add(dg);
     }
     // the window that glows (v2): a machine-blue pane over window 3 of the first hall

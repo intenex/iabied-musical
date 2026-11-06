@@ -97,7 +97,7 @@ void main(){
     float s = faceMark(vec2(vLocal.x, vLocal.y) / uFace);
     float sw = max(fwidth(s), 1e-5);
     // the marks fade into tone when a head is too small to hold them
-    float vis = 1.0 - smoothstep(0.05, 0.14, sw);
+    float vis = 1.0 - smoothstep(0.09, 0.22, sw);
     ink = mix(ink, uMark, (1.0 - smoothstep(-sw, sw, s)) * vis * 0.9);
   }
   float grain = wdGrain(vLocal.xy * 3.0 + uSeed * 13.0, 1.4, 0.2);
@@ -676,7 +676,7 @@ export const PEOPLE: Person[] = [
     H: 0.96, bulk: 1.02, hips: 1.1, shoulders: 0.9, skin: '#AF7A55',
     upper: { kind: 'sweater', ink: '#6B4A62', trim: '#53384C', under: '#E3DBC8' }, lower: { kind: 'skirt', ink: '#4A5158' }, shoes: '#2B2622',
     hair: { kind: 'waves', ink: '#D5D2CB', shade: '#A7A6A6' }, gear: ['cup'],
-    gait: { stride: 0.6, duty: 0.65, armR: HOLD.cup, armSwing: 0.2, bob: 0.008, stoop: 0.07, headPitch: 0.01 }, lane: 0.32, out: -42, speed: 0.5,
+    gait: { stride: 0.6, duty: 0.65, armR: HOLD.cup, armSwing: 0.2, bob: 0.008, stoop: 0.07, headPitch: 0.01 }, lane: 0.32, out: -52, speed: 0.5,
   },
   {
     who: 'a man in a teal hoodie and jeans, a short beard of a shadow, both hands in his pockets, an easy loose walk',
