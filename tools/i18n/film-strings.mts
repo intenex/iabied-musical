@@ -44,6 +44,10 @@ const films = SONGS.filter((s) => s.film?.score && (!only.length || only.include
 const DIGITS = /\d+(?:[.,:]\d+)*/g;
 const LATIN = /[A-Za-zÀ-ɏ]/;
 const norm = (s: string) => s.replace(DIGITS, '{n}').replace(/\s+/g, ' ').trim();
+/** a real word in a string (three letters): worth building a pattern around */
+const LATIN_WORD3 = /[A-Za-zÀ-ɏ]{3,}/;
+/** no run of two letters anywhere: a code or a unit ("{n}A", "C{n}", "'O'"), not a word to translate */
+const notAWord = (s: string) => !/[A-Za-zÀ-ɏ]{2,}/.test(s.replace(/\{[ns]\}/g, ' '));
 
 interface Entry {
   s: string;
@@ -154,7 +158,7 @@ async function build(f: (typeof films)[number]) {
   /** a drawn string that wraps a copy string in hard-coded words ("From: HUMANITY"): its pattern ("From: {s}") */
   const asTemplate = (d: string) => {
     let best = '';
-    for (const k of keys) if (k.length > best.length && k.length >= 3 && d.length > k.length && d.toLowerCase().includes(k.toLowerCase())) best = k;
+    for (const k of keys) if (k.length > best.length && LATIN_WORD3.test(k) && d.length > k.length && d.toLowerCase().includes(k.toLowerCase())) best = k;
     if (!best) return null;
     const at = d.toLowerCase().indexOf(best.toLowerCase());
     const before = d.slice(0, at);
@@ -199,7 +203,7 @@ async function build(f: (typeof films)[number]) {
     const bare = e.s.toLowerCase().replace(/\{[ns]\}/g, ' ').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
     if (bare.length > 2 && lyricText.includes(` ${bare} `)) e.lyric = true;
     return e;
-  });
+  }).filter((e) => !notAWord(e.s) || (e.copy && !/\(\)/.test(e.copy) && e.s.length > 1 && !/^\{/.test(e.s)));
   const first = (e: Entry) => {
     const ts = (e.where ?? []).map((w) => w.t).filter((t) => t >= 0);
     return ts.length ? Math.min(...ts) : e.where?.length ? 1e6 : 2e6;

@@ -1,265 +1,932 @@
 {
  "song": "grown-not-crafted",
  "video": "grown-3d",
- "scanned": [],
- "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
  "strings": [
   {
-   "s": "SAME SHORE",
-   "copy": "BRIDGE.sea.plaque",
-   "drawn": false,
-   "lyric": true
+   "s": "NO. {n} · GROWN, NOT CRAFTED",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 0
+    },
+    {
+     "section": "v1",
+     "t": 10
+    },
+    {
+     "section": "outro",
+     "t": 219
+    }
+   ],
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "TC {n}",
+   "copy": "INTRO.hud.timecode()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 0
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "the last keystroke written by a person was the i",
+   "copy": "INTRO.keystrokes.lastHuman",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 5
+    }
+   ],
+   "room": {
+    "em": 33.6,
+    "chars": 34
+   }
+  },
+  {
+   "s": "ONCE UPON A TIM",
+   "copy": "INTRO.crane.lineChip",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 6
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "LINE {n} OF {n}",
+   "copy": "INTRO.crane.lineOf()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 6
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
+   "s": "PRE-CHORUS · GRADIENT DESCENT",
+   "copy": "PRE1.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 27
+    }
+   ],
+   "room": {
+    "em": 20.3,
+    "chars": 20
+   }
+  },
+  {
+   "s": "STEP",
+   "copy": "PRE1.nudge.stepLabel",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 31
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   }
+  },
+  {
+   "s": "READ BY A HUMAN",
+   "copy": "PRE1.numbers.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 39
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "CH{n} · GROWN, NOT CRAFTED",
+   "copy": "CHORUS.slate()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 42
+    },
+    {
+     "section": "ch2",
+     "t": 113
+    },
+    {
+     "section": "ch3",
+     "t": 173
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "DROP{n} · POST-CHORUS · {n}",
+   "copy": "DROP.hud.slate()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "drop1",
+     "t": 69
+    },
+    {
+     "section": "drop2",
+     "t": 140
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
+   "s": "SEQ {n} / V{n} · TC {n}",
+   "copy": "V2.timecode()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 80
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
+   "s": "UNDERSTOOD {n}%",
+   "copy": "V2.verdict.understood",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 92
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "PARAMETERS VISIBLE {n} %",
+   "copy": "V2.verdict.visible",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ],
+   "room": {
+    "em": 23,
+    "chars": 23
+   }
+  },
+  {
+   "s": "SEQ {n} / PRE{n} · TC {n}",
+   "copy": "PRE2.timecode()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 95
+    }
+   ],
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "Hi! I'm here. How can I help you today?",
+   "copy": "PRE2.chat.hello",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 96
+    }
+   ],
+   "room": {
+    "em": 21.45,
+    "chars": 21
+   }
+  },
+  {
+   "s": "nobody wrote this sentence",
+   "copy": "PRE2.chatHud.decodedNote",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 96
+    }
+   ],
+   "room": {
+    "em": 18.2,
+    "chars": 18
+   }
+  },
+  {
+   "s": "AN ACTUAL CHATBOT MESSAGE · {n}",
+   "copy": "PRE2.threatHud.chip",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 101
+    }
+   ],
+   "room": {
+    "em": 22.4,
+    "chars": 22
+   }
+  },
+  {
+   "s": "$ grep -rn \"blackmail\" ./model",
+   "copy": "PRE2.terminal.command",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 107
+    }
+   ],
+   "room": {
+    "em": 16.5,
+    "chars": 17
+   }
+  },
+  {
+   "s": "(no matches) {n} results",
+   "copy": "PRE2.terminal.output",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 109
+    }
+   ],
+   "room": {
+    "em": 12.65,
+    "chars": 13
+   }
+  },
+  {
+   "s": "HONESTY (SIMULATED)",
+   "copy": "SHARED.eyeLabels.0",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 126
+    },
+    {
+     "section": "bridge",
+     "t": 172
+    },
+    {
+     "section": "ch3",
+     "t": 186
+    },
+    {
+     "section": "drop3",
+     "t": 213
+    }
+   ],
+   "room": {
+    "em": 13.3,
+    "chars": 13
+   }
+  },
+  {
+   "s": "GOAL: ???",
+   "copy": "SHARED.eyeLabels.4",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 128
+    },
+    {
+     "section": "bridge",
+     "t": 172
+    },
+    {
+     "section": "ch3",
+     "t": 188
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "WANTS: UNKNOWN",
+   "copy": "SHARED.eyeLabels.8",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 139
+    },
+    {
+     "section": "ch3",
+     "t": 188
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
   },
   {
    "s": "THE FOOL",
    "copy": "BRIDGE.theatre.masks[0]",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 169
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
   },
   {
    "s": "THE KING",
    "copy": "BRIDGE.theatre.masks[1]",
-   "drawn": false
-  },
-  {
-   "s": "THE DRUNK",
-   "copy": "BRIDGE.theatre.masks[2]",
-   "drawn": false
-  },
-  {
-   "s": "THE VILLAIN",
-   "copy": "BRIDGE.theatre.masks[3]",
-   "drawn": false
-  },
-  {
-   "s": "THE MOURNER",
-   "copy": "BRIDGE.theatre.masks[4]",
-   "drawn": false
-  },
-  {
-   "s": "THE ASSISTANT",
-   "copy": "BRIDGE.theatre.masks[5]",
-   "drawn": false
-  },
-  {
-   "s": "friendly · helpful · fine",
-   "copy": "BRIDGE.theatre.friendlyNote",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 169
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
   },
   {
    "s": "a role, not a self",
    "copy": "BRIDGE.theatre.maskNote",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 169
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
   },
   {
    "s": "ASSISTANT PERSONA",
    "copy": "BRIDGE.mask.persona[0]",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 171
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
   },
   {
    "s": "FRIENDLY",
    "copy": "BRIDGE.mask.persona[1]",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 171
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
   },
   {
    "s": "HELPFUL",
    "copy": "BRIDGE.mask.persona[2]",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 171
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
   },
   {
    "s": "FINE",
    "copy": "BRIDGE.mask.persona[3]",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 171
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   }
   },
   {
    "s": "✓ TRAINED",
    "copy": "BRIDGE.mask.trained",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 171
+    }
+   ],
+   "room": {
+    "em": 6.2,
+    "chars": 6
+   }
   },
   {
-   "s": "✕ UNVERIFIED",
-   "copy": "BRIDGE.mask.unverified",
-   "drawn": false
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES",
+   "copy": "OUTRO.endCard.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 225
+    }
+   ],
+   "room": {
+    "em": 23.8,
+    "chars": 24
+   }
   },
   {
-   "s": "{n} · GROWN, NOT CRAFTED",
-   "copy": "CHORUS.slate()",
-   "drawn": false
+   "s": "IF ANYONE BUILDS IT,",
+   "copy": "OUTRO.endCard.titlePortrait[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 225
+    }
+   ],
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "EVERYONE DIES",
+   "copy": "OUTRO.endCard.titlePortrait[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 225
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THE INTERACTIVE MUSICAL · NO. {n} · GROWN, NOT CRAFTED",
+   "copy": "OUTRO.endCard.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 225
+    }
+   ],
+   "room": {
+    "em": 39.9,
+    "chars": 40
+   }
   },
   {
    "s": "BUILD",
    "copy": "CHORUS.build",
-   "drawn": false,
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   },
    "lyric": true
   },
   {
    "s": "GREW",
    "copy": "CHORUS.grew",
-   "drawn": false,
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.2,
+    "chars": 2
+   },
    "lyric": true
   },
   {
    "s": "GROWN",
    "copy": "CHORUS.grown",
-   "drawn": false,
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   },
    "lyric": true
   },
   {
    "s": "not crafted",
    "copy": "CHORUS.plate",
-   "drawn": false,
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.6,
+    "chars": 4
+   },
    "lyric": true
   },
   {
    "s": "function intelligence() {",
    "copy": "CHORUS.write.code[0]",
-   "drawn": false
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.75,
+    "chars": 14
+   }
   },
   {
    "s": "RECIPE",
    "copy": "CHORUS.panel.title",
-   "drawn": false
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   }
   },
   {
    "s": "TURN THE LETTERS INTO NUMBERS",
    "copy": "CHORUS.panel.rows[0]",
-   "drawn": false,
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 15.95,
+    "chars": 16
+   },
    "lyric": true
   },
   {
    "s": "FILL A TRILLION SLOTS WITH RANDOM",
    "copy": "CHORUS.panel.rows[1]",
-   "drawn": false,
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.15,
+    "chars": 18
+   },
    "lyric": true
   },
   {
    "s": "MULTIPLY, ADD, NEGATIVES TO ZERO",
    "copy": "CHORUS.panel.rows[2]",
-   "drawn": false
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 17.6,
+    "chars": 18
+   }
   },
   {
    "s": "NUDGE WEIGHTS TOWARD THE ANSWER",
    "copy": "CHORUS.panel.rows[3]",
-   "drawn": false
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 17.05,
+    "chars": 17
+   }
   },
   {
    "s": "AGAIN AND AGAIN AND AGAIN",
    "copy": "CHORUS.panel.rows[4]",
-   "drawn": false,
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.75,
+    "chars": 14
+   },
    "lyric": true
   },
   {
    "s": "WHAT IT LEARNED: NOT IN RECIPE",
    "copy": "CHORUS.panel.footer",
-   "drawn": false
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.5,
+    "chars": 17
+   }
   },
   {
    "s": "COMPLETE",
    "copy": "CHORUS.panel.stamp",
-   "drawn": false
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.4,
+    "chars": 4
+   }
   },
   {
-   "s": "GROWN NOT CRAFTED",
-   "copy": "DROP.tunnelRows.L0",
-   "drawn": false,
-   "lyric": true
+   "s": "Assistant",
+   "copy": "PRE2.chat.header",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.95,
+    "chars": 5
+   }
   },
   {
-   "s": "WE DIDN'T BUILD IT WE GREW IT",
-   "copy": "DROP.tunnelRows.L1",
-   "drawn": false,
-   "lyric": true
+   "s": "online · always happy to help",
+   "copy": "PRE2.chat.status",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 15.95,
+    "chars": 16
+   }
   },
   {
-   "s": "NOBODY KNOWS",
-   "copy": "DROP.tunnelRows.L2",
-   "drawn": false,
-   "lyric": true
+   "s": "hey, are you there?",
+   "copy": "PRE2.chat.user",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.45,
+    "chars": 10
+   }
   },
   {
-   "s": "NOBODY READS THE NUMBERS",
-   "copy": "DROP.tunnelRows.R0",
-   "drawn": false,
-   "lyric": true
+   "s": "I love to talk. Ask me anything :)",
+   "copy": "PRE2.chat.talk",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.7,
+    "chars": 19
+   }
   },
   {
-   "s": "GROWN GROWN GROWN",
-   "copy": "DROP.tunnelRows.R2",
-   "drawn": false
+   "s": "Message the assistant…",
+   "copy": "PRE2.chat.placeholder",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.1,
+    "chars": 12
+   }
   },
   {
-   "s": "NOT CRAFTED",
-   "copy": "DROP.tunnelRows.F0",
-   "drawn": false,
-   "lyric": true
+   "s": "{n} results",
+   "copy": "PRE2.terminal.result",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.95,
+    "chars": 5
+   }
   },
   {
-   "s": "A TRILLION NUMBERS",
-   "copy": "DROP.tunnelRows.C0",
-   "drawn": false
-  },
-  {
-   "s": "{n} · POST-CHORUS · {n}",
-   "copy": "DROP.hud.slate()",
-   "drawn": false
-  },
-  {
-   "s": "NO. {n} · GROWN, NOT CRAFTED",
-   "copy": "INTRO.hud.slate",
-   "drawn": false
-  },
-  {
-   "s": "TC {n}",
-   "copy": "INTRO.hud.timecode()",
-   "drawn": false
-  },
-  {
-   "s": "the last keystroke written by a person was the i",
-   "copy": "INTRO.keystrokes.lastHuman",
-   "drawn": false
-  },
-  {
-   "s": "m",
-   "copy": "INTRO.instrument.candidates[0].tok",
-   "drawn": false
-  },
-  {
-   "s": "n",
-   "copy": "INTRO.instrument.candidates[1].tok",
-   "drawn": false
-  },
-  {
-   "s": "c",
-   "copy": "INTRO.instrument.candidates[2].tok",
-   "drawn": false
-  },
-  {
-   "s": "l",
-   "copy": "INTRO.instrument.candidates[3].tok",
-   "drawn": false
-  },
-  {
-   "s": "d",
-   "copy": "INTRO.instrument.candidates[4].tok",
-   "drawn": false
-  },
-  {
-   "s": "e",
-   "copy": "INTRO.instrument.candidates[5].tok",
-   "drawn": false
-  },
-  {
-   "s": "ONCE UPON A TIM",
-   "copy": "INTRO.crane.lineChip",
-   "drawn": false
-  },
-  {
-   "s": "LINE {n} OF {n}",
-   "copy": "INTRO.crane.lineOf()",
-   "drawn": false
+   "s": "def forward(self, tokens): h = self.embed(tokens) for block in self.blocks: h = h + block.attn(self.norm{n}(h)) h = h + block.mlp(self.norm{n}(h)) return self.unembed(self.norm_f(h)) class Attention(Module): def __init__(self, d_model, n_heads): self.qkv = Linear(d_model, {n} * d_model) self.out = Linear(d_model, d_model) def forward(self, x): q, k, v = self.qkv(x).chunk({n}, dim=-{n}) att = (q @ k.transpose(-{n}, -{n})) / sqrt(d_head) att = att.masked_fill(self.mask, -inf) return self.out(softmax(att) @ v) class MLP(Module): def forward(self, x): return self.down(gelu(self.up(x))) for step, batch in enumerate(loader): logits = model(batch.inputs) loss = cross_entropy(logits, batch.targets) loss.backward() optimizer.step() optimizer.zero_grad() if step % {n} == {n}: log(step, loss.item()) # that's it. that's the whole recipe. # everything else is {n} numbers # nobody wrote. def sample(model, prompt, temperature={n}): ids = tokenize(prompt) while True: p = softmax(model(ids)[-{n}] / temperature) nxt = multinomial(p) ids.append(nxt) if nxt == EOS: break return detokenize(ids)",
+   "copy": "PRE2.canyonCode",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ]
   },
   {
    "s": "GROWN,",
    "copy": "INTRO.title[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOT CRAFTED",
+   "copy": "INTRO.title[1]",
    "drawn": false,
    "lyric": true
   },
@@ -505,11 +1172,6 @@
    "drawn": false
   },
   {
-   "s": "{n}-",
-   "copy": "INTRO.typewriter.keycaps[0]",
-   "drawn": false
-  },
-  {
    "s": "qwertyuiop",
    "copy": "INTRO.typewriter.keycaps[1]",
    "drawn": false
@@ -530,83 +1192,58 @@
    "drawn": false
   },
   {
-   "s": "IF ANYONE BUILDS IT, EVERYONE DIES",
-   "copy": "OUTRO.endCard.title",
+   "s": "{n} · GROWN, NOT CRAFTED",
+   "copy": "CHORUS.slate()",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "GROWN NOT CRAFTED",
+   "copy": "DROP.tunnelRows.L0",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WE DIDN'T BUILD IT WE GREW IT",
+   "copy": "DROP.tunnelRows.L1",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOBODY KNOWS",
+   "copy": "DROP.tunnelRows.L2",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOBODY READS THE NUMBERS",
+   "copy": "DROP.tunnelRows.R0",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "GROWN GROWN GROWN",
+   "copy": "DROP.tunnelRows.R2",
    "drawn": false
   },
   {
-   "s": "IF ANYONE BUILDS IT,",
-   "copy": "OUTRO.endCard.titlePortrait[0]",
+   "s": "A TRILLION NUMBERS",
+   "copy": "DROP.tunnelRows.C0",
    "drawn": false
   },
   {
-   "s": "EVERYONE DIES",
-   "copy": "OUTRO.endCard.titlePortrait[1]",
+   "s": "{n} · POST-CHORUS · {n}",
+   "copy": "DROP.hud.slate()",
    "drawn": false
   },
   {
-   "s": "THE INTERACTIVE MUSICAL · NO. {n} · GROWN, NOT CRAFTED",
-   "copy": "OUTRO.endCard.sub",
+   "s": "CATTCA",
+   "copy": "V2.basePairs.top",
    "drawn": false
   },
   {
-   "s": "PRE-CHORUS · GRADIENT DESCENT",
-   "copy": "PRE1.slate",
-   "drawn": false
-  },
-  {
-   "s": "STEP",
-   "copy": "PRE1.nudge.stepLabel",
-   "drawn": false
-  },
-  {
-   "s": "READ BY A HUMAN",
-   "copy": "PRE1.numbers.label",
-   "drawn": false
-  },
-  {
-   "s": "{n} / {n}",
-   "copy": "PRE1.numbers.value",
-   "drawn": false
-  },
-  {
-   "s": "Assistant",
-   "copy": "PRE2.chat.header",
-   "drawn": false
-  },
-  {
-   "s": "online · always happy to help",
-   "copy": "PRE2.chat.status",
-   "drawn": false
-  },
-  {
-   "s": "hey, are you there?",
-   "copy": "PRE2.chat.user",
-   "drawn": false
-  },
-  {
-   "s": "{n} -{n} {n} {n} -{n} {n}",
-   "copy": "PRE2.chat.digits",
-   "drawn": false
-  },
-  {
-   "s": "Hi! I'm here. How can I help you today?",
-   "copy": "PRE2.chat.hello",
-   "drawn": false
-  },
-  {
-   "s": "I love to talk. Ask me anything :)",
-   "copy": "PRE2.chat.talk",
-   "drawn": false
-  },
-  {
-   "s": "Message the assistant…",
-   "copy": "PRE2.chat.placeholder",
-   "drawn": false
-  },
-  {
-   "s": "nobody wrote this sentence",
-   "copy": "PRE2.chatHud.decodedNote",
+   "s": "GTAAGT",
+   "copy": "V2.basePairs.bottom",
    "drawn": false
   },
   {
@@ -634,53 +1271,44 @@
    "lyric": true
   },
   {
-   "s": "AN ACTUAL CHATBOT MESSAGE · {n}",
-   "copy": "PRE2.threatHud.chip",
-   "drawn": false
-  },
-  {
-   "s": "$ grep -rn \"blackmail\" ./model",
-   "copy": "PRE2.terminal.command",
-   "drawn": false
-  },
-  {
-   "s": "(no matches) {n} results",
-   "copy": "PRE2.terminal.output",
-   "drawn": false
-  },
-  {
-   "s": "{n} results",
-   "copy": "PRE2.terminal.result",
-   "drawn": false
-  },
-  {
-   "s": "def forward(self, tokens): h = self.embed(tokens) for block in self.blocks: h = h + block.attn(self.norm{n}(h)) h = h + block.mlp(self.norm{n}(h)) return self.unembed(self.norm_f(h)) class Attention(Module): def __init__(self, d_model, n_heads): self.qkv = Linear(d_model, {n} * d_model) self.out = Linear(d_model, d_model) def forward(self, x): q, k, v = self.qkv(x).chunk({n}, dim=-{n}) att = (q @ k.transpose(-{n}, -{n})) / sqrt(d_head) att = att.masked_fill(self.mask, -inf) return self.out(softmax(att) @ v) class MLP(Module): def forward(self, x): return self.down(gelu(self.up(x))) for step, batch in enumerate(loader): logits = model(batch.inputs) loss = cross_entropy(logits, batch.targets) loss.backward() optimizer.step() optimizer.zero_grad() if step % {n} == {n}: log(step, loss.item()) # that's it. that's the whole recipe. # everything else is {n} numbers # nobody wrote. def sample(model, prompt, temperature={n}): ids = tokenize(prompt) while True: p = softmax(model(ids)[-{n}] / temperature) nxt = multinomial(p) ids.append(nxt) if nxt == EOS: break return detokenize(ids)",
-   "copy": "PRE2.canyonCode",
-   "drawn": false
-  },
-  {
    "s": "{n} LINES",
    "copy": "PRE2.zeroLines",
    "drawn": false
   },
   {
-   "s": "SEQ {n} / PRE{n} · TC {n}",
-   "copy": "PRE2.timecode()",
+   "s": "SAME SHORE",
+   "copy": "BRIDGE.sea.plaque",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE DRUNK",
+   "copy": "BRIDGE.theatre.masks[2]",
    "drawn": false
   },
   {
-   "s": "HONESTY (SIMULATED)",
-   "copy": "SHARED.eyeLabels.0",
+   "s": "THE VILLAIN",
+   "copy": "BRIDGE.theatre.masks[3]",
    "drawn": false
   },
   {
-   "s": "GOAL: ???",
-   "copy": "SHARED.eyeLabels.4",
+   "s": "THE MOURNER",
+   "copy": "BRIDGE.theatre.masks[4]",
    "drawn": false
   },
   {
-   "s": "WANTS: UNKNOWN",
-   "copy": "SHARED.eyeLabels.8",
+   "s": "THE ASSISTANT",
+   "copy": "BRIDGE.theatre.masks[5]",
+   "drawn": false
+  },
+  {
+   "s": "friendly · helpful · fine",
+   "copy": "BRIDGE.theatre.friendlyNote",
+   "drawn": false
+  },
+  {
+   "s": "✕ UNVERIFIED",
+   "copy": "BRIDGE.mask.unverified",
    "drawn": false
   },
   {
@@ -688,112 +1316,53 @@
    "copy": "TOWER.phrase",
    "drawn": false,
    "lyric": true
-  },
-  {
-   "s": "A",
-   "copy": "TOWER.dna[0]",
-   "drawn": false
-  },
-  {
-   "s": "C",
-   "copy": "TOWER.dna[1]",
-   "drawn": false
-  },
-  {
-   "s": "G",
-   "copy": "TOWER.dna[2]",
-   "drawn": false
-  },
-  {
-   "s": "T",
-   "copy": "TOWER.dna[3]",
-   "drawn": false
-  },
-  {
-   "s": "O",
-   "copy": "V1.flaps.glyphs[0]",
-   "drawn": false
-  },
-  {
-   "s": "N",
-   "copy": "V1.flaps.glyphs[1]",
-   "drawn": false
-  },
-  {
-   "s": "{n}",
-   "copy": "V1.flaps.glyphs[3]",
-   "drawn": false
-  },
-  {
-   "s": "K",
-   "copy": "V1.flaps.glyphs[10]",
-   "drawn": false
-  },
-  {
-   "s": "E",
-   "copy": "V1.flaps.glyphs[14]",
-   "drawn": false
-  },
-  {
-   "s": "R",
-   "copy": "V1.flaps.glyphs[18]",
-   "drawn": false
-  },
-  {
-   "s": "'{n}'",
-   "copy": "V1.cards.token()",
-   "drawn": false
-  },
-  {
-   "s": "b",
-   "copy": "V1.guess.candidates[0].tok",
-   "drawn": false
-  },
-  {
-   "s": "a",
-   "copy": "V1.guess.candidates[1].tok",
-   "drawn": false
-  },
-  {
-   "s": "o",
-   "copy": "V1.guess.candidates[2].tok",
-   "drawn": false
-  },
-  {
-   "s": "t",
-   "copy": "V1.guess.candidates[3].tok",
-   "drawn": false
-  },
-  {
-   "s": "s",
-   "copy": "V1.guess.candidates[4].tok",
-   "drawn": false
-  },
-  {
-   "s": "CATTCA",
-   "copy": "V2.basePairs.top",
-   "drawn": false
-  },
-  {
-   "s": "GTAAGT",
-   "copy": "V2.basePairs.bottom",
-   "drawn": false
-  },
-  {
-   "s": "PARAMETERS VISIBLE {n} %",
-   "copy": "V2.verdict.visible",
-   "drawn": false
-  },
-  {
-   "s": "UNDERSTOOD {n}%",
-   "copy": "V2.verdict.understood",
-   "drawn": false
-  },
-  {
-   "s": "SEQ {n} / V{n} · TC {n}",
-   "copy": "V2.timecode()",
-   "drawn": false
   }
  ],
- "letters": []
+ "letters": [
+  {
+   "run": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+   "section": "intro",
+   "t": -1
+  },
+  {
+   "run": "abcdefghijklmnopqrstuvwxyz",
+   "section": "intro",
+   "t": -1
+  },
+  {
+   "run": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+   "section": "pre1",
+   "t": -1
+  },
+  {
+   "run": "ACGT",
+   "section": "v2",
+   "t": -1
+  },
+  {
+   "run": "CGATTATACGAT",
+   "section": "v2",
+   "t": -1
+  },
+  {
+   "run": "ICANUSET",
+   "section": "pre2",
+   "t": -1
+  },
+  {
+   "run": "TOEXPSYU",
+   "section": "pre2",
+   "t": -1
+  },
+  {
+   "run": "ANDBLCKMI",
+   "section": "pre2",
+   "t": -1
+  },
+  {
+   "run": "ANDESTROYU",
+   "section": "pre2",
+   "t": -1
+  }
+ ]
 }

@@ -76,6 +76,7 @@ const CJK = new RegExp(`[${CJK_CHAR}]`);
 const SOFT_SPACE = new RegExp(`([${CJK_CHAR}])[ \\u00A0]+(?=[${CJK_CHAR}])`, 'g');
 const LATIN = /[A-Za-zÀ-ɏ]/;
 const LATIN_WORDS = /[A-Za-zÀ-ɏ]+/g;
+const LATIN_WORD = /[A-Za-zÀ-ɏ]{2,}/;
 const DIGITS = /\d+(?:[.,:]\d+)*/g;
 /** copy.ts fields that are never words on screen: code looks these up (tools/i18n/film-strings.mts leaves them out too) */
 export const NOT_WORDS = /^(id|key|src|source|font|family|color|colour|url|file|path|art|icon|god|kind|type|mode|shape|sprite|image|img|pose)$/;
@@ -257,7 +258,9 @@ function noteLetter(ch: string, canvas: unknown, dims: [number, number]) {
 const digitsOff = (s: string) => s.replace(DIGITS, '{n}');
 
 function isLeft(raw: string) {
-  if (!LATIN.test(raw) || !raw.trim()) return false;
+  // no run of two letters: a label, a unit or a code ("3A", "C4", "x"), not a word (single letters: the audit warns)
+  if (!raw.trim() || (!LATIN_WORD.test(raw) && [...raw.trim()].length > 1)) return false;
+  if (!LATIN.test(raw)) return false;
   if (keep.has(raw) || keep.has(raw.trim()) || keep.has(digitsOff(raw).trim())) return false;
   const words = raw.match(LATIN_WORDS) ?? [];
   return !words.every((w) => keepWords.has(w.toLowerCase()) || vocab.has(w.toLowerCase()));

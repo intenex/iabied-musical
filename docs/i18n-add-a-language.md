@@ -69,36 +69,27 @@ npx tsx tools/i18n/film-audit.mts --lang ko --video hopes-3d --base http://127.0
 
 It plays the film in both aspects and exits 1 on any of these: English left on screen, a drawn string with no translation, lost `{n}` or `{s}`, a character missing from the faces, or text that overflows. It writes `out/i18n/audit/ko/<video>/report.json` and contact sheets. **Read the sheets**: a passing gate doesn't mean the type looks right.
 
-## 5. Render and package
+## 5. Release
+
+Each language has its own Cloudflare Pages project, `iabied-films-<lang lowercased>`, because a language's 19 films nearly fill a project's 20,000-file cap. The whole release runs unattended and is resumable: rerun the same command, and finished steps are skipped.
 
 ```
-SHA=<the film release's commit> bash tools/i18n/langrelease.sh ko <song id> [<song id> ...]
-SHA=<...> ALL=1 bash tools/i18n/langrelease.sh ko     # every song with a table
+SHA=<the film release's commit> ALL=1 DEPLOY=1 SITE=1 nohup bash tools/i18n/langrelease.sh ko > /dev/null 2>&1 &
+tail -f out/i18n/lang/ko/release.log
 ```
 
-It's resumable: rerun it and finished steps are skipped. A film's release settings carry over as `SPP_and_yet=3`.
+For each film it runs the gate, renders both aspects to `out/i18n/masters/ko/`, checks them, and packages HLS to `out/i18n/sites/ko/<song>/<rev>/`. Then it creates the project if needed, deploys, waits for every master to answer 200, writes the revs to `src/i18n/film-revs.json`, commits, pushes to main and deploys the site. It refuses to deploy above 19,900 files.
 
-Output: masters in `out/i18n/lang/ko/masters/`, HLS in `out/i18n/films/<song>/ko/<rev>/{landscape,portrait}/`.
+- One film at a time: list song ids instead of `ALL=1`, and leave out `DEPLOY=1` and `SITE=1` to stop before anything leaves the Mac.
+- `GATE=warn` releases a film that fails the audit. A few English labels can beat the fallback, whose words are all English.
+- A film's own render settings: `SPP_and_yet=3` is the default for No. 02. Add others the same way.
+- A film that isn't listed in `film-revs.json` falls back to its clean cut with live lyrics, then to English, so a language can roll out film by film.
 
-## 6. Deploy
-
-Cloudflare Pages caps a project at 20,000 files, and one language is about 7,000 (all 19 films, both aspects, three bitrates). Count first:
-
-```
-find out/i18n/films -type f | wc -l
-npx wrangler pages deploy out/i18n/films --project-name iabied-clean --branch main
-```
-
-- A slow network: `python3 tools/mvqa/deploy-staged.py out/i18n/films iabied-clean <log> 32 <song>/ko/<rev> ...`
-- Over the cap: archive clean cuts or old revs, or give the language its own Pages project, set in `FILM_I18N_SITE`.
-
-Then in `src/i18n/films.ts`, add the release's printed lines to `FILM_I18N['ko']`, and deploy the site.
-
-A film not listed there falls back to its clean cut with live lyrics, then to English, so a language can roll out film by film.
+Test the path on a slice first: `SHA=<sha> RANGE="10 13" NO_AUDIT=1 bash tools/i18n/langrelease.sh ko <song id>`.
 
 ## 7. When a film changes
 
-A language's picture is a release of the film. Re-run `film-strings` for the film, translate what's new, re-audit, delete the two masters in `out/i18n/lang/<lang>/masters/` and its line in `revs.tsv`, and run `langrelease.sh` again. It takes the next rev.
+Re-run `film-strings` for the film, translate what's new, and re-audit. Then patch the language's masters with `tools/mvqa/patchrelease.sh` (`LANG_CUT=<lang>`), which re-renders only the changed shots. For a full re-render, delete the film's two masters in `out/i18n/masters/<lang>/` and its line in `out/i18n/lang/<lang>/revs.tsv`, then run `langrelease.sh` again: it takes the next rev.
 
 ## 8. The trailer
 

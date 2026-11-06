@@ -1,257 +1,4136 @@
 {
  "song": "easy-call",
  "video": "easy-3d",
- "scanned": [],
- "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
  "strings": [
   {
-   "s": "NORMALITY",
-   "copy": "BREAK.normality.label",
-   "drawn": false,
+   "s": "No. {n} · EASY CALL · OVERTURE",
+   "copy": "INTRO.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 0
+    }
+   ],
+   "room": {
+    "em": 20.3,
+    "chars": 20
+   }
+  },
+  {
+   "s": "TC {n}",
+   "copy": "INTRO.timecode()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 0
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "FORECAST: {n} YRS",
+   "copy": "INTRO.forecastCallout.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 6
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "a famous forecast · {n}",
+   "copy": "INTRO.forecastCallout.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 6
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "PLATE I",
+   "copy": "V1.plateI.num",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 17
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "THE ICE CUBE",
+   "copy": "V1.plateI.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 17
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "ICE",
+   "copy": "V1.dropTags.ice",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 17
+    }
+   ],
+   "room": {
+    "em": 2.1,
+    "chars": 2
+   },
    "lyric": true
   },
   {
-   "s": "{n} %",
-   "copy": "BREAK.normality.pct()",
-   "drawn": false
+   "s": "H₂O MOLECULES IN THE CUBE",
+   "copy": "V1.count.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "room": {
+    "em": 17.4,
+    "chars": 17
+   }
+  },
+  {
+   "s": "THERMAL MOTION · {n} °C · ~{n}¹³ COLLISIONS EACH, EVERY SECOND",
+   "copy": "V1.count.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "room": {
+    "em": 42,
+    "chars": 42
+   }
+  },
+  {
+   "s": "{s} {n} nm",
+   "example": "FIELD {n} nm",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ]
+  },
+  {
+   "s": "H₂O #{n}",
+   "copy": "V1.lock.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 22
+    }
+   ],
+   "room": {
+    "em": 9.7,
+    "chars": 10
+   }
+  },
+  {
+   "s": "PREDICTED PATHS {n}",
+   "copy": "V1.lock.predicted()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 22
+    }
+   ],
+   "room": {
+    "em": 13.3,
+    "chars": 13
+   }
+  },
+  {
+   "s": "FAILED {n} / {n}",
+   "copy": "V1.lock.failed()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 22
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "THERMAL VIEW",
+   "copy": "V1.thermFrame.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 23
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "NAKED EYE",
+   "copy": "V1.thermFrame.nakedEye",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 23
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "TEMPERATURE",
+   "copy": "V1.graph.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 23
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "TIME-LAPSE {n} MIN",
+   "copy": "V1.graph.clock()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 23
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "WATER {n} °C",
+   "copy": "V1.graph.water()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 23
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "{s} (MELTING)",
+   "example": "ICE {n} °C (MELTING)",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 23
+    }
+   ]
+  },
+  {
+   "s": "ONE TEMPERATURE · {n} °C",
+   "copy": "V1.graph.oneTemp()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 24
+    }
+   ],
+   "room": {
+    "em": 16.1,
+    "chars": 16
+   }
+  },
+  {
+   "s": "PLATE II",
+   "copy": "V1.plateII.num",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 25
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "THE TICKET",
+   "copy": "V1.plateII.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 25
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "BIRTHDAY",
+   "copy": "V1.whims[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 27
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "LUCKY",
+   "copy": "V1.whims[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 27
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "NUMBER-PICKING METHOD",
+   "copy": "V1.method.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 27
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "ANY · IT MAKES NO DIFFERENCE",
+   "copy": "V1.method.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 27
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "A HUNCH",
+   "copy": "V1.whims[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 28
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "A DREAM",
+   "copy": "V1.whims[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 28
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "WHY NOT",
+   "copy": "V1.whims[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 28
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "THE DRAW",
+   "copy": "V1.draw.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "{n} BALLS",
+   "copy": "V1.draw.big",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "EACH ONE ?",
+   "copy": "V1.draw.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "P(JACKPOT)",
+   "copy": "V1.odds.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 31
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "{n} in {n}",
+   "copy": "V1.odds.value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 31
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "= {n} %",
+   "copy": "V1.odds.pct",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 31
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "YOUR TICKET: LOSES",
+   "copy": "V1.ticketChip",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 32
+    }
+   ]
+  },
+  {
+   "s": "PRE-CHORUS · THE WATERSHED",
+   "copy": "PRE.slate.pre1",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 33
+    }
+   ],
+   "room": {
+    "em": 18.2,
+    "chars": 18
+   }
+  },
+  {
+   "s": "ROUTE FORECAST",
+   "copy": "PRE.forecast.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 33
+    },
+    {
+     "section": "pre2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "CONFIDENCE {n}%",
+   "copy": "PRE.forecast.confidence()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 33
+    },
+    {
+     "section": "pre2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "DROP {n}",
+   "copy": "PRE.dropTag.pre1",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 34
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "ROUTE computing…",
+   "copy": "PRE.dropTag.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 34
+    },
+    {
+     "section": "pre2",
+     "t": 98
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "PATHS TRACED",
+   "copy": "PRE.tally.pre1.traced",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 35
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "END IN THE SEA",
+   "copy": "PRE.tally.pre1.end",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 35
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "every path ends here",
+   "copy": "PRE.sea.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 35
+    }
+   ],
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "No. {n} · EASY CALL · CH{n}",
+   "copy": "CHORUS.slate()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 42
+    },
+    {
+     "section": "ch2",
+     "t": 106
+    },
+    {
+     "section": "ch3",
+     "t": 182
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "LOWEST POINT ABOVE FLOOR",
+   "copy": "FALL.altimeter.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 47
+    },
+    {
+     "section": "ch2",
+     "t": 111
+    },
+    {
+     "section": "ch3",
+     "t": 186
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "{n} cm",
+   "copy": "FALL.altimeter.value()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 47
+    },
+    {
+     "section": "ch2",
+     "t": 111
+    },
+    {
+     "section": "ch3",
+     "t": 186
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "NO. {n} · EASY CALL",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 47
+    },
+    {
+     "section": "ch2",
+     "t": 111
+    },
+    {
+     "section": "ch3",
+     "t": 186
+    },
+    {
+     "section": "outro",
+     "t": 220
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "IMPACT: CERTAIN",
+   "copy": "FALL.impact.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 48
+    },
+    {
+     "section": "ch2",
+     "t": 112
+    },
+    {
+     "section": "ch3",
+     "t": 188
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "TIME: —",
+   "copy": "FALL.impact.time",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 48
+    },
+    {
+     "section": "ch2",
+     "t": 112
+    },
+    {
+     "section": "ch3",
+     "t": 188
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "WHEN DOES NOT MATTER",
+   "copy": "FALL.impact.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 48
+    },
+    {
+     "section": "ch2",
+     "t": 112
+    },
+    {
+     "section": "ch3",
+     "t": 188
+    }
+   ],
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "WHEN: UNKNOWABLE",
+   "copy": "INTRO.whenChip",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 56
+    },
+    {
+     "section": "ch2",
+     "t": 120
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "WHO: EVERYONE",
+   "copy": "CHORUS.allChip.ch1",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 58
+    }
+   ]
+  },
+  {
+   "s": "ANY LAB",
+   "copy": "CHORUS.builders[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 61
+    },
+    {
+     "section": "ch2",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ANY COUNTRY",
+   "copy": "CHORUS.builders[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 61
+    },
+    {
+     "section": "ch2",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "ANY COMPANY",
+   "copy": "CHORUS.builders[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 61
+    },
+    {
+     "section": "ch2",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "COULD BUILD IT",
+   "copy": "PLANET.count.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 61
+    },
+    {
+     "section": "ch2",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "SITES · EVERY CONTINENT",
+   "copy": "PLANET.count.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 61
+    },
+    {
+     "section": "ch2",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 16.1,
+    "chars": 16
+   }
+  },
+  {
+   "s": "A GROUP ANYWHERE",
+   "copy": "PLANET.tags[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 61
+    },
+    {
+     "section": "ch2",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "IT · SUPERINTELLIGENCE",
+   "copy": "PLANET.core.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 62
+    },
+    {
+     "section": "ch2",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "BUILT · IT ONLY TAKES ONE",
+   "copy": "PLANET.core.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 62
+    },
+    {
+     "section": "ch2",
+     "t": 125
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
+   "s": "PROJECTION · IF BUILT",
+   "copy": "PLANET.projection.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "ch2",
+     "t": 127
+    },
+    {
+     "section": "ch3",
+     "t": 201
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "IT HAS NOT HAPPENED",
+   "copy": "PLANET.projection.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "ch2",
+     "t": 127
+    },
+    {
+     "section": "ch3",
+     "t": 201
+    }
+   ],
+   "room": {
+    "em": 13.3,
+    "chars": 13
+   }
+  },
+  {
+   "s": "BUILDERS INCLUDED",
+   "copy": "PLANET.builders.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "ch2",
+     "t": 127
+    },
+    {
+     "section": "ch3",
+     "t": 201
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "THEIR LIGHTS GO FIRST",
+   "copy": "PLANET.builders.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "ch2",
+     "t": 127
+    },
+    {
+     "section": "ch3",
+     "t": 201
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "EVERYONE · EVERYWHERE",
+   "copy": "PLANET.everywhere.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 64
+    },
+    {
+     "section": "ch2",
+     "t": 128
+    },
+    {
+     "section": "ch3",
+     "t": 201
+    }
+   ],
+   "room": {
+    "em": 21.24,
+    "chars": 21
+   }
+  },
+  {
+   "s": "NO ONE HAS IT · IT HAS ITSELF",
+   "copy": "PLANET.everywhere.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 64
+    },
+    {
+     "section": "ch2",
+     "t": 128
+    },
+    {
+     "section": "ch3",
+     "t": 201
+    }
+   ],
+   "room": {
+    "em": 20.3,
+    "chars": 20
+   }
+  },
+  {
+   "s": "{n} · KILL DEVIL HILLS, N.C.",
+   "copy": "V2.stamp1901.line",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 79
+    }
+   ],
+   "room": {
+    "em": 20.3,
+    "chars": 20
+   }
+  },
+  {
+   "s": "the glider, after another bad hop",
+   "copy": "V2.stamp1901.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 79
+    }
+   ],
+   "room": {
+    "em": 23.1,
+    "chars": 23
+   }
+  },
+  {
+   "s": "{n} GLIDER",
+   "copy": "V2.glider.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 79
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "lift: ⅓ of what the tables promised",
+   "copy": "V2.glider.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 79
+    }
+   ],
+   "room": {
+    "em": 24.4,
+    "chars": 24
+   }
+  },
+  {
+   "s": "WILBUR",
+   "copy": "V2.wilbur.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 80
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "fed up with the glider",
+   "copy": "V2.wilbur.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 80
+    }
+   ],
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "FORECAST · W. WRIGHT, {n}",
+   "copy": "V2.gauge.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 83
+    }
+   ],
+   "room": {
+    "em": 18.2,
+    "chars": 18
+   }
+  },
+  {
+   "s": "{n} YEARS",
+   "copy": "V2.gauge.years()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 83
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} DEC {n} · KITTY HAWK, N.C.",
+   "copy": "V2.stamp1903.line",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 87
+    }
+   ],
+   "room": {
+    "em": 21,
+    "chars": 21
+   }
+  },
+  {
+   "s": "first powered flight · {n} am · {n} mph wind",
+   "copy": "V2.stamp1903.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 87
+    }
+   ],
+   "room": {
+    "em": 31.5,
+    "chars": 32
+   }
+  },
+  {
+   "s": "ACTUAL: {n} YEARS · {n} SECONDS · {n} FEET",
+   "copy": "V2.correction.actual",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 88
+    }
+   ]
+  },
+  {
+   "s": "AI CAPABILITY JUMPS · NOT ONE CALLED ON TIME",
+   "copy": "V2.corridorTitle",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": 89
+    }
+   ],
+   "room": {
+    "em": 30.8,
+    "chars": 31
+   }
+  },
+  {
+   "s": "WHEN: ???",
+   "copy": "V2.whenChip",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 92
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "IF PHYSICS ALLOWS IT · CALLED IN ADVANCE",
+   "copy": "V2.printsTitle",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ],
+   "room": {
+    "em": 28,
+    "chars": 28
+   }
+  },
+  {
+   "s": "EXISTENCE PROOF",
+   "copy": "V2.proof.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 94
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "{n} KG · thinking matter is possible",
+   "copy": "V2.proof.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 94
+    }
+   ],
+   "room": {
+    "em": 25.2,
+    "chars": 25
+   }
+  },
+  {
+   "s": "RACKS ONLINE",
+   "copy": "V2.racks.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 95
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "PRE-CHORUS {n} · EVERY ROUTE",
+   "copy": "PRE.slate.pre2",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 18.2,
+    "chars": 18
+   }
+  },
+  {
+   "s": "SCALING ?",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "NEW ARCHITECTURE ?",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "NEXT BREAKTHROUGH",
+   "copy": "PRE.dropTag.pre2",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 98
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "ROUTES TRACED",
+   "copy": "PRE.tally.pre2.traced",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 99
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "SAME ENDPOINT",
+   "copy": "PRE.tally.pre2.end",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": 99
+    }
+   ],
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "SAME DESTINATION",
+   "copy": "CHORUS.allChip.ch2",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 122
+    }
+   ]
+  },
+  {
+   "s": "EVERYONE",
+   "copy": "CHORUS.everyone",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 126
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "≈ {n} BILLION PEOPLE · BUILDERS INCLUDED",
+   "copy": "PLANET.everyone.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 126
+    }
+   ],
+   "room": {
+    "em": 27.85,
+    "chars": 28
+   }
+  },
+  {
+   "s": "YEARS AGO",
+   "copy": "BRIDGE.counter.yearsAgo",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 139
+    }
+   ],
+   "room": {
+    "em": 8.38,
+    "chars": 8
+   }
+  },
+  {
+   "s": "{n} BILLION YEARS AGO",
+   "copy": "BRIDGE.ruler.start",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 139
+    }
+   ],
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "NEXT PAGE IN {n} YEARS",
+   "copy": "BRIDGE.ruler.next()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 139
+    }
+   ],
+   "room": {
+    "em": 23.1,
+    "chars": 23
+   }
+  },
+  {
+   "s": "{s} A TIME · PAGE ①",
+   "example": "ONCE UPON A TIME · PAGE ①",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 139
+    }
+   ]
+  },
+  {
+   "s": "O₂ · NEW WASTE GAS",
+   "copy": "BRIDGE.oxygen.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 141
+    }
+   ],
+   "room": {
+    "em": 12.5,
+    "chars": 13
+   }
+  },
+  {
+   "s": "made by the new life · toxic",
+   "copy": "BRIDGE.oxygen.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 141
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "OLD LIFE · POISONED",
+   "copy": "BRIDGE.oldLife.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 142
+    }
+   ],
+   "room": {
+    "em": 13.3,
+    "chars": 13
+   }
+  },
+  {
+   "s": "most life on Earth died",
+   "copy": "BRIDGE.oldLife.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 142
+    }
+   ],
+   "room": {
+    "em": 16.1,
+    "chars": 16
+   }
+  },
+  {
+   "s": "toxic · you are breathing it",
+   "copy": "BRIDGE.oxygen.subLate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 144
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "{s} A TIME · PAGE ②",
+   "example": "ONCE UPON A TIME · PAGE ②",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 147
+    }
+   ]
+  },
+  {
+   "s": "FIRST LAND PLANTS",
+   "copy": "BRIDGE.plants.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 150
+    }
+   ],
+   "room": {
+    "em": 11.9,
+    "chars": 12
+   }
+  },
+  {
+   "s": "bare rock → forest",
+   "copy": "BRIDGE.plants.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 150
+    }
+   ],
+   "room": {
+    "em": 12.5,
+    "chars": 13
+   }
+  },
+  {
+   "s": "({n} years: thinner than this line at this scale)",
+   "copy": "BRIDGE.ruler.thin",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 154
+    }
+   ],
+   "room": {
+    "em": 36.4,
+    "chars": 36
+   }
+  },
+  {
+   "s": "{s} A TIME · PAGE ③",
+   "example": "ONCE UPON A TIME · PAGE ③",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 154
+    }
+   ]
+  },
+  {
+   "s": "FIRST FARMS · VILLAGES",
+   "copy": "BRIDGE.farms.villages",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 158
+    }
+   ],
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "barley, domesticated",
+   "copy": "BRIDGE.farms.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 158
+    }
+   ],
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "TOWNS",
+   "copy": "BRIDGE.farms.towns",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 159
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "CITIES",
+   "copy": "BRIDGE.farms.cities",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 160
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "in a blink",
+   "copy": "BRIDGE.farms.subCities",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 160
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "NEXT PAGE IN ?",
+   "copy": "BRIDGE.ruler.nextLast",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 161
+    }
+   ],
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
+  },
+  {
+   "s": "THE PAGE WE ARE ON",
+   "copy": "BRIDGE.counter.now",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 16.75,
+    "chars": 17
+   }
+  },
+  {
+   "s": "ONCE UPON A TIME · PAGE ④",
+   "copy": "BRIDGE.counter.page()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 17.8,
+    "chars": 18
+   }
+  },
+  {
+   "s": "A MIND · WIRING ITSELF",
+   "copy": "BRIDGE.mind.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 167
+    }
+   ],
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "{n} cm · still rising",
+   "copy": "BRIDGE.mind.rising()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 167
+    }
+   ],
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "③ THE CITY",
+   "copy": "BRIDGE.city.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 169
+    }
+   ],
+   "room": {
+    "em": 7.3,
+    "chars": 7
+   }
+  },
+  {
+   "s": "our tallest page",
+   "copy": "BRIDGE.city.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 169
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "③ THE CITY · OUTGROWN",
+   "copy": "BRIDGE.city.passed",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 170
+    }
+   ],
+   "room": {
+    "em": 15,
+    "chars": 15
+   }
+  },
+  {
+   "s": "UNFINISHED · STILL THINKING",
+   "copy": "BRIDGE.mind.done",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 171
+    }
+   ],
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "the last page is still being written",
+   "copy": "BRIDGE.mind.doneSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 171
+    }
+   ],
+   "room": {
+    "em": 25.2,
+    "chars": 25
+   }
+  },
+  {
+   "s": "NORMALITY",
+   "copy": "BREAK.normality.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "break",
+     "t": 174
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   },
+   "lyric": true
   },
   {
    "s": "NORMALITY: ALWAYS ENDS",
    "copy": "BREAK.endsChip",
-   "drawn": false,
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "break",
+     "t": 176
+    }
+   ],
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   },
    "lyric": true
   },
   {
    "s": "WHAT COMES NEXT: NOT WRITTEN",
    "copy": "BREAK.nextChip",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "break",
+     "t": 181
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "STATUS · NOT WRITTEN YET",
+   "copy": "PLANET.notBuiltChip.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch3",
+     "t": 203
+    }
+   ]
+  },
+  {
+   "s": "NOT BUILT",
+   "copy": "CHORUS.notBuilt",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 220
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "STATUS",
+   "copy": "OUTRO.status.label",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": 220
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "LIGHTS ON · EVERY CONTINENT",
+   "copy": "OUTRO.status.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 220
+    }
+   ],
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "EASY CALL · No. {n}",
+   "copy": "OUTRO.endCard.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 226
+    }
+   ],
+   "room": {
+    "em": 17.1,
+    "chars": 17
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES",
+   "copy": "OUTRO.endCard.show",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 226
+    }
+   ],
+   "room": {
+    "em": 27.2,
+    "chars": 27
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE MUSICAL",
+   "copy": "OUTRO.endCard.musical",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 226
+    }
+   ],
+   "room": {
+    "em": 8.8,
+    "chars": 9
+   }
+  },
+  {
+   "s": "{s} · THE MUSICAL",
+   "example": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 226
+    }
+   ]
+  },
+  {
+   "s": "· THE FUTURE",
+   "copy": "INTRO.header.theFuture",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "{n} YRS",
+   "copy": "INTRO.almostForecast",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.43,
+    "chars": 3
+   }
+  },
+  {
+   "s": "JACKPOT",
+   "copy": "V1.ticket.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.28,
+    "chars": 3
+   }
+  },
+  {
+   "s": "★ MEGA DRAW ★",
+   "copy": "V1.ticket.draw",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.3,
+    "chars": 10
+   }
+  },
+  {
+   "s": "DRAW #{n} · {n} PLAY · ${n}",
+   "copy": "V1.ticket.play",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "PB",
+   "copy": "V1.ticket.rows[5]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.4,
+    "chars": 1
+   }
+  },
+  {
+   "s": "PLAYER: YOU",
+   "copy": "V1.ticket.player",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "ODDS OF WINNING JACKPOT:",
+   "copy": "V1.ticket.oddsLabel",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "{n} IN {n}",
+   "copy": "V1.ticket.odds",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "NO REFUNDS · PLAY RESPONSIBLY",
+   "copy": "V1.ticket.fine",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 20.3,
+    "chars": 20
+   }
+  },
+  {
+   "s": "GOOD LUCK!",
+   "copy": "V1.ticket.luck",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "WILL NOT WIN",
+   "copy": "V1.stamp",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.3,
+    "chars": 5
+   }
+  },
+  {
+   "s": "SCALING",
+   "copy": "PRE.routes[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "NEW ARCHITECTURE",
+   "copy": "PRE.routes[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "OPEN WEIGHTS",
+   "copy": "PRE.routes[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "NATIONAL PROJECT",
+   "copy": "PRE.routes[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.2,
+    "chars": 11
+   }
+  },
+  {
+   "s": "STARTUP IN A GARAGE",
+   "copy": "PRE.routes[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.3,
+    "chars": 13
+   }
+  },
+  {
+   "s": "AI BUILDS AI",
+   "copy": "PRE.routes[5]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "ROUTE",
+   "copy": "PRE.guess.route",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   }
+  },
+  {
+   "s": "THE SEA",
+   "copy": "PRE.sea.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "SUPERINTELLIGENCE",
+   "copy": "PRE.basin.label",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.35,
+    "chars": 9
+   }
+  },
+  {
+   "s": "EVERY ROUTE ENDS HERE",
+   "copy": "PRE.basin.sub",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.55,
+    "chars": 12
+   }
+  },
+  {
+   "s": "NOT REQUIRED",
+   "copy": "PRE.mapStamp",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.15,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ROUTE MAP",
+   "copy": "PRE.map.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "of the watershed",
+   "copy": "PRE.map.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.29,
+    "chars": 7
+   }
+  },
+  {
+   "s": "EVERY ROAD SHOWN · SHEET {n} OF {n}",
+   "copy": "PRE.map.sub2",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 21.7,
+    "chars": 22
+   }
+  },
+  {
+   "s": "FORK",
+   "copy": "PRE.map.towns[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.82,
+    "chars": 3
+   }
+  },
+  {
+   "s": "DETOUR",
+   "copy": "PRE.map.towns[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.13,
+    "chars": 4
+   }
+  },
+  {
+   "s": "WHICHWAY",
+   "copy": "PRE.map.towns[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.71,
+    "chars": 6
+   }
+  },
+  {
+   "s": "SWITCHBACK",
+   "copy": "PRE.map.towns[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.67,
+    "chars": 7
+   }
+  },
+  {
+   "s": "where every road ends",
+   "copy": "PRE.map.seaSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.35,
+    "chars": 10
+   }
+  },
+  {
+   "s": "HIGHWAY",
+   "copy": "PRE.map.legend.highway",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ROAD",
+   "copy": "PRE.map.legend.road",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TRACK",
+   "copy": "PRE.map.legend.track",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "ALL ROADS → THE SEA",
+   "copy": "PRE.map.legend.all",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.2,
+    "chars": 13
+   }
+  },
+  {
+   "s": "AI ROADMAP",
+   "copy": "PRE.roadmap.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.56,
+    "chars": 5
+   }
+  },
+  {
+   "s": "CONFIDENTIAL · WHEN: TBD",
+   "copy": "PRE.roadmap.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "SUPER-",
+   "copy": "PRE.roadmap.box[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.76,
+    "chars": 3
+   }
+  },
+  {
+   "s": "INTELLIGENCE",
+   "copy": "PRE.roadmap.box[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.98,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ETA: ??",
+   "copy": "PRE.roadmap.eta",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "all the same place?",
+   "copy": "PRE.roadmap.scrawl",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.04,
+    "chars": 8
+   }
+  },
+  {
+   "s": "NOW",
+   "copy": "CHORUS.now",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.57,
+    "chars": 3
+   }
+  },
+  {
+   "s": "FROM",
+   "copy": "V2.tape[0]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.2,
+    "chars": 2
+   }
+  },
+  {
+   "s": "TO",
+   "copy": "V2.tape[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "“Man",
+   "copy": "V2.quote[0]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.2,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "won’t",
+   "copy": "V2.quote[1]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "fly",
+   "copy": "V2.quote[2]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.65,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "for a",
+   "copy": "V2.quote[3]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "thousand",
+   "copy": "V2.quote[4]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.4,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "years”",
+   "copy": "V2.quote[5]",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "IMAGES",
+   "copy": "V2.milestones[0].s",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "GO",
+   "copy": "V2.milestones[1].s",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.1,
+    "chars": 1
+   }
+  },
+  {
+   "s": "GPT-{n}",
+   "copy": "V2.milestones[2].s",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   }
+  },
+  {
+   "s": "CHATGPT",
+   "copy": "V2.milestones[3].s",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.85,
+    "chars": 4
+   }
+  },
+  {
+   "s": "REASONING",
+   "copy": "V2.milestones[4].s",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.95,
+    "chars": 5
+   }
+  },
+  {
+   "s": "FLIGHT",
+   "copy": "V2.cards[0].subject",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.43,
+    "chars": 2
+   }
+  },
+  {
+   "s": "ASKED {n}",
+   "copy": "V2.cards[0].asked",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "CHATGPT-LEVEL TALK",
+   "copy": "V2.cards[1].subject",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.66,
+    "chars": 8
+   }
+  },
+  {
+   "s": "{n}–{n} YRS",
+   "copy": "V2.cards[1].forecast",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.21,
+    "chars": 4
+   }
+  },
+  {
+   "s": "THE WHEN",
+   "copy": "V2.cards[2].subject",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.77,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "ASKED ANY YEAR",
+   "copy": "V2.cards[2].asked",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
+   }
+  },
+  {
+   "s": "?? YRS",
+   "copy": "V2.cards[2].forecast",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.6,
+    "chars": 3
+   }
+  },
+  {
+   "s": "BEATS GO CHAMPION",
+   "copy": "V2.cards[3].subject",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.57,
+    "chars": 8
+   }
+  },
+  {
+   "s": "ASKED AGAIN",
+   "copy": "V2.cards[4].asked",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "SOON",
+   "copy": "V2.cards[4].forecast",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.01,
+    "chars": 2
+   }
+  },
+  {
+   "s": "LATER",
+   "copy": "V2.cards[4].actual",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.76,
+    "chars": 3
+   }
+  },
+  {
+   "s": "NEVER",
+   "copy": "V2.cards[5].forecast",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.33,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "SOONER",
+   "copy": "V2.cards[5].actual",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.69,
+    "chars": 4
+   }
+  },
+  {
+   "s": "FORECAST",
+   "copy": "V2.card.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "actual",
+   "copy": "V2.card.actual",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   }
+  },
+  {
+   "s": "CALLED IN ADVANCE",
+   "copy": "V2.printStamp[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.2,
+    "chars": 7
+   }
+  },
+  {
+   "s": "AND BUILT",
+   "copy": "V2.printStamp[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "WRIGHT FLYER · {n} · {n}",
+   "copy": "V2.blueprints.flight.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.2,
+    "chars": 18
+   }
+  },
+  {
+   "s": "{n} FT {n} IN",
+   "copy": "V2.blueprints.flight.span",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "TOP",
+   "copy": "V2.blueprints.flight.top",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.1,
+    "chars": 2
+   }
+  },
+  {
+   "s": "FRONT",
+   "copy": "V2.blueprints.flight.front",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "{n} HP · {n} PROPS · {n} LB",
+   "copy": "V2.blueprints.flight.specs",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.8,
+    "chars": 17
+   }
+  },
+  {
+   "s": "NUCLEAR ENERGY",
+   "copy": "V2.blueprints.nuclear.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
+   "s": "CHAIN REACTION · {n}–{n}",
+   "copy": "V2.blueprints.nuclear.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.2,
+    "chars": 18
+   }
+  },
+  {
+   "s": "U-{n}",
+   "copy": "V2.blueprints.nuclear.fuel",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "E = mc²",
+   "copy": "V2.blueprints.nuclear.formula",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "CONTROL RODS",
+   "copy": "V2.blueprints.nuclear.rods",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "GRAPHITE PILE · SECTION A–A",
+   "copy": "V2.blueprints.nuclear.pile",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "CREWED MOON ROCKET",
+   "copy": "V2.blueprints.moon.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.59,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THREE STAGES · {n} FT · {n}",
+   "copy": "V2.blueprints.moon.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 19.6,
+    "chars": 20
+   }
+  },
+  {
+   "s": "S-IC",
+   "copy": "V2.blueprints.moon.stages[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   }
+  },
+  {
+   "s": "S-II",
+   "copy": "V2.blueprints.moon.stages[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   }
+  },
+  {
+   "s": "S-IVB",
+   "copy": "V2.blueprints.moon.stages[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "LM · SM",
+   "copy": "V2.blueprints.moon.stages[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "{n} FT",
+   "copy": "V2.blueprints.moon.length",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   }
+  },
+  {
+   "s": "EARTH",
+   "copy": "V2.blueprints.moon.earth",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "MOON",
+   "copy": "V2.blueprints.moon.moon",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.8,
+    "chars": 3
+   }
+  },
+  {
+   "s": "THINKING MATTER",
+   "copy": "V2.blueprints.brain.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.57,
+    "chars": 7
+   }
+  },
+  {
+   "s": "HOMO SAPIENS · CORTEX · LATERAL VIEW",
+   "copy": "V2.blueprints.brain.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 25.2,
+    "chars": 25
+   }
+  },
+  {
+   "s": "≈ {n} CM",
+   "copy": "V2.blueprints.brain.length",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.75,
+    "chars": 5
+   }
+  },
+  {
+   "s": "{n} BILLION NEURONS · ≈ {n} W",
+   "copy": "V2.blueprints.brain.specs",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.75,
+    "chars": 19
+   }
   },
   {
    "s": "ONCE UPON",
    "copy": "BRIDGE.cover.line1",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "A TIME",
-   "copy": "BRIDGE.cover.line2",
-   "drawn": false,
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
    "lyric": true
   },
   {
    "s": "four tales, each shorter than the last",
    "copy": "BRIDGE.cover.sub",
-   "drawn": false
-  },
-  {
-   "s": "{n}",
-   "copy": "BRIDGE.pages[0].label",
-   "drawn": false
-  },
-  {
-   "s": "{n} years",
-   "copy": "BRIDGE.pages[0].gap",
-   "drawn": false
-  },
-  {
-   "s": "NOW",
-   "copy": "BRIDGE.pages[3].label",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.14,
+    "chars": 16
+   }
   },
   {
    "s": "years ago",
    "copy": "BRIDGE.yearsAgo",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.23,
+    "chars": 5
+   }
   },
   {
    "s": "Once upon a time the air turned to poison.",
    "copy": "BRIDGE.pageText[0][0]",
-   "drawn": false,
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
    "lyric": true
   },
   {
    "s": "And the world was never the same.",
    "copy": "BRIDGE.pageText[0][1]",
-   "drawn": false,
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
    "lyric": true
   },
   {
    "s": "Once upon a time the stone turned to forest.",
    "copy": "BRIDGE.pageText[1][0]",
-   "drawn": false,
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
    "lyric": true
   },
   {
    "s": "Once upon a time we planted the barley.",
    "copy": "BRIDGE.pageText[2][0]",
-   "drawn": false,
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
    "lyric": true
   },
   {
    "s": "Once upon a time, humanity was on the brink",
    "copy": "BRIDGE.pageText[3][0]",
-   "drawn": false,
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
    "lyric": true
   },
   {
    "s": "of building a mind smarter than itself...",
    "copy": "BRIDGE.pageText[3][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "DEPARTS",
+   "copy": "SHARED.board.columns.departs",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.85,
+    "chars": 4
+   }
+  },
+  {
+   "s": "DESTINATION",
+   "copy": "SHARED.board.columns.dest",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.05,
+    "chars": 6
+   }
+  },
+  {
+   "s": "THE FUTURE · CENTRAL",
+   "copy": "SHARED.board.monoTitle",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11,
+    "chars": 11
+   }
+  },
+  {
+   "s": "nce",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.32,
+    "chars": 1
+   }
+  },
+  {
+   "s": "DEPARTURES",
+   "copy": "INTRO.header.departures",
+   "drawn": false
+  },
+  {
+   "s": "THE DETAILS: UNKNOWABLE",
+   "copy": "INTRO.detailsChip",
+   "drawn": false
+  },
+  {
+   "s": "WATER",
+   "copy": "V1.dropTags.water",
    "drawn": false,
    "lyric": true
   },
   {
-   "s": "· NEVER THE SAME · NEVER THE SAME",
-   "copy": "BRIDGE.stamp.ring",
+   "s": "{n} °C · STEAMING",
+   "copy": "V1.dropTags.waterValue",
    "drawn": false
   },
   {
-   "s": "ONCE UPON A TIME · PAGE {n}",
-   "copy": "BRIDGE.counter.page()",
+   "s": "ZOOM ×",
+   "copy": "V1.zoom.prefix",
    "drawn": false
   },
   {
-   "s": "YEARS AGO",
-   "copy": "BRIDGE.counter.yearsAgo",
+   "s": "FIELD",
+   "copy": "V1.zoom.field",
    "drawn": false
   },
   {
-   "s": "THE PAGE WE ARE ON",
-   "copy": "BRIDGE.counter.now",
+   "s": "{n} nm",
+   "copy": "V1.zoom.fieldMax",
    "drawn": false
   },
   {
-   "s": "{n} BILLION YEARS AGO",
-   "copy": "BRIDGE.ruler.start",
+   "s": "cm",
+   "copy": "V1.zoom.cm",
    "drawn": false
   },
   {
-   "s": "NEXT PAGE IN {n}",
-   "copy": "BRIDGE.ruler.next()",
+   "s": "µm",
+   "copy": "V1.zoom.um",
    "drawn": false
   },
   {
-   "s": "NEXT PAGE IN ?",
-   "copy": "BRIDGE.ruler.nextLast",
+   "s": "nm",
+   "copy": "V1.zoom.nm",
    "drawn": false
   },
   {
-   "s": "({n} years: thinner than this line at this scale)",
-   "copy": "BRIDGE.ruler.thin",
+   "s": "PATH: UNKNOWABLE",
+   "copy": "V1.pathChip",
    "drawn": false
   },
   {
-   "s": "O₂ · NEW WASTE GAS",
-   "copy": "BRIDGE.oxygen.label",
+   "s": "ICE {n} °C",
+   "copy": "V1.graph.ice()",
    "drawn": false
   },
   {
-   "s": "made by the new life · toxic",
-   "copy": "BRIDGE.oxygen.sub",
+   "s": "(MELTING)",
+   "copy": "V1.graph.melting",
    "drawn": false
   },
   {
-   "s": "toxic · you are breathing it",
-   "copy": "BRIDGE.oxygen.subLate",
+   "s": "ENDPOINT: MELTED",
+   "copy": "V1.meltChip",
    "drawn": false
   },
   {
-   "s": "OLD LIFE · POISONED",
-   "copy": "BRIDGE.oldLife.label",
+   "s": "DRAW: UNKNOWABLE",
+   "copy": "V1.drawChip",
    "drawn": false
   },
   {
-   "s": "most life on Earth died",
-   "copy": "BRIDGE.oldLife.sub",
+   "s": "ROUTE: ???",
+   "copy": "PRE.routeChip.pre1",
    "drawn": false
   },
   {
-   "s": "FIRST LAND PLANTS",
-   "copy": "BRIDGE.plants.label",
+   "s": "WHICH ROUTE: ???",
+   "copy": "PRE.routeChip.pre2",
    "drawn": false
   },
   {
-   "s": "bare rock → forest",
-   "copy": "BRIDGE.plants.sub",
+   "s": "DESTINATION: THE SEA",
+   "copy": "PRE.destChip.pre1",
    "drawn": false
   },
   {
-   "s": "FIRST FARMS · VILLAGES",
-   "copy": "BRIDGE.farms.villages",
+   "s": "DESTINATION: SAME",
+   "copy": "PRE.destChip.pre2",
    "drawn": false
   },
   {
-   "s": "TOWNS",
-   "copy": "BRIDGE.farms.towns",
+   "s": "LONG WAY ROUND",
+   "copy": "PRE.map.towns[4]",
    "drawn": false
   },
   {
-   "s": "CITIES",
-   "copy": "BRIDGE.farms.cities",
+   "s": "NO SHORTCUT",
+   "copy": "PRE.map.towns[5]",
    "drawn": false
   },
   {
-   "s": "barley, domesticated",
-   "copy": "BRIDGE.farms.sub",
+   "s": "MEANDER",
+   "copy": "PRE.map.towns[6]",
    "drawn": false
   },
   {
-   "s": "in a blink",
-   "copy": "BRIDGE.farms.subCities",
-   "drawn": false
-  },
-  {
-   "s": "③ THE CITY",
-   "copy": "BRIDGE.city.label",
-   "drawn": false
-  },
-  {
-   "s": "③ THE CITY · OUTGROWN",
-   "copy": "BRIDGE.city.passed",
-   "drawn": false
-  },
-  {
-   "s": "our tallest page",
-   "copy": "BRIDGE.city.sub",
-   "drawn": false
-  },
-  {
-   "s": "A MIND · WIRING ITSELF",
-   "copy": "BRIDGE.mind.label",
-   "drawn": false
-  },
-  {
-   "s": "{n} cm · still rising",
-   "copy": "BRIDGE.mind.rising()",
-   "drawn": false
-  },
-  {
-   "s": "UNFINISHED · STILL THINKING",
-   "copy": "BRIDGE.mind.done",
-   "drawn": false
-  },
-  {
-   "s": "the last page is still being written",
-   "copy": "BRIDGE.mind.doneSub",
+   "s": "THIS WAY?",
+   "copy": "PRE.map.towns[7]",
    "drawn": false
   },
   {
    "s": "No. {n} · EASY CALL · {n}",
    "copy": "CHORUS.slate()",
-   "drawn": false
-  },
-  {
-   "s": "ANY LAB",
-   "copy": "CHORUS.builders[0]",
-   "drawn": false
-  },
-  {
-   "s": "ANY COUNTRY",
-   "copy": "CHORUS.builders[1]",
-   "drawn": false
-  },
-  {
-   "s": "ANY COMPANY",
-   "copy": "CHORUS.builders[2]",
    "drawn": false
   },
   {
@@ -277,7 +4156,8 @@
   {
    "s": "FOG?{n}:",
    "copy": "CHORUS.departsCh2",
-   "drawn": false
+   "drawn": false,
+   "lyric": true
   },
   {
    "s": "EASY",
@@ -292,31 +4172,10 @@
    "lyric": true
   },
   {
-   "s": "EVERYONE",
-   "copy": "CHORUS.everyone",
-   "drawn": false,
-   "lyric": true
-  },
-  {
    "s": "DIES",
    "copy": "CHORUS.dies",
    "drawn": false,
    "lyric": true
-  },
-  {
-   "s": "WHEN: UNKNOWABLE",
-   "copy": "CHORUS.whenChip",
-   "drawn": false
-  },
-  {
-   "s": "WHO: EVERYONE",
-   "copy": "CHORUS.allChip.ch1",
-   "drawn": false
-  },
-  {
-   "s": "SAME DESTINATION",
-   "copy": "CHORUS.allChip.ch2",
-   "drawn": false
   },
   {
    "s": "IF",
@@ -404,11 +4263,6 @@
    "lyric": true
   },
   {
-   "s": "NOT BUILT",
-   "copy": "CHORUS.notBuilt",
-   "drawn": false
-  },
-  {
    "s": "DECISION:",
    "copy": "CHORUS.decision",
    "drawn": false
@@ -435,32 +4289,6 @@
    "lyric": true
   },
   {
-   "s": "IMPACT: CERTAIN",
-   "copy": "FALL.impact.label",
-   "drawn": false
-  },
-  {
-   "s": "TIME: —",
-   "copy": "FALL.impact.time",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "WHEN DOES NOT MATTER",
-   "copy": "FALL.impact.sub",
-   "drawn": false
-  },
-  {
-   "s": "LOWEST POINT ABOVE FLOOR",
-   "copy": "FALL.altimeter.label",
-   "drawn": false
-  },
-  {
-   "s": "{n} cm",
-   "copy": "FALL.altimeter.value()",
-   "drawn": false
-  },
-  {
    "s": "≈ {n} INCH",
    "copy": "FALL.altimeter.inch",
    "drawn": false
@@ -471,406 +4299,47 @@
    "drawn": false
   },
   {
-   "s": "No. {n} · EASY CALL · OVERTURE",
-   "copy": "INTRO.slate",
+   "s": "ORVILLE",
+   "copy": "V2.tape[4]",
    "drawn": false
   },
   {
-   "s": "TC {n}",
-   "copy": "INTRO.timecode()",
-   "drawn": false
-  },
-  {
-   "s": "DEPARTURES",
-   "copy": "INTRO.header.departures",
-   "drawn": false
-  },
-  {
-   "s": "· THE FUTURE",
-   "copy": "INTRO.header.theFuture",
+   "s": "(SIGH)",
+   "copy": "V2.tape[6]",
    "drawn": false,
    "lyric": true
   },
   {
-   "s": "{n} YRS",
-   "copy": "INTRO.almostForecast",
-   "drawn": false
-  },
-  {
-   "s": "FORECAST: {n} YRS",
-   "copy": "INTRO.forecastCallout.label",
-   "drawn": false
-  },
-  {
-   "s": "a famous forecast · {n}",
-   "copy": "INTRO.forecastCallout.sub",
-   "drawn": false
-  },
-  {
-   "s": "THE DETAILS: UNKNOWABLE",
-   "copy": "INTRO.detailsChip",
-   "drawn": false
-  },
-  {
-   "s": "STATUS",
-   "copy": "OUTRO.status.label",
-   "drawn": false
-  },
-  {
-   "s": "LIGHTS ON · EVERY CONTINENT",
-   "copy": "OUTRO.status.sub",
-   "drawn": false
-  },
-  {
-   "s": "EASY CALL · No. {n}",
-   "copy": "OUTRO.endCard.title",
-   "drawn": false
-  },
-  {
-   "s": "IF ANYONE BUILDS IT, EVERYONE DIES",
-   "copy": "OUTRO.endCard.show",
+   "s": "SOMEBODY BUILDS IT",
+   "copy": "V2.buildChip",
    "drawn": false,
    "lyric": true
   },
   {
-   "s": "THE MUSICAL",
-   "copy": "OUTRO.endCard.musical",
-   "drawn": false
-  },
-  {
-   "s": "COULD BUILD IT",
-   "copy": "PLANET.count.label",
-   "drawn": false
-  },
-  {
-   "s": "SITES · EVERY CONTINENT",
-   "copy": "PLANET.count.sub",
-   "drawn": false
-  },
-  {
-   "s": "A GROUP ANYWHERE",
-   "copy": "PLANET.tags[3]",
-   "drawn": false
-  },
-  {
-   "s": "IT · SUPERINTELLIGENCE",
-   "copy": "PLANET.core.label",
-   "drawn": false
-  },
-  {
-   "s": "BUILT · IT ONLY TAKES ONE",
-   "copy": "PLANET.core.sub",
-   "drawn": false
-  },
-  {
-   "s": "≈ {n} BILLION PEOPLE · BUILDERS INCLUDED",
-   "copy": "PLANET.everyone.sub",
-   "drawn": false
-  },
-  {
-   "s": "PROJECTION · IF BUILT",
-   "copy": "PLANET.projection.label",
-   "drawn": false
-  },
-  {
-   "s": "IT HAS NOT HAPPENED",
-   "copy": "PLANET.projection.sub",
-   "drawn": false
-  },
-  {
-   "s": "BUILDERS INCLUDED",
-   "copy": "PLANET.builders.label",
-   "drawn": false
-  },
-  {
-   "s": "THEIR LIGHTS GO FIRST",
-   "copy": "PLANET.builders.sub",
-   "drawn": false
-  },
-  {
-   "s": "EVERYONE · EVERYWHERE",
-   "copy": "PLANET.everywhere.label",
-   "drawn": false
-  },
-  {
-   "s": "NO ONE HAS IT · IT HAS ITSELF",
-   "copy": "PLANET.everywhere.sub",
-   "drawn": false
-  },
-  {
-   "s": "STATUS · NOT WRITTEN YET",
-   "copy": "PLANET.notBuiltChip.sub",
-   "drawn": false
-  },
-  {
-   "s": "PRE-CHORUS · THE WATERSHED",
-   "copy": "PRE.slate.pre1",
-   "drawn": false
-  },
-  {
-   "s": "PRE-CHORUS {n} · EVERY ROUTE",
-   "copy": "PRE.slate.pre2",
-   "drawn": false
-  },
-  {
-   "s": "SCALING",
-   "copy": "PRE.routes[0]",
-   "drawn": false
-  },
-  {
-   "s": "NEW ARCHITECTURE",
-   "copy": "PRE.routes[1]",
-   "drawn": false
-  },
-  {
-   "s": "OPEN WEIGHTS",
-   "copy": "PRE.routes[2]",
-   "drawn": false
-  },
-  {
-   "s": "NATIONAL PROJECT",
-   "copy": "PRE.routes[3]",
-   "drawn": false
-  },
-  {
-   "s": "STARTUP IN A GARAGE",
-   "copy": "PRE.routes[4]",
-   "drawn": false
-  },
-  {
-   "s": "AI BUILDS AI",
-   "copy": "PRE.routes[5]",
-   "drawn": false
-  },
-  {
-   "s": "ROUTE",
-   "copy": "PRE.guess.route",
-   "drawn": false
-  },
-  {
-   "s": "ROUTE FORECAST",
-   "copy": "PRE.forecast.label",
-   "drawn": false
-  },
-  {
-   "s": "CONFIDENCE {n}%",
-   "copy": "PRE.forecast.confidence()",
-   "drawn": false
-  },
-  {
-   "s": "DROP {n}",
-   "copy": "PRE.dropTag.pre1",
-   "drawn": false
-  },
-  {
-   "s": "NEXT BREAKTHROUGH",
-   "copy": "PRE.dropTag.pre2",
-   "drawn": false
-  },
-  {
-   "s": "ROUTE computing…",
-   "copy": "PRE.dropTag.sub",
-   "drawn": false
-  },
-  {
-   "s": "ROUTE: ???",
-   "copy": "PRE.routeChip.pre1",
-   "drawn": false
-  },
-  {
-   "s": "WHICH ROUTE: ???",
-   "copy": "PRE.routeChip.pre2",
-   "drawn": false
-  },
-  {
-   "s": "DESTINATION: THE SEA",
-   "copy": "PRE.destChip.pre1",
-   "drawn": false
-  },
-  {
-   "s": "DESTINATION: SAME",
-   "copy": "PRE.destChip.pre2",
-   "drawn": false
-  },
-  {
-   "s": "PATHS TRACED",
-   "copy": "PRE.tally.pre1.traced",
-   "drawn": false
-  },
-  {
-   "s": "END IN THE SEA",
-   "copy": "PRE.tally.pre1.end",
-   "drawn": false
-  },
-  {
-   "s": "{n} ({n}%)",
-   "copy": "PRE.tally.pre1.all()",
-   "drawn": false
-  },
-  {
-   "s": "ROUTES TRACED",
-   "copy": "PRE.tally.pre2.traced",
-   "drawn": false
-  },
-  {
-   "s": "SAME ENDPOINT",
-   "copy": "PRE.tally.pre2.end",
-   "drawn": false
-  },
-  {
-   "s": "{n} / {n}",
-   "copy": "PRE.tally.pre2.all",
-   "drawn": false
-  },
-  {
-   "s": "THE SEA",
-   "copy": "PRE.sea.label",
-   "drawn": false
-  },
-  {
-   "s": "every path ends here",
-   "copy": "PRE.sea.sub",
-   "drawn": false
-  },
-  {
-   "s": "SUPERINTELLIGENCE",
-   "copy": "PRE.basin.label",
-   "drawn": false
-  },
-  {
-   "s": "EVERY ROUTE ENDS HERE",
-   "copy": "PRE.basin.sub",
-   "drawn": false
-  },
-  {
-   "s": "NOT REQUIRED",
-   "copy": "PRE.mapStamp",
-   "drawn": false
-  },
-  {
-   "s": "N",
-   "copy": "PRE.map.north",
-   "drawn": false
-  },
-  {
-   "s": "ROUTE MAP",
-   "copy": "PRE.map.title",
-   "drawn": false
-  },
-  {
-   "s": "of the watershed",
-   "copy": "PRE.map.sub",
-   "drawn": false
-  },
-  {
-   "s": "EVERY ROAD SHOWN · SHEET {n} OF {n}",
-   "copy": "PRE.map.sub2",
-   "drawn": false
-  },
-  {
-   "s": "FORK",
-   "copy": "PRE.map.towns[0]",
-   "drawn": false
-  },
-  {
-   "s": "DETOUR",
-   "copy": "PRE.map.towns[1]",
-   "drawn": false
-  },
-  {
-   "s": "WHICHWAY",
-   "copy": "PRE.map.towns[2]",
-   "drawn": false
-  },
-  {
-   "s": "SWITCHBACK",
-   "copy": "PRE.map.towns[3]",
-   "drawn": false
-  },
-  {
-   "s": "LONG WAY ROUND",
-   "copy": "PRE.map.towns[4]",
-   "drawn": false
-  },
-  {
-   "s": "NO SHORTCUT",
-   "copy": "PRE.map.towns[5]",
-   "drawn": false
-  },
-  {
-   "s": "MEANDER",
-   "copy": "PRE.map.towns[6]",
-   "drawn": false
-  },
-  {
-   "s": "THIS WAY?",
-   "copy": "PRE.map.towns[7]",
-   "drawn": false
-  },
-  {
-   "s": "where every road ends",
-   "copy": "PRE.map.seaSub",
-   "drawn": false
-  },
-  {
-   "s": "HIGHWAY",
-   "copy": "PRE.map.legend.highway",
-   "drawn": false
-  },
-  {
-   "s": "ROAD",
-   "copy": "PRE.map.legend.road",
+   "s": "A TIME",
+   "copy": "BRIDGE.cover.line2",
    "drawn": false,
    "lyric": true
   },
   {
-   "s": "TRACK",
-   "copy": "PRE.map.legend.track",
+   "s": "{n} years",
+   "copy": "BRIDGE.pages[0].gap",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "· NEVER THE SAME · NEVER THE SAME",
+   "copy": "BRIDGE.stamp.ring",
    "drawn": false
   },
   {
-   "s": "ALL ROADS → THE SEA",
-   "copy": "PRE.map.legend.all",
+   "s": "ONCE UPON A TIME · PAGE {n}",
+   "copy": "BRIDGE.counter.page()",
    "drawn": false
   },
   {
-   "s": "AI ROADMAP",
-   "copy": "PRE.roadmap.title",
-   "drawn": false
-  },
-  {
-   "s": "CONFIDENTIAL · WHEN: TBD",
-   "copy": "PRE.roadmap.sub",
-   "drawn": false
-  },
-  {
-   "s": "{n}??",
-   "copy": "PRE.roadmap.date",
-   "drawn": false
-  },
-  {
-   "s": "SUPER-",
-   "copy": "PRE.roadmap.box[0]",
-   "drawn": false
-  },
-  {
-   "s": "INTELLIGENCE",
-   "copy": "PRE.roadmap.box[1]",
-   "drawn": false
-  },
-  {
-   "s": "ETA: ??",
-   "copy": "PRE.roadmap.eta",
-   "drawn": false
-  },
-  {
-   "s": "all the same place?",
-   "copy": "PRE.roadmap.scrawl",
-   "drawn": false
-  },
-  {
-   "s": "NO. {n} · EASY CALL",
-   "copy": "SHARED.slate",
+   "s": "NEXT PAGE IN {n}",
+   "copy": "BRIDGE.ruler.next()",
    "drawn": false
   },
   {
@@ -882,26 +4351,6 @@
   {
    "s": "HARD CALL",
    "copy": "SHARED.chip.hard",
-   "drawn": false
-  },
-  {
-   "s": "DEPARTS",
-   "copy": "SHARED.board.columns.departs",
-   "drawn": false
-  },
-  {
-   "s": "FROM",
-   "copy": "SHARED.board.columns.from",
-   "drawn": false
-  },
-  {
-   "s": "DESTINATION",
-   "copy": "SHARED.board.columns.dest",
-   "drawn": false
-  },
-  {
-   "s": "THE FUTURE · CENTRAL",
-   "copy": "SHARED.board.monoTitle",
    "drawn": false
   },
   {
@@ -964,706 +4413,48 @@
    "copy": "SHARED.board.dest.4",
    "drawn": false,
    "lyric": true
-  },
-  {
-   "s": "PLATE I",
-   "copy": "V1.plateI.num",
-   "drawn": false
-  },
-  {
-   "s": "THE ICE CUBE",
-   "copy": "V1.plateI.title",
-   "drawn": false
-  },
-  {
-   "s": "ICE",
-   "copy": "V1.dropTags.ice",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "{n} °C · {n} g",
-   "copy": "V1.dropTags.iceValue",
-   "drawn": false
-  },
-  {
-   "s": "WATER",
-   "copy": "V1.dropTags.water",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "{n} °C · STEAMING",
-   "copy": "V1.dropTags.waterValue",
-   "drawn": false
-  },
-  {
-   "s": "ZOOM ×",
-   "copy": "V1.zoom.prefix",
-   "drawn": false
-  },
-  {
-   "s": "FIELD",
-   "copy": "V1.zoom.field",
-   "drawn": false
-  },
-  {
-   "s": "{n} nm",
-   "copy": "V1.zoom.fieldMax",
-   "drawn": false
-  },
-  {
-   "s": "cm",
-   "copy": "V1.zoom.cm",
-   "drawn": false
-  },
-  {
-   "s": "µm",
-   "copy": "V1.zoom.um",
-   "drawn": false
-  },
-  {
-   "s": "nm",
-   "copy": "V1.zoom.nm",
-   "drawn": false
-  },
-  {
-   "s": "H₂O MOLECULES IN THE CUBE",
-   "copy": "V1.count.label",
-   "drawn": false
-  },
-  {
-   "s": "≈ {n} × {n}",
-   "copy": "V1.count.value()",
-   "drawn": false
-  },
-  {
-   "s": "THERMAL MOTION · {n} °C · ~{n}¹³ COLLISIONS EACH, EVERY SECOND",
-   "copy": "V1.count.sub",
-   "drawn": false
-  },
-  {
-   "s": "H₂O #{n}",
-   "copy": "V1.lock.label",
-   "drawn": false
-  },
-  {
-   "s": "PREDICTED PATHS {n}",
-   "copy": "V1.lock.predicted()",
-   "drawn": false
-  },
-  {
-   "s": "FAILED {n} / {n}",
-   "copy": "V1.lock.failed()",
-   "drawn": false
-  },
-  {
-   "s": "PATH: UNKNOWABLE",
-   "copy": "V1.pathChip",
-   "drawn": false
-  },
-  {
-   "s": "THERMAL VIEW",
-   "copy": "V1.thermFrame.label",
-   "drawn": false
-  },
-  {
-   "s": "NAKED EYE",
-   "copy": "V1.thermFrame.nakedEye",
-   "drawn": false
-  },
-  {
-   "s": "{n} °C",
-   "copy": "V1.thermFrame.spot()",
-   "drawn": false
-  },
-  {
-   "s": "TEMPERATURE",
-   "copy": "V1.graph.title",
-   "drawn": false
-  },
-  {
-   "s": "TIME-LAPSE {n} MIN",
-   "copy": "V1.graph.clock()",
-   "drawn": false
-  },
-  {
-   "s": "{n}°",
-   "copy": "V1.graph.axisTick()",
-   "drawn": false
-  },
-  {
-   "s": "WATER {n} °C",
-   "copy": "V1.graph.water()",
-   "drawn": false
-  },
-  {
-   "s": "ICE {n} °C",
-   "copy": "V1.graph.ice()",
-   "drawn": false
-  },
-  {
-   "s": "(MELTING)",
-   "copy": "V1.graph.melting",
-   "drawn": false
-  },
-  {
-   "s": "ONE TEMPERATURE · {n} °C",
-   "copy": "V1.graph.oneTemp()",
-   "drawn": false
-  },
-  {
-   "s": "ENDPOINT: MELTED",
-   "copy": "V1.meltChip",
-   "drawn": false
-  },
-  {
-   "s": "PLATE II",
-   "copy": "V1.plateII.num",
-   "drawn": false
-  },
-  {
-   "s": "THE TICKET",
-   "copy": "V1.plateII.title",
-   "drawn": false
-  },
-  {
-   "s": "BIRTHDAY",
-   "copy": "V1.whims[0]",
-   "drawn": false
-  },
-  {
-   "s": "LUCKY",
-   "copy": "V1.whims[1]",
-   "drawn": false
-  },
-  {
-   "s": "A HUNCH",
-   "copy": "V1.whims[2]",
-   "drawn": false
-  },
-  {
-   "s": "A DREAM",
-   "copy": "V1.whims[3]",
-   "drawn": false
-  },
-  {
-   "s": "WHY NOT",
-   "copy": "V1.whims[4]",
-   "drawn": false
-  },
-  {
-   "s": "NUMBER-PICKING METHOD",
-   "copy": "V1.method.label",
-   "drawn": false
-  },
-  {
-   "s": "ANY · IT MAKES NO DIFFERENCE",
-   "copy": "V1.method.sub",
-   "drawn": false
-  },
-  {
-   "s": "JACKPOT",
-   "copy": "V1.ticket.header",
-   "drawn": false
-  },
-  {
-   "s": "★ MEGA DRAW ★",
-   "copy": "V1.ticket.draw",
-   "drawn": false
-  },
-  {
-   "s": "DRAW #{n} · {n} PLAY · ${n}",
-   "copy": "V1.ticket.play",
-   "drawn": false
-  },
-  {
-   "s": "A",
-   "copy": "V1.ticket.rows[0]",
-   "drawn": false
-  },
-  {
-   "s": "B",
-   "copy": "V1.ticket.rows[1]",
-   "drawn": false
-  },
-  {
-   "s": "C",
-   "copy": "V1.ticket.rows[2]",
-   "drawn": false
-  },
-  {
-   "s": "D",
-   "copy": "V1.ticket.rows[3]",
-   "drawn": false
-  },
-  {
-   "s": "E",
-   "copy": "V1.ticket.rows[4]",
-   "drawn": false
-  },
-  {
-   "s": "PB",
-   "copy": "V1.ticket.rows[5]",
-   "drawn": false
-  },
-  {
-   "s": "PLAYER: YOU",
-   "copy": "V1.ticket.player",
-   "drawn": false
-  },
-  {
-   "s": "ODDS OF WINNING JACKPOT:",
-   "copy": "V1.ticket.oddsLabel",
-   "drawn": false
-  },
-  {
-   "s": "{n} IN {n}",
-   "copy": "V1.ticket.odds",
-   "drawn": false
-  },
-  {
-   "s": "{n} {n} {n} {n} {n}",
-   "copy": "V1.ticket.serial",
-   "drawn": false
-  },
-  {
-   "s": "NO REFUNDS · PLAY RESPONSIBLY",
-   "copy": "V1.ticket.fine",
-   "drawn": false
-  },
-  {
-   "s": "GOOD LUCK!",
-   "copy": "V1.ticket.luck",
-   "drawn": false
-  },
-  {
-   "s": "THE DRAW",
-   "copy": "V1.draw.label",
-   "drawn": false
-  },
-  {
-   "s": "{n} BALLS",
-   "copy": "V1.draw.big",
-   "drawn": false
-  },
-  {
-   "s": "EACH ONE ?",
-   "copy": "V1.draw.sub",
-   "drawn": false
-  },
-  {
-   "s": "DRAW: UNKNOWABLE",
-   "copy": "V1.drawChip",
-   "drawn": false
-  },
-  {
-   "s": "WILL NOT WIN",
-   "copy": "V1.stamp",
-   "drawn": false
-  },
-  {
-   "s": "P(JACKPOT)",
-   "copy": "V1.odds.label",
-   "drawn": false
-  },
-  {
-   "s": "{n} in {n}",
-   "copy": "V1.odds.value",
-   "drawn": false
-  },
-  {
-   "s": "= {n} %",
-   "copy": "V1.odds.pct",
-   "drawn": false
-  },
-  {
-   "s": "YOUR TICKET: LOSES",
-   "copy": "V1.ticketChip",
-   "drawn": false
-  },
-  {
-   "s": "{n} · KILL DEVIL HILLS, N.C.",
-   "copy": "V2.stamp1901.line",
-   "drawn": false
-  },
-  {
-   "s": "the glider, after another bad hop",
-   "copy": "V2.stamp1901.sub",
-   "drawn": false
-  },
-  {
-   "s": "{n} GLIDER",
-   "copy": "V2.glider.label",
-   "drawn": false
-  },
-  {
-   "s": "lift: ⅓ of what the tables promised",
-   "copy": "V2.glider.sub",
-   "drawn": false
-  },
-  {
-   "s": "WILBUR",
-   "copy": "V2.wilbur.label",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "fed up with the glider",
-   "copy": "V2.wilbur.sub",
-   "drawn": false
-  },
-  {
-   "s": "TO",
-   "copy": "V2.tape[3]",
-   "drawn": false
-  },
-  {
-   "s": "ORVILLE",
-   "copy": "V2.tape[4]",
-   "drawn": false
-  },
-  {
-   "s": "(SIGH)",
-   "copy": "V2.tape[6]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "“Man",
-   "copy": "V2.quote[0]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "won’t",
-   "copy": "V2.quote[1]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "fly",
-   "copy": "V2.quote[2]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "for a",
-   "copy": "V2.quote[3]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "thousand",
-   "copy": "V2.quote[4]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "years”",
-   "copy": "V2.quote[5]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "FORECAST · W. WRIGHT, {n}",
-   "copy": "V2.gauge.label",
-   "drawn": false
-  },
-  {
-   "s": "{n} YEARS",
-   "copy": "V2.gauge.years()",
-   "drawn": false
-  },
-  {
-   "s": "{n} DEC {n} · KITTY HAWK, N.C.",
-   "copy": "V2.stamp1903.line",
-   "drawn": false
-  },
-  {
-   "s": "first powered flight · {n} am · {n} mph wind",
-   "copy": "V2.stamp1903.sub",
-   "drawn": false
-  },
-  {
-   "s": "ACTUAL: {n} YEARS · {n} SECONDS · {n} FEET",
-   "copy": "V2.correction.actual",
-   "drawn": false
-  },
-  {
-   "s": "AI CAPABILITY JUMPS · NOT ONE CALLED ON TIME",
-   "copy": "V2.corridorTitle",
-   "drawn": false
-  },
-  {
-   "s": "IMAGES",
-   "copy": "V2.milestones[0].s",
-   "drawn": false
-  },
-  {
-   "s": "GO",
-   "copy": "V2.milestones[1].s",
-   "drawn": false
-  },
-  {
-   "s": "GPT-{n}",
-   "copy": "V2.milestones[2].s",
-   "drawn": false
-  },
-  {
-   "s": "CHATGPT",
-   "copy": "V2.milestones[3].s",
-   "drawn": false
-  },
-  {
-   "s": "REASONING",
-   "copy": "V2.milestones[4].s",
-   "drawn": false
-  },
-  {
-   "s": "FLIGHT",
-   "copy": "V2.cards[0].subject",
-   "drawn": false
-  },
-  {
-   "s": "ASKED {n}",
-   "copy": "V2.cards[0].asked",
-   "drawn": false
-  },
-  {
-   "s": "CHATGPT-LEVEL TALK",
-   "copy": "V2.cards[1].subject",
-   "drawn": false
-  },
-  {
-   "s": "{n}–{n} YRS",
-   "copy": "V2.cards[1].forecast",
-   "drawn": false
-  },
-  {
-   "s": "THE WHEN",
-   "copy": "V2.cards[2].subject",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "ASKED ANY YEAR",
-   "copy": "V2.cards[2].asked",
-   "drawn": false
-  },
-  {
-   "s": "?? YRS",
-   "copy": "V2.cards[2].forecast",
-   "drawn": false
-  },
-  {
-   "s": "BEATS GO CHAMPION",
-   "copy": "V2.cards[3].subject",
-   "drawn": false
-  },
-  {
-   "s": "ASKED AGAIN",
-   "copy": "V2.cards[4].asked",
-   "drawn": false
-  },
-  {
-   "s": "SOON",
-   "copy": "V2.cards[4].forecast",
-   "drawn": false
-  },
-  {
-   "s": "LATER",
-   "copy": "V2.cards[4].actual",
-   "drawn": false
-  },
-  {
-   "s": "NEVER",
-   "copy": "V2.cards[5].forecast",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "SOONER",
-   "copy": "V2.cards[5].actual",
-   "drawn": false
-  },
-  {
-   "s": "FORECAST",
-   "copy": "V2.card.head",
-   "drawn": false
-  },
-  {
-   "s": "actual",
-   "copy": "V2.card.actual",
-   "drawn": false
-  },
-  {
-   "s": "WHEN: ???",
-   "copy": "V2.whenChip",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "IF PHYSICS ALLOWS IT · CALLED IN ADVANCE",
-   "copy": "V2.printsTitle",
-   "drawn": false
-  },
-  {
-   "s": "CALLED IN ADVANCE",
-   "copy": "V2.printStamp[0]",
-   "drawn": false
-  },
-  {
-   "s": "AND BUILT",
-   "copy": "V2.printStamp[1]",
-   "drawn": false
-  },
-  {
-   "s": "WRIGHT FLYER · {n} · {n}",
-   "copy": "V2.blueprints.flight.sub",
-   "drawn": false
-  },
-  {
-   "s": "{n} FT {n} IN",
-   "copy": "V2.blueprints.flight.span",
-   "drawn": false
-  },
-  {
-   "s": "TOP",
-   "copy": "V2.blueprints.flight.top",
-   "drawn": false
-  },
-  {
-   "s": "FRONT",
-   "copy": "V2.blueprints.flight.front",
-   "drawn": false
-  },
-  {
-   "s": "{n} HP · {n} PROPS · {n} LB",
-   "copy": "V2.blueprints.flight.specs",
-   "drawn": false
-  },
-  {
-   "s": "NUCLEAR ENERGY",
-   "copy": "V2.blueprints.nuclear.title",
-   "drawn": false
-  },
-  {
-   "s": "CHAIN REACTION · {n}–{n}",
-   "copy": "V2.blueprints.nuclear.sub",
-   "drawn": false
-  },
-  {
-   "s": "n",
-   "copy": "V2.blueprints.nuclear.neutron",
-   "drawn": false
-  },
-  {
-   "s": "U-{n}",
-   "copy": "V2.blueprints.nuclear.fuel",
-   "drawn": false
-  },
-  {
-   "s": "E = mc²",
-   "copy": "V2.blueprints.nuclear.formula",
-   "drawn": false
-  },
-  {
-   "s": "CONTROL RODS",
-   "copy": "V2.blueprints.nuclear.rods",
-   "drawn": false
-  },
-  {
-   "s": "GRAPHITE PILE · SECTION A–A",
-   "copy": "V2.blueprints.nuclear.pile",
-   "drawn": false
-  },
-  {
-   "s": "CREWED MOON ROCKET",
-   "copy": "V2.blueprints.moon.title",
-   "drawn": false
-  },
-  {
-   "s": "THREE STAGES · {n} FT · {n}",
-   "copy": "V2.blueprints.moon.sub",
-   "drawn": false
-  },
-  {
-   "s": "S-IC",
-   "copy": "V2.blueprints.moon.stages[0]",
-   "drawn": false
-  },
-  {
-   "s": "S-II",
-   "copy": "V2.blueprints.moon.stages[1]",
-   "drawn": false
-  },
-  {
-   "s": "S-IVB",
-   "copy": "V2.blueprints.moon.stages[2]",
-   "drawn": false
-  },
-  {
-   "s": "LM · SM",
-   "copy": "V2.blueprints.moon.stages[3]",
-   "drawn": false
-  },
-  {
-   "s": "{n} FT",
-   "copy": "V2.blueprints.moon.length",
-   "drawn": false
-  },
-  {
-   "s": "EARTH",
-   "copy": "V2.blueprints.moon.earth",
-   "drawn": false
-  },
-  {
-   "s": "MOON",
-   "copy": "V2.blueprints.moon.moon",
-   "drawn": false
-  },
-  {
-   "s": "THINKING MATTER",
-   "copy": "V2.blueprints.brain.title",
-   "drawn": false
-  },
-  {
-   "s": "HOMO SAPIENS · CORTEX · LATERAL VIEW",
-   "copy": "V2.blueprints.brain.sub",
-   "drawn": false
-  },
-  {
-   "s": "≈ {n} CM",
-   "copy": "V2.blueprints.brain.length",
-   "drawn": false
-  },
-  {
-   "s": "{n} BILLION NEURONS · ≈ {n} W",
-   "copy": "V2.blueprints.brain.specs",
-   "drawn": false
-  },
-  {
-   "s": "EXISTENCE PROOF",
-   "copy": "V2.proof.label",
-   "drawn": false
-  },
-  {
-   "s": "{n} KG · thinking matter is possible",
-   "copy": "V2.proof.sub",
-   "drawn": false
-  },
-  {
-   "s": "RACKS ONLINE",
-   "copy": "V2.racks.label",
-   "drawn": false
-  },
-  {
-   "s": "SOMEBODY BUILDS IT",
-   "copy": "V2.buildChip",
-   "drawn": false,
-   "lyric": true
   }
  ],
- "letters": []
+ "letters": [
+  {
+   "run": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+   "section": "intro",
+   "t": -1
+  },
+  {
+   "run": "FROMWILBUR",
+   "section": "v2",
+   "t": -1
+  },
+  {
+   "run": "TOORVILLE",
+   "section": "v2",
+   "t": -1
+  },
+  {
+   "run": "HARDCALC",
+   "section": "intro",
+   "t": 7
+  },
+  {
+   "run": "HARDCALN",
+   "section": "v1",
+   "t": 22
+  },
+  {
+   "run": "EASYQ",
+   "section": "v1",
+   "t": 24
+  },
+  {
+   "run": "HARDR",
+   "section": "v1",
+   "t": 30
+  },
+  {
+   "run": "PQ",
+   "section": "pre1",
+   "t": 36
+  }
+ ]
 }

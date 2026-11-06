@@ -1,65 +1,5252 @@
 {
  "song": "lead-into-gold",
  "video": "gold-3d",
- "scanned": [],
- "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
  "strings": [
   {
+   "s": "{n}–{n} IN {n}",
+   "copy": "SHARED.rocket.claim",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "rocket",
+     "t": 163
+    }
+   ],
+   "fit": {
+    "w": 760,
+    "h": 145,
+    "maxSize": 135.71428571428572,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.31,
+    "chars": 6
+   }
+  },
+  {
+   "s": "the engineer’s number",
+   "copy": "D_ROCKET.left.claimBy",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "rocket",
+     "t": 163
+    }
+   ],
+   "fit": {
+    "w": 760,
+    "h": 70,
+    "maxSize": 57.142857142857146,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.4,
+    "chars": 9
+   }
+  },
+  {
+   "s": "No. {n} · LEAD INTO GOLD",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ]
+  },
+  {
    "s": "THE GOLDEN VVORKE",
-   "copy": "A_BOOK.runningHead[0]",
-   "drawn": false
+   "copy": "SHARED.book.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 60,
+    "maxSize": 48.57142857142858,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.97,
+    "chars": 15
+   }
+  },
+  {
+   "s": "Or, how Lead is turned into Gold: with Plates, & Movable Figures",
+   "copy": "SHARED.book.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 845,
+    "h": 255,
+    "maxSize": 65.37142857142858,
+    "minSize": 14.08,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "Printed for the Alchemists of this Towne · {n}",
+   "copy": "SHARED.book.imprint",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1021,
+    "h": 66,
+    "maxSize": 45.25714285714286,
+    "minSize": 14.08
+   }
+  },
+  {
+   "s": "OF THE NEW ALCHEMISTS, WHO MAKE NOT GOLD BUT MINDS",
+   "copy": "SHARED.book.chapter2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1680,
+    "h": 400,
+    "maxSize": 108.33333333333334,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "BY THE KING",
+   "copy": "SHARED.decree.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 370,
+    "h": 66,
+    "maxSize": 52.800000000000004,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 7.97,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Whosoever turneth Lead into Gold shall have a Fortune.",
+   "copy": "SHARED.decree.prize",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 60,
+    "h": 52,
+    "maxSize": 42.85714285714286,
+    "minSize": 16,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "Whosoever trieth & faileth shall hang, and his whole Towne with him.",
+   "copy": "SHARED.decree.rule",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1185,
+    "h": 443,
+    "maxSize": 132.85714285714286,
+    "minSize": 24,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "☞ The King’s rule: if one fails, the whole town dies.",
+   "copy": "SHARED.decree.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1056,
+    "h": 185,
+    "maxSize": 70.4,
+    "minSize": 12.32,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "HOW GOLD IT LOOKS",
+   "copy": "SHARED.dial.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "GREY",
+   "copy": "SHARED.dial.stops[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 214,
+    "h": 64,
+    "maxSize": 30.548571428571424,
+    "minSize": 2.7,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 3.11,
+    "chars": 3
+   }
+  },
+  {
+   "s": "BRASSY",
+   "copy": "SHARED.dial.stops[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 214,
+    "h": 64,
+    "maxSize": 30.548571428571424,
+    "minSize": 2.7,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.47,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "A YELLOW SHEEN",
+   "copy": "SHARED.dial.stops[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 214,
+    "h": 64,
+    "maxSize": 30.548571428571424,
+    "minSize": 2.7,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "CLOSE!",
+   "copy": "SHARED.dial.stops[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 214,
+    "h": 64,
+    "maxSize": 30.548571428571424,
+    "minSize": 2.7,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 4.08,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "SO CLOSE",
+   "copy": "SHARED.dial.stops[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 214,
+    "h": 64,
+    "maxSize": 30.548571428571424,
+    "minSize": 2.7,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.49,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "THIS DIAL MEASURES COLOUR, NOT GOLD.",
+   "copy": "SHARED.dial.back",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 903,
+    "h": 403,
+    "maxSize": 124,
+    "minSize": 24,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "PROTONS",
+   "copy": "SHARED.protons.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 521,
+    "h": 80,
+    "maxSize": 50.400000000000006,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.86,
+    "chars": 7
+   }
+  },
+  {
+   "s": "LEAD {n} · GOLD {n}",
+   "copy": "SHARED.protons.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 860,
+    "h": 124,
+    "maxSize": 84,
+    "minSize": 20,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.12,
+    "chars": 8
+   }
+  },
+  {
+   "s": "☞ The colour changes. The atom doesn’t.",
+   "copy": "SHARED.protons.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 590,
+    "h": 132,
+    "maxSize": 62.85714285714286,
+    "minSize": 12.32,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "☞ Lead has {n} protons, gold {n}. No fire can change that. An atom smasher can.",
+   "copy": "SHARED.protons.fact",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 881,
+    "h": 302,
+    "maxSize": 74.4,
+    "minSize": 11.760000000000002,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "his sister",
+   "copy": "SHARED.town.sister",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 264,
+    "h": 49,
+    "maxSize": 52.800000000000004,
+    "minSize": 12.32,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "the neighbours",
+   "copy": "SHARED.town.neighbours",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 387,
+    "h": 49,
+    "maxSize": 52.800000000000004,
+    "minSize": 12.32,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "☞ Today the town is everyone.",
+   "copy": "SHARED.town.everyone",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1569,
+    "h": 200,
+    "maxSize": 88.57142857142858,
+    "minSize": 14.000000000000002,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "ROCKET FOUR",
+   "copy": "SHARED.rocket.name",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 410,
+    "h": 84,
+    "maxSize": 69.00000000000001,
+    "minSize": 16.8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.18,
+    "chars": 9
+   }
+  },
+  {
+   "s": "HOW OFTEN ROCKETS BLOW UP",
+   "copy": "SHARED.rocket.tableHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1760,
+    "h": 110,
+    "maxSize": 74.28571428571429,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 19.67,
+    "chars": 20
+   }
+  },
+  {
+   "s": "A brand-new rocket",
+   "copy": "SHARED.rocket.rows[0].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 760,
+    "h": 95,
+    "maxSize": 65.71428571428572,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.26,
+    "chars": 8
+   }
+  },
+  {
+   "s": "about {n} in {n}",
+   "copy": "SHARED.rocket.rows[0].n",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 770,
+    "h": 130,
+    "maxSize": 88.57142857142858,
+    "minSize": 16,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "A proven rocket",
+   "copy": "SHARED.rocket.rows[1].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 760,
+    "h": 95,
+    "maxSize": 65.71428571428572,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.57,
+    "chars": 7
+   }
+  },
+  {
+   "s": "{n} to {n} in {n}",
+   "copy": "SHARED.rocket.rows[1].n",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 770,
+    "h": 130,
+    "maxSize": 88.57142857142858,
+    "minSize": 16,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "A rocket that carries people",
+   "copy": "SHARED.rocket.rows[2].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 760,
+    "h": 95,
+    "maxSize": 65.71428571428572,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.36,
+    "chars": 11
+   }
+  },
+  {
+   "s": "☞ One of those experts actually thinks it’s more than half.",
+   "copy": "SHARED.rocket.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 831,
+    "h": 260,
+    "maxSize": 71.42857142857143,
+    "minSize": 14.000000000000002,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "COST: MORE THAN ALL THE GOLD IT WILL EVER MAKE",
+   "copy": "SHARED.closing.smasherCost",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1579,
+    "h": 160,
+    "maxSize": 79.20000000000002,
+    "minSize": 11.760000000000002,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "ERRATA. For “so close” read “never close.”",
+   "copy": "SHARED.closing.errata",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1474,
+    "h": 253,
+    "maxSize": 132,
+    "minSize": 17.6,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "LEAD CAN TURN TO GOLD. THE ALCHEMISTS WERE NEVER CLOSE.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1478,
+    "h": 386,
+    "maxSize": 95.66666666666666,
+    "minSize": 15.12,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "NEITHER ARE THE AI MAKERS.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1478,
+    "h": 218,
+    "maxSize": 100.33333333333333,
+    "minSize": 15.12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "continued in No. {n} · I DON’T WANT TO BE ALARMIST",
+   "copy": "SHARED.endCard.next",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1478,
+    "h": 109,
+    "maxSize": 60.00000000000001,
+    "minSize": 15.12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 22.87,
+    "chars": 23
+   }
+  },
+  {
+   "s": "LEAD INTO GOLD · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1478,
+    "h": 118,
+    "maxSize": 77.00000000000001,
+    "minSize": 15.12,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1478,
+    "h": 134,
+    "maxSize": 46.66666666666667,
+    "minSize": 15.12,
+    "maxLines": 2
+   }
   },
   {
    "s": "OF THE KING, AND THE TOWNE",
    "copy": "A_BOOK.runningHead[1]",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1056,
+    "h": 62,
+    "maxSize": 42.74285714285715,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 21.06,
+    "chars": 21
+   }
   },
   {
-   "s": "OF THE NEW ALCHEMISTS",
-   "copy": "A_BOOK.runningHead2[1]",
-   "drawn": false
+   "s": "THE TOWNE",
+   "copy": "A_TOWN.banner",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 636,
+    "h": 96,
+    "maxSize": 78.44571428571429,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 7.98,
+    "chars": 8
+   }
+  },
+  {
+   "s": "PLATE III",
+   "copy": "A_TOWN.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 317,
+    "h": 53,
+    "maxSize": 42.74285714285715,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 5.97,
+    "chars": 6
+   }
+  },
+  {
+   "s": "THE KEY",
+   "copy": "A_TOWN.keyHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 352,
+    "h": 53,
+    "maxSize": 47.77142857142857,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 5.5,
+    "chars": 6
+   }
   },
   {
    "s": "A FORTUNE",
    "copy": "A_INTRO.kingScroll",
-   "drawn": false,
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 378,
+    "h": 97,
+    "maxSize": 77.94285714285715,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 6.52,
+    "chars": 7
+   },
    "lyric": true
   },
   {
    "s": "LEAD",
    "copy": "A_INTRO.plinthL",
-   "drawn": false,
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 106,
+    "h": 44,
+    "maxSize": 37.714285714285715,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.43,
+    "chars": 3
+   },
    "lyric": true
   },
   {
    "s": "GOLD",
    "copy": "A_INTRO.plinthR",
-   "drawn": false,
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 299,
+    "h": 91,
+    "maxSize": 85.42857142857144,
+    "minSize": 20.8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.6,
+    "chars": 4
+   },
    "lyric": true
   },
   {
    "s": "MAKE HASTE SLOWLY",
    "copy": "A_INTRO.motto",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 50,
+    "maxSize": 31.200000000000003,
+    "minSize": 13.44
+   },
+   "room": {
+    "em": 14.07,
+    "chars": 14
+   }
   },
   {
    "s": "OF THE KINGS PROMISE",
    "copy": "A_INTRO.textHead",
-   "drawn": false
-  },
-  {
-   "s": "T",
-   "copy": "A_INTRO.textCap",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1496,
+    "h": 97,
+    "maxSize": 72.91428571428571,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 15.55,
+    "chars": 16
+   }
   },
   {
    "s": "here was once a King, who promised a great Fortune to whosoever could turn Lead into Gold. But the King was wary of Frauds, & of such as waste his time: and so he set down this Rule, that whosoever tried & failed should hang, & his whole Towne with him. He was that sort of King.",
    "copy": "A_INTRO.textBody",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1496,
+    "h": 1109,
+    "maxSize": 62.85714285714286,
+    "minSize": 18.857142857142858
+   }
   },
   {
    "s": "The Decree followeth, as it was set upon the Towne Gate.",
    "copy": "A_INTRO.textTail",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1496,
+    "h": 141,
+    "maxSize": 57.828571428571436,
+    "minSize": 14.08,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 23.65,
+    "chars": 24
+   }
+  },
+  {
+   "s": "PLATE II",
+   "copy": "A_INTRO.gatePlate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 256,
+    "h": 115,
+    "maxSize": 98.27999999999997,
+    "minSize": 6,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "GOD SAVE THE KING",
+   "copy": "A_INTRO.decreeFoot",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 975,
+    "h": 83,
+    "maxSize": 64.28571428571429,
+    "minSize": 24
+   },
+   "room": {
+    "em": 13.99,
+    "chars": 14
+   }
+  },
+  {
+   "s": "The Brother at his Furnace.",
+   "copy": "A_V1.caption",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "CALAMINE",
+   "copy": "A_V1.jars.calamine",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 122,
+    "h": 62,
+    "maxSize": 37.714285714285715,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.01,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "SULPHUR",
+   "copy": "A_V1.jars.sulphur",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 122,
+    "h": 62,
+    "maxSize": 37.714285714285715,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.45,
+    "chars": 5
+   }
+  },
+  {
+   "s": "AGED URINE",
+   "copy": "A_V1.jars.urine",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 106,
+    "h": 62,
+    "maxSize": 37.714285714285715,
+    "minSize": 14.08,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "to whosoever turneth Lead into Gold",
+   "copy": "A_V1.wallDecree.small",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 370,
+    "h": 88,
+    "maxSize": 37.714285714285715,
+    "minSize": 14.08,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "THIS DIAL MEASURES MANNERS, NOT MINDS.",
+   "copy": "GD_CRUCIBLE.safeBack",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 903,
+    "h": 403,
+    "maxSize": 124,
+    "minSize": 24,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "the heart of an atom of lead",
+   "copy": "GD_CRUCIBLE.nucleus",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 820,
+    "h": 80,
+    "maxSize": 60,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.59,
+    "chars": 12
+   }
+  },
+  {
+   "s": "☞ Today: “If we don’t build it, someone worse will.”",
+   "copy": "CH1.noteRivals",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 810,
+    "h": 255,
+    "maxSize": 98.05714285714286,
+    "minSize": 12.32,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "WHAT THE GOLD WOULD BUY",
+   "copy": "CH1.dreamMotto",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 480,
+    "h": 100,
+    "maxSize": 57.142857142857146,
+    "minSize": 12.8,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 17.83,
+    "chars": 18
+   }
+  },
+  {
+   "s": "Bread on every table, a physician at every bed: the Dream is fair, and fairly meant.",
+   "copy": "CH1.dreamVerse",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1549,
+    "h": 229,
+    "maxSize": 62.85714285714286,
+    "minSize": 15.84,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "☞ Today: “AI will cure every disease.”",
+   "copy": "CH1.noteDream",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1529,
+    "h": 229,
+    "maxSize": 100.57142857142858,
+    "minSize": 12.32,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "CAP. IIII. HOW HE MADE READY.",
+   "copy": "CH1.packChapter",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 144,
+    "h": 74,
+    "maxSize": 106.2857142857143,
+    "minSize": 19.2,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 20.04,
+    "chars": 20
+   }
+  },
+  {
+   "s": "PLATE XVIII",
+   "copy": "CH1.packPlate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1584,
+    "h": 79,
+    "maxSize": 51.333333333333336,
+    "minSize": 15.84
+   },
+   "room": {
+    "em": 7.61,
+    "chars": 8
+   }
+  },
+  {
+   "s": "THE ROADES TO THE KINGS CITIE",
+   "copy": "CH2.mapTitle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 792,
+    "h": 88,
+    "maxSize": 62.85714285714286,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 20.04,
+    "chars": 20
+   }
+  },
+  {
+   "s": "with the Townes that sent an Alchemist",
+   "copy": "CH2.mapSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 792,
+    "h": 66,
+    "maxSize": 42.74285714285715,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 16.89,
+    "chars": 17
+   }
+  },
+  {
+   "s": "THE KINGS CITIE",
+   "copy": "CH2.capital",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 598,
+    "h": 62,
+    "maxSize": 50.28571428571429,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 11.14,
+    "chars": 11
+   }
+  },
+  {
+   "s": "our Towne",
+   "copy": "CH2.home",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 458,
+    "h": 66,
+    "maxSize": 57.828571428571436,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 4.5,
+    "chars": 5
+   }
+  },
+  {
+   "s": "A Scale of Leagues",
+   "copy": "CH2.scale",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 422,
+    "h": 53,
+    "maxSize": 37.714285714285715,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.94,
+    "chars": 8
+   }
+  },
+  {
+   "s": "☞ Every town sends one. Every one says the same.",
+   "copy": "CH2.noteRoads",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 899,
+    "h": 176,
+    "maxSize": 82.97142857142859,
+    "minSize": 12.32,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "his Dreame",
+   "copy": "CH2.vision",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 416,
+    "h": 88,
+    "maxSize": 68.57142857142857,
+    "minSize": 12.8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.75,
+    "chars": 5
+   }
+  },
+  {
+   "s": "CAP. VII. OF THE TOWNE.",
+   "copy": "DEATH2.chapter",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1613,
+    "h": 96,
+    "maxSize": 68.57142857142857,
+    "minSize": 15.36,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.56,
+    "chars": 16
+   }
+  },
+  {
+   "s": "And when the Alchemist failed before the King, the King did as he had sworn: and not the Alchemist alone, but his whole Towne went down with him; who had not gone, nor chosen it.",
+   "copy": "DEATH2.text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1382,
+    "h": 307,
+    "maxSize": 57.6,
+    "minSize": 15.36
+   }
+  },
+  {
+   "s": "☞ The King’s rule: one fails, the whole town dies.",
+   "copy": "DEATH2.noteTown",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1548,
+    "h": 154,
+    "maxSize": 82.28571428571428,
+    "minSize": 13.440000000000001,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "☞ Hope moved the dial. Nothing moved the {n}.",
+   "copy": "DEATH2.noteHope",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1538,
+    "h": 154,
+    "maxSize": 90.51428571428572,
+    "minSize": 13.440000000000001,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "THE DAUNCE OF DEATH",
+   "copy": "DEATH1.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1709,
+    "h": 120,
+    "maxSize": 104,
+    "minSize": 17.28
+   },
+   "room": {
+    "em": 13.9,
+    "chars": 14
+   }
+  },
+  {
+   "s": "PLATE XIX",
+   "copy": "DEATH1.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1709,
+    "h": 67,
+    "maxSize": 49.37142857142858,
+    "minSize": 17.28
+   },
+   "room": {
+    "em": 4.8,
+    "chars": 5
+   }
+  },
+  {
+   "s": "TO THE KING'S PRIZE",
+   "copy": "DEATH1.sign",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "death2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 379,
+    "h": 66,
+    "maxSize": 57.6,
+    "minSize": 15.36,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.33,
+    "chars": 12
+   }
+  },
+  {
+   "s": "CAP. V. OF THE RACE.",
+   "copy": "DEATH1.chapter",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1613,
+    "h": 96,
+    "maxSize": 68.57142857142857,
+    "minSize": 15.36,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.23,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Then the young Alchemist made ready to go up to the King. But his Sister said: Thou knowest not how it is done, nor does any Alchemist in all the land. Run who will, there is but one Winner of this Race.",
+   "copy": "DEATH1.text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1382,
+    "h": 206,
+    "maxSize": 57.6,
+    "minSize": 15.36
+   }
+  },
+  {
+   "s": "RECIPES FOR GOLD",
+   "copy": "DEATH1.bookTitle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 128,
+    "maxSize": 57.142857142857146,
+    "minSize": 12.8,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "his own hand",
+   "copy": "DEATH1.bookOwner",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "death1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 48,
+    "maxSize": 34.285714285714285,
+    "minSize": 12.8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.82,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Recipes for Gold",
+   "copy": "DEATH1.bookTitleHand",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "death1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 634,
+    "h": 106,
+    "maxSize": 98.74285714285716,
+    "minSize": 13.440000000000001
+   }
+  },
+  {
+   "s": "hope",
+   "copy": "DEATH1.bookHope",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "death1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 288,
+    "h": 106,
+    "maxSize": 109.71428571428574,
+    "minSize": 13.440000000000001
+   },
+   "lyric": true
+  },
+  {
+   "s": "☞ No recipe. Only hope.",
+   "copy": "DEATH1.noteHope",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "death1",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 723,
+    "h": 144,
+    "maxSize": 82.28571428571428,
+    "minSize": 13.440000000000001,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "☞ It doesn't matter who wins the race. Whoever gets there, everyone dies.",
+   "copy": "DEATH1.noteRace",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "death1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1565,
+    "h": 221,
+    "maxSize": 68.57142857142857,
+    "minSize": 13.440000000000001,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "OF THE ALCHYMISTS",
+   "copy": "GD_V2.council.headL",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1232,
+    "h": 62,
+    "maxSize": 88,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.19,
+    "chars": 14
+   }
+  },
+  {
+   "s": "OF THE ELDERS",
+   "copy": "GD_V2.council.headR",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1232,
+    "h": 62,
+    "maxSize": 88,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.7,
+    "chars": 11
+   }
+  },
+  {
+   "s": "CHAP. IX.",
+   "copy": "GD_V2.council.textHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 370,
+    "h": 53,
+    "maxSize": 42.74285714285715,
+    "minSize": 15.84,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.66,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Then said his Sister: Goe thou before the Elders of the Towne, and beg them to stay every Alchymist from going to the King, & thy selfe also; and let the potions be lockt away, that none may try.",
+   "copy": "GD_V2.council.text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1443,
+    "h": 220,
+    "maxSize": 65.37142857142858,
+    "minSize": 14.08,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "The Alchymists of this Towne.",
+   "copy": "GD_V2.council.rowCaption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 950,
+    "h": 66,
+    "maxSize": 94.28571428571429,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.18,
+    "chars": 12
+   }
+  },
+  {
+   "s": "☞ Today: stop every AI lab, your own included.",
+   "copy": "GD_V2.council.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 646,
+    "h": 352,
+    "maxSize": 103.08571428571429,
+    "minSize": 12.32,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "The Elders of the Towne in Councell.",
+   "copy": "GD_V2.council.plateCaption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1690,
+    "h": 70,
+    "maxSize": 100.57142857142858,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.83,
+    "chars": 15
+   }
+  },
+  {
+   "s": "PLATE IX",
+   "copy": "GD_V2.council.plateNo",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 290,
+    "h": 53,
+    "maxSize": 75.42857142857143,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.69,
+    "chars": 6
+   }
+  },
+  {
+   "s": "THE POTIONS",
+   "copy": "GD_V2.council.chest",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 218,
+    "h": 122,
+    "maxSize": 173.71428571428572,
+    "minSize": 25.6,
+    "maxLines": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "PULL",
+   "copy": "GD_V2.council.pull",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 126,
+    "h": 56,
+    "maxSize": 80,
+    "minSize": 11.200000000000001,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.31,
+    "chars": 3
+   }
+  },
+  {
+   "s": "THE ACCOMPT",
+   "copy": "GD_V2.scales.headL",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1232,
+    "h": 62,
+    "maxSize": 88,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.79,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE BALLANCE",
+   "copy": "GD_V2.scales.headR",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1232,
+    "h": 62,
+    "maxSize": 88,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.29,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE COST OF STOPPING",
+   "copy": "GD_V2.scales.ledgerHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 538,
+    "h": 134,
+    "maxSize": 192.00000000000003,
+    "minSize": 25.6,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 14.34,
+    "chars": 14
+   }
+  },
+  {
+   "s": "Guards at the gates",
+   "copy": "GD_V2.scales.ledger[0].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1038,
+    "h": 75,
+    "maxSize": 106.85714285714286,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.83,
+    "chars": 8
+   }
+  },
+  {
+   "s": "{n} crowns",
+   "copy": "GD_V2.scales.ledger[0].n",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 546,
+    "h": 75,
+    "maxSize": 106.85714285714286,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.09,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Locks for the potions",
+   "copy": "GD_V2.scales.ledger[1].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1038,
+    "h": 75,
+    "maxSize": 106.85714285714286,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.37,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Idle alchemists, their wages",
+   "copy": "GD_V2.scales.ledger[2].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1038,
+    "h": 75,
+    "maxSize": 106.85714285714286,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.22,
+    "chars": 11
+   }
+  },
+  {
+   "s": "Much grumbling",
+   "copy": "GD_V2.scales.ledger[3].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1038,
+    "h": 75,
+    "maxSize": 106.85714285714286,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.79,
+    "chars": 7
+   }
+  },
+  {
+   "s": "gratis",
+   "copy": "GD_V2.scales.ledger[3].n",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 546,
+    "h": 75,
+    "maxSize": 106.85714285714286,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.44,
+    "chars": 2
+   }
+  },
+  {
+   "s": "SUMMA · {n} crowns",
+   "copy": "GD_V2.scales.ledgerSum",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1654,
+    "h": 84,
+    "maxSize": 119.42857142857143,
+    "minSize": 14.08,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "THE WHOLE TOWNE",
+   "copy": "GD_V2.scales.panTown",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 538,
+    "h": 134,
+    "maxSize": 192.00000000000003,
+    "minSize": 25.6,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Weigh the cost of stopping against the cost of being wrong.",
+   "copy": "GD_V2.scales.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1690,
+    "h": 66,
+    "maxSize": 94.28571428571429,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 23.96,
+    "chars": 24
+   }
+  },
+  {
+   "s": "OF PRINCIPLES",
+   "copy": "GD_V2.principles.headL",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1232,
+    "h": 62,
+    "maxSize": 88,
+    "minSize": 14.08,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.49,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE PRINCIPLES OF ALCHEMY",
+   "copy": "GD_V2.principles.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 816,
+    "h": 150,
+    "maxSize": 214.2857142857143,
+    "minSize": 19.2,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "which prove that it CANNOT be done:",
+   "copy": "GD_V2.principles.front",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 864,
+    "h": 120,
+    "maxSize": 171.42857142857144,
+    "minSize": 19.2,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 16.17,
+    "chars": 16
+   }
+  },
+  {
+   "s": "(The Authour hath found none.)",
+   "copy": "GD_V2.principles.frontNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 864,
+    "h": 102,
+    "maxSize": 145.71428571428572,
+    "minSize": 19.2,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.35,
+    "chars": 13
+   }
+  },
+  {
+   "s": "which prove that it CAN be done:",
+   "copy": "GD_V2.principles.back",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 864,
+    "h": 120,
+    "maxSize": 171.42857142857144,
+    "minSize": 19.2,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.94,
+    "chars": 14
+   }
+  },
+  {
+   "s": "(Nor any of these neither.)",
+   "copy": "GD_V2.principles.backNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 864,
+    "h": 102,
+    "maxSize": 145.71428571428572,
+    "minSize": 19.2,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.84,
+    "chars": 10
+   }
+  },
+  {
+   "s": "☞ Alchemy had recipes, not principles: no one knew why anything worked.",
+   "copy": "GD_V2.principles.noteRecipes",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 732,
+    "h": 317,
+    "maxSize": 90.51428571428572,
+    "minSize": 12.32,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "☞ Whoever risks the town must show how it works.",
+   "copy": "GD_V2.principles.noteBurden",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 872,
+    "h": 387,
+    "maxSize": 119.42857142857143,
+    "minSize": 12.32,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "And so he took up his Crucible, and his Hope, and went.",
+   "copy": "D_ALCH.endPage.text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1514,
+    "h": 264,
+    "maxSize": 77.94285714285715,
+    "minSize": 15.84,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "THE END OF THE FIRST CHAPTER",
+   "copy": "D_ALCH.endPage.finis",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1232,
+    "h": 79,
+    "maxSize": 51.333333333333336,
+    "minSize": 15.84,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 20.79,
+    "chars": 21
+   }
+  },
+  {
+   "s": "The second Chapter.",
+   "copy": "D_ALCH.opening.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1200,
+    "h": 70,
+    "maxSize": 51.42857142857143,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.61,
+    "chars": 9
+   }
+  },
+  {
+   "s": "CHAP. II.",
+   "copy": "D_ALCH.opening.chap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1200,
+    "h": 90,
+    "maxSize": 69.44444444444444,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.57,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Five hundred yeares later: in our owne time.",
+   "copy": "D_ALCH.opening.dateline",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1600,
+    "h": 90,
+    "maxSize": 65.71428571428572,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.32,
+    "chars": 18
+   }
+  },
+  {
+   "s": "ive hundred years after, there are Alchemists still. Their furnaces are halls full of computers, and in their glass they would grow, not Gold, but a Mind. And they speak of it just as the old Alchemists spoke of Gold.",
+   "copy": "D_ALCH.opening.body",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "PLATE XVI.",
+   "copy": "D_ALCH.lab.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 420,
+    "h": 60,
+    "maxSize": 41.66666666666667,
+    "minSize": 18
+   },
+   "room": {
+    "em": 6.96,
+    "chars": 7
+   }
+  },
+  {
+   "s": "THE LABORATORIE OF THE NEW ALCHEMISTS",
+   "copy": "D_ALCH.lab.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1180,
+    "h": 140,
+    "maxSize": 60.00000000000001,
+    "minSize": 16,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "ALL THE BOOKS",
+   "copy": "D_ALCH.lab.shelves[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 430,
+    "h": 62,
+    "maxSize": 51.42857142857143,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.13,
+    "chars": 10
+   }
+  },
+  {
+   "s": "ALL THE TALK",
+   "copy": "D_ALCH.lab.shelves[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 430,
+    "h": 62,
+    "maxSize": 51.42857142857143,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.07,
+    "chars": 9
+   }
+  },
+  {
+   "s": "A MIND",
+   "copy": "D_ALCH.lab.mind",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 210,
+    "h": 60,
+    "maxSize": 51.42857142857143,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.69,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Their furnace is a hall of computers. In the glass they grow, not Gold, but a Mind.",
+   "copy": "D_ALCH.lab.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1720,
+    "h": 170,
+    "maxSize": 65.71428571428572,
+    "minSize": 18,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Of the new Alchemists.",
+   "copy": "D_ALCH.stage.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1200,
+    "h": 70,
+    "maxSize": 51.42857142857143,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.71,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE KEYNOTE",
+   "copy": "D_ALCH.stage.keynote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 100,
+    "maxSize": 84.14285714285715,
+    "minSize": 15.200000000000001,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.54,
+    "chars": 9
+   }
+  },
+  {
+   "s": "IT WILL LOVE THE TRUTH, & SO LOVE US",
+   "copy": "D_ALCH.stage.slips[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 179,
+    "h": 234,
+    "maxSize": 68.57142857142857,
+    "minSize": 19.2,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "WE WILL DESIGN ITS EVERY WISH",
+   "copy": "D_ALCH.stage.slips[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 179,
+    "h": 234,
+    "maxSize": 68.57142857142857,
+    "minSize": 19.2,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "IT WILL JUST OBEY",
+   "copy": "D_ALCH.stage.slips[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 179,
+    "h": 234,
+    "maxSize": 68.57142857142857,
+    "minSize": 19.2,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "THE AI WILL FIX THE AI",
+   "copy": "D_ALCH.stage.slips[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 179,
+    "h": 234,
+    "maxSize": 68.57142857142857,
+    "minSize": 19.2,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "☞ Nobody knows how to put a wish inside an AI.",
+   "copy": "D_ALCH.answer.notes[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1256,
+    "h": 240,
+    "maxSize": 82.85714285714285,
+    "minSize": 14.000000000000002,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "☞ An AI smart enough to do it would be too dangerous to trust.",
+   "copy": "D_ALCH.answer.notes[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1620,
+    "h": 250,
+    "maxSize": 80.00000000000001,
+    "minSize": 14.000000000000002,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "EMBLEMA.",
+   "copy": "D_ALCH.answer.emblem",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1200,
+    "h": 80,
+    "maxSize": 50,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.46,
+    "chars": 6
+   }
+  },
+  {
+   "s": "THE AI SHALL FIX THE AI",
+   "copy": "D_ALCH.answer.motto",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1840,
+    "h": 170,
+    "maxSize": 108.33333333333334,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.91,
+    "chars": 15
+   }
+  },
+  {
+   "s": "A BLUEPRINT",
+   "copy": "D_ALCH.wishes.blueprint",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1600,
+    "h": 150,
+    "maxSize": 118.05555555555556,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.94,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Every part drawn, measured, and tested before it is built.",
+   "copy": "D_ALCH.wishes.blueprintSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1700,
+    "h": 100,
+    "maxSize": 62.85714285714286,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 23.65,
+    "chars": 24
+   }
+  },
+  {
+   "s": "{n} ft",
+   "copy": "D_ALCH.wishes.dims[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 200,
+    "h": 64,
+    "maxSize": 51.42857142857143,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.98,
+    "chars": 2
+   }
+  },
+  {
+   "s": "SCALE OF FEET",
+   "copy": "D_ALCH.wishes.scale",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 360,
+    "h": 50,
+    "maxSize": 31.42857142857143,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.52,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE WISHING WELL",
+   "copy": "D_ALCH.wishes.well",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1600,
+    "h": 150,
+    "maxSize": 111.11111111111111,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.77,
+    "chars": 12
+   }
+  },
+  {
+   "s": "WISHES",
+   "copy": "D_ALCH.wishes.plaque",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 416,
+    "h": 93,
+    "maxSize": 114.28571428571429,
+    "minSize": 25.6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.77,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "Of Rocket Four.",
+   "copy": "D_ROCKET.left.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1200,
+    "h": 70,
+    "maxSize": 51.42857142857143,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.73,
+    "chars": 7
+   }
+  },
+  {
+   "s": "A mother, and an engineer herself.",
+   "copy": "D_ROCKET.left.mother",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 920,
+    "h": 90,
+    "maxSize": 54.28571428571429,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.53,
+    "chars": 15
+   }
+  },
+  {
+   "s": "HER QUESTIONS",
+   "copy": "D_ROCKET.left.questionsHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1610,
+    "h": 143,
+    "maxSize": 111.71428571428572,
+    "minSize": 36.800000000000004,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.62,
+    "chars": 10
+   }
+  },
+  {
+   "s": "PULL TO LAUNCH",
+   "copy": "D_ROCKET.right.pull",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 308,
+    "h": 63,
+    "maxSize": 36,
+    "minSize": 11.200000000000001,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.1,
+    "chars": 11
+   }
+  },
+  {
+   "s": "A DIALOGVE",
+   "copy": "E_FINAL.pre.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1408,
+    "h": 176,
+    "maxSize": 122.22222222222223,
+    "minSize": 15.84
+   },
+   "room": {
+    "em": 7.72,
+    "chars": 8
+   }
+  },
+  {
+   "s": "betweene the Brother, who would goe to the King, and his Sister, who would stay him.",
+   "copy": "E_FINAL.pre.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1320,
+    "h": 282,
+    "maxSize": 77.94285714285715,
+    "minSize": 15.84,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "The Speakers.",
+   "copy": "E_FINAL.pre.tail",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1320,
+    "h": 88,
+    "maxSize": 51.333333333333336,
+    "minSize": 15.84
+   }
+  },
+  {
+   "s": "THE BROTHER, in red.",
+   "copy": "E_FINAL.pre.who[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1320,
+    "h": 88,
+    "maxSize": 62.85714285714286,
+    "minSize": 15.84
+   },
+   "room": {
+    "em": 10.36,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE SISTER, in black.",
+   "copy": "E_FINAL.pre.who[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1320,
+    "h": 88,
+    "maxSize": 62.85714285714286,
+    "minSize": 15.84
+   },
+   "room": {
+    "em": 9.85,
+    "chars": 10
+   }
+  },
+  {
+   "s": "The Argument. He will goe, for if he goe not, a worse man will; and the Gold would feed the hungry & cure every ill. She answereth that none knoweth how it is done, and that in such a race there is no winner but Death.",
+   "copy": "E_FINAL.pre.argument",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1496,
+    "h": 792,
+    "maxSize": 77.94285714285715,
+    "minSize": 15.84,
+    "maxLines": 8
+   }
+  },
+  {
+   "s": "THE BROTHER.",
+   "copy": "E_FINAL.headL",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1288,
+    "h": 69,
+    "maxSize": 51.11111111111112,
+    "minSize": 16.56,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.31,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE SISTER.",
+   "copy": "E_FINAL.headR",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1288,
+    "h": 69,
+    "maxSize": 51.11111111111112,
+    "minSize": 16.56,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.64,
+    "chars": 9
+   }
+  },
+  {
+   "s": "IF I GO",
+   "copy": "E_FINAL.cloud",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 423,
+    "h": 76,
+    "maxSize": 59.142857142857146,
+    "minSize": 10.799999999999999,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.76,
+    "chars": 5
+   }
+  },
+  {
+   "s": "TO THE KING",
+   "copy": "E_FINAL.road",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 294,
+    "h": 69,
+    "maxSize": 39.42857142857143,
+    "minSize": 14.72
+   },
+   "room": {
+    "em": 8.25,
+    "chars": 8
+   }
+  },
+  {
+   "s": "THE WINNER",
+   "copy": "E_FINAL.post",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 405,
+    "h": 101,
+    "maxSize": 72.28571428571429,
+    "minSize": 14.72,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.31,
+    "chars": 8
+   }
+  },
+  {
+   "s": "THE KING’S PRIZE",
+   "copy": "E_FINAL.prize",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 180,
+    "h": 68,
+    "maxSize": 28.914285714285715,
+    "minSize": 9.200000000000001,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "His reasons: if I don’t go, someone worse will; and the gold would feed and heal us all.",
+   "copy": "E_FINAL.capL",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1730,
+    "h": 147,
+    "maxSize": 59.142857142857146,
+    "minSize": 16.56,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Her answer: whoever wins the race, the road ends in the grave.",
+   "copy": "E_FINAL.capR",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1730,
+    "h": 147,
+    "maxSize": 59.142857142857146,
+    "minSize": 16.56,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 26.38,
+    "chars": 26
+   }
+  },
+  {
+   "s": "☞ Whoever goes first, it is still {n}.",
+   "copy": "E_FINAL.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 653,
+    "h": 156,
+    "maxSize": 81.4857142857143,
+    "minSize": 12.88,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "OF THE TRVE TRANSMVTATION.",
+   "copy": "E_OUTRO.textHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1428,
+    "h": 101,
+    "maxSize": 74.4,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 20.58,
+    "chars": 21
+   }
+  },
+  {
+   "s": "ead may indeed be made Gold: not by any fire, nor calamine, nor sulphur, but only by breaking the very heart of the atom, in a great Ring under the ground, and at a cost far greater than the Gold is worth. The old Alchemists did not fail for want of one more trial. They were never near it.",
+   "copy": "E_OUTRO.textBody",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1428,
+    "h": 1134,
+    "maxSize": 62.400000000000006,
+    "minSize": 18
+   }
+  },
+  {
+   "s": "A FOLDING PLATE",
+   "copy": "E_OUTRO.foldBack",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1176,
+    "h": 101,
+    "maxSize": 72,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.2,
+    "chars": 12
+   }
+  },
+  {
+   "s": "Unfold it, to see how Lead is truly made Gold.",
+   "copy": "E_OUTRO.foldBackSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1176,
+    "h": 118,
+    "maxSize": 55.2,
+    "minSize": 13.44,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 18.9,
+    "chars": 19
+   }
+  },
+  {
+   "s": "PLATE XXI.",
+   "copy": "E_OUTRO.plateNo",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1512,
+    "h": 50,
+    "maxSize": 38.4,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.59,
+    "chars": 8
+   }
+  },
+  {
+   "s": "THE GREAT RING",
+   "copy": "E_OUTRO.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1546,
+    "h": 143,
+    "maxSize": 126.00000000000001,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.26,
+    "chars": 10
+   }
+  },
+  {
+   "s": "in which, in our own time, Lead is truly made Gold",
+   "copy": "E_OUTRO.titleSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1512,
+    "h": 76,
+    "maxSize": 60.00000000000001,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 20.96,
+    "chars": 21
+   }
+  },
+  {
+   "s": "Lead: {n} protons",
+   "copy": "E_OUTRO.steps[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 521,
+    "h": 109,
+    "maxSize": 48.00000000000001,
+    "minSize": 13.44,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 7.22,
+    "chars": 7
+   }
+  },
+  {
+   "s": "Two pass close. Three protons are knocked out.",
+   "copy": "E_OUTRO.steps[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 521,
+    "h": 109,
+    "maxSize": 48.00000000000001,
+    "minSize": 13.44,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Gold: {n} protons, for a moment.",
+   "copy": "E_OUTRO.steps[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 521,
+    "h": 109,
+    "maxSize": 48.00000000000001,
+    "minSize": 13.44,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "THE RING, a tunnel {n} km round, deep under the fields",
+   "copy": "E_OUTRO.ring",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1697,
+    "h": 92,
+    "maxSize": 74.4,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 23.03,
+    "chars": 23
+   }
+  },
+  {
+   "s": "a whole towne, for scale",
+   "copy": "E_OUTRO.town",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 756,
+    "h": 76,
+    "maxSize": 66.00000000000001,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.2,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE TUNNEL, CUT OPEN: great magnets, one after another",
+   "copy": "E_OUTRO.cutaway",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1882,
+    "h": 71,
+    "maxSize": 55.2,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 26.13,
+    "chars": 26
+   }
+  },
+  {
+   "s": "THE BILL",
+   "copy": "E_OUTRO.billHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2700,
+    "h": 150,
+    "maxSize": 132.85714285714286,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.13,
+    "chars": 6
+   }
+  },
+  {
+   "s": "A tunnel, {n} km round",
+   "copy": "E_OUTRO.bill[0].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1545,
+    "h": 135,
+    "maxSize": 90,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.65,
+    "chars": 9
+   }
+  },
+  {
+   "s": "{n} great magnets, each {n} m long",
+   "copy": "E_OUTRO.bill[1].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1545,
+    "h": 135,
+    "maxSize": 90,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.86,
+    "chars": 14
+   }
+  },
+  {
+   "s": "cooled colder than outer space",
+   "copy": "E_OUTRO.bill[2].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1545,
+    "h": 135,
+    "maxSize": 90,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.73,
+    "chars": 12
+   }
+  },
+  {
+   "s": "The whole machine",
+   "copy": "E_OUTRO.bill[3].what",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1545,
+    "h": 135,
+    "maxSize": 90,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.56,
+    "chars": 8
+   }
+  },
+  {
+   "s": "over {n} billion Swiss francs",
+   "copy": "E_OUTRO.bill[3].n",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 960,
+    "h": 135,
+    "maxSize": 90,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.31,
+    "chars": 10
+   }
+  },
+  {
+   "s": "THE GOLD IT MADE, {n}–{n}:",
+   "copy": "E_OUTRO.goldHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2535,
+    "h": 120,
+    "maxSize": 81.42857142857143,
+    "minSize": 24,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.05,
+    "chars": 18
+   }
+  },
+  {
+   "s": "{n} trillionths of a gram, each speck gone in a fraction of a second.",
+   "copy": "E_OUTRO.gold",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 2535,
+    "h": 180,
+    "maxSize": 94.28571428571429,
+    "minSize": 24,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 23.91,
+    "chars": 24
+   }
+  },
+  {
+   "s": "Lead, heated with calamine.",
+   "copy": "E_TRIALS.trials[0].recipe",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 918,
+    "h": 140,
+    "maxSize": 55.54285714285714,
+    "minSize": 9.719999999999999,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 11.84,
+    "chars": 12
+   }
+  },
+  {
+   "s": "Lead, boiled with sulphur and aged urine.",
+   "copy": "E_TRIALS.trials[1].recipe",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 918,
+    "h": 140,
+    "maxSize": 55.54285714285714,
+    "minSize": 9.719999999999999,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Lead, with more calamine, and more heat.",
+   "copy": "E_TRIALS.trials[2].recipe",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 918,
+    "h": 140,
+    "maxSize": 55.54285714285714,
+    "minSize": 9.719999999999999,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Lead, with mercury, salt, and a prayer.",
+   "copy": "E_TRIALS.trials[3].recipe",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 918,
+    "h": 140,
+    "maxSize": 55.54285714285714,
+    "minSize": 9.719999999999999,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 16.25,
+    "chars": 16
+   }
+  },
+  {
+   "s": "Lead, with everything at once.",
+   "copy": "E_TRIALS.trials[4].recipe",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 918,
+    "h": 140,
+    "maxSize": 55.54285714285714,
+    "minSize": 9.719999999999999,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 12.72,
+    "chars": 13
+   }
+  },
+  {
+   "s": "NOT GOLD.",
+   "copy": "E_TRIALS.verdict",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 464,
+    "h": 103,
+    "maxSize": 96.42857142857143,
+    "minSize": 8.64,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.9,
+    "chars": 7
+   }
+  },
+  {
+   "s": "THE BROTHER’S DIAL",
+   "copy": "E_DIALS.headL",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1512,
+    "h": 109,
+    "maxSize": 84,
+    "minSize": 15.12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 13.33,
+    "chars": 13
+   }
+  },
+  {
+   "s": "THE NEW ALCHEMISTS’ DIAL",
+   "copy": "E_DIALS.headR",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1512,
+    "h": 109,
+    "maxSize": 84,
+    "minSize": 15.12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 17.61,
+    "chars": 18
+   }
+  },
+  {
+   "s": "in the year {n}",
+   "copy": "E_DIALS.yearL",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1512,
+    "h": 76,
+    "maxSize": 60.00000000000001,
+    "minSize": 15.12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.54,
+    "chars": 7
+   }
+  },
+  {
+   "s": "in our own time",
+   "copy": "E_DIALS.yearR",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1512,
+    "h": 76,
+    "maxSize": 60.00000000000001,
+    "minSize": 15.12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.62,
+    "chars": 7
+   }
+  },
+  {
+   "s": "It read SO CLOSE.",
+   "copy": "E_DIALS.capL",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1512,
+    "h": 101,
+    "maxSize": 74.4,
+    "minSize": 15.12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.54,
+    "chars": 8
+   }
+  },
+  {
+   "s": "It reads SO CLOSE.",
+   "copy": "E_DIALS.capR",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1512,
+    "h": 101,
+    "maxSize": 74.4,
+    "minSize": 15.12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.94,
+    "chars": 8
+   }
+  },
+  {
+   "s": "WHAT IT WANTS",
+   "copy": "E_DIALS.insideR.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 521,
+    "h": 80,
+    "maxSize": 50.400000000000006,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.06,
+    "chars": 11
+   }
+  },
+  {
+   "s": "ERRATA.",
+   "copy": "E_END.errataHead",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1512,
+    "h": 151,
+    "maxSize": 116.66666666666667,
+    "minSize": 15.12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.62,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Faults escaped in the printing, which the Reader is desired to amend.",
+   "copy": "E_END.errataSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1428,
+    "h": 168,
+    "maxSize": 66.00000000000001,
+    "minSize": 15.12,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "FINIS.",
+   "copy": "E_END.finis",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1512,
+    "h": 160,
+    "maxSize": 128.33333333333334,
+    "minSize": 15.12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.58,
+    "chars": 5
+   }
+  },
+  {
+   "s": "PLATE II. {s}",
+   "example": "PLATE II. His Decree, set upon the Towne Gate.",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1496,
+    "h": 70,
+    "maxSize": 52.800000000000004,
+    "minSize": 14.08
+   }
+  },
+  {
+   "s": "{n} The Church",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 55,
+    "maxSize": 50.28571428571429,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 5.57,
+    "chars": 6
+   }
+  },
+  {
+   "s": "{n} The Gate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 55,
+    "maxSize": 50.28571428571429,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 4.57,
+    "chars": 5
+   }
+  },
+  {
+   "s": "{n} The Market",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 55,
+    "maxSize": 50.28571428571429,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 5.63,
+    "chars": 6
+   }
+  },
+  {
+   "s": "{n} The Brothers Worke-shop",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 55,
+    "maxSize": 50.28571428571429,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 11.72,
+    "chars": 12
+   }
+  },
+  {
+   "s": "{n} The Washing-womans Yard",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 722,
+    "h": 55,
+    "maxSize": 50.28571428571429,
+    "minSize": 14.08
+   },
+   "room": {
+    "em": 12.49,
+    "chars": 12
+   }
+  },
+  {
+   "s": "PLATE IIII. {s}",
+   "example": "PLATE IIII. The Brother at his Furnace.",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1496,
+    "h": 70,
+    "maxSize": 52.800000000000004,
+    "minSize": 14.08
+   }
+  },
+  {
+   "s": "IV.",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 144,
+    "h": 74,
+    "maxSize": 106.2857142857143,
+    "minSize": 19.2,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.18,
+    "chars": 1
+   }
+  },
+  {
+   "s": "The first Chapter.",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1056,
+    "h": 62,
+    "maxSize": 45.25714285714286,
+    "minSize": 15.84,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.56,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Gg",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 400,
+    "h": 60,
+    "maxSize": 45.714285714285715,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.29,
+    "chars": 1
+   }
+  },
+  {
+   "s": "PLATE XVII. {s}",
+   "example": "PLATE XVII. The new Alchemists proclaim their Art.",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1800,
+    "h": 80,
+    "maxSize": 57.142857142857146,
+    "minSize": 18,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "DETAIL OF A",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 360,
+    "h": 50,
+    "maxSize": 34.285714285714285,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.89,
+    "chars": 8
+   }
+  },
+  {
+   "s": "A. Each beam: oak, {n} inches square",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1340,
+    "h": 75,
+    "maxSize": 54.28571428571429,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.16,
+    "chars": 15
+   }
+  },
+  {
+   "s": "B. Each pier: stone, sunk {n} feet",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1340,
+    "h": 75,
+    "maxSize": 54.28571428571429,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.85,
+    "chars": 13
+   }
+  },
+  {
+   "s": "C. The load it bears: {n} tons, tested",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1340,
+    "h": 75,
+    "maxSize": 54.28571428571429,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "{s} ROCKET FOUR",
+   "example": "PLATE XVIII. ROCKET FOUR",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1200,
+    "h": 70,
+    "maxSize": 44.44444444444444,
+    "minSize": 18,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "OF THE TRIALS",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 756,
+    "h": 41,
+    "maxSize": 30.000000000000004,
+    "minSize": 9.719999999999999,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.62,
+    "chars": 11
+   }
+  },
+  {
+   "s": "{s} No. {n}",
+   "example": "TRIAL No. {n}",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 918,
+    "h": 108,
+    "maxSize": 78.75,
+    "minSize": 9.719999999999999,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "{s} NO. {n}",
+   "example": "TRIAL NO. {n}",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "{s}: BRASSY",
+   "example": "IT LOOKS: BRASSY",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 918,
+    "h": 76,
+    "maxSize": 54,
+    "minSize": 8.64,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "IT LOOKS: {s}",
+   "example": "IT LOOKS: A YELLOW SHEEN",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 918,
+    "h": 76,
+    "maxSize": 54,
+    "minSize": 8.64,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "{s}: CLOSE!",
+   "example": "IT LOOKS: CLOSE!",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 918,
+    "h": 76,
+    "maxSize": 54,
+    "minSize": 8.64,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE TWO DIALS",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1176,
+    "h": 63,
+    "maxSize": 46.66666666666667,
+    "minSize": 15.12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.03,
+    "chars": 11
+   }
+  },
+  {
+   "s": "HOW SAFE IT LOOKS",
+   "copy": "SHARED.dial.aiTitle",
+   "drawn": false
+  },
+  {
+   "s": "OF THE NEW ALCHEMISTS",
+   "copy": "A_BOOK.runningHead2[1]",
    "drawn": false
   },
   {
@@ -73,33 +5260,8 @@
    "drawn": false
   },
   {
-   "s": "PLATE II",
-   "copy": "A_INTRO.gatePlate",
-   "drawn": false
-  },
-  {
    "s": "His Decree, set upon the Towne Gate.",
    "copy": "A_INTRO.gateCaption",
-   "drawn": false
-  },
-  {
-   "s": "GOD SAVE THE KING",
-   "copy": "A_INTRO.decreeFoot",
-   "drawn": false
-  },
-  {
-   "s": "THE TOWNE",
-   "copy": "A_TOWN.banner",
-   "drawn": false
-  },
-  {
-   "s": "PLATE III",
-   "copy": "A_TOWN.plate",
-   "drawn": false
-  },
-  {
-   "s": "THE KEY",
-   "copy": "A_TOWN.keyHead",
    "drawn": false
   },
   {
@@ -108,34 +5270,18 @@
    "drawn": false
   },
   {
-   "s": "The Brother at his Furnace.",
-   "copy": "A_V1.caption",
+   "s": "RUDE",
+   "copy": "GD_CRUCIBLE.safeStops[0]",
    "drawn": false
   },
   {
-   "s": "CALAMINE",
-   "copy": "A_V1.jars.calamine",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "SULPHUR",
-   "copy": "A_V1.jars.sulphur",
+   "s": "POLITE",
+   "copy": "GD_CRUCIBLE.safeStops[1]",
    "drawn": false
   },
   {
-   "s": "AGED URINE",
-   "copy": "A_V1.jars.urine",
-   "drawn": false
-  },
-  {
-   "s": "to whosoever turneth Lead into Gold",
-   "copy": "A_V1.wallDecree.small",
-   "drawn": false
-  },
-  {
-   "s": "☞ Today: “If we don’t build it, someone worse will.”",
-   "copy": "CH1.noteRivals",
+   "s": "SAYS IT LOVES US",
+   "copy": "GD_CRUCIBLE.safeStops[2]",
    "drawn": false
   },
   {
@@ -164,214 +5310,8 @@
    "drawn": false
   },
   {
-   "s": "WHAT THE GOLD WOULD BUY",
-   "copy": "CH1.dreamMotto",
-   "drawn": false
-  },
-  {
-   "s": "Bread on every table, a physician at every bed: the Dream is fair, and fairly meant.",
-   "copy": "CH1.dreamVerse",
-   "drawn": false
-  },
-  {
-   "s": "☞ Today: “AI will cure every disease.”",
-   "copy": "CH1.noteDream",
-   "drawn": false
-  },
-  {
-   "s": "CAP. IIII. HOW HE MADE READY.",
-   "copy": "CH1.packChapter",
-   "drawn": false
-  },
-  {
-   "s": "PLATE XVIII",
-   "copy": "CH1.packPlate",
-   "drawn": false
-  },
-  {
-   "s": "THE ROADES TO THE KINGS CITIE",
-   "copy": "CH2.mapTitle",
-   "drawn": false
-  },
-  {
-   "s": "with the Townes that sent an Alchemist",
-   "copy": "CH2.mapSub",
-   "drawn": false
-  },
-  {
-   "s": "THE KINGS CITIE",
-   "copy": "CH2.capital",
-   "drawn": false
-  },
-  {
-   "s": "our Towne",
-   "copy": "CH2.home",
-   "drawn": false
-  },
-  {
-   "s": "A Scale of Leagues",
-   "copy": "CH2.scale",
-   "drawn": false
-  },
-  {
-   "s": "☞ Every town sends one. Every one says the same.",
-   "copy": "CH2.noteRoads",
-   "drawn": false
-  },
-  {
-   "s": "his Dreame",
-   "copy": "CH2.vision",
-   "drawn": false
-  },
-  {
-   "s": "THE DAUNCE OF DEATH",
-   "copy": "DEATH1.head",
-   "drawn": false
-  },
-  {
-   "s": "PLATE XIX",
-   "copy": "DEATH1.plate",
-   "drawn": false
-  },
-  {
-   "s": "TO THE KING'S PRIZE",
-   "copy": "DEATH1.sign",
-   "drawn": false
-  },
-  {
-   "s": "CAP. V. OF THE RACE.",
-   "copy": "DEATH1.chapter",
-   "drawn": false
-  },
-  {
-   "s": "Then the young Alchemist made ready to go up to the King. But his Sister said: Thou knowest not how it is done, nor does any Alchemist in all the land. Run who will, there is but one Winner of this Race.",
-   "copy": "DEATH1.text",
-   "drawn": false
-  },
-  {
-   "s": "RECIPES FOR GOLD",
-   "copy": "DEATH1.bookTitle",
-   "drawn": false
-  },
-  {
-   "s": "his own hand",
-   "copy": "DEATH1.bookOwner",
-   "drawn": false
-  },
-  {
-   "s": "Recipes for Gold",
-   "copy": "DEATH1.bookTitleHand",
-   "drawn": false
-  },
-  {
-   "s": "hope",
-   "copy": "DEATH1.bookHope",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "☞ No recipe. Only hope.",
-   "copy": "DEATH1.noteHope",
-   "drawn": false
-  },
-  {
-   "s": "☞ It doesn't matter who wins the race. Whoever gets there, everyone dies.",
-   "copy": "DEATH1.noteRace",
-   "drawn": false
-  },
-  {
-   "s": "CAP. VII. OF THE TOWNE.",
-   "copy": "DEATH2.chapter",
-   "drawn": false
-  },
-  {
-   "s": "And when the Alchemist failed before the King, the King did as he had sworn: and not the Alchemist alone, but his whole Towne went down with him; who had not gone, nor chosen it.",
-   "copy": "DEATH2.text",
-   "drawn": false
-  },
-  {
-   "s": "☞ The King’s rule: one fails, the whole town dies.",
-   "copy": "DEATH2.noteTown",
-   "drawn": false
-  },
-  {
-   "s": "☞ Hope moved the dial. Nothing moved the {n}.",
-   "copy": "DEATH2.noteHope",
-   "drawn": false
-  },
-  {
-   "s": "And so he took up his Crucible, and his Hope, and went.",
-   "copy": "D_ALCH.endPage.text",
-   "drawn": false
-  },
-  {
-   "s": "THE END OF THE FIRST CHAPTER",
-   "copy": "D_ALCH.endPage.finis",
-   "drawn": false
-  },
-  {
-   "s": "The second Chapter.",
-   "copy": "D_ALCH.opening.head",
-   "drawn": false
-  },
-  {
-   "s": "CHAP. II.",
-   "copy": "D_ALCH.opening.chap",
-   "drawn": false
-  },
-  {
-   "s": "Five hundred yeares later: in our owne time.",
-   "copy": "D_ALCH.opening.dateline",
-   "drawn": false
-  },
-  {
-   "s": "ive hundred years after, there are Alchemists still. Their furnaces are halls full of computers, and in their glass they would grow, not Gold, but a Mind. And they speak of it just as the old Alchemists spoke of Gold.",
-   "copy": "D_ALCH.opening.body",
-   "drawn": false
-  },
-  {
-   "s": "F",
-   "copy": "D_ALCH.opening.initial",
-   "drawn": false
-  },
-  {
-   "s": "PLATE XVI.",
-   "copy": "D_ALCH.lab.plate",
-   "drawn": false
-  },
-  {
-   "s": "THE LABORATORIE OF THE NEW ALCHEMISTS",
-   "copy": "D_ALCH.lab.title",
-   "drawn": false
-  },
-  {
-   "s": "ALL THE BOOKS",
-   "copy": "D_ALCH.lab.shelves[0]",
-   "drawn": false
-  },
-  {
-   "s": "ALL THE TALK",
-   "copy": "D_ALCH.lab.shelves[1]",
-   "drawn": false
-  },
-  {
    "s": "POWER",
    "copy": "D_ALCH.lab.shelves[2]",
-   "drawn": false
-  },
-  {
-   "s": "A MIND",
-   "copy": "D_ALCH.lab.mind",
-   "drawn": false
-  },
-  {
-   "s": "Their furnace is a hall of computers. In the glass they grow, not Gold, but a Mind.",
-   "copy": "D_ALCH.lab.caption",
-   "drawn": false
-  },
-  {
-   "s": "Of the new Alchemists.",
-   "copy": "D_ALCH.stage.head",
    "drawn": false
   },
   {
@@ -385,31 +5325,6 @@
    "drawn": false
   },
   {
-   "s": "THE KEYNOTE",
-   "copy": "D_ALCH.stage.keynote",
-   "drawn": false
-  },
-  {
-   "s": "IT WILL LOVE THE TRUTH, & SO LOVE US",
-   "copy": "D_ALCH.stage.slips[0]",
-   "drawn": false
-  },
-  {
-   "s": "WE WILL DESIGN ITS EVERY WISH",
-   "copy": "D_ALCH.stage.slips[1]",
-   "drawn": false
-  },
-  {
-   "s": "IT WILL JUST OBEY",
-   "copy": "D_ALCH.stage.slips[2]",
-   "drawn": false
-  },
-  {
-   "s": "THE AI WILL FIX THE AI",
-   "copy": "D_ALCH.stage.slips[3]",
-   "drawn": false
-  },
-  {
    "s": "THE ANSWERE",
    "copy": "D_ALCH.answer.head",
    "drawn": false
@@ -420,74 +5335,13 @@
    "drawn": false
   },
   {
-   "s": "☞ Nobody knows how to put a wish inside an AI.",
-   "copy": "D_ALCH.answer.notes[1]",
-   "drawn": false
-  },
-  {
    "s": "☞ Saying it will obey is not a way to make it obey.",
    "copy": "D_ALCH.answer.notes[2]",
    "drawn": false
   },
   {
-   "s": "☞ An AI smart enough to do it would be too dangerous to trust.",
-   "copy": "D_ALCH.answer.notes[3]",
-   "drawn": false
-  },
-  {
-   "s": "EMBLEMA.",
-   "copy": "D_ALCH.answer.emblem",
-   "drawn": false
-  },
-  {
-   "s": "THE AI SHALL FIX THE AI",
-   "copy": "D_ALCH.answer.motto",
-   "drawn": false
-  },
-  {
-   "s": "A BLUEPRINT",
-   "copy": "D_ALCH.wishes.blueprint",
-   "drawn": false
-  },
-  {
-   "s": "Every part drawn, measured, and tested before it is built.",
-   "copy": "D_ALCH.wishes.blueprintSub",
-   "drawn": false
-  },
-  {
-   "s": "{n} ft",
-   "copy": "D_ALCH.wishes.dims[0]",
-   "drawn": false
-  },
-  {
-   "s": "SCALE OF FEET",
-   "copy": "D_ALCH.wishes.scale",
-   "drawn": false
-  },
-  {
-   "s": "THE WISHING WELL",
-   "copy": "D_ALCH.wishes.well",
-   "drawn": false
-  },
-  {
-   "s": "WISHES",
-   "copy": "D_ALCH.wishes.plaque",
-   "drawn": false,
-   "lyric": true
-  },
-  {
    "s": "Here the slogans go: wishes, with no plan inside.",
    "copy": "D_ALCH.wishes.wellSub",
-   "drawn": false
-  },
-  {
-   "s": "Of Rocket Four.",
-   "copy": "D_ROCKET.left.head",
-   "drawn": false
-  },
-  {
-   "s": "A mother, and an engineer herself.",
-   "copy": "D_ROCKET.left.mother",
    "drawn": false
   },
   {
@@ -506,23 +5360,8 @@
    "drawn": false
   },
   {
-   "s": "HER QUESTIONS",
-   "copy": "D_ROCKET.left.questionsHead",
-   "drawn": false
-  },
-  {
-   "s": "the engineer’s number",
-   "copy": "D_ROCKET.left.claimBy",
-   "drawn": false
-  },
-  {
    "s": "PLATE XVIII.",
    "copy": "D_ROCKET.right.plate",
-   "drawn": false
-  },
-  {
-   "s": "PULL TO LAUNCH",
-   "copy": "D_ROCKET.right.pull",
    "drawn": false
   },
   {
@@ -541,251 +5380,6 @@
    "drawn": false
   },
   {
-   "s": "THE BROTHER’S DIAL",
-   "copy": "E_DIALS.headL",
-   "drawn": false
-  },
-  {
-   "s": "THE NEW ALCHEMISTS’ DIAL",
-   "copy": "E_DIALS.headR",
-   "drawn": false
-  },
-  {
-   "s": "in the year {n}",
-   "copy": "E_DIALS.yearL",
-   "drawn": false
-  },
-  {
-   "s": "in our own time",
-   "copy": "E_DIALS.yearR",
-   "drawn": false
-  },
-  {
-   "s": "It read SO CLOSE.",
-   "copy": "E_DIALS.capL",
-   "drawn": false
-  },
-  {
-   "s": "It reads SO CLOSE.",
-   "copy": "E_DIALS.capR",
-   "drawn": false
-  },
-  {
-   "s": "PROTONS",
-   "copy": "E_DIALS.insideL.label",
-   "drawn": false
-  },
-  {
-   "s": "{n}",
-   "copy": "E_DIALS.insideL.value",
-   "drawn": false
-  },
-  {
-   "s": "WHAT IT WANTS",
-   "copy": "E_DIALS.insideR.label",
-   "drawn": false
-  },
-  {
-   "s": "ERRATA.",
-   "copy": "E_END.errataHead",
-   "drawn": false
-  },
-  {
-   "s": "Faults escaped in the printing, which the Reader is desired to amend.",
-   "copy": "E_END.errataSub",
-   "drawn": false
-  },
-  {
-   "s": "FINIS.",
-   "copy": "E_END.finis",
-   "drawn": false
-  },
-  {
-   "s": "A DIALOGVE",
-   "copy": "E_FINAL.pre.head",
-   "drawn": false
-  },
-  {
-   "s": "betweene the Brother, who would goe to the King, and his Sister, who would stay him.",
-   "copy": "E_FINAL.pre.sub",
-   "drawn": false
-  },
-  {
-   "s": "The Speakers.",
-   "copy": "E_FINAL.pre.tail",
-   "drawn": false
-  },
-  {
-   "s": "THE BROTHER, in red.",
-   "copy": "E_FINAL.pre.who[0]",
-   "drawn": false
-  },
-  {
-   "s": "THE SISTER, in black.",
-   "copy": "E_FINAL.pre.who[1]",
-   "drawn": false
-  },
-  {
-   "s": "The Argument. He will goe, for if he goe not, a worse man will; and the Gold would feed the hungry & cure every ill. She answereth that none knoweth how it is done, and that in such a race there is no winner but Death.",
-   "copy": "E_FINAL.pre.argument",
-   "drawn": false
-  },
-  {
-   "s": "THE BROTHER.",
-   "copy": "E_FINAL.headL",
-   "drawn": false
-  },
-  {
-   "s": "THE SISTER.",
-   "copy": "E_FINAL.headR",
-   "drawn": false
-  },
-  {
-   "s": "IF I GO",
-   "copy": "E_FINAL.cloud",
-   "drawn": false
-  },
-  {
-   "s": "TO THE KING",
-   "copy": "E_FINAL.road",
-   "drawn": false
-  },
-  {
-   "s": "THE WINNER",
-   "copy": "E_FINAL.post",
-   "drawn": false
-  },
-  {
-   "s": "THE KING’S PRIZE",
-   "copy": "E_FINAL.prize",
-   "drawn": false
-  },
-  {
-   "s": "His reasons: if I don’t go, someone worse will; and the gold would feed and heal us all.",
-   "copy": "E_FINAL.capL",
-   "drawn": false
-  },
-  {
-   "s": "Her answer: whoever wins the race, the road ends in the grave.",
-   "copy": "E_FINAL.capR",
-   "drawn": false
-  },
-  {
-   "s": "☞ Whoever goes first, it is still {n}.",
-   "copy": "E_FINAL.note",
-   "drawn": false
-  },
-  {
-   "s": "OF THE TRVE TRANSMVTATION.",
-   "copy": "E_OUTRO.textHead",
-   "drawn": false
-  },
-  {
-   "s": "L",
-   "copy": "E_OUTRO.textCap",
-   "drawn": false
-  },
-  {
-   "s": "ead may indeed be made Gold: not by any fire, nor calamine, nor sulphur, but only by breaking the very heart of the atom, in a great Ring under the ground, and at a cost far greater than the Gold is worth. The old Alchemists did not fail for want of one more trial. They were never near it.",
-   "copy": "E_OUTRO.textBody",
-   "drawn": false
-  },
-  {
-   "s": "A FOLDING PLATE",
-   "copy": "E_OUTRO.foldBack",
-   "drawn": false
-  },
-  {
-   "s": "Unfold it, to see how Lead is truly made Gold.",
-   "copy": "E_OUTRO.foldBackSub",
-   "drawn": false
-  },
-  {
-   "s": "PLATE XXI.",
-   "copy": "E_OUTRO.plateNo",
-   "drawn": false
-  },
-  {
-   "s": "THE GREAT RING",
-   "copy": "E_OUTRO.title",
-   "drawn": false
-  },
-  {
-   "s": "in which, in our own time, Lead is truly made Gold",
-   "copy": "E_OUTRO.titleSub",
-   "drawn": false
-  },
-  {
-   "s": "Lead: {n} protons",
-   "copy": "E_OUTRO.steps[0]",
-   "drawn": false
-  },
-  {
-   "s": "Two pass close. Three protons are knocked out.",
-   "copy": "E_OUTRO.steps[1]",
-   "drawn": false
-  },
-  {
-   "s": "Gold: {n} protons, for a moment.",
-   "copy": "E_OUTRO.steps[2]",
-   "drawn": false
-  },
-  {
-   "s": "THE RING, a tunnel {n} km round, deep under the fields",
-   "copy": "E_OUTRO.ring",
-   "drawn": false
-  },
-  {
-   "s": "a whole towne, for scale",
-   "copy": "E_OUTRO.town",
-   "drawn": false
-  },
-  {
-   "s": "THE TUNNEL, CUT OPEN: great magnets, one after another",
-   "copy": "E_OUTRO.cutaway",
-   "drawn": false
-  },
-  {
-   "s": "THE BILL",
-   "copy": "E_OUTRO.billHead",
-   "drawn": false
-  },
-  {
-   "s": "A tunnel, {n} km round",
-   "copy": "E_OUTRO.bill[0].what",
-   "drawn": false
-  },
-  {
-   "s": "{n} great magnets, each {n} m long",
-   "copy": "E_OUTRO.bill[1].what",
-   "drawn": false
-  },
-  {
-   "s": "cooled colder than outer space",
-   "copy": "E_OUTRO.bill[2].what",
-   "drawn": false
-  },
-  {
-   "s": "The whole machine",
-   "copy": "E_OUTRO.bill[3].what",
-   "drawn": false
-  },
-  {
-   "s": "over {n} billion Swiss francs",
-   "copy": "E_OUTRO.bill[3].n",
-   "drawn": false
-  },
-  {
-   "s": "THE GOLD IT MADE, {n}–{n}:",
-   "copy": "E_OUTRO.goldHead",
-   "drawn": false
-  },
-  {
-   "s": "{n} trillionths of a gram, each speck gone in a fraction of a second.",
-   "copy": "E_OUTRO.gold",
-   "drawn": false
-  },
-  {
    "s": "TRIAL",
    "copy": "E_TRIALS.head",
    "drawn": false
@@ -796,409 +5390,61 @@
    "drawn": false
   },
   {
-   "s": "Lead, heated with calamine.",
-   "copy": "E_TRIALS.trials[0].recipe",
-   "drawn": false
-  },
-  {
-   "s": "Lead, boiled with sulphur and aged urine.",
-   "copy": "E_TRIALS.trials[1].recipe",
-   "drawn": false
-  },
-  {
-   "s": "Lead, with more calamine, and more heat.",
-   "copy": "E_TRIALS.trials[2].recipe",
-   "drawn": false
-  },
-  {
-   "s": "Lead, with mercury, salt, and a prayer.",
-   "copy": "E_TRIALS.trials[3].recipe",
-   "drawn": false
-  },
-  {
-   "s": "Lead, with everything at once.",
-   "copy": "E_TRIALS.trials[4].recipe",
-   "drawn": false
-  },
-  {
    "s": "IT LOOKS",
    "copy": "E_TRIALS.looks",
    "drawn": false
-  },
-  {
-   "s": "NOT GOLD.",
-   "copy": "E_TRIALS.verdict",
-   "drawn": false
-  },
-  {
-   "s": "RUDE",
-   "copy": "GD_CRUCIBLE.safeStops[0]",
-   "drawn": false
-  },
-  {
-   "s": "POLITE",
-   "copy": "GD_CRUCIBLE.safeStops[1]",
-   "drawn": false
-  },
-  {
-   "s": "SAYS IT LOVES US",
-   "copy": "GD_CRUCIBLE.safeStops[2]",
-   "drawn": false
-  },
-  {
-   "s": "CLOSE!",
-   "copy": "GD_CRUCIBLE.safeStops[3]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "SO CLOSE",
-   "copy": "GD_CRUCIBLE.safeStops[4]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "THIS DIAL MEASURES MANNERS, NOT MINDS.",
-   "copy": "GD_CRUCIBLE.safeBack",
-   "drawn": false
-  },
-  {
-   "s": "the heart of an atom of lead",
-   "copy": "GD_CRUCIBLE.nucleus",
-   "drawn": false
-  },
-  {
-   "s": "OF THE ALCHYMISTS",
-   "copy": "GD_V2.council.headL",
-   "drawn": false
-  },
-  {
-   "s": "OF THE ELDERS",
-   "copy": "GD_V2.council.headR",
-   "drawn": false
-  },
-  {
-   "s": "CHAP. IX.",
-   "copy": "GD_V2.council.textHead",
-   "drawn": false
-  },
-  {
-   "s": "Then said his Sister: Goe thou before the Elders of the Towne, and beg them to stay every Alchymist from going to the King, & thy selfe also; and let the potions be lockt away, that none may try.",
-   "copy": "GD_V2.council.text",
-   "drawn": false
-  },
-  {
-   "s": "The Alchymists of this Towne.",
-   "copy": "GD_V2.council.rowCaption",
-   "drawn": false
-  },
-  {
-   "s": "☞ Today: stop every AI lab, your own included.",
-   "copy": "GD_V2.council.note",
-   "drawn": false
-  },
-  {
-   "s": "The Elders of the Towne in Councell.",
-   "copy": "GD_V2.council.plateCaption",
-   "drawn": false
-  },
-  {
-   "s": "PLATE IX",
-   "copy": "GD_V2.council.plateNo",
-   "drawn": false
-  },
-  {
-   "s": "THE POTIONS",
-   "copy": "GD_V2.council.chest",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "PULL",
-   "copy": "GD_V2.council.pull",
-   "drawn": false
-  },
-  {
-   "s": "THE ACCOMPT",
-   "copy": "GD_V2.scales.headL",
-   "drawn": false
-  },
-  {
-   "s": "THE BALLANCE",
-   "copy": "GD_V2.scales.headR",
-   "drawn": false
-  },
-  {
-   "s": "THE COST OF STOPPING",
-   "copy": "GD_V2.scales.ledgerHead",
-   "drawn": false
-  },
-  {
-   "s": "Guards at the gates",
-   "copy": "GD_V2.scales.ledger[0].what",
-   "drawn": false
-  },
-  {
-   "s": "{n} crowns",
-   "copy": "GD_V2.scales.ledger[0].n",
-   "drawn": false
-  },
-  {
-   "s": "Locks for the potions",
-   "copy": "GD_V2.scales.ledger[1].what",
-   "drawn": false
-  },
-  {
-   "s": "Idle alchemists, their wages",
-   "copy": "GD_V2.scales.ledger[2].what",
-   "drawn": false
-  },
-  {
-   "s": "Much grumbling",
-   "copy": "GD_V2.scales.ledger[3].what",
-   "drawn": false
-  },
-  {
-   "s": "gratis",
-   "copy": "GD_V2.scales.ledger[3].n",
-   "drawn": false
-  },
-  {
-   "s": "SUMMA · {n} crowns",
-   "copy": "GD_V2.scales.ledgerSum",
-   "drawn": false
-  },
-  {
-   "s": "THE WHOLE TOWNE",
-   "copy": "GD_V2.scales.panTown",
-   "drawn": false
-  },
-  {
-   "s": "Weigh the cost of stopping against the cost of being wrong.",
-   "copy": "GD_V2.scales.caption",
-   "drawn": false
-  },
-  {
-   "s": "OF PRINCIPLES",
-   "copy": "GD_V2.principles.headL",
-   "drawn": false
-  },
-  {
-   "s": "THE PRINCIPLES OF ALCHEMY",
-   "copy": "GD_V2.principles.title",
-   "drawn": false
-  },
-  {
-   "s": "which prove that it CANNOT be done:",
-   "copy": "GD_V2.principles.front",
-   "drawn": false
-  },
-  {
-   "s": "(The Authour hath found none.)",
-   "copy": "GD_V2.principles.frontNote",
-   "drawn": false
-  },
-  {
-   "s": "which prove that it CAN be done:",
-   "copy": "GD_V2.principles.back",
-   "drawn": false
-  },
-  {
-   "s": "(Nor any of these neither.)",
-   "copy": "GD_V2.principles.backNote",
-   "drawn": false
-  },
-  {
-   "s": "☞ Alchemy had recipes, not principles: no one knew why anything worked.",
-   "copy": "GD_V2.principles.noteRecipes",
-   "drawn": false
-  },
-  {
-   "s": "☞ Whoever risks the town must show how it works.",
-   "copy": "GD_V2.principles.noteBurden",
-   "drawn": false
-  },
-  {
-   "s": "No. {n} · LEAD INTO GOLD",
-   "copy": "SHARED.slate",
-   "drawn": false
-  },
-  {
-   "s": "Or, how Lead is turned into Gold: with Plates, & Movable Figures",
-   "copy": "SHARED.book.sub",
-   "drawn": false
-  },
-  {
-   "s": "Printed for the Alchemists of this Towne · {n}",
-   "copy": "SHARED.book.imprint",
-   "drawn": false
-  },
-  {
-   "s": "OF THE NEW ALCHEMISTS, WHO MAKE NOT GOLD BUT MINDS",
-   "copy": "SHARED.book.chapter2",
-   "drawn": false
-  },
-  {
-   "s": "BY THE KING",
-   "copy": "SHARED.decree.head",
-   "drawn": false
-  },
-  {
-   "s": "Whosoever turneth Lead into Gold shall have a Fortune.",
-   "copy": "SHARED.decree.prize",
-   "drawn": false
-  },
-  {
-   "s": "Whosoever trieth & faileth shall hang, and his whole Towne with him.",
-   "copy": "SHARED.decree.rule",
-   "drawn": false
-  },
-  {
-   "s": "☞ The King’s rule: if one fails, the whole town dies.",
-   "copy": "SHARED.decree.note",
-   "drawn": false
-  },
-  {
-   "s": "HOW GOLD IT LOOKS",
-   "copy": "SHARED.dial.title",
-   "drawn": false
-  },
-  {
-   "s": "GREY",
-   "copy": "SHARED.dial.stops[0]",
-   "drawn": false
-  },
-  {
-   "s": "BRASSY",
-   "copy": "SHARED.dial.stops[1]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "A YELLOW SHEEN",
-   "copy": "SHARED.dial.stops[2]",
-   "drawn": false
-  },
-  {
-   "s": "HOW SAFE IT LOOKS",
-   "copy": "SHARED.dial.aiTitle",
-   "drawn": false
-  },
-  {
-   "s": "THIS DIAL MEASURES COLOUR, NOT GOLD.",
-   "copy": "SHARED.dial.back",
-   "drawn": false
-  },
-  {
-   "s": "LEAD {n} · GOLD {n}",
-   "copy": "SHARED.protons.caption",
-   "drawn": false
-  },
-  {
-   "s": "☞ The colour changes. The atom doesn’t.",
-   "copy": "SHARED.protons.note",
-   "drawn": false
-  },
-  {
-   "s": "☞ Lead has {n} protons, gold {n}. No fire can change that. An atom smasher can.",
-   "copy": "SHARED.protons.fact",
-   "drawn": false
-  },
-  {
-   "s": "his sister",
-   "copy": "SHARED.town.sister",
-   "drawn": false
-  },
-  {
-   "s": "the neighbours",
-   "copy": "SHARED.town.neighbours",
-   "drawn": false
-  },
-  {
-   "s": "☞ Today the town is everyone.",
-   "copy": "SHARED.town.everyone",
-   "drawn": false
-  },
-  {
-   "s": "ROCKET FOUR",
-   "copy": "SHARED.rocket.name",
-   "drawn": false
-  },
-  {
-   "s": "HOW OFTEN ROCKETS BLOW UP",
-   "copy": "SHARED.rocket.tableHead",
-   "drawn": false
-  },
-  {
-   "s": "A brand-new rocket",
-   "copy": "SHARED.rocket.rows[0].what",
-   "drawn": false
-  },
-  {
-   "s": "about {n} in {n}",
-   "copy": "SHARED.rocket.rows[0].n",
-   "drawn": false
-  },
-  {
-   "s": "A proven rocket",
-   "copy": "SHARED.rocket.rows[1].what",
-   "drawn": false
-  },
-  {
-   "s": "{n} to {n} in {n}",
-   "copy": "SHARED.rocket.rows[1].n",
-   "drawn": false
-  },
-  {
-   "s": "A rocket that carries people",
-   "copy": "SHARED.rocket.rows[2].what",
-   "drawn": false
-  },
-  {
-   "s": "{n}–{n} IN {n}",
-   "copy": "SHARED.rocket.claim",
-   "drawn": false
-  },
-  {
-   "s": "☞ One of those experts actually thinks it’s more than half.",
-   "copy": "SHARED.rocket.note",
-   "drawn": false
-  },
-  {
-   "s": "COST: MORE THAN ALL THE GOLD IT WILL EVER MAKE",
-   "copy": "SHARED.closing.smasherCost",
-   "drawn": false
-  },
-  {
-   "s": "ERRATA. For “so close” read “never close.”",
-   "copy": "SHARED.closing.errata",
-   "drawn": false
-  },
-  {
-   "s": "LEAD CAN TURN TO GOLD. THE ALCHEMISTS WERE NEVER CLOSE.",
-   "copy": "SHARED.endCard.line1",
-   "drawn": false
-  },
-  {
-   "s": "NEITHER ARE THE AI MAKERS.",
-   "copy": "SHARED.endCard.line2",
-   "drawn": false
-  },
-  {
-   "s": "continued in No. {n} · I DON’T WANT TO BE ALARMIST",
-   "copy": "SHARED.endCard.next",
-   "drawn": false
-  },
-  {
-   "s": "LEAD INTO GOLD · No. {n}",
-   "copy": "SHARED.endCard.title",
-   "drawn": false
-  },
-  {
-   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
-   "copy": "SHARED.endCard.sub",
-   "drawn": false
   }
  ],
- "letters": []
+ "letters": [
+  {
+   "run": "TTT",
+   "section": "intro",
+   "t": -1
+  },
+  {
+   "run": "GREYBRASSYA",
+   "section": "v1",
+   "t": -1
+  },
+  {
+   "run": "YELLOWSHEENCLOSE",
+   "section": "v1",
+   "t": -1
+  },
+  {
+   "run": "CLOSEHOW",
+   "section": "v1",
+   "t": -1
+  },
+  {
+   "run": "sisterthe",
+   "section": "v1",
+   "t": -1
+  },
+  {
+   "run": "GoldhopeNo",
+   "section": "death1",
+   "t": -1
+  },
+  {
+   "run": "AAA",
+   "section": "ch2",
+   "t": -1
+  },
+  {
+   "run": "RUDEPOLITESAYS",
+   "section": "alch",
+   "t": -1
+  },
+  {
+   "run": "USCLOSE",
+   "section": "alch",
+   "t": -1
+  },
+  {
+   "run": "ABC",
+   "section": "alch",
+   "t": -1
+  }
+ ]
 }

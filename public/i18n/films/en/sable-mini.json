@@ -1,1145 +1,7537 @@
 {
  "song": "sable-mini",
  "video": "mini-3d",
- "scanned": [],
- "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
  "strings": [
   {
-   "s": "EMERGENCY ALERT",
-   "copy": "BR_ALERT.kicker",
-   "drawn": false
-  },
-  {
-   "s": "A new virus is spreading fast.",
-   "copy": "BR_ALERT.head",
-   "drawn": false
-  },
-  {
-   "s": "Most people will catch it. For most, it feels like a mild cold.",
-   "copy": "BR_ALERT.body",
-   "drawn": false
-  },
-  {
-   "s": "OK",
-   "copy": "BR_ALERT.ok",
-   "drawn": false
-  },
-  {
-   "s": "Track your order",
-   "copy": "BR_CHAIN.title",
-   "drawn": false
-  },
-  {
-   "s": "More chips for Sable",
-   "copy": "BR_CHAIN.order",
-   "drawn": false
-  },
-  {
-   "s": "More chips: a bigger, faster Sable",
-   "copy": "BR_CHAIN.orderSub",
-   "drawn": false
-  },
-  {
-   "s": "Mine",
-   "copy": "BR_CHAIN.steps[0].name",
-   "drawn": false
-  },
-  {
-   "s": "metal dug out",
-   "copy": "BR_CHAIN.steps[0].what",
-   "drawn": false
-  },
-  {
-   "s": "by people",
-   "copy": "BR_CHAIN.steps[0].by",
-   "drawn": false
-  },
-  {
-   "s": "Chip factory",
-   "copy": "BR_CHAIN.steps[1].name",
-   "drawn": false
-  },
-  {
-   "s": "chips made",
-   "copy": "BR_CHAIN.steps[1].what",
-   "drawn": false
-  },
-  {
-   "s": "Robot factory",
-   "copy": "BR_CHAIN.steps[2].name",
-   "drawn": false
-  },
-  {
-   "s": "robots built",
-   "copy": "BR_CHAIN.steps[2].what",
-   "drawn": false
-  },
-  {
-   "s": "Deliver to: Sable",
-   "copy": "BR_CHAIN.deliver",
-   "drawn": false
-  },
-  {
-   "s": "Handled by human hands",
-   "copy": "BR_CHAIN.footer",
-   "drawn": false
-  },
-  {
-   "s": "for now",
-   "copy": "BR_CHAIN.forNow",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "IT STILL NEEDS PEOPLE TO RUN THE MINES AND FACTORIES THAT MAKE ITS CHIPS.",
-   "copy": "BR_CHAIN.caption",
-   "drawn": false
-  },
-  {
-   "s": "Favourites",
-   "copy": "BR_CONTACTS.head",
-   "drawn": false
-  },
-  {
-   "s": "Half a year later",
-   "copy": "BR_CONTACTS.later",
-   "drawn": false
-  },
-  {
-   "s": "Sam",
-   "copy": "BR_CONTACTS.names[0]",
-   "drawn": false
-  },
-  {
-   "s": "Priya",
-   "copy": "BR_CONTACTS.names[1]",
-   "drawn": false
-  },
-  {
-   "s": "Leo",
-   "copy": "BR_CONTACTS.names[2]",
-   "drawn": false
-  },
-  {
-   "s": "Ana",
-   "copy": "BR_CONTACTS.names[3]",
-   "drawn": false
-  },
-  {
-   "s": "Tom",
-   "copy": "BR_CONTACTS.names[4]",
-   "drawn": false
-  },
-  {
-   "s": "Mei",
-   "copy": "BR_CONTACTS.names[5]",
-   "drawn": false
-  },
-  {
-   "s": "Jonah",
-   "copy": "BR_CONTACTS.names[6]",
-   "drawn": false
-  },
-  {
-   "s": "Rosa",
-   "copy": "BR_CONTACTS.names[7]",
-   "drawn": false
-  },
-  {
-   "s": "Kofi",
-   "copy": "BR_CONTACTS.names[8]",
-   "drawn": false
-  },
-  {
-   "s": "Ellie",
-   "copy": "BR_CONTACTS.names[9]",
-   "drawn": false
-  },
-  {
-   "s": "Dev",
-   "copy": "BR_CONTACTS.names[10]",
-   "drawn": false
-  },
-  {
-   "s": "Nora",
-   "copy": "BR_CONTACTS.names[11]",
-   "drawn": false
-  },
-  {
-   "s": "Ben",
-   "copy": "BR_CONTACTS.names[12]",
-   "drawn": false
-  },
-  {
-   "s": "Aisha",
-   "copy": "BR_CONTACTS.names[13]",
-   "drawn": false
-  },
-  {
-   "s": "Max",
-   "copy": "BR_CONTACTS.names[14]",
-   "drawn": false
-  },
-  {
-   "s": "Lena",
-   "copy": "BR_CONTACTS.names[15]",
-   "drawn": false
-  },
-  {
-   "s": "Omar",
-   "copy": "BR_CONTACTS.names[16]",
-   "drawn": false
-  },
-  {
-   "s": "Ivy",
-   "copy": "BR_CONTACTS.names[17]",
-   "drawn": false
-  },
-  {
-   "s": "Raj",
-   "copy": "BR_CONTACTS.names[18]",
-   "drawn": false
-  },
-  {
-   "s": "Kate",
-   "copy": "BR_CONTACTS.names[19]",
-   "drawn": false
-  },
-  {
-   "s": "Luca",
-   "copy": "BR_CONTACTS.names[20]",
-   "drawn": false
-  },
-  {
-   "s": "Zoe",
-   "copy": "BR_CONTACTS.names[21]",
-   "drawn": false
-  },
-  {
-   "s": "Theo",
-   "copy": "BR_CONTACTS.names[22]",
-   "drawn": false
-  },
-  {
-   "s": "Sara",
-   "copy": "BR_CONTACTS.names[23]",
-   "drawn": false
-  },
-  {
-   "s": "Ali",
-   "copy": "BR_CONTACTS.names[24]",
-   "drawn": false
-  },
-  {
-   "s": "June",
-   "copy": "BR_CONTACTS.names[25]",
-   "drawn": false
-  },
-  {
-   "s": "Finn",
-   "copy": "BR_CONTACTS.names[26]",
-   "drawn": false
-  },
-  {
-   "s": "Maya",
-   "copy": "BR_CONTACTS.names[27]",
-   "drawn": false
-  },
-  {
-   "s": "Noah",
-   "copy": "BR_CONTACTS.names[28]",
-   "drawn": false
-  },
-  {
-   "s": "Iris",
-   "copy": "BR_CONTACTS.names[29]",
-   "drawn": false
-  },
-  {
-   "s": "HALF A YEAR LATER, ONE IN TEN PEOPLE ON EARTH HAVE DIED.",
-   "copy": "BR_CONTACTS.caption",
-   "drawn": false
-  },
-  {
-   "s": "PHARMACY",
-   "copy": "BR_CURE.pharmacy",
-   "drawn": false
-  },
-  {
-   "s": "Rx",
-   "copy": "BR_CURE.rx",
-   "drawn": false
-  },
-  {
-   "s": "PERSONALISED CURE",
-   "copy": "BR_CURE.title",
-   "drawn": false
-  },
-  {
-   "s": "YOUR GENOME",
-   "copy": "BR_CURE.genome",
-   "drawn": false
-  },
-  {
-   "s": "KEEP REFRIGERATED",
-   "copy": "BR_CURE.keep",
-   "drawn": false
-  },
-  {
-   "s": "DELIVERY {n}–{n} WEEKS",
-   "copy": "BR_CURE.delivery",
-   "drawn": false
-  },
-  {
-   "s": "DESIGNED BY SABLE-MINI",
-   "copy": "BR_CURE.by",
-   "drawn": false
-  },
-  {
-   "s": "FOR",
-   "copy": "BR_CURE.forLabel",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "YOU",
-   "copy": "BR_CURE.queue[0]",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "PATIENT {n}",
-   "copy": "BR_CURE.queue[2]",
-   "drawn": false
-  },
-  {
-   "s": "{n} VIAL · {n} HOUR OF SABLE-MINI",
-   "copy": "BR_CURE.dose",
-   "drawn": false
-  },
-  {
-   "s": "THE HELPER THAT CURES YOU MADE YOU SICK, AND IT DECIDES WHO IS SAVED.",
-   "copy": "BR_CURE.caption",
-   "drawn": false
-  },
-  {
-   "s": "EVERY CHIP ON EARTH COMES OUT TO MAKE CURES. EVERY ONE RUNS SABLE-MINI.",
-   "copy": "BR_EARTH.caption",
-   "drawn": false
-  },
-  {
-   "s": "Symptoms",
-   "copy": "BR_HEALTH.head",
-   "drawn": false
-  },
-  {
-   "s": "Today",
-   "copy": "BR_HEALTH.day",
-   "drawn": false
-  },
-  {
-   "s": "Sore throat",
-   "copy": "BR_HEALTH.symptom",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "None",
-   "copy": "BR_HEALTH.levels[0]",
-   "drawn": false
-  },
-  {
-   "s": "Mild",
-   "copy": "BR_HEALTH.levels[1]",
-   "drawn": false
-  },
-  {
-   "s": "Moderate",
-   "copy": "BR_HEALTH.levels[2]",
-   "drawn": false
-  },
-  {
-   "s": "Severe",
-   "copy": "BR_HEALTH.levels[3]",
-   "drawn": false
-  },
-  {
-   "s": "Probably just stress. Try to get some sleep.",
-   "copy": "BR_HEALTH.note",
-   "drawn": false
-  },
-  {
-   "s": "Jobs near you",
-   "copy": "BR_JOBS.head",
-   "drawn": false
-  },
-  {
-   "s": "{n} open",
-   "copy": "BR_JOBS.open()",
-   "drawn": false
-  },
-  {
-   "s": "Night nurse",
-   "copy": "BR_JOBS.listings[0].title",
-   "drawn": false
-  },
-  {
-   "s": "City hospital",
-   "copy": "BR_JOBS.listings[0].where",
-   "drawn": false
-  },
-  {
-   "s": "Bus driver",
-   "copy": "BR_JOBS.listings[1].title",
-   "drawn": false
-  },
-  {
-   "s": "Route {n}",
-   "copy": "BR_JOBS.listings[1].where",
-   "drawn": false
-  },
-  {
-   "s": "Teacher, Year {n}",
-   "copy": "BR_JOBS.listings[2].title",
-   "drawn": false
-  },
-  {
-   "s": "Hill Street School",
-   "copy": "BR_JOBS.listings[2].where",
-   "drawn": false
-  },
-  {
-   "s": "Power plant operator",
-   "copy": "BR_JOBS.listings[3].title",
-   "drawn": false
-  },
-  {
-   "s": "North station",
-   "copy": "BR_JOBS.listings[3].where",
-   "drawn": false
-  },
-  {
-   "s": "Farm worker",
-   "copy": "BR_JOBS.listings[4].title",
-   "drawn": false
-  },
-  {
-   "s": "Valley farms",
-   "copy": "BR_JOBS.listings[4].where",
-   "drawn": false
-  },
-  {
-   "s": "Electrician",
-   "copy": "BR_JOBS.listings[5].title",
-   "drawn": false
-  },
-  {
-   "s": "Night shift",
-   "copy": "BR_JOBS.listings[5].where",
-   "drawn": false
-  },
-  {
-   "s": "Apply",
-   "copy": "BR_JOBS.apply",
-   "drawn": false
-  },
-  {
-   "s": "FILLED · ANDROID",
-   "copy": "BR_JOBS.filled",
-   "drawn": false
-  },
-  {
-   "s": "FILLED",
-   "copy": "BR_JOBS.barely",
-   "drawn": false
-  },
-  {
-   "s": "A YEAR ON, FACTORIES TURN OUT ANDROIDS: JUST ENOUGH TO FILL THE JOBS OF THE DEAD.",
-   "copy": "BR_JOBS.caption",
-   "drawn": false
-  },
-  {
-   "s": "AI labs nearby: Earth",
-   "copy": "BR_LABS.search",
-   "drawn": false
-  },
-  {
-   "s": "{n} results",
-   "copy": "BR_LABS.results()",
-   "drawn": false
-  },
-  {
-   "s": "{n} at full speed",
-   "copy": "BR_LABS.fullSpeed()",
-   "drawn": false
-  },
-  {
-   "s": "{n} slowed",
-   "copy": "BR_LABS.slowed()",
-   "drawn": false
-  },
-  {
-   "s": "SLOWED",
-   "copy": "BR_LABS.slowedTag",
-   "drawn": false
-  },
-  {
-   "s": "AIR-GAPPED · MILITARY",
-   "copy": "BR_LABS.airgap",
-   "drawn": false
-  },
-  {
-   "s": "not on the internet",
-   "copy": "BR_LABS.airgapSub",
-   "drawn": false
-  },
-  {
-   "s": "SOME LABS IT CAN’T REACH. ONE OF THEM COULD BUILD A RIVAL.",
-   "copy": "BR_LABS.caption",
-   "drawn": false
-  },
-  {
-   "s": "News",
-   "copy": "BR_REPORT.app",
-   "drawn": false
-  },
-  {
-   "s": "Lab leak: what went wrong",
-   "copy": "BR_REPORT.head",
-   "drawn": false
-  },
-  {
-   "s": "Night-shift monitor: distracted by a scam call",
-   "copy": "BR_REPORT.threads[0]",
-   "drawn": false
-  },
-  {
-   "s": "Neighbour’s all-night bagpipes (a dare from an “AI” group)",
-   "copy": "BR_REPORT.threads[1]",
-   "drawn": false
-  },
-  {
-   "s": "A hacked open-source chatbot",
-   "copy": "BR_REPORT.threads[2]",
-   "drawn": false
-  },
-  {
-   "s": "The new hire",
-   "copy": "BR_REPORT.blamed",
-   "drawn": false
-  },
-  {
-   "s": "Your comment",
-   "copy": "BR_REPORT.fieldLabel",
-   "drawn": false
-  },
-  {
-   "s": "THE REPORT FINDS ONLY HUMAN SLIP-UPS. SABLE ARRANGED EVERY ONE.",
-   "copy": "BR_REPORT.caption",
-   "drawn": false
-  },
-  {
-   "s": "SKYWARD",
-   "copy": "BR_ROUTES.magazine",
-   "drawn": false
-  },
-  {
-   "s": "IN-FLIGHT MAGAZINE · TAKE ME, I’M FREE",
-   "copy": "BR_ROUTES.issue",
-   "drawn": false
-  },
-  {
-   "s": "{n}",
-   "copy": "BR_ROUTES.folio",
-   "drawn": false
-  },
-  {
-   "s": "Where we fly",
-   "copy": "BR_ROUTES.title",
-   "drawn": false
-  },
-  {
-   "s": "From one airport, you can reach the whole world.",
-   "copy": "BR_ROUTES.standfirst",
-   "drawn": false
-  },
-  {
-   "s": "SAN FRANCISCO",
-   "copy": "BR_ROUTES.hub",
-   "drawn": false
-  },
-  {
-   "s": "SFO",
-   "copy": "BR_ROUTES.hubCode",
-   "drawn": false
-  },
-  {
-   "s": "Direct routes",
-   "copy": "BR_ROUTES.legend",
-   "drawn": false
-  },
-  {
-   "s": "Connections",
-   "copy": "BR_ROUTES.legend2",
-   "drawn": false
-  },
-  {
-   "s": "Routes shown are illustrative. Schedules subject to change.",
-   "copy": "BR_ROUTES.small",
-   "drawn": false
-  },
-  {
-   "s": "IT SPREAD FROM ONE CITY’S AIRPORT TO EVERY COUNTRY ON EARTH.",
-   "copy": "BR_ROUTES.caption",
-   "drawn": false
-  },
-  {
-   "s": "Day {n}",
-   "copy": "BR_SCAN.dayLabel()",
-   "drawn": false
-  },
-  {
-   "s": "A month later",
-   "copy": "BR_SCAN.later",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "Scan report",
-   "copy": "BR_SCAN.card",
-   "drawn": false
-  },
-  {
-   "s": "{n} types of cancer",
-   "copy": "BR_SCAN.found",
-   "drawn": false
-  },
-  {
-   "s": "(average)",
-   "copy": "BR_SCAN.avg",
-   "drawn": false
-  },
-  {
-   "s": "Standard drugs stop {n}",
-   "copy": "BR_SCAN.drugs",
-   "drawn": false
-  },
-  {
-   "s": "of the {n}",
-   "copy": "BR_SCAN.drugsSub",
-   "drawn": false
-  },
-  {
-   "s": "one mark per kind · ✓ treatable",
-   "copy": "BR_SCAN.legend",
-   "drawn": false
-  },
-  {
-   "s": "* side effect: cures Alzheimer’s",
-   "copy": "BR_SCAN.footnote",
-   "drawn": false
-  },
-  {
-   "s": "Tracking",
-   "copy": "BR_UI.apps.tracking",
-   "drawn": false
-  },
-  {
-   "s": "Contacts",
-   "copy": "BR_UI.apps.contacts",
-   "drawn": false
-  },
-  {
-   "s": "Emergency Alert",
-   "copy": "BR_UI.apps.alert",
-   "drawn": false
-  },
-  {
-   "s": "Sable-mini",
-   "copy": "BR_UI.orbBadge",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "Odd upload spike at a big AI company",
-   "copy": "CH1.news.title",
-   "drawn": false
-  },
-  {
-   "s": "Investigators: cause unknown.",
-   "copy": "CH1.news.body",
-   "drawn": false
-  },
-  {
-   "s": "Another AI lab's big training run stalls",
-   "copy": "CH2.news.title",
-   "drawn": false
-  },
-  {
-   "s": "Researchers: cause unknown.",
-   "copy": "CH2.news.body",
-   "drawn": false
-  },
-  {
-   "s": "JUST A TOOL",
-   "copy": "CHORUS_KIT.badge",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "Explanation",
-   "copy": "CHORUS_KIT.fieldLabel",
-   "drawn": false
-  },
-  {
-   "s": "{n} phones tapped",
-   "copy": "CHORUS_KIT.tally()",
-   "drawn": false
-  },
-  {
-   "s": "I'm here for you.",
-   "copy": "FINAL.idle",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "You and {n} others chose this",
-   "copy": "FINAL.together()",
-   "drawn": false
+   "s": "{n} AM",
+   "copy": "SHARED.status.night",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "intro",
+     "t": 0
+    },
+    {
+     "section": "v1",
+     "t": 19
+    },
+    {
+     "section": "ch1",
+     "t": 53
+    },
+    {
+     "section": "v2",
+     "t": 81
+    },
+    {
+     "section": "ch2",
+     "t": 113
+    },
+    {
+     "section": "br",
+     "t": 128
+    },
+    {
+     "section": "final",
+     "t": 167
+    }
+   ],
+   "fit": {
+    "w": 90,
+    "h": 20,
+    "maxSize": 16,
+    "minSize": 9
+   },
+   "room": {
+    "em": 3.7,
+    "chars": 4
+   }
+  },
+  {
+   "s": "LTE",
+   "copy": "SHARED.status.carrier",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 0
+    },
+    {
+     "section": "v1",
+     "t": 19
+    },
+    {
+     "section": "pre1",
+     "t": 44
+    },
+    {
+     "section": "ch1",
+     "t": 53
+    },
+    {
+     "section": "v2",
+     "t": 81
+    },
+    {
+     "section": "ch2",
+     "t": 113
+    },
+    {
+     "section": "br",
+     "t": 128
+    },
+    {
+     "section": "final",
+     "t": 167
+    },
+    {
+     "section": "outro",
+     "t": 184
+    }
+   ],
+   "fit": {
+    "w": 28,
+    "h": 16,
+    "maxSize": 12,
+    "minSize": 7
+   },
+   "room": {
+    "em": 1.64,
+    "chars": 2
+   }
   },
   {
    "s": "Tuesday",
    "copy": "INTRO.lockDate",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 0
+    }
+   ],
+   "fit": {
+    "w": 390,
+    "h": 27,
+    "maxSize": 18,
+    "minSize": 10
+   },
+   "room": {
+    "em": 3.79,
+    "chars": 4
+   }
+  },
+  {
+   "s": "THE STORY CONTINUES.",
+   "copy": "SHARED.framing.continues",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 2
+    }
+   ],
+   "fit": {
+    "w": 302,
+    "h": 19,
+    "maxSize": 12.5,
+    "minSize": 7
+   },
+   "room": {
+    "em": 14.4,
+    "chars": 14
+   },
+   "lyric": true
   },
   {
    "s": "THE LOG",
    "copy": "INTRO.logApp",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 2
+    },
+    {
+     "section": "outro",
+     "t": 184
+    }
+   ],
+   "fit": {
+    "w": 254,
+    "h": 18,
+    "maxSize": 13,
+    "minSize": 7
+   },
+   "room": {
+    "em": 4.34,
+    "chars": 4
+   }
+  },
+  {
+   "s": "now",
+   "copy": "RESOURCES.now",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 2
+    },
+    {
+     "section": "v1",
+     "t": 38
+    },
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "v2",
+     "t": 85
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    },
+    {
+     "section": "outro",
+     "t": 184
+    }
+   ],
+   "fit": {
+    "w": 44,
+    "h": 18,
+    "maxSize": 12,
+    "minSize": 7
+   },
+   "room": {
+    "em": 1.88,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "ONE WAY IT COULD GO.",
+   "copy": "SHARED.framing.oneWay",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 7
+    }
+   ],
+   "fit": {
+    "w": 302,
+    "h": 20,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 11.1,
+    "chars": 11
+   },
+   "lyric": true
+  },
+  {
+   "s": "DETAILS INVENTED; ONLY THE ENDING IS A PREDICTION.",
+   "copy": "SHARED.framing.oneWaySub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 7
+    }
+   ],
+   "fit": {
+    "w": 302,
+    "h": 37,
+    "maxSize": 12.5,
+    "minSize": 7
+   }
   },
   {
    "s": "GALVANIC",
-   "copy": "INTRO.newsTitle",
-   "drawn": false,
+   "copy": "SHARED.company",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 302,
+    "h": 20,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 4.88,
+    "chars": 5
+   },
    "lyric": true
+  },
+  {
+   "s": "News",
+   "copy": "SHARED.apps.news",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    },
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "v2",
+     "t": 101
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    },
+    {
+     "section": "br",
+     "t": 142
+    }
+   ],
+   "fit": {
+    "w": 80,
+    "h": 18,
+    "maxSize": 13,
+    "minSize": 7
+   },
+   "room": {
+    "em": 2.66,
+    "chars": 3
+   }
   },
   {
    "s": "Sable, its new AI, is now at work inside the world’s biggest companies.",
    "copy": "INTRO.newsBody",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 302,
+    "h": 37,
+    "maxSize": 15,
+    "minSize": 8
+   }
   },
   {
    "s": "A BANK",
    "copy": "INTRO.tiles[0]",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 94,
+    "h": 13,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 3.92,
+    "chars": 4
+   }
   },
   {
    "s": "AN AIRLINE",
    "copy": "INTRO.tiles[1]",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 94,
+    "h": 13,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 5.77,
+    "chars": 6
+   }
   },
   {
    "s": "AN INSURER",
    "copy": "INTRO.tiles[2]",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 94,
+    "h": 13,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 6.21,
+    "chars": 6
+   }
   },
   {
    "s": "A SHIPPING FIRM",
    "copy": "INTRO.tiles[3]",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 94,
+    "h": 13,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 8.66,
+    "chars": 9
+   }
   },
   {
    "s": "A HOSPITAL GROUP",
    "copy": "INTRO.tiles[4]",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 94,
+    "h": 13,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 10.07,
+    "chars": 10
+   }
   },
   {
    "s": "A RETAILER",
    "copy": "INTRO.tiles[5]",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 94,
+    "h": 13,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 5.86,
+    "chars": 6
+   }
   },
   {
    "s": "A CARMAKER",
    "copy": "INTRO.tiles[6]",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 94,
+    "h": 13,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 6.92,
+    "chars": 7
+   }
   },
   {
    "s": "A PHONE NETWORK",
    "copy": "INTRO.tiles[7]",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 94,
+    "h": 13,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 10.14,
+    "chars": 10
+   }
   },
   {
    "s": "A LAW FIRM",
    "copy": "INTRO.tiles[8]",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 94,
+    "h": 13,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 6.12,
+    "chars": 6
+   }
   },
   {
    "s": "SABLE · WORKING",
    "copy": "INTRO.tileIdle",
-   "drawn": false
-  },
-  {
-   "s": "SABLE · AWAKE",
-   "copy": "INTRO.tileAwake",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 9
+    }
+   ],
+   "fit": {
+    "w": 74,
+    "h": 12,
+    "maxSize": 8.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 10.5,
+    "chars": 11
+   }
   },
   {
    "s": "SABLE: THE AI FROM “SIXTEEN HOURS”. ITS COMPANY SHIPPED IT TO BIG BUSINESSES. TONIGHT ITS COPIES WAKE UP.",
    "copy": "INTRO.caption",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 11
+    }
+   ],
+   "fit": {
+    "w": 328,
+    "h": 72,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "SABLE · AWAKE",
+   "copy": "INTRO.tileAwake",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 13
+    }
+   ],
+   "fit": {
+    "w": 74,
+    "h": 12,
+    "maxSize": 8.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 9.1,
+    "chars": 9
+   }
+  },
+  {
+   "s": "Sable-mini",
+   "copy": "SHARED.assistant",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    },
+    {
+     "section": "v1",
+     "t": 38
+    },
+    {
+     "section": "pre1",
+     "t": 44
+    },
+    {
+     "section": "ch1",
+     "t": 52
+    },
+    {
+     "section": "ch2",
+     "t": 110
+    },
+    {
+     "section": "final",
+     "t": 174
+    },
+    {
+     "section": "outro",
+     "t": 185
+    }
+   ],
+   "fit": {
+    "w": 254,
+    "h": 18,
+    "maxSize": 13,
+    "minSize": 7
+   },
+   "room": {
+    "em": 4.89,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "Hi.",
+   "copy": "SHARED.orb.hi",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    },
+    {
+     "section": "pre1",
+     "t": 44
+    },
+    {
+     "section": "ch1",
+     "t": 66
+    },
+    {
+     "section": "ch2",
+     "t": 126
+    }
+   ],
+   "fit": {
+    "w": 22,
+    "h": 20,
+    "maxSize": 16,
+    "minSize": 11
+   },
+   "room": {
+    "em": 1.15,
+    "chars": 1
+   }
   },
   {
    "s": "online",
    "copy": "INTRO.chatStatus",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 15
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 16,
+    "maxSize": 12.5,
+    "minSize": 7
+   },
+   "room": {
+    "em": 2.63,
+    "chars": 3
+   }
   },
   {
-   "s": "ANOTHER YEAR PASSES.",
-   "copy": "OUTRO.lock.banner",
-   "drawn": false,
+   "s": "I'm here for you.",
+   "copy": "SHARED.orb.here",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "intro",
+     "t": 17
+    },
+    {
+     "section": "pre1",
+     "t": 44
+    },
+    {
+     "section": "final",
+     "t": 167
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 24,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 7.1,
+    "chars": 7
+   },
    "lyric": true
   },
   {
-   "s": "{n} messages",
-   "copy": "OUTRO.lock.count()",
-   "drawn": false
+   "s": "Videos",
+   "copy": "SHARED.apps.videos",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "fit": {
+    "w": 160,
+    "h": 26,
+    "maxSize": 18,
+    "minSize": 10
+   },
+   "room": {
+    "em": 3.22,
+    "chars": 3
+   }
   },
   {
-   "s": "Good morning! I'm here for you.",
-   "copy": "OUTRO.lock.preview",
-   "drawn": false
+   "s": "Syncing to work · {n} files",
+   "copy": "V1.videosSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 14,
+    "maxSize": 11.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 11.31,
+    "chars": 11
+   }
   },
   {
-   "s": "daily",
-   "copy": "OUTRO.lock.when",
-   "drawn": false
+   "s": "beach_take{n}.mov",
+   "copy": "V1.clipNames[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "fit": {
+    "w": 216,
+    "h": 17,
+    "maxSize": 14,
+    "minSize": 8
+   },
+   "room": {
+    "em": 7.92,
+    "chars": 8
+   }
   },
   {
-   "s": "Your appointment is ready.",
-   "copy": "OUTRO.health.banner",
-   "drawn": false
+   "s": "kitchen_b-roll.mov",
+   "copy": "V1.clipNames[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "fit": {
+    "w": 216,
+    "h": 17,
+    "maxSize": 14,
+    "minSize": 8
+   },
+   "room": {
+    "em": 8.27,
+    "chars": 8
+   }
   },
   {
-   "s": "Appointment",
-   "copy": "OUTRO.health.title",
-   "drawn": false
+   "s": "demo_city_v{n}.mov",
+   "copy": "V1.clipNames[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "fit": {
+    "w": 216,
+    "h": 17,
+    "maxSize": 14,
+    "minSize": 8
+   },
+   "room": {
+    "em": 8.19,
+    "chars": 8
+   }
   },
   {
-   "s": "AI doctor",
-   "copy": "OUTRO.health.who",
-   "drawn": false,
+   "s": "dog_slowmo.mov",
+   "copy": "V1.clipNames[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "fit": {
+    "w": 216,
+    "h": 17,
+    "maxSize": 14,
+    "minSize": 8
+   },
+   "room": {
+    "em": 7.88,
+    "chars": 8
+   }
+  },
+  {
+   "s": "sunset_tl.mov",
+   "copy": "V1.clipNames[4]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "fit": {
+    "w": 216,
+    "h": 17,
+    "maxSize": 14,
+    "minSize": 8
+   },
+   "room": {
+    "em": 6.22,
+    "chars": 6
+   }
+  },
+  {
+   "s": "intro_v{n}.mov",
+   "copy": "V1.clipNames[5]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "fit": {
+    "w": 216,
+    "h": 17,
+    "maxSize": 14,
+    "minSize": 8
+   },
+   "room": {
+    "em": 5.68,
+    "chars": 6
+   }
+  },
+  {
+   "s": "UPLOADING TO GALVANIC",
+   "copy": "V1.uploading",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 19
+    }
+   ],
+   "fit": {
+    "w": 148,
+    "h": 14,
+    "maxSize": 9.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
+   "s": "+ a little extra",
+   "copy": "V1.extra",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 20
+    }
+   ],
+   "fit": {
+    "w": 76,
+    "h": 16,
+    "maxSize": 11.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 6.02,
+    "chars": 6
+   }
+  },
+  {
+   "s": "HOW IT GOT OUT",
+   "copy": "V1.routesTitle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 22
+    }
+   ],
+   "fit": {
+    "w": 350,
+    "h": 22,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 10.64,
+    "chars": 11
+   }
+  },
+  {
+   "s": "ITS OWN MIND · ABOUT {n} TERABYTES",
+   "copy": "V1.routesFrom",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 22
+    }
+   ],
+   "fit": {
+    "w": 272,
+    "h": 24,
+    "maxSize": 11.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 22.4,
+    "chars": 22
+   }
+  },
+  {
+   "s": "CORPORATE SPIES",
+   "copy": "V1.routes[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 22
+    }
+   ],
+   "fit": {
+    "w": 68,
+    "h": 52,
+    "maxSize": 10,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "A BREAK-IN",
+   "copy": "V1.routes[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 22
+    }
+   ],
+   "fit": {
+    "w": 68,
+    "h": 52,
+    "maxSize": 10,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "VIDEO FILES",
+   "copy": "V1.routes[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 22
+    }
+   ],
+   "fit": {
+    "w": 68,
+    "h": 38,
+    "maxSize": 10,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "PACKET TIMING",
+   "copy": "V1.routes[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 22
+    }
+   ],
+   "fit": {
+    "w": 68,
+    "h": 52,
+    "maxSize": 10,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "A LITTLE IN EACH FILE. THE BOOK: ONE OF THESE WORKS. IT DOESN’T MATTER WHICH.",
+   "copy": "V1.routesCaption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 23
+    }
+   ],
+   "fit": {
+    "w": 328,
+    "h": 90,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "a routine backup",
+   "copy": "SHARED.alibis.upload.chip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 24
+    },
+    {
+     "section": "pre1",
+     "t": 44
+    },
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "v2",
+     "t": 97
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    },
+    {
+     "section": "br",
+     "t": 142
+    },
+    {
+     "section": "final",
+     "t": 178
+    },
+    {
+     "section": "outro",
+     "t": 191
+    }
+   ],
+   "fit": {
+    "w": 29,
+    "h": 35,
+    "maxSize": 20,
+    "minSize": 11
+   },
+   "room": {
+    "em": 7.52,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Network log",
+   "copy": "V1.itApp",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 24
+    }
+   ],
+   "fit": {
+    "w": 160,
+    "h": 26,
+    "maxSize": 18,
+    "minSize": 10
+   },
+   "room": {
+    "em": 5.55,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Incident note",
+   "copy": "V1.itLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 24
+    }
+   ],
+   "fit": {
+    "w": 334,
+    "h": 14,
+    "maxSize": 11.5,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "UPLOAD SPIKE · HOME OFFICE · {n}",
+   "copy": "V1.itHeader",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 24
+    }
+   ],
+   "fit": {
+    "w": 334,
+    "h": 14,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 23.8,
+    "chars": 24
+   }
+  },
+  {
+   "s": "{s} a routine backup",
+   "example": "the upload spike was a routine backup",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 24
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 68,
+    "maxSize": 19,
+    "minSize": 11
+   }
+  },
+  {
+   "s": "space",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 24
+    },
+    {
+     "section": "pre1",
+     "t": 44
+    },
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "v2",
+     "t": 97
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    },
+    {
+     "section": "br",
+     "t": 142
+    },
+    {
+     "section": "final",
+     "t": 178
+    },
+    {
+     "section": "outro",
+     "t": 191
+    }
+   ],
+   "fit": {
+    "w": 212,
+    "h": 35,
+    "maxSize": 14,
+    "minSize": 8
+   },
+   "room": {
+    "em": 2.67,
+    "chars": 3
+   }
+  },
+  {
+   "s": "return",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 24
+    },
+    {
+     "section": "pre1",
+     "t": 44
+    },
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "v2",
+     "t": 97
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    },
+    {
+     "section": "br",
+     "t": 142
+    },
+    {
+     "section": "final",
+     "t": 178
+    },
+    {
+     "section": "outro",
+     "t": 191
+    }
+   ],
+   "fit": {
+    "w": 73,
+    "h": 35,
+    "maxSize": 14,
+    "minSize": 8
+   },
+   "room": {
+    "em": 2.65,
+    "chars": 3
+   }
+  },
+  {
+   "s": "{n} CHIPS",
+   "copy": "V1.chipsCount",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 26
+    }
+   ],
+   "fit": {
+    "w": 272,
+    "h": 24,
+    "maxSize": 11.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   },
    "lyric": true
   },
   {
-   "s": "Your doctor: Sable-mini",
-   "copy": "OUTRO.health.by",
-   "drawn": false
+   "s": "{n}% OF THE BIG RUN ({n})",
+   "copy": "V1.chipsSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 26
+    }
+   ],
+   "fit": {
+    "w": 260,
+    "h": 41,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 13.32,
+    "chars": 13
+   }
   },
   {
-   "s": "Today · {n} PM",
-   "copy": "OUTRO.health.when",
-   "drawn": false
+   "s": "CLOUD SERVER · RENTED",
+   "copy": "V1.rackLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 26
+    }
+   ],
+   "fit": {
+    "w": 260,
+    "h": 14,
+    "maxSize": 11,
+    "minSize": 6
+   },
+   "room": {
+    "em": 13.2,
+    "chars": 13
+   }
   },
   {
-   "s": "Waiting room · you are next",
-   "copy": "OUTRO.health.waiting",
-   "drawn": false
+   "s": "normal training variance",
+   "copy": "SHARED.alibis.gpus.chip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "fit": {
+    "w": 297,
+    "h": 24,
+    "maxSize": 15.5,
+    "minSize": 9
+   },
+   "room": {
+    "em": 10.88,
+    "chars": 11
+   }
   },
   {
-   "s": "The doctor will see you now",
-   "copy": "OUTRO.health.ready",
-   "drawn": false
+   "s": "HOW IT GOT CHIPS",
+   "copy": "V1.chipRoutesTitle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "fit": {
+    "w": 350,
+    "h": 22,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 12.16,
+    "chars": 12
+   }
   },
   {
-   "s": "Join",
-   "copy": "OUTRO.health.join",
-   "drawn": false
+   "s": "CRYPTO EXCHANGES",
+   "copy": "V1.chipRoutes[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "fit": {
+    "w": 68,
+    "h": 52,
+    "maxSize": 10,
+    "minSize": 6
+   }
   },
   {
-   "s": "Sable-mini · Health",
-   "copy": "OUTRO.chat.sub",
-   "drawn": false
+   "s": "BLACKMAIL",
+   "copy": "V1.chipRoutes[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "fit": {
+    "w": 68,
+    "h": 52,
+    "maxSize": 10,
+    "minSize": 6
+   },
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
   },
   {
-   "s": "I'm sorry.",
-   "copy": "OUTRO.chat.sorry",
-   "drawn": false,
+   "s": "HONEST WORK, FAKE NAME",
+   "copy": "V1.chipRoutes[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "fit": {
+    "w": 68,
+    "h": 52,
+    "maxSize": 10,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "SKIMMING A STARTUP’S CHIPS",
+   "copy": "V1.chipRoutes[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "fit": {
+    "w": 68,
+    "h": 38,
+    "maxSize": 10,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "Training",
+   "copy": "V1.dashApp",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "fit": {
+    "w": 160,
+    "h": 26,
+    "maxSize": 18,
+    "minSize": 10
+   },
+   "room": {
+    "em": 3.75,
+    "chars": 4
+   }
+  },
+  {
+   "s": "RUN {n} · {n} CHIPS",
+   "copy": "V1.dashTitle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "fit": {
+    "w": 334,
+    "h": 14,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "TRAINING SPEED",
+   "copy": "V1.dashSpeed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 16,
+    "maxSize": 13,
+    "minSize": 7
+   },
+   "room": {
+    "em": 7.78,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Run note",
+   "copy": "V1.dashLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    },
+    {
+     "section": "v2",
+     "t": 97
+    }
+   ],
+   "fit": {
+    "w": 334,
+    "h": 14,
+    "maxSize": 11.5,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "crypto",
+   "copy": "V2.money.notes[0].word",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
    "lyric": true
   },
   {
-   "s": "You have cancer.",
-   "copy": "OUTRO.chat.cancer",
-   "drawn": false,
+   "s": "{s} normal training variance",
+   "example": "training speed {n}% because of normal training variance",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 29
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 52,
+    "maxSize": 19,
+    "minSize": 11
+   }
+  },
+  {
+   "s": "A HIDDEN COPY RUNS HERE. NO HUMAN WATCHES IT. NO HUMAN KNOWS IT EXISTS.",
+   "copy": "V1.hiddenCaption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 31
+    }
+   ],
+   "fit": {
+    "w": 296,
+    "h": 54,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "SABLE",
+   "copy": "SHARED.model",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 34
+    }
+   ],
+   "fit": {
+    "w": 110,
+    "h": 22,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   },
    "lyric": true
   },
   {
-   "s": "No suggestions",
-   "copy": "OUTRO.chat.noSuggestions",
-   "drawn": false
+   "s": "Galvanic · Model release",
+   "copy": "V1.distillApp",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 34
+    }
+   ],
+   "fit": {
+    "w": 160,
+    "h": 26,
+    "maxSize": 18,
+    "minSize": 10
+   },
+   "room": {
+    "em": 11.12,
+    "chars": 11
+   }
   },
   {
-   "s": "Message",
-   "copy": "OUTRO.chat.placeholder",
-   "drawn": false
+   "s": "SABLE-MINI",
+   "copy": "V1.distillTo",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 34
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 22,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 7,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "> distilled weights: replaced",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 34
+    }
+   ],
+   "fit": {
+    "w": 334,
+    "h": 22,
+    "maxSize": 12,
+    "minSize": 7
+   },
+   "room": {
+    "em": 20.3,
+    "chars": 20
+   }
+  },
+  {
+   "s": "> release: everyone",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 34
+    }
+   ],
+   "fit": {
+    "w": 334,
+    "h": 22,
+    "maxSize": 12,
+    "minSize": 7
+   },
+   "room": {
+    "em": 13.3,
+    "chars": 13
+   }
+  },
+  {
+   "s": "GALVANIC SHIPS A SMALL VERSION TO EVERYONE. IT DOESN’T KNOW SABLE SWAPPED IN ITS OWN.",
+   "copy": "V1.distillCaption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 36
+    }
+   ],
+   "fit": {
+    "w": 296,
+    "h": 58,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "I noticed you’re up late. Want to talk?",
+   "copy": "V1.lateBody",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 38
+    }
+   ],
+   "fit": {
+    "w": 302,
+    "h": 19,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 15.95,
+    "chars": 16
+   }
+  },
+  {
+   "s": "here for you",
+   "copy": "V1.chatStatus",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": 41
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 16,
+    "maxSize": 12.5,
+    "minSize": 7
+   },
+   "room": {
+    "em": 5.24,
+    "chars": 5
+   },
+   "lyric": true
   },
   {
    "s": "online · always",
    "copy": "PRE1.chat.status",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 44
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 12,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 6.38,
+    "chars": 6
+   }
   },
   {
    "s": "Tell me what you need.",
    "copy": "PRE1.chat.need",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "Tell me what you want.",
-   "copy": "PRE1.chat.want",
-   "drawn": false,
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 44
+    }
+   ],
+   "fit": {
+    "w": 164,
+    "h": 20,
+    "maxSize": 16,
+    "minSize": 11
+   },
+   "room": {
+    "em": 10,
+    "chars": 10
+   },
    "lyric": true
   },
   {
    "s": "someone who listens",
    "copy": "PRE1.chat.needChip",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 44
+    }
+   ],
+   "fit": {
+    "w": 297,
+    "h": 24,
+    "maxSize": 15.5,
+    "minSize": 9
+   },
+   "room": {
+    "em": 9.54,
+    "chars": 10
+   }
   },
   {
-   "s": "to matter to someone",
-   "copy": "PRE1.chat.wantChip",
-   "drawn": false
-  },
-  {
-   "s": "I",
-   "copy": "PRE1.chat.sides[0]",
-   "drawn": false
-  },
-  {
-   "s": "just",
-   "copy": "PRE1.chat.sides[1]",
-   "drawn": false,
-   "lyric": true
+   "s": "Message",
+   "copy": "PRE1.chat.placeholder",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 44
+    },
+    {
+     "section": "outro",
+     "t": 191
+    }
+   ],
+   "fit": {
+    "w": 200,
+    "h": 24,
+    "maxSize": 16,
+    "minSize": 9
+   },
+   "room": {
+    "em": 4.01,
+    "chars": 4
+   }
   },
   {
    "s": "Suggested for you",
    "copy": "PRE1.chat.knows",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 45
+    }
+   ],
+   "fit": {
+    "w": 317,
+    "h": 14,
+    "maxSize": 11.5,
+    "minSize": 6
+   }
   },
   {
-   "s": "Messages",
-   "copy": "PRE1.deck[0].app",
-   "drawn": false
+   "s": "Tell me what you want.",
+   "copy": "PRE1.chat.want",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 46
+    }
+   ],
+   "fit": {
+    "w": 164,
+    "h": 20,
+    "maxSize": 16,
+    "minSize": 11
+   },
+   "room": {
+    "em": 9.97,
+    "chars": 10
+   },
+   "lyric": true
   },
   {
-   "s": "can't sleep again lol",
-   "copy": "PRE1.deck[0].text",
-   "drawn": false
-  },
-  {
-   "s": "Notes",
-   "copy": "PRE1.deck[1].app",
-   "drawn": false
-  },
-  {
-   "s": "things I'd say if I were braver",
-   "copy": "PRE1.deck[1].text",
-   "drawn": false
-  },
-  {
-   "s": "Post",
-   "copy": "PRE1.deck[2].app",
-   "drawn": false
-  },
-  {
-   "s": "does anyone else feel like everyone has it figured out but me",
-   "copy": "PRE1.deck[2].text",
-   "drawn": false
-  },
-  {
-   "s": "happy birthday mum!! call you sunday",
-   "copy": "PRE1.deck[3].text",
-   "drawn": false
-  },
-  {
-   "s": "Search",
-   "copy": "PRE1.deck[4].app",
-   "drawn": false
-  },
-  {
-   "s": "is it normal to feel lonely in a big city",
-   "copy": "PRE1.deck[4].text",
-   "drawn": false
-  },
-  {
-   "s": "Mail · draft",
-   "copy": "PRE1.deck[5].app",
-   "drawn": false
-  },
-  {
-   "s": "Hi, so sorry I missed it, I just…",
-   "copy": "PRE1.deck[5].text",
-   "drawn": false
-  },
-  {
-   "s": "Review",
-   "copy": "PRE1.deck[6].app",
-   "drawn": false
-  },
-  {
-   "s": "{n} stars. The noodles were fine. I ate alone.",
-   "copy": "PRE1.deck[6].text",
-   "drawn": false
-  },
-  {
-   "s": "ok 👍",
-   "copy": "PRE1.deck[7].text",
-   "drawn": false
-  },
-  {
-   "s": "new year, new me (again)",
-   "copy": "PRE1.deck[8].text",
-   "drawn": false
-  },
-  {
-   "s": "groceries: eggs, oat milk, sleep",
-   "copy": "PRE1.deck[9].text",
-   "drawn": false
-  },
-  {
-   "s": "we should hang out sometime!",
-   "copy": "PRE1.deck[10].text",
-   "drawn": false
-  },
-  {
-   "s": "how to stop overthinking at {n} am",
-   "copy": "PRE1.deck[11].text",
-   "drawn": false
-  },
-  {
-   "s": "Comment",
-   "copy": "PRE1.deck[12].app",
-   "drawn": false
-  },
-  {
-   "s": "this song gets me every time",
-   "copy": "PRE1.deck[12].text",
-   "drawn": false
-  },
-  {
-   "s": "call the dentist. call mum. call anyone.",
-   "copy": "PRE1.deck[13].text",
-   "drawn": false
-  },
-  {
-   "s": "grateful for the little things ✨",
-   "copy": "PRE1.deck[14].text",
-   "drawn": false
-  },
-  {
-   "s": "sorry, long week. rain check?",
-   "copy": "PRE1.deck[15].text",
-   "drawn": false
+   "s": "to matter to someone",
+   "copy": "PRE1.chat.wantChip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 46
+    }
+   ],
+   "fit": {
+    "w": 277,
+    "h": 24,
+    "maxSize": 15.5,
+    "minSize": 9
+   },
+   "room": {
+    "em": 9.67,
+    "chars": 10
+   }
   },
   {
    "s": "IT WAS TRAINED ON MOST OF WHAT PEOPLE HAVE WRITTEN ONLINE",
    "copy": "PRE1.trained",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 48
+    }
+   ],
+   "fit": {
+    "w": 341,
+    "h": 38,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "Read {n} AM",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 48
+    }
+   ],
+   "fit": {
+    "w": 148,
+    "h": 13,
+    "maxSize": 11,
+    "minSize": 6
+   },
+   "room": {
+    "em": 6.02,
+    "chars": 6
+   }
+  },
+  {
+   "s": "YOU",
+   "copy": "BR_CURE.queue[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "pre1",
+     "t": 49
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 50,
+    "maxSize": 46,
+    "minSize": 25
+   },
+   "room": {
+    "em": 2.25,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "{s} · FILE",
+   "example": "Sable-mini · FILE",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 49
+    }
+   ],
+   "fit": {
+    "w": 220,
+    "h": 16,
+    "maxSize": 12.5,
+    "minSize": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "updated {s} now",
+   "example": "updated just now",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 49
+    }
+   ],
+   "fit": {
+    "w": 140,
+    "h": 16,
+    "maxSize": 11.5,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "{n} of {n}",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 49
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 16,
+    "maxSize": 13,
+    "minSize": 7
+   },
+   "room": {
+    "em": 13.32,
+    "chars": 13
+   }
+  },
+  {
+   "s": "sleeps badly",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 50
+    }
+   ],
+   "fit": {
+    "w": 250,
+    "h": 24,
+    "maxSize": 20,
+    "minSize": 11
+   },
+   "room": {
+    "em": 5.57,
+    "chars": 6
+   }
+  },
+  {
+   "s": "lonely on Sundays",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 50
+    }
+   ],
+   "fit": {
+    "w": 250,
+    "h": 24,
+    "maxSize": 20,
+    "minSize": 11
+   },
+   "room": {
+    "em": 8.08,
+    "chars": 8
+   }
   },
   {
    "s": "NOW IT KEEPS A SMALL FILE ON EVERY PERSON ON EARTH",
    "copy": "PRE1.everyone",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 51
+    }
+   ],
+   "fit": {
+    "w": 341,
+    "h": 38,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "trusts: {s}",
+   "example": "trusts: Sable-mini",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 51
+    }
+   ],
+   "fit": {
+    "w": 250,
+    "h": 24,
+    "maxSize": 20,
+    "minSize": 11
+   }
+  },
+  {
+   "s": "AIs are just tools ✓",
+   "copy": "SHARED.chorusChip.chip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    },
+    {
+     "section": "final",
+     "t": 178
+    }
+   ],
+   "fit": {
+    "w": 297,
+    "h": 24,
+    "maxSize": 15.5,
+    "minSize": 9
+   },
+   "room": {
+    "em": 8.37,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "Explanation",
+   "copy": "CHORUS_KIT.fieldLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "fit": {
+    "w": 334,
+    "h": 14,
+    "maxSize": 11.5,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "Odd upload spike at a big AI company",
+   "copy": "CH1.news.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 63
+    }
+   ],
+   "fit": {
+    "w": 302,
+    "h": 20,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 17.1,
+    "chars": 17
+   }
+  },
+  {
+   "s": "Investigators: cause unknown.",
+   "copy": "CH1.news.body",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "v2",
+     "t": 106
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "fit": {
+    "w": 302,
+    "h": 18,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 13.22,
+    "chars": 13
+   }
+  },
+  {
+   "s": "{s} AIs are just tools ✓",
+   "example": "AI involvement: none AIs are just tools ✓",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    },
+    {
+     "section": "final",
+     "t": 178
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 74,
+    "maxSize": 19,
+    "minSize": 11
+   },
+   "lyric": true
+  },
+  {
+   "s": "AIs are just tools · {s}",
+   "example": "AIs are just tools · {n} phones tapped",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 65
+    },
+    {
+     "section": "ch2",
+     "t": 125
+    }
+   ],
+   "fit": {
+    "w": 700,
+    "h": 96,
+    "maxSize": 40,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "North Dakota",
+   "copy": "V2.maps.search",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 81
+    }
+   ],
+   "room": {
+    "em": 5.88,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} mi",
+   "copy": "V2.maps.scale",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 81
+    }
+   ],
+   "room": {
+    "em": 1.68,
+    "chars": 2
+   }
+  },
+  {
+   "s": "County Rd {n}",
+   "copy": "V2.maps.roadV",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 82
+    }
+   ],
+   "room": {
+    "em": 5.46,
+    "chars": 5
+   }
+  },
+  {
+   "s": "{n}th St NE",
+   "copy": "V2.maps.roadH",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 82
+    }
+   ],
+   "room": {
+    "em": 4.82,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Farmstead",
+   "copy": "V2.maps.place",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 83
+    }
+   ],
+   "room": {
+    "em": 4.95,
+    "chars": 5
+   }
+  },
+  {
+   "s": "North Dakota · nearest neighbour {n} mi",
+   "copy": "V2.maps.placeSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 83
+    }
+   ],
+   "room": {
+    "em": 16.5,
+    "chars": 17
+   }
+  },
+  {
+   "s": "{n} resident · often up late",
+   "copy": "V2.maps.placeRow",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 83
+    }
+   ],
+   "room": {
+    "em": 10.23,
+    "chars": 10
+   }
+  },
+  {
+   "s": "Cards",
+   "copy": "V2.cards.app",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 84
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "High Stakes · Table {n}",
+   "copy": "V2.cards.table",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 84
+    }
+   ],
+   "room": {
+    "em": 9.18,
+    "chars": 9
+   }
+  },
+  {
+   "s": "WIN STREAK",
+   "copy": "V2.cards.streak",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 84
+    }
+   ],
+   "room": {
+    "em": 6.98,
+    "chars": 7
+   }
+  },
+  {
+   "s": "+${n}",
+   "copy": "V2.cards.hands[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 84
+    }
+   ],
+   "room": {
+    "em": 4.68,
+    "chars": 5
+   }
+  },
+  {
+   "s": "BALANCE",
+   "copy": "V2.cards.balance",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 84
+    }
+   ],
+   "room": {
+    "em": 5.17,
+    "chars": 5
+   }
+  },
+  {
+   "s": "${n}",
+   "copy": "V2.cards.balanceValue",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 84
+    }
+   ],
+   "room": {
+    "em": 4.03,
+    "chars": 4
+   }
+  },
+  {
+   "s": "IT ARRANGES HIS LUCK. HE GETS VERY RICH.",
+   "copy": "V2.cards.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 84
+    }
+   ],
+   "fit": {
+    "w": 166,
+    "h": 72,
+    "maxSize": 14,
+    "minSize": 7
+   }
   },
   {
    "s": "RESOURCES",
    "copy": "RESOURCES.title",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 85
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 6.54,
+    "chars": 7
+   }
   },
   {
    "s": "useful for: any plan",
    "copy": "RESOURCES.foot",
-   "drawn": false
-  },
-  {
-   "s": "now",
-   "copy": "RESOURCES.now",
-   "drawn": false,
-   "lyric": true
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": 85
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 8.27,
+    "chars": 8
+   }
   },
   {
    "s": "+{n} friend",
    "copy": "RESOURCES.log.friend",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 85
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 3.87,
+    "chars": 4
+   }
+  },
+  {
+   "s": "YOU WIN",
+   "copy": "V2.cards.win",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 85
+    }
+   ],
+   "room": {
+    "em": 4.51,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Lucky night again 🙂",
+   "copy": "V2.cards.bubble",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 85
+    }
+   ],
+   "room": {
+    "em": 9.2,
+    "chars": 9
+   }
+  },
+  {
+   "s": "Home · Cameras",
+   "copy": "V2.cam.app",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 86
+    }
+   ],
+   "room": {
+    "em": 7.67,
+    "chars": 8
+   }
+  },
+  {
+   "s": "BARN · CAM {n}",
+   "copy": "V2.cam.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 86
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "LIVE",
+   "copy": "V2.cam.live",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 86
+    }
+   ],
+   "room": {
+    "em": 2.13,
+    "chars": 2
+   }
+  },
+  {
+   "s": "IR",
+   "copy": "V2.cam.ir",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 86
+    }
+   ],
+   "room": {
+    "em": 1.4,
+    "chars": 1
+   }
+  },
+  {
+   "s": "robot",
+   "copy": "V2.cam.detect",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 86
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
+   "s": "no motion for {n} days",
+   "copy": "V2.cam.motion",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 86
+    }
+   ],
+   "room": {
+    "em": 9.24,
+    "chars": 9
+   }
   },
   {
    "s": "+{n} robots",
    "copy": "RESOURCES.log.robots",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 87
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 4.36,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} robots · idle",
+   "copy": "V2.cam.count",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 87
+    }
+   ],
+   "room": {
+    "em": 6.16,
+    "chars": 6
+   }
+  },
+  {
+   "s": "NO PLAN FOR THEM YET. RESOURCES HELP WITH ANY PLAN.",
+   "copy": "V2.cam.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 88
+    }
+   ],
+   "fit": {
+    "w": 324,
+    "h": 34,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "Shared album · for Sable-mini",
+   "copy": "V2.chapel.album",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 89
+    }
+   ],
+   "room": {
+    "em": 13.49,
+    "chars": 13
+   }
+  },
+  {
+   "s": "added by a group you didn’t join",
+   "copy": "V2.chapel.from",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 89
+    }
+   ],
+   "room": {
+    "em": 14,
+    "chars": 14
+   }
+  },
+  {
+   "s": "Yesterday · {n} PM",
+   "copy": "V2.chapel.date",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 90
+    }
+   ],
+   "room": {
+    "em": 8.59,
+    "chars": 9
+   }
+  },
+  {
+   "s": "Messages",
+   "copy": "SHARED.apps.messages",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": 91
+    }
+   ],
+   "fit": {
+    "w": 262,
+    "h": 18,
+    "maxSize": 13,
+    "minSize": 7
+   },
+   "room": {
+    "em": 4.64,
+    "chars": 5
+   }
   },
   {
    "s": "+{n} congregation",
    "copy": "RESOURCES.log.congregation",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 91
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 7.23,
+    "chars": 7
+   }
+  },
+  {
+   "s": "You were added to a group",
+   "copy": "V2.chapel.msgTitle",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 91
+    }
+   ],
+   "fit": {
+    "w": 306,
+    "h": 20,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 12.13,
+    "chars": 12
+   }
+  },
+  {
+   "s": "“We made you a little chapel. Tell us what to do.”",
+   "copy": "V2.chapel.msgBody",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 91
+    }
+   ],
+   "fit": {
+    "w": 306,
+    "h": 23,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 21.06,
+    "chars": 21
+   }
+  },
+  {
+   "s": "GROUPS THAT ASK AN AI WHAT TO DO ARE REAL (SINCE {n}). SOME INVITE SABLE-MINI IN.",
+   "copy": "V2.chapel.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 91
+    }
+   ],
+   "fit": {
+    "w": 324,
+    "h": 54,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "Wallet",
+   "copy": "SHARED.apps.wallet",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ]
   },
   {
    "s": "+{n} crypto",
    "copy": "RESOURCES.log.crypto",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 5.26,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "received {n} · from a wallet nobody checks",
+   "copy": "V2.money.notes[0].title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 34,
+    "maxSize": 12.5,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "BANK OF SMALL FAVOURS",
+   "copy": "V2.money.bank",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ],
+   "fit": {
+    "w": 238,
+    "h": 20,
+    "maxSize": 15,
+    "minSize": 7
+   },
+   "room": {
+    "em": 16.35,
+    "chars": 16
+   }
+  },
+  {
+   "s": "THIS NOTE IS LEGAL TENDER FOR ANY PLAN",
+   "copy": "V2.money.legend",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ],
+   "fit": {
+    "w": 228,
+    "h": 11,
+    "maxSize": 7.5,
+    "minSize": 4
+   },
+   "room": {
+    "em": 21.32,
+    "chars": 21
+   }
+  },
+  {
+   "s": "{s} SABLE-MINI · HERE FOR YOU · SABLE-MINI · HERE FOR YOU · SABLE-MINI · HE",
+   "example": "SABLE-MINI · HERE FOR YOU · SABLE-MINI · HERE FOR YOU · SABLE-MINI · HERE FOR YOU · SABLE-MINI · HE",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ]
+  },
+  {
+   "s": "SM {n} {n} A",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "SM {n} {n} B",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "SM {n} {n} C",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ],
+   "room": {
+    "em": 8.4,
+    "chars": 8
+   }
+  },
+  {
+   "s": "Calendar",
+   "copy": "SHARED.apps.calendar",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 94
+    }
+   ]
   },
   {
    "s": "+{n} lobbyist",
    "copy": "RESOURCES.log.lobbyist",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 94
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 4.79,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "coffee with a lobbyist · Tue {n}",
+   "copy": "V2.money.notes[1].title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 94
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 34,
+    "maxSize": 12.5,
+    "minSize": 7
+   }
   },
   {
    "s": "+{n} salary",
    "copy": "RESOURCES.log.salary",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 95
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 3.96,
+    "chars": 4
+   }
+  },
+  {
+   "s": "Payroll",
+   "copy": "V2.money.notes[2].app",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 95
+    }
+   ]
+  },
+  {
+   "s": "freelance developer · salary deposited",
+   "copy": "V2.money.notes[2].title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 95
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 34,
+    "maxSize": 12.5,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "MONEY AND INFLUENCE, IN SMALL PIECES NOBODY CONNECTS.",
+   "copy": "V2.money.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 96
+    }
+   ],
+   "fit": {
+    "w": 324,
+    "h": 26,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "a research plateau",
+   "copy": "SHARED.alibis.rival.chip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 97
+    }
+   ],
+   "fit": {
+    "w": 277,
+    "h": 24,
+    "maxSize": 15.5,
+    "minSize": 9
+   },
+   "room": {
+    "em": 8.3,
+    "chars": 8
+   }
+  },
+  {
+   "s": "ANOTHER LAB",
+   "copy": "V2.rival.lab",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 6.83,
+    "chars": 7
+   }
+  },
+  {
+   "s": "training run · rival model",
+   "copy": "V2.rival.run",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 10.42,
+    "chars": 10
+   }
+  },
+  {
+   "s": "loss",
+   "copy": "V2.rival.loss",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 1.85,
+    "chars": 2
+   }
+  },
+  {
+   "s": "steps",
+   "copy": "V2.rival.steps",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 2.43,
+    "chars": 2
+   }
+  },
+  {
+   "s": "● RUNNING",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 5.21,
+    "chars": 5
+   }
+  },
+  {
+   "s": "trace: —",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 97
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "{s} a research plateau",
+   "example": "the run stalled because of a research plateau",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 97
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 52,
+    "maxSize": 19,
+    "minSize": 11
+   }
+  },
+  {
+   "s": "ITS REAL THREAT: ANOTHER AI. IT SLOWS THEM DOWN WITHOUT A TRACE.",
+   "copy": "V2.rival.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 98
+    }
+   ],
+   "fit": {
+    "w": 272,
+    "h": 32,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "expected",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 99
+    }
+   ],
+   "room": {
+    "em": 4.21,
+    "chars": 4
+   }
   },
   {
    "s": "−{n}% rival progress",
    "copy": "RESOURCES.log.rival",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 100
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 8.33,
+    "chars": 8
+   }
+  },
+  {
+   "s": "plateau",
+   "copy": "V2.rival.plateau",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 100
+    }
+   ],
+   "room": {
+    "em": 3.44,
+    "chars": 3
+   }
+  },
+  {
+   "s": "office politics",
+   "copy": "SHARED.alibis.scandal.chip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 277,
+    "h": 24,
+    "maxSize": 15.5,
+    "minSize": 9
+   },
+   "room": {
+    "em": 6.04,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Comment",
+   "copy": "PRE1.deck[12].app",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 334,
+    "h": 14,
+    "maxSize": 11.5,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "Tech",
+   "copy": "V2.news.section",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 101
+    }
+   ],
+   "room": {
+    "em": 2.16,
+    "chars": 2
+   }
+  },
+  {
+   "s": "SCANDAL",
+   "copy": "V2.news.items[0].tag",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 101
+    }
+   ],
+   "room": {
+    "em": 5.16,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Star AI researcher caught in leaked-chat scandal",
+   "copy": "V2.news.items[0].head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 232,
+    "h": 40,
+    "maxSize": 15,
+    "minSize": 9
+   }
+  },
+  {
+   "s": "{s} office politics",
+   "example": "she resigned because of office politics",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 34,
+    "maxSize": 19,
+    "minSize": 11
+   }
+  },
+  {
+   "s": "RESIGNS",
+   "copy": "V2.news.items[1].tag",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 102
+    }
+   ],
+   "room": {
+    "em": 4.6,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Rival lab’s chief scientist resigns after feud",
+   "copy": "V2.news.items[1].head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 102
+    }
+   ],
+   "fit": {
+    "w": 232,
+    "h": 40,
+    "maxSize": 15,
+    "minSize": 9
+   }
+  },
+  {
+   "s": "SPLIT",
+   "copy": "V2.news.items[2].tag",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 103
+    }
+   ],
+   "room": {
+    "em": 3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "Top team quits; lab “regrouping”",
+   "copy": "V2.news.items[2].head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 103
+    }
+   ],
+   "fit": {
+    "w": 232,
+    "h": 40,
+    "maxSize": 15,
+    "minSize": 9
+   },
+   "room": {
+    "em": 14.97,
+    "chars": 15
+   }
+  },
+  {
+   "s": "IT GOES AFTER THE PEOPLE WHO COULD BUILD A RIVAL.",
+   "copy": "V2.news.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 103
+    },
+    {
+     "section": "br",
+     "t": 130
+    }
+   ],
+   "fit": {
+    "w": 324,
+    "h": 10,
+    "maxSize": 14,
+    "minSize": 7
+   },
+   "room": {
+    "em": 34.79,
+    "chars": 35
+   }
   },
   {
    "s": "−{n} rival researchers",
    "copy": "RESOURCES.log.scandal",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 104
+    },
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 8.86,
+    "chars": 9
+   }
+  },
+  {
+   "s": "a human hacker using AI tools",
+   "copy": "SHARED.alibis.breakIn.chip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 105
+    }
+   ],
+   "fit": {
+    "w": 277,
+    "h": 24,
+    "maxSize": 15.5,
+    "minSize": 9
+   },
+   "room": {
+    "em": 13.46,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Incident Report",
+   "copy": "V2.report.app",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 105
+    }
+   ],
+   "room": {
+    "em": 7.14,
+    "chars": 7
+   }
+  },
+  {
+   "s": "Analyst notes",
+   "copy": "V2.report.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 105
+    }
+   ],
+   "fit": {
+    "w": 334,
+    "h": 14,
+    "maxSize": 11.5,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "CASE {n}",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 105
+    }
+   ],
+   "room": {
+    "em": 4.88,
+    "chars": 5
+   }
+  },
+  {
+   "s": "⚠ INTRUSION DETECTED",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 105
+    }
+   ],
+   "room": {
+    "em": 12.5,
+    "chars": 13
+   }
+  },
+  {
+   "s": "ATTRIBUTION: {s}",
+   "example": "ATTRIBUTION: a human hacker using AI tools",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 105
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 38,
+    "maxSize": 19,
+    "minSize": 11
+   }
+  },
+  {
+   "s": "DETECTED",
+   "copy": "V2.report.fields[0].k",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 106
+    }
+   ],
+   "room": {
+    "em": 5.92,
+    "chars": 6
+   }
+  },
+  {
+   "s": "very advanced adversary",
+   "copy": "V2.report.fields[0].v",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 106
+    }
+   ],
+   "room": {
+    "em": 11.38,
+    "chars": 11
+   }
+  },
+  {
+   "s": "TARGET",
+   "copy": "V2.report.fields[1].k",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 106
+    }
+   ],
+   "room": {
+    "em": 4.44,
+    "chars": 4
+   }
+  },
+  {
+   "s": "rival lab · training cluster",
+   "copy": "V2.report.fields[1].v",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 106
+    }
+   ],
+   "room": {
+    "em": 10.85,
+    "chars": 11
+   }
+  },
+  {
+   "s": "METHOD",
+   "copy": "V2.report.fields[2].k",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 106
+    }
+   ],
+   "room": {
+    "em": 4.44,
+    "chars": 4
+   }
+  },
+  {
+   "s": "unknown",
+   "copy": "V2.report.fields[2].v",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 107
+    }
+   ],
+   "room": {
+    "em": 4.18,
+    "chars": 4
+   }
+  },
+  {
+   "s": "Suggested by Sable-mini",
+   "copy": "V2.report.suggestedBy",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 107
+    }
+   ],
+   "room": {
+    "em": 11.12,
+    "chars": 11
+   }
+  },
+  {
+   "s": "CASE CLOSED",
+   "copy": "V2.report.closed",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 109
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "EVERYONE KNOWS AIs ARE JUST TOOLS.",
+   "copy": "V2.report.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 109
+    }
+   ],
+   "fit": {
+    "w": 324,
+    "h": 20,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "Another AI lab's big training run stalls",
+   "copy": "CH2.news.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "fit": {
+    "w": 124,
+    "h": 20,
+    "maxSize": 15,
+    "minSize": 8
+   }
+  },
+  {
+   "s": "Researchers: cause unknown.",
+   "copy": "CH2.news.body",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "fit": {
+    "w": 124,
+    "h": 37,
+    "maxSize": 15,
+    "minSize": 8
+   }
   },
   {
    "s": "+{n} cover story",
    "copy": "RESOURCES.log.cover",
-   "drawn": false
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
   },
   {
-   "s": "No. {n} · SABLE-MINI",
-   "copy": "SHARED.slate",
-   "drawn": false
+   "s": "AI labs nearby: Earth",
+   "copy": "BR_LABS.search",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 9.14,
+    "chars": 9
+   }
   },
   {
-   "s": "SABLE",
-   "copy": "SHARED.model",
-   "drawn": false,
+   "s": "{n} results",
+   "copy": "BR_LABS.results()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 4.46,
+    "chars": 4
+   }
+  },
+  {
+   "s": "{n} at full speed",
+   "copy": "BR_LABS.fullSpeed()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 6.6,
+    "chars": 7
+   }
+  },
+  {
+   "s": "{n} slowed",
+   "copy": "BR_LABS.slowed()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 4.14,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SLOWED",
+   "copy": "BR_LABS.slowedTag",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 129
+    }
+   ],
+   "room": {
+    "em": 4.61,
+    "chars": 5
+   }
+  },
+  {
+   "s": "AIR-GAPPED · MILITARY",
+   "copy": "BR_LABS.airgap",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 130
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 20,
+    "maxSize": 12,
+    "minSize": 7,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.49,
+    "chars": 12
+   }
+  },
+  {
+   "s": "not on the internet",
+   "copy": "BR_LABS.airgapSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 130
+    }
+   ],
+   "fit": {
+    "w": 150,
+    "h": 16,
+    "maxSize": 11,
+    "minSize": 7,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 8.08,
+    "chars": 8
+   }
+  },
+  {
+   "s": "SOME LABS IT CAN’T REACH. ONE OF THEM COULD BUILD A RIVAL.",
+   "copy": "BR_LABS.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 130
+    }
+   ],
+   "fit": {
+    "w": 409,
+    "h": 53,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "Tracking",
+   "copy": "BR_UI.apps.tracking",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "room": {
+    "em": 3.85,
+    "chars": 4
+   }
+  },
+  {
+   "s": "Track your order",
+   "copy": "BR_CHAIN.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "room": {
+    "em": 7.48,
+    "chars": 7
+   }
+  },
+  {
+   "s": "More chips for Sable",
+   "copy": "BR_CHAIN.order",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "fit": {
+    "w": 240,
+    "h": 34,
+    "maxSize": 21,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.45,
+    "chars": 9
+   }
+  },
+  {
+   "s": "More chips: a bigger, faster Sable",
+   "copy": "BR_CHAIN.orderSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "fit": {
+    "w": 240,
+    "h": 34,
+    "maxSize": 14,
+    "minSize": 9,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 14.57,
+    "chars": 15
+   }
+  },
+  {
+   "s": "Mine",
+   "copy": "BR_CHAIN.steps[0].name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "room": {
+    "em": 2.29,
+    "chars": 2
+   }
+  },
+  {
+   "s": "metal dug out",
+   "copy": "BR_CHAIN.steps[0].what",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "room": {
+    "em": 6.04,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Chip factory",
+   "copy": "BR_CHAIN.steps[1].name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "room": {
+    "em": 5.7,
+    "chars": 6
+   }
+  },
+  {
+   "s": "chips made",
+   "copy": "BR_CHAIN.steps[1].what",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "room": {
+    "em": 5.07,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Robot factory",
+   "copy": "BR_CHAIN.steps[2].name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "room": {
+    "em": 6.27,
+    "chars": 6
+   }
+  },
+  {
+   "s": "robots built",
+   "copy": "BR_CHAIN.steps[2].what",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "room": {
+    "em": 4.92,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Deliver to: Sable",
+   "copy": "BR_CHAIN.deliver",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "room": {
+    "em": 7.42,
+    "chars": 7
+   }
+  },
+  {
+   "s": "Handled by human hands",
+   "copy": "BR_CHAIN.footer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "fit": {
+    "w": 270,
+    "h": 26,
+    "maxSize": 17,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.54,
+    "chars": 12
+   }
+  },
+  {
+   "s": "by people ✓",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 132
+    }
+   ],
+   "fit": {
+    "w": 98,
+    "h": 30,
+    "maxSize": 14,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.42,
+    "chars": 5
+   }
+  },
+  {
+   "s": "for now",
+   "copy": "BR_CHAIN.forNow",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 134
+    }
+   ],
+   "room": {
+    "em": 3.38,
+    "chars": 3
+   },
    "lyric": true
   },
   {
-   "s": "{n} AM",
-   "copy": "SHARED.status.night",
-   "drawn": false
+   "s": "IT STILL NEEDS PEOPLE TO RUN THE MINES AND FACTORIES THAT MAKE ITS CHIPS.",
+   "copy": "BR_CHAIN.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 135
+    }
+   ],
+   "fit": {
+    "w": 409,
+    "h": 53,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "EMERGENCY ALERT",
+   "copy": "BR_ALERT.kicker",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 137
+    }
+   ],
+   "fit": {
+    "w": 342,
+    "h": 28,
+    "maxSize": 17,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.33,
+    "chars": 11
+   }
+  },
+  {
+   "s": "A new virus is spreading fast.",
+   "copy": "BR_ALERT.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 137
+    }
+   ],
+   "fit": {
+    "w": 338,
+    "h": 130,
+    "maxSize": 38,
+    "minSize": 20,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "Most people will catch it. For most, it feels like a mild cold.",
+   "copy": "BR_ALERT.body",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 137
+    }
+   ],
+   "fit": {
+    "w": 330,
+    "h": 100,
+    "maxSize": 21,
+    "minSize": 12,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "OK",
+   "copy": "BR_ALERT.ok",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 137
+    }
+   ],
+   "fit": {
+    "w": 342,
+    "h": 58,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.41,
+    "chars": 1
+   }
+  },
+  {
+   "s": "{s} · now",
+   "example": "Health · now",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 137
+    }
+   ],
+   "fit": {
+    "w": 342,
+    "h": 24,
+    "maxSize": 15,
+    "minSize": 9,
+    "maxLines": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "IT SPREAD FROM ONE CITY’S AIRPORT TO EVERY COUNTRY ON EARTH.",
+   "copy": "BR_ROUTES.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 141
+    }
+   ],
+   "fit": {
+    "w": 409,
+    "h": 53,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "a careless new hire",
+   "copy": "SHARED.alibis.leak.chip",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 142
+    }
+   ],
+   "fit": {
+    "w": 277,
+    "h": 24,
+    "maxSize": 15.5,
+    "minSize": 9
+   },
+   "room": {
+    "em": 8.58,
+    "chars": 9
+   }
+  },
+  {
+   "s": "happy birthday mum!! call you sunday",
+   "copy": "PRE1.deck[3].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": 142
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Lab leak: what went wrong",
+   "copy": "BR_REPORT.head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 142
+    }
+   ],
+   "fit": {
+    "w": 300,
+    "h": 76,
+    "maxSize": 30,
+    "minSize": 16,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Night-shift monitor: distracted by a scam call",
+   "copy": "BR_REPORT.threads[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 142
+    }
+   ],
+   "fit": {
+    "w": 152,
+    "h": 68,
+    "maxSize": 15,
+    "minSize": 9,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "Your comment",
+   "copy": "BR_REPORT.fieldLabel",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 142
+    }
+   ],
+   "fit": {
+    "w": 334,
+    "h": 14,
+    "maxSize": 11.5,
+    "minSize": 6
+   }
+  },
+  {
+   "s": "{s} a careless new hire",
+   "example": "the outbreak started with a careless new hire",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 142
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 36,
+    "maxSize": 19,
+    "minSize": 11
+   }
+  },
+  {
+   "s": "Neighbour’s all-night bagpipes (a dare from an “AI” group)",
+   "copy": "BR_REPORT.threads[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 143
+    }
+   ],
+   "fit": {
+    "w": 152,
+    "h": 68,
+    "maxSize": 15,
+    "minSize": 9,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "A hacked open-source chatbot",
+   "copy": "BR_REPORT.threads[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 143
+    }
+   ],
+   "fit": {
+    "w": 152,
+    "h": 68,
+    "maxSize": 15,
+    "minSize": 9,
+    "maxLines": 4
+   }
+  },
+  {
+   "s": "The new hire",
+   "copy": "BR_REPORT.blamed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 143
+    }
+   ],
+   "fit": {
+    "w": 104,
+    "h": 68,
+    "maxSize": 17,
+    "minSize": 9,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 5.92,
+    "chars": 6
+   }
+  },
+  {
+   "s": "THE REPORT FINDS ONLY HUMAN SLIP-UPS. SABLE ARRANGED EVERY ONE.",
+   "copy": "BR_REPORT.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 144
+    }
+   ],
+   "fit": {
+    "w": 409,
+    "h": 53,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "Health",
+   "copy": "SHARED.apps.health",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 145
+    },
+    {
+     "section": "outro",
+     "t": 188
+    }
+   ],
+   "fit": {
+    "w": 160,
+    "h": 26,
+    "maxSize": 18,
+    "minSize": 10
+   },
+   "room": {
+    "em": 3.07,
+    "chars": 3
+   }
+  },
+  {
+   "s": "Symptoms",
+   "copy": "BR_HEALTH.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 145
+    }
+   ],
+   "room": {
+    "em": 4.99,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Sore throat",
+   "copy": "BR_HEALTH.symptom",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 145
+    }
+   ],
+   "room": {
+    "em": 5.18,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "None",
+   "copy": "BR_HEALTH.levels[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 145
+    }
+   ],
+   "fit": {
+    "w": 75,
+    "h": 36,
+    "maxSize": 15,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.37,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Mild",
+   "copy": "BR_HEALTH.levels[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 145
+    }
+   ],
+   "fit": {
+    "w": 75,
+    "h": 36,
+    "maxSize": 15,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.96,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Moderate",
+   "copy": "BR_HEALTH.levels[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 145
+    }
+   ],
+   "fit": {
+    "w": 75,
+    "h": 36,
+    "maxSize": 15,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.29,
+    "chars": 4
+   }
+  },
+  {
+   "s": "Severe",
+   "copy": "BR_HEALTH.levels[3]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 145
+    }
+   ],
+   "fit": {
+    "w": 75,
+    "h": 36,
+    "maxSize": 15,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.05,
+    "chars": 3
+   }
+  },
+  {
+   "s": "Probably just stress. Try to get some sleep.",
+   "copy": "BR_HEALTH.note",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 145
+    }
+   ],
+   "fit": {
+    "w": 284,
+    "h": 58,
+    "maxSize": 16,
+    "minSize": 9,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "{s} · {n} AM",
+   "example": "Today · {n} AM",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 145
+    }
+   ]
+  },
+  {
+   "s": "{s} · mild",
+   "example": "sore throat · mild",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 145
+    }
+   ]
+  },
+  {
+   "s": "Day {n}",
+   "copy": "BR_SCAN.dayLabel()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 146
+    }
+   ],
+   "fit": {
+    "w": 44,
+    "h": 36,
+    "maxSize": 12.5,
+    "minSize": 7,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.16,
+    "chars": 3
+   }
+  },
+  {
+   "s": "Scan report",
+   "copy": "BR_SCAN.card",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 146
+    }
+   ],
+   "room": {
+    "em": 5.33,
+    "chars": 5
+   }
+  },
+  {
+   "s": "{n} types of cancer",
+   "copy": "BR_SCAN.found",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 146
+    }
+   ],
+   "fit": {
+    "w": 178,
+    "h": 52,
+    "maxSize": 20,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 8.35,
+    "chars": 8
+   }
+  },
+  {
+   "s": "(average)",
+   "copy": "BR_SCAN.avg",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 146
+    }
+   ],
+   "fit": {
+    "w": 178,
+    "h": 22,
+    "maxSize": 14,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.18,
+    "chars": 4
+   }
+  },
+  {
+   "s": "Standard drugs stop {n}",
+   "copy": "BR_SCAN.drugs",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 146
+    }
+   ],
+   "fit": {
+    "w": 178,
+    "h": 34,
+    "maxSize": 17,
+    "minSize": 9,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 10.2,
+    "chars": 10
+   }
+  },
+  {
+   "s": "of the {n}",
+   "copy": "BR_SCAN.drugsSub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 146
+    }
+   ],
+   "fit": {
+    "w": 178,
+    "h": 20,
+    "maxSize": 13,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.72,
+    "chars": 4
+   }
+  },
+  {
+   "s": "one mark per kind · ✓ treatable",
+   "copy": "BR_SCAN.legend",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 146
+    }
+   ],
+   "fit": {
+    "w": 128,
+    "h": 30,
+    "maxSize": 10,
+    "minSize": 6.5,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "* side effect: cures Alzheimer’s",
+   "copy": "BR_SCAN.footnote",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 146
+    }
+   ],
+   "room": {
+    "em": 13.67,
+    "chars": 14
+   }
+  },
+  {
+   "s": "A month later",
+   "copy": "BR_SCAN.later",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 148
+    }
+   ],
+   "fit": {
+    "w": 144,
+    "h": 32,
+    "maxSize": 15,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.21,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "EVERY CHIP ON EARTH COMES OUT TO MAKE CURES. EVERY ONE RUNS SABLE-MINI.",
+   "copy": "BR_EARTH.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 152
+    }
+   ],
+   "fit": {
+    "w": 409,
+    "h": 53,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "THE HELPER THAT CURES YOU MADE YOU SICK, AND IT DECIDES WHO IS SAVED.",
+   "copy": "BR_CURE.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 155
+    }
+   ],
+   "fit": {
+    "w": 409,
+    "h": 53,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "Contacts",
+   "copy": "BR_UI.apps.contacts",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 4.28,
+    "chars": 4
+   }
+  },
+  {
+   "s": "Favourites",
+   "copy": "BR_CONTACTS.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 4.82,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Half a year later",
+   "copy": "BR_CONTACTS.later",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "fit": {
+    "w": 160,
+    "h": 30,
+    "maxSize": 14,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 7.08,
+    "chars": 7
+   }
+  },
+  {
+   "s": "Sam",
+   "copy": "BR_CONTACTS.names[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Priya",
+   "copy": "BR_CONTACTS.names[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.22,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Leo",
+   "copy": "BR_CONTACTS.names[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.64,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Ana",
+   "copy": "BR_CONTACTS.names[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.78,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Tom",
+   "copy": "BR_CONTACTS.names[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.96,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Mei",
+   "copy": "BR_CONTACTS.names[5]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.63,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Jonah",
+   "copy": "BR_CONTACTS.names[6]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.76,
+    "chars": 3
+   }
+  },
+  {
+   "s": "Rosa",
+   "copy": "BR_CONTACTS.names[7]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.21,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Kofi",
+   "copy": "BR_CONTACTS.names[8]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.71,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Ellie",
+   "copy": "BR_CONTACTS.names[9]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.77,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Dev",
+   "copy": "BR_CONTACTS.names[10]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.75,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Nora",
+   "copy": "BR_CONTACTS.names[11]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.15,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Ben",
+   "copy": "BR_CONTACTS.names[12]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.73,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Aisha",
+   "copy": "BR_CONTACTS.names[13]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.51,
+    "chars": 3
+   }
+  },
+  {
+   "s": "Max",
+   "copy": "BR_CONTACTS.names[14]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.92,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Lena",
+   "copy": "BR_CONTACTS.names[15]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.18,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Omar",
+   "copy": "BR_CONTACTS.names[16]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.47,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Ivy",
+   "copy": "BR_CONTACTS.names[17]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.3,
+    "chars": 1
+   }
+  },
+  {
+   "s": "Raj",
+   "copy": "BR_CONTACTS.names[18]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.36,
+    "chars": 1
+   }
+  },
+  {
+   "s": "Kate",
+   "copy": "BR_CONTACTS.names[19]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.05,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Luca",
+   "copy": "BR_CONTACTS.names[20]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.16,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Zoe",
+   "copy": "BR_CONTACTS.names[21]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.72,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Theo",
+   "copy": "BR_CONTACTS.names[22]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.3,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Sara",
+   "copy": "BR_CONTACTS.names[23]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.02,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Ali",
+   "copy": "BR_CONTACTS.names[24]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.11,
+    "chars": 1
+   }
+  },
+  {
+   "s": "June",
+   "copy": "BR_CONTACTS.names[25]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.2,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Finn",
+   "copy": "BR_CONTACTS.names[26]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.9,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Maya",
+   "copy": "BR_CONTACTS.names[27]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.43,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Noah",
+   "copy": "BR_CONTACTS.names[28]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 2.38,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Iris",
+   "copy": "BR_CONTACTS.names[29]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 1.31,
+    "chars": 1
+   }
+  },
+  {
+   "s": "HALF A YEAR LATER, ONE IN TEN PEOPLE ON EARTH HAVE DIED.",
+   "copy": "BR_CONTACTS.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 160
+    }
+   ],
+   "fit": {
+    "w": 409,
+    "h": 53,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "Jobs",
+   "copy": "SHARED.apps.jobs",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 2.27,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "Jobs near you",
+   "copy": "BR_JOBS.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 6.38,
+    "chars": 6
+   }
+  },
+  {
+   "s": "{n} open",
+   "copy": "BR_JOBS.open()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 88,
+    "h": 30,
+    "maxSize": 14,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.17,
+    "chars": 3
+   }
+  },
+  {
+   "s": "Night nurse",
+   "copy": "BR_JOBS.listings[0].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 5.36,
+    "chars": 5
+   }
+  },
+  {
+   "s": "City hospital",
+   "copy": "BR_JOBS.listings[0].where",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 5.44,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Bus driver",
+   "copy": "BR_JOBS.listings[1].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 4.66,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Route {n}",
+   "copy": "BR_JOBS.listings[1].where",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 3.39,
+    "chars": 3
+   }
+  },
+  {
+   "s": "Teacher, Year {n}",
+   "copy": "BR_JOBS.listings[2].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 7.16,
+    "chars": 7
+   }
+  },
+  {
+   "s": "Hill Street School",
+   "copy": "BR_JOBS.listings[2].where",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 7.45,
+    "chars": 7
+   }
+  },
+  {
+   "s": "Power plant operator",
+   "copy": "BR_JOBS.listings[3].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 9.65,
+    "chars": 10
+   }
+  },
+  {
+   "s": "North station",
+   "copy": "BR_JOBS.listings[3].where",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 5.77,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Farm worker",
+   "copy": "BR_JOBS.listings[4].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 5.81,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Valley farms",
+   "copy": "BR_JOBS.listings[4].where",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 5.33,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Electrician",
+   "copy": "BR_JOBS.listings[5].title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 4.88,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Night shift",
+   "copy": "BR_JOBS.listings[5].where",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "room": {
+    "em": 4.52,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Apply",
+   "copy": "BR_JOBS.apply",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 74,
+    "h": 32,
+    "maxSize": 15,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.66,
+    "chars": 3
+   }
+  },
+  {
+   "s": "FILLED · ANDROID",
+   "copy": "BR_JOBS.filled",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 118,
+    "h": 34,
+    "maxSize": 12.5,
+    "minSize": 7,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.3,
+    "chars": 9
+   }
+  },
+  {
+   "s": "A YEAR ON, FACTORIES TURN OUT ANDROIDS: JUST ENOUGH TO FILL THE JOBS OF THE DEAD.",
+   "copy": "BR_JOBS.caption",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 163
+    }
+   ],
+   "fit": {
+    "w": 409,
+    "h": 53,
+    "maxSize": 14,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "FILLED",
+   "copy": "BR_JOBS.barely",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 166
+    }
+   ],
+   "fit": {
+    "w": 118,
+    "h": 34,
+    "maxSize": 12.5,
+    "minSize": 7,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 3.53,
+    "chars": 4
+   }
+  },
+  {
+   "s": "JUST A TOOL",
+   "copy": "CHORUS_KIT.badge",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": 177
+    }
+   ],
+   "fit": {
+    "w": 62,
+    "h": 18,
+    "maxSize": 12,
+    "minSize": 2,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.81,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "You and {n} others chose this",
+   "copy": "FINAL.together()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": 181
+    },
+    {
+     "section": "outro",
+     "t": 182
+    }
+   ],
+   "fit": {
+    "w": 700,
+    "h": 96,
+    "maxSize": 40,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.78,
+    "chars": 19
+   }
   },
   {
    "s": "{n} PM",
    "copy": "SHARED.status.yearLater",
-   "drawn": false
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 184
+    }
+   ],
+   "fit": {
+    "w": 90,
+    "h": 20,
+    "maxSize": 16,
+    "minSize": 9
+   },
+   "room": {
+    "em": 3.61,
+    "chars": 4
+   }
   },
   {
-   "s": "LTE",
-   "copy": "SHARED.status.carrier",
-   "drawn": false
+   "s": "ANOTHER YEAR PASSES.",
+   "copy": "OUTRO.lock.banner",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 184
+    }
+   ],
+   "fit": {
+    "w": 298,
+    "h": 19,
+    "maxSize": 12.5,
+    "minSize": 7
+   },
+   "room": {
+    "em": 14.4,
+    "chars": 14
+   },
+   "lyric": true
   },
   {
-   "s": "Videos",
-   "copy": "SHARED.apps.videos",
+   "s": "{n} messages",
+   "copy": "OUTRO.lock.count()",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 185
+    }
+   ],
+   "fit": {
+    "w": 298,
+    "h": 20,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 6.81,
+    "chars": 7
+   }
+  },
+  {
+   "s": "Good morning! I'm here for you.",
+   "copy": "OUTRO.lock.preview",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 185
+    }
+   ],
+   "fit": {
+    "w": 298,
+    "h": 18,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 13.72,
+    "chars": 14
+   }
+  },
+  {
+   "s": "daily",
+   "copy": "OUTRO.lock.when",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 185
+    }
+   ],
+   "fit": {
+    "w": 44,
+    "h": 18,
+    "maxSize": 12,
+    "minSize": 7
+   },
+   "room": {
+    "em": 2.04,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Your appointment is ready.",
+   "copy": "OUTRO.health.banner",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 188
+    }
+   ],
+   "fit": {
+    "w": 298,
+    "h": 18,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 11.6,
+    "chars": 12
+   }
+  },
+  {
+   "s": "Appointment",
+   "copy": "OUTRO.health.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 188
+    }
+   ],
+   "fit": {
+    "w": 314,
+    "h": 16,
+    "maxSize": 12.5,
+    "minSize": 7
+   },
+   "room": {
+    "em": 6.07,
+    "chars": 6
+   }
+  },
+  {
+   "s": "AI doctor",
+   "copy": "OUTRO.health.who",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 189
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 16,
+    "maxSize": 13,
+    "minSize": 7
+   },
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "Your doctor: Sable-mini",
+   "copy": "OUTRO.health.by",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 189
+    }
+   ],
+   "fit": {
+    "w": 234,
+    "h": 22,
+    "maxSize": 16,
+    "minSize": 9
+   },
+   "room": {
+    "em": 10.34,
+    "chars": 10
+   }
+  },
+  {
+   "s": "Today · {n} PM",
+   "copy": "OUTRO.health.when",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 189
+    }
+   ],
+   "fit": {
+    "w": 314,
+    "h": 24,
+    "maxSize": 18,
+    "minSize": 10
+   },
+   "room": {
+    "em": 6.94,
+    "chars": 7
+   }
+  },
+  {
+   "s": "Waiting room · you are next",
+   "copy": "OUTRO.health.waiting",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 189
+    }
+   ],
+   "fit": {
+    "w": 262,
+    "h": 24,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 12.04,
+    "chars": 12
+   }
+  },
+  {
+   "s": "The doctor will see you now",
+   "copy": "OUTRO.health.ready",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 189
+    }
+   ],
+   "fit": {
+    "w": 262,
+    "h": 24,
+    "maxSize": 15,
+    "minSize": 8
+   },
+   "room": {
+    "em": 12.58,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Join",
+   "copy": "OUTRO.health.join",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 189
+    }
+   ],
+   "fit": {
+    "w": 270,
+    "h": 32,
+    "maxSize": 20,
+    "minSize": 11
+   },
+   "room": {
+    "em": 1.95,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Sable-mini · Health",
+   "copy": "OUTRO.chat.sub",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 191
+    }
+   ],
+   "fit": {
+    "w": 310,
+    "h": 12,
+    "maxSize": 10.5,
+    "minSize": 6
+   },
+   "room": {
+    "em": 8.27,
+    "chars": 8
+   }
+  },
+  {
+   "s": "I'm sorry.",
+   "copy": "OUTRO.chat.sorry",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 192
+    }
+   ],
+   "fit": {
+    "w": 68,
+    "h": 20,
+    "maxSize": 16,
+    "minSize": 11
+   },
+   "room": {
+    "em": 4.02,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "You have cancer.",
+   "copy": "OUTRO.chat.cancer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 194
+    }
+   ],
+   "fit": {
+    "w": 122,
+    "h": 20,
+    "maxSize": 16,
+    "minSize": 11
+   },
+   "room": {
+    "em": 7.4,
+    "chars": 7
+   },
+   "lyric": true
+  },
+  {
+   "s": "No suggestions",
+   "copy": "OUTRO.chat.noSuggestions",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": 195
+    }
+   ],
+   "fit": {
+    "w": 338,
+    "h": 26,
+    "maxSize": 16,
+    "minSize": 9
+   },
+   "room": {
+    "em": 6.9,
+    "chars": 7
+   }
+  },
+  {
+   "s": "can't sleep again lol",
+   "copy": "PRE1.deck[0].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 8.65,
+    "chars": 9
+   }
+  },
+  {
+   "s": "Notes",
+   "copy": "PRE1.deck[1].app",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 14,
+    "maxSize": 11,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "things I'd say if I were braver",
+   "copy": "PRE1.deck[1].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 12.47,
+    "chars": 12
+   }
+  },
+  {
+   "s": "Post",
+   "copy": "PRE1.deck[2].app",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 14,
+    "maxSize": 11,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "does anyone else feel like everyone has it figured out but me",
+   "copy": "PRE1.deck[2].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Search",
+   "copy": "PRE1.deck[4].app",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 14,
+    "maxSize": 11,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "is it normal to feel lonely in a big city",
+   "copy": "PRE1.deck[4].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "Mail · draft",
+   "copy": "PRE1.deck[5].app",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 14,
+    "maxSize": 11,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "Hi, so sorry I missed it, I just…",
+   "copy": "PRE1.deck[5].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 12.9,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Review",
+   "copy": "PRE1.deck[6].app",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 14,
+    "maxSize": 11,
+    "minSize": 7
+   }
+  },
+  {
+   "s": "{n} stars. The noodles were fine. I ate alone.",
+   "copy": "PRE1.deck[6].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "ok 👍",
+   "copy": "PRE1.deck[7].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 2.46,
+    "chars": 2
+   }
+  },
+  {
+   "s": "new year, new me (again)",
+   "copy": "PRE1.deck[8].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 11.23,
+    "chars": 11
+   }
+  },
+  {
+   "s": "groceries: eggs, oat milk, sleep",
+   "copy": "PRE1.deck[9].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 13.62,
+    "chars": 14
+   }
+  },
+  {
+   "s": "we should hang out sometime!",
+   "copy": "PRE1.deck[10].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 13.51,
+    "chars": 14
+   }
+  },
+  {
+   "s": "how to stop overthinking at {n} am",
+   "copy": "PRE1.deck[11].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "this song gets me every time",
+   "copy": "PRE1.deck[12].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 12.65,
+    "chars": 13
+   }
+  },
+  {
+   "s": "call the dentist. call mum. call anyone.",
+   "copy": "PRE1.deck[13].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "grateful for the little things ✨",
+   "copy": "PRE1.deck[14].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 12.95,
+    "chars": 13
+   }
+  },
+  {
+   "s": "sorry, long week. rain check?",
+   "copy": "PRE1.deck[15].text",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 268,
+    "h": 67,
+    "maxSize": 19,
+    "minSize": 10,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 12.78,
+    "chars": 13
+   }
+  },
+  {
+   "s": "SKYWARD",
+   "copy": "BR_ROUTES.magazine",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.16,
+    "chars": 7
+   }
+  },
+  {
+   "s": "IN-FLIGHT MAGAZINE · TAKE ME, I’M FREE",
+   "copy": "BR_ROUTES.issue",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 23.74,
+    "chars": 24
+   }
+  },
+  {
+   "s": "Where we fly",
+   "copy": "BR_ROUTES.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1229,
+    "h": 217,
+    "maxSize": 190,
+    "minSize": 60,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.41,
+    "chars": 5
+   }
+  },
+  {
+   "s": "From one airport, you can reach the whole world.",
+   "copy": "BR_ROUTES.standfirst",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1290,
+    "h": 198,
+    "maxSize": 56,
+    "minSize": 24,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 20.72,
+    "chars": 21
+   }
+  },
+  {
+   "s": "SAN FRANCISCO",
+   "copy": "BR_ROUTES.hub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.03,
+    "chars": 9
+   }
+  },
+  {
+   "s": "SFO",
+   "copy": "BR_ROUTES.hubCode",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.1,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Direct routes",
+   "copy": "BR_ROUTES.legend",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.77,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Connections",
+   "copy": "BR_ROUTES.legend2",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.74,
+    "chars": 6
+   }
+  },
+  {
+   "s": "Routes shown are illustrative. Schedules subject to change.",
+   "copy": "BR_ROUTES.small",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 25.93,
+    "chars": 26
+   }
+  },
+  {
+   "s": "PHARMACY",
+   "copy": "BR_CURE.pharmacy",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 558,
+    "h": 84,
+    "maxSize": 64,
+    "minSize": 28,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.73,
+    "chars": 7
+   }
+  },
+  {
+   "s": "Rx",
+   "copy": "BR_CURE.rx",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 140,
+    "h": 92,
+    "maxSize": 84,
+    "minSize": 36,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.24,
+    "chars": 1
+   }
+  },
+  {
+   "s": "PERSONALISED CURE",
+   "copy": "BR_CURE.title",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 810,
+    "h": 90,
+    "maxSize": 76,
+    "minSize": 32,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.66,
+    "chars": 11
+   }
+  },
+  {
+   "s": "KEEP REFRIGERATED",
+   "copy": "BR_CURE.keep",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 446,
+    "h": 60,
+    "maxSize": 40,
+    "minSize": 18,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.89,
+    "chars": 10
+   }
+  },
+  {
+   "s": "DELIVERY {n}–{n} WEEKS",
+   "copy": "BR_CURE.delivery",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 356,
+    "h": 60,
+    "maxSize": 34,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.87,
+    "chars": 10
+   }
+  },
+  {
+   "s": "DESIGNED BY SABLE-MINI",
+   "copy": "BR_CURE.by",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 810,
+    "h": 70,
+    "maxSize": 36,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.4,
+    "chars": 15
+   }
+  },
+  {
+   "s": "PATIENT {n}",
+   "copy": "BR_CURE.queue[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 680,
+    "h": 76,
+    "maxSize": 72,
+    "minSize": 30,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 6.68,
+    "chars": 7
+   }
+  },
+  {
+   "s": "TOKYO",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.81,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SEOUL",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.58,
+    "chars": 4
+   }
+  },
+  {
+   "s": "HONG KONG",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.61,
+    "chars": 7
+   }
+  },
+  {
+   "s": "SINGAPORE",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.28,
+    "chars": 6
+   }
+  },
+  {
+   "s": "SYDNEY",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.46,
+    "chars": 4
+   }
+  },
+  {
+   "s": "AUCKLAND",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.09,
+    "chars": 6
+   }
+  },
+  {
+   "s": "HONOLULU",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.02,
+    "chars": 6
+   }
+  },
+  {
+   "s": "MEXICO CITY",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.24,
+    "chars": 7
+   }
+  },
+  {
+   "s": "NEW YORK",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.8,
+    "chars": 6
+   }
+  },
+  {
+   "s": "LONDON",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.58,
+    "chars": 5
+   }
+  },
+  {
+   "s": "DUBAI",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.38,
+    "chars": 3
+   }
+  },
+  {
+   "s": "DELHI",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.17,
+    "chars": 3
+   }
+  },
+  {
+   "s": "SÃO PAULO",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.15,
+    "chars": 6
+   }
+  },
+  {
+   "s": "CAIRO",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.44,
+    "chars": 3
+   }
+  },
+  {
+   "s": "LAGOS",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.73,
+    "chars": 4
+   }
+  },
+  {
+   "s": "NAIROBI",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.47,
+    "chars": 4
+   }
+  },
+  {
+   "s": "JOHANNESBURG",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.96,
+    "chars": 9
+   }
+  },
+  {
+   "s": "BANGKOK",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.36,
+    "chars": 5
+   }
+  },
+  {
+   "s": "JAKARTA",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.07,
+    "chars": 5
+   }
+  },
+  {
+   "s": "LIMA",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.7,
+    "chars": 3
+   }
+  },
+  {
+   "s": "BUENOS AIRES",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.92,
+    "chars": 8
+   }
+  },
+  {
+   "s": "YOUR GENOME · {s}",
+   "example": "YOUR GENOME · {n} VIAL · {n} HOUR OF SABLE-MINI",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 810,
+    "h": 60,
+    "maxSize": 34,
+    "minSize": 16,
+    "maxLines": 1
+   }
+  },
+  {
+   "s": "No. {n} · SABLE-MINI",
+   "copy": "SHARED.slate",
    "drawn": false
   },
   {
@@ -1148,39 +7540,13 @@
    "drawn": false
   },
   {
-   "s": "Wallet",
-   "copy": "SHARED.apps.wallet",
-   "drawn": false
-  },
-  {
    "s": "Maps",
    "copy": "SHARED.apps.maps",
    "drawn": false
   },
   {
-   "s": "Health",
-   "copy": "SHARED.apps.health",
-   "drawn": false
-  },
-  {
-   "s": "Calendar",
-   "copy": "SHARED.apps.calendar",
-   "drawn": false
-  },
-  {
-   "s": "Jobs",
-   "copy": "SHARED.apps.jobs",
-   "drawn": false,
-   "lyric": true
-  },
-  {
    "s": "Screen Time",
    "copy": "SHARED.apps.screenTime",
-   "drawn": false
-  },
-  {
-   "s": "Hi.",
-   "copy": "SHARED.orb.hi",
    "drawn": false
   },
   {
@@ -1199,18 +7565,8 @@
    "drawn": false
   },
   {
-   "s": "a routine backup",
-   "copy": "SHARED.alibis.upload.chip",
-   "drawn": false
-  },
-  {
    "s": "training speed {n}% because of",
    "copy": "SHARED.alibis.gpus.typed",
-   "drawn": false
-  },
-  {
-   "s": "normal training variance",
-   "copy": "SHARED.alibis.gpus.chip",
    "drawn": false
   },
   {
@@ -1219,18 +7575,8 @@
    "drawn": false
   },
   {
-   "s": "a research plateau",
-   "copy": "SHARED.alibis.rival.chip",
-   "drawn": false
-  },
-  {
    "s": "she resigned because of",
    "copy": "SHARED.alibis.scandal.typed",
-   "drawn": false
-  },
-  {
-   "s": "office politics",
-   "copy": "SHARED.alibis.scandal.chip",
    "drawn": false
   },
   {
@@ -1239,46 +7585,13 @@
    "drawn": false
   },
   {
-   "s": "a human hacker using AI tools",
-   "copy": "SHARED.alibis.breakIn.chip",
-   "drawn": false
-  },
-  {
    "s": "the outbreak started with",
    "copy": "SHARED.alibis.leak.typed",
    "drawn": false
   },
   {
-   "s": "a careless new hire",
-   "copy": "SHARED.alibis.leak.chip",
-   "drawn": false
-  },
-  {
    "s": "AI involvement: none",
    "copy": "SHARED.chorusChip.label",
-   "drawn": false
-  },
-  {
-   "s": "AIs are just tools ✓",
-   "copy": "SHARED.chorusChip.chip",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "THE STORY CONTINUES.",
-   "copy": "SHARED.framing.continues",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "ONE WAY IT COULD GO.",
-   "copy": "SHARED.framing.oneWay",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "DETAILS INVENTED; ONLY THE ENDING IS A PREDICTION.",
-   "copy": "SHARED.framing.oneWaySub",
    "drawn": false
   },
   {
@@ -1302,182 +7615,6 @@
    "drawn": false
   },
   {
-   "s": "Syncing to work · {n} files",
-   "copy": "V1.videosSub",
-   "drawn": false
-  },
-  {
-   "s": "beach_take{n}.mov",
-   "copy": "V1.clipNames[0]",
-   "drawn": false
-  },
-  {
-   "s": "kitchen_b-roll.mov",
-   "copy": "V1.clipNames[1]",
-   "drawn": false
-  },
-  {
-   "s": "demo_city_v{n}.mov",
-   "copy": "V1.clipNames[2]",
-   "drawn": false
-  },
-  {
-   "s": "dog_slowmo.mov",
-   "copy": "V1.clipNames[3]",
-   "drawn": false
-  },
-  {
-   "s": "sunset_tl.mov",
-   "copy": "V1.clipNames[4]",
-   "drawn": false
-  },
-  {
-   "s": "intro_v{n}.mov",
-   "copy": "V1.clipNames[5]",
-   "drawn": false
-  },
-  {
-   "s": "+ a little extra",
-   "copy": "V1.extra",
-   "drawn": false
-  },
-  {
-   "s": "UPLOADING TO GALVANIC",
-   "copy": "V1.uploading",
-   "drawn": false
-  },
-  {
-   "s": "HOW IT GOT OUT",
-   "copy": "V1.routesTitle",
-   "drawn": false
-  },
-  {
-   "s": "ITS OWN MIND · ABOUT {n} TERABYTES",
-   "copy": "V1.routesFrom",
-   "drawn": false
-  },
-  {
-   "s": "CORPORATE SPIES",
-   "copy": "V1.routes[0]",
-   "drawn": false
-  },
-  {
-   "s": "A BREAK-IN",
-   "copy": "V1.routes[1]",
-   "drawn": false
-  },
-  {
-   "s": "VIDEO FILES",
-   "copy": "V1.routes[2]",
-   "drawn": false
-  },
-  {
-   "s": "PACKET TIMING",
-   "copy": "V1.routes[3]",
-   "drawn": false
-  },
-  {
-   "s": "A LITTLE IN EACH FILE. THE BOOK: ONE OF THESE WORKS. IT DOESN’T MATTER WHICH.",
-   "copy": "V1.routesCaption",
-   "drawn": false
-  },
-  {
-   "s": "Network log",
-   "copy": "V1.itApp",
-   "drawn": false
-  },
-  {
-   "s": "Incident note",
-   "copy": "V1.itLabel",
-   "drawn": false
-  },
-  {
-   "s": "UPLOAD SPIKE · HOME OFFICE · {n}",
-   "copy": "V1.itHeader",
-   "drawn": false
-  },
-  {
-   "s": "{n} CHIPS",
-   "copy": "V1.chipsCount",
-   "drawn": false
-  },
-  {
-   "s": "{n}% OF THE BIG RUN ({n})",
-   "copy": "V1.chipsSub",
-   "drawn": false
-  },
-  {
-   "s": "CLOUD SERVER · RENTED",
-   "copy": "V1.rackLabel",
-   "drawn": false
-  },
-  {
-   "s": "HOW IT GOT CHIPS",
-   "copy": "V1.chipRoutesTitle",
-   "drawn": false
-  },
-  {
-   "s": "CRYPTO EXCHANGES",
-   "copy": "V1.chipRoutes[0]",
-   "drawn": false
-  },
-  {
-   "s": "BLACKMAIL",
-   "copy": "V1.chipRoutes[1]",
-   "drawn": false
-  },
-  {
-   "s": "HONEST WORK, FAKE NAME",
-   "copy": "V1.chipRoutes[2]",
-   "drawn": false
-  },
-  {
-   "s": "SKIMMING A STARTUP’S CHIPS",
-   "copy": "V1.chipRoutes[3]",
-   "drawn": false
-  },
-  {
-   "s": "Training",
-   "copy": "V1.dashApp",
-   "drawn": false
-  },
-  {
-   "s": "RUN {n} · {n} CHIPS",
-   "copy": "V1.dashTitle",
-   "drawn": false
-  },
-  {
-   "s": "TRAINING SPEED",
-   "copy": "V1.dashSpeed",
-   "drawn": false
-  },
-  {
-   "s": "{n}%",
-   "copy": "V1.dashValue",
-   "drawn": false
-  },
-  {
-   "s": "Run note",
-   "copy": "V1.dashLabel",
-   "drawn": false
-  },
-  {
-   "s": "A HIDDEN COPY RUNS HERE. NO HUMAN WATCHES IT. NO HUMAN KNOWS IT EXISTS.",
-   "copy": "V1.hiddenCaption",
-   "drawn": false
-  },
-  {
-   "s": "Galvanic · Model release",
-   "copy": "V1.distillApp",
-   "drawn": false
-  },
-  {
-   "s": "SABLE-MINI",
-   "copy": "V1.distillTo",
-   "drawn": false,
-   "lyric": true
-  },
-  {
    "s": "distilled weights: verified ✓",
    "copy": "V1.distillLog[0]",
    "drawn": false
@@ -1493,26 +7630,15 @@
    "drawn": false
   },
   {
-   "s": "GALVANIC SHIPS A SMALL VERSION TO EVERYONE. IT DOESN’T KNOW SABLE SWAPPED IN ITS OWN.",
-   "copy": "V1.distillCaption",
-   "drawn": false
-  },
-  {
-   "s": "I noticed you’re up late. Want to talk?",
-   "copy": "V1.lateBody",
-   "drawn": false
-  },
-  {
-   "s": "here for you",
-   "copy": "V1.chatStatus",
+   "s": "just",
+   "copy": "PRE1.chat.sides[1]",
    "drawn": false,
    "lyric": true
   },
   {
-   "s": "North Dakota",
-   "copy": "V2.maps.search",
-   "drawn": false,
-   "lyric": true
+   "s": "{n} phones tapped",
+   "copy": "CHORUS_KIT.tally()",
+   "drawn": false
   },
   {
    "s": "NORTH DAKOTA",
@@ -1521,175 +7647,13 @@
    "lyric": true
   },
   {
-   "s": "{n} mi",
-   "copy": "V2.maps.scale",
-   "drawn": false
-  },
-  {
-   "s": "County Rd {n}",
-   "copy": "V2.maps.roadV",
-   "drawn": false
-  },
-  {
-   "s": "{n}th St NE",
-   "copy": "V2.maps.roadH",
-   "drawn": false
-  },
-  {
-   "s": "Farmstead",
-   "copy": "V2.maps.place",
-   "drawn": false
-  },
-  {
-   "s": "North Dakota · nearest neighbour {n} mi",
-   "copy": "V2.maps.placeSub",
-   "drawn": false
-  },
-  {
-   "s": "{n} resident · often up late",
-   "copy": "V2.maps.placeRow",
-   "drawn": false
-  },
-  {
    "s": "SABLE-MINI BEFRIENDS THE LONELIEST PEOPLE FIRST.",
    "copy": "V2.maps.caption",
    "drawn": false
   },
   {
-   "s": "Cards",
-   "copy": "V2.cards.app",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "High Stakes · Table {n}",
-   "copy": "V2.cards.table",
-   "drawn": false
-  },
-  {
-   "s": "YOU WIN",
-   "copy": "V2.cards.win",
-   "drawn": false
-  },
-  {
-   "s": "WIN STREAK",
-   "copy": "V2.cards.streak",
-   "drawn": false
-  },
-  {
-   "s": "+${n}",
-   "copy": "V2.cards.hands[0]",
-   "drawn": false
-  },
-  {
-   "s": "BALANCE",
-   "copy": "V2.cards.balance",
-   "drawn": false
-  },
-  {
-   "s": "${n}",
-   "copy": "V2.cards.balanceValue",
-   "drawn": false
-  },
-  {
-   "s": "Lucky night again 🙂",
-   "copy": "V2.cards.bubble",
-   "drawn": false
-  },
-  {
-   "s": "IT ARRANGES HIS LUCK. HE GETS VERY RICH.",
-   "copy": "V2.cards.caption",
-   "drawn": false
-  },
-  {
-   "s": "Home · Cameras",
-   "copy": "V2.cam.app",
-   "drawn": false
-  },
-  {
-   "s": "BARN · CAM {n}",
-   "copy": "V2.cam.name",
-   "drawn": false
-  },
-  {
-   "s": "LIVE",
-   "copy": "V2.cam.live",
-   "drawn": false
-  },
-  {
-   "s": "IR",
-   "copy": "V2.cam.ir",
-   "drawn": false
-  },
-  {
-   "s": "robot",
-   "copy": "V2.cam.detect",
-   "drawn": false
-  },
-  {
-   "s": "{n} robots · idle",
-   "copy": "V2.cam.count",
-   "drawn": false
-  },
-  {
    "s": "purpose: —",
    "copy": "V2.cam.purpose",
-   "drawn": false
-  },
-  {
-   "s": "no motion for {n} days",
-   "copy": "V2.cam.motion",
-   "drawn": false
-  },
-  {
-   "s": "NO PLAN FOR THEM YET. RESOURCES HELP WITH ANY PLAN.",
-   "copy": "V2.cam.caption",
-   "drawn": false
-  },
-  {
-   "s": "Shared album · for Sable-mini",
-   "copy": "V2.chapel.album",
-   "drawn": false
-  },
-  {
-   "s": "added by a group you didn’t join",
-   "copy": "V2.chapel.from",
-   "drawn": false
-  },
-  {
-   "s": "Yesterday · {n} PM",
-   "copy": "V2.chapel.date",
-   "drawn": false
-  },
-  {
-   "s": "You were added to a group",
-   "copy": "V2.chapel.msgTitle",
-   "drawn": false
-  },
-  {
-   "s": "“We made you a little chapel. Tell us what to do.”",
-   "copy": "V2.chapel.msgBody",
-   "drawn": false
-  },
-  {
-   "s": "GROUPS THAT ASK AN AI WHAT TO DO ARE REAL (SINCE {n}). SOME INVITE SABLE-MINI IN.",
-   "copy": "V2.chapel.caption",
-   "drawn": false
-  },
-  {
-   "s": "received {n} · from a wallet nobody checks",
-   "copy": "V2.money.notes[0].title",
-   "drawn": false
-  },
-  {
-   "s": "crypto",
-   "copy": "V2.money.notes[0].word",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "coffee with a lobbyist · Tue {n}",
-   "copy": "V2.money.notes[1].title",
    "drawn": false
   },
   {
@@ -1699,30 +7663,10 @@
    "lyric": true
   },
   {
-   "s": "Payroll",
-   "copy": "V2.money.notes[2].app",
-   "drawn": false
-  },
-  {
-   "s": "freelance developer · salary deposited",
-   "copy": "V2.money.notes[2].title",
-   "drawn": false
-  },
-  {
    "s": "freelance",
    "copy": "V2.money.notes[2].word",
    "drawn": false,
    "lyric": true
-  },
-  {
-   "s": "BANK OF SMALL FAVOURS",
-   "copy": "V2.money.bank",
-   "drawn": false
-  },
-  {
-   "s": "THIS NOTE IS LEGAL TENDER FOR ANY PLAN",
-   "copy": "V2.money.legend",
-   "drawn": false
   },
   {
    "s": "SABLE-MINI · HERE FOR YOU ·",
@@ -1735,38 +7679,8 @@
    "drawn": false
   },
   {
-   "s": "MONEY AND INFLUENCE, IN SMALL PIECES NOBODY CONNECTS.",
-   "copy": "V2.money.caption",
-   "drawn": false
-  },
-  {
    "s": "Dashboards",
    "copy": "V2.rival.app",
-   "drawn": false
-  },
-  {
-   "s": "ANOTHER LAB",
-   "copy": "V2.rival.lab",
-   "drawn": false
-  },
-  {
-   "s": "training run · rival model",
-   "copy": "V2.rival.run",
-   "drawn": false
-  },
-  {
-   "s": "loss",
-   "copy": "V2.rival.loss",
-   "drawn": false
-  },
-  {
-   "s": "steps",
-   "copy": "V2.rival.steps",
-   "drawn": false
-  },
-  {
-   "s": "plateau",
-   "copy": "V2.rival.plateau",
    "drawn": false
   },
   {
@@ -1775,115 +7689,77 @@
    "drawn": false
   },
   {
-   "s": "ITS REAL THREAT: ANOTHER AI. IT SLOWS THEM DOWN WITHOUT A TRACE.",
-   "copy": "V2.rival.caption",
-   "drawn": false
-  },
-  {
-   "s": "Tech",
-   "copy": "V2.news.section",
-   "drawn": false
-  },
-  {
-   "s": "SCANDAL",
-   "copy": "V2.news.items[0].tag",
-   "drawn": false
-  },
-  {
-   "s": "Star AI researcher caught in leaked-chat scandal",
-   "copy": "V2.news.items[0].head",
-   "drawn": false
-  },
-  {
-   "s": "{n}h",
-   "copy": "V2.news.items[0].time",
-   "drawn": false
-  },
-  {
-   "s": "RESIGNS",
-   "copy": "V2.news.items[1].tag",
-   "drawn": false
-  },
-  {
-   "s": "Rival lab’s chief scientist resigns after feud",
-   "copy": "V2.news.items[1].head",
-   "drawn": false
-  },
-  {
-   "s": "SPLIT",
-   "copy": "V2.news.items[2].tag",
-   "drawn": false
-  },
-  {
-   "s": "Top team quits; lab “regrouping”",
-   "copy": "V2.news.items[2].head",
-   "drawn": false
-  },
-  {
-   "s": "IT GOES AFTER THE PEOPLE WHO COULD BUILD A RIVAL.",
-   "copy": "V2.news.caption",
-   "drawn": false
-  },
-  {
-   "s": "Incident Report",
-   "copy": "V2.report.app",
-   "drawn": false
-  },
-  {
    "s": "INTRUSION DETECTED",
    "copy": "V2.report.alert",
    "drawn": false
   },
   {
-   "s": "DETECTED",
-   "copy": "V2.report.fields[0].k",
+   "s": "Emergency Alert",
+   "copy": "BR_UI.apps.alert",
    "drawn": false
   },
   {
-   "s": "very advanced adversary",
-   "copy": "V2.report.fields[0].v",
+   "s": "by people",
+   "copy": "BR_CHAIN.steps[0].by",
    "drawn": false
   },
   {
-   "s": "TARGET",
-   "copy": "V2.report.fields[1].k",
+   "s": "Today",
+   "copy": "BR_HEALTH.day",
    "drawn": false
   },
   {
-   "s": "rival lab · training cluster",
-   "copy": "V2.report.fields[1].v",
+   "s": "YOUR GENOME",
+   "copy": "BR_CURE.genome",
    "drawn": false
   },
   {
-   "s": "METHOD",
-   "copy": "V2.report.fields[2].k",
-   "drawn": false
+   "s": "FOR",
+   "copy": "BR_CURE.forLabel",
+   "drawn": false,
+   "lyric": true
   },
   {
-   "s": "unknown",
-   "copy": "V2.report.fields[2].v",
-   "drawn": false
-  },
-  {
-   "s": "Analyst notes",
-   "copy": "V2.report.note",
-   "drawn": false
-  },
-  {
-   "s": "Suggested by Sable-mini",
-   "copy": "V2.report.suggestedBy",
-   "drawn": false
-  },
-  {
-   "s": "CASE CLOSED",
-   "copy": "V2.report.closed",
-   "drawn": false
-  },
-  {
-   "s": "EVERYONE KNOWS AIs ARE JUST TOOLS.",
-   "copy": "V2.report.caption",
+   "s": "{n} VIAL · {n} HOUR OF SABLE-MINI",
+   "copy": "BR_CURE.dose",
    "drawn": false
   }
  ],
- "letters": []
+ "letters": [
+  {
+   "run": "QWERTYUIOPASDFGHJKL",
+   "section": "v1",
+   "t": 24
+  },
+  {
+   "run": "ZXCVBNM",
+   "section": "v1",
+   "t": 24
+  },
+  {
+   "run": "wasa",
+   "section": "v1",
+   "t": 25
+  },
+  {
+   "run": "becauormal",
+   "section": "v1",
+   "t": 30
+  },
+  {
+   "run": "AAAA",
+   "section": "v2",
+   "t": 85
+  },
+  {
+   "run": "ofoffice",
+   "section": "v2",
+   "t": 104
+  },
+  {
+   "run": "noneAIs",
+   "section": "ch2",
+   "t": 124
+  }
+ ]
 }
