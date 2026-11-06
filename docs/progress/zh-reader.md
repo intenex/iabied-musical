@@ -41,6 +41,7 @@ No. 04's four `{s} THAT STEERS…` strings stay missing on purpose: they're piec
 - sung #52: 世界 从此 再不一样 → 世界 从此 不再一样. 再不 goes before a verb; 'no longer the same' is 不再一样.
 - sung #54: 世界 从此 再不一样 → 世界 从此 不再一样. Same.
 - sung #56: 世界 从此 再不一样 → 世界 从此 不再一样. Same.
+- `NOT REQUIRED`: 用不着 → 不需要. A stamp on the map: 用不着 is speech, and the sung line right there is 你不需要地图.
 
 ## No. 03 不是造的 是演化出来的
 
@@ -64,6 +65,7 @@ No. 04's four `{s} THAT STEERS…` strings stay missing on purpose: they're piec
 - `about what "yay" was for`: “耶”本来干什么的 → “耶”本来是干什么的. Same.
 - `(A TOP AI LAB)`: (顶尖AI实验室) → （顶尖AI实验室）. Half-width brackets beside Chinese.
 - sung #20: 把我们 训练成 要生娃 结果 我们 → 训练 我们 去生娃 结果 我们. 把我们训练成要生娃 is broken grammar.
+- `NOT GRADED`: 不打分 → 未评分. It's a report card: forms say 未评分, 不打分 sounds like a teacher talking.
 
 ## No. 06 正确的巢
 
@@ -116,6 +118,7 @@ No. 04's four `{s} THAT STEERS…` strings stay missing on purpose: they're piec
 ## No. 14 瞬发临界
 
 - `{n} IN {n}`: {2}里的{1} → 万分之{1}. The bracket between the two flags: 10,000里的59 isn't how anyone says a ratio.
+- `FOLLOW THE RULES. EVERY TIME.`: 遵守规程。每一次。 → 遵守规程。次次如此。 每一次。 is the English fragment; a plant safety poster says 次次如此.
 
 ## No. 15 点铅成金
 
