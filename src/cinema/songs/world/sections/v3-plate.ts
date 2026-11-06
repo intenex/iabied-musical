@@ -562,6 +562,10 @@ export class WeekPad {
         c.fillStyle = INK_ON_PAPER;
         const r = fitText(c, C_V3.day(k + 1), { x: cw * 0.06, y: ch * 0.24, w: cw * 0.88, h: ch * 0.7 }, { id: `world/v3/week/${k}`, family: SERIF, weight: 640, maxSize: ch * 0.5, minSize: 8, upper: true, tracking: 0.04, align: 'center', valign: 'middle', maxLines: 1, padding: 2 });
         drawFitted(c, r);
+      } else {
+        // the card under the last leaf: the week is over (it was a blank calendar for the rest of the plate)
+        c.fillStyle = INK_ON_PAPER;
+        drawFitted(c, fitText(c, C_V3.dayDone, { x: cw * 0.08, y: ch * 0.26, w: cw * 0.84, h: ch * 0.66 }, { id: 'world/v3/week/done', family: SERIF, weight: 640, maxSize: ch * 0.3, minSize: 10, upper: true, align: 'center', valign: 'middle', maxLines: 2, padding: 2 }));
       }
       const mat = labelMaterial(texOf(canvas), 50 + k);
       mat.depthWrite = true;

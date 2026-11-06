@@ -78,6 +78,9 @@ export const A_V1 = {
    *  FEWER FARMS. is held together by a non-breaking space, so 9:16's two lines break after FACTORIES. (sweep 7: FARMS. sat
    *  alone on the second line); 16:9 prints it on one line */
   farms: 'MORE FACTORIES. FEWER\u00A0FARMS.',
+  /** the works' safety board on the hall wall over the door's run-back leaf (the door shot, the window shot; a deadpan joke in
+   *  the print: a factory's "days since" board, counting from when the AI got loose, "Three years loose": 3 x 365; src: book Ch. 9) */
+  board: { top: 'DAYS SINCE LAST HUMAN ERROR', count: '1,095' },
 };
 
 // ============================================================== B · V2 + CH1 (builder B)
@@ -221,6 +224,8 @@ export const C_V3 = {
   protein: 'PROTEIN OUT',
   /** Fig. 4: one leaf a day, torn off */
   day: (n: number) => `DAY ${n}`,
+  /** the card left when the last leaf of the week is torn off (src: book Ch. 9: then it never needs a ribosome again) */
+  dayDone: 'WEEK OVER',
   /** Fig. 5: the generations' numerals */
   gen: ['I', 'II', 'III', 'IV'],
   /** Fig. 6 (from "machines"): the legend of its atoms (src: book Ch. 9, mostly carbon, hydrogen, oxygen and nitrogen) */
@@ -367,7 +372,7 @@ export const E_BD = {
   wall: 'HIC FUERUNT STELLAE',
   wallSub: 'here there were stars',
   /** B2 slip (from "eaten" ≈237.8): what the wall is (src: book Ch. 9, the stars eaten by the thing that ate Earth; br: stars wrapped in its panels go dark) */
-  slipWall: 'THE WALL: STARS OUR AI GOT TO FIRST.',
+  slipWall: 'THE WALL: STARS OUR AI GOT\u00A0TO\u00A0FIRST.',
   slipWallSub: 'Wrapped in its panels, they went dark.',
   /** B2–B3 (from "night" ≈240.5): the two seals on the border both minds agree on: theirs (the Keeper's lantern) and its (a plain ring) */
   sealTheirs: 'theirs',

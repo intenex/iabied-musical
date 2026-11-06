@@ -22,10 +22,10 @@ export const V1_END = { sun: 0.52, field: 0.7, smoke: 0.85, androids: 0.85 };
 /** the push: starts `lead` s after v1's last "die" ends, lands `land` s before "AI"; ends with `frame` world units of
  * the wall in frame height (16:9, 9:16), the camera raised `rise` (16:9, 9:16) so the window clears the figures on
  * the road and, in 9:16 (whose locked view stands a little right), the swallows on the wire in front of the lens; the aim
- * lands `shift` world units right of the window (9:16: so the road folk's hats come into the frame instead of being cut
+ * lands `shift` world units right of the window (9:16: so the works' door comes into the frame instead of being cut
  * by its right edge). Sweep 7: `frame` 5.2/7.0 → 5.6/7.6, so the whole hall holds at the print's detail round the lit
  * window (its bars, racks and spill: wd-view HALL_WINDOW) */
-export const PUSH = { lead: 1.4, land: 0.2, frame: { land: 5.6, port: 7.6 }, rise: { land: 0.5, port: -0.4 }, shift: { land: 0, port: 0.45 } };
+export const PUSH = { lead: -0.4, land: 0.2, frame: { land: 5.6, port: 7.6 }, rise: { land: 0.5, port: -0.4 }, shift: { land: 0, port: 0.45 } };
 
 /** v1's held view before the push: the locked view with this much push toward the birds */
 export const HELD_PUSH = 0.05;

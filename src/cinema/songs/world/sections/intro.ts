@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import { DAY } from '../look.ts';
 import { A_INTRO } from '../copy.ts';
@@ -52,6 +53,12 @@ const section: CinemaSection = {
       view.update(viewState(LOOKDEV), sub.t);
       view.passes({ key: 1, sky: 1, sun: 1, hills: 1, sea: 1, field: 1, road: 1, factory: 1, clouds: 1, birds: 1, poles: 1, androids: 1 });
       viewCam(ctx.cin);
+      // LOOK-DEV ONLY: `&wdcam=x,y,z,tx,ty,tz,fov` looks at the print from anywhere
+      const wc = new URLSearchParams(location.search).get('wdcam');
+      if (wc) {
+        const c = wc.split(',').map(Number);
+        ctx.cin.shot(new THREE.Vector3(c[0], c[1], c[2]), new THREE.Vector3(c[3], c[4], c[5]), { fov: c[6], aperture: 0, focus: 50 });
+      }
       printGrade(ctx.cin);
       return;
     }

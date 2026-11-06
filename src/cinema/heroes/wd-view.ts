@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import { WD } from '../songs/world/palette.ts';
+import { DOOR, FORECOURT, ROAD_MAIN, ROAD_NEAR, ROAD_W, Lane } from './wd-gait.ts';
+import { RoadFolk } from './wd-folk.ts';
+import { A_V1 } from '../songs/world/copy.ts';
+import { fitText, drawFitted } from '../kit/fit.ts';
 import {
   PIGMENT,
   PRINT_GLSL,
@@ -58,8 +62,8 @@ import {
  *   reactor   0..1    a reactor dome beside the factory (v2's "inelegance")
  *   fusion    0..1    fusion plants on the hills (v3's end)
  *   machines  0..1    machines tiling the hills (View 3)
- *   androids  0..1    how many androids walk the road to the factory (0..ANDROIDS)
- *   humans    0..1    the human travellers on the road (a straw-hatted walker or two)
+ *   androids  0..1    the android column on the road to the works' door (> 0: it walks; wd-folk COLUMN)
+ *   humans    0..1    > 0: the people on the road (wd-folk PEOPLE: their schedule is their own, the last has gone by ch2)
  *   heat      0..1    the sky and sea bleaching toward white and ochre; printed heat shimmer (Views 3–4)
  *   steam     0..1    Hokusai steam curls rising off the sea (View 4/6)
  *   birds     0..5    birds on the wire (fractional = the last one fading in)
@@ -116,11 +120,13 @@ const POLE_B_H = 5.4;
 const ROW_POLES = [-4, -20, -36];
 /** the factory complex: the road's end */
 const FACTORY = new THREE.Vector3(7.5, 0, -74);
-const ROAD = { x0: 1.6, z0: 16, x1: FACTORY.x - 0.6, z1: FACTORY.z + 4, w: 1.5 };
 /** the shore: the sea fills the right side beyond this line (x > SHORE.x + SHORE.k * (z - SHORE.z)) */
 const SHORE = { x: 15, z: -36, k: -0.3 };
 /** the first hall's height, and the x (in the hall) of the window that glows (window index 3) */
 const HALL0_H = 3.2;
+/** how far the roof faces, windows and sills stand off a hall's wall (sweep 8: at 0.01 they z-fought in the far views, the windows
+ *  printing a moire of stripes: the depth buffer can't tell them apart at this distance) */
+const HALL_Z = { roof: 0.03, win: 0.05, sill: 0.06 };
 /** the window v2 pushes into: the first hall's second window, left of the road's end (the third had the walking
  * figures right under it) */
 const WINDOW_I_X = 0.7 + 1 * 1.1;
@@ -161,6 +167,32 @@ export const HALL_WINDOW = {
   bars: { cols: 2, rows: 3, width: 0.028 },
   racks: { n: 3, w: 0.1, lights: 7, led: 0.016 },
   spill: { rx: 0.9, ry: 0.95, drop: 0.38, amt: 0.3 },
+};
+/** the works' door in the first hall (DOOR in wd-gait: where it is and how big; sweep 8: the road used to end at a blank wall
+ *  and the figures walked into it): `jamb` the stone frame's width, `lintel` its height; `leaf` the big sliding door run back
+ *  along its rail to the right (planks per width, the brace's line); `fog` the print's darkness inside (sheets of ink a walker
+ *  passes behind, `n` of them from `from` past the door, each `amt` opaque, so a figure darkens to nothing as it goes in);
+ *  `racks` the machines lit along both walls just inside; `spill` their blue on the floor and the stones outside; `board` the works'
+ *  "days since" board (words: copy.ts A_V1.board) */
+export const WORKS_DOOR = {
+  jamb: 0.11,
+  lintel: 0.15,
+  leaf: { planks: 7, ink: '#6B6256', ink2: '#837A6C', rail: 0.05 },
+  fog: { n: 5, amt: 0.55, from: 1.05, ink: '#04060D' },
+  room: { ink: '#05070F' },
+  racks: { n: 2, from: 0.12, w: 0.42, gap: 0.08, h: 1.45, rows: 6, led: 0.03 },
+  spill: { rx: 1.5, rz: 1.8, at: 0.3, amt: 0.22 },
+  /** the safety board: where on the wall (world), its size, canvas px per world unit, its colours */
+  board: { x: 9.0, y: 2.62, w: 1.72, h: 0.8, ppu: 260, enamel: '#EFE8D6', ink: '#23211C' },
+};
+/** the door shot's foreground (v1 DOOR_SHOT): grass close to its camera, framing the lower corners as the view's foreground tufts
+ *  do: where the camera stands, its heading on the ground, then for each aspect how far off it stands and [across, height] per tuft */
+export const DOOR_GRASS = {
+  from: [-8, -46] as [number, number],
+  sets: [
+    { dir: [0.613, -0.79] as [number, number], d: 10, tufts: [[-3.05, 0.95], [-2.65, 0.72], [-2.2, 0.86], [-1.75, 0.6], [-1.35, 0.46], [1.35, 0.46], [1.75, 0.62], [2.2, 0.8], [2.6, 0.7], [3.0, 0.98]] as [number, number][] },
+    { dir: [0.56, -0.83] as [number, number], d: 6, tufts: [[-1.0, 0.62], [-0.76, 0.46], [-0.5, 0.36], [-0.26, 0.28], [0.02, 0.26], [0.28, 0.3], [0.52, 0.38], [0.76, 0.5], [1.0, 0.66]] as [number, number][] },
+  ],
 };
 /** birds and androids built (the params scale how many show) */
 export const BIRDS = 5;
@@ -213,7 +245,6 @@ export function wirePoint(w: number, u: number) {
 /** where each swallow perches (u along the bird wire) and which way it faces (+1 right) */
 const BIRD_U = [0.33, 0.385, 0.44, 0.5, 0.555];
 const BIRD_FACE = [1, -1, 1, 1, -1];
-export const ANDROIDS = 14;
 
 export const ANCHOR = {
   wire: wirePoint(BIRD_WIRE, 0.44),
@@ -230,7 +261,7 @@ export const ANCHOR = {
   horizon: new THREE.Vector3(0, HORIZON_Y, SKY_Z),
   sun: new THREE.Vector3(-42, 46, SKY_Z + 10),
   /** the centre of one window of the first factory hall, facing the camera (v2 pushes into it) */
-  window: new THREE.Vector3(FACTORY.x - 4 + WINDOW_I_X, HALL0_H * 0.55, FACTORY.z + 0.02),
+  window: new THREE.Vector3(FACTORY.x - 4 + WINDOW_I_X, HALL0_H * 0.55, FACTORY.z + 0.07),
   /** the reactor dome's centre */
   reactor: new THREE.Vector3(FACTORY.x + 16, 5.6, FACTORY.z - 6),
 };
@@ -263,6 +294,12 @@ export interface ViewParams {
   wind: number;
   /** optional, default 1 (not in VIEW_STATES): the banded clouds; 0 hides them, between thins the bands */
   clouds?: number;
+  /** 0 hides the boats for one shot (a sail lining up behind a roof) */
+  boats?: number;
+  /** the walkers' shadows' direction on the ground, for a shot from elsewhere than the locked view (wd-folk SHADOW.dir) */
+  shadowDir?: [number, number];
+  /** which of `DOOR_GRASS`'s foregrounds shows (1 = 16:9, 2 = 9:16; default none): the door shot's */
+  doorGrass?: number;
 }
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea). 4–6 are the bridge's triptych in lyric order (the three routes to black, not one sequence) */
@@ -283,7 +320,7 @@ export function viewState(view: number, over: Partial<ViewParams> = {}): ViewPar
   const b = VIEW_STATES[Math.min(7, Math.floor(v) + 1)];
   const u = v - Math.floor(v);
   const out = {} as ViewParams;
-  for (const k of Object.keys(a) as (keyof ViewParams)[]) out[k] = a[k]! + (b[k]! - a[k]!) * u;
+  for (const k of Object.keys(a) as (keyof ViewParams)[]) (out as unknown as Record<string, number>)[k] = (a[k] as number) + ((b[k] as number) - (a[k] as number)) * u;
   out.view = v;
   return { ...out, ...over };
 }
@@ -579,9 +616,47 @@ void main(){
   if(a < 0.5) discard;
 }`;
 
+const BOARD_FRAG = /* glsl */ `
+uniform sampler2D uTex;
+${COMMON_FRAG_HEAD}
+void main(){
+  vec2 px = wdDesignPx(vClip);
+  vec3 sheet = wdSheet(px);
+  vec3 paper = wdPaper(px);
+  vec3 ink = texture2D(uTex, vUv).rgb;
+  vec3 col = wdLay(sheet, ink, wdTake(px, paper, 0.0, 0.0));
+  col = wdFinish(col, sheet, px, 11.0);
+  gl_FragColor = vec4(wdToHDR(col), 1.0);
+}`;
+
+/** the printed road as stretches for the ground's shader: [x, z, joined to the previous point, width], sampled from wd-gait */
+const ROAD_POINTS: [number, number, number, number][] = (() => {
+  const out: [number, number, number, number][] = [];
+  const near = new Lane(ROAD_NEAR, 0);
+  const NN = 8;
+  for (let i = 0; i <= NN; i++) {
+    const p = near.at((i / NN) * near.length);
+    out.push([p.x, p.z, i === 0 ? 0 : 1, ROAD_W.main]);
+  }
+  const main = new Lane(ROAD_MAIN, 0);
+  const NM = 38;
+  // the causeway is the first stretch, up to the junction: it narrows into the road over the last of it
+  const joinS = main.length - 60;
+  for (let i = 0; i <= NM; i++) {
+    const s = (i / NM) * main.length;
+    const p = main.at(s);
+    const u = Math.min(1, Math.max(0, (s - joinS + 6) / 6));
+    out.push([p.x, p.z, i === 0 ? 0 : 1, ROAD_W.causeway + (ROAD_W.main - ROAD_W.causeway) * u]);
+  }
+  return out;
+})();
+/** the road's key line, design px */
+const ROAD_KEY_PX = '1.6';
+
 const GROUND_FRAG = /* glsl */ `
 uniform vec3 uLeaf, uLeafPale, uEarth, uRoad, uSea, uSeaDeep, uKey, uGlass, uGlassPale, uLot;
-uniform float uField, uGlassAmt, uRoadX0, uRoadZ0, uRoadX1, uRoadZ1, uRoadW, uShoreX, uShoreZ, uShoreK, uFactZ, uFactX;
+uniform float uField, uGlassAmt, uShoreX, uShoreZ, uShoreK, uFactZ, uFactX;
+uniform vec4 uRoadPts[${ROAD_POINTS.length}];
 ${COMMON_FRAG_HEAD}
 float hash2(vec2 c){ return wdHash(c * 0.731 + 11.3); }
 void main(){
@@ -595,10 +670,17 @@ void main(){
   // the sea: beyond the shore
   float shore = uShoreX + uShoreK * (w.y - uShoreZ) + sin(w.y * 0.05) * 3.0;
   float seaD = w.x - shore;
-  // the road: a straight run to the factory gate
-  float rt = clamp((w.y - uRoadZ0) / (uRoadZ1 - uRoadZ0), 0.0, 1.0);
-  float rx = mix(uRoadX0, uRoadX1, rt);
-  float roadD = abs(w.x - rx) - uRoadW * 0.5;
+  // the road and the causeway (wd-gait's points; a walker's feet land on what this prints): distance to the nearest
+  // stretch, less that stretch's half width
+  float roadD = 1e6;
+  for(int i = 0; i < ${ROAD_POINTS.length - 1}; i++){
+    vec4 A = uRoadPts[i];
+    vec4 B = uRoadPts[i + 1];
+    if(B.z < 0.5) continue;
+    vec2 ab = B.xy - A.xy;
+    float h = clamp(dot(w - A.xy, ab) / dot(ab, ab), 0.0, 1.0);
+    roadD = min(roadD, length(w - A.xy - ab * h) - mix(A.w, B.w, h) * 0.5);
+  }
   // parcels: a patchwork of farm fields with dikes between them
   vec2 cellSize = vec2(7.0, 9.0);
   vec2 cp = w / cellSize;
@@ -650,8 +732,24 @@ void main(){
   // road
   vec3 road = uRoad * (1.0 + paper.y * 0.05);
   float onRoad = 1.0 - smoothstep(-fwidth(roadD), fwidth(roadD), roadD);
-  col = mix(col, road, onRoad);
-  float roadKey = wdKeyAA(roadD, 2.0) * step(w.y, uRoadZ0) * step(uRoadZ1, w.y);
+  // the forecourt: flagstones in front of the first halls, the road runs out onto it
+  vec2 fq = abs(w - vec2(${FORECOURT.x.toFixed(2)}, ${FORECOURT.z.toFixed(2)})) - vec2(${FORECOURT.hx.toFixed(2)}, ${FORECOURT.hz.toFixed(2)});
+  float courtD = max(fq.x, fq.y) + (wdNoise(w * 0.22) - 0.5) * 0.12;
+  float onCourt = 1.0 - smoothstep(-fwidth(courtD), fwidth(courtD), courtD);
+  vec2 fl = vec2(w.x * 0.55 + floor(w.y * 0.8) * 0.37, w.y * 0.8);
+  vec2 ff = abs(fract(fl) - 0.5);
+  float ffw = fwidth(fl.x) + fwidth(fl.y);
+  float flag = (1.0 - smoothstep(0.455 - ffw, 0.455 + ffw, max(ff.x, ff.y))) ;
+  vec3 stones = mix(mix(uLot, uRoad, 0.45), uRoad * 0.72, (1.0 - flag) * (1.0 - smoothstep(0.08, 0.3, ffw)) * 0.75);
+  stones *= 0.97 + 0.06 * hash2(floor(fl));
+  col = mix(col, stones, onCourt);
+  // the road runs over it, paler, and fades into the stones near the door
+  col = mix(col, road, onRoad * (1.0 - onCourt * 0.55));
+  float roadKey = wdKeyAA(roadD, ${ROAD_KEY_PX}) * (1.0 - onCourt);
+  float courtKey = wdKeyAA(courtD, 1.4) * step(w.y, -64.2) * (1.0 - onRoad);
+  // the halls' own shadow on the stones: the sun is behind them (a flat block with a hand-cut edge)
+  float hallShade = smoothstep(0.03, -0.03, w.y + 72.75 + (wdNoise(w * vec2(0.9, 0.1)) - 0.5) * 0.3) * step(3.3, w.x) * step(w.x, 21.2) * step(-74.2, w.y);
+  col *= 1.0 - hallShade * 0.3;
   // the sea: Prussian with printed wave lines, deeper toward the horizon
   float onSea = smoothstep(-fwidth(seaD), fwidth(seaD), seaD) * step(w.y, uShoreZ + 30.0);
   float wl = w.y * 0.9 + sin(w.x * 0.11 + w.y * 0.05) * 0.6;
@@ -670,7 +768,7 @@ void main(){
   col = wdLay(sheet, col, wdTake(px, paper, g, 0.7));
   // the heat bleaches the land and sea, but the glass keeps its blue (it is the new thing)
   vec3 outc = mix(wdFinish(col, sheet, px, 7.0), wdFinishH(col, sheet, px, 7.0, 0.25), isGlass * (1.0 - onRoad) * (1.0 - onSea));
-  float key = max(max(dike * (1.0 - onRoad) * (1.0 - onSea), roadKey), shoreKey) * step(0.001, uKeyPass);
+  float key = max(max(max(dike * (1.0 - onRoad) * (1.0 - onCourt) * (1.0 - onSea), roadKey), shoreKey), courtKey) * step(0.001, uKeyPass);
   outc = mix(outc, mix(uKey, vec3(0.2, 0.18, 0.16), uInkOver), key * (1.0 - far * 0.4));
   gl_FragColor = vec4(wdToHDR(outc), 1.0);
 }`;
@@ -866,59 +964,6 @@ function buildNote(mat: THREE.Material) {
   const flag = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0.017, 0.075), new THREE.Vector2(0.05, 0.045), new THREE.Vector2(0.045, 0.035), new THREE.Vector2(0.023, 0.058)]), 1), mat);
   g.add(head, stem, flag);
   return g;
-}
-
-/** an android: a plain, identical walker (helmet head, body, two legs that swing) */
-function buildAndroid(mats: { body: THREE.Material; key: THREE.Material; visor: THREE.Material }, seed: number) {
-  const g = new THREE.Group();
-  const V = (x: number, y: number) => new THREE.Vector2(x, y);
-  const key = { width: 0.035, pressure: 0.2, taper: [0, 0] as [number, number], material: mats.key, seed };
-  const torso = [V(-0.2, 0.95), V(0.2, 0.95), V(0.24, 1.5), V(0.14, 1.6), V(-0.14, 1.6), V(-0.24, 1.5)];
-  const headP = ellipse(0.13, 0.15, 24, 0, 1.78);
-  g.add(printShape(torso, { fill: false, key, fillMaterial: mats.body }));
-  g.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(torso), 2), mats.body));
-  const hm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(headP), 4), mats.body);
-  g.add(hm, keyLine(headP.map((p) => new THREE.Vector3(p.x, p.y, 0.001)), { ...key, closed: true }));
-  const visor = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.035), mats.visor);
-  visor.position.set(0, 1.8, 0.002);
-  g.add(visor);
-  const legs: THREE.Group[] = [];
-  for (const s of [-1, 1]) {
-    const lg = new THREE.Group();
-    lg.position.set(s * 0.1, 0.97, -0.001);
-    const leg = [V(-0.065, 0), V(0.065, 0), V(0.055, -0.95), V(-0.055, -0.95)];
-    lg.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(leg), 1), mats.body));
-    lg.add(keyLine(leg.map((p) => new THREE.Vector3(p.x, p.y, 0.001)), { ...key, closed: true }));
-    g.add(lg);
-    legs.push(lg);
-  }
-  return { group: g, legs };
-}
-
-/** a human traveller in a straw hat (kasa) and a Prussian coat, walking */
-function buildHuman(mats: { coat: THREE.Material; hat: THREE.Material; key: THREE.Material; skin: THREE.Material; ink: THREE.Material }, seed: number) {
-  const g = new THREE.Group();
-  const V = (x: number, y: number) => new THREE.Vector2(x, y);
-  const key = { width: 0.035, pressure: 0.3, taper: [0, 0] as [number, number], material: mats.key, seed };
-  const coat = [V(-0.24, 0.35), V(0.24, 0.35), V(0.18, 1.45), V(-0.18, 1.45)];
-  g.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(coat), 1), mats.coat));
-  g.add(printShape(coat, { fill: false, key }));
-  const face = circle(0.1, 16, 0, 1.55);
-  g.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(face), 2), mats.skin));
-  const hat = [V(-0.36, 1.6), V(0.36, 1.6), V(0.0, 1.86)];
-  const hm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(hat), 1), mats.hat);
-  hm.position.z = 0.002;
-  g.add(hm, keyLine(hat.map((p) => new THREE.Vector3(p.x, p.y, 0.003)), { ...key, closed: true }));
-  const legs: THREE.Group[] = [];
-  for (const s of [-1, 1]) {
-    const lg = new THREE.Group();
-    lg.position.set(s * 0.08, 0.4, -0.001);
-    const leg = [V(-0.045, 0), V(0.045, 0), V(0.04, -0.4), V(-0.04, -0.4)];
-    lg.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(leg), 1), mats.ink));
-    g.add(lg);
-    legs.push(lg);
-  }
-  return { group: g, legs };
 }
 
 /**
@@ -1162,8 +1207,8 @@ export class View {
   private birds: { group: THREE.Group; head: THREE.Group; lower: THREE.Group; wing: THREE.Group; tail: THREE.Group[]; u: number; facing: number }[] = [];
   private notes: THREE.Group[][] = [];
   private noteMat: PrintMaterial;
-  private androids: { group: THREE.Group; legs: THREE.Group[] }[] = [];
-  private humans: { group: THREE.Group; legs: THREE.Group[] }[] = [];
+  private folk!: RoadFolk;
+  private doorGrass: THREE.Group[] = [];
   private halls: THREE.Group[] = [];
   private reactor: THREE.Group;
   private facKey!: THREE.ShaderMaterial;
@@ -1317,11 +1362,7 @@ export class View {
         uLot: { value: disp('#B9AE98') },
         uField: { value: 0.86 },
         uGlassAmt: { value: 0 },
-        uRoadX0: { value: ROAD.x0 },
-        uRoadZ0: { value: ROAD.z0 },
-        uRoadX1: { value: ROAD.x1 },
-        uRoadZ1: { value: ROAD.z1 },
-        uRoadW: { value: ROAD.w },
+        uRoadPts: { value: ROAD_POINTS.map(([x, z, on, w]) => new THREE.Vector4(x, z, on, w)) },
         uShoreX: { value: SHORE.x },
         uShoreZ: { value: SHORE.z },
         uShoreK: { value: SHORE.k },
@@ -1359,30 +1400,45 @@ export class View {
         pts.push(V(x1 - 0.15 * w / teeth, hh + 1.3), V(x0, hh));
       }
       const body = printShape(pts, { fill: false, key: { width: 0.15, pressure: 0.25, taper: [0, 0], material: facKey, seed: k } });
-      body.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 2), hallWall));
+      const wallShape = new THREE.Shape(pts);
+      // the first hall has the works' door in it, a real opening (its leaf runs back over the next windows to the right)
+      const hallX = k === 0 ? FACTORY.x - 4 : 0;
+      if (k === 0) {
+        const dx = DOOR.x - hallX;
+        const hole = new THREE.Path([V(dx - DOOR.w / 2, 0), V(dx - DOOR.w / 2, DOOR.h), V(dx + DOOR.w / 2, DOOR.h), V(dx + DOOR.w / 2, 0)]);
+        wallShape.holes.push(hole);
+      }
+      body.add(new THREE.Mesh(new THREE.ShapeGeometry(wallShape, 2), hallWall));
       // roof faces (the sloped tooth faces) in slate
       for (let i = 0; i < teeth; i++) {
         const x0 = (i / teeth) * w;
         const x1 = ((i + 1) / teeth) * w;
         const tooth = [V(x0, hh), V(x1 - 0.15 * w / teeth, hh + 1.3), V(x1 - 0.15 * w / teeth, hh + 1.0), V(x0 + 0.2, hh)];
         const tm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(tooth), 1), roof);
-        tm.position.z = 0.01;
+        tm.position.z = HALL_Z.roof;
         body.add(tm);
       }
       // a row of windows
       const shapes: THREE.Shape[] = [];
-      for (let i = 0; i < Math.floor(w / 1.1); i++) shapes.push(new THREE.Shape(rect(0.45, 0.9, 0.7 + i * 1.1, hh * 0.55)));
+      // (the first hall's door and its run-back leaf stand where these two would be)
+      const hasWindow = (i: number) => {
+        if (k !== 0) return true;
+        const wx = 0.7 + i * 1.1 + hallX;
+        return wx < DOOR.x - DOOR.w / 2 - 0.3 || wx > DOOR.x + DOOR.w / 2 + WORKS_DOOR.jamb + DOOR.w + 0.3;
+      };
+      for (let i = 0; i < Math.floor(w / 1.1); i++) if (hasWindow(i)) shapes.push(new THREE.Shape(rect(0.45, 0.9, 0.7 + i * 1.1, hh * 0.55)));
       const wm = new THREE.Mesh(new THREE.ShapeGeometry(shapes, 1), win);
-      wm.position.z = 0.012;
+      wm.position.z = HALL_Z.win;
       body.add(wm);
       // a stone sill under each window and a lintel over it
       const stones: THREE.Shape[] = [];
       for (let i = 0; i < Math.floor(w / 1.1); i++) {
+        if (!hasWindow(i)) continue;
         stones.push(new THREE.Shape(rect(HW.sill.w, HW.sill.h, 0.7 + i * 1.1, hh * 0.55 - 0.45 - HW.sill.h / 2)));
         stones.push(new THREE.Shape(rect(HW.lintel.w, HW.lintel.h, 0.7 + i * 1.1, hh * 0.55 + 0.45 + HW.lintel.h / 2)));
       }
       const sm = new THREE.Mesh(new THREE.ShapeGeometry(stones, 1), sillMat);
-      sm.position.z = 0.014;
+      sm.position.z = HALL_Z.sill;
       body.add(sm);
       hg.add(body);
       // place: the first halls straddle the road's end; later ones extend left and right
@@ -1392,6 +1448,159 @@ export class View {
       hg.position.set(x, 0, FACTORY.z - (k % 3) * 2.2);
       this.group.add(hg);
       this.halls.push(hg);
+    }
+    // ── the works' door: a stone frame round a real opening, a dark room behind it, the leaf run back on its rail
+    {
+      const WD_ = WORKS_DOOR;
+      const dg = new THREE.Group();
+      const x0 = DOOR.x - DOOR.w / 2;
+      const x1 = DOOR.x + DOOR.w / 2;
+      const z = DOOR.z;
+      const stone = fill('factory', { ink: '#8F8574', ink2: '#AAA08E', bokashi: { axis: 'y', from: 0, to: DOOR.h + 0.2 }, grain: 0.5, seed: 150 });
+      const room = fill('factory', { ink: WD_.room.ink, grain: 0.1, density: 1.6, seed: 151 });
+      // the room: black at the back, floor, walls and ceiling printed in the dark block
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.w + 0.4, DOOR.h + 0.2), room);
+      back.position.set(DOOR.x, (DOOR.h + 0.2) / 2, z - DOOR.depth);
+      dg.add(back);
+      for (const sx of [x0, x1]) {
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.depth, DOOR.h + 0.2), room);
+        w.rotation.y = sx === x0 ? Math.PI / 2 : -Math.PI / 2;
+        w.position.set(sx, (DOOR.h + 0.2) / 2, z - DOOR.depth / 2);
+        dg.add(w);
+      }
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.w, DOOR.depth), room);
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.set(DOOR.x, DOOR.h, z - DOOR.depth / 2);
+      dg.add(ceil);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.w, DOOR.depth), room);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(DOOR.x, 0.012, z - DOOR.depth / 2);
+      dg.add(floor);
+      // the machines: racks lit machine blue along both walls just inside the door, their lights in rows (the same blue as the
+      // lit window); the floor picks the blue up, and it spills a little out onto the stones
+      {
+        const R = WD_.racks;
+        const rackMat = fill('factory', { ink: '#0C1124', ink2: '#26408F', bokashi: { axis: 'y', from: 0.1, to: R.h, pow: 1.2 }, grain: 0.15, seed: 155 });
+        const ledMat = fill('factory', { ink: '#8FD6FF', grain: 0, seed: 156 });
+        this.machineLight.push(rackMat, ledMat);
+        const lr = rng(157);
+        for (const sx of [x0 + 0.02, x1 - 0.02]) {
+          const inward = sx < DOOR.x ? 1 : -1;
+          const racks: THREE.Shape[] = [];
+          const leds: THREE.Shape[] = [];
+          // drawn in a plane (u along the wall into the room, v up), then turned to lie on the wall
+          for (let i = 0; i < R.n; i++) {
+            const u0 = R.from + i * (R.w + R.gap);
+            racks.push(new THREE.Shape(rect(R.w, R.h, u0 + R.w / 2, R.h / 2)));
+            for (let row = 0; row < R.rows; row++) {
+              for (let col = 0; col < 3; col++) {
+                if (lr() < 0.3) continue;
+                leds.push(new THREE.Shape(rect(R.led, R.led * 0.7, u0 + (R.w * (col + 0.5)) / 3, 0.2 + ((R.h - 0.3) * row) / R.rows)));
+              }
+            }
+          }
+          const g = new THREE.Group();
+          const rm = new THREE.Mesh(new THREE.ShapeGeometry(racks, 1), rackMat);
+          const lm = new THREE.Mesh(new THREE.ShapeGeometry(leds, 1), ledMat);
+          lm.position.z = 0.012;
+          g.add(rm, lm);
+          // u runs to -z (into the room); the shapes' front faces the room
+          g.rotation.y = inward > 0 ? Math.PI / 2 : -Math.PI / 2;
+          g.position.set(sx, 0, inward > 0 ? z : z - 0);
+          if (inward < 0) g.scale.x = -1;
+          rm.material.side = THREE.DoubleSide;
+          (lm.material as THREE.Material).side = THREE.DoubleSide;
+          dg.add(g);
+        }
+        // the blue on the floor inside, and spilling out over the sill
+        const spillS = WD_.spill;
+        const spillMat = reg('factory', shaderMat(SPILL_FRAG, { uCol: { value: disp(WD.cherenkov) }, uA: { value: spillS.amt }, uR: { value: new THREE.Vector2(spillS.rx, spillS.rz) } }, { transparent: true }));
+        this.machineLight.push(spillMat);
+        const spillM = new THREE.Mesh(new THREE.PlaneGeometry(spillS.rx * 2, spillS.rz * 2), spillMat);
+        spillM.rotation.x = -Math.PI / 2;
+        spillM.position.set(DOOR.x, 0.02, z + spillS.at);
+        spillM.renderOrder = 1;
+        dg.add(spillM);
+      }
+      // the fog: thin sheets of ink across the back of the room, so whoever goes in darkens to nothing before they reach the
+      // back wall (and whoever comes out lightens); the racks by the door stand in front of it
+      const fogMat = fill('factory', { ink: WD_.fog.ink, grain: 0, density: 1.6, alpha: WD_.fog.amt, seed: 153 });
+      for (let i = 0; i < WD_.fog.n; i++) {
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.w, DOOR.h), fogMat);
+        f.position.set(DOOR.x, DOOR.h / 2, z - WD_.fog.from - (i * (DOOR.depth - WD_.fog.from - 0.12)) / WD_.fog.n);
+        f.renderOrder = 2;
+        dg.add(f);
+      }
+      // the stone frame: two jambs and a lintel, standing a little proud of the wall
+      const jamb = (x: number, y: number, w: number, h: number) => {
+        const pts = rect(w, h, x, y);
+        const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 1), stone);
+        m.position.z = z + 0.05;
+        dg.add(m);
+        const kl = keyLine(pts, { width: 0.05, pressure: 0.2, taper: [0, 0], closed: true, smooth: false, material: facKey, seed: 80 + Math.round(x * 10) });
+        kl.position.z = z + 0.055;
+        dg.add(kl);
+      };
+      jamb(x0 - WD_.jamb / 2, DOOR.h / 2, WD_.jamb, DOOR.h);
+      jamb(x1 + WD_.jamb / 2, DOOR.h / 2, WD_.jamb, DOOR.h);
+      jamb(DOOR.x, DOOR.h + WD_.lintel / 2, DOOR.w + WD_.jamb * 2 + 0.1, WD_.lintel);
+      // the leaf, run back to the right along its rail: planks, a diagonal brace, a hand-pull
+      const L = WD_.leaf;
+      const lx0 = x1 + WD_.jamb + 0.01;
+      const lw = DOOR.w;
+      const lh = DOOR.h + 0.02;
+      const leafPts = [V(lx0, 0), V(lx0 + lw, 0), V(lx0 + lw, lh), V(lx0, lh)];
+      const leafMat = fill('factory', { ink: L.ink, ink2: L.ink2, bokashi: { axis: 'y', from: 0, to: lh }, grain: 0.6, grainAngle: Math.PI / 2, grainScale: 3, pattern: 'rows', patternScale: L.planks / lw, patternWidth: 0.05, patternAmt: 0.55, patternInk: '#3C352B', seed: 154 });
+      const leaf = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(leafPts), 1), leafMat);
+      leaf.position.z = z + 0.07;
+      dg.add(leaf);
+      const lineAt = (pts: THREE.Vector2[], width: number, seed: number, closed = false) => {
+        const kl = keyLine(pts, { width, pressure: 0.2, taper: [0, 0], closed, smooth: false, material: facKey, seed });
+        kl.position.z = z + 0.075;
+        dg.add(kl);
+      };
+      lineAt(leafPts, 0.06, 90, true);
+      // ledges and a brace
+      lineAt([V(lx0, 0.22), V(lx0 + lw, 0.22)], 0.05, 91);
+      lineAt([V(lx0, lh - 0.22), V(lx0 + lw, lh - 0.22)], 0.05, 92);
+      lineAt([V(lx0, 0.22), V(lx0 + lw, lh - 0.22)], 0.05, 93);
+      // the rail above the door and the leaf
+      const rail = [V(x0 - 0.3, DOOR.h + WD_.lintel + 0.02), V(lx0 + lw + 0.1, DOOR.h + WD_.lintel + 0.02)];
+      const railK = keyLine(rail, { width: L.rail, pressure: 0.12, taper: [0, 0], smooth: false, material: facKey, seed: 94 });
+      railK.position.z = z + 0.08;
+      dg.add(railK);
+      // the works' safety board on the wall over the leaf, enamel on a sumi border (words: copy.ts A_V1.board)
+      {
+        const B = WD_.board;
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(B.w * B.ppu);
+        cv.height = Math.round(B.h * B.ppu);
+        const c = cv.getContext('2d')!;
+        const W = cv.width;
+        const H = cv.height;
+        c.fillStyle = B.enamel;
+        c.fillRect(0, 0, W, H);
+        c.strokeStyle = B.ink;
+        c.lineWidth = H * 0.035;
+        c.strokeRect(H * 0.05, H * 0.05, W - H * 0.1, H - H * 0.1);
+        const r1 = fitText(c, A_V1.board.top, { x: W * 0.06, y: H * 0.11, w: W * 0.88, h: H * 0.47 }, { id: 'world/view/board-top', family: 'Inter Tight', weight: 800, maxSize: H * 0.26, minSize: 8, upper: true, align: 'center', valign: 'middle', maxLines: 2, tracking: 0.02, padding: 1 });
+        c.fillStyle = B.ink;
+        drawFitted(c, r1);
+        const r2 = fitText(c, A_V1.board.count, { x: W * 0.06, y: H * 0.56, w: W * 0.88, h: H * 0.36 }, { id: 'world/view/board-count', family: 'Inter Tight', weight: 800, maxSize: H * 0.34, minSize: 8, align: 'center', valign: 'middle', maxLines: 1, padding: 1 });
+        c.fillStyle = WD.vermilion;
+        drawFitted(c, r2);
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.anisotropy = 8;
+        const bm = reg('factory', shaderMat(BOARD_FRAG, { uTex: { value: tex } }));
+        const board = new THREE.Mesh(new THREE.PlaneGeometry(B.w, B.h), bm);
+        board.position.set(B.x, B.y, z + 0.05);
+        dg.add(board);
+        const kl = keyLine(rect(B.w, B.h, B.x, B.y), { width: 0.04, pressure: 0.2, taper: [0, 0], closed: true, smooth: false, material: facKey, seed: 95 });
+        kl.position.z = z + 0.055;
+        dg.add(kl);
+      }
+      this.group.add(dg);
     }
     // the window that glows (v2): a machine-blue pane over window 3 of the first hall
     this.glowMat = fill('factory', { ink: WD.cherenkov, ink2: '#BFD3FF', bokashi: { axis: 'y', from: -0.45, to: 0.45 }, grain: 0.1, alpha: 0, seed: 65 });
@@ -1422,10 +1631,10 @@ export class View {
       }
       const room = new THREE.Group();
       const rm = new THREE.Mesh(new THREE.ShapeGeometry(racks, 1), rackMat);
-      rm.position.z = 0.002;
+      rm.position.z = 0.012;
       rm.renderOrder = 2;
       const lm = new THREE.Mesh(new THREE.ShapeGeometry(leds, 1), ledMat);
-      lm.position.z = 0.004;
+      lm.position.z = 0.024;
       lm.renderOrder = 3;
       room.add(rm, lm);
       // the bars (key lines; the frame is the window's own edge)
@@ -1443,7 +1652,7 @@ export class View {
       this.spillMat = reg('factory', shaderMat(SPILL_FRAG, { uCol: { value: disp(WD.cherenkov) }, uA: { value: 0 }, uR: { value: new THREE.Vector2(S.rx, S.ry) } }, { transparent: true }));
       this.machineLight.push(this.spillMat);
       const spill = new THREE.Mesh(new THREE.PlaneGeometry(S.rx * 2, S.ry * 2), this.spillMat);
-      spill.position.copy(ANCHOR.window).add(new THREE.Vector3(0, -S.drop, 0.016));
+      spill.position.copy(ANCHOR.window).add(new THREE.Vector3(0, -S.drop, 0.006));
       spill.renderOrder = 1;
       this.spill = spill;
       this.group.add(spill);
@@ -1712,29 +1921,21 @@ export class View {
     }
     this.noteMat = bmats.ink as PrintMaterial;
 
-    // ── androids on the road (identical), and a human or two
-    const amats = {
-      body: fill('androids', { ink: '#C8CDD2', ink2: '#9AA3AC', bokashi: { axis: 'x', from: 0.25, to: -0.25 }, grain: 0.1, seed: 120 }),
-      key: keyMat('androids', { rough: 0.2 }),
-      visor: fill('androids', { ink: WD.cherenkov, grain: 0, seed: 121 }),
-    };
-    for (let i = 0; i < ANDROIDS; i++) {
-      const a = buildAndroid(amats, i);
-      this.group.add(a.group);
-      this.androids.push(a);
-    }
-    const hmats = {
-      coat: fill('androids', { ink: WD.prussian, grain: 0.3, seed: 122 }),
-      hat: fill('androids', { ink: '#D8B86A', ink2: '#B08F45', bokashi: { axis: 'y', from: 1.6, to: 1.86 }, grain: 0.6, seed: 123 }),
-      key: amats.key,
-      skin: fill('androids', { ink: '#E9C9A6', grain: 0, seed: 124 }),
-      ink: fill('androids', { ink: WD.sumi, grain: 0.1, seed: 125 }),
-    };
-    for (let i = 0; i < 2; i++) {
-      const h = buildHuman(hmats, i);
-      this.group.add(h.group);
-      this.humans.push(h);
-    }
+    // ── the road folk: androids walking to the door, people walking out of it (wd-folk.ts)
+    this.folk = new RoadFolk({
+      fill: (m) => {
+        reg('androids', m);
+      },
+      hull: (m) => {
+        this.keyParts.keyPoles.push(m);
+        this.keys.push(m);
+        this.all.push(m);
+      },
+      machine: (m) => {
+        this.machineLight.push(m);
+      },
+    });
+    this.group.add(this.folk.group);
 
     // ── pines along the road and on the shore (the Tokaido's pines); cut down as the farms go (param field)
     const pineKey = keyMat('field', { rough: 0.3, voids: 0.2 });
@@ -1797,6 +1998,23 @@ export class View {
       this.group.add(tf);
       this.tufts.push({ mesh: tf, phase: R() * 6 });
     }
+    // ── the door shot's foreground grass (hidden unless `doorGrass` asks for it)
+    DOOR_GRASS.sets.forEach((set, si) => {
+      const g = new THREE.Group();
+      const [dx, dz] = set.dir;
+      g.position.set(DOOR_GRASS.from[0] + dx * set.d, 0, DOOR_GRASS.from[1] + dz * set.d);
+      // its plane square to the camera's heading
+      g.rotation.y = Math.atan2(-dx, -dz);
+      set.tufts.forEach(([u, h], k) => {
+        const tf = buildTuft(h, 300 + si * 40 + k, grassKey);
+        tf.position.set(u, 0, k % 2 ? 0.02 : -0.02);
+        g.add(tf);
+        this.tufts.push({ mesh: tf, phase: k * 1.7 + si });
+      });
+      g.visible = false;
+      this.group.add(g);
+      this.doorGrass.push(g);
+    });
 
     // ── steam off the sea: Hokusai billows, columns of round puffs each with a curl inside, rising, growing and
     // thinning away (one shared fill and key: the puffs dissolve by shrinking, as printed steam does)
@@ -1966,7 +2184,7 @@ export class View {
     // pines are cut as the farms go; boats leave once the heat comes; crests drift; the grass sways
     for (const pn of this.pines) pn.mesh.visible = p.field > pn.cut;
     for (const b of this.boats) {
-      b.mesh.visible = p.heat < 0.35 && p.steam < 0.2;
+      b.mesh.visible = p.heat < 0.35 && p.steam < 0.2 && (p.boats ?? 1) > 0;
       b.mesh.position.set(b.x + Math.sin(t * 0.05 + b.phase) * 2, Math.sin(t * 1.1 + b.phase) * 0.12, b.z);
       b.mesh.rotation.z = Math.sin(t * 0.9 + b.phase) * 0.03;
     }
@@ -2049,38 +2267,11 @@ export class View {
         n.rotation.z = Math.sin(age * 3 + s) * 0.3;
       });
     });
-    // androids: a line walking to the factory gate (away from us), looping
-    const na = p.androids * ANDROIDS;
-    this.androids.forEach((a, i) => {
-      const vis = i < na;
-      a.group.visible = vis;
-      if (!vis) return;
-      const L = ROAD.z0 - 4 - ROAD.z1;
-      const u = (((t * 0.035 + i / Math.max(1, na)) % 1) + 1) % 1;
-      const z = -8 - u * (L - 26);
-      const rt = (z - ROAD.z0) / (ROAD.z1 - ROAD.z0);
-      const x = ROAD.x0 + (ROAD.x1 - ROAD.x0) * rt + 0.25;
-      a.group.position.set(x, 0, z);
-      const ph = t * 4.2 + i * 0.5;
-      a.legs[0].rotation.z = Math.sin(ph) * 0.25;
-      a.legs[1].rotation.z = -Math.sin(ph) * 0.25;
-      a.group.position.y = Math.abs(Math.cos(ph)) * 0.03;
-      a.group.scale.setScalar(0.8);
+    this.doorGrass.forEach((g, i) => {
+      g.visible = p.doorGrass === i + 1;
     });
-    // humans: walking the other way (toward us), fewer as the views go on
-    this.humans.forEach((h, i) => {
-      const vis = i < p.humans * 2 - 0.0001 && p.humans > 0;
-      h.group.visible = vis;
-      if (!vis) return;
-      const u = (((t * 0.02 + 0.3 + i * 0.45) % 1) + 1) % 1;
-      const z = ROAD.z1 + 10 + u * 40;
-      const rt = (z - ROAD.z0) / (ROAD.z1 - ROAD.z0);
-      const x = ROAD.x0 + (ROAD.x1 - ROAD.x0) * rt - 0.35;
-      h.group.position.set(x, 0, z);
-      const ph = t * 3.6 + i;
-      h.legs[0].rotation.z = Math.sin(ph) * 0.3;
-      h.legs[1].rotation.z = -Math.sin(ph) * 0.3;
-    });
+    // the road folk: pure functions of t (the column keeps walking; the people come out of the door and leave)
+    this.folk.update({ androids: p.androids, humans: p.humans, sun: this.sun.position, sunDim: p.sunDim, ink: p.ink, shadowDir: p.shadowDir }, t);
     void this.noteMat;
   }
 }

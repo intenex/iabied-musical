@@ -1976,6 +1976,17 @@ export function slip(c: CanvasRenderingContext2D, box: { x: number; y: number; w
     maxLines: o.maxLines,
     padding: 1,
   });
+  // optical centring (sweep 8): a row of capitals centres on the plate by its capitals; the fit centres the ink's box, so a
+  // comma's or a Q's tail lifted the whole row (br's ONE WAY OR ANOTHER, … sat 3 px high)
+  if (voice !== 'note' && r.lines.length) {
+    const was = c.font;
+    c.font = r.font;
+    const cap = c.measureText('H').actualBoundingBoxAscent;
+    c.font = was;
+    const mid = (r.lines[0].y - cap + r.lines[r.lines.length - 1].y) / 2;
+    const dy = y + pad + (h - pad * 2 - subH) / 2 - mid;
+    if (Math.abs(dy) < cap * 0.5) for (const l of r.lines) l.y += dy;
+  }
   drawFitted(c, r);
   if (o.sub) {
     const r2 = fitText(c, o.sub, { x: x + pad, y: y + h - pad - subH, w: w - pad * 2, h: subH }, { id: o.id + '/sub', family: 'Fraunces', weight: 460, italic: true, maxSize: (o.size ?? 40) * 0.6, minSize: 10, align: o.align ?? 'center', valign: 'middle', maxLines: 1, padding: 1 });

@@ -20,7 +20,7 @@ import { V1_END, PUSH, HELD_PUSH, pushK, windowPushPose } from './v1-window.ts';
  * Book: Ch. 9's opening: the Earth doesn't end when you die; the birds keep singing, the sun keeps rising, the
  * factories keep running, staffed by the dwindling humans and by androids; more factories, fewer farms.
  *
- * Shots (one continuous camera, no cuts: it holds still between eased moves, MOVE below):
+ * Shots (one continuous camera, holding still between eased moves, MOVE below, with one shot cut in, DOOR_SHOT):
  *   S0  start → "The"(1)+     the print settles (the intro's timeline finishes here: the sheet fills the frame,
  *                             the AFTER NO. 11 slip lingers to explain "you")
  *   S1  "The world doesn't end when you die"   THE FULL PRINT: the swallows begin to sing (tiny printed notes),
@@ -29,9 +29,10 @@ import { V1_END, PUSH, HELD_PUSH, pushK, windowPushPose } from './v1-window.ts';
  *                             song swells on "singing"
  *   S3  "the sun still climbs the sky"   up to THE SUN: its disc climbs through the bokashi on "climbs"
  *   S4  → "The factories hum,"  down from the sun to THE FACTORY: the chimneys smoke harder on "hum"
- *   S5  "the androids work the line"   the androids filing to the gate; slip STAFFED BY … RUN BY THE AI;
- *                             on "line" the camera pulls back wide and the parcels nearest the factory turn to
- *                             bare earth one by one (slip: MORE FACTORIES. FEWER FARMS.)
+ *   S5  "the androids work the line"   THE DOOR (a cut on the beat, DOOR_SHOT): the androids filing in at the works' door,
+ *                             the last shift coming out past them; slip STAFFED BY … RUN BY THE AI; a cut back to the wide
+ *                             view after "line", where the parcels nearest the factory turn to bare earth one by one
+ *                             (slip: MORE FACTORIES. FEWER FARMS.)
  *   S6  "The world doesn't end when you die"   THE LOCKED VIEW, held; in the instrumental after it the telephoto
  *                             push into the factory window begins (v2 lands it on "AI": v1-window.ts)
  * Words: copy.ts A_V1. Word times: intro-time.ts (v1Times). Edit map: ../EDIT.md (A · INTRO + V1).
@@ -48,11 +49,26 @@ const S1_PUSH = 0.14;
  *   BIRDS  after "die"(1) ends → after "birds"     the locked view → close on the swallows
  *   SUN    after "singing" ends → after "climbs"   the swallows → up to the sun
  *   FACTORY after "sky" ends → before "hum"        the sun → down to the factory (one move, not out and back in)
- *   GATE   before "androids" → after "work"        the factory → the gate where the androids file in
- *   WIDE   before "line", over WIDE[1] seconds      the gate → the locked view
  */
-const MOVE = { BIRDS: [1.0, 0.6], SUN: [0.6, 0.3], FACTORY: [0.15, -0.15], GATE: [-0.4, 0.2] } as const;
-const WIDE = [-0.15, 2.4] as const;
+const MOVE = { BIRDS: [1.0, 0.6], SUN: [0.6, 0.3], FACTORY: [0.15, -0.15] } as const;
+/**
+ * THE DOOR (sweep 8): "the androids work the line" is a shot of its own: a cut on the beat before "the" to a low camera in
+ * the field beside the road, looking back across it at the works' door; the androids come up the road in file and go in, the
+ * last shift comes out past them; a cut on the beat after "line" to the locked view for the farms. `from`/`at` per aspect
+ * (world), `fov`; `push`: a slow move towards the door over the shot (a share of the distance). Beats: `CUT_IN_BEAT`,
+ * `CUT_OUT_BEAT` count from the song's beat grid (the nearest to "the"(3 of the line) and the first after "line" ends + a breath).
+ */
+const DOOR_SHOT = {
+  l: { from: new THREE.Vector3(-8, 1.3, -46), at: new THREE.Vector3(7.5, 1.45, -66), fov: 16 },
+  p: { from: new THREE.Vector3(-8, 1.3, -46), at: new THREE.Vector3(6.6, 2.55, -67.5), fov: 32 },
+  push: 0.02,
+  /** the walkers' shadows in this shot fall towards this camera (the sun is behind the works), so they show on the stones */
+  shadowDir: [-0.3, 0.95] as [number, number],
+};
+/** the song's beat grid (the score's LEAD_IN and bpm), and the beats the door shot cuts on */
+const BEAT = (k: number) => 2.0 + (k * 60) / 68;
+const CUT_IN_BEAT = 54;
+const CUT_OUT_BEAT = 58;
 /**
  * The factory close, shot from in front of the wire (the shared close framing stands past it, so the move down
  * from the sun dollied under the swallows and they swept across the top of the frame, huge and blurred). The
@@ -64,7 +80,7 @@ const FACTORY_FROM = { l: new THREE.Vector3(3.2, 2.3, 10.5), p: new THREE.Vector
 const LAND = [0.5, 0.5] as const;
 /** the sun's climb (view param) across v1: at the start, after "sky", at the end */
 const SUN = { start: 0.3, climbed: 0.47, end: V1_END.sun };
-/** the parcels turning to earth (view param `field`): from → to, over ["work", "The"(4)] */
+/** the parcels turning to earth (view param `field`): from → to, from the cut back to the wide view to the end of "die"(4) */
 const FIELD = { from: 0.86, to: V1_END.field };
 /** the caption slips: box as fractions of the image area (l = 16:9, p = 9:16) */
 // (16:9: top right, on open sky: top left they covered the swallows on the wire at the gate and the pole's top)
@@ -87,20 +103,23 @@ function factoryPose(cin: Cinema): Pose {
   return { pos: from.clone(), target: c.target, fov };
 }
 
-/** the gate: the factory framing slid down to the road's end, where the androids file in */
-function gatePose(cin: Cinema): Pose {
-  const f = factoryPose(cin);
-  return { pos: f.pos.clone().add({ x: -0.6, y: -0.6, z: 3 }), target: f.target.clone().add({ x: -1.5, y: -2.2, z: 0 }), fov: f.fov * 1.05 };
-}
-
-/** the camera at sub-time t: the S1 push, then the MOVE chain (pure; no cut inside v1, so no frame-time switch) */
-function camera(cin: Cinema, t: number) {
+/** the camera at sub-time t: the S1 push, the MOVE chain, the door shot between two cuts (chosen on the frame's time, so no frame straddles a cut) */
+function camera(cin: Cinema, t: number, frameT: number) {
+  if (frameT >= BEAT(CUT_IN_BEAT) && frameT < BEAT(CUT_OUT_BEAT)) {
+    const D = cin.portrait ? DOOR_SHOT.p : DOOR_SHOT.l;
+    const k = minJerk(seg(t, BEAT(CUT_IN_BEAT), BEAT(CUT_OUT_BEAT))) * DOOR_SHOT.push;
+    shoot(cin, { pos: D.from.clone().lerp(D.at, k), target: D.at.clone(), fov: D.fov });
+    return;
+  }
+  if (frameT >= BEAT(CUT_OUT_BEAT) && t < T.the4) {
+    // the cut back: the locked view, held for the farms
+    shoot(cin, viewCamPose(cin));
+    return;
+  }
   const moves: { t0: number; t1: number; to: Pose }[] = [
     { t0: T.die1End + MOVE.BIRDS[0], t1: T.birds + MOVE.BIRDS[1], to: closePose(cin, 'birds') },
     { t0: T.singingEnd + MOVE.SUN[0], t1: T.climbs + MOVE.SUN[1], to: closePose(cin, 'sun') },
     { t0: T.skyEnd + MOVE.FACTORY[0], t1: T.hum + MOVE.FACTORY[1], to: factoryPose(cin) },
-    { t0: T.androids + MOVE.GATE[0], t1: T.work + MOVE.GATE[1], to: gatePose(cin) },
-    { t0: T.line + WIDE[0], t1: T.line + WIDE[0] + WIDE[1], to: viewCamPose(cin) },
   ];
   if (t < moves[0].t0) {
     // S0/S1: the locked view (fitted to the sheet while it settles), the slow push easing to rest at the first move
@@ -138,7 +157,7 @@ const section: CinemaSection = {
     const t = sub.t;
     const sing = smooth(seg(t, T.the1 - 0.3, T.world1)) * (0.75 + 0.25 * smooth(seg(t, T.singing - 0.2, T.singing + 0.3)));
     const sun = SUN.start + (SUN.climbed - SUN.start) * minJerk(seg(t, T.sun, T.skyEnd)) + (SUN.end - SUN.climbed) * seg(t, T.skyEnd, T.end);
-    const field = FIELD.from + (FIELD.to - FIELD.from) * seg(t, T.work, T.the4);
+    const field = FIELD.from + (FIELD.to - FIELD.from) * seg(t, BEAT(CUT_OUT_BEAT), T.die4End);
     const smoke = 0.7 + 0.3 * smooth(seg(t, T.hum - 0.1, T.hum + 0.4)) * (1 - 0.5 * seg(t, T.humEnd + 1, T.humEnd + 4)); // → V1_END.smoke
     view.update(
       viewState(1, {
@@ -148,14 +167,16 @@ const section: CinemaSection = {
         sun,
         field,
         smoke,
-        androids: 0.6 + (V1_END.androids - 0.6) * seg(t, T.the3, T.androids),
+        boats: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? 0 : 1,
+        shadowDir: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? DOOR_SHOT.shadowDir : undefined,
+        doorGrass: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? (ctx.cin.portrait ? 2 : 1) : 0,
       }),
       t,
     );
     // the print's last passes are still soaking in as v1 begins
     const s = introState(IT, t, ctx.cin.portrait);
     view.passes(s.passes, s.wet, s.stroke);
-    camera(ctx.cin, t);
+    camera(ctx.cin, t, sub.frameT);
     printGrade(ctx.cin);
     ctx.cin.scene.background = hdr(WD.washi);
   },

@@ -37,6 +37,9 @@ import { Dust } from '../../../dust.ts';
  */
 
 // ───────────────────────────────────────────────────────────── tweakables
+/** A: how much the print glows during the push (a bloom veils every dark on the sheet: the key lines and the board went grey), and
+ *  in the last `lead` seconds before the mind, when the mind's light takes over */
+const A_GLOW = { hold: 0, end: 0.7, lead: 0.5 };
 /** shutter per shot: short on the rewrites */
 const SHUTTER = { A: 0.3, D: 0.3, other: 0.5 };
 /** A-B read-along: the first line keeps its poem slip this long after the cut to the mind (on "AI"), while the
@@ -227,7 +230,9 @@ const section: CinemaSection = {
       const k = pushK(t, T1.die4End + PUSH.lead, T.ai - PUSH.land);
       const p = windowPushPose(cin, k);
       shoot(cin, p, { focus: p.focus });
-      printGrade(cin, { glow: glow * (0.35 + 0.4 * (0.4 + k)) });
+      // (the print itself stays crisp: only the last moments before the mind glow; sweep 8: the whole push bloomed, washing
+      // the figures' key lines off)
+      printGrade(cin, { glow: glow * (A_GLOW.hold + (A_GLOW.end - A_GLOW.hold) * smooth(seg(t, T.ai - A_GLOW.lead, T.ai + 0.3))) });
       cin.scene.background = hdr(WD.washi);
       return;
     }
