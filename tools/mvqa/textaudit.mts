@@ -234,6 +234,16 @@ function groupById(fs: Finding[]): Finding[] {
   return out.sort((a, b) => b.score - a.score);
 }
 
+/** after the fact: a big square patch is a paper texture, not a label's ground; words far past a shape only cross it */
+function keepFinding(f: Finding) {
+  if (f.k === 'overflow') {
+    const m = /^fill rect (\d+)x(\d+)$/.exec(f.s2 ?? '');
+    if (m && Math.abs(Number(m[1]) - Number(m[2])) <= Number(m[1]) * 0.03) return false;
+    if (Number(f.m.overEm ?? 0) > 1.5) return false;
+  }
+  return true;
+}
+
 /** a merged finding's worst instance */
 function worseness(k: string, m: Record<string, any>) {
   switch (k) {
@@ -603,7 +613,7 @@ async function job(browser: any, video: string, aspect: string, log: (s: string)
     log(`${nRenders} renders, ${((performance.now() - T0) / 1000).toFixed(0)} s`);
   }
   const ignores = ignoreRules(video);
-  const findings = groupById([...mergeFindings(video, aspect, samples, ignores), ...extra.filter((f) => !ignores.some((r) => r.test(`${f.k}|${f.s}|`)))]);
+  const findings = groupById([...mergeFindings(video, aspect, samples, ignores), ...extra.filter((f) => !ignores.some((r) => r.test(`${f.k}|${f.s}|`)))]).filter(keepFinding);
   // ---- crops
   if (!NO_RENDER && MAXCROPS > 0) {
     const dir = cropDir(video);
@@ -781,7 +791,12 @@ function writeRecord(video: string) {
     const p = join(dir, `findings-${aspect}.json`);
     if (!existsSync(p)) continue;
     const j = JSON.parse(readFileSync(p, 'utf8')) as JobResult & { sha?: string };
-    all.push(...j.findings);
+    // (scored afresh: a record rewritten after tuning the ranks needs no re-run)
+    for (const f of j.findings) {
+      f.score = scoreOf(f);
+      f.sev = sevOf(f.score);
+    }
+    all.push(...j.findings.filter(keepFinding));
     seen.push(...(j.seen ?? []));
     meta.push(`${aspect}: ${j.nSamples} samples, ${j.nRenders} renders, ${Math.round(j.secs)} s, ${j.words} word tracks${j.sha ? `, at ${j.sha}` : ''}`);
   }
@@ -859,7 +874,9 @@ async function main() {
     const browser = await launch();
     const { page } = await openPage(browser, v, w, h);
     const r = await page.evaluate(async ([t, g]: [number, string]) => (window as any).__ta.dump(t, g), [Number(opt('dump')), opt('grep', '')]);
+    console.log('=====DUMP');
     console.log(JSON.stringify(r, null, 1));
+    console.log('=====END');
     if (has('measure')) {
       for (const tt of (opt('measure') || opt('dump')).split(',').map(Number)) {
         const q = (await page.evaluate(async ([t, n]: [number, number]) => (window as any).__ta.measure(t, n), [tt, SAMPLES])) as { measured: any[] };

@@ -1594,6 +1594,27 @@ function meshBounds(mesh: any, world: any, project: Project): Box | null {
 }
 
 const shaderSeen = new Set<string>();
+const hiddenUniforms = new WeakMap<object, Record<string, any>>();
+function compileUniforms(m: any, cin: any): Record<string, any> {
+  const noop = (THREE.Material.prototype as any).onBeforeCompile;
+  if (!m.onBeforeCompile || m.onBeforeCompile === noop) return {};
+  const had = hiddenUniforms.get(m);
+  if (had) return had;
+  let u: Record<string, any> = {};
+  try {
+    const props = cin.renderer.properties.get(m);
+    if (props?.uniforms) u = props.uniforms;
+    else {
+      const sh: any = { uniforms: {}, vertexShader: '', fragmentShader: '', defines: {} };
+      m.onBeforeCompile(sh, cin.renderer);
+      u = sh.uniforms ?? {};
+    }
+  } catch {
+    u = {};
+  }
+  hiddenUniforms.set(m, u);
+  return u;
+}
 function scanScene(cin: any, project: Project) {
   const texts: any[] = [];
   const meshes: any[] = [];
@@ -1613,6 +1634,19 @@ function scanScene(cin: any, project: Project) {
     list.forEach((m, mi) => {
       if (!m || m.visible === false) return;
       const ta = [m.map, m.emissiveMap];
+      // textures a material binds in onBeforeCompile (a page's ink): the uniforms three keeps once it's compiled, or a
+      // dry run of the hook on a dummy shader before that (the real compile calls it again, so a reference a section
+      // keeps to its shader ends up on the real one)
+      const hidden = compileUniforms(m, cin);
+      for (const k of Object.keys(hidden)) {
+        const v = hidden[k]?.value;
+        if (!v?.isTexture) continue;
+        if (/ink|print|map|tex|art|page|sheet|label|type|word/i.test(k)) ta.push(v);
+        else if (v.image) {
+          const r2 = recs.get(v.image);
+          if (r2) for (const t of r2.texts.slice(0, 40)) shaderSeen.add(t.s);
+        }
+      }
       // a shader's main map covers the mesh's UVs like a map; any other texture uniform (a stamp the shader places
       // itself, a mask, a flood) lands somewhere only the shader knows: its words count as seen but have no place
       if (m.uniforms) {
@@ -2377,7 +2411,23 @@ async function dump(t: number, grep: string) {
   one(recOf(cin.hud.canvas), 'hud');
   one(recOf(cin.glow.canvas), 'glow');
   for (const [rec, cs] of scanned.carriers) one(rec, `prop ${cs[0].mesh.name || cs[0].mesh.geometry.type} box ${cs[0].box.map(Math.round)}`);
-  return { dump: out, items: res.items.filter((i) => !re || re.test(i.s)), findings: res.findings.filter((f) => !re || re.test(f.s) || re.test(f.s2 ?? '')) };
+  // what the visible meshes are textured with, for a film whose words the hooks don't find
+  const tex: Record<string, number> = {};
+  cin.scene.traverseVisible((o: any) => {
+    if (!o.isMesh || isText(o)) return;
+    for (const m of matsOf(o)) {
+      const add = (k: string, t: any) => {
+        const img = t?.image;
+        const r = img ? recs.get(img) : null;
+        const key = `${m.type}.${k}:${img?.constructor?.name ?? typeof img}${r ? `#texts${r.texts.length}` : ''}`;
+        tex[key] = (tex[key] ?? 0) + 1;
+      };
+      if (m.map) add('map', m.map);
+      if (m.emissiveMap) add('emissiveMap', m.emissiveMap);
+      if (m.uniforms) for (const k of Object.keys(m.uniforms)) if (m.uniforms[k]?.value?.isTexture) add(k, m.uniforms[k].value);
+    }
+  });
+  return { dump: out, tex, items: res.items.filter((i) => !re || re.test(i.s)), findings: res.findings.filter((f) => !re || re.test(f.s) || re.test(f.s2 ?? '')) };
 }
 
 async function boot() {
