@@ -32,7 +32,12 @@ One fully rendered film per language, from one render switch: `?lang=<id>` on th
 - **Draw time:** `fillText`, `strokeText`, `measureText`, `text3d` and `setText` swap what's in the table, case aside. Strings holding a Latin word that aren't translated go to `window.__i18nLeft`.
 - **Faces:** the `font` setter appends the language's faces, italics go upright, and letter spacing is scaled where it's set (Chrome's getter answers "" inside a `save()`, so a draw can't read it). 3D text takes a static face when the string is in the script. Fonts are in `public/.cache/i18n-fonts/` (`tools/i18n/fonts.py`, needs `out/i18n/venv`).
 - **Lyrics:** `song.ts` gives `drawLyrics` a clock with the language's lines. The sections' clock stays English, so hits still land. Same placement as the live overlay: on five hopes lines the rows matched in position and size, apart from tracking the test page itself scaled.
-- **Fixed alphabets:** `heroes/flapboard.ts`'s drum grows by the film's own characters (`filmChars()`), gated off in English.
+- **Fixed alphabets and letterforms,** all gated off in English:
+  - `heroes/flapboard.ts`'s drum grows by the film's own characters (`filmChars()`).
+  - `heroes/blocktype.ts` (3D letters cut from a font file) takes the language's face for characters the font lacks.
+  - `STROKE_FONT` (`heroes/sh-trails.ts`: pen, stitch, neon and light lettering in Nos. 10, 13, 15, 16, 17, 19 and others) traces a missing character's centre lines from the language's face (`kit/strokes.ts`).
+  - The quiz's bulb logo takes five space-separated pieces, or cuts a translation by character.
+- **Wrapping:** a phrase of 12 characters or more gets break marks at the source (`breakMarks`), because many layouts wrap with their own `split(' ')`. Marks are measured and drawn as nothing.
 - **Servers:** the release servers are dev servers (`releasesome.sh`, `clean.sh`, `langrelease.sh`), so the plugin runs. It's a no-op in English. A build also carries it, but that path hasn't been run.
 - **Site:** `src/i18n/film-revs.json` holds each language's Pages project and each film's rev. `Player.tsx` plays that film with nothing over it, then falls back to the clean cut with live lyrics, then English. Checked in a headless browser with a local folder: the language film played with no overlay canvases, and a missing folder fell back with the overlay.
 
@@ -58,6 +63,15 @@ One fully rendered film per language, from one render switch: `?lang=<id>` on th
 | pc-3d | 1920x1080 | 3 frames identical |
 
 These ran before the last kit edits (`filmLine`, the GlyphRun change). Re-run on the final head.
+
+## Chinese sweep
+
+The `i18n-zh` tables merged with this branch in a test worktree (`out/wt-i18n-zhtest`, not a branch to release from), audited at 2 s steps in both aspects. Sheets read for Nos. 01, 03, 13, 18 and 19: board, 3D words, stamps, card stunt and read-along all in Chinese. It found what the gate can't see, which became the fixes above (blank stitched captions in No. 19; No. 09's logo crashing every section).
+
+Still to fix or decide after that sweep, by film (re-audit first, the kit fixes may clear some):
+- **Overflows:** alarm `al-press.ts:105` (newspaper body), gold `intro-art.ts:181`, stick `ps-codex.ts:536,589`, andyet `v2-paper.ts:149`, shut `sd-cards-picture.ts:227`, pc `v3-plans.ts:933` ("95").
+- **No. 03's typewriter** (`intro-typewriter.ts`) still types its English line ("a ti") from Latin key bars. It needs a film-level decision.
+- **Table gaps:** left strings in gold, gohard, icecream and mini (`Read {s}`), and hopes' words from the clock until its film fix lands.
 
 ## Real-table check
 
