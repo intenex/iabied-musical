@@ -805,6 +805,8 @@ def main() -> None:
     ap.add_argument('--json', default=None)
     ap.add_argument('--sheet', default=None, help='png of the flagged lines, zoomed')
     ap.add_argument('--lines', default=None, help='comma-separated line indices for --sheet')
+    ap.add_argument('--cols', type=int, default=2)
+    ap.add_argument('--rows', type=int, default=4)
     ap.add_argument('--quiet', action='store_true')
     ap.add_argument('--twins', action='store_true', help='print every repeated line group and each repeat\'s shift')
     ap.add_argument('--refine', default=None, help='a corrections JSON: snap each time read off a sheet to the rise beside it, in place')
@@ -866,7 +868,7 @@ def main() -> None:
                 dict(index=i, section=ws[i]['section'], text=ws[i]['text'], t0=sung_words(ws[i])[0]['t0'],
                      t1=sung_words(ws[i])[-1]['t1'] or sung_words(ws[i])[-1]['t0'], flags=[]) for i in sorted(ids - have)]
             sel.sort(key=lambda r: r['t0'])
-        for p in sheet(sel, timing, fx, Path(args.sheet)):
+        for p in sheet(sel, timing, fx, Path(args.sheet), cols=args.cols, nrow=args.rows):
             print(p)
 
 
