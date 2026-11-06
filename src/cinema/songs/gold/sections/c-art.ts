@@ -63,6 +63,9 @@ export const LAYOUT = {
     /** the reader's notes: the recipes note at the brother's feet (after 'fail?'), the burden at the sister's (from 'name') */
     noteRecipes: { x: -10.4, y: -9.0, w: 9.6, h: 3.6 },
     noteBurden: { x: -1.8, y: -9.6, w: 11.6, h: 4.4 },
+    /** 9:16: stacked under the card, in the x range every two-shot holds */
+    noteRecipesP: { x: -5.4, y: -9.2, w: 8.8, h: 2.7 },
+    noteBurdenP: { x: -5.4, y: -12.0, w: 11.0, h: 3.0 },
   },
 };
 
@@ -102,7 +105,7 @@ export function drawCouncil(book: GdBook, L: GdPage, R: GdPage) {
     setType(c, S, C.text.slice(1), { x: -6.8, y: 11.2, w: 16.4, h: 2.5 }, { id: 'gold/v2/text-a', align: 'left', valign: 'top', lines: 3, size: 0.52, lineHeight: 1.3 });
     // the rest of the paragraph runs full measure under the initial (the fitter sets both blocks at one size)
     ground(c, S, -9.6, 9.6, K.rowY, 1.8, 2);
-    setType(c, S, C.rowCaption, { x: K.rowCap.x, y: K.rowY - 1.6, w: K.rowCap.w, h: 0.75 }, { italic: true, id: 'gold/v2/row-cap', lines: 1, align: 'center' });
+    setType(c, S, C.rowCaption, { x: K.rowCap.x, y: K.rowY - 1.6, w: K.rowCap.w, h: 0.85 }, { italic: true, size: 0.5, id: 'gold/v2/row-cap', lines: 1, align: 'center' });
     // a catchword and a signature at the foot
     setType(c, S, 'G 3', { x: -2, y: -14.2, w: 4, h: 0.5 }, { id: 'gold/v2/sig', lines: 1 });
   });

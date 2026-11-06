@@ -285,6 +285,22 @@ function head(o: HeadOpts): PartBuild {
       A.stroke(curve([[0.034, 0.874], [0.016, 0.86], [-0.012, 0.862], [-0.016, 0.85]], 5), 0.0018, { taper: 0.3 });
       for (let i = 0; i < 5; i++) A.stroke(curve([[0.036 - i * 0.006, 0.96], [0.034 - i * 0.006, 0.953 - (i % 2) * 0.002]], 2), 0.0012, { taper: 0.5 });
       if (o.hat === 'kerchief' && o.hatWash) A.wash(hatPts!, o.hatWash, 0.4);
+      if (o.hat === 'coif') {
+        // (sweep 8) she read as bald or in a leather helmet: chestnut hair parted under the cap's edge, the cap's frilled
+        // border and a tie, so the coif reads as linen over hair
+        const hairBand = blob([[0.042, 0.958], [0.03, 0.951], [0.012, 0.947], [-0.004, 0.932], [-0.01, 0.905], [-0.016, 0.902], [-0.016, 0.94], [0.006, 0.962], [0.04, 0.966]], 6);
+        A.region(hairBand, { tone: () => 0.62, ph: (x, y) => [x * 0.5 + y, x - y * 0.4] as [number, number] });
+        A.wash(hairBand, C.hair, 0.85);
+        for (let i = 0; i < 4; i++) A.stroke(curve([[0.038 - i * 0.012, 0.961 - i * 0.002], [0.026 - i * 0.012, 0.953 - i * 0.005], [0.012 - i * 0.008, 0.945 - i * 0.01]], 4), 0.0009, { taper: 0.4 });
+        for (let i = 0; i < 16; i++) {
+          const u = i / 15;
+          const px = 0.044 - 0.066 * u + 0.012 * Math.sin(u * 3.0);
+          const py = 0.97 - 0.1 * u * u;
+          A.stroke(curve([[px, py], [px + 0.003 * (1 - u) - 0.003 * u, py + 0.005 * (1 - u)]], 2), 0.0013, { taper: 0.3 });
+        }
+        A.stroke(curve([[-0.016, 0.862], [-0.024, 0.846], [-0.03, 0.828]], 4), 0.0016, { taper: 0.3 });
+        A.stroke(curve([[-0.016, 0.862], [-0.012, 0.842], [-0.018, 0.824]], 4), 0.0016, { taper: 0.3 });
+      }
     }
     if (o.hat === 'cap') {
       // the bonnet's pleats, its brim and a feather
@@ -649,6 +665,9 @@ function upperArm(o: ArmOpts, sh: Pt, el: Pt): PartBuild {
   return A.build();
 }
 
+/** the rival alchemists' gowns, by variant: umber, slate, oxblood, soot */
+const ALCHEMIST_GOWN = ['#6B4A2E', '#34506B', '#6E3128', '#4C4C40'];
+
 type HandShape = { outline: Pt[]; lines: Pt[][]; nails?: Pt[] };
 
 /** a hand in the forearm's (u, v) frame, its wrist at u = U (rest pose: hanging, thumb to the front) */
@@ -684,13 +703,22 @@ function handShape(kind: Hand, U: number): HandShape {
       return { outline: [], lines: [] };
     case 'open':
     default:
+      // (sweep 8) a real open hand: the thumb apart from the palm and four fingers cut into its outline, a little spread;
+      // it was a mitten with three lines, a paddle at any distance
       return {
-        outline: S([[0.0, 0.016], [0.012, 0.022], [0.03, 0.027], [0.044, 0.025], [0.046, 0.019], [0.03, 0.015], [0.05, 0.016], [0.074, 0.012], [0.084, 0.004], [0.082, -0.006], [0.07, -0.014], [0.048, -0.019], [0.026, -0.019], [0.0, -0.016]]),
+        outline: S([
+          [0.0, 0.016], [0.012, 0.022], [0.028, 0.028], [0.042, 0.034], [0.05, 0.033], [0.049, 0.027], [0.036, 0.018], [0.03, 0.0145],
+          [0.05, 0.0165], [0.066, 0.0185], [0.077, 0.0185], [0.0795, 0.0145], [0.0745, 0.0105], [0.058, 0.0085],
+          [0.072, 0.0078], [0.0855, 0.0068], [0.0885, 0.0024], [0.0845, -0.0012], [0.06, -0.0009],
+          [0.073, -0.0032], [0.0835, -0.0052], [0.0855, -0.0094], [0.0815, -0.0124], [0.057, -0.0102],
+          [0.066, -0.0138], [0.0725, -0.0162], [0.0725, -0.0202], [0.0675, -0.0222], [0.05, -0.0205], [0.026, -0.019], [0.0, -0.016],
+        ]),
         lines: [
-          S([[0.046, 0.009], [0.064, 0.007], [0.078, 0.004]]),
-          S([[0.046, 0.0], [0.064, -0.002], [0.078, -0.004]]),
-          S([[0.044, -0.009], [0.06, -0.011], [0.07, -0.012]]),
-          S([[0.036, 0.016], [0.04, 0.008], [0.044, 0.004]]), // knuckle line
+          S([[0.05, 0.0088], [0.058, 0.0085]]),
+          S([[0.05, -0.0009], [0.06, -0.0009]]),
+          S([[0.048, -0.0102], [0.057, -0.0102]]),
+          S([[0.022, 0.014], [0.034, 0.012], [0.04, 0.006]]), // the thumb's root
+          S([[0.046, 0.012], [0.046, 0.002], [0.044, -0.012]]), // the knuckles' line
         ],
       };
   }
@@ -1036,9 +1064,11 @@ export function buildRole(role: Role, variant = 0): RoleArt {
     case 'alchemist': {
       // rival alchemists, shabbier with each variant (human, never animals), each with his crucible
       return mk(0.96 - 0.02 * v, {
-        body: body({ kind: 'gown', main: v > 1 ? C.grey : C.umber, mainA: 0.55, patched: v >= 1, seed }),
+        // (sweep 8) each in his own deep pigment, darker than the town's roofs and the page (they were all pale tan or grey:
+        // low-contrast on cream in the row, lost on the rivals' busy plate)
+        body: body({ kind: 'gown', main: ALCHEMIST_GOWN[v % 4], mainA: 0.72, patched: v >= 1, seed }),
         head: head({ hat: v % 2 ? 'brimmed' : 'hood', beard: v === 0 ? 'short' : v === 1 ? 'stubble' : 'long', hair: 'long', age: v > 1 ? 'old' : 'mid', hatWash: '#5A4A3A', seed }),
-        ...arms({ sleeve: 'gown', wash: v > 1 ? C.grey : C.umber, washA: 0.55, seed }, 'hold', 'open', 'crucible'),
+        ...arms({ sleeve: 'gown', wash: ALCHEMIST_GOWN[v % 4], washA: 0.72, seed }, 'hold', 'open', 'crucible'),
       });
     }
     case 'boss': {

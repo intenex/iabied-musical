@@ -104,6 +104,14 @@ import { GD } from '../songs/gold/palette.ts';
 const DEBUG_BARE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('gdbare');
 
 // ---------------------------------------------------------------- dimensions (cm)
+/** the things on the desk round the book (GdBook › buildDeskProps), world cm */
+export const DESK_PROPS = {
+  ink: { x: -33, z: -5 },
+  books: { x: -46, z: -33, rot: 0.42 },
+  crucible: { x: 43, z: -38 },
+  pigs: [[6.5, 2.0, 0.5, 0], [8.4, -1.2, 0.2, 0], [7.2, 0.3, 0.35, 1.5]] as [number, number, number, number][],
+  dividers: { x: 30, z: 21, rot: 0.7 },
+};
 export const BOOK_SIZE = {
   pageW: 22,
   pageH: 32,
@@ -992,13 +1000,15 @@ export const LIGHT = {
   candleColor: 0xffcb92,
   /** a physical (inverse-square) falloff: the near page is bright, the far page and fore-edge drop toward shadow,
    *  the desk goes nearly black at the frame's edges */
-  candleIntensity: 11000,
+  /** (sweep 8) was 11000: the paper sat far over white, so the print rose from black to tan (ink's albedo x too much
+   *  light) and the page lost its shape; here the paper sits at its full cream, the ink near black, the pages fall off */
+  candleIntensity: 7200,
   candleDecay: 1.8,
   windowColor: 0xb8c8e0,
   windowDir: new THREE.Vector3(0.55, 0.75, -0.45),
   /** the night's cool fill through the window (a faint directional) */
-  windowIntensity: 0.22,
-  ambient: 0.05,
+  windowIntensity: 0.16,
+  ambient: 0.04,
   /**
    * the morning (gd-d's bridge, update's o.morning): a shaft of daylight through a leaded window falls across the
    * book from the upper right (a spot projecting the window's panes and mullions), growing with o.morning
@@ -1167,7 +1177,10 @@ export class GdBook {
     // each side's board, block edges and page live in a side group; with opts.cover the left one is the
     // front board swinging over on its hinge (the closed book, then the cover opening)
     G.add(this.sideL, this.sideR);
-    if (this.opts.desk !== false) this.buildDesk();
+    if (this.opts.desk !== false) {
+      this.buildDesk();
+      this.buildDeskProps();
+    }
     this.buildBoards();
     this.buildBlock();
     // the two static pages and the turning leaf
@@ -1379,7 +1392,7 @@ export class GdBook {
   /** the text block's head, tail and fore-edge on each side: a stack of leaves (the edges sprinkled red) */
   private buildBlock() {
     const edge = edgeTexture();
-    const mat = this.envMat(new THREE.MeshStandardMaterial({ map: edge, roughness: 0.95, side: THREE.DoubleSide }), 0.03);
+    const mat = this.envMat(new THREE.MeshStandardMaterial({ map: edge, bumpMap: edge, bumpScale: 0.35, roughness: 0.95, side: THREE.DoubleSide }), 0.03);
     const bt = BOOK_SIZE.boardT;
     for (const side of [-1, 1] as const) {
       const P = side < 0 ? this.profL : this.profR;
@@ -1435,6 +1448,179 @@ export class GdBook {
       const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.035, 6, false), thread);
       m.castShadow = true;
       this.group.add(m);
+    }
+  }
+
+  /**
+   * THE ALCHEMIST'S DESK (sweep 8, lens "simplistic"): the book lay on a bare plank in the dark. Round it now, in the
+   * wides, the things its reader works with, modelled, lit by the same candle and soft in the lens: a pewter inkwell with
+   * a quill, two closed books, a clay crucible with pigs of lead, a pair of brass dividers. World cm; all clear of the
+   * book and of the fold-out's sweep over the desk (right of the book, |z| < 17). DESK_PROPS moves or drops any of them.
+   */
+  private buildDeskProps() {
+    const G = this.group;
+    const P = DESK_PROPS;
+    const add = (m: THREE.Mesh, cast = true) => {
+      m.castShadow = cast;
+      m.receiveShadow = true;
+      G.add(m);
+      return m;
+    };
+    const blob = (x: number, z: number, rx: number, rz: number, a = 0.62) => {
+      // a soft contact shadow, longer away from the candle (the candle's own shadow map covers the book, not the desk's corners)
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 128;
+      const c = cv.getContext('2d')!;
+      const g = c.createRadialGradient(64, 64, 6, 64, 64, 64);
+      g.addColorStop(0, `rgba(0,0,0,${a})`);
+      g.addColorStop(0.55, `rgba(0,0,0,${a * 0.55})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, 128, 128);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.scale.set(rx * 2, rz * 2, 1);
+      m.position.set(x, 0.015, z);
+      G.add(m);
+    };
+    const lathe = (pts: [number, number][], mat: THREE.Material, seg = 48) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), mat);
+    const std = (o: THREE.MeshStandardMaterialParameters, env = 0.2) => this.envMat(new THREE.MeshStandardMaterial(o), env);
+    const pewter = std({ color: 0x7c776c, metalness: 0.82, roughness: 0.44 }, 0.3);
+    const brass = std({ color: 0xb08a42, metalness: 0.92, roughness: 0.32 }, 0.4);
+    const clay = std({ color: 0x46332a, roughness: 0.92 }, 0.02);
+    const leadM = std({ color: 0x45474b, metalness: 0.72, roughness: 0.56 }, 0.14);
+    const inkM = std({ color: 0x050403, roughness: 0.12 }, 0.5);
+    // ---- the inkwell and its quill
+    {
+      const { x, z } = P.ink;
+      const well = lathe([[0, 0], [2.6, 0], [2.75, 0.3], [2.5, 0.7], [2.1, 2.0], [1.3, 2.75], [1.15, 3.05], [1.3, 3.25], [1.05, 3.3], [0.95, 2.9], [0, 2.9]], pewter);
+      well.position.set(x, 0, z);
+      add(well);
+      const ink = new THREE.Mesh(new THREE.CircleGeometry(0.98, 28), inkM);
+      ink.rotation.x = -Math.PI / 2;
+      ink.position.set(x, 2.92, z);
+      G.add(ink);
+      blob(x + 1.6, z, 5.2, 3.6);
+      // the quill: a curved shaft and a feather card standing out of the well, leaning away from the candle
+      const cv = document.createElement('canvas');
+      cv.width = 128;
+      cv.height = 768;
+      const c = cv.getContext('2d')!;
+      c.fillStyle = '#d9cfba';
+      c.beginPath();
+      c.moveTo(62, 8);
+      c.bezierCurveTo(118, 150, 122, 420, 72, 560);
+      c.lineTo(58, 560);
+      c.bezierCurveTo(14, 420, 20, 170, 62, 8);
+      c.fill();
+      c.strokeStyle = 'rgba(70,58,44,0.55)';
+      c.lineWidth = 1.6;
+      for (let i = 0; i < 70; i++) {
+        const y = 40 + i * 7.4;
+        c.beginPath();
+        c.moveTo(64, y + 24);
+        c.lineTo(10, y);
+        c.moveTo(64, y + 24);
+        c.lineTo(118, y);
+        c.stroke();
+      }
+      // gaps torn in the vane
+      c.globalCompositeOperation = 'destination-out';
+      for (const [cx, cy, sg] of [[24, 210, 1], [108, 330, -1], [26, 440, 1]] as const) {
+        c.beginPath();
+        c.moveTo(cx, cy);
+        c.lineTo(cx + sg * 24, cy + 26);
+        c.lineTo(cx - sg * 16, cy + 22);
+        c.fill();
+      }
+      c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = '#efe6d2';
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(64, 12);
+      c.lineTo(65, 760);
+      c.stroke();
+      const q = new THREE.CanvasTexture(cv);
+      q.colorSpace = THREE.SRGBColorSpace;
+      // (its bare shaft comes up out of the well's mouth; the vane starts well above the rim)
+      const qg = new THREE.PlaneGeometry(2.9, 17.4);
+      qg.translate(0, 8.7, 0);
+      const feather = new THREE.Mesh(qg, this.envMat(new THREE.MeshStandardMaterial({ map: q, alphaTest: 0.4, roughness: 0.85, side: THREE.DoubleSide }), 0.02));
+      feather.position.set(x, 2.8, z);
+      feather.rotation.set(0.05, 0.75, -0.2);
+      add(feather).receiveShadow = false; // a card receiving its own shadow goes black
+    }
+    // ---- two closed books, in the opening shots only (the book with its cover): lit from one end they read as two
+    // pale slabs floating in the dark behind the low shots (33 s)
+    if (this.opts.cover) {
+      const { x, z, rot } = P.books;
+      const lt = leatherTextures();
+      const edge = edgeTexture();
+      const stack = [
+        { w: 23, d: 31, h: 4.6, y: 0, r: 0, tint: 0x86705a },
+        { w: 19, d: 26, h: 3.4, y: 4.6, r: 0.16, tint: 0x6f7a68 },
+      ];
+      for (const b of stack) {
+        const g = new THREE.Group();
+        g.position.set(x, b.y, z);
+        g.rotation.y = rot + b.r;
+        const lm = this.envMat(new THREE.MeshStandardMaterial({ map: lt.map, bumpMap: lt.bump, bumpScale: 0.4, roughness: 0.62, color: b.tint }), 0.05);
+        const pm = this.envMat(new THREE.MeshStandardMaterial({ map: edge, roughness: 0.95, color: 0xa39478 }), 0.02);
+        const t = 0.42;
+        for (const yy of [t / 2, b.h - t / 2]) {
+          const board = new THREE.Mesh(new THREE.BoxGeometry(b.w, t, b.d), lm);
+          board.position.y = yy;
+          board.castShadow = board.receiveShadow = true;
+          g.add(board);
+        }
+        const pages = new THREE.Mesh(new THREE.BoxGeometry(b.w - 1, b.h - 2 * t, b.d - 0.9), pm);
+        pages.position.set(0.3, b.h / 2, 0);
+        pages.castShadow = true;
+        g.add(pages);
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(0.7, b.h, b.d), lm);
+        spine.position.set(-b.w / 2 + 0.2, b.h / 2, 0);
+        g.add(spine);
+        G.add(g);
+      }
+      blob(x + 1, z, 19, 22, 0.75);
+    }
+    // ---- a clay crucible, cold, and pigs of lead, also in the opening only (behind the low shots it read as a flowerpot
+    // floating in the dark, 81-83, 152)
+    if (this.opts.cover) {
+      const { x, z } = P.crucible;
+      const pot = lathe([[0, 0], [2.3, 0], [2.7, 0.5], [3.5, 4.2], [3.9, 7.2], [3.55, 7.3], [3.15, 4.4], [2.2, 1.0], [0, 0.8]], clay);
+      pot.position.set(x, 0, z);
+      add(pot);
+      blob(x + 1, z, 6.8, 5);
+      for (const [dx, dz, ry, yy] of P.pigs) {
+        const pig = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.35, 6.4, 6, 1), leadM);
+        pig.rotation.set(0, ry, Math.PI / 2);
+        pig.scale.set(1, 1, 0.72);
+        pig.position.set(x + dx, 0.95 + yy, z + dz);
+        add(pig);
+      }
+      blob(x + P.pigs[0][0], z + P.pigs[0][1], 6, 4);
+    }
+    // ---- a pair of brass dividers lying on the desk, a little open (the opening only: at a frame's foot they read as two sticks)
+    if (this.opts.cover) {
+      const { x, z, rot } = P.dividers;
+      const g = new THREE.Group();
+      g.position.set(x, 0.32, z);
+      g.rotation.y = rot;
+      for (const sg of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.03, 12.4, 12), brass);
+        leg.rotation.set(Math.PI / 2, 0, 0);
+        leg.position.set(sg * 0.95, 0, 6.2);
+        leg.rotation.y = sg * 0.155;
+        leg.castShadow = true;
+        g.add(leg);
+      }
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.36, 24), brass);
+      head.position.set(0, 0, 0);
+      head.castShadow = true;
+      g.add(head);
+      G.add(g);
+      blob(x, z + 4, 3, 7, 0.5);
     }
   }
 
@@ -2052,11 +2238,12 @@ function woodTextures() {
       const ring = 0.5 + 0.5 * Math.sin((v * 46 + wob) * 6.283);
       const fine = vnoise2(Math.cos(u * 6.283) * 60 + Math.sin(u * 6.283) * 20, v * 520, 5);
       const ray = Math.pow(vnoise2(Math.cos(u * 6.283) * 14, v * 140, 6), 7) * 2.2;
-      const g = 0.5 + 0.22 * Math.pow(ring, 3) + 0.18 * fine + 0.25 * ray;
+      // (sweep 8) a walnut brown with a quieter figure: under the lower candle the old red-brown crushed to red blotches on black
+      const g = 0.5 + 0.22 * Math.pow(ring, 3) + 0.18 * fine + 0.12 * ray;
       const i = (y * N + x) * 4;
       img.data[i] = Math.round(255 * Math.min(1, 0.27 * g));
-      img.data[i + 1] = Math.round(255 * Math.min(1, 0.17 * g));
-      img.data[i + 2] = Math.round(255 * Math.min(1, 0.1 * g));
+      img.data[i + 1] = Math.round(255 * Math.min(1, 0.195 * g));
+      img.data[i + 2] = Math.round(255 * Math.min(1, 0.135 * g));
       img.data[i + 3] = 255;
       const bh = Math.round(255 * (0.5 + 0.25 * ring + 0.2 * fine));
       bimg.data[i] = bimg.data[i + 1] = bimg.data[i + 2] = bh;
@@ -2106,28 +2293,42 @@ function leatherTextures() {
 }
 
 let edgeT: THREE.CanvasTexture | null = null;
-/** the text block's edges: a stack of leaves (fine lines), sprinkled red, darker with dust */
+/**
+ * the text block's edges: a stack of leaves, gathered in signatures (every EDGE.perGathering leaves a darker gap), the
+ * leaves' ends uneven, sprinkled red, darker with dust. It read as a flat olive band filling the frame's foot (40-44 s,
+ * 9:16's lower third; sweep 8): the 260 hairlines to the texture averaged out to one tone at any distance
+ */
+const EDGE = { px: 2048, leaves: 110, perGathering: 8, base: '#d6c49a', leaf: 0.3, gathering: 0.74, sprinkle: 16000 };
 function edgeTexture() {
   if (edgeT) return edgeT;
-  const N = 1024;
+  const N = EDGE.px;
   const [cv, c] = mkCanvas(N, N);
-  c.fillStyle = '#cdb98f';
+  c.fillStyle = EDGE.base;
   c.fillRect(0, 0, N, N);
-  // leaves: horizontal lines (v = height)
-  for (let i = 0; i < 260; i++) {
-    const y = (i / 260) * N + (h2(i, 1) - 0.5) * 2;
-    c.strokeStyle = `rgba(80,60,35,${0.18 + 0.25 * h2(i, 2)})`;
-    c.lineWidth = 0.8 + h2(i, 3) * 1.2;
+  const gap = N / EDGE.leaves;
+  // leaves: horizontal lines (v = height), each leaf a lit edge over a dark gap; a gathering's fold a deeper gap
+  for (let i = 0; i < EDGE.leaves; i++) {
+    const y = i * gap + (h2(i, 1) - 0.5) * gap * 0.3;
+    const g = i % EDGE.perGathering === 0;
+    const wob = (x: number, k: number) => y + (vnoise2(x / 240, i, k) - 0.5) * gap * 0.7;
+    c.strokeStyle = `rgba(52,36,18,${g ? EDGE.gathering : EDGE.leaf * (0.55 + 0.9 * h2(i, 2))})`;
+    c.lineWidth = g ? gap * 0.5 : gap * (0.16 + 0.2 * h2(i, 3));
     c.beginPath();
-    c.moveTo(0, y);
-    for (let x = 0; x <= N; x += 64) c.lineTo(x, y + (vnoise2(x / 200, i, 4) - 0.5) * 3);
+    c.moveTo(0, wob(0, 4));
+    for (let x = 0; x <= N; x += 48) c.lineTo(x, wob(x, 4));
+    c.stroke();
+    c.strokeStyle = `rgba(248,236,206,${0.16 + 0.2 * h2(i, 9)})`;
+    c.lineWidth = gap * 0.22;
+    c.beginPath();
+    c.moveTo(0, wob(0, 4) + gap * 0.42);
+    for (let x = 0; x <= N; x += 48) c.lineTo(x, wob(x, 4) + gap * 0.42);
     c.stroke();
   }
   // red sprinkle
-  for (let k = 0; k < 9000; k++) {
-    c.fillStyle = `rgba(150,40,22,${0.25 + 0.45 * h2(k, 5)})`;
+  for (let k = 0; k < EDGE.sprinkle; k++) {
+    c.fillStyle = `rgba(150,40,22,${0.22 + 0.42 * h2(k, 5)})`;
     c.beginPath();
-    c.arc(h2(k, 6) * N, h2(k, 7) * N, 0.6 + 1.6 * h2(k, 8), 0, Math.PI * 2);
+    c.arc(h2(k, 6) * N, h2(k, 7) * N, 0.8 + 2.0 * h2(k, 8), 0, Math.PI * 2);
     c.fill();
   }
   edgeT = mkTexture(cv, true, true);

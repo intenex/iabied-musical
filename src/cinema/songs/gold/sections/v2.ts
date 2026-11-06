@@ -99,6 +99,10 @@ const SCALES_SETTLE = 1.6;
 const SISTER_UP = [0.25, 2.15];
 /** ...and its high framing sits this far right of the note's centre (cm): the brother falls out of frame cleanly */
 const SISTER_HIGH_X = 1.8;
+/** (sweep 8) her rise's high look: where the lens stands (`y`, `up`, `d`, `dx` left of the note's middle) and where it
+ *  aims (`aim` cm up the page from the note, `lift` off it). 16:9 stands back and aims up so the card's title is below the
+ *  scroll (it was printed over "THE PRINCIPLES") and both notes are whole (the left one was cut by the frame) */
+const SISTER_HIGH = { l: { dx: -3.2, y: -16, up: 24, d: 15, aim: 4.6, lift: 3.6 }, p: { dx: 0, y: -16, up: 23, d: 15, aim: 3.6, lift: 4.8 } };
 /**
  * 9:16 two-shots on the principles card: the singer and the card together (the brother on "Why are you so sure I'll
  * fail? Name the reason…", the sister on "Why are you so sure you won't?…"), square to the card and held. The frame
@@ -330,8 +334,10 @@ const section: CinemaSection = {
     sister3.raise(TURN_PRIN.at + 0.4, 0.5);
     sister3.pose(T.cWhy - 0.2, 'gesture', 0.4).pose(T.wont - CARD_TURN - 0.1, 'reach', 0.4, 'spring').pose(T.cCant, 'point', 0.3, 'spring').pose(T.can, 'present', 0.5);
     sung(sister3, T.sisterWords, [T.lines.C]);
-    R3.note(GD_V2.principles.noteRecipes, KP.noteRecipes, { t0: T.fail + 0.25, t1: T.name + 0.1, size: 0.72, lines: 3 });
-    R3.note(GD_V2.principles.noteBurden, KP.noteBurden, { t0: T.cName + 0.3, t1: T.cName + 1.6, size: 0.95, lines: 2 });
+    // (9:16 stacks the two notes under the card, in the x range every two-shot holds: at the brother's feet the recipes
+    // note was cut by the frame's edge through 88-96; sweep 8)
+    R3.note(GD_V2.principles.noteRecipes, ctx.cin.portrait ? KP.noteRecipesP : KP.noteRecipes, { t0: T.fail + 0.25, t1: T.name + 0.1, size: ctx.cin.portrait ? 0.62 : 0.72, lines: 3 });
+    R3.note(GD_V2.principles.noteBurden, ctx.cin.portrait ? KP.noteBurdenP : KP.noteBurden, { t0: T.cName + 0.3, t1: T.cName + 1.6, size: ctx.cin.portrait ? 0.82 : 0.95, lines: 2 });
   },
 
   update(ctx, sub) {
@@ -501,11 +507,12 @@ const section: CinemaSection = {
         // a high look down on the note at her feet as it writes itself, she standing whole above it
         const KP = LAYOUT.principles;
         const k = u(T.cName + SISTER_UP[0], T.cName + SISTER_UP[1]);
-        const nb = KP.noteBurden;
+        const nb = P ? KP.noteBurdenP : KP.noteBurden;
         const noteC: [number, number] = [nb.x + nb.w / 2, nb.y - nb.h / 2];
         const hx = noteC[0] + 0.6 + (P ? 0 : SISTER_HIGH_X);
-        pos = over(R3, KP.sister[0] + (P ? 1.2 : 2.2), KP.sister[1], P ? 9.0 : 7.6, P ? 17 : 15).lerp(over(R3, hx, -16, P ? 23 : 19, P ? 15 : 13), k);
-        tgt = over(R3, KP.sister[0] - (P ? 0.2 : 1.0), KP.sister[1], P ? 5.6 : 5.2).lerp(over(R3, hx, noteC[1] + (P ? 3.6 : 3.2), P ? 4.8 : 4.2), k);
+        const H = P ? SISTER_HIGH.p : SISTER_HIGH.l;
+        pos = over(R3, KP.sister[0] + (P ? 1.2 : 2.2), KP.sister[1], P ? 9.0 : 7.6, P ? 17 : 15).lerp(over(R3, hx + H.dx, H.y, H.up, H.d), k);
+        tgt = over(R3, KP.sister[0] - (P ? 0.2 : 1.0), KP.sister[1], P ? 5.6 : 5.2).lerp(over(R3, hx + H.dx, noteC[1] + H.aim, H.lift), k);
         focus = over(R3, KP.sister[0], KP.sister[1], 4).lerp(over(R3, noteC[0], noteC[1], 0), k);
         fov = P ? 56 : 38;
         break;
@@ -534,7 +541,8 @@ const section: CinemaSection = {
       case 'council':
         return P ? { ...BOOK, ...bandAbove(ctx.cin, sister1) } : { ...BOOK, place: 0.21, x: 0.5, align: 'center' as const, width: ROW_SCROLL_W };
       case 'row':
-        return { ...BOOK, place: P ? 0.17 : 0.23, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
+        // (sweep 8) 16:9: over the row's heads, not across them
+        return { ...BOOK, place: P ? 0.17 : 0.125, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
       case 'heads':
         // over the elders' heads (the brother sings off)
         return { ...BOOK, place: P ? 0.13 : 0.15, x: 0.5, width: P ? 0.86 : 0.6 };
@@ -552,7 +560,8 @@ const section: CinemaSection = {
       default:
         // the sister's close and her rise to the note: the same high centred place as the card shots before it (her
         // line began over the card), so the scroll never moves mid-line
-        return { ...BOOK, place: P ? 0.14 : 0.16, x: 0.5, width: P ? 0.86 : 0.56 };
+        // (sweep 8) 16:9: from the cut to her, right of centre: the card and the page's head pass left of it in her rise
+        return { ...BOOK, place: P ? 0.14 : 0.16, x: P ? 0.5 : 0.71, width: P ? 0.86 : 0.52 };
     }
   },
 };

@@ -78,7 +78,7 @@ const BACK_WASH_THROUGH = 0.3;
  * side glows warm instead of going blue-grey in the cool fill (peak at upright; the book's turning leaf does the same
  * with its LEAF_GLOW 0.32)
  */
-const PANEL_GLOW = 0.45;
+const PANEL_GLOW = 0.26;
 /** ...held near its peak through the swing (min(1, PANEL_GLOW_HOLD * sin(pi * p))), so the upright panel never dips cool */
 const PANEL_GLOW_HOLD = 1.6;
 
@@ -360,6 +360,15 @@ function drawRing(c: CanvasRenderingContext2D, S: Scale, dx: number, wash?: Canv
   if (hits(tb, dx)) {
     miniTown(c, S, tb, wash, SW);
   }
+  // (sweep 8) a little pasted tag under the words: they were printed over the fields' hatching; its width from the words,
+  // so another script still fits
+  c.save();
+  c.font = `italic 560 ${S.s(0.55 / 0.7)}px Fraunces`;
+  const tw = c.measureText(E_OUTRO.town).width / S.s(1);
+  c.restore();
+  const tag = rectPts(R.x - tw / 2 - 0.3, tb.y0 - 1.13, R.x + tw / 2 + 0.3, tb.y0 - 0.2);
+  knock(c, S, tag);
+  outline(c, S, tag, 0.03);
   crossLabel(c, S, E_OUTRO.town, { x: R.x - 4.5, y: tb.y0 - 0.25, w: 9, h: 0.9 }, { id: 'gold/outro/town', italic: true, size: 0.55, weight: 560, lines: 1 });
   // the ring's label, on a ribbon above it
   const lx0 = R.x - 10.4, lx1 = R.x + 10.4, ly = R.y + R.ry + 1.15;

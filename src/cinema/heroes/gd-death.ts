@@ -53,6 +53,8 @@ import { GD } from '../songs/gold/palette.ts';
 /** the dance step: the swing takes this fraction of each step (the rest is a hold), the arms and skull follow the
  *  legs this long later (s), and he hops this high through each swing (cm) */
 const DANCE = { move: 0.5, lag: 0.05, hop: 0.12 };
+/** a procession's step: how high a walker lifts (cm) and rocks (rad) over each place moved; how far out of phase its neighbours are (of a place) */
+const STEP_HOP = { h: 0.26, rock: 0.085, phase: 0.14 };
 
 type Pose = { armN: number; armF: number; legN: number; legF: number; head: number; lean: number; bob: number };
 const REST: Pose = { armN: 0.3, armF: -0.25, legN: 0.18, legF: -0.14, head: 0, lean: 0.03, bob: 0 };
@@ -300,13 +302,17 @@ export class GdProcession {
   }
 
   update(t: number) {
-    const { v } = this.adv(t);
+    const { v, a } = this.adv(t);
     this.walkers.forEach((w, i) => {
       const p = this.at(i, t);
       w.g.position.x = p.x;
-      w.g.position.y = p.y - this.o.ground;
-      // paper walkers rock on their tabs as the strip pushes them; at the grave they pitch forward
-      const rock = Math.min(1, v * 1.5) * 0.07 * Math.sin(t * 9 + i * 1.7);
+      // (sweep 8) a paper walker steps, not slides: each place moved is a hop and a rock from foot to foot, each walker a
+      // little out of phase with the next (STEP_HOP); the strip used to push them along, a rock on their tabs only
+      const env = Math.min(1, v * 1.5);
+      const ph = a + STEP_HOP.phase * (i % 3);
+      w.g.position.y = p.y - this.o.ground + STEP_HOP.h * env * Math.abs(Math.sin(Math.PI * ph));
+      // at the grave they pitch forward
+      const rock = env * STEP_HOP.rock * Math.sin(2 * Math.PI * ph);
       w.g.rotation.z = rock - (p.x > this.o.grave ? 0.18 * clamp01((p.x - this.o.grave) / 1.2) : 0);
       // a walker still queued wholly left of the plate's edge, or wholly down in the earth, is cut away entirely:
       // hide it (the clipping hid it already; hidden, it no longer lies flat under the gutter's curve for the probe)

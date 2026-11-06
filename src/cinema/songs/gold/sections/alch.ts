@@ -8,6 +8,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { seg } from '../../../kit/anim.ts';
 import { aim, key, cut, camAt, type CamKey } from './d-cam.ts';
 import { STAGE } from './alch-stage.ts';
+import { applyShotLight } from './d-light.ts';
 
 /**
  * ALCH · 123.1–147.5 · THE NEW ALCHEMISTS (builder D). Storyboard: docs/storyboard-15.md › ALCH. Brief:
@@ -135,7 +136,8 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(key(T.s2 + BOSS_MOVE[0], BOSS_MOVE[1], bossAt(STAGE.bosses[1][0]), 0.008));
   k.push(key(T.s3 + BOSS_MOVE[0], BOSS_MOVE[1], bossAt(STAGE.bosses[2][0]), 0.008));
   // S5 the dial at SO CLOSE (the stage again), then across to the emblem
-  k.push(cut(T.s4 - CUTS.word, aim(book, 1, 0, 4.5, P ? 15 : 18, P, { elev: 24, lift: 11.5, ap: APERTURE }), 0.008));
+  // (sweep 8) aimed a little higher: the dial and its slips, the bosses' heads under the frame (they stuck up out of the scroll)
+  k.push(cut(T.s4 - CUTS.word, aim(book, 1, 0, 4.5, P ? 15 : 18, P, { elev: 24, lift: P ? 11.5 : 13.0, ap: APERTURE }), 0.008));
   k.push(cut(T.ai + EMBLEM_AFTER, aim(book, -1, 0, P ? EMBLEM_P.y : EMBLEM_Y, P ? EMBLEM_P.size : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
   // W0 the turn: a cut to the spread
   k.push(cut(turns.wishes - CUTS.wide, aim(book, 1, -11, 0, P ? 30 : WISH_SIZE + 4, P, { elev: 52, ap: APERTURE * 0.6 })));
@@ -181,6 +183,7 @@ const section: CinemaSection = {
     ctx.cin.grade.exposure *= 1 + (OPENING_LIGHT.expo - 1) * openK;
     ctx.cin.grade.contrast += OPENING_LIGHT.contrast * openK;
     ctx.cin.grade.vignette += OPENING_LIGHT.vignette * openK;
+    applyShotLight(B, ctx.cin.grade, sub.frameT);
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
@@ -201,6 +204,8 @@ const section: CinemaSection = {
         return { ...BLUE, place: P ? 0.88 : 0.9, x: P ? 0.5 : Math.min(0.66, Math.max(0.34, m.x / ctx.cin.W)), align: 'center' };
       }
     }
+    // (sweep 8) W1: under the book's foot (low it lay over the blueprint's scale and notes)
+    if (t >= T.those - 0.5 && t < T.those2 - CUTS.word) return { ...BOOK, place: P ? 0.925 : 0.935 };
     return { ...BOOK, place: P ? 0.86 : 'low' };
   },
 };

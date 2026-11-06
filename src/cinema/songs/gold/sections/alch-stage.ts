@@ -56,6 +56,24 @@ export const STAGE = {
 };
 
 /**
+ * THE KEYNOTE'S OWN LIGHT (sweep 8, lens "simplistic": the theatre stood in flat daylight, a card). The house lights go
+ * down on "Listen to how they talk" (d-light.ts › HOUSE) and the toy theatre lights itself:
+ *   foot   the footlights: one low warm source along the stage's front edge, its point moved along the row each
+ *          sub-frame (`spread` cm, as the candle's flame), so the bosses' shadows fall soft and tall on the curtain
+ *   pool   a white pool from high in front on whoever is speaking; it crosses to the next speaker over `move` s, from
+ *          `lead` s before his line
+ *   dial   a narrow lamp on HOW SAFE IT LOOKS, so its reading is always the clearest thing on the stage
+ *   flames the footlights' little flames, real light over the printed cups
+ * In page cm (x, y up the page, z off the paper). Dimmer or brighter: `intensity`; a harder or softer pool: `penumbra`.
+ */
+export const STAGE_LIGHT = {
+  foot: { at: [0, -5.9, 1.1] as const, aim: [0, 6.4, 6.5] as const, color: 0xffb37a, intensity: 120, angle: 1.3, penumbra: 0.7, decay: 1.7, spread: 3.6 },
+  pool: { at: [0, -17, 36] as const, up: 4.2, color: 0xfff0dc, intensity: 1700, angle: 0.15, penumbra: 0.6, decay: 1.7, lead: 0.3, move: 0.6, rest: 0.4 },
+  dial: { at: [0, -13, 30] as const, color: 0xfff4e6, intensity: 420, angle: 0.145, penumbra: 0.55, decay: 1.7 },
+  flames: { n: 9, x0: -8, step: 2, y: -5.72, w: 0.62, h: 1.05, glow: 5.2 },
+};
+
+/**
  * THE BACKDROP'S DRAPERY (sweep 7, pass 11, lens B): a deep azurite stage curtain in folds of uneven width, each lit
  * on its candle side (left) with a spared crest and falling into a deep shadowed flank, so the cream dial and the slips
  * glow out of it. Fourteen even columns of one tone read as corrugated tin at full size (130-140). `folds`: how many;
@@ -94,6 +112,9 @@ export interface StageTimes {
   youEnd: number;
   /** when each slip lets go of its pin (the leaf lifting) */
   detach: number;
+  /** the theatre's lamps (STAGE_LIGHT): come up over [from, to], off at lampsOff */
+  lampsIn: [number, number];
+  lampsOff: number;
 }
 
 export interface Stage {
@@ -111,6 +132,8 @@ export interface Stage {
 }
 
 const RED = INKC.black;
+/** the audience strip's deep glaze (paint, below) */
+const AUDIENCE_GLAZE = { color: '#3A2C22', alpha: 0.86 };
 /** how far above its pin a slogan's slip appears before it drops on (cm) */
 const SLIP_DROP = 1.3;
 /** the bosses turn a little toward the candle (gd-c: square to the reader they read grey) */
@@ -665,6 +688,93 @@ function armArt(c: CanvasRenderingContext2D, S: Scale, cut: boolean) {
 }
 
 // ---------------------------------------------------------------- build
+/** the theatre's own lamps (STAGE_LIGHT): `update(t, k)` k 0 (house lights up: they are off) .. 1 */
+function stageLamps(book: GdBook, right: GdPage) {
+  const SL = STAGE_LIGHT;
+  const spot = (o: { color: number; intensity: number; angle: number; penumbra: number; decay: number }, shadow: boolean) => {
+    const l = new THREE.SpotLight(o.color, 0, 0, o.angle, o.penumbra, o.decay);
+    l.castShadow = shadow;
+    if (shadow) {
+      l.shadow.mapSize.set(1536, 1536);
+      l.shadow.camera.near = 0.5;
+      l.shadow.camera.far = 90;
+      l.shadow.bias = -0.0004;
+      l.shadow.normalBias = 0.03;
+      l.shadow.radius = 4;
+      (l.shadow as THREE.LightShadow & { intensity: number }).intensity = 0.82;
+    }
+    book.group.add(l, l.target);
+    return l;
+  };
+  const foot = spot(SL.foot, true);
+  const pool = spot(SL.pool, true);
+  const lamp = spot(SL.dial, false);
+  // the little flames: a soft teardrop, additive, in the row of the printed cups
+  const cv = document.createElement('canvas');
+  cv.width = 64;
+  cv.height = 128;
+  const c = cv.getContext('2d')!;
+  const g = c.createRadialGradient(32, 92, 2, 32, 82, 56);
+  g.addColorStop(0, 'rgba(255,240,210,1)');
+  g.addColorStop(0.28, 'rgba(255,190,110,0.85)');
+  g.addColorStop(0.6, 'rgba(255,120,40,0.22)');
+  g.addColorStop(1, 'rgba(255,90,20,0)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(32, 2);
+  c.bezierCurveTo(44, 44, 62, 72, 62, 94);
+  c.bezierCurveTo(62, 116, 46, 126, 32, 126);
+  c.bezierCurveTo(18, 126, 2, 116, 2, 94);
+  c.bezierCurveTo(2, 72, 20, 44, 32, 2);
+  c.fill();
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const F = SL.flames;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+  const geo = new THREE.PlaneGeometry(F.w, F.h);
+  geo.translate(0, F.h / 2, 0);
+  const flames = Array.from({ length: F.n }, (_, i) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.x = Math.PI / 2;
+    m.position.set(F.x0 + i * F.step, F.y, 0.06);
+    m.frustumCulled = false;
+    m.visible = false;
+    right.mount(0, 0).add(m);
+    return m;
+  });
+  const at = (p: readonly [number, number, number], v: THREE.Vector3) => {
+    v.copy(right.point(p[0], p[1], p[2]));
+    return v;
+  };
+  const a = new THREE.Vector3();
+  return {
+    /** k: the lamps' level; poolX, poolK: the speaker's x (page cm), and the pool's level */
+    update(t: number, k: number, poolP: THREE.Vector3 | null, poolK: number, dialK: number) {
+      // the row's point this sub-frame (a broad source, as gd-book's flame)
+      const cin = book.cin;
+      const ph = (((t * cin.fps + 0.5) % 1) + 1) % 1 - 0.5;
+      const u = (((ph / Math.max(0.05, cin.shutter) + 0.5) % 1) + 1) % 1;
+      const fl = 1 + 0.05 * Math.sin(t * 9.1) + 0.03 * Math.sin(t * 23.3 + 1.2);
+      foot.intensity = SL.foot.intensity * k * fl;
+      at([SL.foot.at[0] + (u * 2 - 1) * SL.foot.spread, SL.foot.at[1], SL.foot.at[2]], foot.position);
+      at(SL.foot.aim, foot.target.position);
+      pool.intensity = SL.pool.intensity * k * poolK;
+      at(SL.pool.at, pool.position);
+      if (poolP) pool.target.position.copy(poolP);
+      lamp.intensity = SL.dial.intensity * k * dialK;
+      at(SL.dial.at, lamp.position);
+      lamp.target.position.copy(at([STAGE.dial.x, STAGE.backdrop.y + 0.1, STAGE.dial.y], a));
+      for (const l of [foot, pool, lamp]) l.target.updateMatrixWorld();
+      flames.forEach((m, i) => {
+        m.visible = k > 0.01;
+        const b = 1 + 0.12 * Math.sin(t * 13 + i * 2.3) + 0.08 * Math.sin(t * 29 + i * 5.1);
+        m.scale.set(1, b, 1);
+      });
+      mat.color.setScalar(F.glow * k);
+    },
+  };
+}
+
 export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Promise<Stage> {
   slipPins = book.cin.portrait ? STAGE.slipsP : STAGE.slips;
   slipSize = book.cin.portrait ? STAGE.slipP : STAGE.slip;
@@ -762,6 +872,9 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
         const col = [GD.verdigris, GD.vermilion, GD.ochre, '#7A6A55'][i % 4];
         G.washPath(c, S, G.rectPts(x - 1.2, -AU.h / 2, x + 1.2, -AU.h / 2 + 1.0), col, { alpha: 0.57, stray: 0.1, seed: 70 + i });
       }
+      // (sweep 8) the audience in the dark of the house: a deep glaze over the whole strip, so with the house lights down
+      // they read as a row of silhouettes against the lit stage (bare heads were pale grey discs)
+      G.washPath(c, S, G.rectPts(-AU.w / 2, -AU.h / 2, AU.w / 2, AU.h / 2), AUDIENCE_GLAZE.color, { alpha: AUDIENCE_GLAZE.alpha, stray: 0, seed: 69 });
     },
     cut: (c, S) => audienceDraw(c, S, true),
   });
@@ -826,6 +939,7 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
     return { pinned, mesh: a.m, free, freeMesh: b.m };
   });
 
+  const lamps = stageLamps(book, right);
   const stage: Stage = {
     bosses,
     dial,
@@ -838,7 +952,7 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
     schedule(T: StageTimes) {
       this.times = T;
       dial.set(-1e9, T.start);
-      for (const s of T.slogans) dial.turn(s.key - 0.15, s.key + 0.55, s.to);
+      for (const s of T.slogans) dial.turn(s.key - 0.35, s.key + 0.2, s.to); // lands on its word (sweep 8: it arrived 0.55 s after)
       bosses.forEach((f, i) => {
         f.raise(T.rise0 + i * 0.08, T.rise1 - T.rise0);
         f.lower(T.fold0, T.fold1 - T.fold0);
@@ -854,6 +968,20 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
     },
     update(t: number) {
       const T = this.times!;
+      // the theatre's lamps: up with the house lights going down; off on the cut to the wide before the leaf lifts
+      const lampK = t >= T.lampsOff ? 0 : minJerk(seg(t, T.lampsIn[0], T.lampsIn[1]));
+      const SP = STAGE_LIGHT.pool;
+      let who = T.slogans[0].who, poolK = SP.rest;
+      let px = STAGE.bosses[who][0], py = STAGE.bosses[who][1];
+      for (const s of T.slogans) {
+        if (t < s.t0 - SP.lead) break;
+        const e = minJerk(seg(t, s.t0 - SP.lead, s.t0 - SP.lead + SP.move));
+        px += (STAGE.bosses[s.who][0] - px) * e;
+        py += (STAGE.bosses[s.who][1] - py) * e;
+        who = s.who;
+        poolK = SP.rest + (1 - SP.rest) * e;
+      }
+      lamps.update(t, lampK, right.point(px, py, SP.up), poolK, 1);
       const up = minJerk(seg(t, T.rise0, T.rise1)) * (1 - minJerk(seg(t, T.fold0, T.fold1)));
       // the theatre's folds rise with the spread (a hair behind one another) and fold flat as the leaf lifts
       backdrop.set(clamp01(up * 1.05 - 0.05));

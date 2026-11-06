@@ -391,8 +391,9 @@ export function paintMap(c: CanvasRenderingContext2D, S: Scale) {
   washPath(c, S, rectPts(-19.4, 9.4, -9.6, 11.8), GD.ochre, { alpha: 0.3, stray: 0.1, seed: 5 });
 }
 
-/** a walker's rock on its tab as it's pushed along: rad, rad/s, and the stretch fraction it eases in/out over */
-const WALK_ROCK = { amp: 0.045, rate: 7, ease: 0.08 };
+/** a walker's step on the map: its length (cm of road), how high he lifts while he moves (cm), how far he rocks (rad) */
+const WALK_STEP = { len: 1.5, hop: 0.13, lean: 0.075 };
+const minJerkLocal = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
 /** a walker's progress along its stretch from linear time: it sets off and stops gently (a trapezoid of speed) */
 export function walkEase(u: number, a = 0.12) {
   const x = Math.max(0, Math.min(1, u));
@@ -605,12 +606,19 @@ export async function buildRoad(book: GdBook, name = 'road', o: { portrait?: boo
       [brother, ...rivals].forEach((w, i) => {
         const f = Math.max(0, Math.min(1, u.walk(i)));
         const n = w.path.length - 1;
-        const x = f * n, j = Math.min(n - 1, Math.floor(x)), r = x - j;
+        // (sweep 8) a paper doll's step, no sliding: he stands still on one foot, then rocks onto the other as he steps a
+        // WALK_STEP.len forward, lifted a hair off the map only while he moves (he slid along with a yaw wobble before)
+        let plen = 0;
+        for (let k = 0; k < n; k++) plen += Math.hypot(w.path[k + 1][0] - w.path[k][0], w.path[k + 1][1] - w.path[k][1]);
+        const steps = Math.max(2, Math.round(plen / WALK_STEP.len));
+        const sv = f * steps, si = Math.min(steps - 1, Math.floor(sv)), sf = sv - si;
+        const fs = (si + minJerkLocal(sf)) / steps;
+        const x = fs * n, j = Math.min(n - 1, Math.floor(x)), r = x - j;
         const a = w.path[j], b = w.path[Math.min(n, j + 1)];
-        w.group.position.set(a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r, 0);
-        // a paper walker rocks on its tab as it's pushed along (the rock eases in as it sets off and out as it stops)
-        const env = Math.min(1, f / WALK_ROCK.ease, (1 - f) / WALK_ROCK.ease);
-        w.group.rotation.z = WALK_ROCK.amp * Math.sin(t * WALK_ROCK.rate + i) * env * env * (3 - 2 * env);
+        const moving = f > 0 && f < 1 ? Math.sin(Math.PI * sf) : 0;
+        w.group.position.set(a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r, WALK_STEP.hop * moving);
+        w.group.rotation.y = WALK_STEP.lean * (si % 2 ? 1 : -1) * moving;
+        w.group.rotation.z = 0;
         w.fig.update(t);
       });
       vision.set(u.vision);

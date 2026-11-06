@@ -182,7 +182,14 @@ const section: CinemaSection = {
     if (!st) return { ...BOOK };
     // over the map's sky while he walks; low while the note is written in the sky over the rivals; low by the
     // dream slip and the dial (whose names are at its top)
-    if (t < st.m2) return { ...BOOK, place: P ? 0.14 : 'high' };
+    // (sweep 8) M1: 16:9 at the right, not over the slip printed "his Dreame"
+    if (t < st.m2) return P ? { ...BOOK, place: 0.075 } : { ...BOOK, place: 'high', x: 0.77, width: 0.42 };
+    // (sweep 8) 9:16's M2: in the dark over the book (low it lay over the dial's GREY at the frame's foot)
+    if (P && t < st.m3 - 0.35) return { ...BOOK, place: 0.14 };
+    // (sweep 8) 16:9: M2's scroll low on the left page, clear of THE KINGS CITIE's label and the walker on the road; M4's
+    // over the map's roads at the top, clear of the dial's title and the PROTONS slip's caption
+    if (!P && t < st.m3 - 0.35) return { ...BOOK, place: 'low', x: 0.25, width: 0.46 };
+    if (!P && t >= st.T.illEnd) return { ...BOOK, place: 0.09, x: 0.27, width: 0.46 };
     return { ...BOOK, place: P ? 0.86 : 'low' };
   },
 };

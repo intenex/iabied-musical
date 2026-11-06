@@ -11,6 +11,7 @@ import { buildStage, type Stage } from './alch-stage.ts';
 import { buildWishes } from './alch-wishes.ts';
 import { CURB_H } from './alch-well.ts';
 import { buildRocket, type RocketSpread } from './rocket-spread.ts';
+import type { LightKey } from './d-light.ts';
 
 /**
  * THE BRIDGE'S BOOK (builder D): one gd-book shared by alch and rocket (built once, kept in ctx.shared, re-parented
@@ -114,6 +115,8 @@ export class Bridge {
   stage!: Stage;
   wishes!: ReturnType<typeof buildWishes>;
   rocket!: RocketSpread;
+  /** this bridge's light keys (d-light.ts), built once */
+  lightKeys?: LightKey[];
   private flights: Flight[] = [];
   private words: Record<string, { t0: number; t1: number }[]> = {};
 
@@ -180,6 +183,8 @@ export class Bridge {
       fix: T.fix,
       youEnd: T.youEnd,
       detach: U.wishes + SLIP_LETGO,
+      lampsIn: [U.stage + 0.85, U.stage + 0.85 + 1.7],
+      lampsOff: U.wishes - 0.22,
     });
     this.rocket.schedule({
       rise0: U.rocket + TURN_ROCKET_DUR * 0.4,

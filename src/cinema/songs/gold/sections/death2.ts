@@ -143,8 +143,10 @@ const section: CinemaSection = {
     // under it); beside Death's skull at the end
     if (t >= st.n3) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
     // (16:9: over the chapter's text, so the note under the dial stays clear)
-    if (t >= st.n2) return { ...BOOK, place: P ? 0.86 : 'high' };
-    return { ...BOOK, place: P ? 0.16 : 'high' };
+    // (sweep 8) 16:9: low at the right, under the PROTONS slip: high it was printed over the dial's names
+    if (t >= st.n2) return P ? { ...BOOK, place: 0.86 } : { ...BOOK, place: 0.9, x: 0.72, width: 0.44 };
+    // (sweep 8) 16:9: over the wide's page heads, above the book (high it was printed over CAP. VII and the plate's title)
+    return { ...BOOK, place: P ? 0.16 : 0.068 };
   },
 };
 export default section;

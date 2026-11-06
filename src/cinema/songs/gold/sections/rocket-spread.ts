@@ -59,6 +59,11 @@ export const CREW: { deck: number; role: Role; variant?: number; x: number; faci
 const SWIVEL = { lead: 0.3, dur: 0.7, tuck: 0.35, sinkAt: 0.5, sink: 0.5 };
 /** the AI maker's height against a standard man (FIG.height): a little smaller, so he hides behind the engineer */
 const BOSS_SCALE = 0.88;
+/** the AI maker appears this far through the swivel, as the pair passes edge-on */
+const BOSS_SHOWS = 0.46;
+/** R8: a warm lamp on the decks as the hull door opens, so everyone aboard is the brightest thing in the dusk (cm back
+ *  from the rocket's face toward the reader, cm above the door's middle; a narrow cone on the cabin) */
+const CABIN_LAMP = { back: 26, up: 4, color: 0xffc68a, intensity: 1500, angle: 0.13, penumbra: 0.75, decay: 1.7 };
 
 /**
  * THE BURSTS FLIP UP (lens B, sweep 7; the table was a flat printed page held ~8 s): each burst in the table's first
@@ -333,6 +338,9 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   right.mount(RS.boss.x, RS.boss.y).add(boss.group);
   boss.group.rotation.z = -0.3 + Math.PI;
   book.adopt(boss.group);
+  const lamp = new THREE.SpotLight(CABIN_LAMP.color, 0, 0, CABIN_LAMP.angle, CABIN_LAMP.penumbra, CABIN_LAMP.decay);
+  book.group.add(lamp, lamp.target);
+  const lampAt = { x: RK.rocket.x + RK.hull.x, y: RK.rocket.y, lift: RK.hull.y + RK.rocket.h / 2 };
 
   // ---- the engineer's stamp: a wooden hand-stamp, its face inked red (it rides the left page)
   const ST = RS.stamp;
@@ -341,8 +349,30 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   const stampRoot = left.mount(0, rowY, 0);
   const stamp = new THREE.Group();
   stampRoot.add(stamp);
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6a4527, roughness: 0.55, metalness: 0 });
+  // (sweep 8) a turned boxwood stamp with a brass ferrule: it was a plain brown slab
+  const grain = document.createElement('canvas');
+  grain.width = 512;
+  grain.height = 256;
+  {
+    const c = grain.getContext('2d')!;
+    c.fillStyle = '#8a5c32';
+    c.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 90; i++) {
+      c.strokeStyle = `rgba(${40 + (i * 7) % 30},${22 + (i * 5) % 16},10,${0.12 + ((i * 13) % 10) * 0.03})`;
+      c.lineWidth = 0.6 + ((i * 3) % 4) * 0.5;
+      c.beginPath();
+      const y0 = (i / 90) * 256;
+      c.moveTo(0, y0);
+      for (let x = 0; x <= 512; x += 32) c.lineTo(x, y0 + 3 * Math.sin(x * 0.012 + i * 0.7) + 2 * Math.sin(x * 0.031 + i * 1.3));
+      c.stroke();
+    }
+  }
+  const grainT = new THREE.CanvasTexture(grain);
+  grainT.colorSpace = THREE.SRGBColorSpace;
+  grainT.wrapS = grainT.wrapT = THREE.RepeatWrapping;
+  const wood = new THREE.MeshStandardMaterial({ map: grainT, roughness: 0.5, metalness: 0 });
   const face = new THREE.MeshStandardMaterial({ color: 0x7a1a0e, roughness: 0.7 });
+  const stampBrass = new THREE.MeshStandardMaterial({ color: 0xb08a42, roughness: 0.32, metalness: 0.9 });
   const block = new THREE.Mesh(new THREE.BoxGeometry(ST.w, ST.d, ST.h), wood);
   block.position.z = ST.h / 2 + 0.25;
   const pad = new THREE.Mesh(new THREE.BoxGeometry(ST.w - 0.3, ST.d - 0.3, 0.25), face);
@@ -350,7 +380,12 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   const knob = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.75, 0], [0.55, 0.4], [0.42, 1.4], [0.6, 2.2], [0.75, 2.8], [0.6, 3.25], [0, 3.4]].map(([r, y]) => new THREE.Vector2(r, y)), 40), wood);
   knob.rotation.x = Math.PI / 2;
   knob.position.z = ST.h + 0.25;
-  stamp.add(block, pad, knob);
+  const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.9, 0.34, 40), stampBrass);
+  ferrule.rotation.x = Math.PI / 2;
+  ferrule.position.z = ST.h + 0.25 + 0.17;
+  const band = new THREE.Mesh(new THREE.BoxGeometry(ST.w + 0.06, ST.d + 0.06, 0.16), stampBrass);
+  band.position.z = 0.25 + 0.08;
+  stamp.add(block, pad, knob, ferrule, band);
   stamp.rotation.z = -0.045;
   book.adopt(stamp, 0.05);
 
@@ -549,6 +584,15 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       mother.update(t);
       engineer.update(t);
       boss.update(t);
+      // the AI maker stays out of sight until the swivel's edge-on moment (his lectern and hand showed past the engineer,
+      // a brown shape behind his legs, 152-155 and the wides; sweep 8)
+      boss.group.visible = t >= T.talk - SWIVEL.lead + SWIVEL.dur * BOSS_SHOWS;
+      // the decks' lamp comes up as the hull door swings open (CABIN_LAMP)
+      const doorK = minJerk(seg(t, T.rocket2 - 0.1, T.rocket2 + 0.75));
+      lamp.intensity = CABIN_LAMP.intensity * doorK;
+      lamp.position.copy(right.point(lampAt.x, lampAt.y - CABIN_LAMP.back, lampAt.lift + CABIN_LAMP.up));
+      lamp.target.position.copy(right.point(lampAt.x, lampAt.y, lampAt.lift));
+      lamp.target.updateMatrixWorld();
       for (const f of crew) f.update(t);
       // the stamp: comes down from out of frame, presses on "twenty", lifts away before her cry
       const c0 = stampContact(T);

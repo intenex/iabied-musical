@@ -1,4 +1,5 @@
 import type { LyricLook } from '../../kit/lyrics.ts';
+import type { SectionCtx } from '../../song.ts';
 
 /**
  * The voices of No. 15 on screen (director-owned; docs/storyboard-15.md › The
@@ -15,6 +16,10 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  * the figure who sings, never over a plate's key detail.
  */
 export const BOOK: LyricLook = {
+  /** a line sung straight into the next swaps in place on the scroll: the older words go, the scroll eases to the newer
+   * line's size, the newer words come in. Stacked, the older rows rose through the newer line's ghost and off the
+   * scroll's edge (33.7 "I won't fail!", 48.8 "Somebody worse", 158.8 "Show me how you know!"; sweep 8) */
+  clearFirst: true,
   voices: {
     spoken: { font: 'roman', theme: 'print' },
     lead: { font: 'serif', theme: 'bandRed' },
@@ -22,3 +27,29 @@ export const BOOK: LyricLook = {
     choir: { font: 'serif', theme: 'bandGold' },
   },
 };
+
+/**
+ * A line handed straight on leaves right after its last word (sweep 8; `goneBy`, read by video.ts for every section).
+ * When two voices hand over (a swap on the scroll is for one voice's colour), the kit's older line rises out of the new
+ * line's way from 0.4 s before the new line's first word; on a high scroll it rose off the frame's top and held there for
+ * up to 0.3 s after its last word, cut in half (80.7, 84.4, 151.8). `gap`: on a high scroll, lines closer than this count
+ * as handed on (s); `straight`: on any scroll (a wider gap there kept the scroll blank between the lines for a few frames,
+ * 33.0); `exit`: the older line's fade after its last word (s).
+ */
+export const HANDOFF = { gap: 0.75, straight: 0.25, exit: 0.1 };
+const LINE_ENDS = new WeakMap<object, { first: number; end: number; next: number }[]>();
+export function handoffLook(ctx: SectionCtx, t: number, look: LyricLook): Pick<LyricLook, 'goneBy'> {
+  const high = look.place === 'high' || (typeof look.place === 'number' && look.place < 0.26);
+  const clock = ctx.clock;
+  let L = LINE_ENDS.get(clock);
+  if (!L) {
+    const lines = clock.lines.filter((l) => l.words.length);
+    L = lines.map((l, i) => ({ first: l.words[0].t0, end: l.words[l.words.length - 1].t1, next: lines[i + 1]?.words[0].t0 ?? Infinity }));
+    LINE_ENDS.set(clock, L);
+  }
+  for (const l of L) {
+    if (t < l.first - 0.5) break;
+    if (l.next - l.end < (high ? HANDOFF.gap : HANDOFF.straight) && t < l.next + 0.6 && t >= l.first - 0.5) return { goneBy: l.end + HANDOFF.exit };
+  }
+  return {};
+}

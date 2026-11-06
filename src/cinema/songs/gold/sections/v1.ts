@@ -39,7 +39,14 @@ const FOLD_FIGS = { sister: -0.02, brother: 0.38, dur: 0.3 };
 /** the town's folds and people fold flat as the leaf lifts (s) */
 const FOLD_DOWN = 0.36;
 /** the dial: a hand turns it on its words (s after the word starts, duration) */
-const DIAL = { brassy: [-0.08, 0.7], yellow: [-0.08, 0.7], close: [-0.05, 0.5], soClose: [0.0, 0.7] } as const;
+/** (sweep 8) each turn lands just after its word starts (a hit on the word: it started on the word and arrived after it) */
+/**
+ * THE FURNACE LIGHTS ITS WALL (sweep 8, lens "simplistic"): the fire comes up on "Heat" and throws a warm, breathing light
+ * across the bricks, the brother and the dial's lower rim; off as the leaf lifts. Page cm off the fire's mouth (`z`). More
+ * glow: `intensity`; a smaller pool: `decay` up
+ */
+export const FIRE_LIGHT = { color: 0xff8238, intensity: 44, decay: 1.8, z: 1.6, in: 0.9 };
+const DIAL = { brassy: [-0.34, 0.5], yellow: [-0.34, 0.5], close: [-0.22, 0.36], soClose: [0.0, 0.7] } as const;
 /**
  * the flap lifts this long before "Me", over this long, to this opening (0.5: its foot upright, its top curled back
  * a little). It is all the way up before the sister starts to rise, so every head comes up in front of it.
@@ -91,6 +98,7 @@ let book: GdBook;
 let town: TownPlate;
 let folk: ReturnType<typeof townFolk>;
 let rig: GdCrucible;
+let fireLight: THREE.PointLight;
 let brother: GdFigure;
 let sister: GdFigure;
 let row: { f: GdFigure; t: number }[] = [];
@@ -194,6 +202,8 @@ const section: CinemaSection = {
     ws.right.plate(WS.plateR);
     rig = await GdCrucible.create({ book, page: ws.right, x: WS.rig.x, y: WS.rig.y });
     rig.furnace.fire(V.heat - 0.3, 1.0, 0.9);
+    fireLight = new THREE.PointLight(FIRE_LIGHT.color, 0, 0, FIRE_LIGHT.decay);
+    book.group.add(fireLight);
     rig.dial.set(-1e9, 0);
     rig.dial.turn(V.brassy + DIAL.brassy[0], V.brassy + DIAL.brassy[0] + DIAL.brassy[1], 1);
     rig.dial.turn(V.yellow + DIAL.yellow[0], V.yellow + DIAL.yellow[0] + DIAL.yellow[1], 2);
@@ -302,6 +312,12 @@ const section: CinemaSection = {
     const t = sub.t;
     book.update(t);
     rig.update(t);
+    {
+      const m = rig.at('fire');
+      const on = minJerk(clamp01((t - (V.heat - 0.3)) / FIRE_LIGHT.in)) * (t < V.ifYou - TURN_T.lead ? 1 : 0);
+      fireLight.intensity = FIRE_LIGHT.intensity * on * (1 + 0.1 * Math.sin(t * 11.3) + 0.06 * Math.sin(t * 26.9 + 1.1));
+      fireLight.position.copy(workshopR.point(m.x, m.y, FIRE_LIGHT.z));
+    }
     brother.update(t);
     sister.update(t);
     // the town's folds and people stand until its leaf lifts, and stand again once it's back
