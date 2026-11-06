@@ -27,7 +27,7 @@ import { gradND } from './v2-hud.ts';
  *
  * Shots (chosen by the FRAME's time, so a cut never blends two shots inside one frame's shutter):
  *   S1  45.8 → "lights"   THE GLASS from the hall, past the tripod camera: the lit control room in the dark
- *                         hall; the last three engineers walk out as long-exposure ghosts (coat, mug, papers),
+ *                         hall; the last three engineers walk out (engineers.ts),
  *                         one through the door on each of "lab", "on", "tonight"
  *   S2a "lights" → "on"+  inside: the room's lights stay on; the printer, alone, types ALARMS RUNG: 0 ✓
  *                         (SHARED.log at hour 0.2), the hall's blue through the glass behind it
@@ -51,11 +51,11 @@ import { gradND } from './v2-hud.ts';
 const WALK_SPEED = 1.2;
 const GONE_AFTER = 1.2;
 const WALK_GAIN = 0.1;
-/** the door: opens this long before a ghost reaches it, closes this long after */
+/** the door: opens this long before an engineer reaches it, closes this long after */
 const DOOR_OPEN = 0.9;
 const DOOR_CLOSE = 1.1;
 /** S1: the glass from the hall past the tripod; dolly (m) over the shot */
-/** (round 3, 9:16: the lens stands back near 16:9's spot, so the ghosts walk out as small figures crossing to the door;
+/** (round 3, 9:16: the lens stands back near 16:9's spot, so the engineers walk out as small figures crossing to the door;
  *  from 1.5 m nearer the glass their 2-second smear filled half the narrow frame as a beige blur) */
 /** (sweep 7: from eye height near the glass the lens looked level at it, so its lower third was the dark wall under
  *  the window and the room a murky band. Now 16:9 stands far back down the main aisle, just behind and right of the
@@ -65,7 +65,7 @@ const DOOR_CLOSE = 1.1;
  *  the floor between, the read-along on the dark wall under the window. The printer's env reflections drop to
  *  S1_KEY.env in S1, so its back reads as an object in the key's rim, not a white block) */
 /** (sweep 7, ninth pass, 9:16: from 2.8 m up and 4.4 m back the tall frame was a dark murky glass: a black top third,
- *  the panel cut through its first column at the left, the ghosts beige smears. Now the lens stands 2.4 m from the
+ *  the panel cut through its first column at the left, the engineers beige smears. Now the lens stands 2.4 m from the
  *  glass at about eye height, left of the x = -2 mullion, so the window's opening fills the frame: the lit troffer at
  *  the top, the panel's INTERPRETED / PREPARE FOR RELEASE column, the door, the engineers as figures walking out, the
  *  read-along on the bench under the window; the room's light up for the nearer view (S1_KEY_P)) */
@@ -147,7 +147,7 @@ interface St {
   T: V1Times;
   hall: ShHall;
   log: ShLog;
-  ghosts: { e: Engineer; walk: ReturnType<typeof followPath>; door: number; h: number }[];
+  people: { e: Engineer; walk: ReturnType<typeof followPath>; door: number; h: number }[];
   walkTrails: Trails;
   streams: Trails;
   dashes: Trails;
@@ -213,7 +213,7 @@ const section: CinemaSection = {
     const atLeast = log.printLine(V1.atLeast, T.night, { cps: SUM_CPS * 0.7, dir: 'ltr', bold: true });
     log.feed(SUM_LIFT, T.night + 0.05);
     log.compile();
-    // the ghosts: the last three engineers, each out through the door on its word
+    // the last three engineers, each out through the door on its word
     const D = HALL.slots.door.pos;
     const out = [T.lab, T.on, T.tonightEnd];
     const routes = [
@@ -222,16 +222,16 @@ const section: CinemaSection = {
       [V(1.4, 0, 6.05), V(-1.6, 0, 6.25), V(D.x, 0, 6.55), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
     ];
     const dress = [CAST.hoodie, CAST.coat, CAST.jacket];
-    const ghosts = routes.map((r, i) => {
+    const people = routes.map((r, i) => {
       const e = new Engineer(ctx.cin, dress[i], { seed: i * 3.7 });
       ctx.group.add(e.group);
       return { e, walk: walkThrough(r, out[i]), door: out[i], h: dress[i].stature };
     });
-    await Promise.all(ghosts.map((g) => g.e.ready));
+    await Promise.all(people.map((g) => g.e.ready));
     // their walk out, as a long exposure sees it: soft warm bands at head, shoulder, hip and knee height, kept
     // while they walk (the same treatment as builder A's engineers in the outro)
     const walkTrails = new Trails({ count: 12, segments: 96, samples: 256, style: { color: '#C9A88A', core: '#FFE9D2', speedRef: 0.8 } });
-    for (const gh of ghosts)
+    for (const gh of people)
       for (const [y, w, k] of [
         [1.62, 0.2, 0.5],
         [1.35, 0.42, 0.55],
@@ -291,7 +291,7 @@ const section: CinemaSection = {
       T,
       hall,
       log,
-      ghosts,
+      people,
       walkTrails,
       streams: st,
       dashes: da,
@@ -382,9 +382,9 @@ const section: CinemaSection = {
     if (s === 'S2a' || s === 'S2b' || s === 'S6') gradeLog(cin, { exposure: s === 'S2b' ? 1.0 : s === 'S2a' ? 0.72 : 0.85 });
     else gradeExposure(cin);
 
-    // ---- the ghosts and the door
+    // ---- the engineers and the door
     let door = 0;
-    for (const gh of st.ghosts) {
+    for (const gh of st.people) {
       door = Math.max(door, clamp01((t - (gh.door - DOOR_OPEN)) / 0.5) * clamp01((gh.door + DOOR_CLOSE - t) / 0.6));
       const w = gh.walk(t);
       gh.e.update(t, { pos: w.pos, yaw: w.yaw, dist: w.dist, gait: w.gait, frameT: sub.frameT, visible: s === 'S1' && t < gh.door + GONE_AFTER });

@@ -28,7 +28,7 @@ export const WALK = { stride: 1.28, stance: 0.62, knee: 1.05, stanceKnee: 0.07, 
 export const MUG = { side: 0.14, y: 1.13, fwd: 0.27, r: 0.04, h: 0.095 };
 
 export interface Dress {
-  role: 'student' | 'teacher' | 'dad';
+  role: 'student' | 'mom' | 'dad';
   variant: number;
   stature: number;
   /** clothes, by SdPerson's wardrobe names (heroes/sd-people.ts › WEAR) */
@@ -39,7 +39,7 @@ export interface Dress {
 /** who they are: a hoodie and jeans; a long camel coat; a work jacket. Bare heads, bare hands (it's a warm building) */
 export const CAST: Record<'hoodie' | 'coat' | 'jacket', Dress> = {
   hoodie: { role: 'student', variant: 1, stature: 1.8, props: [] },
-  coat: { role: 'teacher', variant: 1, stature: 1.68 },
+  coat: { role: 'mom', variant: 1, stature: 1.68, wear: { jacket: 'coatCamel', trim: 'coatCamel', shirt: 'knitCream', tie: 'knitCream' } },
   jacket: { role: 'dad', variant: 2, stature: 1.76 },
 };
 
