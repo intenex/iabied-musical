@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { HALL, HALL_U, HALL_GLSL, setHallLight, dawn } from './wl-light.ts';
+import { HALL, HALL_U, HALL_GLSL, ROW, setHallLight, dawn } from './wl-light.ts';
 import { ClothSurface, Linen, StitchWork, type StitchPlan, type P2, wool, STITCH } from './wl-stitch.ts';
 import { WL } from '../songs/life/palette.ts';
 import { borderPlan, BORDER_PANEL, type Special } from './wl-border.ts';
@@ -160,6 +160,10 @@ export function squareOn(id: string, x: number, dist: number, y = 0.25) {
 
 // ---------------------------------------------------------------- materials
 const lin = (hex: string) => wool(hex);
+/** THE WAINSCOT (sweep 8): frame-and-panel oak under the dado rail: its top, the skirting's height, the panels' pitch, the stiles' and rails' half-widths (m) */
+const WAIN = { top: 1.0, skirt: 0.16, pitch: 1.05, stile: 0.05, rail: 0.05 };
+/** the hanging's edges for its shadow on the wall (wl-hall HANGING) and how far the shadow falls under the hem */
+const HANGING_LOOK = { bottom: 1.3, top: 1.8, shadow: 0.11 };
 const SURF_VERT = /* glsl */ `
 varying vec3 vW; varying vec3 vN; varying vec2 vUv2;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv2 = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -172,19 +176,58 @@ varying vec3 vW; varying vec3 vN; varying vec2 vUv2;
 void main(){
   vec3 n = normalize(vN);
   vec3 p = vW;
-  vec2 q = abs(n.z) > 0.5 ? p.xy : p.zy;
+  bool lw = abs(n.z) > 0.5;
+  vec2 q = lw ? p.xy : p.zy;
+  // the distemper: pigment in chalk, cloudy from the brush, a little paler where it has worn
   float m = fbm3(vec3(q * 0.9, 1.0));
+  float m2 = fbm3(vec3(q * 3.7, 4.0));
   float brush = vnoise(vec3(q.x * 2.5 + sin(q.y * 3.0) * 0.4, q.y * 9.0, 2.0));
-  vec3 a = uAlb * (0.93 + 0.08 * m + 0.03 * brush);
-  a *= 1.0 - 0.08 * smoothstep(0.35, 0.0, p.y);
-  a = mix(a, a * vec3(0.96, 0.93, 0.86), smoothstep(0.6, 0.0, p.y) * 0.6);
-  // the skirting
-  a = mix(a, uRail * 0.9, step(p.y, 0.16));
+  vec3 a = uAlb * (0.72 + 0.46 * m + 0.14 * m2 + 0.05 * brush);
+  vec3 V = normalize(cameraPosition - p);
+  float gloss = 0.0;
+  // THE WAINSCOT under the dado rail on every wall below the sills: frame-and-panel oak (field raised, stiles, a skirting)
+  if (p.y < ${WAIN.top.toFixed(3)} && abs(n.y) < 0.5) {
+    float px = ${WAIN.pitch.toFixed(3)};
+    float u = (fract(q.x / px) - 0.5) * px;
+    float bx = px * 0.5 - abs(u);                         // distance from the stiles' centre lines
+    float by = min(p.y - ${WAIN.skirt.toFixed(3)}, ${WAIN.top.toFixed(3)} - p.y);
+    float d = min(bx - ${WAIN.stile.toFixed(3)}, by - ${WAIN.rail.toFixed(3)});    // into the panel
+    float inField = smoothstep(0.0, 0.002, d);
+    float bevel = smoothstep(0.0, 0.03, d);                // the sloped fielding
+    float dirx = sign(u);
+    vec3 nb = n;
+    vec3 tx = lw ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0);
+    if (d > 0.0 && d < 0.03) {
+      if (bx - ${WAIN.stile.toFixed(3)} < by - ${WAIN.rail.toFixed(3)}) nb = normalize(n + tx * dirx * 0.55);
+      else nb = normalize(n + vec3(0.0, sign(${(WAIN.top / 2 + WAIN.skirt / 2).toFixed(3)} - p.y) * -0.55, 0.0));
+    }
+    // the oak's grain runs up the panels and stiles, along the rails
+    float vert = (bx - ${WAIN.stile.toFixed(3)} > 0.0 && by - ${WAIN.rail.toFixed(3)} < 0.0) ? 0.0 : 1.0;
+    vec2 g = vert > 0.5 ? vec2(q.x * 26.0, q.y * 2.0) : vec2(q.y * 26.0, q.x * 2.0);
+    float gr = vnoise(vec3(g + vec2(floor(q.x / px) * 7.3, 0.0), 3.0));
+    float ring = 0.5 + 0.5 * sin(g.x * 2.0 + 5.0 * vnoise(vec3(g * 0.35, 6.0)));
+    a = uRail * (0.72 + 0.34 * gr) * (0.9 + 0.12 * ring);
+    a *= mix(0.72, 1.0, inField) * (0.9 + 0.1 * bevel);
+    // the shadow lines at the mouldings
+    a *= 1.0 - 0.45 * smoothstep(0.004, 0.0, abs(d));
+    a *= 1.0 - 0.5 * smoothstep(0.006, 0.0, abs(p.y - ${WAIN.skirt.toFixed(3)}));
+    n = nb;
+    gloss = 1.0;
+  }
+  // the cloth's shadow on the wall behind it: a soft dark edge round and under the hanging
+  if (lw && p.z < 0.2) {
+    float hx = max(smoothstep(2.9, 3.05, p.x) * smoothstep(27.6, 27.45, p.x), smoothstep(30.9, 31.05, p.x) * smoothstep(42.6, 42.45, p.x));
+    float under = smoothstep(${(HANGING_LOOK.bottom - HANGING_LOOK.shadow).toFixed(3)}, ${HANGING_LOOK.bottom.toFixed(3)}, p.y) * smoothstep(${(HANGING_LOOK.top + 0.04).toFixed(3)}, ${HANGING_LOOK.top.toFixed(3)}, p.y);
+    a *= 1.0 - 0.72 * hx * under;
+  }
   // the room's corners gather shadow (floor, ceiling, the meeting walls)
-  float dc = min(min(p.y, HALL_H - p.y), min(min(p.x, HALL_LEN - p.x), min(p.z, HALL_W - p.z)) + (abs(n.z) > 0.5 ? 1e3 : 0.0) * 0.0);
-  float ex = abs(n.z) > 0.5 ? min(p.x, HALL_LEN - p.x) : min(p.z, HALL_W - p.z);
+  float ex = lw ? min(p.x, HALL_LEN - p.x) : min(p.z, HALL_W - p.z);
   float ao = (0.62 + 0.38 * smoothstep(0.0, 1.4, min(p.y, HALL_H - p.y))) * (0.7 + 0.3 * smoothstep(0.0, 1.1, ex));
   vec3 c = a * hallIrrSoft(p, n, 0.1) * ao;
+  if (gloss > 0.5) {
+    float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+    c += hallSpec(p, n, V, 0.32) * fres * 0.35;
+  }
   gl_FragColor = vec4(wlSafe(hallFog(c, p)), 1.0);
 }`;
 /** waxed oak boards along the hall: grain, staggered butt joints, dark gaps, a soft sheen of the windows */
@@ -401,9 +444,11 @@ export class Hall {
     const W = HALL.width;
     const H = HALL.height;
     const T = HALL.wall;
-    const wallM = surfMat(WALL_FRAG, { uAlb: { value: lin(WL.limewash) }, uRail: { value: lin('#9A8466') } });
+    const WALL_QP = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wlwall') : null;
+    const wallM = surfMat(WALL_FRAG, { uAlb: { value: lin(WALL_QP ? '#' + WALL_QP : WL.gallery) }, uRail: { value: lin(WL.wainscot) } });
+    const ceilM = surfMat(WALL_FRAG, { uAlb: { value: lin('#3A2A22') }, uRail: { value: lin(WL.wainscot) } });
     const floorM = surfMat(FLOOR_FRAG, { uAlb: { value: lin('#86613D') } });
-    const paintM = surfMat(WOOD_FRAG, { uAlb: { value: lin('#D9D2C2') }, uGrain: { value: 0.1 }, uRough: { value: 0.45 } });
+    const paintM = surfMat(WOOD_FRAG, { uAlb: { value: lin(WL.wainscot) }, uGrain: { value: 0.5 }, uRough: { value: 0.35 } });
     const oakM = surfMat(WOOD_FRAG, { uAlb: { value: lin(WL.oak) }, uGrain: { value: 1 }, uRough: { value: 0.5 } });
     const add = (g: THREE.BufferGeometry, m: THREE.Material) => {
       const mesh = new THREE.Mesh(g, m);
@@ -419,7 +464,7 @@ export class Hall {
     const ce = new THREE.PlaneGeometry(L, W);
     ce.rotateX(Math.PI / 2);
     ce.translate(L / 2, H, W / 2);
-    add(ce, wallM);
+    add(ce, ceilM);
     // north wall (z = 0, facing +z) and west wall (x = 0, facing +x)
     const nw = new THREE.PlaneGeometry(L, H);
     nw.translate(L / 2, H / 2, 0);
@@ -523,7 +568,8 @@ export class Hall {
     };
     add(merge(boxes), wallM);
     add(merge(paint), paintM);
-    add(merge(beams), surfMat(WOOD_FRAG, { uAlb: { value: lin('#5E4630') }, uGrain: { value: 1 }, uRough: { value: 0.6 } }));
+    add(merge(beams), surfMat(WOOD_FRAG, { uAlb: { value: lin('#3E2C1E') }, uGrain: { value: 1 }, uRough: { value: 0.6 } }));
+    this.buildLamps(merge);
     // glass (faint reflections) in every opening
     const glassM = surfMat(GLASS_FRAG, {}, { transparent: true, depthWrite: false });
     for (const x of S.x) {
@@ -559,6 +605,56 @@ export class Hall {
     this.oakM = oakM;
   }
   private oakM?: THREE.ShaderMaterial;
+
+  /** the swan-neck picture lamps over the hanging: a wrought arm from the wall, a brass hood, the warm lamp in it */
+  private buildLamps(merge: (gs: THREE.BufferGeometry[]) => THREE.BufferGeometry) {
+    const iron: THREE.BufferGeometry[] = [];
+    const brass: THREE.BufferGeometry[] = [];
+    const glow: THREE.BufferGeometry[] = [];
+    const n = Math.round((42.4 - ROW.x0) / ROW.pitch);
+    const ax = new THREE.Vector3(0, ROW.aimY - ROW.y, 0.07 - ROW.z).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), ax);
+    for (let k = 0; k <= n; k++) {
+      const x = ROW.x0 + k * ROW.pitch;
+      if (!ROW.spans.some(([a, b]) => x >= a && x <= b)) continue;
+      // the arm: out from a plate on the wall, rising, then over and down into the hood
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(x, 2.62, 0.0),
+        new THREE.Vector3(x, 2.63, 0.3),
+        new THREE.Vector3(x, 2.6, 0.62),
+        new THREE.Vector3(x, 2.5, ROW.z + 0.03),
+        new THREE.Vector3(x, ROW.y + 0.05, ROW.z + 0.03),
+      ]);
+      iron.push(new THREE.TubeGeometry(curve, 24, 0.007, 8, false));
+      const plate = new THREE.CylinderGeometry(0.045, 0.045, 0.012, 16);
+      plate.rotateX(Math.PI / 2);
+      plate.translate(x, 2.62, 0.006);
+      iron.push(plate);
+      // the hood: a shallow brass shade aimed at the cloth
+      const hood = new THREE.CylinderGeometry(0.03, 0.085, 0.1, 24, 1, true);
+      hood.applyQuaternion(q);
+      hood.translate(x, ROW.y, ROW.z);
+      brass.push(hood);
+      const cap = new THREE.SphereGeometry(0.03, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+      cap.applyQuaternion(q);
+      const up = ax.clone().multiplyScalar(-0.05);
+      cap.translate(x + up.x, ROW.y + up.y, ROW.z + up.z);
+      brass.push(cap);
+      const bulb = new THREE.SphereGeometry(0.03, 16, 12);
+      const dn = ax.clone().multiplyScalar(0.012);
+      bulb.translate(x + dn.x, ROW.y + dn.y, ROW.z + dn.z);
+      glow.push(bulb);
+    }
+    const add = (g: THREE.BufferGeometry, m: THREE.Material) => { const mm = new THREE.Mesh(g, m); mm.frustumCulled = false; this.group.add(mm); return mm; };
+    const dbl = { side: THREE.DoubleSide };
+    add(merge(iron), surfMat(WOOD_FRAG, { uAlb: { value: lin('#20180F') }, uGrain: { value: 0 }, uRough: { value: 0.4 } }));
+    add(merge(brass), surfMat(WOOD_FRAG, { uAlb: { value: lin('#A5803A') }, uGrain: { value: 0 }, uRough: { value: 0.25 } }, dbl));
+    add(merge(glow), new THREE.ShaderMaterial({
+      uniforms: { uRowCol: HALL_U.uRowCol },
+      vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 uRowCol; void main(){ gl_FragColor = vec4(uRowCol * 14.0, 1.0); }',
+    }));
+  }
 
   private buildHanging(rails: boolean) {
     const oakM = this.oakM ?? surfMat(WOOD_FRAG, { uAlb: { value: lin(WL.oak) }, uGrain: { value: 1 }, uRough: { value: 0.5 } });

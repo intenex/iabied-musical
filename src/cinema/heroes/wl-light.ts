@@ -71,6 +71,9 @@ export const HALL = {
   east: { z: 5.5, w: 3.6, sill: 0.6, top: 6.4, cols: 4, rows: 8, bar: 0.05 },
 };
 
+/** the hanging stands this far off the wall (wl-hall HANGING.off; the lamps aim at it) */
+const HANGING_OFF_FOR_AIM = 0.07;
+
 // ---------------------------------------------------------------- THE STEPS
 /**
  * Each step eases in from its word over `dur` s (70% of its rise) while the light drifts up slowly between the
@@ -155,6 +158,44 @@ export function morning(t: number) {
 
 const cHex = (hex: string) => new THREE.Color(hex);
 const mixC = (a: THREE.Color, b: THREE.Color, k: number) => a.clone().lerp(b, k);
+/**
+ * THE GALLERY'S LAMPS (sweep 8): before the sun there is a row of swan-neck picture lamps over the hanging, amber as
+ * everything human in this film: the cloth glows in a dark room, and the dawn takes over from them. `ROW` is where
+ * they stand (world m): `x0` + k·`pitch` within `spans`, at height `y`, `z` off the north wall, aimed at the cloth's
+ * middle `aimY`; `cone` the hood's cut-off (cos, soft → hard); `power` their light at m (the morning, see KEYS);
+ * they go out as the sun comes round.
+ */
+export const ROW = {
+  x0: 4.1, pitch: 1.6, y: 2.36, z: 0.85, aimY: 1.5, cone: [0.28, 0.78] as [number, number],
+  spans: [[3.2, 27.4], [31.1, 42.4]] as [number, number][],
+  col: new THREE.Color(1.0, 0.70, 0.40),
+  /** [m, power] */
+  power: [[0, 0.62], [1, 0.62], [2, 0.5], [3, 0.26], [4, 0.1], [4.6, 0.0], [7, 0.0]] as [number, number][],
+};
+const ROW_QP = typeof location !== 'undefined' && new URLSearchParams(location.search).has('wlrow') ? Number(new URLSearchParams(location.search).get('wlrow')) : 1;
+export function rowPower(m: number) {
+  const P = ROW.power;
+  for (let i = 0; i + 1 < P.length; i++) if (m <= P[i + 1][0]) return ROW_QP * (P[i][1] + ((P[i + 1][1] - P[i][1]) * (m - P[i][0])) / (P[i + 1][0] - P[i][0]));
+  return 0;
+}
+const ROW_AXIS = new THREE.Vector3(0, ROW.aimY - ROW.y, HANGING_OFF_FOR_AIM - ROW.z).normalize();
+/** the row's light on a surface at p facing n, per unit power */
+export function rowE(p: THREE.Vector3Like, n: THREE.Vector3Like) {
+  let e = 0;
+  const i0 = Math.floor((p.x - ROW.x0) / ROW.pitch);
+  for (let k = -2; k <= 3; k++) {
+    const x = ROW.x0 + (i0 + k) * ROW.pitch;
+    if (!ROW.spans.some(([a, b]) => x >= a && x <= b)) continue;
+    const dx = x - p.x, dy = ROW.y - p.y, dz = ROW.z - p.z;
+    const r2 = dx * dx + dy * dy + dz * dz, r = Math.sqrt(r2);
+    const ndl = Math.max(0, (n.x * dx + n.y * dy + n.z * dz) / r);
+    const ca = -(ROW_AXIS.x * dx + ROW_AXIS.y * dy + ROW_AXIS.z * dz) / r;
+    const u = Math.min(1, Math.max(0, (ca - ROW.cone[0]) / (ROW.cone[1] - ROW.cone[0])));
+    e += (ndl * u * u * (3 - 2 * u)) / (r2 + 0.02);
+  }
+  return e;
+}
+
 /** A/B (sweep 7, window 10): `?wlfill=m:k[,m:k…]` scales the skylight in the hall (the fill: sky, and the room's
  * bounce of it) at key m by k, e.g. `?wlfill=2:0.6,3:0.8` (the sun's arrival on "Rise" and v3 "here") */
 const FILL_QP: Record<number, number> =
@@ -186,6 +227,9 @@ export interface Dawn {
   exposure: number;
 }
 
+/** how much of the skylight and the sun the dark room bounces back as fill (lime-wash was 0.32 and 0.05) */
+const ROOM_SKY = 0.14;
+const ROOM_SUN = 0.035;
 /** THE DAWN at song time t (pure) */
 export function dawn(t: number): Dawn {
   const m = Math.min(KEYS[KEYS.length - 1].m, Math.max(0, morning(t)));
@@ -204,9 +248,9 @@ export function dawn(t: number): Dawn {
   const sky = mixC(KC[i].sky, KC[i + 1].sky, f);
   const east = mixC(KC[i].east, KC[i + 1].east, f);
   const bounce = sun.clone().multiplyScalar(lerp(A.bounce, B.bounce) * 0.25);
-  // the room's own fill: the skylight and the sun's patches bounced off white lime-wash (nearly neutral)
+  // the room's own fill: the skylight and the sun's patches bounced off the dark plaster and the oak (warm and little)
   const lum = (c: THREE.Color) => c.r * 0.3 + c.g * 0.55 + c.b * 0.15;
-  const room = sky.clone().multiplyScalar(0.32).add(new THREE.Color(1, 0.96, 0.9).multiplyScalar(lum(sun) * 0.05));
+  const room = sky.clone().multiplyScalar(ROOM_SKY).add(new THREE.Color(1, 0.86, 0.72).multiplyScalar(lum(sun) * ROOM_SUN));
   let step = 0;
   for (const s of stepT) if (t >= s) step++;
   return {
@@ -311,6 +355,8 @@ export const HALL_U = {
   /** THE STITCHER'S LAMP (sweep 7): a small warm source by the work before sunrise; its colour × power (black = off),
    * its position (world) and its size (m: softens the falloff close to it). setHallLight turns it off every
    * sub-frame; a section that wants it calls setHallLamp after hall.update */
+  /** THE GALLERY'S LAMPS: colour × power of the row (black when the sun has taken over) */
+  uRowCol: { value: new THREE.Color(0, 0, 0) },
   uLampCol: { value: new THREE.Color(0, 0, 0) },
   uLampPos: { value: new THREE.Vector3(0, 1, 1) },
   uLampR: { value: 0.12 },
@@ -328,6 +374,7 @@ export function setHallLight(t: number, d: Dawn = dawn(t)) {
   HALL_U.uZenith.value.copy(d.zenith);
   HALL_U.uGlow.value = d.glow;
   HALL_U.uHallTime.value = t;
+  HALL_U.uRowCol.value.copy(ROW.col).multiplyScalar(rowPower(d.m));
   HALL_U.uLampCol.value.setRGB(0, 0, 0);
   lampMetered = true;
   return d;
@@ -380,7 +427,7 @@ const f = (x: number) => x.toFixed(4);
 export const HALL_GLSL = /* glsl */ `
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uEastCol; uniform vec3 uBounceCol;
 uniform vec3 uRoomCol; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust; uniform float uFog;
-uniform vec3 uLampCol; uniform vec3 uLampPos; uniform float uLampR;
+uniform vec3 uLampCol; uniform vec3 uLampPos; uniform float uLampR; uniform vec3 uRowCol;
 #ifndef WL_NOISE
 #define WL_NOISE
 ${NOISE}
@@ -469,6 +516,29 @@ vec3 wlLampIrr(vec3 p, vec3 n, float wrap){
   float ndl = max((dot(n, L) + wrap) / (1.0 + wrap), 0.0);
   return uLampCol * ndl / (r2 + uLampR * uLampR);
 }
+// the gallery's lamps: the row over the hanging (see ROW); wlRowEach adds one lamp's light and tracks the nearest
+bool wlRowOn(){ return uRowCol.r + uRowCol.g + uRowCol.b > 1e-5; }
+float wlRowLive(float x){ return (x >= ${f(ROW.spans[0][0])} && x <= ${f(ROW.spans[0][1])}) || (x >= ${f(ROW.spans[1][0])} && x <= ${f(ROW.spans[1][1])}) ? 1.0 : 0.0; }
+const vec3 WL_ROW_AXIS = vec3(0.0, ${f(ROW_AXIS.y)}, ${f(ROW_AXIS.z)});
+float wlRowE(vec3 p, vec3 n, float wrap, out vec3 nearL){
+  float e = 0.0; float best = 1e9; nearL = vec3(0.0, 1.0, 0.0);
+  float i0 = floor((p.x - ${f(ROW.x0)}) / ${f(ROW.pitch)});
+  for (int k = -2; k <= 3; k++) {
+    float x = ${f(ROW.x0)} + (i0 + float(k)) * ${f(ROW.pitch)};
+    if (wlRowLive(x) < 0.5) continue;
+    vec3 d = vec3(x, ${f(ROW.y)}, ${f(ROW.z)}) - p;
+    float r2 = dot(d, d); vec3 L = d * inversesqrt(r2);
+    float ndl = (dot(n, L) + wrap) / (1.0 + wrap);
+    float cone = smoothstep(${f(ROW.cone[0])}, ${f(ROW.cone[1])}, dot(-L, WL_ROW_AXIS));
+    e += max(ndl, 0.0) * cone / (r2 + 0.02);
+    if (r2 < best) { best = r2; nearL = L; }
+  }
+  return e;
+}
+vec3 wlRowIrr(vec3 p, vec3 n, float wrap){
+  if (!wlRowOn() || p.z > 6.0) return vec3(0.0);
+  vec3 L; return uRowCol * wlRowE(p, n, wrap, L);
+}
 vec3 hallIrrSoft(vec3 p, vec3 n, float wrap){
   float sm = sunMask(p);
   float ndl = (dot(n, uSunDir) + wrap) / (1.0 + wrap);
@@ -480,6 +550,7 @@ vec3 hallIrrSoft(vec3 p, vec3 n, float wrap){
   irr += uBounceCol * max(0.0, 0.55 - 0.45 * n.y);
   irr += uRoomCol * (0.85 + 0.15 * n.y);
   irr += wlLampIrr(p, n, wrap);
+  irr += wlRowIrr(p, n, wrap);
   return irr;
 }
 vec3 hallIrr(vec3 p, vec3 n){ return hallIrrSoft(p, n, 0.0); }
@@ -528,6 +599,12 @@ vec3 hallSpec(vec3 p, vec3 n, vec3 v, float rough){
     float dd = a / (3.14159 * pow(nhl * nhl * (a - 1.0) + 1.0, 2.0) + 1e-5);
     s += uLampCol * dd * max(dot(n, Ll), 0.0) * 0.25 / (r2 + uLampR * uLampR);
   }
+  if (wlRowOn() && p.z < 6.0) {
+    vec3 Lr; float er = wlRowE(p, n, 0.0, Lr);
+    vec3 hl = normalize(Lr + v); float nhl = max(dot(n, hl), 0.0);
+    float dd = a / (3.14159 * pow(nhl * nhl * (a - 1.0) + 1.0, 2.0) + 1e-5);
+    s += uRowCol * dd * er * 0.25;
+  }
   return s;
 }
 // light arriving from behind a surface whose front faces n (the sun through linen)
@@ -549,6 +626,10 @@ vec3 hallKey(vec3 p, vec3 n, out float frac, out float soft){
     vec3 dl = uLampPos - p; float r2 = dot(dl, dl); vec3 Ll = dl * inversesqrt(max(r2, 1e-6));
     float lampE = dot(uLampCol, vec3(0.3, 0.55, 0.15)) * max(dot(n, Ll), 0.0) / (r2 + uLampR * uLampR);
     if (lampE > max(sunE, skyE * 0.5)) { frac = lampE / (tot + lampE); soft = 0.06; return Ll; }
+  }
+  if (wlRowOn() && p.z < 6.0) {
+    vec3 Lr; float er = dot(uRowCol, vec3(0.3, 0.55, 0.15)) * wlRowE(p, n, 0.0, Lr);
+    if (er > max(sunE, skyE * 0.5)) { frac = er / (tot + er); soft = 0.10; return Lr; }
   }
   if (sunE > skyE * 0.25) { frac = sunE / tot; soft = 0.012; return uSunDir; }
   // no sun here: the windows are the key, a big soft light; where the east window's glow dominates (before
@@ -599,6 +680,7 @@ export function irrAt(p: THREE.Vector3Like, n: THREE.Vector3Like, t: number): nu
   e += lum(d.east) * (0.35 + 0.65 * Math.exp(-(HALL.len - p.x) / 16)) * Math.max(0, (N.dot(east) + 0.35) / 1.35);
   e += lum(d.bounce) * Math.max(0, 0.55 - 0.45 * N.y);
   e += lum(d.room) * (0.85 + 0.15 * N.y);
+  e += lum(ROW.col) * rowPower(d.m) * (p.z > 6 ? 0 : rowE(p, N));
   // the stitcher's lamp, as set for this sub-frame (unless it lights over the exposure: setHallLamp's `metered`)
   const lc = HALL_U.uLampCol.value;
   if (lampMetered && lc.r + lc.g + lc.b > 1e-5) {
@@ -610,6 +692,11 @@ export function irrAt(p: THREE.Vector3Like, n: THREE.Vector3Like, t: number): nu
 }
 
 // ---------------------------------------------------------------- the grade
+/**
+ * THE FILM'S GRADE (sweep 8): `key` the linen's meter before sunrise and what the morning adds; `keyTrim` scales a
+ * section's own key; `vignette`, `saturation` from the lamps to the morning; `contrast`.
+ */
+export const GRADE = { key: [0.37, 0.13] as [number, number], keyTrim: 0.84, vignette: [0.5, 0.34] as [number, number], saturation: [1.02, 0.08] as [number, number], contrast: 1.1 };
 export interface HallGradeOpts {
   /** meter the shot on its subject: exposure follows the light on it (k = how much, 0..1, default 0.75) */
   meter?: { p: THREE.Vector3Like; n: THREE.Vector3Like; k?: number; key?: number };
@@ -628,8 +715,9 @@ export function hallGrade(cin: { grade: import('../cinema.ts').Grade }, t: numbe
   let ex = d.exposure;
   if (o.meter) {
     const k = o.meter.k ?? 0.75;
-    // pre-dawn reads dim; the morning bright
-    const key = o.meter.key ?? 0.46 + 0.26 * Math.min(1, d.m / 4);
+    // the linen keeps its colour under the lamps and in the sun: never up on the curve's shoulder. A card being read
+    // (k = 1) keeps its own key.
+    const key = o.meter.key ? o.meter.key * (k < 1 ? GRADE.keyTrim : 1) : GRADE.key[0] + GRADE.key[1] * warm;
     const auto = key / Math.max(0.02, irrAt(o.meter.p, o.meter.n, t));
     ex = Math.pow(d.exposure, 1 - k) * Math.pow(auto, k);
   }
@@ -637,14 +725,14 @@ export function hallGrade(cin: { grade: import('../cinema.ts').Grade }, t: numbe
   g.bloom = (o.bloom ?? 1) * (0.03 + 0.03 * Math.min(1, d.m / 5));
   g.bloomRadius = 0.85;
   g.halation = 0.02 + 0.03 * warm;
-  g.vignette = o.vignette ?? 0.32;
+  g.vignette = o.vignette ?? GRADE.vignette[0] + (GRADE.vignette[1] - GRADE.vignette[0]) * warm;
   g.aberration = 0.25;
   g.grain = o.grain ?? 0.035;
-  g.lift = [0.006 - 0.002 * warm, 0.007 - 0.001 * warm, 0.012 - 0.006 * warm];
+  g.lift = [0.003, 0.003, 0.005];
   g.gamma = [1, 1, 1];
-  g.gain = [0.97 + 0.05 * warm, 0.99, 1.04 - 0.07 * warm];
-  g.saturation = 0.9 + 0.12 * warm;
-  g.contrast = 1.06;
+  g.gain = [0.99 + 0.04 * warm, 0.99, 1.0 - 0.05 * warm];
+  g.saturation = GRADE.saturation[0] + GRADE.saturation[1] * warm;
+  g.contrast = GRADE.contrast;
   return d;
 }
 
