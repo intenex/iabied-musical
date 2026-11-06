@@ -18,14 +18,14 @@
   color: var(--hm-bone); font-family: var(--hm-sans); background: var(--hm-night);
 }
 .app:has(> .hm) > .topbar { background: linear-gradient(rgba(3, 4, 7, 0.78), rgba(3, 4, 7, 0)); height: 64px; transition: background .4s, box-shadow .4s; }
-.app:has(> .hm.hm-scrolled) > .topbar { background: rgba(6, 8, 13, 0.82); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+.app:has(> .hm.hm-scrolled) > .topbar { background: rgba(6, 8, 13, 0.93); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: 0 1px 0 rgba(236, 230, 216, 0.08); height: 52px; }
 
 .hm > section, .hm > footer { position: relative; z-index: 1; }
 
 /* ---------- hero: the trailer, full bleed, with the title on it */
 .hm-hero { min-height: max(640px, 100svh); display: flex; align-items: flex-end; padding: 0 var(--hm-gutter) clamp(36px, 8vh, 96px); isolation: isolate; }
-.hm-hero-copy { max-width: 1040px; }
+.hm-hero-copy { max-width: min(100%, 1400px); } /* room for the title's second row on one line at its largest */
 .hm-title { margin: 0; font-family: var(--hm-serif); font-weight: 400; text-transform: uppercase; line-height: 0.94; letter-spacing: 0.02em;
   font-variation-settings: 'opsz' 144, 'SOFT' 30; text-wrap: balance; text-shadow: 0 2px 40px rgba(0, 0, 0, 0.5); }
 .hm-title-a { display: block; font-size: clamp(34px, 5.1vw, 86px); letter-spacing: 0.05em; color: var(--hm-bone); }
@@ -83,6 +83,7 @@
 
 /* ---------- the trailer player */
 .hm-player { position: fixed; inset: 0; z-index: 200; background: #000; display: grid; place-items: center; animation: hm-fade .35s ease forwards; opacity: 0; }
+.hm-player:focus { outline: none; }
 .hm-player-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 .hm-player-close { position: absolute; z-index: 3; top: 14px; right: 14px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
   color: #fff; background: rgba(20, 22, 28, 0.6); backdrop-filter: blur(6px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2) inset; }
@@ -117,6 +118,17 @@
   .hm-actions-center { align-items: stretch; }
 }
 
+/* a phone on its side: the whole hero on one screen, its buttons above the fold */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hm-hero { min-height: 100svh; padding-bottom: 14px; }
+  .hm-title-a { font-size: clamp(19px, 3.3vw, 30px); }
+  .hm-title-b { font-size: clamp(28px, 5.4vw, 48px); }
+  .hm-musical { margin-top: 8px; font-size: 10px; }
+  .hm-lede { margin-top: 8px; max-width: 48em; font-size: 14px; line-height: 1.4; }
+  .hm-actions { margin-top: 12px; flex-direction: row; }
+  .hm-facts { margin-top: 8px; font-size: 12px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hm-w, .hm-musical, .hm-lede, .hm-actions, .hm-facts { animation: none; opacity: 1; filter: none; transform: none; }
 }
@@ -141,4 +153,10 @@
 @media (max-width: 860px) {
   .hm-ideas { grid-template-columns: 1fr; gap: 26px; }
   .hm-ideas-head { position: static; }
+}
+
+/* a finger's room on the small links, without moving their lines of text */
+@media (pointer: coarse) {
+  .hm-ideas-songs a, .hm-foot a { position: relative; }
+  .hm-ideas-songs a::after, .hm-foot a::after { content: ''; position: absolute; inset: -9px -5px; }
 }

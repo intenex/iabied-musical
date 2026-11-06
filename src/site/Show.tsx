@@ -8,6 +8,7 @@ import { dragSeek } from './drag-seek.ts';
 import { dawnAt, itemClock, nightPos, skyAt } from './kit/night.ts';
 import { setPageMeta } from './kit/page.ts';
 import { Sky } from './kit/parts.tsx';
+import { keyboardOnControl } from './kit/keys.ts';
 import { MediaPool } from './media-pool.ts';
 import { ShowLobby } from './ShowLobby.tsx';
 import type { PlayerHandle } from './Player.tsx';
@@ -560,6 +561,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     if (el?.closest('.chapters') && e.key !== 'Escape') return;
     if (S.current.lobby && el?.closest('.house button, .house input') && e.key !== 'Escape') return;
     wake();
+    // (Space on a control the keyboard came to is that control's; focus left there by a click isn't)
+    if (e.key === ' ' && keyboardOnControl(el)) return;
     if (e.key === ' ' || e.key === 'k') {
       e.preventDefault();
       toggle();

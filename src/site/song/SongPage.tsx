@@ -7,6 +7,7 @@ import { songNote } from '../copy/songs/index.ts';
 import { holdLang } from '../copy/i18n.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { dawnAt, skyAt, songClock } from '../kit/night.ts';
+import { keyboardOnControl, takesArrows } from '../kit/keys.ts';
 import { Quietly } from '../kit/lazy.tsx';
 import { scrollToTop, setPageMeta, useScrollDawn } from '../kit/page.ts';
 import { whenSettled } from '../kit/settle.ts';
@@ -178,14 +179,13 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
     if (e.ctrlKey || e.metaKey || e.altKey || !song.film) return;
     const el = e.target as HTMLElement | null;
     if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable || el.closest('[role="dialog"]'))) return;
-    const control = !!el?.closest('button, a, [role="slider"]');
-    if (e.key === 'k' || (e.key === ' ' && !control)) {
+    if (e.key === 'k' || (e.key === ' ' && !keyboardOnControl(el))) {
       e.preventDefault();
       toggle();
       wake();
     } else if (e.key === 'f' || e.key === 'F') {
       toggleFs();
-    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && started && !control) {
+    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && started && !takesArrows(el)) {
       e.preventDefault();
       player.current?.seek(clock.get().t + (e.key === 'ArrowLeft' ? -5 : 5));
     }

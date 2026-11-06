@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { currentLang, LANGS } from '../../i18n/langs.ts';
 import { TRAILER } from '../copy/home.ts';
 import { chooseLang } from '../copy/i18n.ts';
+import { keyboardOnControl } from '../kit/keys.ts';
 import { useInertOutside } from '../kit/modal.ts';
 import { playsHlsNatively, startHls, watchPlayback, type HlsPlayer } from '../stream.ts';
 import { TRAILER_LANGS, trailerIn } from './media.ts';
 
+const shape = (): 'landscape' | 'portrait' => (innerHeight > innerWidth * 1.1 ? 'portrait' : 'landscape');
+
 /** Full-screen trailer with sound, opened by an explicit click. HLS (hls.js, or Safari's own player),
- * the 9:16 cut on tall screens, and a curtain call with the next step when it ends. The words (captions and cards)
+ * the 9:16 cut on tall screens (a phone turned round changes cut at the same moment), and a curtain call with the next step when it ends. Keys: space or K, the arrows, F, Esc. The words (captions and cards)
  * come in the site's language (src/i18n/langs.ts currentLang); a switch in the player changes it for the whole site,
  * carrying on from the same moment. */
 export function TrailerDialog({ onClose }: { onClose: () => void }) {
@@ -21,7 +24,7 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
   const resumeAt = useRef(0);
   const [ended, setEnded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [aspect] = useState<'landscape' | 'portrait'>(() => (innerHeight > innerWidth * 1.1 ? 'portrait' : 'landscape'));
+  const [aspect, setAspect] = useState(shape);
   const [lang, setLang] = useState(() => {
     const l = currentLang();
     return TRAILER_LANGS.includes(l) ? l : 'en';
@@ -80,17 +83,47 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
     setLang(id);
   };
 
+  // a phone turned round: the other cut, from the same moment
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const on = () => {
+      const a = shape();
+      setAspect((x) => {
+        if (x !== a) resumeAt.current = video.current && !video.current.ended ? video.current.currentTime : 0;
+        return a;
+      });
+    };
+    addEventListener('resize', on);
+    return () => removeEventListener('resize', on);
+  }, []);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return onClose();
+      const v = video.current;
+      if (!v || e.metaKey || e.ctrlKey || e.altKey) return;
+      // (Space on the film itself, focused by a click on its controls, is the browser's own: it acts on the key's release)
+      if ((e.key === ' ' && e.target !== v && !keyboardOnControl(e.target as Element)) || e.key === 'k') {
+        e.preventDefault();
+        if (v.paused) void v.play().catch(() => {});
+        else v.pause();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        v.currentTime = Math.max(0, v.currentTime + (e.key === 'ArrowLeft' ? -5 : 5));
+      } else if (e.key === 'f') {
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+        else void v.requestFullscreen?.().catch(() => {});
+      }
+    };
     addEventListener('keydown', key);
-    close.current?.focus({ preventScroll: true });
+    // (focus on the dialog, not on the close button, where the first Space to pause the film closed it)
+    box.current?.focus({ preventScroll: true });
     return () => { removeEventListener('keydown', key); opener?.focus?.({ preventScroll: true }); };
   }, [onClose, opener]);
 
   const replay = () => { const v = video.current; if (!v) return; setEnded(false); v.currentTime = 0; void v.play(); };
 
   return (
-    <div ref={box} className={`hm-player ${aspect}`} role="dialog" aria-modal="true" aria-label={TRAILER.label}>
+    <div ref={box} className={`hm-player ${aspect}`} role="dialog" aria-modal="true" aria-label={TRAILER.label} tabIndex={-1}>
       <video ref={video} className="hm-player-video" controls playsInline autoPlay poster={src.still[aspect]}
         onEnded={() => setEnded(true)} onPlay={() => setEnded(false)} />
       {TRAILER_LANGS.length > 0 && <div className="hm-player-langs" role="radiogroup" aria-label={TRAILER.subtitles}>
