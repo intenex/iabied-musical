@@ -230,7 +230,9 @@
   "AI CHIP · {s}": "AI芯片 · {s}",
   "ONE DIAL = ONE {s} ROD": "一个表盘 = 一根{s}棒",
   "AI No. {n} · {s}": "{n}号AI · {s}",
-  "AI NO. {n} · {s}": "{n}号AI · {s}"
+  "AI NO. {n} · {s}": "{n}号AI · {s}",
+  "HOW SMART": "有多聪明",
+  "WHAT THEY CAN DO": "能做什么"
  },
  "keep": []
 }

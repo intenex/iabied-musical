@@ -406,24 +406,30 @@
   "Today": "今日",
   "YOUR GENOME": "あなたのゲノム",
   "FOR": "宛",
-  "{n} VIAL · {n} HOUR OF SABLE-MINI": "{n}本・セーブル・ミニ{n}時間分"
+  "{n} VIAL · {n} HOUR OF SABLE-MINI": "{n}本・セーブル・ミニ{n}時間分",
+  "Read {s}": "既読 {s}",
+  "Read": "既読",
+  "RUNNING": "稼働中",
+  "Rain expected through Thursday": "木曜まで雨の予報",
+  "City council delays the bus plan": "市議会、バス計画を先送り",
+  "School bake sale breaks its record": "学校のバザー、売上記録を更新"
  },
  "keep": [
   "LTE",
-  "beach_take{n}.mov",
-  "kitchen_b-roll.mov",
-  "demo_city_v{n}.mov",
-  "dog_slowmo.mov",
-  "sunset_tl.mov",
-  "intro_v{n}.mov",
-  "crypto",
+  "OK",
+  "SFO",
+  "SM {n} {n}",
   "SM {n} {n} A",
   "SM {n} {n} B",
   "SM {n} {n} C",
-  "OK",
-  "SFO",
-  "lobbyist",
+  "beach_take{n}.mov",
+  "crypto",
+  "demo_city_v{n}.mov",
+  "dog_slowmo.mov",
   "freelance",
-  "SM {n} {n}"
+  "intro_v{n}.mov",
+  "kitchen_b-roll.mov",
+  "lobbyist",
+  "sunset_tl.mov"
  ]
 }

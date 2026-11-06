@@ -1465,52 +1465,6 @@
    "lyric": true
   },
   {
-   "s": "BLUE PEN · HOW SMART",
-   "copy": "V3.chart.legend.blue",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "v3",
-     "t": 206
-    }
-   ],
-   "fit": {
-    "w": 1216,
-    "h": 44,
-    "maxSize": 40,
-    "minSize": 14,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 9.27,
-    "chars": 9
-   }
-  },
-  {
-   "s": "RED PEN · WHAT THEY CAN DO",
-   "copy": "V3.chart.legend.red",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "v3",
-     "t": 206
-    }
-   ],
-   "fit": {
-    "w": 1216,
-    "h": 44,
-    "maxSize": 40,
-    "minSize": 14,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 11.6,
-    "chars": 12
-   }
-  },
-  {
    "s": "MORE",
    "copy": "V3.chart.scaleHigh",
    "drawn": true,
@@ -1751,6 +1705,52 @@
     "maxLines": 1
    },
    "lyric": true
+  },
+  {
+   "s": "BLUE PEN · HOW SMART",
+   "copy": "V3.chart.legend.blue",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 1216,
+    "h": 44,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.27,
+    "chars": 9
+   }
+  },
+  {
+   "s": "RED PEN · WHAT THEY CAN DO",
+   "copy": "V3.chart.legend.red",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": 206
+    }
+   ],
+   "fit": {
+    "w": 1216,
+    "h": 44,
+    "maxSize": 40,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.6,
+    "chars": 12
+   }
   },
   {
    "s": "AI:",
@@ -6261,6 +6261,16 @@
   {
    "s": "ONE SWITCH: A BILLIONTH OF A SECOND",
    "copy": "V3.race.chipStep",
+   "drawn": false
+  },
+  {
+   "s": "HOW SMART",
+   "copy": "V3.chart.legend.blue",
+   "drawn": false
+  },
+  {
+   "s": "WHAT THEY CAN DO",
+   "copy": "V3.chart.legend.red",
    "drawn": false
   },
   {

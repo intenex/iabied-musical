@@ -204,12 +204,14 @@
   "EXPERTS AGREE WITH EXPERTS": "専門家、専門家に同意",
   "LIFE DID IT": "生命はやった",
   "A MIND CAN TOO": "知性にもできる",
-  "HUMANITY": "全人類"
+  "HUMANITY": "全人類",
+  "ANNOUNCER": "アナウンサー"
  },
  "keep": [
-  "DNA",
   "C{n}",
+  "DNA",
+  "D{n}",
   "E{n}",
-  "D{n}"
+  "VU"
  ]
 }

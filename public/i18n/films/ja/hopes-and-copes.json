@@ -225,21 +225,26 @@
   "Would it at least": "せめて",
   "be meaningful?": "意味のある死では？",
   "yours": "大切な人",
-  "(so far)": "（今はまだ）"
+  "(so far)": "（今はまだ）",
+  "FOR SALE": "売り出し中",
+  "Oh, surely it will need us, for we run the power plants!": "きっと 僕らが必要さ 発電所を 回すのは 僕らだ！",
+  "But surely it will trade with us, the way that nations do!": "だけど 取引は するだろう 国と国が するように！",
+  "Then surely it will keep us as its pets, the way we keep our cats!": "なら ペットとして 飼ってくれる 猫を 飼うみたいに！",
+  "Then surely it will leave us Earth and take the rest of space!": "なら 地球は 僕らに譲り 宇宙の 残りを 取るさ！"
  },
  "keep": [
-  "OH,",
-  "US,",
-  "RUN",
-  "PLANTS!",
   "BUT",
-  "WAY",
-  "THAT",
-  "DO!",
-  "THEN",
-  "PETS,",
   "CATS!",
+  "DO!",
+  "OH,",
+  "PETS,",
+  "PLANTS!",
+  "RUN",
+  "SPACE!",
   "TAKE",
-  "SPACE!"
+  "THAT",
+  "THEN",
+  "US,",
+  "WAY"
  ]
 }

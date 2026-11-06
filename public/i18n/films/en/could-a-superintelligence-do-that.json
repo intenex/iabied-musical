@@ -4439,6 +4439,16 @@
    "drawn": false
   },
   {
+   "s": "ANNOUNCER",
+   "copy": "OUTRO.booth.sign",
+   "drawn": false
+  },
+  {
+   "s": "VU",
+   "copy": "OUTRO.booth.vu",
+   "drawn": false
+  },
+  {
    "s": "HUMANITY",
    "copy": "OUTRO.contestant",
    "drawn": false,

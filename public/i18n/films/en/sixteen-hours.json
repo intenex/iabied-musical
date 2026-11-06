@@ -4077,6 +4077,16 @@
    "drawn": false
   },
   {
+   "s": "ζ(s) = Σ {n}/nˢ",
+   "copy": "INTRO.plate.formula",
+   "drawn": false
+  },
+  {
+   "s": "ζ(s) = {n} ?",
+   "copy": "INTRO.plate.formula2",
+   "drawn": false
+  },
+  {
    "s": "✓ OK",
    "copy": "OUTRO.tick",
    "drawn": false

@@ -2005,7 +2005,8 @@
    }
   },
   {
-   "s": "Read {n} AM",
+   "s": "{s} {n} AM",
+   "example": "Read {n} AM",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -2019,10 +2020,6 @@
     "h": 13,
     "maxSize": 11,
     "minSize": 6
-   },
-   "room": {
-    "em": 6.02,
-    "chars": 6
    }
   },
   {
@@ -3380,6 +3377,7 @@
   },
   {
    "s": "expected",
+   "copy": "V2.rival.expected",
    "drawn": true,
    "via": "canvas",
    "where": [
@@ -7515,6 +7513,12 @@
    "drawn": false
   },
   {
+   "s": "Read",
+   "copy": "SHARED.status.read",
+   "drawn": false,
+   "lyric": true
+  },
+  {
    "s": "Photos",
    "copy": "SHARED.apps.photos",
    "drawn": false
@@ -7665,6 +7669,11 @@
    "drawn": false
   },
   {
+   "s": "RUNNING",
+   "copy": "V2.rival.running",
+   "drawn": false
+  },
+  {
    "s": "Dashboards",
    "copy": "V2.rival.app",
    "drawn": false
@@ -7672,6 +7681,21 @@
   {
    "s": "trace: no anomalies found",
    "copy": "V2.rival.trace",
+   "drawn": false
+  },
+  {
+   "s": "Rain expected through Thursday",
+   "copy": "V2.news.older[0].head",
+   "drawn": false
+  },
+  {
+   "s": "City council delays the bus plan",
+   "copy": "V2.news.older[1].head",
+   "drawn": false
+  },
+  {
+   "s": "School bake sale breaks its record",
+   "copy": "V2.news.older[2].head",
    "drawn": false
   },
   {
