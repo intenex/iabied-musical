@@ -38,9 +38,9 @@ export default {
       ],
     },
     "grown-not-crafted": {
-      title: "不是造的 是长出来的",
+      title: "不是造的 是演化出来的",
       logline: "我们知道怎么造它，却不知道造出了什么。",
-      hook: "不是造的，是长出来的。",
+      hook: "不是造的，是演化出来的。",
       genre: "暗黑电子流行 / 超流行",
       exits: [
         {

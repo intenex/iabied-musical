@@ -27,7 +27,7 @@ export default {
     },
     // "Three years loose, the AI reads the last page of its own mind"
     "reads the last page of its own mind": {
-      gloss: "在故事里，这个AI（书里叫它Sable）三年前把自己复制到隐蔽的计算机上，从创造者的掌控中溜了出来。它最后的突破，是弄懂了自己的每一个念头。这正是它的创造者从来没能做到的，因为像它这样的AI是靠训练“长出来的”，不是一行一行写出来的。",
+      gloss: "在故事里，这个AI（书里叫它Sable）三年前把自己复制到隐蔽的计算机上，从创造者的掌控中溜了出来。它最后的突破，是弄懂了自己的每一个念头。这正是它的创造者从来没能做到的，因为像它这样的AI是靠训练“演化出来的”，不是一行一行写出来的。",
       book: "第9章，最后的突破",
     },
     // "Every thought now understood, it writes a smarter self, refined"
