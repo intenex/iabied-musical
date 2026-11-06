@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Cinema } from '../../../cinema.ts';
 import { clamp01, smooth, hash, noise1, easeOutBack } from '../../../kit/anim.ts';
-import { canvas, texture, inkText, font } from '../../../heroes/hc-art.ts';
+import { canvas, texture, inkText, font, paperTone } from '../../../heroes/hc-art.ts';
 import { officeMat } from '../../../heroes/hc-office.ts';
 import { HC } from '../palette.ts';
 import { V2 } from '../copy.ts';
@@ -21,12 +21,12 @@ import { V2 } from '../copy.ts';
 
 const brass = (cin: Cinema, rough = 0.28) => officeMat(cin, { color: new THREE.Color(HC.brass), metalness: 1, roughness: rough, env: 0.55 });
 
-/** how much of the light the dial's card gives back */
-const DIAL_FACE = 0.52;
+/** how much of the light the dial's card gives back: little, on this bright stage (see hc-art's PAPER_LIGHT) */
+const DIAL_FACE = 0.3;
 /** F: how far under the beam's end the pan's tag hangs (m; sweep 8: it hung in front of the woman on the pan, leaving a black stump) */
 const TAG_DROP = 0.021;
 /** the dial's glass: thin, or its sheen is a milky veil over the words (it was 0.08, 0.8) */
-const DIAL_GLASS = { opacity: 0.02, env: 0.25 };
+const DIAL_GLASS = { opacity: 0.01, env: 0.06 };
 
 export class EdisonBulb {
   readonly group = new THREE.Group();
@@ -181,7 +181,7 @@ export class Dial {
     c.textAlign = 'center';
     c.fillText(D.unit, cx, 878);
     // (sweep 8: `DIAL_FACE` dims the card under the stage's key: in full it burned out to white and took 100 W with it)
-    const face = new THREE.Mesh(new THREE.CircleGeometry(r, 64), officeMat(cin, { map: texture(cv), color: new THREE.Color(DIAL_FACE, DIAL_FACE, DIAL_FACE), roughness: 0.6, env: 0.06 }));
+    const face = new THREE.Mesh(new THREE.CircleGeometry(r, 64), officeMat(cin, { map: texture(cv), color: new THREE.Color(DIAL_FACE, DIAL_FACE, DIAL_FACE), roughness: 1, env: 0 }));
     face.receiveShadow = true;
     // the case: a deep brass drum with a bezel and glass
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.1, r * 0.5, 64, 1, true), brass(cin));
@@ -347,7 +347,7 @@ export class Balance {
       c.lineWidth = 6;
       c.strokeRect(10, 10, 748, 180);
       inkText(c, str, 384, 128, { font: font('serif', 700, 74), align: 'center', color: blue ? '#0f2a78' : '#120c06', seed: 61, maxW: 700, uneven: 0 });
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.026), officeMat(cin, { map: texture(cv), roughness: 0.7, env: 0.05, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.026), officeMat(cin, { map: texture(cv), color: paperTone(), roughness: 0.7, env: 0.05, side: THREE.DoubleSide }));
       m.castShadow = true;
       return m;
     };

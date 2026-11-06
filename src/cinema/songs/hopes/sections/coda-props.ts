@@ -179,7 +179,8 @@ export class PencilNote {
     const cv = pencilNote();
     this.w = w;
     this.h = (w * cv.height) / cv.width;
-    const mat = officeMat(cin, { color: 0x3c3c44, alphaMap: texture(cv, false), transparent: true, roughness: 0.45, metalness: 0.2, env: 0.25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    // (sweep 8: darker, less sheen: the note is the joke, and it read as a pale ghost)
+    const mat = officeMat(cin, { color: 0x121216, alphaMap: texture(cv, false), transparent: true, roughness: 0.7, metalness: 0, env: 0.05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.u);
       sh.fragmentShader = sh.fragmentShader

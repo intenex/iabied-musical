@@ -1,4 +1,4 @@
-// Do any two letters of a stream cross, in the air or on the pile, at any 30th of a second?
+// Do any two letters of a stream cross, in the air or on the pile, at any 240th of a second (a frame's motion blur samples it)?
 //   npx tsx src/cinema/songs/hopes/sections/paper-flight-check.mts
 // Boxes as thin as the paper (separating axes, poseBox). Reports per stream: frames, the most in the air, how many pairs
 // crossed in the air, against the pile, and on the pile at rest.
@@ -18,7 +18,7 @@ function check(name: string, plan: Landing[], mouth: Mouth, len: number, w: numb
     const d = depth(restB[i], restB[j]);
     if (d > 2e-4) { rest++; worstRest = Math.max(worstRest, d); }
   }
-  for (let t = t0; t < t1; t += 1 / 30) {
+  for (let t = t0; t < t1; t += 1 / 240) {
     frames++;
     const fly: { b: Box; i: number }[] = [];
     for (const l of plan) {
@@ -50,7 +50,7 @@ console.time('plan avalanche');
 const a = avalanchePlan(AVALANCHE_FB.mouth, AVALANCHE_FB.t0);
 console.timeEnd('plan avalanche');
 console.log('avalanche top', Math.max(...a.plan.map((l) => l.rest.pos.y)).toFixed(4));
-check('avalanche', a.plan, AVALANCHE_FB.mouth, a.w, a.w, a.h, AVALANCHE_FB.t0 - 0.1, AVALANCHE_FB.t0 + 3.6);
+check('avalanche', a.plan, AVALANCHE_FB.mouth, a.w, a.w, a.h, AVALANCHE_FB.t0 - 0.1, AVALANCHE_FB.t0 + 3.9);
 console.time('plan flood');
 const f = floodPlan(FLOOD_FB.mouth, FLOOD_FB.shot);
 console.timeEnd('plan flood');

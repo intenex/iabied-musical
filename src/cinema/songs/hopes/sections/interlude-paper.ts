@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { hash } from '../../../kit/anim.ts';
-import { canvas, texture, laidPaper, inkText, font, ruleBorder, deckleMask } from '../../../heroes/hc-art.ts';
+import { canvas, texture, laidPaper, inkText, font, ruleBorder, deckleMask, paperTone } from '../../../heroes/hc-art.ts';
 import { NOISE } from '../../../glsl/common.glsl.ts';
 import { HC } from '../palette.ts';
 
@@ -43,7 +43,7 @@ export class HotSheets {
   constructor(cin: Cinema, hopes: string[], kicker: (i: number) => string) {
     hopes.forEach((hope, i) => {
       const u = { uBrown: { value: 0 }, uCurl: { value: 0 }, uSeed: { value: hash(i * 3.7) * 10 } };
-      const mat = new THREE.MeshStandardMaterial({ map: sheetTexture(kicker(i), hope, 11 + i * 7), roughness: 0.85, alphaTest: 0.5, side: THREE.DoubleSide });
+      const mat = new THREE.MeshStandardMaterial({ map: sheetTexture(kicker(i), hope, 11 + i * 7), color: paperTone(), roughness: 0.85, alphaTest: 0.5, side: THREE.DoubleSide });
       mat.envMap = cin.envMap;
       mat.envMapIntensity = 0.05;
       mat.onBeforeCompile = (sh) => {

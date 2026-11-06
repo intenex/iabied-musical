@@ -6,7 +6,7 @@ import { gradeOffice, OFFICE, drawSlate, tubeFlap } from '../../../heroes/hc-off
 import { kickDip, kickEnv } from './kick.ts';
 import { LETTER, type LetterPose } from '../../../heroes/hc-letter.ts';
 import { POUR, CH_TALLY, avalanchePlan, spreadPile } from './chorus-pile.ts';
-import { flightPose, type Landing } from './paper-flight.ts';
+import { flightPose, streamFlap, type Landing } from './paper-flight.ts';
 import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { VOICES } from '../look.ts';
 import { CHORUS, SHARED, V4 } from '../copy.ts';
@@ -153,7 +153,7 @@ const A_WIDE_GRADE = { land: { exposure: EXPOSURE.A, bloom: 0.32, halation: 0.3 
  *  the slate NO. 07 · HOPES & COPES; review r2, 79.6-79.85) */
 const LYRIC = { A: [0.26, 0.29], B: [0.88, 0.86], C: [0.19, 0.17], D: [0.15, 0.14], E: [0.15, 0.14] } as const;
 /** samples per shot (E: the five stamps rise close to the lens, out of focus: more samples keep their bokeh smooth) */
-const SAMPLES = { A: 9, B: 9, C: 10, D: 10, E: 20 } as const;
+const SAMPLES = { A: 18, B: 9, C: 10, D: 10, E: 20 } as const;
 
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E';
 interface Span {
@@ -210,7 +210,12 @@ function avalanche(t: number, T: ChTimes, show = true) {
   w.pile.mesh.visible = show;
   if (!show) return;
   const mouth = w.office.tubeMouth();
-  AVALANCHE ??= avalanchePlan(mouth, T.oh + POUR.lag).plan;
+  if (!AVALANCHE) {
+    const r = avalanchePlan(mouth, T.oh + POUR.lag);
+    AVALANCHE = r.plan;
+    // (how many moments of the plan still touch, and which seed made it, for seeking a clean seed: POUR.seed)
+    (globalThis as { __hcAvalanche?: unknown }).__hcAvalanche = { left: r.left, seed: r.seed, mouth: mouth.pos.toArray(), dir: mouth.dir.toArray(), t0: T.oh + POUR.lag };
+  }
   for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, flightPose(t, AVALANCHE[i], mouth, LETTER.card.w));
   w.pile.commit();
 }
@@ -230,7 +235,8 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span, frameT = t): Ca
   // the stage keeps v4's verdict; letters rain into the theatre from "Oh"
   stage(t, { rain: t - T.oh, toB: 0.25 });
   w.stagePrint.set({ amount: 1, spread: STAGE_SOAK });
-  avalanche(t, T);
+  // (only once the wide is up: on the close of the verdict before the cut they'd cross the lens as a smear)
+  avalanche(t, T, frameT >= T.hundred - A_CUT_LEAD);
   // the tally spins up to 100+
   const roll = clamp01((t - T.hundred) / Math.max(0.2, T.copes - T.hundred));
   const received = lerp(TALLY_FROM, 100, roll * roll);
@@ -410,7 +416,7 @@ const section: CinemaSection = {
     const door = sp.shot === 'D' ? easeOutExpo(seg(t, T.we, T.we + DOOR_OPEN)) : 0;
     let jolt = 0;
     if (sp.shot === 'E') for (const tn of T.no) jolt = Math.max(jolt, slam(t, tn, E_SLAM).jolt);
-    w.office.set({ t, jolt, flap: sp.shot === 'A' ? tubeFlap(t, S.shots) : 0, doorOpen: door, doorIn: DOOR_IN, behindGlow: BEHIND_GLOW, show: { tray: sp.shot !== 'E' } }, sub);
+    w.office.set({ t, jolt, flap: sp.shot === 'A' ? streamFlap(t, S.shots[0], S.shots[S.shots.length - 1], (x) => tubeFlap(x, S!.shots.slice(-1))) : 0, doorOpen: door, doorIn: DOOR_IN, behindGlow: BEHIND_GLOW, show: { tray: sp.shot !== 'E' } }, sub);
     let cam: Cam;
     switch (sp.shot) {
       case 'A':

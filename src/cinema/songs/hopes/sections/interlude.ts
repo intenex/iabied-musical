@@ -77,12 +77,13 @@ const SEED_DIR = new THREE.Vector3(0, 1, 0.14);
 /** the letters lying about (x offset from the globe, z, yaw) */
 const SHEETS: [number, number, number][] = [
   /* (sweep 8: the first three lay over each other at one height; now clear of each other) */
-  [-0.25, 0.2, 0.35],
-  [0.17, 0.23, -0.25],
-  [-0.04, 0.27, 0.12],
-  [-0.34, 0.06, -0.5],
-  [-0.22, -0.13, 0.6],
-  [0.3, -0.08, 0.2],
+  // (sweep 8: further back, so none lies under the read-along low in the frame in any shot)
+  [-0.34, 0.1, 0.35],
+  [0.24, 0.11, -0.25],
+  [-0.14, 0.12, 0.12],
+  [-0.46, -0.04, -0.5],
+  [-0.28, -0.16, 0.6],
+  [0.36, -0.1, 0.2],
 ];
 /** the globe's turn (rad/s), and where it starts (rad; keeps the maker's cartouche turned away in the close-ups) */
 const SPIN_RATE = 0.22;

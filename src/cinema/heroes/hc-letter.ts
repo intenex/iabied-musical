@@ -4,7 +4,7 @@ import type { Cinema } from '../cinema.ts';
 import { clamp01, lerp, smooth, seg, easeOutExpo, hash } from '../kit/anim.ts';
 import { HC } from '../songs/hopes/palette.ts';
 import { SHARED, HC_WORDS } from '../songs/hopes/copy.ts';
-import { artReady, canvas, texture, laidPaper, deckleMask, inkText, font, measure, ruleBorder, fleuron, blurAlpha, hash2, noiseAt } from './hc-art.ts';
+import { artReady, canvas, texture, laidPaper, deckleMask, inkText, font, measure, ruleBorder, fleuron, blurAlpha, hash2, noiseAt, paperTone } from './hc-art.ts';
 import { officeMat, brassMat } from './hc-office.ts';
 
 /**
@@ -297,7 +297,7 @@ export class PropositionCard {
       nx.save();
       nx.translate(noteAt.x, noteAt.y);
       nx.rotate(-0.035);
-      inkText(nx, spec.note, 0, 0, { font: nf, color: '#3A3A44', align: noteAt.align, seed: seed + 40, uneven: 0.9 });
+      inkText(nx, spec.note, 0, 0, { font: nf, color: '#1A1A22', align: noteAt.align, seed: seed + 40, uneven: 0.4 });
       nx.restore();
       const x0 = noteAt.align === 'center' ? noteAt.x - noteW / 2 : noteAt.align === 'right' ? noteAt.x - noteW : noteAt.x;
       noteX0 = x0 / tw - 0.01;
@@ -315,7 +315,7 @@ export class PropositionCard {
     wtex.minFilter = THREE.NearestFilter;
     wtex.magFilter = THREE.NearestFilter;
     const ntex = texture(nc, false);
-    this.mat = officeMat(cin, { map, alphaMap: amap, alphaTest: 0.5, bumpMap: bump, bumpScale: -1.6, roughness: 0.82, side: THREE.DoubleSide, env: 0.05 });
+    this.mat = officeMat(cin, { map, color: paperTone(), alphaMap: amap, alphaTest: 0.5, bumpMap: bump, bumpScale: -1.6, roughness: 0.82, side: THREE.DoubleSide, env: 0.05 });
     const extra = {
       uPrinted: { value: 0 },
       uWords: { value: wtex as THREE.Texture | null },
@@ -586,7 +586,7 @@ export class Envelope {
     inkText(f, spec.care ?? A.care, tw / 2, th * 0.56 + 170, { font: font('serifItalic', 500, 88), color: INK, align: 'center', seed: seed + 3, uneven: 0.4 });
     if (spec.number !== undefined) inkText(f, HC_WORDS.letterNo(spec.number), 140, th - 120, { font: font('display', 800, 70), color: '#7E1A10', seed: seed + 4, uneven: 0.6, track: 6 });
     const alpha = deckleMask(tw, th, 10, seed);
-    const fmat = officeMat(cin, { map: texture(fc, true), alphaMap: texture(alpha, false), alphaTest: 0.5, roughness: 0.85, env: 0.05 });
+    const fmat = officeMat(cin, { map: texture(fc, true), color: paperTone(), alphaMap: texture(alpha, false), alphaTest: 0.5, roughness: 0.85, env: 0.05 });
     this.front = new THREE.Mesh(new THREE.PlaneGeometry(W, H), fmat);
     this.front.rotation.x = -Math.PI / 2;
     this.front.position.y = 0.0006;
@@ -600,7 +600,7 @@ export class Envelope {
     b.lineTo(tw / 2, th * 0.42);
     b.lineTo(tw, th);
     b.stroke();
-    const bmat = officeMat(cin, { map: texture(bc, true), roughness: 0.85, env: 0.05 });
+    const bmat = officeMat(cin, { map: texture(bc, true), color: paperTone(), roughness: 0.85, env: 0.05 });
     this.back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), bmat);
     this.back.rotation.x = Math.PI / 2;
     this.back.position.y = -0.0006;
@@ -619,7 +619,7 @@ export class Envelope {
     flapGeo.rotateX(Math.PI / 2);
     const [flc, fl] = canvas(512, 512);
     laidPaper(fl, 512, 512, { seed: seed + 4, base: '#DCCBA8' });
-    const flap = new THREE.Mesh(flapGeo, officeMat(cin, { map: texture(flc, true), roughness: 0.85, side: THREE.DoubleSide, env: 0.05 }));
+    const flap = new THREE.Mesh(flapGeo, officeMat(cin, { map: texture(flc, true), color: paperTone(), roughness: 0.85, side: THREE.DoubleSide, env: 0.05 }));
     this.flapPivot.add(flap);
     // wax seal: a squashed disc of sealing wax with a pressed rim
     const sealProf = [
@@ -1107,7 +1107,7 @@ export class LetterPile {
       cell[i * 2 + 1] = 1 - (Math.floor(k / N) + 1) / N;
     }
     geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 2));
-    const mat = officeMat(cin, { map, roughness: 0.85, side: THREE.DoubleSide, env: 0.05 });
+    const mat = officeMat(cin, { map, color: paperTone(), roughness: 0.85, side: THREE.DoubleSide, env: 0.05 });
     mat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec2 aCell;')
