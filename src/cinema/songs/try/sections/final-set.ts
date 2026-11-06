@@ -219,7 +219,8 @@ function oddsPage() {
 function tapeCanvas() {
   const { cv, c } = canvas(1600, 260);
   const r = rng(77);
-  c.fillStyle = '#9EA2A6';
+  // black cloth, white words, as on the chorus's REW key (sweep 8: red on grey read at about 2:1 on the toner-grey stack)
+  c.fillStyle = '#17181A';
   c.beginPath();
   c.moveTo(0, 18);
   for (let x = 0; x <= 1600; x += 40) c.lineTo(x, 14 + r() * 10);
@@ -228,11 +229,11 @@ function tapeCanvas() {
   c.fill();
   // the cloth weave
   c.globalAlpha = 0.18;
-  c.fillStyle = '#5A5E62';
+  c.fillStyle = '#3A3D40';
   for (let x = 0; x < 1600; x += 7) c.fillRect(x, 0, 2, 260);
   for (let y = 0; y < 260; y += 7) c.fillRect(0, y, 1600, 1.5);
   c.globalAlpha = 1;
-  c.fillStyle = '#C8151B';
+  c.fillStyle = '#F4F2EC';
   drawFitted(c, fitText(c, FINAL.rewind.tape, { x: 80, y: 30, w: 1440, h: 200 }, { id: 'try/final/rw-tape', family: 'Big Shoulders Display', weight: 900, maxSize: 190, minSize: 40, upper: true, tracking: 0.04, align: 'center', valign: 'middle', maxLines: 1 }));
   return cv;
 }
