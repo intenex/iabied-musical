@@ -550,22 +550,6 @@
    }
   },
   {
-   "s": "= {n} %",
-   "copy": "V1.odds.pct",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v1",
-     "t": 31
-    }
-   ],
-   "room": {
-    "em": 9.8,
-    "chars": 10
-   }
-  },
-  {
    "s": "YOUR TICKET: LOSES",
    "copy": "V1.ticketChip",
    "drawn": true,

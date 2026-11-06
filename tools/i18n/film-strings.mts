@@ -58,6 +58,8 @@ const norm = (s: string) => s.replace(DIGITS, '{n}').replace(/\s+/g, ' ').trim()
 const LATIN_WORD3 = /[A-Za-zÀ-ɏ]{3,}/;
 /** no run of two letters anywhere: a code or a unit ("{n}A", "C{n}", "'O'"), not a word to translate */
 const notAWord = (s: string) => !/[A-Za-zÀ-ɏ]{2,}/.test(s.replace(/\{[ns]\}/g, ' '));
+/** holds a Latin letter of its own (the placeholders' letters don't count) */
+const hasLatin = (s: string) => LATIN.test(s.replace(/\{[ns]\}/g, ' '));
 
 interface Entry {
   s: string;
@@ -148,13 +150,13 @@ async function build(f: (typeof films)[number]) {
   const paths = await staticStrings(f);
   for (const [p, raw] of paths) {
     const s = norm(raw);
-    if (LATIN.test(s) && !entries.has(s)) entries.set(s, { s, copy: p, drawn: false });
+    if (hasLatin(s) && !entries.has(s)) entries.set(s, { s, copy: p, drawn: false });
   }
   // what the page's walk saw: function results for real arguments. Other films' copy.ts (a borrowed hero's) only if drawn
   const elsewhere = new Map<string, string>();
   for (const sc of scans) for (const [p, raw] of sc.copy) {
     const s = norm(raw);
-    if (!LATIN.test(s)) continue;
+    if (!hasLatin(s)) continue;
     const [folder, ...rest] = p.split('/');
     if (folder !== f.short) elsewhere.set(s, p);
     else if (!entries.has(s)) entries.set(s, { s, copy: rest.join('/'), drawn: false });
@@ -190,7 +192,7 @@ async function build(f: (typeof films)[number]) {
       if (!letters.has(l.run)) letters.set(l.run, { run: l.run, section: l.section, t: l.t });
     }
     for (const d of sc.draws) {
-      if (!LATIN.test(d.s)) continue;
+      if (!hasLatin(d.s)) continue;
       const direct = entries.get(d.s) ?? (low.has(d.s.toLowerCase()) ? entries.get(low.get(d.s.toLowerCase())!) : undefined);
       const whole = direct ? null : wholeOf(d.s);
       const tpl = direct || whole ? null : asTemplate(d.s);
@@ -217,7 +219,7 @@ async function build(f: (typeof films)[number]) {
     const bare = e.s.toLowerCase().replace(/\{[ns]\}/g, ' ').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
     if (bare.length > 2 && lyricText.includes(` ${bare} `)) e.lyric = true;
     return e;
-  }).filter((e) => !notAWord(e.s) || (e.copy && !/\(\)/.test(e.copy) && e.s.length > 1 && !/^\{/.test(e.s)));
+  }).filter((e) => !notAWord(e.s) || (e.copy && !/\(\)/.test(e.copy) && e.s.length > 1 && !/^\{/.test(e.s) && !/^\W*\{n\}/.test(e.s)));
   const first = (e: Entry) => {
     const ts = (e.where ?? []).map((w) => w.t).filter((t) => t >= 0);
     return ts.length ? Math.min(...ts) : e.where?.length ? 1e6 : 2e6;
@@ -306,7 +308,8 @@ if (flag('--missing')) {
       const res = Object.keys(strings)
         .filter((k) => /\{(n|s)\}/.test(k))
         .map((k) => new RegExp(`^${k.replace(/\s+/g, ' ').trim().split(/(\{n\}|\{s\})/).map((x) => (x === '{n}' ? '(\\d+(?:[.,:]\\d+)*|\\{n\\})' : x === '{s}' ? '(.+?)' : x.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&'))).join('')}$`, 'i'));
-      const miss = (en?.strings ?? []).filter((e) => !known.has(fold(e.s)) && !keep.has(e.s) && !res.some((r) => r.test(e.s)));
+      // (never seen drawn and one lowercase word: a code id, not a word)
+      const miss = (en?.strings ?? []).filter((e) => !known.has(fold(e.s)) && !keep.has(e.s) && !res.some((r) => r.test(e.s)) && !(!e.drawn && /^[a-z0-9_-]+(\{n\})?$/.test(e.s)));
       if (!miss.length) continue;
       const must = miss.filter((e) => e.copy && e.drawn).length;
       sum += miss.length;

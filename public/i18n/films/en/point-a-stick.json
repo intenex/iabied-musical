@@ -1386,11 +1386,6 @@
    "drawn": false
   },
   {
-   "s": "= {n}",
-   "copy": "V1.tally.theirsN",
-   "drawn": false
-  },
-  {
    "s": "IRON",
    "copy": "V2A.rules[0]",
    "drawn": false

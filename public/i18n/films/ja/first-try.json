@@ -186,7 +186,9 @@
   "PROMPT CRITICAL": "即発臨界",
   "ANNO MC · IN SPACE · ALONE": "西暦1100年・宇宙で・孤立無援",
   "ONE IN": "1 /",
-  "YOU’LL NEVER STUMBLE ON IT BLIND": "やみくもじゃ一生当たらない"
+  "YOU’LL NEVER STUMBLE ON IT BLIND": "やみくもじゃ一生当たらない",
+  "MODEL {n} CLASS {n}": "{n}型・{n}級",
+  "RESULT": "結果"
  },
  "keep": [
   "II.",

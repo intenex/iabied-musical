@@ -4682,44 +4682,6 @@
    }
   },
   {
-   "s": "§ {n}",
-   "copy": "MANUAL.section",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "def",
-     "t": -1
-    },
-    {
-     "section": "hook",
-     "t": -1
-    },
-    {
-     "section": "build",
-     "t": -1
-    },
-    {
-     "section": "v3",
-     "t": -1
-    },
-    {
-     "section": "final",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 300,
-    "h": 60,
-    "maxSize": 48,
-    "minSize": 12
-   },
-   "room": {
-    "em": 1.83,
-    "chars": 2
-   }
-  },
-  {
    "s": "WHAT THE TWO WORDS MEAN",
    "copy": "MANUAL.lead",
    "drawn": true,

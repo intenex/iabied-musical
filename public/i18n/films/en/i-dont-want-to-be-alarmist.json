@@ -2006,22 +2006,6 @@
    }
   },
   {
-   "s": "THOMAS MIDGLEY, CHEMIST · GENERAL MOTORS · {n}",
-   "copy": "SHARED.facts.midgley",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v3",
-     "t": -1
-    },
-    {
-     "section": "final",
-     "t": -1
-    }
-   ]
-  },
-  {
    "s": "IT MADE ENGINES RUN SMOOTHER. CARS RAN FINE WITHOUT IT: THE OTHER FIXES JUST COST A LITTLE MORE.",
    "copy": "SHARED.facts.hum",
    "drawn": true,
@@ -4506,6 +4490,11 @@
   {
    "s": "THE TEST AI",
    "copy": "SHARED.gauge.faces.today.title",
+   "drawn": false
+  },
+  {
+   "s": "THOMAS MIDGLEY, CHEMIST · GENERAL MOTORS · {n}",
+   "copy": "SHARED.facts.midgley",
    "drawn": false
   },
   {

@@ -2322,22 +2322,6 @@
    "lyric": true
   },
   {
-   "s": "÷ {n}",
-   "copy": "BRIDGE.speed.eq2",
-   "drawn": true,
-   "via": "3d",
-   "where": [
-    {
-     "section": "bridge",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 3.85,
-    "chars": 4
-   }
-  },
-  {
    "s": "LOWBALL: {n} CHIP STEPS PER SPIKE",
    "copy": "BRIDGE.speed.eq2note",
    "drawn": true,
@@ -2351,22 +2335,6 @@
    "room": {
     "em": 19.25,
     "chars": 19
-   }
-  },
-  {
-   "s": "= {n}×",
-   "copy": "BRIDGE.speed.result",
-   "drawn": true,
-   "via": "3d",
-   "where": [
-    {
-     "section": "bridge",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 4.95,
-    "chars": 5
    }
   },
   {

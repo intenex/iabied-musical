@@ -423,53 +423,6 @@
    }
   },
   {
-   "s": "No. {n} · SHUT IT DOWN",
-   "copy": "SHARED.slate",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    },
-    {
-     "section": "bridge",
-     "t": -1
-    },
-    {
-     "section": "outro",
-     "t": -1
-    },
-    {
-     "section": "pre1",
-     "t": 41
-    },
-    {
-     "section": "chorus1",
-     "t": 53
-    },
-    {
-     "section": "v2",
-     "t": 76
-    },
-    {
-     "section": "rules",
-     "t": 83
-    },
-    {
-     "section": "chorus2",
-     "t": 109
-    }
-   ],
-   "fit": {
-    "w": 245,
-    "h": 203,
-    "maxSize": 134,
-    "minSize": 113,
-    "maxLines": 1
-   }
-  },
-  {
    "s": "WATCHED",
    "copy": "SHARED.count.watched",
    "drawn": true,
@@ -1009,6 +962,25 @@
    }
   },
   {
+   "s": "ONE SECTION = {n}%",
+   "copy": "SHARED.ww2.onePercent",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 79
+    }
+   ],
+   "fit": {
+    "w": 637,
+    "h": 254,
+    "maxSize": 187,
+    "minSize": 158,
+    "maxLines": 1
+   }
+  },
+  {
    "s": "STOPPING THE RACE: LESS THAN {n}%",
    "copy": "SHARED.ww2.stop",
    "drawn": true,
@@ -1258,29 +1230,6 @@
    }
   },
   {
-   "s": "ONE SECTION = {n}%",
-   "copy": "SHARED.ww2.onePercent",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    },
-    {
-     "section": "quarter",
-     "t": 142
-    }
-   ],
-   "fit": {
-    "w": 637,
-    "h": 254,
-    "maxSize": 187,
-    "minSize": 158,
-    "maxLines": 1
-   }
-  },
-  {
    "s": "AND EVERYONE CAN SEE EVERYONE ELSE’S",
    "copy": "SHARED.quarter.knew",
    "drawn": true,
@@ -1320,6 +1269,29 @@
    "room": {
     "em": 2.4,
     "chars": 2
+   }
+  },
+  {
+   "s": "No. {n} · SHUT IT DOWN",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": 190
+    }
+   ],
+   "fit": {
+    "w": 245,
+    "h": 203,
+    "maxSize": 134,
+    "minSize": 113,
+    "maxLines": 1
    }
   },
   {
