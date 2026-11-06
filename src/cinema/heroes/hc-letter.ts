@@ -1,3 +1,4 @@
+import { fitText } from '../kit/fit.ts';
 import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import { clamp01, lerp, smooth, seg, easeOutExpo, hash } from '../kit/anim.ts';
@@ -993,6 +994,10 @@ export interface PileOpts {
   kind?: 'envelope' | 'card';
   copes?: string[];
   seed?: number;
+  /** envelopes with the hope set big, to read from afar (the final's procession) */
+  big?: boolean;
+  /** each letter takes its own light (`tint`) */
+  tint?: boolean;
 }
 export interface LetterPose {
   pos: THREE.Vector3Like;
@@ -1074,8 +1079,13 @@ export class LetterPile {
         inkText(a, HC_WORDS.kicker(k + 5), cw / 2, 62, { font: font('display', 700, 24), color: HC.ink, align: 'center', track: 4, uneven: 0.4, seed: k });
         inkText(a, cope.toUpperCase(), cw / 2, ch * 0.62, { font: font('display', 900, 64), color: HC.ink, align: 'center', maxW: cw - 70, seed: k + 3 });
       } else {
-        inkText(a, SHARED.address.to, cw / 2, ch * 0.5, { font: font('serifItalic', 600, 26), color: '#1E1A26', align: 'center', maxW: cw - 60, uneven: 0.3, seed: k });
-        if (cope) inkText(a, cope.toUpperCase(), cw / 2, ch * 0.78, { font: font('display', 900, 40), color: '#7E1A10', align: 'center', maxW: cw - 60, uneven: 0.5, seed: k + 2 });
+        if (o.big) inkText(a, SHARED.address.to, 28, 56, { font: font('serifItalic', 600, 24), color: '#1E1A26', maxW: cw - 120, uneven: 0.3, seed: k });
+        else inkText(a, SHARED.address.to, cw / 2, ch * 0.5, { font: font('serifItalic', 600, 26), color: '#1E1A26', align: 'center', maxW: cw - 60, uneven: 0.3, seed: k });
+        if (o.big && cope) {
+          // the hope fills the envelope's face under its address line
+          const r = fitText(a, cope, { x: 26, y: 88, w: cw - 52, h: ch - 108 }, { id: `hopes/letterpile/${k}`, family: 'Big Shoulders Display', weight: 900, maxSize: 92, minSize: 34, upper: true, lineHeight: 1.02, padding: 0 });
+          for (const l of r.lines) inkText(a, l.text, l.x, l.y, { font: r.font, color: '#7E1A10', uneven: 0.5, seed: k + 2 });
+        } else if (cope) inkText(a, cope.toUpperCase(), cw / 2, ch * 0.78, { font: font('display', 900, 40), color: '#7E1A10', align: 'center', maxW: cw - 60, uneven: 0.5, seed: k + 2 });
         a.fillStyle = '#8E2A22';
         a.fillRect(cw - 70, 18, 46, 56);
       }
@@ -1117,6 +1127,11 @@ export class LetterPile {
     this.mesh.frustumCulled = false;
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < o.count; i++) this.mesh.setMatrixAt(i, hidden);
+    if (o.tint) this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.count * 3).fill(1), 3);
+  }
+  /** letter i's light, multiplied over its paper (needs `tint`) */
+  tint(i: number, r: number, g: number, b: number) {
+    this.mesh.instanceColor?.setXYZ(i, r, g, b);
   }
   pose(i: number, p: LetterPose) {
     if (i < 0 || i >= this.count) return;
@@ -1138,6 +1153,7 @@ export class LetterPile {
   commit() {
     this.mesh.instanceMatrix.needsUpdate = true;
     this.curl.needsUpdate = true;
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
 
