@@ -57,6 +57,7 @@ Named as the book's chapter, No. 03 is 第2章「作ったんじゃない、育�
 | grown; to grow (an AI) | 育てた; 育てる, 育つ | 演化出来的; 演化出 |
 | grown, not crafted | 作ったんじゃない、育てたんだ (short: 育てた 作らずに) | 不是造的，是演化出来的 (short: 演化出来的 不是造的) |
 | grown, not built (the short label) | 作らずに、育てた | 演化出来的 |
+| GROWN (No. 03's branch-grown hero word only: it has to fit the mask) | 育てた | 演化的 |
 | crafted, built, to build (an AI) | 作る (No. 03), 造る | 造 |
 | AI | AI | AI |
 | superintelligence; superintelligent AI | 超知能; 超知能AI | 超级智能; 超级智能AI |
@@ -121,6 +122,7 @@ Named as the book's chapter, No. 03 is 第2章「作ったんじゃない、育�
 | 02 | the ape-god; tiger-god | 猿の神; 虎の神 | 猿神; 虎神 |
 | 03 | the creature in the film (unnamed; never "shoggoth") | 得体の知れないもの | 说不清是什么的东西 |
 | 06 | a people of birds; prime number | 鳥の民; 素数 | 鸟族; 质数 |
+| 06 | Smart is how you steer, not where you steer to | 賢さは舵の取り方 | 聪明只管怎么掌舵，不管驶向何方 |
 | 05 | zero twists, one twist | ひねりゼロ, ひねり一つ | 零个转折, 一个转折 |
 | 08 | Aztec warrior; obsidian | アステカの戦士; 黒曜石 | 阿兹特克战士; 黑曜石 |
 | 08 | the Lookout; the Skeptic | 見張り; 懐疑派 | 瞭望者; 怀疑者 |
@@ -132,5 +134,6 @@ Named as the book's chapter, No. 03 is 第2章「作ったんじゃない、育�
 | 15 | the alchemy phase | 錬金術の段階 | 炼金术阶段 |
 | 15 | There is no winner but Death | 勝つのは死神だけ | 赢家只有死神 |
 | 17 | the ladder; rung | はしご; 段 (a bar to grip: 横木) | 梯子; 级 (a bar to grip: 横档) |
+| 19 | HERE … (the tapestry's captions) | ここに… | 此处… with no 他们: 双方, 众人 or no pronoun |
 
 The creature row is a new choice, since no translation has needed it yet. The book brief calls "shoggoth" an internet meme and not the book's image, and readers wouldn't know ショゴス or 修格斯. Don't caption it as what the AI "really is".

@@ -91,7 +91,7 @@ To change or add a word, edit the film's JSON by its key. The English lists chan
 - WATCHED / UNWATCHED became 有人盯 / 没人盯, from the lyric's 没人盯着.
 
 **No. 19**
-- The sampler's alphabet became the first 26 characters of 千字文 (天地玄黄…). That is what a Chinese sampler would stitch, and it fills the same two rows.
+- The sampler's alphabet became the first 24 characters of 千字文 (天地玄黄…), which end on a phrase. That is what a Chinese sampler would stitch, and it fills the same two rows.
 
 ## Numbers written into the translation
 
@@ -145,7 +145,7 @@ These are drawn at draw time but sit in fields that `NOT_WORDS` skips (`key`, `f
 Read in the code only, not seen on screen.
 
 - **No. 01:** the monumental board's fixed cells (`monoWords`, and `everyone` at cell 1 with `dies` at cell 10) leave gaps around the shorter Chinese words.
-- **No. 03:** 演化出来的 is five dense characters in the branch-grown GROWN mask, wider than the English.
+- **No. 03:** the branch-grown GROWN mask is 演化的 (`docs/progress/zh-reader.md`): 演化出来的 was five dense characters, too wide for the fixed camera.
 - **No. 18:** the card-stunt words (`standWords`) set letters around aisles using Latin splits, and they have to read at seat-grid resolution.
 - **No. 19:** stitched captions and the cross-stitch sampler in CJK at their stitch resolution.
 - **Any `split(' ')` film** (34 places, such as No. 01's storybook pages): spaces in a Chinese line mark the inked units, and may draw as gaps.
