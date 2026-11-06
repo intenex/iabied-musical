@@ -65,6 +65,8 @@ const TABLE_SIZE = 11.2;
 const TABLE_AP = 0.4;
 /** R3: the slow move down to each row arrives this long after its word, over this long (s; was 0.6: a lurch) */
 const TABLE_MOVE = { lag: 0.45, dur: 0.95 };
+/** 16:9: R3 aims this far up the page (cm) above each row, so the row under the low scroll is wholly covered, not half */
+const TABLE_UP_L = 0.9;
 /** 16:9: R3's aim across the table (cm): a hair left of centre, so each row's figure (ABOUT 30 IN 100…) is whole */
 const TABLE_X = -0.8;
 const TABLE_ELEV_P = 42;
@@ -82,6 +84,8 @@ const NOTE_SHIFT = 6.4;
  *  repeated "Ten" (T.ten2 + 0.15). r2's 0.45 s reframe was a lurch on the word (17 px a frame, 16:9); over 0.75 s it
  *  starts on "percent" and drifts down as the line repeats */
 const R5_MOVE = 0.75;
+/** "Show me how you know!": aimed this far down the page (y, cm), so her table's rows stand above the low scroll, not half under it (was 1.5) */
+const SHOW_Y = -2.0;
 /** R8 the whole rocket */
 const ALL_SIZE = 25;
 const ALL_ELEV = 17;
@@ -103,7 +107,7 @@ const ROW_P = { x: -0.9, size: 17.2, up: 3.0 };
  *  from the cap in the margin to the note's right end (at 12.5 cm the note read "…thinks it's mor"), and how far up
  *  the page they aim (cm), so the low scroll sits on the margin and the table's heading stays under the frame (it
  *  showed cut at the bottom, "N ROCKETS BLOW UP") */
-const NOTE_P = { x: 0.0, size: 20.6, up: 5.4, elev: 66 };
+const NOTE_P = { x: 0.0, size: 23.5, up: -1.0, elev: 66 };
 /** 16:9: the expert's note shots aim `up` cm up the page and hold `size` cm across, so her questions' board standing
  *  behind the note (rocket-art.ts › QB) is whole above it (sweep 7: the board's heading was cut at the frame's top) */
 const NOTE_L = { up: 0.9, size: 13.6 };
@@ -139,12 +143,12 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
     k.push(key(T.time + 0.35, 0.6, aim(book, -1, ROW_P.x, rowY(1) + TABLE_UP_P, ROW_P.size, P, { elev: TABLE_ELEV_P, ap: APERTURE * 0.8 })));
     k.push(key(T.wants + 0.3, 0.6, aim(book, -1, ROW_P.x, rowY(2) + TABLE_UP_P, ROW_P.size, P, { elev: TABLE_ELEV_P, ap: APERTURE * 0.8 })));
   } else {
-    k.push(cut(T.rockets - RCUT.word, aim(book, -1, TABLE_X, rowY(0), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
-    k.push(key(T.time + TABLE_MOVE.lag, TABLE_MOVE.dur, aim(book, -1, TABLE_X, rowY(1), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
-    k.push(key(T.wants + TABLE_MOVE.lag, TABLE_MOVE.dur, aim(book, -1, TABLE_X, rowY(2), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
+    k.push(cut(T.rockets - RCUT.word, aim(book, -1, TABLE_X, rowY(0) + TABLE_UP_L, TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
+    k.push(key(T.time + TABLE_MOVE.lag, TABLE_MOVE.dur, aim(book, -1, TABLE_X, rowY(1) + TABLE_UP_L, TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
+    k.push(key(T.wants + TABLE_MOVE.lag, TABLE_MOVE.dur, aim(book, -1, TABLE_X, rowY(2) + TABLE_UP_L, TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
   }
   // "Show me how you know!": back to see her with the table
-  k.push(cut(T.show - RCUT.word, aim(book, -1, -1.5, 1.5, P ? 18 : 23, P, { elev: 38, lift: 2, ap: APERTURE * 0.7 })));
+  k.push(cut(T.show - RCUT.word, aim(book, -1, -1.5, SHOW_Y, P ? 18 : 23, P, { elev: 38, lift: 2, ap: APERTURE * 0.7 })));
   // R4 the shrug and the pull-tab; then the reader's note; then the stamp's row
   k.push(cut(T.cant - RCUT.word, aim(book, 1, SHRUG.at[0], SHRUG.at[1], P ? SHRUG.sizeP : SHRUG.size, P, { elev: SHRUG.elev, lift: SHRUG.lift, az: -6, ap: APERTURE })));
   const noteX = P ? NOTE_P.x : RS.expertsNote.x + RS.expertsNote.w / 2 - NOTE_SHIFT;
@@ -207,6 +211,8 @@ const section: CinemaSection = {
     if (t < T.relax - RCUT.word) return { ...BOOK, ...(P ? BAND_TELL.p : BAND_TELL.l) };
     if (t < T.rockets - RCUT.word) return { ...BOOK, ...(P ? BAND_RELAX.p : BAND_RELAX.l) };
     if (t >= T.and - 0.45 && !P) return { ...BOOK, place: 0.5, x: 0.8, align: 'center', width: 0.3 };
+    // 16:9's table rows: the scroll low on the frame's foot, under the third row (it lay half over its label)
+    if (!P && t >= T.rockets - RCUT.word && t < T.show - RCUT.word) return { ...BOOK, place: 0.915 };
     return low;
   },
 };

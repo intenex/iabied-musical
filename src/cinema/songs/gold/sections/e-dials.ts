@@ -89,7 +89,7 @@ function printersDevice(c: CanvasRenderingContext2D, S: Scale, x: number, y: num
   // no flame: one thread of smoke curling up and away
   burin(c, S, Array.from({ length: 30 }, (_, i) => [x + 0.25 * Math.sin(i * 0.45) + i * 0.012, y + 0.8 + i * 0.03] as P), 0.025, { taper: 0.5 });
   const rib: P[] = [];
-  for (let i = 0; i <= 20; i++) rib.push([x - 2.9 + (i / 20) * 5.8, y - 2.15 + Math.sin((i / 20) * Math.PI) * 0.25]);
+  for (let i = 0; i <= 20; i++) rib.push([x - 2.9 + (i / 20) * 5.8, y - 2.15 + Math.sin((i / 20) * Math.PI) * 0.12]);
   const ribB = [...rib.map(([xx, yy]) => [xx, yy + 0.36] as P), ...rib.slice().reverse().map(([xx, yy]) => [xx, yy - 0.36] as P)];
   c.save();
   c.globalCompositeOperation = 'source-over';
@@ -97,7 +97,7 @@ function printersDevice(c: CanvasRenderingContext2D, S: Scale, x: number, y: num
   c.fill(pathCm(S, ribB));
   c.restore();
   outline(c, S, ribB, 0.035);
-  setType(c, S, A_INTRO.motto, { x: x - 2.5, y: y - 1.85, w: 5.0, h: 0.6 }, { id: 'gold/end/motto', caps: true, weight: 600, size: 0.26, tracking: 0.16 });
+  setType(c, S, A_INTRO.motto, { x: x - 2.5, y: y - 1.79, w: 5.0, h: 0.6 }, { id: 'gold/end/motto', caps: true, weight: 600, size: 0.26, tracking: 0.16 });
 }
 
 export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {

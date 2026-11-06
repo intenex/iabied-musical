@@ -2238,11 +2238,12 @@ function woodTextures() {
       const ring = 0.5 + 0.5 * Math.sin((v * 46 + wob) * 6.283);
       const fine = vnoise2(Math.cos(u * 6.283) * 60 + Math.sin(u * 6.283) * 20, v * 520, 5);
       const ray = Math.pow(vnoise2(Math.cos(u * 6.283) * 14, v * 140, 6), 7) * 2.2;
-      const g = 0.5 + 0.22 * Math.pow(ring, 3) + 0.18 * fine + 0.25 * ray;
+      // (sweep 8) a walnut brown with a quieter figure: under the lower candle the old red-brown crushed to red blotches on black
+      const g = 0.5 + 0.22 * Math.pow(ring, 3) + 0.18 * fine + 0.12 * ray;
       const i = (y * N + x) * 4;
       img.data[i] = Math.round(255 * Math.min(1, 0.27 * g));
-      img.data[i + 1] = Math.round(255 * Math.min(1, 0.17 * g));
-      img.data[i + 2] = Math.round(255 * Math.min(1, 0.1 * g));
+      img.data[i + 1] = Math.round(255 * Math.min(1, 0.195 * g));
+      img.data[i + 2] = Math.round(255 * Math.min(1, 0.135 * g));
       img.data[i + 3] = 255;
       const bh = Math.round(255 * (0.5 + 0.25 * ring + 0.2 * fine));
       bimg.data[i] = bimg.data[i + 1] = bimg.data[i + 2] = bh;

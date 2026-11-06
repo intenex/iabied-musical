@@ -204,6 +204,8 @@ const section: CinemaSection = {
         return { ...BLUE, place: P ? 0.88 : 0.9, x: P ? 0.5 : Math.min(0.66, Math.max(0.34, m.x / ctx.cin.W)), align: 'center' };
       }
     }
+    // (sweep 8) W1: under the book's foot (low it lay over the blueprint's scale and notes)
+    if (t >= T.those - 0.5 && t < T.those2 - CUTS.word) return { ...BOOK, place: P ? 0.925 : 0.935 };
     return { ...BOOK, place: P ? 0.86 : 'low' };
   },
 };

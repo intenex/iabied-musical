@@ -33,7 +33,7 @@ import { scrollIn } from './e-scroll.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the lyric scroll: low on the page in most shots; high while the bill and the slip fill the lower frame */
-const BAND = { low: 0.87, high: 0.165, foot: 0.925, lowP: 0.88, highP: 0.11 };
+const BAND = { low: 0.87, high: 0.165, foot: 0.925, bill: 0.925, billP: 0.9, thought: 0.95, thoughtP: 0.93, lowP: 0.88, highP: 0.11 };
 /** a sung line shows this long before its first word (s) */
 const LINE_IN = 0.45;
 /** the riffle's shutter (the leaves are fast) */
@@ -87,7 +87,12 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     // (sweep 8) 16:9's wide plate: under the book's foot, on the desk (high it was printed over THE GREAT RING's title and
     // the running head, 197-200.8)
     if (!P && t > T.lead - LINE_IN && t < T.atom - CUT.word) return { ...BOOK, place: BAND.foot };
+    // (sweep 8) the bill: the scroll under the red total, on the blank foot of the page (e-cam aims the bill high); it lay
+    // over the PROTONS slip and the plate's title
+    if (t >= F.noteEnd - CUT.bill && t < T.worthEnd + 0.4) return { ...BOOK, place: P ? BAND.billP : BAND.bill };
     if (t > T.lead - LINE_IN && t < T.worthEnd + 0.4 && !onSlip) return { ...BOOK, place: P ? BAND.highP : BAND.high };
+    // "You only thought you were": on the frame's foot, under the dial's title as the camera moves in
+    if (t >= T.thought - 0.6 && t < T.thought + 3) return { ...BOOK, place: P ? BAND.thoughtP : BAND.thought };
     return low;
   }
 }

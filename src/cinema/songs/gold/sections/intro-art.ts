@@ -295,7 +295,7 @@ export function drawTitlePage(c: CanvasRenderingContext2D, S: Scale) {
   }
   // the motto's ribbon across the medallion's foot
   const rib: P[] = [];
-  for (let i = 0; i <= 20; i++) rib.push([-2.9 + (i / 20) * 5.8, -6.55 + Math.sin((i / 20) * Math.PI) * 0.25]);
+  for (let i = 0; i <= 20; i++) rib.push([-2.9 + (i / 20) * 5.8, -6.55 + Math.sin((i / 20) * Math.PI) * 0.12]);
   const ribB = [...rib.map(([x, y]) => [x, y + 0.36] as P), ...rib.slice().reverse().map(([x, y]) => [x, y - 0.36] as P)];
   c.save();
   c.globalCompositeOperation = 'source-over';
@@ -303,7 +303,7 @@ export function drawTitlePage(c: CanvasRenderingContext2D, S: Scale) {
   c.fill(pathCm(S, ribB));
   c.restore();
   outline(c, S, ribB, 0.035);
-  setType(c, S, A_INTRO.motto, { x: -2.5, y: -6.25, w: 5.0, h: 0.6 }, { id: 'gold/intro/motto', caps: true, weight: 600, size: 0.26, tracking: 0.16 });
+  setType(c, S, A_INTRO.motto, { x: -2.5, y: -6.19, w: 5.0, h: 0.6 }, { id: 'gold/intro/motto', caps: true, weight: 600, size: 0.26, tracking: 0.16 });
   // the imprint, red and black, across the foot between the plinths; the red date's
   // figures sit clear above the frame's hairline (TP.y0 + 0.22), never on it
   const imp = SHARED.book.imprint.split(' · ');

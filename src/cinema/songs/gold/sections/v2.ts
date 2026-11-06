@@ -560,7 +560,8 @@ const section: CinemaSection = {
       default:
         // the sister's close and her rise to the note: the same high centred place as the card shots before it (her
         // line began over the card), so the scroll never moves mid-line
-        return { ...BOOK, place: P ? 0.14 : 0.16, x: 0.5, width: P ? 0.86 : 0.56 };
+        // (sweep 8) 16:9: from the cut to her, right of centre: the card and the page's head pass left of it in her rise
+        return { ...BOOK, place: P ? 0.14 : 0.16, x: P ? 0.5 : 0.74, width: P ? 0.86 : 0.48 };
     }
   },
 };

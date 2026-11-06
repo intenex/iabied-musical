@@ -285,7 +285,8 @@ const section: CinemaSection = {
     if (t < T.skillEnd) return { ...BOOK, place: P ? 0.12 : 'high' };
     // the dream: low on the left, over the empty foot of the left page (the motto and the emblem stay clear)
     if (t < T.illEnd) return { ...BOOK, place: P ? 0.88 : 'low', x: P ? 0.5 : 0.21, width: P ? undefined : 0.36 };
-    return { ...BOOK, place: P ? 0.1 : 'high' };
+    // (sweep 8) the pack: 16:9 over the page's head, not over A YELLOW SHEEN at the dial's top
+    return { ...BOOK, place: P ? 0.1 : 0.085 };
   },
 };
 export default section;

@@ -88,6 +88,8 @@ const VISION_TILT = 1.8;
 const F8_FROM = 0.1;
 /** O9 the slow move in on the dial's back and its loose thread (s) */
 const O9_MOVE = 2.2;
+/** O4: how far down (+) or up (-) the page the bill's shot aims from the bill (world cm) */
+const O4_AIM = { l: 2.1, p: -1.5 };
 
 export function shotKeys(E: EBook, P: boolean): Key[] {
   const { T, turns: U, split: S, fold: F, dials: D } = E;
@@ -123,7 +125,9 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   k.push(key(F.times.click0 - CUT.click, 0, P ? view(F.at('slipNote'), 20, P, { elev: 64, ap: AP_PLATE }) : view(mid(F.at('slip'), F.at('diagram'), 0.3), 13.5, P, { elev: 64, ap: AP_PLATE }), { cut: true, push: 0.008 }));
   // O4 "at a cost far more than it's worth": the bill, the red total
   // (held still: the reader writes the total here)
-  k.push(key(F.times.noteEnd - CUT.bill, 0, view(F.at(P ? 'bill' : 'billAll'), P ? 19 : 16.5, P, { elev: 68, ap: AP_PLATE }), { cut: true }));
+  // (sweep 8) aimed so the slip above the bill is out of the frame and the page's blank foot holds the scroll (9:16: so the
+  // plate's title is whole at the top, the scroll under the total)
+  k.push(key(F.times.noteEnd - CUT.bill, 0, view(F.at(P ? 'bill' : 'billAll').add(new THREE.Vector3(0, 0, P ? O4_AIM.p : O4_AIM.l)), P ? 19 : 16.5, P, { elev: 68, ap: AP_PLATE }), { cut: true }));
   // O5 the plate folds back into the book
   k.push(key(F.times.refold0 - CUT.word, 0, view(F.at('page'), P ? 28 : 30, P, { elev: 52, az: 10, ap: AP_PLATE }), { cut: true }));
   // O6 "You didn't fail from one mistake": low over the riffling leaves, the stamp in view
