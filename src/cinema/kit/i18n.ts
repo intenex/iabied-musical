@@ -59,6 +59,8 @@ declare global {
     __i18nLeft?: { s: string; raw: string; section: string; t: number; via: string; canvas: string }[];
     /** the probe's records */
     __i18nDump?: () => { draws: DrawRec[]; letters: { run: string; section: string; t: number; canvas: [number, number] }[]; copy: [string, string][] };
+    /** how many different strings have been drawn so far (the audit grabs a frame when it grows) */
+    __i18nDrawn?: () => number;
     /** the active language, its table's size, and any faces that failed */
     __i18nInfo?: { lang: string; song: string; strings: number; probe: boolean };
   }
@@ -214,6 +216,7 @@ export function __localize<V>(v: V, path: string): V {
 const left = new Set<string>();
 const draws = new Map<string, DrawRec>();
 const letters = new Map<string, { run: string; section: string; t: number; canvas: [number, number] }>();
+const drawnSet = new Set<string>();
 let letterRun = '';
 let letterOn: unknown = null;
 const letterAt = { section: '', t: 0, canvas: [0, 0] as [number, number] };
@@ -387,6 +390,7 @@ function patchContext(P: typeof CanvasRenderingContext2D.prototype | typeof Offs
       record(raw, 'canvas', dimsOf(c), px ? w / px : 0, px);
       return;
     }
+    if (LATIN.test(raw) || hasCJK(raw)) drawnSet.add(digitsOff(raw));
     if (translate(raw) === raw) logLeft(raw, 'canvas', `${c.canvas.width}x${c.canvas.height}`);
   };
 
@@ -431,6 +435,7 @@ export function text3dWords(raw: string, wraps: boolean): string {
     return raw;
   }
   const s = translate(raw);
+  if (LATIN.test(raw) || hasCJK(raw)) drawnSet.add(digitsOff(raw));
   if (s === raw) logLeft(raw, '3d', '3d');
   return lang.film?.solid && !wraps ? unspaced(s) : s;
 }
@@ -519,6 +524,7 @@ export async function initFilmI18n(videoId: string) {
   patchContext(CanvasRenderingContext2D.prototype);
   if (typeof OffscreenCanvasRenderingContext2D !== 'undefined') patchContext(OffscreenCanvasRenderingContext2D.prototype);
   window.__i18nLeft = [];
+  window.__i18nDrawn = () => drawnSet.size;
   window.__i18nInfo = { lang: l.id, song, strings: exact.size + patterns.length, probe };
   if (probe) {
     window.__i18nDump = () => (flushLetters(), { draws: [...draws.values()], letters: [...letters.values()], copy: [...copySeen.entries()] });

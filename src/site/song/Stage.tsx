@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { Film, Song } from '../../content/catalog.ts';
+import { langFilm } from '../../i18n/films.ts';
 import { englishSong } from '../copy/i18n.ts';
 import { SITE } from '../copy/site.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
@@ -65,8 +66,9 @@ export function Stage(p: StageProps) {
   useEffect(() => { if (shown) setFramed(true); }, [shown]);
   const playing = useClock(p.clock, (s) => s.playing);
   const film = song.film;
-  // every libretto is translated; a film draws other languages only once its clean cut is out
-  const englishFilm = !!film && p.lang !== 'en' && !p.clean;
+  // every libretto is translated; a film shows other languages once it's rendered in one, or its clean cut is out
+  const burned = langFilm(song, p.lang);
+  const englishFilm = !!film && p.lang !== 'en' && !p.clean && !burned;
   // in another language the title is translated, with the English (the film's own title) beneath it
   const enTitle = p.lang !== 'en' ? englishSong(song.id)?.title : undefined;
   const wide = [...song.title].reduce((a, c) => a + (/[\u3000-\u9fff\uff00-\uffef]/.test(c) ? 2 : 1), 0);
@@ -88,7 +90,7 @@ export function Stage(p: StageProps) {
                 score={false}
                 preload="none"
                 autoPlay={false}
-                lyrics={{ song: song.id, lang: p.lang, clean: p.clean }}
+                lyrics={{ song: song.id, lang: p.lang, clean: p.clean, burned }}
                 onState={p.clock.set}
                 onEnded={p.onEnded}
               />
