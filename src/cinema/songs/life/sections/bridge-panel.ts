@@ -462,10 +462,15 @@ function well(): StitchPlan {
   items.push(...shape('life.well.hill', chaikin(hill, 1), WL.sage, 0.1));
   items.push(knots('life.well.flower', Array.from({ length: 16 }, (_, k) => [0.91 + k * 0.032, G + 0.01 + 0.012 * Math.sin(k * 1.9) + 0.012] as P2), WL.madder, 0.0042));
   items.push(knots('life.well.flower', Array.from({ length: 14 }, (_, k) => [0.925 + k * 0.035, G + 0.008 + 0.009 * Math.cos(k * 2.3) + 0.012] as P2), WL.weld, 0.0042));
-  items.push(...place(tree({ h: 0.27, seed: 3, id: 'life.well.treeL' }), { at: [0.92, G] }).items);
-  items.push(...place(tree({ h: 0.26, seed: 7, id: 'life.well.treeR' }), { at: [1.39, G] }).items);
+  items.push(...place(tree({ h: 0.225, seed: 3, id: 'life.well.treeL' }), { at: [0.92, G] }).items);
+  items.push(...place(tree({ h: 0.22, seed: 7, id: 'life.well.treeR' }), { at: [1.39, G] }).items);
   items.push(...fig(1.07, { role: 'mom', id: 'life.well.a', pose: 'walk', phase: 0.15, seed: 21, colors: { tunic: WL.madder } }).plan.items);
   items.push(...fig(1.19, { role: 'dad', id: 'life.well.b', pose: 'walk', phase: 0.65, seed: 22 }).plan.items);
+  // the gold on a walnut band, as the film's other gold captions (on bare linen in the sun it hardly read)
+  const c9w = CAP9['life.well.cap'];
+  const bx0 = PORTRAIT ? c9w.x - c9w.w / 2 - 0.012 : 0.885, bx1 = PORTRAIT ? c9w.x + c9w.w / 2 + 0.012 : 1.415;
+  const by0 = (PORTRAIT ? P7.cap.y - 0.012 : P7.cap.y) + 0.002, by1 = P7.cap.y + P7.cap.h + 0.002;
+  items.push({ kind: 'laid', color: WL.walnut, id: 'life.well.band.fill', poly: [[bx0 - 0.018, by0], [bx1 + 0.018, by0], [bx1 + 0.004, (by0 + by1) / 2], [bx1 + 0.018, by1], [bx0 - 0.018, by1], [bx0 - 0.004, (by0 + by1) / 2]], angle: Math.PI / 2, couch: WL.walnut, spacing: 0.008 } as Stitch);
   items.push(caption('life.well.cap', SHARED.panels.life.live, P7.v.well.x0, P7.v.well.x1, 'gilt'));
   return { items };
 }

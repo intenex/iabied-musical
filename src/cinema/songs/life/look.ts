@@ -30,7 +30,7 @@ export const LIFE: LyricLook = {
     lead: { font: 'wool', theme: 'stitchRed' },
     duet: { font: 'woolUp', theme: 'stitchInk' },
     // sweep 8: the choir on a gold-lettered banderole (bandGold). Couched gold thread on the linen tape (goldwork) measured 1.5:1, words nobody could read at a glance
-    choir: { font: 'serif', theme: 'bandGold' },
+    choir: { font: 'serif', theme: 'bandGold', scale: 1.14 },
     spoken: { font: 'roman', theme: 'print' },
     whisper: { font: 'roman', theme: 'print', scale: 0.9 },
   },
