@@ -11,7 +11,7 @@ import { buildBoards, poseBoards, flipAt, type BoardSet } from './bridge-boards.
 import { buildAdvert, poseAdvert, cameraAdvert, type AdSet } from './bridge-advert.ts';
 import { smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { SHARED, BRIDGE } from '../copy.ts';
-import { HUD_TYPE, hudWrap, wrapHud, CALLOUT_MIN_K } from './hud-type.ts';
+import { HUD_TYPE, hudWrap, wrapHud, hudBacking, CALLOUT_MIN_K } from './hud-type.ts';
 
 /**
  * BRIDGE · "Different minds, same move" (147.6–165.8). Stripped down: bongos,
@@ -74,6 +74,9 @@ function slate(ctx: SectionCtx, t: number) {
   c.save();
   c.globalAlpha = hudOut(t);
   mono(c, HUD_TYPE.fine, 500);
+  // a soft card: the slate falls on the machine's yellow disc on the crane up (sweep 8: white on mustard)
+  const sw = Math.max(c.measureText(SHARED.slate).width, c.measureText(BRIDGE.chapter).width);
+  hudBacking(c, 64, 64 - HUD_TYPE.fine * 0.8, 64 + sw, 64 + HUD_TYPE.fine * HUD_TYPE.lead + HUD_TYPE.fine * 0.25);
   c.fillStyle = HUD.dim;
   c.fillText(SHARED.slate, 64, 64);
   c.fillStyle = HUD.bone;

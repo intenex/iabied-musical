@@ -33,6 +33,8 @@ export const SLOT_X = [-2.35, 0, 2.35];
 export const SLOT_X_P = [-1.25, 0, 1.25];
 /** table height and the board's scale on it */
 export const TABLE_H = 0.72;
+/** the chess computer's two racks, how far back from the table's middle (the themed board reaches back to -0.62) */
+const RACK_Z = [-0.9, -0.95];
 export const BOARD_S = 0.12;
 /** the position on every board: queen d4, bishop g7 eyeing it; the safe square */
 const POSITION = '5rk1/5pbp/6p1/8/3Q4/2N5/5PPP/5RK1';
@@ -166,10 +168,11 @@ function cabinet(seed: number) {
     return m;
   };
   // two racks of the 1990s machine behind the table, and a terminal on a stand
-  mk(0.55, 1.75, 0.5, '#121212', -0.33, 0.875, -0.55);
-  mk(0.55, 1.75, 0.5, '#151515', 0.3, 0.875, -0.6);
-  mk(0.5, 0.06, 0.45, '#2A2A2A', -0.33, 1.78, -0.55);
-  mk(0.5, 0.06, 0.45, '#2A2A2A', 0.3, 1.78, -0.6);
+  // (behind the themed board's far edge too: sweep 8, they stood on it, with its WIN A MARKET sign and its pennant inside them)
+  mk(0.55, 1.75, 0.5, '#121212', -0.33, 0.875, RACK_Z[0]);
+  mk(0.55, 1.75, 0.5, '#151515', 0.3, 0.875, RACK_Z[1]);
+  mk(0.5, 0.06, 0.45, '#2A2A2A', -0.33, 1.78, RACK_Z[0]);
+  mk(0.5, 0.06, 0.45, '#2A2A2A', 0.3, 1.78, RACK_Z[1]);
   // lamps: a grid on each rack face
   const ledMat = new THREE.MeshStandardMaterial({ color: '#330800', emissive: '#FF5A1F', emissiveIntensity: 2, roughness: 0.5 });
   const nx = 6;
@@ -178,8 +181,8 @@ function cabinet(seed: number) {
   const col = new Float32Array(nx * ny * 2 * 3);
   let k = 0;
   for (const [x0, z0] of [
-    [-0.33, -0.55 + 0.255],
-    [0.3, -0.6 + 0.255],
+    [-0.33, RACK_Z[0] + 0.255],
+    [0.3, RACK_Z[1] + 0.255],
   ])
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
@@ -473,8 +476,8 @@ export function cameraMinds(T: BridgeTimes, t: number, portrait: boolean, ft = t
   // shot 2: a hard cut to the wide on "Three" (r1 pulled back from the kid in 0.9 s: 87 px a frame), a slow push
   const wideU = ft >= w.three - WIDE_CUT_LEAD ? 1 : 0;
   const near = new THREE.Vector3(pan + 0.12 * push, 1.25 - 0.05 * push, (portrait ? 3.0 : 3.3) - 0.25 * push);
-  // (looking a little low, so the placard sits above the lyric line)
-  const nearLook = new THREE.Vector3(pan, portrait ? 1.0 : 0.86, -0.2);
+  // (looking a little low, so the placard sits above the lyric line; sweep 8: in 9:16 at 1.0 the read-along lay on its last row)
+  const nearLook = new THREE.Vector3(pan, portrait ? 0.86 : 0.86, -0.2);
   const wp = smooth(seg(t, w.three - WIDE_CUT_LEAD, T.L[2]));
   const wide = portrait ? new THREE.Vector3(0, 2.3, 7.4 - WIDE_PUSH * wp) : new THREE.Vector3(0, 1.75, 7.0 - WIDE_PUSH * wp);
   const wideLook = new THREE.Vector3(0, portrait ? 1.6 : 1.55, -0.4);
