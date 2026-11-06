@@ -120,7 +120,13 @@ const IN_LEAD = 0.18;
 /** the dive's planet shot: a slow push (fov from → to, landscape / portrait) */
 const DIVE_EARTH_FOV = { l: [34, 24], p: [56, 42] };
 /** the dive's store shot: the camera sinks from FROM to TO (offsets from the skylight: across, height, back) */
-const DIVE_TOWN = { from: new THREE.Vector3(3, 34, 26), to: new THREE.Vector3(2.4, 27, 20.5) };
+const DIVE_TOWN = { from: new THREE.Vector3(10, 41, 67), to: new THREE.Vector3(8.8, 36, 58), fromP: new THREE.Vector3(7, 60, 78), toP: new THREE.Vector3(6, 54, 70), look: new THREE.Vector3(0, -4, 5), lookP: new THREE.Vector3(0, -5, -2) };
+/** the cloud deck's opacity in the store shot (it sits around the camera's height: a few soft wisps, never a veil) */
+const TOWN_CLOUDS = 0.0;
+/** the store shot's lens: a shallow focus on the store, which makes the town a model on a table (tilt-shift) */
+const DIVE_TOWN_AP = 0.6;
+/** the store shot's grade: clear daylight (the verse's bloom and halation are for space and milked the town) */
+const TOWN_GRADE = { exposure: 0.96, bloom: 0.1, halation: 0.04, contrast: 1.14, saturation: 1.22, vignette: 0.3 };
 /** the dive's inside shot: the push starts this far behind ch1's first camera (m) and comes to rest on it */
 const DIVE_IN_BACK = 0.9;
 /** ch1's first camera (builder A, chorus.ts 'open' at its start): the dive lands exactly here */
@@ -334,9 +340,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
         // the store from the sky, its sign painted on the roof; the camera sinks slowly toward the skylight
         const k = minJerk(seg(t, white, inside));
         const sk = TOWN.skylight;
-        const pos = V3(sk.x, 0, sk.z).add(DIVE_TOWN.from.clone().lerp(DIVE_TOWN.to, k));
-        const tgt = V3(sk.x, TOWN.roofY, sk.z - 0.3);
-        return { pos, tgt, fov: fovP(ctx, 42, 60), focus: pos.distanceTo(tgt), ap: 0.0 };
+        const P2 = ctx.cin.portrait;
+        const pos = V3(sk.x, 0, sk.z).add((P2 ? DIVE_TOWN.fromP : DIVE_TOWN.from).clone().lerp(P2 ? DIVE_TOWN.toP : DIVE_TOWN.to, k));
+        const tgt = V3(sk.x, TOWN.roofY, sk.z).add(P2 ? DIVE_TOWN.lookP : DIVE_TOWN.look);
+        return { pos, tgt, fov: fovP(ctx, 42, 54), focus: pos.distanceTo(V3(0, TOWN.roofY, -4)), ap: DIVE_TOWN_AP };
       }
       // inside: the aisle's mouth; one slow push that comes to rest on ch1's first frame (ch1 starts at rest there)
       const k = minJerk(seg(t, inside, T.t1));
@@ -435,7 +442,8 @@ const section: CinemaSection = {
     W.campGroup.visible = inCamp;
     W.town.group.visible = inTown;
     if (inTown && W.ch.root.parent !== ctx.group) ctx.group.add(W.ch.root);
-    W.ch.root.visible = true;
+    // (the aisle runs on past the store's back wall: from the air only its own doors' light should show, so it waits inside)
+    W.ch.root.visible = !(inTown && sub.frameT < inside);
     cin.scene.background = new THREE.Color(inTown ? 0x9ab8de : 0x010206);
     // ---- space
     if (inSpace) {
@@ -510,7 +518,7 @@ const section: CinemaSection = {
     // ---- the town and the aisle
     if (inTown) {
       const out = sub.frameT < inside;
-      W.town.update(t, { clouds: out ? 1 : 0, sun: out ? 1 : 0.15, outside: out });
+      W.town.update(t, { clouds: out ? TOWN_CLOUDS : 0, sun: out ? 1 : 0.15, outside: out });
       // ch1's set exactly as it looks before "Ice" (builder A's poseOpening also sets ch1's grade)
       poseOpening(W.ch, cin, t);
     }
@@ -543,7 +551,7 @@ const section: CinemaSection = {
       G.halation = 0.05;
       G.contrast = 1.14;
     }
-    if (s === 'I' && sub.frameT >= T.supermarket - CUT_LEAD && sub.frameT < T.look - IN_LEAD) G.exposure = 1.0;
+    if (s === 'I' && sub.frameT >= T.supermarket - CUT_LEAD && sub.frameT < T.look - IN_LEAD) Object.assign(G, TOWN_GRADE);
     if (s === 'D' && t > T.neat) G.bloom = GRADE.bloom + 0.08 * Math.exp(-(t - T.neat) / 0.3);
   },
 
@@ -613,7 +621,8 @@ const section: CinemaSection = {
     const s = T ? shotAt(t) : 'A';
     // verse voice (Fraunces italic), low; the scope shot keeps it under the iris
     if (s === 'C' || s === 'F') return { theme: 'night', place: P ? 0.88 : 0.9, scale: P ? 0.95 : 0.95 };
-    if (s === 'I' && T && t > T.supermarket - CUT_LEAD && t < T.look - IN_LEAD) return { theme: 'paper', place: P ? 0.86 : 'low' };
+    // (over the lot's dark asphalt and the cars: white words, not the paper's dark ink)
+    if (s === 'I' && T && t > T.supermarket - CUT_LEAD && t < T.look - IN_LEAD) return { theme: 'night', place: P ? 0.86 : 'low' };
     return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1 };
   },
 };

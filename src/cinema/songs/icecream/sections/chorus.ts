@@ -498,10 +498,11 @@ const section: CinemaSection = {
       };
       flight(W.jet, doorZ(MISS_DOORS[0]) + MISS_AT.jet[0], MISS_AT.jet[1], T.saw + HIT_AFTER, 1);
       flight(W.fat, doorZ(MISS_DOORS[1]) + MISS_AT.fat[0], MISS_AT.fat[1], T.coming + HIT_AFTER, 2);
-      // the trailing bubbles stream back the way each guess came (down-left: from the thinker)
+      // the trailing bubbles stream back the way each guess came, from the thinker: the upper one's up and away from the lower
+      // one (down-left, they ran across the lower bubble)
       for (const b of [W.jet, W.fat]) {
         const at = b.group.position.clone();
-        b.setTrail(at.clone().add(V3(-0.5, -0.32, 0.25)), at);
+        b.setTrail(at.clone().add(b === W.jet ? V3(-0.5, 0.26, 0.25) : V3(-0.5, -0.32, 0.25)), at);
       }
       W.jetRim.mat.uniforms.uT.value = t;
       W.fatRim.mat.uniforms.uT.value = t + 1.7;
