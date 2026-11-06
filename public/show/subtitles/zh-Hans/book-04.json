@@ -4,7 +4,7 @@
   "lines": [
     { "i": 0, "who": "FELIX", "en": "So it's grown. But it doesn't want anything. A calculator doesn't want to calculate.",
       "cards": [
-      { "text": "好，就算是长出来的" },
+      { "text": "好，就算是演化出来的" },
       { "from": "But", "text": "可它什么也不想要" },
       { "from": "A calculator", "text": "计算器又不想算数" }
     ] },

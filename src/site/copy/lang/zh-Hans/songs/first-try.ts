@@ -42,8 +42,8 @@ export default {
     },
     // "AI is grown, not built. Nobody knows a single bolt!"
     "grown, not built": {
-      gloss: "那些探测器的工程师懂得每一个零件，探测器照样失败了。今天的AI却不是一个零件一个零件组装起来的，而是“长出来的”：自动调整几十亿个数字，直到整个系统表现良好；至于这些数字是怎么让它运转起来的，没有人懂。",
-      book: "第10章，“是造的，不是长出来的”／第2章，AI的配方",
+      gloss: "那些探测器的工程师懂得每一个零件，探测器照样失败了。今天的AI却不是一个零件一个零件组装起来的，而是“演化出来的”：自动调整几十亿个数字，直到整个系统表现良好；至于这些数字是怎么让它运转起来的，没有人懂。",
+      book: "第10章，“是造的，不是演化出来的”／第2章，AI的配方",
     },
     // "Hacker types a name two-eighty letters long, they planned two-fifty-six"
     "two-eighty letters long": {

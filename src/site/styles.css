@@ -54,6 +54,17 @@ html:has(.k-menu, .sp-sheet-wrap, .hm-player, .sp-frame.is-fs) { overflow: hidde
 .film-failed strong { font: 400 clamp(20px, 2.4vw, 28px)/1.2 var(--serif); }
 .film-failed p { margin: 0 0 6px; color: var(--k-dim, rgba(236, 230, 216, 0.66)); }
 
+/* ---------------- a film waiting for data (Player.tsx FilmPlayer) */
+.film-buffering { position: absolute; left: 50%; top: 50%; z-index: 3; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; pointer-events: none;
+  border: 2px solid rgba(236, 230, 216, 0.18); border-top-color: var(--k-amber, #ffb35c); animation: film-spin .9s linear infinite; }
+@keyframes film-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .film-buffering { animation-duration: 2.4s; } }
+
+/* ---------------- a device that's dropping frames (stream.ts playbackLoad): nothing costly over a playing film */
+html[data-playback-load] :is(.show, .sp-stage) * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-playback-load] .show .w.now { filter: none; }
+html[data-playback-load] .subs-line { animation: none; }
+
 /* ---------------- the read-along's language (LangSwitch.tsx) */
 .langs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--hair-2); border-radius: 999px; flex: none; }
 .langs button { font: 500 11px/1 var(--sans); letter-spacing: .02em; color: var(--night-dim); padding: 8px 10px; border-radius: 999px; transition: color .2s, background .2s; }

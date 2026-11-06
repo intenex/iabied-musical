@@ -21,7 +21,7 @@ const check = (name: string, ok: boolean, detail = '') => {
 // the active slot's media, as plain JS (tsx would wrap a named function in a helper the page lacks)
 const ACTIVE = `document.querySelector('.show-slot.on video, .show-slot.on audio')`;
 const state = async () =>
-  (await page.evaluate(`(() => { const m = ${ACTIVE}; return { src: m ? (m.currentSrc || '').split('/').slice(-4, -2).join('/') : '', t: m ? m.currentTime : -1, d: m ? m.duration : 0, playing: m ? !m.paused : false, videos: document.querySelectorAll('video').length, title: document.querySelector('.sc-t')?.textContent || '' }; })()`)) as { src: string; t: number; d: number; playing: boolean; videos: number; title: string };
+  (await page.evaluate(`(() => { const m = ${ACTIVE}; return { src: m ? (m.dataset.stream || m.currentSrc || '').split('/').slice(-4, -2).join('/') : '', t: m ? m.currentTime : -1, d: m ? m.duration : 0, playing: m ? !m.paused : false, videos: document.querySelectorAll('video').length, title: document.querySelector('.sc-t')?.textContent || '' }; })()`)) as { src: string; t: number; d: number; playing: boolean; videos: number; title: string };
 const until = async (name: string, f: string, ms = 30000) => {
   try {
     await page.waitForFunction(f, null, { timeout: ms, polling: 100 });
@@ -31,7 +31,7 @@ const until = async (name: string, f: string, ms = 30000) => {
     return false;
   }
 };
-const playingSrc = (part: string) => `(() => { const m = ${ACTIVE}; return m && !m.paused && (m.currentSrc || '').includes('${part}') && m.currentTime > 0.3; })()`;
+const playingSrc = (part: string) => `(() => { const m = ${ACTIVE}; return m && !m.paused && (m.dataset.stream || m.currentSrc || '').includes('${part}') && m.currentTime > 0.3; })()`;
 
 await page.goto(`${base}/show/book-01`);
 if (await until('book-01 plays', playingSrc('book-01'), 60000)) check('book-01 plays', true, JSON.stringify(await state()));

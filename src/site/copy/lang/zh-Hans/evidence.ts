@@ -148,7 +148,7 @@ export default {
   CHAPTERS: {
     Introduction: "引言",
     "Ch. 1 · Humanity’s Special Power": "第1章《人类的特殊力量》",
-    "Ch. 2 · Grown, Not Crafted": "第2章《不是造的，是长出来的》",
+    "Ch. 2 · Grown, Not Crafted": "第2章《不是造的，是演化出来的》",
     "Ch. 3 · Learning to Want": "第3章《学会想要》",
     "Ch. 4 · You Don’t Get What You Train For": "第4章《训练什么，就得不到什么》",
     "Ch. 5 · Its Favorite Things": "第5章《它的心头好》",

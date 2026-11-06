@@ -54,7 +54,7 @@ Chrome's sound gap was already small (16–38 ms), because the next item was mou
 ## Memory
 
 - At the cut, the outgoing slot's element goes back to the pool. Its hls.js player is destroyed (its MSE buffers freed), and its `src` is removed and `load()`ed.
-- hls.js keeps 20 s ahead and at most 30 s behind.
+- hls.js keeps 20 s ahead and at most 30 s behind. (2026-11-06: since `site-player`, 120 s ahead and 90 s behind on a desktop, less on phones, in `src/site/stream.ts`; the next item also starts as soon as the current stream is all in, on a device with room. `docs/progress/site-player.md`.)
 - At most two films hold buffers at once: the one on stage and the next one. During a side question, a third is parked.
 - The pool starts with four elements and makes more only if all four are busy, which the Show never needs.
 

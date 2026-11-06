@@ -5,7 +5,7 @@
 import type { SongNoteTr } from '../../../../../i18n/notes.ts';
 
 export default {
-  idea: "AI不是造的，是长出来的。配方我们懂，成品我们不懂。",
+  idea: "AI不是造的，是演化出来的。配方我们懂，成品我们不懂。",
   why: "AI的想法不是工程师写出来的。一个程序把几万亿个数字反复微调，直到机器开口说话；而这些数字究竟是怎么让它说话的，没有人懂。所以想知道一个AI会做什么，唯一的办法就是让它跑起来，在旁边看着。表面上的友善，几乎说明不了底下藏着什么。",
   analogy: [
     { inSong: "一位母亲拿到一沓打印纸，上面是她宝宝的DNA：整整三十亿个字母", inAI: "AI的那些数字，也就是它的“权重”：每一个都摆在明面上" },
@@ -62,7 +62,7 @@ export default {
     },
     // "Nobody wrote a single line."
     "Nobody wrote a single line": {
-      gloss: "人写的是训练程序。AI的行为，没有人写过：它说出的每一句话，包括那些威胁，都是从长出来的数字里冒出来的。",
+      gloss: "人写的是训练程序。AI的行为，没有人写过：它说出的每一句话，包括那些威胁，都是从演化出来的数字里冒出来的。",
       book: "第2章，Sydney",
     },
     // "It gathers its thoughts on the period"

@@ -31,7 +31,7 @@
     { "i": 7, "who": "JUNE", "en": "Training only grades what it can see. What you actually end up wanting comes out sideways.",
       "cards": [
       { "text": "训练只能给看得见的东西打分" },
-      { "from": "What you", "text": "你最后真正想要的，\n会长歪" }
+      { "from": "What you", "text": "你最后真正想要的，\n会跑偏" }
     ] },
     { "i": 8, "who": "FELIX", "en": "Evolution was blind. We watch every step.",
       "cards": [

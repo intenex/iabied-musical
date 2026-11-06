@@ -36,7 +36,7 @@ const INSTR = `(() => {
   window.__seam = S;
   const id = (el) => { if (!S.ids.has(el)) { S.ids.set(el, ++S.n); } return S.ids.get(el); };
   S.id = id;
-  const short = (m) => (m.currentSrc || m.src || '').replace(/^blob:.*/, 'blob').split('/').slice(-4).join('/');
+  const short = (m) => (m.dataset.stream || m.currentSrc || m.src || '').replace(/^blob:.*/, 'blob').split('/').slice(-4).join('/');
   for (const ty of ['play','playing','pause','ended','waiting','seeking','seeked','loadedmetadata','loadeddata','canplay','canplaythrough','stalled','emptied','error'])
     document.addEventListener(ty, (e) => {
       const m = e.target;

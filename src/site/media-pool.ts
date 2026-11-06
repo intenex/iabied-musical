@@ -27,6 +27,8 @@ export class MediaPool {
     v.playsInline = true;
     v.setAttribute('playsinline', '');
     v.setAttribute('webkit-playsinline', '');
+    // AirPlay and remote playback stay open (Safari's own HLS player); no element here sets disableRemotePlayback
+    v.setAttribute('x-webkit-airplay', 'allow');
     v.preload = 'auto';
     this.all.push(v);
     return v;
@@ -43,6 +45,7 @@ export class MediaPool {
       v.load();
     }
     v.removeAttribute('poster');
+    delete v.dataset.stream;
     v.remove();
     if (!this.idle.includes(v)) this.idle.push(v);
   }

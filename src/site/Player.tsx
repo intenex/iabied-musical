@@ -7,6 +7,7 @@ import { LIVE_ENGLISH } from '../i18n/films.ts';
 import { FILM_ERROR } from './copy/site.ts';
 import { LyricOverlay } from './LyricOverlay.tsx';
 import type { MediaPool } from './media-pool.ts';
+import { networkDown, playsHlsNatively, startHls, waitForNetwork, watchPlayback, type HlsPlayer } from './stream.ts';
 
 export interface PlayerHandle {
   play(): void;
@@ -28,27 +29,54 @@ export interface PlayerState {
 }
 
 /**
- * Seek a film's <video>. Safari's own HLS player takes a seek made before the first frame has loaded
- * (readyState 1) and never finishes it: the film plays on while currentTime stays at the target, so the
- * scrub bar, the clock and the subtitles freeze (iPhone, after Resume or the switch to the portrait cut).
- * So a seek waits for the first frame (the latest one wins), and a seek to where the film already is does nothing.
+ * Seek a film's <video>. Safari's own HLS player takes a seek made before a source's first frame has loaded
+ * (readyState 1) and never finishes it: the film plays on while currentTime stays at the target, so the scrub bar, the
+ * clock and the subtitles freeze (iPhone, after Resume or the switch to the portrait cut). So until a source's first
+ * frame is in, a seek waits for it (the latest one wins); after that, every seek goes straight to the element, even one
+ * made while readyState is low because the last seek is still fetching its place.
+ *
+ * That "first frame" has to be remembered per element and source (`framed`): `loadeddata` fires once per source, so a
+ * seek that waited for it because a seek to an unbuffered place had dropped readyState waited for ever. The second
+ * move of a scrubber drag was then lost, and filmTime() reported its target for the rest of the film while the film
+ * played on from the first (the words on screen stuck on one line; docs/progress/site-player.md).
  */
 const pendingSeek = new WeakMap<HTMLVideoElement, number>();
+/** elements whose present source has shown its first frame */
+const framed = new WeakSet<HTMLVideoElement>();
+const watched = new WeakSet<HTMLVideoElement>();
+const landPending = (v: HTMLVideoElement) => {
+  const p = pendingSeek.get(v);
+  if (p == null) return;
+  pendingSeek.delete(v);
+  if (Math.abs(v.currentTime - p) > 0.05) v.currentTime = p;
+};
+const hasFrame = (v: HTMLVideoElement) => {
+  if (v.readyState >= 2) framed.add(v);
+  return framed.has(v);
+};
+/** start following an element's first frame (before its source is set, so no `loadeddata` goes unseen) */
+function watchFilm(v: HTMLVideoElement) {
+  if (watched.has(v)) return;
+  watched.add(v);
+  // any sign of a frame lands a waiting seek (`loadeddata` is the one that counts; the others are the safety net)
+  const seen = () => {
+    if (hasFrame(v)) landPending(v);
+  };
+  for (const ev of ['loadeddata', 'canplay', 'playing', 'seeked', 'timeupdate']) v.addEventListener(ev, seen);
+  // a new source (or none): its first frame is still to come, and a seek meant for the last one is void
+  v.addEventListener('emptied', () => {
+    framed.delete(v);
+    pendingSeek.delete(v);
+  });
+}
 export function seekFilm(v: HTMLVideoElement, t: number) {
+  watchFilm(v);
   const d = v.duration;
   const to = Math.max(0, Number.isFinite(d) && d > 0 ? Math.min(d - 0.05, t) : t);
-  if (v.readyState >= 2) {
+  if (hasFrame(v)) {
     pendingSeek.delete(v);
     if (Math.abs(v.currentTime - to) > 0.05) v.currentTime = to;
     return;
-  }
-  if (!pendingSeek.has(v)) {
-    const land = () => {
-      const p = pendingSeek.get(v);
-      pendingSeek.delete(v);
-      if (p != null && Math.abs(v.currentTime - p) > 0.05) v.currentTime = p;
-    };
-    v.addEventListener('loadeddata', land, { once: true });
   }
   pendingSeek.set(v, to);
 }
@@ -58,14 +86,14 @@ const complete = new WeakSet<HTMLVideoElement>();
 /** has an hls.js stream buffered its last fragment? (then the <video>'s duration is where it really ends) */
 export const streamComplete = (v: HTMLVideoElement) => complete.has(v);
 
-/** where a film is, counting a seek still waiting for its first frame */
-export const filmTime = (v: HTMLVideoElement) => pendingSeek.get(v) ?? v.currentTime;
+/** where a film is, counting a seek still waiting for its first frame (it lands here if nothing else landed it) */
+export const filmTime = (v: HTMLVideoElement) => {
+  if (pendingSeek.has(v) && hasFrame(v)) landPending(v);
+  return pendingSeek.get(v) ?? v.currentTime;
+};
 
-/**
- * The last stream's measured bandwidth (bits/s), so the next film starts at the quality the link already carries
- * instead of testing it again from 480p (the Show's hand-offs went soft for a few seconds on every film).
- */
-let lastBandwidth = 0;
+/** how long a stall lasts before the spinner comes up (ms): a quick refill or seek shows nothing */
+const BUFFERING_AFTER_MS = 900;
 
 /** the registry of the films' code (src/videos), loaded only when a player needs a score: most never do */
 const videos = () => import('../videos/index.ts').then((m) => m.VIDEOS);
@@ -214,25 +242,31 @@ export const FilmPlayer = forwardRef<
     const host = useRef<HTMLDivElement>(null);
     // preload 'none': hls.js waits for the first play or seek (Safari's own HLS honours preload="none")
     const wantLoad = useRef(preload !== 'none');
-    const hlsRef = useRef<{ startLoad(at?: number): void } | null>(null);
-    const startLoad = () => {
+    const hlsRef = useRef<HlsPlayer | null>(null);
+    const startLoad = (at?: number) => {
       if (wantLoad.current) return;
       wantLoad.current = true;
-      hlsRef.current?.startLoad();
+      hlsRef.current?.startLoad(at);
     };
     const box = useRef<HTMLDivElement>(null);
     // the frame's shape, measured before any stream is attached (null until then): a phone held upright used to
     // start the 16:9 cut and switch a frame later, and the replaced element kept downloading it (about 3 MB a film)
     const [portrait, setPortrait] = useState<boolean | null>(null);
     const [err, setErr] = useState<string | null>(null);
+    /** the film wants to play and is waiting for data (a quiet spinner: a stall must never look like a freeze) */
+    const [buffering, setBuffering] = useState(false);
     const [useFallback, setUseFallback] = useState(false);
     const [cleanFailed, setCleanFailed] = useState(false);
     /** where to pick up when the <video> is replaced (a new cut, the fallback, Try again) */
     const resume = useRef<{ t: number; playing: boolean } | null>(null);
     // Try again after a failure: the stream again, from where the film was (a new attempt remounts the <video>)
     const [attempt, setAttempt] = useState(0);
+    /** hls.js gave up on this element: the browser's own player, if it has one, gets the next attempt */
+    const triedNative = useRef(false);
+    const nativeRetries = useRef(0);
     const retry = () => {
       resume.current = { t: st.current.t, playing: true };
+      triedNative.current = false;
       setErr(null);
       setUseFallback(false);
       setCleanFailed(false);
@@ -264,7 +298,8 @@ export const FilmPlayer = forwardRef<
       },
       seek: (t: number) => {
         const v = vid.current;
-        startLoad();
+        // (the stream's first fetch goes straight to the place, not to the film's start)
+        startLoad(t);
         if (v) seekFilm(v, t);
         st.current.t = t;
       },
@@ -314,13 +349,26 @@ export const FilmPlayer = forwardRef<
       const v = vid.current;
       // no source until the frame's shape is known (the layout effect above measures it before the first paint)
       if (!v || !src) return;
+      watchFilm(v);
       let raf = 0;
+      let waitingSince = 0;
+      let waitingShown = false;
       const tick = () => {
         raf = requestAnimationFrame(tick);
         st.current.t = filmTime(v);
         st.current.playing = !v.paused;
         if (Number.isFinite(v.duration) && v.duration > 0) st.current.duration = v.duration;
         cbs.current.onState?.({ ...st.current });
+        // (before the first frame the page has its own waiting state)
+        const now = performance.now();
+        const wait = !v.paused && !v.ended && (v.seeking || v.readyState < 3) && hasFrame(v);
+        if (wait && !waitingSince) waitingSince = now;
+        if (!wait) waitingSince = 0;
+        const show = wait && now - waitingSince > BUFFERING_AFTER_MS;
+        if (show !== waitingShown) {
+          waitingShown = show;
+          setBuffering(show);
+        }
       };
       const meta = () => {
         st.current.ready = true;
@@ -332,65 +380,99 @@ export const FilmPlayer = forwardRef<
         } else if (autoPlay) v.play().catch(() => {});
       };
       const end = () => cbs.current.onEnded?.();
+      /** the same stream again from where the film was (a new attempt remounts or re-sources the <video>) */
+      const again = () => {
+        resume.current = { t: st.current.t, playing: st.current.playing };
+        setAttempt((a) => a + 1);
+      };
       const fail = () => {
-        if (live) {
-          // the clean cut is unavailable: the film with its English lyrics
-          resume.current = { t: st.current.t, playing: st.current.playing };
-          setCleanFailed(true);
-        } else if (!useFallback && film.fallback) {
-          resume.current = { t: st.current.t, playing: st.current.playing };
-          setUseFallback(true);
-        } else setErr('unavailable');
+        if (dead) return;
+        // the network itself is out: nothing has failed. Wait for it and carry on (hls.js rarely gets this far: it keeps retrying)
+        void networkDown().then((down) => {
+          if (dead) return;
+          if (down) {
+            cancelWait?.();
+            cancelWait = waitForNetwork(again);
+            return;
+          }
+          if (usedHlsJs && !triedNative.current && v.canPlayType('application/vnd.apple.mpegurl')) {
+            // hls.js can't play it here: the browser's own player gets a turn before the fallbacks
+            triedNative.current = true;
+            again();
+          } else if (live) {
+            // the clean cut is unavailable: the film with its English lyrics
+            resume.current = { t: st.current.t, playing: st.current.playing };
+            triedNative.current = false;
+            setCleanFailed(true);
+          } else if (!useFallback && film.fallback) {
+            resume.current = { t: st.current.t, playing: st.current.playing };
+            triedNative.current = false;
+            setUseFallback(true);
+          } else setErr('unavailable');
+        });
+      };
+      // an error on the element itself. hls.js sees these too and restarts its decoder (its fatal errors reach `fail`);
+      // the browser's own player gets the stream again from the same place a few times once it has played
+      const onError = () => {
+        if (hlsRef.current) return;
+        if (src.endsWith('.m3u8') && st.current.ready && nativeRetries.current < 4) {
+          nativeRetries.current++;
+          window.setTimeout(() => !dead && again(), 800 * nativeRetries.current);
+          return;
+        }
+        fail();
+      };
+      const playingOk = () => {
+        nativeRetries.current = 0;
       };
       v.addEventListener('loadedmetadata', meta);
       v.addEventListener('ended', end);
-      v.addEventListener('error', fail);
-      // HLS: Safari plays it natively, everything else through hls.js (adaptive 480p-1080p)
-      let hls: { destroy(): void } | null = null;
+      v.addEventListener('error', onError);
+      v.addEventListener('playing', playingOk);
+      // HLS: hls.js wherever Media Source Extensions exist (adaptive 360p-1080p, a large buffer, recovery), the browser's
+      // own player on Apple's browsers (AirPlay) and where there's nothing else (src/site/stream.ts)
       let dead = false;
+      let cancelWait: (() => void) | null = null;
+      let usedHlsJs = false;
+      // AirPlay and remote playback stay open on the element (set before its source; Safari reads it at load)
+      v.setAttribute('x-webkit-airplay', 'allow');
+      // what it's playing, for the checks in tools/site (hls.js's source is an opaque blob:)
+      v.dataset.stream = src;
       if (pooled) {
         v.preload = wantLoad.current ? 'auto' : 'none';
         if (poster) v.poster = poster;
       }
-      if (src.endsWith('.m3u8') && !v.canPlayType('application/vnd.apple.mpegurl')) {
+      if (src.endsWith('.m3u8') && !triedNative.current && !playsHlsNatively(v)) {
+        usedHlsJs = true;
         import('hls.js').then(({ default: Hls }) => {
           if (dead) return;
           if (!Hls.isSupported()) return fail();
-          // start at the quality the last film's link measured (no 480p test fragment); keep at most 30 s behind
-          // the play head (two films' buffers at once on a phone)
-          const h = new Hls({
-            capLevelToPlayerSize: true,
-            maxBufferLength: 20,
-            backBufferLength: 30,
+          hlsRef.current = startHls(Hls, v, src, {
             autoStartLoad: wantLoad.current,
-            ...(lastBandwidth > 0 ? { abrEwmaDefaultEstimate: lastBandwidth, testBandwidth: false } : {}),
+            // a new cut, a retry or the language switch: fetch from the film's place, not from its start
+            startPosition: resume.current?.t,
+            onComplete: () => complete.add(v),
+            giveUp: fail,
           });
-          h.on(Hls.Events.BUFFER_EOS, () => complete.add(v));
-          h.on(Hls.Events.FRAG_LOADED, () => {
-            if (h.bandwidthEstimate > 0 && Number.isFinite(h.bandwidthEstimate)) lastBandwidth = h.bandwidthEstimate;
-          });
-          h.on(Hls.Events.ERROR, (_e, data) => {
-            if (data.fatal) fail();
-          });
-          h.loadSource(src);
-          h.attachMedia(v);
-          hls = h;
-          hlsRef.current = h;
           // the stream player couldn't be fetched (offline, or a deploy replaced it): the MP4 fallback needs none
-        }).catch(() => { if (!dead) fail(); });
+        }).catch(fail);
       } else {
         v.src = src;
       }
+      const stopWatch = watchPlayback(v, { hls: () => hlsRef.current, reload: again });
       tick();
       return () => {
         dead = true;
+        stopWatch();
+        cancelWait?.();
         complete.delete(v);
+        hlsRef.current?.destroy();
         hlsRef.current = null;
-        hls?.destroy();
         cancelAnimationFrame(raf);
         v.removeEventListener('loadedmetadata', meta);
         v.removeEventListener('ended', end);
-        v.removeEventListener('error', fail);
+        v.removeEventListener('error', onError);
+        v.removeEventListener('playing', playingOk);
         // this element is being replaced (another cut, the fallback, a retry) or unmounted: a native stream or MP4
         // keeps downloading after it leaves the page unless its source is cleared (hls.js clears its own)
         if (v.hasAttribute('src')) {
@@ -432,6 +514,7 @@ export const FilmPlayer = forwardRef<
             style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
           />
         )}
+        {buffering && !err && <span className="film-buffering" aria-hidden="true" />}
         {(live || over) && src && (
           <LyricOverlay video={vid} song={lyrics!.song} lang={live ? lyrics!.lang : 'en'} portrait={!!portrait && !!set.portrait} srcKey={src} />
         )}
