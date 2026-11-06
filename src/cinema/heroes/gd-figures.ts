@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import type { LyricLook } from '../kit/lyrics.ts';
 import { clamp01, seg } from '../kit/anim.ts';
-import { minJerk, springStep, wobble } from '../kit/motion.ts';
+import { minJerk, wobble } from '../kit/motion.ts';
 import { GD_PAPER_GLSL } from './gd-book.ts';
 import { buildRole, ROLES, type Role, type RoleArt, type PartName } from './gd-figures-costume.ts';
 import type { PartBuild, Pt } from './gd-figures-art.ts';
@@ -158,7 +158,13 @@ export const TALK = {
 
 /** the joints that follow the upper arm a beat later in every pose change (s), with a little overshoot as they land;
  *  zeta: the damping of a 'spring' pose (lower flops more on its pins; 0.58 overshoots about a tenth) */
-const FOLLOW = { elbow: 0.055, head: 0.075, baby: 0.11, over: 0.22, zeta: 0.58 };
+const FOLLOW = { elbow: 0.055, head: 0.075, baby: 0.11, over: 0.22 };
+/**
+ * a 'spring' pose (a quick, accented gesture): its span is the pose's dur x `k`, held between `min` and `max` s, and starts
+ * `lead` of the span before its key time, so the arm is mid-swing as the word lands; `over`: the leading joints' overshoot
+ * as they land (the followers use FOLLOW.over). Faster or slower gestures: `k`, `min`
+ */
+const GESTURE_EASE = { k: 1.3, min: 0.36, max: 0.72, lead: 0.3, over: 0.1 };
 /** FigOpts.press (a figure lying flat under a flap): its stack opens back out over this much of the rise (0..1 raised) */
 const PRESS_OPEN = 0.25;
 
@@ -771,10 +777,20 @@ export class GdFigure {
         if (to === undefined) continue;
         const lag = key === 'elbowN' || key === 'elbowF' ? FOLLOW.elbow : key === 'head' ? FOLLOW.head : key === 'baby' ? FOLLOW.baby : 0;
         let u: number;
-        if (k.ease === 'spring') u = springStep(t, k.t0 + lag, 1.6 / dur, FOLLOW.zeta);
-        else {
+        if (k.ease === 'spring') {
+          // (sweep 8) a quick gesture, not a snap: a bell-shaped speed over GESTURE_EASE's span, its middle on t0 + a
+          // little, a hair of overshoot as it lands. A damped spring here crossed the whole arc in about 3 frames, a
+          // one-frame jerk with a kink where it started (the engineer's wave, 152.0; every point and fist in the film)
+          const D = Math.min(GESTURE_EASE.max, Math.max(GESTURE_EASE.min, dur * GESTURE_EASE.k));
+          const s0 = k.t0 + lag - D * GESTURE_EASE.lead;
+          const v = seg(t, s0, s0 + D);
+          const b = Math.sin(Math.PI * v);
+          u = minJerk(v) + (lag > 0 ? FOLLOW.over : GESTURE_EASE.over) * b * b * v * v;
+        } else {
           const v = seg(t, k.t0 + lag, k.t0 + lag + dur * (lag > 0 ? 1.15 : 1));
-          u = minJerk(v) + (lag > 0 ? FOLLOW.over * Math.sin(Math.PI * v) * v * v : 0);
+          const b = Math.sin(Math.PI * v);
+          // (sweep 8) sin^2: the overshoot's term has no speed at the end, so the joint comes to rest with no kink
+          u = minJerk(v) + (lag > 0 ? FOLLOW.over * b * b * v * v : 0);
         }
         // ease from the value that held at k.t0 (cur, which already blends earlier keys at t: close enough when keys
         // don't overlap; overlapping keys blend smoothly)

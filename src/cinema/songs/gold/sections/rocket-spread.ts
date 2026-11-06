@@ -372,7 +372,7 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   grainT.wrapS = grainT.wrapT = THREE.RepeatWrapping;
   const wood = new THREE.MeshStandardMaterial({ map: grainT, roughness: 0.5, metalness: 0 });
   const face = new THREE.MeshStandardMaterial({ color: 0x7a1a0e, roughness: 0.7 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xb08a42, roughness: 0.32, metalness: 0.9 });
+  const stampBrass = new THREE.MeshStandardMaterial({ color: 0xb08a42, roughness: 0.32, metalness: 0.9 });
   const block = new THREE.Mesh(new THREE.BoxGeometry(ST.w, ST.d, ST.h), wood);
   block.position.z = ST.h / 2 + 0.25;
   const pad = new THREE.Mesh(new THREE.BoxGeometry(ST.w - 0.3, ST.d - 0.3, 0.25), face);
@@ -380,10 +380,10 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   const knob = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.75, 0], [0.55, 0.4], [0.42, 1.4], [0.6, 2.2], [0.75, 2.8], [0.6, 3.25], [0, 3.4]].map(([r, y]) => new THREE.Vector2(r, y)), 40), wood);
   knob.rotation.x = Math.PI / 2;
   knob.position.z = ST.h + 0.25;
-  const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.9, 0.34, 40), brass);
+  const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.9, 0.34, 40), stampBrass);
   ferrule.rotation.x = Math.PI / 2;
   ferrule.position.z = ST.h + 0.25 + 0.17;
-  const band = new THREE.Mesh(new THREE.BoxGeometry(ST.w + 0.06, ST.d + 0.06, 0.16), brass);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(ST.w + 0.06, ST.d + 0.06, 0.16), stampBrass);
   band.position.z = 0.25 + 0.08;
   stamp.add(block, pad, knob, ferrule, band);
   stamp.rotation.z = -0.045;
