@@ -1,3 +1,4 @@
+import './people-gen.ts';
 import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import { House, HOUSE, type HouseState } from '../../../heroes/al-house.ts';
@@ -220,7 +221,7 @@ export const BOW = { lean: 0.62, down: 0.55, hold: 0.5 };
 /** (turn: how long his turn toward the step back takes, s, starting turnLead before his first step; he straightens
  *  over the next `turn`; toHouse: how far his
  *  walk is turned toward the house, rad, so the camera keeps a three-quarter view) */
-export const EXIT = { tip: 0.55, walkAfter: 0.55, speed: 1.15, back: 0.1, backOver: 0.5, turn: 0.4, turnLead: 0.3, toHouse: 0.2 };
+export const EXIT = { tip: 0.55, walkAfter: 0.55, speed: 1.15, steps: 1.8, setOff: 0.4, back: 0.1, backOver: 0.5, turn: 0.4, turnLead: 0.3, toHouse: 0.2 };
 /** the exit path at s metres walked: the offset from where he stood */
 export function exitPath(s: number) {
   const u = Math.min(1, Math.max(0, s / EXIT.backOver));
@@ -467,7 +468,8 @@ async function build(ctx: SectionCtx): Promise<EStage> {
     out.copy(home);
     const walk0 = T.imagine + EXIT.walkAfter + EXIT.tip;
     if (t > walk0) {
-      const p = exitPath((t - walk0) * EXIT.speed);
+      const tau = t - walk0;
+      const p = exitPath(EXIT.speed * (tau < EXIT.setOff ? (tau * tau) / (2 * EXIT.setOff) : tau - EXIT.setOff / 2));
       out.x += p.x;
       out.z += p.z;
     }
@@ -698,7 +700,9 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
     hat,
     mega,
     megaRev: rev,
-    walk: walking ? (t - (T.imagine + EXIT.tip + EXIT.walkAfter)) * 1.8 : 0,
+    walk: walking ? (t - (T.imagine + EXIT.tip + EXIT.walkAfter)) * EXIT.steps : undefined,
+    stride: EXIT.speed / EXIT.steps,
+    walkAmt: walking ? Math.min(1, (t - (T.imagine + EXIT.tip + EXIT.walkAfter)) / EXIT.setOff) : 0,
     visible: pos.x < 9,
   });
   // QA: his fingers pinch the ALARM knob's rim without passing into the barometer's case (kit/contact.ts; a no-op

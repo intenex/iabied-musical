@@ -1014,7 +1014,8 @@ export class Cartouche {
     signText(
       c,
       SHARED.freon.from,
-      { x: w * 0.22, y: my + h * 0.01, w: w * 0.56, h: h * 0.06 },
+      // (sweep 8) inside the oval's chord at this height: at w × 0.56 its ends ran under the gilt frame ("om the inventor of ETHY")
+      { x: w * 0.3, y: my + h * 0.012, w: w * 0.4, h: h * 0.055 },
       { id: 'alarm/e/cartouche/from', family: 'Fraunces', weight: 700, italic: true, maxSize: h * 0.045, minSize: h * 0.015, maxLines: 1, padding: h * 0.004 },
       { fill: P.ink },
     );

@@ -4,7 +4,7 @@ import type { LyricLook } from '../kit/lyrics.ts';
 import { move } from '../kit/motion.ts';
 import { NEWSREEL_FPS } from './al-film.ts';
 import { boneOf, ANATOMY } from './ay-hand.ts';
-import { buildFigure, RIG, LID, HAND_SHAPES, type FigureParts, type Role, type Mode, type V3, type HandShape, type HandShapeName, type MouthName, type Detail } from './al-people-parts.ts';
+import { buildFigure, RIG, LID, HAND_SHAPES, PEOPLE_SCULPT, type FigureParts, type Role, type Mode, type V3, type HandShape, type HandShapeName, type MouthName, type Detail } from './al-people-parts.ts';
 import { MOUTH_LEVELS, mouthGridName } from './al-people-sculpt.ts';
 
 export type { Role, Mode, HandShape, HandShapeName, Detail } from './al-people-parts.ts';
@@ -194,6 +194,12 @@ export interface PersonPose {
   megaOn?: boolean;
   sit?: number;
   walk?: number;
+  /** m per step of `walk` (default WALK_CYCLE.stride): speed ÷ steps a second, so the planted foot doesn't slide */
+  stride?: number;
+  /** 0..1 how far into the walk (gen 2): ramp it over the first step so he sets off from standing without a pop */
+  walkAmt?: number;
+  /** 0..1 the relaxed stance (gen 2; default 1), 0 = both legs straight */
+  stand?: number;
   breathe?: number;
   visible?: boolean;
 }
@@ -303,8 +309,12 @@ export interface ArmsAtOpts {
 }
 /** a performed arm timeline: keys [[t, pose | mix, lead?], …]; each change ARRIVES at its key, starting `lead` s
  *  before it (per key, else o.lead; a big move wants a longer lead or it blurs) */
+/** (sweep 8, gen 2) how an arm's move lands: barely any anticipation or overshoot and a long settle, a person's reach,
+ *  not a cartoon's (the old defaults, antic 0.06 and over 0.08, gave every gesture a wind-up and a bounce) */
+export const ARM_EASE = { antic: 0.015, over: 0.025, settle: 0.5, pIn: 1.9, pOut: 2.2 };
 export function armsAt(t: number, keys: [number, ArmPose | ArmMix, number?][], o: ArmsAtOpts = {}): ArmMix {
   if (!keys.length) return { rest: 1 };
+  const gen2 = PEOPLE_SCULPT.gen === 2;
   const asMix = (p: ArmPose | ArmMix): ArmMix => (typeof p === 'string' ? { [p]: 1 } : p);
   let cur = asMix(keys[0][1]);
   for (let i = 1; i < keys.length; i++) {
@@ -312,7 +322,7 @@ export function armsAt(t: number, keys: [number, ArmPose | ArmMix, number?][], o
     const lead = lk ?? o.lead ?? 0.32;
     const t0 = tk - lead;
     if (t < t0) break;
-    const u = move(t, t0, tk, { antic: o.antic ?? 0.06, over: o.over ?? 0.08, settle: o.settle ?? 0.35, pIn: 1.7, pOut: 2.6 });
+    const u = gen2 ? move(t, t0, tk, { antic: o.antic ?? ARM_EASE.antic, over: o.over ?? ARM_EASE.over, settle: o.settle ?? ARM_EASE.settle, pIn: ARM_EASE.pIn, pOut: ARM_EASE.pOut }) : move(t, t0, tk, { antic: o.antic ?? 0.06, over: o.over ?? 0.08, settle: o.settle ?? 0.35, pIn: 1.7, pOut: 2.6 });
     cur = mixArms(cur, asMix(pk), u);
   }
   return cur;
@@ -366,7 +376,7 @@ export const JAW = { max: 0.1 };
  * phrase and `accent` on a long stressed syllable, with blinks of `blink` s (a touch slower than the others').
  * pose.eyes still overrides.
  */
-export const CROONER_EYES = { rest: 0.84, lift: 0.12, accent: 0.06, blink: 0.19 };
+export const CROONER_EYES = { rest: 0.93, lift: 0.07, accent: 0.03, blink: 0.17 };
 /**
  * (r3c) THE CROONER'S SINGING MOUTH. His sculpted smile (specFor › smile 1) already pulls the corners wide, so a wide
  * or neutral vowel on top of it opened into a stretched slot of teeth: in his close-ups he seemed to grimace through
@@ -578,6 +588,41 @@ export function autoBlink(t: number, seed: number, dur = BLINK.dur) {
   return c;
 }
 
+// ====================================================================== (sweep 8, gen 2) how they stand and walk
+/**
+ * STANCE: nobody stands with both legs locked and level hips. The weight rests on one leg (chosen per figure): the hips
+ * shift `shift` m over it and drop `hip` rad on the free side, the spine takes that back so the shoulders stay nearly
+ * level, the free knee bends `knee` rad. WALK: a real cycle, one leg in stance (`stance` of the two-step cycle) and
+ * swinging through with a bent knee (`swingKnee`), the hips riding over the planted foot (height solved so the lowest
+ * point of either shoe touches the floor), the pelvis turning `pelvis` rad, the arms swinging against the legs
+ * (`armSwing` m at the wrist). `stride` is m per step: pass the pose's `stride` when the caller's speed differs.
+ */
+export const STANCE = { shift: 0.016, hip: 0.024, spine: 0.75, knee: 0.11, thigh: 0.5, turn: 0.05 };
+export const WALK_CYCLE = { stride: 0.6, stance: 1.2, stanceKnee: 0.1, swingKnee: 0.95, pelvis: 0.07, armSwing: 0.15, heel: [-0.07, -0.04] as const, toe: [0.18, -0.04] as const, thigh: 0.45, shin: 0.445 };
+function legAt(u0: number, stride: number) {
+  const W = WALK_CYCLE;
+  const u = ((u0 % 2) + 2) % 2;
+  const A = Math.asin(Math.min(0.75, (W.stance * stride) / (2 * (W.thigh + W.shin))));
+  let th: number;
+  let k: number;
+  if (u < W.stance) {
+    const v = u / W.stance;
+    th = A * (1 - 2 * v);
+    k = W.stanceKnee * Math.sin(Math.PI * Math.min(1, v * 2.2)) * (v < 0.46 ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (v - 0.46) / 0.54)) + 0.25 * Math.max(0, (v - 0.75) / 0.25) ** 2;
+  } else {
+    const v = (u - W.stance) / (2 - W.stance);
+    const e = v * v * (3 - 2 * v);
+    th = -A + 2 * A * e;
+    k = 0.25 * (1 - v) ** 2 + W.swingKnee * Math.sin(Math.PI * Math.min(1, v * 1.15)) ** 1.5 * (1 - 0.15 * v);
+  }
+  // the lowest point of this shoe under a hip at 0 (m): the ankle, then the heel or the toe with the shin's pitch
+  const ph = th - k;
+  const ankleY = -(W.thigh * Math.cos(th) + W.shin * Math.cos(ph));
+  const yh = W.heel[1] * Math.cos(ph) + W.heel[0] * Math.sin(ph);
+  const yt = W.toe[1] * Math.cos(ph) + W.toe[0] * Math.sin(ph);
+  return { th, k, low: ankleY + Math.min(yh, yt) };
+}
+
 // ====================================================================== the person
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -697,6 +742,41 @@ export class AlPerson {
       P.shin[s].rotation.set(sit * 1.5 + Math.max(0, -Math.cos((wk ?? 0) * Math.PI + (s === 'L' ? 0 : Math.PI))) * (wk !== undefined ? 0.45 : 0), 0, 0);
     }
 
+    // ---- (sweep 8, gen 2) the stance and the walk (see STANCE, WALK_CYCLE)
+    if (PEOPLE_SCULPT.gen === 2) {
+      if (wk !== undefined) {
+        const st = (pose.stride ?? WALK_CYCLE.stride) * (pose.walkAmt ?? 1);
+        const am = pose.walkAmt ?? 1;
+        const legL = legAt(wk, st);
+        const legR = legAt(wk + 1, st);
+        const hip0 = RIG.hip[1];
+        P.thigh.L.rotation.set(-legL.th, 0, 0.012);
+        P.shin.L.rotation.set(legL.k * am, 0, 0);
+        P.thigh.R.rotation.set(-legR.th, 0, -0.012);
+        P.shin.R.rotation.set(legR.k * am, 0, 0);
+        P.hips.position.y = RIG.hips - (RIG.hips + hip0 + Math.min(legL.low, legR.low));
+        const ph = Math.sin(wk * Math.PI) * am;
+        P.hips.rotation.y = -WALK_CYCLE.pelvis * ph;
+        P.spine.rotation.y += WALK_CYCLE.pelvis * ph * 0.8;
+        P.chest.rotation.y += WALK_CYCLE.pelvis * ph * 0.5;
+        P.hips.rotation.z += 0.012 * Math.sin(wk * Math.PI * 2) * am;
+      } else if (sit < 1) {
+        const k = (1 - sit) * (pose.stand ?? 1);
+        const side = Math.sin(this.seed * 7.3) > 0 ? 1 : -1;
+        const S = STANCE;
+        P.hips.position.x = side * S.shift * k;
+        P.hips.rotation.z += side * S.hip * k;
+        P.spine.rotation.z -= side * S.hip * S.spine * k;
+        const free = side > 0 ? 'R' : 'L';
+        const firm = side > 0 ? 'L' : 'R';
+        P.thigh[free].rotation.x -= S.knee * S.thigh * k;
+        P.shin[free].rotation.x += S.knee * k;
+        P.thigh[free].rotation.y += -side * S.turn * k;
+        P.thigh[firm].rotation.z -= side * (S.shift / 0.89) * k;
+        P.thigh[free].rotation.z -= side * (S.shift / 0.89) * k;
+      }
+    }
+
     // ---- head: look, nod, tilt, turn
     let yaw = (pose.turn ?? 0) + (perf ? perf.turn * pf : 0);
     let pitch = (pose.nod ?? 0) + (perf ? perf.nod * pf : 0);
@@ -716,7 +796,8 @@ export class AlPerson {
 
     // ---- face: the continuous mouth through the replacement library (see MOUTH), lids, brows
     const smile = pose.smile ?? (isCrooner ? 0.5 : 0.25);
-    const rest = smile >= 0.75 ? MOUTH_REST.smile : smile > 0.45 ? MOUTH_REST.pleased : MOUTH_REST.plain;
+    // (sweep 8, gen 2) between words his lips close on a small smile: parted on his teeth all song, he looked like a dummy
+    const rest = smile >= 0.75 ? (PEOPLE_SCULPT.gen === 2 ? MOUTH_REST.pleased : MOUTH_REST.smile) : smile > 0.45 ? MOUTH_REST.pleased : MOUTH_REST.plain;
     let shown: MouthName;
     let openNow = rest.o;
     if (pose.mouth) {
@@ -760,6 +841,12 @@ export class AlPerson {
     const solved = { L: this.blendArm('L', mix), R: this.blendArm('R', mix) };
     if (pose.hands?.L) solved.L.hand = { ...HAND_SHAPES[pose.hands.L] };
     if (pose.hands?.R) solved.R.hand = { ...HAND_SHAPES[pose.hands.R] };
+    // (sweep 8) the arms swing against the legs in a walk (only where the pose rests)
+    if (PEOPLE_SCULPT.gen === 2 && wk !== undefined) {
+      const sw = Math.cos(wk * Math.PI) * WALK_CYCLE.armSwing * (pose.walkAmt ?? 1);
+      solved.L.w.z += -sw * (mix.rest ?? 0);
+      solved.R.w.z += sw * (mix.rest ?? 0);
+    }
     // the megaphone (right hand): to his mouth, or turned round
     const megaOn = pose.megaOn !== false && !!P.megaphone;
     if (P.megaphone) P.megaphone.visible = megaOn;
@@ -818,7 +905,7 @@ export class AlPerson {
     }
     // the waves' waggle (about the forearm's axis, at the wrist)
     const wv = (mix.wave ?? 0) + (mix.waveNear ?? 0);
-    const wag = wv > 0.01 ? Math.sin(t * Math.PI * 2 * 2.4) * 0.3 * Math.min(1, wv) : 0;
+    const wag = wv > 0.01 ? (PEOPLE_SCULPT.gen === 2 ? Math.sin(t * Math.PI * 2 * 1.7) * 0.2 : Math.sin(t * Math.PI * 2 * 2.4) * 0.3) * Math.min(1, wv) : 0;
     const wagR = (mix.waveBig ?? 0) > 0.01 ? Math.sin(t * Math.PI * 2 * 1.8) * 0.42 * Math.min(1, mix.waveBig ?? 0) : 0;
     this.solveArm('L', solved.L, wag);
     this.solveArm('R', solved.R, wagR);

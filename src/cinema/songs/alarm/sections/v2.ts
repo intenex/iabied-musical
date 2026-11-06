@@ -1,3 +1,4 @@
+import './people-gen.ts';
 import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
@@ -717,7 +718,8 @@ const section: CinemaSection = {
       deckStage.visible = true;
       for (const p of Object.values(people)) p.group.visible = false;
       const view = Math.floor(sub.frameT * 2) % 3;
-      lookdev.update(t, { pos: { x: 0, y: 0, z: -2 }, yaw: 0, arms: view === 2 ? 'present' : 'rest', smile: 0.4 });
+      const larm = typeof location !== 'undefined' ? /[?&]alarms=([a-zA-Z]+)/.exec(location.search) : null;
+      lookdev.update(t, { pos: { x: 0, y: 0, z: -2 }, yaw: 0, arms: (larm ? larm[1] : view === 2 ? 'present' : 'rest') as 'rest', smile: 0.4 });
       const h = lookdev.height;
       // chest-up mediums (three-quarter, then front): the closest framing the period look carries
       // ?alhead=<angle°>: a head close-up from that angle round the head (0 = the front, 90 = its left side)

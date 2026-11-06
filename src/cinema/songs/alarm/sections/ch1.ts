@@ -61,15 +61,19 @@ const EST_PUSH = 1.0;
 const IRIS_LEAD = 0.55;
 const IRIS_OPEN = 0.25;
 /** the soft "Hollywood" diffusion on his close-ups (al-film halation; its default is 0.6) */
-const HALATION_CLOSE = 0.95;
+const HALATION_CLOSE = 0.5;
 /** (r3) his medium close-up on "alarmist" (mcu): less diffusion than the other close-ups and the knob shot's short key
  *  on his face (review-a: at 57.4–58.9 the bright window's haze washed his face out, so the mouth barely read) */
-const MCU_HALATION = 0.55;
+const MCU_HALATION = 0.42;
 /**
  * the knob shot: the camera three-quarter from his left at eye level and a touch above (16:9 / 9:16), where it
  * aims between his face (0) and the dial (1), how far it eases toward the dial and pushes in as he turns ALARM,
  * and when that lands (s after "scene"); the lens's aperture (his face in focus, the dial still legible)
  */
+/** (sweep 8) where he stands for the knob shot (a cut's cheat, from his CROONER mark): further along the room from the barometer
+ *  and nearer the wall, so his arm reaches out to his side, seen whole. From the mark it ran straight at the wall, away
+ *  from the lens, and the camera saw his upper arm end-on: a ball on his shoulder. `yaw`: he turns a little to the dial */
+const KNOB_STAND = { pos: new THREE.Vector3(0.1, 0, -1.3), yaw: 0.18 };
 const KNOB_CAM = new THREE.Vector3(1.02, 1.76, -0.1);
 const KNOB_CAM_P = new THREE.Vector3(1.0, 1.76, 0.75);
 const KNOB_AIM = 0.42;
@@ -79,7 +83,7 @@ const KNOB_PUSH = 0.12;
 const KNOB_LEAN_LAND = 0.3;
 const KNOB_APERTURE = 0.0025;
 /** the knob shot's own key: high three-quarter on his far side (short lighting, so the face models), and its intensity */
-const KNOB_KEY = new THREE.Vector3(-0.9, 2.95, 0.05);
+const KNOB_KEY = new THREE.Vector3(-0.9, 2.4, 0.35); // (sweep 8) lower: from high up the nose's shadow and the lip made a dark block under his nose
 const KNOB_KEY_I = 10;
 /** his hand on ALARM: the fingers' and palm's directions (world) and how far in front of the knob's rim the pinch sits (m) */
 const KNOB_FING = new THREE.Vector3(0.9, -0.35, -0.2);
@@ -214,8 +218,8 @@ const section: CinemaSection = {
     const megaRev = hold(t, T.whisper - WHISPER.turn, T.whisper, T.fireEnd + WHISPER.back, T.fireEnd + WHISPER.back + WHISPER.turn, (u) => u);
     const mega = Math.max(MEGA_REST + (REACH_MEGA - MEGA_REST) * reach, hold(t, T.i1 - 0.4, T.i1, T.alarmist1End, T.alarmist1End + 0.5) * MEGA_UP, lift);
     K.crooner.update(t, {
-      pos: CROONER,
-      yaw: 0,
+      pos: shot.id === 'knob' ? KNOB_STAND.pos : CROONER,
+      yaw: shot.id === 'knob' ? KNOB_STAND.yaw : 0,
       arms: K.crooner && armsFor(t),
       ik: ikL ? { L: ikL, wL: reach, fingL: fing, palmL: palm } : undefined,
       mega,
@@ -272,7 +276,7 @@ const section: CinemaSection = {
         // shoulder and his hand on ALARM; a short key from high on his far side models the face, the back light
         // rims him; focus on his face, the dial just inside the depth of field so TEENY on "scene" reads
         const u = minJerk(seg(t, shot.t0, T.scene + KNOB_LEAN_LAND));
-        const head = V(CROONER.x, 1.62, CROONER.z);
+        const head = V(KNOB_STAND.pos.x, 1.62, KNOB_STAND.pos.z);
         const dial = BAROMETER.clone().add(V(0, 0.02, 0.08));
         const tg = head.clone().lerp(dial, (cin.portrait ? KNOB_AIM_P : KNOB_AIM) + KNOB_LEAN * u).add(V(0, -0.05, 0));
         const p = (cin.portrait ? KNOB_CAM_P : KNOB_CAM).clone().add(V(-0.05 * u, 0, -KNOB_PUSH * u));

@@ -1,3 +1,5 @@
+import './people-gen.ts';
+import { calDesk } from './v1-desk.ts';
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
@@ -76,7 +78,9 @@ const V1_GRIP = { palmAt: new THREE.Vector3(-0.0114, -0.0371, 0.066), fing: new 
 // at 0.68 m his left arm fell 84 mm short of the knob, so the hand floated beside it; his face stays out of frame
 const OFFICIAL = { x: 0.68, z: 0.24, yaw: -2.15, lean: 0.12 };
 /** S5 / S6b: the gauge framing (16:9: the gauge left of centre, the lyric card to its right) */
-const GAUGE_CAM = { d: 0.74, dP: 0.78, x: 0.155, y: -0.04 };
+/** (sweep 8) a long lens: the same size of gauge from twice as far (d 0.74, fov 34 before), so his sleeve, which comes
+ *  toward the camera, is a sleeve and not a tube across a third of the frame */
+const GAUGE_CAM = { d: 1.5, dP: 1.6, x: 0.155, y: -0.04, fov: 17, fovP: 23.4, push: 0.09 };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands") */
 const TOLL_AFTER = 0.45;
 /** S3 the pipette insert: the camera's distance (16:9 / 9:16), how far above the cup it aims (m), the lens (16:9) */
@@ -218,30 +222,8 @@ const section: CinemaSection = {
       ctx.group.add(l.group);
     }
     leaf1.group.position.y += 0.0012;
-    // the desk under the calendar
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 1.0), silverMat(cin, 0.24, { rough: 0.35, clearcoat: 0.6 }));
-    desk.position.copy(CAL_AT_POS).add(new THREE.Vector3(0, -0.021, 0));
-    ctx.group.add(desk);
-    // the desk's own lamp (a green-shaded banker's lamp, off frame left) and its props: inkwell, pen, spectacles
-    calLights = new THREE.Group();
-    const lamp = new THREE.SpotLight(0xffffff, 1.1, 3, 0.7, 0.8, 1.4);
-    lamp.position.copy(CAL_AT_POS).add(new THREE.Vector3(-0.45, 0.55, -0.2));
-    lamp.target.position.copy(CAL_AT_POS);
-    calLights.add(lamp, lamp.target, new THREE.HemisphereLight(0xffffff, 0x202020, 0.04));
-    const inkwell = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.055, 24), silverMat(cin, 0.12, { rough: 0.12, clearcoat: 1, env: 0.3 }));
-    inkwell.position.copy(CAL_AT_POS).add(new THREE.Vector3(0.22, 0.0275, -0.12));
-    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.15, 10), silverMat(cin, 0.1, { rough: 0.2, clearcoat: 1 }));
-    pen.rotation.set(0, 0.6, Math.PI / 2);
-    pen.position.copy(CAL_AT_POS).add(new THREE.Vector3(0.2, 0.006, 0.12));
-    const specs = new THREE.Group();
-    for (const sx of [-1, 1]) {
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0016, 8, 28), silverMat(cin, 0.7, { metal: 0.9, rough: 0.25, env: 0.3 }));
-      rim.position.set(sx * 0.024, 0, 0);
-      specs.add(rim);
-    }
-    specs.rotation.x = -Math.PI / 2 + 0.25;
-    specs.position.copy(CAL_AT_POS).add(new THREE.Vector3(-0.2, 0.01, 0.1));
-    calLights.add(inkwell, pen, specs);
+    // the desk under the calendar, its props and its lamp (v1-desk.ts)
+    calLights = calDesk(cin, CAL_AT_POS);
     ctx.group.add(calLights);
     // the barbershop's aside in an iris inset (C's quartet), over the calendar
     inset = new QuartetInset(cin, ctx.group, { mode: 'film', corner: 'tr', size: INSET.size });
@@ -502,8 +484,8 @@ const section: CinemaSection = {
       const off = portrait ? new THREE.Vector3(0, -0.05, 0) : new THREE.Vector3(GAUGE_CAM.x, GAUGE_CAM.y, 0);
       pos = gp.clone().add(off).add(new THREE.Vector3(s === 'safe' ? 0.02 : 0.05, s === 'safe' ? 0.05 : 0.02, d));
       tgt = gp.clone().add(off);
-      pos.z -= 0.04 * seg(t, shot.t0, shot.t0 + 2.4);
-      fov = portrait ? 46 : 34;
+      pos.z -= GAUGE_CAM.push * seg(t, shot.t0, shot.t0 + 2.4);
+      fov = portrait ? GAUGE_CAM.fovP : GAUGE_CAM.fov;
       ap = 0.004;
     } else if (s === 'basin') {
       // the stunt, seen from the left-front: him at the basin, the photographers at the right edge

@@ -203,43 +203,111 @@ export function engineer(o: { look?: number; arm?: number; blind?: boolean; smil
   const look = o.look ?? 0;
   const ph = o.arm ?? 0;
   const S: Stroke[] = [];
-  // the floor
+  const thin = (st: Stroke): Stroke => ({ ...st, w: 0.62 });
+  // (sweep 8) a man, drawn: r1's was a circle on two curves. In profile on his stool, shirtsleeves and waistcoat, spectacles
+  // and a pencil: one tender drawing a viewer can believe in, still a single pen line
+  // the floor, with a little shadow hatched under the stool
   S.push(line([-1.25, -0.95], [1.25, -0.95]));
-  // the stool
-  S.push(line([-0.82, -0.36], [-0.44, -0.36]));
-  S.push(line([-0.78, -0.36], [-0.86, -0.95]), line([-0.48, -0.36], [-0.4, -0.95]), line([-0.82, -0.68], [-0.44, -0.68]));
-  // his back and seat: a comfortable curve
-  S.push(curve([[-0.66, -0.34], [-0.72, -0.12], [-0.66, 0.08], [-0.55, 0.16]]));
-  // the front of his waistcoat and lap
-  S.push(curve([[-0.42, 0.1], [-0.36, -0.06], [-0.4, -0.22], [-0.5, -0.32]]));
-  // thigh, knee, shin, foot
-  S.push(curve([[-0.6, -0.34], [-0.4, -0.33], [-0.24, -0.34]]), line([-0.24, -0.34], [-0.27, -0.86]), line([-0.3, -0.88], [-0.15, -0.9]));
-  // the head: tilted down to the board (0) or up to the sky (1)
+  for (let i = 0; i < 9; i++) S.push(thin(line([-0.9 + i * 0.07, -0.965], [-0.94 + i * 0.07, -1.0])));
+  // the stool: a round seat seen a little from above, three splayed legs, a rung his foot hooks on
+  S.push(circle(-0.62, -0.385, 0.2, 26, 0, Math.PI * 2, 0.042));
+  S.push(curve([[-0.82, -0.385], [-0.8, -0.44], [-0.62, -0.47], [-0.44, -0.44], [-0.42, -0.385]], 6));
+  S.push(line([-0.76, -0.45], [-0.86, -0.95]), line([-0.48, -0.45], [-0.38, -0.95]), line([-0.62, -0.47], [-0.62, -0.9]));
+  S.push(curve([[-0.82, -0.72], [-0.62, -0.75], [-0.42, -0.72]], 6));
+  // the head (its own frame: centre, the tilt turning it down to the board or up to the sky)
   const hx = -0.47 + look * 0.02, hy = 0.33 + look * 0.03;
-  const tilt = lerp(-0.25, 0.5, look);
-  S.push(circle(hx, hy, 0.14, 30));
-  // nose (a bump on the side he faces), ear, a curl of hair
-  const nx = hx + Math.cos(tilt) * 0.14, ny = hy + Math.sin(tilt) * 0.14;
-  S.push(curve([[nx - 0.01, ny + 0.03], [nx + 0.06, ny - 0.0], [nx - 0.005, ny - 0.035]], 6));
-  S.push(circle(hx - 0.04, hy - 0.01, 0.03, 12, Math.PI * 0.4, Math.PI * 1.6));
-  S.push(curve([[hx - 0.06, hy + 0.13], [hx - 0.01, hy + 0.2], [hx + 0.03, hy + 0.15], [hx + 0.0, hy + 0.12]], 6));
+  const tilt = lerp(-0.22, 0.42, look);
+  const H = (x: number, y: number): Pt => {
+    const c = Math.cos(tilt), sn = Math.sin(tilt);
+    return [hx + x * c - y * sn, hy + x * sn + y * c];
+  };
+  const hs = (...p: Pt[]) => p.map(([x, y]) => H(x, y));
+  // the face's line, brow to chin to the jaw's angle
+  S.push(curve(hs([0.052, 0.135], [0.105, 0.09], [0.122, 0.04], [0.108, 0.018], [0.135, -0.018], [0.172, -0.042], [0.128, -0.056], [0.13, -0.074], [0.113, -0.084], [0.126, -0.098], [0.108, -0.112], [0.116, -0.136], [0.078, -0.158], [0.0, -0.132], [-0.04, -0.075]), 5));
+  // the skull and the back of his neck
+  S.push(curve(hs([0.052, 0.135], [-0.02, 0.172], [-0.115, 0.13], [-0.158, 0.03], [-0.128, -0.075], [-0.085, -0.135]), 7));
+  // his hair: the parting and a few combed lines, a sideburn
+  S.push(thin(curve(hs([0.05, 0.13], [-0.02, 0.135], [-0.095, 0.09], [-0.125, 0.02]), 6)));
+  S.push(thin(curve(hs([0.03, 0.105], [-0.03, 0.105], [-0.08, 0.065]), 5)));
+  S.push(thin(curve(hs([-0.005, 0.078], [-0.045, 0.072], [-0.085, 0.03]), 5)));
+  S.push(curve(hs([-0.02, 0.06], [-0.014, 0.02], [-0.02, -0.02]), 4));
+  // the ear
+  S.push(curve(hs([-0.038, 0.012], [-0.066, 0.016], [-0.075, -0.015], [-0.058, -0.048], [-0.04, -0.04]), 5));
+  S.push(thin(curve(hs([-0.05, 0.0], [-0.06, -0.016], [-0.05, -0.03]), 4)));
   if (!o.blind) {
+    // spectacles, the arm back to the ear
+    const c0 = H(0.074, 0.018);
+    S.push(circle(c0[0], c0[1], 0.031, 16));
+    S.push(line(H(0.044, 0.024), H(-0.044, 0.01)));
+    S.push(line(H(0.105, 0.016), H(0.112, 0.018)));
     // the eye: a dot looking down at his work, or a happy closed arc looking up
-    const ex = hx + Math.cos(tilt + 0.55) * 0.085, ey = hy + Math.sin(tilt + 0.55) * 0.085;
-    if (look < 0.5) S.push(circle(ex, ey, 0.012, 8));
-    else S.push(circle(ex, ey - 0.005, 0.024, 10, Math.PI * 0.15, Math.PI * 0.85));
+    const e = H(0.08 + look * 0.004, 0.015);
+    if (look < 0.5) S.push(circle(e[0], e[1], 0.009, 8));
+    else S.push(circle(e[0], e[1] - 0.006, 0.02, 10, Math.PI * 0.15 + tilt, Math.PI * 0.85 + tilt));
+    // the brow, lifting as he looks up
+    S.push(curve(hs([0.05, 0.062 + look * 0.012], [0.08, 0.072 + look * 0.014], [0.108, 0.058 + look * 0.008]), 4));
   }
-  // the smile
-  const mx = hx + Math.cos(tilt - 0.5) * 0.09, my = hy + Math.sin(tilt - 0.5) * 0.09;
-  S.push(circle(mx, my + 0.02, 0.035, 10, Math.PI * 1.15, Math.PI * 1.85));
-  // the drawing arm: shoulder, elbow, hand with the pencil, scribbling (a small loop on the board)
+  // the smile's crease in his cheek
+  S.push(thin(curve(hs([0.098, -0.05], [0.082, -0.075], [0.09, -0.098]), 4)));
+  // the collar and bow tie
+  S.push(curve([[-0.53, 0.2], [-0.47, 0.165], [-0.385, 0.21]], 5));
+  S.push({ pts: [[-0.385, 0.2], [-0.33, 0.235], [-0.335, 0.165], [-0.385, 0.2], [-0.42, 0.165], [-0.43, 0.235], [-0.385, 0.2]] });
+  // his back, comfortably rounded, down to the seat
+  S.push(curve([[-0.56, 0.21], [-0.68, 0.06], [-0.72, -0.14], [-0.68, -0.3], [-0.6, -0.38]], 8));
+  // the waistcoat's front and hem, its buttons
+  S.push(curve([[-0.39, 0.16], [-0.34, 0.02], [-0.36, -0.14], [-0.42, -0.25]], 7));
+  S.push(curve([[-0.42, -0.25], [-0.54, -0.285], [-0.67, -0.27]], 5));
+  for (let i = 0; i < 3; i++) S.push(circle(-0.385 + i * 0.002, 0.07 - i * 0.09, 0.009, 7));
+  // a hatch of shadow down his back
+  for (let i = 0; i < 6; i++) S.push(thin(line([-0.69 + i * 0.002, 0.04 - i * 0.06], [-0.63 + i * 0.006, 0.0 - i * 0.06])));
+  // the thigh, knee, shin, turn-up and shoe (the near leg, its foot on the floor)
+  S.push(curve([[-0.6, -0.36], [-0.42, -0.255], [-0.25, -0.265], [-0.19, -0.31]], 7));
+  S.push(curve([[-0.6, -0.395], [-0.44, -0.385], [-0.31, -0.39]], 6));
+  S.push(curve([[-0.19, -0.31], [-0.2, -0.56], [-0.22, -0.84]], 7), curve([[-0.31, -0.39], [-0.32, -0.6], [-0.335, -0.84]], 7));
+  S.push(line([-0.34, -0.845], [-0.215, -0.84]));
+  S.push(curve([[-0.33, -0.85], [-0.345, -0.92], [-0.325, -0.948], [-0.08, -0.948], [-0.07, -0.915], [-0.16, -0.885], [-0.22, -0.85]], 6));
+  S.push(thin(line([-0.3, -0.948], [-0.3, -0.925])));
+  // the far leg: its foot hooked on the stool's rung
+  S.push(curve([[-0.5, -0.41], [-0.56, -0.6], [-0.56, -0.68]], 5), curve([[-0.42, -0.41], [-0.46, -0.6], [-0.48, -0.69]], 5));
+  S.push(curve([[-0.56, -0.69], [-0.58, -0.735], [-0.45, -0.745], [-0.43, -0.715], [-0.48, -0.69]], 5));
+  // the drawing arm: a rolled sleeve from the shoulder to the elbow, the forearm, a hand with a pencil scribbling
   const hand: Pt = [0.0 + Math.cos(ph * 9) * 0.03 * (1 - look), 0.08 + Math.sin(ph * 7) * 0.02 * (1 - look) + look * 0.06];
-  S.push(curve([[-0.45, 0.08], [-0.25, -0.06], hand], 6));
-  S.push(line(hand, [hand[0] + 0.07, hand[1] + 0.07]));
-  // the drafting board: a tilted board on a post, a lamp hanging over it
+  const elbow: Pt = [(hand[0] - 0.52) * 0.55 - 0.08, -0.12 + (hand[1] - 0.08) * 0.4];
+  S.push(curve([[-0.53, 0.17], [-0.47, 0.03], [elbow[0] - 0.03, elbow[1] - 0.045]], 6), curve([[-0.42, 0.14], [-0.37, 0.03], [elbow[0] + 0.02, elbow[1] + 0.05]], 6));
+  S.push(curve([[elbow[0] - 0.03, elbow[1] - 0.045], [elbow[0] + 0.1, elbow[1] + 0.02], [hand[0] - 0.05, hand[1] - 0.028]], 6), line([elbow[0] + 0.02, elbow[1] + 0.05], [hand[0] - 0.07, hand[1] + 0.022]));
+  // the sleeve's roll
+  S.push(thin(curve([[elbow[0] - 0.045, elbow[1] + 0.03], [elbow[0] - 0.0, elbow[1] + 0.03], [elbow[0] + 0.015, elbow[1] - 0.03]], 4)));
+  // the hand: the knuckles' curve, a thumb, the pencil between them
+  S.push(curve([[hand[0] - 0.07, hand[1] + 0.022], [hand[0] - 0.02, hand[1] + 0.05], [hand[0] + 0.03, hand[1] + 0.03], [hand[0] + 0.035, hand[1] - 0.008], [hand[0] - 0.005, hand[1] - 0.038], [hand[0] - 0.05, hand[1] - 0.028]], 4));
+  S.push(thin(curve([[hand[0] - 0.012, hand[1] + 0.012], [hand[0] + 0.02, hand[1] + 0.012], [hand[0] + 0.02, hand[1] - 0.01]], 3)));
+  S.push({ pts: [[hand[0] + 0.012, hand[1] - 0.012], [hand[0] + 0.1, hand[1] + 0.09]], w: 1.15 });
+  // the drafting board: a thick tilted board with a ledge and a pencil on it, its pedestal and its crank
   S.push(...boardOutline());
-  S.push(line([0.45, -0.2], [0.45, -0.95]), line([0.3, -0.95], [0.6, -0.95]), line([0.45, -0.6], [0.3, -0.95]), line([0.45, -0.6], [0.6, -0.95]));
-  S.push(line([0.35, 1.05], [0.35, 0.86]), curve([[0.24, 0.72], [0.3, 0.84], [0.4, 0.84], [0.46, 0.72]], 5), line([0.24, 0.72], [0.46, 0.72]));
+  S.push(thin(line([-0.06, -0.17], [0.86, -0.09])), thin(line([0.83, 0.56], [0.905, -0.1])));
+  S.push(line([-0.1, -0.245], [0.9, -0.16]), line([-0.1, -0.245], [-0.08, -0.2]), line([0.9, -0.16], [0.88, -0.12]));
+  S.push({ pts: [[0.1, -0.2], [0.42, -0.175]], w: 1.2 });
+  // two clips holding his sheet, the pedestal, the crank, the foot
+  S.push(thin(line([0.02, 0.48], [0.06, 0.44])), thin(line([0.72, 0.56], [0.76, 0.52])));
+  S.push(line([0.43, -0.2], [0.43, -0.82]), line([0.47, -0.2], [0.47, -0.82]));
+  S.push(circle(0.45, -0.46, 0.038, 12), line([0.45, -0.46], [0.56, -0.53]), circle(0.57, -0.535, 0.014, 8));
+  S.push(curve([[0.43, -0.82], [0.3, -0.9], [0.22, -0.95]], 4), curve([[0.47, -0.82], [0.6, -0.9], [0.68, -0.95]], 4), line([0.43, -0.82], [0.47, -0.82]));
+  // a hatch down the pedestal's shadow side
+  for (let i = 0; i < 7; i++) S.push(thin(line([0.47, -0.3 - i * 0.07], [0.495, -0.33 - i * 0.07])));
+  // the lamp over the board: its cord, a pleated shade, the bulb, a fan of light
+  S.push(line([0.35, 1.05], [0.35, 0.86]), curve([[0.22, 0.7], [0.29, 0.84], [0.41, 0.84], [0.48, 0.7]], 5), line([0.22, 0.7], [0.48, 0.7]));
+  for (const x of [0.28, 0.35, 0.42]) S.push(thin(line([0.35 + (x - 0.35) * 0.5, 0.83], [x, 0.71])));
+  S.push(circle(0.35, 0.68, 0.028, 10, Math.PI, Math.PI * 2));
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * 0.3;
+    S.push(thin(line([0.35 + Math.cos(a) * 0.09, 0.68 + Math.sin(a) * 0.09], [0.35 + Math.cos(a) * 0.17, 0.68 + Math.sin(a) * 0.17])));
+  }
+  // the wastebasket and the drafts that missed it: he has been at this for a long time
+  S.push(curve([[0.92, -0.62], [0.94, -0.8], [0.97, -0.95]], 4), curve([[1.22, -0.62], [1.2, -0.8], [1.17, -0.95]], 4), circle(1.07, -0.62, 0.15, 18, 0, Math.PI * 2, 0.03));
+  for (let i = 0; i < 4; i++) S.push(thin(line([0.97 + i * 0.065, -0.65], [1.0 + i * 0.047, -0.94])));
+  for (const [x, y, r] of [[1.02, -0.57, 0.05], [1.12, -0.56, 0.06], [0.84, -0.905, 0.045]] as [number, number, number][]) {
+    S.push(curve([[x - r, y], [x - r * 0.5, y + r * 0.8], [x + r * 0.2, y + r * 0.6], [x + r, y + r * 0.2], [x + r * 0.6, y - r * 0.7], [x - r * 0.3, y - r * 0.8]], 3, true));
+    S.push(thin(line([x - r * 0.4, y + r * 0.1], [x + r * 0.3, y - r * 0.2])), thin(line([x, y + r * 0.5], [x + r * 0.2, y - r * 0.1])));
+  }
   return S;
 }
 function boardOutline(): Stroke[] {

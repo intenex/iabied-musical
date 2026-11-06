@@ -469,7 +469,7 @@ export class Parlour {
     key.shadow.mapSize.set(2048, 2048);
     key.shadow.bias = -0.0004;
     key.shadow.radius = 4;
-    const back = new THREE.SpotLight('#ffffff', 22, 8, 0.32, 0.6, 1.6);
+    const back = new THREE.SpotLight('#ffffff', 13, 8, 0.32, 0.6, 1.6);
     back.position.set(0.9, 2.95, -1.5);
     back.target.position.copy(CROONER).add(new THREE.Vector3(0, 1.55, 0.1));
     const fill = new THREE.HemisphereLight('#ffffff', '#2a2a2a', 0.55);

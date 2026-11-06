@@ -240,14 +240,19 @@ const SHEET_FRAG = /* glsl */ `
   const float LIVE_PATCH_LICK = ${LIVE_SHEET.patchLick.toFixed(3)};
   varying vec2 vP;
   ${NOISE}
+  // a ridged noise: bright where the noise crosses its middle, so it draws thin sheets, not soft clouds
+  float ridge3(vec3 p){ float n = fbm3(p); return 1.0 - abs(2.0 * n - 1.0) * 1.8; }
   float field(vec2 p, float t){
     float k = 1.0 / uTongue;
     // the licks curl: warp x by a slow noise that grows with height
     float wv = fbm3(vec3(p.x * k * 0.7, p.y * k * 0.55 - t * 0.9, t * 0.2 + 9.0)) - 0.5;
-    p.x += wv * uTongue * 0.7;
-    float n = fbm3(vec3(p.x * k * 2.3, p.y * k * 1.05 - t * 1.7, t * 0.22));
-    float m = fbm3(vec3(p.x * k * 5.0 + 3.1, p.y * k * 2.4 - t * 3.1, t * 0.4 + 2.0));
-    return n * 0.65 + m * 0.35;
+    float wf = fbm3(vec3(p.x * k * 2.0 + 4.0, p.y * k * 1.2 - t * 1.6, t * 0.3 + 3.0)) - 0.5;
+    p.x += (wv * 0.7 + wf * 0.22) * uTongue;
+    float n = fbm3(vec3(p.x * k * 2.1, p.y * k * 0.9 - t * 1.7, t * 0.22));
+    float m = fbm3(vec3(p.x * k * 4.6 + 3.1, p.y * k * 1.9 - t * 3.1, t * 0.4 + 2.0));
+    // (sweep 8) the thin sheets inside the tongues: the film's fire had soft blobby tongues too
+    float r = ridge3(vec3(p.x * k * 10.0 + 1.7, p.y * k * 3.2 - t * 4.8, t * 0.7 + 7.0));
+    return n * 0.58 + m * 0.3 + (r - 0.5) * 0.14 + 0.06;
   }
   // how much fire at p (0..1) and how hot
   float fire(vec2 p, float t, out float temp){
@@ -278,10 +283,12 @@ const SHEET_FRAG = /* glsl */ `
   // Colour AND brightness both come from H through a blackbody ramp (soot-dark → deep red → orange → yellow →
   // white-hot), so no edge is a threshold: every tongue fades out through red at its rim and its tip.
   vec3 rampLive(float h){
-    vec3 c = uEdge * smoothstep(0.0, 0.24, h);
-    c = mix(c, uMid, smoothstep(0.2, 0.55, h));
-    c = mix(c, uYel, smoothstep(0.52, 0.86, h));
-    return mix(c, uHot, smoothstep(0.84, 1.0, h));
+    // (sweep 8) a photographed fire: thin dark-red rims, a body of saturated orange, yellow where it's thick, white only
+    // in the hottest core of a tongue
+    vec3 c = uEdge * smoothstep(0.0, 0.14, h) * (0.35 + 0.65 * smoothstep(0.03, 0.2, h));
+    c = mix(c, uMid, smoothstep(0.12, 0.42, h));
+    c = mix(c, uYel, smoothstep(0.4, 0.76, h));
+    return mix(c, uHot, smoothstep(0.78, 1.0, h));
   }
   float heatLive(vec2 p, float t){
     float lv = clamp(uLevel, 0.0, 1.5);
@@ -289,13 +296,19 @@ const SHEET_FRAG = /* glsl */ `
     float front = uFront * uH + ${RAG('p.x', 't', 'uH')};
     float r = p.y - front;
     vec2 q = p / uTongue;
-    // the licks curl: x warped by a slow noise that grows with height above the front
-    float wv = fbm3(vec3(q.x * 0.55, q.y * 0.4 - t * 0.7, t * 0.12 + 9.0)) - 0.5;
-    q.x += wv * (0.45 + 0.7 * clamp(r / L, 0.0, 1.0));
-    // tongues: noise stretched tall and rising; the big shapes slower than the flicker inside them
-    float n1 = fbm3(vec3(q.x * 1.5, q.y * 0.5 - t * LIVE_RISE.x, t * 0.16));
-    float n2 = fbm3(vec3(q.x * 3.4 + 3.1, q.y * 1.1 - t * LIVE_RISE.y, t * 0.3 + 2.0));
-    float n = clamp((n1 * 0.7 + n2 * 0.3 - 0.5) * 2.3 + 0.5, 0.0, 1.0);
+    float up = clamp(r / L, 0.0, 1.0);
+    // (sweep 8) the flow: the whole fire sways slowly and the sway grows with height, then a faster, smaller curl; the
+    // tongues are advected through it, so their edges lean and fold instead of standing as vertical streaks
+    float w1 = fbm3(vec3(q.x * 0.5, q.y * 0.32 - t * 0.5, t * 0.1 + 9.0)) - 0.5;
+    float w2 = fbm3(vec3(q.x * 1.5 + 4.0, q.y * 0.85 - t * 1.25, t * 0.21 + 3.0)) - 0.5;
+    q.x += w1 * (0.55 + 0.9 * up) + w2 * (0.16 + 0.34 * up);
+    // tongues: noise stretched tall and rising; big shapes slow, the sheets inside them faster and finer
+    float n1 = fbm3(vec3(q.x * 1.25, q.y * 0.42 - t * LIVE_RISE.x, t * 0.14));
+    float n2 = fbm3(vec3(q.x * 2.9 + 3.1, q.y * 0.9 - t * LIVE_RISE.y, t * 0.27 + 2.0));
+    float n3 = ridge3(vec3(q.x * 6.2 + 1.7, q.y * 1.5 - t * LIVE_RISE.y * 1.7, t * 0.45 + 7.0));
+    float n4 = ridge3(vec3(q.x * 13.0 + 5.3, q.y * 3.0 - t * LIVE_RISE.y * 2.6, t * 0.8 + 1.0));
+    float n = n1 * 0.6 + n2 * 0.27 + (n3 - 0.5) * 0.17 * (0.4 + 0.6 * up) + (n4 - 0.5) * 0.07;
+    n = clamp((n - 0.5) * 2.9 + 0.5, 0.0, 1.0);
     float above = 1.0 - max(r, 0.0) / L;
     // below the front the cloth is mostly char: the fire burns on there in soft patches that thin toward the foot
     float d = max(-r, 0.0) / max(uBand, 1e-3);
