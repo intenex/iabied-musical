@@ -35,7 +35,7 @@ const PROBE = `(() => {
   const desc = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') +
     (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
   const shown = (el) => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.02) return false; } return true; };
-  const skip = (el) => el.closest('[aria-hidden=true], .k-sr, .sr-only, .visually-hidden, script, style, noscript');
+  const skip = (el) => el.closest('[aria-hidden=true], .k-sr, .sr-only, .visually-hidden, script, style, noscript, details:not([open]) > :not(summary)');
   const txt = (el) => el.textContent.trim().replace(/\\s+/g, ' ').slice(0, 60);
   if (document.documentElement.scrollWidth > W + 1) {
     const wide = [...document.querySelectorAll('body *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > W + 1 && shown(el) && !skip(el); });
@@ -146,6 +146,7 @@ const PROBE = `(() => {
   const latin = [];
   if (lang && !lang.startsWith('en')) {
     for (const el of textEls) {
+      if (el.closest('.lb')) continue; // (the libretto keeps the English under each translated line)
       for (const n of el.childNodes) {
         if (n.nodeType !== 3) continue;
         const t = n.textContent.trim().replace(/\\s+/g, ' ');
