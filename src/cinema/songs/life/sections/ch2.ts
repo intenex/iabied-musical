@@ -63,7 +63,7 @@ const HALL_WIDE = {
   pb: { pos: new THREE.Vector3(31.0, 1.75, 1.15), target: new THREE.Vector3(34.8, 1.5, 0.1), fov: 38 },
 };
 /** the label shot's exposure (× the metered one) */
-const LABEL_EXPOSURE = 0.5;
+const LABEL_EXPOSURE = 1;
 /** 16:9: the read-along's share of the frame's foot the card keeps clear of (d-label-shot hemPose `tape`): the panel
  * grows to ~27% as it swaps to "It's not over" (179.5), over the card's foot at HEM's 0.25 */
 const LABEL_TAPE = 0.3;

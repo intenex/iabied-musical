@@ -84,7 +84,7 @@ const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.27, dx: 0.255, show: 0.105 };
  * whole (the card says a fate that looks written can be un-written) instead of a bird with its partner's head cut at the
  * left edge (106.0). Cut to and away from; the Rise move after it finds the card back at LABEL_X under the hem, as 16:9
  * (at +dx it sat cut by the moving frame's right edge, 108.5, 111.0); 16:9 keeps LABEL_X (its frame holds both) */
-const LABEL_EXPOSURE = 0.82;
+const LABEL_EXPOSURE = 1;
 /** camera regions */
 const R_WIDE: Region = { panel: 'p2', x: 1.78, y: 0.27, w: 2.0, h: 0.32 };
 const R_WIDE2: Region = { panel: 'p2', x: 1.78, y: 0.28, w: 1.75, h: 0.3 };

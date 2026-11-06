@@ -42,7 +42,7 @@ export const EAST = { dist: [2.6, 4.1] as [number, number], push: 0.3, side: [0.
 /** the label shot: how far the card sits above the frame's centre (fraction of the half-height), clear of the lyric */
 export const LABEL_LIFT = 0.28;
 /** the label shot's exposure (× the metered one): a white card under the window light glows otherwise */
-export const LABEL_EXPOSURE = 0.9;
+export const LABEL_EXPOSURE = 1;
 /** in 9:16 the card is printed narrower with bigger type (d-label-shot `LABEL_W`, as v1's, ch1's, ch2's, the bridge's
  * and the prayer's) and framed whole, its edges and a sliver of the stand's oak each side (`WHOLE_CARD`), filling the
  * width (sweep 7, window 11: the default-width card was framed on its type, its edges bled off both sides and its
