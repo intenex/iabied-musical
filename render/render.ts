@@ -52,7 +52,7 @@ const out = resolve(args.get('out') ?? `out/${video}_${w}x${h}.mp4`);
 // the real take once there is one, else the scratch track
 const audio = resolve(args.get('audio') ?? [`public/audio/${video}.m4a`, `public/audio/${video}.scratch.m4a`].find((p) => existsSync(p))!);
 // one folder per run: two renders of the same film at the same size (e.g. two --from/--to chunks) used to share it and corrupt each other's segments
-const tmp = resolve(`out/.tmp_${video}_${w}x${h}_${process.pid}`);
+const tmp = resolve(args.get('tmp') ?? `out/.tmp_${video}_${w}x${h}_${process.pid}`);
 mkdirSync(dirname(out), { recursive: true });
 mkdirSync(tmp, { recursive: true });
 

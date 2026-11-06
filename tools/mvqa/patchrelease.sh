@@ -10,6 +10,7 @@
 # Watch: tail -f out/release/mv/patch-<sha8>/release.log   Stop: kill the pid in release.pid
 # It runs itself under tools/mvqa/watchdog.py: a failed pass is retried, a stalled one (nothing changing for STALE_MIN) is
 # killed and retried, and it ends with "done" or "STOP". Rerun the same command to resume: finished steps are skipped.
+# A dry run's folder is dry-patch-<sha8>.
 # Env:
 #   DRY=1          nothing leaves the Mac and nothing outside the run's folder changes: HLS goes to <run>/site, the "deploy"
 #                  is a local server on that folder, the catalog edit is a diff in <run>/dry. Patches really render.
@@ -20,7 +21,7 @@
 #   Q='&x=1'       extra page params for every patch (No. 02 in a language: see EXTRA_Q below)
 #   DRIFT=auto     auto: grow the ranges to whatever the drift check finds (default); check: stop if it finds any; off: skip
 #   CAP=19900      never deploy a site above this many files
-#   NAME=<x>       the run's folder is patch-<sha8>-<x>;  STALE_MIN=60  PASSES=6  the watchdog's limits
+#   NAME=<x>       the run's folder is patch-<sha8>-<x>;  STALE_MIN=90  PASSES=6  the watchdog's limits
 #  1. Freezes each film-aspect's base master (the newest, tools/mvqa/masters.py) in <run>/bases.tsv.
 #  2. A worktree at the sha with its own no-reload server. patchfilm.py on each film-aspect, with the drift check.
 #  3. Checks every output (size, audio, frames and duration equal to its base).
@@ -48,14 +49,23 @@ case "${LANG:-}" in ja|ko|zh|zh-Hans|zh-Hant|es|fr|de|pt|ru|ar|hi) LANG_CUT=${LA
 LANG_CUT=${LANG_CUT:-}
 DRY=${DRY:-}
 JOBS=${JOBS:-2}; WORKERS=${WORKERS:-2}; PORT=${PORT:-5293}; DRIFT=${DRIFT:-auto}; CAP=${CAP:-19900}
-OUT=$R/out/release/mv/patch-$(echo $SHA | cut -c1-8)${NAME:+-$NAME}${LANG_CUT:+-$LANG_CUT}
+# (a dry run's folder has its own prefix, so masters.py never takes its masters as a later run's base)
+OUT=$R/out/release/mv/${DRY:+dry-}patch-$(echo $SHA | cut -c1-8)${NAME:+-$NAME}${LANG_CUT:+-$LANG_CUT}
 W=$R/out/wt-patchrel${LANG_CUT:+-$LANG_CUT}
-mkdir -p "$OUT/logs" "$OUT/fallback" "$OUT/prev-films" "$OUT/ranges"
+if [ -n "$LANG_CUT" ]; then
+  SITE=$R/out/i18n/sites/$LANG_CUT
+  PROJECT=iabied-films-$(echo "$LANG_CUT" | tr 'A-Z' 'a-z')
+  TABLE=src/i18n/film-revs.json
+else
+  SITE=$R/out/films-site; PROJECT=iabied-films; TABLE=src/content/catalog.ts
+fi
+[ -n "$DRY" ] && SITE=$OUT/site
+mkdir -p "$OUT/logs" "$OUT/fallback" "$OUT/prev-films" "$OUT/ranges" "$SITE"
 log() { echo "$(date -u +%H:%M:%S) $*" | tee -a "$OUT/release.log"; }
 if [ -z "${PATCHREL_INNER:-}" ]; then
   echo $$ > "$OUT/release.pid"
   export PATCHREL_INNER=1 LANG_CUT DRY
-  exec python3 "$HERE/tools/mvqa/watchdog.py" --watch "$OUT" --stale-min "${STALE_MIN:-60}" --passes "${PASSES:-6}" --log "$OUT/release.log" -- bash "$SELF" "$@"
+  exec python3 "$HERE/tools/mvqa/watchdog.py" --watch "$OUT" --watch "$SITE" --stale-min "${STALE_MIN:-90}" --passes "${PASSES:-6}" --log "$OUT/release.log" -- bash "$SELF" "$SHA" "$LIST"
 fi
 if [ -s "$OUT/list.txt" ]; then cmp -s "$LIST" "$OUT/list.txt" || { log "STOP $OUT was started with a different list: rerun with NAME=<new>"; exit 0; }; else cp "$LIST" "$OUT/list.txt"; fi
 # the page params each film's masters were rendered with (docs/progress/mv/sweep8/release-tool.md)
@@ -159,8 +169,8 @@ while IFS=$'\t' read -r nn id vid aspect; do
   for wh in 1920x1080 1080x1920; do
     f=$(out_of "$nn" "$id" $wh); b=$(base_of "$id" $wh)
     if ! wants "$aspect" $wh; then
-      # the untouched aspect: the base as it is
-      [ -s "$f" ] || ln "$b" "$f" 2>/dev/null || cp -p "$b" "$f"
+      # the untouched aspect: the base as it is, a clone with its own date, so it's this run's master from here on
+      [ -s "$f" ] || cp -c "$b" "$f" 2>/dev/null || cp "$b" "$f"
       continue
     fi
     [ -s "$f" ] || { log "FAIL $nn $id $wh: not patched"; bad=1; continue; }
@@ -173,15 +183,6 @@ done < "$OUT/films.tsv"
 [ $bad = 0 ] || { log "FAIL checks: nothing was packaged or deployed; rerun to retry"; exit 1; }
 log "ok all patched masters checked"
 
-if [ -n "$LANG_CUT" ]; then
-  SITE=$R/out/i18n/sites/$LANG_CUT
-  PROJECT=iabied-films-$(echo "$LANG_CUT" | tr 'A-Z' 'a-z')
-  TABLE=src/i18n/film-revs.json
-else
-  SITE=$R/out/films-site; PROJECT=iabied-films; TABLE=src/content/catalog.ts
-fi
-[ -n "$DRY" ] && SITE=$OUT/site
-mkdir -p "$SITE"
 HOST=https://$PROJECT.pages.dev
 RUNGS=$(grep -o 'name:[0-9]*' "$HERE/render/hls.sh" | wc -l | tr -d ' ')
 est_files() { # NN id: the files a new rev of this film adds at the current ladder

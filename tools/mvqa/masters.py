@@ -19,7 +19,8 @@ if lang:
     found = glob.glob(f'{ROOT}/out/i18n/masters/{lang}/{slug}-{wh}.mp4') + glob.glob(f'{ROOT}/out/release/mv/*-{lang}/{slug}-{wh}.mp4')
 else:
     found = [f for f in glob.glob(f'{ROOT}/out/release/mv/*/[0-9][0-9]-{slug}-{wh}.mp4')]
-found = [f for f in found if '.tmp.' not in f and os.path.getsize(f) > 0 and not (skip and os.path.dirname(os.path.abspath(f)) == skip)]
+found = [f for f in found if '.tmp.' not in f and os.path.getsize(f) > 0 and not (skip and os.path.dirname(os.path.abspath(f)) == skip)
+         and not os.path.basename(os.path.dirname(f)).startswith('dry-')]
 if not found:
     sys.exit(f'no master for {slug} {wh}' + (f' in {lang}' if lang else ''))
 print(max(found, key=os.path.getmtime))

@@ -54,7 +54,8 @@ export const differs = (s: Score) => s.over >= MIN_TILES || Math.abs(s.bias) >= 
 /** Decode frames [from, to) of a video as shrunken RGB, calling onFrame(frameIndex, buffer) in order. */
 function decode(path: string, from: number, count: number | null, sw: number, sh: number, onFrame: (n: number, b: Buffer) => void | Promise<void>): Promise<number> {
   const fargs = ['-nostdin', '-v', 'error'];
-  if (from > 0) fargs.push('-ss', (from / 30).toFixed(6));
+  // (just before the frame: a master's seam step puts a frame's time a hair before its nominal time)
+  if (from > 0) fargs.push('-ss', ((from - 0.4) / 30).toFixed(6));
   fargs.push('-i', path, '-map', '0:v:0');
   if (count !== null) fargs.push('-frames:v', String(count));
   fargs.push('-vf', `scale=${sw}:${sh}:flags=area,format=rgb24`, '-f', 'rawvideo', '-');

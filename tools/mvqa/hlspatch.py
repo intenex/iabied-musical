@@ -205,7 +205,8 @@ def run_hls_copy(hls_src, rates, master, start, seconds, aspect, out_dir, work):
     s = open(hls_src).read()
     if s.count('-i "$src"') != 1:
         raise Fallback('render/hls.sh has no single -i "$src": its shape changed')
-    s = s.replace('-i "$src"', f'-ss {start:.6f} -t {seconds:.6f} -i "$src"')
+    # (just before the frame: a master's seam step puts a frame's time a hair before its nominal time)
+    s = s.replace('-i "$src"', f'-ss {max(0, start - 0.4 / FPS):.6f} -t {seconds:.6f} -i "$src"')
     for k, r in enumerate(rates):
         s, n = re.subn(rf'(-b:v:{k}\s+)\d+k', rf'\g<1>{r}k', s)
         if n != 1:
@@ -230,7 +231,7 @@ def hash_rows(playlist_path, stream):
 
 def psnr(a, b_scaled, start, frames, wh):
     """Mean luma PSNR of a playlist's frames against a master, scaled as hls.sh scales it."""
-    t = f'{start / FPS:.6f}'
+    t = f'{max(0, start - 0.4) / FPS:.6f}'
     r = subprocess.run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-allowed_extensions', 'ALL', '-ss', t, '-i', a, '-ss', t, '-i', b_scaled, '-frames:v', str(frames),
                         '-lavfi', f'[1:v]scale={wh[0]}:{wh[1]}:flags=lanczos,format=yuv420p[m];[0:v]format=yuv420p[n];[n][m]psnr', '-f', 'null', '-'],
                        capture_output=True, text=True, stdin=subprocess.DEVNULL)
@@ -332,10 +333,11 @@ def verify_rung(old_dir, new_dir, name, segs, touched, spans, master, plan, G, a
         raise Fallback(f'{name}: the audio packets changed')
     tick = int(ov[1][0]) - int(ov[0][0])
     # decode times uniform, display times uniform once sorted, and the old bytes outside the touched segments
-    if any(int(nv[i][0]) - int(nv[i - 1][0]) != tick for i in range(1, len(nv))):
+    # (under a millisecond is allowed: a few masters have a small step at a worker's seam, and a rev keeps it)
+    if any(abs(int(nv[i][0]) - int(nv[i - 1][0]) - tick) > 16 for i in range(1, len(nv))):
         raise Fallback(f'{name}: a decode-time step')
     pts = sorted(int(r[1]) for r in nv)
-    if any(pts[i] - pts[i - 1] != tick for i in range(1, len(pts))) or pts[0] != min(int(r[1]) for r in ov):
+    if any(abs(pts[i] - pts[i - 1] - tick) > 16 for i in range(1, len(pts))) or pts[0] != min(int(r[1]) for r in ov):
         raise Fallback(f'{name}: a display-time step')
     same = sum(1 for i, (a, b) in enumerate(zip(ov, nv)) if i // G not in touched and a == b)
     out = sum(1 for i in range(len(ov)) if i // G not in touched)
@@ -348,7 +350,7 @@ def verify_rung(old_dir, new_dir, name, segs, touched, spans, master, plan, G, a
     for s0, s1 in spans:
         start = max(0, (s0 - 1) * G)
         n = (s1 - s0 + 3) * G
-        r = subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-allowed_extensions', 'ALL', '-ss', f'{start / FPS:.6f}', '-i', np_, '-map', '0:v', '-frames:v', str(n), '-f', 'null', '-'],
+        r = subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-allowed_extensions', 'ALL', '-ss', f'{max(0, start - 0.4) / FPS:.6f}', '-i', np_, '-map', '0:v', '-frames:v', str(n), '-f', 'null', '-'],
                            capture_output=True, text=True, stdin=subprocess.DEVNULL)
         if r.returncode or r.stderr.strip():
             raise Fallback(f'{name}: decoder complaints around segment {s0}: {r.stderr[:300]}')

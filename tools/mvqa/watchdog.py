@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Run a resumable step unattended: rerun it after a failure, and kill and rerun it if it stalls.
-  python3 tools/mvqa/watchdog.py --watch <folder> [--stale-min 60] [--passes 6] [--sleep 60] [--log <file>] -- <command ...>
+  python3 tools/mvqa/watchdog.py --watch <folder> [--watch <folder>] [--stale-min 90] [--passes 6] [--sleep 60] [--log <file>] -- <command ...>
 The command runs in its own process group, so a kill takes its children and nothing else. "Stalled" means nothing under
---watch has changed for --stale-min minutes (a render's progress log counts). Exit 0 as soon as a pass exits 0; otherwise the
-last pass's code. Every outcome writes a line to --log: "note", then "done" or "STOP"."""
+any --watch has changed for --stale-min minutes. Exit 0 as soon as a pass exits 0; otherwise the last pass's code. A failed
+pass writes a "note" line to --log, and the last one "STOP". Killing the watchdog stops the pass too."""
 import argparse, os, signal, subprocess, sys, time
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--watch', required=True)
-ap.add_argument('--stale-min', type=float, default=60)
+ap.add_argument('--watch', action='append', required=True)
+ap.add_argument('--stale-min', type=float, default=90)
 ap.add_argument('--passes', type=int, default=6)
 ap.add_argument('--sleep', type=float, default=60)
 ap.add_argument('--log')
@@ -25,15 +25,34 @@ def say(m):
             f.write(line + '\n')
 
 
-def newest(root):
+def newest(roots):
     best = 0.0
-    for d, dirs, files in os.walk(root):  # never follows symlinks
-        for n in files + dirs:
-            try:
-                best = max(best, os.lstat(os.path.join(d, n)).st_mtime)
-            except OSError:
-                pass
+    for root in roots:
+        # (a site root is a symlink into Dropbox: walk what it points at, but no symlinks below it)
+        for d, dirs, files in os.walk(os.path.realpath(root)):
+            for n in files + dirs:
+                try:
+                    best = max(best, os.lstat(os.path.join(d, n)).st_mtime)
+                except OSError:
+                    pass
     return best
+
+
+proc = None
+
+
+def stop(signum, frame):
+    if proc is not None and proc.poll() is None:
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    say('STOP killed by hand')
+    sys.exit(143)
+
+
+signal.signal(signal.SIGTERM, stop)
+signal.signal(signal.SIGINT, stop)
 
 
 code = 1
@@ -49,7 +68,7 @@ for p in range(1, a.passes + 1):
             seen, last_change = n, time.time()
         elif time.time() - last_change > a.stale_min * 60:
             stalled = True
-            say(f'note pass {p}: nothing under {a.watch} changed for {a.stale_min:.0f} min; stopping the pass')
+            say(f'note pass {p}: nothing changed for {a.stale_min:.0f} min; stopping the pass')
             try:
                 os.killpg(proc.pid, signal.SIGTERM)
                 time.sleep(20)

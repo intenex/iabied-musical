@@ -1,0 +1,110 @@
+# Patch releases: render only what changed (builder mv8-release)
+
+A full release renders 38 masters (about 4.6 h on 3 lanes), re-encodes every film at every rung and re-uploads it all. With three languages that's 114 masters. These tools make a fix cost what the fix touches. Branch `mv8-release`.
+
+## RESUME HERE
+See "State" at the end.
+
+## The tools (all in `tools/mvqa/`)
+
+| Tool | What it does |
+|---|---|
+| `patchfilm.py` | Re-renders given ranges and splices them into a master by stream copy. Everything outside keeps the old H.264 packets. Proves it. |
+| `drift.mts` | `check`: samples the served code against a master (every 4 s and both sides of every shot cut) and reports what differs beyond encoder noise. `compare`: the same metric between two videos. |
+| `hlspatch.py` | New HLS rev that re-encodes only the segments a patch touches. The rest stay byte-identical, so Cloudflare doesn't re-upload them. |
+| `fallbackpatch.py` | The same idea for the 720p fallback MP4s. |
+| `repack.sh` | New rev from existing masters, with fallbacks. Uses `hlspatch.py` when it can, a full `render/hls.sh` pack when it can't. |
+| `patchrelease.sh` | The resumable queue step: patches, checks, room, packaging, deploy, catalog, site, in as many batches as the file cap needs. |
+| `filmroom.py` | Moves superseded revs to the Dropbox archive. Live revs, book films and the trailer stay. |
+| `checkpack.py` | A rev covers its whole film: every playlist complete, every file there, none over 25 MiB. |
+| `watchdog.py` | Retries a failed pass, kills and retries a stalled one. `patchrelease.sh` runs itself under it. |
+| `catalog-revs.py` | Points `src/content/catalog.ts` or `src/i18n/film-revs.json` at new revs. |
+| `masters.py` | The newest master of a film and aspect. |
+| `hlsplay.mts` | Plays a rev through hls.js in Chrome for Testing across given moments on every rung. |
+
+`render/render.ts` gained `--warm`, `--warm-from` and `--warm-step` (see "Determinism"). `render/hls.sh` takes `-` to skip an aspect and encodes the two aspects in parallel.
+
+## How to use them
+
+One film, one aspect:
+```
+python3 tools/mvqa/patchfilm.py --video easy-3d --master out/release/mv/9b67c96d/01-easy-call-1920x1080.mp4 \
+  --w 1920 --h 1080 --base http://127.0.0.1:<port> --ranges 41.2-46,88-91.5 \
+  --audio public/audio/easy-call.m4a --out <new.mp4>
+```
+Add `--drift` to fail if the code changed anything outside the ranges, or `--auto` to grow the ranges to cover it. Add `--q '&lang=ja'` for a language, `--plan` to see the keyframe-rounded plan and stop, `--full` to decode the whole film in the check.
+
+A release, unattended:
+```
+nohup bash tools/mvqa/patchrelease.sh <sha> <list> > /dev/null 2>&1 &
+tail -f out/release/mv/patch-<sha8>/release.log
+```
+`<list>` has one film a line: `NN ranges [16:9|9:16]`, where ranges is a file or inline seconds. `NN -` renders nothing and only makes a new rev from the master as it is, for a ladder change. `DRY=1` runs the whole path to a local folder. `LANG_CUT=ja` releases a language.
+
+Re-package after a ladder change, without deploying: `bash tools/mvqa/repack.sh <slug...>`.
+
+## Layout
+
+| | English | A language (`ja`) |
+|---|---|---|
+| Masters | `out/release/mv/<run>/NN-<id>-<WxH>.mp4` | `out/i18n/masters/ja/<id>-<WxH>.mp4` |
+| Site root | `out/films-site/` | `out/i18n/sites/ja/` |
+| Pages project | `iabied-films` | `iabied-films-ja` (lowercased, created if missing) |
+| Rev path | `<id>/<rev>/{landscape,portrait}/master.m3u8` | the same |
+| Archive | Dropbox `out/films-archive/<id>/<rev>` | Dropbox `out/lang-archive/ja/<id>/<rev>` |
+| Live table | `src/content/catalog.ts` | `src/i18n/film-revs.json` |
+| Page params | none | `&lang=ja`, and `&spp=3` for No. 02 |
+
+`out/release/mv/packs.tsv` records which master each rev was packaged from (`<id> <lang> <rev> <landscape master> <portrait master>`). `hlspatch.py` runs only if the patch's base was packaged as the live rev; older English releases are read from the `revs.tsv` beside their masters.
+
+## The 20,000-file cap
+
+Numbers from `out/films-site` on 2026-11-06, with the four-rung ladder (`render/hls.sh` on main, cce181129):
+
+| | Files |
+|---|---|
+| On the site now | 18,725 |
+| Music videos, live revs (three rungs) | 6,794 |
+| Music videos, superseded revs | 6,106 |
+| Book films | 3,084 |
+| Trailer r6, r7, r8 and `_headers` | 2,741 |
+| 19 films, 2 aspects, 4 rungs | **9,046** |
+
+- Book films, trailer and 19 new revs alone: 14,871, which fits.
+- With the old live revs still up during the switch: 21,665, which doesn't. The old revs must stay until the catalog flips.
+- So `patchrelease.sh` works in batches: archive what's superseded, deploy the films that fit under 19,900 (about 15), flip the catalog, deploy the site, and repeat. It refuses to deploy above 19,900.
+- Archiving trailer r6 and r7 (1,778 files) would make all 19 fit at once, at 19,887. Nothing does that automatically.
+- Each language has its own project: 9,046 files per full set of revs, so two sets (18,092) fit.
+
+## The masters' shape
+
+Every `render.ts` master has uniform timestamps (512 ticks a frame at timescale 15360, starting at decode time -1024). Its keyframes are closed-GOP IDRs, each with decode position equal to display position, on average 2.5 s apart and at most 8.3 s. So cutting at a keyframe is frame-exact, and the fallback in the brief (re-encoding a small piece up to the next keyframe) was never needed. The tool refuses a master without that shape.
+
+Stream-copy proof with no render at all: splitting No. 01's master at two keyframes and concatenating the pieces gives all 6,816 packets byte-identical, timing included.
+
+## Audio
+
+`patchfilm.py` copies the master's AAC when `--audio` is the same song, so the audio is untouched to the bit. It re-encodes only if the song differs by more than -25 dB. A fresh AAC encode of the same song does not match the masters' bytes: 8,848 of 9,785 packets differ on No. 01, at about -35 dB against the song. ffmpeg went from 8 to 9 on Nov 4, after the masters were made, which is the likely reason (not confirmed).
+
+## Packaging speed
+
+Under this crew's load (300 to 900), a full `render/hls.sh` pack ran about 8 to 13 times slower than real time: 40 s of film took 336 to 532 s at three rungs. That is on the order of 30 to 50 minutes for a film-aspect. See "State" for the one-process-per-rung comparison.
+
+The real bottleneck is upload. The Mac's uplink has measured 80 to 250 KB/s, and a new encode changes every segment's bytes. `hlspatch.py` fixes both: for No. 01 with 7 of 57 segments touched in 16:9 only, about 36 MB to upload instead of about 580 MB.
+
+How it works: each touched span runs through a copy of `render/hls.sh` itself, so the ladder and colour path have one source of truth. The rung's target bitrate is set to what the old encode spent on those seconds, with one extra segment in front that warms the rate control and is thrown away. The new video track and the old segment's audio track are then assembled at the old segment's timing. It falls back to a full pack if the rung set or the SPS/PPS differ.
+
+A lesson kept in the code: the first version went through a lossless FFV1 intermediate, which turned the masters' full range into limited. The SPS check caught it. The copy of `hls.sh` now reads the master directly.
+
+## Determinism
+
+The drift check's metric: frames shrunk to 1/8 size by area average, which cancels the encoder's zero-mean noise, then compared per tile in R, G and B. Render workers now warm up, because frames aren't always a pure function of time.
+
+| Kind | Film and time | What happens |
+|---|---|---|
+| Depends on the frame before | No. 02 pre-chorus, 56.8-68.8 s | The first frame after a jump has a wrong camera; the next frames match the master. |
+| Depends on sections long before | No. 05 ch2 opening, about 77.9-78.7 s | A floor glow appears unless the page has visited an earlier section. Starting at 63 s isn't enough; starting at 45 s, about where the master's worker began, matches. |
+
+So a patch replays the history its master's worker had: one frame a second from where that worker started, then the two frames before the range. That costs at most about 75 frames per worker.
+
+This also means a release's look can depend on where its 4 workers happen to start, which is worth fixing in the two films above.
