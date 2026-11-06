@@ -287,8 +287,8 @@ export const SONGS: Song[] = [
     genre: 'Post-rock orchestral ballad', engines: ['GLOW', 'LATTICE'], minutes: 5.1,
     claims: ['C9'], dependsOn: ['sable-mini'], video: 'world-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r10/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r10/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r11/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r11/portrait/master.m3u8',
       fallback: { landscape: '/films/the-world-doesnt-end-when-you-die-720p.mp4', portrait: '/films/the-world-doesnt-end-when-you-die-720x1280.mp4' },
       score: 'world-3d',
     },
