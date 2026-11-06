@@ -192,12 +192,13 @@ const SPILL_LABEL = {
   },
 };
 const HIJACK_STAMP = { x: -4.0, y: -7.75, w: 4.2, h: 1.25, rot: -0.05 };
+// (two loose columns, each stamp clear of the others: their boxes printed across each other)
 const CRASH_STAMPS = [
-  { x: -11.2, y: -8.9, rot: -0.12 },
-  { x: -8.0, y: -9.7, rot: 0.08 },
-  { x: -10.6, y: -10.8, rot: -0.03 },
-  { x: -8.4, y: -11.8, rot: 0.14 },
-  { x: -11.6, y: -12.4, rot: -0.2 },
+  { x: -11.4, y: -8.9, rot: -0.06 },
+  { x: -7.6, y: -9.3, rot: 0.05 },
+  { x: -11.0, y: -10.6, rot: -0.03 },
+  { x: -7.2, y: -11.1, rot: 0.07 },
+  { x: -11.3, y: -12.4, rot: -0.08 },
 ];
 /** how high FOUND's head starts and ends (cm): above the frame */
 const FOUND_HOVER = 22;
@@ -211,6 +212,8 @@ const DIM_SEARCH = 0.3;
 const DIM_RULES = 0.62;
 /** the searcher: where it rises (right of the line) */
 const SEARCH_FROM = new THREE.Vector3(6.2, -9.2, 2.0);
+/** S4d: the page region framed on "find" (cm: its centre x, its width), from the wheels to the stamp */
+const S4D = { cx: -12.4, w: 25.5 };
 /** S4a in 16:9: the page region framed and the lens's direction: from low on the page across the line */
 const S4A_L = { cx: 3.6, cy: -7.6, w: 27, h: 12.5, dir: [-0.26, -0.78, 0.56] as [number, number, number] };
 /** while it rises (S4a) the searcher is this much bigger than the point it gathers into, and its light this strong */
@@ -722,8 +725,9 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
     // cut: the whole odometer; the wheels lock left to right under the light
     if (ft < T.find - 0.04) return { v: drift(odoWhole(0.2), odoWhole(1), T.then, T.find), ap: 0.07 };
     // FOUND: the locked number, NEXT blue again, the stamp
-    const a = frame(cin, [-15.0, -6.6, 0.8], 24, 9.5, [0.16, -0.84, 0.6], { fovL: 32, fovP: 50, low: L });
-    const b = frame(cin, [-14.4, -6.6, 0.8], 22.5, 9, [0.14, -0.84, 0.62], { fovL: 32, fovP: 50, low: L });
+    // (its right edge past the stamp: FOUND · FIRST TRY ran off the frame)
+    const a = frame(cin, [S4D.cx, -7.0, 0.8], S4D.w, 9.5, [0.16, -0.84, 0.6], { fovL: 32, fovP: 50, low: L });
+    const b = frame(cin, [S4D.cx + 0.4, -7.0, 0.8], S4D.w - 1.4, 9, [0.14, -0.84, 0.62], { fovL: 32, fovP: 50, low: L });
     return { v: drift(a, b, T.find - 0.04, T.l5), ap: 0.07 };
   }
   if (sh === 'S5') {

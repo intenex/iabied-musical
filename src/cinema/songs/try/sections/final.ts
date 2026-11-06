@@ -126,6 +126,7 @@ const END_CAM = { l: { a: { cx: 0, cy: -0.6, w: 58, h: 33 }, b: { cx: 0, cy: -1.
 const LAST_STAMP_HOVER = 34;
 /** F8/END: the page is the brightest thing in the frame: little bloom, so its type keeps its black */
 const END_BLOOM = 0.05;
+const END_DESK_TINT = '#A4BBC2';
 /** F7: the counters under the lamp (at 4 the white plates and their bloom washed out TRIES) */
 const F7_LAMP = 2.6;
 const F7_BLOOM = 0.14;
@@ -439,6 +440,8 @@ const section: CinemaSection = {
       G.vignette = 0.58;
       // (a hard bloom off the lit page lay over the end card as a haze: black type read brown, red read pink)
       G.bloom = END_BLOOM;
+      // (in the vignette only the walnut's red survived: dark red sawteeth down both sides of the pad)
+      S.page.desk.material.color.set(END_DESK_TINT);
       G.flash = 0.18 * imp;
       G.flashColor = [1, 0.25, 0.2];
     }
