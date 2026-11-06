@@ -341,6 +341,21 @@ const TABLE_LEGS = 7;
 function noLegs<T extends StitchPlan>(f: T): T {
   return { ...f, items: f.items.filter((it) => !/\.(leg|shoe)(Near|Far)/.test(it.id ?? '')) };
 }
+/** the people of city B on the held "And win": how many, the margin at the town's ends (m), their height (m), their feet above the ground line (m: on the town's land) */
+export const FOLK = { n: 9, inset: 0.03, h: 0.1, lift: 0.004 };
+/** the town that didn't burn: its people out in front of it, stitched one by one on the held "And win" (ch1 FOLK_AT) */
+export function panel2Folk(): StitchPlan {
+  const g = P2X.ground;
+  const plans: StitchPlan[] = [];
+  const FK = P2X.cityB;
+  for (let i = 0; i < FOLK.n; i++) {
+    const x = FK.x0 + FOLK.inset + ((FK.w - 2 * FOLK.inset) * (i + 0.5)) / FOLK.n;
+    const cheer = { ...pose('raiseHigh'), arm: [VOICE_ARM, 0.25] as [number, number] };
+    const kid = i % 3 === 1;
+    plans.push(place(figure({ role: kid ? 'child' : 'citizen', seed: 240 + i * 3, pose: i % 4 === 0 ? pose('walk', 0.2) : i % 2 ? cheer : 'raise', id: `work.folk.${i}`, height: FOLK.h, wobble: 0.003, facing: i % 2 ? -1 : 1 }), { at: [x, g + FOLK.lift] }));
+  }
+  return merge(...plans);
+}
 export function panel2Work(): StitchPlan {
   const g = P2X.ground;
   const plans: StitchPlan[] = [];
@@ -471,5 +486,5 @@ export function panel2Fate(): StitchPlan {
 
 /** everything of Panel 2 (base + war + work + voices), e.g. for a far wide shot that hides one or the other */
 export function panel2All(): StitchPlan {
-  return merge(panel2Base(), panel2War(), panel2Work(), panel2Voices());
+  return merge(panel2Base(), panel2War(), panel2Work(), panel2Voices(), panel2Folk());
 }

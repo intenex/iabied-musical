@@ -9,7 +9,7 @@ import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { LABEL_W, hemSill, hemSillIf, hemPose } from './d-label-shot.ts';
-import { panel1, panel2Fate, panel2Work, panel2Voices, P2X } from './v2-panel.ts';
+import { panel1, panel2Fate, panel2Work, panel2Voices, panel2Folk, P2X } from './v2-panel.ts';
 import { ch1Times, type Ch1Times } from './b-time.ts';
 import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, hangAt, hangAtOpts, HANG_P, type Region, type ShotOpts } from './b-shot.ts';
 import { METER } from './b-shot.ts';
@@ -180,11 +180,14 @@ const P_UNWRITE = { yaw: 40, lead: 0.03, h1: 0.85, top0: HANG_P.top, top1: 0.46,
 const NEEDLES = 6;
 
 let hall: Hall;
-let w2: StitchWork, w2c: StitchWork, w2k: StitchWork, w1: StitchWork;
+let w2: StitchWork, w2c: StitchWork, w2k: StitchWork, w2f: StitchWork, w1: StitchWork;
 let lab: WlLabel;
 let needles: Needle[] = [];
 let T: Ch1Times;
 let boxes: Record<string, { x0: number; y0: number; x1: number; y1: number }> = {};
+
+/** the people of city B (v2-panel FOLK) stitched one by one: from this long after "win" to this long after the held note's end (s) */
+const FOLK_AT = { lead: 0.1, past: 1.2, relief: 2.5 };
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
@@ -206,9 +209,11 @@ const section: CinemaSection = {
     // captions on one spot were unreadable (GHOST_FADE)
     w2c = new StitchWork({ items: fate.filter(isCap) }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true, ink: GHOST_INK });
     w2k = new StitchWork({ items: [...panel2Work().items, ...panel2Voices().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0] });
+    // the town's people on their own work over the town, their threads standing proud of its fills (FOLK_AT.relief)
+    w2f = new StitchWork(panel2Folk(), { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], relief: FOLK_AT.relief });
     // Panel 1 too, for the pull back along the wall
     w1 = new StitchWork({ items: [...borders('p1', 11), ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0] });
-    ctx.group.add(w2.group, w2c.group, w2k.group, w1.group);
+    ctx.group.add(w2.group, w2c.group, w2k.group, w2f.group, w1.group);
     // THE UNPICKING (the war's threads drawn out; holes and the ink line left)
     w2c.unpick('war.cap.war', WAR_OUT[0], WAR_OUT[1]);
     w2c.unpick('war.cap.a', T.breath + 0.2, T.breath + 0.2 + CAP_OUT_DUR);
@@ -230,6 +235,8 @@ const section: CinemaSection = {
     w2k.schedule('work.count', T.where2 + COUNT_AT, T.where2 + COUNT_AT + COUNT_DUR);
     w2k.schedule('work.goldband', T.where2 + BAND_AT, T.where2 + AFTER_AT - 0.04);
     w2k.schedule('work.after', T.where2 + AFTER_AT, T.where2 + AFTER_AT + AFTER_DUR);
+    // the town's people come out as the "win" is held
+    w2f.schedule('work.folk', T.win + FOLK_AT.lead, T.winEnd + FOLK_AT.past);
     for (const k of ['war.cap.war', 'war.cap.a', 'war.cap.b']) boxes[k] = w2c.bounds(k);
     for (const k of ['work.talk', 'work.hotline', 'work.cap.unwrite', 'work.talk.cap']) boxes[k] = w2k.bounds(k);
     for (let i = 0; i < 7; i++) boxes[`war.missile.${i}`] = w2.bounds(`war.missile.${i}`);
@@ -262,6 +269,7 @@ const section: CinemaSection = {
     // the old caption's ink goes as the new one comes
     w2c.inkOpacity = GHOST_INK * (1 - smooth(seg(ft, T.we - GHOST_FADE.lead, T.unwrite + GHOST_FADE.lag)));
     w2k.update(ft);
+    w2f.update(ft);
     w1.update(ft);
     for (const n of needles) n.group.visible = false;
     const starts = [0, T.breath0 - 0.1, T.we - 0.1, T.if - 0.1, T.where2 - 0.1, T.its - 0.1, T.rise - 0.1, T.and - 0.1];
@@ -355,7 +363,7 @@ const section: CinemaSection = {
     } else {
       shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), shotOpts(cin, ANGLE.l8, { portraitW: 0.75 }));
     }
-    for (const w of [w1, w2, w2c, w2k]) w.autoDetail(cin.camera.position);
+    for (const w of [w1, w2, w2c, w2k, w2f]) w.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
     hall.air = k === 6 ? riseAir : k === 7 ? AIR.macro : k === 5 ? AIR.label : AIR.base;
     hallGrade(cin, t, { meter: { p: METER.p, n: METER.n }, exposure: k === 5 ? LABEL_EXPOSURE : k === 6 ? riseEx : 1 });

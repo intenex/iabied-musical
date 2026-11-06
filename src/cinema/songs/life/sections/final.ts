@@ -129,7 +129,7 @@ export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [2
 /** "If we lift up our voice!" (sweep 8): the head of Panel 6's procession in the morning sun, its banners up under HERE THEY LIFT UP THEIR VOICE (it was Panel 2's lower border: a green band and three tiny figures). x, y on p6, the eye's distance, the lens, a slow push */
 export const VOICES_HOLD = { x: [4.7, 4.78] as [number, number], y: [0.33, 0.14] as [number, number], dist: [1.75, 1.32] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
 /** S6, the second "Where there's life, there's hope!": Panel 4 in the morning sun, SHE LIVED in gold beside the verdict tag (panel-x, y m; the frame's width at the cloth, 16:9 and 9:16, m; the lens; a slow push, fraction of the distance) */
-export const LIVED_SHOT = { x: [2.8, 2.92] as [number, number], y: [0.215, 0.2] as [number, number], w: [1.02, 0.62] as [number, number], fov: [26, 30] as [number, number], push: 0.06 };
+export const LIVED_SHOT = { x: [2.8, 2.99] as [number, number], y: [0.215, 0.2] as [number, number], w: [1.02, 0.46] as [number, number], fov: [26, 30] as [number, number], push: 0.06 };
 /** exposure per shot (× the metered one) and the final's contrast floor */
 export const EXPOSURE: Partial<Record<string, number>> = { if: 0.78, rise: 0.46, thesis: 0.8, win: 0.8, lived: 0.9, ink: 0.82 };
 export const GRADE = { contrast: 1.16, saturation: 1.12 };
