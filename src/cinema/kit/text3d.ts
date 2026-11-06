@@ -112,7 +112,7 @@ export type Text3D = THREE.Mesh & {
 export function text3d(str: string, o: TextOpts = {}): Text3D {
   const t = new Text() as Text3D & Record<string, any>;
   // the film's language (kit/i18n.ts); in English the string, the face and the tracking are exactly what was asked for
-  const words = o.run ? str : text3dWords(str, !!o.maxWidth);
+  const words = o.run ? str : text3dWords(str);
   t.text = words;
   t.font = o.run?.face ?? (o.run ? null : text3dFace(o.font ?? 'display', words)) ?? FONT[o.font ?? 'display'];
   t.fontSize = o.size ?? 1;
@@ -137,15 +137,15 @@ export function text3d(str: string, o: TextOpts = {}): Text3D {
   if (o.fillOpacity !== undefined) t.fillOpacity = o.fillOpacity;
   t.sdfGlyphSize = 128;
   if (o.lit) t.material = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0 });
-  t.userData.i18n = { key: o.font ?? 'display', ls: o.letterSpacing ?? 0, wraps: !!o.maxWidth };
+  t.userData.i18n = { key: o.font ?? 'display', ls: o.letterSpacing ?? 0 };
   track(t);
   return t;
 }
 
 /** change a text's content (call from prepare()) */
 export function setText(t: Text3D, str: string) {
-  const o = t.userData.i18n as { key: string; ls: number; wraps: boolean } | undefined;
-  const words = o ? text3dWords(str, o.wraps) : str;
+  const o = t.userData.i18n as { key: string; ls: number } | undefined;
+  const words = o ? text3dWords(str) : str;
   if (t.text === words) return;
   t.text = words;
   if (o && solidScript()) {
@@ -188,7 +188,7 @@ export class GlyphRun extends THREE.Group {
   constructor(english: string, readonly o: TextOpts = {}) {
     super();
     // translated once, whole; the letters then keep the run's face (kit/i18n.ts). In English: the string as given
-    const str = text3dWords(english, false);
+    const str = text3dWords(english);
     this.str = str;
     const run = { face: text3dFace(o.font ?? 'display', str) ?? undefined };
     const probe = text3d(str, { ...o, run, anchorX: 'left', anchorY: 'baseline' });

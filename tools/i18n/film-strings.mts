@@ -247,6 +247,24 @@ async function scan(f: (typeof films)[number]) {
   }
 }
 
+// --report: what film code still has to do, for the film builders (strings the tables alone can't fix)
+if (flag('--report')) {
+  for (const f of films) {
+    const p = join(root, 'public/i18n/films/en', `${f.song}.json`);
+    if (!existsSync(p)) continue;
+    const d = JSON.parse(readFileSync(p, 'utf8')) as { strings: Entry[]; letters: { run: string; section: string; t: number }[]; scanned: string[] };
+    const notCopy = d.strings.filter((e) => e.drawn && !e.copy);
+    const short = (e: Entry) => `"${e.s}" (${(e.where ?? []).slice(0, 2).map((w) => `${w.section} ${w.t}`).join(', ')})`;
+    const lyric = notCopy.filter((e) => e.lyric);
+    const other = notCopy.filter((e) => !e.lyric);
+    console.log(`\n## ${f.song} (${f.video}; scans: ${d.scanned.join(',') || 'none'})`);
+    if (lyric.length) console.log(`- from the sung lines, not in copy.ts (use filmLine(line) from kit/i18n.ts where the hero prints them): ${lyric.map(short).join('; ')}`);
+    if (other.length) console.log(`- not in copy.ts (the table can translate them whole at draw time): ${other.map(short).join('; ')}`);
+    if (d.letters.length) console.log(`- single letters drawn from hard-coded strings: ${d.letters.slice(0, 12).map((l) => `"${l.run.slice(0, 40)}" (${l.section} ${l.t})`).join('; ')}`);
+  }
+  process.exit(0);
+}
+
 for (const f of films) {
   if (flag('--scan')) {
     try {

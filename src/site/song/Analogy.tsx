@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Song } from '../../content/catalog.ts';
 import type { SongNote } from '../copy/songs/index.ts';
+import { langFilm } from '../../i18n/films.ts';
+import { useLang } from '../LangSwitch.tsx';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { lowBandwidth } from '../home/media.ts';
 import { whenSettled } from '../kit/settle.ts';
@@ -28,7 +30,10 @@ export function Analogy({ song, note, onJump }: { song: Song; note: SongNote | n
     const cancel = whenSettled(() => io.observe(el));
     return () => { cancel(); io.disconnect(); };
   }, [song.id]);
+  // the stills come from the film the viewer will watch: its words on screen in their language, once it's out
+  const lang = useLang();
   if (!note?.analogy?.length) return null;
+  const master = song.film ? langFilm(song, lang)?.landscape ?? song.film.landscape : '';
   return (
     <section ref={box} className="sp-sec sp-an" aria-labelledby="sp-an-title">
       <header className="sp-sec-head">
@@ -44,7 +49,7 @@ export function Analogy({ song, note, onJump }: { song: Song; note: SongNote | n
           {note.analogy.map((r, i) => (
             <li key={i} className="an-row">
               {r.at != null && song.film && (
-                <Still master={song.film.landscape} at={r.at} load={near} onPlay={() => onJump(r.at!)} label={T.see(clockOf(r.at))} />
+                <Still master={master} at={r.at} load={near} onPlay={() => onJump(r.at!)} label={T.see(clockOf(r.at))} />
               )}
               <p className="an-song"><span className="an-label">{T.inSong}</span>{r.inSong}</p>
               <span className="an-link" aria-hidden="true" />

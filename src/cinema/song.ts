@@ -5,7 +5,7 @@ import { loadClock } from '../motion/video.ts';
 import type { Cinema, SubFrame } from './cinema.ts';
 import { flushText } from './kit/text3d.ts';
 import { drawLyrics, LYRIC_SCRIPT, type LyricLook } from './kit/lyrics.ts';
-import { filmLyricFile, filmLyricScript, i18nAt, withoutI18n } from './kit/i18n.ts';
+import { filmLyricFile, filmLyricScript, i18nAt, setFilmLines, withoutI18n } from './kit/i18n.ts';
 import { translateLines, type LangFile } from '../i18n/timing.ts';
 
 /** `?lyrics=0` on the studio page renders a clean plate with no read-along lyrics (trailer, hero loops,
@@ -91,6 +91,7 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
   const lyricClock: Clock = lyricFile
     ? ({ lines: translateLines(clock.lines as never, lyricFile), score: { sections: def.score.sections } } as unknown as Clock)
     : clock;
+  if (lyricFile) setFilmLines(lyricClock.lines);
   const shared: Record<string, any> = {};
   await def.shared?.(cin, shared);
   const mods = new Map<string, { sec: CinemaSection; ctx: SectionCtx; error?: string }>();

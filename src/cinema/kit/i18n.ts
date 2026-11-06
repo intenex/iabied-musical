@@ -458,8 +458,8 @@ export function filmChars(): string[] {
   return [...set].sort();
 }
 
-/** text3d's string: translated, logged; solid scripts take the spaces out unless the text can wrap */
-export function text3dWords(raw: string, wraps: boolean): string {
+/** text3d's string: translated, logged; solid scripts take the marked spaces out (a text with maxWidth wraps anywhere) */
+export function text3dWords(raw: string): string {
   if (!lang) return raw;
   if (probe) {
     if (LATIN.test(raw) && [...raw.trim()].length <= 1) {
@@ -473,7 +473,7 @@ export function text3dWords(raw: string, wraps: boolean): string {
   const s = translate(raw);
   if (LATIN.test(raw) || hasCJK(raw)) drawnSet.add(digitsOff(raw));
   if (s === raw) logLeft(raw, '3d', '3d');
-  return lang.film?.solid && !wraps ? unspaced(s) : s;
+  return lang.film?.solid ? unspaced(s) : s;
 }
 
 /** the face for a 3D text holding this string: the language's, if the string is in its script; else null (the film's own) */
@@ -574,6 +574,22 @@ export async function filmLyricFile<F>(): Promise<F | null> {
   const f = await loadJson<F>(`/lyrics/${lang.id}/${song}.json`);
   if (!f) console.warn(`[i18n] no lyrics for ${lang.id}/${song}: the read-along stays English`);
   return f;
+}
+
+const filmLines = new Map<number, unknown>();
+/** song.ts: the song's lines in this language, by index */
+export function setFilmLines(lines: { index: number }[]) {
+  for (const l of lines) filmLines.set(l.index, l);
+}
+
+/**
+ * A sung line as the film should print it, for hero type drawn from the clock: `filmLine(line).text` and `.words` (each
+ * unit timed on the English words). The clock itself stays English, so keep keying hits to the line you were given.
+ * In English this returns the line it's given. Hard-coded English from `line.text` or `word.text` stays on screen otherwise,
+ * and a translation of the whole line can't be rebuilt from its words at draw time.
+ */
+export function filmLine<L extends { index: number }>(line: L): L {
+  return (filmLines.get(line.index) as L | undefined) ?? line;
 }
 
 /** the language's lyric faces (kit/lyrics.ts LYRIC_SCRIPT), or null in English or a probe */
