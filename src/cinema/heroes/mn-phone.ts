@@ -4,7 +4,7 @@ import type { Cinema } from '../cinema.ts';
 import { MN } from '../songs/mini/palette.ts';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { initOrb } from './mn-orb.ts';
-import { loadUIFonts, UI } from './mn-ui.ts';
+import { HIT_CLEAR, loadUIFonts, UI } from './mn-ui.ts';
 import { MnHand } from './mn-hand.ts';
 import { easeIO, minJerk } from '../kit/motion.ts';
 import { bellN, trackV, type TrackKey } from '../kit/hand-motion.ts';
@@ -1087,15 +1087,16 @@ export class MnPhone {
    */
   private typeAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number; type?: boolean }[], rest: { x: number; y: number; lift?: number }, o: { back?: number }): ThumbState {
     const M = THUMB_MOVE;
-    const hits = taps.filter((k) => k.type).sort((a, b) => a.t - b.t);
     const last = taps.filter((k) => !k.type).sort((a, b) => a.t - b.t)[0];
+    const hits = taps.filter((k) => k.type && (!last || k.t < last.t - HIT_CLEAR)).sort((a, b) => a.t - b.t);
     const restLift = rest.lift ?? -2;
     const hold = last?.hold ?? 0.12;
     const t0 = hits[0].t - (hits[0].approach ?? M.typeIn);
     const tEnd = last ? last.t + hold : hits[hits.length - 1].t + 0.08;
     const back = o.back ?? M.back;
     const keys: TrackKey[] = [{ t: t0, v: [rest.x, rest.y], stop: true }];
-    for (const h of hits) keys.push({ t: h.t, v: [h.x, h.y] });
+    // a stop on every key: a thumb presses, then hops (flowing through them, the path overshot between keys far apart)
+    for (const h of hits) keys.push({ t: h.t, v: [h.x, h.y], stop: true });
     if (last) {
       keys.push({ t: last.t, v: [last.x, last.y], stop: true });
       keys.push({ t: tEnd, v: [last.x, last.y], stop: true });
@@ -1114,7 +1115,9 @@ export class MnPhone {
       }
       // the drop onto the chip, the hold, the lift off it
       if (last) {
-        if (s < last.t) h *= 1 - minJerk(Math.pow(Math.max(0, (s - (last.t - M.drop)) / M.drop), 1.3));
+        // (a short hop from the last key: the drop takes the hop's second half, so the thumb still lifts off the glass between them)
+        const drop = Math.min(M.drop, 0.5 * (last.t - hits[hits.length - 1].t));
+        if (s < last.t) h *= 1 - minJerk(Math.pow(Math.max(0, (s - (last.t - drop)) / drop), 1.3));
         else if (s < tEnd) h = 0;
         else h *= minJerk((s - tEnd) / M.liftOff);
       }

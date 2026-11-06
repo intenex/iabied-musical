@@ -227,6 +227,12 @@ export const LABS_GLOBE = { lon0: -48, lon1: -28, lat: 24, r: 170, cy: 0.46 };
 /** the air-gapped pin the tag points at (index into LABS) */
 export const LABS_TAG = 11;
 
+/** the links the labs it can reach share (pairs of indices into LABS): great circles lifted off the globe, a packet running along each */
+const LABS_LINKS: [number, number][] = [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [5, 6], [3, 7], [7, 10], [1, 8], [8, 9], [9, 10], [6, 7], [0, 8], [2, 3]];
+const LABS_ARC = { rise: 0.16, alpha: 0.5, dead: 0.2, steps: 28, speed: 0.55 };
+/** the land's cities: how bright the map's city channel must be to read as lights, and their colour */
+const LABS_CITY = { warm: 0.62, lit: '#F4D7A2' };
+
 /** when each non-air-gapped lab dims (a stagger over "Can't let you build my rival") */
 function labDimT(i: number, T: BrTimes) {
   const order = [3, 0, 8, 5, 1, 9, 6, 2, 10, 4, 7];
@@ -330,7 +336,8 @@ function drawLabs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
     const lit = clamp01(0.35 + 0.65 * (-0.45 * q.x + 0.5 * q.y + 0.75 * q.z));
     const city = dots[i + 3];
     const rad = 0.95 * Math.sqrt(q.z) + 0.25;
-    c.fillStyle = tone(city > 0.45 ? '#9FB2D6' : '#5D6A82', (0.35 + 0.6 * lit) * Math.min(1, q.z * 3));
+    // the land's dots a cool grey, its cities warm: night seen from above
+    c.fillStyle = tone(city > LABS_CITY.warm ? LABS_CITY.lit : city > 0.45 ? '#9FB2D6' : '#5D6A82', (city > LABS_CITY.warm ? 0.75 + 0.25 * lit : 0.35 + 0.6 * lit) * Math.min(1, q.z * 3), city > LABS_CITY.warm ? 0.5 : 0);
     c.fillRect(X - rad, Y - rad, rad * 2, rad * 2);
   }
   // the terminator's soft shade on the right
@@ -342,6 +349,46 @@ function drawLabs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
   c.beginPath();
   c.arc(cx, cy, R, 0, Math.PI * 2);
   c.fill();
+  // the links between the labs it can reach: each arc goes dark as its first end slows; the air-gapped ones have none
+  LABS_LINKS.forEach(([a, b], k) => {
+    const A0 = LABS[a], B0 = LABS[b];
+    const lit = (1 - seg(t, labDimT(a, T), labDimT(a, T) + 0.22)) * (1 - seg(t, labDimT(b, T), labDimT(b, T) + 0.22));
+    const pa = llXYZ(A0.lon, A0.lat), pb = llXYZ(B0.lon, B0.lat);
+    const om = Math.acos(clamp01((pa.x * pb.x + pa.y * pb.y + pa.z * pb.z + 1) / 2) * 2 - 1);
+    const at = (u: number) => {
+      const sa = Math.sin((1 - u) * om) / Math.sin(om), sb = Math.sin(u * om) / Math.sin(om);
+      const h = 1 + LABS_ARC.rise * om * Math.sin(Math.PI * u);
+      const q = proj((pa.x * sa + pb.x * sb) * h, (pa.y * sa + pb.y * sb) * h, (pa.z * sa + pb.z * sb) * h, lon0, g.lat);
+      return { X: cx + q.x * R, Y: cy - q.y * R, front: q.z > -0.15 };
+    };
+    // live: a solid blue line; slowed: a faint broken one, still there
+    c.strokeStyle = tone('#8FB8FF', LABS_ARC.alpha * lit + LABS_ARC.dead * (1 - lit));
+    c.lineWidth = 0.9;
+    c.setLineDash(lit > 0.5 ? [] : [2, 3.5]);
+    c.beginPath();
+    let pen = false;
+    for (let j = 0; j <= LABS_ARC.steps; j++) {
+      const q = at(j / LABS_ARC.steps);
+      if (!q.front) {
+        pen = false;
+        continue;
+      }
+      if (pen) c.lineTo(q.X, q.Y);
+      else c.moveTo(q.X, q.Y);
+      pen = true;
+    }
+    c.stroke();
+    c.setLineDash([]);
+    // a packet running along it
+    const u = ((t * LABS_ARC.speed + hash(k * 4.3)) % 1 + 1) % 1;
+    const q = at(u);
+    if (q.front && lit > 0.01) {
+      c.fillStyle = tone('#DCEBFF', 0.9 * lit * Math.sin(Math.PI * u));
+      c.beginPath();
+      c.arc(q.X, q.Y, 1.5, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
   // the pins
   const gapPulse = seg(t, T.rivalEnd - 0.1, T.rivalEnd + 0.4);
   LABS.forEach((L, i) => {
@@ -1254,6 +1301,147 @@ export function jobFillT(i: number, T: BrTimes) {
   return T.androids + 0.1 + ((n - 1 - i) / (n - 1)) * (T.jobs - T.androids - 0.1);
 }
 
+/** what each listing's tile shows, by its place in BR_JOBS.listings: the job's glyph while it's open, an android in the job's hat once it's filled */
+const JOB_KINDS = ['nurse', 'bus', 'teacher', 'power', 'farm', 'wire'] as const;
+type JobKind = (typeof JOB_KINDS)[number];
+/** the tile's colour by job (tones, so the screen's grey grade takes them) */
+const JOB_TILE: Record<JobKind, string> = { nurse: '#3B2A33', bus: '#27344A', teacher: '#2E3A30', power: '#3C3424', farm: '#33391F', wire: '#35302B' };
+/** the listing card's layout (pt; the card is JOBS.h tall): the tile, the words' left edge, the Apply button, the filled pill */
+const JOB_CARD = { tile: 52, tileX: 26, textX: 90, right: 28, apply: { w: 72, h: 32 }, pill: { w: 122, h: 24 } };
+
+/** the job's glyph, a monoline drawing in a tile of side s */
+function jobGlyph(c: CanvasRenderingContext2D, kind: JobKind, cx: number, cy: number, s: number, ink: string) {
+  c.save();
+  c.translate(cx, cy);
+  c.scale(s / 52, s / 52);
+  c.strokeStyle = ink;
+  c.fillStyle = ink;
+  c.lineWidth = 2.2;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  const P = (pts: number[][], close = false) => {
+    c.beginPath();
+    pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    if (close) c.closePath();
+    c.stroke();
+  };
+  if (kind === 'nurse') {
+    // a plain cross
+    rr(c, -4, -13, 8, 26, 2);
+    c.fill();
+    rr(c, -13, -4, 26, 8, 2);
+    c.fill();
+  } else if (kind === 'bus') {
+    rr(c, -14, -14, 28, 25, 5);
+    c.stroke();
+    P([[-14, -2], [14, -2]]);
+    P([[-9, 16], [-9, 11]]);
+    P([[9, 16], [9, 11]]);
+    c.beginPath();
+    c.arc(-8, 5, 1.8, 0, Math.PI * 2);
+    c.arc(8, 5, 1.8, 0, Math.PI * 2);
+    c.fill();
+  } else if (kind === 'teacher') {
+    // an open book
+    P([[0, -8], [-6, -12], [-15, -12], [-15, 9], [-6, 9], [0, 13], [6, 9], [15, 9], [15, -12], [6, -12], [0, -8], [0, 13]]);
+  } else if (kind === 'power') {
+    // a bolt
+    c.beginPath();
+    [[3, -15], [-9, 2], [-1, 2], [-3, 15], [9, -3], [1, -3]].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.closePath();
+    c.fill();
+  } else if (kind === 'farm') {
+    // an ear of wheat
+    P([[0, -15], [0, 15]]);
+    for (let i = 0; i < 4; i++) {
+      const y = -9 + i * 6;
+      P([[0, y + 4], [-7, y - 2]]);
+      P([[0, y + 4], [7, y - 2]]);
+    }
+  } else {
+    // a plug
+    rr(c, -9, -5, 18, 12, 4);
+    c.stroke();
+    P([[-4, -5], [-4, -13]]);
+    P([[4, -5], [4, -13]]);
+    P([[0, 7], [0, 14]]);
+  }
+  c.restore();
+}
+
+/** the android hired for the job: the head, wearing that job's hat (drawn over the antenna) */
+function jobAndroid(c: CanvasRenderingContext2D, kind: JobKind, cx: number, cy: number, s: number) {
+  const y = cy + s * 0.08;
+  const r = s * 0.3;
+  androidHead(c, cx, y, r, tone('#C9D6EA'));
+  c.save();
+  c.translate(cx, y);
+  const u = r;
+  const top = -u * 0.9;
+  if (kind === 'nurse') {
+    c.fillStyle = tone('#F2F4F8');
+    c.beginPath();
+    c.moveTo(-u * 0.82, top + u * 0.28);
+    c.lineTo(-u * 0.62, top - u * 0.42);
+    c.lineTo(u * 0.62, top - u * 0.42);
+    c.lineTo(u * 0.82, top + u * 0.28);
+    c.closePath();
+    c.fill();
+    c.fillStyle = tone('#D2554F', 1, 1);
+    c.fillRect(-u * 0.07, top - u * 0.3, u * 0.14, u * 0.44);
+    c.fillRect(-u * 0.22, top - u * 0.15, u * 0.44, u * 0.14);
+  } else if (kind === 'bus') {
+    c.fillStyle = tone('#3D5482');
+    rr(c, -u * 0.74, top - u * 0.42, u * 1.48, u * 0.66, u * 0.22);
+    c.fill();
+    c.fillStyle = tone('#1B2436');
+    rr(c, -u * 0.92, top + u * 0.14, u * 1.84, u * 0.2, u * 0.1);
+    c.fill();
+  } else if (kind === 'teacher') {
+    c.fillStyle = tone('#232A36');
+    c.beginPath();
+    c.moveTo(0, top - u * 0.74);
+    c.lineTo(u * 1.22, top - u * 0.26);
+    c.lineTo(0, top + u * 0.2);
+    c.lineTo(-u * 1.22, top - u * 0.26);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = tone('#E0B44C', 1, 1);
+    c.lineWidth = Math.max(1, u * 0.09);
+    c.beginPath();
+    c.moveTo(0, top - u * 0.26);
+    c.lineTo(u * 0.9, top - u * 0.1);
+    c.lineTo(u * 0.9, top + u * 0.42);
+    c.stroke();
+  } else if (kind === 'farm') {
+    // a wide straw brim and a low crown
+    c.fillStyle = tone('#D9BE7A', 1, 1);
+    c.beginPath();
+    c.ellipse(0, top + u * 0.16, u * 1.36, u * 0.26, 0, 0, Math.PI * 2);
+    c.fill();
+    rr(c, -u * 0.66, top - u * 0.42, u * 1.32, u * 0.62, u * 0.26);
+    c.fill();
+    c.fillStyle = tone('#8A5A34', 1, 1);
+    c.fillRect(-u * 0.66, top + u * 0.0, u * 1.32, u * 0.12);
+  } else {
+    // a hard hat: yellow for the plant, white with a lamp for the electrician
+    c.fillStyle = kind === 'power' ? tone('#E8B93A', 1, 1) : tone('#EDEFF3');
+    c.beginPath();
+    c.arc(0, top + u * 0.2, u * 0.92, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    rr(c, -u * 1.12, top + u * 0.12, u * 2.24, u * 0.2, u * 0.1);
+    c.fill();
+    if (kind === 'wire') {
+      c.fillStyle = tone('#FFE9A8', 1, 1);
+      c.beginPath();
+      c.arc(0, top - u * 0.22, u * 0.24, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  c.restore();
+}
+
 function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, T: BrTimes, o: Required<ScreenOpts>) {
   c.fillStyle = tone(UI.bg);
   c.fillRect(0, 0, W, H);
@@ -1264,53 +1452,93 @@ function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
   // "Barely": the last listing slips open once and fills again (and the count with it)
   const bf = barelyFilled(t, T);
   const open = n - filled + (bf < 0.5 ? 1 : 0);
+  const nFilled = n - open;
+  // the two counts: open, and filled by androids (each pill as wide as its words)
+  c.font = `680 14px ${SANS}`;
+  const openW = Math.max(84, c.measureText(BR_JOBS.open(open)).width + 30);
   c.fillStyle = tone('#2C2C33');
-  rr(c, 22, 146, 96, 30, 15);
+  rr(c, 22, 146, openW, 30, 15);
   c.fill();
   c.fillStyle = tone(UI.text);
-  txt(c, BR_JOBS.open(open), { x: 26, y: 146, w: 88, h: 30 }, 'jobs-open', { weight: 680, maxSize: 14, minSize: 8, maxLines: 1 });
+  txt(c, BR_JOBS.open(open), { x: 26, y: 146, w: openW - 8, h: 30 }, 'jobs-open', { weight: 680, maxSize: 14, minSize: 8, maxLines: 1 });
+  const fw = Math.min(W - 44 - openW - 10, c.measureText(BR_JOBS.filledCount(nFilled)).width + 50);
+  const fx = 22 + openW + 10;
+  c.fillStyle = tone('#22262E');
+  rr(c, fx, 146, fw, 30, 15);
+  c.fill();
+  androidHead(c, fx + 19, 161.5, 7, tone('#C9D6EA'));
+  c.fillStyle = tone('#C9D6EA');
+  txt(c, BR_JOBS.filledCount(nFilled), { x: fx + 30, y: 146, w: fw - 38, h: 30 }, 'jobs-filled-count', { weight: 680, maxSize: 14, minSize: 8, maxLines: 1 });
   BR_JOBS.listings.forEach((L, i) => {
     const y = JOBS.y0 + i * JOBS.pitch;
-    c.fillStyle = tone(UI.card);
-    rr(c, 16, y, W - 32, JOBS.h, 18);
-    c.fill();
-    c.fillStyle = tone(UI.text);
-    line(c, L.title, 32, y + 34, W - 210, `jobs-title-${i}`, { size: 19, weight: 720 });
-    c.fillStyle = tone(UI.text2);
-    line(c, L.where, 32, y + 59, W - 210, `jobs-where-${i}`, { size: 14, weight: 500 });
+    const J = JOB_CARD;
+    const kind = JOB_KINDS[i % JOB_KINDS.length];
     const ft = jobFillT(i, T);
     let f = seg(t, ft, ft + 0.14);
     if (i === JOBS_BARELY) f *= bf;
-    // before: Apply; after: FILLED · ANDROID with the android's head
-    const bx = W - 172;
+    // the card: a little cooler and with a hairline once a machine has the job
+    c.fillStyle = tone(UI.card);
+    rr(c, 16, y, W - 32, JOBS.h, 18);
+    c.fill();
+    if (f > 0) {
+      c.strokeStyle = tone('#8FA6C8', 0.28 * f);
+      c.lineWidth = 1;
+      c.stroke();
+    }
+    // the tile: the job's glyph, then (with the fill's pop) the android in its hat
+    const pt = i === JOBS_BARELY && t >= T.barely + BARELY_FLIP.shut ? T.barely + BARELY_FLIP.shut : ft;
+    const pop = 1 + 0.15 * Math.exp(-Math.max(0, t - pt) / 0.07) * (t >= pt && !(i === JOBS_BARELY && t >= T.barely && t < T.barely + BARELY_FLIP.shut) ? 1 : 0);
+    const tx = J.tileX, ty = y + (JOBS.h - J.tile) / 2;
+    c.fillStyle = tone(f > 0.5 ? '#1B2029' : JOB_TILE[kind], 1, f > 0.5 ? 0 : 0.6);
+    rr(c, tx, ty, J.tile, J.tile, 14);
+    c.fill();
     if (f < 1) {
       c.save();
       c.globalAlpha = 1 - f;
-      c.strokeStyle = tone(UI.link);
-      c.lineWidth = 1.4;
-      rr(c, W - 110, y + 26, 78, 32, 16);
-      c.stroke();
-      c.fillStyle = tone(UI.link);
-      txt(c, BR_JOBS.apply, { x: W - 108, y: y + 26, w: 74, h: 32 }, 'jobs-apply', { weight: 650, maxSize: 15, minSize: 8, maxLines: 1 });
+      jobGlyph(c, kind, tx + J.tile / 2, ty + J.tile / 2, J.tile, tone('#E9E6F0', 0.92));
       c.restore();
     }
     if (f > 0) {
-      // the fill's pop; the slipped slot pops again when it fills on "Barely"
-      const pt = i === JOBS_BARELY && t >= T.barely + BARELY_FLIP.shut ? T.barely + BARELY_FLIP.shut : ft;
-      const pop = 1 + 0.15 * Math.exp(-(t - pt) / 0.07) * (i === JOBS_BARELY && t >= T.barely && t < T.barely + BARELY_FLIP.shut ? 0 : 1);
       c.save();
       c.globalAlpha = f;
-      c.translate(bx + 78, y + 42);
+      c.translate(tx + J.tile / 2, ty + J.tile / 2);
+      c.scale(pop, pop);
+      jobAndroid(c, kind, 0, 0, J.tile);
+      c.restore();
+    }
+    // the words
+    const textW = W - J.textX - J.right - (f < 1 ? J.apply.w + 8 : 0);
+    c.fillStyle = tone(UI.text);
+    line(c, L.title, J.textX, y + 35, textW, `jobs-title-${i}`, { size: 18, weight: 720 });
+    c.fillStyle = tone(UI.text2);
+    line(c, L.where, J.textX, y + 60, W - J.textX - J.right - (f > 0 ? J.pill.w + 6 : J.apply.w + 8), `jobs-where-${i}`, { size: 14, weight: 500 });
+    // before: Apply; after: FILLED · ANDROID
+    if (f < 1) {
+      c.save();
+      c.globalAlpha = 1 - f;
+      const bx = W - J.right - J.apply.w, by = y + (JOBS.h - J.apply.h) / 2;
+      c.strokeStyle = tone(UI.link);
+      c.lineWidth = 1.4;
+      rr(c, bx, by, J.apply.w, J.apply.h, 16);
+      c.stroke();
+      c.fillStyle = tone(UI.link);
+      txt(c, BR_JOBS.apply, { x: bx + 2, y: by, w: J.apply.w - 4, h: J.apply.h }, 'jobs-apply', { weight: 650, maxSize: 15, minSize: 8, maxLines: 1 });
+      c.restore();
+    }
+    if (f > 0) {
+      c.save();
+      c.globalAlpha = f;
+      const bx = W - J.right + 4 - J.pill.w, by = y + JOBS.h - J.pill.h - 9;
+      c.translate(bx + J.pill.w / 2, by + J.pill.h / 2);
       c.scale(pop, pop);
       c.fillStyle = tone('#22262E');
-      rr(c, -78, -17, 156, 34, 17);
+      rr(c, -J.pill.w / 2, -J.pill.h / 2, J.pill.w, J.pill.h, J.pill.h / 2);
       c.fill();
       c.strokeStyle = tone('#8FA6C8', 0.6);
       c.lineWidth = 1;
       c.stroke();
-      androidHead(c, -60, 0, 10, tone('#C9D6EA'));
       c.fillStyle = tone('#C9D6EA');
-      txt(c, i === JOBS_BARELY && t >= T.barely + BARELY_FLIP.shut ? BR_JOBS.barely : BR_JOBS.filled, { x: -46, y: -17, w: 118, h: 34 }, 'jobs-filled', { weight: 760, maxSize: 12.5, minSize: 7, maxLines: 1, tracking: 0.06 });
+      txt(c, i === JOBS_BARELY && t >= T.barely + BARELY_FLIP.shut ? BR_JOBS.barely : BR_JOBS.filled, { x: -J.pill.w / 2 + 6, y: -J.pill.h / 2, w: J.pill.w - 12, h: J.pill.h }, 'jobs-filled', { weight: 760, maxSize: 10.5, minSize: 6.5, maxLines: 1, tracking: 0.06 });
       c.restore();
     }
   });

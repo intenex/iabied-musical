@@ -620,6 +620,7 @@ export const BR_CONTACTS = {
 export const BR_JOBS = {
   head: 'Jobs near you',
   open: (n: number) => `${n} open`,
+  filledCount: (n: number) => `${n} filled by androids`,
   /** the jobs of the dead (src: book Ch. 8, "There are enough androids to fill the vacated jobs. Barely.") */
   listings: [
     { title: 'Night nurse', where: 'City hospital' },

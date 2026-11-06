@@ -940,6 +940,8 @@ const THUMB_HOP = 0.21;
 /** a hit takes whichever of the next few letters (this many) lies nearest the last key, as a real thumb's order of attack blurs
  *  at speed: the letters still run on by themselves, and the thumb hops between neighbours instead of zipping across the keyboard */
 const HIT_REACH = 3;
+/** no key is hit this close before the chip's tap (s): the thumb is on its way to the chip by then, and the last letters run on by themselves */
+export const HIT_CLEAR = 0.2;
 /** how long a hit key stays lit (s) */
 const KEY_LIT = 0.09;
 export interface TypingHit {
@@ -1065,7 +1067,7 @@ export function suggest(c: CanvasRenderingContext2D, r: Rect, alibi: Alibi, tTap
   if (o.keyboard !== false) {
     const sides = o.sides ?? ['the', 'a'];
     // the key lit is the one the thumb is on (typingHits; a phone never lights a key by itself)
-    const hit = typingHits(alibi.typed, tType, cps, L.keys).find((h) => t >= h.t - 1 / 60 && t < h.t + KEY_LIT);
+    const hit = typingHits(alibi.typed, tType, cps, L.keys).find((h) => h.t < tTap - HIT_CLEAR && t >= h.t - 1 / 60 && t < h.t + KEY_LIT);
     keyboard(c, L.kbd, t, { suggestions: [sides[0], alibi.chip, sides[1]], offer, press, check, key: hit?.label, id: `${id}/kbd` });
     tapRipple(c, L.chip.x + L.chip.w / 2, L.chip.y + L.chip.h / 2, t, tTap);
   }

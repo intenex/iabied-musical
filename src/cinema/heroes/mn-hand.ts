@@ -34,7 +34,7 @@ export const GRIP = {
   size: 0.92,
   /** this film's thumb (hand-real's ThumbShape): slim enough that its pad covers one and a half to two keys of this phone, its
    *  joint two and a half, in close-up */
-  thumb: { width: 0.78, depth: 0.86, taper: 0.94, tipCap: 1.6, meta: 0.82, thenar: 0.92, finger: 0.88 } as ThumbShape,
+  thumb: { width: 0.75, depth: 0.86, taper: 0.94, tipCap: 1.6, meta: 0.82, thenar: 0.92, finger: 0.88 } as ThumbShape,
   /** how strongly the IK keeps the nail facing out of the glass, not rolled onto the thumb's side (mm of position error per unit) */
   padFace: 24,
   /** how far the end bone pitches into the glass at a tap (rad; a thumb meets glass with the pad near its tip, the joint above it), and how hard the IK holds that */
@@ -55,11 +55,11 @@ export const GRIP = {
   /** how far forward the fingertips may come round the left edge (phone z, m): mid-band keeps them off the glass and out of front views */
   tipStop: 0.002,
   /** the skin relief's strength (creases, nail folds, knuckle wrinkles, pores): 1 = as authored */
-  bump: 1.0,
+  bump: 0.8,
   /** the thumb's nail: where it starts along the end bone (share of the bone's length before the tip's cap), and its half-width in shares of the section's half-width */
-  nail: { start: 0.78, width: 0.84 },
+  nail: { start: 0.78, width: 0.84, fold: 0.6, bed: [1.1, 0.92, 0.88] as [number, number, number] },
   /** the far joints' wrinkles: their depth and their tint, as shares of what ay-hand authored (in close-up they read as red scratches at full depth) */
-  wrinkle: { depth: 0.4, tint: 0.3 },
+  wrinkle: { depth: 0.22, tint: 0.2 },
   /** the skin's saturation under the screen's light (1 = as lit) */
   skinSat: 0.82,
   /** the cool rim light's intensity (window side) */
@@ -387,6 +387,8 @@ export class MnHand {
   lastErr = 0;
   lastFacing = 1;
   private lastTarget: ThumbState | null = null;
+  private lastQ: number[] = [];
+  private lastShift: number[] = [];
 
   private constructor(cin: Cinema) {
     this.pose = gripPose();
@@ -424,8 +426,12 @@ export class MnHand {
         // metres, so scale the bump height to match the view-space derivatives, or it vanishes
         .replace('normal = bumpN(normal, -vViewPosition, gH);', 'normal = bumpN(normal, -vViewPosition, gH * 10.0 * uBumpK);')
         // the thumb's nail: a real one's length, about as long as it is wide, on the far half of the end bone (GRIP.nail)
+        // its fold a soft line, no bright sliver of bump along it, and a plate paler and pinker than the skin
+        .replace('gH -= 0.00022 * fold * smoothstep(0.1, 0.4, dors);', `gH -= ${(0.00022 * GRIP.nail.fold).toFixed(6)} * fold * smoothstep(0.1, 0.4, dors);`)
+        .replace('vec3 bed = vec3(0.96, 0.72, 0.68);', `vec3 bed = vec3(${GRIP.nail.bed.map((v) => v.toFixed(3)).join(', ')});`)
         .replace('float x0 = 0.36 * Lc, x1 = L - r1 * 0.12;', `float x0 = (part == ${boneOf(4, 2)} ? ${GRIP.nail.start.toFixed(3)} : 0.36) * Lc, x1 = L - r1 * 0.12;`)
         // the wrinkles over the far joints: soft folds in close-up, not cuts (GRIP.wrinkle)
+        .replace('float wl = smoothstep(0.45, 1.0, wr);', 'float wl = smoothstep(0.05, 1.0, wr);')
         .replace('gH -= 0.0003 * wl * env * (1.0 - 0.5 * uSqueeze);', `gH -= ${(0.0003 * GRIP.wrinkle.depth).toFixed(6)} * wl * env * (1.0 - 0.5 * uSqueeze);`)
         .replace('gTint *= mix(vec3(1.0), vec3(0.8, 0.66, 0.64), wl * env * 0.5);', `gTint *= mix(vec3(1.0), vec3(0.8, 0.7, 0.68), wl * env * ${GRIP.wrinkle.tint.toFixed(3)});`)
         .replace('#include <common>', '#include <common>\nuniform float uSkinMax, uSkinSat, uBumpK, uGlowFall, uGlowRim;\nuniform vec3 uBackTint, uWrapW, uShade, uGlassP, uGlassN, uGlassX, uGlassY, uScreenGlow;\nuniform vec2 uGlassHalf;\nvarying vec3 vMnWorld;')
@@ -452,7 +458,7 @@ export class MnHand {
         const target = ph.screenPoint(th.x / 390, th.y / 844);
         const pxPerPt = Math.abs(px(ph.screenPoint(1, 0.5))[0] - px(ph.screenPoint(0, 0.5))[0]) / 390;
         const w = window as unknown as { __thumbLog?: unknown[] };
-        (w.__thumbLog ??= []).push({ x: th.x, y: th.y, lift: th.lift, err: this.lastErr, face: this.lastFacing, contact: px(contact), tip: px(tip), target: px(target), pxPerPt });
+        (w.__thumbLog ??= []).push({ x: th.x, y: th.y, lift: th.lift, err: this.lastErr, face: this.lastFacing, contact: px(contact), tip: px(tip), target: px(target), pxPerPt, q: this.lastQ, sh: this.lastShift });
       };
     }
     this.group.add(this.root);
@@ -489,6 +495,8 @@ export class MnHand {
       this.lastErr = s.err;
       this.lastFacing = s.facing;
       this.lastTarget = th;
+      this.lastQ = s.q;
+      this.lastShift = [shift.x + s.rest.x, shift.y + s.rest.y];
       // what the thumb still can't reach, the hand does: it slides along the phone. A smooth function of the target, so it never jumps.
       const sl = s.rest.clone().multiplyScalar(GRIP.slide).setZ(0);
       this.root.matrix.copy(phone.phone.matrixWorld).multiply(_m.makeScale(10, 10, 10)).multiply(_m.makeTranslation(sl.x, sl.y, 0)).multiply(H);
