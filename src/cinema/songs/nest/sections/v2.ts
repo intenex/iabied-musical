@@ -110,6 +110,10 @@ const RAY_LEN = 0.35;
 /** D/E: camera (offsets from the instrument) */
 /** D: the camera's kick when the mind answers (m): 0, the camera holds still */
 const D_ANSWER_KICK = 0;
+/** D, 9:16: the question and the answer stand over the nest, left of the instrument (centred, they lay across its ring) */
+const D_CHIP_X_P = 0.3;
+/** D, 9:16: the question chip's scale, so its long line clears the instrument */
+const D_ASK_K_P = 1.15;
 const D_CAM = new THREE.Vector3(0.05, 0.95, 2.6);
 const D_TGT = new THREE.Vector3(-0.35, 0.45, 0);
 const E_CAM = new THREE.Vector3(0.25, 1.05, 1.35);
@@ -429,7 +433,7 @@ const section: CinemaSection = {
       // the question (at the nest's spot), then the instant answer over the 2 × 2 square it makes
       const spot = cin.project(AL(MIND_AT).add(NEST_SPOT.clone().multiplyScalar(MIND_SCALE)));
       const qa = smooth(seg(t, T.ask, T.ask + 0.3)) * (1 - smooth(seg(t, T.once - 0.05, T.once + 0.1)));
-      if (qa > 0.01) v2Chip(c, P ? cin.W / 2 : spot.x, spot.y - 120 * k, V2.ask.q, [], qa, { k, align: 'center' });
+      if (qa > 0.01) v2Chip(c, P ? cin.W * D_CHIP_X_P : spot.x, spot.y - 120 * k, V2.ask.q, [], qa, { k: P ? D_ASK_K_P : k, align: 'center' });
       // gone just before the cut to the needle (E), so the verdict owns the frame
       const aa = smooth(seg(t, T.once, T.once + 0.12)) * (1 - smooth(seg(t, T.knowing - 0.35, T.knowing - 0.1)));
       if (aa > 0.01) {
@@ -448,7 +452,7 @@ const section: CinemaSection = {
         c.setLineDash([6, 5]);
         c.strokeRect(x0, y0, (x1 - x0) * Math.min(1, aa * 1.4), (y1 - y0) * Math.min(1, aa * 1.4));
         c.restore();
-        v2Chip(c, P ? cin.W / 2 : (x0 + x1) / 2, y0 - 22 * k, V2.ask.answer, [V2.ask.verdict], aa, { k: k * 1.25, align: 'center', kicker: V2.ask.speed });
+        v2Chip(c, P ? cin.W * D_CHIP_X_P : (x0 + x1) / 2, y0 - 22 * k, V2.ask.answer, [V2.ask.verdict], aa, { k: k * 1.25, align: 'center', kicker: V2.ask.speed });
       }
     }
     if (s === 'E') {

@@ -66,7 +66,7 @@ export const V1 = {
 // mind answers the birds' question instantly, and its needle never moves.
 export const V2 = {
   /** D · ask ("Ask" → "Knowing's"): the question as the nest floats up, then the instant answer (src: book, "they'd know the answer in an instant"; 4 = 2 × 2 is a rectangle, so not correct) */
-  ask: { q: 'IS 4 STONES CORRECT?', answer: '4 = 2 × 2', verdict: 'INCORRECT ✓', speed: 'ANSWERED INSTANTLY' },
+  ask: { q: 'IS 4 STONES CORRECT?', answer: '4 = 2 × 2', verdict: 'INCORRECT ✗', speed: 'ANSWERED INSTANTLY' },
   /** E · the verdict, on "Knowing's" and "caring" (src: book, "That's not the same as the aliens caring"; No. 05's KNOW / CARE) */
   verdict: { knows: 'KNOWS', cares: 'CARES' },
 };

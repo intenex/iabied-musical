@@ -136,6 +136,10 @@ const HIST_AT: [number, number][] = [
   [4.4, 2.5],
   [8.0, 4.4],
 ];
+/** C: a nest's first width as it rises (× its radius) */
+const HIST_RISE_FROM = 0.3;
+/** C: the big heaps' crown (× radius above the ground), which their count sits over and the paths meet above */
+const HIST_CROWN = 0.62;
 /** C: the instrument (world x, z) and its size (m tall) */
 const HIST_INST = { x: -6.2, z: 1.6 };
 const INST_H = 0.2;
@@ -612,7 +616,8 @@ const section: CinemaSection = {
       W.hist.forEach((n, k) => {
         const r = smooth(seg(t, ht[k] - 0.05, ht[k] - 0.05 + RISE));
         const settle = 1 + 0.06 * Math.sin(seg(t, ht[k] + RISE - 0.05, ht[k] + RISE + 0.3) * Math.PI);
-        n.group.scale.set(lerp(0.75, 1, r), Math.max(0.001, r * settle), lerp(0.75, 1, r));
+        // it grows from a small mound (from 0.75 wide it was a pale pancake on the grass for its first frames)
+        n.group.scale.set(lerp(HIST_RISE_FROM, 1, r), Math.max(0.001, r * settle), lerp(HIST_RISE_FROM, 1, r));
         n.group.visible = r > 0.001;
         n.update({ t: t + k, glow: smooth(seg(t, ht[k], ht[k] + 0.25)), flash: hit(t, ht[k] + 0.12, 0.25), cool: 1 });
       });
@@ -875,7 +880,8 @@ const section: CinemaSection = {
       W.hist.forEach((n, kk) => {
         const w = seg(t, ht[kk] + 0.1, ht[kk] + 0.5);
         if (w <= 0) return;
-        const top3 = n.group.position.clone().add(V(0, Math.max(0.12, n.radius * 0.45), 0));
+        // over its nest's crown, not on it (the 3,001's sat across the heap's lit gaps)
+        const top3 = n.group.position.clone().add(V(0, Math.max(0.12, n.radius * (kk >= 3 ? HIST_CROWN : 0.45)), 0));
         const p = proj(top3);
         if (!p.visible) return;
         const y = Math.max(top + 40, Math.min(p.y - 26 * k, H0 * 0.66));
@@ -891,7 +897,9 @@ const section: CinemaSection = {
       tag(c, Math.max(EDGE, ndl.x - (P ? 30 : 60) * k), Math.max(top + 30, ndl.y - (P ? 190 : 150) * k), V3.history.wants, smooth(seg(t, T.wiser, T.wiser + 0.3)) * fade, { k: k * 0.85, align: P ? 'left' : 'left', to: { x: ndl.x, y: ndl.y } });
       // the hope: dashed paths from far worlds down to the nests
       if (up > 0.05) {
-        const target = proj(histNestPos(4).add(V(0, 0.5, 0)));
+        // the four paths meet over the 3,001 and its "?" sits above its count: top down, paths, ?, count, heap
+        const crown = proj(histNestPos(4).add(V(0, W.hist[4].radius * HIST_CROWN, 0)));
+        const target = { x: crown.x, y: crown.y - 62 * k };
         const froms = [
           [0.16, 0.12],
           [0.42, 0.06],
@@ -914,9 +922,9 @@ const section: CinemaSection = {
           const dy = target.y - from.y;
           const L = Math.hypot(dx, dy) || 1;
           const s0 = { x: from.x + (dx / L) * 16 * k, y: from.y + (dy / L) * 16 * k };
-          dashed(c, s0, { x: target.x - (dx / L) * 46 * k, y: target.y - (dy / L) * 46 * k }, pr, CN.note, 1.4 * k, 9 * k);
+          dashed(c, s0, { x: target.x - (dx / L) * 38 * k, y: target.y - (dy / L) * 38 * k }, pr, CN.note, 1.4 * k, 9 * k);
         });
-        safeNote(drawNote as never, c, target.x, target.y - 18 * k, '?', { k: k * 1.7, write: seg(t, T.end, T.end + 0.25), align: 'center' });
+        safeNote(drawNote as never, c, target.x, target.y, '?', { k: k * 1.7, write: seg(t, T.end, T.end + 0.25), align: 'center' });
       }
     }
 

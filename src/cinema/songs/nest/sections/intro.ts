@@ -44,6 +44,8 @@ import { CN } from '../palette.ts';
 // ---------------------------------------------------------------- tweakables
 /** cuts land this long before their word */
 const CUT_LEAD = 0.25;
+/** E, 16:9: the "rule" note's left end, this far (px) from the frame's right margin */
+const RULE_FROM_RIGHT = 760;
 /** B (the moon) starts this long before "people" */
 const B_LEAD = 0.3;
 /** C ends (D begins) this long after "stones" ends */
@@ -726,7 +728,8 @@ const section: CinemaSection = {
       // the mathematician's "rule", struck through: to a bird it isn't a rule
       const a = smooth(seg(t, T.to, T.to + 0.4)) * (1 - smooth(seg(t, T.it - 0.3, T.it + 0.2)));
       // under the lyric line (it sits high in E)
-      const x = P ? cin.W / 2 : cin.W - edge - 520 * k;
+      // (16:9: left of the male in the far grass, whom it crossed from x = W - 584)
+      const x = P ? cin.W / 2 : cin.W - edge - RULE_FROM_RIGHT * k;
       const y = P ? edge + 360 : edge + 250;
       drawNote(c, x, y, INTRO.rule, { a, k: k * 1.15, align: P ? 'center' : 'left', write: seg(t, T.to, T.bird + 0.6), strike: seg(t, T.wasnt, T.ruleEnd + 0.1) });
       // the title's number, under the stone letters
