@@ -34,8 +34,7 @@
 #  7. Fallbacks into public/films, the catalog, tsc, commit, push, site deploy (render/show-release.sh site).
 #  8. Checks the live bundle names the batch's new folders. Lines start "ok", "note", "FAIL", "CHECK", "DRY", "STOP" or "done".
 set -u
-HERE=$(cd "$(dirname "$0")/../.." && pwd)
-SELF=$HERE/tools/mvqa/patchrelease.sh
+HERE=${PATCHREL_HERE:-$(cd "$(dirname "$0")/../.." && pwd)}
 R=/Users/intenex/code/iabied-musical
 export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
 export RENDER_FRAME_TIMEOUT=${RENDER_FRAME_TIMEOUT:-900}
@@ -64,8 +63,10 @@ mkdir -p "$OUT/logs" "$OUT/fallback" "$OUT/prev-films" "$OUT/ranges" "$SITE"
 log() { echo "$(date -u +%H:%M:%S) $*" | tee -a "$OUT/release.log"; }
 if [ -z "${PATCHREL_INNER:-}" ]; then
   echo $$ > "$OUT/release.pid"
-  export PATCHREL_INNER=1 LANG_CUT DRY
-  exec python3 "$HERE/tools/mvqa/watchdog.py" --watch "$OUT" --watch "$SITE" --stale-min "${STALE_MIN:-90}" --passes "${PASSES:-6}" --log "$OUT/release.log" -- bash "$SELF" "$SHA" "$LIST"
+  export PATCHREL_INNER=1 PATCHREL_HERE=$HERE LANG_CUT DRY
+  # bash reads a script as it runs, and step 7's rebase can rewrite this file: every pass runs a private copy
+  rm -f "$OUT/patchrelease.run.sh"; cp "$HERE/tools/mvqa/patchrelease.sh" "$OUT/patchrelease.run.sh"
+  exec python3 "$HERE/tools/mvqa/watchdog.py" --watch "$OUT" --watch "$SITE" --stale-min "${STALE_MIN:-90}" --passes "${PASSES:-6}" --log "$OUT/release.log" -- bash "$OUT/patchrelease.run.sh" "$SHA" "$LIST"
 fi
 if [ -s "$OUT/list.txt" ]; then cmp -s "$LIST" "$OUT/list.txt" || { log "STOP $OUT was started with a different list: rerun with NAME=<new>"; exit 0; }; else cp "$LIST" "$OUT/list.txt"; fi
 # the page params each film's masters were rendered with (docs/progress/mv/sweep8/release-tool.md)
@@ -124,6 +125,8 @@ one() { # nn id vid wh
   # a window of its own for the drift check and the render; rerun = resume from its work folder
   if (cd "$HERE" && python3 tools/mvqa/patchfilm.py --video "$vid" --master "$(base_of "$id" $wh)" --w "${wh%x*}" --h "${wh#*x}" --base "http://127.0.0.1:$PORT" \
        --q "$(EXTRA_Q "$id")" --ranges-file "$OUT/ranges/$nn.txt" "${dr[@]}" --workers "$WORKERS" --audio "$W/public/audio/$id.m4a" --out "$f" < /dev/null > "$OUT/logs/$nn-$wh.log" 2>&1); then
+    # no ranges given, and the drift check found nothing: this aspect stays as it is
+    if [ ! -s "$f" ]; then cp -c "$(base_of "$id" $wh)" "$f" 2>/dev/null || cp "$(base_of "$id" $wh)" "$f"; log "note $nn $id $wh: nothing to patch"; return 0; fi
     log "done  $nn $id $wh: $(python3 -c "import json,sys;j=json.load(open(sys.argv[1]));print(f\"{j['patched_frames']} of {j['frames']} frames, packets {j['packets_identical_outside']} identical, {j['seconds']['total']} s\")" "$f.patch.json")"
     python3 -c "
 import json,sys
