@@ -32,6 +32,8 @@ export const HILL = {
 for (const p of [HILL.him, HILL.her]) p.y = groundY(p.x, p.z);
 
 export type HillShot = 'A' | 'E1' | 'F' | 'G';
+/** A: which wing points */
+const A_WING_SIDE: 'L' | 'R' = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnaw') === 'R' ? 'R' : 'L';
 /** A: added to the wing's aim so the wing (whose chain bends on the way) visibly lines up with the star */
 export const A_AIM_FIX = new THREE.Vector3(0, 0, 0);
 /** G: extra upward tip of his head when hopeful (radians, after the look) */
@@ -94,8 +96,9 @@ export class Hill {
     let him: BirdPose;
     let her: BirdPose;
     if (P.shot === 'A') {
-      him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'point', aim: SKY.sol.clone().add(A_AIM_FIX).normalize(), side: 'R', wing: P.wing ?? 0, look: starAt };
-      // (shot A's camera is low on his right: the nearer, right wing points, in profile against the sky)
+      him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'point', aim: SKY.sol.clone().add(A_AIM_FIX).normalize(), side: A_WING_SIDE, wing: P.wing ?? 0, look: starAt };
+      // (shot A's camera is low on his right: the far, left wing points, behind his head, so his upturned face stays in
+      // the picture; the near wing stood between the lens and his whole head)
       her = { t, pos: HILL.her, yaw: HILL.yaw + 0.15, action: 'sit', look: starAt };
     } else if (P.shot === 'E1') {
       him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'sit', look: starAt };
