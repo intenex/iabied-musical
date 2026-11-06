@@ -40,6 +40,7 @@
 //                  under 3:1 (2.2:1 at 72 px+) on words held over 1 s, and the median of up to 3 renders
 //   invisible      3D or prop text the hooks say is on screen but with no visible ink (hidden, unlit, or blank)
 //   small          under 14 design px (short side 1080) held over 1 s; on props it's one line per film (mostly fine print)
+//   buried         words printed on something but a hair under another surface (a stamp under the sheet it lands on)
 //   blank          a framed label texture with no text, or an empty string drawn on one
 // What it can't see: text inside shaders, images of text (a baked PNG), text whose canvas went through pixel work into a
 // new canvas with no getImageData link, a mesh bent by a custom vertex shader (the box is approximate), a texture bound
@@ -193,6 +194,8 @@ function scoreRaw(f: Finding): number {
       return 28 * durF;
     case 'covered':
       return (24 + 20 * Number(m.hid ?? 0)) * durF * sizeF;
+    case 'buried':
+      return 58 * durF * sizeF;
     case 'cut-by-object':
       return (30 + 24 * Number(m.hid ?? 0)) * durF * sizeF;
     case 'contrast': {
@@ -663,6 +666,9 @@ function metricLine(f: Finding) {
     case 'cut-by-object':
     case 'covered':
       bits.push(`${Math.round(Number(m.hid) * 100)}% hidden`);
+      break;
+    case 'buried':
+      bits.push(`under a surface ${Number(m.gap * 100).toFixed(2)}% of the distance in front of it`);
       break;
     case 'contrast':
       bits.push(`${Number(m.c).toFixed(2)}:1 (worst ${Number(m.cw).toFixed(2)})`, `${m.n} renders`);

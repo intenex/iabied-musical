@@ -1797,16 +1797,18 @@ function mapItem(it: Item, rec: Rec, cs: Carrier[], project: Project, camPos: an
 
 // ---------------------------------------------------------------- occlusion
 const raycaster = () => (occ.ray ??= new THREE.Raycaster());
-const occ: { ray: any; budgetEnd: number; solids: any[]; camPos: any; cache: Map<string, { t: number; v: number }> } = { ray: null, budgetEnd: 0, solids: [], camPos: null, cache: new Map() };
+const occ: { ray: any; budgetEnd: number; solids: any[]; camPos: any; cache: Map<string, { t: number; v: number; gap: number }>; gap: number } = { ray: null, budgetEnd: 0, solids: [], camPos: null, cache: new Map(), gap: 1 };
 /** the share of these world points hidden behind something solid (the carrier and text itself don't count) */
 function occludedShare(pts: [number, number, number][], self: any, cacheKey: string, t: number): number {
   const had = occ.cache.get(cacheKey);
+  occ.gap = had?.gap ?? 1;
   if (had && Math.abs(had.t - t) < 0.75) return had.v;
   if (performance.now() > occ.budgetEnd) return had?.v ?? 0;
   const ray = raycaster();
   const cam = occ.camPos;
   let hid = 0;
   let n = 0;
+  let gap = 1;
   const pick = pts.length > 5 ? [pts[0], pts[1], pts[2], pts[3], pts[4]] : pts;
   for (const p of pick) {
     const dir = new THREE.Vector3(p[0] - cam.x, p[1] - cam.y, p[2] - cam.z);
@@ -1817,10 +1819,15 @@ function occludedShare(pts: [number, number, number][], self: any, cacheKey: str
     ray.far = d * 0.995;
     n++;
     const hits = ray.intersectObjects(occ.solids.filter((o: any) => o !== self), false);
-    if (hits.length) hid++;
+    if (hits.length) {
+      hid++;
+      // how far in front of the words it is (the last hit: the surface nearest them), as a share of the distance
+      gap = Math.min(gap, (d - hits[hits.length - 1].distance) / d);
+    }
   }
   const v = n ? hid / n : 0;
-  occ.cache.set(cacheKey, { t, v });
+  occ.gap = gap;
+  occ.cache.set(cacheKey, { t, v, gap });
   if (occ.cache.size > 4000) occ.cache.clear();
   return v;
 }
@@ -2130,6 +2137,7 @@ async function sample(t: number, opts: { render?: boolean; samples?: number; pix
     if (t3.emPx < 4) continue;
     const occShare = occludedShare(t3.pts, t3.mesh, `t3|${t3.mesh.uuid}`, t);
     const it: ScreenItem = { s: brief(t3.s), surf: '3d', cid: 0, box: t3.box.map((x) => Math.round(x)) as Box, a: +t3.alpha.toFixed(2), em: Math.round(t3.emPx / scaleH), src: '', ly: false, occ: +occShare.toFixed(2), off: +t3.off.toFixed(2), col: t3.color, align: t3.align, blur: +(cocPx(cin, t3.depth) / Math.max(1, t3.emPx)).toFixed(2) };
+    if (occShare >= 0.8 && occ.gap < 0.012 && t3.emPx >= 14 && t3.off < 0.5) findings.push({ k: 'buried', s: it.s, box: it.box, m: { hid: it.occ!, gap: +occ.gap.toFixed(4), surf: '3d', em: it.em, a: it.a } });
     if (occShare < 0.8) {
       items.push(it);
       screenRuns.push({ it, t3 });
@@ -2149,7 +2157,11 @@ async function sample(t: number, opts: { render?: boolean; samples?: number; pix
       if (!os) continue;
       if (os.emPx < 5) continue;
       const occShare = occludedShare(os.pts, os.carrier.mesh, `p|${rec.id}|${Math.round(r.u0)}|${Math.round(r.v0)}|${r.s.slice(0, 12)}`, t);
-      if (occShare >= 0.8) continue;
+      if (occShare >= 0.8) {
+        // printed on something but a hair under another surface: a stamp under the sheet it should land on
+        if (occ.gap < 0.012 && os.emPx >= 14 && r.alpha >= 0.3 && os.off < 0.5) findings.push({ k: 'buried', s: brief(r.s), box: os.box.map((x) => Math.round(x)) as Box, m: { hid: +occShare.toFixed(2), gap: +occ.gap.toFixed(4), surf: 'prop', em: Math.round(os.emPx / scaleH), a: +r.alpha.toFixed(2) }, src: r.src });
+        continue;
+      }
       mapped.set(r, os);
       const it: ScreenItem = { s: brief(r.s), surf: 'prop', cid: rec.id, box: os.box.map((x) => Math.round(x)) as Box, a: +(r.alpha * os.carrier.alpha).toFixed(2), em: Math.round(os.emPx / scaleH), src: r.src, ly: false, occ: +occShare.toFixed(2), off: +os.off.toFixed(2), col: r.color, align: r.align, blur: +(cocPx(cin, os.depth) / Math.max(1, os.emPx)).toFixed(2) };
       items.push(it);
