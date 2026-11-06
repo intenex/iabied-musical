@@ -196,8 +196,10 @@ const SOFT_SAMPLES = 14;
 const G_SAMPLES = 20;
 /** G: the instrument on the plinth in front of the grid (plinth-local offset from the grid centre) */
 const G_INST = V(0.5, 0, 0.42);
-/** G in 9:16: the instrument sits nearer the lens (bigger, low in the tall frame) */
-const G_INST_P = V(0.34, 0, 0.66);
+/** G in 9:16: the instrument, on the stone (at z 0.66 its foot stood off the plinth, over the dark) */
+const G_INST_P = V(0.34, 0, 0.44);
+/** G in 9:16: where the camera aims (from the grid's centre) */
+const G_AIM_P = V(0.22, 0.14, 0.3);
 /** G: the throttle climbs over "Wisdom"; the focus racks to the grid on "sharpens", back on "heart" */
 const RACK = 0.45;
 /** the wide shots push the dense grass this far ahead of the set, so the meadow runs further toward the ridges (m) */
@@ -467,7 +469,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const gc = W.fest.gridCentreWorld();
       const ip = gc.clone().add(P ? G_INST_P : G_INST);
       const pos = gc.clone().add(P ? V(0.3, 0.62, 1.32) : V(0.16, 0.42, 1.1)).add(V(-0.04 * u, -0.03 * u, -0.06 * u));
-      const tgt = gc.clone().add(P ? V(0.22, -0.04, 0.4) : V(0.3, 0.0, 0.2));
+      // (9:16 aims higher, so the stone and the instrument sit mid-frame, not over a black lower half)
+      const tgt = gc.clone().add(P ? G_AIM_P : V(0.3, 0.0, 0.2));
       const toGrid = smooth(seg(t, T.sharpens - 0.05, T.sharpens + RACK)) * (1 - smooth(seg(t, T.heart2 - 0.1, T.heart2 + RACK)));
       const near = ip.clone().add(V(0, INST_H * 0.55, 0));
       const focus = lerp(pos.distanceTo(near), pos.distanceTo(gc), toGrid);
@@ -926,7 +929,7 @@ const section: CinemaSection = {
           const s0 = { x: from.x + (dx / L) * 16 * k, y: from.y + (dy / L) * 16 * k };
           dashed(c, s0, { x: target.x - (dx / L) * 38 * k, y: target.y - (dy / L) * 38 * k }, pr, CN.note, 1.4 * k, 9 * k);
         });
-        safeNote(drawNote as never, c, target.x, target.y, '?', { k: k * 1.7, write: seg(t, T.end, T.end + 0.25), align: 'center' });
+        safeNote(drawNote as never, c, target.x, target.y, V3.history.hope, { k: k * 1.7, write: seg(t, T.end, T.end + 0.25), align: 'center' });
       }
     }
 

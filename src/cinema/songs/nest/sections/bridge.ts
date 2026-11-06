@@ -538,7 +538,8 @@ const section: CinemaSection = {
     if (sh === 'A') {
       // while his wing points, a dashed sight-line runs on from the wingtip along its aim to the frame
       // edge (the mathematician's pencil line): the camera then follows it up to the star
-      const al = seg(t, T.see - 0.05, T.see + 0.2) * (1 - seg(t, T.little + 0.05, T.little + 0.25));
+      // (gone at the cut to the star: it ran on across the star for 0.2 s, flat through it)
+      const al = t >= T.little - A_PAN[0] ? 0 : seg(t, T.see - 0.05, T.see + 0.2);
       if (al > 0) {
         const tipW = hill.him.chestWorld().addScaledVector(SKY.sol, A_TIP);
         const a0 = proj(tipW);

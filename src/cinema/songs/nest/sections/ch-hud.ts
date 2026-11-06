@@ -81,7 +81,7 @@ export function hairTag(c: CanvasRenderingContext2D, W: number, H: number, px: n
   let x0 = right ? lx + 10 * k : lx - 10 * k - w;
   x0 = Math.max(M, Math.min(W - M - w, x0));
   const y0 = Math.max(M + 60 * k, Math.min(H - M - (sub ? 30 : 8) * k, ly));
-  if (ground) softGround(c, x0 - 10 * k, y0 - 24 * k, w + 20 * k, 38 * k, a, k);
+  if (ground) softGround(c, x0 - 10 * k, y0 - 27 * k, w + 20 * k, 38 * k, a, k);
   c.shadowColor = 'rgba(2,4,8,0.9)';
   c.shadowBlur = 8 * k;
   c.strokeStyle = color;
@@ -177,7 +177,7 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
         const tag = hairTag(c, cin.W, cin.H, tip.x, tip.y, tip.x + (P ? -40 : -160), tip.y - (P ? 230 : 150), CHORUS.steer.wants, '', a, ink, k, 12, true);
         // UNCHANGED stamps on under it as the lever clicks on "where"
         const u = seg(t, T.where2 + 0.1, T.where2 + 0.3);
-        if (u > 0 && tag) softGround(c, tag.x - 10 * k, tag.y + 22 * k, tag.w + 20 * k, 38 * k, u, k);
+        if (u > 0 && tag) softGround(c, tag.x - 10 * k, tag.y + 18 * k, tag.w + 20 * k, 38 * k, u, k);
         if (u > 0 && tag) drawNote(c, tag.x, tag.y + 46 * k, `${CHORUS.needle.held} ✓`, { a: u, k: k * 1.05, write: u, align: 'left', color: ink });
       }
       // SMART ▲ and three notches by the lever, one lit per click

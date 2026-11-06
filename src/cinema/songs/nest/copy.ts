@@ -87,6 +87,8 @@ export const V3 = {
   history: {
     counts: [7, 37, 97, 409, 3001],
     count: (n: number) => `${n.toLocaleString('en-US')} ✓`,
+    /** where the four far worlds' paths meet, over the 3,001: will the wise ones end up here? */
+    hope: '?',
     /** on the throttle, from "age" */
     smart: 'SMARTER EACH AGE',
     /** on the needle, from "wiser" */
