@@ -508,6 +508,18 @@ export class Tower {
     cin.scene.background = new THREE.Color(0x010204);
   }
 
+  /** does the line from the lens to `p` cross the wall of one of the first `n` rings? */
+  behindRings(from: THREE.Vector3, p: THREE.Vector3, n: number) {
+    for (let k = 1; k < 32; k++) {
+      const u = k / 32;
+      const x = from.x + (p.x - from.x) * u;
+      const y = from.y + (p.y - from.y) * u;
+      const z = from.z + (p.z - from.z) * u;
+      for (const T of this.tiers.slice(0, n)) if (y >= T.y && y < T.y + T.h * 1.12 && x * x + z * z < T.R * T.R) return true;
+    }
+    return false;
+  }
+
   hud(ctx: SectionCtx, t: number) {
     const { cin } = ctx;
     const c = cin.hud;
@@ -520,6 +532,8 @@ export class Tower {
       const E = eyes[ei];
       const lab = SHARED.eyeLabels[ei];
       if (!lab || !E || !E.visible || E.open < 0.2 || E.y > cin.H * 0.88 || E.y < 60 || E.x < 60 || E.x > cin.W - 60) return;
+      // never circle an eye the rings stand in front of: the callout would point at letters
+      if (this.behindRings(cin.camera.position, this.shog.last.eyes[ei].c, n)) return;
       const T = this.tiers[k];
       const a = clamp01((t - T.words[0] - 0.1) / 0.2) * clamp01(1 - (t - T.words[0] - 1.5) / 0.4);
       const right = E.x > cin.cx;
