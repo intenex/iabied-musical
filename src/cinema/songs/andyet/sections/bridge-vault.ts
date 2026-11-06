@@ -75,6 +75,8 @@ function vn3(x: number, y: number, z: number) {
   const l = (a: number, b: number, t: number) => a + (b - a) * t;
   return l(l(l(h(ix, iy, iz), h(ix + 1, iy, iz), ux), l(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), ux), uy), l(l(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), ux), l(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), ux), uy), uz);
 }
+/** 16:9: the vault's words stand this far to screen right of the racks' centre (m, in the racks' frame) */
+const LABEL_X = 0.34;
 /** a human brain, long axis along z (front +z): two hemispheres, the fissure, temporal lobes, cerebellum, meandering gyri */
 function brainSDF(x: number, y: number, z: number) {
   const L = sdEllipsoid(x, y, z, V(0.031, 0.006, 0.0), V(0.033, 0.045, 0.07));
@@ -141,7 +143,8 @@ export class Vault {
     this.plinth.position.set(0, 0.07, 0);
     this.brain.position.set(0, 0.14 + 0.05, 0);
     this.brain.rotation.y = Math.PI / 2 + 0.35;
-    this.labelVault.position.set(0, P ? 0.62 : 0.7, -2.4);
+    // (16:9: right of the player; centred, 1,000× lay across its lit shoulder)
+    this.labelVault.position.set(P ? 0 : LABEL_X, P ? 0.62 : 0.7, -2.4);
     this.labelVault.scale.setScalar(P ? 0.62 : 1);
   }
   update(t: number, t0: number, on: number) {
