@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB, NOBODY_ARRIVE } from '../look.ts';
 import { SHARED } from '../copy.ts';
+import { ldSurface } from '../../../heroes/ld-neon.ts';
 import { Ladder, LADDER, boom, boomBack, boomAmbient, BACK, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { ease, dip, kickAt } from './cam.ts';
@@ -59,6 +60,8 @@ const plan = (T: HookTimes): HookPlan => ({
 const CHASE = (i: number) => 6.4 + ((i * 5) % 7) * 0.45;
 /** the enamel plate (our arithmetic) on the hero's tower: its centre (ladder-local m) and size; lamp on at "nobody" */
 const ENAMEL = { x: -7.9, y: 5.5, w: 2.9, h: 1.45 };
+/** the length of its arms in to the plates (m) */
+const ENAMEL_ARM = 1.2;
 /** the cut into the cage (looking up into the cloud) comes this long before "ends" */
 const TUNNEL_LEAD = 0.35;
 /** the eight `??`s' brightness in the black (ld-ladder keepGain) */
@@ -319,6 +322,15 @@ const section: CinemaSection = {
     });
     enamel.group.position.set(ENAMEL.x, ENAMEL.y, 0.12);
     ladders[HERO].group.add(enamel.group);
+    // its arms in to the PAYOUT plates (sweep 8: it hung in the air off their end)
+    {
+      const steel = ldSurface({ color: '#191a1d', rough: 0.45, metal: 0.5, wet: 0.5 });
+      for (const dy of [0.5, -0.5]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(ENAMEL_ARM, 0.05, 0.05), steel);
+        arm.position.set(ENAMEL.x + ENAMEL.w / 2 + ENAMEL_ARM / 2 - 0.05, ENAMEL.y + dy, 0.08);
+        ladders[HERO].group.add(arm);
+      }
+    }
   },
   update(ctx, sub: SubFrame) {
     const { cin } = ctx;

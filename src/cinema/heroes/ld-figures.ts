@@ -430,6 +430,9 @@ export interface BubbleOpts {
   backer?: number;
 }
 
+/** how far a bubble's rods go back toward the tower (m) */
+const BUBBLE_ROD = 1.6;
+
 export class Bubble {
   readonly group = new THREE.Group();
   readonly sign = new NeonSign({ minPx: 1.2 });
@@ -554,6 +557,22 @@ export class Bubble {
     this.sign.light(this.ids, { p0: { x: -w * 0.35, y: 0, z: 0.05 }, p1: { x: w * 0.35, y: 0, z: 0.05 }, power: 1.0 });
     this.sign.build();
     this.group.add(this.sign.group);
+    // the bubble is a real sign (sweep 8): its shape cut out of dark sheet steel behind the tubes, so the lattice behind it
+    // doesn't cross its words, on two rods going back to the tower
+    const steel = ldSurface({ color: '#101014', rough: 0.85, f0: 0.02 }); // matte: a wet panel took a highlight band across the words
+    const raw = contour(shape, bounds, 0.004).filter((p) => p.length > 3);
+    for (const n of nestLoops(raw.map((p) => p.slice(0, -1)))) {
+      const sh = new THREE.Shape(n.outer.map(([x, y]) => new THREE.Vector2(x * S, y * S)));
+      for (const hole of n.holes) sh.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x * S, y * S))));
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 1), steel);
+      m.position.z = -mount;
+      this.group.add(m);
+    }
+    for (const sx of [-0.28, 0.28]) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, BUBBLE_ROD, 8).rotateX(Math.PI / 2), steel);
+      rod.position.set(sx * w, 0, -mount - BUBBLE_ROD / 2);
+      this.group.add(rod);
+    }
   }
   update(cin: CinLike, ft: number, u: { pos?: THREE.Vector3Like; quat?: THREE.Quaternion; level?: number; strikeAt?: number; master?: number; textLevel?: number; arrowLevel?: number; arrowStrike?: number; glass?: boolean } = {}) {
     if (u.pos) this.group.position.set(u.pos.x, u.pos.y, u.pos.z);

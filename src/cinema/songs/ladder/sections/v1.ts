@@ -4,6 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
 import { A_V1 } from '../copy.ts';
 import { Night, levelShot } from '../../../heroes/ld-night.ts';
+import { ldSurface } from '../../../heroes/ld-neon.ts';
 import { Ladder } from '../../../heroes/ld-ladder.ts';
 import { RegisterSign } from '../../../heroes/ld-signs.ts';
 import { Figure, climbAt, poseAt } from '../../../heroes/ld-figures.ts';
@@ -79,6 +80,8 @@ const REG_LEAD = 0.12;
 const REGSHOT = { dist: 2.6, pdist: 3.4, x: -0.55, fov: 40, pfov: 56 };
 /** the register sign on the near tower (ladder-local back centre) */
 const REGISTER = { at: new THREE.Vector3(3.7, -0.45, 0.15), size: 1.25 };
+/** its arms back to the lattice: where they end (ladder-local x), their section (m), their heights either side of its centre */
+const REGISTER_ARMS = { x0: 0.8, t: 0.05, dy: [0.34, -0.34] };
 /** F4: the 'climb' framing on rung 3.5 (ladder-local) */
 const STEPSHOT = { x: -1.3, px: -2.4, y: 4.9, z: 7.6, pz: 11.5, fov: 42, pfov: 60, push: 0.6 };
 /** F5: low at rung 4 looking up the TOP RUNG? column (ladder-local), the tilt up on "Which" */
@@ -218,6 +221,13 @@ const section: CinemaSection = {
     register = new RegisterSign({ size: REGISTER.size });
     register.group.position.copy(REGISTER.at);
     night.tower(0).ladderFrame.add(register.group);
+    // its steel: two arms back to the tower's lattice (sweep 8: it floated in the air off the tower)
+    const steel = ldSurface({ color: '#191a1d', rough: 0.45, metal: 0.5, wet: 0.5 });
+    for (const dy of REGISTER_ARMS.dy) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(REGISTER.at.x - REGISTER_ARMS.x0, REGISTER_ARMS.t, REGISTER_ARMS.t), steel);
+      arm.position.set((REGISTER.at.x + REGISTER_ARMS.x0) / 2, REGISTER.at.y + dy, REGISTER.at.z - REGISTER_ARMS.t);
+      night.tower(0).ladderFrame.add(arm);
+    }
   },
 
   update(ctx, sub) {

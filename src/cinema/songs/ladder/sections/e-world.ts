@@ -113,6 +113,8 @@ export const FLAG_RUNGS = [1, 2, 3, 4, 5, 6, 7];
  * the front and the side so they read from the same three-quarter view as the whole wrapped number: what rung 7 pays
  * right over its number, and above it the caveat that rungs 5–7 are our arithmetic (both read in the rung-7 hold).
  */
+/** the world-earns plate's lamp is a small one under it, hidden by its own glare (no room for a caged lamp over it: the caveat plate is there; with none the plate took only the numbers' gold, and its words sank into it) */
+const EARNS_LAMP_SCALE = 0.3;
 export const ENAMEL = {
   earns: { w: 2.2, h: 0.92, pos: [-7.75, 8.1, 0.32] as [number, number, number], yaw: -Math.PI / 4 },
   extra: { w: 2.2, h: 0.86, pos: [-7.75, 9.12, 0.32] as [number, number, number], yaw: -Math.PI / 4 },
@@ -225,7 +227,7 @@ export class World {
     // the enamel plates: our arithmetic past rung 4, and what rung 7 pays
     await signShopReady();
     this.extra = await EnamelPlate.create({ id: 'ladder/hook3/extrapolation', style: 'caption', lines: [SHARED.plates.extrapolation], width: ENAMEL.extra.w, height: ENAMEL.extra.h, seed: 31, wear: 0.4, maxLines: 3, env: cin.envMap });
-    this.earns = await EnamelPlate.create({ id: 'ladder/hook3/world-earns', style: 'caption', lines: [SHARED.plates.worldEarns], width: ENAMEL.earns.w, height: ENAMEL.earns.h, seed: 32, wear: 0.4, maxLines: 2, lamp: false, env: cin.envMap });
+    this.earns = await EnamelPlate.create({ id: 'ladder/hook3/world-earns', style: 'caption', lines: [SHARED.plates.worldEarns], width: ENAMEL.earns.w, height: ENAMEL.earns.h, seed: 32, wear: 0.4, maxLines: 2, lampSide: 'bottom', lampScale: EARNS_LAMP_SCALE, env: cin.envMap });
     this.placePlates();
     if (o.power) await this.buildPower();
     void E_HOOK3;

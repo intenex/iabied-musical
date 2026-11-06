@@ -76,6 +76,9 @@ const FLAG_W = 2.6;
 const SECURITY = { y: 13.2, w: 9.5, h: 3.4 };
 /** THEY WILL! arrows: size (m) and centre height; the gap between their tips (m) */
 const ARROW = { w: 6.4, h: 1.9, y: 10.0, gap: 0.5 };
+/** the steel holding NATIONAL SECURITY and the arrows between the towers: chord heights (over the words, between words and
+ *  arrows, under the arrows; m above the roof), a chord's and a web member's section, the bay, how far off the towers' face */
+const GANTRY = { chords: [15.2, 11.25, 8.8], chord: 0.11, web: 0.05, bay: 2.0, z: 0.05 };
 /** the calculator on the set roof: its centre (world x, z: in the dark gap between the flag towers' plates), the cabinet (m) and the Nixie row */
 const CALC = { x: -1.4, z: 2.2, w: 3.6, h: 1.1, d: 0.7, nixieH: 0.44 };
 /** 9:16 stacks it (title, DANGER ABOVE, the Nixies, AI CHIPS?): a narrower cabinet */
@@ -142,6 +145,7 @@ let L: typeof CALC;
 let readY = 1.3;
 let calcTop = 2.4;
 let pennants: Pennant[] = [];
+let gantry: THREE.Group;
 
 type ShotId = 'W1' | 'W2' | 'W3' | 'W4';
 function shotAt(ft: number): ShotId {
@@ -321,6 +325,37 @@ const section: CinemaSection = {
     security.build();
     security.group.position.set(mid.x, mid.y + SECURITY.y, mid.z + 0.4);
     ctx.group.add(security.group);
+    // the gantry that holds them, tower to tower (sweep 8: the words hung in the air): chords, hangers and braces in steel,
+    // standing just behind the tubes
+    gantry = new THREE.Group();
+    {
+      const steel = ldSurface({ color: '#15161a', rough: 0.5, metal: 0.45, wet: 0.5 });
+      const member = (x0: number, y0: number, x1: number, y1: number, th: number) => {
+        const L = Math.hypot(x1 - x0, y1 - y0);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(L, th, th), steel);
+        m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0);
+        m.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+        gantry.add(m);
+      };
+      const G = GANTRY;
+      const xa = a.x - mid.x;
+      const xb = b.x - mid.x;
+      for (const y of G.chords) member(xa, y, xb, y, G.chord);
+      const n = Math.round((xb - xa) / G.bay);
+      for (let i = 0; i <= n; i++) {
+        const x = xa + ((xb - xa) * i) / n;
+        member(x, G.chords[0], x, G.chords[G.chords.length - 1], G.web);
+        if (i < n) {
+          const x2 = xa + ((xb - xa) * (i + 1)) / n;
+          for (let c = 0; c + 1 < G.chords.length; c++) {
+            const [y0, y1] = (i + c) % 2 ? [G.chords[c], G.chords[c + 1]] : [G.chords[c + 1], G.chords[c]];
+            member(x, y0, x2, y1, G.web * 0.8);
+          }
+        }
+      }
+      gantry.position.set(mid.x, mid.y, mid.z + G.z);
+      ctx.group.add(gantry);
+    }
     // THEY WILL! ↔ THEY WILL!: tower A's points right at B, tower B's points left at A
     for (const dir of [1, -1] as const) {
       const s = arrowSign({ id: `ladder/v2/theywill-${dir > 0 ? 'a' : 'b'}`, text: V2.theyWill, w: ARROW.w, h: ARROW.h, dir, gas: 'white', seed: dir > 0 ? 3 : 4 });
@@ -427,6 +462,7 @@ const section: CinemaSection = {
 
     // ---- NATIONAL SECURITY (W2): strikes word by word on "national" and "security"
     security.group.visible = shot === 'W2';
+    gantry.visible = shot === 'W2';
     security.set(securityIds[0], strike(ft, T.national, 21));
     security.set(securityIds[1] ?? [], strike(ft, T.security, 23));
     security.update(cin);

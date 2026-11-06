@@ -80,6 +80,8 @@ const CYCLE_CLOUD = 1.8;
 /** the extrapolation plate, bolted to the tower right of the TOP RUNG? column (ladder-local centre, size): in
  *  frame from the jackpot (rung 5) to the last cycle (rung 10) in 16:9 */
 const EXTRA = { x: 4.45, y: 7.7, w: 1.75, h: 1.05 };
+/** the arms from its inner edge back to the column: how long, their section, their heights either side of its centre */
+const EXTRA_ARMS = { len: 0.5, t: 0.045, dy: [0.34, -0.34] };
 /** the cycles' frame (16:9): from the left end of PAYOUT 9 (the longest that lights) to past the plate (m) */
 const CYCLE_RIGHT = 5.55;
 const CYCLE_FOV = 40;
@@ -184,6 +186,16 @@ const section: CinemaSection = {
     extra = await EnamelPlate.create({ id: 'ladder/loop/extrapolation', style: 'caption', lines: [SHARED.plates.extrapolation], width: EXTRA.w, height: EXTRA.h, seed: 7, wear: 0.45, maxLines: 4 });
     extra.group.position.set(EXTRA.x, EXTRA.y, 0.14);
     hero.group.add(extra.group);
+    // its arms back to the TOP RUNG? column (sweep 8: it hung in the air beside the tower)
+    {
+      const steel = ldSurface({ color: '#191a1d', rough: 0.45, metal: 0.5, wet: 0.5 });
+      const x0 = EXTRA.x - EXTRA.w / 2 - EXTRA_ARMS.len;
+      for (const dy of EXTRA_ARMS.dy) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(EXTRA_ARMS.len + 0.1, EXTRA_ARMS.t, EXTRA_ARMS.t), steel);
+        arm.position.set(x0 + EXTRA_ARMS.len / 2 + 0.05, EXTRA.y + dy, 0.1);
+        hero.group.add(arm);
+      }
+    }
 
     // `Rich!`: a gold neon script sign with a bulb border over the one climber who gets paid
     rich = new NeonSign({});

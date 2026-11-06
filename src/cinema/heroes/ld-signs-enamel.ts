@@ -77,6 +77,8 @@ export interface EnamelOpts {
   lampSide?: 'top' | 'bottom';
   /** the lamp's light power on THE NIGHT's scale (default 2.0 × the lamp's scale²) */
   lampPower?: number;
+  /** the lamp's body size (default: with the plate); a tiny one lights a plate where a full lamp has no room */
+  lampScale?: number;
   /** 0..1 the glass skin's sharp reflections (default 1); lower it where a bright tube's reflection runs over the words */
   coat?: number;
   /** unused (the plate is lit by THE NIGHT's light model); kept so callers can pass cin.envMap */
@@ -526,7 +528,7 @@ export class EnamelPlate {
     });
     if (o.lamp !== false) {
       const k = Math.max(0.6, Math.min(2.4, w / 1.2));
-      const lamp = (this.lamp = new WorkLamp({ power: o.lampPower ?? LAMP_K * k * k, scale: k }));
+      const lamp = (this.lamp = new WorkLamp({ power: o.lampPower ?? LAMP_K * k * k, scale: o.lampScale ?? k }));
       // a plate's lamp always lights its plate: at this power it would lose its place in the night's strongest lights
       // (hook 2's and hook 3's plates went dark) and flicker in and out of the set beside neon
       lamp.pin = true;
