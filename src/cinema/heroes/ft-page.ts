@@ -804,6 +804,9 @@ export interface StampOpts {
   face?: 'display' | 'mono';
   /** with tool: how high (cm) the wooden stamp hovers before and after the slam (10; lower keeps it out of low shots) */
   hover?: number;
+  /** printing on a paper that lies on the page: its lift (paper.lift + a hair), or the impression lies UNDER that paper
+   *  and nothing shows when the head lifts (sweep 8: PASSED, 32.2 s) */
+  z?: number;
 }
 export interface Stamp {
   mesh: THREE.Mesh;
@@ -813,6 +816,8 @@ export interface Stamp {
 const STAMP_RED = '#C4161C';
 const stampHex = (c?: string) => (c === undefined || c === 'red' ? STAMP_RED : c === 'ink' ? FT.ink : c === 'blue' ? '#2348A8' : c);
 
+/** the least ink a stamp's strokes print with (0..1): uneven, but every letter whole */
+const STAMP_INK_FLOOR = 0.62;
 /** a rubber-stamp impression canvas: uneven ink (mottle, voids, a heavier rim), a doubled edge */
 export function stampCanvas(content: string | HTMLCanvasElement, wcm: number, hcm: number, o: { color?: string; border?: boolean; seed?: number; face?: 'display' | 'mono'; id?: string } = {}) {
   const pxcm = 80;
@@ -848,8 +853,9 @@ export function stampCanvas(content: string | HTMLCanvasElement, wcm: number, hc
       const m = vnoise2(x / 26, y / 26, seed) * 0.55 + vnoise2(x / 7, y / 7, seed + 1) * 0.3 + vnoise2(x / 2.2, y / 2.2, seed + 2) * 0.15;
       // a pressure gradient across the stamp (one side inks heavier)
       const press = 0.75 + 0.35 * (x / W) * (1 - 0.4 * (y / H)) + 0.12 * Math.sin(seed + y / H * 3);
-      let k = clamp01((m * press - 0.08) * 3.2);
-      if (h2(x, y, seed + 3) > 0.985) k *= 0.2; // pinholes where the rubber missed
+      // (sweep 8: the mottle ate whole strokes, PASSED and FIX read as patches: it may thin the ink, never lose the letter)
+      let k = STAMP_INK_FLOOR + (1 - STAMP_INK_FLOOR) * clamp01((m * press - 0.08) * 3.2);
+      if (h2(x, y, seed + 3) > 0.985) k *= 0.35; // pinholes where the rubber missed
       d[i + 3] = Math.round(d[i + 3] * k);
     }
   c.putImageData(img, 0, 0);
@@ -1450,7 +1456,8 @@ export class FtPage {
     const geo = new THREE.PlaneGeometry(o.w, o.h, 16, 8);
     const rot = o.rot ?? 0;
     const P = geo.attributes.position as THREE.BufferAttribute;
-    const zl = 0.006 + 0.0004 * this.order++;
+    // (`z`: printing on a paper that lies on the page, the impression stands on that paper, not on the page under it)
+    const zl = (o.z ?? 0) + 0.006 + 0.0004 * this.order++;
     for (let i = 0; i < P.count; i++) {
       const lx = P.getX(i), ly = P.getY(i);
       const x = o.x + lx * Math.cos(rot) - ly * Math.sin(rot), y = o.y + lx * Math.sin(rot) + ly * Math.cos(rot);
@@ -1489,7 +1496,7 @@ export class FtPage {
         if (tool) {
           const s = slam(t, o.t, { hover: o.hover });
           tool.visible = s.show > 0;
-          tool.position.set(o.x, o.y, warpZ(o.x, o.y) + 0.01 + s.height - 0.06 * s.squash);
+          tool.position.set(o.x, o.y, warpZ(o.x, o.y) + (o.z ?? 0) + 0.01 + s.height - 0.06 * s.squash);
           tool.rotation.set(0.25 * clamp01(s.height / 10), 0, rot);
         }
       },

@@ -148,6 +148,8 @@ export const PRE = {
     title: (n: number) => `SAFETY TEST No. ${n}`,
     items: ['STAYS IN ITS BOX', 'FOLLOWS THE RULES', 'ANSWERS HONESTLY', 'STOPS WHEN TOLD'],
     pass: 'PASSED',
+    /** the printed label on the card's foot, beside where PASSED lands */
+    result: 'RESULT',
   },
   /** the typed slip on the blank right side */
   slip: "TESTS CAN'T SETTLE HOW IT ACTS ONCE IT'S STRONG ENOUGH TO WIN.",

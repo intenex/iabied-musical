@@ -331,7 +331,7 @@ export class FinalSet {
     F.S = await ChorusSet.create(cin, { seed: 3, pileBase: 300, stamps: [0.2] });
     F.root.add(F.S.root);
     // the poster on the glass, and its photocopy (red prints as black toner)
-    F.posterA4 = drawPoster(1240, 1754, 'port', { words: 6, note: true, seed: 11 });
+    F.posterA4 = drawPoster(1240, 1754, 'a4', { words: 6, seed: 11 });
     F.S.scanPage.setArt(F.posterA4);
     const zine = zineArt(F.posterA4, { seed: 13, marker: false, tape: true, colophon: true });
     F.S.zine.setArt(zine);

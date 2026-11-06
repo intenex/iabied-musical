@@ -987,7 +987,8 @@ function stampCanvas(text: string, mirrored: boolean, seed: number, color: strin
         if (d[i + 3] === 0) continue;
         const n = hash(Math.floor(x / 6) * 3.1 + Math.floor(y / 6) * 17.3 + seed) * 0.6 + hash(x * 0.71 + y * 1.37 + seed) * 0.4;
         const fade = 0.6 + 0.4 * smooth(seg(x / W, 0.0, 0.35)) * (0.8 + 0.2 * Math.sin(y * 0.02 + seed));
-        const a = n < 0.12 ? 0 : clamp01((n - 0.12) * 4) * fade;
+        // (sweep 8: at n < 0.12 the ink went to nothing: the word read as patches over a busy page)
+        const a = (0.6 + 0.4 * clamp01((n - 0.12) * 4)) * fade;
         d[i + 3] = Math.round(d[i + 3] * a);
       }
     g.putImageData(img, 0, 0);
