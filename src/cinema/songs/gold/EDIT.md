@@ -180,6 +180,18 @@ After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame
 | `sections/intro-art.ts`, `e-dials.ts` | the motto's ribbon | the ribbon's curve halved and MAKE HASTE SLOWLY centred on it (it sat low and crossed its edge) |
 | `heroes/gd-book.ts` | `woodTextures` | a walnut brown with a quieter figure: under the lower candle the red-brown crushed to red blotches on black |
 | `heroes/gd-book.ts` | `EDGE` (px, leaves, perGathering, base, leaf, gathering, sprinkle) | the text block's edges: fewer, bolder leaves in gatherings, a bump map, red sprinkle; the 260 hairlines averaged to a flat olive band |
+| `sections/intro-art.ts` | `COMB` (row, wave, period, drift, alpha, vein, cols) | the title's marbled pastedown is a fine Dutch comb like the notebook's cover (a stone marble on a coarse grid: blotches with stair-stepped black edges). Busier: a bigger `wave`, `alpha` |
+| `sections/a-art.ts` | `BIRD_HOUSE` (dark, lit, front, line, roof, wall) | the town plate's printed houses recede so the pop-ups and the rivals read (a heap of red and black bars, 47-52 and 34-45). Busier: toward 0.88, 0.34, 0.22, 0.042, 0.82, 0.55 |
+| `sections/ch1.ts` | `RIVALS[].lean`; `D_A`, `D_B`; `R_A.xP` | the two rivals on the gutter's curve stand straight; the dream plate's title whole; 9:16's R1 stands left of him, so the plate's key is whole |
+| `sections/v2.ts` | `lyrics` heads, scales: width `ROW_SCROLL_W`; `CARD_TURN_SHADOW` | a line leaving as these shots cut in stays one row, in frame (it re-wrapped to two and rose off the top, 77.7, 80.6); the card's sweeping shadow held soft through its turn |
+| `sections/c-props.ts` | `CARD_TURN_LIGHT` (glow, cap) | the principles card keeps its light through the half turn (olive, then a burn to white, 92.0-92.5). Stronger glow: brighter front mid-turn; `cap`: how bright the back may go, in units of its light at rest |
+| `sections/b-road.ts`, `ch2.ts` | `RIVER_PTS`; `BOUNDS[2]`; the home town's tag; `lyrics` M2 | the river and the shire's bound run clear of the dial's names; "our Towne" on a pasted tag sized from the words; M2's scroll in two rows on the left page, moving only at the cut |
+| `sections/death1.ts` | `COVER_TURN_GLOW` | the notebook's cover stays lit as its leaf lands (black until the leaf was nearly flat, 59.1) |
+| `sections/alch.ts` | `lyrics` fallback | "Listen to how they talk" in 16:9 on the left page's blank foot, clear of the plate's caption |
+| `sections/v1.ts` | `cams().pair` | 16:9's two-shot stands back and aims right, so the plate's caption and the reader's note on his page are whole |
+| `sections/e-cam.ts`, `outro.ts` | `F6_P`, `O9_P`; `placeScroll` | 9:16: the PROTONS slip whole on "You don't know how", the box under the dial out of the frame on "You only thought you were", the scroll high over the slip shot (it covered the bill's last lines) |
+| `heroes/gd-book.ts`, `gd-crucible.ts`, `sections/e-fold.ts` | `tightShadow(w, h, spread, opacity, z)` | a slip's or a leaf's contact shadow with a hair of falloff (contactShadow's blur grows with the piece: a pale rounded box round the PROTONS slip and THE BILL) |
+| `heroes/gd-figures-costume.ts` | the `calf` branch of `body()`; the mother's `arms` | a skirt above the ankle (hem > 0.1) has stockinged legs and low shoes under it (two brown cones); the mother has open hands, no props (a stump at the end of a pale strip) |
 
 ## A · INTRO + V1 (builder A)
 

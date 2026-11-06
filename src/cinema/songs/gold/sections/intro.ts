@@ -100,7 +100,8 @@ function cams(portrait: boolean) {
     desk: portrait ? { pos: view(P.bookClosed, 74, 30, 4), tgt: P.bookClosed, fov: 40, ap: 0.05 } : { pos: view(P.deskTgt, 100, 22, 2), tgt: P.deskTgt, fov: 34, ap: 0.05 },
     cover: { pos: view(P.titleMid, portrait ? 66 : 50, 52, 6), tgt: P.titleMid, fov: 34, ap: 0.08 },
     title: { pos: view(P.titleMid, portrait ? 58 : 42, 64, 2), tgt: P.titleMid, fov: 36, ap: 0.05 },
-    king: { pos: view(P.titleKing, portrait ? 22 : 16, 30, 6), tgt: P.titleKing, fov: 34, ap: 0.05 },
+    // (sweep 8) 9:16 closer (22): the title's big letters, cut by the frame and half under the slip, are below the frame now
+    king: { pos: view(P.titleKing, portrait ? 15.8 : 16, 30, 6), tgt: P.titleKing, fov: 34, ap: 0.05 },
     turn1: { pos: view(P.spread, portrait ? 96 : 70, 62, 0), tgt: P.spread, fov: 34, ap: 0.05 },
     head: { pos: view(P.bsHead, portrait ? 34 : 30, 68, 0), tgt: off(P.bsHead), fov: 30 * pf, ap: 0.04 },
     headEnd: { pos: view(P.bsPrize, portrait ? 32 : 28, 70, 0), tgt: off(P.bsPrize), fov: 30 * pf, ap: 0.04 },

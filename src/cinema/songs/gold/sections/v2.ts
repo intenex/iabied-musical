@@ -84,6 +84,7 @@ const NAME_P = { x: -2.3, up: 6.4, az: -20, el: 20, dist: 12, fov: 42, creep: 0.
 const CARD_RISE = { l: { at: 0.45, dur: 0.6 }, p: { at: 0.25, dur: 0.45 } };
 /** the card's half turn (s); it lands on "won't" */
 const CARD_TURN = 0.7;
+const CARD_TURN_SHADOW = 0.35;
 /** how long a figure takes to fold flat ("stop every alchemist") */
 const FOLD_DOWN = 0.42;
 /**
@@ -352,6 +353,9 @@ const section: CinemaSection = {
     chest.update(t);
     balance.update(t);
     card.update(t);
+    // (sweep 8) the card's shadow sweeps across the sister in two frames as it passes square to the candle, a flicker on her dress
+    // (92.2-92.3): held soft through the turn
+    book.light.candle.shadow.intensity = 1 - (1 - CARD_TURN_SHADOW) * Math.sin(Math.PI * seg(t, T.wont - CARD_TURN, T.wont));
     // the chamber rises with the page as it lands, then the table, then the elders one by one
     const foldS = 1 - minJerk(seg(t, TURN_SCALES.at - FOLD_BEFORE, TURN_SCALES.at));
     wall.set(minJerk(seg(t, TURN_IN.at + TURN_IN.dur - 0.2, TURN_IN.at + TURN_IN.dur + 0.5)) * foldS);

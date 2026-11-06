@@ -120,7 +120,8 @@ function cams(portrait: boolean) {
     protons: { pos: view(P.protons, portrait ? 34 : 30, 56, -8), tgt: P.protons, fov: 34 * pf, ap: 0.04 },
     both: { pos: view(P.both, portrait ? 46 : 36, 62, -4), tgt: P.both, fov: portrait ? 40 : 34, ap: 0.03 },
     // 9:16 can't hold both singers large: it cuts between them (sisterP, brotherP)
-    pair: { pos: view(P.pair, portrait ? 66 : 33, 20, 0), tgt: P.pair, fov: 36, ap: 0.06 },
+    // (sweep 8) 16:9 stands back and aims a little right: the plate's caption and the reader's note on his page ran off the frame ("The Brother at his")
+    pair: portrait ? { pos: view(P.pair, 66, 20, 0), tgt: P.pair, fov: 36, ap: 0.06 } : { pos: view(P.pair.clone().add(new THREE.Vector3(2.6, -0.6, 0)), 39, 23, 0), tgt: P.pair.clone().add(new THREE.Vector3(2.6, -0.6, 0)), fov: 36, ap: 0.06 },
     sisterP: { pos: view(P.sister, 26, 22, 8), tgt: P.sister, fov: 40, ap: 0.05 },
     brotherP: { pos: view(P.brother, 26, 22, -8), tgt: P.brother, fov: 40, ap: 0.05 },
     town: portrait ? { pos: view(P.townR, 58, 58, 0), tgt: P.townR, fov: 40, ap: 0.05 } : { pos: view(P.townMid, 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },

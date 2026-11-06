@@ -89,6 +89,7 @@ const F8_FROM = 0.1;
 /** O9 the slow move in on the dial's back and its loose thread (s) */
 const O9_MOVE = 2.2;
 const F6_P = -0.9;
+const O9_P = 1.5;
 /** O4: how far down (+) or up (-) the page the bill's shot aims from the bill (world cm) */
 const O4_AIM = { l: 2.1, p: -1.5 };
 
@@ -139,7 +140,8 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // O8 "You were never close": closer as it is turned over and laid down (the candle rakes across it)
   k.push(key(T.never + 0.5, 1.2, view(D.at(P ? 'goldLow' : 'goldBack'), P ? 15 : 12.5, P, { elev: 50, az: 16, ap: AP_PLATE }), { push: 0.008 }));
   // O9 "You only thought you were": in on the back and its loose thread
-  k.push(key(T.thought + 0.4 + (O9_MOVE - 1.6), O9_MOVE, view(D.at('goldBack'), P ? 9 : 9.5, P, { elev: 44, az: 22, ap: AP_PLATE * 1.4 })));
+  // (sweep 8) 9:16 aims `O9_P` cm up the page: the box below the dial, its PROTONS cut by the frame and half under the scroll, is out of the frame
+  k.push(key(T.thought + 0.4 + (O9_MOVE - 1.6), O9_MOVE, view(P ? D.at('goldBack').add(new THREE.Vector3(0, 0, -O9_P)) : D.at('goldBack'), P ? 9 : 9.5, P, { elev: 44, az: 22, ap: AP_PLATE * 1.4 })));
   // O10 across the gutter to today's dial
   k.push(key(T.and - CUT.word, 0, view(D.at(P ? 'safeLow' : 'safe'), 17, P, { elev: 56, az: 8, ap: AP_PLATE }), { cut: true }));
   // O11 "And neither are they.": closer as it too is turned over

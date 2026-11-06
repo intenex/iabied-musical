@@ -206,7 +206,8 @@ const section: CinemaSection = {
     }
     // (sweep 8) W1: under the book's foot (low it lay over the blueprint's scale and notes)
     if (t >= T.those - 0.5 && t < T.those2 - CUTS.word) return { ...BOOK, place: P ? 0.925 : 0.935 };
-    return { ...BOOK, place: P ? 0.86 : 'low' };
+    // (sweep 8) "Listen to how they talk", 16:9: on the left page's blank foot (centred, the plate's caption stuck out on both sides of the slip, 129.3-131)
+    return P ? { ...BOOK, place: 0.86 } : { ...BOOK, place: 0.92, x: 0.3, align: 'center' as const };
   },
 };
 export default section;

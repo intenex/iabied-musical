@@ -64,6 +64,12 @@ export const P1 = {
  * writes the red total on the page. (x, y = its centre in page cm; pitch = the items' line spacing)
  */
 export const BILL = { x: 0, y: -8.25, w: 18.6, h: 7.5, pitch: 0.95, lift: 0.26, free: [0.12, 0.45] as [number, number], tint: { color: '#E9D6A8', alpha: 0.5 }, wafer: { r: 0.3, inX: 0.9, inY: 0.42 } };
+/**
+ * the plain's patchwork (sweep 8; the wide at 199 was busy, the ring and the town lost in it): what share of the fields are
+ * meadow (quiet), ploughed up to `plough`, the rest orchards (the busiest); how many field edges carry a hedge. Busier:
+ * 0.42, 0.8, 0.55, 0.45
+ */
+const FIELD_MIX = { meadow: 0.62, plough: 0.94, hedgeSide: 0.2, hedgeTop: 0.15 };
 /** the panels' canvas resolution (px per cm) */
 const PANEL_PX = 84;
 /** how much of the plate's print shows through the back of its folded panels (thin laid paper) */
@@ -161,11 +167,11 @@ function drawPlain(c: CanvasRenderingContext2D, S: Scale, dx: number, wash?: Can
       const f: P[] = [[xa, ya], [xb, ya], [xb - lean(xb), yb], [xa - lean(xa), yb]];
       const kind = h2(r, k, 5);
       const g = 0.06 + 0.07 * nr;
-      if (kind < 0.42) {
+      if (kind < FIELD_MIX.meadow) {
         // a meadow: a light stipple, denser toward its lower edge
         stippleIn(c, S, f, 0.18 + 0.12 * nr, r * 17 + k);
         if (wash && SW) washPath(wash, SW, f, '#9DBB8A', { alpha: 0.38 + 0.15 * h2(r, k, 9), stray: 0.06, seed: r * 31 + k });
-      } else if (kind < 0.8) {
+      } else if (kind < FIELD_MIX.plough) {
         // a ploughed strip: furrows, along the row or toward the vanishing point
         const along = h2(r, k, 7) < 0.5;
         hatch(c, S, pathCm(S, f), { box: bboxOf(f), gap: g * 1.2, angle: along ? 0.02 : Math.PI / 2 - ((xa + xb) / 2 - 33) * 0.02, tone: () => 0.32 + 0.22 * nr, cross: 2, third: 2, jitter: 0.01 });
@@ -183,8 +189,8 @@ function drawPlain(c: CanvasRenderingContext2D, S: Scale, dx: number, wash?: Can
         if (wash && SW) washPath(wash, SW, f, GD.verdigris, { alpha: 0.42, stray: 0.06, seed: r * 31 + k });
       }
       // hedgerows along some edges: a wobbly line of bushes
-      if (h2(r, k, 13) < 0.55) hedge(c, S, [xb, ya], [xb - lean(xb), yb], 0.05 + 0.08 * nr, r * 7 + k);
-      if (h2(r, k, 15) < 0.45) hedge(c, S, [xa, ya], [xb, ya], 0.05 + 0.08 * nr, r * 11 + k);
+      if (h2(r, k, 13) < FIELD_MIX.hedgeSide) hedge(c, S, [xb, ya], [xb - lean(xb), yb], 0.05 + 0.08 * nr, r * 7 + k);
+      if (h2(r, k, 15) < FIELD_MIX.hedgeTop) hedge(c, S, [xa, ya], [xb, ya], 0.05 + 0.08 * nr, r * 11 + k);
     }
   }
   // the river winding across the plain
