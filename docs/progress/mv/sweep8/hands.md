@@ -1,6 +1,6 @@
 # Sweep 8: hands (mv8-hands)
 
-**RESUME HERE.** Done: the real hand (`heroes/hand-real.ts`), the motion kit (`kit/hand-motion.ts`); No. 02 intro re-performed and every other card-rig hand through the adapter; No. 11's phone hand; No. 14's e-stop, levers, steer (`FtHand`, also No. 13). Trying: the other films' hands, ranked by what a viewer notices. Next command: look at the next film's hand shot from the live master, then swap its hero to `RealHand`.
+**RESUME HERE.** Done: the real hand (`heroes/hand-real.ts`), the motion kit (`kit/hand-motion.ts`); No. 02 intro re-performed and every other card-rig hand through the adapter, his bronze skin and rings restored to match the live master; No. 11's phone hand, the thumb on every lit key; No. 14's e-stop, levers, steer; No. 18's POV; Nos. 16 and 09's puppet hands; No. 10's ghost on the timer. No. 13 draws no hand (`FtGap` is created without one). Open: No. 10's darkroom ghost hand (capsules, sh-darkroom.ts), No. 02's god hands' tone in the pre-chorus. Next command: `npx tsx render/qa-contact.ts --video sixteen-3d --base http://127.0.0.1:5420 --from 19.8 --to 22.2` after any change to the timer's pinch.
 
 **Gated head:** see `git log origin/mv8-hands -1`; the last gate run is recorded in the table at the bottom.
 
@@ -24,6 +24,12 @@ No. 02 intro, 13.4-22.4 s, per output frame (world units/s²): wrist acceleratio
 | 6 | 14 | both | 164.3-166.2 | a puppet hand, hooked fingers, a stick wrist into a fat tube | 5 | 3 | FIXED |
 | 7 | 14 | both | 232.5-235.6 | the lever hands: same | 4 | 3 | FIXED |
 | 8 | 14 | both | 53.5-55.4 | the steer hand foreshortened to a mitten | 4 | 3 | FIXED |
-| 9 | 13 | both | FtHand shots | same hand as 8 | 3 | 3 | FIXED (inherits; check his shots) |
+| 9 | 02 | both | 13.2-22.2 and every shot of his hand | director: the first pass paled his skin and thinned his rings | 5 | 7 | FIXED (`HAND_LOOKS.player`, `HAND_KEY`, `REAL_RIG`; measured: back of hand (108,47,16) live, (91,44,13) now) |
+| 10 | 11 | both | every typed note | keys lit with the thumb at rest | 5 | 5 | FIXED (`typingHits`; contact 0.4-1.9 px at 1080p) |
+| 11 | 11 | both | every phone shot | the thumb large and blunt | 4 | 3 | FIXED (`GRIP.size` 0.86, `THUMB_PROFILE.tipCap`) |
+| 12 | 18 | both | 48.6-50 | your hands on the card, the old hand | 3 | 3 | FIXED |
+| 13 | 16, 09 | both | every puppet hand | stubby, thumb sticking out of a fist | 3 | 3 | FIXED (surface, tucked thumb) |
+| 14 | 10 | both | 19.9-21.7 | a mannequin's hand of tubes on the timer | 4 | 3 | FIXED |
+| 15 | 09 | both | 52.99-53.0 | hostess' middle finger brushes her card (QA, 2 frames; not from this work) | 1 | 2 | OPEN |
 
-**Changed:** 02: 13.2-22.2, 53.9-55.4, 56.4-68.2, 68.8-83, 112.2-124, 150-152, 156.4-163.4. 11: every shot with the phone in hand. 14: 53.2-55.4, 164.3-166.2, 232.4-235.6. 13: every `FtHand` shot.
+**Changed:** 02: 13.2-22.2, 53.9-55.4, 56.4-68.2, 68.8-83, 112.2-124, 150-152, 156.4-163.4. 11: every shot with the phone in hand. 14: 53.2-55.4, 164.3-166.2, 232.4-235.6. 18: 48.6-50. 16: every shot with the crooner's or the crowd's hands. 09: every puppet shot. 10: 19.9-21.7.
