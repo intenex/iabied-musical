@@ -187,18 +187,19 @@ export const V1 = {
   },
   /**
    * S7 (23.3–25.9 s): the instrument and the extruded guess.
-   * src: storyboard `b 0.31`. The book says untrained b 0.65 / m 0.01
-   * (brief, "Facts for the screen", drift list). `targetIndex` is the
-   * candidate that turns red on "Wrong" (the right answer, e).
+   * src: the book's untrained guess after "Once upon a ti": b 0.65, m 0.01
+   * (brief, "Facts for the screen"); the other bars are illustrative.
+   * `targetIndex` is the candidate that turns red on "Wrong" (the right
+   * answer, m, the letter the intro typed).
    */
   guess: {
     candidates: [
-      { tok: 'b', p: 0.31 },
-      { tok: 'a', p: 0.22 },
-      { tok: 'o', p: 0.12 },
-      { tok: 't', p: 0.09 },
-      { tok: 's', p: 0.05 },
-      { tok: 'e', p: 0.015 },
+      { tok: 'b', p: 0.65 },
+      { tok: 'a', p: 0.12 },
+      { tok: 'o', p: 0.08 },
+      { tok: 't', p: 0.05 },
+      { tok: 's', p: 0.03 },
+      { tok: 'm', p: 0.01 },
     ] as Candidate[],
     targetIndex: 5,
     /** the big serif letter that pops and cracks red. SETUP */
@@ -235,14 +236,14 @@ export const CHORUS = {
   build: 'BUILD',
   grew: 'GREW',
   /**
-   * grown1 / grown2 (ch1 44.8–48.3 s, 59.6–63.0 s): GROWN made of branches
+   * grown1 / grown2 (ch1 44.8–48.3 s, 59.8–62.9 s): GROWN made of branches
    * (its letter shapes seed the growth) and the steel plate that shatters on
    * "crafted". SETUP (sections/chorus-grown.ts).
    */
   grown: 'GROWN',
   plate: 'not crafted',
   /**
-   * write (ch1 57.9–59.6 s): a function nobody wrote, then branches erupt.
+   * write (ch1 57.9–59.8 s): a function nobody wrote, then branches erupt.
    * SETUP (3D glyphs, sections/chorus-code.ts). Line 2 is the empty body
    * where the cursor blinks.
    */

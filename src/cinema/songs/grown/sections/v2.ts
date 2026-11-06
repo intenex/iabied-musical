@@ -70,6 +70,9 @@ const SAMPLES = 12;
  *  and height above the big line: legible, a step quieter than UNDERSTOOD (it was 14 px in the dim grey, tiny and
  *  faint, 92.0-94.3; mv-sweep-3) */
 const VERDICT_VISIBLE = { size: 30, sizeP: 30, color: HUD.bone, up: 80 };
+/** the soft dark behind the verdict: the galaxy's bright arm sweeps through it (92.8-93.6) and washed the bone type out.
+ * On the dark sky it doesn't show. `x`, `up`: its centre from the text's start (16:9) and baseline; `rx`, `ry`: its radii */
+const VERDICT_SCRIM = { alpha: 0.72, x: 340, up: 40, rx: 640, ry: 190, rxP: 600, ryP: 190 };
 /** the grade (constant through the verse) */
 const GRADE = { bloom: 0.3, exposure: 1.0, vignette: 0.45, grain: 0.07 };
 
@@ -545,6 +548,22 @@ const section: CinemaSection = {
       const al: CanvasTextAlign = P ? 'center' : 'left';
       const cx = P ? Wd / 2 : mx;
       const y = P ? 290 : 196;
+      {
+        const S = VERDICT_SCRIM;
+        const rx = P ? S.rxP : S.rx;
+        const ry = P ? S.ryP : S.ry;
+        c.save();
+        c.translate(P ? cx : cx + S.x, y - S.up);
+        c.scale(1, ry / rx);
+        const g = c.createRadialGradient(0, 0, rx * 0.35, 0, 0, rx);
+        g.addColorStop(0, `rgba(4,7,14,${S.alpha * a})`);
+        g.addColorStop(1, 'rgba(4,7,14,0)');
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(0, 0, rx, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
       label(c, cx, y - VERDICT_VISIBLE.up, V2.verdict.visible, a, VERDICT_VISIBLE.color, P ? VERDICT_VISIBLE.sizeP : VERDICT_VISIBLE.size, 400, al, 2);
       c.save();
       c.globalAlpha = a;

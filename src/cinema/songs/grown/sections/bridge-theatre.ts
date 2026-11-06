@@ -69,6 +69,12 @@ const HOUSE_FILL = 1.6;
  * callouts' leader length in px; past the safe edge the callout flips left onto THE VILLAIN's).
  */
 const RACK_916 = { fov: 41, push: 0.1, lookX: 0.03, lead: 12 };
+/**
+ * The rack's callouts (px): how far above a mask the top row's labels sit, 16:9 and 9:16 (past the crowns and horns: at 100
+ * a label's note printed over its neighbour's crown), and below it for the bottom row. `smileyLead`, 16:9: the smiley's
+ * leader. At 36 its label crossed the safe edge, flipped left and printed over THE VILLAIN's (their notes garbled).
+ */
+const RACK_LABELS = { up: 185, upP: 150, down: 100, smileyLead: 4 };
 
 /** dust motes that only show inside the spotlight cone (and defocus like Dust) */
 class ConeDust {
@@ -444,7 +450,8 @@ export class TheatreShot {
         if (!sp.visible) return;
         const k = clamp01((t - this.tWho[Math.min(2, Math.floor(i / 2))] + 0.08) / 0.12);
         const up = i % 2 === 0;
-        callout(c, sp.x, sp.y, 26, sp.x + (cin.portrait ? RACK_916.lead : 36), sp.y + (up ? -100 : 100), m.label, i === 5 ? BRIDGE.theatre.friendlyNote : BRIDGE.theatre.maskNote, k, i === 5 ? HUD.blue : HUD.bone);
+        const lead = cin.portrait ? RACK_916.lead : i === 5 ? RACK_LABELS.smileyLead : 36;
+        callout(c, sp.x, sp.y, 26, sp.x + lead, sp.y + (up ? -(cin.portrait ? RACK_LABELS.upP : RACK_LABELS.up) : RACK_LABELS.down), m.label, i === 5 ? BRIDGE.theatre.friendlyNote : BRIDGE.theatre.maskNote, k, i === 5 ? HUD.blue : HUD.bone);
       });
     }
     c.restore();

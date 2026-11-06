@@ -52,6 +52,15 @@ const OVER_AIM_DROP = 0.3;
 /** 9:16 only: the stack's tilt down (aim height, world units) so it sits mid-frame; eased in over the overview and out
  * over the ReLU push (was switched on and off in one frame at the cascade's ends: 93 and 65 px jumps) */
 const PORTRAIT_TILT = 1.8;
+/** the digits slam out on the first consonant of "fif-", "four-", "three" (`slamOf`): they cross full size about 0.1 s
+ * later, on the word's vowel, and overshoot once. At 2.4 Hz they crossed it at 0.15 s and read as arriving late */
+const SLAM_FREQ = 3.6;
+const SLAM_DAMP = 0.45;
+/** the instrument's tallest possible bar in S7: the book's b at 0.65 stands as tall as the old 0.31 did at 3.2 (a taller bar
+ * would climb the big b's side), and the rest keep their proportion to it */
+const GUESS_MAX_H = 1.7;
+/** 16:9 S7-S8: the read-along's height, under the big b ("the next letter's b" ran across its bright belly at 0.875) */
+const GUESS_LYRIC_PLACE = 0.905;
 /** the base grade; the lamp being swallowed by blue (`swallow`) and the red flash on "Wrong" ride on it in update */
 const GRADE = {
   exposure: 1.0,
@@ -99,8 +108,8 @@ function words(ctx: SectionCtx) {
     into: w(0, 3, 12.74),
     numbers: w(0, 4, 12.98),
     fif: w(1, 0, 13.84),
-    four: w(1, 1, 14.66),
-    three: w(1, 2, 14.92),
+    four: w(1, 1, 14.31),
+    three: w(1, 2, 14.85),
     fill: w(2, 0, 15.76),
     trillion: w(2, 2, 16.02),
     slots: w(2, 3, 16.42),
@@ -154,7 +163,7 @@ function standOf(t: number, i: number) {
 
 function slamOf(t: number, i: number) {
   const t0 = [Wt.fif, Wt.four, Wt.three][i];
-  const out = t < t0 ? 0 : spring(t, t0, 2.4, 0.45);
+  const out = t < t0 ? 0 : spring(t, t0, SLAM_FREQ, SLAM_DAMP);
   const back = easeInOutCubic(seg(t, Wt.fill - 0.4, Wt.fill - 0.05));
   return out * (1 - back);
 }
@@ -378,7 +387,7 @@ const section: CinemaSection = {
       nabla.add(new THREE.Mesh(geo, nablaMat));
     }
     nabla.position.copy(OUT).add(new THREE.Vector3(0, 0.1, 1.2));
-    inst = new Instrument(CANDS, { width: 0.26, depth: 0.26, spacing: 0.62, maxH: 3.2 });
+    inst = new Instrument(CANDS, { width: 0.26, depth: 0.26, spacing: 0.62, maxH: GUESS_MAX_H });
     // landscape: beside the b; portrait: a row under it
     inst.group.position.copy(OUT).add(ctx.cin.portrait ? new THREE.Vector3(-1.5, -3.3, 0.9) : new THREE.Vector3(2.4, -2.2, -0.6));
     dust = new Dust(ctx.cin.lensUniforms, 1600, new THREE.Vector3(40, 26, 40), new THREE.Color(1.0, 0.86, 0.66));
@@ -597,7 +606,7 @@ const section: CinemaSection = {
     if (t < arrive(Wt.out, Wt.zeroEnd)) return { place: portrait ? 'high' : 0.875, theme: 'blue', pulse, scale: 1.06 };
     const theme = t >= Wt.wrong ? 'red' : 'night';
     if (portrait) return { place: 0.19, theme, pulse, scale: 1.02 };
-    return { place: 0.875, x: 0.35, theme, pulse, scale: 1.06, width: 0.56 };
+    return { place: GUESS_LYRIC_PLACE, x: 0.35, theme, pulse, scale: 1.06, width: 0.56 };
   },
 
   hud(ctx, t) {
@@ -614,7 +623,8 @@ const section: CinemaSection = {
     c.fillStyle = HUD.dim;
     c.fillText(SHARED.slate, pad, pad + 6);
     // S2: each card's letter, in a chip above it
-    const aCards = seg(t, Wt.numbers + 0.2, Wt.numbers + 0.5) * (1 - seg(t, Wt.fill - 0.3, Wt.fill));
+    // (gone before "Fill a trillion…" arrives at their height, or its words run through the chips and their leaders)
+    const aCards = seg(t, Wt.numbers + 0.2, Wt.numbers + 0.5) * (1 - seg(t, Wt.fill - LYRIC_LEAD - 0.12, Wt.fill - LYRIC_LEAD));
     if (aCards > 0.01) {
       V1.cards.letters.forEach((ch, i) => {
         const p = cin.project(new THREE.Vector3(i - 1, TILE_D + 0.12, -TILE_D / 2));

@@ -1,0 +1,381 @@
+{
+ "note": "Word starts read off the vocal stem (demucs on the film's own m4a; spectrogram, pitch notes via pyin, tools/align/syncsheet.py zooms) for words the models misplaced: the first consonant's rise, or the pitch note's start where the word opens on a vowel. Sweep 8, after the user's note that the 14 popped late. null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "(m)",
+   "words": [
+    3.97
+   ],
+   "why": "the whispered m's pitch starts at 3.97, tick was at its end (onset fit, 0.45)"
+  },
+  {
+   "section": "v1",
+   "text": "Fifteen, fourteen, three",
+   "words": [
+    null,
+    14.31,
+    14.85
+   ],
+   "why": "the onset fit (0.45) put 'fourteen' on its second syllable (the /t/ at 14.61): the /f/ of 'four' rises at 14.31, vowel 14.40 on the beat; /th/ of 'three' rises at 14.85, vowel 14.88"
+  },
+  {
+   "section": "ch1",
+   "text": "We didn't build it, we grew it",
+   "words": [
+    null,
+    43.17,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC sat on the end of 'didn't'; its block starts at 43.17 after the gap at 43.13"
+  },
+  {
+   "section": "ch1",
+   "text": "We didn't write it, we grew it",
+   "words": [
+    null,
+    58.2,
+    58.67,
+    58.88,
+    59.22,
+    59.38,
+    59.6
+   ],
+   "why": "CTC and interpolation: blocks on the stem are didn't 58.20 (/d/ burst), write 58.67, a quiet 'we' at 59.22 in the gap, grew 59.38"
+  },
+  {
+   "section": "ch1",
+   "text": "Grown, not crafted",
+   "nth": 1,
+   "words": [
+    59.84,
+    60.28,
+    60.55
+   ],
+   "why": "the template landed 0.25 s early: 'Gr' at 59.84 (cross-correlation with the line at 44.80: 0.81), the /k/ of 'crafted' at 60.55"
+  },
+  {
+   "section": "ch1",
+   "text": "We know how to make it",
+   "words": [
+    63.2,
+    63.42,
+    63.65,
+    63.92,
+    64.13,
+    64.38
+   ],
+   "why": "CTC bunched 'We know how' into 0.2 s. The line is six straight eighths in all three choruses: gaps in the 5-8 kHz band, pitch steps and Whisper's stamps (+0.1) agree (the note before it, 63.03-63.18, is the end of 'crafted')"
+  },
+  {
+   "section": "ch1",
+   "text": "We don't know what we made",
+   "words": [
+    66.44,
+    66.7,
+    66.92,
+    67.19,
+    67.53,
+    67.88
+   ],
+   "why": "six pitch notes on the stem: We at the sharp onset 66.44, don't 66.70, know at the step 66.92, what 67.19, we 67.53, made 67.88"
+  },
+  {
+   "section": "drop1",
+   "text": "Grown, not crafted",
+   "nth": 1,
+   "words": [
+    null,
+    null,
+    73.7
+   ],
+   "why": "ASR's 'crafted' was late; the /k/ rises at 73.70, as in the lines either side (not + 0.26)"
+  },
+  {
+   "section": "v2",
+   "text": "C-A-T-T-C-A, will my baby",
+   "words": [
+    83.05,
+    null,
+    null,
+    null
+   ],
+   "why": "interpolated into the middle of the spelling; the /s/ of the first C rises at 83.05 (the letters' notes start 83.13, 83.35, 83.58, 83.83, 84.06, 84.27)"
+  },
+  {
+   "section": "pre2",
+   "text": "And then...",
+   "words": [
+    111.43,
+    null
+   ],
+   "why": "pitch note for 'And' starts at 111.43, after 'line.' ends; CTC had it 0.06 s before 'then'"
+  },
+  {
+   "section": "ch2",
+   "text": "Nobody knows how the numbers make it talk",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    123.66,
+    null
+   ],
+   "why": "CTC put 'it' just before 'talk'; the note starts at 123.66 (make + 0.58, as in ch1 and ch3)"
+  },
+  {
+   "section": "ch2",
+   "text": "We didn't write it, we grew it",
+   "words": [
+    129.12,
+    129.37,
+    129.85,
+    130.05,
+    130.29,
+    130.54,
+    130.76
+   ],
+   "why": "CTC locked onto a blip at 128.88: blocks on the stem are We 129.12 (cross-correlation with ch1's 'We didn't': 0.76), didn't 129.37, write 129.85, a low 'we' 130.29, grew 130.54"
+  },
+  {
+   "section": "ch2",
+   "text": "Grown, not crafted",
+   "nth": 1,
+   "words": [
+    130.99,
+    131.42,
+    131.68
+   ],
+   "why": "the template was 0.07 s early; 'Gr' at 130.99 (cross-correlation 0.71)"
+  },
+  {
+   "section": "ch2",
+   "text": "(grown, not crafted)",
+   "nth": 1,
+   "words": [
+    132.87,
+    133.33,
+    133.55
+   ],
+   "why": "the template was 0.32 s early: 'Gr' at 132.87 (cross-correlation 0.64), the /k/ of 'crafted' at 133.55"
+  },
+  {
+   "section": "ch2",
+   "text": "We know how to make it",
+   "words": [
+    134.35,
+    134.57,
+    134.8,
+    135.02,
+    135.25,
+    135.49
+   ],
+   "why": "six straight eighths, as in ch1 and ch3: CTC had 'know' early and 'it' 0.73 s late"
+  },
+  {
+   "section": "ch2",
+   "text": "We don't know what we made",
+   "words": [
+    null,
+    null,
+    138.04,
+    null,
+    null,
+    138.98
+   ],
+   "why": "pitch notes: 'know' starts at the step 138.04 and 'made' at the change 138.98, each about 0.08 s after CTC"
+  },
+  {
+   "section": "drop2",
+   "text": "Grown, not crafted",
+   "nth": 0,
+   "words": [
+    142.2,
+    142.66,
+    142.9
+   ],
+   "why": "the repeat template landed 0.15 s late; the stem's 'Gr' rises here, and a cross-correlation against ch1's line (0.68-0.74) agrees to 10 ms"
+  },
+  {
+   "section": "drop2",
+   "text": "Grown, not crafted",
+   "nth": 1,
+   "words": [
+    144.07,
+    144.53,
+    144.77
+   ],
+   "why": "the repeat template landed 0.15 s late; the stem's 'Gr' rises here, and a cross-correlation against ch1's line (0.68-0.74) agrees to 10 ms"
+  },
+  {
+   "section": "drop2",
+   "text": "Grown, not crafted",
+   "nth": 2,
+   "words": [
+    145.92,
+    146.38,
+    146.62
+   ],
+   "why": "the repeat template landed 0.15 s late; the stem's 'Gr' rises here, and a cross-correlation against ch1's line (0.68-0.74) agrees to 10 ms"
+  },
+  {
+   "section": "ch3",
+   "text": "We didn't write it, we grew it",
+   "words": [
+    188.38,
+    188.64,
+    189.1,
+    189.3,
+    189.6,
+    189.78,
+    190.0
+   ],
+   "why": "CTC ran 0.2-0.5 s early: We 188.38 (cross-correlation 0.67), didn't 188.64 and write 189.10 (their /d/ and /r/ bursts), a low 'we' 189.60, grew 189.78"
+  },
+  {
+   "section": "ch3",
+   "text": "We know how to make it",
+   "words": [
+    193.5,
+    193.73,
+    193.97,
+    194.2,
+    194.44,
+    194.66
+   ],
+   "why": "six straight eighths, as in ch1 and ch2"
+  },
+  {
+   "section": "ch3",
+   "text": "We don't know what we made",
+   "words": [
+    196.72,
+    196.97,
+    197.17,
+    197.45,
+    197.84,
+    198.13
+   ],
+   "why": "the repeat template landed about 0.3 s late on every word. One pitch note per word on the stem: don't, know (a step in the note), what, we, made ('what' agrees with a cross-correlation against ch2's line, 0.72-0.75); 'We' is the /w/ burst, don't - 0.25 as in ch1 and ch2"
+  },
+  {
+   "section": "drop3",
+   "text": "We don't know what we made",
+   "nth": 0,
+   "words": [
+    198.55,
+    198.8,
+    199.02,
+    199.3,
+    199.7,
+    199.98
+   ],
+   "why": "the repeat template landed about 0.3 s late on every word. One pitch note per word on the stem: don't, know (a step in the note), what, we, made ('what' agrees with a cross-correlation against ch2's line, 0.72-0.75); 'We' is the /w/ burst, don't - 0.25 as in ch1 and ch2"
+  },
+  {
+   "section": "drop3",
+   "text": "We don't know what we made",
+   "nth": 1,
+   "words": [
+    200.39,
+    200.64,
+    200.86,
+    201.14,
+    201.54,
+    201.82
+   ],
+   "why": "the repeat template landed about 0.3 s late on every word. One pitch note per word on the stem: don't, know (a step in the note), what, we, made ('what' agrees with a cross-correlation against ch2's line, 0.72-0.75); 'We' is the /w/ burst, don't - 0.25 as in ch1 and ch2"
+  },
+  {
+   "section": "drop3",
+   "text": "We don't know what we made",
+   "nth": 2,
+   "words": [
+    202.23,
+    202.48,
+    202.7,
+    202.98,
+    203.38,
+    203.66
+   ],
+   "why": "the repeat template landed about 0.3 s late on every word. One pitch note per word on the stem: don't, know (a step in the note), what, we, made ('what' agrees with a cross-correlation against ch2's line, 0.72-0.75); 'We' is the /w/ burst, don't - 0.25 as in ch1 and ch2"
+  },
+  {
+   "section": "drop3",
+   "text": "We don't know what we made",
+   "nth": 3,
+   "words": [
+    204.07,
+    204.32,
+    204.54,
+    204.82,
+    205.22,
+    205.5
+   ],
+   "why": "the repeat template landed about 0.3 s late on every word. One pitch note per word on the stem: don't, know (a step in the note), what, we, made ('what' agrees with a cross-correlation against ch2's line, 0.72-0.75); 'We' is the /w/ burst, don't - 0.25 as in ch1 and ch2"
+  },
+  {
+   "section": "drop3",
+   "text": "We don't know what we made",
+   "nth": 4,
+   "words": [
+    205.91,
+    206.16,
+    206.38,
+    206.66,
+    207.06,
+    207.34
+   ],
+   "why": "the repeat template landed about 0.3 s late on every word. One pitch note per word on the stem: don't, know (a step in the note), what, we, made ('what' agrees with a cross-correlation against ch2's line, 0.72-0.75); 'We' is the /w/ burst, don't - 0.25 as in ch1 and ch2"
+  },
+  {
+   "section": "drop3",
+   "text": "We don't know what we made",
+   "nth": 5,
+   "words": [
+    207.75,
+    208.0,
+    208.22,
+    208.5,
+    208.9,
+    209.18
+   ],
+   "why": "the repeat template landed about 0.3 s late on every word. One pitch note per word on the stem: don't, know (a step in the note), what, we, made ('what' agrees with a cross-correlation against ch2's line, 0.72-0.75); 'We' is the /w/ burst, don't - 0.25 as in ch1 and ch2"
+  },
+  {
+   "section": "drop3",
+   "text": "We don't know what we made",
+   "nth": 6,
+   "words": [
+    210.5,
+    210.75,
+    210.97,
+    211.25,
+    211.65,
+    211.93
+   ],
+   "why": "the repeat template landed about 0.3 s late on every word. One pitch note per word on the stem: don't, know (a step in the note), what, we, made ('what' agrees with a cross-correlation against ch2's line, 0.72-0.75); 'We' is the /w/ burst, don't - 0.25 as in ch1 and ch2"
+  },
+  {
+   "section": "drop3",
+   "text": "We don't know what we made",
+   "nth": 7,
+   "words": [
+    212.32,
+    212.57,
+    212.79,
+    213.07,
+    213.47,
+    213.75
+   ],
+   "why": "the repeat template landed about 0.3 s late on every word. One pitch note per word on the stem: don't, know (a step in the note), what, we, made ('what' agrees with a cross-correlation against ch2's line, 0.72-0.75); 'We' is the /w/ burst, don't - 0.25 as in ch1 and ch2"
+  }
+ ]
+}
