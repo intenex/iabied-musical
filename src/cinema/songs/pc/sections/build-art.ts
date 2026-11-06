@@ -698,7 +698,9 @@ export function engravedPlate(text: string, o: { id: string; w?: number; h?: num
     c.bezierCurveTo(w * 0.3, y + (h2(i, 9) - 0.5) * h, w * 0.6, y - (h2(i, 11) - 0.5) * h, w, y + (h2(i, 13) - 0.5) * h * 0.5);
     c.stroke();
   }
-  const r = fitText(c, text, { x: 0, y: 0, w, h }, { id: o.id, family: FACE.label, weight: o.weight ?? 700, maxSize: h * 0.62, minSize: 10, upper: true, align: 'center', maxLines: 1, tracking: 0.12, padding: h * 0.16 });
+  // (the words keep clear of the screws: BRAKE RODS COMING DOWN ran under both, 167.5-170)
+  const padX = h * 0.6;
+  const r = fitText(c, text, { x: padX, y: 0, w: w - 2 * padX, h }, { id: o.id, family: FACE.label, weight: o.weight ?? 700, maxSize: h * 0.62, minSize: 10, upper: true, align: 'center', maxLines: 1, tracking: 0.12, padding: h * 0.16 });
   // the engraving: a dark lip above (the cut's shadow), then the white core
   c.fillStyle = 'rgba(0,0,0,0.85)';
   c.save();
