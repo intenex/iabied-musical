@@ -72,7 +72,7 @@ const WIDE = { pos: new THREE.Vector3(14, 0.95, 9.5), push: 1.6, target: new THR
 /** S3: the glide starts this long before "Picture" (the cut out of the wide) */
 const GLIDE_LEAD = 0.3;
 /** S3: glide from x0 (world) to the hero; distance to the sign at "company"; the tilt's top (ladder-local y) */
-const GLIDE = { x0: 14, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 12.0, fov: 46, pfov: 66 };
+const GLIDE = { x0: 6, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 12.0, fov: 46, pfov: 66 };
 /** S3, the calm pass (2026-10-23): the glide is one min-jerk move from the cut to `settle` s after "company"; the
  *  tilt up the ladder starts `tiltLead` s before "ladder" and lands `tiltLand` s before "Every" (the cut), so it
  *  takes ≈2.8 s instead of 1.5; the lens backs off `back` m and rises `rise` m as it tilts, so the angle is smaller;
