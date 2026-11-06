@@ -7,7 +7,7 @@ import { initOrb } from './mn-orb.ts';
 import { loadUIFonts, UI } from './mn-ui.ts';
 import { MnHand } from './mn-hand.ts';
 import { easeIO, minJerk } from '../kit/motion.ts';
-import { bellN } from '../kit/hand-motion.ts';
+import { bellN, trackV, type TrackKey } from '../kit/hand-motion.ts';
 
 /** re-exported for convenience: the UI kit's sizes (390 × 844 points) */
 export { UI } from './mn-ui.ts';
@@ -108,7 +108,7 @@ const SMUDGE = { ridgeFreq: 2000, ridgeDepth: 0.45, scatter: 0.4 };
 /** the thumb's taps (MnPhone.tapAt): the travel's ease (leave = power out of the start, land = into the end: quick
  *  departure, long soft arrival), how far the path bows (share of the distance), the hover and the extra rise
  *  mid-way (mm), the drop into the glass (s, accelerating), the lift-off (s) and the way back to the rest (s) */
-const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 4, rise: 2.5, drop: 0.2, liftOff: 0.2, back: 0.7, smooth: 0.04 };
+const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 4, rise: 2.5, drop: 0.2, liftOff: 0.2, back: 0.7, smooth: 0.04, typeIn: 0.42, typeHover: 2.4, typeDip: 0.075, typeSmooth: 0.016 };
 
 /** the bed's sheet (sweep 7; it read as a flat CG plane under F1's spill): where the phone rests the sheet is pressed
  *  flat and lifted to meet its underside (`rest`: the flat zone's height, world units; the phone's underside is at
@@ -1052,13 +1052,62 @@ export class MnPhone {
    * holds `hold` s, then lifts off quickly. After the last tap it returns to the rest on the same kind of arc.
    * Constants: THUMB_MOVE.
    */
-  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number }[], rest: { x: number; y: number; lift?: number } = { x: 430, y: 490, lift: -2 }, o: { back?: number } = {}): ThumbState {
+  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number; type?: boolean }[], rest: { x: number; y: number; lift?: number } = { x: 430, y: 490, lift: -2 }, o: { back?: number } = {}): ThumbState {
+    if (taps.some((k) => k.type)) return this.typeAt(t, taps, rest, o);
     // a muscle can't change its force within a frame: the path through a low-pass (kit/hand-motion.ts), so no frame's speed
     // jumps at a boundary between the stretches below
     const v = bellN(t, (s) => {
       const r = this.tapRaw(s, taps, rest, o);
       return [r.x, r.y, r.lift];
     }, THUMB_MOVE.smooth, 7);
+    return { x: v[0], y: v[1], lift: v[2] };
+  }
+
+  /**
+   * A thumb typing, then tapping: from the rest it comes over the first key, dips onto each key on its time (a small soft
+   * dip, no higher than THUMB_MOVE.typeHover between keys), carries on to the last tap (not `type`: the chip), drops onto
+   * it, holds, and goes back. The path runs through every key's centre on its time, so the tip is over the key on the
+   * frame it lights. Pure.
+   */
+  private typeAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number; type?: boolean }[], rest: { x: number; y: number; lift?: number }, o: { back?: number }): ThumbState {
+    const M = THUMB_MOVE;
+    const hits = taps.filter((k) => k.type).sort((a, b) => a.t - b.t);
+    const last = taps.filter((k) => !k.type).sort((a, b) => a.t - b.t)[0];
+    const restLift = rest.lift ?? -2;
+    const hold = last?.hold ?? 0.12;
+    const t0 = hits[0].t - (hits[0].approach ?? M.typeIn);
+    const tEnd = last ? last.t + hold : hits[hits.length - 1].t + 0.08;
+    const back = o.back ?? M.back;
+    const keys: TrackKey[] = [{ t: t0, v: [rest.x, rest.y], stop: true }];
+    for (const h of hits) keys.push({ t: h.t, v: [h.x, h.y] });
+    if (last) {
+      keys.push({ t: last.t, v: [last.x, last.y], stop: true });
+      keys.push({ t: tEnd, v: [last.x, last.y], stop: true });
+    }
+    keys.push({ t: tEnd + back, v: [rest.x, rest.y], stop: true });
+    const lift = (s: number) => {
+      if (s < t0) return restLift;
+      // up off the rest to the hover, then back to the rest at the end
+      const up = minJerk((s - t0) / Math.max(0.05, hits[0].t - t0));
+      const down = minJerk((s - tEnd) / back);
+      let h = restLift + (M.typeHover - restLift) * up + (restLift - M.typeHover) * down;
+      // the dips onto the keys
+      for (const k of hits) {
+        const x = Math.abs(s - k.t) / M.typeDip;
+        if (x < 1) h *= 1 - Math.cos((x * Math.PI) / 2) ** 2;
+      }
+      // the drop onto the chip, the hold, the lift off it
+      if (last) {
+        if (s < last.t) h *= 1 - minJerk(Math.pow(Math.max(0, (s - (last.t - M.drop)) / M.drop), 1.3));
+        else if (s < tEnd) h = 0;
+        else h *= minJerk((s - tEnd) / M.liftOff);
+      }
+      return h;
+    };
+    const v = bellN(t, (s) => {
+      const p = trackV(s, keys);
+      return [p[0], p[1], lift(s)];
+    }, M.typeSmooth, 5);
     return { x: v[0], y: v[1], lift: v[2] };
   }
 

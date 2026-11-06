@@ -24,7 +24,7 @@ const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
  * −Z: a right hand). The forearm and sleeve run back along −X from the wrist.
  */
 
-const SKIN = 0xcfa285;
+const SKIN = 0xc39a80;
 /** the shirt sleeve (m along the forearm from the wrist; half depth, half width at the cuff and far along) */
 const SLEEVE = { at: 0.058, len: 0.62, r0: [0.0268, 0.0362] as [number, number], r1: [0.052, 0.058] as [number, number], cotton: 0xc9d0d4, band: 0.05, folds: { k: 0.05, n: 7, pitch: 0.062 } };
 /** the part of the palm that meets a big button: along the palm and across it (hand frame, m) */

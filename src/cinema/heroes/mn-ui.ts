@@ -932,6 +932,45 @@ export interface SuggestOpts {
   id?: string;
 }
 
+/** a thumb's pace on a keyboard (s between the keys it visibly hits): the letters run on between hits */
+export const SUGGEST_CPS = 15;
+const THUMB_HOP = 0.19;
+/** how long a hit key stays lit (s) */
+const KEY_LIT = 0.09;
+export interface TypingHit {
+  label: string;
+  /** the key's centre (UI points) */
+  x: number;
+  y: number;
+  t: number;
+}
+/**
+ * The keys a thumb hits as `typed` appears from tType at cps: one every THUMB_HOP s, each the letter that appears at that
+ * moment (a space is the space bar). suggest() lights exactly these keys, on exactly these times; tapAt takes them as
+ * `{ ...hit, type: true }`, so the thumb is over each key on the frame it lights.
+ */
+export function typingHits(typed: string, tType: number, cps: number, keys: SuggestLayout['keys']): TypingHit[] {
+  const out: TypingHit[] = [];
+  const dur = typed.length / cps;
+  const n = Math.max(1, Math.round(dur / THUMB_HOP));
+  for (let i = 0; i < n; i++) {
+    const t = tType + (i * dur) / n;
+    let at = Math.floor((t - tType) * cps);
+    // the next character there's a key for
+    let k: SuggestLayout['keys'][number] | undefined;
+    for (; at < typed.length && !k; at++) {
+      const ch = typed[at];
+      const label = ch === ' ' ? 'SPACE' : ch.toUpperCase();
+      k = keys.find((q) => q.label === label);
+    }
+    if (k) out.push({ label: k.label, x: k.x + k.w / 2, y: k.y + k.h / 2, t });
+  }
+  return out;
+}
+
+/** those hits as taps for MnPhone.tapAt: put them before the chip's tap */
+export const typedKeys = (typed: string, tType: number, cps: number, keys: SuggestLayout['keys']) => typingHits(typed, tType, cps, keys).map((h) => ({ x: h.x, y: h.y, t: h.t, type: true }));
+
 /**
  * THE ALIBI DEVICE in r: `alibi.typed` types into the field from tType, the
  * suggestion chip offers `alibi.chip` (lilac glow) as the typing finishes, the
@@ -942,7 +981,7 @@ export interface SuggestOpts {
 export function suggest(c: CanvasRenderingContext2D, r: Rect, alibi: Alibi, tTap: number, t: number, o: SuggestOpts = {}): SuggestLayout {
   const id = o.id ?? 'mini/ui/suggest';
   const L = suggestLayout(r, { kbdH: o.kbdH, fieldH: o.fieldH });
-  const cps = o.cps ?? 15;
+  const cps = o.cps ?? SUGGEST_CPS;
   const tType = o.tType ?? tTap - 1.9;
   const typedN = Math.floor(clamp01((t - tType) / Math.max(0.05, alibi.typed.length / cps)) * alibi.typed.length);
   const tTyped = tType + alibi.typed.length / cps;
@@ -1005,9 +1044,9 @@ export function suggest(c: CanvasRenderingContext2D, r: Rect, alibi: Alibi, tTap
   c.restore();
   if (o.keyboard !== false) {
     const sides = o.sides ?? ['the', 'a'];
-    const typing = t >= tType && t < tTyped;
-    const keyNow = typing ? alibi.typed[Math.min(alibi.typed.length - 1, typedN)] : undefined;
-    keyboard(c, L.kbd, t, { suggestions: [sides[0], alibi.chip, sides[1]], offer, press, check, key: keyNow && /[a-z]/i.test(keyNow) ? keyNow : undefined, id: `${id}/kbd` });
+    // the key lit is the one the thumb is on (typingHits; a phone never lights a key by itself)
+    const hit = typingHits(alibi.typed, tType, cps, L.keys).find((h) => t >= h.t - 1 / 60 && t < h.t + KEY_LIT);
+    keyboard(c, L.kbd, t, { suggestions: [sides[0], alibi.chip, sides[1]], offer, press, check, key: hit?.label, id: `${id}/kbd` });
     tapRipple(c, L.chip.x + L.chip.w / 2, L.chip.y + L.chip.h / 2, t, tTap);
   }
   return L;

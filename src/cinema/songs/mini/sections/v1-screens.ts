@@ -333,7 +333,7 @@ export function itLayout(): SuggestLayout {
 
 /** V1b: the network log: an upload spike from a home office; the engineer types why; the chip writes it */
 /** S3: how fast "the upload spike was" types (chars/s): done before the tap, which comes early enough for a calm push */
-const IT_CPS = 22;
+export const IT_CPS = 22;
 
 export function drawITNote(c: CanvasRenderingContext2D, t: number, tTap: number, tType: number) {
   const content = appFrame(c, R, V1.itApp, t, { icon: 'shield', id: 'mini/v1/it' });

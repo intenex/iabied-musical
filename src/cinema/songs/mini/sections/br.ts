@@ -13,7 +13,7 @@ import { NightWindow } from './one-window.ts';
 import { caption as uiCaption, UI as KIT } from '../../../heroes/mn-ui.ts';
 import { MN } from '../palette.ts';
 import { brTimes, type BrTimes } from './br-time.ts';
-import { drawBrScreen, screenAnchor, reportTap, reportChip, HEALTH, type ScreenId } from './br-ui.ts';
+import { drawBrScreen, screenAnchor, reportTap, reportChip, reportKeys, HEALTH, type ScreenId } from './br-ui.ts';
 import { spotTime } from './lyric-spot.ts';
 import { BR_HEALTH } from '../copy.ts';
 import { RouteMap, SPREAD } from './br-route.ts';
@@ -473,7 +473,7 @@ const section: CinemaSection = {
       let taps: number[] = [];
       if (shot.id === 'report') {
         const q = reportChip();
-        thumb = phone.tapAt(t, [{ x: q.x, y: q.y, t: reportTap(T) }], THUMB_REST);
+        thumb = phone.tapAt(t, [...reportKeys(T), { x: q.x, y: q.y, t: reportTap(T) }], THUMB_REST);
         taps = [reportTap(T)];
       } else if (shot.id === 'health') {
         const n = BR_HEALTH.levels.length;

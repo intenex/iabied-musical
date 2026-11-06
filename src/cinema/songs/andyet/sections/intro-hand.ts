@@ -107,10 +107,10 @@ function reachQuat(S: IntroStage, target: THREE.Vector3, pitch: number, roll: nu
 function buildPoses() {
   // the pinch: the index curled in, the thumb's pad across from its pad, a piece's head between them
   const pick = RH_POSES.pinch();
-  pick.fingers[0].flex = [0.68, 0.74, 0.42];
+  pick.fingers[0].flex = [0.9, 0.85, 0.5];
   const padI = padLocal(0, boneFrames(pick));
-  const target = padI.clone().add(new THREE.Vector3(-0.0005, -0.0035, -0.0105));
-  solveThumbTo(pick, target);
+  const across = new THREE.Vector3(-0.0005, -0.0035, -0.0105);
+  solveThumbTo(pick, padI.clone().add(across), { face: across.clone().normalize().negate() });
   const padT = padLocal(4, boneFrames(pick));
   const pinch = padI.clone().add(padT).multiplyScalar(0.5);
   // the point: index out, the rest loosely in, the thumb resting against the middle finger

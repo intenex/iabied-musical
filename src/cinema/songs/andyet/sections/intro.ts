@@ -138,9 +138,9 @@ const BAG_AIM = { L: 0.1, P: 0.22 };
 const KNOCK_ELBOW = new THREE.Vector3(0.6, 0.45, 0.3);
 const KNOCK_AT = [0.12, 0.05] as const;
 /** his velvet sleeve (metres on the hand; its far end stays out of frame) */
-const SLEEVE = { at: 0.05, len: 0.44, r0: [0.0262, 0.0355] as [number, number], r1: [0.05, 0.056] as [number, number], color: 0x5e0d0f, sheen: 1, sheenColor: 0xc23a2a, rough: 0.72, folds: { k: 0.05, n: 7, pitch: 0.058 }, band: { len: 0.021, proud: 0.0016, gold: true } };
+const SLEEVE = { at: 0.047, len: 0.44, r0: [0.0262, 0.0355] as [number, number], r1: [0.05, 0.056] as [number, number], color: 0x5e0d0f, sheen: 1, sheenColor: 0xc23a2a, rough: 0.72, folds: { k: 0.05, n: 7, pitch: 0.058 }, band: { len: 0.016, proud: 0.0012, gold: true } };
 /** the hand's own lights (it alone sees them): the rig's key at the palm, scaled; a cold rim from the oculus */
-const HAND_KEY = { k: 3.8, rimDir: new THREE.Vector3(-0.3, 0.55, -0.8), rim: [0.12, 0.2, 0.42] };
+const HAND_KEY = { k: 1.6, scene: 0.3, rimDir: new THREE.Vector3(-0.3, 0.55, -0.8), rim: [0.06, 0.1, 0.22] };
 /** the confused silence: masks lean in from LEAN_FROM (after "bag"), one every LEAN_STEP; all peer from PEER_AT */
 const LEAN_FROM = 22.85;
 const LEAN_STEP = 1.27;
@@ -543,6 +543,7 @@ const section: CinemaSection = {
     k.col.setRGB(Math.max(0, k.col.r), Math.max(0, k.col.g), Math.max(0, k.col.b));
     hand.light(0, k.dir, k.col.r * HAND_KEY.k, k.col.g * HAND_KEY.k, k.col.b * HAND_KEY.k);
     hand.light(1, HAND_KEY.rimDir, HAND_KEY.rim[0], HAND_KEY.rim[1], HAND_KEY.rim[2]);
+    hand.sceneLight(HAND_KEY.scene);
     CARDS_LIGHT.set({
       keyDir: k.dir,
       keyCol: [k.col.r * 9, k.col.g * 9, k.col.b * 9],

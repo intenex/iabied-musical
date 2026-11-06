@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { TIMER, legRails, timerBoxAt } from '../../../heroes/sh-hall-tripod.ts';
 import { easeIO } from '../../../kit/motion.ts';
 import { boxOf, contactCheck, type Sphere } from '../../../kit/contact.ts';
-import { boneFrames, type HandPose } from '../../../heroes/ay-hand.ts';
+import { boneFrames, boneOf, type HandPose } from '../../../heroes/ay-hand.ts';
 import { RH_POSES, RealHand, padLocal, solveThumbTo } from '../../../heroes/hand-real.ts';
-import { handQuat, mixPose } from '../../../kit/hand-motion.ts';
+import { mixPose } from '../../../kit/hand-motion.ts';
 
 /**
  * THE GHOST'S HAND that winds the tripod's timer in the intro's I7 ("Sixteen hours, overnight."). A person in a long
@@ -55,10 +55,12 @@ const FRAG = /* glsl */ `
 const HAND_COLOR = new THREE.Color(0.62, 0.5, 0.42);
 /** the key is 4 mm thick: the two pads sit this far apart, either side of it, a hair off its faces */
 const PINCH_GAP = 0.0048;
-/** the hand over the key (the timer box's frame): where the fingers point and where the back of the hand faces; it comes
- *  down from the right, the palm toward the box's right, thumb in front of the key, index behind it */
-const HAND_F = new THREE.Vector3(-0.36, -0.9, 0.12);
-const HAND_B = new THREE.Vector3(-0.9, 0.36, 0.2);
+/** the hand over the key (the timer box's frame): where the index's end bone points; it comes down from the right, thumb in front of the key, index behind it */
+const HAND_DOWN = new THREE.Vector3(-0.35, -0.94, 0);
+/** where along the end bones the two pads meet the key (near the tips: the key stands only 12 mm proud of the box), and
+ *  how high above the key's centre */
+const PINCH_AT = 0.86;
+const PINCH_UP = 0.002;
 /** where the hand waits before and after: this far (m) back along its own forearm (`ARM_DIR`, turned with the key), so it
  *  comes in and withdraws the way a reaching arm does, from outside the tripod (sweep 7: it used to wait straight up,
  *  inside the field camera that sits over the timer, and its forearm rose through the camera's base) */
@@ -105,13 +107,27 @@ export class TimerHand {
     // the hand: the pinch's pads on the key's two faces, the rest of the fingers following loosely
     this.real = RealHand.make({ look: { skin: 0xffffff, veins: 0, env: 0 } });
     const grip = RH_POSES.pinch();
-    grip.fingers[0].flex = [0.6, 0.72, 0.42];
-    const padI = padLocal(0, boneFrames(grip));
+    grip.fingers[0].flex = [0.9, 0.85, 0.5];
+    // the other fingers fold well in, above the pinch and clear of the box
+    grip.fingers[1].flex = [1.0, 1.25, 0.8];
+    grip.fingers[2].flex = [1.1, 1.3, 0.85];
+    grip.fingers[3].flex = [1.15, 1.32, 0.86];
+    const padI = padLocal(0, boneFrames(grip), PINCH_AT);
     const toThumb = new THREE.Vector3(-0.05, -0.3, -0.95).normalize();
-    solveThumbTo(grip, padI.clone().addScaledVector(toThumb, PINCH_GAP));
-    const padT = padLocal(4, boneFrames(grip));
+    solveThumbTo(grip, padI.clone().addScaledVector(toThumb, PINCH_GAP), { along: PINCH_AT, face: toThumb.clone().negate() });
+    const padT = padLocal(4, boneFrames(grip), PINCH_AT);
     const mid = padI.clone().add(padT).multiplyScalar(0.5);
-    const quat = handQuat(HAND_F, HAND_B);
+    // the hand's rotation: the pads square to the key's faces (thumb in front, index behind), the index's end bone pointing down the key
+    const fr = boneFrames(grip);
+    const across = toThumb.clone();
+    const down = new THREE.Vector3(1, 0, 0).transformDirection(fr[boneOf(0, 2)]);
+    down.addScaledVector(across, -down.dot(across)).normalize();
+    const side = new THREE.Vector3().crossVectors(across, down);
+    const wAcross = new THREE.Vector3(0, 0, 1);
+    const wDown = HAND_DOWN.clone().normalize();
+    const wSide = new THREE.Vector3().crossVectors(wAcross, wDown);
+    const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(wAcross, wDown, wSide).multiply(new THREE.Matrix4().makeBasis(across, down, side).invert()));
+    mid.addScaledVector(new THREE.Vector3(0, -PINCH_UP, 0).applyQuaternion(quat.clone().invert()), 1);
     // the forearm runs back along ARM_DIR (the hand's own frame)
     const arm = ARM_DIR.clone().applyQuaternion(quat.clone().invert());
     grip.armDir = [arm.x, arm.y, arm.z];

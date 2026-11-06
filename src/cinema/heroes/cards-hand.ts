@@ -862,9 +862,9 @@ export interface HandState {
 const REAL_S = 1 / 0.1118;
 /** how each kind takes the card light rig (CARDS_LIGHT's key and rim are HDR for dark albedos) */
 const REAL_RIG = {
-  ape: { key: 0.2, rim: 0.12, fill: 0.04 },
-  human: { key: 0.09, rim: 0.08, fill: 0.03 },
-  god: { key: 0.08, rim: 0.1, fill: 0.03 },
+  ape: { key: 0.17, rim: 0.08, fill: 0.02, scene: 0.2, env: 0.15 },
+  human: { key: 0.09, rim: 0.08, fill: 0.03, scene: 0.3, env: 0.3 },
+  god: { key: 0.07, rim: 0.1, fill: 0.03, scene: 0.2, env: 0.3 },
 };
 /** the sleeves: where the cuff sits (m from the wrist), the section at the cuff and far along */
 const REAL_SLEEVE = { at: 0.05, r0: [0.0262, 0.0355] as [number, number], r1: [0.05, 0.056] as [number, number] };
@@ -880,7 +880,7 @@ function realPose(P: HandPose, kindRig: HandRig, mirror: boolean): RH.HandPose {
   const tip = kindRig.joints[19];
   const target = new THREE.Vector3(tip.z, tip.y, tip.x).multiplyScalar(1 / REAL_S);
   const D = RH.ANATOMY.digits[4];
-  RH.solveThumbTo(out, target, undefined, [D.len[2] - D.r[3], 0]);
+  RH.solveThumbTo(out, target, { probe: [D.len[2] - D.r[3], 0] });
   void mirror;
   return out;
 }
@@ -914,6 +914,7 @@ export class Hand {
         r.light(0, U.uKeyDir.value, K.x * G.key, K.y * G.key, K.z * G.key);
         r.light(1, U.uRimDir.value, Ri.x * G.rim, Ri.y * G.rim, Ri.z * G.rim);
         r.light(2, _UP, 0.9 * G.fill, 0.85 * G.fill, 0.8 * G.fill);
+        r.sceneLight(G.scene, G.env);
       };
       // (the raymarch fields stay unused; a placeholder keeps the type)
       this.mat = null as unknown as THREE.ShaderMaterial;
@@ -1033,7 +1034,7 @@ const GOD_PORCELAIN_REAL = 0.3;
 function buildReal(kind: HandKind, o: HandOpts) {
   if (kind === 'ape') {
     const r = RH.RealHand.make({ look: 'player' });
-    r.bones[0].add(RH.handSleeve({ ...REAL_SLEEVE, len: 0.44, color: 0x5e0d0f, sheen: 1, sheenColor: 0xc23a2a, rough: 0.72, folds: { k: 0.05, n: 7, pitch: 0.058 }, band: { len: 0.021, proud: 0.0016, gold: true }, envAmt: 0.12 }));
+    r.bones[0].add(RH.handSleeve({ ...REAL_SLEEVE, len: 0.44, color: 0x5e0d0f, sheen: 1, sheenColor: 0xc23a2a, rough: 0.72, folds: { k: 0.05, n: 7, pitch: 0.058 }, band: { len: 0.016, proud: 0.0012, gold: true }, envAmt: 0.12 }));
     return r;
   }
   if (kind === 'human') {
