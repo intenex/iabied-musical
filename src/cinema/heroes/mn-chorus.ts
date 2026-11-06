@@ -1535,7 +1535,7 @@ export function chorusChip(T: ChorusTimes, words: { label: string; chip: string 
 /** the 2D badge's colours: `lit` for a printed texture under real light (the 3D ToolBadge), `screen` for a badge
  *  drawn on the phone's display, where the pale enamel bloomed into a white disc: deeper enamel, pale words */
 const BADGE_TONE = {
-  lit: { enamel: ['#E9DCFF', '#C4A6FA', '#A887E8'], notch: '#C9B0FA', wrench: '#FFFFFF', words: null as string | null, glint: 0.55 },
+  lit: { enamel: ['#D8C4FF', '#A684F0', '#7E5BD2'], notch: '#A98CF2', wrench: '#FFFFFF', words: '#2C1763' as string | null, glint: 0.5 },
   screen: { enamel: ['#9C7FE0', '#6E4FBE', '#4F358F'], notch: '#6E4FBE', wrench: '#E9DEFF', words: '#FFE9B0', glint: 0.22 },
 };
 

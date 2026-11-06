@@ -174,7 +174,7 @@ const THUMB_REST = { x: 398, y: 836, lift: 0.8 };
  *  screen pixels a display pixel, laid faint moiré arcs over the card; under ~2 there are none); `off` = where the
  *  footnote sits in the frame (16:9 right of centre and a little high: the phone's left edge and the window's lights
  *  beyond it on the left, the read-along under it) */
-const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [280, 255], p: [430, 390] }, off: { l: [0.22, 0.08] as [number, number], p: [0, 0] as [number, number] } };
+const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [280, 255], p: [370, 340] }, off: { l: [0.22, 0.08] as [number, number], p: [0.16, 0.45] as [number, number] } };
 /** JOBS: the cut-in on "Barely" (16:9 only): the header, the count and the slipping Night nurse slot, centred on
  *  screen height `y` (UI points), the phone at the frame's right (`off`), so the caption and the word keep the dark
  *  room at the left. 9:16 has no cut-in: its take already frames the top of the screen (a cut to the same size read
@@ -182,12 +182,14 @@ const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [280, 255], p: [430, 390] }
 const JOBS_PUSH = { lead: 0.08, dur: 0.75, size: { l: [345, 320] }, y: 176, off: [0.3, 0] as [number, number] };
 /** JOBS: the caption comes in this long after "androids"; in 16:9 its box is narrower than the other captions' (3
  *  lines) so it stays on the dark room left of the phone through the cut-in (it covered the "Jobs near you" header) */
-const JOBS_CAP = { in: 0.45, boxL: { x: 64, y: 64, w: 500, h: 150, k: 1.5 } };
+const JOBS_CAP = { in: 0.45, boxL: { x: 64, y: 56, w: 520, h: 176, k: 1.8 } };
 /** 16:9: where "Barely" sits in the cut-in: on the dark room under the caption, left of the phone (it sat on the
  *  Bus driver row) */
 const BARELY_LYRIC_L = { place: 0.56, x: 0.165, width: 0.27 };
 /** REPORT: the orb on "I made it" */
 const REPORT_PUSH = { lead: 0.06, dur: 1.0, size: { l: [430, 390], p: [700, 660] } };
+/** 9:16: where the jobs line sits (beside the count, over the screen's black, above the first listing) */
+const JOBS_LYRIC_P = { place: 0.395, x: 0.665, width: 0.54 };
 /** 9:16: where "Barely" sits from its word (beside the "0 open" count, clear of the Night nurse row) */
 const BARELY_LYRIC_P = { place: 0.39, x: 0.68, width: 0.4 };
 /** 9:16: where the whisper sits during that cut-in (fraction of the frame height) */
@@ -203,9 +205,9 @@ const ROUTES_AT = V(400, 0, 0);
 /** ROUTES: the rise ends this long after "will" ends (s): it uses the whole shot, so it never hurries */
 const ROUTES_RISE_TAIL = 0.75;
 const ROUTES_CAM = {
-  l: { a: { off: V(0.55, 0.42, 0.75), look: V(0.55, 0, -0.05), fov: 30 }, b: { off: V(0.1, 4.9, 2.2), look: V(0.1, 0, 0.12), fov: 34 } },
+  l: { a: { off: V(0.55, 0.42, 0.75), look: V(0.55, 0, -0.05), fov: 30 }, b: { off: V(0.1, 5.05, 2.05), look: V(0.1, 0, -0.14), fov: 34 } },
   // portrait: the left page (the headline whole, the hub, the routes fanning west), since the spread can't fit legibly
-  p: { a: { off: V(0.35, 0.5, 0.8), look: V(0.25, 0, -0.05), fov: 38 }, b: { off: V(-0.85, 5.3, 1.3), look: V(-0.85, 0, -0.05), fov: 40 } },
+  p: { a: { off: V(0.35, 0.5, 0.8), look: V(0.25, 0, -0.05), fov: 38 }, b: { off: V(-0.85, 5.3, 1.3), look: V(-0.85, 0, -0.32), fov: 40 } },
   aperture: 0.03,
   grade: { sat: 0.72, exposure: 1.05 },
 };
@@ -227,7 +229,7 @@ const EARTH_GRADE = { sat: 1.0, exposure: 1.08 };
  *  slow push; the orb's core; when each label feeds out (the queue in BR_CURE: YOU, a blank on "choose", one on
  *  "who", a blank on "them", one more) */
 const CURE_AT = V(-400, 0, 0);
-const CURE_ORB = { off: { l: V(1.85, 0.32, 0.35), p: V(0.55, 0.86, -0.85) }, r: 0.55, core: 0.32, coreFlare: 0.5, glow: 0.55 };
+const CURE_ORB = { off: { l: V(1.9, 0.62, 0.5), p: V(0.55, 0.86, -0.85) }, r: 0.55, core: 0.32, coreFlare: 0.5, glow: 0.55 };
 const CURE_CAM = {
   l: { a: V(-0.15, 1.45, 2.7), b: V(-0.05, 1.3, 2.4), look: V(0.55, 0.05, 0.75), fov: 36 },
   // (9:16: centred on the printer and its labels; they sat cut at the frame's left edge)
@@ -251,9 +253,18 @@ const CAP = { in: 0.2, fade: 0.3 };
 /** the captions' box (HUD design units) per aspect, drawn at `k` × the kit caption's size (its type tops out at 14 × k):
  *  at the kit's own size (k 1) they were thin strips of 9-px type on a phone; pre1 draws its captions at 2.0 / 2.4 */
 const CAP_BOX = {
-  l: { x: 64, y: 64, w: 780, h: 104, k: 1.5 },
+  l: { x: 64, y: 56, w: 800, h: 126, k: 2 },
   p: { x: 64, y: 150, w: 952, h: 156, k: 2.15 },
 };
+/** ROUTES' caption: 16:9 top right and 9:16 higher (the magazine's headline rises through the usual spot, and sat under it) */
+const ROUTES_CAP = {
+  l: { x: 1056, y: 56, w: 800, h: 126, k: 2 },
+  p: { x: 64, y: 96, w: 952, h: 156, k: 2.15 },
+};
+/** REPORT's caption in 16:9: the push fills the left of the frame with the phone, so it sits to the phone's right */
+const REPORT_CAP = { x: 1500, y: 96, w: 380, h: 220, k: 1.7 };
+/** ...and in 9:16 above the phone (at the usual spot it covered the status bar) */
+const REPORT_CAP_P = { x: 64, y: 28, w: 952, h: 122, k: 2.15 };
 /** the shutter (fraction of a frame) */
 const SHUTTER = 0.5;
 /** the phone shots' pose (sweep 7): held up in front of you in bed, the bedroom window across the room behind it (the
@@ -575,7 +586,7 @@ const section: CinemaSection = {
     const cap = (text: string, tIn: number, id: string) => {
       const k = seg(t, tIn, tIn + 0.45) * out;
       if (k <= 0) return;
-      const B = shot.id === 'jobs' && !P ? JOBS_CAP.boxL : CAP_BOX[P ? 'p' : 'l'];
+      const B = shot.id === 'jobs' && !P ? JOBS_CAP.boxL : shot.id === 'routes' ? ROUTES_CAP[P ? 'p' : 'l'] : shot.id === 'report' ? (P ? REPORT_CAP_P : REPORT_CAP) : CAP_BOX[P ? 'p' : 'l'];
       c.save();
       c.scale(B.k, B.k);
       uiCaption(c, { x: B.x / B.k, y: B.y / B.k, w: B.w / B.k, h: B.h / B.k }, text, { k, id: `mini/br/${id}` });
@@ -606,6 +617,9 @@ const section: CinemaSection = {
     if (P && shot === 'jobs' && ts >= at.jobs) return { ...VOICES, ...BARELY_LYRIC_P, pulse: 0.3 };
     // 9:16 "I made it": the phone fills the frame; the whisper sits in the gap above the comment card
     if (P && shot === 'report' && ts >= at.report) return { ...VOICES, place: REPORT_LYRIC_P, pulse: 0.3 };
+    // 9:16 JOBS: the screen runs off the frame's foot, so "The androids…" sits beside the count, where "Barely" comes
+    // (at the foot it lay on the listings)
+    if (P && shot === 'jobs') return { ...VOICES, ...JOBS_LYRIC_P, pulse: 0.3 };
     // 9:16: the phone sits high and the words take the band below it
     if (P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.91, pulse: 0.3 };
     // 16:9 "Barely": the cut-in; the word sits on the dark room left of the phone, under the caption
@@ -616,6 +630,10 @@ const section: CinemaSection = {
     if (!P && shot === 'report' && ts >= at.report) return { ...VOICES, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 };
     // 16:9: the phone sits right of centre and the words sit on the dark room at the left
     if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.62, x: 0.27, width: 0.4, pulse: 0.3 };
+    // 9:16 the cure: the line crosses the pale label and the counter: ink, with the theme's pale ground under it
+    if (P && shot === 'cure') return { voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: 'low', pulse: 0.3 };
+    // the magazine: the words are printed in ink on the page, no dark smudge under them on the paper
+    if (shot === 'routes') return { voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: P ? 0.86 : 0.885, pulse: 0.3 };
     // the cure: the words sit under the orb, right of the labels
     if (!P && shot === 'cure') return { ...VOICES, place: 0.86, x: 0.7, width: 0.5, pulse: 0.3 };
     return { ...VOICES, place: 'low', pulse: 0.3 };

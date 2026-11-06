@@ -70,7 +70,7 @@ export function drawRival(c: C2, t: number, T: V2Times): SuggestLayout {
   rrect(c, 300, 56, 74, 22, 11);
   c.fillStyle = 'rgba(52,199,89,0.16)';
   c.fill();
-  label(c, '● RUNNING', 337, 67, 64, { id: 'mini/v2/rival/run', size: 10, weight: 700, color: MN.chip, align: 'center' });
+  label(c, `● ${R.running}`, 337, 67, 64, { id: 'mini/v2/rival/run', size: 10, weight: 700, color: MN.chip, align: 'center' });
   // the chart
   const ch = { x: 44, y: 160, w: 326, h: 220 };
   c.fillStyle = 'rgba(255,255,255,0.03)';
@@ -108,7 +108,7 @@ export function drawRival(c: C2, t: number, T: V2Times): SuggestLayout {
     }
     c.stroke();
     c.restore();
-    label(c, 'expected', X(Math.min(prog, 1)) - 4, Y(0.18 + 0.82 * Math.pow(1 + Math.min(prog, 1) * 9, -0.9) - (Math.min(prog, 1) - kinkX) * 0.12) + 12, 70, { id: 'mini/v2/rival/expected', size: 10, weight: 600, color: 'rgba(245,245,247,0.55)', align: 'right' });
+    label(c, R.expected, X(Math.min(prog, 1)) - 4, Y(0.18 + 0.82 * Math.pow(1 + Math.min(prog, 1) * 9, -0.9) - (Math.min(prog, 1) - kinkX) * 0.12) + 12, 70, { id: 'mini/v2/rival/expected', size: 10, weight: 600, color: 'rgba(245,245,247,0.55)', align: 'right' });
   }
   // ACTUAL
   c.strokeStyle = MN.coral;
@@ -353,7 +353,8 @@ export function drawReport(c: C2, t: number, T: V2Times): SuggestLayout {
   // the alert: red, on "They catch", then it settles into the report's top strip
   const ka = clamp01((t - (T.they - 0.05)) / 0.25);
   const pulse = 0.5 + 0.5 * Math.sin((t - T.they) * 9);
-  const settle = smooth((t - (T.breaking - 0.1)) / 0.4);
+  // (it has settled before the first field fills: it used to slide up over them, "very adva…" under the red plate)
+  const settle = smooth((t - (T.they + 0.12)) / 0.34);
   {
     const h = lerp(120, 40, settle);
     const y = lerp(220, 108, settle);
@@ -370,14 +371,15 @@ export function drawReport(c: C2, t: number, T: V2Times): SuggestLayout {
   }
   // the fields fill on "breaking in" (one after another)
   P.fields.forEach((f, i) => {
-    const k = clamp01((t - (T.breaking + i * 0.22)) / 0.25);
+    const k = clamp01((t - Math.max(T.they + 0.46, T.breaking + i * 0.22)) / 0.25);
     if (k <= 0) return;
     const y = 162 + i * 46;
     c.save();
     c.globalAlpha = smooth(k);
     label(c, f.k, 30, y, 120, { id: 'mini/v2/report/key', size: 11, weight: 700, color: MN.uiGrey, family: MONO, tracking: 0.04 });
-    const n = Math.floor(clamp01((t - (T.breaking + i * 0.22)) / 0.35) * f.v.length);
-    label(c, f.v.slice(0, n), 30, y + 18, 330, { id: 'mini/v2/report/val', size: 15, weight: 600, color: MN.uiWhite });
+    const ch = [...f.v];
+    const n = Math.floor(clamp01((t - (T.breaking + i * 0.22)) / 0.35) * ch.length);
+    label(c, ch.slice(0, n).join(''), 30, y + 18, 330, { id: 'mini/v2/report/val', size: 15, weight: 600, color: MN.uiWhite });
     c.fillStyle = 'rgba(255,255,255,0.08)';
     c.fillRect(30, y + 30, 330, 0.7);
     c.restore();
