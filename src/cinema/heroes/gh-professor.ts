@@ -1394,8 +1394,14 @@ export class LectureStage {
     // title letters ride their half of the curtain
     // ...and slam in, a row at a time, letter after letter (out of the dark toward the curtain, overshoot, settle)
     for (const L of this.letters) {
-      const [a] = this.curtainSpan(L.side, open);
+      const [a, b] = this.curtainSpan(L.side, open);
       const dx = a - L.side * 0.02;
+      // pinned to the cloth: each letter keeps its place along its half as the half bunches into the wing, and
+      // narrows with the pleats (sweep 8; the letters rode out rigidly over the wing)
+      const span = Math.abs(b - a);
+      const full = STAGE.openW + 0.25 - 0.02;
+      const along = THREE.MathUtils.clamp((Math.abs(L.home.x) - 0.02) / full, 0, 1);
+      const squeeze = span / full;
       const t0 = p.titleAt?.[L.row];
       const k = t0 === undefined ? 1 : clamp01((t - t0 - L.i * 0.028) / 0.2);
       const e = k >= 1 ? 1 : 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2);
@@ -1403,10 +1409,12 @@ export class LectureStage {
       const tf = p.titleFallAt === undefined ? -1 : t - p.titleFallAt - h1(L.i * 3.7 + L.row * 11) * 0.35;
       const fall = tf > 0 ? 4.9 * tf * tf : 0;
       const spin = tf > 0 ? (h1(L.i + L.row * 5) - 0.5) * 7 * tf : 0;
-      L.m.position.set(L.home.x + (tf > 0 ? dx * 0.3 : dx), L.home.y + (1 - e) * 0.25 - fall, L.home.z + (1 - e) * 1.4 + (tf > 0 ? tf * 0.6 : 0));
+      const xOnCloth = L.side * (Math.abs(a) + along * span);
+      L.m.position.set(tf > 0 ? L.home.x + dx * 0.3 : xOnCloth, L.home.y + (1 - e) * 0.25 - fall, L.home.z + (1 - e) * 1.4 + (tf > 0 ? tf * 0.6 : 0));
       L.m.scale.setScalar(L.cap * (1 + (1 - e) * 0.6));
+      if (tf <= 0) L.m.scale.x *= squeeze;
       L.m.rotation.set(tf > 0 ? spin * 0.4 : 0, 0, (1 - e) * (h1(L.i + L.row * 17) - 0.5) * 0.9 + spin);
-      L.m.visible = k > 0 && L.m.position.y > -0.6;
+      L.m.visible = k > 0 && L.m.position.y > -0.6 && open < 0.99;
     }
     // ---- the drop: falls with a bounce (fallen at y = 0)
     const dr = clamp01(p.drop ?? 0);
