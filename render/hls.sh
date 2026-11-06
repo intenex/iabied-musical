@@ -33,8 +33,11 @@ pack() {
     -var_stream_map "v:0,a:0,name:1080 v:1,a:1,name:720 v:2,a:2,name:480 v:3,a:3,name:360" \
     "$dir/v%v/index.m3u8"
 }
-pack "$L" "$OUT/landscape" landscape
-pack "$P" "$OUT/portrait" portrait
+# a master given as - skips that aspect; the two aspects encode in parallel
+pids=()
+[ "$L" = - ] || { pack "$L" "$OUT/landscape" landscape & pids+=($!); }
+[ "$P" = - ] || { pack "$P" "$OUT/portrait" portrait & pids+=($!); }
+for p in "${pids[@]}"; do wait "$p" || { echo "hls.sh: an aspect failed" >&2; exit 1; }; done
 cat > "$(dirname "$(dirname "$OUT")")/_headers" <<'H'
 /*
   Access-Control-Allow-Origin: *
