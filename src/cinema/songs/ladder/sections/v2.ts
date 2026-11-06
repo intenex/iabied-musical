@@ -4,6 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
 import { V2, BOSS } from '../copy.ts';
 import { Figure, climbAt, poseAt, type PoseName } from '../../../heroes/ld-figures.ts';
+import { Pennant } from './e-world.ts';
 import { Night, levelShot } from '../../../heroes/ld-night.ts';
 import { NeonSign, ldSurface, neonFrame, strike, unstrike } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, NeonFlag, NixieRow, SignMount, CompanySign, WorkLamp, spin, lampOn, signShopReady, FLAGS } from '../../../heroes/ld-signs.ts';
@@ -108,8 +109,6 @@ const PLATE_LAMP = { danger: 1.0, chips: 1.2, pin: true };
 const CAB_LAMP = { x: 0.27, drop: 0.1, scale: 0.5, power: 0.55, lag: 0.12 };
 /** the scientist beside it (m from the cabinet's right edge, and in front) */
 const SCI = { side: 0.6, front: 0.3 };
-/** the leaders' pennants: width (m) and the pole's foot over the right shoulder (figure frame, m) */
-const PENNANT = { w: 0.95, at: new THREE.Vector3(0.36, 0.48, 0.06) };
 /** the Nixies: after "Nobody" the digits it can't hold come this fast (s after the words) */
 const TRY_99999 = 0.27;
 /** the Nixie row's tubes (257,000 needs six: the comma is a cathode beside the 7) */
@@ -142,7 +141,7 @@ let cabLamps: WorkLamp[] = [];
 let L: typeof CALC;
 let readY = 1.3;
 let calcTop = 2.4;
-let pennants: NeonFlag[] = [];
+let pennants: Pennant[] = [];
 
 type ShotId = 'W1' | 'W2' | 'W3' | 'W4';
 function shotAt(ft: number): ShotId {
@@ -387,7 +386,7 @@ const section: CinemaSection = {
     calcTop = titleY + (stack ? 0.31 : 0.2);
     // pennants: each leader carries his nation's flag on a short pole over his shoulder
     pennants = row.map((r, k) => {
-      const f = new NeonFlag({ design: FLAG_OF[r.i] % FLAGS.length, width: PENNANT.w, seed: 120 + k, light: 0.35, env: cin.envMap });
+      const f = new Pennant({ design: FLAG_OF[r.i] % FLAGS.length, seed: 120 + k, light: 0.35, env: cin.envMap });
       ctx.group.add(f.group);
       return f;
     });
@@ -413,12 +412,11 @@ const section: CinemaSection = {
       leaders[k].update(cin, t, { ft, pose: move.pose, motion: move.motion, ladder: r.ladder, rung, level: strike(ft, swapAt + SWAP_GAP, 9 + k) });
       checkClimber(`v2/${r.i}`, t, ft < swapAt ? r.fig : leaders[k], r.ladder, rung);
       leaders[k].group.visible = ft >= swapAt;
-      // the pennant on its pole over his right shoulder, struck with him
+      // his flag on its staff, resting on his shoulder, struck with him (e-world Pennant, as in hook 3)
       const pf = pennants[k];
       pf.group.visible = leaders[k].group.visible;
-      pf.group.position.copy(offsetFrom(leaders[k], 'shoulderR', { x: PENNANT.at.x + PENNANT.w / 2, y: PENNANT.at.y, z: PENNANT.at.z }));
-      pf.group.quaternion.copy(leaders[k].group.quaternion);
-      pf.update(t, { level: strike(ft, swapAt + SWAP_GAP + 0.1, 13 + k), cin });
+      pf.place(leaders[k]);
+      pf.update(cin, ft, { on: swapAt + SWAP_GAP + 0.1 });
       const rt = rungTimes(hist, 14, 2);
       const pt = rungTimes(hist);
       r.ladder.update(cin, t, { frameT: ft, rungs: rt, payout: pt.map((x) => x + 0.12), top: pt.map((x) => x + 0.2) });

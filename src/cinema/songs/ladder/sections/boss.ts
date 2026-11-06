@@ -77,7 +77,7 @@ const LIAR = { w: 1.15, h: 0.5, off: new THREE.Vector3(1.05, 0.15, 0.6) };
 /** the speech bubbles (S6) */
 const SPEECH = { w: 2.3, h: 1.05, up: 1.0, out: 1.25 };
 /** the caption plate (S6): size (m), bolted to the front of the right rival's cage under his feet (ladder-local x, y, z) */
-const CAPTION = { w: 2.7, h: 0.95, at: new THREE.Vector3(0, 2.15, 1.12) };
+const CAPTION = { w: 2.7, h: 0.95, at: new THREE.Vector3(0.42, 2.0, 1.12) };
 /** rungs lit above a climber's feet (his fists reach rung i + 2 on B's 1 m pitch) */
 const REACH = 2;
 /** the grade: wide and medium shots, and the close-ups on the badge */

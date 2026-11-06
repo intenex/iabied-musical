@@ -48,7 +48,7 @@ export const PLATE_GAIN = 0.85;
  *  two climbers' legs (ladder-local x, z out from the rung), still on design 0 after the bridge. `w` keeps a flag
  *  turned face-on inside the gap between their legs (mv-sweep-3: at 0.95 m it sat across both climbers' legs in the
  *  bridge's flag shot, 146-150) */
-export const SPINNER = { w: 0.7, x: -2.25, z: 0.42, designs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0] };
+export const SPINNER = { w: 0.92, x: -2.25, z: 0.42, designs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0] };
 /** the payout plates' strike lag after their rung's word (s) */
 export const PAYOUT_LAG = 0.3;
 /** D's flags along the stiles: rungs that carry a flag on each side */
@@ -61,7 +61,10 @@ export const PAYOUT_LAG = 0.3;
  * and the down poses (≥ 0.13 under the flag), his head (≥ 0.13) and the next climber's hands; `z` puts the staff
  * just behind the figure's tubes and well in front of the rungs (their front is 0.0435 behind the figure's plane).
  */
-export const PENNANT = { w: 0.55, lean: 0.45, len: 0.86, foot: 0.06, tip: 0.035, gap: 0.009, z: -0.012, staffR: 0.0064 };
+export const PENNANT = { w: 0.55, lean: 0.56, len: 0.86, foot: 0.06, tip: 0.035, gap: 0.009, z: -0.012, staffR: 0.0064 };
+
+/** "Climb down.": each of the crew starts down this long after the one before (s), each leading with his own side */
+const DOWN_STAGGER = 0.07;
 
 /** a leader's flag on its staff: `place(fig)` after the figure's update, then `update(ft, …)` */
 export class Pennant {
@@ -376,10 +379,10 @@ export class World {
   }
 
   /** the crew's rung and pose: the companies step on "Climb", the nations follow on "(climb)" */
-  crewPose(T: ETimes, ft: number, role: string, down?: { times: number[] }) {
+  crewPose(T: ETimes, ft: number, role: string, down?: { times: number[] }, ci = 0) {
     const steps = role === 'leader' ? [T.echo1, T.echo2, T.echo3, T.echo4, T.knows1, T.ends] : [T.climb1, T.climb2, T.climb3, T.climb4, T.nobody1, T.ladder];
-    if (down && ft >= down.times[0]) return stepDownAt(ft, down.times, { from: 7, dwell: 0.3 });
-    return climbAt(ft, steps, { from: 1, settle: 0.7 });
+    if (down && ft >= down.times[0]) return stepDownAt(ft - ci * DOWN_STAGGER, down.times, { from: 7, first: ci % 2 ? 'R' : 'L' });
+    return climbAt(ft, steps, { from: 1, first: ci % 2 ? 'R' : 'L' });
   }
 
   update(cin: SectionCtx['cin'], t: number, ft: number, o: { lad: LadderState; master: number; back?: { tBoom: number; tBack: number }; rain?: number; ring?: number; levelAbove?: number; levelBelow?: number; down?: { times: number[] }; T: ETimes; cloud: number; windows?: number; flags?: number; plates?: { extra: number; earns: number } }) {
@@ -390,8 +393,8 @@ export class World {
     const sign = (seed: number, delay: number) => (bk ? boomBack(ft, bk.tBoom, bk.tBack, seed, delay) : o.master);
     const ambient = bk ? boomAmbient(ft, bk.tBoom, bk.tBack) : o.master;
     for (const c of this.crew) {
-      const p = this.crewPose(o.T, ft, c.role, o.down);
       const ci = this.crew.indexOf(c);
+      const p = this.crewPose(o.T, ft, c.role, o.down, ci);
       const cm = sign(60 + ci * 3.1, p.rung * BACK.step);
       c.fig.update(cin, t, { ft, pose: p.pose, motion: p.motion, ladder: c.foot, rung: p.rung, master: cm });
       // contact QA (only with ?qacontact=1): fists and soles against the rungs and rails around the figure

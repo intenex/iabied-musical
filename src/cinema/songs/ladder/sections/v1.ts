@@ -51,7 +51,7 @@ const PLATED = 140;
 /** F1: the skyline from above the parapet (world) */
 // (sweep 7: the 16:9 wide was a thin band of small labs under black at fov 50; at 34 the forest stacks up bigger in
 //  depth, and the cloud lid (CLOUD.f1, lower, lit by GLOW.f1) swallows the towers' tops across the whole skyline)
-const SKY = { pos: new THREE.Vector3(3, 9.5, -9), target: new THREE.Vector3(-6, 15, -220), drift: 3.0, fov: 34, ppos: new THREE.Vector3(-15, 4.6, -27), ptarget: new THREE.Vector3(9, 7.2, -63), pdrift: 1.2, pfov: 60 };
+const SKY = { pos: new THREE.Vector3(3, 9.5, -9), target: new THREE.Vector3(-6, 11, -220), drift: 3.0, fov: 25, ppos: new THREE.Vector3(-15, 4.6, -27), ptarget: new THREE.Vector3(9, 7.2, -63), pdrift: 1.2, pfov: 60 };
 /** the forest climbers step on beats where hash < STEP_P (an animated sign's loop, each lab on its own phase) */
 const STEP_P = 0.4;
 /** F2: the nearest climber's look: lookL from "see", lookR LOOK_R s later, back to 'stop' at "thing" end */

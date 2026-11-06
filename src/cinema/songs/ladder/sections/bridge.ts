@@ -111,6 +111,11 @@ const RIDER = { x: 0, y: -0.5, z: 1.0, w: 2.1, h: 0.6 };
 /** the NOTICE and rider plates' work lamps always light them (ld-neon NightLight.pin): ranked against ~100 neon
  *  tubes they fell in and out of the night's 24 lights frame to frame, so in 9:16 STILL CLIMBING strobed (sweep 7) */
 const PIN_PLATE_LAMPS = true;
+/** the plates' work lamps (sweep 8): at the default the lamp and the bloom bleached the ink to pale grey on pale cream
+ *  (STILL CLIMBING. hardly read); lower = darker ink. The rider's line is painted red, the punchline */
+const PLATE_LAMP_POWER = 1.1;
+/** the plates' glass skin: at full gloss the rung's reflection ran across STILL CLIMBING. in 9:16 and bleached it */
+const PLATE_COAT = 0.25;
 /** the lab's two top-floor bays on the centre block's south face (world x; the glass's centre height; size) */
 const BAY_A_X = -3.6;
 const BAY_B_X = 3.6;
@@ -166,6 +171,15 @@ const STILL_FROM = { land: 0.38, port: 0.44 };
 const WIDEN_LEAD = 0.3;
 const STILL_CALM = { lead: 0.0, land: 0.05 };
 const CRANE_LAND = 0.4;
+/** the closing shot, "If anyone gets to the top, everybody's done" (sweep 8: half the frame was empty black beside the
+ *  ladder): low in front of the crew, looking up the whole ladder, one slow tilt, the rungs converging into the lit lid
+ *  (`CRANE_LID`) with the far TOP RUNG? sputtering where they vanish. x, y0..y1, z0..z1 ladder-local; `aim` how far the
+ *  tilt goes toward the far sign; `ax`, `a0` where it starts */
+const CRANE_SHOT = {
+  l: { x: 0.0, y0: 1.35, y1: 1.9, z0: 7.4, z1: 6.2, ax: 0.6, a0: 3.2, aim: 0.75, fov: 62 },
+  p: { x: 0.0, y0: 1.35, y1: 1.9, z0: 8.6, z1: 7.2, ax: 0.6, a0: 3.4, aim: 0.75, fov: 74 },
+};
+const CRANE_LID = 2.3;
 /** the cloud base (ladder-local y) per shot: high in the merge (the ring's lettering clear), low after */
 const CLOUD = { merge: 15.5, still: 8.0, flag: 6.2 };
 /** grade: the bridge is the coolest stretch (no race, no money) */
@@ -279,10 +293,10 @@ const section: CinemaSection = {
     spinner.group.position.set(SPIN_X, 1 + 0.03, SPIN_Z);
     world.group.add(spinner.group);
     // the race plate and its rider on the world ladder's foot
-    race = await EnamelPlate.create({ id: 'ladder/bridge/race', style: 'notice', head: D_COPY.bridge.notice, lines: [SHARED.worldLab.race[0]], width: RACE.w, height: RACE.h, seed: 21, wear: 0.4, maxLines: 1 });
+    race = await EnamelPlate.create({ id: 'ladder/bridge/race', style: 'notice', head: D_COPY.bridge.notice, lines: [SHARED.worldLab.race[0]], width: RACE.w, height: RACE.h, seed: 21, wear: 0.4, maxLines: 1, lampPower: PLATE_LAMP_POWER, coat: PLATE_COAT });
     race.group.position.set(RACE.x, RACE.y, RACE.z);
     world.group.add(race.group);
-    rider = await EnamelPlate.create({ id: 'ladder/bridge/rider', style: 'caption', lines: [SHARED.worldLab.race[1]], width: RIDER.w, height: RIDER.h, seed: 22, wear: 0.45, maxLines: 1, lampSide: 'bottom' });
+    rider = await EnamelPlate.create({ id: 'ladder/bridge/rider', style: 'caption', lines: [SHARED.worldLab.race[1]], redLines: [0], width: RIDER.w, height: RIDER.h, seed: 22, wear: 0.45, maxLines: 1, lampSide: 'bottom', lampPower: PLATE_LAMP_POWER, coat: PLATE_COAT });
     rider.group.position.set(RIDER.x, RIDER.y, RIDER.z);
     // the two plates' work lamps are the plates shot's key lights: pinned in the night's light set, so they never
     // drop out of it for a frame as the flags and the crew's neon change (the 9:16 rider strobed, sweep 7)
@@ -538,13 +552,13 @@ const section: CinemaSection = {
         // TOP RUNG? sputtering `??` in the cloud on "top"; nothing on "done"
         const e = ease(t, T.if6, T.done + CRANE_LAND);
         const far = world.plateFrame(FAR_TOP, 'top').center;
-        const a = W(-0.9, 1.2, portrait ? 9.5 : 8.0);
-        const b = W(1.0, FAR_TOP - 3.1, portrait ? 9.8 : 8.6);
-        pos = a.lerp(b, e);
-        tg = W(-0.6, 2.4, 0).lerp(far, e);
-        fov = portrait ? 56 : 44;
+        const C = portrait ? CRANE_SHOT.p : CRANE_SHOT.l;
+        pos = W(C.x, C.y0 + (C.y1 - C.y0) * e, C.z0 + (C.z1 - C.z0) * e);
+        tg = W(C.ax, C.a0 + (far.y - W(0, 0, 0).y - C.a0) * e * C.aim, 0);
+        fov = C.fov;
         focus = pos.distanceTo(far);
         cloudLocal = CLOUD.flag;
+        lid = CRANE_LID;
         break;
       }
     }

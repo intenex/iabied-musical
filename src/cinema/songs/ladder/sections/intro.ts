@@ -104,6 +104,9 @@ const WORK_LAMP = { at: new THREE.Vector3(2.45, 1.1, 1.45), pat: new THREE.Vecto
  *  into a thinner cloud, their windows lit in irregular rows and glowing through it, water tanks, bulkheads and masts
  *  on their roofs, red obstruction lights breathing slowly; 0 = the night's default */
 const SKYLINE = 1;
+/** S3 ("on a ladder in the dark"): someone already up there, an unlit figure on the hero ladder at this rung, black against
+ *  the lit lid (sweep 8: the tilt climbed an empty ladder) */
+const UP_THERE = { rung: 8 };
 /** S5: the dark rungs above show their electrodes' embers on the way up (B's ladder `standby` 0..1) */
 const S5_STANDBY = 0.55;
 /** the embers from the breaker on (sweep 7): when AI CORP.'s breaker throws on the stomp, the hero ladder's dark rungs
@@ -155,6 +158,7 @@ let transformer: Transformer;
 let danger: EnamelPlate;
 let rider: EnamelPlate;
 let climber: Figure;
+let upThere: Figure;
 let workLamp: WorkLamp;
 /** the work lamp and its post (origin = the bulb; placed per aspect in update, the post reaching down to the roof) */
 const lampRig = new THREE.Group();
@@ -308,6 +312,8 @@ const section: CinemaSection = {
     hero.dangerFrame.add(rider.group);
     climber = new Figure({ role: 'climber', name: A_INTRO.companies[HERO].name, ladder: ladders[HERO], seed: HERO });
     ctx.group.add(climber.group);
+    upThere = new Figure({ role: 'climber', ladder: ladders[HERO], seed: HERO + 1, poses: ['stop'], light: 0 });
+    ctx.group.add(upThere.group);
   },
 
   update(ctx, sub) {
@@ -358,6 +364,8 @@ const section: CinemaSection = {
     const c = climbAt(ft, [T.fill], { from: 0, first: 'L', rest: 'stand', settle: Infinity });
     climber.update(ctx.cin, sub.t, { ft, pose: c.pose, motion: c.motion, ladder: ladders[HERO], rung: c.rung, strikeAt: T.dollars });
     climber.group.visible = shot === 6;
+    upThere.update(ctx.cin, sub.t, { ft, pose: 'stop', ladder: ladders[HERO], rung: UP_THERE.rung, level: 0 });
+    upThere.group.visible = shot === 3;
     if (shot === 6) checkClimber('intro/climber', sub.t, climber, ladders[HERO], c.rung);
     // the grade: very dark, deep blacks; the breaker's flash of exposure on the stomp
     const g = ctx.cin.grade;

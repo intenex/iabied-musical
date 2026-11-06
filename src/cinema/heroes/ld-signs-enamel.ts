@@ -68,6 +68,8 @@ export interface EnamelOpts {
   lampSide?: 'top' | 'bottom';
   /** the lamp's light power on THE NIGHT's scale (default 2.0 × the lamp's scale²) */
   lampPower?: number;
+  /** 0..1 the glass skin's sharp reflections (default 1); lower it where a bright tube's reflection runs over the words */
+  coat?: number;
   /** unused (the plate is lit by THE NIGHT's light model); kept so callers can pass cin.envMap */
   env?: THREE.Texture;
 }
@@ -474,7 +476,7 @@ export class EnamelPlate {
       t.minFilter = THREE.LinearMipmapLinearFilter;
       return t;
     };
-    this.mat = ldPaint({ map: mk(painted.face), data: mk(painted.data), clearcoat: 1, bump: 0.6, env: 0.6 });
+    this.mat = ldPaint({ map: mk(painted.face), data: mk(painted.data), clearcoat: o.coat ?? 1, spec: o.coat === undefined ? 1 : o.coat, bump: 0.6, env: 0.6 });
     // a thin plate with a rolled (bevelled) edge; the face's UVs span the plate
     const r = Math.min(w, h) * 0.035;
     const s = new THREE.Shape();

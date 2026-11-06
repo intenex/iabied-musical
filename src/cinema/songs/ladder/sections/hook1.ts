@@ -48,6 +48,8 @@ export const ECHO_TOWER = 4;
  *  ladder is AI CORP.'s, the boss's own ladder from 68.78) */
 const HERO_CO = HERO_TOWER;
 const ECHO_CO = ECHO_TOWER;
+/** S2 (16:9): the aim's height up the ladder: high enough that the climber at the top right stands clear of the read-along */
+const LIST_AIM = 3.75;
 /** the climber's light on the ladder around it (ld-figures `light`): it shows the dark glass rungs it reaches for */
 const CLIMBER_LIGHT = 2.6;
 /** hook 1's plan: the climber starts on rung 1 (A's intro); PAYOUT 1 is already lit; 2–4 strike on their numbers */
@@ -142,7 +144,7 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
       const e = smooth(seg(t, T.climb[1], T.climb[2]));
       return portrait
         ? { p: [-4.9 + 0.4 * e, 2.3 + 0.3 * e, 10.6 - 0.5 * e], tg: [-3.0, 3.3, 0], fov: 52, ap: AP.mid }
-        : { p: [-7.6 + 0.6 * e, 2.3 + 0.3 * e, 6.2 - 0.5 * e], tg: [-2.4, 3.0, 0], fov: 36, ap: AP.mid };
+        : { p: [-7.6 + 0.6 * e, 2.3 + 0.3 * e, 6.2 - 0.5 * e], tg: [-2.4, LIST_AIM, 0], fov: 36, ap: AP.mid };
     }
     case 'trillion': {
       // hold still while the number fills, then pull back on "and a quarter" so the ladder enters at the right
