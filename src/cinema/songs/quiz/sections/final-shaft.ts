@@ -9,8 +9,8 @@ import { QZ } from '../palette.ts';
  * tower (house coordinates), so as the set rises every camera that rides
  * with it sees the walls stream DOWN past it, and every camera in the house
  * sees the set climb THROUGH them. The bulbs also chase upward, faster as the
- * set climbs. They start at the tower's base (above the set at rest), so the set
- * rises INTO them. Pure function of (beat, level).
+ * set climbs. They run from the pit (final-lift.ts) up the tower, so no wall below
+ * the rising deck is empty. Pure function of (beat, level).
  *
  *   const shaft = new FinalShaft(); S.studio.house.add(shaft.group)
  *   shaft.update(beat, level)          // level 0..1+ (0 = dark, 1 = blazing)
@@ -24,7 +24,7 @@ export const SHAFT = {
   /** bulb pitch along a string (m), the horizontal rows' spacing (m), how high it runs (m) */
   pitch: 0.42,
   row: 3.2,
-  y0: 8.6,
+  y0: -1.6,
   y1: 78,
   /** bulb radius (m) and HDR brightness at level 1 */
   r: 0.035,

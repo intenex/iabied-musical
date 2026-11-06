@@ -411,6 +411,10 @@ export class QzStudio {
   readonly house = new THREE.Group();
   readonly tower = new THREE.Group();
   readonly plinthTop = new THREE.Group();
+  /** the front-of-house lighting bridge (a truss over the front rows) */
+  readonly bridge = new THREE.Group();
+  /** what hangs in the house's air with it: the truss, its front-of-house lanterns, the ON AIR box */
+  private bridgeParts: THREE.Object3D[] = [this.bridge];
   readonly outside = new THREE.Group();
   readonly env: THREE.Texture;
   board!: ToteBoard;
@@ -894,6 +898,7 @@ export class QzStudio {
     box('applause', words.signs.applause, S.applause.pos, S.applause.w, S.applause.h, '#FFF0D8', '#FFF0D8', this.stage, 0.18);
     box('oooh', words.signs.oooh, S.oooh.pos, S.oooh.w, S.oooh.h, '#FF9A52', QZ.tangerine, this.stage, 0.18);
     const onAir = box('onAir', words.signs.onAir, S.onAir.pos, S.onAir.w, S.onAir.h, '#FF3322', '#FF3322', this.house);
+    this.bridgeParts.push(onAir.group);
     for (const sx of [-1, 1]) {
       const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 4.2, 4), chrome);
       w.position.set(sx * 0.6, 2.38, -0.1);
@@ -1133,6 +1138,11 @@ export class QzStudio {
     }
   }
 
+  /** show or hide the bridge and what hangs on it (No. 09's final: the crane that climbs past it would see them cross the logo) */
+  showBridge(v: boolean) {
+    for (const o of this.bridgeParts) o.visible = v;
+  }
+
   private buildHouse(cin: Cinema, env: THREE.Texture, satinDark: THREE.Material, chrome: THREE.Material, words: typeof STUDIO_WORDS, withAudience: boolean) {
     const floorM = qzSatin('#151516', env, { roughness: 0.6, env: 0.25 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 18), floorM);
@@ -1153,7 +1163,7 @@ export class QzStudio {
       this.house.add(wall);
     }
     // the front-of-house lighting bridge (a truss over the audience's front rows)
-    const truss = new THREE.Group();
+    const truss = this.bridge;
     for (const [y, z] of [
       [8.85, 7.45],
       [8.85, 7.75],
@@ -1223,6 +1233,7 @@ export class QzStudio {
       yoke.rotation.set(0, Math.PI / 2, Math.PI / 2);
       g.add(yoke);
       (r.bank === 'fohL' || r.bank === 'fohR' ? this.house : this.stage).add(g);
+      if (r.bank === 'fohL' || r.bank === 'fohR') this.bridgeParts.push(g);
       const L: { bank: LampName; pos: THREE.Vector3; aim: THREE.Vector3; beam?: QBeam; lens: number } = { bank: r.bank, pos: r.pos, aim: r.aim, lens: i };
       if (r.beam) {
         const beam = new QBeam(26, r.bank === 'fohL' || r.bank === 'fohR' ? 0.11 : 0.16);
