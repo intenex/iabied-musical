@@ -7,7 +7,7 @@ import { HcOffice, gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
 import { OFFICE } from '../../../heroes/hc-office.ts';
 import { PaperPerson, type PersonSample } from './interlude-person.ts';
 import { VOICES } from '../look.ts';
-import { INTERLUDE, PATTER } from '../copy.ts';
+import { INTERLUDE, PATTER, HC_WORDS } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { HeatGlobe } from './interlude-globe.ts';
 import { DeskThermometer } from './interlude-thermo.ts';
@@ -76,8 +76,9 @@ const SEED_DIR = new THREE.Vector3(0, 1, 0.14);
 /** the letters lying about (pos x, z, yaw) */
 /** the letters lying about (x offset from the globe, z, yaw) */
 const SHEETS: [number, number, number][] = [
-  [-0.18, 0.2, 0.35],
-  [0.13, 0.24, -0.25],
+  /* (sweep 8: the first three lay over each other at one height; now clear of each other) */
+  [-0.25, 0.2, 0.35],
+  [0.17, 0.23, -0.25],
   [-0.04, 0.27, 0.12],
   [-0.34, 0.06, -0.5],
   [-0.22, -0.13, 0.6],
@@ -372,7 +373,7 @@ const section: CinemaSection = {
     const atoms = new AtomDrift(cin, N_ATOMS);
     ctx.group.add(atoms.mesh);
     const hopes = PATTER.flood.slice(0, SHEETS.length);
-    const sheets = new HotSheets(cin, hopes, (i) => `PROPOSITION No. ${PATTER.tally.from + 4 + i * 9}`);
+    const sheets = new HotSheets(cin, hopes, (i) => HC_WORDS.kicker(PATTER.tally.from + 4 + i * 9));
     SHEETS.forEach(([x, z, yaw], i) => sheets.place(i, { pos: V3(GLOBE_AT.x + x, 0.0045, z), yaw }));
     ctx.group.add(sheets.group);
     const haze = new HeatHaze(2);

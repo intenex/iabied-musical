@@ -47,6 +47,9 @@ export const HC_WORDS = {
   tubePlate: 'PNEUMATIC DESPATCH',
   /** the proposition card's kicker, above the hope (src: storyboard, "a numbered PROPOSITION in letterpress") */
   kicker: (n: number | string) => `PROPOSITION No. ${n}`,
+  /** the envelope's sender line and its number */
+  fromLine: (who: string) => `From: ${who}`,
+  letterNo: (n: number | string) => `No. ${n}`,
   /** the penny stamp on the envelope */
   postage: { top: 'POSTAGE', value: 'ONE PENNY' },
   /** the postmark ring */

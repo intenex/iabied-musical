@@ -575,7 +575,7 @@ export class Envelope {
     const [fc, f] = canvas(tw, th);
     laidPaper(f, tw, th, { seed, base: '#E9DCC0' });
     const INK = '#1E1A26';
-    inkText(f, `From: ${spec.from ?? A.from}`, 120, 170, { font: font('serifItalic', 500, 64), color: INK, seed: seed + 1, uneven: 0.5 });
+    inkText(f, HC_WORDS.fromLine(spec.from ?? A.from), 120, 170, { font: font('serifItalic', 500, 64), color: INK, seed: seed + 1, uneven: 0.5 });
     drawPennyStamp(f, tw - 330, 90, 210, 250, seed);
     drawPostmark(f, tw - 520, 260, 120, seed);
     inkText(f, (spec.to ?? A.to), tw / 2, th * 0.56, { font: font('serifItalic', 600, 112), color: INK, align: 'center', seed: seed + 2, uneven: 0.4, maxW: tw - 240 });
@@ -584,7 +584,7 @@ export class Envelope {
     f.fillRect(tw * 0.2, th * 0.56 + 30, tw * 0.6, 3);
     f.globalAlpha = 1;
     inkText(f, spec.care ?? A.care, tw / 2, th * 0.56 + 170, { font: font('serifItalic', 500, 88), color: INK, align: 'center', seed: seed + 3, uneven: 0.4 });
-    if (spec.number !== undefined) inkText(f, `No. ${spec.number}`, 140, th - 120, { font: font('display', 800, 70), color: '#7E1A10', seed: seed + 4, uneven: 0.6, track: 6 });
+    if (spec.number !== undefined) inkText(f, HC_WORDS.letterNo(spec.number), 140, th - 120, { font: font('display', 800, 70), color: '#7E1A10', seed: seed + 4, uneven: 0.6, track: 6 });
     const alpha = deckleMask(tw, th, 10, seed);
     const fmat = officeMat(cin, { map: texture(fc, true), alphaMap: texture(alpha, false), alphaTest: 0.5, roughness: 0.85, env: 0.05 });
     this.front = new THREE.Mesh(new THREE.PlaneGeometry(W, H), fmat);
