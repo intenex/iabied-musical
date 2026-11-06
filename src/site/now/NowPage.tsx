@@ -256,7 +256,7 @@ function useSunrise(page: React.RefObject<HTMLElement | null>, end: React.RefObj
       const top = sec.getBoundingClientRect().top + y; // where the sunrise begins on the page
       const morning = Math.min(1, Math.max(0, y / Math.max(1, top)));
       el.style.setProperty('--morning', Math.pow(morning, 1.4).toFixed(4));
-      const run = sec.offsetHeight - innerHeight; // the pinned stretch
+      const run = sec.getBoundingClientRect().height - innerHeight; // the pinned stretch
       const into = y - top; // how far past the stage's pin point
       const p = run > 0 ? Math.min(1, Math.max(0, into / run)) : y >= top ? 1 : 0;
       const eased = 1 - Math.pow(1 - p, 2.2);

@@ -72,6 +72,11 @@ export function Stage(p: StageProps) {
   // in another language the title is translated, with the English (the film's own title) beneath it
   const enTitle = p.lang !== 'en' ? englishSong(song.id)?.title : undefined;
   const wide = [...song.title].reduce((a, c) => a + (/[\u3000-\u9fff\uff00-\uffef]/.test(c) ? 2 : 1), 0);
+  // the card's Play leaves with the card: focus goes on to the transport's play and pause, or it stays on a button nobody
+  // can see, and Space presses it (play, then the click reaches the screen behind it, which pauses: it could never resume)
+  useEffect(() => {
+    if (p.started && document.activeElement?.classList.contains('sp-play')) p.frame.current?.querySelector<HTMLElement>('.sp-pp')?.focus({ preventScroll: true });
+  }, [p.started]);
 
   return (
     <section className="sp-stage" aria-label={T.stage.label(song.title)}>

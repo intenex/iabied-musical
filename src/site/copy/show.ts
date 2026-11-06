@@ -88,6 +88,9 @@ export const PLAYER = {
   next: 'Next (shift →)',
   subtitles: 'Subtitles (c)',
   chapters: 'Chapters',
+  /** the scrub bar's name for screen readers */
+  seek: 'Position in this part of the show',
+  seekAt: (t: string, d: string) => `${t} of ${d}`,
   fullscreen: 'Full screen (f)',
   /** the strip of the whole evening, one segment per item */
   strip: 'The show',

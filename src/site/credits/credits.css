@@ -112,3 +112,9 @@
   .cr-book { text-align: left; }
   .cr-book-title { margin-left: 0; }
 }
+
+/* a finger's room on the foot's link */
+@media (pointer: coarse) {
+  .cr-foot a { position: relative; }
+  .cr-foot a::after { content: ''; position: absolute; inset: -10px -6px; }
+}

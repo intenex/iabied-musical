@@ -8,6 +8,7 @@ import { dragSeek } from './drag-seek.ts';
 import { dawnAt, itemClock, nightPos, skyAt } from './kit/night.ts';
 import { setPageMeta } from './kit/page.ts';
 import { Sky } from './kit/parts.tsx';
+import { keyboardOnControl } from './kit/keys.ts';
 import { MediaPool } from './media-pool.ts';
 import { ShowLobby } from './ShowLobby.tsx';
 import type { PlayerHandle } from './Player.tsx';
@@ -500,7 +501,13 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   const wake = () => {
     setIdle(false);
     clearTimeout(idleT.current);
-    idleT.current = window.setTimeout(() => calmRef.current && !keyboardInChrome() && setIdle(true), 2800);
+    const hide = () => {
+      if (!calmRef.current || keyboardInChrome()) return;
+      // (never out from under a mouse resting on them: the next click would fall through to the film and pause it)
+      if (mouseOnChrome()) idleT.current = window.setTimeout(hide, 1000);
+      else setIdle(true);
+    };
+    idleT.current = window.setTimeout(hide, 2800);
   };
   useEffect(() => {
     if (calm) wake();
@@ -560,6 +567,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     if (el?.closest('.chapters') && e.key !== 'Escape') return;
     if (S.current.lobby && el?.closest('.house button, .house input') && e.key !== 'Escape') return;
     wake();
+    // (Space on a control the keyboard came to is that control's; focus left there by a click isn't)
+    if (e.key === ' ' && keyboardOnControl(el)) return;
     if (e.key === ' ' || e.key === 'k') {
       e.preventDefault();
       toggle();
@@ -695,6 +704,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   );
 }
 
+const mouseOnChrome = () => matchMedia('(hover: hover)').matches && !!document.querySelector('.show-chrome:hover, .topbar:hover');
+
 /**
  * Keyboard focus on a control of the player's chrome or the header: they stay up while it's there, or the focused
  * control faded out with them and the keyboard lost its place. A mouse click's focus doesn't count (not
@@ -759,6 +770,13 @@ function Transport(p: {
       </div>
       <div
         className={'sc-scrub' + (timed ? '' : ' off')}
+        role="slider"
+        tabIndex={timed ? 0 : -1}
+        aria-label={PLAYER.seek}
+        aria-valuemin={0}
+        aria-valuemax={timed ? Math.round(ps!.duration) : 0}
+        aria-valuenow={timed ? Math.round(ps!.t) : 0}
+        aria-valuetext={timed ? PLAYER.seekAt(fmt(ps!.t), fmt(ps!.duration)) : undefined}
         onPointerDown={(e) => {
           if (!timed) return;
           const r = e.currentTarget.getBoundingClientRect();

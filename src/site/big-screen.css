@@ -1,0 +1,28 @@
+/* A screen 4K wide in CSS pixels: a TV or a monitor at 100% scaling (most 4K setups scale, and never get here). The site is
+   drawn at twice the size, the layout of a 1920x1080 screen: at its own size the type was tiny from a sofa, the songs
+   page's tiles filled the screen with one small preview, and the columns sat in a corner.
+   CSS zoom also doubles every vw and vh, so what's sized by the screen says half of it here. (The clamps with a vw or vh in
+   the middle reach their largest size, as they do on a 1920 screen.) */
+@media (min-width: 3000px) and (min-height: 1500px) {
+  :root { zoom: 2; }
+  :root body, :root .app, :root .k-page, :root .hm { min-height: 50vh; }
+  /* the sky */
+  :root .k-horizon { bottom: -17vh; height: 55vh; transform: translateY(calc((1 - var(--dawn)) * 11vh)); }
+  :root .k-horizon::before { bottom: 6.5vh; transform: translate(-50%, calc((1 - var(--dawn)) * 20vh)); }
+  :root .k-film::after { height: 11vh; }
+  /* the homepage */
+  :root .hm-hero { min-height: max(640px, 50svh); }
+  /* a song: the film's width comes from the screen's */
+  :root .sp { --sp-w: min(1240px, 100%, calc((50svh - var(--k-head) - 170px) * 16 / 9)); }
+  :root .sp.is-dark { --sp-w: min(1640px, calc(50vw - 32px), calc((50svh - 108px) * 16 / 9)); }
+  /* What Now: the sunrise's pinned stretch */
+  :root .nw { --sun: min(23vh, 500px, 42vw); }
+  :root .nw-dawn { min-height: 50svh; padding-top: calc(var(--k-head) + 3.5vh); padding-bottom: 6vh; }
+  :root .nw-sunrise { height: calc(50dvh * 1.85); }
+  :root .nw-stage { height: 50dvh; }
+  :root .nw-sky { padding-top: calc(var(--k-head) + 2.5vh); }
+  /* the Show's sources fold */
+  :root .app > .research-companion .research-companion-content { max-height: calc(50dvh - 185px); }
+  /* the read-along drawn over a film measures its frame in screen pixels (src/i18n/overlay.ts): back to scale 1 for it */
+  .film-lyrics > div { zoom: 0.5; }
+}

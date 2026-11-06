@@ -6,7 +6,7 @@
   padding: 0 var(--k-gutter); pointer-events: none; background: linear-gradient(rgba(3, 4, 7, 0.72), rgba(3, 4, 7, 0));
   transition: background .4s, box-shadow .4s, height .4s, opacity .45s var(--k-ease); }
 .topbar.k-head > * { pointer-events: auto; }
-.topbar.k-head.is-scrolled { background: rgba(6, 8, 13, 0.82); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+.topbar.k-head.is-scrolled { background: rgba(6, 8, 13, 0.93); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: 0 1px 0 rgba(236, 230, 216, 0.08); }
 /* house lights down: while the Show's film plays the header fades (show.css) and takes no clicks */
 body.show-idle .topbar.k-head > *, body.show-fs .topbar.k-head > * { pointer-events: none; }
@@ -25,6 +25,9 @@ main[tabindex='-1']:focus { outline: none; }
 .k-mark-sub::before { content: ''; display: inline-block; width: 4px; height: 4px; margin: 0 11px 0 12px; border-radius: 50%; vertical-align: 0.24em;
   background: var(--k-amber); box-shadow: 0 0 8px 1px rgba(255, 179, 92, 0.7); }
 .k-mark:hover .k-mark-sub { color: var(--k-bone); }
+/* the wordmark's two thin lines of type: the whole height of the bar is the link */
+.k-mark { position: relative; }
+.k-mark::after { content: ''; position: absolute; inset: -14px -6px; }
 
 /* the doors */
 .k-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
