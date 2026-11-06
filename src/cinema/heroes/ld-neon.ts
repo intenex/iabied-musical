@@ -700,6 +700,8 @@ export interface TextOpts extends Omit<TubeOpts, 'paint' | 'closed'> {
   minCap?: number;
   padding?: number;
   tracking?: number;
+  /** × the usual space between words (a long sign's two words can read as one: NOW HIRING) */
+  wordSpace?: number;
   lineHeight?: number;
   maxLines?: number;
 }
@@ -1081,7 +1083,7 @@ export class NeonSign {
       style = 'block';
     }
     const ttf = outlineTTF;
-    const spaceW = style === 'script' ? SCRIPT_SPACE : style === 'outline' ? (ttf?.adv(' ') ?? 0.25) : BLOCK_ADV * 0.75;
+    const spaceW = (style === 'script' ? SCRIPT_SPACE : style === 'outline' ? (ttf?.adv(' ') ?? 0.25) : BLOCK_ADV * 0.75) * (o.wordSpace ?? 1);
     const W = o.box.w;
     const H = o.box.h;
     const pad = o.padding ?? Math.min(W, H) * 0.06;

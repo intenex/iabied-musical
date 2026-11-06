@@ -155,7 +155,7 @@ export interface NightUpdate {
    *  the transformer's paint softly and a dark lid lights nothing; the near-black paint of a can stays dark paint */
   lidLight?: number;
   /** 0..1 rolls of cloud a few metres across in the lid, drifting, the lid opaque overhead: for a low lit lid seen from
-   *  under it, which is otherwise one flat tone (sweep 8; 0, the default, is the night as before) */
+   *  under it, which is otherwise one flat tone (sweep 8). Default: up with `cloudLit` (none at 1, full by 1.6) */
   cloudFine?: number;
   lamps?: number;
   wet?: number;
@@ -1274,7 +1274,7 @@ export class Night {
       u.uBeatT.value = ft;
     }
     NU.uBlack.value = black;
-    NU.uCloudFine.value = Math.max(0, Math.min(1, o.cloudFine ?? 0));
+    NU.uCloudFine.value = Math.max(0, Math.min(1, o.cloudFine ?? (lit - 1) / 0.6));
     NU.uRainK.value = o.rain ?? 1;
     NU.uFrameT.value = ft;
     NU.uWet.value = o.wet ?? 1;

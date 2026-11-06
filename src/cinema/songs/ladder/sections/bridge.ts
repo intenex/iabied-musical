@@ -169,6 +169,8 @@ const STILL_FROM = { land: 0.38, port: 0.44 };
  *  CRANE_LAND   the closing crane lands this long after "done" (it whipped up by "top" + 0.6)
  *  The lab's windows: bay A → bay B is now a CUT on "Nobody" (the long lens made the 7 m dolly a whip). */
 const WIDEN_LEAD = 1.0;
+/** NOW HIRING in bay B (sweep 8: its G ran into APPLICANTS ALIVE's plate, and it read NOWHIRING): the box's width and centre, the space between its words */
+const HIRING = { w: 2.34, x: -0.72, space: 1.5 };
 const STILL_CALM = { lead: 0.0, land: 0.05 };
 const CRANE_LAND = 0.4;
 /** the pull back's end, the whole of it (sweep 8: from further out a small lit thing in the middle of a black frame): the
@@ -350,8 +352,8 @@ const section: CinemaSection = {
       bayA.inside.add(f.group);
       managerFlags.push(f);
     }
-    hiring = windowNeon(SHARED.worldLab.hiring[0], { id: 'ladder/bridge/hiring', box: { w: 2.6, h: 0.62 }, gas: 'white', maxLines: 1, power: 0.8, seed: 6 });
-    hiring.sign.group.position.set(-0.55, 0.62, 0.3);
+    hiring = windowNeon(SHARED.worldLab.hiring[0], { id: 'ladder/bridge/hiring', box: { w: HIRING.w, h: 0.62 }, gas: 'white', maxLines: 1, power: 0.8, seed: 6, wordSpace: HIRING.space });
+    hiring.sign.group.position.set(HIRING.x, 0.62, 0.3);
     bayB.inside.add(hiring.sign.group);
     card = await EnamelPlate.create({ id: 'ladder/bridge/hiring-card', style: 'caption', lines: [SHARED.worldLab.hiring[1]], width: 2.6, height: 0.9, seed: 23, wear: 0.25, maxLines: 2, lamp: false });
     card.group.position.set(-0.55, -0.42, 0.3);

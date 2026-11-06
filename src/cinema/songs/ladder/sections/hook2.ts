@@ -353,6 +353,7 @@ const section: CinemaSection = {
       width: ENAMEL.w,
       height: ENAMEL.h,
       seed: 7,
+      maxLines: 4, // (it's on screen for under 2 s: at 2 lines the words were a third of the plate's height)
       env: ctx.cin.envMap,
     });
     enamel.group.position.set(ENAMEL.x, ENAMEL.y, 0.12);
