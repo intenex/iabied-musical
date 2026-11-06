@@ -99,12 +99,15 @@ function cruise(u: number, a: number): number {
 }
 /** S6b: the window is held still from the cut (its glow comes up); a CUT in to the museum label (WIRING DIAGRAM: NONE)
  *  SPEC_CUT s before the first "piece", held; then one slow pull back to the whole specimen from back[0] before "grown"
- *  to back[1] after "nobody" (s). mv-cam-c: it was a push in from before the cut and straight back out, the label held
+ *  to back[1] after "nobody" (s; 9:16 `backP`: its label frame is closer, so the same move runs longer: 34 px a frame at `back`). mv-cam-c: it was a push in from before the cut and straight back out, the label held
  *  0.03 s (peaks 39 px/f 16:9, 49 9:16, starting on the cut) */
 const SPEC_CUT = 0.06;
-const SPEC_MOVES = { back: [0.25, 0.1] };
+const SPEC_MOVES = { back: [0.25, 0.1], backP: [0.25, 0.95] };
 /** S6b: the window's opening frame (m wide, high) */
 const SPEC_WIN = { l: [0.78, 0.66], p: [0.68, 0.58] };
+/** S6b 9:16: the cut in to the museum label: the frame's width (m) and its centre's offset from the card (m), so the plate under
+ *  the window stays off the frame; the lyric's place under the card */
+const SPEC_LAB_P = { w: 0.24, x: 0.01, y: 0.118, lyric: 0.885 };
 /** S4b: the camera's distance from the paper in the tilt (macro), and at the pull-back */
 const CHART_NEAR = 0.36;
 const CHART_FAR_PAD = 1.12;
@@ -571,16 +574,23 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const crown = st.spec.world('crown');
       const fov = P ? 40 : 30;
       const win = frameAt(cin, c.clone().add(V(-0.04, 0.0, 0)), SPEC_WIN[P ? 'p' : 'l'][0], SPEC_WIN[P ? 'p' : 'l'][1], V(-0.14, 0.03, 1), fov, 0.18, AP_MACRO * 2);
-      // (9:16: the frame rides high, so the big INSPECTION WINDOW plate under the window stays off it instead of being cut by its edges)
-      const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, P ? 0.12 : 0.03, 0)), P ? 0.3 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
+      // (9:16: closer, and riding high, so the big INSPECTION WINDOW plate under the window is off the frame's foot, not a cut-off
+      // word under the label for 2 s: SPEC_LAB_P)
+      const lab = P
+        ? frameAt(cin, card.clone().add(V(SPEC_LAB_P.x, SPEC_LAB_P.y, 0)), SPEC_LAB_P.w, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2)
+        : frameAt(cin, card.clone().add(V(0.07, 0.03, 0)), 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
       const tall = frameAt(cin, crown.clone().add(V(0, -0.04, 0)), 0.6, 0.62, V(-0.05, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
-      const all = frameAt(cin, c.clone().add(V(-0.02, -0.02, 0)), 0.66, 0.66, V(-0.08, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
+      // (9:16: the window's own frame, the plate whole above the label; it ended with NDOW sticking out from behind the label)
+      const all = P
+        ? frameAt(cin, c.clone().add(V(-0.03, 0.0, 0)), SPEC_WIN.p[0], SPEC_WIN.p[1], V(-0.08, 0.02, 1), fov, 0.18, AP_MACRO * 1.6)
+        : frameAt(cin, c.clone().add(V(-0.02, -0.02, 0)), 0.66, 0.66, V(-0.08, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
       // the window held still as it lights; a cut in to the label on "piece by piece" (WIRING DIAGRAM: NONE), held; then
       // one slow pull back to the whole specimen as it surges on "grown", held for "nobody can read" (mv-14: a whip in
       // to the label and three moves in the shot; mv-cam-c: an in-and-out bounce). The cut is picked on the frame time
       void tall;
       if (sub.frameT < T.piece1 - SPEC_CUT) return win;
-      return mixV(lab, all, minJerk(seg(t, T.grown - SPEC_MOVES.back[0], T.nobody18 + SPEC_MOVES.back[1])));
+      const B = P ? SPEC_MOVES.backP : SPEC_MOVES.back;
+      return mixV(lab, all, minJerk(seg(t, T.grown - B[0], T.nobody18 + B[1])));
     }
     case 'S6c': {
       const c = room.anchor('cursesAI').lerp(room.anchor('specimen'), 0.5);
@@ -723,7 +733,7 @@ const section: CinemaSection = {
     if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? LAMP_LYRIC.p : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1, clearFirst: true };
     // the hand shots (one line across both): under the plates on the dark desk front
     if (sh === 'S7a' || sh === 'S7b') return { ...ROOM, place: P ? S7_LYRIC_P : S7_LYRIC_L, scale: P ? LYRIC_P : 1, clearFirst: true };
-    return { ...ROOM, place: P ? 0.84 : 'low', scale: P ? LYRIC_P : 1, clearFirst: true };
+    return { ...ROOM, place: P ? (sh === 'S6b' ? SPEC_LAB_P.lyric : 0.84) : 'low', scale: P ? LYRIC_P : 1, clearFirst: true };
   },
 };
 export default section;

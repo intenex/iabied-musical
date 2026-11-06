@@ -82,7 +82,7 @@ export interface LyricLook {
    */
   clearFirst?: boolean;
   /**
-   * `clearFirst` on a panel, when the newer line needs more room: how long the empty panel takes to ease to it (s;
+   * `clearFirst` on a panel: how long the panel takes to ease from the older line's room to the newer one's (s;
    * default SWAP.ease). No. 14's label: 0.2 s of a blank strip on every long line read as a glitch. Opt-in.
    */
   swapEase?: number;
@@ -688,7 +688,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       // before its last word ends (once it has lit), and then the newer one arrives late
       const lastT0 = o.words[o.words.length - 1]?.t0 ?? o.t0;
       const s = room >= sum(low) ? Math.max(from, wn.first - 0.4 - d[0] - d[1]) : Math.max(lastT0 + REPEAT_HOLD, whole, wn.first - sum(low));
-      p = { s, gone: s + d[0], ease: grow ? d[1] : SWAP.ease, arrive: s + d[0] + d[1], shown: s + sum(d) };
+      p = { s, gone: s + d[0], ease: grow ? d[1] : look.swapEase ?? SWAP.ease, arrive: s + d[0] + d[1], shown: s + sum(d) };
       // QA: a page that defines window.__lyricPlans gets each swap's schedule against the two lines' words
       (globalThis as { __lyricPlans?: unknown[] }).__lyricPlans?.push({ line: n.words.map((w) => w.text).join(' '), grow, oEnd: wo.end, lastT0, first: wn.first, ...p });
     }
