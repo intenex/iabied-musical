@@ -129,6 +129,11 @@ export function waitForNetwork(fn: () => void): () => void {
 }
 
 // ---------------------------------------------------------------- hls.js
+const bufferAhead = (v: HTMLMediaElement, t: number) => {
+  for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= t + 0.1 && v.buffered.end(i) > t) return v.buffered.end(i) - t;
+  return 0;
+};
+
 /**
  * The last stream's measured bandwidth (bits/s), so the next film starts at the quality the link already carries
  * instead of testing it again (the Show's hand-offs went soft for a few seconds on every film).
@@ -136,6 +141,15 @@ export function waitForNetwork(fn: () => void): () => void {
 let lastBandwidth = 0;
 /** the picture size (short side, px) hls.js has backed off to after dropped frames: this device, so every film keeps it */
 let fpsCap = 0;
+
+/** how readily it steps up to a better rung: this share of the measured bandwidth must cover the rung's peak */
+const UP_FACTOR = 0.65;
+/** seconds buffered ahead that count as a cushion, and as a deep one */
+const CUSHION_S = 20;
+const CUSHION_DEEP_S = 45;
+/** at most this often, a buffered stretch is swapped for a better rung (ms); what's within this many seconds stays */
+const CATCH_UP_GAP_MS = 45000;
+const CATCH_UP_KEEP_S = 8;
 
 const shortSide = (l: { width: number; height: number }) => Math.min(l.width || l.height, l.height || l.width);
 
@@ -152,11 +166,9 @@ function hlsConfig(o: { autoStartLoad?: boolean; startPosition?: number; budget?
     maxMaxBufferLength: 600,
     maxBufferSize: b.bytes,
     backBufferLength: b.behind,
-    // conservative about stepping up (each step's picture stays long; a step down is a visible loss), steady estimate
+    // conservative about stepping up (a large buffer holds whatever it's given; a step down is a visible loss)
     abrBandWidthFactor: 0.9,
-    abrBandWidthUpFactor: 0.65,
-    abrEwmaFastVoD: 4,
-    abrEwmaSlowVoD: 15,
+    abrBandWidthUpFactor: UP_FACTOR,
     abrMaxWithRealBitrate: true,
     // start at the quality the last film measured (no 480p test fragment)
     abrEwmaDefaultEstimate: guess,
@@ -229,9 +241,30 @@ export function startHls(Hls: HlsCtor, v: HTMLVideoElement, src: string, o: { au
     cancelWait?.();
     clearTimeout(timer);
   });
-  h.on(Hls.Events.FRAG_BUFFERED, () => {
+  let nextCatchUp = 0;
+  /** what's in the buffer: each fragment's place and rung */
+  let parts: { start: number; end: number; level: number }[] = [];
+  h.on(Hls.Events.FRAG_BUFFERED, (_e, { frag }) => {
     // a decoder that's working again earns its retries back
     mediaFails = 0;
+    const t = v.currentTime;
+    const ahead = bufferAhead(v, t);
+    // a deep cushion earns a bolder step up: a rung the link only just carries drains it slowly, and the estimate steps back down long before it runs out
+    h.config.abrBandWidthUpFactor = ahead > CUSHION_DEEP_S ? 0.85 : ahead > CUSHION_S ? 0.75 : UP_FACTOR;
+    if (frag.type !== 'main') return;
+    parts = parts.filter((p) => p.end > t && Math.abs(p.start - frag.start) > 1);
+    parts.push({ start: frag.start, end: frag.end, level: frag.level });
+    // The catch of a large buffer: a better rung the link can now carry would reach the screen only after everything
+    // already buffered at the old one has played, up to two minutes later. So when the link comfortably carries it,
+    // swap the buffered stretch ahead for the better picture (hls.js keeps what's about to play, so nothing stalls)
+    const load = h.levels[h.loadLevel];
+    const now = performance.now();
+    if (!load || !h.autoLevelEnabled || v.paused || now < nextCatchUp || h.bandwidthEstimate * UP_FACTOR <= load.maxBitrate) return;
+    const lower = parts.reduce((a, p) => a + (p.start > t + CATCH_UP_KEEP_S && p.level < h.loadLevel ? p.end - p.start : 0), 0);
+    if (lower < CUSHION_S) return;
+    nextCatchUp = now + CATCH_UP_GAP_MS;
+    note('catch up:', lower, 's buffered below rung', h.loadLevel);
+    h.nextLevel = -1;
   });
   h.loadSource(src);
   h.attachMedia(v);
@@ -262,10 +295,6 @@ function raiseLoad() {
 }
 
 // ---------------------------------------------------------------- the watchdog
-const bufferAhead = (v: HTMLMediaElement, t: number) => {
-  for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= t + 0.1 && v.buffered.end(i) > t) return v.buffered.end(i) - t;
-  return 0;
-};
 const nextBuffered = (v: HTMLMediaElement, t: number) => {
   for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) > t) return v.buffered.start(i);
   return null;

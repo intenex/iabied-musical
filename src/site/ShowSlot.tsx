@@ -213,7 +213,7 @@ function useTicker(fn: () => void, deps: unknown[]) {
 
 // ---------------------------------------------------------------- film
 /** how long a film on stage may take to show anything before the Show moves on (a host blocked or down) */
-const FILM_START_LIMIT_MS = 40000;
+const FILM_START_LIMIT_MS = 60000;
 
 function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song: string; lang: string; clean: Film | null } }) {
   const film = useRef<PlayerHandle>(null);
@@ -231,6 +231,8 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
   });
   const st = useRef<SlotState>({ t: 0, duration: 0, playing: false, sections: [], ready: false, kind: 'film', blocked: false });
   const kick = useKick(p.active && p.intent, h, st);
+  /** on stage and nothing to show yet (a slow link's first fragment): a quiet spinner, so the black never looks broken */
+  const [starting, setStarting] = useState(false);
   // the scene's subtitles in the site's language (English reads along from the timing itself)
   const subs = useSubs(p.timing);
   useProxyHandle(p.k, p.setHandle, h);
@@ -247,6 +249,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
     let checking = false;
     const iv = setInterval(() => {
       const failed = !!wrap.current?.querySelector('[data-film-failed]');
+      setStarting(p.active && !failed && !st.current.ready);
       if (failed) {
         cb.current.onFail(p.k, 'film unavailable', st.current.t);
         clearInterval(iv);
@@ -262,7 +265,10 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
         });
       }
     }, 1000);
-    return () => clearInterval(iv);
+    return () => {
+      clearInterval(iv);
+      setStarting(false);
+    };
   }, [p.active]);
 
   // state straight from the <video> (FilmPlayer's own reports stop with the frames in a background tab)
@@ -290,6 +296,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
   return (
     <div ref={wrap} className="slot-film">
       <FilmPlayer ref={film} film={p.film} lyrics={p.lyrics} autoPlay={false} pool={p.pool} onState={(s) => (sections.current = s.sections)} onEnded={() => cb.current.onEnded(p.k)} />
+      {starting && <span className="film-buffering" aria-hidden="true" />}
       {p.timing && p.cc && <FilmSubtitles wrap={wrap} timing={p.timing} lift={p.lift} subs={subs} />}
     </div>
   );

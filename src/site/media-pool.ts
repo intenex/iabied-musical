@@ -45,6 +45,7 @@ export class MediaPool {
       v.load();
     }
     v.removeAttribute('poster');
+    delete v.dataset.stream;
     v.remove();
     if (!this.idle.includes(v)) this.idle.push(v);
   }
