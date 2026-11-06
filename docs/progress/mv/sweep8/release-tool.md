@@ -24,6 +24,20 @@ See "State" at the end.
 
 `render/render.ts` gained `--warm`, `--warm-from` and `--warm-step` (see "Determinism"). `render/hls.sh` takes `-` to skip an aspect and encodes the two aspects in parallel.
 
+## The rolling release (`tools/mvqa/rolling.sh`)
+
+A detached daemon: it takes jobs from `out/queue/rolling.txt` as they arrive and needs nobody watching.
+```
+bash tools/mvqa/rolling.sh start
+echo "05 <sha> en ja zh-Hans" >> out/queue/rolling.txt
+bash tools/mvqa/rolling.sh status
+```
+- A job line is `<NN> <sha> [en] [ja] [zh-Hans]` (no language = en). Each language is its own job. Jobs start in order, up to `LANES` at once (default 2), and a film-language waits for an earlier job of the same film-language.
+- A job renders both aspects in full. If `out/queue/ranges/<NN>-<sha8>.txt` exists and the newest master is from an older commit, it patches instead.
+- Each job runs `patchrelease.sh`: render or patch, checks, packaging (encoders niced), then, holding one deploy lock across all jobs, archive, deploy, 200s, catalog or `film-revs.json` from a clean worktree (`out/wt-rolling-commit`), push with retries, site deploy, live check.
+- Lines in `out/queue/rolling.log`, tagged `[NN lang]`, start `ok`, `note`, `CHECK`, `FAIL` or `done`. A job that fails its passes (`PASSES`, default 3; a stalled pass is killed after `STALE_MIN`, default 90) logs `FAIL` and the queue moves on. To retry one: `rm out/queue/rolling.state/<line>-<lang>.failed`.
+- Restarts: every step is resumable. After a crash or reboot, `start` picks every job up where it was. It doesn't start itself after a reboot: that would need a login item, which is the user's to add.
+
 ## How to use them
 
 One film, one aspect:
