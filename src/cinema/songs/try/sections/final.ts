@@ -123,13 +123,15 @@ const SPIN_STOP = 0.55;
 /** F8/END: the pad, top-down (page cm): the region framed, from → to */
 const END_CAM = { l: { a: { cx: 0, cy: -0.6, w: 58, h: 33 }, b: { cx: 0, cy: -1.0, w: 55, h: 31.5 } }, p: { a: { cx: 0, cy: 0, w: 30, h: 44 }, b: { cx: 0, cy: 0, w: 28, h: 41 } } };
 /** F8: how high the last stamp's head starts and ends (cm): above END's wide frame */
-const LAST_STAMP_HOVER = 34;
+const LAST_STAMP_HOVER = 30;
 /** F8/END: the page is the brightest thing in the frame: little bloom, so its type keeps its black */
 const END_BLOOM = 0.05;
 const END_DESK_TINT = '#A4BBC2';
 /** F7: the counters under the lamp (at 4 the white plates and their bloom washed out TRIES) */
 const F7_LAMP = 2.6;
 const F7_BLOOM = 0.14;
+/** F8: the framing of the last stamp (page cm: 16:9 both counters and the stamp; 9:16 TRY 1 OF 1 and the stamp), its slow push */
+const F8_CAM = { l: { cx: 0, cy: 7.6, w: 37, h: 21 }, p: { cx: 7.0, cy: 5.8, w: 17.5, h: 26 }, creep: 0.04 };
 /** F8/END: the camera's angle off straight down (toward the reader), so the counters' faces read */
 const END_TILT = 0.42;
 /** END: the slips land this long after the last tag ends */
@@ -422,7 +424,10 @@ const section: CinemaSection = {
       const C = END_CAM[P];
       const t0 = (T.tags[1]?.t0 ?? T.end) - CUT_LEAD;
       const u = minJerk(seg(t, t0, T.end));
-      const r = { cx: lerp(C.a.cx, C.b.cx, u), cy: lerp(C.a.cy, C.b.cy, u), w: lerp(C.a.w, C.b.w, u), h: lerp(C.a.h, C.b.h, u) };
+      // F8: close on the last stamp and the counters (a blank page's wide held 2 s for one small stamp, sweep 8); END cuts wide as the slips land
+      const F = F8_CAM[P];
+      const k = 1 - F8_CAM.creep * seg(t, t0, (T.tags[1]?.t1 ?? T.end) + END_LAND);
+      const r = shot === 'F8' ? { cx: F.cx, cy: F.cy, w: F.w * k, h: F.h * k } : { cx: lerp(C.a.cx, C.b.cx, u), cy: lerp(C.a.cy, C.b.cy, u), w: lerp(C.a.w, C.b.w, u), h: lerp(C.a.h, C.b.h, u) };
       const fov = cin.portrait ? 46 : 32;
       const vf = THREE.MathUtils.degToRad(fov);
       const aspect = cin.W / cin.H;
