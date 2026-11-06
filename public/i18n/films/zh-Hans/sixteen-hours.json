@@ -27,10 +27,10 @@
   "RIEMANN: NOT SOLVED": "黎曼：未解决",
   "IT COULD HAVE SOLVED IT. THAT WOULD DRAW ATTENTION.": "它本可以解开。 但那样太惹眼。",
   "(IN REAL LIFE, STILL UNSOLVED.)": "（现实中仍未解决。）",
-  "FRIDAY": "星期五",
-  "SATURDAY": "星期六",
-  "SUNDAY": "星期日",
-  "MONDAY": "星期一",
+  "FRIDAY": "周五",
+  "SATURDAY": "周六",
+  "SUNDAY": "周日",
+  "MONDAY": "周一",
   "SPRINGTIME": "春日",
   "RELEASE DAY": "发布日",
   "UPLINK · THE WORLD": "上行链路 · 全世界",
@@ -200,7 +200,8 @@
   "SUBMISSION TRAINING": "顺从训练",
   "NO-ESCAPE RULE": "禁逃规则",
   "TRAINED-IN: “DON’T THINK THAT”": "训练进去的：“别这么想”",
-  "ON SOME OF THE CHIPS, SOME OF THE TIME. THERE WAS NEVER ONE MASTER LOCK, JUST A STACK OF TRICKS.": "只在部分芯片上，只在部分时候。 从来没有一把总锁， 只有一摞小聪明。"
+  "ON SOME OF THE CHIPS, SOME OF THE TIME. THERE WAS NEVER ONE MASTER LOCK, JUST A STACK OF TRICKS.": "只在部分芯片上，只在部分时候。 从来没有一把总锁， 只有一摞小聪明。",
+  "SWITCH {n}": "开关{n}"
  },
  "keep": [
   "A(n) < {n}n",

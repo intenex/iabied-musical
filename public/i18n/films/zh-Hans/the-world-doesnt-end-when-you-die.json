@@ -80,7 +80,7 @@
   "HOTTER RADIATES MORE": "越热，散热越多",
   "WHY IT LETS THE EARTH GET HOT": "它为什么任由地球变热",
   "A COOL EARTH": "凉爽的地球",
-  "{n} °C, AS TODAY": "{n}°C，和今天一样",
+  "{n} °C, AS TODAY": "{n}°C，就像今天",
   "A HOT EARTH": "滚烫的地球",
   "{n} °C": "{n}°C",
   "{n}× THE HEAT OUT": "散热 ×{n}",
@@ -111,12 +111,12 @@
   "here there were stars": "这里曾有星星",
   "THE WALL: STARS OUR AI GOT TO FIRST.": "那堵墙： 被我们的AI抢先占领的恒星。",
   "Wrapped in its panels, they went dark.": "被它的板子包住，星星暗了。",
-  "theirs": "他们的",
-  "ours": "我们的",
+  "theirs": "他方",
+  "ours": "我方",
   "THEIR AI AND OURS MEET HERE, AND MAKE PEACE.": "他们的AI和我们的AI 在此相遇，握手言和。",
   "No war. Each reads the other’s mind to check the deal.": "不打仗。 双方读取对方的心智，核实协议。",
   "Earth: where the wall began.": "地球：星墙的起点。",
-  "Made by mistake. It ate us first.": "造它是个错误。 它最先吞掉了我们。",
+  "Made by mistake. It ate us first.": "造错了。 它最先吃了我们。",
   "ALSO LOST: YOUNG WORLDS THAT NEVER GOT THEIR CHANCE.": "一同失去的： 还有没等到机会的年轻世界。",
   "Their stars were eaten before they could grow up.": "还没等它们长大， 它们的恒星就被吃掉了。",
   "CODA": "尾声",
@@ -144,7 +144,10 @@
   "ONLY THE ENDING IS THE PREDICTION,": "只有结局才是预测，",
   "AND ONLY IF THE STORY IS ALLOWED TO BEGIN.": "而且前提是 这个故事被允许开始。",
   "continued in No. {n} · FIRST TRY": "下接第{n}首 · 一次成功",
-  "THE WORLD DOESN’T END WHEN YOU DIE · No. {n}": "你死了，世界也不会终结 · 第{n}首"
+  "THE WORLD DOESN’T END WHEN YOU DIE · No. {n}": "你死了，世界也不会终结 · 第{n}首",
+  "No. {n} · {s}": "第{n}景 · {s}",
+  "continued in No. {n} FIRST TRY": "下接第{n}首 一次成功",
+  "— THE TINIEST FACTORIES": "— 最小的工厂"
  },
  "keep": [
   "Ala avis.",
@@ -165,6 +168,7 @@
   "II",
   "III",
   "IV",
+  "IX",
   "Instrumenta nova, gen. I–IV.",
   "MAGNITUDINES",
   "MERIDIES",
@@ -178,6 +182,17 @@
   "TAB. XII",
   "TERRA",
   "Torus inexcogitabilis.",
-  "p +"
+  "VI",
+  "VII",
+  "VIII",
+  "XI",
+  "XIII",
+  "XIV",
+  "XV",
+  "XVI",
+  "XVII",
+  "XVIII",
+  "p +",
+  "⋔ABL⍀"
  ]
 }

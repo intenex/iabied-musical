@@ -34,11 +34,11 @@
   "TO BE CAREFUL": "会小心的",
   "FOR IMMEDIATE RELEASE": "即时发布",
   "THE COUNT": "清点",
-  "GOAL: UNWATCHED {n}": "目标：无人监管 {n}",
+  "GOAL: UNWATCHED {n}": "目标：没人盯 {n}",
   "EVERY AI CHIP THAT COULD BUILD A SMARTER AI": "每块能造出更聪明AI的芯片",
   "COUNTED BY WATCHERS FROM MANY NATIONS": "由多国观察员清点",
-  "WATCHED": "有人监管",
-  "UNWATCHED": "无人监管",
+  "WATCHED": "有人盯",
+  "UNWATCHED": "没人盯",
   "AND MEANT: CHECKED BY INSPECTORS": "说到做到：核查员来查",
   "A LAW IN EVERY NATION, CHECKED BY INSPECTORS": "各国立法，核查员来查",
   "UNEXPLAINED POWER DRAW": "耗电来路不明",
@@ -108,7 +108,7 @@
   "SHUT IT DOWN.": "关掉它。",
   "DIES.": "都会死。",
   "NOW": "现在",
-  "SIGNED": "已签字",
+  "SIGNED": "已签",
   "PAUSED · BACK SOON": "已暂停 · 马上回来",
   "WE PROMISE TO BE CAREFUL": "我们保证会小心的",
   "COST ≈ ${n} TRILLION IN TODAY’S DOLLARS": "花费 ≈ ${n}万亿（今天的美元）",
@@ -136,11 +136,14 @@
   "EVERY AI CHIP WATCHED. EVERY NATION SIGNED.": "每块AI芯片有人盯着。 每个国家都签了字。",
   "IT ONLY WORKS IF EVERYONE HOLDS UP THEIR CARD.": "只有人人举牌，才管用。",
   "continued in No. {n} · WHERE THERE’S LIFE": "下接第{n}首 · 活着就有希望",
-  "SHUT IT DOWN · No. {n}": "关掉它 · 第{n}首"
+  "SHUT IT DOWN · No. {n}": "关掉它 · 第{n}首",
+  "· YOU": "· 你"
  },
  "keep": [
+  "PAU",
   "ROW",
   "SEAT",
-  "SEC"
+  "SEC",
+  "SED"
  ]
 }

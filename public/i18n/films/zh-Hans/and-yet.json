@@ -160,7 +160,7 @@
   "PACK WITH MUD": "用泥封实",
   "INSTRUCTIONS:": "说明书：",
   "BUILT IN": "自带",
-  "how is it done?": "这是怎么做的？",
+  "how is it done?": "怎么做的？",
   "WATER": "水",
   "STICKS": "树枝",
   "MUD": "泥",
@@ -200,7 +200,10 @@
   "HIVES": "蜂巢",
   "ONE MAZE": "一座迷宫",
   "PREDICT + STEER": "预测 + 掌舵",
-  "ACROSS MORE OF THE WORLD THAN ANY OTHER ANIMAL": "能走的天地 比任何动物都广"
+  "ACROSS MORE OF THE WORLD THAN ANY OTHER ANIMAL": "能走的天地 比任何动物都广",
+  "yellow, soon": "要变黄了"
  },
- "keep": []
+ "keep": [
+  "He"
+ ]
 }

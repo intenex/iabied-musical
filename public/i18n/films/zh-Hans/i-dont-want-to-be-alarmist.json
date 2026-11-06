@@ -65,7 +65,7 @@
   "ON AIR": "直播中",
   "At least {n}%.": "至少{n}%。",
   "a Nobel Prize winner, telling governments the chance that AI kills us all": "一位诺贝尔奖得主对各国政府说的： AI杀光我们的概率",
-  "ASKED IN A RECORDED Q&A": "在一场有录像的问答中被问到",
+  "ASKED IN A RECORDED Q&A": "录像问答中被问到",
   "“MORE THAN {n}%.”": "“超过{n}%。”",
   "To his credit": "说句公道话",
   "He left his job to warn us. Even he rounds down.": "他辞了职来警告我们。 连他都往下抹零。",
@@ -95,7 +95,7 @@
   "VOL. LXXI · No. {n}": "第71卷 · 第{n}号",
   "TWO CENTS": "两美分",
   "EXPERTS URGE CALM": "专家呼吁冷静",
-  "BAND PLAYS ON": "乐队继续演奏",
+  "BAND PLAYS ON": "乐队照奏",
   "CITY HALL: NO CAUSE FOR ALARM": "市政厅：无须惊慌",
   "SMOKE REPORTED; SMOKE DENIED": "有人报告冒烟；官方否认冒烟",
   "LOCAL MAN STAYS POSITIVE": "本地男子保持乐观",
@@ -189,12 +189,14 @@
   "IT’S NOT ALARMIST TO SAY SO.": "这么说，不算危言耸听。",
   "continued in No. {n} · LADDER IN THE DARK": "下接第{n}首 · 黑暗中的梯子",
   "I DON’T WANT TO BE ALARMIST · No. {n}": "我可不想危言耸听 · 第{n}首",
-  "TITANIC": "泰坦尼克号",
+  "TITANIC": "泰坦尼克",
   "LIVERPOOL": "利物浦",
   "“We’re safer here!”": "“待这儿更安全！”",
-  "RE-ADMIT ONE": "凭此票返船一人",
+  "RE-ADMIT ONE": "凭票返船",
   "to the unsinkable ship": "登永不沉没之船",
-  "TOMORROW MORNING": "明天早上"
+  "TOMORROW MORNING": "明天早上",
+  "“At least {n}%.”": "“至少{n}%。”",
+  "SEALED · TEST": "封存 · 测试"
  },
  "keep": []
 }

@@ -3,7 +3,7 @@
  "song": "point-a-stick",
  "strings": {
   "TIC-TAC-TOE": "井字棋",
-  "CHESS": "国际象棋",
+  "CHESS": "下棋",
   "HIDDEN PIECES": "藏起的棋子",
   "UNKNOWN RULES": "不知道的规则",
   "TODAY": "今天",
@@ -13,7 +13,7 @@
   "CALL": "电话",
   "ORDER": "命令",
   "LAUNCH": "发射",
-  "AN AI CHATBOT": "一个AI聊天机器人",
+  "AN AI CHATBOT": "AI聊天机器人",
   "BOT": "机器人",
   "I'd like money to rent my own computer.": "我想要点钱， 租一台自己的电脑。",
   "{n} FOLLOWERS": "{n} 粉丝",
@@ -89,7 +89,7 @@
   "RULES: UNKNOWN": "规则：不知道",
   "they were always there. you just never learned them": "规则一直都在。 你只是没学过",
   "THE BEACH": "沙滩",
-  "one lit square": "一个亮着的格子"
+  "one lit square": "亮着的一格"
  },
  "keep": [
   "@Truth_Terminal"

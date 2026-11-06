@@ -163,7 +163,7 @@
   "CONFIDENTIAL · WHEN: TBD": "机密 · 何时：待定",
   "SUPER-": "超级",
   "INTELLIGENCE": "智能",
-  "ETA: ??": "预计到达：？？",
+  "ETA: ??": "到达：？？",
   "all the same place?": "都是同一个地方？",
   "NO. {n} · EASY CALL": "第{n}首 · 答案很简单",
   "EASY CALL": "答案很简单",
@@ -224,7 +224,7 @@
   "JACKPOT": "头奖",
   "★ MEGA DRAW ★": "★ 超级大奖 ★",
   "DRAW #{n} · {n} PLAY · ${n}": "第{n}期 · {n}注 · ${n}",
-  "PB": "蓝球",
+  "PB": "蓝",
   "PLAYER: YOU": "彩民：你",
   "ODDS OF WINNING JACKPOT:": "中头奖的概率：",
   "{n} IN {n}": "{2}分之{1}",
@@ -260,7 +260,7 @@
   "first powered flight · {n} am · {n} mph wind": "首次动力飞行 · 上午{n} · 风速{n}英里/时",
   "ACTUAL: {n} YEARS · {n} SECONDS · {n} FEET": "实际：{n}年 · {n}秒 · {n}英尺",
   "AI CAPABILITY JUMPS · NOT ONE CALLED ON TIME": "AI能力跃升 · 没一次猜准时间",
-  "IMAGES": "看懂图片",
+  "IMAGES": "识图",
   "GO": "围棋",
   "CHATGPT": "ChatGPT",
   "REASONING": "会推理",
@@ -275,7 +275,7 @@
   "ASKED AGAIN": "又问了一次",
   "SOON": "很快",
   "LATER": "更晚",
-  "NEVER": "永远不会",
+  "NEVER": "绝不",
   "SOONER": "更早",
   "FORECAST": "预测",
   "actual": "实际",
@@ -294,7 +294,7 @@
   "GRAPHITE PILE · SECTION A–A": "石墨反应堆 · A–A剖面",
   "CREWED MOON ROCKET": "载人登月火箭",
   "THREE STAGES · {n} FT · {n}": "三级火箭 · {n}英尺 · {n}年",
-  "LM · SM": "登月舱 · 服务舱",
+  "LM · SM": "登月·服务舱",
   "{n} FT": "{n}英尺",
   "EARTH": "地球",
   "MOON": "月球",
@@ -305,7 +305,11 @@
   "EXISTENCE PROOF": "活生生的证明",
   "{n} KG · thinking matter is possible": "{n}公斤 · 物质也能思考",
   "RACKS ONLINE": "已上线机架",
-  "SOMEBODY BUILDS IT": "总有人会造出来"
+  "SOMEBODY BUILDS IT": "总有人会造出来",
+  "ONCE UPON A TIME · PAGE {s}": "很久以前 · 第{s}页",
+  "NEXT PAGE IN {n} YEARS": "下一页：{n}年后",
+  "SCALING ?": "堆算力 ?",
+  "NEW ARCHITECTURE ?": "新架构 ?"
  },
  "keep": [
   "A",
@@ -321,6 +325,7 @@
   "S-II",
   "S-IVB",
   "U-{n}",
-  "n"
+  "n",
+  "nce"
  ]
 }

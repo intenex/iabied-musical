@@ -206,8 +206,8 @@
   "SUBJECT": "图名",
   "A SMARTER ONE": "更聪明的",
   "A SMARTER ONE STILL": "还要更聪明的",
-  "SCALE: N.T.S.": "比例：不按比例",
-  "SHEET {n} OF ?": "第{n}张，共？张",
+  "SCALE: N.T.S.": "示意图",
+  "SHEET {n} OF ?": "{n}/？张",
   "IT DRAWS THE NEXT ONE": "下一个，它自己画",
   "FOR SCALE": "比例参照",
   "SMARTER": "更聪明",
@@ -218,7 +218,12 @@
   "SPECIMEN: AI": "标本：AI",
   "WIRING DIAGRAM: NONE": "接线图：无",
   "UNDERSTOOD": "看懂的",
-  "AI · MAIN POWER": "AI · 总电源"
+  "AI · MAIN POWER": "AI · 总电源",
+  "AI:": "AI：",
+  "NOTES:": "备注：",
+  "AND SO ON →": "依此类推 →",
+  "✓ BRAKES EVEN HARDER": "✓ 刹得更狠",
+  "✓ APPROVED ON PAPER": "✓ 纸面通过"
  },
  "keep": []
 }

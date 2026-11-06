@@ -245,7 +245,20 @@
   "LEAD CAN TURN TO GOLD. THE ALCHEMISTS WERE NEVER CLOSE.": "铅能变成金。 炼金术士却从来没接近过。",
   "NEITHER ARE THE AI MAKERS.": "造AI的人也一样。",
   "continued in No. {n} · I DON’T WANT TO BE ALARMIST": "下接第{n}首 · 我可不想危言耸听",
-  "LEAD INTO GOLD · No. {n}": "点铅成金 · 第{n}首"
+  "LEAD INTO GOLD · No. {n}": "点铅成金 · 第{n}首",
+  "{n} The Church": "{n} 教堂",
+  "{n} The Gate": "{n} 城门",
+  "{n} The Market": "{n} 集市",
+  "{n} The Brothers Worke-shop": "{n} 哥哥的作坊",
+  "{n} The Washing-womans Yard": "{n} 洗衣妇的院子",
+  "IV.": "四、",
+  "The first Chapter.": "第一章。",
+  "DETAIL OF A": "局部：",
+  "DETAIL OF A {s}": "{s}局部图",
+  "OF THE TRIALS": "论试验",
+  "THE TWO DIALS": "两个表盘"
  },
- "keep": []
+ "keep": [
+  "Gg"
+ ]
 }
