@@ -15,8 +15,8 @@ import { rng, roughen, canvas, texOf } from './br-art.ts';
  * (PRINT RUN: 1 OF 1), and a typed slip taped on: THE BOOK USUALLY AVOIDS SHOUTING. HERE IT SHOUTS.
  * Big, clean, certain; never a tantrum.
  *
- *   drawPoster(W, H, layout, o)   the poster as a canvas: 'land' (16:9) or 'port' (9:16, and the A4 copy the
- *                                 copier scans); o.words = how many words are printed (6 = all), o.note
+ *   drawPoster(W, H, layout, o)   the poster as a canvas: 'land' (16:9), 'port' (9:16) or 'a4' (the copy the copier
+ *                                 scans); o.words = how many words are printed (6 = all), o.note
  *   const P = await Poster.create(cin)       both aspects built; the words as separate knock-out planes
  *   P.pose(cin, t, words[], noteT)           the word planes slam on their onsets (song seconds)
  *   P.group                                  the sheet faces +z, centred at the origin, filling the frame from

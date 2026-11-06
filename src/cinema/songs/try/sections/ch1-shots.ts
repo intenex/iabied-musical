@@ -82,7 +82,7 @@ const S4_CREEP = 0.06;
 /** S5: the cut to the counters after the last stamp: when (s after it: the stamp has lifted and its NOBODY has read), where the camera aims (world: between the zine
  *  and the counters) and from where (low in front, the counters' windows toward us, the zine behind), its slow creep
  *  (share of the distance, over creepDur s) */
-const S5_REVEAL = { at: 1.05, least: 0.7, creep: 0.05, creepDur: 2.5, fov: { l: 32, p: 46 }, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
+const S5_REVEAL = { at: 1.05, least: 0.5, creep: 0.05, creepDur: 2.5, fov: { l: 32, p: 46 }, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
 /** S2: where the echo copy comes to rest (sheet u, v from the first sheet's middle, its turn): beside the sheet on the
  *  desk in 16:9; 9:16's frame holds no more than the one sheet's width, so there it lies below the page, over the blank
  *  band, running off the frame (sweep 8: it landed over the page's right half, ONE SHOT. NO REDOS. cut by the frame) */
