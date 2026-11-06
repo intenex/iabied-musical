@@ -460,8 +460,9 @@ export function padLocal(d: number, frames: THREE.Matrix4[], along = 0.62, out =
  * swing, a bend shared by the two far joints; its roll turns the pad toward the target as it swings. Levenberg-Marquardt
  * from the pose's own thumb; a pure function of the target. Writes P.thumb; returns the residual (m).
  */
-export function solveThumbTo(P: HandPose, target: THREE.Vector3, roll: [number, number, number] = [-0.6, -0.5, -0.35]) {
+export function solveThumbTo(P: HandPose, target: THREE.Vector3, roll: [number, number, number] = [-0.6, -0.5, -0.35], probe?: [number, number]) {
   const pad = new THREE.Vector3();
+  const padAt = (fr: THREE.Matrix4[]) => (probe ? pad.set(probe[0], probe[1], 0).applyMatrix4(fr[boneOf(4, 2)]) : padLocal(4, fr, 0.62, pad));
   const apply = (q: number[]) => {
     P.thumb.flex0 = q[0];
     P.thumb.swing = q[1];
@@ -470,7 +471,7 @@ export function solveThumbTo(P: HandPose, target: THREE.Vector3, roll: [number, 
   };
   const res = (q: number[]) => {
     apply(q);
-    padLocal(4, boneFrames(P), 0.62, pad);
+    padAt(boneFrames(P));
     return [(pad.x - target.x) * 1000, (pad.y - target.y) * 1000, (pad.z - target.z) * 1000, 0.25 * (q[0] - q0[0]), 0.25 * (q[1] - q0[1]), 0.25 * (q[2] - q0[2])];
   };
   const q0 = [P.thumb.flex0, P.thumb.swing, P.thumb.flex[0]];
@@ -508,7 +509,7 @@ export function solveThumbTo(P: HandPose, target: THREE.Vector3, roll: [number, 
     }
   }
   apply(q);
-  padLocal(4, boneFrames(P), 0.62, pad);
+  padAt(boneFrames(P));
   return pad.distanceTo(target);
 }
 
@@ -604,15 +605,14 @@ export const HAND_LOOKS = {
       { digit: 0, at: 0.5, w: 0.0032, h: 0.0011, signet: true },
       { digit: 2, at: 0.5, w: 0.0028, h: 0.001 },
       { digit: 3, at: 0.52, w: 0.0024, h: 0.0009 },
-      { digit: 4, bone: 1, at: 0.5, w: 0.0026, h: 0.001 },
     ],
   },
 } satisfies Record<string, HandLook>;
 
-let geoCache: Promise<THREE.BufferGeometry> | null = null;
+let geoCache: THREE.BufferGeometry | null = null;
 /** the shared bind mesh (about a second, once per page) */
 function bindGeometry(cell: number) {
-  geoCache ??= (async () => {
+  geoCache ??= (() => {
     const P = BIND_POSE();
     const field = realField(P);
     const g = buildHandGeometry(P, field, { cell });
@@ -675,9 +675,13 @@ export class RealHand {
   }
 
   static async create(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number } = {}) {
+    return RealHand.make(o);
+  }
+
+  /** the same, synchronously (the first call meshes: about a second) */
+  static make(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number } = {}) {
     const look = typeof o.look === 'string' ? HAND_LOOKS[o.look] : (o.look ?? HAND_LOOKS.operator);
-    const geo = await bindGeometry(o.cell ?? 0.00075);
-    return new RealHand(geo, look, o.env);
+    return new RealHand(bindGeometry(o.cell ?? 0.00075), look, o.env);
   }
 
   private addRing(r: NonNullable<HandLook['rings']>[number]) {
@@ -763,7 +767,7 @@ export class RealHand {
   }
 }
 
-export { clonePose };
+export { clonePose, ANATOMY };
 export type { HandPose, V3 };
 
 // ---------------------------------------------------------------- the sleeves

@@ -226,6 +226,7 @@ export function buildIntroPath(S: IntroStage, T: Words) {
     const out = from.slice();
     const slot = [0, 5, 10, 15, 20, 25];
     for (let d = 0; d < 5; d++) for (let i = slot[d]; i < slot[d + 1]; i++) out[i] = from[i] + (to[i] - from[i]) * k[d];
+    out[28] = from[28] + (to[28] - from[28]) * k[4];
     return out;
   };
   const poseRaw = (t: number) => {

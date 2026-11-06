@@ -6,7 +6,8 @@ import { NOISE } from '../glsl/common.glsl.ts';
 import { initOrb } from './mn-orb.ts';
 import { loadUIFonts, UI } from './mn-ui.ts';
 import { MnHand } from './mn-hand.ts';
-import { easeIO } from '../kit/motion.ts';
+import { easeIO, minJerk } from '../kit/motion.ts';
+import { bellN } from '../kit/hand-motion.ts';
 
 /** re-exported for convenience: the UI kit's sizes (390 × 844 points) */
 export { UI } from './mn-ui.ts';
@@ -107,7 +108,7 @@ const SMUDGE = { ridgeFreq: 2000, ridgeDepth: 0.45, scatter: 0.4 };
 /** the thumb's taps (MnPhone.tapAt): the travel's ease (leave = power out of the start, land = into the end: quick
  *  departure, long soft arrival), how far the path bows (share of the distance), the hover and the extra rise
  *  mid-way (mm), the drop into the glass (s, accelerating), the lift-off (s) and the way back to the rest (s) */
-const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 5, rise: 3, drop: 0.14, liftOff: 0.16, back: 0.6 };
+const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 4, rise: 2.5, drop: 0.2, liftOff: 0.2, back: 0.7, smooth: 0.04 };
 
 /** the bed's sheet (sweep 7; it read as a flat CG plane under F1's spill): where the phone rests the sheet is pressed
  *  flat and lifted to meet its underside (`rest`: the flat zone's height, world units; the phone's underside is at
@@ -1052,6 +1053,16 @@ export class MnPhone {
    * Constants: THUMB_MOVE.
    */
   tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number }[], rest: { x: number; y: number; lift?: number } = { x: 430, y: 490, lift: -2 }, o: { back?: number } = {}): ThumbState {
+    // a muscle can't change its force within a frame: the path through a low-pass (kit/hand-motion.ts), so no frame's speed
+    // jumps at a boundary between the stretches below
+    const v = bellN(t, (s) => {
+      const r = this.tapRaw(s, taps, rest, o);
+      return [r.x, r.y, r.lift];
+    }, THUMB_MOVE.smooth, 7);
+    return { x: v[0], y: v[1], lift: v[2] };
+  }
+
+  private tapRaw(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number }[], rest: { x: number; y: number; lift?: number }, o: { back?: number }): ThumbState {
     const M = { ...THUMB_MOVE, back: o.back ?? THUMB_MOVE.back };
     const restLift = rest.lift ?? -2;
     if (!taps.length) return { x: rest.x, y: rest.y, lift: restLift };
@@ -1084,8 +1095,9 @@ export class MnPhone {
         // the lift: off the glass (or off the rest) up into the hover, higher mid-way; then the drop into the glass
         const up = easeIO((t - tStart) / M.liftOff, 1.2, 2.2);
         const hover = prev.lift + (M.hover - prev.lift) * up + M.rise * Math.sin(Math.PI * Math.min(1, u));
+        // the drop: speed a bell, slowing softly into the glass (a thumb doesn't slam a phone)
         const dv = Math.min(1, Math.max(0, (t - (k.t - M.drop)) / M.drop));
-        const lift = hover * (1 - dv * dv);
+        const lift = hover * (1 - minJerk(Math.pow(dv, 1.3)));
         return { x: p.x, y: p.y, lift };
       }
       prev = { x: k.x, y: k.y, t: k.t, hold, lift: 0 };

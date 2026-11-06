@@ -33,7 +33,7 @@ import type { HandPose } from '../heroes/ay-hand.ts';
 // ---------------------------------------------------------------- pose vectors
 const FINGERS = 4;
 /** the length of a pose vector: 4 fingers (yaw, 3 flex, roll), the thumb (flex0, swing, roll, 2 flex), the arm direction */
-export const POSE_LEN = FINGERS * 5 + 5 + 3;
+export const POSE_LEN = FINGERS * 5 + 5 + 3 + 1;
 
 export function poseVec(P: HandPose, out: number[] = new Array(POSE_LEN)): number[] {
   let i = 0;
@@ -53,6 +53,7 @@ export function poseVec(P: HandPose, out: number[] = new Array(POSE_LEN)): numbe
   out[i++] = P.armDir[0];
   out[i++] = P.armDir[1];
   out[i++] = P.armDir[2];
+  out[i++] = P.thumb.twist ?? 0;
   return out;
 }
 
@@ -63,7 +64,7 @@ export function vecPose(v: ArrayLike<number>): HandPose {
     fingers.push({ yaw: v[i], flex: [v[i + 1], v[i + 2], v[i + 3]] as [number, number, number], roll: v[i + 4] });
     i += 5;
   }
-  const thumb = { flex0: v[i], swing: v[i + 1], roll: v[i + 2], flex: [v[i + 3], v[i + 4]] as [number, number] };
+  const thumb = { flex0: v[i], swing: v[i + 1], roll: v[i + 2], flex: [v[i + 3], v[i + 4]] as [number, number], twist: v[i + 8] };
   i += 5;
   return { fingers, thumb, armDir: [v[i], v[i + 1], v[i + 2]] };
 }
@@ -92,6 +93,7 @@ export function digitMix(a: HandPose, b: HandPose, k: number[]): HandPose {
   for (let d = 0; d < 5; d++) for (let i = DIGIT_SLOTS[d][0]; i < DIGIT_SLOTS[d][1]; i++) out[i] = A[i] + (B[i] - A[i]) * k[d];
   const m = (k[0] + k[1] + k[2] + k[3] + k[4]) / 5;
   for (let i = 25; i < 28; i++) out[i] = A[i] + (B[i] - A[i]) * m;
+  out[28] = A[28] + (B[28] - A[28]) * k[4];
   return vecPose(out);
 }
 
