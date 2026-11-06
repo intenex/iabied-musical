@@ -1,6 +1,6 @@
 import { WL } from '../palette.ts';
 import { SHARED, BRIDGE_COPY } from '../copy.ts';
-import { figure, pose, place, merge, asInk, tree, longTable, stool, type StitchPlan, type P2, type Stitch } from '../../../heroes/wl-figures.ts';
+import { figure, pose, place, merge, asInk, tree, town, longTable, stool, type StitchPlan, type P2, type Stitch } from '../../../heroes/wl-figures.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { layout as lastLayout, itDrawing } from '../../../heroes/wl-frame-art.ts';
 
@@ -436,6 +436,8 @@ function halves(text: string, after: string): [string, string] {
 
 function speak(): StitchPlan {
   const items: Stitch[] = [];
+  // the street behind them: a town's houses in quiet wool
+  items.push(...place(town({ w: 0.84, h: 0.17, seed: 44, id: 'life.speak.town', land: 0, walls: [WL.buff, '#D9CCAE', WL.linenDeep], roofs: [WL.sage, WL.woadPale, WL.ash] }), { at: [0.0, G] }).items);
   // in the caption's order: two talking (speak up), a letter posted (write), a ballot cast (vote)
   const a = fig(0.12, { role: 'citizen', id: 'life.speak.talkA', pose: 'talk', seed: 11 });
   const b = fig(0.27, { role: 'elder', id: 'life.speak.talkB', pose: 'talk', facing: -1, seed: 4 });
@@ -454,6 +456,12 @@ function speak(): StitchPlan {
 
 function well(): StitchPlan {
   const items: Stitch[] = [];
+  // out into the morning: a low green hill, flowers along it, the sun over it in gold
+  const hill: P2[] = [[0.88, G], [1.42, G]];
+  for (let k = 12; k >= 0; k--) hill.push([0.88 + (0.54 * k) / 12, G + 0.018 + 0.03 * Math.sin((k / 12) * Math.PI) + (k % 3 === 0 ? 0.002 : 0)]);
+  items.push(...shape('life.well.hill', chaikin(hill, 1), WL.sage, 0.1));
+  items.push(knots('life.well.flower', Array.from({ length: 16 }, (_, k) => [0.91 + k * 0.032, G + 0.01 + 0.012 * Math.sin(k * 1.9) + 0.012] as P2), WL.madder, 0.0042));
+  items.push(knots('life.well.flower', Array.from({ length: 14 }, (_, k) => [0.925 + k * 0.035, G + 0.008 + 0.009 * Math.cos(k * 2.3) + 0.012] as P2), WL.weld, 0.0042));
   items.push(...place(tree({ h: 0.27, seed: 3, id: 'life.well.treeL' }), { at: [0.92, G] }).items);
   items.push(...place(tree({ h: 0.26, seed: 7, id: 'life.well.treeR' }), { at: [1.39, G] }).items);
   items.push(...fig(1.07, { role: 'mom', id: 'life.well.a', pose: 'walk', phase: 0.15, seed: 21, colors: { tunic: WL.madder } }).plan.items);
@@ -548,8 +556,9 @@ function sing(): StitchPlan {
   items.push(...lantern('life.sing.lantern', 3.62, SET.spring + 0.016), ...lantern('life.sing.lantern', 3.82, SET.spring + 0.016));
   const roles = ['mom', 'citizen', 'child'] as const;
   roles.forEach((r, k) => items.push(...fig(3.58 + k * 0.12, { role: r, id: `life.sing.s${k}`, pose: 'sing', seed: 71 + k }).plan.items));
-  items.push(...notes('life.sing.notes', [3.66, G + 0.23]));
-  items.push(...notes('life.sing.notes2', [3.8, G + 0.19]));
+  // the notes out of each mouth, under the arches
+  items.push(...notes('life.sing.notes', [3.61, G + 0.165]));
+  items.push(...notes('life.sing.notes2', [3.73, G + 0.165]));
   items.push(caption('life.sing.cap', SHARED.panels.life.vignettes[4], P7.v.sing.x0, P7.v.sing.x1));
   return { items };
 }

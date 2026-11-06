@@ -472,6 +472,7 @@ export async function titleBoard(cin: Cinema, o: { width?: number; height?: numb
     const mw = pw - m * 2;
     // the film's name is on the wall over the card (intro-title.ts, sweep 8), so the card starts at its subtitle
     const nameBottom = Math.round(ph * 0.1);
+    c.fillStyle = INK;
     // the subtitle in italic
     const sub = fitText(c, T.sub, { x: m, y: nameBottom, w: mw, h: Math.round(ph * 0.11) }, { id: 'life/title/sub', family: 'Fraunces', weight: 380, italic: true, maxSize: Math.round(ph * 0.062), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
     drawFitted(c, sub);
