@@ -83,7 +83,7 @@ const SAMPLES = Number(opt('samples', '3'));
 const MAXCROPS = Number(opt('crops', '30'));
 const WORKERS = Number(opt('workers', '2'));
 const NO_RENDER = has('no-render');
-const RECORD = has('record');
+const RECORD = has('record') || !!opt('report');
 
 type Box = [number, number, number, number];
 interface RawF {
