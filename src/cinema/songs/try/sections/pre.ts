@@ -119,7 +119,10 @@ const PUSH_FROM = { cx: 7.25, cy: 8.0, w: 11.5, h: 9.6, tilt: 0.85, z: 1.0, low:
  *  landed 0.4 s BEFORE "side", the very frame the stamp's tool finished lifting, so PASSED was never seen */
 const BLANK_CUT_AFTER = 0.2;
 /** S3: the blank right side's framing centre (page cm; 16:9 sits further right, so the checklists' edges leave the frame) */
-const BLANK_X = { l: 8.4, p: 7.2 };
+const BLANK_X = { l: 9.7, p: 7.2 };
+/** 16:9: the blank side's framing (page cm: centre y, height): close enough that no cut-off words of the checklists show at its left edge */
+const BLANK_Y_L = 2.2;
+const BLANK_H_L = 9.6;
 /** S4 in 16:9: the push ends on the counter WITH the slip below it, both above the lyric band (the counter alone left
  *  the slip's typed words under the lyric); 9:16 keeps PUSH (its band lies on blank paper below the slip) */
 const PUSH_L = { cx: 7.25, cy: 7.9, w: 13.5, h: 11.4, tilt: 0.95, z: 1.2, low: 0.3 };
@@ -404,7 +407,7 @@ const section: CinemaSection = {
       // the checklists landing (held, a slow push); a cut to the blank right side as "side" is sung
       const cut = T.side + BLANK_CUT_AFTER;
       if (sub.frameT < cut) v = push(region(page, cin, S3_FRAME.cx, S3_FRAME.cy, S3_FRAME.w, S3_FRAME.h, { tilt: 0.4, fovL: 32, fovP: 52 }), t, sh.a, cut, 0.06);
-      else v = push(region(page, cin, cin.portrait ? BLANK_X.p : BLANK_X.l, cin.portrait ? -1.6 : 0.4, 13.6, cin.portrait ? 13.2 : 12.4, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 }), t, cut, sh.b, 0.05);
+      else v = push(region(page, cin, cin.portrait ? BLANK_X.p : BLANK_X.l, cin.portrait ? -1.6 : BLANK_Y_L, 13.6, cin.portrait ? 13.2 : BLANK_H_L, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 }), t, cut, sh.b, 0.05);
     } else {
       // one slow push into the right counter from "Only" to the end of the line (the counter close held above the
       // lyric band)
