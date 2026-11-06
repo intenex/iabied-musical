@@ -1274,6 +1274,8 @@ function canvasFindings(rec: Rec, items: Item[]): RawFinding[] {
           const [ox, oy] = itemCentre(o);
           return ox >= sh.box[0] && ox <= sh.box[2] && oy >= sh.box[1] && oy <= sh.box[3] && insidePoly(sh, ox, oy);
         })());
+        // a piece of a row (NOT and BUILT side by side in one plate) isn't centred on its own
+        const sameRow = others.some((o) => Math.abs((o.v0 + o.v1) / 2 - (it.v0 + it.v1) / 2) < it.em * 0.45);
         // set centred, or nearly: a left-set label hugs its left edge, a word meant for the middle has margins of a similar size
         const mL = (it.u0 - ex.u0) / sw;
         const mR = (ex.u1 - it.u1) / sw;
@@ -1281,7 +1283,7 @@ function canvasFindings(rec: Rec, items: Item[]): RawFinding[] {
         const centreSet = it.align === 'center' || (!others.length && itH > shh * 0.12 && mL > 0.03 && mR > 0.03 && Math.min(mL, mR) / Math.max(mL, mR) > 0.35 && Math.abs(du) / sw < (sh.rect ? 0.12 : 0.25));
         const tolU = Math.max(2.5, sw * 0.015);
         // (a small word centred in a big panel is set in a column the panel doesn't draw)
-        if (centreSet && itW > sw * 0.3 && Math.abs(du) > tolU && Math.abs(du) < sw * 0.25) {
+        if (centreSet && !sameRow && itW > sw * 0.3 && Math.abs(du) > tolU && Math.abs(du) < sw * 0.25) {
           out.push({ k: 'offcentre', s: it.s, s2: `in ${sh.rect ? 'plate' : 'shape'} ${Math.round(sw)}x${Math.round(shh)}`, box: it.box, box2: sh.box, m: { axis: 'x', off: +du.toFixed(1), offPct: +((100 * Math.abs(du)) / sw).toFixed(1), em: Math.round(it.em), align: it.align, a: +it.alpha.toFixed(2) }, src: it.src, ly: it.lyric, a: it });
         }
         // (a lyric's height on its ground is tools/mvqa/textfit.mts's measure, on the optical band)
@@ -1297,7 +1299,7 @@ function canvasFindings(rec: Rec, items: Item[]): RawFinding[] {
       // centred with no ground: its anchor on the canvas's axis?
       const frameWide = cw * 0.015;
       const du = cx - cw / 2;
-      if (Math.abs(du) > Math.max(3, frameWide) && Math.abs(du) < cw * 0.05 && Math.abs(it.uy) < 0.03 && !it.lyric) {
+      if ((frameSized || itW > cw * 0.4) && Math.abs(du) > Math.max(3, frameWide) && Math.abs(du) < cw * 0.05 && Math.abs(it.uy) < 0.03 && !it.lyric) {
         out.push({ k: 'offcentre', s: it.s, s2: 'on the frame axis', box: it.box, m: { axis: 'x', off: +du.toFixed(1), offPct: +((100 * Math.abs(du)) / cw).toFixed(1), em: Math.round(it.em), align: it.align, a: +it.alpha.toFixed(2) }, src: it.src, ly: it.lyric, a: it });
       }
     }
@@ -1590,6 +1592,7 @@ function meshBounds(mesh: any, world: any, project: Project): Box | null {
   return any ? [x0, y0, x1, y1] : null;
 }
 
+const shaderSeen = new Set<string>();
 function scanScene(cin: any, project: Project) {
   const texts: any[] = [];
   const meshes: any[] = [];
@@ -1609,7 +1612,19 @@ function scanScene(cin: any, project: Project) {
     list.forEach((m, mi) => {
       if (!m || m.visible === false) return;
       const ta = [m.map, m.emissiveMap];
-      if (m.uniforms) for (const k of Object.keys(m.uniforms)) if (m.uniforms[k]?.value?.isTexture) ta.push(m.uniforms[k].value);
+      // a shader's main map covers the mesh's UVs like a map; any other texture uniform (a stamp the shader places
+      // itself, a mask, a flood) lands somewhere only the shader knows: its words count as seen but have no place
+      if (m.uniforms) {
+        for (const k of Object.keys(m.uniforms)) {
+          const v = m.uniforms[k]?.value;
+          if (!v?.isTexture) continue;
+          if (/^(t|u)?(map|tex|diffuse|art|page|sheet|albedo)\d?$/i.test(k)) ta.push(v);
+          else if (v.image) {
+            const r2 = recs.get(v.image);
+            if (r2) for (const t of r2.texts.slice(0, 40)) shaderSeen.add(t.s);
+          }
+        }
+      }
       for (const tex of ta) {
         const img = tex?.image;
         if (!img) continue;
@@ -1652,14 +1667,15 @@ function scanScene(cin: any, project: Project) {
 }
 
 /** canvas px -> screen via a carrier's triangles (the nearest front-facing triangle that holds it) */
-function mapPoint(c: Carrier, cw: number, ch: number, x: number, y: number, project: Project, camPos: any): { p: [number, number, number]; w: [number, number, number] } | null {
+type Mapped = { p: [number, number, number]; w: [number, number, number]; gu: [number, number, number]; gv: [number, number, number] };
+function mapPoint(c: Carrier, cw: number, ch: number, x: number, y: number, project: Project, camPos: any): Mapped | null {
   const u = x / cw;
   const v = y / ch;
   if (u < 0 || v < 0 || u > 1 || v > 1) return null;
   const uv = c.uv;
   const cell = Math.min(uv.N - 1, Math.floor(v * uv.N)) * uv.N + Math.min(uv.N - 1, Math.floor(u * uv.N));
   const cands = uv.grid[cell];
-  let best: { p: [number, number, number]; w: [number, number, number] } | null = null;
+  let best: Mapped | null = null;
   const pos = c.mesh.geometry.attributes.position;
   const e = c.world.elements;
   for (const t of cands) {
@@ -1709,7 +1725,21 @@ function mapPoint(c: Carrier, cw: number, ch: number, x: number, y: number, proj
     }
     const p = project(wx, wy, wz);
     if (!p) continue;
-    if (!best || p[2] < best.p[2]) best = { p, w: [wx, wy, wz] };
+    if (!best || p[2] < best.p[2]) {
+      // the triangle's world position per unit of the canvas's fraction, for laying the words out from their centre
+      const wA = [e[0] * pos.getX(a) + e[4] * pos.getY(a) + e[8] * pos.getZ(a) + e[12], e[1] * pos.getX(a) + e[5] * pos.getY(a) + e[9] * pos.getZ(a) + e[13], e[2] * pos.getX(a) + e[6] * pos.getY(a) + e[10] * pos.getZ(a) + e[14]];
+      const wB = [e[0] * pos.getX(b) + e[4] * pos.getY(b) + e[8] * pos.getZ(b) + e[12], e[1] * pos.getX(b) + e[5] * pos.getY(b) + e[9] * pos.getZ(b) + e[13], e[2] * pos.getX(b) + e[6] * pos.getY(b) + e[10] * pos.getZ(b) + e[14]];
+      const wD = [e[0] * pos.getX(d) + e[4] * pos.getY(d) + e[8] * pos.getZ(d) + e[12], e[1] * pos.getX(d) + e[5] * pos.getY(d) + e[9] * pos.getZ(d) + e[13], e[2] * pos.getX(d) + e[6] * pos.getY(d) + e[10] * pos.getZ(d) + e[14]];
+      const du1 = x1 - x0;
+      const dv1 = y1 - y0;
+      const du2 = x2 - x0;
+      const dv2 = y2 - y0;
+      const det = du1 * dv2 - du2 * dv1;
+      const inv = Math.abs(det) > 1e-12 ? 1 / det : 0;
+      const gu: [number, number, number] = [0, 1, 2].map((i) => inv * (dv2 * (wB[i] - wA[i]) - dv1 * (wD[i] - wA[i]))) as [number, number, number];
+      const gv: [number, number, number] = [0, 1, 2].map((i) => inv * (du1 * (wD[i] - wA[i]) - du2 * (wB[i] - wA[i]))) as [number, number, number];
+      best = { p, w: [wx, wy, wz], gu, gv };
+    }
   }
   return best;
 }
@@ -1726,33 +1756,41 @@ interface OnScreen {
 function mapItem(it: Item, rec: Rec, cs: Carrier[], project: Project, camPos: any, W: number, H: number): OnScreen | null {
   const cw = rec.cv.width;
   const ch = rec.cv.height;
-  const fracs: [number, number][] = [[0.5, 0.5], [0.02, 0.1], [0.98, 0.1], [0.02, 0.9], [0.98, 0.9], [0.25, 0.5], [0.75, 0.5]];
+  const uc = (it.u0 + it.u1) / 2;
+  const vc = (it.v0 + it.v1) / 2;
+  // where the words' centre lands, then their corners from that triangle's own scale (a folded sheet, a stack of sheets
+  // sharing one UV island, or a curved page can't throw the box across the frame); a centre that lands on nothing tries
+  // points along the row (a word half off a sheet)
+  const tries: [number, number][] = [[0.5, 0.5], [0.25, 0.5], [0.75, 0.5], [0.08, 0.5], [0.92, 0.5]];
   for (const c of cs) {
-    const sc: [number, number][] = [];
-    const wp: [number, number, number][] = [];
-    let depth = 0;
-    for (const [fu, fv] of fracs) {
+    for (const [fu, fv] of tries) {
       const u = it.u0 + (it.u1 - it.u0) * fu;
       const v = it.v0 + (it.v1 - it.v0) * fv;
       const [x, y] = itemPoint(it, u, v);
       const m = mapPoint(c, cw, ch, x, y, project, camPos);
       if (!m) continue;
-      sc.push([m.p[0], m.p[1]]);
-      wp.push(m.w);
-      depth += m.p[2];
+      const toWorld = (ux: number, vx: number): [number, number, number] => {
+        const [px, py] = itemPoint(it, ux, vx);
+        const dx = (px - x) / cw;
+        const dy = (py - y) / ch;
+        return [m.w[0] + m.gu[0] * dx + m.gv[0] * dy, m.w[1] + m.gu[1] * dx + m.gv[1] * dy, m.w[2] + m.gu[2] * dx + m.gv[2] * dy];
+      };
+      const corners = [toWorld(it.u0, it.v0), toWorld(it.u1, it.v0), toWorld(it.u1, it.v1), toWorld(it.u0, it.v1)];
+      const sc: [number, number][] = [];
+      for (const w of corners) {
+        const p = project(w[0], w[1], w[2]);
+        if (p) sc.push([p[0], p[1]]);
+      }
+      if (sc.length < 3) continue;
+      const box: Box = [Math.min(...sc.map((p) => p[0])), Math.min(...sc.map((p) => p[1])), Math.max(...sc.map((p) => p[0])), Math.max(...sc.map((p) => p[1]))];
+      const inFrame = interBox(box, [0, 0, W, H]);
+      if (!inFrame) continue;
+      const t = project(...toWorld(uc, it.v0));
+      const b = project(...toWorld(uc, it.v1));
+      const inkPx = t && b ? Math.hypot(t[0] - b[0], t[1] - b[1]) : box[3] - box[1];
+      const emPx = (inkPx / Math.max(1e-3, it.v1 - it.v0)) * it.em;
+      return { box, pts: [toWorld(uc, vc), ...corners], emPx, depth: m.p[2], carrier: c, off: 1 - area(inFrame) / Math.max(1, area(box)) };
     }
-    if (sc.length < 3) continue;
-    const box: Box = [Math.min(...sc.map((p) => p[0])), Math.min(...sc.map((p) => p[1])), Math.max(...sc.map((p) => p[0])), Math.max(...sc.map((p) => p[1]))];
-    const inFrame = interBox(box, [0, 0, W, H]);
-    if (!inFrame) continue;
-    // the ink's height on screen -> the em's size on screen
-    const [tx, ty] = itemPoint(it, (it.u0 + it.u1) / 2, it.v0);
-    const [bx, by] = itemPoint(it, (it.u0 + it.u1) / 2, it.v1);
-    const mt = mapPoint(c, cw, ch, tx, ty, project, camPos);
-    const mb = mapPoint(c, cw, ch, bx, by, project, camPos);
-    const inkPx = mt && mb ? Math.hypot(mt.p[0] - mb.p[0], mt.p[1] - mb.p[1]) : box[3] - box[1];
-    const emPx = (inkPx / Math.max(1e-3, it.v1 - it.v0)) * it.em;
-    return { box, pts: wp, emPx, depth: depth / sc.length, carrier: c, off: 1 - area(inFrame) / Math.max(1, area(box)) };
   }
   return null;
 }
@@ -1945,7 +1983,7 @@ async function grabPixels() {
 }
 
 /** contrast of a canvas run from its real glyph mask: ink pixels against the pixels around them, in the final frame */
-function contrastMasked(ops: TextOp[], box: Box) {
+function contrastMasked(ops: TextOp[], box: Box, lyric = false) {
   const f = pix!;
   const pad = 9;
   const R: Box = [Math.max(0, Math.floor(box[0]) - pad), Math.max(0, Math.floor(box[1]) - pad), Math.min(f.width, Math.ceil(box[2]) + pad), Math.min(f.height, Math.ceil(box[3]) + pad)];
@@ -1990,8 +2028,10 @@ function contrastMasked(ops: TextOp[], box: Box) {
   if (ink.length < 6 || bg.length < 6) return null;
   ink.sort((a, b) => a - b);
   bg.sort((a, b) => a - b);
-  const lInk = pct(ink, 0.5);
   const lBg = pct(bg, 0.5);
+  // (the karaoke's unsung words are dim on purpose: a lyric row reads by its strongest words)
+  let lInk = pct(ink, 0.5);
+  if (lyric) lInk = lInk >= lBg ? pct(ink, 0.8) : pct(ink, 0.2);
   // the background's values closest to the ink (a busy ground)
   const bgNear = lInk >= lBg ? pct(bg, 0.9) : pct(bg, 0.1);
   return { c: +ratio(lInk, lBg).toFixed(2), cw: +ratio(lInk, bgNear).toFixed(2), lInk: +lInk.toFixed(3), lBg: +lBg.toFixed(3), kind: 'mask' };
@@ -2016,6 +2056,7 @@ function contrastBox(box: Box) {
 // ---------------------------------------------------------------- one sample
 interface SampleResult {
   t: number;
+  also?: string[];
   items: ScreenItem[];
   findings: Omit<RawFinding, 'a' | 'b'>[];
   sec: string;
@@ -2078,7 +2119,7 @@ async function sample(t: number, opts: { render?: boolean; samples?: number; pix
       const it: ScreenItem = { s: brief(r.s), surf, cid: rec.id, box: r.box.map((x) => Math.round(x)) as Box, a: +r.alpha.toFixed(2), em: Math.round(r.em / scaleH), src: r.src, ly: r.lyric, off: +off.toFixed(2), col: r.color, align: r.align };
       items.push(it);
       screenRuns.push({ it, run: r });
-      if (off > 0.01 && off < 0.98) findings.push({ k: 'clip-frame', s: it.s, box: it.box, m: { off: +off.toFixed(2), surf, em: it.em, a: it.a }, src: r.src, ly: r.lyric });
+      if (off > 0.01 && off < 0.8) findings.push({ k: 'clip-frame', s: it.s, box: it.box, m: { off: +off.toFixed(2), surf, em: it.em, a: it.a }, src: r.src, ly: r.lyric });
       if (r.clipFrac < 0.97 && r.clipFrac > 0.02 && !r.lyric) findings.push({ k: 'clip-region', s: it.s, box: it.box, m: { vis: +r.clipFrac.toFixed(2), surf, em: it.em, a: it.a }, src: r.src, ly: r.lyric });
     }
   }
@@ -2093,7 +2134,7 @@ async function sample(t: number, opts: { render?: boolean; samples?: number; pix
       items.push(it);
       screenRuns.push({ it, t3 });
       if (occShare > 0.15 && t3.emPx >= 10) findings.push({ k: 'cut-by-object', s: it.s, box: it.box, m: { hid: it.occ!, surf: '3d', em: it.em, a: it.a, blur: it.blur! } });
-      if (t3.off > 0.04 && t3.off < 0.97) findings.push({ k: 'clip-frame', s: it.s, box: it.box, m: { off: it.off!, surf: '3d', em: it.em, a: it.a } });
+      if (t3.off > 0.04 && t3.off < 0.8) findings.push({ k: 'clip-frame', s: it.s, box: it.box, m: { off: it.off!, surf: '3d', em: it.em, a: it.a } });
     }
   }
 
@@ -2209,7 +2250,9 @@ async function sample(t: number, opts: { render?: boolean; samples?: number; pix
     for (const f of rowFindings(pseudo)) emit(findings, f, f.box, f.box2, '3d');
   }
 
-  return { t, items, findings, sec: String(cin.scene.children.find((g: any) => g.isGroup && g.visible)?.name ?? ''), ms: Math.round(performance.now() - t0) };
+  const also = [...shaderSeen];
+  shaderSeen.clear();
+  return { t, items, findings, also, sec: String(cin.scene.children.find((g: any) => g.isGroup && g.visible)?.name ?? ''), ms: Math.round(performance.now() - t0) };
 }
 
 /** legibility of what's on screen at t, from a real (low-sample) render */
@@ -2223,7 +2266,7 @@ async function measure(t: number, samples: number) {
     const surf = rec === recOf(cin.hud.canvas) ? 'hud' : 'glow';
     for (const r of runs) {
       if (r.alpha < 0.05) continue;
-      const k = contrastMasked(r.ops, r.box);
+      const k = contrastMasked(r.ops, r.box, r.lyric);
       if (!k) continue;
       const it = res.items.find((x) => x.surf === surf && x.s === brief(r.s) && Math.abs(x.box[0] - r.box[0]) < 2 && Math.abs(x.box[1] - r.box[1]) < 2);
       if (it) out.push({ ...it, ...k });

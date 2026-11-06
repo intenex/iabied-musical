@@ -111,6 +111,7 @@ interface Item {
   align?: string;
 }
 interface Sample {
+  also?: string[];
   t: number;
   items: Item[];
   findings: RawF[];
@@ -543,6 +544,8 @@ async function job(browser: any, video: string, aspect: string, log: (s: string)
         if (!list) continue;
         const tr = list.find((k) => t >= k.t0 - 0.01 && t <= k.t1 + 0.01);
         if (!tr) continue;
+        // (a blackout or a fade: nothing on screen is readable, and nothing is meant to be)
+        if (Math.max((it as any).lInk, (it as any).lBg) < 0.012) continue;
         (tr.measures ??= []).push(it.c);
         (tr.log ??= []).push([t, it.c, (it as any).lInk, (it as any).lBg]);
         tr.cw = Math.min(tr.cw ?? Infinity, it.cw);
@@ -560,15 +563,18 @@ async function job(browser: any, video: string, aspect: string, log: (s: string)
     }
     // second opinions for the low ones
     const thrOf = (tr: Track) => (median(tr.ems) >= 72 ? 2.2 : 3);
-    const lows = held.filter((tr) => tr.measures?.length && median(tr.measures) < thrOf(tr));
+    // (the words people must read first, largest first; a low reading may be a flash or a cut at that instant)
+    const rank = (tr: Track) => (tr.surf === 'hud' || tr.surf === 'glow' ? 0 : 1e4) - median(tr.ems);
+    const lows = held.filter((tr) => tr.measures?.length && median(tr.measures) < thrOf(tr)).sort((a, b) => rank(a) - rank(b));
     const again = new Set<number>();
-    for (const tr of lows.slice(0, 80)) {
+    for (const tr of lows) {
+      if (again.size >= 90) break;
       const good = tr.times.filter((_, i) => tr.alphas[i] >= tr.amax * 0.8);
       const g = good.length ? good : tr.times;
       again.add(g[Math.floor(g.length * 0.35)]);
       again.add(g[Math.floor(g.length * 0.6)]);
     }
-    const list = [...again].sort((a, b) => a - b).slice(0, 80);
+    const list = [...again].sort((a, b) => a - b);
     for (const t of list) {
       try {
         take(t, await measureAt(t));
@@ -609,7 +615,7 @@ async function job(browser: any, video: string, aspect: string, log: (s: string)
     }
   }
   await page.close().catch(() => {});
-  return { findings, nSamples: samples.length, nRenders, secs: (performance.now() - T0) / 1000, words: tracks.length, seen: [...new Set(tracks.map((k) => norm(k.s)))] };
+  return { findings, nSamples: samples.length, nRenders, secs: (performance.now() - T0) / 1000, words: tracks.length, seen: [...new Set([...tracks.map((k) => norm(k.s)), ...samples.flatMap((x) => (x.also ?? []).map(norm))])] };
 }
 
 // ---------------------------------------------------------------- output
