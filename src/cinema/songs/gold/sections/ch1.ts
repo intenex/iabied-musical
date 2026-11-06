@@ -9,6 +9,7 @@ import { pathCm, rectPts, outline } from '../../../heroes/gd-print.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { CH1 } from '../copy.ts';
 import { TownPlate } from './a-town.ts';
+import { FIRE_LIGHT } from './v1.ts';
 import { chorusTimes, deathTimes, beatAt, findLine, LINES, type ChorusTimes } from './b-time.ts';
 import { pageShot, mixShot, type Shot } from './b-cam.ts';
 import { buildDream, type Dream } from './b-dream.ts';
@@ -120,6 +121,7 @@ interface St {
   turn1: number;
   turn2: number;
   turn3: number;
+  fire: THREE.PointLight;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -190,7 +192,9 @@ const section: CinemaSection = {
       { t: turn3, show: 'dance', dur: TURN_DUR, curl: PACK_LEAF_CURL },
     ]);
     for (const f of [...rivals, brother]) f.lower(turn1 - 0.15, TURN_D * 0.7).sink(turn1 + TURN_D * LIE_PRESS.at, LIE_PRESS.dur, LIE_PRESS.depth);
-    ST.set(ctx, { T, book, town, rivals, brother, dream, pack, dance, turn1, turn2, turn3 });
+    const fire = new THREE.PointLight(FIRE_LIGHT.color, 0, 0, FIRE_LIGHT.decay);
+    book.group.add(fire);
+    ST.set(ctx, { T, book, town, rivals, brother, dream, pack, dance, turn1, turn2, turn3, fire });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx);
@@ -212,6 +216,13 @@ const section: CinemaSection = {
     st.brother.update(t);
     st.dream.update(t, { feed: minJerk(seg(t, T.feed - 0.1, T.feed - 0.1 + BLOOM)), cure: minJerk(seg(t, T.cure - 0.1, T.cure - 0.1 + BLOOM)) });
     st.pack.rig.update(t);
+    // the pack's furnace lights its wall too (v1.ts › FIRE_LIGHT), while its spread is open
+    {
+      const m = st.pack.rig.at('fire');
+      const on = t > st.turn2 + TURN_D * 0.6 && t < st.turn3 ? 1 : 0;
+      st.fire.intensity = FIRE_LIGHT.intensity * on * (1 + 0.1 * Math.sin(t * 11.3) + 0.06 * Math.sin(t * 26.9 + 1.1));
+      st.fire.position.copy(st.pack.right.point(m.x, m.y, FIRE_LIGHT.z));
+    }
     st.pack.brother.update(t);
     st.dance.death.update(t);
     st.dance.proc.update(t);

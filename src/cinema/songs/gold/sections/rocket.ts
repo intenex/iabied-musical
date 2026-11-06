@@ -103,7 +103,7 @@ const ROW_P = { x: -0.9, size: 17.2, up: 3.0 };
  *  from the cap in the margin to the note's right end (at 12.5 cm the note read "…thinks it's mor"), and how far up
  *  the page they aim (cm), so the low scroll sits on the margin and the table's heading stays under the frame (it
  *  showed cut at the bottom, "N ROCKETS BLOW UP") */
-const NOTE_P = { x: 0.2, size: 18.6, up: 5.2 };
+const NOTE_P = { x: 0.0, size: 20.6, up: 5.4, elev: 66 };
 /** 16:9: the expert's note shots aim `up` cm up the page and hold `size` cm across, so her questions' board standing
  *  behind the note (rocket-art.ts › QB) is whole above it (sweep 7: the board's heading was cut at the frame's top) */
 const NOTE_L = { up: 1.5, size: 13.2 };
@@ -148,12 +148,12 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   // R4 the shrug and the pull-tab; then the reader's note; then the stamp's row
   k.push(cut(T.cant - RCUT.word, aim(book, 1, SHRUG.at[0], SHRUG.at[1], P ? SHRUG.sizeP : SHRUG.size, P, { elev: SHRUG.elev, lift: SHRUG.lift, az: -6, ap: APERTURE })));
   const noteX = P ? NOTE_P.x : RS.expertsNote.x + RS.expertsNote.w / 2 - NOTE_SHIFT;
-  k.push(cut(T.experts - RCUT.word, aim(book, -1, noteX, RS.expertsNote.y - 1.3 + (P ? NOTE_P.up : NOTE_L.up), P ? NOTE_P.size : NOTE_L.size, P, { elev: 55, ap: APERTURE * 0.8 })));
+  k.push(cut(T.experts - RCUT.word, aim(book, -1, noteX, RS.expertsNote.y - 1.3 + (P ? NOTE_P.up : NOTE_L.up), P ? NOTE_P.size : NOTE_L.size, P, { elev: P ? NOTE_P.elev : 55, ap: APERTURE * 0.8 })));
   k.push(cut(stampContact(B.rocket.times!) - RCUT.stamp, aim(book, -1, P ? ROW_P.x : 0, rowY(3) + 0.3 + (P ? ROW_P.up : 0), P ? ROW_P.size : STAMP_SIZE + 2, P, { elev: 60, ap: APERTURE * 0.8 })));
   // R5 the two rows close
   k.push(key(T.ten2 + 0.15, R5_MOVE, aim(book, -1, P ? ROW_P.x : 0, (rowY(2) + rowY(3)) / 2 + (P ? ROW_P.up : 0), P ? ROW_P.size : STAMP_SIZE, P, { elev: 62, ap: APERTURE * 0.8 }), 0.03));
   // R6 the note, as the fool's cap drops in the margin beside it
-  k.push(cut(T.crazy - RCUT.crazy, aim(book, -1, noteX, RS.expertsNote.y - 1.2 + (P ? NOTE_P.up : NOTE_L.up), P ? NOTE_P.size : NOTE_L.size + 0.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
+  k.push(cut(T.crazy - RCUT.crazy, aim(book, -1, noteX, RS.expertsNote.y - 1.2 + (P ? NOTE_P.up : NOTE_L.up), P ? NOTE_P.size : NOTE_L.size + 0.5, P, { elev: P ? NOTE_P.elev : 52, ap: APERTURE * 0.8 }), 0.01));
   // R7 the engineer swivels away and slides out of sight: the AI maker faces us
   k.push(cut(T.thats - RCUT.word, aim(book, 1, RS.boss.x - 1.2, RS.boss.y, P ? 12.5 : 14, P, { elev: 20, lift: FIG_LIFT + 0.4, az: -8, ap: APERTURE }), 0.01));
   // R8 the whole rocket, low; the door opens on everyone

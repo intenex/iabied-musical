@@ -144,7 +144,7 @@ export function drawRocketLeft(page: GdPage) {
   page.text('53', { x: -9.6, y: 15.1, w: 2, h: 0.7 }, { size: 0.34, align: 'left', lines: 1, id: 'gold/rocket/left-folio' });
   // her questions stand beside her on a drafting board (QB; rocket-spread.ts builds it): the page under it carries
   // only the board's glued foot
-  page.text(L.mother, { x: -9.2, y: MOTHER_CAP_Y, w: 9.2, h: 0.9 }, { italic: true, size: 0.42, lines: 1, id: 'gold/rocket/mother-cap' });
+  page.text(L.mother, { x: -7.6, y: MOTHER_CAP_Y, w: 9.2, h: 0.9 }, { italic: true, size: 0.42, lines: 1, id: 'gold/rocket/mother-cap' });
   // the table
   const T = RK.table;
   page.draw((c, S) => {
