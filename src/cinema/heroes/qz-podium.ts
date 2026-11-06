@@ -96,7 +96,8 @@ function taper(w0: number, d0: number, w1: number, d1: number, h: number) {
 }
 
 // ====================================================================== split-flap nameplate
-const ATLAS_N = 8;
+// (a film in another language grows the drum, heroes/flapboard.ts)
+const ATLAS_N = Math.max(8, Math.ceil(Math.sqrt(DRUM.length)));
 let atlasP: Promise<THREE.CanvasTexture> | null = null;
 /** cream Big Shoulders glyphs on black flaps, one per DRUM slot (8 × 8 grid) */
 function flapAtlas(): Promise<THREE.CanvasTexture> {
