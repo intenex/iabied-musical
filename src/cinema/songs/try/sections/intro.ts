@@ -100,7 +100,8 @@ const WRITE = ['project', 'witnessed'] as const;
 const MACRO_SHUTTER = 0.08;
 const MACRO_SAMPLES = 24;
 /** the read framing (portrait crops to the values: EVERYTHING · NOBODY, IF IT GOES WRONG · DAY ONE) */
-const READ = { cx: 0, cy: 15.0, w: 28.5, h: 6.4, tilt: 0.6, pcx: -0.6, pcy: 10.5, pw: 19.5, ptilt: 0.42 };
+// (sweep 8: cy up and 9:16 by the page's width: the count-in slip's words ran off the frame's foot in 16:9 and its left edge in 9:16)
+const READ = { cx: 0, cy: 15.7, w: 28.5, h: 6.4, tilt: 0.6, pcx: 0, pcy: 10.5, pw: 27.5, ptilt: 0.42 };
 
 interface St {
   T: IntroTimes;

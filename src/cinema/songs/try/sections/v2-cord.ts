@@ -182,6 +182,9 @@ export interface LineState {
   over?: (x: number, y: number) => number | null;
 }
 
+/** the update tag on the twine: how far above it its middle rides (page cm), and its sway (rad) */
+const UPDATE_RIDE = { up: 0.72, sway: 0.03 };
+
 export class LineHome {
   readonly group = new THREE.Group();
   readonly pin: THREE.Group;
@@ -330,8 +333,11 @@ export class LineHome {
       const p = pts[i];
       const q = pts[Math.min(pts.length - 1, i + 1)];
       const ang = Math.atan2(q.y - p.y, q.x - p.x);
-      this.upd.position.set(p.x, p.y, Math.max(p.z + 0.05, warpZ(p.x, p.y) + 0.04));
-      this.upd.rotation.set(0, 0, ang - 1.4 + 0.1 * Math.sin(t * 9));
+      // it rides ABOVE the twine, level with it, its words the right way up (sweep 8: it hung sideways below the twine,
+      // over LINE HOME's words, which hang there)
+      const off = UPDATE_RIDE.up;
+      this.upd.position.set(p.x - Math.sin(ang) * off, p.y + Math.cos(ang) * off, Math.max(p.z + 0.05, warpZ(p.x, p.y) + 0.04));
+      this.upd.rotation.set(0, 0, ang + UPDATE_RIDE.sway * Math.sin(t * 9));
       this.upd.scale.setScalar(s.update > 1 ? 1 - seg(s.update, 1, 1.2) : 1);
     }
   }

@@ -820,7 +820,7 @@ const STAMP_RED = '#C4161C';
 const stampHex = (c?: string) => (c === undefined || c === 'red' ? STAMP_RED : c === 'ink' ? FT.ink : c === 'blue' ? '#2348A8' : c);
 
 /** the least ink a stamp's strokes print with (0..1): uneven, but every letter whole */
-const STAMP_INK_FLOOR = 0.62;
+const STAMP_INK_FLOOR = 0.78;
 /** a rubber-stamp impression canvas: uneven ink (mottle, voids, a heavier rim), a doubled edge */
 export function stampCanvas(content: string | HTMLCanvasElement, wcm: number, hcm: number, o: { color?: string; border?: boolean; seed?: number; face?: 'display' | 'mono'; id?: string } = {}) {
   const pxcm = 80;

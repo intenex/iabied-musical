@@ -31,8 +31,8 @@ export function slipDraw(text: string, id: string, o: { sub?: string; red?: bool
     const r = fitText(c, text, { x: pad, y: pad * 0.6, w: W - 2 * pad, h: mainH - pad * 0.9 }, { id, family: 'Martian Mono', weight: 500, maxSize: H * 0.4, minSize: 10, tracking: 0.02, align: 'left', valign: 'middle', upper: true, lineHeight: 1.18, maxLines: o.lines });
     typeInk(c, r, o.red ? '#A3141A' : '#1C1B1F');
     if (o.sub) {
-      const r2 = fitText(c, o.sub, { x: pad, y: mainH, w: W - 2 * pad, h: H - mainH - pad * 0.5 }, { id: `${id}-sub`, family: 'Martian Mono', weight: 300, maxSize: H * 0.2, minSize: 8, tracking: 0.04, align: 'left', valign: 'middle', upper: true });
-      typeInk(c, r2, '#55525A');
+      const r2 = fitText(c, o.sub, { x: pad, y: mainH, w: W - 2 * pad, h: H - mainH - pad * 0.5 }, { id: `${id}-sub`, family: 'Martian Mono', weight: 400, maxSize: H * 0.2, minSize: 8, tracking: 0.04, align: 'left', valign: 'middle', upper: true });
+      typeInk(c, r2, '#2E2C31');
     }
   };
 }

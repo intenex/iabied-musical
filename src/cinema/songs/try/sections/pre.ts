@@ -110,8 +110,9 @@ const REACH_CAM = {
   push: 0.06,
   aperture: 0.05,
 };
-/** S4: where the slow push ends (the right counter, framed above the lyrics); it starts wide (PUSH_FROM) on "Only" */
-const PUSH = { cx: 7.25, cy: 10.4, w: 8.0, pw: 7.0, h: 8.4, tilt: 1.12, z: 1.7, low: 0.36 };
+/** S4: where the slow push ends (the right counter, framed above the lyrics); it starts wide (PUSH_FROM) on "Only".
+ *  9:16 ends by the slip's width (`pw`; sweep 8: at 7 cm the slip's words ran off both edges of the frame) */
+const PUSH = { cx: 7.25, cy: 8.6, w: 8.0, pw: 13.2, h: 8.4, tilt: 1.0, z: 1.3, low: 0.3 };
 const PUSH_FROM = { cx: 7.25, cy: 8.0, w: 11.5, h: 9.6, tilt: 0.85, z: 1.0, low: 0.3 };
 /** S3: the cut from the ticked checklists to the blank right side lands this long after "side" starts (the word is held
  *  ~0.9 s). Sweep 8 (the user: "one of the earlier stamps … doesn't actually show any text when it gets stamped"): it

@@ -66,8 +66,8 @@ export const PRICE = { x: 1.95, y: 4.28, w: 3.0, h: 1.02, rot: -0.03 };
 /** S6: the blue UNDERSTOOD stamp on each back, one per word */
 export const UNDERSTOOD = { x: 5.1, y: 4.28, w: 3.0, h: 1.02, rot: 0.02 };
 export const understoodT = (T: V2Times) => [T.best, T.had, T.knew, T.bolt6];
-/** S7: the red LOST stamp on each back, its date beside the word; all four on "fell" */
-export const LOST = { x: 3.52, y: 5.48, w: 6.25, h: 1.2, rot: -0.012, hover: 26 };
+/** S7: the red LOST stamp on each back, its date beside the word, its ends in line with the row above; all four on "fell" */
+export const LOST = { x: 3.525, y: 5.48, w: 6.15, h: 1.2, rot: -0.012, hover: 26 };
 /** the front's blue stamp (already there: the mission passed its tests on the ground) */
 const TESTS = { x: 9.85, y: 3.9, w: 4.6, h: 1.7, rot: -0.05 };
 /** the patch thread colours of each card's merrowed edge */

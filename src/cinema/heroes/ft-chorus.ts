@@ -1045,7 +1045,7 @@ function stampCanvas(text: string, mirrored: boolean, seed: number, color: strin
         const n = hash(Math.floor(x / 6) * 3.1 + Math.floor(y / 6) * 17.3 + seed) * 0.6 + hash(x * 0.71 + y * 1.37 + seed) * 0.4;
         const fade = 0.6 + 0.4 * smooth(seg(x / W, 0.0, 0.35)) * (0.8 + 0.2 * Math.sin(y * 0.02 + seed));
         // (sweep 8: at n < 0.12 the ink went to nothing: the word read as patches over a busy page)
-        const a = (0.6 + 0.4 * clamp01((n - 0.12) * 4)) * fade;
+        const a = (0.8 + 0.2 * clamp01((n - 0.12) * 4)) * (0.5 * fade + 0.5);
         d[i + 3] = Math.round(d[i + 3] * a);
       }
     g.putImageData(img, 0, 0);
@@ -1067,7 +1067,8 @@ export class StampMark {
     await chorusReady();
     const s = new StampMark();
     const w = o.width ?? 0.16;
-    const c = stampCanvas(text, false, o.seed ?? 1, o.color ?? FT.gap);
+    // (the deeper red: FT.gap's bright red, thinned by the mottle, read pink on the white copy at 1.5:1)
+    const c = stampCanvas(text, false, o.seed ?? 1, o.color ?? FT.gapDeep);
     const geo = new THREE.PlaneGeometry(w, (w * c.height) / c.width);
     geo.rotateX(-Math.PI / 2);
     s.mesh = new THREE.Mesh(geo, stdMat(cin, { map: tex(c), transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, env: 0.03 }));
@@ -1589,6 +1590,12 @@ function tapeCanvas(text: string) {
   const c = mkCanvas(W, H);
   const g = c.getContext('2d')!;
   gafferStrip(g, W / 2, H / 2, W * 0.97, H * 0.92, 0, 21);
+  // a deeper black under the words (the strip's sheen read grey under the lamp), on the cloth only
+  g.save();
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(0,0,0,0.6)';
+  g.fillRect(0, 0, W, H);
+  g.restore();
   // white paint marker on black cloth tape (sweep 8: red marker on it read pink on grey under the lamp)
   g.save();
   g.fillStyle = TAPE_INK;
