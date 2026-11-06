@@ -109,7 +109,7 @@ const v3 = (hex: string) => new THREE.Vector3(...hexRGB(hex));
  * whole sheet in a tone a little off the black, each with its own shells, spokes and pores (`lgRadiolarian`), broken by the crayon's grain.
  * `amt`: how far toward the paper it prints; keep it under the labels' contrast (they read on it at full size in both aspects).
  */
-export const TINT = { amt: 0.13 };
+export const TINT = { amt: 0.115 };
 
 /** shared GLSL: the stone grain, stipple, transparent overprint, the ground, the lamp */
 export const LITHO_GLSL = /* glsl */ `
@@ -187,13 +187,16 @@ float lgTint(vec2 p){
   vec2 c = floor(g);
   vec2 q = fract(g) - 0.5;
   float h = wdHash(c + 3.3);
-  if(h < 0.14) return 0.0;
-  float sc = 0.82 + 0.3 * fract(h * 19.0);
+  if(h < 0.3) return 0.0;
+  // a form's size within its cell, from a small one to one that fills it: so it never reads as wallpaper
+  float sc = 0.98 + 0.75 * fract(h * 19.0);
   // measured from the plate point, not the wrapped cell: a derivative across a cell's edge would mark the seam
   float fw = max(length(fwidth(p)) / 2.25 * sc, 1e-4);
   // too small to cut cleanly: the tracery goes to its mean tone
   float keep = 1.0 - smoothstep(0.004, 0.012, fw);
-  return lgRadiolarian(q * sc, h, fw * 1.0) * keep * (0.55 + 0.45 * fract(h * 13.0));
+  // and a little off its cell's centre
+  vec2 off = (vec2(fract(h * 23.0), fract(h * 37.0)) - 0.5) * (1.0 - 1.0 / sc) * 0.9;
+  return lgRadiolarian((q + off) * sc, h, fw) * keep * (0.5 + 0.5 * fract(h * 13.0));
 }
 // the black stone ground at plate point p (with the paper's fibre under it)
 vec3 lgGround(vec2 p){
