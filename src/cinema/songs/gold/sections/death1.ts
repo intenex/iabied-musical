@@ -39,6 +39,12 @@ const FLAP_OPEN = 0.75;
 /** the open cover's marbled inside catches the candle's bounce off the lit page (gd paper uGdGlow), eased in as it
  * opens: lying open toward the candle it read as a dark slab (65-68) */
 const COVER_GLOW = 0.22;
+/**
+ * the notebook's cover rides the turning leaf into this spread (58.7-59.2), its face away from the candle until the leaf is
+ * nearly flat: black leather, then lit brown in a frame or two as the leaf lands (59.1). Paper and limp calf take the
+ * candle's bounce off the lit page: this much glow at the leaf's upright moment, gone as it lands
+ */
+const COVER_TURN_GLOW = 0.55;
 /** how far the notebook shot creeps in while it holds (fraction of the distance) */
 const W2_CREEP = 0.05;
 /** the camera: W1 opens wide on the plate and settles on the grave; W2 the notebook; W3 Death */
@@ -114,7 +120,8 @@ const section: CinemaSection = {
     st.p.brother.update(t);
     const open = minJerk(seg(t, T.how - 0.1, T.how - 0.1 + FLAP_OPEN));
     d.flap?.set(open);
-    d.flap?.glow(0, COVER_GLOW * open);
+    const lf = book.shown(t);
+    d.flap?.glow(lf.u < 1 ? COVER_TURN_GLOW * Math.sqrt(Math.sin(Math.PI * lf.u)) : 0, COVER_GLOW * open);
     // ---- camera
     const P = cin.portrait;
     const aspect = cin.W / cin.H;
