@@ -107,8 +107,8 @@ const SMUDGE = { ridgeFreq: 2000, ridgeDepth: 0.45, scatter: 0.4 };
 
 /** the thumb's taps (MnPhone.tapAt): the travel's ease (leave = power out of the start, land = into the end: quick
  *  departure, long soft arrival), how far the path bows (share of the distance), the hover and the extra rise
- *  mid-way (mm), the drop into the glass (s, accelerating), the lift-off (s) and the way back to the rest (s) */
-const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 4, rise: 2.5, drop: 0.2, liftOff: 0.2, back: 0.7, smooth: 0.04, typeIn: 0.42, typeHover: 2.4, typeDip: 0.075, typeSmooth: 0.016 };
+ *  mid-way (mm), the drop into the glass (s, accelerating), the lift-off (s) and the way back to the rest (s), and how slowly the hand's grip follows the thumb (s, baseTau) */
+const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 4, rise: 2.5, drop: 0.2, liftOff: 0.2, back: 0.7, smooth: 0.04, typeIn: 0.42, typeHover: 2.4, typeDip: 0.075, typeSmooth: 0.016, baseTau: 0.45 };
 
 /** the bed's sheet (sweep 7; it read as a flat CG plane under F1's spill): where the phone rests the sheet is pressed
  *  flat and lifted to meet its underside (`rest`: the flat zone's height, world units; the phone's underside is at
@@ -129,6 +129,9 @@ export interface ThumbState {
   y: number;
   /** lift above the glass, mm (0 = touching) */
   lift: number;
+  /** where the thumb has been working lately (the path through a slow low-pass, UI points): the hand shifts its grip for this,
+   *  not for each key (GRIP.reach in mn-hand.ts) */
+  base?: { x: number; y: number };
 }
 
 export interface PhoneState {
@@ -1067,11 +1070,13 @@ export class MnPhone {
     if (taps.some((k) => k.type)) return this.typeAt(t, taps, rest, o);
     // a muscle can't change its force within a frame: the path through a low-pass (kit/hand-motion.ts), so no frame's speed
     // jumps at a boundary between the stretches below
-    const v = bellN(t, (s) => {
+    const raw = (s: number) => {
       const r = this.tapRaw(s, taps, rest, o);
       return [r.x, r.y, r.lift];
-    }, THUMB_MOVE.smooth, 7);
-    return { x: v[0], y: v[1], lift: v[2] };
+    };
+    const v = bellN(t, raw, THUMB_MOVE.smooth, 7);
+    const b = bellN(t, raw, THUMB_MOVE.baseTau, 9);
+    return { x: v[0], y: v[1], lift: v[2], base: { x: b[0], y: b[1] } };
   }
 
   /**
@@ -1119,7 +1124,8 @@ export class MnPhone {
       const p = trackV(s, keys);
       return [p[0], p[1], lift(s)];
     }, M.typeSmooth, 5);
-    return { x: v[0], y: v[1], lift: v[2] };
+    const b = bellN(t, (s) => trackV(s, keys), M.baseTau, 9);
+    return { x: v[0], y: v[1], lift: v[2], base: { x: b[0], y: b[1] } };
   }
 
   private tapRaw(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number }[], rest: { x: number; y: number; lift?: number }, o: { back?: number }): ThumbState {

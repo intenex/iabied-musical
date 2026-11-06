@@ -206,6 +206,11 @@ const section: CinemaSection = {
         'hand-left': [F.c.clone().addScaledVector(F.n, 1.6).addScaledVector(F.right, -2.6).addScaledVector(F.up, 0.3), F.c.clone().addScaledVector(F.right, -0.3), 30],
         'hand-close': [F.c.clone().addScaledVector(F.n, 1.4).addScaledVector(F.right, -0.45).addScaledVector(F.up, 0.1), F.c.clone().addScaledVector(F.right, -0.38).addScaledVector(F.up, 0.05), 30],
         'hand-thumb': [F.c.clone().addScaledVector(F.n, 1.5).addScaledVector(F.right, 0.6).addScaledVector(F.up, -0.1), F.c.clone().addScaledVector(F.right, 0.42).addScaledVector(F.up, 0.05), 30],
+        'hand-keys': [F.c.clone().addScaledVector(F.n, 2.2).addScaledVector(F.right, 0.1).addScaledVector(F.up, -0.45), F.c.clone().addScaledVector(F.right, 0.1).addScaledVector(F.up, -0.45), 30],
+        'hand-tip': [F.c.clone().addScaledVector(F.n, 1.25).addScaledVector(F.right, 0.05).addScaledVector(F.up, -0.28), F.c.clone().addScaledVector(F.right, 0.05).addScaledVector(F.up, -0.28), 30],
+        'hand-side': [F.c.clone().addScaledVector(F.n, 0.8).addScaledVector(F.right, 3.2).addScaledVector(F.up, -0.5), F.c.clone().addScaledVector(F.right, 0.3).addScaledVector(F.up, -0.5), 30],
+        'hand-back': [F.c.clone().addScaledVector(F.n, -3.4).addScaledVector(F.right, 0.3).addScaledVector(F.up, -0.2), F.c.clone().addScaledVector(F.right, 0.3).addScaledVector(F.up, -0.2), 34],
+        'hand-low': [F.c.clone().addScaledVector(F.n, 2.4).addScaledVector(F.right, -1.0).addScaledVector(F.up, -2.4), F.c.clone().addScaledVector(F.right, 0.2).addScaledVector(F.up, -0.4), 30],
       };
       const v = views[dbg] ?? views['hand-front'];
       cin.shot(v[0], v[1], { fov: v[2], aperture: 0.002, focus: v[0].distanceTo(v[1]) });

@@ -165,11 +165,11 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
     ],
   },
 };
-/** where the thumb waits between taps (UI points, lift mm): on the glass's right border like A's default, but LOW, so it
- *  never covers the right-hand content of the bridge's screens (the badges, the scan's findings, the alert's text) */
-const THUMB_REST = { x: 398, y: 836, lift: 0.8 };
+/** where the thumb waits between taps (UI points, lift mm): beside the phone's right edge, off the glass, so it never covers
+ *  the right-hand content of the bridge's screens (the badges, the scan's findings, the alert's text) */
+const THUMB_REST = { x: 430, y: 490, lift: -2 };
 /** ...lower in CHAIN: at the usual rest it hid the end of the footer, "Handled by human hands" */
-const THUMB_REST_CHAIN = { x: 412, y: 905, lift: 0.8 };
+const THUMB_REST_CHAIN = THUMB_REST;
 /** The three close-ups are CUT-INS, not snap zooms (the user's rule, 2026-10-22): a hard cut `lead` s before the
  *  word (picked on the frame's time), then one slow push from size a to b (visible screen height, UI points) over
  *  `dur` s. SCAN: the footnote on the whisper "It cures Alzheimer's, though": close enough that the fine print reads

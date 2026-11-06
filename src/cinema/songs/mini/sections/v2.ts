@@ -331,8 +331,8 @@ function refCamera(ctx: SectionCtx): Aim {
 }
 
 // ---------------------------------------------------------------- the thumb
-/** where the thumb waits, off the screen's lower right (pt, lift mm) */
-const THUMB_REST = { x: 450, y: 990, lift: 30 };
+/** where the thumb waits, beside the phone's right edge, off the glass (pt, lift mm) */
+const THUMB_REST = { x: 430, y: 490, lift: -2 };
 /** the thumb leaves its rest this long before a tap (s): it arrives late, so it covers the chip only briefly; and it
  *  is back out of frame this long after its press (s) */
 const THUMB_REACH = 0.36;
