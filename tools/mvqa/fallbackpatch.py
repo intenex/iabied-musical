@@ -71,7 +71,7 @@ def main():
                 f = rendered.get((a, b)) or (os.path.join(pieces, f'old{i:03d}.mp4') if cuts else args.old)
                 fh.write(f"file '{f}'\nduration {pf.span_seconds(m, a, b):.6f}\n")
         tmp = args.out + '.tmp.mp4'
-        pf.sh(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', args.old, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-movflags', '+faststart', tmp])
+        pf.sh(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'concat', '-auto_convert', '0', '-safe', '0', '-i', lst, '-i', args.old, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-movflags', '+faststart', tmp])
         fail = []
         n = pf.probe(tmp)
         if n['frames'] != m['frames'] or abs(n['vdur'] - m['vdur']) > 1e-6:

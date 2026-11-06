@@ -390,7 +390,8 @@ def main():
         for f, sec in entries:
             fh.write(f"file '{f}'\nduration {sec:.6f}\n")
     tmp = args.out + '.tmp.mp4'
-    cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst]
+    # (-auto_convert 0: left on, ffmpeg 9's concat adds the parameter sets to some files' keyframes, so the packets aren't the old ones)
+    cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'concat', '-auto_convert', '0', '-safe', '0', '-i', lst]
     dur = m['frames'] / fps
     # The song hasn't changed unless the source says so: copy the master's AAC, so the audio is untouched to the bit. If
     # --audio is a different song (a new mix), encode it as render.ts does, one generation from the source.
