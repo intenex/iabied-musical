@@ -4,7 +4,9 @@
 The patched master's .patch.json says which frames changed. Those frames, rounded out to the old fallback's keyframes, are
 encoded with the same two-pass settings as releasesome.sh (at the bitrate the old file spent on those seconds) and spliced in
 with -c copy; the audio is copied. Same proofs as patchfilm.py: frame count, duration, uniform timestamps, the same parameter
-sets, packets outside byte-identical, a clean decode across every splice. Exit 3 = do a full encode instead."""
+sets, packets outside byte-identical, a clean decode across every splice. Exit 3 = do a full encode instead. A fallback
+encoded before this tool has its own pic_init_qp (two-pass x264 picks one per file), so its first patch is a full encode; repack.sh
+now encodes them stitchable, so later ones splice."""
 import argparse, json, os, shutil, subprocess, sys, tempfile, time
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -23,6 +25,7 @@ def main():
     ap.add_argument('--scale', required=True)
     ap.add_argument('--out', required=True)
     args = ap.parse_args()
+    args.old, args.master, args.out = map(os.path.abspath, (args.old, args.master, args.out))
     t0 = time.time()
     plan_j = json.load(open(args.master + '.patch.json'))
     m = pf.probe(args.old)
@@ -46,7 +49,7 @@ def main():
             f = os.path.join(work, f'new_{a}.mp4')
             kbit = max(100, int(sum(sizes[a:b]) * 8 / 1000 / ((b - a) / fps)))
             common = ['-ss', f'{a / fps:.6f}', '-i', args.master, '-frames:v', str(b - a), '-map', '0:v:0', '-vf', f'scale={args.scale}', '-sws_flags', 'lanczos',
-                      '-c:v', 'libx264', '-preset', 'slow', '-b:v', f'{kbit}k', '-passlogfile', os.path.join(work, f'pass{a}'), '-an']
+                      '-c:v', 'libx264', '-preset', 'slow', '-x264-params', 'stitchable=1', '-b:v', f'{kbit}k', '-passlogfile', os.path.join(work, f'pass{a}'), '-an']
             pf.sh(['ffmpeg', '-nostdin', '-v', 'error', '-y', *common, '-pass', '1', '-f', 'mp4', '/dev/null'], cwd=work)
             pf.sh(['ffmpeg', '-nostdin', '-v', 'error', '-y', *common, '-maxrate', '2500k', '-bufsize', '5000k', '-pass', '2', f], cwd=work)
             if pf.probe(f)['frames'] != b - a:
@@ -66,7 +69,7 @@ def main():
             fh.write('ffconcat version 1.0\n')
             for i, (a, b) in enumerate(zip(edges, edges[1:])):
                 f = rendered.get((a, b)) or (os.path.join(pieces, f'old{i:03d}.mp4') if cuts else args.old)
-                fh.write(f"file '{f}'\nduration {(b - a) / fps:.6f}\n")
+                fh.write(f"file '{f}'\nduration {pf.span_seconds(m, a, b):.6f}\n")
         tmp = args.out + '.tmp.mp4'
         pf.sh(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', args.old, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-movflags', '+faststart', tmp])
         fail = []

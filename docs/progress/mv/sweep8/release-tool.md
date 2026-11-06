@@ -88,13 +88,32 @@ Stream-copy proof with no render at all: splitting No. 01's master at two keyfra
 
 ## Packaging speed
 
-Under this crew's load (300 to 900), a full `render/hls.sh` pack ran about 8 to 13 times slower than real time: 40 s of film took 336 to 532 s at three rungs. That is on the order of 30 to 50 minutes for a film-aspect. See "State" for the one-process-per-rung comparison.
+Under this crew's load (300 to 900), a full `render/hls.sh` pack ran 8 to 15 times slower than real time:
 
-The real bottleneck is upload. The Mac's uplink has measured 80 to 250 KB/s, and a new encode changes every segment's bytes. `hlspatch.py` fixes both: for No. 01 with 7 of 57 segments touched in 16:9 only, about 36 MB to upload instead of about 580 MB.
+| 40 s of a real master | Seconds |
+|---|---|
+| 3 rungs, one process (hls.sh) | 532, 336 |
+| 3 rungs, one process per rung | 415, 457 |
+| 4 rungs, one process | 607 |
 
-How it works: each touched span runs through a copy of `render/hls.sh` itself, so the ladder and colour path have one source of truth. The rung's target bitrate is set to what the old encode spent on those seconds, with one extra segment in front that warms the rate control and is thrown away. The new video track and the old segment's audio track are then assembled at the old segment's timing. It falls back to a full pack if the rung set or the SPS/PPS differ.
+So one process per rung gains nothing (the mean is the same within noise, and each process decodes the film again), and it isn't used. The two aspects now encode in parallel, which helps only when the machine has room. At 15 times real time, a 230 s film-aspect is about an hour: the 4,334 s of all 19 films, in both aspects, is a job to start when the crew has finished.
+
+The real bottleneck is upload. The Mac's uplink has measured 80 to 250 KB/s, and a new encode changes every segment's bytes. `hlspatch.py` fixes both:
+
+| Patch | Segments re-encoded | Time under load | To upload | A full pack's upload |
+|---|---|---|---|---|
+| No. 01, 16:9 only, 3 rungs | 7 of 57 | 825 s | 36 MB | about 580 MB |
+| No. 01, both aspects, 3 rungs | 2 of 57 in each | 730 s | 18.5 MB | about 580 MB |
+| No. 12, 9:16 only, 3 rungs | 3 of 76 | 585 s | 18.3 MB | |
+| A 40 s clip, 16:9, 4 rungs | 2 of 11 | 206 s | 10.4 MB | |
+
+How it works: each touched span runs through a copy of `render/hls.sh` itself, so the ladder and colour path have one source of truth. The rung's target bitrate is 1.2 times what the old encode spent on those seconds (1.7 times if that's over 1 dB short), with one extra segment in front that warms the rate control and is thrown away. The new video track and the old segment's audio track are then assembled at the old segment's timing. Measured against the master, the patched spans came out within about 0.4 dB of the old rev at every rung. It falls back to a full pack if the rung set or the SPS/PPS differ, as the first release on a new ladder must.
+
+hls.js in Chrome for Testing (`hlsplay.mts`) plays across the seams of the patched revs on every rung: no errors, at most one 100 ms stall on a loaded machine.
 
 A lesson kept in the code: the first version went through a lossless FFV1 intermediate, which turned the masters' full range into limited. The SPS check caught it. The copy of `hls.sh` now reads the master directly.
+
+**The fallbacks.** Two-pass x264 picks each file's own `pic_init_qp`, so the live 720p fallbacks can't be spliced: their first patch is a full two-pass encode. `repack.sh` now encodes them with `stitchable=1`, so a film's later patches splice in about a minute. An untouched aspect keeps its live fallback, and so does a ladder-only rev.
 
 ## Determinism
 

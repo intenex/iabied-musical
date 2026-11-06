@@ -14,7 +14,7 @@ rev's master as it was, and that aspect is cloned whole. The old rev must have b
 the caller checks that (repack.sh reads packs.tsv).
 
 For a touched segment: the new master's frames go through a copy of render/hls.sh itself (so the ladder, the colour path and
-every encoder setting stay the one source of truth), with the rung's target bitrate set to what the old encode spent on those seconds so
+every encoder setting stay the one source of truth), with the rung's target bitrate set a little over what the old encode spent on those seconds so
 the quality matches, and one extra segment in front so the rate control is warm by the first kept frame. The new video track
 and the old segment's untouched audio track are then assembled into a segment with the old segment's timing.
 
@@ -29,6 +29,7 @@ import argparse, glob, json, os, re, shutil, struct, subprocess, sys, tempfile, 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 FPS = 30
 QUALITY_DROP_DB = 1.0
+BUMPS = (1.2, 1.7)  # tries at this many times the old encode's bitrate for those seconds
 
 
 def say(*a):
@@ -270,56 +271,75 @@ def patch_aspect(old_dir, new_dir, master, aspect, hls_src, work, report):
     say(f'{aspect}: {len(touched)} of {len(segs)} segments to re-encode at {len(names)} rungs, in {len(spans)} spans')
     clone_tree(old_dir, new_dir)
     rep = dict(segments=len(segs), touched=sorted(touched), spans=spans, rungs={})
+    plan_master = plan['master']
+    quality = {name: [] for name in names}
     for sp in spans:
         s0, s1 = sp
         pre = 1 if s0 > 0 else 0  # one segment in front: the rate control warms up on it, and it is thrown away
         f0 = (s0 - pre) * G
         f1 = min(frames_total, (s1 + 1) * G)
         tag = f'{aspect}_{s0:03d}'
-        rates = []
+        spent = []
         for name in names:
-            rd = os.path.join(old_dir, name)
-            kept = segs[s0 - pre:s1 + 1]
-            bytes_ = video_bytes(rd, kept)
-            rates.append(max(100, int(bytes_ * 8 / 1000 / ((f1 - f0) / FPS))))
-        out = os.path.join(work, 'x', tag)  # (hls.sh writes a _headers two levels above its folder: that lands in work/)
-        shutil.rmtree(out, ignore_errors=True)
-        t0 = time.time()
-        run_hls_copy(hls_src, rates, master, f0 / FPS, (f1 - f0) / FPS, aspect, out, work)
-        say(f'ok {aspect} span {s0}..{s1}: encoded {(f1 - f0)} frames at {rates} kbit/s in {time.time() - t0:.0f} s')
-        made_dir = os.path.join(out, aspect)
-        if rungs(made_dir) != names:
-            raise Fallback(f'the ladder changed: a fresh pack has rungs {rungs(made_dir)}, the old rev {names}')
+            spent.append(video_bytes(os.path.join(old_dir, name), segs[s0 - pre:s1 + 1]) * 8 / 1000 / ((f1 - f0) / FPS))
+        # A short one-pass encode spends less well than a whole film's: a little over what the old encode spent matches its
+        # quality. (Bits here cost nothing: it's a few seconds of film.)
+        for bump in BUMPS:
+            rates = [max(100, int(x * bump)) for x in spent]
+            out = os.path.join(work, 'x', tag)  # (hls.sh writes a _headers two levels above its folder: that lands in work/)
+            shutil.rmtree(out, ignore_errors=True)
+            t0 = time.time()
+            run_hls_copy(hls_src, rates, master, f0 / FPS, (f1 - f0) / FPS, aspect, out, work)
+            say(f'ok {aspect} span {s0}..{s1}: encoded {(f1 - f0)} frames at {rates} kbit/s in {time.time() - t0:.0f} s')
+            made_dir = os.path.join(out, aspect)
+            if rungs(made_dir) != names:
+                raise Fallback(f'the ladder changed: a fresh pack has rungs {rungs(made_dir)}, the old rev {names}')
+            for name in names:
+                nd = os.path.join(made_dir, name)
+                if not os.path.isdir(nd):
+                    raise Fallback(f'the ladder changed: no rung {name} in a fresh pack')
+                # each rung's init is its own (init_0.mp4, init_1.mp4, ...)
+                init_new, init_old = (glob.glob(os.path.join(d, 'init_*.mp4')) for d in (nd, os.path.join(old_dir, name)))
+                if len(init_new) != 1 or len(init_old) != 1 or avcc_of(init_new[0]) != avcc_of(init_old[0]):
+                    raise Fallback(f'{aspect} {name}: the SPS/PPS differ from the old rev\'s (the ladder or the encoder changed)')
+                _, made = playlist(os.path.join(nd, 'index.m3u8'))
+                want = s1 - s0 + 1 + pre
+                if len(made) != want:
+                    raise Fallback(f'{aspect} {name}: a span of {want} segments came out as {len(made)}')
+                for k in range(s0, s1 + 1):
+                    old = Seg(open(os.path.join(old_dir, name, segs[k]), 'rb').read())
+                    new = Seg(open(os.path.join(nd, made[k - s0 + pre]), 'rb').read())
+                    if new.trun(1)['samples'] != old.trun(1)['samples']:
+                        raise Fallback(f'{aspect} {name} seg {k}: {new.trun(1)["samples"]} video samples, the old one has {old.trun(1)["samples"]}')
+                    # clones share blocks with the old rev: replace the file, never write through it
+                    dst = os.path.join(new_dir, name, segs[k])
+                    tmp = dst + '.tmp'
+                    open(tmp, 'wb').write(assemble(old, new))
+                    os.replace(tmp, dst)
+            shutil.rmtree(out, ignore_errors=True)
+            # the quality in the span, against the master, beside what the old rev had
+            worst, rows = 0.0, {}
+            for name in names:
+                wh = [int(x) for x in re.search(r'RESOLUTION=(\d+)x(\d+)[^\n]*\n' + re.escape(name) + '/', open(os.path.join(old_dir, 'master.m3u8')).read()).groups()]
+                g0, frames = s0 * G, min(frames_total, (s1 + 1) * G) - s0 * G
+                p_new = psnr(os.path.join(new_dir, name, 'index.m3u8'), master, g0, frames, wh)
+                p_old = psnr(os.path.join(old_dir, name, 'index.m3u8'), plan_master, g0, frames, wh) if os.path.exists(plan_master) else p_new
+                rows[name] = dict(span=[s0, s1], psnr_new=p_new, psnr_old=p_old, bump=bump)
+                worst = max(worst, p_old - p_new)
+            if worst <= QUALITY_DROP_DB:
+                break
+            say(f'note {aspect} span {s0}..{s1}: {worst:.2f} dB under the old rev at {bump}x its bitrate')
+        else:
+            raise Fallback(f'{aspect} span {s0}..{s1}: still {worst:.2f} dB under the old rev at {BUMPS[-1]}x its bitrate')
         for name in names:
-            nd = os.path.join(made_dir, name)
-            if not os.path.isdir(nd):
-                raise Fallback(f'the ladder changed: no rung {name} in a fresh pack')
-            # each rung's init is its own (init_0.mp4, init_1.mp4, ...)
-            init_new, init_old = (glob.glob(os.path.join(d, 'init_*.mp4')) for d in (nd, os.path.join(old_dir, name)))
-            if len(init_new) != 1 or len(init_old) != 1 or avcc_of(init_new[0]) != avcc_of(init_old[0]):
-                raise Fallback(f'{aspect} {name}: the SPS/PPS differ from the old rev\'s (the ladder or the encoder changed)')
-            _, made = playlist(os.path.join(nd, 'index.m3u8'))
-            want = s1 - s0 + 1 + pre
-            if len(made) != want:
-                raise Fallback(f'{aspect} {name}: a span of {want} segments came out as {len(made)}')
-            for k in range(s0, s1 + 1):
-                old = Seg(open(os.path.join(old_dir, name, segs[k]), 'rb').read())
-                new = Seg(open(os.path.join(nd, made[k - s0 + pre]), 'rb').read())
-                if new.trun(1)['samples'] != old.trun(1)['samples']:
-                    raise Fallback(f'{aspect} {name} seg {k}: {new.trun(1)["samples"]} video samples, the old one has {old.trun(1)["samples"]}')
-                # clones share blocks with the old rev: replace the file, never write through it
-                dst = os.path.join(new_dir, name, segs[k])
-                tmp = dst + '.tmp'
-                open(tmp, 'wb').write(assemble(old, new))
-                os.replace(tmp, dst)
-        shutil.rmtree(out, ignore_errors=True)
+            quality[name].append(rows[name])
     # proofs, per rung
     for name in names:
-        rep['rungs'][name] = verify_rung(old_dir, new_dir, name, segs, touched, spans, master, plan, G, aspect)
+        rep['rungs'][name] = verify_rung(old_dir, new_dir, name, segs, touched, spans, G, aspect, quality[name])
     report[aspect] = rep
 
 
-def verify_rung(old_dir, new_dir, name, segs, touched, spans, master, plan, G, aspect):
+def verify_rung(old_dir, new_dir, name, segs, touched, spans, G, aspect, quality):
     op, np_ = [os.path.join(d, name, 'index.m3u8') for d in (old_dir, new_dir)]
     ov, _ = hash_rows(op, '0:v')
     nv, e1 = hash_rows(np_, '0:v')
@@ -343,10 +363,7 @@ def verify_rung(old_dir, new_dir, name, segs, touched, spans, master, plan, G, a
     out = sum(1 for i in range(len(ov)) if i // G not in touched)
     if same != out:
         raise Fallback(f'{name}: {out - same} packets outside the touched segments changed')
-    # a clean decode through each span and its neighbours, and the quality in the span
-    wh = [int(x) for x in re.search(r'RESOLUTION=(\d+)x(\d+)[^\n]*\n' + re.escape(name) + '/', open(os.path.join(old_dir, 'master.m3u8')).read()).groups()]
-    quality = []
-    base = plan['master']
+    # a clean decode through each span and its neighbours
     for s0, s1 in spans:
         start = max(0, (s0 - 1) * G)
         n = (s1 - s0 + 3) * G
@@ -354,14 +371,8 @@ def verify_rung(old_dir, new_dir, name, segs, touched, spans, master, plan, G, a
                            capture_output=True, text=True, stdin=subprocess.DEVNULL)
         if r.returncode or r.stderr.strip():
             raise Fallback(f'{name}: decoder complaints around segment {s0}: {r.stderr[:300]}')
-        f0, frames = s0 * G, (s1 - s0 + 1) * G
-        p_new = psnr(np_, master, f0, frames, wh)
-        p_old = psnr(op, base, f0, frames, wh) if os.path.exists(base) else 0
-        quality.append(dict(span=[s0, s1], psnr_new=p_new, psnr_old=p_old))
-        if p_old and p_new < p_old - QUALITY_DROP_DB:
-            raise Fallback(f'{name} span {s0}..{s1}: {p_new:.2f} dB against the master, the old rev had {p_old:.2f}')
     size = lambda d: sum(os.path.getsize(os.path.join(d, name, s)) for s in (segs[k] for k in touched))
-    say(f'ok {aspect} {name}: packets outside {same}/{out} identical, audio {len(na)}/{len(oa)} identical, quality {[(q["psnr_old"], q["psnr_new"]) for q in quality]}')
+    say(f'ok {aspect} {name}: packets outside {same}/{out} identical, audio {len(na)}/{len(oa)} identical, quality {[(round(q["psnr_old"], 2), round(q["psnr_new"], 2)) for q in quality]}')
     return dict(packets_identical_outside=f'{same}/{out}', audio_identical=f'{len(na)}/{len(oa)}', quality=quality, new_bytes=size(new_dir), old_bytes=size(old_dir))
 
 

@@ -81,8 +81,11 @@ log "ok $SITE holds $now files; about $adds more coming"
 
 base_of() { # master: the master it was patched from; slug and WxH find an untouched aspect's base in BASES
   if [ -s "$1.patch.json" ]; then python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['master'])" "$1.patch.json"
-  elif [ -n "${BASES:-}" ] && [ -s "$BASES" ]; then awk -F'\t' -v i="$2" -v w="$3" '$1==i && $2==w{print $3}' "$BASES"
-  else echo "$1"; fi
+  else
+    local got=""
+    [ -n "${BASES:-}" ] && [ -s "$BASES" ] && got=$(awk -F'\t' -v i="$2" -v w="$3" '$1==i && $2==w{print $3}' "$BASES")
+    echo "${got:-$1}"
+  fi
 }
 rev_of_master() { # master slug: the rev packaged from it (the ledger, else the release's revs.tsv beside it)
   local r=""
@@ -151,9 +154,10 @@ pack_film() { # slug rev
       fi
       log "note fallback $id-$3: a full encode: $(grep -m1 FALLBACK "$STATE/logs/fbpatch-$id-$3.log" | cut -c10-200)"
     fi
-    (cd "$STATE/logs" && ffmpeg -nostdin -v error -y -i "$1" -vf "scale=$2" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k \
+    # (two-pass x264 picks each file's own pic_init_qp; stitchable fixes it, so the next patch can splice this fallback)
+    (cd "$STATE/logs" && ffmpeg -nostdin -v error -y -i "$1" -vf "scale=$2" -sws_flags lanczos -c:v libx264 -preset slow -x264-params stitchable=1 -b:v 1250k \
         -pass 1 -passlogfile "pass-$id-$3" -an -f mp4 /dev/null && \
-      ffmpeg -nostdin -v error -y -i "$1" -vf "scale=$2" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k -maxrate 2500k \
+      ffmpeg -nostdin -v error -y -i "$1" -vf "scale=$2" -sws_flags lanczos -c:v libx264 -preset slow -x264-params stitchable=1 -b:v 1250k -maxrate 2500k \
         -bufsize 5000k -pass 2 -passlogfile "pass-$id-$3" -c:a aac -b:a 128k -movflags +faststart "$o.tmp.mp4") \
       && mv "$o.tmp.mp4" "$o" && rm -f "$STATE/logs/pass-$id-$3"* && log "ok fallback $id-$3" || { log "FAIL fallback $id-$3"; return 1; }
   done
