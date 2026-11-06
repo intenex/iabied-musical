@@ -57,6 +57,16 @@ const REACH = 1.5;
  * centre the label hid it) */
 const BETWEEN_X_P = -1.34;
 
+/**
+ * The plate's ground (sweep 8: flat paper behind the globes): the printer wipes a bokashi in from each side, the cool Earth's pale indigo
+ * and, as it heats, the hot Earth's vermilion ochre, so the two states read before a word does (16:9 left and right, 9:16 top and bottom). `cool`,
+ * `hot`: the pigments at the plate's edge; each wipes to paper at the centre line; `full`: where along its width (from its middle, toward the
+ * edge) the pigment is at full strength.
+ */
+const GROUND = { cool: '#B4CBD6', hot: '#EDBE98', full: -0.6, grain: 0.55 };
+/** a ground's width in world units: it stands with its paper edge on the plate's centre line */
+const BOK_W = 7;
+
 /** the globes' centre of view (orthographic): lat, lon (degrees) */
 const LAT0 = 12;
 const LON0 = 16;
@@ -153,6 +163,7 @@ function mixColours(a: GlobeColours, b: GlobeColours, k: number): GlobeColours {
 export class Diagram {
   readonly group = new THREE.Group();
   private globes: Globe[] = [];
+  private grounds: { mesh: THREE.Mesh; mat: PrintMaterial }[] = [];
   private between: THREE.Group;
   private betweenKey: PrintMaterial;
   private betweenFill: PrintMaterial;
@@ -164,6 +175,14 @@ export class Diagram {
     const paper = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), fillMaterial({ ink: WD.washi, grain: 0.05, seed: 81 }));
     paper.position.z = -0.4;
     this.group.add(paper);
+    // the two wiped grounds (GROUND), laid out per aspect in layout()
+    for (let i = 0; i < 2; i++) {
+      const m = fillMaterial({ ink: i === 0 ? GROUND.cool : GROUND.hot, bokashi: { axis: 'x', from: BOK_W / 2, to: GROUND.full, wobble: 0.1 }, grain: GROUND.grain, grainScale: 2.2, seed: 83 + i, alpha: 0 });
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(BOK_W, 30), m);
+      q.position.z = -0.36 + i * 0.01;
+      this.grounds.push({ mesh: q, mat: m });
+      this.group.add(q);
+    }
     for (let i = 0; i < 2; i++) this.globes.push(this.globe(i));
     // the printed arrow between the globes: today → heated (drawn on "hotter")
     this.between = new THREE.Group();
@@ -236,6 +255,17 @@ export class Diagram {
     const mid = L[0].clone().add(L[1]).multiplyScalar(0.5);
     this.between.position.set(portrait ? BETWEEN_X_P : mid.x + BETWEEN_X_L, mid.y, 0.02);
     this.between.rotation.z = portrait ? -Math.PI / 2 : 0;
+    // each ground's paper edge on the centre line, its pigment toward the plate's edge
+    this.grounds.forEach((g, i) => {
+      const side = i === 0 ? -1 : 1;
+      if (portrait) {
+        g.mesh.position.set(0, (-side * BOK_W) / 2, g.mesh.position.z);
+        g.mesh.rotation.z = (side * Math.PI) / 2;
+      } else {
+        g.mesh.position.set((side * BOK_W) / 2, 0, g.mesh.position.z);
+        g.mesh.rotation.z = i === 0 ? 0 : Math.PI;
+      }
+    });
   }
 
   /** the plate's framing for this aspect (world, includes AT) with a slow push k (0..1) */
@@ -263,6 +293,8 @@ export class Diagram {
    * between them (0..1); k.since: seconds since the plate came on (the globes' slow turn).
    */
   update(t: number, k: { print: number; heat: number; more: number; fast: number; machines: number; between: number; since?: number }) {
+    setAlpha(this.grounds[0].mat, Math.min(1, Math.max(0, k.print * 1.6 - 0.45)));
+    setAlpha(this.grounds[1].mat, k.heat);
     this.globes.forEach((gl, i) => {
       const heat = i === 1 ? k.heat : 0;
       // the turn: Africa a little east of centre as the plate prints, a little west by the line's end

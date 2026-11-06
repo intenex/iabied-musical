@@ -16,3 +16,9 @@ export const DESK_PROPS = {
 };
 /** the desk's top (m), and where a sheet's middle can lie and still be on it */
 export const DESK_TOP = { x: [-OFFICE.deskW / 2 + 0.1, OFFICE.deskW / 2 - 0.1] as [number, number], z: [-OFFICE.deskD / 2, OFFICE.deskD / 2] as [number, number], y: 0.0048 };
+/** what stands tall on the desk, as boxes (m), so paper in the air misses it: the theatre, and the lamp's shade and stem
+ *  (a little over their real sizes; the shade's bottom is about 0.2 m up, the lamp 0.42 m tall) */
+export const DESK_SOLIDS = [
+  { min: [DESK_PROPS.theatre.x - DESK_PROPS.theatre.hx - 0.006, 0, DESK_PROPS.theatre.z - DESK_PROPS.theatre.hz - 0.006], max: [DESK_PROPS.theatre.x + DESK_PROPS.theatre.hx + 0.006, 0.9, DESK_PROPS.theatre.z + DESK_PROPS.theatre.hz + 0.006] },
+  { min: [OFFICE.slots.lamp.x - 0.2, 0.17, OFFICE.slots.lamp.z - 0.1], max: [OFFICE.slots.lamp.x + 0.2, 0.45, OFFICE.slots.lamp.z + 0.11] },
+] as const;

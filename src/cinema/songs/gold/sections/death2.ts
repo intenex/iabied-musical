@@ -37,6 +37,7 @@ import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, ROAD_LEAF_CU
 const N1_A = { x: -0.4, y: -0.8, w: 32, wP: 19.5, tilt: 0.3 };
 const N1_B = { x: -5.6, y: -3.0, w: 19, wP: 12.5, tilt: 0.52, lift: 2.0 };
 const N1_C = { x: 1.0, y: -2.6, w: 22, wP: 14, tilt: 0.42, lift: 1.2 };
+const N1_CP = { ...N1_C, y: -3.8 };
 /** N2: the dial and the slip on the left page */
 const N2 = { x: (DANCE2_LEFT.dial[0] + DANCE2_LEFT.protons[0]) / 2 - 0.6, y: DANCE2_LEFT.dial[1] - 1.2, w: 27, wP: 17.5, tilt: 0.4 };
 const N2P = { x: 2.2, y: DANCE2_LEFT.dial[1] - 3.0 };
@@ -84,8 +85,10 @@ const section: CinemaSection = {
     book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR, curl: ROAD_LEAF_CURL }]);
     for (const w of [road.brother, ...road.rivals]) w.fig.lower(turn - 0.2, 0.5);
     road.city.foldAt(turn);
-    d.right.note(DEATH2.noteTown, { x: -8.6, y: -13.35, w: 17.2, h: 1.6 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.4, size: 0.6, lines: 1, align: 'center' });
-    d.left.note(DEATH2.noteHope, { x: -8.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 17.2, h: 1.6 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.4, size: 0.66, lines: 1, align: 'center', ink: 'black' });
+    // (sweep 8) 9:16 in two lines inside the frame: in one it was cut by the frame on both sides ("King's rule: one fails, the whole tow", 115-117); N1_CP aims lower so both lines show
+    d.right.note(DEATH2.noteTown, ctx.cin.portrait ? { x: -5.5, y: -13.2, w: 13.0, h: 1.7 } : { x: -8.6, y: -13.35, w: 17.2, h: 1.6 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.4, size: ctx.cin.portrait ? 0.54 : 0.6, lines: ctx.cin.portrait ? 2 : 1, align: 'center' });
+    // (sweep 8) 9:16 in two lines, inside N2P's frame (one line was cut on both sides, "e moved the dial. Nothing move", 119-120)
+    d.left.note(DEATH2.noteHope, ctx.cin.portrait ? { x: -5.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 15.0, h: 2.4 } : { x: -8.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 17.2, h: 1.6 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.4, size: 0.66, lines: ctx.cin.portrait ? 2 : 1, align: 'center', ink: 'black' });
     ST.set(ctx, { T, book, road, d, turn, n2: T.you - LINE_IN, n3: T.there3 - LINE_IN, start: ctx.clock.T(ctx.clock.sec('death2').bar) });
   },
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -110,7 +113,7 @@ const section: CinemaSection = {
     void land;
     const n1 = mixShot(
       mixShot(turnShot(book, P), shot(d.right, N1_B), minJerk(seg(t, a0, Math.max(a0 + IN_MOVE, T.death1 + 0.6)))),
-      shot(d.right, N1_C),
+      shot(d.right, P ? N1_CP : N1_C),
       minJerk(seg(t, T.there2 - 0.2, st.n2 - 0.2)),
     );
     const n2 = P ? shot(d.left, { ...N2, ...N2P }) : shot(d.left, N2);

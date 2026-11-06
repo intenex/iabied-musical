@@ -3,7 +3,7 @@ import type { Cinema } from '../../../cinema.ts';
 import { clamp01 } from '../../../kit/anim.ts';
 import { HC } from '../palette.ts';
 import { INTRO } from '../copy.ts';
-import { canvas, texture, laidPaper, deckleMask, inkText, font, measure, ruleBorder, fleuron, blurAlpha } from '../../../heroes/hc-art.ts';
+import { canvas, texture, laidPaper, deckleMask, inkText, font, measure, ruleBorder, fleuron, blurAlpha, paperTone } from '../../../heroes/hc-art.ts';
 import { officeMat } from '../../../heroes/hc-office.ts';
 
 /**
@@ -29,7 +29,7 @@ export const PRESS_IDS = { H: 0, O: 1, P: 2, E: 3, S: 4, amp: 5, copes: 6, star:
 
 /** a sheet whose printed elements press in one by one (shared shader for Broadside and CastCard) */
 function pressMaterial(cin: Cinema, map: THREE.Texture, ids: THREE.Texture, alpha: THREE.Texture, bump: THREE.Texture) {
-  const mat = officeMat(cin, { map, alphaMap: alpha, alphaTest: 0.5, bumpMap: bump, bumpScale: -1.4, roughness: 0.82, side: THREE.DoubleSide, env: 0.05 });
+  const mat = officeMat(cin, { map, color: paperTone(), alphaMap: alpha, alphaTest: 0.5, bumpMap: bump, bumpScale: -1.4, roughness: 0.82, side: THREE.DoubleSide, env: 0.05 });
   const u = {
     uIds: { value: ids },
     uPress: { value: new Array(MAX_IDS).fill(0) as number[] },
@@ -206,7 +206,7 @@ export class CastCard {
     inkText(p, role, tw / 2, 400, { font: font('display', 900, 210), color: HC.ink, align: 'center', track: 10, maxW: tw - 160, seed: seed + 1 });
     inkText(p, sub, tw / 2, 560, { font: font('serifItalic', 500, 92), color: HC.ink, align: 'center', maxW: tw - 160, seed: seed + 2, uneven: 0.5 });
     const alpha = texture(deckleMask(tw, th, 14, seed), false);
-    const mat = officeMat(cin, { map: texture(pc, true), alphaMap: alpha, alphaTest: 0.5, roughness: 0.8, side: THREE.DoubleSide, env: 0.06 });
+    const mat = officeMat(cin, { map: texture(pc, true), color: paperTone(), alphaMap: alpha, alphaTest: 0.5, roughness: 0.8, side: THREE.DoubleSide, env: 0.06 });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;

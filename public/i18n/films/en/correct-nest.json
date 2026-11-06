@@ -44,7 +44,7 @@
    }
   },
   {
-   "s": "INCORRECT ✓",
+   "s": "INCORRECT ✗",
    "copy": "V2.ask.verdict",
    "drawn": true,
    "via": "canvas",
@@ -712,6 +712,11 @@
   {
    "s": "our Sun · that’s us",
    "copy": "OUTRO.us",
+   "drawn": false
+  },
+  {
+   "s": "INCORRECT ✓",
+   "copy": "V2.ask.verdict",
    "drawn": false
   }
  ],

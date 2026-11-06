@@ -12,7 +12,7 @@ import { seg, smooth, hit, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { v1Times } from './intro-time.ts';
-import { V1_END, PUSH, pushK, windowPushPose } from './v1-window.ts';
+import { V1_END, PUSH, pushK, pushLead, windowPushPose } from './v1-window.ts';
 import { Mind, Orb, REGIONS } from './v2-mind.ts';
 import { Dust } from '../../../dust.ts';
 
@@ -227,7 +227,7 @@ const section: CinemaSection = {
       const glow = smooth(seg(t, T.three - WINDOW_LEAD, T.three + 0.6));
       // the print as v1 left it (no cut between them), the window lighting
       view.update(viewState(1, { ...V1_END, windowGlow: glow }), t);
-      const k = pushK(t, T1.die4End + PUSH.lead, T.ai - PUSH.land);
+      const k = pushK(t, T1.die4End + pushLead(cin), T.ai - PUSH.land);
       const p = windowPushPose(cin, k);
       shoot(cin, p, { focus: p.focus });
       // (the print itself stays crisp: only the last moments before the mind glow; sweep 8: the whole push bloomed, washing

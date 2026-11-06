@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { ANATOMY, boneOf, boneFrames, clonePose, type HandPose } from '../../../heroes/ay-hand.ts';
-import { RealHand, RH_POSES, handSleeve, palmSurface } from '../../../heroes/hand-real.ts';
+import { RealHand, RH_POSES, palmSurface } from '../../../heroes/hand-real.ts';
+import { operatorSleeve } from './v3-hand.ts';
 import type { Sphere } from '../../../kit/contact.ts';
 
 const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 
 /**
  * THE OPERATOR'S HAND for the EMERGENCY STOP (S8 "Press the emergency stop!"). The real hand (heroes/hand-real.ts; sweep 8,
- * the user: "still super weird looking") in a shirt sleeve, posed per sub-frame from a CONTACT: the caller says which point
+ * the user: "still super weird looking") in the operator's cuff and jacket (v3-hand operatorSleeve), posed per sub-frame from a CONTACT: the caller says which point
  * of the hand touches which world point, and the hand is placed so that point lands exactly there (it touches; it never
  * passes through). Two poses blend: LIFT (the index and middle fingers a little hooked, to lift a guard from its front
  * edge) and PRESS (open and softly cupped, the palm leading onto a button).
@@ -25,10 +26,8 @@ const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
  */
 
 const SKIN = 0xc39a80;
-/** the shirt sleeve (m along the forearm from the wrist; half depth, half width at the cuff and far along) */
-const SLEEVE = { at: 0.058, len: 0.62, r0: [0.0268, 0.0362] as [number, number], r1: [0.052, 0.058] as [number, number], cotton: 0xc9d0d4, band: 0.05, folds: { k: 0.05, n: 7, pitch: 0.062 } };
 /** the part of the palm that meets a big button: along the palm and across it (hand frame, m) */
-const PALM_CONTACT = [0.052, -0.004] as const;
+const PALM_CONTACT = [0.06, 0.01] as const;
 /** a per-digit extra curl (rad, from apply()'s `curl`) spreads over the three joints in these shares (knuckle, middle, end) */
 const CURL_SHARE = [0.45, 0.35, 0.2];
 const POSES = (() => {
@@ -37,7 +36,13 @@ const POSES = (() => {
     f.flex = i < 2 ? [0.3, 0.5, 0.3] : [0.42 + 0.06 * i, 0.72, 0.44];
   });
   lift.thumb = { flex0: 0.24, swing: -0.2, roll: -0.3, flex: [0.25, 0.2] };
+  // the palm on a mushroom button: the fingers curve down round its far side, the thumb comes down loosely round its near side
+  // (RH_POSES.press's thumb stood off, straight, at a right angle: a stiff stick stabbing the desk)
   const press = RH_POSES.press();
+  press.fingers.forEach((f, i) => {
+    f.flex = [f.flex[0] + 0.1 + 0.015 * i, f.flex[1] + 0.14, f.flex[2] + 0.1];
+  });
+  press.thumb = { flex0: 0.14, swing: -0.2, roll: -0.42, flex: [0.42, 0.36] };
   return { lift, press };
 })();
 
@@ -75,7 +80,7 @@ export class OperatorHand {
     this.root = this.real.group;
     this.group.add(this.root);
     this.heel = palmSurface(PALM_CONTACT[0], PALM_CONTACT[1]);
-    this.real.bones[0].add(handSleeve({ at: SLEEVE.at, len: SLEEVE.len, r0: SLEEVE.r0, r1: SLEEVE.r1, color: SLEEVE.cotton, rough: 0.88, sheen: 0.25, sheenColor: 0xdfe6ea, folds: SLEEVE.folds, band: { len: SLEEVE.band, proud: 0.0012, color: SLEEVE.cotton }, button: true, env: cin.envMap, envAmt: 0.06 }));
+    operatorSleeve(this.real.bones[0], cin.envMap);
     this.group.visible = false;
   }
 

@@ -1,3 +1,4 @@
+import './people-gen.ts';
 import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import { House, HOUSE, type HouseState } from '../../../heroes/al-house.ts';
@@ -220,7 +221,7 @@ export const BOW = { lean: 0.62, down: 0.55, hold: 0.5 };
 /** (turn: how long his turn toward the step back takes, s, starting turnLead before his first step; he straightens
  *  over the next `turn`; toHouse: how far his
  *  walk is turned toward the house, rad, so the camera keeps a three-quarter view) */
-export const EXIT = { tip: 0.55, walkAfter: 0.55, speed: 1.15, back: 0.1, backOver: 0.5, turn: 0.4, turnLead: 0.3, toHouse: 0.2 };
+export const EXIT = { tip: 0.55, walkAfter: 0.55, speed: 1.15, steps: 1.8, setOff: 0.4, back: 0.1, backOver: 0.5, turn: 0.4, turnLead: 0.3, toHouse: 0.2 };
 /** the exit path at s metres walked: the offset from where he stood */
 export function exitPath(s: number) {
   const u = Math.min(1, Math.max(0, s / EXIT.backOver));
@@ -467,7 +468,8 @@ async function build(ctx: SectionCtx): Promise<EStage> {
     out.copy(home);
     const walk0 = T.imagine + EXIT.walkAfter + EXIT.tip;
     if (t > walk0) {
-      const p = exitPath((t - walk0) * EXIT.speed);
+      const tau = t - walk0;
+      const p = exitPath(EXIT.speed * (tau < EXIT.setOff ? (tau * tau) / (2 * EXIT.setOff) : tau - EXIT.setOff / 2));
       out.x += p.x;
       out.z += p.z;
     }
@@ -662,6 +664,7 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
   const wk = reachIn * (1 - reachOut);
   let ik: IkTargets | undefined;
   let hands: { L?: 'grip' | 'relaxed' } | undefined;
+  let handsAmt: { L?: number } | undefined;
   if (wk > 0.001) {
     // the hand grips the knob like a radio's: the palm toward the gauge, the fingers wrapped round the knob from
     // above (running down the face), turning with it; the grip point a little proud of the face
@@ -680,7 +683,8 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
     const out = st.parlour.group.getWorldPosition(new THREE.Vector3()).sub(pos).setY(0).normalize();
     const pole = n.clone().setY(0).normalize().multiplyScalar(KNOB.pole.fwd).add(new THREE.Vector3(0, -KNOB.pole.down, 0)).addScaledVector(out, KNOB.pole.out).normalize();
     ik = { L: w, wL: wk * wk * (3 - 2 * wk), fingL: fing, palmL: palm, poleL: pole };
-    hands = { L: wk > 0.5 ? 'grip' : 'relaxed' };
+    hands = { L: 'grip' };
+    handsAmt = { L: Math.min(1, Math.max(0, (wk - 0.25) / 0.6)) };
   }
   c.update(t, {
     pos,
@@ -690,6 +694,7 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
     arms: armsAt(t, ARMS(T)),
     ik,
     hands,
+    handsAmt,
     lean: lean + wk * KNOB.lean,
     sway: wk * KNOB.sway,
     look: null,
@@ -698,7 +703,9 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
     hat,
     mega,
     megaRev: rev,
-    walk: walking ? (t - (T.imagine + EXIT.tip + EXIT.walkAfter)) * 1.8 : 0,
+    walk: walking ? (t - (T.imagine + EXIT.tip + EXIT.walkAfter)) * EXIT.steps : undefined,
+    stride: EXIT.speed / EXIT.steps,
+    walkAmt: walking ? Math.min(1, (t - (T.imagine + EXIT.tip + EXIT.walkAfter)) / EXIT.setOff) : 0,
     visible: pos.x < 9,
   });
   // QA: his fingers pinch the ALARM knob's rim without passing into the barometer's case (kit/contact.ts; a no-op

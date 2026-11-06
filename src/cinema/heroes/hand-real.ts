@@ -52,6 +52,26 @@ const PROFILE = {
 /** the thumb's section: wider and flatter than a finger's */
 const THUMB_PROFILE = { width: 0.9, depth: 0.84, tipCap: 1.75 };
 
+/**
+ * A film's own thumb, on top of THUMB_PROFILE (each share 1 = as every other film has it; No. 11 only: a thumb seen huge
+ * in close-up over a phone's keys, which it must cover no more than a real one does). Leave it out and nothing changes.
+ */
+export interface ThumbShape {
+  /** the section's half-width and depth along the two far bones */
+  width?: number;
+  depth?: number;
+  /** the end radius of the end bone: how much the tip narrows */
+  taper?: number;
+  /** the tip's round cap (share of the tip radius; replaces THUMB_PROFILE.tipCap) */
+  tipCap?: number;
+  /** the metacarpal's capsule, whose head is the MCP's knuckle */
+  meta?: number;
+  /** the thenar's capsule and the first web's radii */
+  thenar?: number;
+  /** the four fingers' section (width and depth): this hand's fingers against this thumb */
+  finger?: number;
+}
+
 /** the web between neighbouring fingers: how far up the proximal bone (m past the knuckle), how far toward the palm, its radius */
 const WEB = { along: 0.021, volar: 0.0052, r: 0.0041, k: 0.0048 };
 /** the first web (index to thumb): a soft sheet from the thumb's first joint to the index metacarpal */
@@ -89,7 +109,7 @@ const gauss = (x: number, s: number) => Math.exp(-(x * x) / (s * s));
  * Not an exact distance: the section's implicit value × its smallest radius (good near the surface, which is all the
  * mesher and the blends read).
  */
-function segment(lx: number, ly: number, lz: number, L: number, r0: number, r1: number, w: number, k: number, thumb: boolean) {
+function segment(lx: number, ly: number, lz: number, L: number, r0: number, r1: number, w: number, k: number, thumb: boolean, ts?: ThumbShape) {
   const u = clamp(lx / L, 0, 1);
   const rb = r0 + (r1 - r0) * u;
   const P = PROFILE;
@@ -104,14 +124,18 @@ function segment(lx: number, ly: number, lz: number, L: number, r0: number, r1: 
   const crease = (k > 0 ? gauss(lx - 0.0005, P.creaseS) : 0) + (k < 2 ? gauss(lx - L + 0.0005, P.creaseS) * 0.8 : 0);
   let vr = rb * (P.volar + P.pad * pad * pad - P.crease * crease);
   if (thumb) {
-    hw *= THUMB_PROFILE.width;
-    dr *= THUMB_PROFILE.depth;
-    vr *= THUMB_PROFILE.depth;
+    hw *= THUMB_PROFILE.width * (ts?.width ?? 1);
+    dr *= THUMB_PROFILE.depth * (ts?.depth ?? 1);
+    vr *= THUMB_PROFILE.depth * (ts?.depth ?? 1);
+  } else if (ts?.finger) {
+    hw *= ts.finger;
+    dr *= ts.finger;
+    vr *= ts.finger;
   }
   let cx = 0;
   if (k === 2) {
     // the tip: a round cap over its last stretch; the pad fuller and the nail bed flatter toward it
-    const Lc = L - r1 * (thumb ? THUMB_PROFILE.tipCap : P.tipCap);
+    const Lc = L - r1 * (thumb ? (ts?.tipCap ?? THUMB_PROFILE.tipCap) : P.tipCap);
     const t = clamp((lx - Lc * 0.5) / (L - Lc * 0.5), 0, 1);
     vr += r1 * P.tipPad * Math.sin(Math.PI * Math.min(1, t * 1.1));
     dr *= 1 - 0.1 * smoothstep(0.2, 0.8, t);
@@ -130,6 +154,8 @@ export interface RealFieldOpts {
   /** an obstacle (hand frame) carved out of the hand: the pads flatten against it */
   obstacle?: SDF;
   carveK?: number;
+  /** a film's own thumb (ThumbShape) */
+  thumb?: ThumbShape;
 }
 
 /** the hand's surface posed at P, ay-hand's HandField shape (so buildHandGeometry and the skin read it unchanged) */
@@ -212,12 +238,13 @@ export function realField(P: HandPose, o: RealFieldOpts = {}): HandField {
   const thenar = (x: number, y: number, z: number) => {
     local(tFr, x, y, z);
     const L = A.digits[4].len[0];
-    return roundConeX(LL[0], LL[1] + 0.0042, LL[2] / 1.05, L * 0.8, 0.0168, 0.0112);
+    const th = o.thumb?.thenar ?? 1;
+    return roundConeX(LL[0], LL[1] + 0.0042, LL[2] / 1.05, L * 0.8, 0.0168 * th, 0.0112 * th);
   };
   const seg = (d: number, k: number, x: number, y: number, z: number) => {
     const D = A.digits[d];
     local(F[boneOf(d, k)], x, y, z);
-    return segment(LL[0], LL[1], LL[2], D.len[k], D.r[k], D.r[k + 1], D.width, k, d === 4);
+    return segment(LL[0], LL[1], LL[2], D.len[k], D.r[k], D.r[k + 1] * (d === 4 && k === 2 ? (o.thumb?.taper ?? 1) : 1), D.width, k, d === 4, o.thumb);
   };
   const segB = frames.map((m, b) => {
     if (b < 2) return { x: 0, y: 0, z: 0, R: 1e9 };
@@ -238,7 +265,8 @@ export function realField(P: HandPose, o: RealFieldOpts = {}): HandField {
       // the thumb's metacarpal: a capsule inside the thenar, its head a soft knuckle
       local(F[boneOf(4, 0)], x, y, z);
       const D = A.digits[4];
-      v = roundConeX(LL[0], LL[1], LL[2] / D.width, D.len[0], D.r[0] * 0.92, D.r[1] * 0.96);
+      const mk = o.thumb?.meta ?? 1;
+      v = roundConeX(LL[0], LL[1], LL[2] / D.width, D.len[0], D.r[0] * 0.92 * mk, D.r[1] * 0.96 * mk);
     }
     if (near(boneOf(d, 1), x, y, z, lim)) v = smin(v, seg(d, 1, x, y, z), 0.0028);
     if (near(boneOf(d, 2), x, y, z, lim)) v = smin(v, seg(d, 2, x, y, z), 0.0024);
@@ -266,7 +294,7 @@ export function realField(P: HandPose, o: RealFieldOpts = {}): HandField {
     {
       const dx = x - TC.x, dy = y - TC.y, dz = z - TC.z;
       if (Math.sqrt(dx * dx + dy * dy + dz * dz) - TR < d + 0.016) d = smin(d, thenar(x, y, z), 0.016);
-      const w = roundCone(x, y, z, thumbHead, indexMeta, THUMB_WEB.r0, THUMB_WEB.r1);
+      const w = roundCone(x, y, z, thumbHead, indexMeta, THUMB_WEB.r0 * (o.thumb?.thenar ?? 1), THUMB_WEB.r1 * (o.thumb?.thenar ?? 1));
       if (w < d + THUMB_WEB.k) d = smin(d, w, THUMB_WEB.k);
     }
     // each digit blends with the palm alone, never with its neighbour: fingers lying together stay two fingers
@@ -697,17 +725,22 @@ export function palmSurface(x: number, z: number) {
   return p;
 }
 
-let geoCache: THREE.BufferGeometry | null = null;
-/** the shared bind mesh (about a second, once per page) */
-function bindGeometry(cell: number) {
-  geoCache ??= buildRealGeometry(cell);
-  return geoCache;
+const geoCache = new Map<string, THREE.BufferGeometry>();
+/** the shared bind mesh (about a second, once per page and per thumb) */
+function bindGeometry(cell: number, thumb?: ThumbShape) {
+  const key = thumb ? JSON.stringify(thumb) : '';
+  let g = geoCache.get(key);
+  if (!g) {
+    g = buildRealGeometry(cell, thumb);
+    geoCache.set(key, g);
+  }
+  return g;
 }
 
 /** the mesh in BIND_POSE, skin weights baked (a stand-alone build, for rigs of their own and for workers) */
-export function buildRealGeometry(cell = 0.00075) {
+export function buildRealGeometry(cell = 0.00075, thumb?: ThumbShape) {
   const P = BIND_POSE();
-  const field = realField(P);
+  const field = realField(P, { thumb });
   const g = buildHandGeometry(P, field, { cell });
   bakeWeights(g, field);
   // the forearm's skin is the palm's (the shader branches on the part: a seam showed across the wrist)
@@ -778,14 +811,14 @@ export class RealHand {
     for (const r of look.rings ?? []) this.addRing(r);
   }
 
-  static async create(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number } = {}) {
+  static async create(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number; thumb?: ThumbShape } = {}) {
     return RealHand.make(o);
   }
 
   /** the same, synchronously (the first call meshes: about a second) */
-  static make(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number } = {}) {
+  static make(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number; thumb?: ThumbShape } = {}) {
     const look = typeof o.look === 'string' ? HAND_LOOKS[o.look] : (o.look ?? HAND_LOOKS.operator);
-    return new RealHand(bindGeometry(o.cell ?? 0.00075), look, o.env);
+    return new RealHand(bindGeometry(o.cell ?? 0.00075, o.thumb), look, o.env);
   }
 
   private addRing(r: NonNullable<HandLook['rings']>[number]) {

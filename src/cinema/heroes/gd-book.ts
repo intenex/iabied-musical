@@ -1557,15 +1557,17 @@ export class GdBook {
       const lt = leatherTextures();
       const edge = edgeTexture();
       const stack = [
-        { w: 23, d: 31, h: 4.6, y: 0, r: 0, tint: 0x86705a },
-        { w: 19, d: 26, h: 3.4, y: 4.6, r: 0.16, tint: 0x6f7a68 },
+        { w: 23, d: 31, h: 4.6, y: 0, r: 0, tint: 0xc09a78 },
+        { w: 19, d: 26, h: 3.4, y: 4.6, r: 0.16, tint: 0x9aa58c },
       ];
       for (const b of stack) {
         const g = new THREE.Group();
         g.position.set(x, b.y, z);
         g.rotation.y = rot + b.r;
         const lm = this.envMat(new THREE.MeshStandardMaterial({ map: lt.map, bumpMap: lt.bump, bumpScale: 0.4, roughness: 0.62, color: b.tint }), 0.05);
-        const pm = this.envMat(new THREE.MeshStandardMaterial({ map: edge, roughness: 0.95, color: 0xa39478 }), 0.02);
+        // (sweep 8) the page edges a good deal darker and the calf lighter: square on to the flame they read as two yellow planks
+        // floating over black boards (0-5 s; 0xa39478, tints 0x86705a, 0x6f7a68)
+        const pm = this.envMat(new THREE.MeshStandardMaterial({ map: edge, roughness: 0.95, color: 0x5c5040 }), 0.02);
         const t = 0.42;
         for (const yy of [t / 2, b.h - t / 2]) {
           const board = new THREE.Mesh(new THREE.BoxGeometry(b.w, t, b.d), lm);
@@ -2471,6 +2473,17 @@ function flapShadow(w: number, h: number, spread: number, z: number, cut?: Drawe
   mesh.position.set(0.03, -0.02, z);
   mesh.renderOrder = 1;
   return mesh;
+}
+
+/**
+ * a slip's or a tipped-in leaf's contact shadow (sweep 8): as a flap's, a hair of falloff round its edge. contactShadow's
+ * blur grows with the piece, so round the PROTONS slip and THE BILL it read as a pale rounded box a centimetre wide,
+ * the slip sitting on a grey tray (196-206, 29, 113). `spread` cm of falloff, at `opacity`
+ */
+export function tightShadow(w: number, h: number, spread = FLAP_SHADOW.spread, opacity = FLAP_SHADOW.opacity, z = 0.002) {
+  const m = flapShadow(w, h, spread, z);
+  (m.material as THREE.MeshBasicMaterial).opacity = opacity;
+  return m;
 }
 
 export function contactShadow(w: number, h: number, round: boolean, opacity = 0.35, z = 0.002) {

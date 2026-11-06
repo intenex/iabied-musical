@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { clamp01, hash } from '../../../kit/anim.ts';
-import { canvas, texture, laidPaper, inkText, font, ruleBorder, hatch, deckleMask, noiseAt, blurAlpha, measure, hash2 } from '../../../heroes/hc-art.ts';
+import { canvas, texture, laidPaper, inkText, font, ruleBorder, hatch, deckleMask, noiseAt, blurAlpha, measure, hash2, paperTone } from '../../../heroes/hc-art.ts';
 import { officeMat } from '../../../heroes/hc-office.ts';
 import { HC } from '../palette.ts';
 import { PATTER } from '../copy.ts';
@@ -191,7 +191,7 @@ export class Valentine {
   private u: ReturnType<typeof flexMat>;
   constructor(cin: Cinema) {
     const art = valentineArt();
-    const mat = officeMat(cin, { map: art.map, alphaMap: art.alpha, alphaTest: 0.5, bumpMap: art.bump, bumpScale: 2.2, roughness: 0.7, side: THREE.DoubleSide, env: 0.06 });
+    const mat = officeMat(cin, { map: art.map, color: paperTone(), alphaMap: art.alpha, alphaTest: 0.5, bumpMap: art.bump, bumpScale: 2.2, roughness: 0.7, side: THREE.DoubleSide, env: 0.06 });
     this.u = flexMat(mat, VAL.w, VAL.h);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(VAL.w, VAL.h, 24, 30), mat);
     mesh.rotation.x = -Math.PI / 2;
@@ -354,7 +354,7 @@ export class Deed {
   private sealX: number;
   constructor(cin: Cinema) {
     const art = deedArt();
-    const mat = officeMat(cin, { map: art.map, alphaMap: art.alpha, alphaTest: 0.5, roughness: 0.78, side: THREE.DoubleSide, env: 0.06 });
+    const mat = officeMat(cin, { map: art.map, color: paperTone(), alphaMap: art.alpha, alphaTest: 0.5, roughness: 0.78, side: THREE.DoubleSide, env: 0.06 });
     // the unroll: the sheet is wound round a shrinking spiral to the right of the roll front
     this.u = flexMat(
       mat,

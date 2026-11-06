@@ -1,3 +1,5 @@
+import './people-gen.ts';
+import { calDesk } from './v1-desk.ts';
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
@@ -76,11 +78,18 @@ const V1_GRIP = { palmAt: new THREE.Vector3(-0.0114, -0.0371, 0.066), fing: new 
 // at 0.68 m his left arm fell 84 mm short of the knob, so the hand floated beside it; his face stays out of frame
 const OFFICIAL = { x: 0.68, z: 0.24, yaw: -2.15, lean: 0.12 };
 /** S5 / S6b: the gauge framing (16:9: the gauge left of centre, the lyric card to its right) */
-const GAUGE_CAM = { d: 0.74, dP: 0.78, x: 0.155, y: -0.04 };
+/** (sweep 8) a long lens: the same size of gauge from twice as far (d 0.74, fov 34 before), so his sleeve, which comes
+ *  toward the camera, is a sleeve and not a tube across a third of the frame */
+const GAUGE_CAM = { d: 1.5, dP: 1.6, x: 0.155, y: -0.04, fov: 17, fovP: 23.4, push: 0.09 };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands") */
 const TOLL_AFTER = 0.45;
 /** S3 the pipette insert: the camera's distance (16:9 / 9:16), how far above the cup it aims (m), the lens (16:9) */
-const PIPETTE_CAM = { d: 1.32, dP: 1.55, up: 0.17, upP: 0.12, fov: 38 };
+/** (sweep 8) tighter and lower (d 1.32 → 0.98, up 0.17 → 0.1): the insert is the hand, the pipette and the cup; at r1's width his head
+ *  stood in the top of the frame with his raised hand in front of his eye */
+/** (sweep 8) he stands to the side of the engine, turned to it, reaching the pipette out in front of him: from behind it his raised
+ *  hand was in front of his eye */
+const PIPETTE_STAND = { x: -0.46, z: -0.42, yaw: 0.62 };
+const PIPETTE_CAM = { d: 0.98, dP: 1.2, up: 0.1, upP: 0.07, fov: 38 };
 /** the toll card keeps this fraction of the frame's height clear at the bottom for the read-along: the line change
  *  under it ("…proven, see?" → "So he washed his hands…") briefly stacks four lyric lines (r1's 0.22 let them
  *  cover the card's last line for a third of a second) */
@@ -218,30 +227,8 @@ const section: CinemaSection = {
       ctx.group.add(l.group);
     }
     leaf1.group.position.y += 0.0012;
-    // the desk under the calendar
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 1.0), silverMat(cin, 0.24, { rough: 0.35, clearcoat: 0.6 }));
-    desk.position.copy(CAL_AT_POS).add(new THREE.Vector3(0, -0.021, 0));
-    ctx.group.add(desk);
-    // the desk's own lamp (a green-shaded banker's lamp, off frame left) and its props: inkwell, pen, spectacles
-    calLights = new THREE.Group();
-    const lamp = new THREE.SpotLight(0xffffff, 1.1, 3, 0.7, 0.8, 1.4);
-    lamp.position.copy(CAL_AT_POS).add(new THREE.Vector3(-0.45, 0.55, -0.2));
-    lamp.target.position.copy(CAL_AT_POS);
-    calLights.add(lamp, lamp.target, new THREE.HemisphereLight(0xffffff, 0x202020, 0.04));
-    const inkwell = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.055, 24), silverMat(cin, 0.12, { rough: 0.12, clearcoat: 1, env: 0.3 }));
-    inkwell.position.copy(CAL_AT_POS).add(new THREE.Vector3(0.22, 0.0275, -0.12));
-    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.15, 10), silverMat(cin, 0.1, { rough: 0.2, clearcoat: 1 }));
-    pen.rotation.set(0, 0.6, Math.PI / 2);
-    pen.position.copy(CAL_AT_POS).add(new THREE.Vector3(0.2, 0.006, 0.12));
-    const specs = new THREE.Group();
-    for (const sx of [-1, 1]) {
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0016, 8, 28), silverMat(cin, 0.7, { metal: 0.9, rough: 0.25, env: 0.3 }));
-      rim.position.set(sx * 0.024, 0, 0);
-      specs.add(rim);
-    }
-    specs.rotation.x = -Math.PI / 2 + 0.25;
-    specs.position.copy(CAL_AT_POS).add(new THREE.Vector3(-0.2, 0.01, 0.1));
-    calLights.add(inkwell, pen, specs);
+    // the desk under the calendar, its props and its lamp (v1-desk.ts)
+    calLights = calDesk(cin, CAL_AT_POS);
     ctx.group.add(calLights);
     // the barbershop's aside in an iris inset (C's quartet), over the calendar
     inset = new QuartetInset(cin, ctx.group, { mode: 'film', corner: 'tr', size: INSET.size });
@@ -371,7 +358,7 @@ const section: CinemaSection = {
     // Midgley: at the bench (door, pipette at the engine, the smile), at the basin (the stunt)
     const atBasin = s === 'basin' || s === 'safe';
     const atEngine = s === 'pipette';
-    const mPos = atBasin ? new THREE.Vector3(LAB.basin.x, 0, LAB.basin.z - 0.42) : atEngine ? new THREE.Vector3(LAB.engine.x - 0.2, 0, LAB.engine.z - 0.5) : LAB.midgley.clone();
+    const mPos = atBasin ? new THREE.Vector3(LAB.basin.x, 0, LAB.basin.z - 0.42) : atEngine ? new THREE.Vector3(LAB.engine.x + PIPETTE_STAND.x, 0, LAB.engine.z + PIPETTE_STAND.z) : LAB.midgley.clone();
     const mWorld = (v: THREE.Vector3) => lab.group.localToWorld(v.clone());
     let ik: IkTargets | undefined = undefined;
     let washOut = 0;
@@ -418,7 +405,7 @@ const section: CinemaSection = {
     }
     midgley.update(t, {
       pos: mPos,
-      yaw: atEngine ? 0.2 : 0,
+      yaw: atEngine ? PIPETTE_STAND.yaw : 0,
       film: true,
       frameT: ft,
       arms: atBasin ? (washOut > 0 ? { wash: 1 - washOut, shrug: washOut } : 'wash') : armsAt(ftN, [[0, 'rest'], [T.notion, 'rest']]),
@@ -450,7 +437,7 @@ const section: CinemaSection = {
       // he stands off to the right of the gauge and reaches across with his left hand (the knob is low on the case)
       const offPos = LAB.gauge.clone().add(new THREE.Vector3(OFFICIAL.x, -LAB.gauge.y, OFFICIAL.z));
       const wristL = official.wristFor('L', 'palm', at, fing, palm);
-      official.update(t, { pos: offPos, yaw: OFFICIAL.yaw, lean: OFFICIAL.lean * reach, ik: { L: wristL, wL: reach, fingL: fing, palmL: palm }, hands: { L: reach > 0.01 ? 'knob' : 'relaxed' }, look: g.pos, film: true, frameT: ft });
+      official.update(t, { pos: offPos, yaw: OFFICIAL.yaw, lean: OFFICIAL.lean * reach, ik: { L: wristL, wL: reach, fingL: fing, palmL: palm }, hands: { L: 'knob' }, handsAmt: { L: Math.min(1, reach * 1.4) }, look: g.pos, film: true, frameT: ft });
       // QA: the gloved fingers meet the knob's rim without passing into the gauge's case (render/qa-contact.ts)
       gauge.update(t);
       contactCheck('v1/official-hand-vs-gauge-case', t, () => official.spheres().map((q) => ({ c: q.c, r: q.r, part: q.name })), () => [boxOf(gauge.group, { x: gauge.size.w, y: gauge.size.h, z: gauge.size.d }, 'gauge-case', { x: 0, y: 0, z: gauge.size.d / 2 })]);
@@ -502,8 +489,8 @@ const section: CinemaSection = {
       const off = portrait ? new THREE.Vector3(0, -0.05, 0) : new THREE.Vector3(GAUGE_CAM.x, GAUGE_CAM.y, 0);
       pos = gp.clone().add(off).add(new THREE.Vector3(s === 'safe' ? 0.02 : 0.05, s === 'safe' ? 0.05 : 0.02, d));
       tgt = gp.clone().add(off);
-      pos.z -= 0.04 * seg(t, shot.t0, shot.t0 + 2.4);
-      fov = portrait ? 46 : 34;
+      pos.z -= GAUGE_CAM.push * seg(t, shot.t0, shot.t0 + 2.4);
+      fov = portrait ? GAUGE_CAM.fovP : GAUGE_CAM.fov;
       ap = 0.004;
     } else if (s === 'basin') {
       // the stunt, seen from the left-front: him at the basin, the photographers at the right edge

@@ -1,3 +1,4 @@
+import './people-gen.ts';
 import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
@@ -509,6 +510,8 @@ const section: CinemaSection = {
     const ladyZ = lerp(BS.z.start, BS.z.edge, walkK) + (BS.z.inBoat - BS.z.edge) * stepK + (DECK.boatOut - BS.z.inBoat) * turnK;
     const ladyY = floorY * dropK + BS.lift * Math.sin(Math.PI * Math.min(1, stepS / 0.7)) * (1 - dropK);
     const friendHead = W(new THREE.Vector3(1.65, 1.7, -0.45));
+    const turnS = inBoat ? 1 : ease(seg(turnK, 0.45, 1));
+    const lookS = ease(seg(turnK, 0.2, 0.7));
     pm.lady.update(t, {
       ...uc,
       visible: shot.id === 'board' || shot.id === 'pass' || shot.id === 'down',
@@ -516,10 +519,11 @@ const section: CinemaSection = {
       yaw: inBoat ? Math.PI * 0.85 : lerp(BS.yawOut, Math.PI * 0.85, turnK),
       walk: !inBoat && walkK > 0 && stepK < 1 ? walkK * BS.strides[0] + stepK * BS.strides[1] : undefined,
       lean: inBoat ? 0 : 0.1 * Math.sin(Math.PI * stepK),
-      arms: !inBoat && turnK < 0.9 ? { hold: 0.5, rest: 0.5 } : 'rest',
+      // (sweep 8) her arms and her gaze ease over as she turns (they switched in one frame)
+      arms: { hold: 0.5 * (1 - turnS), rest: 0.5 + 0.5 * turnS },
       // she watches her footing (the opening, then the boat's boards), then looks up at her friend
-      look: inBoat || turnK > 0.4 ? friendHead : W(new THREE.Vector3(0.5, floorY, lerp(0.4, 1.4, stepK))),
-      lookAmt: inBoat || turnK > 0.4 ? 0.7 : 0.5,
+      look: W(new THREE.Vector3(0.5, floorY, lerp(0.4, 1.4, stepK))).lerp(friendHead, inBoat ? 1 : lookS),
+      lookAmt: 0.5 + 0.2 * (inBoat ? 1 : lookS),
     });
     const waving = seg(tf, T.friend - 0.25, T.friend + 0.1);
     const passing = shot.id === 'pass';
@@ -717,7 +721,8 @@ const section: CinemaSection = {
       deckStage.visible = true;
       for (const p of Object.values(people)) p.group.visible = false;
       const view = Math.floor(sub.frameT * 2) % 3;
-      lookdev.update(t, { pos: { x: 0, y: 0, z: -2 }, yaw: 0, arms: view === 2 ? 'present' : 'rest', smile: 0.4 });
+      const larm = typeof location !== 'undefined' ? /[?&]alarms=([a-zA-Z]+)/.exec(location.search) : null;
+      lookdev.update(t, { pos: { x: 0, y: 0, z: -2 }, yaw: 0, arms: (larm ? larm[1] : view === 2 ? 'present' : 'rest') as 'rest', smile: 0.4 });
       const h = lookdev.height;
       // chest-up mediums (three-quarter, then front): the closest framing the period look carries
       // ?alhead=<angle°>: a head close-up from that angle round the head (0 = the front, 90 = its left side)

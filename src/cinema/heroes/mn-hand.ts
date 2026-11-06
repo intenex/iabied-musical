@@ -1,46 +1,66 @@
 import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import { ANATOMY, boneFrames, boneOf, clonePose, restPose, solveGrip, type HandPose } from './ay-hand.ts';
-import { RealHand } from './hand-real.ts';
+import { RealHand, realField, BIND_POSE, type ThumbShape } from './hand-real.ts';
 import type { MnPhone, ThumbState } from './mn-phone.ts';
 
 /**
- * THE HAND (No. 11 "Sable-Mini"; part of heroes/mn-phone.ts): your right hand
- * holding the phone. The real hand (heroes/hand-real.ts, sweep 8: the old one read
- * as a brown mitten with too many joints), its fingers posed in a grip solved
- * against the phone's own shape (the four fingers lie up the phone's back,
- * GRIP.fingers, and each end joint closes until its pad meets the phone), and its
- * thumb posed every sub-frame by a small IK so the point of the thumb that taps
- * lands on a screen point (UI points) at a given lift: it touches the glass and
- * never passes through it.
+ * THE HAND (No. 11 "Sable-Mini"; part of heroes/mn-phone.ts): your right hand holding the phone, the way a hand holds one. The
+ * real hand (heroes/hand-real.ts) with this film's slim thumb. It comes up from below: the fingers cross the phone's back on a
+ * diagonal and their tips come round the left edge, below the glass; the thumb's base sits off the lower right corner, and the
+ * thumb rises across the glass on a diagonal, arched, nail out, and touches with its pad. A small IK poses it every sub-frame so
+ * the middle of the tip's round end lands over a screen point (UI points) at a given lift. Beside the phone it lies relaxed.
+ * The grip shifts slowly toward where the thumb has been working (GRIP.reach), never per key.
  *
- * Used through MnPhone (phone.update(t, { thumb: { x, y, lift } })); callers
- * don't touch this file. The grip's constants are at the top (GRIP).
+ * Used through MnPhone (phone.update(t, { thumb: { x, y, lift } })); callers don't touch this file. The constants are at the top
+ * (GRIP). Look-dev: ?mnshot=hand-*&mnthumbat=x,y,lift&mnhandlit (tools/handqa/views-11.mts); by numbers: tools/handqa/grip-11.mts,
+ * taps-11.mts.
  */
 
 /** the grip: the hand's frame in the phone's frame (metres; the hand is scaled ×10 into world units) */
 export const GRIP = {
-  /** hand X (fingers), Y (back of the hand) in the phone's frame; Z = X × Y (thumb toward -Z) */
-  X: new THREE.Vector3(-0.677, 0.736, -0.015),
-  Y: new THREE.Vector3(0.009, -0.014, -1.0),
-  /** the wrist joint (hand origin) in the phone's frame */
-  wrist: new THREE.Vector3(0.0798, -0.0838, -0.0228),
+  /** hand X (fingers), Y (back of the hand) in the phone's frame; Z = X × Y (thumb toward -Z). The fingers cross the back on a
+   *  diagonal, the palm leaning back from the phone toward the wrist */
+  X: new THREE.Vector3(-0.55, 0.835, 0.16),
+  Y: new THREE.Vector3(0.0, 0.0, -1.0),
+  /** the wrist joint (hand origin) in the phone's frame: below the phone and to its right, so the thumb's base sits off the
+   *  phone's lower right corner and the thumb crosses the glass on a rising diagonal (it was level with the keys, and the
+   *  thumb lay flat across them, fully stretched) */
+  wrist: new THREE.Vector3(0.04765, -0.112, -0.027),
   /** the thumb's rest when no thumb target is given (UI points, lift mm): beside the phone's right edge, off the glass, along the band */
   rest: { x: 430, y: 490, lift: -2 },
-  /** the hand's size (1 = the 19 cm hand): a thumb's pad covers one and a half to two keys of this phone */
-  size: 0.86,
-  /** how strongly the IK turns the pad to face the glass (mm of position error per unit of the normal's error) */
-  padFace: 14,
+  /** the hand's size (1 = the 19 cm hand) */
+  size: 0.92,
+  /** this film's thumb (hand-real's ThumbShape): slim enough that its pad covers one and a half to two keys of this phone, its
+   *  joint two and a half, in close-up */
+  thumb: { width: 0.75, depth: 0.86, taper: 0.94, tipCap: 1.6, meta: 0.82, thenar: 0.92, finger: 0.88 } as ThumbShape,
+  /** how strongly the IK keeps the nail facing out of the glass, not rolled onto the thumb's side (mm of position error per unit) */
+  padFace: 24,
+  /** how far the end bone pitches into the glass at a tap (rad; a thumb meets glass with the pad near its tip, the joint above it), and how hard the IK holds that */
+  pitch: 0.4,
+  pitchK: 7,
+  /** beside the phone the thumb is at ease: the nail turned out from the phone by this much (the end bone's side axis, out of the glass), so it curls in the plane of the glass round the phone's edge */
+  restRoll: -0.55,
+  /** the point of the thumb that lands over the target, along the end bone (share of its length): see PAD */
+  aim: 0.82,
   /** the share of the thumb's residual the hand takes up by sliding along the phone */
   slide: 1,
-  /** the natural twist at the thumb's first far joint (rad): a real thumb turns a little there as it reaches across */
-  twist0: -0.7,
+  /** the hand shifts its grip slowly toward where the thumb is working (ThumbState.base), as a hand does: when the target lies
+   *  beyond `far` of the thumb's base it creeps after it, within `near` it backs off by `back` of the difference, so the thumb
+   *  stays long and doesn't hook over keys next to its own base (m); `soft` rounds both off */
+  reach: { near: 0.062, far: 0.082, back: 0.7, soft: 0.004 },
+  /** the natural twist at the thumb's first far joint (rad): only a little (the MCP is a hinge; the roll comes from the metacarpal) */
+  twist0: -0.5,
   /** the brightest the skin may get (linear), before bloom: a lit thumb never outshines the screen's mid-greys */
   skinMax: 0.26,
   /** how far forward the fingertips may come round the left edge (phone z, m): mid-band keeps them off the glass and out of front views */
   tipStop: 0.002,
   /** the skin relief's strength (creases, nail folds, knuckle wrinkles, pores): 1 = as authored */
-  bump: 1.0,
+  bump: 0.8,
+  /** the thumb's nail: where it starts along the end bone (share of the bone's length before the tip's cap), and its half-width in shares of the section's half-width */
+  nail: { start: 0.78, width: 0.84, fold: 0.6, bed: [1.1, 0.92, 0.88] as [number, number, number] },
+  /** the far joints' wrinkles: their depth and their tint, as shares of what ay-hand authored (in close-up they read as red scratches at full depth) */
+  wrinkle: { depth: 0.22, tint: 0.2 },
   /** the skin's saturation under the screen's light (1 = as lit) */
   skinSat: 0.82,
   /** the cool rim light's intensity (window side) */
@@ -55,7 +75,7 @@ export const GRIP = {
    *  phone's left edge, the heel of the hand) fades to `floor` of its light from phone z `z1` back to `z0` (m; the glass
    *  is at +0.004). Without it the fingertips took the screen's light face-on and read as flat red blobs in the closes;
    *  now each tip shades from its rim (nearest the glass) to dark where it wraps behind */
-  screenShade: { z0: -0.004, z1: 0.005, floor: 0.3 },
+  screenShade: { z0: -0.004, z1: 0.005, floor: 0.3, dayFloor: 0.8 },
   /** the light your face bounces back onto the hand (sweep 7: in the dark closes the side of the thumb we see faces
    *  away from the screen, and it read as an unlit brown mitten): a soft point where your face is, `dist` out of the
    *  glass and `up` toward the screen's top (world units, 10 cm), the screen's own colour warmed by the skin it bounced
@@ -68,28 +88,26 @@ export const GRIP = {
   glow: { k: 0.9, fall: 0.07, rim: 2.4, tint: [1.0, 0.5, 0.36] as [number, number, number] },
   /** where the thumb is when the hand is meshed (hovering clear of the glass, UI points / mm) */
   bindThumb: { x: 300, y: 600, lift: 16 },
-  /** the point of the thumb that taps, along the end bone (share of its length) and in from its palm-side surface: near
-   *  the tip, as a thumb reaches for a button. It's what lands on the target, so the thumb's end covers the target and
-   *  stops just past its centre (the pad's middle landed there and the thumb's end stood a whole button above it) */
-  contact: [0.93, 0.62] as [number, number],
-  /** a thumb on a phone is nearly straight: the far joints share the bend this way (MCP = bend × [0], IP = bend × [1]) */
-  bend: [0.72, 0.5] as [number, number],
+  /** the thumb's two far joints stay coupled: IP = MCP × `ipOfMcp` + `ip0` (rad), held by the IK this hard */
+  ipOfMcp: 0.9,
+  ip0: 0.08,
+  coupleK: 3,
+  /** a joint's axis stays this far (m) over the glass, so no part of the thumb presses into the screen but its pad */
+  clear: { mcp: 0.0102, ip: 0.0088 },
   /** the room's faint light on the back of the hand (it alone sees it): direction from the phone (x right, y up the screen,
    *  z out of the glass), colour; on top of the screen's bounce (`face`), so the skin always reads as skin */
   room: { dir: [0.35, 0.55, 0.75] as [number, number, number], col: [0.62, 0.56, 0.54] as [number, number, number] },
-  /** the IK's natural thumb (flex0, swing, roll, MCP, IP) and its limits */
-  q0: [0.42, 0.05, -1.15, 0.5, 0.35],
-  lo: [-0.5, -1.1, -1.6, -0.4, -0.35],
-  hi: [1.3, 1.3, 1.3, 1.35, 1.5],
+  /** the IK's natural thumb (flex0, swing, roll, MCP, IP) */
+  q0: [0.42, 0.05, -1.15, 0.3, 0.32],
   skin: 0xc99a82,
   /** the four fingers (index, middle, ring, pinky): yaw at the knuckle (+ toward the thumb) and flex at the knuckle,
-   *  middle and end joints (rad). The grip solve then closes only the END joint, from `close` short of the given
-   *  flex, until the fingertip's pad meets the phone's left band (or the back, for the index) */
+   *  middle and end joints (rad): a soft cascade across the phone's back, the tips curling round its left edge. The grip
+   *  solve then closes only the END joint, from `close` short of the given flex, until the pad meets the phone */
   fingers: [
-    { yaw: 0.05, flex: [0.0, 0.15, 0.44] },
-    { yaw: 0.1, flex: [0.0, 0.2, 0.38] },
-    { yaw: 0.15, flex: [0.0, 0.2, 0.37] },
-    { yaw: 0.15, flex: [0.0, 0.15, 0.4] },
+    { yaw: 0.0, flex: [-0.14, 0.14, 0.3] },
+    { yaw: 0.05, flex: [-0.16, 0.06, 0.6] },
+    { yaw: 0.1, flex: [-0.17, 0.05, 0.6] },
+    { yaw: 0.1, flex: [-0.15, 0.05, 0.6] },
   ] as { yaw: number; flex: [number, number, number] }[],
   /** how far short of `fingers[].flex[2]` the end joint starts before the solve closes it onto the phone (rad) */
   close: 0.35,
@@ -144,7 +162,8 @@ function gripPose(): HandPose {
   });
   const q = GRIP.q0;
   P0.thumb = { flex0: q[0], swing: q[1], roll: q[2], flex: [q[3], q[4]] };
-  P0.armDir = [-0.95, -0.1, 0.2];
+  // the forearm comes up from below: the wrist a little over toward the thumb, as it is holding a phone up to read
+  P0.armDir = [-0.92, -0.14, 0.36];
   const P = solveGrip(P0, inHand(gripSDF), { press: 0.0006, speeds: [0, 0, 1] });
   // the thumb is meshed hovering clear of the glass (so the phone never carves it flat), then posed live by the IK
   const s = thumbIK(handBasis(), GRIP.bindThumb.x, GRIP.bindThumb.y, GRIP.bindThumb.lift);
@@ -165,20 +184,58 @@ const THUMB_BASE = (() => {
 const _r = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const rot = (axis: THREE.Vector3, a: number) => _r.makeRotationFromQuaternion(_q.setFromAxisAngle(axis, a));
-const PAD_R = TD.r[3];
-/** the distal thumb bone frame for q (the same maths as ay-hand's boneFrames) */
-function thumbDistal(q: number[], out = new THREE.Matrix4()) {
+/** the distal thumb bone frame for q (the same maths as ay-hand's boneFrames), and the two joints on the way */
+function thumbDistal(q: number[], out = new THREE.Matrix4(), mcp?: THREE.Vector3, ip?: THREE.Vector3) {
   out.copy(THUMB_BASE).multiply(rot(AY, q[1])).multiply(rot(AX, q[2])).multiply(rot(AZ, -q[0]));
   out.multiply(_r.makeTranslation(TD.len[0], 0, 0));
+  if (mcp) mcp.setFromMatrixPosition(out);
   if (q[5]) out.multiply(rot(AX, q[5]));
   out.multiply(rot(AZ, -q[3]));
-  out.multiply(_r.makeTranslation(TD.len[1], 0, 0)).multiply(rot(AZ, -q[4]));
+  out.multiply(_r.makeTranslation(TD.len[1], 0, 0));
+  if (ip) ip.setFromMatrixPosition(out);
+  out.multiply(rot(AZ, -q[4]));
   return out;
 }
+/**
+ * Where the thumb meets the glass, in the end bone's frame, both on this thumb's own skin:
+ *   low   the point that first meets a glass the bone is pitched into by GRIP.pitch: its height is the lift, so `lift` is true mm
+ *   aim   the point that lands over the target (GRIP.aim along the bone): the middle of the tip's round end, so the thumb's end
+ *         covers the target and stops a little past its centre (the pad's middle landed there, and the end stood a key too high)
+ */
+const PAD = (() => {
+  const f = realField(BIND_POSE(), { thumb: GRIP.thumb });
+  const F = f.frames[boneOf(4, 2)];
+  const L = TD.len[2];
+  const p = new THREE.Vector3();
+  const skinY = (x: number) => {
+    let y = 0;
+    for (let k = 0; k < 120; k++) {
+      p.set(x, y - 0.0001, 0).applyMatrix4(F);
+      if (f.boneDist(boneOf(4, 2), p.x, p.y, p.z) > 0) break;
+      y -= 0.0001;
+    }
+    return y;
+  };
+  const dx = Math.sin(GRIP.pitch), dy = -Math.cos(GRIP.pitch);
+  let low = [L * 0.7, -TD.r[3] * 0.7], bestH = -1e9;
+  for (let i = 0; i <= 40; i++) {
+    const x = L * (0.4 + (0.6 * i) / 40);
+    const y = skinY(x);
+    const h = x * dx + y * dy;
+    if (h > bestH) {
+      bestH = h;
+      low = [x, y];
+    }
+  }
+  const ax = L * GRIP.aim;
+  return { low, aim: [ax, skinY(ax)] };
+})();
 const _F = new THREE.Matrix4();
+const _pl = new THREE.Vector3();
 function padOf(q: number[], H: THREE.Matrix4, outP: THREE.Vector3, outN: THREE.Vector3) {
   thumbDistal(q, _F).premultiply(H);
-  outP.set(TD.len[2] * GRIP.contact[0], -PAD_R * GRIP.contact[1], 0).applyMatrix4(_F);
+  outP.set(PAD.aim[0], PAD.aim[1], 0).applyMatrix4(_F);
+  outP.z = _pl.set(PAD.low[0], PAD.low[1], 0).applyMatrix4(_F).z;
   outN.set(0, -1, 0).transformDirection(_F);
 }
 
@@ -206,28 +263,47 @@ function solveLin(A: number[][], b: number[]) {
 }
 
 /**
- * The thumb IK: four coupled controls, so every reachable target has one
- * smooth answer (no pops between solutions): the CMC's flexion (sweeps across
- * the screen), its swing (toward / away from the glass), a bend shared by the
- * far joints (GRIP.bend) and the metacarpal's roll, which turns the pad to the
- * glass (GRIP.padFace). Levenberg-Marquardt from GRIP.q0, a pure function of
- * the target. T in the phone's frame (metres); H maps hand -> phone.
+ * The thumb IK: the CMC's flexion (sweeps the thumb across the screen), its swing (toward / away from the glass), the MCP and
+ * the IP (coupled: GRIP.ipOfMcp), the metacarpal's roll (keeps the nail facing out) and a little twist at the MCP.
+ * Levenberg-Marquardt from GRIP.q0, a pure function of the target. Besides reaching the point, it holds the end bone pitched
+ * into the glass (GRIP.pitch) with the nail out, and both far joints above the glass (GRIP.clear), so the thumb arches over
+ * the screen and touches it only with its pad. T in the phone's frame (metres); H maps hand -> phone.
  */
-const fullQ = (p: number[]) => [p[0], p[1], p[3], GRIP.bend[0] * p[2], GRIP.bend[1] * p[2], p[4]];
-export function solveThumbIK(T: THREE.Vector3, H: THREE.Matrix4, screenN = new THREE.Vector3(0, 0, 1)) {
-  const q0 = [GRIP.q0[0], GRIP.q0[1], GRIP.q0[3] / GRIP.bend[0], GRIP.q0[2], GRIP.twist0];
-  const lo = [-0.6, -1.3, -0.4, -1.9, -1.2];
-  const hi = [1.25, 1.4, 1.9, 0.3, 0.4];
+const fullQ = (p: number[]) => [p[0], p[1], p[3], p[2], p[4], p[5]];
+const GLASS_Z = 0.00395;
+const EDGE_X = 0.0332;
+export function solveThumbIK(T: THREE.Vector3, H: THREE.Matrix4) {
+  // flex0, swing, mcp, roll, ip, twist
+  const q0 = [GRIP.q0[0], GRIP.q0[1], GRIP.q0[3], GRIP.q0[2], GRIP.q0[4], GRIP.twist0];
+  const lo = [-0.6, -1.3, -0.25, -2.2, -0.12, -0.8];
+  const hi = [1.15, 1.4, 1.1, 0.3, 1.3, 0.2];
   const q = [...q0];
+  // the end bone pitches into the glass only over the glass: beside the phone the thumb lies relaxed
+  const pitchOn = THREE.MathUtils.smoothstep(EDGE_X + 0.004 - T.x, 0, 0.008);
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
+  const mcp = new THREE.Vector3();
+  const ip = new THREE.Vector3();
   const res = (qq: number[]) => {
-    padOf(fullQ(qq), H, p, n);
-    // reach the point; the pad's normal into the glass (so the nail faces out and the thumb's middle, not its side, is on the target); stay near the natural thumb
+    const f = fullQ(qq);
+    padOf(f, H, p, n);
+    const e = _F.elements;
+    // (the end bone's axis and its side, in the phone's frame)
+    const len = Math.hypot(e[0], e[1], e[2]);
+    const ax = e[2] / len, sd = e[10] / len;
+    thumbDistal(f, _F, mcp, ip);
+    mcp.applyMatrix4(H);
+    ip.applyMatrix4(H);
+    // a joint only has to clear the glass while it is over the glass
+    const over = (x: number) => THREE.MathUtils.smoothstep(EDGE_X + 0.012 - x, 0, 0.012);
+    const under = (v: THREE.Vector3, c: number) => Math.max(0, GLASS_Z + c - v.z) * over(v.x) * 1000;
     return [
       (p.x - T.x) * 1000, (p.y - T.y) * 1000, (p.z - T.z) * 1000,
-      GRIP.padFace * (n.x + screenN.x), GRIP.padFace * (n.y + screenN.y), GRIP.padFace * (n.z + screenN.z),
-      0.3 * (qq[0] - q0[0]), 0.3 * (qq[1] - q0[1]), 0.3 * (qq[2] - q0[2]), 0.1 * (qq[3] - q0[3]), 0.5 * (qq[4] - q0[4]),
+      GRIP.padFace * (0.3 + 0.7 * pitchOn) * (sd - GRIP.restRoll * (1 - pitchOn)),
+      GRIP.pitchK * (ax + Math.sin(GRIP.pitch) * pitchOn),
+      1.6 * under(mcp, GRIP.clear.mcp), 1.6 * under(ip, GRIP.clear.ip),
+      GRIP.coupleK * (qq[4] - GRIP.ipOfMcp * qq[2] - GRIP.ip0),
+      0.3 * (qq[0] - q0[0]), 0.3 * (qq[1] - q0[1]), 0.3 * (qq[2] - q0[2]), 0.1 * (qq[3] - q0[3]), 1.0 * (qq[5] - q0[5]),
     ];
   };
   const sq = (r: number[]) => r.reduce((acc, v) => acc + v * v, 0);
@@ -262,18 +338,31 @@ export function solveThumbIK(T: THREE.Vector3, H: THREE.Matrix4, screenN = new T
   }
   const qf = fullQ(q);
   padOf(qf, H, p, n);
-  return { q: qf, err: p.distanceTo(T), facing: -n.dot(screenN), rest: T.clone().sub(p) };
+  return { q: qf, err: p.distanceTo(T), facing: n.z < 0 ? -n.z : 0, rest: T.clone().sub(p) };
 }
 
 /** the IK for a thumb at UI point (x, y), lift in mm */
 export function thumbIK(H: THREE.Matrix4, x: number, y: number, lift: number) {
   // over the glass the pad never goes below it; beside the phone (off the glass) it may drop to the band
-  const minLift = x > 402 || x < -12 ? -3.5 : 0;
+  const off = Math.max(THREE.MathUtils.smoothstep(x, 398, 410), 1 - THREE.MathUtils.smoothstep(x, -14, -6));
+  const minLift = -3.5 * off;
   return solveThumbIK(new THREE.Vector3((x / 390 - 0.5) * 0.0664, (0.5 - y / 844) * 0.14369, 0.00395 + 0.0005 + Math.max(minLift, lift) / 1000), H);
 }
 
 const _v = new THREE.Vector3();
 const _m = new THREE.Matrix4();
+const _m2 = new THREE.Matrix4();
+/** the thumb's base in the phone's frame (the grip's own, before any shift) */
+const CMC = new THREE.Vector3(...TD.base).applyMatrix4(handBasis());
+/** the grip's shift for the place the thumb is working in (GRIP.reach; the phone's frame, m): smooth in x, y */
+function gripShift(x: number, y: number) {
+  const R = GRIP.reach;
+  const dx = (x / 390 - 0.5) * 0.0664 - CMC.x, dy = (0.5 - y / 844) * 0.14369 - CMC.y;
+  const d = Math.max(1e-4, Math.hypot(dx, dy));
+  const plus = (a: number) => 0.5 * (a + Math.sqrt(a * a + R.soft * R.soft));
+  const k = plus(d - R.far) - R.back * plus(R.near - d);
+  return new THREE.Vector3((dx / d) * k, (dy / d) * k, 0);
+}
 
 export class MnHand {
   readonly real: RealHand;
@@ -302,11 +391,19 @@ export class MnHand {
   lastErr = 0;
   lastFacing = 1;
   private lastTarget: ThumbState | null = null;
+  private readonly shadeU = { value: new THREE.Vector3(GRIP.screenShade.z0, GRIP.screenShade.z1, GRIP.screenShade.floor) };
+  private lastQ: number[] = [];
+  private lastShift: number[] = [];
 
   private constructor(cin: Cinema) {
     this.pose = gripPose();
-    this.real = RealHand.make({ look: { skin: GRIP.skin, veins: 0.5, env: 0.03 }, env: cin.envMap });
+    this.real = RealHand.make({ look: { skin: GRIP.skin, veins: 0.5, env: 0.03 }, env: cin.envMap, thumb: GRIP.thumb });
     this.mat = this.real.mat;
+    // the skin shader places the nail by the section's width: tell it this thumb's
+    {
+      const U = this.mat.userData.uniforms;
+      for (const k of [1, 2]) U.uSegW.value[boneOf(4, k)] = TD.width * (GRIP.thumb.width ?? 1) * 0.9 * (GRIP.nail.width / 0.74);
+    }
     this.mesh = this.real.mesh;
     this.root = this.real.group;
     this.mat.sheen = 0.12;
@@ -321,7 +418,7 @@ export class MnHand {
       sh.uniforms.uBumpK = { value: GRIP.bump };
       sh.uniforms.uBackTint = { value: new THREE.Vector3(...GRIP.backTint) };
       sh.uniforms.uWrapW = { value: new THREE.Vector3(...GRIP.wrapW) };
-      sh.uniforms.uShade = { value: new THREE.Vector3(GRIP.screenShade.z0, GRIP.screenShade.z1, GRIP.screenShade.floor) };
+      sh.uniforms.uShade = this.shadeU;
       Object.assign(sh.uniforms, this.glowU);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vMnWorld;')
@@ -333,6 +430,15 @@ export class MnHand {
         // the hand is scaled ×10 into world units (10 cm): its relief (creases, nail folds, pores) is authored in
         // metres, so scale the bump height to match the view-space derivatives, or it vanishes
         .replace('normal = bumpN(normal, -vViewPosition, gH);', 'normal = bumpN(normal, -vViewPosition, gH * 10.0 * uBumpK);')
+        // the thumb's nail: a real one's length, about as long as it is wide, on the far half of the end bone (GRIP.nail)
+        // its fold a soft line, no bright sliver of bump along it, and a plate paler and pinker than the skin
+        .replace('gH -= 0.00022 * fold * smoothstep(0.1, 0.4, dors);', `gH -= ${(0.00022 * GRIP.nail.fold).toFixed(6)} * fold * smoothstep(0.1, 0.4, dors);`)
+        .replace('vec3 bed = vec3(0.96, 0.72, 0.68);', `vec3 bed = vec3(${GRIP.nail.bed.map((v) => v.toFixed(3)).join(', ')});`)
+        .replace('float x0 = 0.36 * Lc, x1 = L - r1 * 0.12;', `float x0 = (part == ${boneOf(4, 2)} ? ${GRIP.nail.start.toFixed(3)} : 0.36) * Lc, x1 = L - r1 * 0.12;`)
+        // the wrinkles over the far joints: soft folds in close-up, not cuts (GRIP.wrinkle)
+        .replace('float wl = smoothstep(0.45, 1.0, wr);', 'float wl = smoothstep(0.05, 1.0, wr);')
+        .replace('gH -= 0.0003 * wl * env * (1.0 - 0.5 * uSqueeze);', `gH -= ${(0.0003 * GRIP.wrinkle.depth).toFixed(6)} * wl * env * (1.0 - 0.5 * uSqueeze);`)
+        .replace('gTint *= mix(vec3(1.0), vec3(0.8, 0.66, 0.64), wl * env * 0.5);', `gTint *= mix(vec3(1.0), vec3(0.8, 0.7, 0.68), wl * env * ${GRIP.wrinkle.tint.toFixed(3)});`)
         .replace('#include <common>', '#include <common>\nuniform float uSkinMax, uSkinSat, uBumpK, uGlowFall, uGlowRim;\nuniform vec3 uBackTint, uWrapW, uShade, uGlassP, uGlassN, uGlassX, uGlassY, uScreenGlow;\nuniform vec2 uGlassHalf;\nvarying vec3 vMnWorld;')
         // (the glow through the thumb: skin in front of the glass, over the screen, near it; strongest at the rim)
         .replace('#include <opaque_fragment>', `{ float zp = dot(vMnWorld - uGlassP, uGlassN) / 10.0 + 0.004; outgoingLight *= mix(uShade.z, 1.0, smoothstep(uShade.x, uShade.y, zp)); }\n{ vec3 dW = vMnWorld - uGlassP; float hg = dot(dW, uGlassN); vec2 lat = vec2(dot(dW, uGlassX), dot(dW, uGlassY)); float over = smoothstep(0.03, -0.03, max(abs(lat.x) - uGlassHalf.x, abs(lat.y) - uGlassHalf.y)); float prox = exp(-max(hg, 0.0) / uGlowFall) * smoothstep(-0.004, 0.004, hg) * over; float rimG = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), uGlowRim); outgoingLight += uScreenGlow * prox * rimG; }\n{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= min(1.0, uSkinMax / max(lm, 1e-5)); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat); }\n#include <opaque_fragment>`);
@@ -352,12 +458,12 @@ export class MnHand {
         };
         const M = this.root.matrixWorld;
         const F = this.real.frames[boneOf(4, 2)];
-        const contact = new THREE.Vector3(TD.len[2] * GRIP.contact[0], -PAD_R * GRIP.contact[1], 0).applyMatrix4(F).applyMatrix4(M);
-        const tip = new THREE.Vector3(TD.len[2], -PAD_R * 0.3, 0).applyMatrix4(F).applyMatrix4(M);
+        const contact = new THREE.Vector3(PAD.aim[0], PAD.aim[1], 0).applyMatrix4(F).applyMatrix4(M);
+        const tip = new THREE.Vector3(TD.len[2], PAD.aim[1] * 0.4, 0).applyMatrix4(F).applyMatrix4(M);
         const target = ph.screenPoint(th.x / 390, th.y / 844);
         const pxPerPt = Math.abs(px(ph.screenPoint(1, 0.5))[0] - px(ph.screenPoint(0, 0.5))[0]) / 390;
         const w = window as unknown as { __thumbLog?: unknown[] };
-        (w.__thumbLog ??= []).push({ x: th.x, y: th.y, lift: th.lift, err: this.lastErr, face: this.lastFacing, contact: px(contact), tip: px(tip), target: px(target), pxPerPt });
+        (w.__thumbLog ??= []).push({ x: th.x, y: th.y, lift: th.lift, err: this.lastErr, face: this.lastFacing, contact: px(contact), tip: px(tip), target: px(target), pxPerPt, q: this.lastQ, sh: this.lastShift });
       };
     }
     this.group.add(this.root);
@@ -372,6 +478,11 @@ export class MnHand {
     return new MnHand(cin);
   }
 
+  /** daylight in the room (0..1): it reaches the fingers behind the phone too, which the screen's light doesn't (GRIP.screenShade) */
+  setDay(k: number) {
+    this.shadeU.value.z = GRIP.screenShade.floor + (GRIP.screenShade.dayFloor - GRIP.screenShade.floor) * k;
+  }
+
   /** pose the hand on the phone (world), the thumb at `thumb` (UI points, lift mm; null = GRIP.rest or `rest`) */
   update(t: number, phone: MnPhone, thumb: ThumbState | null, presence: number, light: THREE.Color, lum: number, rest?: ThumbState) {
     this.phoneRef = phone;
@@ -379,17 +490,26 @@ export class MnHand {
     this.root.matrixAutoUpdate = false;
     this.root.matrix.copy(phone.phone.matrixWorld).multiply(_m.makeScale(10, 10, 10)).multiply(this.local);
     this.root.matrixWorldNeedsUpdate = true;
-    const th = thumb ?? rest ?? GRIP.rest;
+    let th: ThumbState = thumb ?? rest ?? GRIP.rest;
+    // QA: pin the thumb to a UI point (?mnthumbat=x,y,lift), for look-dev next to ?mnshot=hand-*
+    if (typeof location !== 'undefined' && location.search.includes('mnthumbat=')) {
+      const q = new URLSearchParams(location.search).get('mnthumbat')!.split(',').map(Number);
+      th = { x: q[0], y: q[1], lift: q[2] ?? 0 };
+    }
     const P = clonePose(this.pose);
     if (!(typeof location !== 'undefined' && location.search.includes('mnthumb=off'))) {
-      const s = thumbIK(this.local, th.x, th.y, th.lift);
+      // the grip has shifted for where the thumb has been working (GRIP.reach)
+      const shift = gripShift(th.base?.x ?? th.x, th.base?.y ?? th.y);
+      const H = _m2.makeTranslation(shift.x, shift.y, 0).multiply(this.local);
+      const s = thumbIK(H, th.x, th.y, th.lift);
       this.lastErr = s.err;
       this.lastFacing = s.facing;
       this.lastTarget = th;
-      // what the thumb can't reach, the hand does: it slides along the phone (the fingers are out of sight behind it), as a
-      // hand shifts its grip to reach a far corner. A smooth function of the target, so it never jumps.
-      const sl = s.rest.clone().multiplyScalar(GRIP.slide);
-      this.root.matrix.copy(phone.phone.matrixWorld).multiply(_m.makeScale(10, 10, 10)).multiply(_m.makeTranslation(sl.x, sl.y, sl.z)).multiply(this.local);
+      this.lastQ = s.q;
+      this.lastShift = [shift.x + s.rest.x, shift.y + s.rest.y];
+      // what the thumb still can't reach, the hand does: it slides along the phone. A smooth function of the target, so it never jumps.
+      const sl = s.rest.clone().multiplyScalar(GRIP.slide).setZ(0);
+      this.root.matrix.copy(phone.phone.matrixWorld).multiply(_m.makeScale(10, 10, 10)).multiply(_m.makeTranslation(sl.x, sl.y, 0)).multiply(H);
       P.thumb = { flex0: s.q[0], swing: s.q[1], roll: s.q[2], flex: [s.q[3], s.q[4]], twist: s.q[5] };
     }
     this.real.setPose(P);
@@ -428,3 +548,7 @@ export class MnHand {
     this.rim.intensity = GRIP.rimLight * presence * (typeof location !== 'undefined' && location.search.includes('mnhandlit') ? 6 : 1);
   }
 }
+
+/** for tools/handqa/grip-11.mts */
+export const handBasisForQA = () => handBasis();
+export const gripPoseForQA = () => gripPose();

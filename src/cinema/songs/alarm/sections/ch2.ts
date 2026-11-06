@@ -1,3 +1,4 @@
+import { armsAt, type ArmMix } from '../../../heroes/al-people.ts';
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
@@ -46,7 +47,7 @@ const TINT_SLIDE = 0.35;
 const RED_START = 0.5;
 const BLACK_CREPT = 0.42;
 /** the knob: he starts reaching this long before "make" and lets go this long after "scene" */
-const REACH_LEAD = 0.7;
+const REACH_LEAD = 0.85;
 const REACH_HOLD = 0.8;
 /** (r2) the hand lets go over this long (s; r1 0.35: the arm dropped away in a fling), and the paths' bow through their
  *  middles (world m): reaching in, out from the wall (never up across the dial); letting go, down and out to his side */
@@ -62,6 +63,16 @@ const REACH_SWAY = 0.05;
  * (16:9 / 9:16), the aim between his face (0) and the dial (1), the ease toward the dial and the push as he turns
  * it, when that lands (s after "scene"), the aperture
  */
+/** (sweep 8) the lamp by the lens in his close shots (b-parlour `lights.obie`, candela-ish): the key's shadow under his nose
+ *  met his lip and read as a toothbrush moustache */
+const OBIE: Partial<Record<string, number>> = { knob: 1.5, mcu: 1.5, whisper: 1.3 };
+/** (sweep 8) where he stands for the knob shot (a cut's cheat, from his CROONER mark): further along the room from the barometer
+ *  and nearer the wall, so his arm reaches out to his side, seen whole. From the mark it ran straight at the wall, away
+ *  from the lens, and the camera saw his upper arm end-on: a ball on his shoulder. `yaw`: he turns a little to the dial */
+/** where his elbow points on the reach (world): out and low, so the forearm runs on to the wrist and the hand continues it. With the
+ *  rest pose's pole (behind him) the forearm came forward at the lens, and the cuff's end showed as a white ball */
+const KNOB_POLE = new THREE.Vector3(0.55, -0.75, 0.35);
+const KNOB_STAND = { pos: new THREE.Vector3(0.1, 0, -1.2), yaw: 0.18 };
 const KNOB_CAM = new THREE.Vector3(1.12, 1.6, -0.08);
 const KNOB_CAM_P = new THREE.Vector3(1.05, 1.62, 0.8);
 const KNOB_AIM = 0.45;
@@ -109,7 +120,7 @@ const PUSH = 0.32;
 const IRIS_LEAD = 0.35;
 const IRIS_OPEN = 0.15;
 /** the soft "Hollywood" diffusion on his close-up (al-film halation; its default is 0.6) */
-const HALATION_CLOSE = 0.95;
+const HALATION_CLOSE = 0.5;
 /** the tiny card's push into its tiny type: zoom at the end (the apology fills the frame's middle). (r3) The push runs
  *  from the cut to "words" + CALM_PUSH_END, even in log-zoom and eased at both ends, so ×7.5 reads as one steady move
  *  (r2 accelerated into it over 1.7 s from "calmest": 39 px a frame, 55 in 9:16); in 9:16 it stops where "(the house
@@ -214,10 +225,10 @@ const section: CinemaSection = {
     const megaRev = hold(t, T.whisper - WHISPER.turn, T.whisper, T.fireEnd + WHISPER.back, T.fireEnd + WHISPER.back + WHISPER.turn, (u) => u);
     const mega = Math.max(MEGA_REST + (REACH_MEGA - MEGA_REST) * reach, lift, hold(t, T.just - 0.4, T.just, T.dearsEnd, T.dearsEnd + 0.4) * 0.6);
     K.crooner.update(t, {
-      pos: CROONER,
-      yaw: 0,
+      pos: shot.id === 'knob' ? KNOB_STAND.pos : CROONER,
+      yaw: shot.id === 'knob' ? KNOB_STAND.yaw : 0,
       arms: armsFor(t),
-      ik: ikL ? { L: ikL, wL: reach, fingL: fing, palmL: palm } : undefined,
+      ik: ikL ? { L: ikL, wL: reach, fingL: fing, palmL: palm, poleL: KNOB_POLE } : undefined,
       mega,
       megaRev,
       // (r2: no metronome bob on the beat; the head performs the words itself, al-people › PERFORM)
@@ -269,7 +280,7 @@ const section: CinemaSection = {
         // three-quarter from his left at eye level, the burning window behind him: his face, his hand on ALARM and the
         // black hand that crept up in the heat, turned back down to TEENY on "scene" (see KNOB_CAM)
         const u = minJerk(seg(t, shot.t0, T.scene + KNOB_LEAN_LAND));
-        const head = V(CROONER.x, 1.62, CROONER.z);
+        const head = V(KNOB_STAND.pos.x, 1.62, KNOB_STAND.pos.z);
         const dial = BAROMETER.clone().add(V(0, 0.02, 0.08));
         const tg = head.clone().lerp(dial, (cin.portrait ? KNOB_AIM_P : KNOB_AIM) + KNOB_LEAN * u).add(V(0, -0.05, 0));
         const p = (cin.portrait ? KNOB_CAM_P : KNOB_CAM).clone().add(V(-0.05 * u, 0, -KNOB_PUSH * u));
@@ -336,6 +347,8 @@ const section: CinemaSection = {
         break;
       }
     }
+    K.P.lights.obie.position.copy(cin.camera.position).add(V(0, 0.08, 0));
+    K.P.lights.obie.intensity = OBIE[shot.id] ?? 0;
     K.film.look(cin, sub, {
       tint: 'amber',
       tintAmt,
@@ -366,12 +379,10 @@ function irisAt(t: number) {
 }
 
 /** his arms through ch2, keyed to words */
+/** (sweep 8) his arms between the lines, each change an eased move keyed on its word (r1 switched poses in one frame) */
 function armsFor(t: number) {
-  if (t < T.wouldnt) return t < T.i1 ? { rest: 1 } : { sing: 0.8, rest: 0.2 };
-  if (t < T.sceneEnd + 0.4) return { rest: 1 };
-  if (t < T.say) return { sing: 0.6, heart: 0.2, rest: 0.2 };
-  if (t < T.so) return { heart: 0.6, rest: 0.4 };
-  return { sing: 0.6, rest: 0.4 };
+  return armsAt(t, ARM_KEYS());
 }
+const ARM_KEYS = (): [number, ArmMix][] => [[0, { rest: 1 }], [T.i1, { sing: 0.8, rest: 0.2 }], [T.wouldnt, { rest: 1 }], [T.sceneEnd + 0.4, { sing: 0.6, heart: 0.2, rest: 0.2 }], [T.say, { heart: 0.6, rest: 0.4 }], [T.so, { sing: 0.6, rest: 0.4 }]];
 
 export default section;

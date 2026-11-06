@@ -1,3 +1,4 @@
+import { armsAt, type ArmMix } from '../../../heroes/al-people.ts';
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
@@ -46,7 +47,7 @@ const TINT_CARD = 0.5;
 const RED_START = 0.38;
 const BLACK_START = 0.38;
 /** the knob: he starts reaching this long before "make" and lets go this long after "scene" */
-const REACH_LEAD = 0.7;
+const REACH_LEAD = 0.85;
 const REACH_HOLD = 0.8;
 /** (r2) the hand lets go over this long (s; r1 0.35: the arm dropped away in a fling), and the paths' bow through their
  *  middles (world m): reaching in, out from the wall (never up across the dial); letting go, down and out to his side */
@@ -61,15 +62,25 @@ const EST_PUSH = 1.0;
 const IRIS_LEAD = 0.55;
 const IRIS_OPEN = 0.25;
 /** the soft "Hollywood" diffusion on his close-ups (al-film halation; its default is 0.6) */
-const HALATION_CLOSE = 0.95;
+const HALATION_CLOSE = 0.5;
 /** (r3) his medium close-up on "alarmist" (mcu): less diffusion than the other close-ups and the knob shot's short key
  *  on his face (review-a: at 57.4–58.9 the bright window's haze washed his face out, so the mouth barely read) */
-const MCU_HALATION = 0.55;
+const MCU_HALATION = 0.42;
 /**
  * the knob shot: the camera three-quarter from his left at eye level and a touch above (16:9 / 9:16), where it
  * aims between his face (0) and the dial (1), how far it eases toward the dial and pushes in as he turns ALARM,
  * and when that lands (s after "scene"); the lens's aperture (his face in focus, the dial still legible)
  */
+/** (sweep 8) the lamp by the lens in his close shots (b-parlour `lights.obie`, candela-ish): the key's shadow under his nose
+ *  met his lip and read as a toothbrush moustache */
+const OBIE: Partial<Record<string, number>> = { knob: 1.5, mcu: 1.5, whisper: 1.3 };
+/** (sweep 8) where he stands for the knob shot (a cut's cheat, from his CROONER mark): further along the room from the barometer
+ *  and nearer the wall, so his arm reaches out to his side, seen whole. From the mark it ran straight at the wall, away
+ *  from the lens, and the camera saw his upper arm end-on: a ball on his shoulder. `yaw`: he turns a little to the dial */
+/** where his elbow points on the reach (world): out and low, so the forearm runs on to the wrist and the hand continues it. With the
+ *  rest pose's pole (behind him) the forearm came forward at the lens, and the cuff's end showed as a white ball */
+const KNOB_POLE = new THREE.Vector3(0.55, -0.75, 0.35);
+const KNOB_STAND = { pos: new THREE.Vector3(0.1, 0, -1.2), yaw: 0.18 };
 const KNOB_CAM = new THREE.Vector3(1.02, 1.76, -0.1);
 const KNOB_CAM_P = new THREE.Vector3(1.0, 1.76, 0.75);
 const KNOB_AIM = 0.42;
@@ -79,7 +90,7 @@ const KNOB_PUSH = 0.12;
 const KNOB_LEAN_LAND = 0.3;
 const KNOB_APERTURE = 0.0025;
 /** the knob shot's own key: high three-quarter on his far side (short lighting, so the face models), and its intensity */
-const KNOB_KEY = new THREE.Vector3(-0.9, 2.95, 0.05);
+const KNOB_KEY = new THREE.Vector3(-0.9, 2.4, 0.35); // (sweep 8) lower: from high up the nose's shadow and the lip made a dark block under his nose
 const KNOB_KEY_I = 10;
 /** his hand on ALARM: the fingers' and palm's directions (world) and how far in front of the knob's rim the pinch sits (m) */
 const KNOB_FING = new THREE.Vector3(0.9, -0.35, -0.2);
@@ -214,10 +225,10 @@ const section: CinemaSection = {
     const megaRev = hold(t, T.whisper - WHISPER.turn, T.whisper, T.fireEnd + WHISPER.back, T.fireEnd + WHISPER.back + WHISPER.turn, (u) => u);
     const mega = Math.max(MEGA_REST + (REACH_MEGA - MEGA_REST) * reach, hold(t, T.i1 - 0.4, T.i1, T.alarmist1End, T.alarmist1End + 0.5) * MEGA_UP, lift);
     K.crooner.update(t, {
-      pos: CROONER,
-      yaw: 0,
+      pos: shot.id === 'knob' ? KNOB_STAND.pos : CROONER,
+      yaw: shot.id === 'knob' ? KNOB_STAND.yaw : 0,
       arms: K.crooner && armsFor(t),
-      ik: ikL ? { L: ikL, wL: reach, fingL: fing, palmL: palm } : undefined,
+      ik: ikL ? { L: ikL, wL: reach, fingL: fing, palmL: palm, poleL: KNOB_POLE } : undefined,
       mega,
       megaRev,
       // (r2: no metronome bob on the beat; the head performs the words itself, al-people › PERFORM)
@@ -272,7 +283,7 @@ const section: CinemaSection = {
         // shoulder and his hand on ALARM; a short key from high on his far side models the face, the back light
         // rims him; focus on his face, the dial just inside the depth of field so TEENY on "scene" reads
         const u = minJerk(seg(t, shot.t0, T.scene + KNOB_LEAN_LAND));
-        const head = V(CROONER.x, 1.62, CROONER.z);
+        const head = V(KNOB_STAND.pos.x, 1.62, KNOB_STAND.pos.z);
         const dial = BAROMETER.clone().add(V(0, 0.02, 0.08));
         const tg = head.clone().lerp(dial, (cin.portrait ? KNOB_AIM_P : KNOB_AIM) + KNOB_LEAN * u).add(V(0, -0.05, 0));
         const p = (cin.portrait ? KNOB_CAM_P : KNOB_CAM).clone().add(V(-0.05 * u, 0, -KNOB_PUSH * u));
@@ -354,6 +365,8 @@ const section: CinemaSection = {
         break;
       }
     }
+    K.P.lights.obie.position.copy(cin.camera.position).add(V(0, 0.08, 0));
+    K.P.lights.obie.intensity = OBIE[shot.id] ?? 0;
     K.film.look(cin, sub, {
       tint,
       tintAmt,
@@ -421,13 +434,10 @@ function irisAt(t: number) {
 }
 
 /** his arms through ch1, keyed to words */
+/** (sweep 8) his arms between the lines, each change an eased move keyed on its word (r1 switched poses in one frame) */
 function armsFor(t: number) {
-  void clamp01;
-  if (t < T.wouldnt) return t < T.i1 ? { rest: 1 } : { sing: 0.8, rest: 0.2 };
-  if (t < T.sceneEnd + 0.4) return { rest: 1 };
-  if (t < T.i2) return { sing: 0.7, rest: 0.3 };
-  if (t < T.so) return { heart: 0.7, rest: 0.3 };
-  return { sing: 0.6, rest: 0.4 };
+  return armsAt(t, ARM_KEYS());
 }
+const ARM_KEYS = (): [number, ArmMix][] => [[0, { rest: 1 }], [T.i1, { sing: 0.8, rest: 0.2 }], [T.wouldnt, { rest: 1 }], [T.sceneEnd + 0.4, { sing: 0.7, rest: 0.3 }], [T.i2, { heart: 0.7, rest: 0.3 }], [T.so, { sing: 0.6, rest: 0.4 }]];
 
 export default section;

@@ -7,7 +7,7 @@ import { text3d, type Text3D } from '../kit/text3d.ts';
 import { clamp01, lerp, smooth, hash } from '../kit/anim.ts';
 import { HC } from '../songs/hopes/palette.ts';
 import { SHARED, HC_WORDS } from '../songs/hopes/copy.ts';
-import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font } from './hc-art.ts';
+import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font, paperTone } from './hc-art.ts';
 
 /**
  * THE OFFICE OF HOPES & COPES (No. 07 "Hopes and Copes"): a lamplit
@@ -1636,7 +1636,7 @@ export class HcOffice {
       lx.fillRect(200, 14, 34, 40);
       lx.fillStyle = 'rgba(30,26,38,0.55)';
       for (let k = 0; k < 3; k++) lx.fillRect(50, 80 + k * 22, 150 - k * 30, 5);
-      const lm = officeMat(cin, { map: texture(lc, true), roughness: 0.85, side: THREE.DoubleSide, env: 0.04 });
+      const lm = officeMat(cin, { map: texture(lc, true), color: paperTone(), roughness: 0.85, side: THREE.DoubleSide, env: 0.04 });
       const inst = new THREE.InstancedMesh(lg, lm, n);
       const m4 = new THREE.Matrix4();
       const q = new THREE.Quaternion();

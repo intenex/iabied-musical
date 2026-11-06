@@ -12,7 +12,7 @@ import { introTimes, v1Times, type IntroTimes, type V1Times } from './intro-time
 import { introState } from './intro-print.ts';
 import { hudIntro } from './intro.ts';
 import { v2Times } from './v2-time.ts';
-import { V1_END, PUSH, HELD_PUSH, pushK, windowPushPose } from './v1-window.ts';
+import { V1_END, PUSH, HELD_PUSH, pushK, pushLead, windowPushPose } from './v1-window.ts';
 
 /**
  * VERSE 1 · 32.3–61.3 · View 1 "Morning, after you" · HER (builder A).
@@ -129,7 +129,7 @@ function camera(cin: Cinema, t: number, frameT: number) {
   if (t >= T.the4) {
     // S6: the locked view, a breath of push that comes to rest; then, in the instrumental after the line, the
     // telephoto push into the factory window begins (v2 finishes it with no cut: v1-window.ts)
-    const t0 = T.die4End + PUSH.lead;
+    const t0 = T.die4End + pushLead(cin);
     if (t < t0) shoot(cin, viewCamPose(cin, { push: minJerk(seg(t, T.the4, t0)) * HELD_PUSH }));
     else {
       const p = windowPushPose(cin, pushK(t, t0, v2Times(ctxRef).ai - PUSH.land));

@@ -82,6 +82,16 @@ export interface LyricLook {
    */
   clearFirst?: boolean;
   /**
+   * `clearFirst` on a panel: how long the panel takes to ease from the older line's room to the newer one's (s;
+   * default SWAP.ease). No. 14's label: 0.2 s of a blank strip on every long line read as a glitch. Opt-in.
+   */
+  swapEase?: number;
+  /**
+   * no sparks at the fill edge. They're stroked 1.6 px lines as long as a third of the type's size, so on type many
+   * times the usual size (No. 14's curse cards) they read as a scribble by the word. Opt-in.
+   */
+  noFillSparks?: boolean;
+  /**
    * how long the song's last sung line stays after its last word, in seconds
    * (default LAST_HOLD: it's the last thing said). A film whose closing titles
    * follow straight after sets less (No. 12's Coda: the line used to hang ~2 s
@@ -411,6 +421,7 @@ interface Laid {
   font: (typeof FONTS)[LyricFont];
   pal: Palette;
   quiet: boolean;
+  noSparks: boolean;
   /** the width the line was wrapped at, and the word space (design px) */
   maxW: number;
   space: number;
@@ -540,7 +551,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
   const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : fontKey === 'plate' ? LABEL.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
-  return { line, rows, size, font: f, pal: PAL[theme], quiet, maxW, space };
+  return { line, rows, size, font: f, pal: PAL[theme], quiet, noSparks: !!look.noFillSparks, maxW, space };
 }
 
 /** draw all lines active at t */
@@ -664,8 +675,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       const [o, n] = [leads[i - 1], leads[i]];
       const [wo, wn] = [win(leads, i - 1), win(leads, i)];
       const grow = grows(layout(cin, clock, o, look, false), layout(cin, clock, n, look, false));
-      const nom = [SWAP.out, grow ? SWAP.ease : 0, SWAP.in];
-      const low = [SWAP.min, grow ? SWAP.min : 0, SWAP.min];
+      const nom = [SWAP.out, grow ? look.swapEase ?? SWAP.ease : 0, SWAP.in];
+      const low = [SWAP.min, grow ? Math.min(SWAP.min, look.swapEase ?? SWAP.min) : 0, SWAP.min];
       const sum = (v: number[]) => v[0] + v[1] + v[2];
       // the older line goes once its last word has ended and its own words are whole (a short line swapped in late)
       const prev = plan(i - 1);
@@ -677,7 +688,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       // before its last word ends (once it has lit), and then the newer one arrives late
       const lastT0 = o.words[o.words.length - 1]?.t0 ?? o.t0;
       const s = room >= sum(low) ? Math.max(from, wn.first - 0.4 - d[0] - d[1]) : Math.max(lastT0 + REPEAT_HOLD, whole, wn.first - sum(low));
-      p = { s, gone: s + d[0], ease: grow ? d[1] : SWAP.ease, arrive: s + d[0] + d[1], shown: s + sum(d) };
+      p = { s, gone: s + d[0], ease: grow ? d[1] : look.swapEase ?? SWAP.ease, arrive: s + d[0] + d[1], shown: s + sum(d) };
       // QA: a page that defines window.__lyricPlans gets each swap's schedule against the two lines' words
       (globalThis as { __lyricPlans?: unknown[] }).__lyricPlans?.push({ line: n.words.map((w) => w.text).join(' '), grow, oEnd: wo.end, lastT0, first: wn.first, ...p });
     }
@@ -1901,7 +1912,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const fireA = fire ? Math.min(1, ((1 - (1 - easeOut(fireIn)) * fire.in) * (1 - outP * fire.out)) / Math.max(fire.ground, 1e-3)) : 0;
   // entrance: a thin light line sweeps across the line as it arrives (not on No. 16's cards: the card itself arrives)
   const sw = seg(t, win.appear, win.appear + 0.42);
-  if (sw > 0 && sw < 1 && !quiet && !plain(pal) && !tubeInk(pal) && !inPlace) {
+  if (sw > 0 && sw < 1 && !bookInk(pal) && !quiet && !plain(pal) && !tubeInk(pal) && !inPlace) {
     const r0 = rows[rows.length - 1];
     const rx0 = align === 'center' ? ax - r0.width / 2 : align === 'left' ? ax : ax - r0.width;
     const wmax = Math.max(...rows.map((r) => r.width));
@@ -2119,7 +2130,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
             g.fill();
           }
           g.restore();
-        } else if (isCur && fill < 1 && !quiet) {
+        } else if (isCur && fill < 1 && !quiet && !lay.noSparks) {
           const ex = x + rw.w * fill;
           g.save();
           g.globalAlpha = alphaIn * gk;

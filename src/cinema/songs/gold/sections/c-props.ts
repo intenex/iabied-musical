@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp01, seg } from '../../../kit/anim.ts';
 import { minJerk, springStep, wobble } from '../../../kit/motion.ts';
-import { GdBook, GdPage, INKC, contactShadow, type Scale } from '../../../heroes/gd-book.ts';
+import { GdBook, GdPage, INKC, LIGHT, contactShadow, type Scale } from '../../../heroes/gd-book.ts';
 import { setType, burin, hatch, pathCm, rectPts, ruleOrn, fleuron } from '../../../heroes/gd-print.ts';
 import { GdFigure, type Role } from '../../../heroes/gd-figures.ts';
 import { GD } from '../palette.ts';
@@ -413,13 +413,24 @@ export class Balance {
 
 // ================================================================ the card of principles
 
+/**
+ * the card's half turn keeps its light (sweep 8). The candle rakes the card nearly in its plane, so the front lost the
+ * candle on the turn's first few degrees (a jump from tan to olive in one frame, 92.0) and the back came round square on
+ * to the flame and burned out white (92.4), a dark-then-white flash on the song's joke. Paper is translucent: the face
+ * away from the candle glows with `glow` (the paper's share of light passing through), and the face square to it is held
+ * to `cap` x its light at rest. Pure function of the card's angle, so it starts and lands without a step.
+ */
+const CARD_TURN_LIGHT = { glow: 0.13, cap: 1.08 };
 export class PrinciplesCard {
   readonly group: THREE.Group;
   private swivel = new THREE.Group();
   private hinge = new THREE.Group();
+  private mats!: { f: THREE.MeshStandardMaterial; b: THREE.MeshStandardMaterial; m: THREE.Mesh };
+  private book: GdBook;
   private raiseK: { t0: number; dur: number } = { t0: -Infinity, dur: 0.6 };
   private turnK: { t0: number; dur: number } = { t0: Infinity, dur: 0.7 };
   constructor(book: GdBook, page: GdPage, x: number, y: number, readonly w = 8.6, readonly h = 10.4) {
+    this.book = book;
     this.group = page.mount(x, y, 0.01);
     this.group.add(this.swivel);
     this.swivel.add(this.hinge);
@@ -452,6 +463,7 @@ export class PrinciplesCard {
       m.castShadow = m.receiveShadow = true;
       this.hinge.add(m);
     }
+    this.mats = { f: p.front, b: p.back, m: f };
     const tab = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.7, 0.8), new THREE.MeshStandardMaterial({ color: 0xe6dcc0, roughness: 0.92 }));
     tab.position.set(0, -0.4, 0.004);
     tab.receiveShadow = true;
@@ -475,6 +487,45 @@ export class PrinciplesCard {
     const r = minJerk(seg(t, this.raiseK.t0, this.raiseK.t0 + this.raiseK.dur)) + 0.05 * wobble(t, this.raiseK.t0 + this.raiseK.dur * 0.8, 3, 0.16);
     this.hinge.rotation.x = clamp01(r) * Math.PI / 2;
     this.swivel.rotation.z = minJerk(seg(t, this.turnK.t0, this.turnK.t0 + this.turnK.dur)) * Math.PI + 0.04 * wobble(t, this.turnK.t0 + this.turnK.dur, 4, 0.14);
+    this.turnLight(t);
+  }
+  /** CARD_TURN_LIGHT: from the turn's start until it has settled */
+  private turnLight(t: number) {
+    const { f, b, m } = this.mats;
+    const Uf = f.userData.gd, Ub = b.userData.gd;
+    const on = t > this.turnK.t0 && t < this.turnK.t0 + this.turnK.dur + 0.9;
+    if (!on) {
+      Uf.uGdGlow.value = Ub.uGdGlow.value = 0;
+      Uf.uGdCapK.value = Ub.uGdCapK.value = 0;
+      return;
+    }
+    const candle = this.book.light.candle.getWorldPosition(new THREE.Vector3());
+    m.updateWorldMatrix(true, false);
+    const at = new THREE.Vector3(0, this.h * 0.55, 0).applyMatrix4(m.matrixWorld);
+    const toC = candle.clone().sub(at);
+    const r = toC.length();
+    toC.divideScalar(r);
+    const n = new THREE.Vector3(0, 0, 1).transformDirection(m.matrixWorld);
+    // the front's light at rest: the same swing about the fold, unturned (the swivel's axis is the page's normal)
+    const axis = new THREE.Vector3(0, 0, 1).transformDirection(this.swivel.matrixWorld);
+    const n0 = n.clone().applyAxisAngle(axis, -this.swivel.rotation.z);
+    const rest = Math.max(0.05, Math.abs(n0.dot(toC)));
+    const d = n.dot(toC);
+    Uf.uGdGlow.value = CARD_TURN_LIGHT.glow * clamp01(1 - Math.max(0, d) / rest);
+    Ub.uGdGlow.value = CARD_TURN_LIGHT.glow * clamp01(1 - Math.max(0, -d) / rest);
+    // the cap is in units of the open page's light at the same place (PAPER_FRAG_CAP)
+    const ref = Math.max(0.05, toC.y);
+    const cap = (CARD_TURN_LIGHT.cap * rest) / ref;
+    const pageY = at.y - this.h * 0.55;
+    // (the shader reads the mesh's own normal, the front's on both faces: for the back, the candle mirrored in the card's plane)
+    const mirrored = candle.clone().addScaledVector(n, -2 * n.dot(candle.clone().sub(at)));
+    for (const [U, c] of [[Uf, candle], [Ub, mirrored]] as const) {
+      U.uGdCap.value = cap;
+      U.uGdCapK.value = 1;
+      U.uGdCandle.value.copy(c);
+      U.uGdPageY.value = pageY;
+      U.uGdDecay.value = LIGHT.candleDecay;
+    }
   }
   world(out = new THREE.Vector3()) {
     this.hinge.updateWorldMatrix(true, false);

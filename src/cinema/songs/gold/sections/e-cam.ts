@@ -88,6 +88,10 @@ const VISION_TILT = 1.8;
 const F8_FROM = 0.1;
 /** O9 the slow move in on the dial's back and its loose thread (s) */
 const O9_MOVE = 2.2;
+const F6_P = -0.9;
+const FP = { f1: { dx: 1.75, size: 17.5 }, f2: { dx: 0.8, size: 16 }, f3: { dx: 2.5, size: 21 }, f5: { dx: 2.0, size: 15 } };
+const O9_P = 1.5;
+const O13_L = -2.6;
 /** O4: how far down (+) or up (-) the page the bill's shot aims from the bill (world cm) */
 const O4_AIM = { l: 2.1, p: -1.5 };
 
@@ -99,18 +103,20 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // F0 the leaf lands on the split spread (a cut on the section's first bar)
   k.push(key(T.finalStart, 0, view(S.at('spread'), P ? 30 : 33, P, { elev: 52, lift: 2, ap: AP_PLATE }), { cut: true, push: 0.01 }));
   // F1 "If I don't go": the brother leading, his rivals rising behind him
-  k.push(key(T.if - CUT.word, 0, view(mid(S.at('brother'), S.at('rivals'), 0.3), P ? 14 : 16, P, { elev: 20, az: -16, lift: CHEST, ap: AP_FIG }), { cut: true, push: 0.012 }));
+  // (sweep 8) 9:16's F1, F3, F5 stand back and aim right (`FP`): the PROTONS card whole beside him, not cut by the frame ("P", "LEA")
+  k.push(key(T.if - CUT.word, 0, view(mid(S.at('brother'), S.at('rivals'), 0.3).add(new THREE.Vector3(P ? FP.f1.dx : 0, 0, 0)), P ? FP.f1.size : 16, P, { elev: 20, az: -16, lift: CHEST, ap: AP_FIG }), { cut: true, push: 0.012 }));
   // F2 the sister's answer (a cut across the gutter); Death rises behind her
-  k.push(key(T.there1 - CUT.word, 0, view(mid(S.at('sister'), S.at('death'), 0.42), P ? 15 : 17, P, { elev: 20, az: 16, lift: CHEST, ap: AP_FIG }), { cut: true, push: 0.012 }));
+  k.push(key(T.there1 - CUT.word, 0, view(mid(S.at('sister'), S.at('death'), 0.42).add(new THREE.Vector3(P ? FP.f2.dx : 0, 0, 0)), P ? FP.f2.size : 17, P, { elev: 20, az: 16, lift: CHEST, ap: AP_FIG }), { cut: true, push: 0.012 }));
   // F3 "Somebody worse": back across, the shabbier rival springs up
-  k.push(key(T.somebody - CUT.word, 0, view(mid(S.at('brother'), S.at('rivals'), 0.55), P ? 16 : 18, P, { elev: 21, az: -12, lift: CHEST, ap: AP_FIG }), { cut: true, push: 0.012 }));
+  k.push(key(T.somebody - CUT.word, 0, view(mid(S.at('brother'), S.at('rivals'), 0.55).add(new THREE.Vector3(P ? FP.f3.dx : 0, 0, 0)), P ? FP.f3.size : 18, P, { elev: 21, az: -12, lift: CHEST, ap: AP_FIG }), { cut: true, push: 0.012 }));
   // F4 "There is no winner but Death!": wide along the road: the rivals fall flat as Death dances
   k.push(key(T.there2 - CUT.word, 0, view(S.at('card'), P ? 24 : 31, P, { elev: 26, lift: 3.2, ap: AP_PLATE }), { cut: true, push: 0.01 }));
   // F5 "With the gold we'll feed the hungry": the brother, then up to his vision as the cloud lifts
-  k.push(key(T.with - CUT.word, 0, view(S.at('brother'), P ? 15 : 17, P, { elev: 16, az: -8, lift: 5, ap: AP_FIG }), { cut: true }));
+  k.push(key(T.with - CUT.word, 0, view(S.at('brother').add(new THREE.Vector3(P ? FP.f5.dx : 0, 0, 0)), P ? FP.f5.size : 17, P, { elev: 16, az: -8, lift: 5, ap: AP_FIG }), { cut: true }));
   k.push(key(T.feed - 0.2 + VISION_TILT, VISION_TILT, view(S.at('cloud'), P ? 13 : 13.5, P, { elev: 9, az: -22, lift: 7.4, ap: AP_PLATE }), { push: 0.01 }));
   // F6 "You don't know how!": a cut to the gutter: the slip, 82, the sister pointing at it
-  k.push(key(T.you, 0, view(S.at('note'), P ? 11 : 12, P, { elev: 30, az: 6, lift: 3.6, ap: AP_FIG }), { cut: true, push: 0.04 }));
+  // (sweep 8) 9:16 `F6_P` cm toward the brother's side: the slip whole in the frame (its PROTONS cut by the frame's edge), the sister still inside it
+  k.push(key(T.you, 0, view(P ? S.at('note').add(new THREE.Vector3(F6_P, 0, 0)) : S.at('note'), P ? 11 : 12, P, { elev: 30, az: 6, lift: 3.6, ap: AP_FIG }), { cut: true, push: 0.04 }));
   // F7 "There is no winner but Death" (both): a cut back to the whole spread
   k.push(key(T.there3 - CUT.word, 0, view(S.at('spread'), P ? 28 : 33, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { cut: true, push: 0.012 }));
   // F8 everything folds flat; up over the book for the turn
@@ -137,7 +143,8 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // O8 "You were never close": closer as it is turned over and laid down (the candle rakes across it)
   k.push(key(T.never + 0.5, 1.2, view(D.at(P ? 'goldLow' : 'goldBack'), P ? 15 : 12.5, P, { elev: 50, az: 16, ap: AP_PLATE }), { push: 0.008 }));
   // O9 "You only thought you were": in on the back and its loose thread
-  k.push(key(T.thought + 0.4 + (O9_MOVE - 1.6), O9_MOVE, view(D.at('goldBack'), P ? 9 : 9.5, P, { elev: 44, az: 22, ap: AP_PLATE * 1.4 })));
+  // (sweep 8) 9:16 aims `O9_P` cm up the page: the box below the dial, its PROTONS cut by the frame and half under the scroll, is out of the frame
+  k.push(key(T.thought + 0.4 + (O9_MOVE - 1.6), O9_MOVE, view(P ? D.at('goldBack').add(new THREE.Vector3(0, 0, -O9_P)) : D.at('goldBack'), P ? 9 : 9.5, P, { elev: 44, az: 22, ap: AP_PLATE * 1.4 })));
   // O10 across the gutter to today's dial
   k.push(key(T.and - CUT.word, 0, view(D.at(P ? 'safeLow' : 'safe'), 17, P, { elev: 56, az: 8, ap: AP_PLATE }), { cut: true }));
   // O11 "And neither are they.": closer as it too is turned over
@@ -145,6 +152,7 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // O12 the last spread: the errata slip pasted in, the colophon
   k.push(key(U.end - CUT.wide, 0, view(P ? D.at('errata') : D.at('end'), P ? 23 : 31, P, { elev: 68, ap: AP_PLATE }), { cut: true }));
   // O13 the end card, held still to the last frame
-  k.push(key(D.pasted() + 0.05, 0, view(D.at('endcard'), P ? 24.5 : 31, P, { elev: 72, ap: AP_PLATE * 0.7 }), { cut: true }));
+  // (sweep 8) 16:9 `O13_L` cm toward the left page: the errata's head and slip whole (they ran off the frame's left edge, "aults escaped")
+  k.push(key(D.pasted() + 0.05, 0, view(P ? D.at('endcard') : D.at('endcard').add(new THREE.Vector3(O13_L, 0, 0)), P ? 24.5 : 31, P, { elev: 72, ap: AP_PLATE * 0.7 }), { cut: true }));
   return k;
 }

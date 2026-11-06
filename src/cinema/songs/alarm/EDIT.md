@@ -73,6 +73,8 @@ Metres: stage floor y = 1.05 (`HOUSE.stageY`), the proscenium opening 12.4 × 8.
 | "(Then" −0.05 | CAL: the 1923 leaf stamped LEAD POISONING (VACATION) tears off to LATER; AGAIN slams down on "second" (r3: the slam dips the camera once and it settles, no shake) | sepia | `SHARED.facts.vacation`, `A_V1.calendar` | `CAL_AT`, `TEAR`, `STAMP`, `SLAM_DIP` |
 | "time!" end +0.08 | SMILE: his sincere smile; the iris closes | sepia | none | `SMILE_AFTER`, `IRIS` |
 
+(sweep 8) **v1:** `GAUGE_CAM` is a long lens (d 1.5, fov 17: the sleeve is a sleeve, not a tube); `PIPETTE_STAND` (he stands beside the engine, reaching out) and a tighter `PIPETTE_CAM`; **CAL:** the desk is `v1-desk.ts` (`CAL_DESK`: oak, the blotter, spectacles, inkwell, pen, bottle, the lamp's power). **Intro:** `PINCH_CAM` (a medium shot, not a mask-filling close-up), `HAT_TIP` (the hand's rise), `STAGE_BACK` (the back light).
+
 ### Recipes
 - **A card's words:** `copy.ts` › `A_INTRO` / `A_V1` (or `SHARED`); cards redraw on change. Canvases drawn in setup (the drape, door, blackboard, labels, slide, page, calendar) need a reload.
 - **Move a hit:** the named constant in the table (positive = after the word). Every time is a word's aligned start (`a-time.ts`).
@@ -147,6 +149,7 @@ npx tsx render/qa-fit.ts --video alarm-3d --from 41.7 --to 116.4
 - `const row = await AlGauge.row(cin, { mode: 'live', height = 0.5, gap = 0.12, faces? })` → `row.group`, `row.gauges[face]`, `row.x[face]`, `row.settle(t0, step)`, `row.update(t)`.
 
 ### THE FIRE (`heroes/al-fire.ts`) API summary
+- (sweep 8) Both fires draw **thin sheets inside the tongues**: `ridge3` (a ridged noise) advected through a two-scale sway (`heatLive`, `field`), on a harder ramp (`rampLive`: thin dark-red rims, a body of saturated orange, yellow where it's thick, white only in the core). The final's lens is stopped down so it keeps its form: `e-cam.ts › LENS` (apertures per shot; 0.03-0.06 threw the flames into blocky blobs).
 - `const f = AlFire.create(cin, { mode, region, ceiling?, tongues?, embers?, puffs?, light = true, lightPower?, lightRange?, scale?, seed?, band?, intensity?, smokeColor? })`; `f.group` is the region's local frame (metres).
 - Regions: `{ kind: 'line', a, b, h }` and `{ kind: 'box', w, d, h }` burn as licking instanced tongues; `{ kind: 'sheet', w, h, d? }` burns as ONE continuous field on the cloth: flames rise from the burning band's ragged foot and lick past a climbing FRONT (`band` = how deep the band reaches, fraction of h).
 - `f.level(...)` 0..1.5 · `f.smoke(...)` · `f.front(...)` · `f.levelAt / smokeAt / frontAt(t)` · `f.flicker(t)`, `f.glowAt(t)` · `f.light` · `f.scorch(mat, { holes, holeDepth, edge, spread, blister, glow })` · `f.update(t)`.
@@ -185,6 +188,15 @@ npx tsx render/frames.ts --video alarm-3d --at 71.5,72.8,74.4,76.5,78.5,79.3,80.
 npx tsx render/frames.ts --video alarm-3d --at 71.5,72.8,74.4,76.5,78.5,79.3,80.4,81.6,83.4,84.6,85.4,86.4 --w 1080 --h 1920 --out /tmp/v2p --sheet
 npx tsx render/qa-fit.ts --video alarm-3d --from 71 --to 87.1
 ```
+
+### THE PEOPLE: sweep 8's second sculpt (read this first)
+No. 16's cast is sculpted in `heroes/al-people-sculpt2.ts` (`sections/people-gen.ts` switches the page to it; every section that builds a figure imports that file first). `al-people-sculpt.ts` stays as it was for No. 18, whose heads come from it, so nothing here reaches that film. **Bake with `npx tsx tools/people/bake2.ts`** (`--reuse <old hash> --keep <regex>` hard-links the pieces an edit can't have touched; `--used` bakes only what No. 16 builds; `--force <regex>` re-meshes pieces that are already linked). The release worktree needs `public/.cache/al-people/<hash of sculpt2>/`.
+- **Tailoring:** `TAILOR` in the sculpt: the shoulder's slope and point, the sleeve head (skinned to the chest), each sleeve's radius up its length and its folds, where the jacket's fronts part below the button (`open`), the jacket's soft folds (`drape`, `tension`), how the sleeve hands over from chest to upper arm to forearm (`bind`, `armWeights`: a smooth hose from the shoulder, no ball and no ledge). The V is painted shirt with the collar's own shapes in its outline (`shirtPrims`): the regions go by the nearest primitive, so r1's shirt front baked as jacket above the waist. The long ties are painted the same way (`tiePaint`), or they never showed.
+- **Eyes:** the sockets are carved last in `headSculpt` (`SOCKET`: width, height, depth, tilt, where the lower lid's rim runs), so the nose and cheeks can't fill them; the white is PAINTED on the eyeball (the regions go by the nearest primitive, and the eyeball's inner half lies inside the face's masses, so it baked as skin); the iris is dark, with no separate pupil (a second paint of one region overwrites the first: `bakeRegions`). To see what a head baked to, print a region map of its vertices (decodeGeo the .bin, front-most vertex per mm, the smallest of regA/regB).
+- **Faces:** the period's screen make-up: a fine painted line under the eye (`EYE.lowLash`), a stronger lash on the lid, the lid a shade under the powder, a larger dark iris (`EYE.iris`), two soft brow arcs instead of one bar, a nasion. Film tones in `al-people-parts.ts › WARDROBE` (`.film`, No. 16's alone: No. 18 is live). `WARDROBE.skin.cav` is set in `people-gen.ts`.
+- **How they stand and walk (`al-people.ts`):** `STANCE` (the weight on one leg, per figure), `WALK_CYCLE` + `legAt` (one leg in stance, the other swinging through; the hips ride so the lowest point of either shoe touches the floor; pass `stride` = speed ÷ steps a second, and ramp `walkAmt` over the first step), the arms swing against the legs. `ARM_EASE`: `armsAt` runs one minimum-jerk move from `lead` s before its key to `settle` s after it (no wind-up, no bounce). `handsAmt` eases a named hand shape in with a reach, so the fingers never pop. `HAND_SHAPES.teeny`: the 'pinch' pose's readable pinch. All of it is gated on `PEOPLE_SCULPT.gen === 2`.
+- **Lamp by the lens:** `b-parlour.ts › lights.obie`, levels per shot in `OBIE` at the top of `ch1.ts`, `ch2.ts`: it fills the shadow under his nose in the close shots.
+- **The knob shots:** `KNOB_STAND` (ch1, ch2): he stands further from the barometer and nearer the wall for that shot only, so his arm is seen whole; `KNOB_POLE`: the elbow out and low.
 
 ### THE PEOPLE (`heroes/al-people.ts`, owner C): API summary
 - **Build in setup:** `const p = new AlPerson(role, { mode: 'film' | 'live', variant?, env: cin.envMap, detail?: 'hero' | 'crowd' }); group.add(p.group); await p.ready; p.speak(clock.linesIn(id))` (mouths from the aligned words).
@@ -250,6 +262,8 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 | "Today" −0.06 ≈135.74 | PAPER: THE EVENING UNDERSTATEMENT spins in (`SPIN`), then reads slowly down to the photo of the forced test box round "broke" | none | `SHARED.facts.today` (headline, deck), `D_TODAY.paper`, `PRESS` | `PAPER_LEAD`, `SPIN`, `READ_DOWN`, `PAGE_FILL`; the photo is `paintTestBox` (d-today) |
 | "makers" −0.42 ≈139.82 | TEA: the doily card on its salver, the today gauge (black to TWO WEEKS on "two weeks"), the near-silence held; the camera eases in on the bow, which ties itself on "sweet" | amber | `D_TODAY.doily` (`SHARED.facts.today.response`) | `TEA_LEAD`, `BOW_IN`; `Tea.setTimeline`, `Tea.layout`, `Ribbon` (d-today) |
 
+(sweep 8) The engineer is drawn, not a circle on two curves: `d-cartoon.ts › engineer` (profile, spectacles, waistcoat, rolled sleeves, stool, a drafting board on its pedestal, a fan of lamplight, a wastebasket of drafts).
+
 ### Shot table: BRIDGE (on screen 146.68–173.98; constants at the top of `bridge.ts`; drawings in `d-cartoon.ts`)
 | time (word) | beat | words | constants |
 |---|---|---|---|
@@ -312,6 +326,8 @@ Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot 
 ### Shot table (aligned times; framings in `e-cam.ts`, events in `e-stage.ts` unless named)
 | time | shot | what happens | constants / copy |
 |---|---|---|---|
+(sweep 8) `e-cam.ts`: `LENS` (each fire shot's aperture), `F0_LOOK` (F0's haze and bloom), F1 is tighter on the quartet (`fovF1`). `e-stage.ts`: `EXIT.steps`, `EXIT.setOff` (the walk's cadence and its ramp from standing).
+
 | 173.98 → 174.03 | F0 spot | the follow-spot snaps on (a carbon-arc flutter) on him in the dark house the bridge hands over, his head haloed by the burned screen's glowing hole; on "I" (174.40) the fire WHOOMPS up across the stage (tabs, valance, proscenium edges, the stage floor under the screen, through the hole); push in | `SPOT_SNAP`, `SPOT_LEVEL`, `BURN`, `FLARE_T`, `FIRE.*` |
 | 176.98 "(no, no)" | F1 box | the quartet pops up in the house-right box | `QUARTET`, `CUT.quartet` |
 | 177.88 "Wouldn't wanna make a scene" | F2 knob | his left hand turns his barometer's ALARM down, (mv7 w5) the elbow forward and low so the arm comes round the front of the case (`KNOB.pole`): the black hand settles on TEENY on "scene"; the red stays at ALARMING, trembling; his face, hand and dial all sharp; (r3c) at a lower bloom (`FACE_GLOW`): the flames behind veiled him | `KNOB`, `PARLOUR`; e-cam `F2_KNOB`, `FACE_GLOW` |
@@ -326,6 +342,7 @@ Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot 
 | 204.88 "...little words" | F8b widest | the widest frame; he bows on "words"; (r3) its drift lands at the outro's start, where O0 picks up (no jump at the hand-off) | `BOW` |
 | 207.62 "Oh, and Midgley?" | O0 drop | from the widest frame the fire curtain drops over the burning stage; push in (r3: from the outro's start to "Freon" − 0.25, about 2 s; r2 pushed 13 m in 0.9 s) | `FC`, `HEM_GAP`, `FIRE.hem` |
 | 209.80 "Freon," | O1 freon | the cartouche's spot opens; puffs of cold gas; on "hole" the ozone layer tears open and the camera goes in | `CART_SPOT`, `cartState` · `SHARED.freon`, `E_CURTAIN.layer` |
+| (sweep 8) | | the notice and the snipe no longer cover each other's words: `e-curtain.ts › BAN_AT`, `SNIPE_AT` (the snipe beside the notice, its left end on the margin); the cartouche's tagline fits inside the oval's chord (`e-curtain-art.ts`) | |
 | 214.84 "banning" | O2 ban | (the same camera eases on from O1's framing, no cut) the notice unrolls over the icebox; the hole starts to mend; the IT WORKED. snipe on "one" | `curtain.ban/snipe.paste` · `E_CURTAIN.banHead/banSub`, `SHARED.freon.ban/worked` |
 | 217.12 "Imagine that!" | O3 exit | the icebox winks; he tips his boater and walks off (9:16 wide enough for FREON! and the pasted notice: `O3_WIDTH_P` in e-cam.ts); (mv7 w5) he turns first (`EXIT.turnLead`), then walks off along +x easing `EXIT.back` m upstage over his first `EXIT.backOver` m (`exitPath`), behind the barometer's stand and off the proscenium's gilt sill (r3's straight line walked him into the barometer's case) | `EXIT`, `exitPath`, `cartState.wink`, `O3_WIDTH_P` |
 | ≈219.5 … 226.8 | O4 glide | a cut to ETHYL on the button's first downbeat, then a glide: the unsinkable steamer, the two-week pause, TEENY-TONE NEWS, the teakettle, each arriving on a downbeat | `GLIDE` (`cutLead`) · `E_CURTAIN.ads` |

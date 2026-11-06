@@ -25,10 +25,13 @@ export const V1_END = { sun: 0.52, field: 0.7, smoke: 0.85, androids: 0.85 };
  * lands `shift` world units right of the window (9:16: so the works' door comes into the frame instead of being cut
  * by its right edge). Sweep 7: `frame` 5.2/7.0 → 5.6/7.6, so the whole hall holds at the print's detail round the lit
  * window (its bars, racks and spill: wd-view HALL_WINDOW) */
-export const PUSH = { lead: -0.4, land: 0.2, frame: { land: 5.6, port: 7.6 }, rise: { land: 0.5, port: -0.4 }, shift: { land: 0, port: 0.45 } };
+export const PUSH = { lead: -0.4, leadPort: -1.5, land: 0.2, frame: { land: 5.6, port: 7.6 }, rise: { land: 0.5, port: -0.4 }, shift: { land: 0, port: 0.45 } };
 
 /** v1's held view before the push: the locked view with this much push toward the birds */
 export const HELD_PUSH = 0.05;
+
+/** the push's start for this aspect, after v1's last "die" ends (sweep 8: 9:16's zoom is the bigger and its frame 1920 tall, 29 px a frame at the frame's edge; it starts sooner, under the end of the line, where the first of a min-jerk move can't be seen) */
+export const pushLead = (cin: Cinema) => (cin.portrait ? PUSH.leadPort : PUSH.lead);
 
 /** the push's progress (0..1, min-jerk) at t, between t0 (v1: "die" end + lead) and t1 ("AI" − land) */
 export const pushK = (t: number, t0: number, t1: number) => minJerk(seg(t, t0, t1));

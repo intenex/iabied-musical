@@ -2,6 +2,14 @@ import * as THREE from 'three';
 import { loadFonts } from '../../motion/fonts.ts';
 
 /**
+ * How much of the light printed paper gives back (sweep 8). Under the lamp and the stage's key white paper sat far over white, in the
+ * tone curve's shoulder, and its black print came up to tan with it (1.3:1 in the text audit). Down here the paper still reads white
+ * and the print black. Every printed sheet in the film takes it as its material's `color`: `paperTone()`.
+ */
+export const PAPER_LIGHT = 0.72;
+export const paperTone = (k = 1) => new THREE.Color(PAPER_LIGHT * k, PAPER_LIGHT * k, PAPER_LIGHT * k);
+
+/**
  * Canvas art for No. 07's shared heroes (owner: builder A; used by
  * hc-office.ts, hc-letter.ts, hc-stamp.ts). Everything here is drawn once at
  * setup into canvases and turned into textures: laid paper with deckle

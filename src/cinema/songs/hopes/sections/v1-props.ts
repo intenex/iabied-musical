@@ -3,7 +3,7 @@ import type { Cinema } from '../../../cinema.ts';
 import { clamp01, smooth, easeOutBack } from '../../../kit/anim.ts';
 import { HC } from '../palette.ts';
 import { V1 } from '../copy.ts';
-import { canvas, texture, laidPaper, deckleMask, inkText, font, hatch, ruleBorder } from '../../../heroes/hc-art.ts';
+import { canvas, texture, laidPaper, deckleMask, inkText, font, hatch, ruleBorder, paperTone } from '../../../heroes/hc-art.ts';
 import { officeMat, brassMat } from '../../../heroes/hc-office.ts';
 import { drawSilhouette } from '../../../heroes/hc-silhouette.ts';
 
@@ -467,7 +467,7 @@ export class TimelineCard {
     if (V) for (const v of [0.41, 0.69]) inkText(p, '↓', tw * 0.3, th * v + 40, { font: font('display', 900, 120), color: INK, align: 'center', uneven: 0.3 });
     else for (const u of [0.345, 0.655]) inkText(p, '→', tw * u, th * 0.56, { font: font('display', 900, 150), color: INK, align: 'center', uneven: 0.3 });
     const alpha = texture(deckleMask(tw, th, 16, 61), false);
-    const mat = officeMat(cin, { map: texture(pc, true), alphaMap: alpha, alphaTest: 0.5, roughness: 0.82, side: THREE.DoubleSide, env: 0.05 });
+    const mat = officeMat(cin, { map: texture(pc, true), color: paperTone(), alphaMap: alpha, alphaTest: 0.5, roughness: 0.82, side: THREE.DoubleSide, env: 0.05 });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(S.w, S.h), mat);
     this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.castShadow = this.mesh.receiveShadow = true;

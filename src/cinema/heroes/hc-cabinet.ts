@@ -280,27 +280,28 @@ function plateTexture(name: string, note: string, w = 1024, h = 300): THREE.Canv
   c.strokeStyle = 'rgba(40,25,5,0.7)';
   c.lineWidth = 3;
   c.strokeRect(26, 26, w - 52, h - 52);
+  // (sweep 8: a sturdy face: Fraunces' hairline crossbars left the H two bars, IIUMANITY)
   const cut = (txt: string, y: number, px: number, font: string) => {
-    c.font = `${font} ${px}px "Fraunces"`;
+    c.font = `${font} ${px}px "Big Shoulders Display"`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     let s = px;
     while (c.measureText(txt).width > w - 110 && s > 20) {
       s -= 4;
-      c.font = `${font} ${s}px "Fraunces"`;
+      c.font = `${font} ${s}px "Big Shoulders Display"`;
     }
     // highlight below-right, cut dark on top (an engraved groove)
     c.fillStyle = 'rgba(255,236,190,0.55)';
     c.fillText(txt, w / 2 + 2, y + 3);
-    c.fillStyle = '#1c1206';
+    c.fillStyle = '#0c0702';
     c.fillText(txt, w / 2, y);
   };
-  cut(name, h * 0.4, 124, '700');
+  cut(name, h * 0.4, 150, '900');
   // the note is inked on in the debunker's vermilion, like a verdict
   c.font = `italic 600 78px "Fraunces"`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillStyle = '#B8281A';
+  c.fillStyle = '#7E1208';
   c.fillText(note, w / 2, h * 0.76);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -984,7 +985,8 @@ export class Cabinet {
         this.slots.push({ id, shelf, x });
         if (id === 'empty') {
           // its label: a little brass plate on a stand, leaning back, in front of the plinth
-          this.emptyPlateMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: null, metalness: 0.45, roughness: 0.45, envMap: env, envMapIntensity: 0.18, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 });
+          // (sweep 8: less metal and less sheen, or the room's reflection is a veil over the cut letters: HUMANITY read gold on gold)
+          this.emptyPlateMat = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, map: null, metalness: 0.12, roughness: 0.62, envMap: env, envMapIntensity: 0.08, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 });
           const plate = new THREE.Mesh(emptyPlateGeo, [brass, brass, brass, brass, this.emptyPlateMat, brass]);
           plate.position.set(0, 0.03, 0.085);
           plate.rotation.x = -0.22;

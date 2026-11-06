@@ -936,7 +936,12 @@ export interface SuggestOpts {
 
 /** a thumb's pace on a keyboard (s between the keys it visibly hits): the letters run on between hits */
 export const SUGGEST_CPS = 15;
-const THUMB_HOP = 0.19;
+const THUMB_HOP = 0.21;
+/** a hit takes whichever of the next few letters (this many) lies nearest the last key, as a real thumb's order of attack blurs
+ *  at speed: the letters still run on by themselves, and the thumb hops between neighbours instead of zipping across the keyboard */
+const HIT_REACH = 3;
+/** no key is hit this close before the chip's tap (s): the thumb is on its way to the chip by then, and the last letters run on by themselves */
+export const HIT_CLEAR = 0.2;
 /** how long a hit key stays lit (s) */
 const KEY_LIT = 0.09;
 export interface TypingHit {
@@ -955,17 +960,32 @@ export function typingHits(typed: string, tType: number, cps: number, keys: Sugg
   const out: TypingHit[] = [];
   const dur = typed.length / cps;
   const n = Math.max(1, Math.round(dur / THUMB_HOP));
+  let prev: TypingHit | null = null;
+  const chars = [...typed];
   for (let i = 0; i < n; i++) {
     const t = tType + (i * dur) / n;
     let at = Math.floor((t - tType) * cps);
-    // the next character there's a key for
-    let k: SuggestLayout['keys'][number] | undefined;
-    for (; at < typed.length && !k; at++) {
-      const ch = typed[at];
+    // the next few characters there's a key for; the nearest to the last key (the space bar: anywhere along it)
+    let best: TypingHit | null = null;
+    let bestD = 1e9;
+    for (let seen = 0; at < chars.length && seen < HIT_REACH; at++) {
+      const ch = chars[at];
       const label = ch === ' ' ? 'SPACE' : ch.toUpperCase();
-      k = keys.find((q) => q.label === label);
+      const k = keys.find((q) => q.label === label);
+      if (!k) continue;
+      seen++;
+      const cx = k.x + k.w / 2, cy = k.y + k.h / 2;
+      const x: number = prev && k.wide ? Math.min(k.x + k.w - 14, Math.max(k.x + 14, prev.x)) : cx;
+      const d: number = prev ? Math.hypot(x - prev.x, cy - prev.y) : seen === 1 ? 0 : 1e9;
+      if (d < bestD && !(prev && prev.label === label)) {
+        bestD = d;
+        best = { label, x, y: cy, t };
+      }
     }
-    if (k) out.push({ label: k.label, x: k.x + k.w / 2, y: k.y + k.h / 2, t });
+    if (best) {
+      out.push(best);
+      prev = best;
+    }
   }
   return out;
 }
@@ -1047,7 +1067,7 @@ export function suggest(c: CanvasRenderingContext2D, r: Rect, alibi: Alibi, tTap
   if (o.keyboard !== false) {
     const sides = o.sides ?? ['the', 'a'];
     // the key lit is the one the thumb is on (typingHits; a phone never lights a key by itself)
-    const hit = typingHits(alibi.typed, tType, cps, L.keys).find((h) => t >= h.t - 1 / 60 && t < h.t + KEY_LIT);
+    const hit = typingHits(alibi.typed, tType, cps, L.keys).find((h) => h.t < tTap - HIT_CLEAR && t >= h.t - 1 / 60 && t < h.t + KEY_LIT);
     keyboard(c, L.kbd, t, { suggestions: [sides[0], alibi.chip, sides[1]], offer, press, check, key: hit?.label, id: `${id}/kbd` });
     tapRipple(c, L.chip.x + L.chip.w / 2, L.chip.y + L.chip.h / 2, t, tTap);
   }

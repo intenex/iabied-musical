@@ -194,7 +194,7 @@ const section: CinemaSection = {
         }
         cin.shot(pos, tgt, { fov: dbg ? Number(dbg.split(',')[6]) : C.fov, focus: pos.distanceTo(ph), aperture: 0.06 });
       } else if (shot === 'F3') {
-        phone.update(t, { pose: F3_POSE, rest: { x: 330, y: 720, lift: 9 }, roomWindow: false, backdrop: 0 });
+        phone.update(t, { pose: F3_POSE, rest: { x: 430, y: 490, lift: -2 }, roomWindow: false, backdrop: 0 });
         const C = F3[k];
         const u = easeInOutCubic(seg(t, b.f3, b.f4));
         phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 30, align: 0.8, t });

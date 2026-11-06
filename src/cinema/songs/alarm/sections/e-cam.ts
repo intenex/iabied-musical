@@ -70,6 +70,14 @@ export const HAZE_CLOSE = 0.12;
 /** F2, the knob in the burning house: the lens's aperture, where focus sits between the dial (0) and his face (1),
  *  the haze */
 export const F2_KNOB = { ap: 0.014, focus: 0.45, haze: 0.06 };
+/**
+ * (sweep 8) THE LENS in the fire's shots. The flames behind him were thrown so far out of focus (apertures 0.03-0.06) that
+ * they read as blurred, blocky blobs (the eight samples' copies stair-stepped) and the fire, the film's climax, had no
+ * form. Now the lens is stopped down: the tongues keep their shape, soft but legible, behind the sharp subject.
+ */
+/** (sweep 8) F0's haze and bloom: at 0.2 and full glow the fire behind him bleached him to a ghost */
+export const F0_LOOK = { haze: 0.07, glow: 0.3 };
+export const LENS = { spot: 0.012, box: 0.012, boxLow: 0.014, easel: 0.016, numbers: 0.014, row: 0.014, parlour: 0.02, pull: 0.012, tiny: 0.014 };
 /** F7, "So I'll whisper that the house is on fire": its close start on his face (to "house") stands in the spot's
  *  beam with the burning screen behind him; r3's one haze for the whole pull back (0.35, set for the wide) and the
  *  flames' full bloom veiled his face milky. The close keys keep this haze and glow; the pull back thickens to the
@@ -149,13 +157,15 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     // low, from the front stalls: the burned screen's hole frames his head like a halo, the fire beyond it
     const a = P ? { pos: V(0.75, 2.05, 4.6), tgt: V(0.8, 3.2, -1.0), fov: 44 } : { pos: V(0.62, 2.04, 5.1), tgt: V(0.78, 2.95, -1.0), fov: 31 };
     const b = P ? { pos: V(0.78, 2.15, 3.6), tgt: V(0.8, 3.15, -1.0), fov: 43 } : { pos: V(0.7, 2.12, 4.0), tgt: V(0.78, 2.98, -1.0), fov: 30 };
-    S({ id: 'F0 spot', from: T.finalStart - 0.3, ap: 0.035, haze: 0.2, keys: [{ t: t0, ...a, focus: head }, { t: t1, ...b, focus: head }] });
+    S({ id: 'F0 spot', from: T.finalStart - 0.3, ap: LENS.spot, haze: F0_LOOK.haze, glow: F0_LOOK.glow, keys: [{ t: t0, ...a, focus: head }, { t: t1, ...b, focus: head }] });
   }
   // F1 "(no, no)": the quartet pops up in the box
   {
-    const tgt = box.clone().add(V(-0.3, -0.25, 0));
+    // (sweep 8) tighter on the men: at fov 24 they were four small figures under a big blank wall
+    const tgt = box.clone().add(V(-0.2, P ? 0.25 : 0.1, 0));
     const pos = P ? V(7.6, 4.3, 7.4) : V(6.4, 4.2, 7.6);
-    S({ id: 'F1 box', from: T.no1 - CUT.quartet, ap: 0.03, keys: [{ t: T.no1 - CUT.quartet, pos, tgt, fov: P ? 40 : 24 }, { t: T.wouldnt1, pos: pos.clone().lerp(tgt, 0.06), tgt, fov: P ? 40 : 24 }] });
+    const fovF1 = P ? 27 : 15.5;
+    S({ id: 'F1 box', from: T.no1 - CUT.quartet, ap: LENS.box, keys: [{ t: T.no1 - CUT.quartet, pos, tgt, fov: fovF1 }, { t: T.wouldnt1, pos: pos.clone().lerp(tgt, 0.06), tgt, fov: fovF1 }] });
   }
   // F2 "Wouldn't wanna make a scene": low by the footlights; his hand to the parlour gauge's ALARM knob; TEENY on "scene"
   {
@@ -171,7 +181,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   {
     const tgt = box.clone().add(V(-0.2, -0.1, 0));
     const pos = P ? V(8.0, 4.5, 6.4) : V(7.9, 4.55, 6.5);
-    S({ id: 'F3 box low', from: T.no2 - CUT.quartet, ap: 0.035, keys: [{ t: T.no2 - CUT.quartet, pos, tgt, fov: P ? 42 : 30 }, { t: T.just, pos: pos.clone().lerp(tgt, 0.05), tgt, fov: P ? 42 : 30 }] });
+    S({ id: 'F3 box low', from: T.no2 - CUT.quartet, ap: LENS.boxLow, keys: [{ t: T.no2 - CUT.quartet, pos, tgt, fov: P ? 42 : 30 }, { t: T.just, pos: pos.clone().lerp(tgt, 0.05), tgt, fov: P ? 42 : 30 }] });
   }
   // F4 "Just a teeny chance...": the easel flips to A TEENY CHANCE; the burning stage beyond it
   let f4End!: { pos: THREE.Vector3; tgt: THREE.Vector3; fov: number };
@@ -180,7 +190,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const d = P ? distForW(0.84 / 0.62, fov, aspect) : distFor(1.08 / 0.58, fov);
     const tgt = P ? card.clone().add(V(0, -0.12, 0)) : card.clone().addScaledVector(sideE, 0.55).add(V(0, -0.06, 0));
     const pos = card.clone().addScaledVector(nE, d).addScaledVector(sideE, P ? 0.1 : 0.35).add(V(0, 0.08, 0));
-    S({ id: 'F4 easel teeny', exposure: CARD_EXPOSURE, glow: CARD_GLOW, from: T.just - CUT.easel, ap: 0.05, keys: [{ t: T.just - CUT.easel, pos, tgt, fov, focus: card }, { t: T.say - CUT.easel, pos: pos.clone().lerp(card, 0.08), tgt, fov, focus: card }] });
+    S({ id: 'F4 easel teeny', exposure: CARD_EXPOSURE, glow: CARD_GLOW, from: T.just - CUT.easel, ap: LENS.easel, keys: [{ t: T.just - CUT.easel, pos, tgt, fov, focus: card }, { t: T.say - CUT.easel, pos: pos.clone().lerp(card, 0.08), tgt, fov, focus: card }] });
     f4End = { pos: pos.clone().lerp(card, 0.08), tgt: tgt.clone(), fov };
   }
   // F5 "Say ten percent...": the numbers card, close and held still so every speaker can be read
@@ -191,7 +201,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const pos = card.clone().addScaledVector(nE, d).add(V(0, -0.05, 0));
     // (no cut: it opens on F4's resting frame and pushes in, F5_PUSH)
     const t5 = T.say - CUT.easel;
-    S({ id: 'F5 easel numbers', exposure: CARD_EXPOSURE, glow: CARD_GLOW, from: t5, ap: 0.04, keys: [{ t: t5, pos: f4End.pos, tgt: f4End.tgt, fov: f4End.fov, ap: 0.05, focus: card }, { t: t5 + F5_PUSH, pos, tgt, fov, focus: card }, { t: T.i2, pos: pos.clone().lerp(card, 0.03), tgt, fov, focus: card }] });
+    S({ id: 'F5 easel numbers', exposure: CARD_EXPOSURE, glow: CARD_GLOW, from: t5, ap: LENS.numbers, keys: [{ t: t5, pos: f4End.pos, tgt: f4End.tgt, fov: f4End.fov, ap: LENS.easel, focus: card }, { t: t5 + F5_PUSH, pos, tgt, fov, focus: card }, { t: T.i2, pos: pos.clone().lerp(card, 0.03), tgt, fov, focus: card }] });
   }
   // F6a "I don't wanna be alarmin'": the row settles, gauge by gauge: hold on lead + ship, slide to dose + radio
   {
@@ -206,14 +216,14 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     // (r2: r1 whipped from the first pair to the second in 0.45 s, up to 207 px a frame; now a cut on "be", just
     // before the dose gauge settles, and each pair holds with a slow push)
     const tA = T.i2 - CUT.row, tB = T.be2 - ROW_CUT_LEAD;
-    S({ id: 'F6a row', from: tA, ap: 0.03, keys: [{ t: tA, ...A, fov }, { t: tB, pos: A.pos.clone().lerp(A.tgt, 0.025), tgt: A.tgt, fov }] });
-    S({ id: 'F6a row 2', from: tB, ap: 0.03, keys: [{ t: tB, ...B, fov }, { t: T.no3, pos: B.pos.clone().lerp(B.tgt, 0.03), tgt: B.tgt, fov }] });
+    S({ id: 'F6a row', from: tA, ap: LENS.row, keys: [{ t: tA, ...A, fov }, { t: tB, pos: A.pos.clone().lerp(A.tgt, 0.025), tgt: A.tgt, fov }] });
+    S({ id: 'F6a row 2', from: tB, ap: LENS.row, keys: [{ t: tB, ...B, fov }, { t: T.no3, pos: B.pos.clone().lerp(B.tgt, 0.03), tgt: B.tgt, fov }] });
   }
   // F6b "(no, no)": the quartet, wide, the burning proscenium's edge beside them
   {
     const pos = P ? V(7.0, 4.2, 7.4) : V(5.4, 3.5, 8.4);
     const tgt = P ? V(10.6, 5.5, 2.0) : box.clone().add(V(-0.9, -0.2, -0.3));
-    S({ id: 'F6b box wide', from: T.no3 - CUT.quartet, ap: 0.03, haze: 0.4, keys: [{ t: T.no3 - CUT.quartet, pos, tgt, fov: P ? 52 : 36 }, { t: T.wouldnt2, pos: pos.clone().lerp(tgt, 0.04), tgt, fov: P ? 52 : 36 }] });
+    S({ id: 'F6b box wide', from: T.no3 - CUT.quartet, ap: LENS.box, haze: 0.4, keys: [{ t: T.no3 - CUT.quartet, pos, tgt, fov: P ? 52 : 36 }, { t: T.wouldnt2, pos: pos.clone().lerp(tgt, 0.04), tgt, fov: P ? 52 : 36 }] });
   }
   // F6c "Wouldn't wanna sound absurd": today and the parlour, him behind; the parlour's red slams FIRE! on "absurd";
   // then focus pulls back to his smile
@@ -228,7 +238,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     S({
       id: 'F6c parlour',
       from: T.wouldnt2 - CUT.row,
-      ap: 0.06,
+      ap: LENS.parlour,
       glow: FACE_GLOW,
       keys: [
         { t: T.wouldnt2 - CUT.row, pos, tgt, fov, focus: g },
@@ -260,7 +270,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     Object.assign(k[0], F7_PULL.close);
     Object.assign(k[1], F7_PULL.close);
     // (r3: no handheld shake on the pull back: r2 wobbled it 4 mm; the crane is one smooth, motivated move)
-    S({ id: 'F7 pull back', from: t0, ap: 0.025, keys: k, haze: F7_PULL.wide.haze, glow: F7_PULL.wide.glow });
+    S({ id: 'F7 pull back', from: t0, ap: LENS.pull, keys: k, haze: F7_PULL.wide.haze, glow: F7_PULL.wide.glow });
   }
   // F8a "In the calmest...": the easel flips to the tiny card; push in until the tiniest type can be read
   {

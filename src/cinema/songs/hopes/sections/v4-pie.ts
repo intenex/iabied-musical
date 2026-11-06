@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { canvas, texture, laidPaper, inkText, font, measure, ruleBorder, hatch, fleuron } from '../../../heroes/hc-art.ts';
+import { canvas, texture, laidPaper, inkText, font, measure, ruleBorder, hatch, fleuron, paperTone } from '../../../heroes/hc-art.ts';
 import { officeMat } from '../../../heroes/hc-office.ts';
 import { clamp01, smooth } from '../../../kit/anim.ts';
 import { HC } from '../palette.ts';
@@ -192,7 +192,7 @@ export class PieCard {
     const [cv, c] = canvas(PIE_GEOM.cw, PIE_GEOM.ch);
     drawPie(c, kind);
     const map = texture(cv, true);
-    this.mat = officeMat(cin, { map, roughness: 0.85, env: 0.06, emissive: new THREE.Color(1, 0.95, 0.85), emissiveMap: map, emissiveIntensity: 0 });
+    this.mat = officeMat(cin, { map, color: paperTone(), roughness: 0.85, env: 0.06, emissive: new THREE.Color(1, 0.95, 0.85), emissiveMap: map, emissiveIntensity: 0 });
     const back = officeMat(cin, { color: 0xd8ccb0, roughness: 0.9, env: 0.04 });
     const geo = new THREE.BoxGeometry(PIE.w, PIE.h, 0.0015);
     geo.translate(0, PIE.h / 2, 0);

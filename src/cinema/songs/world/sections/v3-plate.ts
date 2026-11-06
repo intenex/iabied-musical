@@ -175,7 +175,7 @@ const PORT: Layout = {
   // `ribo` close (set by the block's width) is h 6.8, was 8.0: the ribosome ~40 % of the frame's width;
   // the tear-off pad 0.95 -> 1.25, standing high enough that its torn leaves fall away above its caption (at 2.9 they swept
   // down over Fig. 4. Hebdomas. every 0.4 s; WeekPad.pose's fall is 1.2 local units)
-  ribosome: { x: 2.42, y: 5.69, s: 0.58 },
+  ribosome: { x: 2.42, y: 5.72, s: 0.57 },
   week: { x: -1.6, y: 3.2, s: 1.25 },
   tools: [0.75, 1.6, 2.45, 3.3].map((x) => ({ x, y: 2.85, s: 0.23 })),
   // Fig. 6 is one narrow column (the machine, its label, the C/H/O/N legend under it) so the 9:16 camera can hold it

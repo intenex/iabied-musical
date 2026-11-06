@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { clamp01, smooth, hash } from '../../../kit/anim.ts';
-import { canvas, texture, laidPaper, inkText, font, measure, hatch, fleuron } from '../../../heroes/hc-art.ts';
+import { canvas, texture, laidPaper, inkText, font, measure, hatch, fleuron, paperTone } from '../../../heroes/hc-art.ts';
 import { officeMat } from '../../../heroes/hc-office.ts';
 import { HC } from '../palette.ts';
 import { V2 } from '../copy.ts';
@@ -368,7 +368,7 @@ export class Ledger {
       }
       g.computeVertexNormals();
       const tex = texture(cv);
-      const mesh = new THREE.Mesh(g, officeMat(cin, { map: tex, roughness: 0.85, env: 0.05 }));
+      const mesh = new THREE.Mesh(g, officeMat(cin, { map: tex, color: paperTone(), roughness: 0.85, env: 0.05 }));
       mesh.rotation.x = -Math.PI / 2;
       mesh.position.set(s * (W / 2), 0.006 + block, 0);
       mesh.receiveShadow = true;

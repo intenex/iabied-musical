@@ -1,35 +1,36 @@
 import * as THREE from 'three';
 import { LETTER } from '../../../heroes/hc-letter.ts';
 import { StackField, clearOf } from './desk-stack.ts';
-import { DESK_PROPS, DESK_TOP } from './desk-props.ts';
-import { planFan, type Landing, type Mouth } from './paper-flight.ts';
+import { DESK_PROPS, DESK_SOLIDS, DESK_TOP } from './desk-props.ts';
+import { planFan, jetFoot, type Landing, type Mouth } from './paper-flight.ts';
 import { OFFICE } from '../../../heroes/hc-office.ts';
 
 /**
- * The chorus's avalanche, as a plan (a pure function of t, tested by paper-flight-check.mts): the tube fires a letter every
- * 24th of a second, no faster than a roll can clear the mouth, across a fan over the desk's front; each lies on the
- * ones before it.
+ * The chorus's avalanche, as a plan (a pure function of t, tested by paper-flight-check.mts): the tube fires a train of tight
+ * rolls, end to end (paper-flight.ts), across a fan over the desk's front; each lies on the ones before it.
  */
 export const POUR = {
   /** after "Oh"; letters a second */
   lag: 0.15,
-  rate: 24,
+  rate: 36,
   /** how many go out (the shot ends first) */
-  n: 80,
-  /** a letter's yaw wanders this much; the arcs' height over the mouth (m) and each next letter's step up it; a flight's
-   *  length (s) and the distance that's for (m); how far along the first handle reaches (m) and turns toward its spot; the
-   *  air's brake; how high over its spot it stops travelling and comes straight down (m) */
+  n: 126,
+  /** a letter's yaw wanders this much; the path every roll flies and the fall every letter follows (paper-flight.ts: `fall` /
+   *  rate is the room between one letter and the next in the air); the train's speed (m/s: a roll's length + a gap, x rate);
+   *  how far the first handle turns toward its spot and how fast it leaves the jet's end (m/s); the brake across the desk; when
+   *  the roll springs open (s after the jet's end) */
   wander: 0.45,
-  lift: [0.06, 0.42] as [number, number],
-  liftStep: 0.06,
-  dur: 0.5,
-  reach: 1.0,
-  out: 0.45,
-  fan: 1,
-  brake: 2.4,
-  hover: 0.08,
+  jet: { end: [0.53, 0.03] as [number, number], apex: 0.36, lean: [-1, 0.12] as [number, number], bore: 0.05, arrive: 0.08, fall: 1.5, dip: 0.04, soft: 0.012 },
+  speed: 14,
+  fan: 0.8,
+  away: 14,
+  brake: 3.5,
+  unroll: [0.05, 0.15] as [number, number],
+  /** the plan's seed (paper-flight-check.mts seeks one that leaves nothing touching) and how many whole plans to try */
+  seed: 38,
+  attempts: 1,
   /** the desk's front, where they land (a sheet's middle) */
-  bounds: { x: [-0.6, 0.46] as [number, number], z: [-0.02, 0.255] as [number, number] },
+  bounds: { x: [-0.55, 0.32] as [number, number], z: [-0.02, 0.255] as [number, number] },
 };
 /** where the brass tally stands for the chorus: in the wide frame, front right of the avalanche */
 export const CH_TALLY = new THREE.Vector3(0.44, 0, 0.32);
@@ -39,10 +40,10 @@ const W = LETTER.card.w;
 const H = LETTER.card.h;
 const keepOut = () => [{ x: DESK_PROPS.tube.x - 0.03, z: DESK_PROPS.tube.z + 0.06, hx: 0.2, hz: 0.2 }, DESK_PROPS.theatre, DESK_PROPS.lamp, DESK_PROPS.inkwell, DESK_PROPS.tray, DESK_PROPS.tube, DESK_PROPS.rack, { x: CH_TALLY.x, z: CH_TALLY.z, hx: 0.09, hz: 0.04, yaw: 0.3 }];
 
-export function avalanchePlan(mouth: Mouth, t0: number): { plan: Landing[]; field: StackField; w: number; h: number } {
-  const field = new StackField({ x: [-OFFICE.deskW / 2, OFFICE.deskW / 2], z: DESK_TOP.z, base: DESK_TOP.y });
-  const plan = planFan(mouth, POUR.n, (i) => t0 + i / POUR.rate, field, { w: W, h: H, reach: POUR.reach, wander: POUR.wander, lift: POUR.lift, liftStep: POUR.liftStep, fan: POUR.fan, dur: POUR.dur, out: POUR.out, brake: POUR.brake, hover: POUR.hover, props: keepOut(), bounds: POUR.bounds, seed: 3 });
-  return { plan, field, w: W, h: H };
+export function avalanchePlan(mouth: Mouth, t0: number): { plan: Landing[]; field: StackField; left: number; seed: number; w: number; h: number } {
+  const field = () => new StackField({ x: [-OFFICE.deskW / 2, OFFICE.deskW / 2], z: DESK_TOP.z, base: DESK_TOP.y });
+  const { plan, field: f, left, seed } = planFan(mouth, POUR.n, (i) => t0 + i / POUR.rate, field, { w: W, h: H, wander: POUR.wander, jet: POUR.jet, speed: POUR.speed, fan: POUR.fan, away: POUR.away, brake: POUR.brake, unroll: POUR.unroll, tries: 48, solids: DESK_SOLIDS, props: [jetFoot(POUR.jet, mouth, W), ...keepOut()], bounds: POUR.bounds, seed: POUR.seed, attempts: POUR.attempts });
+  return { plan, field: f, left, seed, w: W, h: H };
 }
 
 /** chorus C's letters low in the frame: spread on the desk's front, really stacked */
@@ -61,4 +62,4 @@ export function spreadPile(n: number, centre: THREE.Vector3Like, radius: number,
 }
 
 /** test values (the tube's mouth, hc-office; "Oh" + lag) */
-export const AVALANCHE_FB = { mouth: { pos: new THREE.Vector3(0.644, 0.098, -0.137), dir: new THREE.Vector3(-0.55, -0.15, 0.82).normalize() }, t0: 80 };
+export const AVALANCHE_FB = { mouth: { pos: new THREE.Vector3(0.6442964781462843, 0.098, -0.13695111287264214), dir: new THREE.Vector3(-0.5507163972777638, -0.15019538107575373, 0.8210680832141204) }, t0: 79.85 };

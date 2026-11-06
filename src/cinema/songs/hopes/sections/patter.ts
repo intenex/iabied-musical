@@ -7,7 +7,7 @@ import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap } from '../../../her
 import { kickAt, kickDip, kickEnv } from './kick.ts';
 import { PropositionCard, Envelope, LetterPile, Tally, flight, printedAt, tallyRoll, letterReady, LETTER, type LetterPose } from '../../../heroes/hc-letter.ts';
 import { FLOOD, floodPlan, floodShotAt } from './patter-pile.ts';
-import { flightPose, type Landing, type Mouth } from './paper-flight.ts';
+import { flightPose, streamFlap, type Landing, type Mouth } from './paper-flight.ts';
 import { tubeExitPose, exitFlaps } from './v2-letter.ts';
 import { HcStamp, InkPrint, STAMP, slam, inkMotion, type SlamState } from '../../../heroes/hc-stamp.ts';
 import { MindInstrument, compassReady } from '../../../heroes/cn-compass.ts';
@@ -95,17 +95,19 @@ const G2_AT = 0.85;
 const G3_AT = 1.65;
 /** G3: where the tally shot looks (offset from the tally's slot: its number wheels, letters landing behind) */
 const G3_AIM = new THREE.Vector3(0.0, 0.0, -0.03);
-/** G: the stamp pumps this many times a second over the pile: on the beat (the take's 143.6 bpm). (Round 3, a
+/** G: the stamp pumps this many times a second over the pile: every other beat (the take's 143.6 bpm), one slam a shot, so
+ *  letters can land under it while it's up (sweep 8; it was every beat, and they flew through it). (Round 3, a
  *  photosensitivity fix: at 7 a second its frame and the lamp's glint on it strobed the middle of the frame at
  *  4-4.5 flashes a second, over the limit of 3.) */
-const PUMP_RATE = 143.6 / 60;
+const PUMP_RATE = 143.6 / 60 / 2;
 /** G: each pump (stamp units, s): it hovers this high, winds up, drops, holds on the paper, lifts, and glides to its
  *  next spot while it's up. Each slam takes over from the one before as its wind-up begins. (Round 3: hc-stamp's
  *  pump() switched to the next slam only on the slam's own frame, so every drop happened in one frame and showed
  *  as two see-through stamps, and the stamp jumped to its next spot mid-lift.) */
-const PUMP = { hover: 0.16, windup: 0.12, drop: 0.05, hold: 0.06, lift: 0.18 };
-/** G: around each drop the shutter closes down to this, so the slam reads as one crisp stamp (s before, after) */
-const PUMP_SHUTTER = { shutter: 0.12, before: 0.08, after: 0.03 };
+const PUMP = { hover: 0.32, windup: 0.12, drop: 0.06, hold: 0.06, lift: 0.2 };
+/** G: around each drop and lift the shutter closes down to this, so the stamp reads as one crisp stamp, never see-through copies
+ *  (s before the drop, after the slam) */
+const PUMP_SHUTTER = { shutter: 0.14, before: 0.08, after: 0.28 };
 /** H: how far the last letter gets out of the tube (fraction of its length) */
 const LAST_OUT = 0.66;
 /** H: the last letter comes out of the tube rolled: the roll's radius in the bore (m), how fast it opens past the mouth
@@ -158,7 +160,7 @@ const SHUTTER_SLAM = 0.3;
  *  blurs the pour as a camera would, and evens out the frame-to-frame light) */
 const SHUTTER_FLOOD = 0.5;
 /** G: the flood's sub-frames: enough that the fast letters blur smoothly instead of as stepped copies */
-const SAMPLES_FLOOD = 16;
+const SAMPLES_FLOOD = 24;
 /** grade per shot (spread over OFFICE_GRADE) */
 const GRADE = { bloom: 0.34, vignette: 0.46, contrast: 1.08 };
 
@@ -359,11 +361,13 @@ function floodLandings(mouth: Mouth): Landing[] {
     { ...REST.val, w: LETTER.card.w * 1.1, h: LETTER.card.h * 1.3 },
     { ...REST.deed, w: DEED.w, h: DEED.h },
   ].map((u) => ({ x: u.pos.x, z: u.pos.z, yaw: u.yaw, w: u.w, h: u.h, y: u.pos.y + 0.001 }));
-  floodPlan(mouth, floodShot, {
+  const r = floodPlan(mouth, floodShot, {
     under,
     into: flood,
     avoid: (l) => dodgeHits(l, mouth),
   });
+  // (how many moments of the plan still touch, and which seed made it, for seeking a clean seed: FLOOD.seed)
+  (globalThis as { __hcFlood?: unknown }).__hcFlood = { left: r.left, seed: r.seed, mouth: mouth.pos.toArray(), dir: mouth.dir.toArray() };
   return flood;
 }
 /** the flood's shutter: PUMP_SHUTTER around each drop, else SHUTTER_FLOOD */
@@ -407,14 +411,16 @@ function printPose(pr: { mesh: THREE.Mesh }) {
   const yaw = Math.atan2(ax.x, ax.z);
   return { pos, yaw };
 }
-/** the flood pile's top at t: over (x, z) when given (the stamp's die, `DIE_REACH` m round it), else over all of it */
-const DIE_REACH = 0.16;
+/** the flood pile's top at t: over (x, z) when given (the stamp's die: any letter whose middle is within `DIE_REACH` m of it can
+ *  lie under it), else over all of it; `tilt`: a letter's high edge is about this much over its middle, m per rad of its tilt */
+const DIE_REACH = 0.24;
+const EDGE_RISE = 0.1;
 function pileTop(t: number, x?: number, z?: number) {
   let top = PILE.centre.y + 0.001;
   for (const l of flood ?? []) {
     if (t < l.ts + l.dur) continue;
     if (x !== undefined && z !== undefined && Math.hypot(l.rest.pos.x - x, l.rest.pos.z - z) > DIE_REACH) continue;
-    top = Math.max(top, l.rest.pos.y + 0.002);
+    top = Math.max(top, l.rest.pos.y + 0.002 + EDGE_RISE * (Math.abs(l.rest.tiltX ?? 0) + Math.abs(l.rest.tiltZ ?? 0)));
   }
   return top;
 }
@@ -679,9 +685,6 @@ const section: CinemaSection = {
     // ---- the tube: its shots (the card, the deed, the flood, the last letter)
     const tCard = T.t0 + A1_SHOOT;
     const tDeed = T.wont3 + E_SHOOT;
-    const shots = [tCard, tDeed];
-    for (let i = 0; i < FLOOD.n; i += 2) shots.push(floodShot(i));
-    shots.push(T.wont4 - 0.25);
     // ---- the hopes on the blotter
     const fc0 = flight(t, tCard, mouth, REST.card, { dur: 0.42, arc: 0.1 });
     // it left the 56 mm bore rolled and springs open face up as it hands over to the flight
@@ -781,7 +784,7 @@ const section: CinemaSection = {
     const jolt = Math.max(sb.jolt * 0.6, sd.jolt, sf.jolt * 0.7, si.jolt * 1.4);
     // the card's and the deed's shots blow the flap wide and hold it while the roll is in the mouth (exitFlaps), the
     // flood's thunk it (tubeFlap); the last letter holds it at LAST_FLAP
-    const flapOpen = t > T.wont4 - 0.3 && t < T.hit + 0.5 ? LAST_FLAP * smooth(seg(t, T.wont4 - 0.3, T.wont4 - 0.1)) : Math.max(exitFlaps(t, [tCard, tDeed]), tubeFlap(t, shots.slice(2)));
+    const flapOpen = t > T.wont4 - 0.3 && t < T.hit + 0.5 ? LAST_FLAP * smooth(seg(t, T.wont4 - 0.3, T.wont4 - 0.1)) : Math.max(exitFlaps(t, [tCard, tDeed]), streamFlap(t, floodShot(0), floodShot(FLOOD.n - 1), (x) => tubeFlap(x, [floodShot(FLOOD.n - 1)])));
     W.office.set({ t, lamp: 1, lampRock: lampRock(t), jolt, flap: flapOpen, door: 1, show: { tray: false } }, sub);
     // ---- camera
     const cam = camFor(ctx, s, t, sub.frameT);
