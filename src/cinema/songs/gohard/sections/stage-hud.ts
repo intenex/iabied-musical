@@ -100,7 +100,12 @@ export function tag(cin: Cinema, x: number, y: number, lx: number, ly: number, l
   if (sub) {
     c.save();
     c.globalAlpha = ca;
-    c.font = `italic 460 ${Math.max(22 * k, TAG_SUB_MIN)}px "Fraunces"`;
+    const subPx = Math.max(22 * k, TAG_SUB_MIN);
+    c.font = `italic 460 ${subPx}px "Fraunces"`;
+    // a soft card, so the note reads over the hot glass (sweep 8: "70,000+ messages", 1.2:1 on the lit bubbles in 9:16)
+    const subW = c.measureText(sub).width;
+    const subX = right ? bx + 2 * k : bx + bw - 2 * k;
+    hudBacking(c, right ? subX : subX - subW, by + bh + 8 * k, right ? subX + subW : subX, by + bh + 8 * k + subPx * 1.05, ca);
     c.fillStyle = T.sub;
     c.textAlign = right ? 'left' : 'right';
     c.textBaseline = 'top';

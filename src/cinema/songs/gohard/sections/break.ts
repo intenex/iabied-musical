@@ -41,6 +41,8 @@ import { BREAK } from '../copy.ts';
 
 // ---------------------------------------------------------------- tuning (seconds)
 /** fallbacks (the aligned take's word onsets), used only if a word is missing */
+/** 16:9: the conditions' top (px at 1080 tall): in the dark band under the paper */
+const COND_Y_L = 826;
 const FB = {
   words: [
     ['External', 109.36], ['infrastructure', 110.24], ['exploit', 111.0], ['is', 112.46], ['outside', 112.66], ['intended', 113.38], ['scope.', 113.98],
@@ -406,12 +408,14 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const pad = 64;
     // the source, small, the whole break
-    const aS = smooth(seg(t, T.first + 0.6, T.first + 1.2)) * (1 - smooth(seg(t, T.end - 0.25, T.end)));
+    // (16:9: it steps aside on "impossible", as the paper feeds AGENT LOG up under it, sweep 8)
+    const aS = smooth(seg(t, T.first + 0.6, T.first + 1.2)) * (1 - smooth(seg(t, T.end - 0.25, T.end))) * (P ? 1 : 1 - smooth(seg(t, T.impossible - 0.1, T.impossible + 0.3)));
     const under = receipt(cin, pad, pad + (P ? 40 : 0), [BREAK.source], aS, 'left');
     // the conditions, on "impossible" (9:16: stacked under the source, which wraps to two rows there)
     const aC = smooth(seg(t, T.impossible, T.impossible + 0.5)) * (1 - smooth(seg(t, T.end - 0.25, T.end)));
     if (P) receipt(cin, pad, under + 14, BREAK.conditions, aC, 'left');
-    else receipt(cin, cin.W - pad, pad, BREAK.conditions, aC, 'right', 1);
+    // 16:9: under the paper, right, above the read-along (sweep 8: top right the typed lines fed up under it)
+    else receipt(cin, cin.W - pad, COND_Y_L, BREAK.conditions, aC, 'right', 1);
   },
 
   lyrics(ctx, t): LyricLook {
