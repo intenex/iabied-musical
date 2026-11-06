@@ -14,8 +14,9 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  *   - THE SKEPTIC (`duet`, male): stem stitch in walnut wool, upright
  *     (`woolUp` on `stitchInk`), so the two never look alike;
  *   - BOTH TOGETHER and THE CHOIR (`choir`: the choruses, "You're not alone!",
- *     "Live well!", the prayer): couched gold thread (`wool` on `goldwork`); the
- *     prayer's section may switch its lines to cross stitch (`sampler`);
+ *     "Live well!", the prayer): dark gold letters on a parchment banderole
+ *     (`serif` on `bandGold`, sweep 8: legible at a glance); the prayer's section
+ *     may switch its lines to cross stitch (`sampler`);
  *   - THE NARRATOR, spoken over the held chord (`spoken`) and whispered at the
  *     very end (`whisper`): Fraunces upright on a printed slip, the museum
  *     label's voice (`roman` on `print`).
@@ -28,7 +29,8 @@ export const LIFE: LyricLook = {
   voices: {
     lead: { font: 'wool', theme: 'stitchRed' },
     duet: { font: 'woolUp', theme: 'stitchInk' },
-    choir: { font: 'wool', theme: 'goldwork' },
+    // sweep 8: the choir on a gold-lettered banderole (bandGold). Couched gold thread on the linen tape (goldwork) measured 1.5:1, words nobody could read at a glance
+    choir: { font: 'serif', theme: 'bandGold' },
     spoken: { font: 'roman', theme: 'print' },
     whisper: { font: 'roman', theme: 'print', scale: 0.9 },
   },

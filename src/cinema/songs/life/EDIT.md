@@ -50,7 +50,7 @@ The film used to be a white hall in flat light: no blacks, no drama, nothing for
 `look.ts` › `LIFE`:
 - the narrator in madder-red italic on a parchment banderole (`serif` on `bandRed`);
 - the skeptic in black upright (`roman` on `bandInk`);
-- both and the choir in gold (`serif` on `bandGold`);
+- both and the choir in gold letters on a parchment banderole (`serif` on `bandGold`; sweep 8: `goldwork`, couched gold on the tape, measured 1.5:1 in `tools/mvqa/textaudit.mts`);
 - the narrator's spoken line and whisper on a printed slip (`roman` on `print`).
 
 `stitch`, `goldwork`, `sampler` and `label` grounds are proposed for the kit (storyboard › The voices on screen); `look.ts` switches to them when they land, and no section changes.

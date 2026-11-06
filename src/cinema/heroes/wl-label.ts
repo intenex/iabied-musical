@@ -484,7 +484,7 @@ export async function titleBoard(cin: Cinema, o: { width?: number; height?: numb
     // the three lines, as paragraphs
     const top = Math.round(subBottom + ph * 0.085);
     const foot = Math.round(ph * 0.86);
-    const body = fitText(c, T.lines.join('\n'), { x: m, y: top, w: Math.round(mw * 0.86), h: foot - top - Math.round(ph * 0.03) }, { id: 'life/title/lines', family: 'Fraunces', weight: 380, maxSize: Math.round(ph * 0.042), minSize: 10, lineHeight: 1.42, align: 'left', valign: 'top', padding: 0 });
+    const body = fitText(c, T.lines.join('\n'), { x: m, y: top, w: mw, h: foot - top - Math.round(ph * 0.03) }, { id: 'life/title/lines', family: 'Fraunces', weight: 400, maxSize: Math.round(ph * 0.07), minSize: 10, lineHeight: 1.42, align: 'left', valign: 'top', padding: 0 });
     drawFitted(c, body);
     // the foot line, small tracked capitals
     c.globalAlpha = 0.82;
