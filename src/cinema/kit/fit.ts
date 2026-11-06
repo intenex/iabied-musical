@@ -145,7 +145,8 @@ export function fitText(c: CanvasRenderingContext2D, text: string, box: FitBox, 
   const innerW = box.w - pad * 2;
   const innerH = box.h - pad * 2;
   const lh = o.lineHeight ?? (o.upper ? 1.0 : 1.15);
-  const minSize = o.minSize ?? Math.max(8, Math.round(o.maxSize * 0.35));
+  // a full-width character reads smaller than a condensed Latin capital is wide, and a label laid out for caps may need it
+  const minSize = Math.floor((o.minSize ?? Math.max(8, Math.round(o.maxSize * 0.35))) * (solidScript() && hasCJK(s) ? 0.6 : 1));
   const saved = c.font;
 
   const tryAt = (size: number) => {

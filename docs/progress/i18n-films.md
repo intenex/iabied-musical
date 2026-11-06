@@ -61,14 +61,18 @@ One fully rendered film per language, from one render switch: `?lang=<id>` on th
 
 These ran before the last kit edits (`filmLine`, the GlyphRun change). Re-run on the final head.
 
-## Chinese sweep
+## Audit status
 
-The `i18n-zh` tables merged with this branch in a test worktree (`out/wt-i18n-zhtest`, not a branch to release from), audited at 2 s steps in both aspects. Sheets read for Nos. 01, 03, 13, 18 and 19: board, 3D words, stamps, card stunt and read-along all in Chinese. It found what the gate can't see, which became the fixes above (blank stitched captions in No. 19; No. 09's logo crashing every section).
+Main plus these fixes, both languages, `film-audit.mts --cheap` at 2 s steps in both aspects (words and overflows only, no sheets). Sheets or frames read at full or near-full size for Nos. 01, 03, 05, 09, 12, 13, 17, 18, 19.
 
-Still to fix or decide after that sweep, by film (re-audit first, the kit fixes may clear some):
-- **Overflows:** alarm `al-press.ts:105` (newspaper body), gold `intro-art.ts:181`, stick `ps-codex.ts:536,589`, andyet `v2-paper.ts:149`, shut `sd-cards-picture.ts:227`, pc `v3-plans.ts:933` ("95").
-- **No. 03's typewriter** types English on purpose: "Once upon a ti" and the letter numbers (A=1, "Once" = 15 14 3) explain tokens with Latin letters, and the tables keep them. The read-along carries the meaning.
-- **Table gaps:** left strings in gold, gohard, icecream and mini (`Read {s}`), and hopes' words from the clock until its film fix lands.
+The sweep stopped when the session did. A film not named here hasn't been audited on the current code; the release's gate audits each film anyway:
+`nice -n 10 npx tsx tools/i18n/film-audit.mts --lang ja --video gold-3d --step 2 --cheap --base http://127.0.0.1:<port>`
+
+No. 03's typewriter types English on purpose: "Once upon a ti" and the letter numbers (A=1, "Once" = 15 14 3) explain tokens with Latin letters, and the tables keep them. The read-along carries the meaning.
+
+## Blank plate in No. 13
+
+An empty lyric plate shows at 20.0 s in English, Japanese and Chinese, so it isn't a translation problem. It's for No. 13's owner.
 
 ## Real-table check
 
