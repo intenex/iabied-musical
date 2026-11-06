@@ -40,6 +40,8 @@ export const READ_SHIFT_L = 0.045;
 export const READ_UP = { land: 0.024, port: 0.03 };
 /** NARROW MARGINS strikes this long after "Narrow" begins */
 export const LAMP_LAG = 0.05;
+/** the room's even fill on the GAUGE shot (the room at night, as v1 before it and the hook after it) */
+export const GAUGE_FILL = 0.45;
 /** the cut from the curse's card to THE GAUGE leads "How close" by this much (s) */
 export const CARD_CUT_LEAD = 0.42;
 /** the reading camera (one path over PAGE-IN … CRIT): it lands on the § 4.2 heading PAGE_IN_END s after "That's called
@@ -191,7 +193,7 @@ const section: CinemaSection = {
       ai: { slide: 1 },
       gaugeLight: card ? CURSE_CARD.gaugeLight : 0.5,
       lights: onPage ? MANUAL_HALL : card ? CURSE_CARD.lights : 0.8,
-      ...(card ? { fill: CURSE_CARD.fill } : {}),
+      ...(card ? { fill: CURSE_CARD.fill } : onPage ? {} : { fill: GAUGE_FILL }),
       roomEnv: ROOM_ENV,
       ceilingGlow: CEILING_GLOW,
     };

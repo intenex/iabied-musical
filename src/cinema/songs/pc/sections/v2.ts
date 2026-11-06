@@ -88,7 +88,7 @@ const S7_FRAMES = {
   l: { u: -0.42, v: 0.0, w: 1.44, h: 1.0 },
   /** 16:9 can't isolate one panel of a tall page without losing the other, so it only leans in toward ALL THE WAY
    *  DOWN, keeping the page right of the lyric */
-  down: { u: -0.24, v: 0.1, w: 1.3, h: 0.8 },
+  down: { u: -0.24, v: 0.04, w: 1.34, h: 0.84 },
   pAll: { u: -0.08, v: -0.044, w: 1.16, h: 1.47 },
   pDown: { u: -0.02, v: -0.005, w: 1.1, h: 1.4 },
 };

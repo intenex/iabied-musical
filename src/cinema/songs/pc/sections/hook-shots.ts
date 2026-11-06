@@ -34,6 +34,8 @@ export const AP_NIXIE = 0.0032;
  *  wider than the frame and the 6 the line lands on was half off the right edge, 95.6-96.9 and 238.8-240.4) */
 export const NIXIE_P = { dist: 1.12, drift: 0.2, aimDrift: 0.06 };
 export const AP_DIAL = 0.0026;
+/** the room's even fill in the hook (as intro and v1, the room at night: the gauge's own lamp and tubes make the picture) */
+export const HOOK_FILL = 0.45;
 /** the hooded lamp over the gauges (A's room state gaugeLight; 1 blows out the cream dial) */
 export const GAUGE_LAMP = 0.75;
 /** the warm desk lamp on the manual in MATH (lux on the page; hook-set.ts DESK_LAMP) */
@@ -590,7 +592,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         gaugeLight: 0,
         roomEnv: FINAL_ROOM_ENV,
       };
-    return { reactor: { lamps: [1, 1, 0, 0] }, ai: { slide: 1 }, gaugeLight: GAUGE_LAMP, lights: HALL_LIGHTS, roomEnv: ROOM_ENV, ceilingGlow: CEILING_GLOW };
+    return { reactor: { lamps: [1, 1, 0, 0] }, ai: { slide: 1 }, gaugeLight: GAUGE_LAMP, lights: HALL_LIGHTS, fill: HOOK_FILL, roomEnv: ROOM_ENV, ceilingGlow: CEILING_GLOW };
   };
 
   return {
