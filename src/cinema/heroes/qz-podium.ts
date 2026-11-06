@@ -770,15 +770,21 @@ export function buzzLamp(t: number, tHit: number, hold = 0.6) {
 }
 
 /** the full-frame ✕ or ✓ (call in hud) */
-/** draw the verdict over the frame; `at` places its centre (fractions of the frame's width and height; default the middle) */
-export function drawVerdict(cin: Cinema, t: number, tHit: number, kind: VerdictKind, at: [number, number] = [0.5, 0.5]) {
+/**
+ * draw the verdict over the frame; `at` places its centre (fractions of the frame's width and height; default the
+ * middle). `o.scale` sizes the mark (1 = the full-frame flash); `o.hold` keeps it up after the hit, full (fading only
+ * in), for a mark that stays on its subject until the cut (No. 09 v2's verdict two-shot).
+ */
+export function drawVerdict(cin: Cinema, t: number, tHit: number, kind: VerdictKind, at: [number, number] = [0.5, 0.5], o: { scale?: number; hold?: boolean } = {}) {
   const v = verdict(t, tHit, kind);
+  if (t < tHit) return;
+  if (o.hold) v.on = Math.min(1, (t - tHit) / 0.04);
   if (v.on <= 0.001) return;
   const c = cin.hud;
   const g = cin.glow;
   const W = cin.W;
   const H = cin.H;
-  const S = Math.min(W, H);
+  const S = Math.min(W, H) * (o.scale ?? 1);
   const a = t - tHit;
   for (const [ctx, glow] of [
     [g, true],
@@ -821,13 +827,14 @@ export function drawVerdict(cin: Cinema, t: number, tHit: number, kind: VerdictK
         ctx.lineWidth = S * 0.02;
         ctx.stroke();
       }
-      // the bell flash: rays
+      // the bell flash: rays (a held mark keeps only its first burst)
       if (glow) {
         const n = 16;
-        for (let i = 0; i < n; i++) {
+        const rays = o.hold ? Math.max(0, 1 - a / 0.3) : 1;
+        for (let i = 0; rays > 0 && i < n; i++) {
           const ang = (i / n) * Math.PI * 2 + a * 0.6;
           const r0 = S * (0.38 + 0.4 * Math.min(1, a / 0.25));
-          ctx.strokeStyle = `rgba(255,214,120,${0.35 * v.on})`;
+          ctx.strokeStyle = `rgba(255,214,120,${0.35 * v.on * rays})`;
           ctx.lineWidth = S * 0.01;
           ctx.beginPath();
           ctx.moveTo(Math.cos(ang) * r0 * 0.7, Math.sin(ang) * r0 * 0.7);
