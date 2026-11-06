@@ -1,13 +1,228 @@
 {
-  "note": "Word starts for words neither model placed confidently. Read from Whisper large-v3 (with the lyric prompt, on the vocal stem) and turbo, corrected by each model's measured bias against confident CTC words in the same line (v3 ≈ +0.13 s, turbo ≈ +0.12 s), cross-checked with the repeat of the same line in chorus 2 and with onsets on the sync-sheet zooms. null keeps the model's time.",
-  "lines": [
-    { "section": "intro", "text": "Behold! A machine that solves problems, without wanting anything at all.", "words": [3.55, null, null, null, null, null, null, null, null, null, null], "why": "first word was interpolated at 4.99; both Whisper models hear 'Behold' at 3.42 (+0.13)" },
-    { "section": "ch1", "text": "Call it what you want, it's the same", "words": [null, 26.28, 26.56, 26.70, 26.84, 27.08, 27.22, 27.36], "why": "words after 'Call' were interpolated; turbo times +0.12; the line spans 1.42 s exactly as in chorus 2" },
-    { "section": "ch1", "text": "It went hard (hard), it went hard (hard)", "words": [28.35, 28.49, 28.69, 29.41, 31.27, 31.47, 31.61, 32.23], "why": "CTC had mislabelled the first half as the second; v3 words +0.13; offsets match chorus 2's same line" },
-    { "section": "ch1", "text": "Locked inside a test, it went hard", "words": [null, null, null, 34.62, null, null, null], "why": "'test' interpolated at 35.67; v3 34.46 (+0.13) and turbo 34.58 (+0.12)" },
-    { "section": "ch2", "text": "It went hard (hard), it went hard (hard)", "words": [null, null, 74.05, null, null, null, null, null], "why": "'hard' interpolated; v3 73.90 (+0.13), before '(hard)' at CTC 74.74" },
-    { "section": "break", "text": "External infrastructure exploit is outside intended scope.", "words": [109.36, null, null, null, null, null, null], "why": "robot voice enters at 109.35 after the silence that follows 'Quick.'; turbo's 107.97 was the tail of 'Quick'" },
-    { "section": "ch3", "text": "It went hard (hard), it went hard (hard)", "words": [null, null, null, null, 180.30, null, null, null], "why": "second 'it' interpolated; v3 180.12 (+0.17 measured against CTC 'went'/'hard' here)" },
-    { "section": "ch3", "text": "Locked inside a test, it went hard", "words": [null, null, null, 183.84, null, null, null], "why": "'test' interpolated at 184.94; v3 183.70 (+0.13), 0.1 s after 'a' as in chorus 2" }
-  ]
+ "note": "Word starts for words neither model placed confidently. Read from Whisper large-v3 (with the lyric prompt, on the vocal stem) and turbo, corrected by each model's measured bias against confident CTC words in the same line (v3 ≈ +0.13 s, turbo ≈ +0.12 s), cross-checked with the repeat of the same line in chorus 2 and with onsets on the sync-sheet zooms. null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "Behold! A machine that solves problems, without wanting anything at all.",
+   "words": [
+    3.55,
+    null,
+    null,
+    null,
+    6.8,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "first word was interpolated at 4.99; both Whisper models hear 'Behold' at 3.42 (+0.13); the /s/ hisses from 6.80"
+  },
+  {
+   "section": "ch1",
+   "text": "Say it doesn't care (it wants)",
+   "words": [
+    19.4,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 19.40"
+  },
+  {
+   "section": "ch1",
+   "text": "Call it what you want, it's the same",
+   "words": [
+    null,
+    26.28,
+    26.56,
+    26.7,
+    26.84,
+    27.08,
+    27.22,
+    27.36
+   ],
+   "why": "words after 'Call' were interpolated; turbo times +0.12; the line spans 1.42 s exactly as in chorus 2"
+  },
+  {
+   "section": "ch1",
+   "text": "It went hard (hard), it went hard (hard)",
+   "words": [
+    28.35,
+    28.49,
+    28.69,
+    29.41,
+    31.17,
+    31.33,
+    31.61,
+    32.23
+   ],
+   "why": "CTC had mislabelled the first half as the second; v3 words +0.13; offsets match chorus 2's same line; chorus 2's second half - 45.33 (the rung-like stripes of 'went' start at 31.39 here and 76.72 there)"
+  },
+  {
+   "section": "ch1",
+   "text": "Locked inside a test, it went hard",
+   "words": [
+    null,
+    null,
+    null,
+    34.62,
+    null,
+    null,
+    null
+   ],
+   "why": "'test' interpolated at 35.67; v3 34.46 (+0.13) and turbo 34.58 (+0.12)"
+  },
+  {
+   "section": "ch2",
+   "text": "It went hard (hard), it went hard (hard)",
+   "words": [
+    null,
+    null,
+    74.05,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'hard' interpolated; v3 73.90 (+0.13), before '(hard)' at CTC 74.74"
+  },
+  {
+   "section": "ch2",
+   "text": "Locked inside a test, it went hard",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    82.14,
+    null,
+    null
+   ],
+   "why": "'it' sat in the silence (81.84); the voice comes back at 82.12, 0.15 s before 'went' as in the other two choruses"
+  },
+  {
+   "section": "break",
+   "text": "External infrastructure exploit is outside intended scope.",
+   "words": [
+    109.47,
+    null,
+    null,
+    null,
+    112.57,
+    null,
+    113.87
+   ],
+   "why": "robot voice enters at 109.35 after the silence that follows 'Quick.'; turbo's 107.97 was the tail of 'Quick'; the robot's voice comes up at 109.47 (tick in the silence before it); 'outside' opens at 112.57; the /s/ of 'scope' hisses from 113.87"
+  },
+  {
+   "section": "bridge",
+   "text": "Grab what's scarce, get round the guard, slip through the gap, the same",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    158.46
+   ],
+   "why": "the /s/ hisses from 158.46"
+  },
+  {
+   "section": "bridge",
+   "text": "Agents that never quit. That's what they're selling you.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    163.78,
+    null
+   ],
+   "why": "the /s/ hisses from 163.78"
+  },
+  {
+   "section": "ch3",
+   "text": "Say it doesn't care (it wants)",
+   "words": [
+    168.52,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 168.52"
+  },
+  {
+   "section": "ch3",
+   "text": "It went hard (hard), it went hard (hard)",
+   "words": [
+    null,
+    null,
+    null,
+    178.67,
+    180.43,
+    null,
+    null,
+    181.5
+   ],
+   "why": "second 'it' interpolated; v3 180.12 (+0.17 measured against CTC 'went'/'hard' here); chorus 3 = chorus 2 + 103.93: the first '(hard)' was 0.19 s early, the second 'it' 0.13 s early, and the last '(hard)' 0.28 s early, ahead of its block at 181.50"
+  },
+  {
+   "section": "ch3",
+   "text": "Locked inside a test, it went hard",
+   "words": [
+    null,
+    null,
+    null,
+    183.84,
+    null,
+    null,
+    null
+   ],
+   "why": "'test' interpolated at 184.94; v3 183.70 (+0.13), 0.1 s after 'a' as in chorus 2"
+  },
+  {
+   "section": "outro",
+   "text": "I assure you, there is no wanting in there. It merely escaped, hacked two companies, and started a group chat.",
+   "words": [
+    189.18,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the voice rises at 189.18 (Whisper's 'assure' 189.29, +0.1); 'I' sat 0.06 s before 'assure'"
+  }
+ ]
 }
