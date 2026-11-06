@@ -58,6 +58,8 @@ export const THESIS = { lead: 0.08, endEarly: 0.25 };
 export const THESIS_L = { mix: 0.55, dist: 1.2, push: 0.05 };
 /** 9:16 thesis shot: the frame's centre (cloth x, m) and distance, so the IF and the thesis are both whole */
 export const THESIS_P = { x: 0.43, dist: 2.45 };
+/** "And win!": the choir's banderole at this scale (×, the look's own is 1.14) */
+export const WIN_SCALE = 1.7;
 /** the racers' stitching by the final (past 1 so every racer is whole, past FRAME.raceSpread): whole outlines */
 export const RACE_DONE = 1.25;
 /** humanity on the hill (wl-frame-plan PEOPLE): stitched from "humanity" until this long before the held note's end (s) */
@@ -406,6 +408,8 @@ const section: CinemaSection = {
     if (!st) return { ...LIFE };
     const shot = shotAt(st.T, t);
     const high = (shot === 'voices' && !ctx.cin.portrait) || shot === 'win';
+    // the last sung word is the biggest on the screen: the choir's banderole grows for "And win!" (WIN_SCALE)
+    if (shot === 'win') return { ...LIFE, voices: { ...LIFE.voices, choir: { ...LIFE.voices?.choir, font: LIFE.voices?.choir?.font ?? 'serif', theme: LIFE.voices?.choir?.theme ?? 'bandGold', scale: WIN_SCALE } }, place: 'high' };
     return { ...LIFE, place: high ? 'high' : 'low' };
   },
 };

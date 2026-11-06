@@ -960,7 +960,7 @@ export function figure(o: FigureOpts = {}): Figure {
   if (!simple && !o.ink && !o.outlineOnly) {
     push({ kind: 'split', color: line, id: `${id}.brow`, path: [H2([0.32, 0.3]), H2([0.62, 0.34]), H2([0.86, 0.26])] });
     push({ kind: 'split', color: line, id: `${id}.mouth`, path: P.open ? [H2([0.62, -0.46]), H2([0.98, -0.5])] : [H2([0.66, -0.56]), H2([0.84, -0.52]), H2([1.0, -0.52])] });
-    if (!P.lie) push({ kind: 'knot', color: W.madder, id: `${id}.cheek`, at: [H2([0.42, -0.26])], size: 0.0032 });
+    if (!P.lie) push({ kind: 'knot', color: W.madder, id: `${id}.cheek`, at: [H2([0.42, -0.26])], size: Math.max(0.0009, 0.0032 * Math.min(1, H / 0.2)) });
     if (hp && R.hat !== 'helmet' && R.hat !== 'kerchief' && R.hairStyle !== 'bald') {
       const strand = luma(R.hair) < 0.2 ? shadeWool(R.hair, 1.9) : shadeWool(R.hair, 0.55);
       for (let k = 0; k < 3; k++) push({ kind: 'split', color: strand, id: `${id}.hair.strand`, path: chaikin([H2([-0.82 + k * 0.26, 0.72 - k * 0.04]), H2([-0.5 + k * 0.28, 0.82 + k * 0.03]), H2([-0.18 + k * 0.3, 0.74 + k * 0.03])], 1, false) });
