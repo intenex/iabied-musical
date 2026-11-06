@@ -84,6 +84,7 @@ const NAME_P = { x: -2.3, up: 6.4, az: -20, el: 20, dist: 12, fov: 42, creep: 0.
 const CARD_RISE = { l: { at: 0.45, dur: 0.6 }, p: { at: 0.25, dur: 0.45 } };
 /** the card's half turn (s); it lands on "won't" */
 const CARD_TURN = 0.7;
+const CARD_TURN_SHADOW = 0.35;
 /** how long a figure takes to fold flat ("stop every alchemist") */
 const FOLD_DOWN = 0.42;
 /**
@@ -352,6 +353,9 @@ const section: CinemaSection = {
     chest.update(t);
     balance.update(t);
     card.update(t);
+    // (sweep 8) the card's shadow sweeps across the sister in two frames as it passes square to the candle, a flicker on her dress
+    // (92.2-92.3): held soft through the turn
+    book.light.candle.shadow.intensity = 1 - (1 - CARD_TURN_SHADOW) * Math.sin(Math.PI * seg(t, T.wont - CARD_TURN, T.wont));
     // the chamber rises with the page as it lands, then the table, then the elders one by one
     const foldS = 1 - minJerk(seg(t, TURN_SCALES.at - FOLD_BEFORE, TURN_SCALES.at));
     wall.set(minJerk(seg(t, TURN_IN.at + TURN_IN.dur - 0.2, TURN_IN.at + TURN_IN.dur + 0.5)) * foldS);
@@ -544,10 +548,12 @@ const section: CinemaSection = {
         // (sweep 8) 16:9: over the row's heads, not across them
         return { ...BOOK, place: P ? 0.17 : 0.125, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
       case 'heads':
-        // over the elders' heads (the brother sings off)
-        return { ...BOOK, place: P ? 0.13 : 0.15, x: 0.5, width: P ? 0.86 : 0.6 };
+        // over the elders' heads (the brother sings off). (sweep 8) 16:9 keeps the row's scroll width: at 0.6 the older line,
+        // still leaving as the shot cuts in (77.62-77.79), re-wrapped to two rows and rose off the frame's top, cut in half
+        return { ...BOOK, place: P ? 0.13 : 0.15, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
       case 'scales':
-        return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : 0.6 };
+        // (sweep 8) 16:9 the row's width: at 0.6 the older line, leaving as "And think" comes in (80.5-80.7), re-wrapped to two rows and rose off the frame's top
+        return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
       case 'name':
         // 9:16: high and centred, where the card two-shot after it keeps it (the close on the brother has no room
         // beside him); 16:9: in the band above, beside the brother

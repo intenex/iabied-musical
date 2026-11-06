@@ -470,8 +470,13 @@ function body(o: BodyOpts): PartBuild {
   const hem = o.hem ?? (dress ? 0.03 : suit ? 0.2 : 0.04);
   const flare = dress ? 0.17 : king ? 0.17 : suit ? 0.12 : 0.13;
   const waistY = dress ? 0.6 : 0.58;
+  // (sweep 8) a skirt cut above the ankle (the mother's, hem 0.16) has legs under it: she stood on two brown cones, her
+  // shoes stretched up to the hem from the floor, 147-170
+  const calf = dress && hem > 0.1;
   // below a short gown's hem: a suit's trousers and a pair of modern shoes
-  const legsUnder: Pt[] = suit
+  const legsUnder: Pt[] = calf
+    ? [[X(0.05), hem - 0.004], [X(0.046), 0.12], [X(0.036), 0.055], [0.108, 0.018], [0.104, 0.0], [0.02, 0.0], [0.018, 0.035], [X(0.012), 0.12], [X(0.008), hem - 0.01], [X(-0.02), hem - 0.01], [X(-0.026), 0.12], [X(-0.032), 0.05], [0.016, 0.014], [0.012, 0.0], [-0.058, 0.0], [-0.062, 0.026], [X(-0.062), 0.12], [X(-0.062), hem - 0.01]]
+    : suit
     ? [[X(0.064), hem - 0.004], [X(0.058), 0.12], [X(0.05), 0.06], [0.112, 0.02], [0.108, 0.0], [0.018, 0.0], [0.014, 0.03], [X(0.004), 0.12], [X(-0.004), hem - 0.01], [X(-0.014), hem - 0.01], [X(-0.022), 0.12], [X(-0.026), 0.056], [0.028, 0.016], [0.024, 0.0], [-0.062, 0.0], [-0.066, 0.03], [X(-0.074), 0.13], [X(-0.074), hem - 0.004]]
     : [[0.11, hem * 0.4], [0.105, 0.0], [0.02, 0.0], [-0.05, 0.0], [-0.07, hem * 0.4]];
   const outline = blob([
@@ -481,6 +486,15 @@ function body(o: BodyOpts): PartBuild {
     [X(-flare * 1.08), hem], [X(-flare * 1.04), hem + 0.04], [X(-flare * 0.78), 0.4], [X(dress ? -0.056 : -0.07), waistY], [X(dress ? -0.068 : -0.078), 0.7],
     [X(-0.08), 0.785], [X(-0.058), 0.825], [X(-0.022), 0.858],
   ], 5);
+  if (calf) {
+    // stockings, drawn first: the skirt hangs over them
+    const legN = blob([[X(0.05), hem + 0.01], [X(0.046), 0.12], [X(0.036), 0.05], [0.02, 0.05], [X(0.012), 0.12], [X(0.008), hem + 0.01]], 5);
+    const legF = blob([[X(-0.02), hem + 0.01], [X(-0.026), 0.12], [X(-0.032), 0.05], [-0.05, 0.05], [X(-0.062), 0.12], [X(-0.062), hem + 0.01]], 5);
+    A.region(legF, cyl([X(-0.042), hem], [X(-0.042), 0.05], X(0.022), 0.34));
+    A.region(legN, cyl([X(0.028), hem], [X(0.026), 0.05], X(0.022), 0.2));
+    A.wash(legF, C.hair, 0.22);
+    A.wash(legN, C.hair, 0.22);
+  }
   if (suit) {
     // the trousers (dark, a crease down each leg) and the shoes, drawn first: the gown hangs over them
     const legN = blob([[X(0.064), hem + 0.01], [X(0.058), 0.12], [X(0.05), 0.06], [0.016, 0.05], [X(0.004), 0.12], [X(-0.004), hem + 0.01]], 5);
@@ -496,8 +510,8 @@ function body(o: BodyOpts): PartBuild {
   const torso = blob([[X(0.022), 0.86], [X(0.045), 0.83], [X(0.075), 0.765], [X(0.08), 0.69], [X(0.06), waistY], [X(-0.062), waistY], [X(-0.075), 0.7], [X(-0.08), 0.785], [X(-0.058), 0.825], [X(-0.022), 0.856]], 6);
   const skirt = blob([[X(dress ? 0.05 : 0.07), waistY + 0.005], [X(flare * 0.75), 0.4], [X(flare), hem + 0.03], [X(flare * 1.02), hem], [X(-flare * 1.08), hem], [X(-flare * 1.04), hem + 0.04], [X(-flare * 0.78), 0.4], [X(dress ? -0.056 : -0.07), waistY + 0.005]], 6);
   // shoes peeping from under the hem (a suit's low shoes under a short gown)
-  const shoeN = suit ? blob([[X(0.05), 0.06], [0.112, 0.02], [0.108, 0.0], [0.018, 0.0], [0.014, 0.04]], 6) : blob([[0.03, hem + 0.004], [0.11, 0.02], [0.108, 0.0], [0.018, 0.0]], 6);
-  const shoeF = suit ? blob([[X(-0.026), 0.056], [0.028, 0.016], [0.024, 0.0], [-0.062, 0.0], [-0.066, 0.03]], 6) : blob([[-0.04, hem + 0.004], [0.02, 0.012], [0.018, 0.0], [-0.06, 0.0], [-0.066, 0.02]], 6);
+  const shoeN = suit || calf ? blob([[X(0.05), 0.06], [0.112, 0.02], [0.108, 0.0], [0.018, 0.0], [0.014, 0.04]], 6) : blob([[0.03, hem + 0.004], [0.11, 0.02], [0.108, 0.0], [0.018, 0.0]], 6);
+  const shoeF = suit || calf ? blob([[X(-0.026), 0.056], [0.028, 0.016], [0.024, 0.0], [-0.062, 0.0], [-0.066, 0.03]], 6) : blob([[-0.04, hem + 0.004], [0.02, 0.012], [0.018, 0.0], [-0.06, 0.0], [-0.066, 0.02]], 6);
   A.region(shoeF, flat(0.88, 0.0));
   A.region(shoeN, flat(0.75, 0.0));
   A.stroke(shoeN, 0.002, { closed: true });
@@ -1086,7 +1100,9 @@ export function buildRole(role: Role, variant = 0): RoleArt {
       return mk(0.94, {
         body: body({ kind: 'dress', main: C.verdigris, mainA: 0.74, second: C.azLight, secondA: 0.5, hem: 0.16, seed }),
         head: head({ hat: 'bun', beard: 'none', hair: 'tied', age: 'mid', female: true, hairWash: C.hair, seed }),
-        ...arms({ sleeve: 'shirt', wash: C.verdigris, washA: 0.7, seed }, 'hold', 'hold', 'sliderule', 'list'),
+        // (sweep 8) open hands: 'hold' with the slide rule and the list read as a stump at the end of a pale strip; the page
+        // says who she is ("A mother, and an engineer herself") and her list stands beside her
+        ...arms({ sleeve: 'shirt', wash: C.verdigris, washA: 0.7, seed }, 'open', 'open'),
       });
     }
     case 'engineer': {

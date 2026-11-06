@@ -118,7 +118,8 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   if (P) {
     // A1 the opening page, then a cut to the flap on "They're"
     k.push(cut(turns.ch2 + CUTS.landed, aim(book, 1, 0, 4.5, 20, P, { elev: 66, az: -3, ap: APERTURE }), 0.012));
-    k.push(key(T.theyre, 0, aim(book, -1, 0, -0.6, 13, P, { elev: 60, az: 4, ap: APERTURE * 0.8 }), 0.02));
+    // (sweep 8) aimed higher up the plate: its caption, cut by the frame on three sides, is below the frame and it stands back so ALL THE BOOKS and ALL THE TALK are whole (it was size 13 at y -0.6)
+    k.push(key(T.theyre, 0, aim(book, -1, 0.45, 3.0, 15.4, P, { elev: 60, az: 4, ap: APERTURE * 0.8 }), 0.02));
   } else {
     // one slow push from the spread (once the leaf has landed) in to the flap, which opens on "minds"
     const a0 = turns.ch2 + TURN_CH2_DUR + 0.05;
@@ -206,7 +207,8 @@ const section: CinemaSection = {
     }
     // (sweep 8) W1: under the book's foot (low it lay over the blueprint's scale and notes)
     if (t >= T.those - 0.5 && t < T.those2 - CUTS.word) return { ...BOOK, place: P ? 0.925 : 0.935 };
-    return { ...BOOK, place: P ? 0.86 : 'low' };
+    // (sweep 8) "Listen to how they talk", 16:9: on the left page's blank foot (centred, the plate's caption stuck out on both sides of the slip, 129.3-131)
+    return P ? { ...BOOK, place: 0.86 } : { ...BOOK, place: 0.92, x: 0.3, align: 'center' as const };
   },
 };
 export default section;

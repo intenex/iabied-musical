@@ -169,7 +169,8 @@ const HOME_ROAD = roadPts(ROAD.home, ROAD.capital, 2.4);
 const BOUNDS: P[][] = [
   smooth([[-20, -2.2], [-14, -3.4], [-9, -1.6], [-7.5, 3.6], [-8.6, 9.0], [-7.0, 12.5]], false, 10),
   smooth([[-7.6, 3.4], [-2.0, 5.6], [4.0, 5.0], [7.0, 7.8], [9.0, 12.5]], false, 10),
-  smooth([[-9.0, -1.8], [-4.0, -4.6], [2.0, -4.4], [6.0, -2.4], [9.5, -3.6], [20, -3.2]], false, 10),
+  // (sweep 8) it ends at the river: on to the map's edge it ran through the dial's ring and its names
+  smooth([[-9.0, -1.8], [-4.0, -4.6], [2.0, -4.4], [6.0, -2.4], [8.8, 0.4]], false, 10),
 ];
 const ROADS = TOWNS.map((t, i) => roadPts(t, ROAD.capital, (i % 2 ? 1 : -1) * (1.0 + 0.4 * i)));
 
@@ -211,6 +212,11 @@ const SLIP_BACK = { through: 0.12, ink: 0.7, inset: 0.35, wash: 0.12, ornY: -0.1
 const SLIP_MOTTO = { y: -0.55, h: 1.25, size: 0.5 };
 /** the miniature's ground under its glazes (a light ochre wash, alpha) */
 const MINI = { ground: 0.12 };
+/**
+ * the river's course (spread cm). (sweep 8) It runs above the dial now, under THE KINGS CITIE's label: it ran through the
+ * dial's ring, across its names (CLOSE!, A YELLOW SHEEN; 107-110).
+ */
+const RIVER_PTS: P[] = [[-20, 3.6], [-15, 2.2], [-9, 3.4], [-4, 1.6], [0.5, 3.0], [5, 1.0], [9, 0.55], [14, 0.4], [20, 0.1]];
 /** is (X, Y) clear of the map's big furniture (the dial, the slip, the title, the city, the vision)? */
 function clearOf(X: number, Y: number, pad = 0.6) {
   const d = Math.hypot(X - ROAD.dial[0], Y - ROAD.dial[1]);
@@ -290,7 +296,7 @@ export function drawMap(c: CanvasRenderingContext2D, S: Scale, side: -1 | 1 = 1)
     c.fillRect(S.x(x), S.y(R.y0 + 0.35), S.s(Math.min(1.0, R.x1 - 0.35 - x)), S.s(0.3));
   }
   // the river: from the top left, down across the map
-  const river = smooth([[-20, 3.6], [-15, 2.2], [-9, 3.4], [-4, 1.6], [0.5, 3.0], [5, 0.8], [9, -0.9], [14, -1.6], [20, -3.0]], false, 10);
+  const river = smooth(RIVER_PTS, false, 10);
   for (const off of [-0.22, 0.22]) line(c, S, river.map(([x, y]) => [x, y + off] as P), 0.05);
   for (let k = 0; k < 4; k++) line(c, S, river.map(([x, y]) => [x, y - 0.13 + k * 0.085] as P), 0.012);
   // roads (double lines), every town's to the city
@@ -327,7 +333,19 @@ export function drawMap(c: CanvasRenderingContext2D, S: Scale, side: -1 | 1 = 1)
   town(c, S, ROAD.home[0], ROAD.home[1], 1.9, 3);
   city(c, S, ROAD.capital[0], ROAD.capital[1]);
   if (mine(ROAD.capital[0])) setType(c, S, CH2.capital, { x: ROAD.capital[0] - 3.4, y: ROAD.capital[1] - 2.5, w: 6.8, h: 0.7 }, { id: 'gold/road/capital', caps: true, size: 0.4, weight: 640, tracking: 0.16 });
-  if (mine(ROAD.home[0])) setType(c, S, CH2.home, { x: ROAD.home[0] - 2.6, y: ROAD.home[1] - 0.6, w: 5.2, h: 0.75 }, { id: 'gold/road/home', italic: true, size: 0.46 });
+  // (sweep 8) a little pasted tag under the home town's name: it was printed over the strip fields and a hill's line (98-100);
+  // its width from the words, so another script still fits
+  if (mine(ROAD.home[0])) {
+    c.save();
+    c.font = `italic 500 ${S.s(0.46 / 0.7)}px Fraunces`;
+    const tw = c.measureText(CH2.home).width / S.s(1);
+    c.restore();
+    const hx = ROAD.home[0], hy = ROAD.home[1] - 0.6;
+    const tag = rectPts(hx - tw / 2 - 0.3, hy - 0.82, hx + tw / 2 + 0.3, hy + 0.04);
+    paper(c, S, tag);
+    outline(c, S, tag, 0.025);
+    setType(c, S, CH2.home, { x: hx - 2.6, y: hy, w: 5.2, h: 0.75 }, { id: 'gold/road/home', italic: true, size: 0.46 });
+  }
   // the title cartouche: a strapwork frame
   const T: P[] = rectPts(-19.4, 9.4, -9.6, 11.8);
   paper(c, S, T);
@@ -357,6 +375,9 @@ function scatter() {
     const X = R.x0 + 1 + hash(i * 1.3) * (R.x1 - R.x0 - 2), Y = R.y0 + 1 + hash(i * 2.9) * (R.y1 - R.y0 - 2);
     if (!clearOf(X, Y, 1.0)) continue;
     if (Math.abs(Y - 2.2) < 1.5 && Math.abs(X) < 20) continue;
+    // (sweep 8) nothing stands in the river where it runs above the dial, or across the label of the home town
+    if (X > 4 && Y > -0.8 && Y < 1.8) continue;
+    if (Math.abs(X - ROAD.home[0]) < 4.0 && Y < ROAD.home[1] + 0.2 && Y > ROAD.home[1] - 2.0) continue;
     if (TOWNS.some(([tx, ty]) => Math.hypot(X - tx, Y - ty) < 1.8) || Math.hypot(X - ROAD.home[0], Y - ROAD.home[1]) < 2.4) continue;
     out.push({ X, Y, wood: i % 3 === 0, k: 1.0 + 0.5 * hash(i) });
   }
@@ -383,7 +404,7 @@ export function paintMap(c: CanvasRenderingContext2D, S: Scale) {
     const band: P[] = [...b.map(([x, y]) => [x, y + 0.35] as P), ...b.slice().reverse().map(([x, y]) => [x, y - 0.35] as P)];
     washPath(c, S, band, bandCols[i % 3], { alpha: 0.45, stray: 0.12, seed: 20 + i });
   });
-  const river = smooth([[-20, 3.6], [-15, 2.2], [-9, 3.4], [-4, 1.6], [0.5, 3.0], [5, 0.8], [9, -0.9], [14, -1.6], [20, -3.0]], false, 10);
+  const river = smooth(RIVER_PTS, false, 10);
   const band: P[] = [...river.map(([x, y]) => [x, y + 0.32] as P), ...river.slice().reverse().map(([x, y]) => [x, y - 0.32] as P)];
   washPath(c, S, band, GD.azurite, { alpha: 0.55, stray: 0.08, seed: 2 });
   washPath(c, S, ellipsePts(ROAD.capital[0], ROAD.capital[1] + 1.4, 3.2, 2.6, 24), GD.vermilion, { alpha: 0.3, stray: 0.2, seed: 3 });

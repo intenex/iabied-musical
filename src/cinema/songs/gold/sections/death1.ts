@@ -39,6 +39,12 @@ const FLAP_OPEN = 0.75;
 /** the open cover's marbled inside catches the candle's bounce off the lit page (gd paper uGdGlow), eased in as it
  * opens: lying open toward the candle it read as a dark slab (65-68) */
 const COVER_GLOW = 0.22;
+/**
+ * the notebook's cover rides the turning leaf into this spread (58.7-59.2), its face away from the candle until the leaf is
+ * nearly flat: black leather, then lit brown in a frame or two as the leaf lands (59.1). Paper and limp calf take the
+ * candle's bounce off the lit page: this much glow at the leaf's upright moment, gone as it lands
+ */
+const COVER_TURN_GLOW = 0.55;
 /** how far the notebook shot creeps in while it holds (fraction of the distance) */
 const W2_CREEP = 0.05;
 /** the camera: W1 opens wide on the plate and settles on the grave; W2 the notebook; W3 Death */
@@ -90,7 +96,8 @@ const section: CinemaSection = {
     const turn = turnTime(ctx);
     book.schedule([{ t: -1e9, show: 'pack' }, { t: turn, show: 'dance', dur: TURN_DUR, curl: PACK_LEAF_CURL }]);
     // the reader's notes
-    d.right.note(DEATH1.noteRace, { x: -8.6, y: -13.35, w: 17.2, h: 2.3 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.9, size: 0.5, lines: 2 });
+    // (sweep 8) 9:16 in three lines, inside W1_B's frame: 17 cm wide it was cut by the frame on both sides ("…esn't matter who wins the race. Whoever gets", 63-65)
+    d.right.note(DEATH1.noteRace, ctx.cin.portrait ? { x: -5.4, y: -13.2, w: 13.2, h: 2.2 } : { x: -8.6, y: -13.35, w: 17.2, h: 2.3 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.9, size: ctx.cin.portrait ? 0.46 : 0.5, lines: ctx.cin.portrait ? 3 : 2 });
     // the brother's title, written long ago at the head of his notebook's first leaf
     d.left.note(DEATH1.bookTitleHand, { x: NOTEBOOK.x - NOTEBOOK.w / 2 + 0.9, y: NOTEBOOK.y + NOTEBOOK.h / 2 - 0.5, w: NOTEBOOK.w - 1.6, h: 1.1 }, { t0: -1e9, t1: -1e9 + 1, size: 0.72, align: 'center', ink: 'black' });
     d.left.note(DEATH1.bookHope, { x: NOTEBOOK.x - 1.5, y: NOTEBOOK.y + 1.2, w: 3.0, h: 1.1 }, { t0: T.hope, t1: T.hopeEnd + 0.2, size: 0.8, align: 'center', ink: 'black' });
@@ -114,7 +121,8 @@ const section: CinemaSection = {
     st.p.brother.update(t);
     const open = minJerk(seg(t, T.how - 0.1, T.how - 0.1 + FLAP_OPEN));
     d.flap?.set(open);
-    d.flap?.glow(0, COVER_GLOW * open);
+    const lf = book.shown(t);
+    d.flap?.glow(lf.u < 1 ? COVER_TURN_GLOW * Math.sqrt(Math.sin(Math.PI * lf.u)) : 0, COVER_GLOW * open);
     // ---- camera
     const P = cin.portrait;
     const aspect = cin.W / cin.H;
