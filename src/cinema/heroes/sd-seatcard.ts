@@ -778,6 +778,8 @@ export class SeatCard {
     if (this.tape) {
       const f = smooth(seg(turn, 0.35, 0.65));
       this.tape.scale.set(1, 1 - 0.5 * f, 1);
+      // flipped right over, the tape's strip under the slip read as a blank label (sweep 8)
+      this.tape.visible = turn < 0.999;
       this.tape.position.y = SLIP.hingeY - 0.004 - 0.0055 * f;
     }
     // underlines

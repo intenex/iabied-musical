@@ -297,7 +297,7 @@ void main() {
   // hands: 18% in black gloves; in a close's lighter mix (CardLights.cloth) that share of them in grey knit or tan
   // leather instead (a black glove at a card's corner read as part of a black cross between the cards)
   else if (part > 9.5 && part < 11.5) alb = hs(id, 47.0) < 0.18 ? (hs(id, 49.0) < uCloth ? (hs(id, 51.0) < 0.5 ? vec3(0.42, 0.42, 0.44) : vec3(0.54, 0.44, 0.32)) : vec3(0.07, 0.07, 0.08)) : skin;
-  else if (part < 2.5) { alb = vec3(1.0); spec = 0.03; }
+  else if (part < 2.5) { alb = vec3(1.0); spec = 0.01; }
   vec3 lalb = srgb(alb);
   float lum = dot(lalb, vec3(0.2126, 0.7152, 0.0722));
   // real clothes under floodlight are less saturated than a palette: pull the fans toward grey a little

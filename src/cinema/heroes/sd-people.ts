@@ -1888,7 +1888,10 @@ export class SdCrowd {
       const tw = (this.seeds[i] - 0.5) * 0.14;
       this.q.setFromEuler(this.e.set(-0.12 * up + (1 - up) * 0.1 - m.sky * up * 1.45, m.yaw + (1 - up) * (Math.PI / 2) + tw, tw * 0.6, 'YXZ'));
       if (m.flip > 0) this.q.multiply(this.qf.setFromAxisAngle(this.ax, m.flip * Math.PI));
-      this.m4.compose(this.p.set(m.x + lx, m.y + cy, m.z + lz), this.q, this.s.set(hs, hs, hs));
+      // cards laid flat to the sky are seen only from far overhead: they spread to close the gaps between the marchers,
+      // so the picture they make reads whole (sweep 8: their heads and jackets speckled the Earth and its night)
+      const flat = hs * (1 + CROWD_SKY_SPREAD * m.sky);
+      this.m4.compose(this.p.set(m.x + lx, m.y + cy, m.z + lz), this.q, this.s.set(flat, flat, flat));
       this.card.setMatrixAt(i, this.m4);
       this.cardBack.setMatrixAt(i, this.m4);
       this.card.setColorAt(i, this.c.setRGB(m.color[0], m.color[1], m.color[2]));
@@ -1911,6 +1914,8 @@ export class SdCrowd {
  * round (0, ±halfStraight); north (the scoreboard) is −z, east +x.
  */
 export const TRACK = { halfStraight: 42.195, rIn: 36.5, lanes: 8, lane: 1.22, y: 0 };
+/** how much a card laid flat to the sky spreads (× its size, at m.sky 1) */
+const CROWD_SKY_SPREAD = 1.0;
 
 /**
  * A point on the track at distance s (m) along lane `lane` (0 = the inside lane; fractions move across the lanes),

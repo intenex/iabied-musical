@@ -11,6 +11,7 @@ import { eTimes, type ETimes } from './e-time.ts';
 import { chorusShot, chorusShotStart, CUT, type ChorusShot } from './e-shots.ts';
 import { EWorld, type FieldCard } from './e-world.ts';
 import { INK, CARD_GRADE, type CardFrame, type Layer, type Picture, type Region, type Wave } from '../../../heroes/sd-cards.ts';
+import { setPool } from '../../../heroes/sd-stadium-light.ts';
 import { countTimes, mapLayer } from '../../../heroes/sd-map.ts';
 import { FAR, FAR_U, FAR_PIC, REST, sealInk, fieldEarth, globeLon, GLOBE, GLOBE_TURN } from './e-pics.ts';
 import { chantPic, pausePic, promisePic, releasePic, laidOut, layoutOf, seatInks } from './b-pics.ts';
@@ -75,6 +76,12 @@ export const BREATH = { lapsPerS: 0.24, laps: 3, width: 0.5, band: 0.085 };
 export const FIELD_SKY = { dur: 0.7, perM: 0.008, lead: 0.15 };
 /** the air round the globe on the field: its width breathes from min to max (m) and back over `beats` beats */
 export const AIR = { min: 1.2, max: 7.5, beats: 8 };
+/** E8 + E9, straight down through the haze: the beams' cones read as cloud patches on the stands, so a whisper of them */
+const AERIAL_AIR = { beams: 0.2 };
+/** E9: the banks trained on the Earth, the white stands falling off round it */
+const BREATHE_POOL = { y: 0, inner: 0.55, outer: 1.7, floor: 0.3 };
+/** the night round the globe on the field: the share of marchers who are stars, the share of those who change, and how often (s) */
+export const SPACE = { stars: 0.045, twinkle: 0.15, twinkleS: 0.9 };
 /** the grade: a cappella (cool, dim) and with the band (hot) */
 export const GRADE = {
   acapella: { exposure: 0.95, bloom: 0.4, halation: 0.25, saturation: 1.0, contrast: 1.08, vignette: 0.5 },
@@ -292,9 +299,12 @@ function fieldCard(i: number, x: number, z: number, ft: number, P: boolean, f: F
     f.front = fieldEarth(x, z, lon, northFor(P));
     // the air round the world: a ring of sky-blue cards just outside the globe that breathes in and out, a flip
     // frame per beat (the marchers just outside the globe swap white for ice as it swells)
-    if (f.front === 'white' && ft >= T.breathe) {
+    if (f.front === 'white') {
       const r = Math.hypot(x - GLOBE.cx, z - GLOBE.cz) - GLOBE.ax;
-      if (r > 0 && r < frameAir(ft)) f.front = 'ice';
+      if (ft >= T.breathe && r > 0 && r < frameAir(ft)) f.front = 'ice';
+      // everyone outside the world is the night it hangs in (sweep 8: it hung in a white confetti): black side up, and
+      // one marcher in SPACE.stars holds up the white, a star, a few changing on each beat
+      else if (r > 0) f.front = hash(i * 3.31 + (hash(i * 7.7) < SPACE.twinkle ? Math.floor(ft / SPACE.twinkleS) : 0)) < SPACE.stars ? 'white' : 'black';
     }
     return;
   }
@@ -393,12 +403,13 @@ const section: CinemaSection = {
 
     W.update(cin, ctx, sub, {
       banks: () => bank(t),
-      stadium: { near: c.near ?? 0.2 },
+      stadium: { near: c.near ?? 0.2, ...(id === 'waves' || id === 'breathe' ? AERIAL_AIR : {}) },
       cards: frameCards(ft, P),
       field: (i, x, z, f) => fieldCard(i, x, z, ft, P, f, c.p, id === 'voices' ? VOICES_CLEAR : 0),
       fieldKey: `${ft}/${id}`,
       board: { level: 1 },
     });
+    if (id === 'breathe') setPool(BREATHE_POOL);
 
     const g = cin.grade;
     Object.assign(g, ft < T.band ? GRADE.acapella : GRADE.band);
