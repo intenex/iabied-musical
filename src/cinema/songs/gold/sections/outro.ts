@@ -90,7 +90,9 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     // (sweep 8) the bill: the scroll under the red total, on the blank foot of the page (e-cam aims the bill high); it lay
     // over the PROTONS slip and the plate's title
     if (t >= F.noteEnd - CUT.bill && t < T.worthEnd + 0.4) return { ...BOOK, place: P ? BAND.billP : BAND.bill };
-    if (t > T.lead - LINE_IN && t < T.worthEnd + 0.4 && !onSlip) return { ...BOOK, place: P ? BAND.highP : BAND.high };
+    // (sweep 8) 9:16 stays high over the slip too, in the dark above the page: low it covered the bill's last lines, the
+    // gold it made (201.25-203); 16:9's slip shot has the blank page's foot under it
+    if (t > T.lead - LINE_IN && t < T.worthEnd + 0.4 && (P || !onSlip)) return { ...BOOK, place: P ? BAND.highP : BAND.high };
     // "You only thought you were": on the frame's foot, under the dial's title as the camera moves in
     if (t >= T.thought - 0.6 && t < T.thought + 3) return { ...BOOK, place: P ? BAND.thoughtP : BAND.thought };
     return low;
