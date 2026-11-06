@@ -544,8 +544,9 @@ const section: CinemaSection = {
         // (sweep 8) 16:9: over the row's heads, not across them
         return { ...BOOK, place: P ? 0.17 : 0.125, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
       case 'heads':
-        // over the elders' heads (the brother sings off)
-        return { ...BOOK, place: P ? 0.13 : 0.15, x: 0.5, width: P ? 0.86 : 0.6 };
+        // over the elders' heads (the brother sings off). (sweep 8) 16:9 keeps the row's scroll width: at 0.6 the older line,
+        // still leaving as the shot cuts in (77.62-77.79), re-wrapped to two rows and rose off the frame's top, cut in half
+        return { ...BOOK, place: P ? 0.13 : 0.15, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
       case 'scales':
         return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : 0.6 };
       case 'name':
