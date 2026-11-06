@@ -47,7 +47,7 @@
       "cards": [
       { "text": "知能ってそれだけのこと" },
       { "from": "See", "text": "先を読んで\n行きたい場所への一手を見つける" },
-      { "from": "Predict", "text": "予測。かじ取り" }
+      { "from": "Predict", "text": "予測。舵取り" }
     ] },
     { "i": 10, "who": "FELIX", "en": "And nobody does it better than us.",
       "text": "それなら俺たちが一番だ" },

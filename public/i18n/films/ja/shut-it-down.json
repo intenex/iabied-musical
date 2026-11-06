@@ -127,7 +127,13 @@
   "DO NOT": "公開",
   "PUBLISH": "禁止",
   "EVERY NATION SIGNED · CHECKED BY INSPECTORS": "すべての国が調印・査察で確かめる",
-  "FULL TIME": "試合終了"
+  "FULL TIME": "試合終了",
+  "SMAR|TER THAN US": "人より賢い",
+  "YOU’RE": "そっちが",
+  "WRONG": "間違い",
+  "NO, YOU’RE": "いや、そっちが",
+  "DIES!": "死ぬ！",
+  "EVERY RACK COUNTED": "ラックを全部数える"
  },
  "keep": [
   "AI",
@@ -145,6 +151,17 @@
   "SED",
   "SOM|BER|LY",
   "TREA|TY",
-  "WRIT|TEN"
+  "WRIT|TEN",
+  "ROB|OTS",
+  "PEO|PLE",
+  "KIL|LER",
+  "RICH|ER",
+  "TA|KES",
+  "MA|KES",
+  "YOU|’RE",
+  "WR|ONG",
+  "FRO|NT",
+  "RATH|ER",
+  "DOW|N!"
  ]
 }
