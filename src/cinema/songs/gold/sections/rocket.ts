@@ -65,8 +65,9 @@ const TABLE_SIZE = 11.2;
 const TABLE_AP = 0.4;
 /** R3: the slow move down to each row arrives this long after its word, over this long (s; was 0.6: a lurch) */
 const TABLE_MOVE = { lag: 0.45, dur: 0.95 };
-/** 16:9: R3 aims this far up the page (cm) above each row, so the row under the low scroll is wholly covered, not half */
-const TABLE_UP_L = 0.9;
+/** 16:9: R3 holds the whole table above the low scroll, aimed on its second row, and creeps this far down the page (cm)
+ *  on each row's word, while that row's bursts flip (it moved a whole row each time, with the row below half under the scroll) */
+const TABLE_CREEP = 0.45;
 /** 16:9: R3's aim across the table (cm): a hair left of centre, so each row's figure (ABOUT 30 IN 100…) is whole */
 const TABLE_X = -0.8;
 const TABLE_ELEV_P = 42;
@@ -143,9 +144,9 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
     k.push(key(T.time + 0.35, 0.6, aim(book, -1, ROW_P.x, rowY(1) + TABLE_UP_P, ROW_P.size, P, { elev: TABLE_ELEV_P, ap: APERTURE * 0.8 })));
     k.push(key(T.wants + 0.3, 0.6, aim(book, -1, ROW_P.x, rowY(2) + TABLE_UP_P, ROW_P.size, P, { elev: TABLE_ELEV_P, ap: APERTURE * 0.8 })));
   } else {
-    k.push(cut(T.rockets - RCUT.word, aim(book, -1, TABLE_X, rowY(0) + TABLE_UP_L, TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
-    k.push(key(T.time + TABLE_MOVE.lag, TABLE_MOVE.dur, aim(book, -1, TABLE_X, rowY(1) + TABLE_UP_L, TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
-    k.push(key(T.wants + TABLE_MOVE.lag, TABLE_MOVE.dur, aim(book, -1, TABLE_X, rowY(2) + TABLE_UP_L, TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
+    k.push(cut(T.rockets - RCUT.word, aim(book, -1, TABLE_X, rowY(1) - TABLE_CREEP * 0, TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
+    k.push(key(T.time + TABLE_MOVE.lag, TABLE_MOVE.dur, aim(book, -1, TABLE_X, rowY(1) - TABLE_CREEP * 1, TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
+    k.push(key(T.wants + TABLE_MOVE.lag, TABLE_MOVE.dur, aim(book, -1, TABLE_X, rowY(1) - TABLE_CREEP * 2, TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
   }
   // "Show me how you know!": back to see her with the table
   k.push(cut(T.show - RCUT.word, aim(book, -1, -1.5, SHOW_Y, P ? 18 : 23, P, { elev: 38, lift: 2, ap: APERTURE * 0.7 })));
