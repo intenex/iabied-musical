@@ -355,9 +355,10 @@ const TAILOR = {
   head: { r: 0.043, dy: -0.042, dx: 0.002 },
   upper: { k: [[0.05, -0.3], [0.052, -0.215], [0.0545, -0.125], [0.053, -0.065], [0.044, -0.02]] as [number, number][], deep: 1.12 },
   fore: { k: [[0.0405, -0.53], [0.042, -0.49], [0.046, -0.38], [0.05, -0.3]] as [number, number][], deep: 1.04 },
-  elbow: { amp: 0.0034, wave: 0.037, spread: 0.075 },
-  pit: { amp: 0.0024, wave: 0.052, y: -0.1, spread: 0.06 },
-  forearm: { amp: 0.0016, wave: 0.06, y: -0.43, spread: 0.05 },
+  // (irregular: phases and depths wander, or a raking lamp shows regular ribs, a coiled spring for a sleeve: the desk, 120-124)
+  elbow: { amp: 0.0024, wave: 0.044, spread: 0.07, wander: 2.2 },
+  pit: { amp: 0.0018, wave: 0.058, y: -0.1, spread: 0.055, wander: 1.8 },
+  forearm: { amp: 0.0011, wave: 0.07, y: -0.43, spread: 0.05, wander: 1.8 },
   open: { x: 0.074, up: 0.09, depth: 0.018 },
   drape: { amp: 0.0022, wave: 0.085 },
   tension: { amp: 0.0018, wave: 0.05, reach: 0.15 },
@@ -701,13 +702,14 @@ function armsSculpt(T: Tagged, b: BodySpec) {
         // the folds: the elbow's, on its inner (front) side; a drape from the armpit; a soft one down the forearm
         const E = TL.elbow;
         const de = py - ye;
-        if (Math.abs(de) < E.spread * 2) d += E.amp * Math.exp(-((de / E.spread) ** 2)) * sstep01(-0.03, 0.03, lz) * Math.sin((py + s * lx * 0.45) * (Math.PI * 2 / E.wave) + 0.6);
+        const wn = (vnoise3((lx + s * 0.1) * 22, py * 17, lz * 22) - 0.5) * 2;
+        if (Math.abs(de) < E.spread * 2) d += E.amp * (0.7 + 0.5 * wn) * Math.exp(-((de / E.spread) ** 2)) * sstep01(-0.03, 0.03, lz) * Math.sin((py + s * lx * 0.45) * (Math.PI * 2 / E.wave) + 0.6 + E.wander * wn);
         const P = TL.pit;
         const dp = py - (y0 + P.y);
-        if (Math.abs(dp) < P.spread * 2) d += P.amp * Math.exp(-((dp / P.spread) ** 2)) * sstep01(0.0, -0.04, s * lx) * Math.sin((py - s * lx * 0.8 + lz * 0.4) * (Math.PI * 2 / P.wave));
+        if (Math.abs(dp) < P.spread * 2) d += P.amp * (0.7 + 0.5 * wn) * Math.exp(-((dp / P.spread) ** 2)) * sstep01(0.0, -0.04, s * lx) * Math.sin((py - s * lx * 0.8 + lz * 0.4) * (Math.PI * 2 / P.wave) + P.wander * wn);
         const F = TL.forearm;
         const df = py - (y0 + F.y);
-        if (Math.abs(df) < F.spread * 2) d += F.amp * Math.exp(-((df / F.spread) ** 2)) * Math.sin((py + lz * 0.6 - s * lx * 0.3) * (Math.PI * 2 / F.wave));
+        if (Math.abs(df) < F.spread * 2) d += F.amp * (0.7 + 0.5 * wn) * Math.exp(-((df / F.spread) ** 2)) * Math.sin((py + lz * 0.6 - s * lx * 0.3) * (Math.PI * 2 / F.wave) + F.wander * wn);
         return L(lx, py, pz) + d;
       }, bb);
     };
