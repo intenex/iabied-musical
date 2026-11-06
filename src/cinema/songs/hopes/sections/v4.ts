@@ -187,6 +187,8 @@ const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
  * at 79.2; the verdict, which the chorus opens on, holds still) */
 const SLAM_DIP = 0.004;
 /** lyric placement per shot: [landscape, portrait] fraction of frame height (D 16:9: low enough that a hand-off's outgoing line clears the slate) */
+/** C (9:16, the insert): the line's height at the top: low enough that it stays in frame as it rises out of D's line's way */
+const C_LYRIC_P = 0.125;
 /** the line before D has gone this long before "To" (s) */
 const LINE_GONE_LEAD = 0.1;
 const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.2, 0.16] } as const;
@@ -521,7 +523,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait ? 1 : 0;
     let place: number = LYRIC[sp.shot][P];
     // 9:16, the SAME SLIVER insert: the cards fill the lower frame, so the line goes to the top
-    if (P && sp.shot === 'C' && t > S.T.hundred - C_INSERT.lead) place = 0.075;
+    if (P && sp.shot === 'C' && t > S.T.hundred - C_INSERT.lead) place = C_LYRIC_P;
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.5);
     // D hangs from the top ('high') like the chorus's opening, so the hand-off into it doesn't jump and an
     // outgoing line rises only by its own height, clear of the slate (review r2)

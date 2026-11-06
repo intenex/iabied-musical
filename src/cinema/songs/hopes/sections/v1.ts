@@ -174,9 +174,11 @@ const E_CAM = { l: new THREE.Vector3(0.05, 0.13, 0.17), p: new THREE.Vector3(0.0
 const E_FOV = { l: 32, p: 50 };
 const D_APERTURE = 0.0014;
 /** the desk shots' exposure (the lamp's pool is hot on paper) */
-const GRADE_DESK = { exposure: 0.8 };
-/** D1, the timeline card full frame in the lamp's pool: lower, so its print isn't washed to tan on cream (sweep 8) */
-const GRADE_D1 = { l: { exposure: 0.72 }, p: { exposure: 0.64 } };
+/* (sweep 8: little bloom or halation on the lamp-lit paper: their veil washed its black print to tan) */
+const GRADE_DESK = { exposure: 0.8, bloom: 0.14, halation: 0.1 };
+/** D1, the timeline card full frame in the lamp's pool: the bloom's and halation's veil off the hot paper is what washed its black
+ *  print to tan on cream (sweep 8) */
+const GRADE_D1 = { l: { exposure: 0.72, bloom: 0.08, halation: 0.06 }, p: { exposure: 0.64, bloom: 0.08, halation: 0.06 } };
 /** the camera's dip on the slam on "keeping" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a 6 mm
  * shake plus a 4 mm drop at full on the impact's frame, the probe's POP at 29.9) */
 const SLAM_DIP = 0.004;

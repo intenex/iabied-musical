@@ -145,6 +145,9 @@ const PRINT_D = { x: 0.0, y: -0.0517, rot: -0.04 };
 const PRINT_F = { x: 0.03, y: -0.018, rot: 0.15 };
 /** exposure for the close shots on lamp-lit paper (the lamp's pool is hot) */
 const PAPER_EXPOSURE = 0.72;
+const PAPER_VEIL = { bloom: 0.14, halation: 0.1 };
+/** J: the giant NO's grade */
+const NO_GRADE = { exposure: 0.62, bloom: 0.12, halation: 0.08 };
 /** I/J: the NO's flash (fraction of white, time constant s) and its bloom bump: a breath, not a frame-wide lift */
 const NO_FLASH = { amount: 0.04, tau: 0.09, bloom: 0.12 };
 /** I: a short shutter so the giant stamp's drop doesn't ghost */
@@ -801,7 +804,18 @@ const section: CinemaSection = {
     G.flash = NO_FLASH.amount * flash;
     G.flashColor = [1, 0.75, 0.68];
     G.bloom += NO_FLASH.bloom * flash;
-    if (s === 'B' || s === 'C' || s === 'E' || s === 'F') G.exposure = PAPER_EXPOSURE;
+    if (s === 'B' || s === 'C' || s === 'E' || s === 'F') {
+      G.exposure = PAPER_EXPOSURE;
+      // (sweep 8: little bloom or halation on the lamp-lit paper: their veil washed its black print to tan)
+      G.bloom = PAPER_VEIL.bloom;
+      G.halation = PAPER_VEIL.halation;
+    }
+    // (the giant NO from above: down from the lamp's hot pool, so the red reads on the paper)
+    if (s === 'J') {
+      G.exposure = NO_GRADE.exposure;
+      G.bloom = NO_GRADE.bloom + NO_FLASH.bloom * flash;
+      G.halation = NO_GRADE.halation;
+    }
     if (s === 'K') {
       G.exposure = 0;
       G.fade = 1;

@@ -160,12 +160,13 @@ const STAGE: { exposure?: number; bloom?: number; halation?: number; contrast?: 
   saturation: 1.06,
 };
 const GRADE: Record<string, typeof STAGE> = {
-  A: { exposure: 0.85 },
+  // (A, E, sweep 8: little bloom or halation on the lamp-lit paper: their veil washed its black print to tan)
+  A: { exposure: 0.85, bloom: 0.14, halation: 0.1 },
   A2: { ...STAGE, exposure: 0.86 },
   B: { ...STAGE, exposure: 0.8 },
   C: { ...STAGE, exposure: 0.8 },
   D: { ...STAGE, exposure: 0.82, bloom: 0.18 },
-  E: { exposure: 0.85 },
+  E: { exposure: 0.85, bloom: 0.14, halation: 0.1 },
 };
 
 // ---------------------------------------------------------------- state

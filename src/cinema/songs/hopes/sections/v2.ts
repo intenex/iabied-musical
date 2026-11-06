@@ -118,13 +118,14 @@ const STAGE: { exposure?: number; bloom?: number; halation?: number; contrast?: 
   saturation: 1.06,
 };
 const GRADE: Record<string, typeof STAGE> = {
-  A: { exposure: 0.85 },
-  B: { exposure: 0.7, bloom: 0.22 },
-  C: { exposure: 0.7, bloom: 0.22 },
+  A: { exposure: 0.85, bloom: 0.14, halation: 0.1 },
+  // (sweep 8: little bloom or halation: their veil off the hot pages washed the ledger's black print to tan)
+  B: { exposure: 0.7, bloom: 0.08, halation: 0.06 },
+  C: { exposure: 0.7, bloom: 0.08, halation: 0.06 },
   D: { ...STAGE, exposure: 0.92, contrast: 1.18 },
   E: { ...STAGE, exposure: 0.74 },
   F: { ...STAGE, exposure: 0.76 },
-  G: { exposure: 0.85 },
+  G: { exposure: 0.85, bloom: 0.14, halation: 0.1 },
 };
 
 // ---------------------------------------------------------------- state

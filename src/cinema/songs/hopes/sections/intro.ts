@@ -157,7 +157,8 @@ const GRADE_A1 = { exposure: 1.15, vignette: 0.55, bloom: 0.45 };
 /** A1: exposure before the lamp clicks on (a fraction of GRADE_A1's) */
 const A1_DARK = 0.75;
 const GRADE_WIDE = { exposure: 1.05 };
-const GRADE_DESK = { exposure: 0.82 };
+/* (sweep 8: little bloom or halation on the lamp-lit paper: their veil washed its black print to tan) */
+const GRADE_DESK = { exposure: 0.82, bloom: 0.14, halation: 0.1 };
 
 /** where the intro leaves its pile on the blotter and its four letters in the tray (v1 keeps them there for continuity;
  *  `traySeed` + i are the tray letters' seeds) */
