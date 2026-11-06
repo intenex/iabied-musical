@@ -184,7 +184,7 @@ done < "$OUT/films.tsv"
 log "ok all patched masters checked"
 
 HOST=https://$PROJECT.pages.dev
-RUNGS=$(grep -o 'name:[0-9]*' "$HERE/render/hls.sh" | wc -l | tr -d ' ')
+RUNGS=$(grep -o 'name:[0-9]*' "${HLS_SH:-$HERE/render/hls.sh}" | wc -l | tr -d ' ')
 est_files() { # NN id: the files a new rev of this film adds at the current ladder
   local fr; fr=$(frames "$(out_of "$1" "$2" 1920x1080)")
   python3 -c "import math;print(2*($RUNGS*(math.ceil($fr/120)+2)+1))"

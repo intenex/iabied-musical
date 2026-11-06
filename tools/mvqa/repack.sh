@@ -38,6 +38,7 @@ mkdir -p "$SITE"
 ARCH=/Users/intenex/Dropbox/code/iabied-musical/out/films-archive; [ -n "$LANG_CUT" ] && ARCH=/Users/intenex/Dropbox/code/iabied-musical/out/lang-archive/$LANG_CUT
 REAL_SITE=$R/out/films-site; [ -n "$LANG_CUT" ] && REAL_SITE=$R/out/i18n/sites/$LANG_CUT
 CAP=${CAP:-19900}
+HLS_SH=${HLS_SH:-$HERE/render/hls.sh}  # the ladder (a test can pin another)
 LEDGER=$R/out/release/mv/packs.tsv; [ -n "$DRY" ] && LEDGER=$STATE/packs.tsv
 log() { echo "$(date -u +%H:%M:%S) $*" | tee -a "$STATE/repack.log"; }
 num() { python3 "$HERE/tools/mvqa/films.py" --tsv | awk -v i="$1" '$2==i{print $1}'; }
@@ -102,7 +103,7 @@ try_patch() { # slug rev landscape portrait: 0 = the rev is made by re-encoding 
   if [ -z "$ol" ] || [ "$ol" != "$op" ]; then log "note $id: no one rev from its bases ($ol, $op): a full pack"; return 1; fi
   if [ "$ol" != "$live" ]; then log "note $id: its base was packaged as $ol, the live rev is $live: a full pack"; return 1; fi
   [ -s "$REAL_SITE/$id/$ol/landscape/master.m3u8" ] || { log "note $id: $ol is not on the site: a full pack"; return 1; }
-  if python3 "$HERE/tools/mvqa/hlspatch.py" --old "$REAL_SITE/$id/$ol" --new "$d" --l "$l" --p "$p" --hls "$HERE/render/hls.sh" --report "$STATE/logs/hlspatch-$id.json" > "$STATE/logs/hlspatch-$id.log" 2>&1; then
+  if python3 "$HERE/tools/mvqa/hlspatch.py" --old "$REAL_SITE/$id/$ol" --new "$d" --l "$l" --p "$p" --hls "$HLS_SH" --report "$STATE/logs/hlspatch-$id.json" > "$STATE/logs/hlspatch-$id.log" 2>&1; then
     log "ok HLS patch $id/$rev from $ol: $(tail -1 "$STATE/logs/hlspatch-$id.log" | cut -d' ' -f4-)"
     return 0
   fi
@@ -119,7 +120,7 @@ pack_film() { # slug rev
       printf '%s\t%s\t%s\t%s\t%s\n' "$id" "${LANG_CUT:-en}" "$rev" "$l" "$p" >> "$LEDGER"
     else
     log "start HLS $id/$rev"
-    if bash "$HERE/render/hls.sh" "$l" "$p" "$d.tmp" > "$STATE/logs/hls-$id.log" 2>&1; then
+    if bash "$HLS_SH" "$l" "$p" "$d.tmp" > "$STATE/logs/hls-$id.log" 2>&1; then
       printf '%s\t%s\t%s\t%s\t%s\n' "$id" "${LANG_CUT:-en}" "$rev" "$l" "$p" >> "$LEDGER"
       rm -rf "$d"; mv "$d.tmp" "$d"
       log "ok HLS $id/$rev $(find "$d" -type f | wc -l | tr -d ' ') files, $(du -sh "$d" | cut -f1) in $(( $(date +%s) - t0 )) s"
