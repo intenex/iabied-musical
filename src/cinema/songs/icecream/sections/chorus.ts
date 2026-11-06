@@ -623,7 +623,7 @@ const section: CinemaSection = {
       if (j.visible) safeCallout(cin, j.x, j.y, P ? 70 : 60, j.x - (P ? 40 : 120), j.y - (P ? 230 : 170), CHORUS.miss.jet, CHORUS.miss.jetSub, a1, IC.pinkDeep, k);
       const a2 = seg(t, T.saw + 0.1, T.saw + 0.3);
       if (f.visible) safeCallout(cin, f.x, f.y, P ? 70 : 60, f.x - (P ? 40 : 140), f.y + (P ? 230 : 160), CHORUS.miss.fat, CHORUS.miss.fatSub, a2, IC.mintDeep, k);
-      verdict(cin, P ? cin.W / 2 : cin.W - 120, P ? 210 : 150, 'hard', t, T.coming + HARD_AFTER, { align: P ? 'center' : 'right', scale: P ? 1.6 : 1.3, sub: CHORUS.hard1.sub, subInk: '#F6EEF2' });
+      verdict(cin, P ? cin.W / 2 : cin.W - 120, P ? 210 : 150, 'hard', t, T.coming + HARD_AFTER, { align: P ? 'center' : 'right', scale: P ? 1.6 : 1.3 }); // (its typed sub line never finished before the cut and was white on the pale freezer)
     }
     if (sp.shot === 'frozen' && T.v === 0) {
       const b = cin.project(bowlPos(W, P, 0).add(V3(0, 0.03, 0)));

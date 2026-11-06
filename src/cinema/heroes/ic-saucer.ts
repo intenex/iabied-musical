@@ -86,13 +86,16 @@ export function addGlass(o: { iridescence?: number; envK?: number; tint?: THREE.
   return m;
 }
 
+/** the aliens' vinyl's clearcoat roughness: moulded toy gloss. (At 0.05 the studio's softboxes lay on their heads as hard-edged
+ *  pale polygons, seen at full size in shot B) */
+const VINYL_GLOSS = 0.2;
 /**
  * Candy vinyl that reads translucent without transmission: a deep body colour,
  * a wet clearcoat, and light that seems to glow through the thin edges (an
  * inverse-fresnel emission in the attenuation colour) plus a soft wrap.
  */
 export function jellyVinyl(color: THREE.ColorRepresentation, glowColor: THREE.ColorRepresentation, o: { glow?: number; envK?: number; vertexColors?: boolean } = {}) {
-  const m = phys({ color, vertexColors: o.vertexColors ?? false, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0.5, sheenColor: new THREE.Color(glowColor).lerp(new THREE.Color('#ffffff'), 0.5), sheenRoughness: 0.3, envK: o.envK ?? 0.9 });
+  const m = phys({ color, vertexColors: o.vertexColors ?? false, roughness: 0.26, clearcoat: 1, clearcoatRoughness: VINYL_GLOSS, sheen: 0.5, sheenColor: new THREE.Color(glowColor).lerp(new THREE.Color('#ffffff'), 0.5), sheenRoughness: 0.3, envK: o.envK ?? 0.9 });
   const glow = new THREE.Color(glowColor);
   const k = o.glow ?? 0.55;
   m.onBeforeCompile = (sh) => {

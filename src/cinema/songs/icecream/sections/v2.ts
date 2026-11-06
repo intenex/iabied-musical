@@ -68,6 +68,13 @@ import { SHARED, V2, PROPS } from '../copy.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** the chute's flap in shot C: how far it opens and how long before the first spat capsule it starts */
+const FLAP_OPEN = 1.15;
+const FLAP_LEAD = 0.14;
+/** the chili shot's warm rim light's power */
+const CHILI_RIM = 3;
+/** the verse's opening line is off screen this long after shot B's cut (a hard limit: see the lyric look) */
+const LINE_CLEAR = 0.05;
 /** a shot cuts this long before its line's first word */
 const CUT_LEAD = 0.1;
 /** A: after the cut to the dial on "genes", the camera creeps this fraction of the way toward it */
@@ -725,7 +732,8 @@ function light(s: Shot, sub: SubFrame) {
         sub,
         key: { pos: local('chili', 0.5, 0.9, 0.9), target: c, color: 0xfff0e6, power: 3.5, angle: 0.3, penumbra: 0.8, soft: 0.1 },
         top: { pos: local('chili', 0.0, 1.8, 0.0), target: c, color: new THREE.Color(IC.pink), power: 3, angle: 0.22, penumbra: 0.7 },
-        rimA: { pos: local('chili', -0.6, 0.25, -0.5), target: c, color: 0xff7a3c, power: 9, angle: 0.4, penumbra: 0.6 },
+        // (the warm rim sat where the pedestal's gloss mirrored it to the lens, at 9 a white patch and an orange halo beside the chili)
+        rimA: { pos: local('chili', -1.2, 0.34, -0.3), target: c, color: 0xff7a3c, power: CHILI_RIM, angle: 0.3, penumbra: 0.6 },
         rimB: { pos: local('chili', 0.7, 0.2, -0.5), target: c, color: new THREE.Color(IC.mint), power: 4, angle: 0.4, penumbra: 0.6 },
         fill: 0.06,
         fillSky: 0xffd6e8,
@@ -904,7 +912,8 @@ const section: CinemaSection = {
       spitT0: T.wrong + SPIT_LAG,
       spitN: s === 'C' ? SPIT_N : 0,
       spitReach: cin.portrait ? SPIT_REACH_P : SPIT_REACH,
-      flap: s === 'C' && t > T.wrong + SPIT_LAG ? 0.9 : 0,
+      // (it snapped open in one frame): the flap swings up just ahead of the first capsule
+      flap: s === 'C' ? FLAP_OPEN * smooth(seg(t, T.wrong + SPIT_LAG - FLAP_LEAD, T.wrong + SPIT_LAG + 0.02)) : 0,
       dialGlow: smooth(seg(t, T.genes, T.genes + 0.3)),
     });
     // B: the prize capsule and the tongue
@@ -1010,7 +1019,8 @@ const section: CinemaSection = {
 
   lyrics(ctx): LyricLook {
     const P = ctx.cin.portrait;
-    return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1, width: P ? 0.88 : 0.8 };
+    // goneBy: "...pass the genes along" is gone by shot B's cut: its rise put it across the WANT sign's letters (51.4-51.9)
+    return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1, width: P ? 0.88 : 0.8, goneBy: T ? shotStart('B') + LINE_CLEAR : undefined };
   },
 };
 export default section;
