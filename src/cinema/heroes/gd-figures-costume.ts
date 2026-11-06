@@ -665,6 +665,9 @@ function upperArm(o: ArmOpts, sh: Pt, el: Pt): PartBuild {
   return A.build();
 }
 
+/** the rival alchemists' gowns, by variant: umber, slate, oxblood, soot */
+const ALCHEMIST_GOWN = ['#6B4A2E', '#34506B', '#6E3128', '#4C4C40'];
+
 type HandShape = { outline: Pt[]; lines: Pt[][]; nails?: Pt[] };
 
 /** a hand in the forearm's (u, v) frame, its wrist at u = U (rest pose: hanging, thumb to the front) */
@@ -1061,9 +1064,11 @@ export function buildRole(role: Role, variant = 0): RoleArt {
     case 'alchemist': {
       // rival alchemists, shabbier with each variant (human, never animals), each with his crucible
       return mk(0.96 - 0.02 * v, {
-        body: body({ kind: 'gown', main: v > 1 ? C.grey : C.umber, mainA: 0.55, patched: v >= 1, seed }),
+        // (sweep 8) each in his own deep pigment, darker than the town's roofs and the page (they were all pale tan or grey:
+        // low-contrast on cream in the row, lost on the rivals' busy plate)
+        body: body({ kind: 'gown', main: ALCHEMIST_GOWN[v % 4], mainA: 0.72, patched: v >= 1, seed }),
         head: head({ hat: v % 2 ? 'brimmed' : 'hood', beard: v === 0 ? 'short' : v === 1 ? 'stubble' : 'long', hair: 'long', age: v > 1 ? 'old' : 'mid', hatWash: '#5A4A3A', seed }),
-        ...arms({ sleeve: 'gown', wash: v > 1 ? C.grey : C.umber, washA: 0.55, seed }, 'hold', 'open', 'crucible'),
+        ...arms({ sleeve: 'gown', wash: ALCHEMIST_GOWN[v % 4], washA: 0.72, seed }, 'hold', 'open', 'crucible'),
       });
     }
     case 'boss': {

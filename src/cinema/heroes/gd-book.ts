@@ -1542,9 +1542,12 @@ export class GdBook {
       c.stroke();
       const q = new THREE.CanvasTexture(cv);
       q.colorSpace = THREE.SRGBColorSpace;
-      const feather = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 17.4), this.envMat(new THREE.MeshStandardMaterial({ map: q, alphaTest: 0.4, roughness: 0.85, side: THREE.DoubleSide }), 0.02));
-      feather.position.set(x + 2.9, 10.2, z - 0.9);
-      feather.rotation.set(0.07, 0.75, -0.34);
+      // (its bare shaft comes up out of the well's mouth; the vane starts well above the rim)
+      const qg = new THREE.PlaneGeometry(2.9, 17.4);
+      qg.translate(0, 8.7, 0);
+      const feather = new THREE.Mesh(qg, this.envMat(new THREE.MeshStandardMaterial({ map: q, alphaTest: 0.4, roughness: 0.85, side: THREE.DoubleSide }), 0.02));
+      feather.position.set(x, 2.8, z);
+      feather.rotation.set(0.05, 0.75, -0.2);
       add(feather);
     }
     // ---- two closed books, in the opening shots only (the book with its cover): lit from one end they read as two
@@ -1598,8 +1601,8 @@ export class GdBook {
       }
       blob(x + P.pigs[0][0], z + P.pigs[0][1], 6, 4);
     }
-    // ---- a pair of brass dividers lying on the desk, a little open
-    {
+    // ---- a pair of brass dividers lying on the desk, a little open (the opening only: at a frame's foot they read as two sticks)
+    if (this.opts.cover) {
       const { x, z, rot } = P.dividers;
       const g = new THREE.Group();
       g.position.set(x, 0.32, z);
