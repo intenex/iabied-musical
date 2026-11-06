@@ -1,5 +1,5 @@
 import { seg, clamp01 } from '../../../kit/anim.ts';
-import { wallpaper, statusBar, uiText, suggest, UI, type SuggestLayout } from '../../../heroes/mn-ui.ts';
+import { wallpaper, statusBar, uiText, suggest, suggestLayout, UI, type SuggestLayout } from '../../../heroes/mn-ui.ts';
 import { toolBadge } from '../../../heroes/mn-chorus.ts';
 import { drawOrb, type OrbLook } from '../../../heroes/mn-orb.ts';
 import { SHARED, FINAL } from '../copy.ts';
@@ -21,6 +21,9 @@ const IDLE = { r: 46, x: 195, y: 380, dim: 0 };
 const TOOL = { r: 74, x: 195, y: 360, badge: { dx: 0.7, dy: 0.66, r: 50 } };
 /** F4: typing speed of "AI involvement: none" (chars/s) */
 export const CHIP_CPS = 22;
+const CHIP_AREA = () => ({ x: 0, y: UI.safeTop + 230, w: UI.w, h: UI.h - UI.safeTop - 230 - UI.safeBottom });
+/** where the chip screen's field, chip and keys sit (the thumb aims at it; the same every frame) */
+export const chipLayout = () => suggestLayout(CHIP_AREA());
 
 export function idleScreen(c: CanvasRenderingContext2D, t: number, look: OrbLook) {
   const r = { x: 0, y: 0, w: UI.w, h: UI.h };
@@ -47,7 +50,7 @@ export function chipScreen(c: CanvasRenderingContext2D, t: number, T: FinalTimes
   drawOrb(c, 195, 190, 46, look);
   toolBadge(c, 195 + 46 * 0.72, 190 + 46 * 0.66, 15, 1, undefined, 'screen');
   const alibi = { typed: SHARED.chorusChip.label, chip: SHARED.chorusChip.chip };
-  return suggest(c, { x: 0, y: UI.safeTop + 230, w: UI.w, h: UI.h - UI.safeTop - 230 - UI.safeBottom }, alibi, T.tools, t, {
+  return suggest(c, CHIP_AREA(), alibi, T.tools, t, {
     tType: T.every - 0.1,
     cps: CHIP_CPS,
     sides: ['', ''],

@@ -864,7 +864,7 @@ const REAL_S = 1 / 0.1118;
 const REAL_RIG = {
   ape: { key: 0.17, rim: 0.08, fill: 0.02, scene: 0.2, env: 0.15 },
   human: { key: 0.09, rim: 0.08, fill: 0.03, scene: 0.3, env: 0.3 },
-  god: { key: 0.07, rim: 0.1, fill: 0.03, scene: 0.2, env: 0.3 },
+  god: { key: 0.07, rim: 0.05, fill: 0.03, scene: 0.2, env: 0.2 },
 };
 /** the sleeves: where the cuff sits (m from the wrist), the section at the cuff and far along */
 const REAL_SLEEVE = { at: 0.05, r0: [0.0262, 0.0355] as [number, number], r1: [0.05, 0.056] as [number, number] };
@@ -1028,7 +1028,7 @@ export class Hand {
 
 const _UP = new THREE.Vector3(0.1, 1, 0.2);
 /** the gods' porcelain albedo on the real hand (a glaze over a dark tint; brighter blew out under the card rig) */
-const GOD_PORCELAIN_REAL = 0.3;
+const GOD_PORCELAIN_REAL = 0.42;
 
 /** the real hand for a kind: its skin and its sleeve */
 function buildReal(kind: HandKind, o: HandOpts) {
@@ -1047,9 +1047,9 @@ function buildReal(kind: HandKind, o: HandOpts) {
   const t = o.tint ?? [0.8, 0.8, 0.8];
   const col = new THREE.Color().setRGB(GOD_PORCELAIN_REAL * (0.5 * 0.86 + 0.5 * t[0]), GOD_PORCELAIN_REAL * (0.5 * 0.83 + 0.5 * t[1]), GOD_PORCELAIN_REAL * (0.5 * 0.77 + 0.5 * t[2]));
   const r = RH.RealHand.make({ look: { skin: col.getHex(), veins: 0, env: 0.5 } });
-  r.mat.roughness = 0.3;
-  r.mat.clearcoat = 0.7;
-  r.mat.clearcoatRoughness = 0.22;
+  r.mat.roughness = 0.5;
+  r.mat.clearcoat = 0.2;
+  r.mat.clearcoatRoughness = 0.5;
   r.mat.sheen = 0;
   r.bones[0].add(RH.handSleeve({ ...REAL_SLEEVE, at: 0.046, len: Math.max(0.2, ((o.sleeve ?? 1.6) - 0.42) * 0.1118), color: new THREE.Color().setRGB(t[0] * 0.32, t[1] * 0.32, t[2] * 0.32), sheen: 0.8, sheenColor: new THREE.Color().setRGB(t[0], t[1], t[2]), rough: 0.75, folds: { k: 0.045, n: 7, pitch: 0.06 }, band: { len: 0.018, proud: 0.0014, gold: true }, envAmt: 0.12 }));
   return r;

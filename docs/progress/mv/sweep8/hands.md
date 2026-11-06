@@ -1,8 +1,8 @@
 # Sweep 8: hands (mv8-hands)
 
-**RESUME HERE.** Done: the real hand (`heroes/hand-real.ts`), the motion kit (`kit/hand-motion.ts`); No. 02 intro re-performed and every other card-rig hand through the adapter, his bronze skin and rings restored to match the live master; No. 11's phone hand, the thumb on every lit key; No. 14's e-stop, levers, steer; No. 18's POV; Nos. 16 and 09's puppet hands; No. 10's ghost on the timer. No. 13 draws no hand (`FtGap` is created without one). Open: No. 10's darkroom ghost hand (capsules, sh-darkroom.ts), No. 02's god hands' tone in the pre-chorus. Next command: `npx tsx render/qa-contact.ts --video sixteen-3d --base http://127.0.0.1:5420 --from 19.8 --to 22.2` after any change to the timer's pinch.
+**RESUME HERE.** Done: the real hand (`heroes/hand-real.ts`), the motion kit (`kit/hand-motion.ts`); No. 02 intro re-performed and every other card-rig hand through the adapter, his bronze skin and rings restored to match the live master; No. 11's phone hand, the thumb on every lit key; No. 14's e-stop, levers, steer; No. 18's POV; Nos. 16 and 09's puppet hands. No. 13 draws no hand (`FtGap` is created without one). No. 10's hands belong to mv8-10 (`heroes/sh-hand.ts`, a real hand in a sleeve on the timer and the tongs): take its `sections/intro-hand.ts` whole when it merges, mine is dropped. Nothing is running. Next: nothing owed; the ideas left are ranked in the report (porting sh-hand's surface to `realField`, the crowd hands in No. 18).
 
-**Gated head:** see `git log origin/mv8-hands -1`; the last gate run is recorded in the table at the bottom.
+**Gated head:** GATED_SHA (tsc; `qa-contact`: No. 02 all windows, No. 14 53.2-55.4, 164.4-166.3, 232.4-235.6, No. 16 45.8-48.2, 90.8-93.3; `taps-11`: IT note and final's chip; textfit No. 11).
 
 ## What a real hand is here
 - `heroes/hand-real.ts`: each digit one swept surface (no capsule chain), webs, first web, knuckle domes, cupped palm; bind pose open with digits blended to the palm only, never to each other; dual-quaternion skinning (uniforms, shader patch `applyDQS`); weights along each bone, thumb first; hand-only lights (`hand.light(i, dir, r, g, b)`) so a film can light it without touching its set; `handSleeve`.
@@ -29,7 +29,7 @@ No. 02 intro, 13.4-22.4 s, per output frame (world units/s²): wrist acceleratio
 | 11 | 11 | both | every phone shot | the thumb large and blunt | 4 | 3 | FIXED (`GRIP.size` 0.86, `THUMB_PROFILE.tipCap`) |
 | 12 | 18 | both | 48.6-50 | your hands on the card, the old hand | 3 | 3 | FIXED |
 | 13 | 16, 09 | both | every puppet hand | stubby, thumb sticking out of a fist | 3 | 3 | FIXED (surface, tucked thumb) |
-| 14 | 10 | both | 19.9-21.7 | a mannequin's hand of tubes on the timer | 4 | 3 | FIXED |
+| 14 | 10 | both | 19.9-21.7 | a mannequin's hand of tubes on the timer | 4 | 3 | mv8-10's `sh-hand.ts` replaces it; my ghost version is dropped |
 | 15 | 09 | both | 52.99-53.0 | hostess' middle finger brushes her card (QA, 2 frames; not from this work) | 1 | 2 | OPEN |
 
-**Changed:** 02: 13.2-22.2, 53.9-55.4, 56.4-68.2, 68.8-83, 112.2-124, 150-152, 156.4-163.4. 11: every shot with the phone in hand. 14: 53.2-55.4, 164.3-166.2, 232.4-235.6. 18: 48.6-50. 16: every shot with the crooner's or the crowd's hands. 09: every puppet shot. 10: 19.9-21.7.
+**Changed:** 02: 13.2-22.2, 53.9-55.4, 56.4-68.2, 68.8-83, 112.2-124, 150-152, 156.4-163.4. 11: every shot with the phone in hand. 14: 53.2-55.4, 164.3-166.2, 232.4-235.6. 18: 48.6-50. 16: every shot with the crooner's or the crowd's hands. 09: every puppet shot.
