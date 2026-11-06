@@ -31,7 +31,7 @@ export const WL = {
   sun: '#FFE3B4',
   limewash: '#ECE5D6',
   /** the gallery's walls (sweep 8): a deep madder distemper, near black before dawn, terracotta in the sun */
-  gallery: '#54241B',
+  gallery: '#62291E',
   /** the wainscot and joinery: old waxed oak, nearly walnut */
   wainscot: '#5A3C26',
   oak: '#7A5A3C',

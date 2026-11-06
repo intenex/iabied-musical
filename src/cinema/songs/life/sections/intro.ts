@@ -40,7 +40,7 @@ const ease = (a: number, b: number, t: number) => smooth(seg(t, a, b));
  * low over the floor in the hall's middle it was a bare grey box with the hanging a strip at the left edge): by the
  * north wall at the hem's height, so the chronicle recedes from the near left to the east window's hairline of dawn,
  * the oak rail and the tapes catching the window light; the floor's sheen below */
-const S1 = { from: new THREE.Vector3(1.3, 1.5, 1.0), to: new THREE.Vector3(2.3, 1.52, 0.95), target: new THREE.Vector3(17.0, 1.66, 0.3), pfrom: new THREE.Vector3(1.3, 1.5, 0.72), pto: new THREE.Vector3(2.3, 1.52, 0.68), ptarget: new THREE.Vector3(17.0, 1.62, 0.42), fov: 32, pfov: 46, aperture: 0.004, focus: 8, exposure: 1.0 };
+const S1 = { from: new THREE.Vector3(1.3, 1.5, 1.0), to: new THREE.Vector3(2.3, 1.52, 0.95), target: new THREE.Vector3(17.0, 1.66, 0.3), pfrom: new THREE.Vector3(1.3, 1.5, 0.72), pto: new THREE.Vector3(2.3, 1.52, 0.68), ptarget: new THREE.Vector3(17.0, 1.62, 0.42), fov: 32, pfov: 46, aperture: 0.004, focus: 8, exposure: 0.62 };
 /** S1: the needle's glint (screen-space star on the glow layer): when it twinkles, for how long, how bright, how big */
 const NEEDLE_GLINT = { t: [1.6, 4.4], dur: 1.1, gain: 1.4, size: 26 };
 /** S2: the title board framing: how much of the frame it fills, the rise (m below / back from its final eye), lens;

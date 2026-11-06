@@ -121,7 +121,7 @@ const arcPts = (a: P2, b: P2, lift: number, n = 16): P2[] =>
   });
 /** a figure placed on the ground at x */
 const fig = (x: number, o: Parameters<typeof figure>[0], y = G) => {
-  const f = figure(o);
+  const f = figure({ skin: WL.linen, ...o });
   return { plan: place(f, { at: [x, y] }), anchors: Object.fromEntries(Object.entries(f.anchors).map(([k, p]) => [k, p ? ([p[0] + x, p[1] + y] as P2) : p])) as Record<string, P2> };
 };
 /**
@@ -248,11 +248,11 @@ function bench(id: string, x0: number, x1: number, h = 0.054): Stitch[] {
   ];
 }
 function net(id: string, x: number): Stitch[] {
-  const h = 0.085, w = 0.012;
+  const h = 0.078, w = 0.05;
   const out: Stitch[] = [stem(`${id}.post`, [[x - w, G], [x - w, G + h]], WL.walnut, 0.003), stem(`${id}.post`, [[x + w, G], [x + w, G + h]], WL.walnut, 0.003)];
   out.push(stem(`${id}.tape`, [[x - w, G + h], [x + w, G + h]], WL.linen, 0.004));
   for (let k = 1; k < 8; k++) out.push(run(`${id}.mesh`, [[x - w, G + (h * k) / 8], [x + w, G + (h * k) / 8]], WL.ash, 0.0012));
-  out.push(run(`${id}.mesh`, [[x, G], [x, G + h]], WL.ash, 0.0012));
+  for (let k = -4; k <= 4; k++) out.push(run(`${id}.mesh`, [[x + (w * k) / 5, G], [x + (w * k) / 5, G + h]], WL.ash, 0.0012));
   return out;
 }
 function board(id: string, x: number): Stitch[] {
@@ -332,6 +332,100 @@ function notes(id: string, from: P2): Stitch[] {
   return out;
 }
 
+
+// ---------------------------------------------------------------- THE SETTINGS (sweep 8)
+/**
+ * Every vignette used to stand on bare linen (thin people on a wide empty cloth). Now each human thing happens
+ * somewhere, in the Bayeux's own way of drawing rooms: slim columns with weld capitals, round arches, a tiled roof
+ * under the caption; and the room's things behind the people. Drawn before the people, in the vignette's id prefix, so
+ * it is stitched with them (the ink underdrawing follows). `SET`: where the arches spring and the roof's top (m).
+ */
+const SET = { spring: G + 0.186, top: 0.316, col: 0.0075 };
+function arcade(id: string, x0: number, x1: number, o: { bays?: number; roof?: string; band?: string; column?: string } = {}): Stitch[] {
+  const out: Stitch[] = [];
+  const bays = o.bays ?? 1;
+  const roof = o.roof ?? WL.woad;
+  const band = o.band ?? WL.madder;
+  const col = o.column ?? WL.buff;
+  const w = (x1 - x0) / bays;
+  const rise = Math.min(w * 0.42, SET.top - SET.spring - 0.03);
+  // the roof: a laid slope across the top, tiles in scallop rows, a finial at each end
+  const yb = SET.spring + rise * 0.7;
+  const roofPoly: P2[] = [[x0 - 0.02, yb], [x1 + 0.02, yb], [x1 - 0.008, SET.top], [x0 + 0.008, SET.top]];
+  out.push(...shape(`${id}.arch.roof`, roofPoly, roof, 0));
+  const dark = WL.walnut;
+  for (let r = 1; r <= 2; r++) {
+    const y = yb + ((SET.top - yb) * r) / 3;
+    const path: P2[] = [];
+    const inset = 0.02 - 0.012 * (r / 3);
+    const n = Math.max(4, Math.round((x1 - x0) / 0.022));
+    for (let k = 0; k <= n; k++) {
+      const u = k / n;
+      path.push([x0 - inset + (x1 - x0 + 2 * inset) * u, y - (k % 2 ? 0.004 : 0)]);
+    }
+    out.push(stem(`${id}.arch.tile`, path, dark, 0.0011));
+  }
+  out.push(knots(`${id}.arch.finial`, [[x0 + 0.008, SET.top + 0.002], [x1 - 0.008, SET.top + 0.002]], WL.weld, 0.0055));
+  // the arches, each a double line with a band of knots along it
+  for (let b = 0; b < bays; b++) {
+    const a0 = x0 + b * w, a1 = a0 + w;
+    const arc = (lift: number, dy = 0): P2[] => Array.from({ length: 19 }, (_, i) => {
+      const t = Math.PI * (1 - i / 18);
+      return [(a0 + a1) / 2 + Math.cos(t) * (w / 2), SET.spring + dy + Math.sin(t) * lift] as P2;
+    });
+    // the spandrel between the arch and the roof
+    out.push(...shape(`${id}.arch.spandrel.${b}`, [...arc(rise), [a1, yb + 0.001], [a0, yb + 0.001]], WL.linenDeep, 0.2));
+    out.push(stem(`${id}.arch.line`, arc(rise + 0.006, 0.0), dark, 0.0026));
+    out.push(stem(`${id}.arch.band`, arc(rise - 0.0015, 0.0), band, 0.0032));
+  }
+  // the columns: shaft, capital, base
+  for (let b = 0; b <= bays; b++) {
+    const x = x0 + b * w;
+    out.push(...shape(`${id}.arch.column`, rect(x - SET.col / 2, G, x + SET.col / 2, SET.spring), col, Math.PI / 2));
+    out.push(...shape(`${id}.arch.capital`, [[x - SET.col * 1.15, SET.spring], [x + SET.col * 1.15, SET.spring], [x + SET.col * 0.7, SET.spring - 0.012], [x - SET.col * 0.7, SET.spring - 0.012]], WL.weld, 0));
+    out.push(...shape(`${id}.arch.base`, rect(x - SET.col, G, x + SET.col, G + 0.008), WL.walnut, 0));
+  }
+  return out;
+}
+/** a hanging lantern on its chain */
+function lantern(id: string, x: number, top: number, l = 0.03): Stitch[] {
+  const y = top - l;
+  return [
+    stem(`${id}.chain`, [[x, top], [x, y + 0.016]], WL.walnut, 0.0012),
+    ...shape(`${id}.glass`, [[x - 0.008, y], [x + 0.008, y], [x + 0.011, y + 0.016], [x - 0.011, y + 0.016]], WL.weld, Math.PI / 2),
+    knots(`${id}.flame`, [[x, y + 0.008]], WL.goldHot, 0.005),
+  ];
+}
+/** a wall of books: `rows` shelves between y0 and y1 with bright spines */
+function bookcase(id: string, x0: number, x1: number, y0: number, y1: number, rows = 3): Stitch[] {
+  const out: Stitch[] = [];
+  const cols = [WL.madder, WL.woad, WL.weld, WL.sage, WL.madderDeep, WL.woadPale, WL.buff];
+  let k = 0;
+  const hash = (n: number) => { const v = Math.sin(n * 91.3) * 43758.5453; return v - Math.floor(v); };
+  const rowH = (y1 - y0) / rows;
+  for (let r = 0; r < rows; r++) {
+    const y = y0 + r * rowH;
+    out.push(...shape(`${id}.board`, rect(x0 - 0.004, y - 0.004, x1 + 0.004, y), WL.oak, 0));
+    let x = x0;
+    while (x < x1 - 0.006) {
+      const bw = 0.006 + hash(k) * 0.0065, bh = rowH * (0.62 + hash(k + 9) * 0.28);
+      const c = cols[Math.floor(hash(k + 3) * cols.length)];
+      out.push({ kind: 'satin', color: c, id: `${id}.spine`, poly: rect(x, y, x + bw, y + bh), angle: 0 });
+      x += bw + 0.0015;
+      k++;
+    }
+  }
+  out.push(...shape(`${id}.board`, rect(x0 - 0.004, y1 - 0.004, x1 + 0.004, y1), WL.oak, 0));
+  out.push(stem(`${id}.side`, [[x0 - 0.004, G], [x0 - 0.004, y1]], WL.oak, 0.003), stem(`${id}.side`, [[x1 + 0.004, G], [x1 + 0.004, y1]], WL.oak, 0.003));
+  return out;
+}
+/** a little window with a tied curtain: linen sky, woad night or a day's weld */
+function roomWindow(id: string, x: number, y: number, w = 0.06, h = 0.075, glass: string = WL.woadPale): Stitch[] {
+  const out: Stitch[] = [...shape(`${id}.pane`, [...Array.from({ length: 9 }, (_, i) => [x + Math.cos(Math.PI * (1 - i / 8)) * (w / 2), y + h * 0.7 + Math.sin(Math.PI * (1 - i / 8)) * (w / 2)] as P2), [x + w / 2, y], [x - w / 2, y]], glass, 0)];
+  out.push(stem(`${id}.bar`, [[x, y], [x, y + h * 0.7 + w / 2]], WL.walnut, 0.0014), stem(`${id}.bar`, [[x - w / 2, y + h * 0.45], [x + w / 2, y + h * 0.45]], WL.walnut, 0.0014));
+  return out;
+}
+
 // ---------------------------------------------------------------- the vignettes
 /** a caption split in two halves after the word `after` (no new words): [first, second] */
 function halves(text: string, after: string): [string, string] {
@@ -370,6 +464,14 @@ function well(): StitchPlan {
 
 function bathe(): StitchPlan {
   const items: Stitch[] = [];
+  // a warm room: arch, a window, towels on a rail, steam off the water
+  items.push(...arcade('life.bathe.room', 1.47, 1.99, { bays: 1, roof: WL.sage, band: WL.madder }));
+  items.push(...roomWindow('life.bathe.window', 1.92, G + 0.1));
+  items.push(stem('life.bathe.rail', [[1.495, G + 0.135], [1.565, G + 0.135]], WL.oak, 0.003));
+  for (const [x, c] of [[1.51, WL.madder], [1.545, WL.woadPale]] as [number, string][]) {
+    items.push(...shape('life.bathe.towel', rect(x - 0.012, G + 0.075, x + 0.012, G + 0.135), c, Math.PI / 2));
+    items.push(stem('life.bathe.towel.stripe', [[x - 0.012, G + 0.088], [x + 0.012, G + 0.088]], WL.linen, 0.0018));
+  }
   const dad = fig(1.53, { role: 'dad', id: 'life.bathe.dad', pose: { ...pose('kneel'), armT: [0.3, 0.05], farArmT: [0.25, 0.0] }, seed: 31 });
   items.push(...dad.plan.items);
   // the children in the tub: only what shows above its rim is stitched (sweep 7: they were cut at a water line 4 mm
@@ -378,6 +480,9 @@ function bathe(): StitchPlan {
   items.push(...clipAbove(fig(1.68, { role: 'child', id: 'life.bathe.childA', pose: { ...pose('sit'), farArmT: [0.1, 0.2], armT: [0.16, 0.22], open: true }, seed: 32 }, G + 0.012).plan, water).items);
   items.push(...clipAbove(fig(1.8, { role: 'child', id: 'life.bathe.childB', pose: { ...pose('sit'), armT: [0.14, 0.26], open: true }, facing: -1, seed: 33, colors: { hair: WL.walnut } }, G + 0.012).plan, water).items);
   items.push(...tub('life.bathe.tub', 1.74));
+  for (const [x, y] of [[1.64, G + 0.1], [1.86, G + 0.1], [1.74, G + 0.13]] as [number, number][]) {
+    items.push(stem('life.bathe.steam', chaikin([[x, y], [x + 0.008, y + 0.016], [x - 0.006, y + 0.032], [x + 0.006, y + 0.048]], 2, false), WL.woadPale, 0.0016));
+  }
   items.push(...jug('life.bathe.jug', [dad.anchors.hand[0] + 0.004, dad.anchors.hand[1] + 0.012]));
   items.push(caption('life.bathe.cap', SHARED.panels.life.vignettes[0], P7.v.bathe.x0, P7.v.bathe.x1));
   return { items };
@@ -385,6 +490,9 @@ function bathe(): StitchPlan {
 
 function read(): StitchPlan {
   const items: Stitch[] = [];
+  // a library: the arch and a wall of bright spines behind the bench
+  items.push(...arcade('life.read.room', 2.03, 2.41, { bays: 1, roof: WL.madderDeep, band: WL.weld }));
+  items.push(...bookcase('life.read.books', 2.07, 2.37, G + 0.04, G + 0.178, 3));
   items.push(...bench('life.read.bench', 2.06, 2.16));
   items.push(...fig(2.11, { role: 'elder', id: 'life.read.elder', pose: 'sit', hold: 'book', seed: 41 }).plan.items);
   items.push(...fig(2.33, { role: 'child', id: 'life.read.child', pose: 'read', hold: 'book', facing: -1, seed: 42 }).plan.items);
@@ -394,6 +502,14 @@ function read(): StitchPlan {
 
 function tennis(): StitchPlan {
   const items: Stitch[] = [];
+  // out of doors: a hedge along the court's back, a young tree either end, the morning sun over it
+  items.push(...place(tree({ h: 0.24, seed: 12, id: 'life.tennis.treeL' }), { at: [2.45, G] }).items);
+  items.push(...place(tree({ h: 0.22, seed: 15, id: 'life.tennis.treeR' }), { at: [3.03, G] }).items);
+  {
+    const hedge: P2[] = [[2.48, G], [3.0, G]];
+    for (let k = 14; k >= 0; k--) hedge.push([2.48 + (0.52 * k) / 14, G + 0.052 + (k % 2 ? 0.006 : 0)]);
+    items.push(...shape('life.tennis.hedge', chaikin(hedge, 1), WL.sage, 1.2));
+  }
   const a = fig(2.5, { role: 'citizen', id: 'life.tennis.a', pose: 'play', phase: 0.78, hold: 'racket', seed: 51, colors: { tunic: WL.linen } });
   const b = fig(2.98, { role: 'mom', id: 'life.tennis.b', pose: 'play', phase: 0.22, hold: 'racket', facing: -1, seed: 52, colors: { tunic: WL.linen, farSleeve: WL.buff } });
   items.push(...a.plan.items, ...b.plan.items, ...net('life.tennis.net', 2.74));
@@ -411,6 +527,12 @@ function tennis(): StitchPlan {
 
 function teach(): StitchPlan {
   const items: Stitch[] = [];
+  // a schoolroom: arch, a globe on its stand on the shelf, a window
+  items.push(...arcade('life.teach.room', 3.08, 3.48, { bays: 1, roof: WL.woad, band: WL.weld }));
+  items.push(...roomWindow('life.teach.window', 3.28, G + 0.115, 0.05, 0.05));
+  items.push(...shape('life.teach.shelf', rect(3.36, G + 0.14, 3.46, G + 0.145), WL.oak, 0));
+  items.push(...shape('life.teach.globe', ellipse(3.41, G + 0.17, 0.021, 0.021, 20), WL.woadPale, 0.5));
+  items.push(stem('life.teach.globe.line', ellipse(3.41, G + 0.17, 0.021, 0.008, 16).concat([[3.431, G + 0.17]]), WL.walnut, 0.0011), stem('life.teach.globe.line', ellipse(3.41, G + 0.17, 0.008, 0.021, 16).concat([[3.418, G + 0.17]]), WL.walnut, 0.0011), stem('life.teach.globe.stand', [[3.41, G + 0.145], [3.41, G + 0.149]], WL.walnut, 0.003));
   items.push(...board('life.teach.board', 3.12));
   items.push(...fig(3.22, { role: 'scholar', id: 'life.teach.teacher', pose: 'point', facing: -1, seed: 61 }).plan.items);
   items.push(...bench('life.teach.bench', 3.3, 3.5, 0.034));
@@ -421,6 +543,9 @@ function teach(): StitchPlan {
 
 function sing(): StitchPlan {
   const items: Stitch[] = [];
+  // a front room: two arches, lanterns; a fiddler at the end
+  items.push(...arcade('life.sing.room', 3.53, 3.91, { bays: 2, roof: WL.ash, band: WL.madder }));
+  items.push(...lantern('life.sing.lantern', 3.62, SET.spring + 0.016), ...lantern('life.sing.lantern', 3.82, SET.spring + 0.016));
   const roles = ['mom', 'citizen', 'child'] as const;
   roles.forEach((r, k) => items.push(...fig(3.58 + k * 0.12, { role: r, id: `life.sing.s${k}`, pose: 'sing', seed: 71 + k }).plan.items));
   items.push(...notes('life.sing.notes', [3.66, G + 0.23]));
@@ -431,6 +556,21 @@ function sing(): StitchPlan {
 
 function pub(): StitchPlan {
   const items: Stitch[] = [];
+  // the pub: three bays, a shelf of tankards over the table, lanterns, barrels by the wall
+  items.push(...arcade('life.pub.room', 3.97, 4.91, { bays: 3, roof: WL.madderDeep, band: WL.weld, column: WL.oak }));
+  items.push(...shape('life.pub.shelf', rect(4.0, G + 0.158, 4.27, G + 0.163), WL.oak, 0));
+  for (let k = 0; k < 7; k++) {
+    const x = 4.018 + k * 0.038;
+    const c = k % 3 === 0 ? WL.woadPale : k % 3 === 1 ? WL.ash : WL.weld;
+    items.push(...shape(`life.pub.tankard.${k}`, [[x - 0.008, G + 0.163], [x + 0.008, G + 0.163], [x + 0.009, G + 0.19], [x - 0.009, G + 0.19]], c, Math.PI / 2));
+    items.push(stem(`life.pub.tankard.${k}.handle`, chaikin([[x + 0.009, G + 0.17], [x + 0.016, G + 0.172], [x + 0.016, G + 0.182], [x + 0.009, G + 0.184]], 1, false), WL.walnut, 0.0013));
+  }
+  for (let k = 0; k < 2; k++) {
+    const x = 4.37 + k * 0.058;
+    items.push(...shape(`life.pub.barrel.${k}`, chaikin([[x - 0.022, G], [x + 0.022, G], [x + 0.03, G + 0.03], [x + 0.022, G + 0.06], [x - 0.022, G + 0.06], [x - 0.03, G + 0.03]], 1), WL.oak, Math.PI / 2));
+    items.push(stem(`life.pub.barrel.${k}.hoop`, [[x - 0.027, G + 0.015], [x + 0.027, G + 0.015]], WL.walnut, 0.002), stem(`life.pub.barrel.${k}.hoop`, [[x - 0.027, G + 0.045], [x + 0.027, G + 0.045]], WL.walnut, 0.002));
+  }
+  items.push(...lantern('life.pub.lantern', 4.13, SET.spring + 0.016), ...lantern('life.pub.lantern', 4.44, SET.spring + 0.016), ...lantern('life.pub.lantern', 4.75, SET.spring + 0.016));
   const tx = 3.99;
   const top = G + 0.084;
   // three friends seated behind the table: only what shows above it is stitched
@@ -457,6 +597,16 @@ function pub(): StitchPlan {
 
 function finds(): StitchPlan {
   const items: Stitch[] = [];
+  // an evening at home: three bays (the study, the kitchen, the parlour), windows, pots on a rail, a rug
+  items.push(...arcade('life.finds.room', 4.97, 5.82, { bays: 3, roof: WL.woad, band: WL.madder, column: WL.buff }));
+  items.push(...roomWindow('life.finds.window', 5.11, G + 0.105, 0.05, 0.06));
+  items.push(...roomWindow('life.finds.window', 5.69, G + 0.11, 0.05, 0.06));
+  items.push(stem('life.finds.potrail', [[5.44, G + 0.158], [5.52, G + 0.158]], WL.walnut, 0.0026));
+  for (const [x, c, r] of [[5.46, WL.madderDeep, 0.012], [5.5, WL.ash, 0.01]] as [number, string, number][]) {
+    items.push(stem('life.finds.pot.hook', [[x, G + 0.158], [x, G + 0.146]], WL.walnut, 0.0012));
+    items.push(...shape('life.finds.pot', chaikin([[x - r, G + 0.146], [x + r, G + 0.146], [x + r * 0.8, G + 0.118], [x - r * 0.8, G + 0.118]], 1), c, 0));
+  }
+  items.push(...shape('life.finds.rug', chaikin([[5.58, G], [5.82, G], [5.82, G + 0.006], [5.58, G + 0.006]], 0), WL.madder, 0));
   // a child doing homework at a little table
   // on a little chair (sweep 7: she sat on air), stitched before her so her fills lie over it
   const kid = fig(5.01, { role: 'child', id: 'life.finds.homework', pose: 'sign', hold: 'pen', seed: 91 });

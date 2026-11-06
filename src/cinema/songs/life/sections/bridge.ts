@@ -109,7 +109,7 @@ const DART_KICK = 0;
 /** the needle at the working edge */
 const NEEDLE_ON = true;
 /** the hall's sunlit air in the bridge's shots (wl-hall's default) */
-const AIR_DEFAULT = 0.014;
+const AIR_DEFAULT = 0.0025;
 
 // ---------------------------------------------------------------- state
 let hall: Hall;

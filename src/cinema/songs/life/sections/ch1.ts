@@ -132,7 +132,7 @@ const SHOT = { fov: 30, pfov: 46 };
  */
 /** the sunlit air per shot (A's shafts): a hero shaft on the pull back after "Rise", thin elsewhere so the stitched
  * captions stay crisp, none on the label or the macro */
-const AIR = { base: 0.012, rise: 0.022, macro: 0.0, label: 0.0 };
+const AIR = { base: 0.003, rise: 0.022, macro: 0.0, label: 0.0 };
 const P_CUT = 0.25;
 const P_TABLE: Region = { panel: 'p2', x: 1.82, y: 0.2, w: 0.86, h: 0.2 };
 /** 9:16 L3: cut to P_TABLE at UNWRITE_DUR + P_CUT (off since the polish pass: a jump cut onto nearly the same framing) */

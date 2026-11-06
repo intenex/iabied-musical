@@ -577,6 +577,8 @@ export interface FigureOpts {
   outlineOnly?: boolean;
   /** the designer's ink only (not yet stitched) */
   ink?: boolean;
+  /** lay the face, neck and hands in this wool instead of leaving them bare linen (a figure on a laid ground) */
+  skin?: string;
   /** hand-drawn wobble in figure units (default 0.006) */
   wobble?: number;
 }
@@ -897,6 +899,7 @@ export function figure(o: FigureOpts = {}): Figure {
   fill('armFar', fArm, R.farSleeve, armF.foreA + Math.PI / 2);
   outline('armFar', fArm);
   const hF = hand(armF, P.farHand ?? 'grip');
+  if (o.skin) fill('handFar', hF.poly, o.skin, 0.4);
   outline('handFar', hF.poly);
   fill('legNear', lN.poly, R.leg, near.shinA + Math.PI / 2);
   outline('legNear', lN.poly);
@@ -931,6 +934,10 @@ export function figure(o: FigureOpts = {}): Figure {
     const dots: P2[] = [];
     for (let k = 1; k <= 7; k++) dots.push([mix(hemBack, hemFront, k / 8)[0], hemY + 0.018]);
     push({ kind: 'knot', color: band, id: `${id}.band.dots`, at: dots, size: 0.0026 });
+  }
+  if (o.skin) {
+    fill('neck', neckPoly, o.skin, 0.4);
+    fill('head', headPoly, o.skin, 0.4);
   }
   outline('neck', neckPoly, true);
   outline('head', headPoly, true);
@@ -976,6 +983,7 @@ export function figure(o: FigureOpts = {}): Figure {
   }
   items.push(...propItems);
   const hN = hand(armN, P.hand ?? 'grip', P.handA);
+  if (o.skin) fill('handNear', hN.poly, o.skin, 0.4);
   outline('handNear', hN.poly);
   if (!simple && !o.ink) for (const f of [...hN.fingers, ...hF.fingers]) push({ kind: 'split', color: line, id: `${id}.fingers`, path: f });
 
@@ -1044,6 +1052,8 @@ export interface BanderoleOpts {
   curl?: number;
   /** tilt (radians) */
   tilt?: number;
+  /** the tail's wool (default the outline's) */
+  tail?: string;
   /** the scroll's ends turn back to the left side (the speaker is to the right of the scroll) */
   mirror?: boolean;
 }
@@ -1079,7 +1089,7 @@ export function banderole(o: BanderoleOpts): StitchPlan {
     const nearL = Math.hypot(o.from[0] - (C[0] - w / 2), o.from[1] - C[1]) < Math.hypot(o.from[0] - (C[0] + w / 2), o.from[1] - C[1]);
     const end = nearL ? P(-w / 2 - h * 0.1, -h * 0.2 + wave(0)) : P(w / 2 + h * 0.1, -h * 0.2 + wave(1));
     const mid = add(mix(o.from, end, 0.5), [0, h * 0.35]);
-    items.push({ kind: gold ? 'gilt' : 'stem', color: gold ? W.gold : col, id: `${id}.tail`, path: chaikin([o.from, mid, end], 2, false) });
+    items.push({ kind: gold ? 'gilt' : 'stem', color: gold ? W.gold : o.tail ?? col, id: `${id}.tail`, path: chaikin([o.from, mid, end], 2, false) });
   }
   if (o.fill) items.push({ kind: 'laid', color: o.fill, id: `${id}.scroll.fill`, poly: body, angle: tilt });
   items.push({ kind: gold ? 'gilt' : 'stem', color: gold ? W.gold : col, id: `${id}.scroll`, path: chaikin(body, 1), closed: true });
@@ -1866,23 +1876,74 @@ export function secondSun(o: { r?: number; rise?: number; id?: string } = {}): P
   const rise = o.rise ?? 0.17;
   const id = o.id ?? 'second';
   const items: Stitch[] = [];
-  // the column (stitched from the sea upward: seq follows array order, bottom first)
-  const col = chaikin([[-R * 0.32, 0], [R * 0.32, 0], [R * 0.22, rise * 0.45], [R * 0.36, rise * 0.62], [-R * 0.36, rise * 0.62], [-R * 0.22, rise * 0.45]], 1);
-  items.push({ kind: 'laid', color: W.ash, id: `${id}.cloud.column.fill`, poly: col, angle: Math.PI / 2, couch: W.walnut });
-  items.push({ kind: 'stem', color: W.walnut, id: `${id}.cloud.column.line`, path: col, closed: true });
-  // the cap: a broad scalloped cloud
-  const capPts: P2[] = [[R * 1.4, rise * 0.62]];
-  for (let k = 0; k < 6; k++) {
-    const x0 = R * 1.4 - (R * 2.8 * k) / 6, x1 = R * 1.4 - (R * 2.8 * (k + 1)) / 6;
-    capPts.push(...arc([(x0 + x1) / 2, rise * 0.78], (x0 - x1) / 2, rise * (0.1 + 0.06 * Math.sin(((k + 0.5) / 6) * Math.PI)), 0, Math.PI, 6).slice(1));
+  const paleAsh = '#AEA79E';
+  const deepAsh = '#6C6660';
+  const c: P2 = [0, rise + R * 0.66];
+  const disc = (r: number) => chaikin(ellipse(c, r, r, 28), 1);
+  // the sun itself, drawn first (under the cloud; the schedule stitches the cloud first): the Bayeux comet's flaming
+  // rays all round it, long in weld and short in madder, a madder ring, a weld face and a hot heart
+  const N = 28;
+  for (let k = 0; k < N; k++) {
+    const a = ((k + 0.5) / N) * TAU;
+    const d: P2 = [Math.cos(a), Math.sin(a)];
+    if (d[1] < -0.62) continue; // the cloud hides what would dive into the sea
+    const long = k % 2 === 0;
+    const r0 = R * 1.0, r1 = R * (long ? 1.86 : 1.42);
+    const w = R * (long ? 0.1 : 0.085);
+    const nn = perp(d);
+    const L: P2[] = [], Rr: P2[] = [];
+    for (let i = 0; i <= 7; i++) {
+      const v = i / 7;
+      const off = Math.sin(v * 5 + k * 1.7) * R * 0.05 * v;
+      const hw = w * (1 - v) ** 0.8;
+      const m = add(c, add(mul(d, r0 + (r1 - r0) * v), mul(nn, off)));
+      L.push(add(m, mul(nn, hw)));
+      Rr.push(add(m, mul(nn, -hw)));
+    }
+    items.push({ kind: 'satin', color: long ? W.weld : W.madder, id: `${id}.sun.ray.${k}`, poly: [...L, ...Rr.slice(0, -1).reverse()], angle: a + Math.PI / 2 });
   }
-  capPts.push([-R * 1.4, rise * 0.62]);
-  const cap = chaikin(capPts, 1);
-  items.push({ kind: 'laid', color: W.ash, id: `${id}.cloud.cap.fill`, poly: cap, angle: 0, couch: W.walnut });
-  items.push({ kind: 'stem', color: W.walnut, id: `${id}.cloud.cap.line`, path: cap, closed: true });
-  // the second sun over its cloud: bigger than the real one, weld with an ash heart, the comet's wavy rays
-  const c: P2 = [0, rise + R * 0.95];
-  items.push(...place(sun({ r: R, rays: 14, wavy: true, id: `${id}.sun`, color: W.weld, core: W.ash, line: W.walnut }), { at: c }).items);
+  items.push({ kind: 'laid', color: W.madder, id: `${id}.sun.ring.fill`, poly: disc(R), angle: 0.5, couch: W.madderDeep });
+  items.push({ kind: 'laid', color: W.weld, id: `${id}.sun.face.fill`, poly: disc(R * 0.82), angle: 0.5, couch: W.madder });
+  items.push({ kind: 'laid', color: W.goldHot, id: `${id}.sun.heart.fill`, poly: disc(R * 0.46), angle: 2.0, couch: W.weld });
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.sun.line`, path: disc(R), closed: true });
+  items.push({ kind: 'split', color: W.madderDeep, id: `${id}.sun.line`, path: disc(R * 0.82), closed: true });
+  // a puff of smoke: a scalloped round, its own outline and a curl stitched in it
+  const puff = (part: string, x: number, y: number, r: number, col: string, seed: number) => {
+    const n = 7;
+    const pts: P2[] = [];
+    for (let i = 0; i < n * 5; i++) {
+      const a = (i / (n * 5)) * TAU;
+      const sc = 1 + 0.13 * Math.abs(Math.sin((a * n) / 2 + seed));
+      pts.push([x + Math.cos(a) * r * sc, y + Math.sin(a) * r * sc]);
+    }
+    const poly = chaikin(pts, 1);
+    items.push({ kind: 'laid', color: col, id: `${id}.cloud.${part}.fill`, poly, angle: seed * 1.3 });
+    items.push({ kind: 'split', color: W.walnut, id: `${id}.cloud.${part}.line`, path: poly, closed: true });
+    const curl: P2[] = [];
+    for (let i = 0; i <= 12; i++) {
+      const v = i / 12;
+      const a = seed * 2.1 + v * TAU * 1.05;
+      const rr = r * (0.62 - 0.46 * v);
+      curl.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]);
+    }
+    items.push({ kind: 'split', color: deepAsh, id: `${id}.cloud.${part}.curl`, path: curl });
+  };
+  // the base surge, along the water
+  [-1.0, 1.0, -0.5, 0.5, 0].forEach((u, i) => puff(`base.${i}`, u * R * 1.15, R * (0.14 + 0.05 * (1 - Math.abs(u))), R * (0.3 + 0.05 * (1 - Math.abs(u))), i % 2 ? paleAsh : W.ash, 3 + i));
+  // the column, rolling up from the sea (bottom first): stacked rolls of smoke
+  const rolls = Math.max(5, Math.round(rise / (R * 0.42)));
+  for (let k = 0; k < rolls; k++) {
+    const v = (k + 0.5) / rolls;
+    const y = R * 0.24 + (rise - R * 0.22) * v;
+    const hw = R * (0.42 - 0.12 * Math.sin(v * Math.PI) + 0.1 * v);
+    const rh = (rise / rolls) * 0.72;
+    const poly = chaikin([[-hw, y - rh], [hw, y - rh], [hw * 1.1, y], [hw, y + rh], [-hw, y + rh], [-hw * 1.1, y]], 2);
+    items.push({ kind: 'laid', color: k % 2 ? W.ash : paleAsh, id: `${id}.cloud.column.${k}.fill`, poly, angle: 0.1 });
+    items.push({ kind: 'split', color: W.walnut, id: `${id}.cloud.column.${k}.line`, path: poly, closed: true });
+    items.push({ kind: 'split', color: deepAsh, id: `${id}.cloud.column.${k}.fold`, path: chaikin([[-hw * 0.6, y - rh * 0.4], [0, y + rh * 0.3], [hw * 0.6, y - rh * 0.4]], 1, false) });
+  }
+  // the head: a broad collar of smoke under the sun's chin, outer puffs first
+  [-1.5, 1.5, -1.05, 1.05, -0.55, 0.55, 0].forEach((u, i) => puff(`cap.${i}`, u * R, rise + R * (0.02 + 0.16 * (1 - Math.abs(u) / 1.5)), R * (0.42 - 0.07 * (Math.abs(u) / 1.5)), i % 2 ? paleAsh : W.ash, 9 + i));
   return { items, anchors: { sun: c, foot: [0, 0] } };
 }
 

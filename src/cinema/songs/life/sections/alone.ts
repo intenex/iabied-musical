@@ -64,7 +64,7 @@ const BACKLIT = { before: 0.0, threadBefore: 0.0, after: 1.8, rise: 0.55 };
 /** the needle follows the first this-many signatures (after that the signing is too fast to follow) */
 const NEEDLE_SIGS = 24;
 /** the hall's sunlit air in alone's shots (wl-hall's default), and the reveal's exposure (× the metered one) */
-const AIR = 0.014;
+const AIR = 0.003;
 const REVEAL_EXPOSURE = 0.8;
 /** lens */
 const FOV = 30;

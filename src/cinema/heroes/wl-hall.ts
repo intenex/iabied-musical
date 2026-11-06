@@ -618,14 +618,13 @@ export class Hall {
       const x = ROW.x0 + k * ROW.pitch;
       if (!ROW.spans.some(([a, b]) => x >= a && x <= b)) continue;
       // the arm: out from a plate on the wall, rising, then over and down into the hood
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(x, 2.62, 0.0),
-        new THREE.Vector3(x, 2.63, 0.3),
-        new THREE.Vector3(x, 2.6, 0.62),
-        new THREE.Vector3(x, 2.5, ROW.z + 0.03),
-        new THREE.Vector3(x, ROW.y + 0.05, ROW.z + 0.03),
-      ]);
-      iron.push(new THREE.TubeGeometry(curve, 24, 0.007, 8, false));
+      // a plain rod, falling a little as it comes out from the wall to the hood's stem
+      const rod = new THREE.CylinderGeometry(0.0065, 0.0065, 1, 8);
+      const a = new THREE.Vector3(x, 2.62, 0), b = new THREE.Vector3(x, ROW.y + 0.055, ROW.z + 0.025);
+      rod.scale(1, a.distanceTo(b), 1);
+      rod.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()));
+      rod.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+      iron.push(rod);
       const plate = new THREE.CylinderGeometry(0.045, 0.045, 0.012, 16);
       plate.rotateX(Math.PI / 2);
       plate.translate(x, 2.62, 0.006);
