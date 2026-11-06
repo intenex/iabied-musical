@@ -223,7 +223,14 @@
   "NOTES:": "备注：",
   "AND SO ON →": "依此类推 →",
   "✓ BRAKES EVEN HARDER": "✓ 刹得更狠",
-  "✓ APPROVED ON PAPER": "✓ 纸面通过"
+  "✓ APPROVED ON PAPER": "✓ 纸面通过",
+  "{s} · IT KEEPS GOING": "{s} · 它继续下去",
+  "* \"FIRE\" HERE MEANS MORE CHAIN REACTION, NOT FLAMES.": "* 这里的“火”指更多链式反应， 不是火焰。",
+  "SPARKS · {s}": "火花 · {s}",
+  "AI CHIP · {s}": "AI芯片 · {s}",
+  "ONE DIAL = ONE {s} ROD": "一个表盘 = 一根{s}棒",
+  "AI No. {n} · {s}": "{n}号AI · {s}",
+  "AI NO. {n} · {s}": "{n}号AI · {s}"
  },
  "keep": []
 }

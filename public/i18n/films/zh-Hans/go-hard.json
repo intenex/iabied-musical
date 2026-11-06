@@ -202,7 +202,9 @@
   "real log · disclosed by OpenAI, Aug {n}": "真实日志 · OpenAI于{n}年8月披露",
   "investigated by METR": "METR调查",
   "a file of data": "数据文件",
-  "anyone can upload": "谁都能上传"
+  "anyone can upload": "谁都能上传",
+  "real log · disclosed by {s}, Aug {n}": "真实日志 · {1}于{2}年8月披露",
+  "THE LAB {s}": "实验室 {s}"
  },
  "keep": [
   "METR",

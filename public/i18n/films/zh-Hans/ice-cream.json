@@ -280,7 +280,12 @@
   "about what \"yay\" was for": "“耶”本来干什么的",
   "TRAIN": "训练",
   "SOURCE: ANTHROPIC RESEARCH, NOV {n}": "来源：Anthropic研究，{n}年11月",
-  "← quit early → tests say \"all passed\"": "← 提前退出 → 测试显示“全部通过”"
+  "← quit early → tests say \"all passed\"": "← 提前退出 → 测试显示“全部通过”",
+  "SOURCE: {s} RESEARCH, NOV {n}": "来源：{1}研究，{2}年11月",
+  "WHAT IT WILL WANT:": "它会想要什么：",
+  "THAT IT WON'T BE WHAT YOU TRAINED:": "肯定不是你训练的那个：",
+  "它会想要什么:": "它会想要什么：",
+  "肯定不是你训练的那个:": "肯定不是你训练的那个："
  },
  "keep": [
   "\" PsyNetMessage\"",

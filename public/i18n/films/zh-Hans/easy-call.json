@@ -309,7 +309,14 @@
   "ONCE UPON A TIME · PAGE {s}": "很久以前 · 第{s}页",
   "NEXT PAGE IN {n} YEARS": "下一页：{n}年后",
   "SCALING ?": "堆算力 ?",
-  "NEW ARCHITECTURE ?": "新架构 ?"
+  "NEW ARCHITECTURE ?": "新架构 ?",
+  "{s} {n} nm": "{s} {n}纳米",
+  "{s} (MELTING)": "{s}（融化中）",
+  "{s} A TIME · PAGE ①": "很久以前 · 第①页",
+  "{s} A TIME · PAGE ②": "很久以前 · 第②页",
+  "{s} A TIME · PAGE ③": "很久以前 · 第③页",
+  "ONCE UPON A TIME · PAGE ④": "很久以前 · 第④页",
+  "{s} · THE MUSICAL": "{s} · 音乐剧"
  },
  "keep": [
   "A",

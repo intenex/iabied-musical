@@ -256,7 +256,16 @@
   "DETAIL OF A": "局部：",
   "DETAIL OF A {s}": "{s}局部图",
   "OF THE TRIALS": "论试验",
-  "THE TWO DIALS": "两个表盘"
+  "THE TWO DIALS": "两个表盘",
+  "PLATE II. {s}": "图版二。 {s}",
+  "PLATE IIII. {s}": "图版四。 {s}",
+  "PLATE XVII. {s}": "图版十七。 {s}",
+  "{s} ROCKET FOUR": "{s} 四号火箭",
+  "{s} No. {n}": "{s} 第{n}首",
+  "{s} NO. {n}": "{s} 第{n}首",
+  "{s}: BRASSY": "{s}：像黄铜",
+  "IT LOOKS: {s}": "看起来：{s}",
+  "{s}: CLOSE!": "{s}：快了！"
  },
  "keep": [
   "Gg"

@@ -126,7 +126,8 @@ If copy.ts changes one of these figures, change the table too. `{n}` can't carry
 
 - **No. 07's lyric-clock words:** OH, US, RUN, PLANTS! BUT WAY THAT DO! THEN PETS, CATS! TAKE SPACE! These are drawn word by word from the English clock. i18n-films is fixing them at the source, so the whole line gets translated.
 - **Debug strings and ids:** He (typed partial, No. 02), nce (drop-cap remainder, No. 01), Gg (font measure, No. 15), PAU and SED, ANY|ONE and the other aisle splits (No. 18), PINT, UP and THEM, line1, act, title and sub (No. 19), and SM serials.
-- **The list's `{s}` composites** (such as `{s} (MELTING)` and `AI No. {n} · {s}`): their parts come from copy.ts already translated, so the joined string has no English in it. A few of these join with a half-width colon or dot, such as 它会想要什么:. The audit's sheets will show them.
+- **Four line-wrap fragments in No. 04's closing card** (`{s} THAT STEERS SOMEWHERE THAN ONE`, `THAT STEERS {s}`, `{s} THAT STEERS`, `SOMEWHERE {s} WHERE`): pieces of the English's own wrapping, which mean nothing alone. The card's four lines translate before they wrap, so these never get drawn in Chinese.
+- **The other `{s}` patterns** are filled, though most never fire: their parts come from copy.ts already translated. A few join with a half-width colon or dot, such as 图版二. 诏书. The audit's sheets will show them.
 
 ## Words the English lists miss
 

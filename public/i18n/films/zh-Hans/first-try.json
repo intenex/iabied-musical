@@ -191,7 +191,10 @@
   "{n} · SHEET": "{n} · 图纸",
   "{n} IN {n}": "{n} 比 {n}",
   "({n} BILLION BILLION)": "（一千八百亿亿）",
-  "( nothing to write here yet )": "（这里还没什么可写）"
+  "( nothing to write here yet )": "（这里还没什么可写）",
+  "MISSION: {s} ({n})": "任务：{s}（{n}）",
+  "CAUSE: {s}": "原因：{s}",
+  "{s} · sources: OpenAI, Hugging Face": "{s} · 来源：OpenAI、Hugging Face"
  },
  "keep": [
   "A",

@@ -147,7 +147,13 @@
   "THE WORLD DOESN’T END WHEN YOU DIE · No. {n}": "你死了，世界也不会终结 · 第{n}首",
   "No. {n} · {s}": "第{n}景 · {s}",
   "continued in No. {n} FIRST TRY": "下接第{n}首 一次成功",
-  "— THE TINIEST FACTORIES": "— 最小的工厂"
+  "— THE TINIEST FACTORIES": "— 最小的工厂",
+  "NO. {n} · {s}": "第{n}景 · {s}",
+  "{s} · END OF THE SERIES": "{s} · 本系列完",
+  "{s} END OF THE SERIES": "{s} 本系列完",
+  "Fig. {n}. {s}": "图{n} {s}",
+  "RNA IN →": "输入RNA →",
+  "↑ PROTEIN OUT": "↑ 输出蛋白质"
  },
  "keep": [
   "Ala avis.",

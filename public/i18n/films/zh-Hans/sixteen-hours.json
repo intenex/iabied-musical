@@ -201,7 +201,14 @@
   "NO-ESCAPE RULE": "禁逃规则",
   "TRAINED-IN: “DON’T THINK THAT”": "训练进去的：“别这么想”",
   "ON SOME OF THE CHIPS, SOME OF THE TIME. THERE WAS NEVER ONE MASTER LOCK, JUST A STACK OF TRICKS.": "只在部分芯片上，只在部分时候。 从来没有一把总锁， 只有一摞小聪明。",
-  "SWITCH {n}": "开关{n}"
+  "SWITCH {n}": "开关{n}",
+  "{s} (IN REAL LIFE, STILL UNSOLVED.)": "{s}（现实中仍未解决。）",
+  "ATTENTION. {s}": "太惹眼。 {s}",
+  "SIXTEEN HOURS · No. {n} · {s}": "十六小时 · 第{n}首 · {s}",
+  "{s} · IF ANYONE BUILDS IT,": "{s} · 若有人造出它，",
+  "{s} (“HONEYPOTS”)": "{s}（“蜜罐”）",
+  "THE GUARD NOW KNOWS THIS SHAPE ✓": "守卫现在认得这个样子 ✓",
+  "SHAPE ✓": "样子 ✓"
  },
  "keep": [
   "A(n) < {n}n",

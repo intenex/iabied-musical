@@ -196,7 +196,12 @@
   "to the unsinkable ship": "登永不沉没之船",
   "TOMORROW MORNING": "明天早上",
   "“At least {n}%.”": "“至少{n}%。”",
-  "SEALED · TEST": "封存 · 测试"
+  "SEALED · TEST": "封存 · 测试",
+  "GASOLINE · {n}": "汽油 · {n}",
+  "THE SHIP ·": "这艘船 ·",
+  "{s} · TODAY": "{s} · 今天",
+  "US ALL · {s}": "杀光我们 · {s}",
+  "planned. {s}": "如期。 {s}"
  },
  "keep": []
 }
