@@ -79,7 +79,7 @@ export const WARDROBE = {
   skinOld: L(0xd6a888, 0.58, 0.64, 'skin', { sheen: 0.28, coat: 0.02, cav: 0.42 }),
   skinWoman: L(0xecc6aa, 0.68, 0.58, 'skin', { sheen: 0.34, coat: 0.03, cav: 0.32 }),
   // (r2: the men's lips a lighter silver, 0.34 → 0.46: the period's dark lips without a dark ring round the mouth)
-  lips: L(0xa8484c, 0.44, 0.38, 'gloss', { coat: 0.3 }),
+  lips: L(0xa8484c, 0.5, 0.38, 'gloss', { coat: 0.3 }),
   lipsWoman: L(0xb0303a, 0.22, 0.3, 'gloss', { coat: 0.5 }),
   inner: L(0x3a0e0e, 0.04, 0.8, 'gloss'),
   teeth: L(0xf0ead8, 0.86, 0.3, 'gloss', { coat: 0.4 }),
@@ -555,7 +555,8 @@ function boater(mode: Mode, env?: THREE.Texture, stripe = false) {
   STRAW ??= strawTexture();
   const g = new THREE.Group();
   const straw = W('straw', mode, env, { map: STRAW, color: mode === 'film' ? 0xffffff : 0xffe8b0 });
-  if (mode === 'film') straw.color.setScalar(0.95);
+  // (sweep 8, gen 2) straw's a mid tone on the print: at 0.95 under the back light his hat burned out into glowing bands
+  if (mode === 'film') straw.color.setScalar(PEOPLE_SCULPT.gen === 2 ? 0.42 : 0.95);
   // (sweep 8, gen 2) a real boater's brim, about 5.5 cm all round (r1's 8 cm made a sombrero of it in his close-ups)
   const b = PEOPLE_SCULPT.gen === 2 ? 0.148 : 0.168;
   g.add(mesh(latheGeo([[0.0, 0.074], [0.084, 0.074], [0.09, 0.07], [0.093, 0.004], [b, 0.002], [b + 0.003, -0.004], [b - 0.003, -0.007], [0.092, -0.003], [0.087, 0.064], [0.0, 0.066]], HAT_DEPTH, 48), straw));

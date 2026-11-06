@@ -65,7 +65,7 @@ const REACH_SWAY = 0.05;
  */
 /** (sweep 8) the lamp by the lens in his close shots (b-parlour `lights.obie`, candela-ish): the key's shadow under his nose
  *  met his lip and read as a toothbrush moustache */
-const OBIE: Partial<Record<string, number>> = { knob: 2.4, mcu: 2.6, whisper: 2.0 };
+const OBIE: Partial<Record<string, number>> = { knob: 1.5, mcu: 1.5, whisper: 1.3 };
 /** (sweep 8) where he stands for the knob shot (a cut's cheat, from his CROONER mark): further along the room from the barometer
  *  and nearer the wall, so his arm reaches out to his side, seen whole. From the mark it ran straight at the wall, away
  *  from the lens, and the camera saw his upper arm end-on: a ball on his shoulder. `yaw`: he turns a little to the dial */
