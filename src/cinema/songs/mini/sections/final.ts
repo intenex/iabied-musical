@@ -12,7 +12,7 @@ import { typedKeys, type SuggestLayout } from '../../../heroes/mn-ui.ts';
 import { SHARED } from '../copy.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { cityShotF2, cityShotF5, cityUpdate, cityMarks, drawCityHud, f5Span, F5_LEAD } from './final-city.ts';
-import { CHIP_CPS, idleScreen, toolScreen, chipScreen } from './final-screens.ts';
+import { CHIP_CPS, chipLayout, idleScreen, toolScreen, chipScreen } from './final-screens.ts';
 import { phoneShot, phoneCamera } from './final-lens.ts';
 import { NightWindow } from './one-window.ts';
 
@@ -207,11 +207,12 @@ const section: CinemaSection = {
         const L = st.chip;
         // it hovers over the chip's right end (F4_THUMB: a share of the chip's width, pt below its middle), so the
         // words "AIs are just tools" stay readable up to the cut (it covered half of them)
-        const cx = L ? L.chip.x + L.chip.w * F4_THUMB.along : 195;
-        const cy = L ? L.chip.y + L.chip.h / 2 : 555;
+        const L0 = L ?? chipLayout();
+        const cx = L0.chip.x + L0.chip.w * F4_THUMB.along;
+        const cy = L0.chip.y + L0.chip.h / 2;
         // it types the label first (the keys it hits are the keys that light), then comes to the chip and hovers
-        const keys = L ? typedKeys(SHARED.chorusChip.label, st.T.every - 0.1, CHIP_CPS, L.keys) : [];
-        const thumb = keys.length ? phone.tapAt(t, keys, { x: cx, y: cy + F4_THUMB.below, lift: F4_THUMB.lift }, { back: 0.5 }) : { x: cx, y: cy + F4_THUMB.below, lift: F4_THUMB.lift };
+        const keys = typedKeys(SHARED.chorusChip.label, st.T.every - 0.1, CHIP_CPS, chipLayout().keys);
+        const thumb = phone.tapAt(t, keys, { x: cx, y: cy + F4_THUMB.below, lift: F4_THUMB.lift }, { back: 0.5 });
         phone.update(t, { pose: 'held', thumb });
         const C = F4[k];
         const u = easeInOutCubic(seg(t, b.f4, b.f5));
