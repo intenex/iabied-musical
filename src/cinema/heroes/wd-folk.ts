@@ -1,0 +1,1431 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { WD } from '../songs/world/palette.ts';
+import { PRINT_GLSL, PRINT_SHARED, disp, paperTexture, type PrintMaterial } from './wd-print.ts';
+import { BONES, DOOR, LANE, Lane, ROAD_MAIN, SONG, newPose, walkPose, type ArmHold, type BoneName, type Build, type Gait, type Pose } from './wd-gait.ts';
+
+/**
+ * The road folk (No. 12, sweep 8): the people walking out of the factory and the androids walking in. Every figure is
+ * modelled in 3D and printed as the rest of the view is: flat pigment on washi (`figureMaterial`: a colour block, a second
+ * darker block cut along the form, the paper's tooth and the baren's pass), a sumi key line (`hullMaterial`, thinner with
+ * distance as a cut line would be) and a flat printed shadow on the ground (`shadowMaterial`: a union of capsules, so a
+ * body's shadow is one shape, joined to the feet).
+ *
+ * To edit: a person is one entry in `PEOPLE` (build, inks, hair, what they carry, how they walk, when they leave the door);
+ * the android is `ANDROID_BUILD`, `ANDROID_GAIT`, `ANDROID_INK` and `buildAndroid`; the column's spacing and step are
+ * `COLUMN`. The walk itself is `wd-gait.ts`. `npx tsx src/cinema/songs/world/folk-check.mts` measures foot slide and spacing.
+ */
+
+// ───────────────────────────────────────────────────────────── the column and the print
+
+/** one world unit is about 1.55 m (a hall's wall is 5 m, its windows 1.4 m): a person is 0.94-1.13 tall, an android 1.2 */
+export const ANDROID_H = 1.2;
+/** the android column: `every` strides between walkers (a whole number of strides keeps every left foot on the same beat);
+ *  `first`: where along the causeway walkers come into being, off the frame's left in both aspects; `shift`: whole strides
+ *  the column is ahead by, to set who is at the door in the door shot (v1 DOOR_SHOT) */
+export const COLUMN = { every: 6, count: 19, stride: 0.84, first: 46, shift: 0 };
+
+/** the shadow's ink and strength; how far it falls per unit of height (`reach` x the sun's distance / its height, between `minK` and `maxK`:
+ *  it shortens as the sun climbs) and which way on the ground, `dir` (towards us and to the right: the sun is behind the factory, up to the left) */
+export const SHADOW = { ink: '#2A3350', amt: 0.46, reach: 0.25, maxK: 1.5, minK: 0.85, dir: [0.52, 0.85] as [number, number], edge: 0.012 };
+/** the line: its width in world units, and the design px it stays between */
+export const KEY_LINE = { world: 0.011, min: 0.7, max: 2.6 };
+/** the light the second block is cut for (world): up, from the sun's side, a little towards us */
+const BLOCK_LIGHT = new THREE.Vector3(-0.58, 0.68, 0.45).normalize();
+
+// ───────────────────────────────────────────────────────────── materials
+
+const FIG_VERT = /* glsl */ `
+uniform vec2 uSlip;
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying vec3 vN;
+varying vec4 vClip;
+varying float vWdAsp;
+void main(){
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vLocal = position;
+  vN = normalize(mat3(modelMatrix) * normal);
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  vec4 clip = projectionMatrix * viewMatrix * w;
+  float asp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vec2 k = vec2(1.0 / max(asp, 1.0), min(asp, 1.0)) / 540.0;
+  clip.xy += uSlip * k * clip.w;
+  vClip = clip;
+  gl_Position = clip;
+}`;
+
+const FIG_FRAG = /* glsl */ `
+uniform vec3 uInk, uShade, uHi, uPaperCol, uLight, uMark;
+uniform float uDensity, uPass, uWet, uAlpha, uGrainAmt, uSeed, uHeat, uShadeAt, uHiAt, uFace, uStripes;
+uniform vec4 uOver;
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying vec3 vN;
+varying vec4 vClip;
+${PRINT_GLSL}
+// a calm face in a few cut lines (head units: the head's height is 1): two eyes, brows, the nose's side, the mouth
+float faceMark(vec2 q){
+  q.x = abs(q.x);
+  vec2 e = (q - vec2(0.15, 0.53)) / vec2(0.036, 0.016);
+  float eye = length(e) - 1.0;
+  float eyeL = eye * 0.016;
+  float brow = max(abs(q.y - 0.615 - (q.x - 0.15) * -0.1) - 0.007, abs(q.x - 0.155) - 0.058);
+  float mouth = max(abs(q.y - 0.255) - 0.0055, q.x - 0.062);
+  return min(min(eyeL, brow), mouth);
+}
+void main(){
+  vec2 px = wdDesignPx(vClip);
+  vec3 paper = wdPaper(px);
+  vec3 sheet = uPaperCol * (1.0 + paper.x * 0.06 + paper.y * 0.015) - paper.z * 0.1;
+  // the second block: cut by hand along the form (a stable wobble on the body, not on the screen)
+  vec3 n = normalize(vN);
+  float nl = dot(n, uLight) + (wdNoise(vLocal.xy * 34.0 + uSeed) - 0.5) * 0.09;
+  float fw = max(fwidth(nl), 1e-3);
+  vec3 ink = mix(uShade, uInk, smoothstep(uShadeAt - fw, uShadeAt + fw, nl));
+  if(uHiAt < 1.5) ink = mix(ink, uHi, smoothstep(uHiAt - fw, uHiAt + fw, nl));
+  if(uStripes > 0.0){
+    float q = vLocal.y * uStripes + wdNoise(vLocal.xz * 6.0 + uSeed) * 0.2;
+    float d = abs(fract(q) - 0.5);
+    float sfw = fwidth(q);
+    float m = (1.0 - smoothstep(0.17 - sfw, 0.17 + sfw, d)) * (1.0 - smoothstep(0.25, 0.5, sfw));
+    ink = mix(ink, uMark, m * 0.6);
+  }
+  if(uFace > 0.0 && vLocal.z > 0.0){
+    float s = faceMark(vec2(vLocal.x, vLocal.y) / uFace);
+    float sw = max(fwidth(s), 1e-5);
+    // the marks fade into tone when a head is too small to hold them
+    float vis = 1.0 - smoothstep(0.05, 0.14, sw);
+    ink = mix(ink, uMark, (1.0 - smoothstep(-sw, sw, s)) * vis * 0.9);
+  }
+  float grain = wdGrain(vLocal.xy * 3.0 + uSeed * 13.0, 1.4, 0.2);
+  float dens = uDensity * wdTake(px, paper, grain, uGrainAmt);
+  dens *= wdBaren(px, uPass, uSeed);
+  dens *= 1.0 + uWet * (0.18 + 0.25 * (wdFbm(px * 0.02 + uSeed) - 0.5));
+  vec3 col = wdLay(sheet, ink, clamp(dens, 0.0, 1.06));
+  col *= 1.0 - 0.025 * clamp(-paper.x, 0.0, 1.0) * dens;
+  col = wdHeat(col, uHeat);
+  vec3 over = uOver.rgb * (1.0 + paper.x * 0.05);
+  if(dot(uOver.rgb, vec3(0.3333)) < 0.12) over = wdBlackOn(col, over, vClip);
+  col = mix(col, over, uOver.a);
+  gl_FragColor = vec4(wdToHDR(col), uAlpha);
+}`;
+
+export interface FigInk {
+  ink: string;
+  /** the second block (default: the ink, darker and cooler) */
+  shade?: string;
+  /** the shade's edge in light (-1..1); lower = less shade */
+  shadeAt?: number;
+  /** a third, pale block on what faces the light (enamel, a rubbed knee) */
+  hi?: string;
+  hiAt?: number;
+  grain?: number;
+  /** the head's height, to draw a face at this scale */
+  face?: number;
+  mark?: string;
+  /** cross lines per unit (a knit, a corduroy) */
+  stripes?: number;
+}
+
+function darker(hex: string) {
+  const v = disp(hex);
+  const r = v.x * 0.64;
+  const g = v.y * 0.66;
+  const b = v.z * 0.74;
+  const h = (x: number) => Math.round(Math.min(1, x) * 255).toString(16).padStart(2, '0');
+  return `#${h(r)}${h(g)}${h(b)}`;
+}
+
+let seedN = 400;
+function figureMaterial(o: FigInk): PrintMaterial {
+  const s = seedN++;
+  const m = new THREE.ShaderMaterial({
+    vertexShader: FIG_VERT,
+    fragmentShader: FIG_FRAG,
+    uniforms: {
+      uPaperTex: { value: paperTexture() },
+      uSheet: PRINT_SHARED.uSheet,
+      uStroke: PRINT_SHARED.uStroke,
+      uStrokeP: PRINT_SHARED.uStrokeP,
+      uInk: { value: disp(o.ink) },
+      uShade: { value: disp(o.shade ?? darker(o.ink)) },
+      uHi: { value: disp(o.hi ?? o.ink) },
+      uMark: { value: disp(o.mark ?? WD.sumi) },
+      uPaperCol: { value: disp(WD.washi) },
+      uLight: { value: BLOCK_LIGHT },
+      uShadeAt: { value: o.shadeAt ?? 0.02 },
+      uHiAt: { value: o.hi ? (o.hiAt ?? 0.62) : 2 },
+      uDensity: { value: 1 },
+      uPass: { value: 1 },
+      uWet: { value: 0 },
+      uAlpha: { value: 1 },
+      uGrainAmt: { value: o.grain ?? 0.28 },
+      uSlip: { value: new THREE.Vector2(0, 0) },
+      uSeed: { value: s * 0.618 },
+      uHeat: { value: 0 },
+      uOver: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uFace: { value: o.face ?? 0 },
+      uStripes: { value: o.stripes ?? 0 },
+    },
+    extensions: { derivatives: true } as never,
+  }) as PrintMaterial;
+  m.isPrint = true;
+  return m;
+}
+
+const HULL_VERT = /* glsl */ `
+uniform float uWorld, uMinPx, uMaxPx;
+varying vec4 vClip;
+varying float vWdAsp;
+void main(){
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec3 nv = normalize(normalMatrix * normal);
+  vec2 nc = (projectionMatrix * vec4(nv, 0.0)).xy;
+  float l = length(nc);
+  nc = l > 1e-5 ? nc / l : vec2(0.0);
+  float asp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vec2 k = vec2(1.0 / max(asp, 1.0), min(asp, 1.0)) / 540.0;
+  // the line's width in world units on the short side of the frame, kept between a hairline and a brush's full weight
+  float px = uWorld * max(projectionMatrix[0][0], projectionMatrix[1][1]) / max(clip.w, 1e-3) * 540.0;
+  px = clamp(px, uMinPx, uMaxPx);
+  clip.xy += nc * px * k * clip.w;
+  vClip = clip;
+  gl_Position = clip;
+}`;
+const HULL_FRAG = /* glsl */ `
+uniform vec3 uInk;
+uniform float uAlpha;
+uniform vec4 uOver;
+varying vec4 vClip;
+${PRINT_GLSL}
+void main(){
+  vec3 paper = wdPaper(wdDesignPx(vClip));
+  vec3 col = uInk * (1.0 + max(paper.x, 0.0) * 0.4);
+  col = mix(col, uOver.rgb, uOver.a);
+  gl_FragColor = vec4(wdToHDR(col), uAlpha);
+}`;
+function hullMaterial() {
+  const m = new THREE.ShaderMaterial({
+    vertexShader: HULL_VERT,
+    fragmentShader: HULL_FRAG,
+    uniforms: {
+      uPaperTex: { value: paperTexture() },
+      uSheet: PRINT_SHARED.uSheet,
+      uStroke: PRINT_SHARED.uStroke,
+      uStrokeP: PRINT_SHARED.uStrokeP,
+      uWorld: { value: KEY_LINE.world },
+      uMinPx: { value: KEY_LINE.min },
+      uMaxPx: { value: KEY_LINE.max },
+      uInk: { value: disp(WD.sumi) },
+      uAlpha: { value: 1 },
+      uOver: { value: new THREE.Vector4(0, 0, 0, 0) },
+    },
+    side: THREE.BackSide,
+  });
+  return m;
+}
+
+const SHADOW_CAPS = 12;
+const SHADOW_VERT = /* glsl */ `
+varying vec3 vWorld;
+varying vec4 vClip;
+varying float vWdAsp;
+void main(){
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  vClip = projectionMatrix * viewMatrix * w;
+  gl_Position = vClip;
+}`;
+const SHADOW_FRAG = /* glsl */ `
+uniform vec3 uInk;
+uniform float uAmt, uPass, uSeed, uEdge;
+uniform vec4 uCap[${SHADOW_CAPS}];
+uniform float uCapR[${SHADOW_CAPS}];
+varying vec3 vWorld;
+varying vec4 vClip;
+${PRINT_GLSL}
+void main(){
+  vec2 p = vWorld.xz;
+  float d = 1e6;
+  for(int i = 0; i < ${SHADOW_CAPS}; i++){
+    vec2 a = uCap[i].xy, b = uCap[i].zw;
+    vec2 ab = b - a;
+    float h = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+    d = min(d, length(p - a - ab * h) - uCapR[i]);
+  }
+  // a hand-cut edge
+  d += (wdNoise(p * 16.0 + uSeed) - 0.5) * uEdge;
+  float fw = max(fwidth(d), 1e-4);
+  float a = 1.0 - smoothstep(-fw, fw, d);
+  if(a < 0.003) discard;
+  vec2 px = wdDesignPx(vClip);
+  vec3 paper = wdPaper(px);
+  float take = wdTake(px, paper, 0.0, 0.0);
+  gl_FragColor = vec4(wdToHDR(uInk), a * uAmt * clamp(take, 0.0, 1.1) * wdBaren(px, uPass, uSeed));
+}`;
+function shadowMaterial(seed: number) {
+  const caps = Array.from({ length: SHADOW_CAPS }, () => new THREE.Vector4(0, 0, 0, 0));
+  const m = new THREE.ShaderMaterial({
+    vertexShader: SHADOW_VERT,
+    fragmentShader: SHADOW_FRAG,
+    uniforms: {
+      uPaperTex: { value: paperTexture() },
+      uSheet: PRINT_SHARED.uSheet,
+      uStroke: PRINT_SHARED.uStroke,
+      uStrokeP: PRINT_SHARED.uStrokeP,
+      uInk: { value: disp(SHADOW.ink) },
+      uAmt: { value: SHADOW.amt },
+      uPass: { value: 1 },
+      uWet: { value: 0 },
+      uSeed: { value: seed * 0.37 },
+      uEdge: { value: SHADOW.edge },
+      uCap: { value: caps },
+      uCapR: { value: new Float32Array(SHADOW_CAPS) },
+    },
+    transparent: true,
+    depthWrite: false,
+    extensions: { derivatives: true } as never,
+  });
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -3;
+  m.polygonOffsetUnits = -12;
+  return m;
+}
+
+// ───────────────────────────────────────────────────────────── modelling
+
+interface Ring {
+  y: number;
+  rx: number;
+  rz: number;
+  cx?: number;
+  cz?: number;
+  /** a superellipse's exponent: 2 is an ellipse, higher is boxier */
+  p?: number;
+}
+
+/** a smooth solid through rings along y */
+function loft(ringsIn: Ring[], o: { n?: number; capA?: boolean; capB?: boolean } = {}) {
+  const rings = [...ringsIn].sort((a, b) => a.y - b.y);
+  const n = o.n ?? 12;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  rings.forEach((r) => {
+    const p = r.p ?? 2;
+    for (let j = 0; j < n; j++) {
+      const a = (j / n) * Math.PI * 2;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const x = Math.sign(c) * Math.pow(Math.abs(c), 2 / p);
+      const z = Math.sign(s) * Math.pow(Math.abs(s), 2 / p);
+      pos.push((r.cx ?? 0) + x * r.rx, r.y, (r.cz ?? 0) + z * r.rz);
+    }
+  });
+  for (let i = 0; i < rings.length - 1; i++) {
+    for (let j = 0; j < n; j++) {
+      const a = i * n + j;
+      const b = i * n + ((j + 1) % n);
+      const c = (i + 1) * n + j;
+      const d = (i + 1) * n + ((j + 1) % n);
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  if (o.capA !== false) {
+    const r = rings[0];
+    const v = pos.length / 3;
+    pos.push(r.cx ?? 0, r.y, r.cz ?? 0);
+    for (let j = 0; j < n; j++) idx.push(v, j, (j + 1) % n);
+  }
+  if (o.capB !== false) {
+    const r = rings[rings.length - 1];
+    const v = pos.length / 3;
+    pos.push(r.cx ?? 0, r.y, r.cz ?? 0);
+    const b = (rings.length - 1) * n;
+    for (let j = 0; j < n; j++) idx.push(v, b + (j + 1) % n, b + j);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** the same, with the rings along z (a foot, a cap's peak): r.y is the ring's z, rz its half height, cz its height */
+function loftZ(rings: { z: number; rx: number; ry: number; cy?: number; cx?: number; p?: number }[], o: { n?: number } = {}) {
+  const g = loft(rings.map((r) => ({ y: r.z, rx: r.rx, rz: r.ry, cx: r.cx, cz: -(r.cy ?? 0), p: r.p })), o);
+  g.rotateX(Math.PI / 2);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** an ellipsoid */
+function blob(rx: number, ry: number, rz: number, c: [number, number, number] = [0, 0, 0], rot?: [number, number, number]) {
+  const g = new THREE.SphereGeometry(1, 12, 9);
+  g.scale(rx, ry, rz);
+  if (rot) g.rotateZ(rot[2]).rotateY(rot[1]).rotateX(rot[0]);
+  g.translate(c[0], c[1], c[2]);
+  return mergeReady(g);
+}
+function mergeReady(g: THREE.BufferGeometry) {
+  // every geometry in a merge has position, normal and an index
+  g.deleteAttribute('uv');
+  if (!g.getAttribute('normal')) g.computeVertexNormals();
+  return g;
+}
+
+/** a box with its edges softened by a few rings (a tin, a bag) */
+function softBox(w: number, h: number, d: number, c: [number, number, number] = [0, 0, 0]) {
+  const g = loft([
+    { y: -h / 2, rx: w * 0.46, rz: d * 0.46, p: 5 },
+    { y: -h * 0.44, rx: w / 2, rz: d / 2, p: 5 },
+    { y: h * 0.44, rx: w / 2, rz: d / 2, p: 5 },
+    { y: h / 2, rx: w * 0.46, rz: d * 0.46, p: 5 },
+  ], { n: 16 });
+  g.translate(c[0], c[1], c[2]);
+  return g;
+}
+
+/** a tube through points (a strap, a handle) with a round section */
+function tube(pts: [number, number, number][], r: number) {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+  const g = new THREE.TubeGeometry(curve, Math.max(6, pts.length * 4), r, 6, false);
+  return mergeReady(g);
+}
+
+/** the head's section at height f of its height (the shared profile: the hair and hats follow it) */
+function headSec(f: number) {
+  const T: [number, number, number, number][] = [
+    [-0.1, 0.13, 0.15, 0.0], [0.0, 0.17, 0.19, 0.07], [0.12, 0.25, 0.28, 0.05], [0.27, 0.31, 0.35, 0.03], [0.45, 0.35, 0.405, 0.0], [0.65, 0.365, 0.42, -0.02],
+    [0.82, 0.325, 0.38, -0.03], [0.94, 0.21, 0.255, -0.03], [1.0, 0.03, 0.04, -0.03],
+  ];
+  const q = Math.min(1, Math.max(-0.1, f));
+  for (let i = 1; i < T.length; i++) {
+    if (q <= T[i][0]) {
+      const a = T[i - 1];
+      const b = T[i];
+      const u = (q - a[0]) / (b[0] - a[0]);
+      return { rx: a[1] + (b[1] - a[1]) * u, rz: a[2] + (b[2] - a[2]) * u, cz: a[3] + (b[3] - a[3]) * u };
+    }
+  }
+  return { rx: T[8][1], rz: T[8][2], cz: T[8][3] };
+}
+
+function headSkull(hh: number) {
+  const fs = [0, 0.05, 0.12, 0.2, 0.3, 0.42, 0.55, 0.68, 0.8, 0.9, 0.96, 1];
+  return loft(fs.map((f) => {
+    const s = headSec(f);
+    return { y: f * hh, rx: s.rx * hh, rz: s.rz * hh, cz: s.cz * hh };
+  }), { n: 16 });
+}
+
+/** a shell over the skull from a hairline up: hairline heights (share of the head) at the front and back of the head */
+function hairCap(hh: number, o: { front: number; back: number; grow: number; lump?: number; seed?: number; length?: number }) {
+  const Y = 9;
+  const N = 18;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const seed = o.seed ?? 3;
+  for (let i = 0; i <= Y; i++) {
+    const v = i / Y;
+    for (let j = 0; j < N; j++) {
+      const a = (j / N) * Math.PI * 2;
+      // a = 0 at the front of the head; c rises to 1 at the back
+      const c = (1 - Math.cos(a)) / 2;
+      const hl = o.front + (o.back - o.front) * Math.pow(c, 0.7);
+      const f = hl + (1.03 - hl) * (1 - Math.pow(1 - v, 1.7));
+      const s = headSec(f);
+      const k = 1 + o.grow * (0.3 + 0.7 * Math.sin(v * Math.PI * 0.85 + 0.2));
+      const bump = o.lump ? 1 + o.lump * Math.sin(a * 7 + seed + v * 9) * Math.sin(v * 14 + a * 3) : 1;
+      const rx = s.rx * k * bump;
+      const rz = s.rz * k * bump;
+      pos.push(Math.sin(a) * rx * hh, f * hh + (o.lump ? o.lump * 0.06 * hh : 0), (s.cz + Math.cos(a) * rz) * hh);
+    }
+  }
+  for (let i = 0; i < Y; i++) {
+    for (let j = 0; j < N; j++) {
+      const a = i * N + j;
+      const b = i * N + ((j + 1) % N);
+      const c = (i + 1) * N + j;
+      const d = (i + 1) * N + ((j + 1) % N);
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** a hand, the wrist at the origin, the fingers along -y, the palm to +z: a thumb and four fingers with a relaxed curl */
+function handGeo(H: number, thumb: number, k = 1, slim = 1) {
+  const u = H * 0.01 * k;
+  const parts: THREE.BufferGeometry[] = [];
+  parts.push(loft([
+    { y: 0.5 * u, rx: 1.75 * u * slim, rz: 1.25 * u },
+    { y: -1.5 * u, rx: 2.5 * u * slim, rz: 1.25 * u, cz: 0.2 * u },
+    { y: -4.2 * u, rx: 2.85 * u * slim, rz: 1.15 * u, cz: 0.4 * u },
+    { y: -5.4 * u, rx: 2.6 * u * slim, rz: 0.9 * u, cz: 0.5 * u },
+  ], { n: 10 }));
+  // four fingers, each curling a little more than the last towards the palm
+  [-1.95, -0.68, 0.62, 1.85].forEach((x, i) => {
+    const L = [3.5, 4.1, 3.9, 3.1][i] * u;
+    const curl = 0.5 + i * 0.05;
+    const rr = 0.55 * u * slim;
+    const rings: Ring[] = [];
+    for (let j = 0; j <= 5; j++) {
+      const f = j / 5;
+      const ang = curl * f * 1.5;
+      rings.push({ y: -5.0 * u - L * (Math.sin(ang + 1e-3) / (ang + 1e-3)) * f, rx: rr * (1 - f * 0.25), rz: rr * (1 - f * 0.2), cx: x * u * slim * (1 - 0.06 * f), cz: 0.5 * u + L * f * f * curl * 0.9 });
+    }
+    parts.push(loft(rings, { n: 7 }));
+  });
+  // the thumb: from the heel of the hand, across towards the palm
+  const th = thumb;
+  parts.push(tube([[th * 1.8 * u * slim, -1.2 * u, 0.6 * u], [th * 3.0 * u * slim, -2.9 * u, 1.3 * u], [th * 2.9 * u * slim, -4.6 * u, 2.1 * u], [th * 2.3 * u * slim, -5.6 * u, 2.5 * u]], 0.62 * u * slim));
+  return parts;
+}
+
+/** a shoe: the foot's part, the ankle at the origin, the sole at -ankle; and the toes' part from the ball */
+function shoeGeo(b: Build, H: number, o: { wide?: number; tall?: number; pointed?: number } = {}) {
+  const w = (o.wide ?? 1) * H;
+  const a = b.ankle;
+  const top = (o.tall ?? 1) * 0.022 * H;
+  const foot = loftZ([
+    { z: -b.heel - 0.004 * H, rx: 0.018 * w, ry: 0.014 * H, cy: -a + 0.015 * H },
+    { z: -b.heel + 0.004 * H, rx: 0.026 * w, ry: 0.024 * H, cy: -a + 0.024 * H },
+    { z: 0, rx: 0.029 * w, ry: a * 0.55 + top * 0.3, cy: -a + a * 0.55 + top * 0.3 },
+    { z: b.ball * 0.5, rx: 0.033 * w, ry: 0.024 * H, cy: -a + 0.024 * H },
+    { z: b.ball, rx: 0.036 * w, ry: 0.016 * H, cy: -a + 0.017 * H },
+  ], { n: 12 });
+  const toe = loftZ([
+    { z: -0.004 * H, rx: 0.036 * w, ry: 0.016 * H, cy: 0.017 * H },
+    { z: b.toe * 0.5, rx: 0.035 * w, ry: 0.0135 * H, cy: 0.0145 * H },
+    { z: b.toe * 0.92, rx: 0.026 * w * (o.pointed ? 0.7 : 1), ry: 0.0095 * H, cy: 0.0105 * H },
+    { z: b.toe * 1.0, rx: 0.012 * w * (o.pointed ? 0.5 : 1), ry: 0.004 * H, cy: 0.006 * H },
+  ], { n: 12 });
+  return { foot, toe };
+}
+
+// ───────────────────────────────────────────────────────────── builds and gaits
+
+function makeBuild(H: number, o: { legs?: number; shoulders?: number; hips?: number; neck?: number } = {}): Build {
+  const legs = o.legs ?? 1;
+  return {
+    ankle: 0.048 * H,
+    heel: 0.045 * H,
+    ball: 0.085 * H,
+    toe: 0.052 * H,
+    thigh: 0.243 * H * legs,
+    shin: 0.232 * H * legs,
+    hipW: 0.052 * H * (o.hips ?? 1),
+    hipDrop: 0.03 * H,
+    spine: 0.135 * H,
+    chest: 0.165 * H,
+    shoulderW: 0.118 * H * (o.shoulders ?? 1),
+    shoulderDrop: 0.028 * H,
+    upperArm: 0.172 * H,
+    foreArm: 0.148 * H,
+    neck: 0.036 * H * (o.neck ?? 1),
+    footX: 0.047 * H * (o.hips ?? 1),
+  };
+}
+
+/** a base walk: the angles of an unremarkable person; a person's `gait` overrides what makes them themselves */
+function baseGait(H: number, over: Partial<Gait> = {}): Gait {
+  return {
+    stride: 0.76 * H,
+    duty: 0.62,
+    bob: 0.012 * H,
+    sway: 0.016 * H,
+    pelvisYaw: 0.09,
+    pelvisRoll: 0.055,
+    chestYaw: 0.12,
+    chestRoll: 0.03,
+    lean: 0.035,
+    stoop: 0.02,
+    headPitch: -0.03,
+    headYaw: 0.18,
+    heelStrike: 0.33,
+    toeOff: 0.62,
+    clearance: 0.024 * H,
+    armSwing: 0.32,
+    armFwd: 0.04,
+    elbow: 0.26,
+    elbowSwing: 0.26,
+    armLag: 0.05,
+    armOut: 0.07,
+    ...over,
+  };
+}
+
+/** a person's walk: their entry's `gait`, with the lengths given as shares of their height */
+export function personGait(P: Person): Gait {
+  const had = GAITS.get(P);
+  if (had) return had;
+  const g = P.gait;
+  const H = P.H;
+  const out = baseGait(H, {
+    ...g,
+    ...(g.stride !== undefined ? { stride: g.stride * H } : {}),
+    ...(g.bob !== undefined ? { bob: g.bob * H } : {}),
+    ...(g.sway !== undefined ? { sway: g.sway * H } : {}),
+    ...(g.clearance !== undefined ? { clearance: g.clearance * H } : {}),
+  });
+  GAITS.set(P, out);
+  return out;
+}
+const GAITS = new WeakMap<Person, Gait>();
+
+// ───────────────────────────────────────────────────────────── the people
+
+/** what a hand might be doing */
+const HOLD = {
+  /** carrying something by its handle: the arm nearly straight, hardly swinging */
+  carry: { fwd: 0.02, out: 0.1, elbow: 0.08, keep: 0.28 } as ArmHold,
+  /** a hand on a bag's strap at the shoulder */
+  strap: { fwd: 0.18, out: 0.14, elbow: 2.25, keep: 0.05 } as ArmHold,
+  /** a hand in a jacket pocket */
+  pocket: { fwd: -0.16, out: 0.2, elbow: 0.62, keep: 0.1 } as ArmHold,
+  /** a cup held up in front */
+  cup: { fwd: 0.22, out: 0.1, elbow: 1.55, keep: 0.06 } as ArmHold,
+};
+
+type Hair =
+  | { kind: 'crop' | 'long' | 'bun' | 'pony' | 'afro' | 'fringe' | 'waves'; ink: string; shade?: string }
+  | { kind: 'cap' | 'hardhat' | 'beanie'; ink: string; hair?: string };
+type Lower = { kind: 'trousers' | 'skirt' | 'coverall'; ink: string; stripes?: number; cuff?: string };
+type Upper = { kind: 'jacket' | 'shirt' | 'sweater' | 'hoodie' | 'vest' | 'coverall' | 'bib'; ink: string; under?: string; trim?: string; collar?: string; band?: string; stripes?: number };
+type Gear = 'tin' | 'satchel' | 'pack' | 'cup' | 'thermos';
+
+export interface Person {
+  /** for the edit map only (never drawn) */
+  who: string;
+  H: number;
+  /** body widths */
+  bulk: number;
+  hips?: number;
+  shoulders?: number;
+  /** legs' length against the torso */
+  legs?: number;
+  skin: string;
+  upper: Upper;
+  lower: Lower;
+  shoes: string;
+  hair: Hair;
+  gear?: Gear[];
+  /** what makes this walk their own, on `baseGait`: stride, bob, sway and clearance as shares of their height */
+  gait: Partial<Gait>;
+  /** how far to their right of the road's centre line they walk (no two people walk one exact line) */
+  lane: number;
+  /** the second they step out of the door (song time) */
+  out: number;
+  /** ground speed, world units a second */
+  speed: number;
+}
+
+/**
+ * Ordinary working people, of many kinds, and the last shift: two old hands are already on the road, then a group comes out
+ * of the door together as the androids go in, and walks away down the causeway; nobody comes after them. The song's
+ * "fewer humans" is simply this list running out: the last leaves the frame before ch2. `view.humans` > 0 only gates them.
+ * Keep the faster ones out first (or far enough ahead): they share a lane, and `folk-check.mts` reports the closest pass.
+ */
+export const PEOPLE: Person[] = [
+  {
+    who: 'a tall lean man in a Prussian work jacket, lunch tin in his right hand, long unhurried strides',
+    H: 1.13, bulk: 0.88, shoulders: 1.0, legs: 1.04, skin: '#6E4A33',
+    upper: { kind: 'jacket', ink: '#2E4F73', trim: '#223A57', under: '#C9C2B0' }, lower: { kind: 'trousers', ink: '#47454A', cuff: '#37353A' }, shoes: '#3A2A20',
+    hair: { kind: 'crop', ink: '#17130F' }, gear: ['tin'],
+    gait: { stride: 0.82, duty: 0.61, armR: HOLD.carry, lean: 0.03, armSwing: 0.3 }, lane: 0.28, out: 39, speed: 0.74,
+  },
+  {
+    who: 'a young woman in a vermilion anorak and dark jeans, afro, small backpack, a brisk bouncing walk',
+    H: 1.04, bulk: 0.86, hips: 1.08, shoulders: 0.92, skin: '#8C5B3D',
+    upper: { kind: 'jacket', ink: '#C5492F', trim: '#9E3620', under: '#E7DFC9' }, lower: { kind: 'trousers', ink: '#2E3A52', cuff: '#D8D2C2' }, shoes: '#E9E2D0',
+    hair: { kind: 'afro', ink: '#1E1610' }, gear: ['pack'],
+    gait: { stride: 0.8, duty: 0.6, bob: 0.018, armSwing: 0.42, elbow: 0.42, lean: 0.05, sway: 0.019 }, lane: 0.42, out: 33.5, speed: 0.84,
+  },
+  {
+    who: 'a stout woman in a blue bib-and-brace over an ochre shirt, her hair in a bun, a satchel strap in her left hand, short quick steps',
+    H: 0.94, bulk: 1.26, hips: 1.22, shoulders: 0.98, skin: '#C6946A',
+    upper: { kind: 'bib', ink: '#3A5A80', under: '#CFA24B', trim: '#2C4663' }, lower: { kind: 'coverall', ink: '#3A5A80', cuff: '#2C4663' }, shoes: '#4A3424',
+    hair: { kind: 'bun', ink: '#2B1E16' }, gear: ['satchel'],
+    gait: { stride: 0.7, duty: 0.63, sway: 0.03, pelvisRoll: 0.07, armL: HOLD.strap, armSwing: 0.28, bob: 0.011 }, lane: 0.3, out: 43, speed: 0.72,
+  },
+  {
+    who: 'an older man in a moss cardigan and corduroys, flat cap, a little stooped, a short stride favouring his right leg',
+    H: 1.0, bulk: 1.0, shoulders: 0.94, skin: '#E6C4A1',
+    upper: { kind: 'sweater', ink: '#5D6B46', trim: '#49563A', under: '#D9D0BC' }, lower: { kind: 'trousers', ink: '#7A5F42', stripes: 90, cuff: '#6A5138' }, shoes: '#2F2620',
+    hair: { kind: 'cap', ink: '#6A6058', hair: '#BDB8AE' },
+    gait: { stride: 0.62, duty: 0.65, dutyR: -0.035, stoop: 0.17, lean: 0.06, headPitch: 0.02, armSwing: 0.2, elbow: 0.34, elbowSwing: 0.16, bob: 0.009, sway: 0.021 }, lane: 0.36, out: -70, speed: 0.5,
+  },
+  {
+    who: 'a big man in a hard hat and an orange high-visibility vest over a grey shirt, a slow rolling walk with his arms held out a little',
+    H: 1.11, bulk: 1.38, shoulders: 1.2, hips: 1.14, skin: '#D3A87F',
+    upper: { kind: 'vest', ink: '#DD7A2A', under: '#8E918F', band: '#F2E9CF', trim: '#B8611E' }, lower: { kind: 'trousers', ink: '#3F4A44', cuff: '#333C37' }, shoes: '#2C2520',
+    hair: { kind: 'hardhat', ink: '#E2C457', hair: '#35291F' },
+    gait: { stride: 0.74, duty: 0.63, armOut: 0.16, armSwing: 0.24, sway: 0.03, pelvisRoll: 0.04, chestYaw: 0.08, pelvisYaw: 0.07 }, lane: 0.46, out: 45, speed: 0.72,
+  },
+  {
+    who: 'an older woman with short silver hair in a plum cardigan and a knee-length skirt, a cup in her right hand, small careful steps',
+    H: 0.96, bulk: 1.02, hips: 1.1, shoulders: 0.9, skin: '#AF7A55',
+    upper: { kind: 'sweater', ink: '#6B4A62', trim: '#53384C', under: '#E3DBC8' }, lower: { kind: 'skirt', ink: '#4A5158' }, shoes: '#2B2622',
+    hair: { kind: 'waves', ink: '#D5D2CB', shade: '#A7A6A6' }, gear: ['cup'],
+    gait: { stride: 0.6, duty: 0.65, armR: HOLD.cup, armSwing: 0.2, bob: 0.008, stoop: 0.07, headPitch: 0.01 }, lane: 0.32, out: -42, speed: 0.5,
+  },
+  {
+    who: 'a man in a teal hoodie and jeans, a short beard of a shadow, both hands in his pockets, an easy loose walk',
+    H: 1.06, bulk: 0.96, skin: '#F0CFAE',
+    upper: { kind: 'hoodie', ink: '#2F6A6B', trim: '#235253', under: '#2F6A6B' }, lower: { kind: 'trousers', ink: '#34425E', cuff: '#2A354C' }, shoes: '#B7B0A0',
+    hair: { kind: 'crop', ink: '#6A4427' },
+    gait: { stride: 0.76, duty: 0.61, armL: HOLD.pocket, armR: HOLD.pocket, chestYaw: 0.16, sway: 0.021, lean: 0.02 }, lane: 0.42, out: 42, speed: 0.74,
+  },
+  {
+    who: 'a woman with a dark ponytail in grey coveralls, sleeves rolled, a steady working stride',
+    H: 1.07, bulk: 0.92, hips: 1.06, skin: '#A6714C',
+    upper: { kind: 'coverall', ink: '#7C8388', trim: '#5F666B', under: '#A6714C' }, lower: { kind: 'coverall', ink: '#7C8388', cuff: '#5F666B' }, shoes: '#3B2E26',
+    hair: { kind: 'pony', ink: '#1C1512' },
+    gait: { stride: 0.78, duty: 0.62, armSwing: 0.36, elbow: 0.3 }, lane: 0.26, out: 36, speed: 0.78,
+  },
+];
+
+// ───────────────────────────────────────────────────────────── the figure: a body as parts on bones
+
+interface Part {
+  bone: BoneName;
+  ink: string;
+  geo: THREE.BufferGeometry;
+}
+
+class Kit {
+  parts: Part[] = [];
+  add(bone: BoneName, ink: string, ...geos: THREE.BufferGeometry[]) {
+    for (const g of geos) this.parts.push({ bone, ink, geo: g });
+  }
+}
+
+function limb(rings: [number, number, number][], o: { z?: number; n?: number } = {}) {
+  // rings: [y, rx, rz]
+  return loft(rings.map(([y, rx, rz]) => ({ y, rx, rz, cz: o.z ?? 0 })), { n: o.n ?? 10 });
+}
+
+/** a person from their entry in PEOPLE */
+function dressPerson(p: Person, inks: Map<string, FigInk>) {
+  const H = p.H;
+  const k = new Kit();
+  const b = makeBuild(H, { legs: p.legs, shoulders: p.shoulders, hips: p.hips });
+  const fat = p.bulk;
+  const hh = 0.128 * H;
+  const face: FigInk = { ink: p.skin, face: hh, mark: '#2A1C14', shadeAt: -0.08 };
+  inks.set(p.skin, face);
+  const shoeB = shoeGeo(b, H, { wide: Math.sqrt(fat) });
+
+  // the head
+  k.add('head', p.skin, headSkull(hh));
+  k.add('head', p.skin, limb([[-b.neck - 0.03 * H, 0.03 * H * Math.sqrt(fat), 0.03 * H * Math.sqrt(fat)], [hh * 0.2, 0.024 * H * Math.sqrt(fat), 0.026 * H * Math.sqrt(fat)]], { z: 0.002 * H }));
+  // ears, a nose
+  for (const s of [-1, 1]) k.add('head', p.skin, mergeReady(blob(0.008 * H, 0.016 * H, 0.012 * H, [s * hh * 0.365, hh * 0.47, -0.002 * H])));
+  k.add('head', p.skin, mergeReady(blob(0.0075 * H, 0.0125 * H, 0.0125 * H, [0, hh * 0.39, hh * 0.42])));
+
+  // the hair and hats
+  const hr = p.hair;
+  if (hr.kind === 'crop') k.add('head', hr.ink, hairCap(hh, { front: 0.74, back: 0.2, grow: 0.045 }));
+  else if (hr.kind === 'fringe') k.add('head', hr.ink, hairCap(hh, { front: 0.68, back: 0.1, grow: 0.08 }));
+  else if (hr.kind === 'waves') k.add('head', hr.ink, hairCap(hh, { front: 0.72, back: 0.06, grow: 0.11, lump: 0.05, seed: 2 }));
+  else if (hr.kind === 'long') k.add('head', hr.ink, hairCap(hh, { front: 0.74, back: -0.1, grow: 0.08 }));
+  else if (hr.kind === 'afro') k.add('head', hr.ink, hairCap(hh, { front: 0.62, back: 0.12, grow: 0.42, lump: 0.05, seed: 5 }));
+  else if (hr.kind === 'bun') {
+    k.add('head', hr.ink, hairCap(hh, { front: 0.72, back: 0.3, grow: 0.06 }));
+    k.add('head', hr.ink, mergeReady(blob(hh * 0.2, hh * 0.19, hh * 0.19, [0, hh * 0.88, -hh * 0.36])));
+  } else if (hr.kind === 'pony') {
+    k.add('head', hr.ink, hairCap(hh, { front: 0.74, back: 0.3, grow: 0.06 }));
+    k.add('head', '#6E2A22', mergeReady(blob(hh * 0.07, hh * 0.07, hh * 0.05, [0, hh * 0.68, -hh * 0.44])));
+    // the tail hangs from its tie and lags the walk (bone `tail`)
+    k.add('tail', hr.ink, loft([
+      { y: hh * 0.7, rx: hh * 0.07, rz: hh * 0.08, cz: -hh * 0.47 },
+      { y: hh * 0.45, rx: hh * 0.11, rz: hh * 0.1, cz: -hh * 0.54 },
+      { y: hh * 0.1, rx: hh * 0.095, rz: hh * 0.085, cz: -hh * 0.56 },
+      { y: -hh * 0.3, rx: hh * 0.05, rz: hh * 0.05, cz: -hh * 0.55 },
+      { y: -hh * 0.45, rx: hh * 0.012, rz: hh * 0.012, cz: -hh * 0.54 },
+    ], { n: 8 }));
+  } else if (hr.kind === 'cap') {
+    if (hr.hair) k.add('head', hr.hair, hairCap(hh, { front: 0.72, back: 0.22, grow: 0.04 }));
+    // a flat cap: a soft, wide crown and a short peak
+    k.add('head', hr.ink, loft([
+      { y: hh * 0.71, rx: hh * 0.385, rz: hh * 0.44, cz: -hh * 0.02 },
+      { y: hh * 0.82, rx: hh * 0.44, rz: hh * 0.52, cz: hh * 0.03 },
+      { y: hh * 0.92, rx: hh * 0.42, rz: hh * 0.5, cz: hh * 0.05 },
+      { y: hh * 1.0, rx: hh * 0.26, rz: hh * 0.33, cz: hh * 0.05 },
+      { y: hh * 1.03, rx: hh * 0.05, rz: hh * 0.06, cz: hh * 0.05 },
+    ], { n: 16 }));
+    k.add('head', hr.ink, loftZ([
+      { z: hh * 0.2, rx: hh * 0.3, ry: hh * 0.024, cy: hh * 0.74 },
+      { z: hh * 0.42, rx: hh * 0.31, ry: hh * 0.024, cy: hh * 0.7 },
+      { z: hh * 0.6, rx: hh * 0.23, ry: hh * 0.018, cy: hh * 0.67 },
+      { z: hh * 0.66, rx: hh * 0.1, ry: hh * 0.008, cy: hh * 0.665 },
+    ], { n: 12 }));
+  } else if (hr.kind === 'hardhat') {
+    if (hr.hair) k.add('head', hr.hair, hairCap(hh, { front: 0.66, back: 0.2, grow: 0.03 }));
+    // a hard hat: a dome with a ridge, and a brim all round, longer at the front
+    k.add('head', hr.ink, loft([
+      { y: hh * 0.72, rx: hh * 0.42, rz: hh * 0.48, cz: -hh * 0.02 },
+      { y: hh * 0.86, rx: hh * 0.39, rz: hh * 0.45, cz: -hh * 0.02 },
+      { y: hh * 1.0, rx: hh * 0.28, rz: hh * 0.33, cz: -hh * 0.02 },
+      { y: hh * 1.08, rx: hh * 0.13, rz: hh * 0.16, cz: -hh * 0.02 },
+      { y: hh * 1.11, rx: hh * 0.03, rz: hh * 0.03, cz: -hh * 0.02 },
+    ], { n: 16 }));
+    k.add('head', hr.ink, loft([
+      { y: hh * 0.69, rx: hh * 0.5, rz: hh * 0.62, cz: hh * 0.06 },
+      { y: hh * 0.725, rx: hh * 0.5, rz: hh * 0.62, cz: hh * 0.06 },
+    ], { n: 16 }));
+    k.add('head', hr.ink, limb([[hh * 0.74, hh * 0.05, hh * 0.46], [hh * 1.09, hh * 0.05, hh * 0.15]], { z: -hh * 0.02 }));
+  } else if (hr.kind === 'beanie') {
+    k.add('head', hr.ink, hairCap(hh, { front: 0.68, back: 0.25, grow: 0.11 }));
+  }
+
+  // the torso
+  const up = p.upper;
+  const lw = p.lower;
+  const W = 0.086 * H * fat * (p.hips ?? 1);
+  const pelvisInk = lw.kind === 'skirt' ? up.under ?? lw.ink : lw.ink;
+  k.add('pelvis', pelvisInk, loft([
+    { y: -0.06 * H, rx: W * 0.86, rz: 0.054 * H * Math.sqrt(fat) },
+    { y: -0.025 * H, rx: W, rz: 0.066 * H * Math.sqrt(fat) },
+    { y: 0.03 * H, rx: W * 0.94, rz: 0.06 * H * Math.sqrt(fat) },
+    { y: 0.08 * H, rx: W * 0.84, rz: 0.054 * H * Math.sqrt(fat) },
+  ], { n: 12 }));
+
+  const CW = 0.092 * H * Math.pow(fat, 0.8) * (p.shoulders ?? 1);
+  const CD = 0.061 * H * Math.pow(fat, 0.85);
+  const SH = b.shoulderW * 0.98;
+  const waist = 0.8 * Math.max(W, CW);
+  const coatInk = up.kind === 'bib' || up.kind === 'vest' ? up.under ?? up.ink : up.ink;
+  // the chest (from below the waist, as a jacket's body hangs, up to the neck)
+  const hemY = up.kind === 'jacket' || up.kind === 'hoodie' || up.kind === 'sweater' ? -b.spine + 0.04 * H : -0.05 * H;
+  const PD = 0.06 * H * Math.sqrt(fat);
+  k.add('chest', coatInk, loft([
+    { y: hemY, rx: Math.max(W, CW * 0.86) * 1.08, rz: Math.max(CD, PD) * 1.12, cz: 0 },
+    { y: hemY + 0.03 * H, rx: Math.max(W, CW * 0.86) * 1.05, rz: Math.max(CD, PD) * 1.08 },
+    { y: -0.04 * H, rx: waist, rz: CD * 0.96 },
+    { y: 0.03 * H, rx: CW * 0.94, rz: CD * 1.0, cz: 0.002 * H },
+    { y: 0.1 * H, rx: CW * 1.0, rz: CD * 1.06, cz: 0.004 * H },
+    { y: b.chest - 0.04 * H, rx: SH * 0.98, rz: CD * 0.86 },
+    { y: b.chest - 0.02 * H, rx: SH * 0.72, rz: CD * 0.66 },
+    { y: b.chest + 0.008 * H, rx: 0.036 * H * Math.sqrt(fat), rz: 0.034 * H * Math.sqrt(fat) },
+  ], { n: 14 }));
+  // a hem band and a collar
+  const trim = up.trim ?? up.ink;
+  if (up.kind !== 'bib' && up.kind !== 'vest' && up.kind !== 'coverall') {
+    k.add('chest', trim, loft([
+      { y: hemY, rx: Math.max(W, CW * 0.86) * 1.11, rz: Math.max(CD, PD) * 1.16 },
+      { y: hemY + 0.018 * H, rx: Math.max(W, CW * 0.86) * 1.1, rz: Math.max(CD, PD) * 1.15 },
+    ], { n: 14 }));
+  }
+  if (up.kind === 'hoodie') {
+    // the hood down on the shoulders
+    k.add('chest', trim, loft([
+      { y: b.chest - 0.03 * H, rx: 0.055 * H, rz: 0.05 * H, cz: -0.022 * H },
+      { y: b.chest + 0.008 * H, rx: 0.072 * H, rz: 0.058 * H, cz: -0.026 * H },
+      { y: b.chest + 0.034 * H, rx: 0.052 * H, rz: 0.044 * H, cz: -0.03 * H },
+    ], { n: 12 }));
+  } else {
+    k.add('chest', up.kind === 'sweater' ? up.under ?? trim : trim, loft([
+      { y: b.chest - 0.012 * H, rx: 0.046 * H * Math.sqrt(fat), rz: 0.043 * H * Math.sqrt(fat) },
+      { y: b.chest + 0.014 * H, rx: 0.036 * H * Math.sqrt(fat), rz: 0.036 * H * Math.sqrt(fat) },
+    ], { n: 12 }));
+  }
+  if (up.kind === 'bib') {
+    // a bib-and-brace: the bib on the chest, the back panel, two straps over the shoulders
+    k.add('chest', up.ink, loft([
+      { y: -0.045 * H, rx: waist * 1.03, rz: CD * 1.03 },
+      { y: 0.03 * H, rx: CW * 0.8, rz: CD * 1.06, cz: 0.003 * H },
+      { y: 0.095 * H, rx: CW * 0.6, rz: CD * 1.1, cz: 0.004 * H },
+    ], { n: 14 }));
+    for (const s of [-1, 1]) k.add('chest', up.ink, tube([[s * 0.05 * H, 0.09 * H, CD * 1.03], [s * 0.066 * H, b.chest - 0.014 * H, CD * 0.46], [s * 0.066 * H, b.chest - 0.014 * H, -CD * 0.52], [s * 0.042 * H, 0.08 * H, -CD * 1.06]], 0.0085 * H));
+  }
+  if (up.kind === 'vest') {
+    // a high-visibility vest over the shirt, with two pale bands
+    k.add('chest', up.ink, loft([
+      { y: -0.07 * H, rx: Math.max(W, CW * 0.86) * 1.07, rz: CD * 1.1 },
+      { y: 0.02 * H, rx: CW * 1.02, rz: CD * 1.08 },
+      { y: 0.1 * H, rx: CW * 1.05, rz: CD * 1.12, cz: 0.004 * H },
+      { y: b.chest - 0.035 * H, rx: SH * 0.82, rz: CD * 0.9 },
+      { y: b.chest - 0.018 * H, rx: SH * 0.6, rz: CD * 0.7 },
+    ], { n: 14 }));
+    if (up.band) {
+      for (const y of [-0.025 * H, 0.04 * H]) {
+        k.add('chest', up.band, loft([
+          { y, rx: Math.max(W * 0.98, CW * 0.98) * 1.09, rz: CD * 1.15 },
+          { y: y + 0.016 * H, rx: Math.max(W * 0.98, CW * 0.98) * 1.09, rz: CD * 1.15 },
+        ], { n: 14 }));
+      }
+    }
+  }
+  if (up.kind === 'coverall') {
+    // a belt, and a collar's line
+    k.add('chest', trim, loft([
+      { y: -b.spine * 0.48 - 0.008 * H, rx: waist * 1.04, rz: CD * 1.0 },
+      { y: -b.spine * 0.48 + 0.01 * H, rx: waist * 1.04, rz: CD * 1.0 },
+    ], { n: 14 }));
+  }
+
+  // the arms and hands
+  const AR = 0.033 * H * Math.pow(fat, 0.8);
+  const sleeve = up.kind === 'vest' || up.kind === 'bib' ? up.under ?? up.ink : up.ink;
+  for (const side of ['L', 'R'] as const) {
+    const armB = `arm${side}` as BoneName;
+    const foreB = `fore${side}` as BoneName;
+    const handB = `hand${side}` as BoneName;
+    const sign = side === 'L' ? 1 : -1;
+    // the shoulder's round and the upper arm
+    k.add(armB, sleeve, loft([
+      { y: 0.022 * H, rx: AR * 0.7, rz: AR * 0.72 },
+      { y: 0.002 * H, rx: AR * 1.14, rz: AR * 1.14 },
+      { y: -0.06 * H, rx: AR * 1.02, rz: AR * 1.05 },
+      { y: -b.upperArm, rx: AR * 0.82, rz: AR * 0.82 },
+      { y: -b.upperArm - 0.012 * H, rx: AR * 0.72, rz: AR * 0.72 },
+    ], { n: 10 }));
+    const rolled = up.kind === 'coverall';
+    const foreInk = rolled ? p.skin : sleeve;
+    k.add(foreB, foreInk, loft([
+      { y: 0.014 * H, rx: AR * 0.76, rz: AR * 0.76 },
+      { y: -0.04 * H, rx: AR * 0.86, rz: AR * 0.86 },
+      { y: -b.foreArm * 0.72, rx: AR * 0.66, rz: AR * 0.62 },
+      { y: -b.foreArm, rx: AR * 0.56, rz: AR * 0.5 },
+    ], { n: 10 }));
+    // a cuff, or a rolled sleeve at the elbow
+    if (rolled) {
+      k.add(foreB, up.ink, loft([
+        { y: 0.008 * H, rx: AR * 0.9, rz: AR * 0.9 },
+        { y: -0.018 * H, rx: AR * 0.95, rz: AR * 0.95 },
+      ], { n: 10 }));
+    } else {
+      k.add(foreB, trim, loft([
+        { y: -b.foreArm + 0.014 * H, rx: AR * 0.68, rz: AR * 0.62 },
+        { y: -b.foreArm - 0.002 * H, rx: AR * 0.68, rz: AR * 0.62 },
+      ], { n: 10 }));
+    }
+    k.add(handB, p.skin, ...handGeo(H, sign, Math.pow(fat, 0.2)));
+  }
+
+  // the legs
+  const LT = 0.064 * H * Math.pow(fat, 0.85);
+  const legInk = lw.ink;
+  for (const side of ['L', 'R'] as const) {
+    const th = `thigh${side}` as BoneName;
+    const sh = `shin${side}` as BoneName;
+    const ft = `foot${side}` as BoneName;
+    const to = `toe${side}` as BoneName;
+    const bare = lw.kind === 'skirt';
+    const thighInk = bare ? p.skin : legInk;
+    const shinInk = bare ? p.skin : legInk;
+    k.add(th, thighInk, loft([
+      { y: 0.028 * H, rx: LT * 0.8, rz: LT * 0.88 },
+      { y: -0.02 * H, rx: LT, rz: LT * 1.04 },
+      { y: -b.thigh * 0.55, rx: LT * 0.84, rz: LT * 0.88 },
+      { y: -b.thigh, rx: LT * 0.66, rz: LT * 0.68 },
+      { y: -b.thigh - 0.014 * H, rx: LT * 0.6, rz: LT * 0.6 },
+    ], { n: 10 }));
+    // the trouser leg hangs straight, a bare calf has its shape
+    const SR = bare ? 0.036 * H * Math.pow(fat, 0.6) : 0.046 * H * Math.pow(fat, 0.8);
+    k.add(sh, shinInk, bare
+      ? loft([
+        { y: 0.012 * H, rx: SR * 0.82, rz: SR * 0.86 },
+        { y: -b.shin * 0.28, rx: SR, rz: SR * 1.1, cz: -0.004 * H },
+        { y: -b.shin * 0.7, rx: SR * 0.66, rz: SR * 0.7 },
+        { y: -b.shin, rx: SR * 0.56, rz: SR * 0.6 },
+      ], { n: 10 })
+      : loft([
+        { y: 0.012 * H, rx: LT * 0.62, rz: LT * 0.64 },
+        { y: -b.shin * 0.3, rx: SR * 0.96, rz: SR * 1.0, cz: -0.002 * H },
+        { y: -b.shin * 0.92, rx: SR * 0.88, rz: SR * 0.94 },
+        { y: -b.shin + 0.006 * H, rx: SR * 0.9, rz: SR * 0.96 },
+      ], { n: 10 }));
+    if (!bare && lw.cuff) {
+      k.add(sh, lw.cuff, loft([
+        { y: -b.shin + 0.02 * H, rx: SR * 0.92, rz: SR * 0.98 },
+        { y: -b.shin + 0.004 * H, rx: SR * 0.94, rz: SR * 1.0 },
+      ], { n: 10 }));
+    }
+    k.add(ft, p.shoes, shoeB.foot);
+    k.add(to, p.shoes, shoeB.toe);
+  }
+  if (lw.kind === 'skirt') {
+    // the skirt (bone `hem` widens front to back with the stride)
+    const SW = W * 1.05;
+    k.add('hem', lw.ink, loft([
+      { y: 0.07 * H, rx: SW * 0.86, rz: 0.05 * H * Math.sqrt(fat) },
+      { y: 0.0, rx: SW, rz: 0.062 * H * Math.sqrt(fat) },
+      { y: -0.1 * H, rx: SW * 1.07, rz: 0.07 * H * Math.sqrt(fat) },
+      { y: -0.24 * H, rx: SW * 1.16, rz: 0.076 * H * Math.sqrt(fat) },
+      { y: -0.285 * H, rx: SW * 1.18, rz: 0.079 * H * Math.sqrt(fat) },
+    ], { n: 14 }));
+  }
+
+  // what they carry
+  for (const g of p.gear ?? []) {
+    if (g === 'tin') {
+      // a lunch tin, by its handle (right hand: it hangs from the fingers)
+      const y0 = -0.075 * H;
+      k.add('handR', '#8B8F8E', softBox(0.11 * H, 0.076 * H, 0.05 * H, [0, y0 - 0.052 * H, 0.012 * H]));
+      k.add('handR', '#5F6363', softBox(0.112 * H, 0.008 * H, 0.052 * H, [0, y0 - 0.03 * H, 0.012 * H]));
+      k.add('handR', '#3A3E3E', tube([[-0.02 * H, y0 - 0.014 * H, 0.012 * H], [-0.018 * H, y0 + 0.01 * H, 0.012 * H], [0.018 * H, y0 + 0.01 * H, 0.012 * H], [0.02 * H, y0 - 0.014 * H, 0.012 * H]], 0.0035 * H));
+    } else if (g === 'satchel') {
+      // a satchel at the right hip, its strap across the chest to the left shoulder
+      const R = CW * 1.04;
+      k.add('pelvis', '#7A5636', softBox(0.03 * H, 0.1 * H, 0.13 * H, [-(W + 0.016 * H), -0.04 * H, -0.006 * H]));
+      k.add('pelvis', '#5F4228', softBox(0.034 * H, 0.04 * H, 0.134 * H, [-(W + 0.017 * H), -0.012 * H, -0.006 * H]));
+      k.add('chest', '#5F4228', tube([[R * 0.74, b.chest - 0.018 * H, CD * 0.62], [R * 0.2, 0.09 * H, CD * 1.14], [-R * 0.92, -0.05 * H, CD * 0.84]], 0.0065 * H));
+      k.add('chest', '#5F4228', tube([[R * 0.74, b.chest - 0.018 * H, -CD * 0.56], [R * 0.2, 0.09 * H, -CD * 1.1], [-R * 0.92, -0.05 * H, -CD * 0.84]], 0.0065 * H));
+    } else if (g === 'pack') {
+      // a small backpack
+      k.add('chest', '#3F4A58', loft([
+        { y: -0.045 * H, rx: 0.058 * H, rz: 0.032 * H, cz: -CD - 0.024 * H, p: 3 },
+        { y: 0.0, rx: 0.068 * H, rz: 0.042 * H, cz: -CD - 0.03 * H, p: 3 },
+        { y: 0.075 * H, rx: 0.062 * H, rz: 0.038 * H, cz: -CD - 0.028 * H, p: 3 },
+        { y: 0.105 * H, rx: 0.045 * H, rz: 0.022 * H, cz: -CD - 0.02 * H, p: 3 },
+      ], { n: 12 }));
+      k.add('chest', '#2F3844', softBox(0.076 * H, 0.012 * H, 0.012 * H, [0, 0.05 * H, -CD - 0.066 * H]));
+      for (const s of [-1, 1]) k.add('chest', '#2F3844', tube([[s * 0.05 * H, 0.09 * H, CD * 0.95], [s * 0.06 * H, b.chest - 0.012 * H, CD * 0.3], [s * 0.054 * H, b.chest - 0.024 * H, -CD * 0.9]], 0.0065 * H));
+    } else if (g === 'cup') {
+      // a tin cup in the right hand, level whatever the arm is doing (near enough: the arm hardly moves)
+      k.add('handR', '#C5C2B6', loft([
+        { y: -0.065 * H, rx: 0.018 * H, rz: 0.018 * H, cz: 0.022 * H },
+        { y: -0.025 * H, rx: 0.021 * H, rz: 0.021 * H, cz: 0.022 * H },
+      ], { n: 10 }));
+    }
+  }
+  return { kit: k, build: b };
+}
+
+// ───────────────────────────────────────────────────────────── the android
+
+/** the android's measures: a head taller than most, long-legged, a small head, broad flat shoulders, a narrow waist */
+export const ANDROID_BUILD = makeBuild(ANDROID_H, { legs: 1.05, shoulders: 1.02, hips: 0.82, neck: 1.5 });
+/** the android's walk: on the beat, one step a beat; every part in exact, small, even measure; the head dead level */
+export const ANDROID_GAIT: Gait = baseGait(ANDROID_H, {
+  stride: COLUMN.stride,
+  duty: 0.64,
+  bob: 0.0065 * ANDROID_H,
+  sway: 0.009 * ANDROID_H,
+  pelvisYaw: 0.06,
+  pelvisRoll: 0.028,
+  chestYaw: 0.07,
+  chestRoll: 0.012,
+  lean: 0.0,
+  stoop: 0,
+  headPitch: 0,
+  headYaw: 0,
+  heelStrike: 0.28,
+  toeOff: 0.52,
+  clearance: 0.018 * ANDROID_H,
+  armSwing: 0.2,
+  armFwd: 0,
+  elbow: 0.2,
+  elbowSwing: 0.14,
+  armLag: 0,
+  armOut: 0.075,
+});
+/** the android's inks: porcelain enamel plates, a cooler second block, sumi joints, one machine-blue seam */
+export const ANDROID_INK = { shell: '#E9E7DD', shade: '#8FA0AE', hi: '#FBF9F1', plate: '#AEB8BC', joint: '#23252B', light: '#4F73FF', seal: '#C8452D' };
+
+function buildAndroid(inks: Map<string, FigInk>) {
+  const H = ANDROID_H;
+  const b = ANDROID_BUILD;
+  const I = ANDROID_INK;
+  const k = new Kit();
+  inks.set(I.shell, { ink: I.shell, shade: I.shade, hi: I.hi, hiAt: 0.8, shadeAt: 0.0, grain: 0.14 });
+  inks.set(I.plate, { ink: I.plate, shade: '#73828F', shadeAt: 0.02, grain: 0.14 });
+  inks.set(I.joint, { ink: I.joint, shade: '#101116', shadeAt: 0.1, grain: 0.1 });
+  inks.set(I.light, { ink: I.light, shade: I.light, grain: 0 });
+  const hh = 0.112 * H;
+  inks.set(I.seal, { ink: I.seal, grain: 0.2 });
+  // the head: a smooth egg with no face at all; one line of machine blue from the brow over the crown to the nape, the same
+  // line that runs on down the back: from any side, that line is how you know one
+  const eggF = [0, 0.05, 0.16, 0.3, 0.48, 0.66, 0.82, 0.93, 1];
+  const eggR = [0.08, 0.17, 0.27, 0.35, 0.405, 0.415, 0.365, 0.24, 0.04];
+  const eggZ = (f: number) => (0.05 - f * 0.07) * hh;
+  const egg = (f: number) => {
+    let i = 1;
+    while (i < eggF.length - 1 && eggF[i] < f) i++;
+    return eggR[i - 1] + ((eggR[i] - eggR[i - 1]) * (f - eggF[i - 1])) / (eggF[i] - eggF[i - 1]);
+  };
+  k.add('head', I.shell, loft(eggF.map((f, i) => ({ y: f * hh, rx: eggR[i] * hh * 0.88, rz: eggR[i] * hh * 1.1, cz: eggZ(f) })), { n: 18 }));
+  {
+    // the seam: a thin strip lying on the egg's midline, front to back over the crown
+    const pos: number[] = [];
+    const idx: number[] = [];
+    const half = 0.026 * hh;
+    const N = 26;
+    for (let i = 0; i <= N; i++) {
+      // a runs from the brow (front, f 0.42) over the crown to the nape (back, f 0.3)
+      const u = i / N;
+      const f = u < 0.5 ? 0.42 + (1 - 0.42) * Math.sin(u * Math.PI) : 0.3 + (1 - 0.3) * Math.sin(u * Math.PI);
+      const front = u < 0.5 ? 1 : -1;
+      const r = egg(Math.min(0.999, f)) * hh * 1.1 * 1.012;
+      const y = f * hh;
+      const z = eggZ(f) + front * r + (f > 0.97 ? 0 : 0);
+      const lift = f > 0.97 ? 0.012 * hh : 0;
+      pos.push(-half, y + lift, z, half, y + lift, z);
+      if (i < N) {
+        const v = i * 2;
+        idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    k.add('head', I.light, g);
+  }
+  // the neck: a thin dark rod with a fine collar
+  k.add('head', I.joint, limb([[-b.neck - 0.02 * H, 0.015 * H, 0.015 * H], [hh * 0.15, 0.012 * H, 0.012 * H]]));
+  // the chest: a broad flat yoke narrowing to a wasp's waist
+  const CD = 0.046 * H;
+  const YK = b.shoulderW * 0.86;
+  k.add('chest', I.shell, loft([
+    { y: -0.012 * H, rx: 0.04 * H, rz: 0.027 * H, p: 2.4 },
+    { y: 0.02 * H, rx: 0.05 * H, rz: 0.034 * H, p: 2.5 },
+    { y: 0.08 * H, rx: 0.08 * H, rz: CD * 0.96, p: 2.7 },
+    { y: b.chest - 0.05 * H, rx: YK, rz: CD, p: 3 },
+    { y: b.chest - 0.024 * H, rx: YK * 0.82, rz: CD * 0.74, p: 3 },
+    { y: b.chest, rx: 0.028 * H, rz: 0.024 * H },
+  ], { n: 16 }));
+  // the waist's dark gimbal, between the chest and the hips (it shows the twist)
+  k.add('chest', I.joint, limb([[-b.spine + 0.032 * H, 0.03 * H, 0.023 * H], [0.0, 0.032 * H, 0.025 * H]]));
+  // the seam goes on down the back
+  k.add('chest', I.light, softBox(0.0078 * H, b.chest - 0.024 * H, 0.0048 * H, [0, b.chest / 2 - 0.016 * H, -CD * 0.985]));
+  // the maker's small vermilion seal on the right shoulder blade
+  k.add('chest', I.seal, softBox(0.017 * H, 0.017 * H, 0.004 * H, [-0.042 * H, b.chest - 0.03 * H - 0.012 * H, -CD * 0.99]));
+  // the hips: a small inverted shield
+  k.add('pelvis', I.shell, loft([
+    { y: -0.058 * H, rx: 0.03 * H, rz: 0.028 * H, p: 2.4 },
+    { y: -0.018 * H, rx: 0.068 * H, rz: 0.042 * H, p: 2.5 },
+    { y: 0.022 * H, rx: 0.062 * H, rz: 0.038 * H, p: 2.5 },
+    { y: 0.05 * H, rx: 0.038 * H, rz: 0.028 * H, p: 2.4 },
+  ], { n: 14 }));
+  const shellLimb = (top: number, bot: number, len: number, belly = 0.35, gap = 0.012 * H) => loft([
+    { y: -gap, rx: top * 0.58, rz: top * 0.62 },
+    { y: -gap - 0.01 * H, rx: top * 0.9, rz: top * 0.96 },
+    { y: -len * belly, rx: top, rz: top * 1.08 },
+    { y: -len * 0.72, rx: (top + bot) * 0.53, rz: (top + bot) * 0.57 },
+    { y: -len + gap + 0.012 * H, rx: bot, rz: bot * 1.06 },
+    { y: -len + gap, rx: bot * 0.66, rz: bot * 0.7 },
+  ], { n: 12 });
+  const ball = (r: number) => mergeReady(blob(r, r, r));
+  for (const side of ['L', 'R'] as const) {
+    const armB = `arm${side}` as BoneName;
+    const foreB = `fore${side}` as BoneName;
+    const handB = `hand${side}` as BoneName;
+    const th = `thigh${side}` as BoneName;
+    const sh = `shin${side}` as BoneName;
+    const ft = `foot${side}` as BoneName;
+    const to = `toe${side}` as BoneName;
+    const sign = side === 'L' ? 1 : -1;
+    // the shoulder: a dark ball under a small round cap, set in close against the yoke
+    k.add(armB, I.joint, ball(0.0225 * H));
+    k.add(armB, I.shell, loft([
+      { y: 0.025 * H, rx: 0.01 * H, rz: 0.012 * H },
+      { y: 0.018 * H, rx: 0.026 * H, rz: 0.029 * H },
+      { y: -0.01 * H, rx: 0.028 * H, rz: 0.031 * H },
+      { y: -0.019 * H, rx: 0.024 * H, rz: 0.026 * H },
+    ], { n: 12 }));
+    k.add(armB, I.shell, shellLimb(0.0185 * H, 0.0135 * H, b.upperArm, 0.3, 0.024 * H));
+    k.add(foreB, I.joint, ball(0.014 * H));
+    k.add(foreB, I.shell, shellLimb(0.0165 * H, 0.0105 * H, b.foreArm, 0.3));
+    k.add(handB, I.joint, ball(0.0095 * H));
+    k.add(handB, I.joint, ...handGeo(H, sign, 0.96, 0.8));
+    k.add(th, I.joint, ball(0.026 * H));
+    k.add(th, I.shell, shellLimb(0.03 * H, 0.0195 * H, b.thigh, 0.26, 0.018 * H));
+    k.add(sh, I.joint, ball(0.0185 * H));
+    k.add(sh, I.shell, shellLimb(0.0245 * H, 0.0135 * H, b.shin, 0.24));
+    k.add(ft, I.joint, ball(0.0125 * H));
+    const shoe = shoeGeo(b, H, { wide: 0.68, tall: 0.7, pointed: 1 });
+    k.add(ft, I.shell, shoe.foot);
+    k.add(to, I.joint, shoe.toe);
+  }
+  return { kit: k, build: b };
+}
+
+// ───────────────────────────────────────────────────────────── a figure on the road
+
+/** one body, its parts merged per bone and ink; the same geometry can be shared by many figures */
+interface Rig {
+  parts: { bone: BoneName; ink: string; geo: THREE.BufferGeometry }[];
+  build: Build;
+}
+
+function mergeKit(kit: Kit, build: Build): Rig {
+  const by = new Map<string, { bone: BoneName; ink: string; geos: THREE.BufferGeometry[] }>();
+  for (const p of kit.parts) {
+    const key = `${p.bone}|${p.ink}`;
+    if (!by.has(key)) by.set(key, { bone: p.bone, ink: p.ink, geos: [] });
+    by.get(key)!.geos.push(p.geo);
+  }
+  const parts: Rig['parts'] = [];
+  for (const { bone, ink, geos } of by.values()) {
+    const clean = geos.map((g) => {
+      const c = g.index ? g : g;
+      if (!c.getAttribute('normal')) c.computeVertexNormals();
+      for (const name of Object.keys(c.attributes)) if (name !== 'position' && name !== 'normal') c.deleteAttribute(name);
+      return c;
+    });
+    const merged = clean.length === 1 ? clean[0] : mergeGeometries(clean, false);
+    merged.computeBoundingSphere();
+    // a generous bound: the bone's matrix may scale (the skirt), and the culling sphere must not clip a line
+    merged.boundingSphere!.radius *= 1.6;
+    parts.push({ bone, ink, geo: merged });
+  }
+  return { parts, build };
+}
+
+let RIGS: { android: Rig; people: Rig[]; inks: Map<string, FigInk> } | null = null;
+function rigs() {
+  if (RIGS) return RIGS;
+  const inks = new Map<string, FigInk>();
+  const a = buildAndroid(inks);
+  const android = mergeKit(a.kit, a.build);
+  const people = PEOPLE.map((p) => {
+    const d = dressPerson(p, inks);
+    return mergeKit(d.kit, d.build);
+  });
+  RIGS = { android, people, inks };
+  return RIGS;
+}
+
+/** a person's measures (for the checks) */
+export const peopleRigBuild = (i: number) => rigs().people[i].build;
+
+class Figure {
+  readonly root = new THREE.Group();
+  readonly pose: Pose = newPose();
+  private meshes: { mesh: THREE.Object3D; bone: BoneName }[] = [];
+  private shadow: THREE.Mesh;
+  private shadowMat: THREE.ShaderMaterial;
+  constructor(rig: Rig, mats: Map<string, THREE.ShaderMaterial>, hull: THREE.ShaderMaterial, private H: number, private bulk: number, seed: number, regShadow: (m: THREE.ShaderMaterial) => void) {
+    for (const p of rig.parts) {
+      const mesh = new THREE.Mesh(p.geo, mats.get(p.ink)!);
+      mesh.matrixAutoUpdate = false;
+      const h = new THREE.Mesh(p.geo, hull);
+      h.matrixAutoUpdate = false;
+      this.root.add(mesh, h);
+      this.meshes.push({ mesh, bone: p.bone }, { mesh: h, bone: p.bone });
+    }
+    this.shadowMat = shadowMaterial(seed);
+    regShadow(this.shadowMat);
+    const g = new THREE.PlaneGeometry(1, 1);
+    g.rotateX(-Math.PI / 2);
+    this.shadow = new THREE.Mesh(g, this.shadowMat);
+    this.shadow.frustumCulled = false;
+    this.shadow.renderOrder = 1;
+    this.root.add(this.shadow);
+    this.root.matrixAutoUpdate = false;
+  }
+  apply() {
+    for (const { mesh, bone } of this.meshes) {
+      mesh.matrix.copy(this.pose.m[bone]);
+      mesh.matrixWorldNeedsUpdate = true;
+    }
+  }
+  /** the shadow on the ground: each joint falls (kx, kz) per unit of its height */
+  shade(kx: number, kz: number, amt: number) {
+    const p = this.pose;
+    const H = this.H;
+    const f = this.bulk;
+    const caps = this.shadowMat.uniforms.uCap.value as THREE.Vector4[];
+    const rads = this.shadowMat.uniforms.uCapR.value as Float32Array;
+    const set = (i: number, a: THREE.Vector3, b: THREE.Vector3, r: number) => {
+      caps[i].set(a.x + a.y * kx, a.z + a.y * kz, b.x + b.y * kx, b.z + b.y * kz);
+      rads[i] = r;
+    };
+    set(0, p.heelL, p.toeL, 0.024 * H);
+    set(1, p.heelR, p.toeR, 0.024 * H);
+    set(2, p.ankleL, p.kneeL, 0.036 * H * f);
+    set(3, p.ankleR, p.kneeR, 0.036 * H * f);
+    set(4, p.kneeL, p.hipL, 0.052 * H * f);
+    set(5, p.kneeR, p.hipR, 0.052 * H * f);
+    set(6, p.pelvis, p.neck, 0.078 * H * f);
+    set(7, p.neck, p.head.clone().setY(p.head.y + 0.09 * H), 0.052 * H);
+    set(8, p.shoulderL, p.elbowL, 0.024 * H * f);
+    set(9, p.elbowL, p.wristL, 0.02 * H * f);
+    set(10, p.shoulderR, p.elbowR, 0.024 * H * f);
+    set(11, p.elbowR, p.wristR, 0.02 * H * f);
+    this.shadowMat.uniforms.uAmt.value = amt;
+    // the quad that holds it
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let z0 = Infinity;
+    let z1 = -Infinity;
+    for (let i = 0; i < 12; i++) {
+      const c = caps[i];
+      x0 = Math.min(x0, c.x, c.z);
+      x1 = Math.max(x1, c.x, c.z);
+      z0 = Math.min(z0, c.y, c.w);
+      z1 = Math.max(z1, c.y, c.w);
+    }
+    const pad = 0.14 * H;
+    this.shadow.position.set((x0 + x1) / 2, 0.016, (z0 + z1) / 2);
+    this.shadow.scale.set(x1 - x0 + pad * 2, 1, z1 - z0 + pad * 2);
+    this.shadow.updateMatrix();
+    this.shadow.matrixWorldNeedsUpdate = true;
+  }
+}
+
+/** a person's lane, and how far along it they start (just inside the door's dark) */
+const PERSON_LANES = new Map<number, Lane>();
+export function personLane(P: Person) {
+  let l = PERSON_LANES.get(P.lane);
+  if (!l) {
+    l = new Lane(ROAD_MAIN, P.lane, true);
+    PERSON_LANES.set(P.lane, l);
+  }
+  return l;
+}
+/** the arc length along a lane where it first (from `fromEnd`: last) crosses a z */
+export function arcAtZ(lane: Lane, z: number, fromEnd: boolean) {
+  let best = 0;
+  let bd = 1e9;
+  for (let s = 0; s <= lane.length; s += 0.1) {
+    const d = Math.abs(lane.at(s).z - z);
+    // on the door's stretch only: the causeway never comes near this z
+    if (d < bd && (fromEnd ? s > lane.length - 8 : s < 8)) {
+      bd = d;
+      best = s;
+    }
+  }
+  return best;
+}
+/** where a person is at time t (arc length along their lane), or null when they are not on the road */
+export function personS(P: Person, t: number) {
+  const lane = personLane(P);
+  const s0 = arcAtZ(lane, DOOR.z - DOOR.depth + 0.18, false);
+  const s = s0 + P.speed * (t - P.out);
+  return s >= s0 && s <= lane.length - COLUMN.first ? s : null;
+}
+
+const LINEUP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdlineup') ? Number(new URLSearchParams(location.search).get('wdlineup')) : null;
+
+/** register a material with the view's blocks */
+export interface FolkHost {
+  fill: (m: THREE.ShaderMaterial) => void;
+  hull: (m: THREE.ShaderMaterial) => void;
+  /** machine light: ignores the heat */
+  machine: (m: THREE.ShaderMaterial) => void;
+}
+
+/**
+ * Every figure on the road, in one view. The two files are pure functions of the song's time: the androids' column never
+ * ends and keeps its spacing to the millimetre; the people come out of the door on their own schedule and walk off.
+ */
+export class RoadFolk {
+  readonly group = new THREE.Group();
+  private androids: Figure[] = [];
+  private people: Figure[] = [];
+  private toDoor = new Lane(ROAD_MAIN, LANE.android);
+  /** arc length along `toDoor` of the door's plane, and where a walker has gone dark inside */
+  readonly doorS: number;
+  private endS: number;
+  /** the androids' speed: one stride in two beats */
+  readonly androidV = COLUMN.stride / ((2 * 60) / SONG.bpm);
+
+  constructor(host: FolkHost) {
+    const R = rigs();
+    const mats = new Map<string, THREE.ShaderMaterial>();
+    for (const [ink, o] of R.inks) {
+      const m = figureMaterial(o);
+      mats.set(ink, m);
+      host.fill(m);
+      if (ink === ANDROID_INK.light) host.machine(m);
+    }
+    // a colour named in the kit but not given its own block settings
+    const need = new Set<string>();
+    R.android.parts.forEach((p) => need.add(p.ink));
+    R.people.forEach((r) => r.parts.forEach((p) => need.add(p.ink)));
+    for (const ink of need) {
+      if (mats.has(ink)) continue;
+      const m = figureMaterial({ ink });
+      mats.set(ink, m);
+      host.fill(m);
+    }
+    const hull = hullMaterial();
+    host.hull(hull);
+    for (let i = 0; i < COLUMN.count; i++) {
+      const f = new Figure(R.android, mats, hull, ANDROID_H, 0.84, 700 + i, host.fill);
+      this.androids.push(f);
+      this.group.add(f.root);
+    }
+    PEOPLE.forEach((p, i) => {
+      const f = new Figure(R.people[i], mats, hull, p.H, p.bulk, 720 + i, host.fill);
+      this.people.push(f);
+      this.group.add(f.root);
+    });
+    this.doorS = arcAtZ(this.toDoor, DOOR.z, true);
+    this.endS = arcAtZ(this.toDoor, DOOR.z - DOOR.depth + 0.18, true);
+  }
+
+  /** the arc length of android slot k at time t: the first slot passes s0 at t = beat0 + a whole number of cycles */
+  private columnHead(t: number) {
+    return this.androidV * (t - SONG.beat0) + COLUMN.shift * COLUMN.stride;
+  }
+
+  /** where each walker is, for the checks: android slots and people, in world coordinates (pure) */
+  update(p: { androids: number; humans: number; sun: THREE.Vector3; sunDim: number; ink: number }, t: number) {
+    const { every, count, stride, first } = COLUMN;
+    const D = every * stride;
+    // shadows: from the sun's place, clamped so a low sun doesn't lay a stripe across the fields
+    const K = Math.max(SHADOW.minK, Math.min(SHADOW.maxK, (SHADOW.reach * Math.max(1, -p.sun.z)) / Math.max(6, p.sun.y)));
+    const kx = K * SHADOW.dir[0];
+    const kz = K * SHADOW.dir[1];
+    const amt = SHADOW.amt * (1 - Math.min(1, p.sunDim)) * (1 - Math.min(1, p.ink)) * (p.sun.y > 12 ? 1 : Math.max(0, (p.sun.y - 2) / 10));
+
+    // LOOK-DEV ONLY: `&wdlineup=<arc>` lines everyone up along the causeway from arc length <arc>, walking on the spot in time
+    if (LINEUP !== null) {
+      const walkAt = (f: Figure, lane: Lane, b: Build, g: Gait, base: number, i: number) => {
+        walkPose(lane, b, g, base + i * 1.15 + ((t * g.stride) / 1.6) % (g.stride * 2), i * 0.13, f.pose);
+        f.apply();
+        f.shade(kx, kz, amt);
+        f.root.visible = true;
+      };
+      this.people.forEach((f, i) => walkAt(f, this.toDoor, rigs().people[i].build, personGait(PEOPLE[i]), LINEUP, i));
+      this.androids.forEach((f, i) => {
+        f.root.visible = i < 2;
+        if (i < 2) walkAt(f, this.toDoor, ANDROID_BUILD, ANDROID_GAIT, LINEUP, 8 + i);
+      });
+      return;
+    }
+
+    // ── the androids: slots a whole number of strides apart, every left foot on the same beat
+    const head = this.columnHead(t);
+    const on = p.androids > 0.01;
+    const span = D * count;
+    this.androids.forEach((a, i) => {
+      // this mesh's slot: the one whose s lies within [first, first + span)
+      const s = first + (((head - i * D - first) % span) + span) % span;
+      const vis = on && s < this.endS;
+      a.root.visible = vis;
+      if (!vis) return;
+      walkPose(this.toDoor, ANDROID_BUILD, ANDROID_GAIT, s, 0, a.pose);
+      a.apply();
+      a.shade(kx, kz, s < this.doorS ? amt : 0);
+    });
+
+    // ── the people
+    const gate = p.humans > 0.001;
+    this.people.forEach((f, i) => {
+      const P = PEOPLE[i];
+      const s = gate ? personS(P, t) : null;
+      f.root.visible = s !== null;
+      if (s === null) return;
+      const lane = personLane(P);
+      walkPose(lane, rigs().people[i].build, personGait(P), s, i * 0.17, f.pose);
+      f.apply();
+      f.shade(kx, kz, f.pose.pelvis.z < DOOR.z + 0.1 ? 0 : amt);
+    });
+  }
+}
+
+export { BONES };
