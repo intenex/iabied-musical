@@ -36,6 +36,7 @@ from scipy.signal import lfilter
 
 ROOT = Path(__file__).resolve().parents[2]
 DROP = Path.home() / 'Dropbox/code/iabied-musical'
+CODE = Path.home() / 'code/iabied-musical'  # the main checkout: a worktree finds the stems (gitignored) there
 SR, FPS = 48000, 30
 SIZES = {'landscape': (1920, 1080), 'portrait': (1080, 1920)}
 OUT = ROOT / 'out/trailer'
@@ -68,7 +69,7 @@ class Song:
 
     def stems(self) -> dict[str, Path]:
         if self._stems is None:
-            for root in (ROOT, DROP):
+            for root in (ROOT, CODE, DROP):
                 for meta in sorted((root / f'songs/{self.dir}/work/stems').glob('*/meta.json')):
                     if json.loads(meta.read_text())['audio'].endswith(f'{self.dir}/audio/take1.wav'):
                         self._stems = {'vocals': meta.parent / 'vocals.wav', 'inst': meta.parent / 'no_vocals.wav'}

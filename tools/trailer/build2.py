@@ -32,7 +32,7 @@ cards first: npx tsx tools/trailer/cards.ts --edit <edit> --lang <lang>.
 """
 from __future__ import annotations
 
-import argparse, hashlib, json, math, subprocess, sys
+import argparse, hashlib, json, math, os, subprocess, sys
 from pathlib import Path
 
 import numpy as np
@@ -65,14 +65,18 @@ def isolated(stem: Path, a: float, b: float) -> np.ndarray:
     pad = max(0.6, (5.0 - (b - a)) / 2)  # context either side, trimmed after (the isolator needs 4.6 s or more)
     start = max(0.0, a - pad)
     span = max(b + pad, start + 5.0) - start
-    key = hashlib.sha1(f'{stem}|{a:.3f}|{b:.3f}'.encode()).hexdigest()[:12]
+    # the cache key holds the stem's path as a checkout sees it; a build from a worktree must hit the same clips
+    rel = str(stem)[str(stem).index('/songs/'):]
+    keys = [hashlib.sha1(f'{root}{rel}|{a:.3f}|{b:.3f}'.encode()).hexdigest()[:12] for root in (B.CODE, B.DROP, ROOT)]
+    key = next((k for k in keys if (ISO / f'{k}.wav').exists()), keys[0])
     out = ISO / f'{key}.wav'
     if not out.exists():
         ISO.mkdir(parents=True, exist_ok=True)
         src = ISO / f'{key}-in.wav'
         B.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{start:.3f}', '-t', f'{span:.3f}', '-i', str(stem),
                '-ar', '44100', '-ac', '1', str(src)])
-        api = next(l.split('=', 1)[1].strip().strip('"') for l in (ROOT / '.env.local').read_text().splitlines()
+        env = next(p for p in (ROOT / '.env.local', B.CODE / '.env.local') if p.exists())
+        api = next(l.split('=', 1)[1].strip().strip('"') for l in env.read_text().splitlines()
                    if l.startswith('ELEVENLABS_API_KEY='))
         with open(src, 'rb') as f:
             r = requests.post('https://api.elevenlabs.io/v1/audio-isolation', headers={'xi-api-key': api},
@@ -332,7 +336,7 @@ class Edit2:
         jf = OUT / f'plates-{aspect}.json'
         jf.write_text(json.dumps(jobs))
         print(f'  rendering {len(jobs)} plates ({aspect})')
-        r = subprocess.run(['npx', 'tsx', 'tools/trailer/plates.ts', str(jf), '--base', base, '--pages', '3'], cwd=ROOT)
+        r = subprocess.run(['npx', 'tsx', 'tools/trailer/plates.ts', str(jf), '--base', base, '--pages', os.environ.get('PLATE_PAGES', '3')], cwd=ROOT)
         if r.returncode: sys.exit('plate rendering failed')
 
     def plate(self, s, aspect, base):
@@ -344,7 +348,7 @@ class Edit2:
         w, h = SIZES[aspect]
         s = self.view(s, aspect)
         key = hashlib.sha1(json.dumps([{k: s.get(k) for k in ('src', 'in', 'frames', 'card', 'black', 'fade', 'speed', 'lyrics')}, self.hud(s), aspect, draft,
-                                       self.cards.get(s.get('card'), {})] + ([self.lang] if 'card' in s and self.lang != 'en' else []),
+                                       self.cards.get(s.get('card'), {})] + ([self.lang] if self.lang != 'en' else []),  # a language has its own plates and cards
                                       sort_keys=True, default=str).encode()).hexdigest()[:10]
         out = OUT / 'shots' / f"{s['id']}-{aspect}-{key}.mov"
         if out.exists(): return out
@@ -380,6 +384,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--aspect', default='both')
     ap.add_argument('--audio-only', action='store_true')
+    ap.add_argument('--plates-only', action='store_true', help='render the missing plates and stop (no mix, shots or masters)')
     ap.add_argument('--draft', action='store_true')
     ap.add_argument('--edit', default=str(ROOT / 'tools/trailer/edit2.json'))
     ap.add_argument('--name', default='trailer2')
@@ -388,6 +393,9 @@ def main():
     a = ap.parse_args()
     ed = Edit2(Path(a.edit), a.lang)
     print(f'{len(ed.segs)} music segments, {len(ed.shots)} shots, {ed.duration:.2f} s')
+    if a.plates_only:
+        for aspect in (['landscape', 'portrait'] if a.aspect == 'both' else [a.aspect]): ed.render_plates(aspect, a.base)
+        return
     bus = ed.mix()
     wav = OUT / f'{a.name}-mix.wav'
     j = B.master(bus, wav)
