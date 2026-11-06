@@ -35,7 +35,8 @@ say() { echo "$(date -u +%H:%M:%S) $*" >> "$LOG"; }
 alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
 
 job() { # line nn sha lang: one film in one language, start to finish
-  local line=$1 nn=$2 sha=$3 lang=$4 key=$1-$4 tag="$2 $4" list=$ST/$1-$4.list sha8 full id base rf= old
+  local line=$1 nn sha=$3 lang=$4 key=$1-$4 tag="$2 $4" list=$ST/$1-$4.list sha8 id base rf= old
+  nn=$(printf '%02d' "$((10#$2))")
   sha8=$(git -C "$R" rev-parse "$sha" 2>/dev/null | cut -c1-8)
   [ -n "$sha8" ] || { git -C "$R" fetch -q origin; sha8=$(git -C "$R" rev-parse "$sha" 2>/dev/null | cut -c1-8); }
   [ -n "$sha8" ] || { echo "$(date -u +%H:%M:%S) [$tag] FAIL no such commit: $sha" >> "$LOG"; touch "$ST/$key.failed"; return; }
