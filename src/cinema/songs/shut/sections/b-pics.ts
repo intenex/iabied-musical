@@ -207,7 +207,7 @@ function standWords(p: Picture, band: 0 | 1 | 2, text: string, box: { x: number;
 /** 16:9: the line set letter by letter (a-pics › stuntPlan) in the layout STAND_ROWS scores best: the fewest aisles
  *  inside its words for the biggest letters (the span centred on the box before the band's whole sections). False if
  *  nothing fits */
-export function standLine(p: Picture, L: Layout, band: 0 | 1 | 2, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, sizeWeight = STAND_ROWS.size) {
+export function standLine(p: Picture, L: Layout, band: 0 | 1 | 2, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, sizeWeight = STAND_ROWS.size, widthWeight = STAND_ROWS.width) {
   const S = L.secs?.[band];
   const c = box.x + box.w / 2;
   const spans: [number, number][] = [];
@@ -243,7 +243,7 @@ export function standLine(p: Picture, L: Layout, band: 0 | 1 | 2, text: string, 
           if (!plan) continue;
           // the aisles inside words (one away from a split counts more), less the letters' size, plus the layout's price
           const parts = plan.kinds.reduce((n, k, i) => n + (plan.f[i] > 0 ? (k === 'letter' ? STAND_ROWS.nonSplit : k === 'split' ? 1 : 0) : 0), 0);
-          const bad = parts - sizeWeight * (rows / full) - STAND_ROWS.width * (sx / STAND_STRETCH[0]) + STAND_ROWS.cost * plan.cost;
+          const bad = parts - sizeWeight * (rows / full) - widthWeight * (sx / STAND_STRETCH[0]) + STAND_ROWS.cost * plan.cost;
           if (!fewest || bad < fewest.bad - 1e-9) fewest = { bad, draw: plan.draw };
         }
   fewest?.draw();

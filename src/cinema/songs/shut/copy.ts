@@ -509,7 +509,7 @@ export const D_PEOPLE = {
  */
 export const D_BRIDGE = {
   /** where an aisle may part a word on the split pictures (syllables; elsewhere it costs more: a-font › markSplits) */
-  splits: ['ROB|OTS', 'PEO|PLE', 'KIL|LER', 'RICH|ER', 'TA|KES', 'MA|KES', 'YOU|’RE', 'WR|ONG', 'FRO|NT'],
+  splits: ['ROB|OTS', 'PEO|PLE', 'KIL|LER', 'RICH|ER', 'TA|KES', 'MA|KES', 'YOU|’RE', 'WR|ONG', 'FRO|NT', 'RATH|ER', 'DOW|N!'],
   pizza: { q: 'PINEAPPLE ON PIZZA?', yes: 'YES', no: 'NO' },
 };
 

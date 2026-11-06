@@ -1008,8 +1008,8 @@ export class SdPerson {
     const trimL: RegionLook = w.trim ? WEAR[w.trim] : { ...topL, live: lin(topL.live).multiplyScalar(0.62).getHex(THREE.SRGBColorSpace) };
     const body = [skin, topL, trimL, WEAR[w.shirt ?? 'knitCream'], WEAR[w.tie ?? 'knitNavy'], WEAR[w.trousers], WEAR[w.shoes], WEAR[w.extra ?? 'knitCream']];
     const bodyMat = peopleMaterial({ regions: body, mode: 'live', env });
-    // a cold night: most people wear gloves (dark knit or fleece), so the hands read as hands in gloves, not as skin
-    const gloved = d.gloves ?? hash(this.seed * 4.7) < 0.75;
+    // a cold night: some people wear gloves (dark knit or fleece; sweep 8: at three in four the march's raised hands read as black shapes)
+    const gloved = d.gloves ?? hash(this.seed * 4.7) < 0.3;
     const handMat = gloved ? plainMaterial(R(GLOVES[Math.floor(hash(this.seed * 6.1) * GLOVES.length)], 0.96, 'wool', { sheen: 0.35 }), 'live', env) : plainMaterial({ ...skin, rough: 0.78 }, 'live', env);
     for (const sd of ['L', 'R'] as const) P.handRig[sd].root.scale.setScalar(HAND_K);
     // body and arms: the skinned meshes directly under the root

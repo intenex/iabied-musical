@@ -899,13 +899,3 @@ export function wallWind(p: Picture, L: Layout, o: WallWindOpts) {
       );
   }
 }
-
-/** the chant across the balcony and the lower tier's back band: SHUT IT over DOWN!, white on red (the rest red) */
-export function chantBands(p: Picture, L: Layout, text: string, id: string) {
-  p.fill(INK.red);
-  const words = text.split(' ');
-  const top = words.slice(0, Math.ceil(words.length / 2)).join(' ');
-  const bottom = words.slice(Math.ceil(words.length / 2)).join(' ');
-  bandWords(p, L, 2, top, INK.white, `${id}-top`, { inset: 1.2 });
-  bandWords(p, L, 1, bottom, INK.white, `${id}-bottom`, { inset: 1 });
-}

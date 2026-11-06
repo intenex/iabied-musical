@@ -4,6 +4,7 @@ import { WORLD, paintWorld, ringInks, SITES, project } from '../../../heroes/sd-
 import { SEATS, SECTIONS } from '../../../heroes/sd-stadium.ts';
 import { aislePos, framed, farSpan, AISLE_EYE } from './a-cams.ts';
 import { seatWords } from './a-font.ts';
+import { stuntLine, layoutOf as stuntLayoutOf } from './a-pics.ts';
 import { llDir, dirLL } from '../../../heroes/planet.ts';
 
 /**
@@ -452,6 +453,10 @@ function ap(p: Picture, ink: Ink, fn: (c: C2, W: number, H: number) => void, thr
 function apText(p: Picture, str: string, x: number, y: number, w: number, h: number, ink: Ink, id: string, o: { maxLines?: number; align?: 'left' | 'center' | 'right'; block?: boolean } = {}) {
   p.text(str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink, { id, maxLines: o.maxLines ?? 1, align: o.align ?? 'center', pad: 0.3, tracking: 0.04, block: o.block });
 }
+/** one line lettered round the aisles (a-pics › stuntLine; sweep 8: the tunnel aisle ate the G of YOUR GARAGE), else the typeface across the box */
+function stuntText(p: Picture, cards: CardSection, R: Region, str: string, x: number, y: number, w: number, h: number, ink: Ink, id: string) {
+  if (!stuntLine(p, stuntLayoutOf(cards, R), str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink)) apText(p, str, x, y, w, h, ink, id);
+}
 const SEAL_SET = [INK.gold, INK.green, INK.orange, INK.violet];
 
 // ---------------------------------------------------------------- pre2: US, pointing at itself
@@ -573,7 +578,7 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
     ap(p, INK.black, (c) => {
       c.fillRect(ax0, t3 * 0.08, ax1 - ax0, t3 * 0.84);
     });
-    if (words) apText(p, words.garage, ax0 + 3, t3 * 0.16, ax1 - ax0 - 6, t3 * 0.68, INK.white, `${id}/garage`);
+    if (words) stuntText(p, cards, R, words.garage, ax0 + 3, t3 * 0.16, ax1 - ax0 - 6, t3 * 0.68, INK.white, `${id}/garage`);
     // the inside: dark between two walls that run down to the floor; the rolled-up door's last slats at the top
     ap(p, INK.black, (c) => {
       c.fillRect(gx0, t3, gx1 - gx0, t3);
@@ -614,9 +619,8 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
       c.fillRect(bx1 - 1.6, y - 4, 1.6, 4);
       c.fillRect((bx0 + bx1) / 2 - 0.8, y, 1.6, 3.5);
     });
-    // FINE under the eight, kept off the stand's middle (the wide tunnel aisle under the board would eat a letter)
-    const fineX1 = Math.min(bx1 - 4, W / 2 - 5);
-    if (words && words.fine) apText(p, words.fine, bx0 + 4, 2 * t3 + t3 * 0.28, fineX1 - bx0 - 4, t3 * 0.64, INK.green, `${id}/fine`);
+    // FINE under the eight, lettered round the aisles (sweep 8: a card per stroke in seat space it was the shot's faintest word)
+    if (words && words.fine) stuntText(p, cards, R, words.fine, bx0 + 4, 2 * t3 + t3 * 0.3, bx1 - bx0 - 8, t3 * 0.62, INK.green, `${id}/fine`);
     if (s.ring > 0) {
       // the red ring snaps round the shelf and all nine: a red frame round the inside, drawn clockwise from the top
       const x0 = gx0 + 2,
@@ -663,7 +667,7 @@ export function verdictPic(cards: CardSection, R: Region, head: string | null, w
     }
     const [hx0, hx1] = spanCells(cards, R, p.w, [2], 2);
     const [wx0, wx1] = spanCells(cards, R, p.w, [0, 1], 2);
-    apText(p, head, hx0, H * 0.04, hx1 - hx0, H * 0.26, INK.black, `${id}/head`);
+    stuntText(p, cards, R, head, hx0, H * 0.04, hx1 - hx0, H * 0.26, INK.black, `${id}/head`);
     apText(p, word, wx0, H * 0.33, wx1 - wx0, H * 0.64, INK.red, `${id}/word`);
   });
 }

@@ -90,7 +90,7 @@ export const SIDE = { a: INK.orange, b: INK.violet };
 /** the words and arrows on each side's stock (sweep 8: white on orange was the film's hardest read, under one warm bank) */
 export const SIDE_WORD = { a: INK.black, b: INK.white };
 /** how much the bridge's lines favour bigger letters over one more aisle at a syllable (b-pics › standLine; the distance and the dark need size) */
-const BRIDGE_LETTER_SIZE = 7;
+const BRIDGE_LETTER = { size: 7, width: 4 };
 /** 16:9's split pictures, one line of a band: the stunt designer's line (a-pics › bandWords, letters): every letter's box
  *  on cards only, the aisles in the word gaps (sweep 8: words stretched over a run of sections let aisles through them) */
 function lettered(p: Picture, cards: CardSection, R: Region, band: number, str: string, ink: Ink, id: string) {
@@ -99,7 +99,7 @@ function lettered(p: Picture, cards: CardSection, R: Region, band: number, str: 
   const y1 = L.band[band][1] / L.aspect - 1;
   const x0 = L.bx[band][0] + 2;
   const x1 = L.bx[band][1] - 2;
-  if (!standLine(p, bLayoutOf(cards.regionMap(R), false), band as 0 | 1 | 2, markSplits(str, D_BRIDGE.splits), { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, BRIDGE_LETTER_SIZE)) bandWords(p, cards, R, band, str, ink, id);
+  if (!standLine(p, bLayoutOf(cards.regionMap(R), false), band as 0 | 1 | 2, markSplits(str, D_BRIDGE.splits), { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, BRIDGE_LETTER.size, BRIDGE_LETTER.width)) bandWords(p, cards, R, band, str, ink, id);
 }
 
 /** a picture's rows (cells, y down) holding a band's seats */
@@ -540,8 +540,10 @@ export function liveInks(cards: CardSection, portrait = false): Uint8Array {
   STANDS.forEach((R0, i) => {
     const R: Region = portrait ? { u0: (mids[i] - half + 1) % 1, u1: (mids[i] + half) % 1, from: R0.from, name: `${R0.name}-p` } : R0;
     const p = cards.picture(R).fill(INK.red);
-    bandWords(p, cards, R, 2, l1, INK.white, `bridge/live-${i}-1`);
-    bandWords(p, cards, R, 1, l2, INK.white, `bridge/live-${i}-2`);
+    // 16:9 lettered round the aisles (sweep 8: stretched over sections, a card per stroke, it thinned out at 139 and 150)
+    const line = portrait ? bandWords : lettered;
+    line(p, cards, R, 2, l1, INK.white, `bridge/live-${i}-1`);
+    line(p, cards, R, 1, l2, INK.white, `bridge/live-${i}-2`);
     const m = cards.regionMap(R);
     for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
   });
@@ -555,8 +557,9 @@ export function chantPicture(cards: CardSection, V: WestRegions = westRegions(fa
   const words = SHARED.chant.split(' ');
   const l1 = words.slice(0, 2).join(' ');
   const l2 = words.slice(2).join(' ');
-  bandWords(p, cards, WEST, 2, l1, INK.white, 'quarter/chant-1');
-  bandWords(p, cards, WEST, 1, l2, INK.white, 'quarter/chant-2');
+  const line = V.portrait ? bandWords : lettered;
+  line(p, cards, WEST, 2, l1, INK.white, 'quarter/chant-1');
+  line(p, cards, WEST, 1, l2, INK.white, 'quarter/chant-2');
   return p;
 }
 
