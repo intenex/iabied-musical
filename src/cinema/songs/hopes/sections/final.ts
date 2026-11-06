@@ -7,13 +7,14 @@ import { kickAt, kickDip } from './kick.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES } from '../../../heroes/hc-office.ts';
 import { LetterPile, Tally, letterReady, type LetterPose } from '../../../heroes/hc-letter.ts';
 import { Silhouette, type Sitter } from '../../../heroes/hc-silhouette.ts';
-import { Theatre, PAINT, THEATRE } from '../../../heroes/hc-theatre.ts';
+import { Theatre, PAINT } from '../../../heroes/hc-theatre.ts';
 import { Cabinet } from '../../../heroes/hc-cabinet.ts';
 import { VOICES } from '../look.ts';
 import { CHORUS, FINAL, PATTER, V2, V3, V4 } from '../copy.ts';
 import { finalTimes, type FinalTimes, FINAL_LINE, B_LEAD, streamLaunches, streamEnd } from './final-time.ts';
 import { buildLanes, streamCount, laneHead, letterS, streamPose, lightAt, STREAM, STREAM_CAM, STREAM_CX, STREAM_W, STREAM_H, type Lane, type StreamLetter } from './final-stream.ts';
 import { StackField, clearOf, type Footprint } from './desk-stack.ts';
+import { DESK_PROPS } from './desk-props.ts';
 import { lineTalk, merge, type Talk } from './speech.ts';
 import { dameAct } from './dame-act.ts';
 import { minJerk } from '../../../kit/motion.ts';
@@ -47,10 +48,7 @@ import { PLACE } from './v4-set.ts';
  *  theatre's foot and the inkwell (`KEEP_OUT`) */
 const LIFT = { from: 0.15, spread: 1.25, accel: 0.036, area: { x: [-0.72, 0.72] as [number, number], z: [-0.29, 0.22] as [number, number] } };
 /** A: what the letters on the desk keep out of (the tray, tube and lamp are put away for the final) */
-const KEEP_OUT: Footprint[] = [
-  { x: OFFICE.theatre.pos.x, z: OFFICE.theatre.pos.z + ((THEATRE.APRON - THEATRE.DEPTH) / 2) * OFFICE.theatre.scale, hx: (THEATRE.OUTER_W / 2) * OFFICE.theatre.scale, hz: ((THEATRE.DEPTH + THEATRE.APRON) / 2) * OFFICE.theatre.scale },
-  { x: OFFICE.slots.inkwell.x, z: OFFICE.slots.inkwell.z, hx: 0.04, hz: 0.04 },
-];
+const KEEP_OUT: Footprint[] = [DESK_PROPS.theatre, DESK_PROPS.inkwell];
 /** the MACHINE door swings into the office, toward us (hc-office `doorIn`, `LEAF_IN`), as in chorus D (chorus.ts
  *  `DOOR_IN`). Sweep 7: swung away (`LEAF_OPEN`), the leaf stood inside the cabinet's left side, from its front face to
  *  its back (the cabinet is 0.4 m behind the doorway, inside the 0.86 m leaf's sweep) */

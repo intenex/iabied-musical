@@ -8,6 +8,7 @@ import { hatch } from '../../../heroes/hc-art.ts';
 import { Cabinet } from '../../../heroes/hc-cabinet.ts';
 import { HC } from '../palette.ts';
 import { V4, CHORUS } from '../copy.ts';
+import { POUR } from './chorus-pile.ts';
 import { Orrery } from './v4-orrery.ts';
 import { Study, paintStudy } from './v4-study.ts';
 import { PieCard } from './v4-pie.ts';
@@ -187,7 +188,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   });
   const tally = new Tally(cin);
   root.add(tally.group);
-  const pile = new LetterPile(cin, { count: 170, kind: 'card', copes: CHORUS.copes.slice(0, 16), seed: 3 });
+  const pile = new LetterPile(cin, { count: POUR.n, kind: 'card', copes: CHORUS.copes.slice(0, 16), seed: 3 });
   root.add(pile.mesh);
   const heroes = HERO_COPES.map((k, i) => new PropositionCard(cin, { number: k + 5, hope: CHORUS.copes[k], seed: 80 + i }));
   for (const h of heroes) root.add(h.group);

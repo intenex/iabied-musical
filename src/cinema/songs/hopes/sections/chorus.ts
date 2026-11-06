@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { clamp01, seg, smooth, easeInOutCubic, easeOutExpo, lerp, hash } from '../../../kit/anim.ts';
-import { gradeOffice, OFFICE, drawSlate, tubeFlap, trayFootprint } from '../../../heroes/hc-office.ts';
+import { gradeOffice, OFFICE, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
 import { kickDip, kickEnv } from './kick.ts';
-import { pour, heapSlot, LETTER, type LetterPose } from '../../../heroes/hc-letter.ts';
+import { LETTER, type LetterPose } from '../../../heroes/hc-letter.ts';
+import { POUR, CH_TALLY, avalanchePlan, spreadPile } from './chorus-pile.ts';
+import { flightPose, type Landing } from './paper-flight.ts';
 import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { VOICES } from '../look.ts';
 import { CHORUS, SHARED, V4 } from '../copy.ts';
@@ -56,17 +58,8 @@ const CUT_LEAD = 0.14;
 const A_CUT_LEAD = 0.06;
 const A_DRIFT = new THREE.Vector3(0.05, 0.04, 0.07);
 /** A: the avalanche: first letter leaves the tube this long after "Oh"; letters per second; where they land */
-/** A: the avalanche: `slide` (s) is each rolled card's exit from the bore, one card's length a beat (1 / rate), so the
- *  rolls never overlap in the bore (sweep 7: the cards came out full size through the 56 mm spout) */
-const POUR = { lag: 0.15, rate: 62, centre: new THREE.Vector3(0.12, 0, 0.06), radius: 0.33, thick: 0.00045, slide: 0.015 };
-/** A: the heap keeps out of the letter tray (sweep 7, defect 37: the tray widened to 0.285 m, and ~35 of the heap's
- *  cards lay under its base and in its left and front walls): a card whose spot overlaps the tray's footprint (+ `gap` m)
- *  is moved out past its left or front wall, whichever is nearer (never right, to the tube, or back, to the wall) */
-const TRAY_CLEAR = { gap: 0.008 };
 /** A: the tally rolls from 4 to 100 between "hundred" and "copes"; the '+' lights on "copes" */
 const TALLY_FROM = 4;
-/** A: where the tally stands for the chorus (in the wide frame, front-right of the avalanche), turned to the camera */
-const CH_TALLY = new THREE.Vector3(0.44, 0, 0.32);
 const CH_TALLY_YAW = 0.3;
 /** A: the high wide camera after the crane: [pos, target], landscape / portrait */
 const A_WIDE = {
@@ -89,7 +82,12 @@ const C_CAM = {
 /** C: hops per second of the glass from letter to letter: frantic before "you're", slower (each hope held) after */
 const C_HOPS = [2.4, 1.3];
 /** C: the letters spread under the glass */
-const C_SPREAD = { radius: 0.11 };
+/** A: the wide's lens: stopped down so the falling hopes in front of the heap read too (it was 0.004) */
+const A_WIDE_AP = 0.002;
+/** A: where the wide's lens is focused: the middle of the heap */
+const A_FOCUS = new THREE.Vector3(0.12, 0, 0.06);
+const C_SPREAD = { radius: 0.11, n: 30 };
+let SPREAD: LetterPose[] | null = null;
 /** C: rack focus from him to the glass starts this long before "you're" and takes RACK_C */
 const RACK_C_LEAD = 0.1;
 const RACK_C = 0.35;
@@ -205,38 +203,25 @@ function stage(t: number, o: { rain?: number; toB?: number; basket?: number; yaw
   });
 }
 
-/** moves a heap card's landing spot out of the tray's footprint (TRAY_CLEAR): past the left or front wall, the nearer */
-function clearOfTray(slot: LetterPose) {
-  const tr = trayFootprint();
-  const c = Math.cos(tr.yaw), s = Math.sin(tr.yaw);
-  const dx = slot.pos.x - tr.pos.x, dz = slot.pos.z - tr.pos.z;
-  // the spot in the tray's frame (the tray's group turns by yaw about y)
-  let lx = dx * c - dz * s;
-  let lz = dx * s + dz * c;
-  // the card's half extents along the tray's sides (either sense of turn: the larger)
-  const hw = LETTER.card.w / 2, hh = LETTER.card.h / 2;
-  let ex = 0, ez = 0;
-  for (const r of [(slot.yaw ?? 0) - tr.yaw, (slot.yaw ?? 0) + tr.yaw]) {
-    ex = Math.max(ex, hw * Math.abs(Math.cos(r)) + hh * Math.abs(Math.sin(r)));
-    ez = Math.max(ez, hw * Math.abs(Math.sin(r)) + hh * Math.abs(Math.cos(r)));
-  }
-  const ox = tr.hw + ex + TRAY_CLEAR.gap, oz = tr.hd + ez + TRAY_CLEAR.gap;
-  if (Math.abs(lx) >= ox || Math.abs(lz) >= oz) return;
-  if (lx + ox <= oz - lz) lx = -ox;
-  else lz = oz;
-  slot.pos = { x: tr.pos.x + lx * c + lz * s, y: slot.pos.y, z: tr.pos.z - lx * s + lz * c };
-}
-
-/** the avalanche: every letter poured from the tube up to time t */
+/** the avalanche, planned once (chorus-pile.ts): every letter fired from the tube up to time t, each on its lane */
+let AVALANCHE: Landing[] | null = null;
 function avalanche(t: number, T: ChTimes, show = true) {
   const w = W!;
   w.pile.mesh.visible = show;
   if (!show) return;
   const mouth = w.office.tubeMouth();
-  const t0 = T.oh + POUR.lag;
-  for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, pour(t, i, t0, POUR.rate, mouth, { centre: POUR.centre, radius: POUR.radius }, { thick: POUR.thick, roll: { len: LETTER.card.w, slide: POUR.slide }, settle: clearOfTray }));
+  AVALANCHE ??= avalanchePlan(mouth, T.oh + POUR.lag).plan;
+  for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, flightPose(t, AVALANCHE[i], mouth, LETTER.card.w));
   w.pile.commit();
 }
+/** A: the six readable hopes fall one at a time down the front of the frame, off the desk's front edge, each in its own
+ *  lane, facing the lens (sweep 8: they tumbled at random near the lens, out of focus, over each other): per aspect, the
+ *  lanes' x, their z (in front of the desk), the heights they fall between (above and below the frame), how long a fall
+ *  takes (s), the card's size, and the gap between one card and the next (s); `flutter` (rad) */
+const HERO_FALL = {
+  land: { lanes: [-0.02, 0.17, 0.36, 0.55], z: 0.47, top: 0.68, bottom: 0.02, dur: 1.3, scale: 0.72, every: 0.34, flutter: 0.1 },
+  port: { lanes: [0.2, 0.44], z: 0.5, top: 0.94, bottom: -0.22, dur: 1.45, scale: 0.55, every: 0.34, flutter: 0.1 },
+};
 
 // ---------------------------------------------------------------- shots
 function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span, frameT = t): Cam {
@@ -250,21 +235,18 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span, frameT = t): Ca
   const roll = clamp01((t - T.hundred) / Math.max(0.2, T.copes - T.hundred));
   const received = lerp(TALLY_FROM, 100, roll * roll);
   w.tally.set({ pos: CH_TALLY, yaw: CH_TALLY_YAW, received: t >= T.copes ? 100 : received, plus: t >= T.copes ? 1 : 0, granted: 0, glow: 0.4 });
-  // hero letters: readable proposition cards tumbling down through the frame near the lens
+  // the readable hopes: down the front of the frame, each in its lane
   const wide = pick(P, A_WIDE);
-  const camDir = wide[1].clone().sub(wide[0]).normalize();
-  const right = camDir.clone().cross(V(0, 1, 0)).normalize();
+  const hf = P ? HERO_FALL.port : HERO_FALL.land;
   w.heroes.forEach((h, k) => {
-    const ts = T.hopes + 0.15 + k * 0.32;
-    const a = t - ts;
-    if (a < 0 || a > 1.6) return h.set({ show: 0 });
-    const along = (P ? 0.6 : 0.5) + (k % 3) * 0.1;
-    const side = (k % 2 ? 1 : -1) * (0.12 + (k % 3) * 0.05) * (P ? 0.6 : 1);
-    const base = wide[0].clone().addScaledVector(camDir, along).addScaledVector(right, side);
-    const pos = base.add(V(0, 0.15 - a * 0.28, 0));
-    // face the camera, fluttering
-    const yaw = Math.atan2(wide[0].x - pos.x, wide[0].z - pos.z);
-    h.set({ pos, yaw, tiltX: 1.15 + Math.sin(a * 5 + k) * 0.25, tiltZ: Math.sin(a * 3.7 + k * 2) * 0.35, show: smooth(seg(a, 0, 0.12)) * (1 - seg(a, 1.3, 1.6)), scale: P ? 0.55 : 0.72 });
+    const u = (t - (T.hopes + 0.15 + k * hf.every)) / hf.dur;
+    if (u < 0 || u > 1) return h.set({ show: 0 });
+    const pos = V(hf.lanes[k % hf.lanes.length], lerp(hf.top, hf.bottom, u), hf.z);
+    const dx = wide[0].x - pos.x;
+    const dz = wide[0].z - pos.z;
+    // flat is face up: stood up to face the lens, with a little life
+    const stand = Math.PI / 2 - Math.atan2(wide[0].y - pos.y, Math.hypot(dx, dz));
+    h.set({ pos, yaw: Math.atan2(dx, dz), tiltX: stand + hf.flutter * Math.sin(u * 7 + k), tiltZ: hf.flutter * 0.7 * Math.sin(u * 5 + k * 2), show: 1, scale: hf.scale });
   });
   // camera: v4's last framing (close on the verdict, verdictCam) held, creeping back a touch; a cut on
   // "hundred" to the high wide over the desk, which pulls back slowly as the avalanche grows
@@ -277,8 +259,8 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span, frameT = t): Ca
   const pos = inPos.lerp(wide[0].clone().add(A_DRIFT.clone().multiplyScalar(drift)), k);
   const tgt = vc.tgt.clone().lerp(wide[1], k);
   // (the camera pass: no kick on the tube's thunks)
-  const focus = lerp(pos.distanceTo(vc.tgt), pos.distanceTo(POUR.centre), k);
-  return { pos, tgt, fov: lerp(vc.fov, P ? 46 : 36, k), focus, ap: lerp(0.0009, 0.004, k) };
+  const focus = lerp(pos.distanceTo(vc.tgt), pos.distanceTo(A_FOCUS), k);
+  return { pos, tgt, fov: lerp(vc.fov, P ? 46 : 36, k), focus, ap: lerp(0.0009, A_WIDE_AP, k) };
 }
 
 function shotB(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
@@ -306,11 +288,13 @@ function shotC(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const man = stageWorld(V(STUDY.man.x, STUDY.manH * 0.72, STUDY.man.z));
   const fwd = V(man.x - camPos.x, 0, man.z - camPos.z).normalize();
   const left = V(0, 1, 0).cross(fwd).normalize();
-  // the letters spread on the desk under the glass
-  const spread = camPos.clone().addScaledVector(fwd, cc.glass[0]).addScaledVector(left, cc.glass[1]);
-  spread.y = 0;
+  // the letters spread on the desk under the glass, really stacked, where the shot starts (sweep 8: tied to the moving
+  // camera, the whole heap slid across the desk during the shot)
+  const cam0 = V(th.x + cc.pos[0], cc.pos[1], th.z + cc.pos[2]);
+  const spread = cam0.addScaledVector(fwd, cc.glass[0]).addScaledVector(left, cc.glass[1]).setY(OFFICE.slots.card.y);
+  SPREAD ??= spreadPile(C_SPREAD.n, spread, C_SPREAD.radius);
   w.pile.mesh.visible = true;
-  for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, heapSlot(i, spread, { radius: C_SPREAD.radius, thick: 0.0002 }));
+  for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, i < SPREAD.length ? SPREAD[i] : { pos: V(0, -5, 0), show: 0 });
   w.pile.commit();
   // the glass hops from letter to letter, pausing on each so its magnified hope can be read: frantic before
   // "you're", then slower, each hope held (C_HOPS: hops per second before / after)
@@ -399,7 +383,7 @@ const section: CinemaSection = {
       { t0: L[4] - CUT_LEAD, shot: 'E' },
     ];
     const t0 = T.oh + POUR.lag;
-    const shots = Array.from({ length: W.pile.count }, (_, i) => t0 + i / POUR.rate + (hash(i * 1.7) - 0.5) * (0.6 / POUR.rate));
+    const shots = Array.from({ length: W.pile.count }, (_, i) => t0 + i / POUR.rate);
     S = { T, spans: cuts.map((c, i) => ({ shot: c.shot, t0: c.t0, t1: cuts[i + 1]?.t0 ?? T.end })), shots };
   },
   samples: (_ctx, t) => (S ? SAMPLES[spanAt(t).shot] : 8),

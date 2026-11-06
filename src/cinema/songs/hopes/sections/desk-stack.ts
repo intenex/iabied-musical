@@ -51,21 +51,42 @@ export class StackField {
     if (i < 0 || j < 0 || i >= this.w || j >= this.h) return 0;
     return this.y[j * this.w + i];
   }
+  /** something already lying there, its top at height y (a deed, a card): the field rises to it under its footprint */
+  mark(x: number, z: number, yaw: number, w: number, h: number, y: number) {
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const R = Math.hypot(w, h) / 2 + this.cell;
+    const i0 = Math.max(0, Math.floor((x - R - this.x0) / this.cell));
+    const i1 = Math.min(this.w - 1, Math.ceil((x + R - this.x0) / this.cell));
+    const j0 = Math.max(0, Math.floor((z - R - this.z0) / this.cell));
+    const j1 = Math.min(this.h - 1, Math.ceil((z + R - this.z0) / this.cell));
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const dx = this.x0 + i * this.cell - x;
+        const dz = this.z0 + j * this.cell - z;
+        if (Math.abs(dx * c - dz * s) > w / 2 + this.cell || Math.abs(dx * s + dz * c) > h / 2 + this.cell) continue;
+        const k = j * this.w + i;
+        this.y[k] = Math.max(this.y[k], y);
+      }
+    }
+  }
   /**
    * Rests a w x h sheet (its long side w along its local x) at (x, z), turned by yaw, on what's under it. `thick`: the
-   * sheet's thickness (m); `maxTilt`: the steepest it lies (rad). Returns its pose; the sheet is written into the field.
+   * sheet's thickness (m); `maxTilt`: the steepest it lies (rad). Returns its pose; the sheet is written into the field
+   * (unless `dry`: only asking where it would lie).
    */
-  place(x: number, z: number, yaw: number, w: number, h: number, o: { thick?: number; maxTilt?: number } = {}): LetterPose {
-    const thick = o.thick ?? 0.0007;
-    const maxTilt = o.maxTilt ?? 0.14;
+  place(x: number, z: number, yaw: number, w: number, h: number, o: { thick?: number; maxTilt?: number; dry?: boolean } = {}): LetterPose {
+    const thick = o.thick ?? 0.0006;
+    // (a stiff sheet lying nearly flat: tilting right over onto a bump lifts its far edge, and the next sheet with it)
+    const maxTilt = o.maxTilt ?? 0.035;
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     // local (lx, lz) -> world: three's rotation.y: x' = lx c + lz s, z' = -lx s + lz c
     const wx = (lx: number, lz: number) => x + lx * c + lz * s;
     const wz = (lx: number, lz: number) => z - lx * s + lz * c;
-    // least squares plane through the heights under the sheet, then raised until nothing under it pokes through
-    const nx = 9;
-    const nz = 7;
+    // least squares plane through the heights under the sheet (every field cell), then raised until nothing pokes through
+    const nx = Math.max(4, Math.ceil(w / this.cell) + 1);
+    const nz = Math.max(4, Math.ceil(h / this.cell) + 1);
     let sxx = 0, szz = 0, sxh = 0, szh = 0, sh = 0, n = 0;
     const samples: [number, number, number][] = [];
     for (let i = 0; i < nx; i++) {
@@ -83,11 +104,14 @@ export class StackField {
       }
     }
     const clampT = (v: number) => Math.max(-Math.tan(maxTilt), Math.min(Math.tan(maxTilt), v));
-    const a = clampT(sxh / Math.max(sxx, 1e-9));
-    const b = clampT(szh / Math.max(szz, 1e-9));
+    const a = clampT((0.5 * sxh) / Math.max(sxx, 1e-9));
+    const b = clampT((0.5 * szh) / Math.max(szz, 1e-9));
     let y0 = sh / n;
     for (const [lx, lz, hh] of samples) y0 = Math.max(y0, hh - a * lx - b * lz);
     y0 += thick;
+    // the LetterPile's Euler 'YXZ': tiltZ raises its +x end, tiltX lowers its +z end
+    const pose: LetterPose = { pos: { x, y: y0, z }, yaw, tiltX: -Math.atan(b), tiltZ: Math.atan(a) };
+    if (o.dry) return pose;
     // write the sheet into the field (every cell under it)
     const R = Math.hypot(w, h) / 2 + this.cell;
     const i0 = Math.max(0, Math.floor((x - R - this.x0) / this.cell));
@@ -105,8 +129,7 @@ export class StackField {
         this.y[k] = Math.max(this.y[k], y0 + a * lx + b * lz);
       }
     }
-    // the LetterPile's Euler 'YXZ': tiltZ raises its +x end, tiltX lowers its +z end
-    return { pos: { x, y: y0, z }, yaw, tiltX: -Math.atan(b), tiltZ: Math.atan(a) };
+    return pose;
   }
 }
 
