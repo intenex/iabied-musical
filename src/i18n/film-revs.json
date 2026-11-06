@@ -1,4 +1,12 @@
 {
-  "ja": { "site": "https://iabied-films-ja.pages.dev", "revs": {} },
-  "zh-Hans": { "site": "https://iabied-films-zh-hans.pages.dev", "revs": {} }
+  "ja": {
+    "site": "https://iabied-films-ja.pages.dev",
+    "revs": {
+      "first-try": "r1"
+    }
+  },
+  "zh-Hans": {
+    "site": "https://iabied-films-zh-hans.pages.dev",
+    "revs": {}
+  }
 }
