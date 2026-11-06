@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Estate, ESTATE, FRONT_FLOOD_END, FRONT_NEAR_END } from './wd-estate.ts';
 import type { Cinema } from '../cinema.ts';
 import { WD } from '../songs/world/palette.ts';
 import { DOOR, FORECOURT, ROAD_MAIN, ROAD_NEAR, ROAD_W, Lane } from './wd-gait.ts';
@@ -300,6 +301,10 @@ export interface ViewParams {
   shadowDir?: [number, number];
   /** which of `DOOR_GRASS`'s foregrounds shows (1 = 16:9, 2 = 9:16; default none): the door shot's */
   doorGrass?: number;
+  /** THE ESTATE (wd-estate): how far it has grown (`GEN`); viewState fills it from the view: none in View 1, the plain in View 2, up to the wire from View 3 */
+  estate?: number;
+  /** 0..1 machine light in the newest sheds, while it grows */
+  estateLit?: number;
 }
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea). 4–6 are the bridge's triptych in lyric order (the three routes to black, not one sequence) */
@@ -322,6 +327,7 @@ export function viewState(view: number, over: Partial<ViewParams> = {}): ViewPar
   const out = {} as ViewParams;
   for (const k of Object.keys(a) as (keyof ViewParams)[]) (out as unknown as Record<string, number>)[k] = (a[k] as number) + ((b[k] as number) - (a[k] as number)) * u;
   out.view = v;
+  out.estate = v < 2 ? 0 : v < 3 ? FRONT_FLOOD_END : FRONT_NEAR_END;
   return { ...out, ...over };
 }
 
@@ -1208,6 +1214,8 @@ export class View {
   private notes: THREE.Group[][] = [];
   private noteMat: PrintMaterial;
   private folk!: RoadFolk;
+  private estate!: Estate;
+  private hallBodies: THREE.Object3D[] = [];
   private doorGrass: THREE.Group[] = [];
   private halls: THREE.Group[] = [];
   private reactor: THREE.Group;
@@ -1959,6 +1967,52 @@ export class View {
       this.group.add(pm);
       this.pines.push({ mesh: pm, cut });
     });
+    // ── the estate (wd-estate): sheds on the plain, keeping off the road, the forecourt, the halls, the reactor, the pines and the shore
+    {
+      const K = ESTATE.keep;
+      const hallBoxes = this.halls.map((h, k) => {
+        const w = 7 + (k % 3);
+        return { x0: h.position.x - K.hall, x1: h.position.x + w + K.hall, z0: h.position.z - 4.2, z1: h.position.z + 1.6 };
+      });
+      const free = (x: number, z: number) => {
+        const P = ESTATE.pitch;
+        const hx = P.x / 2;
+        const hz = P.z / 2;
+        // the road and the causeway
+        for (let i = 0; i + 1 < ROAD_POINTS.length; i++) {
+          const A = ROAD_POINTS[i];
+          const B = ROAD_POINTS[i + 1];
+          if (B[2] < 0.5) continue;
+          const ax = B[0] - A[0];
+          const az = B[1] - A[1];
+          const u = Math.max(0, Math.min(1, ((x - A[0]) * ax + (z - A[1]) * az) / (ax * ax + az * az)));
+          const dx = Math.max(0, Math.abs(x - (A[0] + ax * u)) - hx);
+          const dz = Math.max(0, Math.abs(z - (A[1] + az * u)) - hz);
+          if (Math.hypot(dx, dz) < (A[3] + (B[3] - A[3]) * u) / 2 + K.road) return false;
+        }
+        // the forecourt
+        if (Math.abs(x - FORECOURT.x) < FORECOURT.hx + hx + 0.3 && Math.abs(z - FORECOURT.z) < FORECOURT.hz + hz + 0.3) return false;
+        // the halls
+        for (const b of hallBoxes) if (x + hx > b.x0 && x - hx < b.x1 && z + hz > b.z0 && z - hz < b.z1) return false;
+        // the reactor
+        if (Math.hypot(x - (FACTORY.x + 16), z - (FACTORY.z - 6)) < 11) return false;
+        // the pines
+        for (const [px, pz] of PINES) if (Math.hypot(x - px, z - pz) < K.pine + hx) return false;
+        // the shore
+        const shore = SHORE.x + SHORE.k * (z - SHORE.z) + Math.sin(z * 0.05) * 3;
+        return x + hx < shore - K.shore;
+      };
+      const common = COMMON_UNIFORMS();
+      this.estate = new Estate(common, COMMON_FRAG_HEAD, free);
+      reg('factory', this.estate.material);
+      this.group.add(this.estate.mesh);
+      // from above a flat hall would show it has no roof: each gets a body behind its front
+      this.halls.forEach((h, k) => {
+        const body = this.estate.solidHall(7 + (k % 3), 3.2 + (k % 2) * 0.8, 1.3, 4);
+        h.add(body);
+        this.hallBodies.push(body);
+      });
+    }
     // ── sailing boats on the bay (gone once the heat comes)
     const bmatsB = {
       hull: fill('sea', { ink: '#3A2A20', grain: 0.5, seed: 140 }),
@@ -2129,6 +2183,8 @@ export class View {
     this.sunMat.uniforms.uDim.value = p.sunDim;
     // hills: machines
     for (const h of this.hills) h.uniforms.uMachines.value = p.machines;
+    this.estate.update(p.estate ?? 0, p.estateLit ?? 0);
+    for (const b of this.hallBodies) b.visible = (p.estate ?? 0) > 0;
     // ground
     this.ground.uniforms.uField.value = p.field;
     this.ground.uniforms.uGlassAmt.value = p.glass;

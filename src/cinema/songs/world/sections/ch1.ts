@@ -2,7 +2,8 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { chorusLook } from '../look.ts';
 import { View, viewState } from '../../../heroes/wd-view.ts';
 import { printGrade, frame, hdr } from '../../../heroes/wd-print.ts';
-import { chorusTimes, chorusState, chorusView, chorusCam, drawCounters, type ChorusTimes } from '../../../heroes/wd-chorus.ts';
+import * as THREE from 'three';
+import { chorusTimes, chorusState, chorusView, chorusCam, drawCounters, estateFrontCh1, estateLit, highCam, type ChorusTimes } from '../../../heroes/wd-chorus.ts';
 import { screenSpan } from '../video.ts';
 import { WD } from '../palette.ts';
 
@@ -34,6 +35,25 @@ const CARTOUCHE_REPRINT = true;
 /** the counters: when ×2 / DAY reaches the line (default: on "longer") — override here if needed */
 const DAY_ARRIVE: keyof ChorusTimes = 'longer';
 
+/**
+ * THE ESTATE, "Machines doubling every day … Then doubling every hour" (sweep 8: this was the locked view with a chart for all of it):
+ * a cut up over the valley on "Machines"; one eased pull-back as the block of sheds copies itself, step by step with the counter;
+ * a cut back down to the wire on "The world doesn't end". from/to: [position, target, fov], l = 16:9, p = 9:16.
+ */
+const ESTATE_SHOT = {
+  /** the cut up leads "Machines", and the cut back leads "The", by this much */
+  lead: 0.03,
+  /** the pull-back starts this long after the cut, and lands this long before the cut back */
+  moveIn: 0.5,
+  moveOut: 1.6,
+  l: { from: [-9.5, 7, -42, -7.5, 0.4, -61, 30], to: [-18, 24, 12, -9, 0, -72, 30] },
+  p: { from: [-9.5, 9.5, -22, -7, 1.2, -60, 46], to: [-10, 30, 14, -5, 0, -74, 50] },
+};
+const poseOf = (c: number[]) => ({ pos: new THREE.Vector3(c[0], c[1], c[2]), target: new THREE.Vector3(c[3], c[4], c[5]), fov: c[6] });
+
+/** the share of parcels still farmed before the flood (View 2's own, 0.5, is reached by the end of "hour") */
+const FARMS = { from: 0.74 };
+
 let view: View;
 const start = (ctx: SectionCtx) => {
   try {
@@ -54,13 +74,20 @@ const section: CinemaSection = {
   },
   update(ctx, sub) {
     const t = sub.t;
-    const { s } = state(ctx, t);
+    const { s, T } = state(ctx, t);
     const t0 = start(ctx);
     const u = seg(t, t0 + 0.15, t0 + CHANGE_DUR);
     // eases out: most of the change lands on the strings, the rest settles through the first line
     const vn = FROM_VIEW + (2 - FROM_VIEW) * (1 - Math.pow(1 - u, 2.2));
-    view.update(chorusView(s, viewState(vn)), t);
-    chorusCam(ctx.cin, s, t);
+    // the farms hold until the sheds come for them: the estate is what "fewer farms" means now; View 2's field by the end of the flood
+    const field = FARMS.from + (viewState(2).field - FARMS.from) * seg(t, T.then4, T.l4End);
+    view.update(chorusView(s, viewState(vn, { field, estate: estateFrontCh1(T, s), estateLit: estateLit(T, t, T.l4End) })), t);
+    // the shot is picked on the frame's time, the move runs on the sub-frame's
+    const E = ctx.cin.portrait ? ESTATE_SHOT.p : ESTATE_SHOT.l;
+    const up = T.machines - ESTATE_SHOT.lead;
+    const down = T.l5 - ESTATE_SHOT.lead;
+    if (sub.frameT >= up && sub.frameT < down) highCam(ctx.cin, poseOf(E.from), poseOf(E.to), seg(t, up + ESTATE_SHOT.moveIn, down - ESTATE_SHOT.moveOut));
+    else chorusCam(ctx.cin, s, t);
     printGrade(ctx.cin);
     ctx.cin.scene.background = hdr(WD.washi);
   },

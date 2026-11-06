@@ -7,7 +7,7 @@ import { C_CH2 } from '../copy.ts';
 import { WD } from '../palette.ts';
 import { View, viewState, viewCamPose, closePose, blendPose, shoot } from '../../../heroes/wd-view.ts';
 import { printGrade, frame, hdr } from '../../../heroes/wd-print.ts';
-import { chorusTimes, chorusState, chorusView, drawCounters, type ChorusTimes, type ChorusState } from '../../../heroes/wd-chorus.ts';
+import { chorusTimes, chorusState, chorusView, drawCounters, estateFrontCh2, estateLit, highCam, type ChorusTimes, type ChorusState } from '../../../heroes/wd-chorus.ts';
 import { screenSpan } from '../video.ts';
 
 /**
@@ -62,6 +62,21 @@ const HILLS = { day: 0, hour: 0 };
 /** the push to the birds on l5 (0..1 of the close framing) */
 const PUSH_BIRDS = 0.5;
 
+/**
+ * THE ESTATE reaches the wire (sweep 8): "Machines doubling every day" cuts up over the valley again, the plain already roofed to the
+ * far hills, and the last fields go row by row toward us; one long eased move carries the camera down as they do, and the wire and
+ * its swallows rise into the frame: it lands in the locked view on "The world doesn't end", where the push to the birds takes over.
+ * from: [position, target, fov], l = 16:9, p = 9:16; the move starts moveIn after the cut, lands `land` before "The".
+ */
+const ESTATE_SHOT = {
+  lead: 0.03,
+  moveIn: 0.4,
+  land: 0.1,
+  l: { from: [-14, 26, 30, -6, 0, -60, 34] },
+  p: { from: [-8, 30, 26, -3, 0, -70, 52] },
+};
+const poseOf = (c: number[]) => ({ pos: new THREE.Vector3(c[0], c[1], c[2]), target: new THREE.Vector3(c[3], c[4], c[5]), fov: c[6] });
+
 // ───────────────────────────────────────────────────────────── state
 let view: View;
 let T: ChorusTimes;
@@ -78,13 +93,12 @@ function hillsAt(t: number) {
   return Math.max(day, hour);
 }
 
-function camAt(cin: SectionCtx['cin'], s: ChorusState, t: number) {
+function camPose(cin: SectionCtx['cin'], s: ChorusState, t: number) {
   const base = viewCamPose(cin);
-  let p = blendPose(base, closePose(cin, 'hills'), hillsAt(t));
-  p = blendPose(p, closePose(cin, 'birds'), s.push * PUSH_BIRDS);
+  const p = blendPose(base, closePose(cin, 'hills'), hillsAt(t));
   // the locked view holds still: no drift, and no shake on the hits (r1 wobbled at 60 Hz on each: the inset's line
   // flashes instead)
-  shoot(cin, p);
+  return blendPose(p, closePose(cin, 'birds'), s.push * PUSH_BIRDS);
 }
 
 const section: CinemaSection = {
@@ -104,8 +118,11 @@ const section: CinemaSection = {
     const u = 1 - Math.pow(1 - seg(t, t0, t0 + CHANGE_DUR), 2.2);
     const vn = lerp(FROM_VIEW, 3, u);
     const heat = lerp(HEAT.start, HEAT.view3, u) + (HEAT.end - HEAT.view3) * smooth(seg(t, T.l6, t1));
-    view.update(chorusView(s, viewState(vn, { heat, fusion: 1 }), HOOK), t);
-    camAt(ctx.cin, s, t);
+    view.update(chorusView(s, viewState(vn, { heat, fusion: 1, estate: estateFrontCh2(s), estateLit: 0.6 * estateLit(T, t, T.l4End) }), HOOK), t);
+    const E = ctx.cin.portrait ? ESTATE_SHOT.p : ESTATE_SHOT.l;
+    const up = T.machines - ESTATE_SHOT.lead;
+    if (sub.frameT >= up) highCam(ctx.cin, poseOf(E.from), camPose(ctx.cin, s, t), seg(t, up + ESTATE_SHOT.moveIn, T.l5 - ESTATE_SHOT.land));
+    else shoot(ctx.cin, camPose(ctx.cin, s, t));
     printGrade(ctx.cin);
     ctx.cin.scene.background = hdr(WD.washi);
   },

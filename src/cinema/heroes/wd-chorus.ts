@@ -5,7 +5,8 @@ import { fitText, drawFitted, type FitBox } from '../kit/fit.ts';
 import { WD } from '../songs/world/palette.ts';
 import { SHARED, B_CHORUS } from '../songs/world/copy.ts';
 import { paperCanvas, rng, frameMargin } from './wd-print.ts';
-import { viewCam, shotOn, type ViewParams } from './wd-view.ts';
+import { viewCam, shotOn, arcPose, shoot, type Pose, type ViewParams } from './wd-view.ts';
+import { FRONT_DAY_END, FRONT_FLOOD_END, GEN } from './wd-estate.ts';
 import { minJerk } from '../kit/motion.ts';
 
 /**
@@ -240,6 +241,33 @@ export function chorusView(s: ChorusState, base: ViewParams, o: { grow?: number;
     heat: Math.min(1, base.heat + s.flash * (o.heatKick ?? 0.12)),
     singing: Math.max(base.singing, 1),
   };
+}
+
+/**
+ * THE ESTATE'S FRONT in the first chorus (wd-estate GEN), a pure function of the counters: the first shed rises on "Machines", the
+ * whole block copies itself on every step of ×2 / DAY (one step's copy rises in `RISE_SHARE` of a step, so the number and the
+ * picture change together), and on "Then doubling every hour" the rest of the plain goes as ×2 / HOUR climbs its cliff.
+ */
+const RISE_SHARE = 0.5;
+export function estateFrontCh1(T: ChorusTimes, s: ChorusState) {
+  const first = 1 + clamp01((s.t - T.machines) / 0.35);
+  if (s.t < T.machines) return 0;
+  const n = Math.floor(s.day.steps);
+  const day = n < 1 ? first : Math.min(FRONT_DAY_END, n + 1 + clamp01((s.day.steps - n) / RISE_SHARE));
+  return s.hour.steps > 0 ? Math.max(day, FRONT_DAY_END + GEN.flood * (s.hour.steps / s.N)) : day;
+}
+/** ch2: the plain is full; the day's climb and then the hour's take the last fields, up to the wire */
+export function estateFrontCh2(s: ChorusState) {
+  return FRONT_FLOOD_END + GEN.near * Math.max((0.55 * s.day.steps) / s.N, s.hour.steps / s.N);
+}
+/** the machine light in the newest sheds: on while the estate grows, gone a moment after it stops */
+export function estateLit(T: ChorusTimes, t: number, until: number) {
+  return smooth(seg(t, T.machines - 0.05, T.machines + 0.2)) * (1 - smooth(seg(t, until, until + 0.9)));
+}
+
+/** the camera over the valley while the estate grows: one eased pull-back from a to b, held after it */
+export function highCam(cin: Cinema, a: Pose, b: Pose, k: number) {
+  shoot(cin, arcPose(a, b, minJerk(clamp01(k))));
 }
 
 /**
