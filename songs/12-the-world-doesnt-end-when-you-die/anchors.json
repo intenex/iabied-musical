@@ -28,20 +28,20 @@
     39.42,
     39.82,
     42.44,
+    42.5,
     null,
     null,
     null,
-    null,
-    null
+    44.37
    ],
-   "why": "the first five words were interpolated. The voice comes out of silence at 38.86 ('The'); the 'b' closure (38.94-39.02) bursts at 39.06; the 'k' aspiration of 'keep' is the high-band spike at 39.42; the 's' of 'singing' hisses from 39.82; after a silence (41.8-42.4) 'the' starts at 42.44, just before the 's' of 'sun' (ASR 42.65). Whisper (+0.12): 38.71, 39.07, 39.49, 39.85"
+   "why": "the first five words were interpolated. The voice comes out of silence at 38.86 ('The'); the 'b' closure (38.94-39.02) bursts at 39.06; the 'k' aspiration of 'keep' is the high-band spike at 39.42; the 's' of 'singing' hisses from 39.82; after a silence (41.8-42.4) 'the' starts at 42.44, just before the 's' of 'sun' (ASR 42.65). Whisper (+0.12): 38.71, 39.07, 39.49, 39.85; the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "v1",
    "text": "The factories hum, the androids work the line",
    "words": [
     47.02,
-    null,
+    47.1,
     null,
     49.9,
     null,
@@ -49,14 +49,14 @@
     null,
     null
    ],
-   "why": "both 'the's were interpolated. The first comes out of a dip at 46.86-47.02, right before the 'f' hiss of CTC's 'factories' (47.22); the second comes out of the near-silence after 'hum' at 49.88-49.96, before CTC's 'androids' (50.14)"
+   "why": "both 'the's were interpolated. The first comes out of a dip at 46.86-47.02, right before the 'f' hiss of CTC's 'factories' (47.22); the second comes out of the near-silence after 'hum' at 49.88-49.96, before CTC's 'androids' (50.14); the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "v2",
    "text": "Every thought now understood, it writes a smarter self, refined",
    "words": [
     null,
-    null,
+    68.89,
     null,
     null,
     null,
@@ -66,7 +66,7 @@
     72.106,
     null
    ],
-   "why": "the /s/ of 'self' hisses from 72.11; tick on the vowel"
+   "why": "the /s/ of 'self' hisses from 72.11; tick on the vowel; the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "v2",
@@ -79,6 +79,21 @@
     null
    ],
    "why": "the /sm/ of 'Smarter' hisses from 75.07, 0.13 s before the tick"
+  },
+  {
+   "section": "v2",
+   "text": "It looks at our reactors and sees inelegance",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    84.68,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "ch1",
@@ -106,7 +121,7 @@
     null,
     null,
     null,
-    null,
+    126.77,
     130.06,
     null,
     null,
@@ -114,7 +129,26 @@
     null,
     null
    ],
-   "why": "'then' was interpolated at 128.80, inside a silence (128.4-130.0). The soft 'th' is the mid/high burst at 130.02-130.10, before CTC's 'it' (130.62); Whisper heard a word at 130.10"
+   "why": "'then' was interpolated at 128.80, inside a silence (128.4-130.0). The soft 'th' is the mid/high burst at 130.02-130.10, before CTC's 'it' (130.62); Whisper heard a word at 130.10; the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
+   "text": "Diamond-hard machines the size of cells, a copy every hour, and then",
+   "words": [
+    null,
+    null,
+    null,
+    138.42,
+    null,
+    139.26,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "v3",
@@ -133,6 +167,23 @@
     null
    ],
    "why": "the /sh/ hisses from 144.24; tick on the vowel, 0.2 s late"
+  },
+  {
+   "section": "v3",
+   "text": "Fusion power like the sun's, and heat's the only wall",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    152.58,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "ch2",
@@ -186,11 +237,11 @@
     186.1,
     186.28,
     null,
-    null,
+    187.46,
     null,
     null
    ],
-   "why": "'A hotter' was interpolated at 185.19, inside a silence. The voice comes out of silence at 186.08-186.12, the breathy 'h' of 'hotter' lifts the high band at 186.24-186.32, then CTC's 'world' (186.74). Whisper (+0.12): A 185.94, hot 186.34"
+   "why": "'A hotter' was interpolated at 185.19, inside a silence. The voice comes out of silence at 186.08-186.12, the breathy 'h' of 'hotter' lifts the high band at 186.24-186.32, then CTC's 'world' (186.74). Whisper (+0.12): A 185.94, hot 186.34; the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "br",
@@ -205,6 +256,20 @@
     null
    ],
    "why": "the /s/ of 'So' hisses from 190.14"
+  },
+  {
+   "section": "br",
+   "text": "Solar panels where the wheat once grew",
+   "words": [
+    201.39,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "br",
@@ -241,6 +306,39 @@
     null
    ],
    "why": "Whisper 226.18 (+0.1), the same /t/ as the other two; tick 0.16 s late"
+  },
+  {
+   "section": "bd",
+   "text": "Somewhere far, some aliens who got their AI right",
+   "words": [
+    228.12,
+    null,
+    230.32,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "bd",
+   "text": "Will find a wall of eaten stars across their night",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    238.33,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "bd",

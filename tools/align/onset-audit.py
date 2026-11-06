@@ -24,7 +24,15 @@ Six kinds of evidence, each independent of the aligner:
     ~/.venvs/iabied-align/bin/python tools/align/onset-audit.py --song first-try
     ... --song first-try --from 20 --to 60 --sheet /tmp/x.png   # the flagged lines, zoomed
     ... --song grown-not-crafted --key corrected-timing.json    # score it against an answer key
+    ... --song first-try --hiss --repeats --twins --quiet
     ... --song first-try --apply fixes.json --record docs/progress/mv/sweep8/sync/13.md   # anchors.json + both timing copies
+
+Two more lists, for reading rather than scoring, found about half the corrections
+of sweep 8: --hiss (fricative-initial words ticked on the vowel) and --repeats
+(a repeated line's words off the group's spacing; takes repeat one vocal at a fixed
+offset, so an outlier is an error on one side or the other). Read false alarms on
+the sheet: a twin between two deliveries of one lyric, a rise that is the last
+word's tail or a later syllable, a hiss shared with the word before.
 
 Output: one row per flagged word, then the flagged lines, ranked; `--json` writes
 the same. The stem is `songs/<dir>/work/stems/*/vocals.wav` of this checkout, the
@@ -72,6 +80,7 @@ NOV_SPAN = 8  # frames either side of the spectral-change measure (40 ms)
 NOV_OK = 0.035  # spectral change this big at a tick confirms it
 PITCH_OK = 0.8  # semitones: a pitch step this big at a tick confirms it
 REFINE_REACH = 0.04
+HISS_DB = -46.0  # high-band level above this counts as a consonant's hiss
 VOICE_DB = -38.0  # low-band level above this counts as voice
 WEAK_CONF = 0.6  # a word below this (or on the grid, or interpolated) gets read whatever the tests say
 
@@ -474,6 +483,83 @@ def test_twin(fx: Feats, lines: list[dict]) -> dict[int, dict]:
     return out
 
 
+def list_hiss(timing: dict, fx: Feats, gap: float = 0.09) -> list[str]:
+    """Words opening on /s sh f th ch j/ whose tick sits on the vowel: `gap` or more
+    after the left edge of their hiss block on the stem's high band. The aligner's
+    most common error by far. A block that reaches into the word before isn't this
+    word's; "after-s" marks a word whose hiss may be shared with the word before."""
+    hi = fx.level[2]
+    want = {'S', 'SH', 'F', 'TH', 'CH', 'JH'}
+
+    def first(w: str) -> str:
+        k = re.sub(r"[^a-z']", '', w.lower().replace('-', ' ').split(' ')[0])
+        return CMU.get(k) or {'s': 'S', 'f': 'F'}.get(k[:1], '')
+
+    def edge(t: float) -> float | None:
+        i = fx.frame(t + 0.02)
+        if hi[i] < HISS_DB:
+            j = i
+            while j > fx.frame(t - 0.12) and hi[j] < HISS_DB:
+                j -= 1
+            if hi[j] < HISS_DB:
+                return None
+            i = j
+        lim = fx.frame(t - 0.45)
+        while i > lim and hi[i - 1] >= HISS_DB:
+            i -= 1
+        return i / fx.fps
+
+    out = []
+    for l in sorted(timing['lines'], key=lambda x: x['index']):
+        ws = l['words']
+        bits = []
+        for k, w in enumerate(ws):
+            if w.get('t0') is None or first(w['text']) not in want:
+                continue
+            e = edge(w['t0'])
+            if e is None or w['t0'] - e < gap:
+                continue
+            pv = ws[k - 1] if k else None
+            if pv is not None and e <= pv['t0'] + 0.04:
+                continue
+            tail = re.sub(r'[^a-z]', '', pv['text'].lower())[-1:] if pv else ''
+            note = f' after-{tail}' if tail and tail in 'sztfhdkgpxc' else ''
+            bits.append(f"{w['text']} {w['t0']:.2f}>{e:.2f}({e - w['t0']:+.2f}{note})")
+        if bits:
+            out.append(f"{l['index']:3d} {l['section']:>7} | " + ' '.join(bits))
+    return out
+
+
+def list_repeats(timing: dict, thr: float = 0.08) -> list[str]:
+    """Repeated lines word by word: each word against the group's median spacing,
+    after taking out its line's own offset. Takes (a repeat is usually the same
+    vocal at a fixed offset) make any outlier an error on one side or the other;
+    read both sides on the stem. A pair's difference shows halved here, so pairs
+    use half the threshold."""
+    groups: dict[str, list[dict]] = {}
+    for l in sorted(timing['lines'], key=lambda x: x['index']):
+        if l.get('detected', True) and len(l['words']) >= 2:
+            groups.setdefault(norm_text(l['text']), []).append(l)
+    out = []
+    for t, ls in groups.items():
+        if len(ls) < 2:
+            continue
+        rel = [[w['t0'] for w in l['words']] for l in ls]
+        offs = [float(np.median([b - a for a, b in zip(rel[0], r)])) for r in rel]
+        al = [[x - o for x in r] for r, o in zip(rel, offs)]
+        med = [float(np.median(c)) for c in zip(*al)]
+        lim = thr / 2 if len(ls) == 2 else thr
+        rows = []
+        for l, r in zip(ls, al):
+            bad = [f"{l['words'][k]['text']} {r[k] - med[k]:+.2f}" for k in range(len(med)) if abs(r[k] - med[k]) > lim]
+            if bad:
+                rows.append(f"  #{l['index']}@{l['t0']:.2f} " + ' '.join(bad))
+        if rows:
+            out.append(f'"{t[:50]}" offsets ' + ' '.join(f'{o:.2f}' for o in offs))
+            out += rows
+    return out
+
+
 def audit(timing: dict, fx: Feats) -> list[dict]:
     lines = sorted(timing['lines'], key=lambda l: l['index'])
     rhythm = test_rhythm(lines)
@@ -809,6 +895,8 @@ def main() -> None:
     ap.add_argument('--cols', type=int, default=2)
     ap.add_argument('--rows', type=int, default=4)
     ap.add_argument('--quiet', action='store_true')
+    ap.add_argument('--hiss', action='store_true', help='list the words ticked on the vowel after their /s sh f th ch j/')
+    ap.add_argument('--repeats', action='store_true', help='list repeated lines\' words off their group\'s spacing')
     ap.add_argument('--twins', action='store_true', help='print every repeated line group and each repeat\'s shift')
     ap.add_argument('--refine', default=None, help='a corrections JSON: snap each time read off a sheet to the rise beside it, in place')
     ap.add_argument('--apply', default=None, help='a JSON of corrections ({"lines": [anchor rows], "notes": [...]}): anchors.json + both timing copies')
@@ -851,6 +939,12 @@ def main() -> None:
                 else:
                     bits.append(f"RHYTHM{f['worst']:+.2f}")
             print(f"{r['index']:3d} {r['t0']:7.2f} {r['section']:>7} {r['text'][:34]:34} s{r['strength']} " + ' '.join(bits))
+    if args.hiss:
+        print('hiss (tick>left edge of its consonant):')
+        print('\n'.join(list_hiss(timing, fx)))
+    if args.repeats:
+        print('repeats (word against its group\'s spacing):')
+        print('\n'.join(list_repeats(timing)))
     if args.twins:
         print('twins (line @first tick, shift off the group):')
         for row in TWIN_TABLE:

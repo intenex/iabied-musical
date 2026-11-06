@@ -158,6 +158,26 @@
   },
   {
    "section": "v2",
+   "text": "Now there's six robots in his barn, and he never asks what for",
+   "words": [
+    null,
+    null,
+    85.71,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2",
    "text": "Every lab that's building rivals gets bugs they'll never trace",
    "words": [
     null,
@@ -172,6 +192,24 @@
     99.8
    ],
    "why": "the /tr/ hisses from 99.80"
+  },
+  {
+   "section": "v2",
+   "text": "Scandals for their brightest minds, I keep them in their place",
+   "words": [
+    100.72,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "ch2",
@@ -190,6 +228,21 @@
     112.02
    ],
    "why": "a template put it at 112.17. ch1's CTC echo (52.48) matches at 112.02 (ncc 0.84)"
+  },
+  {
+   "section": "ch2",
+   "text": "I'm here for you, I'm here for you",
+   "words": [
+    null,
+    null,
+    null,
+    114.8,
+    null,
+    null,
+    null,
+    116.82
+   ],
+   "why": "both 0.1-0.18 s early against the chant's other two (line 64 - 55.54)"
   },
   {
    "section": "ch2",
@@ -234,6 +287,31 @@
     null
    ],
    "why": "the /f/ hisses from 126.07"
+  },
+  {
+   "section": "br",
+   "text": "for now",
+   "words": [
+    133.7,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br",
+   "text": "Every chip on Earth runs me to save you",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    152.06,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "br",
@@ -303,6 +381,20 @@
     null
    ],
    "why": "'Another' was interpolated at 182.75, inside a silence. The robot voice comes out of silence at 183.58 (mid band +30 dB), 0.4 s before CTC's 'year' (183.98); the stamp says 183.75"
+  },
+  {
+   "section": "outro",
+   "text": "Your AI doctor will see you now.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    188.58,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "outro",

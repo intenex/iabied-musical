@@ -14,6 +14,31 @@
   },
   {
    "section": "intro",
+   "text": "it's the quiz show where we ask if a superintelligent AI could really pull off the scary stuff,",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    5.83,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    8.53,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "intro",
    "text": "Please welcome your hostess!",
    "words": [
     13.93,
@@ -22,6 +47,27 @@
     null
    ],
    "why": "'Please' was interpolated at 14.41, half a second into the word. The announcer's new low voiced onset after the crowd noise is at 13.93; CTC's 'welcome' (14.59), 'your' (15.08) and 'hostess' (15.40) follow at a spoken pace"
+  },
+  {
+   "section": "v1",
+   "text": "Film that light and nothing else: can you steal the phone's secret code tonight?",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    40.17,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "v1",
@@ -34,11 +80,26 @@
     null,
     null,
     null,
+    45.53,
+    null,
+    null
+   ],
+   "why": "'Obviously' opens at 43.46; tick on the vowel's second pulse; the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v1",
+   "text": "I thought this show stuck to the facts!",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    51.7,
     null,
     null,
     null
    ],
-   "why": "'Obviously' opens at 43.46; tick on the vowel's second pulse"
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "v2",
@@ -55,6 +116,26 @@
     62.458
    ],
    "why": "'out?' rises at 62.47, on the note; tick 0.07 late"
+  },
+  {
+   "section": "v2",
+   "text": "Ding ding! Work the memory chips just right, they hum a radio song!",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    69.87
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "v2",
@@ -148,6 +229,49 @@
   },
   {
    "section": "v3",
+   "text": "What's the smallest little factory that builds copies of itself from sunlight, air and soil?",
+   "words": [
+    null,
+    null,
+    87.33,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    90.31,
+    null,
+    null,
+    91.38
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
+   "text": "One algae cell, too small to see, makes a copy in a few hours!",
+   "words": [
+    null,
+    null,
+    99.97,
+    null,
+    100.56,
+    null,
+    101.18,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
    "text": "Ooooh!",
    "words": [
     104.298
@@ -189,6 +313,20 @@
     120.0
    ],
    "why": "the /s/ of 'spins' hisses from 116.02, the /s/ of 'sun!' from 120.00: both ticks 0.1 s late"
+  },
+  {
+   "section": "br1",
+   "text": "\"Predict the shape a protein folds? Never!",
+   "words": [
+    null,
+    null,
+    127.81,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "br2",

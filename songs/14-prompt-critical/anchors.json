@@ -35,6 +35,22 @@
   },
   {
    "section": "intro",
+   "text": "Four things that make a machine hard to control.",
+   "words": [
+    null,
+    26.64,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "intro",
    "text": "AI has all four.",
    "words": [
     31.31,
@@ -109,13 +125,28 @@
     null,
     null,
     null,
+    56.03,
     null,
-    null,
-    null,
+    57.22,
     null,
     58.058
    ],
-   "why": "the /s/ of 'slow' hisses from 58.09; tick on the /l/, 0.17 s late"
+   "why": "the /s/ of 'slow' hisses from 58.09; tick on the /l/, 0.17 s late; the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v1",
+   "text": "They hang back for seconds before they fly,",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    59.95,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "v1",
@@ -123,7 +154,7 @@
    "words": [
     null,
     null,
-    null,
+    64.53,
     null,
     null,
     null,
@@ -133,7 +164,32 @@
     null,
     null
    ],
-   "why": "the /st/ of 'steady' hisses from 66.82; tick on the vowel"
+   "why": "the /st/ of 'steady' hisses from 66.82; tick on the vowel; the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v1",
+   "text": "Make it six more than that, it creeps up slow. It has to wait for the slow ones.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    70.35,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "hook",
@@ -151,12 +207,121 @@
    "why": "the note starts at 93.06 after the dark at 92.95-93.05 (the block before it is 'gone?'); the /s/ of 'six' hisses from 95.78 and 'and' is swallowed by 'thousand's tail"
   },
   {
+   "section": "hook",
+   "text": "Safe.",
+   "words": [
+    96.94
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "hook",
+   "text": "Ten thousand sparks make ten thousand sixty-five.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    100.32
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "hook",
+   "text": "A hair between safe and gone.",
+   "words": [
+    null,
+    null,
+    null,
+    106.38,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2",
+   "text": "The brake is gone, so it runs hotter still,",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    125.0
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2",
+   "text": "Curse four.",
+   "words": [
+    null,
+    128.05
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2",
+   "text": "To stop it, you lower rods that swallow sparks.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    131.71
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "build",
+   "text": "The test has failed three times. Nobody wants a fourth.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    152.68,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /th/ opens after 'failed''s /d/ at about 152.68"
+  },
+  {
    "section": "build",
    "text": "Stop!",
    "words": [
     166.586
    ],
    "why": "the /s/ hisses from 166.59; tick mid-hiss"
+  },
+  {
+   "section": "build",
+   "text": "The brake rods take eighteen seconds to come down.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    168.98,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "build",
@@ -181,6 +346,34 @@
   },
   {
    "section": "v3",
+   "text": "It runs on chips even faster than a chain reaction.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    202.62,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
+   "text": "Then a little smarter,",
+   "words": [
+    null,
+    null,
+    null,
+    208.32
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
    "text": "and that one, a smarter one still.",
    "words": [
     null,
@@ -192,6 +385,19 @@
     222.634
    ],
    "why": "the /st/ of 'still' hisses from 222.63"
+  },
+  {
+   "section": "v3",
+   "text": "So when it starts acting strange,",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    231.42
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "v3",
@@ -226,11 +432,46 @@
   },
   {
    "section": "final",
+   "text": "Safe.",
+   "words": [
+    240.65
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "final",
+   "text": "Ten thousand sparks make ten thousand sixty-five.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    244.05
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "final",
    "text": "Gone.",
    "words": [
     246.25
    ],
    "why": "the template sat 0.28 s into the note: /g/ at 246.25, the note's stripes from 246.28"
+  },
+  {
+   "section": "final",
+   "text": "A hair between safe and gone.",
+   "words": [
+    null,
+    null,
+    null,
+    250.07,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
    "section": "final",
