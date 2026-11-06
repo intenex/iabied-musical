@@ -94,7 +94,11 @@ function walkStatic(v: unknown, path: string, out: Map<string, string>, seen = n
   if (Array.isArray(v)) return v.forEach((x, i) => walkStatic(x, `${path}[${i}]`, out, seen));
   if (v instanceof Map) return void [...v].forEach(([k, x]) => walkStatic(x, `${path}.${String(k)}`, out, seen));
   if (Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null) return;
-  for (const [k, x] of Object.entries(v)) if (!NOT_WORDS.test(k)) walkStatic(x, `${path}.${k}`, out, seen);
+  for (const [k, x] of Object.entries(v)) {
+    // these fields are code unless the string plainly isn't (key: 'TRAIN', id: 'CASE 0214'): those are swapped at draw time
+    const code = typeof x === 'string' && NOT_WORDS.test(k) && !(/^(id|key|file)$/.test(k) && !/^[a-z0-9_./-]+$/.test(x));
+    if (!code) walkStatic(x, `${path}.${k}`, out, seen);
+  }
 }
 
 const lyricWordsOf = (song: string): string[] => {

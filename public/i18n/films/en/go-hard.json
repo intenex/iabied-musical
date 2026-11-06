@@ -596,6 +596,18 @@
    }
   },
   {
+   "s": "a malicious dataset upload · source: Hugging Face",
+   "copy": "V2.back.receipt",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 93
+    }
+   ]
+  },
+  {
    "s": "ADMIN = FULL CONTROL",
    "copy": "V2.clock.admin.label",
    "drawn": true,
@@ -1759,8 +1771,24 @@
    ]
   },
   {
-   "s": "a malicious dataset upload · source: Hugging Face",
-   "copy": "V2.back.receipt",
+   "s": "DATASET",
+   "copy": "V2.back.file.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.34,
+    "chars": 3
+   }
+  },
+  {
+   "s": "a file of data anyone can upload",
+   "copy": "V2.back.file.sub",
    "drawn": true,
    "via": "canvas",
    "where": [
@@ -2482,36 +2510,6 @@
    "room": {
     "em": 27.3,
     "chars": 27
-   }
-  },
-  {
-   "s": "a file of data",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 5.5,
-    "chars": 6
-   }
-  },
-  {
-   "s": "anyone can upload",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 8.65,
-    "chars": 9
    }
   },
   {

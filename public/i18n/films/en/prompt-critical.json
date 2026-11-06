@@ -5565,6 +5565,29 @@
    }
   },
   {
+   "s": "ONE DIAL = ONE BRAKE ROD",
+   "copy": "BUILD.rods.key",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "build",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 848,
+    "h": 90,
+    "maxSize": 90,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 10.27,
+    "chars": 10
+   }
+  },
+  {
    "s": "ALL FOUR CURSES AT ONCE",
    "copy": "BUILD.chart.allFour",
    "drawn": true,
@@ -6110,25 +6133,6 @@
    "room": {
     "em": 6.5,
     "chars": 7
-   }
-  },
-  {
-   "s": "ONE DIAL = ONE {s} ROD",
-   "example": "ONE DIAL = ONE BRAKE ROD",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "build",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 848,
-    "h": 90,
-    "maxSize": 90,
-    "minSize": 8,
-    "maxLines": 1
    }
   },
   {

@@ -3406,6 +3406,75 @@
    }
   },
   {
+   "s": "A. Each beam: oak, {n} inches square",
+   "copy": "D_ALCH.wishes.key[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1340,
+    "h": 75,
+    "maxSize": 54.28571428571429,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 15.16,
+    "chars": 15
+   }
+  },
+  {
+   "s": "B. Each pier: stone, sunk {n} feet",
+   "copy": "D_ALCH.wishes.key[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1340,
+    "h": 75,
+    "maxSize": 54.28571428571429,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.85,
+    "chars": 13
+   }
+  },
+  {
+   "s": "C. The load it bears: {n} tons, tested",
+   "copy": "D_ALCH.wishes.key[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1340,
+    "h": 75,
+    "maxSize": 54.28571428571429,
+    "minSize": 16,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 14.7,
+    "chars": 15
+   }
+  },
+  {
    "s": "{n} ft",
    "copy": "D_ALCH.wishes.dims[0]",
    "drawn": true,
@@ -4751,151 +4820,6 @@
    }
   },
   {
-   "s": "{n} The Church",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    },
-    {
-     "section": "v1",
-     "t": -1
-    },
-    {
-     "section": "ch1",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 722,
-    "h": 55,
-    "maxSize": 50.28571428571429,
-    "minSize": 14.08
-   },
-   "room": {
-    "em": 5.57,
-    "chars": 6
-   }
-  },
-  {
-   "s": "{n} The Gate",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    },
-    {
-     "section": "v1",
-     "t": -1
-    },
-    {
-     "section": "ch1",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 722,
-    "h": 55,
-    "maxSize": 50.28571428571429,
-    "minSize": 14.08
-   },
-   "room": {
-    "em": 4.57,
-    "chars": 5
-   }
-  },
-  {
-   "s": "{n} The Market",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    },
-    {
-     "section": "v1",
-     "t": -1
-    },
-    {
-     "section": "ch1",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 722,
-    "h": 55,
-    "maxSize": 50.28571428571429,
-    "minSize": 14.08
-   },
-   "room": {
-    "em": 5.63,
-    "chars": 6
-   }
-  },
-  {
-   "s": "{n} The Brothers Worke-shop",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    },
-    {
-     "section": "v1",
-     "t": -1
-    },
-    {
-     "section": "ch1",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 722,
-    "h": 55,
-    "maxSize": 50.28571428571429,
-    "minSize": 14.08
-   },
-   "room": {
-    "em": 11.72,
-    "chars": 12
-   }
-  },
-  {
-   "s": "{n} The Washing-womans Yard",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    },
-    {
-     "section": "v1",
-     "t": -1
-    },
-    {
-     "section": "ch1",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 722,
-    "h": 55,
-    "maxSize": 50.28571428571429,
-    "minSize": 14.08
-   },
-   "room": {
-    "em": 12.49,
-    "chars": 12
-   }
-  },
-  {
    "s": "PLATE IIII. {s}",
    "example": "PLATE IIII. The Brother at his Furnace.",
    "drawn": true,
@@ -5018,72 +4942,6 @@
    "room": {
     "em": 7.89,
     "chars": 8
-   }
-  },
-  {
-   "s": "A. Each beam: oak, {n} inches square",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "alch",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 1340,
-    "h": 75,
-    "maxSize": 54.28571428571429,
-    "minSize": 16,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 15.16,
-    "chars": 15
-   }
-  },
-  {
-   "s": "B. Each pier: stone, sunk {n} feet",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "alch",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 1340,
-    "h": 75,
-    "maxSize": 54.28571428571429,
-    "minSize": 16,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 12.85,
-    "chars": 13
-   }
-  },
-  {
-   "s": "C. The load it bears: {n} tons, tested",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "alch",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 1340,
-    "h": 75,
-    "maxSize": 54.28571428571429,
-    "minSize": 16,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 14.7,
-    "chars": 15
    }
   },
   {
@@ -5247,6 +5105,31 @@
   {
    "s": "OF THE NEW ALCHEMISTS",
    "copy": "A_BOOK.runningHead2[1]",
+   "drawn": false
+  },
+  {
+   "s": "The Church",
+   "copy": "A_TOWN.key[0][1]",
+   "drawn": false
+  },
+  {
+   "s": "The Gate",
+   "copy": "A_TOWN.key[1][1]",
+   "drawn": false
+  },
+  {
+   "s": "The Market",
+   "copy": "A_TOWN.key[2][1]",
+   "drawn": false
+  },
+  {
+   "s": "The Brothers Worke-shop",
+   "copy": "A_TOWN.key[3][1]",
+   "drawn": false
+  },
+  {
+   "s": "The Washing-womans Yard",
+   "copy": "A_TOWN.key[4][1]",
    "drawn": false
   },
   {

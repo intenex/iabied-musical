@@ -206,7 +206,9 @@ function walk(v: unknown, path: string, seen: WeakSet<object>): unknown {
   if (proto !== Object.prototype && proto !== null) return v;
   const out = (Object.isFrozen(v) ? { ...v } : v) as Record<string, unknown>;
   for (const k of Object.keys(out)) {
-    if (NOT_WORDS.test(k)) continue;
+    // (a string there: an object under such a field can still hold words, a map's legend under `key`, say. If a string
+    // there is drawn after all, the draw-time swap translates it)
+    if (NOT_WORDS.test(k) && typeof out[k] === 'string') continue;
     const n = walk(out[k], `${path}.${k}`, seen);
     if (n !== out[k]) out[k] = n;
   }

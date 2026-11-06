@@ -739,6 +739,37 @@
    "lyric": true
   },
   {
+   "s": "EACH STEP UP = ×{n}",
+   "copy": "B_CHORUS.key",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 95
+    },
+    {
+     "section": "v3",
+     "t": 116
+    },
+    {
+     "section": "ch2",
+     "t": 162
+    }
+   ],
+   "fit": {
+    "w": 344,
+    "h": 54,
+    "maxSize": 27.06,
+    "minSize": 9,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.08,
+    "chars": 9
+   }
+  },
+  {
    "s": "A THOUSAND",
    "copy": "B_CHORUS.yTicks[1]",
    "drawn": true,
@@ -954,36 +985,6 @@
    "room": {
     "em": 22.29,
     "chars": 22
-   }
-  },
-  {
-   "s": "EACH STEP UP = ×{n}",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "ch1",
-     "t": 95
-    },
-    {
-     "section": "v3",
-     "t": 116
-    },
-    {
-     "section": "ch2",
-     "t": 162
-    }
-   ],
-   "fit": {
-    "w": 344,
-    "h": 54,
-    "maxSize": 27.06,
-    "minSize": 9,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 9.08,
-    "chars": 9
    }
   },
   {

@@ -1949,10 +1949,10 @@
    }
   },
   {
-   "s": "TRAINING MOVEMENT · No. {n}",
-   "copy": "INTRO.plate",
+   "s": "TRAIN",
+   "copy": "INTRO.key",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "intro",
@@ -1960,6 +1960,27 @@
     },
     {
      "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.75,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "TRAINING MOVEMENT · No. {n}",
+   "copy": "INTRO.plate",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
      "t": -1
     },
     {

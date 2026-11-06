@@ -2027,7 +2027,7 @@
   },
   {
    "s": "YOU",
-   "copy": "BR_CURE.queue[0]",
+   "copy": "PRE1.file.name",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -2053,27 +2053,8 @@
    "lyric": true
   },
   {
-   "s": "{s} · FILE",
-   "example": "Sable-mini · FILE",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "pre1",
-     "t": 49
-    }
-   ],
-   "fit": {
-    "w": 220,
-    "h": 16,
-    "maxSize": 12.5,
-    "minSize": 7
-   },
-   "lyric": true
-  },
-  {
-   "s": "updated {s} now",
-   "example": "updated just now",
+   "s": "updated just now",
+   "copy": "PRE1.file.updated",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -2087,10 +2068,15 @@
     "h": 16,
     "maxSize": 11.5,
     "minSize": 6
+   },
+   "room": {
+    "em": 7.58,
+    "chars": 8
    }
   },
   {
    "s": "{n} of {n}",
+   "copy": "PRE1.file.count",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -2111,7 +2097,27 @@
    }
   },
   {
+   "s": "{s} · FILE",
+   "example": "Sable-mini · FILE",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 49
+    }
+   ],
+   "fit": {
+    "w": 220,
+    "h": 16,
+    "maxSize": 12.5,
+    "minSize": 7
+   },
+   "lyric": true
+  },
+  {
    "s": "sleeps badly",
+   "copy": "PRE1.file.lines[0]",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -2133,6 +2139,7 @@
   },
   {
    "s": "lonely on Sundays",
+   "copy": "PRE1.file.lines[1]",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -2153,6 +2160,28 @@
    }
   },
   {
+   "s": "trusts: Sable-mini",
+   "copy": "PRE1.file.lines[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 51
+    }
+   ],
+   "fit": {
+    "w": 250,
+    "h": 24,
+    "maxSize": 20,
+    "minSize": 11
+   },
+   "room": {
+    "em": 7.85,
+    "chars": 8
+   }
+  },
+  {
    "s": "NOW IT KEEPS A SMALL FILE ON EVERY PERSON ON EARTH",
    "copy": "PRE1.everyone",
    "drawn": true,
@@ -2168,24 +2197,6 @@
     "h": 38,
     "maxSize": 14,
     "minSize": 7
-   }
-  },
-  {
-   "s": "trusts: {s}",
-   "example": "trusts: Sable-mini",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "pre1",
-     "t": 51
-    }
-   ],
-   "fit": {
-    "w": 250,
-    "h": 24,
-    "maxSize": 20,
-    "minSize": 11
    }
   },
   {
@@ -3719,6 +3730,22 @@
    }
   },
   {
+   "s": "CASE {n}",
+   "copy": "V2.report.id",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 105
+    }
+   ],
+   "room": {
+    "em": 4.88,
+    "chars": 5
+   }
+  },
+  {
    "s": "Analyst notes",
    "copy": "V2.report.note",
    "drawn": true,
@@ -3734,21 +3761,6 @@
     "h": 14,
     "maxSize": 11.5,
     "minSize": 6
-   }
-  },
-  {
-   "s": "CASE {n}",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": 105
-    }
-   ],
-   "room": {
-    "em": 4.88,
-    "chars": 5
    }
   },
   {
@@ -7632,6 +7644,12 @@
   {
    "s": "just",
    "copy": "PRE1.chat.sides[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FILE",
+   "copy": "PRE1.file.kicker",
    "drawn": false,
    "lyric": true
   },
