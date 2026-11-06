@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, lerp, hit, clamp01 } from '../../../kit/anim.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { INTRO } from '../copy.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, reedCard, mapStrip, type FigureKind } from '../../../heroes/ps-codex.ts';
@@ -358,6 +358,8 @@ const section: CinemaSection = {
     // I5/I6: the horizon and the ship hold the middle, the warriors' heads the bottom: the words ride high
     if (s === 'I5' || s === 'I6') return { ...VOICES, place: P ? 0.2 : 0.15 };
     if (s === 'I3') return { ...VOICES, place: P ? 0.2 : 0.14 };
+    // I2: on lit sand: dark ink, as on the card (sweep 8: pale italic on pale sand, under 3:1)
+    if (s === 'I2') return { ...VOICES_ON_PAPER, place: P ? 0.82 : 0.86 };
     return { ...VOICES, place: P ? 0.82 : 0.86 };
   },
 };

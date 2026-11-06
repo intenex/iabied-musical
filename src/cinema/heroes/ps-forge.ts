@@ -68,6 +68,8 @@ const BOUNCE_COL = '#FFC890';
 const KEY_POWER = 62;
 const BOUNCE_POWER = 1.6;
 
+/** his frost on the hand that touched the machine (radius from the hand, m): the hand and the forearm */
+const HAND_FROST = { hand: 0.15, arm: 0.17 };
 /** the forge's layout (world, metres) */
 export const FORGE = {
   smith: V3(-0.95, 0, 0.05),
@@ -266,6 +268,38 @@ const LEATHER = '#3A2A1E';
 const CAP = '#9C3B2B';
 const back = (k: number, x0: number, x1: number) => (x: number) => clamp01(((x1 - x) / (x1 - x0)) * k - 0.25);
 
+/** his fists (cm, y up), four fingers curled round what they hold, the thumb across them (sweep 8: they were round mitts
+ *  with three ticks, and white under the frost a blank glove on "his own two hands") */
+const FIST_F = 'M 30.4 116.4 C 32 118 35 118.4 37.2 118 C 39.4 117.6 41.6 116.8 41.6 115.4 C 41.6 114.7 41.2 114.3 40.8 114.1 C 41.9 113.8 42.2 112.9 42 112.2 C 41.9 111.6 41.4 111.2 40.9 111.1 C 41.9 110.8 42.1 110 41.8 109.4 C 41.7 108.9 41.2 108.6 40.7 108.5 C 41.4 108.1 41.4 107.3 40.9 106.9 C 39.6 105.8 35 105.4 32.6 106.2 C 31.2 106.8 30.4 107.6 30.2 108.4 Z';
+const FIST_F_THUMB = 'M 31.6 111.2 C 33.6 111.8 36.6 113.4 39.4 115.6 C 40.3 116.3 40 117.5 38.9 117.3 C 36 116.7 33 115.6 31 114 Z';
+const FIST_B = 'M 25 108.4 C 26.5 110.8 30 111.6 32.6 111 C 34 110.6 35 110 34.9 109.2 C 34.9 108.7 34.5 108.4 34.1 108.3 C 35.2 108 35.6 107.2 35.4 106.5 C 35.3 106 34.9 105.7 34.4 105.6 C 35.4 105.2 35.6 104.4 35.2 103.8 C 35 103.4 34.6 103.1 34.1 103.1 C 34.8 102.6 34.8 101.8 34.3 101.4 C 32.8 100.1 28.2 99.6 26.4 100.8 C 25.4 101.6 25 102.8 24.8 103.8 Z';
+const FIST_B_THUMB = 'M 26 105 C 28 105.2 30.5 106.6 32.6 108.6 C 33.3 109.3 32.8 110.2 31.9 110 C 29.4 109.4 27 108.2 25.4 107 Z';
+/** the open hand's fingers, index first: where each leaves the palm (`top`, `bot`), its fingertip's centre, its half width */
+const OPEN_FINGERS: { top: P2; bot: P2; tip: P2; r: number }[] = [
+  { top: [39.4, 117.4], bot: [39.8, 115.1], tip: [47.6, 117.3], r: 1.05 },
+  { top: [39.8, 115.1], bot: [40.0, 112.7], tip: [49.2, 114.2], r: 1.1 },
+  { top: [40.0, 112.7], bot: [39.8, 110.6], tip: [48.2, 110.9], r: 1.02 },
+  { top: [39.8, 110.6], bot: [38.8, 108.6], tip: [45.4, 107.9], r: 0.9 },
+];
+function openHandD() {
+  let d = 'M 30.6 116.2 C 31.6 117 32.4 117.6 33.2 118.2 C 33.9 120 35 121.8 36.4 122.9 C 37.3 123.6 38.5 122.9 38.1 121.7 C 37.5 120.2 37.2 118.8 37.7 117.7 C 38.3 117.4 38.9 117.4 39.4 117.4';
+  for (const f of OPEN_FINGERS) {
+    const m: P2 = [(f.top[0] + f.bot[0]) / 2, (f.top[1] + f.bot[1]) / 2];
+    const dx = f.tip[0] - m[0];
+    const dy = f.tip[1] - m[1];
+    const l = Math.hypot(dx, dy) || 1;
+    const ux = dx / l;
+    const uy = dy / l;
+    const nx = -uy;
+    const ny = ux;
+    const a: P2 = [f.tip[0] + nx * f.r, f.tip[1] + ny * f.r];
+    const b: P2 = [f.tip[0] - nx * f.r, f.tip[1] - ny * f.r];
+    const k = f.r * 1.33;
+    d += ` L ${a[0].toFixed(2)} ${a[1].toFixed(2)} C ${(a[0] + ux * k).toFixed(2)} ${(a[1] + uy * k).toFixed(2)} ${(b[0] + ux * k).toFixed(2)} ${(b[1] + uy * k).toFixed(2)} ${b[0].toFixed(2)} ${b[1].toFixed(2)} L ${f.bot[0]} ${f.bot[1]}`;
+  }
+  return `${d} C 37 106.8 33.4 105.9 31.2 106.8 C 30.6 107.2 30.3 107.9 30.2 108.6 Z`;
+}
+
 function buildSmithSpecs() {
   if (SMITH_SPECS.length) return SMITH_SPECS;
   const S = SMITH_SPECS;
@@ -280,10 +314,12 @@ function buildSmithSpecs() {
   });
   S.push({
     id: 'handB', mat: 'handB', z: -1.45, parent: 'armBF', pivot: [27, 106],
-    d: 'M 25 103 C 26 100 31 99 34 101 C 35.5 103 35.5 108 33 111 C 31 112 26 111 25 108 Z',
-    art: { fill: SKIN, res: 18, shade: (x, y) => 0.35 + 0.4 * clamp01((106 - y) / 5), angle: 0.5, gap: 0.8, lw: 0.4, details: (c) => {
-      c.strokeStyle = INK; c.lineWidth = 0.35;
-      for (const y of [103.5, 106, 108.5]) { c.beginPath(); c.moveTo(28, y); c.lineTo(31, y + 0.3); c.stroke(); }
+    d: FIST_B,
+    art: { fill: SKIN, res: 22, shade: (x, y) => 0.3 + 0.4 * clamp01((106 - y) / 5), angle: 0.5, gap: 0.8, lw: 0.36, details: (c) => {
+      c.strokeStyle = INK; c.lineWidth = 0.34;
+      for (const [y, x] of [[108.3, 30.4], [105.6, 30.0], [103.1, 30.6]]) gougeLine(c, [[x, y - 0.2], [34.2, y]]);
+      // the thumb across the fingers, its own piece of skin
+      thumbOn(c, FIST_B_THUMB, [32.3, 109.5], 0.34);
     } },
   });
   S.push({
@@ -413,14 +449,71 @@ function buildSmithSpecs() {
   });
   S.push({
     id: 'handF', mat: 'handF', z: 1.6, parent: 'armFF', pivot: [33, 111.5],
-    d: 'M 31 107.5 C 33 105.6 38.6 105.6 40.4 107.6 C 41.6 109.6 41.4 114 39.6 116 C 37.4 117.6 32.6 117.4 31 115.4 C 30 113 30 110 31 107.5 Z',
-    art: { fill: SKIN, res: 20, shade: (x, y) => 0.15 + 0.6 * clamp01((110 - y) / 5), angle: 0.9, gap: 0.6, lw: 0.32, details: (c) => {
-      c.lineWidth = 0.38;
-      for (const y of [109.4, 111.8, 114.2]) gougeLine(c, [[36.5, y], [40.4, y + 0.3]]);
-      gougeLine(c, [[32, 115.2], [35, 116.4], [38.6, 116]]);
+    d: FIST_F,
+    art: { fill: SKIN, res: 24, shade: (x, y) => 0.15 + 0.55 * clamp01((110 - y) / 5), angle: 0.9, gap: 0.6, lw: 0.3, details: (c) => {
+      c.strokeStyle = INK;
+      c.lineWidth = 0.36;
+      // the four fingers wrapped round the handle: the creases between them, each from its valley back toward the knuckles
+      for (const [x, y] of [[40.8, 114.1], [40.9, 111.1], [40.7, 108.5]]) gougeLine(c, [[35.8, y + 0.25], [x, y]]);
+      // the knuckles, a short mark on each finger
+      for (const y of [115.8, 112.7, 109.9, 107.6]) gougeLine(c, [[35.6, y - 0.5], [35.0, y + 0.3]]);
+      thumbOn(c, FIST_F_THUMB, [39.2, 116.5], 0.36);
+    } },
+  });
+  // the same arm's open hand (shown by pose({ openHand: 1 }): he holds it up and looks at it), back of the hand to us
+  S.push({
+    id: 'handFO', mat: 'handFO', z: 1.6, parent: 'armFF', pivot: [33, 111.5],
+    d: openHandD(),
+    art: { fill: SKIN, res: 24, shade: (x, y) => 0.12 + 0.5 * clamp01((110.5 - y) / 6), angle: 0.9, gap: 0.6, lw: 0.28, details: (c) => {
+      c.strokeStyle = INK;
+      c.lineWidth = 0.32;
+      for (const f of OPEN_FINGERS) {
+        const m: P2 = [(f.top[0] + f.bot[0]) / 2, (f.top[1] + f.bot[1]) / 2];
+        const at = (u: number): P2 => [lerp(m[0], f.tip[0], u), lerp(m[1], f.tip[1], u)];
+        const dx = f.tip[0] - m[0];
+        const dy = f.tip[1] - m[1];
+        const l = Math.hypot(dx, dy) || 1;
+        const nx = -dy / l;
+        const ny = dx / l;
+        for (const u of [0.42, 0.72]) {
+          const p = at(u);
+          gougeLine(c, [[p[0] + nx * f.r * 0.7, p[1] + ny * f.r * 0.7], [p[0] - nx * f.r * 0.7, p[1] - ny * f.r * 0.7]]);
+        }
+        // the nail
+        c.lineWidth = 0.22;
+        c.beginPath();
+        c.ellipse(f.tip[0] - (dx / l) * 0.12, f.tip[1] - (dy / l) * 0.12, f.r * 0.78, f.r * 0.62, Math.atan2(dy, dx), 0, Math.PI * 2);
+        c.fillStyle = '#F4E6CB';
+        c.fill();
+        c.stroke();
+        c.fillStyle = INK;
+        c.lineWidth = 0.32;
+      }
+      // the tendons on the back of the hand, the thumb's joint
+      for (const y of [114.6, 112.0, 109.4]) gougeLine(c, [[33.2, 111.8 + (y - 111.8) * 0.5], [39.2, y]]);
+      gougeLine(c, [[34.4, 120.2], [36.6, 119.5]]);
     } },
   });
   return S;
+}
+/** a thumb laid across a fist: its own shape of skin with a contour and a little nail at `nail` */
+function thumbOn(c: CanvasRenderingContext2D, d: string, nail: P2, lw: number) {
+  const pts = parsePath(d);
+  const path = new Path2D();
+  pts.forEach((p, i) => (i ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y)));
+  path.closePath();
+  const f = c.fillStyle;
+  c.fillStyle = SKIN;
+  c.fill(path);
+  c.lineWidth = lw;
+  c.stroke(path);
+  c.lineWidth = lw * 0.7;
+  c.beginPath();
+  c.ellipse(nail[0], nail[1], 0.72, 0.5, 0.6, 0, Math.PI * 2);
+  c.fillStyle = '#F4E6CB';
+  c.fill();
+  c.stroke();
+  c.fillStyle = f;
 }
 function gougeLine(c: CanvasRenderingContext2D, pts: P2[]) {
   const w = c.lineWidth;
@@ -455,6 +548,8 @@ export interface SmithPose {
   tongs: number;
   /** the hammer shown */
   hammer: number;
+  /** the front hand open, fingers apart (he holds it up and looks at it); else the fist */
+  openHand?: number;
 }
 
 export class Smith {
@@ -496,6 +591,10 @@ export class Smith {
     P.armFU.rotation.z = f[0];
     P.armFF.rotation.z = f[1];
     P.handF.rotation.z = f[2];
+    P.handFO.rotation.z = f[2];
+    const open = (p.openHand ?? 0) > 0.5;
+    P.handF.visible = !open;
+    P.handFO.visible = open;
     P.hammer.rotation.z = f[2];
     P.armBU.rotation.z = b[0];
     P.armBF.rotation.z = b[1];
@@ -1149,6 +1248,7 @@ class Device {
 const BP = { w: 0.62, h: 0.44 };
 /** the RELEASE → COLD tag's default place on the bench (bench-local) */
 const COLD_TAG_AT = V3(0.42, 0.42, 0.05);
+const SQUEEZE_TAG_AT = V3(-0.2, 0.6, -0.05);
 /** the blueprint's size in the world (a sheet a little wider than the anvil's face) */
 const BP_SCALE = 1.2;
 /** a ruled numeral (seven-segment strokes, since nothing in the lattice is hand-drawn) */
@@ -1390,7 +1490,7 @@ export interface ForgePose {
   frost?: number;
   frostAmt?: number;
   /** paper tags 0..1 (scale: their size, 1 = for close-ups; coldAt: move the cold tag, bench-local) */
-  tags?: { squeeze?: number; water?: number; cold?: number; scale?: number; coldAt?: THREE.Vector3; coldYaw?: number };
+  tags?: { squeeze?: number; water?: number; cold?: number; scale?: number; coldAt?: THREE.Vector3; coldYaw?: number; squeezeAt?: THREE.Vector3 };
   /** frost on his front hand and forearm (0..1): it stays with him when he walks away from the machine */
   handFrost?: number;
   /** the missing-rule card 0..1 */
@@ -1803,7 +1903,7 @@ export class Forge {
       this.benchGroup.add(t.group);
       this.allMats.push(t.mat);
     }
-    this.tags.squeeze.group.position.set(-0.2, 0.6, -0.05);
+    this.tags.squeeze.group.position.copy(SQUEEZE_TAG_AT);
     this.tags.water.group.position.set(0.05, 0.42, -0.05);
     this.tags.cold.group.position.copy(COLD_TAG_AT);
     this.moon = new THREE.HemisphereLight(PS.moon, 0x050302, 0.02);
@@ -1923,10 +2023,11 @@ export class Forge {
     const hand = this.smith.world('handF', 37, 112);
     for (const m of this.smith.mats) m.userData.u.uFrostAmt.value = 0;
     if (hf > 0) {
-      for (const id of ['handF', 'armFF']) for (const m of this.smith.partMats[id] ?? []) {
+      for (const id of ['handF', 'handFO', 'armFF']) for (const m of this.smith.partMats[id] ?? []) {
         const u = m.userData.u;
         u.uFrostO.value.copy(hand);
-        u.uFrostR.value = (id === 'handF' ? 0.3 : 0.2) * hf * ws;
+        // a lace of frost, cold on the skin, so the fingers still show through (at 0.3 the coat turned it a white mitt)
+        u.uFrostR.value = (id === 'armFF' ? HAND_FROST.arm : HAND_FROST.hand) * hf * ws;
         u.uFrostAmt.value = 1;
       }
     }
@@ -1943,6 +2044,7 @@ export class Forge {
       pc.group.rotation.set(0, 0, 0.015 * Math.sin(t * 2 + pc.group.position.x * 9));
     };
     this.tags.cold.group.position.copy(tg.coldAt ?? COLD_TAG_AT);
+    this.tags.squeeze.group.position.copy(tg.squeezeAt ?? SQUEEZE_TAG_AT);
     showTag(this.tags.squeeze, tg.squeeze);
     showTag(this.tags.water, tg.water);
     showTag(this.tags.cold, tg.cold);

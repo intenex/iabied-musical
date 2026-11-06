@@ -1113,7 +1113,9 @@ export class Placard {
   readonly size = new THREE.Vector2(2.4, 0.9);
   private mat: THREE.MeshStandardMaterial;
   constructor(num: string, name: string, env?: THREE.Texture) {
-    this.mat = new THREE.MeshStandardMaterial({ map: placardTexture(num, name), roughness: 0.85, envMapIntensity: 0.02 });
+    // its own faint light, so the far rungs' names read in the dark past their pools (sweep 8: "UNKNOWN RULES" at 1.8:1)
+    const tex = placardTexture(num, name);
+    this.mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, envMapIntensity: 0.02, emissive: new THREE.Color(0xffffff), emissiveMap: tex, emissiveIntensity: 0.16 });
     if (env) this.mat.envMap = env;
     const edge = new THREE.MeshStandardMaterial({ color: PS.amateDeep, roughness: 0.9, envMapIntensity: 0.02 });
     if (env) edge.envMap = env;

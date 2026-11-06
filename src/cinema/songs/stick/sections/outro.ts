@@ -300,8 +300,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // A: his calm line, low, by the fire; B: her whisper, low under the horizon (the mind stays clear above)
     if (t < T.this - 0.5) return { ...VOICES, place: P ? 0.84 : 0.86 };
-    // 9:16: her line high in the night sky (the skeptic fills the bottom of the tall frame)
-    return { ...VOICES, place: P ? 0.1 : 0.86 };
+    // her line high in the night sky in both aspects (the skeptic fills the bottom of the tall frame; low in 16:9 it ran
+    // across his knee, the whetstone and then his shield)
+    return { ...VOICES, place: P ? 0.1 : 0.14 };
   },
 };
 export default section;

@@ -186,7 +186,7 @@ const P8_CAM = { land: [new THREE.Vector3(1.25, 0.95, -0.55), new THREE.Vector3(
  *  empty frame. Both use the same width, x and scale, so the line sung across the cut on "What" ("too" ends after it)
  *  and the one arriving before it don't move or reflow at the cut (sweep 7's thirteenth pass: the strip's line was one
  *  row, 0.84 wide at 0.21, x 0.58, and crossed the top of her head ~45.8-47.8). Portrait keeps LYRIC.P1 */
-const P1_LYRIC = { strip: 0.18, cell: 0.18 };
+const P1_LYRIC = { strip: 0.18, cell: 0.21 };
 const P1_LYRIC_W = 0.6;
 /** …its centre (fraction of the frame width; 0.505 splits the room: ~20 px from her feathers at 46.8, ~25 px from
  *  his shield at 48.9, at 1920x1080) and a touch smaller, so the rows fit that gap */
@@ -601,11 +601,13 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     const sp = shotAt(t);
     const [l, p] = LYRIC[sp.shot];
+    // the strip's line is gone by the cut on "What" (sweep 8: it rose out of the frame's top over the cell's line)
+    const goneBy = S.T.what - P1_CUT_LEAD;
     if (sp.shot === 'P1' && !ctx.cin.portrait) {
       const strip = t < S.T.what - P1_CUT_LEAD;
-      return { ...VOICES, place: strip ? P1_LYRIC.strip : P1_LYRIC.cell, width: P1_LYRIC_W, x: P1_LYRIC_X, scale: P1_LYRIC_SCALE };
+      return { ...VOICES, place: strip ? P1_LYRIC.strip : P1_LYRIC.cell, width: P1_LYRIC_W, x: P1_LYRIC_X, scale: P1_LYRIC_SCALE, goneBy };
     }
-    return { ...VOICES, place: ctx.cin.portrait ? p : l };
+    return { ...VOICES, place: ctx.cin.portrait ? p : l, goneBy };
   },
   samples: SAMPLES,
 };

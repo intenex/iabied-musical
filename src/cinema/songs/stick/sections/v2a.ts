@@ -93,6 +93,12 @@ const E_CUT_LEAD = 0.1;
 const E_PUSH = 0.05;
 /** E5: the frost insert cuts in this long before "runs" */
 const INSERT_LEAD = 0.08;
+/** B: the read-along's place in 16:9, above the blueprint */
+const B_LYRIC_SKY = 0.12;
+const B_LYRIC_GONE = 0.35;
+/** E: SQUEEZE → HOT in 16:9, on the wall over the trough, whole in the frame (bench-local; sweep 8: at its 9:16 place, up
+ *  over the pump, the top of the frame cut the words in half) */
+const SQUEEZE_TAG_L = new THREE.Vector3(0.1, 0.46, -0.05);
 /** E5: the RELEASE → COLD tag's place and size in the insert (bench-local) */
 const INSERT_TAG = { l: { at: new THREE.Vector3(0.5, 0.2, -0.15), scale: 0.4, yaw: 0.25 }, p: { at: new THREE.Vector3(0.36, 0.31, -0.12), scale: 0.36, yaw: 0.3 } };
 /** F → G: the frost on his fingers; the card's cold light comes up from "and" (G) */
@@ -217,8 +223,9 @@ const section: CinemaSection = {
       }
     } else if (shot === 'D') {
       // steps back, looks at the machine; the back hand scratches his head
+      // (he leans back where he stands: his legs are one fixed piece, so stepping back slid his feet along the floor)
       const u = smooth(seg(t, T.and1 - 0.1, T.never + 0.2));
-      sm.pos = FORGE.smith.clone().add(new THREE.Vector3(-0.12 * u, 0, 0));
+      sm.pos = FORGE.smith.clone();
       sm.lean = lerp(0.12, -0.05, u);
       sm.head = lerp(0.2, -0.18, u) + 0.06 * Math.sin(t * 3.1) * u;
       sm.tongs = 0;
@@ -246,6 +253,7 @@ const section: CinemaSection = {
       sm.armF = [...forge.smith.reachF(tgt, shot === 'F' ? -0.5 : 0.9, -1), shot === 'F' ? -0.5 : 0.9] as [number, number, number];
       sm.armB = [...forge.smith.reachB(sm.pos.clone().add(new THREE.Vector3(0.08, 0.78, 0)), 0, 1), 0] as [number, number, number];
       sm.hammer = 0;
+      sm.openHand = shot === 'G' ? 1 : 0;
     }
 
     // ---- parts appear on the blows
@@ -293,6 +301,7 @@ const section: CinemaSection = {
             water: smooth(seg(t, T.cool, T.cool + 0.25)) * (1 - smooth(seg(t, T.let + 0.1, T.let + 0.3))),
             cold: smooth(seg(t, T.cold - 0.12, T.cold + 0.12)),
             scale: insert ? INSERT_TAG[k].scale : P ? 0.72 : 1,
+            squeezeAt: P ? undefined : SQUEEZE_TAG_L,
             coldAt: insert ? INSERT_TAG[k].at : undefined,
             coldYaw: insert ? INSERT_TAG[k].yaw : undefined,
           }
@@ -428,9 +437,14 @@ const section: CinemaSection = {
 
   samples: 10,
 
-  lyrics(ctx): LyricLook {
+  lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
-    return { ...VOICES, place: P ? 0.86 : 0.89 };
+    // B: the line goes above the blueprint in 16:9 (low, it lay across its ruled lines, the next line under it across more)
+    const S = ST.get(ctx);
+    // (and its line has gone before the next arrives, so the two don't stack up off the frame's top)
+    const goneBy = S ? S.T.blacksmith - B_LYRIC_GONE : undefined;
+    if (!P && S && shotAt(S.T, t) === 'B') return { ...VOICES, place: B_LYRIC_SKY, goneBy };
+    return { ...VOICES, place: P ? 0.86 : 0.89, goneBy };
   },
 };
 export default section;

@@ -1,3 +1,4 @@
+import { lyricScrim } from './scrim.ts';
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
@@ -125,6 +126,9 @@ const S7_LAND_LIFT = { amt: 0.15, lead: 0.06, rise: 0.22 };
 const S7_LAND_DIP = { amt: 0.02, lead: 0.03, rise: 0.1 };
 /** S5: the verdict stamps this long after "sand" ends */
 const VERDICT_LAG = 0.1;
+/** S6: the read-along's ground in the macro, over shields, a stake and lit paper: the frame's foot darkens in hud()
+ *  (`from` where the shade starts, `alpha` at the foot; sweep 8: its unsung row sat grey on the shields, 2.4:1) */
+const S6_SCRIM = { from: 0.66, alpha: 0.8 };
 /** S6: the macro along the blade (the skeptic holds it up before the fire): blade glint sweep window */
 const S6_POSE = { backArmTo: [22, 128] as [number, number], grip: 2.3 };
 /**
@@ -358,6 +362,7 @@ const section: CinemaSection = {
     } else if (shot === 'S4') {
       S.ship.drawGlow(cin, 1.3);
     } else if (shot === 'S5' || shot === 'S6' || shot === 'S7') {
+      if (shot === 'S6') lyricScrim(cin.hud, cin.W, cin.H, S6_SCRIM.from, S6_SCRIM.alpha);
       S.board.hud(cin, t, T, shot);
     }
     if (shot === 'S7') S.ship.drawGlow(cin, 0.8);

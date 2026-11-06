@@ -49,7 +49,13 @@ export function readout(cin: Cinema, x: number, y: number, label: string, value:
   c.textBaseline = 'top';
   c.font = `600 ${fs}px "Martian Mono"`;
   c.fillStyle = o.color ?? '#FFD08A';
-  c.fillText(label, bx + pad + 6 * k, by + pad * 0.7);
+  // a label alone is centred on its plate by its ink; over a value it keeps its place at the plate's head
+  if (value) c.fillText(label, bx + pad + 6 * k, by + pad * 0.7);
+  else {
+    const m = c.measureText(label);
+    const ink = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    c.fillText(label, bx + pad + 6 * k, by + (h - ink) / 2 + m.actualBoundingBoxAscent);
+  }
   if (value) {
     c.font = `italic 500 ${vs}px Fraunces`;
     c.fillStyle = 'rgba(236,230,216,0.92)';

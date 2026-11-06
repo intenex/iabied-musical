@@ -962,7 +962,7 @@ export class AnatomyFigure {
       contour: 0.0025,
       shadows: false,
     });
-    this.tag.root.position.set((fx1 + 10 - J.neck[0]) * SIG.CM, (fy1 - 20 - J.neck[1]) * SIG.CM, 0.022);
+    this.tag.root.position.set((fx1 + 13.5 - J.neck[0]) * SIG.CM, (fy1 - 20 - J.neck[1]) * SIG.CM, 0.022);
     this.parts.head.add(this.tag.root);
     // the held stone (a river stone of grey basalt, codex-drawn), in the front of the near fist
     const so: THREE.Vector2[] = [];
@@ -2204,7 +2204,7 @@ export class Fans {
   constructor(readonly cin: Cinema, readonly n: number) {
     const faces = Array.from({ length: 4 }, (_, v) =>
       new PaperPiece(cin, {
-        outline: stemDisc(0.03, 0.06),
+        outline: fanOutline(),
         thick: 0.0015,
         px: 9000,
         seed: 101 + v,
@@ -2255,7 +2255,7 @@ export class Fans {
       m.castShadow = true;
       g.add(m);
       const scroll = new THREE.Mesh(scrollGeo, scrollMat);
-      scroll.position.set(0.02, 0.085, 0.002);
+      scroll.position.set(0.012, 0.112, 0.002);
       g.add(scroll);
       g.visible = false;
       this.group.add(g);
@@ -2276,41 +2276,82 @@ export class Fans {
     it.scroll.scale.setScalar(Math.max(0.001, sc));
   }
 }
-function stemDisc(r: number, cy: number): THREE.Vector2[] {
-  const o: THREE.Vector2[] = [new THREE.Vector2(0.0035, 0)];
-  const a0 = -Math.PI / 2 + 0.12;
-  for (let i = 0; i <= 44; i++) {
-    const a = a0 + (i / 44) * (Math.PI * 2 - 0.24);
-    o.push(new THREE.Vector2(Math.cos(a) * r, cy + Math.sin(a) * r));
+/** a cheering fan: a little paper person, feet at the origin, both arms flung up (metres, counter-clockwise from the right
+ *  foot). Sweep 8: they were a face in a disc on a stem, the film's only lollipops */
+function fanOutline(): THREE.Vector2[] {
+  const P: [number, number][] = [
+    [0.015, 0], [0.012, 0.03], [0.015, 0.05], [0.017, 0.078], [0.034, 0.108], [0.04, 0.126],
+    [0.046, 0.13], [0.0475, 0.137], [0.043, 0.1425], [0.037, 0.1415], [0.0335, 0.135], [0.0275, 0.117], [0.014, 0.094],
+  ];
+  const head: [number, number][] = [];
+  for (let i = 0; i <= 16; i++) {
+    const a = (-40 + (i / 16) * 260) * (Math.PI / 180);
+    head.push([0.002 + Math.cos(a) * 0.0165, 0.105 + Math.sin(a) * 0.0165]);
   }
-  o.push(new THREE.Vector2(-0.0035, 0));
-  return o;
+  const L: [number, number][] = [
+    [-0.0125, 0.092], [-0.0235, 0.117], [-0.0295, 0.135], [-0.033, 0.1415], [-0.039, 0.1425], [-0.0435, 0.137], [-0.042, 0.13],
+    [-0.036, 0.126], [-0.03, 0.108], [-0.015, 0.078], [-0.013, 0.05], [-0.01, 0.03], [-0.013, 0],
+  ];
+  return [...P, ...head, ...L].map(([x, y]) => new THREE.Vector2(x, y));
 }
 function paintFan(c: CanvasRenderingContext2D, u: PieceUV, v: number) {
   const X = (m: number) => u.x(m);
   const Y = (m: number) => u.y(m);
-  const bg = [PS.turquoise, PS.maize, PS.jade, PS.cochineal][v];
-  c.fillStyle = bg;
-  c.fillRect(0, 0, u.w, u.h);
-  // a codex face in profile, laughing (open mouth), hair band
-  c.save();
+  const shirt = [PS.turquoise, PS.maize, PS.jade, PS.cochineal][v];
+  // skin everywhere first (arms, head, legs), then what they wear
   c.fillStyle = SIG.skin;
-  c.beginPath();
-  c.ellipse(X(0.002), Y(0.058), u.s(0.017), u.s(0.02), 0, 0, Math.PI * 2);
-  c.fill();
+  c.fillRect(0, 0, u.w, u.h);
+  const poly = (pts: [number, number][]) => {
+    c.beginPath();
+    pts.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))));
+    c.closePath();
+  };
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
   c.strokeStyle = PS.ink;
-  c.lineWidth = u.s(0.0016);
+  c.lineWidth = u.s(0.0012);
+  // a tunic from the shoulders to the thighs, its sleeves short on the raised arms
+  poly([[-0.02, 0.085], [-0.014, 0.094], [0.016, 0.094], [0.022, 0.085], [0.016, 0.07], [0.019, 0.038], [-0.017, 0.038], [-0.015, 0.07]]);
+  c.fillStyle = shirt;
+  c.fill();
+  c.stroke();
+  // the hem and neck in cotton
+  c.strokeStyle = '#F3E9D2';
+  c.lineWidth = u.s(0.002);
+  c.beginPath();
+  c.moveTo(X(-0.015), Y(0.042));
+  c.lineTo(X(0.017), Y(0.042));
+  c.stroke();
+  c.strokeStyle = PS.ink;
+  c.lineWidth = u.s(0.0012);
+  // between the legs, the sandals
+  c.beginPath();
+  c.moveTo(X(0.001), Y(0));
+  c.lineTo(X(0.001), Y(0.036));
   c.stroke();
   c.fillStyle = PS.ink;
+  c.fillRect(X(-0.016), Y(0.004), u.s(0.034), u.s(0.004));
+  // the fingers on each raised hand (a crease between each)
+  c.lineWidth = u.s(0.0007);
+  for (const sx of [1, -1]) {
+    const cx = sx > 0 ? 0.041 : -0.0375;
+    for (const k of [-0.0028, 0, 0.0028]) {
+      c.beginPath();
+      c.moveTo(X(cx + k), Y(0.1405));
+      c.lineTo(X(cx + k * 0.8), Y(0.134));
+      c.stroke();
+    }
+  }
+  // a codex face in profile, laughing (open mouth), hair
+  c.fillStyle = PS.ink;
   c.beginPath();
-  c.ellipse(X(-0.002), Y(0.074), u.s(0.018), u.s(0.008), 0, Math.PI, 0);
+  c.ellipse(X(-0.002), Y(0.113), u.s(0.0165), u.s(0.0085), 0, Math.PI, 0);
   c.fill();
-  // eye, laughing mouth
+  c.lineWidth = u.s(0.0012);
   c.beginPath();
-  c.arc(X(0.01), Y(0.062), u.s(0.0022), 0, Math.PI * 2);
+  c.arc(X(0.01), Y(0.108), u.s(0.0018), 0, Math.PI * 2);
   c.fill();
   c.beginPath();
-  c.arc(X(0.012), Y(0.049), u.s(0.005), 0, Math.PI);
+  c.arc(X(0.012), Y(0.098), u.s(0.0042), 0, Math.PI);
   c.fill();
-  c.restore();
 }

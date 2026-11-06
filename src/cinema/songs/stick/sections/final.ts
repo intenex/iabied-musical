@@ -216,6 +216,9 @@ const CAM = {
   e: { pos: new THREE.Vector3(0, 58, 9), tgt: new THREE.Vector3(0, 0, -1.5), fov: 46 },
   eP: { pos: new THREE.Vector3(0, 70, 9), tgt: new THREE.Vector3(0, 0, -1.5), fov: 58 },
 };
+/** B: this camera stands right over the brazier, so the plume's smoke and sparks passed the lens as a big soft tan patch
+ *  and grey streaks across the left of the frame (sweep 8): none in this shot */
+const B_NO_PLUME = { smoke: 0, sparks: 0 };
 /** grade (builder A's night grade) */
 const GRADE = { exposure: 1.05, vignette: 0.5 };
 /** the backing answers' size (as ch1 and ch2) */
@@ -535,7 +538,7 @@ const section: CinemaSection = {
     W.pool.visible = poolK > 0.002;
     // ---- the world (after cin.shot): the fire full, the mind's glade on the waves
     const hi = boardOn ? smooth(seg(t, T.you1, T.you2)) : 0;
-    W.shore.update(cin, { t, fire: 1, intensity: lerp(1, FIRE_HIGH.intensity, hi), radius: lerp(SHORE.radius, FIRE_HIGH.radius, hi), ship: W.mind.lightInfo(), glade: 0.6, moon: boardOn ? lerp(1, BOARD_MOON, smooth(seg(t, T.you1, T.game))) : 1, sparks: 1 - hi, smoke: 1 - 0.8 * hi, shadows: s !== 'D', lay: boardOn ? { front: revealK(t) * BOARD_R - SEA_LAY.behind, soft: SEA_LAY.soft } : null });
+    W.shore.update(cin, { t, fire: 1, intensity: lerp(1, FIRE_HIGH.intensity, hi), radius: lerp(SHORE.radius, FIRE_HIGH.radius, hi), ship: W.mind.lightInfo(), glade: 0.6, moon: boardOn ? lerp(1, BOARD_MOON, smooth(seg(t, T.you1, T.game))) : 1, sparks: s === 'B' ? B_NO_PLUME.sparks : 1 - hi, smoke: s === 'B' ? B_NO_PLUME.smoke : 1 - 0.8 * hi, shadows: s !== 'D', lay: boardOn ? { front: revealK(t) * BOARD_R - SEA_LAY.behind, soft: SEA_LAY.soft } : null });
     gradeShore(cin, { exposure: GRADE.exposure, vignette: GRADE.vignette });
     // overhead: no glow-ball, so the paper and the people read
     const over = s === 'C' || s === 'E' ? hi : 0;
@@ -593,7 +596,7 @@ const section: CinemaSection = {
     const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
     if (s === 'A' || s === 'B') return { ...VOICES, voices, place: P ? 0.14 : 0.13, pulse: ctx.clock.audio.kickP(t, 0.12) };
     if (s === 'C') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.7 };
-    if (s === 'D') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet', pulse: 0.6 };
+    if (s === 'D') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet', pulse: 0.6, repeatInPlace: true };
     // X: the last words finish where E's were, low, as the light goes out
     if (s === 'E' || s === 'X') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.8 };
     return { ...VOICES, place: 'mid', pulse: 0.5 };

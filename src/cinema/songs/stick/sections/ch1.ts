@@ -106,6 +106,12 @@ const S3_PLACES = {
 /** S3: the lattice game board's brightness as it rules itself across the sand on "game" */
 const BOARD_GLOW = 1.5;
 /** S4: the cards' row (beside the fire, lit from the left by it) and the camera */
+/** S4: how far the 16:9 camera pushes in over the shot (m; sweep 8: at -0.5 the row of cards ran up to both edges of the
+ *  frame by the last "allowed", the ? against the edge) */
+const CARDS_PUSH_L = -0.16;
+/** S4: the cards' paper colour, unlit (sweep 8: lit by the fire they washed out toward the left, HOW near the flames a
+ *  pale orange on pale paper; the words must stay black ink) */
+const CARDS_FLAT: [number, number, number] = [0.86, 0.76, 0.6];
 const CARDS = { centre: new THREE.Vector3(2.8, 0, -1.6), size: 0.9, sizeP: 0.6, yaw: -0.12, cam: { land: new THREE.Vector3(2.4, 1.05, 3.4), port: new THREE.Vector3(2.75, 3.3, 2.3) } };
 /** S4: each card starts standing up this long before its word on the quick line (it's upright by the word) */
 const CARD_RISE_LEAD = 0.34;
@@ -124,7 +130,11 @@ const LEAP_DIST = 1.2;
  *  "what", covering S5_PAN_FOLLOW of his drift across the ground), so it never jolts into motion with his push-off
  *  (it followed his position exactly: a one-frame 0 -> 14 px start at the take-off) */
 const S5_PAN: [number, number] = [0.15, 0.65];
-const S5_PAN_FOLLOW = 1.0;
+const S5_PAN_FOLLOW = { l: 0.35, p: 0.8 };
+/** S5: he leaps AWAY from the line and from the skeptic (sweep 8: he leapt left, into the line, and on screen his knee and
+ *  foot landed on the skeptic's head and shield for a second). `aim` shifts the framing (m, world x) so the skeptic stays
+ *  in the 16:9 frame at the left, the ship between them; `drift` the camera's slow travel over the shot (m, world x) */
+const S5_FRAME = { aim: { l: -0.5, p: 0 }, drift: { l: 0.1, p: 0.2 } };
 const S5_FROM = new THREE.Vector3(-46, 12, -60);
 /** S5: the line holds on him while his ink drains and has retracted into him (over S5_LINE_FADE s) by S5_LINE_OUT s
  *  before his fall starts (T.understand - 0.2), as S1b's and S2's do before their blanks topple. With a fixed 1.4 s
@@ -146,7 +156,7 @@ const S4_DIP: Dip = { amt: 0.008, lead: 0.02, rise: 0.12 };
 /** exposure per shot */
 const EXPOSURE: Record<Shot, number> = { S0: 1.05, S1: 1.05, S1b: 1.05, S2: 1.05, S3: 1.05, S4: 1.0, S5: 1.05, S6: 1.1 };
 /** read-along placement per shot: [landscape, portrait] (fraction of frame height) */
-const LYRIC: Record<Shot, [number, number]> = { S0: [0.84, 0.8], S1: [0.84, 0.82], S1b: [0.17, 0.14], S2: [0.17, 0.14], S3: [0.86, 0.84], S4: [0.9, 0.9], S5: [0.84, 0.82], S6: [0.5, 0.5] };
+const LYRIC: Record<Shot, [number, number]> = { S0: [0.84, 0.8], S1: [0.84, 0.82], S1b: [0.17, 0.14], S2: [0.17, 0.14], S3: [0.86, 0.84], S4: [0.9, 0.9], S5: [0.84, 0.82], S6: [0.88, 0.88] };
 /** the backing answers' size (the kit's echo is 0.66 of a lead line; this brings it up to phone size) */
 const BACKING_SCALE = 1.8;
 /** samples per sub-frame */
@@ -217,7 +227,7 @@ const section: CinemaSection = {
     const W = new PsShore(cin);
     const ship = new LatticeShip(cin);
     const sticks = new StickSet(cin, 12);
-    const cards = new AllowedCards(cin);
+    const cards = new AllowedCards(cin, { lit: false, flat: CARDS_FLAT });
     await cards.ready;
     const board = new LatticeLines(cin, buildBoard(), { width: 1.2, intensity: 1.5 });
     board.mesh.position.set(-1, 0, -1);
@@ -327,12 +337,13 @@ const section: CinemaSection = {
     } else if (sp.shot === 'S4') {
       // HOW WAS THAT ALLOWED? on the cards beside the fire
       const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
-      cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, -0.5).multiplyScalar(u));
+      cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, P ? -0.5 : CARDS_PUSH_L).multiplyScalar(u));
       cam.add(dip(t, T.allowedQ2, S4_DIP));
       const look = CARDS.centre.clone().add(new THREE.Vector3(0, P ? 0.15 : 0.55, P ? -0.55 : 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.025 });
       fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready });
-      for (const k of ['w1', 'w2'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1 });
+      // (w2's blank is left out of this one shot: it lies where the leaper now comes down, the two would make one heap)
+      fig(Wr.w1, W_AT.w1, cam, sea(W_AT.w1), { unInk: 1 });
       S.cards.update(t, {
         hits: [T.how2, T.was2, T.that2, T.allowedQ2],
         shows: [T.how1, T.was1, T.that1, T.allowedQ1].map((x) => x - CARD_RISE_LEAD),
@@ -355,13 +366,13 @@ const section: CinemaSection = {
       // he drifts on and comes to rest (one smooth curve, no stop in mid-air)
       const hx = curve(t, [
         { t: T.dodge - 0.05, v: 0, d: 0 },
-        { t: T.dodge + 0.07, v: -0.12 },
-        { t: T.what + 0.05, v: -LEAP_DIST },
-        { t: T.understand + 0.2, v: -LEAP_DIST - 0.2, d: 0 },
+        { t: T.dodge + 0.07, v: 0.12 },
+        { t: T.what + 0.05, v: LEAP_DIST },
+        { t: T.understand + 0.2, v: LEAP_DIST + 0.2, d: 0 },
       ]);
       const base = LEAPER_AT.clone().add(new THREE.Vector3(hx, 0, 0));
-      const panX = (-LEAP_DIST - 0.2) * S5_PAN_FOLLOW * minJerk(seg(t, T.dodge - S5_PAN[0], T.what + S5_PAN[1]));
-      cam = (P ? new THREE.Vector3(2.2, 1.4, 1.8) : new THREE.Vector3(1.6, 1.3, 0.8)).add(new THREE.Vector3(-0.5, 0.05, 0).multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
+      const panX = (P ? S5_FRAME.aim.p : S5_FRAME.aim.l) + (LEAP_DIST + 0.2) * (P ? S5_PAN_FOLLOW.p : S5_PAN_FOLLOW.l) * minJerk(seg(t, T.dodge - S5_PAN[0], T.what + S5_PAN[1]));
+      cam = (P ? new THREE.Vector3(2.2, 1.4, 1.8) : new THREE.Vector3(1.6, 1.3, 0.8)).add(new THREE.Vector3(P ? S5_FRAME.drift.p : S5_FRAME.drift.l, 0.05, 0).multiplyScalar(minJerk(seg(t, sp.t0, sp.t1))));
       cam.add(dip(t, strikeAt, S5_DIP));
       // the camera tilts up with the leap smoothly (never with the impact's shudder)
       const look = LEAPER_AT.clone().add(new THREE.Vector3(panX, 1.1 + LEAP_HEIGHT * 0.5 * smooth(seg(t, T.dodge - 0.2, T.what + 0.25)) * (1 - fall), 0));
@@ -423,7 +434,7 @@ const section: CinemaSection = {
     const quiet = sp.shot === 'S4' && t > S.T.how1 - 0.1 && t < S.T.allowedQ2End + 0.3;
     // the choir's answers "(and you fall)" / "(and you're gone)" are the payoff: big enough for a phone
     const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
-    return { ...VOICES, voices, place: ctx.cin.portrait ? p : l, mode: quiet ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12) };
+    return { ...VOICES, voices, place: ctx.cin.portrait ? p : l, mode: quiet ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12), repeatInPlace: true };
   },
   samples: SAMPLES,
 };

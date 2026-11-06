@@ -24,6 +24,11 @@ import { PS } from '../palette.ts';
  * picture (one painted hand); the head then sits between finger and thumb in depth: it hides the finger's pad and
  * the thumb's tip covers it. The thumb turns on its base (`THUMB`) to open and close the pinch.
  *
+ * Four fingers and a thumb (sweep 8): it was the index and the thumb alone on a fat paddle, with two creases for the
+ * rest ("a fork"). The middle, ring and little fingers now fan behind the index (`FINGERS`), each its own paper piece
+ * with its joints and nail, a tone deeper the further back it is, and each curls a little on its knuckle as the
+ * grip closes (`set({ curl })`, the index and thumb still do the pinching).
+ *
  * Its shadow (sweep 7): moved and scaled about the lens, the layers' own shadows fell nowhere near the board (and a
  * flat card under a lamp overhead casts only a sliver), so the hand looked pasted over the shot. The layers cast
  * none; a painted shadow lies on the board instead (`hand.shade`, added to the scene; `shadeOn()` each frame): a soft
@@ -72,6 +77,136 @@ const HAND: Pt[][] = [
   [[640, 560], [700, 480], [740, 300], [780, 40]], // forearm's under edge
   [[780, 40], [700, 30], [620, 30], [560, 40]], // the cut at the top (out of frame)
 ];
+
+/** the fingers behind the index, furthest first: `c` the bezier of the centre line from under the back of the hand to
+ *  the fingertip (canvas px), `r` the half width at the knuckle and tip, `tone` the skin (a little deeper each step
+ *  back), `z` how far behind the hand (canvas px), `spread` its rest turn on the knuckle (rad, - fans it away from the
+ *  index: each finger needs a full band of skin showing, packed together they read as stripes), `curl` how far it turns in on its knuckle when the grip closes
+ *  (rad; the far joint is painted, so the whole finger turns), `lag` s behind the thumb */
+export const FINGERS = [
+  { id: 'little', c: [[425, 490], [310, 575], [150, 650], [78, 790]] as Pt[], r: [34, 23], tone: '#9D5B34', z: -12, spread: -0.3, curl: 0.12, lag: 0.07 },
+  { id: 'ring', c: [[395, 535], [270, 610], [125, 720], [92, 875]] as Pt[], r: [38, 27], tone: '#A7633A', z: -8, spread: -0.2, curl: 0.09, lag: 0.05 },
+  { id: 'middle', c: [[345, 600], [265, 680], [150, 800], [146, 945]] as Pt[], r: [40, 30], tone: '#B0693C', z: -4, spread: -0.09, curl: 0.06, lag: 0.03 },
+];
+type Finger = (typeof FINGERS)[number];
+
+/** a finger's centre line sampled, and its outline (canvas px): down one side, round the fingertip, back up the other */
+function fingerPts(f: Finger): { centre: Pt[]; outline: Pt[] } {
+  const n = 18;
+  const centre: Pt[] = [];
+  for (let i = 0; i <= n; i++) centre.push(bez(f.c[0], f.c[1], f.c[2], f.c[3], i / n));
+  const L: Pt[] = [];
+  const R: Pt[] = [];
+  centre.forEach((p, i) => {
+    const a = centre[Math.max(0, i - 1)];
+    const b = centre[Math.min(n, i + 1)];
+    const tx = b[0] - a[0];
+    const ty = b[1] - a[1];
+    const tl = Math.hypot(tx, ty) || 1;
+    const r = f.r[0] + (f.r[1] - f.r[0]) * (i / n);
+    L.push([p[0] + (ty / tl) * r, p[1] - (tx / tl) * r]);
+    R.push([p[0] - (ty / tl) * r, p[1] + (tx / tl) * r]);
+  });
+  // the round fingertip
+  const tip = centre[n];
+  const a0 = Math.atan2(L[n][1] - tip[1], L[n][0] - tip[0]);
+  const a1 = Math.atan2(R[n][1] - tip[1], R[n][0] - tip[0]);
+  let d = a1 - a0;
+  const end = centre[n];
+  const prev = centre[n - 1];
+  // sweep the way the finger points (through its forward direction)
+  const fwd = Math.atan2(end[1] - prev[1], end[0] - prev[0]);
+  const within = (x: number) => Math.abs(Math.atan2(Math.sin(x - fwd), Math.cos(x - fwd))) < Math.PI / 2;
+  if (!within(a0 + d / 2)) d += d > 0 ? -Math.PI * 2 : Math.PI * 2;
+  const cap: Pt[] = [];
+  for (let k = 1; k < 8; k++) {
+    const a = a0 + (d * k) / 8;
+    cap.push([tip[0] + Math.cos(a) * f.r[1], tip[1] + Math.sin(a) * f.r[1]]);
+  }
+  return { centre, outline: [...L, ...cap, ...R.reverse()] };
+}
+
+function fibre(c: CanvasRenderingContext2D, seed = 0) {
+  c.save();
+  c.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < 1800; i++) {
+    c.strokeStyle = hash(i + seed) > 0.5 ? 'rgba(70,40,15,0.10)' : 'rgba(255,240,210,0.10)';
+    c.lineWidth = 1 + 2 * hash(i * 1.3 + seed);
+    const x = hash(i * 2.1 + seed) * CW;
+    const y = hash(i * 3.7 + seed) * CH;
+    const a = -1.2 + 0.5 * hash(i * 4.9 + seed);
+    const l = 10 + 40 * hash(i * 5.3 + seed);
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    c.stroke();
+  }
+  c.restore();
+}
+
+/** one finger on its own canvas (the paper margin, the flat skin, the contour, two joints, the nail) */
+function paintFinger(c: CanvasRenderingContext2D, f: Finger, seed: number) {
+  c.clearRect(0, 0, CW, CH);
+  const { centre, outline } = fingerPts(f);
+  const path = new Path2D();
+  outline.forEach((p, i) => (i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1])));
+  path.closePath();
+  c.lineJoin = 'round';
+  c.strokeStyle = PS.amateLight;
+  c.lineWidth = 20;
+  c.stroke(path);
+  c.fillStyle = f.tone;
+  c.fill(path);
+  // the far side a flat tone deeper, as the codices shade
+  c.save();
+  c.clip(path);
+  c.fillStyle = SKIN_DEEP;
+  c.beginPath();
+  centre.forEach((p, i) => (i ? c.lineTo(p[0] + 6, p[1] + 2) : c.moveTo(p[0] + 6, p[1] + 2)));
+  c.lineTo(CW, CH);
+  c.lineTo(CW, 0);
+  c.closePath();
+  c.fill();
+  // two joints across the finger, the far one nearer the tip
+  c.strokeStyle = PS.ink;
+  c.lineCap = 'round';
+  c.lineWidth = 6.5;
+  const n = centre.length - 1;
+  for (const u of [0.62, 0.82]) {
+    const i = Math.round(u * n);
+    const p = centre[i];
+    const a = centre[i - 1];
+    const b = centre[i + 1];
+    const tl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = (b[1] - a[1]) / tl;
+    const ny = -(b[0] - a[0]) / tl;
+    const r = f.r[0] + (f.r[1] - f.r[0]) * u;
+    c.beginPath();
+    c.moveTo(p[0] + nx * r * 0.85, p[1] + ny * r * 0.85);
+    c.quadraticCurveTo(p[0] + (nx * r * 0.2) + ((b[0] - a[0]) / tl) * 8, p[1] + (ny * r * 0.2) + ((b[1] - a[1]) / tl) * 8, p[0] - nx * r * 0.1, p[1] - ny * r * 0.1);
+    c.stroke();
+  }
+  // the nail on the fingertip, on its outer side (away from the thumb)
+  const tip = centre[n];
+  const q = centre[n - 2];
+  const tl = Math.hypot(tip[0] - q[0], tip[1] - q[1]) || 1;
+  const nx = (tip[1] - q[1]) / tl;
+  const ny = -(tip[0] - q[0]) / tl;
+  c.lineWidth = 5.5;
+  c.beginPath();
+  c.ellipse(tip[0] + nx * f.r[1] * 0.42, tip[1] + ny * f.r[1] * 0.42, f.r[1] * 0.42, f.r[1] * 0.82, Math.atan2(tip[1] - q[1], tip[0] - q[0]) - Math.PI / 2, 0, Math.PI * 2);
+  c.fillStyle = NAIL;
+  c.fill();
+  c.stroke();
+  c.restore();
+  c.save();
+  c.lineJoin = 'round';
+  c.strokeStyle = PS.ink;
+  c.lineWidth = 13;
+  c.stroke(path);
+  c.restore();
+  fibre(c, seed);
+}
 
 function tracePath(c: CanvasRenderingContext2D | Path2D, segs: Pt[][]) {
   c.moveTo(segs[0][0][0], segs[0][0][1]);
@@ -165,14 +300,26 @@ function paint(c: CanvasRenderingContext2D) {
     c.arc(x + 30, y, 30, Math.PI * 0.75 + a0, Math.PI * 0.75 + a1);
     c.stroke();
   }
-  c.lineWidth = 9;
+  // the back of the hand: the index's knuckle, and two tendons running to it from the wrist
+  c.lineWidth = 8;
   c.beginPath();
-  c.moveTo(300, 610);
-  c.bezierCurveTo(360, 600, 420, 640, 430, 700);
+  c.moveTo(262, 640);
+  c.bezierCurveTo(285, 622, 318, 628, 330, 652);
+  c.stroke();
+  c.lineWidth = 5.5;
+  c.beginPath();
+  c.moveTo(322, 612);
+  c.bezierCurveTo(372, 556, 420, 500, 468, 455);
   c.stroke();
   c.beginPath();
-  c.moveTo(345, 560);
-  c.bezierCurveTo(410, 545, 470, 580, 485, 640);
+  c.moveTo(372, 650);
+  c.bezierCurveTo(414, 590, 462, 530, 520, 470);
+  c.stroke();
+  // the thumb's joint
+  c.lineWidth = 6.5;
+  c.beginPath();
+  c.moveTo(392, 852);
+  c.quadraticCurveTo(428, 868, 470, 852);
   c.stroke();
   // nails: white almond shapes at the finger and thumb tips
   c.lineWidth = 6;
@@ -197,21 +344,7 @@ function paint(c: CanvasRenderingContext2D) {
   c.stroke(path);
   c.restore();
   // amate fibre over everything
-  c.save();
-  c.globalCompositeOperation = 'source-atop';
-  for (let i = 0; i < 1800; i++) {
-    c.strokeStyle = hash(i) > 0.5 ? 'rgba(70,40,15,0.10)' : 'rgba(255,240,210,0.10)';
-    c.lineWidth = 1 + 2 * hash(i * 1.3);
-    const x = hash(i * 2.1) * CW;
-    const y = hash(i * 3.7) * CH;
-    const a = -1.2 + 0.5 * hash(i * 4.9);
-    const l = 10 + 40 * hash(i * 5.3);
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
-    c.stroke();
-  }
-  c.restore();
+  fibre(c);
 }
 
 /** the hand without its thumb (cut across the thumb's base), and the thumb (with a flap over the palm, so the
@@ -225,6 +358,7 @@ export class CodexHand {
   readonly back = new THREE.Group();
   readonly front = new THREE.Group();
   private thumbPivot = new THREE.Group();
+  private fingerPivots: THREE.Group[] = [];
   private sc = 1;
   /** the painted shadow on the board (world space: add it to the scene, place it with shadeOn) */
   readonly shade: THREE.Mesh;
@@ -269,6 +403,30 @@ export class CodexHand {
       geo.computeVertexNormals();
       return geo;
     };
+    // the same slab from a sampled outline (a finger): every point has the paper margin but the hidden base
+    const slabPts = (outline: Pt[], baseCount: number, depth: number) => {
+      const pts = outline.map(([x, y]) => new THREE.Vector2(x, -y));
+      const n = pts.length;
+      // grow outward whichever way the outline runs
+      let area = 0;
+      for (let i = 0; i < n; i++) area += pts[i].x * pts[(i + 1) % n].y - pts[(i + 1) % n].x * pts[i].y;
+      const out = area > 0 ? 1 : -1;
+      const grown = pts.map((p, i) => {
+        const a = pts[(i + n - 1) % n];
+        const b = pts[(i + 1) % n];
+        const tg = b.clone().sub(a).normalize();
+        return p.clone().add(new THREE.Vector2(tg.y, -tg.x).multiplyScalar(out * (i < baseCount || i >= n - baseCount ? 0 : 9)));
+      });
+      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(grown), { depth, bevelEnabled: false, curveSegments: 1 });
+      const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+      const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / CW, 1 + pos.getY(i) / CH);
+      uv.needsUpdate = true;
+      geo.translate(-GRIP.x, GRIP.y, -depth / 2);
+      geo.scale(s, s, s);
+      geo.computeVertexNormals();
+      return geo;
+    };
     const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, envMap: env, envMapIntensity: 0.04 });
     const edge = new THREE.MeshStandardMaterial({ color: PS.amate, roughness: 1, envMap: env, envMapIntensity: 0.04 });
     // the slab's sides take the painting too (their uvs are the canvas at that point): along the cut at the thumb's
@@ -281,6 +439,28 @@ export class CodexHand {
       return m;
     };
     this.back.add(mk(slab(REST, REST.map((_, i) => i !== 6))));
+    // the fingers behind it, each on its own half-size canvas, turning on its knuckle
+    FINGERS.forEach((f, i) => {
+      const fc = document.createElement('canvas');
+      fc.width = CW / 2;
+      fc.height = CH / 2;
+      const g = fc.getContext('2d')!;
+      g.scale(0.5, 0.5);
+      paintFinger(g, f, 100 + i * 7);
+      const ft = new THREE.CanvasTexture(fc);
+      ft.colorSpace = THREE.SRGBColorSpace;
+      ft.anisotropy = 8;
+      const mat = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.9, envMap: env, envMapIntensity: 0.04 });
+      const geo = slabPts(fingerPts(f).outline, 3, 10);
+      const mesh = new THREE.Mesh(geo, [mat, mat]);
+      const piv = new THREE.Group();
+      const kn = new THREE.Vector3((f.c[0][0] - GRIP.x) * s, (GRIP.y - f.c[0][1]) * s, f.z * s);
+      piv.position.copy(kn);
+      mesh.position.set(-kn.x, -kn.y, 0);
+      piv.add(mesh);
+      this.back.add(piv);
+      this.fingerPivots.push(piv);
+    });
     // the thumb turns about its base: pivot (canvas) → local
     const pv = new THREE.Vector3((THUMB.pivot[0] - GRIP.x) * s, (GRIP.y - THUMB.pivot[1]) * s, 0);
     this.thumbPivot.position.copy(pv);
@@ -349,11 +529,13 @@ export class CodexHand {
   /**
    * open 0..1 (1 = the thumb swung away, reaching; 0 = closed on the piece); eye = the lens in the group's local
    * space; layer = how far behind / in front of the grip the hand and the thumb stand (local units, along the line
-   * to the lens; each layer is scaled about the lens so the picture of the hand is unchanged)
+   * to the lens; each layer is scaled about the lens so the picture of the hand is unchanged); curl = how far each of
+   * FINGERS has turned in on its knuckle, 0..1 (default: follows the grip)
    */
-  set(o: { open?: number; eye?: THREE.Vector3; layer?: number }) {
+  set(o: { open?: number; eye?: THREE.Vector3; layer?: number; curl?: number[] }) {
     const open = Math.min(1, Math.max(0, o.open ?? 1));
     this.thumbPivot.rotation.z = THUMB.closed + (THUMB.open - THUMB.closed) * open;
+    this.fingerPivots.forEach((p, i) => (p.rotation.z = FINGERS[i].spread + FINGERS[i].curl * (o.curl?.[i] ?? 1 - open)));
     const place = (g: THREE.Group, d: number) => {
       if (!o.eye || !o.layer) {
         g.position.set(0, 0, 0);
