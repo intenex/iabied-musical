@@ -56,5 +56,5 @@ Every row was reproduced on the live site or its code, fixed, and checked on a l
 - Real phones, a real TV and Safari: everything here is Chrome for Testing with emulated sizes. `big-screen.css` relies on CSS zoom doubling vw and vh: Chrome and Playwright's WebKit both do (a small test page; the site itself wasn't walked in WebKit).
 - Headless Chrome ignores the autoplay policy, so `autoplay-check` enforces the rule itself. It tests the site's response, not the browser's.
 - A film starts at 480p on a fast link and steps up after some seconds: that's `site-player`'s ABR work, not changed here.
-- Backstage (`/explore/`) stays English and isn't under `big-screen.css`.
+- Backstage (`/explore/`) stays English and isn't under `big-screen.css`. Its start page, research library and map were walked on live at desktop and phone size: no console errors or overflow. The overlaps the walk first flagged there were the contents of closed folds (the walker now skips them; one screen checked by eye). The exhibits themselves weren't tried one by one.
 - With the chrome up on a phone on its side, the transport covers the film's lyrics. It fades after 2.8 s, and the lyrics are part of the picture, so this was left.
