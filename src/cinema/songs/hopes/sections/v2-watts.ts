@@ -23,6 +23,8 @@ const brass = (cin: Cinema, rough = 0.28) => officeMat(cin, { color: new THREE.C
 
 /** how much of the light the dial's card gives back */
 const DIAL_FACE = 0.52;
+/** F: how far under the beam's end the pan's tag hangs (m; sweep 8: it hung in front of the woman on the pan, leaving a black stump) */
+const TAG_DROP = 0.021;
 /** the dial's glass: thin, or its sheen is a milky veil over the words (it was 0.08, 0.8) */
 const DIAL_GLASS = { opacity: 0.02, env: 0.25 };
 
@@ -344,7 +346,7 @@ export class Balance {
       c.strokeStyle = HC.ink;
       c.lineWidth = 6;
       c.strokeRect(10, 10, 748, 180);
-      inkText(c, str, 384, 128, { font: font('serif', 600, 74), align: 'center', color: blue ? '#1a3a8a' : HC.ink, seed: 61, maxW: 700 });
+      inkText(c, str, 384, 128, { font: font('serif', 700, 74), align: 'center', color: blue ? '#0f2a78' : '#120c06', seed: 61, maxW: 700, uneven: 0 });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.026), officeMat(cin, { map: texture(cv), roughness: 0.7, env: 0.05, side: THREE.DoubleSide }));
       m.castShadow = true;
       return m;
@@ -354,7 +356,7 @@ export class Balance {
     this.hangers[1].g.add(tr);
     // the tags hang on the rods, above the pans (clear of the read-along below)
     for (const tg of [tl, tr]) {
-      tg.position.set(0, -height * 0.62 * 0.42, 0.024);
+      tg.position.set(0, -TAG_DROP, 0.024);
       tg.rotation.x = -0.05;
     }
     this.tags.push(tl, tr);

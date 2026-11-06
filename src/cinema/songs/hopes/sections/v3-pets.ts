@@ -1,3 +1,4 @@
+import { fitText, drawFitted } from '../../../kit/fit.ts';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Cinema } from '../../../cinema.ts';
@@ -567,7 +568,7 @@ export class FlownCard {
 export class SoldTag {
   readonly group = new THREE.Group();
   private tag = new THREE.Group();
-  constructor(cin: Cinema, word: string, w = 0.03) {
+  constructor(cin: Cinema, word: string, w = 0.03, backWord = '') {
     const h = w * 0.55;
     const [cv, c] = canvas(512, 280);
     laidPaper(c, 512, 280, { seed: 91, base: '#F2E9D4' });
@@ -578,6 +579,11 @@ export class SoldTag {
     const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), officeMat(cin, { map: texture(cv), roughness: 0.8, side: THREE.FrontSide }));
     const [bcv, bc] = canvas(256, 140);
     laidPaper(bc, 256, 140, { seed: 93, base: '#E8DEC6' });
+    if (backWord) {
+      const r = fitText(bc, backWord, { x: 12, y: 12, w: 232, h: 116 }, { id: 'hopes/v3/forsale', family: 'Big Shoulders Display', weight: 900, maxSize: 78, minSize: 24, upper: true, lineHeight: 1, padding: 6 });
+      bc.fillStyle = HC.ink;
+      drawFitted(bc, r);
+    }
     const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), officeMat(cin, { map: texture(bcv), roughness: 0.8 }));
     back.rotation.y = Math.PI;
     front.position.y = back.position.y = -h / 2 - w * 0.1;

@@ -52,6 +52,11 @@ import { slamShutter } from './slam-shutter.ts';
 // ---------------------------------------------------------------- tuning
 /** each shot cuts this long before its line's first word */
 const CUT_LEAD = 0.14;
+/** C: how far the pencil between the two slivers bows above them (px; below is negative): 16:9 under them, so SAME SLIVER sits
+ *  in the gap between the cards at the pies' height (sweep 8: at 70 it printed over the left card's heading) */
+const SLIVER_LIFT = { l: -110, p: 40 };
+/** C (9:16): SAME SLIVER set aside to the right of the back card (a share of the frame's width): on the line it covered the pie's words */
+const SLIVER_LABEL_X_P = 0.84;
 /** B: how far the pencil's arc from the pie's sliver to Earth bows above them (px at 1080; sweep 8: at 170 / 120 it ran through the card's heading) */
 const PENCIL_LIFT = { l: 20, p: 20 };
 /** A: the letter leaves the tube this long before "Then" */
@@ -182,6 +187,8 @@ const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
  * at 79.2; the verdict, which the chorus opens on, holds still) */
 const SLAM_DIP = 0.004;
 /** lyric placement per shot: [landscape, portrait] fraction of frame height (D 16:9: low enough that a hand-off's outgoing line clears the slate) */
+/** the line before D has gone this long before "To" (s) */
+const LINE_GONE_LEAD = 0.1;
 const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.2, 0.16] } as const;
 /** samples per shot (macro shots get more) */
 const SAMPLES = { A: 10, B: 10, C: 9, D: 10 } as const;
@@ -484,7 +491,7 @@ const section: CinemaSection = {
       const a = cin.project(w.piePlanets.sliverWorld());
       const b = cin.project(w.pieMoney.sliverWorld());
       const ha = seg(t, T.million - 0.05, T.million + 0.1);
-      hairline(c, a, b, V4.sameSliver, { a: ha, draw: seg(t, T.million, T.million + 0.45), k: k * 1.2, lift: P ? 40 : 70 });
+      hairline(c, a, b, V4.sameSliver, { a: ha, draw: seg(t, T.million, T.million + 0.45), k: P ? k * 0.9 : k * 1.2, lift: P ? SLIVER_LIFT.p : SLIVER_LIFT.l, labelX: P ? cin.W * SLIVER_LABEL_X_P : undefined });
     }
     if (sp.shot === 'D') {
       // after the stamp: why he said no, and the tally
@@ -518,7 +525,8 @@ const section: CinemaSection = {
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.5);
     // D hangs from the top ('high') like the chorus's opening, so the hand-off into it doesn't jump and an
     // outgoing line rises only by its own height, clear of the slate (review r2)
-    return { ...(sp.shot === 'A' ? VOICES : VOICES), place: sp.shot === 'D' ? 'high' : place, pulse };
+    // (sweep 8: goneBy: in 9:16 the line before D rose out of the frame's top as D's arrived, cut by it, 76.0-76.3)
+    return { ...VOICES, place: sp.shot === 'D' ? 'high' : place, pulse, goneBy: S.T.to - LINE_GONE_LEAD };
   },
 };
 export default section;

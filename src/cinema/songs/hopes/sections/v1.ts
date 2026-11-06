@@ -15,6 +15,7 @@ import { Team, Carriage, Harness, MotorCar, Signpost, paintStreet, streetCloth, 
 import { drawPowerStation, GluePot, TimelineCard } from './v1-props.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { INTRO_REST, INTRO_E_END } from './intro.ts';
+import { VERDICT_FIELD, smallVignette } from './v2-letter.ts';
 import { slamShutter } from './slam-shutter.ts';
 import { easeIO } from '../../../kit/motion.ts';
 
@@ -142,7 +143,10 @@ const D1_PUSH = 0.06;
 /** D1 → D2: cut to card No. 1 this long before "keeping" (the stamp is already falling into frame) */
 const D2_LEAD = 0.2;
 /** D2: card No. 1 for the stamp: the camera looks at the print spot from this distance and elevation (rad), lens */
-const D2_DIST = { l: 0.25, p: 0.3 };
+/* (9:16, sweep 8: pulled back and centred on the card, or the verdict in its clear field left the hope and the line cut by the frame) */
+const D2_DIST = { l: 0.25, p: 0.42 };
+/** D2: the view centred this far right of the verdict (m) */
+const D2_SHIFT = { l: 0, p: 0.047 };
 const D2_ELEV = { l: 1.0, p: 1.08 };
 const D2_FOV = { l: 40, p: 52 };
 /** D2: the print sits this far above frame centre (fraction of the frame height) */
@@ -152,9 +156,11 @@ const FLIP_LEAD = 0.05;
 const FLIP_STAGGER = 0.09;
 const FLIP_DUR = 0.4;
 /** D: the verdict print on card No. 1 (card-face metres from its centre, rotation) and its size */
-const PRINT_AT = new THREE.Vector2(-0.012, -0.027);
-const PRINT_ROT = 0.08;
-const PRINT_SCALE = 1.45;
+/* (sweep 8: at (-0.012, -0.027), 1.45x it printed SEE: HORSES across the power house, the sung line and the pencil note; now the
+   card's vignette is a small engraving, as on cards 2 and 3, and the verdict lands in the clear field under it) */
+const PRINT_AT = new THREE.Vector2(VERDICT_FIELD.x, VERDICT_FIELD.y);
+const PRINT_ROT = 0.05;
+const PRINT_SCALE = 0.95;
 /** D → E: cut to the tally this long after the slam; it rolls to 1 TALLY_LAG after the slam */
 const E_CUT = 0.64;
 const TALLY_LAG = 0.72;
@@ -169,6 +175,8 @@ const E_FOV = { l: 32, p: 50 };
 const D_APERTURE = 0.0014;
 /** the desk shots' exposure (the lamp's pool is hot on paper) */
 const GRADE_DESK = { exposure: 0.8 };
+/** D1, the timeline card full frame in the lamp's pool: lower, so its print isn't washed to tan on cream (sweep 8) */
+const GRADE_D1 = { l: { exposure: 0.72 }, p: { exposure: 0.64 } };
 /** the camera's dip on the slam on "keeping" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a 6 mm
  * shake plus a 4 mm drop at full on the impact's frame, the probe's POP at 29.9) */
 const SLAM_DIP = 0.004;
@@ -236,7 +244,7 @@ const section: CinemaSection = {
     if (theatre) theatre.stage.add(team.group, carriage.group, harness.group, car.group, sign.group);
     else ctx.group.add(team.group, carriage.group, car.group, sign.group);
     const T = v1Times(ctx);
-    const card = new PropositionCard(cin, { number: V1.card.number, hope: V1.card.hope, line: V1.card.line, vignette: drawPowerStation, note: V1.note });
+    const card = new PropositionCard(cin, { number: V1.card.number, hope: V1.card.hope, line: V1.card.line, vignette: smallVignette(drawPowerStation), note: V1.note });
     ctx.group.add(card.group);
     const env = new Envelope(cin, { seed: 31, number: V1.card.number });
     ctx.group.add(env.group);
@@ -255,7 +263,7 @@ const section: CinemaSection = {
     ctx.group.add(glue.group);
     const stamp = await HcStamp.create(cin);
     ctx.group.add(stamp.group);
-    const print = new InkPrint(cin, V1.verdict, { w: STAMP.dieL * PRINT_SCALE, h: STAMP.dieW * PRINT_SCALE, seed: 17 });
+    const print = new InkPrint(cin, V1.verdict, { w: STAMP.dieL * PRINT_SCALE, h: STAMP.dieW * PRINT_SCALE * 1.12, seed: 17 });
     card.faceAnchor.add(print.mesh);
     print.mesh.position.set(PRINT_AT.x, PRINT_AT.y, 0.0003);
     print.mesh.rotation.z = PRINT_ROT;
@@ -424,15 +432,16 @@ const section: CinemaSection = {
       const tgt = new THREE.Vector3(tl.x, tl.y, tl.z + 2 * d * Math.tan(fovR / 2) * D1_RAISE[k]);
       const cam = tgt.clone().add(new THREE.Vector3(0, Math.cos(D1_TILT) * d, Math.sin(D1_TILT) * d));
       cin.shot(cam, tgt, { fov: D1_FOV[k], aperture: D_APERTURE * 0.6, focus: cam.distanceTo(tl) });
-      gradeOffice(cin, GRADE_DESK);
+      gradeOffice(cin, GRADE_D1[k]);
     } else {
       // D2: card No. 1, the print spot centred; the stamp drops into frame from the top on "keeping"
       const fovR = THREE.MathUtils.degToRad(D2_FOV[k]);
       const d = D2_DIST[k];
       const el = D2_ELEV[k];
       const tgt = stampAt.clone();
+      tgt.x += D2_SHIFT[k];
       tgt.z += 2 * d * Math.tan(fovR / 2) * D2_RAISE[k];
-      const cam = stampAt.clone().add(new THREE.Vector3(0, Math.sin(el) * d, Math.cos(el) * d));
+      const cam = stampAt.clone().add(new THREE.Vector3(D2_SHIFT[k], Math.sin(el) * d, Math.cos(el) * d));
       cam.lerp(stampAt, smooth(seg(t, T.keeping, T.keeping + E_CUT)) * 0.06);
       cam.add(kickDip(kickEnv(s1.after), SLAM_DIP));
       cin.shot(cam, tgt, { fov: D2_FOV[k], aperture: D_APERTURE, focus: cam.distanceTo(stampAt) });
@@ -464,17 +473,20 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!S) return { ...VOICES };
     const s = shotAt(S.T, t);
+    // (sweep 8: every line that comes before "And" has gone by it: the last one rose over the timeline card's words, 27.1-27.6)
+    const goneBy = S.T.and;
     // A: the chorus's line is printing on the card in the shot: the read-along sits calm beneath it
     // A and D: the night voices carry their own scrim, so they read over paper and desk alike
-    if (s === 'A') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet' };
+    if (s === 'A') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet', goneBy };
     // B: the action is low on the stage; the words ride over the painted sky
     // (the polish pass: 0.15 put the outgoing line of a hand-off on top of the slate, NO. 07 · HOPES & COPES)
-    if (s === 'B') return { ...VOICES_ON_PAPER, place: P ? 0.3 : 0.21, width: P ? 0.86 : 0.94 };
-    if (s === 'C') return { ...VOICES, place: P ? 0.8 : 0.86 };
-    if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88 };
+    if (s === 'B') return { ...VOICES_ON_PAPER, place: P ? 0.3 : 0.21, width: P ? 0.86 : 0.94, goneBy };
+    if (s === 'C') return { ...VOICES, place: P ? 0.8 : 0.86, goneBy };
+    if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88, goneBy };
     // (sweep 8: dark ink: pale words on the pale card and broadside barely read, 27-30)
-    if (s === 'D1') return { ...VOICES_ON_PAPER, place: P ? 0.93 : 0.92 };
-    return { ...VOICES_ON_PAPER, place: P ? 0.9 : 0.9 };
+    if (s === 'D1') return { ...VOICES_ON_PAPER, place: P ? 0.93 : 0.92, goneBy };
+    // (9:16's verdict: the words fall on the dark desk, where the paper voice's scrim was a cream blob)
+    return { ...(P ? VOICES : VOICES_ON_PAPER), place: P ? 0.9 : 0.9, goneBy };
   },
 };
 export default section;

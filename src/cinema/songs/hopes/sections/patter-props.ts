@@ -24,7 +24,7 @@ import { PATTER } from '../copy.ts';
 export const VAL = { w: 0.15, h: 0.19 };
 /** the valentine's layout (fractions of its height): the heart's centre and size (× width), the words
  *  under it, and the plain panel [top, bottom] where the second SMART ≠ GOOD lands */
-export const VAL_LAYOUT = { heartY: 0.345, heartS: 0.22, lineY: 0.565, panel: [0.655, 0.855] as [number, number] };
+export const VAL_LAYOUT = { heartY: 0.345, heartS: 0.22, lineY: 0.565, panel: [0.655, 0.855] as [number, number], toW: 0.29 };
 export const DEED = { w: 0.24, h: 0.165 };
 
 // ---------------------------------------------------------------- shared: a plane that bends and flexes
@@ -139,7 +139,9 @@ function valentineArt() {
   c.stroke();
   c.restore();
   const V = PATTER.valentine;
-  inkText(c, V.to, hx, hy + hs * 0.08, { font: font('serifItalic', 600, 70), color: '#FFF5E8', align: 'center', uneven: 0.2, seed: 3 });
+  // (sweep 8: the words set to fit inside the heart: at 70 px they ran past its shoulders)
+  const toPx = Math.min(70, Math.floor((70 * VAL_LAYOUT.toW * W) / measure(c, V.to, font('serifItalic', 600, 70))));
+  inkText(c, V.to, hx, hy + hs * 0.08, { font: font('serifItalic', 600, toPx), color: '#FFF5E8', align: 'center', uneven: 0.2, seed: 3 });
   inkText(c, V.line, hx, H * VAL_LAYOUT.lineY, { font: font('serifItalic', 500, 56), color: '#8E1B1B', align: 'center', uneven: 0.2, seed: 4 });
   inkText(c, V.from, hx, H * VAL_LAYOUT.lineY + 64, { font: font('serifItalic', 500, 50), color: '#8E1B1B', align: 'center', uneven: 0.2, seed: 5 });
   // the plain panel: a hairline gilt frame round clean card
@@ -163,7 +165,10 @@ function valentineArt() {
   c.closePath();
   c.fill();
   c.stroke();
-  inkText(c, V.hope, W / 2, by + 18, { font: font('display', 900, 54), color: '#7E1A10', align: 'center', track: 3, maxW: W * 0.58, seed: 6 });
+  // (the caps centred on the band, measured)
+  c.font = font('display', 900, 54);
+  const hopeCap = c.measureText('H').actualBoundingBoxAscent;
+  inkText(c, V.hope, W / 2, by + hopeCap / 2, { font: font('display', 900, 54), color: '#7E1A10', align: 'center', track: 3, maxW: W * 0.58, seed: 6 });
   inkText(c, V.kicker, W / 2, H * 0.9, { font: font('display', 700, 34), color: '#5a4a3a', align: 'center', track: 6, seed: 7 });
   // emboss: the heart and the lace holes give the bump
   const [bc, b] = canvas(W, H);

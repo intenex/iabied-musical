@@ -140,7 +140,7 @@ export function paperTag(c: CanvasRenderingContext2D, x: number, y: number, text
 }
 
 /** the debunker's dashed vermilion pencil from a to b (drawn on over `draw` 0..1), with a label at the middle */
-export function hairline(c: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x: number; y: number }, label: string, o: { a: number; draw: number; k?: number; lift?: number; labelAt?: number }) {
+export function hairline(c: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x: number; y: number }, label: string, o: { labelX?: number; a: number; draw: number; k?: number; lift?: number; labelAt?: number }) {
   if (o.a <= 0.01) return;
   const k = o.k ?? 1;
   c.save();
@@ -179,8 +179,18 @@ export function hairline(c: CanvasRenderingContext2D, a: { x: number; y: number 
     c.textAlign = 'center';
     // the label sits on the curve at labelAt (0 = at a, 1 = at b), lifted a little above it
     const u = o.labelAt ?? 0.5;
-    const tx = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x;
+    const onX = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x;
+    const tx = o.labelX ?? onX;
     const ty = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y - (u === 0.5 ? 0 : 34 * k);
+    if (o.labelX !== undefined) {
+      // a label set aside: a dashed tie back to the line
+      c.setLineDash([12 * k, 9 * k]);
+      c.beginPath();
+      c.moveTo(onX, ty - 12 * k);
+      c.lineTo(tx, ty - 12 * k);
+      c.stroke();
+      c.setLineDash([]);
+    }
     const tw = c.measureText(label).width;
     c.fillStyle = 'rgba(12,8,6,0.72)';
     // (the plate centred on the caps, the tracking's trailing gap taken off: it sat 4 px low of them)

@@ -468,7 +468,8 @@ export function vignette(kind: VignetteKind, W = 1100, H = 1650): HTMLCanvasElem
   }
   ovalRim(c, o, W);
   const word = kind === 'laugh' ? CODA.vignettes.laugh : kind === 'stars' ? CODA.vignettes.stars : CODA.vignettes.hands;
-  caps(c, word, W / 2, H * 0.86, H * 0.062, 600, 0.22, INK, seed);
+  // (sweep 8: heavier and near black: the card is held up against the light, which washed the caption to a pale grey)
+  caps(c, word, W / 2, H * 0.86, H * 0.066, 800, 0.2, '#080503', seed);
   // printer's rule under the caption
   c.save();
   c.strokeStyle = INK;

@@ -815,7 +815,8 @@ const section: CinemaSection = {
     const s = shotAt(t);
     if (s === 'K') return;
     // (sweep 8: no slate over the close cards: it printed across their titles, 99.5-100.5, 106.75-107)
-    if (s !== 'B' && s !== 'D') drawSlate(cin, 1);
+    // (nor in 9:16's first flood shot: it printed across THE MACHINE on the door, 112.25-113)
+    if (s !== 'B' && s !== 'D' && !(P && s === 'G1')) drawSlate(cin, 1);
     const k = P ? 1.55 : 1.35;
     if (s === 'A2') {
       // the readouts: SMART climbing, GOOD unchanged

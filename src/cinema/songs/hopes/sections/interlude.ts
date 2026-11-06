@@ -454,7 +454,8 @@ const section: CinemaSection = {
         const pop = hit(t, last, 0.12);
         const a = smooth(seg(t, T.factories - 0.05, T.factories + 0.2)) * (1 - smooth(seg(t, genT(GENS) + 0.7, genT(GENS) + 1.1)));
         const x = P ? EDGE + 20 : EDGE + 40;
-        const y = P ? 230 : 190;
+        // (9:16, sweep 8: under THE MACHINE on the door's glass: at 230 it printed across it)
+        const y = P ? 330 : 190;
         counter(c, x, y, INTERLUDE.factories.label, INTERLUDE.factories.count(n), INTERLUDE.factories.sub, { a, k: P ? 1.15 : 1, pop });
       }
     }

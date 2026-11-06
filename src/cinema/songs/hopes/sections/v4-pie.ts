@@ -205,7 +205,8 @@ export class PieCard {
     const legGeo = new THREE.CylinderGeometry(0.0015, 0.0015, PIE.h * 0.95, 8);
     for (const sx of [-1, 1]) {
       const leg = new THREE.Mesh(legGeo, brass);
-      leg.position.set(sx * PIE.w * 0.36, PIE.h * 0.44, -0.015);
+      // (sweep 8: at z -0.015 the legs' upper half came through the leaning card, two gold streaks on its face)
+      leg.position.set(sx * PIE.w * 0.36, PIE.h * 0.44, -0.021);
       leg.rotation.x = -PIE.lean * 0.9;
       leg.castShadow = true;
       this.group.add(leg);

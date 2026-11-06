@@ -89,6 +89,8 @@ const E_SPRING = 0.5;
 /** F: the balance; the goods drop in from "something" to "would"; the beam tips by "would" */
 const F_SPAN = 0.12;
 const F_HEIGHT = 0.17;
+/** F: the woman on the pan (m), short enough to stand under her tag */
+const F_WOMAN_H = 0.058;
 /** F, 9:16: the camera's distance (stage z, start → end; sweep 7: was 0.9 → 0.8 and cut both pans' tags at the frame's edges; 1.04 put the marquee's letters in at the top) */
 const F_BACK_P = [0.95, 0.93] as const;
 /** F, 9:16: the camera's drift across (stage x, start → end; 16:9 keeps 0.05 → -0.02) */
@@ -328,7 +330,7 @@ const section: CinemaSection = {
     // F: the balance with a little paper woman in the left pan
     const balance = new Balance(cin, F_SPAN, F_HEIGHT, F_GOODS);
     th.stage.add(balance.group);
-    const smallWoman = new Silhouette({ kind: 'woman', figure: 'full', mode: 'cutout', height: 0.07, env: cin.envMap });
+    const smallWoman = new Silhouette({ kind: 'woman', figure: 'full', mode: 'cutout', height: F_WOMAN_H, env: cin.envMap });
     smallWoman.root.position.set(0.004, 0.002, 0);
     balance.left.add(smallWoman.root);
     const cuts = { A: T.t0, B: T.the - CUT_LEAD, C: T.that - CUT_LEAD, D: T.they - CUT_LEAD, E: T.and - CUT_LEAD, F: T.it - CUT_LEAD, G: T.itd - CUT_LEAD };

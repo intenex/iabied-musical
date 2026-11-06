@@ -98,7 +98,8 @@ const C_HOUND_YAW = -0.12;
 const C_HOUND_Z = 0.0;
 /** C, 9:16: the camera's aim pans from the couch to the hound (stage x) on "buy" */
 const C_PAN_P = [-0.07, 0.1];
-const SHOP_AT = new THREE.Vector3(0.135, 0.15, -0.035);
+/* (sweep 8: y 0.15 cut its heading at the frame's top; x 0.16: the hound's key clear of its last line) */
+const SHOP_AT = new THREE.Vector3(0.16, 0.125, -0.035);
 /** D: the podium and the paper man (stage-local x) */
 const PODIUM_X = 0.05;
 const MAN_X = -0.14;
@@ -271,7 +272,7 @@ const section: CinemaSection = {
     th.stage.add(lab.group);
     const hound = await new ClockworkHound(HOUND_H).load(cin);
     th.stage.add(hound.group);
-    const sold = new SoldTag(cin, V3.sold, 0.034);
+    const sold = new SoldTag(cin, V3.sold, 0.034, V3.forSale);
     hound.group.add(sold.group);
     sold.group.position.set(HOUND_H * 0.5, hound.baseH + HOUND_H * 0.62, HOUND_H * 0.32);
     // the transformation puff

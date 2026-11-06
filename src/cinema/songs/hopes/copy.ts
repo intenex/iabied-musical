@@ -165,6 +165,8 @@ export const V3 = {
   shop: { head: 'THE BETTER BREED', lines: ['NEVER SHEDS', 'NEVER SICK', 'NEVER MUDDY'] },
   /** C · "breed": the tag that flips onto the clockwork hound */
   sold: 'SOLD',
+  /** C · the tag's other side, before it flips on "breed" */
+  forSale: 'FOR SALE',
   /** D · "And you're not the best of anything…": the show podium (src: book, "human beings are not likely to be the best version of whatever the AI wants") */
   podium: { rosette: 'BEST IN SHOW', places: ['1st', '2nd', '3rd'], human: 'HUMAN', humanSub: 'not placed' },
   /** E · "need!": the stamp (src: storyboard) */
