@@ -121,6 +121,8 @@ function shiftX(plan: StitchPlan, prefixes: string[], dx: number): StitchPlan {
   };
 }
 
+/** A NUCLEAR TORPEDO's box width: it ends inside the room, short of the bow (it ran on over the hull's red and grey) */
+const TORPEDO_TAG_W = 0.3;
 /** the control room's ground: the dim red battle-light (its wool, the couching), and the pale wool of faces and hands */
 const ROOM = { wool: '#5E2219', couch: '#4A1A13', skin: WL.linen };
 /** the officers' coats: dark blue with a paler far sleeve; the hat band gold; a beard on the eldest, the one who says no */
@@ -238,7 +240,7 @@ export function panel3(): StitchPlan {
   const tLen = 0.3;
   add(place(torpedo({ len: tLen, id: 'p3.sub.torpedo', warhead: WL.madderDeep }), { at: [tube[0] - tLen / 2 - 0.01, sb.y + sb.h * 0.42] }));
   // its tag on the room's floor under the torpedo (the room's linen runs to the bow)
-  items.push({ kind: 'text', color: WL.goldHot, id: 'p3.torpedo.tag', text: C_V3.torpedo, box: { x: tube[0] - 0.33, y: sb.y + sb.h * 0.262, w: 0.31, h: 0.021 }, style: 'stem', align: 'right' });
+  items.push({ kind: 'text', color: WL.goldHot, id: 'p3.torpedo.tag', text: C_V3.torpedo, box: { x: sb.x + sb.len * 0.43 - 0.012 - TORPEDO_TAG_W, y: sb.y + sb.h * 0.262, w: TORPEDO_TAG_W, h: 0.021 }, style: 'stem', align: 'right' });
 
   // ---- THE THREE OFFICERS (B's people) in the room by the bow; the third faces the other two, his near arm raised
   const floor = sb.y + (sub.anchors.floor?.[1] ?? sb.h * 0.24) + 0.002;
