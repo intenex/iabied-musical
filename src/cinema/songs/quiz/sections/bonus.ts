@@ -88,6 +88,7 @@ const SKEPTIC_LYRIC_P = 0.12;
  *  podium (sweep 7: at 'low' "It spins the air to wood, a factory run on sun!" crossed the soft THE FLOOR: ALREADY DONE
  *  sign's lit letters, 120.2-121.0). Changes on the cut into B8 */
 const B8_LYRIC_L = { place: 0.93, x: 0.78, width: 0.38 };
+const B8_LYRIC_P = 0.93;
 const B1_LYRIC = { l: { place: 0.82, x: 0.17, width: 0.26 }, p: { place: 0.95 } };
 /** the sirens: standing on the tote board's cabinet top between its DING lamps (x ±1.55) and the bell, clear of the
  *  striker (x -0.4): board-local x from its centre, on the top's mid-depth (TOTE_TOP); on from the start, out by "tree".
@@ -551,6 +552,8 @@ const section: CinemaSection = {
     // (on the scrim's bright panel: dark ink in 9:16)
     if (s === 'B4') return { ...(P ? VOICES_ON_PAPER : VOICES), place: P ? SKEPTIC_LYRIC_P : 'low', x: P ? 0.5 : 0.36 };
     if (s === 'B8' && !P) return { ...VOICES, ...B8_LYRIC_L };
+    // (9:16: under THE FLOOR's lit sign: at 0.86 the line's first row ran into its letters)
+    if (s === 'B8') return { ...VOICES, place: B8_LYRIC_P };
     return { ...VOICES, place: P ? 0.86 : 'low' };
   },
 };

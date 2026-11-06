@@ -69,6 +69,7 @@ Each is named at the top of its file with the reason in its comment; the progres
 | `F1_ECHO` | `sections/final.ts` | "(Yes!)" under the flaring sign, larger and gold: small cream italic was lost in the glare | |
 | `RIBBON_LYRIC_L` | `sections/br2.ts` | 16:9, A and N: the line between the ribbon and the turntable, off the newspaper's white | |
 | `LYRIC_PLACE.P` | `sections/br1.ts` | br1 P in 9:16: the line in gold on the dark above the page (at 0.86 it lay on the story's body text) | |
+| `B8_LYRIC_P` | `sections/bonus.ts` | B8 in 9:16: the line under THE FLOOR's lit sign (at 0.86 its first row ran into the letters) | |
 | `B1_LYRIC` | `sections/bonus.ts` | "Bonus round!" on the dark left of the board (16:9), at the foot (9:16) | v3's "Ooooh!" is still going out at v3's place above the panel until ~106.9 |
 | `STUDIO.slots.signs.onAir`, `hangOnAir()`, `ON_AIR_Y` | `heroes/qz-studio.ts`, `sections/intro.ts` | the ON AIR box hangs higher (y 5.6): at 4.3 it hid APPLAUSE and the logo's first letters in every wide from the back of the house. The intro hangs it at 4.3 (`ON_AIR_Y`): I2 opens looking up at it and at 5.6 that pan ran at 50 px a frame | check 2.3 and the wides at 74.5, 186.5 |
 
