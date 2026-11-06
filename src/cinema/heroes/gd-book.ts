@@ -1548,7 +1548,7 @@ export class GdBook {
       const feather = new THREE.Mesh(qg, this.envMat(new THREE.MeshStandardMaterial({ map: q, alphaTest: 0.4, roughness: 0.85, side: THREE.DoubleSide }), 0.02));
       feather.position.set(x, 2.8, z);
       feather.rotation.set(0.05, 0.75, -0.2);
-      add(feather);
+      add(feather).receiveShadow = false; // a card receiving its own shadow goes black
     }
     // ---- two closed books, in the opening shots only (the book with its cover): lit from one end they read as two
     // pale slabs floating in the dark behind the low shots (33 s)
