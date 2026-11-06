@@ -5,17 +5,16 @@ import { RealHand, realField, BIND_POSE, type ThumbShape } from './hand-real.ts'
 import type { MnPhone, ThumbState } from './mn-phone.ts';
 
 /**
- * THE HAND (No. 11 "Sable-Mini"; part of heroes/mn-phone.ts): your right hand
- * holding the phone. The real hand (heroes/hand-real.ts, sweep 8: the old one read
- * as a brown mitten with too many joints), its fingers posed in a grip solved
- * against the phone's own shape (the four fingers lie up the phone's back,
- * GRIP.fingers, and each end joint closes until its pad meets the phone), and its
- * thumb posed every sub-frame by a small IK so the point of the thumb that taps
- * lands on a screen point (UI points) at a given lift: it touches the glass and
- * never passes through it.
+ * THE HAND (No. 11 "Sable-Mini"; part of heroes/mn-phone.ts): your right hand holding the phone, the way a hand holds one. The
+ * real hand (heroes/hand-real.ts) with this film's slim thumb. It comes up from below: the fingers cross the phone's back on a
+ * diagonal and their tips come round the left edge, below the glass; the thumb's base sits off the lower right corner, and the
+ * thumb rises across the glass on a diagonal, arched, nail out, and touches with its pad. A small IK poses it every sub-frame so
+ * the middle of the tip's round end lands over a screen point (UI points) at a given lift. Beside the phone it lies relaxed.
+ * The grip shifts slowly toward where the thumb has been working (GRIP.reach), never per key.
  *
- * Used through MnPhone (phone.update(t, { thumb: { x, y, lift } })); callers
- * don't touch this file. The grip's constants are at the top (GRIP).
+ * Used through MnPhone (phone.update(t, { thumb: { x, y, lift } })); callers don't touch this file. The constants are at the top
+ * (GRIP). Look-dev: ?mnshot=hand-*&mnthumbat=x,y,lift&mnhandlit (tools/handqa/views-11.mts); by numbers: tools/handqa/grip-11.mts,
+ * taps-11.mts.
  */
 
 /** the grip: the hand's frame in the phone's frame (metres; the hand is scaled ×10 into world units) */
@@ -345,7 +344,8 @@ export function solveThumbIK(T: THREE.Vector3, H: THREE.Matrix4) {
 /** the IK for a thumb at UI point (x, y), lift in mm */
 export function thumbIK(H: THREE.Matrix4, x: number, y: number, lift: number) {
   // over the glass the pad never goes below it; beside the phone (off the glass) it may drop to the band
-  const minLift = x > 402 || x < -12 ? -3.5 : 0;
+  const off = Math.max(THREE.MathUtils.smoothstep(x, 398, 410), 1 - THREE.MathUtils.smoothstep(x, -14, -6));
+  const minLift = -3.5 * off;
   return solveThumbIK(new THREE.Vector3((x / 390 - 0.5) * 0.0664, (0.5 - y / 844) * 0.14369, 0.00395 + 0.0005 + Math.max(minLift, lift) / 1000), H);
 }
 

@@ -168,7 +168,7 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
 /** where the thumb waits between taps (UI points, lift mm): beside the phone's right edge, off the glass, so it never covers
  *  the right-hand content of the bridge's screens (the badges, the scan's findings, the alert's text) */
 const THUMB_REST = { x: 430, y: 490, lift: -2 };
-/** ...lower in CHAIN: at the usual rest it hid the end of the footer, "Handled by human hands" */
+/** CHAIN too: beside the phone it can't hide the footer, "Handled by human hands" */
 const THUMB_REST_CHAIN = THUMB_REST;
 /** The three close-ups are CUT-INS, not snap zooms (the user's rule, 2026-10-22): a hard cut `lead` s before the
  *  word (picked on the frame's time), then one slow push from size a to b (visible screen height, UI points) over
@@ -409,12 +409,14 @@ function phoneShot(ctx: SectionCtx, phone: MnPhone, c: Cam, macro = 0) {
   ctx.cin.shot(f.pos, f.look, { fov: f.fov, focus: f.focus, aperture: f.aperture, roll: f.roll });
 }
 
+/** the bridge's screens are near white on black and drained of colour, so the room's glow fogged their big titles: less of it here */
+const BR_GLOW = { halation: 0.14, bloom: 0.17 };
 /** the room's low-light phone-camera grade, drained */
 function gradeRoom(ctx: SectionCtx, sat: number, exposure = 1) {
   const g = ctx.cin.grade;
   g.grain = ROOM_GRADE.grain;
-  g.halation = ROOM_GRADE.halation;
-  g.bloom = ROOM_GRADE.bloom;
+  g.halation = BR_GLOW.halation;
+  g.bloom = BR_GLOW.bloom;
   g.vignette = ROOM_GRADE.vignette;
   g.aberration = ROOM_GRADE.aberration;
   g.contrast = ROOM_GRADE.contrast;
