@@ -721,7 +721,7 @@ const section: CinemaSection = {
         // fades out if its nest has tracked off frame (a note is never cut by an edge)
         const nx = p.x;
         const inFrame = smooth(seg(nx, edge + 20, edge + 90)) * smooth(seg(cin.W - nx, edge + 20, edge + 90));
-        drawNote(c, nx, p.y + (P ? 120 : 92) * k, INTRO.count(n, isCorrect(n)), { a: a * inFrame, k: k * 1.45, align: 'center', write: seg(t, wd, wd + 0.35) });
+        drawNote(c, nx, p.y + (P ? 120 : 92) * k, INTRO.count(n, isCorrect(n)), { a: a * inFrame, k: k * 1.45, align: 'center', write: seg(t, wd, wd + 0.2) });
       }
     }
     if (s === 'E') {

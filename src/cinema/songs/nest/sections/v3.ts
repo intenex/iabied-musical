@@ -482,7 +482,8 @@ const section: CinemaSection = {
     if (!T) return 8;
     const s = shotAt(t);
     if (s === 'G') return G_SAMPLES;
-    return s === 'C' || s === 'D' || s === 'F' || (s === 'A' && t > T.but) ? SOFT_SAMPLES : 8;
+    // (B too: at 8 sub-frames a fast stone's blur was a comb of separate stones, 110-114)
+    return s === 'B' || s === 'C' || s === 'D' || s === 'F' || (s === 'A' && t > T.but) ? SOFT_SAMPLES : 8;
   },
 
   async setup(ctx) {
@@ -878,7 +879,8 @@ const section: CinemaSection = {
       const ht = histTimes();
       const up = smooth(seg(t, T.wont - 0.1, T.ones + 0.2));
       W.hist.forEach((n, kk) => {
-        const w = seg(t, ht[kk] + 0.1, ht[kk] + 0.5);
+        // the count writes on its word (it started 0.1 s late and took 0.4 s)
+        const w = seg(t, ht[kk], ht[kk] + 0.22);
         if (w <= 0) return;
         // over its nest's crown, not on it (the 3,001's sat across the heap's lit gaps)
         const top3 = n.group.position.clone().add(V(0, Math.max(0.12, n.radius * (kk >= 3 ? HIST_CROWN : 0.45)), 0));

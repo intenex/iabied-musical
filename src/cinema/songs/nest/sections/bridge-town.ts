@@ -105,6 +105,32 @@ const GROUND_FRAG = /* glsl */ `
     gl_FragColor = vec4(col * uDusk, 1.0);
   }`;
 
+/** a rooftop chiller: a casing with louvres and two round fans in its top, in the town's blue-hour light */
+const CHILLER_VERT = /* glsl */ `varying vec3 vP; varying vec3 vN; varying vec3 vW;
+  void main(){ vP = position; vN = normal; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const CHILLER_FRAG = /* glsl */ `varying vec3 vP; varying vec3 vN; varying vec3 vW;
+  void main(){
+    vec3 n = normalize(vN);
+    vec3 alb = vec3(0.3, 0.32, 0.36);
+    if (n.y > 0.5) {
+      vec2 q = vec2(abs(vP.x) - 0.8, vP.z);
+      float r = length(q);
+      float a = atan(q.y, q.x);
+      float fan = 1.0 - smoothstep(0.66, 0.68, r);
+      float blades = smoothstep(-0.2, 0.2, sin(a * 7.0));
+      vec3 well = mix(vec3(0.015, 0.018, 0.024), vec3(0.14, 0.15, 0.17), blades * smoothstep(0.08, 0.14, r));
+      alb = mix(alb, well, fan);
+      alb *= 1.0 - 0.5 * (smoothstep(0.66, 0.68, r) * (1.0 - smoothstep(0.7, 0.74, r)));
+    } else {
+      alb *= 0.45 + 0.55 * smoothstep(0.35, 0.65, fract(vP.y * 7.0));
+    }
+    vec3 light = vec3(0.05, 0.075, 0.14) * (0.4 + 0.6 * max(n.y, 0.0)) + vec3(0.16, 0.18, 0.24) * max(dot(n, normalize(vec3(-0.78, 0.36, -0.5))), 0.0);
+    vec3 col = alb * light * 2.6;
+    float far = length(vW - cameraPosition);
+    col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045));
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+
 /**
  * Houses (instanced): uKind 0 = the body, 1 = a gable roof, 3 = a hip roof (each house gets one of the
  * two, by its seed), 2 = a chimney (on ~60%). Walls: lap siding or brick in varied paints, corner trims, a
@@ -290,7 +316,15 @@ const DC_FRAG = /* glsl */ `
       vec2 f = fract(rp / vec2(5.0, 4.0)) - 0.5;
       float vent = step(abs(f.x), 0.28) * step(abs(f.y), 0.16);
       float h = hash13(vec3(cid, 3.0));
-      float slat = 0.5 + 0.5 * sin(rp.x * 14.0);
+      // the roof's membrane: sheets with seams and a little tone from sheet to sheet (it read as one flat grey)
+      vec2 sheet = rp / vec2(12.0, 8.0);
+      col *= 0.86 + 0.26 * hash13(vec3(floor(sheet), 1.0));
+      vec2 sf = abs(fract(sheet) - 0.5);
+      col *= 1.0 - 0.3 * smoothstep(0.482, 0.495, max(sf.x, sf.y));
+      // each vent has a raised metal curb round its slats
+      float curb = step(abs(f.x), 0.31) * step(abs(f.y), 0.2) * step(0.2, h);
+      col = mix(col, vec3(0.11, 0.12, 0.14), curb);
+      float slat = smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(rp.x * 20.0));
       col = mix(col, vec3(0.01, 0.012, 0.016) + vec3(0.24, 0.48, 1.0) * (0.25 + 0.08 * sin(uTime * 3.0 + h * 20.0)) * slat * uGlow, vent * step(0.2, h));
     }
     float far = length(vW - cameraPosition);
@@ -504,7 +538,8 @@ export class Town {
     hall.position.copy(TOWN.dc).setY(TOWN.dcSize.y / 2);
     this.group.add(hall);
     // rooftop chillers: small boxes in two rows
-    const chill = new THREE.InstancedMesh(new THREE.BoxGeometry(3.2, 1.6, 2.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.02, 0.022, 0.025) }), 16);
+    // (a shaded casing with louvres and two fans on top: as flat black boxes they read as holes in the roof, 187.8-193)
+    const chill = new THREE.InstancedMesh(new THREE.BoxGeometry(3.2, 1.6, 2.2), new THREE.ShaderMaterial({ vertexShader: CHILLER_VERT, fragmentShader: CHILLER_FRAG }), 16);
     for (let i = 0; i < 16; i++) {
       const m4 = new THREE.Matrix4().setPosition(TOWN.dc.x - 18 + (i % 8) * 5.2, TOWN.dcSize.y + 0.8, TOWN.dc.z + (i < 8 ? -5.5 : 5.5));
       chill.setMatrixAt(i, m4);
@@ -702,6 +737,8 @@ export class Town {
     const dusk = P.dusk ?? 1;
     if (P.cam) this.sky.position.copy(P.cam);
     (this.glowSprite.material as THREE.ShaderMaterial).uniforms.uI.value = (P.glow ?? 1) * (P.haze ?? 1);
+    // looking down on the hall (E2, its haze dimmed) the camera-facing haze cut through the roof in one hard straight line
+    (this.glowSprite.material as THREE.ShaderMaterial).depthTest = (P.haze ?? 1) === 1;
     (this.sky.material as THREE.ShaderMaterial).uniforms.uDusk.value = dusk;
     this.groundMat.uniforms.uDusk.value = dusk;
     this.groundMat.uniforms.uDcGlow.value = P.glow ?? 1;
