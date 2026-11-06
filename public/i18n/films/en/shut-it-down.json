@@ -2258,10 +2258,9 @@
    "lyric": true
   },
   {
-   "s": "SMARTER THAN EVERY HUMAN",
+   "s": "SMAR|TER THAN US",
    "copy": "SHARED.it.finish",
-   "drawn": false,
-   "lyric": true
+   "drawn": false
   },
   {
    "s": "SHUT IT DOWN!",
@@ -2299,6 +2298,21 @@
   {
    "s": "FINE",
    "copy": "SHARED.rules.fine",
+   "drawn": false
+  },
+  {
+   "s": "YOU’RE",
+   "copy": "SHARED.disagree.bicker[0][0]",
+   "drawn": false
+  },
+  {
+   "s": "WRONG",
+   "copy": "SHARED.disagree.bicker[0][1]",
+   "drawn": false
+  },
+  {
+   "s": "NO, YOU’RE",
+   "copy": "SHARED.disagree.bicker[1][0]",
    "drawn": false
   },
   {
@@ -2349,6 +2363,12 @@
    "s": "VS · EVERYONE ALIVE",
    "copy": "A_INTRO.fixture.versus",
    "drawn": false
+  },
+  {
+   "s": "DIES!",
+   "copy": "A_V1.diesBig",
+   "drawn": false,
+   "lyric": true
   },
   {
    "s": "ANY|ONE",
@@ -2472,6 +2492,11 @@
    "drawn": false
   },
   {
+   "s": "EVERY RACK COUNTED",
+   "copy": "C_RULES.counted",
+   "drawn": false
+  },
+  {
    "s": "GARAGE",
    "copy": "C_RULES.garageP",
    "drawn": false,
@@ -2507,6 +2532,61 @@
    "lyric": true
   },
   {
+   "s": "ROB|OTS",
+   "copy": "D_BRIDGE.splits[0]",
+   "drawn": false
+  },
+  {
+   "s": "PEO|PLE",
+   "copy": "D_BRIDGE.splits[1]",
+   "drawn": false
+  },
+  {
+   "s": "KIL|LER",
+   "copy": "D_BRIDGE.splits[2]",
+   "drawn": false
+  },
+  {
+   "s": "RICH|ER",
+   "copy": "D_BRIDGE.splits[3]",
+   "drawn": false
+  },
+  {
+   "s": "TA|KES",
+   "copy": "D_BRIDGE.splits[4]",
+   "drawn": false
+  },
+  {
+   "s": "MA|KES",
+   "copy": "D_BRIDGE.splits[5]",
+   "drawn": false
+  },
+  {
+   "s": "YOU|’RE",
+   "copy": "D_BRIDGE.splits[6]",
+   "drawn": false
+  },
+  {
+   "s": "WR|ONG",
+   "copy": "D_BRIDGE.splits[7]",
+   "drawn": false
+  },
+  {
+   "s": "FRO|NT",
+   "copy": "D_BRIDGE.splits[8]",
+   "drawn": false
+  },
+  {
+   "s": "RATH|ER",
+   "copy": "D_BRIDGE.splits[9]",
+   "drawn": false
+  },
+  {
+   "s": "DOW|N!",
+   "copy": "D_BRIDGE.splits[10]",
+   "drawn": false
+  },
+  {
    "s": "EVERY NATION SIGNED · CHECKED BY INSPECTORS",
    "copy": "E_CHORUS3.nationsCap",
    "drawn": false
@@ -2515,6 +2595,12 @@
    "s": "FULL TIME",
    "copy": "E_OUTRO.fullTime",
    "drawn": false
+  },
+  {
+   "s": "SMARTER THAN EVERY HUMAN",
+   "copy": "SHARED.it.finish",
+   "drawn": false,
+   "lyric": true
   }
  ],
  "letters": [
