@@ -99,7 +99,7 @@ const FIND = { zoom: 1.45, toGap: 0.5, pzoom: 1.25, ptoGap: 0.3 };
 /** (sweep 7: at fov 40 / 54 the neighbours' near shoulders filled both thirds of the frame as two out-of-focus grey
  *  blobs; a tighter lens keeps the seat, its card and the row in front, the neighbours just at the edges. Reframes
  *  from further back or straight down failed: YOUR seat's own back hides the card from any eye behind and lower) */
-const GAPCAM = { pos: new THREE.Vector3(0.05, 1.08, -0.36), ppos: new THREE.Vector3(0.04, 1.12, -0.3), tgt: new THREE.Vector3(0.0, 0.05, 0.06), fov: 29, pfov: 44, push: 0.18 };
+const GAPCAM = { pos: new THREE.Vector3(0.05, 1.08, -0.36), ppos: new THREE.Vector3(0.04, 1.12, -0.3), tgt: new THREE.Vector3(0.0, 0.05, 0.06), fov: 29, pfov: 42, push: 0.18 };
 /** C7–C8: YOUR neighbours (D's people; [row, seat] in sec 37), holding their Earth cards up */
 const NEIGHBOURS: [number, number][] = [
   [12, 8],
@@ -337,7 +337,9 @@ function personPose(i: number, id: Shot, t: number): SdPose | null {
   const k = i - nRow;
   // in the point of view, the neighbours beside you would put their raised arms across the lens: they're the
   // gap shot's only (the row in front stays)
-  if (id === 'pov' && NEIGHBOURS[k][0] === 12) return null;
+  // your own row's neighbours stay out of both (sweep 8: at C7's 60 cm their shoulders and raised arms were two huge
+  // grey blobs either side of the card; the crowd reads from the row in front, cards up)
+  if ((id === 'pov' || id === 'gap') && NEIGHBOURS[k][0] === 12) return null;
   return { seat: nSeats[k], sit: 1, card: 1, cardOn: true, look: bowlPoint(seatFrame(GAP).u + 0.5, 0.4), lookAmt: 0.3 };
 }
 
