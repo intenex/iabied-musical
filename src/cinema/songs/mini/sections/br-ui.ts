@@ -721,6 +721,8 @@ function drawAlert(c: CanvasRenderingContext2D, W: number, H: number, t: number,
   const a = seg(t, T.theres - 0.02, T.theres + 0.16);
   drawLock(c, W, H, t, o);
   if (a <= 0) return;
+  // (orbs are queued to draw over everything: the lock screen's sat on the alert's OK button)
+  ORBS.length = 0;
   c.save();
   c.globalAlpha = a;
   // the alert takes the whole screen: a dark field with a slow red breath at the top
