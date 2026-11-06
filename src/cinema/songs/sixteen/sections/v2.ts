@@ -97,6 +97,9 @@ const LOCK_Y = 1.34;
  *  glide (a first try held Fa to "locks" and pushed in 1.4 s: 46 px a frame) */
 const F_PUSH_P = { to: 'brokeEnd' } as const;
 /** G: the cables of thought overhead (x of each, height, run), and their cuffs: [cable, z, slips on: 'chains' | 'hold' | null] */
+/** D (16:9): the storm's caption and tags stand left of the chart's title block (centre x and width as shares of the
+ *  frame; centred, the tag covered SURFACE in SURFACE PRESSURE ANALYSIS) */
+const STORM_CAP = { x: 0.3, w: 0.46 };
 const CABLES = { xs: [0.05, -1.25], y: 2.95, z0: -6.5, z1: -30 };
 const CUFFS: [number, number, 'chains' | 'hold' | null][] = [
   [0, -10.45, 'chains'],
@@ -168,8 +171,8 @@ const CAM = {
   Fb: { l: { pos: V(-1.24, 1.42, -7.35), tgt: V(-1.98, 1.28, -7.85), fov: 35 }, p: { pos: V(-1.014, 1.413, -7.347), tgt: V(-1.97, 1.25, -7.765), fov: 48 } },
   // three-quarter along the hero cable, a touch below it: the cuffs recede (0 near, slips on "chains"; 1 holds;
   // 2 far, slips on "hold"), the cable running diagonally through the frame
-  Ga: { l: { pos: V(1.55, 2.45, -9.15), tgt: V(0.05, 2.95, -11.0), fov: 36 }, p: { pos: V(1.4, 2.4, -8.85), tgt: V(0.05, 2.95, -11.05), fov: 52 } },
-  Gb: { l: { pos: V(1.42, 2.5, -9.35), tgt: V(0.05, 2.95, -11.1), fov: 35 }, p: { pos: V(1.3, 2.45, -9.05), tgt: V(0.05, 2.95, -11.15), fov: 51 } },
+  Ga: { l: { pos: V(0.95, 2.62, -9.75), tgt: V(0.05, 2.95, -10.95), fov: 44 }, p: { pos: V(0.85, 2.58, -9.6), tgt: V(0.05, 2.95, -10.95), fov: 56 } },
+  Gb: { l: { pos: V(0.88, 2.66, -9.9), tgt: V(0.05, 2.95, -11.05), fov: 43 }, p: { pos: V(0.8, 2.62, -9.75), tgt: V(0.05, 2.95, -11.05), fov: 55 } },
 };
 type CamKey = keyof typeof CAM;
 
@@ -534,9 +537,9 @@ const section: CinemaSection = {
     if (shot === 'D') {
       const old = 1 - seg(t, T.language - 0.1, T.language + 0.2);
       const nu = seg(t, T.language + 0.25, T.language + 0.55);
-      tag(cin, V2.storm.old, cin.W * 0.5, cin.H * (P ? 0.12 : 0.11), { id: 'sixteen/v2/tag-old', a: old * seg(t, T.now, T.now + 0.3), size: P ? 30 : 26 });
-      caption(cin, V2.storm.caption, { id: 'sixteen/v2/cap-storm', y: P ? 0.11 : 0.1, w: P ? 0.8 : 0.5, a: seg(t, T.language + 0.2, T.language + 0.5), frame: 18 });
-      tag(cin, V2.storm.new, cin.W * 0.5, cin.H * (P ? 0.2 : 0.205), { id: 'sixteen/v2/tag-new', a: nu, size: P ? 30 : 26, color: '#D9C9FF' });
+      tag(cin, V2.storm.old, cin.W * (P ? 0.5 : STORM_CAP.x), cin.H * (P ? 0.12 : 0.11), { id: 'sixteen/v2/tag-old', a: old * seg(t, T.now, T.now + 0.3), size: P ? 30 : 26 });
+      caption(cin, V2.storm.caption, { id: 'sixteen/v2/cap-storm', y: P ? 0.11 : 0.1, x: P ? 0.5 : STORM_CAP.x, w: P ? 0.8 : STORM_CAP.w, a: seg(t, T.language + 0.2, T.language + 0.5), frame: 18 });
+      tag(cin, V2.storm.new, cin.W * (P ? 0.5 : STORM_CAP.x), cin.H * (P ? 0.2 : 0.205), { id: 'sixteen/v2/tag-new', a: nu, size: P ? 30 : 26, color: '#D9C9FF' });
     }
     if (shot === 'E1') {
       caption(cin, V2.deaf.caption, { id: 'sixteen/v2/cap-deaf', y: capY, a: seg(t, T.nothing, T.nothing + 0.3), frame: 19 });

@@ -826,7 +826,8 @@ function paintChart(): HTMLCanvasElement {
     }
     c.stroke();
     const la = -2.2 + i * 0.05;
-    labels.push([lx + Math.cos(la) * R0 * 1.22, ly + Math.sin(la) * R0 * 0.86, lab]);
+    // (the innermost ring's label sat under the big L; it has the low's own number below it)
+    if (i > 0) labels.push([lx + Math.cos(la) * R0 * 1.22, ly + Math.sin(la) * R0 * 0.86, lab]);
   });
   // labels break their lines
   c.font = '500 30px "Martian Mono"';

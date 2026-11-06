@@ -107,8 +107,11 @@ const I10C_AT = 10.5;
 const STREAM_GAIN = 0.75;
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** I9: a soft warm spot on the field camera from the lens's side and above (relative to the lens), so its mahogany and
+ *  brass read (sweep 8: a flat black box round the lens) */
 /** I7: the light on the hand, the key and the timer: a soft warm spot from the camera's right and above (the hall is dark
  *  here, and skin needs a light; it also models the timer's box and the tripod's legs, which read as flat black wedges) */
+const CAM_KEY = { color: '#ffd9b0', power: 2.4, pos: V3(0.75, 0.55, -0.85), angle: 0.55, penumbra: 1 };
 const I7_KEY = { color: '#ffe2c4', power: 1.5, pos: V3(0.3, 0.32, -0.62), aim: V3(0, 0.05, 0), angle: 0.5, penumbra: 1 };
 /** where the exterior set sits (far from the hall; hidden when not in shot) */
 const EXT_AT = V3(0, 0, 3000);
@@ -394,7 +397,7 @@ const section: CinemaSection = {
     // I2a-I3: the same spot moves to the troffer (one shadow-casting light; see TROFFER_KEY)
     const troffer = shot === 'I2a' || shot === 'I2' || shot === 'I3';
     const i5 = shot === 'I5';
-    st.key.visible = shot === 'I1' || troffer || i5;
+    st.key.visible = shot === 'I1' || troffer || i5 || shot === 'I7' || shot === 'I9';
     st.rim.visible = shot === 'I1';
     if (troffer) {
       st.key.position.copy(TROFFER_KEY.pos);
@@ -410,6 +413,13 @@ const section: CinemaSection = {
       st.key.angle = I5_KEY.angle;
       st.key.penumbra = I5_KEY.penumbra;
       st.key.intensity = I5_KEY.power * roomLight;
+    } else if (shot === 'I9') {
+      st.key.position.copy(HALL.slots.lens).add(CAM_KEY.pos);
+      st.key.target.position.copy(HALL.slots.lens);
+      st.key.color.set(CAM_KEY.color);
+      st.key.angle = CAM_KEY.angle;
+      st.key.penumbra = CAM_KEY.penumbra;
+      st.key.intensity = CAM_KEY.power;
     } else if (shot === 'I7') {
       const dialAt = hall.anchor('timer');
       st.key.position.copy(dialAt).add(I7_KEY.pos);

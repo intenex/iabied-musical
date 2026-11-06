@@ -465,7 +465,9 @@ const LIQ_FRAG = /* glsl */ `
     vec2 g = vec2(-sin(q.x * 1.5708) * cos(ph) * 0.05, -sin(q.y * 1.5708) * cos(ph * 0.83 + 1.0) * 0.025) * uRock;
     float tw = sin((q.x * uHalf.x + q.y * uHalf.y * 0.4) * 38.0 - uTime * 5.0 + uSeed);
     g += vec2(cos((q.x * uHalf.x) * 38.0 - uTime * 5.0 + uSeed), 0.4) * 0.018 * uRock * (0.5 + 0.5 * tw);
-    g += vec2(sin(q.x * 61.0 + uTime * 3.1 + uSeed * 3.0) + sin(q.y * 47.0 + q.x * 13.0 - uTime * 2.3), sin(q.y * 53.0 - uTime * 2.7) + cos(q.x * 29.0 + uTime * 1.9)) * 0.006 * (0.25 + uRock + uStir * 3.0);
+    // (sweep 8: warped, so the safelight's glints don't fall in a lattice of bright squares on the wet print)
+    vec2 qr = q + 0.2 * vec2(sin(q.y * 7.0 + uSeed * 2.0 + uTime * 0.4), cos(q.x * 9.0 + uSeed));
+    g += vec2(sin(qr.x * 61.0 + uTime * 3.1 + uSeed * 3.0) + sin(qr.y * 47.0 + qr.x * 13.0 - uTime * 2.3), sin(qr.y * 53.0 - uTime * 2.7) + cos(qr.x * 29.0 + uTime * 1.9)) * 0.006 * (0.25 + uRock + uStir * 3.0);
     vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
     vec3 V = normalize(cameraPosition - vW);
     float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
@@ -474,7 +476,7 @@ const LIQ_FRAG = /* glsl */ `
     vec3 Lr = normalize(uRoomPos - vW);
     float ds = length(uSafePos - vW), dr = length(uRoomPos - vW);
     // the lamps seen in the surface (the safelight's filter is a soft-edged rectangle, so a broad and a sharp lobe)
-    float hs = pow(max(dot(R, Ls), 0.0), 700.0) * 30.0 + pow(max(dot(R, Ls), 0.0), 40.0) * 0.9;
+    float hs = pow(max(dot(R, Ls), 0.0), 420.0) * 9.0 + pow(max(dot(R, Ls), 0.0), 40.0) * 0.9;
     float hr = pow(max(dot(R, Lr), 0.0), 900.0) * 40.0 + pow(max(dot(R, Lr), 0.0), 50.0) * 0.6;
     vec3 col = uSafeCol * uSafe * hs / (ds * ds) + uRoomCol * uRoom * hr / (dr * dr);
     // the dark red room reflected: brighter where the reflection looks up toward the lamp's wall

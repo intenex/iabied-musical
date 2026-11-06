@@ -16,6 +16,7 @@ import { buildWorld } from './v1-world.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { streams, railDashes, nerves, railPoints, railBezel, HERO_LED } from './v1-trails.ts';
 import { caption, tag, env } from './v1-hud.ts';
+import { gradND } from './v2-hud.ts';
 
 /**
  * VERSE 1 · 45.8–67.4 · "They left the lab lights on tonight" (builder B).
@@ -423,6 +424,8 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return;
     const cin = ctx.cin;
+    // S6: a grad ND over the printer's blurred front, so the sum on the paper and the read-along have the frame (sweep 8)
+    if (shotAt(st.T, t).s === 'S6') gradND(cin, { from: 0.68, alpha: 0.86 });
     const P = cin.portrait;
     const { T } = st;
     const { s } = shotAt(T, t);

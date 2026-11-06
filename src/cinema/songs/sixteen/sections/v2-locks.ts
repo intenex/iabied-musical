@@ -245,7 +245,8 @@ export interface CableOpts {
   cuffs: [number, number, number | null][];
 }
 
-const CABLE = { lights: 72, rFree: 0.15, rPinch: 0.03, speed: 5.5, pinchW: 0.2, links: 20, linkR: 0.032, linkT: 0.0068, freeW: 0.4, freeGain: 1.6, freeSwell: 0.06 };
+/** (sweep 8: heavier chain, bigger links nearer the lens: at 3 cm a link the cuffs read as knots in the light, not chains) */
+const CABLE = { lights: 72, rFree: 0.15, rPinch: 0.05, speed: 5.5, pinchW: 0.22, links: 16, linkR: 0.056, linkT: 0.0125, freeW: 0.4, freeGain: 1.6, freeSwell: 0.06 };
 
 export class ChainedCables {
   readonly group = new THREE.Group();
@@ -288,7 +289,7 @@ export class ChainedCables {
     // chain links: alternating orientations along a helix round each cuff
     const lg = new THREE.TorusGeometry(CABLE.linkR, CABLE.linkT, 6, 14);
     lg.scale(1, 0.62, 1);
-    const linkMat = new THREE.MeshStandardMaterial({ color: '#7D848E', metalness: 1, roughness: 0.38, envMap: env, envMapIntensity: 0.7 });
+    const linkMat = new THREE.MeshStandardMaterial({ color: '#A6ADB6', metalness: 1, roughness: 0.32, envMap: env, envMapIntensity: 1.5 });
     this.links = new THREE.InstancedMesh(lg, linkMat, o.cuffs.length * CABLE.links);
     this.links.frustumCulled = false;
     this.group.add(this.links);
@@ -331,7 +332,7 @@ export class ChainedCables {
         const fk = Math.max(0, fall - 0.12 - hash(k + cz) * 0.18);
         const y = this.o.y + Math.sin(th) * rad - 4.9 * fk * fk;
         const x = bx + Math.cos(th) * rad + fk * (hash(k * 3.1 + cz) - 0.5) * 0.6;
-        const z = cz + (u - 0.5) * 0.11 + fk * (hash(k * 1.7) - 0.5) * 0.4;
+        const z = cz + (u - 0.5) * 0.2 + fk * (hash(k * 1.7) - 0.5) * 0.4;
         this.v.set(x, y, z);
         // each link lies along the wrap (long axis on the tangent); alternate links stand on edge
         const T = new THREE.Vector3(-Math.sin(th), Math.cos(th), 0);

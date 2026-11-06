@@ -95,7 +95,66 @@ type CamKey = keyof typeof CAM;
 const PRINTER_LAMP = { at: V(0.2, 1.9, -0.3), aim: V(0, 0.6, -0.2), color: 0xffd6a0, intensity: 4, reach: 4, angle: 0.55, penumbra: 0.8 };
 
 type Shot = 'P1' | 'P2' | 'P3' | 'P4';
+/** the floor under the tape: how bright its painted pool is (sweep 8: the box and its light-paths floated in black; there's
+ *  a floor under them now, so the tape reads as tape on a floor) */
+const FLOOR_LEVEL = 0.5;
+/** the slab under the map: bare concrete in its joints, a painted pool of the control room's spill round the box */
+class MapFloor {
+  readonly mesh: THREE.Mesh;
+  private mat: THREE.MeshBasicMaterial;
+  constructor() {
+    const W = 2048, H = 1024;
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const c = cv.getContext('2d')!;
+    c.fillStyle = '#7d7f80';
+    c.fillRect(0, 0, W, H);
+    let seed = 3;
+    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 24000; i++) {
+      c.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.01 + r() * 0.05})`;
+      c.fillRect(r() * W, r() * H, 1 + r() * 2.5, 1 + r() * 2.5);
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = r() * W, y = r() * H, R = 40 + r() * 170;
+      const g = c.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, `rgba(0,0,0,${0.04 + r() * 0.09})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.fillRect(x - R, y - R, 2 * R, 2 * R);
+    }
+    // the slab's sawn joints, every 1.8 m (the plane is 14 × 7 m)
+    c.strokeStyle = 'rgba(0,0,0,0.75)';
+    c.lineWidth = 3;
+    for (let x = 0; x <= W; x += W / (14 / 1.8)) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+    for (let y = 0; y <= H; y += H / (7 / 1.8)) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+    // the pool: the room's spill falling away from the glass side, round the box
+    c.globalCompositeOperation = 'multiply';
+    const g = c.createRadialGradient(W * 0.5, H * 0.72, H * 0.1, W * 0.5, H * 0.72, H * 1.05);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.4, '#8f8f92');
+    g.addColorStop(0.75, '#3a3a40');
+    g.addColorStop(1, '#101014');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'source-over';
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    this.mat = new THREE.MeshBasicMaterial({ map: tex, color: 0x000000 });
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), this.mat);
+    this.mesh.rotation.x = -Math.PI / 2;
+    // the open floor between the glass and the first racks (x ±7, z -0.2 .. -7.2), a hair over the hall's floor
+    this.mesh.position.set(0, 0.0015, -3.7);
+  }
+  update(level: number) {
+    this.mat.color.setScalar(level);
+  }
+}
+
 interface State {
+  floor: MapFloor;
   T: Pre2Times;
   hall: ShHall;
   log: ShLog;
@@ -133,6 +192,8 @@ const section: CinemaSection = {
     log.panel.group.position.copy(HALL.slots.panel);
     log.panel.group.rotation.y = HALL.slots.panelYaw;
     ctx.group.add(log.group, log.panel.group);
+    const floor = new MapFloor();
+    ctx.group.add(floor.mesh);
     // the control room's light spills out through the glass onto the floor where the map is drawn
     const spill = new THREE.SpotLight(0xdfeee6, 34, 16, 0.85, 0.85, 1.1);
     spill.position.set(-0.6, 2.7, 1.2);
@@ -154,7 +215,7 @@ const section: CinemaSection = {
       if (tt > T.t1) break;
       beats.push(tt);
     }
-    ST.set(ctx, { T, hall, log, map, beats, lamp });
+    ST.set(ctx, { T, hall, log, map, beats, lamp, floor });
   },
 
   prepare(ctx, t) {
@@ -221,6 +282,9 @@ const section: CinemaSection = {
       darkroom: { lamp: 0.25 },
     });
     S.log.update(t);
+    // the printer's bench stays out of these high shots (sweep 8: its printer hung in the black at the frame's top)
+    S.log.group.visible = false;
+    S.floor.update(FLOOR_LEVEL);
     gradeExposure(cin);
   },
 

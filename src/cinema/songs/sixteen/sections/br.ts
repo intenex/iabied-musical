@@ -418,7 +418,7 @@ const section: CinemaSection = {
     if (shot.id === 's3') {
       // THE LOG SEES at the top right; the caption beside it (16:9) or under it (9:16), never over it
       const P = cin.portrait;
-      logSees(cin, BR.logSees, SHARED.log.find((e) => e.text.startsWith('ANSWERS'))?.text ?? '', seg(t, T.every - 0.2, T.every + 0.2) * out(shot.t1), 'sixteen/br/log-sees', 'tr', { w: P ? 600 : 420, y: P ? 0.1 : undefined });
+      logSees(cin, BR.logSees, SHARED.log.find((e) => e.text.startsWith('ANSWERS'))?.text ?? '', seg(t, T.every - 0.2, T.every + 0.2) * out(shot.t1), 'sixteen/br/log-sees', 'tr', { w: P ? 720 : 560, y: P ? 0.1 : undefined });
     }
   },
 

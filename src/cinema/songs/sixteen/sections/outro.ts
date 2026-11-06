@@ -58,6 +58,8 @@ const DAWN_FULL_LAG = 0.0;
 /** O1: the shutter snaps shut over SHUT_DUR s from "Hour"; the trails stay frozen this long, then fade */
 const SHUT_DUR = 0.07;
 const TRAIL_HOLD = 3.5;
+/** O1: the light on the field camera (relative to the lens) */
+const CAM_KEY = { color: '#ffd9b0', power: 2.4, pos: new THREE.Vector3(0.75, 0.55, -0.85), angle: 0.55, penumbra: 1 };
 /** O2: the first engineer sets off this long after "Results" (they walk in past the lens); negative is before it */
 const RETURN_LAG = -0.55;
 /** O2: the engineers, always seen from behind (sweep 8): they walk in past the lens and stop on the camera's side of the
@@ -228,6 +230,7 @@ interface State {
   T: OutroTimes;
   /** O2's troffer key (O2_KEY) and the printer's standard materials (their env reflections dim in O2) */
   key: THREE.SpotLight;
+  camKey: THREE.SpotLight;
   envMats: THREE.MeshStandardMaterial[];
 }
 const ST = new WeakMap<SectionCtx, State>();
@@ -296,6 +299,9 @@ const section: CinemaSection = {
     key.shadow.camera.far = 12;
     key.visible = false;
     ctx.group.add(key, key.target);
+    const camKey = new THREE.SpotLight(CAM_KEY.color, CAM_KEY.power, 0, CAM_KEY.angle, CAM_KEY.penumbra, 2);
+    camKey.visible = false;
+    ctx.group.add(camKey, camKey.target);
     const envMats: THREE.MeshStandardMaterial[] = [];
     log.group.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -310,7 +316,7 @@ const section: CinemaSection = {
         }
       }
     });
-    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, people, normal, T, key, envMats });
+    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, people, normal, T, key, camKey, envMats });
   },
 
   prepare(ctx, t) {
@@ -344,6 +350,10 @@ const section: CinemaSection = {
     const roomLight = smooth(seg(t, T.results - 2.2, T.results - 1.6));
     st.key.visible = shot === 'O2' || shot === 'O5';
     st.key.intensity = shot === 'O5' ? O5_KEY.power : O2_KEY.power * roomLight;
+    // O0/O1: a soft warm spot on the field camera, so its mahogany and brass read (it was a flat black box)
+    st.camKey.visible = shot === 'O1';
+    st.camKey.position.copy(HALL.slots.lens).add(CAM_KEY.pos);
+    st.camKey.target.position.copy(HALL.slots.lens);
     for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (shot === 'O2' ? O2_KEY.env : shot === 'O5' ? O5_KEY.env : 1);
     hall.update(cin, {
       t,
