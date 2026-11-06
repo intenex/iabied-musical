@@ -1242,7 +1242,9 @@ export class NeonSign {
         if (j < st.length - 1) paint.push(0);
       });
     }
-    return pts.length > 1 ? [this.tube2(frame, pts, { ...o, paint, seed, bend: (o.radius ?? 0.008) * 1.5 })] : [];
+    // (thinner glass than a Latin letter's, or the strokes of a small character run together in their own glow)
+    const radius = (o.radius ?? 0.008) * 0.6;
+    return pts.length > 1 ? [this.tube2(frame, pts, { ...o, radius, paint, seed, bend: radius * 1.5 })] : [];
   }
 
   private joinStrokes(frame: NeonFrame, strokes: P2[][], o: TubeOpts, seed: number) {
