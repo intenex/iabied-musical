@@ -78,7 +78,7 @@ const CUT_LEAD = 0.3;
 /** the CRT canvas is drawn at this multiple of the screen's 1024 × 768 (sharp in the macro and the close shots) */
 const CRT_RES = 2;
 /** every shot's light: the room's even fill (×), a pool from the panel light over the subject (lux), and its cone */
-const FILL = 0.55;
+const FILL = 0.42;
 /** 9:16 CRT shots: how far above centre the tube sits (a fraction of the frame), the lyric under it, and the camera
  *  a little above the tube so the desk fills the foot of the frame */
 const P_LIFT = 0.06;
@@ -86,7 +86,7 @@ const P_LYRIC = 0.775;
 /** 16:9 MACRO: the lyric's place, low enough that the engraved label's strip clears the readout band's words */
 const MACRO_LYRIC_L = 0.915;
 const P_DIR = new THREE.Vector3(0, 0.14, 1);
-const POOL_LUX = 1.5;
+const POOL_LUX = 1.8;
 const POOL_ANGLE = 0.5;
 
 type ShotId =

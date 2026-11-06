@@ -58,12 +58,12 @@ const CEILING_GLOW = 1;
 const SHOT_LIGHT: Record<Shot['id'], { fill: number; lux: number; angle: number; from?: [number, number, number]; shadow?: number }> = {
   hall: { fill: HALL_FILL, lux: 0, angle: 0.5 },
   date: { fill: 0.22, lux: 3.0, angle: 0.24, from: [-6.2, 3.1, 3.2], shadow: 0.9 },
-  unit: { fill: 0.55, lux: 1.6, angle: 0.75 },
+  unit: { fill: 0.4, lux: 2.0, angle: 0.75 },
   log: { fill: 0.45, lux: 2.0, angle: 0.4, from: [-2.05, 1.62, 0.22], shadow: 0.85 },
-  needles: { fill: 0.6, lux: 1.4, angle: 0.6 },
-  curses: { fill: 0.55, lux: 1.6, angle: 0.55 },
-  ai: { fill: 0.55, lux: 1.6, angle: 0.6 },
-  worse: { fill: 0.55, lux: 1.6, angle: 0.4 },
+  needles: { fill: 0.42, lux: 1.8, angle: 0.6 },
+  curses: { fill: 0.38, lux: 2.0, angle: 0.55 },
+  ai: { fill: 0.38, lux: 2.0, angle: 0.6 },
+  worse: { fill: 0.38, lux: 2.0, angle: 0.4 },
 };
 /** S5: the needles fall over this long after "blew" (s) */
 const NEEDLE_FALL = 0.28;

@@ -802,7 +802,7 @@ const section: CinemaSection = {
     core.standShade(t >= T.drop ? DROP_STAND : 1);
     // the graphite thrown out of the open top (the camera's on it from the hit to the hall)
     const topA = core.anchor('top');
-    st.chips.update(t, D0, topA.x, topA.y, topA.z, CORE.R * 0.8, sh.s === 'D1' || sh.s === 'D2' || sh.s === 'D3' || sh.s === 'D4' ? 1 - HALL_COOL.sparks * cool : 0);
+    st.chips.update(t, D0, topA.x, topA.y + CORE.H * 0.15, topA.z, CORE.R * 0.8, sh.s === 'D1' || sh.s === 'D2' || sh.s === 'D3' || sh.s === 'D4' ? 1 - HALL_COOL.sparks * cool : 0);
     const cl = st.coreLight;
     cl.position.copy(core.group.localToWorld(core.anchor('bottom').clone())).add(V(0, 0.15, CORE_KEY_OFF));
     const hot = cs.whiteHot ?? 0;
