@@ -13,6 +13,7 @@ import { buildLab, setTimes, LAB, type LabSet } from './v2-lab.ts';
 import { Panel } from './v2-split.ts';
 import { SHARED, V2 } from '../copy.ts';
 import { HUD_TYPE, hudWrap, wrapHud, hudBacking } from './hud-type.ts';
+import { lyricBand } from './v1-hud.ts';
 
 /**
  * VERSE 2 · "THE CAPER" (80.93–109.31; on screen from ~83.4, when ch2's last
@@ -77,8 +78,12 @@ const CRATE_FROM = -6.5;
 const TAG_FLIP_LEAD = 0.08;
 /** the back-door shot's two framings: on the crate at the door (x, y = frame centre; d = distance; push = how far it creeps in) and in the processing room (16:9's door frame sits 0.1 higher than r3, with the sign lower, so UPLOADS clears the receipt block over the top right, 90.8-92.2) */
 /** the facade's push ends here: the lit window and the name in one frame (16:9 / 9:16) */
-const FACADE_MID = { pos: [1.5, 4.5, 11.2], tgt: [1.5, 5.4, 0] };
-const FACADE_MID_P = { pos: [0.9, 4.8, 15.5], tgt: [0.8, 5.8, 0] };
+const FACADE_MID = { pos: [1.5, 4.7, 13.4], tgt: [1.5, 6.55, 0] };
+const FACADE_MID_P = { pos: [0.9, 4.8, 18.6], tgt: [0.8, 5.8, 0] };
+/** how dark the band under the read-along is over the map (shot 'map') */
+const MAP_LYRIC_BAND = 0.62;
+/** the facade's first framing looks up this far so the name starts under the HUD band too (16:9 / 9:16) */
+const FACADE_START_TGT_Y = { l: 4.75, p: 3.9 };
 /** ...then a cut, CORNER_CUT s after "Face", to the side alley: the lit side wall, the swarm pouring round the corner
  *  and down the alley to the loading bay at the far end, with one slow drift down the alley (ALLEY_DRIFT units) until
  *  the wipe (16:9 / 9:16 framings). Round 3: r2 turned round the corner (its lens swung in ~0.6 s) and ended with three
@@ -396,7 +401,7 @@ function facadeCam(T: Times, t: number, portrait = false) {
     return { pos: at(O, A.pos[0], A.pos[1], A.pos[2] - d), tgt: at(O, A.tgt[0], A.tgt[1], A.tgt[2] - d) };
   }
   let pos = lerpV(at(O, 0.5, 1.9, 20.5), at(O, M.pos[0], M.pos[1], M.pos[2]), u1);
-  const tgt = lerpV(at(O, 0.3, 3.9, 0), at(O, M.tgt[0], M.tgt[1], M.tgt[2]), u1);
+  const tgt = lerpV(at(O, 0.3, portrait ? FACADE_START_TGT_Y.p : FACADE_START_TGT_Y.l, 0), at(O, M.tgt[0], M.tgt[1], M.tgt[2]), u1);
   // before "Figured" the camera creeps (the split's street panel)
   if (t < f0) pos.z += (f0 - t) * 0.6;
   return { pos, tgt };
@@ -1195,6 +1200,8 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
   gb.addColorStop(1, 'rgba(3,4,6,0)');
   c.fillStyle = gb;
   c.fillRect(0, 0, cin.W, band);
+  // the read-along over the map's pale paper (sweep 8: the unsung words read grey on tan, 2:1)
+  if (shot === 'map') lyricBand(c, cin.W, cin.H, P, MAP_LYRIC_BAND);
   frameMarks(c, cin.W, cin.H, 0.45);
   // slate + chapter, top left, at the HUD's phone sizes (hud-type.ts)
   const slateY = P ? 110 : 66;
