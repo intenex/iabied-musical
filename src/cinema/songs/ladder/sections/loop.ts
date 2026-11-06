@@ -79,7 +79,7 @@ const GRADE = { exposure: 1.0, bloom: 0.5, bloomRadius: 0.85, halation: 0.32, sa
 const CYCLE_CLOUD = 1.8;
 /** the extrapolation plate, bolted to the tower right of the TOP RUNG? column (ladder-local centre, size): in
  *  frame from the jackpot (rung 5) to the last cycle (rung 10) in 16:9 */
-const EXTRA = { x: 4.45, y: 7.7, w: 1.75, h: 1.05 };
+const EXTRA = { x: 4.45, y: 8.35, w: 1.75, h: 1.05 };
 /** the arms from its inner edge back to the column: how long, their section, their heights either side of its centre */
 const EXTRA_ARMS = { len: 0.5, t: 0.045, dy: [0.34, -0.34] };
 /** the cycles' frame (16:9): from the left end of PAYOUT 9 (the longest that lights) to past the plate (m) */

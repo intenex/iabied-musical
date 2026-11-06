@@ -69,7 +69,7 @@ const KICK = { stomp: 0.02, swell: 0, thump: 0.06, tau: 0.18 };
  *  the tilt down (TILT.lead after "down.") lands on the coda's reveal DOWN_LAND s after the coda's downbeat
  *            (e-coda.ts): one ≈2.6 s turn of the lens's pitch instead of a 0.6 s whip, the choir entering as the lit
  *            windows come into view */
-const SWELL = { lead: 0.1, land: 0.05, back: 8, side: 3.2, pback: 7, pside: 1.4 };
+const SWELL = { lead: 0.1, land: 0.05, back: 5.2, side: 2.0, aim: 3.2, pback: 5, pside: 1.0, paim: 1.7 };
 
 /**
  * after "Climb": the first rungs, softly, and the few the crew is on (their soles and their hands; sweep 8: they hung in
@@ -127,8 +127,8 @@ function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
       const d = smooth(seg(t, T.hard - 0.6, T.hard + 0.6));
       const w = ease(t, T.swell - SWELL.lead, T.climbDown - SWELL.land);
       return P
-        ? { p: [B.x - 1.4 - SWELL.pside * w, B.y + 0.2 - 0.6 * d - 0.6 * w, 14.0 - 3.0 * e + SWELL.pback * w], tg: [B.x - 0.6 - 2.4 * w, B.y + 0.35 - 0.6 * d, 0], fov: 52, ap: 0.035 - 0.005 * w }
-        : { p: [B.x - 2.4 - SWELL.side * w, B.y - 0.7 - 0.2 * d - 1.0 * w, 13.0 - 3.2 * e + SWELL.back * w], tg: [B.x - 1.2 - 5.0 * w, B.y - 0.35 - 0.2 * d + 0.1 * w, 0], fov: 38, ap: 0.035 - 0.005 * w };
+        ? { p: [B.x - 1.4 - SWELL.pside * w, B.y + 0.2 - 0.6 * d - 0.6 * w, 14.0 - 3.0 * e + SWELL.pback * w], tg: [B.x - 0.6 - SWELL.paim * w, B.y + 0.35 - 0.6 * d, 0], fov: 52, ap: 0.035 - 0.005 * w }
+        : { p: [B.x - 2.4 - SWELL.side * w, B.y - 0.7 - 0.2 * d - 1.0 * w, 13.0 - 3.2 * e + SWELL.back * w], tg: [B.x - 1.2 - SWELL.aim * w, B.y - 0.35 - 0.2 * d + 0.1 * w, 0], fov: 38, ap: 0.035 - 0.005 * w };
     }
   }
   return { p: [0, 2, 20], tg: [0, 4, 0], fov: 40, ap: 0.03 };

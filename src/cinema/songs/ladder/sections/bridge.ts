@@ -168,7 +168,7 @@ const STILL_FROM = { land: 0.38, port: 0.44 };
  *               "Doesn't" (it whipped 6.5 m up in 1.25 s); its rise and tilt are STILL_RISE / STILL_TILT
  *  CRANE_LAND   the closing crane lands this long after "done" (it whipped up by "top" + 0.6)
  *  The lab's windows: bay A → bay B is now a CUT on "Nobody" (the long lens made the 7 m dolly a whip). */
-const WIDEN_LEAD = 0.55;
+const WIDEN_LEAD = 1.0;
 const STILL_CALM = { lead: 0.0, land: 0.05 };
 const CRANE_LAND = 0.4;
 /** the pull back's end, the whole of it (sweep 8: from further out a small lit thing in the middle of a black frame): the
