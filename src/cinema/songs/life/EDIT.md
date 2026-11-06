@@ -32,6 +32,9 @@ The film used to be a white hall in flat light: no blacks, no drama, nothing for
 - **Captions** are two rows of stem from 16 mm capitals (wl-stitch `layoutText`).
 - **The title (`sections/intro-title.ts`, intro `TITLE_WALL`):** the film's name in raised gilt letters on the wall over the card, one lamp on them (`TITLE_WALL.LAMP`). Fit from copy.ts, so any script fits.
 - **The rebuilt cloth:** the second sun (wl-figures `secondSun`: rays, ring, face, heart, then smoke; v2 schedules the cloud first, the sun second); the fallout (v2-panel `falloutLand`, the three clouds, the ash strands); B-59's control room (v3-panel `ROOM`, `roomFittings`, `OFFICER_LOOK`); every Panel 7 vignette in a room (bridge-panel `SET`, `arcade`, `lantern`, `bookcase`, `roomWindow`, each vignette's first lines).
+- **A card being read** has its own little lamp (wl-light `GRADE.cardLamp`, set in `hallGrade` when the meter's `k` is 1); the frame has a working lamp through the ai section (ai `FRAME_LAMP`).
+- **The last image (outro `SKY_SILL`, e-sun `SUN_DISC`):** the windows keep their colour in the full morning (wl-light `SKY_GAIN`, `uSkyGain`), the sun a hot disc with a warm glow behind the bars.
+- **The procession is a crowd** (ch2-panel `MATE`: a rank half a step behind each adult, stitched with the one in front).
 - **The war caption** is its own work in ch1 (`w2c`), so its ink fades as HERE THEY UN-WRITE… lands (`GHOST_FADE`).
 
 ## The polish pass (2026-10-23, mv-19; docs/progress/mv/19.md)

@@ -320,7 +320,7 @@ const section: CinemaSection = {
         const target = frame.cloth(x, P ? BORDERS.y[1] : BORDERS.y[0]);
         const pos = target.clone().addScaledVector(nrm, P ? BORDERS.dist[1] : BORDERS.dist[0]).add(new THREE.Vector3(0, P ? 0.02 : -0.06, 0));
         f = F(pos, target, P ? 30 : 26);
-        ap = 0.002;
+        ap = 0.0012;
         meter = { p: target, n: nrm };
         break;
       }

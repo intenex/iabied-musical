@@ -5,7 +5,7 @@ import { LIFE } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { WlFrame, type Framing } from '../../../heroes/wl-frame.ts';
 import { eTimes, type ETimes } from './e-time.ts';
-import { Hall, hallWarm, initDawn, hallGrade } from '../../../heroes/wl-hall.ts';
+import { Hall, hallWarm, initDawn, hallGrade, lampAt } from '../../../heroes/wl-hall.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { SHARED, LABEL_KIT } from '../copy.ts';
 import { LABEL_W, WHOLE_CARD } from './d-label-shot.ts';
@@ -95,6 +95,8 @@ function shotStart(T: ETimes, s: Shot) {
 }
 
 
+/** the working lamp over the frame in this section: its place (out from the cloth, up), its share of the light, colour, and the exposure with it on */
+const FRAME_LAMP = { out: 1.6, up: 1.0, k: 1.8, col: new THREE.Color(1.0, 0.76, 0.48), exposure: 0.72 };
 const section: CinemaSection = {
   async setup(ctx) {
     const T = eTimes(ctx);
@@ -238,7 +240,12 @@ const section: CinemaSection = {
     // detail levels for the eye (the frame's work sits outside the hall; the hall's own works too)
     frame.work.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
-    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: shot === 'label' ? LABEL_EXPOSURE : 1 });
+    // the frame has its own working lamp over it before the sun comes (the cold window light turned the linen mauve)
+    if (shot !== 'label') {
+      const c = frame.anchor('panel');
+      lampAt(c.clone().addScaledVector(nrm, FRAME_LAMP.out).add(new THREE.Vector3(0, FRAME_LAMP.up, 0)), c, nrm, t, FRAME_LAMP.k, 0.4, true, FRAME_LAMP.col);
+    }
+    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: shot === 'label' ? LABEL_EXPOSURE : FRAME_LAMP.exposure });
     if (shot === 'label') labelGrade(cin);
   },
   lyrics: (ctx, t) => {

@@ -253,7 +253,8 @@ export function panel3(): StitchPlan {
 
   // ---- THE VOTES: a banderole from each mouth up through the hull into the sky
   const mouth = (f: typeof o1, x: number): P2 => [x + f.anchors.mouth[0], floor + f.anchors.mouth[1]];
-  const mouths = [mouth(o1, x1), mouth(o2, x2), mouth(o3, x3)];
+  // NO's tail rises from the crown of his head, not past the hand he has raised (it read as a hand holding a rope)
+  const mouths = [mouth(o1, x1), mouth(o2, x2), [x3 + o3.anchors.top[0] + 0.003, floor + o3.anchors.top[1]] as P2];
   SHARED.panels.b59.votes.forEach((word, i) => {
     const [cx, cy, w] = P3.scrolls[i];
     add(banderole({ text: word, from: mouths[i], at: [cx, cy], w, h: P3.scrollH, id: `p3.vote${i}`, ink: i === 2 ? WL.madderDeep : WL.walnut, curl: 0.7, tail: WL.weld }));
