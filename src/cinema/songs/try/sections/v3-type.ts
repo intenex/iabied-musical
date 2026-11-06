@@ -499,7 +499,8 @@ export function cardCanvas(head: string, label: string, id: string, o: { w?: num
   let r = fitText(c, head, { x: padX, y: H * 0.06, w: W - 2 * padX, h: H * 0.34 }, { id: `${id}-head`, family: 'Martian Mono', weight: 600, maxSize: H * 0.3, minSize: 8, tracking: 0.14, align: 'center', valign: 'middle', upper: true, padding: 2 });
   c.fillStyle = '#26241F';
   drawFitted(c, r);
-  r = fitText(c, label, { x: padX, y: H * 0.47, w: W - 2 * padX, h: H * 0.46 }, { id: `${id}-label`, family: 'Martian Mono', weight: 700, maxSize: H * 0.4, minSize: 8, tracking: 0.03, align: 'center', valign: 'middle', upper: true, padding: 3 });
+  // (padding: "(256 LETTERS)"'s brackets hang below the caps: their ink ran past the box)
+  r = fitText(c, label, { x: padX, y: H * 0.47, w: W - 2 * padX, h: H * 0.46 }, { id: `${id}-label`, family: 'Martian Mono', weight: 700, maxSize: H * 0.4, minSize: 8, tracking: 0.03, align: 'center', valign: 'middle', upper: true, padding: 8 });
   c.fillStyle = o.blue ? '#1F3E8C' : '#18171B';
   drawFitted(c, r);
   return cv;
