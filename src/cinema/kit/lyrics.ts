@@ -1912,7 +1912,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const fireA = fire ? Math.min(1, ((1 - (1 - easeOut(fireIn)) * fire.in) * (1 - outP * fire.out)) / Math.max(fire.ground, 1e-3)) : 0;
   // entrance: a thin light line sweeps across the line as it arrives (not on No. 16's cards: the card itself arrives)
   const sw = seg(t, win.appear, win.appear + 0.42);
-  if (sw > 0 && sw < 1 && !quiet && !plain(pal) && !tubeInk(pal) && !inPlace) {
+  if (sw > 0 && sw < 1 && !bookInk(pal) && !quiet && !plain(pal) && !tubeInk(pal) && !inPlace) {
     const r0 = rows[rows.length - 1];
     const rx0 = align === 'center' ? ax - r0.width / 2 : align === 'left' ? ax : ax - r0.width;
     const wmax = Math.max(...rows.map((r) => r.width));
