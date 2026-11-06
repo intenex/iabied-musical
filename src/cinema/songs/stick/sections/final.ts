@@ -596,7 +596,7 @@ const section: CinemaSection = {
     const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
     if (s === 'A' || s === 'B') return { ...VOICES, voices, place: P ? 0.14 : 0.13, pulse: ctx.clock.audio.kickP(t, 0.12) };
     if (s === 'C') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.7 };
-    if (s === 'D') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet', pulse: 0.6 };
+    if (s === 'D') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet', pulse: 0.6, repeatInPlace: true };
     // X: the last words finish where E's were, low, as the light goes out
     if (s === 'E' || s === 'X') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.8 };
     return { ...VOICES, place: 'mid', pulse: 0.5 };

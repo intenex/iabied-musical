@@ -512,7 +512,7 @@ const section: CinemaSection = {
     const [l, p] = LYRIC[s];
     // the choir's answers "(and you fall)" / "(and you're gone)" are the payoff: phone size (as ch1)
     const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
-    return { ...VOICES, voices, place: P ? p : l, mode: s === 'D' ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12) };
+    return { ...VOICES, voices, place: P ? p : l, mode: s === 'D' ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12), repeatInPlace: true };
   },
 };
 export default section;

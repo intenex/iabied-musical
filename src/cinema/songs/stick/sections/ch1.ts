@@ -106,6 +106,9 @@ const S3_PLACES = {
 /** S3: the lattice game board's brightness as it rules itself across the sand on "game" */
 const BOARD_GLOW = 1.5;
 /** S4: the cards' row (beside the fire, lit from the left by it) and the camera */
+/** S4: how far the 16:9 camera pushes in over the shot (m; sweep 8: at -0.5 the row of cards ran up to both edges of the
+ *  frame by the last "allowed", the ? against the edge) */
+const CARDS_PUSH_L = -0.16;
 /** S4: the cards' paper colour, unlit (sweep 8: lit by the fire they washed out toward the left, HOW near the flames a
  *  pale orange on pale paper; the words must stay black ink) */
 const CARDS_FLAT: [number, number, number] = [0.86, 0.76, 0.6];
@@ -334,7 +337,7 @@ const section: CinemaSection = {
     } else if (sp.shot === 'S4') {
       // HOW WAS THAT ALLOWED? on the cards beside the fire
       const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
-      cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, -0.5).multiplyScalar(u));
+      cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, P ? -0.5 : CARDS_PUSH_L).multiplyScalar(u));
       cam.add(dip(t, T.allowedQ2, S4_DIP));
       const look = CARDS.centre.clone().add(new THREE.Vector3(0, P ? 0.15 : 0.55, P ? -0.55 : 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.025 });
@@ -431,7 +434,7 @@ const section: CinemaSection = {
     const quiet = sp.shot === 'S4' && t > S.T.how1 - 0.1 && t < S.T.allowedQ2End + 0.3;
     // the choir's answers "(and you fall)" / "(and you're gone)" are the payoff: big enough for a phone
     const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
-    return { ...VOICES, voices, place: ctx.cin.portrait ? p : l, mode: quiet ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12) };
+    return { ...VOICES, voices, place: ctx.cin.portrait ? p : l, mode: quiet ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12), repeatInPlace: true };
   },
   samples: SAMPLES,
 };
