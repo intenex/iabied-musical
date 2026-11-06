@@ -80,6 +80,10 @@ const A_PAN: [number, number] = [0.02, 0.1];
 const A_TIP = 0.2;
 /** A2's shutter (fraction of a frame): the whip-pan is fast */
 const A_PAN_SHUTTER = 0.1;
+/** D: the datacenter's callout ink over the blue-hour sky */
+const D_DC_INK = '#E4EDFF';
+/** A: 16:9, the sight-line's top (fraction of the frame), just under the read-along */
+const A_LINE_TOP = 0.27;
 /** A: the read-along sits in the calm sky between the birds and the star */
 const A_LYRIC_PLACE = 0.2;
 /** A: the wing starts rising this long before "See", fully up this long after */
@@ -534,7 +538,8 @@ const section: CinemaSection = {
     if (sh === 'A') {
       // while his wing points, a dashed sight-line runs on from the wingtip along its aim to the frame
       // edge (the mathematician's pencil line): the camera then follows it up to the star
-      const al = seg(t, T.see - 0.05, T.see + 0.2) * (1 - seg(t, T.little + 0.05, T.little + 0.25));
+      // (gone at the cut to the star: it ran on across the star for 0.2 s, flat through it)
+      const al = t >= T.little - A_PAN[0] ? 0 : seg(t, T.see - 0.05, T.see + 0.2);
       if (al > 0) {
         const tipW = hill.him.chestWorld().addScaledVector(SKY.sol, A_TIP);
         const a0 = proj(tipW);
@@ -546,7 +551,8 @@ const section: CinemaSection = {
           const ux = dx / L;
           const uy = dy / L;
           const tx = ux > 0 ? (W - EDGE - a0.x) / ux : (EDGE - a0.x) / ux;
-          const ty = uy > 0 ? (H - EDGE - a0.y) / uy : (EDGE + 40 - a0.y) / uy;
+          // (16:9: it stops under the read-along, which it ran through on "world")
+          const ty = uy > 0 ? (H - EDGE - a0.y) / uy : ((P ? EDGE + 40 : H * A_LINE_TOP) - a0.y) / uy;
           const run = Math.max(0, Math.min(Math.abs(tx), Math.abs(ty)));
           leader(c, a0.x + ux * 14, a0.y + uy * 14, a0.x + ux * run, a0.y + uy * run, al, WARM, 2, [10, 9]);
         }
@@ -592,11 +598,12 @@ const section: CinemaSection = {
       const a = seg(t, starts().D + 0.15, starts().D + 0.5) * (1 - seg(t, T.its - 0.2, T.its + 0.2));
       const p = proj(TOWN.dc.clone().setY(TOWN.dcSize.y));
       if (a > 0 && p.visible) {
-        ring(c, p.x, p.y, 26 * k, a, BLUE, 1.8);
+        // (a paler ink than the film's blue: on the blue-hour sky it measured 2.3:1)
+        ring(c, p.x, p.y, 26 * k, a, D_DC_INK, 1.8);
         const lx = Math.min(W - EDGE - 260 * k, p.x + 70 * k);
         const ly = Math.max(top + 60, p.y - 120 * k);
-        leader(c, p.x + 18 * k, p.y - 18 * k, lx, ly, a, BLUE);
-        note(c, lx + 10, ly - 10, BRIDGE.dc, a, { size: 24 * k, color: BLUE, weight: 500, write: seg(t, starts().D + 0.15, starts().D + 0.6) });
+        leader(c, p.x + 18 * k, p.y - 18 * k, lx, ly, a, D_DC_INK);
+        note(c, lx + 10, ly - 10, BRIDGE.dc, a, { size: 24 * k, color: D_DC_INK, weight: 500, write: seg(t, starts().D + 0.15, starts().D + 0.6) });
       }
     }
     if (sh === 'E2') {

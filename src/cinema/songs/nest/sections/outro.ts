@@ -443,7 +443,8 @@ const section: CinemaSection = {
     const s = shotAt(t);
     const P = ctx.cin.portrait;
     // the spoken lines, quiet and centred: low under the birds, high over the two-shot
-    if (s === 'C') return { place: P ? 0.2 : 'high', theme: 'night' };
+    // (D too: the line's tail runs past the cut, and 'low' laid it across the pair)
+    if (s === 'C' || s === 'D') return { place: P ? 0.2 : 'high', theme: 'night' };
     // just above the horizon, clear of the birds and of the note at the star
     if (s === 'B') return { place: P ? 0.6 : 0.62, theme: 'night' };
     return { place: P ? 0.8 : 'low', theme: 'night' };

@@ -32,20 +32,43 @@ const VERDICT_Y = { land: 0.3, port: 0.34 };
  *  instruments' bases once they stand whole in the lower third), 9:16 between the fork and the instruments. Both moved
  *  up with the landing frame (ch-shots ARROWS_LIFT; it was l 0.12, p 0.665): 16:9 level with the HUD title, clear of
  *  the two arrows' tops; 9:16 just over the instruments' hooks */
-const ARROWS_NOTE_Y: Record<string, number> = { l: 0.075, p: 0.535 };
+const ARROWS_NOTE_Y: Record<string, number> = { l: 0.075, p: 0.535, l2: 0.79 };
 {
   // look-dev: ?cnarrnote=l=…;p=…
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnarrnote') : null;
   if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in ARROWS_NOTE_Y) ARROWS_NOTE_Y[k] = Number(v); }
 }
 
+/** STEER: the SMART tag's lowest baseline in 16:9 (fraction of the frame). Hung 120 px under the lever it landed on the
+ *  lyric's row at ch1's 80.0, its rule across "HOW YOU STEER" */
+const STEER_TAG_MAX_Y = 0.79;
+/** ch3 SWEEP: KNOWS ✓ · BUILDS ✗ in 16:9, top right (fractions of the frame): centred at the top it sat on the
+ *  constellation's heart and kite (215-217). 9:16 keeps it centred, over the sky above the pattern */
+const SWEEP_NOTE_GROWN = { x: 0.8, y: 0.09 };
+/** the soft dark ground under a tag on the bright instrument (9:16's macro: the blue glass fills the frame) */
+const TAG_GROUND = 'rgba(3,7,20,0.62)';
+
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** a soft dark ground behind a label: no edge, it only lifts the words off bright glass or brass */
+function softGround(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, a: number, k: number) {
+  if (a <= 0.01) return;
+  c.save();
+  c.globalAlpha = a;
+  c.fillStyle = TAG_GROUND;
+  c.shadowColor = TAG_GROUND;
+  c.shadowBlur = 18 * k;
+  c.beginPath();
+  c.roundRect(x, y, w, h, 8 * k);
+  c.fill();
+  c.restore();
+}
 
 /**
  * A hairline label: a leader from a tracked point to a mono caption with a
  * thin rule under it and an optional sub-line. Clamped inside the safe frame.
  */
-export function hairTag(c: CanvasRenderingContext2D, W: number, H: number, px: number, py: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k: number, ring = 10): { x: number; y: number; w: number } | null {
+export function hairTag(c: CanvasRenderingContext2D, W: number, H: number, px: number, py: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k: number, ring = 10, ground = false): { x: number; y: number; w: number } | null {
   if (a <= 0.01) return null;
   c.save();
   c.globalAlpha = a;
@@ -58,6 +81,7 @@ export function hairTag(c: CanvasRenderingContext2D, W: number, H: number, px: n
   let x0 = right ? lx + 10 * k : lx - 10 * k - w;
   x0 = Math.max(M, Math.min(W - M - w, x0));
   const y0 = Math.max(M + 60 * k, Math.min(H - M - (sub ? 30 : 8) * k, ly));
+  if (ground) softGround(c, x0 - 10 * k, y0 - 27 * k, w + 20 * k, 38 * k, a, k);
   c.shadowColor = 'rgba(2,4,8,0.9)';
   c.shadowBlur = 8 * k;
   c.strokeStyle = color;
@@ -85,9 +109,12 @@ export function hairTag(c: CanvasRenderingContext2D, W: number, H: number, px: n
   return { x: x0, y: y0, w };
 }
 
+/** the slate's size (px at 1080): 11 was unreadable fine print */
+const SLATE_PX = 14;
+
 function slate(ctx: SectionCtx, v: number) {
   const c = ctx.cin.hud;
-  mono(c, 11, 500);
+  mono(c, SLATE_PX, 500);
   c.save();
   c.shadowColor = 'rgba(2,4,8,0.6)';
   c.shadowBlur = 6;
@@ -104,8 +131,9 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
   const P = cin.portrait;
   const k = P ? K.port : K.land;
   frameMarks(c, cin.W, cin.H, 0.35);
-  slate(ctx, T.v);
   const v = T.v;
+  // (9:16's ch2 NAME / SWEEP: the far minds' nests fill the top corners; the slate would sit on them)
+  if (!(P && v === 1 && (sp.shot === 'name' || sp.shot === 'sweep'))) slate(ctx, v);
   // the grown mind's labels are Cherenkov (the only blue in the film); the rest are note ink
   const ink = v === 2 && sp.shot !== 'here' ? GROWN_INK : CN.note;
   switch (sp.shot) {
@@ -114,7 +142,7 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
       const H = heroOf(W, v, 'steer');
       const a = seg(t, T.smart + 0.1, T.smart + 0.35);
       const p = cin.project(H.anchor('throttle'));
-      if (p.visible) hairTag(c, cin.W, cin.H, p.x, p.y, p.x + (P ? 40 : 150), p.y + (P ? -230 : 120), v === 2 ? CHORUS.grown.smart : CHORUS.steer.smart, '', a, ink, k);
+      if (p.visible) hairTag(c, cin.W, cin.H, p.x, p.y, p.x + (P ? 40 : 150), P ? p.y - 230 : Math.min(p.y + 120, cin.H * STEER_TAG_MAX_Y), v === 2 ? CHORUS.grown.smart : CHORUS.steer.smart, '', a, ink, k);
       if (v === 2) {
         const d = cin.project(H.anchor('crest'));
         const a2 = seg(t, sp.t0 + 0.05, sp.t0 + 0.35);
@@ -146,9 +174,10 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
         c.setLineDash([]);
         c.restore();
         // WANTS = HEADING at the needle tip
-        const tag = hairTag(c, cin.W, cin.H, tip.x, tip.y, tip.x + (P ? -40 : -160), tip.y - (P ? 230 : 150), CHORUS.steer.wants, '', a, ink, k, 12);
+        const tag = hairTag(c, cin.W, cin.H, tip.x, tip.y, tip.x + (P ? -40 : -160), tip.y - (P ? 230 : 150), CHORUS.steer.wants, '', a, ink, k, 12, true);
         // UNCHANGED stamps on under it as the lever clicks on "where"
         const u = seg(t, T.where2 + 0.1, T.where2 + 0.3);
+        if (u > 0 && tag) softGround(c, tag.x - 10 * k, tag.y + 18 * k, tag.w + 20 * k, 38 * k, u, k);
         if (u > 0 && tag) drawNote(c, tag.x, tag.y + 46 * k, `${CHORUS.needle.held} ✓`, { a: u, k: k * 1.05, write: u, align: 'left', color: ink });
       }
       // SMART ▲ and three notches by the lever, one lit per click
@@ -158,6 +187,8 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
         const lit = s >= 0.995 ? 3 : s >= 0.89 ? 2 : s >= 0.77 ? 1 : 0;
         const x = Math.min(cin.W - M - 150 * k, lp.x + 40 * k);
         const y = Math.max(M + 30, Math.min(cin.H - M - 40, lp.y + 120 * k));
+        mono(c, Math.round(20 * k), 500);
+        softGround(c, x - 10 * k, y - 22 * k, Math.max(c.measureText(CHORUS.needle.more).width, 66 * k) + 20 * k, 66 * k, a, k);
         c.save();
         c.shadowColor = 'rgba(2,4,8,0.9)';
         c.shadowBlur = 6;
@@ -186,7 +217,7 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
     }
     case 'sweep': {
       const u = seg(t, T.never4 + 0.15, T.never4 + 0.6);
-      if (u > 0) drawNote(c, cin.W / 2, P ? cin.H * 0.14 : cin.H * 0.16, CHORUS.sweep.note, { a: 1 - seg(t, T.Lend[3], T.Lend[3] + 0.3), k: k * 1.15, write: u, align: 'center' });
+      if (u > 0) drawNote(c, !P && v === 2 ? cin.W * SWEEP_NOTE_GROWN.x : cin.W / 2, P ? cin.H * 0.14 : v === 2 ? cin.H * SWEEP_NOTE_GROWN.y : cin.H * 0.16, CHORUS.sweep.note, { a: 1 - seg(t, T.Lend[3], T.Lend[3] + 0.3), k: k * 1.15, write: u, align: 'center' });
       const r = cin.project(v === 2 ? W.pattern.group.position : W.habitat.centreWorld());
       const u2 = seg(t, T.build + 0.2, T.build + 0.6);
       if (r.visible && u2 > 0) hairTag(c, cin.W, cin.H, r.x, r.y, r.x + (P ? -60 : 120), r.y + (P ? (v === 2 ? -170 : 260) : 200), CHORUS.sweep.own, '', u2, ink, k, 16);
@@ -203,11 +234,12 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
       // OUR NEST on the warm star, on "we're"
       const st = cin.project((W.star.mesh.userData.at as THREE.Vector3 | undefined) ?? V3(0, 0, 0));
       const u = seg(t, T.were5, T.were5 + 0.3);
-      if (st.visible && u > 0) hairTag(c, cin.W, cin.H, st.x, st.y, st.x + (P ? 40 : 90), st.y + (P ? 120 : 80), CHORUS.arrows.ours, '', u, CN.ember, k * 1.1, 18);
+      if (st.visible && u > 0) hairTag(c, cin.W, cin.H, st.x, st.y, st.x + (P ? -30 : 90), st.y + (P ? 110 : 80), CHORUS.arrows.ours, '', u, CN.ember, k * 1.1, 18);
       // SAME SMART · DIFFERENT WANTS, from "They were never aiming here"
       const u2 = seg(t, T.L[5] - 0.1, T.L[5] + 0.5);
       // (16:9: at the top, clear of the two instruments, which now stand whole in the lower third: ch-shots ARROWS_END_L)
-      if (u2 > 0) drawNote(c, cin.W / 2, cin.H * (P ? ARROWS_NOTE_Y.p : ARROWS_NOTE_Y.l), CHORUS.arrows.margin, { a: 1, k: k * 1.1, write: u2, align: 'center' });
+      // (16:9 ch2: the flock's fan fills the top of the frame, so the note goes under the two instruments it names)
+      if (u2 > 0) drawNote(c, cin.W / 2, cin.H * (P ? ARROWS_NOTE_Y.p : v === 1 ? ARROWS_NOTE_Y.l2 : ARROWS_NOTE_Y.l), CHORUS.arrows.margin, { a: 1, k: k * 1.1, write: u2, align: 'center' });
       break;
     }
     case 'here': {
