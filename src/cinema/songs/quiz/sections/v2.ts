@@ -347,7 +347,7 @@ const section: CinemaSection = {
         break;
       case 'D2':
         c = camLerp('D2', 'D2', 0, P);
-        c.pos.lerp(c.tgt, seg(t, T.its, T.ding1) * 0.12);
+        c.pos.lerp(c.tgt, smooth(seg(t, T.its, T.ding1)) * 0.12);
         ap = APERTURE.close;
         break;
       case 'E':
@@ -380,15 +380,13 @@ const section: CinemaSection = {
         c.pos.y += seg(t, T.ooh + H_CUT, T.t1) * 0.1;
         c.pos.z -= seg(t, T.ooh + H_CUT, T.t1) * 0.8;
     }
-    // the verdict: a small flinch on the second "ding", the ✕
+    // the verdict's flashes; the skeptic flinches, the camera doesn't
     const vBox = verdict(t, T.ding1, 'ding');
     const vHim = verdict(t, T.ding2, 'buzz');
     // (round 3: the parts' pops and the seal kick nothing; a plaque's slam dips: cam-kick.ts)
     const sh = shot === 'G' ? slamDip(S.row.kick(t)) : new THREE.Vector3();
-    if (shot === 'E') sh.add(vHim.kick);
     c.pos.add(sh);
-    c.tgt.add(shot === 'E' ? vHim.kick : new THREE.Vector3());
-    const roll = shot === 'E' ? vHim.roll : 0;
+    const roll = 0;
     cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap, roll });
 
     // ---- the studio: the plinth rises with the computer, the dome flies off for the ejections and

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { minJerk } from '../../../kit/motion.ts';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
@@ -59,7 +60,9 @@ const I2_CAM = {
   p: { a: new THREE.Vector3(0.0, 1.65, 12.6), b: new THREE.Vector3(0.2, 1.5, 8.6), tgt: new THREE.Vector3(-0.6, 2.9, -1.5), fov: 70 },
 };
 /** I2: it opens looking up at the ON AIR box as it snaps on, then pans down to the stage as the push begins */
-const I2_LOOK0 = { l: new THREE.Vector3(-1.9, 4.68, 3.0), p: new THREE.Vector3(-1.7, 5.0, 3.0) };
+const I2_LOOK0 = { l: new THREE.Vector3(-1.9, 3.1, 3.0), p: new THREE.Vector3(-1.7, 3.4, 3.0) };
+/** the ON AIR box's height in the intro (house y): lower than the rest of the film's (it hangs clear of the logo and APPLAUSE there), so I2's pan down from it stays gentle */
+const ON_AIR_Y = 4.3;
 /** I7: in on the skeptic and his nameplate (offsets from the podium slot) */
 const I7_CAM = {
   l: { a: new THREE.Vector3(-1.0, 1.45, 3.0), b: new THREE.Vector3(-0.75, 1.4, 2.35), tgt: new THREE.Vector3(0.05, 1.12, -0.25), fov: 32 },
@@ -174,6 +177,7 @@ const section: CinemaSection = {
   async setup(ctx) {
     const cin = ctx.cin;
     const S = await QzStudio.create(cin);
+    S.hangOnAir(ON_AIR_Y);
     ctx.group.add(S.group);
     const hostess = new Puppet('hostess', { env: S.env });
     const skeptic = new Puppet('skeptic', { env: S.env });
@@ -279,7 +283,8 @@ const section: CinemaSection = {
       const u = easeInOutCubic(seg(t, T.live - 0.12, T.its - 0.1));
       pos = c.a.clone().lerp(c.b, u);
       pos.y += Math.sin(u * Math.PI) * 0.35;
-      tgt = I2_LOOK0[k].clone().lerp(c.tgt, easeInOutCubic(seg(t, T.live + 0.45, T.nineEnd + 0.1)));
+      // (minJerk: at easeInOutCubic the pan peaked at 34 px a frame with a 3.8 px/frame² kink, sweep 8)
+      tgt = I2_LOOK0[k].clone().lerp(c.tgt, minJerk(seg(t, T.live + 0.45, T.nineEnd + 0.1)));
       fov = c.fov;
       aperture = 0.03;
       focus = 9;

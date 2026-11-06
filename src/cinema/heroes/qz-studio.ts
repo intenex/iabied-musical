@@ -415,6 +415,8 @@ export class QzStudio {
   readonly bridge = new THREE.Group();
   /** what hangs in the house's air with it: the truss, its front-of-house lanterns, the ON AIR box */
   private bridgeParts: THREE.Object3D[] = [this.bridge];
+  private onAirGroup!: THREE.Object3D;
+  private onAirWires: THREE.Mesh[] = [];
   readonly outside = new THREE.Group();
   readonly env: THREE.Texture;
   board!: ToteBoard;
@@ -899,12 +901,14 @@ export class QzStudio {
     box('oooh', words.signs.oooh, S.oooh.pos, S.oooh.w, S.oooh.h, '#FF9A52', QZ.tangerine, this.stage, 0.18);
     const onAir = box('onAir', words.signs.onAir, S.onAir.pos, S.onAir.w, S.onAir.h, '#FF3322', '#FF3322', this.house);
     this.bridgeParts.push(onAir.group);
+    this.onAirGroup = onAir.group;
     for (const sx of [-1, 1]) {
       // its two wires, up to the bridge's lower chords (y 8.4)
       const wireL = 8.4 - S.onAir.pos.y;
       const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, wireL, 4), chrome);
       w.position.set(sx * 0.6, wireL / 2, -0.1);
       onAir.group.add(w);
+      this.onAirWires.push(w);
     }
     // the far-up ceiling sign in the fly tower
     const T = STUDIO.slots.tower;
@@ -1137,6 +1141,17 @@ export class QzStudio {
       [5.5, T.z0 + 0.05, 0, 1],
     ] as [number, number, number, number][]) {
       B.line([V3(x, T.y0 + 0.4, z), V3(x, T.top - 6, z)], V3(nx, 0, nz), BULB.tower, 0.55, 0.06);
+    }
+  }
+
+  /** hang the ON AIR box at this height (house y; its wires still reach the bridge): No. 09's intro opens looking up at it, and at the default height that pan runs too fast */
+  hangOnAir(y: number) {
+    this.onAirGroup.position.y = y;
+    const L0 = 8.4 - STUDIO.slots.signs.onAir.pos.y;
+    const L = 8.4 - y;
+    for (const w of this.onAirWires) {
+      w.scale.y = L / L0;
+      w.position.y = L / 2;
     }
   }
 

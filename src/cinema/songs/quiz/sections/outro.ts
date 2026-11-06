@@ -136,8 +136,9 @@ const CAM = {
   d1P: { p0: V(2.15, 1.75, 6.3), p1: V(2.35, 1.7, 5.6), fov: 46 },
   e1: { p0: V(4.9, 1.55, 0.2), p1: V(4.7, 1.5, 0.6), t0: V(0.6, 0.9, 11.0), fov: 38 },
   e1P: { p0: V(4.9, 1.55, 0.0), p1: V(4.7, 1.5, 0.4), t0: V(1.0, 1.0, 11.0), fov: 58 },
-  e: { p0: V(0.6, 2.7, 15.8), p1: V(0.6, 2.6, 15.0), t0: V(1.4, 2.0, 0.6), fov: 34 },
-  eP: { p0: V(0.6, 2.8, 17.2), p1: V(0.6, 2.7, 16.4), t0: V(1.6, 2.6, 0.6), fov: 56 },
+  // (E: high enough that the row in front of the lens stays under the frame: one huge head stood in the middle of the stage)
+  e: { p0: V(0.6, 3.3, 15.8), p1: V(0.6, 3.2, 15.0), t0: V(1.4, 2.0, 0.6), fov: 34 },
+  eP: { p0: V(0.6, 3.5, 17.2), p1: V(0.6, 3.4, 16.4), t0: V(1.6, 2.6, 0.6), fov: 56 },
 };
 
 type Shot = 'a' | 'b' | 'c' | 'd1' | 'd2' | 'e1' | 'e' | 'f';
@@ -296,14 +297,14 @@ const section: CinemaSection = {
     const cardOn = t > T.humans - CARD_LEAD - 0.1 && t < T.join + 0.6;
     // the empty podium: the score goes blank on "contestant", the name riffles to HUMANITY on "humanity"
     const { s: shot } = shotAt(sub.frameT);
-    const camGuess = shot === 'e' ? V(0.6, 2.6, 15) : shot === 'e1' ? V(4.8, 1.5, 0.4) : V(2, 1.4, 4);
+    const camGuess = shot === 'e' ? V(0.6, 3.2, 15) : shot === 'e1' ? V(4.8, 1.5, 0.4) : V(2, 1.4, 4);
     S.pose(t, sub.frameT, {
       row: { lit, glow: 1, header: smooth(seg(t, T.already, T.know + 0.3)) * 0.9 + 0.1, chase: 0, lamps: 1 },
       hostess: { pos: MARK, yaw: -0.12, arms, card: 0, look: camGuess, lookAmt: 0.5, smile: 0.25 },
       skeptic: null,
-      // D2's close on the nameplate hides the (unlit) answer lamp: near the lens, out of focus and in the podium spot it
-      // bloomed into a white slab at the top of the frame (183.0-184.1, both aspects)
-      podium: { score: t >= T.contestant ? null : 0, renameAt: { text: OUTRO.contestant, t: T.humanity }, lights: 0.4, answerLamp: shot !== 'd2' },
+      // D2's close on the nameplate and E1's lens by the podium hide the (unlit) answer lamp: near the lens, out of focus and
+      // in the podium's or the audience's spot it bloomed into a white slab (183.0-184.1, both aspects; 184.1-186.1)
+      podium: { score: t >= T.contestant ? null : 0, renameAt: { text: OUTRO.contestant, t: T.humanity }, lights: 0.4, answerLamp: shot !== 'd2' && shot !== 'e1' },
     });
     card.update(S.hostess.grip('L'), cardOn, camGuess, 1, 0.08);
     const s = shoot(ctx, t, sub.frameT);

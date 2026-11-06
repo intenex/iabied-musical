@@ -127,11 +127,12 @@ export class FinalLift {
     const bossG = new THREE.CylinderGeometry(L.pin.boss, L.pin.boss, (A.outer + A.t) * 2 + 0.03, 28);
     bossG.rotateX(Math.PI / 2);
     this.bosses = new THREE.InstancedMesh(bossG, brass, stacks * L.stages);
-    // the ties run between the rows at every level's end pins, a tube along z
+    // the ties run between the rows at every level's outer end pins, a tube along z (the inner ends' met at the set's
+    // centre line while the jacks were low, a chrome ladder up the middle of the frame under the read-along)
     const span = Math.abs(L.rows[0] - L.rows[1]);
     const tieG = new THREE.CylinderGeometry(L.tie.r, L.tie.r, span, 10);
     tieG.rotateX(Math.PI / 2);
-    this.ties = new THREE.InstancedMesh(tieG, chrome, L.cols.length * (L.stages + 1) * 2);
+    this.ties = new THREE.InstancedMesh(tieG, chrome, L.cols.length * (L.stages + 1));
     // the bulbs ride the house-side plate of each arm in both rows; the far plates carry none
     const nb = (pairs / 2) * L.bulbs.n * 2;
     this.bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(L.bulbs.r, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), nb);
@@ -269,8 +270,7 @@ export class FinalLift {
     let iC = 0;
     const zMid = (L.rows[0] + L.rows[1]) / 2;
     for (const cx of L.cols)
-      for (let lv = 0; lv <= L.stages; lv++)
-        for (const ex of [-w / 2, w / 2]) this.ties.setMatrixAt(iC++, m.compose(p.set(cx + ex, L.pitY + lv * h, zMid), q.identity(), s));
+      for (let lv = 0; lv <= L.stages; lv++) this.ties.setMatrixAt(iC++, m.compose(p.set(cx + Math.sign(cx) * (w / 2), L.pitY + lv * h, zMid), q.identity(), s));
     for (const o of [this.outer, this.inner, this.trim, this.pins, this.bosses, this.ties, this.bulbs]) o.instanceMatrix.needsUpdate = true;
     if (this.bulbs.instanceColor) this.bulbs.instanceColor.needsUpdate = true;
   }
