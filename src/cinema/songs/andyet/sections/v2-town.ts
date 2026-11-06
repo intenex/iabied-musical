@@ -29,6 +29,10 @@ const STREET_W = 0.085;
 export const LANE_Z = 0.4 + 0.022;
 export const LIGHT_AT = new THREE.Vector3(0.075, 0, 0.5);
 const LIGHT_S = 1.5;
+/** the least distance between two buildings' centres, along either axis (a house is 0.06 x 0.058) */
+const BUILDING_GAP = 0.07;
+/** no hotel on the camera's side of the lane, this deep and along this stretch of the car's run */
+const HOTEL_CLEAR = { z: 0.32, x: [-1.3, 0.2] };
 export const AIRPORT_AT = new THREE.Vector3(HALF + 0.32, 0, -HALF - 0.32);
 
 export interface TownPose {
@@ -172,8 +176,16 @@ export function buildTown(): Town {
         spots.push({ x, z, rot: [Math.PI / 2, -Math.PI / 2, 0, Math.PI][side], hotel: r() < 0.12 });
       }
     }
-  const houses = spots.filter((s) => !s.hotel);
-  const hotels = spots.filter((s) => s.hotel);
+  // no two buildings share ground (26 pairs of the random spots interpenetrated: double roofs, a hotel through a house), and
+  // no tall hotel stands between the chase camera and the car (one hid the car and lay under the read-along, 103.3-103.7)
+  const kept: typeof spots = [];
+  for (const s of spots) {
+    if (kept.some((o) => Math.abs(o.x - s.x) < BUILDING_GAP && Math.abs(o.z - s.z) < BUILDING_GAP)) continue;
+    if (s.hotel && s.z > LANE_Z && s.z < LANE_Z + HOTEL_CLEAR.z && s.x > HOTEL_CLEAR.x[0] && s.x < HOTEL_CLEAR.x[1]) continue;
+    kept.push(s);
+  }
+  const houses = kept.filter((s) => !s.hotel);
+  const hotels = kept.filter((s) => s.hotel);
   const hMesh = new THREE.InstancedMesh(houseGeo, ivoryMat(0xe8dfc9, 0.5), houses.length);
   // the roofs: lacquered walnut (a wooden game's houses), so the raking key catches their gables from the 3/4 crane
   const rMesh = new THREE.InstancedMesh(roofGeo, new THREE.MeshPhysicalMaterial({ color: 0x6a3c22, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3 }), houses.length);

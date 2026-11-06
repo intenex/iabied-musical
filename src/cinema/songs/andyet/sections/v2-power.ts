@@ -175,11 +175,12 @@ export function buildPower(): PowerSet {
   });
   void smallMeds;
   // the caption engraved on the board, nearest the camera
-  const cap1 = text3d(V2.power.cap1, { font: 'display', size: 0.26, color: 0x18140f, lit: true, letterSpacing: 0.03 });
+  const cap1 = text3d(V2.power.cap1, { font: 'display', size: 0.26, color: 0x18140f, lit: false, letterSpacing: 0.03 });
   cap1.rotation.x = -Math.PI / 2;
   cap1.position.set(0, 0.002, 2.48);
   root.add(cap1);
-  const cap2 = text3d(V2.power.cap2, { font: 'monoMed', size: 0.075, color: 0x1f3f99, lit: true, letterSpacing: 0.04, maxWidth: 3.6, align: 'center' });
+  // (unlit ink: as lit type it washed out to a pale blue on the paper, 2.2:1, and this line is what "special power" means)
+  const cap2 = text3d(V2.power.cap2, { font: 'monoMed', size: 0.075, color: 0x16307e, lit: false, letterSpacing: 0.04, maxWidth: 3.6, align: 'center' });
   cap2.rotation.x = -Math.PI / 2;
   cap2.position.set(0, 0.002, 2.78);
   root.add(cap2);
