@@ -1,0 +1,928 @@
+import * as THREE from 'three';
+import { ANATOMY, NBONES, boneFrames, boneOf, buildHandGeometry, clonePose, restPose, skinDeltas, skinMaterial, type HandField, type HandPose, type V3 } from './ay-hand.ts';
+import { clamp, ellipsoid0, roundConeX, smax, smin, smoothstep, type SDF } from './ay-sdfmesh.ts';
+import type { Sphere } from '../kit/contact.ts';
+
+/**
+ * THE REAL HAND (sweep 8, the user: "make the hand look extremely normal"): one
+ * anatomical human hand for every film, skinned as one surface.
+ *
+ *   surface  each digit is ONE swept surface along its bones (an egg-shaped
+ *            section, wider than deep; the joints a little proud, soft pads
+ *            between the palm-side creases), not a chain of capsules, so no
+ *            sausage links. Webs between the fingers, the first web to the
+ *            thumb, a cupped palm, thenar and hypothenar pads, knuckle domes,
+ *            tendons, the wrist's bumps, an oval forearm.
+ *   rig      ay-hand's skeleton (17 bones, same frames and same HandPose), the
+ *            mesh bound in a relaxed pose so nothing is far from its rest shape.
+ *   skinning dual quaternions in the vertex shader (uDQr/uDQd): a bent finger
+ *            keeps its volume (linear skinning thins every bent joint, which is
+ *            what read as rubber hose). Weights blend across each joint in the
+ *            bone's own axis, so a bend is a smooth roll, not a kink.
+ *   skin     ay-hand's skinMaterial with `detail` on: subsurface wrap, nails,
+ *            knuckle wrinkles, creases, veins, flushed tips.
+ *
+ * The hand's frame is ay-hand's: a right hand, wrist at the origin, fingers +X,
+ * back of the hand +Y, thumb toward -Z, in metres. Put `hand.group` in the
+ * scene, set its transform (a uniform scale is fine) and call setPose(P) every
+ * sub-frame. A pad's point: hand.pad(d) (hand frame, for contact; pure).
+ *
+ * Motion lives in kit/hand-motion.ts (pure functions of t).
+ */
+
+// ---------------------------------------------------------------- the digits' profiles
+/** a digit's section along its bones, as shares of ay-hand's taper radius (r[k] → r[k+1]) */
+const PROFILE = {
+  /** half-width at the shaft, and how much a joint stands proud of it (a gaussian `jointS` m wide) */
+  width: 0.99,
+  jointW: 0.07,
+  jointS: 0.0062,
+  /** the back of the finger (dorsal radius): flatter than the width */
+  dorsal: 0.86,
+  jointD: 0.05,
+  /** the palm side: the base radius, the pad between creases, the crease's cut (gaussian `creaseS` m wide) */
+  volar: 0.84,
+  pad: 0.09,
+  crease: 0.028,
+  creaseS: 0.0019,
+  /** the fingertip: the round cap's length (share of the tip radius), the pad's fullness toward the tip */
+  tipCap: 1.12,
+  tipPad: 0.2,
+};
+/** the thumb's section: wider and flatter than a finger's */
+const THUMB_PROFILE = { width: 1.0, depth: 0.88 };
+
+/** the web between neighbouring fingers: how far up the proximal bone (m past the knuckle), how far toward the palm, its radius */
+const WEB = { along: 0.021, volar: 0.0052, r: 0.0041, k: 0.0048 };
+/** the first web (index to thumb): a soft sheet from the thumb's first joint to the index metacarpal */
+const THUMB_WEB = { t: 0.92, r0: 0.0074, r1: 0.0062, k: 0.0165, at: 0.66 };
+
+/** the joint blends across each joint (half-widths along the bone, m): knuckle (MCP), middle (PIP), end (DIP) */
+const BLEND = { mcp: 0.0125, pip: 0.0078, dip: 0.0058, thumbCmc: 0.016, thumbMcp: 0.0085, thumbIp: 0.0065, wrist: [-0.02, 0.012] as [number, number] };
+
+// ---------------------------------------------------------------- a posed field
+const toFr = (m: THREE.Matrix4) => {
+  const e = m.elements;
+  return { ox: e[12], oy: e[13], oz: e[14], xx: e[0], xy: e[1], xz: e[2], yx: e[4], yy: e[5], yz: e[6], zx: e[8], zy: e[9], zz: e[10] };
+};
+type Fr = ReturnType<typeof toFr>;
+const LL = [0, 0, 0];
+function local(F: Fr, x: number, y: number, z: number) {
+  const dx = x - F.ox, dy = y - F.oy, dz = z - F.oz;
+  LL[0] = dx * F.xx + dy * F.xy + dz * F.xz;
+  LL[1] = dx * F.yx + dy * F.yy + dz * F.yz;
+  LL[2] = dx * F.zx + dy * F.zy + dz * F.zz;
+}
+const sph = (x: number, y: number, z: number, c: readonly number[], r: number) => Math.sqrt((x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2) - r;
+function roundCone(px: number, py: number, pz: number, a: readonly number[], b: readonly number[], r0: number, r1: number) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const L = Math.sqrt(ux * ux + uy * uy + uz * uz);
+  const qx = px - a[0], qy = py - a[1], qz = pz - a[2];
+  const t = (qx * ux + qy * uy + qz * uz) / L;
+  const rx = qx - (ux / L) * t, ry = qy - (uy / L) * t, rz = qz - (uz / L) * t;
+  return roundConeX(t, Math.sqrt(rx * rx + ry * ry + rz * rz), 0, L, r0, r1);
+}
+const gauss = (x: number, s: number) => Math.exp(-(x * x) / (s * s));
+
+/**
+ * one bone of a digit as a swept egg section: (lx, ly, lz) in the bone's frame. k 0 proximal, 1 middle, 2 distal.
+ * Not an exact distance: the section's implicit value × its smallest radius (good near the surface, which is all the
+ * mesher and the blends read).
+ */
+function segment(lx: number, ly: number, lz: number, L: number, r0: number, r1: number, w: number, k: number, thumb: boolean) {
+  const u = clamp(lx / L, 0, 1);
+  const rb = r0 + (r1 - r0) * u;
+  const P = PROFILE;
+  // joints: the near one (lx = 0, except the knuckle: the palm's domes do that) and the far one (lx = L; none at the tip)
+  const jNear = k > 0 ? gauss(lx, P.jointS) : 0;
+  const jFar = k < 2 ? gauss(lx - L, P.jointS) : 0;
+  const j = Math.max(jNear, jFar);
+  let hw = rb * (P.width + P.jointW * j) * w;
+  let dr = rb * (P.dorsal + P.jointD * j);
+  // the palm side: a soft pad between creases, a cut at each crease
+  const pad = Math.sin(Math.PI * clamp(u * 0.92 + 0.04, 0, 1));
+  const crease = (k > 0 ? gauss(lx - 0.0005, P.creaseS) : 0) + (k < 2 ? gauss(lx - L + 0.0005, P.creaseS) * 0.8 : 0);
+  let vr = rb * (P.volar + P.pad * pad * pad - P.crease * crease);
+  if (thumb) {
+    hw *= THUMB_PROFILE.width;
+    dr *= THUMB_PROFILE.depth;
+    vr *= THUMB_PROFILE.depth;
+  }
+  let cx = 0;
+  if (k === 2) {
+    // the tip: a round cap over its last stretch; the pad fuller and the nail bed flatter toward it
+    const Lc = L - r1 * P.tipCap;
+    const t = clamp((lx - Lc * 0.5) / (L - Lc * 0.5), 0, 1);
+    vr += r1 * P.tipPad * Math.sin(Math.PI * Math.min(1, t * 1.1));
+    dr *= 1 - 0.1 * smoothstep(0.2, 0.8, t);
+    hw *= 1 + 0.03 * Math.sin(Math.PI * t);
+    cx = Math.max(lx - Lc, 0) / (L - Lc);
+  }
+  // round caps past the bone's ends, so a section never runs on forever
+  const back = Math.max(-lx, 0) / (rb * 0.9);
+  if (k < 2) cx = Math.max(lx - L, 0) / (rb * 0.9);
+  const ry = ly > 0 ? dr : vr;
+  const e = Math.sqrt((ly / ry) ** 2 + (lz / hw) ** 2 + cx * cx + back * back);
+  return (e - 1) * Math.min(dr, vr, hw);
+}
+
+export interface RealFieldOpts {
+  /** an obstacle (hand frame) carved out of the hand: the pads flatten against it */
+  obstacle?: SDF;
+  carveK?: number;
+}
+
+/** the hand's surface posed at P, ay-hand's HandField shape (so buildHandGeometry and the skin read it unchanged) */
+export function realField(P: HandPose, o: RealFieldOpts = {}): HandField {
+  const frames = boneFrames(P);
+  const F = frames.map(toFr);
+  const A = ANATOMY;
+  const pt = (m: THREE.Matrix4, x: number, y = 0, z = 0) => new THREE.Vector3(x, y, z).applyMatrix4(m).toArray();
+  const fore = F[0];
+  const tFr = F[boneOf(4, 0)];
+  // the webs: a short saddle between each pair of neighbouring proximal bones
+  const webs = [0, 1, 2].map((f) => {
+    const a = pt(frames[boneOf(f, 0)], WEB.along, -WEB.volar, 0);
+    const b = pt(frames[boneOf(f + 1, 0)], WEB.along, -WEB.volar, 0);
+    return { a, b };
+  });
+  // the first web: from the thumb's MCP to the index's metacarpal
+  const thumbHead = pt(frames[boneOf(4, 0)], A.digits[4].len[0] * THUMB_WEB.t);
+  const indexMeta = [A.metaBase[0][0] + (A.digits[0].base[0] - A.metaBase[0][0]) * THUMB_WEB.at, A.metaBase[0][1] + (A.digits[0].base[1] - A.metaBase[0][1]) * THUMB_WEB.at - 0.0028, A.metaBase[0][2] + (A.digits[0].base[2] - A.metaBase[0][2]) * THUMB_WEB.at];
+
+  const palm = (x: number, y: number, z: number) => {
+    let d = 1e9;
+    // the metacarpals under the back of the hand
+    for (let f = 0; f < 4; f++) d = smin(d, roundCone(x, y, z, A.metaBase[f], A.digits[f].base, 0.0082, 0.0091), 0.011);
+    // the palm's body: thick on the palm side, tapering to the wrist, wider at the knuckles
+    {
+      const t = clamp((x - 0.004) / 0.085, 0, 1);
+      const hz = 0.0255 + 0.0105 * smoothstep(0, 0.8, t);
+      const cy = -0.0036 - 0.001 * t;
+      const hy = 0.0112 - 0.0012 * t;
+      const qx = Math.abs(x - 0.049) - 0.041 + 0.01, qy = Math.abs(y - cy) - hy + 0.01, qz = Math.abs(z - 0.0015) - hz + 0.01;
+      const mx = Math.max(qx, 0), my = Math.max(qy, 0), mz = Math.max(qz, 0);
+      d = smin(d, Math.sqrt(mx * mx + my * my + mz * mz) + Math.min(Math.max(qx, qy, qz), 0) - 0.01, 0.012);
+    }
+    // palm-side pads: hypothenar (the heel on the pinky side), the row under the knuckles (running past them, to the webs)
+    if (y < 0.018) {
+      d = smin(d, ellipsoid0(x - 0.042, y + 0.0078, z - 0.025, 0.036, 0.0118, 0.0118), 0.012);
+      if (x > 0.055)
+        for (let f = 0; f < 4; f++) {
+          const h = A.digits[f].base;
+          d = smin(d, ellipsoid0(x - h[0] - 0.0065, y - h[1] + 0.0078, z - h[2], 0.0155, 0.0074, 0.0098), 0.0075);
+        }
+      // the palm's hollow
+      d = smax(d, -ellipsoid0(x - 0.05, y + 0.0212, z - 0.0035, 0.026, 0.0085, 0.0165), 0.008);
+    }
+    // the back: knuckle domes (separate, with valleys between) and tendons fanning from the wrist
+    if (y > -0.012) {
+      if (x > 0.062)
+        for (let f = 0; f < 4; f++) {
+          const h = A.digits[f].base, r = A.digits[f].r[0];
+          const fl = Math.sin(clamp(P.fingers[f].flex[0], 0, 1.5));
+          d = smin(d, ellipsoid0(x - (h[0] + 0.0012 + 0.0022 * fl), y - (h[1] + 0.0019 + 0.0016 * fl), z - h[2], r * 0.96, r * 0.94, r * 0.76), 0.0032);
+        }
+      if (y > 0.0)
+        for (let f = 0; f < 4; f++) {
+          const h = A.digits[f].base;
+          d = smin(d, roundCone(x, y, z, [0.006, 0.0105, -0.004 + f * 0.0042], [h[0] - 0.006, h[1] + 0.0094, h[2]], 0.0015, 0.0014), 0.0042);
+        }
+    }
+    // the carpus under the back of the wrist, and the ulnar bump on the pinky side
+    if (x < 0.06) d = smin(d, ellipsoid0(x - 0.006, y - 0.0025, z - 0.002, 0.028, 0.0148, 0.0265), 0.02);
+    d = smin(d, sph(x, y, z, [-0.006, 0.0062, 0.0245], 0.0052), 0.0065);
+    // the webs (saddles between the fingers)
+    if (x > 0.08) for (const w of webs) d = smin(d, roundCone(x, y, z, w.a, w.b, WEB.r, WEB.r), WEB.k);
+    return d;
+  };
+  const foreArm = (x: number, y: number, z: number) => {
+    local(fore, x, y, z);
+    const lx = LL[0], ly = LL[1], lz = LL[2];
+    const t = clamp(lx / 0.1, 0, 1);
+    let rz = 0.0279 + 0.0052 * t, ry = 0.0186 + 0.0038 * t;
+    if (lx < 0.012) {
+      const k = 1 - 0.22 * smoothstep(0.012, -0.03, lx);
+      rz *= k;
+      ry *= k;
+    }
+    const e = Math.sqrt((ly / ry) ** 2 + (lz / rz) ** 2);
+    return smax(Math.max((e - 1) * Math.min(ry, rz), lx - 0.19), -lx - 0.03, 0.012);
+  };
+  const thenar = (x: number, y: number, z: number) => {
+    local(tFr, x, y, z);
+    const L = A.digits[4].len[0];
+    return roundConeX(LL[0], LL[1] + 0.0042, LL[2] / 1.05, L * 0.8, 0.0168, 0.0112);
+  };
+  const seg = (d: number, k: number, x: number, y: number, z: number) => {
+    const D = A.digits[d];
+    local(F[boneOf(d, k)], x, y, z);
+    return segment(LL[0], LL[1], LL[2], D.len[k], D.r[k], D.r[k + 1], D.width, k, d === 4);
+  };
+  const segB = frames.map((m, b) => {
+    if (b < 2) return { x: 0, y: 0, z: 0, R: 1e9 };
+    const d = Math.floor((b - 2) / 3), k = (b - 2) % 3;
+    const D = A.digits[d];
+    const c = new THREE.Vector3(D.len[k] * 0.5, 0, 0).applyMatrix4(m);
+    return { x: c.x, y: c.y, z: c.z, R: D.len[k] * 0.5 + D.r[k] * 1.6 + 0.004 };
+  });
+  const near = (b: number, x: number, y: number, z: number, lim: number) => {
+    const B = segB[b];
+    return Math.sqrt((x - B.x) ** 2 + (y - B.y) ** 2 + (z - B.z) ** 2) - B.R < lim;
+  };
+  const digit = (d: number, x: number, y: number, z: number, lim: number) => {
+    let v = 1e9;
+    if (d < 4) {
+      if (near(boneOf(d, 0), x, y, z, lim)) v = seg(d, 0, x, y, z);
+    } else if (near(boneOf(4, 0), x, y, z, lim)) {
+      // the thumb's metacarpal: a capsule inside the thenar, its head a soft knuckle
+      local(F[boneOf(4, 0)], x, y, z);
+      const D = A.digits[4];
+      v = roundConeX(LL[0], LL[1], LL[2] / D.width, D.len[0], D.r[0] * 0.92, D.r[1] * 0.96);
+    }
+    if (near(boneOf(d, 1), x, y, z, lim)) v = smin(v, seg(d, 1, x, y, z), 0.0028);
+    if (near(boneOf(d, 2), x, y, z, lim)) v = smin(v, seg(d, 2, x, y, z), 0.0024);
+    return v;
+  };
+  const bounds = [0, 1, 2, 3, 4].map((d) => {
+    const pts: THREE.Vector3[] = [];
+    for (let k = 0; k < 3; k++) {
+      pts.push(new THREE.Vector3().setFromMatrixPosition(frames[boneOf(d, k)]));
+      pts.push(new THREE.Vector3(A.digits[d].len[k], 0, 0).applyMatrix4(frames[boneOf(d, k)]));
+    }
+    const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+    return { c, R: Math.max(...pts.map((p) => p.distanceTo(c))) + A.digits[d].r[0] * 1.6 + 0.004 };
+  });
+  const PB = { cx: 0.043, cy: -0.003, cz: 0.001, hx: 0.076, hy: 0.03, hz: 0.052 };
+  const tb0 = new THREE.Vector3().setFromMatrixPosition(frames[boneOf(4, 0)]);
+  const tb1 = new THREE.Vector3(A.digits[4].len[0], 0, 0).applyMatrix4(frames[boneOf(4, 0)]);
+  const TC = tb0.clone().add(tb1).multiplyScalar(0.5), TR = tb0.distanceTo(tb1) / 2 + 0.024;
+  const sdf: SDF = (x, y, z) => {
+    let d = foreArm(x, y, z);
+    {
+      const qx = Math.max(Math.abs(x - PB.cx) - PB.hx, 0), qy = Math.max(Math.abs(y - PB.cy) - PB.hy, 0), qz = Math.max(Math.abs(z - PB.cz) - PB.hz, 0);
+      if (Math.sqrt(qx * qx + qy * qy + qz * qz) < d + 0.018) d = smin(d, palm(x, y, z), 0.018);
+    }
+    {
+      const dx = x - TC.x, dy = y - TC.y, dz = z - TC.z;
+      if (Math.sqrt(dx * dx + dy * dy + dz * dz) - TR < d + 0.016) d = smin(d, thenar(x, y, z), 0.016);
+      const w = roundCone(x, y, z, thumbHead, indexMeta, THUMB_WEB.r0, THUMB_WEB.r1);
+      if (w < d + THUMB_WEB.k) d = smin(d, w, THUMB_WEB.k);
+    }
+    // each digit blends with the palm alone, never with its neighbour: fingers lying together stay two fingers
+    const base = d;
+    for (let g = 0; g < 5; g++) {
+      const B = bounds[g];
+      const dx = x - B.c.x, dy = y - B.c.y, dz = z - B.c.z;
+      const k = g === 4 ? 0.0115 : 0.0072;
+      if (Math.sqrt(dx * dx + dy * dy + dz * dz) - B.R > Math.min(d, base) + k) continue;
+      d = Math.min(d, smin(base, digit(g, x, y, z, base + k + 0.004), k));
+    }
+    if (o.obstacle && d < 0.004) d = smax(d, -o.obstacle(x, y, z), o.carveK ?? 0.0012);
+    return d;
+  };
+  const boneDist = (b: number, x: number, y: number, z: number) => {
+    if (b === 1) return smin(palm(x, y, z), thenar(x, y, z) + 0.004, 0.01);
+    if (b === 0) return foreArm(x, y, z);
+    const d = Math.floor((b - 2) / 3), k = (b - 2) % 3;
+    if (d === 4 && k === 0) return thenar(x, y, z);
+    return seg(d, k, x, y, z);
+  };
+  const boneBound = (b: number, x: number, y: number, z: number) => {
+    if (b < 2) return -1e9;
+    const B = segB[b];
+    return Math.sqrt((x - B.x) ** 2 + (y - B.y) ** 2 + (z - B.z) ** 2) - B.R;
+  };
+  return { sdf, frames, boneDist, boneBound };
+}
+
+// ---------------------------------------------------------------- skin weights
+/** the distance from a point to a digit's axis (bones from..2) */
+function chainDist(F: Fr[], d: number, from: number, x: number, y: number, z: number) {
+  const D = ANATOMY.digits[d];
+  let m = 1e9;
+  for (let k = from; k < 3; k++) {
+    local(F[boneOf(d, k)], x, y, z);
+    const ax = clamp(LL[0], 0, D.len[k]);
+    m = Math.min(m, Math.hypot(LL[0] - ax, LL[1], LL[2]));
+  }
+  return m;
+}
+
+/** weights across the joints: every vertex a smooth share of its neighbouring bones, measured along each bone */
+function bakeWeights(g: THREE.BufferGeometry, field: HandField) {
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const F = field.frames.map(toFr);
+  const n = pos.count;
+  const idx = new Uint16Array(n * 4);
+  const wgt = new Float32Array(n * 4);
+  const w = new Float64Array(NBONES);
+  const A = ANATOMY;
+  const order: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    w.fill(0);
+    // the finger the vertex is on (nearest by lateral distance in each proximal bone's frame), and the next nearest
+    let f0 = 0, f1 = 1, d0 = 1e9, d1 = 1e9;
+    for (let f = 0; f < 4; f++) {
+      local(F[boneOf(f, 0)], x, y, z);
+      const dd = Math.abs(LL[2]);
+      if (dd < d0) {
+        d1 = d0;
+        f1 = f0;
+        d0 = dd;
+        f0 = f;
+      } else if (dd < d1) {
+        d1 = dd;
+        f1 = f;
+      }
+    }
+    local(F[boneOf(f0, 0)], x, y, z);
+    const along = LL[0];
+    // the thumb's far bones come first: a vertex nearer them than any finger is the thumb's (they lie beside the index in the bind)
+    const dT = chainDist(F, 4, 1, x, y, z);
+    let dF = 1e9;
+    for (let f = 0; f < 4; f++) dF = Math.min(dF, chainDist(F, f, 0, x, y, z));
+    const tFar = smoothstep(-0.0015, 0.0015, dF - dT) * smoothstep(0.022, 0.0135, dT);
+    // how much of the vertex is finger, not palm: a blend across the knuckle
+    local(F[boneOf(f0, 0)], x, y, z);
+    const fin = smoothstep(-BLEND.mcp, BLEND.mcp, along) * (1 - tFar);
+    // only the valley between two fingers is shared (the web); a finger's own side belongs to it alone, or it tears when its neighbour curls
+    const split = (smoothstep(0.32, 0.5, d0 / Math.max(d0 + d1, 1e-6)) * 0.5 * smoothstep(0.03, 0.014, along));
+    let used = 0;
+    for (const [f, s] of [
+      [f0, fin * (1 - split)],
+      [f1, fin * split],
+    ] as [number, number][]) {
+      if (s <= 1e-4) continue;
+      used += s;
+      local(F[boneOf(f, 1)], x, y, z);
+      const a1 = smoothstep(-BLEND.pip, BLEND.pip, LL[0]);
+      local(F[boneOf(f, 2)], x, y, z);
+      const a2 = smoothstep(-BLEND.dip, BLEND.dip, LL[0]);
+      w[boneOf(f, 0)] += s * (1 - a1);
+      w[boneOf(f, 1)] += s * a1 * (1 - a2);
+      w[boneOf(f, 2)] += s * a1 * a2;
+    }
+    used = Math.min(1, used);
+    // the thumb: its metacarpal carries the thenar; the two far bones blend across their joints
+    const Dt = A.digits[4];
+    local(F[boneOf(4, 0)], x, y, z);
+    const ax0 = clamp(LL[0], 0, Dt.len[0]);
+    const radial0 = Math.hypot(LL[0] - ax0, LL[1], LL[2]);
+    local(F[boneOf(4, 1)], x, y, z);
+    const a1t = smoothstep(-BLEND.thumbMcp, BLEND.thumbMcp, LL[0]);
+    local(F[boneOf(4, 2)], x, y, z);
+    const a2t = smoothstep(-BLEND.thumbIp, BLEND.thumbIp, LL[0]);
+    w[boneOf(4, 0)] += tFar * (1 - a1t);
+    w[boneOf(4, 1)] += tFar * a1t * (1 - a2t);
+    w[boneOf(4, 2)] += tFar * a1t * a2t;
+    used += tFar;
+    // the thenar: full round the metacarpal, nothing out on the palm's middle
+    const tw = Math.min(smoothstep(0.036, 0.013, radial0) * smoothstep(-0.006, 0.024, ax0), Math.max(0, 1 - used));
+    if (tw > 1e-4) {
+      w[boneOf(4, 0)] += tw;
+      used += tw;
+    }
+    // the rest: palm and forearm across the wrist
+    const rest = Math.max(0, 1 - used);
+    const af = smoothstep(BLEND.wrist[1], BLEND.wrist[0], x);
+    w[0] += rest * af;
+    w[1] += rest * (1 - af);
+    // the four biggest
+    order.length = 0;
+    for (let b = 0; b < NBONES; b++) if (w[b] > 1e-5) order.push(b);
+    order.sort((a, b) => w[b] - w[a]);
+    let sum = 0;
+    for (let j = 0; j < 4 && j < order.length; j++) sum += w[order[j]];
+    for (let j = 0; j < 4; j++) {
+      idx[i * 4 + j] = j < order.length ? order[j] : 0;
+      wgt[i * 4 + j] = j < order.length ? w[order[j]] / sum : 0;
+    }
+  }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wgt, 4));
+}
+
+// ---------------------------------------------------------------- the poses
+const finger = (yaw: number, m: number, p: number, d: number) => ({ yaw, flex: [m, p, d] as [number, number, number], roll: 0 });
+/** natural poses (ay-hand's HandPose; radians) */
+export const RH_POSES = {
+  /** the hand at rest in the air: a soft cascade, the pinky most curled, the thumb beside the index */
+  rest(): HandPose {
+    const P = restPose();
+    P.fingers = [finger(0.06, 0.22, 0.36, 0.2), finger(0.0, 0.27, 0.42, 0.24), finger(-0.05, 0.31, 0.48, 0.28), finger(-0.13, 0.36, 0.54, 0.32)];
+    P.thumb = { flex0: 0.3, swing: -0.5, roll: -0.35, flex: [0.24, 0.2] };
+    return P;
+  },
+  /** index out, the others loosely in, the thumb resting on the middle finger's side */
+  point(): HandPose {
+    const P = RH_POSES.rest();
+    P.fingers = [finger(0.03, 0.08, 0.16, 0.08), finger(0.0, 0.95, 1.25, 0.65), finger(-0.03, 1.08, 1.35, 0.72), finger(-0.08, 1.16, 1.4, 0.74)];
+    P.thumb = { flex0: 0.4, swing: -0.2, roll: -0.6, flex: [0.4, 0.34] };
+    // the thumb's pad rests against the middle finger's middle bone
+    const fr = boneFrames(P);
+    const D = ANATOMY.digits[1];
+    solveThumbTo(P, new THREE.Vector3(D.len[1] * 0.55, D.r[1] * 0.3, -D.r[1] * 1.9).applyMatrix4(fr[boneOf(1, 1)]));
+    return P;
+  },
+  /** open and slightly cupped: pressing something broad with the palm */
+  press(): HandPose {
+    const P = RH_POSES.rest();
+    P.fingers = [finger(0.1, 0.18, 0.3, 0.16), finger(0.01, 0.2, 0.33, 0.18), finger(-0.08, 0.24, 0.36, 0.2), finger(-0.19, 0.28, 0.4, 0.22)];
+    P.thumb = { flex0: -0.1, swing: 0.25, roll: -0.15, flex: [0.12, 0.12] };
+    return P;
+  },
+  /** a loose grip round a knob or handle */
+  grip(): HandPose {
+    const P = RH_POSES.rest();
+    P.fingers = [finger(0.02, 0.75, 1.0, 0.6), finger(0.0, 0.82, 1.08, 0.65), finger(-0.02, 0.88, 1.12, 0.68), finger(-0.05, 0.94, 1.15, 0.7)];
+    P.thumb = { flex0: 0.62, swing: 0.2, roll: -0.75, flex: [0.45, 0.4] };
+    return P;
+  },
+  /** a pinch: index and thumb pads meeting, the other fingers following loosely */
+  pinch(): HandPose {
+    const P = RH_POSES.rest();
+    P.fingers = [finger(0.05, 0.62, 0.72, 0.42), finger(0.0, 0.62, 0.92, 0.5), finger(-0.05, 0.68, 1.02, 0.55), finger(-0.11, 0.74, 1.08, 0.58)];
+    P.thumb = { flex0: 0.55, swing: 0.3, roll: -0.8, flex: [0.3, 0.32] };
+    return P;
+  },
+};
+
+/** a digit's pad in the hand's frame, for a pose's frames (pure) */
+export function padLocal(d: number, frames: THREE.Matrix4[], along = 0.62, out = new THREE.Vector3()) {
+  const D = ANATOMY.digits[d];
+  return out.set(D.len[2] * along, -D.r[3] * 1.02, 0).applyMatrix4(frames[boneOf(d, 2)]);
+}
+
+/**
+ * put the thumb's pad on `target` (hand frame): three coupled controls, so one smooth answer: the metacarpal's flexion and
+ * swing, a bend shared by the two far joints; its roll turns the pad toward the target as it swings. Levenberg-Marquardt
+ * from the pose's own thumb; a pure function of the target. Writes P.thumb; returns the residual (m).
+ */
+export function solveThumbTo(P: HandPose, target: THREE.Vector3, roll: [number, number, number] = [-0.6, -0.5, -0.35]) {
+  const pad = new THREE.Vector3();
+  const apply = (q: number[]) => {
+    P.thumb.flex0 = q[0];
+    P.thumb.swing = q[1];
+    P.thumb.roll = roll[0] + roll[1] * q[1] + roll[2] * q[0];
+    P.thumb.flex = [q[2], 0.85 * q[2]];
+  };
+  const res = (q: number[]) => {
+    apply(q);
+    padLocal(4, boneFrames(P), 0.62, pad);
+    return [(pad.x - target.x) * 1000, (pad.y - target.y) * 1000, (pad.z - target.z) * 1000, 0.25 * (q[0] - q0[0]), 0.25 * (q[1] - q0[1]), 0.25 * (q[2] - q0[2])];
+  };
+  const q0 = [P.thumb.flex0, P.thumb.swing, P.thumb.flex[0]];
+  const lo = [-0.6, -1.3, -0.3], hi = [1.4, 1.3, 1.3];
+  const q = [...q0];
+  let r0 = res(q);
+  const cost = (r: number[]) => r.reduce((a, v) => a + v * v, 0);
+  let c0 = cost(r0);
+  let mu = 1;
+  for (let it = 0; it < 60; it++) {
+    const J = [0, 1, 2].map((j) => {
+      const qq = [...q];
+      qq[j] += 1e-4;
+      return res(qq).map((v, i) => (v - r0[i]) / 1e-4);
+    });
+    const A = [0, 1, 2].map((i) => [0, 1, 2].map((c) => J[i].reduce((a, v, k) => a + v * J[c][k], 0) * (i === c ? 1 + mu : 1) + (i === c ? 1e-9 : 0)));
+    const b = J.map((Ji) => -Ji.reduce((a, v, k) => a + v * r0[k], 0));
+    // three-by-three solve (Cramer)
+    const det3 = (m: number[][]) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det3(A);
+    const d = [0, 1, 2].map((c) => det3(A.map((row, i) => row.map((x, j) => (j === c ? b[i] : x)))) / D);
+    const qn = q.map((v, j) => Math.min(hi[j], Math.max(lo[j], v + d[j])));
+    const rn = res(qn);
+    const cn = cost(rn);
+    if (cn < c0) {
+      for (let j = 0; j < 3; j++) q[j] = qn[j];
+      r0 = rn;
+      const gain = c0 - cn;
+      c0 = cn;
+      mu = Math.max(1e-4, mu * 0.3);
+      if (gain < 1e-7) break;
+    } else {
+      mu *= 4;
+      if (mu > 1e6) break;
+    }
+  }
+  apply(q);
+  padLocal(4, boneFrames(P), 0.62, pad);
+  return pad.distanceTo(target);
+}
+
+/** the bind pose every hand is meshed in: open, the fingers a little apart and the thumb clear of the index, so no two digits touch */
+export function BIND_POSE(): HandPose {
+  const P = restPose();
+  P.fingers = [finger(0.14, 0.14, 0.24, 0.14), finger(0.02, 0.16, 0.26, 0.16), finger(-0.09, 0.18, 0.28, 0.18), finger(-0.22, 0.2, 0.3, 0.2)];
+  P.thumb = { flex0: 0.14, swing: 0.0, roll: -0.25, flex: [0.14, 0.12] };
+  return P;
+}
+
+// ---------------------------------------------------------------- dual-quaternion skinning (a shader patch)
+const DQ_VERT = /* glsl */ `
+uniform vec4 uDQr[${NBONES}];
+uniform vec4 uDQd[${NBONES}];
+vec3 dqRot(vec4 q, vec3 v){ return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+`;
+const DQ_BLEND = /* glsl */ `
+vec4 dqR, dqD;
+{
+  ivec4 bi = ivec4(skinIndex + 0.5);
+  vec4 r0 = uDQr[bi.x], r1 = uDQr[bi.y], r2 = uDQr[bi.z], r3 = uDQr[bi.w];
+  float s1 = dot(r0, r1) < 0.0 ? -1.0 : 1.0, s2 = dot(r0, r2) < 0.0 ? -1.0 : 1.0, s3 = dot(r0, r3) < 0.0 ? -1.0 : 1.0;
+  dqR = r0 * skinWeight.x + r1 * s1 * skinWeight.y + r2 * s2 * skinWeight.z + r3 * s3 * skinWeight.w;
+  dqD = uDQd[bi.x] * skinWeight.x + uDQd[bi.y] * s1 * skinWeight.y + uDQd[bi.z] * s2 * skinWeight.z + uDQd[bi.w] * s3 * skinWeight.w;
+  float n = length(dqR);
+  dqR /= n;
+  dqD /= n;
+}
+objectNormal = dqRot(dqR, objectNormal);
+`;
+const DQ_APPLY = /* glsl */ `
+transformed = dqRot(dqR, transformed) + 2.0 * (dqR.w * dqD.xyz - dqD.w * dqR.xyz + cross(dqR.xyz, dqD.xyz));
+`;
+
+/** patch a skinned material to dual-quaternion skinning from uniforms (see RealHand.setPose). Call before compile. */
+export function applyDQS(mat: THREE.Material, uniforms: { uDQr: { value: THREE.Vector4[] }; uDQd: { value: THREE.Vector4[] } }) {
+  const inner = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    inner.call(mat, sh, r);
+    sh.uniforms.uDQr = uniforms.uDQr;
+    sh.uniforms.uDQd = uniforms.uDQd;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\n${DQ_VERT}`)
+      .replace('#include <skinnormal_vertex>', DQ_BLEND)
+      .replace('#include <skinning_vertex>', DQ_APPLY);
+  };
+}
+
+/** lights for this material alone (directional; no shadows): added to the scene's lights */
+function applyHandLights(mat: THREE.Material, u: { uHLDir: { value: THREE.Vector3[] }; uHLCol: { value: THREE.Color[] } }) {
+  const inner = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    inner.call(mat, sh, r);
+    sh.uniforms.uHLDir = u.uHLDir;
+    sh.uniforms.uHLCol = u.uHLCol;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uHLDir[3];\nuniform vec3 uHLCol[3];')
+      .replace(
+        '#include <lights_fragment_begin>',
+        /* glsl */ `#include <lights_fragment_begin>
+        for (int hl = 0; hl < 3; hl++) {
+          IncidentLight dl;
+          dl.direction = normalize((viewMatrix * vec4(uHLDir[hl], 0.0)).xyz);
+          dl.color = uHLCol[hl];
+          dl.visible = true;
+          #if defined( RE_Direct )
+          RE_Direct(dl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+          #endif
+        }`,
+      );
+  };
+}
+
+// ---------------------------------------------------------------- the looks
+export interface HandLook {
+  /** skin colour (sRGB) */
+  skin: number;
+  /** the veins on the back (0..1) */
+  veins: number;
+  env: number;
+  /** gold bands on the proximal bones: digit, share along the bone, thickness */
+  rings?: { digit: number; bone?: number; at: number; w: number; h: number; signet?: boolean }[];
+}
+export const HAND_LOOKS = {
+  operator: { skin: 0xd2a488, veins: 0.6, env: 0.25 },
+  phone: { skin: 0xd3a78c, veins: 0.45, env: 0.2 },
+  player: {
+    skin: 0x8a5a3e,
+    veins: 0.7,
+    env: 0.2,
+    rings: [
+      { digit: 0, at: 0.5, w: 0.0032, h: 0.0011, signet: true },
+      { digit: 2, at: 0.5, w: 0.0028, h: 0.001 },
+      { digit: 3, at: 0.52, w: 0.0024, h: 0.0009 },
+      { digit: 4, bone: 1, at: 0.5, w: 0.0026, h: 0.001 },
+    ],
+  },
+} satisfies Record<string, HandLook>;
+
+let geoCache: Promise<THREE.BufferGeometry> | null = null;
+/** the shared bind mesh (about a second, once per page) */
+function bindGeometry(cell: number) {
+  geoCache ??= (async () => {
+    const P = BIND_POSE();
+    const field = realField(P);
+    const g = buildHandGeometry(P, field, { cell });
+    bakeWeights(g, field);
+    // the forearm's skin is the palm's (the shader branches on the part: a seam showed across the wrist)
+    const ids = g.getAttribute('aIds') as THREE.BufferAttribute;
+    for (let i = 0; i < ids.count; i++) if (ids.getX(i) < 0.5) ids.setX(i, 1);
+    g.computeBoundingSphere();
+    return g;
+  })();
+  return geoCache;
+}
+
+const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
+
+export class RealHand {
+  /** the hand's root: place it (rigid + a uniform scale) */
+  readonly group = new THREE.Group();
+  readonly bones: THREE.Bone[];
+  readonly mesh: THREE.SkinnedMesh;
+  readonly mat: THREE.MeshPhysicalMaterial;
+  frames: THREE.Matrix4[];
+  private readonly bind: THREE.Matrix4[];
+  private readonly deltas = Array.from({ length: NBONES }, () => new THREE.Matrix4());
+  /** lights only this hand sees (world direction toward the light, colour × intensity): a film's rig can light it without touching anything else */
+  readonly lights = { uHLDir: { value: Array.from({ length: 3 }, () => new THREE.Vector3(0, 1, 0)) }, uHLCol: { value: Array.from({ length: 3 }, () => new THREE.Color(0, 0, 0)) } };
+  private readonly dq = { uDQr: { value: Array.from({ length: NBONES }, () => new THREE.Vector4(0, 0, 0, 1)) }, uDQd: { value: Array.from({ length: NBONES }, () => new THREE.Vector4()) } };
+
+  private constructor(geo: THREE.BufferGeometry, look: HandLook, env?: THREE.Texture | null) {
+    this.mat = skinMaterial({ color: look.skin, detail: true });
+    if (env) this.mat.envMap = env;
+    this.mat.envMapIntensity = look.env;
+    this.mat.userData.uniforms.uVeins.value = look.veins;
+    applyDQS(this.mat, this.dq);
+    applyHandLights(this.mat, this.lights);
+    const key = this.mat.customProgramCacheKey?.bind(this.mat);
+    this.mat.customProgramCacheKey = () => `${key?.() ?? ''}-rh1`;
+    const P = BIND_POSE();
+    this.bind = boneFrames(P);
+    this.frames = this.bind;
+    this.bones = Array.from({ length: NBONES }, () => {
+      const b = new THREE.Bone();
+      b.matrixAutoUpdate = false;
+      this.group.add(b);
+      return b;
+    });
+    this.bones.forEach((b, i) => b.matrix.copy(this.bind[i]));
+    this.mesh = new THREE.SkinnedMesh(geo, this.mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    this.group.add(this.mesh);
+    this.group.updateMatrixWorld(true);
+    this.mesh.bind(new THREE.Skeleton(this.bones), this.mesh.matrixWorld);
+    // the web of the thumb (ay-hand's detail shader warms it), from the bind pose
+    const u = this.mat.userData.uniforms;
+    u.uWeb0.value.set(0, 0, 0).applyMatrix4(this.bind[boneOf(4, 1)]);
+    u.uWeb1.value.set(0.03, -0.002, -0.022);
+    for (const r of look.rings ?? []) this.addRing(r);
+  }
+
+  static async create(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number } = {}) {
+    const look = typeof o.look === 'string' ? HAND_LOOKS[o.look] : (o.look ?? HAND_LOOKS.operator);
+    const geo = await bindGeometry(o.cell ?? 0.00075);
+    return new RealHand(geo, look, o.env);
+  }
+
+  private addRing(r: NonNullable<HandLook['rings']>[number]) {
+    const D = ANATOMY.digits[r.digit];
+    const u = r.at;
+    const k = r.bone ?? 0;
+    const rb = D.r[k] + (D.r[k + 1] - D.r[k]) * u;
+    const gold = new THREE.MeshPhysicalMaterial({ color: 0xd9a14a, metalness: 1, roughness: 0.26, envMap: this.mat.envMap, envMapIntensity: 0.75 });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(1, r.h / rb, 14, 64), gold);
+    // the band sits round the finger's oval section: X along the bone
+    band.rotation.y = Math.PI / 2;
+    band.scale.set(rb * 1.03 * D.width, rb * 0.93, r.w / (r.h / rb) / 1);
+    band.position.x = D.len[k] * u;
+    const b = this.bones[boneOf(r.digit, k)];
+    b.add(band);
+    if (r.signet) {
+      const face = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0068, 0.0028, 32), gold);
+      face.position.set(D.len[k] * u, rb * 0.96 + 0.0012, 0);
+      face.scale.set(1, 1, 0.82);
+      b.add(face);
+    }
+  }
+
+  /** set one of the hand's own lights (i 0..2; dir toward the light, world) */
+  light(i: number, dir: THREE.Vector3Like, r: number, g: number, b: number) {
+    this.lights.uHLDir.value[i].set(dir.x, dir.y, dir.z).normalize();
+    this.lights.uHLCol.value[i].setRGB(r, g, b, THREE.LinearSRGBColorSpace);
+  }
+
+  /** pose the hand (pure; call every sub-frame) */
+  setPose(P: HandPose) {
+    const F = boneFrames(P);
+    this.frames = F;
+    skinDeltas(this.bind, F, this.deltas);
+    const q = new THREE.Quaternion(), t = new THREE.Vector3(), s = new THREE.Vector3();
+    for (let i = 0; i < NBONES; i++) {
+      this.bones[i].matrix.copy(F[i]);
+      this.bones[i].matrixWorldNeedsUpdate = true;
+      this.deltas[i].decompose(t, q, s);
+      this.dq.uDQr.value[i].set(q.x, q.y, q.z, q.w);
+      // dual part: 0.5 · (t, 0) · q
+      this.dq.uDQd.value[i].set(0.5 * (t.x * q.w + t.y * q.z - t.z * q.y), 0.5 * (-t.x * q.z + t.y * q.w + t.z * q.x), 0.5 * (t.x * q.y - t.y * q.x + t.z * q.w), -0.5 * (t.x * q.x + t.y * q.y + t.z * q.z));
+    }
+    this.group.updateMatrixWorld(true);
+  }
+
+  /** a digit's pad: its surface on the palm side, most of the way along the end bone (hand frame; for a pose's frames, or the last) */
+  pad(d: number, frames = this.frames, along = 0.62, out = new THREE.Vector3()) {
+    const D = ANATOMY.digits[d];
+    return out.set(D.len[2] * along, -D.r[3] * 1.02, 0).applyMatrix4(frames[boneOf(d, 2)]);
+  }
+
+  /** the very end of a digit (hand frame) */
+  tip(d: number, frames = this.frames, out = new THREE.Vector3()) {
+    const D = ANATOMY.digits[d];
+    return out.set(D.len[2], -D.r[3] * 0.1, 0).applyMatrix4(frames[boneOf(d, 2)]);
+  }
+
+  /** collision spheres (world), a hair inside the skin, for kit/contact's probe */
+  spheres(): Sphere[] {
+    const out: Sphere[] = [];
+    const M = this.group.matrixWorld;
+    const sc = new THREE.Vector3().setFromMatrixScale(M).x;
+    for (let d = 0; d < 5; d++) {
+      const D = ANATOMY.digits[d];
+      for (let k = 0; k < 3; k++) {
+        if (d === 4 && k === 0) continue;
+        const f = this.frames[boneOf(d, k)];
+        for (let j = 0; j < 3; j++) {
+          const u = (j + 0.5) / 3;
+          out.push({ c: new THREE.Vector3(D.len[k] * u, 0, 0).applyMatrix4(f).applyMatrix4(M), r: (D.r[k] + (D.r[k + 1] - D.r[k]) * u) * 0.85 * sc, part: `${DIGITS[d]}.${k}` });
+        }
+      }
+    }
+    for (const [x, z] of [
+      [0.03, -0.02],
+      [0.03, 0.015],
+      [0.06, -0.02],
+      [0.06, 0.015],
+    ])
+      out.push({ c: new THREE.Vector3(x, -0.002, z).applyMatrix4(M), r: 0.016 * sc, part: 'palm' });
+    return out;
+  }
+}
+
+export { clonePose };
+export type { HandPose, V3 };
+
+// ---------------------------------------------------------------- the sleeves
+export interface SleeveOpts {
+  /** where the cuff's edge sits along the forearm (m from the wrist) and how long the sleeve runs on */
+  at: number;
+  len: number;
+  /** the section at the cuff (half depth, half width) and at the far end (m): a shirt closes round the wrist */
+  r0: [number, number];
+  r1: [number, number];
+  color: THREE.ColorRepresentation;
+  rough: number;
+  /** cloth sheen (velvet high, cotton low) */
+  sheen?: number;
+  sheenColor?: THREE.ColorRepresentation;
+  /** folds: how deep (share of the radius), how many round the arm, how long along it (m) */
+  folds?: { k: number; n: number; pitch: number };
+  /** the cuff band: length along the arm (m), how proud of the sleeve (m), its colour; `gold` weaves it in gold thread */
+  band?: { len: number; proud: number; color?: THREE.ColorRepresentation; gold?: boolean; rough?: number };
+  /** a shirt button on the band's back */
+  button?: boolean;
+  env?: THREE.Texture | null;
+  envAmt?: number;
+}
+
+/** a woven gold band's colour and bump (a repeat of the embroidery) */
+function goldWeave() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#6b4a18';
+  g.fillRect(0, 0, 512, 128);
+  g.lineCap = 'round';
+  for (let x = -32; x < 544; x += 32) {
+    g.strokeStyle = '#e8bd62';
+    g.lineWidth = 7;
+    g.beginPath();
+    g.moveTo(x, 18);
+    g.lineTo(x + 16, 64);
+    g.lineTo(x, 110);
+    g.moveTo(x + 32, 18);
+    g.lineTo(x + 16, 64);
+    g.lineTo(x + 32, 110);
+    g.stroke();
+    g.fillStyle = '#f4d68a';
+    g.beginPath();
+    g.arc(x + 16, 64, 6, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = '#f0cd7c';
+  g.fillRect(0, 2, 512, 10);
+  g.fillRect(0, 116, 512, 10);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** a sleeve on a forearm bone (X toward the elbow): one tube with soft folds, a cuff band. Add it to hand.bones[0]. */
+export function handSleeve(o: SleeveOpts) {
+  const g = new THREE.Group();
+  const cloth = new THREE.MeshPhysicalMaterial({
+    color: o.color,
+    roughness: o.rough,
+    metalness: 0,
+    sheen: o.sheen ?? 0.2,
+    sheenRoughness: 0.55,
+    sheenColor: new THREE.Color(o.sheenColor ?? o.color),
+    envMapIntensity: o.envAmt ?? 0.2,
+    side: THREE.DoubleSide,
+  });
+  if (o.env) cloth.envMap = o.env;
+  const NA = 96, NL = 70;
+  const pos: number[] = [], idx: number[] = [];
+  const F = o.folds;
+  const crest = (x: number) => Math.pow(Math.abs(Math.sin(x * Math.PI)), 0.6);
+  const bandLen = o.band?.len ?? 0;
+  for (let j = 0; j <= NL; j++) {
+    const s = j / NL;
+    const L = s * o.len;
+    const x = o.at + L;
+    const flare = minJerkL(clamp(s / 0.4, 0, 1));
+    const ry = o.r0[0] + (o.r1[0] - o.r0[0]) * flare;
+    const rz = o.r0[1] + (o.r1[1] - o.r0[1]) * flare;
+    for (let i = 0; i <= NA; i++) {
+      const a = (i / NA) * Math.PI * 2;
+      let k = 1;
+      if (F) {
+        const env = clamp((L - bandLen * 0.8) / 0.03, 0, 1);
+        const under = 0.5 - 0.5 * Math.cos(a);
+        k += F.k * env * (0.45 + 0.55 * under) * (crest(L / F.pitch + 0.3 * Math.sin(a + 1.3) + 0.12 * Math.sin(2 * a + 0.5)) - 0.55);
+        k += F.k * 0.6 * env * Math.exp(-L / 0.09) * (crest((a * F.n) / (Math.PI * 2) + 0.15 * Math.sin(3 * a + 1.1)) - 0.5);
+      }
+      pos.push(x, ry * k * Math.cos(a), rz * k * Math.sin(a));
+    }
+  }
+  for (let j = 0; j < NL; j++)
+    for (let i = 0; i < NA; i++) {
+      const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const tube = new THREE.Mesh(geo, cloth);
+  tube.castShadow = tube.receiveShadow = true;
+  g.add(tube);
+  if (o.band) {
+    const B = o.band;
+    const weave = B.gold ? goldWeave() : null;
+    const bandMat = new THREE.MeshPhysicalMaterial({
+      color: B.gold ? 0xffffff : (B.color ?? o.color),
+      map: weave,
+      roughness: B.rough ?? (B.gold ? 0.38 : o.rough),
+      metalness: B.gold ? 0.9 : 0,
+      envMapIntensity: B.gold ? 0.9 : (o.envAmt ?? 0.2),
+      side: THREE.DoubleSide,
+    });
+    if (o.env) bandMat.envMap = o.env;
+    const NB = 96, NS = 10;
+    const bp: number[] = [], bu: number[] = [], bi: number[] = [];
+    const prof = (s: number) => {
+      // a rounded band: out from the skin at the lip, along, back in
+      const e = Math.min(s, 1 - s) / 0.12;
+      return B.proud * Math.sqrt(clamp(e, 0, 1));
+    };
+    for (let j = 0; j <= NS; j++) {
+      const s = j / NS;
+      const x = o.at - 0.002 + B.len * s;
+      for (let i = 0; i <= NB; i++) {
+        const a = (i / NB) * Math.PI * 2;
+        const u = 1 + prof(s) / o.r0[0];
+        bp.push(x, o.r0[0] * u * Math.cos(a), o.r0[1] * u * Math.sin(a));
+        bu.push((i / NB) * 8, s);
+      }
+    }
+    for (let j = 0; j < NS; j++)
+      for (let i = 0; i < NB; i++) {
+        const a = j * (NB + 1) + i, b = a + 1, c = a + NB + 1, d = c + 1;
+        bi.push(a, c, b, b, c, d);
+      }
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
+    bg.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2));
+    bg.setIndex(bi);
+    bg.computeVertexNormals();
+    const band = new THREE.Mesh(bg, bandMat);
+    band.castShadow = band.receiveShadow = true;
+    g.add(band);
+    if (o.button) {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0048, 0.0048, 0.0016, 24), new THREE.MeshPhysicalMaterial({ color: 0xece6d8, roughness: 0.35, envMapIntensity: 0.4 }));
+      b.position.set(o.at + B.len * 0.5, o.r0[0] * Math.cos(0.5) + B.proud, o.r0[1] * Math.sin(0.5));
+      b.lookAt(0, 0, 0);
+      g.add(b);
+    }
+  }
+  return g;
+}
+const minJerkL = (u: number) => u * u * u * (10 + u * (-15 + 6 * u));

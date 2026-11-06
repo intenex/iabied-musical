@@ -21,10 +21,11 @@ import {
   type MaskPose,
 } from '../../../heroes/godtable.ts';
 import { Piece } from '../../../heroes/pieces.ts';
-import { CARDS_LIGHT, HAND_POSES, Hand, cardsReady, mixPose, mixPoseDigits, nudgePose, type HandPose } from '../../../heroes/cards.ts';
-import { tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
-import { OPEN_ORDER, curveV3, easeIO, followV3, knocks, move, place, reach, springKick, stagger } from '../../../kit/motion.ts';
-import { boxOf, contactCheck, gripLocal, handBasis, handForPoint, planeBox, type Sphere } from '../../../kit/contact.ts';
+import { CARDS_LIGHT, cardsReady } from '../../../heroes/cards.ts';
+import { RealHand, handSleeve } from '../../../heroes/hand-real.ts';
+import { easeIO } from '../../../kit/motion.ts';
+import { boxOf, contactCheck, planeBox, type Sphere } from '../../../kit/contact.ts';
+import { HAND_SCALE, buildIntroPath, type IntroStage } from './intro-hand.ts';
 import { INTRO } from '../copy.ts';
 
 /**
@@ -126,57 +127,20 @@ const PAN_SHUTTER = 0.28;
 /** cuts lead the word by */
 const CUT_LEAD = 0.12;
 /**
- * THE APE-GOD'S HAND, a performance keyed to words, built from kit/motion.ts (arcs, soft landings, the fingers
- * moving one after another, knocks) and kit/contact.ts (the piece hangs from a real pinch: HAND_POSES.pick's
- * grip frame). Beats: carried in from off frame → touchdown on "apes" → the fingers open, the hand lifts off and
- * hovers → it comes back down and closes on the piece by "it's" → lifts it and sets it down one square on
- * "moves" → lets go → the index comes out → a light tap on "game", a firm one on "bag" → the finger stays down
- * a beat → the hand withdraws. Distances are world units (the table is ~6.4 across); times are seconds.
+ * THE APE-GOD'S HAND: its performance (keyed to words) is in intro-hand.ts, the model in heroes/hand-real.ts. Here: where
+ * his elbow is, where the index taps, the sleeve and the light on the hand. World units (the table is ~6.4 across).
  */
-/** the carry enters (off frame) this long before "I", from here (relative to the piece's touchdown point) */
-const HAND_ENTER = 0.75;
-const HAND_FROM = new THREE.Vector3(0.62, 0.42, 0.62);
-/** the carry passes HAND_HOVER[0] above the touchdown HAND_HOVER[1] s before "apes", still sinking, and lands softly */
-const HAND_HOVER = [0.085, 0.34] as const;
-/** after each touchdown the fingers open this long after the word, over this long (thumb and index first) */
-const HAND_RELEASE = [0.16, 0.28] as const;
-/** then the hand lifts off: up, back toward the god, over this long, its fingers tipping up this far at the wrist (radians) */
-const HAND_LIFTOFF = [0.08, 0.05, 0.45, 0.22] as const;
-/** the forearm settles this far at each touchdown (radians at the wrist, a damped spring) */
-const HAND_SETTLE = 0.06;
-/** the god's elbow, from his seat: the forearm always points back at it (the wrist bends to suit); his velvet sleeve runs
- *  this far up the forearm (hand units) so its end stays out of frame */
+/** the god's elbow, from his seat: the forearm always points back at it (the wrist bends to suit) */
 const HAND_ELBOW = new THREE.Vector3(0.75, 1.8, 0.4);
-const HAND_SLEEVE = 3.0;
-/** the regrip: the hand comes back down over this long, its fingers closing on the piece by "it's" (+ offset) */
-const HAND_REGRIP = [0.5, 0.0] as const;
-/** the move: the carry starts at "take" + MOVE_START (after a small press) and touches down on "moves", lifting the piece this high */
-const MOVE_START = 0.3;
-const MOVE_LIFT = 0.045;
-/** the hand reaches from the god's shoulder: its fingers this far below level (radians) and rolled this far, thumb side down */
-const HAND_PITCH = 0.78;
-const HAND_ROLL = 0.25;
-/** the piece swings from the pinch like a pendulum (frequency Hz, damping, the pivot-to-weight length, the largest swing in radians) */
-const SWING = { freq: 1.6, zeta: 0.38, len: 0.09, max: 0.14 };
 /** the over-the-shoulder camera drifts right by this much (world, landscape / portrait) between the move and the first tap */
 const BAG_AIM = { L: 0.1, P: 0.22 };
-/** the taps: the hand takes the tapping shape from "but" + KNOCK_PREP[0] over KNOCK_PREP[1] s, the index pointing this far down */
-const KNOCK_PREP = [-0.15, 0.85] as const;
-const KNOCK_PITCH = 0.72;
-/** for the taps the hand turns its fingers this far to the left (radians) so the index is seen side-on, the elbow out to the right (from the tap spot) */
-const KNOCK_YAW = 0.9;
+/** the elbow while it taps (from the tap spot), and where the index taps: on the piece's new square, this far along the track and outward from its centre */
 const KNOCK_ELBOW = new THREE.Vector3(0.6, 0.45, 0.3);
-/** where the index taps: on the piece's new square, this far along the track and outward from its centre */
 const KNOCK_AT = [0.12, 0.05] as const;
-/** the taps on "game" (light) and "bag" (firm): the tip hovers KNOCK_FROM above the tile before them; per tap its lift, the wrist's
- *  share of it (radians), the impact, the hover after (the finger stays down after the second) */
-const KNOCK_FROM = 0.025;
-const KNOCK_TAPS = [
-  { lift: 0.04, cock: 0.08, force: 0.7, from: KNOCK_FROM, rest: 0.025 },
-  { lift: 0.065, cock: 0.13, force: 1, rest: 0 },
-];
-/** after "bag" the finger rests this long, then the hand withdraws over this long (out of frame toward the god) */
-const HAND_WITHDRAW = [0.32, 0.9] as const;
+/** his velvet sleeve (metres on the hand; its far end stays out of frame) */
+const SLEEVE = { at: 0.05, len: 0.44, r0: [0.0262, 0.0355] as [number, number], r1: [0.05, 0.056] as [number, number], color: 0x5e0d0f, sheen: 1, sheenColor: 0xc23a2a, rough: 0.72, folds: { k: 0.05, n: 7, pitch: 0.058 }, band: { len: 0.021, proud: 0.0016, gold: true } };
+/** the hand's own lights (it alone sees them): the rig's key at the palm, scaled; a cold rim from the oculus */
+const HAND_KEY = { k: 3.8, rimDir: new THREE.Vector3(-0.3, 0.55, -0.8), rim: [0.12, 0.2, 0.42] };
 /** the confused silence: masks lean in from LEAN_FROM (after "bag"), one every LEAN_STEP; all peer from PEER_AT */
 const LEAN_FROM = 22.85;
 const LEAN_STEP = 1.27;
@@ -193,7 +157,6 @@ const RISE_AT = 31.6;
 /** sizes (the pieces hero is ~1 unit tall; the hand ~1.7 units long) */
 const APE_S = 0.38;
 const GOD_S = 0.5;
-const HAND_S = 0.3;
 /** title: from the last downbeat */
 const TITLE_AT = 33.05;
 /** the grade */
@@ -248,7 +211,8 @@ let gt: GodTable | null = null;
 let TT: T | null = null;
 let ape: Piece | null = null;
 const gods = new Map<GodId, Piece>();
-let hand: Hand | null = null;
+let hand: RealHand | null = null;
+let handPath: ReturnType<typeof buildIntroPath> | null = null;
 
 type Shot = 'crane' | 'creatures' | 'me' | 'apes' | 'bag' | 'peer' | 'rise';
 function shotAt(T: T, t: number): Shot {
@@ -263,13 +227,6 @@ function shotAt(T: T, t: number): Shot {
 
 // ---------------------------------------------------------------- the ape-god's hand and the ape piece
 const UPV = new THREE.Vector3(0, 1, 0);
-/** the pinch's grip frame (hand-local; kit/contact.ts): the piece's head sits at its origin */
-const PICK = gripLocal(HAND_POSES.pick, 'pinch');
-const PICK_AXIS = new THREE.Vector3(0, 1, 0).applyQuaternion(PICK.quat);
-/** the hand as it withdraws after the taps: a loose, natural open curl */
-const HAND_AWAY: HandPose = { curl: [0.28, 0.34, 0.42, 0.5], thumb: [0.1, 0.15], spread: 0.32 };
-/** the hand once it lets go: relaxed, a touch open */
-const LETGO: HandPose = { curl: [0.4, 0.48, 0.55, 0.6], thumb: [0.15, 0.35], spread: 0.25 };
 /** where the god's shoulder is (the hand reaches from it) and his elbow (the forearm points back at it) */
 const shoulder = () => seatSurface('ape').pos.clone().add(new THREE.Vector3(0.75, 1.2, 0.35));
 const elbow = () => seatSurface('ape').pos.clone().add(HAND_ELBOW);
@@ -279,92 +236,15 @@ const yawAt = (sq: number) => {
 };
 const yawQ = (y: number) => new THREE.Quaternion().setFromAxisAngle(UPV, y);
 
-/** the hand's orientation reaching `target` from the god's shoulder: fingers `pitch` below level, rolled `roll` (thumb side
- *  down), its heading turned `yaw` to the left of the line from the shoulder */
-function reachQuat(target: THREE.Vector3, pitch: number, roll: number, yaw = 0) {
-  const h = target.clone().sub(shoulder()).setY(0).normalize().applyAxisAngle(UPV, yaw);
-  const F = h.multiplyScalar(Math.cos(pitch)).setY(-Math.sin(pitch));
-  return handBasis(F, UPV).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), roll));
-}
-
-/** the stage, built once in setup: the piece's pinch point at rest on squares 0 and 1, the hand's orientations, the tap spot */
-interface Stage {
-  /** the piece's head from its base origin at yaw 0 (world), measured from the piece */
-  neck: THREE.Vector3;
-  yaw0: number;
-  yaw1: number;
-  /** the pinch point (the head) resting on square 0 / square 1 */
-  p0: THREE.Vector3;
-  p1: THREE.Vector3;
-  q0: THREE.Quaternion;
-  q1: THREE.Quaternion;
-  /** where the index taps (on square 1's tile) and the hand's orientation for it */
-  tap: THREE.Vector3;
-  qTap: THREE.Quaternion;
-  /** the elbow while it taps */
-  elbowTap: THREE.Vector3;
-}
-let ST: Stage | null = null;
-function buildStage(neck: THREE.Vector3): Stage {
+/** the stage, built once in setup: the piece's pinch point at rest on squares 0 and 1, the tap spot, the elbow */
+let ST: IntroStage | null = null;
+function buildStage(neck: THREE.Vector3): IntroStage {
   const yaw0 = yawAt(0);
   const yaw1 = yawAt(1);
   const p0 = squarePos(0).add(neck.clone().applyQuaternion(yawQ(yaw0)));
   const p1 = squarePos(1).add(neck.clone().applyQuaternion(yawQ(yaw1)));
   const tap = squarePos(1).addScaledVector(TRACK[1].tan, KNOCK_AT[0]).addScaledVector(TRACK[1].out, KNOCK_AT[1]).setY(GT.tileY);
-  return { neck, yaw0, yaw1, p0, p1, q0: reachQuat(p0, HAND_PITCH, HAND_ROLL), q1: reachQuat(p1, HAND_PITCH, HAND_ROLL), tap, qTap: reachQuat(tap, KNOCK_PITCH, 0, KNOCK_YAW), elbowTap: tap.clone().add(KNOCK_ELBOW) };
-}
-
-/** the move from square 0 to square 1 (the pinch point's path: a press, a heavy lift, a soft touchdown on "moves") */
-const moveOpts = (S: Stage, T: T) => ({
-  from: { pos: S.p0, quat: yawQ(S.yaw0) },
-  to: { pos: S.p1, quat: yawQ(S.yaw1) },
-  t0: T.take + MOVE_START,
-  t1: T.moves,
-  lift: MOVE_LIFT,
-  release: T.moves + HAND_RELEASE[0],
-  releaseDur: HAND_RELEASE[1],
-  rock: 0,
-  // the piece sits on the board: no press into it (the hand's weight shows at the wrist instead)
-  press: 0,
-});
-
-/** the pinch point (the piece's head) while the hand carries it in and then while it sits or is moved: a pure path */
-function pivotAt(S: Stage, T: T, t: number) {
-  if (t <= T.apes) {
-    return curveV3(t, [
-      { t: T.I - HAND_ENTER, p: S.p0.clone().add(HAND_FROM), d: 'auto' },
-      { t: T.apes - HAND_HOVER[1], p: S.p0.clone().add(new THREE.Vector3(0.035, HAND_HOVER[0], 0.03)) },
-      { t: T.apes, p: S.p0 },
-    ]);
-  }
-  return place(t, moveOpts(S, T)).obj.pos;
-}
-
-/** the piece swinging from the pinch (radians about the pinch axis): the lag of its weight behind the pivot, only while it is off the board */
-function swingAt(S: Stage, T: T, t: number, axis: THREE.Vector3) {
-  const p = pivotAt(S, T, t);
-  const free = clamp01((p.y - S.p0.y) / 0.04);
-  if (free <= 0) return 0;
-  const lag = followV3(t, (s) => pivotAt(S, T, s), { freq: SWING.freq, zeta: SWING.zeta, hz: 240 }).sub(p);
-  const D = new THREE.Vector3().crossVectors(axis, UPV).normalize();
-  const phi = -lag.dot(D) / SWING.len;
-  return Math.max(-SWING.max, Math.min(SWING.max, phi)) * free;
-}
-
-interface HandState {
-  pos: THREE.Vector3;
-  quat: THREE.Quaternion;
-  pose: HandPose;
-  /** where the forearm points back to (the elbow; the wrist bends to suit) */
-  elbow?: THREE.Vector3;
-  /** the piece's frame (its base) while the hand holds it or it sits on the board */
-  piece: { pos: THREE.Vector3; quat: THREE.Quaternion };
-}
-
-/** the piece's base frame hanging from the pivot (yaw, then a swing about the pinch axis) */
-function pieceFrame(S: Stage, pivot: THREE.Vector3, yaw: number, axis: THREE.Vector3, phi: number) {
-  const quat = new THREE.Quaternion().setFromAxisAngle(axis, phi).multiply(yawQ(yaw));
-  return { pos: pivot.clone().sub(S.neck.clone().applyQuaternion(quat)), quat };
+  return { neck, yaw0, yaw1, p0, p1, tap, shoulder: shoulder(), elbow: elbow(), elbowTap: tap.clone().add(KNOCK_ELBOW) };
 }
 
 /** the piece's turned base, for the contact probe (piece units) */
@@ -378,104 +258,6 @@ function baseRim(p: Piece): Sphere[] {
     out.push({ c: new THREE.Vector3(Math.cos(a) * 0.22, 0.004, Math.sin(a) * 0.22).applyMatrix4(p.group.matrixWorld), r: 0.001, part: 'ape.rim' });
   }
   return out;
-}
-
-/** the hand whose pinch (grip point) is at `grip`, oriented q */
-const atGrip = (q: THREE.Quaternion, grip: THREE.Vector3) => handForPoint(q, PICK.pos, grip, HAND_S);
-
-/** after a touchdown on tWord at rest pivot p: the fingers open (thumb and index first) as the hand lifts off, its
- *  fingers tipping up at the wrist, then it hovers, breathing. Returns the hand's frame and pose. */
-function letGo(t: number, tWord: number, p: THREE.Vector3, q: THREE.Quaternion) {
-  const tR = tWord + HAND_RELEASE[0];
-  const d = HAND_RELEASE[1];
-  const open = stagger(t, tR, d * 0.6, d * 0.13, OPEN_ORDER);
-  const back = shoulder().sub(p).setY(0).normalize();
-  const u = easeIO(seg(t, tR, tR + HAND_LIFTOFF[2]), 1.7, 2.6);
-  const grip = p
-    .clone()
-    .addScaledVector(UPV, HAND_LIFTOFF[0] * u + 0.004 * u * Math.sin(Math.PI * 0.9 * (t - tR)))
-    .addScaledVector(back, HAND_LIFTOFF[1] * u);
-  const tilt = HAND_LIFTOFF[3] * easeIO(seg(t, tR + 0.03, tR + 0.03 + HAND_LIFTOFF[2]), 1.8, 2.4);
-  return { pos: atGrip(q, grip), quat: q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tilt)), pose: mixPoseDigits(HAND_POSES.pick, LETGO, open) };
-}
-
-/** the tapping hand: its index pad h above the tap spot, the hand cocked back `cock` radians at the wrist */
-function tapFrame(S: Stage, h: number, cock: number, pose: HandPose) {
-  const quat = S.qTap.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -cock));
-  const down = new THREE.Vector3(0, -1, 0).applyQuaternion(quat.clone().invert());
-  const pos = handForPoint(quat, tipSurfaceLocal(pose, 0, down), S.tap.clone().add(new THREE.Vector3(0, h, 0)), HAND_S);
-  return { pos, quat, pose };
-}
-
-/** the hand and the piece at t (every beat keyed to a word; see the HAND_ constants) */
-function handAt(S: Stage, T: T, t: number): HandState {
-  const h = handPhase(S, T, t);
-  // weight: after each touchdown the forearm settles down a touch and comes back (the hand stays on the piece)
-  const settle = HAND_SETTLE * (Math.max(0, springKick(t, T.apes, 3, 0.6)) + Math.max(0, springKick(t, T.moves, 3, 0.6)));
-  // the forearm always points back at the god's elbow: the wrist bends to suit whatever the hand does
-  const A = (h.elbow ?? elbow()).clone().sub(h.pos).normalize().applyQuaternion(h.quat.clone().invert());
-  const lim = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
-  h.pose = { ...h.pose, wrist: lim(Math.atan2(A.y, -A.z) - settle, -1.15, 0.8), deviate: lim(Math.asin(lim(-A.x, -1, 1)), -0.6, 0.6) };
-  return h;
-}
-function handPhase(S: Stage, T: T, t: number): HandState {
-  const rest0 = pieceFrame(S, S.p0, S.yaw0, UPV, 0);
-  // 1 carried in, set down on "apes" (the forearm settles a touch after the touchdown)
-  if (t < T.apes + HAND_RELEASE[0]) {
-    const pivot = pivotAt(S, T, t);
-    const axis = PICK_AXIS.clone().applyQuaternion(S.q0);
-    return { pos: atGrip(S.q0, pivot), quat: S.q0, pose: HAND_POSES.pick, piece: t < T.apes ? pieceFrame(S, pivot, S.yaw0, axis, swingAt(S, T, t, axis)) : rest0 };
-  }
-  // 2 let go, lift off, hover; 3 come back down and close on the piece by "it's"
-  const tG = T.its + HAND_REGRIP[1];
-  const tG0 = tG - HAND_REGRIP[0];
-  if (t < tG0) return { ...letGo(t, T.apes, S.p0, S.q0), piece: rest0 };
-  const m = moveOpts(S, T);
-  if (t < m.t0 - 0.15) {
-    const from = letGo(tG0, T.apes, S.p0, S.q0);
-    const r = reach(t, from, { pos: atGrip(S.q0, S.p0), quat: S.q0 }, tG0, HAND_REGRIP[0], { lift: 0.02, closeAt: 0.72, closeDur: 0.16, step: 0.035 });
-    const pre = mixPose(from.pose, HAND_POSES.open, 0.15 * r.open);
-    return { pos: r.pos, quat: r.quat, pose: mixPoseDigits(pre, HAND_POSES.pick, r.fingers), piece: rest0 };
-  }
-  // 4 lift it and set it down one square on "moves" (the hand turns with the piece)
-  const pl = place(t, m);
-  if (t < m.release) {
-    const u = easeIO(seg(t, m.t0, m.t1), 2.4, 2.2);
-    const q = S.q0.clone().slerp(S.q1, u);
-    const axis = PICK_AXIS.clone().applyQuaternion(q);
-    const yaw = S.yaw0 + (S.yaw1 - S.yaw0) * easeIO(seg(t, m.t0, m.t1 - 0.05), 2, 2);
-    return { pos: atGrip(q, pl.obj.pos), quat: q, pose: HAND_POSES.pick, piece: pieceFrame(S, pl.obj.pos, yaw, axis, swingAt(S, T, t, axis)) };
-  }
-  const rest1 = pieceFrame(S, S.p1, S.yaw1, UPV, 0);
-  // 5 let go, lift off, hover
-  const tP0 = T.but + KNOCK_PREP[0];
-  if (t < tP0) return { ...letGo(t, T.moves, S.p1, S.q1), piece: rest1 };
-  // 6 the index comes out and the hand moves over the tap spot (index first, the others curling in after)
-  if (t < tP0 + KNOCK_PREP[1]) {
-    const g = letGo(tP0, T.moves, S.p1, S.q1);
-    const to = tapFrame(S, KNOCK_FROM, 0, HAND_POSES.tap);
-    const r = reach(t, g, to, tP0, KNOCK_PREP[1], { lift: 0.035, lead: 0.25 });
-    const k = stagger(t, tP0 + 0.12, 0.42, 0.06, [0, 1.2, 2, 2.6, 0.7]);
-    return { pos: r.pos, quat: r.quat, pose: mixPoseDigits(g.pose, HAND_POSES.tap, k), elbow: elbow().lerp(S.elbowTap, r.u), piece: rest1 };
-  }
-  // 7 a light tap on "game", a firm one on "bag" (the wrist cocks and whips, the knuckles give on contact, the other fingers trail)
-  const knockAt = (s: number) => {
-    const kn = knocks(s, [T.game2, T.bag], KNOCK_TAPS);
-    const pose = nudgePose(HAND_POSES.tap, [0.1 * kn.squash, kn.trail[1], kn.trail[2], kn.trail[3], kn.trail[4]]);
-    return tapFrame(S, kn.h, kn.wrist, pose);
-  };
-  const tW = T.bag + HAND_WITHDRAW[0];
-  if (t < tW) return { ...knockAt(t), elbow: S.elbowTap, piece: rest1 };
-  // 8 withdraw: up and back toward the god, out of frame, relaxing
-  const from = knockAt(tW);
-  const u = move(t, tW, tW + HAND_WITHDRAW[1], { pIn: 2.2, pOut: 1.5 });
-  const away = shoulder().sub(from.pos).setY(0).normalize();
-  const to = from.pos.clone().addScaledVector(away, 0.6).add(new THREE.Vector3(0, 0.5, 0));
-  const pos = new THREE.Vector3().lerpVectors(from.pos, to, u).add(new THREE.Vector3(0, 0.05 * Math.sin(Math.PI * u), 0));
-  const quat = from.quat.clone().slerp(reachQuat(to, 0.3, 0), easeIO(seg(t, tW, tW + HAND_WITHDRAW[1] * 0.8), 2, 2));
-  // it relaxes into a loose open curl as it lifts: the thumb lets go of its tuck first, then the fingers one by one
-  const k = stagger(t, tW + 0.03, 0.42, 0.06, [0.6, 1.2, 1.8, 2.4, 0]);
-  return { pos, quat, pose: mixPoseDigits(from.pose, HAND_AWAY, k), elbow: S.elbowTap.clone().lerp(elbow(), u), piece: rest1 };
 }
 
 // ---------------------------------------------------------------- the masks and the table
@@ -662,14 +444,16 @@ const section: CinemaSection = {
       ctx.group.add(p.group);
       gods.set(id, p);
     }
-    hand = new Hand('ape', { sleeve: HAND_SLEEVE });
-    hand.group.scale.setScalar(HAND_S);
+    hand = await RealHand.create({ look: 'player', env: ctx.cin.envMap });
+    hand.group.scale.setScalar(HAND_SCALE);
+    hand.bones[0].add(handSleeve({ ...SLEEVE, env: ctx.cin.envMap, envAmt: 0.12 }));
     ctx.group.add(hand.group);
     // where the hand pinches the piece: its head (measured on the piece at the origin, yaw 0)
     ape.group.position.set(0, 0, 0);
     ape.group.rotation.set(0, 0, 0);
     ape.update({ time: 0, evolve: 0 });
     ST = buildStage(ape.anchor('head'));
+    handPath = buildIntroPath(ST, TT);
   },
 
   samples: (ctx, t) => (t < 3 ? 16 : 12),
@@ -678,7 +462,7 @@ const section: CinemaSection = {
 
   update(ctx, sub) {
     const T = TT;
-    if (!gt || !T || !ape || !hand) return;
+    if (!gt || !T || !ape || !hand || !handPath) return;
     attachGodTable(gt, ctx);
     const cin = ctx.cin;
     const t = sub.t;
@@ -691,11 +475,11 @@ const section: CinemaSection = {
     const hall = smooth(seg(t, 2.4, 7.5));
     const masks = maskPoses(T, t);
     const S = ST!;
-    const H = handAt(S, T, t);
+    const H = handPath.at(t);
     // the hand is on screen only in the over-the-shoulder shots, from its entrance to its exit
-    const handOn = (sh === 'apes' || sh === 'bag') && t > T.I - HAND_ENTER && t < T.bag + HAND_WITHDRAW[0] + HAND_WITHDRAW[1];
+    const handOn = (sh === 'apes' || sh === 'bag') && t > handPath.tEnter && t < handPath.tOut1;
     // its contact shadow, under the palm
-    const palm = H.pos.clone().add(new THREE.Vector3(0, -0.15, 0.6).multiplyScalar(HAND_S).applyQuaternion(H.quat));
+    const palm = H.pos.clone().add(new THREE.Vector3(0.06, -0.012, 0).multiplyScalar(HAND_SCALE).applyQuaternion(H.quat));
     const ph = Math.max(0, palm.y - GT.tileY - 0.1);
     const apeCandle = smooth(seg(t, SPARK_AT, SPARK_AT + 0.5)) + 0.6 * hit(t, SPARK_AT + 0.05, 0.15);
     const silence = smooth(seg(t, LEAN_FROM - 0.5, LEAN_FROM + 3));
@@ -742,8 +526,9 @@ const section: CinemaSection = {
     hand.group.visible = handOn;
     hand.group.position.copy(H.pos);
     hand.group.quaternion.copy(H.quat);
-    hand.group.scale.setScalar(HAND_S);
-    hand.set({ pose: H.pose, time: t });
+    hand.group.scale.setScalar(HAND_SCALE);
+    hand.group.updateMatrixWorld(true);
+    hand.setPose(H.pose);
     if (handOn) {
       // QA (render/qa-contact.ts): the hand never sinks into the table or the piece's base; the piece's base never into the table
       contactCheck('intro/hand', t, () => hand!.spheres(), () => [planeBox(GT.tileY), boxOf(ape!.group, APE_BASE.size, 'ape.base', APE_BASE.center)]);
@@ -756,6 +541,8 @@ const section: CinemaSection = {
     const pd = pool.pos.distanceToSquared(palm);
     k.col.sub(pool.color.clone().multiplyScalar(pool.power / (1 + pd / (pool.range * pool.range))));
     k.col.setRGB(Math.max(0, k.col.r), Math.max(0, k.col.g), Math.max(0, k.col.b));
+    hand.light(0, k.dir, k.col.r * HAND_KEY.k, k.col.g * HAND_KEY.k, k.col.b * HAND_KEY.k);
+    hand.light(1, HAND_KEY.rimDir, HAND_KEY.rim[0], HAND_KEY.rim[1], HAND_KEY.rim[2]);
     CARDS_LIGHT.set({
       keyDir: k.dir,
       keyCol: [k.col.r * 9, k.col.g * 9, k.col.b * 9],
@@ -851,4 +638,4 @@ const section: CinemaSection = {
 export default section;
 
 /** the hand's pure functions, for a node-side tuning and probe harness (no browser) */
-export const introHandForTests = { buildStage, handAt, FB, HAND_S, APE_S, APE_BASE };
+export const introHandForTests = { buildStage, buildIntroPath, FB, HAND_SCALE, APE_S, APE_BASE };
