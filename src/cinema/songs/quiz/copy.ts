@@ -188,6 +188,11 @@ export const V2 = {
   /** SETUP · shot D "It's sealed up tight!": the band wrapped round the shut case */
   sealed: 'SEALED',
   /**
+   * shot E "Ding ding!", the verdict (sweep 8): the skeptic's lamp says NO (PODIUM.answer) and he's wrong; the sealed
+   * box answers with its own lamp, the same model as his, which springs up inside the jar on the first "ding"
+   */
+  yesLamp: 'YES',
+  /**
    * shot F1 "Work the memory chips just right": the medium switch to an X-RAY FILM of the sealed box (the
    * only way to see in; storyboard › Style fidelity). The film's label, in the medium's voice (as a patient
    * label reads "SURNAME, I."), its lead marker and its edge warning (films say DO NOT BEND)
@@ -409,6 +414,11 @@ export const BR2 = {
 
 /** OUTRO · 170.4–191.6 · the hostess signs off (src: storyboard › OUTRO; book, "The true adversary will hit us harder, in areas where we understand reality less") */
 export const OUTRO = {
+  /**
+   * SETUP · shot A "And remember, folks:": the announcer's booth (sections/outro-booth.ts): the red light on the desk,
+   * the VU meter's name and its scale's numerals, low to high (0 is the fourth of five, the red zone's start)
+   */
+  booth: { sign: 'ANNOUNCER', vu: 'VU', vuMarks: ['20', '10', '5', '0', '3'] },
   /** SETUP · shot C "Imagine the ones we don't!": hand-lettered on the manila tag of every dust-sheeted plinth (sections/outro-plinths.ts) */
   plinthTag: '?',
   /** SETUP · shot C: the red rubber stamp on the nearest tag (the exhibit nobody can name yet) */

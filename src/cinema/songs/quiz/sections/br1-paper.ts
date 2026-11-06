@@ -330,7 +330,10 @@ const PAGE_FRAG_BODY = /* glsl */ `
     // the static print, roughened like ink squashed into paper
     float a = texture2D(uPrint, vMapUv).a;
     float rough = (pn(m * 5200.0) - 0.5) * 0.45 * (1.0 - smoothstep(0.00008, 0.0004, fwidth(m.x)));
-    float ink = smoothstep(0.42, 0.58, a + rough * a * (1.0 - a) * 4.0);
+    // (when the page is far from the lens the mipmaps average small type down under the crisp threshold, so body text
+    // faded to pale grey, ~1.2:1, 9:16 from 123.5, 16:9 at 137: the farther the page, the softer and lower the threshold, sweep 8)
+    float far = smoothstep(0.00012, 0.0006, fwidth(m.x));
+    float ink = mix(smoothstep(0.42, 0.58, a + rough * a * (1.0 - a) * 4.0), smoothstep(0.05, 0.4, a), far);
     ink *= rev;
     // the headline slams in: a heavier kiss of ink for a moment
     // the live strips

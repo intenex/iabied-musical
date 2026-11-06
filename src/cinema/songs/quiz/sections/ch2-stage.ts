@@ -14,7 +14,7 @@ import { SHARED } from '../copy.ts';
  * lectern (builder B, also on studio.stage). Each section builds its own (every
  * section owns its own THREE.Group).
  *
- *   const S = await EStage.create(ctx, { lines: 'ch2' })   // which section's lead lines the hostess lip-syncs
+ *   const S = await EStage.create(ctx, { lines: 'ch2' })   // which section's lead lines the hostess lip-syncs (null: none)
  *   // every sub-frame:
  *   const r = S.pose(t, frameT, { rise, row: RowOpts, hostess: PuppetPose | null, skeptic: PuppetPose | null,
  *                                 podium: PodiumState, taken })      // BEFORE cin.shot (anchors aim the camera)
@@ -32,13 +32,13 @@ export class EStage {
   lectern!: Lectern;
   private constructor(readonly ctx: SectionCtx) {}
 
-  static async create(ctx: SectionCtx, o: { lines: string }) {
+  static async create(ctx: SectionCtx, o: { lines: string | null }) {
     const s = new EStage(ctx);
     await s.build(o);
     return s;
   }
 
-  private async build(o: { lines: string }) {
+  private async build(o: { lines: string | null }) {
     const cin = this.ctx.cin;
     this.studio = await QzStudio.create(cin);
     this.group.add(this.studio.group);
@@ -50,7 +50,7 @@ export class EStage {
     this.skeptic = new Puppet('skeptic', { env });
     this.studio.stage.add(this.hostess.group, this.skeptic.group);
     await Promise.all([this.hostess.ready, this.skeptic.ready]);
-    this.hostess.speak(this.ctx.clock.linesIn(o.lines).filter((l) => l.voice === 'lead'));
+    if (o.lines) this.hostess.speak(this.ctx.clock.linesIn(o.lines).filter((l) => l.voice === 'lead'));
     this.podium = await Podium.create(cin, { name: SHARED.cast.skeptic });
     this.podium.place({ pos: STUDIO.slots.podium, yaw: STUDIO.slots.podiumYaw });
     this.lectern = await Lectern.create(cin);

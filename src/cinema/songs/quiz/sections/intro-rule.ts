@@ -19,6 +19,9 @@ import type { Frame } from '../../../kit/motion.ts';
  */
 
 export const RULE_CARD = { w: 0.44, h: 0.3, t: 0.004 };
+/** the card's second inks: a deep tangerine under the reversed title, a stamp red for NO MAGIC STICKS (sweep 8: the plain tangerine on cream was the card's
+ *  punchline at 1.3:1, and the title in cream on it 1.7:1) */
+const RULE_INK = { band: '#BF4216', stamp: '#A81E28' };
 
 /** ink with squash: a slightly spread darker pass under the crisp pass */
 function inkFitted(c: CanvasRenderingContext2D, r: FitResult, ink: string, squash = 1.6) {
@@ -59,11 +62,11 @@ function ruleTexture() {
   }
   // second colour (tangerine): a band behind the title and the border, registered 3 px off
   const mis = { x: 3, y: -2 };
-  c.fillStyle = QZ.tangerine;
-  c.globalAlpha = 0.92;
+  c.fillStyle = RULE_INK.band;
+  c.globalAlpha = 0.95;
   c.fillRect(70 + mis.x, 70 + mis.y, W - 140, 170);
   c.globalAlpha = 1;
-  c.strokeStyle = QZ.tangerine;
+  c.strokeStyle = RULE_INK.band;
   c.lineWidth = 6;
   c.strokeRect(34 + mis.x, 34 + mis.y, W - 68, H - 68);
   // black: the double rule
@@ -81,7 +84,7 @@ function ruleTexture() {
   const sub = fitText(c, SHARED.rule.sub, { x: 250, y: 712, w: W - 500, h: 110 }, { id: 'quiz/intro/rule-sub', family: CF.display, weight: 900, maxSize: 90, minSize: 30, upper: true, align: 'center', valign: 'middle', maxLines: 1, tracking: 0.1 });
   c.save();
   c.translate(mis.x, mis.y);
-  inkFitted(c, sub, QZ.tangerine, 1.2);
+  inkFitted(c, sub, RULE_INK.stamp, 1.2);
   c.restore();
   const icon = (x: number) => {
     c.save();
@@ -93,7 +96,7 @@ function ruleTexture() {
     c.moveTo(-34, 30);
     c.lineTo(34, -30);
     c.stroke();
-    c.strokeStyle = QZ.tangerine;
+    c.strokeStyle = RULE_INK.stamp;
     c.lineWidth = 6;
     c.beginPath();
     c.arc(mis.x, mis.y, 50, 0, Math.PI * 2);

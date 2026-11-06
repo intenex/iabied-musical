@@ -6,7 +6,7 @@ import { seg, smooth, lerp, hit } from '../../../kit/anim.ts';
 import { slamDip } from './cam-kick.ts';
 import { move, springKick, minJerk } from '../../../kit/motion.ts';
 import { contactCheck } from '../../../kit/contact.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { V1 } from '../copy.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio, type StudioState } from '../../../heroes/qz-studio.ts';
 import { FloorRow, plaqueTimes } from '../../../heroes/qz-plaques.ts';
@@ -651,9 +651,12 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     const P9 = ctx.cin.portrait;
     if (!st) return { ...VOICES };
-    const lp = LYRIC_PLACE[shotAt(st.T, t).s];
+    const shot = shotAt(st.T, t).s;
+    const lp = LYRIC_PLACE[shot];
     const pl = P9 ? lp.p : lp.l;
-    return { ...VOICES, place: pl.y, ...(pl.x !== undefined ? { x: pl.x } : {}), ...(pl.w !== undefined ? { width: pl.w } : {}) };
+    // 9:16, the skeptic's lines sit above his head on the scrim's bright panel: dark ink (sweep 8: cream on cream, under 2:1)
+    const look = P9 && (shot === 'S6' || shot === 'S10') ? VOICES_ON_PAPER : VOICES;
+    return { ...look, place: pl.y, ...(pl.x !== undefined ? { x: pl.x } : {}), ...(pl.w !== undefined ? { width: pl.w } : {}) };
   },
 };
 export default section;

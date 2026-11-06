@@ -156,8 +156,8 @@ export const STUDIO = {
       yes: { pos: V3(5.45, 5.65, -2.5), w: 2.8, h: 1.45 },
       applause: { pos: V3(-5.45, 6.0, -2.5), w: 2.7, h: 0.72 },
       oooh: { pos: V3(-5.45, 5.05, -2.5), w: 1.9, h: 0.62 },
-      /** hangs in the house from the lighting bridge, facing the audience (house coordinates) */
-      onAir: { pos: V3(-3.0, 4.3, 7.4), w: 1.7, h: 0.56 },
+      /** hangs in the house from the lighting bridge, facing the audience (house coordinates). (Sweep 8: at y 4.3 it hid APPLAUSE and the logo's first letters in every wide from the back of the house) */
+      onAir: { pos: V3(-3.0, 5.6, 7.4), w: 1.7, h: 0.56 },
     },
     /** the curtain portal: centre at the deck, opening size */
     portal: { pos: V3(0, 0, -3.0), w: 4.6, h: 4.0 },
@@ -423,6 +423,12 @@ export class QzStudio {
   readonly house = new THREE.Group();
   readonly tower = new THREE.Group();
   readonly plinthTop = new THREE.Group();
+  /** the front-of-house lighting bridge (a truss over the front rows) */
+  readonly bridge = new THREE.Group();
+  /** what hangs in the house's air with it: the truss, its front-of-house lanterns, the ON AIR box */
+  private bridgeParts: THREE.Object3D[] = [this.bridge];
+  private onAirGroup!: THREE.Object3D;
+  private onAirWires: THREE.Mesh[] = [];
   readonly outside = new THREE.Group();
   readonly env: THREE.Texture;
   board!: ToteBoard;
@@ -906,10 +912,15 @@ export class QzStudio {
     box('applause', words.signs.applause, S.applause.pos, S.applause.w, S.applause.h, '#FFF0D8', '#FFF0D8', this.stage, 0.18);
     box('oooh', words.signs.oooh, S.oooh.pos, S.oooh.w, S.oooh.h, '#FF9A52', QZ.tangerine, this.stage, 0.18);
     const onAir = box('onAir', words.signs.onAir, S.onAir.pos, S.onAir.w, S.onAir.h, '#FF3322', '#FF3322', this.house);
+    this.bridgeParts.push(onAir.group);
+    this.onAirGroup = onAir.group;
     for (const sx of [-1, 1]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 4.2, 4), chrome);
-      w.position.set(sx * 0.6, 2.38, -0.1);
+      // its two wires, up to the bridge's lower chords (y 8.4)
+      const wireL = 8.4 - S.onAir.pos.y;
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, wireL, 4), chrome);
+      w.position.set(sx * 0.6, wireL / 2, -0.1);
       onAir.group.add(w);
+      this.onAirWires.push(w);
     }
     // the far-up ceiling sign in the fly tower
     const T = STUDIO.slots.tower;
@@ -1145,6 +1156,22 @@ export class QzStudio {
     }
   }
 
+  /** hang the ON AIR box at this height (house y; its wires still reach the bridge): No. 09's intro opens looking up at it, and at the default height that pan runs too fast */
+  hangOnAir(y: number) {
+    this.onAirGroup.position.y = y;
+    const L0 = 8.4 - STUDIO.slots.signs.onAir.pos.y;
+    const L = 8.4 - y;
+    for (const w of this.onAirWires) {
+      w.scale.y = L / L0;
+      w.position.y = L / 2;
+    }
+  }
+
+  /** show or hide the bridge and what hangs on it (No. 09's final: the crane that climbs past it would see them cross the logo) */
+  showBridge(v: boolean) {
+    for (const o of this.bridgeParts) o.visible = v;
+  }
+
   private buildHouse(cin: Cinema, env: THREE.Texture, satinDark: THREE.Material, chrome: THREE.Material, words: typeof STUDIO_WORDS, withAudience: boolean) {
     const floorM = qzSatin('#151516', env, { roughness: 0.6, env: 0.25 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 18), floorM);
@@ -1165,7 +1192,7 @@ export class QzStudio {
       this.house.add(wall);
     }
     // the front-of-house lighting bridge (a truss over the audience's front rows)
-    const truss = new THREE.Group();
+    const truss = this.bridge;
     for (const [y, z] of [
       [8.85, 7.45],
       [8.85, 7.75],
@@ -1235,6 +1262,7 @@ export class QzStudio {
       yoke.rotation.set(0, Math.PI / 2, Math.PI / 2);
       g.add(yoke);
       (r.bank === 'fohL' || r.bank === 'fohR' ? this.house : this.stage).add(g);
+      if (r.bank === 'fohL' || r.bank === 'fohR') this.bridgeParts.push(g);
       const L: { bank: LampName; pos: THREE.Vector3; aim: THREE.Vector3; beam?: QBeam; lens: number } = { bank: r.bank, pos: r.pos, aim: r.aim, lens: i };
       if (r.beam) {
         const beam = new QBeam(26, r.bank === 'fohL' || r.bank === 'fohR' ? 0.11 : 0.16);

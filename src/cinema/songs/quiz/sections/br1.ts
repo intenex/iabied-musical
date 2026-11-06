@@ -102,9 +102,11 @@ const AP_OPEN = 0.01;
  *  over the panellists' heads); S's lab half (from the cut on "lab", the page filling the frame) on
  *  the panel photo's empty floor under the desk, between the panellists and the caption (at 0.86 it lay on the story's
  *  last column). Each changes only on the cuts */
-const LYRIC_PLACE: Record<'O' | 'page' | 'B' | 'H' | 'sub' | 'lab', { l: LyricLook; p: LyricLook }> = {
+const LYRIC_PLACE: Record<'O' | 'page' | 'P' | 'B' | 'H' | 'sub' | 'lab', { l: LyricLook; p: LyricLook }> = {
   O: { l: { ...VOICES, place: 'low' }, p: { ...VOICES, place: 0.84 } },
   page: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.86 } },
+  // (P in 9:16: the hostess's gold on the dark above the page; at 0.86 the line lay on the story's body text)
+  P: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES, place: 0.09 } },
   B: { l: { ...VOICES_ON_PAPER, place: 0.415, x: 0.59, width: 0.25 }, p: { ...VOICES_ON_PAPER, place: 0.3, x: 0.7, width: 0.5 } },
   H: { l: { ...VOICES_ON_PAPER, place: 0.6 }, p: { ...VOICES, place: 0.1 } },
   sub: { l: { ...VOICES_ON_PAPER, place: 0.86, x: 0.52, width: 0.3 }, p: { ...VOICES, place: 0.1 } },
@@ -319,7 +321,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
     // the opening is the dark studio: the hostess's gold; over the page, ink on paper (LYRIC_PLACE)
-    const L = LYRIC_PLACE[s === 'S' ? (t < T.lab - S_CUT ? 'sub' : 'lab') : s === 'O' || s === 'B' || s === 'H' ? s : 'page'];
+    const L = LYRIC_PLACE[s === 'S' ? (t < T.lab - S_CUT ? 'sub' : 'lab') : s === 'O' || s === 'P' || s === 'B' || s === 'H' ? s : 'page'];
     return { ...(P ? L.p : L.l) };
   },
 };

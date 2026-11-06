@@ -4,12 +4,12 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, clamp01, lerp, hit, easeInOutCubic } from '../../../kit/anim.ts';
 import { slamDip } from './cam-kick.ts';
-import { wobble } from '../../../kit/motion.ts';
+import { wobble, springKick } from '../../../kit/motion.ts';
 import { callout, HUD } from '../../../hud.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
 import { FloorRow, plaqueTimes } from '../../../heroes/qz-plaques.ts';
 import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
-import { Podium, Lectern, verdict, applyVerdictGrade, drawVerdict } from '../../../heroes/qz-podium.ts';
+import { Podium, Lectern, verdict, applyVerdictGrade, drawVerdict, buzzLamp } from '../../../heroes/qz-podium.ts';
 import { VOICES } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { QZ } from '../palette.ts';
@@ -19,6 +19,7 @@ import { RadioRings, PhoneStand } from './v2-radio.ts';
 import { qzcEnv, plateFonts } from './v2-props.ts';
 import { caption, chip, partCard } from './v2-hud.ts';
 import { xrayFilm, waxRing, waxArrow, waxLabel } from './v2-xray.ts';
+import { YesLamp } from './v2-verdict.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
 
 /**
@@ -47,7 +48,10 @@ import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-st
  *   D1 "Not" → "It's"       SKEPTIC "Not a peep!": close on him at his podium, arms crossed; his NO lamp
  *   D2 "It's" → "Ding"      "It's sealed up tight!": the side panel slams on (on "sealed"), the SEALED
  *                            band wraps round, the dome drops back on "tight"
- *   E  "Ding" → "Work"      "Ding ding!": the hostess, builder B's gold ✓ verdict flash
+ *   E  "Ding" → "Work"      "Ding ding!", THE VERDICT: the sealed box beside the skeptic at his podium. He said "Not a
+ *                            peep!", so on the first "ding" the box answers: its power light comes on green, a YES lamp
+ *                            (the twin of his NO lamp) springs up inside the jar, gold ✓ on the box; on the second a red
+ *                            ✕ on him, his NO lamp still lit. The ding is the show's bell for the right answer: YES
  *   F1 "Work" → "radio"     MEDIUM SWITCH: an X-RAY FILM of the sealed box (the only way to see in):
  *                            density, not light (metal bright, boards faint), the film's label
  *                            SEALED, C. · 1 COMPUTER · AP, a lead L marker, DO NOT OPEN; the memory
@@ -116,6 +120,20 @@ const H_CUT = 0.9;
 const CAPTION_Y_H = { l: 0.85, p: 0.84 };
 /** H1: the researchers' caption (portrait: at the top, over the dark flies; the board is below the sign) */
 const CAPTION_Y_H1 = { l: 0.85, p: 0.14 };
+/** F1 (9:16): the caption's height: under the film's box, between it and RADIO WAVES! (sweep 8: at 0.2 it arrived on top of the grease pencil's MEMORY CHIPS) */
+const F1_CAPTION_P = 0.645;
+/** D2 (9:16): the read-along's place, over the dome */
+const D2_LYRIC_P = 0.1;
+/**
+ * E, the verdict: each mark's centre as an offset from its subject on screen (fractions of the frame) and its size
+ * (1 = the full-frame flash). The ✓ sits on the sealed box, the ✕ on the skeptic and his podium. Both stay up to the cut.
+ */
+const VERDICT_MARKS = {
+  l: { tick: { dx: -0.01, dy: -0.2, scale: 0.46 }, cross: { dx: 0.008, dy: -0.01, scale: 0.34 } },
+  p: { tick: { dx: 0, dy: -0.11, scale: 0.6 }, cross: { dx: 0, dy: 0.005, scale: 0.38 } },
+};
+/** E's slow push (the share of the way to the target over the shot) */
+const E_PUSH = 0.05;
 /** cameras (landscape / portrait): position, target, fov */
 const CAM = {
   A0: { l: { pos: new THREE.Vector3(-1.6, 1.65, 6.0), tgt: new THREE.Vector3(-3.9, 1.85, -0.2), fov: 32 }, p: { pos: new THREE.Vector3(-2.3, 1.7, 6.6), tgt: new THREE.Vector3(-3.8, 2.0, 0.4), fov: 46 } },
@@ -125,8 +143,10 @@ const CAM = {
   C0: { l: { pos: new THREE.Vector3(0.14, 1.36, 1.68), tgt: new THREE.Vector3(-0.03, 1.24, 0.85), fov: 36 }, p: { pos: new THREE.Vector3(0.1, 1.38, 1.88), tgt: new THREE.Vector3(-0.03, 1.24, 0.85), fov: 48 } },
   C1: { l: { pos: new THREE.Vector3(0.08, 1.32, 1.46), tgt: new THREE.Vector3(-0.03, 1.23, 0.84), fov: 36 }, p: { pos: new THREE.Vector3(0.06, 1.33, 1.62), tgt: new THREE.Vector3(-0.03, 1.23, 0.84), fov: 48 } },
   D1: { l: { pos: new THREE.Vector3(2.75, 1.52, 3.3), tgt: new THREE.Vector3(3.6, 1.38, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(2.8, 1.45, 3.8), tgt: new THREE.Vector3(3.6, 1.12, 1.1), fov: 44 } },
-  D2: { l: { pos: new THREE.Vector3(0.62, 1.49, 2.32), tgt: new THREE.Vector3(0.0, 1.21, 0.9), fov: 36 }, p: { pos: new THREE.Vector3(0.55, 1.54, 2.8), tgt: new THREE.Vector3(0.0, 1.21, 0.9), fov: 50 } },
-  E: { l: { pos: new THREE.Vector3(-2.75, 1.5, 3.3), tgt: new THREE.Vector3(-3.6, 1.26, 1.1), fov: 30 }, p: { pos: new THREE.Vector3(-2.8, 1.5, 3.7), tgt: new THREE.Vector3(-3.6, 1.22, 1.1), fov: 44 } },
+  // (16:9: aimed lower than the case's middle, so the read-along at 'low' lies under the turntable's rim, off the EXHIBIT 2 plate)
+  D2: { l: { pos: new THREE.Vector3(0.62, 1.49, 2.32), tgt: new THREE.Vector3(0.0, 1.08, 0.9), fov: 36 }, p: { pos: new THREE.Vector3(0.55, 1.54, 2.8), tgt: new THREE.Vector3(0.0, 1.21, 0.9), fov: 50 } },
+  // E: the sealed box near and left, the skeptic beyond it (9:16: the box low and near, the skeptic up the frame beyond it)
+  E: { l: { pos: new THREE.Vector3(-1.45, 1.6, 3.75), tgt: new THREE.Vector3(1.32, 1.22, 1.0), fov: 36 }, p: { pos: new THREE.Vector3(-6.0, 4.6, 4.0), tgt: new THREE.Vector3(2.05, 1.25, 1.0), fov: 34 } },
   F1: { l: { pos: new THREE.Vector3(0.0, 1.17, 3.05), tgt: new THREE.Vector3(0.1, 1.17, 0.9), fov: 21 }, p: { pos: new THREE.Vector3(0.0, 1.13, 4.1), tgt: new THREE.Vector3(0.06, 1.13, 0.9), fov: 25 } },
   F2: { l: { pos: new THREE.Vector3(-0.45, 1.1, 2.55), tgt: new THREE.Vector3(-0.52, 1.05, 1.45), fov: 32 }, p: { pos: new THREE.Vector3(-1.1, 1.02, 2.4), tgt: new THREE.Vector3(-0.8, 1.1, 1.82), fov: 44 } },
   G: { l: { pos: new THREE.Vector3(-0.85, 2.25, 5.0), tgt: new THREE.Vector3(-1.42, 0.42, 2.9), fov: 34 }, p: { pos: new THREE.Vector3(-1.42, 2.6, 5.4), tgt: new THREE.Vector3(-1.42, 0.5, 2.9), fov: 58 } },
@@ -152,6 +172,7 @@ interface State {
   lectern: Lectern;
   row: FloorRow;
   plaqueT: number;
+  yes: YesLamp;
   hello: Text3D;
   emits: number[];
   props: THREE.Object3D[];
@@ -242,6 +263,9 @@ const section: CinemaSection = {
     ctx.group.add(rings.mesh);
     const phone = new PhoneStand(env);
     S.stage.add(phone.group);
+    const yes = new YesLamp(env);
+    S.plinthTop.add(yes.group);
+    pc.caseRoot.add(yes.pilot);
     const hostess = new Puppet('hostess', { env });
     const skeptic = new Puppet('skeptic', { env });
     S.stage.add(hostess.group, skeptic.group);
@@ -271,7 +295,7 @@ const section: CinemaSection = {
       if (tt > T.t1 + 1) break;
       emits.push(tt);
     }
-    ST.set(ctx, { T, pc, rings, phone, studio: S, hostess, skeptic, podium, lectern, row, plaqueT, hello, emits, props: [S.group, pc.partsRoot] });
+    ST.set(ctx, { T, pc, rings, phone, studio: S, hostess, skeptic, podium, lectern, row, plaqueT, yes, hello, emits, props: [S.group, pc.partsRoot] });
   },
 
   prepare(ctx, t) {
@@ -325,13 +349,13 @@ const section: CinemaSection = {
         break;
       case 'D2':
         c = camLerp('D2', 'D2', 0, P);
-        c.pos.lerp(c.tgt, seg(t, T.its, T.ding1) * 0.12);
+        c.pos.lerp(c.tgt, smooth(seg(t, T.its, T.ding1)) * 0.12);
         ap = APERTURE.close;
         break;
       case 'E':
         c = camLerp('E', 'E', 0, P);
-        c.pos.lerp(c.tgt, seg(t, T.ding1 - 0.1, T.work) * 0.1);
-        ap = APERTURE.close;
+        c.pos.lerp(c.tgt, smooth(seg(t, T.ding1 - 0.1, T.work)) * E_PUSH);
+        ap = APERTURE.close * 0.5;
         break;
       case 'F1':
         c = camLerp('F1', 'F1', 0, P);
@@ -358,13 +382,13 @@ const section: CinemaSection = {
         c.pos.y += seg(t, T.ooh + H_CUT, T.t1) * 0.1;
         c.pos.z -= seg(t, T.ooh + H_CUT, T.t1) * 0.8;
     }
-    const v = verdict(t, T.ding1, 'ding');
+    // the verdict's flashes; the skeptic flinches, the camera doesn't
+    const vBox = verdict(t, T.ding1, 'ding');
+    const vHim = verdict(t, T.ding2, 'buzz');
     // (round 3: the parts' pops and the seal kick nothing; a plaque's slam dips: cam-kick.ts)
     const sh = shot === 'G' ? slamDip(S.row.kick(t)) : new THREE.Vector3();
-    if (shot === 'E') sh.add(v.kick);
     c.pos.add(sh);
-    c.tgt.add(shot === 'E' ? v.kick : new THREE.Vector3());
-    const roll = shot === 'E' ? v.roll : 0;
+    const roll = 0;
     cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap, roll });
 
     // ---- the studio: the plinth rises with the computer, the dome flies off for the ejections and
@@ -421,10 +445,12 @@ const section: CinemaSection = {
         [T.work + 0.4, 'present'],
       ]),
       card: lift >= 1 ? 2 : 0,
-      look: shot === 'A' && t < T.two ? c.pos : shot === 'E' ? c.pos : toPlinth,
-      smile: shot === 'E' ? 1 : 0.5,
-      brow: shot === 'E' ? 0.5 : 0.1,
+      look: shot === 'A' && t < T.two ? c.pos : toPlinth,
+      smile: 0.5,
+      brow: 0.1,
     });
+    // the skeptic: smug at us as the shot opens, his head turns to the box as it answers, a flinch at the ✕
+    const flinch = Math.max(0, springKick(t, T.ding2, 2.2, 0.35));
     S.skeptic.update(t, {
       pos: behind(LAYOUT.podium, LAYOUT.podiumYaw),
       yaw: LAYOUT.podiumYaw,
@@ -434,12 +460,15 @@ const section: CinemaSection = {
         [T.peep - 0.05, 'scoff'],
         [T.sealed + 0.2, 'crossArms', 0.55], // (the fold back eased over 0.55 s: review round 2)
       ]),
-      look: shot === 'D1' ? c.pos : toPlinth,
-      brow: shot === 'D1' ? -0.3 : 0,
+      ...(shot === 'E' ? { lookKeys: [[T.ding1 - 0.1, c.pos], [T.ding1 + 0.04, toPlinth]] as [number, THREE.Vector3][] } : { look: shot === 'D1' ? c.pos : toPlinth }),
+      brow: shot === 'D1' ? -0.3 : shot === 'E' ? 0.35 * smooth(seg(t, T.ding1, T.ding1 + 0.2)) - 0.4 * flinch : 0,
       browL: shot === 'D1' ? 0.6 : 0,
-      lean: -0.06,
+      eyesOpen: shot === 'E' ? 1 + 0.2 * flinch : undefined,
+      lean: -0.06 - 0.12 * flinch,
     });
-    S.podium.update(t, { score: 0, answer: smooth(seg(t, T.not - 0.05, T.not + 0.1)) * (1 - smooth(seg(t, T.ding1, T.ding1 + 0.3))) });
+    // his NO lamp stays lit through the verdict: he said no, and the ✕ lands on it
+    S.podium.update(t, { score: 0, answer: smooth(seg(t, T.not - 0.05, T.not + 0.1)) * (1 - smooth(seg(t, T.work, T.work + 0.3))), buzz: buzzLamp(t, T.ding2) });
+    S.yes.update(t, T.ding1, T.work);
 
     // ---- the exhibit
     const mind = clamp01((t - (T.mind - MIND_LEAD)) / 0.3);
@@ -472,7 +501,7 @@ const section: CinemaSection = {
     let focus: number | undefined;
     if (shot === 'C') focus = c.pos.distanceTo(pc.anchorWorld('cpu'));
     if (shot === 'D1') focus = c.pos.distanceTo(S.skeptic.anchor('head'));
-    if (shot === 'E') focus = c.pos.distanceTo(S.hostess.anchor('head'));
+    if (shot === 'E') focus = c.pos.distanceTo(pc.anchorWorld('caseCentre'));
     if (shot === 'A') focus = c.pos.distanceTo(t < T.two ? S.hostess.anchor('head') : pc.anchorWorld('caseCentre'));
     if (shot === 'F2') {
       const dPhone = c.pos.distanceTo(S.phone.screenWorld());
@@ -498,8 +527,8 @@ const section: CinemaSection = {
       cin.grade.exposure = smooth(seg(t, T.work - 0.1, T.work + 0.15)) + 0.15;
     }
     if (shot === 'E') {
-      applyVerdictGrade(cin, v);
-      applyVerdictGrade(cin, verdict(t, T.ding2, 'ding'));
+      applyVerdictGrade(cin, vBox);
+      applyVerdictGrade(cin, vHim);
     }
   },
 
@@ -516,10 +545,13 @@ const section: CinemaSection = {
       const p = cin.project(pc.anchorWorld('cpu'));
       if (p.visible) callout(cin.hud, p.x, p.y, 40, p.x + (P ? -150 : -280), p.y - (P ? 280 : 190), V2.mind, '', a, HUD.blue, 2.1);
     }
-    // E: builder B's verdict flash
+    // E: the verdict: the gold ✓ on the box on the first "ding", the red ✕ on him on the second; both stay to the cut
     if (shot === 'E') {
-      drawVerdict(cin, t, T.ding1, 'ding');
-      drawVerdict(cin, t, T.ding2, 'ding');
+      const M = VERDICT_MARKS[P ? 'p' : 'l'];
+      const box = cin.project(pc.anchorWorld('caseCentre'));
+      const him = cin.project(S.podium.anchor('front'));
+      drawVerdict(cin, t, T.ding1, 'ding', [box.x / cin.W + M.tick.dx, box.y / cin.H + M.tick.dy], { scale: M.tick.scale, hold: true });
+      drawVerdict(cin, t, T.ding2, 'buzz', [him.x / cin.W + M.cross.dx, him.y / cin.H + M.cross.dy], { scale: M.cross.scale, hold: true });
     }
     // F1: the X-ray film, the grease-pencil notes
     if (shot === 'F1') {
@@ -546,7 +578,7 @@ const section: CinemaSection = {
     // F1 (late) and F2: the plain caption; F2 adds NEARBY by the phone
     if ((shot === 'F1' && t > T.right) || shot === 'F2') {
       const a = shot === 'F2' ? 1 : clamp01((t - T.right) / 0.2);
-      caption(cin, V2.caption, { id: 'quiz/v2/caption', y: P ? 0.2 : 0.13, x: P ? 0.5 : 0.6, w: P ? 0.84 : 0.42, a, glow: 1 });
+      caption(cin, V2.caption, { id: 'quiz/v2/caption', y: P ? (shot === 'F1' ? F1_CAPTION_P : 0.2) : 0.13, x: P ? 0.5 : 0.6, w: P ? 0.84 : 0.42, a, glow: 1 });
     }
     if (shot === 'F2') {
       const p = cin.project(S.phone.topWorld());
@@ -587,6 +619,8 @@ const section: CinemaSection = {
     if (shot === 'H1') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.2 } }, place: P ? 0.7 : 0.7, x: P ? 0.5 : 0.72 };
     if (shot === 'H') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: P ? 0.62 : 0.66, x: P ? 0.5 : 0.62 };
     if (shot === 'D1' && !P) return { ...VOICES, ...D1_LYRIC_L };
+    // (9:16: over the dome on the dark curtain; at the usual place it lay across the REMOVED sign in the foreground)
+    if (shot === 'D2' && P) return { ...VOICES, place: D2_LYRIC_P };
     return { ...VOICES, place };
   },
 };

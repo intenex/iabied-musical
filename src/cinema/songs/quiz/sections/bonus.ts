@@ -11,7 +11,7 @@ import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
 import { Podium, Lectern, verdict, applyVerdictGrade, drawVerdict, buzzLamp } from '../../../heroes/qz-podium.ts';
 import { FloorRow } from '../../../heroes/qz-plaques.ts';
 import { QZ } from '../palette.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { BONUS } from '../copy.ts';
 import { bonusTimes, type BonusTimes } from './bonus-time.ts';
 import { kitReady } from './bonus-kit.ts';
@@ -88,6 +88,8 @@ const SKEPTIC_LYRIC_P = 0.12;
  *  podium (sweep 7: at 'low' "It spins the air to wood, a factory run on sun!" crossed the soft THE FLOOR: ALREADY DONE
  *  sign's lit letters, 120.2-121.0). Changes on the cut into B8 */
 const B8_LYRIC_L = { place: 0.93, x: 0.78, width: 0.38 };
+const B8_LYRIC_P = 0.93;
+const B1_LYRIC = { l: { place: 0.82, x: 0.17, width: 0.26 }, p: { place: 0.95 } };
 /** the sirens: standing on the tote board's cabinet top between its DING lamps (x ±1.55) and the bell, clear of the
  *  striker (x -0.4): board-local x from its centre, on the top's mid-depth (TOTE_TOP); on from the start, out by "tree".
  *  Sweep 7: they stood at x ±1.75 on the flaps' plane, inside the DING lamps, 23 cm past the cabinet's front face and
@@ -543,10 +545,15 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
+    // (B1: on the dark left of the board, 9:16 at the foot: "Ooooh!" going out above "Bonus round!" lay on the WOULD IT? panel)
+    if (s === 'B1') return { ...VOICES, ...(P ? B1_LYRIC.p : B1_LYRIC.l) };
     if (s === 'B2') return { ...VOICES, place: P ? 0.86 : 'low' };
     // 9:16: the podium's nameplate and score fill the lower frame; his words go above his head instead
-    if (s === 'B4') return { ...VOICES, place: P ? SKEPTIC_LYRIC_P : 'low', x: P ? 0.5 : 0.36 };
+    // (on the scrim's bright panel: dark ink in 9:16)
+    if (s === 'B4') return { ...(P ? VOICES_ON_PAPER : VOICES), place: P ? SKEPTIC_LYRIC_P : 'low', x: P ? 0.5 : 0.36 };
     if (s === 'B8' && !P) return { ...VOICES, ...B8_LYRIC_L };
+    // (9:16: under THE FLOOR's lit sign: at 0.86 the line's first row ran into its letters)
+    if (s === 'B8') return { ...VOICES, place: B8_LYRIC_P };
     return { ...VOICES, place: P ? 0.86 : 'low' };
   },
 };

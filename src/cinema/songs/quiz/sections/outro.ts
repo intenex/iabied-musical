@@ -9,6 +9,7 @@ import { OUTRO } from '../copy.ts';
 import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
 import { QBeam } from '../../../heroes/qz-rig.ts';
 import { HouseBack } from './outro-house.ts';
+import { Booth, voiceLevel, BOOTH } from './outro-booth.ts';
 import { armsAt } from '../../../heroes/qz-puppets.ts';
 import { RuleCard } from './intro-rule.ts';
 import { EStage } from './ch2-stage.ts';
@@ -18,16 +19,19 @@ import { crtOff, squeezeCamera, restoreCamera, gradeCrt, drawCrt } from './outro
 
 /**
  * OUTRO · 170.4–191.6 · "IMAGINE THE ONES WE DON'T" (builder E). Storyboard:
- * docs/storyboard-09.md › OUTRO. The hostess signs off, spoken, close and
- * quiet; the chill: every trick tonight was one WE already know (the book's
- * own rule for the round), and the real attack would come from the ones we
- * don't ("The true adversary will hit us harder, in areas where we understand
- * reality less"). Next week's contestant is all of humanity. Then the TV
- * switches off.
+ * docs/storyboard-09.md › OUTRO. The announcer signs off: the spoken voice is a
+ * man's, the voice from the top of the show (the user, sweep 8), so no one on
+ * screen says it: she stands silent with her mouth shut (EStage lines: null) and
+ * the first shot is his empty booth. The chill: every trick tonight was one WE
+ * already know (the book's own rule for the round), and the real attack would
+ * come from the ones we don't ("The true adversary will hit us harder, in areas
+ * where we understand reality less"). Next week's contestant is all of humanity.
+ * Then the TV switches off.
  *
  * Shots (keyed to the spoken words in outro-time.ts):
- *   A  t0 → "every"       ONE SPOT: the house lights drop away to a follow spot on the hostess, close
- *                                                    "And remember, folks:"
+ *   A  t0 → "every"       THE BOOTH: the announcer's mic and VU meter, no one in the chair; through the window, over
+ *                         the dark house, the lights fall away to one spot on the hostess, tiny and silent
+ *                         (outro-booth.ts)           "And remember, folks:"
  *   B  → "Imagine"        THE TRACK along the five plaques in the dark, each lighting in turn on a word (every,
  *                         trick, tonight, that, humans), ending on the hostess holding up the intro's rule card
  *                         (A's RuleCard: TONIGHT'S RULE: ONLY TRICKS HUMANS ALREADY UNDERSTAND)
@@ -54,10 +58,8 @@ const LEAD = { b: 0.25, c: 0.15, d1: 0.1, d2: 0.25, e: 0.05 };
 const MARK = new THREE.Vector3(1.75, 0, 2.05);
 /** A: the house lights fall away between the section's start and "And" (+ this) (s) */
 const LIGHTS_DROP = 0.25;
-/** A: the soft front fill (the house wash) kept on her face in the close-up, and a low warm fill lamp from in front
- *  (offsets from her mark) under the high follow spot, so her cheeks don't throw dark bands to her chin */
-const A_FILL = 0.3;
-const A_FILL_LAMP = { from: new THREE.Vector3(0.2, 1.15, 2.5), at: new THREE.Vector3(0, 1.55, 0), color: '#FFE6CC', power: 0.5, angle: 0.17 };
+/** A: the desk lamp in the booth (the studio's `special`, stage-local): warm, over the mic and the meter */
+const A_LAMP = { pos: new THREE.Vector3(0.1, BOOTH.desk.y + 1.3, BOOTH.mic.z + 0.25), target: new THREE.Vector3(0.28, BOOTH.desk.y, BOOTH.mic.z + 0.1), color: '#FFD9A8', power: 2.6, angle: 0.95 };
 /** B: the five plaques light on these words (outro-time.ts keys), each over PLAQUE_ON s */
 const PLAQUE_WORDS: (keyof OutroTimes)[] = ['every', 'trick', 'tonight', 'that', 'humans'];
 const PLAQUE_ON = 0.22;
@@ -70,10 +72,8 @@ const B_CARD = {
 /** B (16:9): the read-along's band, high and left of her (x, width as fractions of the frame), clear of her head now
  *  that the track is nearer and on a longer lens (CAM.b) */
 const B_LYRIC = { x: 0.31, w: 0.44 };
-/** A (the close on her, "And remember, folks:"): the read-along off her dress (sweep 7: 'low' lay across her bust in
- *  both aspects). 16:9 two rows on the dark curtain left of her head (clear of her beehive at ~0.4 and her arm below);
- *  9:16 one row on the dark curtain over her beehive (its top ~0.27 as the push closes), under the valance's gold swag */
-const A_LYRIC = { l: { place: 0.5, x: 0.22, width: 0.22 }, p: { place: 0.235, x: 0.5 } };
+/** A (the booth, "And remember, folks:"): the read-along on the dark of the house through the window, left of the mic */
+const A_LYRIC = { l: { place: 0.3, x: 0.5 }, p: { place: 0.9, x: 0.5 } };
 /** B (down the rail): the lens's aperture and the frame's samples (nearer on the longer lens, plaque 1 in the foreground
  *  blurred into stepped copies at 0.028 and 8 samples) */
 const B_DOF = { aperture: 0.016, samples: 12 };
@@ -117,11 +117,15 @@ const OFF_LAG = 0.35;
  *  this much larger than the verses' read-along from "And remember" to the end (review-c No. 09 item 3: ~12 px x-height
  *  at 720x1280 before). 16:9 keeps the film's size. */
 const PHONE_SIGNOFF_SCALE = 1.32;
+/** the sign-off's read-along wears the announcer's look (the same display caps as the top of the show), not the hostess's
+ *  gold italic: the score files these lines under `lead`, but the voice in the take is the announcer's (sweep 8) */
+const ANNOUNCER_VOICES = { ...VOICES.voices, lead: { ...VOICES.voices!.spoken } };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** cameras (stage-local = house at rise 0; 16:9 / 9:16) */
 const CAM = {
-  a: { p0: V(2.05, 1.5, 3.75), p1: V(1.98, 1.52, 3.35), fov: 30 },
-  aP: { p0: V(2.0, 1.5, 4.3), p1: V(1.95, 1.52, 3.9), fov: 44 },
+  // A: in the booth, one slow push past the mic; the aim stays on the far-off stage
+  a: { p0: V(0.26, 5.29, 20.5), p1: V(0.25, 5.26, 20.34), t0: V(1.5, 0.6, 2.05), fov: 32 },
+  aP: { p0: V(0.3, 5.22, 20.3), p1: V(0.29, 5.2, 20.14), t0: V(1.1, 0.4, 2.05), fov: 38 },
   // (B looks down the rail from its left end, all five plaques receding to her at her mark, and drifts slowly in: the
   // track along the rail 1.5 m from the plaques ran at 96 px/frame, polish pass; t0 → t1 is the aim's drift)
   b: { p0: V(-3.7, 0.95, 4.35), p1: V(-3.35, 1.0, 4.1), t0: V(-0.85, 0.8, 2.3), t1: V(1.1, 1.1, 2.3), fov: 31 },
@@ -132,8 +136,9 @@ const CAM = {
   d1P: { p0: V(2.15, 1.75, 6.3), p1: V(2.35, 1.7, 5.6), fov: 46 },
   e1: { p0: V(4.9, 1.55, 0.2), p1: V(4.7, 1.5, 0.6), t0: V(0.6, 0.9, 11.0), fov: 38 },
   e1P: { p0: V(4.9, 1.55, 0.0), p1: V(4.7, 1.5, 0.4), t0: V(1.0, 1.0, 11.0), fov: 58 },
-  e: { p0: V(0.6, 2.7, 15.8), p1: V(0.6, 2.6, 15.0), t0: V(1.4, 2.0, 0.6), fov: 34 },
-  eP: { p0: V(0.6, 2.8, 17.2), p1: V(0.6, 2.7, 16.4), t0: V(1.6, 2.6, 0.6), fov: 56 },
+  // (E: high enough that the row in front of the lens stays under the frame: one huge head stood in the middle of the stage)
+  e: { p0: V(0.6, 3.3, 15.8), p1: V(0.6, 3.2, 15.0), t0: V(1.4, 2.0, 0.6), fov: 34 },
+  eP: { p0: V(0.6, 3.5, 17.2), p1: V(0.6, 3.4, 16.4), t0: V(1.6, 2.6, 0.6), fov: 56 },
 };
 
 type Shot = 'a' | 'b' | 'c' | 'd1' | 'd2' | 'e1' | 'e' | 'f';
@@ -146,6 +151,8 @@ let card: RuleCard;
 let podiumBeam: QBeam;
 /** E1: the back of the house over the audience's heads (outro-house.ts) */
 let houseBack: HouseBack;
+/** A: the announcer's booth (outro-booth.ts) */
+let booth: Booth;
 
 /** frame time t is inside outro C's whip-pan */
 function inWhip(t: number) {
@@ -188,10 +195,11 @@ function shoot(ctx: SectionCtx, t: number, ft: number): Shot {
   let aperture = 0.02;
   if (s === 'a') {
     const c = P ? CAM.aP : CAM.a;
-    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, e);
-    tgt = S.hostess.anchor('head').add(V(0, -0.05, 0));
+    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, minJerk(u));
+    tgt = c.t0!.clone();
     fov = c.fov;
-    aperture = 0.03;
+    focus = pos.distanceTo(booth.micPoint);
+    aperture = 0.0022;
   } else if (s === 'b' && ft >= T.humans - B_CARD_CUT) {
     // on "humans" a cut to her at mid-shot with the rule card legible (review round 2: down the rail she and the card
     // were tiny at the far end on the payoff)
@@ -257,7 +265,7 @@ function shoot(ctx: SectionCtx, t: number, ft: number): Shot {
 
 const section: CinemaSection = {
   async setup(ctx) {
-    S = await EStage.create(ctx, { lines: 'outro' });
+    S = await EStage.create(ctx, { lines: null }); // the voice is the announcer's, off screen: she never lip-syncs it
     ctx.group.add(S.group);
     T = outroTimes(ctx);
     dark = await DarkStudio.create(ctx.cin, { rows: 8, cols: 5, pitch: 2.2 });
@@ -269,6 +277,8 @@ const section: CinemaSection = {
     ctx.group.add(podiumBeam.mesh);
     houseBack = await HouseBack.create(S.studio.env);
     S.studio.stage.add(houseBack.group);
+    booth = await Booth.create(S.studio.env);
+    S.studio.stage.add(booth.group);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const t = sub.t;
@@ -287,14 +297,14 @@ const section: CinemaSection = {
     const cardOn = t > T.humans - CARD_LEAD - 0.1 && t < T.join + 0.6;
     // the empty podium: the score goes blank on "contestant", the name riffles to HUMANITY on "humanity"
     const { s: shot } = shotAt(sub.frameT);
-    const camGuess = shot === 'e' ? V(0.6, 2.6, 15) : shot === 'e1' ? V(4.8, 1.5, 0.4) : V(2, 1.4, 4);
+    const camGuess = shot === 'e' ? V(0.6, 3.2, 15) : shot === 'e1' ? V(4.8, 1.5, 0.4) : V(2, 1.4, 4);
     S.pose(t, sub.frameT, {
       row: { lit, glow: 1, header: smooth(seg(t, T.already, T.know + 0.3)) * 0.9 + 0.1, chase: 0, lamps: 1 },
       hostess: { pos: MARK, yaw: -0.12, arms, card: 0, look: camGuess, lookAmt: 0.5, smile: 0.25 },
       skeptic: null,
-      // D2's close on the nameplate hides the (unlit) answer lamp: near the lens, out of focus and in the podium spot it
-      // bloomed into a white slab at the top of the frame (183.0-184.1, both aspects)
-      podium: { score: t >= T.contestant ? null : 0, renameAt: { text: OUTRO.contestant, t: T.humanity }, lights: 0.4, answerLamp: shot !== 'd2' },
+      // D2's close on the nameplate and E1's lens by the podium hide the (unlit) answer lamp: near the lens, out of focus and
+      // in the podium's or the audience's spot it bloomed into a white slab (183.0-184.1, both aspects; 184.1-186.1)
+      podium: { score: t >= T.contestant ? null : 0, renameAt: { text: OUTRO.contestant, t: T.humanity }, lights: 0.4, answerLamp: shot !== 'd2' && shot !== 'e1' },
     });
     card.update(S.hostess.grip('L'), cardOn, camGuess, 1, 0.08);
     const s = shoot(ctx, t, sub.frameT);
@@ -313,9 +323,7 @@ const section: CinemaSection = {
     const onSet = shot === 'c' ? 0 : 1;
     S.light(t, {
       lights: {
-        // (A keeps a soft front fill on her face: under the follow spot alone her cheeks threw dark bands down to the
-        // chin in the close-up, polish pass)
-        foh: onSet * Math.max(0.7 * drop + 0.25 * audience, shot === 'a' ? A_FILL : 0),
+        foh: onSet * (0.7 * drop + 0.25 * audience),
         down: onSet * 0.7 * drop,
         mid: onSet * 0.6 * drop,
         up: onSet * 0.6 * drop,
@@ -328,7 +336,7 @@ const section: CinemaSection = {
       // one extra spot: the cold work light on the plinths (C), then the contestant's light on the audience (E)
       special:
         shot === 'a'
-          ? { pos: MARK.clone().add(A_FILL_LAMP.from), target: MARK.clone().add(A_FILL_LAMP.at), color: A_FILL_LAMP.color, power: A_FILL_LAMP.power, angle: A_FILL_LAMP.angle }
+          ? { pos: A_LAMP.pos, target: A_LAMP.target, color: A_LAMP.color, power: A_LAMP.power, angle: A_LAMP.angle }
           : t < T.next + 0.3
           ? { pos: WORK_LIGHT.pos, target: WORK_LIGHT.target, color: WORK_LIGHT.color, power: WORK_LIGHT.power * wl, angle: WORK_LIGHT.angle }
           : t < T.all
@@ -347,6 +355,9 @@ const section: CinemaSection = {
     podiumBeam.pose({ pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: new THREE.Color(PODIUM_SPOT.color), power: PODIUM_SPOT.power * pk, outer: PODIUM_SPOT.angle, inner: PODIUM_SPOT.angle * 0.5 }, PODIUM_BEAM_DENS, 0, -7);
     // the house's back wall: only E1 looks out over the audience at it (E's camera stands in front of it)
     houseBack.group.visible = shot === 'e1';
+    booth.group.visible = shot === 'a';
+    // the needle moves only while the voice speaks (the envelope also carries the band's tail before "And")
+    booth.update(voiceLevel(ctx.clock.audio.env, t) * smooth(seg(t, T.and - 0.04, T.and + 0.04)) * (1 - smooth(seg(t, T.folksEnd, T.folksEnd + 0.1))), cin.portrait);
     gradeStudio(cin, { exposure: 1.0, bloom: shot === 'c' ? C_GRADE.bloom : undefined });
     if (shot === 'c') cin.grade.halation = C_GRADE.halation;
     // the switch-off
@@ -366,10 +377,10 @@ const section: CinemaSection = {
     // engraved type (the plaques in the foreground of B and D1) never sits under the read-along
     const place: LyricLook['place'] = s === 'b' || s === 'd1' || s === 'c' ? 'high' : 'low';
     // (A: off her dress, A_LYRIC)
-    if (s === 'a' && !ctx.cin.portrait) return { ...VOICES, ...A_LYRIC.l };
+    if (s === 'a' && !ctx.cin.portrait) return { voices: ANNOUNCER_VOICES, ...A_LYRIC.l };
     // (16:9 B: the band sits left of her, clear of her beehive at the right, B_LYRIC)
-    if (!ctx.cin.portrait) return { ...VOICES, place, ...(s === 'b' ? { x: B_LYRIC.x, width: B_LYRIC.w } : {}) };
-    return { ...VOICES, place, ...(s === 'a' ? A_LYRIC.p : {}), voices: { ...VOICES.voices, lead: { ...VOICES.voices!.lead, scale: PHONE_SIGNOFF_SCALE } } };
+    if (!ctx.cin.portrait) return { voices: ANNOUNCER_VOICES, place, ...(s === 'b' ? { x: B_LYRIC.x, width: B_LYRIC.w } : {}) };
+    return { voices: { ...ANNOUNCER_VOICES, lead: { ...ANNOUNCER_VOICES.lead, scale: PHONE_SIGNOFF_SCALE * (VOICES.voices!.spoken?.scale ?? 1) } }, place, ...(s === 'a' ? A_LYRIC.p : {}) };
   },
 };
 export default section;
