@@ -33,3 +33,22 @@ Every row was reproduced on the live site or its code, fixed, and checked on a l
 | 13 | phone | Small tap targets (the ideas' song links, footers, the wordmark, "Watch it first") | 17-23 px tall | a larger hit area without moving the type | by code |
 | 14 | the Show, song page in full screen | The controls faded out from under a resting mouse, and the next click fell through to the film and paused it | the idle timer ignored hover | they stay while a mouse rests on them | by code; `autoplay-check` clicks a header link |
 | 15 | the Show | The scrubber had no name for a screen reader | a plain div | `role="slider"`, its time, in three languages | by code |
+| 16 | song page, ja and zh on a phone | アイスクリーム ran off the screen's right edge (18..405 on 390), and a long Chinese title as one word could too | `.sp-w { white-space: pre }` at the Latin title's size | the word may wrap in these scripts; a size that fits a seven-character word on a phone | `site-walk` |
+| 17 | libretto, ja and zh | A translated lyric broke inside a word (ストレー/トで) | normal CJK breaking, though the lines are written in spaced phrases | `.lb-tr` breaks at its spaces | by eye |
+| 18 | libretto on a phone | The amber numbers (14x15 px) and the times (32x11 px) were hard to hit | small type, no hit area | a larger hit area without moving the words | by code |
+
+## Walked and found fine
+
+- Every song page's film starts on the first press through hls.js in 0.4-1.1 s of the click (19 of 19 on live, desktop, English); a scrub lands; full screen on and off; the end card; no film-failed card; no console errors.
+- The language switch keeps the place (song page, the Show, the trailer). A phone turned round keeps the place and changes cut.
+- The Show: the lobby, the seat, the chrome hiding, subtitles and C, deep links, the programme, Pause for questions' card and a side question, Resume after a reload. A shared link asks for one tap, then hand-offs need none; leaving stops the sound.
+- Speed: no layout shift on any page walked (CLS 0.000); first paint about 0.5-1.2 s on a loaded machine; 290 KB of script on the homepage, already split by page. No cheap win left that a viewer would notice.
+- Links: 67 external (Sketchfab answers 202 to a script, ifanyonebuildsit.com 429; neither is a broken link) and 54 internal all answer. Unknown addresses land on the homepage or the songs index with a 404 status, by design (`scripts/share-pages.ts`).
+- Copy: a dictionary pass over the English found no typos, and no stale claims about live lyrics turned up in `src/site/copy`. No wording was changed.
+
+## Couldn't check, or left
+
+- Real phones, a real TV and Safari: everything here is Chrome for Testing with emulated sizes. `big-screen.css` relies on CSS zoom doubling vw and vh: Chrome and Playwright's WebKit both do (a small test page; the site itself wasn't walked in WebKit).
+- Headless Chrome ignores the autoplay policy, so `autoplay-check` enforces the rule itself. It tests the site's response, not the browser's.
+- A film starts at 480p on a fast link and steps up after some seconds: that's `site-player`'s ABR work, not changed here.
+- Backstage (`/explore/`) stays English and isn't under `big-screen.css`.

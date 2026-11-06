@@ -33,6 +33,14 @@
 :root:is(:lang(ja), :lang(zh)) { text-wrap: pretty; }
 /* a line's width in ch is about half as many characters in these scripts: those headings would wrap at every other word */
 :root:is(:lang(ja), :lang(zh)) :is(.hm-dawn h2, .ag-end-title) { max-width: 15em; }
+/* a translated lyric is written in phrases with spaces between them: it breaks there, not inside a word (ストレー/トで) */
+:root:is(:lang(ja), :lang(zh)) .lb-tr { word-break: keep-all; overflow-wrap: anywhere; }
+/* a song's title: these scripts set a title as one solid word, which must still be free to wrap; and on a phone, at the
+   Latin size, アイスクリーム ran off the screen's edge */
+:root:is(:lang(ja), :lang(zh)) .sp-w { white-space: normal; }
+@media (max-aspect-ratio: 4/5) and (max-width: 700px) {
+  :root:is(:lang(ja), :lang(zh)) .sp-title:not([data-long]) { font-size: clamp(36px, 12.4cqw, 64px); }
+}
 /* wide-tracked capitals read as gaps between characters: tighten the small labels set that way */
 :root:is(:lang(ja), :lang(zh)) :is(.k-kicker, .sc-k, .rp-slug, .rp-kicker, .tcard-k, .after-k, .ov-k, .chap-k, .mode-switch button, .k-mark-title) {
   letter-spacing: 0.06em;
