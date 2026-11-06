@@ -19,14 +19,16 @@ import { clamp01, smooth } from '../../../kit/anim.ts';
 const CARD_W = 0.6;
 const CARD_H = 0.21;
 /** a card's flight time, s */
-export const FLIGHT = 1.5;
+export const FLIGHT = 1.25;
 /** the fan's shape (see Deck.update): the default path. `lean` = how far a card tips toward or away from you (radians,
  *  ± half of it; default 0.5); `stagger` = how much nearer you each later card flies (units per card; default 0): in a
  *  narrow fan the cards pass close, and two cards leaning opposite ways cut through each other (9:16 48.1-48.6, sweep 7:
  *  the NOTES card sliced by the MESSAGES card); a smaller lean and a stagger keep each card on its own layer, the later
  *  one on top, as a sprung deck lands */
-export interface DeckShape { spread: number; rise: number; grow: number; lean?: number; stagger?: number; fan?: number }
+export interface DeckShape { spread: number; rise: number; grow: number; lean?: number; stagger?: number; fan?: number; upright?: boolean }
 export const DECK_SHAPE: DeckShape = { spread: 1, rise: 1, grow: 0.2 };
+
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
 export class Deck {
   readonly group = new THREE.Group();
@@ -101,10 +103,12 @@ export class Deck {
       const toCam = cam.clone().sub(p).normalize();
       p.addScaledVector(toCam, (shape.stagger ?? 0) * i * ee);
       cd.mesh.position.copy(p);
-      const r = new THREE.Vector3().crossVectors(f.up, toCam).normalize();
+      // `upright`: square to the frame (the camera keeps world up), not to the phone's lean: the words read level
+      const upRef = shape.upright ? WORLD_UP : f.up;
+      const r = new THREE.Vector3().crossVectors(upRef, toCam).normalize();
       const upv = new THREE.Vector3().crossVectors(toCam, r).normalize();
       const face = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, upv, toCam));
-      face.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (h(i, 3) - 0.5) * 0.5 + 0.12));
+      face.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), shape.upright ? (h(i, 3) - 0.5) * 0.22 : (h(i, 3) - 0.5) * 0.5 + 0.12));
       face.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (h(i, 2) - 0.5) * (shape.lean ?? 0.5)));
       cd.mesh.quaternion.copy(flat).slerp(face, smooth(Math.min(1, ee * 1.6)));
       cd.mesh.scale.setScalar(1 + shape.grow * ee);
