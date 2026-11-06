@@ -74,11 +74,16 @@ export const SPACE: LyricLook = {
   },
 };
 
+/**
+ * The choruses: the poster caps on the narrator's pasted slip (sweep 8: dark ink on the `paper` theme's soft scrim, a grey
+ * fog on the dark desk, the words dark on dark at its edges). `clearFirst` as in the verses: the slips swap in place.
+ */
 export const CHORUS: LyricLook = {
+  clearFirst: true,
   voices: {
-    lead: { font: 'display', theme: 'paper' },
-    choir: { font: 'display', theme: 'red' },
-    backing: { theme: 'paper' },
+    lead: { font: 'display', theme: 'print' },
+    choir: { font: 'display', theme: 'print' },
+    backing: { theme: 'print' },
   },
 };
 

@@ -13,7 +13,7 @@ import { Poster } from './final-poster.ts';
 import { FinalSet, FPLACE, AI_SEED } from './final-set.ts';
 import { endSlips } from './final-end.ts';
 import { CH1_LEFT_BASE } from './ch1.ts';
-import { ECHO_SAMPLES, ECHO_WINDOW } from './ch1-shots.ts';
+import { ECHO_SAMPLES, ECHO_WINDOW, ECHO_AT, ZINE_GRADE, zineView } from './ch1-shots.ts';
 
 /**
  * FINAL · 144.2–180 · THE SHOUT, THE CROSSING, THE END CARD (builder E).
@@ -60,8 +60,8 @@ const NOTE_ON = 2;
 const POSTER_PUSH = 0.04;
 /** F1 (B's under-glass view): distance, fov, drift; 16:9 / 9:16 */
 const F1_CAM = { l: { dist: 0.26, fov: 56, drift: 0.01, tilt: 0.03 }, p: { dist: 0.3, fov: 62, drift: 0.01, tilt: 0.03 } };
-/** F2 (B's hook view): over the photocopy, a → b creep */
-const F2_CAM = { l: { a: V(0.3, 0.36, 0.62), b: V(0.31, 0.3, 0.55), tgt: V(0.3, 0, 0.26), fov: 34 }, p: { a: V(0.3, 0.5, 0.62), b: V(0.31, 0.44, 0.56), tgt: V(0.3, 0, 0.28), fov: 46 } };
+/** F2: the hook's view of the photocopy (ch1-shots.ts zineView), a slow creep in by this share of its distance */
+const F2_CREEP = 0.03;
 /** F3: top-down over the rewind stack, THE GAP along the right edge. 16:9 sits a little higher and wider than it did
  *  (off y 0.62, tgt z 0), so the pages' feet clear the read-along band (they lay under NO SECOND SHOT) */
 const F3_CAM = { l: { off: V(0.1, 0.7, 0.13), tgt: V(0.1, 0, 0.03), fov: 34 }, p: { off: V(0.08, 0.95, 0.06), tgt: V(0.08, 0, 0), fov: 46 } };
@@ -111,13 +111,11 @@ const F3_CREEP = 0.05;
 const F5_CAM = { l: { a: V(0.15, 0.22, 1.08), b: V(0.15, 0.19, 1.0), tgt: V(0.14, 0.02, 0.69), fov: 32 }, p: { a: V(0.14, 0.32, 1.2), b: V(0.14, 0.29, 1.12), tgt: V(0.13, 0.02, 0.7), fov: 46 } };
 /** F5: sub-frames (motion blur) while the copier's sheets fly past the left of the frame */
 const F5_SAMPLES = 24;
-/** F6: high over the photocopy on the AFTER side, the stamp coming down */
-const F6_CAM = { l: { pos: V(0.36, 0.42, 0.68), tgt: V(0.3, 0, 0.3), fov: 34 }, p: { pos: V(0.33, 0.62, 0.6), tgt: V(0.3, 0, 0.31), fov: 46 } };
 /** F7: low in front of both counters, THE GAP between them, a slow push (it ends with both counters whole in frame) */
 const F7_CAM = { l: { a: V(0.0, 0.12, 1.12), b: V(0.0, 0.105, 0.98), tgt: V(0.0, 0.035, 0.6), fov: 30 }, p: { a: V(0.0, 0.19, 1.52), b: V(0.0, 0.17, 1.36), tgt: V(0.0, 0.04, 0.6), fov: 50 } };
-/** F6: where the last big NOBODY lands on the photocopied poster (sheet u, v: −0.5..0.5, v down): over the megaphone,
- *  below NOBODY / ALLOWED / TRY, so the poster's words and the ransom FIRST TRY! still read */
-const STAMP_AFTER = { u: 0.02, v: 0.29 };
+/** F6: where the last big NOBODY lands on the photocopied poster (sheet u, v: −0.5..0.5, v down): in the foot the A4
+ *  layout keeps clear, below TO TRY, so every word on the poster and the ransom FIRST TRY! still read */
+const STAMP_AFTER = { u: 0, v: 0.335 };
 /** F7: the left counter spins out from (scat start + SPIN_IN) and stops dead SPIN_STOP before the last tag */
 const SPIN_IN = 0.15;
 const SPIN_STOP = 0.55;
@@ -266,9 +264,10 @@ const section: CinemaSection = {
     S.hookFt.group.visible = false;
     S.zine.update({ t });
     const echoIn = c.echoCopy;
-    const zp = S.zineWorld(0.32, 0.25, 0.0025);
-    S.echoSheet.group.position.set(zp.x + (1 - echoIn) * 0.35, zp.y, zp.z + 0.02);
-    S.echoSheet.group.rotation.y = 0.14 - 0.1 * echoIn;
+    const ea = ECHO_AT[P];
+    const zp = S.zineWorld(ea.u, ea.v, 0.0025);
+    S.echoSheet.group.position.set(zp.x + (1 - echoIn) * 0.35, zp.y, zp.z);
+    S.echoSheet.group.rotation.y = ea.rot + 0.1 * (1 - echoIn);
     S.echoSheet.update({ t, show: echoIn > 0.001 && shot === 'F2' ? 1 : 0 });
     S.deck.update({ t, play: 1, rewind: 0, sticker: -1 });
     S.pile.update({ count: 300 + Math.max(0, (t - T.l1) * 6), from: S.copierL.slotWorld() });
@@ -277,7 +276,7 @@ const section: CinemaSection = {
     S.stamper.update({ t, at: Infinity });
     F.poseRewind(t, s.rewindAt, T.rewind, shot === 'F3');
     // the hook on the AFTER side (the held "First … try!") and the big stamp across the photocopy
-    const hookOn = t >= T.ft - 0.3 && (shot === 'F5' || shot === 'F6');
+    const hookOn = t >= T.ft - 0.3 && shot === 'F5';
     F.hookAfter.update({ t, at: c.hookFt });
     F.hookAfterP.update({ t, at: c.hookFt });
     F.hookAfter.group.visible = hookOn && P === 'l';
@@ -286,6 +285,8 @@ const section: CinemaSection = {
     F.stampAfter.update({ t, at: nob });
     F.stamperAfter.update({ t, at: nob, hold: 0.14, rise: 0.4 });
     F.stampAfter.mesh.position.copy(S.zineWorld(STAMP_AFTER.u, STAMP_AFTER.v, 0.0024));
+    // F6: the sheet's own hook, as F2 left it (the AFTER side's big letters are F5's)
+    S.hook.group.visible = shot !== 'F5' && shot !== 'F7';
     F.stamperAfter.group.position.copy(F.stampAfter.mesh.position);
     F.stampPage.mesh.visible = false;
     F.stamperPage.group.visible = false;
@@ -335,6 +336,14 @@ const section: CinemaSection = {
       G.gain = [0.98, 1.0, 1.04];
       G.grain = 0.13;
     }
+    if (shot === 'F2' || shot === 'F6') {
+      G.lift = [-0.006, -0.006, -0.005];
+      G.contrast = ZINE_GRADE.contrast;
+      G.saturation = ZINE_GRADE.saturation;
+      G.grain = ZINE_GRADE.grain;
+      G.bloom = ZINE_GRADE.bloom;
+    }
+    S.lampAt(false);
 
     // ---------------------------------------------------------------- cameras
     // (the polish pass, 2026-10-23: no handheld jitter, kicks or rolls; each shot holds or makes one slow move)
@@ -351,10 +360,9 @@ const section: CinemaSection = {
       S.lamp.intensity = 0;
       S.copierFill.intensity = 0;
     } else if (shot === 'F2') {
-      const C = F2_CAM[P];
-      const u = smooth(seg(t, T.first1 - 0.1, T.l2));
-      const pos = C.a.clone().lerp(C.b, u);
-      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025 });
+      const C = zineView(S, P === 'p', cin.W / cin.H, 1 - F2_CREEP * smooth(seg(t, T.first1 - 0.1, T.l2)));
+      cin.shot(C.pos, C.tgt, { fov: C.fov, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
+      S.lampAt(true);
     } else if (shot === 'F3') {
       const C = F3_CAM[P];
       // held over the stack while the pages slap down (a slow creep in)
@@ -386,13 +394,12 @@ const section: CinemaSection = {
       S.lamp.intensity = 2.6;
       G.gain = [0.95, 0.98, 1.06];
     } else if (shot === 'F6') {
-      const C = F6_CAM[P];
+      const C = zineView(S, P === 'p', cin.W / cin.H);
       const kick = hit(t, nob, 0.12);
-      const pos = C.pos.clone();
-      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025 });
+      cin.shot(C.pos, C.tgt, { fov: C.fov, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
       G.flash = 0.25 * kick;
       G.flashColor = [1, 0.2, 0.15];
-      S.lamp.intensity = 3.2;
+      S.lampAt(true);
     } else if (shot === 'F7') {
       const C = F7_CAM[P];
       const u = smooth(seg(t, T.tags[0].t1, T.tags[1]?.t0 ?? T.end));

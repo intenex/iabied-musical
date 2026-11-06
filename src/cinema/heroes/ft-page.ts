@@ -509,7 +509,9 @@ function drawWood(bump: boolean) {
         const v = 140 + 40 * ring + 30 * fine - 90 * pore;
         img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
       } else {
-        const k = 0.55 + 0.3 * ring + 0.15 * fine - 0.25 * pore;
+        // (sweep 8: at 0.55 + 0.3 ring the grain's dark bands, defocused at the lamp pool's edge and crushed by the grade,
+        // read as red and black sawteeth round the page)
+        const k = 0.6 + 0.2 * ring + 0.15 * fine - 0.25 * pore;
         img.data[i] = 62 * k + 8;
         img.data[i + 1] = 38 * k + 5;
         img.data[i + 2] = 24 * k + 4;
