@@ -259,7 +259,7 @@ vec3 roomEnv(vec3 R){
   float dotv = smoothstep(0.42, 0.1, length(f)) * step(0.55, h);
   vec3 bok = mix(uWin, uWin2, step(0.78, fract(h*13.7))) * dotv * (0.4 + 0.6*fract(h*7.1));
   // (strong enough to read on the black of the glass, as a real phone shows the window behind you: F is only 4 % face on)
-  c += win * (vec3(0.05, 0.05, 0.075) + bok * 0.8);
+  c += win * (vec3(0.03, 0.03, 0.046) + bok * 0.55);
   return c * uRoom;
 }
 

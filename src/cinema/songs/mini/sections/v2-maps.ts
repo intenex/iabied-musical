@@ -255,6 +255,18 @@ export function drawMaps(c: C2, t: number, T: V2Times) {
       c.save();
       c.globalAlpha = a * 0.75;
       const fr = fitText(c, V2.maps.state, { x: 30, y: ph * 0.36, w: 330, h: 60 }, { id: 'mini/v2/maps/state', family: SANS, weight: 650, maxSize: 30, minSize: 12, tracking: 0.42, align: 'center' });
+      // a soft plate of the land's colour under the words: the section grid mustn't run through a state's name
+      {
+        const ys = fr.lines.map((l) => l.y);
+        const hw = Math.max(...fr.lines.map((l) => l.w)) / 2 + 16;
+        const y0 = Math.min(...ys) - 30;
+        const y1 = Math.max(...ys) + 12;
+        c.save();
+        c.filter = 'blur(6px)';
+        c.fillStyle = LAND;
+        c.fillRect(PT_W / 2 - hw, y0, hw * 2, y1 - y0);
+        c.restore();
+      }
       c.fillStyle = '#9AA197';
       drawFitted(c, fr);
       setTrack(c, 0);
