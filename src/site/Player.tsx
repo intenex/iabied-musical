@@ -28,27 +28,54 @@ export interface PlayerState {
 }
 
 /**
- * Seek a film's <video>. Safari's own HLS player takes a seek made before the first frame has loaded
- * (readyState 1) and never finishes it: the film plays on while currentTime stays at the target, so the
- * scrub bar, the clock and the subtitles freeze (iPhone, after Resume or the switch to the portrait cut).
- * So a seek waits for the first frame (the latest one wins), and a seek to where the film already is does nothing.
+ * Seek a film's <video>. Safari's own HLS player takes a seek made before a source's first frame has loaded
+ * (readyState 1) and never finishes it: the film plays on while currentTime stays at the target, so the scrub bar, the
+ * clock and the subtitles freeze (iPhone, after Resume or the switch to the portrait cut). So until a source's first
+ * frame is in, a seek waits for it (the latest one wins); after that, every seek goes straight to the element, even one
+ * made while readyState is low because the last seek is still fetching its place.
+ *
+ * That "first frame" has to be remembered per element and source (`framed`): `loadeddata` fires once per source, so a
+ * seek that waited for it because a seek to an unbuffered place had dropped readyState waited for ever. The second
+ * move of a scrubber drag was then lost, and filmTime() reported its target for the rest of the film while the film
+ * played on from the first (the words on screen stuck on one line; docs/progress/site-player.md).
  */
 const pendingSeek = new WeakMap<HTMLVideoElement, number>();
+/** elements whose present source has shown its first frame */
+const framed = new WeakSet<HTMLVideoElement>();
+const watched = new WeakSet<HTMLVideoElement>();
+const landPending = (v: HTMLVideoElement) => {
+  const p = pendingSeek.get(v);
+  if (p == null) return;
+  pendingSeek.delete(v);
+  if (Math.abs(v.currentTime - p) > 0.05) v.currentTime = p;
+};
+const hasFrame = (v: HTMLVideoElement) => {
+  if (v.readyState >= 2) framed.add(v);
+  return framed.has(v);
+};
+/** start following an element's first frame (before its source is set, so no `loadeddata` goes unseen) */
+function watchFilm(v: HTMLVideoElement) {
+  if (watched.has(v)) return;
+  watched.add(v);
+  // any sign of a frame lands a waiting seek (`loadeddata` is the one that counts; the others are the safety net)
+  const seen = () => {
+    if (hasFrame(v)) landPending(v);
+  };
+  for (const ev of ['loadeddata', 'canplay', 'playing', 'seeked', 'timeupdate']) v.addEventListener(ev, seen);
+  // a new source (or none): its first frame is still to come, and a seek meant for the last one is void
+  v.addEventListener('emptied', () => {
+    framed.delete(v);
+    pendingSeek.delete(v);
+  });
+}
 export function seekFilm(v: HTMLVideoElement, t: number) {
+  watchFilm(v);
   const d = v.duration;
   const to = Math.max(0, Number.isFinite(d) && d > 0 ? Math.min(d - 0.05, t) : t);
-  if (v.readyState >= 2) {
+  if (hasFrame(v)) {
     pendingSeek.delete(v);
     if (Math.abs(v.currentTime - to) > 0.05) v.currentTime = to;
     return;
-  }
-  if (!pendingSeek.has(v)) {
-    const land = () => {
-      const p = pendingSeek.get(v);
-      pendingSeek.delete(v);
-      if (p != null && Math.abs(v.currentTime - p) > 0.05) v.currentTime = p;
-    };
-    v.addEventListener('loadeddata', land, { once: true });
   }
   pendingSeek.set(v, to);
 }
@@ -58,8 +85,11 @@ const complete = new WeakSet<HTMLVideoElement>();
 /** has an hls.js stream buffered its last fragment? (then the <video>'s duration is where it really ends) */
 export const streamComplete = (v: HTMLVideoElement) => complete.has(v);
 
-/** where a film is, counting a seek still waiting for its first frame */
-export const filmTime = (v: HTMLVideoElement) => pendingSeek.get(v) ?? v.currentTime;
+/** where a film is, counting a seek still waiting for its first frame (it lands here if nothing else landed it) */
+export const filmTime = (v: HTMLVideoElement) => {
+  if (pendingSeek.has(v) && hasFrame(v)) landPending(v);
+  return pendingSeek.get(v) ?? v.currentTime;
+};
 
 /**
  * The last stream's measured bandwidth (bits/s), so the next film starts at the quality the link already carries
@@ -314,6 +344,7 @@ export const FilmPlayer = forwardRef<
       const v = vid.current;
       // no source until the frame's shape is known (the layout effect above measures it before the first paint)
       if (!v || !src) return;
+      watchFilm(v);
       let raf = 0;
       const tick = () => {
         raf = requestAnimationFrame(tick);
