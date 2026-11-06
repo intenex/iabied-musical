@@ -185,11 +185,12 @@ const section: CinemaSection = {
     // (sweep 8) M1: 16:9 at the right, not over the slip printed "his Dreame"
     if (t < st.m2) return P ? { ...BOOK, place: 0.075 } : { ...BOOK, place: 'high', x: 0.77, width: 0.42 };
     // (sweep 8) 9:16's M2: in the dark over the book (low it lay over the dial's GREY at the frame's foot)
-    if (P && t < st.m3 - 0.35) return { ...BOOK, place: 0.14 };
+    // (the scroll moves at the cut: 0.35 s before it, it jumped down over the dial and the PROTONS slip still in frame, 102.85-103.2)
+    if (P && t < st.m3) return { ...BOOK, place: 0.14 };
     // (sweep 8) 16:9: M2's scroll low on the left page in two rows (in one its tail was cut by the frame and it lay over the
     // walker's head on the road; on the right it covers THE KINGS CITIE's label); M4's over the map's roads at the top,
     // clear of the dial's title and the PROTONS slip's caption
-    if (!P && t < st.m3 - 0.35) return { ...BOOK, place: 0.925, x: 0.2, width: 0.27 };
+    if (!P && t < st.m3) return { ...BOOK, place: 0.925, x: 0.2, width: 0.27 };
     if (!P && t >= st.T.illEnd) return { ...BOOK, place: 0.09, x: 0.27, width: 0.46 };
     return { ...BOOK, place: P ? 0.86 : 'low' };
   },

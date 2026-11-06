@@ -548,7 +548,8 @@ const section: CinemaSection = {
         // still leaving as the shot cuts in (77.62-77.79), re-wrapped to two rows and rose off the frame's top, cut in half
         return { ...BOOK, place: P ? 0.13 : 0.15, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
       case 'scales':
-        return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : 0.6 };
+        // (sweep 8) 16:9 the row's width: at 0.6 the older line, leaving as "And think" comes in (80.5-80.7), re-wrapped to two rows and rose off the frame's top
+        return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
       case 'name':
         // 9:16: high and centred, where the card two-shot after it keeps it (the close on the brother has no room
         // beside him); 16:9: in the band above, beside the brother
