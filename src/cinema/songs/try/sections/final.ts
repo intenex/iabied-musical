@@ -121,6 +121,11 @@ const SPIN_IN = 0.15;
 const SPIN_STOP = 0.55;
 /** F8/END: the pad, top-down (page cm): the region framed, from → to */
 const END_CAM = { l: { a: { cx: 0, cy: -0.6, w: 58, h: 33 }, b: { cx: 0, cy: -1.0, w: 55, h: 31.5 } }, p: { a: { cx: 0, cy: 0, w: 30, h: 44 }, b: { cx: 0, cy: 0, w: 28, h: 41 } } };
+/** F8/END: the page is the brightest thing in the frame: little bloom, so its type keeps its black */
+const END_BLOOM = 0.05;
+/** F7: the counters under the lamp (at 4 the white plates and their bloom washed out TRIES) */
+const F7_LAMP = 2.6;
+const F7_BLOOM = 0.14;
 /** F8/END: the camera's angle off straight down (toward the reader), so the counters' faces read */
 const END_TILT = 0.42;
 /** END: the slips land this long after the last tag ends */
@@ -405,7 +410,8 @@ const section: CinemaSection = {
       const u = smooth(seg(t, T.tags[0].t1, T.tags[1]?.t0 ?? T.end));
       const pos = C.a.clone().lerp(C.b, u);
       cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0035 });
-      S.lamp.intensity = 4;
+      S.lamp.intensity = F7_LAMP;
+      G.bloom = F7_BLOOM;
     } else {
       // F8 / END: down on the pad
       const page = S.page;
@@ -428,6 +434,8 @@ const section: CinemaSection = {
       G.saturation = 0.98;
       G.lift = [-0.006, -0.006, -0.004];
       G.vignette = 0.58;
+      // (a hard bloom off the lit page lay over the end card as a haze: black type read brown, red read pink)
+      G.bloom = END_BLOOM;
       G.flash = 0.18 * imp;
       G.flashColor = [1, 0.25, 0.2];
     }

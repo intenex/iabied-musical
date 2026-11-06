@@ -6,7 +6,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { VERSE, VERSE_DARK } from '../look.ts';
 import { SHARED, V3 } from '../copy.ts';
 import { FT } from '../palette.ts';
-import { FtPage, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, h2, type Stamp } from '../../../heroes/ft-page.ts';
+import { FtPage, letterStrokes, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, h2, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { slipDraw, glowSprite, glowMaterial, hazeTexture } from './a-art.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -171,6 +171,22 @@ const S6C_HP = 21;
 /** the share of a slip's width kept clear of type at each end, so the corner tape never covers a letter */
 const SLIP_INSET = 0.1;
 /** stamps */
+/** the spill row's label, right of the NEXT box (cm from its right end, from its row; `rows` breaks it by measure) */
+const SPILL_LABEL = {
+  dx: 0.35,
+  dy: 0.14,
+  pitch: 0.4,
+  size: 0.27,
+  rows(text: string, room: number) {
+    const out: string[] = [];
+    for (const w of text.split(' ')) {
+      const next = out.length ? `${out[out.length - 1]} ${w}` : w;
+      if (out.length && letterStrokes(next, this.size).width <= room) out[out.length - 1] = next;
+      else out.push(w);
+    }
+    return out;
+  },
+};
 const HIJACK_STAMP = { x: -4.0, y: -6.4, w: 4.2, h: 1.25, rot: -0.07 };
 const CRASH_STAMPS = [
   { x: -11.2, y: -8.9, rot: -0.12 },
@@ -418,7 +434,9 @@ const section: CinemaSection = {
     page.ink(squareRow(16, TRAY.x - tray.gridW / 2, rowAy, P * 0.86, P), { t0: pre, t1: pre + 1, color: 'pencil', weight: 0.03 });
     page.ink(squareRow(HIJ, TRAY.x - tray.gridW / 2, rowBy, P * 0.86, P), { t0: pre, t1: pre + 1, weight: 0.035 });
     page.ink(rectStroke(TRAY.x - tray.gridW / 2 - 0.06, rowBy - P * 0.55, TRAY.x - tray.gridW / 2 + HIJ * P + 0.06, rowBy + P * 0.55), { t0: pre, t1: pre + 1, weight: 0.07 });
-    page.ink(V3.spillRow, { x: TRAY.x - tray.gridW / 2 + 0.05, y: rowAy - P * 0.5 - 0.36, size: 0.24, t0: pre, t1: pre + 1, color: 'pencil', weight: 0.03 });
+    // the spill row's label: right of the NEXT box, where the row of sorts in front of it can't stand over its words (it
+    // ran under the row, and only "…VER TOUCH" showed past NEXT's sorts; sweep 8), in rows that fit the room up to the tray's edge
+    SPILL_LABEL.rows(V3.spillRow, tray.gridW - HIJ * P - SPILL_LABEL.dx).forEach((row, i) => page.ink(row, { x: TRAY.x - tray.gridW / 2 + HIJ * P + SPILL_LABEL.dx, y: rowBy + SPILL_LABEL.dy - i * SPILL_LABEL.pitch, size: SPILL_LABEL.size, t0: pre, t1: pre + 1, color: 'pencil', weight: 0.03 }));
     page.ink(V3.next, { x: TRAY.x - tray.gridW / 2 + 0.05, y: rowBy - P * 0.55 - 0.42, size: 0.27, t0: pre, t1: pre + 1, weight: 0.04 });
     page.skip(4); // cut marks' slots (the spill's brace and count, the tray's dimension): the marks after them keep their layering and jitter
 

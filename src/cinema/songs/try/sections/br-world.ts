@@ -951,7 +951,8 @@ export class BrWorld {
     S.add(Rc);
     // the banderoles: ANNO MC over the alchemist; PRIMO CONATU over the reactor
     this.bandAnno = banderoleMesh(BR.alch.anno, 'try/br/anno', 0.9, 61);
-    this.bandAnno.position.set(0.7, 1.45, 0.25);
+    // (x: clear of the sign's AFTER, which its left end printed over)
+    this.bandAnno.position.set(1.05, 1.45, 0.25);
     this.bandAnno.rotation.set(0, -0.15, 0.06);
     this.bandPrimo = banderoleMesh(BR.alch.primo, 'try/br/primo', 1.25, 63);
     this.bandPrimo.position.set(2.15, 1.35, -0.35);

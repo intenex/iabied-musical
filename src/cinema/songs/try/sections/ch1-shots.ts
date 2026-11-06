@@ -63,7 +63,9 @@ const S3_CUT_LEAD = 0.05;
  *  landing point (`stickerRest`), so the lens holds still as it slaps on "second" (round 3, cam-b: it aimed at the
  *  flying sticker itself, so the whole 9:16 frame whipped ~270 px in 4 frames on "second", 143 px a frame at its peak,
  *  ch1 39.2 and ch2 85.6) */
-const S3_STICKER_AIM = 0.55;
+const S3_STICKER_AIM = { l: 0.16, p: 0.55 };
+/** S3: the lamp on the close of the taped key (the white keys blew out at the desk's 6, washing the tape's words) */
+const S3_CLOSE_LAMP = 3.2;
 /** a chorus line still on screen after the next section has cut in (video.ts sectionAt pulls the next section in this
  *  long before its first word) prints light: the next shot may be dark (ch1 → space), and the paper scrim glowed */
 const HANDOFF_LEAD = 0.12;
@@ -77,7 +79,7 @@ const S4_CREEP = 0.06;
 /** S5: the cut to the counters after the last stamp: when (s after it: the stamp has lifted and its NOBODY has read), where the camera aims (world: between the zine
  *  and the counters) and from where (low in front, the counters' windows toward us, the zine behind), its slow creep
  *  (share of the distance, over creepDur s) */
-const S5_REVEAL = { at: 1.05, creep: 0.05, creepDur: 2.5, fov: { l: 32, p: 46 }, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
+const S5_REVEAL = { at: 1.05, least: 0.7, creep: 0.05, creepDur: 2.5, fov: { l: 32, p: 46 }, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
 /** S2: where the echo copy comes to rest (sheet u, v from the first sheet's middle, its turn): beside the sheet on the
  *  desk in 16:9; 9:16's frame holds no more than the one sheet's width, so there it lies below the page, over the blank
  *  band, running off the frame (sweep 8: it landed over the page's right half, ONE SHOT. NO REDOS. cut by the frame) */
@@ -256,11 +258,12 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       // (the close aims at the key row's rest point, not the REW key itself: the key shivers as it strains; 9:16's
       // wide is narrow, so it aims between the cassette window and the sticker, and the sticker's joke reads whole)
       const win = S.deck.anchor('window');
-      const tgt = close ? S.deck.anchor('keys') : P === 'p' ? win.clone().lerp(S.deck.anchor('stickerRest'), S3_STICKER_AIM) : win;
+      const tgt = close ? S.deck.anchor('keys') : win.clone().lerp(S.deck.anchor('stickerRest'), S3_STICKER_AIM[P]);
       const pos = PLACE.deck.clone().add(close ? C.close : C.wide);
       if (!close) pos.x += tgt.x - win.x;
       if (close) pos.lerp(tgt, S3_CREEP * seg(t, T.doovers - S3_CUT_LEAD, T.l3));
       cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.0015 });
+      if (close) S.lamp.intensity = S3_CLOSE_LAMP;
     } else if (shot === 'S4') {
       const C = S4_CAM[P];
       const ft = sub.frameT;
@@ -287,7 +290,9 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       const lastT = c.stamps[c.stamps.length - 1] ?? T.end;
       const cut = lastT + S5_REVEAL.at;
       const R5 = S5_REVEAL[P];
-      if (sub.frameT >= cut) {
+      // (only with room to read it: ch1's last stamp lands 1.3 s before the cut to space, and the counters flashed by for
+      // two frames; there the sheet holds, its stamps in view to the end of the shot)
+      if (sub.frameT >= cut && cut < T.end - S5_REVEAL.least) {
         const center = R5.aim.clone();
         // (a steady creep that outlasts the shot: T.end can fall just after the cut, and a creep that ends there stops dead)
         const pos = R5.pos.clone().lerp(center, S5_REVEAL.creep * seg(t, cut, cut + S5_REVEAL.creepDur));

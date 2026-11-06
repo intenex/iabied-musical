@@ -124,12 +124,13 @@ const BLANK_X = { l: 8.4, p: 7.2 };
 const PUSH_L = { cx: 7.25, cy: 7.9, w: 13.5, h: 11.4, tilt: 0.95, z: 1.2, low: 0.3 };
 const PUSH_FROM_L = { cx: 7.25, cy: 6.6, w: 17, h: 15, tilt: 0.8, z: 1.0, low: 0.3 };
 const PUSH_APERTURE = 0.06;
-/** checklists: centres and tilts; they land on P3's words in order */
+/** checklists: centres and tilts; they land on P3's words in order. They stack nearly square, the offsets under each
+ *  card's margins (sweep 8: at up to 0.9 cm the cards below showed fragments of words past the top card: "S", "2", "X") */
 const CHECKS = [
-  { x: -7.6, y: -6.7, rot: 0.06 },
-  { x: -7.0, y: -7.3, rot: -0.05 },
-  { x: -7.9, y: -7.7, rot: 0.03 },
-  { x: -7.2, y: -8.1, rot: -0.02 },
+  { x: -7.35, y: -7.65, rot: 0.02 },
+  { x: -7.05, y: -7.8, rot: -0.015 },
+  { x: -7.3, y: -7.95, rot: 0.01 },
+  { x: -7.2, y: -8.1, rot: -0.01 },
 ];
 const CHECK_W = 8.2;
 /** the card's height, and the share of it kept clear at its foot for PASSED (sweep 8: the stamp printed over the items'

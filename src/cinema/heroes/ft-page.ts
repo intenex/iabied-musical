@@ -512,9 +512,10 @@ function drawWood(bump: boolean) {
         // (sweep 8: at 0.55 + 0.3 ring the grain's dark bands, defocused at the lamp pool's edge and crushed by the grade,
         // read as red and black sawteeth round the page)
         const k = 0.6 + 0.2 * ring + 0.15 * fine - 0.25 * pore;
-        img.data[i] = 62 * k + 8;
-        img.data[i + 1] = 38 * k + 5;
-        img.data[i + 2] = 24 * k + 4;
+        // (and less red: in the falloff only the red channel survived the grade's lift; the warm lamp brings the walnut back)
+        img.data[i] = 56 * k + 8;
+        img.data[i + 1] = 40 * k + 6;
+        img.data[i + 2] = 29 * k + 5;
       }
       img.data[i + 3] = 255;
     }

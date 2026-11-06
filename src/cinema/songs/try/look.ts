@@ -67,6 +67,8 @@ export const GANG_SLIP: NonNullable<LyricLook['voices']>['choir'] = { font: 'dis
 export const gangOnSlip = (look: LyricLook): LyricLook => ({ ...look, voices: { ...look.voices, choir: GANG_SLIP } });
 
 export const SPACE: LyricLook = {
+  // (sweep 8: a line sung straight after the last stacked on it, word over word, in the bridge: 135.7)
+  clearFirst: true,
   voices: {
     lead: { font: 'sans', theme: 'night' },
     choir: { font: 'display', theme: 'red' },

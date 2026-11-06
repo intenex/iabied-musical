@@ -15,8 +15,9 @@ import { SHARED } from '../copy.ts';
 
 /** where the slips sit (page cm: x right, y up the page; THE GAP is x = 0) and when the second follows */
 export const END = {
-  verdict: { x: 0.2, y: -1.2, w: 26, h: 8.6, rot: -0.012 },
-  next: { x: -0.4, y: -11.2, w: 21, h: 6.4, rot: 0.018 },
+  // (the verdict's tape stays under the last stamp's foot, at y 3.5: it lay over its box)
+  verdict: { x: 0, y: -2.0, w: 26, h: 8.6, rot: -0.006 },
+  next: { x: 0, y: -11.6, w: 21, h: 6.4, rot: 0.008 },
   /** the second slip lands this long after the first */
   gap: 0.55,
 };

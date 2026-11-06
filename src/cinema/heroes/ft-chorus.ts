@@ -1583,15 +1583,16 @@ function cassetteLabel() {
   return c;
 }
 
+const TAPE_INK = '#F4F2EC';
 function tapeCanvas(text: string) {
   const W = 880, H = 400;
   const c = mkCanvas(W, H);
   const g = c.getContext('2d')!;
   gafferStrip(g, W / 2, H / 2, W * 0.97, H * 0.92, 0, 21);
-  // red marker on cloth tape: a little bleed
+  // white paint marker on black cloth tape (sweep 8: red marker on it read pink on grey under the lamp)
   g.save();
-  g.fillStyle = FT.gap;
-  g.globalAlpha = 0.92;
+  g.fillStyle = TAPE_INK;
+  g.globalAlpha = 0.96;
   g.translate(W / 2, H / 2 + 6);
   g.rotate(-0.04);
   const r = fitText(g, text, { x: -W * 0.24, y: -H * 0.36, w: W * 0.48, h: H * 0.72 }, { id: 'try/chorus/tape', family: 'Big Shoulders Display', weight: 800, maxSize: 130, minSize: 30, upper: true, align: 'center', valign: 'middle', padding: 2 });
@@ -1749,7 +1750,7 @@ export class CassetteDeck {
       tp.setXYZ(i, px, py, z);
     }
     tg.computeVertexNormals();
-    k.tape = new THREE.Mesh(tg, stdMat(cin, { map: tex(tapeCanvas(CHORUS_KIT.cassette.tape)), roughness: 0.42, metalness: 0.12, alphaTest: 0.4, side: THREE.DoubleSide, env: 0.4 }));
+    k.tape = new THREE.Mesh(tg, stdMat(cin, { map: tex(tapeCanvas(CHORUS_KIT.cassette.tape)), roughness: 0.72, metalness: 0, alphaTest: 0.4, side: THREE.DoubleSide, env: 0.06 }));
     k.tape.position.copy(rew.position);
     k.tape.rotation.y = 0.05;
     k.group.add(k.tape);

@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES } from '../look.ts';
+import { VERSE, gangOnSlip } from '../look.ts';
 import { SHARED, INTRO } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, HEADER, PAPER_FROM_SIDE, type Ink } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
@@ -226,7 +226,8 @@ const section: CinemaSection = {
     apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);
   },
-  lyrics: (ctx) => ({ ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
+  // (the count-in printed on the slip: red type on a dark scrim smudged the page, sweep 8)
+  lyrics: (ctx) => ({ ...gangOnSlip(VERSE), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
   // the header macro: a fast nib in a still frame needs a short shutter and more samples (no ghost copies)
   samples: (ctx, t) => (macroAt(ctx, t) ? MACRO_SAMPLES : 8),
   shutter: (ctx, t) => (macroAt(ctx, t) ? MACRO_SHUTTER : 0.5),
