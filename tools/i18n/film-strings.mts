@@ -2,7 +2,7 @@
  * EVERY WORD ON SCREEN IN A FILM, for its translators: public/i18n/films/en/<song-id>.json.
  *
  *   npx tsx tools/i18n/film-strings.mts --static [<video id> ...]                     copy.ts only: instant, no browser
- *   npx tsx tools/i18n/film-strings.mts --scan --base http://127.0.0.1:5442 [<video id> ...] [--step 1] [--aspects landscape,portrait]
+ *   nice -n 10 npx tsx tools/i18n/film-strings.mts --scan --base http://127.0.0.1:5442 [<video id> ...] [--step 1] [--aspects landscape,portrait] [--rescan]
  *
  * --static walks each film's copy.ts exports (functions are called with sample numbers; what they return is listed with
  * its digits as {n}). --scan also plays the film at a small size with `?lang=xx-probe`, which records every string the
@@ -226,6 +226,8 @@ async function scan(f: (typeof films)[number]) {
   mkdirSync(join(root, 'out/i18n/scan'), { recursive: true });
   try {
     for (const aspect of aspects) {
+      // a film already scanned stays as it is unless --rescan: a scan is expensive and only needed when a film changes much
+      if (!flag('--rescan') && existsSync(join(root, 'out/i18n/scan', `${f.video}-${aspect}.json`))) continue;
       const [w, h] = aspect === 'landscape' ? [640, 360] : [360, 640];
       const t0 = Date.now();
       const { page, duration } = await openRenderPage(browser, base, f.video, w, h, '&lang=xx-probe&samples=1&grain=0');

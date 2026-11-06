@@ -372,6 +372,8 @@ export function installTextAudit() {
     let w = Math.max(m.width, (m.actualBoundingBoxLeft ?? 0) + (m.actualBoundingBoxRight ?? m.width));
     if (maxWidth != null && w > maxWidth) w = maxWidth;
     const align = c.textAlign;
+    // a full-width glyph's ink starts well right of its origin (（), and the box below starts at the ink: measure the ink alone
+    if (solidScript() && m.actualBoundingBoxLeft < 0 && maxWidth == null && align !== 'center' && align !== 'right' && align !== 'end') w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
     const left = align === 'center' ? x - w / 2 : align === 'right' || align === 'end' ? x - w : x - (m.actualBoundingBoxLeft ?? 0);
     const asc = m.actualBoundingBoxAscent ?? m.fontBoundingBoxAscent ?? 0;
     const desc = m.actualBoundingBoxDescent ?? m.fontBoundingBoxDescent ?? 0;
