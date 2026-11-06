@@ -122,7 +122,7 @@ Named as the book's chapter, No. 03 is 第2章「作ったんじゃない、育�
 | 02 | the ape-god; tiger-god | 猿の神; 虎の神 | 猿神; 虎神 |
 | 03 | the creature in the film (unnamed; never "shoggoth") | 得体の知れないもの | 说不清是什么的东西 |
 | 06 | a people of birds; prime number | 鳥の民; 素数 | 鸟族; 质数 |
-| 06 | Smart is how you steer, not where you steer to | 賢さは舵の取り方 | 聪明只管怎么掌舵，不管驶向何方 |
+| 06 | Smart is how you steer, not where you steer to | 賢さは舵取り | 聪明只管怎么掌舵，不管驶向何方 |
 | 05 | zero twists, one twist | ひねりゼロ, ひねり一つ | 零个转折, 一个转折 |
 | 08 | Aztec warrior; obsidian | アステカの戦士; 黒曜石 | 阿兹特克战士; 黑曜石 |
 | 08 | the Lookout; the Skeptic | 見張り; 懐疑派 | 瞭望者; 怀疑者 |
