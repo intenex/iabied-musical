@@ -93,6 +93,9 @@ const E_CUT_LEAD = 0.1;
 const E_PUSH = 0.05;
 /** E5: the frost insert cuts in this long before "runs" */
 const INSERT_LEAD = 0.08;
+/** E: SQUEEZE → HOT in 16:9, on the wall over the trough, whole in the frame (bench-local; sweep 8: at its 9:16 place, up
+ *  over the pump, the top of the frame cut the words in half) */
+const SQUEEZE_TAG_L = new THREE.Vector3(0.1, 0.46, -0.05);
 /** E5: the RELEASE → COLD tag's place and size in the insert (bench-local) */
 const INSERT_TAG = { l: { at: new THREE.Vector3(0.5, 0.2, -0.15), scale: 0.4, yaw: 0.25 }, p: { at: new THREE.Vector3(0.36, 0.31, -0.12), scale: 0.36, yaw: 0.3 } };
 /** F → G: the frost on his fingers; the card's cold light comes up from "and" (G) */
@@ -294,6 +297,7 @@ const section: CinemaSection = {
             water: smooth(seg(t, T.cool, T.cool + 0.25)) * (1 - smooth(seg(t, T.let + 0.1, T.let + 0.3))),
             cold: smooth(seg(t, T.cold - 0.12, T.cold + 0.12)),
             scale: insert ? INSERT_TAG[k].scale : P ? 0.72 : 1,
+            squeezeAt: P ? undefined : SQUEEZE_TAG_L,
             coldAt: insert ? INSERT_TAG[k].at : undefined,
             coldYaw: insert ? INSERT_TAG[k].yaw : undefined,
           }

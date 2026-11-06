@@ -1248,6 +1248,7 @@ class Device {
 const BP = { w: 0.62, h: 0.44 };
 /** the RELEASE → COLD tag's default place on the bench (bench-local) */
 const COLD_TAG_AT = V3(0.42, 0.42, 0.05);
+const SQUEEZE_TAG_AT = V3(-0.2, 0.6, -0.05);
 /** the blueprint's size in the world (a sheet a little wider than the anvil's face) */
 const BP_SCALE = 1.2;
 /** a ruled numeral (seven-segment strokes, since nothing in the lattice is hand-drawn) */
@@ -1489,7 +1490,7 @@ export interface ForgePose {
   frost?: number;
   frostAmt?: number;
   /** paper tags 0..1 (scale: their size, 1 = for close-ups; coldAt: move the cold tag, bench-local) */
-  tags?: { squeeze?: number; water?: number; cold?: number; scale?: number; coldAt?: THREE.Vector3; coldYaw?: number };
+  tags?: { squeeze?: number; water?: number; cold?: number; scale?: number; coldAt?: THREE.Vector3; coldYaw?: number; squeezeAt?: THREE.Vector3 };
   /** frost on his front hand and forearm (0..1): it stays with him when he walks away from the machine */
   handFrost?: number;
   /** the missing-rule card 0..1 */
@@ -1902,7 +1903,7 @@ export class Forge {
       this.benchGroup.add(t.group);
       this.allMats.push(t.mat);
     }
-    this.tags.squeeze.group.position.set(-0.2, 0.6, -0.05);
+    this.tags.squeeze.group.position.copy(SQUEEZE_TAG_AT);
     this.tags.water.group.position.set(0.05, 0.42, -0.05);
     this.tags.cold.group.position.copy(COLD_TAG_AT);
     this.moon = new THREE.HemisphereLight(PS.moon, 0x050302, 0.02);
@@ -2043,6 +2044,7 @@ export class Forge {
       pc.group.rotation.set(0, 0, 0.015 * Math.sin(t * 2 + pc.group.position.x * 9));
     };
     this.tags.cold.group.position.copy(tg.coldAt ?? COLD_TAG_AT);
+    this.tags.squeeze.group.position.copy(tg.squeezeAt ?? SQUEEZE_TAG_AT);
     showTag(this.tags.squeeze, tg.squeeze);
     showTag(this.tags.water, tg.water);
     showTag(this.tags.cold, tg.cold);
