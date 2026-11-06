@@ -77,8 +77,9 @@ const MOVE1_AFTER = 0.3;
 /** the Student's knight lands this long after "Nah." (pushed by his finger over KNIGHT_DUR) */
 const KNIGHT_AFTER = 0.32;
 const KNIGHT_DUR = 0.4;
-/** where the pointer's tip touches the placard (card-local metres: the word NOTHING) */
-const TAP_AT = new THREE.Vector3(-0.12, 0.27, 0.012);
+/** where the pointer's tip touches the placard (card-local metres: just under NOTHING's first letters; on the word,
+ *  its tip and shadow crossed it, sweep 8) */
+const TAP_AT = new THREE.Vector3(-0.14, 0.222, 0.012);
 /** camera kicks (m): the dip on the title slams and "Behold!", the push on the queen snap's landing */
 const CAM_KICK = 0.022;
 /** the follow spot's level through the lecture (S3 on; 1 = the unveil's) */

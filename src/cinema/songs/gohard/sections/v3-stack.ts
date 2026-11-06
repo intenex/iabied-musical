@@ -56,8 +56,8 @@ const NUM = {
   liftFrom: 0.0,
   liftTo: 0.4,
   /** 16:9: its slide to the middle, after "now" (s), and how much of the height it takes before the slide */
-  slideFrom: 0.42,
-  slideTo: 0.78,
+  slideFrom: 0.5,
+  slideTo: 0.86,
   riseL: 0.78,
   liftDim: 0.45,
 };

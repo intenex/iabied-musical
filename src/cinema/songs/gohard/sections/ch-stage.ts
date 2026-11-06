@@ -506,15 +506,16 @@ export class Plates {
       m.castShadow = true;
       m.receiveShadow = true;
     }
-    this.nameLabel = text3d(CHORUS.names.label, { font: 'display700', size: 0.2, color: GH.cream.clone().multiplyScalar(0.7), letterSpacing: 0.2, anchorX: 'left', anchorY: 'middle' });
+    this.nameLabel = text3d(CHORUS.names.label, { font: 'display700', size: 0.3, color: GH.cream.clone(), letterSpacing: 0.2, anchorX: 'left', anchorY: 'middle' });
     this.name = text3d(CHORUS.names.ch1[0], { font: 'display', size: 0.62, color: GH.cream.clone().multiplyScalar(1.05), letterSpacing: 0.03, anchorX: 'left', anchorY: 'middle' });
-    this.resLabel = text3d(CHORUS.result.label, { font: 'display700', size: 0.2, color: new THREE.Color(0x3a3128), letterSpacing: 0.2, anchorX: 'left', anchorY: 'middle' });
+    this.resLabel = text3d(CHORUS.result.label, { font: 'display700', size: 0.26, color: new THREE.Color(0x1a150f), letterSpacing: 0.2, anchorX: 'left', anchorY: 'middle' });
     this.result = text3d(CHORUS.result.value, { font: 'display', size: 0.56, color: new THREE.Color(0x15110d), letterSpacing: 0.03, anchorX: 'left', anchorY: 'middle' });
     this.stamp = text3d(CHORUS.result.stamp, { font: 'display', size: 0.5, color: GH.red.clone().multiplyScalar(1.3), letterSpacing: 0.12, anchorX: 'center', anchorY: 'middle' });
-    this.nameLabel.position.set(-1.9, 0.36, 0.03);
-    this.name.position.set(-1.9, -0.1, 0.03);
-    this.resLabel.position.set(-1.9, 0.27, 0.03);
-    this.result.position.set(-1.9, -0.1, 0.03);
+    // (sweep 8: the labels 0.2 -> 0.3 / 0.26: CALL IT and RESULT carry the joke and were a blur on a phone)
+    this.nameLabel.position.set(-1.9, 0.38, 0.03);
+    this.name.position.set(-1.9, -0.15, 0.03);
+    this.resLabel.position.set(-1.9, 0.28, 0.03);
+    this.result.position.set(-1.9, -0.14, 0.03);
     this.stampBox = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.72, 0.01), new THREE.MeshBasicMaterial({ color: GH.red.clone().multiplyScalar(1.2), wireframe: false, transparent: true, opacity: 0 }));
     this.namePlate.add(nb, this.nameLabel, this.name);
     this.resPlate.add(rb, this.resLabel, this.result);

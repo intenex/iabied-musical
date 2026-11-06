@@ -456,7 +456,7 @@ const section: CinemaSection = {
     const stack = buildStack(ctx.group, T, ctx.cin.portrait);
     // let the counter's first layout finish now: a setText during a layout in flight can miss the frame (kit race)
     await whenSynced(stack.number);
-    const want = buildWant(font, R.city2.group, R);
+    const want = buildWant(font, R.city2.group, R, ctx.cin.portrait);
     const cave = buildCave(font, ctx.group);
     const queen = buildQueen(font, ctx.group, ctx.cin.renderer, T);
     fixEnv(ctx.group, 0.3);

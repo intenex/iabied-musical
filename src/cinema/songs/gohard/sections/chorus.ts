@@ -874,9 +874,9 @@ const section: CinemaSection = {
     mono(c, HUD_TYPE.fine, 500);
     c.fillStyle = HUD.dim;
     const chap = CHORUS.chapter[(['ch1', 'ch2', 'ch3'] as const)[T.v]];
-    // a soft card: the slate falls on the red wall, the board's rim and its pieces (sweep 8)
+    // a soft card where it falls on the board's rim and its pieces (ch3's card and vault shots, sweep 8)
     const slateW = Math.max(c.measureText(SHARED.slate).width, c.measureText(chap).width);
-    hudBacking(c, 64, 66 - HUD_TYPE.fine * 0.8, 64 + slateW, 66 + HUD_TYPE.fine * HUD_TYPE.lead + HUD_TYPE.fine * 0.25, 0.85);
+    if (T.v === 2 && (sp.shot === 'same' || sp.shot === 'vault')) hudBacking(c, 64, 66 - HUD_TYPE.fine * 0.8, 64 + slateW, 66 + HUD_TYPE.fine * HUD_TYPE.lead + HUD_TYPE.fine * 0.25, 0.85);
     c.fillText(SHARED.slate, 64, 66);
     c.fillText(chap, 64, 66 + HUD_TYPE.fine * HUD_TYPE.lead);
     const P = cin.portrait;

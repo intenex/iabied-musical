@@ -76,7 +76,7 @@ function slate(ctx: SectionCtx, t: number) {
   mono(c, HUD_TYPE.fine, 500);
   // a soft card: the slate falls on the machine's yellow disc on the crane up (sweep 8: white on mustard)
   const sw = Math.max(c.measureText(SHARED.slate).width, c.measureText(BRIDGE.chapter).width);
-  hudBacking(c, 64, 64 - HUD_TYPE.fine * 0.8, 64 + sw, 64 + HUD_TYPE.fine * HUD_TYPE.lead + HUD_TYPE.fine * 0.25);
+  if (shotAt(W.T, t) < 5) hudBacking(c, 64, 64 - HUD_TYPE.fine * 0.8, 64 + sw, 64 + HUD_TYPE.fine * HUD_TYPE.lead + HUD_TYPE.fine * 0.25);
   c.fillStyle = HUD.dim;
   c.fillText(SHARED.slate, 64, 64);
   c.fillStyle = HUD.bone;

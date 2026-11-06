@@ -1219,7 +1219,8 @@ export class LectureStage {
       const cw = 0.56;
       const ch = 0.7;
       const geo = new THREE.BoxGeometry(cw, ch, 0.008);
-      const faceM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, envMapIntensity: 0 });
+      // (a little under full white: under the stage key the bright card's bloom washed its ink, sweep 8)
+      const faceM = new THREE.MeshStandardMaterial({ map: tex, color: 0xc8c8c8, roughness: 0.85, envMapIntensity: 0 });
       const edgeM = paperMats({ color: PAL.cream })[0];
       const card = new THREE.Mesh(geo, [edgeM, edgeM, edgeM, edgeM, faceM, edgeM]);
       card.castShadow = card.receiveShadow = true;
