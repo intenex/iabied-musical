@@ -584,6 +584,8 @@ export interface HallPose {
   shafts?: number;
   /** wall washers (scallops), halo behind the boards, stone tone */
   wallWash?: [number, number, number];
+  /** the grazing uplight along the wall's base (default 1): chorus.ts dims it where the read-along sits on the stone */
+  wallUp?: number;
   /** sand silting the lower modules (0..1) */
   silt?: number;
   /** riffling cells recede into the background (0..0.8) */
@@ -652,6 +654,7 @@ export function poseHall(W: World, p: HallPose) {
   });
   const ww = p.wallWash ?? [1, 1, 1];
   HALL.uWallWash.value.set(ww[0], ww[1], ww[2]);
+  HALL.uWash.value = p.wallUp ?? 1;
   HALL.uSilt.value = p.silt ?? 0;
   HALL.uRifDim.value = p.rifDim ?? 0;
   const sa = p.sand ?? 0;

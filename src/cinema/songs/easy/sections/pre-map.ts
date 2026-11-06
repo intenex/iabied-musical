@@ -454,6 +454,9 @@ export function paperTexture(kind: 'map' | 'roadmap', ws: Watershed | null = nul
   return t;
 }
 
+/** the mark on the paper: how far the print under it pales (`pale`), how much the ink covers (`cover`, over its worn alpha) and how dark it is (`dark`, of the stamp's red) */
+const MAP_STAMP_INK = { pale: 0.62, cover: 1.5, dark: 0.82 };
+
 /** the rubber stamp: worn red ink, transparent */
 export function stampTexture(text = PRE.mapStamp) {
   const W = 1400;
@@ -544,7 +547,9 @@ export class FoldPaper {
             vec2 su = d / vec2(uStampXf.z, uStampXf.z * 360.0 / 1400.0) + 0.5;
             if(su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0){
               vec4 st = texture2D(tStamp, su);
-              ink = mix(ink, ink * st.rgb * 1.15, st.a * uStamp);
+              // the map's red roads pale under the mark, and the ink covers them: the words read on a sheet of red lines (MAP_STAMP_INK)
+              ink = mix(ink, mix(ink, vec3(0.86, 0.82, 0.72), ${MAP_STAMP_INK.pale.toFixed(2)}), uStamp);
+              ink = mix(ink, st.rgb * ${MAP_STAMP_INK.dark.toFixed(2)}, clamp(st.a * ${MAP_STAMP_INK.cover.toFixed(2)}, 0.0, 1.0) * uStamp);
             }
           }
           vec3 through = mix(vec3(1.0), ink, 0.22);

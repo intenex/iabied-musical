@@ -80,6 +80,8 @@ export const NIGHT_AIR = { sunI: 0.5, dawnWarm: 0.15, mie: 0.01 };
 export const COLLAPSE_HOLD = { vis: 0.26, moon: 0.6, streak: 36, halo: 40, pool: 1.2 };
 
 const TAGS = PLANET.tags;
+/** how far ANY LAB, ANY COUNTRY... fall once the core ignites on "builds" (they're what "anyone" means; at 0.5 their dark words on the dimmed plates read 1.7:1) */
+const TAGS_DIM_ON_BUILDS = 0.12;
 /** the grade (every planet shot; matches the board's) */
 const GRADE = {
   exposure: 1.0,
@@ -406,7 +408,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         const picks = pickSpread(vis, 4, W, H).sort((p1, p2) => Math.atan2(p1.p.y - (sil?.y ?? 0), p1.p.x - (sil?.x ?? 0)) - Math.atan2(p2.p.y - (sil?.y ?? 0), p2.p.x - (sil?.x ?? 0)));
         picks.forEach((o, k) => {
           const ta = tAny + 0.06 + k * 0.09;
-          const a = seg(t, ta, ta + 0.08) * (1 - 0.5 * seg(t, tB, tB + 0.3)) * (1 - seg(t, tE + 0.2, tE + 0.4));
+          const a = seg(t, ta, ta + 0.08) * (1 - TAGS_DIM_ON_BUILDS * seg(t, tB, tB + 0.3)) * (1 - seg(t, tE + 0.2, tE + 0.4));
           if (a <= 0 || !sil) return;
           // the label sits just outside the disc, along the ray from the centre through the site
           const ang = Math.atan2(o.p.y - sil.y, o.p.x - sil.x);

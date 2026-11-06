@@ -5,6 +5,7 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 import { Ticket, Terminal, Drum, Stamp, TICKET, ROWS, rowY, STUDIO_GLSL, defaultLights, DRUM_R } from '../../../heroes/lottery.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
 import { HUD, mono } from '../../../hud.ts';
+import { LABEL_SMALL } from './label-ink.ts';
 import { verdict } from '../../../kit/verdict.ts';
 import type { V1Times } from './v1-time.ts';
 import { pf } from './v1-ice.ts';
@@ -29,6 +30,8 @@ import { SHARED, V1 } from '../copy.ts';
 // ---------------------------------------------------------------- tuning (seconds)
 /** shot H: the stamp hits this long before "this" (0 = on the word); it drops over the last STAMP_DROP, squashes for STAMP_SQUASH, is gone STAMP_GONE after */
 const STAMP_SLAM_LEAD = 0;
+/** where the WILL NOT WIN mark lands on the ticket's length (0 top .. 1 bottom): in the gap between the 23 and the 41, so the die's words aren't printed across one number (the 41 ran through NOT) */
+const STAMP_ROW = 0.413;
 const STAMP_DROP = 0.07;
 const STAMP_SQUASH = 0.16;
 const STAMP_GONE = 0.75;
@@ -257,13 +260,13 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
     tk.slot.set(0, 0, 0);
     const slam = T.this_ - STAMP_SLAM_LEAD;
     const jolt = hit(t, slam, 0.09);
-    const stampUV = new THREE.Vector2(0.5, 0.44);
+    const stampUV = new THREE.Vector2(0.5, STAMP_ROW);
     const stampRot = -0.13;
     tk.update({ mode: 'flat', feed: TICKET.l, time: t, circles: [1, 1, 1, 1, 1], circAmt: lerp(0.5, 0.12, seg(t, slam - 0.02, slam + 0.1)), sheen: -1, stamp: t >= slam ? 1 : 0, stampUV, stampRot, jolt });
     tk.mesh.updateMatrixWorld();
     // the stamp: hovers in, rises (anticipation), slams, holds, lifts away
     const above = V3(0, 0, 0);
-    const p0 = DESK_AT.clone().add(V3(0.0, 0.05, (0.44 - 0.5) * TICKET.l));
+    const p0 = DESK_AT.clone().add(V3(0.0, 0.05, (STAMP_ROW - 0.5) * TICKET.l));
     let y: number;
     if (t < T.you2) y = lerp(26, 4.6, easeOutExpo(seg(t, T.db[7], T.tell2)));
     else if (t < slam - STAMP_DROP) y = lerp(4.6, 6.6, easeOutExpo(seg(t, T.you2, slam - 0.1)));
@@ -363,7 +366,7 @@ export function hudLottery(ctx: SectionCtx, t: number, S: LotterySet, T: V1Times
       c.fillStyle = HUD.dim;
       c.fillText(V1.method.label, mx, P ? METHOD_Y.port : METHOD_Y.land);
       mono(c, 11, 400);
-      c.fillStyle = HUD.faint;
+      c.fillStyle = LABEL_SMALL;
       c.fillText(V1.method.sub, mx, (P ? METHOD_Y.port : METHOD_Y.land) + 20);
       c.restore();
       // the wish: a star runs across the gloss
@@ -390,7 +393,7 @@ export function hudLottery(ctx: SectionCtx, t: number, S: LotterySet, T: V1Times
     c.fillStyle = HUD.bone;
     c.fillText(V1.draw.big, mx - 2, P ? 205 : 132);
     mono(c, 12, 400);
-    c.fillStyle = HUD.faint;
+    c.fillStyle = LABEL_SMALL;
     c.fillText(V1.draw.sub, mx, P ? 232 : 160);
     c.restore();
     // (no BALL #nn · ? tags on the flying balls: each ball already shows its "?"; label review, 2026-10-29)
@@ -411,7 +414,7 @@ export function hudLottery(ctx: SectionCtx, t: number, S: LotterySet, T: V1Times
     c.fillStyle = HUD.bone;
     c.fillText(V1.odds.value, x - (P ? 0 : 3), P ? 220 : 156);
     mono(c, 11, 400);
-    c.fillStyle = HUD.faint;
+    c.fillStyle = LABEL_SMALL;
     c.fillText(V1.odds.pct, x, P ? 248 : 184);
     c.restore();
     verdict(cin, P ? cin.W / 2 : cin.W - 74, P ? 330 : 120, 'easy', t, slam + TICKET_CHIP_AFTER, { label: SHARED.chip.easy, sub: V1.ticketChip, align: P ? 'center' : 'right', scale: P ? 1.3 : 1.25 });

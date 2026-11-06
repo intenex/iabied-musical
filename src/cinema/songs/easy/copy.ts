@@ -161,7 +161,7 @@ export const V1 = {
   /** SETUP. the rubber stamp's die (readable on its block before it lands, then inked on the ticket on "this", ~31.4 s) */
   stamp: 'WILL NOT WIN',
   /** the odds readout, top left (portrait: centred), from the slam (~31.4 s); src: Powerball jackpot odds (brief); 1/292,201,338 ≈ 0.00000034 % */
-  odds: { label: 'P(JACKPOT)', value: '1 in 292,201,338', pct: '= 0.00000034 %' },
+  odds: { label: 'ODDS OF THE JACKPOT', value: '1 in 292,201,338', pct: '= 0.00000034 %' },
   /** EASY CALL chip, lands with the slam on "this" (~31.4 s) */
   ticketChip: 'YOUR TICKET: LOSES',
 };

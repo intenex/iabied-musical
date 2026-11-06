@@ -5,6 +5,7 @@ import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, hit, hash, clamp01 } from '../../../kit/anim.ts';
 import { HUD, mono } from '../../../hud.ts';
+import { LABEL_SMALL } from './label-ink.ts';
 import { verdict } from '../../../kit/verdict.ts';
 import type { V1Times } from './v1-time.ts';
 import { pf } from './v1-ice.ts';
@@ -424,7 +425,7 @@ export function hudMolecules(ctx: SectionCtx, t: number, H: HeroPath, preds: Pre
   const Z = V1.zoom;
   const zs = zoom >= 1e8 ? Z.max : Math.floor(zoom).toLocaleString('en-US');
   c.fillText(`${Z.prefix}${zs}`, mx, P ? 150 : 72);
-  c.fillStyle = HUD.faint;
+  c.fillStyle = LABEL_SMALL;
   c.fillText(`${Z.field}${zoom >= 1e8 ? Z.fieldMax : (3e8 / zoom >= 1e7 ? (3e8 / zoom / 1e7).toFixed(1) + Z.cm : 3e8 / zoom >= 1e4 ? (3e8 / zoom / 1e4).toFixed(1) + Z.um : (3e8 / zoom / 1e1).toFixed(0) + Z.nm)}`, mx, P ? 170 : 92);
   // the count
   const cnt = seg(t, T.every - 0.1, T.molecules + 0.4);
@@ -444,7 +445,7 @@ export function hudMolecules(ctx: SectionCtx, t: number, H: HeroPath, preds: Pre
     const ex = Math.floor(lerp(3, V1.facts.moleculeExponent, easeOutExpo(cnt)));
     c.fillText(`${ex}`, mx + w + 4, P ? 256 : 182);
     mono(c, 11, 400);
-    c.fillStyle = HUD.faint;
+    c.fillStyle = LABEL_SMALL;
     c.fillText(V1.count.sub, mx, P ? 314 : 244);
   }
   // (no STORM label on "storm": it only repeated the sung word; label review, 2026-10-29)

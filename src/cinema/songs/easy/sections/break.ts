@@ -34,6 +34,8 @@ const OPEN_LEAD = 0.12;
 const END_LEAD = 0.12;
 /** the EASY CALL chip starts landing this long after the first "ends" */
 const ENDS_CHIP_AFTER = 0.02;
+/** how long before the second "Normality" the read-along's place moves to the top of frame: the first line has left, the second hasn't arrived */
+const LYRIC_HIGH_LEAD = 0.9;
 /**
  * The melt's pace (meltAt): frozen at the open, it eases in over MELT_IN s, then melts steadily, quickening to
  * MELT_QUICKEN times its early rate by the end, and is gone MELT_GONE_LEAD s before the last "ends". One curve with a
@@ -290,8 +292,10 @@ const section: CinemaSection = {
   },
 
   lyrics(ctx, t): LyricLook {
-    // the last whisper rises to the top of frame, clear of the final chorus pickup arriving low
-    if (T && t >= T.back - 0.45) return { theme: 'red', font: 'mono', place: ctx.cin.portrait ? 0.3 : 'high', scale: 1.05 };
+    // the second "Normality always ends" and the last whisper sit at the top of frame, clear of the final chorus pickup
+    // arriving low. The move happens in the empty gap between the first line and the second (LYRIC_HIGH_LEAD before it):
+    // from the whisper's own pre-roll it jumped in one frame, the sung line and all, on "ends" (mv8-01, 2026-11-06)
+    if (T && t >= T.w2 - LYRIC_HIGH_LEAD) return { theme: 'red', font: 'mono', place: ctx.cin.portrait ? 0.3 : 'high', scale: 1.05 };
     return { theme: 'red', font: 'mono', place: ctx.cin.portrait ? 0.84 : 0.88, scale: 1.05 };
   },
 };

@@ -54,6 +54,15 @@ const ROUTES = PRE.routes;
 const CUT_LEAD_CRANE = 0.04;
 const CUT_LEAD_MAP = 0.06;
 const CUT_LEAD_DIVE = 0.06;
+/** the HUD's words on pre1's pale dawn fog and sand (bone and sky blue read ~1.2:1 there; pre2's night keeps them): ink and the accent */
+const DAY_INK = '#141A28';
+const DAY_ACCENT = '#1F3F99';
+/**
+ * the stamp on the map, on "map": `hold`, how long the stamped map stays square to the lens before the wind takes it (it
+ * was 0.07 s: nobody could read the stamp; the cut is ~0.46 s after "map"). Where it lands on the paper (u, v from the
+ * lower left) and how wide (share of the paper's width), on pre1's map and pre2's roadmap (mv8-01, 2026-11-06).
+ */
+const MAP_STAMP = { hold: 0.3, dawn: { u: 0.6, v: 0.27, w: 0.62 }, night: { u: 0.56, v: 0.15, w: 0.5 } };
 /** the drop falls for this long and hits on "path" */
 const DROP_FALL = 0.55;
 /** the section ends this long before the chorus's first sung word (when it pre-rolls) */
@@ -848,7 +857,7 @@ function paperState(T: Times, t: number) {
   const tIn = T.cMap - 0.12;
   const tOpen0 = (T.l3[1] ?? T.cMap + 0.4) - 0.12;
   const tOpen1 = (T.l3[2] ?? T.map - 0.4) + 0.05;
-  const tGo = T.map + 0.07;
+  const tGo = T.map + MAP_STAMP.hold;
   const kIn = easeOutExpo(seg(t, tIn, tOpen0 + 0.1));
   const kOpen = easeInOutCubic(seg(t, tOpen0, tOpen1));
   const away = Math.max(0, t - tGo);
@@ -904,7 +913,8 @@ function posePaper(ctx: SectionCtx, W: World, T: Times, t: number) {
   // the stamp thunks on with "map"
   const ks = seg(t, T.map - 0.01, T.map + 0.04);
   pu.uStamp.value = ks;
-  pu.uStampXf.value.set(W.night ? 0.4 : 0.62, W.night ? 0.13 : 0.27, 0.46 * (1 + 0.25 * (1 - ks)), 0.18);
+  const st = W.night ? MAP_STAMP.night : MAP_STAMP.dawn;
+  pu.uStampXf.value.set(st.u, st.v, st.w * (1 + 0.25 * (1 - ks)), 0.18);
 }
 
 // ---------------------------------------------------------------- HUD
@@ -921,7 +931,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
   c.save();
   c.globalAlpha = A;
   mono(c, 11, 500);
-  c.fillStyle = HUD.faint;
+  c.fillStyle = W.night ? 'rgba(236,230,216,0.6)' : DAY_INK;
   c.fillText(W.night ? PRE.slate.pre2 : PRE.slate.pre1, M, portrait ? 96 : 62);
   c.restore();
   const D = W.drop;
@@ -972,10 +982,10 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     c.save();
     c.globalAlpha = a;
     mono(c, 12, 500);
-    c.fillStyle = HUD.blue;
+    c.fillStyle = W.night ? HUD.blue : DAY_ACCENT;
     c.fillText(PRE.forecast.label, M, B - 34);
     mono(c, 28, 300);
-    c.fillStyle = HUD.bone;
+    c.fillStyle = W.night ? HUD.bone : DAY_INK;
     c.fillText(PRE.forecast.confidence((Math.floor(t * 23) % 7 === 0 ? 1 : 0).toFixed(1)), M, B);
     c.restore();
   }
