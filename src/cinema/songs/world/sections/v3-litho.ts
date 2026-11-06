@@ -104,6 +104,13 @@ export function setLamp(w: number, h: number) {
 
 const v3 = (hex: string) => new THREE.Vector3(...hexRGB(hex));
 
+/**
+ * THE TINT STONE (sweep 8: the black stone was a flat ground, the plate sparse beside Haeckel's): an extra stone prints radiolaria over the
+ * whole sheet in a tone a little off the black, each with its own shells, spokes and pores (`lgRadiolarian`), broken by the crayon's grain.
+ * `amt`: how far toward the paper it prints; keep it under the labels' contrast (they read on it at full size in both aspects).
+ */
+export const TINT = { amt: 0.13 };
+
 /** shared GLSL: the stone grain, stipple, transparent overprint, the ground, the lamp */
 export const LITHO_GLSL = /* glsl */ `
 uniform vec3 uGroundC, uGroundLiftC, uPaperC;
@@ -142,15 +149,70 @@ vec3 lgLay(vec3 below, vec3 ink, float d){
   vec3 m = below * clamp(ink / max(uPaperC, vec3(0.05)), 0.0, 1.2);
   return mix(below, m, clamp(d, 0.0, 1.0));
 }
+// one radiolarian, the plate's tint stone (TINT in v3-litho): q in its cell's units (-0.5..0.5), h its hash, fw a pixel in those units
+float lgLine(float d, float w, float fw){ return 1.0 - smoothstep(w, w + fw * 1.2, abs(d)); }
+float lgRadiolarian(vec2 q, float h, float fw){
+  float a0 = h * 40.0;
+  q = mat2(cos(a0), -sin(a0), sin(a0), cos(a0)) * q;
+  float r = length(q);
+  if(r > 0.49) return 0.0;
+  float a = atan(q.y, q.x);
+  float n = 6.0 + 2.0 * floor(fract(h * 3.7) * 4.0);
+  float sect = 6.28318 / n;
+  float sa = mod(a + sect * 0.5, sect) - sect * 0.5;   // the angle from the nearest spoke
+  float sb = mod(a, sect) - sect * 0.5;                // the angle from the nearest gap
+  float R1 = 0.13 + 0.09 * fract(h * 7.3);
+  float R2 = R1 + 0.1 + 0.05 * fract(h * 11.1);
+  float R3 = R2 + 0.1;
+  float m = max(lgLine(r - R1, 0.0035, fw), lgLine(r - R2, 0.0035, fw));
+  // the spokes, past the outer shell, each ending in a little fork
+  float tip = R3 + 0.06 + 0.05 * fract(h * 5.9);
+  float spoke = lgLine(sa * r, 0.0028, fw) * step(R1, r) * step(r, tip);
+  m = max(m, spoke);
+  vec2 sp = vec2(r - tip, sa * r);
+  m = max(m, lgLine(abs(sp.y) - (r - (tip - 0.05)) * 0.5, 0.0028, fw) * step(tip - 0.05, r) * step(r, tip + 0.02));
+  // the lattice between the shells: a pore in every gap, a smaller one over it
+  float Rm = (R1 + R2) * 0.5;
+  m = max(m, lgLine(length(vec2(r - Rm, sb * r)) - (R2 - R1) * 0.3, 0.0028, fw));
+  m = max(m, lgLine(length(vec2(r - (R2 + 0.04), sa * r)) - 0.018, 0.0025, fw) * step(R2 + 0.01, r));
+  // the core
+  m = max(m, lgLine(r - R1 * 0.45, 0.003, fw));
+  return m;
+}
+// the tint stone's plate-wide tracery
+float lgTint(vec2 p){
+  vec2 g = p / 2.25;
+  float ro = floor(g.y);
+  g.x += mod(ro, 2.0) * 0.5;
+  vec2 c = floor(g);
+  vec2 q = fract(g) - 0.5;
+  float h = wdHash(c + 3.3);
+  if(h < 0.14) return 0.0;
+  float sc = 0.82 + 0.3 * fract(h * 19.0);
+  // measured from the plate point, not the wrapped cell: a derivative across a cell's edge would mark the seam
+  float fw = max(length(fwidth(p)) / 2.25 * sc, 1e-4);
+  // too small to cut cleanly: the tracery goes to its mean tone
+  float keep = 1.0 - smoothstep(0.004, 0.012, fw);
+  return lgRadiolarian(q * sc, h, fw * 1.0) * keep * (0.55 + 0.45 * fract(h * 13.0));
+}
 // the black stone ground at plate point p (with the paper's fibre under it)
 vec3 lgGround(vec2 p){
   vec3 fib = wdPaper(p * 140.0);
   float g = lgGrain(p * uGrainK * 0.5 + 3.1);
   float m = wdFbm(p * 0.6 + 9.0);
   vec3 c = mix(uGroundC, uGroundLiftC, clamp(g * 0.55 + (m - 0.5) * 0.5, 0.0, 1.0) * 0.55);
-  // specks of paper where the stone didn't take
-  float sp = step(0.992, wdHash(floor(p * uGrainK * 0.7) + 5.0)) * step(0.55, wdNoise(p * 3.0));
-  c = mix(c, uPaperC * 0.8, sp * 0.35);
+  // the tint stone: radiolaria cut in a tone a little off the black, broken by the crayon's grain (TINT)
+  c = mix(c, uPaperC, lgTint(p) * ${TINT.amt.toFixed(3)} * smoothstep(0.2, 0.55, g));
+  // specks of paper where the stone didn't take: round, jittered, a lithographer's flecks (they were square, and printed as pixels in a close)
+  vec2 sq = p * uGrainK * 0.7;
+  vec2 si = floor(sq);
+  float sh = wdHash(si + 5.0);
+  if(sh > 0.992 && wdNoise(p * 3.0) > 0.55){
+    vec2 sc = vec2(wdHash(si + 8.1), wdHash(si + 2.9)) * 0.5 + 0.25;
+    float sr = 0.14 + 0.2 * fract(sh * 91.0);
+    float fw = length(fwidth(sq));
+    c = mix(c, uPaperC * 0.8, (1.0 - smoothstep(sr - fw, sr + fw, length(fract(sq) - sc))) * 0.35);
+  }
   c *= 1.0 + fib.x * 0.05;
   return c;
 }
