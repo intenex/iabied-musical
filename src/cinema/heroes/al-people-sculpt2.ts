@@ -775,6 +775,9 @@ export const MOUTHS: Record<MouthName, MouthP> = Object.fromEntries([
 export const LIP = { male: [0.0019, 0.0027], seat: [0.66, 0.7], blend: 0.0034 };
 /** the open eyes (r2): the pupil's radius (m) inside the 5.8 mm iris */
 export const EYE = { pupil: 0.0028, iris: 0.0064, lowLash: 0.00042 };
+/** (sweep 8) the socket, cut last (headSculpt; eye space, m): half its width and height and depth, its centre off the eye's, the
+ *  outer corner's lift (rad), the carve's softness, where the lower lid's rim runs */
+export const SOCKET = { rx: 0.0152, ry: 0.0082, rz: 0.0118, dx: 0.0002, dy: 0.0012, dz: 0.0118, tilt: 0.05, k: 0.0028, lidY: -0.0086 };
 /** the crooner's closed eyes (r2): the painted lash line's width (m, + in its middle) and the carved fold above the
  *  lid (radius, + in its middle, carve smoothing; r1 0.0011, 0.0009, 0.0034). The lash line now leads and the fold
  *  is soft, so the lids read as closed rather than as blank open eyes */
@@ -989,7 +992,7 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
       const low: [number, number][] = [];
       for (let i = 0; i <= 10; i++) {
         const u = i / 10;
-        low.push([c[0] + s * (-0.0118 + 0.0262 * u), c[1] - 0.0081 - 0.0022 * Math.sin(Math.PI * Math.min(1, u * 1.04)) + 0.0022 * u * u]);
+        low.push([c[0] + s * (-0.0128 + 0.0262 * u), c[1] - 0.0068 - 0.0012 * Math.sin(Math.PI * Math.min(1, u * 1.04)) + 0.0016 * u * u]);
       }
       lashSD.push((x, y, z) => {
         if (z < c[2] + 0.004) return 1;
@@ -1047,6 +1050,10 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
     }, S);
   }
   if (irisSD.length) {
+    // (sweep 8) the white of the eye is PAINTED on the eyeball: regions go by the nearest primitive, and the eyeball's inner half lies
+    // inside the face's own masses, so it baked as skin: only a sliver of white showed, and the iris was cut off at the inner edge
+    const balls = [1, -1].map((s) => sphere([s * E[0], E[1], E[2] + 0.0008], FACE.eyeR));
+    T.paint(H.sclera, (x, y, z) => Math.min(balls[0](x, y, z), balls[1](x, y, z)) - 0.0005, S);
     T.paint(H.iris, (x, y, z) => Math.min(...irisSD.map((f) => f(x, y, z))), H.sclera);
     // (sweep 8) no separate pupil: a second paint of the lash region overwrites the first (bakeRegions), so r2's pupils were lost to
     // the lash lines painted below and left a hole in the iris that baked as SKIN: every eye had a pale centre inside a dark ring,
@@ -1086,6 +1093,18 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
     T.add(sphere([ec[0] + s * 0.002, ec[1] - 0.024 * e, ec[2] + 0.003], 0.0062 * e), h, 0.006, S);
   }
   T.add(cone([0, -0.07, -0.022], [0, 0.04, -0.014], 0.05, 0.052), h, 0.022, S); // the neck stub
+  // (sweep 8) THE EYES AGAIN, carved LAST. The nose, cheeks and brows were added after the sockets, and their smooth unions filled
+  // the sockets back in: only the outer half of each eye showed, about 12 mm wide, with the iris cut off at its inner edge, so
+  // every figure peered sideways through a slit. Now each socket is cut through everything (SOCKET: as wide as the lid that
+  // closes it), the eyeball and the lower lid's rim set in it
+  if (!F.eyesClosed)
+    for (const s of [1, -1]) {
+      const c: V3 = [s * E[0], E[1], E[2]];
+      const K = SOCKET;
+      T.sub(placed(ellipsoid([0, 0, 0], [K.rx, K.ry, K.rz]), [c[0] + s * K.dx, c[1] + K.dy, c[2] + K.dz], new THREE.Euler(0, s * 0.14, s * K.tilt)), K.k);
+      T.add(sphere([c[0], c[1], c[2] + 0.0008], FACE.eyeR), h, 0.0008, H.sclera);
+      T.add(placed(ellipsoid([0, 0, 0], [K.rx * 0.9, 0.0021, 0.0034]), [c[0] + s * K.dx, c[1] + K.lidY, c[2] + 0.0126], new THREE.Euler(0, s * 0.15, s * K.tilt)), h, 0.0032, S);
+    }
   if (mouth) addMouth(T, F, mouth, jawPrims);
   else jawPrims(M4(), M4());
 }
