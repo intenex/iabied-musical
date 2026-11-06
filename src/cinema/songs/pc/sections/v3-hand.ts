@@ -67,6 +67,13 @@ export function mixPose(a: HandPose, b: HandPose, k: number): HandPose {
 
 const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 
+/** the operator's costume (one man all film: v1's steer, the e-stop, v3's levers): a white shirt cuff, then the dark work
+ *  jacket over it, widening toward the elbow, on the forearm bone (x toward the elbow, y the back of the arm, z across) */
+export function operatorSleeve(forearm: THREE.Object3D, env: THREE.Texture | null | undefined) {
+  forearm.add(handSleeve({ at: 0.056, len: 0.05, r0: [0.0265, 0.036], r1: [0.0272, 0.037], color: 0xd6d2c8, rough: 0.92, band: { len: 0.048, proud: 0.0012, color: 0xdcd8ce }, button: true, env: env ?? undefined, envAmt: 0.03 }));
+  forearm.add(handSleeve({ at: 0.095, len: SLEEVE_LEN - 0.095, r0: [0.0335, 0.0435], r1: [0.052, 0.058], color: 0x2a2e33, rough: 0.88, sheen: 0.2, sheenColor: 0x4d545c, folds: { k: 0.05, n: 7, pitch: 0.07 }, band: { len: 0.012, proud: 0.0016 }, env: env ?? undefined, envAmt: 0.03 }));
+}
+
 export class PcHand {
   readonly real: RealHand;
   readonly group = new THREE.Group();
@@ -89,11 +96,7 @@ export class PcHand {
     this.root = this.real.group;
     this.group.add(this.root, this.light);
     this.root.matrixAutoUpdate = false;
-    // the operator's sleeve on the forearm bone (x toward the elbow, y the back of the arm, z across): a white shirt cuff,
-    // then the dark work-jacket over it, widening toward the elbow
-    const b0 = this.bones[0];
-    b0.add(handSleeve({ at: 0.056, len: 0.05, r0: [0.0265, 0.036], r1: [0.0272, 0.037], color: 0xd6d2c8, rough: 0.92, band: { len: 0.048, proud: 0.0012, color: 0xdcd8ce }, button: true, env: cin.envMap, envAmt: 0.03 }));
-    b0.add(handSleeve({ at: 0.095, len: SLEEVE_LEN - 0.095, r0: [0.0335, 0.0435], r1: [0.052, 0.058], color: 0x2a2e33, rough: 0.88, sheen: 0.2, sheenColor: 0x4d545c, folds: { k: 0.05, n: 7, pitch: 0.07 }, band: { len: 0.012, proud: 0.0016 }, env: cin.envMap, envAmt: 0.03 }));
+    operatorSleeve(this.bones[0], cin.envMap);
     this.group.visible = false;
   }
 

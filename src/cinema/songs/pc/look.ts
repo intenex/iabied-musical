@@ -1,5 +1,9 @@
 import type { LyricLook } from '../../kit/lyrics.ts';
 
+/** how long the empty label or strip takes to grow for a longer line (s): one line swaps for the next nearly in place, with
+ *  no blank strip on screen for a beat (the kit's default 0.2 s read as a glitch at every long line; sweep 8) */
+export const SWAP_EASE = 0.1;
+
 /**
  * The voices of No. 14 on screen (director-owned; docs/storyboard-14.md › The
  * voices on screen). Every section's lyrics() hook spreads one of these:
@@ -20,6 +24,7 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  *   - THE GAUGE (`duet`): glowing nixie-orange display caps (`fire`).
  */
 export const ROOM: LyricLook = {
+  swapEase: SWAP_EASE,
   voices: {
     spoken: { font: 'mono', theme: 'printout' },
     lead: { font: 'plate', theme: 'traffolyte' },
@@ -37,6 +42,7 @@ export const LABEL_ROOM = 64;
 export const SUNG: LyricLook = { ...ROOM, frameRoom: LABEL_ROOM };
 
 export const MANUAL: LyricLook = {
+  swapEase: SWAP_EASE,
   voices: {
     spoken: { font: 'mono', theme: 'printout' },
     lead: { font: 'sans', theme: 'paper' },

@@ -3,15 +3,16 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { SUNG as LOOK, MANUAL } from '../look.ts';
 import { PcRoom, ROOM, softStrike, mkCanvas, type RoomState } from '../../../heroes/pc-room.ts';
-import { FtHand } from '../../../heroes/ft-gap.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { drawV1Crt, macroRect } from './a-crt.ts';
 import { CURSE_CARD, CurseSpill, curseCardCam, curseCardLook, fitDist, mountDarkGauge, rodsBefore, ShotLight } from './a-cam.ts';
 import { Stopwatch } from './a-art.ts';
-import { contactCheck, boxOf, type Box, type Sphere } from '../../../kit/contact.ts';
-import { ANATOMY, boneOf } from '../../../heroes/ay-hand.ts';
+import { contactCheck, boxOf, type Box } from '../../../kit/contact.ts';
+import type { HandPose } from '../../../heroes/ay-hand.ts';
 import { RH_POSES } from '../../../heroes/hand-real.ts';
+import { bellN, bellQ, drift, digitClock, handQuat, poseVec, vecPose, LAG_CLOSE } from '../../../kit/hand-motion.ts';
+import { PcHand, POSES as HAND_POSES, mixPose } from './v3-hand.ts';
 
 /**
  * V1 · 35.7–79.1 s · builder A (docs/storyboard-14.md › V1): curse one, speed; the sparks, counted.
@@ -46,26 +47,43 @@ const SPEED_LAG = 0.02;
 const PANELS_PUSH = { lead: 4.1, dur: 3.9, distL: 0.9, wP: 0.66 };
 /** S1b: the cut to the curse's card lands this long before "Curse" (s); the card itself: a-cam.ts CURSE_CARD */
 const NAME_LEAD = 0.45;
-/** S3: the lever the hand hovers over (0–7, left to right) and how far above its knob the fingertips stop (m; sweep 7:
- *  0.05 lined the index fingertip up on the knob's top in 9:16, so it read as touching) */
-const STEER_LEVER = 3;
-const STEER_HOVER = 0.11;
-/** S3: where the arm comes from, as shares of its way in from the right: from above, from the operator's side */
-const STEER_FROM = [0.34, 0.42] as const;
-/** S3: the hand arrives over the lever this long after "So" (s); then it hesitates once: it eases back HESITATE m
- *  (HESITATE_BACK s after arriving, over HESITATE_DUR s), holds, and creeps HESITATE_RETURN of the way in again
- *  (mv-14: it was a pure sine, back and forth like a piston) */
-const HAND_ARRIVE = 0.5;
-/** S3: the lens: focus pulled this far (m) in front of the knob, onto the hand, at this aperture (mv-14: the hand, the
- *  subject, was a soft blur in front of a sharp knob); the hand's skin albedo (the room's warm pool turned the No. 13
- *  hand's default orange) */
-const STEER_FOCUS_PULL = 0.1;
-const STEER_APERTURE = 0.005;
-const STEER_SKIN = 0xb59886;
-const HESITATE = 0.022;
-const HESITATE_BACK = 0.12;
-const HESITATE_DUR = 0.55;
-const HESITATE_RETURN = 0.6;
+/** S3 STEER (sweep 8, fresh eyes: the arm came down at the lens from over the board, past a limp paw of a hand, its sleeve
+ *  black on the black panel). Now the operator's own view, the rhyme of v3's S7a: he stands at the desk, his forearm comes
+ *  in from his side (out of the frame's lower right, in the same cuff and work jacket as v3), level with the hand, the
+ *  fingers softly curved over brake-rod lever `lever` (0-7, left to right), not touching it. `tips`: the wrist's place from
+ *  the knob's top (m: along the fingers back, along the desk's normal up). `arm`: the forearm, wrist toward elbow (world).
+ *  `fingers`, `back`: where the hand points, where its back faces. `roll`: the thumb side a little up, as a relaxed arm hangs.
+ *  `cam`: offsets from the knob per aspect, the lens (`pull`: focus this far in front of the knob, on the hand). */
+const STEER = {
+  lever: 3,
+  tips: { back: 0.205, up: 0.135 },
+  arm: new THREE.Vector3(0.46, -0.34, 0.82),
+  fingers: new THREE.Vector3(-0.3, -0.2, -0.93),
+  back: new THREE.Vector3(0.1, 1, -0.1),
+  roll: 0.22,
+  /** the thumb held in beside the index while the hand hovers (it hung down onto the next knob) */
+  thumb: { flex0: 0.2, swing: -0.66 },
+  cam: {
+    l: { pos: new THREE.Vector3(-0.62, 0.26, 0.44), aim: new THREE.Vector3(0.117, 0.075, 0.14), fov: 25, push: 0.03 },
+    p: { pos: new THREE.Vector3(-0.6, 0.28, 0.46), aim: new THREE.Vector3(0.15, 0.05, 0.19), fov: 40, push: 0.03 },
+  },
+  pull: 0.05,
+  aperture: 0.004,
+  /** the reach: from `from` m out along the arm (off the frame), starting `lead` s before "So", arriving `arrive` s after it */
+  reach: { from: 0.5, lead: 0.42, arrive: 0.76 },
+  /** the doubt: `after` s after arriving the hand draws `back` m along the arm and `up` m off the knob over `dur` s; it waits
+   *  `wait` s; it creeps `ret` of the way in again over `creep` s. The wrist leads (`wrist` rad, fingers up), the fingers
+   *  open behind it and curl in again as it creeps */
+  doubt: { after: 0.06, back: 0.024, up: 0.012, dur: 0.42, wait: 0.08, ret: 0.72, creep: 0.55, wrist: 0.1 },
+  /** the slow wander of a hand held in the air (m, rad) */
+  wander: { pos: 0.0011, rot: 0.008 },
+  /** the low-pass over the whole path (s each side) */
+  smooth: 0.05,
+};
+/** S6b SIX: the lens (the push ends close and from the side: at 0.025 the far count and WITHOUT were double-edged smears) and how
+ *  high the counts ride in 16:9 (IT DIES OUT clear of the label) */
+const SIX_APERTURE = 0.008;
+const SIX_LIFT = 0.14;
 /** S4b: the cut into the phosphor comes this long after "sixty-five" (the blue have started to show) */
 const MACRO_AFTER = 0.5;
 /** S4b: the macro's lens (small: the phosphor stays sharp across the window) */
@@ -119,13 +137,12 @@ interface Shot {
 let room: PcRoom;
 let rodOut: (i: number) => number = () => 0;
 let gauge: Awaited<ReturnType<typeof mountDarkGauge>>;
-let hand: FtHand;
+let hand: PcHand;
 let watch: Stopwatch;
 let key: ShotLight;
 let spill: CurseSpill;
 let V: V1Times;
 let shots: Shot[] = [];
-let handDir = new THREE.Vector3();
 
 function shotAt(t: number): Shot {
   for (const s of shots) if (t < s.t1) return s;
@@ -276,11 +293,11 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
       return { ...c, fov, aperture: 0.03, focus: c.pos.distanceTo(room.anchor('crt')) };
     }
     case 'steer': {
-      const knob = room.anchor(`leverTip${STEER_LEVER}`);
-      const k = minJerk(Math.min(1, u));
-      const target = knob.clone().add(new THREE.Vector3(0.0, 0.04, 0.04));
-      const pos = target.clone().add(new THREE.Vector3(0.36 - 0.05 * k, 0.16, (portrait ? 0.55 : 0.42) - 0.05 * k));
-      return { pos, target, fov: portrait ? 46 : 34, aperture: STEER_APERTURE, focus: pos.distanceTo(knob) - STEER_FOCUS_PULL };
+      const knob = room.anchor(`leverTip${STEER.lever}`);
+      const C = portrait ? STEER.cam.p : STEER.cam.l;
+      const target = knob.clone().add(C.aim);
+      const pos = knob.clone().add(C.pos).lerp(target, C.push * minJerk(Math.min(1, u)));
+      return { pos, target, fov: C.fov, aperture: STEER.aperture, focus: pos.distanceTo(knob) - STEER.pull };
     }
     case 'ledger': {
       const fov = 34;
@@ -337,9 +354,9 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
       const fov = 34;
       const dir = new THREE.Vector3(portrait ? 0.3 : 0.5, portrait ? P_DIR.y : 0.05, 1);
       const a = frameScreen(FULL, { fov, aspect, dir, margin: portrait ? 0.08 : 0.3, lift: portrait ? P_LIFT : 0.1 });
-      const b = frameScreen(COUNTS, { fov, aspect, dir, margin: portrait ? 0.06 : 0.14, lift: portrait ? P_LIFT : 0.1 });
+      const b = frameScreen(COUNTS, { fov, aspect, dir, margin: portrait ? 0.06 : 0.14, lift: portrait ? P_LIFT : SIX_LIFT });
       const c = lerpCam(a, b, ease(t, V.six - 0.2, PUSH));
-      return { ...c, fov, aperture: 0.025, focus: c.pos.distanceTo(screenPoint(700, 520)) };
+      return { ...c, fov, aperture: SIX_APERTURE, focus: c.pos.distanceTo(screenPoint(700, 520)) };
     }
     case 'sixtyFive': {
       // square on: the push onto 10,065 on "sixty-five"; still from "fast" on, so 10,000 and THE FAST ONES ALONE read
@@ -362,24 +379,41 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
   }
 }
 
-/** the steer hand's collision spheres (world, a hair inside the skin): every digit segment, and the palm */
-function steerSpheres(): Sphere[] {
-  const out: Sphere[] = [];
-  hand.group.updateWorldMatrix(true, true);
-  const names = ['index', 'middle', 'ring', 'pinky', 'thumb'];
-  for (let d = 0; d < 5; d++) {
-    const D = ANATOMY.digits[d];
-    for (let k = 0; k < 3; k++) {
-      const M = hand.bones[boneOf(d, k)].matrixWorld;
-      for (let j = 0; j < 3; j++) {
-        const u = (j + 0.5) / 3;
-        out.push({ c: new THREE.Vector3(D.len[k] * u, 0, 0).applyMatrix4(M), r: (D.r[k] + (D.r[k + 1] - D.r[k]) * u) * 0.85, part: `${names[d]}.${k}` });
-      }
-    }
-  }
-  const P = hand.bones[1].matrixWorld;
-  for (const [x, z] of [[0.03, -0.02], [0.03, 0.015], [0.06, -0.02], [0.06, 0.015]]) out.push({ c: new THREE.Vector3(x, -0.002, z).applyMatrix4(P), r: 0.016, part: 'palm' });
-  return out;
+/** S3's hand at time tt, before the low-pass: one continuous performance (STEER), a pure function of time */
+function steerRaw(tt: number) {
+  const S = STEER;
+  const knob = room.anchor(`leverTip${S.lever}`);
+  const n = room.deskNormal();
+  const arm = S.arm.clone().normalize();
+  const F = S.fingers.clone().normalize();
+  const B0 = S.back.clone().normalize();
+  const goal = knob.clone().addScaledVector(F, -S.tips.back).addScaledVector(n, S.tips.up);
+  const ta = V.so + S.reach.arrive, t0 = V.so - S.reach.lead;
+  const D = S.doubt;
+  const away = minJerk(seg01(tt, ta + D.after, ta + D.after + D.dur));
+  const inAgain = minJerk(seg01(tt, ta + D.after + D.dur + D.wait, ta + D.after + D.dur + D.wait + D.creep));
+  const doubt = away - D.ret * inAgain;
+  // the wrist leads: it arrives on a minimum-jerk bell along a slight arc, then the doubt draws it back and up
+  const u = minJerk(seg01(tt, t0, ta));
+  const pos = goal.clone().addScaledVector(arm, S.reach.from * (1 - u)).addScaledVector(n, 0.03 * Math.sin(Math.PI * u) * (1 - u)).addScaledVector(arm, D.back * doubt).addScaledVector(n, D.up * doubt);
+  pos.x += drift(tt, 11) * S.wander.pos;
+  pos.y += drift(tt, 12) * S.wander.pos;
+  pos.z += drift(tt, 13) * S.wander.pos;
+  const pitch = D.wrist * doubt + (1 - u) * 0.12 + drift(tt, 14) * S.wander.rot;
+  // the fingers: open in flight, softly curved as they come over the knob (each digit a few frames after the wrist); the doubt
+  // opens them a little behind the wrist; the creep curls them in again
+  const flight = digitClock(tt, ta - 0.34, 0.5, LAG_CLOSE);
+  const rest: HandPose = RH_POSES.rest();
+  rest.thumb = { ...rest.thumb, ...S.thumb };
+  // (kit POSES.open's thumb stands off at a right angle, a long stick under the hand in flight: this one stays in)
+  const open: HandPose = { ...mixPose(HAND_POSES.open, rest, 0.25), thumb: rest.thumb };
+  const air = mixPose(open, rest, flight.reduce((a, b) => a + b, 0) / flight.length);
+  const lag = minJerk(seg01(tt, ta + D.after + 0.07, ta + D.after + D.dur + 0.1)) - D.ret * minJerk(seg01(tt, ta + D.after + D.dur + D.wait + 0.06, ta + D.after + D.dur + D.wait + D.creep + 0.08));
+  const P = mixPose(air, open, 0.55 * Math.max(0, lag));
+  const side = F.clone().cross(B0).normalize();
+  const B = B0.clone().applyAxisAngle(F, -S.roll);
+  const F1 = F.clone().applyAxisAngle(side, pitch);
+  return { pos, quat: handQuat(F1, B), P };
 }
 /** the rod levers as boxes (pc-room: a 7 × 2 × 12 cm base, an 11 cm stalk, a knob of radius 1.6 cm), and the desk */
 function steerBoxes(): Box[] {
@@ -410,7 +444,7 @@ function subject(id: ShotId): THREE.Vector3 {
     case 'name':
       return room.anchor('curses');
     case 'steer':
-      return room.anchor(`leverTip${STEER_LEVER}`);
+      return room.anchor(`leverTip${STEER.lever}`);
     case 'watch':
       return watch.centre.clone();
     case 'hang':
@@ -429,8 +463,7 @@ const section: CinemaSection = {
     room.crt.setCanvas(mkCanvas(1024 * CRT_RES, 768 * CRT_RES)[0]);
     gauge = await mountDarkGauge(ctx.cin, room);
     rodOut = rodsBefore(room);
-    hand = await FtHand.create(ctx.cin, { scale: 1 });
-    hand.mat.color.set(STEER_SKIN);
+    hand = await PcHand.create(ctx.cin);
     ctx.group.add(hand.group);
     room.adopt(hand.group, { env: 0.25 });
     watch = new Stopwatch(ctx.cin.envMap);
@@ -459,16 +492,6 @@ const section: CinemaSection = {
       { id: 'sixtyFive', t0: V.make3 - CUT_LEAD, t1: V.now - 0.15 },
       { id: 'blink', t0: V.now - 0.15, t1: Infinity },
     ];
-    // the hand: comes in from the operator's side, stops just above the lever's knob, hangs there
-    room.update(V.so, state(V.so));
-    const knob = room.anchor(`leverTip${STEER_LEVER}`);
-    const n = room.deskNormal();
-    const hover = knob.clone().addScaledVector(n, 0.016 + STEER_HOVER);
-    // (from the operator's right, so the fingers read side-on; along the camera's axis they foreshortened to a mitten)
-    handDir = new THREE.Vector3(-1, -STEER_FROM[0], -STEER_FROM[1]).normalize();
-    const to = hover.clone().addScaledVector(handDir, -0.185);
-    const from = to.clone().addScaledVector(handDir, -0.55);
-    hand.plan({ from, to, t0: V.so - 0.4, t1: V.so + HAND_ARRIVE, t2: V.out + 0.5, t3: V.out + 1.2, pose: RH_POSES.rest() });
   },
   prepare(ctx, t) {
     const portrait = ctx.cin.camera.aspect < 1;
@@ -484,19 +507,18 @@ const section: CinemaSection = {
     const shot = shotAt(sub.frameT);
     room.update(t, state(t, sub.frameT));
     gauge.update(t);
-    hand.update(t);
     watch.update(t, V.they);
-    // hesitation: the hand eases back a couple of centimetres, holds, and creeps most of the way in again
-    const ta = V.so + HAND_ARRIVE;
-    if (t > ta && t < V.out + 0.5) {
-      const back = ta + HESITATE_BACK;
-      const h = HESITATE * (minJerk(seg01(t, back, back + HESITATE_DUR)) - HESITATE_RETURN * minJerk(seg01(t, back + HESITATE_DUR + 0.3, back + 2 * HESITATE_DUR + 0.5)));
-      hand.group.position.copy(handDir).multiplyScalar(-h);
-      hand.group.position.y += h * 0.4;
-    } else hand.group.position.set(0, 0, 0);
-    hand.group.visible = hand.group.visible && shot.id === 'steer';
-    // contact QA (render/qa-contact.ts; free outside it): the hovering hand never touches a lever, its base or the desk
-    if (hand.group.visible) contactCheck('v1 steer', t, () => steerSpheres(), () => steerBoxes());
+    // the hand (STEER): only in its shot; the low-pass makes sure nothing changes within a frame
+    if (shot.id === 'steer') {
+      const pv = bellN(t, (x) => {
+        const r = steerRaw(x);
+        return [...r.pos.toArray(), ...poseVec(r.P)];
+      }, STEER.smooth, 7);
+      const q = bellQ(t, (x) => steerRaw(x).quat, STEER.smooth, 7);
+      hand.pose(vecPose(pv.slice(3)), new THREE.Matrix4().compose(new THREE.Vector3(pv[0], pv[1], pv[2]), q, new THREE.Vector3(1, 1, 1)), STEER.arm);
+      // contact QA (render/qa-contact.ts; free outside it): the hovering hand never touches a lever, its base or the desk
+      contactCheck('v1 steer', t, () => hand.spheres(), () => steerBoxes());
+    } else hand.hide();
     const g = cin.grade;
     g.vignette = 0.55;
     g.grain = 0.07;
