@@ -118,8 +118,11 @@ export function standOn(ladder: LadderLike, rung: number, tube = DEF.tube): { po
 }
 
 // ---------------------------------------------------------------- schedules
-/** THE STEP: how long a rung takes a person (s) and where the foot lands in it; a word lands on the foot */
-export const STEP = { dur: 1.2, min: 0.3, fill: 0.96, plant: GAIT.plant };
+/**
+ * THE STEP: how long a rung takes a person (s) and where the foot lands in it; a word lands on the foot. At dur 1.5 the
+ * first hand closes on the next rung 0.85 s after the foot, on the sung echo: "Climb" (the foot) "(climb)" (the hand).
+ */
+export const STEP = { dur: 1.5, min: 0.3, fill: 0.96, plant: GAIT.plant };
 /** a switch in place (a head turn, a shrug), s */
 export const POSE_TURN = 0.26;
 

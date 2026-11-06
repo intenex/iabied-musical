@@ -277,7 +277,7 @@ interface PlateIds {
 }
 
 /** the held rung's low glow (LadderState.reach): how far above the feet, how long after the foot lands, how bright */
-export const REACH = { n: 2, lag: 0.46, level: 0.42 };
+export const REACH = { n: 2, lag: 0.84, level: 0.42 };
 
 /** the book's own rungs ($10B … $1.25T); past them the payouts are our arithmetic */
 const BOOK_RUNGS = 4;

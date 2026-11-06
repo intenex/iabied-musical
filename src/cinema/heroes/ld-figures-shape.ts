@@ -547,7 +547,7 @@ const onRungs = (L: LadderUnits) => L.s > 0.3 && L.s < 0.7;
  * THE GAIT: one step up one rung, u 0..1, in the frame of the rung it starts on (soles at y = 0 there). lead 0: the
  * R foot steps and the L hand reaches first; lead 1 the mirror. FOOT_PLANT is where the foot lands (a word's onset).
  */
-export const GAIT = { plant: 0.38, foot: [0.03, 0.38], rise: [0.3, 0.93], trail: [0.5, 0.9], hand1: [0.52, 0.76], hand2: [0.72, 0.97], dip: 0.008, sway: 0.016 };
+export const GAIT = { plant: 0.3, foot: [0.03, 0.3], rise: [0.24, 0.9], trail: [0.46, 0.88], hand1: [0.46, 0.87], hand2: [0.7, 0.99], dip: 0.008, sway: 0.016 };
 
 export function gaitSpec(L: LadderUnits, lead: 0 | 1, u: number): PoseSpec {
   const G = GAIT;
@@ -560,7 +560,7 @@ export function gaitSpec(L: LadderUnits, lead: 0 | 1, u: number): PoseSpec {
   const rise = seg(u, G.rise[0], G.rise[1]);
   const py = BODY.restPelvis + s * rise - G.dip * hump(u, 0, 0.3);
   // the weight goes over the standing foot before the lift, then over the stepping foot as it takes the load
-  const px = side * (-G.sway * hump(u, 0, 0.42) + G.sway * 0.8 * hump(u, 0.32, 1));
+  const px = side * (-G.sway * hump(u, 0, 0.36) + G.sway * 0.8 * hump(u, 0.26, 1));
   const fx = BODY.soleX;
   // the stepping foot: up and a little out round the rung, down onto the next one
   const kf = seg(u, G.foot[0], G.foot[1]);
@@ -570,7 +570,7 @@ export function gaitSpec(L: LadderUnits, lead: 0 | 1, u: number): PoseSpec {
   const legMax = BODY.thigh + BODY.shin - 0.006;
   const hipY = py;
   const tyMin = hipY - Math.sqrt(Math.max(0, legMax * legMax - BODY.hipZ * BODY.hipZ));
-  const ty = Math.max(A + s * kt, tyMin) + 0.03 * hump(u, 0.45, 0.92);
+  const ty = Math.max(A + s * kt, tyMin) + 0.03 * hump(u, 0.4, 0.92);
   const trail_ankle: V2 = [-side * fx, Math.min(ty, A + s)];
   // the hands: L/R by side. The reaching hand arcs out round the rung it leaves, opens, and closes on the next.
   const hand = (k: number, sgn: number): V2 => [sgn * (BODY.gripX + 0.03 * Math.sin(Math.PI * k)), y0 + (y1 - y0) * k];
@@ -584,7 +584,7 @@ export function gaitSpec(L: LadderUnits, lead: 0 | 1, u: number): PoseSpec {
   const leftIsFirst = -side < 0;
   return {
     pelvis: [px, py],
-    tilt: -side * 0.012 * hump(u, 0.35, 0.95),
+    tilt: -side * 0.012 * hump(u, 0.28, 0.95),
     depth: 1,
     hands: leftIsFirst ? [first, second] : [second, first],
     kinds: leftIsFirst ? [kind(k1), kind(k2)] : [kind(k2), kind(k1)],

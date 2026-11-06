@@ -48,6 +48,8 @@ import { ease, mj, dip, kickAt } from './cam.ts';
 // ---------------------------------------------------------------- tweakables
 /** PAYOUT numerals above this rung are hidden until they strike (rungs past 4 are our arithmetic: B's ladder) */
 const PAYOUT_GLASS = 4;
+/** S4: a rung's PAYOUT strikes this long before its `$` crest */
+const PAYOUT_LEAD = 0.05;
 /** the hero tower (row index) */
 const HERO = 3;
 /** the transformer at tower 3's foot (tower-local: right of the sign, on the dunnage) */
@@ -336,7 +338,9 @@ const section: CinemaSection = {
         rungs: pre ? T.rungBeats : [T.rung1],
         tags: pre ? [0, 1, 2].map((k) => T.smarter + k * TAG_STEP).concat([T.rungBeats[3]]) : [T.rung1 + 0.1],
         dollars: pre ? [0, 1, 2, 3].map((k) => T.more + k * DOLLAR_STEP) : [T.dollars],
-        payout: pre ? [] : [T.ten],
+        // "more money": each rung's PAYOUT strikes with its `$`, up the column (the premise's numbers; they go dark at
+        // "blows" with the rungs, and rung 1 strikes again in S6). Sweep 8: S4 showed unlit digits and a few dollar signs
+        payout: pre ? [0, 1, 2, 3].map((k) => T.more + k * DOLLAR_STEP - PAYOUT_LEAD) : [T.ten],
         top: pre ? [] : [T.billion],
       });
     });

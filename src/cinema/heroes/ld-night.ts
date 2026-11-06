@@ -84,6 +84,8 @@ export const TOWER = {
   panel: 1.5,
   /** the foot platform's height above the roof (= ladderFrame's origin) */
   platform: 3.6,
+  /** the foot platform's guard rail's height: under rung 1's plates (their bottom is about 0.58 m up) */
+  guard: 0.5,
   /** the company sign's bottom above the roof */
   footSign: 0.7,
   /** the DANGER plate's centre on the ladder (ladder-local x, y, m): above the rung plates (B builds them to rung 10) */
@@ -650,11 +652,14 @@ function towerGeometry(height: number) {
   for (const sx of [-1, 1]) {
     const x = sx * (W + 1.0);
     member(V(x, py - 0.03, z1), V(x, py - 0.03, z0 + pf), 0.06, 0.06, L, 1);
-    for (const zz of [z1, z0 + pf]) member(V(x, py, zz), V(x, py + 1.05, zz), 0.04, 0.04, L, 1);
-    member(V(x, py + 1.05, z1), V(x, py + 1.05, z0 + pf), 0.04, 0.04, L, 1);
-    member(V(x, py + 0.55, z1), V(x, py + 0.55, z0 + pf), 0.03, 0.03, L, 1);
-    member(V(x, py + 1.05, z0 + pf), V(sx * 0.95, py + 1.05, z0 + pf), 0.04, 0.04, L, 1);
-    member(V(sx * 0.95, py, z0 + pf), V(sx * 0.95, py + 1.05, z0 + pf), 0.04, 0.04, L, 1);
+    // a low rail (sweep 8): at 1.05 m its front run and corner post stood in front of rung 1's plates and struck through
+    // the last three zeros of $10,000,000,000 and the TOP RUNG? under it, in every shot of the film
+    const gh = TOWER.guard;
+    for (const zz of [z1, z0 + pf]) member(V(x, py, zz), V(x, py + gh, zz), 0.04, 0.04, L, 1);
+    member(V(x, py + gh, z1), V(x, py + gh, z0 + pf), 0.04, 0.04, L, 1);
+    member(V(x, py + gh * 0.5, z1), V(x, py + gh * 0.5, z0 + pf), 0.03, 0.03, L, 1);
+    member(V(x, py + gh, z0 + pf), V(sx * 0.95, py + gh, z0 + pf), 0.04, 0.04, L, 1);
+    member(V(sx * 0.95, py, z0 + pf), V(sx * 0.95, py + gh, z0 + pf), 0.04, 0.04, L, 1);
     // brackets under the platform's front
     member(V(sx * W, py - 0.9, z0), V(sx * W, py - 0.05, z0 + pf), 0.05, 0.05, L, 1);
   }
