@@ -577,7 +577,7 @@ const BEAM_FRAG = /* glsl */ `
     float hg = (1.0 - g*g) / pow(1.0 + g*g - 2.0*g*cth, 1.5) * 0.25;
     // looking up a beam from inside its cone the shaft has no sides to show: it read as a fog disc beside the lamp with
     // an edge (sweep 8, the south platform's shots). Head-on it's only the lamp's own glare and a whisper of haze
-    hg *= mix(1.0, 0.14, smoothstep(0.35, 0.8, cth));
+    hg *= mix(1.0, 0.05, smoothstep(0.3, 0.75, cth));
     gl_FragColor = vec4(uCol * acc * uDens * hg, 1.0);
   }`;
 

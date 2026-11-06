@@ -6,6 +6,7 @@ import { SEATS, VIEWS } from '../../../heroes/sd-stadium.ts';
 import type { ChorusTimes } from './b-time.ts';
 import { chantPic, treatyPic, signaturePic, sealsPic, tickPic, sealOfSeat, oceanOfSeat, pausePic, promisePic, releasePic, letterPic, meterPic, laidOut, layoutOf, seatInks } from './b-pics.ts';
 import { eye, framed } from './a-cams.ts';
+import { earthPic } from './c-pics.ts';
 import { FAR_SPAN_P, moneyShot } from './b-cam.ts';
 import { B_CHORUS } from '../copy.ts';
 
@@ -171,6 +172,8 @@ export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [nu
   };
 }
 
+/** the globes pre-chorus 1 and 2 leave up (c-pics earthPic options: pre1 / pre2 › EARTH) */
+const PRE_EARTH = { c1: { lon0: 28, lat0: 16, r: 0.46 }, c2: { lon0: -78, lat0: 12, r: 0.46 } };
 export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTimes, o: { only: 1 | 2; flash: number; redUntil: number; meter?: [number, number] }, portrait = false): ChorusPictures {
   const L = layoutOf(cards.regionMap(R.far), portrait, portrait && SEAT_WORDS_P);
   const blank = () => laidOut(cards.picture(R.far), L);
@@ -190,7 +193,8 @@ export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTim
     letter: far((p) => letterPic(p)),
     stock: far((p) => p.fill(INK.stock)),
     earth: paintWorld(cards.picture(R.bowl), undefined, { lon0: EARTH_LON0, lon1: EARTH_LON0 + 360 }),
-    earthFar: paintWorld(cards.picture(R.map), undefined, win),
+    // the Earth the pre-chorus leaves on the far stand (sweep 8: the chorus opened on the flat map instead, a pop at the cut)
+    earthFar: earthPic(cards, R.map, o.only === 1 ? PRE_EARTH.c1 : PRE_EARTH.c2),
     map: mapLayer(cards.picture(R.map), T, { only: o.only, flash: o.flash, redUntil: o.redUntil, world: win }),
     // the meter's needle climbs into the red over [m0, m1], one flip frame per tenth of a second
     meter: (t: number) => meterPic(laidOut(meterBase.clone(), L), Math.min(1, Math.max(0, (Math.floor((t - m0) * 10) / 10 / Math.max(0.1, m1 - m0)) * 0.95))),
