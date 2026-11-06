@@ -8,7 +8,15 @@ The user's ask (2026-10-28): "make the absolute best banger trailer that maximal
 
 This replaces an earlier silent homepage preview (`public/landing/musical-*`, `src/site/MainLanding.tsx`, `MusicalInvitation.tsx`). Those files are still in the repo, but the homepage no longer uses them.
 
-## RESUME HERE (2026-11-04)
+## RESUME HERE (2026-11-06)
+
+<!-- q13 -->
+**Trailer r9 is armed, not live: `out/queue/queue13-trailer.sh`** (tracked copy `tools/trailer/queue13-trailer.sh`, branch `mv8-trailer`). It builds r9 with nobody watching once every English job in `out/queue/rolling.txt` has ended. Watch `out/queue/queue13-trailer.log` (lines `ok`, `note`, `FAIL`, `STOP`, ending `done`). This paragraph is rewritten by the queue when r9 goes live.
+- **To start it:** `bash ~/code/iabied-musical/out/mv7dir/detach.sh ~/code/iabied-musical/out/queue/queue13-trailer.out bash ~/code/iabied-musical/out/queue/queue13-trailer.sh`. Rerun the same line to resume after a reboot or a final `STOP`: finished steps are skipped.
+- **The user's note on c-yes:** `in` went 9.9 -> 11.5 in `edit5.json`. The film's sign bangs on at 12.0 ("YES!" at 11.98), so it now lands 0.5 s into the 2 s shot, on beat 2 of that bar of No. 01, and holds lit for 1.5 s, stopping 0.1 s before the film's cut at 13.6.
+- **What's new since queue11:** it runs from a worktree at the release commit, not the main checkout; `tools/trailer/windows.py` moves a window on its own when a film's cut moved (no person to read a QA line); QA heals what it can and only stops on three or more black shots; a language's shots no longer reuse the English shot cache (`render_shot`'s key had no language, so `?lang` plates were rendered and thrown away).
+- **If it stops for good:** r8 stays live, nothing is half-shipped. Read the last `STOP` line, fix it, rerun.
+<!-- /q13 -->
 
 - **Live:** trailer **r8** and hero **r8**, both since 2026-11-04 20:25 UTC (queue11, site a8c5ea6f0).
   - The trailer runs 2:30 in English, Japanese and Chinese, cut from the films as released at 9b67c96d (sweep 7), from films site `trailer/r8`. Its edit is unchanged (`tools/trailer/edit5.json`); only the film plates were re-rendered.

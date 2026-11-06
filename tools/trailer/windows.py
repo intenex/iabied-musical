@@ -127,7 +127,7 @@ def film_time_move(t0: float, length: float, times: list[float], gap: float) -> 
     """The window's new start, clear of every cut in `times`, on whichever side moves it least."""
     fwd = max(times) + gap
     back = min(times) - gap - length
-    return fwd if abs(fwd - t0) <= abs(back - t0) else back
+    return fwd if back < 0 or abs(fwd - t0) <= abs(back - t0) else back
 
 
 def hero_pass(a):
