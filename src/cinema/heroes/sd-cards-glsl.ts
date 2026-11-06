@@ -8,6 +8,15 @@ import { SDL_GLSL } from './sd-stadium-light.ts';
  */
 export const ROW_DRIFT = { amp: 0.02, perSeat: 0.2, swayStep: 0.45 };
 const f4 = (x: number) => x.toFixed(4);
+/** Sweep 8: fans past `from` m fade to `sat` of their colour and `dim` of their light by `to` m (a confetti of bright
+ *  jackets at full light fought every picture on the stands) */
+export const FAN_RECEDE = { from: 22, to: 60, sat: 0.55, dim: 0.62 };
+/** a camera inside the crowd (CardFrame.nearDark): the fans this close to the lens are dark shapes against the lit pitch
+ *  (m: full dark inside `from`, none past `to`; `keep` the light left), so the soft heads at the frame's foot give the shot
+ *  depth instead of reading as bright eggs (sweep 8) */
+export const FAN_NEAR_DARK = { from: 7, to: 12, keep: 0.09 };
+/** Sweep 8: how much of the light a card throws back at the top of its turn (× the light on it; 0 = none) */
+const FLIP_GLINT = 0.12;
 
 /**
  * The card section's shaders (builder B; internal to heroes/sd-cards.ts). Every fan and card is posed in the
@@ -37,6 +46,7 @@ uniform float uBob;
 uniform vec2 uCard;          // W, H
 uniform float uHold;         // the card's held height above the pan (seated, metres)
 uniform float uCloth;        // a close's lighter jacket mix: the share of the darkest jackets re-dressed (0 = none)
+uniform float uNearDark;     // the fans by the lens as dark shapes (CardFrame.nearDark, FAN_NEAR_DARK)
 
 varying vec3 vW;
 varying vec3 vN;
@@ -52,6 +62,7 @@ flat varying float vSpec;
 flat varying vec4 vVis;
 varying float vShade;
 flat varying vec3 vFwd;
+flat varying float vGlint;
 
 const float PI = 3.14159265;
 const float DOWN = 254.0;
@@ -160,6 +171,8 @@ void main() {
     angle = (parity - 1.0) * PI + fa;
     fieldInk = fa < PI * 0.5 ? prev : cur;
   }
+  // a card turning catches the lamps for a moment: the flip runs across a picture as a shimmer (FLIP_GLINT)
+  vGlint = (prev != cur && !toDown && !fromDown && age > 0.0 && age < uFlipDur) ? sin(age / uFlipDur * PI) : 0.0;
   bool upside = hs(id, 12.0) < 0.0016;
   vFieldInk = upside ? STOCK : fieldInk;
   vHolderInk = upside ? fieldInk : STOCK;
@@ -232,7 +245,7 @@ void main() {
       float lean = 0.06 + 0.06 * raise - standL * 0.04;
       vec3 piv = vec3(0.0, 0.05 * sc, 0.0);
       mat3 r = rotX(lean) * rotZ(sway * 1.2);
-      bool headPart = part == 4.0 || part == 5.0 || (part >= 20.0 && part <= 25.0) || part == 28.0;
+      bool headPart = part == 4.0 || part == 5.0 || (part >= 20.0 && part <= 25.0) || part == 28.0 || part == 29.0;
       if (headPart) {
         vec3 nk = vec3(0.0, 0.66 * sc, 0.0);
         mat3 rh = rotY((hA - 0.5) * 0.5 + sin(t * 0.37 + hB * 9.0) * 0.08 * uBob) * rotX(-0.12 * raise + (hC - 0.5) * 0.2);
@@ -280,6 +293,7 @@ void main() {
   vec3 alb = jacket;
   float spec = 0.012;
   if (part == 4.0 || part == 13.0) alb = skin;
+  else if (part == 29.0) { alb = vec3(0.035, 0.028, 0.026); spec = 0.02; }
   else if (part == 5.0 || part == 20.0 || part == 28.0) { alb = hs(id, 38.0) < 0.06 && !hat ? skin : hairC; spec = 0.04; }
   else if (part == 21.0 || part == 22.0 || part == 23.0 || part == 24.0 || part == 25.0) alb = part == 25.0 ? jacket : hatC;
   else if (part == 26.0) { bool clear = hs(id, 39.0) < 0.6; alb = clear ? vec3(0.62, 0.66, 0.7) : brights[int(hs(id, 44.0) * 3.999)]; spec = clear ? 0.35 : 0.2; }
@@ -294,7 +308,7 @@ void main() {
   // hands: 18% in black gloves; in a close's lighter mix (CardLights.cloth) that share of them in grey knit or tan
   // leather instead (a black glove at a card's corner read as part of a black cross between the cards)
   else if (part > 9.5 && part < 11.5) alb = hs(id, 47.0) < 0.18 ? (hs(id, 49.0) < uCloth ? (hs(id, 51.0) < 0.5 ? vec3(0.42, 0.42, 0.44) : vec3(0.54, 0.44, 0.32)) : vec3(0.07, 0.07, 0.08)) : skin;
-  else if (part < 2.5) { alb = vec3(1.0); spec = 0.03; }
+  else if (part < 2.5) { alb = vec3(1.0); spec = 0.01; }
   vec3 lalb = srgb(alb);
   float lum = dot(lalb, vec3(0.2126, 0.7152, 0.0722));
   // real clothes under floodlight are less saturated than a palette: pull the fans toward grey a little
@@ -309,6 +323,17 @@ void main() {
   mat3 Ry = rotY(aSeat.w);
   vec3 w = seat + Ry * P;
   vW = w;
+  // far fans are a dark, quiet crowd (FAN_RECEDE): the stunt's cards are what reads from across the field; up close they
+  // keep their colours
+  if (part >= 2.5) {
+    float far = smoothstep(${f4(FAN_RECEDE.from)}, ${f4(FAN_RECEDE.to)}, length(cameraPosition - w));
+    vAlb = mix(vAlb, mix(vec3(dot(vAlb, vec3(0.2126, 0.7152, 0.0722))), vAlb, ${f4(FAN_RECEDE.sat)}) * ${f4(FAN_RECEDE.dim)}, far);
+    if (uNearDark > 0.0) {
+      float keep = mix(${f4(FAN_NEAR_DARK.keep)}, 1.0, 1.0 - uNearDark * (1.0 - smoothstep(${f4(FAN_NEAR_DARK.from)}, ${f4(FAN_NEAR_DARK.to)}, length(cameraPosition - w))));
+      vAlb *= keep;
+      vSpec *= keep * keep;
+    }
+  }
   vN = normalize(Ry * Nn);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }
@@ -342,6 +367,7 @@ flat varying float vSpec;
 flat varying vec4 vVis;
 varying float vShade;
 flat varying vec3 vFwd;
+flat varying float vGlint;
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
@@ -488,6 +514,7 @@ void main() {
     vec3 E = uTorchCol[i] / max(d2, 0.04);
     col += alb * E * max(isCard ? ndl : (ndl + 0.3) / 1.3, 0.0);
   }
+  if (isCard && vGlint > 0.0) col += vec3(1.0, 0.97, 0.9) * vGlint * ${f4(FLIP_GLINT)} * dot(dif, vec3(0.333)) * uLight;
   col = sdlFog(col, vW);
   gl_FragColor = vec4(col, 1.0);
 }

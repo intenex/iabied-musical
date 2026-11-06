@@ -30,7 +30,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
  *   SEAT_H above the floor (sit = 1).
  *
  * ── THE CAST (SD_ROLES; `variant` picks the look within a role) ─────────
- *   'mom'      a mum with a baby in a carrier on her back (his bobble hat over her shoulder: it reads from behind), a
+ *   'mom'      a mum (sweep 8: the baby in a carrier on her back read from behind as a plush toy; the props 'carrierBack' and 'carrier' remain, unused), a
  *              knit jumper, a beanie (the prop 'carrier' is the front-carrier version)
  *   'dad'      a dad in a canvas work jacket and a ball cap; with `shoulders: true` (default) a child rides on
  *              his shoulders, his hands on her shins, her card held up over his head
@@ -232,7 +232,7 @@ function roleDef(role: SdRole, v: number): SdRoleDef {
   const sk = (a: number) => SKIN[(a + v * 3) % SKIN.length];
   switch (role) {
     case 'mom':
-      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrierBack'], propColor: 0x2e3448 };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: [], propColor: 0x2e3448 };
     case 'dad':
       return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['sailor', 0], stature: 1.8, skin: sk(4), hair: HAIR.dark, wear: { jacket: 'canvas', trim: 'canvas', shirt: 'knitNavy', tie: 'knitNavy', trousers: 'denimDark', shoes: 'boot' }, hat: 'cap', hatColor: 0x23314a, props: [] };
     case 'cop':
@@ -400,11 +400,13 @@ function buildHat(kind: HatKind, col: number, env?: THREE.Texture): THREE.Object
     case 'knit': {
       const m = knit(col, env);
       const dome = new THREE.SphereGeometry(0.1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
-      dome.scale(1.0, kind === 'knit' ? 0.9 : 1.08, HAT_DEPTH);
+      // (a bobble hat is roomier, over a child's hair: its back poked through the shell, a red hole from above: sweep 8)
+      const roomy = kind === 'bobble' ? 1.25 : 1;
+      dome.scale(kind === 'bobble' ? 1.05 : 1.0, kind === 'knit' ? 0.9 : kind === 'bobble' ? 1.14 : 1.08, HAT_DEPTH * roomy);
       g.add(mk(dome, m, [0, -0.035, 0]));
       const cuff = new THREE.TorusGeometry(0.1, 0.017, 10, 40);
       cuff.rotateX(Math.PI / 2);
-      cuff.scale(1, 1, HAT_DEPTH);
+      cuff.scale(kind === 'bobble' ? 1.05 : 1, 1, HAT_DEPTH * roomy);
       g.add(mk(cuff, m, [0, -0.028, 0]));
       if (kind === 'bobble') g.add(mk(new THREE.SphereGeometry(0.038, 14, 10), cloth(0xf2eee4, env, { roughness: 1, sheen: 1 }), [0, 0.085, 0]));
       g.rotation.x = -0.12;
@@ -1006,8 +1008,8 @@ export class SdPerson {
     const trimL: RegionLook = w.trim ? WEAR[w.trim] : { ...topL, live: lin(topL.live).multiplyScalar(0.62).getHex(THREE.SRGBColorSpace) };
     const body = [skin, topL, trimL, WEAR[w.shirt ?? 'knitCream'], WEAR[w.tie ?? 'knitNavy'], WEAR[w.trousers], WEAR[w.shoes], WEAR[w.extra ?? 'knitCream']];
     const bodyMat = peopleMaterial({ regions: body, mode: 'live', env });
-    // a cold night: most people wear gloves (dark knit or fleece), so the hands read as hands in gloves, not as skin
-    const gloved = d.gloves ?? hash(this.seed * 4.7) < 0.75;
+    // a cold night: some people wear gloves (dark knit or fleece; sweep 8: at three in four the march's raised hands read as black shapes)
+    const gloved = d.gloves ?? hash(this.seed * 4.7) < 0.3;
     const handMat = gloved ? plainMaterial(R(GLOVES[Math.floor(hash(this.seed * 6.1) * GLOVES.length)], 0.96, 'wool', { sheen: 0.35 }), 'live', env) : plainMaterial({ ...skin, rough: 0.78 }, 'live', env);
     for (const sd of ['L', 'R'] as const) P.handRig[sd].root.scale.setScalar(HAND_K);
     // body and arms: the skinned meshes directly under the root
@@ -1888,7 +1890,10 @@ export class SdCrowd {
       const tw = (this.seeds[i] - 0.5) * 0.14;
       this.q.setFromEuler(this.e.set(-0.12 * up + (1 - up) * 0.1 - m.sky * up * 1.45, m.yaw + (1 - up) * (Math.PI / 2) + tw, tw * 0.6, 'YXZ'));
       if (m.flip > 0) this.q.multiply(this.qf.setFromAxisAngle(this.ax, m.flip * Math.PI));
-      this.m4.compose(this.p.set(m.x + lx, m.y + cy, m.z + lz), this.q, this.s.set(hs, hs, hs));
+      // cards laid flat to the sky are seen only from far overhead: they spread to close the gaps between the marchers,
+      // so the picture they make reads whole (sweep 8: their heads and jackets speckled the Earth and its night)
+      const flat = hs * (1 + CROWD_SKY_SPREAD * m.sky);
+      this.m4.compose(this.p.set(m.x + lx, m.y + cy, m.z + lz), this.q, this.s.set(flat, flat, flat));
       this.card.setMatrixAt(i, this.m4);
       this.cardBack.setMatrixAt(i, this.m4);
       this.card.setColorAt(i, this.c.setRGB(m.color[0], m.color[1], m.color[2]));
@@ -1911,6 +1916,8 @@ export class SdCrowd {
  * round (0, ±halfStraight); north (the scoreboard) is −z, east +x.
  */
 export const TRACK = { halfStraight: 42.195, rIn: 36.5, lanes: 8, lane: 1.22, y: 0 };
+/** how much a card laid flat to the sky spreads (× its size, at m.sky 1) */
+const CROWD_SKY_SPREAD = 1.0;
 
 /**
  * A point on the track at distance s (m) along lane `lane` (0 = the inside lane; fractions move across the lanes),

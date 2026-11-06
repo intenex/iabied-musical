@@ -27,6 +27,9 @@ import {
   WARM_BANKS,
   LAMP,
   SDL_U,
+  setPool,
+  poolLens,
+  NIGHT_TINT,
   SDL_GLSL,
   resolveBank,
   type BankState,
@@ -476,7 +479,7 @@ const CITY_FRAG = /* glsl */ `
 /** the ground beyond the bowl: dark plazas and streets, the city's street lamps in a loose grid, hazed with distance */
 const GROUND_FRAG = /* glsl */ `
   ${NOISE}
-  uniform float uCity, uSky;
+  uniform float uCity, uSky, uCars;
   uniform vec3 uHaze;
   varying vec3 vW;
   void main(){
@@ -484,17 +487,43 @@ const GROUND_FRAG = /* glsl */ `
     float r = length(p * vec2(1.0, 0.82));
     float d = length(vW - cameraPosition);
     vec3 col = vec3(0.0016, 0.0017, 0.0021) * (0.7 + 0.5 * vnoise(vec3(p * 0.02, 1.0))) * uSky;
-    // the streets: a grid turned a little, lamps every 34 m along them (the dots widen with distance so they don't alias)
+    // THE GROUND ROUND THE BOWL (sweep 8: from the air the stadium floated on black). Warm light spilling from the
+    // concourse and the bowl's mouth onto the plazas, fading out; car parks of lamp pools in rows; a ring road; beyond
+    // it the city's streets, lamps every 34 m with a pool of light on the road under each
     float a = 0.32; mat2 R = mat2(cos(a), -sin(a), sin(a), cos(a));
     vec2 q = R * p;
+    float w = max(1.2, d * 0.0016);
+    // the plaza: paving catches the spill, warm near the wall, with the concourse lamps' scallops
+    float spill = exp(-max(r - 205.0, 0.0) / 42.0) * smoothstep(150.0, 200.0, r);
+    float pave = 0.75 + 0.25 * vnoise(vec3(p * 0.5, 3.0));
+    col += vec3(1.0, 0.86, 0.72) * 0.012 * spill * pave * uCity;
+    // car parks: a lamp grid 22 × 30 m in four lots on the ends and sides, each lamp a pool on the tarmac and a bright head
+    vec2 lp2 = p / vec2(22.0, 30.0); vec2 lf2 = (fract(lp2) - 0.5) * vec2(22.0, 30.0);
+    float lot = smoothstep(235.0, 245.0, r) * (1.0 - smoothstep(330.0, 340.0, r)) * step(0.28, abs(sin(atan(p.y, p.x) * 2.0 + 0.5)));
+    col += vec3(1.0, 0.8, 0.58) * (exp(-dot(lf2, lf2) / 70.0) * 0.03 + exp(-dot(lf2, lf2) / (w * w)) * 0.6) * lot * uCity;
+    // the car park's rows of parked cars, a faint glint
+    float cars = step(0.62, vnoise(vec3(floor(p / vec2(3.0, 6.0)), 2.0))) * step(fract(p.y / 12.0), 0.5);
+    col += vec3(0.012, 0.012, 0.014) * cars * lot * uCity * uSky;
+    // the ring road, its lamps in pairs and a thread of headlights
+    float ringD = abs(r - 352.0);
+    float ring = 1.0 - smoothstep(5.0, 8.0 + d * 0.002, ringD);
+    float ang = atan(p.y, p.x) * 352.0;
+    float beads = exp(-pow(mod(ang, 30.0) - 15.0, 2.0) / (w * w * 1.5)) * (1.0 - smoothstep(0.0, 9.0, ringD));
+    col += vec3(1.0, 0.62, 0.3) * (beads * 0.85 + ring * 0.008) * uCity;
+    float tail = exp(-pow(mod(ang + uCars, 11.0) - 5.5, 2.0) / (w * w)) * (1.0 - smoothstep(2.0, 4.0, abs(r - 349.0)));
+    float head = exp(-pow(mod(ang - uCars * 1.3, 13.0) - 6.5, 2.0) / (w * w)) * (1.0 - smoothstep(2.0, 4.0, abs(r - 355.0)));
+    col += (vec3(1.0, 0.12, 0.06) * tail * 0.7 + vec3(1.0, 0.95, 0.85) * head * 0.9) * uCity;
+    // the city's streets beyond it: a grid turned a little, a pool of light under every lamp
     vec2 g = q / vec2(96.0, 74.0);
     vec2 fg = abs(fract(g) - 0.5) * vec2(96.0, 74.0);
     float road = 1.0 - smoothstep(4.0, 7.0 + d * 0.002, min(fg.x, fg.y));
-    float w = max(1.2, d * 0.0016);
     vec2 lp = q / 34.0; vec2 lf = (fract(lp) - 0.5) * 34.0;
     float lamp = exp(-dot(lf, lf) / (w * w)) * road;
-    float out_ = smoothstep(260.0, 320.0, r);
-    col += vec3(1.0, 0.55, 0.22) * (lamp * 0.9 + road * 0.004) * out_ * uCity;
+    float pool = exp(-dot(lf, lf) / 90.0) * road;
+    float out_ = smoothstep(365.0, 385.0, r);
+    // the blocks between the streets: roofs a shade lighter than the roads' dark, a little sky glow on them
+    col += vec3(0.5, 0.52, 0.6) * 0.0028 * (1.0 - road) * out_ * (0.5 + 0.8 * vnoise(vec3(floor(g * 3.0), 4.0))) * uSky;
+    col += vec3(1.0, 0.55, 0.22) * (lamp * 1.0 + pool * 0.03 + road * 0.006) * out_ * uCity;
     col = mix(col, uHaze * uSky, 1.0 - exp(-d * 0.00085));
     gl_FragColor = vec4(col, 1.0);
   }`;
@@ -546,6 +575,9 @@ const BEAM_FRAG = /* glsl */ `
     float cth = dot(-rd, uDir);
     float g = 0.55;
     float hg = (1.0 - g*g) / pow(1.0 + g*g - 2.0*g*cth, 1.5) * 0.25;
+    // looking up a beam from inside its cone the shaft has no sides to show: it read as a fog disc beside the lamp with
+    // an edge (sweep 8, the south platform's shots). Head-on it's only the lamp's own glare and a whisper of haze
+    hg *= mix(1.0, 0.05, smoothstep(0.3, 0.75, cth));
     gl_FragColor = vec4(uCol * acc * uDens * hg, 1.0);
   }`;
 
@@ -704,7 +736,7 @@ export class Stadium {
     const gg = new THREE.PlaneGeometry(6000, 6000);
     gg.rotateX(-Math.PI / 2);
     this.groundMat = new THREE.ShaderMaterial({
-      uniforms: { uCity: { value: 1 }, uSky: { value: 1 }, uHaze: { value: new THREE.Color(0.012, 0.009, 0.007) } },
+      uniforms: { uCity: { value: 1 }, uSky: { value: 1 }, uCars: { value: 0 }, uHaze: { value: new THREE.Color(0.012, 0.009, 0.007) } },
       vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: GROUND_FRAG,
     });
@@ -849,7 +881,10 @@ export class Stadium {
       const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 64, 32), this.skyMat);
       sky.renderOrder = -10;
       sky.frustumCulled = false;
-      sky.onBeforeRender = (_r, _s, cam) => sky.position.copy(cam.position);
+      sky.onBeforeRender = (_r, _s, cam) => {
+        sky.position.copy(cam.position);
+        poolLens(cam as THREE.PerspectiveCamera);
+      };
       this.root.add(sky);
 
       // the city: blocks in a ring beyond the stadium
@@ -985,6 +1020,13 @@ export class Stadium {
     this.flood = sum / (PYLON_COUNT * BANKS);
     const f = this.flood;
     SDL_U.sdlTime.value = t;
+    setPool({});
+    cin.grade.gain = NIGHT_TINT.gain;
+    cin.grade.lift = NIGHT_TINT.lift;
+    cin.grade.aberration = NIGHT_TINT.aberration;
+    // (a section's own grade may raise these; at the default's they veiled the board's black letters grey)
+    cin.grade.bloom = NIGHT_TINT.bloom;
+    cin.grade.halation = NIGHT_TINT.halation;
     SDL_U.sdlAmb.value.set(0.0035, 0.004, 0.0065).multiplyScalar(o.sky ?? 1).addScalar(0.002 * f);
     const fogC = new THREE.Vector3(0.0012, 0.0014, 0.002).add(new THREE.Vector3(0.018, 0.02, 0.026).multiplyScalar(f * haze));
     SDL_U.sdlFogC.value.copy(fogC);
@@ -1004,6 +1046,8 @@ export class Stadium {
     this.cityMat.uniforms.uSky.value = o.sky ?? 1;
     this.groundMat.uniforms.uCity.value = o.city ?? 1;
     this.groundMat.uniforms.uSky.value = o.sky ?? 1;
+    // the ring road's traffic: metres of road per second
+    this.groundMat.uniforms.uCars.value = t * 9;
   }
 }
 

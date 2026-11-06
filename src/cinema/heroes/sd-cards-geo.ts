@@ -39,6 +39,8 @@ export const P = {
   handR: 11,
   legs: 12,
   neck: 13,
+  /** near fans' eyes, brows and mouth */
+  face: 29,
   // variants (a seat shows some of them, by hash)
   hairLong: 20,
   beanie: 21,
@@ -230,19 +232,20 @@ export function nearGeometry() {
     [0.175, 0.24],
     [0.185, 0.36],
     [0.2, 0.46],
-    [0.205, 0.52],
-    [0.185, 0.565],
-    [0.13, 0.605],
-    [0.07, 0.625],
-    [0.0, 0.63],
+    [0.21, 0.52],
+    // square shoulders and a raised collar (sweep 8: the old slope to the neck made pegs of the near fans from behind)
+    [0.205, 0.575],
+    [0.165, 0.615],
+    [0.095, 0.64],
+    [0.0, 0.648],
   ];
   const torso = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 24);
   torso.scale(1.0, 1, 0.62);
   parts.push(tag(bumpy(torso, 0.006, 18, 3), P.torso));
-  const collar = new THREE.TorusGeometry(0.066, 0.022, 8, 20);
+  const collar = new THREE.TorusGeometry(0.07, 0.028, 8, 20);
   collar.rotateX(Math.PI / 2);
   collar.scale(1, 1, 0.9);
-  collar.translate(0, 0.615, -0.004);
+  collar.translate(0, 0.645, -0.004);
   parts.push(tag(collar, P.torso));
   const neck = new THREE.CylinderGeometry(0.048, 0.056, 0.13, 12);
   neck.translate(0, 0.655, 0);
@@ -252,6 +255,22 @@ export function nearGeometry() {
   head.scale(0.88, 1.08, 0.99);
   head.translate(0, 0.8, 0.008);
   parts.push(tag(head, P.head));
+  // a plain face, for the rows that look back at a lens in front of them (sweep 8: the near fans had none, and the quarter's
+  // POV showed rows of blank ovals): two dark eyes, brows and a mouth, each resting on the head's surface
+  for (const s of [-1, 1]) {
+    const eye = new THREE.SphereGeometry(0.0088, 10, 8);
+    eye.scale(0.95, 1.2, 0.5);
+    eye.translate(s * 0.033, 0.812, 0.0945);
+    parts.push(tag(eye, P.face));
+    const brow = new THREE.CapsuleGeometry(0.0031, 0.024, 2, 6);
+    brow.rotateZ(Math.PI / 2 + s * 0.1);
+    brow.translate(s * 0.034, 0.841, 0.0885);
+    parts.push(tag(brow, P.face));
+  }
+  const mouth = new THREE.CapsuleGeometry(0.003, 0.026, 2, 6);
+  mouth.rotateZ(Math.PI / 2);
+  mouth.translate(0, 0.752, 0.0925);
+  parts.push(tag(mouth, P.face));
   // short hair: a cap over the crown and the back of the head
   const hair = new THREE.SphereGeometry(0.103, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.58);
   hair.scale(0.92, 1.08, 1.02);

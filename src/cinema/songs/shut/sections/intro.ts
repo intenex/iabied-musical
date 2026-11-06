@@ -11,7 +11,8 @@ import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
 import { eye, aislePos, framed, farSpan, aimUnder } from './a-cams.ts';
 import { boardArc } from './b-cam.ts';
-import { layoutOf, race, chantBands, type Layout } from './a-pics.ts';
+import { layoutOf, race, type Layout } from './a-pics.ts';
+import { chantPic, laidOut, layoutOf as bandLayoutOf } from './b-pics.ts';
 import { bandSeatWords } from './a-font.ts';
 
 /**
@@ -79,7 +80,7 @@ const S4 = { fromV: 0.18, lift: 1.9 };
 const S4_HOLD = 0.62;
 /** S5: the cards up close: u along the far stand (and its drift), the lens over the apron (depth `out`, height
  *  eyeY: every fan ≥ 3 m away, B's near fans' range), the look up the rake (u ahead, v-row), focus row, lens */
-const S5 = { u: 0.232, drift: 0.004, out: -1.5, eyeY: 2.45, lookU: 0.012, lookRow: 10, focusRow: 2, fov: 33, pfov: 50, aperture: 0.03 };
+const S5 = { u: 0.232, drift: 0.004, out: -1.5, eyeY: 2.45, lookU: 0.012, lookRow: 10, focusRow: 2, fov: 33, pfov: 41, aperture: 0.03 };
 /** S5's sub-frames (the near cards are far out of focus: more samples so their blur is smooth, not stepped) */
 const S5_SAMPLES = 14;
 /** S6 starts this long before the second "Shut" (the cut out of the stand) */
@@ -111,7 +112,8 @@ function stunt(portrait: boolean): Stunt {
   const span = farSpan(portrait);
   const FAR: Region = { u0: span[0], u1: span[1], from: eye(portrait, 0.25), name: `intro-far-${portrait ? 'p' : 'l'}` };
   const lay = layoutOf(cards, FAR);
-  const chant = cards.picture(FAR, (p) => chantBands(p, lay, A_INTRO.chant, 'intro/chant'));
+  // the chant as every chorus has it, a word a band round the aisles (sweep 8: two thin lines, an aisle through the S and T of SHUT)
+  const chant = chantPic(laidOut(cards.picture(FAR), bandLayoutOf(cards.regionMap(FAR), portrait)));
   const raceCache = new Map<string, Picture>();
   const racePicture = (t: number): Picture => {
     let k = 0;

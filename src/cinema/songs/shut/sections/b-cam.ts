@@ -66,7 +66,7 @@ export function moneyShot(VIEWS: { opposite: Opposite }, o: { u: number; portrai
  * ahead, whose card is on the lap (`down`): the back of a head between the cards. The far stand sharp beyond. Pass
  * `missing` and `down` to cards.update.
  */
-export const CROWD = { band: 1, row: 10, col: 20, lift: 0.36, side: 0.12, aperture: 0.012, headroom: -0.045, samples: 32 };
+export const CROWD = { band: 1, row: 10, col: 20, lift: 0.36, side: 0.12, aperture: 0.012, headroom: -0.045, samples: 32, downRows: 6, downCols: 12 };
 export function crowdShot(u: number, target: THREE.Vector3, fov: number, headroom = CROWD.headroom): Shot & { missing: number[]; down: number[] } {
   const sec = sectionAt(u + 0.5, CROWD.band);
   const r = CROWD.row,
@@ -77,7 +77,14 @@ export function crowdShot(u: number, target: THREE.Vector3, fov: number, headroo
   // a little to the side, so the head ahead sits off centre and a raised card's edge crosses the middle
   const pos = f.pos.clone().add(new THREE.Vector3(0, CROWD.lift, 0)).addScaledVector(f.facing, 0.12).addScaledVector(f.right, -CROWD.side);
   const v = withHeadroom({ pos, target, fov }, headroom);
-  return { ...v, aperture: CROWD.aperture, focus: pos.distanceTo(target), missing: empty, down: [seatIndex(sec, r - 2, c)] };
+  // the rows in front have their cards in their laps, so the foot of the frame is heads against the field, soft (sweep 8:
+  // raised cards' backs read there as big pale empty boxes)
+  const down: number[] = [];
+  for (let dr = 1; dr <= CROWD.downRows; dr++) for (let dc = -CROWD.downCols; dc <= CROWD.downCols; dc++) {
+    const col = c + dc;
+    if (col >= 1 && col <= 40 && r - dr >= 1 && !(dr === 1 && Math.abs(dc) <= 1)) down.push(seatIndex(sec, r - dr, col));
+  }
+  return { ...v, aperture: CROWD.aperture, focus: pos.distanceTo(target), missing: empty, down };
 }
 
 // (chantKick, the chant's handheld jolt on every "down!", was removed in the polish pass: cameras hold still.)

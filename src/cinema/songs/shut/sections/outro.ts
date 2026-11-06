@@ -60,7 +60,7 @@ export const SEAT_SAMPLES = 16;
  *  shins down from the knee, in dark denim; the 9:16 reading shots look down past the card onto them */
 export const LAP = {
   hipX: 0.1, hip: [0.08, -0.06] as [number, number], knee: [0.095, 0.4] as [number, number], thighR: 0.07,
-  foot: [-0.33, 0.47] as [number, number], shinR: 0.05, denim: '#2C3A52',
+  foot: [-0.33, 0.47] as [number, number], shinR: 0.05, denim: '#1E2839',
 };
 /**
  * the slip: `turned` = already turned over on its tape hinge when the shot opens, so AFTER THE RALLY reads from the
@@ -72,18 +72,32 @@ export const TURN = { turned: true, lead: 0.02, dur: 0.38 };
 export const UNDERLINE = { lead: -0.05 };
 /** the people in the row in front who turn to each other on "Talk" (seat, role, variant, which way they turn) */
 export const NEIGHBOURS: { row: number; seat: number; role: Role; v: number; turn: number }[] = [
-  // (col 1 is a fan's right-hand end, so seat 7 sits on seat 8's right; turn + = toward their left)
-  { row: 11, seat: 7, role: 'farmer', v: 0, turn: 0.7 },
-  { row: 11, seat: 8, role: 'fan', v: 3, turn: -0.75 },
-  { row: 11, seat: 9, role: 'student', v: 0, turn: 0.35 },
-  { row: 11, seat: 10, role: 'grandma', v: 0, turn: -0.6 },
-  { row: 11, seat: 11, role: 'fan', v: 11, turn: -0.4 },
-  { row: 10, seat: 8, role: 'builder', v: 0, turn: 0.8 },
-  { row: 10, seat: 9, role: 'fan', v: 7, turn: -0.8 },
-  { row: 10, seat: 10, role: 'nurse', v: 0, turn: 0.3 },
-  { row: 12, seat: 8, role: 'fan', v: 15, turn: -0.5 },
-  { row: 12, seat: 10, role: 'teacher', v: 0, turn: 0.5 },
+  // Sweep 8: the row right in front stands empty (the rally's over): at 60 cm the backs read as huge clay lumps over your
+  // card; the people left talking sit two and three rows down, and the bowl shows soft beyond them. (col 1 is a fan's
+  // right-hand end; turn + = toward their left)
+  { row: 9, seat: 6, role: 'farmer', v: 0, turn: 0.7 },
+  { row: 9, seat: 7, role: 'fan', v: 3, turn: -0.75 },
+  { row: 9, seat: 11, role: 'student', v: 0, turn: 0.35 },
+  { row: 9, seat: 12, role: 'grandma', v: 0, turn: -0.6 },
+  { row: 8, seat: 8, role: 'fan', v: 11, turn: -0.4 },
+  { row: 8, seat: 9, role: 'builder', v: 0, turn: 0.8 },
+  { row: 8, seat: 10, role: 'fan', v: 7, turn: -0.8 },
+  { row: 7, seat: 5, role: 'nurse', v: 0, turn: 0.3 },
+  { row: 7, seat: 6, role: 'teacher', v: 0, turn: -0.5 },
 ];
+/** the row in front and yours: nobody in these seats (row, from seat, to seat) */
+const CLEARED = [
+  { row: 12, seats: [6, 12] },
+  { row: 11, seats: [4, 14] },
+  { row: 10, seats: [5, 13] },
+  { row: 9, seats: [8, 10] },
+];
+/**
+ * F1 / F3: a work lamp's light on your card, warm, from up and to your left, so the paper is the brightest thing in the
+ * frame and falls off toward its corners (it read flat grey under the far floods): world offset from the card (m:
+ * +y up, along the seat's left and back), power (cd), cone (rad), penumbra, range
+ */
+const CARD_KEY = { left: 0.5, up: 1.1, back: 0.35, power: 1.25, angle: 0.3, penumbra: 0.85, color: '#FFE7C4' };
 /** the march round the track: marchers, how fast they walk (m/s), lanes used */
 export const MARCH = { n: 1600, speed: 1.35, lanes: 8, spacing: 1.05, apexAt: 1.4, apexS: 2 * 42.195 + (Math.PI * (36.5 + 4 * 1.22)) / 2 };
 /** the banks going off on the quiet "Shut it down.": which pylons on each word (0 NE · 1 SE · 2 SW · 3 NW), the
@@ -99,6 +113,7 @@ export const HIT = { dur: 0.14 };
 export const GRADE = {
   quiet: { exposure: 1.0, bloom: 0.42, halation: 0.28, saturation: 1.0, contrast: 1.06, vignette: 0.48 },
   dark: { exposure: 1.02, bloom: 0.5, halation: 0.32, saturation: 1.0, contrast: 1.1, vignette: 0.55 },
+  seat: { exposure: 1.0, bloom: 0.12, halation: 0.08, saturation: 1.05, contrast: 1.12, vignette: 0.5 },
 };
 /** F4: the scoreboard framing (board metres: y the aim, how far out, how far below the aim the camera stands, the
  *  push over the shot, the vertical fov): the face and its NEXT FIXTURE panel fill about two thirds of the height */
@@ -117,6 +132,7 @@ let SC: SeatCard;
 let PEOPLE: { p: SdPerson; n: (typeof NEIGHBOURS)[number] }[] = [];
 let MARCHERS: SdCrowd;
 let LAP_GROUP: THREE.Group;
+let KEY: THREE.SpotLight;
 
 /** your legs in the seat (seat frame), under the card in your lap */
 function buildLap(env?: THREE.Texture) {
@@ -250,6 +266,11 @@ const section: CinemaSection = {
     ctx.group.add(SC.group);
     const you = seatFrame(seatIndex(YOU.sec, YOU.row, YOU.seat));
     SC.place(you);
+    KEY = new THREE.SpotLight(CARD_KEY.color, CARD_KEY.power, 0, CARD_KEY.angle, CARD_KEY.penumbra, 0);
+    ctx.group.add(KEY, KEY.target);
+    const fr = seatFrame(seatIndex(YOU.sec, YOU.row, YOU.seat));
+    const leftDir = new THREE.Vector3(1, 0, 0).applyQuaternion(fr.quat);
+    KEY.position.copy(fr.pos).addScaledVector(leftDir, CARD_KEY.left).add(V(0, CARD_KEY.up, 0)).addScaledVector(fr.facing, -CARD_KEY.back);
     LAP_GROUP = buildLap(cin.envMap);
     LAP_GROUP.position.copy(you.pos);
     LAP_GROUP.quaternion.copy(you.quat);
@@ -306,6 +327,9 @@ const section: CinemaSection = {
     cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus, aperture: c.ap });
 
     SC.group.visible = id === 'card' || id === 'talk';
+    KEY.visible = SC.group.visible;
+    KEY.target.position.copy(SC.cardPoint(0, SLIP_Y, 0));
+    KEY.target.updateMatrixWorld();
     LAP_GROUP.visible = SC.group.visible;
 
     // the row in front: cards in laps (FRONT_CARD); on "Talk" they turn to each other and talk
@@ -343,7 +367,7 @@ const section: CinemaSection = {
         m.back = lin(CARD_HEX.white);
       });
 
-    const missing = [seatIndex(YOU.sec, YOU.row, YOU.seat), ...NEIGHBOURS.map((n) => seatIndex(YOU.sec, n.row, n.seat))];
+    const missing = [seatIndex(YOU.sec, YOU.row, YOU.seat), ...NEIGHBOURS.map((n) => seatIndex(YOU.sec, n.row, n.seat)), ...CLEARED.flatMap((c) => Array.from({ length: c.seats[1] - c.seats[0] + 1 }, (_, k) => seatIndex(YOU.sec, c.row, c.seats[0] + k)))];
     W.update(cin, ctx, sub, {
       banks: (p, b) => (id === 'track' && TRACK_LIGHT.dim.includes(p) ? TRACK_LIGHT.level : bank(t, p, b)),
       stadium: { near: c.near },
@@ -355,6 +379,8 @@ const section: CinemaSection = {
     const g = cin.grade;
     Object.assign(g, t < T.quietShut ? GRADE.quiet : GRADE.dark);
     if (id === 'track') g.exposure = TRACK_LIGHT.exposure;
+    // in your seat: the print stays black on the lit paper (the quiet grade's bloom veiled it)
+    if (id === 'card' || id === 'talk') Object.assign(g, GRADE.seat);
     void RED;
   },
   samples: (_ctx, t) => (T && (outroShot(T, t) === 'card' || outroShot(T, t) === 'talk') ? SEAT_SAMPLES : 8),

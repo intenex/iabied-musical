@@ -262,7 +262,7 @@ const section: CinemaSection = {
     }
     st.pose(cin, sub.t, { near });
     const pl = planFor(por);
-    cards.update(cin, sub, { base: DOWN, layers: pl.layers, waves: pl.waves(sub.frameT), missing: crowd?.missing, down: crowd?.down });
+    cards.update(cin, sub, { base: DOWN, layers: pl.layers, waves: pl.waves(sub.frameT), missing: crowd?.missing, down: crowd?.down, nearDark: crowd ? 1 : 0 });
     board.update(sub.t, { floods: 1, windows: [1, 1] });
   },
   // the shots from inside the crowd: more lens samples, so the soft heads in front blur smoothly

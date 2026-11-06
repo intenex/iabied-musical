@@ -220,6 +220,8 @@ export interface CardFrame {
   eye?: THREE.Vector3Like;
   /** how much people move (0..1, default 1) */
   life?: number;
+  /** a camera inside the crowd: the fans by the lens are dark shapes (0..1, default 0; sd-cards-glsl › FAN_NEAR_DARK) */
+  nearDark?: number;
 }
 
 export interface CardOpts {
@@ -239,7 +241,7 @@ export interface CardOpts {
  * (a veil of glow over thousands of white cards washes the red to salmon) and a touch more saturation (the filmic
  * curve desaturates the stunt's spot colours). `Object.assign(cin.grade, CARD_GRADE)` then adjust.
  */
-export const CARD_GRADE = { exposure: 0.85, bloom: 0.1, halation: 0.04, saturation: 1.3, contrast: 1.08 };
+export const CARD_GRADE = { exposure: 0.95, bloom: 0.12, halation: 0.05, saturation: 1.3, contrast: 1.12 };
 
 const FLIP_DUR = 0.2;
 /** a `snap` cut's change is dated this far back, so the shader draws it as a flip long done (past FLIP_DUR + 0.6) */
@@ -381,6 +383,7 @@ export class CardSection {
       uTorchN: { value: 0 },
       uLight: { value: 1 },
       uCloth: { value: 0 },
+      uNearDark: { value: 0 },
       uShadeK: { value: 1 },
       uFill: { value: 0 },
       uGlyphs: { value: glyphAtlas() },
@@ -859,6 +862,7 @@ export class CardSection {
     u.uTime.value = sub.t;
     u.uFrameT.value = sub.frameT;
     u.uBob.value = F.life ?? 1;
+    u.uNearDark.value = F.nearDark ?? 0;
     const waves = F.waves ?? [];
     for (let k = 0; k < 4; k++) {
       const w = waves[k];

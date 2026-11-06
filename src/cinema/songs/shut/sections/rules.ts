@@ -59,7 +59,7 @@ const COUNT_ARC = {
 };
 /** R3–R4 (16:9): the south platform on the north end, aimed this high (m); its lens is fitted to the picture
  *  (regionFov) at FIT_MARGIN and a push only ever eases from PUSH_FROM × that fit to the fit, so it never cuts a word */
-const NORTH_SHOT = { tgtY: 22.5 };
+const NORTH_SHOT = { tgtY: 21.2 };
 const FIT_MARGIN = 1.06;
 const PUSH_FROM = 1.05;
 /** R3: the ninth chip's slide (s from "Nine") and the ring's snap (s from "unwatched") */
@@ -69,14 +69,14 @@ const RING_DUR = 0.22;
 const TYPE_TAIL = 0.1;
 /** R3–R4 the garage and the silence: the lyric's place (a fraction of the height), under the north end in 16:9 and low
  *  over the pitch in 9:16, where the count's line already sits (round 3: 9:16 hung it 'high', over the board's plates) */
-const NORTH_LYRIC = { land: 0.94, port: 0.86 };
+const NORTH_LYRIC = { land: 0.955, port: 0.86 };
 /** R1 and R5 the money shots: the lyric's place. 16:9 hangs it 'high' in the sky over the east stand; 9:16 sets it low
  *  over the pitch, where R2–R4 already hold it (sweep 7, eleventh pass: 'high' laid the three-line lyric over the
  *  stand's top rows, the balcony band where 9:16 letters RECIPE, and the line jumped top → bottom at the R1 → R2 and
  *  R4 → R5 cuts; now the section holds one place in 9:16 from "Put" to "that.") */
 const MONEY_LYRIC = { land: 'high' as const, port: 0.86 };
 /** board cues: after their words (s) */
-const CUE = { eight: 0.12, why: 0.08 };
+const CUE = { counted: 0.1, eight: 0.12, why: 0.08 };
 
 // ---------------------------------------------------------------- state
 let T: RulesTimes;
@@ -116,7 +116,7 @@ let PORTRAIT = false;
 const garageAt = (t: number) => {
   const nine = Math.round(easeOutBack(seg(t, T.nine, T.nine + NINE_DUR), 1.2) * 12) / 12;
   const ring = Math.round(seg(t, T.unwatched, T.unwatched + RING_DUR) * 8) / 8;
-  return cached(`garage/${nine}/${ring}`, () => garagePic(W.cards, ST.NORTH, { nine, ring }, PORTRAIT ? null : { fine: '', garage: C_RULES.garage }, 'shut/rules/garage'));
+  return cached(`garage/${nine}/${ring}`, () => garagePic(W.cards, ST.NORTH, { nine, ring }, PORTRAIT ? null : { fine: C_RULES.fine, garage: C_RULES.garage }, 'shut/rules/garage'));
 };
 const pageAt = (t: number) => {
   const typed = Math.round(seg(t, T.recipe, T.dont - TYPE_TAIL) * 18) / 18;
@@ -202,8 +202,8 @@ const section: CinemaSection = {
     W = await CWorld.create(ctx, 'rules');
     PORTRAIT = ctx.cin.portrait;
     VERDICT = PORTRAIT ? verdictPic(W.cards, ST.NORTH, null, null, 'shut/rules/verdict') : verdictPic(W.cards, ST.NORTH, C_RULES.nineHead, C_RULES.illegal, 'shut/rules/verdict');
-    // FINE in seat space in both aspects (the stunt's block capitals: no stroke is lost to the middle tunnel aisle)
-    WORDS = [{ t0: T.top + 0.2, region: ST.NORTH, fn: seatWordFn(W.cards, ST.NORTH, 0, C_RULES.fine, INK.green), flip: { kind: 'cut', jitter: 0.03 }, clean: true }];
+    // 16:9 draws its words in the pictures (FINE with the garage: c-pics › garagePic)
+    WORDS = [];
     if (PORTRAIT) {
       // the words in seat space, band by band (2 = the balcony, 1 = the lower tier's back, 0 = its front)
       const N = ST.NORTH;
@@ -230,6 +230,7 @@ const section: CinemaSection = {
     B.set('nameL', SHARED.count.watched).set('nameR', SHARED.count.unwatched);
     B.count((t) => unwatchedAt(t, CT), T.start, T.end, 'numR');
     B.count((t) => SHARED.count.steps[0] - unwatchedAt(t, CT), T.start, T.end, 'numL');
+    B.drop('line1', C_RULES.counted, T.count + CUE.counted);
     B.drop('line2', C_RULES.eight, T.chips2 + CUE.eight);
     B.drop('line1', C_RULES.whyLow, T.flat + CUE.why);
   },

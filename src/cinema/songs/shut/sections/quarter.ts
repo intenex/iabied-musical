@@ -37,8 +37,8 @@ import { boardArc } from './b-cam.ts';
  *   O  hundred   BOARD100 → ROW        the scoreboard three-quarter from the field (BOARD100_ARC): CARDS UP [100%]
  *                                      swinging on its hooks, AND EVERYONE CAN SEE EVERYONE ELSE'S; the lyric low
  *   R  row       ROW → "Would"         behind one row of the east stand, against the far stand's light, one slow
- *                                      track along it (16:9 holds all four): each one acts on their word: a mum (a
- *                                      baby on her back), a dad (a child on his shoulders), a police officer, a
+ *                                      track along it (16:9 holds all four): each one acts on their word: a mum,
+ *                                      a dad (a child on his shoulders), a police officer, a
  *                                      soldier, all the same card up
  *   A  aisles    "Would" → "right"     from the south-west pylon: people stream down every aisle of the east stand,
  *                                      out through the front wall and round the track, cards up
@@ -116,11 +116,17 @@ const LOW_LYRICS = { land: ['P', 'W', 'O', 'K'], port: [] as string[] };
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
 const ALONE_CAM = { back: 1.35, side: 0.36, up: 1.12 };
+/** L: the light left on the fans round her */
+const ALONE_NEAR_LEVEL = 0.2;
 /** P (her eyes on "everyone"): the look up the rows behind her rises this far (m at 9 m) over the shot, eased in and
  *  out so it starts and rests on its cuts (round 3, the camera probe: a linear tilt crossed both cuts at 4 px a frame) */
-const POV_TILT = 0.8;
+const POV_TILT = 0.5;
+/** P: the look up the rows (m up at 9 m back) and the lens: the rows fill the frame (sweep 8: at 4.6 m the top half was the
+ *  balcony's underside and the board's foot, the rows a strip at the foot); `down` rows behind her with their cards on
+ *  their laps, if any (0: a near fan's head has no face; the rows' cards hide theirs) */
+const POV_CAM = { up: 2.1, upP: 3.5, fov: 36, fovP: 56, downRows: 0, downCols: 0 };
 /** her glance to her left (s after the shot's cut, s long, radians of turn), held, then back as she turns round */
-const GLANCE = { at: 0.1, dur: 0.38, amt: 0.5 };
+const GLANCE = { at: 0.1, dur: 0.38, amt: 0.3 };
 /** the torches round her: how many, how far (sections either side, rows), when they come on (s after "knew") */
 const TORCH = { n: 220, secs: 2, spread: 1.7 };
 /** the row: east stand band 1, this row, starting at this seat; the cast in seat order */
@@ -258,6 +264,7 @@ let live: Uint8Array;
 let westSeat: Uint8Array;
 let alone: SdPerson;
 let aloneSeat = 0;
+const povDown: number[] = [];
 let torches: SdTorches;
 let torchSeats: number[] = [];
 let torchOn: number[] = [];
@@ -431,6 +438,7 @@ const section: CinemaSection = {
     const ws = westMid();
     aloneSeat = seatIndex(ws, ALONE.row, ALONE.col);
     for (let r = ALONE.row + 1; r <= ALONE.row + 3; r++) for (let c = ALONE.col - 2; c <= ALONE.col + 2; c++) behindHer.push(seatIndex(ws, r, c));
+    for (let r = ALONE.row + 1; r <= ALONE.row + POV_CAM.downRows; r++) for (let c = ALONE.col - POV_CAM.downCols; c <= ALONE.col + POV_CAM.downCols; c++) povDown.push(seatIndex(ws, r, c));
     alone = new SdPerson('nurse', { env, variant: 3, seat: [ws, ALONE.row, ALONE.col], card: { front: SD.cardRed, back: SD.cardWhite }, torchLight: false });
     ctx.group.add(alone.group);
     // the torches round her (seats of nearby sections, in an order spreading out from her)
@@ -539,9 +547,9 @@ const section: CinemaSection = {
       case 'P': {
         // her eyes, turned round: up the stand behind her at the rows holding their cards up
         const eye = aF.eye.clone().addScaledVector(aF.facing, 0.05).add(new THREE.Vector3(0, 0.5, 0));
-        const target = eye.clone().addScaledVector(aF.facing, -9).add(new THREE.Vector3(0, 4.6 + (portrait ? 2.2 : 0) + smooth(u) * POV_TILT, 0));
+        const target = eye.clone().addScaledVector(aF.facing, -9).add(new THREE.Vector3(0, (portrait ? POV_CAM.upP : POV_CAM.up) + smooth(u) * POV_TILT, 0));
         // (her eyes, steady: no handheld noise; the slow tilt up the rows is the only move)
-        cin.shot(eye, target, { fov: portrait ? 58 : 40, focus: 4, aperture: 0.015 });
+        cin.shot(eye, target, { fov: portrait ? POV_CAM.fovP : POV_CAM.fov, focus: 4, aperture: 0.015 });
         exposure = EXPOSURE.pov * (1 - 0.45 * smooth(seg(t, T.else, T.else + 0.5)));
         near = 0.05;
         break;
@@ -658,14 +666,16 @@ const section: CinemaSection = {
     for (const l of lit.slice(0, 24)) TL.push({ pos: l.pos, intensity: 0.9 * l.on });
     setExtraLights([{ pos: MOON.pos, color: MOON.color, power: MOON.power, range: MOON.range }, ...lit.slice(0, 10).map((l) => ({ pos: l.pos, color: new THREE.Color(SD.torch), power: 0.6 * l.on, range: 6 }))]);
     // ---- the cards
-    const missing = [aloneSeat, ...row.map((r) => r.seat), ...(s.id === 'R' ? behindRow : []), ...(s.id === 'L' ? behindHer : [])];
+    const missing = [aloneSeat, ...row.map((r) => r.seat), ...(s.id === 'R' ? behindRow : []), ...(s.id === 'L' || s.id === 'P' ? behindHer : [])];
     cards.update(cin, sub, {
       base: INK.red,
       layers: LAYERS,
       up: upRamp(sub.frameT),
       stand: standRamp(sub.frameT),
       missing,
-      lights: { torches: TL, level: back ? back.cards : 1 },
+      down: s.id === 'P' ? povDown : undefined,
+      // L: the neighbours close by are dark shapes (sweep 8: at her shot's exposure they were big bright eggs that hid her)
+      lights: { torches: s.id === 'L' ? [] : TL, level: back ? back.cards : s.id === 'L' ? ALONE_NEAR_LEVEL : 1 },
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
     // ---- the lone woman: up with the quarter; one glance to her left (eased, held: GLANCE) and back; turns round on
@@ -684,7 +694,7 @@ const section: CinemaSection = {
     });
     if (s.id === 'L') contactCheck('quarter/alone', t, () => alone.spheres(), () => [alone.cardBox()], { allow: HOLD_ALLOW });
     // ---- the row: standing, cards up, a little life
-    // on her word the mum turns to the baby on her back (in profile) and puts a hand up to his mitten; on his, the
+    // on her word the mum turns her head (in profile); on his, the
     // dad (his hands round his daughter's shins) looks up at her as she waves her card
     const beat = (w: number) => smooth(seg(t, w - 0.35, w + 0.1)) * (1 - smooth(seg(t, w + ROW_BEAT_HOLD, w + ROW_BEAT_HOLD + 0.5)));
     row.forEach((r, k) => {

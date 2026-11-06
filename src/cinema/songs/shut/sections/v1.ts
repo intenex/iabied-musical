@@ -6,6 +6,7 @@ import { A_V1 } from '../copy.ts';
 import { Stadium, VIEWS, SEATS, type View } from '../../../heroes/sd-stadium.ts';
 import { eye, aislePos, framed, farSpan, nearSpan } from './a-cams.ts';
 import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
+import { setPool } from '../../../heroes/sd-stadium-light.ts';
 import { paintWorld, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
@@ -73,12 +74,12 @@ const CAM = {
   ramp: { v: 0.78, lift: 1.8 },
   horse: { v: 0.16, lift: 1.9 },
 };
-/** S11: high over the far rim, the near stand square on across the field, the bowl round it (16:9, 9:16) */
-const DIESCAM = { fromV: 0.95, lift: 9, v: 0.42, fov: 44, pfov: 66 };
-/** S11 in 9:16: the span of the near stand the frame holds */
-const DIES_PSPAN: [number, number] = [0.705, 0.795];
-/** S11's slow push after the cut (fov narrows by this much) */
-const DIES_PUSH = 3;
+/** S11 DIES: S10's camera with no cut; the lens narrows by this share over the word (sweep 8: the cut to a high wide of a
+ *  dark-grey bowl with a small chip over it was the film's punchline thrown away) */
+const DIES_PUSH = 0.018;
+/** the word's side margins (a share of the stand's width), and the banks narrowed onto it, the bowl round it dark */
+const DIES_WORD = { x: 0.03 };
+const DIES_POOL = { inner: 0.55, outer: 1.3, floor: 0.08 };
 /**
  * the board's questions (S2, S5, S8, S13): where on the face the camera aims (board metres, y up from the face's
  * foot), the lens per aspect, and its three-quarter arc from the field's north-east (b-cam `boardArc`: yaw degrees
@@ -151,6 +152,7 @@ function stunt(portrait: boolean): Stunt {
     return p;
   };
   const noPic = cards.picture(FAR, (p) => p.fill(INK.red).text(A_V1.no, { x: p.w * 0.12, y: 0, w: p.w * 0.76, h: p.h }, INK.white, { id: 'v1/no' }));
+  const diesPic = cards.picture(NEAR, (p) => p.fill(INK.black).text(A_V1.diesBig, { x: p.w * DIES_WORD.x, y: 0, w: p.w * (1 - 2 * DIES_WORD.x), h: p.h }, INK.red, { id: 'v1/dies', block: false }));
   // the thesis, one band per phrase ("IF ANYONE," / "ANYWHERE," / "BUILDS IT,"; "EVERYONE," / "EVERYWHERE,"), set
   // letter by letter round the aisles (a-pics › stuntLine; the aisles go to the word gaps and A_V1.thesisSplits first)
   // (the trailing commas dropped when set letter by letter: the lyric carries the punctuation, and their cards are
@@ -234,6 +236,8 @@ function stunt(portrait: boolean): Stunt {
     { t0: T.everywhere + EVERY_UP, fn: (i) => (inFar(i) || inNear(i) ? CLEAR : INK.white), flip: { kind: 'round', from: 0.75, dur: 0.35, both: true } },
     // S11: DIES: every card in the stadium black on the cut's frame (a snap: no turn; DIES_EDGE)
     { t0: T.dies - DIES_EDGE, ink: INK.black, flip: { kind: 'cut', jitter: 0, snap: true }, tight: true, clean: true },
+    // and the stand we're on, in the same frame as EVERYONE EVERYWHERE, ends the sentence: red on black
+    { t0: T.dies - DIES_EDGE, region: NEAR, picture: diesPic, flip: { kind: 'cut', jitter: 0, snap: true }, tight: true, clean: true },
     // S12: the far stand becomes the map; the rest of the bowl lowers its cards
     { t0: T.it6, region: FARMAP, picture: mapPic, flip: { kind: 'ripple', at: [0.68, 0.32], dur: 0.6 }, clean: true },
     { t0: T.diesEnd + 0.2, fn: (i) => (inFar(i) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: AFTER_DIES_DOWN } },
@@ -339,11 +343,11 @@ const section: CinemaSection = {
         v = standView(portrait, aspect, easeInOutCubic(seg(t, T.everyone - 0.3, T.dies)), CAM.money, 0.75, portrait ? undefined : THESIS_TOP);
         break;
       case 11: {
-        // DIES: a hard cut to the whole bowl on the crowd's "DIES!", the black on the same frame; a slow push
+        // DIES: no cut. The stand the sentence is on (S10's camera, its push done) snaps black on the crowd's "DIES!", the
+        // whole bowl with it, and finishes the sentence in red; the lens creeps in (DIES_PUSH)
         const k = easeInOutCubic(seg(t, T.dies, T.it6));
-        const b = VIEWS.opposite({ u: 0.75, v: DIESCAM.v, portrait, fov: (portrait ? DIESCAM.pfov : DIESCAM.fov) - DIES_PUSH * k, from: { v: DIESCAM.fromV, lift: DIESCAM.lift } });
-        // 9:16: the black stand fills the tall frame (the whole near stand, its curve running off both sides)
-        v = portrait ? framed(b.pos, DIES_PSPAN, aspect, { push: k }) : b;
+        const s10 = standView(portrait, aspect, 1, CAM.money, 0.75, portrait ? undefined : THESIS_TOP);
+        v = { ...s10, fov: s10.fov * (1 - DIES_PUSH * k) };
         break;
       }
       default:
@@ -354,6 +358,7 @@ const section: CinemaSection = {
     const ap = v.aperture ?? 0;
     cin.shot(pos, v.target, { fov: v.fov, aperture: ap, focus: ap ? v.focus : undefined });
     st.pose(cin, t, { near: v.near });
+    if (shot === 11) setPool(DIES_POOL);
 
     cards.update(cin, sub, { base: DOWN, layers: stunt(portrait).layers });
     board.update(t, { floods: 1, windows: [0, 0] });

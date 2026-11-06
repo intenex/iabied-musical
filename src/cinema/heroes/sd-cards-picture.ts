@@ -1,5 +1,6 @@
 import { SD } from '../songs/shut/palette.ts';
 import { fitText, drawFitted, type FitBox } from '../kit/fit.ts';
+import { BLOCK_GLYPHS, BLOCK_ROWS, BLOCK_W, blockLine, drawBlockGlyph } from './sd-block-alphabet.ts';
 
 /**
  * STUNT PICTURES for No. 18's card section (builder B; part of heroes/sd-cards.ts, which re-exports this).
@@ -79,6 +80,8 @@ export interface StuntTextOpts {
   valign?: 'top' | 'middle' | 'bottom';
   /** coverage (0..1) a cell needs to take the ink (default 0.42) */
   threshold?: number;
+  /** the stunt's block capitals: true always, false never, unset under BLOCK_ROWS rows tall */
+  block?: boolean;
   tracking?: number;
   /** largest cap height in cells (default: the box) */
   maxRows?: number;
@@ -241,6 +244,30 @@ export class Picture {
       padding: pad,
     });
     c.fillStyle = '#fff';
+    // short letters take the stunt's block capitals (sd-block-alphabet): each pixel on whole cells, the counters open
+    const capRows = (r.size * 0.72) / ky;
+    if ((o.block === true || (capRows <= BLOCK_ROWS && o.block !== false)) && r.lines.every((l) => blockLine(l.text))) {
+      const rows = Math.max(5, Math.round(capRows));
+      for (const l of r.lines) {
+        const y0 = Math.round(l.y / ky) - rows;
+        const chars = [...l.text.toUpperCase()];
+        const gap = Math.max(1, Math.round(rows / 7));
+        const wide = (ch: string) => (BLOCK_GLYPHS[ch] ? BLOCK_GLYPHS[ch][0].length : 5) / 7;
+        const natural = chars.reduce((a, ch) => a + wide(ch) * rows * this.aspect * BLOCK_W, 0);
+        const room = box.w - 2 * (o.pad ?? 0.6) - gap * (chars.length - 1);
+        const k = Math.min(o.stretch ?? 2.2, Math.max(0.55, room / Math.max(1, natural)));
+        const total = natural * k + gap * (chars.length - 1);
+        const align = o.align ?? 'center';
+        let x = align === 'left' ? box.x + (o.pad ?? 0.6) : align === 'right' ? box.x + box.w - (o.pad ?? 0.6) - total : box.x + (box.w - total) / 2;
+        for (const ch of chars) {
+          const w = wide(ch) * rows * this.aspect * BLOCK_W * k;
+          drawBlockGlyph(c, ch, x, y0, w, rows, kx, ky);
+          x += w + gap;
+        }
+      }
+      this.threshold(c, W, H, kx, ky, ink, o.threshold ?? 0.42);
+      return r;
+    }
     // widen to the box (about its centre) when the words are height-bound
     const widest = Math.max(1, ...r.lines.map((l) => l.w));
     const sx = Math.max(1, Math.min(o.stretch ?? 2.2, (B.w - 2 * pad) / widest));

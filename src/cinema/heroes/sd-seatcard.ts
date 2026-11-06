@@ -152,7 +152,7 @@ function stock(c: CanvasRenderingContext2D, W: number, H: number, base: string, 
   c.fillRect(0, 0, W, H);
 }
 
-/** the card's back: white stock, the seat sprayed through a stencil (bridged letters, a soft overspray) */
+/** the card's back: white stock, the seat sprayed through a stencil (a soft overspray) */
 function cardBack(words: SeatCardWords, id: string) {
   const W = 1600;
   const H = 1200;
@@ -170,13 +170,7 @@ function cardBack(words: SeatCardWords, id: string) {
   k.fillStyle = SD.cardBackInk;
   const r = fitText(k, words.stencil, box, { id: `${id}/card-stencil`, family: STEN, weight: 900, maxSize: box.h * 0.9, minSize: 30, upper: true, align: 'center', tracking: 0.08, maxLines: 1 });
   drawFitted(k, r);
-  // the stencil's bridges: thin gaps across every letter at two heights
-  k.globalCompositeOperation = 'destination-out';
-  for (const l of r.lines) {
-    const top = l.y - r.size * 0.72;
-    for (const f of [0.33, 0.67]) k.fillRect(l.x - 10, top + r.size * 0.72 * f - r.size * 0.025, l.w + 20, r.size * 0.05);
-  }
-  k.globalCompositeOperation = 'source-over';
+  // (sweep 8: no bridges cut across the line: straight through every letter at one height they read as a strikethrough)
   // overspray: a blurred copy under the crisp one, and speckle
   c.save();
   c.filter = 'blur(6px)';
@@ -743,6 +737,8 @@ export class SeatCard {
     if (this.tape) {
       const f = smooth(seg(turn, 0.35, 0.65));
       this.tape.scale.set(1, 1 - 0.5 * f, 1);
+      // flipped right over, the tape's strip under the slip read as a blank label (sweep 8)
+      this.tape.visible = turn < 0.999;
       this.tape.position.y = SLIP.hingeY - 0.004 - 0.0055 * f;
     }
     // underlines

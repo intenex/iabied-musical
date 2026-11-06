@@ -4,6 +4,7 @@ import { WORLD, paintWorld, ringInks, SITES, project } from '../../../heroes/sd-
 import { SEATS, SECTIONS } from '../../../heroes/sd-stadium.ts';
 import { aislePos, framed, farSpan, AISLE_EYE } from './a-cams.ts';
 import { seatWords } from './a-font.ts';
+import { stuntLine, layoutOf as stuntLayoutOf } from './a-pics.ts';
 import { llDir, dirLL } from '../../../heroes/planet.ts';
 
 /**
@@ -230,8 +231,10 @@ export interface EarthOpts {
   air?: number;
   /** polar ice from this latitude (deg) */
   ice?: number;
-  /** the ground outside the globe */
+  /** the ground outside the globe: the night it hangs in (sweep 8: white stock read as a flat sheet round it) */
   ground?: Ink;
+  /** the share of the night's cards that are stars (white) */
+  stars?: number;
 }
 /** the globe's ink at an apparent point (dx, dy from the centre in units of r, y down) */
 function globeInk(dx: number, dy: number, g: { C: THREE.Vector3; E: THREE.Vector3; N: THREE.Vector3 }, o: Required<EarthOpts>): Ink {
@@ -248,7 +251,7 @@ function globeInk(dx: number, dy: number, g: { C: THREE.Vector3; E: THREE.Vector
   return k === 1 ? INK.land : k === 2 ? INK.white : INK.sea;
 }
 export function earthOpts(o: EarthOpts = {}): Required<EarthOpts> {
-  return { lon0: 25, lat0: 18, cx: 0.5, cy: 0.5, r: 0.47, air: 0.06, ice: 74, ground: INK.white, ...o };
+  return { lon0: 25, lat0: 18, cx: 0.5, cy: 0.5, r: 0.47, air: 0.06, ice: 74, ground: INK.black, stars: 0.035, ...o };
 }
 /** the globe's frame for a centre longitude/latitude */
 function globeFrame(lon0: number, lat0: number) {
@@ -258,7 +261,7 @@ function globeFrame(lon0: number, lat0: number) {
   if (N.y < 0) N.negate();
   return { C, E, N };
 }
-/** THE EARTH on a stand: an orthographic globe in sea and land on white stock, an ice-blue rim of air */
+/** THE EARTH on a stand: an orthographic globe in sea and land in a night of black cards and stars, an ice-blue rim of air */
 export function earthPic(cards: CardSection, R: Region, oo: EarthOpts = {}) {
   const o = earthOpts(oo);
   const g = globeFrame(o.lon0, o.lat0);
@@ -269,7 +272,10 @@ export function earthPic(cards: CardSection, R: Region, oo: EarthOpts = {}) {
     const cx = W * o.cx;
     const cy = H * o.cy;
     for (let y = 0; y < p.h; y++)
-      for (let x = 0; x < p.w; x++) p.set(x, y, globeInk((x + 0.5 - cx) / r, ((y + 0.5) * p.aspect - cy) / r, g, o));
+      for (let x = 0; x < p.w; x++) {
+        const k = globeInk((x + 0.5 - cx) / r, ((y + 0.5) * p.aspect - cy) / r, g, o);
+        p.set(x, y, k === o.ground && (Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) < o.stars ? INK.white : k);
+      }
   });
 }
 
@@ -444,8 +450,12 @@ function ap(p: Picture, ink: Ink, fn: (c: C2, W: number, H: number) => void, thr
   );
 }
 /** text inside an apparent box (converted to cells for B's text helper) */
-function apText(p: Picture, str: string, x: number, y: number, w: number, h: number, ink: Ink, id: string, o: { maxLines?: number; align?: 'left' | 'center' | 'right' } = {}) {
-  p.text(str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink, { id, maxLines: o.maxLines ?? 1, align: o.align ?? 'center', pad: 0.3, tracking: 0.04 });
+function apText(p: Picture, str: string, x: number, y: number, w: number, h: number, ink: Ink, id: string, o: { maxLines?: number; align?: 'left' | 'center' | 'right'; block?: boolean } = {}) {
+  p.text(str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink, { id, maxLines: o.maxLines ?? 1, align: o.align ?? 'center', pad: 0.3, tracking: 0.04, block: o.block });
+}
+/** one line lettered round the aisles (a-pics › stuntLine; sweep 8: the tunnel aisle ate the G of YOUR GARAGE), else the typeface across the box */
+function stuntText(p: Picture, cards: CardSection, R: Region, str: string, x: number, y: number, w: number, h: number, ink: Ink, id: string) {
+  if (!stuntLine(p, stuntLayoutOf(cards, R), str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink)) apText(p, str, x, y, w, h, ink, id);
 }
 const SEAL_SET = [INK.gold, INK.green, INK.orange, INK.violet];
 
@@ -568,7 +578,7 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
     ap(p, INK.black, (c) => {
       c.fillRect(ax0, t3 * 0.08, ax1 - ax0, t3 * 0.84);
     });
-    if (words) apText(p, words.garage, ax0 + 3, t3 * 0.16, ax1 - ax0 - 6, t3 * 0.68, INK.white, `${id}/garage`);
+    if (words) stuntText(p, cards, R, words.garage, ax0 + 3, t3 * 0.16, ax1 - ax0 - 6, t3 * 0.68, INK.white, `${id}/garage`);
     // the inside: dark between two walls that run down to the floor; the rolled-up door's last slats at the top
     ap(p, INK.black, (c) => {
       c.fillRect(gx0, t3, gx1 - gx0, t3);
@@ -609,9 +619,8 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
       c.fillRect(bx1 - 1.6, y - 4, 1.6, 4);
       c.fillRect((bx0 + bx1) / 2 - 0.8, y, 1.6, 3.5);
     });
-    // FINE under the eight, kept off the stand's middle (the wide tunnel aisle under the board would eat a letter)
-    const fineX1 = Math.min(bx1 - 4, W / 2 - 5);
-    if (words && words.fine) apText(p, words.fine, bx0 + 4, 2 * t3 + t3 * 0.28, fineX1 - bx0 - 4, t3 * 0.64, INK.green, `${id}/fine`);
+    // FINE under the eight, lettered round the aisles (sweep 8: a card per stroke in seat space it was the shot's faintest word)
+    if (words && words.fine) stuntText(p, cards, R, words.fine, bx0 + 4, 2 * t3 + t3 * 0.3, bx1 - bx0 - 8, t3 * 0.62, INK.green, `${id}/fine`);
     if (s.ring > 0) {
       // the red ring snaps round the shelf and all nine: a red frame round the inside, drawn clockwise from the top
       const x0 = gx0 + 2,
@@ -658,7 +667,7 @@ export function verdictPic(cards: CardSection, R: Region, head: string | null, w
     }
     const [hx0, hx1] = spanCells(cards, R, p.w, [2], 2);
     const [wx0, wx1] = spanCells(cards, R, p.w, [0, 1], 2);
-    apText(p, head, hx0, H * 0.04, hx1 - hx0, H * 0.26, INK.black, `${id}/head`);
+    stuntText(p, cards, R, head, hx0, H * 0.04, hx1 - hx0, H * 0.26, INK.black, `${id}/head`);
     apText(p, word, wx0, H * 0.33, wx1 - wx0, H * 0.64, INK.red, `${id}/word`);
   });
 }
@@ -682,24 +691,27 @@ export function pagePic(cards: CardSection, R: Region, s: PageState, words: { re
       px1 = W * 0.9;
     ap(p, INK.white, (c) => c.fillRect(px0, 0, px1 - px0, H));
     const [tx0, tx1] = spanCells(cards, R, W, [2], 5);
-    if (words) apText(p, words.recipe, tx0, t3 * 0.12, tx1 - tx0, t3 * 0.66, INK.black, `${id}/title`);
+    if (words) apText(p, words.recipe, tx0, t3 * 0.12, tx1 - tx0, t3 * 0.66, INK.black, `${id}/title`, { block: true });
     ap(p, INK.black, (c) => c.fillRect(px0 + 4, t3 * 0.86, px1 - px0 - 8, 1.4));
     // two columns of type, typed in row by row (the middle and bottom thirds); a figure of boxes and arrows
-    const rows = 10;
+    const rows = words ? 10 : 5;
     const colW = (px1 - px0 - 14) / 2;
     const shown = Math.floor(s.typed * rows * 2 + 1e-6);
-    const rowY = (r: number) => t3 + 3 + r * ((2 * t3 - 6) / rows);
+    // 9:16 letters A SMARTER AI on the middle band's seats (words null), so the type keeps to the bottom band (sweep 8: the
+    // rows ran straight through the lettering)
+    const typeTop = words ? t3 : 2 * t3;
+    const rowY = (r: number) => typeTop + 3 + r * ((H - typeTop - 6) / rows);
     ap(p, INK.black, (c) => {
       for (let k = 0; k < shown; k++) {
         const col = k >= rows ? 1 : 0;
         const r = k % rows;
-        if (col === 1 && r >= 1 && r < 4) continue; // the figure's space
+        if (words && col === 1 && r >= 1 && r < 4) continue; // the figure's space
         const x = px0 + 5 + col * (colW + 4);
         const len = r === rows - 1 ? colW * 0.5 : colW * (0.8 + (0.2 * ((k * 7) % 5)) / 4);
         c.fillRect(x, rowY(r), len, 1.8);
       }
     });
-    if (shown > rows + 2) {
+    if (shown > rows + 2 && words) {
       const fx = px0 + 9 + colW,
         fy = rowY(1) - 1;
       ap(p, INK.chip, (c) => {

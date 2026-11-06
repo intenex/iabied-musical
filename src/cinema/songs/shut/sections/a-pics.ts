@@ -1,6 +1,7 @@
 import { INK, CLEAR, Picture, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
 import { project, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { blockTextAvoid, lineGlyphs, placeLetters, type GapKind, type Spacing } from './a-font.ts';
+import { BLOCK_GLYPHS, BLOCK_ROWS, BLOCK_W, blockLine, drawBlockGlyph } from '../../../heroes/sd-block-alphabet.ts';
 import { SEATS } from '../../../heroes/sd-stadium.ts';
 
 /**
@@ -209,7 +210,13 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
   // metrics at REF px → rows down / cells across at the size whose caps fill the box's rows (stretch 1)
   const toRows = rows / (cap * REF),
     toCols = toRows * p.aspect;
+  // short letters take the stunt's block capitals (sd-block-alphabet): each pixel on whole cells, the counters open
+  const block = rows <= BLOCK_ROWS && blockLine(text);
   const met = gl.map((g) => {
+    if (block) {
+      const cols = BLOCK_GLYPHS[g.ch].length ? BLOCK_GLYPHS[g.ch][0].length : 5;
+      return { l: 0, w: (cols / 7) * rows * p.aspect * BLOCK_W, r0: y0, r1: y1 };
+    }
     const m = measurer!.measureText(g.ch);
     // the rows the glyph inks (a comma's tail may hang a row under the box; past that it is just cut)
     const r0 = Math.max(y0, Math.floor(y1 - m.actualBoundingBoxAscent * toRows + 0.4));
@@ -287,6 +294,10 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
   const draw = () =>
     p.shape(
       (c, _W, _H, kx, ky) => {
+        if (block) {
+          gl.forEach((g, i) => drawBlockGlyph(c, g.ch, xs[i], y0, best!.w[i], rows, kx, ky));
+          return;
+        }
         c.font = font((rows * ky) / cap);
         c.textBaseline = 'alphabetic';
         gl.forEach((g, i) => {
@@ -341,6 +352,9 @@ export function aisleSafeText(p: Picture, L: Layout, b: number, text: string, bo
 export const narrow = (p: Picture) => p.w < NARROW_W;
 /** pictures narrower than this many cards are drawn for 9:16 */
 const NARROW_W = 110;
+/** the banner's one line (16:9), lettered round the aisles: tight letters, the aisles at the word gaps */
+const BANNER_INSET = 0.1;
+const BANNER_LINE: StuntSpacing = { ...LINE, gap: 2, even: 0, word: 6, wordGaps: 2.5, stretch: [2.0, 0.8, 0.05], size: 2 };
 export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: string, x0: number, x1: number) {
   x0 = Math.max(x0, L.bx[2][0] + 2);
   x1 = Math.min(x1, L.bx[2][1] - 2);
@@ -350,6 +364,17 @@ export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: s
   // one word: the whole band (9:16's short banner)
   if (w.length === 1) {
     aisleSafeText(p, L, 2, text, { x: x0, y: top, w: x1 - x0, h: bot - top }, ink, `${id}-1`);
+    return;
+  }
+  // a wide stand: one line across the band in the block capitals (sweep 8: two thin lines of type read as a blur)
+  if (!narrow(p)) {
+    const box = { x: x0, y: top, w: x1 - x0, h: bot - top };
+    // the first and last sections' outer aisles lean with the stand's curve: keep the line off them
+    const inset = (x1 - x0) * BANNER_INSET;
+    // (at most BLOCK_ROWS rows tall: the block capitals' open counters, centred in the band)
+    const h = Math.min(bot - top, BLOCK_ROWS);
+    if (stuntLine(p, L, text, { x: x0 + inset, y: top + (bot - top - h) / 2, w: x1 - x0 - 2 * inset, h }, ink, BANNER_LINE)) return;
+    aisleSafeText(p, L, 2, text.replace(/\|/g, ''), box, ink, `${id}-1`);
     return;
   }
   const half = Math.ceil(w.length / 2);
@@ -675,6 +700,8 @@ const GALLOP: [number[], number][] = [
   [[-0.5, -0.3, 0.15, 0.45], 0.0],
   [[0.2, -0.1, -0.2, 0.5], -0.04],
 ];
+/** 9:16: where the barrel's centre sits on the middle band (a share of its height from the top): the head stays on it */
+const NARROW_HORSE_Y = 0.68;
 export function horse(p: Picture, L: Layout, o: HorseOpts) {
   const W = p.w;
   const top = L.band[2][0];
@@ -683,55 +710,76 @@ export function horse(p: Picture, L: Layout, o: HorseOpts) {
   // Muybridge's horse: a black silhouette on the white paper
   p.fill(INK.white);
   const [legs, rise] = GALLOP[((o.k % 4) + 4) % 4];
-  // head to tail is ≈1.55 S: a narrow picture gets a smaller horse, whole
-  const S = Math.min(span * 0.62, W * (narrow(p) ? 0.42 : 0.52));
+  // head to tail is ≈1.95 S: a narrow picture gets a smaller horse, whole
+  const S = Math.min(span * 0.62, W * (narrow(p) ? 0.35 : 0.52));
   const cx = W * (narrow(p) ? 0.5 : 0.47);
-  const by = ground - S * 0.62 - rise * S;
+  // 9:16: the barrel whole on the middle band, the legs on down through the promenade (its gap ate the body and the blanket)
+  const by = (narrow(p) ? L.band[1][0] + bandH(L, 1) * NARROW_HORSE_Y : ground - S * 0.62) - rise * S;
   const bw = S * 0.95;
   const bh = S * 0.34;
-  // the body, neck, head, tail and legs
+  // a drawn silhouette (sweep 8: an ellipse and strokes read as a camel): barrel, croup, the neck stretched out in the
+  // gallop, a head with its muzzle and ears, mane and tail streaming back; units are the body's length from its centre
+  const X = (u: number) => cx + bw * u;
+  const Y = (v: number) => by + bw * v;
+  const flap = o.k % 2 === 0 ? 1 : -1;
   ap(p, INK.black, (c) => {
+    const curve = (a: number, b_: number, c_: number, d: number, e: number, f: number) => c.bezierCurveTo(X(a), Y(b_), X(c_), Y(d), X(e), Y(f));
     c.beginPath();
-    c.ellipse(cx, by, bw / 2, bh / 2, 0, 0, Math.PI * 2);
+    c.moveTo(X(0.36), Y(-0.17)); // the withers
+    curve(0.18, -0.12, -0.1, -0.13, -0.33, -0.2); // the back to the croup
+    curve(-0.45, -0.22, -0.55, -0.14, -0.56, -0.03); // the rump
+    curve(-0.57, 0.06, -0.5, 0.14, -0.42, 0.14); // the buttock to the flank
+    curve(-0.2, 0.19, 0.1, 0.21, 0.33, 0.15); // the belly
+    curve(0.46, 0.12, 0.54, 0.03, 0.56, -0.06); // the chest
+    curve(0.62, -0.16, 0.7, -0.27, 0.78, -0.33); // the neck's underside to the throat
+    curve(0.85, -0.3, 0.94, -0.24, 1.02, -0.2); // the jaw
+    curve(1.07, -0.22, 1.08, -0.28, 1.04, -0.31); // the muzzle
+    curve(0.98, -0.38, 0.91, -0.46, 0.83, -0.52); // the face
+    c.lineTo(X(0.8), Y(-0.62)); // the ear
+    c.lineTo(X(0.75), Y(-0.52));
+    curve(0.62, -0.5, 0.48, -0.34, 0.36, -0.17); // the crest
+    c.closePath();
     c.fill();
-    // neck up and forward, the head down
-    c.lineWidth = bh * 0.55;
+    // the mane, streaming back off the crest
+    c.lineCap = 'round';
+    c.lineWidth = bw * 0.055;
+    for (const [u0, v0, u1, v1] of [[0.72, -0.48, 0.54, -0.56], [0.62, -0.4, 0.44, -0.47], [0.5, -0.29, 0.33, -0.36]]) {
+      c.beginPath();
+      c.moveTo(X(u0), Y(v0));
+      c.lineTo(X(u1), Y(v1 + 0.015 * flap));
+      c.stroke();
+    }
+    // the tail, thick at the dock and tapering out behind
     c.beginPath();
-    c.moveTo(cx + bw * 0.36, by - bh * 0.1);
-    c.lineTo(cx + bw * 0.58, by - bh * 0.95);
-    c.stroke();
-    c.lineWidth = bh * 0.34;
-    c.beginPath();
-    c.moveTo(cx + bw * 0.56, by - bh * 0.95);
-    c.lineTo(cx + bw * 0.8, by - bh * 0.55);
-    c.stroke();
-    // ears
-    c.lineWidth = bh * 0.1;
-    c.beginPath();
-    c.moveTo(cx + bw * 0.58, by - bh * 1.05);
-    c.lineTo(cx + bw * 0.55, by - bh * 1.3);
-    c.stroke();
-    // the tail streaming back
-    c.lineWidth = bh * 0.18;
-    c.beginPath();
-    c.moveTo(cx - bw * 0.48, by - bh * 0.15);
-    c.quadraticCurveTo(cx - bw * 0.7, by - bh * (0.3 + 0.2 * (o.k % 2)), cx - bw * 0.82, by + bh * 0.3);
-    c.stroke();
-    // legs: upper and lower segments with a knee bend
-    const hips = [cx + bw * 0.33, cx + bw * 0.28, cx - bw * 0.32, cx - bw * 0.37];
-    const L0 = S * 0.36;
+    c.moveTo(X(-0.53), Y(-0.15));
+    c.bezierCurveTo(X(-0.7), Y(-0.24), X(-0.86), Y(-0.16 - 0.05 * flap), X(-1.0), Y(-0.02 - 0.06 * flap));
+    c.bezierCurveTo(X(-0.86), Y(-0.04 - 0.03 * flap), X(-0.7), Y(-0.04), X(-0.55), Y(-0.03));
+    c.closePath();
+    c.fill();
+    // the legs: a strong forearm or gaskin, a thin cannon, a hoof, each with a bend at the knee or hock
+    const hips = [X(0.36), X(0.27), X(-0.34), X(-0.42)];
+    const L0 = bw * 0.38;
     legs.forEach((a, i) => {
       const x0 = hips[i];
-      const y0 = by + bh * 0.25;
+      const y0 = Y(0.09);
       const kx = x0 + Math.sin(a) * L0;
       const ky = y0 + Math.cos(a) * L0;
-      const b = a + (i < 2 ? -0.6 : 0.6) * Math.sign(a || 1) * 0.6;
-      c.lineWidth = bh * (i % 2 === 0 ? 0.2 : 0.16);
+      const q = a + (i < 2 ? -0.6 : 0.6) * Math.sign(a || 1) * 0.6;
+      const fx = kx + Math.sin(q) * L0 * 0.85;
+      const fy = ky + Math.cos(q) * L0 * 0.85;
+      c.lineWidth = bw * (i % 2 === 0 ? 0.12 : 0.1);
       c.beginPath();
       c.moveTo(x0, y0);
       c.lineTo(kx, ky);
-      c.lineTo(kx + Math.sin(b) * L0 * 0.85, ky + Math.cos(b) * L0 * 0.85);
       c.stroke();
+      c.lineWidth = bw * 0.065;
+      c.beginPath();
+      c.moveTo(kx, ky);
+      c.lineTo(fx, fy);
+      c.stroke();
+      c.beginPath();
+      c.arc(fx, fy, bw * 0.05, 0, Math.PI * 2);
+      c.fill();
     });
   });
   // the blanket: chip blue (the horse is the AI), its letters white
@@ -742,9 +790,8 @@ export function horse(p: Picture, L: Layout, o: HorseOpts) {
   // the reins: loose from the bit, flying back over the neck, nobody holding them
   ap(p, INK.red, (c) => {
     c.lineWidth = 1.3;
-    const bitX = cx + bw * 0.78;
-    const bitY = by - bh * 0.5;
-    const flap = o.k % 2 === 0 ? 1 : -1;
+    const bitX = X(0.98);
+    const bitY = Y(-0.27);
     c.beginPath();
     c.moveTo(bitX, bitY);
     c.bezierCurveTo(cx + bw * 0.4, by - bh * (1.6 + 0.3 * flap), cx + bw * 0.1, by - bh * (1.2 - 0.4 * flap), cx - bw * 0.05, by - bh * (1.9 + 0.3 * flap));
@@ -851,14 +898,4 @@ export function wallWind(p: Picture, L: Layout, o: WallWindOpts) {
         0.55,
       );
   }
-}
-
-/** the chant across the balcony and the lower tier's back band: SHUT IT over DOWN!, white on red (the rest red) */
-export function chantBands(p: Picture, L: Layout, text: string, id: string) {
-  p.fill(INK.red);
-  const words = text.split(' ');
-  const top = words.slice(0, Math.ceil(words.length / 2)).join(' ');
-  const bottom = words.slice(Math.ceil(words.length / 2)).join(' ');
-  bandWords(p, L, 2, top, INK.white, `${id}-top`, { inset: 1.2 });
-  bandWords(p, L, 1, bottom, INK.white, `${id}-bottom`, { inset: 1 });
 }

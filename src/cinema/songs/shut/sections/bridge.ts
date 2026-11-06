@@ -4,8 +4,9 @@ import type { SubFrame } from '../../../cinema.ts';
 import { RALLY } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { SD } from '../palette.ts';
-import { Stadium, VIEWS, SEATS, SECTIONS, PYLONS, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, setExtraLights, type BankState, type ExtraLight } from '../../../heroes/sd-stadium.ts';
+import { Stadium, VIEWS, SEATS, SECTIONS, PYLONS, seatIndex, seatFrame, bowlPoint, bankOff, bankOn, setExtraLights, type BankState, type ExtraLight } from '../../../heroes/sd-stadium.ts';
 import { CardSection, INK, INK_HEX, DOWN, CARD_GRADE, type Picture, type Layer, type Region } from '../../../heroes/sd-cards.ts';
+import { setPool } from '../../../heroes/sd-stadium-light.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SdPerson } from '../../../heroes/sd-people.ts';
 import { contactCheck } from '../../../kit/contact.ts';
@@ -13,7 +14,7 @@ import { HOLD_ALLOW } from './d-time.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { SEAM_AISLE, SIDE, SPLIT_P, jobsPictures, jobsInks, robotsPictures, robotsInks, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
+import { SEAM_AISLE, SIDE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { framed } from './a-cams.ts';
 import { boardArc } from './b-cam.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
@@ -27,7 +28,8 @@ import { PeopleLookdev } from './d-lookdev.ts';
  *                                     east stand's camera platform) as the floods die to one warm bank; its LEFT half
  *                                     flips orange on "agree" (AI TAKES / OUR JOBS, a worker frowning at a robot),
  *                                     its RIGHT half violet on "jobs" (AI MAKES / US RICHER, a worker smiling at one)
- *   S  seam      SEAM_AT → "You"2      close at the seam: the aisle the halves meet at, two neighbours either side of
+ *   S  bicker    SEAM_AT → "You"2      J's camera, still pushing: the left half YOU'RE WRONG with an arrow over the seam, the
+ *                                      right half NO, YOU'RE WRONG a beat later (sweep 8; it was a close: two neighbours either side of
  *                                     it holding opposite colours, turning to each other, each pointing at the
  *                                     other across the aisle and laughing about it
  *   R  robots    "You"2 → "You"3       a high wide from the south: the split TURNS: on "agree" the upper tier flips
@@ -45,7 +47,9 @@ import { PeopleLookdev } from './d-lookdev.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the seam close starts this long after "jobs" ends (s) */
-const SEAM_LAG = 0.85;
+const SEAM_LAG = 0.6;
+/** the right half answers the left's YOU'RE WRONG this long after it (s) */
+const BICKER_REPLY = 0.42;
 /**
  * 9:16's anything shot (sweep 7, tenth pass: aimed across the field at fov 50 the disputes sat in the frame's upper
  * third over a black field, the lower 40% empty): the disputes' slice whole under the lyric (a-cams `framed`) from
@@ -53,16 +57,12 @@ const SEAM_LAG = 0.85;
  * one slow push over the shot (`push` from, to: framed's widening → the exact fit)
  */
 const ANY_P = { u: 0.256, v: 0.2, lift: 1.4, push: [0.5, 1] as [number, number] };
-/**
- * 9:16's jobs and robot-war shots (sweep 2026-10-30 #10: the whole straight under a 74° lens put the words at a
- * fifth of the frame's height, cut at both edges): the pictures are painted into a portrait slice either side of the
- * seam aisle (d-pics › SPLIT_P) and the camera holds that slice whole under the lyric (a-cams › framed): J from the
- * east stand's camera platform, a slow push over the shot (framed's push: from its widening to the exact fit), R high
- * in the east stand straight across (`v`, `lift`), drifting along it (`u0` → `u1`: the bowl's u of the camera)
- */
-const PORTRAIT_R = { u0: 0.262, u1: 0.238, v: 0.95, lift: 6 };
 /** the robot-war wide drifts round the upper tier of the south-east stand (u from, to) as the split turns */
-const ROBOT_CAM = { u0: 0.372, u1: 0.35 };
+const ROBOT_CAM = { u0: 0.33, u1: 0.312, fov: 27 };
+/** the aerial's rise over the shot (m): the bowl stays big enough to read WE'D RATHER LIVE (sweep 8: at +140 it shrank to half the frame on a brown disc) */
+const AERIAL_RISE = 70;
+/** the disputes' scatter flip (s; sweep 8: at 0.9 it was noise most of the way to "anything") */
+const ANY_FLIP = 0.5;
 /** the board shot starts this long after "live" (s) */
 const BOARD_LAG = 0.78;
 /** the board's caption lands this long after the board shot starts */
@@ -91,7 +91,7 @@ const PORT_HIGH = 0.19;
  *  9:16: the seam close only (sweep 7: 'low' laid "But that we'd rather live…" on the marching shot's front people's
  *  shoulders, 139.5, and the line crosses the W → O and O → M cuts, so the three went into the sky together; that
  *  also ends the jump at the A → W cut, "anything", and lands the quarter's first line near its 'high') */
-const LOW_SHOTS = { land: ['S', 'R', 'A', 'W', 'O', 'M'], port: ['S'] } as { land: ShotId[]; port: ShotId[] };
+const LOW_SHOTS = { land: ['S', 'R', 'A', 'W', 'O', 'M'], port: [] } as { land: ShotId[]; port: ShotId[] };
 /** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
 const KEEP = { p: 1, b: 1 };
 /** the other banks die this long after the bridge's downbeat (s) */
@@ -103,7 +103,7 @@ const RELIGHT_STEP = 0.07;
  * pass: the card shots take the stunt's grade (sd-cards › CARD_GRADE: little bloom and halation, the spot colours'
  * saturation), so the marching shot under every bank no longer needs the push that washed WE'D RATHER LIVE to salmon
  */
-const EXPOSURE = { wide: 1.5, seam: 1.45, board: 1.25, aerial: 1.35, any: 1.6, march: 0.95, robots: 1.55 };
+const EXPOSURE = { wide: 1.5, board: 1.25, aerial: 1.35, any: 1.6, march: 0.95, robots: 1.55 };
 /** the shots graded as the stunt (CARD_GRADE); the aerial and the board keep the film's glow on the lamps */
 const CARD_SHOTS = new Set<ShotId>(['J', 'S', 'R', 'A', 'M']);
 /**
@@ -115,27 +115,9 @@ const CARD_SHOTS = new Set<ShotId>(['J', 'S', 'R', 'A', 'M']);
  * penumbra (0..1 of the cone), `up` s to come up (eased: a lamp's shutter, not a strike), `out` s to go, the colours
  * near white (the stunt's own orange and violet read true under either)
  */
-const POOLS = { irr: 0.75, size: 1.25, soft: 0.5, up: 0.6, out: 0.5, warm: '#FFD8B0', cool: '#D6E2FF' };
+const POOLS = { irr: 1.0, size: 1.25, soft: 0.5, up: 0.6, out: 0.5, warm: '#FFD8B0', cool: '#D6E2FF' };
 /** the marching shot's air (all the banks on again): the bowl's haze and the beams up, so the floods read as light */
 const MARCH_AIR = { haze: 1.35, beams: 1.6 };
-/**
- * the seam close's lighter jacket mix (sd-cards CardLights.cloth: the share of the darkest-jacketed fans re-dressed in
- * a lighter one, and of the black gloves in grey or tan). Sweep 7, eleventh pass: under the one bank the rows behind
- * the two neighbours read as black crosses between the cards (~41% of the crowd in jackets at 1-2.5% reflectance; a
- * lower card shadow changed nothing). Only this close: the wides keep the dark grout that makes the pictures read as
- * cards
- */
-const SEAM_CLOTH = 1;
-/** and the held cards' shadow on the rows behind, scaled for the close (sd-cards CardLights.shade; 1 = the wides') */
-const SEAM_SHADE = 0;
-/**
- * and a soft fill on the fans from the pitch side (sd-cards CardLights.fill, irradiance; the pools are 0.75): sweep 7,
- * twelfth pass: a lighter jacket mix alone left the bodies and hands in the gaps black (they face away from the one
- * pool's lamp); the bowl's bounce lets their colours read between every card
- */
-const SEAM_FILL = 0.2;
-/** the seam close: the camera on the apron this far in front of the stand's wall (m), its height, its field of view */
-const SEAM_CAM = { d: -6, y: 2.7, fov: 15, fovP: 30 };
 /** the marching shot: the camera stands in this row of band 0 at the seam aisle, looking across at the east stand */
 const MARCH_ROW = 7;
 /** its height over the stair it stands on (m: a crouch, so the front rows rise into frame) and its focus */
@@ -150,7 +132,7 @@ const SEAM_ROW = 1;
  * seat's pan), `lift` m up. (It was a fist bump across a 2.8 m tunnel aisle: two arms stretched straight out like
  * rods, the polish pass; pointing reads at any distance, and it's the joke: each one's "you're wrong", laughing)
  */
-const POINT = { turn: [0, 0.45], rise: [0.3, 0.7], back: [1.1, 1.45], laugh: [0.5, 0.85], stagger: 0.07, reach: 0.6, chestY: 0.45, lift: -0.02, sway: 0.1 };
+const POINT = { lower: 0.6, turn: [0, 0.45], rise: [0.3, 0.7], back: [1.1, 1.45], laugh: [0.5, 0.85], stagger: 0.07, reach: 0.6, chestY: 0.45, lift: -0.02, sway: 0.1 };
 /** on "marching" the fans stand (a fraction of everyone; the heroes in front of the lens all stand), over this long */
 const STAND_FRAC = 0.35;
 const STAND_DUR = 0.9;
@@ -182,6 +164,8 @@ let jobs: [Picture, Picture];
 let robots: [Picture, Picture];
 /** 9:16: the split pictures as seat inks, their words lettered in seat space */
 let jobsSeat: [Uint8Array, Uint8Array] | undefined;
+let bicker: [Picture, Picture];
+let bickerSeat: [Uint8Array, Uint8Array] | undefined;
 let robotsSeat: [Uint8Array, Uint8Array] | undefined;
 let anyInks: Uint8Array;
 let live: Uint8Array;
@@ -205,8 +189,9 @@ interface Shot {
   t0: number;
   t1: number;
 }
+const seamTime = () => T.jobsEnd + SEAM_LAG;
 function shotAt(t: number): Shot {
-  const seamAt = T.jobsEnd + SEAM_LAG;
+  const seamAt = seamTime();
   const boardAt = T.live + BOARD_LAG;
   const cuts: [ShotId, number][] = [
     ['J', -1e9],
@@ -238,9 +223,15 @@ function layers(portrait: boolean): Layer[] {
   return [
     { t0: T.agree1, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'wipe', dir: 'left', dur: 0.5 } },
     { t0: T.jobs - 0.05, ...split(V.WEST_R, jobs[1], jobsSeat?.[1]), flip: { kind: 'wipe', dir: 'right', dur: 0.5 } },
+    // the bicker: the left half calls the right wrong, and the right answers a beat later
+    { t0: seamTime(), ...split(V.WEST_L, bicker[0], bickerSeat?.[0]), flip: { kind: 'wipe', dir: 'right', dur: 0.32 } },
+    { t0: seamTime() + BICKER_REPLY, ...split(V.WEST_R, bicker[1], bickerSeat?.[1]), flip: { kind: 'wipe', dir: 'left', dur: 0.32 } },
+    // the robot war's quadrants flip over the jobs' words: the bicker's words go back first
+    { t0: T.you2 - 0.12, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'cut', jitter: 0.08 } },
+    { t0: T.you2 - 0.12, ...split(V.WEST_R, jobs[1], jobsSeat?.[1]), flip: { kind: 'cut', jitter: 0.08 } },
     { t0: T.agree2, ...split(V.WEST_TOP, robots[0], robotsSeat?.[0]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
     { t0: T.robot - 0.05, ...split(V.WEST_BOT, robots[1], robotsSeat?.[1]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
-    { t0: T.you3, fn: (i) => anyInks[i], flip: { kind: 'scatter', dur: 0.9 } },
+    { t0: T.you3, fn: (i) => anyInks[i], flip: { kind: 'scatter', dur: ANY_FLIP } },
     { t0: T.live - 0.04, fn: (i) => live[i], flip: { kind: 'cut', jitter: 0.06 }, clean: true },
   ];
 }
@@ -293,9 +284,11 @@ const section: CinemaSection = {
     cards = CardSection.shared(cin);
     V = westRegions(cin.portrait);
     jobs = jobsPictures(cards, V);
+    bicker = bickerPictures(cards, V);
     robots = robotsPictures(cards);
     if (cin.portrait) {
       jobsSeat = jobsInks(cards, V);
+      bickerSeat = bickerInks(cards, V);
       robotsSeat = robotsInks(cards, V);
     }
     anyInks = anythingInks(cards, V);
@@ -338,41 +331,31 @@ const section: CinemaSection = {
     let exposure = EXPOSURE.wide;
     const u = (t - s.t0) / Math.max(0.01, s.t1 - s.t0);
     switch (s.id) {
-      case 'J': {
+      case 'J':
+      case 'S': {
+        // one camera for "jobs" and the bicker: the push runs to the second "You" (9:16 on through R: with the seam
+        // close gone, a cut to its near-identical framing read as a jump)
+        const k = smooth(seg(t, T.bridgeOn, portrait ? T.you3 : T.you2));
         if (portrait) {
           // the slice whole, from the platform, easing in to the exact fit
-          const f = framed(VIEWS.opposite({ u: 0.75 }).pos, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect, { push: smooth(u) });
+          const f = framed(VIEWS.opposite({ u: 0.75 }).pos, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect, { push: k });
           cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
           break;
         }
         const v = VIEWS.opposite({ u: 0.75, portrait, fov: 27 });
-        const push = smooth(u) * 0.06;
+        const push = k * 0.06;
         const pos = v.pos.clone().lerp(v.target, push);
         cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
         break;
       }
-      case 'S': {
-        // on the apron in front of the stand's wall, a long lens up the seam aisle at the two neighbours
-        const fL = seatFrame(seatL);
-        const fR = seatFrame(seatR);
-        const target = fL.pos.clone().lerp(fR.pos, 0.5).add(new THREE.Vector3(0, 1.1, 0));
-        const a = pathPoint(SEAM_AISLE.u, SEAM_CAM.d);
-        const pos = new THREE.Vector3(a.x, SEAM_CAM.y + u * 0.15, a.z);
-        cin.shot(pos, target, { fov: portrait ? SEAM_CAM.fovP : SEAM_CAM.fov, focus: pos.distanceTo(target), aperture: 0.03 });
-        near = 0.1;
-        exposure = EXPOSURE.seam;
-        break;
-      }
       case 'R': {
-        exposure = EXPOSURE.robots;
+        exposure = portrait ? EXPOSURE.wide : EXPOSURE.robots;
         if (portrait) {
-          // high in the east stand straight across, the slice whole, drifting along the stand
-          const at = VIEWS.opposite({ u: 0.75, from: { u: PORTRAIT_R.u0 + (PORTRAIT_R.u1 - PORTRAIT_R.u0) * smooth(u), v: PORTRAIT_R.v, lift: PORTRAIT_R.lift } }).pos;
-          const f = framed(at, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect);
+          const f = framed(VIEWS.opposite({ u: 0.75 }).pos, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect, { push: smooth(seg(t, T.bridgeOn, T.you3)) });
           cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
           break;
         }
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: 30, from: { u: ROBOT_CAM.u0 + (ROBOT_CAM.u1 - ROBOT_CAM.u0) * smooth(u), v: 0.95, lift: 6 } });
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: ROBOT_CAM.fov, from: { u: ROBOT_CAM.u0 + (ROBOT_CAM.u1 - ROBOT_CAM.u0) * smooth(u), v: 0.95, lift: 6 } });
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
       }
@@ -391,7 +374,7 @@ const section: CinemaSection = {
         break;
       }
       case 'W': {
-        const h = 200 + smooth(u) * 140;
+        const h = 200 + smooth(u) * AERIAL_RISE;
         const v = VIEWS.aerial({ portrait, height: h, tilt: 50, yaw: 270 });
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         exposure = EXPOSURE.aerial;
@@ -420,6 +403,8 @@ const section: CinemaSection = {
       }
     }
     st.pose(cin, t, { banks: banks(t), near, ...(s.id === 'M' ? MARCH_AIR : {}) });
+    // the argument's shots are already lit by their own pools (POOLS): no frame-locked pool on top
+    if (CARD_SHOTS.has(s.id) && s.id !== 'M') setPool(null);
     setExtraLights(poolLights(t));
     if (CARD_SHOTS.has(s.id)) Object.assign(cin.grade, CARD_GRADE);
     cin.grade.exposure = exposure;
@@ -429,12 +414,12 @@ const section: CinemaSection = {
       layers: LAYERS,
       stand: cards.standing(STAND_FRAC, T.marching1 - 0.1, STAND_DUR, 0),
       missing: [seatL, seatR, ...front.map((f) => f.seat), ...(s.id === 'M' ? byLens : [])],
-      lights: s.id === 'S' ? { cloth: SEAM_CLOTH, shade: SEAM_SHADE, fill: SEAM_FILL } : {},
+      lights: {},
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
     // the two neighbours: cards up on their half's flip; in the seam close they turn to each other across the aisle,
     // point at each other across it and laugh (opposite cards, same people)
-    const seam = s.id === 'S';
+    const seam = false;
     const k0 = seam ? s.t0 : 1e9;
     const fL = seatFrame(seatL);
     const fR = seatFrame(seatR);
@@ -444,8 +429,8 @@ const section: CinemaSection = {
     const pointAmt = (a: number) => move(t, k0 + POINT.rise[0] + a, k0 + POINT.rise[1] + a, { over: 0.06, settle: 0.3 }) * (1 - minJerk(seg(t, k0 + POINT.back[0] + a, k0 + POINT.back[1] + a)));
     const laughK = minJerk(seg(t, k0 + POINT.laugh[0], k0 + POINT.laugh[1]));
     const turnK = minJerk(seg(t, k0 + POINT.turn[0], k0 + POINT.turn[1]));
-    left.update(t, { seat: seatL, sit: 1, card: 1 - 0.35 * turnK, turn: 0.5 * turnK, sway: POINT.sway * turnK, laugh: laughK, reach: { side: 'L', at: tipAt(cL, cR), amt: pointAmt(0), hand: 'point' }, frameT: sub.frameT });
-    right.update(t, { seat: seatR, sit: 1, card: 1 - 0.35 * turnK, turn: -0.5 * turnK, sway: -POINT.sway * turnK, laugh: laughK * 0.9, reach: { side: 'R', at: tipAt(cR, cL), amt: pointAmt(POINT.stagger), hand: 'point' }, frameT: sub.frameT });
+    left.update(t, { seat: seatL, sit: 1, card: 1 - POINT.lower * turnK, turn: 0.5 * turnK, sway: POINT.sway * turnK, laugh: laughK, reach: { side: 'L', at: tipAt(cL, cR), amt: pointAmt(0), hand: 'point' }, frameT: sub.frameT });
+    right.update(t, { seat: seatR, sit: 1, card: 1 - POINT.lower * turnK, turn: -0.5 * turnK, sway: -POINT.sway * turnK, laugh: laughK * 0.9, reach: { side: 'R', at: tipAt(cR, cL), amt: pointAmt(POINT.stagger), hand: 'point' }, frameT: sub.frameT });
     if (seam) for (const [nm, p] of [['left', left], ['right', right]] as const) contactCheck(`bridge/seam/${nm}`, t, () => p.spheres(), () => [p.cardBox()], { allow: HOLD_ALLOW });
     // the front rows in the marching shot: cards up (the picture's ink at their seats), standing on "marching"
     for (const f of front) {
