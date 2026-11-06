@@ -274,10 +274,10 @@ const section: CinemaSection = {
     });
     // the climbers: one step per "Climb" (the echo climber on each "(climb)")
     const cl = climbAt(ft, hookSteps(T, P), { from: P.from, settle: 0.7 });
-    climber.update(cin, t, { ft, pose: cl.pose, ladder: hero, rung: cl.rung, master: boomBack(ft, T.boom, T.nobody2, 31, cl.rung * BACK.step) });
+    climber.update(cin, t, { ft, pose: cl.pose, motion: cl.motion, ladder: hero, rung: cl.rung, master: boomBack(ft, T.boom, T.nobody2, 31, cl.rung * BACK.step) });
     contactCheck('hook1/climber', t, () => climber.spheres(), () => hero.contactBoxes(cl.rung - 1, cl.rung + 3));
     const ec = climbAt(ft, es, { from: 1, settle: 0.7 });
-    echoClimber.update(cin, t, { ft, pose: ec.pose, ladder: echo, rung: ec.rung, master: boomBack(ft, T.boom, T.nobody2, 37, ec.rung * BACK.step) });
+    echoClimber.update(cin, t, { ft, pose: ec.pose, motion: ec.motion, ladder: echo, rung: ec.rung, master: boomBack(ft, T.boom, T.nobody2, 37, ec.rung * BACK.step) });
 
     // the night: the cloud sits a few rungs above the top lit rung; it closes a notch per "dark" in S5
     let cloudLocal = 5 + 3.2;

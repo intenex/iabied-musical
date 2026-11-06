@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
 import { V2, BOSS } from '../copy.ts';
-import { Figure, type PoseName } from '../../../heroes/ld-figures.ts';
+import { Figure, climbAt, poseAt, type PoseName } from '../../../heroes/ld-figures.ts';
 import { Night, levelShot } from '../../../heroes/ld-night.ts';
 import { NeonSign, ldSurface, neonFrame, strike, unstrike } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, NeonFlag, NixieRow, SignMount, CompanySign, WorkLamp, spin, lampOn, signShopReady, FLAGS } from '../../../heroes/ld-signs.ts';
@@ -161,14 +161,7 @@ function leaderHist(k: number): [number, number][] {
     [T.me, FIRST_RUNG + 3],
   ];
 }
-function leaderPose(ft: number, k: number): PoseName {
-  const steps = [T.climbing + k * 0.05, T.get, T.me];
-  let last = -1;
-  for (let i = 0; i < steps.length; i++) if (ft >= steps[i]) last = i;
-  if (last < 0) return 'stop';
-  if (ft >= steps[last] + 0.5) return 'stop';
-  return last % 2 === 0 ? 'climbL' : 'climbR';
-}
+const leaderMove = (ft: number, k: number) => climbAt(ft, [T.climbing + k * 0.05, T.get, T.me], { from: FIRST_RUNG, first: k % 2 ? 'R' : 'L' });
 
 /** what the Nixies show at ft */
 function nixieShow(ft: number): { show: string; roll?: { t0: number; dur: number } } {
@@ -292,7 +285,7 @@ const section: CinemaSection = {
     ctx.group.add(night.group);
     const towers = [T_OTHERS[0], T_A, T_B, T_OTHERS[1]];
     // the climbers (company names on their chests) and, on "leaders", the same signs as leaders
-    row = buildRow(cin, night, towers.map((i, k) => ({ i, role: 'climber' as const, name: BOSS.towers[i], seed: 70 + k * 3, poses: ['stop', 'climbL', 'climbR'] as PoseName[] })));
+    row = buildRow(cin, night, towers.map((i, k) => ({ i, role: 'climber' as const, name: BOSS.towers[i], seed: 70 + k * 3, poses: ['stop'] })));
     leaders = row.map((r, k) => {
       const f = new Figure({ role: 'leader', ladder: r.ladder, seed: 90 + k * 3, poses: ['stop', 'climbL', 'climbR'] });
       ctx.group.add(f.group);
@@ -413,11 +406,11 @@ const section: CinemaSection = {
     row.forEach((r, k) => {
       const hist = leaderHist(k);
       const rung = rungAt(hist, ft);
-      const pose = leaderPose(ft, k);
+      const move = leaderMove(ft, k);
       const swapAt = T.leaders + k * 0.04;
-      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung, level: unstrike(ft, swapAt, 5 + k) });
+      r.fig.update(cin, t, { ft, pose: move.pose, motion: move.motion, ladder: r.ladder, rung, level: unstrike(ft, swapAt, 5 + k) });
       r.fig.group.visible = ft < swapAt + 0.25;
-      leaders[k].update(cin, t, { ft, pose, ladder: r.ladder, rung, level: strike(ft, swapAt + SWAP_GAP, 9 + k) });
+      leaders[k].update(cin, t, { ft, pose: move.pose, motion: move.motion, ladder: r.ladder, rung, level: strike(ft, swapAt + SWAP_GAP, 9 + k) });
       checkClimber(`v2/${r.i}`, t, ft < swapAt ? r.fig : leaders[k], r.ladder, rung);
       leaders[k].group.visible = ft >= swapAt;
       // the pennant on its pole over his right shoulder, struck with him
@@ -459,9 +452,9 @@ const section: CinemaSection = {
     for (const lamp of cabLamps) lamp.setLevel(lampOn(ft, T.no + 0.22 + CAB_LAMP.lag));
     title.set(titleIds, strike(ft, T.no, 41));
     title.update(cin);
-    const sciPose: PoseName = ft >= T.nobody ? 'shrug' : ft >= T.two57 ? 'pointL' : ft >= T.fatal ? 'shrug' : 'stand';
+    const sciMove = poseAt(ft, [[T.fatal, 'shrug'], [T.two57, 'pointL'], [T.nobody, 'shrug']], { first: 'stand' });
     scientist.group.visible = onRoof;
-    scientist.update(cin, t, { ft, pose: sciPose, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - 0.1 });
+    scientist.update(cin, t, { ft, pose: sciMove.pose, motion: sciMove.motion, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - 0.1 });
 
     // ---- the camera
     const A = row[1].ladder.rungFrame(0).pos;

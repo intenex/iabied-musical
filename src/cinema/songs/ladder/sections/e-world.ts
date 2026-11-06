@@ -363,6 +363,7 @@ export class World {
       frameT: ft,
       gain: PLATE_GAIN,
       rungs: rungT,
+      reach: true,
       payout,
       top: rungT.map((r) => (r < -1e8 ? r : r + 0.22)),
       tags: rungT.map((r) => (r < -1e8 ? r : r + 0.12)),
@@ -392,7 +393,7 @@ export class World {
       const p = this.crewPose(o.T, ft, c.role, o.down);
       const ci = this.crew.indexOf(c);
       const cm = sign(60 + ci * 3.1, p.rung * BACK.step);
-      c.fig.update(cin, t, { ft, pose: p.pose, ladder: c.foot, rung: p.rung, master: cm });
+      c.fig.update(cin, t, { ft, pose: p.pose, motion: p.motion, ladder: c.foot, rung: p.rung, master: cm });
       // contact QA (only with ?qacontact=1): fists and soles against the rungs and rails around the figure
       checkClimber(`e/crew-${this.crew.indexOf(c)}`, t, c.fig, this.ladder, p.rung);
       if (c.pennant) {

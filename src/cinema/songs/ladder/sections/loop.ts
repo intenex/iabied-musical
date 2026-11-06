@@ -132,7 +132,7 @@ function heroState(): LadderState {
   for (let k = 0; k < 4; k++) top[6 + k] = T.rung[k];
   const tags = rungs.map((r) => (r < -1e8 ? r : r + TAG_LAG));
   const dollars = payout.map((p) => (p < -1e8 ? p : p + DOLLAR_LAG));
-  return { rungs, payout, top, tags, dollars };
+  return { rungs, reach: true, payout, top, tags, dollars };
 }
 
 /** the camera for the jackpot shot (ladder-local), u = 0..1 across it: PAYOUT 5, the climber, Rich! and the plate */
@@ -274,9 +274,9 @@ const section: CinemaSection = {
 
     // ---- the ladders and the climbers
     hero.update(cin, t, { ...st, frameT: ft });
-    echo.update(cin, t, { frameT: ft, rungs: DARK_I, payout: DARK_I - 1, top: DARK_I, tags: DARK_I, dollars: DARK_I - 1 });
+    echo.update(cin, t, { frameT: ft, rungs: DARK_I, reach: true, payout: DARK_I - 1, top: DARK_I, tags: DARK_I, dollars: DARK_I - 1 });
     const cl = climbAt(ft, [T.then - STEP6_LEAD, ...T.one], { from: 5, settle: 0.7 });
-    climber.update(cin, t, { ft, pose: cl.pose, ladder: hero, rung: cl.rung });
+    climber.update(cin, t, { ft, pose: cl.pose, motion: cl.motion, ladder: hero, rung: cl.rung });
     checkClimber('loop/climber', ft, climber, hero, cl.rung);
     echoClimber.update(cin, t, { ft, pose: 'stop', ladder: echo, rung: DARK_I });
 

@@ -329,7 +329,7 @@ const section: CinemaSection = {
       const s: LadderState = { ...st, frameT: ft, chaseRate: CHASE(i), keep: ft >= keepAt ? topRung : -1, keepGain: KEEP_GAIN, standby: STANDBY, payoutGlass: BOOK, boom: boom(ft, T.boom, T.nobody2, 2 + i), back: { tBoom: T.boom, tBack: T.nobody2, seed: 2 + i } };
       ladders[i].update(cin, t, s);
       const cl = climbAt(ft, steps, { from: P.from, settle: 0.7 });
-      climbers[i].update(cin, t, { ft, pose: cl.pose, ladder: ladders[i], rung: cl.rung, master: boomBack(ft, T.boom, T.nobody2, 40 + i, cl.rung * BACK.step) });
+      climbers[i].update(cin, t, { ft, pose: cl.pose, motion: cl.motion, ladder: ladders[i], rung: cl.rung, master: boomBack(ft, T.boom, T.nobody2, 40 + i, cl.rung * BACK.step) });
       if (i === HERO) contactCheck('hook2/climber', t, () => climbers[i].spheres(), () => ladders[i].contactBoxes(cl.rung - 1, cl.rung + 3));
     }
     enamel.update(t, { lamp: lampOn(ft, T.nobody - 0.05), level: boomBack(ft, T.boom, T.nobody2, 77, BACK.ambient * 0.5) });

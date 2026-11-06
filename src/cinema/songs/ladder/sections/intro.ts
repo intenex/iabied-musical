@@ -352,7 +352,7 @@ const section: CinemaSection = {
     rider.update(ft, { lamp: lampOn(ft, T.and4b + RIDER_LAG), level: 1 });
     // the climber: lights on "dollars.", steps onto rung 1 on the drum fill
     const c = climbAt(ft, [T.fill], { from: 0, first: 'L', rest: 'stand', settle: Infinity });
-    climber.update(ctx.cin, sub.t, { ft, pose: c.pose, ladder: ladders[HERO], rung: c.rung, strikeAt: T.dollars });
+    climber.update(ctx.cin, sub.t, { ft, pose: c.pose, motion: c.motion, ladder: ladders[HERO], rung: c.rung, strikeAt: T.dollars });
     climber.group.visible = shot === 6;
     if (shot === 6) checkClimber('intro/climber', sub.t, climber, ladders[HERO], c.rung);
     // the grade: very dark, deep blacks; the breaker's flash of exposure on the stomp

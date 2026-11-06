@@ -219,8 +219,11 @@ function worldState(): LadderState {
   // closing crane look up at)
   const top = [r1 + 0.6, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity];
   top[FAR_TOP - 1] = Math.min(T.dark2, T.top);
-  return { rungs: [r1], payout: [r1 + 0.45], top, tags: [r1 + 0.3], dollars: [r1 + 0.8], x5: 0 };
+  return { rungs: [r1], reach: true, payout: [r1 + 0.45], top, tags: [r1 + 0.3], dollars: [r1 + 0.8], x5: 0 };
 }
+
+/** the race in the slide: stance changes a second */
+const RACE_SWAP = 1.9;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** the ring's top (ladder-local): its centre plus radius plus its lettering */
@@ -363,8 +366,13 @@ const section: CinemaSection = {
       s.tower.group.position.set(s.x0 + (s.x1 - s.x0) * slide, CENTRE.roofY, s.z0);
       s.tower.group.updateMatrixWorld(true);
       if (!fused) {
-        s.ladder.update(cin, t, { frameT: ft, rungs: RACE_RUNG, payout: RACE_RUNG - 1, top: RACE_RUNG, tags: RACE_RUNG, dollars: RACE_RUNG - 1, x5: RACE_RUNG - 1, chaseRate: 11 + i * 1.7 });
-        s.fig.update(cin, t, { ft, pose: Math.floor(ft * 2.2 + i) % 2 ? 'climbL' : 'climbR', ladder: s.ladder, rung: RACE_RUNG });
+        s.ladder.update(cin, t, { frameT: ft, rungs: RACE_RUNG, reach: true, payout: RACE_RUNG - 1, top: RACE_RUNG, tags: RACE_RUNG, dollars: RACE_RUNG - 1, x5: RACE_RUNG - 1, chaseRate: 11 + i * 1.7 });
+        {
+          // a far shot of the race: each climber swings from one stance to the other, at his own phase
+          const ph = ft * RACE_SWAP + i * 0.37;
+          const odd = Math.floor(ph) % 2 === 1;
+          s.fig.update(cin, t, { ft, pose: odd ? 'climbL' : 'climbR', motion: { base: RACE_RUNG, rise: 0, from: odd ? 'climbL' : 'climbR', to: odd ? 'climbR' : 'climbL', lead: 0, u: Math.max(0.01, Math.round((ph - Math.floor(ph)) * 24) / 24) }, ladder: s.ladder, rung: RACE_RUNG });
+        }
         checkClimber(`bridge/slider-${i}`, ft, s.fig, s.ladder, RACE_RUNG);
       }
       // the company sign: at its tower's foot while it slides; at the fuse it flies on an arc to its slot on the
