@@ -258,7 +258,8 @@ vec3 roomEnv(vec3 R){
   float h = hash12(id);
   float dotv = smoothstep(0.42, 0.1, length(f)) * step(0.55, h);
   vec3 bok = mix(uWin, uWin2, step(0.78, fract(h*13.7))) * dotv * (0.4 + 0.6*fract(h*7.1));
-  c += win * (vec3(0.012, 0.014, 0.022) + bok * 0.45);
+  // (strong enough to read on the black of the glass, as a real phone shows the window behind you: F is only 4 % face on)
+  c += win * (vec3(0.05, 0.05, 0.075) + bok * 0.8);
   return c * uRoom;
 }
 
@@ -443,7 +444,7 @@ export class MnPhone {
     });
     body.translate(0, 0, -(PHONE.d - bevel * 2) / 2);
     body.computeVertexNormals();
-    const band = new THREE.MeshPhysicalMaterial({ color: lin('#4A4552'), metalness: 1, roughness: 0.42, clearcoat: 0.2, clearcoatRoughness: 0.5, envMap: cin.envMap, envMapIntensity: 0.25 });
+    const band = new THREE.MeshPhysicalMaterial({ color: lin('#6A6472'), metalness: 1, roughness: 0.34, clearcoat: 0.2, clearcoatRoughness: 0.5, envMap: cin.envMap, envMapIntensity: 0.5 });
     const back = new THREE.MeshPhysicalMaterial({ color: lin('#2B2733'), metalness: 0.1, roughness: 0.55, clearcoat: 1, clearcoatRoughness: 0.35, envMap: cin.envMap, envMapIntensity: 0.18 });
     const bodyMesh = new THREE.Mesh(body, [back, band]);
     this.phone.add(bodyMesh);

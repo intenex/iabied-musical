@@ -69,6 +69,8 @@ const RACK_PULL = 3.0;
 const RACK_TURN = 4;
 /** S5: the share of the pull spent easing in and out (the rest runs at a constant zoom rate) */
 const RACK_EASE = 0.22;
+/** the chip counter lands on 2,000 this long after "thousand" starts (s; the word is sung 25.94-26.46: it used to land only as "chips" began) */
+const COUNT_AFTER = 0.2;
 /** 0..1 at a constant rate between sine ease-in and ease-out ramps of share e at each end (C1) */
 function softLinear(x: number, e: number) {
   const u = x < 0 ? 0 : x > 1 ? 1 : x;
@@ -398,7 +400,7 @@ const section: CinemaSection = {
     if (shot === 'RACK') {
       const k = ease(seg(t, T.two - 0.1, T.chips + 0.3));
       if (k <= 0) return;
-      const n = Math.round(2000 * ease(seg(t, T.two - 0.05, T.thousand + 0.45)));
+      const n = Math.round(2000 * ease(seg(t, T.two - 0.05, T.thousand + COUNT_AFTER)));
       const w = 300;
       const x = P ? (cin.W - w * K) / 2 : 80;
       const y = P ? 150 : 96;

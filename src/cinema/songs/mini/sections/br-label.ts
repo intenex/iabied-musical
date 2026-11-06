@@ -60,6 +60,61 @@ function stripAt(s: number) {
   return { y, z, ang };
 }
 
+/** the tray of vials on the counter: position and turn (counter units), grid, vial radius and height */
+const RACK = { x: 0.96, z: -0.46, yaw: 0.2, rows: 3, cols: 6, gap: 0.125, r: 0.044, h: 0.2 };
+
+/** the counter's surface, painted once at load: speckle, faint wipe arcs, a seam */
+function counterTexture(cin: Cinema) {
+  const S = 1024;
+  const mk = () => {
+    const cv = document.createElement('canvas');
+    cv.width = S;
+    cv.height = S;
+    return cv;
+  };
+  const a = mk();
+  const r = mk();
+  const ga = a.getContext('2d')!;
+  const gr = r.getContext('2d')!;
+  ga.fillStyle = '#E4E8E8';
+  ga.fillRect(0, 0, S, S);
+  gr.fillStyle = '#6A6A6A';
+  gr.fillRect(0, 0, S, S);
+  const h = (k: number) => {
+    const v = Math.sin(k * 127.1 + 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  // speckle
+  for (let i = 0; i < 16000; i++) {
+    const v = h(i * 3.3);
+    ga.fillStyle = v > 0.5 ? `rgba(70,84,90,${0.1 + 0.3 * h(i * 5.7)})` : `rgba(255,255,255,${0.22 * h(i * 7.9)})`;
+    const s = 0.5 + 1.8 * h(i * 9.1);
+    ga.fillRect(h(i * 1.3) * S, h(i * 2.7) * S, s, s);
+  }
+  // wipes: long faint arcs, in the sheen more than the colour
+  for (let i = 0; i < 140; i++) {
+    const x = h(i * 11.3) * S;
+    const y = h(i * 13.7) * S;
+    const R = 120 + 500 * h(i * 17.9);
+    const a0 = h(i * 19.1) * 6.28;
+    const lw = 2 + 16 * h(i * 23.3);
+    gr.strokeStyle = `rgba(${h(i * 29.1) > 0.5 ? '255,255,255' : '0,0,0'},${0.03 + 0.06 * h(i * 31.7)})`;
+    gr.lineWidth = lw;
+    gr.beginPath();
+    gr.arc(x, y, R, a0, a0 + 0.5 + h(i * 37.3));
+    gr.stroke();
+  }
+  const tex = (cv: HTMLCanvasElement, srgb: boolean) => {
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 2);
+    t.anisotropy = cin.renderer.capabilities.getMaxAnisotropy();
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  return { albedo: tex(a, true), rough: tex(r, false) };
+}
+
 export class LabelPrinter {
   readonly group = new THREE.Group();
   private strip: THREE.Mesh;
@@ -74,10 +129,42 @@ export class LabelPrinter {
   private slotLocal = new THREE.Vector3(0, 0.36, 0.62);
 
   constructor(readonly cin: Cinema) {
-    // ---- the counter: clinical white laminate with a faint speckle
-    const counter = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), new THREE.MeshStandardMaterial({ color: new THREE.Color('#7E8A8A'), roughness: 0.38, metalness: 0, envMap: cin.envMap, envMapIntensity: 0.03 }));
+    // ---- the counter: clinical laminate, speckled, wiped a thousand times, a seam between two runs of it (sweep 8: it was
+    // one flat grey fog); the wipes also break up its sheen
+    const counterMap = counterTexture(cin);
+    const counter = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), new THREE.MeshStandardMaterial({ map: counterMap.albedo, roughnessMap: counterMap.rough, color: new THREE.Color('#9AA6A6'), roughness: 1, metalness: 0, envMap: cin.envMap, envMapIntensity: 0.07 }));
     counter.rotation.x = -Math.PI / 2;
     this.group.add(counter);
+    // ---- the tray of finished vials beside the printer (the cures it decides who gets): steel, a grid of small glass
+    // vials with teal caps, the same teal as the label's band; RACK = where, how many, how far apart
+    const tray = new THREE.Mesh(new RoundedBoxGeometry(RACK.cols * RACK.gap + 0.16, 0.05, RACK.rows * RACK.gap + 0.16, 3, 0.02), new THREE.MeshStandardMaterial({ color: 0xaab0b8, metalness: 1, roughness: 0.3, envMap: cin.envMap, envMapIntensity: 0.55 }));
+    tray.position.set(RACK.x, 0.025, RACK.z);
+    tray.rotation.y = RACK.yaw;
+    this.group.add(tray);
+    const glassM = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#BFD4E0'), roughness: 0.12, metalness: 0, transparent: true, opacity: 0.38, clearcoat: 1, clearcoatRoughness: 0.08, envMap: cin.envMap, envMapIntensity: 1.1, depthWrite: false });
+    const liquidM = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#5FB7C4'), roughness: 0.25, emissive: new THREE.Color('#1F6E86'), emissiveIntensity: 0.35, envMap: cin.envMap, envMapIntensity: 0.3 });
+    const capM = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#2E8C8C'), roughness: 0.42, clearcoat: 0.5, envMap: cin.envMap, envMapIntensity: 0.25 });
+    const vialG = new THREE.CylinderGeometry(RACK.r, RACK.r, RACK.h, 20);
+    const liquidG = new THREE.CylinderGeometry(RACK.r * 0.86, RACK.r * 0.86, RACK.h * 0.62, 20);
+    const capG = new THREE.CylinderGeometry(RACK.r * 1.06, RACK.r * 1.06, RACK.h * 0.22, 20);
+    const rack = new THREE.Group();
+    rack.position.set(RACK.x, 0.05, RACK.z);
+    rack.rotation.y = RACK.yaw;
+    for (let a = 0; a < RACK.rows; a++) {
+      for (let b = 0; b < RACK.cols; b++) {
+        const x = (b - (RACK.cols - 1) / 2) * RACK.gap;
+        const z = (a - (RACK.rows - 1) / 2) * RACK.gap;
+        const liquid = new THREE.Mesh(liquidG, liquidM);
+        liquid.position.set(x, RACK.h * 0.31 + 0.006, z);
+        const glass = new THREE.Mesh(vialG, glassM);
+        glass.position.set(x, RACK.h * 0.5, z);
+        glass.renderOrder = 2;
+        const cap = new THREE.Mesh(capG, capM);
+        cap.position.set(x, RACK.h * 1.08, z);
+        rack.add(liquid, glass, cap);
+      }
+    }
+    this.group.add(rack);
     // ---- the printer: a rounded dark-grey body, a lid seam, a front slot with a serrated tear bar, a status LED
     const plastic = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#2A2C33'), roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.5, envMap: cin.envMap, envMapIntensity: 0.12 });
     const body = new THREE.Mesh(new RoundedBoxGeometry(1.0, 0.6, 1.2, 6, 0.12), plastic);

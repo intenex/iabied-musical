@@ -73,6 +73,9 @@ export const ROOM = {
   plant: { x: -6.6, h: 5.2 },
   books: { x: 1.2, w: 3.4, h: 1.5 },
   photo: { x: 6.2, w: 2.8, h: 3.6 },
+  /** now and then a car's headlights cross the far wall, as they do in a dark bedroom on a city street (a calm, dim
+   *  band, night only): one every `period` s, taking `dur` s to cross `span` units, its half width and brightness */
+  sweep: { period: 19, dur: 4.5, span: 46, w: 5.5, gain: 0.03 },
 };
 
 /** where the wall stands and how the window sits in the END frame of the shot (per aspect): `behind` = units behind
@@ -179,6 +182,8 @@ export class NightWindow {
         uChest: { value: new THREE.Vector3(ROOM.chest.half, ROOM.chest.x, ROOM.chest.top) },
         uChestTop: { value: ROOM.top },
         uDrapeOut: { value: WINDOW.drape.outside },
+        uSweep: { value: new THREE.Vector4(ROOM.sweep.period, ROOM.sweep.dur, ROOM.sweep.span, ROOM.sweep.w) },
+        uSweepGain: { value: ROOM.sweep.gain },
         uFloor: { value: new THREE.Vector2(ROOM.floor.y, ROOM.floor.pool) },
         uPlant: { value: new THREE.Vector2(ROOM.plant.x, ROOM.plant.h) },
         uBooks: { value: new THREE.Vector3(ROOM.books.x, ROOM.books.w, ROOM.books.h) },
@@ -190,7 +195,7 @@ export class NightWindow {
       fragmentShader: /* glsl */ `
         uniform float uFocus, uAp, uAmt, uTime, uSpill, uSpillFall, uDay, uDayThrough, uDayFold, uDayDiffuse, uDaySpill;
         uniform vec3 uWc, uWX, uWY, uCam, uWall, uSkyLow, uSkyMid, uSkyHigh, uAmber, uDayLight, uDayGap, uDayReach, uChest, uBooks, uPhoto;
-        uniform float uChestTop, uDrapeOut; uniform vec2 uFloor, uPlant;
+        uniform float uChestTop, uDrapeOut, uSweepGain; uniform vec2 uFloor, uPlant; uniform vec4 uSweep;
         varying vec3 vW;
         ${MASK_GLSL}
         // the towers beyond: soft bodies (a dim wash of countless windows), tops at these heights (share of the opening)
@@ -317,6 +322,15 @@ export class NightWindow {
           float gl = box2(ph, vec2(-uPhoto.y*0.5 + 0.35, 0.35), vec2(uPhoto.y*0.5 - 0.35, uPhoto.z - 0.35), b);
           col = mix(col, uWall*0.45 + L*0.05, fr);
           col += L*0.32*gl*(0.5 + 0.5*smoothstep(0.0, uPhoto.z, ph.y));
+          // a car's headlights crossing the wall: only on the wall and what stands against it, not on the glass; it rises and falls
+          {
+            float ph = mod(uTime + 7.0, uSweep.x) / uSweep.y;
+            float on = smoothstep(0.0, 0.2, ph) * (1.0 - smoothstep(0.8, 1.0, ph));
+            float xs = (ph - 0.5) * uSweep.z;
+            float bu = (p.x - xs - 0.25*(p.y + 3.0)) / max(uSweep.w, 0.1);
+            float band = exp(-bu*bu) * smoothstep(-16.0, -6.0, p.y) * (1.0 - smoothstep(8.0, 20.0, p.y));
+            col += vec3(1.0, 0.86, 0.68) * uSweepGain * band * on * (1.0 - g) * (1.0 - uDay) * (ph < 1.0 ? 1.0 : 0.0);
+          }
           gl_FragColor = vec4(col * uAmt, 1.0);
         }`,
       depthWrite: false,

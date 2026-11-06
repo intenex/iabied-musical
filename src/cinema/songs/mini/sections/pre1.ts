@@ -97,7 +97,10 @@ const P2_POSE: PoseName = 'held';
 const PRE1_WINDOW = { l: { behind: 38, at: [-0.5, 0.54] as [number, number] }, p: { behind: 38, at: [0.0, 0.42] as [number, number] } };
 const PRE1_WINDOW_LENS = 0.06;
 const PRE1_WINDOW_AMT = 0.8;
-const P2_BACKDROP = 0.4;
+const P2_BACKDROP = 0;
+/** P2's look across the room: the same night outside, a window behind the cards (framed in the shot's end camera) */
+const P2_WINDOW = { l: { behind: 30, at: [-0.28, 0.42] as [number, number] }, p: { behind: 30, at: [-0.05, 0.5] as [number, number] } };
+const P2_WINDOW_LENS = 0.05;
 
 type Shot = 'P1' | 'P2' | 'P3';
 function bounds(T: Pre1Times) {
@@ -152,7 +155,7 @@ const section: CinemaSection = {
     const chip = chipCentre();
     const thumb = shot === 'P1' && t > tTap - 0.7 ? phone.tapAt(t, [{ x: chip.x, y: chip.y, t: tTap }], THUMB_REST) : null;
     // P1/P3: the room's own window and A's bokeh are off (the NightWindow draws the window, defocused); P2 as released
-    phone.update(t, { pose: shot === 'P2' ? P2_POSE : POSE, thumb, taps: [tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? P2_BACKDROP : 0, roomWindow: shot === 'P2' });
+    phone.update(t, { pose: shot === 'P2' ? P2_POSE : POSE, thumb, taps: [tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? P2_BACKDROP : 0, roomWindow: false, room: shot === 'P2' ? 0 : undefined });
 
     let pos: THREE.Vector3;
     let tgt: THREE.Vector3;
@@ -177,7 +180,12 @@ const section: CinemaSection = {
     // the window: one place in the room for all three shots (framed in P1's end camera)
     const ref = p1Cam(1);
     win.place(ref.pos, ref.tgt, ref.fov, cin.W / cin.H, P, PRE1_WINDOW[k]);
-    win.group.visible = shot !== 'P2';
+    if (shot === 'P2') {
+      const C = P2_CAM[k];
+      const S = phone.restPoint(0.5, 0.55);
+      const end = S.clone().addScaledVector(right, C.off.x - 0.2).addScaledVector(up, C.off.y).addScaledVector(n, C.off.z + 0.4);
+      win.place(end, S.clone().addScaledVector(n, C.aim + 0.3).addScaledVector(right, C.side), C.fov, cin.W / cin.H, P, P2_WINDOW[k]);
+    }
     if (shot === 'P1') {
       const c = p1Cam(smooth(seg(t, T.start, b.p2)));
       pos = c.pos;
@@ -213,7 +221,7 @@ const section: CinemaSection = {
     }
     deck.group.visible = shot === 'P2';
     cin.shot(pos, tgt, { fov, focus, aperture });
-    win.update({ t, amt: PRE1_WINDOW_AMT, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: PRE1_WINDOW_LENS });
+    win.update({ t, amt: PRE1_WINDOW_AMT, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: shot === 'P2' ? P2_WINDOW_LENS : PRE1_WINDOW_LENS });
     Object.assign(cin.grade, ROOM_GRADE);
     cin.grade.bloom = 0.4 + 0.06 * ctx.clock.audio.kickP(t, 0.2);
     void lerp;
