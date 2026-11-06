@@ -72,6 +72,8 @@ const COUNTER_PAD_Y = 0.22;
 /** placard leads (s before their word) */
 const EXAM_LEAD = 0.02;
 const ZERO_LEAD = 0.14;
+/** the ZERO-DAY plate on the side wall in 16:9: height, along the wall (+z = frame right), size */
+const ZERO_L = { y: 4.75, z: -0.53, scale: 0.74 };
 /** the pour: rush speed to the crack (units/s) */
 const POUR_V = 16;
 /** departures spread over this long (nearest first), so the stream is still pouring at the cut */
@@ -667,7 +669,7 @@ const section: CinemaSection = {
     atmo.mat.uniforms.uGlowCol.value.setRGB(0.02, 0.05, 0.06);
     atmo.mat.uniforms.uGlowDir.value.set(-0.3, 0.35, -1).normalize();
     ctx.group.add(atmo.mesh);
-    const lab = new LabSet();
+    const lab = new LabSet(ctx.cin.portrait);
     ctx.group.add(lab.group);
     const vault = new Vault({ store: V1.store });
     vault.park = DOOR_PARK;
@@ -748,7 +750,11 @@ const section: CinemaSection = {
       { w: 4.6, h: 1.8, color: RED, border: CREAM, borderW: 0.12 },
     );
     if (ctx.cin.portrait) zero.group.position.set(vault.D.halfX - 0.16, 6.6, -3.1);
-    else zero.group.position.set(vault.D.halfX - 0.16, 4.8, -1.25);
+    else {
+      // 16:9: clear of the conditions chip top left (sweep 8: its ZE sat under the chip, ZERO_L)
+      zero.group.position.set(vault.D.halfX - 0.16, ZERO_L.y, ZERO_L.z);
+      zero.group.scale.setScalar(ZERO_L.scale);
+    }
     zero.group.rotation.set(0, -Math.PI / 2, 0.05);
     set.add(zero.group);
     const store = new Placard([{ text: V1.store, size: 0.62, y: 0, color: CREAM, letterSpacing: 0.14 }], { w: 2.7, h: 1.0, color: RED, border: CREAM, borderW: 0.08 });
@@ -760,7 +766,7 @@ const section: CinemaSection = {
     const noWay = new Placard(
       [
         { text: V1.impossible.big, size: 0.95, y: 0.4, color: RED, letterSpacing: 0.08 },
-        { text: V1.impossible.plain, font: 'monoMed', size: 0.2, y: -0.5, color: INK, letterSpacing: 0.02 },
+        { text: V1.impossible.plain, font: 'monoMed', size: 0.235, y: -0.52, color: INK, letterSpacing: 0.02 },
       ],
       { w: 6.6, h: 2.5, color: CREAM, border: RED, borderW: 0.16, glow: 0.4 },
     );
@@ -843,8 +849,9 @@ const section: CinemaSection = {
     poseNormal(t);
     // placards
     W.exam.set(t, T.hack - EXAM_LEAD, { from: 2.5 });
-    // shots E and F belong to the NO KEYHOLE safe: THE EXAM on the same wall steps aside
-    if (s === 'E' || s === 'F') W.exam.group.visible = false;
+    // shots E and F belong to the NO KEYHOLE safe: THE EXAM on the same wall steps aside; G and H look across the
+    // room, where the plate stood half cut in the frame's corner under the slate and the conditions chip (sweep 8)
+    if (s === 'E' || s === 'F' || s === 'G' || s === 'H') W.exam.group.visible = false;
     W.noWay.set(t, T.impossible - NOWAY_LEAD, { from: 2.4, spin: 0.14 });
     W.noWay.group.visible = W.noWay.group.visible && s === 'E';
     // shot F: the next safe along would be a dark blur at the right edge of the profile

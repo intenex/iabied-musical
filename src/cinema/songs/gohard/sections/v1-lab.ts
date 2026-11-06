@@ -108,7 +108,7 @@ export class LabSet {
   private winMat: THREE.MeshBasicMaterial;
   readonly ready: Promise<void>;
 
-  constructor() {
+  constructor(private portrait = false) {
     const g = this.group;
     // sky
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(420, 210), skyMaterial());
@@ -315,12 +315,13 @@ export class LabSet {
     m3.scale.setScalar(CAP3);
     m3.position.set(0, -CAP3 / 2, 0.05);
     stripG.add(m3);
-    add(stripG, 'runs', 1.4, 1.05, -1.6, 0.02);
+    add(stripG, 'runs', 1.4, 1.3, -1.6, 0.02);
     // the sub-line: small mono under the strip
-    this.sub = text3d(V1.title.sub, { font: 'monoMed', size: 0.34, color: PAL.cream, letterSpacing: 0.04, anchorX: 'center', maxWidth: 13 });
+    // one row in 16:9 (sweep 8: on two rows its last touched the read-along's "Summer twenty-six"), two in 9:16
+    this.sub = text3d(V1.title.sub, { font: 'monoMed', size: 0.34, color: PAL.cream, letterSpacing: 0.04, anchorX: 'center', maxWidth: this.portrait ? 13 : 24 });
     const subG = new THREE.Group();
     subG.add(this.sub);
-    add(subG, 'runs', 1.4, -0.25, -1.6, 0.02);
+    add(subG, 'runs', 1.4, this.portrait ? -0.1 : 0.0, -1.6, 0.02);
   }
 
   /** pose the set for time t (titles slam on their words) */

@@ -147,8 +147,9 @@ export function chip(
   w = Math.max(w, tw + pd * 2);
   if (o.right) x -= w;
   // a soft dark card behind the block (hud-type.ts HUD_BACKING), so the lines read over the lit pawn field
-  const blockH = 6 * s + linePx * 1.4 + (rows.length - 1) * linePx * HUD_TYPE.lead + srcRows.length * srcPx * HUD_TYPE.lead;
-  hudBacking(c, x, y - 15 * s, x + w, y + blockH - (srcRows.length ? srcPx * (HUD_TYPE.lead - 0.25) : 0));
+  // down to the last row's descenders (sweep 8: the card stopped one row short, its last source line hung out under it)
+  const lastBase = 6 * s + linePx * 1.4 + (rows.length - 1) * linePx * HUD_TYPE.lead + (srcRows.length ? linePx * HUD_TYPE.lead + (srcRows.length - 1) * srcPx * HUD_TYPE.lead : 0);
+  hudBacking(c, x, y - 15 * s, x + w, y + lastBase + (srcRows.length ? srcPx : linePx) * 0.3);
   c.fillStyle = o.color ?? HUD.red;
   c.fillRect(x, y - 15 * s, tw + pd * 2, 21 * s);
   c.fillStyle = o.ink ?? '#05070b';
