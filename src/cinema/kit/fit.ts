@@ -218,7 +218,11 @@ export function fitText(c: CanvasRenderingContext2D, text: string, box: FitBox, 
   }
   const lines: FitLine[] = best.lines.map((text, i) => {
     const w = best.widths[i];
-    const x = align === 'left' ? box.x + pad : align === 'right' ? box.x + box.w - pad - w : box.x + box.w / 2 - w / 2;
+    // centred lines centre their INK: `w` counts trailing tracking and the side bearing, so tracked words sat left of
+    // centre by half of that (216 of 252 near-centred words, the user's "To"; docs/progress/mv/sweep8/probe.md)
+    const m = align === 'center' ? c.measureText(text) : null;
+    const ink = m ? (m.actualBoundingBoxLeft ?? 0) + (m.actualBoundingBoxRight ?? w) : w;
+    const x = align === 'left' ? box.x + pad : align === 'right' ? box.x + box.w - pad - w : box.x + box.w / 2 - (ink > 0 ? ink : w) / 2;
     const y = base0 + i * best.size * lh;
     return { text, x, y, w };
   });

@@ -83,6 +83,11 @@ export function callout(
   c.fillStyle = '#05070b';
   c.fillText(label, bx + pd, ly + 3.5 * k);
   mono(c, Math.round(11 * k), 400);
+  if (value) {
+    // a plate under the second line: bare, it fell to 1.2-1.4:1 on bright frames and strokes crossed it (Nos. 01, 08, 12)
+    c.fillStyle = 'rgba(5,7,11,0.72)';
+    c.fillRect(bx, ly + 8 * k, vw + pd * 2, 19 * k);
+  }
   c.fillStyle = valueColor;
   c.fillText(value, bx + pd, ly + 22 * k);
   c.restore();
