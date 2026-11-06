@@ -70,7 +70,7 @@ const STEER = {
   pull: 0.05,
   aperture: 0.004,
   /** the reach: from `from` m out along the arm (off the frame), starting `lead` s before "So", arriving `arrive` s after it */
-  reach: { from: 0.34, lead: 0.3, arrive: 0.62 },
+  reach: { from: 0.5, lead: 0.3, arrive: 0.62 },
   /** the doubt: `after` s after arriving the hand draws `back` m along the arm and `up` m off the knob over `dur` s; it waits
    *  `wait` s; it creeps `ret` of the way in again over `creep` s. The wrist leads (`wrist` rad, fingers up), the fingers
    *  open behind it and curl in again as it creeps */

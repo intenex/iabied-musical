@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { ROOM, LABEL_ROOM } from '../look.ts';
+import { ROOM, LABEL_ROOM, SWAP_EASE } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { HUD } from '../../../hud.ts';
@@ -800,5 +800,5 @@ export function gaugeLook(ctx: SectionCtx, kit: ShotKit, t: number): LyricLook {
   // clearFirst: "Safe." and "Gone." are sung right up to the next line's first word; the next line waits until
   // the short one has risen clear instead of crossing it (director r2 note 1; kit/lyrics.ts)
   const own = s.lookAt ? s.lookAt(t, ctx.cin.portrait) : ctx.cin.portrait ? s.lookP ?? s.look : s.look;
-  return { place: 'low', clearFirst: true, frameRoom: LABEL_ROOM, ...(own ?? {}), voices: { ...ROOM.voices, duet: DUET_LABEL } };
+  return { place: 'low', clearFirst: true, swapEase: SWAP_EASE, frameRoom: LABEL_ROOM, ...(own ?? {}), voices: { ...ROOM.voices, duet: DUET_LABEL } };
 }

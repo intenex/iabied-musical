@@ -82,6 +82,16 @@ export interface LyricLook {
    */
   clearFirst?: boolean;
   /**
+   * `clearFirst` on a panel, when the newer line needs more room: how long the empty panel takes to ease to it (s;
+   * default SWAP.ease). No. 14's label: 0.2 s of a blank strip on every long line read as a glitch. Opt-in.
+   */
+  swapEase?: number;
+  /**
+   * no sparks at the fill edge. They're stroked 1.6 px lines as long as a third of the type's size, so on type many
+   * times the usual size (No. 14's curse cards) they read as a scribble by the word. Opt-in.
+   */
+  noFillSparks?: boolean;
+  /**
    * how long the song's last sung line stays after its last word, in seconds
    * (default LAST_HOLD: it's the last thing said). A film whose closing titles
    * follow straight after sets less (No. 12's Coda: the line used to hang ~2 s
@@ -411,6 +421,7 @@ interface Laid {
   font: (typeof FONTS)[LyricFont];
   pal: Palette;
   quiet: boolean;
+  noSparks: boolean;
   /** the width the line was wrapped at, and the word space (design px) */
   maxW: number;
   space: number;
@@ -540,7 +551,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
   const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : fontKey === 'plate' ? LABEL.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
-  return { line, rows, size, font: f, pal: PAL[theme], quiet, maxW, space };
+  return { line, rows, size, font: f, pal: PAL[theme], quiet, noSparks: !!look.noFillSparks, maxW, space };
 }
 
 /** draw all lines active at t */
@@ -664,8 +675,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       const [o, n] = [leads[i - 1], leads[i]];
       const [wo, wn] = [win(leads, i - 1), win(leads, i)];
       const grow = grows(layout(cin, clock, o, look, false), layout(cin, clock, n, look, false));
-      const nom = [SWAP.out, grow ? SWAP.ease : 0, SWAP.in];
-      const low = [SWAP.min, grow ? SWAP.min : 0, SWAP.min];
+      const nom = [SWAP.out, grow ? look.swapEase ?? SWAP.ease : 0, SWAP.in];
+      const low = [SWAP.min, grow ? Math.min(SWAP.min, look.swapEase ?? SWAP.min) : 0, SWAP.min];
       const sum = (v: number[]) => v[0] + v[1] + v[2];
       // the older line goes once its last word has ended and its own words are whole (a short line swapped in late)
       const prev = plan(i - 1);
@@ -2119,7 +2130,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
             g.fill();
           }
           g.restore();
-        } else if (isCur && fill < 1 && !quiet) {
+        } else if (isCur && fill < 1 && !quiet && !lay.noSparks) {
           const ex = x + rw.w * fill;
           g.save();
           g.globalAlpha = alphaIn * gk;
