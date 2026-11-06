@@ -257,7 +257,7 @@ export const SHEET = {
   rowH: 108,
   colX: 300,
   /** the stamp on row 4 */
-  stamp: { x: 760, y: 1138, w: 520, h: 150, rot: -0.07 },
+  stamp: { x: 800, y: 1210, w: 420, h: 88, rot: -0.03 },
 };
 
 export class SheetArt {

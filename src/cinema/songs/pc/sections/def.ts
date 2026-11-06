@@ -40,6 +40,8 @@ export const READ_SHIFT_L = 0.045;
 export const READ_UP = { land: 0.024, port: 0.03 };
 /** NARROW MARGINS strikes this long after "Narrow" begins */
 export const LAMP_LAG = 0.05;
+/** the cut from the curse's card to THE GAUGE leads "How close" by this much (s) */
+export const CARD_CUT_LEAD = 0.42;
 /** the reading camera (one path over PAGE-IN … CRIT): it lands on the § 4.2 heading PAGE_IN_END s after "That's called
  *  prompt critical." starts; it leaves for each next row MOVE_LEAD s before that row's line and reaches it MOVE_DUR s
  *  after; after "stop" it lifts LIFT_OFF m off the page, still by the cut to the lamp */
@@ -123,11 +125,13 @@ function build(ctx: SectionCtx) {
     {
       id: 'LAMP',
       t0: D.d4,
-      t1: D.d6,
+      // the cut out leads the next line by CARD_CUT_LEAD: the kit's read-ahead would print "How close is safe to gone?" in the
+      // card's big type for 0.4 s before the cut
+      t1: D.d6 - CARD_CUT_LEAD,
       look: 'room',
       cam(t, o) {
         // the curse's card (a-cam.ts CURSE_CARD): NARROW MARGINS' lamp, sharp in the dim room, SPEED's glowing in from above
-        const c = curseCardCam(room, 1, ctx.cin.camera.aspect, minJerk(seg(t, D.d4, D.d6)));
+        const c = curseCardCam(room, 1, ctx.cin.camera.aspect, minJerk(seg(t, D.d4, D.d6 - CARD_CUT_LEAD)));
         o.pos.copy(c.pos);
         o.target.copy(c.target);
         o.fov = c.fov;
@@ -136,12 +140,12 @@ function build(ctx: SectionCtx) {
     },
     {
       id: 'GAUGE',
-      t0: D.d6,
+      t0: D.d6 - CARD_CUT_LEAD,
       t1: Infinity,
       look: 'room',
       cam(t, o) {
         // one eased move that comes to rest on "gone", before the cut to the hook's tubes
-        const k = minJerk(seg(t, D.d6, D.d6Gone));
+        const k = minJerk(seg(t, D.d6 - CARD_CUT_LEAD, D.d6Gone));
         const fov = p() ? 34 : 30;
         const asp = ctx.cin.camera.aspect;
         if (p()) {
