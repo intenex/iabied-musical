@@ -486,7 +486,8 @@ const section: CinemaSection = {
     if (s === 'C') return { ...VOICES, place: P ? 0.8 : 0.86, goneBy };
     if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88, goneBy };
     // (sweep 8: dark ink: pale words on the pale card and broadside barely read, 27-30)
-    if (s === 'D1') return { ...VOICES_ON_PAPER, place: P ? 0.93 : 0.92, goneBy };
+    // (9:16: the words fall under the card's foot, half on the dark desk: its own scrim reads on both, 27.6-31; dark ink sank into the leather)
+    if (s === 'D1') return { ...(P ? VOICES : VOICES_ON_PAPER), place: P ? 0.93 : 0.92, goneBy };
     // (9:16's verdict: the words fall on the dark desk, where the paper voice's scrim was a cream blob)
     return { ...(P ? VOICES : VOICES_ON_PAPER), place: P ? 0.9 : 0.9, goneBy };
   },
