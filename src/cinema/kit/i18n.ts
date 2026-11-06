@@ -28,7 +28,10 @@ interface Table {
 }
 
 interface Pattern {
+  /** any case (draw time) */
   re: RegExp;
+  /** this case (copy.ts) */
+  exact: RegExp;
   to: string;
   literal: number;
 }
@@ -74,20 +77,23 @@ const SOFT_SPACE = new RegExp(`([${CJK_CHAR}])[ \\u00A0]+(?=[${CJK_CHAR}])`, 'g'
 const LATIN = /[A-Za-zÀ-ɏ]/;
 const LATIN_WORDS = /[A-Za-zÀ-ɏ]+/g;
 const DIGITS = /\d+(?:[.,:]\d+)*/g;
-/** copy.ts fields that are never words on screen */
-const NOT_WORDS = /^(id|key|src|source|font|family|color|colour|url|file|path)$/;
+/** copy.ts fields that are never words on screen: code looks these up (tools/i18n/film-strings.mts leaves them out too) */
+export const NOT_WORDS = /^(id|key|src|source|font|family|color|colour|url|file|path|art|icon|god|kind|type|mode|shape|sprite|image|img|pose)$/;
 
 let lang: Lang | null = null;
 let probe = false;
 let song = '';
 const exact = new Map<string, string>();
 const folded = new Map<string, string>();
+/** whitespace normalised, case kept */
+const spaced = new Map<string, string>();
 let patterns: Pattern[] = [];
 const keep = new Set<string>();
 const keepWords = new Set<string>();
 /** the Latin words in the translations: a string made of these is a translation's own (a name, "AI") */
 const vocab = new Set<string>();
 const cache = new Map<string, string>();
+const strictCache = new Map<string, string>();
 let paused = 0;
 let at = { section: 'load', t: -1 };
 
@@ -109,17 +115,25 @@ function fill(to: string, caps: string[]) {
   });
 }
 
-function translate(s: string): string {
+/**
+ * The translation, or the string itself. `strict` is for copy.ts, where a string is either the table's key or a code id:
+ * only its exact words count (whitespace aside), so `art: 'medicine'` doesn't turn into the translation of MEDICINE.
+ * At draw time case doesn't count: a layout may have upper-cased the string.
+ */
+function translate(s: string, strict = false): string {
   if (!s) return s;
-  const hit = cache.get(s);
+  const memo = strict ? strictCache : cache;
+  const hit = memo.get(s);
   if (hit !== undefined) return hit;
   let out = exact.get(s);
   if (out === undefined) {
     const f = fold(s);
-    out = folded.get(f);
+    if (strict) out = spaced.get(s.replace(/\s+/g, ' ').trim());
+    else out = folded.get(f);
     if (out === undefined && LATIN.test(s)) {
+      const bare = s.replace(/\s+/g, ' ').trim();
       for (const p of patterns) {
-        const m = p.re.exec(s.replace(/\s+/g, ' ').trim());
+        const m = (strict ? p.exact : p.re).exec(bare);
         if (m) {
           out = fill(p.to, m.slice(1));
           break;
@@ -134,8 +148,8 @@ function translate(s: string): string {
     }
   }
   const r = out ?? s;
-  if (cache.size > 50_000) cache.clear();
-  cache.set(s, r);
+  if (memo.size > 50_000) memo.clear();
+  memo.set(s, r);
   return r;
 }
 
@@ -169,7 +183,7 @@ const copySeen = new Map<string, string>();
 function walk(v: unknown, path: string, seen: WeakSet<object>): unknown {
   if (typeof v === 'string') {
     if (probe) copySeen.set(path, v);
-    return translate(v);
+    return translate(v, true);
   }
   if (typeof v === 'function') return localizeFn(v as (...a: unknown[]) => unknown, path);
   if (!v || typeof v !== 'object') return v;
@@ -431,6 +445,17 @@ function patchContext(P: typeof CanvasRenderingContext2D.prototype | typeof Offs
 }
 
 // ---------------------------------------------------------------- 3D text (kit/text3d.ts)
+/**
+ * The characters this film's translations use beyond a fixed alphabet (solid scripts only), sorted, for a glyph atlas or
+ * a split-flap drum that holds a set of letters (heroes/flapboard.ts). Empty in English.
+ */
+export function filmChars(): string[] {
+  if (!lang || probe) return [];
+  const set = new Set<string>();
+  for (const to of [...exact.values(), ...patterns.map((p) => p.to)]) for (const ch of to) if (CJK.test(ch)) set.add(ch);
+  return [...set].sort();
+}
+
 /** text3d's string: translated, logged; solid scripts take the spaces out unless the text can wrap */
 export function text3dWords(raw: string, wraps: boolean): string {
   if (!lang) return raw;
@@ -494,9 +519,10 @@ function buildTable(t: Table) {
     if (/\{(n|s)\}/.test(en)) {
       const parts = en.replace(/\s+/g, ' ').trim().split(/(\{n\}|\{s\})/);
       const body = parts.map((p) => (p === '{n}' ? '(\\d+(?:[.,:]\\d+)*)' : p === '{s}' ? '(.+?)' : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
-      patterns.push({ re: new RegExp(`^${body}$`, 'i'), to, literal: en.replace(/\{(n|s)\}/g, '').length });
+      patterns.push({ re: new RegExp(`^${body}$`, 'i'), exact: new RegExp(`^${body}$`), to, literal: en.replace(/\{(n|s)\}/g, '').length });
     } else {
       exact.set(en, to);
+      spaced.set(en.replace(/\s+/g, ' ').trim(), to);
       folded.set(fold(en), to);
     }
   }

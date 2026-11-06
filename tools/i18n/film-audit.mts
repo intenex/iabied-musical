@@ -162,7 +162,11 @@ if (!flag('--no-scan')) {
   await browser.close();
 }
 
-const leftList = [...lefts.values()].filter((l) => !keep.has(l.s) && !keep.has(l.raw.trim()) && !(l.raw.match(/[A-Za-zÀ-ɏ]+/g) ?? []).every((w) => keepWords.has(w.toLowerCase())));
+const notKept = [...lefts.values()].filter((l) => !keep.has(l.s) && !keep.has(l.raw.trim()) && !(l.raw.match(/[A-Za-zÀ-ɏ]+/g) ?? []).every((w) => keepWords.has(w.toLowerCase())));
+// a single letter is an atlas's alphabet or a hard-coded label (the sheets show which); a string left in English isn't
+const single = notKept.filter((l) => [...l.raw.trim()].length <= 1);
+const leftList = notKept.filter((l) => [...l.raw.trim()].length > 1);
+if (single.length) warn(`${single.length} single letters drawn: ${single.slice(0, 40).map((l) => l.raw.trim()).join(' ')}`);
 if (leftList.length) fail(`${leftList.length} strings still in English on screen: ${leftList.slice(0, 25).map((l) => `${JSON.stringify(l.raw)} (${l.section} ${l.t})`).join(', ')}${leftList.length > 25 ? ' ...' : ''}`);
 const overList = [...overflows.values()];
 if (overList.length) fail(`${overList.length} texts overflow: ${overList.slice(0, 15).map((o) => `${o.id}: ${JSON.stringify(o.text)} ${o.need}`).join(' | ')}${overList.length > 15 ? ' ...' : ''}`);

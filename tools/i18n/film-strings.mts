@@ -23,6 +23,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { SONGS } from '../../src/content/catalog.ts';
+import { NOT_WORDS } from '../../src/cinema/kit/i18n.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 const argv = process.argv.slice(2);
@@ -40,7 +41,6 @@ const films = SONGS.filter((s) => s.film?.score && (!only.length || only.include
   short: s.film!.score!.replace(/-3d$/, ''),
 }));
 
-const NOT_WORDS = /^(id|key|src|source|font|family|color|colour|url|file|path)$/;
 const DIGITS = /\d+(?:[.,:]\d+)*/g;
 const LATIN = /[A-Za-zÀ-ɏ]/;
 const norm = (s: string) => s.replace(DIGITS, '{n}').replace(/\s+/g, ' ').trim();
