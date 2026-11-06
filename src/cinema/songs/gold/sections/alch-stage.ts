@@ -68,7 +68,7 @@ export const STAGE = {
  */
 export const STAGE_LIGHT = {
   foot: { at: [0, -5.9, 1.1] as const, aim: [0, 6.4, 6.5] as const, color: 0xffb37a, intensity: 120, angle: 1.3, penumbra: 0.7, decay: 1.7, spread: 3.6 },
-  pool: { at: [0, -17, 36] as const, up: 4.2, color: 0xfff0dc, intensity: 1100, angle: 0.15, penumbra: 0.6, decay: 1.7, lead: 0.3, move: 0.6, rest: 0.55 },
+  pool: { at: [0, -17, 36] as const, up: 4.2, color: 0xfff0dc, intensity: 1700, angle: 0.15, penumbra: 0.6, decay: 1.7, lead: 0.3, move: 0.6, rest: 0.4 },
   dial: { at: [0, -13, 30] as const, color: 0xfff4e6, intensity: 420, angle: 0.145, penumbra: 0.55, decay: 1.7 },
   flames: { n: 9, x0: -8, step: 2, y: -5.72, w: 0.62, h: 1.05, glow: 5.2 },
 };

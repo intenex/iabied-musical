@@ -8,7 +8,7 @@ const handed = (m: Promise<{ default: CinemaSection }>) =>
   m.then((mod) => {
     const sec = mod.default;
     const lyrics = sec.lyrics;
-    return { ...mod, default: { ...sec, lyrics: lyrics && ((ctx, t) => ({ ...handoffLook(ctx, t), ...lyrics(ctx, t) })) } as CinemaSection };
+    return { ...mod, default: { ...sec, lyrics: lyrics && ((ctx, t) => { const l = lyrics(ctx, t); return { ...handoffLook(ctx, t, l), ...l }; }) } as CinemaSection };
   });
 
 /**

@@ -108,7 +108,7 @@ const DEBUG_BARE = typeof location !== 'undefined' && new URLSearchParams(locati
 export const DESK_PROPS = {
   ink: { x: -33, z: -5 },
   books: { x: -46, z: -33, rot: 0.42 },
-  crucible: { x: 38, z: -28 },
+  crucible: { x: 43, z: -38 },
   pigs: [[6.5, 2.0, 0.5, 0], [8.4, -1.2, 0.2, 0], [7.2, 0.3, 0.35, 1.5]] as [number, number, number, number][],
   dividers: { x: 30, z: 21, rot: 0.7 },
 };
@@ -1487,8 +1487,8 @@ export class GdBook {
     const std = (o: THREE.MeshStandardMaterialParameters, env = 0.2) => this.envMat(new THREE.MeshStandardMaterial(o), env);
     const pewter = std({ color: 0x7c776c, metalness: 0.82, roughness: 0.44 }, 0.3);
     const brass = std({ color: 0xb08a42, metalness: 0.92, roughness: 0.32 }, 0.4);
-    const clay = std({ color: 0x7a5236, roughness: 0.94 }, 0.02);
-    const leadM = std({ color: 0x5d5f63, metalness: 0.72, roughness: 0.52 }, 0.25);
+    const clay = std({ color: 0x46332a, roughness: 0.92 }, 0.02);
+    const leadM = std({ color: 0x45474b, metalness: 0.72, roughness: 0.56 }, 0.14);
     const inkM = std({ color: 0x050403, roughness: 0.12 }, 0.5);
     // ---- the inkwell and its quill
     {
@@ -1547,21 +1547,22 @@ export class GdBook {
       feather.rotation.set(0.07, 0.75, -0.34);
       add(feather);
     }
-    // ---- two closed books
-    {
+    // ---- two closed books, in the opening shots only (the book with its cover): lit from one end they read as two
+    // pale slabs floating in the dark behind the low shots (33 s)
+    if (this.opts.cover) {
       const { x, z, rot } = P.books;
       const lt = leatherTextures();
       const edge = edgeTexture();
       const stack = [
-        { w: 23, d: 31, h: 4.6, y: 0, r: 0, tint: 0xc4a888 },
-        { w: 19, d: 26, h: 3.4, y: 4.6, r: 0.16, tint: 0x9aa890 },
+        { w: 23, d: 31, h: 4.6, y: 0, r: 0, tint: 0x86705a },
+        { w: 19, d: 26, h: 3.4, y: 4.6, r: 0.16, tint: 0x6f7a68 },
       ];
       for (const b of stack) {
         const g = new THREE.Group();
         g.position.set(x, b.y, z);
         g.rotation.y = rot + b.r;
         const lm = this.envMat(new THREE.MeshStandardMaterial({ map: lt.map, bumpMap: lt.bump, bumpScale: 0.4, roughness: 0.62, color: b.tint }), 0.05);
-        const pm = this.envMat(new THREE.MeshStandardMaterial({ map: edge, roughness: 0.95, color: 0x6e624e }), 0.02);
+        const pm = this.envMat(new THREE.MeshStandardMaterial({ map: edge, roughness: 0.95, color: 0xa39478 }), 0.02);
         const t = 0.42;
         for (const yy of [t / 2, b.h - t / 2]) {
           const board = new THREE.Mesh(new THREE.BoxGeometry(b.w, t, b.d), lm);

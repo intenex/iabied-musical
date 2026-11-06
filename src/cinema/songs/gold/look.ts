@@ -32,12 +32,14 @@ export const BOOK: LyricLook = {
  * A line handed straight on leaves right after its last word (sweep 8; `goneBy`, read by video.ts for every section).
  * When two voices hand over (a swap on the scroll is for one voice's colour), the kit's older line rises out of the new
  * line's way from 0.4 s before the new line's first word; on a high scroll it rose off the frame's top and held there for
- * up to 0.3 s after its last word, cut in half (80.7, 84.4, 151.8). `gap`: lines closer than this count as handed on (s);
- * `exit`: the older line's fade after its last word (s).
+ * up to 0.3 s after its last word, cut in half (80.7, 84.4, 151.8). `gap`: on a high scroll, lines closer than this count
+ * as handed on (s); `straight`: on any scroll (a wider gap there kept the scroll blank between the lines for a few frames,
+ * 33.0); `exit`: the older line's fade after its last word (s).
  */
-export const HANDOFF = { gap: 0.75, exit: 0.1 };
+export const HANDOFF = { gap: 0.75, straight: 0.25, exit: 0.1 };
 const LINE_ENDS = new WeakMap<object, { first: number; end: number; next: number }[]>();
-export function handoffLook(ctx: SectionCtx, t: number): Pick<LyricLook, 'goneBy'> {
+export function handoffLook(ctx: SectionCtx, t: number, look: LyricLook): Pick<LyricLook, 'goneBy'> {
+  const high = look.place === 'high' || (typeof look.place === 'number' && look.place < 0.26);
   const clock = ctx.clock;
   let L = LINE_ENDS.get(clock);
   if (!L) {
@@ -47,7 +49,7 @@ export function handoffLook(ctx: SectionCtx, t: number): Pick<LyricLook, 'goneBy
   }
   for (const l of L) {
     if (t < l.first - 0.5) break;
-    if (l.next - l.end < HANDOFF.gap && t < l.next + 0.6 && t >= l.first - 0.5) return { goneBy: l.end + HANDOFF.exit };
+    if (l.next - l.end < (high ? HANDOFF.gap : HANDOFF.straight) && t < l.next + 0.6 && t >= l.first - 0.5) return { goneBy: l.end + HANDOFF.exit };
   }
   return {};
 }
