@@ -119,6 +119,8 @@ export function timerBoxAt() {
 export interface TripodState {
   /** the winding key's turn (radians about the box's up axis) */
   wind?: number;
+  /** false hides the cable release and its plunger */
+  release?: boolean;
   shutter?: number;
   timer?: string;
   limit?: number;
@@ -137,6 +139,7 @@ export class TripodCam {
   private blades: THREE.Mesh[] = [];
   private plunger: THREE.Mesh;
   private key!: THREE.Object3D;
+  private cable!: THREE.Mesh;
   private plungerY = 0;
   private flashMat: THREE.MeshBasicMaterial;
   private groundMat: THREE.MeshBasicMaterial;
@@ -376,6 +379,7 @@ export class TripodCam {
       pts.push(new THREE.Vector3(sock.x + 0.16 * u + Math.sin(u * Math.PI) * 0.06, sock.y - 0.5 * Math.sin(u * Math.PI * 0.85) - 0.06 * u, sock.z + 0.22 * u));
     }
     const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.0035, 6), blackM);
+    this.cable = cable;
     G.add(cable);
     const end = pts[pts.length - 1];
     const barrelP = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 14), brass);
@@ -519,5 +523,7 @@ export class TripodCam {
     this.flashMat.color.setScalar(2.5 * (o.flash ?? 0));
     this.drawTimer(o.timer ?? '00:00:00', o.limit ?? 16, o.hand);
     this.key.rotation.y = o.wind ?? TIMER.wound;
+    // (I7: out of the close-up, or the release's cable and plunger cross the hand winding the timer)
+    this.cable.visible = this.plunger.visible = o.release !== false;
   }
 }

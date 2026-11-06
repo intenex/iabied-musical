@@ -175,7 +175,7 @@ const CAM = {
   I6: { l: { a: V3(0.6, 0.7, -1.6), b: V3(-0.9, 4.3, -8.5), ta: V3(0, 1.2, -40), tb: V3(0.3, 1.1, -70), fov: 44 }, p: { a: V3(0.5, 0.8, -1.6), b: V3(-0.8, 4.6, -8.0), ta: V3(0, 1.6, -40), tb: V3(0.3, 1.2, -60), fov: 66 } },
   /** I7: close on the timer (offset from hall.anchor('timer')), looking `up` m above the dial's centre so the winding key
    *  on the box's top and the hand on it are in frame */
-  I7: { l: { off: V3(0.11, 0.11, -0.46), up: 0.036, fov: 32 }, p: { off: V3(0.09, 0.1, -0.5), up: 0.05, fov: 44 } },
+  I7: { l: { off: V3(0.11, 0.11, -0.46), up: 0.05, fov: 40 }, p: { off: V3(0.09, 0.1, -0.5), up: 0.075, fov: 50 } },
   /** I7b: low behind the tripod, looking up at the skylight */
   I7b: { l: { a: V3(0.5, 0.5, -9.0), b: V3(0.45, 0.45, -9.4), tgt: V3(0, 9.6, -24), fov: 46 }, p: { a: V3(0.4, 0.5, -9.0), b: V3(0.35, 0.45, -9.4), tgt: V3(0, 9.6, -22), fov: 68 } },
   /** I8: over the plate on the bench (offset from PLATE_AT), the window behind */
@@ -462,7 +462,7 @@ const section: CinemaSection = {
       banks,
       stars: { hour: nightHour(ctx.clock, t), open: begun },
       room: { light: roomLight, green: shot === 'I1' ? I1_GREEN.dark + (1 - I1_GREEN.dark) * tileLit : 1, fill: troffer ? TROFFER_KEY.fill : i5 ? I5_KEY.fill : 1 },
-      tripod: { wind: t < T.begin ? KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2) : KEY_TURN, shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
+      tripod: { release: shot !== 'I7', wind: t < T.begin ? KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2) : KEY_TURN, shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
       streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.22, rise: 0.08, width: 1.1 },
     });
     if (hall.streams) hall.streams.mat.uniforms.uGain.value = STREAM_GAIN * smooth(seg(sinceBegin, 0, 2.5));

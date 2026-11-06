@@ -121,7 +121,7 @@ const C6_GLOW = 0.6;
 const C7_ROOM = 0.8;
 const C7_CAM = { l: { a: V(3.2, 1.2, -2.7), b: V(2.9, 1.24, -2.25), tgt: V(1.75, 1.0, 1.4), fov: 38 }, p: { a: V(3.1, 1.05, -3.8), b: V(2.8, 1.1, -3.2), tgt: V(1.7, 1.1, 1.4), fov: 52 } };
 /** C8: the crane back and up from the glass: one small green window in the violet hall */
-const C8_CAM = { l: { a: V(-0.3, 1.9, -9.5), b: V(-0.7, 2.15, -27), tgt: V(0, 1.7, 0), fov: 34 }, p: { a: V(-0.3, 1.9, -9.5), b: V(-0.6, 2.15, -27), tgt: V(0, 1.75, 0), fov: 52 } };
+const C8_CAM = { l: { a: V(-0.3, 1.9, -9.5), b: V(-0.7, 2.15, -27), tgt: V(0, 1.7, 0), fov: 34 }, p: { a: V(-0.3, 1.9, -9.5), b: V(-0.55, 2.1, -24.5), tgt: V(0, 1.75, 0), fov: 52 } };
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   B0: { l: 0.86, p: 0.82 },

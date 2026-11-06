@@ -54,6 +54,8 @@ const P1_CAM = {
   p: { pos: new THREE.Vector3(1.2, 2.0, -6.4), tgt: new THREE.Vector3(-0.2, 1.9, -19), fov: 60 },
 };
 const P1_PUSH = 1.2;
+/** P1: where the 12,854 tag's leader lands: a gold rack face on the aisle's right */
+const P1_TAG_AT = new THREE.Vector3(2.0, 1.7, -14.5);
 /** P2: the LEDs' size and gain from high over the field */
 const P2_FIELD = { size: 3.2, gain: 2.6, spare: 4 };
 /** P2: the reverse angle from high over the far end, back toward the control room: the gold cluster small near
@@ -242,7 +244,8 @@ const section: CinemaSection = {
     const { s, b } = shotAt(T, t);
     if (s === 'P2b') gradND(cin, { from: 0.6, alpha: 0.82 });
     if (s === 'P1' || s === 'P2') {
-      const cl = cin.project(HALL.slots.task.clone().add(V(0, 1.4, 0)));
+      // (P1: on a gold rack face; the cluster's centre is the empty aisle: the leader ended in the black, sweep 8)
+      const cl = cin.project(s === 'P1' ? P1_TAG_AT : HALL.slots.task.clone().add(V(0, 1.4, 0)));
       const aT = env(t, T.thirteen + 0.3, s === 'P1' ? b + 1 : T.freeEnd + 0.15);
       tag(cin, PRE1.task, cl.x + (P ? 0 : 220), cl.y - (P ? 260 : 190), { id: 'sixteen/pre1/task', a: aT, tx: cl.x, ty: cl.y, align: P ? 'center' : 'left' });
     }
