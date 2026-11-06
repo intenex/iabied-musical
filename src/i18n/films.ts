@@ -17,6 +17,28 @@ const REV = (import.meta.env.VITE_CLEAN_FILMS_REV as string | undefined) ?? 'r1'
  * languages once its clean cut is deployed there and listed here (song id -> rev); the rest play in English only.
  */
 const CLEAN_SITE = 'https://iabied-clean.pages.dev';
+const CLEAN_LIVE: Record<string, string> = {
+  'easy-call': 'r7',
+  'grown-not-crafted': 'r6',
+  'i-dont-want-to-be-alarmist': 'r7',
+  'ladder-in-the-dark': 'r5',
+  'shut-it-down': 'r7',
+  'go-hard': 'r5',
+  'ice-cream': 'r6',
+  'correct-nest': 'r5',
+  'hopes-and-copes': 'r4',
+  'point-a-stick': 'r5',
+  'could-a-superintelligence-do-that': 'r4',
+  'sixteen-hours': 'r5',
+  'sable-mini': 'r5',
+  'the-world-doesnt-end-when-you-die': 'r5',
+  'first-try': 'r4',
+  'prompt-critical': 'r5',
+  'lead-into-gold': 'r5',
+  'where-theres-life': 'r5',
+  'and-yet': 'r5',
+};
+
 /**
  * A song WHOLLY rendered in a language: every word on screen and the read-along burned in (tools/i18n/langrelease.sh;
  * ?lang=<id> on the render page, src/cinema/kit/i18n.ts). It plays with nothing drawn over it, so it holds up on AirPlay,
