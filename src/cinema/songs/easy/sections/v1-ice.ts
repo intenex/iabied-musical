@@ -245,6 +245,7 @@ export { clamp01 };
 
 /* ---------------------------------------------------------------- HUD: the drop and the time-lapse */
 import { HUD, mono } from '../../../hud.ts';
+import { LABEL_SMALL } from './label-ink.ts';
 import { verdict } from '../../../kit/verdict.ts';
 
 /** shot A: the two temperatures that will meet, tracked on the cube and the water */
@@ -450,7 +451,7 @@ export function hudMelt(ctx: SectionCtx, t: number, T: V1Times) {
   c.lineTo(xr, y0 + ph);
   c.stroke();
   mono(c, 10, 400);
-  c.fillStyle = HUD.faint;
+  c.fillStyle = LABEL_SMALL;
   for (const d of [0, 20, 40, 60, 80, 100]) {
     c.fillText(GR.axisTick(String(d)), x0 - 34, yOf(d) + 4);
     c.fillRect(x0, yOf(d), 6, 1);
@@ -522,7 +523,7 @@ export function hudMelt(ctx: SectionCtx, t: number, T: V1Times) {
     c.fillRect(bx + (bw * i) / 40, ly - 9, bw / 40 + 0.5, 9);
   }
   mono(c, 10, 400);
-  c.fillStyle = HUD.faint;
+  c.fillStyle = LABEL_SMALL;
   c.fillText(GR.scaleMin, bx, ly + 16);
   c.textAlign = 'right';
   c.fillText(GR.scaleMax, bx + bw, ly + 16);

@@ -92,6 +92,26 @@ const MONO_LYRIC_PLACE = 0.9;
  */
 const MONO_HALL_DIM = { pend: 0.8, hood: 0.85, labels: 0.75, board: 0.45 };
 /**
+ * the stone wall under the board carries the read-along in these shots, and white words (the unsung grey ones most of
+ * all) read poorly on it while it's lit: the power of its washers and uplight in the shot, 1 = as lit (mv8-01, 2026-11-06).
+ * L / P: 16:9 and 9:16 (in 9:16 the "not" line sits on the dark floor below the wall, so it keeps its washers).
+ */
+const WALL_UNDER_LYRIC: Partial<Record<Shot, { L: number; P: number }>> = {
+  not: { L: 0.2, P: 1 },
+  when: { L: 1, P: 0.2 },
+  decide: { L: 1, P: 0.2 },
+};
+/**
+ * echo2's macro on the header flaps: the read-along would sit on the sub row under them and on the ROUTE / DESTINATION
+ * labels, whichever way the camera looks (three choruses, both aspects). The labels go off for the shot and the frame's
+ * foot falls to dark: `from` (share of the height) to `full`, at `dark` (mv8-01, 2026-11-06).
+ */
+const ECHO2_FOOT = { from: 0.7, full: 0.82, dark: 0.92 };
+/** call3, LITERAL's close: ch1, how far above the row the lens aims, 16:9 / 9:16 (world m); ch2 16:9, the height its aim starts at (9:16 4.2). 16:9 aims lower, so the row rides above the "Not a metaphor..." line as it leaves (it cut LITERAL's feet) */
+const LITERAL_AIM = { L: 0.08, P: 0.35, ch2L: 3.95 };
+/** ch2's when, 16:9: how far left of DEPARTS the lens stands and aims, so row 8's BUILT stays right of the line's last word (it ran into its B) */
+const WHEN_CH2_L = { pos: 1.8, aim: 1.7 };
+/**
  * 9:16, ch1's and ch3's mono shots: the lens aims this much lower (world m), so the departure rows under the monument,
  * BUILT BY ANYONE the last, ride above the read-along at MONO_LYRIC_PLACE instead of under its words (mv7-01, 2026-11-04)
  */
@@ -708,9 +728,9 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         fov = 50;
       } else if (v === 1) {
         // ch2: frontal on the whole columns (every builder's row at once)
-        a = V3(dep.x - 1.4, 7.4, 8.6 - 0.5 * pre);
+        a = V3(dep.x - WHEN_CH2_L.pos, 7.4, 8.6 - 0.5 * pre);
         b = V3(dst.x + 3.9, 7.2, 11.0 - 0.5 * settle);
-        ta = V3(dep.x - 1.3, 7.7, 0);
+        ta = V3(dep.x - WHEN_CH2_L.aim, 7.7, 0);
         tb = V3(dst.x + 4.1, 7.6, 0);
         fov = 36;
       } else if (v === 0) {
@@ -807,14 +827,14 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         const y = lit.y;
         const D = P ? 6.2 : 4.4;
         const near = V3(xc - 0.6, y - 0.35, D);
-        const c: Cam = { pos: mix3(near, P ? V3(1.5, 5.0, 44) : V3(2.2, 6.4, 27), k), tgt: mix3(V3(xc + 0.4, y + 0.35, 0), V3(P ? 0.5 : 0.8, P ? 11.8 : 11.6, 0), k), fov: P ? lerp(46, 58, k) : lerp(34, 46, k), ap: lerp(0.025, 0.02, k) };
+        const c: Cam = { pos: mix3(near, P ? V3(1.5, 5.0, 44) : V3(2.2, 6.4, 27), k), tgt: mix3(V3(xc + 0.4, y + (P ? LITERAL_AIM.P : LITERAL_AIM.L), 0), V3(P ? 0.5 : 0.8, P ? 11.8 : 11.6, 0), k), fov: P ? lerp(46, 58, k) : lerp(34, 46, k), ap: lerp(0.025, 0.02, k) };
         c.focus = c.pos.distanceTo(mix3(V3(xc, y, 0), V3(0, 9, 0), k));
         return c;
       }
       // ch2: the pull-back from the raking board to the front (see CALL3_CH2_LEAD)
       const p0 = V3(-8.5, 3.0, 5.0);
       const p1 = V3(-5.5, 3.4, P ? 49 : 35);
-      const a0 = V3(-4, 4.2, 0);
+      const a0 = V3(-4, P ? 4.2 : LITERAL_AIM.ch2L, 0);
       const a1 = V3(0, 10.8, 0);
       const r = glide(seg(t, sp.t0 + CALL3_CH2_LEAD, sp.t1), CALL3_CH2_EASE);
       const zk = lerp(lerp(p0.z, p1.z, r), Math.exp(lerp(Math.log(p0.z), Math.log(p1.z), r)), CALL3_CH2_RATIO);
@@ -1076,13 +1096,15 @@ const section: CinemaSection = {
     const shafts = sp.shot === 'call3' ? 0.25 + 0.75 * kWide : sp.shot === 'mono' ? (v === 1 ? 0.9 : 0.5) : sp.shot === 'call1' ? (v === 2 ? 0.8 : 0.5) : sp.shot === 'know' ? 0 : 0.3;
     const knowT0 = wt(T.know, 'know', T.know.t0 + FB_LINE.know);
     const sandOn = v === 0 && sp.shot === 'know' ? smooth(seg(t, knowT0 + 0.5, T.end - 0.1)) : 0;
+    const wallUnder = WALL_UNDER_LYRIC[sp.shot]?.[ctx.cin.portrait ? 'P' : 'L'] ?? 1;
     poseHall(W, {
       t,
       power: lp,
       haze: 1 + 0.25 * kWide,
       decor: 1 - knowDark,
       shafts: shafts * (1 - knowDark),
-      wallWash: [1 - 0.85 * knowDark, 1 - 0.7 * knowDark, 1],
+      wallWash: [(1 - 0.85 * knowDark) * wallUnder, 1 - 0.7 * knowDark, 1],
+      wallUp: wallUnder,
       rifDim,
       silt: sandOn,
       sand: sandOn,
@@ -1093,7 +1115,7 @@ const section: CinemaSection = {
       setDim: 1 - 0.5 * knowDark - 0.5 * tagT,
       reflect: 0.8,
       dust: 1 - 0.6 * knowDark,
-      labels: (1 - knowDark) * (sp.shot === 'mono' ? 1 - MONO_HALL_DIM.labels * monoOnAt(T, t) : 1),
+      labels: (1 - knowDark) * (sp.shot === 'mono' ? 1 - MONO_HALL_DIM.labels * monoOnAt(T, t) : sp.shot === 'echo2' ? 0 : 1),
       ink: 0.06 * (1 - knowDark),
     });
     W.board.update(t, S.P.board.progs, (_i, cs) => (cs.cur % 64 === 0 && cs.next % 64 === 0 ? 0.035 : 0.14));
@@ -1167,6 +1189,13 @@ const section: CinemaSection = {
     const c = cin.hud;
     const v = T.v;
     const fade = sp.shot === 'know' ? 1 - seg(t, sp.t0, sp.t0 + 0.6) : 1;
+    if (sp.shot === 'echo2') {
+      const g = c.createLinearGradient(0, cin.H * ECHO2_FOOT.from, 0, cin.H * ECHO2_FOOT.full);
+      g.addColorStop(0, 'rgba(2,3,5,0)');
+      g.addColorStop(1, `rgba(2,3,5,${ECHO2_FOOT.dark})`);
+      c.fillStyle = g;
+      c.fillRect(0, cin.H * ECHO2_FOOT.from, cin.W, cin.H * (1 - ECHO2_FOOT.from));
+    }
     frameMarks(c, cin.W, cin.H, 0.55 * fade);
     c.save();
     c.globalAlpha = fade;

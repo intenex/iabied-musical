@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { LABEL_INK } from './label-ink.ts';
 import { verdict } from '../../../kit/verdict.ts';
 import { text3d, whenSynced, type Text3D } from '../../../kit/text3d.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, hit, shake, lerp, clamp01, hash } from '../../../kit/anim.ts';
@@ -61,6 +62,16 @@ const CORR_POOL = { r: 0.75, i: 0.5, fill: 0.25, spill: 2.4 };
  * 9:16) below the sky so the glider rides above the sung line instead of under it; the sky quote and the sun rise with it
  */
 const QUOTE_CAM = { rise: 0, tilt: 0, drop: { land: 3.2, port: 1.8 } };
+/**
+ * CALLED IN ADVANCE on a blueprint: its centre on the sheet (sheet units from the centre, x right, y up; a sheet is 1.4 x 1.0
+ * with its title block in the lower right, x 0.23..0.67, y -0.47..-0.35). Clear of the title block: it was stamped across
+ * NUCLEAR ENERGY and CREWED MOON ROCKET (mv8-01, 2026-11-06).
+ */
+const PRINT_STAMP = { x: 0.06, y: -0.17 };
+/** the sky quote's type: `glow`, its brightness over the sun's haze; a soft dark edge so "thousand" holds on the glow behind it (`edge` width, `blur`, `opacity`) (mv8-01, 2026-11-06) */
+const QUOTE_TYPE = { glow: 1.5, edge: '22%', blur: '35%', opacity: 0.5 };
+/** the flyer shot's gauge (on the bright morning sky): its centre (9:16 in the deep blue top right of the frame, where it no longer met the wing) and the soft shade behind it */
+const FLYER_GAUGE = { xL: 330, yL: 0.52, xP: 250, yP: 0.2, shadeL: 0.42, shadeP: 0.12 };
 /** the quote shot's forecast gauge: its centre's height (share of the frame) in 16:9 and 9:16 (9:16 was 0.62: its label met the glider's wingtip once the glider rode higher) */
 const QUOTE_GAUGE_Y = { land: 0.7, port: 0.56 };
 /** the tape shot's lyric (share of the frame's height): 16:9 on the dark sand under the lower wing (it was 0.17, on the typed strip's top edge and the upper wing); 9:16 in the sky above the wing */
@@ -238,18 +249,38 @@ function railGlowMaterial() {
 }
 
 function figureGeometry() {
-  // a man in a coat and flat cap, hands at his sides, legs apart (a silhouette, no face)
-  const parts = [
-    new THREE.CapsuleGeometry(0.17, 0.55, 4, 10).scale(1.15, 1, 0.75).translate(0, 1.22, 0),
-    new THREE.CylinderGeometry(0.2, 0.27, 0.42, 10).translate(0, 0.86, 0),
-    new THREE.SphereGeometry(0.115, 12, 10).translate(0, 1.74, 0),
-    new THREE.CylinderGeometry(0.05, 0.06, 0.12, 8).translate(0, 1.6, 0),
-    new THREE.CapsuleGeometry(0.065, 0.62, 4, 6).translate(0.12, 0.38, 0).rotateZ(-0.05),
-    new THREE.CapsuleGeometry(0.065, 0.62, 4, 6).translate(-0.12, 0.38, 0).rotateZ(0.05),
-    new THREE.CapsuleGeometry(0.05, 0.56, 4, 6).translate(0.29, 1.12, 0).rotateZ(0.06),
-    new THREE.CapsuleGeometry(0.05, 0.56, 4, 6).translate(-0.29, 1.12, 0).rotateZ(-0.06),
-    new THREE.CylinderGeometry(0.13, 0.13, 0.05, 12).translate(0, 1.84, 0),
-    new THREE.BoxGeometry(0.2, 0.02, 0.14).translate(0, 1.82, 0.12),
+  // a man in a short coat and a flat cap, fed up: hands on his hips, elbows out, legs apart, the sky through the gaps. A
+  // silhouette 80 px tall behind the lens's blur, so the shape does the work (the arms-down figure read as a cone on a stick)
+  const limb = (x0: number, y0: number, x1: number, y1: number, r0: number, r1 = r0, z = 0) => {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const L = Math.hypot(dx, dy);
+    return new THREE.CylinderGeometry(r1, r0, L, 8).rotateZ(-Math.atan2(dx, dy)).translate((x0 + x1) / 2, (y0 + y1) / 2, z);
+  };
+  const ball = (x: number, y: number, r: number) => new THREE.SphereGeometry(r, 10, 8).translate(x, y, 0);
+  const parts: THREE.BufferGeometry[] = [
+    // legs and boots
+    limb(0.1, 0.92, 0.19, 0.06, 0.085, 0.06),
+    limb(-0.1, 0.92, -0.19, 0.06, 0.085, 0.06),
+    new THREE.BoxGeometry(0.13, 0.07, 0.26).translate(0.2, 0.035, 0.03),
+    new THREE.BoxGeometry(0.13, 0.07, 0.26).translate(-0.2, 0.035, 0.03),
+    // the coat: broad at the shoulders, in at the waist, a short skirt over the hips
+    new THREE.CylinderGeometry(0.235, 0.165, 0.46, 10).scale(1, 1, 0.62).translate(0, 1.26, 0),
+    new THREE.CylinderGeometry(0.165, 0.2, 0.26, 10).scale(1, 1, 0.68).translate(0, 0.92, 0),
+    ball(0.21, 1.47, 0.07),
+    ball(-0.21, 1.47, 0.07),
+    // arms: shoulder to elbow, elbow to the hip
+    limb(0.23, 1.46, 0.43, 1.2, 0.058, 0.048),
+    limb(0.43, 1.2, 0.2, 1.0, 0.046, 0.04),
+    ball(0.43, 1.2, 0.05),
+    limb(-0.23, 1.46, -0.43, 1.2, 0.058, 0.048),
+    limb(-0.43, 1.2, -0.2, 1.0, 0.046, 0.04),
+    ball(-0.43, 1.2, 0.05),
+    // neck, head, a flat cap with its peak
+    new THREE.CylinderGeometry(0.05, 0.06, 0.1, 8).translate(0, 1.54, 0),
+    new THREE.SphereGeometry(0.105, 12, 10).scale(0.95, 1.08, 1).translate(0, 1.66, 0),
+    new THREE.CylinderGeometry(0.125, 0.115, 0.05, 12).translate(0, 1.76, 0),
+    new THREE.BoxGeometry(0.17, 0.02, 0.12).translate(0.07, 1.74, 0.06),
   ];
   const g = new THREE.BufferGeometry();
   const pos: number[] = [];
@@ -348,8 +379,12 @@ async function build(ctx: SectionCtx): Promise<World> {
   // ---- the quote, word by word in the dusk sky
   const qroot = new THREE.Group();
   const qwords = V2.quote;
-  const words = qwords.map((w, i) => text3d(w, { font: 'serifItalic', size: i >= 4 ? 4.6 : 3.4, color: 0xece6d8, intensity: 1.15, anchorX: 'left', anchorY: 'baseline' }));
-  for (const w of words) qroot.add(w);
+  const words = qwords.map((w, i) => text3d(w, { font: 'serifItalic', size: i >= 4 ? 4.6 : 3.4, color: 0xece6d8, intensity: QUOTE_TYPE.glow, anchorX: 'left', anchorY: 'baseline', outlineWidth: QUOTE_TYPE.edge, outlineColor: 0x070c1c }));
+  for (const w of words) {
+    (w as any).outlineBlur = QUOTE_TYPE.blur;
+    (w as any).outlineOpacity = QUOTE_TYPE.opacity;
+    qroot.add(w);
+  }
   root.add(qroot);
   await Promise.all(words.map(whenSynced));
   // lay out two lines: “Man won’t fly / for a thousand years”
@@ -813,6 +848,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
       const home = (w as any).userData.home as THREE.Vector3;
       w.position.set(home.x, home.y - 0.9 * (1 - easeOutExpo(seg(t, t0 - 0.06, t0 + 0.45))), home.z);
       (w as any).fillOpacity = a;
+      (w as any).outlineOpacity = a * QUOTE_TYPE.opacity;
       const big = i >= 4 ? 1 + 0.06 * hit(t, t0, 0.25) : 1;
       w.scale.setScalar(big);
     });
@@ -964,7 +1000,10 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
       const k = seg(t, t0 - 0.12, t0);
       const h = homes[i];
       s.mesh.visible = t > t0 - 0.12;
-      s.mesh.position.set(h.x + 0.18, 0.02 + 0.5 * (1 - easeOutExpo(k)), h.z + 0.28);
+      // its place on the sheet, turned with the sheet (rotation z maps sheet x/y to world x/-z)
+      const ca = Math.cos(rots[i]);
+      const sa = Math.sin(rots[i]);
+      s.mesh.position.set(h.x + PRINT_STAMP.x * ca - PRINT_STAMP.y * sa, 0.02 + 0.5 * (1 - easeOutExpo(k)), h.z - (PRINT_STAMP.x * sa + PRINT_STAMP.y * ca));
       s.mesh.rotation.set(-Math.PI / 2, 0, rots[i] - 0.18);
       s.mesh.scale.setScalar(1 + 0.4 * (1 - k));
       s.u.uAlpha.value = k;
@@ -1055,25 +1094,36 @@ function typeOn(s: string, t: number, t0: number, cps = 40) {
   return s.slice(0, n);
 }
 
-function gauge(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, T: Times, a: number, phase: 'quote' | 'flyer') {
+function gauge(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, T: Times, a: number, phase: 'quote' | 'flyer', shade = 0) {
   if (a <= 0.01) return;
   c.save();
   c.globalAlpha = a;
+  const fly = phase === 'flyer';
+  if (fly) {
+    // the bright morning sky: a soft shade behind the dial and its readout
+    const cy = y + r * 0.75;
+    const g = c.createRadialGradient(x, cy, r * 0.4, x, cy, r * 3.1);
+    g.addColorStop(0, `rgba(4,8,22,${shade})`);
+    g.addColorStop(0.6, `rgba(4,8,22,${shade * 0.6})`);
+    g.addColorStop(1, 'rgba(4,8,22,0)');
+    c.fillStyle = g;
+    c.fillRect(x - r * 3.1, cy - r * 3.1, r * 6.2, r * 6.2);
+  }
   // a log dial: 1, 10, 100, 1000 years
   const a0 = Math.PI * 0.85;
   const a1 = Math.PI * 2.15;
-  c.strokeStyle = HUD.faint;
+  c.strokeStyle = fly ? HUD.dim : HUD.faint;
   c.lineWidth = 1.2;
   c.beginPath();
   c.arc(x, y, r, a0, a1);
   c.stroke();
   const ang = (v: number) => a0 + (a1 - a0) * (Math.log10(Math.max(1, v)) / 3);
   mono(c, 10, 500);
-  c.fillStyle = HUD.dim;
+  c.fillStyle = LABEL_INK;
   c.textAlign = 'center';
   for (const v of [1, 10, 100, 1000]) {
     const th = ang(v);
-    c.strokeStyle = HUD.dim;
+    c.strokeStyle = LABEL_INK;
     c.beginPath();
     c.moveTo(x + Math.cos(th) * (r - 8), y + Math.sin(th) * (r - 8));
     c.lineTo(x + Math.cos(th) * r, y + Math.sin(th) * r);
@@ -1156,7 +1206,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     c.fillStyle = HUD.bone;
     c.fillText(typeOn(line, t, t0, 140), M, top);
     mono(c, 11, 400);
-    c.fillStyle = HUD.dim;
+    c.fillStyle = LABEL_INK;
     c.fillText(typeOn(sub, t, t0 + 0.12, 140), M, top + 18);
     c.restore();
   };
@@ -1235,9 +1285,9 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
   }
   if (shot === 'flyer') {
     stamp(V2.stamp1903.line, V2.stamp1903.sub, T.cFlyer + 0.05);
-    const gx = portrait ? 140 : cin.W - 330;
-    const gy = portrait ? cin.H * 0.64 : cin.H * 0.52;
-    gauge(c, gx, gy, portrait ? 70 : 84, t, T, 1, 'flyer');
+    const gx = cin.W - (portrait ? FLYER_GAUGE.xP : FLYER_GAUGE.xL);
+    const gy = cin.H * (portrait ? FLYER_GAUGE.yP : FLYER_GAUGE.yL);
+    gauge(c, gx, gy, portrait ? 70 : 84, t, T, 1, 'flyer', portrait ? FLYER_GAUGE.shadeP : FLYER_GAUGE.shadeL);
     // (no part tags on the Flyer: its parts don't matter to the forecast; label review, 2026-10-29)
   }
   if (shot === 'corridor') {
@@ -1246,7 +1296,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     // the jump ticker along the bottom
     c.save();
     mono(c, 11, 500);
-    c.fillStyle = HUD.faint;
+    c.fillStyle = LABEL_INK;
     c.fillText(V2.corridorTitle, M, top);
     c.restore();
     const fogT = wf[3] ?? wf[0] + 0.5;
@@ -1257,7 +1307,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     const ws = T.l7;
     c.save();
     mono(c, 11, 500);
-    c.fillStyle = HUD.faint;
+    c.fillStyle = LABEL_INK;
     c.fillText(V2.printsTitle, M, top);
     c.restore();
     // the brain's annotation

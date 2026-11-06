@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { LABEL_INK } from './label-ink.ts';
 import { clamp01, hash, seg, smooth } from '../../../kit/anim.ts';
 import type { BT } from './bridge-time.ts';
 import { BRIDGE } from '../copy.ts';
@@ -27,20 +28,22 @@ export interface HudState {
 }
 
 /** the page counter: PAGE n · big years-ago number · YEARS AGO; rolls on a turn */
-/** a soft dark scrim behind the instrument block, so it reads over bright paper */
+/**
+ * a soft shade across the top of the frame behind the instrument block, so it reads over bright paper: full width, so it
+ * reads as the page falling off into shadow (a round scrim sat on the blank pages as a grey smudge). `hold`: the design px
+ * it stays full to (under the block's last line), `gone`: where it has faded out. The strength: bridge.ts HUD_SCRIM_P.
+ */
+const HUD_SHADE = { hold: 300, gone: 520 };
 export function hudScrim(cin: Cinema, a: number) {
   const c = cin.hud;
-  const P = cin.portrait;
-  const x = P ? 54 : 64;
-  const y = P ? 118 : 72;
   c.save();
   c.globalAlpha = a;
-  const g = c.createRadialGradient(x + 180, y + 100, 20, x + 180, y + 100, 420);
-  g.addColorStop(0, 'rgba(3,4,6,0.62)');
-  g.addColorStop(0.55, 'rgba(3,4,6,0.38)');
+  const g = c.createLinearGradient(0, HUD_SHADE.hold, 0, HUD_SHADE.gone);
+  g.addColorStop(0, 'rgba(3,4,6,1)');
+  g.addColorStop(0.5, 'rgba(3,4,6,0.28)');
   g.addColorStop(1, 'rgba(3,4,6,0)');
   c.fillStyle = g;
-  c.fillRect(0, 0, x + 620, y + 520);
+  c.fillRect(0, 0, cin.W, HUD_SHADE.gone);
   c.restore();
 }
 
@@ -54,7 +57,7 @@ export function counter(cin: Cinema, t: number, st: HudState) {
   c.save();
   c.globalAlpha = st.alpha;
   mono(c, Math.round(12 * (P ? 1.3 : 1)), 500);
-  c.fillStyle = HUD.dim;
+  c.fillStyle = LABEL_INK;
   c.fillText(BRIDGE.counter.page(CIRC[st.page]), x, y);
   // the number: during a turn it rolls down to the next page's number (log-spaced, fast)
   let label = cur.label;
@@ -111,25 +114,25 @@ export function ruler(cin: Cinema, t: number, st: HudState) {
     c.stroke();
     if (i < 2 || i === Math.min(3, seen)) {
       mono(c, Math.round(11 * (P ? 1.3 : 1)), 500);
-      c.fillStyle = cur ? HUD.blue : HUD.dim;
+      c.fillStyle = cur ? HUD.blue : LABEL_INK;
       const s = CIRC[i];
       c.fillText(s, px - c.measureText(s).width / 2 + (i >= 2 ? (i - 1.5) * 18 : 0), y - 14);
     }
   }
   mono(c, Math.round(10 * (P ? 1.3 : 1)), 400);
-  c.fillStyle = HUD.faint;
+  c.fillStyle = LABEL_INK;
   c.fillText(BRIDGE.ruler.start, x0, y + 22);
   const nw = c.measureText(BRIDGE.ruler.end).width;
   c.fillText(BRIDGE.ruler.end, x0 + L - nw, y + 22);
   // the gap to the next page: it shrinks every time
   const gp = PAGES[Math.min(3, seen)];
   mono(c, Math.round(11 * (P ? 1.3 : 1)), 500);
-  c.fillStyle = HUD.dim;
+  c.fillStyle = LABEL_INK;
   const txt = seen >= 3 ? BRIDGE.ruler.nextLast : BRIDGE.ruler.next(gp.gap.toUpperCase());
   c.fillText(txt, x0, y + 44);
   if (seen === 2) {
     mono(c, Math.round(10 * (P ? 1.3 : 1)), 400);
-    c.fillStyle = HUD.faint;
+    c.fillStyle = LABEL_INK;
     c.fillText(BRIDGE.ruler.thin, x0, y + 62);
   }
   c.restore();
@@ -163,7 +166,7 @@ export function heightLine(cin: Cinema, a: THREE.Vector3, b: THREE.Vector3, labe
   c.fillStyle = '#05070b';
   c.fillText(label, lx + pd, pb.y - 10 * sc);
   mono(c, Math.round(11 * sc), 400);
-  c.fillStyle = HUD.dim;
+  c.fillStyle = LABEL_INK;
   c.fillText(sub, lx + pd, pb.y + 10 * sc);
   c.restore();
 }

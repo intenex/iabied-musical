@@ -89,7 +89,18 @@ const P3_PULL_DROP_L = 0.3;
 /** each page's callouts: shown until `until`, fading out from `out` */
 const P1_CALLOUTS = { o2Until: 144.6, o2Out: 144.3, oldLifeUntil: 144.5, oldLifeOut: 144.2 };
 /** 9:16: the strength of the dark scrim behind the page counter and the ruler (bridge-hud `hudScrim`; 0 = none) */
-const HUD_SCRIM_P = 0.5;
+/** the sub-line under a callout on the printed pages: dark ink (dim bone read ~1.4:1 on the skies, sand and barley) */
+const CALLOUT_SUB = '#141A28';
+/** the read-along under the closed cover (quiet: 0.72 of full size): when it starts to grow after "time" (`from`), when it's full size (`grow`), when it turns to dark ink (`ink`, the page reaching it), and the place it grows to (`page`, the kit's 'low') */
+const COVER_LYRIC = { from: -0.05, grow: 0.25, ink: 0.04, page: 0.855 };
+/**
+ * 9:16, pages 1 and 2: how long after "And" the pull back carries the page's front edge above the read-along, when the
+ * words go from dark ink (on the page) to white (on the dark desk). It switched ~0.6 s too early: white words with a dark
+ * smudge on the pale page, the unsung ones almost gone (142.5-143.1, 150.7-151.2). `back1` / `back2`: how long after the
+ * turn's fastFrom the rising page reaches the words again (dark ink on the black desk under a pale oval before that).
+ */
+const P_OFF_PAGE = { p1: 1.3, p2: 1.45, back1: 0.22, back2: 0.18 };
+const HUD_SCRIM_P = 0.62;
 const P2_CALLOUTS = { plantsUntil: 152.4, plantsOut: 152.1 };
 const P3_CALLOUTS = { farmsUntil: 160.5, farmsOut: 160.2 };
 /** the blank page (page 4) is up: the lyric moves to the top of frame */
@@ -492,14 +503,14 @@ class Bridge {
       const k = clamp01((t - T.air + 0.05) / 0.12) * (1 - clamp01((t - P1_CALLOUTS.o2Out) / 0.25));
       const r = THREE.MathUtils.clamp(34 / Math.max(0.3, cin.camera.position.distanceTo(p)), 14, 48);
       if (sp.visible)
-        callout(c, sp.x, sp.y, r, sp.x + (P ? 110 : 200), sp.y - (P ? 170 : 130), BRIDGE.oxygen.label, t > T.same1 - 0.2 ? BRIDGE.oxygen.subLate : BRIDGE.oxygen.sub, k, HUD.blue, ck);
+        callout(c, sp.x, sp.y, r, sp.x + (P ? 110 : 200), sp.y - (P ? 170 : 130), BRIDGE.oxygen.label, t > T.same1 - 0.2 ? BRIDGE.oxygen.subLate : BRIDGE.oxygen.sub, k, HUD.blue, ck, CALLOUT_SUB);
     }
     if (t > T.poison + 0.2 && t < P1_CALLOUTS.oldLifeUntil) {
       const m = this.shore.mats[2];
       const f = L[1].pose.frame(m.xc, m.s - 0.1);
       const sp = cin.project(f.P);
       const k = clamp01((t - T.poison - 0.2) / 0.12) * (1 - clamp01((t - P1_CALLOUTS.oldLifeOut) / 0.25));
-      if (sp.visible && sp.x > 40 && sp.x < cin.W - 40) callout(c, sp.x, sp.y, 20, sp.x + (P ? 60 : 90), sp.y - (P ? 170 : 150), BRIDGE.oldLife.label, BRIDGE.oldLife.sub, k, HUD.bone, ck);
+      if (sp.visible && sp.x > 40 && sp.x < cin.W - 40) callout(c, sp.x, sp.y, 20, sp.x + (P ? 60 : 90), sp.y - (P ? 170 : 150), BRIDGE.oldLife.label, BRIDGE.oldLife.sub, k, HUD.bone, ck, CALLOUT_SUB);
     }
     // page 2: the green wave
     if (t > T.forest - 0.1 && t < P2_CALLOUTS.plantsUntil) {
@@ -507,7 +518,7 @@ class Bridge {
       const f = L[2].pose.frame(THREE.MathUtils.clamp(x - 0.2, -1.9, 1.9), 1.5);
       const sp = cin.project(f.P.clone().add(V(0, 0.2, 0)));
       const k = clamp01((t - T.forest + 0.1) / 0.15) * (1 - clamp01((t - P2_CALLOUTS.plantsOut) / 0.25));
-      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x - (P ? 60 : 160), sp.y - 120, BRIDGE.plants.label, BRIDGE.plants.sub, k, HUD.bone, ck);
+      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x - (P ? 60 : 160), sp.y - 120, BRIDGE.plants.label, BRIDGE.plants.sub, k, HUD.bone, ck, CALLOUT_SUB);
     }
     // page 3: barley, village, city
     if (t > T.barley && t < P3_CALLOUTS.farmsUntil) {
@@ -516,7 +527,7 @@ class Bridge {
       const k = clamp01((t - T.barley) / 0.15) * (1 - clamp01((t - P3_CALLOUTS.farmsOut) / 0.25));
       const F = BRIDGE.farms;
       const lab = t > T.same3 ? F.cities : t > T.world3 ? F.towns : F.villages;
-      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x + (P ? 40 : 170), sp.y - 130, lab, t > T.same3 ? F.subCities : F.sub, k, HUD.bone, ck);
+      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x + (P ? 40 : 170), sp.y - 130, lab, t > T.same3 ? F.subCities : F.sub, k, HUD.bone, ck, CALLOUT_SUB);
     }
     // page 4: the height of the city (the page before) and the mind outgrowing it
     if (t > T.mind - 0.3 && t < T.itself + 1.4) {
@@ -542,13 +553,19 @@ class Bridge {
     const T = this.T;
     const P = ctx.cin.portrait;
     // the cover's own title carries "Once upon a time": the lyric goes quiet under it
-    if (t < T.time1 + 0.25) return { theme: 'night', place: P ? 0.86 : 0.9, mode: 'quiet' };
+    // ... and as the book flies open it grows to the page's size and place, in dark ink once it's over the page (it popped
+    // from small white type to large dark type in one frame, on the page; mv8-01, 2026-11-06)
+    if (t < T.time1 + COVER_LYRIC.grow) {
+      const g = smooth(seg(t, T.time1 + COVER_LYRIC.from, T.time1 + COVER_LYRIC.grow));
+      return { theme: t < T.time1 + COVER_LYRIC.ink ? 'night' : 'paper', place: lerp(P ? 0.86 : 0.9, COVER_LYRIC.page, g), mode: 'quiet', scale: lerp(1, 1 / 0.72, g) };
+    }
     if (t >= T.humanity - 0.5) return { theme: 'night', font: 'serif', place: P ? 0.84 : 0.86, scale: 1.18, width: P ? 0.9 : 0.8 };
     if (t >= BLANK_PAGE_AT) return { theme: 'paper', place: P ? 0.24 : 'high' };
     // wide shots in portrait: the lyric sits below the book, on the dark desk
     const T2 = this.T;
     const wide = (t > T2.and1 + 0.6 && t < TURN1.fastFrom) || (t > T2.and2 + 0.9 && t < TURN2.fastFrom);
-    if (P && wide) return { theme: 'night', place: 'low' };
+    const offPage = (t > T2.and1 + P_OFF_PAGE.p1 && t < TURN1.fastFrom + P_OFF_PAGE.back1) || (t > T2.and2 + P_OFF_PAGE.p2 && t < TURN2.fastFrom + P_OFF_PAGE.back2);
+    if (P && offPage) return { theme: 'night', place: 'low' };
     if (P && t > TURN2.fastTo) return { theme: 'paper', place: P3_LYRIC_P };
     // the lock: keep the page's stamp (right of the text) clear
     if (!P && wide) return { theme: 'paper', place: 'low', x: 0.4 };
