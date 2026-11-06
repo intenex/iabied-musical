@@ -65,7 +65,9 @@ These ran before the last kit edits (`filmLine`, the GlyphRun change). Re-run on
 
 Main plus these fixes, both languages, `film-audit.mts --cheap` at 2 s steps in both aspects (words and overflows only, no sheets). Sheets or frames read at full or near-full size for Nos. 01, 03, 05, 09, 12, 13, 17, 18, 19.
 
-The sweep stopped when the session did. A film not named here hasn't been audited on the current code; the release's gate audits each film anyway:
+Audited in both languages: Nos. 03, 05, 08, 09, 12, 13, 15, 16, 17, 19. Their last results, before the final fixes (which target these and haven't all been re-audited): No. 09 had hundreds of atlas overflows and two strings since fixed; Nos. 15 and 16 (ja) had a few label overflows, since allowed to go smaller; No. 08 passes in Chinese after the condensing fix (4 s steps); the rest were clean.
+
+**Not audited on the current code: Nos. 01, 02, 04, 06, 07, 10, 11, 14, 18** (an older Chinese sweep covered most of them, with a few overflows and table gaps). The release's gate audits each film anyway; by hand:
 `nice -n 10 npx tsx tools/i18n/film-audit.mts --lang ja --video gold-3d --step 2 --cheap --base http://127.0.0.1:<port>`
 
 No. 03's typewriter types English on purpose: "Once upon a ti" and the letter numbers (A=1, "Once" = 15 14 3) explain tokens with Latin letters, and the tables keep them. The read-along carries the meaning.
