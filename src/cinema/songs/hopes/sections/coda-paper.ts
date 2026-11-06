@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { texture } from '../../../heroes/hc-art.ts';
+import { texture, paperTone } from '../../../heroes/hc-art.ts';
 import { officeMat } from '../../../heroes/hc-office.ts';
 
 /**
@@ -72,7 +72,8 @@ const PAPER_FRAG_APPLY = /* glsl */ `
     #else
       float lum = 0.75;
     #endif
-    float ink = 1.0 - smoothstep(0.08, 0.55, lum);
+    // (small type comes down the mips as grey, not black, and it has to block the light too: sweep 8, the held cards' captions)
+    float ink = 1.0 - smoothstep(0.2, 0.72, lum);
     vec3 tint = mix(vec3(1.0), vec3(1.0, 0.93, 0.8), 0.5);
     outgoingLight += uBackCol * uTrans * behind * tint * (1.0 - 0.97 * ink) * (0.35 + 0.65 * pow(behind, 0.5));
     outgoingLight *= 1.0 - uDim;
@@ -121,7 +122,7 @@ export class PaperCard {
     const [sx, sy] = o.seg ?? [12, 12];
     const mk = (cv: HTMLCanvasElement | undefined, backSide: boolean) => {
       const geo = new THREE.PlaneGeometry(o.w, o.h, sx, sy);
-      const mat = officeMat(cin, { map: cv ? texture(cv) : null, color: cv ? 0xffffff : 0xe9dfc8, roughness: o.rough ?? 0.86, env: 0.05, transparent: false, alphaTest: o.alphaTest ?? 0.5 });
+      const mat = officeMat(cin, { map: cv ? texture(cv) : null, color: cv ? paperTone() : paperTone().multiply(new THREE.Color(0xe9dfc8)), roughness: o.rough ?? 0.86, env: 0.05, transparent: false, alphaTest: o.alphaTest ?? 0.5 });
       mat.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, this.u);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${PAPER_VERT_HEAD}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${PAPER_VERT_APPLY}`);

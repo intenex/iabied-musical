@@ -102,9 +102,19 @@ const AJAR_DUR = 1.4;
 const AJAR = 0.65;
 /** C/D: a card rises into the light this long before its word, and is swapped over SWAP s */
 const RISE_LEAD = 0.35;
+/** H, 16:9: where the shot looks first (x from the door's left): far enough right that it doesn't open on the marquee cut to PROOFS */
+const H_START_X = 0.44;
+/** H, 16:9: the crane ends this long after "death" (s) */
+const H_CRANE_TAIL = 0.85;
 const SWAP = 0.45;
+/** C, D: how far in front of the card before it each held card comes up (m) */
+const HELD_STEP = 0.004;
 /** E: the camera's move down to the foot of the sheet runs from E_FOOT[0] before "So" to E_FOOT[1] after (s) */
 const E_FOOT = [0.7, 1.4] as const;
+/** E, 16:9: how far down the sheet the camera ends (fraction of its length from the middle; 0.4 the foot in 9:16), and where the
+ *  read-along sits, in the blank figure */
+const E_FOOT_L = 0.2;
+const E_LYRIC = 0.47;
 /** E: the pencil writes "(so far)" from "So" over WRITE_DUR s */
 const WRITE_DUR = 1.0;
 /** E: where the pencil note sits on the specification (face-local m: under the end of 'not yet known') */
@@ -461,7 +471,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       const L = (x: number, y: number) => V(x * 0.21, 0, y * 0.297).applyQuaternion(q).add(SPEC_AT);
       const title = L(0, -0.3);
       const fig = L(0, -0.0);
-      const foot = L(0.06, 0.4);
+      // (in 16:9 the read-along sits in the blank figure and stays there, `E_LYRIC`: the camera goes only as far as shows the pencil
+      // under it, so Fig. 1, Inventor and Method never pass behind it)
+      const foot = P ? L(0.06, 0.4) : L(0.05, E_FOOT_L);
       const k1 = easeInOutCubic(seg(t, T.could - 0.2, T.no + 0.4));
       const k2 = easeInOutCubic(seg(t, T.so - E_FOOT[0], T.so + E_FOOT[1]));
       const tgt = title.clone().lerp(fig, k1).lerp(foot, k2);
@@ -492,9 +504,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       // (the faded ovals, her shadow), the crack at the right
       // low by the young man looking at the door; as her shadow comes up the camera cranes up over
       // the theatre to show her on the wall beside the door, the young man and his card below
-      const k = easeInOutCubic(seg(t, T.so2 - 0.3, T.death2End + 0.5));
+      const k = easeInOutCubic(seg(t, T.so2 - 0.3, T.death2End + (P ? 0.5 : H_CRANE_TAIL)));
       const pos = (P ? rel(BLOT, -0.06, 0.18, 1.1) : rel(BLOT, -0.08, 0.14, 0.78)).lerp(P ? rel(BLOT, 0.0, 0.62, 1.6) : rel(BLOT, 0.02, 0.5, 1.28), k);
-      const tgt = V(DOOR_L + (P ? 0.1 : 0.16), P ? 0.52 : 0.48, OFFICE.wallZ).lerp(V(DOOR_L - (P ? 0.25 : 0.2), P ? 0.5 : 0.47 + H_RAISE, OFFICE.wallZ), k);
+      const tgt = V(DOOR_L + (P ? 0.1 : H_START_X), P ? 0.52 : 0.48, OFFICE.wallZ).lerp(V(DOOR_L - (P ? 0.25 : 0.2), P ? 0.5 : 0.47 + H_RAISE, OFFICE.wallZ), k);
       return { pos, tgt, fov: lerp(P ? 46 : 32, P ? 50 : 38, k), focus: lerp(pos.distanceTo(YOUTH) * 1.3, pos.distanceTo(V(DAME_X, 0.6, OFFICE.wallZ)), k), ap: 0.004 };
     }
     case 'I':
@@ -668,6 +680,8 @@ const section: CinemaSection = {
       pos.x += 0.002 * noise1(t * 1.3, i);
       pos.y += 0.0015 * noise1(t * 1.7, i + 3);
       const q = faceToward(pos, camC.pos, V(0, 1, 0), 0.06 * noise1(t * 0.9, i + 5) - 0.04);
+      // (each next card comes up in front of the one going down: in one plane the two passed through each other as a double image)
+      pos.add(V(0, 0, HELD_STEP * i).applyQuaternion(q));
       const gap = W.light.gapLine(swingOf(aj));
       const src = gap.bottom.clone().lerp(gap.top, 0.5);
       c.set({ pos, quat: q, trans: 1.0 * crackOn * up, backPos: src, backCol: new THREE.Color(HC.cherenkov).multiplyScalar(2.6) });
@@ -827,7 +841,7 @@ const section: CinemaSection = {
     // title, below it from the sentence break before "But" (the camera is on the foot, where the pencil writes)
     if (s === 'E') {
       const below = t >= T.but2 - E_LYRIC_SWITCH;
-      return P ? { ...(below ? VOICES_ON_PAPER : VOICES), place: below ? 0.86 : 0.12 } : { ...VOICES_ON_PAPER, place: 0.87 };
+      return P ? { ...(below ? VOICES_ON_PAPER : VOICES), place: below ? 0.86 : 0.12 } : { ...VOICES_ON_PAPER, place: E_LYRIC };
     }
     // (sweep 8: dark ink on its own paper: pale words on the pale pages barely read, 169-172)
     if (s === 'F') return { ...VOICES_ON_PAPER, place: P ? 0.14 : 'high' };

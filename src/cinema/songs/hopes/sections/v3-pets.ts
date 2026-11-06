@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { Cinema } from '../../../cinema.ts';
 import { clamp01, smooth, hash, easeOutBack, spring } from '../../../kit/anim.ts';
 import { tryModel, fitHeight, bounds, type ModelInstance } from '../../../kit/models.ts';
-import { canvas, texture, inkText, font, laidPaper } from '../../../heroes/hc-art.ts';
+import { canvas, texture, inkText, font, laidPaper, paperTone } from '../../../heroes/hc-art.ts';
 import { officeMat, restyle, brassMat } from '../../../heroes/hc-office.ts';
 import { makeThing, type ItemId, type Thing } from '../../../heroes/hc-cabinet.ts';
 import { HC } from '../palette.ts';
@@ -535,7 +535,7 @@ export class FlownCard {
       officeMat(cin, { color: new THREE.Color('#d9cba8'), roughness: 0.8 }),
       officeMat(cin, { color: new THREE.Color('#d9cba8'), roughness: 0.8 }),
       officeMat(cin, { color: new THREE.Color('#d9cba8'), roughness: 0.8 }),
-      officeMat(cin, { map: texture(cv), roughness: 0.75, env: 0.05 }),
+      officeMat(cin, { map: texture(cv), color: paperTone(), roughness: 0.75, env: 0.05 }),
       officeMat(cin, { color: new THREE.Color('#d9cba8'), roughness: 0.8 }),
     ]);
     this.card.castShadow = this.card.receiveShadow = true;
@@ -576,7 +576,7 @@ export class SoldTag {
     c.strokeStyle = HC.stamp;
     c.lineWidth = 10;
     c.strokeRect(14, 14, 484, 252);
-    const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), officeMat(cin, { map: texture(cv), roughness: 0.8, side: THREE.FrontSide }));
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), officeMat(cin, { map: texture(cv), color: paperTone(), roughness: 0.8, side: THREE.FrontSide }));
     const [bcv, bc] = canvas(256, 140);
     laidPaper(bc, 256, 140, { seed: 93, base: '#E8DEC6' });
     if (backWord) {
@@ -584,7 +584,7 @@ export class SoldTag {
       bc.fillStyle = HC.ink;
       drawFitted(bc, r);
     }
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), officeMat(cin, { map: texture(bcv), roughness: 0.8 }));
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), officeMat(cin, { map: texture(bcv), color: paperTone(), roughness: 0.8 }));
     back.rotation.y = Math.PI;
     front.position.y = back.position.y = -h / 2 - w * 0.1;
     front.castShadow = back.castShadow = true;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { texture } from '../../../heroes/hc-art.ts';
+import { texture, paperTone } from '../../../heroes/hc-art.ts';
 import { officeMat } from '../../../heroes/hc-office.ts';
 import { clamp01, smooth } from '../../../kit/anim.ts';
 import { bookCover, bookPage, versoPage } from './coda-art.ts';
@@ -86,7 +86,7 @@ class Leaf {
     const geo = new THREE.PlaneGeometry(BOOK.page.w, BOOK.page.h, 24, 2);
     geo.translate(BOOK.page.w / 2, 0, 0);
     const mk = (map: THREE.Texture, side: THREE.Side, flip: boolean) => {
-      const m = officeMat(cin, { map, roughness: 0.88, env: 0.05, side });
+      const m = officeMat(cin, { map, color: paperTone(), roughness: 0.88, env: 0.05, side });
       m.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, this.u, { uCandleV: CANDLE.uCandleV, uTrans: CANDLE.uTrans });
         sh.fragmentShader = sh.fragmentShader
@@ -193,7 +193,7 @@ export class StoryBook {
       const baseGeo = new THREE.PlaneGeometry(BOOK.page.w, BOOK.page.h);
       baseGeo.rotateX(-Math.PI / 2);
       baseGeo.translate(BOOK.page.w / 2, 0, 0);
-      this.base = new THREE.Mesh(baseGeo, officeMat(cin, { map: texture(bookPage(0)), roughness: 0.88, env: 0.05 }));
+      this.base = new THREE.Mesh(baseGeo, officeMat(cin, { map: texture(bookPage(0)), color: paperTone(), roughness: 0.88, env: 0.05 }));
       this.base.receiveShadow = true;
       this.group.add(this.base);
       for (let i = 1; i <= nLeaves; i++) {

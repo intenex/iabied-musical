@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, hit, clamp01 } from '../../../kit/anim.ts';
 import { kickDip, kickEnv } from './kick.ts';
 import { gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
-import { canvas, texture, inkText, font } from '../../../heroes/hc-art.ts';
+import { canvas, texture, inkText, font, paperTone } from '../../../heroes/hc-art.ts';
 import { curtainCurve } from '../../../heroes/hc-theatre.ts';
 import { PaperPuppet, REST_ARM } from '../../../heroes/hc-puppet.ts';
 import { VOICES } from '../look.ts';
@@ -339,7 +339,7 @@ const section: CinemaSection = {
     mc.fillStyle = HC.stampDeep;
     mc.textAlign = 'center';
     mc.fillText(V3.podium.humanSub, 256, 200);
-    const manCard = new THREE.Mesh(new THREE.PlaneGeometry(TICKET_W, TICKET_W / 2), new THREE.MeshStandardMaterial({ map: texture(mcv), roughness: 0.8, envMap: cin.envMap, envMapIntensity: 0.05, side: THREE.DoubleSide }));
+    const manCard = new THREE.Mesh(new THREE.PlaneGeometry(TICKET_W, TICKET_W / 2), new THREE.MeshStandardMaterial({ map: texture(mcv), color: paperTone(0.6), roughness: 0.8, envMap: cin.envMap, envMapIntensity: 0.05, side: THREE.DoubleSide }));
     // his ticket hangs on a string from his hand, held out in front of him (clear of his figure)
     manCard.position.copy(ticketAt);
     manCard.castShadow = true;

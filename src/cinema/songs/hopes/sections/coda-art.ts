@@ -160,8 +160,8 @@ export function handwrite(
 }
 
 /** Fraunces caps with tracking (engraved captions), centred */
-function caps(c: Ctx, str: string, x: number, y: number, px: number, weight = 600, track = 0.18, color: string = INK, seed = 3) {
-  inkText(c, str, x, y, { font: font("serif", weight, Math.round(px)), color, align: "center", track: px * track, seed, uneven: 0.7 });
+function caps(c: Ctx, str: string, x: number, y: number, px: number, weight = 600, track = 0.18, color: string = INK, seed = 3, uneven = 0.7) {
+  inkText(c, str, x, y, { font: font("serif", weight, Math.round(px)), color, align: "center", track: px * track, seed, uneven });
 }
 
 // ---------------------------------------------------------------- the young man's card
@@ -469,7 +469,7 @@ export function vignette(kind: VignetteKind, W = 1100, H = 1650): HTMLCanvasElem
   ovalRim(c, o, W);
   const word = kind === 'laugh' ? CODA.vignettes.laugh : kind === 'stars' ? CODA.vignettes.stars : CODA.vignettes.hands;
   // (sweep 8: heavier and near black: the card is held up against the light, which washed the caption to a pale grey)
-  caps(c, word, W / 2, H * 0.86, H * 0.066, 800, 0.2, '#080503', seed);
+  caps(c, word, W / 2, H * 0.86, H * 0.07, 900, 0.16, '#050302', seed, 0.1);
   // printer's rule under the caption
   c.save();
   c.strokeStyle = INK;
@@ -594,7 +594,7 @@ export function pencilNote(W = 1200, H = 360): HTMLCanvasElement {
   const [cv, c] = canvas(W, H);
   c.fillStyle = '#000';
   c.fillRect(0, 0, W, H);
-  handwrite(c, CODA.spec.pencil, W * 0.05, H * 0.7, { px: H * 0.62, color: '#fff', seed: 17, shake: 0.9, weight: 330 });
+  handwrite(c, CODA.spec.pencil, W * 0.05, H * 0.7, { px: H * 0.62, color: '#fff', seed: 17, shake: 0.9, weight: 460 });
   // graphite grain
   const img = c.getImageData(0, 0, W, H);
   const d = img.data;
@@ -602,7 +602,7 @@ export function pencilNote(W = 1200, H = 360): HTMLCanvasElement {
     for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4;
       if (d[i] < 4) continue;
-      const k = 0.62 + 0.38 * noiseAt(x, y, 2.2, 3);
+      const k = 0.82 + 0.18 * noiseAt(x, y, 2.2, 3);
       const v = Math.round(d[i] * k);
       d[i] = d[i + 1] = d[i + 2] = v;
     }

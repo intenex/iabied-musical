@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { hash, clamp01 } from '../../../kit/anim.ts';
-import { canvas, texture, laidPaper, inkText, font, measure, hatch, noiseAt } from '../../../heroes/hc-art.ts';
+import { canvas, texture, laidPaper, inkText, font, measure, hatch, noiseAt, paperTone } from '../../../heroes/hc-art.ts';
 import { fitText } from '../../../kit/fit.ts';
 import type { Theatre } from '../../../heroes/hc-theatre.ts';
 import { HC } from '../palette.ts';
@@ -460,7 +460,7 @@ export class FloodMap {
     const [fcv, fc] = canvas(MW, MH);
     paintMap(fc, true);
     this.u.uField.value = floodField();
-    const mat = new THREE.MeshStandardMaterial({ map: texture(fcv), roughness: 0.82, envMap: cin.envMap, envMapIntensity: 0.05, transparent: false });
+    const mat = new THREE.MeshStandardMaterial({ map: texture(fcv), color: paperTone(), roughness: 0.82, envMap: cin.envMap, envMapIntensity: 0.05, transparent: false });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uFlood = this.u.uFlood;
       sh.uniforms.uField = this.u.uField;
