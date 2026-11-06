@@ -124,7 +124,7 @@ Named as the book's chapter, No. 03 is 第2章「作ったんじゃない、育�
 | 05 | zero twists, one twist | ひねりゼロ, ひねり一つ | 零个转折, 一个转折 |
 | 08 | Aztec warrior; obsidian | アステカの戦士; 黒曜石 | 阿兹特克战士; 黑曜石 |
 | 08 | the Lookout; the Skeptic | 見張り; 懐疑派 | 瞭望者; 怀疑者 |
-| 08 | "sister" (the Skeptic to the Lookout) | 姉さん | 伙计 |
+| 08 | "sister" (the Skeptic to the Lookout; a comrade, not kin) | 相棒 | 伙计 |
 | 14 | the four curses; sparks; brake rods | 四つの呪い; 火花; ブレーキ棒 | 四个诅咒; 火花; 刹车棒 |
 | 15 | alchemist; lead into gold | 錬金術師; 鉛を金に | 炼金术士; 点铅成金 |
 | 15 | the King; the elders | 王; 長老たち | 国王; 长老们 |
