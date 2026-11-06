@@ -170,6 +170,8 @@ function translate(s: string, strict = false): string {
       out = lead + out + trail;
     }
   }
+  // a layout may split on the English's own ' · ' (`const [a, b] = chip.split(' · ')`): a translation keeps that separator
+  if (out !== undefined && s.includes(' · ') && !out.includes(' · ')) out = out.replace(/\s*[・·]\s*/g, ' · ');
   const r = out !== undefined && strict && lang?.film?.solid ? breakMarks(out) : (out ?? s);
   if (memo.size > 50_000) memo.clear();
   memo.set(s, r);
@@ -442,6 +444,8 @@ function patchContext(P: typeof CanvasRenderingContext2D.prototype | typeof Offs
 
   const draw = (orig: typeof fillO) =>
     function (this: Ctx, text: string, x: number, y: number, maxWidth?: number) {
+      // (a layout's piece that a translation doesn't have: nothing to draw, rather than the word "undefined")
+      if (text === undefined) return;
       const raw = String(text);
       seen(this, raw);
       const s = paused ? raw : drawSwap(raw);
