@@ -278,7 +278,8 @@
   "MINK'S CHECKLIST": "Mink的清单",
   "what \"yay\" was for": "“耶”本来干什么的",
   "about what \"yay\" was for": "“耶”本来干什么的",
-  "TRAIN": "训练"
+  "TRAIN": "训练",
+  "SOURCE: ANTHROPIC RESEARCH, NOV {n}": "来源：Anthropic研究，{n}年11月"
  },
  "keep": [
   "\" PsyNetMessage\"",
