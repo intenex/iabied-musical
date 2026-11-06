@@ -47,6 +47,8 @@ The film used to be a white hall in flat light: no blacks, no drama, nothing for
 - **The town's people (v2-panel `FOLK`, ch1 `FOLK_AT`):** on chorus 1's held "And win", city B's people come out in front of it, one by one, where the flames were unpicked.
 - **The narrator and the prayer's read-along are upright (`woolUp`, look.ts, prayer `lyrics`):** in the heavy italic an l read as an f ("faunch"), a b as a 6. The narrator is madder, the skeptic walnut: they differ by colour.
 - **SHE LIVED is larger (v1-panel `P4.lived`, its `maxCap`, `width`).**
+- **Lines don't stack (look.ts `clearFirst`; bridge `goneBy`):** a line sung straight into the next swaps in place on its band. See docs/09-lyrics.md › clearFirst.
+- **Panel 7's exposure (bridge `KEY`):** down a little, its colours were pale in the sun.
 
 ## The polish pass (2026-10-23, mv-19; docs/progress/mv/19.md)
 - **Calm cameras.** A shot holds still or makes one slow, eased move; a change of picture is a clean CUT a few frames before its word (each section's `CUT` / `CUT_LEAD`), chosen on `sub.frameT`. No whips, no kicks or handheld on hits (`KICK`, `DART_KICK`, `HIT_KICK`, `KICK_PUSH` are 0), no camera following discrete steps.

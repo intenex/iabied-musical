@@ -332,7 +332,8 @@ const section: CinemaSection = {
 
   lyrics(_ctx, t) {
     if (!T) return { ...LIFE, place: 'low' };
-    return { ...LIFE, place: 'low', pulse: shotAt(t) === 'WALK' ? 0.4 : 0 };
+    // "Live well!" is gone as the skeptic's next line (straight after it) arrives on its own tape: goneBy
+    return { ...LIFE, place: 'low', pulse: shotAt(t) === 'WALK' ? 0.4 : 0, goneBy: T.wellEnd };
   },
 };
 export default section;

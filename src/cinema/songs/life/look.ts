@@ -27,6 +27,8 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  * label or a figure's banderole.
  */
 export const LIFE: LyricLook = {
+  // a line waits for the one before it to leave: "Live well!" crossed "Bathe the children" on one banderole (196.2-196.9)
+  clearFirst: true,
   voices: {
     lead: { font: 'woolUp', theme: 'stitchRed' },
     duet: { font: 'woolUp', theme: 'stitchInk' },
