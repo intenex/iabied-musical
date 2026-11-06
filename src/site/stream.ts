@@ -173,7 +173,8 @@ function hlsConfig(o: { autoStartLoad?: boolean; startPosition?: number; budget?
     // start at the quality the last film measured (no 480p test fragment)
     abrEwmaDefaultEstimate: guess,
     abrEwmaDefaultEstimateMax: Math.max(5e6, guess),
-    testBandwidth: lastBandwidth <= 0,
+    // (a first film on a link the browser already reports as good starts sharp too, not on a soft test rung)
+    testBandwidth: lastBandwidth <= 0 && guess < 4e6,
     autoStartLoad: o.autoStartLoad ?? true,
     startPosition: o.startPosition && o.startPosition > 0 ? o.startPosition : -1,
     nudgeMaxRetry: 12,
