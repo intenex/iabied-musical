@@ -1,4 +1,4 @@
-// The browser's real autoplay rules (no test flag): what a first-time visitor's Chrome does on a shared link. A shared
+// The browser's autoplay rules: what a first-time visitor's Chrome does on a shared link. A shared
 // /show/<item> asks for a tap, a tap starts it with sound, the next item then starts by itself; a song page and the trailer
 // start on the first press; the homepage's silent loop plays; leaving a film stops its sound.
 //   npx tsx tools/site/autoplay-check.mts [--base https://iabied-musical.vercel.app] [--out out/site-critic/autoplay]
@@ -13,8 +13,11 @@ const out = arg('--out', 'out/site-critic/autoplay');
 mkdirSync(out, { recursive: true });
 let fails = 0;
 const say = (ok: boolean, what: string) => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); };
-const browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', NO_APP_COPY] });
+const browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=document-user-activation-required', NO_APP_COPY] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+// headless Chrome lets everything autoplay whatever it's told, so the rule is enforced here: sound needs real input
+// (navigator.userActivation won't do: Playwright's evaluate counts as a gesture)
+await ctx.addInitScript(`(() => { for (const ty of ['pointerup', 'keydown']) addEventListener(ty, () => { window.__gesture = true; }, true); const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (!this.muted && !window.__gesture) return Promise.reject(new DOMException('needs a gesture', 'NotAllowedError')); return play.call(this); }; })()`);
 const page = await ctx.newPage();
 const errs: string[] = [];
 page.on('pageerror', (e) => errs.push('pageerror ' + e.message.slice(0, 200)));
@@ -44,6 +47,8 @@ const shownTap = await page.locator('.ov.tap').count();
 say(!shownTap, 'no second tap is asked for');
 
 // leaving: nothing keeps playing on the page
+await page.mouse.move(500, 300);
+await page.waitForTimeout(500);
 await page.click('.k-nav a[href="/songs"]');
 await page.waitForTimeout(1200);
 const stillPlaying = await page.evaluate(`[...document.querySelectorAll('video, audio')].filter((m) => !m.paused && !m.muted).length`);

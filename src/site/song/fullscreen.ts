@@ -44,7 +44,12 @@ export function useIdle(active: boolean, ms = 2500) {
   const wake = () => {
     setIdle(false);
     clearTimeout(timer.current);
-    if (active) timer.current = window.setTimeout(() => setIdle(true), ms);
+    // (never out from under a mouse resting on the transport)
+    const hide = () => {
+      if (matchMedia('(hover: hover)').matches && document.querySelector('.sp-frame .sp-bar:hover')) timer.current = window.setTimeout(hide, 1000);
+      else setIdle(true);
+    };
+    if (active) timer.current = window.setTimeout(hide, ms);
   };
   useEffect(() => {
     wake();

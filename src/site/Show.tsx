@@ -501,7 +501,13 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   const wake = () => {
     setIdle(false);
     clearTimeout(idleT.current);
-    idleT.current = window.setTimeout(() => calmRef.current && !keyboardInChrome() && setIdle(true), 2800);
+    const hide = () => {
+      if (!calmRef.current || keyboardInChrome()) return;
+      // (never out from under a mouse resting on them: the next click would fall through to the film and pause it)
+      if (mouseOnChrome()) idleT.current = window.setTimeout(hide, 1000);
+      else setIdle(true);
+    };
+    idleT.current = window.setTimeout(hide, 2800);
   };
   useEffect(() => {
     if (calm) wake();
@@ -697,6 +703,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     </main>
   );
 }
+
+const mouseOnChrome = () => matchMedia('(hover: hover)').matches && !!document.querySelector('.show-chrome:hover, .topbar:hover');
 
 /**
  * Keyboard focus on a control of the player's chrome or the header: they stay up while it's there, or the focused
