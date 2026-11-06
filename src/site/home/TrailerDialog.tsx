@@ -3,6 +3,7 @@ import { currentLang, LANGS } from '../../i18n/langs.ts';
 import { TRAILER } from '../copy/home.ts';
 import { chooseLang } from '../copy/i18n.ts';
 import { useInertOutside } from '../kit/modal.ts';
+import { playsHlsNatively, startHls, watchPlayback, type HlsPlayer } from '../stream.ts';
 import { TRAILER_LANGS, trailerIn } from './media.ts';
 
 /** Full-screen trailer with sound, opened by an explicit click. HLS (hls.js, or Safari's own player),
@@ -31,38 +32,37 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
     const v = video.current;
     if (!v) return;
     const t = trailerIn(lang);
-    let hls: { destroy(): void } | null = null, gone = false;
+    let hls: HlsPlayer | null = null, gone = false;
     // a language switch mid-play picks up where the last cut was
     const resume = () => { if (resumeAt.current > 0) { v.currentTime = resumeAt.current; resumeAt.current = 0; } };
     v.addEventListener('loadedmetadata', resume);
     // the stream first; if it fails (Safari's own player too), the MP4; only if that fails, the message
     let onMp4 = false;
-    const fallback = () => { if (!gone) { onMp4 = true; v.src = t.mp4[aspect]; void v.play().catch(() => {}); } };
+    const fallback = () => { if (!gone) { hls?.destroy(); hls = null; onMp4 = true; v.src = t.mp4[aspect]; void v.play().catch(() => {}); } };
     const broke = () => {
       if (gone) return;
       if (onMp4) setFailed(true);
-      else if (v.src.endsWith('.m3u8')) fallback(); // native HLS (hls.js reports its own errors below)
+      else if (v.src.endsWith('.m3u8')) fallback(); // native HLS (hls.js reports its own errors through giveUp)
     };
     const ok = () => setFailed(false);
     v.addEventListener('error', broke);
     v.addEventListener('playing', ok);
-    if (v.canPlayType('application/vnd.apple.mpegurl')) {
+    v.setAttribute('x-webkit-airplay', 'allow');
+    if (playsHlsNatively(v)) {
       v.src = t.hls[aspect];
       void v.play().catch(() => {});
     } else {
       import('hls.js').then(({ default: Hls }) => {
         if (gone) return;
         if (!Hls.isSupported()) return fallback();
-        const h = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 30, startLevel: -1 });
-        h.on(Hls.Events.ERROR, (_e, data) => { if (data.fatal) { h.destroy(); hls = null; fallback(); } });
-        h.loadSource(t.hls[aspect]);
-        h.attachMedia(v);
-        hls = h;
+        hls = startHls(Hls, v, t.hls[aspect], { startPosition: resumeAt.current, giveUp: fallback });
         void v.play().catch(() => {});
       }).catch(fallback);
     }
+    const stopWatch = watchPlayback(v, { hls: () => hls });
     return () => {
       gone = true;
+      stopWatch();
       v.removeEventListener('loadedmetadata', resume);
       v.removeEventListener('error', broke);
       v.removeEventListener('playing', ok);

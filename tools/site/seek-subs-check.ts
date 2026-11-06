@@ -57,10 +57,11 @@ async function show() {
         wantEarly: window.__expected(v.currentTime + 0.3),
         clock: document.querySelector('.sc-time')?.textContent || '',
         fill: new DOMMatrix(getComputedStyle(document.querySelector('.sc-scrub .fill')).transform).a,
+        idle: document.body.classList.contains('show-idle'),
       };
     };
   })()`);
-  type S = { t: number; paused: boolean; seeking: boolean; rs: number; d: number; sub: string; want: string; wantLate: string; wantEarly: string; clock: string; fill: number };
+  type S = { t: number; paused: boolean; seeking: boolean; rs: number; d: number; sub: string; want: string; wantLate: string; wantEarly: string; clock: string; fill: number; idle: boolean };
   const sample = () => page.evaluate(`window.__sample()`) as Promise<S>;
   const d = (await sample()).d;
   console.log(`# ${item}: ${d.toFixed(1)} s`);
@@ -82,7 +83,8 @@ async function show() {
         badSub++;
         lastBad = `t ${s.t.toFixed(2)}: shows "${s.sub.slice(0, 40)}", wants "${s.want.slice(0, 40)}"`;
       }
-      if (Math.abs(fmtToSec(s.clock) - s.t) > 1.6) badClock++;
+      // (with the chrome hidden the transport moves only once a second; nobody can see it then)
+      if (Math.abs(fmtToSec(s.clock) - s.t) > (s.idle ? 2.6 : 1.6)) badClock++;
       if (Math.abs(s.fill - s.t / s.d) > 0.02) badBar++;
     }
     check(`${name}: film moves`, moving, `from ${t0.toFixed(1)} to ${(await sample()).t.toFixed(1)}, ${n} samples`);

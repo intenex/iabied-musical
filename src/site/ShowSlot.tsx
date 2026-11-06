@@ -10,6 +10,7 @@ import { Sky } from './kit/parts.tsx';
 import { IntermissionCard, TitleCard, type CardVariant } from './ShowCards.tsx';
 import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, sceneNumber, useSubs, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
 import { RadioView, Subtitles } from './ShowRadio.tsx';
+import { networkDown } from './stream.ts';
 
 /**
  * One item of the show, mounted as a "slot". The player keeps the current
@@ -211,6 +212,9 @@ function useTicker(fn: () => void, deps: unknown[]) {
 }
 
 // ---------------------------------------------------------------- film
+/** how long a film on stage may take to show anything before the Show moves on (a host blocked or down) */
+const FILM_START_LIMIT_MS = 40000;
+
 function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song: string; lang: string; clean: Film | null } }) {
   const film = useRef<PlayerHandle>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -227,7 +231,6 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
   });
   const st = useRef<SlotState>({ t: 0, duration: 0, playing: false, sections: [], ready: false, kind: 'film', blocked: false });
   const kick = useKick(p.active && p.intent, h, st);
-  const [t, setT] = useState(0);
   // the scene's subtitles in the site's language (English reads along from the timing itself)
   const subs = useSubs(p.timing);
   useProxyHandle(p.k, p.setHandle, h);
@@ -237,16 +240,27 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
 
   // never dead-end: a film that can't load (both the stream and its fallback) is skipped, or a scene's hands over to
   // its radio play. A failure is reported while the slot is still preloading too (the Show acts only on the item
-  // that's on, so a song still waits for its turn), so a scene's voice starts loading before its turn; the 25-s
-  // timeout counts only while the item is on
+  // that's on, so a song still waits for its turn), so a scene's voice starts loading before its turn; the time limit
+  // counts only while the item is on, and only while the network is up (with the network out the film just waits)
   useEffect(() => {
-    const t0 = performance.now();
+    let t0 = performance.now();
+    let checking = false;
     const iv = setInterval(() => {
       const failed = !!wrap.current?.querySelector('[data-film-failed]');
-      if (failed) cb.current.onFail(p.k, 'film unavailable', st.current.t);
-      else if (p.active && !st.current.ready && performance.now() - t0 > 25000) cb.current.onFail(p.k, 'film timed out', st.current.t);
-      else return;
-      clearInterval(iv);
+      if (failed) {
+        cb.current.onFail(p.k, 'film unavailable', st.current.t);
+        clearInterval(iv);
+      } else if (p.active && !st.current.ready && performance.now() - t0 > FILM_START_LIMIT_MS && !checking) {
+        checking = true;
+        void networkDown().then((down) => {
+          checking = false;
+          if (down) t0 = performance.now();
+          else if (!st.current.ready) {
+            cb.current.onFail(p.k, 'film timed out', st.current.t);
+            clearInterval(iv);
+          }
+        });
+      }
     }, 1000);
     return () => clearInterval(iv);
   }, [p.active]);
@@ -270,16 +284,30 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
     const primed = v.readyState >= 3 && !v.seeking && now === v.currentTime && duration > 0;
     st.current = { t: now, duration, playing: !v.paused && !v.ended, ready: v.readyState >= 1 && duration > 0, sections: sections.current, kind: 'film', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing), primed, endKnown };
     kick.poll();
-    if (p.timing) setT((x) => (Math.abs(x - now) < 0.008 ? x : now));
     cb.current.onState(p.k, { ...st.current, blocked: kick.blockedRef.current });
   }, []);
 
   return (
     <div ref={wrap} className="slot-film">
       <FilmPlayer ref={film} film={p.film} lyrics={p.lyrics} autoPlay={false} pool={p.pool} onState={(s) => (sections.current = s.sections)} onEnded={() => cb.current.onEnded(p.k)} />
-      {p.timing && p.cc && <Subtitles timing={p.timing} t={t} lift={p.lift} subs={subs} />}
+      {p.timing && p.cc && <FilmSubtitles wrap={wrap} timing={p.timing} lift={p.lift} subs={subs} />}
     </div>
   );
+}
+
+/** the subtitles keep their own clock, so a film's every frame re-renders these words and not the player around them */
+function FilmSubtitles({ wrap, timing, lift, subs }: { wrap: RefObject<HTMLDivElement | null>; timing: SceneTiming; lift: boolean; subs: ReturnType<typeof useSubs> }) {
+  const [t, setT] = useState(() => {
+    const v = wrap.current?.querySelector('video');
+    return v ? filmTime(v) : 0;
+  });
+  useTicker(() => {
+    const v = wrap.current?.querySelector('video');
+    if (!v) return;
+    const now = filmTime(v);
+    setT((x) => (Math.abs(x - now) < 0.008 ? x : now));
+  }, []);
+  return <Subtitles timing={timing} t={t} lift={lift} subs={subs} />;
 }
 
 // ---------------------------------------------------------------- radio play
@@ -384,10 +412,30 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
   useEffect(() => {
     const a = audio.current!;
     const ended = () => cb.current.onEnded(p.k);
-    const fail = () => cb.current.onAudioFail();
+    // a network drop isn't the voice failing: once the network is back, the same file from the same place
+    let wait = 0;
+    const fail = () => {
+      const at = a.currentTime;
+      const playing = st.current.playing;
+      void networkDown().then((down) => {
+        if (!down) return cb.current.onAudioFail();
+        const back = () => {
+          void networkDown().then((d) => {
+            if (d) wait = window.setTimeout(back, 4000);
+            else {
+              a.load();
+              if (at > 0) startAt.current = at;
+              if (playing) void a.play().catch(() => {});
+            }
+          });
+        };
+        wait = window.setTimeout(back, 2000);
+      });
+    };
     a.addEventListener('ended', ended);
     a.addEventListener('error', fail);
     return () => {
+      clearTimeout(wait);
       a.removeEventListener('ended', ended);
       a.removeEventListener('error', fail);
       a.pause();

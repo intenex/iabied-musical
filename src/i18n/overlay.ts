@@ -8,11 +8,18 @@
  *
  * The Cinema's emissive overlay (cin.glow, added to the HDR image before bloom) is emulated by the glow canvas
  * blended additively, plus a blurred copy of it for the bloom (GLOW_* below).
+ *
+ * All of this sits over a playing film, so it must stay cheap on any screen: the canvases stop at MAX_SHORT pixels on
+ * their short side however large the display (a 4K TV would otherwise composite three 4K canvases, one with a large
+ * blur, on every frame), the bloom is drawn small and blurred in its own canvas (BLOOM_SHORT), everything leaves the
+ * page while no line is on screen, and on a device that's dropping frames (stream.ts `playbackLoad`) the bloom goes
+ * first, then the additive blend and the resolution.
  */
 import { drawLyrics, LYRIC_SCRIPT, type LyricLook } from '../cinema/kit/lyrics.ts';
 import type { Cinema } from '../cinema/cinema.ts';
 import type { Clock } from '../motion/video.ts';
 import type { TimedLine } from '../score/timemap.ts';
+import { onPlaybackLoad, playbackLoad } from '../site/stream.ts';
 import { langById, loadLangFonts } from './langs.ts';
 import { timeUnits, type LangFile } from './timing.ts';
 
@@ -23,6 +30,15 @@ const GLOW_BLOOM_R = 0.012;
 const GLOW_BLOOM = 0.9;
 /** the most device pixels per CSS pixel the lyric canvases use */
 const MAX_DPR = 2;
+/** the lyric canvases' short side at most (px): the films are 1080p, so this is already sharper than burned-in lyrics */
+const MAX_SHORT = 1440;
+/** the same, on a device still dropping frames with the bloom off */
+const LEAN_SHORT = 720;
+/** the bloom canvas's short side (px): all blur, so it needs almost no resolution */
+const BLOOM_SHORT = 270;
+/** how long around a line's own times something of it can still be on screen (s; kit/lyrics.ts windowOf), and after the last */
+const LINE_MARGIN_S = 3;
+const LAST_LINE_MARGIN_S = 15;
 
 type Run = [frame: number, value: number];
 interface Track {
@@ -99,6 +115,11 @@ export class LiveLyrics {
   private mods = new Set<string>();
   private aspect = 16 / 9;
   private lastT = 0;
+  /** the canvases are out of the page (no line on screen) */
+  private idle = false;
+  private bloomW = 2;
+  private bloomH = 2;
+  private unload: () => void;
 
   constructor(host: HTMLElement) {
     this.el = document.createElement('div');
@@ -112,6 +133,19 @@ export class LiveLyrics {
       this.el.appendChild(cv);
     }
     host.appendChild(this.el);
+    this.lean();
+    this.unload = onPlaybackLoad(() => {
+      this.lean();
+      const r = this.el.parentElement?.getBoundingClientRect();
+      if (r) this.fit(r.width, r.height);
+    });
+  }
+
+  /** what this device's load allows: the bloom off, then the plain glow */
+  private lean() {
+    const n = playbackLoad();
+    this.bloomCanvas.style.display = n >= 1 ? 'none' : '';
+    this.glowCanvas.style.mixBlendMode = n >= 2 ? 'normal' : 'plus-lighter';
   }
 
   /** load a song's looks (for one aspect) and a language's lines; resolves once its faces are ready */
@@ -143,17 +177,24 @@ export class LiveLyrics {
       w = hostH * this.aspect;
     }
     Object.assign(this.el.style, { left: `${(hostW - w) / 2}px`, top: `${(hostH - h) / 2}px`, width: `${w}px`, height: `${h}px` });
-    const dpr = Math.min(MAX_DPR, devicePixelRatio || 1);
+    const short = Math.max(1, Math.min(w, h));
+    const dpr = Math.min(MAX_DPR, devicePixelRatio || 1, (playbackLoad() >= 2 ? LEAN_SHORT : MAX_SHORT) / short);
     const pxW = Math.max(2, Math.round(w * dpr));
     const pxH = Math.max(2, Math.round(h * dpr));
-    for (const cv of [this.hudCanvas, this.glowCanvas, this.bloomCanvas]) {
+    for (const cv of [this.hudCanvas, this.glowCanvas]) {
       if (cv.width !== pxW) cv.width = pxW;
       if (cv.height !== pxH) cv.height = pxH;
     }
     // the Cinema's design units: the short side is 1080 (kit/lyrics.ts lays out in these)
     const scale = Math.min(pxW, pxH) / 1080;
     Object.assign(this.cin, { pxW, pxH, scale, W: pxW / scale, H: pxH / scale, portrait: pxH > pxW });
-    this.bloomCanvas.style.filter = `blur(${(GLOW_BLOOM_R * Math.min(w, h)).toFixed(1)}px)`;
+    const k = Math.min(1, BLOOM_SHORT / Math.min(pxW, pxH));
+    this.bloomW = Math.max(2, Math.round(pxW * k));
+    this.bloomH = Math.max(2, Math.round(pxH * k));
+    if (this.bloomCanvas.width !== this.bloomW) this.bloomCanvas.width = this.bloomW;
+    if (this.bloomCanvas.height !== this.bloomH) this.bloomCanvas.height = this.bloomH;
+    // the blur goes in the canvas where the browser can (Safari can't): the same radius as a share of the frame
+    this.bloomCanvas.style.filter = 'filter' in this.bloom ? 'none' : `blur(${(GLOW_BLOOM_R * short).toFixed(1)}px)`;
     this.draw(this.lastT);
   }
 
@@ -173,6 +214,20 @@ export class LiveLyrics {
   /** draw the lyrics at film time t */
   draw(t: number) {
     this.lastT = t;
+    // no line anywhere near: nothing to draw, and nothing composited over the film
+    const lines = this.clock?.lines;
+    const near = !lines || lines.some((l, i) => t > l.t0 - LINE_MARGIN_S && t < l.t1 + (i === lines.length - 1 ? LAST_LINE_MARGIN_S : LINE_MARGIN_S));
+    if (!near) {
+      if (!this.idle) {
+        this.idle = true;
+        this.el.style.display = 'none';
+      }
+      return;
+    }
+    if (this.idle) {
+      this.idle = false;
+      this.el.style.display = '';
+    }
     const c = this.cin;
     for (const g of [this.hud, this.glow]) {
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -185,8 +240,8 @@ export class LiveLyrics {
       (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
     }
     const b = this.bloom;
-    b.setTransform(1, 0, 0, 1, 0, 0);
-    b.clearRect(0, 0, c.pxW, c.pxH);
+    const glowing = playbackLoad() < 1;
+    if (glowing) b.clearRect(0, 0, this.bloomW, this.bloomH);
     const looks = this.looks;
     const tr = this.track;
     const clock = this.clock;
@@ -194,10 +249,10 @@ export class LiveLyrics {
     const f = Math.max(0, Math.floor(t * looks.fps + 1e-4));
     const k = runAt(tr.onScreen as unknown as Run[], f);
     const id = k !== undefined ? tr.onScreen[k][1] : (clock.lines[0]?.section ?? '');
-    const near = new Set(clock.lines.filter((l) => t > l.t0 - 1.5 && t < l.t1 + 1.5).map((l) => l.section));
-    near.add(id);
+    const sections = new Set(clock.lines.filter((l) => t > l.t0 - 1.5 && t < l.t1 + 1.5).map((l) => l.section));
+    sections.add(id);
     const cin = { ...c, hud: this.hud, glow: this.glow, hudCanvas: this.hudCanvas, glowCanvas: this.glowCanvas } as unknown as Cinema;
-    for (const sid of near) {
+    for (const sid of sections) {
       const owned = sid === id ? (l: TimedLine) => l.section === id || !this.mods.has(l.section) : (l: TimedLine) => l.section === sid;
       try {
         drawLyrics(cin, clock, t, this.lookAt(sid, f), owned);
@@ -205,7 +260,10 @@ export class LiveLyrics {
         console.warn('lyrics', e);
       }
     }
-    b.drawImage(this.glowCanvas, 0, 0);
+    if (glowing) {
+      if ('filter' in b) b.filter = `blur(${(GLOW_BLOOM_R * Math.min(this.bloomW, this.bloomH)).toFixed(2)}px)`;
+      b.drawImage(this.glowCanvas, 0, 0, this.bloomW, this.bloomH);
+    }
   }
 
   /**
@@ -254,6 +312,7 @@ export class LiveLyrics {
   }
 
   dispose() {
+    this.unload();
     this.el.remove();
     LYRIC_SCRIPT.families = {};
     LYRIC_SCRIPT.upright = false;
