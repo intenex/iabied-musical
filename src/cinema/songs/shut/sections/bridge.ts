@@ -57,14 +57,6 @@ const BICKER_REPLY = 0.42;
  * one slow push over the shot (`push` from, to: framed's widening → the exact fit)
  */
 const ANY_P = { u: 0.256, v: 0.2, lift: 1.4, push: [0.5, 1] as [number, number] };
-/**
- * 9:16's jobs and robot-war shots (sweep 2026-10-30 #10: the whole straight under a 74° lens put the words at a
- * fifth of the frame's height, cut at both edges): the pictures are painted into a portrait slice either side of the
- * seam aisle (d-pics › SPLIT_P) and the camera holds that slice whole under the lyric (a-cams › framed): J from the
- * east stand's camera platform, a slow push over the shot (framed's push: from its widening to the exact fit), R high
- * in the east stand straight across (`v`, `lift`), drifting along it (`u0` → `u1`: the bowl's u of the camera)
- */
-const PORTRAIT_R = { u0: 0.262, u1: 0.238, v: 0.95, lift: 6 };
 /** the robot-war wide drifts round the upper tier of the south-east stand (u from, to) as the split turns */
 const ROBOT_CAM = { u0: 0.372, u1: 0.35 };
 /** the board shot starts this long after "live" (s) */
@@ -95,7 +87,7 @@ const PORT_HIGH = 0.19;
  *  9:16: the seam close only (sweep 7: 'low' laid "But that we'd rather live…" on the marching shot's front people's
  *  shoulders, 139.5, and the line crosses the W → O and O → M cuts, so the three went into the sky together; that
  *  also ends the jump at the A → W cut, "anything", and lands the quarter's first line near its 'high') */
-const LOW_SHOTS = { land: ['S', 'R', 'A', 'W', 'O', 'M'], port: ['S'] } as { land: ShotId[]; port: ShotId[] };
+const LOW_SHOTS = { land: ['S', 'R', 'A', 'W', 'O', 'M'], port: [] } as { land: ShotId[]; port: ShotId[] };
 /** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
 const KEEP = { p: 1, b: 1 };
 /** the other banks die this long after the bridge's downbeat (s) */
@@ -337,8 +329,9 @@ const section: CinemaSection = {
     switch (s.id) {
       case 'J':
       case 'S': {
-        // one camera for "jobs" and the bicker: the push runs to the second "You"
-        const k = smooth(seg(t, T.bridgeOn, T.you2));
+        // one camera for "jobs" and the bicker: the push runs to the second "You" (9:16 on through R: with the seam
+        // close gone, a cut to its near-identical framing read as a jump)
+        const k = smooth(seg(t, T.bridgeOn, portrait ? T.you3 : T.you2));
         if (portrait) {
           // the slice whole, from the platform, easing in to the exact fit
           const f = framed(VIEWS.opposite({ u: 0.75 }).pos, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect, { push: k });
@@ -352,11 +345,9 @@ const section: CinemaSection = {
         break;
       }
       case 'R': {
-        exposure = EXPOSURE.robots;
+        exposure = portrait ? EXPOSURE.wide : EXPOSURE.robots;
         if (portrait) {
-          // high in the east stand straight across, the slice whole, drifting along the stand
-          const at = VIEWS.opposite({ u: 0.75, from: { u: PORTRAIT_R.u0 + (PORTRAIT_R.u1 - PORTRAIT_R.u0) * smooth(u), v: PORTRAIT_R.v, lift: PORTRAIT_R.lift } }).pos;
-          const f = framed(at, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect);
+          const f = framed(VIEWS.opposite({ u: 0.75 }).pos, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect, { push: smooth(seg(t, T.bridgeOn, T.you3)) });
           cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
           break;
         }

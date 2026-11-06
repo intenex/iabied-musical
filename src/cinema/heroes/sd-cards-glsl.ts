@@ -11,6 +11,8 @@ const f4 = (x: number) => x.toFixed(4);
 /** Sweep 8: fans past `from` m fade to `sat` of their colour and `dim` of their light by `to` m (a confetti of bright
  *  jackets at full light fought every picture on the stands) */
 export const FAN_RECEDE = { from: 22, to: 60, sat: 0.55, dim: 0.62 };
+/** Sweep 8: how much of the light a card throws back at the top of its turn (× the light on it; 0 = none) */
+const FLIP_GLINT = 0.12;
 
 /**
  * The card section's shaders (builder B; internal to heroes/sd-cards.ts). Every fan and card is posed in the
@@ -55,6 +57,7 @@ flat varying float vSpec;
 flat varying vec4 vVis;
 varying float vShade;
 flat varying vec3 vFwd;
+flat varying float vGlint;
 
 const float PI = 3.14159265;
 const float DOWN = 254.0;
@@ -163,6 +166,8 @@ void main() {
     angle = (parity - 1.0) * PI + fa;
     fieldInk = fa < PI * 0.5 ? prev : cur;
   }
+  // a card turning catches the lamps for a moment: the flip runs across a picture as a shimmer (FLIP_GLINT)
+  vGlint = (prev != cur && !toDown && !fromDown && age > 0.0 && age < uFlipDur) ? sin(age / uFlipDur * PI) : 0.0;
   bool upside = hs(id, 12.0) < 0.0016;
   vFieldInk = upside ? STOCK : fieldInk;
   vHolderInk = upside ? fieldInk : STOCK;
@@ -351,6 +356,7 @@ flat varying float vSpec;
 flat varying vec4 vVis;
 varying float vShade;
 flat varying vec3 vFwd;
+flat varying float vGlint;
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
@@ -497,6 +503,7 @@ void main() {
     vec3 E = uTorchCol[i] / max(d2, 0.04);
     col += alb * E * max(isCard ? ndl : (ndl + 0.3) / 1.3, 0.0);
   }
+  if (isCard && vGlint > 0.0) col += vec3(1.0, 0.97, 0.9) * vGlint * ${f4(FLIP_GLINT)} * dot(dif, vec3(0.333)) * uLight;
   col = sdlFog(col, vW);
   gl_FragColor = vec4(col, 1.0);
 }

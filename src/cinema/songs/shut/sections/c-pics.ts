@@ -230,8 +230,10 @@ export interface EarthOpts {
   air?: number;
   /** polar ice from this latitude (deg) */
   ice?: number;
-  /** the ground outside the globe */
+  /** the ground outside the globe: the night it hangs in (sweep 8: white stock read as a flat sheet round it) */
   ground?: Ink;
+  /** the share of the night's cards that are stars (white) */
+  stars?: number;
 }
 /** the globe's ink at an apparent point (dx, dy from the centre in units of r, y down) */
 function globeInk(dx: number, dy: number, g: { C: THREE.Vector3; E: THREE.Vector3; N: THREE.Vector3 }, o: Required<EarthOpts>): Ink {
@@ -248,7 +250,7 @@ function globeInk(dx: number, dy: number, g: { C: THREE.Vector3; E: THREE.Vector
   return k === 1 ? INK.land : k === 2 ? INK.white : INK.sea;
 }
 export function earthOpts(o: EarthOpts = {}): Required<EarthOpts> {
-  return { lon0: 25, lat0: 18, cx: 0.5, cy: 0.5, r: 0.47, air: 0.06, ice: 74, ground: INK.white, ...o };
+  return { lon0: 25, lat0: 18, cx: 0.5, cy: 0.5, r: 0.47, air: 0.06, ice: 74, ground: INK.black, stars: 0.035, ...o };
 }
 /** the globe's frame for a centre longitude/latitude */
 function globeFrame(lon0: number, lat0: number) {
@@ -258,7 +260,7 @@ function globeFrame(lon0: number, lat0: number) {
   if (N.y < 0) N.negate();
   return { C, E, N };
 }
-/** THE EARTH on a stand: an orthographic globe in sea and land on white stock, an ice-blue rim of air */
+/** THE EARTH on a stand: an orthographic globe in sea and land in a night of black cards and stars, an ice-blue rim of air */
 export function earthPic(cards: CardSection, R: Region, oo: EarthOpts = {}) {
   const o = earthOpts(oo);
   const g = globeFrame(o.lon0, o.lat0);
@@ -269,7 +271,10 @@ export function earthPic(cards: CardSection, R: Region, oo: EarthOpts = {}) {
     const cx = W * o.cx;
     const cy = H * o.cy;
     for (let y = 0; y < p.h; y++)
-      for (let x = 0; x < p.w; x++) p.set(x, y, globeInk((x + 0.5 - cx) / r, ((y + 0.5) * p.aspect - cy) / r, g, o));
+      for (let x = 0; x < p.w; x++) {
+        const k = globeInk((x + 0.5 - cx) / r, ((y + 0.5) * p.aspect - cy) / r, g, o);
+        p.set(x, y, k === o.ground && (Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) < o.stars ? INK.white : k);
+      }
   });
 }
 
