@@ -444,8 +444,8 @@ function ap(p: Picture, ink: Ink, fn: (c: C2, W: number, H: number) => void, thr
   );
 }
 /** text inside an apparent box (converted to cells for B's text helper) */
-function apText(p: Picture, str: string, x: number, y: number, w: number, h: number, ink: Ink, id: string, o: { maxLines?: number; align?: 'left' | 'center' | 'right' } = {}) {
-  p.text(str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink, { id, maxLines: o.maxLines ?? 1, align: o.align ?? 'center', pad: 0.3, tracking: 0.04 });
+function apText(p: Picture, str: string, x: number, y: number, w: number, h: number, ink: Ink, id: string, o: { maxLines?: number; align?: 'left' | 'center' | 'right'; block?: boolean } = {}) {
+  p.text(str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink, { id, maxLines: o.maxLines ?? 1, align: o.align ?? 'center', pad: 0.3, tracking: 0.04, block: o.block });
 }
 const SEAL_SET = [INK.gold, INK.green, INK.orange, INK.violet];
 
@@ -682,7 +682,7 @@ export function pagePic(cards: CardSection, R: Region, s: PageState, words: { re
       px1 = W * 0.9;
     ap(p, INK.white, (c) => c.fillRect(px0, 0, px1 - px0, H));
     const [tx0, tx1] = spanCells(cards, R, W, [2], 5);
-    if (words) apText(p, words.recipe, tx0, t3 * 0.12, tx1 - tx0, t3 * 0.66, INK.black, `${id}/title`);
+    if (words) apText(p, words.recipe, tx0, t3 * 0.12, tx1 - tx0, t3 * 0.66, INK.black, `${id}/title`, { block: true });
     ap(p, INK.black, (c) => c.fillRect(px0 + 4, t3 * 0.86, px1 - px0 - 8, 1.4));
     // two columns of type, typed in row by row (the middle and bottom thirds); a figure of boxes and arrows
     const rows = 10;

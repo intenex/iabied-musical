@@ -27,6 +27,9 @@ import {
   WARM_BANKS,
   LAMP,
   SDL_U,
+  setPool,
+  poolLens,
+  NIGHT_TINT,
   SDL_GLSL,
   resolveBank,
   type BankState,
@@ -546,6 +549,9 @@ const BEAM_FRAG = /* glsl */ `
     float cth = dot(-rd, uDir);
     float g = 0.55;
     float hg = (1.0 - g*g) / pow(1.0 + g*g - 2.0*g*cth, 1.5) * 0.25;
+    // looking up a beam from inside its cone the shaft has no sides to show: it read as a fog disc beside the lamp with
+    // an edge (sweep 8, the south platform's shots). Head-on it's only the lamp's own glare and a whisper of haze
+    hg *= mix(1.0, 0.14, smoothstep(0.35, 0.8, cth));
     gl_FragColor = vec4(uCol * acc * uDens * hg, 1.0);
   }`;
 
@@ -849,7 +855,10 @@ export class Stadium {
       const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 64, 32), this.skyMat);
       sky.renderOrder = -10;
       sky.frustumCulled = false;
-      sky.onBeforeRender = (_r, _s, cam) => sky.position.copy(cam.position);
+      sky.onBeforeRender = (_r, _s, cam) => {
+        sky.position.copy(cam.position);
+        poolLens(cam as THREE.PerspectiveCamera);
+      };
       this.root.add(sky);
 
       // the city: blocks in a ring beyond the stadium
@@ -985,6 +994,9 @@ export class Stadium {
     this.flood = sum / (PYLON_COUNT * BANKS);
     const f = this.flood;
     SDL_U.sdlTime.value = t;
+    setPool({});
+    cin.grade.gain = NIGHT_TINT.gain;
+    cin.grade.lift = NIGHT_TINT.lift;
     SDL_U.sdlAmb.value.set(0.0035, 0.004, 0.0065).multiplyScalar(o.sky ?? 1).addScalar(0.002 * f);
     const fogC = new THREE.Vector3(0.0012, 0.0014, 0.002).add(new THREE.Vector3(0.018, 0.02, 0.026).multiplyScalar(f * haze));
     SDL_U.sdlFogC.value.copy(fogC);

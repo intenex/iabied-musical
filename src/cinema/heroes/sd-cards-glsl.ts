@@ -8,6 +8,9 @@ import { SDL_GLSL } from './sd-stadium-light.ts';
  */
 export const ROW_DRIFT = { amp: 0.02, perSeat: 0.2, swayStep: 0.45 };
 const f4 = (x: number) => x.toFixed(4);
+/** Sweep 8: fans past `from` m fade to `sat` of their colour and `dim` of their light by `to` m (a confetti of bright
+ *  jackets at full light fought every picture on the stands) */
+export const FAN_RECEDE = { from: 22, to: 60, sat: 0.55, dim: 0.62 };
 
 /**
  * The card section's shaders (builder B; internal to heroes/sd-cards.ts). Every fan and card is posed in the
@@ -309,6 +312,12 @@ void main() {
   mat3 Ry = rotY(aSeat.w);
   vec3 w = seat + Ry * P;
   vW = w;
+  // far fans are a dark, quiet crowd (FAN_RECEDE): the stunt's cards are what reads from across the field; up close they
+  // keep their colours
+  if (part >= 2.5) {
+    float far = smoothstep(${f4(FAN_RECEDE.from)}, ${f4(FAN_RECEDE.to)}, length(cameraPosition - w));
+    vAlb = mix(vAlb, mix(vec3(dot(vAlb, vec3(0.2126, 0.7152, 0.0722))), vAlb, ${f4(FAN_RECEDE.sat)}) * ${f4(FAN_RECEDE.dim)}, far);
+  }
   vN = normalize(Ry * Nn);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }

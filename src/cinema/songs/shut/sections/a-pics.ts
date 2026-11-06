@@ -1,6 +1,7 @@
 import { INK, CLEAR, Picture, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
 import { project, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { blockTextAvoid, lineGlyphs, placeLetters, type GapKind, type Spacing } from './a-font.ts';
+import { BLOCK_GLYPHS, BLOCK_ROWS, BLOCK_W, blockLine, drawBlockGlyph } from '../../../heroes/sd-block-alphabet.ts';
 import { SEATS } from '../../../heroes/sd-stadium.ts';
 
 /**
@@ -209,7 +210,13 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
   // metrics at REF px → rows down / cells across at the size whose caps fill the box's rows (stretch 1)
   const toRows = rows / (cap * REF),
     toCols = toRows * p.aspect;
+  // short letters take the stunt's block capitals (sd-block-alphabet): each pixel on whole cells, the counters open
+  const block = rows <= BLOCK_ROWS && blockLine(text);
   const met = gl.map((g) => {
+    if (block) {
+      const cols = BLOCK_GLYPHS[g.ch].length ? BLOCK_GLYPHS[g.ch][0].length : 5;
+      return { l: 0, w: (cols / 7) * rows * p.aspect * BLOCK_W, r0: y0, r1: y1 };
+    }
     const m = measurer!.measureText(g.ch);
     // the rows the glyph inks (a comma's tail may hang a row under the box; past that it is just cut)
     const r0 = Math.max(y0, Math.floor(y1 - m.actualBoundingBoxAscent * toRows + 0.4));
@@ -287,6 +294,10 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
   const draw = () =>
     p.shape(
       (c, _W, _H, kx, ky) => {
+        if (block) {
+          gl.forEach((g, i) => drawBlockGlyph(c, g.ch, xs[i], y0, best!.w[i], rows, kx, ky));
+          return;
+        }
         c.font = font((rows * ky) / cap);
         c.textBaseline = 'alphabetic';
         gl.forEach((g, i) => {
@@ -341,6 +352,9 @@ export function aisleSafeText(p: Picture, L: Layout, b: number, text: string, bo
 export const narrow = (p: Picture) => p.w < NARROW_W;
 /** pictures narrower than this many cards are drawn for 9:16 */
 const NARROW_W = 110;
+/** the banner's one line (16:9), lettered round the aisles: tight letters, the aisles at the word gaps */
+const BANNER_INSET = 0.1;
+const BANNER_LINE: StuntSpacing = { ...LINE, gap: 2, even: 0, word: 6, wordGaps: 2.5, stretch: [2.0, 0.8, 0.05], size: 2 };
 export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: string, x0: number, x1: number) {
   x0 = Math.max(x0, L.bx[2][0] + 2);
   x1 = Math.min(x1, L.bx[2][1] - 2);
@@ -350,6 +364,17 @@ export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: s
   // one word: the whole band (9:16's short banner)
   if (w.length === 1) {
     aisleSafeText(p, L, 2, text, { x: x0, y: top, w: x1 - x0, h: bot - top }, ink, `${id}-1`);
+    return;
+  }
+  // a wide stand: one line across the band in the block capitals (sweep 8: two thin lines of type read as a blur)
+  if (!narrow(p)) {
+    const box = { x: x0, y: top, w: x1 - x0, h: bot - top };
+    // the first and last sections' outer aisles lean with the stand's curve: keep the line off them
+    const inset = (x1 - x0) * BANNER_INSET;
+    // (at most BLOCK_ROWS rows tall: the block capitals' open counters, centred in the band)
+    const h = Math.min(bot - top, BLOCK_ROWS);
+    if (stuntLine(p, L, text, { x: x0 + inset, y: top + (bot - top - h) / 2, w: x1 - x0 - 2 * inset, h }, ink, BANNER_LINE)) return;
+    aisleSafeText(p, L, 2, text, box, ink, `${id}-1`);
     return;
   }
   const half = Math.ceil(w.length / 2);

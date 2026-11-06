@@ -239,7 +239,7 @@ export interface CardOpts {
  * (a veil of glow over thousands of white cards washes the red to salmon) and a touch more saturation (the filmic
  * curve desaturates the stunt's spot colours). `Object.assign(cin.grade, CARD_GRADE)` then adjust.
  */
-export const CARD_GRADE = { exposure: 0.85, bloom: 0.1, halation: 0.04, saturation: 1.3, contrast: 1.08 };
+export const CARD_GRADE = { exposure: 0.95, bloom: 0.12, halation: 0.05, saturation: 1.3, contrast: 1.12 };
 
 const FLIP_DUR = 0.2;
 /** a `snap` cut's change is dated this far back, so the shader draws it as a flip long done (past FLIP_DUR + 0.6) */

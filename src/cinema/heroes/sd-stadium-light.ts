@@ -156,6 +156,11 @@ export const SDL_U = {
   sdlFogC: { value: new THREE.Vector3(0.01, 0.012, 0.016) },
   sdlFogD: { value: 0.0016 },
   sdlTime: { value: 0 },
+  /** the frame's pool of floodlight (setPool): x, y the pool's centre in the frame (-1..1), z its inner radius, w the
+   *  light left outside it (1 = no pool) */
+  sdlPool: { value: new THREE.Vector4(0, 0, 1, 1) },
+  /** x tan(half vertical fov), y aspect, z the pool's outer radius, w how much wider than tall it is */
+  sdlPoolK: { value: new THREE.Vector4(1, 1.78, 2, 1) },
 };
 
 export const SDL_GLSL = /* glsl */ `
@@ -164,9 +169,22 @@ export const SDL_GLSL = /* glsl */ `
   uniform vec3 sdlP[SDL_N]; uniform vec3 sdlD[SDL_N]; uniform vec3 sdlC[SDL_N]; uniform vec3 sdlK[SDL_N];
   uniform float sdlR[SDL_N];
   uniform vec3 sdlAmb, sdlFogC; uniform float sdlFogD, sdlTime;
+  uniform vec4 sdlPool, sdlPoolK;
+  // the pool of floodlight in this frame (setPool): the banks are trained on what the shot is about, and the light falls
+  // away toward the frame's edges (never below sdlPool.w), so a stunt stands lit in a dark bowl, not on a flat grey one
+  float sdlPoolAt(vec3 p){
+    if (sdlPool.w >= 0.999) return 1.0;
+    vec3 q = (viewMatrix * vec4(p, 1.0)).xyz;
+    vec2 ndc = q.xy / max(-q.z * sdlPoolK.x, 1e-3);
+    // ndc: y -1..1 up the frame, x -aspect..aspect across it (a round pool is round on screen); wide stretches it across
+    vec2 e = ndc - vec2(sdlPool.x * sdlPoolK.y, sdlPool.y);
+    e.x /= sdlPoolK.w * max(1.0, sdlPoolK.y * 0.72);
+    return mix(sdlPool.w, 1.0, 1.0 - smoothstep(sdlPool.z, sdlPoolK.z, length(e)));
+  }
   vec3 sdlE(int i, vec3 p, out vec3 L){
     vec3 d = sdlP[i] - p; float r = length(d); L = d / max(r, 1e-4);
     float cone = sdlK[i].z > 0.5 ? 1.0 : smoothstep(sdlK[i].x, sdlK[i].y, dot(-L, sdlD[i]));
+    if (i < SDL_PYL) cone *= sdlPoolAt(p);
     float fall = sdlR[i] > 0.0 ? 1.0 / (1.0 + r*r / (sdlR[i]*sdlR[i]*0.04)) * (1.0 - smoothstep(sdlR[i]*0.7, sdlR[i], r)) : 1.0;
     return sdlC[i] * cone * fall;
   }
@@ -237,6 +255,48 @@ export function setExtraLights(list: ExtraLight[]) {
     } else U.sdlK.value[i].set(-1, -1, 1);
   }
 }
+
+/**
+ * THE POOL (sweep 8): where the banks are trained in this frame. Every pylon's light on every shader that reads SDL_U
+ * falls from full inside `inner` to `floor` at `outer` (radii in half frame-heights from the pool's centre `x, y`,
+ * -1..1 in the frame; `wide` stretches the ellipse across, on top of the frame's own aspect), so what a shot is about
+ * stands lit in a darker bowl, not on a flat grey one. It is locked to the frame, so a slow push never slides it across
+ * a picture. Stadium.pose() sets POOL_DEFAULT every sub-frame; a shot may call setPool() after pose(), before render
+ * (`null` turns it off: every lamp at full).
+ */
+export interface Pool {
+  x?: number;
+  y?: number;
+  inner?: number;
+  outer?: number;
+  floor?: number;
+  wide?: number;
+}
+export const POOL_DEFAULT = { x: 0, y: -0.06, inner: 0.5, outer: 1.55, floor: 0.26, wide: 1 };
+export function setPool(o: Pool | null) {
+  const U = SDL_U;
+  if (!o) {
+    U.sdlPool.value.set(0, 0, 1, 1);
+    return;
+  }
+  const P = { ...POOL_DEFAULT, ...o };
+  U.sdlPool.value.set(P.x, P.y, P.inner, P.floor);
+  U.sdlPoolK.value.z = P.outer;
+  U.sdlPoolK.value.w = P.wide;
+}
+/** the frame's lens, for the pool: Stadium's sky mesh calls this just before anything is drawn */
+export function poolLens(cam: { fov: number; aspect: number }) {
+  SDL_U.sdlPoolK.value.x = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+  SDL_U.sdlPoolK.value.y = cam.aspect;
+}
+/**
+ * THE NIGHT'S TINT (sweep 8), on every shot's grade: floodlit paper warm against a navy night, shadows lifted toward
+ * blue. It was neutral: whites read lavender-grey, the stands a flat grey sheet.
+ */
+export const NIGHT_TINT = {
+  gain: [1.04, 1.0, 0.93] as [number, number, number],
+  lift: [0.002, 0.003, 0.011] as [number, number, number],
+};
 
 /** linear colours of the lamps */
 export const LAMP = {

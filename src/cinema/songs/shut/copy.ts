@@ -42,7 +42,7 @@ export const SHARED = {
     tonight: 'TONIGHT',
     race: 'THE RACE TO BUILD AN AI SMARTER THAN EVERY HUMAN ALIVE',
     /** the finish banner in the race picture */
-    finish: 'SMARTER THAN EVERY HUMAN',
+    finish: 'SMAR|TER THAN US',
     /** the fixture's other side: the crowd */
     versus: 'VS',
     everyone: 'EVERYONE ALIVE',

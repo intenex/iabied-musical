@@ -20,7 +20,7 @@ export const SD = {
   // the bowl at night
   night: '#060912',
   skyGlow: '#141C2E',
-  concrete: '#8E8A82',
+  concrete: '#615E58',
   concreteDark: '#2A2C30',
   seat: '#3A3F48',
   rail: '#B9BCC2',
