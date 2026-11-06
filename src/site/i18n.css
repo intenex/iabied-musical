@@ -35,6 +35,11 @@
 :root:is(:lang(ja), :lang(zh)) :is(.hm-dawn h2, .ag-end-title) { max-width: 15em; }
 /* a translated lyric is written in phrases with spaces between them: it breaks there, not inside a word (ストレー/トで) */
 :root:is(:lang(ja), :lang(zh)) .lb-tr { word-break: keep-all; overflow-wrap: anywhere; }
+/* so are the titles with a space in them, in the lists (作ったんじゃな/い 育てたんだ) */
+:root:is(:lang(ja), :lang(zh)) :is(.sg-ro-t, .k-tile-title, .sp-nb-title) { word-break: keep-all; overflow-wrap: anywhere; }
+@supports (word-break: auto-phrase) {
+  :root:lang(ja) :is(.sg-ro-t, .k-tile-title, .sp-nb-title) { word-break: auto-phrase; }
+}
 /* a song's title: these scripts set a title as one solid word, which must still be free to wrap; and on a phone, at the
    Latin size, アイスクリーム ran off the screen's edge */
 :root:is(:lang(ja), :lang(zh)) .sp-w { white-space: normal; }

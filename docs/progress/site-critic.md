@@ -1,5 +1,9 @@
 # site-critic: the whole live site, walked as a first-time visitor (sweep 8)
 
+## RESUME HERE
+
+Done. Batches 1 and 2 went to the director for merging. Next command, to walk it again: `npx tsx tools/site/site-walk.mts --base <a build> --out out/site-critic/walk`, then the other checks below.
+
 Branch `site-critic`; nothing deployed by this builder (the director merges and deploys).
 
 ## How it was walked
@@ -35,6 +39,7 @@ Every row was reproduced on the live site or its code, fixed, and checked on a l
 | 15 | the Show | The scrubber had no name for a screen reader | a plain div | `role="slider"`, its time, in three languages | by code |
 | 16 | song page, ja and zh on a phone | アイスクリーム ran off the screen's right edge (18..405 on 390), and a long Chinese title as one word could too | `.sp-w { white-space: pre }` at the Latin title's size | the word may wrap in these scripts; a size that fits a seven-character word on a phone | `site-walk` |
 | 17 | libretto, ja and zh | A translated lyric broke inside a word (ストレー/トで) | normal CJK breaking, though the lines are written in spaced phrases | `.lb-tr` breaks at its spaces | by eye |
+| 17b | lists, ja and zh | A title with a space broke inside a word in the songs' running order (作ったんじゃな/い 育てたんだ) | normal CJK breaking | the running order, tiles and neighbours break at the space, by phrase in Japanese where the browser can | `site-walk`, by eye |
 | 18 | libretto on a phone | The amber numbers (14x15 px) and the times (32x11 px) were hard to hit | small type, no hit area | a larger hit area without moving the words | by code |
 
 ## Walked and found fine
@@ -52,3 +57,4 @@ Every row was reproduced on the live site or its code, fixed, and checked on a l
 - Headless Chrome ignores the autoplay policy, so `autoplay-check` enforces the rule itself. It tests the site's response, not the browser's.
 - A film starts at 480p on a fast link and steps up after some seconds: that's `site-player`'s ABR work, not changed here.
 - Backstage (`/explore/`) stays English and isn't under `big-screen.css`.
+- With the chrome up on a phone on its side, the transport covers the film's lyrics. It fades after 2.8 s, and the lyrics are part of the picture, so this was left.

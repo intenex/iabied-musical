@@ -146,6 +146,7 @@ const PROBE = `(() => {
   const latin = [];
   if (lang && !lang.startsWith('en')) {
     for (const el of textEls) {
+      if (el.closest('.lb')) continue; // (the libretto keeps the English under each translated line)
       for (const n of el.childNodes) {
         if (n.nodeType !== 3) continue;
         const t = n.textContent.trim().replace(/\\s+/g, ' ');
