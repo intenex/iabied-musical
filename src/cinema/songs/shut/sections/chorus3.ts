@@ -76,8 +76,9 @@ export const BREATH = { lapsPerS: 0.24, laps: 3, width: 0.5, band: 0.085 };
 export const FIELD_SKY = { dur: 0.7, perM: 0.008, lead: 0.15 };
 /** the air round the globe on the field: its width breathes from min to max (m) and back over `beats` beats */
 export const AIR = { min: 1.2, max: 7.5, beats: 8 };
-/** E8 + E9, straight down through the haze: the beams' cones read as cloud patches on the stands, so a whisper of them */
-const AERIAL_AIR = { beams: 0.2 };
+/** E8 + E9, straight down through the haze: the beams' cones and the wet treads' reflections of the lamps read as cloud
+ *  patches on the stands, so a whisper of beams and dry concrete */
+const AERIAL_AIR = { beams: 0.2, wet: 0.08 };
 /** E9: the banks trained on the Earth, the white stands falling off round it */
 const BREATHE_POOL = { y: 0, inner: 0.55, outer: 1.7, floor: 0.3 };
 /** the night round the globe on the field: the share of marchers who are stars, the share of those who change, and how often (s) */
