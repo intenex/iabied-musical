@@ -450,7 +450,7 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
     linear-gradient(0deg, rgba(5, 7, 12, 0.97) 0%, rgba(5, 7, 12, 0.82) 30%, rgba(5, 7, 12, 0.2) 58%, rgba(5, 7, 12, 0.45) 100%); }
   .sp-bar, .sp-near { padding: 0 var(--k-gutter); }
   .lb { padding-left: 0; }
-  .lb-time { position: static; display: block; width: auto; margin: 0 0 6px; text-align: left; }
+  .lb-time { position: relative; left: 0; top: 0; display: block; width: fit-content; margin: 0 0 6px; text-align: left; }
   .lb.is-live .lb-row.is-now::before { left: -11px; }
   .lb { font-size: 19px; }
 }
@@ -461,4 +461,10 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
   .sp-slot, .sp-bar, .sp-near, .sp.k-page > .sp-stage, .sp.k-page > .sp-house, .sp-card, .sp-poster, .lb-row, .lb .w { transition: none; }
   .sp-screen.is-docked, .sp-playbar, .sp-sheet, .lb-card, .sp-end, .sp-paused { animation: none; opacity: 1; }
   .sp-wait { animation-duration: 2.4s; }
+}
+
+/* a finger's room on the libretto's small marks (the numbers and the times), without moving the words */
+@media (pointer: coarse) {
+  .lb-fn { position: relative; }
+  .lb-fn::after, .lb-time::after { content: ''; position: absolute; inset: -14px -12px; }
 }

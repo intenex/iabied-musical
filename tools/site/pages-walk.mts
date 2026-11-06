@@ -54,7 +54,7 @@ for (const v of views) for (const lang of langs) {
   }
 
   // ---- the songs' filter
-  const chips = page.locator('.sg-chips button');
+  const chips = page.locator('.sg-chip');
   if (await chips.count() > 2) {
     await chips.nth(3).click();
     await page.waitForTimeout(700);
