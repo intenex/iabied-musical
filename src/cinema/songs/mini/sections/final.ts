@@ -169,10 +169,10 @@ const section: CinemaSection = {
       else cityShotF5(cin, crowd, t, ...f5Span(T));
       cityUpdate(cin, crowd, ctx.clock, T, t);
       cin.scene.background = new THREE.Color(0, 0, 0);
-      g.bloom = 0.6;
-      g.halation = 0.3;
-      g.grain = 0.09;
-      g.vignette = 0.5;
+      g.bloom = 0.42;
+      g.halation = 0.26;
+      g.grain = 0.055;
+      g.vignette = 0.45;
       g.contrast = 1.08;
       // the tap: a soft green lift as every window flashes
       const flash = shot === 'F5' ? Math.exp(-Math.max(0, t - T.tools) / 0.35) * (t >= T.tools ? 1 : 0) : 0;
@@ -238,7 +238,7 @@ const section: CinemaSection = {
     if (!st) return { ...CHORUS };
     // the spot of the shot the newest line is sung in, once nothing else is on screen (lyric-spot.ts)
     const lp = LYRIC_PLACE[shotAt(st.T, spotTime(ctx.clock.lines, t, Object.values(bounds(st.T))))];
-    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.3 };
+    return { ...CHORUS, clearFirst: true, place: P ? lp.p : lp.l, pulse: 0.3 };
   },
 };
 export default section;

@@ -258,7 +258,8 @@ function keysFor(id: ShotId, P: boolean): Key[] {
     // the loss curve: a slow push to where it goes flat ("bugs"); a cut to the field for the chip on "trace"
     rival: [
       { t: t.every - 0.1, v: 0.3, s: 380, yaw: -6, pitch: 3 },
-      { t: t.rivals - 0.1, v: 0.35, s: 280, cx: 240, yaw: -3, d: 1.3 },
+      // (the whole width stays in: at s 280, cx 240 the frame cut the chart's left, "trace" read "race")
+      { t: t.rivals - 0.1, v: 0.34, s: 372, yaw: -3, d: 1.3 },
       { t: t.never2 - 0.3, v: 0.62, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, cut: true },
     ],
     // the tagged press photos, held; one slow move down to the chip for the tap on "place" (1.6 s from "minds", arriving

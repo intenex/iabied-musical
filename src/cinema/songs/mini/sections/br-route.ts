@@ -37,7 +37,8 @@ const MAP = { x0: 0, x1: PX_W, y0: PX_H * 0.27, y1: PX_H * 0.85, lonC: -110, lat
 
 /** the airline's network: the hub, its direct destinations, and the connections (lon, lat, label or '') */
 const HUB = { lon: -122.4, lat: 37.6 };
-type Ap = { lon: number; lat: number; name: string };
+/** `dy`: its label's nudge down from the usual spot above its dot (px; to clear a neighbour) */
+type Ap = { lon: number; lat: number; name: string; dy?: number };
 const DIRECT: Ap[] = [
   { lon: 139.8, lat: 35.6, name: 'TOKYO' },
   { lon: 126.4, lat: 37.5, name: 'SEOUL' },
@@ -45,7 +46,7 @@ const DIRECT: Ap[] = [
   { lon: 104.0, lat: 1.4, name: 'SINGAPORE' },
   { lon: 151.2, lat: -33.9, name: 'SYDNEY' },
   { lon: 174.8, lat: -37.0, name: 'AUCKLAND' },
-  { lon: -157.9, lat: 21.3, name: 'HONOLULU' },
+  { lon: -157.9, lat: 21.3, name: 'HONOLULU', dy: 46 },
   { lon: -123.2, lat: 49.2, name: '' },
   { lon: -99.1, lat: 19.4, name: 'MEXICO CITY' },
   { lon: -73.8, lat: 40.6, name: 'NEW YORK' },
@@ -182,11 +183,16 @@ function halftone(g: CanvasRenderingContext2D, mask: HTMLCanvasElement, ink: str
   g.restore();
 }
 
+/** the halo round the airports' names: the paper's colour */
+const LABEL_HALO = 'rgba(232,226,208,0.92)';
+
 export class RouteMap {
   readonly group = new THREE.Group();
   readonly page: THREE.Mesh;
   private base: HTMLCanvasElement;
   private out: HTMLCanvasElement;
+  /** the airports' names, printed over the routes with a halo of the paper, as a map prints them (the red overprint ran through them) */
+  private labels: HTMLCanvasElement;
   private tex: THREE.CanvasTexture;
   private routes: Route[] = [];
   private hubPx: { x: number; y: number };
@@ -195,6 +201,9 @@ export class RouteMap {
   private fill: THREE.PointLight;
 
   constructor(readonly cin: Cinema) {
+    this.labels = document.createElement('canvas');
+    this.labels.width = PX_W;
+    this.labels.height = PX_H;
     this.base = document.createElement('canvas');
     this.base.width = PX_W;
     this.base.height = PX_H;
@@ -408,22 +417,31 @@ export class RouteMap {
     g.beginPath();
     g.arc(this.hubPx.x, this.hubPx.y, 6, 0, Math.PI * 2);
     g.fill();
-    // labels: the magazine's small caps
-    g.fillStyle = 'rgb(28,46,98)';
+    // labels: the magazine's small caps, on their own layer (prepare() draws it over the routes)
+    const lab = this.labels.getContext('2d')!;
+    lab.lineJoin = 'round';
+    const ink2 = 'rgb(20,34,78)';
+    const halo = (text: string, x: number, y: number, w: number) => {
+      lab.strokeStyle = LABEL_HALO;
+      lab.lineWidth = w;
+      lab.strokeText(text, x, y);
+      lab.fillStyle = ink2;
+      lab.fillText(text, x, y);
+    };
     const label = (ap: Ap, i: number) => {
       if (!ap.name) return;
       const p = toPx(ap.lon, ap.lat);
-      fitWidth(g, ap.name, 300, { id: `mini/br/route-label-${i}`, family: 'Inter Tight', weight: 700, maxSize: 23, tracking: 0.08 });
-      g.textAlign = p.x > PX_W - 260 ? 'right' : 'left';
-      g.fillText(ap.name, p.x + (p.x > PX_W - 260 ? -14 : 14), p.y - 10);
-      g.textAlign = 'left';
+      fitWidth(lab, ap.name, 300, { id: `mini/br/route-label-${i}`, family: 'Inter Tight', weight: 700, maxSize: 23, tracking: 0.08 });
+      lab.textAlign = p.x > PX_W - 260 ? 'right' : 'left';
+      halo(ap.name, p.x + (p.x > PX_W - 260 ? -22 : 22), p.y - 12 + (ap.dy ?? 0), 7);
+      lab.textAlign = 'left';
     };
     DIRECT.forEach(label);
     CONNECT.forEach((a, i) => label(a, i + 100));
-    fitWidth(g, BR_ROUTES.hub, 420, { id: 'mini/br/route-hub', family: 'Inter Tight', weight: 800, maxSize: 34, tracking: 0.08 });
-    g.fillText(BR_ROUTES.hub, this.hubPx.x - 300, this.hubPx.y + 52);
-    fitWidth(g, BR_ROUTES.hubCode, 200, { id: 'mini/br/route-hubcode', family: 'Martian Mono', weight: 600, maxSize: 26 });
-    g.fillText(BR_ROUTES.hubCode, this.hubPx.x - 300, this.hubPx.y + 86);
+    fitWidth(lab, BR_ROUTES.hub, 420, { id: 'mini/br/route-hub', family: 'Inter Tight', weight: 800, maxSize: 34, tracking: 0.08 });
+    halo(BR_ROUTES.hub, this.hubPx.x - 318, this.hubPx.y + 52, 9);
+    fitWidth(lab, BR_ROUTES.hubCode, 200, { id: 'mini/br/route-hubcode', family: 'Martian Mono', weight: 600, maxSize: 26 });
+    halo(BR_ROUTES.hubCode, this.hubPx.x - 318, this.hubPx.y + 86, 8);
     // ---- the furniture
     const ink = 'rgb(24,22,30)';
     // left page: masthead rule, the headline, the standfirst
@@ -438,7 +456,7 @@ export class RouteMap {
     g.fillStyle = ink;
     const ht = fitText(g, BR_ROUTES.title, { x: PX_W * 0.04, y: PX_H * 0.12, w: PX_W * 0.4, h: PX_H * 0.11 }, { id: 'mini/br/route-title', family: 'Fraunces', weight: 800, italic: true, maxSize: 190, minSize: 60, align: 'left', maxLines: 1, padding: 0 });
     drawFitted(g, ht);
-    g.fillStyle = 'rgba(24,22,30,0.82)';
+    g.fillStyle = 'rgb(24,22,30)';
     const st = fitText(g, BR_ROUTES.standfirst, { x: PX_W * 0.53, y: PX_H * 0.12, w: PX_W * 0.42, h: PX_H * 0.1 }, { id: 'mini/br/route-stand', family: 'Fraunces', weight: 420, italic: true, maxSize: 56, minSize: 24, align: 'left', maxLines: 2, padding: 0, lineHeight: 1.15 });
     drawFitted(g, st);
     // the legend, bottom left
@@ -529,6 +547,7 @@ export class RouteMap {
       }
     }
     g.restore();
+    g.drawImage(this.labels, 0, 0);
     this.tex.needsUpdate = true;
   }
 

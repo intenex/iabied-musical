@@ -490,7 +490,7 @@ export function banner(c: CanvasRenderingContext2D, r: Rect, b: Banner, t: numbe
  * ones are pushed down; a banner leaves (slides up, fades) on its t1. Returns
  * the stack's current height. Draw it after the wallpaper.
  */
-export function bannerStack(c: CanvasRenderingContext2D, x: number, y: number, w: number, list: Banner[], t: number, o: { gap?: number; id?: string } = {}) {
+export function bannerStack(c: CanvasRenderingContext2D, x: number, y: number, w: number, list: Banner[], t: number, o: { gap?: number; id?: string; drop?: number } = {}) {
   const gap = o.gap ?? 8;
   const live = list.filter((b) => t >= b.t0 - 0.01 && (b.t1 === undefined || t < b.t1 + 0.5)).sort((a, b) => b.t0 - a.t0);
   let cy = y;
@@ -501,8 +501,10 @@ export function bannerStack(c: CanvasRenderingContext2D, x: number, y: number, w
       const kIn = easeOutBack(seg(t, b.t0, b.t0 + 0.55), 1.1);
       const kOut = b.t1 === undefined ? 0 : easeOut(seg(t, b.t1, b.t1 + 0.45));
       const k = kIn * (1 - kOut);
-      const slide = (1 - kIn) * -(h + y + 20) - kOut * 40;
-      const alpha = clamp01(seg(t, b.t0, b.t0 + 0.25)) * (1 - kOut);
+      // `drop`: how far it falls into place (a lock screen's banner mustn't slide down through the big clock); default: from above the screen
+      const slide = (1 - kIn) * -(o.drop ?? h + y + 20) - kOut * 40;
+      // (dropping into a stack: the older banners make room first, then it comes up)
+      const alpha = clamp01(o.drop === undefined ? seg(t, b.t0, b.t0 + 0.25) : seg(t, b.t0 + 0.08, b.t0 + 0.3)) * (1 - kOut);
       c.save();
       const s = 0.94 + 0.06 * k;
       c.translate(x + w / 2, cy + slide + h / 2);
@@ -611,7 +613,7 @@ export function bubble(c: CanvasRenderingContext2D, x: number, y: number, maxW: 
     c.fill();
   }
   // text: the full text's layout, so typing out never re-wraps
-  const full = fitText(c, m.text, { x: bx + L.padX, y: y + L.padY, w: L.w - L.padX * 2 + 2, h: L.h - L.padY * 2 }, { id, family: UI.font, weight: 470, maxSize: BUBBLE_FONT, minSize: 11, align: 'left', valign: 'middle', lineHeight: L.lh, padding: 0 });
+  const full = fitText(c, m.text, { x: bx + L.padX, y: y + L.padY, w: L.w - L.padX * 2 + 2, h: L.h - L.padY * 2 }, { id, family: UI.font, weight: 540, maxSize: BUBBLE_FONT, minSize: 11, align: 'left', valign: 'middle', lineHeight: L.lh, padding: 0 });
   c.fillStyle = m.from === 'sable' ? UI.sableInk : UI.youInk;
   c.font = full.font;
   let left = shown.length;
@@ -689,7 +691,7 @@ export function chatThread(c: CanvasRenderingContext2D, r: Rect, msgs: Msg[], t:
       else bubble(c, ax + 30, top, maxW - 34, it.m, t, { id: `${id}/bubble` });
     } else {
       bubble(c, r.x + r.w - 12, top, maxW - 34, it.m, t, { id: `${id}/bubble`, rightEdge: true });
-      if (it.receipt) uiText(c, `Read ${SHARED.status.night}`, { x: r.x + r.w - 160, y: top + it.h - 14, w: 148, h: 13 }, UI.inkFaint, { id: `${id}/read`, maxSize: 11, align: 'right', weight: 500 });
+      if (it.receipt) uiText(c, `${SHARED.status.read} ${SHARED.status.night}`, { x: r.x + r.w - 160, y: top + it.h - 14, w: 148, h: 13 }, UI.inkFaint, { id: `${id}/read`, maxSize: 11, align: 'right', weight: 500 });
     }
     y -= gap;
   }

@@ -228,7 +228,7 @@ const section: CinemaSection = {
       cityShotF5(cin, crowd, t, ...f5Span(FT));
       cityUpdate(cin, crowd, ctx.clock, FT, t);
       cin.scene.background = new THREE.Color(0, 0, 0);
-      Object.assign(g, { bloom: 0.6, halation: 0.3, grain: 0.09, vignette: 0.5, contrast: 1.08, saturation: 0.7 });
+      Object.assign(g, { bloom: 0.42, halation: 0.26, grain: 0.055, vignette: 0.45, contrast: 1.08, saturation: 0.7 });
       return;
     }
     if (shot === 'O6') {

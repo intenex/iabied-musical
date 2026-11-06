@@ -33,7 +33,7 @@ export function drawLock(c: CanvasRenderingContext2D, t: number, T: IntroTimes, 
   wallpaper(c, R, t, { glow: 0.9 + 0.1 * Math.sin(t * 0.8) });
   statusBar(c, UI.w);
   lockClock(c, { x: 0, y: 92, w: UI.w, h: 150 }, { date: INTRO.lockDate });
-  bannerStack(c, 12, 268, UI.w - 24, logBanners(T), t, { id: 'mini/intro/log-banner' });
+  bannerStack(c, 12, 268, UI.w - 24, logBanners(T), t, { id: 'mini/intro/log-banner', drop: 26 });
   // the home indicator
   c.fillStyle = 'rgba(245,245,247,0.55)';
   rrect(c, UI.w / 2 - 60, UI.h - 14, 120, 4.5, 2.25);
@@ -135,7 +135,7 @@ export function drawMontage(c: CanvasRenderingContext2D, t: number, T: IntroTime
   // the news banner: Galvanic's announcement
   const b: Banner = { app: INTRO.newsApp, title: INTRO.newsTitle, body: INTRO.newsBody, t0: T.galvanic - 0.12, icon: 'news' };
   const bh = bannerHeight(b, UI.w - 24);
-  bannerStack(c, 12, 56, UI.w - 24, [b], t, { id: 'mini/intro/news' });
+  bannerStack(c, 12, 56, UI.w - 24, [b], t, { id: 'mini/intro/news', drop: 22 });
   void banner;
   const wakes = wakeTimes(T);
   const appearT = T.galvanic + TILES_AFTER;

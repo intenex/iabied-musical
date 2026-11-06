@@ -481,7 +481,7 @@ export function drawLate(c: CanvasRenderingContext2D, t: number, T: V1Times, loo
   c.translate(UI.w / 2, LATE_BANNER.y + 50);
   c.scale(1 - 0.03 * press, 1 - 0.03 * press);
   c.translate(-UI.w / 2, -(LATE_BANNER.y + 50));
-  bannerStack(c, LATE_BANNER.x, LATE_BANNER.y, LATE_BANNER.w, [b], t, { id: 'mini/v1/late' });
+  bannerStack(c, LATE_BANNER.x, LATE_BANNER.y, LATE_BANNER.w, [b], t, { id: 'mini/v1/late', drop: 26 });
   c.restore();
   void withoutTextAudit;
 }

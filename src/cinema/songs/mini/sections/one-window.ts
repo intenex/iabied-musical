@@ -53,12 +53,29 @@ export const WINDOW = {
   /** the sheer on the left: how far it reaches across the opening (share of the width), its fold count per unit and
    *  how much light it lets through (between folds, in a fold) */
   sheer: { reach: 0.34, folds: 3.2, through: [0.42, 0.22] as [number, number] },
-  /** the heavy drape at the far left (its edge is this far inside the opening's left edge) */
-  drape: { inside: 0.5 },
+  /** the heavy drape at the far left (its edge is this far inside the opening's left edge; it hangs this far past the frame) */
+  drape: { inside: 0.5, outside: 3.2 },
   /** the wall: base colour (linear), the city's spill on it and how fast it falls off (units) */
-  wall: [0.006, 0.0055, 0.009] as [number, number, number],
-  spill: 0.035,
-  spillFall: 4.5,
+  wall: [0.0105, 0.0095, 0.016] as [number, number, number],
+  spill: 0.2,
+  spillFall: 8,
+};
+
+/** THE ROOM UNDER THE WINDOW (sweep 8: the window hung on black and read as a block of bokeh pasted on the frame). The
+ *  low chest against the wall, all in the plate's own blur (it is 1.5-2 units here, so only big shapes survive).
+ *  `chest`: half width, x offset, top (units from the opening's centre); `top`: how brightly its top catches the
+ *  window; `floor`: the floor's y, its pool of window light; `things`: what stands on the chest: the plant
+ *  (x, height), the books (x, width, height), the framed photo (x, width, height). */
+export const ROOM = {
+  chest: { half: 9.5, x: 0.6, top: -10.4 },
+  top: 1.25,
+  floor: { y: -16.5, pool: 0.5 },
+  plant: { x: -6.6, h: 5.2 },
+  books: { x: 1.2, w: 3.4, h: 1.5 },
+  photo: { x: 6.2, w: 2.8, h: 3.6 },
+  /** now and then a car's headlights cross the far wall, as they do in a dark bedroom on a city street (a calm, dim
+   *  band, night only): one every `period` s, taking `dur` s to cross `span` units, its half width and brightness */
+  sweep: { period: 19, dur: 4.5, span: 46, w: 5.5, gain: 0.03 },
 };
 
 /** where the wall stands and how the window sits in the END frame of the shot (per aspect): `behind` = units behind
@@ -70,7 +87,7 @@ export const WINDOW_LENS = { aperture: 0.06, maxDisc: 90 };
 
 /** the city's lights beyond the glass: how many, the share in each colour (warm, white, teal, lilac) and their
  *  brightness; the lilac ones breathe with the orb (how much) */
-export const CITY_LIGHTS = { n: 300, share: [0.52, 0.22, 0.12, 0.14], gain: 0.75, breathe: 0.45 };
+export const CITY_LIGHTS = { n: 190, share: [0.58, 0.2, 0.08, 0.14], gain: 0.62, breathe: 0.45 };
 
 /** the cloud deck and the towers seen through the glass (linear RGB) */
 const SKY = { low: [0.085, 0.045, 0.032], mid: [0.032, 0.022, 0.05], high: [0.008, 0.008, 0.02] };
@@ -85,7 +102,9 @@ export const DAY = {
   fold: 0.5,
   diffuse: 0.9,
   gap: { at: 0.14, w: 0.28, gain: 0.85 },
-  spill: 0.05,
+  spill: 0.16,
+  /** the room's general daylight on the wall, wherever it is (2:14 PM must not read as night with a white rectangle in it) */
+  ambient: 0.035,
   reach: { side: 0.8, top: 1.6, bottom: 0.9 },
 };
 
@@ -161,14 +180,25 @@ export class NightWindow {
         uDayDiffuse: { value: DAY.diffuse },
         uDayGap: { value: new THREE.Vector3(DAY.gap.at, DAY.gap.w, DAY.gap.gain) },
         uDaySpill: { value: DAY.spill },
+        uDayAmb: { value: DAY.ambient },
         uDayReach: { value: new THREE.Vector3(DAY.reach.side, DAY.reach.top, DAY.reach.bottom) },
+        uChest: { value: new THREE.Vector3(ROOM.chest.half, ROOM.chest.x, ROOM.chest.top) },
+        uChestTop: { value: ROOM.top },
+        uDrapeOut: { value: WINDOW.drape.outside },
+        uSweep: { value: new THREE.Vector4(ROOM.sweep.period, ROOM.sweep.dur, ROOM.sweep.span, ROOM.sweep.w) },
+        uSweepGain: { value: ROOM.sweep.gain },
+        uFloor: { value: new THREE.Vector2(ROOM.floor.y, ROOM.floor.pool) },
+        uPlant: { value: new THREE.Vector2(ROOM.plant.x, ROOM.plant.h) },
+        uBooks: { value: new THREE.Vector3(ROOM.books.x, ROOM.books.w, ROOM.books.h) },
+        uPhoto: { value: new THREE.Vector3(ROOM.photo.x, ROOM.photo.w, ROOM.photo.h) },
       },
       vertexShader: /* glsl */ `
         uniform mat4 uBaseView, uBaseProj; varying vec3 vW;
         void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = uBaseProj * uBaseView * w; }`,
       fragmentShader: /* glsl */ `
-        uniform float uFocus, uAp, uAmt, uTime, uSpill, uSpillFall, uDay, uDayThrough, uDayFold, uDayDiffuse, uDaySpill;
-        uniform vec3 uWc, uWX, uWY, uCam, uWall, uSkyLow, uSkyMid, uSkyHigh, uAmber, uDayLight, uDayGap, uDayReach;
+        uniform float uFocus, uAp, uAmt, uTime, uSpill, uSpillFall, uDay, uDayThrough, uDayFold, uDayDiffuse, uDaySpill, uDayAmb;
+        uniform vec3 uWc, uWX, uWY, uCam, uWall, uSkyLow, uSkyMid, uSkyHigh, uAmber, uDayLight, uDayGap, uDayReach, uChest, uBooks, uPhoto;
+        uniform float uChestTop, uDrapeOut, uSweepGain; uniform vec2 uFloor, uPlant; uniform vec4 uSweep;
         varying vec3 vW;
         ${MASK_GLSL}
         // the towers beyond: soft bodies (a dim wash of countless windows), tops at these heights (share of the opening)
@@ -227,7 +257,8 @@ export class NightWindow {
           col += (uSkyLow*0.45 + uSkyMid*0.4) * sillTop;
           col = mix(col, glass, g);
           // ---- the heavy drape beyond the sheer: dark folds, a rim where the window light grazes them
-          float dc = drapeC(p, b);
+          // (it hangs from the rod a hand's width past the frame: past that the bare wall)
+          float dc = drapeC(p, b) * smoothstep(-uHalf.x - uFrame - uDrapeOut - b*0.5 - 0.3, -uHalf.x - uFrame - uDrapeOut + b*0.5 + 0.3, p.x);
           float dfo = 0.5 + 0.5*cos(p.x*2.4 + 0.7*sin(p.y*0.25));
           float rim = exp(-max(0.0, drapeEdge(p.y) - p.x)/0.6) * smoothstep(-uHalf.y - uFrame, uHalf.y*0.5, p.y);
           vec3 drape = uWall*(0.5 + 0.5*dfo) + (uSkyLow*0.45 + uAmber*0.004) * rim * (0.5 + 0.5*dfo);
@@ -250,11 +281,58 @@ export class NightWindow {
             float cov = box2(p, vec2(-cx, cy0), vec2(cx, cy1), b);
             // the wall round it: the daylight's cool spill, falling off from the curtains
             vec2 qd = max(abs(p - vec2(0.0, 0.5*(cy0 + cy1))) - vec2(cx, 0.5*(cy1 - cy0)), 0.0);
-            vec3 wallD = uWall + uDayLight * uDaySpill * exp(-length(qd)/uSpillFall);
+            vec3 wallD = uWall + uDayLight * (uDayAmb + uDaySpill * exp(-length(qd)/uSpillFall));
             // the fabric: the room's dim light on its folds, and the sky through it
             vec3 cloth = uWall*(0.8 + 0.5*fd) + uDayLight*uDaySpill*0.6*fabric + uDayLight*(uDayThrough*fabric*lit + gap*uDayGap.z);
             vec3 dayCol = mix(wallD, cloth, cov);
             col = mix(col, dayCol, uDay);
+          }
+          // ---- THE ROOM UNDER THE WINDOW: lit only by what comes through the glass (night: the city's glow; day: the
+          // overcast), everything in the plate's own blur
+          vec3 L = mix(uSkyLow*1.0 + uAmber*0.008 + uSkyMid*0.4, uDayLight*0.16, clamp(uDay, 0.0, 1.0));
+          // the floor: its pool of the window's light, falling off along the wall
+          float fl = 1.0 - smoothstep(uFloor.x - b*0.5, uFloor.x + b*0.5, p.y);
+          vec3 floorC = uWall*0.7 + L*uFloor.y*(exp(-abs(p.x)/9.0)) * (0.35 + 0.65*smoothstep(uFloor.x - 9.0, uFloor.x, p.y));
+          col = mix(col, floorC, fl);
+          // the chest: a soft dark mass; its top catches the window; the front falls off downward
+          float cxx = p.x - uChest.y;
+          float ch = sb(cxx, -uChest.x, uChest.x, b) * (1.0 - smoothstep(uChest.z - b*0.5, uChest.z + b*0.5, p.y)) * (1.0 - fl);
+          float cTopB = sb(p.y, uChest.z - 0.55, uChest.z + 0.05, b*0.8) * sb(cxx, -uChest.x, uChest.x, b);
+          vec3 front = uWall*0.55 + L*0.14*smoothstep(uChest.z - 6.0, uChest.z, p.y);
+          col = mix(col, front, ch);
+          col += L*uChestTop*cTopB*0.5;
+          // things on the chest, dark against the lit wall, each with a rim on its window side
+          float top = uChest.z;
+          // the plant: a pot and a loose crown of leaves
+          vec2 pp = vec2(p.x - uPlant.x, p.y - top);
+          float pot = box2(pp, vec2(-1.1, 0.0), vec2(1.1, 1.7), b);
+          float lf = 0.0;
+          for (int i = 0; i < 6; i++) {
+            float a = -1.25 + float(i)*0.5;
+            vec2 c = vec2(sin(a)*(1.1 + 1.5*fract(float(i)*0.37)), 1.9 + cos(a)*uPlant.y*0.5);
+            vec2 d2 = (pp - c) * mat2(cos(a), sin(a), -sin(a), cos(a));
+            float e = length(d2 / vec2(0.62, 1.55));
+            lf = max(lf, 1.0 - smoothstep(1.0 - b*0.55, 1.0 + b*0.55, e));
+          }
+          float plant = max(pot, lf);
+          col = mix(col, uWall*0.5 + L*0.05, plant);
+          // the books, a low stack
+          float bk = box2(vec2(p.x - uBooks.x, p.y - top), vec2(-uBooks.y*0.5, 0.0), vec2(uBooks.y*0.5, uBooks.z), b);
+          col = mix(col, uWall*0.5 + L*0.1, bk);
+          // the framed photo: dark frame, a pale glint of the window on its glass
+          vec2 ph = vec2(p.x - uPhoto.x, p.y - top);
+          float fr = box2(ph, vec2(-uPhoto.y*0.5, 0.0), vec2(uPhoto.y*0.5, uPhoto.z), b);
+          float gl = box2(ph, vec2(-uPhoto.y*0.5 + 0.35, 0.35), vec2(uPhoto.y*0.5 - 0.35, uPhoto.z - 0.35), b);
+          col = mix(col, uWall*0.45 + L*0.05, fr);
+          col += L*0.32*gl*(0.5 + 0.5*smoothstep(0.0, uPhoto.z, ph.y));
+          // a car's headlights crossing the wall: only on the wall and what stands against it, not on the glass; it rises and falls
+          {
+            float ph = mod(uTime + 7.0, uSweep.x) / uSweep.y;
+            float on = smoothstep(0.0, 0.2, ph) * (1.0 - smoothstep(0.8, 1.0, ph));
+            float xs = (ph - 0.5) * uSweep.z;
+            float bu = (p.x - xs - 0.25*(p.y + 3.0)) / max(uSweep.w, 0.1);
+            float band = exp(-bu*bu) * smoothstep(-16.0, -6.0, p.y) * (1.0 - smoothstep(8.0, 20.0, p.y));
+            col += vec3(1.0, 0.86, 0.68) * uSweepGain * band * on * (1.0 - g) * (1.0 - uDay) * (ph < 1.0 ? 1.0 : 0.0);
           }
           gl_FragColor = vec4(col * uAmt, 1.0);
         }`,
@@ -336,7 +414,7 @@ export class NightWindow {
           vK = uAp * (uvd.z / dL);
           float tw = 0.82 + 0.18*sin(uTime*(0.4 + seed*1.3) + seed*31.0);
           // most windows dim, a few bright
-          float a = (0.12 + 0.88*pow(fract(seed*7.31), 2.4)) * tw;
+          float a = (0.1 + 0.9*pow(fract(seed*7.31), 3.0)) * tw;
           if (kind > 1.5) a = 0.75 * uAvi;
           else if (kind > 0.5) a *= 1.0 + uBreathe*(uBreath - 0.5);
           // a defocused light spreads its energy over the disc: bigger discs read dimmer (gently)
@@ -349,7 +427,7 @@ export class NightWindow {
         void main(){
           vec2 q = (gl_PointCoord - 0.5) * vec2(2.0, -2.0);
           float r = length(q);
-          float aa = 2.0 / max(vSize, 2.0);
+          float aa = max(2.0 / max(vSize, 2.0), 0.09);
           float disc = 1.0 - smoothstep(1.0 - aa, 1.0, r);
           // the cat's eye toward the frame's edges (the lens barrel clips the outer side)
           vec2 o = -vec2(vNdc.x * uAspect, vNdc.y) / max(uAspect, 1.0) * 0.42;

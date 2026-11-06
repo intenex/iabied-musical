@@ -66,7 +66,7 @@ const DECK_LEAD = 0.08;
  *  shot" at 47-49 s); 9:16 a narrower, lower fan that stays inside the frame and under the caption (the default
  *  streamed off the left edge and up under the caption, 47.6-48.6); in 9:16 the cards lean less and each later card
  *  flies a little nearer (`lean`, `stagger`): in the narrow fan two cards cut through each other (48.1-48.6) */
-const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.1, grow: 0.45 }, p: { ...DECK_SHAPE, spread: 0.35, rise: 0.5, lean: 0.16, stagger: 0.03 } };
+const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.18, grow: 0.4, lean: 0.16, stagger: 0.03, fan: 1.0, upright: true }, p: { ...DECK_SHAPE, spread: 0.7, rise: 0.7, grow: 0.1, lean: 0.12, stagger: 0.03, fan: 1.5, upright: true } };
 /** P3: the screen framing and the push toward the card's lines */
 const P3_CAM = { l: { fill: 1.0, v: 0.5, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: 0.43, shift: 0, fov: 30 } };
 const P3_PUSH = 0.16;
@@ -97,7 +97,10 @@ const P2_POSE: PoseName = 'held';
 const PRE1_WINDOW = { l: { behind: 38, at: [-0.5, 0.54] as [number, number] }, p: { behind: 38, at: [0.0, 0.42] as [number, number] } };
 const PRE1_WINDOW_LENS = 0.06;
 const PRE1_WINDOW_AMT = 0.8;
-const P2_BACKDROP = 0.4;
+const P2_BACKDROP = 0;
+/** P2's look across the room: the same night outside, a window behind the cards (framed in the shot's end camera) */
+const P2_WINDOW = { l: { behind: 30, at: [-0.28, 0.42] as [number, number] }, p: { behind: 30, at: [-0.05, 0.5] as [number, number] } };
+const P2_WINDOW_LENS = 0.05;
 
 type Shot = 'P1' | 'P2' | 'P3';
 function bounds(T: Pre1Times) {
@@ -152,7 +155,7 @@ const section: CinemaSection = {
     const chip = chipCentre();
     const thumb = shot === 'P1' && t > tTap - 0.7 ? phone.tapAt(t, [{ x: chip.x, y: chip.y, t: tTap }], THUMB_REST) : null;
     // P1/P3: the room's own window and A's bokeh are off (the NightWindow draws the window, defocused); P2 as released
-    phone.update(t, { pose: shot === 'P2' ? P2_POSE : POSE, thumb, taps: [tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? P2_BACKDROP : 0, roomWindow: shot === 'P2' });
+    phone.update(t, { pose: shot === 'P2' ? P2_POSE : POSE, thumb, taps: [tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? P2_BACKDROP : 0, roomWindow: false, room: shot === 'P2' ? 0 : undefined });
 
     let pos: THREE.Vector3;
     let tgt: THREE.Vector3;
@@ -177,7 +180,12 @@ const section: CinemaSection = {
     // the window: one place in the room for all three shots (framed in P1's end camera)
     const ref = p1Cam(1);
     win.place(ref.pos, ref.tgt, ref.fov, cin.W / cin.H, P, PRE1_WINDOW[k]);
-    win.group.visible = shot !== 'P2';
+    if (shot === 'P2') {
+      const C = P2_CAM[k];
+      const S = phone.restPoint(0.5, 0.55);
+      const end = S.clone().addScaledVector(right, C.off.x - 0.2).addScaledVector(up, C.off.y).addScaledVector(n, C.off.z + 0.4);
+      win.place(end, S.clone().addScaledVector(n, C.aim + 0.3).addScaledVector(right, C.side), C.fov, cin.W / cin.H, P, P2_WINDOW[k]);
+    }
     if (shot === 'P1') {
       const c = p1Cam(smooth(seg(t, T.start, b.p2)));
       pos = c.pos;
@@ -213,7 +221,7 @@ const section: CinemaSection = {
     }
     deck.group.visible = shot === 'P2';
     cin.shot(pos, tgt, { fov, focus, aperture });
-    win.update({ t, amt: PRE1_WINDOW_AMT, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: PRE1_WINDOW_LENS });
+    win.update({ t, amt: PRE1_WINDOW_AMT, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: shot === 'P2' ? P2_WINDOW_LENS : PRE1_WINDOW_LENS });
     Object.assign(cin.grade, ROOM_GRADE);
     cin.grade.bloom = 0.4 + 0.06 * ctx.clock.audio.kickP(t, 0.2);
     void lerp;
@@ -254,7 +262,8 @@ const section: CinemaSection = {
     if (!st) return { ...VOICES };
     const shot = shotAt(st.T, t);
     const lp = LYRIC_PLACE[shot];
-    return { ...VOICES, place: P ? lp.p : lp.l, x: P ? 0.5 : LYRIC_X, width: P ? undefined : 0.42 };
+    // clearFirst: lines and echoes overlap in the song; the next waits for the last to rise clear (they crossed as ghosts, 46.8)
+    return { ...VOICES, clearFirst: true, place: P ? lp.p : lp.l, x: P ? 0.5 : LYRIC_X, width: P ? undefined : 0.42 };
   },
 };
 export default section;

@@ -34,7 +34,7 @@ export const SHARED = {
   model: 'SABLE',
   assistant: 'Sable-mini',
   /** the phone's status bar: the same minute all film, 2 AM until the outro's year later */
-  status: { night: '2:14 AM', yearLater: '2:14 PM', carrier: 'LTE', battery: 23 },
+  status: { night: '2:14 AM', yearLater: '2:14 PM', carrier: 'LTE', battery: 23, /** the chat's receipt: Read 2:14 AM */ read: 'Read' },
   /** app names: plain nouns, no real OS */
   apps: {
     messages: 'Messages',
@@ -390,6 +390,9 @@ export const V2 = {
   },
   // M6 "Every lab that's building rivals gets bugs they'll never trace": a rival lab's training dashboard
   rival: {
+    /** the run's status pill and the dashed curve's label */
+    running: 'RUNNING',
+    expected: 'expected',
     app: 'Dashboards',
     lab: 'ANOTHER LAB',
     run: 'training run · rival model',
@@ -404,6 +407,12 @@ export const V2 = {
   },
   // M7 "Scandals for their brightest minds, I keep them in their place": a news feed of anonymous silhouettes
   news: {
+    /** the ordinary stories already in the feed, which the scandals land on top of */
+    older: [
+      { head: 'Rain expected through Thursday', time: '5h' },
+      { head: 'City council delays the bus plan', time: '8h' },
+      { head: 'School bake sale breaks its record', time: '1d' },
+    ],
     app: 'News',
     section: 'Tech',
     /** no real people or companies (src: book, scandals, wedges and schisms among top researchers) */

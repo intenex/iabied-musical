@@ -41,6 +41,9 @@ const LOG_LEAD = 0.1;
 const COUNT_ROLL = 1.7;
 /** the Health app opens (the banner expands) over this long from "doctor" (s) */
 const OPEN = 0.4;
+/** where the app opens from: the Health banner, top of the lock screen's stack (UI points), and the app's ground */
+const OPEN_FROM = { x: 14, y: 236, w: UI.w - 28, h: 82 };
+const HEALTH_BG = '#0D0C12';
 /** the appointment card (pt) */
 const CARD = { x: 18, y: 150, w: 354, h: 404 };
 /** the Join button (pt): the thumb aims at its centre */
@@ -73,13 +76,20 @@ export function outroScreen(c: CanvasRenderingContext2D, t: number, T: OutroTime
   if (phase === 'lock' || (phase === 'health' && t < T.doctor + OPEN)) lockScreen(c, t, T, look);
   if (phase === 'health') {
     const k = smooth(seg(t, T.doctor, T.doctor + OPEN));
+    // the app opens out of the Health banner as one opaque panel that grows over the lock screen (it used to cross-fade
+    // over it: "Today 2:15 PM" over the big 2:14, "Join" over the banner); its words come up once it has covered them
     c.save();
-    // the app grows out of the Health banner (top of the stack)
-    const s = 0.82 + 0.18 * k;
-    c.globalAlpha *= k;
-    c.translate(UI.w / 2, 140 + (UI.h / 2 - 140) * k);
-    c.scale(s, s);
-    c.translate(-UI.w / 2, -UI.h / 2);
+    const B = OPEN_FROM;
+    const ox = B.x * (1 - k);
+    const oy = B.y * (1 - k);
+    const ow = B.w + (UI.w - B.w) * k;
+    const oh = B.h + (UI.h - B.h) * k;
+    c.beginPath();
+    c.roundRect(ox, oy, ow, oh, 22 * (1 - k));
+    c.clip();
+    c.fillStyle = HEALTH_BG;
+    c.fillRect(0, 0, UI.w, UI.h);
+    c.globalAlpha *= smooth(seg(k, 0.55, 1));
     healthApp(c, t, T, look, tJoin);
     c.restore();
   }
@@ -101,14 +111,14 @@ function lockScreen(c: CanvasRenderingContext2D, t: number, T: OutroTimes, look:
     { app: L.app, title: L.count(n), body: L.preview, t0: T.passes - 0.05, icon: 'orb', look, when: L.when },
     { app: SHARED.apps.health, title: OUTRO.health.title, body: OUTRO.health.banner, t0: T.your - 0.1, icon: 'health' },
   ];
-  bannerStack(c, 14, 236, UI.w - 28, list, t, { id: 'mini/outro/lock' });
+  bannerStack(c, 14, 236, UI.w - 28, list, t, { id: 'mini/outro/lock', drop: 26 });
 }
 
 // ---------------------------------------------------------------- HEALTH
 function healthApp(c: CanvasRenderingContext2D, t: number, T: OutroTimes, look: OrbLook, tJoin: number) {
   const H = OUTRO.health;
   const r = { x: 0, y: 0, w: UI.w, h: UI.h };
-  c.fillStyle = '#0D0C12';
+  c.fillStyle = HEALTH_BG;
   c.fillRect(0, 0, UI.w, UI.h);
   statusBar(c, UI.w, { time: SHARED.status.yearLater, battery: 61 });
   appFrame(c, { x: 0, y: UI.safeTop, w: UI.w, h: UI.h - UI.safeTop }, SHARED.apps.health, t, { icon: 'health', id: 'mini/outro/health' });

@@ -1,3 +1,4 @@
+import { xrayCanvas } from './br-xray.ts';
 import { earth, MAP_W, MAP_H } from '../../../heroes/planet.ts';
 import { fitText, drawFitted, fitWidth, type FitBox, type FitOptions } from '../../../kit/fit.ts';
 import { MN } from '../palette.ts';
@@ -617,36 +618,32 @@ function chipGlyph(c: CanvasRenderingContext2D, x: number, y: number, s: number,
 
 /** an open hand from below, palm up, holding something above it (line art) */
 function handGlyph(c: CanvasRenderingContext2D, x: number, y: number, s: number, on: number) {
+  // an open hand held up, a solid little silhouette: four fingers, a thumb, the palm, the wrist (it was a thin outline
+  // that read as a crown of spikes); its fingertips tuck behind the step it holds up
+  const ink = tone(UI.text, 0.38 + 0.5 * on);
   c.save();
   c.translate(x, y);
-  c.strokeStyle = tone(UI.text, 0.35 + 0.55 * on);
-  c.fillStyle = tone('#26262C', 0.9);
-  c.lineWidth = Math.max(1, s * 0.055);
-  c.lineJoin = 'round';
+  c.strokeStyle = ink;
+  c.fillStyle = ink;
   c.lineCap = 'round';
-  // the palm: a cupped bowl with four fingertips and a thumb, wrist below
-  c.beginPath();
-  c.moveTo(-s * 0.95, -s * 0.18);
-  c.quadraticCurveTo(-s * 0.98, s * 0.3, -s * 0.45, s * 0.42);
-  c.lineTo(-s * 0.32, s * 0.9);
-  c.moveTo(s * 0.32, s * 0.9);
-  c.lineTo(s * 0.45, s * 0.42);
-  c.quadraticCurveTo(s * 0.98, s * 0.3, s * 0.95, -s * 0.18);
-  c.stroke();
-  // fingertips curling up around the held thing
-  for (let k = 0; k < 4; k++) {
-    const fx = -s * 0.62 + k * s * 0.38;
+  c.lineWidth = s * 0.2;
+  [-0.62, -0.78, -0.74, -0.56].forEach((tip, k) => {
+    const fx = (-0.42 + k * 0.28) * s;
     c.beginPath();
-    c.moveTo(fx - s * 0.1, -s * 0.05);
-    c.quadraticCurveTo(fx, -s * 0.34, fx + s * 0.1, -s * 0.05);
+    c.moveTo(fx, -0.02 * s);
+    c.lineTo(fx, tip * s);
     c.stroke();
-  }
-  // the palm's crease
-  c.globalAlpha = 0.6;
+  });
   c.beginPath();
-  c.moveTo(-s * 0.5, s * 0.12);
-  c.quadraticCurveTo(0, s * 0.3, s * 0.5, s * 0.1);
+  c.moveTo(-0.5 * s, 0.26 * s);
+  c.lineTo(-0.86 * s, -0.1 * s);
   c.stroke();
+  c.beginPath();
+  c.roundRect(-0.54 * s, -0.12 * s, 1.08 * s, 0.62 * s, 0.26 * s);
+  c.fill();
+  c.beginPath();
+  c.roundRect(-0.32 * s, 0.4 * s, 0.64 * s, 0.42 * s, 0.1 * s);
+  c.fill();
   c.restore();
 }
 
@@ -724,6 +721,8 @@ function drawAlert(c: CanvasRenderingContext2D, W: number, H: number, t: number,
   const a = seg(t, T.theres - 0.02, T.theres + 0.16);
   drawLock(c, W, H, t, o);
   if (a <= 0) return;
+  // (orbs are queued to draw over everything: the lock screen's sat on the alert's OK button)
+  ORBS.length = 0;
   c.save();
   c.globalAlpha = a;
   // the alert takes the whole screen: a dark field with a slow red breath at the top
@@ -966,6 +965,8 @@ function drawHealth(c: CanvasRenderingContext2D, W: number, H: number, t: number
 }
 
 // ---------------------------------------------------------------- S7 SCAN: a month later, the report, the footnote
+/** the X-ray's pixels per UI point */
+const XRAY_PPT = 3;
 export const SCAN = { card: { x: 16, y: 210, w: SCREEN_W - 32, h: 470 }, thumb: { x: 32, y: 282, w: 128, h: 240 } };
 /** the scan card's footnote (UI points from the card's left and bottom edges): its inset, baseline, type size, and the
  *  short rule above it (its height above the bottom, its width) */
@@ -1034,12 +1035,15 @@ function drawScan(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
     txt(c, BR_SCAN.later, { x: -72, y: -16, w: 144, h: 32 }, 'scan-later', { weight: 700, maxSize: 15, minSize: 8, maxLines: 1 });
     c.restore();
   }
-  // the quiet scan: a body outline with one mark per kind (no gore)
+  // the quiet scan: an X-ray (br-xray.ts, computed once) with one mark per kind (no gore)
   const Th = SCAN.thumb;
-  c.fillStyle = tone('#07090C');
+  c.save();
   rr(c, Th.x, Th.y, Th.w, Th.h, 12);
-  c.fill();
-  bodyOutline(c, Th.x + Th.w / 2, Th.y + 14, Th.h - 28);
+  c.clip();
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(xrayCanvas(Th.w * XRAY_PPT, Th.h * XRAY_PPT, 14 * XRAY_PPT, ((Th.h - 28) / 10) * XRAY_PPT), Th.x, Th.y, Th.w, Th.h);
+  c.restore();
   const markT = (i: number) => T.twelve + (i / 11) * (T.cancerEnd - T.twelve);
   const tickT = (j: number) => T.cancerEnd + 0.05 + (j / 7) * (T.month - T.cancerEnd - 0.1);
   MARKS.forEach(([mx, my], i) => {
@@ -1049,7 +1053,12 @@ function drawScan(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
     const Y = Th.y + my * Th.h;
     const j = TREATABLE.indexOf(i);
     const ok = j >= 0 ? seg(t, tickT(j), tickT(j) + 0.12) : 0;
-    c.strokeStyle = tone(ok > 0.5 ? '#9A9AA2' : '#F2F2F5', a);
+    // a dark ground under each ring, so it reads over the bright film
+    c.fillStyle = `rgba(6,8,12,${0.62 * a})`;
+    c.beginPath();
+    c.arc(X, Y, 6.8, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = tone(ok > 0.5 ? '#B4B4BC' : '#FFFFFF', a);
     c.lineWidth = 1.6;
     c.beginPath();
     c.arc(X, Y, 5.5, 0, Math.PI * 2);
@@ -1099,58 +1108,97 @@ function drawScan(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
 }
 
 /** a quiet anatomical outline, front view (a figure on a scan; no detail) */
-function bodyOutline(c: CanvasRenderingContext2D, cx: number, top: number, h: number) {
-  const s = h / 10;
-  c.save();
-  c.strokeStyle = tone('#C9D2DA', 0.55);
-  c.fillStyle = tone('#C9D2DA', 0.06);
-  c.lineWidth = 1.2;
-  c.beginPath();
-  // head and neck
-  c.ellipse(cx, top + s * 0.75, s * 0.62, s * 0.78, 0, 0, Math.PI * 2);
-  c.moveTo(cx - s * 0.28, top + s * 1.48);
-  c.lineTo(cx - s * 0.3, top + s * 1.85);
-  c.moveTo(cx + s * 0.28, top + s * 1.48);
-  c.lineTo(cx + s * 0.3, top + s * 1.85);
-  // shoulders, arms, torso, legs
-  c.moveTo(cx - s * 0.3, top + s * 1.85);
-  c.quadraticCurveTo(cx - s * 1.5, top + s * 1.9, cx - s * 1.55, top + s * 2.6);
-  c.lineTo(cx - s * 1.75, top + s * 5.2);
-  c.lineTo(cx - s * 1.45, top + s * 5.25);
-  c.lineTo(cx - s * 1.15, top + s * 3.1);
-  c.lineTo(cx - s * 1.0, top + s * 5.0);
-  c.lineTo(cx - s * 0.95, top + s * 9.7);
-  c.lineTo(cx - s * 0.3, top + s * 9.7);
-  c.lineTo(cx - s * 0.1, top + s * 5.6);
-  c.lineTo(cx + s * 0.1, top + s * 5.6);
-  c.lineTo(cx + s * 0.3, top + s * 9.7);
-  c.lineTo(cx + s * 0.95, top + s * 9.7);
-  c.lineTo(cx + s * 1.0, top + s * 5.0);
-  c.lineTo(cx + s * 1.15, top + s * 3.1);
-  c.lineTo(cx + s * 1.45, top + s * 5.25);
-  c.lineTo(cx + s * 1.75, top + s * 5.2);
-  c.lineTo(cx + s * 1.55, top + s * 2.6);
-  c.quadraticCurveTo(cx + s * 1.5, top + s * 1.9, cx + s * 0.3, top + s * 1.85);
-  c.fill();
-  c.stroke();
-  // a faint spine and ribs, as a scan shows them
-  c.strokeStyle = tone('#C9D2DA', 0.16);
-  c.beginPath();
-  c.moveTo(cx, top + s * 1.9);
-  c.lineTo(cx, top + s * 5.4);
-  for (let k = 0; k < 5; k++) {
-    const y = top + s * (2.3 + k * 0.45);
-    c.moveTo(cx - s * 0.1, y);
-    c.quadraticCurveTo(cx - s * 0.8, y - s * 0.1, cx - s * 0.95, y + s * 0.35);
-    c.moveTo(cx + s * 0.1, y);
-    c.quadraticCurveTo(cx + s * 0.8, y - s * 0.1, cx + s * 0.95, y + s * 0.35);
-  }
-  c.stroke();
-  c.restore();
-}
 
 // ---------------------------------------------------------------- S10 CONTACTS: one in ten fading
 export const CONTACTS = { cols: 5, x0: 20, y0: 196, cw: 70, ch: 96, r: 26 };
+
+/** one contact's little photo, all from its index: ground, skin, clothes, one of six hair shapes (the bridge's drain
+ *  greys them with everything else; they stay people, not 30 copies of one icon) */
+const PORTRAIT_KEEP = 0.5;
+function portrait(c: CanvasRenderingContext2D, x: number, y: number, r: number, i: number, a: number) {
+  const h = (k: number) => {
+    const v = Math.sin((i + 1) * 91.17 + k * 37.3) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const pick = (l: string[], k: number) => l[Math.floor(h(k) * l.length) % l.length];
+  const ground = pick(['#59657A', '#7A6A5A', '#4E6B66', '#6E5A78', '#7A7468', '#46566E', '#826052'], 1);
+  const skin = pick(['#F0CDB0', '#DDAE8A', '#C08A62', '#9A6A48', '#6E4A34', '#F4D8C2'], 2);
+  const hair = pick(['#1E1A18', '#3A2A20', '#5A3E28', '#8A8078', '#B08A58', '#2A2228'], 3);
+  const shirt = pick(['#2E3A52', '#7A3E3A', '#3E5A48', '#C8C4BC', '#54486A', '#8A6A3A', '#26262C'], 4);
+  /** the drain takes the world's colour; the people keep a little of theirs */
+  const col = (hex: string, al = 1) => tone(hex, al, PORTRAIT_KEEP);
+  const kind = Math.floor(h(5) * 6);
+  c.save();
+  c.globalAlpha *= a;
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.clip();
+  // the ground, a soft window-light falloff across it
+  const g = c.createLinearGradient(x - r, y - r, x + r, y + r);
+  g.addColorStop(0, col(ground));
+  g.addColorStop(1, col('#26262C'));
+  c.fillStyle = g;
+  c.fillRect(x - r, y - r, r * 2, r * 2);
+  const off = (h(6) - 0.5) * r * 0.14;
+  const hx = x + off;
+  const hy = y - r * 0.1;
+  const hr = r * (0.33 + 0.04 * h(7));
+  // long hair falls behind the shoulders
+  if (kind === 1 || kind === 4) {
+    c.fillStyle = col(hair);
+    c.beginPath();
+    c.ellipse(hx, hy + hr * 0.5, hr * 1.2, hr * (kind === 1 ? 1.6 : 1.25), 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  // shoulders and neck
+  c.fillStyle = col(shirt);
+  c.beginPath();
+  c.ellipse(x + off * 0.5, y + r * 0.86, r * 0.74, r * 0.5, 0, 0, Math.PI * 2);
+  c.fill();
+  const lit = c.createLinearGradient(hx - hr, hy, hx + hr, hy);
+  lit.addColorStop(0, col(skin));
+  lit.addColorStop(1, col(skin, 0.72));
+  c.fillStyle = col(skin, 0.68);
+  c.beginPath();
+  c.ellipse(hx, hy + hr * 1.1, hr * 0.42, hr * 0.62, 0, 0, Math.PI * 2);
+  c.fill();
+  // the head, lit from one side
+  c.fillStyle = col('#2A2228');
+  c.beginPath();
+  c.ellipse(hx, hy, hr * 0.92, hr * 1.08, 0, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = lit;
+  c.beginPath();
+  c.ellipse(hx, hy, hr * 0.92, hr * 1.08, 0, 0, Math.PI * 2);
+  c.fill();
+  // the hair's top
+  c.fillStyle = col(hair);
+  c.beginPath();
+  if (kind === 0) {
+    // short, side part
+    c.ellipse(hx, hy - hr * 0.5, hr * 0.98, hr * 0.68, 0, Math.PI, 0);
+  } else if (kind === 1 || kind === 4) {
+    // long, parted
+    c.ellipse(hx, hy - hr * 0.45, hr * 1.04, hr * 0.78, 0, Math.PI, 0);
+  } else if (kind === 2) {
+    // curls
+    for (let k = 0; k < 7; k++) {
+      const an = Math.PI * (1.02 + (k / 6) * 0.96);
+      c.moveTo(hx + Math.cos(an) * hr * 0.86 + hr * 0.36, hy - hr * 0.2 + Math.sin(an) * hr * 0.92);
+      c.arc(hx + Math.cos(an) * hr * 0.86, hy - hr * 0.2 + Math.sin(an) * hr * 0.92, hr * 0.36, 0, Math.PI * 2);
+    }
+  } else if (kind === 3) {
+    // a bun on top
+    c.ellipse(hx, hy - hr * 0.55, hr * 0.96, hr * 0.62, 0, Math.PI, 0);
+    c.moveTo(hx + hr * 0.36, hy - hr * 1.25);
+    c.arc(hx, hy - hr * 1.25, hr * 0.36, 0, Math.PI * 2);
+  } else {
+    // receding, close-cropped
+    c.ellipse(hx, hy - hr * 0.66, hr * 0.9, hr * 0.46, 0, Math.PI, 0);
+  }
+  c.fill();
+  c.restore();
+}
 
 export function contactCell(i: number) {
   const C = CONTACTS;
@@ -1177,15 +1225,9 @@ function drawContacts(c: CanvasRenderingContext2D, W: number, H: number, t: numb
     const p = contactCell(i);
     const k = BR_CONTACTS.gone.indexOf(i);
     const f = k >= 0 ? minJerk(seg(t, goneT[k], goneT[k] + 0.9)) : 0;
-    // the avatar: a soft grey disc with a silhouette (no faces); a gone one fades to an outline
-    const g = c.createLinearGradient(p.x, p.y - CONTACTS.r, p.x, p.y + CONTACTS.r);
-    g.addColorStop(0, tone('#4A4A52', 1 - f));
-    g.addColorStop(1, tone('#2A2A30', 1 - f));
-    c.fillStyle = g;
-    c.beginPath();
-    c.arc(p.x, p.y, CONTACTS.r, 0, Math.PI * 2);
-    c.fill();
-    silhouette(c, p.x, p.y, CONTACTS.r, tone('#8A8A93', 1 - 0.85 * f));
+    // the avatar: a soft little photo of someone (portrait(): hair, shoulders, their own ground; no features, it's a
+    // thumbnail seen at arm's length); a gone one fades to an outline
+    if (f < 1) portrait(c, p.x, p.y, CONTACTS.r, i, 1 - f);
     if (f > 0) {
       c.strokeStyle = tone('#5A5A62', f * 0.8);
       c.lineWidth = 1;

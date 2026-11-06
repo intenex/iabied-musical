@@ -28,6 +28,8 @@ import { SHARED } from '../copy.ts';
 const PAPER = '#EFEDE0';
 const BAR = '#CDE4C8';
 const INK = 'rgba(22,27,30,A)';
+/** the printed dot's radius (share of the pin pitch) */
+const DOT_R = 0.7;
 /** pixels per inch of the paper texture */
 const PPI = 150;
 /** the sheet (inches): 14 7/8 × 11 wide-carriage stock in 16:9; 9 1/2 × 11 in 9:16 */
@@ -57,22 +59,22 @@ function blocks(P: boolean): Block[] {
   const rule = '='.repeat(64);
   return P
     ? [
-        { id: 'mini/outro/end-title', text: E.title, y: 0.9, h: 0.55, cap: 0.2, lines: 1 },
+        { id: 'mini/outro/end-title', text: E.title, y: 0.9, h: 0.55, cap: 0.23, lines: 1, bold: true },
         { id: 'mini/outro/end-rule1', text: rule, y: 1.55, h: 0.3, cap: 0.1, lines: 1 },
         { id: 'mini/outro/end-1', text: E.line1, y: 2.0, h: 1.95, cap: 0.5, lines: 2, bold: true },
         { id: 'mini/outro/end-2', text: bySentence(E.line2), y: 4.2, h: 2.2, cap: 0.22, lines: 3, bold: true },
         { id: 'mini/outro/end-rule2', text: rule, y: 6.8, h: 0.3, cap: 0.1, lines: 1 },
-        { id: 'mini/outro/end-next', text: E.next, y: 7.1, h: 1.45, cap: 0.22, lines: 3 },
-        { id: 'mini/outro/end-sub', text: E.sub, y: 8.85, h: 0.9, cap: 0.15, lines: 2 },
+        { id: 'mini/outro/end-next', text: E.next, y: 7.1, h: 1.45, cap: 0.25, lines: 3, bold: true },
+        { id: 'mini/outro/end-sub', text: E.sub, y: 8.85, h: 0.9, cap: 0.17, lines: 2, bold: true },
       ]
     : [
-        { id: 'mini/outro/end-title', text: E.title, y: 0.95, h: 0.55, cap: 0.19, lines: 1 },
+        { id: 'mini/outro/end-title', text: E.title, y: 0.95, h: 0.55, cap: 0.22, lines: 1, bold: true },
         { id: 'mini/outro/end-rule1', text: rule, y: 1.6, h: 0.3, cap: 0.1, lines: 1 },
         { id: 'mini/outro/end-1', text: E.line1, y: 2.05, h: 1.25, cap: 0.5, lines: 1, bold: true },
         { id: 'mini/outro/end-2', text: bySentence(E.line2), y: 3.5, h: 1.75, cap: 0.27, lines: 2, bold: true },
         { id: 'mini/outro/end-rule2', text: rule, y: 5.55, h: 0.3, cap: 0.1, lines: 1 },
-        { id: 'mini/outro/end-next', text: E.next, y: 6.05, h: 0.75, cap: 0.2, lines: 1 },
-        { id: 'mini/outro/end-sub', text: E.sub, y: 7.1, h: 0.6, cap: 0.15, lines: 1 },
+        { id: 'mini/outro/end-next', text: E.next, y: 6.05, h: 0.75, cap: 0.23, lines: 1, bold: true },
+        { id: 'mini/outro/end-sub', text: E.sub, y: 7.1, h: 0.6, cap: 0.17, lines: 1, bold: true },
       ];
 }
 
@@ -136,7 +138,8 @@ function printBlock(c: CanvasRenderingContext2D, L: Laid, x0: number, y0: number
   const lineH = 12 * L.py;
   const tall = (L.lines.length - 1) * lineH + 8 * L.py;
   const top = y0 + (h - tall) / 2;
-  const r = L.py * 0.62;
+  // (sweep 8: a heavier ribbon and every line double-struck: the small lines were a pale grey that hardly read)
+  const r = L.py * DOT_R;
   L.lines.forEach((s, li) => {
     const wide = s.length * 6 * L.px - L.px;
     const lx = x0 + (w - wide) / 2;

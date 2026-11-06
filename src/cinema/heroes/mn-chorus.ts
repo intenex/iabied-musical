@@ -269,11 +269,17 @@ function layout(o: Required<Pick<CrowdOpts, 'seed' | 'blocks' | 'pitch'>> & { cl
  *   CLOUDS    the low overcast, lit from below by the city: `strength`, `scale` (bigger = smaller clouds), `cover`
  */
 export const CITY = {
-  WALL: { sky: [0.05, 0.056, 0.072] as [number, number, number], upper: 70, street: 0.13, spill: 0.07 },
-  RELIEF: { recess: 0.16, ledge: 1, sill: 1, coping: 1, arris: 1 },
+  WALL: { sky: [0.072, 0.072, 0.108] as [number, number, number], upper: 70, street: 0.17, streetFall: 15, spill: 0.07 },
+  RELIEF: { recess: 0.16, ledge: 1, sill: 1, coping: 0.55, arris: 0.4 },
   ROOF: { plantMax: 3, acMax: 4, tankShare: 0.4, crownH: 58, masts: 9 },
   AVIATION: { color: '#ff2a1c', period: 2.4, on: 0.32, strength: 1.4 },
   CLOUDS: { strength: 1, scale: 1.6, cover: 0.52 },
+  /** the air (sweep 8: it was one flat grey): `low` the sodium smog over the streets and along the horizon, `high` the
+   *  city-lit violet above it (hex, gain); `zenith` the sky straight up (linear) */
+  HAZE: { low: ['#5e4450', 0.17] as [string, number], high: ['#2a2a55', 0.36] as [string, number], zenith: [0.002, 0.0024, 0.0075] as [number, number, number] },
+  /** the traffic at 2 AM: `perLane` cars on each lane of each street, their speed (m/s), headlight / tail-light colours,
+   *  the size of a light at 1 m (share of the frame's height) and its gain */
+  CARS: { perLane: 3, speed: [7, 13] as [number, number], head: [1, 0.86, 0.68] as [number, number, number], tail: [1, 0.1, 0.06] as [number, number, number], size: 0.14, gain: 5 },
 };
 const g5 = (x: number) => x.toFixed(5);
 
@@ -374,6 +380,7 @@ const CITY_GLSL = /* glsl */ `
 const vec3 C_WALL_SKY = vec3(${CITY.WALL.sky.map(g5).join(', ')});
 const float C_UPPER = ${g5(CITY.WALL.upper)};
 const float C_STREET = ${g5(CITY.WALL.street)};
+const float C_STREET_FALL = ${g5(CITY.WALL.streetFall)};
 const float C_SPILL = ${g5(CITY.WALL.spill)};
 const float C_RECESS = ${g5(CITY.RELIEF.recess)};
 const float C_LEDGE = ${g5(CITY.RELIEF.ledge)};
@@ -630,7 +637,7 @@ void main(){
   // the night's light: the overcast's glow (the upper floors see more of it), sodium light bouncing up from the
   // street (heights from the street: the roof furniture sits on its roof)
   float y = vCity.y;
-  float streetUp = uStreet * exp(-y / 9.0);
+  float streetUp = uStreet * exp(-y / C_STREET_FALL);
   vec3 skyL = C_WALL_SKY * uSky * (0.5 + 0.5 * smoothstep(0.0, C_UPPER, y));
   if (abs(n.y) > 0.5){
     // roof: tar and gravel under the whole sky, the parapet's coping a pale line round it
@@ -846,13 +853,16 @@ void main(){
   float y = d.y;
   // the city's light pollution: the horizon glows brighter than the haze in front of the far blocks, so
   // distant towers stand as dark shapes against it
-  vec3 c = mix(uHazeLow * 1.8, uHaze * 1.2, smoothstep(-0.02, 0.16, y));
-  c = mix(c, vec3(0.0015, 0.002, 0.0045), smoothstep(0.12, 0.65, y));
+  vec3 c = mix(uHazeLow * 2.0, uHaze * 1.25, pow(smoothstep(-0.015, 0.085, y), 0.8));
+  // the smog lies in long uneven bands near the horizon
+  float azS = atan(d.z, d.x);
+  c *= mix(1.0, 0.8 + 0.4 * vnoise(vec2(azS * 3.0, y * 34.0)), smoothstep(0.16, 0.02, y));
+  c = mix(c, vec3(${CITY.HAZE.zenith.map(g5).join(', ')}), smoothstep(0.1, 0.62, y));
   // the low overcast, its bases lit from below by the city (warm over the horizon), the gaps darker
   if (y > 0.0){
     float cl = clouds(d);
     float lift = smoothstep(0.7, 0.03, y);
-    vec3 base = c * 1.3 + uAmber * 0.0035 * lift + uHazeLow * 0.25 * lift;
+    vec3 base = c * 1.55 + uAmber * 0.006 * lift + uHazeLow * 0.4 * lift;
     c = mix(c, mix(c * 0.62, base, cl), ${g5(CITY.CLOUDS.strength)} * smoothstep(0.0, 0.035, y));
   }
   // the far city: a dark band of rooftops with tiny lit windows along the horizon
@@ -888,6 +898,42 @@ void main(){
   vec2 c = gl_PointCoord - 0.5; float r = length(c) * 2.0; if (r > 1.0) discard;
   float fall = mix(exp(-r * r * 6.0), 0.8 + 0.2 * smoothstep(0.7, 0.97, r), vSoft) * (1.0 - smoothstep(0.9, 1.0, r));
   gl_FragColor = vec4(uAmber * vA * fall * 3.0, 1.0);
+}`;
+
+/** THE TRAFFIC: each car is one soft light on its lane, a pure function of the song's time: headlights when it comes
+ *  toward the camera, tail lights when it goes away */
+const CAR_VERT = /* glsl */ `
+attribute vec4 car; // axis (0: along x, 1: along z), the street's line, lane offset (signed: which way it drives), speed
+attribute float seed;
+uniform float uTime, uHalf, uPxH, uFocus, uCoC, uExposure, uStreet, uFog;
+uniform vec3 uHead, uTail; uniform float uSize, uGain;
+uniform mat4 uBaseView, uBaseProj;
+varying vec3 vCol; varying float vSoft;
+void main(){
+  float dir = sign(car.z);
+  float along = mod(seed * 7919.0 + dir * car.w * uTime + uHalf, 2.0 * uHalf) - uHalf;
+  vec3 p = car.x < 0.5 ? vec3(along, 0.75, car.y + car.z) : vec3(car.y + car.z, 0.75, along);
+  vec4 wp = modelMatrix * vec4(p, 1.0);
+  vec4 mv = uBaseView * wp;
+  gl_Position = uBaseProj * mv;
+  float z = max(0.5, -mv.z);
+  float core = (0.8 + 0.5 * seed) * uPxH * uSize / z;
+  float coc = uCoC * abs(1.0 / z - 1.0 / uFocus);
+  float size = max(core, coc);
+  gl_PointSize = clamp(size, 2.2, 90.0);
+  vec3 vel = (car.x < 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0)) * dir;
+  float toward = dot((modelMatrix * vec4(vel, 0.0)).xyz, normalize(cameraPosition - wp.xyz));
+  // seen from the side a car shows little of either; the fade at the city's edge hides the wrap
+  float show = (0.4 + 0.6 * smoothstep(0.0, 0.2, abs(toward))) * smoothstep(uHalf, uHalf - 30.0, abs(along));
+  vCol = mix(uTail, uHead, step(0.0, toward)) * show * uGain * uStreet * uExposure * clamp((core * core) / (size * size), 0.02, 1.0) * exp(-z * uFog * 0.8);
+  vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
+}`;
+const CAR_FRAG = /* glsl */ `
+varying vec3 vCol; varying float vSoft;
+void main(){
+  vec2 c = gl_PointCoord - 0.5; float r = length(c) * 2.0; if (r > 1.0) discard;
+  float fall = mix(exp(-r * r * 7.0), 0.85, vSoft) * (1.0 - smoothstep(0.85, 1.0, r));
+  gl_FragColor = vec4(vCol * fall, 1.0);
 }`;
 
 // ================================================================ the crowd
@@ -940,6 +986,7 @@ export class Crowd {
   private lmat?: THREE.ShaderMaterial;
   private tmat!: THREE.ShaderMaterial;
   private amat?: THREE.ShaderMaterial;
+  private cmat?: THREE.ShaderMaterial;
   private sky!: THREE.Mesh;
 
   private constructor(private cin: Cinema, o: CrowdOpts) {
@@ -961,8 +1008,8 @@ export class Crowd {
       uSky: { value: 1 },
       uStreet: { value: 1 },
       uFog: { value: 0.0032 },
-      uHaze: { value: lin('#1c2733').multiplyScalar(0.42) },
-      uHazeLow: { value: lin('#3a3438').multiplyScalar(0.5) },
+      uHaze: { value: lin(CITY.HAZE.high[0]).multiplyScalar(CITY.HAZE.high[1]) },
+      uHazeLow: { value: lin(CITY.HAZE.low[0]).multiplyScalar(CITY.HAZE.low[1]) },
       uAmber: { value: lin(MN.amber) },
       uTeal: { value: lin(MN.teal) },
     };
@@ -1124,6 +1171,47 @@ export class Crowd {
       const lamps = new THREE.Points(lg, this.lmat);
       lamps.frustumCulled = false;
       this.group.add(lamps);
+
+      // the traffic (CITY.CARS)
+      const C = CITY.CARS;
+      const cars: number[] = [];
+      const cs: number[] = [];
+      for (let a = 0; a < 2; a++) {
+        for (let s = 0; s <= N; s++) {
+          const line = -this.half + s * this.pitch;
+          for (const lane of [-2.2, 2.2]) {
+            for (let k = 0; k < C.perLane; k++) {
+              const h = lh(a * 91.3 + s * 17.1 + lane * 3.7 + k * 5.3);
+              cars.push(a, line, lane, C.speed[0] + (C.speed[1] - C.speed[0]) * h);
+              cs.push(lh(a * 13.7 + s * 41.9 + lane * 7.1 + k * 23.3));
+            }
+          }
+        }
+      }
+      const cg = new THREE.BufferGeometry();
+      cg.setAttribute('position', new THREE.BufferAttribute(new Float32Array((cars.length / 4) * 3), 3));
+      cg.setAttribute('car', new THREE.Float32BufferAttribute(cars, 4));
+      cg.setAttribute('seed', new THREE.Float32BufferAttribute(cs, 1));
+      this.cmat = new THREE.ShaderMaterial({
+        vertexShader: CAR_VERT,
+        fragmentShader: CAR_FRAG,
+        uniforms: {
+          ...this.cin.lensUniforms,
+          ...this.common(),
+          uTime: { value: 0 },
+          uHalf: { value: this.half },
+          uHead: { value: new THREE.Vector3(...C.head) },
+          uTail: { value: new THREE.Vector3(...C.tail) },
+          uSize: { value: C.size },
+          uGain: { value: C.gain },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const carPts = new THREE.Points(cg, this.cmat);
+      carPts.frustumCulled = false;
+      this.group.add(carPts);
     }
   }
 
@@ -1142,7 +1230,8 @@ export class Crowd {
         U.uTapB.value[k].set(tp.share ?? 1, tp.jitter ?? 0.35, 0, 1);
       } else U.uTapB.value[k].set(0, 0, 0, 0);
     }
-    for (const mat of [this.bmat, this.gmat, this.smat, this.lmat, this.tmat, this.amat]) {
+    if (this.cmat) this.cmat.uniforms.uTime.value = s.t;
+    for (const mat of [this.bmat, this.gmat, this.smat, this.lmat, this.tmat, this.amat, this.cmat]) {
       if (!mat) continue;
       mat.uniforms.uExposure.value = s.exposure ?? 1;
       mat.uniforms.uSky.value = s.sky ?? 1;
@@ -1446,7 +1535,7 @@ export function chorusChip(T: ChorusTimes, words: { label: string; chip: string 
 /** the 2D badge's colours: `lit` for a printed texture under real light (the 3D ToolBadge), `screen` for a badge
  *  drawn on the phone's display, where the pale enamel bloomed into a white disc: deeper enamel, pale words */
 const BADGE_TONE = {
-  lit: { enamel: ['#E9DCFF', '#C4A6FA', '#A887E8'], notch: '#C9B0FA', wrench: '#FFFFFF', words: null as string | null, glint: 0.55 },
+  lit: { enamel: ['#D8C4FF', '#A684F0', '#7E5BD2'], notch: '#A98CF2', wrench: '#FFFFFF', words: '#2C1763' as string | null, glint: 0.5 },
   screen: { enamel: ['#9C7FE0', '#6E4FBE', '#4F358F'], notch: '#6E4FBE', wrench: '#E9DEFF', words: '#FFE9B0', glint: 0.22 },
 };
 

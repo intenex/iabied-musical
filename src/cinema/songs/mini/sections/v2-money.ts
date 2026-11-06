@@ -250,7 +250,8 @@ export function drawMoney(c: C2, t: number, T: V2Times) {
   c.fillStyle = wg;
   c.fillRect(0, 0, PT_W, PT_H);
   statusBar(c);
-  for (let i = V2.money.notes.length - 1; i >= 0; i--) {
+  // oldest first: the newest lands ON TOP of the stack (drawn the other way, the older note covered it as it slid down)
+  for (let i = 0; i < V2.money.notes.length; i++) {
     const k = clamp01((t - (lands[i] - 0.3)) / 0.3);
     if (k <= 0) continue;
     const n = V2.money.notes[i];
