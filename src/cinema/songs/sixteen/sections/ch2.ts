@@ -50,11 +50,13 @@ const VIOLET = 0.7;
 /** B0: low in the cold aisle (a → b creep, then lift by B0_LIFT m over the last B0_LIFT_DUR s) */
 const B0_CAM = { l: { a: V(6.5, 0.3, -5.2), b: V(6.5, 0.42, -10.5), tgt: V(6.5, 1.5, -40), fov: 40 }, p: { a: V(6.5, 0.3, -5.2), b: V(6.5, 0.42, -10.5), tgt: V(6.5, 1.9, -40), fov: 62 } };
 const B0_LIFT = 1.4;
+/** B0: the floor's mirror */
+const B0_REFLECT = 1;
 /** (the lift eases in over this long before C1, minimum-jerk, so it blends into the creep without a corner) */
 const B0_LIFT_DUR = 2.2;
 /** B0: lines of script written ACROSS the cold aisle overhead, one after another deeper down it (depths, heights,
  *  body height, the aisle's width they span) */
-const B0_LINES = { z: [-7.5, -10.5, -13.5, -16.5, -19.5, -23, -27, -31], y: [2.5, 2.85, 2.65, 3.0, 2.75, 3.1, 2.85, 3.05], height: 0.3, x0: 5.65, x1: 7.35 };
+const B0_LINES = { z: [-7.5, -10.5, -13.5, -16.5, -19.5, -23, -27, -31], y: [2.2, 2.6, 2.4, 2.8, 2.55, 2.95, 2.7, 3.0], height: 0.46, x0: 5.65, x1: 7.35 };
 /** C1: up through the skylight; the hook under the star arcs (its plane faces the camera) */
 const C1_CAM = { l: { a: V(0.42, 1.12, -9.2), b: V(0.32, 1.22, -9.7), tgt: V(0, 8.6, -25.5), fov: 54 }, p: { a: V(0.34, 1.3, -9.0), b: V(0.26, 1.4, -9.5), tgt: V(0, 9.2, -24.5), fov: 74 } };
 const C1_HOOK = { origin: V(0, 6.0, -21.2), height: 0.78, up: V(0, 0.85, 0.52).normalize() };
@@ -350,6 +352,8 @@ const section: CinemaSection = {
       roomLight: shot === 'C7' ? C7_ROOM : 0.2,
       haze: shot === 'C3' || shot === 'C4' ? 1.25 : 1.05,
       fills: shot === 'C3' || shot === 'C4' ? [1, 1] : [0, 0],
+      // B0: the floor mirrors the aisle's light, so the frame's lower half isn't a black void (sweep 8)
+      reflect: shot === 'B0' ? B0_REFLECT : undefined,
       bays: shot === 'C3' || shot === 'C4' ? 1 : 0,
       penLights: shot === 'C2' || shot === 'C4' ? 1 : 0,
       bellShine: shot === 'C3' || shot === 'C4' ? BELL_SHINE : 1,
