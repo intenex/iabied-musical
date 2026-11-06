@@ -103,7 +103,7 @@ const MACRO_SHUTTER = 0.08;
 const MACRO_SAMPLES = 24;
 /** the read framing (portrait crops to the values: EVERYTHING · NOBODY, IF IT GOES WRONG · DAY ONE) */
 // (sweep 8: 16:9's cy up: the count-in slip's words ran off the frame's foot)
-const READ = { cx: 0, cy: 15.7, w: 28.5, h: 6.4, tilt: 0.6, pcx: -0.6, pcy: 10.5, pw: 19.5, ptilt: 0.42 };
+const READ = { cx: 0, cy: 16.2, w: 28.5, h: 6.4, tilt: 0.6, pcx: -0.6, pcy: 10.5, pw: 19.5, ptilt: 0.42 };
 
 interface St {
   T: IntroTimes;

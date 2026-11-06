@@ -234,6 +234,8 @@ function prints(): Promise<PrintSet> {
 /** page cm → canvas px (y flips: canvas y grows down) */
 const cX = (x: number) => (x + PAGE.w / 2) * PX;
 const cY = (y: number) => (PAGE.h / 2 - y) * PX;
+/** where THE GAP's printed rule starts (page y, cm): just under the header's last row */
+const GAP_TOP = 15.25;
 
 /** paper fibre: a tileable height field (2.5 cm tile) */
 function drawFibre() {
@@ -355,7 +357,8 @@ function drawSheet(top: boolean) {
   c.restore();
 
   if (top) {
-    // THE GAP: one bold red rule down the middle (printed, so very slightly uneven), the full height of the sheet
+    // THE GAP: one bold red rule down the middle (printed, so very slightly uneven), from under the header to the sheet's
+    // foot (sweep 8: from the sheet's top it ran through the header's writing: NOBODY, IF IT GOES WRONG)
     const lx = cX(PAGE.lineX);
     const red = c.createLinearGradient(0, 0, 0, H);
     red.addColorStop(0, FT.gap);
@@ -363,7 +366,7 @@ function drawSheet(top: boolean) {
     red.addColorStop(1, FT.gap);
     c.fillStyle = red;
     const lw = 0.085 * PX;
-    for (let y = cY(PAGE.h / 2 - 1.15); y < H; y += 6) {
+    for (let y = cY(GAP_TOP); y < H; y += 6) {
       const wob = (vnoise2(y / 90, 0, 31) - 0.5) * 1.2;
       c.fillRect(lx - lw / 2 + wob, y, lw, 6.5);
     }
@@ -1443,7 +1446,7 @@ export class FtPage {
       let size = 0.5;
       const w = letterStrokes(v, size).width;
       if (w > room) size *= room / w;
-      out.push(this.ink(v, { x: f.rule.x0 + 0.15, y: f.y + 0.1, size, t0: a, t1: b, weight: 0.05, slant: 0.1 }));
+      out.push(this.ink(v, { x: f.rule.x0 + 0.15, y: f.y + 0.1, size, t0: a, t1: b, weight: 0.07, slant: 0.1 })); // (0.05 read pale grey in the wides: the film's two jokes)
     }
     return out;
   }
