@@ -48,6 +48,8 @@ import { ease, mj, dip, kickAt } from './cam.ts';
 // ---------------------------------------------------------------- tweakables
 /** PAYOUT numerals above this rung are hidden until they strike (rungs past 4 are our arithmetic: B's ladder) */
 const PAYOUT_GLASS = 4;
+/** S4: a rung's PAYOUT strikes this long before its `$` crest */
+const PAYOUT_LEAD = 0.05;
 /** the hero tower (row index) */
 const HERO = 3;
 /** the transformer at tower 3's foot (tower-local: right of the sign, on the dunnage) */
@@ -70,7 +72,7 @@ const WIDE = { pos: new THREE.Vector3(14, 0.95, 9.5), push: 1.6, target: new THR
 /** S3: the glide starts this long before "Picture" (the cut out of the wide) */
 const GLIDE_LEAD = 0.3;
 /** S3: glide from x0 (world) to the hero; distance to the sign at "company"; the tilt's top (ladder-local y) */
-const GLIDE = { x0: 14, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 12.0, fov: 46, pfov: 66 };
+const GLIDE = { x0: 6, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 12.0, fov: 46, pfov: 66 };
 /** S3, the calm pass (2026-10-23): the glide is one min-jerk move from the cut to `settle` s after "company"; the
  *  tilt up the ladder starts `tiltLead` s before "ladder" and lands `tiltLand` s before "Every" (the cut), so it
  *  takes ≈2.8 s instead of 1.5; the lens backs off `back` m and rises `rise` m as it tilts, so the angle is smaller;
@@ -102,6 +104,11 @@ const WORK_LAMP = { at: new THREE.Vector3(2.45, 1.1, 1.45), pat: new THREE.Vecto
  *  into a thinner cloud, their windows lit in irregular rows and glowing through it, water tanks, bulkheads and masts
  *  on their roofs, red obstruction lights breathing slowly; 0 = the night's default */
 const SKYLINE = 1;
+/** S6: the climber's dark cut-out appears this long before he strikes on "dollars." (it stood in front of rung 1's tag) */
+const CLIMBER_LEAD = 0.1;
+/** S3 ("on a ladder in the dark"): someone already up there, an unlit figure on the hero ladder at this rung, black against
+ *  the lit lid (sweep 8: the tilt climbed an empty ladder) */
+const UP_THERE = { rung: 8 };
 /** S5: the dark rungs above show their electrodes' embers on the way up (B's ladder `standby` 0..1) */
 const S5_STANDBY = 0.55;
 /** the embers from the breaker on (sweep 7): when AI CORP.'s breaker throws on the stomp, the hero ladder's dark rungs
@@ -153,6 +160,7 @@ let transformer: Transformer;
 let danger: EnamelPlate;
 let rider: EnamelPlate;
 let climber: Figure;
+let upThere: Figure;
 let workLamp: WorkLamp;
 /** the work lamp and its post (origin = the bulb; placed per aspect in update, the post reaching down to the roof) */
 const lampRig = new THREE.Group();
@@ -301,11 +309,13 @@ const section: CinemaSection = {
     hero.group.add(lampRig);
     danger = await EnamelPlate.create({ id: 'ladder/intro/danger', style: 'danger', head: A_INTRO.danger.head, lines: A_INTRO.danger.lines, width: PLATE.w, height: PLATE.h });
     hero.dangerFrame.add(danger.group);
-    rider = await EnamelPlate.create({ id: 'ladder/intro/danger-rider', style: 'notice', lines: A_INTRO.danger.rider, width: PLATE.w, height: PLATE.riderH, maxLines: 1, seed: 7 });
+    rider = await EnamelPlate.create({ id: 'ladder/intro/danger-rider', style: 'notice', lines: A_INTRO.danger.rider, width: PLATE.w, height: PLATE.riderH, maxLines: 1, seed: 7, lampSide: 'bottom' });
     rider.group.position.set(0, -(PLATE.h + PLATE.riderH) / 2 - PLATE.gap, 0);
     hero.dangerFrame.add(rider.group);
     climber = new Figure({ role: 'climber', name: A_INTRO.companies[HERO].name, ladder: ladders[HERO], seed: HERO });
     ctx.group.add(climber.group);
+    upThere = new Figure({ role: 'climber', ladder: ladders[HERO], seed: HERO + 1, poses: ['stop'], light: 0 });
+    ctx.group.add(upThere.group);
   },
 
   update(ctx, sub) {
@@ -336,7 +346,9 @@ const section: CinemaSection = {
         rungs: pre ? T.rungBeats : [T.rung1],
         tags: pre ? [0, 1, 2].map((k) => T.smarter + k * TAG_STEP).concat([T.rungBeats[3]]) : [T.rung1 + 0.1],
         dollars: pre ? [0, 1, 2, 3].map((k) => T.more + k * DOLLAR_STEP) : [T.dollars],
-        payout: pre ? [] : [T.ten],
+        // "more money": each rung's PAYOUT strikes with its `$`, up the column (the premise's numbers; they go dark at
+        // "blows" with the rungs, and rung 1 strikes again in S6). Sweep 8: S4 showed unlit digits and a few dollar signs
+        payout: pre ? [0, 1, 2, 3].map((k) => T.more + k * DOLLAR_STEP - PAYOUT_LEAD) : [T.ten],
         top: pre ? [] : [T.billion],
       });
     });
@@ -352,8 +364,10 @@ const section: CinemaSection = {
     rider.update(ft, { lamp: lampOn(ft, T.and4b + RIDER_LAG), level: 1 });
     // the climber: lights on "dollars.", steps onto rung 1 on the drum fill
     const c = climbAt(ft, [T.fill], { from: 0, first: 'L', rest: 'stand', settle: Infinity });
-    climber.update(ctx.cin, sub.t, { ft, pose: c.pose, ladder: ladders[HERO], rung: c.rung, strikeAt: T.dollars });
-    climber.group.visible = shot === 6;
+    climber.update(ctx.cin, sub.t, { ft, pose: c.pose, motion: c.motion, ladder: ladders[HERO], rung: c.rung, strikeAt: T.dollars });
+    climber.group.visible = shot === 6 && ft >= T.dollars - CLIMBER_LEAD;
+    upThere.update(ctx.cin, sub.t, { ft, pose: 'stop', ladder: ladders[HERO], rung: UP_THERE.rung, level: 0 });
+    upThere.group.visible = shot === 3;
     if (shot === 6) checkClimber('intro/climber', sub.t, climber, ladders[HERO], c.rung);
     // the grade: very dark, deep blacks; the breaker's flash of exposure on the stomp
     const g = ctx.cin.grade;

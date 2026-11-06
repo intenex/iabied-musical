@@ -3,21 +3,22 @@ import { springStep } from '../kit/motion.ts';
 import { LD } from '../songs/ladder/palette.ts';
 import { NeonSign, neonFrame, ldSurface, strike, flicker, type GasName } from './ld-neon.ts';
 import { SignMount, spin as mountSpin } from './ld-signs.ts';
-import { drawPose, contour, tidy, POSES, BODY, type PoseName, type Role, type PoseDrawing, type V2 } from './ld-figures-shape.ts';
+import { drawPose, drawMotion, gaitSpec, GAIT, lookOf, nestLoops, contour, tidy, POSES, BODY, type Look, type MotionSpec, type PoseName, type Role, type PoseDrawing, type V2 } from './ld-figures-shape.ts';
 
 export { POSES, type PoseName, type Role };
 
 /**
  * THE CLIMBERS: No. 17 "Ladder in the Dark" (builder C owns it; A, B, D and E
  * build on it). Animated neon FIGURE SIGNS in climber white, the kind of sign
- * that waves or dives by switching tubes: faceless outline figures (a head
- * circle, the body's outline, inner lines where an arm crosses the chest),
- * lettered with a company's name on a chest plate, so they're anyone and no one.
- * A pose is a whole set of tubes; changing pose switches one set off and the
- * next on, with no in-between frames, exactly like a real animated sign. Each
- * pose is bent to fit the ladder it stands on: soles on top of rung i's tube,
- * fists closed round rung i+1 (or a rail), the sign's plane just in front of
- * the rungs (hands in front of the rung, never through it).
+ * that waves or dives by switching tubes: faceless outline figures (a head,
+ * the body's outline, inner lines where an arm crosses the chest), cut out of
+ * dark sheet steel, lettered with a company's name on a plate, so they're anyone
+ * and no one. Each pose is bent to fit the ladder it stands on: soles on top of
+ * rung i's tube, fists closed round the rung at eye height, the sign's plane
+ * just in front of the rungs (the rung runs behind the fist and is hidden by it).
+ * A MOVE IS A RUN OF IN-BETWEENS (sweep 8): a step is a continuous gait, a new set
+ * of tubes every film frame (`motion` below; drawn and bent on demand). It used to
+ * be a one-frame switch between two poses, which read as a jerk and as a dancer.
  * Roles: climber (plain), boss (a tie and lapels; a round BADGE on a rotating
  * double-sided mount), leader (a sash and a medal; a pennant slot for D's
  * flags), scientist (a lab coat with a pocket of pens, round glasses).
@@ -49,7 +50,8 @@ export { POSES, type PoseName, type Role };
  *                 at?: { pos, quat },                                    // …or anywhere (a roof): the soles' centre
  *                 level?: 1, strikeAt?: tOn, master?: boomEnvelope (1 lit .. 0 black), flicker?: 0 (badness),
  *                 glass?: 0 (> 0: the other poses' tubes stay as unlit glass, like a real animated sign's other frames),
- *                 glassPoses?: ['climbL', 'climbR'] (only these show as glass) });
+ *                 glassPoses?: ['climbL', 'climbR'] (only these show as glass),
+ *                 motion?: climbAt(…).motion (a frame of a move; while it runs it wins over pose and rung) });
  *   POSES (L/R = the VIEWER's left/right): 'stand' (on a roof), 'stop' (halted on a rung, both fists on the rails at
  *     chest height), 'climbL'/'climbR' (the L/R hand up on the rung above, the other on its rail, the other knee up),
  *     'lookL'/'lookR' (halted, head turned: a profile), 'pointL'/'pointR' (one arm out pointing, head turned),
@@ -60,11 +62,14 @@ export { POSES, type PoseName, type Role };
  *   f.spheres() → contact-QA spheres (fists and soles, world) for kit/contact.ts
  *
  *   // 2. CLIMBING ON WORD TIMES (pure: a pose and a rung for a frame time)
- *   climbAt(ft, steps: number[], { from: rung, first?: 'L', rest?: 'stop', settle?: 0.6 }) → { pose, rung, k }
- *       before steps[0]: rest on `from`; at steps[k] the figure is on rung from+k+1, alternating climbL/climbR;
- *       `settle` s after the last step it rests (Infinity: keeps the last climbing pose)
- *   stepDownAt(ft, steps: number[], { from: rung, dwell?: 0.22 }) → { pose, rung, k }
- *       at each step a 'downL'/'downR' frame for `dwell` s, then 'stop' one rung lower (E's "Climb down.")
+ *   climbAt(ft, steps: number[], { from: rung, first?: 'L', rest?: 'stop' }) → { pose, rung, k, motion? }
+ *       before steps[0]: rest on `from`; the foot lands on rung from+k+1 at steps[k], the whole step running from
+ *       STEP.plant of its length before the word to the rest after it (the length: STEP.dur, shorter if the next
+ *       word comes sooner); between steps, 'stop'. Pass `motion` to Figure.update.
+ *   stepDownAt(ft, steps: number[], { from: rung }) → { pose, rung, k, motion? }
+ *       the same gait backwards, starting on the word (E's "Climb down.")
+ *   poseAt(ft, [[t0, 'lookL'], [t1, 'lookR'], …], { first: 'stop', dur?: POSE_TURN }) → { pose, motion? }
+ *       switches in place, each eased over dur s, ending on its word
  *   standOn(ladder, rung, H) → { pos, quat }   the sign origin that puts the soles on rung `rung`
  *
  *   // 3. BUBBLES (origin at the bubble's centre, face +z; metres)
@@ -94,6 +99,12 @@ export interface LadderLike {
   rungRadius?: number;
 }
 
+/**
+ * A figure on a ladder is a bit over life size, 1.92 m (`height`), so that the 1 m rung pitch is a person's high step
+ * (foot at the hip, hands on the rung two up, beside the crown of his head). At 1.8 m the next rung was at his waist and the one
+ * after over his head: nothing to hold but the rails, 1.4 m apart, in a T-pose.
+ */
+const CLIMB_H = 1.92;
 const DEF = { height: 1.8, spacing: 2.0, width: 1.4, rungRadius: 0.016, tube: 0.0085, clear: 0.035 };
 
 /** the sign origin (between the soles, on top of rung `rung`'s tube, just in front of it) and its orientation */
@@ -107,28 +118,70 @@ export function standOn(ladder: LadderLike, rung: number, tube = DEF.tube): { po
 }
 
 // ---------------------------------------------------------------- schedules
-export function climbAt(ft: number, stepTimes: number[], o: { from: number; first?: 'L' | 'R'; rest?: PoseName; settle?: number }) {
+/**
+ * THE STEP: how long a rung takes a person (s) and where the foot lands in it; a word lands on the foot. At dur 1.5 the
+ * first hand closes on the next rung 0.85 s after the foot, on the sung echo: "Climb" (the foot) "(climb)" (the hand).
+ */
+export const STEP = { dur: 1.5, min: 0.3, fill: 0.96, plant: GAIT.plant };
+/** a switch in place (a head turn, a shrug), s */
+export const POSE_TURN = 0.26;
+
+export interface FigureMotion extends MotionSpec {
+  /** the rung the move's frame is drawn from */
+  base: number;
+}
+
+const stepLen = (steps: number[], k: number) => {
+  const prev = k > 0 ? steps[k] - steps[k - 1] : Infinity;
+  const next = k < steps.length - 1 ? steps[k + 1] - steps[k] : Infinity;
+  return Math.max(STEP.min, Math.min(STEP.dur, prev * STEP.fill, next * STEP.fill));
+};
+
+export function climbAt(ft: number, stepTimes: number[], o: { from: number; first?: 'L' | 'R'; rest?: PoseName; settle?: number }): { pose: PoseName; rung: number; k: number; motion?: FigureMotion } {
   let k = -1;
   for (let i = 0; i < stepTimes.length; i++) if (ft >= stepTimes[i]) k = i;
   const rest = o.rest ?? 'stop';
-  if (k < 0) return { pose: rest, rung: o.from, k };
-  const last = stepTimes[stepTimes.length - 1];
-  const settle = o.settle ?? 0.6;
-  if (k === stepTimes.length - 1 && ft >= last + settle) return { pose: rest, rung: o.from + k + 1, k };
   const firstL = (o.first ?? 'L') === 'L';
-  const pose: PoseName = (k % 2 === 0) === firstL ? 'climbL' : 'climbR';
-  return { pose, rung: o.from + k + 1, k };
+  const leadOf = (i: number): 0 | 1 => ((i % 2 === 0) === firstL ? 0 : 1);
+  const pose: PoseName = k < 0 ? rest : 'stop';
+  const rung = o.from + k + 1;
+  // the step that's running: this word's (after its foot landed) or the next one's (before it lands)
+  for (const i of [k, k + 1]) {
+    if (i < 0 || i >= stepTimes.length) continue;
+    const D = stepLen(stepTimes, i);
+    const u = (ft - (stepTimes[i] - STEP.plant * D)) / D;
+    if (u > 0 && u < 1) return { pose: i === 0 ? rest : 'stop', rung, k, motion: { base: o.from + i, rise: 1, from: i === 0 ? rest : 'stop', to: 'stop', lead: leadOf(i), u: Math.round(u * 96) / 96 } };
+  }
+  return { pose, rung, k };
 }
 
-export function stepDownAt(ft: number, stepTimes: number[], o: { from: number; dwell?: number; first?: 'L' | 'R' }) {
+export function stepDownAt(ft: number, stepTimes: number[], o: { from: number; dwell?: number; first?: 'L' | 'R' }): { pose: PoseName; rung: number; k: number; motion?: FigureMotion } {
   let k = -1;
   for (let i = 0; i < stepTimes.length; i++) if (ft >= stepTimes[i]) k = i;
-  if (k < 0) return { pose: 'stop' as PoseName, rung: o.from, k };
-  const dwell = o.dwell ?? 0.22;
+  if (k < 0) return { pose: 'stop', rung: o.from, k };
   const firstL = (o.first ?? 'L') === 'L';
-  if (ft < stepTimes[k] + dwell) return { pose: ((k % 2 === 0) === firstL ? 'downL' : 'downR') as PoseName, rung: o.from - k, k };
-  return { pose: 'stop' as PoseName, rung: o.from - k - 1, k };
+  const D = stepLen(stepTimes, k);
+  const u = (ft - stepTimes[k]) / D;
+  if (u < 1) return { pose: 'stop', rung: o.from - k, k, motion: { base: o.from - k - 1, rise: -1, from: 'stop', to: 'stop', lead: (k % 2 === 0) === firstL ? 0 : 1, u: Math.round(u * 96) / 96 } };
+  return { pose: 'stop', rung: o.from - k - 1, k };
 }
+
+/** pose switches on word times, in place: each eases over `dur` and arrives on its word */
+export function poseAt(ft: number, keys: [number, PoseName][], o: { first?: PoseName; dur?: number; rung?: number } = {}): { pose: PoseName; motion?: FigureMotion } {
+  const dur = o.dur ?? POSE_TURN;
+  let from: PoseName = o.first ?? 'stop';
+  for (const [t, p] of keys) {
+    if (ft >= t) {
+      from = p;
+      continue;
+    }
+    if (ft > t - dur && p !== from) return { pose: from, motion: { base: o.rung ?? 0, rise: 0, from, to: p, lead: 0, u: Math.round(((ft - (t - dur)) / dur) * 96) / 96 } };
+    break;
+  }
+  return { pose: from };
+}
+
+export { gaitSpec, GAIT };
 
 // ---------------------------------------------------------------- FIGURE
 export interface FigureOpts {
@@ -165,6 +218,8 @@ export interface FigureUpdate {
   /** an eased switch (round 3): the pose being left still glows at level × (1 − k) while `pose` strikes at level × k,
    *  k going 0 → 1 over a couple of frames, so a fast run of switches reads as quick in-betweens, not snaps */
   fade?: { from: PoseName; k: number };
+  /** a frame of a move (climbAt, stepDownAt, poseAt); wins over pose and rung while it runs */
+  motion?: FigureMotion;
 }
 
 interface BuiltPose {
@@ -180,59 +235,116 @@ export class Figure {
   readonly H: number;
   readonly role: Role;
   readonly seed: number;
+  readonly look: Look;
   private built = new Map<PoseName, BuiltPose>();
+  /** the in-betweens bent so far (a small LRU: a frame's tubes are only needed for that frame) */
+  private tween = new Map<string, BuiltPose>();
+  private cur: BuiltPose | null = null;
+  private units: { s: number; rr: number; w: number };
+  private panel: THREE.Material;
   pose: PoseName = 'stop';
   rung = 0;
 
   constructor(readonly o: FigureOpts = {}) {
-    this.H = o.height ?? DEF.height;
+    this.H = o.height ?? (o.ladder ? CLIMB_H : DEF.height);
     this.role = o.role ?? 'climber';
     this.seed = o.seed ?? 0;
+    this.look = lookOf(this.role, this.seed);
     const H = this.H;
     const spacing = o.ladder?.spacing ?? o.spacing ?? DEF.spacing;
     const rr = o.ladder?.rungRadius ?? o.rungRadius ?? DEF.rungRadius;
     const width = o.ladder?.width ?? o.width ?? DEF.width;
-    const L = { s: spacing / H, rr: rr / H, w: width / 2 / H };
+    this.units = { s: spacing / H, rr: rr / H, w: width / 2 / H };
+    this.panel = ldSurface({ color: '#0d0d11', rough: 0.5, f0: 0.04, wet: 0.25 });
+    for (const name of o.poses ?? POSES) {
+      const draw = drawPose(name, this.role, this.units, { pointAngle: o.pointAngle, plate: o.plate ?? !!o.name, look: this.look });
+      this.built.set(name, this.bend(draw));
+    }
+  }
+
+  /** a drawing → tubes, plate lettering, the figure's light and its sheet-steel cut-out */
+  private bend(draw: PoseDrawing): BuiltPose {
+    const o = this.o;
+    const H = this.H;
     const gas = o.gas ?? 'climber';
     const tube = o.tube ?? DEF.tube;
     const mount = o.mount ?? 0.035;
     // the sign's plane is z = 0; its legs go back `mount` toward the ladder
     const frame = neonFrame({ x: 0, y: 0, z: -mount });
-    for (const name of o.poses ?? POSES) {
-      const draw = drawPose(name, this.role, L, { pointAngle: o.pointAngle, plate: o.plate ?? !!o.name });
-      const sign = new NeonSign({ minPx: 1.2 });
-      const ids: number[] = [];
-      draw.strokes.forEach((st, k) => {
-        const r = st.kind === 'outline' || st.kind === 'head' ? tube : tube * 0.75;
-        ids.push(sign.tube2(frame, st.pts.map(([x, y]) => [x * H, y * H] as [number, number]), { gas, radius: r, mount, standoffs: 0.6, seed: this.seed * 101 + k, bend: r * 1.5 }));
+    const sign = new NeonSign({ minPx: 1.2 });
+    const ids: number[] = [];
+    draw.strokes.forEach((st, k) => {
+      const r = st.kind === 'outline' || st.kind === 'head' ? tube : tube * 0.75;
+      ids.push(sign.tube2(frame, st.pts.map(([x, y]) => [x * H, y * H] as [number, number]), { gas, radius: r, mount, standoffs: 0.6, seed: this.seed * 101 + k, bend: r * 1.5 }));
+    });
+    if (o.name && draw.slots.plate) {
+      const [pw, ph] = draw.slots.plateSize ?? [0.17, 0.064];
+      const c = draw.slots.plate;
+      const T = sign.text(o.name, {
+        id: `ladder/figures/plate/${o.name}`,
+        frame: neonFrame({ x: c[0] * H, y: c[1] * H, z: -mount }),
+        box: { w: pw * H * 0.92, h: ph * H * 0.86 },
+        maxLines: 1,
+        gas,
+        mount,
+        radius: Math.max(0.0035, tube * 0.42),
+        padding: 0.006,
       });
-      if (o.name && draw.slots.plate) {
-        const [pw, ph] = draw.slots.plateSize ?? [0.17, 0.064];
-        const c = draw.slots.plate;
-        const T = sign.text(o.name, {
-          id: `ladder/figures/plate/${o.name}`,
-          frame: neonFrame({ x: c[0] * H, y: c[1] * H, z: -mount }),
-          box: { w: pw * H * 0.92, h: ph * H * 0.86 },
-          maxLines: 1,
-          gas,
-          mount,
-          radius: Math.max(0.0035, tube * 0.42),
-          padding: 0.006,
-        });
-        ids.push(...T.tubes);
-      }
-      // the light the figure throws (a line from its feet to its head), for the steel, the rain and the haze
-      if ((o.light ?? 1) > 0) sign.light(ids, { p0: { x: 0, y: H * 0.15, z: 0.05 }, p1: { x: 0, y: H * 0.85, z: 0.05 }, power: (o.light ?? 1) * 1.2 });
-      sign.build();
-      sign.group.visible = false;
-      this.group.add(sign.group);
-      this.built.set(name, { sign, draw, ids });
+      ids.push(...T.tubes);
     }
+    // the light the figure throws (a line from its feet to its head), for the steel, the rain and the haze
+    if ((o.light ?? 1) > 0) sign.light(ids, { p0: { x: 0, y: H * 0.15, z: 0.05 }, p1: { x: 0, y: H * 0.85, z: 0.05 }, power: (o.light ?? 1) * 1.2 });
+    sign.build();
+    sign.group.visible = false;
+    // the cut-out: painted sheet steel in the figure's shape, standing just off the ladder. It hides what's behind him
+    // (a rung runs behind his fist, not through it; the cage's far hoops don't cross his back) and catches his light
+    const geos: THREE.BufferGeometry[] = [];
+    for (const n of nestLoops(draw.fill)) {
+      const sh = new THREE.Shape(n.outer.map(([x, y]) => new THREE.Vector2(x * H, y * H)));
+      for (const hole of n.holes) sh.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x * H, y * H))));
+      geos.push(new THREE.ShapeGeometry(sh, 1));
+    }
+    for (const g of geos) {
+      const m = new THREE.Mesh(g, this.panel);
+      m.position.z = -mount;
+      m.name = 'figure-cutout';
+      sign.group.add(m);
+    }
+    this.group.add(sign.group);
+    return { sign, draw, ids };
+  }
+
+  private inBetween(m: FigureMotion): BuiltPose {
+    const key = `${m.rise}|${m.from}|${m.to}|${m.lead}|${m.u.toFixed(3)}`;
+    const hit = this.tween.get(key);
+    if (hit) return hit;
+    const draw = drawMotion(m, this.role, this.units, { pointAngle: this.o.pointAngle, plate: this.o.plate ?? !!this.o.name, look: this.look });
+    if (this.tween.size >= 3) {
+      const oldKey = this.tween.keys().next().value as string;
+      this.discard(this.tween.get(oldKey)!);
+      this.tween.delete(oldKey);
+    }
+    const b = this.bend(draw);
+    this.tween.set(key, b);
+    return b;
+  }
+
+  private discard(b: BuiltPose) {
+    b.sign.dispose();
+    this.group.remove(b.sign.group);
+    b.sign.group.traverse((c) => {
+      const g = (c as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+      if (g) g.dispose();
+    });
+    b.sign.tubeMat.dispose();
+    b.sign.haloMat.dispose();
+    b.sign.hwMat.dispose();
+    b.sign.clearMat.dispose();
   }
 
   private place(u: FigureUpdate) {
     if (u.ladder) {
-      const f = standOn(u.ladder, u.rung ?? 0, this.o.tube ?? DEF.tube);
+      const f = standOn(u.ladder, u.motion ? u.motion.base : (u.rung ?? 0), this.o.tube ?? DEF.tube);
       this.group.position.copy(f.pos);
       this.group.quaternion.copy(f.quat);
     } else if (u.at) {
@@ -253,18 +365,32 @@ export class Figure {
     const master = u.master ?? 1;
     const glass = u.glass ?? 0;
     const fade = u.fade && u.fade.k < 1 && u.fade.from !== pose && this.built.has(u.fade.from) ? u.fade : null;
+    const mover = u.motion && u.motion.u > 0 && u.motion.u < 1 ? this.inBetween(u.motion) : null;
+    const main = mover ?? this.built.get(pose)!;
+    this.cur = main;
+    for (const b of this.tween.values()) {
+      if (b === mover) continue;
+      b.sign.group.visible = false;
+      b.sign.set(b.ids, 0);
+      b.sign.update(cin, { master });
+    }
+    if (mover) {
+      mover.sign.group.visible = true;
+      mover.sign.set(mover.ids, lv);
+      mover.sign.update(cin, { master });
+    }
     for (const [name, b] of this.built) {
-      const on = name === pose;
-      const out = fade !== null && name === fade.from;
+      const on = !mover && name === pose;
+      const out = !mover && fade !== null && name === fade.from;
       b.sign.group.visible = on || out || (glass > 0 && (!u.glassPoses || u.glassPoses.includes(name)));
       b.sign.set(b.ids, on ? lv * (fade ? Math.max(0, fade.k) : 1) : out ? lv * (1 - Math.max(0, fade!.k)) : 0);
       b.sign.update(cin, { master });
     }
   }
 
-  /** a named point of the current (or given) pose, in world space (call after update) */
-  slot(name: string, pose: PoseName = this.pose): THREE.Vector3 {
-    const d = this.built.get(pose)?.draw ?? [...this.built.values()][0].draw;
+  /** a named point of what's on screen now (or a given pose), in world space (call after update) */
+  slot(name: string, pose?: PoseName): THREE.Vector3 {
+    const d = (pose ? this.built.get(pose)?.draw : this.cur?.draw) ?? [...this.built.values()][0].draw;
     const p = d.slots[name] ?? d.slots.chest;
     this.group.updateMatrixWorld(true);
     return new THREE.Vector3(p[0] * this.H, p[1] * this.H, 0).applyMatrix4(this.group.matrixWorld);
@@ -272,7 +398,7 @@ export class Figure {
 
   /** contact-QA spheres: the fists and the soles (world) */
   spheres(): { c: THREE.Vector3; r: number; part: string }[] {
-    const d = this.built.get(this.pose)!.draw;
+    const d = this.cur?.draw ?? this.built.get(this.pose)!.draw;
     const k = d.skel;
     this.group.updateMatrixWorld(true);
     const w = (p: V2) => new THREE.Vector3(p[0] * this.H, p[1] * this.H, 0).applyMatrix4(this.group.matrixWorld);
@@ -303,6 +429,9 @@ export interface BubbleOpts {
   /** a painted steel backer behind the outline (m of depth; 0 = open-face tubes) */
   backer?: number;
 }
+
+/** how far a bubble's rods go back toward the tower (m) */
+const BUBBLE_ROD = 1.6;
 
 export class Bubble {
   readonly group = new THREE.Group();
@@ -428,6 +557,22 @@ export class Bubble {
     this.sign.light(this.ids, { p0: { x: -w * 0.35, y: 0, z: 0.05 }, p1: { x: w * 0.35, y: 0, z: 0.05 }, power: 1.0 });
     this.sign.build();
     this.group.add(this.sign.group);
+    // the bubble is a real sign (sweep 8): its shape cut out of dark sheet steel behind the tubes, so the lattice behind it
+    // doesn't cross its words, on two rods going back to the tower
+    const steel = ldSurface({ color: '#101014', rough: 0.85, f0: 0.02 }); // matte: a wet panel took a highlight band across the words
+    const raw = contour(shape, bounds, 0.004).filter((p) => p.length > 3);
+    for (const n of nestLoops(raw.map((p) => p.slice(0, -1)))) {
+      const sh = new THREE.Shape(n.outer.map(([x, y]) => new THREE.Vector2(x * S, y * S)));
+      for (const hole of n.holes) sh.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x * S, y * S))));
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 1), steel);
+      m.position.z = -mount;
+      this.group.add(m);
+    }
+    for (const sx of [-0.28, 0.28]) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, BUBBLE_ROD, 8).rotateX(Math.PI / 2), steel);
+      rod.position.set(sx * w, 0, -mount - BUBBLE_ROD / 2);
+      this.group.add(rod);
+    }
   }
   update(cin: CinLike, ft: number, u: { pos?: THREE.Vector3Like; quat?: THREE.Quaternion; level?: number; strikeAt?: number; master?: number; textLevel?: number; arrowLevel?: number; arrowStrike?: number; glass?: boolean } = {}) {
     if (u.pos) this.group.position.set(u.pos.x, u.pos.y, u.pos.z);

@@ -111,6 +111,11 @@ const RIDER = { x: 0, y: -0.5, z: 1.0, w: 2.1, h: 0.6 };
 /** the NOTICE and rider plates' work lamps always light them (ld-neon NightLight.pin): ranked against ~100 neon
  *  tubes they fell in and out of the night's 24 lights frame to frame, so in 9:16 STILL CLIMBING strobed (sweep 7) */
 const PIN_PLATE_LAMPS = true;
+/** the plates' work lamps (sweep 8): at the default the lamp and the bloom bleached the ink to pale grey on pale cream
+ *  (STILL CLIMBING. hardly read); lower = darker ink. The rider's line is painted red, the punchline */
+const PLATE_LAMP_POWER = 1.1;
+/** the plates' glass skin: at full gloss the rung's reflection ran across STILL CLIMBING. in 9:16 and bleached it */
+const PLATE_COAT = 0.25;
 /** the lab's two top-floor bays on the centre block's south face (world x; the glass's centre height; size) */
 const BAY_A_X = -3.6;
 const BAY_B_X = 3.6;
@@ -163,9 +168,21 @@ const STILL_FROM = { land: 0.38, port: 0.44 };
  *               "Doesn't" (it whipped 6.5 m up in 1.25 s); its rise and tilt are STILL_RISE / STILL_TILT
  *  CRANE_LAND   the closing crane lands this long after "done" (it whipped up by "top" + 0.6)
  *  The lab's windows: bay A → bay B is now a CUT on "Nobody" (the long lens made the 7 m dolly a whip). */
-const WIDEN_LEAD = 0.3;
+const WIDEN_LEAD = 0.55;
 const STILL_CALM = { lead: 0.0, land: 0.05 };
 const CRANE_LAND = 0.4;
+/** the pull back's end, the whole of it (sweep 8: from further out a small lit thing in the middle of a black frame): the
+ *  ring filling the frame, the ladder rising out of it against a lit lid (`lid`, ld-night cloudLit) */
+const WIDEN_TO = { y: 9.4, z: -20.5, py: 9.4, pz: -17.5, lid: 2.4 };
+/** the closing shot, "If anyone gets to the top, everybody's done" (sweep 8: half the frame was empty black beside the
+ *  ladder): low in front of the crew, looking up the whole ladder, one slow tilt, the rungs converging into the lit lid
+ *  (`CRANE_LID`) with the far TOP RUNG? sputtering where they vanish. x, y0..y1, z0..z1 ladder-local; `aim` how far the
+ *  tilt goes toward the far sign; `ax`, `a0` where it starts */
+const CRANE_SHOT = {
+  l: { x: 0.0, y0: 1.35, y1: 1.9, z0: 7.4, z1: 6.2, ax: 0.6, a0: 3.2, aim: 0.75, fov: 62 },
+  p: { x: 0.0, y0: 1.35, y1: 1.9, z0: 8.6, z1: 7.2, ax: 0.6, a0: 3.4, aim: 0.75, fov: 74 },
+};
+const CRANE_LID = 2.3;
 /** the cloud base (ladder-local y) per shot: high in the merge (the ring's lettering clear), low after */
 const CLOUD = { merge: 15.5, still: 8.0, flag: 6.2 };
 /** grade: the bridge is the coolest stretch (no race, no money) */
@@ -219,8 +236,11 @@ function worldState(): LadderState {
   // closing crane look up at)
   const top = [r1 + 0.6, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity];
   top[FAR_TOP - 1] = Math.min(T.dark2, T.top);
-  return { rungs: [r1], payout: [r1 + 0.45], top, tags: [r1 + 0.3], dollars: [r1 + 0.8], x5: 0 };
+  return { rungs: [r1], reach: true, payout: [r1 + 0.45], top, tags: [r1 + 0.3], dollars: [r1 + 0.8], x5: 0 };
 }
+
+/** the race in the slide: stance changes a second */
+const RACE_SWAP = 1.9;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** the ring's top (ladder-local): its centre plus radius plus its lettering */
@@ -276,10 +296,10 @@ const section: CinemaSection = {
     spinner.group.position.set(SPIN_X, 1 + 0.03, SPIN_Z);
     world.group.add(spinner.group);
     // the race plate and its rider on the world ladder's foot
-    race = await EnamelPlate.create({ id: 'ladder/bridge/race', style: 'notice', head: D_COPY.bridge.notice, lines: [SHARED.worldLab.race[0]], width: RACE.w, height: RACE.h, seed: 21, wear: 0.4, maxLines: 1 });
+    race = await EnamelPlate.create({ id: 'ladder/bridge/race', style: 'notice', head: D_COPY.bridge.notice, lines: [SHARED.worldLab.race[0]], width: RACE.w, height: RACE.h, seed: 21, wear: 0.4, maxLines: 1, lampPower: PLATE_LAMP_POWER, coat: PLATE_COAT });
     race.group.position.set(RACE.x, RACE.y, RACE.z);
     world.group.add(race.group);
-    rider = await EnamelPlate.create({ id: 'ladder/bridge/rider', style: 'caption', lines: [SHARED.worldLab.race[1]], width: RIDER.w, height: RIDER.h, seed: 22, wear: 0.45, maxLines: 1, lampSide: 'bottom' });
+    rider = await EnamelPlate.create({ id: 'ladder/bridge/rider', style: 'caption', lines: [SHARED.worldLab.race[1]], redLines: [0], width: RIDER.w, height: RIDER.h, seed: 22, wear: 0.45, maxLines: 1, lampSide: 'bottom', lampPower: PLATE_LAMP_POWER, coat: PLATE_COAT });
     rider.group.position.set(RIDER.x, RIDER.y, RIDER.z);
     // the two plates' work lamps are the plates shot's key lights: pinned in the night's light set, so they never
     // drop out of it for a frame as the flags and the crew's neon change (the 9:16 rider strobed, sweep 7)
@@ -363,8 +383,13 @@ const section: CinemaSection = {
       s.tower.group.position.set(s.x0 + (s.x1 - s.x0) * slide, CENTRE.roofY, s.z0);
       s.tower.group.updateMatrixWorld(true);
       if (!fused) {
-        s.ladder.update(cin, t, { frameT: ft, rungs: RACE_RUNG, payout: RACE_RUNG - 1, top: RACE_RUNG, tags: RACE_RUNG, dollars: RACE_RUNG - 1, x5: RACE_RUNG - 1, chaseRate: 11 + i * 1.7 });
-        s.fig.update(cin, t, { ft, pose: Math.floor(ft * 2.2 + i) % 2 ? 'climbL' : 'climbR', ladder: s.ladder, rung: RACE_RUNG });
+        s.ladder.update(cin, t, { frameT: ft, rungs: RACE_RUNG, reach: true, payout: RACE_RUNG - 1, top: RACE_RUNG, tags: RACE_RUNG, dollars: RACE_RUNG - 1, x5: RACE_RUNG - 1, chaseRate: 11 + i * 1.7 });
+        {
+          // a far shot of the race: each climber swings from one stance to the other, at his own phase
+          const ph = ft * RACE_SWAP + i * 0.37;
+          const odd = Math.floor(ph) % 2 === 1;
+          s.fig.update(cin, t, { ft, pose: odd ? 'climbL' : 'climbR', motion: { base: RACE_RUNG, rise: 0, from: odd ? 'climbL' : 'climbR', to: odd ? 'climbR' : 'climbL', lead: 0, u: Math.max(0.01, Math.round((ph - Math.floor(ph)) * 24) / 24) }, ladder: s.ladder, rung: RACE_RUNG });
+        }
         checkClimber(`bridge/slider-${i}`, ft, s.fig, s.ladder, RACE_RUNG);
       }
       // the company sign: at its tower's foot while it slides; at the fuse it flies on an arc to its slot on the
@@ -471,12 +496,13 @@ const section: CinemaSection = {
         const e = ease(t, T.nation - WIDEN_LEAD, T.still1 - 0.05);
         const top = world.local(0, RING_TOP, RING_Z);
         const a = portrait ? V(0, top.y - 3.6, top.z + 26 - 0.8 * e1) : V(0, top.y - 2.8, top.z + 19.5 - 0.8 * e1);
-        const b = portrait ? V(0, 9.4, -14.5) : V(0, 9.0, -15.5);
+        const b = portrait ? V(0, WIDEN_TO.py, WIDEN_TO.pz) : V(0, WIDEN_TO.y, WIDEN_TO.z);
         pos = a.lerp(b, e);
         tg = V(0, top.y - 0.4 + 0.1 * e1, top.z).lerp(portrait ? V(0, 12.2, -40) : V(0, 11.0, -40), e);
         fov = portrait ? 60 + 6 * e : 42 + 8 * e;
         ap = 0.03;
         cloudLocal = CLOUD.merge;
+        lid = 1 + (WIDEN_TO.lid - 1) * e;
         break;
       }
       case 'still': {
@@ -530,13 +556,13 @@ const section: CinemaSection = {
         // TOP RUNG? sputtering `??` in the cloud on "top"; nothing on "done"
         const e = ease(t, T.if6, T.done + CRANE_LAND);
         const far = world.plateFrame(FAR_TOP, 'top').center;
-        const a = W(-0.9, 1.2, portrait ? 9.5 : 8.0);
-        const b = W(1.0, FAR_TOP - 3.1, portrait ? 9.8 : 8.6);
-        pos = a.lerp(b, e);
-        tg = W(-0.6, 2.4, 0).lerp(far, e);
-        fov = portrait ? 56 : 44;
+        const C = portrait ? CRANE_SHOT.p : CRANE_SHOT.l;
+        pos = W(C.x, C.y0 + (C.y1 - C.y0) * e, C.z0 + (C.z1 - C.z0) * e);
+        tg = W(C.ax, C.a0 + (far.y - W(0, 0, 0).y - C.a0) * e * C.aim, 0);
+        fov = C.fov;
         focus = pos.distanceTo(far);
         cloudLocal = CLOUD.flag;
+        lid = CRANE_LID;
         break;
       }
     }

@@ -197,6 +197,12 @@ export interface LadderState {
    */
   standby?: number;
   /**
+   * true: the rungs a climber's hands hold (REACH.n above the top lit rung, once his hand has closed there, REACH.lag s
+   * after the foot lands) glow low, so the figure visibly holds a rung (sweep 8). The rung's full strike, plates and
+   * tag still come when the feet land on it.
+   */
+  reach?: boolean;
+  /**
    * PAYOUT plates above this rung hide their numerals' unlit glass until the number strikes (the cans, script and
    * `$` stay): rungs 5+ are our arithmetic and show only when lit beside the enamel plate. Default: all visible
    */
@@ -269,6 +275,9 @@ interface PlateIds {
   x5: number[][];
   x5Text: number[];
 }
+
+/** the held rung's low glow (LadderState.reach): how far above the feet, how long after the foot lands, how bright */
+export const REACH = { n: 2, lag: 0.84, level: 0.42 };
 
 /** the book's own rungs ($10B … $1.25T); past them the payouts are our arithmetic */
 const BOOK_RUNGS = 4;
@@ -683,7 +692,11 @@ export class Ladder {
     for (let i = 1; i <= this.nRungs; i++) {
       const B = Bi(i);
       const t0 = at(s.rungs, i);
-      const lv = strike(ft, t0, sd + i * 7.1) * B;
+      let lv = strike(ft, t0, sd + i * 7.1) * B;
+      if (s.reach) {
+        const below = at(s.rungs, Math.max(1, i - REACH.n));
+        if (Number.isFinite(below)) lv = Math.max(lv, REACH.level * strike(ft, below + REACH.lag, sd + i * 3.3) * B);
+      }
       neon.set(this.rungIds[i - 1], lv, warm(ft, t0));
       // standby embers on the unlit rungs (only the rung tubes, not the rails), a little uneven, gone in the black
       const sb = (s.standby ?? 0) * (1 - Math.min(1, lv * 4)) * B * (0.75 + 0.5 * hash(sd + i * 3.7));

@@ -47,6 +47,8 @@ export const GRADE = {
 };
 /** the first rungs after "Climb down.": how many stay lit, and how softly (the ladder's gain) */
 export const FIRST_RUNGS = { n: 2, gain: 0.5 };
+/** the crew's rung before "down." (hook 3 leaves them on 7), and when the rung above his hands goes out after "down." (s) */
+const CREW_DOWN = { rung: 7, out: 0.75 };
 /** the tilt down: when it starts after "down." (s), the shutter while it sweeps, where the camera stands looking up
  *  (street coords; it moves out over the parapet as it tilts, to the coda's first key), and the zoom (fov) on the crew */
 export const TILT = { lead: 0.2, shutter: 0.4, from: { x: 1.4, y: 37.7, z: 14.2 }, fovUp: { land: 17, port: 26 } };
@@ -68,6 +70,18 @@ const KICK = { stomp: 0.02, swell: 0, thump: 0.06, tau: 0.18 };
  *            (e-coda.ts): one ≈2.6 s turn of the lens's pitch instead of a 0.6 s whip, the choir entering as the lit
  *            windows come into view */
 const SWELL = { lead: 0.1, land: 0.05, back: 8, side: 3.2, pback: 7, pside: 1.4 };
+
+/**
+ * after "Climb": the first rungs, softly, and the few the crew is on (their soles and their hands; sweep 8: they hung in
+ * the dark, nothing under their feet); the rung he leaves on "down." goes out behind him
+ */
+function litRungsDown(ft: number, T: ETimes): number[] {
+  const crewTop = ft >= T.down + CREW_DOWN.out ? CREW_DOWN.rung - 1 : CREW_DOWN.rung;
+  return Array.from({ length: 14 }, (_, k) => {
+    const i = k + 1;
+    return i <= FIRST_RUNGS.n || (i >= crewTop - 1 && i <= crewTop + 2) ? -1e9 : Infinity;
+  });
+}
 
 interface St {
   T: ETimes;
@@ -192,7 +206,7 @@ const section: CinemaSection = {
     const off = ft >= T.climbDown;
     const full = W.ladderState(T, ft);
     const lad: LadderState = off
-      ? { frameT: ft, rungs: FIRST_RUNGS.n, payout: 0, top: 0, tags: 0, dollars: 0, gain: FIRST_RUNGS.gain }
+      ? { frameT: ft, rungs: litRungsDown(ft, T), payout: 0, top: 0, tags: 0, dollars: 0, gain: FIRST_RUNGS.gain }
       : { ...full, keep: -1 };
     const codaOn = ft >= T.coda;
     W.update(cin, t, ft, {

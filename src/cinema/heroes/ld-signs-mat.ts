@@ -20,6 +20,8 @@ export interface PaintOpts {
   data?: THREE.Texture;
   /** 0..1 the glassy clearcoat (porcelain enamel ≈ 1) */
   clearcoat?: number;
+  /** the lights' highlights on the paint itself (default 1); lower it where a bright tube's reflection washes over words */
+  spec?: number;
   /** bump strength (the data's R channel as height) */
   bump?: number;
   /** base roughness when there's no data map */
@@ -43,6 +45,7 @@ export function ldPaint(o: PaintOpts) {
       uData: { value: o.data ?? null },
       uHasData: { value: o.data ? 1 : 0 },
       uCoat: { value: o.clearcoat ?? 0 },
+      uSpecK: { value: o.spec ?? 1 },
       uBump: { value: o.bump ?? 0 },
       uRough: { value: o.rough ?? 0.5 },
       uWet: { value: o.wet ?? 0 },
@@ -67,7 +70,7 @@ export function ldPaint(o: PaintOpts) {
     fragmentShader: /* glsl */ `
       ${LD_GLSL}
       uniform sampler2D uMap; uniform sampler2D uData; uniform float uHasData;
-      uniform float uCoat, uBump, uRough, uWet, uMetal, uEnvK, uLevel; uniform vec3 uEmissive;
+      uniform float uCoat, uSpecK, uBump, uRough, uWet, uMetal, uEnvK, uLevel; uniform vec3 uEmissive;
       varying vec3 vW; varying vec3 vN; varying vec3 vT; varying vec3 vB; varying vec2 vUv;
       void main(){
         vec3 N0 = normalize(vN);
@@ -91,7 +94,7 @@ export function ldPaint(o: PaintOpts) {
         float nv = max(dot(N, V), 0.0);
         vec3 F0 = mix(vec3(0.04), alb, uMetal);
         vec3 F = F0 + (1.0 - F0) * pow(max(1.0 - nv, 0.0), 5.0) * (1.0 - rough);
-        vec3 col = alb * (1.0 - uMetal) * dif * 0.318 + spec * F + F * ldEnv(reflect(-V, N)) * uEnvK * (0.25 + 0.75 * uWet);
+        vec3 col = alb * (1.0 - uMetal) * dif * 0.318 + spec * F * uSpecK + F * ldEnv(reflect(-V, N)) * uEnvK * (0.25 + 0.75 * uWet);
         // the clearcoat: a glass skin over the enamel (where the height says enamel, not a chip)
         float coat = uCoat * smoothstep(0.55, 0.75, h);
         if(coat > 0.0){

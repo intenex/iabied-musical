@@ -3,7 +3,8 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
 import { V2, BOSS } from '../copy.ts';
-import { Figure, type PoseName } from '../../../heroes/ld-figures.ts';
+import { Figure, climbAt, poseAt, type PoseName } from '../../../heroes/ld-figures.ts';
+import { Pennant } from './e-world.ts';
 import { Night, levelShot } from '../../../heroes/ld-night.ts';
 import { NeonSign, ldSurface, neonFrame, strike, unstrike } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, NeonFlag, NixieRow, SignMount, CompanySign, WorkLamp, spin, lampOn, signShopReady, FLAGS } from '../../../heroes/ld-signs.ts';
@@ -75,6 +76,9 @@ const FLAG_W = 2.6;
 const SECURITY = { y: 13.2, w: 9.5, h: 3.4 };
 /** THEY WILL! arrows: size (m) and centre height; the gap between their tips (m) */
 const ARROW = { w: 6.4, h: 1.9, y: 10.0, gap: 0.5 };
+/** the steel holding NATIONAL SECURITY and the arrows between the towers: chord heights (over the words, between words and
+ *  arrows, under the arrows; m above the roof), a chord's and a web member's section, the bay, how far off the towers' face */
+const GANTRY = { chords: [15.2, 11.25, 8.8], chord: 0.11, web: 0.05, bay: 2.0, z: 0.05 };
 /** the calculator on the set roof: its centre (world x, z: in the dark gap between the flag towers' plates), the cabinet (m) and the Nixie row */
 const CALC = { x: -1.4, z: 2.2, w: 3.6, h: 1.1, d: 0.7, nixieH: 0.44 };
 /** 9:16 stacks it (title, DANGER ABOVE, the Nixies, AI CHIPS?): a narrower cabinet */
@@ -108,8 +112,6 @@ const PLATE_LAMP = { danger: 1.0, chips: 1.2, pin: true };
 const CAB_LAMP = { x: 0.27, drop: 0.1, scale: 0.5, power: 0.55, lag: 0.12 };
 /** the scientist beside it (m from the cabinet's right edge, and in front) */
 const SCI = { side: 0.6, front: 0.3 };
-/** the leaders' pennants: width (m) and the pole's foot over the right shoulder (figure frame, m) */
-const PENNANT = { w: 0.95, at: new THREE.Vector3(0.36, 0.48, 0.06) };
 /** the Nixies: after "Nobody" the digits it can't hold come this fast (s after the words) */
 const TRY_99999 = 0.27;
 /** the Nixie row's tubes (257,000 needs six: the comma is a cathode beside the 7) */
@@ -142,7 +144,8 @@ let cabLamps: WorkLamp[] = [];
 let L: typeof CALC;
 let readY = 1.3;
 let calcTop = 2.4;
-let pennants: NeonFlag[] = [];
+let pennants: Pennant[] = [];
+let gantry: THREE.Group;
 
 type ShotId = 'W1' | 'W2' | 'W3' | 'W4';
 function shotAt(ft: number): ShotId {
@@ -161,14 +164,7 @@ function leaderHist(k: number): [number, number][] {
     [T.me, FIRST_RUNG + 3],
   ];
 }
-function leaderPose(ft: number, k: number): PoseName {
-  const steps = [T.climbing + k * 0.05, T.get, T.me];
-  let last = -1;
-  for (let i = 0; i < steps.length; i++) if (ft >= steps[i]) last = i;
-  if (last < 0) return 'stop';
-  if (ft >= steps[last] + 0.5) return 'stop';
-  return last % 2 === 0 ? 'climbL' : 'climbR';
-}
+const leaderMove = (ft: number, k: number) => climbAt(ft, [T.climbing + k * 0.05, T.get, T.me], { from: FIRST_RUNG, first: k % 2 ? 'R' : 'L' });
 
 /** what the Nixies show at ft */
 function nixieShow(ft: number): { show: string; roll?: { t0: number; dur: number } } {
@@ -292,7 +288,7 @@ const section: CinemaSection = {
     ctx.group.add(night.group);
     const towers = [T_OTHERS[0], T_A, T_B, T_OTHERS[1]];
     // the climbers (company names on their chests) and, on "leaders", the same signs as leaders
-    row = buildRow(cin, night, towers.map((i, k) => ({ i, role: 'climber' as const, name: BOSS.towers[i], seed: 70 + k * 3, poses: ['stop', 'climbL', 'climbR'] as PoseName[] })));
+    row = buildRow(cin, night, towers.map((i, k) => ({ i, role: 'climber' as const, name: BOSS.towers[i], seed: 70 + k * 3, poses: ['stop'] })));
     leaders = row.map((r, k) => {
       const f = new Figure({ role: 'leader', ladder: r.ladder, seed: 90 + k * 3, poses: ['stop', 'climbL', 'climbR'] });
       ctx.group.add(f.group);
@@ -329,6 +325,37 @@ const section: CinemaSection = {
     security.build();
     security.group.position.set(mid.x, mid.y + SECURITY.y, mid.z + 0.4);
     ctx.group.add(security.group);
+    // the gantry that holds them, tower to tower (sweep 8: the words hung in the air): chords, hangers and braces in steel,
+    // standing just behind the tubes
+    gantry = new THREE.Group();
+    {
+      const steel = ldSurface({ color: '#15161a', rough: 0.5, metal: 0.45, wet: 0.5 });
+      const member = (x0: number, y0: number, x1: number, y1: number, th: number) => {
+        const L = Math.hypot(x1 - x0, y1 - y0);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(L, th, th), steel);
+        m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0);
+        m.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+        gantry.add(m);
+      };
+      const G = GANTRY;
+      const xa = a.x - mid.x;
+      const xb = b.x - mid.x;
+      for (const y of G.chords) member(xa, y, xb, y, G.chord);
+      const n = Math.round((xb - xa) / G.bay);
+      for (let i = 0; i <= n; i++) {
+        const x = xa + ((xb - xa) * i) / n;
+        member(x, G.chords[0], x, G.chords[G.chords.length - 1], G.web);
+        if (i < n) {
+          const x2 = xa + ((xb - xa) * (i + 1)) / n;
+          for (let c = 0; c + 1 < G.chords.length; c++) {
+            const [y0, y1] = (i + c) % 2 ? [G.chords[c], G.chords[c + 1]] : [G.chords[c + 1], G.chords[c]];
+            member(x, y0, x2, y1, G.web * 0.8);
+          }
+        }
+      }
+      gantry.position.set(mid.x, mid.y, mid.z + G.z);
+      ctx.group.add(gantry);
+    }
     // THEY WILL! ↔ THEY WILL!: tower A's points right at B, tower B's points left at A
     for (const dir of [1, -1] as const) {
       const s = arrowSign({ id: `ladder/v2/theywill-${dir > 0 ? 'a' : 'b'}`, text: V2.theyWill, w: ARROW.w, h: ARROW.h, dir, gas: 'white', seed: dir > 0 ? 3 : 4 });
@@ -394,7 +421,7 @@ const section: CinemaSection = {
     calcTop = titleY + (stack ? 0.31 : 0.2);
     // pennants: each leader carries his nation's flag on a short pole over his shoulder
     pennants = row.map((r, k) => {
-      const f = new NeonFlag({ design: FLAG_OF[r.i] % FLAGS.length, width: PENNANT.w, seed: 120 + k, light: 0.35, env: cin.envMap });
+      const f = new Pennant({ design: FLAG_OF[r.i] % FLAGS.length, seed: 120 + k, light: 0.35, env: cin.envMap });
       ctx.group.add(f.group);
       return f;
     });
@@ -413,19 +440,18 @@ const section: CinemaSection = {
     row.forEach((r, k) => {
       const hist = leaderHist(k);
       const rung = rungAt(hist, ft);
-      const pose = leaderPose(ft, k);
+      const move = leaderMove(ft, k);
       const swapAt = T.leaders + k * 0.04;
-      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung, level: unstrike(ft, swapAt, 5 + k) });
+      r.fig.update(cin, t, { ft, pose: move.pose, motion: move.motion, ladder: r.ladder, rung, level: unstrike(ft, swapAt, 5 + k) });
       r.fig.group.visible = ft < swapAt + 0.25;
-      leaders[k].update(cin, t, { ft, pose, ladder: r.ladder, rung, level: strike(ft, swapAt + SWAP_GAP, 9 + k) });
+      leaders[k].update(cin, t, { ft, pose: move.pose, motion: move.motion, ladder: r.ladder, rung, level: strike(ft, swapAt + SWAP_GAP, 9 + k) });
       checkClimber(`v2/${r.i}`, t, ft < swapAt ? r.fig : leaders[k], r.ladder, rung);
       leaders[k].group.visible = ft >= swapAt;
-      // the pennant on its pole over his right shoulder, struck with him
+      // his flag on its staff, resting on his shoulder, struck with him (e-world Pennant, as in hook 3)
       const pf = pennants[k];
       pf.group.visible = leaders[k].group.visible;
-      pf.group.position.copy(offsetFrom(leaders[k], 'shoulderR', { x: PENNANT.at.x + PENNANT.w / 2, y: PENNANT.at.y, z: PENNANT.at.z }));
-      pf.group.quaternion.copy(leaders[k].group.quaternion);
-      pf.update(t, { level: strike(ft, swapAt + SWAP_GAP + 0.1, 13 + k), cin });
+      pf.place(leaders[k]);
+      pf.update(cin, ft, { on: swapAt + SWAP_GAP + 0.1 });
       const rt = rungTimes(hist, 14, 2);
       const pt = rungTimes(hist);
       r.ladder.update(cin, t, { frameT: ft, rungs: rt, payout: pt.map((x) => x + 0.12), top: pt.map((x) => x + 0.2) });
@@ -436,6 +462,7 @@ const section: CinemaSection = {
 
     // ---- NATIONAL SECURITY (W2): strikes word by word on "national" and "security"
     security.group.visible = shot === 'W2';
+    gantry.visible = shot === 'W2';
     security.set(securityIds[0], strike(ft, T.national, 21));
     security.set(securityIds[1] ?? [], strike(ft, T.security, 23));
     security.update(cin);
@@ -459,9 +486,9 @@ const section: CinemaSection = {
     for (const lamp of cabLamps) lamp.setLevel(lampOn(ft, T.no + 0.22 + CAB_LAMP.lag));
     title.set(titleIds, strike(ft, T.no, 41));
     title.update(cin);
-    const sciPose: PoseName = ft >= T.nobody ? 'shrug' : ft >= T.two57 ? 'pointL' : ft >= T.fatal ? 'shrug' : 'stand';
+    const sciMove = poseAt(ft, [[T.fatal, 'shrug'], [T.two57, 'pointL'], [T.nobody, 'shrug']], { first: 'stand' });
     scientist.group.visible = onRoof;
-    scientist.update(cin, t, { ft, pose: sciPose, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - 0.1 });
+    scientist.update(cin, t, { ft, pose: sciMove.pose, motion: sciMove.motion, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - 0.1 });
 
     // ---- the camera
     const A = row[1].ladder.rungFrame(0).pos;

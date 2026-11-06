@@ -47,7 +47,7 @@ export function hookLadder(T: HookTimes, plan: HookPlan, ft: number, seed = 0): 
   const x5 = T.every.slice(0, 6);
   const B = boom(ft, T.boom, T.nobody2, seed);
   const keepAt = T.boomEnd + KEEP_LAG;
-  return { rungs, payout: plan.payout, top, tags, dollars, x5, boom: B, back: { tBoom: T.boom, tBack: T.nobody2, seed }, keep: ft >= keepAt ? rungs.length : -1, keepAt };
+  return { rungs, reach: true, payout: plan.payout, top, tags, dollars, x5, boom: B, back: { tBoom: T.boom, tBack: T.nobody2, seed }, keep: ft >= keepAt ? rungs.length : -1, keepAt };
 }
 
 /** the climber's rung schedule: the "Climb" times (one step each) */
