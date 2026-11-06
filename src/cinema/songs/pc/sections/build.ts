@@ -1163,8 +1163,9 @@ const section: CinemaSection = {
   },
 };
 // 9:16: the printout strip at its phone size (look.ts PHONE_PRINTOUT)
+// one line at a time on the strip (kit clearFirst: the next line swaps in place, the two never print over each other)
 const shotLyrics = section.lyrics!;
-section.lyrics = (ctx, t) => phonePrintout(shotLyrics(ctx, t), ctx.cin.portrait);
+section.lyrics = (ctx, t) => phonePrintout({ ...shotLyrics(ctx, t), clearFirst: true }, ctx.cin.portrait);
 export default section;
 
 // ---------------------------------------------------------------- the hand at the EMERGENCY STOP (S8)

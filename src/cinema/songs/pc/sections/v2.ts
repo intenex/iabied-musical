@@ -5,12 +5,12 @@ import { clamp01, seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { SUNG as ROOM_LOOK } from '../look.ts';
 import { V2 } from '../copy.ts';
-import { PcRoom, type RoomState } from '../../../heroes/pc-room.ts';
+import { PcRoom, softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { PcCore, CORE, CORE_AT, type CoreState } from '../../../heroes/pc-core.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { drawTag, type TagSpec } from './v2-art.ts';
 import { Manual, PAGE } from './v2-manual.ts';
-import { ShotLight } from './a-cam.ts';
+import { CURSE_CARD, CurseSpill, curseCardCam, curseCardLook, ShotLight } from './a-cam.ts';
 
 /**
  * VERSE 2 · 115.7–145.3 (held to ≈146.2 by its last line) · CURSE THREE AND CURSE FOUR · THE CORE (builder C).
@@ -48,8 +48,6 @@ const CUT_LEAD = 0.1;
 const HANDOFF_HOLD = 0.25;
 /** how much of the case's glass shows in the close core shots (0..1) */
 const CLOSE_GLASS = 0.2;
-/** the lamps light over this long from their word (a filament warming) */
-const LAMP_WARM = 0.18;
 /** S2: bubbles from "boils"; the water is down to WATER_LOW at "gone" + 0.2; the power climbs to S2_HOT by "still" */
 const WATER_LOW = 0.08;
 const S2_HOT = 2.6;
@@ -104,19 +102,6 @@ const S7_FRAMES = {
  *  "itself" until pass 17). To let a shot's hand-offs stack again, drop it here, and put its ends where one line sits
  *  alone and settled (probe: kit6's probe.mts, no TWO and no size step at the switch). */
 const ONE_LINE: ShotId[] = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'];
-/** S1/S4: the curse panel raised in the frame (fraction of its height) so the lyric band falls under the lamp */
-const LAMP_LIFT = { wide: 0.12, close: 0.3, wideP: 0.05, closeP: 0.22 };
-/** S1/S4: the camera on the curse panel: from the left at `yaw`° (so the lamp is nearer than its label, and a rack
- *  focus between them reads), `pitch`° above; the close frames hw × hh m round the lamp and label; the label's
- *  centre is `labelDx` m right of the lamp; focus racks from the
- *  lamp to the label `rackAt` s after the word (as the lamp has warmed), over `rackDur` s, so the label holds sharp
- *  for the rest of the shot (S1 is short: ≈0.25 s); a fast lens (aperture m) so the rack shows */
-const LAMP_SHOT = { yaw: 38, pitch: 5, hw: 0.4, hwP: 0.3, hh: 0.17, labelDx: 0.27, rackAt: 0.18, rackDur: 0.32, aperture: 0.03 };
-/** S1/S4: the shots are short (the lamp's word ≈0.9 s after the cut), so the camera opens most of the way in (this
- *  share of the way from the whole panel to the close frame) and makes ONE slow push in that rests LAMP_PUSH_REST s after
- *  the word (mv-14: it ratcheted in one snap per beat and trucked after the word: fidgety) */
-const LAMP_PUSH_FROM = 0.72;
-const LAMP_PUSH_REST = 0.35;
 /** S2: the push in close on the boiling runs from BOIL_PUSH[0] before "boils" to BOIL_PUSH[1] after it (s); 9:16's close
  *  frame is a little wider (cm) so that push stays slow */
 const BOIL_PUSH = [1.3, 0.5];
@@ -186,14 +171,18 @@ const S2_VIEW = { face: 24, near: 22, back: 18 };
 const S2_KEY = { lux: 6, aim: -20, from: [-130, 70, 60] as const };
 const SLAM_VIEW = { yaw: [28, 18], pitch: [9, 4] };
 
+/** the cut out of a curse's card (S1, S4) leads the next line's first word by this much (s): the kit's read-ahead (0.4 s)
+ *  would start lifting the card's big words out of the way a few frames before the cut */
+const CARD_CUT_LEAD = 0.42;
+
 type ShotId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8';
 function shotAt(T: V2Times, ft: number): { s: ShotId; a: number; b: number } {
   const cuts: [ShotId, number][] = [
     ['S1', -Infinity],
-    ['S2', T.w1 - CUT_LEAD],
+    ['S2', T.w1 - CARD_CUT_LEAD],
     ['S3', T.w4 - CUT_LEAD],
     ['S4', T.curse4 - CUT_LEAD],
-    ['S5', T.r1 - CUT_LEAD],
+    ['S5', T.r1 - CARD_CUT_LEAD],
     ['S6', T.t1 - CUT_LEAD],
     ['S7', T.t2 - CUT_LEAD],
     ['S8', T.s1 - CUT_LEAD],
@@ -212,12 +201,12 @@ interface St {
   manual: Manual;
   /** the core's key (CORE_KEY) */
   key: ShotLight;
+  spill: CurseSpill;
   /** when v2 takes the screen (the hook's last line holds it a little past v2's downbeat: video.ts sectionAt) */
   onScreen: number;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
-const lamp = (t: number, at: number) => (t < at ? 0 : clamp01((t - at) / LAMP_WARM) * (1 + 0.12 * Math.sin(t * 40) * Math.exp(-(t - at) * 4)));
 
 /** the core's state at t for shot s (pure) */
 function coreState(T: V2Times, s: ShotId, t: number): Partial<CoreState> {
@@ -253,7 +242,7 @@ function coreState(T: V2Times, s: ShotId, t: number): Partial<CoreState> {
 
 /** the room's state at t (pure): the curse lamps as the verse leaves them (SPEED, NARROW MARGINS already lit) */
 function roomState(T: V2Times, t: number): RoomState {
-  return { reactor: { lamps: [1, 1, lamp(t, T.feeds), lamp(t, T.complications)] }, roomEnv: ROOM_ENV, ceilingGlow: CEILING_GLOW };
+  return { reactor: { lamps: [1, 1, softStrike(t, T.feeds, CURSE_CARD.strike) * 1.25, softStrike(t, T.complications, CURSE_CARD.strike) * 1.25] }, roomEnv: ROOM_ENV, ceilingGlow: CEILING_GLOW };
 }
 
 type Framing = { pos: THREE.Vector3; target: THREE.Vector3; fov: number };
@@ -300,30 +289,10 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
   switch (sh.s) {
     case 'S1':
     case 'S4': {
-      // from the panel's left at an angle (so the lamp is nearer than its label): most of the way in on the lamp, one
-      // slow push that rests just after the word; then focus racks from the lit lamp to its engraved label
-      const k = sh.s === 'S1' ? 2 : 3;
-      const word = sh.s === 'S1' ? T.feeds : T.complications;
-      const lamp = room.anchor(`curseLamp${k}`);
-      const label = lamp.clone().add(V(LAMP_SHOT.labelDx, 0, 0));
-      const yaw = THREE.MathUtils.degToRad(LAMP_SHOT.yaw), pitch = THREE.MathUtils.degToRad(LAMP_SHOT.pitch);
-      const dir = V(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-      const fit = (c: THREE.Vector3, hw: number, hh: number, fov: number, lift: number): Framing => {
-        const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
-        const d = Math.max(hh / tan, hw / (tan * asp));
-        const tg = c.clone().setY(c.y - lift * 2 * d * tan);
-        return { pos: tg.clone().addScaledVector(dir, d), target: tg, fov };
-      };
-      const panel = room.anchor('curses');
-      const wide = fit(panel, P ? 0.55 : 0.62, 0.62, 32, P ? LAMP_LIFT.wideP : LAMP_LIFT.wide);
-      const close = fit(lamp.clone().lerp(label, 0.45), P ? LAMP_SHOT.hwP : LAMP_SHOT.hw, LAMP_SHOT.hh, 30, P ? LAMP_LIFT.closeP : LAMP_LIFT.close);
-      // the push runs from the moment the shot is on screen (v2 opens behind the hook's held last line)
+      // the curse's card (a-cam.ts CURSE_CARD): its lamp, sharp in the dim room, the lamps already lit glowing in from above
       const on = Math.max(sh.a, st.onScreen);
-      const f = blend(wide, close, LAMP_PUSH_FROM + (1 - LAMP_PUSH_FROM) * minJerk(seg(t, on, word + LAMP_PUSH_REST)));
-      // focus: the lamp until it has lit, then rack to the label
-      const rack = minJerk(seg(t, word + LAMP_SHOT.rackAt, word + LAMP_SHOT.rackAt + LAMP_SHOT.rackDur));
-      const focus = THREE.MathUtils.lerp(f.pos.distanceTo(lamp), f.pos.distanceTo(label), rack);
-      return { f, ap: LAMP_SHOT.aperture, focus };
+      const c = curseCardCam(room, sh.s === 'S1' ? 2 : 3, asp, minJerk(seg(t, on, sh.b)));
+      return { f: { pos: c.pos, target: c.target, fov: c.fov }, ap: c.aperture, focus: c.focus };
     }
     case 'S2': {
       // A: the case in the room, high 3/4 → the face by "water"; B: on toward the lower channels; C: close on the
@@ -406,7 +375,8 @@ const section: CinemaSection = {
     const onScreen = Math.max(bar, Math.min(hookLast ? hookLast.t1 + 0.25 : bar, v2First ? v2First.t0 - 0.12 : bar));
     const key = new ShotLight(ctx.group);
     key.light.color.set(CORE_KEY.color);
-    ST.set(ctx, { T: v2Times(ctx), beat: (t) => ctx.clock.map.timeToBeat(t), room, core, manual, key, onScreen });
+    const spill = new CurseSpill(ctx.group);
+    ST.set(ctx, { T: v2Times(ctx), beat: (t) => ctx.clock.map.timeToBeat(t), room, core, manual, key, spill, onScreen });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx)!;
@@ -423,7 +393,10 @@ const section: CinemaSection = {
     const coreShot = sh.s === 'S5' || sh.s === 'S6' || sh.s === 'S8';
     // S2: the key rises (and the fill eases down) over the first move, the case in the room → the face (S2_VIEW)
     const keyK = coreShot ? 1 : sh.s === 'S2' ? minJerk(seg(t, sh.a, T.water + FACE_LAND)) : 0;
-    room.update(t, { ...roomState(T, t), fill: 1 - (1 - CORE_KEY.fill) * keyK });
+    const card = sh.s === 'S1' || sh.s === 'S4';
+    room.update(t, { ...roomState(T, t), ...(card ? { lights: CURSE_CARD.lights, fill: CURSE_CARD.fill, gaugeLight: CURSE_CARD.gaugeLight } : { fill: 1 - (1 - CORE_KEY.fill) * keyK }) });
+    if (card) st.spill.set(room, sh.s === 'S1' ? 2 : 3, softStrike(t, sh.s === 'S1' ? T.feeds : T.complications, CURSE_CARD.strike));
+    else st.spill.off();
     // the case's glass: on in the wide, faded for the close shots (its reflections of the tubes would veil the face)
     const glass = sh.s === 'S2' ? 1 - (1 - CLOSE_GLASS) * minJerk(seg(t, sh.a, T.water)) : CLOSE_GLASS;
     core.pose(t, { ...coreState(T, sh.s, t), glass });
@@ -488,6 +461,7 @@ const section: CinemaSection = {
     const goneBy = P && L.length ? L[L.length - 1].t1 + HANDOFF_HOLD : undefined;
     // one line at a time on the label (ONE_LINE: each line swaps in place for the one before)
     const clear = ONE_LINE.includes(s) ? { clearFirst: true } : {};
+    if (s === 'S1' || s === 'S4') return curseCardLook(ROOM_LOOK, 'lead', P);
     if (s === 'S7' && !P) return { ...ROOM_LOOK, place: 'low', x: S7_LYRIC_X, align: 'left', width: 0.32, ...clear };
     return { ...ROOM_LOOK, place: 'low', goneBy, ...clear };
   },

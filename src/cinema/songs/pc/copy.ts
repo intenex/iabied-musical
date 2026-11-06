@@ -433,7 +433,8 @@ export const V3 = {
    * profitable office worker and explosive progress is narrow, and nobody knows where it lies).
    */
   chart: {
-    legend: { blue: 'BLUE PEN · HOW SMART', red: 'RED PEN · WHAT THEY CAN DO' },
+    /** the tags riding on the pens' carriages: each pen says what it writes */
+    legend: { blue: 'HOW SMART', red: 'WHAT THEY CAN DO' },
     scaleLow: 'LESS',
     scaleHigh: 'MORE',
     /** pencilled on the paper beside the flat lines, oldest first */

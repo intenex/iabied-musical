@@ -4,7 +4,8 @@ import type { SubFrame } from '../../../cinema.ts';
 import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK, phonePrintout } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import type { RoomState } from '../../../heroes/pc-room.ts';
+import { softStrike, type RoomState } from '../../../heroes/pc-room.ts';
+import { CURSE_CARD, CurseSpill, curseCardCam, curseCardLook } from './a-cam.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
 
 /**
@@ -30,20 +31,15 @@ import { buildSet, type PcSet } from './hook-set.ts';
 /** the fade out of v1's whiteout at the section's first frame (s) */
 export const WHITE_IN = 0.45;
 /** how far above the page the camera reads it (m, along the page normal), 16:9 and 9:16 */
-export const READ_DIST = { land: 0.2, port: 0.46 };
+export const READ_DIST = { land: 0.26, port: 0.46 };
+/** 16:9: the page sits left of centre by this much (m, across the page) so the typed slip has the dark desk to itself,
+ *  right of the page (sweep 8: on the page's top margin it printed over OPERATING MANUAL and, from "Critical", over the
+ *  heading PROMPT CRITICAL) */
+export const READ_SHIFT_L = 0.045;
 /** over the manual, the camera looks this far up the page from the line being read (m), 16:9 and 9:16 */
 export const READ_UP = { land: 0.024, port: 0.03 };
 /** NARROW MARGINS strikes this long after "Narrow" begins */
 export const LAMP_LAG = 0.05;
-/** how long NARROW MARGINS takes to strike (s) */
-export const STRIKE_DUR = 0.28;
-/** the LAMP shot's frame height in 16:9 (m): NARROW MARGINS and SPEED, nothing below */
-export const LAMP_FRAME_H = 0.3;
-/** the LAMP shot's lyric line in 9:16 (fraction of the frame height: the gap under the lamp column) */
-export const LAMP_PLACE_P = 0.82;
-/** the LAMP shot's aim in 16:9, this far right of the first curse lamp (m): the NARROW MARGINS plate whole, its S
- *  inside the frame (at 0.15 the right edge cut the S for the whole shot, 88.2-90.7) */
-export const LAMP_AIM_X = 0.19;
 /** the reading camera (one path over PAGE-IN … CRIT): it lands on the § 4.2 heading PAGE_IN_END s after "That's called
  *  prompt critical." starts; it leaves for each next row MOVE_LEAD s before that row's line and reaches it MOVE_DUR s
  *  after; after "stop" it lifts LIFT_OFF m off the page, still by the cut to the lamp */
@@ -63,9 +59,12 @@ export const MANUAL_HALL = 0.55;
  *  page's top margin over the running head, so the § 4.2 heading PROMPT CRITICAL reads whole while its two words are
  *  defined. Round 3 (review-c 80.3-87.0): 'high' (0.17) laid the slip across the heading's top half. 9:16 keeps
  *  'high' (the slip sits on the plain wall above the page) */
-export const MANUAL_PLACE_L = 0.1;
+export const MANUAL_PLACE_L = 0.5;
+/** …and across the frame, and how wide it may run */
+export const MANUAL_SLIP_L = { x: 0.84, width: 0.25, scale: 0.92 };
 
 let set: PcSet;
+let spill: CurseSpill;
 type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; aperture: number };
 interface Shot {
   id: string;
@@ -127,27 +126,12 @@ function build(ctx: SectionCtx) {
       t1: D.d6,
       look: 'room',
       cam(t, o) {
-        // 16:9: NARROW MARGINS in the lower middle, SPEED above it; aimed high so the lamps below stay out of the
-        // lyric zone at the foot of the frame. 9:16: the whole column with its plates, the lyric in the gap
-        // between COMPLICATIONS and the CAN'T tiles
-        const L1 = room.anchor('curseLamp1');
-        const k = minJerk(seg(t, D.d4, D.d6));
-        if (p()) {
-          const fov = 34;
-          const h = 1.05;
-          const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-          o.target.set(L1.x + 0.225, L1.y - 0.1, L1.z);
-          o.pos.set(o.target.x + 0.06, o.target.y + 0.03, L1.z + dist * (1.02 - 0.05 * k));
-          o.fov = fov;
-        } else {
-          const fov = 28;
-          const h = LAMP_FRAME_H;
-          const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-          o.target.set(L1.x + LAMP_AIM_X, L1.y + h * 0.22, L1.z);
-          o.pos.set(o.target.x + 0.1 - 0.03 * k, o.target.y - 0.05, L1.z + dist * (1.04 - 0.06 * k));
-          o.fov = fov;
-        }
-        o.aperture = 0.004;
+        // the curse's card (a-cam.ts CURSE_CARD): NARROW MARGINS' lamp, sharp in the dim room, SPEED's glowing in from above
+        const c = curseCardCam(room, 1, ctx.cin.camera.aspect, minJerk(seg(t, D.d4, D.d6)));
+        o.pos.copy(c.pos);
+        o.target.copy(c.target);
+        o.fov = c.fov;
+        o.aperture = c.aperture;
       },
     },
     {
@@ -182,20 +166,12 @@ function build(ctx: SectionCtx) {
   ];
 }
 
-/** a lamp striking on a word: two quick blinks inside STRIKE_DUR, then steady (the word stays lit while it's said) */
-function strike(t: number, t0: number) {
-  const u = t - t0;
-  if (u < 0) return 0;
-  if (u >= STRIKE_DUR) return 1;
-  const k = u / STRIKE_DUR;
-  return k < 0.25 ? 1 : k < 0.45 ? 0.15 : k < 0.6 ? 1 : k < 0.72 ? 0.3 : 1;
-}
-
 const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[shots.length - 1];
 
 const section: CinemaSection = {
   async setup(ctx) {
     set = await buildSet(ctx);
+    spill = new CurseSpill(ctx.group);
     build(ctx);
   },
   prepare(_ctx, t) {
@@ -205,17 +181,21 @@ const section: CinemaSection = {
     const { cin } = ctx;
     const D = set.D;
     const onPage = shotAt(sub.frameT).look === 'manual';
+    const card = shotAt(sub.frameT).id === 'LAMP';
     const state: RoomState = {
-      reactor: { lamps: [1, strike(sub.t, D.d5 + LAMP_LAG), 0, 0] },
+      reactor: { lamps: [1, softStrike(sub.t, D.d5 + LAMP_LAG, CURSE_CARD.strike) * 1.25, 0, 0] },
       ai: { slide: 1 },
-      gaugeLight: 0.5,
-      lights: onPage ? MANUAL_HALL : 0.8,
+      gaugeLight: card ? CURSE_CARD.gaugeLight : 0.5,
+      lights: onPage ? MANUAL_HALL : card ? CURSE_CARD.lights : 0.8,
+      ...(card ? { fill: CURSE_CARD.fill } : {}),
       roomEnv: ROOM_ENV,
       ceilingGlow: CEILING_GLOW,
     };
     set.update(sub.t, state);
     const s = shotAt(sub.frameT);
     set.deskLamp(onPage ? DESK_LAMP_LUX : 0);
+    if (card) spill.set(set.room, 1, softStrike(sub.t, D.d5 + LAMP_LAG, CURSE_CARD.strike));
+    else spill.off();
     s.cam(sub.t, cam);
     if (s.look === 'manual') {
       // look a little up the page: the line being read sits below centre, and the spoken slip (placed high) trails
@@ -223,6 +203,11 @@ const section: CinemaSection = {
       const up = new THREE.Vector3(0, 1, 0).applyQuaternion(set.manual.group.quaternion).multiplyScalar(cin.portrait ? READ_UP.port : READ_UP.land);
       cam.pos.add(up);
       cam.target.add(up);
+      if (!cin.portrait) {
+        const across = new THREE.Vector3(1, 0, 0).applyQuaternion(set.manual.group.quaternion).multiplyScalar(READ_SHIFT_L);
+        cam.pos.add(across);
+        cam.target.add(across);
+      }
     }
     cin.shot(cam.pos, cam.target, { fov: cam.fov, aperture: cam.aperture });
     const [start] = ctx.clock.range('def');
@@ -245,9 +230,10 @@ const section: CinemaSection = {
     const s = shotAt(t);
     // over the manual's printed page the paper look's ink would sit in the print: the spoken line goes on its
     // own typed strip (the printout ground) instead
-    if (s.look === 'manual') return { ...MANUAL_LOOK, voices: { ...MANUAL_LOOK.voices, spoken: { font: 'mono', theme: 'printout' } }, place: _ctx.cin.portrait ? 'high' : MANUAL_PLACE_L };
-    // LAMP in 9:16: the line sits in the gap between COMPLICATIONS and the CAN'T tiles
-    const place = s.id === 'GAUGE' ? 0.92 : s.id === 'LAMP' && _ctx.cin.portrait ? LAMP_PLACE_P : 'low';
+    if (s.look === 'manual') return { ...MANUAL_LOOK, voices: { ...MANUAL_LOOK.voices, spoken: { font: 'mono', theme: 'printout' } }, ...(_ctx.cin.portrait ? { place: 'high' as const } : { place: MANUAL_PLACE_L, ...MANUAL_SLIP_L }) };
+    // the curse's card (a-cam.ts): "Curse two." / "Narrow margins." big beside the lamp
+    if (s.id === 'LAMP') return curseCardLook(ROOM_LOOK, 'spoken', _ctx.cin.portrait);
+    const place = s.id === 'GAUGE' ? 0.92 : 'low';
     return { ...ROOM_LOOK, place };
   },
   shutter: 0.5,
@@ -262,7 +248,8 @@ function sectionStart(ctx: SectionCtx) {
   return Math.max(bar, Math.min(last ? last.t1 + 0.25 : bar, first ? first.t0 - 0.12 : bar));
 }
 // 9:16: the printout strip at its phone size (look.ts PHONE_PRINTOUT)
+// one line at a time on the strip (kit clearFirst: the next line swaps in place, the two never print over each other)
 const shotLyrics = section.lyrics!;
-section.lyrics = (ctx, t) => phonePrintout(shotLyrics(ctx, t), ctx.cin.portrait);
+section.lyrics = (ctx, t) => phonePrintout({ ...shotLyrics(ctx, t), clearFirst: true }, ctx.cin.portrait);
 export default section;
 export { minJerk };
