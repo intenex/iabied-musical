@@ -271,7 +271,9 @@ const section: CinemaSection = {
     if (purse) {
       const hnd = king.anchor('handN');
       purse.position.set(hnd.x + 0.05, hnd.y - 0.06, hnd.z - 0.62);
-      purse.visible = t > T.promise - 0.15 && t < T.whoever - TURN1.lead - KING.lowerLead;
+      // (sweep 8) it swells into his hand, not a pop in one frame, and stays to the cut (it blinked out four frames before it, 3.8)
+      purse.visible = t > T.promise - 0.15 && t < T.promiseEnd + CUT1;
+      purse.scale.setScalar(0.25 + 0.75 * minJerk(clamp01((t - (T.promise - 0.15)) / 0.3)));
     }
     // the town's folds and people stand as the leaf lands
     const landed = T.whole - TURN2.lead + TURN2.dur;

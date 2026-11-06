@@ -93,8 +93,8 @@ const R_B0 = { X: -2.6, y: 1.4, w: 29, wP: 15.5, tilt: 0.84, lift: 1.6 };
 const R_B1 = { X: 1.8, y: 1.4, w: 27.5, wP: 14.5, tilt: 0.84, lift: 1.6 };
 /** R3: back down to the brother at the plate's foot, the reader's note written in the margin under him */
 const R_C = { x: -0.6, y: -8.6, w: 25, wP: 15.5, tilt: 0.66, lift: 1.0 };
-/** 9:16: R3 holds on the note (the brother just out of frame to the right) */
-const R_CP = { x: -4.8, y: -8.6, w: 25, wP: 15.5, tilt: 0.66, lift: 0.6 };
+/** 9:16: R3 holds the note, the plate's key and the brother whole (sweep 8: at x -4.8, 15.5 wide, the key's second column was cut by the frame, "4 The Bro") */
+const R_CP = { x: -1.0, y: -8.2, w: 25, wP: 21, tilt: 0.66, lift: 0.6 };
 /** the reader's note on the rivals (left page cm, top-left), in its blank cartouche */
 const NOTE_R = { x: -10.2, y: -8.2, w: 10.6, h: 2.9 };
 // (sweep 8) stands back enough to keep the plate's title whole over the roundel; it was cut in half by the frame's top

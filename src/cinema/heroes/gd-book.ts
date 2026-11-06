@@ -1557,15 +1557,17 @@ export class GdBook {
       const lt = leatherTextures();
       const edge = edgeTexture();
       const stack = [
-        { w: 23, d: 31, h: 4.6, y: 0, r: 0, tint: 0x86705a },
-        { w: 19, d: 26, h: 3.4, y: 4.6, r: 0.16, tint: 0x6f7a68 },
+        { w: 23, d: 31, h: 4.6, y: 0, r: 0, tint: 0xc09a78 },
+        { w: 19, d: 26, h: 3.4, y: 4.6, r: 0.16, tint: 0x9aa58c },
       ];
       for (const b of stack) {
         const g = new THREE.Group();
         g.position.set(x, b.y, z);
         g.rotation.y = rot + b.r;
         const lm = this.envMat(new THREE.MeshStandardMaterial({ map: lt.map, bumpMap: lt.bump, bumpScale: 0.4, roughness: 0.62, color: b.tint }), 0.05);
-        const pm = this.envMat(new THREE.MeshStandardMaterial({ map: edge, roughness: 0.95, color: 0xa39478 }), 0.02);
+        // (sweep 8) the page edges a good deal darker and the calf lighter: square on to the flame they read as two yellow planks
+        // floating over black boards (0-5 s; 0xa39478, tints 0x86705a, 0x6f7a68)
+        const pm = this.envMat(new THREE.MeshStandardMaterial({ map: edge, roughness: 0.95, color: 0x5c5040 }), 0.02);
         const t = 0.42;
         for (const yy of [t / 2, b.h - t / 2]) {
           const board = new THREE.Mesh(new THREE.BoxGeometry(b.w, t, b.d), lm);
