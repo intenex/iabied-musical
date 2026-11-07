@@ -8,7 +8,7 @@ export const TRAILER_REV = 'r9';
 /** the trailer's running time, shown on the play button (change it with the rev) */
 export const TRAILER_LENGTH = '2:30';
 /** the hero loop's own rev (its HLS, poster and MP4 fallbacks), so a new hero can ship ahead of the next trailer */
-export const HERO_REV = 'r8';
+export const HERO_REV = 'r9';
 const FILMS = 'https://iabied-films.pages.dev/trailer';
 export const TRAILER_BASE: string = (import.meta.env?.VITE_TRAILER_BASE as string | undefined) ?? `${FILMS}/${TRAILER_REV}`; // ?.: scripts/share-pages.ts reads this in Node
 export const HERO_BASE: string = (import.meta.env?.VITE_HERO_BASE as string | undefined) ?? `${FILMS}/${HERO_REV}`;

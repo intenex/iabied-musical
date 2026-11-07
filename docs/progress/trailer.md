@@ -11,7 +11,7 @@ This replaces an earlier silent homepage preview (`public/landing/musical-*`, `s
 ## RESUME HERE (2026-11-06)
 
 <!-- q13 -->
-**Live: trailer r9 (the hero stayed r8: its new loop failed QA), since 2026-11-07 17:03 UTC** (queue13, from 6789ed019; log `out/queue/queue13-trailer.log`, findings `out/queue/queue13-trailer/qa/`). Rollback: `TRAILER_REV = 'r8'` in `src/site/home/media.ts` and a site deploy. Windows moved by `tools/trailer/windows.py`: hero lightsout 126.13 -> 126.36666666666666; hero lightsout 126.36666666666666 -> 126.13333333333334; hero lightsout 126.13333333333334 -> 126.36666666666666. Phone cuts: `out/trailer/site/r9/trailer-1280x720.mp4` and `-720x1280.mp4`, the same under `ja/` and `zh-Hans/`.
+**Live: trailer r9 and hero r9 (the hero since 2026-11-07 18:51 UTC, tools/trailer/hero-r9.sh: No. 01's lights-out take got shorter, so its window plays at speed 0.62 from 126.367), since 2026-11-07 17:03 UTC** (queue13, from 6789ed019; log `out/queue/queue13-trailer.log`, findings `out/queue/queue13-trailer/qa/`). Rollback: `TRAILER_REV = 'r8'`, `HERO_REV = 'r8'` in `src/site/home/media.ts` and a site deploy. Windows moved by `tools/trailer/windows.py`: hero lightsout 126.13 -> 126.36666666666666; hero lightsout 126.36666666666666 -> 126.13333333333334; hero lightsout 126.13333333333334 -> 126.36666666666666. Phone cuts: `out/trailer/site/r9/trailer-1280x720.mp4` and `-720x1280.mp4`, the same under `ja/` and `zh-Hans/`.
 <!-- /q13 -->
 
 - **Live:** trailer **r8** and hero **r8**, both since 2026-11-04 20:25 UTC (queue11, site a8c5ea6f0).

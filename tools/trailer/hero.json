@@ -1,5 +1,5 @@
 {
- "rev": "r8",
+ "rev": "r9",
  "xfade": 1.0,
  "hud": false,
  "sizes": {
@@ -149,9 +149,9 @@
   {
    "id": "lightsout",
    "src": "easy",
-   "in": 126.36666666666666,
+   "in": 126.367,
    "dur": 5.33,
-   "speed": 0.67
+   "speed": 0.62
   },
   {
    "id": "probes",
