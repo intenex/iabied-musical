@@ -37,7 +37,7 @@ case "$cmd" in
     mkdir -p out/wtsite/public/films out/wtsite/.vercel
     if ls public/films/*.mp4 >/dev/null 2>&1; then cp public/films/*.mp4 out/wtsite/public/films/; fi
     cp .vercel/project.json out/wtsite/.vercel/project.json
-    (cd out/wtsite && bash scripts/build-vercel.sh 2>&1 | tail -2 && (npx vercel deploy --prebuilt --prod --yes 2>&1 || npx vercel deploy --prebuilt --prod --yes 2>&1) | tail -5)
+    (cd out/wtsite && bash scripts/build-vercel.sh 2>&1 | tail -2 && (npx vercel deploy --prebuilt --prod --yes 2>&1 || npx vercel deploy --prebuilt --prod --yes --archive=tgz 2>&1) | tail -5)  # the free plan allows 5000 file uploads a day; the archive is one upload
     rm -f out/wtsite/node_modules
     git worktree remove --force out/wtsite
     git worktree prune
