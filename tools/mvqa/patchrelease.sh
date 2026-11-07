@@ -290,6 +290,8 @@ flip() { # batch file of revs
   done
   git -C "$WC" fetch -q origin; git -C "$WC" merge-base --is-ancestor HEAD origin/main || { log "FAIL push of the catalog commit; the site was NOT deployed"; return 1; }
   log "ok catalog committed and pushed $(git -C "$WC" log --oneline -1 | cut -c1-12)"
+  # out/queue/site-defer: one loop deploys the site for the whole queue (tools/mvqa/siteflush.sh; Vercel's upload limit)
+  if [ -f "$R/out/queue/site-defer" ]; then log "note the site deploy is left to siteflush.sh: the catalog is on main"; return 0; fi
   for t in 1 2; do
     (cd "$WC" && bash render/show-release.sh site) > "$OUT/logs/site.log" 2>&1 && grep -q "SITE DEPLOYED" "$OUT/logs/site.log" && { log "ok site deployed: $(tail -1 "$OUT/logs/site.log")"; return 0; }
     sleep 30
@@ -406,8 +408,8 @@ while :; do
     touch "$B.SITE"
   fi
 
-  # 8. Live check: the deployed bundle names every new folder
-  if [ -z "$DRY" ]; then
+  # 8. Live check: the deployed bundle names every new folder (siteflush.sh checks them all when it's the one deploying)
+  if [ -z "$DRY" ] && [ ! -f "$R/out/queue/site-defer" ]; then
     sleep 30; js=$(mktemp)
     for a in $(curl -s https://iabied-musical.vercel.app/ | grep -o '/assets/[^"]*\.js' | sort -u); do curl -s "https://iabied-musical.vercel.app$a" >> "$js"; done
     for a in $(grep -o 'assets/[A-Za-z0-9_.-]*\.js' "$js" | sort -u); do curl -s "https://iabied-musical.vercel.app/$a" >> "$js"; done
