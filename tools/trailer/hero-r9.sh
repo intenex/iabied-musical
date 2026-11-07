@@ -233,7 +233,7 @@ if [ ! -f $S/check.done ]; then
   js=$(mktemp)
   for a in $(curl -s https://iabied-musical.vercel.app/ | grep -oE '/assets/[^"]*\.js' | sort -u); do curl -s "https://iabied-musical.vercel.app$a" >> $js; done
   for a in $(grep -oE 'assets/[A-Za-z0-9_.-]*\.js' $js | sort -u); do curl -s "https://iabied-musical.vercel.app/$a" >> $js; done
-  if grep -q "\"$OLD\"" $js; then log "note the live bundle still names \"$OLD\" (check the hero by hand)"; else log "ok the live bundle no longer names \"$OLD\""; fi
+  if grep -q "/$OLD\`" $js; then log "note the live bundle still names $OLD (check the hero by hand)"; else log "ok the live bundle no longer names $OLD"; fi  # the minifier writes `${t}/r8`
   rm -f $js
   if (cd $R && nice -n 5 npx tsx tools/mvqa/hlsplay.mts https://iabied-films.pages.dev/trailer/$REV/hero/landscape/master.m3u8 2,20,40 --secs 3) > $S/hlsplay.log 2>&1; then log "ok hero playback through hls.js: $(tail -1 $S/hlsplay.log | cut -c1-120)"
   else log "note the hero's hls.js check didn't pass ($S/hlsplay.log): look at the homepage"; fi

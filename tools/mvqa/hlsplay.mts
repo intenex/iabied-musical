@@ -1,7 +1,7 @@
 // Play a folder of HLS through hls.js in Chrome for Testing, across given moments, on every rung: the player's view of a
 // patched rev. Reports stalls and hls.js errors; exit 1 on any.
 //   npx tsx tools/mvqa/hlsplay.mts <http://host/path/master.m3u8> <t1,t2,...> [--secs 5]
-// The server must serve the page's own origin (python3 -m http.server does).
+// The page sits at the server's origin so its requests are same-origin; a root page is made up here, since the films site has none.
 import { createRequire } from 'node:module';
 import { launch } from '../../render/browser.ts';
 
@@ -13,7 +13,9 @@ const hlsPath = createRequire(import.meta.url).resolve('hls.js/dist/hls.min.js')
 
 const browser = await launch();
 const page = await browser.newPage();
-await page.goto(new URL('/', url).href);
+const origin = new URL('/', url).href;
+await page.route(origin, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>hlsplay</title>' }));
+await page.goto(origin);
 await page.addScriptTag({ path: hlsPath });
 await page.addScriptTag({ content: 'window.__name = (f) => f;' });  // tsx wraps inner functions in __name
 const out = await page.evaluate(async ({ url, moments, secs }) => {
