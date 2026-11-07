@@ -118,11 +118,11 @@ hero.render_jobs([j for _, j in made], base, 2)
 open(out, 'w').write('\n'.join(str(p) for p, _ in made) + '\n')
 PY
   ) || stop "rendering the lights-out plates ($S/hero.log)"
-  while read -r p; do
+  for p in $(cat $S/plates.txt); do  # not a while-read loop: flash.py's ffmpeg reads stdin and eats the list
     [ -s "$p" ] || stop "no plate $p"
-    c=$($PY $WT/tools/trailer/flash.py "$p" | grep -E 'cut|FLASH')
+    c=$($PY $WT/tools/trailer/flash.py "$p" < /dev/null | grep -E 'cut|FLASH')
     [ -z "$c" ] || give_up "the lights-out window still has a cut in $(basename "$p"): $(echo $c | cut -c1-120)"
-  done < $S/plates.txt
+  done
   touch $S/plates.done; log "ok hero job: lights-out plates at speed 0.62, no cuts"
 fi
 
