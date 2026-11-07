@@ -8,6 +8,7 @@
 #   A JOB FAILED    a job left <line>-<lang>.failed in out/queue/rolling.state
 #   TRAILER FAIL    a FAIL or STOP in out/queue/queue13-trailer.log since it started
 #   TRAILER GONE    the trailer stopped without logging that it finished
+#   HERO JOB GONE   tools/trailer/hero-r9.sh died without finishing (it logs to the trailer's log too)
 #   DAEMON DOWN     the queue's daemon is gone with jobs still open
 #   SITE LOOP DOWN  tools/mvqa/siteflush.sh is gone with out/queue/site-defer still there
 #   ALL FINISHED    the jobs, the trailer and the site loop have all ended
@@ -22,8 +23,9 @@ ST=$Q/rolling.state
 
 bad() { grep ' FAIL ' "$L" | grep -v ' note gate '; }
 trailer_bad() { grep -E '^[0-9:]+ (FAIL|STOP) ' "$T" 2>/dev/null; }
-trailer_up() { pgrep -f queue13-trailer >/dev/null; }
 alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
+# by its lock's pid, not pgrep -f: a keep-awake whose command line names the trailer matched that for as long as it lived
+trailer_up() { alive out/locks/queue13-trailer/pid || alive out/locks/queue13-hero/pid; }
 open_jobs() {
   awk '!/^#/ && NF >= 3 { for (i = 3; i <= NF; i++) print NR "-" $i }' "$Q/rolling.txt" | while read -r k; do
     [ -f "$ST/$k.done" ] || [ -f "$ST/$k.failed" ] || echo "$k"
@@ -41,6 +43,7 @@ while [ "$(date +%s)" -lt "$end" ]; do
   if ls "$ST" | grep -q '\.failed$'; then why="A JOB FAILED"; break; fi
   if [ "$(trailer_bad | wc -l)" -gt "$seen_t" ]; then why="TRAILER FAIL"; break; fi
   if [ "$t_was_up" = 1 ] && ! trailer_up && ! grep -qE '^[0-9:]+ done ' "$T"; then why="TRAILER GONE"; break; fi
+  if [ -f out/locks/queue13-hero/pid ] && ! alive out/locks/queue13-hero/pid; then why="HERO JOB GONE"; break; fi
   if [ "$open" -gt 0 ] && ! alive "$Q/rolling.pid"; then why="DAEMON DOWN"; break; fi
   if [ -f "$Q/site-defer" ] && ! alive "$Q/siteflush.pid"; then why="SITE LOOP DOWN"; break; fi
   if [ "$open" = 0 ] && [ ! -f "$Q/site-defer" ] && ! trailer_up; then why="ALL FINISHED"; break; fi
