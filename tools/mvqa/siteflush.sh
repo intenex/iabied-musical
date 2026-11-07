@@ -20,8 +20,13 @@ if [ "${1:-}" = start ]; then
   alive && { echo "already running, pid $(cat "$PID")"; exit 0; }
   cp "$0" "$Q/siteflush.run.sh.new" && mv "$Q/siteflush.run.sh.new" "$Q/siteflush.run.sh"  # (bash reads a script as it runs)
   touch "$Q/site-defer"
-  nohup bash "$Q/siteflush.run.sh" > /dev/null 2>&1 < /dev/null &
-  disown; echo "started, pid $!"; exit 0
+  python3 -c "
+import subprocess,sys
+subprocess.Popen(['bash', sys.argv[1]], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+" "$Q/siteflush.run.sh"
+  for t in 1 2 3 4 5 6 7 8 9 10; do alive && break; sleep 1; done
+  alive && echo "started, pid $(cat "$PID")" || { echo "did not start"; exit 1; }
+  exit 0
 fi
 
 say() { echo "$(date -u +%H:%M:%S) [site] $*" >> "$LOG"; }
