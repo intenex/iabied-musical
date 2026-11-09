@@ -145,6 +145,20 @@ const ROW_P = {
   you: { pos: [3.4, 13.0, 5.5], tgt: [3.8, -2.4, 1.4] },
   fov: 58,
 } as const;
+/**
+ * 16:9 row shot (74.74-77.62), the same moves as `ROW_P` (lens `pos` [x, up, toward] over the left page's foot, aim
+ * `tgt` [x, y, up]). Sweep 9 (critic #1): the eye tilted down the page and pushed in toward the brother while he and
+ * the alchemist beside him still stood, so their heads rose under the scroll on "you included" (75.7-77.0). Now the
+ * eye sits higher and keeps its aim up the page, a wider lens, and the push on "you" is short: every standing head
+ * stays under the scroll by a head or more, and the note (written as they fall) is whole in the frame's lower fifth.
+ * Heads higher in the frame: aim `tgt` lower (its up) or push `you` nearer (its toward smaller)
+ */
+const ROW_L = {
+  from: { pos: [-0.2, 11.0, 9.0], tgt: [0.0, -5.0, 3.4] },
+  to: { pos: [0.6, 12.6, 8.0], tgt: [0.8, -5.0, 3.0] },
+  you: { pos: [2.4, 12.0, 6.8], tgt: [3.2, -5.0, 3.2] },
+  fov: 44,
+} as const;
 /** every figure turns a little toward the candle (low at the reader's left) so its print catches the light */
 const TO_CANDLE = -0.32;
 
@@ -389,24 +403,15 @@ const section: CinemaSection = {
         const k = u(shot.t0, shot.t1);
         // …then, on "you included", a push toward the brother as he folds
         const kYou = u(T.you - 0.3, shot.t1);
-        if (P) {
-          // 9:16 (ROW_P): the same low eye and moves, aimed higher so the note and the page's foot fill the lower frame
-          const R = ROW_P;
-          const at = (q: readonly number[]) => over(L1, q[0], -16, q[1], q[2]);
-          const on = (q: readonly number[]) => over(L1, q[0], q[1], q[2]);
-          pos = at(R.from.pos).lerp(at(R.to.pos), k).lerp(at(R.you.pos), kYou * 0.6);
-          tgt = on(R.from.tgt).lerp(on(R.to.tgt), k).lerp(on(R.you.tgt), kYou * 0.6);
-          focus = over(L1, 0.5, -7.0, 1.0);
-          fov = R.fov;
-          break;
-        }
-        // a low eye (≈25°): figures folded flat read as flat, the note in the near foreground reads too
-        pos = over(L1, -0.6, -16, 9.0, 7.5).lerp(over(L1, 0.6, -16, 8.2, 5.8), k);
-        pos.lerp(over(L1, 4.0, -16, 7.0, 3.0), kYou * 0.6);
-        // the eye tilts down as they fall: their heads under the scroll at first, the note in view at the end
-        tgt = over(L1, -0.2, -5.2, 3.4).lerp(over(L1, 0.8, -6.6, 1.0), k).lerp(over(L1, 4.8, -6.6, 1.2), kYou * 0.6);
+        // a low eye: figures folded flat read as flat, the note in the near foreground reads too. 9:16 (ROW_P) aims
+        // higher so the note and the page's foot fill the lower frame; 16:9 (ROW_L) keeps every standing head under the scroll
+        const R = P ? ROW_P : ROW_L;
+        const at = (q: readonly number[]) => over(L1, q[0], -16, q[1], q[2]);
+        const on = (q: readonly number[]) => over(L1, q[0], q[1], q[2]);
+        pos = at(R.from.pos).lerp(at(R.to.pos), k).lerp(at(R.you.pos), kYou * 0.6);
+        tgt = on(R.from.tgt).lerp(on(R.to.tgt), k).lerp(on(R.you.tgt), kYou * 0.6);
         focus = over(L1, 0.5, -7.0, 1.0);
-        fov = 42;
+        fov = R.fov;
         break;
       }
       case 'heads': {
