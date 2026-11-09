@@ -27,7 +27,7 @@ export const ANDROID_H = 1.2;
  *  `first`: where along the causeway walkers come into being, off the frame's left in both aspects; `shift`: whole strides
  *  the column is ahead by, to set who is at the door in the door shot (v1 DOOR_SHOT); `gaps`: the slots left empty (slot k is at
  *  arc `head - k * spacing`): these would come up the frame's foot as cut-off heads in the long lens of the window shot */
-export const COLUMN = { every: 7.5, count: 19, stride: 0.672, perBeat: 1.25, first: 46, shift: 0, gaps: [-11, -12] };
+export const COLUMN = { every: 7.5, count: 19, stride: 0.672, perBeat: 1.25, first: 46, shift: 0, gaps: [-11, -12, -14, -15, -16, -17, -19] as number[] };
 
 /** the androids' ground speed, world units a second (0.476: keep it, the column's choreography hangs on it) */
 export const androidSpeed = () => (COLUMN.stride * COLUMN.perBeat * SONG.bpm) / 120;
@@ -716,21 +716,21 @@ export const PEOPLE: Person[] = [
     H: 1.13, bulk: 0.88, shoulders: 1.0, legs: 1.04, skin: '#6E4A33',
     upper: { kind: 'jacket', ink: '#2E4F73', trim: '#223A57', under: '#C9C2B0' }, lower: { kind: 'trousers', ink: '#47454A', cuff: '#37353A' }, shoes: '#3A2A20',
     hair: { kind: 'crop', ink: '#17130F' }, gear: ['tin'],
-    gait: { stride: 0.82, duty: 0.61, armR: HOLD.carry, lean: 0.03, armSwing: 0.36 }, lane: 0.28, out: 39, speed: 0.74,
+    gait: { stride: 0.82, duty: 0.61, armR: HOLD.carry, lean: 0.03, armSwing: 0.36 }, lane: 0.28, out: 50.6, speed: 0.84,
   },
   {
     who: 'a young woman in a vermilion anorak and dark jeans, afro, small backpack, a brisk bouncing walk',
     H: 1.04, bulk: 0.86, hips: 1.08, shoulders: 0.92, skin: '#8C5B3D',
     upper: { kind: 'jacket', ink: '#C5492F', trim: '#9E3620', under: '#E7DFC9' }, lower: { kind: 'trousers', ink: '#2E3A52', cuff: '#D8D2C2' }, shoes: '#E9E2D0',
     hair: { kind: 'afro', ink: '#1E1610' }, gear: ['pack'],
-    gait: { stride: 0.8, duty: 0.6, bob: 0.018, armSwing: 0.48, elbow: 0.4, lean: 0.05, sway: 0.019 }, lane: 0.42, out: 33.5, speed: 0.84,
+    gait: { stride: 0.8, duty: 0.6, bob: 0.018, armSwing: 0.48, elbow: 0.4, lean: 0.05, sway: 0.019 }, lane: 0.42, out: 43.5, speed: 0.84,
   },
   {
     who: 'a stout woman in a blue bib-and-brace over an ochre shirt, her hair in a bun, a satchel at her hip, short quick steps',
     H: 0.94, bulk: 1.26, hips: 1.22, shoulders: 0.98, skin: '#C6946A',
     upper: { kind: 'bib', ink: '#3A5A80', under: '#CFA24B', trim: '#2C4663' }, lower: { kind: 'coverall', ink: '#3A5A80', cuff: '#2C4663' }, shoes: '#4A3424',
     hair: { kind: 'bun', ink: '#2B1E16' }, gear: ['satchel'],
-    gait: { stride: 0.7, duty: 0.63, sway: 0.03, pelvisRoll: 0.07, armSwing: 0.36, armOut: 0.12, bob: 0.011 }, glance: 0.8, lane: 0.3, out: 43, speed: 0.72,
+    gait: { stride: 0.7, duty: 0.63, sway: 0.03, pelvisRoll: 0.07, armSwing: 0.36, armOut: 0.12, bob: 0.011 }, glance: 0.8, lane: 0.3, out: 20, speed: 0.72,
   },
   {
     who: 'an older man in a moss cardigan and corduroys, flat cap, a little stooped, a short stride favouring his right leg',
@@ -740,11 +740,11 @@ export const PEOPLE: Person[] = [
     gait: { stride: 0.62, duty: 0.65, dutyR: -0.035, stoop: 0.17, lean: 0.06, headPitch: 0.12, armSwing: 0.28, elbow: 0.32, elbowSwing: 0.2, bob: 0.009, sway: 0.021 }, glance: 1, lane: 0.36, out: -70, speed: 0.5,
   },
   {
-    who: 'a big man in a hard hat and an orange high-visibility vest over a grey shirt, a slow rolling walk with his arms held out a little',
+    who: 'a big man in a hard hat and an orange high-visibility vest over a grey shirt, a long rolling stride with his arms held out a little',
     H: 1.11, bulk: 1.38, shoulders: 1.2, hips: 1.14, skin: '#D3A87F',
     upper: { kind: 'vest', ink: '#DD7A2A', under: '#8E918F', band: '#F2E9CF', trim: '#B8611E' }, lower: { kind: 'trousers', ink: '#3F4A44', cuff: '#333C37' }, shoes: '#2C2520',
     hair: { kind: 'hardhat', ink: '#E2C457', hair: '#35291F' },
-    gait: { stride: 0.74, duty: 0.63, armOut: 0.16, armSwing: 0.32, sway: 0.03, pelvisRoll: 0.04, chestYaw: 0.08, pelvisYaw: 0.07 }, lane: 0.46, out: 45, speed: 0.72,
+    gait: { stride: 0.8, duty: 0.62, armOut: 0.16, armSwing: 0.32, sway: 0.03, pelvisRoll: 0.04, chestYaw: 0.08, pelvisYaw: 0.07 }, lane: 0.46, out: 46.8, speed: 0.84,
   },
   {
     who: 'an older woman with short silver hair in a plum cardigan and a knee-length skirt, a cup in her right hand, small careful steps',
@@ -758,14 +758,14 @@ export const PEOPLE: Person[] = [
     H: 1.06, bulk: 0.96, skin: '#F0CFAE',
     upper: { kind: 'hoodie', ink: '#2F6A6B', trim: '#235253', under: '#2F6A6B' }, lower: { kind: 'trousers', ink: '#34425E', cuff: '#2A354C' }, shoes: '#B7B0A0',
     hair: { kind: 'crop', ink: '#6A4427' },
-    gait: { stride: 0.76, duty: 0.61, armSwing: 0.44, elbowSwing: 0.4, chestYaw: 0.16, sway: 0.021, lean: 0.02 }, glance: 0.45, lane: 0.42, out: 42, speed: 0.74,
+    gait: { stride: 0.76, duty: 0.61, armSwing: 0.44, elbowSwing: 0.4, chestYaw: 0.16, sway: 0.021, lean: 0.02 }, glance: 0.45, lane: 0.42, out: 18, speed: 0.74,
   },
   {
     who: 'a woman with a dark ponytail in grey coveralls, sleeves rolled, a steady working stride',
     H: 1.07, bulk: 0.92, hips: 1.06, skin: '#A6714C',
     upper: { kind: 'coverall', ink: '#7C8388', trim: '#5F666B', under: '#A6714C' }, lower: { kind: 'coverall', ink: '#7C8388', cuff: '#5F666B' }, shoes: '#3B2E26',
     hair: { kind: 'pony', ink: '#1C1512' },
-    gait: { stride: 0.78, duty: 0.62, armSwing: 0.42, elbow: 0.26 }, glance: 0.7, lane: 0.26, out: 36, speed: 0.78,
+    gait: { stride: 0.78, duty: 0.62, armSwing: 0.42, elbow: 0.26 }, glance: 0.7, lane: 0.26, out: 19, speed: 0.74,
   },
 ];
 
@@ -1436,6 +1436,10 @@ const _tan = new THREE.Vector3();
 const _them = new THREE.Vector3();
 
 const LINEUP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdlineup') ? Number(new URLSearchParams(location.search).get('wdlineup')) : null;
+// LOOK-DEV ONLY: `&wdgaps=-16,-18` overrides COLUMN.gaps (to try which slots to leave empty in a shot; folk-where.mts lists them)
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdgaps') !== null) {
+  COLUMN.gaps = new URLSearchParams(location.search).get('wdgaps')!.split(',').filter(Boolean).map(Number);
+}
 
 /** register a material with the view's blocks */
 export interface FolkHost {
