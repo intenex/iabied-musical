@@ -155,7 +155,8 @@ export const SHARED = {
   endCard: {
     line1: 'THE HOUSE IS ON FIRE.',
     line2: 'IT’S NOT ALARMIST TO SAY SO.',
-    next: 'continued in No. 17 · LADDER IN THE DARK',
+    // (sweep 9) non-breaking spaces keep the next song's title on one line (it broke as "LADDER IN THE / DARK")
+    next: 'continued in No.\u00a017 · LADDER\u00a0IN\u00a0THE\u00a0DARK',
     title: 'I DON’T WANT TO BE ALARMIST · No. 16',
     sub: 'IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL',
   },
