@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
-import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
+import { GdBook, bookGrade, type GdPage } from '../../../heroes/gd-book.ts';
 import { GdFigure, POSES } from '../../../heroes/gd-figures.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
-import { pathCm, rectPts, outline } from '../../../heroes/gd-print.ts';
+import { pathCm, rectPts, outline, burin, type P } from '../../../heroes/gd-print.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { CH1 } from '../copy.ts';
 import { TownPlate } from './a-town.ts';
@@ -44,14 +44,36 @@ import { buildDance, scheduleDeath1, turnTime, turnShot, TURN_DUR, DEATH1_WALKER
  * gutter's curve and the other rivals. At lane1, lane2, lane3 and squareL they lay under house1, across the gutter
  * and under house3, and rose up through the houses (sweep 7): these fold lines clear every base by 0.75 cm or more.
  */
-const RIVALS: { spot: string; at?: [number, number]; variant: number; word: keyof ChorusTimes; facing: 1 | -1; turn: number; lean?: number }[] = [
-  { spot: 'lane1', at: [-3.6, -3.0], variant: 0, word: 'someone', facing: -1, turn: -0.4 },
-  // (sweep 8) `lean`: these two stand on the gutter's curve and tipped with it, 20 degrees off the others (rad, + forward)
-  { spot: 'lane2', at: [1.8, 0.1], variant: 1, word: 'will', facing: -1, turn: -0.6, lean: -0.3 },
-  { spot: 'lane3', at: [1.9, 3.0], variant: 1, word: 'somebody', facing: 1, turn: -0.4, lean: -0.15 },
+const RIVALS: { spot: string; at?: [number, number]; variant: number; word: keyof ChorusTimes; facing: 1 | -1; turn: number }[] = [
+  // (sweep 9) 1.2 cm further up the lane: with the lanes shot aimed up the plate (R_B) its feet were at the frame's foot
+  { spot: 'lane1', at: [-3.6, -1.8], variant: 0, word: 'someone', facing: -1, turn: -0.4 },
+  // (these two stand on the gutter's curve: `levelLean` stands them plumb)
+  { spot: 'lane2', at: [1.8, 0.1], variant: 1, word: 'will', facing: -1, turn: -0.6 },
+  { spot: 'lane3', at: [1.9, 3.0], variant: 1, word: 'somebody', facing: 1, turn: -0.4 },
   { spot: 'squareL', at: [4.2, -0.3], variant: 2, word: 'worse', facing: 1, turn: -0.4 },
   { spot: 'square', variant: 3, word: 'half', facing: 1, turn: -0.45 },
 ];
+/**
+ * a figure standing on its fold stands square to the page, so on the gutter's curve it tips toward the gutter with the
+ * paper (the rivals at lane2 and lane3, 1.8 cm out, tipped 20-40 degrees, as if falling across the roofs, 46-50.5; sweep
+ * 8's hand-set leans had lane3's sign wrong and doubled it). `levelLean` measures the page's slope across the figure's
+ * feet and returns the lean (rad, + forward, the doll about its feet) that stands it plumb: the slope's share in the
+ * figure's own plane (its turn and facing). Every rival rises into it; `LEVEL` of it (1 = plumb)
+ */
+const LEVEL = 1;
+function levelLean(page: GdPage, x: number, y: number, turn: number, facing: 1 | -1) {
+  const a = page.point(x - 0.25, y, 0), b = page.point(x + 0.25, y, 0);
+  // the page's rise along its own +x, in world terms (the right page's x runs away from the gutter, the left's toward it)
+  const slope = Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z));
+  // the normal tips toward the page's -x by `slope`: its forward share for a figure facing `facing` turned by `turn`
+  return LEVEL * slope * Math.cos(turn) * facing;
+}
+/**
+ * (sweep 9) the rivals slide straight up out of hairline slits in the plate on their words (a pull-tab mechanism, as the
+ * elders do in v2), over `up` s, plumb: lying flat on the plate until their word, seen from the low lanes shot, they read
+ * as bodies fallen across the roofs (46-50.5, critic #4). `ink`: the slit's cut; `extra`: how much wider than a figure
+ */
+const RIVAL_SLIDE = { up: 0.55, ink: 0.035, extra: 0.3 };
 /** the rivals' height on the town plate (cm; the town's own folk are 2.7) */
 const RIVAL_H = 5.0;
 /** the brother in the foreground by the road (left page cm), his height and turn toward the candle */
@@ -88,9 +110,14 @@ const BLOOM = 0.9;
 /** R1: low on the brother; R2: a truck across the town's lanes (spread X → page cm in the shot code) */
 // (sweep 8) 9:16 `xP` stands left of him: the plate's key and its banner were cut by the frame's left edge ("he Brothers Worke-shop", "HE TOWNE")
 const R_A = { x: BROTHER_AT[0] - 0.6, xP: BROTHER_AT[0] - 1.8, y: BROTHER_AT[1] + 1.6, w: 15, wP: 10, tilt: 1.0, lift: 3.2 };
-/** (sweep 8) a slow drift, not a 12 cm truck: every rival stays in frame as each rises (a blurred smear of roofs before) */
-const R_B0 = { X: -2.6, y: 1.4, w: 29, wP: 15.5, tilt: 0.84, lift: 1.6 };
-const R_B1 = { X: 1.8, y: 1.4, w: 27.5, wP: 14.5, tilt: 0.84, lift: 1.6 };
+/**
+ * (sweep 8) a slow drift, not a 12 cm truck: every rival stays in frame as each rises (a blurred smear of roofs before).
+ * (sweep 9, critic #4) aimed `y` (9:16 `yP`) cm up the plate: at 1.4 16:9's frame foot cut the brother to a hat and
+ * shoulders (49.5) and 9:16's cut the plate's key at its left edge ("Worke-shop", "womans Yard", 47.3); now he and the
+ * key are below the frame, the lanes and their rivals fill it
+ */
+const R_B0 = { X: -2.6, y: 4.6, yP: 4.4, w: 29, wP: 15.5, tilt: 0.84, lift: 1.6 };
+const R_B1 = { X: 1.8, y: 4.6, yP: 4.4, w: 27.5, wP: 14.5, tilt: 0.84, lift: 1.6 };
 /** R3: back down to the brother at the plate's foot, the reader's note written in the margin under him */
 const R_C = { x: -0.6, y: -8.6, w: 25, wP: 15.5, tilt: 0.66, lift: 1.0 };
 /** 9:16: R3 holds the note, the plate's key and the brother whole (sweep 8: at x -4.8, 15.5 wide, the key's second column was cut by the frame, "4 The Bro") */
@@ -138,15 +165,26 @@ const section: CinemaSection = {
     // ---- R: the town, its rivals and the brother
     const town = TownPlate.build(book, 'rivals');
     const rivals = RIVALS.map((r) => {
-      const f = new GdFigure({ role: 'alchemist', variant: r.variant, height: RIVAL_H, facing: r.facing, raised: 0 });
+      const f = new GdFigure({ role: 'alchemist', variant: r.variant, height: RIVAL_H, facing: r.facing, raised: 1 });
       const sp = r.at ? (() => { const a = TownPlate.at(r.at![0]); return { page: a.side < 0 ? town.left : town.right, x: a.x, y: r.at![1] }; })() : town.spot(r.spot);
       sp.page.mount(sp.x, sp.y).add(f.group);
       f.group.rotation.z = r.turn;
       book.adopt(f.group);
       const tw = T[r.word];
-      f.raise(tw - 0.08, 0.6);
-      if (r.lean) f.pose(tw - 0.08, { lean: r.lean }, 0.6);
-      f.pose(tw + 0.25, r.lean ? { ...POSES.boast, lean: r.lean } : r.variant >= 2 ? 'shrug' : 'boast', 0.45, 'spring');
+      const level = levelLean(sp.page, sp.x, sp.y, r.turn, r.facing);
+      // under the plate until its word, then up through its slit, plumb (RIVAL_SLIDE)
+      const under = f.size.h + 0.3;
+      f.pose(-1e9, { lean: level }, 0.001);
+      f.sink(-1e9, 0.001, under).sink(tw - 0.08, RIVAL_SLIDE.up, -under);
+      const hw = (f.size.w + RIVAL_SLIDE.extra) / 2, ct = Math.cos(r.turn), stn = Math.sin(r.turn);
+      const slit: P[] = [];
+      for (let i = 0; i <= 8; i++) {
+        const u = -hw + (2 * hw * i) / 8, v = -0.012 * Math.sin((Math.PI * i) / 8);
+        slit.push([sp.x + u * ct - v * stn, sp.y + u * stn + v * ct]);
+      }
+      sp.page.draw((c, S) => burin(c, S, slit, RIVAL_SLIDE.ink, { taper: 0.1 }));
+      const p = POSES[r.variant >= 2 ? 'shrug' : 'boast'];
+      f.pose(tw + 0.25, { ...p, lean: (p.lean ?? 0) + level }, 0.45, 'spring');
       return f;
     });
     const brother = new GdFigure({ role: 'brother', variant: 0, height: BROTHER_H, facing: 1 });
