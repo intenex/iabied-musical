@@ -63,8 +63,9 @@ export const PAYOUT_LAG = 0.3;
  */
 export const PENNANT = { w: 0.55, lean: 0.56, len: 0.86, foot: 0.06, tip: 0.035, gap: 0.009, z: -0.012, staffR: 0.0064 };
 
-/** "Climb down.": each of the crew starts down this long after the one before (s), each leading with his own side */
-const DOWN_STAGGER = 0.07;
+/** "Climb down.": each of the crew starts down this long after the one before (s), each leading with his own side
+ *  (sweep 9: 0.07 → 0.05, so the last of the five is down before the tilt, outro.ts TILT.lead) */
+const DOWN_STAGGER = 0.05;
 
 /** a leader's flag on its staff: `place(fig)` after the figure's update, then `update(ft, …)` */
 export class Pennant {

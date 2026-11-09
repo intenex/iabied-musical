@@ -221,7 +221,9 @@ export const DESCENT = {
  */
 export const CODA_CUTS = { f8: [6, -2], f5: [6, 1], f2: [7, 0], door: [7, 3] } as const;
 export const REVEAL = { drift: 0 };
-export const DOWN_LAND = 2.5;
+/** (sweep 9: 2.5 → 2.8 with outro.ts TILT.lead 0.2 → 0.5, so the later tilt is as slow as before, 3.2 s; it lands
+ *  0.2 s before the cut to 8F) */
+export const DOWN_LAND = 2.8;
 
 /** the coda's cut times (song s) */
 export function codaCuts(T: ETimes) {
