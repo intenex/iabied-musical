@@ -2,6 +2,16 @@
 
 Brief: [brief.md](brief.md). The user's rule: 100% of every 5-hour window, resume at each reset, until 100% weekly. Weekly resets 2026-11-15 07:00 UTC.
 
+## 2026-11-09 20:30 UTC, window 2 at about 90% (RESUME HERE at the 00:00 UTC reset)
+
+Burn: 17% -> 89% of the window in 72 minutes with 11 agents (weekly 16% -> 26%). A full window is about 14% of the week, so about five windows remain this week; the weekly limit, not the windows, is what binds.
+
+**Merged:** No. 11 `mv9-11` (gated `ca91843e9`) into main as `872cf8d49`: the thumb and hand (`hand-real` opt-in options; its default mesh hash unchanged, so Nos. 02, 09, 14, 16 are untouched), typing tied to taps, the bridge's fog, M1 as a satellite view, six clarity strings in en/ja/zh. **Release held** until `mv9-kit` merges (the kit changes every film's lyric swaps, so a release now would be rendered twice). No. 11 left: D10 the pocket drop's ghost copies, D13 the denim drum in a void, D8 the flat palm, D14 the 9:16 late banner, the ja 16:9 line at 22.6 touching the frame's top.
+
+**Kit** (`mv9-kit`, record `kit.md` on its branch): faults 1-3 committed (`fdd8e4a14`, `a7f4f9023`, `e6f09e6ec`); hud and render fixes uncommitted in `out/wt-mv9-kit`; no gated head yet.
+
+**At the reset, in order:** resume every agent the limit cut off (kit first) with SendMessage; resume `mv9-11` on its open list; start builders 09, 07, 06, 05 as the first of the remaining films; merge the kit the moment it's gated, then each gated film, and queue their releases (full renders, since the kit touches every film).
+
 ## 2026-11-09 19:05 UTC, window 2 open (resets 2026-11-10 00:00 UTC)
 
 Window 1 ended at 100% at about 15:15 UTC (weekly 14%). It cut off `mv9-kit` (worktree `out/wt-mv9-kit`, uncommitted edits to `kit/lyrics.ts`, `hud.ts`, `render.ts`, `patchrelease.sh`) and critic 18 (file at 21 lines); both resumed by message at 19:02. Probes finished: all text audits, collide for every film (`out/collide/`), the blank-frame scan of all 114 masters (`probe/blackscan.tsv`, times now at 30 fps: the masters are 30 fps). Brief Part C added (what the kit owns, the scan, the audits, resuming).
