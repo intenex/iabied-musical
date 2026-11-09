@@ -5,6 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, clamp01 } from '../../../kit/anim.ts';
 import { springKick, minJerk } from '../../../kit/motion.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
+import { GRIP } from '../../../heroes/mn-hand.ts';
 import { MnOrb, orbBreath, drawOrb } from '../../../heroes/mn-orb.ts';
 import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, suggestLayout, typedKeys, uiText, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
 import { drawResources, resourceLog, resourcesHeight } from '../../../heroes/mn-resources.ts';
@@ -138,7 +139,7 @@ const CHIP_WINDOW = { l: { behind: 45, at: [-0.5, 0.5] as [number, number] }, p:
 const CHIP_WINDOW_AMT = 0.7;
 const CHIP_WINDOW_LENS = 0.06;
 /** where the thumb waits (UI points, lift mm) until it reaches for a chip */
-const THUMB_REST = { x: 430, y: 490, lift: -2 };
+const THUMB_REST = GRIP.rest;
 /** RIPPLE: the ripple's speed (m/s) and the camera */
 const RIPPLE_SPEED = 230;
 const RIPPLE_CAM = { l: { a: V(-90, 130, 130), b: V(-84, 124, 118), look: V(0, 10, -10), fov: 38 }, p: { a: V(-90, 140, 140), b: V(-84, 134, 128), look: V(0, 14, -10), fov: 56 } };

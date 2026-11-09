@@ -7,11 +7,12 @@ import { VOICES } from '../look.ts';
 import { spotTime } from './lyric-spot.ts';
 import { Crowd, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
+import { GRIP } from '../../../heroes/mn-hand.ts';
 import { orbBreath, type OrbLook } from '../../../heroes/mn-orb.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
 import { cityShotF5, cityUpdate, cityMarks, drawCityHud, f5Span } from './final-city.ts';
-import { outroScreen, JOIN, stripCenter } from './outro-screens.ts';
+import { outroScreen, JOIN, OPEN_FROM, stripCenter } from './outro-screens.ts';
 import { Afternoon } from './outro-day.ts';
 import { phoneShot, phoneCamera } from './final-lens.ts';
 import { NightWindow } from './one-window.ts';
@@ -104,6 +105,8 @@ const O5_SHEET = 0;
 const LEAK_LIGHT = { color: '#B79BFF', power: 9, dist: 7, y: 0.05 };
 /** the afternoon behind the curtains, per shot (0 = A's night room): its light in the room (outro-day.ts) */
 const DAY = { O1: 1, O3: 1, O4: 0.9, O5: 0.5 };
+/** O1: the tap that opens the Health banner: this long before "doctor" (s; the panel grows from the contact), at this share across the banner */
+const OPEN_TAP = { lead: 0.04, x: 0.62 };
 /** O1–O4: the phone is held up in front of you in bed, as in pre1, v2 and br (the cameras frame its rest pose, so
  *  every framing, the thumb and the tap are the same in the phone's frame) */
 const OUT_POSE: PoseName = 'lying';
@@ -244,8 +247,13 @@ const section: CinemaSection = {
 
     if (shot === 'O1') {
       const on = smooth(seg(t, b.o1, b.o1 + WAKE));
-      const thumb = phone.tapAt(t, [{ x: JOIN.x + JOIN.w / 2, y: JOIN.y + JOIN.h / 2, t: st.tJoin }], { x: 430, y: 490, lift: -2 });
-      phone.update(t, { pose: OUT_POSE, on, thumb, taps: [st.tJoin], roomWindow: false, backdrop: 0 });
+      // the thumb opens the Health banner on "doctor" (sweep 9: the app opened by itself), back to its rest, then taps Join
+      const tOpen = st.T.doctor - OPEN_TAP.lead;
+      const thumb =
+        t < (tOpen + st.tJoin) / 2
+          ? phone.tapAt(t, [{ x: OPEN_FROM.x + OPEN_FROM.w * OPEN_TAP.x, y: OPEN_FROM.y + OPEN_FROM.h / 2, t: tOpen }], GRIP.rest, { back: 0.55 })
+          : phone.tapAt(t, [{ x: JOIN.x + JOIN.w / 2, y: JOIN.y + JOIN.h / 2, t: st.tJoin }], GRIP.rest);
+      phone.update(t, { pose: OUT_POSE, on, thumb, taps: [tOpen, st.tJoin], roomWindow: false, backdrop: 0 });
       const C = O1[k];
       // two moves, each from rest to rest, so the camera holds between them instead of flowing through them
       const M = O1_MOVES;
@@ -268,7 +276,7 @@ const section: CinemaSection = {
       lit('O3');
     } else if (shot === 'O4') {
       const bright = lerp(CHAT_BRIGHT, DIM, smooth(seg(t, T.hereEnd + 0.3, T.hereEnd + 1.2)));
-      phone.update(t, { pose: OUT_POSE, bright, rest: { x: 430, y: 490, lift: -2 }, roomWindow: false, backdrop: 0 });
+      phone.update(t, { pose: OUT_POSE, bright, rest: GRIP.rest, roomWindow: false, backdrop: 0 });
       const C = O4[k];
       const u = easeInOutCubic(seg(t, b.o4, b.o5));
       phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: ALIGN, t });

@@ -7,6 +7,7 @@ import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { CHORUS } from '../look.ts';
 import { Crowd, aviationPulse, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
+import { GRIP } from '../../../heroes/mn-hand.ts';
 import { orbBreath, type OrbLook } from '../../../heroes/mn-orb.ts';
 import { typedKeys, type SuggestLayout } from '../../../heroes/mn-ui.ts';
 import { SHARED } from '../copy.ts';
@@ -194,7 +195,7 @@ const section: CinemaSection = {
         }
         cin.shot(pos, tgt, { fov: dbg ? Number(dbg.split(',')[6]) : C.fov, focus: pos.distanceTo(ph), aperture: 0.06 });
       } else if (shot === 'F3') {
-        phone.update(t, { pose: F3_POSE, rest: { x: 430, y: 490, lift: -2 }, roomWindow: false, backdrop: 0 });
+        phone.update(t, { pose: F3_POSE, rest: GRIP.rest, roomWindow: false, backdrop: 0 });
         const C = F3[k];
         const u = easeInOutCubic(seg(t, b.f3, b.f4));
         phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 30, align: 0.8, t });

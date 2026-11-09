@@ -3,16 +3,17 @@ import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { MN } from '../palette.ts';
 import { V2 } from '../copy.ts';
 import type { V2Times } from './v2-time.ts';
+import { drawSatellite, drawFarmstead } from './v2-sat.ts';
 import { rrect, rgba, label, statusBar, captionCard, orbIcon, setTrack, haptic, SANS, PT_W, PT_H, type C2 } from './v2-ui.ts';
 
 /**
  * M1 + M2 (builder C): "Found a lonely man in North Dakota, let him win at cards".
  *
- *   drawMaps(c, t, T)         the Maps app: the flat prairie of North Dakota as a dark-mode map
- *                             (the township-and-range grid of section roads one mile apart, quarter-
- *                             section fields, prairie-pothole sloughs, a creek, a rail line, shelterbelt
- *                             tree rows); zooming in from the state label onto one farmstead (house,
- *                             barn, grain bins) where the pin drops on "man"; the place card rises on
+ *   drawMaps(c, t, T)         the Maps app in satellite view (sweep 9; it was a flat dark map): North
+ *                             Dakota from the air (v2-sat.ts: the township grid's fields, centre pivots,
+ *                             sloughs, a creek, shelterbelts, gravel roads, a rail line); zooming in from
+ *                             the state label onto one farmstead (a house, a red barn, a machine shed,
+ *                             grain bins) where the pin drops on "man"; the place card rises on
  *                             "Dakota"; the caption: Sable-mini befriends the loneliest people first.
  *   drawCards(c, t, T)        a card-game app: four aces flip on "win", YOU WIN, the streak's newest
  *                             pill lights on "cards", the balance counts up. Never the man himself.
@@ -38,21 +39,6 @@ const CL = { caption: 112, cards: 304, win: 432, streak: 516, balance: 572, bubb
 const FLIP_GAP = 0.07;
 
 // ---------------------------------------------------------------- maps
-const LAND = '#1B1F1C';
-const FIELD_TONES = ['#1E2420', '#202619', '#1A201E', '#23271C', '#1C2219', '#212520'];
-const ROAD = '#3A3D3A';
-const ROAD_MAJOR = '#545750';
-const WATER = '#14304A';
-const TREES = '#24402A';
-
-/** prairie potholes: little sloughs, positions in miles (deterministic) */
-const SLOUGHS = Array.from({ length: 70 }, (_, i) => ({
-  x: (hash(i * 3.1) - 0.5) * 40,
-  y: (hash(i * 7.7 + 2) - 0.5) * 60,
-  r: 0.04 + hash(i * 1.9) * 0.16,
-  e: 0.5 + hash(i * 5.3) * 0.9,
-}));
-
 function mapToScreen(mx: number, my: number, s: number, cx: number, cy: number) {
   return [cx + (mx - FARM.x) * s, cy + (my - FARM.y) * s] as const;
 }
@@ -70,161 +56,12 @@ export function drawMaps(c: C2, t: number, T: V2Times) {
   const cx = lerp(PT_W / 2 + 12 * s * 0.6, FARM_SCREEN.x, pan);
   const cy = lerp(ph * 0.45 + 6 * s * 0.4, FARM_SCREEN.y, pan);
 
-  c.fillStyle = LAND;
-  c.fillRect(0, 0, PT_W, ph);
-
-  // fields: quarter sections (half a mile), each its own crop tone; only the visible ones
-  const mx0 = FARM.x + (0 - cx) / s;
-  const mx1 = FARM.x + (PT_W - cx) / s;
-  const my0 = FARM.y + (0 - cy) / s;
-  const my1 = FARM.y + (ph - cy) / s;
-  if (s > 18) {
-    const q = 0.5;
-    for (let gy = Math.floor(my0 / q); gy <= Math.ceil(my1 / q); gy++) {
-      for (let gx = Math.floor(mx0 / q); gx <= Math.ceil(mx1 / q); gx++) {
-        const h = hash(gx * 17.3 + gy * 31.7);
-        c.fillStyle = FIELD_TONES[Math.floor(h * FIELD_TONES.length)];
-        const [x, y] = mapToScreen(gx * q, gy * q, s, cx, cy);
-        c.globalAlpha = smooth((s - 18) / 30);
-        c.fillRect(x, y, q * s + 0.5, q * s + 0.5);
-        // centre-pivot circles on some quarters (irrigated fields read from the air)
-        if (h > 0.93 && s > 40) {
-          const pr = q * s * 0.47;
-          const pcx = x + (q * s) / 2;
-          const pcy = y + (q * s) / 2;
-          c.strokeStyle = 'rgba(70,84,62,0.55)';
-          c.lineWidth = Math.max(0.5, s * 0.004);
-          c.beginPath();
-          c.arc(pcx, pcy, pr, 0, Math.PI * 2);
-          c.moveTo(pcx, pcy);
-          c.lineTo(pcx + Math.cos(h * 40) * pr, pcy + Math.sin(h * 40) * pr);
-          c.stroke();
-        }
-      }
-    }
-    c.globalAlpha = 1;
-  }
-  // sloughs (prairie potholes)
-  c.fillStyle = WATER;
-  for (const p of SLOUGHS) {
-    const [x, y] = mapToScreen(p.x, p.y, s, cx, cy);
-    const r = Math.max(0.6, p.r * s);
-    if (x < -r || x > PT_W + r || y < -r || y > ph + r) continue;
-    c.beginPath();
-    c.ellipse(x, y, r, r * p.e, p.x, 0, Math.PI * 2);
-    c.fill();
-  }
-  // a creek winding across (a smooth curve in miles)
-  c.strokeStyle = WATER;
-  c.lineWidth = Math.max(1, s * 0.012);
-  c.beginPath();
-  for (let i = 0; i <= 160; i++) {
-    const my = -30 + i * 0.375;
-    const mx = -1.6 + Math.sin(my * 0.55) * 1.4 + Math.sin(my * 1.7 + 1) * 0.35;
-    const [x, y] = mapToScreen(mx, my, s, cx, cy);
-    if (i === 0) c.moveTo(x, y);
-    else c.lineTo(x, y);
-  }
-  c.stroke();
-  // section roads: one mile apart (the township-and-range grid); every 6th (township line) heavier
-  const step = s < 9 ? 6 : 1;
-  for (let gx = Math.floor(mx0 / step) * step; gx <= mx1 + step; gx += step) {
-    const [x] = mapToScreen(gx, 0, s, cx, cy);
-    const major = gx % 6 === 0;
-    c.strokeStyle = major ? ROAD_MAJOR : ROAD;
-    c.lineWidth = major ? Math.max(0.8, s * 0.016) : Math.max(0.5, s * 0.009);
-    c.beginPath();
-    c.moveTo(x, 0);
-    c.lineTo(x, ph);
-    c.stroke();
-  }
-  for (let gy = Math.floor(my0 / step) * step; gy <= my1 + step; gy += step) {
-    const [, y] = mapToScreen(0, gy, s, cx, cy);
-    const major = gy % 6 === 0;
-    c.strokeStyle = major ? ROAD_MAJOR : ROAD;
-    c.lineWidth = major ? Math.max(0.8, s * 0.016) : Math.max(0.5, s * 0.009);
-    c.beginPath();
-    c.moveTo(0, y);
-    c.lineTo(PT_W, y);
-    c.stroke();
-  }
-  // a rail line on the diagonal (ties as dashes)
+  // the land from the air (v2-sat.ts: fields, pivots, water, shelterbelts, roads) and the farmstead on it
+  drawSatellite(c, s, cx, cy, FARM, PT_W, ph);
   {
-    const [x0, y0] = mapToScreen(-20, 14, s, cx, cy);
-    const [x1, y1] = mapToScreen(20, -9, s, cx, cy);
-    c.strokeStyle = '#4A4744';
-    c.lineWidth = Math.max(0.6, s * 0.008);
-    c.beginPath();
-    c.moveTo(x0, y0);
-    c.lineTo(x1, y1);
-    c.stroke();
-    if (s > 30) {
-      c.setLineDash([1, Math.max(2, s * 0.03)]);
-      c.lineWidth = Math.max(2, s * 0.03);
-      c.stroke();
-      c.setLineDash([]);
-    }
-  }
-  // the farmstead as a map draws it: a shelterbelt (an L of woodland), building footprints in map grey
-  // (house, barn, machine shed), round grain-bin footprints, a gravel drive out to the section road
-  if (s > 30) {
-    const a = smooth((s - 30) / 40);
-    c.globalAlpha = a;
     const [fx, fy] = mapToScreen(FARM.x, FARM.y, s, cx, cy);
-    const u = s / 100; // 1 u = 0.01 mile ≈ 16 m
     const [rx] = mapToScreen(0, 0, s, cx, cy);
-    // the drive
-    c.strokeStyle = '#3F423E';
-    c.lineWidth = Math.max(0.8, 1.3 * u);
-    c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(rx, fy + 2.2 * u);
-    c.lineTo(fx - 3 * u, fy + 2.2 * u);
-    c.stroke();
-    // the shelterbelt: a soft-edged woodland L (map green), with a darker inner line of trees
-    c.fillStyle = '#1F3A26';
-    rrect(c, fx - 11 * u, fy - 12 * u, 24 * u, 4.2 * u, 1.6 * u);
-    c.fill();
-    rrect(c, fx - 11 * u, fy - 12 * u, 4.2 * u, 22 * u, 1.6 * u);
-    c.fill();
-    c.fillStyle = '#25472E';
-    for (let k = 0; k < 14; k++) {
-      c.beginPath();
-      c.arc(fx - 9.5 * u + k * 1.65 * u, fy - 9.9 * u, 0.85 * u, 0, Math.PI * 2);
-      c.arc(fx - 8.9 * u, fy - 9.9 * u + k * 1.4 * u, 0.85 * u, 0, Math.PI * 2);
-      c.fill();
-    }
-    // the yard (a lighter mowed patch)
-    c.fillStyle = '#232822';
-    rrect(c, fx - 6.5 * u, fy - 7 * u, 17 * u, 13.5 * u, 1.2 * u);
-    c.fill();
-    // footprints: map grey with a hairline edge; house small, barn long, machine shed wide
-    const foot = (x: number, y: number, w: number, h: number) => {
-      c.fillStyle = '#4C504B';
-      c.fillRect(fx + x * u, fy + y * u, w * u, h * u);
-      c.strokeStyle = 'rgba(0,0,0,0.45)';
-      c.lineWidth = Math.max(0.4, 0.18 * u);
-      c.strokeRect(fx + x * u, fy + y * u, w * u, h * u);
-    };
-    foot(-5, -1.2, 3.4, 2.8);
-    foot(1, -5.5, 4.6, 7.8);
-    foot(-4.6, 3.2, 5.6, 2.4);
-    // the house's lit window: someone's up (the only warm pixel on the map)
-    c.fillStyle = MN.amber;
-    c.globalAlpha = a * 0.85;
-    c.fillRect(fx - 4.2 * u, fy - 0.5 * u, 0.7 * u, 0.6 * u);
-    c.globalAlpha = a;
-    // grain bins: three round footprints
-    for (let k = 0; k < 3; k++) {
-      c.fillStyle = '#5A5E59';
-      c.beginPath();
-      c.arc(fx + 7.2 * u, fy - 4.2 * u + k * 2.3 * u, 0.95 * u, 0, Math.PI * 2);
-      c.fill();
-      c.strokeStyle = 'rgba(0,0,0,0.45)';
-      c.lineWidth = Math.max(0.4, 0.18 * u);
-      c.stroke();
-    }
-    c.globalAlpha = 1;
+    drawFarmstead(c, fx, fy, s / 100, rx, smooth((s - 30) / 40));
   }
   // road labels along the section roads (as a map prints them, small grey type riding the line)
   if (s > 60) {
@@ -234,7 +71,9 @@ export function drawMaps(c: C2, t: number, T: V2Times) {
     const [rx] = mapToScreen(0, 0, s, cx, cy);
     const [, ry] = mapToScreen(0, 0, s, cx, cy);
     c.font = `600 10.5px "${SANS}"`;
-    c.fillStyle = '#9EA39A';
+    c.fillStyle = '#F4F4F0';
+    c.shadowColor = 'rgba(0,0,0,0.85)';
+    c.shadowBlur = 3;
     c.textBaseline = 'middle';
     c.save();
     c.translate(rx - 7, Math.max(150, Math.min(ry - 50, FARM_SCREEN.y - 60)));
@@ -255,20 +94,12 @@ export function drawMaps(c: C2, t: number, T: V2Times) {
       c.save();
       c.globalAlpha = a * 0.75;
       const fr = fitText(c, V2.maps.state, { x: 30, y: ph * 0.36, w: 330, h: 60 }, { id: 'mini/v2/maps/state', family: SANS, weight: 650, maxSize: 30, minSize: 12, tracking: 0.42, align: 'center' });
-      // a soft plate of the land's colour under the words: the section grid mustn't run through a state's name
-      {
-        const ys = fr.lines.map((l) => l.y);
-        const hw = Math.max(...fr.lines.map((l) => l.w)) / 2 + 16;
-        const y0 = Math.min(...ys) - 30;
-        const y1 = Math.max(...ys) + 12;
-        c.save();
-        c.filter = 'blur(6px)';
-        c.fillStyle = LAND;
-        c.fillRect(PT_W / 2 - hw, y0, hw * 2, y1 - y0);
-        c.restore();
-      }
-      c.fillStyle = '#9AA197';
+      // on the satellite view the name is white with a soft dark halo, as Maps prints it over imagery
+      c.shadowColor = 'rgba(0,0,0,0.75)';
+      c.shadowBlur = 6;
+      c.fillStyle = '#F2F2EE';
       drawFitted(c, fr);
+      c.shadowColor = 'transparent';
       setTrack(c, 0);
       c.restore();
     }
