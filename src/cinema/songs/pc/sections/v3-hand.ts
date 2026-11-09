@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { boneFrames, boneOf, clonePose, restPose, ANATOMY, type HandPose } from '../../../heroes/ay-hand.ts';
-import { RealHand, handSleeve } from '../../../heroes/hand-real.ts';
+import { restPose } from '../../../heroes/ay-hand.ts';
+import { PcRealHand, pcFrames as boneFrames, PC_ANATOMY as ANATOMY, boneOf, clonePose, operatorCuff, ArmRig, type HandPose } from '../../../heroes/pc-hand.ts';
 import type { Sphere } from '../../../kit/contact.ts';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mkCanvas, mkTexture, drawPlate, h2 } from './e-art.ts';
@@ -26,20 +26,20 @@ import { PC } from '../palette.ts';
 
 /** the skin's albedo (natural, a little cool: the room's only light is the amber emergency lamps) */
 const SKIN = 0xc2a291;
-/** the jacket sleeve's length from the wrist (m): long enough that its end never shows in frame */
-const SLEEVE_LEN = 1.0;
 
 export const POSES: Record<'open' | 'hover' | 'hook' | 'relaxed', HandPose> = (() => {
   const open = restPose();
   open.fingers.forEach((f, i) => {
     f.flex = [0.12 + 0.04 * i, 0.18 + 0.04 * i, 0.08];
   });
-  open.thumb = { flex0: 0.08, swing: 0.2, roll: 0, flex: [0.12, 0.1] };
+  // the thumb in beside the index, as a relaxed open hand holds it (sweep 9, the critic: swing 0.2 stood it out at a right
+  // angle, a hitchhiker's thumb)
+  open.thumb = { flex0: 0.26, swing: -0.32, roll: -0.38, flex: [0.2, 0.15] };
   const hover = clonePose(open);
   hover.fingers.forEach((f, i) => {
     f.flex = [0.45 + 0.05 * i, 0.75 + 0.05 * i, 0.4];
   });
-  hover.thumb = { flex0: 0.3, swing: 0.35, roll: -0.2, flex: [0.3, 0.3] };
+  hover.thumb = { flex0: 0.36, swing: -0.18, roll: -0.42, flex: [0.28, 0.24] };
   const hook = clonePose(open);
   hook.fingers.forEach((f, i) => {
     f.flex = [0.55 + 0.04 * i, 1.35, 0.85];
@@ -70,12 +70,11 @@ const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 /** the operator's costume (one man all film: v1's steer, the e-stop, v3's levers): a white shirt cuff, then the dark work
  *  jacket over it, widening toward the elbow, on the forearm bone (x toward the elbow, y the back of the arm, z across) */
 export function operatorSleeve(forearm: THREE.Object3D, env: THREE.Texture | null | undefined) {
-  forearm.add(handSleeve({ at: 0.056, len: 0.05, r0: [0.0265, 0.036], r1: [0.0272, 0.037], color: 0xd6d2c8, rough: 0.92, band: { len: 0.048, proud: 0.0012, color: 0xdcd8ce }, button: true, env: env ?? undefined, envAmt: 0.03 }));
-  forearm.add(handSleeve({ at: 0.095, len: SLEEVE_LEN - 0.095, r0: [0.0335, 0.0435], r1: [0.052, 0.058], color: 0x2a2e33, rough: 0.88, sheen: 0.2, sheenColor: 0x4d545c, folds: { k: 0.05, n: 7, pitch: 0.07 }, band: { len: 0.012, proud: 0.0016 }, env: env ?? undefined, envAmt: 0.03 }));
+  return operatorCuff(forearm, env);
 }
 
 export class PcHand {
-  readonly real: RealHand;
+  readonly real: PcRealHand;
   readonly group = new THREE.Group();
   readonly root: THREE.Group;
   readonly bones: THREE.Bone[];
@@ -86,17 +85,20 @@ export class PcHand {
   /** the cuff and jacket sleeve, riding the forearm bone (its +x runs from the wrist toward the elbow) */
   readonly sleeve = new THREE.Group();
   readonly light = new THREE.PointLight(0xffffff, 0, 2.2, 2);
+  /** the elbow and upper arm (pc-hand ArmRig): set `arm.shoulder` (world, from the elbow) per shot; null = a straight sleeve */
+  readonly arm: ArmRig;
 
   private constructor(cin: Cinema) {
     // a natural skin albedo (not the warm studio default): under the amber emergency lamps it stays skin, not orange
-    this.real = RealHand.make({ look: { skin: SKIN, veins: 0.55, env: 0.05 }, env: cin.envMap });
+    this.real = new PcRealHand({ skin: SKIN, veins: 0.55, env: 0.05 }, cin.envMap);
     this.mat = this.real.mat;
     this.mesh = this.real.mesh;
     this.bones = this.real.bones;
     this.root = this.real.group;
     this.group.add(this.root, this.light);
     this.root.matrixAutoUpdate = false;
-    operatorSleeve(this.bones[0], cin.envMap);
+    this.arm = new ArmRig(operatorSleeve(this.bones[0], cin.envMap), cin.envMap);
+    this.group.add(this.arm.group);
     this.group.visible = false;
   }
 
@@ -129,6 +131,7 @@ export class PcHand {
     this.frames = boneFrames(P);
     this.real.setPose(P);
     this.root.updateMatrixWorld(true);
+    this.arm.update(this.bones[0].matrixWorld);
   }
 
   /** a point in the hand frame (metres) → world, for the current pose */
