@@ -162,7 +162,8 @@ export const SHARED = {
    * research into more efficient and powerful AI techniques must be illegal.
    */
   rules: {
-    fine: 'FINE',
+    /** sweep 9: FINE alone sat under the shelf while "nine" was sung; the stand says where the line is */
+    fine: '8 = FINE',
     eight: '8 TOP AI CHIPS (2024’S BEST)',
     whyLow: 'NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW',
     recipe: 'RECIPE: A SMARTER AI',
@@ -474,6 +475,9 @@ export const C_RULES = {
   recipeP: 'RECIPE',
   smarterP: 'SMARTER AI',
   stampP: ['DO NOT', 'PUBLISH'],
+  /** where an aisle may part the page's words (the stunt letters them round the aisles; sweep 9: RECIPE read DECIPE,
+   *  SMARTER read SMIARTER and an aisle ate PUBLISH's B) */
+  splits: ['RE|CIPE', 'SMAR|TER', 'PUB|LISH'],
 };
 
 /**
