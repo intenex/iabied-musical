@@ -2,9 +2,9 @@
 
 Brief: [brief.md](brief.md). The user's rule: 100% of every 5-hour window, resume at each reset, until 100% weekly. Weekly resets 2026-11-15 07:00 UTC.
 
-## 2026-11-09 14:40 UTC, window 1 (resets 19:00 UTC)
+## 2026-11-09 14:15 UTC, window 1 (resets 19:00 UTC)
 
-Sweep 8 is live in all three languages and nothing is running. Base: `mv9-base` = main 28d490c04. No builders yet. All 19 critics launched at 14:35 UTC over the released masters (`out/review/mv9/masters.tsv`); each writes `out/review/mv9/critic/NN.md`. As they report, their files go in `critic/` here and the builders start, later films first.
+Sweep 8 is live in all three languages and nothing is running. Base: `mv9-base` = main 28d490c04. No builders yet. All 19 critics launched at 14:14 UTC over the released masters (`out/review/mv9/masters.tsv`); each writes `out/review/mv9/critic/NN.md`. As they report, their files go in `critic/` here and the builders start, later films first.
 
 **Next, in order:**
 1. Copy the critics' files here, spot-check the top rows in the masters, rank the films.

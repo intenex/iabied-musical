@@ -1,4 +1,4 @@
-# Sweep 9 (from 2026-11-09 14:30 UTC): hill climb to as perfect as possible
+# Sweep 9 (from 2026-11-09 14:15 UTC): hill climb to as perfect as possible
 
 The user, on a new account: "hill climbing to make the music videos as perfect as possible in every way", using every 5-hour window to 100% and the whole week to 100%. Sweep 8 is live: all 19 films in English, Japanese and Chinese. **Its builders never watched a finished film: they worked from stills and clips, and the whole masters have only passed automatic gates.** This sweep starts from the real released masters.
 
