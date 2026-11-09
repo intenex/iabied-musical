@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { WL } from '../palette.ts';
 import { SHARED } from '../copy.ts';
-import { Hall, initDawn, hallGrade, hallWarm, panelSurface, panelPoint, PANELS } from '../../../heroes/wl-hall.ts';
+import { Hall, initDawn, hallGrade, hallWarm, panelSurface, panelPoint, panelFrame, PANELS } from '../../../heroes/wl-hall.ts';
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
@@ -119,6 +119,19 @@ const RISE_TO_P = { pos: new THREE.Vector3(16.2, 1.48, 0.8), target: new THREE.V
  * warp is OFF in both aspects (`on`); refit p, b before turning it back on for another end.
  */
 const RISE_PACE = { p: 2.5, b: 0.3, end: 0.3, on: { landscape: false, portrait: false } };
+/**
+ * L7 (sweep 9, critic #12): "Rise to the occasion, humanity" ALONG the lower border, where the living were stitched over
+ * the war's dead with their hands up ("If we lift up our voice"): low by the cloth at an angle, the crowd of raised hands
+ * receding east, the signing and the gold AND THERE WAS NO NUCLEAR WAR above them, one slow push along it, so the word
+ * "humanity" has its people in it. It was the pull back into the dim hall ('hall', RISE_FROM → RISE_TO: the cloth at a
+ * grazing angle, one man counting missiles, nobody who could be humanity; the dawn's step still lands on "Rise" in the
+ * light of every shot). The eye: panel x from `x0` to `x1` (m), rising a touch from `y[0]` to `y[1]` up the panel (the
+ * crowd first, then the signing over it), `out` m off the cloth; it looks `ahead` m east of itself at panel height `ly`
+ * (from, to); 9:16 `py`, `ply` (looking higher, so the cloth fills the tall frame over the read-along); `fov` per aspect
+ * [16:9, 9:16]; `ap` the lens (m).
+ */
+const RISE_SHOT: 'along' | 'hall' = 'along';
+const RISE_ALONG = { x0: 3.52, x1: 3.86, y: [0.03, 0.045] as [number, number], out: 0.32, ahead: 0.36, ly: [0.04, 0.055] as [number, number], py: [0.06, 0.07] as [number, number], ply: [0.105, 0.115] as [number, number], fov: [32, 50] as [number, number], ap: 0.003 };
 /** the macro on the needle holes: a missile's arc at its top, sun raking */
 /** (centred on the unpicked fire round city B, set in setup) */
 let R_HOLES: Region = { panel: 'p2', x: 1.62, y: 0.3, w: 0.26, h: 0.1 };
@@ -355,6 +368,17 @@ const section: CinemaSection = {
       }
       METER.p.copy(lab.face());
       METER.n.copy(lab.normal());
+    } else if (k === 6 && RISE_SHOT === 'along') {
+      const R = RISE_ALONG;
+      const u = minJerk(Math.min(1, Math.max(0, (t - T.rise) / (T.and - T.rise - RISE_PACE.end))));
+      const x = R.x0 + (R.x1 - R.x0) * u;
+      const f = panelFrame('p2');
+      const ey = cin.portrait ? R.py : R.y, ly = cin.portrait ? R.ply : R.ly;
+      const pos = panelPoint('p2', x, ey[0] + (ey[1] - ey[0]) * u).addScaledVector(f.normal, R.out);
+      const target = panelPoint('p2', x + R.ahead, ly[0] + (ly[1] - ly[0]) * u);
+      cin.shot(pos, target, { fov: cin.portrait ? R.fov[1] : R.fov[0], focus: pos.distanceTo(target), aperture: R.ap });
+      METER.p.copy(target);
+      METER.n.copy(f.normal);
     } else if (k === 6) {
       const a = regionPose(cin, RISE_FROM, SHOT);
       const s = minJerk(Math.min(1, Math.max(0, (t - T.rise) / (T.and - T.rise - RISE_PACE.end))));
