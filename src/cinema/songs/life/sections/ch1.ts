@@ -9,8 +9,8 @@ import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { LABEL_W, hemSill, hemSillIf, hemPose } from './d-label-shot.ts';
-import { panel1, panel2Fate, panel2Work, panel2Voices, panel2Folk, P2X } from './v2-panel.ts';
-import { ch1Times, type Ch1Times } from './b-time.ts';
+import { panel1, panel2Fate, panel2Work, panel2Voices, panel2Folk, P2X, warLift, warRest, WAR_LIFT } from './v2-panel.ts';
+import { ch1Times, v2Times, type Ch1Times } from './b-time.ts';
 import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, hangAt, hangAtOpts, HANG_P, type Region, type ShotOpts } from './b-shot.ts';
 import { METER } from './b-shot.ts';
 import { minJerk } from '../../../kit/motion.ts';
@@ -23,7 +23,8 @@ import { stitchInOrder, type StitchGroup } from './stitch-order.ts';
  * war that was stitched in advance on Panel 2 (v2) is drawn out, thread by thread, leaving its needle holes and the
  * designer's ink line; the work that un-wrote it is stitched in its place. Plans: ./v2-panel.ts. Times: ./b-time.ts.
  *
- *   L1 ["Where there's life, there's hope" 87.06]  Panel 2 wide, the war whole; the needle at WAR draws it out.
+ *   L1 ["Where there's life, there's hope" 87.06]  close on WAR, its middle letter gone on v2's "decide"; the needle
+ *        draws the rest out from "life" (sweep 9: it was a wide of Panel 2, WAR a small word).
  *   L2 ["Where there's breath, there's a choice" 90.62]  close on the caption: WAR, then the rest of HERE COMES
  *        THE NUCLEAR WAR · AS ANYONE COULD SEE drawn out by needles, the holes and the ink left.
  *   L3 ["We can un-write a fate already written" 94.26]  the sea scene: the missiles drawn out; HERE THEY UN-WRITE
@@ -86,8 +87,6 @@ const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.27, dx: 0.255, show: 0.105 };
  * (at +dx it sat cut by the moving frame's right edge, 108.5, 111.0); 16:9 keeps LABEL_X (its frame holds both) */
 const LABEL_EXPOSURE = 1;
 /** camera regions */
-const R_WIDE: Region = { panel: 'p2', x: 1.78, y: 0.27, w: 2.0, h: 0.32 };
-const R_WIDE2: Region = { panel: 'p2', x: 1.78, y: 0.28, w: 1.75, h: 0.3 };
 const R_CAP: Region = { panel: 'p2', x: 1.8, y: 0.355, w: 1.25, h: 0.17 };
 const R_CAP2: Region = { panel: 'p2', x: 1.8, y: 0.35, w: 1.1, h: 0.16 };
 const R_SEA: Region = { panel: 'p2', x: 1.8, y: 0.26, w: 1.6, h: 0.3 };
@@ -158,12 +157,16 @@ const PFULL = { portraitW: 1, top: 0.44 };
  * of the eye's distance; `papK` 9:16) so the near and far cloth soften while the region's centre stays sharp; the label
  * (L6) and the pull back (L7) are not cloth shots */
 const ANGLE = { l1: 22, l2: -22, l3: 22, l4: -22, l5: -22, l8: -22, apK: 0.01, papK: 0.007 };
-/** 9:16 L1 (sweep 7): framed on the hanging (b-shot HANG_P; it was a band across the middle of the tall frame over a
- * bare wall), seen `yaw`° from the west as v2's 9:16 follow saw the caption stitched, trucking slowly along it as WAR's
- * needle draws it out: from HERE at the frame's west edge to WAR at its east (`edge` m of linen beyond each; b-shot
- * hangEdges), eased over the shot, so the caption is read whole across the move (as v2's ship, SHIP_TRUCK_P). L2 then
- * cuts back to the whole caption as the rest is drawn out */
-const P_WAR = { yaw: 36, edge: 0.03 };
+/**
+ * L1 (sweep 9, critic #4): the chorus opens close on WAR, its middle letter already gone (v2's "decide"), as its needle
+ * draws the rest out from "life": the hook's first image is the war coming undone (it was a wide of Panel 2, half the
+ * frame dark wall, WAR a small word). One slow push from `a` to `b` over the shot: the frame's centre's offset from
+ * WAR's centre (m, + east / up) and its width on the cloth (m); 16:9 seen from the west (ANGLE.l1), 9:16 (`pa`, `pb`)
+ * square-on to the tall frame (`top`: where the centre sits down it). L2 then cuts round to the whole caption.
+ */
+const L1_WAR = { a: { dx: 0.04, dy: 0.0, w: 0.26 }, b: { dx: 0.036, dy: 0.0, w: 0.225 }, yaw: 14, pa: { dx: 0.02, dy: -0.015, w: 0.22 }, pb: { dx: 0.018, dy: -0.013, w: 0.19 }, pyaw: 18, top: 0.4 };
+/** L1's needle: a large crewel needle (as v2's), so it reads at this distance */
+const L1_NEEDLE = { r: 0.00072, len: 0.052 };
 /** 9:16 L2 (sweep 7): framed on the hanging as L1 (it was the band over a bare wall), cut round to `yaw`° from the EAST
  * (the reverse of L1's angle) and trucking slowly west with the needles as the rest of the war caption is drawn out:
  * from its east end (WAR's ink) at the frame's east edge to HERE at its west (`edge` m of linen beyond each), eased
@@ -215,7 +218,13 @@ const section: CinemaSection = {
     w1 = new StitchWork({ items: [...borders('p1', 11), ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0] });
     ctx.group.add(w2.group, w2c.group, w2k.group, w2f.group, w1.group);
     // THE UNPICKING (the war's threads drawn out; holes and the ink line left)
-    w2c.unpick('war.cap.war', WAR_OUT[0], WAR_OUT[1]);
+    // WAR's middle letter came out in v2 on "decide" (v2-panel warLift, the same windows: long gone by now); the rest
+    // of WAR is drawn out from "life"
+    const lift = warLift(w2c, v2Times(ctx).decide);
+    for (const [id, u0, u1] of lift) w2c.unpickItem(id, u0, u1);
+    for (const [id, u0, u1] of warRest(w2c, lift.map((l) => l[0]), WAR_OUT[0], WAR_OUT[1])) w2c.unpickItem(id, u0, u1);
+    // each stitch rises in a loop before it comes out, as on "decide" (v2-panel WAR_LIFT.pull)
+    w2c.pull = WAR_LIFT.pull;
     w2c.unpick('war.cap.a', T.breath + 0.2, T.breath + 0.2 + CAP_OUT_DUR);
     w2c.unpick('war.cap.b', T.breath + 0.4, T.breath + 0.4 + CAP_OUT_DUR);
     w2.unpick('war.missile', T.we, T.we + MISSILES_OUT_DUR);
@@ -247,7 +256,8 @@ const section: CinemaSection = {
     R_HOLES = { panel: 'p2', x: fx - 0.04, y: fy - 0.01, w: 0.5, h: 0.19 };
     R_HOLES2 = { panel: 'p2', x: fx + 0.02, y: fy - 0.005, w: 0.4, h: 0.15 };
     for (let i = 0; i < NEEDLES; i++) {
-      const n = new Needle({ thread: WL.walnut });
+      // the first (WAR's, in L1's close) a large crewel needle, as v2's on "decide"
+      const n = new Needle({ thread: WL.walnut, ...(i === 0 ? L1_NEEDLE : {}) });
       needles.push(n);
       ctx.group.add(n.group);
     }
@@ -279,14 +289,13 @@ const section: CinemaSection = {
     if (cin.portrait) hall.hangLabel(lab, 'p2', LABEL_X + (k === 5 && LABEL_HEM9.on ? LABEL_HEM9.dx : 0), hemSillIf(true, k >= 5, LABEL_HEM9.on));
     let riseAir = AIR.base, riseEx = 1;
     if (k === 0) {
-      if (cin.portrait) {
-        const e = hangEdges(cin, P_WAR.yaw, SHOT.pfov);
-        const x0 = boxes['war.cap.a'].x0 - PANELS.p2.x0 - P_WAR.edge + e.west;
-        const x1 = Math.max(x0, boxes['war.cap.war'].x1 - PANELS.p2.x0 + P_WAR.edge - e.east);
-        const u = minJerk(Math.min(1, Math.max(0, (t - T.where) / (T.breath0 - 0.1 - T.where))));
-        shootRegion(cin, hangRegion('p2', x0 + (x1 - x0) * u), shotOpts(cin, P_WAR.yaw, hangOpts()));
-      }
-      else shootRegion(cin, lerpRegion(R_WIDE, R_WIDE2, t, T.where, T.breath0), shotOpts(cin, ANGLE.l1));
+      // close on WAR (L1_WAR): one slow push
+      const b = boxes['war.cap.war'];
+      const wx = (b.x0 + b.x1) / 2 - PANELS.p2.x0, wy = (b.y0 + b.y1) / 2;
+      const P = cin.portrait;
+      const A = P ? L1_WAR.pa : L1_WAR.a, B = P ? L1_WAR.pb : L1_WAR.b;
+      const reg = (q: typeof A): Region => ({ panel: 'p2', x: wx + q.dx, y: wy + q.dy, w: q.w, h: 0.05 });
+      shootRegion(cin, lerpRegion(reg(A), reg(B), t, T.where - 0.1, T.breath0 - 0.1), shotOpts(cin, P ? L1_WAR.pyaw : L1_WAR.yaw, { top: L1_WAR.top, portraitW: 1, fillW: 1 }));
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
     } else if (k === 1) {
       if (cin.portrait) {

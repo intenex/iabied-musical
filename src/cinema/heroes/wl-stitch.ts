@@ -1569,7 +1569,14 @@ export class StitchWork {
     this.dirty = true;
   }
   unpick(prefix: string, u0: number, u1: number) {
-    const idx = this.match(prefix).reverse();
+    this.unpickIdx(this.match(prefix).reverse(), u0, u1);
+  }
+  /** `unpick` over exactly these items (ids; any order: they come out in reverse stitching order) */
+  unpickIds(ids: string[], u0: number, u1: number) {
+    const want = new Set(ids);
+    this.unpickIdx(this.match('').filter((i) => want.has(this.items[i].id)).reverse(), u0, u1);
+  }
+  private unpickIdx(idx: number[], u0: number, u1: number) {
     const tot = idx.reduce((s, i) => s + Math.max(1, this.items[i].n), 0) || 1;
     let c = 0;
     for (const i of idx) {
@@ -1584,6 +1591,28 @@ export class StitchWork {
       r.u1 = a;
     }
     this.dirty = true;
+  }
+  /** the strokes under a prefix (a text item's letters' strokes are `<id>.<k>`): their ids, stitch counts and bounds
+   *  (work coords, as `bounds`), in stitching order */
+  strokes(prefix: string) {
+    const at = this.o.at ?? [0, 0];
+    return this.match(prefix).map((i) => {
+      const r = this.items[i];
+      return { id: r.id, n: Math.max(1, r.n), x0: r.x0 + at[0], y0: r.y0 + at[1], x1: r.x1 + at[0], y1: r.y1 + at[1] };
+    });
+  }
+  /** `unpick` one item by its exact id (a prefix match would take `<id>0`… too) */
+  unpickItem(id: string, u0: number, u1: number) {
+    const r = this.items.find((q) => q.id === id);
+    if (!r) return;
+    // as unpick leaves an item: u0 its window's start, u1 its end (the shader draws its last stitch out first)
+    r.u0 = u0;
+    r.u1 = u1;
+    this.dirty = true;
+  }
+  /** how long each stitch takes to be drawn out when unpicked (s; STITCH.pull): longer, it rises in a loop first */
+  set pull(s: number) {
+    this.common.uPull.value = s;
   }
   hide(prefix: string) {
     for (const i of this.match(prefix)) {
@@ -1913,10 +1942,10 @@ export class Needle {
   readonly body: THREE.Mesh;
   readonly tail: Strand;
   readonly len: number;
-  constructor(o: { thread?: string; gilt?: boolean; len?: number } = {}) {
+  constructor(o: { thread?: string; gilt?: boolean; len?: number; r?: number } = {}) {
     this.len = o.len ?? 0.045;
     const L = this.len;
-    const r = 0.00045;
+    const r = o.r ?? 0.00045;
     // profile along +y: the point at y = 0, the eye near y = L
     const prof: THREE.Vector2[] = [];
     const N = 28;
