@@ -20,11 +20,17 @@ import { BONES, DOOR, LANE, Lane, ROAD_MAIN, SONG, newPose, walkPose, type ArmHo
 
 /** one world unit is about 1.55 m (a hall's wall is 5 m, its windows 1.4 m): a person is 0.94-1.13 tall, an android 1.2 */
 export const ANDROID_H = 1.2;
-/** the android column: `every` strides between walkers (a whole number of strides keeps every left foot on the same beat);
+/** the android column: `every` strides between walkers (sweep 9: 7.5, so each walks half a cycle off the one ahead, never in
+ *  lockstep; `every` x `stride` is the spacing, 5.04, as it was); `stride` (a full cycle, two steps) and `perBeat` (steps a beat
+ *  of the song: 1.25, 85 a minute, a natural cadence at this pace; the ground speed `stride x perBeat x bpm / 120` is as it was,
+ *  so who is where, the door shot and the gaps are unchanged);
  *  `first`: where along the causeway walkers come into being, off the frame's left in both aspects; `shift`: whole strides
  *  the column is ahead by, to set who is at the door in the door shot (v1 DOOR_SHOT); `gaps`: the slots left empty (slot k is at
  *  arc `head - k * spacing`): these would come up the frame's foot as cut-off heads in the long lens of the window shot */
-export const COLUMN = { every: 6, count: 19, stride: 0.84, first: 46, shift: 0, gaps: [-11, -12] };
+export const COLUMN = { every: 7.5, count: 19, stride: 0.672, perBeat: 1.25, first: 46, shift: 0, gaps: [-11, -12] };
+
+/** the androids' ground speed, world units a second (0.476: keep it, the column's choreography hangs on it) */
+export const androidSpeed = () => (COLUMN.stride * COLUMN.perBeat * SONG.bpm) / 120;
 
 /** the shadow's ink and strength; how far it falls per unit of height (`reach` x the sun's distance / its height, between `minK` and `maxK`:
  *  it shortens as the sun climbs) and which way on the ground, `dir` (towards us and to the right: the sun is behind the factory, up to the left) */
@@ -464,33 +470,95 @@ function hairCap(hh: number, o: { front: number; back: number; grow: number; lum
   return g;
 }
 
-/** a hand, the wrist at the origin, the fingers along -y, the palm to +z: a thumb and four fingers with a relaxed curl */
+/**
+ * A hand, the wrist at the origin, the fingers along -y, the palm to +z: a thumb and four fingers, relaxed as a walking hand
+ * is (sweep 9: they curled into fists and lay side by side, so at the road's scale every hand printed as a mitten). The index
+ * (next to the thumb, +x for thumb = 1) to the little finger: lengths, how far each curls (the little finger most), and a
+ * small fan; the thumb leaves the heel of the hand at an angle, so its V against the index reads even when the hand is small.
+ */
+const HAND = { fingers: [3.75, 4.15, 3.85, 3.05], at: [2.15, 0.72, -0.72, -2.1], curl: [0.3, 0.36, 0.42, 0.5], fan: 0.07, r: 0.6, thumb: 0.66 };
 function handGeo(H: number, thumb: number, k = 1, slim = 1) {
   const u = H * 0.01 * k;
   const parts: THREE.BufferGeometry[] = [];
   parts.push(loft([
     { y: 0.5 * u, rx: 1.75 * u * slim, rz: 1.25 * u },
-    { y: -1.5 * u, rx: 2.5 * u * slim, rz: 1.25 * u, cz: 0.2 * u },
-    { y: -4.2 * u, rx: 2.85 * u * slim, rz: 1.15 * u, cz: 0.4 * u },
-    { y: -5.4 * u, rx: 2.6 * u * slim, rz: 0.9 * u, cz: 0.5 * u },
+    { y: -1.5 * u, rx: 2.55 * u * slim, rz: 1.25 * u, cz: 0.2 * u },
+    { y: -4.2 * u, rx: 2.95 * u * slim, rz: 1.1 * u, cz: 0.4 * u },
+    { y: -5.3 * u, rx: 2.75 * u * slim, rz: 0.9 * u, cz: 0.5 * u },
   ], { n: 10 }));
-  // four fingers, each curling a little more than the last towards the palm
-  [-1.95, -0.68, 0.62, 1.85].forEach((x, i) => {
-    const L = [3.5, 4.1, 3.9, 3.1][i] * u;
-    const curl = 0.5 + i * 0.05;
-    const rr = 0.55 * u * slim;
+  // four fingers, from the index (beside the thumb) to the little finger, each curling a little more towards the palm
+  HAND.at.forEach((x0, i) => {
+    const x = x0 * thumb;
+    const L = HAND.fingers[i] * u;
+    const curl = HAND.curl[i];
+    const fan = HAND.fan * (x0 / 2.1) * thumb;
+    const rr = HAND.r * u * slim * (i === 3 ? 0.85 : 1);
     const rings: Ring[] = [];
     for (let j = 0; j <= 5; j++) {
       const f = j / 5;
-      const ang = curl * f * 1.5;
-      rings.push({ y: -5.0 * u - L * (Math.sin(ang + 1e-3) / (ang + 1e-3)) * f, rx: rr * (1 - f * 0.25), rz: rr * (1 - f * 0.2), cx: x * u * slim * (1 - 0.06 * f), cz: 0.5 * u + L * f * f * curl * 0.9 });
+      const ang = curl * f * 1.6;
+      const y = -5.0 * u - L * (Math.sin(ang + 1e-3) / (ang + 1e-3)) * f;
+      rings.push({ y, rx: rr * (1 - f * 0.22), rz: rr * (1 - f * 0.18), cx: x * u * slim + fan * L * f, cz: 0.5 * u + L * f * f * curl * 0.9 });
     }
     parts.push(loft(rings, { n: 7 }));
   });
-  // the thumb: from the heel of the hand, across towards the palm
+  // the thumb: out of the heel of the hand at an angle, towards the palm's side, its tip free of the index
   const th = thumb;
-  parts.push(tube([[th * 1.8 * u * slim, -1.2 * u, 0.6 * u], [th * 3.0 * u * slim, -2.9 * u, 1.3 * u], [th * 2.9 * u * slim, -4.6 * u, 2.1 * u], [th * 2.3 * u * slim, -5.6 * u, 2.5 * u]], 0.62 * u * slim));
+  parts.push(tube([[th * 1.9 * u * slim, -0.9 * u, 0.7 * u], [th * 3.25 * u * slim, -2.5 * u, 1.45 * u], [th * 3.8 * u * slim, -3.9 * u, 2.0 * u], [th * 3.75 * u * slim, -4.9 * u, 2.25 * u]], HAND.thumb * u * slim));
   return parts;
+}
+
+/**
+ * A surface patch on a lofted body: `prof(y)` gives the section at height y (half widths rx, rz, the centre's z, the
+ * superellipse's p, as the loft draws it), the patch runs y0 → y1 and from angle a0 to a1 (0 = the front, +x to the
+ * body's left), lifted `lift` (a share of the section) off the surface so it never fights it. A visor, a seam, a plate's edge.
+ */
+function surfPatch(prof: (y: number) => { rx: number; rz: number; cz: number; p?: number }, y0: number, y1: number, a0: number, a1: number, lift: number, nY = 6, nA = 14) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= nY; i++) {
+    const y = y0 + ((y1 - y0) * i) / nY;
+    const s = prof(y);
+    const p = s.p ?? 2;
+    for (let j = 0; j <= nA; j++) {
+      const a = a0 + ((a1 - a0) * j) / nA;
+      const sa = Math.sin(a);
+      const ca = Math.cos(a);
+      const x = Math.sign(sa) * Math.pow(Math.abs(sa), 2 / p) * s.rx * (1 + lift);
+      const z = s.cz + Math.sign(ca) * Math.pow(Math.abs(ca), 2 / p) * s.rz * (1 + lift);
+      pos.push(x, y, z);
+    }
+  }
+  for (let i = 0; i < nY; i++) {
+    for (let j = 0; j < nA; j++) {
+      const a = i * (nA + 1) + j;
+      const b = a + 1;
+      const c = a + nA + 1;
+      const d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** a section that eases between [y, rx, rz, cz] rows (a profile for `loft` and `surfPatch` alike) */
+function profile(rows: [number, number, number, number][], p = 2) {
+  return (y: number) => {
+    let i = 1;
+    while (i < rows.length - 1 && rows[i][0] < y) i++;
+    const a = rows[i - 1];
+    const b = rows[i];
+    const u = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0])));
+    return { rx: a[1] + (b[1] - a[1]) * u, rz: a[2] + (b[2] - a[2]) * u, cz: a[3] + (b[3] - a[3]) * u, p };
+  };
+}
+/** a loft through a profile, sampled at its rows and between them */
+function loftProfile(prof: ReturnType<typeof profile>, ys: number[], n = 16) {
+  return loft(ys.map((y) => ({ y, ...prof(y) })), { n });
 }
 
 /** a shoe: the foot's part, the ankle at the origin, the sole at -ankle; and the toes' part from the ball */
@@ -531,8 +599,9 @@ function makeBuild(H: number, o: { legs?: number; shoulders?: number; hips?: num
     chest: 0.165 * H,
     shoulderW: 0.118 * H * (o.shoulders ?? 1),
     shoulderDrop: 0.028 * H,
-    upperArm: 0.172 * H,
-    foreArm: 0.148 * H,
+    // sweep 9: a little longer (a real arm: the wrist at the crotch, the fingertips at mid thigh; they ended at the hips)
+    upperArm: 0.181 * H,
+    foreArm: 0.152 * H,
     neck: 0.036 * H * (o.neck ?? 1),
     footX: 0.047 * H * (o.hips ?? 1),
   };
@@ -551,17 +620,19 @@ function baseGait(H: number, over: Partial<Gait> = {}): Gait {
     chestRoll: 0.03,
     lean: 0.035,
     stoop: 0.02,
-    headPitch: -0.03,
+    // sweep 9: the eyes a little down the road ahead, as a walker's are (at -0.03 every face tipped up at the sky)
+    headPitch: 0.09,
     headYaw: 0.18,
     heelStrike: 0.33,
     toeOff: 0.62,
     clearance: 0.024 * H,
-    armSwing: 0.32,
-    armFwd: 0.04,
-    elbow: 0.26,
-    elbowSwing: 0.26,
-    armLag: 0.05,
-    armOut: 0.07,
+    // sweep 9: a fuller swing from the shoulder, the forearm following late (the hands barely left the hips)
+    armSwing: 0.4,
+    armFwd: 0.05,
+    elbow: 0.2,
+    elbowSwing: 0.34,
+    armLag: 0.06,
+    armOut: 0.08,
     ...over,
   };
 }
@@ -595,7 +666,7 @@ const HOLD = {
   /** a hand in a jacket pocket */
   pocket: { fwd: -0.16, out: 0.2, elbow: 0.62, keep: 0.1 } as ArmHold,
   /** a cup held up in front */
-  cup: { fwd: 0.22, out: 0.1, elbow: 1.55, keep: 0.06 } as ArmHold,
+  cup: { fwd: 0.22, out: 0.1, elbow: 1.45, keep: 0.12 } as ArmHold,
 };
 
 type Hair =
@@ -645,56 +716,56 @@ export const PEOPLE: Person[] = [
     H: 1.13, bulk: 0.88, shoulders: 1.0, legs: 1.04, skin: '#6E4A33',
     upper: { kind: 'jacket', ink: '#2E4F73', trim: '#223A57', under: '#C9C2B0' }, lower: { kind: 'trousers', ink: '#47454A', cuff: '#37353A' }, shoes: '#3A2A20',
     hair: { kind: 'crop', ink: '#17130F' }, gear: ['tin'],
-    gait: { stride: 0.82, duty: 0.61, armR: HOLD.carry, lean: 0.03, armSwing: 0.3 }, lane: 0.28, out: 39, speed: 0.74,
+    gait: { stride: 0.82, duty: 0.61, armR: HOLD.carry, lean: 0.03, armSwing: 0.36 }, lane: 0.28, out: 39, speed: 0.74,
   },
   {
     who: 'a young woman in a vermilion anorak and dark jeans, afro, small backpack, a brisk bouncing walk',
     H: 1.04, bulk: 0.86, hips: 1.08, shoulders: 0.92, skin: '#8C5B3D',
     upper: { kind: 'jacket', ink: '#C5492F', trim: '#9E3620', under: '#E7DFC9' }, lower: { kind: 'trousers', ink: '#2E3A52', cuff: '#D8D2C2' }, shoes: '#E9E2D0',
     hair: { kind: 'afro', ink: '#1E1610' }, gear: ['pack'],
-    gait: { stride: 0.8, duty: 0.6, bob: 0.018, armSwing: 0.42, elbow: 0.42, lean: 0.05, sway: 0.019 }, lane: 0.42, out: 33.5, speed: 0.84,
+    gait: { stride: 0.8, duty: 0.6, bob: 0.018, armSwing: 0.48, elbow: 0.4, lean: 0.05, sway: 0.019 }, lane: 0.42, out: 33.5, speed: 0.84,
   },
   {
-    who: 'a stout woman in a blue bib-and-brace over an ochre shirt, her hair in a bun, a satchel strap in her left hand, short quick steps',
+    who: 'a stout woman in a blue bib-and-brace over an ochre shirt, her hair in a bun, a satchel at her hip, short quick steps',
     H: 0.94, bulk: 1.26, hips: 1.22, shoulders: 0.98, skin: '#C6946A',
     upper: { kind: 'bib', ink: '#3A5A80', under: '#CFA24B', trim: '#2C4663' }, lower: { kind: 'coverall', ink: '#3A5A80', cuff: '#2C4663' }, shoes: '#4A3424',
     hair: { kind: 'bun', ink: '#2B1E16' }, gear: ['satchel'],
-    gait: { stride: 0.7, duty: 0.63, sway: 0.03, pelvisRoll: 0.07, armL: HOLD.strap, armSwing: 0.28, bob: 0.011 }, glance: 0.8, lane: 0.3, out: 43, speed: 0.72,
+    gait: { stride: 0.7, duty: 0.63, sway: 0.03, pelvisRoll: 0.07, armSwing: 0.36, armOut: 0.12, bob: 0.011 }, glance: 0.8, lane: 0.3, out: 43, speed: 0.72,
   },
   {
     who: 'an older man in a moss cardigan and corduroys, flat cap, a little stooped, a short stride favouring his right leg',
     H: 1.0, bulk: 1.0, shoulders: 0.94, skin: '#E6C4A1',
     upper: { kind: 'sweater', ink: '#5D6B46', trim: '#49563A', under: '#D9D0BC' }, lower: { kind: 'trousers', ink: '#7A5F42', stripes: 90, cuff: '#6A5138' }, shoes: '#2F2620',
     hair: { kind: 'cap', ink: '#6A6058', hair: '#BDB8AE' },
-    gait: { stride: 0.62, duty: 0.65, dutyR: -0.035, stoop: 0.17, lean: 0.06, headPitch: 0.02, armSwing: 0.2, elbow: 0.34, elbowSwing: 0.16, bob: 0.009, sway: 0.021 }, glance: 1, lane: 0.36, out: -70, speed: 0.5,
+    gait: { stride: 0.62, duty: 0.65, dutyR: -0.035, stoop: 0.17, lean: 0.06, headPitch: 0.12, armSwing: 0.28, elbow: 0.32, elbowSwing: 0.2, bob: 0.009, sway: 0.021 }, glance: 1, lane: 0.36, out: -70, speed: 0.5,
   },
   {
     who: 'a big man in a hard hat and an orange high-visibility vest over a grey shirt, a slow rolling walk with his arms held out a little',
     H: 1.11, bulk: 1.38, shoulders: 1.2, hips: 1.14, skin: '#D3A87F',
     upper: { kind: 'vest', ink: '#DD7A2A', under: '#8E918F', band: '#F2E9CF', trim: '#B8611E' }, lower: { kind: 'trousers', ink: '#3F4A44', cuff: '#333C37' }, shoes: '#2C2520',
     hair: { kind: 'hardhat', ink: '#E2C457', hair: '#35291F' },
-    gait: { stride: 0.74, duty: 0.63, armOut: 0.16, armSwing: 0.24, sway: 0.03, pelvisRoll: 0.04, chestYaw: 0.08, pelvisYaw: 0.07 }, lane: 0.46, out: 45, speed: 0.72,
+    gait: { stride: 0.74, duty: 0.63, armOut: 0.16, armSwing: 0.32, sway: 0.03, pelvisRoll: 0.04, chestYaw: 0.08, pelvisYaw: 0.07 }, lane: 0.46, out: 45, speed: 0.72,
   },
   {
     who: 'an older woman with short silver hair in a plum cardigan and a knee-length skirt, a cup in her right hand, small careful steps',
     H: 0.96, bulk: 1.02, hips: 1.1, shoulders: 0.9, skin: '#AF7A55',
     upper: { kind: 'sweater', ink: '#6B4A62', trim: '#53384C', under: '#E3DBC8' }, lower: { kind: 'skirt', ink: '#4A5158' }, shoes: '#2B2622',
     hair: { kind: 'waves', ink: '#D5D2CB', shade: '#A7A6A6' }, gear: ['cup'],
-    gait: { stride: 0.6, duty: 0.65, armR: HOLD.cup, armSwing: 0.2, bob: 0.008, stoop: 0.07, headPitch: 0.01 }, lane: 0.32, out: -52, speed: 0.5,
+    gait: { stride: 0.6, duty: 0.65, armR: HOLD.cup, armSwing: 0.26, bob: 0.008, stoop: 0.07, headPitch: 0.11 }, lane: 0.32, out: -52, speed: 0.5,
   },
   {
-    who: 'a man in a teal hoodie and jeans, a short beard of a shadow, both hands in his pockets, an easy loose walk',
+    who: 'a man in a teal hoodie and jeans, an easy loose walk, his arms swinging wide',
     H: 1.06, bulk: 0.96, skin: '#F0CFAE',
     upper: { kind: 'hoodie', ink: '#2F6A6B', trim: '#235253', under: '#2F6A6B' }, lower: { kind: 'trousers', ink: '#34425E', cuff: '#2A354C' }, shoes: '#B7B0A0',
     hair: { kind: 'crop', ink: '#6A4427' },
-    gait: { stride: 0.76, duty: 0.61, armL: HOLD.pocket, armR: HOLD.pocket, chestYaw: 0.16, sway: 0.021, lean: 0.02 }, glance: 0.45, lane: 0.42, out: 42, speed: 0.74,
+    gait: { stride: 0.76, duty: 0.61, armSwing: 0.44, elbowSwing: 0.4, chestYaw: 0.16, sway: 0.021, lean: 0.02 }, glance: 0.45, lane: 0.42, out: 42, speed: 0.74,
   },
   {
     who: 'a woman with a dark ponytail in grey coveralls, sleeves rolled, a steady working stride',
     H: 1.07, bulk: 0.92, hips: 1.06, skin: '#A6714C',
     upper: { kind: 'coverall', ink: '#7C8388', trim: '#5F666B', under: '#A6714C' }, lower: { kind: 'coverall', ink: '#7C8388', cuff: '#5F666B' }, shoes: '#3B2E26',
     hair: { kind: 'pony', ink: '#1C1512' },
-    gait: { stride: 0.78, duty: 0.62, armSwing: 0.36, elbow: 0.3 }, glance: 0.7, lane: 0.26, out: 36, speed: 0.78,
+    gait: { stride: 0.78, duty: 0.62, armSwing: 0.42, elbow: 0.26 }, glance: 0.7, lane: 0.26, out: 36, speed: 0.78,
   },
 ];
 
@@ -818,9 +889,11 @@ function dressPerson(p: Person, inks: Map<string, FigInk>) {
     { y: -0.04 * H, rx: waist, rz: CD * 0.96 },
     { y: 0.03 * H, rx: CW * 0.94, rz: CD * 1.0, cz: 0.002 * H },
     { y: 0.1 * H, rx: CW * 1.0, rz: CD * 1.06, cz: 0.004 * H },
-    { y: b.chest - 0.04 * H, rx: SH * 0.98, rz: CD * 0.86 },
-    { y: b.chest - 0.02 * H, rx: SH * 0.72, rz: CD * 0.66 },
-    { y: b.chest + 0.008 * H, rx: 0.036 * H * Math.sqrt(fat), rz: 0.034 * H * Math.sqrt(fat) },
+    // sweep 9: the shoulders slope to the neck (they were a flat shelf with square corners)
+    { y: b.chest - 0.05 * H, rx: SH * 0.97, rz: CD * 0.9 },
+    { y: b.chest - 0.03 * H, rx: SH * 0.86, rz: CD * 0.78 },
+    { y: b.chest - 0.012 * H, rx: SH * 0.58, rz: CD * 0.62 },
+    { y: b.chest + 0.008 * H, rx: 0.038 * H * Math.sqrt(fat), rz: 0.035 * H * Math.sqrt(fat) },
   ], { n: 14 }));
   // a hem band and a collar
   const trim = up.trim ?? up.ink;
@@ -1009,34 +1082,52 @@ function dressPerson(p: Person, inks: Map<string, FigInk>) {
 
 // ───────────────────────────────────────────────────────────── the android
 
-/** the android's measures: a head taller than most, long-legged, a small head, broad flat shoulders, a narrow waist */
-export const ANDROID_BUILD = makeBuild(ANDROID_H, { legs: 1.05, shoulders: 1.02, hips: 0.82, neck: 1.5 });
-/** the android's walk: on the beat, one step a beat; every part in exact, small, even measure; the head dead level */
+/** the android's measures (sweep 9): a head taller than most, long in the leg, broad shoulders over a real chest, a narrower
+ *  waist and the hips of a body; a neck of ordinary length (it was a long black rod under an egg) */
+export const ANDROID_BUILD = makeBuild(ANDROID_H, { legs: 1.04, shoulders: 1.04, hips: 0.95, neck: 1.1 });
+/**
+ * The android's walk (sweep 9): calm and even, at the column's pace, but a real walk. `COLUMN.perBeat` steps a beat (it
+ * stepped once a beat, 68 a minute: at that cadence the legs swung in slow motion and both feet stood down together for
+ * half a second, a careful shuffle); arms swinging from the shoulder against the legs, the forearm a little late; the
+ * shoulders turning against the hips; the head level, the eyes a little down the road.
+ */
 export const ANDROID_GAIT: Gait = baseGait(ANDROID_H, {
   stride: COLUMN.stride,
-  duty: 0.64,
-  bob: 0.0065 * ANDROID_H,
-  sway: 0.009 * ANDROID_H,
-  pelvisYaw: 0.06,
-  pelvisRoll: 0.028,
-  chestYaw: 0.07,
-  chestRoll: 0.012,
-  lean: 0.0,
+  duty: 0.61,
+  bob: 0.0095 * ANDROID_H,
+  sway: 0.012 * ANDROID_H,
+  pelvisYaw: 0.1,
+  pelvisRoll: 0.04,
+  chestYaw: 0.12,
+  chestRoll: 0.022,
+  lean: 0.02,
   stoop: 0,
-  headPitch: 0,
-  headYaw: 0,
-  heelStrike: 0.28,
-  toeOff: 0.52,
-  clearance: 0.018 * ANDROID_H,
-  armSwing: 0.2,
-  armFwd: 0,
+  headPitch: 0.06,
+  headYaw: 0.1,
+  heelStrike: 0.3,
+  toeOff: 0.58,
+  clearance: 0.022 * ANDROID_H,
+  armSwing: 0.34,
+  armFwd: 0.03,
   elbow: 0.2,
-  elbowSwing: 0.14,
-  armLag: 0,
-  armOut: 0.075,
+  elbowSwing: 0.3,
+  armLag: 0.05,
+  armOut: 0.1,
 });
-/** the android's inks: porcelain enamel plates, a cooler second block, sumi joints, one machine-blue seam */
+/** the android's inks: porcelain enamel plates, a cooler second block, sumi joints and visor, one machine-blue seam */
 export const ANDROID_INK = { shell: '#E9E7DD', shade: '#8FA0AE', hi: '#FBF9F1', plate: '#AEB8BC', joint: '#23252B', light: '#4F73FF', seal: '#C8452D' };
+/**
+ * The android's head (sweep 9; head heights from the chin, `hh` of the body): a porcelain head of a person's shape, a
+ * dark visor across the eyes from temple to temple with one fine machine-blue line in it (a calm, level look, nothing that
+ * glares), round ear plates, and the blue seam from the visor over the crown to the nape. It faced nowhere before: an egg.
+ */
+const ANDROID_HEAD = {
+  hh: 0.122,
+  rows: [[0, 0.17, 0.2, 0.07], [0.1, 0.25, 0.3, 0.05], [0.25, 0.32, 0.375, 0.02], [0.45, 0.37, 0.425, 0], [0.65, 0.385, 0.445, -0.02], [0.82, 0.345, 0.4, -0.03], [0.93, 0.245, 0.29, -0.03], [1, 0.06, 0.07, -0.03]] as [number, number, number, number][],
+  visor: { y0: 0.43, y1: 0.6, a: 1.28, lift: 0.035 },
+  eye: { y0: 0.503, y1: 0.522, a: 0.98, lift: 0.07 },
+  ear: { y: 0.47, r: 0.1, core: 0.07, w: 0.045 },
+};
 
 function buildAndroid(inks: Map<string, FigInk>) {
   const H = ANDROID_H;
@@ -1047,35 +1138,42 @@ function buildAndroid(inks: Map<string, FigInk>) {
   inks.set(I.plate, { ink: I.plate, shade: '#73828F', shadeAt: 0.02, grain: 0.14 });
   inks.set(I.joint, { ink: I.joint, shade: '#101116', shadeAt: 0.1, grain: 0.1 });
   inks.set(I.light, { ink: I.light, shade: I.light, grain: 0 });
-  const hh = 0.112 * H;
   inks.set(I.seal, { ink: I.seal, grain: 0.2 });
-  // the head: a smooth egg with no face at all; one line of machine blue from the brow over the crown to the nape, the same
-  // line that runs on down the back: from any side, that line is how you know one
-  const eggF = [0, 0.05, 0.16, 0.3, 0.48, 0.66, 0.82, 0.93, 1];
-  const eggR = [0.08, 0.17, 0.27, 0.35, 0.405, 0.415, 0.365, 0.24, 0.04];
-  const eggZ = (f: number) => (0.05 - f * 0.07) * hh;
-  const egg = (f: number) => {
-    let i = 1;
-    while (i < eggF.length - 1 && eggF[i] < f) i++;
-    return eggR[i - 1] + ((eggR[i] - eggR[i - 1]) * (f - eggF[i - 1])) / (eggF[i] - eggF[i - 1]);
-  };
-  k.add('head', I.shell, loft(eggF.map((f, i) => ({ y: f * hh, rx: eggR[i] * hh * 0.88, rz: eggR[i] * hh * 1.1, cz: eggZ(f) })), { n: 18 }));
+  const AH = ANDROID_HEAD;
+  const hh = AH.hh * H;
+
+  // ── the head
+  const headP = profile(AH.rows.map(([f, rx, rz, cz]) => [f * hh, rx * hh, rz * hh, cz * hh]));
+  k.add('head', I.shell, loftProfile(headP, [0, 0.05, 0.1, 0.18, 0.25, 0.35, 0.45, 0.55, 0.65, 0.74, 0.82, 0.88, 0.93, 0.97, 1].map((f) => f * hh), 20));
+  k.add('head', I.joint, surfPatch(headP, AH.visor.y0 * hh, AH.visor.y1 * hh, -AH.visor.a, AH.visor.a, AH.visor.lift, 5, 18));
+  k.add('head', I.light, surfPatch(headP, AH.eye.y0 * hh, AH.eye.y1 * hh, -AH.eye.a, AH.eye.a, AH.eye.lift, 1, 14));
+  for (const sd of [-1, 1]) {
+    const e = headP(AH.ear.y * hh);
+    const disc = (r: number, w: number, out: number) => {
+      const g = new THREE.CylinderGeometry(r, r, w, 16);
+      g.rotateZ(Math.PI / 2);
+      g.translate(sd * (e.rx + out), AH.ear.y * hh, e.cz - 0.03 * hh);
+      return mergeReady(g);
+    };
+    // a plain plate (a dark core read as an eye in profile)
+    k.add('head', I.shell, disc(AH.ear.r * hh, AH.ear.w * hh, 0.0));
+    k.add('head', I.plate, disc(AH.ear.core * hh, AH.ear.w * hh, 0.01 * hh));
+  }
   {
-    // the seam: a thin strip lying on the egg's midline, front to back over the crown
+    // the seam: a thin strip on the head's midline, from the visor's top over the crown down to the nape
     const pos: number[] = [];
     const idx: number[] = [];
-    const half = 0.026 * hh;
-    const N = 26;
+    const half = 0.028 * hh;
+    const N = 28;
+    const f0 = AH.visor.y1 + 0.02;
     for (let i = 0; i <= N; i++) {
-      // a runs from the brow (front, f 0.42) over the crown to the nape (back, f 0.3)
       const u = i / N;
-      const f = u < 0.5 ? 0.42 + (1 - 0.42) * Math.sin(u * Math.PI) : 0.3 + (1 - 0.3) * Math.sin(u * Math.PI);
+      const f = u < 0.5 ? f0 + (1 - f0) * Math.sin(u * Math.PI) : 0.3 + (1 - 0.3) * Math.sin(u * Math.PI);
       const front = u < 0.5 ? 1 : -1;
-      const r = egg(Math.min(0.999, f)) * hh * 1.1 * 1.012;
-      const y = f * hh;
-      const z = eggZ(f) + front * r + (f > 0.97 ? 0 : 0);
-      const lift = f > 0.97 ? 0.012 * hh : 0;
-      pos.push(-half, y + lift, z, half, y + lift, z);
+      const sec = headP(Math.min(0.995, f) * hh);
+      const z = sec.cz + front * sec.rz * 1.03;
+      const lift = f > 0.97 ? 0.014 * hh : 0;
+      pos.push(-half, f * hh + lift, z, half, f * hh + lift, z);
       if (i < N) {
         const v = i * 2;
         idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
@@ -1087,41 +1185,55 @@ function buildAndroid(inks: Map<string, FigInk>) {
     g.computeVertexNormals();
     k.add('head', I.light, g);
   }
-  // the neck: a thin dark rod with a fine collar
-  k.add('head', I.joint, limb([[-b.neck - 0.02 * H, 0.015 * H, 0.015 * H], [hh * 0.15, 0.012 * H, 0.012 * H]]));
-  // the chest: a broad flat yoke narrowing to a wasp's waist
-  const CD = 0.046 * H;
-  const YK = b.shoulderW * 0.86;
-  k.add('chest', I.shell, loft([
-    { y: -0.012 * H, rx: 0.04 * H, rz: 0.027 * H, p: 2.4 },
-    { y: 0.02 * H, rx: 0.05 * H, rz: 0.034 * H, p: 2.5 },
-    { y: 0.08 * H, rx: 0.08 * H, rz: CD * 0.96, p: 2.7 },
-    { y: b.chest - 0.05 * H, rx: YK, rz: CD, p: 3 },
-    { y: b.chest - 0.024 * H, rx: YK * 0.82, rz: CD * 0.74, p: 3 },
-    { y: b.chest, rx: 0.028 * H, rz: 0.024 * H },
+  // the neck: a dark column of an ordinary person's thickness, two pale collars on it (it reads as jointed)
+  k.add('head', I.joint, limb([[-b.neck - 0.03 * H, 0.026 * H, 0.024 * H], [0.1 * hh, 0.022 * H, 0.021 * H]]));
+  for (const y of [-b.neck * 0.62, -b.neck * 0.05]) k.add('head', I.shell, limb([[y - 0.006 * H, 0.0275 * H, 0.0255 * H], [y + 0.006 * H, 0.0275 * H, 0.0255 * H]]));
+
+  // ── the chest: a porcelain thorax, broad at the shoulders and deep in the chest, narrowing to the ribs
+  const CW = 0.104 * H;
+  const CD = 0.062 * H;
+  const chestP = profile([
+    [0.02 * H, 0.07 * H, 0.05 * H, 0],
+    [0.06 * H, 0.086 * H, 0.058 * H, 0.002 * H],
+    [0.1 * H, 0.099 * H, CD, 0.004 * H],
+    [b.chest - 0.045 * H, CW, CD * 0.96, 0.002 * H],
+    [b.chest - 0.022 * H, CW * 0.84, CD * 0.8, 0],
+    [b.chest - 0.006 * H, 0.052 * H, 0.04 * H, 0],
+    [b.chest + 0.004 * H, 0.032 * H, 0.029 * H, 0],
+  ], 2.6);
+  k.add('chest', I.shell, loftProfile(chestP, [0.02, 0.04, 0.06, 0.08, 0.1, 0.12].map((y) => y * H).concat([b.chest - 0.045 * H, b.chest - 0.033 * H, b.chest - 0.022 * H, b.chest - 0.006 * H, b.chest + 0.004 * H]), 18));
+  // the waist: a dark core with two pale plates over it, a belly's; the dark between them shows the chest turning on the hips
+  k.add('chest', I.joint, loft([
+    { y: -b.spine + 0.03 * H, rx: 0.06 * H, rz: 0.045 * H, p: 2.4 },
+    { y: -0.04 * H, rx: 0.058 * H, rz: 0.044 * H, p: 2.4 },
+    { y: 0.03 * H, rx: 0.064 * H, rz: 0.047 * H, p: 2.4 },
   ], { n: 16 }));
-  // the waist's dark gimbal, between the chest and the hips (it shows the twist)
-  k.add('chest', I.joint, limb([[-b.spine + 0.032 * H, 0.03 * H, 0.023 * H], [0.0, 0.032 * H, 0.025 * H]]));
-  // the seam goes on down the back
-  k.add('chest', I.light, softBox(0.0078 * H, b.chest - 0.024 * H, 0.0048 * H, [0, b.chest / 2 - 0.016 * H, -CD * 0.985]));
-  // the maker's small vermilion seal on the right shoulder blade
-  k.add('chest', I.seal, softBox(0.017 * H, 0.017 * H, 0.004 * H, [-0.042 * H, b.chest - 0.03 * H - 0.012 * H, -CD * 0.99]));
-  // the hips: a small inverted shield
+  for (const [y, h] of [[-0.058 * H, 0.032 * H], [-0.012 * H, 0.03 * H]]) {
+    k.add('chest', I.shell, loft([
+      { y: y - h / 2, rx: 0.062 * H, rz: 0.047 * H, p: 2.5 },
+      { y: y - h / 2 + 0.005 * H, rx: 0.066 * H, rz: 0.05 * H, p: 2.5 },
+      { y: y + h / 2 - 0.005 * H, rx: 0.067 * H, rz: 0.051 * H, p: 2.5 },
+      { y: y + h / 2, rx: 0.063 * H, rz: 0.048 * H, p: 2.5 },
+    ], { n: 16 }));
+  }
+  // the seam goes on down the back, and the maker's small vermilion seal on the right shoulder blade
+  k.add('chest', I.light, surfPatch(chestP, 0.03 * H, b.chest - 0.02 * H, Math.PI - 0.07, Math.PI + 0.07, 0.03, 8, 2));
+  k.add('chest', I.seal, surfPatch(chestP, b.chest - 0.06 * H, b.chest - 0.04 * H, Math.PI + 0.32, Math.PI + 0.52, 0.03, 2, 3));
+
+  // ── the hips: a pelvis of a body's width, the thighs' roots inside it
   k.add('pelvis', I.shell, loft([
-    { y: -0.058 * H, rx: 0.03 * H, rz: 0.028 * H, p: 2.4 },
-    { y: -0.018 * H, rx: 0.068 * H, rz: 0.042 * H, p: 2.5 },
-    { y: 0.022 * H, rx: 0.062 * H, rz: 0.038 * H, p: 2.5 },
-    { y: 0.05 * H, rx: 0.038 * H, rz: 0.028 * H, p: 2.4 },
-  ], { n: 14 }));
-  const shellLimb = (top: number, bot: number, len: number, belly = 0.35, gap = 0.012 * H) => loft([
-    { y: -gap, rx: top * 0.58, rz: top * 0.62 },
-    { y: -gap - 0.01 * H, rx: top * 0.9, rz: top * 0.96 },
-    { y: -len * belly, rx: top, rz: top * 1.08 },
-    { y: -len * 0.72, rx: (top + bot) * 0.53, rz: (top + bot) * 0.57 },
-    { y: -len + gap + 0.012 * H, rx: bot, rz: bot * 1.06 },
-    { y: -len + gap, rx: bot * 0.66, rz: bot * 0.7 },
-  ], { n: 12 });
-  const ball = (r: number) => mergeReady(blob(r, r, r));
+    { y: -0.066 * H, rx: 0.045 * H, rz: 0.038 * H, p: 2.4 },
+    { y: -0.05 * H, rx: 0.07 * H, rz: 0.048 * H, p: 2.5 },
+    { y: -0.025 * H, rx: 0.083 * H, rz: 0.054 * H, p: 2.6 },
+    { y: 0.012 * H, rx: 0.084 * H, rz: 0.055 * H, p: 2.6 },
+    { y: 0.04 * H, rx: 0.072 * H, rz: 0.049 * H, p: 2.5 },
+    { y: 0.05 * H, rx: 0.06 * H, rz: 0.043 * H, p: 2.4 },
+  ], { n: 16 }));
+
+  // ── the limbs: porcelain shells with the forms of a body (a shoulder's round, the upper arm, a forearm that tapers to the
+  //    wrist, a thigh, a knee cap, a calf), sumi joints showing only where the shells part
+  const shell = (rows: [number, number, number, number?][], n = 18) => loft(rows.map(([y, rx, rz, cz]) => ({ y, rx, rz, cz: cz ?? 0 })), { n });
+  const ball = (r: number, c: [number, number, number] = [0, 0, 0]) => mergeReady(blob(r, r, r, c));
   for (const side of ['L', 'R'] as const) {
     const armB = `arm${side}` as BoneName;
     const foreB = `fore${side}` as BoneName;
@@ -1131,25 +1243,24 @@ function buildAndroid(inks: Map<string, FigInk>) {
     const ft = `foot${side}` as BoneName;
     const to = `toe${side}` as BoneName;
     const sign = side === 'L' ? 1 : -1;
-    // the shoulder: a dark ball under a small round cap, set in close against the yoke
-    k.add(armB, I.joint, ball(0.0225 * H));
-    k.add(armB, I.shell, loft([
-      { y: 0.025 * H, rx: 0.01 * H, rz: 0.012 * H },
-      { y: 0.018 * H, rx: 0.026 * H, rz: 0.029 * H },
-      { y: -0.01 * H, rx: 0.028 * H, rz: 0.031 * H },
-      { y: -0.019 * H, rx: 0.024 * H, rz: 0.026 * H },
-    ], { n: 12 }));
-    k.add(armB, I.shell, shellLimb(0.0185 * H, 0.0135 * H, b.upperArm, 0.3, 0.024 * H));
-    k.add(foreB, I.joint, ball(0.014 * H));
-    k.add(foreB, I.shell, shellLimb(0.0165 * H, 0.0105 * H, b.foreArm, 0.3));
-    k.add(handB, I.joint, ball(0.0095 * H));
-    k.add(handB, I.joint, ...handGeo(H, sign, 0.96, 0.8));
-    k.add(th, I.joint, ball(0.026 * H));
-    k.add(th, I.shell, shellLimb(0.03 * H, 0.0195 * H, b.thigh, 0.26, 0.018 * H));
-    k.add(sh, I.joint, ball(0.0185 * H));
-    k.add(sh, I.shell, shellLimb(0.0245 * H, 0.0135 * H, b.shin, 0.24));
-    k.add(ft, I.joint, ball(0.0125 * H));
-    const shoe = shoeGeo(b, H, { wide: 0.68, tall: 0.7, pointed: 1 });
+    // the shoulder: a round cap over a dark joint
+    k.add(armB, I.joint, ball(0.026 * H));
+    k.add(armB, I.shell, shell([[0.036 * H, 0.012 * H, 0.013 * H], [0.03 * H, 0.033 * H, 0.035 * H], [0.008 * H, 0.043 * H, 0.044 * H], [-0.022 * H, 0.04 * H, 0.041 * H], [-0.04 * H, 0.031 * H, 0.033 * H], [-0.046 * H, 0.022 * H, 0.024 * H]]));
+    // the upper arm and the elbow
+    k.add(armB, I.shell, shell([[-0.04 * H, 0.025 * H, 0.027 * H], [-0.06 * H, 0.029 * H, 0.031 * H, 0.002 * H], [-0.11 * H, 0.028 * H, 0.03 * H, 0.002 * H], [-b.upperArm + 0.018 * H, 0.022 * H, 0.023 * H], [-b.upperArm + 0.008 * H, 0.016 * H, 0.017 * H]]));
+    k.add(foreB, I.joint, ball(0.019 * H));
+    k.add(foreB, I.shell, shell([[-0.008 * H, 0.017 * H, 0.018 * H], [-0.02 * H, 0.025 * H, 0.026 * H], [-0.045 * H, 0.027 * H, 0.026 * H, 0.002 * H], [-b.foreArm * 0.7, 0.021 * H, 0.019 * H], [-b.foreArm + 0.01 * H, 0.016 * H, 0.014 * H], [-b.foreArm + 0.002 * H, 0.012 * H, 0.011 * H]]));
+    // the hand: a jointed hand in the plates' grey (a thumb and four fingers, not a black mitten)
+    k.add(handB, I.joint, ball(0.012 * H));
+    k.add(handB, I.plate, ...handGeo(H, sign, 1.0, 0.95));
+    // the thigh, the knee and its cap, the shin with its calf, the ankle
+    k.add(th, I.joint, ball(0.032 * H));
+    k.add(th, I.shell, shell([[0.012 * H, 0.04 * H, 0.043 * H], [-0.012 * H, 0.05 * H, 0.054 * H], [-b.thigh * 0.35, 0.049 * H, 0.052 * H, 0.003 * H], [-b.thigh * 0.78, 0.036 * H, 0.038 * H, 0.002 * H], [-b.thigh + 0.016 * H, 0.029 * H, 0.03 * H], [-b.thigh + 0.006 * H, 0.022 * H, 0.023 * H]]));
+    k.add(sh, I.joint, ball(0.024 * H));
+    k.add(sh, I.shell, mergeReady(blob(0.016 * H, 0.019 * H, 0.011 * H, [0, 0.002 * H, 0.019 * H])));
+    k.add(sh, I.shell, shell([[-0.016 * H, 0.025 * H, 0.026 * H], [-0.03 * H, 0.031 * H, 0.034 * H, -0.002 * H], [-b.shin * 0.3, 0.034 * H, 0.039 * H, -0.006 * H], [-b.shin * 0.72, 0.024 * H, 0.025 * H, -0.002 * H], [-b.shin + 0.012 * H, 0.019 * H, 0.019 * H], [-b.shin + 0.004 * H, 0.014 * H, 0.014 * H]]));
+    k.add(ft, I.joint, ball(0.016 * H));
+    const shoe = shoeGeo(b, H, { wide: 0.82, tall: 0.85, pointed: 1 });
     k.add(ft, I.shell, shoe.foot);
     k.add(to, I.joint, shoe.toe);
   }
@@ -1346,8 +1457,8 @@ export class RoadFolk {
   /** arc length along `toDoor` of the door's plane, and where a walker has gone dark inside */
   readonly doorS: number;
   private endS: number;
-  /** the androids' speed: one stride in two beats */
-  readonly androidV = COLUMN.stride / ((2 * 60) / SONG.bpm);
+  /** the androids' speed: `perBeat` steps a beat, two steps a stride */
+  readonly androidV = androidSpeed();
 
   constructor(host: FolkHost) {
     const R = rigs();
