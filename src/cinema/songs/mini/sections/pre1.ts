@@ -12,7 +12,7 @@ import { caption } from '../../../heroes/mn-ui.ts';
 import { VOICES } from '../look.ts';
 import { PRE1 } from '../copy.ts';
 import { pre1Times, type Pre1Times } from './pre1-time.ts';
-import { chatScreen, fileScreen, chipCentre, TAP_AFTER } from './pre1-screens.ts';
+import { chatScreen, fileScreen, chipCentre, chatTaps } from './pre1-screens.ts';
 import { Deck, DECK_SHAPE, type DeckShape } from './pre1-deck.ts';
 
 /**
@@ -152,11 +152,13 @@ const section: CinemaSection = {
     const shot = shotAt(T, sub.frameT);
     const b = bounds(T);
     cin.scene.background = new THREE.Color(0, 0, 0);
-    const tTap = T.know2 + TAP_AFTER;
+    // the thumb taps each answer's chip (chatTaps), back at its rest between them
+    const [tTap1, tTap] = chatTaps(T);
     const chip = chipCentre();
-    const thumb = shot === 'P1' && t > tTap - 0.7 ? phone.tapAt(t, [{ x: chip.x, y: chip.y, t: tTap }], THUMB_REST) : null;
+    const tNow = t < (tTap1 + tTap) / 2 ? tTap1 : tTap;
+    const thumb = shot === 'P1' && t > tNow - 0.7 ? phone.tapAt(t, [{ x: chip.x, y: chip.y, t: tNow }], THUMB_REST) : null;
     // P1/P3: the room's own window and A's bokeh are off (the NightWindow draws the window, defocused); P2 as released
-    phone.update(t, { pose: shot === 'P2' ? P2_POSE : POSE, thumb, taps: [tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? P2_BACKDROP : 0, roomWindow: false, room: shot === 'P2' ? 0 : undefined });
+    phone.update(t, { pose: shot === 'P2' ? P2_POSE : POSE, thumb, taps: [tTap1, tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? P2_BACKDROP : 0, roomWindow: false, room: shot === 'P2' ? 0 : undefined });
 
     let pos: THREE.Vector3;
     let tgt: THREE.Vector3;

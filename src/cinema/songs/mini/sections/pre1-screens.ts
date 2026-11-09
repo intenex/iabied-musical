@@ -36,7 +36,10 @@ export function chatLayout() {
 
 export function chatScreen(c: CanvasRenderingContext2D, t: number, T: Pre1Times) {
   const L = chatLayout();
-  const tTap = T.know2 + TAP_AFTER;
+  // both answers are yours: the thumb taps each chip just after its "(I know)" and it goes as your bubble (sweep 9: the
+  // first filled the field and lit the send arrow with no thumb on the glass, then faded unsent)
+  const tTap1 = T.know1 + TAP_AFTER;
+  const tTap2 = T.know2 + TAP_AFTER;
   wallpaper(c, { x: 0, y: 0, w: UI.w, h: UI.h }, t, { glow: 0.35, dim: 0.65 });
   statusBar(c, UI.w, {});
   const msgs: Msg[] = [
@@ -44,7 +47,8 @@ export function chatScreen(c: CanvasRenderingContext2D, t: number, T: Pre1Times)
     { from: 'sable', text: SHARED.orb.here, t0: T.need0 - 38, typing: 0 },
     { from: 'sable', text: PRE1.chat.need, t0: T.need0 + 0.05, typing: 0.55, typeOut: Math.max(0.5, T.need - T.need0 + 0.25) },
     { from: 'sable', text: PRE1.chat.want, t0: T.want0 + 0.05, typing: 0.4, typeOut: Math.max(0.5, T.want - T.want0 + 0.25) },
-    { from: 'you', text: PRE1.chat.wantChip, t0: tTap + 0.14, read: tTap + 0.42 },
+    { from: 'you', text: PRE1.chat.needChip, t0: tTap1 + 0.14, read: tTap1 + 0.42 },
+    { from: 'you', text: PRE1.chat.wantChip, t0: tTap2 + 0.14, read: tTap2 + 0.42 },
   ];
   chatThread(c, { x: 0, y: 46, w: UI.w, h: L.field.y - 46 - 6 }, msgs, t, { status: PRE1.chat.status, id: 'mini/pre1/chat' });
   // which question is open, and its answer
@@ -52,12 +56,13 @@ export function chatScreen(c: CanvasRenderingContext2D, t: number, T: Pre1Times)
   const answer = second ? PRE1.chat.wantChip : PRE1.chat.needChip;
   const askAt = second ? T.wantWhat : T.needWhat;
   const knowAt = second ? T.know2 : T.know1;
-  const offer = smooth(seg(t, askAt - OFFER_IN, askAt + 0.2)) * (second ? 1 : 1 - smooth(seg(t, T.want0 - 0.25, T.want0 - 0.1)));
+  const tTap = second ? tTap2 : tTap1;
+  const offer = smooth(seg(t, askAt - OFFER_IN, askAt + 0.2));
   const press = seg(t, tTap - 0.06, tTap) * (1 - seg(t, tTap + 0.12, tTap + 0.3));
   const check = smooth(seg(t, tTap + 0.08, tTap + 0.4));
   const sent = t >= tTap + 0.14;
   // the field: placeholder, or the answer ghosting in by itself on "(I know)"
-  const ghost = smooth(seg(t, knowAt - 0.05, knowAt + 0.35)) * (second ? 1 : 1 - smooth(seg(t, T.want0 - 0.3, T.want0 - 0.1)));
+  const ghost = smooth(seg(t, knowAt - 0.05, knowAt + 0.35));
   const fieldR = { x: L.field.x, y: L.field.y + L.field.h - 52, w: L.field.w, h: 46 };
   c.save();
   rrect(c, fieldR.x, fieldR.y, fieldR.w, fieldR.h, 23);
@@ -98,7 +103,7 @@ export function chatScreen(c: CanvasRenderingContext2D, t: number, T: Pre1Times)
   c.stroke();
   c.restore();
   // "suggested for you" over the strip, the moment it already knows
-  const hint = smooth(seg(t, knowAt - 0.1, knowAt + 0.2)) * (1 - smooth(seg(t, tTap + 0.3, tTap + 0.6))) * (second || t < T.want0 - 0.2 ? 1 : 0);
+  const hint = smooth(seg(t, knowAt - 0.1, knowAt + 0.2)) * (1 - smooth(seg(t, tTap + 0.3, tTap + 0.6)));
   if (hint > 0) {
     c.save();
     c.globalAlpha = hint;
@@ -107,6 +112,9 @@ export function chatScreen(c: CanvasRenderingContext2D, t: number, T: Pre1Times)
   }
   keyboard(c, L.kbd, t, { suggestions: [PRE1.chat.sides[0], answer, PRE1.chat.sides[1]], offer: sent ? 1 - smooth(seg(t, tTap + 0.4, tTap + 0.7)) : offer, press, check, id: 'mini/pre1/kbd' });
 }
+
+/** the two taps (each chip just after its "(I know)") */
+export const chatTaps = (T: Pre1Times) => [T.know1 + TAP_AFTER, T.know2 + TAP_AFTER];
 
 /** where the chip's centre is (UI points), for the thumb's tap */
 export function chipCentre() {
