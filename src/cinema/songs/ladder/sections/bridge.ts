@@ -34,7 +34,7 @@ import { checkClimber } from './c-row.ts';
  *   P  plates    "Doesn't" → "It"       back on the notice: its rider plate's lamp clicks on: STILL CLIMBING.
  *   W  window    "It" → "Nobody"        "It doesn't matter who's in charge": across the street, the lab's top-floor
  *                                       window; a flag sign inside flickers through nations; UNDER NEW MANAGEMENT
- *                                       strikes in violet on "charge".
+ *                                       strikes in violet on "doesn't" and holds (MGMT).
  *   H  hiring    "Nobody" → "It"        a dolly to the next bay: NOW HIRING strikes; the enamel card SOMEONE WHO KNOWS
  *                                       HOW TO TAME THE BLAST; APPLICANTS ALIVE: and a Nixie that rolls and lands on 0
  *                                       on "tame".
@@ -125,6 +125,12 @@ const BAY = { y: 1.45, w: 4.4, h: 2.1 };
  *  in a window on brick; ~12° off the axis the steel box's reveal, the sash and the room behind the glass read in
  *  depth) */
 const BAY_CAM = { off: 3.0 };
+/** bay A, "It doesn't matter who's in charge" (sweep 9, critic #3: UNDER NEW MANAGEMENT struck on "charge" and the cut
+ *  came 0.4 s later, so it was lit for 0.3 s and nobody could read it; the flags stopped on "charge"). The sign strikes on
+ *  "doesn't" and holds lit to the cut; the flag beside it keeps flickering through nations to the cut (whoever's in
+ *  charge, the sign is the same). `sign`/`flag`: their heights in the bay (m from its centre), apart so the flag's top
+ *  edge no longer touches MANAGEMENT's last T; `rate` flags a second (9 strobed once it ran 1.7 s) */
+const MGMT = { sign: 0.31, flag: -0.62, flagX: 1.55, rate: 5 };
 /** the lab's top floor behind the bays (d-room.ts; sweep 7: it was one flat grey wall at full size): bay A is the
  *  BOARDROOM (a table under a slim warm pendant, high-backed chairs, the old bosses' portraits either side of a pale
  *  patch where the last one hung), bay B the LAB FLOOR after hours (screens facing the glass, server racks with their
@@ -343,11 +349,11 @@ const section: CinemaSection = {
     brick.position.set(0, CENTRE.roofY - BRICK.h / 2, CENTRE.south + 0.004);
     ctx.group.add(brick);
     mgmt = windowNeon(SHARED.worldLab.management, { id: 'ladder/bridge/management', box: { w: 3.4, h: 1.15 }, gas: 'violet', maxLines: 2, power: 0.8, seed: 5 });
-    mgmt.sign.group.position.set(0, 0.25, 0.3);
+    mgmt.sign.group.position.set(0, MGMT.sign, 0.3);
     bayA.inside.add(mgmt.sign.group);
     for (const dsg of [2, 5, 8, 11, 0, 7]) {
       const f = new NeonFlag({ design: dsg, width: 1.3, seed: 120 + dsg, pole: false, light: 0.5 });
-      f.group.position.set(1.55, -0.55, 0.07);
+      f.group.position.set(MGMT.flagX, MGMT.flag, 0.07);
       f.group.visible = false;
       bayA.inside.add(f.group);
       managerFlags.push(f);
@@ -444,11 +450,11 @@ const section: CinemaSection = {
     // ---- the lab's window bays
     bayA.update(t, { bulb: ROOM.bulb, room: ROOM });
     bayB.update(t, { bulb: ROOM.bulb, room: ROOM });
-    mgmt.sign.set(mgmt.text.tubes, strike(ft, T.charge, 41));
+    mgmt.sign.set(mgmt.text.tubes, strike(ft, T.doesnt3, 41));
     mgmt.sign.update(cin);
-    const fd = flagFlicker(ft, T.it3, T.charge, 9);
+    const fd = flagFlicker(ft, T.it3, T.nobody, MGMT.rate);
     managerFlags.forEach((f, k) => {
-      f.group.visible = ft >= T.charge ? k === managerFlags.length - 1 : fd >= 0 && k === fd % managerFlags.length;
+      f.group.visible = ft >= T.nobody ? k === managerFlags.length - 1 : fd >= 0 && k === fd % managerFlags.length;
       if (f.group.visible) f.update(ft, { cin });
     });
     hiring.sign.set(hiring.text.tubes, strike(ft, T.nobody, 42));
