@@ -83,9 +83,9 @@ const HAND_REACH = 0.72;
 const HAND_LEAVE = 0.7;
 const FINGER_LAG = 0.1;
 /** I7: the key's turn before and after the wind (rad): the hand winds it from KEY_FROM to KEY_TURN, a wrist's comfortable
- *  48 degrees. The two straddle the angle at which the pads' line is square to the forearm (intro-hand.ts ARM_DIR), so
- *  the hand turns about its forearm; qa-contact checks it (EDIT.md) */
-const KEY_FROM = 0;
+ *  29 degrees. The two straddle the turn (−0.8) at which the hand is square to the lens (intro-hand.ts PAD_AXIS,
+ *  HAND_ARM); the forearm stays put and the wrist bends (sweep 9); qa-contact checks it (EDIT.md) */
+const KEY_FROM = -1.05;
 const KEY_TURN = TIMER.wound;
 /** I7: where the caption sits in I7 (centre x and width as shares of the frame, and its lines): the top right, clear
  *  of the hand from the top left (sweep 7) */
