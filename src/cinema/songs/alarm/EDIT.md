@@ -189,6 +189,23 @@ npx tsx render/frames.ts --video alarm-3d --at 71.5,72.8,74.4,76.5,78.5,79.3,80.
 npx tsx render/qa-fit.ts --video alarm-3d --from 71 --to 87.1
 ```
 
+### Sweep 9's constants (the critic's list, `docs/progress/mv/sweep9/16.md`)
+| what | where | constant |
+|---|---|---|
+| the whisper is an aside: head and shoulders turn toward the window as the megaphone turns round (ch1 63-68, ch2 108-113), so the cone points across the frame and his face shows in three-quarter | `ch1.ts`, `ch2.ts` | `WHISPER_ASIDE` (`turn`, `twist`); the turned bell drawn onto his lips: al-people `MEGA_REV.close` |
+| the open mouth: a lens that narrows to closed corners, a mid-dark inside, one band of upper teeth | `heroes/al-people-sculpt2.ts` | `OPEN_MOUTH` (`w`, `lens`, `soft`, `teeth`), `LIP`; the jaw's corners stay together: al-people-parts `JAW_RIG.pinch` (al-people-mat `JawSkin.pinch`); the inside's film tone `WARDROBE.inner`. Sculpt edits need `npx tsx tools/people/bake2.ts --used` (hash f377962c) |
+| the quartet's "(no, no)" mouths open wider | `heroes/al-people.ts` | `QUARTET_SING.talk` |
+| the "teeny" pinch: other fingers curled, palm turned in | `heroes/al-people-parts.ts`, `al-people.ts` | `HAND_SHAPES.teeny`, `ARM_POSES.pinch` |
+| the engine's exhaust on the far side from Midgley | `sections/v1-lab.ts` | `EXHAUST` (`side`, `drift`, `grow`) |
+| the red needle lands on "poison"; the toll card's length; the 9:16 gauge camera | `sections/v1.ts` | `RED_HIT`, `TOLL_AFTER` 0.25, `BASIN_AFTER` 0.5, `GAUGE_CAM.side` |
+| the pass: RE-ADMIT ONE and its small line in the top band, TOMORROW MORNING stamped in the clear band under them | `heroes/al-press.ts`, `sections/v2.ts` | `PASS_LAYOUT`, `PASS_STAMP` |
+| the official's face: a soft fill from the camera's side; less halation on the desk | `sections/d-desk.ts`, `v3.ts` | `FACE_FILL`, `BOUNCE.i`, `DESK_HALATION` |
+| the doily's bow at the lace's top edge, tails above the printed oval | `sections/d-today.ts`, `today.ts` | `RIB_TIED`, `RIBBON_AT`, `BOW_AIM` |
+| the megaphone at his chest for the row line (F6a): in 9:16 the bell read as a white egg | `sections/e-stage.ts` | `MEGA_ROW` |
+| the end card keeps LADDER IN THE DARK on one line | `copy.ts` | `SHARED.endCard.next` (non-breaking spaces) |
+| the ship gauge's title inside its maker's plate | `heroes/al-gauge.ts` | `FACES.ship.titleAt` |
+| look-dev a forced mouth | `sections/v2.ts` | `?alpeople=crooner&hero=1&alhead=0&almouth=A` (A, E, O, F, closed) at 75.1 |
+
 ### THE PEOPLE: sweep 8's second sculpt (read this first)
 No. 16's cast is sculpted in `heroes/al-people-sculpt2.ts` (`sections/people-gen.ts` switches the page to it; every section that builds a figure imports that file first). `al-people-sculpt.ts` stays as it was for No. 18, whose heads come from it, so nothing here reaches that film. **Bake with `npx tsx tools/people/bake2.ts`** (`--reuse <old hash> --keep <regex>` hard-links the pieces an edit can't have touched; `--used` bakes only what No. 16 builds; `--force <regex>` re-meshes pieces that are already linked). The release worktree needs `public/.cache/al-people/<hash of sculpt2>/`.
 - **Tailoring:** `TAILOR` in the sculpt: the shoulder's slope and point, the sleeve head (skinned to the chest), each sleeve's radius up its length and its folds, where the jacket's fronts part below the button (`open`), the jacket's soft folds (`drape`, `tension`), how the sleeve hands over from chest to upper arm to forearm (`bind`, `armWeights`: a smooth hose from the shoulder, no ball and no ledge). The V is painted shirt with the collar's own shapes in its outline (`shirtPrims`): the regions go by the nearest primitive, so r1's shirt front baked as jacket above the waist. The long ties are painted the same way (`tiePaint`), or they never showed.
