@@ -365,9 +365,13 @@ function dodgeAisles(p: Picture, word: string, box: { x: number; y: number; w: n
       const q = new Picture(p.w, p.h, p.aspect);
       q.text(word, b, ink, { id: `${id}-try`, ...o });
       let lost = 0,
-        all = 0;
+        all = 0,
+        edge = false;
       for (let y = y0; y < y1; y++) {
         const row = y * q.w;
+        // a slide that puts ink on the picture's first or last column is clipped there (sweep 9: 9:16's ja "ろ！" and
+        // zh-Hans "它！" ran 8 px past the picture's edge)
+        if (q.px[row] === ink || q.px[row + q.w - 1] === ink) edge = true;
         for (let x = 0; x < q.w; x++)
           if (q.px[row + x] === ink) {
             all++;
@@ -375,7 +379,7 @@ function dodgeAisles(p: Picture, word: string, box: { x: number; y: number; w: n
           }
         for (const [l, r] of gaps) if (l >= 0 && r < q.w && q.px[row + l] === ink && q.px[row + r] === ink) lost += CHANT_SPLIT;
       }
-      const cost = lost / Math.max(1, all) + 0.002 * Math.abs(dx) + 0.05 * (1 - k);
+      const cost = lost / Math.max(1, all) + 0.002 * Math.abs(dx) + 0.05 * (1 - k) + (edge ? 10 : 0);
       if (cost < best.cost) best = { cost, box: b };
     }
   return best.box;
