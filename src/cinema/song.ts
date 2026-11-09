@@ -143,17 +143,18 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
   // pre-rolling under the previous shot is already styled for its own
   type Mod = { sec: CinemaSection; ctx: SectionCtx; error?: string };
   const lyricLooks = (t: number, id: string, m: Mod | undefined): [string, LyricLook][] => {
-    const lookOf = (sid: string) => {
+    const lookOf = (sid: string, tt = t): LyricLook => {
       const o = sid === id ? m : mods.get(sid);
       try {
-        return (o && !o.error ? o.sec.lyrics?.(o.ctx, t) : undefined) ?? {};
+        return (o && !o.error ? o.sec.lyrics?.(o.ctx, tt) : undefined) ?? {};
       } catch {
         return {};
       }
     };
     const near = new Set(clock.lines.filter((l) => t > l.t0 - 1.5 && t < l.t1 + 1.5).map((l) => l.section));
     near.add(id);
-    return [...near].map((sid) => [sid, lookOf(sid)]);
+    // (`at`: the same section's look at another time, so a line is drawn only where it's sung: kit/lyrics.ts PLACE_HOLD)
+    return [...near].map((sid) => [sid, { ...lookOf(sid), at: (tt: number) => lookOf(sid, tt) }]);
   };
   /** the lines a section's look styles: its own, and (for the section on screen) lines of sections with no module */
   const ownedBy = (sid: string, id: string) =>
@@ -224,7 +225,8 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
       }
     }
     clock.at(t);
-    return { id, looks: lyricLooks(t, id, m) };
+    // (the looks as data: the live lyrics give `at` from their own table, src/i18n/overlay.ts)
+    return { id, looks: lyricLooks(t, id, m).map(([sid, { at: _at, ...look }]) => [sid, look] as [string, LyricLook]) };
   };
   return { clock, duration, frame, mods, looks };
 }

@@ -9,6 +9,7 @@
 //   SIZE    a panel's width or height changing by more than --size px in one frame
 //   STACK   three or more lines drawn at once, or two lines over --over strength with their boxes overlapping (no panel)
 //   npx tsx tools/mvqa/lyricswaps.mts --base http://127.0.0.1:5520 --video life-3d [--w 1920 --h 1080] [--from s --to s] [--q '&lang=ja'] [--json out.json] [--max 40]
+//   --dump 1: each frame's panels and lines;  --callouts 1 --step 15: when each hud.ts callout second line is drawn (every 15th frame)
 // Run it from the worktree whose dev server --base points at. It renders nothing, so it can run beside a render.
 const R = process.cwd() + '/';
 const { launch, openRenderPage } = await import(R + 'render/browser.ts');
@@ -41,7 +42,9 @@ await page.evaluate(async () => {
   };
   (globalThis as any).__lyricPanel = [];
   (globalThis as any).__lyricDrawn = [];
+  (globalThis as any).__calloutSubs = [];
 });
+const STEP = Number(args.get('step') ?? 1);
 const from = Number(args.get('from') ?? 0);
 const to = Math.min(r.duration, Number(args.get('to') ?? r.duration));
 const f0 = Math.round(from * fps);
@@ -49,25 +52,32 @@ const f1 = Math.round(to * fps);
 type Line = { text: string; a: number; box: number[] };
 type Panel = { theme: string; vis: number; panel: number[] | null; lines: Line[] };
 type Drawn = { text: string; a: number; x: number; y: number; box: number[] };
-const frames: { f: number; panels: Panel[]; drawn: Drawn[] }[] = [];
-for (let f = f0; f <= f1; f += 60) {
+const frames: { f: number; panels: Panel[]; drawn: Drawn[]; subs: string[] }[] = [];
+for (let f = f0; f <= f1; f += 60 * STEP) {
   const rows = await page.evaluate(
-    async ([a, b, rate]: number[]) => {
+    async ([a, b, rate, step]: number[]) => {
       const g = globalThis as any;
       const out: unknown[] = [];
-      for (let i = a; i < b; i++) {
+      for (let i = a; i < b; i += step) {
         g.__lyricPanel.length = 0;
         g.__lyricDrawn.length = 0;
+        g.__calloutSubs.length = 0;
         await (window as any).__render(i / rate);
-        out.push({ f: i, panels: JSON.parse(JSON.stringify(g.__lyricPanel)), drawn: JSON.parse(JSON.stringify(g.__lyricDrawn)) });
+        out.push({ f: i, panels: JSON.parse(JSON.stringify(g.__lyricPanel)), drawn: JSON.parse(JSON.stringify(g.__lyricDrawn)), subs: [...g.__calloutSubs] });
       }
       return out;
     },
-    [f, Math.min(f + 60, f1 + 1), fps],
+    [f, Math.min(f + 60 * STEP, f1 + 1), fps, STEP],
   );
   frames.push(...(rows as typeof frames));
 }
 await browser.close();
+// --callouts: each callout second line, from when to when it's drawn
+if (args.get('callouts')) {
+  const seen = new Map<string, [number, number]>();
+  for (const fr of frames) for (const v of fr.subs) seen.set(v, [seen.get(v)?.[0] ?? fr.f / fps, fr.f / fps]);
+  for (const [v, [a, b]] of seen) console.log(`  CALLOUT ${a.toFixed(2)}-${b.toFixed(2)} "${v}"`);
+}
 // --dump: each frame's panels and lines, compactly (for a short --from/--to)
 if (args.get('dump'))
   for (const fr of frames)

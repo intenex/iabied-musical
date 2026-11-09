@@ -248,7 +248,8 @@ export class LiveLyrics {
     for (const sid of sections) {
       const owned = sid === id ? (l: TimedLine) => l.section === id || !this.mods.has(l.section) : (l: TimedLine) => l.section === sid;
       try {
-        drawLyrics(cin, clock, t, this.lookAt(sid, f), owned);
+        // (`at`: the section's look at another time, from the same table, as the films draw: kit/lyrics.ts PLACE_HOLD)
+        drawLyrics(cin, clock, t, { ...this.lookAt(sid, f), at: (tt) => this.lookAt(sid, Math.max(0, Math.floor(tt * looks.fps + 1e-4))) }, owned);
       } catch (e) {
         console.warn('lyrics', e);
       }
