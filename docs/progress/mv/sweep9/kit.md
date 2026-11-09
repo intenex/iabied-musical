@@ -1,12 +1,12 @@
 # Sweep 9: the shared kit (`mv9-kit`, worktree `out/wt-mv9-kit`, port 5520)
 
 ## RESUME HERE
-**Done (uncommitted until verified, in the worktree):**
-- `kit/lyrics.ts`: the panel swap rewritten (fault 1, 2): the panel eases out to hold both lines while the old words are on it, the old words go (SWAP.out), the new come in at once (SWAP.in), the panel eases to the new room with words on it; a line due to be swapped never starts its own leave (`holdsFor`, the blink); echoes ride the panel's room (`echoY`, `roomAt.by`). Plus a QA hook `window.__lyricDrawn`.
-- `tools/mvqa/lyricswaps.mts`: no-GL probe of every frame's lyric panels (BARE, DIP, POP, JUMP, OVER, SPILL, SIZE, STACK). Sweeps: `out/kit9/a1/` (new code, all films both aspects; ice cream and ladder died on a reload, rerun), `out/kit9/b0/` (baseline `mv9-base` on port 5521 from `out/wt-mv9-kit0`, running). Runner `out/kit9/sweep.sh <tag>` / `sweep2.sh` (KITDIR=0 PORT=5521 for the baseline).
-- `hud.ts` (fault 4): the second line's plate follows its ink (paper plate under dark ink, darker plate under light ink), default ink `HUD.sub` (bone 0.88). Not yet measured on frames.
-- `render/render.ts` (fault 5): a blank frame gets 3 fresh browsers; still blank between lit frames = hard failure, nothing written; dark on the next frame too = a real cut to black, kept. `tools/mvqa/blankscan.py` (whole-master check, finds No. 02's 77.567 and 160.100, 29 s a film); `patchrelease.sh` step 3 runs it on every master (ALLOW_BLANK=1 to skip).
-
-**Next:** compare a1 vs b0; fix No. 19's one-frame pops (160.77, 194.63, 202.13); frames at real swaps (19, 13, 12, 14, 15) both aspects, 15 fps strips; commit lyrics + probe, push as the first gated head (the director wants faults 1-2 early). Then fault 3 (pre-roll at cuts, stacks), hud frames, render test.
+**Done:** faults 1-2 committed (see the log below); frames checked in Nos. 19 (both aspects), 13, 12, 15. Faults 4-5 edits are in the worktree, uncommitted (`hud.ts`, `render/render.ts`, `tools/mvqa/patchrelease.sh`).
+**Doing:** textfit on the swap films (`out/kit9/textfit/`), then gated head. Then fault 3: a per-line pre-roll hold, `LyricLook.at` (song.ts and src/i18n/overlay.ts give the look at another time; the kit draws a line only while its look puts it where it's sung).
+**Probe runs:** `out/kit9/a1` (first swap rewrite), `out/kit9/b0` (baseline mv9-base, port 5521, `out/wt-mv9-kit0`), runner `out/kit9/sweep.sh <tag>`.
 
 **Gated head:** none yet.
+
+## Log
+- Fault 1-2 (`kit/lyrics.ts`): the panel swap rewritten (no bare panel; no blink); echo-held gaps swap (No. 13's 38.6, 85.0, 152.4); a hand-off from a panel to another look fades the old panel with its words (No. 19's 160.77, 194.6, 196.55); `EXIT_MIN` (No. 19's 202.13). Probe, baseline -> new: No. 13 bare runs up to 6-7 frames -> 1 frame (the single frame between the old words' fade and the new words' arrival); No. 12 7 -> 1; No. 15 6 -> 1; No. 14 4 -> 1; No. 19 6 -> 0.
+- Frames (15 fps strips, master vs new): No. 19 57.8-58.33 (16:9 and 9:16), No. 13 47.8-48.33, No. 12 192.3-192.83, No. 15 7.2-7.73: `out/kit9/fr/*-ba.jpg`.

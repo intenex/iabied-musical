@@ -68,6 +68,14 @@ for (let f = f0; f <= f1; f += 60) {
   frames.push(...(rows as typeof frames));
 }
 await browser.close();
+// --dump: each frame's panels and lines, compactly (for a short --from/--to)
+if (args.get('dump'))
+  for (const fr of frames)
+    console.log(
+      (fr.f / fps).toFixed(3),
+      fr.panels.map((p) => `[${p.theme} v${p.vis.toFixed(2)} ${p.panel ? `w${(p.panel[2] - p.panel[0]).toFixed(0)} h${(p.panel[3] - p.panel[1]).toFixed(0)} y${p.panel[1].toFixed(0)}` : 'free'}]`).join(' '),
+      fr.drawn.map((d) => `"${d.text.slice(0, 22)}" a${d.a.toFixed(2)} y${d.y.toFixed(0)}`).join(' | '),
+    );
 
 const hits: { kind: string; t: number; n: number; note: string }[] = [];
 const push = (kind: string, f: number, n: number, note: string) => hits.push({ kind, t: +(f / fps).toFixed(3), n, note });
