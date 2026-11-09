@@ -280,10 +280,17 @@ export function nearGeometry() {
   hair.translate(0, 0.806, -0.004);
   // tufts: the cap's surface pushed in and out (a head of hair, not a helmet)
   parts.push(tag(bumpy(hair, 0.007, 60, 7), P.hair));
-  // long hair down the back
-  const lng = new THREE.CylinderGeometry(0.1, 0.12, 0.26, 16, 2, true, Math.PI * 0.62, Math.PI * 0.76);
-  lng.translate(0, 0.69, -0.01);
-  parts.push(tag(lng, P.hairLong));
+  // long hair down the back: from the crown over the back of the head, falling a little out over the collar, in
+  // locks (sweep 9: an open cylinder read as a flat black slab behind the head in the POV over the row in front, 48.9)
+  const lng = new THREE.LatheGeometry(
+    ([[0.096, 0.855], [0.105, 0.81], [0.11, 0.75], [0.113, 0.69], [0.118, 0.63], [0.121, 0.585], [0.114, 0.56]] as [number, number][]).map(([r, y]) => new THREE.Vector2(r, y)),
+    20,
+    Math.PI * 0.62,
+    Math.PI * 0.76,
+  );
+  lng.scale(0.95, 1, 1);
+  lng.translate(0, 0, -0.01);
+  parts.push(tag(bumpy(lng, 0.009, 38, 13), P.hairLong));
   const bun = new THREE.SphereGeometry(0.045, 12, 8);
   bun.translate(0, 0.9, -0.075);
   parts.push(tag(bun, P.bun));
