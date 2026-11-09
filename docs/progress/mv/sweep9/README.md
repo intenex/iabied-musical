@@ -2,6 +2,14 @@
 
 Brief: [brief.md](brief.md). The user's rule: 100% of every 5-hour window, resume at each reset, until 100% weekly. Weekly resets 2026-11-15 07:00 UTC.
 
+## 2026-11-09 19:05 UTC, window 2 open (resets 2026-11-10 00:00 UTC)
+
+Window 1 ended at 100% at about 15:15 UTC (weekly 14%). It cut off `mv9-kit` (worktree `out/wt-mv9-kit`, uncommitted edits to `kit/lyrics.ts`, `hud.ts`, `render.ts`, `patchrelease.sh`) and critic 18 (file at 21 lines); both resumed by message at 19:02. Probes finished: all text audits, collide for every film (`out/collide/`), the blank-frame scan of all 114 masters (`probe/blackscan.tsv`, times now at 30 fps: the masters are 30 fps). Brief Part C added (what the kit owns, the scan, the audits, resuming).
+
+Running: `mv9-kit`, critic 18, builders `mv9-19 16 12 14 10 13 15 17 11` (ports 55NN; worktrees `out/wt-mv9-NN`; records `NN.md` here on each branch). Next to start as slots free: 18 (after its critic), 09, 07, 06, 05, 04, 03, 02, 01, 08.
+
+If this session is gone: each builder's branch `mv9-NN` and its record's RESUME HERE say where it stopped; resume by SendMessage if the agent is listed, else start a fresh builder with the same prompt plus "continue from your record".
+
 ## 2026-11-09 14:58 UTC, window 1 near 100% (RESUME HERE at the 19:00 UTC reset)
 
 Burn: 19 critics took the window from 1% to 85% in 42 minutes, 12% of the week (about 340k tokens and 150 tool calls each). So a full window is about 7.5M agent tokens, about 14% of the week: about 15 builder runs a window, about 100 in the week.
