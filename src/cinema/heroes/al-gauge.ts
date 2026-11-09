@@ -145,7 +145,9 @@ export const FACES: Record<GaugeFace, FaceSpec> = {
     // (sweep 8) rl 0.184 -> 0.198: the major ticks ran through UNSINKABLE, SAFER and TAKING
     r: 0.17, a0: 180, a1: 112, rl: 0.198, labels: 'arc', red: 0.98, black: 0.9,
     knob: [-0.165, -0.115, 0.02], titleY: 0.02, legendY: -0.03,
-    titleAt: [-0.112, -0.075, 0.138], legendAt: [-0.112, -0.13, 0.13],
+    // (sweep 9) the title's box inside the maker's plate (y -0.075 -> -0.081): its top stood 4 mm above the plate, and
+    // the Chinese title's first line (two lines) crossed the plate's border
+    titleAt: [-0.112, -0.081, 0.138], legendAt: [-0.112, -0.13, 0.13],
   },
   dose: {
     case: 'box', w: 0.27, h: 0.23, d: 0.12,
