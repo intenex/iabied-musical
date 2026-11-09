@@ -131,3 +131,13 @@ English left on screen: No. 01 ja "1 YEAR" (v2, 83 s); No. 12 ja "1 MACHINE" (v3
 Ink past a canvas or printed border: No. 07 ja "？", "人", "）" (63 px at most, `hopes/sections/coda-art.ts:105`); No. 13 zh-Hans "！" (`heroes/ft-chorus.ts:1049`); No. 14 ja and zh-Hans "95" (`pc/sections/v3-plans.ts:933`); No. 10 ja and zh-Hans four figures (`sixteen/sections/intro-plate.ts:350`); No. 12 ja and zh-Hans the fireworks title (`heroes/wd-print.ts:1913`); No. 15 ja "18フィート" (`heroes/gd-print.ts:281`); No. 02 ja and zh-Hans two labels by 7-8 px (`andyet/sections/v2-paper.ts:149`); No. 18 ja "ろ！" and zh-Hans "它！" past the card by 7-8 px in 9:16 (`heroes/sd-cards-picture.ts:252`); No. 16 zh-Hans "沉" past the canvas by 28 px and "这艘船 ·" across the border by 15 px in 16:9 (`heroes/al-gauge.ts:1694`, `:1569`).
 
 Reports: `out/i18n/audit/<lang>/<video>/report.json`. Check a language with `render/frames.ts`'s `--q '&lang=ja'` or the page param `?lang=ja`.
+
+## Part C: window 2 on (2026-11-09 19:00 UTC)
+
+**Owned by `mv9-kit` (shared code; don't fix these in your film, and don't copy a workaround into your folder):** blank or empty lyric plates between lines (`kit/lyrics.ts` `SWAP.ease`), the old line blinking back to full before it leaves, next-line pre-rolls showing on the old shot and jumping at the cut, old and new lines stacked for a moment at a handover, `hud.ts` callout second lines dark on a dark plate, and the render keeping a blank frame on a retry. If your critic lists one of these, mark it `KIT` in your table and move on. `mv9-kit` may change your film's `look.ts` swap options (No. 14's `swapEase`): rebase when the director says `mv9-base` moved.
+
+**Frames a viewer sees for 1/30 s still count:** `out/review/mv9/probe/blackscan.tsv` lists one-off BLANK, FLASH and STALE frames found in every master (columns: nn, lang, aspect, kind, frame, time at 30 fps, values). Check your film's rows in the master; a STALE frame at the same time in every language is in the code (a pose or a clock that repeats a frame), not the encode.
+
+**Automatic text audits at the sweep's base,** done with renders, both aspects: `out/review/mv9/probe/text-<id>.txt` (and `out/review/mv9/probe/text/<id>/`). Use them as a list of places to look, after your critic's list.
+
+**The limit cuts agents off mid-edit.** When that happens the director resumes you with a message after the reset: check `git status` and your record, then carry on. Commit verified work early and often.
