@@ -124,7 +124,7 @@ const POV_TILT = 0.5;
 /** P: the look up the rows (m up at 9 m back) and the lens: the rows fill the frame (sweep 8: at 4.6 m the top half was the
  *  balcony's underside and the board's foot, the rows a strip at the foot); `down` rows behind her with their cards on
  *  their laps, if any (0: a near fan's head has no face; the rows' cards hide theirs) */
-const POV_CAM = { up: 2.1, upP: 3.5, fov: 36, fovP: 56, downRows: 0, downCols: 0 };
+const POV_CAM = { up: 2.1, upP: 3.5, fov: 36, fovP: 46, downRows: 0, downCols: 0, chest: [6, 2] as [number, number] };
 /** her glance to her left (s after the shot's cut, s long, radians of turn), held, then back as she turns round */
 const GLANCE = { at: 0.1, dur: 0.38, amt: 0.3 };
 /** the torches round her: how many, how far (sections either side, rows), when they come on (s after "knew") */
@@ -674,6 +674,7 @@ const section: CinemaSection = {
       stand: standRamp(sub.frameT),
       missing,
       down: s.id === 'P' ? povDown : undefined,
+      chestNear: s.id === 'P' ? POV_CAM.chest : undefined,
       // L: the neighbours close by are dark shapes (sweep 8: at her shot's exposure they were big bright eggs that hid her)
       lights: { torches: s.id === 'L' ? [] : TL, level: back ? back.cards : s.id === 'L' ? ALONE_NEAR_LEVEL : 1 },
     });

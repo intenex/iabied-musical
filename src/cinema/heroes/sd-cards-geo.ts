@@ -51,6 +51,8 @@ export const P = {
   poncho: 26,
   scarf: 27,
   bun: 28,
+  /** near fans' shins (sweep 9: the quarter's POV looks at the rows from in front, where thighs alone ended in black balls) */
+  shins: 30,
 } as const;
 
 function tag(g: THREE.BufferGeometry, part: number, uv?: (x: number, y: number, z: number) => [number, number]) {
@@ -328,6 +330,11 @@ export function nearGeometry() {
     th.rotateX(Math.PI / 2);
     th.translate(sx * 0.1, 0.07, 0.22);
     parts.push(tag(th, P.legs));
+    // the shin down from the knee to a foot tucked a touch back (the shader carries it with the knee when they stand)
+    const sh = new THREE.CapsuleGeometry(0.06, 0.34, 4, 12);
+    sh.rotateX(-0.12);
+    sh.translate(sx * 0.1, -0.13, 0.42);
+    parts.push(tag(sh, P.shins));
   }
   // arms (unit bones, sleeves)
   parts.push(tag(bone(0.056, 0.047, 12, 2), P.upperL));
