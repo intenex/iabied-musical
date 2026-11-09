@@ -4,6 +4,16 @@ Storyboard: `docs/storyboard-12.md` · brief: `docs/book/12-the-world-doesnt-end
 
 Builders fill in their blocks (shot table rows, shared hero API summaries, recipes); the director completes the release section.
 
+## Sweep 9: where the changes live (2026-11-09)
+- **The road folk** (the user's note: "super weird and walk weird ... way too simplistic"): the android, the people's walk, the last shift's schedule and the column's gaps are in the A block below (`buildAndroid`, `ANDROID_HEAD`, `ANDROID_GAIT`, `COLUMN`, `PEOPLE`, `HAND`, `baseGait`); `folk-check.mts` and `folk-where.mts` are the checks.
+- **v2 B, the mind's first line** keeps the day's cream slip to its end; the night look starts midway in the gap before the next line (`mindLookAt` in `sections/v2.ts`; it switched mid line at 64.3).
+- **The triptych pull** (br E): `SHRINK` 1.45 s (was 0.8, a whip), `S2_PRINT` keyed after it, the header slip at `SHRINK` x 0.55 → `SHRINK`.
+- **The door leaf** hangs `WORKS_DOOR.leaf.lift` off the ground (its foot z-fought in the window push).
+- **The intro's spoken line, 9:16**: `LYRIC_WIDTH_PORT` (0.66) in `sections/intro.ts`, so it breaks after "go." inside the sheet.
+- **The atlas**: 9:16 opens on the plate `B1_PORT_BACK` (1.07) further back than B1's landing (`sections/bd.ts`), so the plate's words never pass under the lyric; the Keeper's gloss sits 0.17 s left of CUSTOS (was 0.3: under the legend card's corner), the bell is at `AT.campana` (0.93, 0.45), up off the "theirs" seal and the lyric's row (`sections/bd-atlas.ts`).
+- **HEAT LIMIT's note**: `LIMIT_NOTE` (span, height, size) and `PAPER_NOTE` (the slip under it) in `heroes/wd-chorus.ts`: two lines on paper in the band's middle.
+- **Copy for strangers** (`copy.ts`): `A_INTRO.after`, `B_V2.crafted`, `caption2`, `caption3`, `E_BD.slipPeace`/`slipPeaceSub` (with ja and zh-Hans in `public/i18n/films/*/the-world-doesnt-end-when-you-die.json`).
+
 ## Song order
 | time | section | builder | file |
 |---|---|---|---|
