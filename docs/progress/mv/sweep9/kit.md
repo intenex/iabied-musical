@@ -1,11 +1,11 @@
 # Sweep 9: the shared kit (`mv9-kit`, worktree `out/wt-mv9-kit`, port 5520)
 
 ## RESUME HERE
-**Committed:** faults 1-2 (`fdd8e4a14`, pushed, not yet gated: textfit pending).
-**In the worktree, uncommitted:** fault 3 in `kit/lyrics.ts` (PLACE_HOLD via `LyricLook.at`, given by `song.ts` and `src/i18n/overlay.ts`; STACK_LEAD; steady echo place), fault 4 (`hud.ts`), fault 5 (`render/render.ts` with a health check and the `RENDER_FAKE_BLANK` test hook, `tools/mvqa/patchrelease.sh` runs `blankscan.py`).
-**Running:** `out/kit9/a3/` probe sweep of the full fault 1-3 code (don't edit `src/` while it runs: vite reloads kill the probes). Baseline `out/kit9/b0/` (ladder and shut timed out there).
-**Next, in order:** compare a3 with b0 per film; commit fault 3; textfit on Nos. 19, 13, 12, 14, 15, 01, 08, 10 (both aspects) -> gated head; render test (`RENDER_FAKE_BLANK=77.567:1` and `:99` on No. 02, `--from 77.4 --to 77.8`); hud frames (No. 01 bridge 140-160, No. 08, No. 12 callouts) -> commit; ja frames on one film; final report.
-**Mid-line jumps the kit leaves to the films** (a cut while a line is sung): No. 01 12.40, 92.20 (9:16), 138.30, 142.47-152.40 (bridge pages).
+**Committed and pushed (not yet gated; textfit pending):** faults 1-2 `fdd8e4a14`; fault 3 `a7f4f9023` (PLACE_HOLD, STACK_LEAD, steady echoes) and `e6f09e6ec` (a section's cut counts; a line moved mid-line leaves after its last word).
+**In the worktree, uncommitted:** fault 4 (`src/cinema/hud.ts`), fault 5 (`render/render.ts`, `tools/mvqa/patchrelease.sh`).
+**Running:** `out/kit9/a4/` probe sweep of the final lyric code (PAR=1); render blank tests on No. 02 (`out/kit9/rt1.mp4` must come out lit, `rt2.mp4` must not exist). Don't edit `src/` while the sweep runs.
+**Next:** callout times (`lyricswaps.mts --callouts 1 --step 15`) and frames for hud (Nos. 01, 08, 12 at least) -> commit hud; commit render; textfit on Nos. 19, 13, 12, 14, 15, 01, 08, 10 -> gated head; ja frames on one film; compare a4/b0 (`python3 out/kit9/cmp.py out/kit9/a4 out/kit9/b0`); final report.
+**Left to films (mid-line, the look's own choice):** No. 01 12.40, 92.20 (9:16), 138.30, 142.47-152.40; No. 13 36.90, 42.57, 46.70, 83.37, 93.13, 150.67, 152.70, 160.37, 166.00; No. 14 79.60 (the label turns to paper mid-line), 87.90.
 
 **Gated head:** none yet.
 
