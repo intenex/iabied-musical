@@ -107,8 +107,9 @@ const SMUDGE = { ridgeFreq: 2000, ridgeDepth: 0.45, scatter: 0.4 };
 
 /** the thumb's taps (MnPhone.tapAt): the travel's ease (leave = power out of the start, land = into the end: quick
  *  departure, long soft arrival), how far the path bows (share of the distance), the hover and the extra rise
- *  mid-way (mm), the drop into the glass (s, accelerating), the lift-off (s) and the way back to the rest (s), and how slowly the hand's grip follows the thumb (s, baseTau) */
-const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 4, rise: 2.5, drop: 0.2, liftOff: 0.2, back: 0.7, smooth: 0.04, typeIn: 0.42, typeHover: 2.4, typeDip: 0.075, typeSmooth: 0.016, baseTau: 0.45 };
+ *  mid-way (mm), the drop into the glass (s, accelerating), the lift-off (s) and the way back to the rest (s), and how slowly the hand's grip follows the thumb (s, baseTau).
+ *  Sweep 9: a quicker drop and lift-off (0.2 s each read as a thumb freezing on the glass, then leaving) */
+const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 4, rise: 2.5, drop: 0.15, liftOff: 0.13, back: 0.6, smooth: 0.04, typeIn: 0.42, typeHover: 2.4, typeDip: 0.075, typeSmooth: 0.016, baseTau: 0.45 };
 
 /** the bed's sheet (sweep 7; it read as a flat CG plane under F1's spill): where the phone rests the sheet is pressed
  *  flat and lifted to meet its underside (`rest`: the flat zone's height, world units; the phone's underside is at

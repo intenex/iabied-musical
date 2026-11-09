@@ -287,7 +287,7 @@ const section: CinemaSection = {
         thumb = phone.tapAt(t, [...typedKeys(SHARED.alibis.gpus.typed, st.typeDash, SUGGEST_CPS, L.keys), { x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapDash, approach: THUMB_APPROACH, hold: 0.1 }]);
         taps.push(st.tapDash);
       } else if (shot === 'LATE') {
-        thumb = phone.tapAt(t, [{ x: UI.w * 0.55, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.18 }]);
+        thumb = phone.tapAt(t, [{ x: UI.w * 0.55, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.12 }]);
         taps.push(T.alone);
       }
       const winShot = (V1_WINDOW_SHOTS as readonly Shot[]).includes(shot);
