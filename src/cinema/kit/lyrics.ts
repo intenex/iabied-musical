@@ -136,6 +136,10 @@ export interface LyricLook {
    * 46.15), and it leaves by the look's first change after its last word, instead of jumping with it.
    */
   at?: (t: number) => LyricLook;
+  /** set on a look `at` returns, never by a section: this look's section isn't the one on screen then (a section's cut
+   * counts as a change of place for PLACE_HOLD: a line goes with its own section's shot, and the next section's read-ahead
+   * waits for that section's: No. 13's verse slip used to ride into the next shot over the incoming line, 23.27-23.55) */
+  offScreen?: boolean;
 }
 
 /** how far a sung word's pop may grow into the space beside it, on each side, as a fraction of the type
@@ -747,16 +751,16 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     return p;
   };
   // PLACE_HOLD: where a line's look puts it (its anchor), and the times its look changes that, from the look at other times
-  type Anchor = { y: number; x: number; align: string; theme: string; font: string; scale: number; mode: string; hi: boolean };
+  type Anchor = { y: number; x: number; align: string; theme: string; font: string; scale: number; mode: string; hi: boolean; off: boolean };
   const anchorOf = (lk: LyricLook, l: TimedLine): Anchor => {
     const v = lk.voices?.[l.voice ?? 'lead'];
     const k = v ? { ...lk, ...v } : lk;
     const y = typeof k.place === 'number' ? k.place : k.place === 'high' ? 0.17 : k.place === 'mid' ? 0.5 : cin.portrait ? 0.83 : 0.86;
     const font = isBacking(l) ? (k.backFont ?? 'serif') : (k.font ?? defaultFont(clock, l));
-    return { y, x: k.x ?? 0.5, align: k.align ?? 'center', theme: k.theme ?? defaultTheme(l), font, scale: k.scale ?? 1, mode: k.mode ?? 'full', hi: k.place === 'high' };
+    return { y, x: k.x ?? 0.5, align: k.align ?? 'center', theme: k.theme ?? defaultTheme(l), font, scale: k.scale ?? 1, mode: k.mode ?? 'full', hi: k.place === 'high', off: !!lk.offScreen };
   };
   const sameAnchor = (a: Anchor, b: Anchor) =>
-    Math.abs(a.y - b.y) < PLACE_HOLD.tol && Math.abs(a.x - b.x) < PLACE_HOLD.tol && a.align === b.align && a.theme === b.theme && a.font === b.font && Math.abs(a.scale - b.scale) < 0.08 && a.mode === b.mode && a.hi === b.hi;
+    Math.abs(a.y - b.y) < PLACE_HOLD.tol && Math.abs(a.x - b.x) < PLACE_HOLD.tol && a.align === b.align && a.theme === b.theme && a.font === b.font && Math.abs(a.scale - b.scale) < 0.08 && a.mode === b.mode && a.hi === b.hi && a.off === b.off;
   const anchorAt = (l: TimedLine, tt: number) => anchorOf(look.at!(tt), l);
   // the time the anchor changes from `a`'s to `b`'s between ta and tb (searched from the `from` end), or undefined
   const changeAt = (l: TimedLine, ta: number, tb: number, fromEnd: boolean) => {
@@ -783,17 +787,21 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     return near;
   };
   const holds = new Map<TimedLine, { appear?: number; vanish?: number }>();
-  const placeHold = (l: TimedLine, w: Win) => {
-    if (!look.at || t < w.appear - 0.05 || t > w.vanish + SLIP_SETTLE + 0.05) return;
+  // (`arrive` / `leave`: whether the line's arrival and its leave are its own: a panel swap times them instead)
+  const placeHold = (l: TimedLine, w: Win, arrive = true, leave = true) => {
+    if (!look.at || t < w.appear - STACK_LEAD - 0.05 || t > w.vanish + SLIP_SETTLE + 0.05) return;
     let h = holds.get(l);
     if (!h) {
       h = {};
       if (w.first > w.appear) h.appear = changeAt(l, w.appear, w.first, true);
       if (w.vanish > w.end) h.vanish = changeAt(l, w.end, w.vanish, false);
+      // (moved while it was sung: its section was cut away from, or its look moved it mid-line. It's no longer where it
+      // was read, so it goes straight after its last word: No. 13's verse slip at 23.29, its chorus slip at 96.95)
+      if (w.vanish > w.end + EXIT_MIN && !sameAnchor(anchorAt(l, w.first), anchorAt(l, w.end))) h.vanish = Math.min(h.vanish ?? Infinity, w.end + EXIT_MIN);
       holds.set(l, h);
     }
-    if (h.appear !== undefined && h.appear > w.appear) Object.assign(w, { appear: h.appear, held: true });
-    if (h.vanish !== undefined && h.vanish < w.vanish) w.vanish = Math.max(w.end, h.vanish);
+    if (arrive && h.appear !== undefined && h.appear > w.appear) Object.assign(w, { appear: h.appear, held: true });
+    if (leave && h.vanish !== undefined && h.vanish < w.vanish) w.vanish = Math.max(w.end, h.vanish);
   };
   const active = (arr: TimedLine[], mine: boolean) =>
     arr
@@ -811,7 +819,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
           if (sw) w.appear = Math.min(w.appear, sw.from);
         }
         // PLACE_HOLD: only where the look puts the line as it's sung (not in a panel swap: the swap has its own schedule)
-        if (!(arr === leads && (plan(i) || plan(i + 1)))) placeHold(l, w);
+        placeHold(l, w, !(arr === leads && plan(i)), !(arr === leads && plan(i + 1)));
         return { l, w };
       })
       .filter(({ l, w }) => t >= w.appear - (arr === leads ? STACK_LEAD : 0) && t <= w.vanish && (!mine || !only || only(l)));
@@ -821,7 +829,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const leaving = leads
     .map((l, i) => {
       const w = only ? handed(leads, i) : win(leads, i);
-      if (!plan(i) && !plan(i + 1)) placeHold(l, w);
+      placeHold(l, w, !plan(i), !plan(i + 1));
       return { l, w };
     })
     .filter(({ l, w }) => t > w.vanish && t <= w.vanish + SLIP_SETTLE && (!only || only(l)));

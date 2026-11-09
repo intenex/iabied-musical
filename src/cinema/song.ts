@@ -153,8 +153,19 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
     };
     const near = new Set(clock.lines.filter((l) => t > l.t0 - 1.5 && t < l.t1 + 1.5).map((l) => l.section));
     near.add(id);
-    // (`at`: the same section's look at another time, so a line is drawn only where it's sung: kit/lyrics.ts PLACE_HOLD)
-    return [...near].map((sid) => [sid, { ...lookOf(sid), at: (tt: number) => lookOf(sid, tt) }]);
+    // (`at`: the same section's look at another time, and whether that section is the one on screen then, so a line is
+    // drawn only where it's sung: kit/lyrics.ts PLACE_HOLD. The clock moves to that time and back: sectionAt and the
+    // hooks read it)
+    const at = (sid: string) => (tt: number): LyricLook => {
+      try {
+        clock.at(tt);
+        const on = def.sectionAt ? def.sectionAt(clock, tt) : clock.section.id;
+        return { ...lookOf(sid, tt), offScreen: on !== sid };
+      } finally {
+        clock.at(t);
+      }
+    };
+    return [...near].map((sid) => [sid, { ...lookOf(sid), at: at(sid) }]);
   };
   /** the lines a section's look styles: its own, and (for the section on screen) lines of sections with no module */
   const ownedBy = (sid: string, id: string) =>
