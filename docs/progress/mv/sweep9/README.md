@@ -2,6 +2,25 @@
 
 Brief: [brief.md](brief.md). The user's rule: 100% of every 5-hour window, resume at each reset, until 100% weekly. Weekly resets 2026-11-15 07:00 UTC.
 
+## 2026-11-09 14:58 UTC, window 1 near 100% (RESUME HERE at the 19:00 UTC reset)
+
+Burn: 19 critics took the window from 1% to 85% in 42 minutes, 12% of the week (about 340k tokens and 150 tool calls each). So a full window is about 7.5M agent tokens, about 14% of the week: about 15 builder runs a window, about 100 in the week.
+
+Critics: lists in `critic/NN.md` (copied from `out/review/mv9/critic/NN.md`; frames beside them). If a film's list is thin or was cut off (check for its "Defects" table and "Judged fine" section), relaunch that critic first with SendMessage or a new agent told to continue its file. Probes run detached, no usage: `out/review/mv9/probe/run.log` (text audits in `probe/text-<id>.txt` and `probe/text/<id>/`, then `out/collide/`), and `probe/blackscan.tsv` (one-off BLANK, FLASH, STALE frames in all 114 masters; No. 02 16:9 has black frames at 77.567 and 160.100).
+
+**Shared faults the critics found (fix once, in shared code, before the film builders):**
+1. **Blank lyric plates:** `src/cinema/kit/lyrics.ts` `SWAP.ease` draws an empty slip or banderole for 6-8 frames between lines, and the older line blinks back to full before it (panel path about lines 599-636, `clearFirst`). Seen in Nos. 12, 13, 19; expect others. No. 14's opt-in `swapEase` was a local patch.
+2. **Blank retry kept by the render:** `render/render.ts` can keep a blank frame on a retry (critic 02). Fix it, then patch the frames that `blackscan.tsv` lists.
+3. **`hud.ts` callout second lines** dark on a dark plate (No. 01 `CALLOUT_SUB`; other films may share it).
+4. **Pre-roll lines** appearing on the old shot then jumping at the cut (No. 01 at 46, 110, 185, 189).
+
+**Clarity, a pattern to look for in every film:** songs that never say they're about AI (No. 06 never says AI at all; No. 03's bridge and analogies don't map). Directive 3 says each song stands alone.
+
+**Window 2, in order, starting the moment it resets:**
+1. `mv9-kit`: one builder on the shared faults above, on branch `mv9-kit` from `mv9-base`, merged first (it changes `kit/*`, so it needs a check of every film that uses the changed paths; list them).
+2. Film builders from Part B of the brief, each given its `critic/NN.md`: 19, 16, 12, 14, 10, 13, 15, 17, 18 first, then 11, 09, 07, 06, 05, 04, 03, 02, 01 and 08. 8-10 at once while no release renders.
+3. When the window's budget is gone: merge what's gated, queue patch releases, render through the wait. Trailer after the sweep's films.
+
 ## 2026-11-09 14:15 UTC, window 1 (resets 19:00 UTC)
 
 Sweep 8 is live in all three languages and nothing is running. Base: `mv9-base` = main 28d490c04. No builders yet. All 19 critics launched at 14:14 UTC over the released masters (`out/review/mv9/masters.tsv`); each writes `out/review/mv9/critic/NN.md`. As they report, their files go in `critic/` here and the builders start, later films first.
