@@ -72,6 +72,8 @@ const W1_SHUTTER = 0.45;
 /** the foot sign mount: spindle height (m), the flag's width (m) */
 const MOUNT_H = 2.3;
 const FLAG_W = 2.6;
+/** the flag's tubes stand this far behind the company sign's can (m), so the can is its backer, never in front of it */
+const FLAG_OFF = 0.05;
 /** NATIONAL SECURITY: the box it's fitted to, centred between the flag towers (m: centre y, width, height) */
 const SECURITY = { y: 13.2, w: 9.5, h: 3.4 };
 /** THEY WILL! arrows: size (m) and centre height; the gap between their tips (m) */
@@ -305,6 +307,9 @@ const section: CinemaSection = {
       const flag = new NeonFlag({ design: FLAG_OF[r.i] % FLAGS.length, width: FLAG_W, seed: 80 + k, env: cin.envMap });
       const back = new THREE.Group();
       flag.group.position.y = MOUNT_H / 2;
+      // the flag on the can's back, not inside it (sweep 9, critic #5: at the spindle the company sign's can stood in
+      // front of the turned flag's tubes, a dark band across its design: an empty green frame with a smear)
+      flag.group.position.z = -new THREE.Box3().setFromObject(sign.group).min.z + FLAG_OFF;
       back.add(flag.group);
       m.setFaces(front, back);
       r.tower.footFrame.add(m.group);
