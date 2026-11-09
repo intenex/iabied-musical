@@ -507,6 +507,8 @@ export const E_OUTRO = {
   ring: 'THE RING, a tunnel 27 km round, deep under the fields',
   town: 'a whole towne, for scale',
   cutaway: 'THE TUNNEL, CUT OPEN: great magnets, one after another',
+  /** 9:16's frame holds the cutaway's middle only: its caption, whole (sweep 9: the long one was cut both sides) */
+  cutawayP: 'THE TUNNEL, CUT OPEN',
   /** P1 · THE BILL (src: CERN facts and figures: 1,232 dipole magnets, each 15 m long, at 1.9 K, "colder than outer space";
    *  the machine and its areas, 3,756 million Swiss francs, 4,332 million with CERN's share of the detectors and computing.
    *  ALICE 2025: LHC Run 2 (2015–2018) made about 86 billion gold nuclei, 29 picograms, each gone in a fraction of a second) */

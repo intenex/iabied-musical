@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { minJerk } from '../../../kit/motion.ts';
 import { TURN_END, TURN_FOLD, type EBook } from './e-book.ts';
 import { RIFFLE } from './e-riffle.ts';
+import { CLICK_CUT } from './e-fold.ts';
 
 /**
  * Builder E's camera (final + outro): a reader's macro rig over the book. A KEY is a framing (`view`: a fixed world
@@ -82,7 +83,13 @@ const CHEST = 3.9;
  * its word (s); the tilt up to the brother's vision takes VISION_TILT s; the wide for the last turn starts this long
  * before the leaf lifts
  */
-export const CUT = { word: 0.1, click: 0.25, bill: 0.05, wide: 0.2 };
+export const CUT = { word: 0.1, click: CLICK_CUT, bill: 0.05, wide: 0.2 };
+/**
+ * (sweep 9, critic #11) O2, the tunnel cut open, is cut to on the outro's "with" (`CUT.word` before it), not "atom": with
+ * the clicks later (e-fold `CLICK.after`) it holds about 1.2 s, so its caption can be read. The scroll's place switches
+ * with it (outro.ts)
+ */
+export const cutawayAt = (T: { withO: number }) => T.withO - CUT.word;
 const VISION_TILT = 1.8;
 /** F8 the slow rise over the book as everything folds flat starts this long after the last "Death" ends (s) */
 const F8_FROM = 0.1;
@@ -91,6 +98,9 @@ const O9_MOVE = 2.2;
 const F6_P = -0.9;
 const FP = { f1: { dx: 1.75, size: 17.5 }, f2: { dx: 0.8, size: 16 }, f3: { dx: 2.5, size: 21 }, f5: { dx: 2.0, size: 15 } };
 const O9_P = 1.5;
+/** O3 in 9:16: the frame's centre this far left of the slip-and-note point (cm), on the page's middle, so THE BILL below
+ *  the slip is whole (sweep 9, critic #2: centred on the note it was cut by the frame's left edge, "unnel, 27 km round") */
+const O3_P_X = 1.6;
 const O13_L = -2.6;
 /** O4: how far down (+) or up (-) the page the bill's shot aims from the bill (world cm) */
 const O4_AIM = { l: 2.1, p: -1.5 };
@@ -126,9 +136,9 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // desk, the great ring
   k.push(key(F.times.open1 + 0.05, F.times.open1 + 0.05 - (U.fold + TURN_FOLD.dur), view(P ? F.at('ring') : F.at('plateHigh'), P ? 39 : 40, P, { elev: 70, ap: AP_PLATE * 0.6 }), { push: 0.01 }));
   // O2 "with atom smashers": down to the tunnel cut open, its blue magnets one after another
-  k.push(key(T.atom - CUT.word, 0, view(F.at('cutaway'), P ? 15 : 12.5, P, { elev: 58, ap: AP_PLATE }), { cut: true, push: 0.012 }));
+  k.push(key(cutawayAt(T), 0, view(F.at('cutaway'), P ? 15 : 12.5, P, { elev: 58, ap: AP_PLATE }), { cut: true, push: 0.012 }));
   // O3 the slip clicks 82 → 79 beside the diagram; the reader's note
-  k.push(key(F.times.click0 - CUT.click, 0, P ? view(F.at('slipNote'), 20, P, { elev: 64, ap: AP_PLATE }) : view(mid(F.at('slip'), F.at('diagram'), 0.3), 13.5, P, { elev: 64, ap: AP_PLATE }), { cut: true, push: 0.008 }));
+  k.push(key(F.times.click0 - CUT.click, 0, P ? view(F.at('slipNote').add(new THREE.Vector3(-O3_P_X, 0, 0)), 20, P, { elev: 64, ap: AP_PLATE }) : view(mid(F.at('slip'), F.at('diagram'), 0.3), 13.5, P, { elev: 64, ap: AP_PLATE }), { cut: true, push: 0.008 }));
   // O4 "at a cost far more than it's worth": the bill, the red total
   // (held still: the reader writes the total here)
   // (sweep 8) aimed so the slip above the bill is out of the frame and the page's blank foot holds the scroll (9:16: so the
