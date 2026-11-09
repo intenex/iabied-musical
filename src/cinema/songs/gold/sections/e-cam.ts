@@ -96,7 +96,8 @@ const F8_FROM = 0.1;
 /** O9 the slow move in on the dial's back and its loose thread (s) */
 const O9_MOVE = 2.2;
 const F6_P = -0.9;
-const FP = { f1: { dx: 1.75, size: 17.5 }, f2: { dx: 0.8, size: 16 }, f3: { dx: 2.5, size: 21 }, f5: { dx: 2.0, size: 15 } };
+// (sweep 9, critic #16) 9:16's F2 aims a little further right: Death's sign read "THE WI" until he rose (177.7-180.6)
+const FP = { f1: { dx: 1.75, size: 17.5 }, f2: { dx: 1.9, size: 16.5 }, f3: { dx: 2.5, size: 21 }, f5: { dx: 2.0, size: 15 } };
 const O9_P = 1.5;
 /** O3 in 9:16: the frame's centre this far left of the slip-and-note point (cm), on the page's middle, so THE BILL below
  *  the slip is whole (sweep 9, critic #2: centred on the note it was cut by the frame's left edge, "unnel, 27 km round") */

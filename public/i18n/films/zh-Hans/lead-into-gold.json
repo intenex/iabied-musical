@@ -3,6 +3,7 @@
  "song": "lead-into-gold",
  "strings": {
   "THE GOLDEN VVORKE": "炼金大典",
+  "THE GOLDEN WORKE": "炼金大典",
   "OF THE KING, AND THE TOWNE": "国王与全城",
   "OF THE NEW ALCHEMISTS": "新炼金术士",
   "A FORTUNE": "重赏",
@@ -238,6 +239,9 @@
   "about {n} in {n}": "每{2}枚约{1}枚",
   "A proven rocket": "久经考验的火箭",
   "{n} to {n} in {n}": "每{3}枚{1}到{2}枚",
+  "about thirty in {n}": "每{1}枚约30枚",
+  "six to eight in {n}": "每{1}枚6到8枚",
+  "about one in {n}": "每{1}枚约1枚",
   "A rocket that carries people": "载人火箭",
   "{n}–{n} IN {n}": "每{3}次 {1}–{2}次",
   "☞ One of those experts actually thinks it’s more than half.": "☞ 其中一位专家其实认为 超过一半。",

@@ -5,7 +5,7 @@ import { GdProtons } from '../../../heroes/gd-crucible.ts';
 import { engraveRender, type EngraveItem } from '../../../heroes/gd-b-paper.ts';
 import { seg, smooth as ease01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { SHARED, E_OUTRO } from '../copy.ts';
+import { SHARED, E_OUTRO, A_BOOK } from '../copy.ts';
 import { GD } from '../palette.ts';
 import { paragraph } from './intro-art.ts';
 import { drawTownView } from './a-town.ts';
@@ -575,7 +575,7 @@ function paintBill(c: CanvasRenderingContext2D, S: Scale) {
 
 /** the closing text (the fold-out spread's left page) */
 function drawTextPage(page: GdPage) {
-  furniture(page, 'THE GOLDEN VVORKE', '214', 'gold/outro/L');
+  furniture(page, A_BOOK.runningHead[0], '214', 'gold/outro/L');
   page.draw((c, S) => {
     setType(c, S, E_OUTRO.textHead, { x: -8.5, y: 12.4, w: 17, h: 1.2 }, { id: 'gold/outro/textHead', caps: true, size: 0.62, weight: 640, tracking: 0.18, lines: 1 });
     dropCap(c, S, E_OUTRO.textCap, { x: -8.5, y: 10.4, s: 3.0 }, { id: 'gold/outro/cap' });
