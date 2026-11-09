@@ -7,6 +7,7 @@ import { VOICES } from '../look.ts';
 import { spotTime } from './lyric-spot.ts';
 import { Crowd, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
+import { GRIP } from '../../../heroes/mn-hand.ts';
 import { orbBreath, type OrbLook } from '../../../heroes/mn-orb.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
@@ -268,7 +269,7 @@ const section: CinemaSection = {
       lit('O3');
     } else if (shot === 'O4') {
       const bright = lerp(CHAT_BRIGHT, DIM, smooth(seg(t, T.hereEnd + 0.3, T.hereEnd + 1.2)));
-      phone.update(t, { pose: OUT_POSE, bright, rest: { x: 430, y: 490, lift: -2 }, roomWindow: false, backdrop: 0 });
+      phone.update(t, { pose: OUT_POSE, bright, rest: GRIP.rest, roomWindow: false, backdrop: 0 });
       const C = O4[k];
       const u = easeInOutCubic(seg(t, b.o4, b.o5));
       phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: ALIGN, t });

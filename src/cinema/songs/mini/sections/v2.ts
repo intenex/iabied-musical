@@ -5,6 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { clamp01, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { MnPhone, PHONE, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
+import { GRIP } from '../../../heroes/mn-hand.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
 import { aviationPulse } from '../../../heroes/mn-chorus.ts';
 import { NightWindow } from './one-window.ts';
@@ -332,7 +333,7 @@ function refCamera(ctx: SectionCtx): Aim {
 
 // ---------------------------------------------------------------- the thumb
 /** where the thumb waits, beside the phone's right edge, off the glass (pt, lift mm) */
-const THUMB_REST = { x: 432, y: 560, lift: -2 };
+const THUMB_REST = GRIP.rest;
 /** the thumb leaves its rest this long before a tap (s): it arrives late, so it covers the chip only briefly; and it
  *  is back at its rest this long after its press (s) */
 const THUMB_REACH = 0.55;

@@ -70,6 +70,18 @@ export interface ThumbShape {
   thenar?: number;
   /** the four fingers' section (width and depth): this hand's fingers against this thumb */
   finger?: number;
+  /** the end bone broadens toward the nail (a real thumb's tip is spatulate, widest across the nail's middle): share of the half-width */
+  spatula?: number;
+  /** the end bone's back flattens under the nail (share of the dorsal radius), so the nail lies on a broad, gently curved bed */
+  nailFlat?: number;
+  /** the skin's blend across the thumb's two far joints (half-widths along the bone, m; BLEND.thumbMcp / thumbIp): narrower
+   *  reads as a joint that bends there, not a hose that curves along its whole length */
+  mcpBlend?: number;
+  ipBlend?: number;
+  /** how far up the metacarpal the thenar's mound runs (share of its length; 0.8 as authored) and its radius there (share of
+   *  as authored): run on to the knuckle and narrow, it flows into the thumb's palm side instead of ending in a notch */
+  thenarEnd?: number;
+  thenarTip?: number;
 }
 
 /** the web between neighbouring fingers: how far up the proximal bone (m past the knuckle), how far toward the palm, its radius */
@@ -131,6 +143,12 @@ function segment(lx: number, ly: number, lz: number, L: number, r0: number, r1: 
     hw *= ts.finger;
     dr *= ts.finger;
     vr *= ts.finger;
+  }
+  if (thumb && k === 2 && ts) {
+    // (a film's own thumb tip: broader across the nail, flatter under it)
+    const v = clamp((lx / L - 0.2) / 0.8, 0, 1);
+    if (ts.spatula) hw *= 1 + ts.spatula * Math.sin(Math.PI * Math.min(1, v * 1.15));
+    if (ts.nailFlat) dr *= 1 - ts.nailFlat * smoothstep(0.15, 0.6, v);
   }
   let cx = 0;
   if (k === 2) {
@@ -239,7 +257,7 @@ export function realField(P: HandPose, o: RealFieldOpts = {}): HandField {
     local(tFr, x, y, z);
     const L = A.digits[4].len[0];
     const th = o.thumb?.thenar ?? 1;
-    return roundConeX(LL[0], LL[1] + 0.0042, LL[2] / 1.05, L * 0.8, 0.0168 * th, 0.0112 * th);
+    return roundConeX(LL[0], LL[1] + 0.0042, LL[2] / 1.05, L * (o.thumb?.thenarEnd ?? 0.8), 0.0168 * th, 0.0112 * th * (o.thumb?.thenarTip ?? 1));
   };
   const seg = (d: number, k: number, x: number, y: number, z: number) => {
     const D = A.digits[d];
@@ -338,7 +356,7 @@ function chainDist(F: Fr[], d: number, from: number, x: number, y: number, z: nu
 }
 
 /** weights across the joints: every vertex a smooth share of its neighbouring bones, measured along each bone */
-function bakeWeights(g: THREE.BufferGeometry, field: HandField) {
+function bakeWeights(g: THREE.BufferGeometry, field: HandField, ts?: ThumbShape) {
   const pos = g.getAttribute('position') as THREE.BufferAttribute;
   const F = field.frames.map(toFr);
   const n = pos.count;
@@ -399,9 +417,10 @@ function bakeWeights(g: THREE.BufferGeometry, field: HandField) {
     const ax0 = clamp(LL[0], 0, Dt.len[0]);
     const radial0 = Math.hypot(LL[0] - ax0, LL[1], LL[2]);
     local(F[boneOf(4, 1)], x, y, z);
-    const a1t = smoothstep(-BLEND.thumbMcp, BLEND.thumbMcp, LL[0]);
+    const bM = ts?.mcpBlend ?? BLEND.thumbMcp, bI = ts?.ipBlend ?? BLEND.thumbIp;
+    const a1t = smoothstep(-bM, bM, LL[0]);
     local(F[boneOf(4, 2)], x, y, z);
-    const a2t = smoothstep(-BLEND.thumbIp, BLEND.thumbIp, LL[0]);
+    const a2t = smoothstep(-bI, bI, LL[0]);
     w[boneOf(4, 0)] += tFar * (1 - a1t);
     w[boneOf(4, 1)] += tFar * a1t * (1 - a2t);
     w[boneOf(4, 2)] += tFar * a1t * a2t;
@@ -742,7 +761,7 @@ export function buildRealGeometry(cell = 0.00075, thumb?: ThumbShape) {
   const P = BIND_POSE();
   const field = realField(P, { thumb });
   const g = buildHandGeometry(P, field, { cell });
-  bakeWeights(g, field);
+  bakeWeights(g, field, thumb);
   // the forearm's skin is the palm's (the shader branches on the part: a seam showed across the wrist)
   const ids = g.getAttribute('aIds') as THREE.BufferAttribute;
   for (let i = 0; i < ids.count; i++) if (ids.getX(i) < 0.5) ids.setX(i, 1);

@@ -4,6 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { MnPhone, ROOM_GRADE, UI, type PoseName } from '../../../heroes/mn-phone.ts';
+import { GRIP } from '../../../heroes/mn-hand.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
 import { aviationPulse } from '../../../heroes/mn-chorus.ts';
 import { NightWindow } from './one-window.ts';
@@ -85,7 +86,7 @@ const LYRIC_X = 0.27;
 /** the screen's brightness in these close shots (a white bubble at full brightness blooms out) */
 const BRIGHT = 0.78;
 /** where the thumb waits (A's default: beside the right edge, off the glass) */
-const THUMB_REST = { x: 430, y: 490, lift: -2 };
+const THUMB_REST = GRIP.rest;
 /** the phone's pose: P1 and P3 held up in front of you in bed, the window behind it (the intro's and ONE's pose); P2
  *  keeps 'held' (its camera sits beside the phone, looking across the room, away from the window: the deck's fan and
  *  framing were designed on that pose, and cin.shot's world-up would roll them on 'lying') */

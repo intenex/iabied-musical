@@ -5,7 +5,7 @@ import { MN } from '../songs/mini/palette.ts';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { initOrb } from './mn-orb.ts';
 import { HIT_CLEAR, loadUIFonts, UI } from './mn-ui.ts';
-import { MnHand } from './mn-hand.ts';
+import { GRIP, MnHand } from './mn-hand.ts';
 import { easeIO, minJerk } from '../kit/motion.ts';
 import { bellN, trackV, type TrackKey } from '../kit/hand-motion.ts';
 
@@ -1066,7 +1066,7 @@ export class MnPhone {
    * holds `hold` s, then lifts off quickly. After the last tap it returns to the rest on the same kind of arc.
    * Constants: THUMB_MOVE.
    */
-  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number; type?: boolean }[], rest: { x: number; y: number; lift?: number } = { x: 430, y: 490, lift: -2 }, o: { back?: number } = {}): ThumbState {
+  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number; type?: boolean }[], rest: { x: number; y: number; lift?: number } = GRIP.rest, o: { back?: number } = {}): ThumbState {
     if (taps.some((k) => k.type)) return this.typeAt(t, taps, rest, o);
     // a muscle can't change its force within a frame: the path through a low-pass (kit/hand-motion.ts), so no frame's speed
     // jumps at a boundary between the stretches below
