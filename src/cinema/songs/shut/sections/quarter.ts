@@ -5,7 +5,7 @@ import { SHARED } from '../copy.ts';
 import { SD } from '../palette.ts';
 import { Stadium, VIEWS, SEATS, SECTIONS, BOWL, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, setExtraLights, PYLON_COUNT, BANKS, type BankState } from '../../../heroes/sd-stadium.ts';
 import { CardSection, INK, CLEAR, CARD_GRADE, hs, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
-import { Scoreboard } from '../../../heroes/sd-board.ts';
+import { Scoreboard, BOARD } from '../../../heroes/sd-board.ts';
 import { SdPerson, SdShadows, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { minJerk, curve } from '../../../kit/motion.ts';
@@ -368,6 +368,19 @@ function westMid() {
   }
   return best;
 }
+/** a square-on view that fits board slots side by side in the 16:9 frame (as Scoreboard.view does one slot) */
+function rowView(b: Scoreboard, slots: ('nameL' | 'numL' | 'nameR' | 'numR')[], fov: number) {
+  const S = slots.map((k) => BOARD.slots[k]);
+  const x0 = Math.min(...S.map((s) => s.x - s.w / 2)),
+    x1 = Math.max(...S.map((s) => s.x + s.w / 2));
+  const cx = (x0 + x1) / 2,
+    cy = S[S.length - 1].y,
+    w = x1 - x0 + 1.5,
+    h = Math.max(...S.map((s) => s.h)) + 1.5;
+  const t = Math.tan((fov * Math.PI) / 360);
+  const d = Math.max(h / 2 / t, w / 2 / (t * (16 / 9))) / 0.85;
+  return { pos: b.world(cx, cy, d), target: b.world(cx, cy, 0), fov };
+}
 /** where row member k stands, as an offset from their seat (m, world): ROW_PLACE's spread and the dad's room, and its step back (`back`) */
 function rowPlace(k: number, withBack: boolean) {
   const v = rowLine(k);
@@ -520,7 +533,9 @@ const section: CinemaSection = {
         break;
       }
       case 'C': {
-        const v = board.view('numL', portrait, 26);
+        // 16:9 frames the label and the plate together (sweep 9: on the plate alone CARDS UP: was cropped to a stray P
+        // at the frame's left edge); 9:16's narrow frame keeps the plate
+        const v = portrait ? board.view('numL', portrait, 26) : rowView(board, ['nameL', 'numL'], 26);
         const pos = v.pos.clone().lerp(v.target, smooth(u) * 0.06);
         cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
         exposure = EXPOSURE.board;
