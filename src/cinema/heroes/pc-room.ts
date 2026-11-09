@@ -239,6 +239,9 @@ export interface RoomState {
   ai?: { slide?: number; lamps?: PerIndex; worse?: PerIndex; extra?: number; extraPhrases?: number; power?: number; stamp?: number };
   rods?: { out?: PerIndex; counter?: number; rule?: number; ruleGlow?: number };
   levers?: PerIndex;
+  /** the shimmering tube (TIRED_TUBE): how deep it dips (share) and how fast (rad/s); default { amp: 0.18, rate: 52 } (8 Hz).
+   *  The intro asks for a slow, shallow one (sweep 9: at 8 Hz it fluttered the light on the wall through S5-S6) */
+  tired?: { amp: number; rate: number };
   estop?: { guard?: number; press?: number; lit?: number };
   off?: number;
   crt?: { power?: number; gain?: number };
@@ -2938,7 +2941,8 @@ export class PcRoom {
       const v = s.tubes === undefined ? 1 : typeof s.tubes === 'number' ? s.tubes : typeof s.tubes === 'function' ? s.tubes(i, tb) : (s.tubes[i] ?? 1);
       const lv = clamp01(v) * master;
       const age = 0.88 + 0.12 * h2(i, 811);
-      const tired = i === TIRED_TUBE ? 0.82 + 0.18 * Math.sin(t * 52 + Math.sin(t * 3.1) * 4) : 1;
+      const TT = s.tired ?? { amp: 0.18, rate: 52 };
+      const tired = i === TIRED_TUBE ? 1 - TT.amp + TT.amp * Math.sin(t * TT.rate + Math.sin(t * 3.1 * (TT.rate / 52)) * 4) : 1;
       this.tubeMats[i].emissiveIntensity = lv * 2.2 * age * tired;
       this.ceilGlow.value[i].z = lv * age * tired;
       colLevels[tb.col] += lv / 2;

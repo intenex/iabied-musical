@@ -812,6 +812,8 @@ const section: CinemaSection = {
       sparks: (t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : DROP_SPARKS_HIT + (DROP_SPARKS - DROP_SPARKS_HIT) * seg(t, D0, D1)) * (1 - HALL_COOL.sparks * cool),
       glass: t < T.drop ? 1 : 0,
       frame: t < T.drop ? 1 : 0,
+      // the blast scorches the lid as it tears off (pc-core SCORCH: a heavy dark silhouette, its edge glowing)
+      scorch: easeIO(seg(t, D1, D2 + 0.3), 1.4, 1.4),
       lit: t >= D3 ? 1 - seg(t, D3, D3 + 1.5) : 1,
     };
     core.pose(t, cs);

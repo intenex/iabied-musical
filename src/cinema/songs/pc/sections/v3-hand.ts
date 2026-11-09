@@ -45,7 +45,8 @@ export const POSES: Record<'open' | 'hover' | 'hook' | 'relaxed', HandPose> = ((
     f.flex = [0.55 + 0.04 * i, 1.35, 0.85];
     f.yaw *= 0.5;
   });
-  hook.thumb = { flex0: 0.55, swing: 0.1, roll: -0.5, flex: [0.35, 0.45] };
+  // the thumb lies in beside the index, clear of the handle's end (sweep 9's wider hand: swing 0.1 put its tip into it)
+  hook.thumb = { flex0: 0.42, swing: -0.3, roll: -0.45, flex: [0.3, 0.35] };
   const relaxed = clonePose(open);
   relaxed.fingers.forEach((f, i) => {
     f.flex = [0.3 + 0.06 * i, 0.5 + 0.06 * i, 0.25];
