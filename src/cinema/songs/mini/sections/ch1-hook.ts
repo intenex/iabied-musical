@@ -5,6 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, clamp01 } from '../../../kit/anim.ts';
 import { springKick, minJerk } from '../../../kit/motion.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
+import { GRIP } from '../../../heroes/mn-hand.ts';
 import { MnOrb, orbBreath, drawOrb } from '../../../heroes/mn-orb.ts';
 import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, suggestLayout, typedKeys, uiText, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
 import { drawResources, resourceLog, resourcesHeight } from '../../../heroes/mn-resources.ts';
@@ -96,11 +97,15 @@ const LAP_HEIGHT = 1.2;
 const LAP_AMT = 1;
 const LAP_LENS = 0.035;
 /** POCKET: the phone's x in the pocket, its start height (units above the scoop) and how far its top stands
- *  proud of the scoop at rest; the camera (offset from the scoop's centre) */
+ *  proud of the scoop at rest; the camera (offset from the scoop's centre; 16:9 fov 28, sweep 9: at 32 the leg's
+ *  left side rolled away into black at the frame's edge) */
 const POCKET_X = 0.1;
 const POCKET_DROP = 3.4;
 const POCKET_PROUD = 0.2;
-const POCKET_CAM = { l: { pos: V(2.3, -0.4, 6.6), look: V(0.0, 0.35, 0), fov: 32 }, p: { pos: V(1.6, -0.6, 8.6), look: V(0.0, 0.2, 0), fov: 46 } };
+/** POCKET's fall (sweep 9: the falling screen showed its status bar and the orb's name 3-4 times over, 8 sharp copies a
+ *  frame): more sub-frame samples and a shorter shutter until this long after "pocket", so the blur is one smooth smear */
+const POCKET_BLUR = { samples: 32, shutter: 0.3, after: 0.15 };
+const POCKET_CAM = { l: { pos: V(2.3, -0.4, 6.6), look: V(0.0, 0.35, 0), fov: 28 }, p: { pos: V(1.6, -0.6, 8.6), look: V(0.0, 0.2, 0), fov: 46 } };
 /** CITY: the camera (crowd coords); the lit share grows from cfg.lit0 to cfg.lit */
 /** CITY: across the rooftops from just above them, the towers against the city's hazy sky (a slow push) */
 const CITY_CAM = { l: { a: V(-60, 46, 190), b: V(-52, 44, 168), look: V(12, 34, -60), fov: 30 }, p: { a: V(-60, 50, 195), b: V(-52, 48, 172), look: V(8, 40, -60), fov: 50 } };
@@ -138,7 +143,7 @@ const CHIP_WINDOW = { l: { behind: 45, at: [-0.5, 0.5] as [number, number] }, p:
 const CHIP_WINDOW_AMT = 0.7;
 const CHIP_WINDOW_LENS = 0.06;
 /** where the thumb waits (UI points, lift mm) until it reaches for a chip */
-const THUMB_REST = { x: 430, y: 490, lift: -2 };
+const THUMB_REST = GRIP.rest;
 /** RIPPLE: the ripple's speed (m/s) and the camera */
 const RIPPLE_SPEED = 230;
 const RIPPLE_CAM = { l: { a: V(-90, 130, 130), b: V(-84, 124, 118), look: V(0, 10, -10), fov: 38 }, p: { a: V(-90, 140, 140), b: V(-84, 134, 128), look: V(0, 14, -10), fov: 56 } };
@@ -693,9 +698,15 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       if (!st) return 8;
       const s = shotAt(st.T, cfg, t);
       // (ONE: 16 lens samples, so the bedside lamp in front of the window defocuses smoothly)
+      // (POCKET's fall: POCKET_BLUR.samples, so the falling screen blurs as one smear, not 8 stacked copies)
+      if (s === 'POCKET' && t < st.T.pocket + POCKET_BLUR.after) return POCKET_BLUR.samples;
       return s === 'CITY2' || s === 'DRIFT' ? 12 : s === 'ONE' ? 16 : 8;
     },
-    shutter: 0.5,
+    shutter: (ctx, t) => {
+      const st = ST.get(ctx);
+      if (st && shotAt(st.T, cfg, t) === 'POCKET' && t < st.T.pocket + POCKET_BLUR.after) return POCKET_BLUR.shutter;
+      return 0.5;
+    },
 
     lyrics(ctx, t): LyricLook {
       const st = ST.get(ctx);

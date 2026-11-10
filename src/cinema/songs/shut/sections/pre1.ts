@@ -107,6 +107,11 @@ const NEIGHBOURS: [number, number][] = [
   [11, 9],
   [11, 10],
 ];
+/** C7–C8: each neighbour's look (sd-people `fanDef` variant). Sweep 9: the row in front, over whose shoulders the POV
+ *  looks on "and that means you", were a cream beanie with the wearer's hair pushing through its side (a brown slot) and
+ *  a black puffer whose raised sleeves read as stacked rings from above in 9:16: now a dark-red beanie over a green
+ *  jumper (seat 9, in front of you) and a navy cap over a cream jumper (seat 10) */
+const NEIGHBOUR_LOOK = [60, 71, 129, 113];
 /** C7: the seat behind YOURS stays empty (the camera hangs over it) */
 const BEHIND = seatIndex(37, 13, 9);
 /** C8: the point of view: hands up (s from "means"), the pick (s from "means") and the lift (s from "you"), which
@@ -384,7 +389,7 @@ const section: CinemaSection = {
       })),
       ...NEIGHBOURS.map(([r, s], k) => ({
         role: 'fan' as const,
-        opts: { variant: 60 + k * 11, card: { front: INK_HEX[nInks[k]] ?? SD.cardSea, back: SD.cardWhite }, seat: [37, r, s] as [number, number, number] },
+        opts: { variant: NEIGHBOUR_LOOK[k], card: { front: INK_HEX[nInks[k]] ?? SD.cardSea, back: SD.cardWhite }, seat: [37, r, s] as [number, number, number] },
       })),
     ]);
     // the board: the intro's fixture still up, the count before chorus 1; the clock spins to "when?"

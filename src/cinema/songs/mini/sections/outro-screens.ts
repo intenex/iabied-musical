@@ -42,7 +42,7 @@ const COUNT_ROLL = 1.7;
 /** the Health app opens (the banner expands) over this long from "doctor" (s) */
 const OPEN = 0.4;
 /** where the app opens from: the Health banner, top of the lock screen's stack (UI points), and the app's ground */
-const OPEN_FROM = { x: 14, y: 236, w: UI.w - 28, h: 82 };
+export const OPEN_FROM = { x: 14, y: 236, w: UI.w - 28, h: 82 };
 const HEALTH_BG = '#0D0C12';
 /** the appointment card (pt) */
 const CARD = { x: 18, y: 150, w: 354, h: 404 };

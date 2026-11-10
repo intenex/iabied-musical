@@ -63,6 +63,12 @@ const W3_B = { x: 5.4, y: -1.1, w: 14.5, wP: 10.5, tilt: 0.4 };
 /** the cuts land as the next sung line arrives (it shows 0.4 s before its first word), so its scroll never moves
  *  mid-line */
 const LINE_IN = 0.42;
+/**
+ * the race note under the plate ("It doesn't matter who wins the race. Whoever gets there, everyone dies.") writes from
+ * `from` s after the second line's "There" over `dur` s (sweep 9, critic #9: from its "Death" over 2.1 s it was still
+ * writing at the cut to the notebook, "Whoever gets the", and its point never printed); it stands whole about 1.2 s
+ */
+const RACE_NOTE = { from: 0.15, dur: 1.6 };
 /** the slow move in from the turn's wide to the woodcut (s), from the section's first frame */
 const IN_MOVE = 2.0;
 const FOV = 24;
@@ -97,7 +103,7 @@ const section: CinemaSection = {
     book.schedule([{ t: -1e9, show: 'pack' }, { t: turn, show: 'dance', dur: TURN_DUR, curl: PACK_LEAF_CURL }]);
     // the reader's notes
     // (sweep 8) 9:16 in three lines, inside W1_B's frame: 17 cm wide it was cut by the frame on both sides ("…esn't matter who wins the race. Whoever gets", 63-65)
-    d.right.note(DEATH1.noteRace, ctx.cin.portrait ? { x: -5.4, y: -13.2, w: 13.2, h: 2.2 } : { x: -8.6, y: -13.35, w: 17.2, h: 2.3 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.9, size: ctx.cin.portrait ? 0.46 : 0.5, lines: ctx.cin.portrait ? 3 : 2 });
+    d.right.note(DEATH1.noteRace, ctx.cin.portrait ? { x: -5.4, y: -13.2, w: 13.2, h: 2.2 } : { x: -8.6, y: -13.35, w: 17.2, h: 2.3 }, { t0: T.there2 + RACE_NOTE.from, t1: T.there2 + RACE_NOTE.from + RACE_NOTE.dur, size: ctx.cin.portrait ? 0.46 : 0.5, lines: ctx.cin.portrait ? 3 : 2 });
     // the brother's title, written long ago at the head of his notebook's first leaf
     d.left.note(DEATH1.bookTitleHand, { x: NOTEBOOK.x - NOTEBOOK.w / 2 + 0.9, y: NOTEBOOK.y + NOTEBOOK.h / 2 - 0.5, w: NOTEBOOK.w - 1.6, h: 1.1 }, { t0: -1e9, t1: -1e9 + 1, size: 0.72, align: 'center', ink: 'black' });
     d.left.note(DEATH1.bookHope, { x: NOTEBOOK.x - 1.5, y: NOTEBOOK.y + 1.2, w: 3.0, h: 1.1 }, { t0: T.hope, t1: T.hopeEnd + 0.2, size: 0.8, align: 'center', ink: 'black' });

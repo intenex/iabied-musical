@@ -286,7 +286,7 @@ export const CHORUS = {
  * edits). The empty plinth stands on the middle shelf, second from the left.
  */
 export const CABINET = {
-  header: 'ITS FAVOURITE THINGS',
+  header: 'ITS FAVORITE THINGS',
   empty: { name: 'HUMANITY', note: 'not selected' },
 };
 
@@ -329,7 +329,7 @@ export const PATTER = {
   deed: {
     kicker: 'PROPOSITION No. 103',
     title: 'DEED OF PROPERTY',
-    what: 'YOUR NEIGHBOURHOOD',
+    what: 'YOUR NEIGHBORHOOD',
     body: ['This deed grants the holder the quiet enjoyment', 'of the houses, gardens and streets shown below,', 'protected by the Law, now and for ever.'],
     street: 'HIGH STREET',
     seal: 'LAW',

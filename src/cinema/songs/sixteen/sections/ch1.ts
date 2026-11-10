@@ -78,8 +78,9 @@ const BELL_SHINE = 2.6;
 /** S2: where the INTERPRETED tag sits: 16:9 at this share of the frame's height (the dark wall under the panel, above the
  *  read-along); 9:16 this many px under the readout */
 const S2_TAG = { l: 0.775, p: 215 };
-/** S6: the (IN THIS STORY…) caption's height (a share of the frame's) */
-const UNSOLVED_Y = { l: 0.27, p: 0.32 };
+/** S6: the (IN THIS STORY…) caption's height (a share of the frame's): under the gap, over the line's lower part, above
+ *  the read-along (sweep 9: Q.E.D. is whole at the top of S6 now, where the caption used to sit) */
+const UNSOLVED_Y = { l: 0.67, p: 0.64 };
 /** S4: the first bell in profile (offset from its gong, a → b drift); the script streams past its ear */
 const S4_CAM = { l: { a: V(-1.05, -0.38, -1.12), b: V(-0.92, -0.34, -1.02), look: V(0.75, 0.08, 0.05), fov: 40 }, p: { a: V(-0.85, -0.42, -1.3), b: V(-0.75, -0.38, -1.2), look: V(0.35, 0.12, 0.05), fov: 58 } };
 /** S4: the script streams down the bell aisle past the ears (heights, z offsets from the aisle's centre toward the
@@ -91,11 +92,13 @@ const AISLE_Z = -25.2;
 const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
 /** S5: low and wide, the whole line from its foot to the empty Q.E.D. box (a → b crane up as the pen climbs) */
 const S5_CAM = { l: { a: V(1.55, 0.8, -12.4), b: V(1.3, 2.2, -13.2), aim: [0.42, 0.62], fov: 50 }, p: { a: V(1.3, 0.8, -12.0), b: V(1.1, 2.1, -12.8), aim: [0.45, 0.6], fov: 72 } };
-/** S6: close on the gap under the box, level with it, a still frame (offset from the gap; a → b: a creep of a few cm
- *  over the shot). The pen climbs into the frame from below; the camera never rides it (it climbs in steps) */
-const S6_CAM = { l: { a: V(0.55, -0.12, 1.25), b: V(0.53, -0.12, 1.19), fov: 30 }, p: { a: V(0.45, -0.16, 1.5), b: V(0.43, -0.16, 1.43), fov: 46 } };
+/** S6: on the gap under the box, level with it, a still frame (offset from the gap; a → b: a creep over the shot). The
+ *  pen climbs into the frame from below; the camera never rides it (it climbs in steps). Sweep 9: far enough back that
+ *  the box's Q.E.D. is whole above the gap in both aspects (it was 1.4 m off and showed the bottom of a Q, or Q.E.L in
+ *  9:16): the line's joke, a hair short of the proof, needs the word */
+const S6_CAM = { l: { a: V(1.4, -0.31, 3.19), b: V(1.35, -0.31, 3.03), fov: 30 }, p: { a: V(0.89, -0.32, 2.96), b: V(0.85, -0.32, 2.82), fov: 46 } };
 /** S6: the gold dims this close (the frame and pen would bloom out) */
-const S6_GLOW = 0.32;
+const S6_GLOW = 0.45;
 /** S6 → S6b: the cut back to the whole line, this long after line 6 ends (the fold starts 0.15 s after it) */
 const S6B_AFTER = 0.05;
 /** S6b: the whole line from low three-quarter (S5's end framing, so the fold reads in the shot we know), a slow

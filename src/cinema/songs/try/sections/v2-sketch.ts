@@ -1,6 +1,6 @@
 import { V2 } from '../copy.ts';
 import type { V2Times } from './v2-time.ts';
-import { letters, circlePts, linePts, curvePts, wobble, type Sk, type Pts } from './v2-art.ts';
+import { letters, lettersW, circlePts, linePts, curvePts, wobble, type Sk, type Pts } from './v2-art.ts';
 
 /**
  * The pen's sketches on the card backs (builder C, v2), in card-back cm: x from
@@ -19,6 +19,15 @@ export type ProbeKey = 'observer' | 'climate' | 'polar' | 'viking';
 export const RING = { x: 9.85, y: 3.15, r: 2.9 };
 const PRE = -1e9; // already drawn
 const S = 0.27; // label cap height (cm)
+/**
+ * Polar Lander's thought cloud (LANDED!), sized to its word (sweep 9: a fixed 1.7 cm cloud round 1.87 cm of LANDED!
+ * put the L and the ! on its outline): `size` = the letters' cap height, `fill` = the share of the cloud's width the
+ * word may take, `w`/`wMax` = the cloud's least and most width (cm; past wMax the letters shrink instead, so the cloud
+ * stays on the card), `x0` = its left end (it grows to the right, away from the lander), `dy` = its centre above the
+ * deck (1.15 keeps the card's red rule, BACK.rule at y 1.12, under the word instead of through it), `h` = its height.
+ * Measured from the word, so ja and zh fit too.
+ */
+const THOUGHT = { size: 0.25, fill: 0.8, w: 1.7, wMax: 2.1, x0: 10.62, dy: 1.15, h: 0.7 };
 
 const drop = (x: number, y: number, s: number): Pts => {
   // a teardrop, point up (card y runs down)
@@ -49,6 +58,22 @@ const cloud = (cx: number, cy: number, w: number, h: number): Pts => {
   return pts;
 };
 
+/** Polar Lander's two bubbles and the cloud with its word, the cloud measured round the word (THOUGHT) */
+function thoughtCloud(word: string, lx: number, ly: number): Pts[] {
+  const tw0 = lettersW(word, THOUGHT.size);
+  const w = Math.min(THOUGHT.wMax, Math.max(THOUGHT.w, tw0 / THOUGHT.fill));
+  const size = THOUGHT.size * Math.min(1, (w * THOUGHT.fill) / tw0);
+  const cx = THOUGHT.x0 + w / 2, cy = ly - THOUGHT.dy;
+  return [
+    circlePts(lx + 1.02, ly - 0.28, 0.06),
+    circlePts(lx + 1.22, ly - 0.5, 0.08),
+    circlePts(lx + 1.42, ly - 0.74, 0.1),
+    cloud(cx, cy, w, THOUGHT.h),
+    // the word's middle on the cloud's (letters() sets the baseline; the card's y runs down)
+    ...letters(word, cx, cy + size / 2, size, { align: 'center' }),
+  ];
+}
+
 export function probeSketches(k: ProbeKey, T: V2Times): Sk[] {
   if (k === 'observer') {
     const L = V2.sketch.observer;
@@ -74,7 +99,8 @@ export function probeSketches(k: ProbeKey, T: V2Times): Sk[] {
       { t0: T.valve + 0.05, t1: T.valve + 0.32, color: 'blue', pts: [...letters(L.leak, vx + 0.45, vy + 1.55, S)] },
       // "boom": the rupture
       { t0: T.boom, t1: T.boom + 0.12, color: 'red', w: 0.055, pts: starburst(vx, vy, 0.42, 1.05, 11, 2) },
-      { t0: T.boom + 0.08, t1: T.boom + 0.32, color: 'red', w: 0.05, pts: letters(L.burst, vx, vy + 2.95, 0.34, { align: 'center' }) },
+      // (written by boom + 0.24: at + 0.32 the cut to Climate came mid-word, RUPTUP; sweep 9)
+      { t0: T.boom + 0.06, t1: T.boom + 0.24, color: 'red', w: 0.05, pts: letters(L.burst, vx, vy + 2.95, 0.34, { align: 'center' }) },
     ];
   }
   if (k === 'climate') {
@@ -123,7 +149,7 @@ export function probeSketches(k: ProbeKey, T: V2Times): Sk[] {
       // "shaky": the legs shudder
       { t0: T.shaky, t1: T.shaky + 0.25, w: 0.03, pts: [...shakes(lx - 1.2, ly + 1.0, -1), ...shakes(lx + 1.2, ly + 1.0, 1)] },
       // "thought": it thinks it has landed
-      { t0: T.thought, t1: T.thought + 0.35, pts: [circlePts(lx + 1.05, ly - 0.32, 0.06), circlePts(lx + 1.3, ly - 0.5, 0.09), cloud(lx + 2.05, ly - 0.72, 1.7, 0.66), ...letters(L.thought, lx + 2.05, ly - 0.58, 0.28, { align: 'center' })] },
+      { t0: T.thought, t1: T.thought + 0.35, pts: thoughtCloud(L.thought, lx, ly) },
       // "touched": the engine goes off, still in the air
       { t0: T.touched, t1: T.touched + 0.16, color: 'red', w: 0.05, pts: [linePts(lx - 0.35, ly + 0.66, lx + 0.35, ly + 1.2), linePts(lx + 0.35, ly + 0.66, lx - 0.35, ly + 1.2)] },
       { t0: T.touched + 0.06, t1: T.touched + 0.32, color: 'red', pts: [linePts(lx - 0.4, ly + 0.95, 8.55, ly + 1.55), ...letters(L.engine, 7.3, ly + 1.95, 0.24)] },

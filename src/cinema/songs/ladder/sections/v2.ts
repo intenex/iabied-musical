@@ -72,6 +72,8 @@ const W1_SHUTTER = 0.45;
 /** the foot sign mount: spindle height (m), the flag's width (m) */
 const MOUNT_H = 2.3;
 const FLAG_W = 2.6;
+/** the flag's tubes stand this far behind the company sign's can (m), so the can is its backer, never in front of it */
+const FLAG_OFF = 0.05;
 /** NATIONAL SECURITY: the box it's fitted to, centred between the flag towers (m: centre y, width, height) */
 const SECURITY = { y: 13.2, w: 9.5, h: 3.4 };
 /** THEY WILL! arrows: size (m) and centre height; the gap between their tips (m) */
@@ -305,6 +307,9 @@ const section: CinemaSection = {
       const flag = new NeonFlag({ design: FLAG_OF[r.i] % FLAGS.length, width: FLAG_W, seed: 80 + k, env: cin.envMap });
       const back = new THREE.Group();
       flag.group.position.y = MOUNT_H / 2;
+      // the flag on the can's back, not inside it (sweep 9, critic #5: at the spindle the company sign's can stood in
+      // front of the turned flag's tubes, a dark band across its design: an empty green frame with a smear)
+      flag.group.position.z = -new THREE.Box3().setFromObject(sign.group).min.z + FLAG_OFF;
       back.add(flag.group);
       m.setFaces(front, back);
       r.tower.footFrame.add(m.group);
@@ -487,7 +492,9 @@ const section: CinemaSection = {
     title.set(titleIds, strike(ft, T.no, 41));
     title.update(cin);
     const sciMove = poseAt(ft, [[T.fatal, 'shrug'], [T.two57, 'pointL'], [T.nobody, 'shrug']], { first: 'stand' });
-    scientist.group.visible = onRoof;
+    // (9:16 W4 is close on the stacked reading with the scientist out of frame but his pointing arm, a bright squiggle
+    //  over the DANGER plate's corner: sweep 9, critic #8. He stays in W3 and in 16:9's W4)
+    scientist.group.visible = onRoof && !(cin.portrait && shot === 'W4');
     scientist.update(cin, t, { ft, pose: sciMove.pose, motion: sciMove.motion, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - 0.1 });
 
     // ---- the camera

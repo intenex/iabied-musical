@@ -4,6 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { MnPhone, ROOM_GRADE, UI, type PoseName } from '../../../heroes/mn-phone.ts';
+import { GRIP } from '../../../heroes/mn-hand.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
 import { aviationPulse } from '../../../heroes/mn-chorus.ts';
 import { NightWindow } from './one-window.ts';
@@ -11,7 +12,7 @@ import { caption } from '../../../heroes/mn-ui.ts';
 import { VOICES } from '../look.ts';
 import { PRE1 } from '../copy.ts';
 import { pre1Times, type Pre1Times } from './pre1-time.ts';
-import { chatScreen, fileScreen, chipCentre, TAP_AFTER } from './pre1-screens.ts';
+import { chatScreen, fileScreen, chipCentre, chatTaps } from './pre1-screens.ts';
 import { Deck, DECK_SHAPE, type DeckShape } from './pre1-deck.ts';
 
 /**
@@ -85,7 +86,7 @@ const LYRIC_X = 0.27;
 /** the screen's brightness in these close shots (a white bubble at full brightness blooms out) */
 const BRIGHT = 0.78;
 /** where the thumb waits (A's default: beside the right edge, off the glass) */
-const THUMB_REST = { x: 430, y: 490, lift: -2 };
+const THUMB_REST = GRIP.rest;
 /** the phone's pose: P1 and P3 held up in front of you in bed, the window behind it (the intro's and ONE's pose); P2
  *  keeps 'held' (its camera sits beside the phone, looking across the room, away from the window: the deck's fan and
  *  framing were designed on that pose, and cin.shot's world-up would roll them on 'lying') */
@@ -151,11 +152,13 @@ const section: CinemaSection = {
     const shot = shotAt(T, sub.frameT);
     const b = bounds(T);
     cin.scene.background = new THREE.Color(0, 0, 0);
-    const tTap = T.know2 + TAP_AFTER;
+    // the thumb taps each answer's chip (chatTaps), back at its rest between them
+    const [tTap1, tTap] = chatTaps(T);
     const chip = chipCentre();
-    const thumb = shot === 'P1' && t > tTap - 0.7 ? phone.tapAt(t, [{ x: chip.x, y: chip.y, t: tTap }], THUMB_REST) : null;
+    const tNow = t < (tTap1 + tTap) / 2 ? tTap1 : tTap;
+    const thumb = shot === 'P1' && t > tNow - 0.7 ? phone.tapAt(t, [{ x: chip.x, y: chip.y, t: tNow }], THUMB_REST) : null;
     // P1/P3: the room's own window and A's bokeh are off (the NightWindow draws the window, defocused); P2 as released
-    phone.update(t, { pose: shot === 'P2' ? P2_POSE : POSE, thumb, taps: [tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? P2_BACKDROP : 0, roomWindow: false, room: shot === 'P2' ? 0 : undefined });
+    phone.update(t, { pose: shot === 'P2' ? P2_POSE : POSE, thumb, taps: [tTap1, tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? P2_BACKDROP : 0, roomWindow: false, room: shot === 'P2' ? 0 : undefined });
 
     let pos: THREE.Vector3;
     let tgt: THREE.Vector3;

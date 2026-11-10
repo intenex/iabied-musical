@@ -5,7 +5,7 @@ import { MN } from '../songs/mini/palette.ts';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { initOrb } from './mn-orb.ts';
 import { HIT_CLEAR, loadUIFonts, UI } from './mn-ui.ts';
-import { MnHand } from './mn-hand.ts';
+import { GRIP, MnHand } from './mn-hand.ts';
 import { easeIO, minJerk } from '../kit/motion.ts';
 import { bellN, trackV, type TrackKey } from '../kit/hand-motion.ts';
 
@@ -107,8 +107,9 @@ const SMUDGE = { ridgeFreq: 2000, ridgeDepth: 0.45, scatter: 0.4 };
 
 /** the thumb's taps (MnPhone.tapAt): the travel's ease (leave = power out of the start, land = into the end: quick
  *  departure, long soft arrival), how far the path bows (share of the distance), the hover and the extra rise
- *  mid-way (mm), the drop into the glass (s, accelerating), the lift-off (s) and the way back to the rest (s), and how slowly the hand's grip follows the thumb (s, baseTau) */
-const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 4, rise: 2.5, drop: 0.2, liftOff: 0.2, back: 0.7, smooth: 0.04, typeIn: 0.42, typeHover: 2.4, typeDip: 0.075, typeSmooth: 0.016, baseTau: 0.45 };
+ *  mid-way (mm), the drop into the glass (s, accelerating), the lift-off (s) and the way back to the rest (s), and how slowly the hand's grip follows the thumb (s, baseTau).
+ *  Sweep 9: a quicker drop and lift-off (0.2 s each read as a thumb freezing on the glass, then leaving) */
+const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 4, rise: 2.5, drop: 0.15, liftOff: 0.13, back: 0.6, smooth: 0.04, typeIn: 0.42, typeHover: 2.4, typeDip: 0.075, typeSmooth: 0.016, baseTau: 0.45 };
 
 /** the bed's sheet (sweep 7; it read as a flat CG plane under F1's spill): where the phone rests the sheet is pressed
  *  flat and lifted to meet its underside (`rest`: the flat zone's height, world units; the phone's underside is at
@@ -1066,7 +1067,7 @@ export class MnPhone {
    * holds `hold` s, then lifts off quickly. After the last tap it returns to the rest on the same kind of arc.
    * Constants: THUMB_MOVE.
    */
-  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number; type?: boolean }[], rest: { x: number; y: number; lift?: number } = { x: 430, y: 490, lift: -2 }, o: { back?: number } = {}): ThumbState {
+  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number; type?: boolean }[], rest: { x: number; y: number; lift?: number } = GRIP.rest, o: { back?: number } = {}): ThumbState {
     if (taps.some((k) => k.type)) return this.typeAt(t, taps, rest, o);
     // a muscle can't change its force within a frame: the path through a low-pass (kit/hand-motion.ts), so no frame's speed
     // jumps at a boundary between the stretches below

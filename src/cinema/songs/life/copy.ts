@@ -146,7 +146,7 @@ export const SHARED = {
         head: 'Panel 4 · 26 January 1972',
         lines: [
           'She fell six miles inside a bombed jet, and lived.',
-          'Nobody has built a superintelligence yet.',
+          'Nobody has built a machine smarter than all of us yet.',
         ],
         ai: 'Where there’s life, there’s hope.',
       } as Label,

@@ -39,6 +39,10 @@ export const INK_DUR = { caption: 1.25, it: 1.6, thesis: 1.7 };
 export const CUT = { race: 0.28, it: 0.35, thesis: 0.32, macro: 0.3, label: 0.3, needle: -0.06 };
 /** the opening shot: camera distance from the panel (16:9, 9:16), push over the shot (m), sideways offset (× dist) */
 export const EAST = { dist: [2.6, 4.1] as [number, number], push: 0.3, side: [0.14, 0.03] as [number, number] };
+/** the section opens on the race (sweep 9, critic #14): the 0.67 s establishing shot of the frame before the window
+ *  ('east', its read-along high on the glass) cut mid-line between "they" and "race" and the line jumped to the frame's
+ *  foot; true brings it back */
+export const OPEN_EAST = false;
 /** the label shot: how far the card sits above the frame's centre (fraction of the half-height), clear of the lyric */
 export const LABEL_LIFT = 0.28;
 /** the label shot's exposure (× the metered one): a white card under the window light glows otherwise */
@@ -82,7 +86,7 @@ const ST = new WeakMap<SectionCtx, St>();
 
 type Shot = 'east' | 'race' | 'it' | 'thesis' | 'macro' | 'label' | 'needle';
 function shotAt(T: ETimes, ft: number): Shot {
-  if (ft < T.race - CUT.race) return 'east';
+  if (OPEN_EAST && ft < T.race - CUT.race) return 'east';
   if (ft < T.ai - CUT.it) return 'race';
   if (ft < T.build - CUT.thesis) return 'it';
   if (ft < T.but - CUT.macro) return 'thesis';
@@ -91,7 +95,7 @@ function shotAt(T: ETimes, ft: number): Shot {
   return 'needle';
 }
 function shotStart(T: ETimes, s: Shot) {
-  return { east: T.aiStart, race: T.race - CUT.race, it: T.ai - CUT.it, thesis: T.build - CUT.thesis, macro: T.but - CUT.macro, label: T.built + CUT.label, needle: T.decide + CUT.needle }[s];
+  return { east: T.aiStart, race: OPEN_EAST ? T.race - CUT.race : T.aiStart, it: T.ai - CUT.it, thesis: T.build - CUT.thesis, macro: T.but - CUT.macro, label: T.built + CUT.label, needle: T.decide + CUT.needle }[s];
 }
 
 

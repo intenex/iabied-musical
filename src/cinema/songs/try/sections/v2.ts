@@ -88,12 +88,31 @@ const S1_CAM = {
 };
 /** S1: the lens (space metres): the line and Earth fall soft when the wrench is in focus */
 const S1_APERTURE = 0.016;
-/** S5: Earth drawn on the BEFORE side of Viking's row (under the card until it flips), the pin at its centre. The
- *  twine runs from it over Viking's card back to the antenna: y sets where it crosses the typed report (at -14.72 the
- *  turned antenna's twine lies in the gap above IT HAD WORKED…, not through it) */
-export const EARTH = { x: -7.2, y: -14.72, r: 1.85 };
+/** S5: Earth drawn on the BEFORE side of Viking's row (under the card until it flips: y within ROWS[3] ± (3.15 − r)),
+ *  the pin at its centre. The twine runs from it over Viking's card back to the antenna: y sets where it crosses the
+ *  typed report. (Sweep 9: at -14.72 it ran along OVERWROTE THE ANTENNA'S, and once the antenna had turned it lay flat
+ *  along IT HAD WORKED FOR 6 YEARS. Now Earth's pin is level with the antenna's feed, DISH_REST aiming the dish down
+ *  at it, so the twine lies flat in the gap between CAUSE's first two rows (Viking's card-y 2.15: the rows' caps are
+ *  1.755-2.04 and 2.255-2.54, BACK in v2-art.ts), and LINE_SLIP lets it go as the antenna swings away. Crop 71.6 and
+ *  72.4 after any change to the report, the card's row or the dish) */
+export const EARTH = { x: -7.2, y: -13.3, r: 1.85 };
+/** S5: the twine slips off the feed as the antenna swings away: from `after` s past "turned" until `end` s past the
+ *  gang's "goes", its end left where the feed was (the dish turns out of it, it isn't dragged round; sweep 9: it held
+ *  taut until "round", dragged flat along IT HAD WORKED FOR 6 YEARS while the report was read). v2-pages.ts draws the
+ *  same state */
+export const LINE_SLIP = { after: 0, end: 0.4 };
+/** the twine's slack (0 taut … 1 slipped off and lying on Earth's side) at t */
+export const lineSlack = (T: V2Times, t: number) => seg(t, T.turned + LINE_SLIP.after, T.goes + LINE_SLIP.end);
+/** S5: the BATTERY UPDATE tag's ride from Earth (0) to the antenna (1) between "battery" and "turned": the share of the
+ *  ride's time is raised to `pow`, so it runs the page slowly and crosses the card's typed report fast (sweep 9: at
+ *  an even pace it lay over MISSION and CAUSE for half a second) */
+export const UPDATE_PACE = { pow: 1.8 };
+export const updateRide = (T: V2Times, t: number) => Math.pow(seg(t, T.battery, T.turned - 0.05), UPDATE_PACE.pow);
 /** S5: the paper antenna turns away from Earth by this much (rad) on "turned … antenna" */
 export const DISH_TURN = 2.5;
+/** S5: the antenna's aim before it turns (rad from level, + = its feed down toward Earth): its feed 2.67 cm from the
+ *  pin (v2-cord.ts dishCanvas) sits 2.67 sin(DISH_REST) below the pin, level with Earth's pin */
+export const DISH_REST = 0.15;
 /** S6: the pen draws one bolt below the meter, every size on it, on "Crafted … bolt" (page cm: the bolt's axis centre) */
 const BOLT = { x: -6.6, y: -10.75, size: 0.4 };
 /** S6–S8: the meter stands on the BEFORE side, its face to the reader; it drops in this long before "Crafted" lands */
@@ -410,15 +429,16 @@ function poseViking(s: St, t: number) {
   const { T, cards, dish, line, page } = s;
   const vk = cards[3];
   const turnU = springStep(t, T.turned, 2.4, 0.55);
-  const a = DISH_TURN * turnU;
+  const a = DISH_REST + DISH_TURN * turnU;
   dish.turn(a);
   page.group.updateMatrixWorld(true);
-  const wfeed = dish.group.localToWorld(dish.feedAt(a));
+  const slack = lineSlack(T, t);
+  // once it slips, the twine's end stays where the feed was before the turn (the dish turns out of it)
+  const wfeed = dish.group.localToWorld(dish.feedAt(slack > 0 ? DISH_REST : a));
   const feed = page.sheet.worldToLocal(wfeed);
   const th = vk.theta(t);
   const out = clamp01((th - 0.15) / (Math.PI - 0.3));
-  const slack = seg(t, T.round + 0.05, T.home + 0.15);
-  const update = t < T.battery ? -1 : t < T.turned ? seg(t, T.battery, T.turned - 0.05) : t < T.turned + 0.16 ? 1 + 0.2 * seg(t, T.turned, T.turned + 0.15) : 2;
+  const update = t < T.battery ? -1 : t < T.turned ? updateRide(T, t) : t < T.turned + 0.16 ? 1 + 0.2 * seg(t, T.turned, T.turned + 0.15) : 2;
   // the card's back where the twine crosses it (flat: the twine only lies on it once the card is down)
   const tn = -Math.tan(th);
   const lo = HINGE_GAP * -Math.cos(th);

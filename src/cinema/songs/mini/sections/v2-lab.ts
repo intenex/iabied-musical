@@ -82,7 +82,8 @@ export function drawRival(c: C2, t: number, T: V2Times): SuggestLayout {
   c.fillStyle = 'rgba(255,255,255,0.03)';
   rrect(c, 16, 108, 358, 300, 14);
   c.fill();
-  label(c, R.loss, 30, 128, 80, { id: 'mini/v2/rival/loss', size: 12, weight: 650, color: MN.uiGrey });
+  // the axis's name, left of the caption card (x 60): 'errors' ran under its edge at x 30
+  label(c, R.loss, 18, 128, 40, { id: 'mini/v2/rival/loss', size: 12, weight: 650, color: MN.uiGrey });
   label(c, R.steps, ch.x + ch.w, ch.y + ch.h + 16, 80, { id: 'mini/v2/rival/steps', size: 11, weight: 500, color: MN.uiGrey, align: 'right' });
   c.strokeStyle = 'rgba(255,255,255,0.07)';
   c.lineWidth = 0.6;
