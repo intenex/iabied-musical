@@ -16,10 +16,21 @@ Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10
 - References finished on main (`d95ba94f7`): five shared sections and a short list for all 19 films (film references mostly unopened; the file says so).
 - Tooling: `deploy-staged.py`'s chunk ceiling heals (`1373fa332`); uploads were at about 6 MB a minute.
 
-**Not yet reported gated:** 03, 04, 05, 18 (records pushed), 02's board reflection, `mv10-hand` (nothing pushed at 10:02).
+**Merged after this entry was first written (10:22-10:26):**
+- No. 05 `35bb7d563` (`f52ee2438`): the scoop's skin (`SCOOP_LOOK` in `heroes/ic-scoop.ts`: spade drag lines, torn crumb, a frosty body, a melt film). Its branch has since gained the baked waffle cone (`a01bfd34e`, not reported gated).
+- No. 02 `99bb06ea6` (`a1b03664b`): the board and the wood ring in black lacquer that mirrors the room (`heroes/ay-lacquer.ts`, `godtable.ts`; a planar mirror per sub-frame). Every shot that sees the board changes; the trailer's shot `c-fire` (116.7) sees it. Its base merge (`6fc139ca6`, local) is not gated.
+
+**The window stood at 95% at 10:24** (weekly 67%, Fable 52%), so these were not sent and are window 6's first messages:
+- **No. 18** reported a partial gate on `fe170318b` (build `5b9767595`): coated, bowed card stock with a sheen band in the closes (the director looked at 13.5: a clear lift, reads as glossy stock), a warm key and cool fill per stand. Passed tsc, textfit (660, 0 failing), blank, flash, stunt contrast, ja/zh 9:16 at 22.0 and 56.0. Its `textaudit --no-render` hadn't reported. **Merge it when that's clean** (`merge.sh fe170318b "<msg>" 18`, or its newer gated head). Next for it: the evenly lit wides and the crowd.
+- **The grounding recipe has not gone to 03 (shader-only: `film` only), 06, 11 or 18.** 02, 04, 05, 07, 14 have it.
+- The look lead's record now says the default hashes are identical on `20a7f08f8` and has the 9:16 pair (`16bebbfe2`, on its branch, not merged: merge it with batch 2). Batch 2's first item is the depth of field's ghost copies of out-of-focus objects (seen in No. 05's tubs at 32.3 and No. 11's pocket drop), then a per-film environment with light cards, an opt-in glass option, a per-material bloom cap, then halation and grain.
+- `mv10-hand` pushed work in progress (`a6f2e78c3`: the real skin as an opt-in shader: nails, folds, palm lines, relief, scatter). Not gated.
+- Branch tips not reported gated: 03 `a96c3aee9` (the deep's beams capped), 04 `01f3d9fa2`, 06 `c471ea2ed` (the glass dome in flight), 07 `aeb7e154e`, 11 `444d441bf`, 14 `790ca0211` (the spill checked at 38-46, 88-91, 150-164: nothing toned).
+
+**Queue at 10:26 (done; one lane):** 16 en deploying (slow line), then 17 en, 19 en, then sweep 10's English: 11, 14, 05, 02, 06, 07, then ja and zh-Hans of 16, 17, 19, 10, 13, 15, 11. `merge.sh` appends a film's `en` line at the very end: when the film already has an unstarted `en` line, comment the new one (line 82 was a second `02 en`); otherwise move it ahead of the ja/zh block.
 
 **Window 6 (15:00 UTC), in order:** resume by SendMessage whoever was cut off mid-step with visible work near a gate (their records' RESUME HERE say; ask each for its state first if unsure); tell every film builder to merge `origin/mv9-base` and switch grounding on where it has meshes; merge gated heads; then start the untouched films with what budget is left, worst gaps first: 17, 16, 10, 09, 01, 13, 19, 08, 12, 15 (prompt pattern below, plus "use the look recipe in `look.md` and the film's lines in `references.md`"). Twelve agents drain a window in about 25 minutes, so give each one job it can gate in that time.
-**Queue order:** move the English lines of sweep 10's films ahead of sweep 9's ja and zh-Hans lines (comment the old lines, append them again at the end), so the user sees the graphics pass first.
+**Queue order:** sweep 10's English lines run ahead of sweep 9's ja and zh-Hans lines (done at 10:24), so the user sees the graphics pass first. Keep it that way after each merge.
 
 ## 2026-11-10 06:02 UTC, window 4 at 77%
 
