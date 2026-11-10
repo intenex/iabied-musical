@@ -39,9 +39,9 @@ import { PeopleLookdev } from './d-lookdev.ts';
  *                                     own, both sides side by side (PINEAPPLE ON PIZZA: YES | NO in the middle)
  *   W  whole     "anything" → BOARD_AT  the pull back: high over the bowl, the patchwork all round; on "live" every
  *                                     section flips together, WE'D RATHER / LIVE on every stand, white on red
- *   O  one ask   BOARD_AT → "marching"   the scoreboard three-quarter from the field (BOARD_ARC): ONE ASK. NOTHING ELSE
+ *   O  one ask   BOARD_AT → "for" − MARCH_CUT the scoreboard three-quarter from the field (BOARD_ARC): ONE ASK. NOTHING ELSE
  *                                     BUNDLED. tips in word by word, the rest of the board empty; the lyric low on the stand
- *   M  marching  "marching" → end      pitchside, low: the front rows stand up with their cards on "marching"
+ *   M  marching  "for" − MARCH_CUT → end pitchside, low: the front rows stand up with their cards as it opens
  * Every on-screen word: copy.ts (SHARED.disagree; the pictures' layout in d-pics.ts). EDIT.md › D.
  */
 
@@ -63,8 +63,11 @@ const ROBOT_CAM = { u0: 0.33, u1: 0.312, fov: 27 };
 const AERIAL_RISE = 70;
 /** the disputes' scatter flip (s; sweep 8: at 0.9 it was noise most of the way to "anything") */
 const ANY_FLIP = 0.5;
-/** the board shot starts this long after "live" (s) */
-const BOARD_LAG = 0.78;
+/** the board shot starts this long after "live" (s); it holds to MARCH_CUT before "for" (sweep 9: from "live" + 0.78
+ *  to "marching" − 0.12, ONE ASK. NOTHING ELSE BUNDLED., the bridge's one explanatory line, read for 0.36 s) */
+const BOARD_LAG = 0.66;
+/** the marching shot starts this long before "for" (s); its front rows stand up as it opens */
+const MARCH_CUT = 0.12;
 /** the board's caption lands this long after the board shot starts */
 const BOARD_LAND = 0.2;
 /**
@@ -200,7 +203,7 @@ function shotAt(t: number): Shot {
     ['A', T.you3],
     ['W', T.anything],
     ['O', boardAt],
-    ['M', T.marching1 - 0.12],
+    ['M', T.for - MARCH_CUT],
   ];
   let k = 0;
   for (let i = 0; i < cuts.length; i++) if (t >= cuts[i][1]) k = i;
@@ -412,7 +415,7 @@ const section: CinemaSection = {
     cards.update(cin, sub, {
       base: DOWN,
       layers: LAYERS,
-      stand: cards.standing(STAND_FRAC, T.marching1 - 0.1, STAND_DUR, 0),
+      stand: cards.standing(STAND_FRAC, T.for - MARCH_CUT - 0.05, STAND_DUR, 0),
       missing: [seatL, seatR, ...front.map((f) => f.seat), ...(s.id === 'M' ? byLens : [])],
       lights: {},
     });
@@ -435,7 +438,7 @@ const section: CinemaSection = {
     // the front rows in the marching shot: cards up (the picture's ink at their seats), standing on "marching"
     for (const f of front) {
       const d = hash(f.seat * 0.37) * 0.35;
-      const up = smooth(seg(t, T.marching1 - 0.15 + d, T.marching1 + 0.55 + d));
+      const up = smooth(seg(t, T.for - MARCH_CUT - 0.08 + d, T.for - MARCH_CUT + 0.62 + d));
       const ink = live[f.seat];
       f.p.card.setFront(INK_HEX[ink === 255 ? INK.red : ink]);
       f.p.update(t, { seat: f.seat, sit: 1 - up, card: t < T.live ? 0.05 : 0.9 + 0.15 * up, frameT: sub.frameT, visible: s.id === 'M' });

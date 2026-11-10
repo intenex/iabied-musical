@@ -46,6 +46,40 @@ import { CN } from '../palette.ts';
 const CUT_LEAD = 0.25;
 /** E, 16:9: the "rule" note's left end, this far (px) from the frame's right margin */
 const RULE_FROM_RIGHT = 760;
+/**
+ * sweep 9, the notes that say what the fable is (directive 3: the film never said AI):
+ *  - `prime` (C): INTRO.prime writes on "prime" over `write` s, above the 5 ✓ (wrapped at `wrap` px × k), and stays
+ *    on through the cut into D at the same place until `outBy` s after D starts (its words need ~2 s);
+ *  - `taste` (E): INTRO.taste writes under the struck rule `after` s past the strike, and both leave on "correct";
+ *  - `fable` (E): INTRO.fable, a kicker over the title's No. 06, writes `at` s after "correct" over `write` s.
+ * Look-dev `?cnclar=0` hides all three (before).
+ */
+const CLARITY = {
+  /** `at`: the first line's left end and baseline (fractions of the frame, per aspect): above C's 5 ✓ (C's camera
+   *  holds), and over bare grass above D's row, so it can stay on through the cut */
+  prime: { write: 0.4, wrap: 360, outBy: 0.9, at: { l: [0.226, 0.39], p: [0.07, 0.336] }, lead: 34 },
+  taste: { after: 0.3, write: 0.7 },
+  fable: { at: 0.9, write: 0.7, up: 50 },
+};
+const CLARITY_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('cnclar') !== '0';
+/** a margin note split into lines no wider than maxW (px) at drawNote's font for k, at spaces (a space in a CJK
+ *  translation is a place it may break) */
+function noteLines(c: CanvasRenderingContext2D, text: string, k: number, maxW: number): string[] {
+  c.save();
+  c.font = `300 ${24 * k}px "Martian Mono"`;
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of text.split(' ')) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (cur && c.measureText(next).width > maxW) {
+      lines.push(cur);
+      cur = w;
+    } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  c.restore();
+  return lines;
+}
 /** B (the moon) starts this long before "people" */
 const B_LEAD = 0.3;
 /** C ends (D begins) this long after "stones" ends */
@@ -711,6 +745,17 @@ const section: CinemaSection = {
       const y = Math.max(edge + 260, np.y - (P ? 120 : 60) * k);
       drawNote(c, x, y, INTRO.laid(5), { a, k: k * 1.6, write: seg(t, T.right + 0.05, T.right + 0.5), leader: { x: np.x - 30 * k, y: np.y - 6 * k } });
     }
+    // what "prime" means, above the 5 ✓ from "prime", on through the cut into D's opening (same place), then gone
+    if (CLARITY_ON && (s === 'C' || s === 'D') && t >= T.prime - 0.1) {
+      const pr = CLARITY.prime;
+      const a = 1 - smooth(seg(t, shotStart('D') + pr.outBy - 0.35, shotStart('D') + pr.outBy));
+      if (a > 0.01) {
+        const lines = noteLines(c, INTRO.prime, k, pr.wrap * k);
+        const [fx, fy] = P ? pr.at.p : pr.at.l;
+        const w0 = seg(t, T.prime - 0.06, T.prime - 0.06 + pr.write);
+        lines.forEach((l, i) => drawNote(c, cin.W * fx, cin.H * fy + i * pr.lead * k, l, { a, k, write: seg(w0, i / lines.length, (i + 1) / lines.length) }));
+      }
+    }
     if (s === 'D') {
       for (let i = 0; i < 6; i++) {
         const n = ROW_N[i];
@@ -726,12 +771,28 @@ const section: CinemaSection = {
     }
     if (s === 'E') {
       // the mathematician's "rule", struck through: to a bird it isn't a rule
-      const a = smooth(seg(t, T.to, T.to + 0.4)) * (1 - smooth(seg(t, T.it - 0.3, T.it + 0.2)));
+      // (sweep 9: it stays, struck, until "correct", with where the feeling came from written under it; it left on "It")
+      const out = CLARITY_ON ? 1 - smooth(seg(t, T.correct - 0.1, T.correct + 0.3)) : 1 - smooth(seg(t, T.it - 0.3, T.it + 0.2));
+      const a = smooth(seg(t, T.to, T.to + 0.4)) * out;
       // under the lyric line (it sits high in E)
       // (16:9: left of the male in the far grass, whom it crossed from x = W - 584)
       const x = P ? cin.W / 2 : cin.W - edge - RULE_FROM_RIGHT * k;
       const y = P ? edge + 360 : edge + 250;
       drawNote(c, x, y, INTRO.rule, { a, k: k * 1.15, align: P ? 'center' : 'left', write: seg(t, T.to, T.bird + 0.6), strike: seg(t, T.wasnt, T.ruleEnd + 0.1) });
+      // a taste, not a rule: evolution grew it in them (bridge C's AI note says its wants grow in the same way)
+      if (CLARITY_ON) {
+        const tw = T.ruleEnd + 0.1 + CLARITY.taste.after;
+        // 16:9: wrapped to the rule's width (one line ran on over the male in the far grass)
+        c.save();
+        c.font = `300 ${24 * k * 1.15}px "Martian Mono"`;
+        const ruleW = c.measureText(INTRO.rule).width;
+        c.restore();
+        const lines = P ? [INTRO.taste] : noteLines(c, INTRO.taste, k * 1.15, Math.max(ruleW, 200 * k));
+        const w0 = seg(t, tw, tw + CLARITY.taste.write);
+        lines.forEach((l, i) =>
+          drawNote(c, x, y + (44 + 36 * i) * k, l, { a, k: k * 1.15, align: P ? 'center' : 'left', write: seg(w0, i / lines.length, (i + 1) / lines.length) }),
+        );
+      }
       // the title's number, under the stone letters
       const ta = smooth(seg(t, T.correct + 0.5, T.correct + 1.0));
       if (ta > 0) {
@@ -746,6 +807,11 @@ const section: CinemaSection = {
         c.shadowBlur = 10;
         c.fillText(INTRO.titleNo, tb.x, Math.max(edge + 30, tb.y));
         c.restore();
+        // the kicker over the number: what the fable is about (directive 3)
+        if (CLARITY_ON) {
+          const fb = CLARITY.fable;
+          drawNote(c, tb.x, Math.max(edge + 30, tb.y) - fb.up * k, INTRO.fable, { a: ta, k: k * 1.05, align: 'center', write: seg(t, T.correct + fb.at, T.correct + fb.at + fb.write) });
+        }
       }
     }
   },

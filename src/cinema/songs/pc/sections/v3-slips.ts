@@ -24,8 +24,10 @@ export const SLIP = {
   h: 0.118,
   /** from the curse panel's centre (x) to the slip's centre: the empty column (A's WORSE column, x = W/2 − 0.1) */
   dx: 0.315,
-  /** in front of the panel face (A's panel front is z = 0.12) */
-  z: 0.1235,
+  /** in front of the panel face: A's panel front is z = 0.12, and the curse panels hang pc-room's CURSE_STANDOFF (0.025)
+   *  off the wall (sweep 9: at 0.1235 the slips sat 2 cm inside the panel and showed for one frame each as they slapped
+   *  on) */
+  z: 0.12 + 0.025 + 0.0035,
   /** a slight tilt each (rad), as taped by hand */
   rot: [-0.035, 0.028],
   /** the slap: how far off the face it starts (m) and how long it takes (s) */

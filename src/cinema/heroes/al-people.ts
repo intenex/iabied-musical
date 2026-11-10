@@ -259,7 +259,8 @@ export const ARM_DEFS: Record<ArmPose, PoseDef> = {
   waveBig: { L: restL, R: { w: [-0.3, 0.62, 0.12], fing: [-0.1, 1, 0.05], palm: [0, 0, 1], pole: [-0.8, -0.2, -0.4], hand: 'open' } },
   tip: { L: { w: [0.12, 0.38, 0.17], fing: [-0.25, 0.35, 0.9], palm: [-0.35, -0.85, 0.2], pole: [0.8, -0.5, -0.2], hand: 'pinch' }, R: restR },
   snap: { L: { w: [0.15, 0.13, 0.43], fing: [0.0, 0.62, 0.78], palm: [-0.75, 0.05, 0.3], pole: [0.55, -0.8, -0.2], hand: 'snap' }, R: restR },
-  pinch: { L: { w: [0.19, 0.24, 0.22], fing: [-0.05, 1, 0.15], palm: [0.0, 0.0, 1], pole: [0.7, -0.7, -0.1], hand: 'pinch' }, R: restR },
+  // (sweep 9) the palm turned in toward his face (it faced the lens: a raised hand), so the pinch's small gap shows side-on
+  pinch: { L: { w: [0.19, 0.24, 0.22], fing: [-0.12, 1, 0.22], palm: [-0.62, 0.0, 0.78], pole: [0.7, -0.7, -0.1], hand: 'pinch' }, R: restR },
   present: { L: { w: [0.46, -0.06, 0.25], fing: [0.72, 0.05, 0.69], palm: [0, 1, 0.05], pole: [0.25, -1, -0.3], hand: 'open' }, R: restR },
   shrug: both({ w: [0.33, -0.17, 0.23], fing: [0.5, 0.1, 0.85], palm: [0.1, 1, 0.1], pole: [0.4, -0.8, -0.4], hand: 'open', shrug: 0.035 }),
   point: { L: restL, R: { w: [-0.12, 0.09, 0.5], fing: [0.05, 0.06, 1], palm: [0.9, 0, 0], pole: [-0.6, -0.8, -0.1], hand: 'point' } },
@@ -290,8 +291,9 @@ export const CROONER_REST: ArmDef = { w: [-0.2, -0.24, 0.2], fing: [1, -0.05, 0.
 /** where the megaphone sits at his mouth (head space): the mouthpiece's offset forward of the lips, its droop and its swing to his right */
 export const MEGA_AT_MOUTH = { ahead: 0.012, droop: 0.14, swing: -0.12 };
 /** turned round ("whisper"): its droop and swing to his right once the bell is at his lips (turned out to the side, so
- *  the cone reads side-on and his face stays in view), and the way it spins (−1: the bell swings out to his right) */
-export const MEGA_REV = { droop: 0.2, swing: -0.55, turn: -1 };
+ *  the cone reads side-on and his face stays in view), and the way it spins (−1: the bell swings out to his right);
+ *  `close` (head units) draws the turned bell back onto his lips */
+export const MEGA_REV = { droop: 0.2, swing: -0.55, turn: -1, close: 0.03 };
 /** (mv7 w7) the turn's path, as fractions of megaRev (drive it LINEARLY: each phase eases itself). He takes it off his
  *  lips, out `away` (head units) along a line `side` rad round to his right over `out` and `rise` higher over `up`, so
  *  it spins beside his face, not across it; it spins round its handle over `spin` (the bell out to his right first);
@@ -355,6 +357,9 @@ export function mixArms(a: ArmMix, b: ArmMix, k: number): ArmMix {
  *   ampMin     the shortest syllables open this much of their vowel; a syllable of `ampFull` s or longer opens fully
  *   hold       a held note's vowel relaxes this much (fraction) over its length (a singer's ease, not a fixed mask)
  */
+/** (sweep 9) the quartet sings its "(no, no)" with open, round mouths: their speak track drives the mouth `talk` x as far
+ *  as a speaker's (under their moustaches a crowd figure's short "no" read as a shut mouth, critic 16 #6) */
+export const QUARTET_SING = { talk: 1.4 };
 export const MOUTH = { attack: 0.08, release: 0.12, press: 0.055, pressLead: 0.035, tuck: 0.06, ampMin: 0.48, ampFull: 0.3, hold: 0.14 };
 /** each vowel's place in the library: [open (0..1 of a full open), spread (−1 round … +1 wide)] */
 export const VOWELS = { A: [0.9, 0], E: [0.62, 0.8], I: [0.42, 1], O: [0.74, -1], U: [0.46, -1] } as const;
@@ -1040,6 +1045,9 @@ export class AlPerson {
     const Xm0 = new THREE.Vector3().crossVectors(Ym, ax);
     const G = O0.clone().addScaledVector(Xm0, g.x).addScaledVector(Ym, g.y).addScaledVector(ax, g.z);
     G.addScaledVector(ax, slide * e);
+    // (sweep 9) turned round, the bell's rim stood ~4 cm off his lips (seen in three-quarter, the whisper's aside):
+    // `close` draws it back along its axis onto them
+    G.addScaledVector(ax, -R.close * e);
     // out in front of him, `side` rad round to his right, and up a little while it turns (head space: +x his left,
     // +y up, +z forward)
     G.x -= Q.away * Math.sin(Q.side) * off;
@@ -1218,6 +1226,7 @@ export class AlQuartet {
         tilt: (rest.tilt ?? 0) + this.tiltAt(t, i),
         look: lookAt ?? rest.look,
         smile: rest.smile ?? 0.7,
+        talk: rest.talk ?? QUARTET_SING.talk,
       });
     });
   }

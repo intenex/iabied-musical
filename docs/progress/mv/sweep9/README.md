@@ -2,6 +2,10 @@
 
 Brief: [brief.md](brief.md). The user's rule: 100% of every 5-hour window, resume at each reset, until 100% weekly. Weekly resets 2026-11-15 07:00 UTC.
 
+## 2026-11-10 05:45 UTC, window 4: sweep 10 takes over
+
+Window 3 ended at 100% at about 01:40 UTC. Merged since: No. 16 `1f6fe436a`, No. 17 at its gated head `4da110f29`, No. 19 `b2f37f4d2`; all queued for release in three languages. The user then asked for a graphics pass on Fable 5.2: **the work continues in [../sweep10/README.md](../sweep10/README.md)**. Sweep 9's unfinished builders (02-07, 09, 11, 14; 08 and 01 never gated) are picked up by sweep 10's film builders, who land the in-flight work first. Still owed from sweep 9: second passes for 10, 11, 13; the trailer `edit5.json` check (shots changed in 10 and 12); ja/zh strings to check in 15, 18, 10, 11.
+
 ## 2026-11-10 00:10 UTC, window 3 open (resets 05:00 UTC; weekly 27%)
 
 Window 2 hit 100% at about 20:35 UTC and cut off the kit and builders 10, 12-19. All resumed by message at 00:01.
@@ -10,7 +14,12 @@ Window 2 hit 100% at about 20:35 UTC and cut off the kit and builders 10, 12-19.
 
 **Second passes owed (their records' RESUME HERE list the rows):** No. 10 (P2 the split, O3 the desk, rows 8, 9, 12-18, 20; trailer `edit5.json` check, the hand and locks changed a lot), No. 11 (running again), No. 13 (after-clips for hijack and s5open, the under-lit verses, rows 6, 8, 11-13, 16, 9:16 of 15, 14, 19).
 
-**Running:** `mv9-kit`; builders 11, 12, 14, 15, 16, 17, 18, 19; new builders 09, 07, 06, 05, 04, 03 (named `mv9-NN`). Not started: 02, 01, 08. Wake-up at 05:01 UTC; backstop `iabied-mv9-backstop-w1` at 05:12 UTC.
+**00:27:** No. 12 `mv9-12` (gated `fb11475e5`) merged as `658124128`: the android rebuilt in porcelain, people who walk and swing their arms (spot-checked at full size), walkers one by one, calmer moves; left #18, #15, #13, #9, #10, ja 9:16 plate over the cartouche at 210.5. Trailer shot `b-probes` changes. Builder 02 started (owns `kit/hand-motion.ts` `tapCurve` this sweep, with a check of every film that calls it).
+
+**00:52:** No. 15 `mv9-15` (gated `aa4bc5ae0`) merged as `365250976`: the scroll off the brother's head, the scales held through the line, the rivals upright, THE BILL whole in 9:16, the colour note read in time, the ja blueprint label. Whole-film re-render; No. 15's ja/zh lyric looks need re-exporting; new ja/zh strings to check (THE TUNNEL, CUT OPEN; the table counts; THE GOLDEN WORKE; the end card's break). Left: 17, 14, 21, 23, 18, 23b, the title's red on brown.
+**01:00:** No. 14's first builder ran out of context ungated at `f27a71e1f`: the hands rebuilt film-local in `heroes/pc-hand.ts` (`hand-real.ts` untouched); director checked the steer and lever after-clips, they read as a real man's hand. Regression: the OFF-lever thumb goes 21 mm into the handle (234.2-235.6). `mv9-14b` started to fix it, gate, then the wall flicker (#7) and rows 9-24. Builder 01 started.
+
+**Running:** `mv9-kit`; builders 11, 14b, 16, 17, 18, 19; new builders 09, 07, 06, 05, 04, 03, 02, 01 (named `mv9-NN`). Not started: 08. Wake-up at 05:01 UTC; backstop `iabied-mv9-backstop-w1` at 05:12 UTC.
 
 ## 2026-11-09 20:30 UTC, window 2 at about 90% (RESUME HERE at the 00:00 UTC reset)
 

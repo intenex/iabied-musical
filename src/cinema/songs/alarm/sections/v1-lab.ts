@@ -22,6 +22,10 @@ import { doorGlass, blackboard, label } from './v1-art.ts';
  * Anchors (lab-local): LAB.*
  */
 
+/** (sweep 9) the test engine's exhaust: which side of the block it leaves (+1 = the engine's +x, away from Midgley at
+ *  PIPETTE_STAND; r1-sweep 8 had it on his side, -1), how its puffs drift over their life (m: out, up, back) and grow
+ *  (critic 16 #7: the puffs drifted across his hair, eye and nose on every knock, 25.9-27.5) */
+export const EXHAUST = { side: 1, drift: [0.22, 0.5, -0.12] as [number, number, number], grow: 1.8 };
 export const LAB = {
   benchZ: -0.55,
   benchH: 0.92,
@@ -364,7 +368,9 @@ export class Lab {
     const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 10), bright);
     plug.position.set(0.04, 1.36, 0.03);
     B.add(plug);
-    const exG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.08, 1.2, 0), new THREE.Vector3(-0.2, 1.22, 0), new THREE.Vector3(-0.28, 1.35, -0.02), new THREE.Vector3(-0.3, 1.52, -0.04)]), 20, 0.022, 10);
+    // (sweep 9) the exhaust on the engine's far side from Midgley (EXHAUST): on his side its puffs drifted over his face
+    const ex = EXHAUST.side;
+    const exG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.08 * ex, 1.2, 0), new THREE.Vector3(0.2 * ex, 1.22, 0), new THREE.Vector3(0.28 * ex, 1.35, -0.02), new THREE.Vector3(0.3 * ex, 1.52, -0.04)]), 20, 0.022, 10);
     B.add(new THREE.Mesh(exG, iron));
     // the fuel cup on top: a little glass cup on a brass stem
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), bright);
@@ -434,8 +440,9 @@ export class Lab {
       const strong = knock * (0.6 + 0.4 * hash(k * 1.3));
       const life = 1.6;
       const u = clamp01(age / life);
-      p.position.set(-0.3 + u * 0.12 + Math.sin(age * 2 + k) * 0.03, 1.55 + u * 0.55, -0.04 + u * 0.05);
-      p.scale.setScalar(0.4 + u * 2.2);
+      const X = EXHAUST;
+      p.position.set(X.side * (0.3 + u * X.drift[0]) + Math.sin(age * 2 + k) * 0.03, 1.55 + u * X.drift[1], -0.04 + u * X.drift[2]);
+      p.scale.setScalar(0.4 + u * X.grow);
       p.rotation.z = k * 1.7 + age * 0.4;
       this.puffMat[i].opacity = strong * Math.max(0, (1 - u)) * Math.min(1, age * 12) * 0.55;
       p.visible = this.puffMat[i].opacity > 0.003;

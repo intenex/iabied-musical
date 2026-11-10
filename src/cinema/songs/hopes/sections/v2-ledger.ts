@@ -36,10 +36,16 @@ export const LEDGER = {
   verdict: { x: 190, y1: 1420, y2: 1560, size: 168, noteSize: 74 },
   /** the fine print (canvas px baseline, size) */
   fine: { y: 1960, size: 50 },
-  /** the magnifier: lens radius (m), magnification, where it rests on the fine print (u along the line 0..1) */
+  /** the magnifier: lens radius (m), magnification, where it rests on the fine print (u along the line 0..1).
+   *  Sweep 9: 1.7 and 0.72 parked it on "tries go on existi", never a whole word; now it rests on "go on existing" whole */
   lensR: 0.04,
-  mag: 1.7,
-  lensRestU: 0.72,
+  mag: 1.5,
+  lensRestU: 0.81,
+  /** where its slide starts (u along the line, and page v below the line) and the line point it sweeps in along: it
+   *  comes up from under the line's start and glides right along the sentence to its rest, so the words pass under the
+   *  glass in reading order (sweep 9: it came in from the lower right straight onto its rest) */
+  lensFrom: { u: 0.12, below: 0.5 },
+  lensVia: 0.0,
 };
 
 const PX = LEDGER.px;
@@ -511,9 +517,12 @@ export class Ledger {
     const m = clamp01(p.mag ?? 0);
     const mk = smooth(m);
     const u = this.fineU(LEDGER.lensRestU), v = this.fineV();
-    const from = this.pageWorld(1, 1.5, -0.3, 0.05);
-    const to = this.pageWorld(1, u, v, p.magLift ?? 0.012);
-    const lp = from.lerp(to, mk).applyMatrix4(inv);
+    const lift = p.magLift ?? 0.012;
+    const from = this.pageWorld(1, this.fineU(LEDGER.lensFrom.u), v - LEDGER.lensFrom.below, 0.03);
+    const via = this.pageWorld(1, this.fineU(LEDGER.lensVia), v, lift);
+    const to = this.pageWorld(1, u, v, lift);
+    // a quadratic curve: up from under the line's start, then along the line to the rest
+    const lp = from.multiplyScalar((1 - mk) * (1 - mk)).addScaledVector(via, 2 * mk * (1 - mk)).addScaledVector(to, mk * mk).applyMatrix4(inv);
     this.lens.position.copy(lp);
     this.lensFrame.rotation.set(0, -0.45 + 0.35 * mk, 0);
     this.lens.visible = m > 0.001;

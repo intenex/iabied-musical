@@ -45,7 +45,9 @@ const M2 = { X: 7.0, y: 6.4, w: 25, wP: 15, tilt: 0.7, lift: 1.4 };
 /** 9:16's M2 holds the reader's note (X 0.6-12) and THE KING'S CITY (X 11.1-16.7) whole, after its creep too (sweep 7:
  * at X 7, 15 wide, the city was cut by the right edge) */
 const M2P = { X: 8.65, wP: 18.2 };
-const M3 = { X: ROAD.vision.X, y: ROAD.vision.Y - 0.3, w: 17, wP: 11, tilt: 0.5, lift: 0.4 };
+/** M3 the vision slip (sweep 9: aimed 0.6 cm higher and a little wider, so the taller title cartouche above the slip,
+ *  then the lifted verso that covers it, WHAT THE GOLD WOULD BUY, are whole under the frame's top) */
+const M3 = { X: ROAD.vision.X, y: ROAD.vision.Y + 0.3, w: 18.6, wP: 11, tilt: 0.5, lift: 0.4 };
 const M4 = { X: ROAD.dial[0] - 3.2, y: ROAD.dial[1] - 0.6, w: 21, wP: 13.5, tilt: 0.5, lift: 0.3 };
 const M4P = { X: ROAD.dial[0], y: ROAD.dial[1] - 0.4 };
 const FOLLOW = { w: 17, wP: 11, tilt: 0.85, lift: 2.2, ahead: 1.6 };

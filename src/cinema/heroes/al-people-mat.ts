@@ -85,6 +85,9 @@ export interface JawSkin {
   corner: number;
   widen: number;
   front: [number, number];
+  /** (sweep 9) the corners' pinch: the turn falls off from |x| pinch[0] to pinch[1] (m) within pinch[2] m under the
+   *  parting, so the mouth opens as a lens and its corners stay closed (it opened as a box: the whole lower lip dropped) */
+  pinch: [number, number, number];
 }
 const jawGlsl = (j: JawSkin) => /* glsl */ `
 uniform float uJaw;
@@ -92,7 +95,9 @@ float jawWeight(vec3 p) {
   float hb = ${f1(j.band)} + ${f1(j.widen)} * max(0.0, abs(p.x) - ${f1(j.corner)});
   float wy = smoothstep(${f1(j.lip)} + hb, ${f1(j.lip)} - hb, p.y);
   float wz = smoothstep(${f1(j.front[0])}, ${f1(j.front[1])}, p.z);
-  return wy * wz;
+  // (sweep 9) the corners stay together: just under the parting line the jaw's turn falls off toward the corners
+  float wc = 1.0 - smoothstep(${f1(j.pinch[0])}, ${f1(j.pinch[1])}, abs(p.x)) * (1.0 - smoothstep(0.0, ${f1(j.pinch[2])}, ${f1(j.lip)} - p.y));
+  return wy * wz * wc;
 }
 vec3 jawTurn(vec3 v, float a, bool point) {
   vec2 q = point ? vec2(v.y - ${f1(j.hinge[0])}, v.z - ${f1(j.hinge[1])}) : v.yz;

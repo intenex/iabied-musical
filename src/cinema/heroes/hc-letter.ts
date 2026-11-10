@@ -88,7 +88,10 @@ export function letterReady() {
 
 // ---------------------------------------------------------------- shared shader bits
 /** bend + flex in the vertex shader of a flat plane (local x across, y along, z out of the face) */
+/** how far (m) a stamped sheet's edges kick up off the desk at the blow's peak (`flex` 1); they never sink below rest */
+export const FLEX_RISE = 0.0039;
 const BEND_VERT = /* glsl */ `
+  #define FLEX_RISE ${FLEX_RISE.toFixed(5)}
   uniform float uBend, uFlex, uHalfW, uHalfH;
   uniform vec2 uFlexAt;
 `;
@@ -97,9 +100,11 @@ const BEND_APPLY = /* glsl */ `
     float u = transformed.x / uHalfW;
     float v = transformed.y / uHalfH;
     transformed.z += uBend * (u*u*0.8 + v*v*0.2);
-    // an impact dent: the centre punched down, the edges kick up, then it rings out
+    // an impact: the edges kick up off the desk and ring out. Sweep 9: never below the sheet's rest plane (it lies on the
+    // blotter, 0.8 mm above it): the old dent sank the centre 2 mm and, on the ring's down swing, the rim 4 mm, so for a
+    // frame the blotter showed through the card everywhere but an ellipse (51.93 "thrive", 65.83 "need")
     float r = length((transformed.xy - uFlexAt) / vec2(uHalfW, uHalfH));
-    transformed.z += uFlex * 0.006 * (smoothstep(0.0, 1.4, r) - 0.35);
+    transformed.z += max(uFlex, 0.0) * FLEX_RISE * smoothstep(0.0, 1.4, r);
   }
 `;
 
