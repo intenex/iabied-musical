@@ -160,6 +160,54 @@ export function bloomUpFrag2(): string {
   return s;
 }
 
+/**
+ * The lens fill (Grade.dofFill). The lens is n pinhole views from points spread over the aperture, so anything far out
+ * of focus lands as n separate copies. This pass treats each view as its own small aperture: it blurs the sub-frame by
+ * the gap between lens points (a disc whose radius is a fixed share of the circle of confusion at each pixel's depth),
+ * so the copies melt into one disc while whatever is in focus is passed through untouched. A gather with a fixed
+ * spiral turned by the sub-frame only (no per-pixel noise: nothing to stipple or sizzle).
+ */
+export const LENS_FILL_FRAG = /* glsl */ `
+uniform sampler2D tSrc; uniform sampler2D tDepth;
+uniform float uWeight, uSub, uCoc, uInvFocus, uMaxR;
+uniform vec2 uPz, uRes;
+varying vec2 vUv;
+// this pixel's fill radius in pixels; what wrote no depth (the cleared far plane) is left as it is
+float fillR(vec2 uv){
+  float d = texture2D(tDepth, uv).x;
+  if (d >= 0.9999999) return 0.0;
+  float z = uPz.y / (d * 2.0 - 1.0 + uPz.x);
+  return min(uCoc * abs(1.0 / max(z, 1e-4) - uInvFocus), uMaxR);
+}
+void main(){
+  vec3 c0 = texture2D(tSrc, vUv).rgb;
+  float r0 = fillR(vUv);
+  float r = r0;
+  float rot = uSub * 2.39996323 + 0.5;
+  // a blurred thing in front of this pixel spreads over it: look around for nearer, softer neighbours
+  for (int i = 0; i < 12; i++){
+    float fi = float(i);
+    float dist = uMaxR * (i < 6 ? 0.32 : 0.78);
+    float a = fi * 1.04719755 + rot + (i < 6 ? 0.0 : 0.5236);
+    float rp = fillR(vUv + vec2(cos(a), sin(a)) * dist / uRes);
+    if (rp >= dist * 0.8) r = max(r, rp);
+  }
+  if (r < 0.6){ gl_FragColor = vec4(c0 * uWeight, uWeight); return; }
+  float lod = clamp(log2(max(1.0, r * 0.3)) - 0.5, 0.0, 3.0);
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < 28; i++){
+    float fi = float(i);
+    float dist = sqrt((fi + 0.5) / 28.0) * r;
+    float a = fi * 2.39996323 + rot;
+    vec2 uv = vUv + vec2(cos(a), sin(a)) * dist / uRes;
+    // a neighbour reaches this pixel only if its own disc is that wide (the sharp never smears into the soft)
+    float w = clamp(fillR(uv) - dist + 1.0, 0.0, 1.0);
+    acc += mix(c0, texture2DLodEXT(tSrc, uv, lod).rgb, w);
+  }
+  gl_FragColor = vec4(acc / 28.0 * uWeight, uWeight);
+}
+`;
+
 /** halation's own blur: the thresholded highlights an eighth of the frame across, spread with a tent */
 export const HALO_FRAG = /* glsl */ `
 uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uRadius;
