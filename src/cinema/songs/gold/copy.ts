@@ -29,7 +29,8 @@ export const SHARED = {
   slate: 'No. 15 · LEAD INTO GOLD',
   /** the book's title page (storyboard › The look) */
   book: {
-    title: 'THE GOLDEN VVORKE',
+    // (sweep 9, critic #19) WORKE, not the printer's VVORKE: a lay viewer stumbled on the double V
+    title: 'THE GOLDEN WORKE',
     sub: 'Or, how Lead is turned into Gold: with Plates, & Movable Figures',
     imprint: 'Printed for the Alchemists of this Towne · 1617',
     /** the second chapter, five hundred years later (the bridge) */
@@ -78,9 +79,10 @@ export const SHARED = {
     name: 'ROCKET FOUR',
     tableHead: 'HOW OFTEN ROCKETS BLOW UP',
     rows: [
-      { what: 'A brand-new rocket', n: 'about 30 in 100' },
-      { what: 'A proven rocket', n: '6 to 8 in 100' },
-      { what: 'A rocket that carries people', n: 'about 1 in 100' },
+      // (sweep 9, critic #8) the counts in words: the face's flat-topped 3 read as a 5, "ABOUT 50 IN 100", at any size under full screen
+      { what: 'A brand-new rocket', n: 'about thirty in 100' },
+      { what: 'A proven rocket', n: 'six to eight in 100' },
+      { what: 'A rocket that carries people', n: 'about one in 100' },
     ],
     claim: '10–20 IN 100',
     note: '☞ One of those experts actually thinks it’s more than half.',
@@ -92,7 +94,8 @@ export const SHARED = {
   },
   endCard: {
     line1: 'LEAD CAN TURN TO GOLD. THE ALCHEMISTS WERE NEVER CLOSE.',
-    line2: 'NEITHER ARE THE AI MAKERS.',
+    // (sweep 9, critic #24) broken after ARE: wrapped, MAKERS. stood alone on the red row
+    line2: 'NEITHER ARE\nTHE AI MAKERS.',
     next: 'continued in No. 16 · I DON’T WANT TO BE ALARMIST',
     title: 'LEAD INTO GOLD · No. 15',
     sub: 'IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL',
@@ -107,8 +110,8 @@ export const SHARED = {
  */
 export const A_BOOK = {
   /** the running head on every left/right page of the parable (chapter 1) and of the second chapter */
-  runningHead: ['THE GOLDEN VVORKE', 'OF THE KING, AND THE TOWNE'] as const,
-  runningHead2: ['THE GOLDEN VVORKE', 'OF THE NEW ALCHEMISTS'] as const,
+  runningHead: ['THE GOLDEN WORKE', 'OF THE KING, AND THE TOWNE'] as const,
+  runningHead2: ['THE GOLDEN WORKE', 'OF THE NEW ALCHEMISTS'] as const,
 };
 
 /**
@@ -507,6 +510,8 @@ export const E_OUTRO = {
   ring: 'THE RING, a tunnel 27 km round, deep under the fields',
   town: 'a whole towne, for scale',
   cutaway: 'THE TUNNEL, CUT OPEN: great magnets, one after another',
+  /** 9:16's frame holds the cutaway's middle only: its caption, whole (sweep 9: the long one was cut both sides) */
+  cutawayP: 'THE TUNNEL, CUT OPEN',
   /** P1 · THE BILL (src: CERN facts and figures: 1,232 dipole magnets, each 15 m long, at 1.9 K, "colder than outer space";
    *  the machine and its areas, 3,756 million Swiss francs, 4,332 million with CERN's share of the detectors and computing.
    *  ALICE 2025: LHC Run 2 (2015–2018) made about 86 billion gold nuclei, 29 picograms, each gone in a fraction of a second) */
@@ -549,7 +554,8 @@ export const E_TRIALS = {
 export const E_DIALS = {
   headL: 'THE BROTHER’S DIAL',
   headR: 'THE NEW ALCHEMISTS’ DIAL',
-  yearL: 'in the year 1617',
+  // (sweep 9) 1525: "Five hundred years later" (123.44) is today; 1617 made it 2117
+  yearL: 'in the year 1525',
   yearR: 'in our own time',
   capL: 'It read SO CLOSE.',
   capR: 'It reads SO CLOSE.',
