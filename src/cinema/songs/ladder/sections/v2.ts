@@ -492,7 +492,9 @@ const section: CinemaSection = {
     title.set(titleIds, strike(ft, T.no, 41));
     title.update(cin);
     const sciMove = poseAt(ft, [[T.fatal, 'shrug'], [T.two57, 'pointL'], [T.nobody, 'shrug']], { first: 'stand' });
-    scientist.group.visible = onRoof;
+    // (9:16 W4 is close on the stacked reading with the scientist out of frame but his pointing arm, a bright squiggle
+    //  over the DANGER plate's corner: sweep 9, critic #8. He stays in W3 and in 16:9's W4)
+    scientist.group.visible = onRoof && !(cin.portrait && shot === 'W4');
     scientist.update(cin, t, { ft, pose: sciMove.pose, motion: sciMove.motion, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - 0.1 });
 
     // ---- the camera
