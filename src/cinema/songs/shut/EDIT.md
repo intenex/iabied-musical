@@ -20,6 +20,21 @@ The film read flat and grey beside Nos. 01-03. These apply to every shot; a shot
 - **Near fans (sweep 9):** shins under the knees (`sd-cards-geo › P.shins`, carried with the knee when they stand); long hair a lathe in locks (`hairLong`; an open cylinder read as a black slab). `CardFrame.chestNear` holds raised cards at the chest near the lens (`CHEST_HOLD`).
 - **The Earth's stands.** `chorus3 › BREATHE_POOL`: the light falls off round the field, the stands drop dark, the Earth glows. **The ground** (`GROUND_FRAG`): the plaza's spill is a dim neutral, not a brown disc.
 
+## Look (sweep 10): the card stock, the key and fill, the haze's glow
+
+Three named controls, all in the heroes; every shot reads them (no per-shot edits needed).
+
+| To change | File | Constant | Notes |
+|---|---|---|---|
+| How glossy the cards are | `src/cinema/heroes/sd-cards-glsl.ts` | `STOCK.coat` (0 = the old matte card, 0.04 = a clear varnish), `STOCK.rough` (a close's highlight: 0.2 hard, 0.6 satin) | Far stands keep `STOCK.coatFar` of the coat at roughness `STOCK.roughFar` from `STOCK.farAt` m: raise `coatFar` and the black cards of a far picture go grey (measured: at 1 the picture's blacks rose from 4 to 60 of 255) |
+| Light through a card from behind | same | `STOCK.thru` | 0 = opaque board |
+| How different each card's tone is | same | `STOCK.tone` (± share) | 0.05 was the old value |
+| Which side a stand's key comes from, and how strong | `src/cinema/heroes/sd-stadium-light.ts` | `LIGHT_SHAPE.share` (NE, SE, SW, NW), `keyTint`, `fillTint` | `[1, 1, 1, 1]` and tints of 1 give the old even light; keep the mean near 1 or every shot's exposure moves |
+| How much the upper rows fall away | same | `LIGHT_SHAPE.fallTop` (1 = none), `fallY0`, `fallY1` (metres over the pitch) | It dims the upper tier's cards too: below about 0.7 the top row of a 9:16 word reads grey |
+| The haze's glow round the lamps | same | `HAZE_GLOW.gain`, `HAZE_GLOW.g` (how tight: lower spreads the glow over the stands and lifts a picture's blacks), `HAZE_GLOW.thick` | The sky's own glow is `SKY_FRAG` in `sd-stadium.ts` |
+
+After a change: `npx tsc --noEmit -p .`, then frames at 13.5 (a close on the cards), 22 (a picture across the pitch, both aspects) and 56 (the map), and a two-second clip of a close (13-15) watched for sparkle on the cards.
+
 ## Song order
 | time | section | builder | file |
 |---|---|---|---|
