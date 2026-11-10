@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import { fitText } from '../kit/fit.ts';
+import { T } from '../kit/i18n.ts';
 import { clamp01 } from '../kit/anim.ts';
 import { move, wobble } from '../kit/motion.ts';
 import { loadFonts } from '../../motion/fonts.ts';
@@ -431,7 +432,15 @@ export class AlGauge {
     const extra = EXTRA_STOPS[this.face];
     if (extra) for (const [k, v] of Object.entries(extra)) if (norm(k) === n) return v;
     const stops = this.words.stops as readonly string[];
-    const i = stops.findIndex((x) => norm(x) === n);
+    let i = stops.findIndex((x) => norm(x) === n);
+    // (sweep 9) in Japanese and Chinese the face's stops are translated (copy.ts is localized), so a section's English
+    // label ('SINKING', 'TEENY') found nothing and the needle stayed at the start: look it up through the same table
+    if (i < 0 && typeof s === 'string') {
+      // (norm keeps only Latin letters and digits, so compare the translations whole, spaces aside)
+      const loose = (x: string) => x.toUpperCase().replace(/\s+/g, '');
+      const nt = loose(T(s));
+      if (nt) i = stops.findIndex((x) => loose(x) === nt);
+    }
     if (i < 0) {
       console.warn(`al-gauge(${this.face}): no stop "${s}"`);
       return 0;
@@ -1201,7 +1210,13 @@ export class AlGauge {
       const cy = py - (at ? at[1] : S.titleY) * PX;
       const r = fitText(c, title, { x: cx - tw / 2, y: cy - th / 2, w: tw, h: th }, { id: `al-gauge/${this.face}/title`, family: 'Fraunces', weight: 600, italic: true, maxSize: at ? th * 0.45 : th, minSize: 10, maxLines: at ? 2 : 1, padding: 2 });
       c.font = r.font;
-      for (const l of r.lines) c.fillText(l.text, l.x, l.y);
+      // (sweep 9) broken over two lines, the title's separator ends the first line: drop it and re-centre that line
+      // (it threw the rows 15 px off each other's centre: "THE SHIP ·" over "1912")
+      for (const l of r.lines) {
+        const text = r.lines.length > 1 ? l.text.replace(/\s*·\s*$/, '') : l.text;
+        const dx = text === l.text ? 0 : (c.measureText(l.text).width - c.measureText(text).width) / 2;
+        c.fillText(text, l.x + dx, l.y);
+      }
     }
     if (S.noteR && 'note' in this.words) {
       // whose numbers these are, lettered along the top of the scale (every AI number on screen names who said it)
