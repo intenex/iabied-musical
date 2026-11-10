@@ -92,6 +92,81 @@ const THUMB_WEB = { t: 0.92, r0: 0.0074, r1: 0.0062, k: 0.0165, at: 0.66 };
 /** the joint blends across each joint (half-widths along the bone, m): knuckle (MCP), middle (PIP), end (DIP) */
 const BLEND = { mcp: 0.0125, pip: 0.0078, dip: 0.0058, thumbCmc: 0.016, thumbMcp: 0.0085, thumbIp: 0.0065, wrist: [-0.02, 0.012] as [number, number] };
 
+// ---------------------------------------------------------------- the real skin (sweep 10; opt-in)
+/**
+ * `RealHand.make({ skin: true })` or `{ skin: { ...overrides } }` (sweep 10, the user: "even more hyper realistic"; the hands
+ * read as smooth toy hands). Off by default, so every film made before it renders exactly as it did. On, a second shader
+ * layer replaces ay-hand's skin layer (ay-hand's stays in the source, unused):
+ *
+ *   light    the terminator softens with the part's curvature (tight round a finger, slow across the palm) and red
+ *            scatters furthest, so the relief stays crisp in the highlight and soft in the flesh; light from behind
+ *            comes through thin flesh (finger edges, the web, the nail's free edge); folds don't shine
+ *   relief   the skin's own criss-cross of fine lines on the back, the ridges of the pads, folds over the knuckles that
+ *            stretch flat as a finger bends, the palm's three lines and the creases under the joints, tendons fanning
+ *            across the back. All of it in the bind pose's coordinates (it rides the skin, nothing swims) and each scale
+ *            fades out before it is finer than the pixels (nothing shimmers in a wide shot)
+ *   colour   a paler, pinker, mottled palm; flushed knuckles, fingertips and heel; knuckles that pale as they bend
+ *   nails    a plate with its own gloss (a clear coat on the unbumped surface), a pink bed, a lunula, a pale free edge,
+ *            the folds round it
+ *
+ * Every number is a uniform (`hand.skin`), so a film can tune or animate it without a recompile. The relief scales with
+ * the hand's world scale by itself. Film patches of ay-hand's skin layer (nails, wrinkles, bump) do nothing once this is
+ * on: pass the options instead. `gFree` (the nail's free edge) and `gCav` (folds) are declared here for film patches.
+ */
+export interface SkinLook {
+  /** the palm side's colour (sRGB). Default: the skin's own, lifted toward a pale palm the darker the skin is */
+  palm?: number;
+  /** the nail bed's colour (sRGB). Default: the skin's own, pinker */
+  nailBed?: number;
+  /** all the relief at once (1 = as authored) */
+  relief?: number;
+  /** the fine lines of the skin and the ridges of the pads */
+  micro?: number;
+  /** the folds over the knuckles */
+  wrinkles?: number;
+  /** the palm's lines and the creases under the joints */
+  creases?: number;
+  /** the tendons across the back of the hand */
+  tendons?: number;
+  /** redness and mottling: knuckles, fingertips, the heel of the palm */
+  flush?: number;
+  /** the skin's base roughness */
+  rough?: number;
+  /** the nails' gloss (0 = as matte as the skin) */
+  nailGloss?: number;
+  /** the nails' free edge (0 = cut to the quick, 1 = about a millimetre and a half) */
+  nailEdge?: number;
+  /** the lunula (the pale half-moon), 0..1 */
+  lunula?: number;
+  /** where a nail starts along the end bone (share of the bone before the tip's cap): [fingers, thumb] */
+  nailStart?: [number, number];
+  /** a nail's half-width in shares of the section's half-width: [fingers, thumb] */
+  nailWidth?: [number, number];
+  /** how far light scatters under the skin (the terminator's softness) */
+  scatter?: number;
+  /** light through thin flesh from behind */
+  through?: number;
+}
+/** the defaults of the real skin (a film overrides any of them in `skin: { ... }`) */
+export const SKIN: Required<Omit<SkinLook, 'palm' | 'nailBed'>> = {
+  relief: 1,
+  micro: 1,
+  wrinkles: 1,
+  creases: 1,
+  tendons: 0.6,
+  flush: 1,
+  rough: 0.5,
+  nailGloss: 0.7,
+  nailEdge: 0.55,
+  lunula: 0.7,
+  nailStart: [0.56, 0.62],
+  nailWidth: [0.76, 0.8],
+  scatter: 1,
+  through: 1,
+};
+/** the palm a dark skin is lifted toward, and the pink a nail bed is pulled toward (sRGB) */
+const SKIN_PALE_PALM = 0xcf9c84, SKIN_NAIL_PINK = 0xdc9a90;
+
 // ---------------------------------------------------------------- a posed field
 const toFr = (m: THREE.Matrix4) => {
   const e = m.elements;
@@ -705,6 +780,272 @@ function applyHandLights(mat: THREE.Material, u: { uHLDir: { value: THREE.Vector
   };
 }
 
+// ---------------------------------------------------------------- the real skin's shader (see SkinLook)
+/** the uniforms of the real skin: A = micro, wrinkles, creases, tendons; B = flush, rough, nail gloss, nail edge;
+ *  C = lunula, scatter, through, the hand's world scale; D = relief, -, -, -; fit = nail start (fingers, thumb), half-width (fingers, thumb) */
+function skinUniforms(look: HandLook, o: SkinLook) {
+  const s = { ...SKIN, ...o };
+  const base = new THREE.Color(look.skin);
+  const lum = 0.2126 * base.r + 0.7152 * base.g + 0.0722 * base.b;
+  const dark = clamp(1 - lum / 0.36, 0, 1);
+  const palm = o.palm !== undefined ? new THREE.Color(o.palm) : base.clone().lerp(new THREE.Color(SKIN_PALE_PALM), 0.6 * dark);
+  const bed = o.nailBed !== undefined ? new THREE.Color(o.nailBed) : base.clone().lerp(new THREE.Color(SKIN_NAIL_PINK), 0.5 + 0.2 * dark);
+  return {
+    uSkA: { value: new THREE.Vector4(s.micro, s.wrinkles, s.creases, s.tendons) },
+    uSkB: { value: new THREE.Vector4(s.flush, s.rough, s.nailGloss, s.nailEdge) },
+    uSkC: { value: new THREE.Vector4(s.lunula, s.scatter, s.through, 1) },
+    uSkD: { value: new THREE.Vector4(s.relief, 0, 0, 0) },
+    uSkFit: { value: new THREE.Vector4(s.nailStart[0], s.nailStart[1], s.nailWidth[0], s.nailWidth[1]) },
+    uSkPalm: { value: palm },
+    uSkNail: { value: bed },
+    /** how far each joint is bent (0 straight .. 1), index k·5 + digit (k 0 knuckle, 1 middle, 2 end): setPose fills it */
+    uSkFlex: { value: new Array(15).fill(0) as number[] },
+  };
+}
+export type SkinUniforms = ReturnType<typeof skinUniforms>;
+
+const SK_PARS = /* glsl */ `
+uniform vec4 uSkA, uSkB, uSkC, uSkD, uSkFit; uniform vec3 uSkPalm, uSkNail; uniform float uSkFlex[15];
+varying vec3 vBindN;
+// the nail's free edge, how deep in a fold (0..1), the part's curvature (1 = a finger), the unbumped normal
+float gFree; float gCav; float skCurv; vec3 skSmoothN;
+float skGauss(float x, float s){ return exp(-(x * x) / (s * s)); }
+// one family of the skin's fine furrows: parallel lines across dir, wavering, broken here and there (1 in a furrow)
+float skFurrow(vec3 b, vec3 dir, float freq, float seed){
+  float ph = dot(b, dir) * freq + 2.4 * (vn(b * 230.0 + seed) - 0.5);
+  float d = abs(fract(ph) - 0.5) * 2.0;
+  return smoothstep(0.5, 1.0, d) * smoothstep(0.22, 0.58, vn(b * 470.0 + seed * 1.7));
+}
+void skinLayerR(){
+  gNail = 0.0; gFree = 0.0; gCrease = 0.0; gH = 0.0; gTint = vec3(1.0); gCav = 0.0;
+  int part = int(vPart + 0.5);
+  int jid = int(vJid + 0.5);
+  bool isDigit = part >= 2;
+  int dig = isDigit ? (part - 2) / 3 : -1;
+  int k = isDigit ? (part - 2) - 3 * dig : -1;
+  bool thumb = dig == 4;
+  float L = isDigit ? uSegL[part] : 0.0;
+  float r0 = isDigit ? uSegR0[part] : 0.0, r1 = isDigit ? uSegR1[part] : 0.0, w = isDigit ? uSegW[part] : 1.0;
+  vec3 q = vLoc; vec3 b = vBind; vec3 nb = normalize(vBindN);
+  float ax = isDigit ? clamp(q.x / max(L, 1e-4), 0.0, 1.0) : 0.0;
+  float rr = isDigit ? mix(r0, r1, ax) : 0.03;
+  float dors = isDigit ? q.y / rr : nb.y;             // +1 on the back, -1 on the palm side
+  float latN = isDigit ? q.z / (rr * w) : 0.0;
+  float fp = max(length(fwidth(b)), 1e-7);            // metres of skin under one pixel
+  float dorsal = isDigit ? smoothstep(0.0, 0.6, dors) : smoothstep(0.05, 0.65, nb.y);
+  float volar = isDigit ? smoothstep(-0.05, -0.65, dors) : smoothstep(-0.1, -0.7, nb.y);
+  bool palmy = part <= 1 || (thumb && k == 0);
+  float flush = uSkB.x;
+  skCurv = isDigit ? clamp(0.0082 / rr, 0.7, 1.3) : 0.7;
+  vec3 base = max(diffuse, vec3(0.02));
+
+  // ---- colour by zone (multipliers of the skin's own colour)
+  float mot = vn(b * 95.0) * 0.6 + vn(b * 230.0 + 5.0) * 0.4;       // blotches, 1 cm and 4 mm
+  {
+    // the palm side: its own colour, mottled pink and pale; redder at the heel, under the knuckles and on the pads
+    vec3 pt = uSkPalm / base;
+    pt *= mix(vec3(1.0), mix(vec3(1.07, 0.88, 0.84), vec3(0.98, 1.01, 0.95), smoothstep(0.3, 0.72, mot)), 0.7 * flush);
+    float red = 0.0;
+    if (palmy) red = max(smoothstep(0.05, 0.012, b.x) * smoothstep(0.004, 0.022, abs(b.z + 0.002)), smoothstep(0.058, 0.08, b.x)) * 0.55;
+    if (k == 2) red = smoothstep(0.2, 0.85, ax) * 0.75;
+    pt *= mix(vec3(1.0), vec3(1.06, 0.86, 0.83), red * flush);
+    gTint = mix(gTint, pt, volar);
+    // the back: a touch paler and more olive on the hand, redder round the nails
+    if (part <= 1) gTint *= mix(vec3(1.0), vec3(1.025, 1.0, 0.94), smoothstep(0.001, 0.007, b.y) * (1.0 - volar));
+    if (k == 2) gTint *= mix(vec3(1.0), vec3(1.03, 0.89, 0.87), smoothstep(0.25, 0.9, ax) * dorsal * 0.55 * flush);
+    gTint *= 0.97 + 0.06 * vn(b * 160.0);
+  }
+
+  // ---- joints: folds over the knuckle (they stretch flat as it bends), creases under it
+  bool jointOk = fwidth(vJoint.x) < 2.5 * fp;         // a triangle across two joints' frames interpolates nonsense
+  if (vJoint.x < 0.5 && jointOk) {
+    int jk = jid / 5;                                 // 0 knuckle (MCP), 1 middle (PIP), 2 end (DIP)
+    bool tj = (jid - jk * 5) == 4;
+    float flex = uSkFlex[jid];
+    float s = vJoint.x, jd = vJoint.y, jl = vJoint.z;
+    float slack = (1.0 - 0.85 * flex) * (1.0 - 0.5 * uSqueeze);
+    float onBack = smoothstep(0.15, 0.7, jd) * smoothstep(1.05, 0.55, abs(jl));
+    float span = jk == 0 ? 0.008 : (jk == 1 ? (tj ? 0.0075 : 0.0068) : (tj ? 0.0062 : 0.0042));
+    float nf = jk == 0 ? 1.7 : (jk == 1 ? 2.6 : 2.0);     // folds per span
+    float t = s / span;
+    float env = exp(-t * t) * onBack;
+    float wob = vn(vec3(jl * 2.2, s * 260.0, float(jid) * 7.3)) - 0.5;
+    float ph = t * nf + sign(t) * 0.35 * jl * jl * min(abs(t) * 2.0, 1.0) + 0.55 * wob;
+    float dl = abs(fract(ph) - 0.5) * 2.0;            // 1 on a fold's line, 0 on the pillow between two
+    float fold = dl * dl * dl * (1.0 - smoothstep(0.25, 0.6, fp * nf / span)) * env * slack;
+    gH -= (jk == 0 ? 0.00012 : 0.00022) * uSkA.y * fold;
+    gCav = max(gCav, fold * 0.8 * min(uSkA.y, 1.0));
+    // the knuckle's skin: redder and a little browner, paler as it stretches over the bone
+    float kn = exp(-t * t * 0.7) * onBack;
+    gTint *= mix(vec3(1.0), vec3(0.97, 0.85, 0.81), kn * 0.55 * flush * (1.0 - flex));
+    gTint *= mix(vec3(1.0), vec3(1.07, 1.04, 1.0), kn * max(flex, uSqueeze) * 0.5);
+    if (jk > 0) {
+      // the creases on the palm side (a double line at the middle joint)
+      float onPad = smoothstep(-0.2, -0.7, jd) * smoothstep(1.25, 0.85, abs(jl));
+      float c1 = skGauss(s + 0.0004, 0.0005);
+      float c2 = jk == 1 ? skGauss(s - 0.0017, 0.00045) : 0.0;
+      gCrease = max(gCrease, (c1 + c2 * 0.8) * onPad);
+    }
+  }
+  // the crease where a finger meets the palm (at the web's line), and the palm's own lines
+  if (isDigit && !thumb && k == 0) gCrease = max(gCrease, skGauss(q.x - 0.0195 - 0.0012 * latN * latN, 0.00055) * volar * 0.9);
+  if (palmy && volar > 0.01) {
+    vec2 p = b.xz + 0.0014 * vec2(vn(b * 110.0) - 0.5, vn(b * 110.0 + 31.0) - 0.5);
+    // the far line (from the little finger's edge up to between the index and middle fingers)
+    float d1 = min(segD(p, vec2(0.059, 0.037), vec2(0.064, 0.02)), min(segD(p, vec2(0.064, 0.02), vec2(0.071, 0.004)), segD(p, vec2(0.071, 0.004), vec2(0.082, -0.013))));
+    // the near line (from the index edge across to the heel of the little finger)
+    float d2 = min(segD(p, vec2(0.068, -0.034), vec2(0.064, -0.018)), min(segD(p, vec2(0.064, -0.018), vec2(0.056, 0.0)), segD(p, vec2(0.056, 0.0), vec2(0.046, 0.02))));
+    // the line round the ball of the thumb, down to the wrist
+    float d3 = min(min(segD(p, vec2(0.068, -0.034), vec2(0.058, -0.016)), segD(p, vec2(0.058, -0.016), vec2(0.042, -0.006))), min(segD(p, vec2(0.042, -0.006), vec2(0.024, -0.003)), segD(p, vec2(0.024, -0.003), vec2(0.006, -0.006))));
+    float pl = max(skGauss(d1, 0.00065), max(skGauss(d2, 0.00065) * 0.9, skGauss(d3, 0.0007)));
+    // the wrist's two creases
+    pl = max(pl, (skGauss(b.x - 0.001 - 0.6 * (vn(b * 70.0) - 0.5) * 0.002, 0.0006) + 0.7 * skGauss(b.x + 0.0065, 0.0006)) * 0.7);
+    gCrease = max(gCrease, pl * volar);
+  }
+  gCrease *= 1.0 - smoothstep(0.5, 1.2, fp / 0.0006);
+  gH -= 0.0002 * uSkA.z * gCrease;
+  gCav = max(gCav, gCrease * 0.7 * min(uSkA.z, 1.0));
+  gTint *= mix(vec3(1.0), vec3(0.8, 0.64, 0.62), gCrease * 0.55 * min(uSkA.z, 1.0));
+
+  // ---- the back of the hand: veins, tendons, the wrist's folds
+  if (part <= 1) {
+    float onTop = smoothstep(0.001, 0.007, b.y);
+    vec2 p = b.xz + 0.0011 * vec2(vn(b * 150.0) - 0.5, vn(b * 150.0 + 17.0) - 0.5);
+    float d = 1.0;
+    d = min(d, segD(p, vec2(0.079, -0.0148), vec2(0.057, -0.0118)));
+    d = min(d, segD(p, vec2(0.057, -0.0118), vec2(0.031, -0.0168)));
+    d = min(d, segD(p, vec2(0.031, -0.0168), vec2(-0.018, -0.0215)));
+    d = min(d, segD(p, vec2(0.077, 0.0038), vec2(0.061, 0.0022)));
+    d = min(d, segD(p, vec2(0.061, 0.0022), vec2(0.049, -0.0102)));
+    d = min(d, segD(p, vec2(0.073, 0.0208), vec2(0.053, 0.0172)));
+    d = min(d, segD(p, vec2(0.053, 0.0172), vec2(0.027, 0.0196)));
+    d = min(d, segD(p, vec2(0.027, 0.0196), vec2(-0.018, 0.0222)));
+    d = min(d, segD(p, vec2(0.051, -0.0112), vec2(0.047, 0.0035)));
+    d = min(d, segD(p, vec2(0.047, 0.0035), vec2(0.045, 0.0178)));
+    float v = skGauss(d, 0.0013 * (0.85 + 0.3 * vn(b * 90.0))) * onTop * smoothstep(0.084, 0.07, b.x) * smoothstep(-0.022, -0.008, b.x) * uVeins;
+    gH += 0.0003 * v;
+    gTint = mix(gTint, gTint * vec3(0.84, 0.9, 1.03), v * 0.45);
+    // the tendons, from each knuckle toward the middle of the wrist (they stand out less as the fingers close)
+    float dT = min(min(segD(b.xz, vec2(0.08, -0.0225), vec2(0.014, -0.0095)), segD(b.xz, vec2(0.084, -0.005), vec2(0.014, -0.003))), min(segD(b.xz, vec2(0.08, 0.012), vec2(0.014, 0.004)), segD(b.xz, vec2(0.071, 0.027), vec2(0.013, 0.011))));
+    float bent = 0.25 * (uSkFlex[0] + uSkFlex[1] + uSkFlex[2] + uSkFlex[3]);
+    gH += 0.00042 * uSkA.w * skGauss(dT, 0.0021) * onTop * smoothstep(0.016, 0.04, b.x) * smoothstep(0.086, 0.068, b.x) * (1.0 - 0.6 * bent);
+    float wc = sin(b.x * 2400.0 + 2.0 * vn(b * 300.0));
+    gH -= 0.00005 * smoothstep(0.6, 1.0, wc) * smoothstep(0.006, 0.014, b.y) * skGauss(b.x + 0.004, 0.008) * uSkA.y;
+  }
+
+  // ---- nails: the plate, its folds, the lunula, the free edge
+  if (k == 2) {
+    float Lc = L - r1;
+    float hw = thumb ? uSkFit.w : uSkFit.z;
+    float x0 = (thumb ? uSkFit.y : uSkFit.x) * Lc, x1 = L - r1 * 0.1;
+    float lenM = x1 - x0, halfM = hw * rr * w;        // the plate's length and half-width, metres
+    float u = (q.x - x0) / lenM, v = latN / hw;
+    float top = smoothstep(0.08, 0.34, dors);
+    // signed distances to its edges (metres, + inside): the cuticle's arc, the side folds, the rounded free edge
+    float dC = (u - 0.17 * v * v) * lenM;
+    float dS = (1.0 - 0.1 * (1.0 - u) * (1.0 - u) - abs(v)) * halfM;
+    float dF = (1.0 - 0.3 * v * v - u) * lenM;
+    float e = max(fp * 1.2, 0.00011);
+    float dIn = min(dC, min(dS, dF));
+    gNail = smoothstep(0.0, e, dIn) * top;
+    // the smile line and the free edge beyond it; the lunula at the root
+    float uS = 1.0 - 0.14 * uSkB.w - 0.3 * v * v;
+    gFree = gNail * smoothstep(0.0, 0.04, u - uS) * step(0.001, uSkB.w);
+    float lun = gNail * (1.0 - smoothstep(-0.02, 0.03, u - 0.17 * v * v - (thumb ? 0.2 : 0.13) * (1.0 - 2.3 * v * v))) * uSkC.x;
+    vec3 bed = uSkNail / base;
+    bed *= mix(vec3(1.0), vec3(1.04, 0.93, 0.92), smoothstep(0.25, 0.85, u));      // pinker toward the tip
+    bed *= mix(vec3(1.0), vec3(0.95, 0.86, 0.85), skGauss(u - uS + 0.05, 0.05));   // the band under the smile line
+    bed = mix(bed, bed * vec3(1.14, 1.12, 1.1), lun * 0.55);
+    bed = mix(bed, vec3(0.8, 0.73, 0.64) / base, gFree * 0.85);
+    bed *= 1.0 - 0.14 * abs(v) * abs(v) * abs(v);                                   // the plate turns down at its sides
+    gTint = mix(gTint, bed, gNail);
+    // the folds: the skin stands a little proud of the plate round the root and the sides, a soft dark line where they meet
+    float dFold = min(dC, dS);
+    float line = skGauss(dFold, 0.00038) * top * smoothstep(-0.12, 0.0, 1.0 - 0.3 * v * v - u) * smoothstep(-0.6, -0.2, u);
+    gH -= 0.00015 * line;
+    gH += 0.0001 * skGauss(dFold + 0.0009, 0.0007) * top * (1.0 - gNail) * smoothstep(-0.5, 0.0, u) * smoothstep(1.0, 0.7, u);
+    gH += gNail * (0.00012 * (1.0 - v * v) - 0.00008 * (1.0 - smoothstep(0.0, 0.5, u)) + 0.00006 * gFree);
+    gCav = max(gCav, line * 0.6);
+    gTint *= mix(vec3(1.0), vec3(0.82, 0.68, 0.66), line * 0.5);
+  }
+
+  // ---- fine relief, each scale gone before it is finer than the pixels
+  float skinM = 1.0 - gNail;
+  float mid = vn(b * 420.0) * 0.6 + vn(b * 1100.0 + 7.0) * 0.4;
+  gH += 0.00004 * (mid - 0.5) * skinM * (1.0 - smoothstep(0.2, 0.5, fp / 0.0009));
+  float mA = 1.0 - smoothstep(0.12, 0.3, fp / 0.00055);
+  float fur = 0.0;
+  if (mA > 0.0) fur = max(skFurrow(b, vec3(0.94, 0.1, 0.33), 1750.0, 3.0), max(skFurrow(b, vec3(0.5, 0.05, -0.86), 1900.0, 11.0) * 0.85, skFurrow(b, vec3(0.42, 0.3, 0.86), 2300.0, 23.0) * 0.6));
+  gH -= 0.000024 * uSkA.x * fur * mA * skinM * (1.0 - 0.75 * volar);
+  float rA = (1.0 - smoothstep(0.12, 0.3, fp / 0.00046)) * volar;
+  if (rA > 0.0) {
+    // the ridges of the pads: loops on the fingertips, across the fingers, slanting over the palm
+    float ph = k == 2 ? length(vec2(q.x - 0.5 * L, q.z * 0.85)) + 0.0005 * vn(b * 300.0) : (isDigit ? q.x + 0.0009 * vn(b * 180.0) : dot(b.xz, vec2(0.75, 0.66)) + 0.002 * vn(b * 90.0));
+    gH += 0.000009 * uSkA.x * sin(ph * 13659.0) * rA * skinM * (1.0 - gCrease);
+  }
+  gH *= uSkC.w * uSkD.x;
+
+  // ---- gloss: a broad, broken highlight; drier in the folds; the nail smooth
+  gRough = uSkB.y + 0.16 * (mid - 0.5) + 0.1 * fur * mA + 0.05 * (1.0 - mA) + 0.03 * volar;
+  gRough = mix(gRough, 0.66, max(gCrease, gCav));
+  gRough = mix(gRough, mix(gRough, 0.3, min(uSkB.z * 1.4, 1.0)), gNail);
+
+  // ---- thin flesh passes light from behind: finger edges, the web of the thumb, the free edge
+  float web = skGauss(segD3(b, uWeb0, uWeb1), 0.009) * step(1e-6, distance(uWeb0, uWeb1));
+  gTint *= mix(vec3(1.0), vec3(1.04, 0.86, 0.82), web * 0.75 * (1.0 - volar));
+  skinThin = isDigit ? (0.55 + 0.45 * (1.0 - abs(dors))) * clamp(0.0075 / rr, 0.6, 1.2) : 0.22;
+  skinThin = max(skinThin, web * 0.9) + 0.4 * gFree;
+}
+`;
+
+/** warn when a hook this layer relies on is gone from the shader (a renamed line upstream would otherwise fail silently) */
+function skPatch(src: string, from: string, to: string) {
+  if (!src.includes(from)) console.warn(`[hand-real] skin patch not found: ${from.slice(0, 60)}`);
+  return src.replace(from, to);
+}
+
+/** layer the real skin over ay-hand's detail skin material (see SkinLook). Call before the other patches and before compile. */
+function applyRealSkin(mat: THREE.MeshPhysicalMaterial, u: SkinUniforms) {
+  // the nails' gloss is a clear coat on the unbumped surface; the skin itself gets none (see the fragment patch)
+  mat.clearcoat = 1;
+  mat.clearcoatRoughness = 0.14;
+  const inner = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    inner.call(mat, sh, r);
+    Object.assign(sh.uniforms, u);
+    let v = sh.vertexShader, f = sh.fragmentShader;
+    v = skPatch(v, '#include <common>', '#include <common>\nvarying vec3 vBindN;');
+    v = skPatch(v, '#include <begin_vertex>', '#include <begin_vertex>\nvBindN = normal;');
+    f = skPatch(f, 'void skinLayer(){', `${SK_PARS}\nvoid skinLayer(){`);
+    f = skPatch(f, 'skinLayer();', 'skinLayerR();');
+    f = skPatch(f, '#include <normal_fragment_maps>', 'skSmoothN = normal;\n#include <normal_fragment_maps>');
+    // the nail's coat only on the nail
+    f = skPatch(f, '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= gNail * uSkB.z;');
+    // scatter: the wrap follows the part's curvature, and red sees a smoother surface than blue
+    f = skPatch(
+      f,
+      'vec3 wrapNL = clamp( ( vec3( nl ) + wrapW ) / ( 1.0 + wrapW ), 0.0, 1.0 );',
+      /* glsl */ `wrapW *= skCurv * uSkC.y;
+              float nlS = dot( skSmoothN, directLight.direction );
+              vec3 wrapNL = clamp( ( mix( vec3( nl ), vec3( nlS ), vec3( 0.75, 0.4, 0.12 ) * min( uSkC.y, 1.0 ) ) + wrapW ) / ( 1.0 + wrapW ), 0.0, 1.0 );`,
+    );
+    // through: light on the far side comes out red, whatever the view
+    f = skPatch(
+      f,
+      'float back = pow( saturate( dot( geometryViewDir, - directLight.direction ) ), 3.0 );',
+      'float back = uSkC.z * ( pow( saturate( dot( geometryViewDir, - directLight.direction ) ), 3.0 ) + 0.2 * saturate( 0.15 - 0.85 * nlS ) );',
+    );
+    // folds don't shine, and less light gets into them
+    f = skPatch(
+      f,
+      'reflectedLight.directSpecular *= mix(1.0, vAO, 0.7);',
+      'reflectedLight.directSpecular *= mix(1.0, vAO, 0.7) * (1.0 - 0.85 * gCav);\n        reflectedLight.indirectSpecular *= 1.0 - 0.85 * gCav;\n        reflectedLight.directDiffuse *= 1.0 - 0.2 * gCav;\n        reflectedLight.indirectDiffuse *= 1.0 - 0.35 * gCav;',
+    );
+    sh.vertexShader = v;
+    sh.fragmentShader = f;
+  };
+}
+
 // ---------------------------------------------------------------- the looks
 export interface HandLook {
   /** skin colour (sRGB) */
@@ -786,12 +1127,18 @@ export class RealHand {
   readonly lights = { uHLDir: { value: Array.from({ length: 3 }, () => new THREE.Vector3(0, 1, 0)) }, uHLCol: { value: Array.from({ length: 3 }, () => new THREE.Color(0, 0, 0)) }, uHLScene: { value: 1 }, uHLEnv: { value: 1 } };
   /** the dual quaternions (hand frame), for a material of your own (see No. 10's ghost hand) */
   readonly dq = { uDQr: { value: Array.from({ length: NBONES }, () => new THREE.Vector4(0, 0, 0, 1)) }, uDQd: { value: Array.from({ length: NBONES }, () => new THREE.Vector4()) } };
+  /** the real skin's uniforms, when it is on (see skinUniforms; a film can animate them) */
+  readonly skin?: SkinUniforms;
 
-  private constructor(geo: THREE.BufferGeometry, look: HandLook, env?: THREE.Texture | null) {
+  private constructor(geo: THREE.BufferGeometry, look: HandLook, env?: THREE.Texture | null, skin?: boolean | SkinLook) {
     this.mat = skinMaterial({ color: look.skin, detail: true });
     if (env) this.mat.envMap = env;
     this.mat.envMapIntensity = look.env;
     this.mat.userData.uniforms.uVeins.value = look.veins;
+    if (skin) {
+      this.skin = skinUniforms(look, skin === true ? {} : skin);
+      applyRealSkin(this.mat, this.skin);
+    }
     if (look.subsurface) {
       const inner = this.mat.onBeforeCompile;
       const { back, wrap } = look.subsurface;
@@ -805,7 +1152,7 @@ export class RealHand {
     applyDQS(this.mat, this.dq);
     applyHandLights(this.mat, this.lights);
     const key = this.mat.customProgramCacheKey?.bind(this.mat);
-    this.mat.customProgramCacheKey = () => `${key?.() ?? ''}-rh1${look.subsurface ? 's' : ''}`;
+    this.mat.customProgramCacheKey = () => `${key?.() ?? ''}-rh1${look.subsurface ? 's' : ''}${skin ? '-rs1' : ''}`;
     const P = BIND_POSE();
     this.bind = boneFrames(P);
     this.frames = this.bind;
@@ -823,6 +1170,9 @@ export class RealHand {
     this.group.add(this.mesh);
     this.group.updateMatrixWorld(true);
     this.mesh.bind(new THREE.Skeleton(this.bones), this.mesh.matrixWorld);
+    // the real skin's relief is in metres of the hand: scale it with the hand's size in the world
+    const sk = this.skin;
+    if (sk) this.mesh.onBeforeRender = () => { sk.uSkC.value.w = Math.cbrt(Math.abs(this.group.matrixWorld.determinant())); };
     // the web of the thumb (ay-hand's detail shader warms it), from the bind pose
     const u = this.mat.userData.uniforms;
     u.uWeb0.value.set(0, 0, 0).applyMatrix4(this.bind[boneOf(4, 1)]);
@@ -830,14 +1180,15 @@ export class RealHand {
     for (const r of look.rings ?? []) this.addRing(r);
   }
 
-  static async create(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number; thumb?: ThumbShape } = {}) {
+  /** skin: true (or a SkinLook of your own values) switches on the real skin: nails, folds, palm lines, relief, light through thin flesh. Off by default. */
+  static async create(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number; thumb?: ThumbShape; skin?: boolean | SkinLook } = {}) {
     return RealHand.make(o);
   }
 
   /** the same, synchronously (the first call meshes: about a second) */
-  static make(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number; thumb?: ThumbShape } = {}) {
+  static make(o: { look?: keyof typeof HAND_LOOKS | HandLook; env?: THREE.Texture | null; cell?: number; thumb?: ThumbShape; skin?: boolean | SkinLook } = {}) {
     const look = typeof o.look === 'string' ? HAND_LOOKS[o.look] : (o.look ?? HAND_LOOKS.operator);
-    return new RealHand(bindGeometry(o.cell ?? 0.00075, o.thumb), look, o.env);
+    return new RealHand(bindGeometry(o.cell ?? 0.00075, o.thumb), look, o.env, o.skin);
   }
 
   private addRing(r: NonNullable<HandLook['rings']>[number]) {
@@ -897,6 +1248,14 @@ export class RealHand {
       this.dq.uDQr.value[i].set(q.x, q.y, q.z, q.w);
       // dual part: 0.5 · (t, 0) · q
       this.dq.uDQd.value[i].set(0.5 * (t.x * q.w + t.y * q.z - t.z * q.y), 0.5 * (-t.x * q.z + t.y * q.w + t.z * q.x), 0.5 * (t.x * q.y - t.y * q.x + t.z * q.w), -0.5 * (t.x * q.x + t.y * q.y + t.z * q.z));
+    }
+    if (this.skin) {
+      // how far each joint is bent, for the folds over it (they stretch flat) and the knuckles' colour
+      const fx = this.skin.uSkFlex.value;
+      for (let d = 0; d < 4; d++) for (let k = 0; k < 3; k++) fx[k * 5 + d] = clamp(P.fingers[d].flex[k] / 1.2, 0, 1);
+      fx[4] = clamp(P.thumb.flex0 / 0.6, 0, 1);
+      fx[9] = clamp(P.thumb.flex[0] / 0.9, 0, 1);
+      fx[14] = clamp(P.thumb.flex[1] / 1.0, 0, 1);
     }
     this.group.updateMatrixWorld(true);
   }
