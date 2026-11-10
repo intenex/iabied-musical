@@ -250,6 +250,7 @@ export function tapCurve(t: number, taps: Tap[], h0: number): { h: number; press
   let press = 0;
   let phase = 0;
   let cur = h0;
+  // h holds the curve so far at t: h0, then each earlier tap's value at t (a rise blends out of it)
   for (let i = 0; i < taps.length; i++) {
     const T = taps[i];
     const fall = T.fall ?? 0.15;
@@ -260,8 +261,11 @@ export function tapCurve(t: number, taps: Tap[], h0: number): { h: number; press
     const t0 = T.t - fall - rise, t1 = T.t - fall;
     if (t < t0) break;
     if (t < t1) {
+      // the rise starts from wherever the last tap's curve is at t (its rebound may still be running: starting from its
+      // end height jumped the tip in one frame, No. 02 at 20.55, sweep 9), so the height and its speed run on unbroken
+      const from = h;
       const k = minJerk((t - t0) / rise);
-      h = cur + (T.lift - cur) * k;
+      h = from + (T.lift - from) * k;
       phase = i + 0.25;
     } else if (t < T.t) {
       h = T.lift * fallK((t - t1) / fall);
