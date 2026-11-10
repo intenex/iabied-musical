@@ -80,6 +80,22 @@ Every scoop in the film (the cones, the tower, the bowls, the music box's figuri
 
 A shot's own `frost:` (the freezer macros, the frozen bowl) still adds the fine grains and glints on top. A melted liquid (`MeltBowl`) sets `uWet = 1` and stays smooth.
 
+## Look: the waffle cone (sweep 10)
+
+Every cone shares `CONE_LOOK` above `CONE_PARS` in `src/cinema/heroes/ic-scoop.ts`. Check 32.3, 157.6 and the outro's macro (175.8).
+
+| to change | edit in `CONE_LOOK` |
+|---|---|
+| the baked colour, the darker toast | `gold`, `toasted` (linear rgb) |
+| more or fewer toasted blotches | `toast` (0 = an even gold) |
+| how dark each pocket gets | `pocketShade` |
+| the toasted line on the ridge crests | `ridgeToast` |
+| pores and caramel flecks | `pores` |
+| the sugar's sheen | `sugar` (clearcoat) |
+| the shaded relief | `relief` |
+
+The lattice fades to its mean colour before it gets finer than two pixels (`wf` in the shader), so far cones don't shimmer. The pocket's profile is `waffle()` (a round dimple: the two `smoothstep(0.45, 0.13, …)`; a narrower range gives a flat-floored frame again).
+
 ## Common edits
 - **Change any on-screen word:** `copy.ts`. The group is named in each shot row. Labels built at load (marked SETUP) need a reload.
 - **Move a hit to another word:** the section's `*-time.ts` finds each word by line text and word text. Change the word there, not a number.
