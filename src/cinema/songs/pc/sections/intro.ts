@@ -126,9 +126,6 @@ const BLEW_DIP = { low: 0.35, dur: 0.6 };
 const tubeDip = (t: number) => (t > T.blew && t < T.blew + BLEW_DIP.dur ? 1 - (1 - BLEW_DIP.low) * Math.sin((Math.PI * (t - T.blew)) / BLEW_DIP.dur) ** 2 : 1);
 
 /** the room's state at t (shared by every shot so the room is continuous across cuts) */
-/** the shimmering tube far down the hall (pc-room `tired`): a slow, shallow sag (sweep 9, the critic: at pc-room's 8 Hz it
- *  fluttered the light on the wall through the REACTOR panel and the LOG shots) */
-const TIRED_CALM = { amp: 0.03, rate: 2.2 };
 function state(t: number): RoomState {
   const boardOn = minJerk(Math.min(1, Math.max(0, (t - BOARD_ON) / BOARD_RISE)));
   // "It blew up anyway": every needle drops, lamps die, the tubes stutter once
@@ -155,7 +152,6 @@ function state(t: number): RoomState {
   const tubesFn = tubes(t);
   const hall = t < T.april - CUT_LEAD;
   return {
-    tired: TIRED_CALM,
     pools: hall ? HALL_POOLS : 0,
     fill: SHOT_LIGHT[shotAt(t).id].fill,
     ceilingGlow: CEILING_GLOW,
