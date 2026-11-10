@@ -10,7 +10,7 @@ import { Atmosphere } from '../../../atmosphere.ts';
 import { Pawns, hopGait, turnTo, study, pawnSeed, type PawnState } from '../../../heroes/gh-pawns.ts';
 import { Vault, applyEnv } from '../../../heroes/gh-vault.ts';
 import { OpenWeb } from '../../../heroes/gh-web.ts';
-import { ChessLights, ChessPiece, SpotBeam } from '../../../heroes/gh-chess.ts';
+import { ChessLights, ChessPiece, SpotBeam, attachStudio } from '../../../heroes/gh-chess.ts';
 import { LabSet } from './v1-lab.ts';
 import { Placard, slate, chip, lyricBand, conditionsPlate as condPlate, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
 import { hudWrap } from './hud-type.ts';
@@ -812,6 +812,7 @@ const section: CinemaSection = {
     set.add(normal.group);
     const lights = new ChessLights(ctx.cin.renderer, { sweeps: 2, shadowSize: 2048 });
     set.add(lights.group);
+    attachStudio(normal.group, lights.studio);
     const crowd = [V3(-7, 1.2, 0), V3(7, 1.2, 0)].map((p) => {
       const l = new THREE.PointLight(0x4d85ff, 0, 30, 2);
       l.position.copy(p);
