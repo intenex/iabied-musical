@@ -412,6 +412,14 @@ npx tsx render/qa-fit.ts --video quiz-3d --from 151.5 --to 191.6
 ```
 Run both qa-fit commands with `--w 1080 --h 1920` too.
 
+## Look (sweep 10)
+
+- **The marquee bulbs** (every bulb row, ring and channel letter on the set): `BULB_LOOK` at the top of the `Bulbs` class in
+  `heroes/qz-rig.ts`. `filament` (length, thickness, `heat` = how white-hot, `arch`, `coil`), `glass` (the globe's glow, hot
+  middle and bright limb), `tired` (the slow waver of a worn bulb: `lo`, `hi`, `hz`; keep `hz` under 0.5, bulbs must never
+  blink). The old frosted discs: add `&qzbulb=0` to the studio URL, or `--q '&qzbulb=0'` on `render/frames.ts`.
+  Check a close-up (72.8, the ring beside OOOH!) and a wide (6.0), then a two-second clip on a chase for twinkle.
+
 ## Release (director)
 Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models**, so the worktree needs only the `node_modules` symlink.
 
