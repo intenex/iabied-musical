@@ -121,6 +121,12 @@ const E_FOOT_L = 0.2;
 /** E, 16:9: where it opens on the sheet: the title high, the blank figure where the read-along sits */
 const E_TITLE_L = -0.1;
 const E_LYRIC = 0.47;
+/** E, 9:16 (sweep 9): the tall frame holds the whole sheet, so the camera only drifts (the aim, as a fraction of the sheet's
+ *  length from its middle, from..to over the shot, one eased move; height over the sheet, m) and the read-along sits in the
+ *  blank Fig. 1 for the whole line, as in 16:9. (It started above the sheet on the carpet and jumped mid-line to the
+ *  sheet's foot, inside a cream oval that spilled onto the dark desk.) */
+const E_DRIFT_P = { from: -0.045, to: 0.02, h: 0.43, hEnd: 0.415 };
+const E_LYRIC_P = 0.535;
 /** E: the pencil writes "(so far)" from "So" over WRITE_DUR s */
 const WRITE_DUR = 1.0;
 /** E: where the pencil note sits on the specification (face-local m: under the end of 'not yet known') */
@@ -257,9 +263,6 @@ const BEHIND_GLOW_B = 0.03;
 /** E: the candle's strength and the room's fill over the specification (keeps the near side from burning out) */
 const CANDLE_E = 0.35;
 const FILL_E = 1.35;
-/** E (9:16): the line moves from above the sheet to below it at the sentence break, this long before "But" (it moved
- *  on the sung "how.", mid-sentence; the lower page is clear by then; mv-sweep-5) */
-const E_LYRIC_SWITCH = 0.03;
 /** I: the NO print's tilt on the card (rad) */
 const NO_TILT = -0.1;
 /** I: the crack's light is held down so the vermilion NO reads in the candle's warm light */
@@ -475,17 +478,24 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       // line the pencil annotates on "So far"
       const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), SPEC_YAW);
       const L = (x: number, y: number) => V(x * 0.21, 0, y * 0.297).applyQuaternion(q).add(SPEC_AT);
-      const title = P ? L(0, -0.3) : L(0, E_TITLE_L);
+      if (P) {
+        const k = u;
+        const tgt = L(0, lerp(E_DRIFT_P.from, E_DRIFT_P.to, k));
+        const h = lerp(E_DRIFT_P.h, E_DRIFT_P.hEnd, k);
+        const pos = tgt.clone().add(V(-0.02, h, h * 0.42));
+        return { pos, tgt, fov: 52, focus: pos.distanceTo(tgt), ap: 0.004 };
+      }
+      const title = L(0, E_TITLE_L);
       const fig = L(0, -0.0);
       // (in 16:9 the read-along sits in the blank figure and stays there, `E_LYRIC`: the camera goes only as far as shows the pencil
       // under it, so Fig. 1, Inventor and Method never pass behind it)
-      const foot = P ? L(0.06, 0.4) : L(0.05, E_FOOT_L);
+      const foot = L(0.05, E_FOOT_L);
       const k1 = easeInOutCubic(seg(t, T.could - 0.2, T.no + 0.4));
       const k2 = easeInOutCubic(seg(t, T.so - E_FOOT[0], T.so + E_FOOT[1]));
       const tgt = title.clone().lerp(fig, k1).lerp(foot, k2);
-      const h = lerp(lerp(0.36, 0.3, k1), 0.24, k2) + (P ? 0.12 : 0);
+      const h = lerp(lerp(0.36, 0.3, k1), 0.24, k2);
       const pos = tgt.clone().add(V(-0.02, h, h * 0.42));
-      return { pos, tgt, fov: P ? 52 : 36, focus: pos.distanceTo(tgt), ap: 0.004 };
+      return { pos, tgt, fov: 36, focus: pos.distanceTo(tgt), ap: 0.004 };
     }
     case 'F': {
       // three-quarter over the open book, close; settles back a touch as it closes
@@ -844,12 +854,8 @@ const section: CinemaSection = {
     if (s === 'A' || s === 'B') return { ...VOICES, voices: { ...VOICES.voices, spoken: { font: 'serif', theme: 'night', scale: 0.78 } }, place: P ? 0.86 : 0.88 };
     // (sweep 8, 16:9: low: at the top it ran across THE MACHINE on the door behind it)
     if (s === 'C' || s === 'D') return { ...VOICES, place: P ? 0.14 : 'low' };
-    // on the specification: dark ink on the paper; in portrait, above the sheet while the camera is on the
-    // title, below it from the sentence break before "But" (the camera is on the foot, where the pencil writes)
-    if (s === 'E') {
-      const below = t >= T.but2 - E_LYRIC_SWITCH;
-      return P ? { ...(below ? VOICES_ON_PAPER : VOICES), place: below ? 0.86 : 0.12 } : { ...VOICES_ON_PAPER, place: E_LYRIC };
-    }
+    // on the specification: dark ink on the paper, in the blank Fig. 1, one place for the whole line (both aspects)
+    if (s === 'E') return { ...VOICES_ON_PAPER, place: P ? E_LYRIC_P : E_LYRIC };
     // (sweep 8: dark ink on its own paper: pale words on the pale pages barely read, 169-172)
     if (s === 'F') return { ...VOICES_ON_PAPER, place: P ? 0.14 : 'high' };
     if (s === 'G' || s === 'H') return { ...VOICES, place: P ? 0.86 : 'low' };
