@@ -5,18 +5,25 @@ Owner of `src/cinema/heroes/hand-real.ts`. Film-local hand files belong to the f
 
 ## RESUME HERE
 
-1. **Batch 1, the real skin (opt-in `skin`), is written but not yet gated.** `RealHand.make({ ..., skin: true })`
-   switches it on; without it nothing changes (to prove: the mesh hash and six frame hashes below).
-   Next: look at it in the lab (`tools/handqa/lab.html?kind=real&skin=1&view=back|palm|closea|thumb`), fix what
-   reads wrong, then prove it in No. 11's thumb (a scratch edit of `mn-hand.ts`, never committed) and No. 02's
-   intro hand, both aspects, and a two-second clip.
-2. Then the gates: `npx tsc --noEmit -p .`; mesh hash; the six default frames identical; seconds per frame.
+1. **Batch 1, the real skin (opt-in `skin`)**: see Gated head for how far its gate is. One line switches it on in a film:
+   `RealHand.make({ ..., skin: true })`. Without it every frame is identical (proof below).
+2. Next for batch 1b: judge it in each film's real close shot with a scratch edit of the film's call (never
+   committed), 16:9 and 9:16 at full size, and a two-second clip: No. 11's thumb (29.5, 101, 177), No. 02's
+   intro hand (16, 20), No. 14 (53.2-55.4), No. 18 (48.6-50). Fill in per-film values below.
+   Known soft spots to look at: the palm's lines are still thin (few film shots show the palm), the
+   knuckle (MCP) folds read as one curved line each from straight above.
 3. Then batch 2 (finger shape: taper, knuckles, opt-in geometry) and batch 3 (wrist and cuff, contact shadow).
-4. `src/cinema/kit/hand-motion.ts` is builder 02's until the director says its `tapCurve` change has merged.
+4. `src/cinema/kit/hand-motion.ts` is mine since 2026-11-10 (builder 02's `tapCurve` merged at `eab081324`):
+   merge `origin/mv9-base` into `mv10-hand` before touching it; only No. 02's `intro-hand.ts` calls
+   `tapCurve`, so keep its behaviour unless that film's 13.4-22.4 is checked.
+5. Don't edit source while a film proof renders: the dev server hot-reloads the page.
 
 ## Gated head
 
-None yet (the pushed head is work in progress: it compiles and leaves defaults alone, but the look isn't judged).
+Not gated yet (window 6, 2026-11-10 15:00 UTC): the gate is running. Proven so far on this commit's code:
+`tsc` clean; mesh `default mesh 153036 fa30bf56eab9db74`, `default field feb59fbc4d70b30b` (unchanged);
+default frames bit-identical to the baselines: No. 11 at 29.5, 101, 177 and No. 02 at 16, 20, 60.
+Still to do: default frames for Nos. 09, 14, 16; the No. 14 pair; then this section gets the gated sha.
 
 ## What `skin` adds (hand-real.ts, "the real skin")
 
