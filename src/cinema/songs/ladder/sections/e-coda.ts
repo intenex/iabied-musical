@@ -32,6 +32,10 @@ export const DOOR = {
   x: 0,
   w: 1.25,
   h: 2.45,
+  /** the end card's message line (CLIMB DOWN: STOP BUILDING SMARTER AI.) in a deeper enamel red than the film's other
+   *  plates, and the plate's wear (chips, grime over the words): sweep 9, critic #11, its weakest ink was its message */
+  red: '#9E1A14',
+  wear: 0.2,
   /** the NOTICE plate: centre (x, y) on the wall, size (m) */
   plate: { x: 1.95, y: 1.72, w: 1.25, h: 0.86 },
   /** the door lantern's light on the enamel (NIGHT light power) */
@@ -143,10 +147,11 @@ export class Coda {
       head: E_OUTRO.notice,
       lines: [E.line1, E.line2],
       redLines: [1],
+      red: DOOR.red,
       width: DOOR.plate.w,
       height: DOOR.plate.h,
       seed: 17,
-      wear: 0.35,
+      wear: DOOR.wear,
       maxLines: 2,
       lamp: false,
       env: this.cin.envMap,
