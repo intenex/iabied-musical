@@ -67,6 +67,8 @@ const B_ELEV = { l: 0.62, p: 0.8 };
 const B_FOV = { l: 30, p: 46 };
 /** B: the pen starts writing on "profit" and finishes this long after "too" ends */
 const B_WRITE_TAIL = 0.15;
+/** C: the magnifier's slide ends this long after "survive" (s; sweep 9: 0, a quicker slide) */
+const C_MAG_TAIL = 0.35;
 /** C: the magnifier slides in over [C start, "survive"]; the camera sinks toward it */
 const C_DIST = { l: [0.27, 0.22], p: [0.36, 0.31] };
 const C_ELEV = 1.05;
@@ -386,7 +388,7 @@ const section: CinemaSection = {
       t,
       write: seg(t, T.profit, T.tooEnd + B_WRITE_TAIL),
       pen: shot === 'B' ? smooth(seg(t, T.partners - 0.2, T.profit)) * (1 - smooth(seg(t, T.tooEnd + B_WRITE_TAIL, T.tooEnd + B_WRITE_TAIL + 0.4))) : 0,
-      mag: shot === 'C' ? easeInOutCubic(seg(t, C.C + 0.05, T.survive)) : 0,
+      mag: shot === 'C' ? easeInOutCubic(seg(t, C.C + 0.05, T.survive + C_MAG_TAIL)) : 0,
       magLift: 0.012 + 0.004 * Math.sin(t * 2.1),
     });
 

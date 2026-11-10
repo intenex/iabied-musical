@@ -21,7 +21,6 @@
   "SAME STAR, EVERY AGE": "どの時代も 同じ星へ",
   "CHORUS · A SKY FULL OF MINDS": "サビ・心でいっぱいの空",
   "A DATACENTER": "データセンター",
-  "a mind is growing here": "ここで心が育っている",
   "NUMBERS": "数字",
   "HOPING IT’LL CARE": "気にしてくれると願う",
   "≈ HOPING IT’LL COUNT STONES": "≈ 石を数えてくれると願う",
@@ -30,7 +29,6 @@
   "IT COULD BE BUILT TO CARE": "気にかける心も 作れるはず",
   "NOBODY KNOWS HOW": "やり方は誰も知らない",
   "FINAL CHORUS · THE MIND GROWN FROM NUMBERS": "ラストサビ・数字から育った心",
-  "A MIND GROWN FROM NUMBERS": "数字から育った心",
   "SMART: MAX": "賢さ：最大",
   "YOUR NEST": "君たちの巣",
   "CORRECT NEST · No. {n}": "正しい巣・第6曲",
@@ -53,7 +51,15 @@
   "WILL IT CARE BY DEFAULT?": "放っておいても 気にかける？",
   "EASY CALL: NO": "答えは簡単：ノー",
   "our Sun · that’s us": "私たちの太陽・そこが私たち",
-  "INCORRECT ✗": "正しくない ✗"
+  "INCORRECT ✗": "正しくない ✗",
+  "prime: can’t be laid out in equal rows": "素数：同じ数ずつの 列には並べられない",
+  "a taste evolution grew in them": "進化が育てた 好み",
+  "a bird fable (it’s about AI)": "鳥の寓話（じつは AIの話）",
+  "an AI is growing here": "ここで AIが育っている",
+  "AN AI: A MIND GROWN FROM NUMBERS": "AI：数字から育った心",
+  "its wants are grown too, like the birds’ taste": "その望みも育ったもの 鳥たちの好みのように"
  },
- "keep": []
+ "keep": [
+  "AI"
+ ]
 }
