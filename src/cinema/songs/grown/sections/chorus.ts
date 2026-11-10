@@ -7,9 +7,10 @@ import { Shoggoth } from '../../../heroes/shoggoth.ts';
 import { colonize, scatter, pruneTree, pathTree, GrowthMesh, GrowthPoints, hashN } from '../../../heroes/growth.ts';
 import { SlabType, rasterMask, maskAttractors } from './chorus-type.ts';
 import { buildGrown, fitGhost, type GrownSet } from './chorus-grown.ts';
-import { buildCode, type CodeSet } from './chorus-code.ts';
+import { buildCode, placeCursor, type CodeSet } from './chorus-code.ts';
 import { buildPanel, type PanelSet } from './chorus-panel.ts';
 import { lockToShot } from './cutlock.ts';
+import { Deep, type DeepLook } from './deep.ts';
 import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { CHORUS, SHARED } from '../copy.ts';
 
@@ -97,6 +98,25 @@ const GRADE = {
   grain: 0.045,
   contrast: 1.14,
 };
+
+/**
+ * THE DEEP (sweep 10, deep.ts): the water the growth hangs in, per shot: beams (`shafts`), flakes (`snow`; `front` =
+ * the share of them between the camera and the focus plane, kept low where type is read), the hero's glow scattered
+ * in the water (`halo`, with its core radius `haloR`; its centre is set in the shot), ambient (`amb`). 0 = off.
+ */
+const DEEP_SHOT: Record<ShotId, Partial<DeepLook>> = {
+  burst: { shafts: 1, snow: 1, front: 1, halo: 0.55, haloR: 2.6 },
+  grown1: { shafts: 1, snow: 0.9, front: 0.55, halo: 0.5, haloR: 4.5 },
+  // no halo here: in this top-down shot it showed a hard straight edge across the frame (sweep10/03.md)
+  city: { shafts: 0.8, snow: 1, front: 1, halo: 0 },
+  reveal: { shafts: 0.9, snow: 0.8, front: 0.3, halo: 0.45, haloR: 3.4 },
+  write: { shafts: 0.8, snow: 0.8, front: 0.2, halo: 0.4, haloR: 4.5 },
+  grown2: { shafts: 1, snow: 0.9, front: 0.55, halo: 0.5, haloR: 4.5 },
+  panel: { shafts: 0.6, snow: 0.6, front: 0, halo: 0 },
+  made: { shafts: 0.9, snow: 0.7, front: 0.25, halo: 0.4, haloR: 3.4 },
+};
+/** the water's colour on the growth: far strands sink into it (each shot's density is its `fog`) */
+const DEEP_FOG = new THREE.Color(0.0032, 0.0075, 0.019);
 
 // ---------------------------------------------------------------- lyric times
 interface Times {
@@ -223,6 +243,7 @@ interface World {
   root: THREE.Group;
   atmo: Atmosphere;
   dust: Dust;
+  deep: Deep;
   org: GrowthMesh;
   orgPts: GrowthPoints;
   bead: THREE.Mesh;
@@ -279,6 +300,8 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const dust = new Dust(ctx.cin.lensUniforms, 2600, new THREE.Vector3(30, 18, 34));
   dust.mat.uniforms.uAmt.value = 0.35;
   root.add(dust.points);
+  const deep = new Deep(ctx.cin.lensUniforms);
+  root.add(deep.group);
 
   // ---- the organism: one root at the bead, attractors in a lumpy volume, a tunnel for the camera
   const R = 7.2;
@@ -368,7 +391,8 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
     const f = () => fitGhost(g);
     g.addEventListener('synccomplete' as never, f);
   }
-  return { root, atmo, dust, org, orgPts, bead, beadHalo, build, grew, strike, strikePts, grewTree, grewPts, grewG, grown, code, panel, panelP, shog };
+  for (const m of [org, strike, grewTree, grown.tree, code.tree]) m.u.uFog.value.copy(DEEP_FOG);
+  return { root, atmo, dust, deep, org, orgPts, bead, beadHalo, build, grew, strike, strikePts, grewTree, grewPts, grewG, grown, code, panel, panelP, shog };
 }
 
 // ---------------------------------------------------------------- helpers
@@ -490,7 +514,7 @@ function shotBurst(ctx: SectionCtx, W: World, T: Times, t: number) {
   const v = V(ctx.id);
   const maxS = W.org.tree.maxS;
   const F = growFront(t, T.talks, maxS * 1.02, 0.62 - 0.08 * v, 0.0);
-  setGrowth(W.org, W.orgPts, t, F, { tipHeat: 9 + 2 * v, tipLen: 0.9, growR: 1.4, emit: 0.06, signal: 0.8 * seg(t, T.talks + 0.4, T.talks + 1.4), act: 0.4 * seg(t, T.talks + 0.8, T.talks + 2), fog: 0.02 });
+  setGrowth(W.org, W.orgPts, t, F, { tipHeat: 9 + 2 * v, tipLen: 0.9, growR: 1.4, emit: 0.06, signal: 0.8 * seg(t, T.talks + 0.4, T.talks + 1.4), act: 0.4 * seg(t, T.talks + 0.8, T.talks + 2), fog: 0.05 });
   const pre = t < T.talks;
   W.bead.visible = W.beadHalo.visible = t < T.talks + 0.35;
   const pulse = hit(t, T.it0, 0.18);
@@ -651,6 +675,7 @@ function shotCity(ctx: SectionCtx, W: World, T: Times, t: number) {
     waveSpeed: 2.4,
     waveLen: 2.2,
     sway: 0.6,
+    fog: 0.05,
   });
   W.orgPts.u.uScale.value = 7;
   const portrait = cin.portrait;
@@ -748,6 +773,7 @@ function shotWrite(ctx: SectionCtx, W: World, T: Times, t: number) {
   }
   for (const g of C.gutter) for (const gl of g.glyphs) gl.fillOpacity = on * (1 - smooth(seg(t, dis0, dis0 + 0.6)));
   const blink = Math.floor((t - T.we2) * 2.4) % 2 === 0 ? 1 : 0.15;
+  placeCursor(C);
   C.cursor.visible = t < dis0 + 0.3;
   (C.cursor.material as THREE.MeshBasicMaterial).opacity = on * blink * (1 + 2 * hl);
   const F = growFront(t, dis0 + 0.1, C.tree.tree.maxS * 1.05, 0.45, 0.3);
@@ -877,6 +903,15 @@ function shotAt(T: Times, t: number): ShotId {
   return 'made';
 }
 
+/** where each shot's glow in the water sits: behind its hero, seen from the camera */
+function haloCentre(ctx: SectionCtx, s: ShotId): THREE.Vector3 {
+  const v = V(ctx.id);
+  if (s === 'grown1' || s === 'grown2') return GROWN_POS.clone().add(new THREE.Vector3(0, -0.3, -3.5));
+  if (s === 'write') return CODE_POS.clone().add(new THREE.Vector3(0, 0.4, -4));
+  if (s === 'reveal' || s === 'made') return (v === 2 ? SHOG_POS.clone().add(new THREE.Vector3(0, 2.2, -2)) : SHOG_POS.clone()).add(new THREE.Vector3(0, 0.6, -2.5));
+  return new THREE.Vector3(0, 0.2, 0);
+}
+
 const SHOG_SHOTS: ShotId[] = ['reveal', 'grown2', 'panel', 'made'];
 const section: CinemaSection = {
   prepare(ctx, t) {
@@ -909,6 +944,8 @@ const section: CinemaSection = {
     W.dust.update(t);
     hideAll(W);
     const s = shotAt(T, t);
+    W.deep.update(t, sub.k);
+    W.deep.look({ ...DEEP_SHOT[s], haloC: haloCentre(ctx, s) });
     if (s === 'burst') shotBurst(ctx, W, T, t);
     else if (s === 'grown1') shotGrown(ctx, W, T, t, false);
     else if (s === 'city') shotCity(ctx, W, T, t);
