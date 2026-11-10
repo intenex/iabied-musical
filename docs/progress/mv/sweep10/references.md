@@ -18,7 +18,7 @@ Links only. Nothing from these sources is copied into the repo; the notes are my
 - [Shared: optics](#shared-optics)
 - [Shared: hands and skin](#shared-hands-and-skin)
 - [Shared: lyric type](#shared-lyric-type)
-- Still to land, in this order: 18, 04, 11, 02, 17, 16, 14, 10, 07, 05, 09, 01, 03, 06, 08, 12, 13, 15, 19
+- [Films: the short list](#films-the-short-list)
 
 ---
 
@@ -308,3 +308,85 @@ The archive describes a lyric video with no digital type at all: words piped in 
 1. **Light the type with the shot's key**: bevel or emboss from the glyph's distance field, shaded from the same side as the scene.
 2. **Make the sung-word sweep a travelling band of light** in the medium's own terms, and let the nearest surface answer it.
 3. **Set one hero line per section into the world** as a lit, shadow-casting object, with the overlay quiet.
+
+---
+
+## Films: the short list
+
+Cut to a few lines per film to fit the budget: the one or two references to study and the single technique that would lift the film most. **Unless an entry is marked [read] or [frames], I did not open it this session**; these are from prior knowledge, so check the link before leaning on a detail. The shared sections above carry the build detail each entry points to.
+
+**No. 18, stadium card stunt**
+- Study: "Card stunt", Wikipedia [read] https://en.wikipedia.org/wiki/Card_stunt (one person per seat, a book of cards each, images change as a flip that runs through the stand); the Arirang Mass Games backdrop, Koryo Tours [frames: one wide photo, a mosaic map and lettering made of thousands of cards, visibly uneven row to row] https://koryogroup.com/blog/14-interesting-north-korea-mass-games-facts; Andreas Gursky's *Pyongyang* photographs (2007).
+- Build: **per-seat variation.** Each card is an instance with its own tilt (pitch and yaw within 4 degrees), height (within 2 cm) and flip delay (a wave across the stand plus up to 80 ms from a hash of the seat). Satin card stock (`clearcoat` 0.3) under one floodlight direction then glints seat by seat as a flip passes. Above and beside each card put a head, shoulders and two forearms (three instanced shapes; skin, hair and shirt colour per instance). Far away, fade the people to a per-seat colour with `fwidth` so they don't shimmer.
+
+**No. 04, chess table in a vault**
+- Study: *Searching for Bobby Fischer* (1993, photographed by Conrad Hall): one hard source raking across the board, pieces as dark shapes with one hot edge. *The Queen's Gambit* (2020) for lacquered pieces under a top light.
+- Build: **a low hard key and clear coat on turned pieces.** Key 15 to 25 degrees above the board, from the side, shadow-casting, jittered over a small disc per sub-frame (shared light 3). Pieces as `LatheGeometry` with `clearcoat` 1, `clearcoatRoughness` 0.08 over a grained base, so each shows one tall highlight line and throws a shadow three squares long. Felt gets `sheen`; the board's lacquer reflects the pieces faintly.
+
+**No. 11, phone in a hand**
+- Study: *Her* (2013, photographed by Hoyte van Hoytema): the device lights the face and fingers, warm city bokeh behind. Any Apple iPhone product film: a thin bright line along the bezel, glass with a soft gradient reflection and smudges.
+- Build: **the screen is the key light.** A screen-sized light whose colour is the average of what the screen shows that frame, falling off with distance squared, with the thin-flesh glow on the fingertips that wrap the edge (shared hands 2) and a tight warm contact shadow under each finger. `RectAreaLight` only lights standard and physical materials and casts no shadow, so the hand's own shader needs the term written in.
+
+**No. 02, pinball table, night grove**
+- Study: *E.T.* (1982, photographed by Allen Daviau), the forest at night: mist lit from behind, trunks as dark columns with a rim, beams between them. *Special When Lit* (2009 documentary) for pinball macro: the ball mirrors the whole playfield, inserts glow from under translucent plastic.
+- Build: **back-light the grove through ground mist.** Moon behind the redwood, aimed toward the lens; mist as a slab whose density falls with height (shared light 5), so the trunk gets a rim and casts a dark shaft toward the camera; ferns and needles on the ground catch the same rim. On the table, a per-shot cube map at the ball (shared materials 5).
+
+**No. 17, neon in rain**
+- Study: Sébastien Lagarde, "Observe rainy world" (2012) https://seblagarde.wordpress.com/2012/12/10/observe-rainy-world/ : wet surfaces go darker and more saturated, puddles are mirrors, reflections on rough wet ground stretch vertically. Liam Wong's Tokyo night photographs https://www.liamwong.com/ ; *Blade Runner 2049* (photographed by Roger Deakins).
+- Build: **a wet ground that reflects by puddle.** Planar reflection (`Reflector`, half resolution) sampled with a vertical blur that lengthens with distance and with `1 - puddle`; base colour times 0.5 where wet; ring ripples keyed to frame time. Tubes get a white core, a coloured skirt, a glass sheath with its own highlight line, blacked-out joins and metal standoffs.
+
+**No. 16, silent film**
+- Study: F. W. Murnau's *The Last Laugh* (1924, photographed by Karl Freund) https://en.wikipedia.org/wiki/The_Last_Laugh_(1924_film) : it is about a hotel doorman and his coat; hard arc light, glowing whites, deep soft blacks. *The Lighthouse* (2019) for the look of early blue-sensitive stock.
+- Build: **an early-stock print, not a sepia tint.** Luminance from `dot(rgb, vec3(0.05, 0.55, 0.40))` (reds go dark, skies go white), wide soft halation on whites, gate weave under 0.15% of frame height at 1 to 2 Hz and lamp flicker under 1.5%, both from frame-number noise. The black frame sits at 2 to 3% with grain and a faint scratch, so it reads as film and not a dead screen.
+
+**No. 14, reactor console**
+- Study: photographs of the Hanford B Reactor control room https://en.wikipedia.org/wiki/B_Reactor ; HBO's *Chernobyl* (2019, photographed by Jakob Ihre): grey-green painted steel under top light, every gauge glass holding a reflection.
+- Build: **gauges in three layers.** A recessed printed face, a needle 2 to 3 mm above it casting a soft offset shadow, and a glass disc that carries only a reflection of a light card plus dust in its roughness; the parallax between needle and scale does the rest. Painted steel: bare metal on bevels, chips with a dark primer rim, slotted screws at hashed rotations.
+
+**No. 10, lab at night**
+- Study: *Ex Machina* (2014, photographed by Rob Hardy): rooms lit by their own fittings, layered reflections in glass. *The Social Network* (2010): faces lit by monitors, and never an empty black background.
+- Build: **monitors as lights, practicals in the dark.** Each screen lights the desk and whoever faces it with its own average colour, with a spill on the desk surface; then three to five dim sources at depth (status lamps, a desk lamp's pool, a far window) drawn as shaped bokeh sprites (shared optics 3), and dust in the one beam.
+
+**No. 07, desk of letters and an orrery**
+- Study: Joseph Wright of Derby, *A Philosopher Lecturing on the Orrery* (about 1766) https://en.wikipedia.org/wiki/A_Philosopher_Lecturing_on_the_Orrery : one hidden lamp inside the group, brass rings as dark arcs with hot edges. The candle scenes of *Barry Lyndon* (1975).
+- Build: **the candle is a real point light at the flame.** `decay` 2, about 1900 K, intensity `1 + 0.04 * noise(t * 1.3) + 0.02 * noise(t * 4.1)`, position wandering 1 to 2 mm so shadows breathe; the wax rim glows with the thin-flesh term. Paper: fibre bump, a torn deckle edge with a paler rim, stamps embossed from their distance field (shared lyric type 3).
+
+**No. 05, pastel ice-cream shop**
+- Study: Six N. Five's and Peter Tarka's pastel still-life renders https://sixnfive.com/ : one huge soft key, shadows filled with the neighbour's colour (never grey), gloss beside matte. Tabletop food film macro of ice cream: a torn, crystalline body, a glossy melt line, light in the thin edges.
+- Build: **a scoop in three zones** from one noise mask. Torn body (`roughness` 0.7, fine bump, sparse frost sparkles faded by `fwidth`), melt at the base and in drips (`clearcoat` 1, `roughness` 0.05), and a thin-edge glow in the flavour's colour (shared hands 2).
+
+**No. 09, game-show stage**
+- Study: the *Who Wants to Be a Millionaire?* set: a dark glossy floor, beams made visible by haze. *Quiz Show* (1994) for 1950s studio light.
+- Build: **a glossy floor with rough reflections.** `Reflector` at half resolution, blurred by distance from the reflected thing, stronger at grazing angles, broken by scuffs in the roughness. Bulbs: a filament core at 6 to 10 times white with a warm skirt; velvet with the colour in `sheen`; haze cones kept thin (density about 0.02).
+
+**No. 01, split-flap board**
+- Study: Solari boards, "Split-flap display", Wikipedia https://en.wikipedia.org/wiki/Split-flap_display ; Oat Foundry's and Vestaboard's product films: thin, slightly bowed leaves, a dark hinge gap, the lower half sitting in the upper half's shadow.
+- Build: **per-flap imperfection under a top light.** Each flap gets a hashed rest angle (within 1.5 degrees), a slight bow, satin plastic (`roughness` 0.35 with a streak), a lower half 8 to 12% darker with a soft shadow line under the hinge, and ink worn at the flap edge. The pale opening: paper fibre, a side-light gradient, and one soft shadow from something out of frame.
+
+**No. 03, blue particle growth**
+- Study: Andy Lomas, *Cellular Forms* https://www.andylomas.com/cellularForms.html ; Maxime Causeret's "Order from Chaos" for Max Cooper (2016): dense growth reads as solid form because neighbours shadow each other and one side is lit.
+- Build: **particles that shadow each other.** Write particle density into a coarse 3D grid (about 64 cubed) once per frame, march it toward the key and darken each particle by what lies between it and the light; jitter the march per sub-frame to hide banding. Put a lit card behind the glass plaque (the quality bar's own lesson).
+
+**No. 06, brass instruments among stars**
+- Study: *Game of Thrones* main titles (Elastic), Art of the Title https://www.artofthetitle.com/title/game-of-thrones/ : brass clockwork under one hot source, shallow focus at model scale. Astrolabes and sextants at the History of Science Museum, Oxford https://www.hsm.ox.ac.uk/ : bright where brass reflects a light, near black where it reflects the room, dark wax in the engraving, tarnish in the recesses.
+- Build: **give the brass a room to reflect, and tarnish its hollows.** A per-shot cube map with light cards (shared materials 5); a patina mask from cavity plus noise that mixes bright metal toward a darker, rougher brown-green non-metal in crevices and around engraved figures. Stars: many faint and few bright, colour by temperature, the brightest as sprites.
+
+**No. 08, paper puppets, firelight**
+- Study: Lotte Reiniger's *The Adventures of Prince Achmed* (1926) https://en.wikipedia.org/wiki/The_Adventures_of_Prince_Achmed : cut silhouettes over back-lit layered tissue, visible hinges. Hari and Deepti's paper-cut light boxes: stacked layers, each deeper one warmer and dimmer.
+- Build: **thickness and gaps between layers.** Extrude each sheet 0.3 to 0.5 mm with a paler cut edge, set layers 5 to 20 mm apart, and make the fire a low flickering point light so each layer throws a moving soft shadow on the next; back layers take transmitted warm light.
+
+**No. 12, woodblock print**
+- Study: David Bull's printing videos, Mokuhankan https://mokuhankan.com/ : pigment brushed on a block, the baren leaving faint curved streaks, a hand-wiped gradation that is never even. Kawase Hasui's prints https://en.wikipedia.org/wiki/Hasui_Kawase .
+- Build: **print it block by block.** Each colour is its own layer multiplied onto the paper: mask times wood-grain density (0.9 to 1.0 along one direction) times baren mottling, with paper tooth left as tiny unprinted flecks and its own offset of 0.3 to 0.8 px. The key block goes last, faintly embossed under raking light. Gradations get a noise-warped edge.
+
+**No. 13, graph-paper desk**
+- Study: Annie Atkins's graphic props for film https://www.annieatkins.com/ : documents feel real through uneven ink, stamps, typewriter drift and ageing. Macro photographs of rubber-stamp impressions: heavy at stroke edges, starved in the middle, fainter on one side.
+- Build: **a stamp that was pressed.** Ink = mask times an edge-heavy profile from the distance field times mottling times a pressure gradient across the stamp, rotated 2 to 4 degrees, bleeding half a pixel along the fibres. Pencil lines get a faint grazing sheen. The red frame is paper too: fibre, uneven red, a lamp's falloff.
+
+**No. 15, pop-up book**
+- Study: the pop-up book sequence in *Paddington 2* (2017, Framestore): white cut edges, soft shadows between layers, light through sheets, miniature depth of field. Robert Sabuda's pop-ups https://robertsabuda.com/ : score lines, tabs, a slight curl in every panel.
+- Build: **shade the folds.** A soft dark gradient 3 to 6 mm wide in each valley, a thin bright line on each mountain crease, a slight bow in every panel, and a bounce tint from the facing page; halftone dots fade to their average tone with `fwidth`.
+
+**No. 19, embroidered tapestry**
+- Study: the Bayeux Tapestry's online viewer, Bayeux Museum https://www.bayeuxmuseum.com/en/the-bayeux-tapestry/discover-the-bayeux-tapestry/explore-online/ : wool laid in parallel and held by crossing threads, stem-stitch outlines, linen showing between. Nicos Livesey's embroidered animation "Tharsis Sleeps" (2014): the stitch direction is the drawing.
+- Build: **a stitch-direction field.** Per region, a direction drives a normal map of rounded parallel threads with a twist stripe, `sheen` high and the highlight stretched across the threads; gallery light at 10 to 20 degrees to the wall so each thread shades the linen beside it. Fade thread detail finer than 2 px to its average tone.
