@@ -2,6 +2,16 @@
 
 Brief: [brief.md](brief.md). The user's rule: 100% of every 5-hour window, resume at each reset, until 100% weekly. Weekly resets 2026-11-15 07:00 UTC.
 
+## 2026-11-10 00:10 UTC, window 3 open (resets 05:00 UTC; weekly 27%)
+
+Window 2 hit 100% at about 20:35 UTC and cut off the kit and builders 10, 12-19. All resumed by message at 00:01.
+
+**Merged (releases held for the kit):** No. 10 `mv9-10` (gated `ada94b6f2`) as `22067dc2c`: the timer hand, the darkroom sleeve, the locks that break, Q.E.D. whole, CHIPS for GPUs everywhere (whole-film re-render), the ja/zh plate labels. No. 13 `mv9-13` (gated `d796a4cd0`) as `555008b0e`: HIJACKED clear in 9:16, the twine, LANDED!, the wings on "hit the floor", RUPTURE, zh ransom letters upright. No. 18 reports gated `831c7d89f` (still working): it found every 9:16 stunt word BLANK in ja and zh-Hans (the block alphabet has no kana or hanzi), now typeset; No. 18's ja/zh 9:16 masters need a whole re-render.
+
+**Second passes owed (their records' RESUME HERE list the rows):** No. 10 (P2 the split, O3 the desk, rows 8, 9, 12-18, 20; trailer `edit5.json` check, the hand and locks changed a lot), No. 11 (running again), No. 13 (after-clips for hijack and s5open, the under-lit verses, rows 6, 8, 11-13, 16, 9:16 of 15, 14, 19).
+
+**Running:** `mv9-kit`; builders 11, 12, 14, 15, 16, 17, 18, 19; new builders 09, 07, 06, 05, 04, 03 (named `mv9-NN`). Not started: 02, 01, 08. Wake-up at 05:01 UTC; backstop `iabied-mv9-backstop-w1` at 05:12 UTC.
+
 ## 2026-11-09 20:30 UTC, window 2 at about 90% (RESUME HERE at the 00:00 UTC reset)
 
 Burn: 17% -> 89% of the window in 72 minutes with 11 agents (weekly 16% -> 26%). A full window is about 14% of the week, so about five windows remain this week; the weekly limit, not the windows, is what binds.
