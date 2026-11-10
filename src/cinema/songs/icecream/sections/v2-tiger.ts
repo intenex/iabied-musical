@@ -33,14 +33,16 @@ const SHELLS = 30;
 const HAIR = 0.0011;
 const FUR_FACE = 0.0045;
 const FUR_RUFF = 0.026;
-/** the slit of sun across the eyes (head-local y of its lower and upper edge, softness, slant) and the shade outside it */
-export const BAND = { lo: 0.014, hi: 0.066, soft: 0.008, slant: 0.1 };
-const SHADE = 0.1;
+/** the slit of sun across the eyes (head-local y of its lower and upper edge, softness, slant) and the shade outside it.
+ *  Sweep 9: an even, warm light on the whole head with the sun a soft lift across the eyes (at SHADE 0.1 and a hard edge the
+ *  crown was nearly black and the face read as behind bars) */
+export const BAND = { lo: 0.006, hi: 0.08, soft: 0.035, slant: 0.1 };
+const SHADE = 0.62;
 /** the shut eye: the fur colour over the ball (matched to the lit face round it), the closed lid's almond (half-height
  *  as a share of the open eye's) and its darkening, the seam's width, and the ball's vertical squash when shut */
 const SHUT_LID = { fur: [0.11, 0.058, 0.017], almond: 0.3, lid: 0.6, seam: 0.035, squash: 0.62 };
 /** the hand-placed blades in front of the face: their light outside the same slit (the slit is traced back along the sun to them) */
-const BLADE_SHADE = 0.07;
+const BLADE_SHADE = 0.35;
 /** the ear tips stand above the grass in a patch of sun: how much of the light they keep (0 = all shade, 1 = full sun) */
 const EAR_SUN = 0.32;
 /** the forehead's vertical bars: how many per metre (the stripes' angular frequency) and the sharpness window */
@@ -71,7 +73,7 @@ vec3 tigerMarks(vec3 p){
   orange = mix(orange, vec3(0.55, 0.17, 0.03), smoothstep(0.03, 0.0, ax) * smoothstep(-0.02, 0.06, p.y) * 0.6);
   vec3 col = orange;
   // white: the brow spots over each eye, the inner eye corners, the whisker pads and chin, the lower cheeks and ruff
-  float brow = 1.0 - smoothstep(0.0, 0.01, length((vec2(ax, p.y) - vec2(0.066, 0.074)) * vec2(1.0, 1.9)) - 0.017 + (n2 - 0.5)*0.01);
+  float brow = 1.0 - smoothstep(0.0, 0.008, length((vec2(ax, p.y) - vec2(0.064, 0.072)) * vec2(1.0, 1.9)) - 0.011 + (n2 - 0.5)*0.008);
   float under = 1.0 - smoothstep(0.0, 0.01, length((vec2(ax, p.y) - vec2(0.05, 0.012)) * vec2(1.3, 1.0)) - 0.016);
   float muzzle = smoothstep(-0.005, -0.03, p.y) * smoothstep(0.13, 0.17, p.z);
   float cheek = smoothstep(0.075, 0.115, ax + (n1 - 0.5)*0.03) * smoothstep(0.03, -0.02, p.y);
@@ -307,22 +309,19 @@ function blade(x: number, z: number, lean: number, w: number, hgt: number, twist
   m.rotation.y = (x > 0 ? -1 : 1) * 0.3;
   return m;
 }
-/** the hand-placed blades in front of the face: [x, z, lean, width, height, twist]; the eyes stay clear */
+/** the hand-placed blades round the face: [x, z, lean, width, height, twist]. Sweep 9: none crosses the face any more
+ *  (dark blades and one lit green one lay across the eyes and brow like bars): tall ones stand at the frame's sides and
+ *  lean away from the face, short ones stand low in front of the ruff, under the muzzle */
 const BLADES: [number, number, number, number, number, number][] = [
-  [-0.2, 0.42, 0.12, 0.022, 1.1, 0.3],
-  [-0.135, 0.6, -0.05, 0.016, 1.0, -0.4],
-  [-0.1, 0.3, 0.2, 0.02, 0.95, 0.2],
-  [0.0, 0.5, 0.08, 0.009, 0.6, 0.6],
-  [0.11, 0.55, -0.12, 0.016, 1.05, -0.3],
-  [0.16, 0.36, 0.06, 0.024, 1.15, 0.4],
-  [0.23, 0.62, -0.2, 0.02, 1.0, 0.2],
-  [-0.26, 0.7, 0.1, 0.024, 1.1, -0.2],
-  [-0.17, 0.22, -0.18, 0.014, 0.82, 0.5],
-  [0.2, 0.25, 0.22, 0.013, 0.8, -0.5],
-  [0.07, 0.28, 0.25, 0.011, 0.52, 0.3],
-  [-0.06, 0.65, -0.3, 0.012, 0.5, -0.6],
-  [0.3, 0.45, -0.1, 0.02, 1.1, 0.1],
-  [-0.32, 0.5, 0.15, 0.02, 1.05, 0.25],
+  [-0.25, 0.42, -0.1, 0.022, 1.1, 0.3],
+  [-0.31, 0.62, -0.05, 0.024, 1.1, -0.2],
+  [-0.36, 0.5, 0.04, 0.02, 1.05, 0.25],
+  [0.26, 0.5, 0.1, 0.02, 1.05, -0.3],
+  [0.31, 0.36, 0.06, 0.024, 1.15, 0.4],
+  [0.36, 0.6, -0.04, 0.02, 1.0, 0.2],
+  [-0.12, 0.4, -0.06, 0.016, 0.3, 0.3],
+  [0.05, 0.46, 0.05, 0.014, 0.27, -0.4],
+  [0.15, 0.3, 0.08, 0.018, 0.33, 0.2],
 ];
 
 export class TigerFace {
