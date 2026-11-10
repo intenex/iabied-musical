@@ -47,6 +47,10 @@ The film used to be a white hall in flat light: no blacks, no drama, nothing for
 - **Small figures' faces and hands (wl-figures `FACE`):** under `small` (8 cm: the last panel's people, Panel 2's voices) the eye knot shrinks with the height (`eyeMin` at least) and the brow and finger lines are left out (at full size they read as sunglasses and black mitts).
 - **Wool against the sun (wl-stitch `BACKGLOW`):** the fibres' backlit glow reads the window mask averaged over a 3x3 grid `soft` m apart, so a mullion's shadow is a soft band on the wool as on the linen (it was a hard dark oblong on the last panel's hill, 262-267).
 - **9:16 final, the IF and Rise shots (final `HIGH9`):** the read-along sits high on the upper border (low, it lay on the race's horse).
+- **The basket of wool (wl-frame `SKEIN`, `skein()`):** twisted hanks, two plies of fine strands (they were smooth tori, plastic rings in 9:16 at 74.8, 272-277).
+- **The kitchen dance (bridge-panel `DANCE`):** hand in hand, leaning back into the swing: where they stand, the lean, each one's hand targets (it read as a scuffle).
+- **The ai section opens on the race (ai `OPEN_EAST` false):** the 0.67 s shot of the frame before the window cut mid-line; true brings it back.
+- **The cards' object line (d-label-shot `LATER_MEDIUM`):** "Wool and gilt thread on linen" only on v1's Panel 4 card (ch1, alone, ch2 and Panel 7's drop it); the sampler and the last panel keep their own. v1's card: "Nobody has built a machine smarter than all of us yet." (copy.ts; it said "superintelligence" before the film had mentioned AI).
 
 ## The finale's landing (sweep 8b, 2026-11-06)
 - **Humanity on the hill (wl-frame-plan `PEOPLE`, the frame's state `stitch.people`, final `PEOPLE_END`):** the last panel has nobody in it but the racers until "humanity": then thirteen people are stitched from the sun outward at the foot of the gold IF, hands up. They stay in the outro (`stitch.people: 1`).
