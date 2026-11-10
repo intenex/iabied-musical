@@ -302,6 +302,21 @@ npx tsx render/frames.ts --video mini-3d --at 52.0,91.0,152.0,194.5 --out /tmp/m
 npx tsx render/frames.ts --video mini-3d --at 52.0,91.0,152.0,194.5 --w 1080 --h 1920 --out /tmp/mn-p
 ```
 
+## Look: the lit room behind the phone (sweep 10)
+
+Every phone-in-hand shot shares one out-of-focus bedroom, drawn by the window's plate in `sections/one-window.ts`. All of it is in `ROOM_LIGHT` at the top of that file:
+
+| To change | Edit |
+| --- | --- |
+| How bright the whole room is (the wall, the patches, the standby lights) | `ROOM_LIGHT.level` |
+| The wall's cool night light, how far it carries from the window, how dark it is near the floor | `ROOM_LIGHT.ambient` (`gain`, `fall`, `low`, `col`) |
+| The streetlight's slanted patches on the wall: brightness, colour, place, slant, softness, the bars | `ROOM_LIGHT.street` (`gain`, `col`, `right`, `left`, `shear`, `soft`, `bar`, `leftShare`) |
+| The branch's shadow swaying in a patch: how dark, how fast (0 = still) | `ROOM_LIGHT.street.leaf` |
+| The furniture (floor lamp, bookshelf, armchair, desk and laptop) | `ROOM_LIGHT.lamp`, `.shelf`, `.chair`, `.desk`; `ROOM_LIGHT.top` for how brightly their tops catch the room |
+| The standby lights: place, colour, brightness; the laptop's breathing | `ROOM_LIGHT.leds`, `ROOM_LIGHT.breathe` |
+
+Rules: lyric lines sit over this wall, so keep everything here dimmer than the city's lights in the window, and check a frame with a lyric over the wall (38.2 s in 16:9) after any change. x and y are in units of 10 cm from the window's centre, so a thing moves with the window when a section places it somewhere else in the frame.
+
 ## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
 The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
 - **Frame the phone's rest pose** (`phone.restPoint/restNormal/restUp`; `phone.framing()` and `final-lens.ts` `phoneShot` already do), so the hand's drift and the haptic buzz move the phone inside a still frame.

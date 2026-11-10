@@ -46,12 +46,17 @@ while True:
         fails = 0
         say(f'ok stage +{len(batch)} files ({size / MB:.0f} MB) in {int(time.time() - t0)} s; {len(pending)} left')
         if not pending: break
+        # 2026-11-10: the ceiling heals as stages land. One bad minute used to cap the chunk for the whole deploy
+        # (an 8 MB stage that died in 33 s held No. 16 at 6 MB a stage: 490 files took hours).
+        ceiling = min(110 * MB, ceiling * 1.25)
         budget = max(4 * MB, min(ceiling, size / max(1, time.time() - t0 - 30) * 240))
         continue
     fails += 1
+    took = time.time() - t0
     for rel, _ in batch: (st / rel).unlink()
     pending = batch + pending
-    if size > 4 * MB: ceiling = min(ceiling, size * 0.8)
+    # only a slow failure (a request near the 300 s timeout) says the chunk was too big; a quick one is the line dropping
+    if size > 4 * MB and took > 120: ceiling = min(ceiling, size * 0.8)
     budget = max(4 * MB, min(budget / 2, ceiling))
     say(f'stage of {len(batch)} files ({size / MB:.0f} MB) failed after {int(time.time() - t0)} s (fail {fails}); chunk now {budget / MB:.0f} MB')
     if fails >= 12: say('STOP 12 failures in a row'); sys.exit(1)
