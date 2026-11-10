@@ -177,6 +177,12 @@ Hits key off word onsets, so first decide whether the *word* is wrong (3.7) or t
 - Each section's base grade is a `GRADE` object at the top of its file. The chorus and pre1 apply theirs in `baseGrade()`; each chorus shot then adds flashes in its own `shot*` function.
 - Per-shot extras (flashes, glitch, fades) sit at the end of `update` under `// ---- grade`.
 - Colours of light and material are set in `update` (lamp uniforms `lamp.u*`, `atmo.mat.uniforms.u*`, material uniforms).
+- **Look: the deep** (the water the chorus's growth hangs in: light shafts, drifting flakes, the glow round the hero). All of it is [`sections/deep.ts`](sections/deep.ts); the constants are named at the top of that file:
+  - beams: `SHAFT_COL` (brightness and colour), `SHAFT_FREQ` (how many), `SHAFT_LO`/`SHAFT_HI` (how much of the water is lit), `SHAFT_STRETCH` (curtains or round beams), `SHAFT_DRIFT` (how fast they shift; keep it slow), `LIGHT_DIR`
+  - flakes: `SNOW_COUNT`, `SNOW_SIZE`, `SNOW_TAIL` (share of big ones), `BOKEH_BOOST`, `DISC_FLOOR`, `SNOW_SINK`, `SNOW_CURRENT`
+  - the water: `EXTINCTION`, `AMBIENT_COL`, `HALO_COL`
+  - the lyric band: `BAND` and `BAND_EASE` (the deep fades to nothing over the top of the frame, where the read-along line sits; if a line moves lower, lower `BAND`)
+  - per shot: `DEEP_SHOT` at the top of `chorus.ts` (`shafts`, `snow`, `front` = flakes in front of the subject, `halo`, `haloR`); the glow's centre per shot is `haloCentre()`; the strands' fog colour is `DEEP_FOG`. Set a part to 0 to switch it off in that shot.
 - House palette: bone `#ECE6D8`, Cherenkov `#3D7BFF`, signal red `#FF3B2F` (warnings only), HUD colours in `src/cinema/hud.ts` (shared: don't edit).
 
 ### 3.4 Change a camera move
