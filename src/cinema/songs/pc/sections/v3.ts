@@ -15,7 +15,7 @@ import { fontsReady } from './e-art.ts';
 import { Specimen } from './v3-grown.ts';
 import { Slips } from './v3-slips.ts';
 import { Plans } from './v3-plans.ts';
-import { PcHand, POSES, mixPose, leverMatrix, deskBasis, solveHook, solveKnob, knobBasis, ROD_KNOB, HOOK_BASIS, OFF_LEVER, offPlate, OFF_PLATE } from './v3-hand.ts';
+import { PcHand, POSES, mixPose, leverMatrix, deskBasis, solveHook, solveReach, solveKnob, knobBasis, ROD_KNOB, HOOK_BASIS, OFF_LEVER, offPlate, OFF_PLATE } from './v3-hand.ts';
 import { SHARED } from '../copy.ts';
 import type { HandPose } from '../../../heroes/ay-hand.ts';
 import { bellN, bellQ, poseVec, vecPose } from '../../../kit/hand-motion.ts';
@@ -160,8 +160,8 @@ const LEVER_HOLD = { openLead: 0.08, outLead: 0, outDur: 0.7, up: 0.06, back: V(
  *  S7a looks down on the row of brake-rod levers from the operator's side: BRAKE ROD POSITIONS over them, their
  *  engraved plate (BRAKE RODS · RAISE / LOWER) in front, the hand reaching in from the right; the lyric below the plate */
 const S7A_CAM = {
-  l: { pos: V(-0.1, 0.48, 0.74), aim: V(-0.04, -0.07, 0.1), fov: 36 },
-  p: { pos: V(-0.08, 0.5, 0.78), aim: V(-0.05, -0.08, 0.1), fov: 48 },
+  l: { pos: V(-0.36, 0.46, 0.7), aim: V(0.04, -0.12, 0.19), fov: 38 },
+  p: { pos: V(-0.36, 0.44, 0.7), aim: V(0.0, -0.1, 0.16), fov: 48 },
 };
 /** S7b is one held frame, low on the operator's left: the OFF lever and its plate in the lower middle, the hand coming
  *  in from the operator (bottom right), the AI twin's lamps, WORSE tiles and CAN tiles above, the REACTOR's CAN'T
@@ -181,9 +181,14 @@ const THROW_LEAD = 0.12;
 const AI_DIE = 0.1;
 /** S7: the forearm's world direction (wrist → elbow): from the operator standing in front (S7a), a little to the
  *  left of OFF (S7b); during the throw the arm follows the lever this much (the rest is the wrist bending) */
-const ARM_A = V(0.5, -0.35, 0.8);
-const ARM_B = V(0.22, -0.56, 0.8);
-const ARM_FOLLOW = 0.55;
+const ARM_A = V(0.36, 0.02, 0.93);
+const ARM_B = V(0.12, -0.42, 0.9);
+const ARM_FOLLOW = 0.4;
+/** S7: the upper arm, the shoulder from the elbow (world, m; pc-hand ArmRig: the elbow bends, no straight beam of sleeve) */
+const SHOULDER_A = V(0.02, 0.28, 0.08);
+/** S7b's low camera sees the forearm come from the lower right toward the lens: its elbow is off the frame (a straight
+ *  sleeve; an upper arm rose into the AI twin's panel there) */
+const SHOULDER_B = null;
 /** S7b: the hand comes in along the arm from this far out (m) */
 const HOOK_FROM = 0.5;
 /** S7a: the hand's own fill (so skin reads as skin under the amber lamps): colour, level, offset from the knob */
@@ -255,6 +260,8 @@ interface St {
   /** the hook's wrist position in the OFF lever's frame and its pose, every gripping finger seated (solved once) */
   hook: THREE.Vector3;
   hookPose: HandPose;
+  /** S7b: the open hand on its way in, its thumb held clear of the handle (v3-hand solveReach) */
+  reachPose: HandPose;
   knob: THREE.Vector3;
   knobPose: HandPose;
   /** helpers for the contact QA: the OFF handle's frame */
@@ -403,6 +410,7 @@ function poseHand(st: St, t: number, sh: ShotId) {
     return { M: new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)), P };
     };
     const S = lowPassed(t, state);
+    hand.arm.shoulder = SHOULDER_A;
     hand.pose(S.P, S.M, ARM_A);
     hand.fill(room.anchor(`leverTip${LEVER_K}`).add(FILL_A.at), FILL_A.colour, FILL_A.level);
     // the gripping fingers and the thumb may touch the knob (its box's corners stand 1.2 cm proud of the ball); no part
@@ -422,7 +430,7 @@ function poseHand(st: St, t: number, sh: ShotId) {
   const L = leverMatrix(deskPt, n, offP);
   const u = easeIO(seg(t, T.out + HOOK_IN_FROM, arrive - HOOK_SEAT), HOOK_IN_EASE[0], HOOK_IN_EASE[1]);
   const down = minJerk(seg(t, arrive - HOOK_SEAT, arrive - 0.03));
-  const P = mixPose(POSES.open, st.hookPose, minJerk(seg(t, arrive - 0.06, arrive + 0.08)));
+  const P = mixPose(st.reachPose, st.hookPose, minJerk(seg(t, arrive - 0.06, arrive + 0.08)));
   const seat = L.clone().multiply(new THREE.Matrix4().makeTranslation(st.hook.x, st.hook.y + HOOK_ABOVE * (1 - down), st.hook.z)).multiply(HOOK_BASIS);
   const armB = ARM_B.clone().normalize();
   // the way in: from the operator's side along the arm, but level or a little above the handle (never from below:
@@ -438,6 +446,7 @@ function poseHand(st: St, t: number, sh: ShotId) {
   // the forearm: from the operator, following the lever's tilt by ARM_FOLLOW (the wrist bends for the rest)
   const back = V(-1, 0, 0).transformDirection(M);
   const arm = armB.clone().lerp(back, ARM_FOLLOW * offP).normalize();
+  hand.arm.shoulder = SHOULDER_B;
   hand.pose(P, M, arm);
   hand.fill(deskPt.clone().add(FILL_B.at), FILL_B.colour, FILL_B.level);
   st.handleObj.matrix.copy(L);
@@ -660,7 +669,7 @@ const section: CinemaSection = {
     glow.position.copy(aiC);
     glow.lookAt(aiC.x, aiC.y, 1);
     ctx.group.add(glow);
-    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, knob: kn.root, knobPose: kn.pose, handleObj, glow });
+    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, reachPose: solveReach(POSES.open, hk.root, HOOK_ABOVE, hk.pose), knob: kn.root, knobPose: kn.pose, handleObj, glow });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx);

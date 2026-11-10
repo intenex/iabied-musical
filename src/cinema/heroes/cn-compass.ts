@@ -138,6 +138,33 @@ const BRASS = {
   grown: new THREE.Color(0.98, 0.72, 0.33),
 };
 
+/**
+ * THE BRASS'S LOOK (sweep 10): a museum photograph of an antique instrument. `?cnbrass=0` = the look before.
+ *   rough     the brass's roughness scale (lower = a harder polish, darker darks, hotter lines of light)
+ *   aniso     lathe-turned: the highlight stretched across the turning (0 = round highlights). LEAVE AT 0:
+ *             above 0 the thin bezel and gimbal rings mirror the HDR moon all the way round and the bloom
+ *             veils the dial (bisected at 82.5; out/review/mv10/06/brass/bisect.jpg)
+ *   ring      the turning rings' depth in the bump (tool marks of three widths, each line its own depth)
+ *   oxide     the tarnish: how dark and how un-metallic the oxide patches go (0..1)
+ *   lacquer   the old lacquer coat (clearcoat) and its roughness
+ *   strip, fill, warm   the light cards the metal and the glass reflect (keep under ~0.5, they bloom; 0 = off): a long cool strip
+ *             high on the left (the line of light down the rings), a broad soft fill in front, a warm strip low right
+ *   ivory     the compass card's tone (an aged ivory, not white paper)
+ */
+const BRASS_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnbrass') === '0');
+const BRASS_LOOK = {
+  rough: 1,
+  aniso: 0,
+  ring: 1.1,
+  oxide: 0.75,
+  lacquer: 0.25,
+  lacquerRough: 0.4,
+  strip: 0.35,
+  fill: 0.05,
+  warm: 0.3,
+  ivory: '#E4D6B8',
+};
+
 // ---------------------------------------------------------------- deterministic noise
 const h2 = (x: number, y: number) => {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -247,9 +274,33 @@ function brassSurface(rings: boolean): { albedo: THREE.Texture; rough: THREE.Tex
       const n2 = noiseAt(x / S * 3.1 + 0.37, y / S * 3.1 + 0.11);
       // tarnish: darker, slightly browner where the noise is high
       const tarn = Math.max(0, (n - 0.52) * 2.6);
+      const i = (y * S + x) * 4;
+      if (BRASS_ON) {
+        // turned on a lathe: tool marks of three widths along constant v (they tile: whole turns in S), each line's
+        // depth its own, so the rings read as cut, not printed; brushed plates get a fine straight grain instead
+        const TAU = Math.PI * 2;
+        const line = hash1(y * 1.37) * 0.5 + hash1(Math.floor(y / 3) * 2.11) * 0.3 + hash1(Math.floor(y / 11) * 3.7) * 0.2;
+        const ring = rings ? 0.45 * (0.5 + 0.5 * Math.sin((y / S) * TAU * 64)) + 0.55 * line : 0.5 + 0.5 * (hash1(x * 1.93) - 0.5);
+        // the oxide: brown-black patches with a soft edge, a little verdigris in their middles; it is not metal
+        const ox = Math.min(1, tarn * 1.5) * BRASS_LOOK.oxide;
+        const verd = Math.max(0, tarn - 0.75) * 0.5 * BRASS_LOOK.oxide;
+        const k = 0.9 + 0.1 * n2 - 0.06 * (ring - 0.5);
+        ai.data[i] = Math.min(255, 255 * k * (1 - 0.62 * ox - 0.1 * verd));
+        ai.data[i + 1] = Math.min(255, 255 * k * (1 - 0.66 * ox + 0.1 * verd));
+        ai.data[i + 2] = Math.min(255, 255 * k * (1 - 0.74 * ox + 0.06 * verd));
+        ai.data[i + 3] = 255;
+        // G = roughness (handling wear in the gloss: a slow +-0.1), B = metalness (the oxide is a dull non-metal)
+        const rough = 0.3 + 0.2 * (n - 0.35) + 0.08 * n2 + 0.5 * ox + 0.1 * (ring - 0.5);
+        ri.data[i] = ri.data[i + 1] = Math.max(20, Math.min(255, 255 * rough));
+        ri.data[i + 2] = Math.min(255, 255 * (1 - 0.8 * ox));
+        ri.data[i + 3] = 255;
+        const bump = 0.5 + 0.3 * (ring - 0.5) + 0.06 * (n2 - 0.5) - 0.1 * ox;
+        bi.data[i] = bi.data[i + 1] = bi.data[i + 2] = Math.max(0, Math.min(255, 255 * bump));
+        bi.data[i + 3] = 255;
+        continue;
+      }
       const ring = rings ? 0.5 + 0.5 * Math.sin(y * 0.9 + n2 * 3) : 0.5;
       const k = 0.86 + 0.14 * n2 - 0.3 * tarn;
-      const i = (y * S + x) * 4;
       ai.data[i] = Math.min(255, 255 * k * (1 - 0.05 * tarn));
       ai.data[i + 1] = Math.min(255, 255 * k * (1 - 0.12 * tarn));
       ai.data[i + 2] = Math.min(255, 255 * k * (1 - 0.22 * tarn));
@@ -788,6 +839,17 @@ export function moonEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
   card(26, 10, new THREE.Vector3(28, 4, 8), new THREE.Color(1.0, 0.6, 0.28).multiplyScalar(0.55));
   card(30, 30, new THREE.Vector3(0, -26, 6), new THREE.Color(0.5, 0.32, 0.16).multiplyScalar(0.25));
   card(16, 3, new THREE.Vector3(-24, 6, -26), new THREE.Color(0.6, 0.64, 0.75).multiplyScalar(0.4));
+  if (BRASS_ON) {
+    // light the reflection, not the object (a tabletop photographer's cards): a long cool strip high on the left
+    // draws the line of light down every ring and tube; a broad dim fill in front keeps the shadow side brass, not
+    // black; a warm strip low on the right is the warm star's side. Between them the sky stays dark: the contrast
+    // is what reads as polished metal.
+    const L = BRASS_LOOK;
+    if (L.strip > 0) card(5, 34, new THREE.Vector3(-26, 22, 14), new THREE.Color(0.78, 0.86, 1.0).multiplyScalar(L.strip));
+    if (L.strip > 0) card(3, 22, new THREE.Vector3(20, 26, -22), new THREE.Color(0.8, 0.86, 1.0).multiplyScalar(L.strip * 0.45));
+    if (L.fill > 0) card(30, 22, new THREE.Vector3(4, 10, 34), new THREE.Color(0.62, 0.68, 0.84).multiplyScalar(L.fill));
+    if (L.warm > 0) card(20, 3, new THREE.Vector3(30, -3, 16), new THREE.Color(1.0, 0.62, 0.3).multiplyScalar(L.warm));
+  }
   const pm = new THREE.PMREMGenerator(renderer);
   const env = pm.fromScene(scene, 0.02).texture;
   pm.dispose();
@@ -902,6 +964,18 @@ function makeMats(variant: CompassVariant, words: { smart: string; wants: string
       clearcoat: 0.25,
       clearcoatRoughness: 0.35,
     });
+    if (BRASS_ON) {
+      const L = BRASS_LOOK;
+      mat.roughness = rough * L.rough;
+      mat.metalnessMap = s.rough; // B = metalness: the oxide patches are not metal
+      mat.bumpScale = 0.6 * L.ring;
+      // turned parts: u runs round the turning on every lathe, torus, tube and cylinder here, so the highlight
+      // stretches along v (across the tool marks), as on a real turned ring
+      mat.anisotropy = flat ? L.aniso * 0.6 : L.aniso;
+      mat.anisotropyRotation = Math.PI / 2;
+      mat.clearcoat = L.lacquer;
+      mat.clearcoatRoughness = L.lacquerRough;
+    }
     mat.userData.envK = 1;
     return mat;
   };
@@ -915,7 +989,7 @@ function makeMats(variant: CompassVariant, words: { smart: string; wants: string
     brass: brass(1, false),
     brassDark: brass(1, false, 0.62),
     brassPolished: brass(0.55, false),
-    dial: plate(T.dial, { color: 0xffffff, metalness: 0, roughness: 1, clearcoat: 0.3, clearcoatRoughness: 0.4 }),
+    dial: plate(T.dial, { color: BRASS_ON ? new THREE.Color(BRASS_LOOK.ivory) : 0xffffff, metalness: 0, roughness: 1, clearcoat: 0.3, clearcoatRoughness: 0.4 }),
     quad: plate(q, { color: 0xffffff, metalness: 0, roughness: 1, clearcoat: 0.45, clearcoatRoughness: 0.3 }),
     needle: plate(nd, { color: 0xffffff, metalness: 0.2, roughness: 1, clearcoat: 0.8, clearcoatRoughness: 0.15, emissive: lumNeedle, emissiveMap: nd.lum, emissiveIntensity: 1.2 }),
     merid: plate(T.merid, { color: tint.clone().multiplyScalar(1.05), metalness: 1, roughness: 1 }),

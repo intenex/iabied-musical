@@ -353,7 +353,7 @@
    }
   },
   {
-   "s": "a mind is growing here",
+   "s": "an AI is growing here",
    "copy": "BRIDGE.dcSub",
    "drawn": true,
    "via": "canvas",
@@ -364,7 +364,7 @@
     }
    ],
    "room": {
-    "em": 16.28,
+    "em": 15.54,
     "chars": 16
    }
   },
@@ -384,6 +384,42 @@
     "chars": 7
    },
    "lyric": true
+  },
+  {
+   "s": "AN AI: A MIND GROWN FROM NUMBERS",
+   "copy": "CHORUS.grown.tag",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 178
+    },
+    {
+     "section": "ch3",
+     "t": 205
+    }
+   ],
+   "room": {
+    "em": 23.68,
+    "chars": 24
+   }
+  },
+  {
+   "s": "its wants are grown too, like the birds’ taste",
+   "copy": "BRIDGE.ai[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 179
+    }
+   ],
+   "room": {
+    "em": 34.04,
+    "chars": 34
+   }
   },
   {
    "s": "HOPING IT’LL CARE",
@@ -496,22 +532,6 @@
    "room": {
     "em": 29.4,
     "chars": 29
-   }
-  },
-  {
-   "s": "A MIND GROWN FROM NUMBERS",
-   "copy": "CHORUS.grown.tag",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "ch3",
-     "t": 205
-    }
-   ],
-   "room": {
-    "em": 17.5,
-    "chars": 18
    }
   },
   {
@@ -650,8 +670,23 @@
    "drawn": false
   },
   {
+   "s": "prime: can’t be laid out in equal rows",
+   "copy": "INTRO.prime",
+   "drawn": false
+  },
+  {
    "s": "rule: n must be prime",
    "copy": "INTRO.rule",
+   "drawn": false
+  },
+  {
+   "s": "a taste evolution grew in them",
+   "copy": "INTRO.taste",
+   "drawn": false
+  },
+  {
+   "s": "a bird fable (it’s about AI)",
+   "copy": "INTRO.fable",
    "drawn": false
   },
   {
@@ -713,14 +748,14 @@
    "s": "our Sun · that’s us",
    "copy": "OUTRO.us",
    "drawn": false
-  },
-  {
-   "s": "INCORRECT ✓",
-   "copy": "V2.ask.verdict",
-   "drawn": false
   }
  ],
  "letters": [
+  {
+   "run": "primea",
+   "section": "intro",
+   "t": 26
+  },
   {
    "run": "GOODcarrying",
    "section": "v1",
