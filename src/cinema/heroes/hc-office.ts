@@ -206,7 +206,17 @@ const BOUNCE_POWER = 0.5;
 /** how far the pull chain drops on the click (m) */
 const CHAIN_DROP = 0.012;
 /** the key light's power (the lamp bulb) */
-const KEY_POWER = 1.35;
+const KEY_POWER = 1.6;
+/** Look (sweep 10) · the lamp's pool on the desk: the cone's half angle (rad; smaller = a tighter pool) and how much of
+ *  it is soft falloff (1 = the light eases from the pool's centre all the way to its edge, no visible rim) */
+const KEY_POOL = { angle: 0.86, soft: 1.0 };
+/** Look (sweep 10) · the room's fill under the lamp: `dark` with the lamp off, plus `lamp` with it on (it was 0.25 and
+ *  0.55: a fill that strong flattened the pool), and its tones (sky, ground): a cool dusk from the window against the
+ *  warm lamp, so the shadows on the desk read blue-grey, not brown */
+const FILL = { dark: 0.22, lamp: 0.3, sky: 0x4a4a52, ground: 0x0f0c0a };
+/** Look (sweep 10) · the lamp breathes: a slow, small swell of the key (`amount` of its power; `rate` in rad/s). It
+ *  depends only on the frame's time. 0 switches it off */
+const KEY_BREATH = { amount: 0.02, rate: 0.9 };
 /** the tube's mouth flap (sweep 7, critic-i #2: it was a flat disc in the house brass, whose coarse noise map showed
  *  square cells in v1 E's held insert): a spun brass lid, lathe-turned (fine concentric turning marks, `rings` across
  *  its face, an anisotropic sheen across them), with a rolled bead round its rim (`bead`, m) and a hinge knuckle on a
@@ -1028,7 +1038,7 @@ export class HcOffice {
     const O = OFFICE;
 
     // ---------------- lights
-    const key = new THREE.SpotLight(HC.lamp, 0, 6, 1.05, 0.65, 2);
+    const key = new THREE.SpotLight(HC.lamp, 0, 6, KEY_POOL.angle, KEY_POOL.soft, 2);
     key.castShadow = true;
     key.shadow.mapSize.set(opts.shadowSize ?? 2048, opts.shadowSize ?? 2048);
     key.shadow.bias = -0.0004;
@@ -1038,7 +1048,7 @@ export class HcOffice {
     key.shadow.radius = 3;
     key.target = this.keyTarget;
     G.add(key, this.keyTarget);
-    const fill = new THREE.HemisphereLight(0x5a4632, 0x120c08, 0.6);
+    const fill = new THREE.HemisphereLight(FILL.sky, FILL.ground, 0.6);
     G.add(fill);
     const door = new THREE.RectAreaLight(HC.cherenkov, 0, O.door.glassW, O.door.glassY1 - O.door.glassY0);
     door.position.set(O.door.x, (O.door.glassY0 + O.door.glassY1) / 2, O.wallZ + 0.02);
@@ -1731,17 +1741,17 @@ export class HcOffice {
     // aim: down and forward, toward the blotter (follows the rock)
     const aim = new THREE.Vector3().subVectors(LAMP_AIM, bulb).applyAxisAngle(new THREE.Vector3(0, 0, 1), rock).add(bulb);
     this.keyTarget.position.copy(aim);
-    const flick = 1 + 0.012 * Math.sin(t * 31.0) * Math.sin(t * 7.3);
+    const flick = 1 + KEY_BREATH.amount * (0.6 * Math.sin(t * KEY_BREATH.rate + 0.3) + 0.4 * Math.sin(t * KEY_BREATH.rate * 0.41 + 1.7));
     const lampCol = new THREE.Color(HC.lamp).lerp(new THREE.Color(HC.heat), warm * 0.85);
     L.key.color.copy(lampCol);
     L.key.intensity = lamp * KEY_POWER * flick * (1 - warm * 0.45);
     for (const m of this.lampEmissive) m.emissiveIntensity = lamp * (1 - warm * 0.5) * SHADE_GLOW;
 
     // ---- fill: warm bounce off the blotter and desk
-    L.fill.intensity = (0.25 + 0.55 * lamp) * (s.fill ?? 1);
+    L.fill.intensity = (FILL.dark + FILL.lamp * lamp) * (s.fill ?? 1);
     L.bounce.intensity = lamp * BOUNCE_POWER * (s.fill ?? 1) * (1 - warm * 0.4);
     L.bounce.color.set(0xffb070).lerp(new THREE.Color(HC.heat), warm * 0.7);
-    L.fill.color.set(0x5a4632).lerp(new THREE.Color(HC.heat), heat * 0.4);
+    L.fill.color.set(FILL.sky).lerp(new THREE.Color(HC.heat), heat * 0.4);
 
     // ---- the door: breathing blue
     const doorAmt = s.door ?? 1;

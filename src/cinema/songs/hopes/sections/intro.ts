@@ -145,10 +145,11 @@ export const INTRO_E_END = {
 /** E: HOPES presses in letter by letter, this far apart (s); each press takes PRESS s */
 const LETTER_STAGGER = 0.06;
 const PRESS = 0.14;
-/** E: the footnote prints this long after "copes" ends */
-const FOOT_LAG = 0.05;
-/** E: the chorus card (on "And") and the tally (TALLY_LAG after "copes" ends) slide in */
-const CHO_CARD_AT = { l: new THREE.Vector3(0.015, 0.0052, 0.25), p: new THREE.Vector3(0.15, 0.0052, 0.325) };
+/** E: the footnote prints this long after "copes" ends (sweep 9: -0.1, right after the asterisk, so it has longer to be read) */
+const FOOT_LAG = -0.1;
+/** E: the chorus card (on "And") and the tally (TALLY_LAG after "copes" ends) slide in
+ *  (sweep 9, 9:16: x 0.15 to 0.175: the pull back's first second cut it to "HE CHORUS" at the frame's left edge) */
+const CHO_CARD_AT = { l: new THREE.Vector3(0.015, 0.0052, 0.25), p: new THREE.Vector3(0.175, 0.0052, 0.325) };
 /** (sweep 8: the tally stood on the first letter's corner in 16:9, the letter's corner running under its wedge) */
 const TALLY_AT = { l: new THREE.Vector3(0.655, 0.0, 0.29), p: new THREE.Vector3(0.34, 0.0, 0.31) };
 const TALLY_LAG = 0.25;
@@ -351,10 +352,11 @@ const section: CinemaSection = {
     const choIn = easeOutBack(seg(t, T.and - 0.05, T.and + 0.4), 1.1);
     const cAt = P ? CHO_CARD_AT.p : CHO_CARD_AT.l;
     const qFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, P ? 0 : 0.12, 0, 'YXZ'));
-    S.choCard.set({ pos: P ? { x: cAt.x, y: cAt.y, z: lerp(cAt.z + 0.25, cAt.z, choIn) } : { x: lerp(cAt.x - 0.3, cAt.x, choIn), y: cAt.y, z: cAt.z }, quat: qFlat, show: shot === 'E' && choIn > 0 ? 1 : 0 });
+    // (sweep 9, 9:16: both slide in from the side, on their own rows; from below they rose through the read-along's row)
+    S.choCard.set({ pos: P ? { x: lerp(cAt.x - 0.25, cAt.x, choIn), y: cAt.y, z: cAt.z } : { x: lerp(cAt.x - 0.3, cAt.x, choIn), y: cAt.y, z: cAt.z }, quat: qFlat, show: shot === 'E' && choIn > 0 ? 1 : 0 });
     const tIn = easeOutBack(seg(t, T.copesEnd + TALLY_LAG, T.copesEnd + TALLY_LAG + 0.45), 1.3);
     const tAt = P ? TALLY_AT.p : TALLY_AT.l;
-    S.tally.set({ pos: P ? { x: tAt.x, y: tAt.y, z: lerp(tAt.z + 0.2, tAt.z, tIn) } : { x: lerp(tAt.x + 0.25, tAt.x, tIn), y: tAt.y, z: tAt.z }, yaw: P ? 0 : -0.12, received: 0, granted: 0, show: shot === 'E' ? tIn : 0 });
+    S.tally.set({ pos: P ? { x: lerp(tAt.x + 0.2, tAt.x, tIn), y: tAt.y, z: tAt.z } : { x: lerp(tAt.x + 0.25, tAt.x, tIn), y: tAt.y, z: tAt.z }, yaw: P ? 0 : -0.12, received: 0, granted: 0, show: shot === 'E' ? tIn : 0 });
 
     // ---- camera
     const k = P ? 'p' : 'l';
@@ -436,7 +438,9 @@ const section: CinemaSection = {
     if (!S) return { ...VOICES };
     const s = shotAt(S.T, t);
     // D/E: the words print on the broadside too, but the read-along stays full size (phone legibility)
-    if (s === 'E' || s === 'D') return { ...VOICES, place: P ? 0.86 : 0.9 };
+    // (sweep 9, 9:16: 0.86 to 0.92, on the desk's dark front: the chorus's card slides in on "And" on the row above it,
+    // and sat on the line's row at 0.86 while the pull back began)
+    if (s === 'E' || s === 'D') return { ...VOICES, place: P ? 0.92 : 0.9 };
     if (s === 'C') return { ...VOICES, place: P ? 0.84 : 0.9, width: P ? 0.86 : 0.94 };
     // A2: the top of the frame is the dark wall (the theatre's header sits low)
     return { ...VOICES, place: P ? 0.14 : 0.16 };
