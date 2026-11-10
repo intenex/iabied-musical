@@ -217,6 +217,23 @@ APIs are in each file's header.
   - The bullfinch's feather texture is an alpha cut-out with white transparent texels: it's edge-padded at load (`padTexture`), or a white zigzag bleeds along the wing edges.
   - A nest's point light lights everything near it: pass `light` < 1 when a bird stands at the nest (the male's orange breast goes fiery).
 
+## Clarity notes (sweep 9's critic: the film never said AI, and never showed 91)
+Margin notes that say the premise in plain words. All words are in `copy.ts`; each block of constants has a URL flag that hides it (the before state for a pair).
+- **Intro, "prime" and "taste" (`sections/intro.ts` `CLARITY`, `?cnclar=0`):** `INTRO.prime` writes over the "5 ✓" on "prime" (`prime.at` per aspect, `wrap` px at 1080p) and stays into D's opening (`outBy`); `INTRO.taste` writes under the struck rule (`taste.after` s after the strike); `INTRO.fable` is the kicker over "No. 06" on the title (`fable.at`, `fable.up`).
+- **v3, "91 ✓" (`sections/v3.ts` `FOOLED`, `?cnfooled=0`):** `V3.fooled` lands on "ninety-one" with a leader to the heap's crown (`side` / `up` per aspect), stays under the heap's front rim in the grid shot (`below`), and is struck on the first "wall" (`strike`). `V3.grid.verdict` writes on the second "wall".
+- **Bridge, "AN AI" (`sections/bridge.ts` `AI_NOTE`, `?cnainote=0`):** `BRIDGE.ai` (two lines) writes from "as" in the datacenter's third shot, on the counter's left edge (`y`, `gap`, sizes), with a leader to the instrument's dial. `BRIDGE.dcSub` is the line under A DATACENTER on the Earth; `CHORUS.grown.tag` names the blue instrument in ch3.
+- After a change of words: `npx tsx tools/i18n/film-strings.mts --scan --rescan --base http://127.0.0.1:<port> nest-3d`, then `tools/i18n/film-audit.mts --lang ja` and `--lang zh-Hans` (a removed string stays "drawn" until the rescan).
+
+## Look: the brass (sweep 10)
+The mind-instrument's brass, its light and its card are one block, `BRASS_LOOK`, at the top of `src/cinema/heroes/cn-compass.ts`. `?cnbrass=0` shows the look before (for a pair).
+- **Tarnish:** `oxide` (0..1) is how dark and how un-metallic the brown oxide patches go (the texture's blue channel is the metalness). 0 = clean brass.
+- **Tool marks:** `ring` is the depth of the lathe's rings in the bump. `rough` scales the polish (lower = harder polish; under ~0.8 the rings start to bloom).
+- **Lacquer:** `lacquer` and `lacquerRough` are the old clear coat. A sharp coat (`lacquerRough` under ~0.25) mirrors the moon and blooms.
+- **Light cards:** `strip` (cool, high left), `fill` (broad, in front), `warm` (low right) are what the metal and the glass reflect, built in `moonEnv`. Keep each under ~0.5; 0 = off.
+- **The card:** `ivory` is the compass card's tone.
+- **`aniso` stays 0.** Any anisotropy makes the thin bezel and gimbal rings mirror the moon all the way round, and the bloom veils the dial.
+- Check a change at 74.5, 82.5, 92 and 150 in both aspects: `npx tsx render/frames.ts --video nest-3d --base http://127.0.0.1:<port> --at 74.5,82.5,92,150 --out <dir>` (add `--q '&cnbrass=0'` for the before, `--w 1080 --h 1920` for 9:16).
+
 ## Release (exact commands)
 Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Symlink `assets/models` into the worktree, because the birds are the real `dove` model.
 
