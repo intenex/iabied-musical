@@ -231,6 +231,14 @@ function twoShot(cin: SectionCtx['cin'], vfov: number, xl: number, dl: number, x
   return { cx: xl + k * (d - dl), d };
 }
 
+/** 9:16's two-shot of the card and the sister (P_TWO), held: the swivel shot, and where her rise starts */
+function swivelP(ctx: SectionCtx) {
+  const KP = LAYOUT.principles;
+  const cardH = 10.4, cardW = 8.6, vfov = 58;
+  const f = twoShot(ctx.cin, vfov, KP.card[0] - cardW / 2 - P_TWO.sisMargin, 0, KP.sister[0] + P_TWO.sisBack, KP.card[1] - KP.sister[1]);
+  return { pos: over(R3, f.cx + P_TWO.azSwivel, KP.card[1], cardH * 0.52, f.d), tgt: over(R3, f.cx, KP.card[1], cardH * 0.5 + 0.5), fov: vfov };
+}
+
 function sung(f: GdFigure, words: { t0: number; t1: number }[], lines: ({ t0: number; t1: number } | undefined)[]) {
   f.say(words);
   for (const l of lines) if (l) f.sing(l.t0, l.t1);
@@ -492,16 +500,16 @@ const section: CinemaSection = {
         // from the right, a little closer and held still: the card swings round on "won't" — big in frame — and
         // its back reads: "which prove that it CAN be done", "(Nor any of these neither.)"
         const KP = LAYOUT.principles;
-        const cardH = 10.4, cardW = 8.6;
+        const cardH = 10.4;
         const vfov = P ? 58 : 30;
         const tanH = Math.tan(THREE.MathUtils.degToRad(vfov / 2));
         if (P) {
           // 9:16: the card and the sister together (P_TWO)
-          const f = twoShot(ctx.cin, vfov, KP.card[0] - cardW / 2 - P_TWO.sisMargin, 0, KP.sister[0] + P_TWO.sisBack, KP.card[1] - KP.sister[1]);
-          pos = over(R3, f.cx + P_TWO.azSwivel, KP.card[1], cardH * 0.52, f.d);
-          tgt = over(R3, f.cx, KP.card[1], cardH * 0.5 + 0.5);
+          const w = swivelP(ctx);
+          pos = w.pos;
+          tgt = w.tgt;
           focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
-          fov = vfov;
+          fov = w.fov;
           break;
         }
         const d = cardH / Math.min(0.93, CARD_FILL + 0.08) / (2 * tanH);
@@ -520,10 +528,20 @@ const section: CinemaSection = {
         const noteC: [number, number] = [nb.x + nb.w / 2, nb.y - nb.h / 2];
         const hx = noteC[0] + 0.6 + (P ? 0 : SISTER_HIGH_X);
         const H = P ? SISTER_HIGH.p : SISTER_HIGH.l;
-        pos = over(R3, KP.sister[0] + (P ? 1.2 : 2.2), KP.sister[1], P ? 9.0 : 7.6, P ? 17 : 15).lerp(over(R3, hx + H.dx, H.y, H.up, H.d), k);
-        tgt = over(R3, KP.sister[0] - (P ? 0.2 : 1.0), KP.sister[1], P ? 5.6 : 5.2).lerp(over(R3, hx + H.dx, noteC[1] + H.aim, H.lift), k);
+        if (P) {
+          // (sweep 9, critic #15) 9:16 starts on the card two-shot it cuts from (the whole card and the sister) and rises
+          // from there: a cut in to her close showed half the card, "IPLES / EMY / AN be done", on "You can't name the one"
+          const w = swivelP(ctx);
+          pos = w.pos.clone().lerp(over(R3, hx + H.dx, H.y, H.up, H.d), k);
+          tgt = w.tgt.clone().lerp(over(R3, hx + H.dx, noteC[1] + H.aim, H.lift), k);
+          focus = over(R3, KP.sister[0], KP.sister[1], 4).lerp(over(R3, noteC[0], noteC[1], 0), k);
+          fov = w.fov + (56 - w.fov) * k;
+          break;
+        }
+        pos = over(R3, KP.sister[0] + 2.2, KP.sister[1], 7.6, 15).lerp(over(R3, hx + H.dx, H.y, H.up, H.d), k);
+        tgt = over(R3, KP.sister[0] - 1.0, KP.sister[1], 5.2).lerp(over(R3, hx + H.dx, noteC[1] + H.aim, H.lift), k);
         focus = over(R3, KP.sister[0], KP.sister[1], 4).lerp(over(R3, noteC[0], noteC[1], 0), k);
-        fov = P ? 56 : 38;
+        fov = 38;
         break;
       }
     }

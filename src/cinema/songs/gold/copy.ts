@@ -94,7 +94,8 @@ export const SHARED = {
   },
   endCard: {
     line1: 'LEAD CAN TURN TO GOLD. THE ALCHEMISTS WERE NEVER CLOSE.',
-    line2: 'NEITHER ARE THE AI MAKERS.',
+    // (sweep 9, critic #24) broken after ARE: wrapped, MAKERS. stood alone on the red row
+    line2: 'NEITHER ARE\nTHE AI MAKERS.',
     next: 'continued in No. 16 · I DON’T WANT TO BE ALARMIST',
     title: 'LEAD INTO GOLD · No. 15',
     sub: 'IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL',

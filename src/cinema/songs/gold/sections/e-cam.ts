@@ -96,6 +96,7 @@ const F8_FROM = 0.1;
 /** O9 the slow move in on the dial's back and its loose thread (s) */
 const O9_MOVE = 2.2;
 const F6_P = -0.9;
+const F6_L = { dx: 2.0, size: 13.5, lift: 5.8 };
 // (sweep 9, critic #16) 9:16's F2 aims a little further right: Death's sign read "THE WI" until he rose (177.7-180.6)
 const FP = { f1: { dx: 1.75, size: 17.5 }, f2: { dx: 1.9, size: 16.5 }, f3: { dx: 2.5, size: 21 }, f5: { dx: 2.0, size: 15 } };
 const O9_P = 1.5;
@@ -127,7 +128,9 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   k.push(key(T.feed - 0.2 + VISION_TILT, VISION_TILT, view(S.at('cloud'), P ? 13 : 13.5, P, { elev: 9, az: -22, lift: 7.4, ap: AP_PLATE }), { push: 0.01 }));
   // F6 "You don't know how!": a cut to the gutter: the slip, 82, the sister pointing at it
   // (sweep 8) 9:16 `F6_P` cm toward the brother's side: the slip whole in the frame (its PROTONS cut by the frame's edge), the sister still inside it
-  k.push(key(T.you, 0, view(P ? S.at('note').add(new THREE.Vector3(F6_P, 0, 0)) : S.at('note'), P ? 11 : 12, P, { elev: 30, az: 6, lift: 3.6, ap: AP_FIG }), { cut: true, push: 0.04 }));
+  // (sweep 9, critic #17b) 16:9 `F6_L`: aimed toward the sister and a little wider and higher, so the brother at the left edge is out
+  // of the frame (his head was under the scroll, cut off, 190-191.6)
+  k.push(key(T.you, 0, view(P ? S.at('note').add(new THREE.Vector3(F6_P, 0, 0)) : S.at('note').add(new THREE.Vector3(F6_L.dx, 0, 0)), P ? 11 : F6_L.size, P, { elev: 30, az: 6, lift: P ? 3.6 : F6_L.lift, ap: AP_FIG }), { cut: true, push: 0.04 }));
   // F7 "There is no winner but Death" (both): a cut back to the whole spread
   k.push(key(T.there3 - CUT.word, 0, view(S.at('spread'), P ? 28 : 33, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { cut: true, push: 0.012 }));
   // F8 everything folds flat; up over the book for the turn
