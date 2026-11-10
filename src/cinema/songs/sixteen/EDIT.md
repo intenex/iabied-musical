@@ -20,6 +20,13 @@ Builders fill in their blocks (shot table rows, shared hero API summaries, recip
 
 Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pickups, hold-back for lines that run past a downbeat); the times above are approximate.
 
+## Look (sweep 10: the whole film)
+`look.ts` `FILM_LOOK` is laid on every shot (`ShHall.create` sets `cin.filmLook`; every section builds the hall): `ao` (the dark in creases and corners), `contact` (the short shadow where a thing touches another), `film` (the tone curve: 1 = a film curve with deeper blacks and a real shoulder, 0 = the old soft curve).
+- Less or more grounding everywhere: `FILM_LOOK.ao` / `.contact` (0 = off). A softer picture with lifted blacks: `FILM_LOOK.film` toward 0.
+- One shot only: in that section's `update`, `cin.grade.ao = 0.4` (or `contact`, `film`); the grade resets every frame, so it holds only where you set it.
+- See the film as it was before: add `&look10=0` to the studio URL, or `--q '&look10=0'` to `render/frames.ts`.
+- Check 3.4, 20.9, 49, 104.5, 141, 187.5, 235, 246.6, 260.5, 266 in both aspects (the printer, the hand on the timer, the hall, the tripod, the locks, the darkroom, the desk, the printout close, the dawn exterior, the office).
+
 ## The night clock (director)
 `night.ts` maps song time to the run's hours by six word anchors ("Begin." 0:00, v2 "language" 1:00, ch2 "Sixteen" 4:00, br "Tomorrow" 8:00, final "Sixteen" 12:00, "Hour sixteen." 16:00). To move the night, edit `ANCHORS`; to change how fast the translators lose track, edit `INTERPRETED`. The log entries that print through the night are `SHARED.log` in `copy.ts` (each with its `at` hour).
 
