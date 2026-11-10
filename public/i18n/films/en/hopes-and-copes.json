@@ -469,7 +469,7 @@
     }
    ],
    "room": {
-    "em": 18.66,
+    "em": 18.64,
     "chars": 19
    }
   },
@@ -525,8 +525,8 @@
     }
    ],
    "room": {
-    "em": 3.85,
-    "chars": 4
+    "em": 5.26,
+    "chars": 5
    }
   },
   {
@@ -1042,7 +1042,7 @@
     }
    ],
    "room": {
-    "em": 2.73,
+    "em": 3,
     "chars": 3
    }
   },
@@ -1062,7 +1062,7 @@
     }
    ],
    "room": {
-    "em": 1.52,
+    "em": 1.66,
     "chars": 2
    }
   },
@@ -1106,10 +1106,6 @@
     },
     {
      "section": "v4",
-     "t": -1
-    },
-    {
-     "section": "final",
      "t": -1
     }
    ],
@@ -1469,7 +1465,7 @@
    "s": "IT WILL TRADE WITH US",
    "copy": "V2.card.hope",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v2",
@@ -1480,12 +1476,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 8.96,
     "chars": 9
@@ -1593,44 +1583,32 @@
    "s": "LOWTECHNIA",
    "copy": "V2.ledger.rows[0][0]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v2",
      "t": -1
     }
    ],
-   "fit": {
-    "w": 703,
-    "h": 110,
-    "maxSize": 92,
-    "minSize": 40
-   },
    "room": {
-    "em": 5.23,
-    "chars": 5
+    "em": 5.78,
+    "chars": 6
    }
   },
   {
    "s": "HIGHTECHISTAN",
    "copy": "V2.ledger.rows[1][0]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v2",
      "t": -1
     }
    ],
-   "fit": {
-    "w": 521,
-    "h": 110,
-    "maxSize": 92,
-    "minSize": 40
-   },
    "room": {
-    "em": 6.24,
-    "chars": 6
+    "em": 6.95,
+    "chars": 7
    }
   },
   {
@@ -1729,7 +1707,7 @@
     }
    ],
    "room": {
-    "em": 2.07,
+    "em": 1.7,
     "chars": 2
    }
   },
@@ -1745,8 +1723,8 @@
     }
    ],
    "room": {
-    "em": 7.21,
-    "chars": 7
+    "em": 6,
+    "chars": 6
    }
   },
   {
@@ -1794,7 +1772,7 @@
     }
    ],
    "room": {
-    "em": 9.4,
+    "em": 9.16,
     "chars": 9
    }
   },
@@ -1810,7 +1788,7 @@
     }
    ],
    "room": {
-    "em": 14.12,
+    "em": 13.68,
     "chars": 14
    }
   },
@@ -1850,7 +1828,7 @@
    "s": "IT WILL KEEP US AS PETS",
    "copy": "V3.card.hope",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v3",
@@ -1861,12 +1839,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 9.51,
     "chars": 10
@@ -1987,28 +1959,6 @@
    }
   },
   {
-   "s": "FOR SALE",
-   "copy": "V3.forSale",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "v3",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 232,
-    "h": 116,
-    "maxSize": 78,
-    "minSize": 24
-   },
-   "room": {
-    "em": 3.36,
-    "chars": 3
-   }
-  },
-  {
    "s": "BEST IN SHOW",
    "copy": "V3.podium.rosette",
    "drawn": true,
@@ -2121,7 +2071,7 @@
    "s": "IT WILL LEAVE US EARTH",
    "copy": "V4.card.hope",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2132,12 +2082,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 9.17,
     "chars": 9
@@ -2326,7 +2270,7 @@
    "s": "IT WILL LOVE US",
    "copy": "CHORUS.copes[0]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2337,12 +2281,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 6.18,
     "chars": 6
@@ -2352,7 +2290,7 @@
    "s": "IT WILL BE GRATEFUL TO ITS MAKERS",
    "copy": "CHORUS.copes[1]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2363,12 +2301,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 13.97,
     "chars": 14
@@ -2378,7 +2310,7 @@
    "s": "IT WILL FIND US FASCINATING",
    "copy": "CHORUS.copes[2]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2389,12 +2321,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 11.24,
     "chars": 11
@@ -2404,7 +2330,7 @@
    "s": "IT WILL NEED OUR ART",
    "copy": "CHORUS.copes[3]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2415,12 +2341,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 8.05,
     "chars": 8
@@ -2430,7 +2350,7 @@
    "s": "IT WILL LEARN KINDNESS FROM OUR BOOKS",
    "copy": "CHORUS.copes[4]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2441,12 +2361,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 16.54,
     "chars": 17
@@ -2456,7 +2370,7 @@
    "s": "IT WILL BE TOO WISE TO BE CRUEL",
    "copy": "CHORUS.copes[5]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2467,12 +2381,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 12.89,
     "chars": 13
@@ -2482,7 +2390,7 @@
    "s": "IT WILL KEEP US IN A NATURE RESERVE",
    "copy": "CHORUS.copes[6]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2493,12 +2401,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 13.93,
     "chars": 14
@@ -2508,7 +2410,7 @@
    "s": "IT WILL WANT COMPANY",
    "copy": "CHORUS.copes[7]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2519,12 +2421,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 9.41,
     "chars": 9
@@ -2534,7 +2430,7 @@
    "s": "IT WILL VALUE ALL LIFE",
    "copy": "CHORUS.copes[8]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2545,12 +2441,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 8.31,
     "chars": 8
@@ -2560,7 +2450,7 @@
    "s": "IT WILL OBEY OUR LAWS",
    "copy": "CHORUS.copes[9]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2571,12 +2461,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 9.2,
     "chars": 9
@@ -2586,7 +2470,7 @@
    "s": "IT WILL SHARE THE UNIVERSE",
    "copy": "CHORUS.copes[10]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "v4",
@@ -2597,12 +2481,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 10.52,
     "chars": 11
@@ -2816,10 +2694,9 @@
     }
    ],
    "room": {
-    "em": 12.17,
-    "chars": 12
-   },
-   "lyric": true
+    "em": 12.94,
+    "chars": 13
+   }
   },
   {
    "s": "not selected",
@@ -2845,7 +2722,7 @@
    "s": "IT WILL GROW MORE MORAL",
    "copy": "PATTER.moral.hope",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "patter",
@@ -2856,12 +2733,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 10.8,
     "chars": 11
@@ -2917,7 +2788,7 @@
     }
    ],
    "room": {
-    "em": 6.7,
+    "em": 6.5,
     "chars": 7
    }
   },
@@ -2957,7 +2828,7 @@
    "s": "IT WILL CHOOSE LOVE",
    "copy": "PATTER.valentine.hope",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "patter",
@@ -2968,12 +2839,6 @@
      "t": -1
     }
    ],
-   "fit": {
-    "w": 418,
-    "h": 212,
-    "maxSize": 92,
-    "minSize": 34
-   },
    "room": {
     "em": 8.83,
     "chars": 9
@@ -3007,10 +2872,9 @@
     }
    ],
    "room": {
-    "em": 12.99,
-    "chars": 13
-   },
-   "lyric": true
+    "em": 13.78,
+    "chars": 14
+   }
   },
   {
    "s": "This deed grants the holder the quiet enjoyment",
@@ -3369,7 +3233,7 @@
     }
    ],
    "room": {
-    "em": 6.79,
+    "em": 6.96,
     "chars": 7
    }
   },
@@ -3385,7 +3249,7 @@
     }
    ],
    "room": {
-    "em": 5.5,
+    "em": 5.65,
     "chars": 6
    }
   },
@@ -3401,7 +3265,7 @@
     }
    ],
    "room": {
-    "em": 3.26,
+    "em": 3.39,
     "chars": 3
    },
    "lyric": true
@@ -3760,8 +3624,8 @@
    }
   },
   {
-   "s": "From: HUMANITY",
-   "copy": "HC_WORDS.fromLine()",
+   "s": "From: {s}",
+   "example": "From: HUMANITY",
    "drawn": true,
    "via": "canvas",
    "where": [
@@ -3790,10 +3654,7 @@
      "t": -1
     }
    ],
-   "room": {
-    "em": 7.94,
-    "chars": 8
-   }
+   "lyric": true
   },
   {
    "s": "{s} → dog",
@@ -3848,6 +3709,11 @@
    "copy": "V3.bred.b",
    "drawn": false,
    "lyric": true
+  },
+  {
+   "s": "FOR SALE",
+   "copy": "V3.forSale",
+   "drawn": false
   },
   {
    "s": "{n}st",
@@ -3991,7 +3857,347 @@
  ],
  "letters": [
   {
-   "run": "Woulditatleastbemeaningful",
+   "run": "HOC",
+   "section": "interlude",
+   "t": -1
+  },
+  {
+   "run": "HOCN",
+   "section": "interlude",
+   "t": -1
+  },
+  {
+   "run": "WWo",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoo",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoou",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouu",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouul",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouull",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouulld",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouulldd",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddi",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddii",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiit",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiitt",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiitta",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaa",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaat",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaatt",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattl",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattll",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlle",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattllee",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleea",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaa",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaas",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaass",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaasst",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaasstt",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttb",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbb",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbe",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbee",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeem",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemm",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemme",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmee",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeea",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaa",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaan",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaann",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanni",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaannii",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniin",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinn",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinng",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinngg",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggf",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggff",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggffu",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggffuu",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggffuul",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggffuull",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yy",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyo",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoo",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoou",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoouu",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoouur",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoouurr",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoouurrs",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoouurrss",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "sso",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssoo",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssoof",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssooff",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssooffa",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssooffaa",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssooffaar",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssooffaarr",
    "section": "coda",
    "t": -1
   }
