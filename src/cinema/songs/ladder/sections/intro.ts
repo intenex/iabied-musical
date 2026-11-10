@@ -154,9 +154,14 @@ const S6 = { x: -1.35, y: 1.3, py: 1.9, dist: 7.9, pdist: 7.6, pxTop: 1.3, push:
  * sputters on whole on "ten"; then ONE eased move (pan, crane and push together) from `after` s past "billion" to the
  * drum fill, landing on rung 1 and TOP RUNG? as the climber steps on. (It opened on the dark plate alone, so "First
  * rung:" sat on near-black for 1.6 s and rung 1 struck off the right edge, and it panned away while the number lit.)
- * Sweep 8: that move peaked at 47 px a frame; it is a CUT now, `cut` s before "billion", as TOP RUNG? strikes.
+ * Sweep 8: that move peaked at 47 px a frame; it is a CUT now. Sweep 9 (critic #1): the cut was on "billion", so the
+ * number was whole for two frames and gone for "billion dollars." (a hop between two framings of one subject). The
+ * cut is now `cutLag` s after "dollars." ends, on the drum fill's first hit: the lit $10,000,000,000 holds through the
+ * whole line, and in 9:16 TOP RUNG? strikes on the cut (16:9 keeps it on "billion").
  */
-const S6_P = { x: -2.4, y: 3.4, d: 10.5, cut: 0.06 };
+const S6_P = { x: -2.4, y: 3.4, d: 10.5, cutLag: 0.05 };
+/** 9:16 S6's cut, from the words (sweep 9) */
+const s6Cut = () => T.dollarsEnd + S6_P.cutLag;
 /** the breaker's flash on the stomp (grade.flash): 0.12 lifted the whole dark frame to grey for two frames (it read
  *  as a glitch); the sign striking is the light now, the flash only a breath of it */
 const STOMP_FLASH = 0.035;
@@ -268,7 +273,7 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
   // S6: rung 1 at eye level, PAYOUT and TOP RUNG? either side (portrait: opens on rung 1 and PAYOUT, then one move to
   // rung 1 and TOP RUNG? for the climber's step)
   const u = smooth(seg(t, T.first, T.hook1));
-  const pan = sub.frameT >= T.billion - S6_P.cut ? 1 : 0;
+  const pan = sub.frameT >= s6Cut() ? 1 : 0;
   const x = P ? S6_P.x + (S6.pxTop - S6_P.x) * pan : S6.x;
   const d = (P ? S6_P.d + (S6.pdist - S6_P.d) * pan : S6.dist) - S6.push * u;
   const y = P ? S6_P.y + (S6.py - S6_P.y) * pan : S6.y;
@@ -360,7 +365,8 @@ const section: CinemaSection = {
         // "more money": each rung's PAYOUT strikes with its `$`, up the column (the premise's numbers; they go dark at
         // "blows" with the rungs, and rung 1 strikes again in S6). Sweep 8: S4 showed unlit digits and a few dollar signs
         payout: pre ? [0, 1, 2, 3].map((k) => T.more + k * DOLLAR_STEP - PAYOUT_LEAD) : [T.ten],
-        top: pre ? [] : [T.billion],
+        // TOP RUNG? on "billion"; 9:16 is on the PAYOUT plate until S6's cut after "dollars.", so it strikes there
+        top: pre ? [] : [ctx.cin.portrait ? s6Cut() : T.billion],
       });
     });
     signs.forEach((s, i) => {

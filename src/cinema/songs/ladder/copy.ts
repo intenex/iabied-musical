@@ -92,7 +92,10 @@ export const SHARED = {
    */
   danger: {
     head: 'DANGER',
-    lines: ['THE TOP RUNG EXPLODES.', 'IT KILLS EVERYONE ON EARTH.', 'WHERE IS THE TOP RUNG? NOBODY KNOWS.'],
+    // (sweep 9, critic's clarity list: "THE TOP RUNG EXPLODES." never said what the top rung is; the lyric already says
+    //  it "blows up the ladder", so the plate says what it maps to: Ch. 12, the AI smarter than everyone that kills
+    //  everyone, the point of no return nobody can locate)
+    lines: ['THE TOP RUNG: AN AI SMARTER THAN ALL OF US.', 'IT KILLS EVERYONE ON EARTH.', 'WHERE IS THE TOP RUNG? NOBODY KNOWS.'],
     /** the transformer box's stencil (A's neon kit) */
     voltage: 'DANGER · HIGH VOLTAGE',
   },
