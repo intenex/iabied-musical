@@ -1,10 +1,10 @@
 # Sweep 9: the shared kit (`mv9-kit`, worktree `out/wt-mv9-kit`, port 5520)
 
 ## RESUME HERE
-**All five faults committed and pushed;** head `0df5b6268`. **Gate running on that head:** textfit on Nos. 19, 13, 12, 14, 15, 01, 08, 10, both aspects (`out/kit9/textfit2/`), and the final probe sweep of all 19 films (`out/kit9/a5/`, PAR=1). When both finish: compare (`python3 out/kit9/cmp.py out/kit9/a5 out/kit9/b0`), check no new failure vs the baseline textfit (`out/kit9/textfit0/` for 13 and 14: the same 2 pre-existing fails at No. 13's 93.6), set the gated head, ja frames on one film, report.
-**Known, pre-existing (not the kit's change):** textfit fails No. 13 "FIRST TRY!" 93.6 (both aspects, off 24.5 / 22.5 px), identical on mv9-base: the slip grows for the echo the frame its window opens. Unmeasured No. 14 "Curse three.", "Speed?" (also on mv9-base) and now "Climbing." x2 (between two close swaps the panel holds both rooms, so the line never has a settled frame; its words stay on the panel: probe SPILL 0).
+**Gated head: `0df5b6268`** (code; the branch head adds docs only). Gates: `tsc` clean; textfit on Nos. 19, 13, 12, 14, 15, 01, 08, 10, both aspects: 1018 measured, the same 2 failing as on mv9-base (No. 13 "FIRST TRY!" 93.6, pre-existing); probe sweep of all 19 films, both aspects (`out/kit9/a4`, then `out/kit9/a5` on the gated code, running as confirmation); frames at real swaps in Nos. 19 (both aspects), 13, 12, 15, callouts in 01, 08, 12; Japanese probe and frames on No. 13; render blank tests on No. 02.
+**Doing:** a5 confirmation (`python3 out/kit9/cmp.py out/kit9/a5 out/kit9/a4`: panel films 13-19 come last). If a5 shows a regression in a panel film, fix and re-gate.
+**Open, outside the five faults (pre-existing on mv9-base):** No. 13's slip grows 37 px in one frame when an echo's window opens (93.6; the textfit fail); in Japanese, No. 13's lead underline touches the echo's first character (38.3, 47.5, 48.1), the echo sits too close under a CJK lead.
 
-**Gated head:** none yet.
 
 ## Log
 - Fault 1-2 (`kit/lyrics.ts`): the panel swap rewritten (no bare panel; no blink); echo-held gaps swap (No. 13's 38.6, 85.0, 152.4); a hand-off from a panel to another look fades the old panel with its words (No. 19's 160.77, 194.6, 196.55); `EXIT_MIN` (No. 19's 202.13). Probe, baseline -> new: No. 13 bare runs up to 6-7 frames -> 1 frame (the single frame between the old words' fade and the new words' arrival); No. 12 7 -> 1; No. 15 6 -> 1; No. 14 4 -> 1; No. 19 6 -> 0.
