@@ -4,7 +4,7 @@
 // asked to stretch past straight (must be 0: the foot would leave the ankle). Ground: how far a foot's heel or toe goes
 // below the ground. Spacing: the closest any two walkers' bodies come on the road, sampled at 15 fps from 0 to 230 s.
 import * as THREE from 'three';
-import { ANDROID_BUILD, ANDROID_GAIT, ANDROID_H, COLUMN, PEOPLE, personGait, peopleRigBuild, personLane, personS } from '../../heroes/wd-folk.ts';
+import { ANDROID_BUILD, ANDROID_GAIT, ANDROID_H, COLUMN, androidSpeed, PEOPLE, personGait, peopleRigBuild, personLane, personS } from '../../heroes/wd-folk.ts';
 import { DOOR, LANE, Lane, ROAD_MAIN, SONG, newPose, walkPose, type Build, type Gait } from '../../heroes/wd-gait.ts';
 
 const toDoor = new Lane(ROAD_MAIN, LANE.android);
@@ -55,14 +55,14 @@ function checkWalker(name: string, lane: Lane, b: Build, g: Gait, phase0: number
   console.log(`${name.padEnd(26)} slide ${(slide * 1000).toFixed(2)} mm/step-sample  reach-over ${over.toFixed(4)}  below-ground ${below.toFixed(4)}  knee ${(minKnee * 57.3).toFixed(0)}-${(maxKnee * 57.3).toFixed(0)} deg  hip-step ${pelvisJump.toFixed(5)}`);
 }
 
-console.log(`android speed ${(COLUMN.stride / ((2 * 60) / SONG.bpm)).toFixed(3)} u/s, one step per beat`);
+console.log(`android speed ${androidSpeed().toFixed(3)} u/s, ${COLUMN.perBeat} steps a beat (${(COLUMN.perBeat * SONG.bpm).toFixed(0)} a minute)`);
 checkWalker('android', toDoor, ANDROID_BUILD, ANDROID_GAIT, 0, 46, toDoor.length - 2);
 PEOPLE.forEach((p, i) => checkWalker(p.who.slice(0, 26), personLane(p), peopleRigBuild(i), personGait(p), i * 0.17, 0.2, personLane(p).length - 46));
 
 // ── spacing over the film
 const D = COLUMN.every * COLUMN.stride;
 const span = D * COLUMN.count;
-const V = COLUMN.stride / ((2 * 60) / SONG.bpm);
+const V = androidSpeed();
 const pts = {
   androids: Array.from({ length: COLUMN.count }, () => new THREE.Vector3()),
   people: PEOPLE.map(() => new THREE.Vector3()),
