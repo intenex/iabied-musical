@@ -17,6 +17,17 @@ Every option is off by default: a film that sets nothing renders exactly the fra
 | Contact shadows | `grade.contact` (0..1) | 0.6 | `contactLength` in world units (unset: 0.025 x the focus distance). `contactLight`: a light or a world position. Unset, it takes the brightest visible light with `castShadow`; with no such light it does nothing (quiz 34.49), so name the key: `cin.grade.contactLight = keyLight` |
 | Film curve | `grade.film` (0..1: a mix from the old curve to a filmic one with a real shoulder; mid-grey holds) | 1 (0.6 on dark sets and on pale paper films) | `filmContrast` (1.35; 1.2 is gentler in the blacks). `filmDesat` (0.6: how fast highlights go to white) |
 
+**Gated option (batch 2, `25a7effd3` on `mv10-look`): the lens fill**
+
+| option | call | start value | notes |
+|---|---|---|---|
+| Lens fill | `grade.dofFill` (0..1.5) | 1 | The depth of field drew 8 separate copies of anything far out of focus (No. 05's tubs behind the cone, No. 07's Saturn rings). With the fill on, the copies melt into one soft blur; what is in focus and the lyric are untouched. Film-wide: `cin.filmLook = { dofFill: 1 }` (add it to the film's other look fields). One shot: `cin.grade.dofFill = 1` in that section's `update`. Try it first with `&lookdev=dofFill:1`. It needs an aperture (`cin.lens.aperture > 0`) and does nothing without one. 1.3 to 1.5 is creamier; below 1 the copies start to show again |
+
+- Switch it on in: **No. 05** (every macro), **No. 07** (the table-top shots), **No. 11** (the pocket drop and the close shots). Any other mesh film (02, 04, 06, 09, 10, 13, 14, 15, 16, 17) with a shot where the background or foreground breaks into copies: check that shot with `&lookdev=dofFill:1`, then set it film-wide. The shader-only films (01, 03, 12, 19) gain nothing: their pictures write no depth.
+- Limits: only what writes depth is filled. An additive sprite or a pane of glass (`depthWrite: false`) takes the blur of the surface behind it; over the empty far plane it is left as before. Small glints on a surface that is only just out of focus keep faint copies (the fill there is under a pixel).
+- Cost: none measurable on No. 05's macro (60 frames at 1080p, 0.38 s a frame with and without, rendered side by side).
+- Proofs in `out/review/mv10/look/`: `doffill-icecream-32.30-before-after.jpg`, `doffill-icecream-32.30-crop-before-after.jpg` (full size), `doffill-hopes-69.82-before-after.jpg`, `doffill-icecream-32.30-916-before-after.jpg` (9:16), `doffill-icecream-32.3-2s-before-after.mp4` (two seconds, before | after; frame-to-frame change in the blurred background 3.49 with the fill against 3.77 without: no added shimmer).
+
 **Which films gain from what** (counted in each film's own folder; shared heroes are not counted, so check with `groundView:true`: if the view shows your objects in grey with dark creases, grounding works on that shot)
 
 | No. | id | class | use |
@@ -49,7 +60,7 @@ Every option is off by default: a film that sets nothing renders exactly the fra
 - After switching `film` on, check the film's own `exposure` and `contrast`: a film that pushed `contrast` to fight the old curve's flatness should come back toward 1.
 - Judge every change at full size in 16:9 and 9:16; the lyric must read as before.
 
-**Not gated yet: do not use** (in the code, run without errors, not judged): `cin.softLight(light, radius)`, `bloomThreshold`/`bloomKnee`/`bloomFalloff`, `halo`/`haloTint`/`haloRadius`, `grainRate`/`grainSize`/`grainSoft`/`grainMids`. Coming in batch 2, in this order: the depth of field's ghost copies (`dofFill`), a per-material bloom cap with halation and grain, a per-film environment with light cards, a glass option.
+**Not gated yet: do not use** (in the code, run without errors, not judged): `cin.softLight(light, radius)`, `bloomThreshold`/`bloomKnee`/`bloomFalloff`, `halo`/`haloTint`/`haloRadius`, `grainRate`/`grainSize`/`grainSoft`/`grainMids`. Still to come: a per-material bloom cap with halation and grain judged, a per-film environment with light cards, a glass option.
 
 Proofs (full size, before | after) in `out/review/mv10/look/`: `ground-gohard-80.26-before-after.jpg`, `ground-hopes-69.82-before-after.jpg`, `film-hopes-69.82-before-after.jpg`, `ground-film-gohard-80.26-916-before-after.jpg` (9:16, all three on).
 
@@ -57,9 +68,9 @@ Proofs (full size, before | after) in `out/review/mv10/look/`: `ground-gohard-80
 
 Branch `mv10-look` (from `origin/mv9-base`), worktree `out/wt-mv10-look`, dev server 5590. Files: `src/cinema/cinema.ts` (the renderer), `src/cinema/look.glsl.ts` (every sweep 10 shader, so `post.glsl.ts` and the default path stay untouched).
 
-Batch 1 (`20a7f08f8`) is merged to main as `7f76f4405`. Batch 2, one gated commit at a time, each reported to the director (`SendMessage` to `main`) with its sha:
+Batch 1 (`20a7f08f8`) is merged to main as `7f76f4405`. Batch 2's first step, the lens fill (`grade.dofFill`), is gated at `25a7effd3` and waits for a merge to main. Next, one gated commit at a time, each reported to the director (`SendMessage` to `main`) with its sha:
 
-1. **Depth of field ghost copies** (`grade.dofFill`). The lens is 8 pinhole renders on a spiral, so an out-of-focus object shows as 8 copies (No. 05's tubs at 32.3, `out/review/mv10/05/a1/pair_0032.300.jpg`; No. 11's pocket drop). Design: a fill pass per sub-frame that blurs each sub-frame by the gap between lens points (radius = 1.05/sqrt(n) of the circle of confusion at that pixel's depth, read from the depth texture grounding already has), so the 8 copies melt into one disc and what is in focus stays untouched. State: designed, being built (`LENS_FILL_FRAG` in `look.glsl.ts`, `fillPass` in `cinema.ts`, through a sanitised mip-mapped copy `rtMid`).
+1. Lens fill, what was not run: No. 11's pocket drop itself (the builder should check it with `&lookdev=dofFill:1`), a 9:16 clip, a shot with glass or sprites in front of a blurred background. How it works: `fillPass` in `cinema.ts` and `LENS_FILL_FRAG` in `look.glsl.ts`; each sub-frame is copied clean into `rtMid` (with mips), then gathered into the accumulation with a 28-tap spiral turned by the sub-frame only; radius = `dofFill` x 1.05 / sqrt(n) of the circle of confusion at the pixel's depth, capped at 4% of the frame height.
 2. A per-material bloom cap; halation and grain judged (pairs and a two-second clip).
 3. `kit/env.ts`: a per-film environment with light cards (soft window, warm bounce); an opt-in glass option.
 4. Owed from batch 1: a third film's pair (quiz renders exist in the session scratchpad; findings are in the recipe), a two-second grounding clip for shimmer, the timed cost per frame (time the same frames with and without `&lookdev=ao:0.7,contact:0.6`).
@@ -78,10 +89,10 @@ Default hash after every change: render the five frames below at 1920x1080 with 
 
 ## Gated head
 
-`20a7f08f8` (batch 1: grounding and the film curve; on main as `7f76f4405`).
+`25a7effd3` (batch 2, step 1: the lens fill, `grade.dofFill`). Batch 1 (`20a7f08f8`: grounding and the film curve) is on main as `7f76f4405`.
 
 - `npx tsc --noEmit -p .` clean; no `look patch not found` and no shader errors in the console with every option on.
-- Default path byte-identical: the five baseline frames hash identical on `20a7f08f8`.
+- Default path byte-identical: the five baseline frames hash identical on `20a7f08f8` and again on `25a7effd3`.
 - Not done for batch 1: the shimmer clip and the timed cost (step 4 above). 9:16: one pair (gohard).
 
 ## Audit: what the renderer does today
@@ -113,3 +124,4 @@ One frame = 8 sub-frames (shutter time + thin-lens aperture on a golden-angle sp
 - Window 2: stipple gone with the two-pass grounding (gohard 80.26). On hopes 69.82 the fixed world-unit reach (0.6) blacked out the table-top set, so the unset reach now follows the focus distance; both films ground cleanly at `ao:0.7,contact:0.6`. The film curve alone on hopes: richer mids, held blacks, cleaner whites. All options together on hopes: no shader errors. The five default hashes identical on `20a7f08f8`. A 9:16 pair on gohard with `ao`, `contact`, `film` on: the lyric reads, the pawns ground, the reds deepen; the black walls go to black at `film: 1`.
 - Window 2, later: quiz 34.49 split by option. `film: 1` alone is fine. `ao: 0.7` takes the speaker's ring away: the ring only read through a faint rim light in its recess, and the occlusion sits on it (the term itself is clean in `groundView`). `contact` alone does nothing there: no visible shadow-casting light, so it needs `contactLight`. Soft lights on gohard 80.26: patch means equal to the baseline, no hard edge in the shot to judge.
 - Window 6: the recipe moved to the top with each film's class; batch 2 order from the director (depth of field first).
+- Windows 6 and 7: the lens fill built and gated (`25a7effd3`). No. 05 at 32.3: the tubs behind the cone were 8 copies each and are now one soft blur; the scoops, the cone and the lyric are as they were (16:9 and 9:16). No. 07 at 69.82: Saturn's ring copies melt, the sun and the card hold. A two-second clip of No. 05 shows no added shimmer, and the frame time is the same with and without. The five default frames hash identical.
