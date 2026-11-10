@@ -165,6 +165,134 @@ const BRASS_LOOK = {
   ivory: '#E4D6B8',
 };
 
+/**
+ * THE DOME'S GLASS (sweep 10): a coated optic, not a clear film. `?cnglass=0` = the shared glass as before.
+ *   env        how much of the sky (the moon, the light cards) the dome mirrors
+ *   coat       the lens coating: how far the reflections take its colours (0 = plain glass);
+ *              `coatNear` is its colour seen square on, `coatFar` at a glancing angle
+ *   window     the soft window's highlight (linear light; keep under ~0.4, it must never veil the card)
+ *   windowDir  where the window hangs IN THE CAMERA'S FRAME (x right, y up, z toward the lens): high and BEYOND
+ *              the instrument (z < 0) puts the highlight on the dome's far shoulder, off the needle's word and
+ *              off the lyric; more -x slides it left
+ *   windowSize half-width, half-height (tangents); `windowSoft` its edge; `mullion` the glazing bars (0 = one pane)
+ *   inner      the same window mirrored a second time in the glass's inner face: its strength against the
+ *              first, `innerShift` its offset, `innerTint` its colour (the thickness of the glass)
+ *   edge       the ground edge where the glass sits in the bezel: a bright line and a dark one
+ *   card       the ivory card's warm sheen in the glass at a glancing angle
+ */
+const GLASS_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnglass') === '0');
+const GLASS_LOOK = {
+  env: 1.15,
+  coat: 0.7,
+  coatNear: '#A88BFF',
+  coatFar: '#7BFFC0',
+  window: 0.38,
+  windowDir: [0.34, 0.7, -0.6] as [number, number, number],
+  windowSize: [0.3, 0.46] as [number, number],
+  windowSoft: 0.05,
+  mullion: 0.03,
+  inner: 0.4,
+  innerShift: [0.08, -0.06] as [number, number],
+  innerTint: '#FFD6A0',
+  edge: 0.3,
+  card: 0.08,
+};
+
+/** the dome: additive like the shared glass (everything under it stays sharp), with its own coating and window */
+function domeGlass(): THREE.MeshPhysicalMaterial {
+  const L = GLASS_LOOK;
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0x000000,
+    metalness: 0,
+    roughness: 0.02,
+    clearcoat: 1,
+    clearcoatRoughness: 0,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.FrontSide,
+  });
+  m.userData.envK = L.env;
+  m.defines = { ...m.defines, USE_UV: '' };
+  const w = new THREE.Vector3(...L.windowDir).normalize();
+  const u = new THREE.Vector3(0, 1, 0).cross(w).normalize();
+  const v = w.clone().cross(u).normalize();
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uCnCoat = { value: L.coat };
+    sh.uniforms.uCnCoatNear = { value: new THREE.Color(L.coatNear) };
+    sh.uniforms.uCnCoatFar = { value: new THREE.Color(L.coatFar) };
+    sh.uniforms.uCnWin = { value: new THREE.Vector4(L.window, L.inner, L.windowSoft, L.mullion) };
+    sh.uniforms.uCnWinW = { value: w };
+    sh.uniforms.uCnWinU = { value: u };
+    sh.uniforms.uCnWinV = { value: v };
+    sh.uniforms.uCnWinSize = { value: new THREE.Vector2(...L.windowSize) };
+    sh.uniforms.uCnInnerShift = { value: new THREE.Vector2(...L.innerShift) };
+    sh.uniforms.uCnInnerTint = { value: new THREE.Color(L.innerTint) };
+    sh.uniforms.uCnEdge = { value: L.edge };
+    sh.uniforms.uCnCard = { value: new THREE.Color(BRASS_LOOK.ivory).multiplyScalar(L.card) };
+    const at = '#include <opaque_fragment>';
+    if (!sh.fragmentShader.includes(at)) console.warn('patch cn-glass not found');
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uCnCoat; uniform vec3 uCnCoatNear; uniform vec3 uCnCoatFar;
+        uniform vec4 uCnWin; uniform vec3 uCnWinW; uniform vec3 uCnWinU; uniform vec3 uCnWinV;
+        uniform vec2 uCnWinSize; uniform vec2 uCnInnerShift; uniform vec3 uCnInnerTint;
+        uniform float uCnEdge; uniform vec3 uCnCard;
+        // a soft window pane with one upright and one cross glazing bar; the bars fade out when they go under a pixel
+        float cnPane(vec2 p) {
+          vec2 q = abs(p) / uCnWinSize;
+          float s = uCnWin.z;
+          float box = (1.0 - smoothstep(1.0 - s, 1.0 + s, q.x)) * (1.0 - smoothstep(1.0 - s, 1.0 + s, q.y));
+          float mw = uCnWin.w;
+          float bars = 1.0;
+          if (mw > 0.0) {
+            vec2 fw = fwidth(p);
+            vec2 b = vec2(abs(p.x), abs(p.y - uCnWinSize.y * 0.18));
+            vec2 bar = smoothstep(vec2(mw * 0.5), vec2(mw * 1.6) + fw, b);
+            vec2 keep = clamp(fw / mw - 0.4, 0.0, 1.0);
+            bar = mix(bar, vec2(0.9), keep);
+            bars = bar.x * bar.y;
+          }
+          float grad = 0.72 + 0.28 * clamp(p.y / uCnWinSize.y, -1.0, 1.0);
+          return box * bars * grad;
+        }`,
+      )
+      .replace(
+        at,
+        `{
+          vec3 gV = normalize(vViewPosition);
+          vec3 gN = normalize(normal);
+          float graze = 1.0 - clamp(dot(gN, gV), 0.0, 1.0);
+          // the coating: what the glass mirrors goes violet square on and green at a glancing angle
+          vec3 coat = mix(uCnCoatNear, uCnCoatFar, smoothstep(0.15, 0.75, graze));
+          outgoingLight *= mix(vec3(1.0), coat * 1.2, uCnCoat);
+          // the window, in the camera's frame: once in the outer face, once (shifted, warmer, weaker) in the inner
+          vec3 gR = reflect(-gV, gN);
+          float gd = dot(gR, uCnWinW);
+          if (gd > 0.08) {
+            vec2 wp = vec2(dot(gR, uCnWinU), dot(gR, uCnWinV)) / gd;
+            float fres = 0.6 + 1.4 * graze * graze;
+            vec3 first = mix(vec3(0.86, 0.93, 1.0), coat * 1.15, uCnCoat * 0.25) * cnPane(wp);
+            vec3 second = uCnInnerTint * uCnWin.y * cnPane(wp * 1.12 + uCnInnerShift);
+            outgoingLight += (first + second) * uCnWin.x * fres;
+          }
+          // the card's ivory in the glass at a glancing angle
+          outgoingLight += uCnCard * graze * graze * graze;
+          // the ground edge in the bezel (uv.y = 0 at the dome's foot): a bright line over a dark one
+          float ew = max(fwidth(vUv.y), 1e-4);
+          float ek = clamp(0.012 / ew, 0.0, 1.0);
+          float line = (1.0 - smoothstep(0.0, 0.012 + ew, abs(vUv.y - 0.045))) * ek;
+          outgoingLight += vec3(0.8, 0.9, 1.0) * uCnEdge * line * (0.4 + 0.6 * graze);
+        }
+        ${at}`,
+      );
+  };
+  m.customProgramCacheKey = () => 'cn-dome-glass';
+  return m;
+}
+
 // ---------------------------------------------------------------- deterministic noise
 const h2 = (x: number, y: number) => {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -999,10 +1127,7 @@ function makeMats(variant: CompassVariant, words: { smart: string; wants: string
       b.userData.envK = 0.6;
       return b;
     })(),
-    glass: (() => {
-      const g = addGlass({ envK: 1.3 });
-      return g;
-    })(),
+    glass: GLASS_ON ? domeGlass() : addGlass({ envK: 1.3 }),
     jewel: (() => {
       const j = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(paint).multiplyScalar(0.4), roughness: 0.05, metalness: 0, clearcoat: 1, emissive: paint.clone(), emissiveIntensity: 0.6 });
       j.userData.envK = 1.4;
