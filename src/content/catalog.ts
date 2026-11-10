@@ -135,8 +135,8 @@ export const SONGS: Song[] = [
     genre: '1960s spy-thriller heist', engines: ['SIGNAL', 'LATTICE'], minutes: 3.5,
     claims: ['C3'], dependsOn: ['grown-not-crafted'], video: 'gohard-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/go-hard/r9/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/go-hard/r9/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/go-hard/r10/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/go-hard/r10/portrait/master.m3u8',
       fallback: { landscape: '/films/go-hard-720p.mp4', portrait: '/films/go-hard-720x1280.mp4' },
       score: 'gohard-3d',
     },
