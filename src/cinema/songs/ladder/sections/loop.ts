@@ -50,7 +50,8 @@ const ECHO_CO = ECHO_TOWER;
 const DARK_I = 6;
 /** the step up to rung 6: this long before "Then" (0 = on the cut, so Rich! never hides him) */
 const STEP6_LEAD = 0.0;
-/** `Rich!` blinks this many times from "somebody", then holds until "Then" */
+/** `Rich!` blinks this many times, lit for good on "rich" (so the blinks run over "gets"), then holds until "Then"
+ *  (sweep 9, critic #7: it blinked on from "somebody", 0.7 s before "rich", the sign saying the punchline early) */
 const RICH_BLINKS = 3;
 const RICH_BLINK_HZ = 7;
 /** `Rich!` hangs this far above the climber's head and out in front of the cage hoops (m), and its size */
@@ -299,8 +300,9 @@ const section: CinemaSection = {
     // hung on the tower over his head on rung 5 (it stays put when he steps up)
     richGroup.position.copy(hero.local(0.05, 5 + climber.H + RICH_ABOVE, RICH_OUT));
     let rl = 0;
-    if (ft >= T.somebody && ft < T.then) {
-      const x = ft - T.somebody;
+    const richOn = T.rich - RICH_BLINKS / RICH_BLINK_HZ;
+    if (ft >= richOn && ft < T.then) {
+      const x = ft - richOn;
       const blink = x < RICH_BLINKS / RICH_BLINK_HZ ? (Math.floor(x * RICH_BLINK_HZ * 2) % 2 === 0 ? 1 : 0) : 1;
       rl = blink * unstrike(ft, T.then - 0.05, 5);
     }

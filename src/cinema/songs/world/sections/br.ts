@@ -83,8 +83,9 @@ const THERMO_BOX = { l: { x: 0.03, y: 0.12, w: 0.13, h: 0.62 }, p: { x: 0.04, y:
 /** caption slips (C, D): box as fractions of the image area */
 const CAP_BOX = { l: { x: 0.2, y: 0.05, w: 0.44, h: 0.13 }, p: { x: 0.04, y: 0.045, w: 0.76, h: 0.09 } };
 /** E: the shrink of the print into sheet 1, the sheets printing on, the ink over all three (per-sheet stagger) */
-const SHRINK = 0.8;
-const S2_PRINT = [0.78, 1.0] as const; // from "Solar" + a (once sheet 1 has shrunk) to "panels" + b
+// sweep 9: 1.45 s (at 0.8 the view flew into sheet 1 at ~76 px a frame, the fastest move in a calm film; now ~40, eased)
+const SHRINK = 1.45;
+const S2_PRINT = [1.42, 1.65] as const; // from "Solar" + a (once sheet 1 has shrunk) to "panels" + b
 const S3_PRINT = [-0.1, 0.65] as const; // around "Until"
 const INK = { lead: 0.05, dur: 1.35, stagger: 0.28 };
 /** E: the gutter between sheets and the band above them for the header (design units) */
@@ -462,7 +463,7 @@ function hudE(ctx: SectionCtx, t: number) {
   const band = cin.portrait ? BAND.p : BAND.l;
   const hb = { x: R.x + R.w * (cin.portrait ? 0.08 : 0.24), y: R.y + 8, w: R.w * (cin.portrait ? 0.84 : 0.52), h: band - 16 };
   // (it stays whole until the verdict, laid over it, is opaque: a fade between them showed a blank bar)
-  const aH = seg(t, T.solar + 0.4, T.solar + 0.8) * (1 - seg(t, T.and6 + VERDICT_IN[0] + VERDICT_IN[1], T.and6 + VERDICT_IN[0] + VERDICT_IN[1] + 0.02)) * tri;
+  const aH = seg(t, T.solar + SHRINK * 0.55, T.solar + SHRINK) * (1 - seg(t, T.and6 + VERDICT_IN[0] + VERDICT_IN[1], T.and6 + VERDICT_IN[0] + VERDICT_IN[1] + 0.02)) * tri;
   if (aH > 0) slip(c, hb, D_BR.triptych.header, { id: 'world/br/tri/header', reveal: aH, size: cin.portrait ? 44 : 42, voice: 'title' });
   verdict(cin, t);
 }

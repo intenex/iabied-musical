@@ -157,9 +157,12 @@ function stunt(portrait: boolean): Stunt {
   // letter by letter round the aisles (a-pics › stuntLine; the aisles go to the word gaps and A_V1.thesisSplits first)
   // (the trailing commas dropped when set letter by letter: the lyric carries the punctuation, and their cards are
   // better spent dodging the aisles)
-  const phrase = (w: string) => markSplits(THESIS_LETTERS ? w.replace(/[,.]$/, '') : w, A_V1.thesisSplits);
-  const ifParts = A_V1.thesisIf.split(/(?<=,) /).map(phrase);
-  const thenParts = A_V1.thesisThen.split(/(?<=,) /).map(phrase);
+  const phrase = (w: string) => markSplits(THESIS_LETTERS ? w.replace(/[,.，、]$/, '') : w, A_V1.thesisSplits);
+  // a phrase a band, split at the commas (a Japanese or Chinese translation's 、 and ， too: sweep 9, zh-Hans's whole
+  // line in one band was too long for 9:16's seats and came out blank)
+  const parts = (s: string) => s.split(/(?<=,) |(?<=[，、])/).filter((w) => w.trim());
+  const ifParts = parts(A_V1.thesisIf).map(phrase);
+  const thenParts = parts(A_V1.thesisThen).map(phrase);
   const thesisFar = ifParts.map((w, i) => cards.picture(FAR, (p) => bandWords(p, lay, 2 - i, w, INK.black, `v1/thesis-if-${i}`, { letters: THESIS_LETTERS })));
   const thesisNear = thenParts.map((w, i) => cards.picture(NEAR, (p) => bandWords(p, layNear, 2 - i, w, INK.black, `v1/thesis-then-${i}`, { letters: THESIS_LETTERS })));
   // 9:16: the thesis lettered in seat space (one card per stroke in every row, the aisles between letters: a-font ›
@@ -169,7 +172,7 @@ function stunt(portrait: boolean): Stunt {
       const b = 2 - i;
       const seats = Array.from(cards.regionMap(R).idx).filter((x) => SEATS.band[x] === b);
       const acc = { rowOf: (x: number) => Math.round(SEATS.v[x] * 84), uOf: (x: number) => SEATS.u[x], secOf: (x: number) => SEATS.sec[x] };
-      const plain = w.replace(/[,.]$/, '');
+      const plain = w.replace(/[,.，、]$/, '');
       const m = THESIS_LETTERS ? seatLine(seats, plain, INK.black, acc) : seatWords(seats, plain.replace(/\|/g, ''), INK.black, acc);
       return (x: number) => m.get(x) ?? CLEAR;
     });

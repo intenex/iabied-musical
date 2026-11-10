@@ -17,7 +17,7 @@ import type { SectionCtx } from '../../../song.ts';
  *   F7 (both)    "There is no winner but Death"                           There 192.38 · winner 193.00 · Death 193.78–194.14
  * OUTRO (196.28–227.6), the sister alone:
  *   O1 "Lead can turn to gold, with atom smashers, at a cost far more than it's worth"
- *        Lead 197.20 · gold 199.06 · atom 200.84 · smashers 201.34–202.23 · cost 203.06 · far 203.68 · worth 205.14–205.50
+ *        Lead 197.20 · gold 199.06 · with 200.58 · atom 200.84 · smashers 201.34–202.23 · cost 203.06 · far 203.68 · worth 205.14–205.50
  *   O2 "You didn't fail from one mistake"                                  You 206.64 · mistake 208.52–209.36
  *   O3 "You were never close"                                              You 210.78 · never 211.24 · close 211.66–212.42
  *   O4 "You only thought you were"                                         You 213.94 · thought 214.44 · were 214.98–215.38
@@ -61,7 +61,7 @@ export const FB = {
   with: 186.9, feed: 187.72, hungry: 188.06, cure: 188.86, ill: 189.64, illEnd: 189.97,
   you: 189.98, how: 190.52, hope: 191.32, hopeEnd: 191.64,
   there3: 192.38, winner3: 193.0, death3: 193.78, death3End: 194.14,
-  lead: 197.2, gold: 199.06, atom: 200.84, smashers: 201.34, smashersEnd: 202.23, cost: 203.06, far: 203.68, worth: 205.14, worthEnd: 205.5,
+  lead: 197.2, gold: 199.06, withO: 200.58, atom: 200.84, smashers: 201.34, smashersEnd: 202.23, cost: 203.06, far: 203.68, worth: 205.14, worthEnd: 205.5,
   didnt: 206.64, mistake: 208.52, mistakeEnd: 209.36,
   were: 210.78, never: 211.24, close: 211.66, closeEnd: 212.42,
   only: 213.94, thought: 214.44, wereEnd: 215.38,
@@ -106,7 +106,7 @@ export function eTimes(ctx: SectionCtx): ETimes {
     with: wordT(f5, 'With', FB.with), feed: wordT(f5, 'feed', FB.feed), hungry: wordT(f5, 'hungry', FB.hungry), cure: wordT(f5, 'cure', FB.cure), ill: wordT(f5, 'ill', FB.ill), illEnd: wordEnd(f5, 'ill', FB.illEnd),
     you: wordT(f6, 'You', FB.you), how: wordT(f6, 'how', FB.how), hope: wordT(f6, 'hope', FB.hope), hopeEnd: wordEnd(f6, 'hope', FB.hopeEnd),
     there3: wordT(f7, 'There', FB.there3), winner3: wordT(f7, 'winner', FB.winner3), death3: wordT(f7, 'Death', FB.death3), death3End: wordEnd(f7, 'Death', FB.death3End),
-    lead: wordT(o1, 'Lead', FB.lead), gold: wordT(o1, 'gold', FB.gold), atom: wordT(o1, 'atom', FB.atom), smashers: wordT(o1, 'smashers', FB.smashers), smashersEnd: wordEnd(o1, 'smashers', FB.smashersEnd),
+    lead: wordT(o1, 'Lead', FB.lead), gold: wordT(o1, 'gold', FB.gold), withO: wordT(o1, 'with', FB.withO), atom: wordT(o1, 'atom', FB.atom), smashers: wordT(o1, 'smashers', FB.smashers), smashersEnd: wordEnd(o1, 'smashers', FB.smashersEnd),
     cost: wordT(o1, 'cost', FB.cost), far: wordT(o1, 'far', FB.far), worth: wordT(o1, 'worth', FB.worth), worthEnd: wordEnd(o1, 'worth', FB.worthEnd),
     didnt: wordT(o2, "didn't", FB.didnt), mistake: wordT(o2, 'mistake', FB.mistake), mistakeEnd: wordEnd(o2, 'mistake', FB.mistakeEnd),
     were: wordT(o3, 'You', FB.were), never: wordT(o3, 'never', FB.never), close: wordT(o3, 'close', FB.close), closeEnd: wordEnd(o3, 'close', FB.closeEnd),

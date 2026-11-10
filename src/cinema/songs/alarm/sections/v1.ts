@@ -59,6 +59,8 @@ const SLIDE_FILL = 0.7;
 const SLIDE_UP = 0.1;
 /** S5: the gauge shot starts this long before "poison"; the knob turns over [proven − KNOB.lead, proven] */
 const GAUGE_LEAD = 0.3;
+/** (sweep 9) S5: the red needle's swing to POISON starts `lead` s before "poison" and lands `land` s after its onset */
+const RED_HIT = { lead: 0.26, land: 0.07 };
 const KNOB = { lead: 0.7 };
 /** (mv7 w7) his hand on ALARM: a radio knob's grip from the front, his palm to the face, the thumb's pad on the knob's
  *  knurled side and the index's on the opposite edge of its face, the middle beside the index (al-people-parts
@@ -80,9 +82,10 @@ const OFFICIAL = { x: 0.68, z: 0.24, yaw: -2.15, lean: 0.12 };
 /** S5 / S6b: the gauge framing (16:9: the gauge left of centre, the lyric card to its right) */
 /** (sweep 8) a long lens: the same size of gauge from twice as far (d 0.74, fov 34 before), so his sleeve, which comes
  *  toward the camera, is a sleeve and not a tube across a third of the frame */
-const GAUGE_CAM = { d: 1.5, dP: 1.6, x: 0.155, y: -0.04, fov: 17, fovP: 23.4, push: 0.09 };
-/** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands") */
-const TOLL_AFTER = 0.45;
+const GAUGE_CAM = { d: 1.5, dP: 1.6, x: 0.155, y: -0.04, fov: 17, fovP: 23.4, push: 0.09, side: [-0.16, 0.08] as [number, number] };
+/** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands"). (sweep 9)
+ *  0.45 -> 0.25 and BASIN_AFTER 0.22 -> 0.5: the film's one hard fact about the harm had 2.0 s for 12 words; now 2.55 s */
+const TOLL_AFTER = 0.25;
 /** S3 the pipette insert: the camera's distance (16:9 / 9:16), how far above the cup it aims (m), the lens (16:9) */
 /** (sweep 8) tighter and lower (d 1.32 → 0.98, up 0.17 → 0.1): the insert is the hand, the pipette and the cup; at r1's width his head
  *  stood in the top of the frame with his raised hand in front of his eye */
@@ -95,7 +98,7 @@ const PIPETTE_CAM = { d: 0.98, dP: 1.2, up: 0.1, upP: 0.07, fov: 38 };
  *  cover the card's last line for a third of a second) */
 const TOLL_RESERVE = 0.36;
 /** S6: the basin shot starts this long after the second "gasoline" (the flash pans fire on "press") */
-const BASIN_AFTER = 0.22;
+const BASIN_AFTER = 0.5;
 /** S6b: the cut to the gauge, this long before "safe" */
 const SAFE_LEAD = 0.28;
 /** S7 the page: cut in this long after "be" starts; spin duration */
@@ -205,8 +208,9 @@ const section: CinemaSection = {
     lab.group.add(gauge.group);
     const G = SHARED.gauge.faces.lead;
     gauge.set('red', -1, 0).set('black', -1, 0);
-    gauge.ease('red', T.poison - 0.12, T.poison + 0.38, G.reading, { over: 0.06 });
-    gauge.ease('black', T.poison - 0.02, T.poison + 0.5, G.reading, { over: 0.03 });
+    // (sweep 9) the red lands on POISON two frames after the word's onset (it landed 0.3 s late): RED_HIT
+    gauge.ease('red', T.poison - RED_HIT.lead, T.poison + RED_HIT.land, G.reading, { over: 0.06 });
+    gauge.ease('black', T.poison - RED_HIT.lead + 0.1, T.poison + RED_HIT.land + 0.12, G.reading, { over: 0.03 });
     gauge.knob(T.proven - KNOB.lead, T.proven, G.polite);
     gauge.knob(T.safe - 0.45, T.safe, G.stops[0]);
     gauge.tremble('red', T.poison + 0.4, Infinity, 0.005);
@@ -487,7 +491,9 @@ const section: CinemaSection = {
       const d = portrait ? GAUGE_CAM.dP : GAUGE_CAM.d;
       // 9:16: the gauge in the upper part, the lyric card below it; 16:9: the gauge left of centre, the card right
       const off = portrait ? new THREE.Vector3(0, -0.05, 0) : new THREE.Vector3(GAUGE_CAM.x, GAUGE_CAM.y, 0);
-      pos = gp.clone().add(off).add(new THREE.Vector3(s === 'safe' ? 0.02 : 0.05, s === 'safe' ? 0.05 : 0.02, d));
+      // (sweep 9) 9:16 from a little left and above (GAUGE_CAM.side): from the right his sleeve, coming in from the right,
+      // crossed the lower half of the narrow frame as a pale mass over ALARM
+      pos = gp.clone().add(off).add(portrait ? new THREE.Vector3(GAUGE_CAM.side[0], GAUGE_CAM.side[1], d) : new THREE.Vector3(s === 'safe' ? 0.02 : 0.05, s === 'safe' ? 0.05 : 0.02, d));
       tgt = gp.clone().add(off);
       pos.z -= GAUGE_CAM.push * seg(t, shot.t0, shot.t0 + 2.4);
       fov = portrait ? GAUGE_CAM.fovP : GAUGE_CAM.fov;

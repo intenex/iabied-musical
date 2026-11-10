@@ -217,6 +217,14 @@ const MINI = { ground: 0.12 };
  * dial's ring, across its names (CLOSE!, A YELLOW SHEEN; 107-110).
  */
 const RIVER_PTS: P[] = [[-20, 3.6], [-15, 2.2], [-9, 3.4], [-4, 1.6], [0.5, 3.0], [5, 1.0], [9, 0.55], [14, 0.4], [20, 0.1]];
+/**
+ * the map's title cartouche (spread cm). (sweep 9, critic #7) It lies wholly under the vision slip's lifted verso (the slip
+ * is hinged at its top, Y 8.1, and lies back over 8.1-13.1, X -16.5 to -9.1): in one line across X -19.4 to -9.6 the
+ * lifted slip, WHAT THE GOLD WOULD BUY, covered all but a stump, "THE ROA / with the" (103.6-106.7). Now the title is
+ * whole until the slip lifts, then wholly under it. Keep it inside the slip's lifted box; its foot clears the town at
+ * (-11.5, 8.0)
+ */
+const MAP_TITLE = { x0: -16.3, x1: -9.3, y0: 9.0, y1: 12.3 };
 /** is (X, Y) clear of the map's big furniture (the dial, the slip, the title, the city, the vision)? */
 function clearOf(X: number, Y: number, pad = 0.6) {
   const d = Math.hypot(X - ROAD.dial[0], Y - ROAD.dial[1]);
@@ -346,18 +354,16 @@ export function drawMap(c: CanvasRenderingContext2D, S: Scale, side: -1 | 1 = 1)
     outline(c, S, tag, 0.025);
     setType(c, S, CH2.home, { x: hx - 2.6, y: hy, w: 5.2, h: 0.75 }, { id: 'gold/road/home', italic: true, size: 0.46 });
   }
-  // the title cartouche: a strapwork frame
-  const T: P[] = rectPts(-19.4, 9.4, -9.6, 11.8);
+  // the title cartouche (MAP_TITLE): a ruled frame, wholly under the vision slip once it is lifted
+  const MT = MAP_TITLE;
+  const T: P[] = rectPts(MT.x0, MT.y0, MT.x1, MT.y1);
   paper(c, S, T);
   outline(c, S, T, 0.05);
-  outline(c, S, rectPts(-19.2, 9.6, -9.8, 11.6), 0.015);
-  for (const sx of [-19.4, -9.6]) {
-    const curl: P[] = smooth([[sx, 11.0], [sx + (sx < -10 ? -0.6 : 0.6), 11.4], [sx + (sx < -10 ? -0.8 : 0.8), 10.6], [sx + (sx < -10 ? -0.3 : 0.3), 10.2]], false, 6);
-    line(c, S, curl, 0.04);
-  }
-  if (mine(-19)) {
-    setType(c, S, CH2.mapTitle, { x: -19.0, y: 11.4, w: 9.0, h: 1.0 }, { id: 'gold/road/title', caps: true, weight: 700, size: 0.5, lines: 1, tracking: 0.08 });
-    setType(c, S, CH2.mapSub, { x: -19.0, y: 10.35, w: 9.0, h: 0.75 }, { id: 'gold/road/sub', italic: true, size: 0.34, lines: 1 });
+  outline(c, S, rectPts(MT.x0 + 0.2, MT.y0 + 0.2, MT.x1 - 0.2, MT.y1 - 0.2), 0.015);
+  if (mine(MT.x0)) {
+    const tw = MT.x1 - MT.x0 - 0.7;
+    setType(c, S, CH2.mapTitle, { x: MT.x0 + 0.35, y: MT.y1 - 0.45, w: tw, h: 1.5 }, { id: 'gold/road/title', caps: true, weight: 700, size: 0.5, lines: 2, tracking: 0.08, align: 'center' });
+    setType(c, S, CH2.mapSub, { x: MT.x0 + 0.35, y: MT.y1 - 2.15, w: tw, h: 0.65 }, { id: 'gold/road/sub', italic: true, size: 0.34, lines: 1, align: 'center' });
   }
   // the scale of leagues
   const sx0 = -19.0, sy = -11.0;
@@ -409,7 +415,7 @@ export function paintMap(c: CanvasRenderingContext2D, S: Scale) {
   washPath(c, S, band, GD.azurite, { alpha: 0.55, stray: 0.08, seed: 2 });
   washPath(c, S, ellipsePts(ROAD.capital[0], ROAD.capital[1] + 1.4, 3.2, 2.6, 24), GD.vermilion, { alpha: 0.3, stray: 0.2, seed: 3 });
   washPath(c, S, ellipsePts(ROAD.home[0], ROAD.home[1] + 0.6, 1.6, 1.1, 18), GD.ochre, { alpha: 0.5, stray: 0.15, seed: 4 });
-  washPath(c, S, rectPts(-19.4, 9.4, -9.6, 11.8), GD.ochre, { alpha: 0.3, stray: 0.1, seed: 5 });
+  washPath(c, S, rectPts(MAP_TITLE.x0, MAP_TITLE.y0, MAP_TITLE.x1, MAP_TITLE.y1), GD.ochre, { alpha: 0.3, stray: 0.1, seed: 5 });
 }
 
 /** a walker's step on the map: its length (cm of road), how high he lifts while he moves (cm), how far he rocks (rad) */

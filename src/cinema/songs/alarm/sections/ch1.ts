@@ -115,6 +115,11 @@ const REACH_MEGA = 0.04;
  *  to his hip from `down` s after it over `drop` s, once the spin is done: r2 lowered it still turned round and
  *  turned it back at his hip, the hand flipping over on the way down */
 const WHISPER = { lift: 0.4, turn: 0.9, back: 0.1, down: 0.75, drop: 0.5 };
+/** (sweep 9) the whisper is an aside: as the megaphone turns round he turns his head (`turn`, rad, − = to his right)
+ *  and shoulders (`twist`) toward the window, so the turned cone points across the frame and his face shows beside
+ *  its bell in three-quarter. Square on, the bell at his lips covered his whole face for 4 s (critic 16 #1: "a head
+ *  with an elephant's trunk"). Eased with the turn and back with the turn back (`WHISPER.turn`, `back`) */
+const WHISPER_ASIDE = { turn: -0.72, twist: -0.24 };
 /** (r3c) where the whisper's pan back ends on the back wall (x, m; 16:9 / 9:16): in 9:16 r3 panned to -0.3 and
  *  left him half out of the narrow frame's right edge; now he stays whole at its right third, the window's lick of
  *  flame at the left */
@@ -223,6 +228,7 @@ const section: CinemaSection = {
     // turned back the same way, then lowered (see WHISPER; megaRev runs linearly, MEGA_PATH eases each phase)
     const lift = hold(t, T.whisper - WHISPER.turn - WHISPER.lift, T.whisper - WHISPER.turn, T.fireEnd + WHISPER.down, T.fireEnd + WHISPER.down + WHISPER.drop);
     const megaRev = hold(t, T.whisper - WHISPER.turn, T.whisper, T.fireEnd + WHISPER.back, T.fireEnd + WHISPER.back + WHISPER.turn, (u) => u);
+    const aside = hold(t, T.whisper - WHISPER.turn, T.whisper, T.fireEnd + WHISPER.back, T.fireEnd + WHISPER.back + WHISPER.turn);
     const mega = Math.max(MEGA_REST + (REACH_MEGA - MEGA_REST) * reach, hold(t, T.i1 - 0.4, T.i1, T.alarmist1End, T.alarmist1End + 0.5) * MEGA_UP, lift);
     K.crooner.update(t, {
       pos: shot.id === 'knob' ? KNOB_STAND.pos : CROONER,
@@ -236,7 +242,8 @@ const section: CinemaSection = {
       sub,
       // his shoulders turn into the reach (r2: 0.18 → REACH_TWIST) so the arm reaches forward of the shoulder, not out
       // sideways like a lever with the armhole open
-      twist: reach * REACH_TWIST,
+      twist: reach * REACH_TWIST + aside * WHISPER_ASIDE.twist,
+      turn: aside * WHISPER_ASIDE.turn,
       sway: reach * REACH_SWAY,
     });
     // his fingers pinch ALARM's rim: never through the barometer's case

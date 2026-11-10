@@ -4,7 +4,7 @@ import { mapLayer, paintWorld, type CountTimes, type WorldOpts } from '../../../
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SEATS, VIEWS } from '../../../heroes/sd-stadium.ts';
 import type { ChorusTimes } from './b-time.ts';
-import { chantPic, treatyPic, signaturePic, sealsPic, tickPic, sealOfSeat, oceanOfSeat, pausePic, promisePic, releasePic, letterPic, meterPic, laidOut, layoutOf, seatInks } from './b-pics.ts';
+import { chantPic, treatyPic, signaturePic, sealsPic, tickPic, sealOfSeat, oceanOfSeat, pausePic, promisePic, releasePic, letterPic, meterPic, meterLabel, laidOut, layoutOf, seatInks } from './b-pics.ts';
 import { eye, framed } from './a-cams.ts';
 import { earthPic } from './c-pics.ts';
 import { FAR_SPAN_P, moneyShot } from './b-cam.ts';
@@ -147,14 +147,16 @@ export function seatFace(p: Picture): Pick<Layer, 'picture' | 'fn'> {
 }
 
 export interface Chorus2Pictures {
-  north: { pause: Picture; promise: Picture; release: Picture; stock: Picture; meter: (t: number) => Picture };
+  north: { pause: Picture; promise: Picture; release: Picture; stock: Picture; meter: (t: number) => Picture; meterWords: Picture | null };
 }
 /** chorus 2's extra pictures on the north end (under the scoreboard): the power meter and the three gestures */
 export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [number, number], portrait = false): Chorus2Pictures {
   const L = layoutOf(cards.regionMap(R.north), portrait, portrait && SEAT_WORDS_P);
   const blank = () => laidOut(cards.picture(R.north), L);
   const n = (fn: (p: Picture) => Picture) => seated(cards, R.north, fn(blank()));
-  const base = blank();
+  // the gauge's label under it (sweep 9): 16:9 lettered into the meter's base, 9:16 a seat-lettered layer over it
+  const base = portrait ? blank() : meterLabel(blank().fill(INK.white));
+  const meterWords = portrait ? seated(cards, R.north, meterLabel(blank().fill(CLEAR))) : null;
   const [m0, m1] = meter;
   return {
     north: {
@@ -166,8 +168,9 @@ export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [nu
       meter: (t: number) => {
         const k = Math.floor(Math.max(0, t - m0) * 10) / 10 / Math.max(0.1, m1 - m0);
         const shake = t > m1 ? 0.03 * Math.sin(Math.floor(t * 8) * 2.1) : 0;
-        return meterPic(laidOut(base.clone(), L), Math.min(0.97, k * 0.95 + shake));
+        return meterPic(laidOut(base.clone(), L), Math.min(0.97, k * 0.95 + shake), !portrait);
       },
+      meterWords,
     },
   };
 }
@@ -267,6 +270,7 @@ export function chorus2Layers(R: ChorusRegions, P: ChorusPictures, P2: Chorus2Pi
     // every section's seal round the bowl, except the north end (it draws the meter under the board)
     { t0: C.nationEvery - 0.08, region: R.others, fn: (s) => { if (inNorth(s)) return CLEAR; const k = sealOfSeat(s); return k === CLEAR ? INK.white : k; }, flip: { kind: 'round', from: FAR_C, dur: SEALS_ROUND, both: true } },
     { t0: C.nationEvery - 0.2, region: R.north, picture: N.meter, flip: { kind: 'wipe', dir: 'up', dur: 0.3 }, clean: true },
+    ...(N.meterWords ? [{ t0: C.nationEvery - 0.2, region: R.north, ...seatFace(N.meterWords), flip: { kind: 'wipe' as const, dir: 'up' as const, dur: 0.3 } }] : []),
     // not a pause, not a promise, not a press release: the north end flips each up and face down; the far stand writes
     // the letter
     { t0: C.not - 0.05, region: R.far, ...seatFace(P.letter), flip: { kind: 'wipe', dir: 'down', dur: 0.4 }, clean: true },

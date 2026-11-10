@@ -33,6 +33,10 @@ export const WHOLE_CARD = 0.03;
  * on, as the Rise move after it sees the wall): held at the tall frame's top under the dado rail they left its lower
  * part bare wall; under the hem the border tops the frame and the dado rail sits low in it.
  */
+/** the object line ("Wool and gilt thread on linen") on the cards after the first (v1's Panel 4 card keeps it): null,
+ *  none (sweep 9, critic #10: every card repeated it, more small print to read beside a sung line). The prayer's
+ *  sampler and the last panel's cards keep their own (LABEL_KIT.samplerMedium, lastMedium) */
+export const LATER_MEDIUM: string | null = null;
 export const HEM = { gap: 0.045, show: 0.095, tape: 0.25, fill: 0.62 };
 /** where a card's top hangs (world y) in this aspect */
 export const hemSill = (portrait: boolean) => (portrait ? LABEL.sill : HANGING.bottom - HEM.gap);
@@ -123,7 +127,7 @@ export class LabelShot {
   private constructor(readonly lab: WlLabel, private readonly base: THREE.Vector3, private readonly right: THREE.Vector3) {}
 
   static async create(cin: Cinema, group: THREE.Object3D) {
-    const lab = await WlLabel.create(cin, { label: SHARED.panels.life.label, id: 'life/bridge/label', width: cin.portrait ? LABEL_W.w9 : LABEL_W.w16, body: LABEL_W.body });
+    const lab = await WlLabel.create(cin, { label: SHARED.panels.life.label, id: 'life/bridge/label', medium: LATER_MEDIUM, width: cin.portrait ? LABEL_W.w9 : LABEL_W.w16, body: LABEL_W.body });
     const f = panelFrame('p7');
     const p = f.origin.clone().addScaledVector(f.right, P7_LABEL_X);
     p.z = 0;

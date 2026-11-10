@@ -145,6 +145,20 @@ const ROW_P = {
   you: { pos: [3.4, 13.0, 5.5], tgt: [3.8, -2.4, 1.4] },
   fov: 58,
 } as const;
+/**
+ * 16:9 row shot (74.74-77.62), the same moves as `ROW_P` (lens `pos` [x, up, toward] over the left page's foot, aim
+ * `tgt` [x, y, up]). Sweep 9 (critic #1): the eye tilted down the page and pushed in toward the brother while he and
+ * the alchemist beside him still stood, so their heads rose under the scroll on "you included" (75.7-77.0). Now the
+ * eye sits higher and keeps its aim up the page, a wider lens, and the push on "you" is short: every standing head
+ * stays under the scroll by a head or more, and the note (written as they fall) is whole in the frame's lower fifth.
+ * Heads higher in the frame: aim `tgt` lower (its up) or push `you` nearer (its toward smaller)
+ */
+const ROW_L = {
+  from: { pos: [-0.2, 11.0, 9.0], tgt: [0.0, -5.0, 3.4] },
+  to: { pos: [0.6, 12.6, 8.0], tgt: [0.8, -5.0, 3.0] },
+  you: { pos: [2.4, 12.0, 6.8], tgt: [3.2, -5.0, 3.2] },
+  fov: 44,
+} as const;
 /** every figure turns a little toward the candle (low at the reader's left) so its print catches the light */
 const TO_CANDLE = -0.32;
 
@@ -215,6 +229,14 @@ function twoShot(cin: SectionCtx['cin'], vfov: number, xl: number, dl: number, x
   const k = Math.tan(THREE.MathUtils.degToRad(vfov / 2)) * cin.aspect;
   const d = (xr - xl + k * (dl + dr)) / (2 * k);
   return { cx: xl + k * (d - dl), d };
+}
+
+/** 9:16's two-shot of the card and the sister (P_TWO), held: the swivel shot, and where her rise starts */
+function swivelP(ctx: SectionCtx) {
+  const KP = LAYOUT.principles;
+  const cardH = 10.4, cardW = 8.6, vfov = 58;
+  const f = twoShot(ctx.cin, vfov, KP.card[0] - cardW / 2 - P_TWO.sisMargin, 0, KP.sister[0] + P_TWO.sisBack, KP.card[1] - KP.sister[1]);
+  return { pos: over(R3, f.cx + P_TWO.azSwivel, KP.card[1], cardH * 0.52, f.d), tgt: over(R3, f.cx, KP.card[1], cardH * 0.5 + 0.5), fov: vfov };
 }
 
 function sung(f: GdFigure, words: { t0: number; t1: number }[], lines: ({ t0: number; t1: number } | undefined)[]) {
@@ -389,24 +411,15 @@ const section: CinemaSection = {
         const k = u(shot.t0, shot.t1);
         // …then, on "you included", a push toward the brother as he folds
         const kYou = u(T.you - 0.3, shot.t1);
-        if (P) {
-          // 9:16 (ROW_P): the same low eye and moves, aimed higher so the note and the page's foot fill the lower frame
-          const R = ROW_P;
-          const at = (q: readonly number[]) => over(L1, q[0], -16, q[1], q[2]);
-          const on = (q: readonly number[]) => over(L1, q[0], q[1], q[2]);
-          pos = at(R.from.pos).lerp(at(R.to.pos), k).lerp(at(R.you.pos), kYou * 0.6);
-          tgt = on(R.from.tgt).lerp(on(R.to.tgt), k).lerp(on(R.you.tgt), kYou * 0.6);
-          focus = over(L1, 0.5, -7.0, 1.0);
-          fov = R.fov;
-          break;
-        }
-        // a low eye (≈25°): figures folded flat read as flat, the note in the near foreground reads too
-        pos = over(L1, -0.6, -16, 9.0, 7.5).lerp(over(L1, 0.6, -16, 8.2, 5.8), k);
-        pos.lerp(over(L1, 4.0, -16, 7.0, 3.0), kYou * 0.6);
-        // the eye tilts down as they fall: their heads under the scroll at first, the note in view at the end
-        tgt = over(L1, -0.2, -5.2, 3.4).lerp(over(L1, 0.8, -6.6, 1.0), k).lerp(over(L1, 4.8, -6.6, 1.2), kYou * 0.6);
+        // a low eye: figures folded flat read as flat, the note in the near foreground reads too. 9:16 (ROW_P) aims
+        // higher so the note and the page's foot fill the lower frame; 16:9 (ROW_L) keeps every standing head under the scroll
+        const R = P ? ROW_P : ROW_L;
+        const at = (q: readonly number[]) => over(L1, q[0], -16, q[1], q[2]);
+        const on = (q: readonly number[]) => over(L1, q[0], q[1], q[2]);
+        pos = at(R.from.pos).lerp(at(R.to.pos), k).lerp(at(R.you.pos), kYou * 0.6);
+        tgt = on(R.from.tgt).lerp(on(R.to.tgt), k).lerp(on(R.you.tgt), kYou * 0.6);
         focus = over(L1, 0.5, -7.0, 1.0);
-        fov = 42;
+        fov = R.fov;
         break;
       }
       case 'heads': {
@@ -487,16 +500,16 @@ const section: CinemaSection = {
         // from the right, a little closer and held still: the card swings round on "won't" — big in frame — and
         // its back reads: "which prove that it CAN be done", "(Nor any of these neither.)"
         const KP = LAYOUT.principles;
-        const cardH = 10.4, cardW = 8.6;
+        const cardH = 10.4;
         const vfov = P ? 58 : 30;
         const tanH = Math.tan(THREE.MathUtils.degToRad(vfov / 2));
         if (P) {
           // 9:16: the card and the sister together (P_TWO)
-          const f = twoShot(ctx.cin, vfov, KP.card[0] - cardW / 2 - P_TWO.sisMargin, 0, KP.sister[0] + P_TWO.sisBack, KP.card[1] - KP.sister[1]);
-          pos = over(R3, f.cx + P_TWO.azSwivel, KP.card[1], cardH * 0.52, f.d);
-          tgt = over(R3, f.cx, KP.card[1], cardH * 0.5 + 0.5);
+          const w = swivelP(ctx);
+          pos = w.pos;
+          tgt = w.tgt;
           focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
-          fov = vfov;
+          fov = w.fov;
           break;
         }
         const d = cardH / Math.min(0.93, CARD_FILL + 0.08) / (2 * tanH);
@@ -515,10 +528,20 @@ const section: CinemaSection = {
         const noteC: [number, number] = [nb.x + nb.w / 2, nb.y - nb.h / 2];
         const hx = noteC[0] + 0.6 + (P ? 0 : SISTER_HIGH_X);
         const H = P ? SISTER_HIGH.p : SISTER_HIGH.l;
-        pos = over(R3, KP.sister[0] + (P ? 1.2 : 2.2), KP.sister[1], P ? 9.0 : 7.6, P ? 17 : 15).lerp(over(R3, hx + H.dx, H.y, H.up, H.d), k);
-        tgt = over(R3, KP.sister[0] - (P ? 0.2 : 1.0), KP.sister[1], P ? 5.6 : 5.2).lerp(over(R3, hx + H.dx, noteC[1] + H.aim, H.lift), k);
+        if (P) {
+          // (sweep 9, critic #15) 9:16 starts on the card two-shot it cuts from (the whole card and the sister) and rises
+          // from there: a cut in to her close showed half the card, "IPLES / EMY / AN be done", on "You can't name the one"
+          const w = swivelP(ctx);
+          pos = w.pos.clone().lerp(over(R3, hx + H.dx, H.y, H.up, H.d), k);
+          tgt = w.tgt.clone().lerp(over(R3, hx + H.dx, noteC[1] + H.aim, H.lift), k);
+          focus = over(R3, KP.sister[0], KP.sister[1], 4).lerp(over(R3, noteC[0], noteC[1], 0), k);
+          fov = w.fov + (56 - w.fov) * k;
+          break;
+        }
+        pos = over(R3, KP.sister[0] + 2.2, KP.sister[1], 7.6, 15).lerp(over(R3, hx + H.dx, H.y, H.up, H.d), k);
+        tgt = over(R3, KP.sister[0] - 1.0, KP.sister[1], 5.2).lerp(over(R3, hx + H.dx, noteC[1] + H.aim, H.lift), k);
         focus = over(R3, KP.sister[0], KP.sister[1], 4).lerp(over(R3, noteC[0], noteC[1], 0), k);
-        fov = P ? 56 : 38;
+        fov = 38;
         break;
       }
     }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { easeInOutCubic, lerp, seg, smooth } from '../../../kit/anim.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
-import { LABEL_W, hemSillIf, hemPose } from './d-label-shot.ts';
+import { LABEL_W, hemSillIf, hemPose, LATER_MEDIUM } from './d-label-shot.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { SHARED } from '../copy.ts';
 import { WL } from '../palette.ts';
@@ -207,7 +207,7 @@ const section: CinemaSection = {
     ctx.group.add(needle.group);
     // 9:16 prints the card narrower with bigger type (as the bridge's and the prayer's: d-label-shot LABEL_W), so its
     // title reads in the tall frame (window 10: the 16:9 card was a small block in a bare wall)
-    label = await WlLabel.create(ctx.cin, { label: SHARED.panels.voices.label, id: 'life/ch2/label', ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : {}) });
+    label = await WlLabel.create(ctx.cin, { label: SHARED.panels.voices.label, id: 'life/ch2/label', medium: LATER_MEDIUM, ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : {}) });
     // under the dado rail; 16:9 raises it under the hem in its own shot (update, S5)
     stage.hall.hangLabel(label, 'p6', LABEL_X);
     // last: compile the shaders up front (wl-a: a heavy first frame can otherwise come back blank)

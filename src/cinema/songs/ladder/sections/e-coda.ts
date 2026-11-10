@@ -32,6 +32,10 @@ export const DOOR = {
   x: 0,
   w: 1.25,
   h: 2.45,
+  /** the end card's message line (CLIMB DOWN: STOP BUILDING SMARTER AI.) in a deeper enamel red than the film's other
+   *  plates, and the plate's wear (chips, grime over the words): sweep 9, critic #11, its weakest ink was its message */
+  red: '#9E1A14',
+  wear: 0.2,
   /** the NOTICE plate: centre (x, y) on the wall, size (m) */
   plate: { x: 1.95, y: 1.72, w: 1.25, h: 0.86 },
   /** the door lantern's light on the enamel (NIGHT light power) */
@@ -143,10 +147,11 @@ export class Coda {
       head: E_OUTRO.notice,
       lines: [E.line1, E.line2],
       redLines: [1],
+      red: DOOR.red,
       width: DOOR.plate.w,
       height: DOOR.plate.h,
       seed: 17,
-      wear: 0.35,
+      wear: DOOR.wear,
       maxLines: 2,
       lamp: false,
       env: this.cin.envMap,
@@ -221,7 +226,9 @@ export const DESCENT = {
  */
 export const CODA_CUTS = { f8: [6, -2], f5: [6, 1], f2: [7, 0], door: [7, 3] } as const;
 export const REVEAL = { drift: 0 };
-export const DOWN_LAND = 2.5;
+/** (sweep 9: 2.5 → 2.8 with outro.ts TILT.lead 0.2 → 0.5, so the later tilt is as slow as before, 3.2 s; it lands
+ *  0.2 s before the cut to 8F) */
+export const DOWN_LAND = 2.8;
 
 /** the coda's cut times (song s) */
 export function codaCuts(T: ETimes) {

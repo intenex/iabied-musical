@@ -87,6 +87,9 @@ const AP = { wide: 0.035, mid: 0.05, rack: 0.075 };
  *  TOP_TILT: S7's tilt up into the black (m the aim rises at the ladder; the lens's pitch is eased evenly) */
 const TRILLION_PULL = { lead: 0.2, land: 0.05, back: 2.3, side: 1.05 };
 const X5_RISE = 2.6;
+/** S6 9:16: the lens's x and distance and the aim's x (ladder-local m), wide enough that every lit PAYOUT is whole
+ *  (sweep 9: from x −3.4 at 9.6 m aimed at −2.6, the plates' $ and first digits were off the left edge) */
+const X5_P = { x: -3.9, d: 11.4, aimX: -3.8 };
 const X5_LEAD = 0.1;
 const X5_LAND = 0.4;
 const TOP_TILT = 1.9;
@@ -168,8 +171,10 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
     case 'x5': {
       // climb with the chaser's head: arrow k sits between plate k and k+1
       const y = 1.4 + X5_RISE * ease(t, T.every[0] - X5_LEAD, T.every[T.every.length - 1] + X5_LAND);
+      // (9:16, sweep 9 critic #2: from 9.6 m the column's $ and first digits ran off the left edge, so on "five times
+      //  more" it read 250,000,000,000 twice; now X5_P holds every lit number whole, as hook 2's R7 does)
       return portrait
-        ? { p: [-3.4, y - 0.3, 9.6], tg: [-2.6, y + 0.8, 0], fov: 52, ap: AP.mid }
+        ? { p: [X5_P.x, y - 0.4, X5_P.d], tg: [X5_P.aimX, y + 0.7, 0], fov: 52, ap: AP.mid }
         : { p: [-4.4, y - 0.35, 5.8], tg: [-2.6, y + 0.4, 0], fov: 42, ap: AP.mid };
     }
     case 'top': {

@@ -47,10 +47,12 @@ const S1_PUSH = 0.14;
  * landed, so the camera never jumps (the r1 chain cut from a half-finished move to the next one's start at
  * 46.63, and its target lerp whipped up to the sun at 42.4). [start, end] in seconds relative to their words:
  *   BIRDS  after "die"(1) ends → after "birds"     the locked view → close on the swallows
- *   SUN    after "singing" ends → after "climbs"   the swallows → up to the sun
- *   FACTORY after "sky" ends → before "hum"        the sun → down to the factory (one move, not out and back in)
+ *   SUN    as "singing" ends → after "climbs"     the swallows → up to the sun
+ *   FACTORY during "sky" → just before "hum"       the sun → down to the factory (one move, not out and back in)
  */
-const MOVE = { BIRDS: [1.0, 0.6], SUN: [0.6, 0.3], FACTORY: [0.15, -0.15] } as const;
+// sweep 9: SUN and FACTORY longer (they were 2.8 s and 2.4 s, ~43 and ~60 px a frame, the quickest moves in a still film): SUN leaves
+// as "singing" ends and lands after "climbs"; FACTORY leaves during "sky" and lands just before "hum"
+const MOVE = { BIRDS: [1.0, 0.6], SUN: [0.1, 0.75], FACTORY: [-0.75, -0.1] } as const;
 /**
  * THE DOOR (sweep 8): "the androids work the line" is a shot of its own: a cut on the beat before "the" to a low camera in
  * the field beside the road, looking back across it at the works' door; the androids come up the road in file and go in, the
