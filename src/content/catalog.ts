@@ -306,8 +306,8 @@ export const SONGS: Song[] = [
     genre: 'Pop-punk arena rock', engines: ['INK', 'SIGNAL'], minutes: 3.0,
     claims: ['C10'], dependsOn: ['the-world-doesnt-end-when-you-die'], video: 'try-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/first-try/r12/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/first-try/r12/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/first-try/r13/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/first-try/r13/portrait/master.m3u8',
       fallback: { landscape: '/films/first-try-720p.mp4', portrait: '/films/first-try-720x1280.mp4' },
       score: 'try-3d',
     },
