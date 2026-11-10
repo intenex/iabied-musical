@@ -2679,7 +2679,7 @@
    }
   },
   {
-   "s": "ITS FAVOURITE THINGS",
+   "s": "ITS FAVORITE THINGS",
    "copy": "CABINET.header",
    "drawn": true,
    "via": "canvas",
@@ -2861,7 +2861,7 @@
    }
   },
   {
-   "s": "YOUR NEIGHBOURHOOD",
+   "s": "YOUR NEIGHBORHOOD",
    "copy": "PATTER.deed.what",
    "drawn": true,
    "via": "canvas",
