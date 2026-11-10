@@ -11,7 +11,7 @@ import { CStage, frameRect, lectern, needleFollow, P, panelFrame } from './c-sta
 import { panelPoint } from '../../../heroes/wl-hall.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { WL } from '../palette.ts';
-import { LABEL_W, WHOLE_CARD } from './d-label-shot.ts';
+import { LABEL_W, WHOLE_CARD, LATER_MEDIUM } from './d-label-shot.ts';
 import type { Sched } from './c-plan.ts';
 
 /**
@@ -52,10 +52,10 @@ const BACK_TRUCK_WORD: keyof AloneTimes = 'so';
  * m, in the blank linen over the banderoles, south of the caption's end), card width and type size (m), and how far
  * it stands off the cloth; shown only in the back shot */
 const BACK_LABEL = { x: 2.2, y: 0.342, w: 0.34, body: 0.017, thick: 0.0012, standoff: 0.0015, shadow: 0.35 };
-/** S6, 16:9: the slow push's start (the screen in the sun: houses, the thread's shadow, the signatures) and its end
- * (the houses and the whole gold band, as big as the frame allows) */
-const REVEAL_FROM: Rect = [2.05, 0.26, 3.0, 0.33];
-const REVEAL_END: Rect = [1.3, 0.3, 1.95, 0.26];
+/** S6, 16:9 (sweep 9, critic #11): one slow pan along the gold band as it's laid and couched, THEY WERE (a) → NOT ALONE
+ * (b), the houses' row under it in the sun through the linen, as the 9:16 does (FRAMES.gold.land). It was one push from
+ * the whole screen 3 m across (half the frame bare floor, the gold a thin strip) onto the band 1.95 m across */
+const REVEAL_PAN = { ramp: 0.4, a: [0.98, 0.3, 1.18, 0.3, -8] as Rect, b: [1.36, 0.3, 1.5, 0.3, -24] as Rect };
 /** S6, 9:16: the pan along the gold band runs at an even pace with eased ends (cam.ts cruise: this share of the move
  * at each end speeding up / slowing down), so the nearer framing stays under ~25 px/frame */
 const GOLD_PAN_RAMP = 0.4;
@@ -179,7 +179,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
     case 'reveal': {
       // 16:9: one slow push from the whole screen in the sun onto the houses and the gold band; 9:16: one slow pan
       // along the band, THEY WERE → NOT ALONE, as it's laid and couched
-      pose = por ? lerpPose(fr('gold', 'a'), fr('gold', 'b'), cruise(u, GOLD_PAN_RAMP)) : lerpPose(F(REVEAL_FROM), F(REVEAL_END), mj(u));
+      pose = por ? lerpPose(fr('gold', 'a'), fr('gold', 'b'), cruise(u, GOLD_PAN_RAMP)) : lerpPose(F(REVEAL_PAN.a), F(REVEAL_PAN.b), cruise(u, REVEAL_PAN.ramp));
       break;
     }
   }
@@ -224,7 +224,7 @@ const section: CinemaSection = {
     ctx.group.add(needle.group);
     const lec = lectern(ctx.cin, LECTERN_AT, -Math.PI / 2);
     ctx.group.add(lec.group);
-    label = await WlLabel.create(ctx.cin, { label: SHARED.panels.alone.label, id: 'life/alone/label', ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : { width: 0.3 }) });
+    label = await WlLabel.create(ctx.cin, { label: SHARED.panels.alone.label, id: 'life/alone/label', medium: LATER_MEDIUM, ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : { width: 0.3 }) });
     // the card stands on the lectern's brass ledge
     label.set({ pos: lec.labelPos.clone().addScaledVector(lec.down, lec.ledgeS - label.h / 2), yaw: lec.labelYaw, pitch: lec.labelPitch });
     ctx.group.add(label.group);

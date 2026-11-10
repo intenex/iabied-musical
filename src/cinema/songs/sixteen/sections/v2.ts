@@ -93,6 +93,8 @@ const LOCK_RACKS: [number, number, number, number][] = [
   [-1, 0, 1, 2],
 ];
 const LOCK_Y = 1.34;
+/** F: the warm work lamp on the locks and the rack's door (world position, colour, power) */
+const F_LAMP = { pos: new THREE.Vector3(-0.6, 2.6, -6.9), color: 0xffcf9a, power: 12 };
 /** F in 9:16: the push onto the breaking three runs from the shot's start to this word (CAM.Fb.p), on the house
  *  glide (a first try held Fa to "locks" and pushed in 1.4 s: 46 px a frame) */
 const F_PUSH_P = { to: 'brokeEnd' } as const;
@@ -170,7 +172,8 @@ const CAM = {
   /** 9:16 (sweep 7, sixth pass): the end of one eased push from Fa's six locks onto the three that break (THE GUARD,
    *  SUBMISSION TRAINING, NO-ESCAPE RULE) and TRAPS beside them, which holds; 1.6x, along Fa's line of sight; one slow
    *  glide from the shot's start lands on "broke"'s end (`F_PUSH_P`): the whole row sat small in a dark field */
-  Fb: { l: { pos: V(-1.24, 1.42, -7.35), tgt: V(-1.98, 1.28, -7.85), fov: 35 }, p: { pos: V(-1.014, 1.413, -7.347), tgt: V(-1.97, 1.25, -7.765), fov: 48 } },
+  // 16:9 (sweep 9): held on Fa (its drift pushed HONEYPOTS out of the frame as the three broke)
+  Fb: { l: { pos: V(-1.3, 1.4, -7.42), tgt: V(-1.99, 1.28, -7.6), fov: 34 }, p: { pos: V(-1.014, 1.413, -7.347), tgt: V(-1.97, 1.25, -7.765), fov: 48 } },
   // three-quarter along the hero cable, a touch below it: the cuffs recede (0 near, slips on "chains"; 1 holds;
   // 2 far, slips on "hold"), the cable running diagonally through the frame
   Ga: { l: { pos: V(0.95, 2.62, -9.75), tgt: V(0.05, 2.95, -10.95), fov: 44 }, p: { pos: V(0.85, 2.58, -9.6), tgt: V(0.05, 2.95, -10.95), fov: 56 } },
@@ -204,7 +207,8 @@ function shotAt(T: V2Times, t: number): Shot {
   if (t < T.db[4]) return 'A2';
   if (t < T.but - CUT.C) return 'B';
   if (t < T.now - CUT.D) return 'C';
-  if (t < T.overnight - CUT.E1) return 'D';
+  // (sweep 9: D holds to "He", not "overnight": the analogy's caption and its two tags had 1.8 s on the chart)
+  if (t < T.he - CUT.E1) return 'D';
   if (t < T.so - CUT.E2) return 'E1';
   if (t < T.all - CUT.E2b) return 'E2a';
   if (t < T.half1 - CUT.F) return 'E2b';
@@ -320,15 +324,18 @@ const section: CinemaSection = {
     S.glow.color.set(eraAt(S.era, t) > 0.8 ? SH.violet : SH.cherenkov);
     S.key.intensity = guardShot ? 14 : 0;
     if (shot === 'F') {
-      // a cool work light from the aisle onto the locks and their tags
-      S.key.intensity = 10;
-      S.key.position.set(-0.6, 2.6, -6.9);
+      // a warm work lamp from the aisle onto the locks, their tags and the rack's door (sweep 9: cool, on a bar in black)
+      S.key.intensity = F_LAMP.power;
+      S.key.color.set(F_LAMP.color);
+      S.key.position.copy(F_LAMP.pos);
       S.key.target.position.copy(S.locks.anchor(0, 2));
     } else if (shot === 'G') {
+      S.key.color.set(0xdfe6ff);
       S.key.intensity = 6;
       S.key.position.set(1.0, 3.8, -10.2);
       S.key.target.position.set(0.05, 2.95, -11.2);
     } else {
+      S.key.color.set(0xdfe6ff);
       const r = rackAt(...GUARD.rack);
       S.key.position.set(0.5, 3.6, r.z + 1.6);
       S.key.target.position.set(r.pos.x, GUARD.y, r.z);
@@ -426,7 +433,7 @@ const section: CinemaSection = {
         break;
       }
       case 'E1': {
-        const c = camLerp('E1a', 'E1b', seg(t, T.overnight, T.so), P);
+        const c = camLerp('E1a', 'E1b', seg(t, T.he - CUT.E1, T.so), P);
         ({ pos, tgt, fov } = c);
         ap = APERTURE.close;
         focus = pos.distanceTo(bellGong());

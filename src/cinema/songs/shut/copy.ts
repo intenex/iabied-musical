@@ -162,7 +162,8 @@ export const SHARED = {
    * research into more efficient and powerful AI techniques must be illegal.
    */
   rules: {
-    fine: 'FINE',
+    /** sweep 9: FINE alone sat under the shelf while "nine" was sung; the stand says where the line is */
+    fine: '8 = FINE',
     eight: '8 TOP AI CHIPS (2024’S BEST)',
     whyLow: 'NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW',
     recipe: 'RECIPE: A SMARTER AI',
@@ -363,6 +364,10 @@ export const B_CHORUS = {
   /** where an aisle may part a word of these stunts (their letters are set round the aisles, b-pics › standWords; an
    *  aisle at a syllable reads as the word parted by the stand, as the thesis's ANY|ONE does); an aisle anywhere
    *  else inside a word costs more (sweep 2026-10-31 #48) */
+  /** chorus 2: the gauge's label on the north end under it (sweep 9: the gauge read as a speedometer, the label only on
+   *  the board's bottom row); 9:16's narrow slice letters the first word */
+  meterLabel: SHARED.count.power,
+  meterLabelP: 'UNEXPLAINED',
   splits: ['TREA|TY', 'PROM|ISE', 'CARE|FUL', 'IM|ME|DI|ATE', 'RE|LEASE', 'SOM|BER|LY', 'WRIT|TEN', 'LET|TER', 'PAU|SED'],
 };
 
@@ -474,6 +479,9 @@ export const C_RULES = {
   recipeP: 'RECIPE',
   smarterP: 'SMARTER AI',
   stampP: ['DO NOT', 'PUBLISH'],
+  /** where an aisle may part the page's words (the stunt letters them round the aisles; sweep 9: RECIPE read DECIPE,
+   *  SMARTER read SMIARTER and an aisle ate PUBLISH's B) */
+  splits: ['RE|CIPE', 'SMAR|TER', 'PUB|LISH'],
 };
 
 /**

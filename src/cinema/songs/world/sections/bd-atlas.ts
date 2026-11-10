@@ -56,7 +56,7 @@ export const AT = {
   nautilus: { x: 0.21, y: 0.37, s: 0.09 },
   germen: { x: 0.63, y: 0.2, s: 0.09 },
   pons: { x: 0.6, y: 0.7, s: 0.1 },
-  campana: { x: 0.97, y: 0.23, s: 0.09 },
+  campana: { x: 0.93, y: 0.45, s: 0.09 }, // sweep 9: up off the "theirs" seal and the lyric's row (it was at y 0.23)
   scala: { x: 1.13, y: 0.79, s: 0.12 },
   title: { x: 0.1, y: 0.76, w: 0.38, h: 0.135 },
   legend: { x: 0.085, y: 0.105, w: 0.2, h: 0.11 },
@@ -890,7 +890,8 @@ function drawCustos(c: C2) {
     starGlyph(c, q.x, q.y, m, PAPER_INK, 1.15);
     c.restore();
   }
-  figureLabel(c, { x: AT.custos.x - 0.3 * AT.custos.s, y: AT.custos.y }, E_BD.keeper, 0.2, -1.32 * AT.custos.s, 'world/bd/plate-custos', E_BD.keeperSub);
+  // sweep 9: the label a little right (0.3 s left of the figure put "the" of its gloss under the MAGNITUDINES card's corner)
+  figureLabel(c, { x: AT.custos.x - 0.17 * AT.custos.s, y: AT.custos.y }, E_BD.keeper, 0.2, -1.32 * AT.custos.s, 'world/bd/plate-custos', E_BD.keeperSub);
 }
 
 /** the CUSTOS wash layer (white = the colourist's gold) */

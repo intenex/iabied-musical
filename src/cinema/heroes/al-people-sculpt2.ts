@@ -758,6 +758,10 @@ const MP = (o: Partial<MouthP>): MouthP => ({ jaw: 0, open: 0, w: 1, smile: 0, p
 /** what the library's full open (level 4) means: the lips' opening (MouthP.open) and the jaw's drop (rad). Kept modest:
  *  a crooner's easy singing, never a shout (r1's A opened 0.78 and read as a fish's ring of lips) */
 export const MOUTH_OPEN = { open: 0.6, jaw: 0.04 };
+/** (sweep 9) the open mouth's shape (critic 16 #2: "a hard-edged dark rectangle with brown lumps for teeth"): the opening's
+ *  half width (x the lips' half width; was 0.72), how pointed its corners are (`lens`: the two ellipses' offset, x its
+ *  half height; 0 = one ellipse) and its blend into the face (m; was 0.0018); the upper teeth's band (m) */
+export const OPEN_MOUTH = { w: 0.74, lens: 1.0, soft: 0.0026, teeth: { y: 0.003, z: 0.0058, w: 0.56, h: 0.0016, hU: 0.0008, d: 0.0045 } };
 /** one library mouth from its open level (0..1) and spread (−1 round, 0 neutral, +1 wide); the face's rest smile is
  *  added to each */
 export function mouthParams(o: number, spread: number): MouthP {
@@ -785,7 +789,7 @@ export const MOUTHS: Record<MouthName, MouthP> = Object.fromEntries([
  *  the face (fraction of its radius; r1 0.62, 0.68). Thinner and seated deeper, so the mouth no longer stands proud
  *  of the face as a dark ring (the women's keep r1's fuller lips); `blend` is how softly the lips meet the face (m;
  *  r1 0.0058 swelled the whole mouth into a pout) */
-export const LIP = { male: [0.0019, 0.0027], seat: [0.66, 0.7], blend: 0.0034 };
+export const LIP = { male: [0.0022, 0.003], seat: [0.64, 0.68], blend: 0.0034 };
 /** the open eyes (r2): the pupil's radius (m) inside the 5.8 mm iris */
 export const EYE = { pupil: 0.0028, iris: 0.0064, lowLash: 0.00042 };
 /** (sweep 8) the socket, cut last (headSculpt; eye space, m): half its width and height and depth, its centre off the eye's, the
@@ -835,7 +839,8 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, jawPrims: (jaw: THREE.Matri
     const x = u * hw;
     const zs = front(x, my) + 0.0008 + m.pucker * 0.0028 * (1 - u * u);
     const taper = Math.pow(Math.max(0, 1 - u * u), 0.55);
-    const bow = 0.0009 * Math.exp(-(((Math.abs(u) - 0.3) / 0.16) ** 2)) - 0.0004 * Math.exp(-((u / 0.1) ** 2));
+    // (sweep 9) the tubercle's dip in the middle eases out as the lips part: open, it printed a dark V over the teeth
+    const bow = 0.0009 * Math.exp(-(((Math.abs(u) - 0.3) / 0.16) ** 2)) - 0.0004 * Math.exp(-((u / 0.1) ** 2)) * (1 - Math.min(1, m.open * 4));
     // a smile lifts the corners (and stretches the upper lip thin)
     const yu = my + 0.0024 + m.open * 0.0028 * Math.pow(1 - u * u, 1.3) + smile * 0.0042 * u * u + bow;
     const rU = ru * (0.25 + 0.75 * taper) * (1 - 0.1 * smile) + 0.0004;
@@ -862,17 +867,31 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, jawPrims: (jaw: THREE.Matri
     const cyo = (top + bot) / 2;
     // the opening, the dark inside, the teeth. Their COLOURS are painted from these shapes (the smooth unions
     // swell the face ~1 cm past its primitives, so primitive distances can't tell a tooth from a cheek)
-    const opening = ellipsoid([0, cyo, mz - 0.007], [hw * 0.72, ry, 0.02]);
-    T.sub(opening, 0.0018);
-    T.add(ellipsoid([0, cy - 0.001, mz - 0.019], [hw * 0.8, Math.max(ry * 1.35, 0.005), 0.008]), h, 0.005, H.inner, 1);
+    // (sweep 9) narrower and softer-cornered (OPEN_MOUTH): at hw 0.72 with a 1.8 mm blend it read as a hard dark slot
+    const OM = OPEN_MOUTH;
+    // a lens, not a slot: two ellipses offset up and down and intersected, so the opening narrows to the corners
+    // (one ellipse between flat lips read as a box with straight sides)
+    const lk = ry * OM.lens;
+    const eA = ellipsoid([0, cyo - lk, mz - 0.007], [hw * OM.w, ry + lk, 0.02]);
+    const eB = ellipsoid([0, cyo + lk, mz - 0.007], [hw * OM.w, ry + lk, 0.02]);
+    const opening = sdf((x, y, z) => Math.max(eA(x, y, z), eB(x, y, z)), [
+      [-hw * OM.w, cyo - ry, mz - 0.027],
+      [hw * OM.w, cyo + ry, mz + 0.013],
+    ]);
+    T.sub(opening, OM.soft);
+    T.add(ellipsoid([0, cy - 0.001, mz - 0.019], [hw * (OM.w + 0.08), Math.max(ry * 1.35, 0.005), 0.008]), h, 0.005, H.inner, 1);
     const teeth: SDF[] = [];
     // (sweep 8) the upper teeth nearer the lips and a little deeper: set back at mz - 0.0085 they sat in the mouth's shadow, and every
     // open vowel read as a black slot
-    if (m.teethU > 0) teeth.push(T.add(ellipsoid([0, yu0 - 0.0034, mz - 0.0066], [hw * 0.62, 0.0017 + 0.0011 * m.teethU, 0.0044]), h, 0.0014, H.teeth, 1));
-    if (m.teethL > 0.5) teeth.push(T.add(ellipsoid([0, yl0 + 0.0026, mz - 0.0105], [hw * 0.5, 0.0011, 0.004]), h, 0.0014, H.teeth, 1));
-    const inMouth = (x: number, y: number) => Math.hypot(x / (hw * 0.95), (y - cy) / Math.max(0.002, (yu0 - yl0) * 0.62)) - 1;
+    // (sweep 9) the upper teeth one even band just under the lip and nearer its front (OPEN_MOUTH.teeth: y below the
+    // lip line, z behind the mouth's front, half width, half height + per teethU, depth); r1-sweep 8's sat in the
+    // lip's shadow and printed as brown lumps under a dark bar. The lower teeth only on the widest vowels
+    const TT = OM.teeth;
+    if (m.teethU > 0) teeth.push(T.add(ellipsoid([0, yu0 - TT.y, mz - TT.z], [hw * TT.w, TT.h + TT.hU * m.teethU, TT.d]), h, 0.0018, H.teeth, 1));
+    if (m.teethL > 0.6) teeth.push(T.add(ellipsoid([0, yl0 + 0.0026, mz - 0.0105], [hw * 0.46, 0.001, 0.004]), h, 0.0016, H.teeth, 1));
+    const inMouth = (x: number, y: number) => Math.hypot(x / (hw * (OM.w + 0.16)), (y - cy) / Math.max(0.002, (yu0 - yl0) * 0.62)) - 1;
     innerPaint = (x, y, z) => Math.max(opening(x, y, z) - 0.0035, z - (mz - 0.0016), inMouth(x, y) * 0.01);
-    if (teeth.length) teethPaint = (x, y, z) => Math.max(Math.min(...teeth.map((f) => f(x, y, z))) - 0.0009, inMouth(x, y) * 0.01);
+    if (teeth.length) teethPaint = (x, y, z) => Math.max(Math.min(...teeth.map((f) => f(x, y, z))) - 0.0011, inMouth(x, y) * 0.01);
   } else {
     // closed: the parting line between the lips, curving up at the corners with the smile
     const part: [number, number][] = up.map((p, i) => [p[0], (p[1] - rus[i] * 0.8 + lo[i][1] + rls[i] * 0.75) / 2]);

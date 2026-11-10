@@ -88,7 +88,7 @@ export function darkroomLineY(x: number) {
 /** the seed motif: a teardrop with a seam, in a unit box (0..1), drawn with Path2D or traced as a light path */
 export const SEED_PATH = 'M0.5 0.02 C0.78 0.22 0.9 0.5 0.84 0.72 C0.78 0.92 0.62 0.99 0.5 0.99 C0.38 0.99 0.22 0.92 0.16 0.72 C0.1 0.5 0.22 0.22 0.5 0.02 Z';
 
-export type DarkroomShot = 'wide' | 'tray' | 'trayMacro' | 'line' | 'timer' | 'enlarger' | 'safelight';
+export type DarkroomShot = 'wide' | 'tray' | 'trayWide' | 'trayMacro' | 'line' | 'timer' | 'enlarger' | 'safelight';
 
 export interface DarkroomParams {
   develop?: number;
@@ -125,8 +125,13 @@ const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
  *  middle of the carry to the rim, and the hand fades over the last `fade` (sweep 7) */
 const TONGS_DOWN = { open: 0.2, arc: 0.07, fade: 0.42 };
 /** the hand on the tongs (tongs-local): where its pads pinch them (m from the tips), the forearm's way (dark-room space:
- *  back toward the person and up), how far it withdraws along it as it lets go (m), the sleeve's cotton */
-const TONGS_GRIP = { at: 0.172, arm: new THREE.Vector3(0.42, 0.42, 0.8).normalize(), leave: 0.75 };
+ *  out to the person standing at the trays' right, a little up and toward the lens; sweep 9: it pointed back at the
+ *  lens, so the sleeve read end-on as a tube with a pink disc), how far it withdraws along it as it lets go (m) */
+const TONGS_GRIP = { at: 0.172, arm: new THREE.Vector3(0.85, 0.4, 0.34).normalize(), leave: 0.75 };
+/** the slide into the developer (br S4) starts with the sheet's top edge this high over the tray's floor (m), low enough
+ *  that the tongs and the hand holding it are in the shot from its first frame (sweep 9: from 0.36 the hand was above
+ *  the frame and the sheet came down into the tray by itself, a pale slab) */
+const TONGS_SLIDE = { from: 0.25 };
 /** carrying the print to the line (clip): the forearm comes in from the frame's right, under the line, not across the print
  *  (`armLine`); the hand and tongs let go and withdraw along it over the last `leaveFrom`..1 of the clip */
 const TONGS_LINE = { armLine: new THREE.Vector3(0.93, 0.02, 0.36).normalize(), leaveFrom: 0.74, away: 0.95 };
@@ -664,25 +669,32 @@ function safeGlassTex(rect: boolean) {
   }, false);
 }
 
+/** the masking tape over each tray (m): a plain label, and the taller one with the gloss (sweep 9: the developer's
+ *  gloss, = TOMORROW'S TRAINING, is the bridge's one picture of what the darkroom stands for; at 0.22 x 0.069 m its
+ *  line was a few px high in br S4, and in dark red it vanished under the red safelight: now black grease pencil, as
+ *  large as the label) */
+const TAPE = { w: 0.22, h: 0.069, glossW: 0.33, glossH: 0.125 };
 /** a strip of masking tape with marker writing (and an optional grease-pencil gloss) */
 function tapeLabel(label: string, gloss: string, id: string) {
-  return canvasTex(512, 160, (c) => {
+  const H = gloss ? 288 : 160;
+  return canvasTex(512, H, (c) => {
     c.fillStyle = '#d9cfae';
     c.beginPath();
     // torn ends
+    const n = Math.round((H - 20) / 17);
     c.moveTo(6, 10);
-    for (let i = 0; i <= 8; i++) c.lineTo(500 + (i % 2) * 8, 10 + i * 17);
-    for (let i = 8; i >= 0; i--) c.lineTo(4 + (i % 2) * 9, 10 + i * 17);
+    for (let i = 0; i <= n; i++) c.lineTo(500 + (i % 2) * 8, 10 + (i * (H - 20)) / n);
+    for (let i = n; i >= 0; i--) c.lineTo(4 + (i % 2) * 9, 10 + (i * (H - 20)) / n);
     c.closePath();
     c.fill();
     c.fillStyle = 'rgba(120,100,60,0.12)';
-    for (let i = 0; i < 40; i++) c.fillRect(h1(i) * 500, 10, 2, 140);
+    for (let i = 0; i < 40; i++) c.fillRect(h1(i) * 500, 10, 2, H - 20);
     c.fillStyle = '#16140f';
-    const r = fitText(c, label, { x: 22, y: 14, w: 470, h: gloss ? 82 : 132 }, { id: `${id}-label`, family: 'Martian Mono', weight: 600, maxSize: 70, minSize: 20, upper: true, align: 'center', valign: 'middle', maxLines: 1 });
+    const r = fitText(c, label, { x: 22, y: 14, w: 470, h: gloss ? 120 : 132 }, { id: `${id}-label`, family: 'Martian Mono', weight: 600, maxSize: 70, minSize: 20, upper: true, align: 'center', valign: 'middle', maxLines: 1 });
     drawFitted(c, r);
     if (gloss) {
-      c.fillStyle = '#5a1c14';
-      const g = fitText(c, gloss, { x: 22, y: 92, w: 470, h: 58 }, { id: `${id}-gloss`, family: 'Fraunces', weight: 600, italic: true, maxSize: 40, minSize: 14, align: 'center', valign: 'middle', maxLines: 1 });
+      c.fillStyle = '#1c1310';
+      const g = fitText(c, gloss, { x: 22, y: 136, w: 470, h: 130 }, { id: `${id}-gloss`, family: 'Fraunces', weight: 700, italic: true, maxSize: 64, minSize: 14, align: 'center', valign: 'middle', maxLines: 2 });
       drawFitted(c, g);
     }
   });
@@ -846,9 +858,10 @@ export class Darkroom {
       g.add(tg);
       // the masking-tape label on the tiles above
       const lab = this.words.trays[i];
-      const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.069), std('#ffffff', 0.85, 0, 0.3));
+      const tw = lab.gloss ? TAPE.glossW : TAPE.w, th = lab.gloss ? TAPE.glossH : TAPE.h;
+      const tape = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), std('#ffffff', 0.85, 0, 0.3));
       (tape.material as THREE.MeshStandardMaterial).map = tapeLabel(lab.label, lab.gloss, `sixteen/darkroom/tray-${i}`);
-      tape.position.set(x, S.rim + 0.17, R.z0 + 0.013);
+      tape.position.set(x, S.rim + 0.17 + (th - TAPE.h) / 2, R.z0 + 0.013);
       tape.rotation.z = (h1(i * 4.1) - 0.5) * 0.06;
       g.add(tape);
     });
@@ -1235,6 +1248,9 @@ export class Darkroom {
     const F: Record<DarkroomShot, { p: THREE.Vector3; t: THREE.Vector3; fov: number; pP?: THREE.Vector3; fovP?: number }> = {
       wide: { p: V(-0.7, 1.55, 2.2), t: V(0.55, 1.2, -0.45), fov: 50, pP: V(-0.5, 1.5, 2.3), fovP: 76 },
       tray: { p: V(dx - 0.05, 1.3, 0.3), t: V(dx + 0.05, T.floor + 0.03, T.z - 0.02), fov: 40, pP: V(dx - 0.02, 1.42, 0.28), fovP: 58 },
+      // (sweep 9) br S4's opening: further back and higher than 'tray', so the hand bringing the sheet in is in the shot
+      // and the DEVELOPER = TOMORROW'S TRAINING tape on the tiles reads whole under the caption band
+      trayWide: { p: V(dx - 0.05, 1.32, 0.45), t: V(dx + 0.03, 0.975, -0.6), fov: 44, pP: V(dx - 0.02, 1.4, 0.5), fovP: 58 },
       trayMacro: { p: V(dx, 1.34, -0.2), t: V(dx, T.floor, T.z - 0.03), fov: 30, pP: V(dx, 1.42, -0.24), fovP: 46 },
       line: { p: V(DR.line.printX - 0.3, 1.66, 1.25), t: V(DR.line.printX, 1.76, DR.line.z), fov: 34, fovP: 52 },
       timer: { p: V(DR.timer.x + 0.12, DR.timer.y - 0.05, DR.timer.z + 0.55), t: DR.timer.clone(), fov: 30, fovP: 44 },
@@ -1322,7 +1338,7 @@ export class Darkroom {
     } else {
       // the slide: held above the tray at an angle, then laid in and pushed under
       const u = sm(slide);
-      const start = aboveTray.clone();
+      const start = V(T.xs[0], T.floor + TONGS_SLIDE.from, T.z - 0.03);
       pos = start.lerp(inTray, u);
       q.copy(held).slerp(flat, sm(u * 1.1));
       sub = sm((u - 0.7) / 0.3);

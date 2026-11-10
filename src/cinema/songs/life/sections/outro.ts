@@ -70,6 +70,25 @@ export const PORTRAIT_W = 0.36;
 /** 9:16: the card's shot (cloth x of the frame's centre, the width shown at the card, m): the IF and the thesis whole
  *  over the card (never a word of the thesis cropped) */
 export const PORTRAIT_CARD = { x: 0.5, w: 0.72 };
+/** 16:9 needle shot (sweep 9, critic #3): the frame's width on the cloth (m) and its centre's offset from the gold IF's
+ *  centre (cloth m, + east / up). It was wl-frame's 'needle' macro (0.26 m across): at that scale the stitched people's
+ *  outlines are as wide as a hand, their brows and eyes read as sunglasses and their hands as black mitts. At this width
+ *  they are stitched at about the 9:16 size, where they read as people; the needle, the IF and its sun stay the subject.
+ *  Square-on (`yaw` 0: seen from the west the hill tilted up the frame), the lens's aperture `ap`.
+ *  A/B: `--q "&wlnd=w,dx,dy,yaw,ap"` */
+export const NEEDLE_L = (() => {
+  const d = { w: 0.42, dx: 0.015, dy: -0.015, yaw: 0, ap: 0.0016 };
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wlnd') : null;
+  if (q) {
+    const v = q.split(',').map(Number);
+    const k = ['w', 'dx', 'dy', 'yaw', 'ap'] as const;
+    k.forEach((n, i) => { if (Number.isFinite(v[i])) d[n] = v[i]; });
+  }
+  return d;
+})();
+/** the needle shot's slip ("And win."): its centre's x share of the frame per aspect, on the clean linen under the
+ *  hill, left of the race's horseman */
+export const NEEDLE_SLIP = { x: 0.24, x9: 0.19 };
 /** 16:9: the card's shot (cloth x of the frame's centre): the last panel whole, the card on its stand in front */
 export const LAND_CARD = { x: 0.74 };
 /** the card's own stand (sweep 7, critic-w2 #4: on the tool shelf it stood over the cloth's lower border like a sticker;
@@ -154,10 +173,26 @@ const section: CinemaSection = {
     let meter: { p: THREE.Vector3; n: THREE.Vector3; k?: number } | undefined;
     switch (shot) {
       case 'needle': {
-        const a = frame.framing('needle', P);
-        f = { ...a, pos: a.pos.clone().addScaledVector(nrm, 0.03 - 0.02 * smooth(seg(u, 0, 3))) };
+        let a = frame.framing('needle', P);
+        if (!P) {
+          // the IF, its sun, the people on the hill and the needle, the people at about their 9:16 size
+          const B = frame.plan.anchors.ifBox;
+          const tg = frame.cloth(B.x + B.w / 2 + NEEDLE_L.dx, B.y + B.h / 2 + NEEDLE_L.dy);
+          const fov = 30;
+          const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * (16 / 9));
+          // seen `yaw`° from the west, as the film's cloth shots are: the IF near and sharp, the thesis receding soft
+          const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), nrm).normalize();
+          const yw = THREE.MathUtils.degToRad(NEEDLE_L.yaw);
+          const dir = nrm.clone().multiplyScalar(Math.cos(yw)).addScaledVector(right, -Math.sin(yw));
+          const pos = tg.clone().addScaledVector(dir, NEEDLE_L.w / 2 / Math.tan(hHalf)).add(new THREE.Vector3(0, 0.01, 0));
+          a = { pos, target: tg, fov, focus: pos.distanceTo(tg) };
+        }
+        // a slow push in of 2 cm (of the distance) over the shot's first 3 s
+        const back = P ? 0.03 : 0.03 * (NEEDLE_L.w / 0.26);
+        const pushDir = a.target.clone().sub(a.pos).normalize().negate();
+        f = { ...a, pos: a.pos.clone().addScaledVector(pushDir, back - (2 / 3) * back * smooth(seg(u, 0, 3))) };
         f.focus = f.pos.distanceTo(frame.anchor('needle'));
-        ap = 0.0016;
+        ap = P ? 0.0016 : NEEDLE_L.ap;
         meter = { p: frame.anchor('needle'), n: nrm };
         break;
       }
@@ -224,6 +259,9 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return { ...LIFE };
     const shot = shotAt(st.T, t);
+    // the needle shot: the whispered slip on the clean linen under the hill, left of the race's horseman (sweep 9: it
+    // sat on the people's legs, 9:16 on the horse)
+    if (shot === 'needle') return { ...LIFE, place: 'low', x: ctx.cin.portrait ? NEEDLE_SLIP.x9 : NEEDLE_SLIP.x };
     return { ...LIFE, place: shot === 'sill' ? 'high' : 'low' };
   },
 };

@@ -146,11 +146,14 @@ const S7_P = { a: { x: -8.6, y: -10.0, w: 13.4 }, b: { x: -8.4, y: -10.3, w: 12.
 const ESCAPE_END: [number, number] = [-0.22, -11.7];
 /** the typed slips: S1 (right of the line, cleared before the rule trays land), S4, S6 */
 const SLIP1 = { x: 7.0, y: -2.6, w: 12.0, h: 2.3, rot: -0.012 };
-/** 9:16: S1b's narrow frame cut SLIP1 off at the right edge (sweep 8), so there it lies below NEXT, gone before the CRASH stamps land there */
-const SLIP1_P = { x: -7.3, y: -9.9, w: 11.6, h: 2.3, rot: -0.012 };
+/** 9:16: S1b's narrow frame cut SLIP1 off at the right edge (sweep 8), so there it lies below NEXT, gone before the CRASH stamps land there.
+ *  Its top-right corner tape (3.2 cm, ft-page.ts) reaches 1.5 cm up and 2 cm in: the slip sits low and right enough that the tape clears HIJACKED (sweep 9: at x -7.3, y -9.9 the tape lay over the stamp's D), and 11 cm wide, so S2b's left edge keeps THE whole */
+const SLIP1_P = { x: -6.6, y: -10.5, w: 11.0, h: 2.3, rot: -0.012 };
 const SLIP4 = { x: 7.0, y: -15.2, w: 12.0, h: 2.3, rot: 0.01 };
 /** 16:9: S4a's frame, its foot above the read-along (at SLIP4's y the read-along covered it) */
 const SLIP4_L = { x: 7.4, y: -12.6, w: 12.0, h: 2.3, rot: 0.01 };
+/** SLIP4 leaves this long before line 5 (S5's cut is at T.l5 - 0.06, `shotAt`): a hair before the cut, so it is never seen going */
+const SLIP4_GONE = 0.07;
 /** (sweep 7 window 8: its left end 1 cm further from the red line, x 7.7 → 8.2 and w 13.4 → 12.4, so its corner tape no
  *  longer reaches over the line into S8's closes; the right end stays at 14.4, inside the page's edge) */
 const SLIP6 = { x: 8.2, y: -11.5, w: 12.4, h: 2.4, rot: -0.008, inset: 0.08 };
@@ -191,7 +194,8 @@ const SPILL_LABEL = {
     return out;
   },
 };
-const HIJACK_STAMP = { x: -4.7, y: -7.75, w: 4.2, h: 1.25, rot: -0.05 };
+/** HIJACKED, under the spill row's label, clear of NEXT's label above it (sweep 9: at y -7.75 its box touched RUNS NEXT) */
+const HIJACK_STAMP = { x: -4.7, y: -7.95, w: 4.2, h: 1.25, rot: -0.05 };
 // (two loose columns, each stamp clear of the others: their boxes printed across each other)
 const CRASH_STAMPS = [
   { x: -11.4, y: -8.9, rot: -0.06 },
@@ -367,7 +371,9 @@ const section: CinemaSection = {
       LAMP_DIM *
       (1 - (1 - DIM_SEARCH) * seg(t, T.l4 - 0.1, T.l4 + 0.35) * (1 - seg(t, T.find + 0.3, T.l5 + 0.2))) *
       (1 - (1 - DIM_RULES) * seg(t, T.l5, T.rule + 0.3) * (1 - seg(t, T.l7 - 0.1, T.l7 + 0.2)));
-    const page = await FtPage.create(ctx.cin, { dim });
+    // (no lamp body: the odometer's low cameras caught its black shade and struts hanging in the top of the frame, 104-107 s;
+    // its light stays; sweep 9)
+    const page = await FtPage.create(ctx.cin, { dim, lampBody: false });
     page.writeHeader(-20, -10);
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
@@ -549,7 +555,9 @@ const section: CinemaSection = {
     // ------------------------------------------------ the slips
     const port = ctx.cin.portrait;
     page.paper(insetSlip(V3.slip1, 'try/v3/slip1'), port ? { ...SLIP1_P, t: T.letters, until: T.l3 - 0.06, tape: 'corners', curl: 0.02, drop: 0.3 } : { ...SLIP1, t: T.letters, until: T.l5 - 0.1, tape: 'corners', curl: 0.02, drop: 0.3 });
-    page.paper(insetSlip(V3.slip4, 'try/v3/slip4'), { ...(port ? SLIP4 : SLIP4_L), t: T.l4 + 0.05, until: T.l5 + 0.5, tape: 'corners', curl: 0.02, drop: 0.3 });
+    // gone with S4's last shot: S5's wide opens with the read-along where it lay (sweep 9, defect 40: the read-along lay
+    // over its words for half a second, and in 9:16 the frame's edge cut it; it has been read by then)
+    page.paper(insetSlip(V3.slip4, 'try/v3/slip4'), { ...(port ? SLIP4 : SLIP4_L), t: T.l4 + 0.05, until: T.l5 - SLIP4_GONE, tape: 'corners', curl: 0.02, drop: 0.3 });
     // (it drops from low: the S6c lens is close above it, and from 10 cm it swept past the lens as a smear)
     page.paper(insetSlip(V3.slip6, 'try/v3/slip6', SLIP6.inset), { ...SLIP6, t: T.looking + SLIP6_AFTER, tape: 'corners', curl: 0.02, drop: 0.3, height: SLIP6_DROP_H });
 
