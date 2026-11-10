@@ -14,9 +14,10 @@ import { canvas, paper, tex, rng } from './v2-print.ts';
  * F · "Half the clever locks just broke": Galvanic's half-dozen clever tricks as six brass padlocks
  *     hung on a steel hasp across a rack's front, each with a manila shipping tag tied to its shackle
  *     (HONEYPOTS, FAKE EXITS, TRAPS, THE GUARD, SUBMISSION TRAINING, NO-ESCAPE RULE: copy.ts V2.locks).
- *     On "broke" three shackles spring open; they FLICKER (open on some sub-frames, shut on others), so
- *     the long exposure records them as double exposures: open some of the time. The same hasp hangs on
- *     racks further down the aisle with a different three open on each: on some of the chips.
+ *     On "just", between, and "broke", three of them break (sweep 9, LOCK_BREAK): the body drops off the
+ *     shackle's free leg, twists round the kept one and tips under its staple, the tag swinging; the hasp is
+ *     bolted to a rack's perforated steel door (RACK_DOOR), lit by a warm work lamp. The same hasp hangs on
+ *     racks further down the aisle with a different three broken on each: on some of the chips.
  * G · "Half the chains don't hold": cables of thought-light run overhead along the rack tops, each
  *     cinched at intervals by a cuff of steel chain (a trained-in "don't think that"); on "chains" and
  *     "hold" half the cuffs slip: their links loosen and fall (in a long exposure, a falling chain is a
@@ -79,19 +80,35 @@ const LOCK = { w: 0.068, h: 0.058, d: 0.026, legGap: 0.04, shackleH: 0.048, shac
 /** one padlock: body, keyhole, shackle (pivoting on its left leg), a string and a tag */
 class Padlock {
   readonly group = new THREE.Group();
+  /** the whole lock, pivoting about the staple it hangs from (the shackle's crown) */
+  readonly hang = new THREE.Group();
+  /** the body (with its keyhole and tag), pivoting about the shackle's kept (left) leg */
+  readonly bodyG = new THREE.Group();
   readonly shackle = new THREE.Group();
   readonly tag = new THREE.Group();
   constructor(brass: THREE.Material, chrome: THREE.Material, tagMat: THREE.Material, keyMat: THREE.Material, stringMat: THREE.Material, drop = 0) {
+    const half0 = LOCK.legGap / 2;
+    this.hang.position.set(0, LOCK.shackleH, 0);
+    this.group.add(this.hang);
+    const inner = new THREE.Group();
+    inner.position.set(0, -LOCK.shackleH, 0);
+    this.hang.add(inner);
+    this.bodyG.position.set(-half0, 0, 0);
+    inner.add(this.bodyG);
+    const bodyIn = new THREE.Group();
+    bodyIn.position.set(half0, 0, 0);
+    this.bodyG.add(bodyIn);
     const body = new THREE.Mesh(new RoundedBoxGeometry(LOCK.w, LOCK.h, LOCK.d, 4, 0.008), brass);
     body.position.y = -LOCK.h / 2;
-    this.group.add(body);
+    bodyIn.add(body);
     const key = new THREE.Mesh(new THREE.PlaneGeometry(0.014, 0.024), keyMat);
     key.position.set(0, -LOCK.h * 0.62, LOCK.d / 2 + 0.0004);
-    this.group.add(key);
+    bodyIn.add(key);
     // shackle: a U of chrome tube; pivot on the left leg (x = -legGap/2)
     const half = LOCK.legGap / 2;
     const pts: THREE.Vector3[] = [];
-    pts.push(new THREE.Vector3(0, -0.006, 0));
+    // the kept (left) leg runs deep into the body, so when the body drops off the free leg it still holds this one
+    pts.push(new THREE.Vector3(0, -0.03, 0));
     pts.push(new THREE.Vector3(0, LOCK.shackleH - half, 0));
     for (let i = 1; i <= 12; i++) {
       const a = Math.PI - (i / 12) * Math.PI;
@@ -103,7 +120,7 @@ class Padlock {
     tube.position.x = 0;
     this.shackle.position.set(-half, 0, 0);
     this.shackle.add(tube);
-    this.group.add(this.shackle);
+    inner.add(this.shackle);
     // the tag on a loop of string from the lock's body (it hangs below)
     // alternate tags hang lower, so neighbours never cover each other
     const sl = 0.06 + drop;
@@ -115,17 +132,27 @@ class Padlock {
     tg.rotation.z = -0.08;
     this.tag.add(tg);
     this.tag.position.set(LOCK.w * 0.32, -LOCK.h + 0.004, LOCK.d / 2 + 0.003);
-    this.group.add(this.tag);
+    bodyIn.add(this.tag);
   }
-  /** open 0..1: the shackle lifts out of the body and swings back round its left leg */
-  pose(open: number, sway: number) {
-    const lift = Math.min(1, open * 1.6) * 0.03;
-    this.shackle.position.y = lift;
-    // swing out toward the aisle about the left leg (it ends sticking out, plainly open)
-    this.shackle.rotation.y = (Math.max(0, open - 0.3) / 0.7) * 1.7;
-    this.tag.rotation.z = sway;
+  /**
+   * the break (sweep 9: the shackles only lifted and flickered as a double exposure, and nothing read as broken). The
+   * shackle stays hooked on its staple; the body drops off its free leg (`pop` 0..1: LOCK_BREAK.drop m), twists round the
+   * kept leg (`twist` rad: the free leg now sticks out of nothing) and the whole lock tips about the staple (`tilt` rad)
+   * till its weight hangs under it; the tag swings (`sway`)
+   */
+  pose(o: { pop: number; twist: number; tilt: number; sway: number }) {
+    const d = LOCK_BREAK.drop * o.pop;
+    this.shackle.position.y = d;
+    this.hang.position.y = LOCK.shackleH - d;
+    this.bodyG.rotation.y = o.twist;
+    this.hang.rotation.z = o.tilt;
+    this.tag.rotation.z = o.sway;
   }
 }
+/** how a broken lock moves (sweep 9): the body drops this far off the free leg (m), twists this far round the kept leg
+ *  (rad), tips this far about the staple (rad: its weight under the crown), on springs of these frequencies (Hz) and
+ *  damping; each starts `lag` s after its lock's cue word */
+const LOCK_BREAK = { drop: 0.022, twist: -0.45, tilt: -0.15, popHz: 7, twistHz: 1.6, tiltHz: 1.9, zeta: 0.32, lag: [0, 0.03, 0.06] };
 
 function keyholeTex() {
   const { cv, c } = canvas(64, 96);
@@ -142,6 +169,46 @@ function keyholeTex() {
   c.fill();
   const t = tex(cv);
   return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false });
+}
+
+/** the rack's front door behind each hasp (sweep 9: the locks hung on a bar floating in black): a perforated steel
+ *  panel (w x h m, its centre `y` m from the hasp and `z` m behind it), round holes on a staggered `pitch` (m) showing
+ *  the rack's LEDs through, a folded edge, a lever handle at `handle` (x, y m) */
+const RACK_DOOR = { w: 1.18, h: 0.86, y: -0.13, z: -0.009, pitch: 0.011, hole: 0.36, handle: [0.5, -0.12] as [number, number] };
+
+function doorTex(w: number, h: number) {
+  const PX = 1400; // px per metre
+  const W = Math.round(w * PX), H = Math.round(h * PX);
+  const { cv, c } = canvas(W, H);
+  const g = c.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#6d7177');
+  g.addColorStop(1, '#585c62');
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  // brushing
+  for (let i = 0; i < 900; i++) {
+    c.fillStyle = `rgba(${hash(i) > 0.5 ? '255,255,255' : '0,0,0'},${0.03 + hash(i * 3.1) * 0.03})`;
+    c.fillRect(0, hash(i * 7.3) * H, W, 1 + hash(i * 1.7) * 2);
+  }
+  // the perforated field inside a 30 mm solid border; the holes are cut by the alpha map
+  return tex(cv);
+}
+function doorAlpha(w: number, h: number) {
+  const PX = 1400;
+  const W = Math.round(w * PX), H = Math.round(h * PX);
+  const { cv, c } = canvas(W, H);
+  c.fillStyle = '#ffffff';
+  c.fillRect(0, 0, W, H);
+  c.fillStyle = '#000000';
+  const p = RACK_DOOR.pitch * PX, r = (RACK_DOOR.pitch * RACK_DOOR.hole * PX) / 2 + 1;
+  const m = 0.03 * PX;
+  for (let y = m + p / 2, row = 0; y < H - m; y += p * 0.866, row++)
+    for (let x = m + p / 2 + (row % 2 ? p / 2 : 0); x < W - m; x += p) {
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+    }
+  return tex(cv);
 }
 
 export class LockRows {
@@ -161,10 +228,25 @@ export class LockRows {
       return m;
     });
     const n = V2.locks.tags.length;
+    const D = RACK_DOOR;
+    const doorMat = new THREE.MeshStandardMaterial({ map: doorTex(D.w, D.h), alphaMap: doorAlpha(D.w, D.h), alphaTest: 0.5, metalness: 0.75, roughness: 0.42, envMap: env, envMapIntensity: 0.5, side: THREE.DoubleSide });
     mounts.forEach((m, ri) => {
       const g = new THREE.Group();
       g.position.copy(m.pos);
       g.rotation.y = Math.atan2(m.normal.x, m.normal.z);
+      // the rack's door: perforated steel, a folded edge, a lever handle
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(D.w, D.h), doorMat);
+      door.position.set(0, D.y, D.z);
+      door.receiveShadow = true;
+      g.add(door);
+      for (const [sx, sy, w, h] of [[0, D.h / 2, D.w, 0.012], [0, -D.h / 2, D.w, 0.012], [-D.w / 2, 0, 0.012, D.h], [D.w / 2, 0, 0.012, D.h]] as const) {
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.004, h + 0.004, 0.016), steel);
+        edge.position.set(sx, D.y + sy, D.z - 0.006);
+        g.add(edge);
+      }
+      const lever = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.16, 0.02, 3, 0.008), chrome);
+      lever.position.set(D.handle[0], D.y + D.handle[1], D.z + 0.012);
+      g.add(lever);
       // the hasp: a flat steel bar on two stand-off brackets, a staple for each lock
       const barW = LOCK.pitch * n + 0.06;
       const bar = new THREE.Mesh(new THREE.BoxGeometry(barW, 0.026, 0.006), steel);
@@ -182,7 +264,9 @@ export class LockRows {
         staple.position.set(x, 0.043, 0.016);
         staple.rotation.x = Math.PI / 2;
         g.add(staple);
-        const lk = new Padlock(brass, chrome, tagMats[k], keyM, stringM, k % 2 ? 0.05 : 0);
+        // (sweep 9: one height for every tag, so a broken lock's dropped tag stays clear of the read-along under the row;
+        // the alternate tags used to hang 5 cm lower, and THE GUARD's sank under the line once its body dropped)
+        const lk = new Padlock(brass, chrome, tagMats[k], keyM, stringM, 0);
         lk.group.position.set(x, 0.0, 0.03);
         // hung, a little askew
         lk.group.rotation.z = (hash(ri * 13 + k) - 0.5) * 0.12;
@@ -206,20 +290,17 @@ export class LockRows {
     this.rows.forEach((row, ri) => {
       row.locks.forEach((lk, k) => {
         const oi = row.open.indexOf(k);
-        let open = 0;
         let sway = Math.sin(t * 1.3 + k * 2.1 + ri) * 0.03;
+        let pop = 0, twist = 0, tilt = 0;
         if (oi >= 0) {
           const t0 = ri === 0 && o.starts ? o.starts[oi] : o.broke + oi * 0.11 + (ri > 0 ? 0.15 + hash(ri + k) * 0.5 : 0);
-          open = clamp01(springStep(t, t0, 5, 0.45));
-          // flicker: some sub-frames shut, some open (a double exposure: open some of the time)
-          if (t > t0 + 0.12) {
-            const duty = 0.82 + 0.12 * Math.sin(t * 2.3 + k * 1.7 + ri * 3.1);
-            const on = hash(Math.floor(t * 240) * 1.37 + k * 31 + ri * 97) < duty ? 1 : 0;
-            open = on ? open : 0;
-          }
-          sway += wobble(t, t0, 4, 1.2) * 0.07;
+          const B = LOCK_BREAK;
+          pop = clamp01(springStep(t, t0 + B.lag[0], B.popHz, 0.7));
+          twist = B.twist * springStep(t, t0 + B.lag[1], B.twistHz, B.zeta);
+          tilt = B.tilt * springStep(t, t0 + B.lag[2], B.tiltHz, B.zeta);
+          sway += wobble(t, t0 + 0.05, 1.7, 0.9) * 0.14;
         }
-        lk.pose(open, sway);
+        lk.pose({ pop, twist, tilt, sway });
       });
     });
   }
