@@ -38,7 +38,18 @@ Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10
 
 ### Landed
 
-(in progress)
+Merged on Opus, 21:01-21:05 UTC (each by `out/queue/merge.sh`, tsc clean, pushed; one before/after pair looked at per film):
+- `mv10-look` `438e9c522` -> main `25ad72d99`: the lens fill, opt-in `grade.dofFill` (`cin.filmLook = { dofFill: 1 }`); defaults identical.
+- `mv10-hand` `aa922eec6` -> main `d2861d99a`: the real skin as an opt-in (`skin: true` on `RealHand.make/create`); defaults identical.
+- No. 14 `a646beb4e` -> `c2bd96c5e`: orange-peel paint and slotted screws (190-204). Pair at 196: calm, the note legible.
+- No. 07 `ed3f27f44` -> `c242eb6bf`: grounding and the film curve film-wide, the tighter lamp pool, the cool rim. Pairs at 16.5 and 110: calm, lyric unchanged. Collide not run (no geometry moved).
+- No. 03 `754397461` -> `4fb6e184e`: the deep's beams capped, 6 ray-march steps. Looked at the 6-step clip `out/review/mv10/03/clip/burst.mp4` (four consecutive frames and a six-frame strip): calm, no boil. Still not run: 9:16 clips, ja/zh textaudit.
+- No. 11 `9b0eebcef` -> `86accde36`: the phone as a product shot. The cyan dashes on the phone's bottom-right corner at 0-1.9 s (16:9) were looked at full size at 0.4 s: a few specks on a moving, out-of-focus edge; a viewer won't notice them at normal size. Fix them in a later pass (`PHONE_LOOK`, `heroes/mn-phone.ts`).
+- No. 02 `0832fe144` -> `8f612b229`: the base merge and its record only (pixel-identical). The tip `81f27a994` is with the gater.
+- No. 16 `cd88cc02e` (gated by `mv10-gater`) -> `1467a148a`: the parlour's arc as a pool of light (41.69-71.15, 86.87-116.43). Pair at 65.5: calm, lyric legible.
+- No. 10 `03102066b` (gated by `mv10-gater`) -> `f1e2b94af`: the shared look film-wide (`FILM_LOOK`). Pairs at 187.5, 3.4, 104.5, 246.6: a clear, calm lift. **Trailer r10 owed:** all five of No. 10's trailer shots change (r-sable 13.0, r-chips 16.75, r-hours 19.95, r-tunnel 37.3, hours 104.0).
+
+**Queue after the merges (`out/queue/rolling.txt`, one lane, 17 zh-Hans running at 21:05):** English first: 18, 04, 14, 07, 03, 11, 16, 10; then ja and zh-Hans of 19, 10, 13, 15, 11 (lines 77-81 moved to the end), then ja and zh-Hans of 02, 03, 04, 05, 06, 07, 14, 18, 16. The duplicate `05 en` and `06 en` lines (84, 86) are commented: those films' English already rendered `7111855ed`. A later merge's `en` line lands after the ja/zh block: move it ahead (comment it as `# moved …` and re-append the ja/zh lines after it).
 
 ## 2026-11-10 10:22 UTC, window 5 at about 80% (RESUME HERE at the 15:00 UTC reset)
 
