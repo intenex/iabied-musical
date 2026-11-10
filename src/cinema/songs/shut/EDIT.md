@@ -26,7 +26,7 @@ Three named controls, all in the heroes; every shot reads them (no per-shot edit
 
 | To change | File | Constant | Notes |
 |---|---|---|---|
-| How glossy the cards are | `src/cinema/heroes/sd-cards-glsl.ts` | `STOCK.coat` (0 = the old matte card, 0.04 = a clear varnish), `STOCK.rough` (a close's highlight: 0.2 hard, 0.6 satin) | Far stands keep `STOCK.coatFar` of the coat at roughness `STOCK.roughFar` from `STOCK.farAt` m: raise `coatFar` and the black cards of a far picture go grey (measured: at 1 the picture's blacks rose from 4 to 60 of 255) |
+| How glossy the cards are | `src/cinema/heroes/sd-cards-glsl.ts` | `STOCK.coat` (0 = the old matte card, 0.04 = a clear varnish), `STOCK.rough` (a close's highlight: 0.2 hard, 0.6 satin) | Far stands keep `STOCK.coatFar` of the coat at roughness `STOCK.roughFar` from `STOCK.farAt` m: raise `coatFar` and the black cards of a far picture go grey (at 1 the black cards of the 22 s picture read mid-grey; measured there, the picture's darkest tenth is 4 of 255 with no coat, 23 at 0.3 with a wider haze lobe, 11 at 0.22) |
 | Light through a card from behind | same | `STOCK.thru` | 0 = opaque board |
 | How different each card's tone is | same | `STOCK.tone` (± share) | 0.05 was the old value |
 | Which side a stand's key comes from, and how strong | `src/cinema/heroes/sd-stadium-light.ts` | `LIGHT_SHAPE.share` (NE, SE, SW, NW), `keyTint`, `fillTint` | `[1, 1, 1, 1]` and tints of 1 give the old even light; keep the mean near 1 or every shot's exposure moves |
