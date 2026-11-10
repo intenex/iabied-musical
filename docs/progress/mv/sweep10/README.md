@@ -2,7 +2,26 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-11-10 06:02 UTC, window 4 at 77% (RESUME HERE at the 10:00 UTC reset)
+## 2026-11-10 10:22 UTC, window 5 at about 80% (RESUME HERE at the 15:00 UTC reset)
+
+**Burn:** the twelve resumed at 10:02; the window was at 49% by 10:13 and 74% by 10:20 (about 4% a minute). Weekly 54% -> 64%, Fable 28% -> 46% so far; a full window is about 14% of the week and 24% of the Fable week. After this window: about 68% weekly, 52% Fable. Two more Fable windows fit (6 and 7); Fable ends with window 7, leaving about 5% of the week for landing on Opus.
+
+**Merged this window (all queued; an unstarted queue line renders the newest main):**
+- `mv10-look` batch 1 (`7f76f4405`, code `20a7f08f8`): opt-in grounding (ambient occlusion and contact shadows, reach follows the focus distance) and a filmic tone curve. Recipe: `cin.filmLook = { ao: 0.7, contact: 0.6, film: 1 }` once per film, or `cin.grade.ao = …` per shot; try with `&lookdev=ao:0.7,contact:0.6,film:1`. Mesh films take grounding; shader-only films (easy, grown, world, life) take `film` only. Its soft lights, keyed bloom, halation and grain are in the code but not judged: not for builders until batch 2. Record: `look.md`. Owed by the look lead: 9:16 pairs, a third film, the shimmer clip, timed cost; the re-hash of defaults on `20a7f08f8` was 3 of 5 when it reported (the director read the diff: two unset reaches inside the grounding pass only).
+- No. 02 `75f7ec6d1` (`eab081324`): `tapCurve` rises from the running height, the intro hand's finger-led taps. `kit/hand-motion.ts` now belongs to `mv10-hand`.
+- No. 11 `413ac5e3f` (`6f8aab2b4`): the void behind the phone is a lit, out-of-focus bedroom. Next: the phone's band, glass edge and camera bump; the hand's screen key; the lap shot's void.
+- No. 07 `1c963318a` (`ecf84e375`): sweep 9 rows 4, 5, 7, 8, the ja pen fit, desk light step 1 (small). Next: stronger pool and cool rim, paper relief, leather, wax, brass. Flash meter and collide not yet run on the light.
+- No. 14 `fcacab104` (`5b2a30e5d`): the lamps light the panel round them; the OFF thumb. Next: the spill at 38-46 and 150-164 unviewed, painted steel, engraved plates, glass.
+- No. 06 `022844ce0` (`6a78ee2cc`): sweep 9's clarity notes, the brass's first look pass (modest). Next: the glass dome, the engraved scale, patina.
+- References finished on main (`d95ba94f7`): five shared sections and a short list for all 19 films (film references mostly unopened; the file says so).
+- Tooling: `deploy-staged.py`'s chunk ceiling heals (`1373fa332`); uploads were at about 6 MB a minute.
+
+**Not yet reported gated:** 03, 04, 05, 18 (records pushed), 02's board reflection, `mv10-hand` (nothing pushed at 10:02).
+
+**Window 6 (15:00 UTC), in order:** resume by SendMessage whoever was cut off mid-step with visible work near a gate (their records' RESUME HERE say; ask each for its state first if unsure); tell every film builder to merge `origin/mv9-base` and switch grounding on where it has meshes; merge gated heads; then start the untouched films with what budget is left, worst gaps first: 17, 16, 10, 09, 01, 13, 19, 08, 12, 15 (prompt pattern below, plus "use the look recipe in `look.md` and the film's lines in `references.md`"). Twelve agents drain a window in about 25 minutes, so give each one job it can gate in that time.
+**Queue order:** move the English lines of sweep 10's films ahead of sweep 9's ja and zh-Hans lines (comment the old lines, append them again at the end), so the user sees the graphics pass first.
+
+## 2026-11-10 06:02 UTC, window 4 at 77%
 
 **Burn on Fable:** 12 agents took the window from 21% to 77% in 18 minutes (about 3% a minute), weekly all models 43% -> 51%, weekly Fable 5% -> 20%. So one full window is about 14% of the week and about 27% of the Fable week, and lasts about 35 minutes with 12 agents. **About three more windows of Fable remain this week** (windows 5, 6, 7: 10:00, 15:00, 20:00 UTC Nov 10), and the all-models week runs out at about the same time. Spend them on depth, not breadth.
 
