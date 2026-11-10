@@ -371,7 +371,7 @@ The catalog entry needs:
 
 ## Look (sweep 10): the desk's light
 
-All four are named at the top of `heroes/hc-office.ts` and reach every shot the desk lamp lights.
+All of them are named at the top of `heroes/hc-office.ts` and reach every shot the desk lamp lights (the grounding and the film curve reach every shot of the film).
 
 | To change | Edit | Notes |
 |---|---|---|
@@ -379,9 +379,12 @@ All four are named at the top of `heroes/hc-office.ts` and reach every shot the 
 | how bright the pool is | `KEY_POWER` | printed paper clips above about 1.9 (`PAPER_LIGHT` in hc-art.ts holds it down) |
 | how dark and how cool the shadows are | `FILL.dark`, `FILL.lamp`, `FILL.sky`, `FILL.ground` | a section's `fill` state still scales it |
 | the lamp's slow breath | `KEY_BREATH.amount` (0 = off), `KEY_BREATH.rate` | depends only on the frame's time |
+| the cool sheen on leather, brass and paper edges | `RIM.power` (0 = off), `RIM.color`, `RIM.from` (offset from `LAMP_AIM`: x, height, z), `RIM.dark` (its share with the lamp off) | a shadowless light from the door's side; lower or stronger than 0.3 at height 0.66 blows a white patch on the desk in the low wide at 8.0 |
+| how firmly paper and props sit on the desk | `OFFICE_LOOK.ao` (soft darkening in creases and under things), `OFFICE_LOOK.contact` (the short shadow away from the lamp), `OFFICE_LOOK.aoTint` | the shared grounding (`docs/progress/mv/sweep10/look.md`); 0 = off; for one shot: `gradeOffice(cin, { ao: 0, contact: 0 })` in that section |
+| the film curve (richer blacks, a soft shoulder on the paper's whites) | `OFFICE_LOOK.film` | 0 = the plain grade; try a value without editing: `&lookdev=ao:0.6,contact:0.6,film:1` on the page's address |
 | a handwritten line running off its paper in a translation | `maxW` on the `handwrite()` call, `HAND_EDGE`, `HAND_SPREAD` (`sections/coda-art.ts`) | English fits and is written at full size |
 
-Check with frames at 16.5, 40.3, 110.0, 141.0 (16:9) and 16.6, 40.6 (9:16).
+Check with frames at 8.0, 16.5, 40.3, 110.0, 141.0 (16:9) and 16.6, 40.6 (9:16).
 
 ## Common edits (song-wide)
 - **Change any on-screen word:** edit `copy.ts`. Each builder block above names the group for every shot.
