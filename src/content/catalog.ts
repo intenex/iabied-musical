@@ -401,8 +401,8 @@ export const SONGS: Song[] = [
     genre: 'Stadium protest anthem', engines: ['POSTER'], minutes: 3.3,
     claims: ['C15'], dependsOn: ['ladder-in-the-dark'], video: 'shut-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/shut-it-down/r13/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/shut-it-down/r13/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/shut-it-down/r14/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/shut-it-down/r14/portrait/master.m3u8',
       fallback: { landscape: '/films/shut-it-down-720p.mp4', portrait: '/films/shut-it-down-720x1280.mp4' },
       score: 'shut-3d',
     },
