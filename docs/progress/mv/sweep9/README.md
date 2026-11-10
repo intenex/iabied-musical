@@ -10,7 +10,9 @@ Window 2 hit 100% at about 20:35 UTC and cut off the kit and builders 10, 12-19.
 
 **Second passes owed (their records' RESUME HERE list the rows):** No. 10 (P2 the split, O3 the desk, rows 8, 9, 12-18, 20; trailer `edit5.json` check, the hand and locks changed a lot), No. 11 (running again), No. 13 (after-clips for hijack and s5open, the under-lit verses, rows 6, 8, 11-13, 16, 9:16 of 15, 14, 19).
 
-**Running:** `mv9-kit`; builders 11, 12, 14, 15, 16, 17, 18, 19; new builders 09, 07, 06, 05, 04, 03 (named `mv9-NN`). Not started: 02, 01, 08. Wake-up at 05:01 UTC; backstop `iabied-mv9-backstop-w1` at 05:12 UTC.
+**00:27:** No. 12 `mv9-12` (gated `fb11475e5`) merged as `658124128`: the android rebuilt in porcelain, people who walk and swing their arms (spot-checked at full size), walkers one by one, calmer moves; left #18, #15, #13, #9, #10, ja 9:16 plate over the cartouche at 210.5. Trailer shot `b-probes` changes. Builder 02 started (owns `kit/hand-motion.ts` `tapCurve` this sweep, with a check of every film that calls it).
+
+**Running:** `mv9-kit`; builders 11, 14, 15, 16, 17, 18, 19; new builders 09, 07, 06, 05, 04, 03, 02 (named `mv9-NN`). Not started: 01, 08. Wake-up at 05:01 UTC; backstop `iabied-mv9-backstop-w1` at 05:12 UTC.
 
 ## 2026-11-09 20:30 UTC, window 2 at about 90% (RESUME HERE at the 00:00 UTC reset)
 
