@@ -787,9 +787,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     return near;
   };
   const holds = new Map<TimedLine, { appear?: number; vanish?: number }>();
-  // (`arrive` / `leave`: whether the line's arrival and its leave are its own: a panel swap times them instead)
-  const placeHold = (l: TimedLine, w: Win, arrive = true, leave = true) => {
-    if (!look.at || t < w.appear - STACK_LEAD - 0.05 || t > w.vanish + SLIP_SETTLE + 0.05) return;
+  // a line's held arrival and leave, from its window (cached for this frame)
+  const holdOf = (l: TimedLine, w: Win) => {
     let h = holds.get(l);
     if (!h) {
       h = {};
@@ -800,9 +799,18 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       if (w.vanish > w.end + EXIT_MIN && !sameAnchor(anchorAt(l, w.first), anchorAt(l, w.end))) h.vanish = Math.min(h.vanish ?? Infinity, w.end + EXIT_MIN);
       holds.set(l, h);
     }
+    return h;
+  };
+  // (`arrive` / `leave`: whether the line's arrival and its leave are its own: a panel swap times them instead)
+  const placeHold = (l: TimedLine, w: Win, arrive = true, leave = true) => {
+    if (!look.at || t < w.appear - STACK_LEAD - 0.05 || t > w.vanish + SLIP_SETTLE + 0.05) return;
+    const h = holdOf(l, w);
     if (arrive && h.appear !== undefined && h.appear > w.appear) Object.assign(w, { appear: h.appear, held: true });
     if (leave && h.vanish !== undefined && h.vanish < w.vanish) w.vanish = Math.max(w.end, h.vanish);
   };
+  // STACK_LEAD only for a true stacked hand-off: the lead before is still up as this one's window opens (a line after a
+  // gap gets no lead-in: the older card was widened and lifted as it faded, No. 16 at 108.17)
+  const stacksOn = (i: number, w: Win) => i > 0 && t < w.appear && (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish > w.appear;
   const active = (arr: TimedLine[], mine: boolean) =>
     arr
       .map((l, i) => {
@@ -822,7 +830,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         placeHold(l, w, !(arr === leads && plan(i)), !(arr === leads && plan(i + 1)));
         return { l, w };
       })
-      .filter(({ l, w }) => t >= w.appear - (arr === leads ? STACK_LEAD : 0) && t <= w.vanish && (!mine || !only || only(l)));
+      .filter(({ l, w }, i) => t >= w.appear - (arr === leads && stacksOn(i, w) ? STACK_LEAD : 0) && t <= w.vanish && (!mine || !only || only(l)));
   // every lead on screen (whoever draws it), so a line can make room for its successor
   const leadAll = active(leads, false);
   // this call's lead lines that faded within SLIP_SETTLE: they size the scrim's width (only) as it eases back
@@ -931,6 +939,9 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: look.backFont ?? 'serif' }, true), w }));
   // scrim behind everything, sized to the text
   const newest = drawn[drawn.length - 1];
+  // (the newest line that has arrived holds the ground: a line still waiting to draw on a panel, or in its STACK_LEAD
+  // lead-in, holds nothing yet. It held it for one frame at the end of the older line's fade: No. 16's card at 63.0)
+  const lead = [...drawn].reverse().find((d) => t >= d.w.appear) ?? newest;
   // (clearFirst on a panel: a line still waiting to draw doesn't size the panel yet, so the panel keeps the older
   // line's size until the newer one draws: `swaps` above)
   const sized = look.clearFirst && drawn.length && panelInk(drawn[0].lay.pal) ? drawn.filter((d) => t >= d.w.appear) : drawn;
@@ -940,7 +951,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // echo doesn't hop between the anchor and its place under the lead as leads come and go: No. 01's "(Easy, easy call)"
   // moved 77 px in a frame at 44.43, 52.47, 53.70)
   const echoLead = (() => {
-    if (drawn.length) return newest;
+    if (drawn.length) return lead;
     for (const { l, w } of back)
       for (let i = 0; i < leads.length; i++) {
         const m = leads[i];
@@ -1087,6 +1098,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       // (a line its successor swapped out on a panel: the swap's own ease above goes from its room; one that handed over to
       // a different look went with its own panel)
       if (swapIn(leads.indexOf(g.l) + 1) || crossIn(leads.indexOf(g.l) + 1)) continue;
+      // (nor one whose successor was held to a place change: that one arrives somewhere else, on its own ground)
+      if (lead?.w.held && lead.w.appear > g.w.vanish) continue;
       const x = seg(t, g.w.vanish, g.w.vanish + SLIP_SETTLE);
       const f = 1 - x * x * (3 - 2 * x);
       const lay = layout(cin, clock, g.l, look, false);
@@ -1114,13 +1127,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     if (plan(i + 1)) return true;
     if (crossIn(i + 1)) return false;
     const nw = only ? handed(leads, i + 1) : win(leads, i + 1);
-    return nw.appear <= d.w.vanish;
+    // (a successor held to a place change arrives where its look then puts it: it doesn't hold this ground. No. 16's slide
+    // at 127.8 stayed whole while its words faded, then went in a frame)
+    const ha = look.at ? holdOf(n, nw).appear : undefined;
+    return (ha !== undefined && ha > nw.appear ? ha : nw.appear) <= d.w.vanish;
   };
   // through a hand-off the ground stays fully on: an older line still drawn holds it, and one that has just
   // faded holds it as it eases out, so close lines don't make the slip blink between them (No. 12 br 209.9)
   // (each holder's term: the drawn lines in order, then the faded lines, then the backing echoes)
-  // (the newest line that has arrived holds the ground: a line still waiting to draw on a panel holds nothing yet)
-  const lead = sized.length ? sized[sized.length - 1] : newest;
   const grounds = [
     // (a line swapping in on a panel arrives on the panel the swap holds up: SWAP)
     // (an older line handing over to a different look, crossIn, goes with its panel: its own exit fade, not held)
