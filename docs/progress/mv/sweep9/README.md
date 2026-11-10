@@ -12,7 +12,10 @@ Window 2 hit 100% at about 20:35 UTC and cut off the kit and builders 10, 12-19.
 
 **00:27:** No. 12 `mv9-12` (gated `fb11475e5`) merged as `658124128`: the android rebuilt in porcelain, people who walk and swing their arms (spot-checked at full size), walkers one by one, calmer moves; left #18, #15, #13, #9, #10, ja 9:16 plate over the cartouche at 210.5. Trailer shot `b-probes` changes. Builder 02 started (owns `kit/hand-motion.ts` `tapCurve` this sweep, with a check of every film that calls it).
 
-**Running:** `mv9-kit`; builders 11, 14, 15, 16, 17, 18, 19; new builders 09, 07, 06, 05, 04, 03, 02 (named `mv9-NN`). Not started: 01, 08. Wake-up at 05:01 UTC; backstop `iabied-mv9-backstop-w1` at 05:12 UTC.
+**00:52:** No. 15 `mv9-15` (gated `aa4bc5ae0`) merged as `365250976`: the scroll off the brother's head, the scales held through the line, the rivals upright, THE BILL whole in 9:16, the colour note read in time, the ja blueprint label. Whole-film re-render; No. 15's ja/zh lyric looks need re-exporting; new ja/zh strings to check (THE TUNNEL, CUT OPEN; the table counts; THE GOLDEN WORKE; the end card's break). Left: 17, 14, 21, 23, 18, 23b, the title's red on brown.
+**01:00:** No. 14's first builder ran out of context ungated at `f27a71e1f`: the hands rebuilt film-local in `heroes/pc-hand.ts` (`hand-real.ts` untouched); director checked the steer and lever after-clips, they read as a real man's hand. Regression: the OFF-lever thumb goes 21 mm into the handle (234.2-235.6). `mv9-14b` started to fix it, gate, then the wall flicker (#7) and rows 9-24. Builder 01 started.
+
+**Running:** `mv9-kit`; builders 11, 14b, 16, 17, 18, 19; new builders 09, 07, 06, 05, 04, 03, 02, 01 (named `mv9-NN`). Not started: 08. Wake-up at 05:01 UTC; backstop `iabied-mv9-backstop-w1` at 05:12 UTC.
 
 ## 2026-11-09 20:30 UTC, window 2 at about 90% (RESUME HERE at the 00:00 UTC reset)
 
