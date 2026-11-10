@@ -63,6 +63,23 @@ The manual recipe: follow [docs/11-editing.md › Re-release after an edit](../.
   - fallbacks: `/films/ice-cream-720p.mp4` and `/films/ice-cream-720x1280.mp4`;
   - `video: 'icecream-3d'` and `score: 'icecream-3d'`.
 
+## Look: the ice cream (sweep 10)
+
+Every scoop in the film (the cones, the tower, the bowls, the music box's figurine) shares one skin: `SCOOP_LOOK` at the top of the scoop material in `src/cinema/heroes/ic-scoop.ts`. One change there changes every shot with a scoop, so check a chorus macro (32.3), the tower (157.6) and the outro's macro (175.8) in both aspects.
+
+| to change | edit in `SCOOP_LOOK` |
+|---|---|
+| deeper or shallower relief (drag lines, crumb) | `bump` (0.07; 0.0 is a smooth ball) |
+| the spade's drag lines | `drag` (depth), `dragFreq` (lines per unit of the scoop's radius) |
+| the torn, crumbly patches | `crumb` |
+| how matte the frosty body is, how glossy the melting film | `matte`, `gloss` (roughness) |
+| where the glossy melt film starts under the lip | `meltFrom`, `meltFull` (object y; the lip is at -0.45) |
+| the pale frost on the ridge tops (shots that ask for no `frost`) | `rime` |
+| how dark the grooves are | `occl` |
+| light through the thin edges | `through` |
+
+A shot's own `frost:` (the freezer macros, the frozen bowl) still adds the fine grains and glints on top. A melted liquid (`MeltBowl`) sets `uWet = 1` and stays smooth.
+
 ## Common edits
 - **Change any on-screen word:** `copy.ts`. The group is named in each shot row. Labels built at load (marked SETUP) need a reload.
 - **Move a hit to another word:** the section's `*-time.ts` finds each word by line text and word text. Change the word there, not a number.

@@ -195,8 +195,24 @@ const LIP_R = 1.06;
 const LIP_H = (LIP_Y - SEAT_Y) * SQUASH_Y;
 
 // ---------------------------------------------------------------- scoop material
+// Look (sweep 10): the scoop's skin. Recipes: songs/icecream/EDIT.md "Look: the ice cream".
+export const SCOOP_LOOK = {
+  bump: 0.07, // relief of the drag lines and the crumb (a slope in the scoop's own units: the same at every size)
+  drag: 0.55, // depth of the spade's drag lines (0 = a smooth ball)
+  dragFreq: 7.5, // drag lines per unit of the scoop's radius
+  crumb: 0.5, // depth of the torn, crumbly patches between the clean drags
+  matte: 0.62, // roughness of the frosty body
+  gloss: 0.13, // roughness of the melting film (the skirt under the lip, the softened patches)
+  meltFrom: -0.3, // object y where the melting film starts (the lip is at -0.45)...
+  meltFull: -0.5, // ...and where it's whole
+  rime: 0.28, // pale frost on the ridge tops when a shot asks for no `frost` (0..1)
+  occl: 0.2, // how much the grooves darken
+  through: 1.35, // light passing through the thin edges (x the old rim)
+};
+const glf = (x: number) => x.toFixed(4);
 const SCOOP_PARS = /* glsl */ `
-  uniform float uFlavour, uTime, uMelt, uGlow, uSeed, uSSSAmt, uBump, uFrost;
+  uniform float uFlavour, uTime, uMelt, uGlow, uSeed, uSSSAmt, uBump, uFrost, uWet;
+  varying float vScl;
   uniform vec3 uSSS, uRimDir;
   varying vec3 vObj;
   ${NOISE}
@@ -212,10 +228,30 @@ const SCOOP_PARS = /* glsl */ `
     return vec2(sqrt(d), id);
   }
   // the cream's height field (micro relief) and its inclusions, in object space
+  // the way the spade rolled this scoop: its drag lines run around this axis (one per seed)
+  vec3 dragAxis(){ float a = uSeed*2.4 + 0.6; return normalize(vec3(cos(a)*0.55, 0.62, sin(a)*0.55)); }
+  // long ridges along the drag: ridged noise stretched around the roll axis (no repeat, so no moire)
+  float dragN(vec3 p, float f){
+    vec3 a = dragAxis(); vec3 b1 = normalize(cross(a, vec3(0.0, 1.0, 0.0))); vec3 b2 = cross(a, b1);
+    float s = dot(p, a) + 0.09*vnoise(p*3.1 + 4.0);
+    float n = vnoise(vec3(s*f, dot(p, b1)*f*0.12, dot(p, b2)*f*0.12));
+    return 1.0 - abs(2.0*n - 1.0);
+  }
   float creamH(vec3 p){
-    // soft, slightly melty folds (cream, not plaster), a fine grain, a few tiny air pits
-    float h = vnoise(p*7.0)*0.6 + vnoise(p*19.0)*0.28 + vnoise(p*60.0)*0.12;
-    h -= smoothstep(0.93, 0.985, vnoise(p*36.0 + 3.0)) * 0.5;
+    // 1. soft folds (cream, not plaster)
+    float h = vnoise(p*5.0)*0.4;
+    // 2. the spade's drag lines, where it cut cleanly; they fade out before they get finer than a pixel
+    float band = smoothstep(0.3, 0.62, vnoise(p*1.9 + 9.0));
+    float px = fwidth(dot(p, dragAxis())) * ${glf(SCOOP_LOOK.dragFreq)};
+    float d1 = mix(0.5, dragN(p, ${glf(SCOOP_LOOK.dragFreq)}), smoothstep(0.9, 0.25, px));
+    float d2 = mix(0.5, dragN(p + 7.0, ${glf(SCOOP_LOOK.dragFreq * 2.6)}), smoothstep(0.9, 0.25, px*2.6));
+    h += (d1*0.68 + d2*0.32) * ${glf(SCOOP_LOOK.drag)} * mix(0.4, 1.0, band);
+    // 3. torn, crumbly cream where the spade pulled it apart
+    float t1 = 1.0 - abs(2.0*vnoise(p*13.0 + 1.0) - 1.0);
+    float t2 = abs(2.0*vnoise(p*29.0 + 2.0) - 1.0);
+    h += (t1*0.6 + t2*0.4) * ${glf(SCOOP_LOOK.crumb)} * (1.0 - band) * smoothstep(1.2, 0.3, px*1.7);
+    // 4. ice-crystal grain
+    h += vnoise(p*64.0) * 0.1 * smoothstep(0.9, 0.2, px*8.0);
     return h;
   }
 `;
@@ -244,14 +280,15 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
     uSSSAmt: { value: ai ? 1.0 : 0.38 },
     uBump: { value: 1 },
     uFrost: { value: 0 },
+    uWet: { value: 0 },
     uRimDir: { value: new THREE.Vector3(0.3, 0.5, -1).normalize() },
   };
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vObj;\nvarying float vScl;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;\nvScl = length(modelMatrix[0].xyz);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${SCOOP_PARS}`)
       .replace(
@@ -292,15 +329,23 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
       .replace(
         '#include <roughnessmap_fragment>',
         /* glsl */ `#include <roughnessmap_fragment>
-        // wet specular breakup: glossy patches where the surface has just softened, satin between
-        float wet = smoothstep(0.38, 0.7, vnoise(P*6.0 + 11.0)) * 0.7 + smoothstep(0.55, 0.8, vnoise(P*17.0)) * 0.3;
-        roughnessFactor = mix(roughnessFactor * 1.15, 0.12, wet);
+        float cH = creamH(P);
+        float cN = clamp(cH * 0.9, 0.0, 1.0);
+        // where the cream is wet: the melting skirt under the lip, softened patches in the hollows, anything melted
+        float skirt = smoothstep(${glf(SCOOP_LOOK.meltFrom)}, ${glf(SCOOP_LOOK.meltFull)}, vObj.y + 0.07*(vnoise(P*5.0 + 2.0) - 0.5));
+        float wet = max(max(skirt, uMelt), uWet);
+        wet = max(wet, 0.65 * smoothstep(0.55, 0.8, vnoise(P*4.0 + 11.0)) * smoothstep(0.7, 0.3, cN));
+        // a frosty matte body, a glossy melting film
+        roughnessFactor = mix(roughnessFactor * ${glf(SCOOP_LOOK.matte / 0.34)}, ${glf(SCOOP_LOOK.gloss)}, wet);
         roughnessFactor = mix(roughnessFactor, 0.2, inclusion*0.7);
-        roughnessFactor = mix(roughnessFactor, 0.14, uMelt);
-        // frost: rime on the ridges is matte and white
-        // fine grains of rime on the highest ridges only
-        float rime = uFrost * smoothstep(0.55, 0.75, creamH(P)) * smoothstep(0.62, 0.86, vnoise(P*110.0));
-        roughnessFactor = mix(roughnessFactor, 0.55, rime);
+        // wet cream is deeper in colour; the grooves hold shade
+        diffuseColor.rgb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.22)), wet*0.6);
+        diffuseColor.rgb *= mix(1.0, mix(${glf(1 - SCOOP_LOOK.occl)}, 1.04, smoothstep(0.15, 0.7, cN)), clamp(uBump, 0.0, 1.0) * (1.0 - wet*0.6));
+        // frost: a pale bloom on the dry ridge tops always; fine grains of rime when the shot asks for frost
+        float rimeFine = uFrost * smoothstep(0.55, 0.75, cN) * smoothstep(0.62, 0.86, vnoise(P*110.0));
+        float rimeSoft = ${glf(SCOOP_LOOK.rime)} * smoothstep(0.5, 0.95, cN) * (1.0 - wet) * clamp(uBump, 0.0, 1.0);
+        float rime = max(rimeFine, rimeSoft * 0.6);
+        roughnessFactor = mix(roughnessFactor, 0.7, rime);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 1.0), rime * 0.85);`,
       )
       .replace(
@@ -308,13 +353,15 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
         /* glsl */ `#include <normal_fragment_maps>
         {
           // procedural bump (screen-space derivatives of the cream's height field)
-          float H = (creamH(P) * mix(1.0, 0.25, uMelt) + inclusion * 0.6) * uBump;
+          float H = (cH * mix(1.0, 0.25, max(uMelt, uWet)) * mix(1.0, 0.45, skirt) + inclusion * 0.35) * uBump;
           vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
           float dhx = dFdx(H), dhy = dFdy(H);
           vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
           float det = dot(dpx, r1);
           vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-          normal = normalize(abs(det) * normal - 0.0015 * grad);
+          normal = normalize(abs(det) * normal - ${glf(SCOOP_LOOK.bump)} * vScl * grad);
+          // no sparkle: where the relief turns faster than a pixel, the highlight widens
+          roughnessFactor = min(1.0, roughnessFactor + 0.3 * smoothstep(0.15, 0.9, length(fwidth(normal))));
         }`,
       )
       .replace(
@@ -327,10 +374,10 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
           // light passing through the thin edges when it comes from behind (the cream glows at the rim)
           float back = pow(clamp(dot(-V, Lr), 0.0, 1.0), 2.0);
           float edge = pow(1.0 - nv, 2.2);
-          vec3 sss = uSSS * uSSSAmt * (0.035 + edge * (0.12 + 0.9 * back));
+          vec3 sss = uSSS * uSSSAmt * (0.035 + ${glf(SCOOP_LOOK.through)} * (edge * (0.12 + 0.9 * back) + 0.08 * back * (1.0 - nv)));
           totalEmissiveRadiance += sss * (1.0 - inclusion*0.8);
           // frost glints: tiny crystals that catch the light
-          float gl = step(0.985, hash13(floor(P * 140.0))) * smoothstep(0.52, 0.78, creamH(P));
+          float gl = step(0.985, hash13(floor(P * 140.0))) * smoothstep(0.52, 0.78, cN);
           totalEmissiveRadiance += vec3(1.0) * gl * uFrost * 1.4 * (0.4 + 0.6 * back + 0.5 * nv);
           if (uFlavour > 3.5) {
             // the AI's ice cream: a glow from inside the cream, brightest through its thin edges,
@@ -343,6 +390,14 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
             totalEmissiveRadiance += diffuseColor.rgb * uGlow * 0.25;
           }
         }`,
+      )
+      .replace(
+        '#include <lights_physical_fragment>',
+        /* glsl */ `#include <lights_physical_fragment>
+        #ifdef USE_CLEARCOAT
+          // the lacquer is the melt film: none on the frosty body
+          material.clearcoat *= mix(0.08, 1.0, wet);
+        #endif`,
       );
   };
   return m;
@@ -1002,6 +1057,7 @@ export class MeltBowl {
     this.liqMat.userData.u.uSSSAmt.value = 0.15;
     // a liquid is smooth (no cream grain, no glitter)
     this.liqMat.userData.u.uBump.value = 0.05;
+    this.liqMat.userData.u.uWet.value = 1;
     const lg = new THREE.CircleGeometry(1.3, 128, 0, Math.PI * 2);
     lg.rotateX(-Math.PI / 2);
     this.liquid = new THREE.Mesh(lg, this.liqMat);
