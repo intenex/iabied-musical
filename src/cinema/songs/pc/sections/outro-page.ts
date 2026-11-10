@@ -42,6 +42,11 @@ export const END_DIALS = {
   minors: 5,
   redAt: 0.56,
   needle: { reactor: 0.05, mind: 0.05 },
+  /** the needles live through the held card (sweep 9, the critic: a still card through the song's loudest bars): from
+   *  `from` s after the card's last print-in, the reactor's creeps up over `reactorDur` s to `reactorTo` (from the top, rad)
+   *  and stops a hair short of its red line (redAt: 0.283 rad); the AI mind's creeps on over `mindDur` s (to the film's end)
+   *  to `mindTo`, past where a line would be, and never stops (an ease-in, then a steady crawl) */
+  live: { from: 0.4, reactorDur: 7, mindDur: 12.5, reactorTo: 0.235, mindTo: 0.6 },
   /** the red ink */
   red: '#B3120C',
 };
@@ -139,6 +144,9 @@ export class Page {
   private endRed!: HTMLCanvasElement;
   private animTex: THREE.CanvasTexture;
   private endTex: THREE.CanvasTexture;
+  private endBase!: HTMLCanvasElement;
+  private needles: { cx: number; cy: number; R: number; lw: number; col: string; a: number }[] = [];
+  private needleKey = '';
   private pageMat: THREE.ShaderMaterial;
   private pageW = 1.0;
   private pageH: number;
@@ -182,7 +190,12 @@ export class Page {
     this.animTex = mkTexture(ac);
     // ---- the end card (region B), its three print-ins in three channels
     const ec = this.drawEnd();
+    // the card without its needles, kept to redraw them on (setNeedles)
+    const [base, bc] = mkCanvas(ec.width, ec.height);
+    bc.drawImage(ec, 0, 0);
+    this.endBase = base;
     this.endTex = mkTexture(ec, false);
+    this.setNeedles(END_DIALS.needle.reactor, END_DIALS.needle.mind);
     const printTex = mkTexture(pc);
     const RA = this.regionA, RB = this.regionB;
     this.pageMat = new THREE.ShaderMaterial({
@@ -377,6 +390,7 @@ export class Page {
    */
   private drawEndDials(c: CanvasRenderingContext2D, W: number, H: number) {
     const D = this.portrait ? END_DIALS.p : END_DIALS.l;
+    this.needles = [];
     const E = SHARED.endCard;
     const [redCv, rc] = mkCanvas(W, H);
     rc.fillStyle = '#000';
@@ -418,18 +432,11 @@ export class Page {
         c.lineTo(cx + Math.cos(a) * R * (big ? 0.86 : 0.8), cy + Math.sin(a) * R * (big ? 0.86 : 0.8));
         c.stroke();
       }
-      // the needle and its hub
-      const na = -Math.PI / 2 + needleA;
-      c.lineWidth = lw * 1.8;
-      c.lineCap = 'round';
-      c.beginPath();
-      c.moveTo(cx - Math.cos(na) * R * 0.14, cy - Math.sin(na) * R * 0.14);
-      c.lineTo(cx + Math.cos(na) * R * 0.7, cy + Math.sin(na) * R * 0.7);
-      c.stroke();
-      c.lineCap = 'butt';
+      // the hub; the needle is drawn live over the card (setNeedles)
       c.beginPath();
       c.arc(cx, cy, R * 0.065, 0, Math.PI * 2);
       c.fill();
+      this.needles.push({ cx, cy, R, lw, col, a: needleA });
     };
     const cap = (txt: string, cx: number, col: string, id: string) => {
       c.fillStyle = col;
@@ -471,6 +478,30 @@ export class Page {
       rc.restore();
     }
     return redCv;
+  }
+
+  /** the two dials' needles (from the top, rad): the card is redrawn from its base only when they move */
+  setNeedles(reactor: number, mind: number) {
+    const key = `${reactor.toFixed(5)}|${mind.toFixed(5)}`;
+    if (key === this.needleKey) return;
+    this.needleKey = key;
+    const cv = this.endTex.image as HTMLCanvasElement;
+    const c = cv.getContext('2d')!;
+    c.globalCompositeOperation = 'copy';
+    c.drawImage(this.endBase, 0, 0);
+    c.globalCompositeOperation = 'lighter';
+    this.needles.forEach((n, i) => {
+      const na = -Math.PI / 2 + (i === 0 ? reactor : mind);
+      c.strokeStyle = n.col;
+      c.lineWidth = n.lw * 1.8;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(n.cx - Math.cos(na) * n.R * 0.14, n.cy - Math.sin(na) * n.R * 0.14);
+      c.lineTo(n.cx + Math.cos(na) * n.R * 0.7, n.cy + Math.sin(na) * n.R * 0.7);
+      c.stroke();
+    });
+    c.globalCompositeOperation = 'source-over';
+    this.endTex.needsUpdate = true;
   }
 
   setEnd(k: [number, number, number]) {
