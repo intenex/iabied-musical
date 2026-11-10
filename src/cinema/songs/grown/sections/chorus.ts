@@ -7,7 +7,7 @@ import { Shoggoth } from '../../../heroes/shoggoth.ts';
 import { colonize, scatter, pruneTree, pathTree, GrowthMesh, GrowthPoints, hashN } from '../../../heroes/growth.ts';
 import { SlabType, rasterMask, maskAttractors } from './chorus-type.ts';
 import { buildGrown, fitGhost, type GrownSet } from './chorus-grown.ts';
-import { buildCode, type CodeSet } from './chorus-code.ts';
+import { buildCode, placeCursor, type CodeSet } from './chorus-code.ts';
 import { buildPanel, type PanelSet } from './chorus-panel.ts';
 import { lockToShot } from './cutlock.ts';
 import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
@@ -748,6 +748,7 @@ function shotWrite(ctx: SectionCtx, W: World, T: Times, t: number) {
   }
   for (const g of C.gutter) for (const gl of g.glyphs) gl.fillOpacity = on * (1 - smooth(seg(t, dis0, dis0 + 0.6)));
   const blink = Math.floor((t - T.we2) * 2.4) % 2 === 0 ? 1 : 0.15;
+  placeCursor(C);
   C.cursor.visible = t < dis0 + 0.3;
   (C.cursor.material as THREE.MeshBasicMaterial).opacity = on * blink * (1 + 2 * hl);
   const F = growFront(t, dis0 + 0.1, C.tree.tree.maxS * 1.05, 0.45, 0.3);
