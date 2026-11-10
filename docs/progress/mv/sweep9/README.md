@@ -2,6 +2,10 @@
 
 Brief: [brief.md](brief.md). The user's rule: 100% of every 5-hour window, resume at each reset, until 100% weekly. Weekly resets 2026-11-15 07:00 UTC.
 
+## 2026-11-10 05:45 UTC, window 4: sweep 10 takes over
+
+Window 3 ended at 100% at about 01:40 UTC. Merged since: No. 16 `1f6fe436a`, No. 17 at its gated head `4da110f29`, No. 19 `b2f37f4d2`; all queued for release in three languages. The user then asked for a graphics pass on Fable 5.2: **the work continues in [../sweep10/README.md](../sweep10/README.md)**. Sweep 9's unfinished builders (02-07, 09, 11, 14; 08 and 01 never gated) are picked up by sweep 10's film builders, who land the in-flight work first. Still owed from sweep 9: second passes for 10, 11, 13; the trailer `edit5.json` check (shots changed in 10 and 12); ja/zh strings to check in 15, 18, 10, 11.
+
 ## 2026-11-10 00:10 UTC, window 3 open (resets 05:00 UTC; weekly 27%)
 
 Window 2 hit 100% at about 20:35 UTC and cut off the kit and builders 10, 12-19. All resumed by message at 00:01.

@@ -5,7 +5,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { MANUAL } from '../look.ts';
 import { fontsReady } from './e-art.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
-import { Page } from './outro-page.ts';
+import { Page, END_DIALS } from './outro-page.ts';
 import { Kettle } from './outro-kettle.ts';
 
 /**
@@ -115,6 +115,12 @@ const section: CinemaSection = {
     });
     const k = st.endT.map((e) => seg(t, e - 0.05, e + 0.35)) as [number, number, number];
     page.setEnd(k);
+    // the needles live through the held card: the reactor's stops a hair short of its line, the AI mind's never stops
+    const N = END_DIALS.needle, Lv = END_DIALS.live;
+    const t0 = st.endT[2] + Lv.from;
+    const ur = seg(t, t0, t0 + Lv.reactorDur), um = seg(t, t0, t0 + Lv.mindDur);
+    const crawl = (um < 0.3 ? (um * um) / 0.6 : 0.15 + (um - 0.3)) / 0.85;
+    page.setNeedles(N.reactor + (Lv.reactorTo - N.reactor) * minJerk(ur), N.mind + (Lv.mindTo - N.mind) * crawl);
   },
   update(ctx, sub) {
     const st = ST.get(ctx)!;

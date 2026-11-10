@@ -739,7 +739,8 @@ function matCanvas() {
       c.fillStyle = M.major;
       c.font = `600 ${Math.round(0.011 * pxm)}px "IBM Plex Mono", monospace`;
       c.textAlign = 'center';
-      c.fillText(String(k), x, y0 - 0.008 * pxm);
+      // a number only where it fits whole on the mat (sweep 9: "95" ran 14 px past the canvas's right edge)
+      if (x + c.measureText(String(k)).width / 2 <= W - 2) c.fillText(String(k), x, y0 - 0.008 * pxm);
     }
   }
   for (let k = 0; ; k++) {

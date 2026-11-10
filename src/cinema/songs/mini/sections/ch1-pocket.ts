@@ -28,9 +28,14 @@ const CURVE_R = 6.5;
 export const GAP = 0.13;
 /** thread pitch (units): 1.6 mm, a touch coarser than real denim so the twill reads at this distance */
 const PITCH = 0.016;
-/** panel extent: wide enough that the denim fills a 16:9 frame (the leg rolls away into the dark at the sides) */
-const PX = [-5.6, 5.2];
-const PY = [-3.4, 2.5];
+/** panel extent: wide and tall enough that the denim fills both frames (sweep 9: its top edge and its left end stood
+ *  against black, a drum in a void); above the waistband's top (WAIST.top) it's your shirt */
+const PX = [-8.5, 8.0];
+const PY = [-4.6, 4.8];
+/** the waistband's top edge (units, on the facing) and the shirt above it (sRGB; a dark cotton knit, soft folds); the belt
+ *  loop right of the pocket: its centre x, half-width, and how far it runs above and below the band; `light`: how much of
+ *  the room's light the shirt takes (it sits in the same dim window light as the denim) */
+const WAIST = { top: 2.42, shirt: '#3b3b46', light: 5, loopX: 2.25, loopW: 0.06, loopY: [1.5, 2.52] as [number, number] };
 
 export class Pocket {
   readonly group = new THREE.Group();
@@ -48,6 +53,7 @@ export class Pocket {
       uWeft: { value: new THREE.Color('#c9c3b4') },
       uThread: { value: new THREE.Color('#c98a35') },
       uCopper: { value: new THREE.Color('#b8743f') },
+      uShirt: { value: new THREE.Color(WAIST.shirt) },
       uPhoneW: { value: 0.712 },
       uPhoneH: { value: 1.468 },
     };
@@ -60,7 +66,7 @@ export class Pocket {
         extensions: { derivatives: true } as never,
       });
     const geo = () => {
-      const g = new THREE.PlaneGeometry(PX[1] - PX[0], PY[1] - PY[0], 300, 160);
+      const g = new THREE.PlaneGeometry(PX[1] - PX[0], PY[1] - PY[0], 440, 240);
       g.translate((PX[0] + PX[1]) / 2, (PY[0] + PY[1]) / 2, 0);
       return g;
     };
@@ -100,7 +106,12 @@ const float GLOW_OUT = ${GLOW.out.toFixed(3)};
 const float GLOW_FLAT = ${GLOW.flat.toFixed(4)};
 const float GLOW_WEAVE = ${GLOW.weave.toFixed(4)};
 uniform vec3 uPhone; uniform vec3 uLight; uniform float uLum, uAmb, uLayer, uPhoneW, uPhoneH;
-uniform vec3 uIndigo, uWeft, uThread, uCopper;
+uniform vec3 uIndigo, uWeft, uThread, uCopper, uShirt;
+const float WAIST_TOP = ${WAIST.top.toFixed(3)};
+const float WAIST_LIGHT = ${WAIST.light.toFixed(3)};
+const float LOOP_X = ${WAIST.loopX.toFixed(3)};
+const float LOOP_W = ${WAIST.loopW.toFixed(3)};
+const vec2 LOOP_Y = vec2(${WAIST.loopY[0].toFixed(3)}, ${WAIST.loopY[1].toFixed(3)});
 const float CURVE_R = ${CURVE_R.toFixed(3)};
 const float GAP = ${GAP.toFixed(3)};
 float mouthY(float x){
@@ -231,6 +242,34 @@ void main(){
   col = alb * (amb + L * spill * 0.6) + trans;
   col += uThread * stitch * (amb * 2.5 + L * (spill * 0.9 + 0.02));
   col += alb * hem * (amb * 1.5 + L * spill * 0.5) * 0.6;
+  // above the waistband: your shirt, a dark knit in soft folds, a shadow under the band's rolled top edge
+  if (!front && p.y > WAIST_TOP){
+    float h = p.y - WAIST_TOP;
+    float fold = fbm(vec2(p.x * 0.9, p.y * 2.6) + 3.0);
+    float knit = 0.92 + 0.08 * vn(p * 160.0);
+    float lit = 0.55 + 0.9 * fold;
+    vec3 sh = uShirt * knit * lit * (amb * WAIST_LIGHT + L * 0.004);
+    // the band's top edge stands proud: the shirt is shaded just above it
+    sh *= 0.45 + 0.55 * smoothstep(0.0, 0.12, h);
+    col = sh;
+  }
+  // the band's top: a rounded fold that catches the window's light
+  if (!front) col += alb * amb * 1.4 * exp(-pow((p.y - WAIST_TOP + 0.03) / 0.03, 2.0));
+  // the belt loop: a strip of the same denim over the band, its shadow to the left, bar tacks at both ends
+  if (!front){
+    float lx = p.x - LOOP_X;
+    bool onLoop = abs(lx) < LOOP_W && p.y > LOOP_Y.x && p.y < LOOP_Y.y;
+    if (onLoop){
+      float g2;
+      vec3 la = twill(vec2(p.y * 0.7, p.x * 1.3 + 7.0), g2, 0.45);
+      float round_ = 0.65 + 0.35 * cos(lx / LOOP_W * 1.4);
+      col = la * (amb * 1.6) * round_;
+      float tack = exp(-pow((p.y - LOOP_Y.x - 0.05) / 0.018, 2.0)) + exp(-pow((p.y - LOOP_Y.y + 0.05) / 0.018, 2.0));
+      col += uThread * tack * step(0.3, fract(lx * 60.0)) * amb * 2.5;
+    } else if (lx < 0.0 && lx > -LOOP_W - 0.07 && p.y > LOOP_Y.x && p.y < LOOP_Y.y) {
+      col *= 0.55 + 0.45 * smoothstep(-LOOP_W, -LOOP_W - 0.07, lx);
+    }
+  }
   // the copper rivet at the scoop's top corner
   vec2 rv = p - vec2(-1.42, mouthY(-1.42) - 0.12);
   float r = length(rv);

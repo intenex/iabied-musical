@@ -102,6 +102,11 @@ function sparkle(c: Ctx, x: number, y: number, r: number, color: string = PAPER)
   c.restore();
 }
 
+/** handwrite(): how much wider a line can come out than its glyphs' plain widths (the widest spacing and size the hand takes) */
+const HAND_SPREAD = 1.06;
+/** handwrite(): the margin kept at a sheet's right edge when a line is fitted (fraction of the canvas width) */
+const HAND_EDGE = 0.04;
+
 /**
  * Handwriting in a dip pen: the italic serif set glyph by glyph with a wandering
  * baseline, small turns and size changes, uneven ink (pressure) and the odd pool
@@ -112,16 +117,28 @@ export function handwrite(
   str: string,
   x: number,
   y: number,
-  o: { px: number; color?: string; seed?: number; weight?: number; shake?: number; slant?: number; alpha?: number; grow?: number },
+  o: { px: number; color?: string; seed?: number; weight?: number; shake?: number; slant?: number; alpha?: number; grow?: number; maxW?: number },
 ) {
   const r = rng(o.seed ?? 7);
-  const px = o.px;
   const shake = o.shake ?? 1;
+  const n = str.length;
   c.save();
   c.fillStyle = o.color ?? PEN;
   c.textBaseline = 'alphabetic';
+  // a line longer than its room (`maxW`, canvas px: a translation, say) is written smaller, so it ends on the paper.
+  // The English lines all fit their room, so they're written at `px` as before.
+  let px = o.px;
+  if (o.maxW) {
+    let need = 0;
+    for (let i = 0; i < n; i++) {
+      const g = 1 + (o.grow ?? 0) * Math.pow(i / Math.max(1, n - 1), 3);
+      c.font = `italic ${o.weight ?? 380} ${(px * g).toFixed(1)}px "Fraunces"`;
+      need += c.measureText(str[i]).width;
+    }
+    need *= HAND_SPREAD;
+    if (need > o.maxW) px *= o.maxW / need;
+  }
   let cx = x;
-  const n = str.length;
   for (let i = 0; i < n; i++) {
     const ch = str[i];
     // the hand grows a little unsure toward the end (grow > 0 enlarges the last glyphs)
@@ -182,9 +199,9 @@ export function psCard(W = 1600, H = 1036): HTMLCanvasElement {
   }
   c.restore();
   const px = H * 0.15;
-  handwrite(c, CODA.card.ps, W * 0.09, H * 0.25, { px: px * 0.72, seed: 3, shake: 0.8 });
-  handwrite(c, CODA.card.lines[0], W * 0.12, H * 0.47, { px, seed: 11, shake: 1.1 });
-  handwrite(c, CODA.card.lines[1], W * 0.17, H * 0.71, { px, seed: 23, shake: 1.35, grow: 0.12 });
+  handwrite(c, CODA.card.ps, W * 0.09, H * 0.25, { px: px * 0.72, seed: 3, shake: 0.8, maxW: W * (1 - 0.09 - HAND_EDGE) });
+  handwrite(c, CODA.card.lines[0], W * 0.12, H * 0.47, { px, seed: 11, shake: 1.1, maxW: W * (1 - 0.12 - HAND_EDGE) });
+  handwrite(c, CODA.card.lines[1], W * 0.17, H * 0.71, { px, seed: 23, shake: 1.35, grow: 0.12, maxW: W * (1 - 0.17 - HAND_EDGE) });
   // a small blot at the foot, where he hesitated
   c.save();
   c.fillStyle = PEN;
@@ -510,7 +527,7 @@ export function locketLid(W = 600, H = 750): HTMLCanvasElement {
   c.beginPath();
   c.ellipse(W / 2, H / 2, W * 0.38, H * 0.38, 0, 0, TAU);
   c.stroke();
-  handwrite(c, CODA.locket, W * 0.24, H * 0.56, { px: W * 0.22, color: 'rgba(55,34,8,0.9)', seed: 5, shake: 0.4, weight: 420 });
+  handwrite(c, CODA.locket, W * 0.24, H * 0.56, { px: W * 0.22, color: 'rgba(55,34,8,0.9)', seed: 5, shake: 0.4, weight: 420, maxW: W * 0.6 });
   return cv;
 }
 
@@ -594,7 +611,7 @@ export function pencilNote(W = 1200, H = 360): HTMLCanvasElement {
   const [cv, c] = canvas(W, H);
   c.fillStyle = '#000';
   c.fillRect(0, 0, W, H);
-  handwrite(c, CODA.spec.pencil, W * 0.05, H * 0.7, { px: H * 0.62, color: '#fff', seed: 17, shake: 0.9, weight: 460 });
+  handwrite(c, CODA.spec.pencil, W * 0.05, H * 0.7, { px: H * 0.62, color: '#fff', seed: 17, shake: 0.9, weight: 460, maxW: W * (1 - 0.05 - HAND_EDGE) });
   // graphite grain
   const img = c.getImageData(0, 0, W, H);
   const d = img.data;

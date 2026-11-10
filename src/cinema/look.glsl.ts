@@ -1,0 +1,239 @@
+// Sweep 10 look options: the shaders behind the optional Grade fields (cinema.ts › LookOptions).
+// Nothing here is compiled unless a frame switches an option on: the default path keeps post.glsl.ts's programs.
+import { BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG } from './post.glsl.ts';
+
+/** a patch that fails loudly: only a frame that uses a look option ever reaches it */
+function patch(src: string, find: string, repl: string): string {
+  if (!src.includes(find)) throw new Error(`look patch not found: ${find.slice(0, 60)}`);
+  return src.replace(find, repl);
+}
+
+/**
+ * Grounding, pass 1: ambient occlusion and screen-space contact shadows from the sub-frame's own depth.
+ * Writes (occlusion, contact shadow, view depth).
+ *
+ * - The sample spiral turns by a 4x4 ordered pattern (and by the sub-frame index); the accumulate pass averages each
+ *   4x4 block, so every pixel gets 16 turns x 12 taps a sub-frame and the frame's sub-frames add up to a smooth
+ *   two-scale occlusion: even sub-frames the wide soft dark, odd ones the tight line at a contact.
+ * - The pattern depends on the pixel and the sub-frame index only: the same frame renders the same anywhere, and
+ *   nothing shimmers.
+ */
+export const GROUND_FRAG = /* glsl */ `
+uniform sampler2D tDepth;
+uniform float uSub;
+uniform vec2 uPz;   // projection: (m22, m32)
+uniform vec4 uPxy;  // projection: (1/m00, 1/m11, m20, m21)
+uniform vec2 uRes;
+uniform float uProjScale;
+uniform float uAo, uAoRadius, uAoTight;
+uniform float uContact, uContactLen;
+uniform vec4 uLight;
+varying vec2 vUv;
+
+float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+vec3 viewPos(vec2 uv){
+  float d = texture2D(tDepth, uv).x;
+  float z = -uPz.y / (d * 2.0 - 1.0 + uPz.x);
+  return vec3(-z * (uv * 2.0 - 1.0 + uPxy.zw) * uPxy.xy, z);
+}
+
+void main(){
+  float depth = texture2D(tDepth, vUv).x;
+  vec3 P = viewPos(vUv);
+  float shade = 1.0, sh = 1.0;
+  if (depth < 0.99999) {
+    vec2 px = 1.0 / uRes;
+    // the surface normal from depth: on each axis, the neighbour on the same surface (the smaller step)
+    vec3 Pr = viewPos(vUv + vec2(px.x, 0.0)), Pl = viewPos(vUv - vec2(px.x, 0.0));
+    vec3 Pu = viewPos(vUv + vec2(0.0, px.y)), Pd = viewPos(vUv - vec2(0.0, px.y));
+    vec3 dx = abs(Pr.z - P.z) < abs(P.z - Pl.z) ? Pr - P : P - Pl;
+    vec3 dy = abs(Pu.z - P.z) < abs(P.z - Pd.z) ? Pu - P : P - Pd;
+    vec3 N = normalize(cross(dx, dy));
+    float b = bayer4(gl_FragCoord.xy);
+
+    if (uAo > 0.0) {
+      // McGuire's scalable ambient obscurance
+      bool tight = mod(uSub, 2.0) > 0.5;
+      float R = uAoRadius * (tight ? uAoTight : 1.0);
+      float rpx = min(R * uProjScale / max(-P.z, 1e-3), 0.16 * uRes.y);
+      if (rpx > 1.0) {
+        float sum = 0.0;
+        float a0 = (b + uSub * 0.61803399) * 6.2831853;
+        float jr = fract(b * 7.0 + 0.03125 + uSub * 0.7548777);
+        float r2 = R * R;
+        float bias = 0.012 * R + 0.0015 * -P.z;
+        for (int i = 0; i < 12; i++) {
+          float a = (float(i) + jr) / 12.0;
+          float ang = a0 + a * 7.0 * 6.2831853;
+          vec2 suv = vUv + vec2(cos(ang), sin(ang)) * (a * rpx) * px;
+          if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) continue;
+          vec3 v = viewPos(suv) - P;
+          float vv = dot(v, v), vn = dot(v, N);
+          float f = max(r2 - vv, 0.0);
+          sum += f * f * f * max((vn - bias) / (0.0001 * r2 + vv), 0.0);
+        }
+        shade = max(0.0, 1.0 - sum * 5.0 / (r2 * r2 * r2 * 12.0) * uAo * (tight ? 1.5 : 1.0));
+        shade = mix(1.0, shade, smoothstep(1.0, 3.0, rpx));
+      }
+    }
+
+    if (uContact > 0.0) {
+      // a short march toward the key light through the depth buffer: what the shadow map's bias leaves lit at a contact
+      vec3 L = uLight.w > 0.5 ? normalize(uLight.xyz - P) : normalize(uLight.xyz);
+      float facing = dot(N, L);
+      if (facing > 0.02) {
+        float len = uContactLen;
+        float thick = 0.6 * len + 0.004 * -P.z;
+        vec3 O = P + N * (0.003 * -P.z + 0.012 * len);
+        float j = fract(b * 5.0 + 0.03125 + uSub * 0.61803399);
+        float occ = 0.0;
+        for (int i = 0; i < 12; i++) {
+          float s = (float(i) + j) / 12.0;
+          vec3 Q = O + L * (len * s);
+          if (Q.z > -0.001) break;
+          vec2 suv = ((Q.xy / uPxy.xy + uPxy.zw * Q.z) / -Q.z) * 0.5 + 0.5;
+          if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) break;
+          float dz = viewPos(suv).z - Q.z;
+          if (dz > 0.0 && dz < thick) { occ = 1.0 - s * s; break; }
+        }
+        sh = 1.0 - uContact * occ * smoothstep(0.02, 0.25, facing);
+      }
+    }
+  }
+  gl_FragColor = vec4(shade, sh, -P.z, 1.0);
+}
+`;
+
+/**
+ * Grounding, pass 2: the accumulate pass. It averages pass 1 over each 4x4 block (four bilinear taps, kept to the
+ * pixel's own surface by depth) and folds it into the sub-frame's colour as it is added to the frame.
+ * Hot pixels (lit signs, flames, emissive type) keep their light: the occlusion fades out above uKeep.
+ */
+export const GROUND_ACCUM_FRAG = /* glsl */ `
+uniform sampler2D tSrc, tGround;
+uniform float uWeight, uShift, uView;
+uniform vec2 uRes;
+uniform vec3 uAoTint;
+uniform vec2 uKeep;
+varying vec2 vUv;
+void main(){
+  vec3 c = texture2D(tSrc, vUv).rgb;
+  if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);
+  c = clamp(c, 0.0, 64.0);
+  vec2 px = 1.0 / uRes;
+  vec4 g0 = texture2D(tGround, vUv);
+  float tol = 1.0 / (0.02 * g0.z + 0.005);
+  vec2 acc = g0.xy * 0.1;
+  float ws = 0.1;
+  // (the 4x4 block sits half a pixel to one side; uShift swaps the side every sub-frame, so the frame's average is centred)
+  for (int i = 0; i < 4; i++) {
+    vec2 o = (vec2(float(i - (i / 2) * 2), float(i / 2)) * 2.0 - 1.0 + uShift) * px;
+    vec4 g = texture2D(tGround, vUv + o);
+    float w = max(0.0, 1.0 - abs(g.z - g0.z) * tol);
+    acc += g.xy * w;
+    ws += w;
+  }
+  acc /= ws;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float keep = 1.0 - smoothstep(uKeep.x, uKeep.y, l);
+  vec3 m = mix(vec3(1.0), mix(uAoTint, vec3(1.0), acc.x) * acc.y, keep);
+  // uView 1: the grounding alone on grey (look-dev: what the option adds, before it meets the picture)
+  c = uView > 0.5 ? m * 0.6 : c * m;
+  gl_FragColor = vec4(c * uWeight, uWeight);
+}
+`;
+
+/** the bloom's first downsample with the threshold and knee as uniforms (Grade.bloomThreshold, bloomKnee) */
+export function bloomDownFrag2(): string {
+  let s = patch(BLOOM_DOWN_FRAG, 'uniform float uFirst;', 'uniform float uFirst, uThr, uKnee;');
+  s = patch(s, 'float knee = 0.45;', 'float knee = uKnee;');
+  s = patch(s, 'float soft = clamp(br - 0.8 + knee, 0.0, 2.0*knee);', 'float soft = clamp(br - uThr + knee, 0.0, 2.0*knee);');
+  s = patch(s, 'col *= max(soft, br - 0.8) / max(br, 1e-4);', 'col *= max(soft, br - uThr) / max(br, 1e-4);');
+  return s;
+}
+
+/** the bloom's upsample with a weight per level (Grade.bloomFalloff: wide levels count less, the glow hugs its source) */
+export function bloomUpFrag2(): string {
+  let s = patch(BLOOM_UP_FRAG, 'uniform float uRadius;', 'uniform float uRadius, uW;');
+  s = patch(s, 'gl_FragColor = vec4(c / 16.0, 1.0);', 'gl_FragColor = vec4(c / 16.0 * uW, 1.0);');
+  return s;
+}
+
+/** halation's own blur: the thresholded highlights an eighth of the frame across, spread with a tent */
+export const HALO_FRAG = /* glsl */ `
+uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uRadius;
+varying vec2 vUv;
+void main(){
+  vec2 o = uTexel * uRadius;
+  vec3 c = texture2D(tSrc, vUv).rgb * 4.0;
+  c += (texture2D(tSrc, vUv + vec2(-o.x, 0.0)).rgb + texture2D(tSrc, vUv + vec2(o.x, 0.0)).rgb + texture2D(tSrc, vUv + vec2(0.0, -o.y)).rgb + texture2D(tSrc, vUv + vec2(0.0, o.y)).rgb) * 2.0;
+  c += texture2D(tSrc, vUv + vec2(-o.x, -o.y)).rgb + texture2D(tSrc, vUv + vec2(o.x, -o.y)).rgb + texture2D(tSrc, vUv + vec2(-o.x, o.y)).rgb + texture2D(tSrc, vUv + vec2(o.x, o.y)).rgb;
+  gl_FragColor = vec4(c / 16.0, 1.0);
+}
+`;
+
+/**
+ * The final pass with the optics options: the film tone curve blended over AgX, halation from its own blur, and grain
+ * with a rate, a size, a crossfade and a midtone response. Built from FINAL_FRAG so the CRT, glitch, HUD and grade
+ * stay one piece of code; with every option at rest it computes what FINAL_FRAG computes.
+ */
+export function finalFrag2(): string {
+  let s = patch(
+    FINAL_FRAG,
+    'vec3 toSRGB(vec3 c){',
+    /* glsl */ `uniform sampler2D tHalo;
+uniform float uFilm, uFilmN, uFilmDesat, uHalo, uGrainMode, uGrainSeed, uGrainMix, uGrainSize, uGrainMids;
+uniform vec3 uHaloTint;
+// the film curve: a sigmoid in scene light, x^n / (x^n + k), with mid grey where AgX puts it, a toe that deepens the
+// blacks and a long shoulder (diffuse white lands near 0.88 instead of AgX's 0.79; 4x white still isn't clipped)
+vec3 filmTone(vec3 c){
+  c = max(c, 0.0);
+  float L = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  // the path to white: a hot saturated source keeps its colour at its edge and burns white in its core
+  float over = max(c.r, max(c.g, c.b));
+  c = mix(c, vec3(L), uFilmDesat * smoothstep(1.0, 8.0, over));
+  vec3 x = pow(c * (1.0 / 0.18), vec3(uFilmN));
+  float xw = pow(16.0 / 0.18, uFilmN);
+  return x / (x + 3.662) * ((xw + 3.662) / xw);
+}
+float ghash(vec2 p, float seed){ return ihash(uvec2(ivec2(p) + 65536) + uvec2(uint(seed) * 7919u, uint(seed) * 23757u + 11u)); }
+// grain cells of any size, soft at the cell edges, one pattern per seed
+float grainAt(vec2 p, float seed){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = ghash(i, seed), b = ghash(i + vec2(1.0, 0.0), seed), c = ghash(i + vec2(0.0, 1.0), seed), d = ghash(i + vec2(1.0, 1.0), seed);
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y) - 0.5;
+}
+vec3 toSRGB(vec3 c){`,
+  );
+  s = patch(
+    s,
+    'col += bloom * vec3(1.0, 0.28, 0.12) * uHalation * 0.6;',
+    'col += bloom * vec3(1.0, 0.28, 0.12) * uHalation * 0.6;\n  if(uHalo > 0.0) col += texture2D(tHalo, uv).rgb * uHaloTint * uHalo;',
+  );
+  s = patch(s, 'col = agx(col);', 'col = uFilm > 0.0 ? mix(agx(col), filmTone(col), uFilm) : agx(col);');
+  const grain = /* glsl */ `  uvec2 fc = uvec2(gl_FragCoord.xy);
+  uint sd = uint(uSeed) * 7919u;
+  float g = ihash(fc + uvec2(sd, sd * 3u)) - 0.5;
+  g += ihash(fc / 2u + uvec2(sd * 5u + 11u, sd)) - 0.5;
+  s += g * uGrain * (0.35 + 0.65 * (1.0 - dot(s, vec3(0.333))));`;
+  s = patch(
+    s,
+    grain,
+    /* glsl */ `  if(uGrainMode < 0.5){
+${grain}
+  } else {
+    vec2 gp = (gl_FragCoord.xy - 0.5) / max(uGrainSize, 0.5);
+    float g = grainAt(gp, uGrainSeed) + grainAt(gp * 0.5 + 19.0, uGrainSeed + 101.0);
+    if(uGrainMix > 0.0){
+      // the crossfade between one pattern and the next keeps the grain's strength (cos/sin weights): it breathes, it doesn't pop
+      float g2 = grainAt(gp, uGrainSeed + 1.0) + grainAt(gp * 0.5 + 19.0, uGrainSeed + 102.0);
+      g = g * cos(uGrainMix * 1.5707963) + g2 * sin(uGrainMix * 1.5707963);
+    }
+    float gy = dot(s, vec3(0.333));
+    s += g * uGrain * mix(0.35 + 0.65 * (1.0 - gy), 0.15 + 3.4 * gy * (1.0 - gy), uGrainMids);
+  }`,
+  );
+  return s;
+}
