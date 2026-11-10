@@ -100,6 +100,23 @@ const A_SKY = V(-6, 5.5, -22);
 /** A: the storybook chip shows from t0 + CHIP_IN until this long after "ninety-one" */
 const CHIP_IN = 0.5;
 const CHIP_OUT = 0.6;
+/**
+ * A → B (sweep 9: "ninety-one once fooled us all" had no 91 on screen until 113.7): V3.fooled, the heap's note, writes
+ * on "ninety-one" over `write` s beside the heap's crown (`crown` × the nest's radius up from its centre), `side` px × k
+ * to its right (per aspect: l / p) and `up` px × k above, with a leader; in B it stands under the heap's front rim
+ * (`front`, `below`) and is struck through on the first "wall" as the grid's sum corrects it. `?cnfooled=0` hides it.
+ */
+const FOOLED = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('cnfooled') !== '0',
+  write: 0.35,
+  crown: 0.55,
+  side: { l: 300, p: 120 },
+  up: { l: 120, p: 230 },
+  /** B: the note's centre from the heap's front rim (`front` × the radius toward the camera), [x, y] px × k */
+  front: 1.0,
+  below: { l: [-40, 92], p: [340, 30] } as Record<'l' | 'p', [number, number]>,
+  strike: [0.0, 0.35] as [number, number],
+};
 /** B: the old bird walks in over this long from "someone" (G and A only: B hops it in, OLD_HOPS) */
 const OLD_WALK = 0.75;
 /** D/E: how long each hand-over between the birds' actions blends (s): perched → lift-off, lift-off → flight,
@@ -835,6 +852,30 @@ const section: CinemaSection = {
       }
     }
 
+    // "ninety-one once fooled us all": the heap's verdict back then, 91 ✓, on "ninety-one"; in B the grid corrects it
+    // (struck through on the first "wall", as the sum writes under the grid)
+    if (FOOLED.on && (s === 'A' || s === 'B') && t >= T.ninety - 0.05) {
+      const F = W.fest;
+      const asp = P ? 'p' : 'l';
+      const strike = s === 'B' ? seg(t, T.wall1 + FOOLED.strike[0], T.wall1 + FOOLED.strike[1]) : 0;
+      const o = { k: k * 1.4, write: seg(t, T.ninety, T.ninety + FOOLED.write), a: 1 - 0.35 * strike, strike };
+      if (s === 'A') {
+        // up and right of the heap's crown, a leader down to it
+        const crown = proj(F.nestWorld().add(V(0, F.nest.radius * FOOLED.crown, 0)));
+        const x = Math.min(W0 - EDGE - 120 * k, crown.x + FOOLED.side[asp] * k);
+        const y = Math.max(top + 90 * k, crown.y - FOOLED.up[asp] * k);
+        if (crown.visible) safeNote(drawNote as never, c, x, y, V3.fooled, { ...o, leader: { x: crown.x + 12 * k, y: crown.y - 8 * k } });
+      } else {
+        // B: under the heap's front rim, on the bare slab (over it, it sat among the crowd and on the grid), a short
+        // leader up to the rim; the grid's sum writes under the grid beside it
+        const toCam = cin.camera.position.clone().sub(F.nestWorld()).setY(0).normalize();
+        const front = proj(F.nestWorld().addScaledVector(toCam, F.nest.radius * FOOLED.front));
+        const x = Math.max(EDGE + 60 * k, front.x + FOOLED.below[asp][0] * k);
+        const y = Math.min(H0 * (P ? 0.8 : 0.78), front.y + FOOLED.below[asp][1] * k);
+        if (front.visible) safeNote(drawNote as never, c, x, y, V3.fooled, { ...o, k: k * (P ? 1.15 : 1.4), align: 'center', leader: { x: front.x, y: front.y + 6 * k } });
+      }
+    }
+
     if (s === 'B') {
       const F = W.fest;
       // "wall to wall": the rectangle traced round the grid, then the sum
@@ -873,7 +914,8 @@ const section: CinemaSection = {
         const below = Math.max(...pts.map((p) => p.y));
         const sy = Math.min(below + 62 * k, H0 * (P ? 0.72 : 0.74));
         safeNote(drawNote as never, c, cx, sy, V3.grid.sum + ' ✗', { k: k * 1.25, write: sw, align: 'center' });
-        safeNote(drawNote as never, c, cx, sy + 40 * k, V3.grid.verdict, { k: k * 0.85, write: seg(t, T.wallEnd - 0.1, T.wallEnd + 0.3), align: 'center', a: 0.8 });
+        // (written with the sum: it finished 0.25 s before the cut, barely read; sweep 9)
+        safeNote(drawNote as never, c, cx, sy + 40 * k, V3.grid.verdict, { k: k * 0.85, write: seg(t, T.wall2 + 0.15, T.wall2 + 0.55), align: 'center', a: 0.8 });
       }
     }
 

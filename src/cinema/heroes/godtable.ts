@@ -9,6 +9,7 @@ import type { Cinema } from '../cinema.ts';
 import { TABLE } from '../songs/andyet/copy.ts';
 import { MASK3D } from '../songs/andyet/sections/table-masks.ts';
 import { buildMaskGeometry as buildMask3D, maskMaterial3D, MASK_DEV, devMatrix } from './ay-masks.ts';
+import { MIRROR_GLSL, PlaneMirror } from './ay-lacquer.ts';
 
 /** the bits of a mask def the table needs (the sculpted 3D heads: heroes/ay-masks.ts + table-masks.ts MASK3D) */
 type MaskKey = GodId | 'human';
@@ -574,11 +575,14 @@ function surfaceMaterial(o: {
   shin?: number;
   specK?: number;
   freq?: number;
+  /** a flat top that mirrors the room (the lacquer, heroes/ay-lacquer.ts) */
+  mirror?: PlaneMirror;
 }) {
   const mode = o.mode;
   return new THREE.ShaderMaterial({
     uniforms: {
       ...RIG,
+      ...(o.mirror ? o.mirror.uniforms : {}),
       uBase: { value: new THREE.Color(o.base) },
       uLine: { value: new THREE.Color(o.line ?? 0xece6d8) },
       uShin: { value: o.shin ?? 40 },
@@ -593,6 +597,7 @@ function surfaceMaterial(o: {
       varying vec3 vW; varying vec3 vN; varying vec3 vO;
       ${NOISE}
       ${RIG_GLSL}
+      ${o.mirror ? MIRROR_GLSL : ''}
       void main(){
         vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
         vec3 v = normalize(cameraPosition - vW);
@@ -630,6 +635,7 @@ function surfaceMaterial(o: {
                   : `L = engr(vO.y * uFreq, lum, 0.02, 0.18) * 0.5;`}
         vec3 col = base * dif * 1.25 + uLine * L * dif * 0.42;
         col += spec * uSpecK * (0.4 + 0.6*L) * ${mode === 'brass' ? 'vec3(1.0, 0.75, 0.42)' : 'vec3(1.0)'};
+        ${o.mirror ? 'col += mirrorAt(vW, (1.0 - uMirrorK.w * clamp(L * 2.5, 0.0, 1.0)) * uMirrorW.w);' : ''}
         col += uGlowCol;
         col *= uDim;
         gl_FragColor = vec4(rigFog(col, vW), 1.0);
@@ -638,11 +644,12 @@ function surfaceMaterial(o: {
 }
 
 // ---------------------------------------------------------------- board
-function boardMaterial(earth: THREE.Texture) {
+function boardMaterial(earth: THREE.Texture, mirror: PlaneMirror) {
   const S = 12;
   return new THREE.ShaderMaterial({
     uniforms: {
       ...RIG,
+      ...mirror.uniforms,
       uEarth: { value: earth },
       uR: { value: GT.boardR },
       uLatRim: { value: GT.latRim },
@@ -666,6 +673,7 @@ function boardMaterial(earth: THREE.Texture) {
       varying vec3 vW; varying vec3 vN; varying vec3 vO;
       ${NOISE}
       ${RIG_GLSL}
+      ${MIRROR_GLSL}
       const vec3 GOLD0 = vec3(1.0, 0.7, 0.36);
       const vec3 BONE = vec3(0.93, 0.9, 0.85);
       #define GOLD mix(GOLD0, vec3(0.28, 0.52, 1.0), uCold)
@@ -791,6 +799,9 @@ function boardMaterial(earth: THREE.Texture) {
           occ *= 1.0 - s.w * exp(-d*d / (s.z*s.z));
         }
         col *= occ;
+        // the lacquer mirrors the room: polished on the open sea, satin on the engraved land, matte in the cut lines
+        float cut = clamp(max(max(lines, coastL), max(grat, ticks)), 0.0, 1.0);
+        col += mirrorAt(vW, (1.0 - uMirrorK.w * cut) * mix(1.0, uMirrorW.z, land));
         col *= uDim;
         gl_FragColor = vec4(rigFog(col, vW), 1.0);
       }`,
@@ -1319,6 +1330,8 @@ export class GodTable {
   readonly std = new THREE.Group();
   private board!: THREE.Mesh;
   private boardMat!: THREE.ShaderMaterial;
+  /** the lacquer's mirror: the board and the wood ring reflect the room (dials: LACQUER in heroes/ay-lacquer.ts) */
+  readonly lacquer = new PlaneMirror(GT.topY);
   private tiles!: THREE.InstancedMesh;
   private tileGlow!: THREE.InstancedBufferAttribute;
   private tileMat!: THREE.ShaderMaterial;
@@ -1371,10 +1384,11 @@ export class GodTable {
     tex.minFilter = THREE.LinearFilter;
     tex.generateMipmaps = false;
     tex.needsUpdate = true;
-    this.boardMat = boardMaterial(tex);
+    this.boardMat = boardMaterial(tex, this.lacquer);
     const bg = new THREE.CircleGeometry(GT.boardR, 160);
     bg.rotateX(-Math.PI / 2);
     this.board = new THREE.Mesh(bg, this.boardMat);
+    this.lacquer.attach(this.board);
     this.root.add(this.board);
 
     // ---- the table: brass ring, wood ring, moulded edge, pedestal
@@ -1392,7 +1406,11 @@ export class GodTable {
     this.root.add(ring);
     const top = new THREE.RingGeometry(GT.ringR[1] - 0.005, GT.R, 220, 3);
     top.rotateX(-Math.PI / 2);
-    this.root.add(new THREE.Mesh(top, wood));
+    // the flat top of the wood ring is lacquered too (its own material: the moulded edge and the pedestal stay plain)
+    const woodTop = surfaceMaterial({ mode: 'wood', base: 0x1a0f08, line: 0xc89a62, shin: 70, specK: 1.4, freq: 64, mirror: this.lacquer });
+    const topMesh = new THREE.Mesh(top, woodTop);
+    this.lacquer.attach(topMesh);
+    this.root.add(topMesh);
     const edge = [
       new THREE.Vector2(GT.R, 0.0),
       new THREE.Vector2(GT.R + 0.03, -0.02),
@@ -1964,6 +1982,7 @@ export class GodTable {
   update(p: TableParams) {
     const t = p.t;
     RIG.uTime.value = t;
+    this.lacquer.time = t;
     const hall = p.hall ?? 1;
     const candles = p.candles ?? 1;
     const flare = p.flare ?? 0;

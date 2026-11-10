@@ -159,7 +159,13 @@ export interface CoreState {
   lit: number;
   /** 0 hides the drive gantry over the plate (its brass posts, rail, drums) and the glass guide tubes */
   frame: number;
+  /** 0..1 the upper plate scorched by the blast (the drop): blackened steel, its heads burnt dark, the core's heat glowing
+   *  dull orange in its cut edge; the core's uplight rims it (sweep 9: thrown up pale and matt with its heads in rows, it read
+   *  as a colander) */
+  scorch: number;
 }
+/** the scorched plate: its steel blackened (colour, roughness, metalness), the heads, the glow in its edge and underside */
+const SCORCH = { steel: '#141211', rough: 0.78, metal: 0.35, heads: '#0b0a09', glow: '#ff4a12', glowAmt: 0.22, cut: '#1e1714' };
 export const CORE_DEFAULT: CoreState = {
   power: 1,
   bias: 0,
@@ -178,6 +184,7 @@ export const CORE_DEFAULT: CoreState = {
   glass: 1,
   lit: 1,
   frame: 1,
+  scorch: 0,
 };
 
 // ---------------------------------------------------------------- the physics of the picture (tweakables)
@@ -855,6 +862,7 @@ export class PcCore {
   readonly model = new THREE.Group();
   /** the upper plate and everything riding on it (guide tubes, gantry) */
   readonly plate = new THREE.Group();
+  private plateMats!: { steel: THREE.MeshStandardMaterial; heads: THREE.MeshStandardMaterial; cut: THREE.MeshStandardMaterial; base: { steel: THREE.Color; heads: THREE.Color; cut: THREE.Color; rough: number; metal: number } };
   /** the glass case */
   readonly glassCase = new THREE.Group();
   private heat: THREE.DataTexture;
@@ -1160,10 +1168,13 @@ export class PcCore {
     // --- the upper plate (pivot at its resting centre) with standpipe holes, guide tubes and the drive gantry
     const pc = this.anchorModel('plate', 0);
     this.plate.position.copy(pc);
-    const top = new THREE.Mesh(halfDisc(CORE.plateR, CORE.plateT), steel);
+    // the plate's own materials, so the blast can scorch it alone (SCORCH)
+    const plateSteel = steel.clone(), plateHeads = darkSteel.clone(), plateCut = hatch.clone();
+    this.plateMats = { steel: plateSteel, heads: plateHeads, cut: plateCut, base: { steel: steel.color.clone(), heads: darkSteel.color.clone(), cut: hatch.color.clone(), rough: steel.roughness, metal: steel.metalness } };
+    const top = new THREE.Mesh(halfDisc(CORE.plateR, CORE.plateT), plateSteel);
     top.position.set(-pc.x, y1 - pc.y, -pc.z);
     this.plate.add(top);
-    const topCut = new THREE.Mesh(new THREE.PlaneGeometry(2 * CORE.plateR, CORE.plateT), hatch);
+    const topCut = new THREE.Mesh(new THREE.PlaneGeometry(2 * CORE.plateR, CORE.plateT), plateCut);
     topCut.position.set(-pc.x, y1 + CORE.plateT / 2 - pc.y, 0.02 - pc.z);
     this.plate.add(topCut);
     // standpipe heads on the plate's top: a grid over the half disc
@@ -1175,7 +1186,7 @@ export class PcCore {
         if (x * x + z * z > (R - pitch * 0.4) ** 2) continue;
         heads.push(new THREE.Vector3(x, y1 + CORE.plateT + 0.7, z));
       }
-    const headMesh = new THREE.InstancedMesh(headGeo, darkSteel, heads.length);
+    const headMesh = new THREE.InstancedMesh(headGeo, plateHeads, heads.length);
     heads.forEach((p, i) => {
       this.tmpM.makeTranslation(p.x - pc.x, p.y - pc.y, p.z - pc.z);
       headMesh.setMatrixAt(i, this.tmpM);
@@ -1784,6 +1795,16 @@ export class PcCore {
     for (const m of this.glassMats) (m as THREE.MeshPhysicalMaterial).opacity = clamp01(s.glass);
     this.glassCase.visible = s.glass > 0.002;
     this.gantry.visible = s.frame > 0.5;
+    {
+      // the blast scorches the plate: blackened, its cut edge glowing dull orange with the core's heat
+      const k = s.scorch, M = this.plateMats;
+      M.steel.color.copy(M.base.steel).lerp(new THREE.Color(SCORCH.steel), k);
+      M.steel.roughness = M.base.rough + (SCORCH.rough - M.base.rough) * k;
+      M.steel.metalness = M.base.metal + (SCORCH.metal - M.base.metal) * k;
+      M.heads.color.copy(M.base.heads).lerp(new THREE.Color(SCORCH.heads), k);
+      M.cut.color.copy(M.base.cut).lerp(new THREE.Color(SCORCH.cut), k);
+      M.cut.emissive.set(SCORCH.glow).multiplyScalar(SCORCH.glowAmt * k);
+    }
     for (const tb of this.tubes) tb.visible = s.frame > 0.5;
     this.labelMat.color.setScalar(0.25 + 0.75 * clamp01(s.lit));
     // the case light: CASE_LIGHT candela at lit 1; physically based falloff, so scale for the model's world size

@@ -341,6 +341,47 @@ function lensGlowTex() {
   return lensGlow;
 }
 
+/**
+ * Sweep 10: a lit lamp lights the panel round it. Every indicator lamp carries a soft disc of its own colour a hair
+ * over the surface it's mounted on (additive, under the label plates so no engraved word loses contrast), and the disc
+ * follows the lens's own emissive, so every lamp list and every state drives it with nothing to wire.
+ * The fall-off is a small source standing off a plane: (1 + (d/h)^2)^-1.5, d from the lamp's axis, measured in lamp
+ * radii and set to 1 at the bezel's foot.
+ *   gain   the paint's brightness at the bezel's foot per unit of the lens's emissive intensity
+ *   reach  the disc's radius in lamp radii (it fades to nothing there)
+ *   height the source's height over the paint in lamp radii (higher = a wider, softer skirt)
+ *   lift   m over the paint
+ *   paint  how far the light takes the enamel's colour (0 = the lamp's own colour, 1 = fully tinted by the paint)
+ */
+export const LAMP_SPILL = { gain: 0.055, reach: 5.5, height: 1.1, lift: 0.0009, paint: 0.45 };
+let lampSpill: THREE.CanvasTexture | null = null;
+function lampSpillTex() {
+  if (lampSpill) return lampSpill;
+  const N = 256, S = LAMP_SPILL;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const c = cv.getContext('2d')!;
+  const im = c.createImageData(N, N);
+  const fall = (d: number) => Math.pow(1 + (d / S.height) ** 2, -1.5);
+  const foot = fall(1.45), edge = fall(S.reach);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const d = Math.hypot((x + 0.5) / N - 0.5, (y + 0.5) / N - 0.5) * 2 * S.reach;
+      const v = Math.min(1, Math.max(0, (fall(d) - edge) / (foot - edge)));
+      // an ordered half-step of dither, so the long faint tail doesn't band in 8 bits
+      const b = Math.floor(255 * v + ((x * 5 + y * 3) % 8) / 8);
+      const i = (y * N + x) * 4;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.min(255, b);
+      im.data[i + 3] = 255;
+    }
+  }
+  c.putImageData(im, 0, 0);
+  lampSpill = new THREE.CanvasTexture(cv);
+  lampSpill.colorSpace = THREE.NoColorSpace;
+  return lampSpill;
+}
+const LAMP_SPILL_GEO = new THREE.PlaneGeometry(1, 1);
+
 /** A calm strike for a lamp that fills much of the frame (photosensitivity, mv-flash 2026-10-26): flickerOn's three
  *  blinks in 0.6 s read as 3.5 flashes a second when the lamp is most of the picture. Here the tube catches ONCE (a
  *  soft ping to `ping` for `hold` s), sinks back to a faint `low` glow, and from `swellAt` s swells on over
@@ -962,6 +1003,8 @@ export class PcRoom {
     return this.rodPos.length;
   }
   private meters: Meter[] = [];
+  /** LAMP_SPILL: each lamp's light on the paint (follows its lens's emissive at the end of update) */
+  private spills: { lens: THREE.MeshStandardMaterial; mat: THREE.MeshBasicMaterial; mesh: THREE.Mesh }[] = [];
   private lamps: Lamp[] = [];
   private reactorPanel!: CursePanel;
   private aiPanel!: CursePanel;
@@ -2138,6 +2181,24 @@ export class PcRoom {
     const wp = new THREE.Vector3();
     g.updateMatrixWorld(true);
     g.getWorldPosition(wp);
+    // LAMP_SPILL: the lit lens's light on the paint round it
+    const spillMat = new THREE.MeshBasicMaterial({
+      color: col.clone().lerp(col.clone().multiply(new THREE.Color(PC.enamel)).multiplyScalar(1.6), LAMP_SPILL.paint),
+      map: lampSpillTex(),
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const spill = new THREE.Mesh(LAMP_SPILL_GEO, spillMat);
+    spill.scale.setScalar(r * LAMP_SPILL.reach * 2);
+    spill.position.z = LAMP_SPILL.lift;
+    spill.visible = false;
+    g.add(spill);
+    this.spills.push({ lens: mat, mat: spillMat, mesh: spill });
     const L: Lamp = { mat, color: col, idle, pos: wp.add(new THREE.Vector3(0, 0, r)) };
     list.push(L);
     return L;
@@ -3096,6 +3157,13 @@ export class PcRoom {
       this.clockHands[2].rotation.z = -(step / 60) * Math.PI * 2;
       this.chairs.visible = (s.chairs ?? 1) > 0.5;
       this.signMat.emissiveIntensity = clamp01(s.curseSign ?? 0) * 2.2 + 0.04;
+    }
+
+    // ---- LAMP_SPILL: every lamp's light on the paint round it (after all the lamp lists above have set their lenses)
+    for (const sp of this.spills) {
+      const o = sp.lens.emissiveIntensity * LAMP_SPILL.gain;
+      sp.mat.opacity = o;
+      sp.mesh.visible = o > 0.003;
     }
 
     // ---- specimen shutter

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { boneFrames, boneOf, clonePose, restPose, ANATOMY, type HandPose } from '../../../heroes/ay-hand.ts';
-import { RealHand, handSleeve } from '../../../heroes/hand-real.ts';
+import { restPose } from '../../../heroes/ay-hand.ts';
+import { PcRealHand, pcFrames as boneFrames, PC_ANATOMY as ANATOMY, boneOf, clonePose, operatorCuff, ArmRig, type HandPose } from '../../../heroes/pc-hand.ts';
 import type { Sphere } from '../../../kit/contact.ts';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mkCanvas, mkTexture, drawPlate, h2 } from './e-art.ts';
@@ -26,26 +26,27 @@ import { PC } from '../palette.ts';
 
 /** the skin's albedo (natural, a little cool: the room's only light is the amber emergency lamps) */
 const SKIN = 0xc2a291;
-/** the jacket sleeve's length from the wrist (m): long enough that its end never shows in frame */
-const SLEEVE_LEN = 1.0;
 
 export const POSES: Record<'open' | 'hover' | 'hook' | 'relaxed', HandPose> = (() => {
   const open = restPose();
   open.fingers.forEach((f, i) => {
     f.flex = [0.12 + 0.04 * i, 0.18 + 0.04 * i, 0.08];
   });
-  open.thumb = { flex0: 0.08, swing: 0.2, roll: 0, flex: [0.12, 0.1] };
+  // the thumb in beside the index, as a relaxed open hand holds it (sweep 9, the critic: swing 0.2 stood it out at a right
+  // angle, a hitchhiker's thumb)
+  open.thumb = { flex0: 0.26, swing: -0.32, roll: -0.38, flex: [0.2, 0.15] };
   const hover = clonePose(open);
   hover.fingers.forEach((f, i) => {
     f.flex = [0.45 + 0.05 * i, 0.75 + 0.05 * i, 0.4];
   });
-  hover.thumb = { flex0: 0.3, swing: 0.35, roll: -0.2, flex: [0.3, 0.3] };
+  hover.thumb = { flex0: 0.36, swing: -0.18, roll: -0.42, flex: [0.28, 0.24] };
   const hook = clonePose(open);
   hook.fingers.forEach((f, i) => {
     f.flex = [0.55 + 0.04 * i, 1.35, 0.85];
     f.yaw *= 0.5;
   });
-  hook.thumb = { flex0: 0.55, swing: 0.1, roll: -0.5, flex: [0.35, 0.45] };
+  // the thumb lies in beside the index, clear of the handle's end (sweep 9's wider hand: swing 0.1 put its tip into it)
+  hook.thumb = { flex0: 0.42, swing: -0.3, roll: -0.45, flex: [0.3, 0.35] };
   const relaxed = clonePose(open);
   relaxed.fingers.forEach((f, i) => {
     f.flex = [0.3 + 0.06 * i, 0.5 + 0.06 * i, 0.25];
@@ -70,12 +71,11 @@ const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 /** the operator's costume (one man all film: v1's steer, the e-stop, v3's levers): a white shirt cuff, then the dark work
  *  jacket over it, widening toward the elbow, on the forearm bone (x toward the elbow, y the back of the arm, z across) */
 export function operatorSleeve(forearm: THREE.Object3D, env: THREE.Texture | null | undefined) {
-  forearm.add(handSleeve({ at: 0.056, len: 0.05, r0: [0.0265, 0.036], r1: [0.0272, 0.037], color: 0xd6d2c8, rough: 0.92, band: { len: 0.048, proud: 0.0012, color: 0xdcd8ce }, button: true, env: env ?? undefined, envAmt: 0.03 }));
-  forearm.add(handSleeve({ at: 0.095, len: SLEEVE_LEN - 0.095, r0: [0.0335, 0.0435], r1: [0.052, 0.058], color: 0x2a2e33, rough: 0.88, sheen: 0.2, sheenColor: 0x4d545c, folds: { k: 0.05, n: 7, pitch: 0.07 }, band: { len: 0.012, proud: 0.0016 }, env: env ?? undefined, envAmt: 0.03 }));
+  return operatorCuff(forearm, env);
 }
 
 export class PcHand {
-  readonly real: RealHand;
+  readonly real: PcRealHand;
   readonly group = new THREE.Group();
   readonly root: THREE.Group;
   readonly bones: THREE.Bone[];
@@ -86,17 +86,20 @@ export class PcHand {
   /** the cuff and jacket sleeve, riding the forearm bone (its +x runs from the wrist toward the elbow) */
   readonly sleeve = new THREE.Group();
   readonly light = new THREE.PointLight(0xffffff, 0, 2.2, 2);
+  /** the elbow and upper arm (pc-hand ArmRig): set `arm.shoulder` (world, from the elbow) per shot; null = a straight sleeve */
+  readonly arm: ArmRig;
 
   private constructor(cin: Cinema) {
     // a natural skin albedo (not the warm studio default): under the amber emergency lamps it stays skin, not orange
-    this.real = RealHand.make({ look: { skin: SKIN, veins: 0.55, env: 0.05 }, env: cin.envMap });
+    this.real = new PcRealHand({ skin: SKIN, veins: 0.55, env: 0.05 }, cin.envMap);
     this.mat = this.real.mat;
     this.mesh = this.real.mesh;
     this.bones = this.real.bones;
     this.root = this.real.group;
     this.group.add(this.root, this.light);
     this.root.matrixAutoUpdate = false;
-    operatorSleeve(this.bones[0], cin.envMap);
+    this.arm = new ArmRig(operatorSleeve(this.bones[0], cin.envMap), cin.envMap);
+    this.group.add(this.arm.group);
     this.group.visible = false;
   }
 
@@ -129,6 +132,7 @@ export class PcHand {
     this.frames = boneFrames(P);
     this.real.setPose(P);
     this.root.updateMatrixWorld(true);
+    this.arm.update(this.bones[0].matrixWorld);
   }
 
   /** a point in the hand frame (metres) → world, for the current pose */
@@ -254,12 +258,43 @@ function sdHandle(p: THREE.Vector3) {
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
 }
 
+/** the thumb's three bone frames alone (pc-hand pcFrames' thumb chain, hand frame): a thumb search without the fingers */
+function thumbFrames(T: HandPose['thumb']) {
+  const D = ANATOMY.digits[4];
+  const x = new THREE.Vector3(...ANATOMY.thumbDir).normalize();
+  const y = new THREE.Vector3(...ANATOMY.thumbUp);
+  y.addScaledVector(x, -y.dot(x)).normalize();
+  const z = new THREE.Vector3().crossVectors(x, y);
+  const out: THREE.Matrix4[] = [];
+  const m = new THREE.Matrix4().makeTranslation(...D.base).multiply(new THREE.Matrix4().makeBasis(x, y, z));
+  m.multiply(_rot(AXY, T.swing)).multiply(_rot(AXX, T.roll)).multiply(_rot(AXZ, -T.flex0));
+  out.push(m.clone());
+  m.multiply(new THREE.Matrix4().makeTranslation(D.len[0], 0, 0));
+  if (T.twist) m.multiply(_rot(AXX, T.twist));
+  m.multiply(_rot(AXZ, -T.flex[0]));
+  out.push(m.clone());
+  m.multiply(new THREE.Matrix4().makeTranslation(D.len[1], 0, 0)).multiply(_rot(AXZ, -T.flex[1]));
+  out.push(m.clone());
+  return out;
+}
+
+/** the OFF hook's thumb (S7b): `rest` = it wraps the handle's near face from below, resting this far off it (m, its
+ *  collision spheres' clearance; they sit a hair inside the skin), as close to the base pose as that allows; `reach` =
+ *  on the way in it is held open at least this far clear of where the handle passes (solveReach); `close` = as the grip
+ *  closes from the reach to the rest, the thumb stays at least this far off the handle all the way */
+export const HOOK_THUMB = { rest: [0.0008, 0.0012] as [number, number], reach: 0.004, close: 0.0008 };
+
 /**
- * The hook, solved so EVERY gripping finger sits on the handle (contact QA, 2026-10-04: hookRoot alone seats only
+ * The hook, solved so every gripping finger sits on the handle (contact QA, 2026-10-04: hookRoot alone seats only
  * the middle finger; the index and ring fingers ended up inside the handle). The wrist offset comes from hookRoot;
- * then each of the four fingers gets the curl (knuckle and middle-joint flex, the end joint following) closest to
- * the base pose that touches the handle without passing in (≤ PEN); if a finger can't, the wrist rises 1 mm and it
- * tries again. The thumb and palm must stay clear. Pure; run once at setup.
+ * then the index, middle and ring fingers each get the curl (knuckle and middle-joint flex, the end joint following)
+ * closest to the base pose that touches the handle without passing in (≤ PEN); if one can't, the wrist rises 1 mm and
+ * they try again. The little finger touches if it can; past the handle's end (sweep 9's 8.2 cm hand on the 6 cm
+ * handle: it hangs 1 cm beyond the end, as a real man's does on a short grip) it takes the curl closest to the base
+ * that clears it. The palm must stay clear. Then the thumb, once: the swing, roll and flexes closest to the base that
+ * bring it to rest against the handle's near face without passing in (HOOK_THUMB.rest; sweep 9: the old solver never seated
+ * the wider hand's little finger, lifted the wrist 24 mm and kept the base thumb, 21 mm into the handle). Pure; run once
+ * at setup (about 1 s).
  */
 export function solveHook(base: HandPose, gap = 0.0008) {
   const PEN = 0.0004;
@@ -272,6 +307,8 @@ export function solveHook(base: HandPose, gap = 0.0008) {
       const f0 = base.fingers[d];
       let best: [number, number, number] | null = null;
       let bestScore = Infinity;
+      let free: [number, number, number] | null = null;
+      let freeScore = Infinity;
       for (let m = 0; m <= 1.4; m += 0.035)
         for (let p = 0.1; p <= 1.9; p += 0.035) {
           const flex: [number, number, number] = [m, p, Math.min(1.35, p * 0.63)];
@@ -284,25 +321,24 @@ export function solveHook(base: HandPose, gap = 0.0008) {
           }
           if (pen > PEN) continue;
           // touching (a hair off), close to the base curl, and wrapped (the middle bone down the back)
-          const score = Math.abs(near - 0.0002) + 0.002 * (Math.abs(m - f0.flex[0]) + Math.abs(p - f0.flex[1]));
+          const dev = 0.002 * (Math.abs(m - f0.flex[0]) + Math.abs(p - f0.flex[1]));
+          const score = Math.abs(near - 0.0002) + dev;
           if (score < bestScore) {
             bestScore = score;
             best = flex;
           }
+          if (near >= 0.0015 && dev < freeScore) {
+            freeScore = dev;
+            free = flex;
+          }
         }
-      if (!best || bestScore > 0.004) ok = false;
-      else P.fingers[d].flex = best;
+      if (best && bestScore <= 0.004) P.fingers[d].flex = best;
+      else if (d === 3 && free) P.fingers[d].flex = free;
+      else ok = false;
     }
-    // the thumb and the palm must not touch at all
+    // the palm must not touch
     if (ok) {
       const F = boneFrames(P);
-      const D = ANATOMY.digits[4];
-      for (let k = 0; k < 3 && ok; k++)
-        for (let j = 0; j < 3 && ok; j++) {
-          const u = (j + 0.5) / 3;
-          const c = new THREE.Vector3(D.len[k] * u, 0, 0).applyMatrix4(F[boneOf(4, k)]);
-          if (sdHandle(toLever(c)) - (D.r[k] + (D.r[k + 1] - D.r[k]) * u) * 0.85 < 0.0005) ok = false;
-        }
       for (const [x, z] of [
         [0.03, -0.02],
         [0.03, 0.015],
@@ -313,10 +349,81 @@ export function solveHook(base: HandPose, gap = 0.0008) {
         if (sdHandle(toLever(c)) - 0.016 < 0.0005) ok = false;
       }
     }
-    if (ok) return { pose: P, root };
+    if (ok) break;
     root.y += 0.001;
   }
+  P.thumb = searchThumb(base.thumb, (c) => sdHandle(toLever(c)), HOOK_THUMB.rest[0], HOOK_THUMB.rest[1]);
   return { pose: P, root };
+}
+
+/**
+ * A thumb search (hand frame; `sd` = the signed distance to the obstacle of a hand-frame point): the flex, swing and roll
+ * closest to `t0` whose collision spheres stay at least `lo` off the obstacle, preferring at most `hi` off (resting
+ * against it; Infinity = anywhere clear). With `path`, the straight joint blend from the answer to `path.to` must also
+ * stay `path.clear` off `path.sd` (the thumb's close onto the handle must not cut its corner). A coarse grid, then a fine
+ * one round the best.
+ */
+const THUMB_PATH_STEPS = 8;
+function searchThumb(t0: HandPose['thumb'], sd: (c: THREE.Vector3) => number, lo: number, hi: number, path?: { to: HandPose['thumb']; sd: (c: THREE.Vector3) => number; clear: number }) {
+  const D = ANATOMY.digits[4];
+  let best = t0, bestScore = Infinity;
+  const nearOf = (T: HandPose['thumb'], f: (c: THREE.Vector3) => number) => {
+    const G = thumbFrames(T);
+    let near = Infinity;
+    for (let k = 0; k < 3; k++)
+      for (let j = 0; j < 3; j++) {
+        const u = (j + 0.5) / 3;
+        const c = new THREE.Vector3(D.len[k] * u, 0, 0).applyMatrix4(G[k]);
+        near = Math.min(near, f(c) - (D.r[k] + (D.r[k + 1] - D.r[k]) * u) * 0.85);
+      }
+    return near;
+  };
+  const tryThumb = (f0: number, sw: number, ro: number, fl: number) => {
+    const T = { flex0: f0, swing: sw, roll: ro, flex: [fl, fl * 0.8] as [number, number] };
+    const near = nearOf(T, sd);
+    if (near < lo) return;
+    const score = Math.max(0, near - hi) + 0.002 * (Math.abs(f0 - t0.flex0) + Math.abs(sw - t0.swing) + Math.abs(ro - t0.roll) + Math.abs(fl - t0.flex[0]));
+    if (score >= bestScore) return;
+    // the way from here to `path.to` (the joints eased straight across, as mixPose does) must stay clear too
+    if (path)
+      for (let s = 1; s < THUMB_PATH_STEPS; s++) {
+        const k = s / THUMB_PATH_STEPS, B = path.to;
+        const M = { flex0: f0 + (B.flex0 - f0) * k, swing: sw + (B.swing - sw) * k, roll: ro + (B.roll - ro) * k, flex: [fl + (B.flex[0] - fl) * k, fl * 0.8 + (B.flex[1] - fl * 0.8) * k] as [number, number] };
+        if (nearOf(M, path.sd) < path.clear) return;
+      }
+    bestScore = score;
+    best = T;
+  };
+  for (let f0 = 0; f0 <= 1.2; f0 += 0.1)
+    for (let sw = -0.6; sw <= 0.9; sw += 0.1)
+      for (let ro = -1.0; ro <= 0.4; ro += 0.2) for (let fl = 0; fl <= 1.2; fl += 0.1) tryThumb(f0, sw, ro, fl);
+  const c = best;
+  for (let f0 = c.flex0 - 0.1; f0 <= c.flex0 + 0.1001; f0 += 0.025)
+    for (let sw = c.swing - 0.1; sw <= c.swing + 0.1001; sw += 0.025)
+      for (let ro = c.roll - 0.2; ro <= c.roll + 0.2001; ro += 0.05)
+        for (let fl = Math.max(0, c.flex[0] - 0.1); fl <= c.flex[0] + 0.1001; fl += 0.025) tryThumb(f0, sw, ro, fl);
+  return best;
+}
+
+/**
+ * The OFF hand's reach (S7b): the open pose with its thumb opened clear of everything the handle sweeps past it on
+ * the way in (lever frame, the wrist at the seat `root`): the hand slides in from the operator's side (+z) between
+ * the seat's height and `above` m over it, then comes down `above` onto it, so the thumb must stay in front of the
+ * handle's near face or under its swept bottom, HOOK_THUMB.reach m clear. Then the grip closes it onto the handle
+ * (`hook`'s thumb): the reach is chosen so that close never cuts the handle's corner (HOOK_THUMB.close).
+ */
+export function solveReach(open: HandPose, root: THREE.Vector3, above: number, hook: HandPose) {
+  const H = OFF_LEVER.handle;
+  const y0 = H.y - H.h / 2 - above, y1 = H.y + H.h / 2, z0 = -H.d / 2 - 0.6, z1 = H.d / 2;
+  const cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+  const sdSwept = (p: THREE.Vector3) => {
+    const qx = Math.abs(p.x) - H.w / 2, qy = Math.abs(p.y - cy) - (y1 - y0) / 2, qz = Math.abs(p.z - cz) - (z1 - z0) / 2;
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
+  };
+  const P = clonePose(open);
+  const toLever = (c: THREE.Vector3) => c.clone().applyMatrix4(HOOK_BASIS).add(root);
+  P.thumb = searchThumb(open.thumb, (c) => sdSwept(toLever(c)), HOOK_THUMB.reach, Infinity, { to: hook.thumb, sd: (c) => sdHandle(toLever(c)), clear: HOOK_THUMB.close });
+  return P;
 }
 
 // ---------------------------------------------------------------- the brake-rod lever's knob grip (S7a)
