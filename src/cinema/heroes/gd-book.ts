@@ -132,6 +132,10 @@ export const INKC = { black: '#ff0000', red: '#00ff00', gold: '#0000ff', all: '#
 /** the book's printed colours (linear-ish albedos used in the shaders) */
 const INK_RGB = [0.028, 0.022, 0.018];
 const RED_RGB = [0.52, 0.09, 0.045];
+/** a reader's note in red ink (the bill's total, the film's point: "COST: MORE THAN ALL THE GOLD IT WILL EVER MAKE") is a
+ *  darker vermilion than the printed red, written with a heavier pen (`note(..., { weight })`): thin, in RED_RGB, its strokes
+ *  only half covered the paper at a reading distance and it read pale orange on the cream (sweep 9, critic #20) */
+const NOTE_RED_RGB = [0.22, 0.02, 0.012];
 const GOLD_RGB = [1.0, 0.74, 0.32];
 
 // ---------------------------------------------------------------- deterministic helpers (canvas side)
@@ -394,7 +398,7 @@ const PAPER_FRAG_MAP = /* glsl */ `
       float rev = 0.0, inkKind = 0.0;
       for (int i = 0; i < 8; i++) if (i == ni) { rev = uGdNoteRev[i]; inkKind = uGdNoteInk[i]; }
       // 0 iron-gall brown, 1 black, 2 red
-      vec3 nInk = inkKind < 0.5 ? vec3(0.048, 0.027, 0.015) : inkKind < 1.5 ? vec3(${INK_RGB.join(', ')}) : vec3(${RED_RGB.join(', ')});
+      vec3 nInk = inkKind < 0.5 ? vec3(0.048, 0.027, 0.015) : inkKind < 1.5 ? vec3(${INK_RGB.join(', ')}) : vec3(${NOTE_RED_RGB.join(', ')});
       float wrote = 1.0 - smoothstep(rev - 0.012, rev + 0.002, nt.g);
       float fresh = rev < 0.999 ? exp(-max(0.0, rev - nt.g) * 40.0) * step(nt.g, rev) : 0.0;
       float tooth = vnoise(vec3(gdP * 120.0, 11.0));
@@ -805,7 +809,7 @@ export class GdPage {
    * the page itself (its own note texture: the ink, the order the pen made it, which note), so they lie in the paper,
    * follow its curve, light and page turns; the book reveals them. Up to 8 hand notes a page.
    */
-  note(text: string, box: FitBox, o: { t0?: number; t1?: number; hand?: boolean; size?: number; align?: 'left' | 'center' | 'right'; lines?: number; ink?: 'black' | 'red' | 'brown'; id?: string } = {}) {
+  note(text: string, box: FitBox, o: { t0?: number; t1?: number; hand?: boolean; size?: number; align?: 'left' | 'center' | 'right'; lines?: number; ink?: 'black' | 'red' | 'brown'; id?: string; weight?: number } = {}) {
     const hand = o.hand ?? true;
     const idx = this.notes.length;
     if (hand && idx >= 8) return { reveal: () => 1 };
@@ -836,7 +840,7 @@ export class GdPage {
     const fo: FitOptions = {
       id: o.id ?? `gold/note/${this.name}/${body.slice(0, 18)}`,
       family: 'Fraunces',
-      weight: hand ? 560 : 440,
+      weight: o.weight ?? (hand ? 560 : 440),
       italic: true,
       maxSize: sizePx,
       minSize: S.s(0.14),

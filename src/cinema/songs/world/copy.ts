@@ -66,8 +66,9 @@ export const A_PRINT = {
 
 /** INTRO (0–32.3 s, the print being printed; it settles into v1) */
 export const A_INTRO = {
-  /** the slip after the last colour pass (≈27.6 s to v1's first word): who "you" is (src: brief › line by line, row 1; No. 11's last line) */
-  after: 'AFTER NO. 11: “YOU” HAVE DIED OF THE CANCER.',
+  /** the slip after the last colour pass (≈27.6 s to v1's first word): who "you" is (src: brief › line by line, row 1; No. 11's last line).
+   *  Sweep 9: it said AFTER NO. 11 … THE CANCER, which means nothing to someone who lands on this song first */
+  after: 'THE STORY SO FAR: YOUR CANCER CAME BACK. NOW YOU HAVE DIED.',
 };
 
 /** V1 (32.3–61.3 s, View 1 "Morning, after you"): the caption slips, printed into the sky */
@@ -148,13 +149,13 @@ export const B_V2 = {
   /** B caption (storyboard) */
   caption1: 'WHAT ITS MAKERS NEVER MANAGED, IT DOES FOR ITSELF: IT UNDERSTANDS ITS OWN MIND.',
   /** C (on "understood"): the diagram's engraved title once it is redrawn (No. 03 was "Grown, Not Crafted") */
-  crafted: 'NOW CRAFTED, NOT GROWN',
+  crafted: 'NOW WRITTEN, NOT GROWN',
   /** C caption (storyboard) */
-  caption2: 'NOW IT CAN BUILD A SMARTER SELF THAT STILL WANTS THE SAME THINGS. IN NO. 11 IT COULDN’T.',
+  caption2: 'AIS ARE GROWN, NOT WRITTEN. NOW THIS ONE CAN WRITE A SMARTER SELF THAT STILL WANTS THE SAME THINGS.',
   /** C (on "refined"): the stamp on the PREFERENCES region */
   stamp: 'SAME PREFERENCES ✓',
   /** D caption (storyboard; book Ch. 9: "the superintelligence that once was Sable") */
-  caption3: 'THE BOOK STOPS CALLING IT SABLE.',
+  caption3: 'IT HAS OUTGROWN ITS NAME. NOBODY CALLS IT SABLE NOW.',
   /** E (81.46–86.93, "It looks at our reactors and sees inelegance"): printed labels */
   ours: 'OUR REACTOR',
   its: 'ITS SKETCH',
@@ -377,9 +378,10 @@ export const E_BD = {
   /** B2–B3 (from "night" ≈240.5): the two seals on the border both minds agree on: theirs (the Keeper's lantern) and its (a plain ring) */
   sealTheirs: 'theirs',
   sealOurs: 'ours',
-  /** B3 slip: the peace (src: book Ch. 9, negotiate rather than war; verify by analysing each other's minds) */
-  slipPeace: 'THEIR AI AND OURS MEET HERE, AND MAKE PEACE.',
-  slipPeaceSub: 'No war. Each reads the other’s mind to check the deal.',
+  /** B3 slip, under "They'll know we didn't mean to" (sweep 9: it said only that the two AIs make peace, which didn't explain the line;
+   *  src: book Ch. 9, they'd understand most humans meant no harm; negotiate rather than war; verify by analysing each other's minds) */
+  slipPeace: 'THEY’LL SEE MOST OF US MEANT NO HARM.',
+  slipPeaceSub: 'Their AI and ours make peace here, each reading the other’s mind.',
   /** B3 ("They'll know we didn't mean to", 242.0 →): the tiny Earth glyph at the heart of the wall */
   earth: 'TERRA',
   earthSub: 'Earth: where the wall began.',

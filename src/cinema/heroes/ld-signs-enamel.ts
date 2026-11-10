@@ -62,6 +62,8 @@ export interface EnamelOpts {
   lines: string[];
   /** indices of body lines painted in enamel red (the rest in enamel ink) */
   redLines?: number[];
+  /** the red lines' enamel (default LD.enamelRed; the end card's deeper red, sweep 9) */
+  red?: string;
   /** size in metres (default 1.2 × 0.8) */
   width?: number;
   height?: number;
@@ -101,6 +103,9 @@ export function lampOn(t: number, t0: number, tOff = Infinity): number {
   return rise * dip;
 }
 
+/** the orange peel's depth in the plates' height data (sweep 9: 0.35 hard-edged discs read as crater blisters) */
+const PEEL = 0.18;
+
 const rng = (seed: number) => {
   let k = 0;
   return () => hash(seed * 31.7 + (k++) * 1.618);
@@ -139,13 +144,20 @@ function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'see
   // data: enamel is high and glossy
   d.fillStyle = 'rgb(210,28,0)';
   d.fillRect(0, 0, W, H);
-  // orange peel: tiny height noise
+  // orange peel: tiny height noise, each dimple soft-edged (sweep 9, critic #11: hard-edged discs in the bump map read as
+  // ring-shaped blisters, like craters, across the end card's words when it fills the frame); PEEL is each dimple's depth (0.35 read as
+  // pits under the door's lantern)
   for (let i = 0; i < 1400; i++) {
     const v = 200 + Math.floor(R() * 20);
-    d.fillStyle = `rgba(${v},${24 + Math.floor(R() * 10)},0,0.35)`;
+    const g = 24 + Math.floor(R() * 10);
     const r = S * (0.004 + 0.01 * R());
+    const px = R() * W, py = R() * H;
+    const rg = d.createRadialGradient(px, py, 0, px, py, r);
+    rg.addColorStop(0, `rgba(${v},${g},0,${PEEL})`);
+    rg.addColorStop(1, `rgba(${v},${g},0,0)`);
+    d.fillStyle = rg;
     d.beginPath();
-    d.arc(R() * W, R() * H, r, 0, Math.PI * 2);
+    d.arc(px, py, r, 0, Math.PI * 2);
     d.fill();
   }
 
@@ -162,6 +174,7 @@ function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'see
   const bandH = head ? H * (o.lines.length > 2 ? 0.27 : 0.33) : 0;
   const ink = LD.enamelInk;
   const red = LD.enamelRed;
+  const redInk = o.red ?? red;
   if (head) {
     const bandCol = o.style === 'danger' ? red : ink;
     c.fillStyle = bandCol;
@@ -262,7 +275,7 @@ function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'see
       id: `${o.id}/line${i}`, family: FAM, weight: 700, maxSize: size, minSize: Math.max(10, Math.floor(size * 0.9)),
       upper: true, align: 'center', tracking: TR, maxLines: o.maxLines, lineHeight: LH, padding: pad,
     });
-    c.fillStyle = o.redLines?.includes(i) ? red : ink;
+    c.fillStyle = o.redLines?.includes(i) ? redInk : ink;
     drawFitted(c, r);
     y += h + gap;
   });

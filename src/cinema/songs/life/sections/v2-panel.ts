@@ -24,7 +24,7 @@ import {
   type Stitch,
   type StitchPlan,
 } from '../../../heroes/wl-figures.ts';
-import { layoutText } from '../../../heroes/wl-stitch.ts';
+import { layoutText, type StitchWork } from '../../../heroes/wl-stitch.ts';
 
 /**
  * PANELS 1 AND 2 as stitch plans (builder B; any builder's wide shot may import them). Panel-local metres: x from
@@ -81,6 +81,67 @@ export const P1 = {
   shipLen: 0.6,
   watchH: 0.15,
 };
+
+/**
+ * "what we'd decide instead" (v2, sweep 9, critic #8): on "decide" a needle lifts out WAR's MIDDLE LETTER, its short
+ * strokes first (the A's bar, then its serifs) and its main stroke last, each drawn out over `dur` s, the next `step` s
+ * after. The unpick's reverse order took the R's leg first, and WAR read WAP; with its A gone it reads W R over the
+ * designer's ink, a word coming undone. ch1 starts from the same state (it calls this with v2's "decide"), then draws
+ * out the rest. `pull`: each stitch rises in a loop this long before it comes out (StitchWork.pull; STITCH.pull 0.14).
+ * The letters are found from the strokes (tall strokes overlapping in x make a letter; a short one, a bar or a serif,
+ * goes with the letter it lies in or nearest), so any word in any script works: the middle letter, or the one nearest
+ * the word's centre.
+ */
+export const WAR_LIFT = { dur: 0.55, step: 0.32, pull: 0.32 };
+/** the windows WAR_LIFT gives WAR's middle letter's strokes from `t0` ("decide"): [id, u0, u1, x, y] (work coords: the
+ *  stroke's centre) in the order they come out */
+export function warLift(work: StitchWork, t0: number) {
+  type S = ReturnType<StitchWork['strokes']>[number] & { c: number; h: number };
+  const all: S[] = work.strokes('war.cap.war').map((q) => ({ ...q, c: (q.x0 + q.x1) / 2, h: q.y1 - q.y0 }));
+  if (!all.length) return [] as [string, number, number, number, number][];
+  const hMax = Math.max(...all.map((q) => q.h));
+  const tall = all.filter((q) => q.h > 0.5 * hMax).sort((a, b) => a.x0 - b.x0);
+  const letters: { x0: number; x1: number; s: S[] }[] = [];
+  for (const q of tall) {
+    const last = letters[letters.length - 1];
+    if (last && q.x0 < last.x1) {
+      last.x1 = Math.max(last.x1, q.x1);
+      last.s.push(q);
+    } else letters.push({ x0: q.x0, x1: q.x1, s: [q] });
+  }
+  const gap = (q: S, l: (typeof letters)[number]) => (q.c < l.x0 ? l.x0 - q.c : q.c > l.x1 ? q.c - l.x1 : 0);
+  const short = all.filter((q) => !tall.includes(q));
+  const mine = new Map<S, number>();
+  for (const q of short) {
+    let best = 0;
+    letters.forEach((l, i) => { if (gap(q, l) < gap(q, letters[best])) best = i; });
+    mine.set(q, best);
+  }
+  const wx = (Math.min(...all.map((q) => q.x0)) + Math.max(...all.map((q) => q.x1))) / 2;
+  const li = letters.length % 2 ? (letters.length - 1) / 2 : letters.reduce((b, l, i) => (Math.abs((l.x0 + l.x1) / 2 - wx) < Math.abs((letters[b].x0 + letters[b].x1) / 2 - wx) ? i : b), 0);
+  const L = letters[li];
+  const lc = (L.x0 + L.x1) / 2;
+  const out = [...short.filter((q) => mine.get(q) === li).sort((a, b) => Math.abs(a.c - lc) - Math.abs(b.c - lc)), ...L.s];
+  return out.map((q, k): [string, number, number, number, number] => [q.id, t0 + k * WAR_LIFT.step, t0 + k * WAR_LIFT.step + WAR_LIFT.dur, q.c, (q.y0 + q.y1) / 2]);
+}
+/** the rest of WAR after warLift (ch1, from "life"): its strokes from the middle outward, the window [u0, u1] shared by
+ *  their stitch counts, so the word erodes from its gap and never reads as another word (the reverse order took the
+ *  R's leg first: WAP). [id, u0, u1] */
+export function warRest(work: StitchWork, lifted: string[], u0: number, u1: number) {
+  const s = work.strokes('war.cap.war');
+  const gone = new Set(lifted);
+  const g = s.filter((q) => gone.has(q.id));
+  const all = (g.length ? g : s);
+  const mid = (Math.min(...all.map((q) => q.x0)) + Math.max(...all.map((q) => q.x1))) / 2;
+  const rest = s.filter((q) => !gone.has(q.id)).sort((a, b) => Math.abs((a.x0 + a.x1) / 2 - mid) - Math.abs((b.x0 + b.x1) / 2 - mid));
+  const tot = rest.reduce((n, q) => n + q.n, 0) || 1;
+  let c = 0;
+  return rest.map((q): [string, number, number] => {
+    const a = u0 + ((u1 - u0) * c) / tot;
+    c += q.n;
+    return [q.id, a, u0 + ((u1 - u0) * c) / tot];
+  });
+}
 
 export const P2X = {
   cityA: { x0: 0.1, w: 0.86 },

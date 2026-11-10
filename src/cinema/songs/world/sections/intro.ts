@@ -36,6 +36,9 @@ const BAREN_SHUTTER = 0.3;
 export const SLIP_BOX = { l: { x: 0.06, y: 0.07, w: 0.36, h: 0.15 }, p: { x: 0.07, y: 0.07, w: 0.62, h: 0.11 } };
 /** where the read-along sits while the sheet is blank (a dedication, centred low) */
 const LYRIC_PLACE = 0.8;
+/** 9:16: the spoken line's widest row, a share of the frame (sweep 9: on one row it ran past the sheet onto the bench, smaller than
+ *  every wrapped line; the kit's balanced wrap now breaks it after "go.") */
+const LYRIC_WIDTH_PORT = 0.66;
 
 let view: View;
 let T: IntroTimes;
@@ -75,7 +78,7 @@ const section: CinemaSection = {
     if (LOOKDEV) return frame(ctx.cin, { view: Math.round(LOOKDEV), night: LOOKDEV >= 7 });
     hudIntro(ctx.cin, T, t);
   },
-  lyrics: () => ({ ...DAY, place: LYRIC_PLACE }),
+  lyrics: (ctx) => ({ ...DAY, place: LYRIC_PLACE, ...(ctx.cin.portrait ? { width: LYRIC_WIDTH_PORT } : {}) }),
 };
 export default section;
 

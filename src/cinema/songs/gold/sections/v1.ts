@@ -72,8 +72,12 @@ const FLAP_GLOW_IN = 0.35;
 /** the right-hand people (facing the sister) turn their cards this far toward the candle (rad; it stands far left):
  * turned away from it they stood unlit, dark cut-outs (39.6-45.6) */
 const PEOPLE_TURN = { left: -0.25, right: -0.15 };
-/** the reader's note by the PROTONS window */
-const PNOTE = { dur: 1.3 };
+/**
+ * the reader's note by the PROTONS window ("The colour changes. The atom doesn't."): it writes over `dur` s from the
+ * first "close" and stays whole to the cut ("And if you fail?"), at `size` in a box `h` cm tall. (sweep 9, critic #5:
+ * it started on "feel" at 0.5 and was still writing a frame before the cut, so the film's key line never stood whole)
+ */
+const PNOTE = { dur: 1.3, size: 0.64, h: 2.0 };
 const SLIP_SCALE = 0.7;
 /**
  * THE CAMERA (polish pass: hold, or one slow move; cut between details, never whip). Cuts land this long before
@@ -214,7 +218,7 @@ const section: CinemaSection = {
     rig.dial.turn(V.close2 + DIAL.soClose[1] * 0.5, V.close2 + DIAL.soClose[1] * 1.2, 3.0);
     // the reader's note under the PROTONS window
     const pw = rig.protons.at('caption');
-    ws.right.note(SHARED.protons.note, { x: Math.min(9.0 - 7.6, pw.x - 3.8), y: Math.max(-9.9, Math.min(pw.y - 0.9, -8.6)), w: 7.6, h: 1.5 }, { t0: V.feel, t1: V.feel + PNOTE.dur, size: 0.5, lines: 2, align: 'center' });
+    ws.right.note(SHARED.protons.note, { x: Math.min(9.0 - 7.6, pw.x - 3.8), y: Math.max(-9.9, Math.min(pw.y - 0.9, -8.6)), w: 7.6, h: PNOTE.h }, { t0: V.close, t1: V.close + PNOTE.dur, size: PNOTE.size, lines: 2, align: 'center' });
 
     // the brother at his furnace, the sister printed in the doorway until she stands up
     brother = new GdFigure({ role: 'brother', variant: 0, facing: 1, height: WS.brother.h });
