@@ -262,11 +262,15 @@ const RIB_UNTIED: [number, number, number][] = [
   [-0.02, 0.009, 0.004], [0, 0.009, 0.004], [0.02, 0.009, 0.004], [0.04, 0.008, 0.004], [0.062, 0.002, 0.004],
   [0.083, -0.03, 0.004], [0.095, -0.08, 0.004], [0.088, -0.126, 0.004],
 ];
+/** (sweep 9) the tied tails stop above the doily's printed oval (they ran through "the makers announce" and into
+ *  RESPONSE); the bow sits at the lace's top edge (RIBBON_AT) */
 const RIB_TIED: [number, number, number][] = [
-  [-0.034, -0.068, 0.006], [-0.014, -0.024, 0.008], [0, 0, 0.012], [-0.03, 0.02, 0.014], [-0.058, 0.01, 0.012],
+  [-0.03, -0.036, 0.006], [-0.012, -0.016, 0.008], [0, 0, 0.012], [-0.03, 0.02, 0.014], [-0.058, 0.01, 0.012],
   [-0.03, -0.014, 0.014], [0, 0, 0.016], [0.03, 0.02, 0.014], [0.058, 0.01, 0.012], [0.03, -0.014, 0.014],
-  [0, 0, 0.018], [0.014, -0.024, 0.008], [0.036, -0.07, 0.006],
+  [0, 0, 0.018], [0.012, -0.016, 0.008], [0.032, -0.038, 0.006],
 ];
+/** (sweep 9) the bow's knot on the card (card-local y, m; the card is 0.24 high, its printed oval's top at ~0.053) */
+export const RIBBON_AT = 0.098;
 
 /** a satin ribbon: a flat strip along a curve, rebuilt each sub-frame (cheap: 160 segments) */
 export class Ribbon {
@@ -410,7 +414,7 @@ export class Tea {
     standBar.position.set(0.12, 0.742, 0.02);
     this.group.add(standBar);
     // the ribbon lies over the card's top (card-local)
-    this.ribbon.mesh.position.set(0, 0.07, 0.0);
+    this.ribbon.mesh.position.set(0, RIBBON_AT, 0.0);
     this.card.pivot.add(this.ribbon.mesh);
   }
 

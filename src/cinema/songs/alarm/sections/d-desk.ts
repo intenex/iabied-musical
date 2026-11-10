@@ -86,7 +86,11 @@ const REST = { stamp: new THREE.Vector3(-0.19, 0, -0.17), aloft: 0.08, palm: new
  *  his chest (no shadow), its cone above the desk top so it lights him and not the desk. He stood behind the lamp's
  *  pool, lit only by the rim from behind: a black mass over the desk (sweep 7 B5). `i` its strength, `up` how far
  *  above the paper it sits (m), `angle` the cone's half-angle (rad), `dist` its reach (m) */
-const BOUNCE = { i: 0.18, up: 0.03, angle: 0.5, dist: 1.6, aim: 0.6 };
+const BOUNCE = { i: 0.12, up: 0.03, angle: 0.5, dist: 1.6, aim: 0.6 };
+/** (sweep 9) a soft fill on his face from the camera's side and a little above (no shadow): the bounce alone lit him from
+ *  below and left a dark bronze mask under a helmet of hair while the report shone (critic 16 #5). `at` is where it
+ *  stands from his head (m, desk axes: toward the camera, up), `i` its power */
+const FACE_FILL = { i: 0.55, at: new THREE.Vector3(0.1, 0.35, 1.1), angle: 0.32, dist: 3 };
 
 export const DESK_CAM = {
   // (mv7 w8) pulled back and lower with the official seated (was pos (0.06, 1.42, 0.62), look (0, 0.84, -0.14), fov 36):
@@ -110,6 +114,7 @@ export class Desk {
   readonly official: AlPerson;
   private stamp = new THREE.Group();
   private lamp: THREE.SpotLight;
+  private faceFill!: THREE.SpotLight;
   private bounce: THREE.SpotLight;
   private top!: THREE.Mesh;
   private chair = new THREE.Group();
@@ -168,6 +173,9 @@ export class Desk {
     this.bounce = new THREE.SpotLight(0xffffff, BOUNCE.i, BOUNCE.dist, BOUNCE.angle, 1, 2);
     this.bounce.castShadow = false;
     g.add(this.bounce, this.bounce.target);
+    this.faceFill = new THREE.SpotLight(0xffffff, FACE_FILL.i, FACE_FILL.dist, FACE_FILL.angle, 1, 2);
+    this.faceFill.castShadow = false;
+    g.add(this.faceFill, this.faceFill.target);
     // the rubber stamp: a turned wooden knob and handle on a block, rubber letters underneath
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), silverMat(cin, 0.3, { rough: 0.35, clearcoat: 0.6, env: 0.1 }));
     knob.position.y = 0.105;
@@ -343,6 +351,9 @@ export class Desk {
     // ---- the bounce: from just above where the report lies (the ORDER under it is white too), up at his chest
     this.bounce.position.set(REPORT_AT.x, REPORT_AT.y + BOUNCE.up, REPORT_AT.z);
     this.bounce.target.position.copy(g.worldToLocal(this.official.anchor('chest').lerp(this.official.anchor('head'), BOUNCE.aim)));
+    const headL = g.worldToLocal(this.official.anchor('head'));
+    this.faceFill.position.copy(headL).add(FACE_FILL.at);
+    this.faceFill.target.position.copy(headL);
     // ---- the report: under the palm while it's down on it (it moves only if the palm really touches it), then
     // sliding on by itself from the hand's release speed, tipping off the desk's left edge
     let pushed = 0;
