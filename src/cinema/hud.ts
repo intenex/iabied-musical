@@ -4,12 +4,32 @@ export const HUD = {
   bone: '#ECE6D8',
   dim: 'rgba(236,230,216,0.55)',
   faint: 'rgba(236,230,216,0.22)',
+  /** a callout's second line on its dark ground (at HUD.dim it read about 3.5:1 on a bright frame) */
+  sub: 'rgba(236,230,216,0.88)',
   blue: '#6FA0FF',
   red: '#FF3B2F',
 };
 
 export function mono(c: CanvasRenderingContext2D, size: number, weight = 400) {
   c.font = `${weight} ${size}px "Martian Mono"`;
+}
+
+/**
+ * The ground under a callout's second line, chosen from its ink so the line always reads: light ink on a dark plate (over
+ * any frame: 7:1 or better), dark ink on a paper plate. It used to be dark under every ink, so a film's dark ink (No. 01's
+ * printed pages, `CALLOUT_SUB`) was dark on dark: the second line looked like an empty black label (critic 01, sweep 9).
+ */
+const CALLOUT_GROUND = { dark: 'rgba(5,7,11,0.78)', paper: 'rgba(244,240,228,0.92)' };
+/** an ink darker than this (relative luminance, 0..1) goes on the paper plate */
+const CALLOUT_DARK_INK = 0.2;
+
+/** a CSS colour's relative luminance, read back from the canvas's own parse ('#rrggbb' or 'rgba(r, g, b, a)') */
+function inkLuminance(c: CanvasRenderingContext2D, color: string) {
+  c.fillStyle = color;
+  const v = String(c.fillStyle);
+  const n = v.startsWith('#') ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) : (v.match(/[\d.]+/g) ?? ['255', '255', '255']).slice(0, 3).map(Number);
+  const [r, g, b] = n.map((x) => (x / 255 <= 0.03928 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 /** leader line from a tracked point to a label box, with a ring on the target */
@@ -29,8 +49,8 @@ export function callout(
   color = HUD.blue,
   /** label scale (1 = 13 px; use ~1.6 for text that must read on a phone) */
   k = 1,
-  /** the sub-line's colour (default: dim bone, for dark sets; pass dark ink, e.g. '#1E2430', on paper) */
-  valueColor: string = HUD.dim,
+  /** the sub-line's colour (default: bone on a dark plate; dark ink, e.g. '#1E2430', gets a paper plate: CALLOUT_GROUND) */
+  valueColor: string = HUD.sub,
 ) {
   if (a <= 0.01) return;
   c.save();
@@ -85,8 +105,10 @@ export function callout(
   mono(c, Math.round(11 * k), 400);
   if (value) {
     // a plate under the second line: bare, it fell to 1.2-1.4:1 on bright frames and strokes crossed it (Nos. 01, 08, 12)
-    c.fillStyle = 'rgba(5,7,11,0.72)';
+    c.fillStyle = inkLuminance(c, valueColor) < CALLOUT_DARK_INK ? CALLOUT_GROUND.paper : CALLOUT_GROUND.dark;
     c.fillRect(bx, ly + 8 * k, vw + pd * 2, 19 * k);
+    // (QA: a page that defines window.__calloutSubs logs each second line drawn: tools/mvqa/lyricswaps.mts)
+    (globalThis as { __calloutSubs?: string[] }).__calloutSubs?.push(value);
   }
   c.fillStyle = valueColor;
   c.fillText(value, bx + pd, ly + 22 * k);

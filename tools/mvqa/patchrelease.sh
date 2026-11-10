@@ -224,6 +224,12 @@ while IFS=$'\t' read -r nn id vid aspect; do
       else log "FAIL $nn $id $wh: size $size audio ${audio:-none} $(dur "$f") s vs the song's $ad s"; bad=1; fi
     elif [ "$size" = "$wh" ] && [ -n "$audio" ] && [ "$(frames "$f")" = "$(frames "$b")" ]; then :
     else log "FAIL $nn $id $wh: size $size audio ${audio:-none} frames $(frames "$f") vs $(frames "$b")"; bad=1; fi
+    # no blank frame on the master, its own or inherited from the base it patched: patch those frames (ALLOW_BLANK=1 ships it anyway)
+    if [ -z "${ALLOW_BLANK:-}" ]; then
+      if ! hits=$(python3 "$HERE/tools/mvqa/blankscan.py" "$f" 2>>"$OUT/logs/blankscan.log"); then
+        log "FAIL $nn $id $wh: blank frames at $(printf '%s\n' "$hits" | awk -F'\t' '$2=="BLANK"{printf "%s ", $4}')(add them to the ranges and rerun; a full render: remove the master to redo it)"; bad=1
+      fi
+    fi
   done
 done < "$OUT/films.tsv"
 [ $bad = 0 ] || { log "FAIL checks: nothing was packaged or deployed; rerun to retry"; exit 1; }
