@@ -11,7 +11,7 @@ import { CStage, frameRect, lectern, needleFollow, P, panelFrame } from './c-sta
 import { panelPoint } from '../../../heroes/wl-hall.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { WL } from '../palette.ts';
-import { LABEL_W, WHOLE_CARD } from './d-label-shot.ts';
+import { LABEL_W, WHOLE_CARD, LATER_MEDIUM } from './d-label-shot.ts';
 import type { Sched } from './c-plan.ts';
 
 /**
@@ -224,7 +224,7 @@ const section: CinemaSection = {
     ctx.group.add(needle.group);
     const lec = lectern(ctx.cin, LECTERN_AT, -Math.PI / 2);
     ctx.group.add(lec.group);
-    label = await WlLabel.create(ctx.cin, { label: SHARED.panels.alone.label, id: 'life/alone/label', ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : { width: 0.3 }) });
+    label = await WlLabel.create(ctx.cin, { label: SHARED.panels.alone.label, id: 'life/alone/label', medium: LATER_MEDIUM, ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : { width: 0.3 }) });
     // the card stands on the lectern's brass ledge
     label.set({ pos: lec.labelPos.clone().addScaledVector(lec.down, lec.ledgeS - label.h / 2), yaw: lec.labelYaw, pitch: lec.labelPitch });
     ctx.group.add(label.group);

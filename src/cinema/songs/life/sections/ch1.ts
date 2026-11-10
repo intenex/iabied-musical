@@ -8,7 +8,7 @@ import { Hall, initDawn, hallGrade, hallWarm, panelSurface, panelPoint, panelFra
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
-import { LABEL_W, hemSill, hemSillIf, hemPose } from './d-label-shot.ts';
+import { LABEL_W, hemSill, hemSillIf, hemPose, LATER_MEDIUM } from './d-label-shot.ts';
 import { panel1, panel2Fate, panel2Work, panel2Voices, panel2Folk, P2X, warLift, warRest, WAR_LIFT } from './v2-panel.ts';
 import { ch1Times, v2Times, type Ch1Times } from './b-time.ts';
 import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, hangAt, hangAtOpts, HANG_P, type Region, type ShotOpts } from './b-shot.ts';
@@ -277,7 +277,7 @@ const section: CinemaSection = {
     // the museum label under Panel 2
     // 9:16 prints the card narrower with bigger type (as the bridge's and the prayer's: d-label-shot LABEL_W), so its
     // title reads in the tall frame (window 10: the 16:9 card was a small block in a bare wall)
-    lab = await WlLabel.create(ctx.cin, { label: SHARED.panels.war.label, id: 'life/ch1/label', ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : {}) });
+    lab = await WlLabel.create(ctx.cin, { label: SHARED.panels.war.label, id: 'life/ch1/label', medium: LATER_MEDIUM, ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : {}) });
     ctx.group.add(lab.group);
     // 16:9 hangs it just under the hem (d-label-shot HEM), 9:16 under the dado rail
     hall.hangLabel(lab, 'p2', LABEL_X, hemSill(ctx.cin.portrait));
