@@ -107,7 +107,8 @@ const GRADE = {
 const DEEP_SHOT: Record<ShotId, Partial<DeepLook>> = {
   burst: { shafts: 1, snow: 1, front: 1, halo: 0.55, haloR: 2.6 },
   grown1: { shafts: 1, snow: 0.9, front: 0.55, halo: 0.5, haloR: 4.5 },
-  city: { shafts: 0.8, snow: 1, front: 1, halo: 1.0, haloR: 3.2 },
+  // no halo here: in this top-down shot it showed a hard straight edge across the frame (sweep10/03.md)
+  city: { shafts: 0.8, snow: 1, front: 1, halo: 0 },
   reveal: { shafts: 0.9, snow: 0.8, front: 0.3, halo: 0.45, haloR: 3.4 },
   write: { shafts: 0.8, snow: 0.8, front: 0.2, halo: 0.4, haloR: 4.5 },
   grown2: { shafts: 1, snow: 0.9, front: 0.55, halo: 0.5, haloR: 4.5 },

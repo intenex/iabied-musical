@@ -23,13 +23,15 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 /** where the light comes from (pointing at the light): above, behind the subject, a little left. The camera mostly looks toward -z, so the beams are back light */
 const LIGHT_DIR = new THREE.Vector3(-0.42, 1.0, -0.62).normalize();
 /** beam colour (linear; a beam through the whole depth adds about 3x this) */
-const SHAFT_COL = new THREE.Color(0.0042, 0.0086, 0.0175);
+const SHAFT_COL = new THREE.Color(0.0028, 0.0058, 0.0125);
+/** the most a view ray can gather from the beams (in beam-lengths): a camera looking down the inside of a beam gets a deep blue, never a pale slab */
+const SHAFT_CAP = 3.6;
 /** beams per world unit across the light (0.2 = a beam about every 5 units), and the noise window that leaves a beam (lower LO = more of the water is lit) */
 const SHAFT_FREQ = 0.13;
-const SHAFT_LO = 0.55;
-const SHAFT_HI = 0.69;
+const SHAFT_LO = 0.5;
+const SHAFT_HI = 0.74;
 /** the beams are curtains: this much finer across (world x, roughly) than in depth (1 = round beams). The camera mostly looks along them, so they read as separate shafts */
-const SHAFT_STRETCH = 0.26;
+const SHAFT_STRETCH = 0.5;
 /** how fast the beam pattern shifts (noise slices per second); slow, it must never flicker */
 const SHAFT_DRIFT = 0.035;
 /** march: steps per sub-frame (the start is jittered per sub-frame, so 16 sub-frames see 16x this), and how far */
@@ -118,7 +120,8 @@ export class Deep {
     const smat = new THREE.ShaderMaterial({
       uniforms: {
         ...light,
-        uInvPV: { value: new THREE.Matrix4() },
+        uInvProj: { value: new THREE.Matrix4() },
+        uCamW: { value: new THREE.Matrix4() },
         uCamPos: { value: new THREE.Vector3() },
         uJit: { value: 0.5 },
         uShaft: { value: 1 },
@@ -133,15 +136,16 @@ export class Deep {
       },
       vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.999999, 1.0); }`,
       fragmentShader: /* glsl */ `
-        uniform mat4 uInvPV; uniform vec3 uCamPos, uShaftCol, uHaloCol, uHaloC, uAmbCol;
+        uniform mat4 uInvProj, uCamW; uniform vec3 uCamPos, uShaftCol, uHaloCol, uHaloC, uAmbCol;
         uniform float uJit, uShaft, uHalo, uHaloR, uAmb; uniform vec2 uBand;
         varying vec2 vUv;
         ${LIGHT_GLSL}
         void main(){
           float band = pow(1.0 - smoothstep(uBand.x, uBand.y, vUv.y), ${BAND_EASE.toFixed(2)});
           if(band <= 0.0){ gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
-          vec4 wp = uInvPV * vec4(vUv*2.0 - 1.0, 1.0, 1.0); wp /= wp.w;
-          vec3 rd = normalize(wp.xyz - uCamPos);
+          // the view ray, built in view space at the near plane (unprojecting the far plane loses its precision)
+          vec4 vp = uInvProj * vec4(vUv*2.0 - 1.0, -1.0, 1.0);
+          vec3 rd = normalize(mat3(uCamW) * (vp.xyz / vp.w));
           float c = dot(rd, uL);
           vec3 col = vec3(0.0);
           if(uShaft > 0.0){
@@ -153,7 +157,8 @@ export class Deep {
               vec3 p = uCamPos + rd * t;
               acc += shaftMask(p) * exp(-t * ${EXTINCTION.toFixed(4)}) * heightTerm(p.y);
             }
-            col += uShaftCol * acc * DT * phase(c) * uShaft;
+            float gathered = acc * DT * phase(c) * uShaft;
+            col += uShaftCol * ${SHAFT_CAP.toFixed(2)} * (1.0 - exp(-gathered / ${SHAFT_CAP.toFixed(2)}));
           }
           if(uHalo > 0.0){
             // a glowing core's light scattered along the view ray (closed form for 1/(d^2 + r^2))
@@ -172,12 +177,11 @@ export class Deep {
     this.shafts = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), smat);
     this.shafts.frustumCulled = false;
     this.shafts.renderOrder = -9;
-    const pv = new THREE.Matrix4();
     this.shafts.onBeforeRender = (_r, _s, camera) => {
       camera.updateMatrixWorld();
       smat.uniforms.uCamPos.value.setFromMatrixPosition(camera.matrixWorld);
-      pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      smat.uniforms.uInvPV.value.copy(pv).invert();
+      smat.uniforms.uInvProj.value.copy(camera.projectionMatrix).invert();
+      smat.uniforms.uCamW.value.copy(camera.matrixWorld);
     };
     this.su = smat.uniforms;
 
