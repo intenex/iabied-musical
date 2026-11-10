@@ -49,6 +49,8 @@ Merged on Opus, 21:01-21:05 UTC (each by `out/queue/merge.sh`, tsc clean, pushed
 - No. 16 `cd88cc02e` (gated by `mv10-gater`) -> `1467a148a`: the parlour's arc as a pool of light (41.69-71.15, 86.87-116.43). Pair at 65.5: calm, lyric legible.
 - No. 10 `03102066b` (gated by `mv10-gater`) -> `f1e2b94af`: the shared look film-wide (`FILM_LOOK`). Pairs at 187.5, 3.4, 104.5, 246.6: a clear, calm lift. **Trailer r10 owed:** all five of No. 10's trailer shots change (r-sable 13.0, r-chips 16.75, r-hours 19.95, r-tunnel 37.3, hours 104.0).
 
+- No. 13 `1ea45e146` (gated by `mv10-gater`) -> `4954a3f8c` (21:28): the lamp as a key with soft shadows, grounding and the film curve on lamp-lit shots (changed: all; certainly 0-35.7, 56.6-82.2, 96.9-118, 141.9-144.2). Pairs at 62 and 113.5: calm, lyrics legible. Not run: textaudit, collide, ja/zh, measured lyric contrast. Its `en` line was moved ahead of the ja/zh block (English now 18, 04, 14, 07, 03, 11, 16, 10, 13).
+
 **Queue after the merges (`out/queue/rolling.txt`, one lane, 17 zh-Hans running at 21:05):** English first: 18, 04, 14, 07, 03, 11, 16, 10; then ja and zh-Hans of 19, 10, 13, 15, 11 (lines 77-81 moved to the end), then ja and zh-Hans of 02, 03, 04, 05, 06, 07, 14, 18, 16. The duplicate `05 en` and `06 en` lines (84, 86) are commented: those films' English already rendered `7111855ed`. A later merge's `en` line lands after the ja/zh block: move it ahead (comment it as `# moved …` and re-append the ja/zh lines after it).
 
 ## 2026-11-10 10:22 UTC, window 5 at about 80% (RESUME HERE at the 15:00 UTC reset)
