@@ -192,8 +192,8 @@ export const SONGS: Song[] = [
     genre: 'Victorian patter operetta', engines: ['INK'], minutes: 3.1,
     claims: ['C6'], dependsOn: ['correct-nest'], video: 'hopes-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/hopes-and-copes/r11/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/hopes-and-copes/r11/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/hopes-and-copes/r12/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/hopes-and-copes/r12/portrait/master.m3u8',
       fallback: { landscape: '/films/hopes-and-copes-720p.mp4', portrait: '/films/hopes-and-copes-720x1280.mp4' },
       score: 'hopes-3d',
     },
