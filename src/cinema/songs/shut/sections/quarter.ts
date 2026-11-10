@@ -5,7 +5,7 @@ import { SHARED } from '../copy.ts';
 import { SD } from '../palette.ts';
 import { Stadium, VIEWS, SEATS, SECTIONS, BOWL, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, setExtraLights, PYLON_COUNT, BANKS, type BankState } from '../../../heroes/sd-stadium.ts';
 import { CardSection, INK, CLEAR, CARD_GRADE, hs, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
-import { Scoreboard } from '../../../heroes/sd-board.ts';
+import { Scoreboard, BOARD } from '../../../heroes/sd-board.ts';
 import { SdPerson, SdShadows, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { minJerk, curve } from '../../../kit/motion.ts';
@@ -124,7 +124,7 @@ const POV_TILT = 0.5;
 /** P: the look up the rows (m up at 9 m back) and the lens: the rows fill the frame (sweep 8: at 4.6 m the top half was the
  *  balcony's underside and the board's foot, the rows a strip at the foot); `down` rows behind her with their cards on
  *  their laps, if any (0: a near fan's head has no face; the rows' cards hide theirs) */
-const POV_CAM = { up: 2.1, upP: 3.5, fov: 36, fovP: 56, downRows: 0, downCols: 0 };
+const POV_CAM = { up: 2.1, upP: 3.5, fov: 36, fovP: 46, downRows: 0, downCols: 0, chest: [6, 2] as [number, number] };
 /** her glance to her left (s after the shot's cut, s long, radians of turn), held, then back as she turns round */
 const GLANCE = { at: 0.1, dur: 0.38, amt: 0.3 };
 /** the torches round her: how many, how far (sections either side, rows), when they come on (s after "knew") */
@@ -368,6 +368,19 @@ function westMid() {
   }
   return best;
 }
+/** a square-on view that fits board slots side by side in the 16:9 frame (as Scoreboard.view does one slot) */
+function rowView(b: Scoreboard, slots: ('nameL' | 'numL' | 'nameR' | 'numR')[], fov: number) {
+  const S = slots.map((k) => BOARD.slots[k]);
+  const x0 = Math.min(...S.map((s) => s.x - s.w / 2)),
+    x1 = Math.max(...S.map((s) => s.x + s.w / 2));
+  const cx = (x0 + x1) / 2,
+    cy = S[S.length - 1].y,
+    w = x1 - x0 + 1.5,
+    h = Math.max(...S.map((s) => s.h)) + 1.5;
+  const t = Math.tan((fov * Math.PI) / 360);
+  const d = Math.max(h / 2 / t, w / 2 / (t * (16 / 9))) / 0.85;
+  return { pos: b.world(cx, cy, d), target: b.world(cx, cy, 0), fov };
+}
 /** where row member k stands, as an offset from their seat (m, world): ROW_PLACE's spread and the dad's room, and its step back (`back`) */
 function rowPlace(k: number, withBack: boolean) {
   const v = rowLine(k);
@@ -520,7 +533,9 @@ const section: CinemaSection = {
         break;
       }
       case 'C': {
-        const v = board.view('numL', portrait, 26);
+        // 16:9 frames the label and the plate together (sweep 9: on the plate alone CARDS UP: was cropped to a stray P
+        // at the frame's left edge); 9:16's narrow frame keeps the plate
+        const v = portrait ? board.view('numL', portrait, 26) : rowView(board, ['nameL', 'numL'], 26);
         const pos = v.pos.clone().lerp(v.target, smooth(u) * 0.06);
         cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
         exposure = EXPOSURE.board;
@@ -674,6 +689,7 @@ const section: CinemaSection = {
       stand: standRamp(sub.frameT),
       missing,
       down: s.id === 'P' ? povDown : undefined,
+      chestNear: s.id === 'P' ? POV_CAM.chest : undefined,
       // L: the neighbours close by are dark shapes (sweep 8: at her shot's exposure they were big bright eggs that hid her)
       lights: { torches: s.id === 'L' ? [] : TL, level: back ? back.cards : s.id === 'L' ? ALONE_NEAR_LEVEL : 1 },
     });

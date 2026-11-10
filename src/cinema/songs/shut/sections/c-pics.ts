@@ -3,8 +3,8 @@ import { INK, CLEAR, DOWN, Picture, cardsEye, type CardSection, type Region, typ
 import { WORLD, paintWorld, ringInks, SITES, project } from '../../../heroes/sd-map.ts';
 import { SEATS, SECTIONS } from '../../../heroes/sd-stadium.ts';
 import { aislePos, framed, farSpan, AISLE_EYE } from './a-cams.ts';
-import { seatWords } from './a-font.ts';
-import { stuntLine, layoutOf as stuntLayoutOf } from './a-pics.ts';
+import { seatWords, seatLinePlan, markSplits, SEAT_LINE } from './a-font.ts';
+import { stuntLine, layoutOf as stuntLayoutOf, LINE, type StuntSpacing } from './a-pics.ts';
 import { llDir, dirLL } from '../../../heroes/planet.ts';
 
 /**
@@ -68,10 +68,30 @@ export function portraitView(which: 'north' | 'far', push = 1) {
  * every row, the aisles skipped so no stroke is ever lost to one) over one band of a region. Returns a card layer's
  * fn: the letters' ink on their seats, `bg` on the band's other seats (default CLEAR: keep the picture below).
  */
-export function seatWordFn(cards: CardSection, R: Region, band: number, text: string, ink: Ink, o: { bg?: Ink; inset?: number } = {}) {
+/** the spacings seatWordFn tries for words with split hints (as b-pics › STAND_SEAT): SEAT_LINE's, then tighter */
+const SEAT_TRY = [
+  { ...SEAT_LINE, splitSoft: false },
+  { ...SEAT_LINE, gap: 1, word: 4, splitSoft: false },
+];
+export function seatWordFn(cards: CardSection, R: Region, band: number, text: string, ink: Ink, o: { bg?: Ink; inset?: number; splits?: readonly string[] } = {}) {
   const idx = Array.from(cards.regionMap(R).idx).filter((i) => SEATS.band[i] === band);
   const u0 = R.u0 ?? 0;
-  const m = seatWords(idx, text, ink, { rowOf: (x) => Math.round(SEATS.v[x] * 84), uOf: (x) => (((SEATS.u[x] - u0) % 1) + 1) % 1, secOf: (x) => SEATS.sec[x], inset: o.inset ?? 2 });
+  const acc = { rowOf: (x: number) => Math.round(SEATS.v[x] * 84), uOf: (x: number) => (((SEATS.u[x] - u0) % 1) + 1) % 1, secOf: (x: number) => SEATS.sec[x], inset: o.inset ?? 2 };
+  // with `splits`, spaced round the aisles as B's 9:16 stand words are (a-font › seatLinePlan, a card per stroke: the
+  // aisles to the word gaps and those syllables, in the first of SEAT_TRY's spacings where no aisle parts a word away
+  // from a split, else the fewest); without, each letter pushed past an aisle where it meets one (RECI PE, sweep 9)
+  let m: Map<number, Ink> | null = null;
+  if (o.splits) {
+    let best: { map: Map<number, Ink>; nonSplit: number; splits: number } | null = null;
+    const t = markSplits(text, o.splits);
+    for (const sp of SEAT_TRY) {
+      if (best && !best.nonSplit && !best.splits) break;
+      const plan = seatLinePlan(idx, t, ink, acc, sp, { px: 1 });
+      if (plan && (!best || plan.nonSplit * 10 + plan.splits < best.nonSplit * 10 + best.splits)) best = plan;
+    }
+    m = best?.map ?? null;
+  }
+  m ??= seatWords(idx, text, ink, acc);
   const inBand = new Set(idx);
   const bg = o.bg ?? CLEAR;
   return (x: number) => m.get(x) ?? (inBand.has(x) ? bg : CLEAR);
@@ -454,9 +474,13 @@ function apText(p: Picture, str: string, x: number, y: number, w: number, h: num
   p.text(str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink, { id, maxLines: o.maxLines ?? 1, align: o.align ?? 'center', pad: 0.3, tracking: 0.04, block: o.block });
 }
 /** one line lettered round the aisles (a-pics › stuntLine; sweep 8: the tunnel aisle ate the G of YOUR GARAGE), else the typeface across the box */
-function stuntText(p: Picture, cards: CardSection, R: Region, str: string, x: number, y: number, w: number, h: number, ink: Ink, id: string) {
-  if (!stuntLine(p, stuntLayoutOf(cards, R), str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink)) apText(p, str, x, y, w, h, ink, id);
+function stuntText(p: Picture, cards: CardSection, R: Region, str: string, x: number, y: number, w: number, h: number, ink: Ink, id: string, S?: StuntSpacing) {
+  if (!stuntLine(p, stuntLayoutOf(cards, R), str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink, S)) apText(p, str, x, y, w, h, ink, id);
 }
+/** the journal page's words (RECIPE: A SMARTER AI, DO NOT PUBLISH): an aisle inside a word away from its split costs
+ *  far more than narrower letters, so the four aisles go to the word gaps and the splits (sweep 9: at LINE's price the
+ *  title read RECIP|E and SMAR|TE|R) */
+const PAGE_LINE: StuntSpacing = { ...LINE, letterCost: 25, lone: 200 };
 const SEAL_SET = [INK.gold, INK.green, INK.orange, INK.violet];
 
 // ---------------------------------------------------------------- pre2: US, pointing at itself
@@ -679,7 +703,7 @@ export interface PageState {
   /** the stamp down */
   stamp: boolean;
 }
-export function pagePic(cards: CardSection, R: Region, s: PageState, words: { recipe: string; stamp: string } | null, id: string) {
+export function pagePic(cards: CardSection, R: Region, s: PageState, words: { recipe: string; stamp: string; splits?: readonly string[] } | null, id: string) {
   return cards.picture(R, (p) => {
     // the stand's three bands as the page's three parts (gaps closed: ranks top to bottom): the journal's title in
     // the balcony third, the text typed in down the other two, a figure; the stamp across the middle third
@@ -691,7 +715,8 @@ export function pagePic(cards: CardSection, R: Region, s: PageState, words: { re
       px1 = W * 0.9;
     ap(p, INK.white, (c) => c.fillRect(px0, 0, px1 - px0, H));
     const [tx0, tx1] = spanCells(cards, R, W, [2], 5);
-    if (words) apText(p, words.recipe, tx0, t3 * 0.12, tx1 - tx0, t3 * 0.66, INK.black, `${id}/title`, { block: true });
+    // (lettered round the aisles, as YOUR GARAGE: sweep 9, the aisles ate the R's bowl and M's middle, DECIPE, SMIARTER)
+    if (words) stuntText(p, cards, R, markSplits(words.recipe, words.splits ?? []), tx0, t3 * 0.12, tx1 - tx0, t3 * 0.66, INK.black, `${id}/title`, PAGE_LINE);
     ap(p, INK.black, (c) => c.fillRect(px0 + 4, t3 * 0.86, px1 - px0 - 8, 1.4));
     // two columns of type, typed in row by row (the middle and bottom thirds); a figure of boxes and arrows
     const rows = words ? 10 : 5;
@@ -731,9 +756,13 @@ export function pagePic(cards: CardSection, R: Region, s: PageState, words: { re
         sy0 = t3 + 2,
         sy1 = (words ? 2 * t3 : H) - 2;
       ap(p, INK.red, (c) => c.fillRect(sx0, sy0, sx1 - sx0, sy1 - sy0));
-      const b = Math.max(2.4, (sy1 - sy0) * 0.12);
-      ap(p, INK.white, (c) => c.fillRect(sx0 + b, sy0 + b, sx1 - sx0 - 2 * b, sy1 - sy0 - 2 * b));
-      if (words) apText(p, words.stamp, sx0 + b + 1.5, sy0 + b + 1, sx1 - sx0 - 2 * b - 3, sy1 - sy0 - 2 * b - 2, INK.red, `${id}/stamp`);
+      // 9:16 a solid red stamp, its words white in seat space (sweep 9: red letters filling the band ran into the
+      // border, DO NOT lost its D and T); 16:9 the border round red words on white, lettered round the aisles
+      if (words) {
+        const b = Math.max(2.4, (sy1 - sy0) * 0.12);
+        ap(p, INK.white, (c) => c.fillRect(sx0 + b, sy0 + b, sx1 - sx0 - 2 * b, sy1 - sy0 - 2 * b));
+        stuntText(p, cards, R, markSplits(words.stamp, words.splits ?? []), sx0 + b + 1.5, sy0 + b + 1, sx1 - sx0 - 2 * b - 3, sy1 - sy0 - 2 * b - 2, INK.red, `${id}/stamp`, PAGE_LINE);
+      }
     }
   });
 }
