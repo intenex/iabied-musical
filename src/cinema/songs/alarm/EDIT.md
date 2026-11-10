@@ -201,7 +201,7 @@ npx tsx render/qa-fit.ts --video alarm-3d --from 71 --to 87.1
 | the pass: RE-ADMIT ONE and its small line in the top band, TOMORROW MORNING stamped in the clear band under them | `heroes/al-press.ts`, `sections/v2.ts` | `PASS_LAYOUT`, `PASS_STAMP` |
 | the official's face: a soft fill from the camera's side; less halation on the desk | `sections/d-desk.ts`, `v3.ts` | `FACE_FILL`, `BOUNCE.i`, `DESK_HALATION` |
 | the doily's bow at the lace's top edge, tails above the printed oval | `sections/d-today.ts`, `today.ts` | `RIB_TIED`, `RIBBON_AT`, `BOW_AIM` |
-| the megaphone at his chest for the row line (F6a): in 9:16 the bell read as a white egg | `sections/e-stage.ts` | `MEGA_ROW` |
+| the megaphone at his chest for the row line (F6a): in 9:16 the bell read as a white egg; F6a row 2 at the lower bloom | `sections/e-stage.ts`, `e-cam.ts` | `MEGA_ROW`; `FACE_GLOW` on 'F6a row 2' |
 | the end card keeps LADDER IN THE DARK on one line | `copy.ts` | `SHARED.endCard.next` (non-breaking spaces) |
 | the ship gauge's title inside its maker's plate | `heroes/al-gauge.ts` | `FACES.ship.titleAt` |
 | look-dev a forced mouth | `sections/v2.ts` | `?alpeople=crooner&hero=1&alhead=0&almouth=A` (A, E, O, F, closed) at 75.1 |
