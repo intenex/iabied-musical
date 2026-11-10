@@ -111,6 +111,12 @@ const RIDER = { x: 0, y: -0.5, z: 1.0, w: 2.1, h: 0.6 };
 /** the NOTICE and rider plates' work lamps always light them (ld-neon NightLight.pin): ranked against ~100 neon
  *  tubes they fell in and out of the night's 24 lights frame to frame, so in 9:16 STILL CLIMBING strobed (sweep 7) */
 const PIN_PLATE_LAMPS = true;
+/** the NOTICE plate's work lamp stands this far right of the plate's centre (m), in the gap between the centre crewman
+ *  and the leader beside him (sweep 9, critic #6: on the plate's axis, its bright cage stood at the centre man's crotch
+ *  in the flag and crane shots, a held frontal frame) */
+const NOTICE_LAMP_X = 0.75;
+/** the plates shot in 9:16 (ladder-local m): the lens's height and distance, the aim's height */
+const PLATES_P = { y: 0.6, z: 7.7, aimY: 2.1 };
 /** the plates' work lamps (sweep 8): at the default the lamp and the bloom bleached the ink to pale grey on pale cream
  *  (STILL CLIMBING. hardly read); lower = darker ink. The rider's line is painted red, the punchline */
 const PLATE_LAMP_POWER = 1.1;
@@ -195,6 +201,9 @@ const CRANE_LID = 2.3;
 const CLOUD = { merge: 15.5, still: 8.0, flag: 6.2 };
 /** grade: the bridge is the coolest stretch (no race, no money) */
 const GRADE = { exposure: 1.0, bloom: 0.48, bloomRadius: 0.85, halation: 0.3, saturation: 0.98, contrast: 1.07, vignette: 0.42 };
+/** the flag shot (sweep 9, critic #12): close on five white climbers, the bloom and halation lifted the whole frame to a
+ *  milky grey with no black left; it has its own (lower) bloom and halation. `aimY`: the 16:9 aim's height */
+const FLAG_SHOT = { bloom: 0.3, halation: 0.16, aimY: 2.9 };
 
 // ---------------------------------------------------------------- state
 let T: DTimes;
@@ -312,6 +321,7 @@ const section: CinemaSection = {
     // the two plates' work lamps are the plates shot's key lights: pinned in the night's light set, so they never
     // drop out of it for a frame as the flags and the crew's neon change (the 9:16 rider strobed, sweep 7)
     if (PIN_PLATE_LAMPS) for (const p of [race, rider]) if (p.lamp) p.lamp.pin = true;
+    if (race.lamp) race.lamp.group.position.x = NOTICE_LAMP_X;
     world.group.add(rider.group);
 
     // the eight companies' towers that slide in and fuse (A's lattice, B's ladders, C's climbers)
@@ -528,8 +538,10 @@ const section: CinemaSection = {
       }
       case 'plates': {
         const e = smooth(seg(t, T.doesnt, T.it3));
-        pos = W(0.25 - 0.1 * e, 0.3, (portrait ? 6.4 : 4.9) - 0.3 * e);
-        tg = W(0, 0.3, 1.0);
+        // (9:16, sweep 9 critic #10: level from 6.4 m the read-along lay across the crew's torsos; PLATES_P stands back
+        //  and looks up a little, so the crew stand whole under the plate and the NOTICE and its rider below them)
+        pos = portrait ? W(0.25 - 0.1 * e, PLATES_P.y, PLATES_P.z - 0.3 * e) : W(0.25 - 0.1 * e, 0.3, 4.9 - 0.3 * e);
+        tg = W(0, portrait ? PLATES_P.aimY : 0.3, 1.0);
         fov = portrait ? 52 : 36;
         cloudLocal = CLOUD.still;
         break;
@@ -553,7 +565,9 @@ const section: CinemaSection = {
         // level with the flag sign on rung 1, looking a little up past the climbers standing on that rung to
         // the dark rungs above him (locked off: nothing moves but the flag)
         pos = portrait ? W(SPIN_X + 0.1, 1.45, SPIN_Z + 4.6) : W(SPIN_X + 0.5, 1.5, SPIN_Z + 3.9);
-        tg = portrait ? W(SPIN_X + 0.1, 2.9, 0) : W(SPIN_X + 0.35, 2.55, 0);
+        // (16:9, sweep 9 critic #12: aimed at 2.55 the NOTICE plate sat half cut by the frame's foot; FLAG_SHOT.aimY
+        //  lifts it out, the crew and the dark rungs above them filling the frame)
+        tg = portrait ? W(SPIN_X + 0.1, 2.9, 0) : W(SPIN_X + 0.35, FLAG_SHOT.aimY, 0);
         fov = portrait ? 62 : 56;
         focus = pos.distanceTo(sfPos());
         cloudLocal = CLOUD.flag;
@@ -582,6 +596,7 @@ const section: CinemaSection = {
     const g = cin.grade;
     Object.assign(g, { exposure: GRADE.exposure, bloom: GRADE.bloom, bloomRadius: GRADE.bloomRadius, halation: GRADE.halation, saturation: GRADE.saturation, contrast: GRADE.contrast, vignette: GRADE.vignette });
     g.flash = FUSE_FLASH * hit(ft, T.lab, FUSE_TAU);
+    if (id === 'flag') Object.assign(g, { bloom: FLAG_SHOT.bloom, halation: FLAG_SHOT.halation });
     void hash;
   },
   // a short shutter while the flag spins, so each half-turn reads as a flip and not a blur
