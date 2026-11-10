@@ -35,7 +35,7 @@ const SHAFT_STRETCH = 0.5;
 /** how fast the beam pattern shifts (noise slices per second); slow, it must never flicker */
 const SHAFT_DRIFT = 0.035;
 /** march: steps per sub-frame (the start is jittered per sub-frame, so 16 sub-frames see 16x this), and how far */
-const SHAFT_STEPS = 10;
+const SHAFT_STEPS = 6;
 const SHAFT_FAR = 40;
 /** the water's extinction per unit: beams and flakes fade with distance */
 const EXTINCTION = 0.07;
