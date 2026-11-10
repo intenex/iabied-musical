@@ -369,6 +369,20 @@ The catalog entry needs:
 - fallbacks: `/films/hopes-and-copes-720p.mp4` and `/films/hopes-and-copes-720x1280.mp4`
 - `video: 'hopes-3d'` and `score: 'hopes-3d'`
 
+## Look (sweep 10): the desk's light
+
+All four are named at the top of `heroes/hc-office.ts` and reach every shot the desk lamp lights.
+
+| To change | Edit | Notes |
+|---|---|---|
+| the size and softness of the lamp's pool on the blotter | `KEY_POOL.angle` (rad, smaller = tighter), `KEY_POOL.soft` (1 = eases to the edge) | the pool is centred on `LAMP_AIM`, where the card with the words lies |
+| how bright the pool is | `KEY_POWER` | printed paper clips above about 1.9 (`PAPER_LIGHT` in hc-art.ts holds it down) |
+| how dark and how cool the shadows are | `FILL.dark`, `FILL.lamp`, `FILL.sky`, `FILL.ground` | a section's `fill` state still scales it |
+| the lamp's slow breath | `KEY_BREATH.amount` (0 = off), `KEY_BREATH.rate` | depends only on the frame's time |
+| a handwritten line running off its paper in a translation | `maxW` on the `handwrite()` call, `HAND_EDGE`, `HAND_SPREAD` (`sections/coda-art.ts`) | English fits and is written at full size |
+
+Check with frames at 16.5, 40.3, 110.0, 141.0 (16:9) and 16.6, 40.6 (9:16).
+
 ## Common edits (song-wide)
 - **Change any on-screen word:** edit `copy.ts`. Each builder block above names the group for every shot.
 - **Move a hit to another word:** use the section's `*-time.ts`. It finds each word by line text, then word text. The one bare-time hit is `PATTER_HIT = 115.62` in `patter-time.ts` (the take sings no "NO!" there; an orchestra hit takes its place).
