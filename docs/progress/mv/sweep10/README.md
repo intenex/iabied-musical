@@ -2,6 +2,44 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
+## 2026-11-10 21:00 UTC, the Fable week is used up (RESUME HERE)
+
+**Usage at 20:56 UTC:** window 7 78%, weekly all models 91%, weekly Fable 100%. Weekly resets 2026-11-15 07:00 UTC. Window 6 (15:02-15:58) went to 100% in 55 minutes with up to 16 agents; window 7's Fable work ran 20:03-20:53. A full window was about 13% of the week and about 26% of the Fable week.
+
+**The director session cannot switch its own model** (`set_session_model` is refused), so after the Fable limit it stops; landing runs on Opus agents (the lander and `mv10-gater`). The user can pick Opus in the model menu to continue in that session.
+
+**Merged in window 6 (all pushed; queued):**
+- No. 18 `482e5499c`: cards as coated, bowed stock with a sheen band, a warm key and cool fill per stand (collide not run).
+- No. 05 `8c0d68625`: the baked waffle cone. Left: the outro cone light at 170-178 is near black; tubs, glass, enamel.
+- No. 04 `05fde04f9`: the choruses in a low key with long shadows, lacquered pieces, contact shadows, the shared look. Left: wood grain, felt, the look in other sections; 9:16 textaudit has 2 HIGH at 22.75-23.88 that predate the pass.
+- No. 06 `7111855ed`: the brass instrument's glass dome (`?cnglass=0`). Left: engraved scale, patina, the look recipe.
+
+**Released since then (English):** 11, 14, 05, 02, 06, 07; No. 16 ja and zh-Hans; No. 17 ja was deploying at 20:55. 14 en and 11 en rendered `a1b03664b` and 07 en rendered `7111855ed`, so none of them has its window 6/7 lift yet.
+
+**Landing (Opus, 21:00 on):** see "Landed" below, updated as each merge goes in.
+
+**Built but not gated, on branches** (`mv10-gater` works through 16, 10, 13, 19, 02's tip):
+- 16 `58e3b92da`: the parlour's arc as a pool of light (`ROOM_LIGHT` in `b-parlour.ts`, `?allight=0`); tsc, textfit 0 failing, pairs rendered; changed 41.69-71.15, 86.87-116.43.
+- 10 `c1b7d2d14`: the shared look film-wide (`FILM_LOOK` in `look.ts`, off on the I7 hand, `&look10=0`); tsc, textfit, six 16:9 pairs clearly better; all five trailer shots change.
+- 13 tip `af4473726`, lift at `15c96be15`: the lamp as a key with soft shadows (`heroes/ft-page.ts`), grounding and film curve on lamp-lit shots (`&lamp=0`); tsc and five 16:9 pairs only.
+- 19 `9ea07ca26`: thread lustre (`THREAD_LOOK` in `wl-stitch.ts`, `?wlthread=0`); boil unchecked, the hull's ridges are about 3 px apart.
+- 02 tip `81f27a994`: the film curve film-wide, grounding on the pale map 98-113. Open: the flash meter on 97.6-101.6 reads 4 jumps against the master's 2; the bridge type at 140 blooms more.
+- 17 `a98dcdbf6`: rain streaks, work in progress.
+- 01 `1ef84dcf0`: flaps as real objects under one side key (`heroes/ec-flapreal.ts`), not gated.
+- 08 `ef295b688`: cut edges that catch the fire, tsc clean, not gated.
+- 09 `98776b143`: marquee bulbs, in progress.
+- Nos. 12 and 15 had no sweep 10 builder.
+
+**Shared wishes reported:** ambient occlusion blackens out-of-focus pieces near the lens and draws dark slits between fingers (No. 02 at 24.5, 72.5, 80.2, 107.5; No. 10's hand); `collide.mts` should fail when it analyses 0 frames; `render.ts` needs `--audio` for `hopes-3d`; a coating option on `addGlass`; a per-material bloom cap; a measured cost for grounding in `look.md`.
+
+**Records:** each film's own RESUME HERE is `docs/progress/mv/sweep10/NN.md` on branch `mv9-NN` (worktree `out/wt-mv9-NN`); `look.md` on `mv10-look`, `hand.md` on `mv10-hand`.
+
+**Next:** when a session resumes on Opus, gate and merge what is built, nothing new. When Fable budget returns (2026-11-15 07:00 UTC, or another account), resume the film builders from their records, nearest to a gate first.
+
+### Landed
+
+(in progress)
+
 ## 2026-11-10 10:22 UTC, window 5 at about 80% (RESUME HERE at the 15:00 UTC reset)
 
 **Burn:** the twelve resumed at 10:02; the window was at 49% by 10:13 and 74% by 10:20 (about 4% a minute). Weekly 54% -> 64%, Fable 28% -> 46% so far; a full window is about 14% of the week and 24% of the Fable week. After this window: about 68% weekly, 52% Fable. Two more Fable windows fit (6 and 7); Fable ends with window 7, leaving about 5% of the week for landing on Opus.
