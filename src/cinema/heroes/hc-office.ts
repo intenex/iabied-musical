@@ -205,6 +205,12 @@ const PIGEON = { x: 1.55, y: 0.66, cols: 5, rows: 5, cell: [0.16, 0.13] as [numb
 const BOUNCE_POWER = 0.5;
 /** how far the pull chain drops on the click (m) */
 const CHAIN_DROP = 0.012;
+/** Look (sweep 10) · grounding and the film curve, for every shot of the film (the shared look: recipes in
+ *  docs/progress/mv/sweep10/look.md). `ao` darkens creases and the places where things meet (0 = off) and `aoTint`
+ *  keeps that dark warm, as paper and wood have it; `contact` is the thin shadow a sheet lays on the blotter on the
+ *  side away from the lamp; `film` mixes in the filmic tone curve (0 = the old curve; 0.6 keeps lit paper off the
+ *  clip). A section can override any of them for a shot: `gradeOffice(cin, { ao: 0 })` */
+export const OFFICE_LOOK = { ao: 0.6, contact: 0.6, film: 0.6, aoTint: [0.3, 0.2, 0.14] as [number, number, number] };
 /** the key light's power (the lamp bulb) */
 const KEY_POWER = 1.9;
 /** Look (sweep 10) · the lamp's pool on the desk: the cone's half angle (rad; smaller = a tighter pool) and how much of
@@ -419,8 +425,8 @@ export const OFFICE_GRADE = {
   contrast: 1.06,
   lift: [0.006, 0.005, 0.008] as [number, number, number],
 };
-export function gradeOffice(cin: Cinema, o: Partial<typeof OFFICE_GRADE> & Record<string, unknown> = {}) {
-  Object.assign(cin.grade, OFFICE_GRADE, o);
+export function gradeOffice(cin: Cinema, o: Partial<typeof OFFICE_GRADE> & Partial<typeof OFFICE_LOOK> & Record<string, unknown> = {}) {
+  Object.assign(cin.grade, OFFICE_GRADE, OFFICE_LOOK, o);
 }
 
 /** the film's slate, top-left (64 px from the edges), the same in every section */
@@ -1760,6 +1766,8 @@ export class HcOffice {
     // ---- fill: warm bounce off the blotter and desk
     L.fill.intensity = (FILL.dark + FILL.lamp * lamp) * (s.fill ?? 1);
     L.rim.intensity = RIM.power * (RIM.dark + (1 - RIM.dark) * lamp) * (s.fill ?? 1);
+    // the contact shadows fall away from the lamp while it is the key (with it low, the brightest shadow-casting light)
+    if (lamp > 0.3) this.cin.grade.contactLight = L.key;
     L.bounce.intensity = lamp * BOUNCE_POWER * (s.fill ?? 1) * (1 - warm * 0.4);
     L.bounce.color.set(0xffb070).lerp(new THREE.Color(HC.heat), warm * 0.7);
     L.fill.color.set(FILL.sky).lerp(new THREE.Color(HC.heat), heat * 0.4);
