@@ -37,6 +37,8 @@ const TEA_LEAD = 0.1;
 /** the push in on the doily's bow for "sweet": from this long before the word to this long after (s; r1 0.5 → 0.2, up
  *  to 34 px a frame) */
 const BOW_IN = { lead: 1.0, after: 0.25 };
+/** (sweep 9) the push's aim above the card's centre (m): the bow moved up to the lace's edge (d-today RIBBON_AT) */
+const BOW_AIM = 0.06;
 /** the calendar's framing: the look-at height and the camera's distance per aspect (m) */
 const CAL_SHOT = { y: 0.1, land: 0.52, port: 0.66 };
 /** the calendar shot's shutter (fraction of a frame) */
@@ -151,7 +153,7 @@ const section: CinemaSection = {
         // the bow: in on the card for "sweet"
         const bowK = minJerk(seg(t, T.sweet - BOW_IN.lead, T.sweet + BOW_IN.after));
         const pos = at.clone().add(off);
-        const atB = at.clone().lerp(card0.clone().add(new THREE.Vector3(0, 0.04, 0)), bowK * 0.55);
+        const atB = at.clone().lerp(card0.clone().add(new THREE.Vector3(0, BOW_AIM, 0)), bowK * 0.55);
         const posB = pos.clone().lerp(atB.clone().add(new THREE.Vector3(0.02, 0.05, P ? 0.75 : 0.55)), bowK * 0.55);
         cin.shot(posB, atB, { fov: P ? 46 : 32, focus: posB.distanceTo(card0), aperture: 0.004 });
         look.tint = 'amber';

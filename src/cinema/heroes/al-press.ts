@@ -945,6 +945,10 @@ const CARD_SIZE: Record<CardKind, [number, number]> = {
 };
 const CARD_PX = 6000; // px per metre on cards
 
+/** (sweep 9) the pass's bands (fractions of its height: top, height): the big line, then the small line under it; the
+ *  band below them (from ~0.6) is left clear for a stamp */
+export const PASS_LAYOUT = { line: [0.1, 0.34] as [number, number], small: [0.44, 0.14] as [number, number] };
+
 export class PrintedCard extends PrintSheet {
   private stamps: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial }[] = [];
   private boxes: Record<string, FitBox> = {};
@@ -1027,11 +1031,14 @@ export class PrintedCard extends PrintSheet {
         c.fill();
       }
       if (L[0]) {
-        const b = { x: H * 0.14, y: H * 0.14, w: stub - H * 0.24, h: H * 0.5 };
+        // (sweep 9) the line and the small line in the top 0.62 (PASS_LAYOUT), so a stamp in the lower band lands on
+        // clear ground: No. 16's TOMORROW MORNING was stamped across "to the unsinkable ship" (both garbled)
+        const P = PASS_LAYOUT;
+        const b = { x: H * 0.14, y: H * P.line[0], w: stub - H * 0.24, h: H * P.line[1] };
         this.boxes.text = b;
-        put(c, L[0], b, { id: `${id}/line`, family: BS, weight: 900, maxSize: H * 0.36, minSize: 16, maxLines: 2, upper: true, lineHeight: 0.95, align: 'center' });
+        put(c, L[0], b, { id: `${id}/line`, family: BS, weight: 900, maxSize: H * 0.32, minSize: 16, maxLines: 2, upper: true, lineHeight: 0.95, align: 'center' });
       }
-      if (L[1]) put(c, L[1], { x: H * 0.14, y: H * 0.64, w: stub - H * 0.24, h: H * 0.22 }, { id: `${id}/small`, family: FR, weight: 600, italic: true, maxSize: H * 0.14, minSize: 12, maxLines: 1, align: 'center' });
+      if (L[1]) put(c, L[1], { x: H * 0.14, y: H * PASS_LAYOUT.small[0], w: stub - H * 0.24, h: H * PASS_LAYOUT.small[1] }, { id: `${id}/small`, family: FR, weight: 600, italic: true, maxSize: H * 0.12, minSize: 12, maxLines: 1, align: 'center' });
       if (L[2]) {
         c.save();
         c.translate(stub + (W - stub) / 2, H / 2);

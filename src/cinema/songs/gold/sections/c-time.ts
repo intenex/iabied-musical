@@ -94,7 +94,9 @@ export function v2Times(ctx: SectionCtx) {
     wAnd: wordT(W, 'And', 80.88),
     wCost: wordT(W, 'cost', 81.42),
     wrong: wordT(W, 'wrong', 82.24),
-    wThink: wordT(W, 'Think', 82.68),
+    // the second "think" ("Think of all…"): the first match was "And think…" (81.04), so the push to the town's pan began a
+    // line early and cut THE COST OF STOPPING out of the frame on "And think of the cost" (sweep 9, critic #3)
+    wThink: wordT(W, 'Think', 82.68, 1),
     all: wordT(W, 'all', 83.02),
     lost: wordT(W, 'lost', 83.82),
     wEnd: W?.t1 ?? 84.33,

@@ -4,7 +4,7 @@ import { burin, outline, rectPts, setType, ellipsePts, ruleOrn, fleuron, hatch, 
 import { GdDial } from '../../../heroes/gd-crucible.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { SHARED, E_DIALS, E_END, A_INTRO } from '../copy.ts';
+import { SHARED, E_DIALS, E_END, A_INTRO, A_BOOK } from '../copy.ts';
 import { furniture } from './e-art.ts';
 import { volvelleMount } from './e-mount.ts';
 import type { ETimes } from './e-time.ts';
@@ -122,7 +122,7 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
   // ---------- the end
   const end = book.spread('e-end', { px: 84 });
   const L = end.left, R = end.right;
-  furniture(L, 'THE GOLDEN VVORKE', '228', 'gold/end/L');
+  furniture(L, A_BOOK.runningHead[0], '228', 'gold/end/L');
   L.text(E_END.errataHead, { x: -9, y: 12.8, w: 18, h: 1.8 }, { caps: true, size: 1.0, weight: 680, tracking: 0.22, lines: 1, id: 'gold/end/errata' });
   L.text(E_END.errataSub, { x: -8.5, y: 10.6, w: 17, h: 2.0 }, { italic: true, size: 0.55, lines: 2, id: 'gold/end/errataSub' });
   L.draw((c, S) => {
@@ -130,7 +130,7 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
     // the place the slip is pasted: a faint ruled frame (the paste shows a little round it)
     burin(c, S, [[-6, -12.6], [6, -12.6]], 0.02, { taper: 0.2 });
   });
-  furniture(R, 'THE GOLDEN VVORKE', '229', 'gold/end/R');
+  furniture(R, A_BOOK.runningHead[0], '229', 'gold/end/R');
   const E = SHARED.endCard;
   R.text(E_END.finis, { x: -9, y: 13.2, w: 18, h: 1.9 }, { caps: true, size: 1.1, weight: 700, tracking: 0.3, lines: 1, id: 'gold/end/finis' });
   R.draw((c, S) => {

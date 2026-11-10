@@ -222,6 +222,9 @@ export interface CardFrame {
   life?: number;
   /** a camera inside the crowd: the fans by the lens are dark shapes (0..1, default 0; sd-cards-glsl › FAN_NEAR_DARK) */
   nearDark?: number;
+  /** a close in front of the crowd: the fans within [m, fade m] of the lens hold a raised card at the chest, their faces
+   *  seen over it (sd-cards-glsl › CHEST_HOLD; default none: at the face, as a stunt holds them) */
+  chestNear?: [number, number];
 }
 
 export interface CardOpts {
@@ -384,6 +387,7 @@ export class CardSection {
       uLight: { value: 1 },
       uCloth: { value: 0 },
       uNearDark: { value: 0 },
+      uChest: { value: new THREE.Vector2(0, 1) },
       uShadeK: { value: 1 },
       uFill: { value: 0 },
       uGlyphs: { value: glyphAtlas() },
@@ -863,6 +867,7 @@ export class CardSection {
     u.uFrameT.value = sub.frameT;
     u.uBob.value = F.life ?? 1;
     u.uNearDark.value = F.nearDark ?? 0;
+    (u.uChest.value as THREE.Vector2).set(F.chestNear?.[0] ?? 0, F.chestNear?.[1] ?? 1);
     const waves = F.waves ?? [];
     for (let k = 0; k < 4; k++) {
       const w = waves[k];

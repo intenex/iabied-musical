@@ -121,7 +121,7 @@ const garageAt = (t: number) => {
 const pageAt = (t: number) => {
   const typed = Math.round(seg(t, T.recipe, T.dont - TYPE_TAIL) * 18) / 18;
   const stamp = t >= T.publish;
-  return cached(`page/${typed}/${stamp}`, () => pagePic(W.cards, ST.FAR, { typed, stamp }, PORTRAIT ? null : { recipe: C_RULES.recipe, stamp: C_RULES.stamp }, 'shut/rules/page'));
+  return cached(`page/${typed}/${stamp}`, () => pagePic(W.cards, ST.FAR, { typed, stamp }, PORTRAIT ? null : { recipe: C_RULES.recipe, stamp: C_RULES.stamp, splits: C_RULES.splits }, 'shut/rules/page'));
 };
 /** 9:16's words, lettered in seat space band by band (built in setup) */
 let WORDS: Layer[] = [];
@@ -209,19 +209,23 @@ const section: CinemaSection = {
       const N = ST.NORTH;
       const F = ST.FAR;
       const w = (t0: number, R: typeof N, band: number, text: string, ink: number, bg?: number): Layer => ({ t0, region: R, fn: seatWordFn(W.cards, R, band, text, ink, { bg }), flip: { kind: 'cut', jitter: 0.03 }, clean: true });
+      const ws = (t0: number, R: typeof N, band: number, text: string, ink: number): Layer => ({ t0, region: R, fn: seatWordFn(W.cards, R, band, text, ink, { splits: C_RULES.splits }), flip: { kind: 'cut', jitter: 0.03 }, clean: true });
       WORDS = [
         ...WORDS,
-        // R3: the garage's sign and FINE
+        // R3: the garage's sign, and 8 = FINE under the shelf (sweep 9: the bottom band stood empty, and the line between
+        // fine and illegal was only on the board)
         w(T.top + 0.2, N, 2, C_RULES.garageP, INK.white),
+        w(T.top + 0.2, N, 0, C_RULES.fine, INK.green),
         // R4: NINE, / UNWATCHED: / ILLEGAL, one per band, in one flip
         { ...w(T.illegal, N, 2, C_RULES.nineP, INK.black), tight: true },
         { ...w(T.illegal, N, 1, C_RULES.unwatchedP, INK.black), tight: true },
         { ...w(T.illegal, N, 0, C_RULES.illegal, INK.white), tight: true },
-        // R5: the page's title; the stamp's two lines on "publish"
-        w(T.a + 0.25, F, 2, C_RULES.recipeP, INK.black),
-        { ...w(T.recipe + 0.3, F, 1, C_RULES.smarterP, INK.black), seed: 911 },
-        w(T.publish, F, 1, C_RULES.stampP[0], INK.red),
-        w(T.publish, F, 0, C_RULES.stampP[1], INK.red),
+        // R5: the page's title; the stamp's two lines on "publish", white on the solid red stamp (spaced round the
+        // aisles: C_RULES.splits)
+        ws(T.a + 0.25, F, 2, C_RULES.recipeP, INK.black),
+        { ...ws(T.recipe + 0.3, F, 1, C_RULES.smarterP, INK.black), seed: 911 },
+        ws(T.publish, F, 1, C_RULES.stampP[0], INK.white),
+        ws(T.publish, F, 0, C_RULES.stampP[1], INK.white),
       ];
     }
     // the board: chorus 1's count up; the rules' captions

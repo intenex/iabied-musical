@@ -6,7 +6,7 @@ import { GdDeath } from '../../../heroes/gd-death.ts';
 import { GdProtons } from '../../../heroes/gd-crucible.ts';
 import { clamp01, seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { E_FINAL } from '../copy.ts';
+import { E_FINAL, A_BOOK } from '../copy.ts';
 import { GD } from '../palette.ts';
 import { furniture, groundStipple } from './e-art.ts';
 import { drawLeftBackdrop, paintLeftBackdrop, buildVision, VISION } from './e-vision.ts';
@@ -137,6 +137,26 @@ function road(c: CanvasRenderingContext2D, S: Scale, x0: number, x1: number, ink
   }
 }
 
+/**
+ * the pages' captions at their feet ("His reasons: …", "Her answer: …"), boxes in page cm (x, y = top-left). (sweep 9,
+ * critic #17) Across the page, 18.8 cm, the final's low close shots cut them by the frame's edges (9:16 "r: whoever wins
+ * the race…", "Her answer: whoev"; 16:9 at 179 "…the road ends in"): now narrower, in up to three lines, inside every
+ * shot that shows them: the left one toward the gutter under the brother (`l`), the right one under the sister and Death
+ * (`r`); 9:16 narrower still (`lP`, `rP`). `portrait` is set by buildSplit
+ */
+const CAPS = {
+  portrait: false,
+  l: { x: -4.6, y: -12.4, w: 13.6, h: 2.0 },
+  r: { x: -6.8, y: -12.4, w: 13.6, h: 2.0 },
+  lP: { x: -0.4, y: -12.3, w: 10.6, h: 2.2 },
+  rP: { x: -5.4, y: -12.3, w: 10.6, h: 2.2 },
+  left() {
+    return this.portrait ? this.lP : this.l;
+  },
+  right() {
+    return this.portrait ? this.rP : this.r;
+  },
+};
 /** the brother's page (left), printed in red */
 function drawLeftPage(page: GdPage) {
   furniture(page, E_FINAL.headL, E_FINAL.folioL, 'gold/final/L', { ink: 'red' });
@@ -150,7 +170,7 @@ function drawLeftPage(page: GdPage) {
     burin(c, S, [[-5.6, -11.3], [-3.6, -11.3]], 0.06, { taper: 0.1, ink: RED });
     burin(c, S, [[-4.0, -11.0], [-3.55, -11.3], [-4.0, -11.6]], 0.05, { taper: 0.2, ink: RED });
   });
-  page.text(E_FINAL.capL, { x: -9.4, y: -12.5, w: 18.8, h: 1.6 }, { italic: true, size: 0.45, lines: 2, ink: 'red', weight: 560, id: 'gold/final/capL' });
+  page.text(E_FINAL.capL, CAPS.left(), { italic: true, size: 0.45, lines: 3, ink: 'red', weight: 560, id: 'gold/final/capL' });
   page.paint((c, S) => {
     // a faint vermilion glaze over the road's dust and the verges' green
     washPath(c, S, rectPts(-10.4, SPOT.road.y0, 11, SPOT.road.y1), GD.vermilion, { alpha: 0.12, stray: 0.2 });
@@ -192,7 +212,7 @@ function drawRightPage(page: GdPage) {
     burin(c, S, [...pit, pit[0]], 0.09, { taper: 0, jitter: 0.03, seed: 4 });
     for (let x = G.x0 + 0.1; x < G.x1; x += 0.22) burin(c, S, [[x, G.y1 + 0.05], [x + 0.06, G.y1 - 0.22 - 0.1 * ((x * 7) % 1)]], 0.03, { taper: 0.5 });
   });
-  page.text(E_FINAL.capR, { x: -9.4, y: -12.5, w: 18.8, h: 1.6 }, { italic: true, size: 0.45, lines: 2, id: 'gold/final/capR' });
+  page.text(E_FINAL.capR, CAPS.right(), { italic: true, size: 0.45, lines: 3, id: 'gold/final/capR' });
   page.paint((c, S) => {
     washPath(c, S, rectPts(-11, SPOT.road.y1, 10.5, SPOT.road.y1 + 2.0), GD.verdigris, { alpha: 0.24, stray: 0.25, seed: 5 });
     washPath(c, S, rectPts(-11, SPOT.road.y0 - 1.6, G.x0 - 1.2, SPOT.road.y0), GD.verdigris, { alpha: 0.2, stray: 0.25, seed: 6 });
@@ -388,6 +408,7 @@ function cutMound(c: CanvasRenderingContext2D, S: Scale) {
 
 // ---------------------------------------------------------------- build
 export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Promise<Split> {
+  CAPS.portrait = book.cin.portrait;
   // the page before (glimpsed as the leaf lands): the dialogue's title
   const pre = book.spread('e-pre');
   pre.right.text(E_FINAL.pre.head, { x: -8, y: 9.5, w: 16, h: 2.0 }, { caps: true, size: 1.0, weight: 640, tracking: 0.2, id: 'gold/final/pre-head' });
@@ -395,7 +416,7 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
   pre.right.text(E_FINAL.pre.tail, { x: -7.5, y: 1.5, w: 15, h: 1.0 }, { caps: true, size: 0.42, tracking: 0.2, id: 'gold/final/pre-tail' });
   pre.right.text(E_FINAL.pre.who[0], { x: -7.5, y: 0.0, w: 15, h: 1.0 }, { size: 0.5, ink: 'red', id: 'gold/final/pre-who0' });
   pre.right.text(E_FINAL.pre.who[1], { x: -7.5, y: -1.2, w: 15, h: 1.0 }, { size: 0.5, id: 'gold/final/pre-who1' });
-  furniture(pre.left, 'THE GOLDEN VVORKE', '110', 'gold/final/preL');
+  furniture(pre.left, A_BOOK.runningHead[0], '110', 'gold/final/preL');
   pre.left.text(E_FINAL.pre.argument, { x: -8.5, y: 11.5, w: 17, h: 9 }, { italic: true, size: 0.62, lines: 8, align: 'left', id: 'gold/final/pre-argument' });
 
   const sp = book.spread('e-split', { px: 92 });

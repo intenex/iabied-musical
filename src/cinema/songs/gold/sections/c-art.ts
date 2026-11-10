@@ -16,6 +16,11 @@ const sub = (a: [number, number], b: [number, number], n = 16): [number, number]
  */
 
 /** where things stand (page cm) on each spread; the section mounts figures and props here */
+/**
+ * the caption under the balance, in two lines centred under it (sweep 9, critic #3: in one line across the page, 19.2 cm,
+ * the scales shot cut it at the right edge in 16:9, "…the cost of being wr", and at both in 9:16): the box (page cm)
+ */
+const SCALES_CAP = { x: -6.0, w: 11.0, h: 1.5 };
 export const LAYOUT = {
   council: {
     /** the town's alchemists in a row on the left page (x of each; the brother last, nearest the gutter) */
@@ -275,7 +280,7 @@ export function drawScales(L: GdPage, R: GdPage) {
     const swag: P[] = smooth([[P0.x0 + 0.6, P0.y1 - 0.6], [-4, P0.y1 - 2.4], [0, P0.y1 - 1.2], [4, P0.y1 - 2.4], [P0.x1 - 0.6, P0.y1 - 0.6]], false, 10);
     const swagP = pathCm(S, [...swag, [P0.x1 - 0.6, P0.y1 - 0.6]]);
     hatch(c, S, swagP, { gap: 0.07, angle: Math.PI / 2, tone: (x) => 0.3 + 0.3 * (0.5 + 0.5 * Math.sin(x * 2.2)), cross: 0.5, box: { x0: P0.x0, y0: P0.y1 - 3, x1: P0.x1, y1: P0.y1 } });
-    setType(c, S, C.caption, { x: -9.6, y: P0.y0 - 0.25, w: 19.2, h: 0.75 }, { italic: true, id: 'gold/v2/scales-cap', lines: 1 });
+    setType(c, S, C.caption, { x: SCALES_CAP.x, y: P0.y0 - 0.25, w: SCALES_CAP.w, h: SCALES_CAP.h }, { italic: true, id: 'gold/v2/scales-cap', lines: 2, align: 'center' });
     ground(c, S, K.sister[0] - 3.0, K.sister[0] + 3.0, K.sister[1], 1.3, 9);
   });
   R.paint((c, S) => {

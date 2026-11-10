@@ -210,6 +210,9 @@ export const KNOB = {
 /** "whisper": how long the megaphone takes to turn round (s): off his lips, out and down in front of him, round, up
  *  and back in (al-people MEGA_PATH; mv7 w7: was 0.45 s at his lips, the cone across his chin) */
 export const MEGA_TURN = 0.9;
+/** (sweep 9) the megaphone's dip to his chest for the row line (F6a): starts `lead` s before its "I", eases over `ease` s,
+ *  back at his lips by "Wouldn't wanna sound absurd"; `level` = its height there (0 hip … 1 lips) */
+export const MEGA_ROW = { lead: 0.6, ease: 0.45, level: 0.32 };
 /** the bow on "words": how deep (lean, rad) and how long it takes to go down */
 export const BOW = { lean: 0.62, down: 0.55, hold: 0.5 };
 /** the boater tip on "Imagine that!" and his exit (walking off to the house's right) */
@@ -653,7 +656,10 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
   const ht = T.imagine;
   const hat = t < ht ? 0 : t < ht + EXIT.tip ? (t - ht) / EXIT.tip : Math.max(0, 1 - (t - ht - EXIT.tip) / 0.5);
   // the megaphone: up to his lips while he sings the choruses, the WRONG WAY ROUND on "whisper"; down for the outro
-  const mega = t < T.i1 - 0.3 ? 0.2 : t < T.oh - 0.2 ? 0.85 : 0.1;
+  // (sweep 9) lowered to his chest through "I don't wanna be alarmin'" (MEGA_ROW): in 9:16 F6a he stands behind the row
+  // of gauges and the bell at his lips read as a faceless white egg (critic 16 #12)
+  const megaRow = hold(t, T.i2 - MEGA_ROW.lead, T.i2 - MEGA_ROW.lead + MEGA_ROW.ease, T.wouldnt2 - MEGA_ROW.ease - 0.1, T.wouldnt2 - 0.1);
+  const mega = (t < T.i1 - 0.3 ? 0.2 : t < T.oh - 0.2 ? 0.85 : 0.1) - (0.85 - MEGA_ROW.level) * megaRow;
   // (r2: turned round in one eased spin arriving on "whisper", and turned back the same way after "fire"; r1 ramped it
   // linearly and snapped it back)
   const rev = hold(t, T.whisper - MEGA_TURN, T.whisper, T.fireEnd + 0.2, T.fireEnd + 0.2 + MEGA_TURN, (u) => u);

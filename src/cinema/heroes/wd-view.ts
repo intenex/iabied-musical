@@ -179,7 +179,8 @@ export const HALL_WINDOW = {
 export const WORKS_DOOR = {
   jamb: 0.11,
   lintel: 0.15,
-  leaf: { planks: 7, ink: '#6B6256', ink2: '#837A6C', rail: 0.05 },
+  /** `lift`: the leaf hangs from its rail this far off the ground (sweep 9: its foot's key line lay in the forecourt and z-fought, dashes crawling along it in the push) */
+  leaf: { planks: 7, ink: '#6B6256', ink2: '#837A6C', rail: 0.05, lift: 0.045 },
   fog: { n: 5, amt: 0.55, from: 1.05, ink: '#04060D' },
   room: { ink: '#05070F' },
   racks: { n: 2, from: 0.12, w: 0.42, gap: 0.08, h: 1.45, rows: 6, led: 0.03 },
@@ -1558,8 +1559,9 @@ export class View {
       const lx0 = x1 + WD_.jamb + 0.01;
       const lw = DOOR.w;
       const lh = DOOR.h + 0.02;
-      const leafPts = [V(lx0, 0), V(lx0 + lw, 0), V(lx0 + lw, lh), V(lx0, lh)];
-      const leafMat = fill('factory', { ink: L.ink, ink2: L.ink2, bokashi: { axis: 'y', from: 0, to: lh }, grain: 0.6, grainAngle: Math.PI / 2, grainScale: 3, pattern: 'rows', patternScale: L.planks / lw, patternWidth: 0.05, patternAmt: 0.55, patternInk: '#3C352B', seed: 154 });
+      const ly0 = L.lift;
+      const leafPts = [V(lx0, ly0), V(lx0 + lw, ly0), V(lx0 + lw, lh), V(lx0, lh)];
+      const leafMat = fill('factory', { ink: L.ink, ink2: L.ink2, bokashi: { axis: 'y', from: ly0, to: lh }, grain: 0.6, grainAngle: Math.PI / 2, grainScale: 3, pattern: 'rows', patternScale: L.planks / lw, patternWidth: 0.05, patternAmt: 0.55, patternInk: '#3C352B', seed: 154 });
       const leaf = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(leafPts), 1), leafMat);
       leaf.position.z = z + 0.07;
       dg.add(leaf);
@@ -1570,9 +1572,9 @@ export class View {
       };
       lineAt(leafPts, 0.06, 90, true);
       // ledges and a brace
-      lineAt([V(lx0, 0.22), V(lx0 + lw, 0.22)], 0.05, 91);
+      lineAt([V(lx0, ly0 + 0.2), V(lx0 + lw, ly0 + 0.2)], 0.05, 91);
       lineAt([V(lx0, lh - 0.22), V(lx0 + lw, lh - 0.22)], 0.05, 92);
-      lineAt([V(lx0, 0.22), V(lx0 + lw, lh - 0.22)], 0.05, 93);
+      lineAt([V(lx0, ly0 + 0.2), V(lx0 + lw, lh - 0.22)], 0.05, 93);
       // the rail above the door and the leaf
       const rail = [V(x0 - 0.3, DOOR.h + WD_.lintel + 0.02), V(lx0 + lw + 0.1, DOOR.h + WD_.lintel + 0.02)];
       const railK = keyLine(rail, { width: L.rail, pressure: 0.12, taper: [0, 0], smooth: false, material: facKey, seed: 94 });

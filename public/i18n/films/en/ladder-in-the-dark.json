@@ -93,29 +93,6 @@
    }
   },
   {
-   "s": "THE TOP RUNG EXPLODES.",
-   "copy": "SHARED.danger.lines[0]",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 1810,
-    "h": 206,
-    "maxSize": 196,
-    "minSize": 176,
-    "maxLines": 2
-   },
-   "room": {
-    "em": 8.45,
-    "chars": 8
-   }
-  },
-  {
    "s": "IT KILLS EVERYONE ON EARTH.",
    "copy": "SHARED.danger.lines[1]",
    "drawn": true,
@@ -493,6 +470,29 @@
    "lyric": true
   },
   {
+   "s": "THE TOP RUNG EXPLODES.",
+   "copy": "SHARED.danger.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1810,
+    "h": 206,
+    "maxSize": 196,
+    "minSize": 176,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 8.45,
+    "chars": 8
+   }
+  },
+  {
    "s": "No. {n} · LADDER IN THE DARK",
    "copy": "SHARED.slate",
    "drawn": false
@@ -565,6 +565,11 @@
    "copy": "SHARED.plates.times5",
    "drawn": false,
    "lyric": true
+  },
+  {
+   "s": "THE TOP RUNG: AN AI SMARTER THAN ALL OF US.",
+   "copy": "SHARED.danger.lines[0]",
+   "drawn": false
   },
   {
    "s": "BETTER ME THAN HIM",

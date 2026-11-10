@@ -50,6 +50,10 @@ const HERO = 3;
 const PAIR = 4;
 /** R2 (16:9): the aim's height (ladder-local): the near climber whole under the read-along */
 const PAIR_AIM = 4.3;
+/** R2 9:16 (sweep 9): the lens's x and z and the aim's x (tower PAIR's ladder-local m), fov: PAYOUT 3 whole */
+const PAIR_P = { x: 1.4, z: 8.2, aimX: -3.0, fov: 50 };
+/** R4 9:16 (sweep 9): the lens's x, height and distance, how far up it aims: the enamel and plates 5-6 whole */
+const PAST_P = { x: -5.4, y: 4.0, d: 16.5, up: 0.7 };
 /** hook 2's plan: every ladder starts on rung 1 (PAYOUT 1 lit); 2–4 on the numbers, 5 on "nobody", 6 on "ladder" */
 const plan = (T: HookTimes): HookPlan => ({
   from: 1,
@@ -178,8 +182,10 @@ function camera(id: string, t: number, portrait: boolean): Cam {
     case 'pair': {
       // from tower 4's right front, past its ladder: its PAYOUT 3 big and tower 3's the same number beyond it
       const e = smooth(seg(t, T.climb[1], T.climb[2]));
+      // (9:16, sweep 9 critic #2: aimed at −7.5 the plate's inner end was off the right edge, so it read $250,000,000
+      //  while the song sang two-fifty billion; PAIR_P aims at the plate and stands back so the whole number is in)
       return portrait
-        ? { pos: L(PAIR, [1.6 - 0.4 * e, 2.75 + 0.2 * e, 6.6]), tg: L(PAIR, [-7.5, 3.25, -2.4]), fov: 48, ap: AP.mid }
+        ? { pos: L(PAIR, [PAIR_P.x - 0.4 * e, 2.75 + 0.2 * e, PAIR_P.z]), tg: L(PAIR, [PAIR_P.aimX, 3.2, 0]), fov: PAIR_P.fov, ap: AP.mid }
         : { pos: L(PAIR, [2.2 - 0.5 * e, 2.8 + 0.2 * e, 6.6]), tg: L(PAIR, [-8.5, PAIR_AIM, -3.0]), fov: 44, ap: AP.mid };
     }
     case 'file': {
@@ -193,8 +199,10 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // tower 3's plates 5 and 6 front-on, the enamel plate at their outer end; a crane from rung 5 toward 6
       const e = easeInOutCubic(seg(t, T.climb[3], T.ladder));
       const cx = -5.0;
+      // (9:16, sweep 9 critic #2: centred on the enamel at 10.8 m, only "$1,250", "$250", "$50" of each number were in
+      //  frame; PAST_P stands back far enough for the enamel and every number whole)
       return portrait
-        ? { pos: L(HERO, [-6.7, 5.0 + 0.4 * e, 10.8]), tg: L(HERO, [-6.7, 5.6 + 0.4 * e, 0]), fov: 52, ap: AP.mid }
+        ? { pos: L(HERO, [PAST_P.x, PAST_P.y + 0.4 * e, PAST_P.d]), tg: L(HERO, [PAST_P.x, PAST_P.y + PAST_P.up + 0.4 * e, 0]), fov: 52, ap: AP.mid }
         : { pos: L(HERO, [cx, 4.95 + 0.6 * e, 7.6]), tg: L(HERO, [cx, 5.35 + 0.6 * e, 0]), fov: 40, ap: AP.mid };
     }
     case 'tunnel': {

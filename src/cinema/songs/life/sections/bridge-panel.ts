@@ -84,6 +84,9 @@ export const HOMEWORK_CHAIR_BACK = 0.04;
  * three and a half times the size, so its lines scaled down would vanish); ids 'life.it.*' (bridge.ts inks it on "comes": IT_INK)
  */
 export const FINDS_IT = { x0: 5.865, x1: 5.99, ink: 3.2 };
+/** the kitchen dance's hold: where the two stand (panel x), each one's near and far hand targets (figure units from the
+ *  shoulder: forward, up) */
+const DANCE = { x: [5.285, 5.385], lean: -0.05, his: { near: [0.25, -0.16] as P2, far: [0.27, -0.12] as P2 }, hers: { near: [0.25, -0.16] as P2, far: [0.27, -0.12] as P2 } };
 /** the kitchen dance's shelf of plates read as a shelf of balls over the couple (review-c): off, the pot alone */
 const KITCHEN_PLATES = false;
 const LW = 0.0022;
@@ -631,8 +634,11 @@ function finds(): StitchPlan {
   // two people dancing in a kitchen (a shelf of plates, a pot on the floor)
   if (KITCHEN_PLATES) items.push(...shelf('life.finds.kitchen', 5.2, 5.46, G + 0.21));
   else items.push(...shelf('life.finds.kitchen', 5.2, 5.46, G + 0.21).filter((it) => it.id === 'life.finds.kitchen.pot'));
-  items.push(...fig(5.28, { role: 'dad', id: 'life.finds.danceA', pose: { ...pose('walk', 0.3), arm: [1.5, 0.3], hand: 'open' }, seed: 92 }).plan.items);
-  items.push(...fig(5.38, { role: 'mom', id: 'life.finds.danceB', pose: { ...pose('walk', 0.8), arm: [1.95, 0.42], hand: 'open', head: 0.12 }, facing: -1, seed: 93, colors: { tunic: WL.madder } }).plan.items);
+  // the kitchen dance hand in hand (sweep 9, critic #13: his arm thrust at her waist and her hand at his forehead read
+  // as a scuffle): both pairs of hands joined between them at the waist, each leaning back a little into the swing
+  // (DANCE: where they stand, the lean, hand targets in figure units from the shoulder)
+  items.push(...fig(DANCE.x[0], { role: 'dad', id: 'life.finds.danceA', pose: { ...pose('walk', 0.3), lean: DANCE.lean, armT: DANCE.his.near, farArmT: DANCE.his.far, hand: 'grip', farHand: 'grip', head: 0.06 }, seed: 92 }).plan.items);
+  items.push(...fig(DANCE.x[1], { role: 'mom', id: 'life.finds.danceB', pose: { ...pose('walk', 0.8), lean: DANCE.lean, armT: DANCE.hers.near, farArmT: DANCE.hers.far, hand: 'grip', farHand: 'grip', head: 0.1 }, facing: -1, seed: 93, colors: { tunic: WL.madder } }).plan.items);
   // an old man in his chair, and his cat
   items.push(...chair('life.finds.chair', 5.64, 1));
   items.push(...fig(5.64, { role: 'elder', id: 'life.finds.old', pose: { ...pose('sit'), head: -0.1 }, seed: 94 }).plan.items);
