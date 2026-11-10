@@ -50,7 +50,10 @@ export interface LookOptions {
    * depth in every sub-frame. Only what writes depth takes part (not additive sprites, not the void background)
    */
   ao?: number;
-  /** the occlusion's reach in world units (default 0.6): about the size of the objects that should ground each other */
+  /**
+   * the occlusion's reach in world units: about the size of the objects that should ground each other. Unset, it is
+   * 0.06 x the focus distance, so it follows the shot's scale; set it to pin it through a focus pull
+   */
   aoRadius?: number;
   /** the tight ring's reach as a fraction of aoRadius (default 0.22): the dark line right at a contact */
   aoTight?: number;
@@ -64,7 +67,7 @@ export interface LookOptions {
    * visible shadow-casting light
    */
   contact?: number;
-  /** the contact shadow's reach in world units (default 0.25) */
+  /** the contact shadow's reach in world units (unset: 0.025 x the focus distance) */
   contactLength?: number;
   /** the key light: a light, or a world position */
   contactLight?: THREE.Light | THREE.Vector3Like;
@@ -695,9 +698,10 @@ export class Cinema {
     u.uRes.value.set(this.pxW, this.pxH);
     u.uProjScale.value = (e[5] * this.pxH) / 2;
     u.uAo.value = G.ao ?? 0;
-    u.uAoRadius.value = G.aoRadius ?? 0.6;
+    // unset reaches follow the shot's scale (the focus distance): a table-top shot and a hall both ground
+    u.uAoRadius.value = G.aoRadius ?? 0.06 * this.lens.focus;
     u.uAoTight.value = G.aoTight ?? 0.22;
-    u.uContactLen.value = G.contactLength ?? 0.25;
+    u.uContactLen.value = G.contactLength ?? 0.025 * this.lens.focus;
     ua.tGround.value = this.rtOccl.texture;
     ua.uRes.value.set(this.pxW, this.pxH);
     ua.uShift.value = k % 2 ? -0.5 : 0.5;
