@@ -482,7 +482,9 @@ const section: CinemaSection = {
     if (s === 'A') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet', goneBy };
     // B: the action is low on the stage; the words ride over the painted sky
     // (the polish pass: 0.15 put the outgoing line of a hand-off on top of the slate, NO. 07 · HOPES & COPES)
-    if (s === 'B') return { ...VOICES_ON_PAPER, place: P ? 0.3 : 0.21, width: P ? 0.86 : 0.94, goneBy };
+    // (sweep 9: the night voices with their own dark scrim: the paper voice's cream scrim lay across the backcloth as a pale
+    // smear, and its dark italics sank into the brick and the curtain at the line's ends, 20.3-27.0)
+    if (s === 'B') return { ...VOICES, place: P ? 0.3 : 0.21, width: P ? 0.86 : 0.94, goneBy };
     if (s === 'C') return { ...VOICES, place: P ? 0.8 : 0.86, goneBy };
     if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88, goneBy };
     // (sweep 8: dark ink: pale words on the pale card and broadside barely read, 27-30)
