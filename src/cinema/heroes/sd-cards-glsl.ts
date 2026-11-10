@@ -15,6 +15,10 @@ export const FAN_RECEDE = { from: 22, to: 60, sat: 0.55, dim: 0.62 };
  *  (m: full dark inside `from`, none past `to`; `keep` the light left), so the soft heads at the frame's foot give the shot
  *  depth instead of reading as bright eggs (sweep 8) */
 export const FAN_NEAR_DARK = { from: 7, to: 12, keep: 0.09 };
+/** Sweep 9: a close in front of the crowd (CardFrame.chestNear, the quarter's POV): a raised card held at the chest, so the
+ *  face shows over it (m above the pan and forward of it, the card's tilt back). At the face's height (`HOLD`) the near
+ *  fans' cards hid their faces, and the shot that shows people seeing each other had two faceless fans at its middle */
+export const CHEST_HOLD = { y: 0.42, z: 0.33, pitch: -0.16 };
 /** Sweep 8: how much of the light a card throws back at the top of its turn (× the light on it; 0 = none) */
 const FLIP_GLINT = 0.12;
 
@@ -47,6 +51,7 @@ uniform vec2 uCard;          // W, H
 uniform float uHold;         // the card's held height above the pan (seated, metres)
 uniform float uCloth;        // a close's lighter jacket mix: the share of the darkest jackets re-dressed (0 = none)
 uniform float uNearDark;     // the fans by the lens as dark shapes (CardFrame.nearDark, FAN_NEAR_DARK)
+uniform vec2 uChest;         // the fans within x m of the lens hold a raised card at the chest, fading over y m (CardFrame.chestNear)
 
 varying vec3 vW;
 varying vec3 vN;
@@ -194,10 +199,12 @@ void main() {
   float sway = uBob * 0.012 * sin(t * (0.7 + hs(rowKey, 32.0) * 0.6) + col * ${f4(ROW_DRIFT.swayStep)} + hs(rowKey, 34.0) * 50.0);
 
   // the card: up in front of the face (tilted back a touch to the far stand), or flat on the lap
-  vec3 cUp = vec3(drift + sway, uHold * sc + up + wv * 0.34 + bob, 0.3 + standL * 0.05 + wv * 0.05);
+  // (a close in front of the crowd: the near fans hold it at the chest, their faces over it: CHEST_HOLD)
+  float chest = uChest.x > 0.0 ? 1.0 - smoothstep(uChest.x, uChest.x + uChest.y, length(cameraPosition - aSeat.xyz)) : 0.0;
+  vec3 cUp = vec3(drift + sway, mix(uHold, ${f4(CHEST_HOLD.y)}, chest) * sc + up + wv * 0.34 + bob, mix(0.3, ${f4(CHEST_HOLD.z)}, chest) + standL * 0.05 + wv * 0.05);
   vec3 cDown = vec3(0.0, 0.17 * sc, 0.33);
   vec3 C = mix(cDown, cUp, raise) + vec3(0.0, sin(raise * PI) * 0.06, sin(raise * PI) * 0.04);
-  float pitch = mix(-PI * 0.5, -0.1 + (hC - 0.5) * 0.17 - wv * 0.35, raise) + angle;
+  float pitch = mix(-PI * 0.5, mix(-0.1, ${f4(CHEST_HOLD.pitch)}, chest) + (hC - 0.5) * 0.17 - wv * 0.35, raise) + angle;
   float roll = (hD - 0.5) * 0.13 + (child && hs(id, 13.0) < 0.5 ? PI * 0.5 : 0.0) + sway * 1.5;
   float yawC = (hE - 0.5) * 0.15;
   mat3 Rc = rotY(yawC) * rotZ(roll) * rotX(pitch);
@@ -241,6 +248,11 @@ void main() {
       mat3 r = rotX(standL * PI * 0.5);
       p = hip + r * (p - hip);
       n = r * n;
+    } else if (part == 30.0) {
+      // shins: hang from the knee wherever the thigh's turn takes it (standing, straight down under it)
+      vec3 hip = vec3(0.0, 0.07 * sc, 0.0);
+      vec3 knee = vec3(0.0, 0.07 * sc, 0.44 * sc);
+      p += hip + rotX(standL * PI * 0.5) * (knee - hip) - knee;
     } else {
       float lean = 0.06 + 0.06 * raise - standL * 0.04;
       vec3 piv = vec3(0.0, 0.05 * sc, 0.0);
@@ -304,7 +316,7 @@ void main() {
     spec = clear ? 0.4 : 0.22;
   }
   else if (part == 27.0) alb = brights[int(hs(id, 45.0) * 7.999)];
-  else if (part == 12.0) alb = mix(vec3(0.16, 0.2, 0.3), vec3(0.09, 0.09, 0.1), step(0.5, hs(id, 46.0)));
+  else if (part == 12.0 || part == 30.0) alb = mix(vec3(0.16, 0.2, 0.3), vec3(0.09, 0.09, 0.1), step(0.5, hs(id, 46.0)));
   // hands: 18% in black gloves; in a close's lighter mix (CardLights.cloth) that share of them in grey knit or tan
   // leather instead (a black glove at a card's corner read as part of a black cross between the cards)
   else if (part > 9.5 && part < 11.5) alb = hs(id, 47.0) < 0.18 ? (hs(id, 49.0) < uCloth ? (hs(id, 51.0) < 0.5 ? vec3(0.42, 0.42, 0.44) : vec3(0.54, 0.44, 0.32)) : vec3(0.07, 0.07, 0.08)) : skin;
@@ -316,7 +328,7 @@ void main() {
   vSpec = spec;
   vVis = aVis;
   // a fan holding the card up is in its shadow (and the row in front's): the grout between the cards reads dark
-  vShade = part < 2.5 || (part > 9.5 && part < 11.5) ? 0.0 : raise;
+  vShade = part < 2.5 || (part > 9.5 && part < 11.5) ? 0.0 : raise * (1.0 - 0.8 * chest);
   vFwd = vec3(sin(aSeat.w), 0.0, cos(aSeat.w));
 
   vec3 seat = aSeat.xyz;

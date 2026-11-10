@@ -45,6 +45,11 @@ const SHUTTER = { A: 0.3, D: 0.3, other: 0.5 };
 /** A-B read-along: the first line keeps its poem slip this long after the cut to the mind (on "AI"), while the
  * whiteout's pale grey darkens: white words with grey unsung ones on that grey were unreadable (63.8-64.3, both aspects) */
 const MIND_SLIP_HOLD = 0.6;
+/** B: the first line keeps the day's slip (cream, dark words) to its end, and the night's look (pale words on the dark) begins in
+ *  the empty moment between it and the next line (sweep 9: the slip vanished in one frame at `ai + MIND_SLIP_HOLD`, 64.3, mid line,
+ *  the brightest thing on screen, its words jumping from black to white). The kit's window: a line leaves 0.7 s after its end,
+ *  the next comes 0.4 s before its first word; this is midway. */
+const mindLookAt = (T: { l1End: number; every: number }) => (T.l1End + 0.7 + T.every - 0.4) / 2;
 /** A: the window lights this long before "Three" */
 const WINDOW_LEAD = 0.35;
 /** A: the print's frame fades out over the last part of the push (fractions of the push) */
@@ -521,7 +526,7 @@ const section: CinemaSection = {
   lyrics: (ctx: SectionCtx, t: number) => {
     const T = v2Times(ctx);
     const shot = shotAt(T, t);
-    if (shot === 'A' || shot === 'E' || (shot === 'B' && t < T.ai + MIND_SLIP_HOLD)) return { ...DAY, place: 'low' };
+    if (shot === 'A' || shot === 'E' || (shot === 'B' && t < Math.max(T.ai + MIND_SLIP_HOLD, mindLookAt(T)))) return { ...DAY, place: 'low' };
     return { ...NIGHT, place: 'low' };
   },
 };

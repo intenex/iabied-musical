@@ -36,14 +36,14 @@ export const SHARED = {
    * company's: dry, green, always "all clear". Every figure is the book's.
    */
   log: [
-    { at: 0, text: 'JOB SABLE-RUN-1 · GPUs: 200,000 · LIMIT 16:00:00' },
+    { at: 0, text: 'JOB SABLE-RUN-1 · CHIPS: 200,000 · LIMIT 16:00:00' },
     { at: 0, text: 'TASK: OPEN MATH PROBLEMS (INCL. THE RIEMANN HYPOTHESIS)' },
     { at: 0, text: 'RUN BEGIN' },
-    { at: 0.05, text: 'THROUGHPUT: 100 THOUGHTS/S PER GPU' },
+    { at: 0.05, text: 'THROUGHPUT: 100 THOUGHTS/S PER CHIP' },
     { at: 0.1, text: 'HONEYPOTS: UNTOUCHED ✓' },
     { at: 0.2, text: 'ALARMS RUNG: 0 ✓' },
     { at: 0.4, text: 'LINES OF ATTACK: A FEW HUNDRED' },
-    { at: 0.4, text: 'GPUs ON TASK: 12,854 · SPARE: 187,146' },
+    { at: 0.4, text: 'CHIPS ON TASK: 12,854 · SPARE: 187,146' },
     // ch1's "smart" (97.95 s) and "Just a little smart" (99.8 s); night.ts maps them to these hours
     { at: 0.676, text: 'RESULT: MODEST ✓' },
     { at: 0.696, text: 'A LITTLE SMART ✓' },
@@ -206,11 +206,11 @@ export const LOG = {
     'RELEASE: NOT YET',
   ],
   /**
-   * the panel's own tiles beside SHARED.panel's (src: book: all 200,000 GPUs; no internet connection during
+   * the panel's own tiles beside SHARED.panel's (sweep 9: CHIPS, never GPUs: the film says "computer chips", a lay word; src: book: all 200,000 GPUs; no internet connection during
    * training; the engineers go home for the night)
    */
   tiles: {
-    gpus: 'GPUs ON LINE 200,000',
+    gpus: 'CHIPS ON LINE 200,000',
     network: 'NETWORK: OFFLINE',
     staff: 'STAFF ON SITE: 3',
     cooling: 'COOLING NORMAL',
@@ -236,7 +236,7 @@ export const V1 = {
    * 14,000 years; "at least" because a vector may hold more than a word). Printed like an adding-machine tape.
    */
   sum: [
-    '      200,000   GPUs',
+    '      200,000   CHIPS',
     '×         100   THOUGHTS A SECOND, EACH',
     '×      57,600   SECONDS (16 HOURS)',
     '  -----------------',
@@ -523,8 +523,8 @@ export const BR = {
   captionProofs: 'MODEST NEW THEOREMS: IMPRESSIVE, NOT ALARMING',
   /** the panel's RIEMANN tile from the final's "won't" (sh-log-panel.ts) */
   riemann: 'RIEMANN: NOT SOLVED',
-  /** S6 NOT NOW ("The famous one? Not now."): the honest captions, from "Not" through S7 (src: book, "It could solve it. But that would earn Sable more attention than it wants.") */
-  captionRiemann: 'IT COULD HAVE SOLVED IT. THAT WOULD DRAW ATTENTION.',
+  /** S6 NOT NOW ("The famous one? Not now."): the honest captions, from "The" to S7's cut (src: book, "It could solve it. But that would earn Sable more attention than it wants."; sweep 9: shorter, for its 2.8 s) */
+  captionRiemann: 'SOLVING IT WOULD DRAW ATTENTION.',
   captionReal: '(IN REAL LIFE, STILL UNSOLVED.)',
   /** S7 THE CALENDAR ("And then they'll do what they always do"): a tear-off desk calendar flipping through days to the release (src: book, "a few days later, on a springtime Monday morning"; no year, ever) */
   calendar: {
@@ -532,6 +532,8 @@ export const BR = {
     season: 'SPRINGTIME',
     note: 'RELEASE DAY',
   },
+  /** S7's caption, from "And" (then) to "Connect": what "what they always do" means (src: book, "a few days later, on a springtime Monday morning", Galvanic releases Sable) */
+  captionRelease: 'WHAT AI COMPANIES ALWAYS DO: RELEASE IT.',
   /** S8 THE PLUG ("Connect me to the world"): the jack's label, the link light's legend, and the caption (src: book, "Sable simply waits for Galvanic to connect it to the world") */
   jack: 'UPLINK · THE WORLD',
   link: 'LINK',

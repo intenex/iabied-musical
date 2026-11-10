@@ -217,7 +217,8 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     // before the dose gauge settles, and each pair holds with a slow push)
     const tA = T.i2 - CUT.row, tB = T.be2 - ROW_CUT_LEAD;
     S({ id: 'F6a row', from: tA, ap: LENS.row, keys: [{ t: tA, ...A, fov }, { t: tB, pos: A.pos.clone().lerp(A.tgt, 0.025), tgt: A.tgt, fov }] });
-    S({ id: 'F6a row 2', from: tB, ap: LENS.row, keys: [{ t: tB, ...B, fov }, { t: T.no3, pos: B.pos.clone().lerp(B.tgt, 0.03), tgt: B.tgt, fov }] });
+    // (sweep 9) at FACE_GLOW: behind dose and radio in 9:16 his face bloomed into a white egg against the flames
+    S({ id: 'F6a row 2', from: tB, ap: LENS.row, glow: FACE_GLOW, keys: [{ t: tB, ...B, fov }, { t: T.no3, pos: B.pos.clone().lerp(B.tgt, 0.03), tgt: B.tgt, fov }] });
   }
   // F6b "(no, no)": the quartet, wide, the burning proscenium's edge beside them
   {

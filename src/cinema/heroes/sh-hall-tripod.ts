@@ -90,8 +90,9 @@ function bellowsGeometry(r0: number, r1: number, L: number, folds: number) {
 
 /** the clockwork timer on the front leg: its box's turn about y (the face looks along the box's local +z), the face's
  *  depth in front of the box's centre, the winding key on top (box-local) and the key's turn once wound (the intro's
- *  ghost hand winds it from 0 to this; every later section shows it wound); a hand that winds it uses these */
-export const TIMER = { yaw: 0.55 + Math.PI, face: 0.026, key: new THREE.Vector3(0, 0.09, 0), wound: 0.84 };
+ *  hand winds it from KEY_FROM to this; every later section shows it wound; sweep 9: −0.55, so the hand that winds it
+ *  is seen from the back, its thumb on the key's near face); a hand that winds it uses these */
+export const TIMER = { yaw: 0.55 + Math.PI, face: 0.026, key: new THREE.Vector3(0, 0.09, 0), wound: -0.55 };
 
 /** the tripod's head (tripod-local) */
 const TRIPOD_HEAD = new THREE.Vector3(0, 1.28, 0);

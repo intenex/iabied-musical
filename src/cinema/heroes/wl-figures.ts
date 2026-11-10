@@ -604,6 +604,11 @@ const B = {
   legW: [0.098, 0.072, 0.054, 0.046] as number[],
 };
 
+/** the face's knots by the figure's height (m): the eye's French knot (`eye`, sized for a `full`-height figure), and
+ *  under `small` the knot shrinks with the height (never under `eyeMin`, a knot that still reads) and the brow is left
+ *  out (sweep 9: the last panel's people and Panel 2's voices read as wearing sunglasses) */
+export const FACE = { small: 0.08, full: 0.2, eye: 0.0035, eyeMin: 0.0016 };
+
 /** a figure in the Bayeux idiom as a stitch plan (see the header) */
 export function figure(o: FigureOpts = {}): Figure {
   const roleIn = o.role ?? 'citizen';
@@ -956,9 +961,13 @@ export function figure(o: FigureOpts = {}): Figure {
     outline('hat', hat.poly);
     if (hat.detail && !simple && !o.ink) push({ kind: 'split', color: R.hat === 'police' ? W.weld : line, id: `${id}.hat.band`, path: hat.detail });
   }
-  if (!simple) push({ kind: o.ink ? 'ink' : 'knot', color: o.ink ? W.ink : line, id: `${id}.eye`, ...(o.ink ? { path: [eye, add(eye, [0.002, 0.002])] } : { at: [eye], size: 0.0035 }) } as Stitch);
+  // sweep 9 (critic 19 #3): on a small figure (FACE.small) the eye's knot shrinks with its height and the brow is left
+  // out: at the full 3.5 mm knot under a brow of thread as thick as at full size, the last panel's people (5.6 cm) and
+  // Panel 2's voices (6.4 cm) read as wearing sunglasses
+  const small = H < FACE.small;
+  if (!simple) push({ kind: o.ink ? 'ink' : 'knot', color: o.ink ? W.ink : line, id: `${id}.eye`, ...(o.ink ? { path: [eye, add(eye, [0.002, 0.002])] } : { at: [eye], size: small ? Math.max(FACE.eyeMin, FACE.eye * H / FACE.full) : FACE.eye }) } as Stitch);
   if (!simple && !o.ink && !o.outlineOnly) {
-    push({ kind: 'split', color: line, id: `${id}.brow`, path: [H2([0.32, 0.3]), H2([0.62, 0.34]), H2([0.86, 0.26])] });
+    if (!small) push({ kind: 'split', color: line, id: `${id}.brow`, path: [H2([0.32, 0.3]), H2([0.62, 0.34]), H2([0.86, 0.26])] });
     push({ kind: 'split', color: line, id: `${id}.mouth`, path: P.open ? [H2([0.62, -0.46]), H2([0.98, -0.5])] : [H2([0.66, -0.56]), H2([0.84, -0.52]), H2([1.0, -0.52])] });
     if (!P.lie) push({ kind: 'knot', color: W.madder, id: `${id}.cheek`, at: [H2([0.42, -0.26])], size: Math.max(0.0009, 0.0032 * Math.min(1, H / 0.2)) });
     if (hp && R.hat !== 'helmet' && R.hat !== 'kerchief' && R.hairStyle !== 'bald') {
@@ -985,7 +994,8 @@ export function figure(o: FigureOpts = {}): Figure {
   const hN = hand(armN, P.hand ?? 'grip', P.handA);
   if (o.skin) fill('handNear', hN.poly, o.skin, 0.4);
   outline('handNear', hN.poly);
-  if (!simple && !o.ink) for (const f of [...hN.fingers, ...hF.fingers]) push({ kind: 'split', color: line, id: `${id}.fingers`, path: f });
+  // (a small figure's hand is its outline round the skin: finger lines in thread at full thickness filled it dark, a mitt)
+  if (!simple && !o.ink && !small) for (const f of [...hN.fingers, ...hF.fingers]) push({ kind: 'split', color: line, id: `${id}.fingers`, path: f });
 
   // ---- to plan space: lie down if dead, face the way asked, scale to height
   const face = o.facing ?? 1;

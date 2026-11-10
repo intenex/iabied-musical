@@ -10,7 +10,10 @@ import { ANATOMY, NBONES, boneOf, boneFrames, buildHandGeometry, clonePose, hand
  *   const hand = await ShHand.create({ env, skin?, sleeve? });  group.add(hand.group);
  *   hand.place(at, axis, arm)     rigid placement, every sub-frame: the pads' midpoint on `at`, the index → thumb line along `axis`,
  *                                 the forearm toward `arm` (as near as the pinch allows)
- *   hand.pose(open)               0 the pinch … 1 open, the far fingers leading (wrist first, fingers follow: pass a delayed `open`)
+ *   hand.pose(open, arm?)         0 the pinch … 1 open, the far fingers leading (wrist first, fingers follow: pass a delayed `open`);
+ *                                 `arm` (the hand's frame, toward the elbow) bends the wrist: the forearm and the sleeve go
+ *                                 that way while the hand keeps its placing (sweep 9: a wrist that winds a key while the arm
+ *                                 stays put); omitted, the forearm runs straight back along the hand (−X)
  *   hand.spheres()                collision spheres along the fingers, palm and forearm (kit/contact.ts)
  *
  * Tweak: `PINCH` (the pose; `gap` measured below), `OPEN` (how far it opens), `SLEEVE` (the cotton, its length).
@@ -78,6 +81,9 @@ export class ShHand {
   private frames: THREE.Matrix4[];
   private mid: THREE.Vector3;
   private axisHand: THREE.Vector3;
+  /** the forearm and its sleeve: the bind's forearm frame turned to the posed one (the wrist), in the hand's frame */
+  private forearm = new THREE.Group();
+  private bind0Inv: THREE.Matrix4;
   readonly skin: THREE.MeshPhysicalMaterial;
   readonly cotton: THREE.MeshStandardMaterial;
 
@@ -111,20 +117,28 @@ export class ShHand {
     this.axisHand = b.sub(a).normalize();
     // the sleeve
     this.cotton = new THREE.MeshStandardMaterial({ color: o.sleeve ?? SLEEVE.color, roughness: 0.92, envMap: o.env ?? null, envMapIntensity: o.envAmount ?? 0.1 });
-    this.root.add(buildSleeve(this.cotton));
+    this.bind0Inv = bind[0].clone().invert();
+    this.forearm.matrixAutoUpdate = false;
+    this.forearm.add(buildSleeve(this.cotton));
+    this.root.add(this.forearm);
   }
 
   static async create(o: HandOpts = {}) {
     return new ShHand(await handGeo(), o);
   }
 
-  /** the pose, 0 the pinch … 1 open */
-  pose(open: number) {
-    this.frames = boneFrames(clonePose(pinchPose(Math.max(0, open))));
+  /** the pose, 0 the pinch … 1 open; `arm`: the forearm's way from the wrist (the hand's frame; default straight back) */
+  pose(open: number, arm?: THREE.Vector3) {
+    const P = clonePose(pinchPose(Math.max(0, open)));
+    if (arm) P.armDir = [arm.x, arm.y, arm.z];
+    this.frames = boneFrames(P);
     this.bones.forEach((b, i) => {
       b.matrix.copy(this.frames[i]);
       b.matrixWorldNeedsUpdate = true;
     });
+    // the sleeve rides the forearm's bone: its bind frame turned to the posed one, about the wrist
+    this.forearm.matrix.copy(this.frames[0]).multiply(this.bind0Inv);
+    this.forearm.matrixWorldNeedsUpdate = true;
   }
 
   /**
@@ -166,7 +180,7 @@ export class ShHand {
       }
     }
     for (const [x, y, z, r] of [[0.03, 0, 0, 0.03], [0.06, 0, -0.012, 0.028], [0.06, 0, 0.018, 0.026], [0.02, -0.012, -0.022, 0.018]] as const) out.push({ c: new THREE.Vector3(x, y, z).applyMatrix4(W), r, part: 'palm' });
-    for (let i = 0; i < 6; i++) out.push({ c: new THREE.Vector3(SLEEVE.cuff - (i / 5) * SLEEVE.length, 0, 0).applyMatrix4(W), r: (SLEEVE.r0 + ((SLEEVE.r1 - SLEEVE.r0) * i) / 5) * SLEEVE.flat, part: 'sleeve' });
+    for (let i = 0; i < 6; i++) out.push({ c: new THREE.Vector3(SLEEVE.cuff - (i / 5) * SLEEVE.length, 0, 0).applyMatrix4(this.forearm.matrix).applyMatrix4(W), r: (SLEEVE.r0 + ((SLEEVE.r1 - SLEEVE.r0) * i) / 5) * SLEEVE.flat, part: 'sleeve' });
     return out;
   }
 }
@@ -213,6 +227,11 @@ function buildSleeve(mat: THREE.Material) {
   edge.scale.set(1, S.flat, 1);
   const hem = edge.clone();
   hem.position.x = S.cuff - 0.036;
-  g.add(sleeve, band, edge, hem);
+  // the far (elbow) end closed with the cotton, so an end-on sleeve is never an open tube with the skin showing through
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(S.r1, 40), mat);
+  cap.rotation.y = -Math.PI / 2;
+  cap.position.x = S.cuff - S.length;
+  cap.scale.set(1, S.flat, 1);
+  g.add(sleeve, band, edge, hem, cap);
   return g;
 }

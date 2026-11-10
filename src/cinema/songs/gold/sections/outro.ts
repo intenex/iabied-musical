@@ -2,7 +2,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { BOOK } from '../look.ts';
 import { getEBook, type EBook } from './e-book.ts';
-import { shotKeys, camAt, CUT, type Key } from './e-cam.ts';
+import { shotKeys, camAt, CUT, cutawayAt, type Key } from './e-cam.ts';
 import { eGrade, fastAt } from './final.ts';
 import { RIFFLE } from './e-riffle.ts';
 import { scrollIn } from './e-scroll.ts';
@@ -86,7 +86,7 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     const onSlip = t >= F.click0 - CUT.click && t < F.noteEnd - CUT.bill;
     // (sweep 8) 16:9's wide plate: under the book's foot, on the desk (high it was printed over THE GREAT RING's title and
     // the running head, 197-200.8)
-    if (!P && t > T.lead - LINE_IN && t < T.atom - CUT.word) return { ...BOOK, place: BAND.foot };
+    if (!P && t > T.lead - LINE_IN && t < cutawayAt(T)) return { ...BOOK, place: BAND.foot };
     // (sweep 8) the bill: the scroll under the red total, on the blank foot of the page (e-cam aims the bill high); it lay
     // over the PROTONS slip and the plate's title
     if (t >= F.noteEnd - CUT.bill && t < T.worthEnd + 0.4) return { ...BOOK, place: P ? BAND.billP : BAND.bill };

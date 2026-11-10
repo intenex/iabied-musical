@@ -5,7 +5,7 @@ import { GdProtons } from '../../../heroes/gd-crucible.ts';
 import { engraveRender, type EngraveItem } from '../../../heroes/gd-b-paper.ts';
 import { seg, smooth as ease01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { SHARED, E_OUTRO } from '../copy.ts';
+import { SHARED, E_OUTRO, A_BOOK } from '../copy.ts';
 import { GD } from '../palette.ts';
 import { paragraph } from './intro-art.ts';
 import { drawTownView } from './a-town.ts';
@@ -33,17 +33,34 @@ import type { ETimes } from './e-time.ts';
 /** panel timing (s): P2 opens from "Lead" (lead before it, duration), P3 right after; folding back after "worth" */
 export const UNFOLD = { lead: 0.05, p2: 1.15, gap: 0.05, p3: 1.0 };
 export const REFOLD = { after: 0.35, p3: 0.34, gap: 0.0, p2: 0.4 };
-/** the slip's clicks: start this long before "smashers" ends, one click every `step` s */
-export const CLICK = { after: 0.32, step: 0.32 };
-/** the reader's notes: the fact by the slip after the last click; the red total from "far" to past "worth" */
+/**
+ * the slip's clicks: the first this long after "smashers" starts, one click every `step` s. (sweep 9, critic #11: from
+ * 0.32 the camera cut to the slip 0.47 s after the tunnel's cutaway, whose caption nobody could read; at 0.75 the cutaway,
+ * cut to on "with" (e-cam `CUT_CUTAWAY`), holds 1.2 s and the three clicks still land inside the held "smashers")
+ */
+export const CLICK = { after: 0.75, step: 0.32 };
+/**
+ * the reader's notes: the fact by the slip writes over `NOTE_DUR` s from `FACT_IN` s after the camera's cut to the slip
+ * (sweep 9: it began after the last click and the cut to the bill came as it finished, so in 16:9 it never stood whole,
+ * "79. No fir…"); the bill's cut (`noteEnd`) comes on "far", so the fact reads whole a second; the red total from "far"
+ * to past "worth"
+ */
 const NOTE_DUR = 0.8;
+export const FACT_IN = 0.1;
+/** the camera's cut to the slip comes this long before the first click (e-cam `CUT.click`) */
+export const CLICK_CUT = 0.25;
 void drawTownView;
 /** the red total starts this long after "far" and is written by this long before "worth" (so it reads whole, held still,
  *  before the plate folds) */
 const TOTAL_AFTER = 0.15;
 const TOTAL_DONE = 0.3;
+/** the red total's pen (font weight): heavier than the other notes' 560, so the film's point reads dark red, not pale orange */
+const TOTAL_WEIGHT = 760;
 /** the ring (U cm): centre and radii (a circle seen in a bird's-eye perspective) */
 export const RING = { x: 33, y: 0.2, rx: 17.4, ry: 8.4 };
+/** 9:16 (set by buildFold): the cutaway's caption is the short one (`E_OUTRO.cutawayP`), centred on the block in `w` cm
+ *  (inside the O2 frame's 15 cm), at `size` */
+const CUTAWAY_P = { on: false, x: 33, w: 12.6, size: 0.5 };
 /** the cutaway inset (U cm) */
 export const CUT = { x0: 21.5, x1: 44.5, y0: -14.5, y1: -8.9 };
 /** P1's layout (U = page cm) */
@@ -440,7 +457,9 @@ function drawCutaway(c: CanvasRenderingContext2D, S: Scale, dx: number, eng: { i
   outline(c, S, block, 0.05, { closed: true });
   knock(c, S, rectPts(B.x0 + 0.08, B.y0 + 0.08, B.x1 - 0.08, B.y0 + 1.0));
   burin(c, S, [[B.x0, B.y0 + 1.0], [B.x1, B.y0 + 1.0]], 0.035, { taper: 0 });
-  crossLabel(c, S, E_OUTRO.cutaway, { x: B.x0 + 0.3, y: B.y0 + 0.95, w: B.x1 - B.x0 - 0.6, h: 0.85 }, { id: 'gold/outro/cutaway', italic: true, size: 0.46, weight: 560, lines: 1 });
+  // (sweep 9) 9:16's cutaway shot holds only the block's middle (e-cam O2): there the short caption, whole, a size up
+  if (CUTAWAY_P.on) crossLabel(c, S, E_OUTRO.cutawayP, { x: CUTAWAY_P.x - CUTAWAY_P.w / 2, y: B.y0 + 0.95, w: CUTAWAY_P.w, h: 0.85 }, { id: 'gold/outro/cutawayP', italic: true, size: CUTAWAY_P.size, weight: 560, lines: 1 });
+  else crossLabel(c, S, E_OUTRO.cutaway, { x: B.x0 + 0.3, y: B.y0 + 0.95, w: B.x1 - B.x0 - 0.6, h: 0.85 }, { id: 'gold/outro/cutaway', italic: true, size: 0.46, weight: 560, lines: 1 });
   // a dotted leader up to the ring's front
   for (let y = B.y1 + 0.15; y < RING.y - RING.ry - 0.5; y += 0.3) burin(c, S, [[RING.x, y], [RING.x, y + 0.12]], 0.035, { taper: 0 });
   if (wash && SW) {
@@ -556,7 +575,7 @@ function paintBill(c: CanvasRenderingContext2D, S: Scale) {
 
 /** the closing text (the fold-out spread's left page) */
 function drawTextPage(page: GdPage) {
-  furniture(page, 'THE GOLDEN VVORKE', '214', 'gold/outro/L');
+  furniture(page, A_BOOK.runningHead[0], '214', 'gold/outro/L');
   page.draw((c, S) => {
     setType(c, S, E_OUTRO.textHead, { x: -8.5, y: 12.4, w: 17, h: 1.2 }, { id: 'gold/outro/textHead', caps: true, size: 0.62, weight: 640, tracking: 0.18, lines: 1 });
     dropCap(c, S, E_OUTRO.textCap, { x: -8.5, y: 10.4, s: 3.0 }, { id: 'gold/outro/cap' });
@@ -652,6 +671,7 @@ function engraveTunnel(book: GdBook) {
 
 // ---------------------------------------------------------------- build
 export async function buildFold(book: GdBook, T: ETimes, landed: number): Promise<Fold> {
+  CUTAWAY_P.on = book.cin.portrait;
   const sp = book.spread('e-fold', { px: PANEL_PX });
   drawTextPage(sp.left);
   const R = sp.right;
@@ -812,15 +832,16 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
     open0: T.lead - UNFOLD.lead,
     open1: T.lead - UNFOLD.lead + UNFOLD.p2 + UNFOLD.gap + UNFOLD.p3,
     click0: T.smashers + CLICK.after,
-    noteEnd: 0,
+    // the cut to the bill (e-cam O4 at noteEnd - CUT.bill), the scroll's switch with it (outro.ts)
+    noteEnd: T.far,
     refold0: T.worthEnd + REFOLD.after,
     refold1: T.worthEnd + REFOLD.after + REFOLD.p3 + REFOLD.gap + REFOLD.p2,
   };
   prot.click(times.click0, SHARED.protons.gold, CLICK.step);
-  const lastClick = times.click0 + (SHARED.protons.lead - SHARED.protons.gold) * CLICK.step;
-  times.noteEnd = lastClick + 0.15 + NOTE_DUR;
-  R.note(SHARED.protons.fact, { x: P1.note.x, y: P1.note.y, w: P1.note.w, h: P1.note.h }, { t0: lastClick + 0.15, t1: lastClick + 0.15 + NOTE_DUR, size: 0.62, lines: 3, id: 'gold/outro/fact' });
-  R.note(SHARED.closing.smasherCost, { x: P1.total.x, y: P1.total.y, w: P1.total.w, h: P1.total.h }, { t0: T.far + TOTAL_AFTER, t1: T.worth - TOTAL_DONE, size: 0.66, lines: 2, ink: 'red', align: 'center', id: 'gold/outro/total' });
+  // (the camera cuts to the slip `CLICK_CUT` s before the first click: e-cam CUT.click)
+  const factT0 = times.click0 - CLICK_CUT + FACT_IN;
+  R.note(SHARED.protons.fact, { x: P1.note.x, y: P1.note.y, w: P1.note.w, h: P1.note.h }, { t0: factT0, t1: factT0 + NOTE_DUR, size: 0.62, lines: 3, id: 'gold/outro/fact' });
+  R.note(SHARED.closing.smasherCost, { x: P1.total.x, y: P1.total.y, w: P1.total.w, h: P1.total.h }, { t0: T.far + TOTAL_AFTER, t1: T.worth - TOTAL_DONE, size: 0.66, lines: 2, ink: 'red', align: 'center', weight: TOTAL_WEIGHT, id: 'gold/outro/total' });
 
   const open = (t: number) => {
     const a0 = times.open0, a1 = a0 + UNFOLD.p2, b0 = a1 + UNFOLD.gap, b1 = b0 + UNFOLD.p3;

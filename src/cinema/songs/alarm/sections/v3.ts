@@ -41,6 +41,8 @@ const WED_LEAD = 0.14;
 /** the fallout's specks fade in from `lead` s before "fallout" to `full` s after; (mv7 w10) on the outer sill rest the
  *  specks that landed in the `settled` s before that (they fade in with the falling ones), and more land and stay */
 const WED_FALL = { lead: 0.6, full: 0.2, settled: 6 };
+/** (sweep 9) the desk shot's halation (the film stock's default 0.6 bloomed the lit meter into a halo) */
+const DESK_HALATION = 0.22;
 /** cut to the desk this long before "Who" */
 const DESK_LEAD = 0.16;
 /** cut to REEL 4 this long after "aside" ends */
@@ -205,6 +207,8 @@ const section: CinemaSection = {
         desk.layout(cin.portrait);
         desk.update(t, sub.frameT, { pinAt: T.radiation, stampAt: T.emotional, sweepAt: T.brushed, sweepEnd: T.asideEnd });
         look.tint = TINT.desk;
+        // (sweep 9) less halation: the dose meter under the lamp bloomed into a halo over its needle and HIGHLY EMOTIONAL
+        look.halation = DESK_HALATION;
         look.cueAt = T.asideEnd + REEL4_AFTER_ASIDE;
         break;
       }

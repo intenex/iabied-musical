@@ -5,7 +5,9 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, clamp01 } from '../../../kit/anim.ts';
 import { move } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
-import { PRE1 } from '../copy.ts';
+import { PRE1, SHARED } from '../copy.ts';
+/** the night hour of SHARED.log's split pair (LINES OF ATTACK, CHIPS ON TASK), printed in the gap after "free" */
+const SPLIT_HOUR = 0.4;
 import { nightHour, runClock, nightAnchors } from '../night.ts';
 import { HALL, gradeExposure, gradeLog, type ShHall } from '../../../heroes/sh-hall.ts';
 import type { Trails } from '../../../heroes/sh-trails.ts';
@@ -120,11 +122,12 @@ const section: CinemaSection = {
     const wake = wakeUniforms();
     const { hall, log } = await buildWorld(ctx, { fieldGlsl: WAKE_GLSL, fieldUniforms: wake });
     // the log records the split, deadpan, in the gap after "free" (SHARED.log's hour-0.4 entries, cued here)
-    log.cue('LINES OF ATTACK', T.freeEnd + 0.1);
-    log.cue('GPUs ON TASK', T.freeEnd + 0.1);
+    // (the hour-0.4 pair, LINES OF ATTACK and CHIPS ON TASK, found by their hour, not their words: every language matches)
+    const splitTexts = SHARED.log.filter((e) => e.at === SPLIT_HOUR).map((e) => e.text);
+    splitTexts.forEach((s) => log.cue(s, T.freeEnd + 0.1));
     log.feed(2, T.freeEnd + 0.12);
     log.compile();
-    const split = log.jobs.find((j) => j.text.startsWith('GPUs ON TASK'));
+    const split = log.jobs.find((j) => j.text === splitTexts[splitTexts.length - 1]);
     const st = streams();
     const mt = maths(PRE1.maths, HALL.slots.task.clone(), T.thirteen + 0.15, T.freeEnd);
     const cu = curls(hall, T.i - 1.2, T.be, 200);
