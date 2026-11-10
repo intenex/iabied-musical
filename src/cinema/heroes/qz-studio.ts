@@ -451,6 +451,11 @@ export class QzStudio {
   private plinthGlow!: THREE.MeshStandardMaterial;
   private doorSlats: THREE.InstancedMesh | null = null;
   private audience: Audience | null = null;
+  /** show or hide the house's people (seen from behind: rim-lit silhouettes; the seats stay). Outro E1 turns round onto
+   *  the house and seats heroes/qz-crowd.ts's carved puppets in their place */
+  audiencePeople(on: boolean) {
+    this.audience?.showPeople(on);
+  }
   private boardGroup = new THREE.Group();
   private scrimGroup = new THREE.Group();
   private logoGroup = new THREE.Group();
