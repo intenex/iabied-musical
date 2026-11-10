@@ -882,6 +882,13 @@ function drawReport(c: CanvasRenderingContext2D, W: number, H: number, t: number
   statusBar(c, W);
   c.fillStyle = tone(UI.text2);
   line(c, SHARED.apps.news, 22, 72, 160, 'report-app', { size: 14, weight: 650, tracking: 0.02 });
+  // "I made it": blue threads from every slip-up's pin to the orb, drawn first, so they run behind the headline and the
+  // cards and every word stays on top (sweep 9: they crossed "went", "scam", "dare" and the rest)
+  const blue = seg(t, T.i - 0.03, T.made + 0.12);
+  if (blue > 0) {
+    const ink = `rgba(98,150,255,${0.9 * Math.min(1, blue * 1.6)})`;
+    [...REPORT.cards, REPORT.blamed].forEach((r, i) => thread(c, r.x + r.w / 2, r.y + 10, REPORT.orb.x, REPORT.orb.y + 14, seg(blue, i * 0.12, 0.55 + i * 0.12), ink, 1.6, 10 + i * 4));
+  }
   orbBadge(c, REPORT.orb.x, REPORT.orb.y, 15, t, o.core, o.breath);
   c.fillStyle = tone(UI.text);
   txt(c, BR_REPORT.head, { x: 20, y: 90, w: W - 90, h: 76 }, 'report-head', { family: SERIF, weight: 700, maxSize: 30, minSize: 16, maxLines: 2, align: 'left', lineHeight: 1.05 });
@@ -925,12 +932,6 @@ function drawReport(c: CanvasRenderingContext2D, W: number, H: number, t: number
     txt(c, BR_REPORT.blamed, { x: B.x + 60, y: B.y + 16, w: B.w - 68, h: B.h - 24 }, 'report-blamed', { weight: 720, maxSize: 17, minSize: 9, maxLines: 2, align: 'left' });
     pinHead(c, bc.x, bc.y, red);
     c.restore();
-  }
-  // "I made it": blue threads from every slip-up to the orb
-  const blue = seg(t, T.i - 0.03, T.made + 0.12);
-  if (blue > 0) {
-    const ink = `rgba(98,150,255,${0.9 * Math.min(1, blue * 1.6)})`;
-    [...REPORT.cards, B].forEach((r, i) => thread(c, r.x + r.w / 2, r.y + r.h - 6, REPORT.orb.x, REPORT.orb.y + 14, seg(blue, i * 0.12, 0.55 + i * 0.12), ink, 1.6, -40 - i * 8));
   }
   // the field, the suggestion, the tap (A's alibi device)
   suggest(c, REPORT.area, SHARED.alibis.leak, reportTap(T), t, { ...REPORT.kbd, tType: reportTap(T) - 1.95, label: BR_REPORT.fieldLabel, id: 'mini/br/report-suggest' });

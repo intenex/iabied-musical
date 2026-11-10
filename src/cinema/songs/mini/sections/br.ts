@@ -7,6 +7,7 @@ import { BR_LABS, BR_CHAIN, BR_ROUTES, BR_REPORT, BR_EARTH, BR_CURE, BR_CONTACTS
 import { seg, lerp, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { MnPhone, PHONE, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
+import { GRIP } from '../../../heroes/mn-hand.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
 import { aviationPulse } from '../../../heroes/mn-chorus.ts';
 import { NightWindow } from './one-window.ts';
@@ -167,7 +168,7 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
 };
 /** where the thumb waits between taps (UI points, lift mm): beside the phone's right edge, off the glass, so it never covers
  *  the right-hand content of the bridge's screens (the badges, the scan's findings, the alert's text) */
-const THUMB_REST = { x: 430, y: 490, lift: -2 };
+const THUMB_REST = GRIP.rest;
 /** CHAIN too: beside the phone it can't hide the footer, "Handled by human hands" */
 const THUMB_REST_CHAIN = THUMB_REST;
 /** The three close-ups are CUT-INS, not snap zooms (the user's rule, 2026-10-22): a hard cut `lead` s before the
@@ -611,6 +612,35 @@ const section: CinemaSection = {
   },
 
   lyrics(ctx, t): LyricLook {
+    const look = brLook(ctx, t);
+    // the look's theme (pale paper for ink on the magazine, the cure's label in 9:16) follows the shot ON SCREEN, so it flips
+    // on the cut: the spot moves ahead of the cut with the incoming line (spotTime), and its theme went with it, so a pale
+    // fog showed over the dark room, or a dark smudge over the map, for a few frames before each cut (sweep 9)
+    const st = ST.get(ctx);
+    if (!st) return look;
+    const real = shotAt(st.T, t).id;
+    const paperNow = real === 'routes' || (ctx.cin.portrait && real === 'cure');
+    const paperLook = look.voices?.lead?.theme === 'paper';
+    if (paperNow === paperLook) return look;
+    return paperNow ? { ...look, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } } } : { ...look, ...VOICES };
+  },
+
+  samples: 8,
+  // the macro pushes (the footnote, the last job) use a shorter shutter so the small type stays crisp
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    if (!st) return SHUTTER;
+    const { T } = st;
+    const id = shotAt(T, t).id;
+    if (id === 'scan' && t > T.it - SCAN_PUSH.lead) return PUSH_SHUTTER;
+    if (id === 'jobs' && !ctx.cin.portrait && t > T.barely - JOBS_PUSH.lead) return PUSH_SHUTTER;
+    if (id === 'report' && t > T.i - REPORT_PUSH.lead) return PUSH_SHUTTER;
+    return SHUTTER;
+  },
+};
+
+/** the read-along's spot and voice in the bridge, by the shot its incoming line belongs to (section.lyrics settles the theme) */
+function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: number): LyricLook {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
     if (!st) return { ...VOICES, clearFirst: true, place: P ? 0.91 : 0.62, x: P ? 0.5 : 0.27, width: P ? undefined : 0.4, pulse: 0.3 };
@@ -647,20 +677,6 @@ const section: CinemaSection = {
     // the cure: the words sit under the orb, right of the labels
     if (!P && shot === 'cure') return { ...VOICES, clearFirst: true, place: 0.86, x: 0.7, width: 0.5, pulse: 0.3 };
     return { ...VOICES, clearFirst: true, place: 'low', pulse: 0.3 };
-  },
-
-  samples: 8,
-  // the macro pushes (the footnote, the last job) use a shorter shutter so the small type stays crisp
-  shutter: (ctx, t) => {
-    const st = ST.get(ctx);
-    if (!st) return SHUTTER;
-    const { T } = st;
-    const id = shotAt(T, t).id;
-    if (id === 'scan' && t > T.it - SCAN_PUSH.lead) return PUSH_SHUTTER;
-    if (id === 'jobs' && !ctx.cin.portrait && t > T.barely - JOBS_PUSH.lead) return PUSH_SHUTTER;
-    if (id === 'report' && t > T.i - REPORT_PUSH.lead) return PUSH_SHUTTER;
-    return SHUTTER;
-  },
-};
+}
 
 export default section;

@@ -458,13 +458,16 @@ function tools(mats: Record<string, THREE.Material>) {
   const basket = new THREE.Group();
   const bp: THREE.Vector2[] = [new THREE.Vector2(0.0001, 0), new THREE.Vector2(0.075, 0), new THREE.Vector2(0.088, 0.05), new THREE.Vector2(0.09, 0.055)];
   basket.add(new THREE.Mesh(new THREE.LatheGeometry(bp, 40), mats.wicker));
+  // twisted hanks, as wool is wound and sold (sweep 9, critic #7: smooth tori read as plastic pool rings): each a
+  // folded loop twisted on itself into a short rope, two plies round its axis, each ply laid of fine strands twisted
+  // the other way, so the twist and the strands catch the light (SKEIN)
   const dyes = ['skMadder', 'skWeld', 'skWoad', 'skSage', 'skWalnut', 'skBuff'];
   dyes.forEach((d, i) => {
     const a = (i / dyes.length) * Math.PI * 2 + 0.3;
-    const sk = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.011, 10, 28), mats[d]);
-    sk.scale.set(1, 0.42, 1);
-    sk.position.set(Math.cos(a) * 0.034, 0.04 + (i % 2) * 0.008, Math.sin(a) * 0.034);
-    sk.rotation.set(Math.PI / 2 + (i % 3) * 0.2, a, 0.2);
+    const sk = skein(mats[d], i);
+    // lying across the basket, each a little further round and higher as they pile
+    sk.position.set(Math.cos(a) * 0.02, 0.022 + (i % 3) * 0.006, Math.sin(a) * 0.02);
+    sk.rotation.set(0.06 * ((i % 2) * 2 - 1), a + Math.PI / 2 + 0.25, 0.04 * ((i % 3) - 1));
     basket.add(sk);
   });
   basket.position.set(0.52, 0, -0.01);
@@ -472,6 +475,48 @@ function tools(mats: Record<string, THREE.Material>) {
   return g;
 }
 
+
+/** a twisted hank of wool (the basket on the tool shelf): its length (m), the twist's radius and turns, each ply's
+ *  strands (count, radius, their own radius round the ply and turns the other way), the arc it lies in (m of sag) */
+const SKEIN = { len: 0.09, twistR: 0.0047, turns: 1.7, strands: 7, strandR: 0.0019, strandOff: 0.0024, strandTurns: 3.5, sag: 0.006 };
+function skein(mat: THREE.Material, seed: number) {
+  const g = new THREE.Group();
+  const S = SKEIN;
+  // the hank's axis along x, sagging a little in the middle (it lies over the others)
+  const axis = (t: number) => new THREE.Vector3((t - 0.5) * S.len, -S.sag * Math.sin(Math.PI * t), 0);
+  const ph = seed * 1.7;
+  class Strand extends THREE.Curve<THREE.Vector3> {
+    ply: number;
+    k: number;
+    constructor(ply: number, k: number) {
+      super();
+      this.ply = ply;
+      this.k = k;
+    }
+    getPoint(t: number, out = new THREE.Vector3()) {
+      const c = axis(t);
+      const a = this.ply * Math.PI + S.turns * Math.PI * 2 * t + ph;
+      // the ply's centre round the hank's axis, then the strand round the ply's centre, twisted the other way
+      const py = Math.cos(a) * S.twistR, pz = Math.sin(a) * S.twistR;
+      const b = (this.k / S.strands) * Math.PI * 2 - S.strandTurns * Math.PI * 2 * t;
+      return out.set(c.x, c.y + py + Math.cos(b) * S.strandOff, c.z + pz + Math.sin(b) * S.strandOff);
+    }
+  }
+  for (let ply = 0; ply < 2; ply++) {
+    for (let k = 0; k < S.strands; k++) {
+      const geo = new THREE.TubeGeometry(new Strand(ply, k), 120, S.strandR, 7, false);
+      g.add(new THREE.Mesh(geo, mat));
+    }
+  }
+  // the folded ends: a soft knot of wool where the loop turns back (no open tube ends)
+  for (const t of [0, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(S.twistR + S.strandR * 1.3, 16, 12), mat);
+    e.position.copy(axis(t));
+    e.scale.set(0.8, 1, 1);
+    g.add(e);
+  }
+  return g;
+}
 
 // ---------------------------------------------------------------- the hero
 

@@ -141,6 +141,10 @@ const PASS_DIST = { land: 0.4, port: 0.7 };
  *  with the lady and the boat's lantern soft beyond; `low` lifts the card into the upper frame (fraction of the
  *  distance), `aperture` the lens. r3 shot it on black, a flat card in a void. (mv7 w8) aperture 0.0025 (was 0.0035: the
  *  boat below was one big soft blob) */
+/** (sweep 9) where TOMORROW MORNING lands on the pass (fraction of its height) and its width (fraction of the pass's):
+ *  in the clear band under the small line (al-press PASS_LAYOUT); at y 0.74, size 0.6 it was stamped across "to the
+ *  unsinkable ship" */
+const PASS_STAMP = { y: 0.77, size: 0.46 };
 const PASS_AT = { x: 1.55, y: DECK.railH + 0.0306, elev: 0.32, az: 0.55, low: 0.1, aperture: 0.0045 };
 /** (mv7 w9) the friend's hand passing the ticket: he stands at the rail just past its stub (`at`, deck frame; `yaw`
  *  toward the lady in the boat below, `lean` over the rail) at the opening's end, his left hand along the cap with its
@@ -362,7 +366,7 @@ const section: CinemaSection = {
     await Promise.all(Object.values(people).map((p) => p.ready));
     // ---- the pass (D's press), (mv7) lying on the rail's teak cap by the opening, face up, its text toward the deck
     pass = await PrintedCard.create(cin, { id: 'alarm/v2/pass', kind: 'pass', lines: [V2.pass.line, V2.pass.small] }, { mode: 'film' });
-    passStamp = pass.addStamp({ text: V2.pass.stamp, x: 0.44, y: 0.74, rot: -0.12, ink: 'red' });
+    passStamp = pass.addStamp({ text: V2.pass.stamp, x: 0.42, y: PASS_STAMP.y, rot: -0.05, ink: 'red', size: PASS_STAMP.size });
     passRest = new THREE.Group();
     passRest.position.set(PASS_AT.x, PASS_AT.y, 0);
     passRest.rotation.y = Math.PI;
@@ -722,7 +726,9 @@ const section: CinemaSection = {
       for (const p of Object.values(people)) p.group.visible = false;
       const view = Math.floor(sub.frameT * 2) % 3;
       const larm = typeof location !== 'undefined' ? /[?&]alarms=([a-zA-Z]+)/.exec(location.search) : null;
-      lookdev.update(t, { pos: { x: 0, y: 0, z: -2 }, yaw: 0, arms: (larm ? larm[1] : view === 2 ? 'present' : 'rest') as 'rest', smile: 0.4 });
+      // ?almouth=A|E|O|F|closed forces a mouth (look-dev of the replacement mouths)
+      const lmo = typeof location !== 'undefined' ? /[?&]almouth=([A-Za-z]+)/.exec(location.search) : null;
+      lookdev.update(t, { pos: { x: 0, y: 0, z: -2 }, yaw: 0, arms: (larm ? larm[1] : view === 2 ? 'present' : 'rest') as 'rest', smile: 0.4, ...(lmo ? { mouth: lmo[1] as 'A' } : {}) });
       const h = lookdev.height;
       // chest-up mediums (three-quarter, then front): the closest framing the period look carries
       // ?alhead=<angle°>: a head close-up from that angle round the head (0 = the front, 90 = its left side)

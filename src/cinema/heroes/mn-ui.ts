@@ -934,13 +934,11 @@ export interface SuggestOpts {
   id?: string;
 }
 
-/** a thumb's pace on a keyboard (s between the keys it visibly hits): the letters run on between hits */
+/** the pace the field fills at (characters a second): the words land on the thumb's taps over the time the letters would take */
 export const SUGGEST_CPS = 15;
-const THUMB_HOP = 0.21;
-/** a hit takes whichever of the next few letters (this many) lies nearest the last key, as a real thumb's order of attack blurs
- *  at speed: the letters still run on by themselves, and the thumb hops between neighbours instead of zipping across the keyboard */
-const HIT_REACH = 3;
-/** no key is hit this close before the chip's tap (s): the thumb is on its way to the chip by then, and the last letters run on by themselves */
+/** a thumb's quickest hop between taps (s): a run of short words spreads to this */
+const THUMB_HOP = 0.2;
+/** no key is hit this close before the chip's tap (s): the thumb is on its way to the chip by then */
 export const HIT_CLEAR = 0.2;
 /** how long a hit key stays lit (s) */
 const KEY_LIT = 0.09;
@@ -950,45 +948,41 @@ export interface TypingHit {
   x: number;
   y: number;
   t: number;
+  /** how many characters of `typed` are in the field from this hit on */
+  n: number;
 }
 /**
- * The keys a thumb hits as `typed` appears from tType at cps: one every THUMB_HOP s, each the letter that appears at that
- * moment (a space is the space bar). suggest() lights exactly these keys, on exactly these times; tapAt takes them as
- * `{ ...hit, type: true }`, so the thumb is over each key on the frame it lights.
+ * The keys a thumb hits as `typed` goes in, predictive-text style (sweep 9: letters poured out at 15-22 a second while the
+ * thumb hopped about, tied to nothing): one tap a word, on its first letter's key, and the whole word (with its space)
+ * lands in the field on that tap. The taps are even over the time the letters would take at cps (never closer than
+ * THUMB_HOP), so the words fill the same span as before. suggest() lights exactly these keys and shows exactly these words;
+ * tapAt takes them as `{ ...hit, type: true }`, so the thumb is on each key on the frame its word lands.
  */
 export function typingHits(typed: string, tType: number, cps: number, keys: SuggestLayout['keys']): TypingHit[] {
+  const words: { at: number; end: number }[] = [];
+  for (const m of typed.matchAll(/\S+/g)) words.push({ at: m.index!, end: Math.min(typed.length, m.index! + m[0].length + 1) });
+  if (!words.length) return [];
+  const span = Math.max(THUMB_HOP * (words.length - 1), (typed.length / cps) * (words.length - 1) / words.length);
   const out: TypingHit[] = [];
-  const dur = typed.length / cps;
-  const n = Math.max(1, Math.round(dur / THUMB_HOP));
-  let prev: TypingHit | null = null;
-  const chars = [...typed];
-  for (let i = 0; i < n; i++) {
-    const t = tType + (i * dur) / n;
-    let at = Math.floor((t - tType) * cps);
-    // the next few characters there's a key for; the nearest to the last key (the space bar: anywhere along it)
-    let best: TypingHit | null = null;
-    let bestD = 1e9;
-    for (let seen = 0; at < chars.length && seen < HIT_REACH; at++) {
-      const ch = chars[at];
-      const label = ch === ' ' ? 'SPACE' : ch.toUpperCase();
-      const k = keys.find((q) => q.label === label);
-      if (!k) continue;
-      seen++;
-      const cx = k.x + k.w / 2, cy = k.y + k.h / 2;
-      const x: number = prev && k.wide ? Math.min(k.x + k.w - 14, Math.max(k.x + 14, prev.x)) : cx;
-      const d: number = prev ? Math.hypot(x - prev.x, cy - prev.y) : seen === 1 ? 0 : 1e9;
-      if (d < bestD && !(prev && prev.label === label)) {
-        bestD = d;
-        best = { label, x, y: cy, t };
-      }
-    }
-    if (best) {
-      out.push(best);
-      prev = best;
-    }
-  }
+  words.forEach((w, i) => {
+    const t = tType + (words.length > 1 ? (span * i) / (words.length - 1) : 0);
+    let k: SuggestLayout['keys'][number] | undefined;
+    for (let j = w.at; j < w.end && !k; j++) k = keys.find((q) => q.label === typed[j].toUpperCase());
+    // a word with no key of its own (a number, a sign) still lands on a tap: the space bar's middle
+    k ??= keys.find((q) => q.label === 'SPACE');
+    if (k) out.push({ label: k.label, x: k.x + k.w / 2, y: k.y + k.h / 2, t, n: w.end });
+  });
   return out;
 }
+
+/** how many characters of `typed` are in the field at t (the words land on the hits: typingHits) */
+export function typedCount(typed: string, tType: number, cps: number, t: number) {
+  let n = 0;
+  for (const h of typingHits(typed, tType, cps, TYPE_KEYS)) if (t >= h.t) n = h.n;
+  return n;
+}
+/** (typedCount only needs the times: any keyboard's labels) */
+const TYPE_KEYS = [...'QWERTYUIOPASDFGHJKLZXCVBNM'].map((label) => ({ label, x: 0, y: 0, w: 1, h: 1 })).concat([{ label: 'SPACE', x: 0, y: 0, w: 1, h: 1 }]) as SuggestLayout['keys'];
 
 /** those hits as taps for MnPhone.tapAt: put them before the chip's tap */
 export const typedKeys = (typed: string, tType: number, cps: number, keys: SuggestLayout['keys']) => typingHits(typed, tType, cps, keys).map((h) => ({ x: h.x, y: h.y, t: h.t, type: true }));
@@ -1005,7 +999,7 @@ export function suggest(c: CanvasRenderingContext2D, r: Rect, alibi: Alibi, tTap
   const L = suggestLayout(r, { kbdH: o.kbdH, fieldH: o.fieldH });
   const cps = o.cps ?? SUGGEST_CPS;
   const tType = o.tType ?? tTap - 1.9;
-  const typedN = Math.floor(clamp01((t - tType) / Math.max(0.05, alibi.typed.length / cps)) * alibi.typed.length);
+  const typedN = typedCount(alibi.typed, tType, cps, t);
   const tTyped = tType + alibi.typed.length / cps;
   const offer = easeOut(seg(t, Math.min(tTyped - 0.05, tTap - 0.5), Math.min(tTyped + 0.3, tTap - 0.1)));
   const press = seg(t, tTap - 0.06, tTap) * (1 - seg(t, tTap + 0.12, tTap + 0.3));

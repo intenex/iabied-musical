@@ -117,6 +117,22 @@ const FACE_GLOW = 0.14;
 /** a soft fill low in the human shed (door-local x toward the walkway, height, depth; power), so the lower cages read as paper
  *  dolls too: the bulbs hang high, and under them the dark faces with lit cheeks read as red eyes in the dark */
 const SHED_LOW_FILL = { x: 0.05, y: 0.72, z: 0.14, power: 0.42, distance: 1.5, decay: 1.4 };
+/** the human shed's rows behind the long lens's subject (the big doll is row 0, level 2) fall off to a soft dark: each row's
+ *  cages, dolls, prints, faces and bags × floor + (1 - floor) exp(-row k) (row 0 is at the glass). `dark` while the shed is
+ *  dark (shot B: the smiling doll in front, the rows behind it only a hint), easing to `lit` as the shed's lights come on at
+ *  "Humans" (the light reveals the rows). Sweep 9: the far rows' lit candy cages stacked into coloured strips at shot B's left */
+export const ROW_FADE = { dark: { k: 1.4, floor: 0.05 }, lit: { k: 0.32, floor: 0.28 } };
+export function rowFade(row: number, lit = 0) {
+  const k = ROW_FADE.dark.k + (ROW_FADE.lit.k - ROW_FADE.dark.k) * lit;
+  const floor = ROW_FADE.dark.floor + (ROW_FADE.lit.floor - ROW_FADE.dark.floor) * lit;
+  return floor + (1 - floor) * Math.exp(-row * k);
+}
+/** "happy on a drip": ONE big IV bag (HAPPY) outside the bars, hanging in the walkway on a rod from the shed's ceiling, its
+ *  pink tube running down and in between two front bars to the sleeve of the big doll (`row`, `level`: shot B's subject).
+ *  True metres: the bag's centre (above shot B's frame in both aspects, so the long lens shows only the tube coming down
+ *  into the arm and the zoom-out reveals the bag), its size; the drop falls in its chamber on "drip" with every other
+ *  bag's. The cages' own bags were tiny and behind bars (sweep 9). */
+export const HERO_DRIP = { row: 0, level: 2, at: [0.012, 1.78, -0.19] as const, size: [0.165, 0.24, 0.03] as const, glow: [0.0, 0.05], body: '#C9628E', drop: [0.5, 0.7] };
 const SKIN = ['#F6D3B8', '#E8B48F', '#C68A63', '#8D5A3B', '#5E3A26', '#F1C9A5', '#D9A27E'];
 const HAIR = ['#2B1B12', '#4A2C1A', '#8A5A2B', '#D8B26A', '#1A1416', '#A0522D', '#3A2A20'];
 const SHIRT = [IC.pink, IC.mint, IC.lilac, IC.butter, '#FFB7A0', IC.cream, '#F7A8C8'];
@@ -288,26 +304,30 @@ function shirtPrint() {
   });
 }
 
-/** an IV bag's printed label */
-function bagTexture(word: string) {
-  return label(128, 192, (c, w, h) => {
+/** an IV bag's printed label (k: the canvas's scale; `body`: fill the bag's film too, for the hero bag) */
+function bagTexture(word: string, k = 1, body?: string) {
+  return label(128 * k, 192 * k, (c, w, h) => {
     c.fillStyle = 'rgba(255,255,255,0)';
     c.clearRect(0, 0, w, h);
+    if (body) {
+      c.fillStyle = body;
+      c.fillRect(0, 0, w, h);
+    }
     c.fillStyle = 'rgba(255,255,255,0.92)';
-    c.fillRect(14, 50, w - 28, 74);
+    c.fillRect(14 * k, 50 * k, w - 28 * k, 74 * k);
     c.fillStyle = '#E2477F';
     c.textAlign = 'center';
-    fitText(c, word, (p) => `900 ${p}px "Big Shoulders Display"`, 44, w - 36);
-    c.fillText(word, w / 2, 96);
+    fitText(c, word, (p) => `900 ${p}px "Big Shoulders Display"`, 44 * k, w - 36 * k);
+    c.fillText(word, w / 2, 96 * k);
     // a little smiley
     c.strokeStyle = '#E2477F';
-    c.lineWidth = 3;
+    c.lineWidth = 3 * k;
     c.beginPath();
-    c.arc(w / 2, 112, 7, 0.2, Math.PI - 0.2);
+    c.arc(w / 2, 112 * k, 7 * k, 0.2, Math.PI - 0.2);
     c.stroke();
     // graduations
-    c.fillStyle = 'rgba(255,255,255,0.7)';
-    for (let i = 0; i < 6; i++) c.fillRect(w - 26, 132 + i * 9, i % 2 ? 6 : 10, 2);
+    c.fillStyle = body ? 'rgba(226,71,127,0.55)' : 'rgba(255,255,255,0.7)';
+    for (let i = 0; i < 6; i++) c.fillRect(w - 26 * k, (132 + i * 9) * k, (i % 2 ? 6 : 10) * k, 2 * k);
   });
 }
 
@@ -438,7 +458,14 @@ function henParts() {
 }
 
 // ---------------------------------------------------------------- cages
-function cageGeometry(kind: ShedKind) {
+/**
+ * The candy cages' panels (sweep 9). Shot B's long lens looks along the row, so every doll was seen through the side
+ * panels of every cage in front of it: the bars stacked into coloured strips and moiré, the dolls ghosted behind
+ * layers of wire. Now a human cage has bars only on its front (the walkway side) and the row's END panel (the side
+ * toward the glass, on the first row only: `end`); the panels between cages are open frames (their top and bottom
+ * rails). From the pair's eye each doll is behind one plane of bars. The hens keep their full galvanised cages.
+ */
+function cageGeometry(kind: ShedKind, part: 'box' | 'end' = 'box') {
   const { cw, cd, ch } = SHED;
   const r = kind === 'human' ? 0.0017 : 0.0014;
   const parts: THREE.BufferGeometry[] = [];
@@ -454,18 +481,27 @@ function cageGeometry(kind: ShedKind) {
     parts.push(g);
   };
   // the cage occupies x 0..cd (wall at x = 0, front at x = cd), z -cw/2..cw/2, y 0..ch
+  const nS = kind === 'human' ? 6 : 8;
+  if (part === 'end') {
+    // the row's end panel (toward the glass, +z): its vertical bars only (the box carries its rails)
+    for (let i = 1; i < nS; i++) {
+      const x = (cd * i) / nS;
+      bar(x, 0, cw / 2, x, ch, cw / 2);
+    }
+    return mergeGeometries(parts.map((g) => g.toNonIndexed()));
+  }
   const nF = kind === 'human' ? 7 : 10;
   for (let i = 0; i <= nF; i++) {
     const z = -cw / 2 + (cw * i) / nF;
     bar(cd, 0, z, cd, ch, z); // front (walkway) bars
   }
   for (const y of kind === 'human' ? [0.004, ch * 0.5, ch - 0.004] : [0.004, ch * 0.33, ch * 0.66, ch - 0.004]) bar(cd, y, -cw / 2, cd, y, cw / 2, r * 1.3);
-  const nS = kind === 'human' ? 6 : 8;
   for (const z of [-cw / 2, cw / 2]) {
-    for (let i = 1; i < nS; i++) {
-      const x = (cd * i) / nS;
-      bar(x, 0, z, x, ch, z);
-    }
+    if (kind === 'hen')
+      for (let i = 1; i < nS; i++) {
+        const x = (cd * i) / nS;
+        bar(x, 0, z, x, ch, z);
+      }
     bar(0, ch - 0.004, z, cd, ch - 0.004, z, r * 1.3);
     bar(0, 0.004, z, cd, 0.004, z, r * 1.3);
   }
@@ -526,6 +562,15 @@ function applyForced(root: THREE.Object3D, eye: THREE.Vector3) {
       }
     }
   }
+}
+
+/** an instanced material's glow (emissive) scaled by the instance colour too, so a faded row's faces and bags don't glow
+ *  out of the dark (ROW_FADE) */
+function fadeGlow(m: THREE.MeshStandardMaterial, key: string) {
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\n totalEmissiveRadiance *= vColor;\n#endif');
+  };
+  m.customProgramCacheKey = () => key;
 }
 
 export class Shed {
@@ -609,12 +654,16 @@ export class Shed {
           .replace('#include <common>', '#include <common>\nvarying vec3 vCageL; uniform float uSmileSpill; uniform vec3 uSmileCol;')
           .replace(
             '#include <emissivemap_fragment>',
-            `#include <emissivemap_fragment>\n{ vec3 d = (vCageL - vec3(${fx.toFixed(3)}, ${fy.toFixed(3)}, ${fz.toFixed(3)})) * vec3(${SMILE_SPILL.xK.toFixed(3)}, 1.0, 1.0); totalEmissiveRadiance += uSmileCol * uSmileSpill * exp(-dot(d, d) / ${(SMILE_SPILL.r * SMILE_SPILL.r).toFixed(5)}); }`,
+            // the spill fades with the row (ROW_FADE: the instance colour's brightest channel carries it)
+            `#include <emissivemap_fragment>\n{ vec3 d = (vCageL - vec3(${fx.toFixed(3)}, ${fy.toFixed(3)}, ${fz.toFixed(3)})) * vec3(${SMILE_SPILL.xK.toFixed(3)}, 1.0, 1.0); float rf = 1.0;\n#ifdef USE_INSTANCING_COLOR\n rf = max(vColor.r, max(vColor.g, vColor.b));\n#endif\n totalEmissiveRadiance += uSmileCol * uSmileSpill * rf * exp(-dot(d, d) / ${(SMILE_SPILL.r * SMILE_SPILL.r).toFixed(5)}); }`,
           );
       };
-      this.cageMat.customProgramCacheKey = () => 'icShedCageSpill';
+      this.cageMat.customProgramCacheKey = () => 'icShedCageSpill2';
     }
     const cages = new THREE.InstancedMesh(cg, this.cageMat, this.count);
+    // the row's end panel (human: the first row's side toward the glass; see cageGeometry)
+    const endSlots = kind === 'human' ? this.slots.map((sl, i) => (sl.row === 0 ? i : -1)).filter((i) => i >= 0) : [];
+    const ends = endSlots.length ? new THREE.InstancedMesh(cageGeometry(kind, 'end'), this.cageMat, endSlots.length) : null;
     const trayG = new RoundedBoxGeometry(S.cd, 0.012, S.cw - 0.004, 1, 0.003);
     trayG.translate(S.cd / 2, -0.004, 0);
     const trayMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', metalness: kind === 'human' ? 0 : 0.7, roughness: 0.5, envMap: env(), envMapIntensity: 0.04 });
@@ -626,10 +675,17 @@ export class Shed {
       cages.setMatrixAt(i, _m);
       trays.setMatrixAt(i, _m);
       const col = new THREE.Color(kind === 'human' ? CAGE[Math.floor(r() * CAGE.length)] : '#B9C0C8');
-      cages.setColorAt(i, col);
-      trays.setColorAt(i, kind === 'human' ? col.clone().lerp(new THREE.Color('#FFFFFF'), 0.4) : new THREE.Color('#8F969E'));
+      const row = kind === 'human' ? sl.row : -1;
+      this.paint(cages, i, col, row);
+      this.paint(trays, i, kind === 'human' ? col.clone().lerp(new THREE.Color('#FFFFFF'), 0.4) : new THREE.Color('#8F969E'), row);
+      const e = ends ? endSlots.indexOf(i) : -1;
+      if (ends && e >= 0) {
+        ends.setMatrixAt(e, _m);
+        this.paint(ends, e, col, row);
+      }
     });
     build.add(cages, trays);
+    if (ends) build.add(ends);
     if (kind === 'human') this.buildPeople(o, r, build);
     else this.buildHens(o, r, build);
     // the door's light on the floor (true size, forced with the shed): a wedge from the gap toward the walkway
@@ -758,6 +814,7 @@ export class Shed {
     const heads = new THREE.InstancedMesh(headG, headMat, n);
     const faceG = new THREE.PlaneGeometry(0.084, 0.084);
     this.faceMat = new THREE.MeshStandardMaterial({ map: face, transparent: true, alphaTest: 0.05, roughness: 0.7, emissive: new THREE.Color('#FFFFFF'), emissiveMap: face, emissiveIntensity: 0, envMap: env(), envMapIntensity: 0.02, depthWrite: false });
+    fadeGlow(this.faceMat, 'icShedFace');
     const faces = new THREE.InstancedMesh(faceG, this.faceMat, n);
     // the printed clothes, and the white die-cut sheet behind the whole doll
     const printG = new THREE.PlaneGeometry(PRINT_W, PRINT_H);
@@ -786,6 +843,7 @@ export class Shed {
     const bagG = new RoundedBoxGeometry(0.05, 0.072, 0.014, 2, 0.006);
     const bagTex = bagTexture(o.drip ?? 'HAPPY');
     this.bagMat = new THREE.MeshStandardMaterial({ color: '#FFD0E2', map: bagTex, transparent: true, opacity: 0.92, roughness: 0.15, metalness: 0, emissive: new THREE.Color('#FF7FB0'), emissiveIntensity: 0, envMap: env(), envMapIntensity: 0.25 });
+    fadeGlow(this.bagMat, 'icShedBag');
     const bags = new THREE.InstancedMesh(bagG, this.bagMat, n);
     const chamberG = new THREE.CylinderGeometry(0.006, 0.006, 0.022, 10);
     const tubeMat = new THREE.MeshStandardMaterial({ color: '#F4F8FF', transparent: true, opacity: 0.6, roughness: 0.1, envMap: env(), envMapIntensity: 0.3, side: THREE.DoubleSide });
@@ -797,6 +855,9 @@ export class Shed {
     this.drops.userData.real = true;
     const vi = [0, 0, 0, 0];
     const tmpQ = new THREE.Quaternion();
+    const H = HERO_DRIP;
+    let heroArm: THREE.Vector3 | null = null;
+    let heroEntry: THREE.Vector3 | null = null;
     this.slots.forEach((sl, i) => {
       const inX = sl.wall === -1 ? sl.x + S.cd * 0.5 : sl.x - S.cd * 0.5;
       // turned to face the viewer (a little short of it: the cut-out still reads as paper)
@@ -804,51 +865,130 @@ export class Shed {
       tmpQ.setFromEuler(_e.set(0, yaw, 0));
       const base = V3(inX, sl.y + 0.004, sl.z + 0.02);
       const sc = PERSON_SCALE * (0.94 + r() * 0.12);
+      const row = sl.row;
+      const grey = new THREE.Color(1, 1, 1);
       _s.setScalar(sc);
       _m.compose(base, tmpQ, _s);
       torsos.setMatrixAt(i, _m);
-      torsos.setColorAt(i, new THREE.Color(SHIRT[Math.floor(r() * SHIRT.length)]));
+      this.paint(torsos, i, new THREE.Color(SHIRT[Math.floor(r() * SHIRT.length)]), row);
       const at = (x: number, y: number, z: number) => V3(x, y, z).multiplyScalar(sc).applyQuaternion(tmpQ).add(base);
       _m.compose(at(0, 0, 0.0008), tmpQ, _s);
       prints.setMatrixAt(i, _m);
+      this.paint(prints, i, grey, row);
       _m.compose(at(0, 0, -0.0052), tmpQ, _s);
       dieTorsos.setMatrixAt(i, _m);
+      this.paint(dieTorsos, i, grey, row);
       _m.compose(at(0, 0.168, -0.0072), tmpQ, _s);
       dieHeads.setMatrixAt(i, _m);
+      this.paint(dieHeads, i, grey, row);
       _m.compose(at(0, 0.168, 0.003), tmpQ, _s);
       heads.setMatrixAt(i, _m);
-      heads.setColorAt(i, new THREE.Color(SKIN[Math.floor(r() * SKIN.length)]));
+      this.paint(heads, i, new THREE.Color(SKIN[Math.floor(r() * SKIN.length)]), row);
       _m.compose(at(0, 0.166, 0.0062), tmpQ, _s);
       faces.setMatrixAt(i, _m);
+      this.paint(faces, i, grey, row);
       const v = variants[i];
       const hc = new THREE.Color(HAIR[Math.floor(r() * HAIR.length)]);
       _m.compose(at(0, 0.168, -0.0045), tmpQ, _s);
       hairBacks[v].setMatrixAt(vi[v], _m);
-      hairBacks[v].setColorAt(vi[v], hc);
+      this.paint(hairBacks[v], vi[v], hc, row);
       _m.compose(at(0, 0.168, 0.0075), tmpQ, _s);
       hairFronts[v].setMatrixAt(vi[v], _m);
-      hairFronts[v].setColorAt(vi[v], hc);
+      this.paint(hairFronts[v], vi[v], hc, row);
       _m.compose(at(0, 0.168, -0.0092), tmpQ, _s);
       dieHairs[v].setMatrixAt(vi[v], _m);
+      this.paint(dieHairs[v], vi[v], grey, row);
       vi[v]++;
       // the bag hangs from the cage roof at the person's side, toward the walkway
       const side = sl.wall === -1 ? 1 : -1;
       const bx = inX + side * 0.075;
       const bz = sl.z - 0.04;
-      _s.setScalar(1);
+      // the hero doll's drip is the big bag outside the bars (HERO_DRIP): its own small bag, chamber and tube go
+      const hero = sl.row === H.row && sl.level === H.level;
+      if (hero) {
+        // its arm on the walkway side (the paper bust's sleeve), and where the tube comes in between two front bars
+        heroArm = at(-0.058 * sl.wall, 0.05, 0.004);
+        heroEntry = V3(sl.wall === -1 ? sl.x + S.cd : sl.x - S.cd, sl.y + S.ch * 0.36, sl.z + 0.004);
+      }
+      _s.setScalar(hero ? 0.0001 : 1);
       _m.compose(V3(bx, sl.y + S.ch - 0.06, bz), tmpQ, _s);
       bags.setMatrixAt(i, _m);
+      this.paint(bags, i, grey, row);
       _m.compose(V3(bx, sl.y + S.ch - 0.11, bz), _q.identity(), _s);
       chambers.setMatrixAt(i, _m);
-      _s.set(side, 1, 1);
+      this.paint(chambers, i, grey, row);
+      _s.set(side, 1, 1).multiplyScalar(hero ? 0.0001 : 1);
       _m.compose(V3(bx, sl.y + S.ch - 0.122, bz), _q.identity(), _s);
       tubes.setMatrixAt(i, _m);
+      this.paint(tubes, i, grey, row);
       _s.setScalar(1);
       this.dropBase.push(V3(bx, sl.y + S.ch - 0.104, bz));
+      this.dropFade.push(hero ? 0 : 1);
+      this.paint(this.drops!, i, grey, row);
     });
     root.add(torsos, prints, dieTorsos, dieHeads, ...dieHairs, heads, faces, bags, chambers, tubes, ...hairBacks, ...hairFronts);
+    // ---- the hero drip (true metres, forced with the shed): the bag on a hook from the ceiling, its chamber, the pink tube
+    {
+      const [hx, hy, hz] = H.at;
+      const [bw, bh, bd] = H.size;
+      // the film is the pink fluid seen through clear plastic; the white label and its pink word carry the read
+      const tex = bagTexture(o.drip ?? 'HAPPY', 3, H.body);
+      this.heroBagMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', map: tex, roughness: 0.5, metalness: 0, emissive: new THREE.Color('#FFFFFF'), emissiveMap: tex, emissiveIntensity: H.glow[0], envMap: env(), envMapIntensity: 0.1 });
+      const bag = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, bd, 3, Math.min(bd * 0.45, 0.012)), this.heroBagMat);
+      bag.position.set(hx, hy, hz);
+      // face the viewer (the label reads square-on from the pair's eye)
+      bag.rotation.y = Math.atan2(o.eye.x - hx, o.eye.z - hz);
+      const steel = new THREE.MeshStandardMaterial({ color: '#C9CED6', metalness: 0.9, roughness: 0.3, envMap: env(), envMapIntensity: 0.5 });
+      const ceilY = 1.98;
+      const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, ceilY - (hy + bh / 2), 6), steel);
+      hook.position.set(hx, (ceilY + hy + bh / 2) / 2, hz);
+      const chTop = hy - bh / 2;
+      const chamber = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.04, 14, 1, true), new THREE.MeshStandardMaterial({ color: '#F4F8FF', transparent: true, opacity: 0.55, roughness: 0.1, envMap: env(), envMapIntensity: 0.4, side: THREE.DoubleSide }));
+      chamber.position.set(hx, chTop - 0.024, hz);
+      this.heroDropAt = V3(hx, chTop - 0.01, hz);
+      root.add(bag, hook, chamber);
+      if (heroArm && heroEntry) {
+        const a = V3(hx, chTop - 0.044, hz);
+        const e = heroEntry as THREE.Vector3;
+        const arm = heroArm as THREE.Vector3;
+        // a slack loop: down from the chamber, sagging below the entry, in between the bars to the sleeve
+        // down from the chamber, drifting over to hang just outside the front bars, then in between two of them to the sleeve
+        const sx = Math.sign(e.x - a.x);
+        const curve = new THREE.CatmullRomCurve3([a, V3(a.x + 0.01 * sx, a.y - 0.07, a.z), V3(e.x - 0.03 * sx, (a.y + e.y) / 2 - 0.04, (a.z + e.z) / 2), V3(e.x - 0.022 * sx, e.y + 0.012, e.z), e, arm]);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.0022, 8, false), new THREE.MeshStandardMaterial({ color: '#FFB3CF', emissive: new THREE.Color('#FF7FB0'), emissiveIntensity: 0.12, roughness: 0.2, envMap: env(), envMapIntensity: 0.3 }));
+        root.add(tube);
+      }
+      this.heroDropMat = new THREE.MeshBasicMaterial({ color: '#FF9CC4' });
+      this.heroDrop = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 10, 8), this.heroDropMat);
+      this.heroDrop.userData.real = true;
+      this.group.add(this.heroDrop);
+    }
     this.group.add(this.drops);
   }
+  /** every instance whose colour fades with its row (ROW_FADE): its base colour and row (-1: never fades) */
+  private faded: { m: THREE.InstancedMesh; i: number; base: THREE.Color; row: number }[] = [];
+  private fadeLit = -1;
+  private paint(m: THREE.InstancedMesh, i: number, c: THREE.Color, row: number) {
+    this.faded.push({ m, i, base: c.clone(), row });
+    m.setColorAt(i, row < 0 ? c : c.clone().multiplyScalar(rowFade(row, 0)));
+  }
+  private applyFade(lit: number) {
+    if (lit === this.fadeLit) return;
+    this.fadeLit = lit;
+    const touched = new Set<THREE.InstancedMesh>();
+    const c = new THREE.Color();
+    for (const f of this.faded) {
+      if (f.row < 0) continue;
+      f.m.setColorAt(f.i, c.copy(f.base).multiplyScalar(rowFade(f.row, lit)));
+      touched.add(f.m);
+    }
+    for (const m of touched) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }
+  private heroBagMat?: THREE.MeshStandardMaterial;
+  private heroDrop?: THREE.Mesh;
+  private heroDropMat?: THREE.MeshBasicMaterial;
+  private heroDropAt?: THREE.Vector3;
+  private dropFade: number[] = [];
 
   private buildHens(o: ShedOpts, r: () => number, root: THREE.Group) {
     const n = this.count;
@@ -932,19 +1072,29 @@ export class Shed {
     if (this.smileSpill) this.smileSpill.value = SMILE_SPILL.power * (o.smiles ?? 0);
     if (this.faceMat) this.faceMat.emissiveIntensity = FACE_GLOW * (o.smiles ?? 0);
     if (this.bagMat) this.bagMat.emissiveIntensity = 0.05 + 0.45 * L;
+    if (this.kind === 'human') this.applyFade(L);
+    if (this.heroBagMat) this.heroBagMat.emissiveIntensity = HERO_DRIP.glow[0] + (HERO_DRIP.glow[1] - HERO_DRIP.glow[0]) * L;
     if (this.drops && this.dropMat) {
       const d = o.drip ?? -1;
+      // each bag drips on its own rhythm; on the synchronised word every drop falls together
+      const dropU = (ph: number) => (d > 0 && t > d - 0.05 && t < d + 0.6 ? Math.min(1, Math.max(0, (t - d) / 0.35)) : (t * 0.9 + ph) % 1);
       this.dropBase.forEach((b, i) => {
-        // each bag drips on its own rhythm; on the synchronised word every drop falls together
-        const ph = (i * 0.618) % 1;
-        let u = (t * 0.9 + ph) % 1;
-        if (d > 0 && t > d - 0.05 && t < d + 0.6) u = Math.min(1, Math.max(0, (t - d) / 0.35));
+        const u = dropU((i * 0.618) % 1);
         const f = forced(V3(b.x, b.y - 0.014 * u * u, b.z), this.eye);
-        _m.compose(f.p, _q.identity(), _s.setScalar(u < 1 ? f.s : 0.0001));
+        _m.compose(f.p, _q.identity(), _s.setScalar(u < 1 && this.dropFade[i] > 0 ? f.s : 0.0001));
         this.drops!.setMatrixAt(i, _m);
       });
       this.drops.instanceMatrix.needsUpdate = true;
       this.dropMat.color.set('#FF9CC4').multiplyScalar(0.6 + 1.6 * L);
+      if (this.heroDrop && this.heroDropAt) {
+        // the hero chamber's drop: it forms, then falls the chamber's height (on "drip" with all the others)
+        const u = dropU(0.37);
+        const b = this.heroDropAt;
+        const f = forced(V3(b.x, b.y - 0.024 * u * u, b.z), this.eye);
+        this.heroDrop.position.copy(f.p);
+        this.heroDrop.scale.setScalar(u < 1 ? f.s * (0.6 + 0.4 * Math.min(1, u * 3)) : 0.0001);
+        this.heroDropMat!.color.set('#FF9CC4').multiplyScalar(HERO_DRIP.drop[0] + (HERO_DRIP.drop[1] - HERO_DRIP.drop[0]) * L);
+      }
     }
   }
 }

@@ -47,6 +47,9 @@ const IT_TAP_LEAD = 0.12;
 const DASH_TYPE_AFTER = 0.05;
 /** the thumb arrives this long before an alibi tap (so the chip reads first) */
 const THUMB_APPROACH = 0.32;
+/** LATE: where across the banner the thumb taps it (share of the screen's width): on its right half, so the hand slides up
+ *  the phone to reach it, not off its left edge (sweep 9) */
+const LATE_TAP_X = 0.74;
 /** the phone's pose in the phone shots */
 const POSE: PoseName = 'lying';
 /** soft city bokeh behind the phone (phone backdrop) */
@@ -118,6 +121,9 @@ const LYRIC_OPEN = { place: 0.17, x: 0.75, width: 0.36 };
  *  above the band in these shots (`PORTRAIT_FLOOR`), and the line is gone by the cut into PUSH (`goneBy`: its last word
  *  ends 24.29, the cut is 24.45; the macro's white trace crosses the band's left end at 24.47). */
 const LYRIC_OPEN_P = { place: 0.9 };
+/** 9:16 DISTILL, LATE and HARD: the read-along's height, under the phone's foot (at 0.9 the bezel ran through its first row) */
+const LYRIC_LOW_P = 0.935;
+const LYRIC_LOW_P_SHOTS = ['DISTILL', 'LATE', 'HARD'];
 /** 9:16, LYRIC_OPEN_SHOTS: the phone's bottom edge stays at or above this fraction of the frame height (the band
  *  below is line 5's): the camera aims lower on the screen as it fills in (`floorV`), so the push grows upward. Keep
  *  VIDEOS's and ROUTES's `fP` at or under ~0.84, or the status bar and the screens' titles leave the top */
@@ -287,7 +293,7 @@ const section: CinemaSection = {
         thumb = phone.tapAt(t, [...typedKeys(SHARED.alibis.gpus.typed, st.typeDash, SUGGEST_CPS, L.keys), { x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapDash, approach: THUMB_APPROACH, hold: 0.1 }]);
         taps.push(st.tapDash);
       } else if (shot === 'LATE') {
-        thumb = phone.tapAt(t, [{ x: UI.w * 0.55, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.18 }]);
+        thumb = phone.tapAt(t, [{ x: UI.w * LATE_TAP_X, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.12 }]);
         taps.push(T.alone);
       }
       const winShot = (V1_WINDOW_SHOTS as readonly Shot[]).includes(shot);
@@ -447,6 +453,9 @@ const section: CinemaSection = {
     if (P) {
       // line 5's four shots share one spot below the phone (LYRIC_OPEN_P; the phone stays above it, PORTRAIT_FLOOR)
       if (LYRIC_OPEN_SHOTS.includes(shot)) return { ...VOICES, ...LYRIC_OPEN_P, ...gone };
+      // the room's shots: a touch lower than the band's middle, so the phone's foot and home bar stay clear of the words
+      // (sweep 9: "in every pocket" and "not that hard" lay across the bezel)
+      if (LYRIC_LOW_P_SHOTS.includes(shot)) return { ...VOICES, place: LYRIC_LOW_P, ...gone };
       return { ...VOICES, place: 0.9, ...gone };
     }
     if (LYRIC_OPEN_SHOTS.includes(shot)) return { ...VOICES, ...LYRIC_OPEN };

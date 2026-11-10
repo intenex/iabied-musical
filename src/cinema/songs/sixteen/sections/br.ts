@@ -103,9 +103,10 @@ const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6, stop: 0.72 };
 const S6 = { l: { a: V(1.55, 1.15, -12.2), b: V(1.4, 1.3, -13.0), look: 0.5, fov: 50 }, p: { a: V(1.4, 1.15, -12.6), b: V(1.25, 1.3, -13.3), look: 0.52, fov: 64 } };
 /** the desk lamp left on at the bench (world base, turn) and its level */
 const LAMP_AT = { pos: V(-2.45, 0.765, 1.0), yaw: 0.2, level: 1 };
-/** S7: the calendar on A's bench (world) and the camera close on it (a → b) */
+/** S7: the calendar on A's bench (world) and the camera close on it (a → b). 16:9 (sweep 9): wider and aimed a little
+ *  higher, so the page's SPRINGTIME head sits whole under the caption band and the base above the read-along */
 const CAL_AT = V(-1.55, 0.765, 0.8);
-const S7 = { l: { a: V(-1.3, 0.95, 1.25), b: V(-1.36, 0.93, 1.17), tgt: V(-1.57, 0.84, 0.8), fov: 39 }, p: { a: V(-1.31, 0.96, 1.3), b: V(-1.36, 0.94, 1.22), tgt: V(-1.57, 0.84, 0.8), fov: 46 } };
+const S7 = { l: { a: V(-1.3, 0.95, 1.25), b: V(-1.36, 0.93, 1.17), tgt: V(-1.57, 0.851, 0.8), fov: 43 }, p: { a: V(-1.31, 0.96, 1.3), b: V(-1.36, 0.94, 1.22), tgt: V(-1.57, 0.84, 0.8), fov: 46 } };
 /** S7: a warm raking light low from the right across the calendar's page (world position, power) */
 const CAL_RAKE = { pos: V(-1.05, 0.86, 0.95), power: 0.25 };
 /** S7 (sweep 7): a soft light from above and behind the calendar onto the bench in front of it, so the slate top shows
@@ -135,9 +136,12 @@ const CAP = { fade: 0.35 };
  *   answers  "Tomorrow" → "So"        S1 (the door) and S2 (the sheets)      ≈ 4.7 s fully legible
  *   seeds    "So" → "training"        S3 (the braids) into S4                ≈ 2.8 s
  *   grow     "training" → "and"       S4 (the developer) into S5             ≈ 3.2 s
- *   proofs   "and" (… be proud) → "Not"  S5 (the proofs) into S6             ≈ 2.4 s
- *   riemann  "Not" → "Connect"        S6 (the line) and S7 (the calendar)    ≈ 3.9 s
+ *   proofs   "and" (… be proud) → "The"  S5 (the proofs)                     ≈ 1.7 s
+ *   riemann  "The" → "And" (then)     S6 (the line) alone                    ≈ 2.8 s
+ *   release  "And" (then) → "Connect" S7 (the calendar) alone                ≈ 2.7 s
  *   ship     "Connect" → the end      S8 (the plug) and S8b (the tile)       ≈ 3.2 s
+ * (sweep 9: the Riemann caption ran on over S7's calendar, covering SPRINGTIME and saying nothing about it; each of
+ * S6 and S7 now has its own caption, changing on their cut words)
  */
 const CAPS: { id: string; at: keyof BrTimes; box: 'top' | 'seeds'; text: (portrait: boolean) => string }[] = [
   { id: 'answers', at: 'tomorrow', box: 'top', text: () => BR.captionAnswers },
@@ -145,7 +149,8 @@ const CAPS: { id: string; at: keyof BrTimes; box: 'top' | 'seeds'; text: (portra
   { id: 'grow', at: 'training', box: 'top', text: () => BR.captionGrow },
   { id: 'proofs', at: 'proofsAnd', box: 'top', text: () => BR.captionProofs },
   // (9:16: one sentence a row, the aside on its own: balanced, it broke "(IN" off the end of row 2)
-  { id: 'riemann', at: 'not', box: 'top', text: (P) => (P ? `${bySentence(BR.captionRiemann)}\n${BR.captionReal}` : `${BR.captionRiemann} ${BR.captionReal}`) },
+  { id: 'riemann', at: 'the', box: 'top', text: (P) => (P ? `${bySentence(BR.captionRiemann)}\n${BR.captionReal}` : `${BR.captionRiemann} ${BR.captionReal}`) },
+  { id: 'release', at: 'and2', box: 'top', text: () => BR.captionRelease },
   { id: 'ship', at: 'connect', box: 'top', text: () => BR.captionShip },
 ];
 const CAPS_FADE = { in: 0.25, out: 0.2 };
@@ -328,7 +333,7 @@ const section: CinemaSection = {
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.035, focus: c.focus });
       gradeExposure(cin);
     } else if (shot.id === 's4') {
-      const a = st.dr.framing('tray', P);
+      const a = st.dr.framing('trayWide', P);
       const b = st.dr.framing('trayMacro', P);
       const k = minJerk(seg(t, lerp(shot.t0, shot.t1, S4.sink[0]), lerp(shot.t0, shot.t1, S4.sink[1])));
       const pos = a.pos.clone().lerp(b.pos, k);

@@ -66,6 +66,8 @@ const SWAP_FADE = 0.15;
  * after "mean". Longer moves are calmer: keep each one's peak under ~25 px a frame (tools/mvqa/camana.py).
  */
 const MOVE_IN = { rise: 0.0, wallFrom: -0.6, wall: 1.7, terraFrom: 1.75, terra: 0.9 };
+/** 9:16's opening pose: this much further back than B1's landing (sweep 9) */
+const B1_PORT_BACK = 1.07;
 /**
  * B5's move down onto the closed cover starts `from` after its word and lands `land` before the section's end.
  * 16:9 waits for the last "all" to end (the closed book is whole in its wide). 9:16 starts just after "been", as the
@@ -112,8 +114,10 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
   const H = P ? TREATY_HOLD.p : TREATY_HOLD.l;
   const CM = P ? COVER_MOVE.p : COVER_MOVE.l;
   return [
-    // B1: close on their sky (a match on br's night) ...
-    { t0: T.start, t1: T.start, tgt: a(0.25, 0.44), off: v(0, 3.9, 0.7), f: 1 },
+    // B1: close on their sky (a match on br's night) ... (9:16, sweep 9: the rise off the sky carried the MAGNITUDINES legend and the
+    // Keeper's caption up through the lyric's row while "some aliens" was sung; 9:16 opens on the plate instead, a little further back
+    // than where it lands (`B1_PORT_BACK`), so the slow push keeps every word of the plate above the lyric from the first frame)
+    P ? { t0: T.start, t1: T.start, tgt: a(0.325, 0.35), off: v(-0.21, 7.95, 4.94).multiplyScalar(B1_PORT_BACK), f: 1 } : { t0: T.start, t1: T.start, tgt: a(0.25, 0.44), off: v(0, 3.9, 0.7), f: 1 },
     // ... one slow rise off the page to the plate and the Keeper, landing as CUSTOS floods gold on "AI" (9:16, sweep 8: far enough
     // back and left that the MAGNITUDINES legend is whole and clear of the lyric)
     { t0: T.start + 0.15, t1: T.ai + MOVE_IN.rise, tgt: P ? a(0.325, 0.35) : a(0.38, 0.55), off: P ? v(-0.21, 7.95, 4.94) : v(-0.5, 7.4, 4.6), f: 1 },

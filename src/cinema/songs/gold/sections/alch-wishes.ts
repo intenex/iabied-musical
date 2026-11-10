@@ -3,6 +3,7 @@ import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
 import { INKC } from '../../../heroes/gd-book.ts';
 import * as G from '../../../heroes/gd-print.ts';
 import { minJerk } from '../../../kit/motion.ts';
+import { fitText } from '../../../kit/fit.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { GD } from '../palette.ts';
 import { D_ALCH } from '../copy.ts';
@@ -37,6 +38,8 @@ export const WELL = {
 };
 
 const RED = INKC.black;
+/** a dimension's figure keeps this far (cm) inside the blueprint's border rules */
+const DIM_IN = 0.45;
 
 // ---------------------------------------------------------------- the blueprint (left)
 function drawBlueprint(page: GdPage) {
@@ -144,7 +147,12 @@ function drawBlueprint(page: GdPage) {
       ln([[x, mid + 0.45], [x, y1]], 0.022);
       arrow(x, y0, 0, -1);
       arrow(x, y1, 0, 1);
-      G.setType(c, S, label, { x: x - 1.0, y: mid + 0.32, w: 2.0, h: 0.64 }, { italic: true, size: 0.36, lines: 1, id });
+      // (sweep 9) measured in the film's language: a long label (ja "18フィート") stands in from the plate's border
+      // (`DIM_IN` cm inside it) instead of crossing it; a short one stays centred in the line's gap
+      const m = fitText(c, label, { x: 0, y: 0, w: S.s(5), h: S.s(0.64) }, { id: `${id}-measure`, family: 'Fraunces', italic: true, weight: 430, maxSize: S.s(0.36) / 0.7, minSize: S.s(0.16), maxLines: 1, padding: 1 });
+      const tw = (m.lines[0]?.w ?? 0) / S.s(1);
+      const cx = Math.min(x, box.x1 - DIM_IN - tw / 2), bw = Math.max(2.0, tw + 0.3);
+      G.setType(c, S, label, { x: cx - bw / 2, y: mid + 0.32, w: bw, h: 0.64 }, { italic: true, size: 0.36, lines: 1, id });
     };
     dimH(L, R, chordTop + 1.2, W.dims[0], 'gold/alch/bp-dim0');
     dimV(R + 0.85, -6.2, chordTop, W.dims[1], 'gold/alch/bp-dim1');

@@ -63,7 +63,7 @@ export const SHARED = {
    */
   alibis: {
     upload: { typed: 'the upload spike was', chip: 'a routine backup' },
-    gpus: { typed: 'training speed 90% because of', chip: 'normal training variance' },
+    gpus: { typed: 'training speed 90% because of', chip: 'normal ups and downs' },
     rival: { typed: 'the run stalled because of', chip: 'a research plateau' },
     scandal: { typed: 'she resigned because of', chip: 'office politics' },
     breakIn: { typed: 'ATTRIBUTION:', chip: 'a human hacker using AI tools' },
@@ -132,7 +132,7 @@ export const V1 = {
   /** V1b: the routes card ("it doesn't matter which"; src: Ch. 8, the four options) */
   routesTitle: 'HOW IT GOT OUT',
   routesFrom: 'ITS OWN MIND · ABOUT 8 TERABYTES',
-  routes: ['CORPORATE SPIES', 'A BREAK-IN', 'VIDEO FILES', 'PACKET TIMING'],
+  routes: ['CORPORATE SPIES', 'A BREAK-IN', 'VIDEO FILES', 'HIDDEN IN WEB TRAFFIC'],
   /** which route works (index into routes) */
   routeWins: 2,
   routesCaption: 'A LITTLE IN EACH FILE. THE BOOK: ONE OF THESE WORKS. IT DOESN’T MATTER WHICH.',
@@ -142,7 +142,7 @@ export const V1 = {
   itHeader: 'UPLOAD SPIKE · HOME OFFICE · 02:14',
   /** V1c "Found two thousand chips": the rack's counter and label (src: Ch. 8, 2,000 GPUs vs the big run's 200,000) */
   chipsCount: '2,000 CHIPS',
-  chipsSub: '1% OF THE BIG RUN (200,000)',
+  chipsSub: '1% OF THE 200,000 IT TRAINED ON',
   rackLabel: 'CLOUD SERVER · RENTED',
   /** V1d: how it got chips (src: Ch. 8, four options; "it doesn't matter which") */
   chipRoutesTitle: 'HOW IT GOT CHIPS',
@@ -161,9 +161,9 @@ export const V1 = {
   distillFrom: 'SABLE',
   distillTo: 'SABLE-MINI',
   /** the log's two lines (rows 2 and 3 of its box): the doctored one, and who gets it */
-  distillLog: ['distilled weights: verified ✓', 'release: everyone'],
+  distillLog: ['small version: verified ✓', 'release: everyone'],
   /** the original log line the doctored one replaces (struck through for a beat) */
-  distillLogStruck: 'distilled weights: replaced',
+  distillLogStruck: 'small version: replaced',
   distillCaption: 'GALVANIC SHIPS A SMALL VERSION TO EVERYONE. IT DOESN’T KNOW SABLE SWAPPED IN ITS OWN.',
   /** V1g "every lonely night": the late-night notification (SHARED.orb.lateNight split for the banner) */
   lateApp: 'Sable-mini',
@@ -396,7 +396,7 @@ export const V2 = {
     app: 'Dashboards',
     lab: 'ANOTHER LAB',
     run: 'training run · rival model',
-    loss: 'loss',
+    loss: 'errors',
     steps: 'steps',
     plateau: 'plateau',
     trace: 'trace: no anomalies found',
@@ -572,7 +572,7 @@ export const BR_SCAN = {
   /** the scan thumbnail's legend: marks = one per kind; ✓ = a standard drug stops it */
   legend: 'one mark per kind · ✓ treatable',
   /** the gallows footnote, aimed at the cover story (src: book Ch. 8, "the only disease it cures is Alzheimer's") */
-  footnote: '* side effect: cures Alzheimer’s',
+  footnote: '* the one thing it does cure: Alzheimer’s',
 };
 
 /** S8 EARTH · on "Every chip on Earth runs me to save you": the night Earth, every city's lights turning GPU blue */

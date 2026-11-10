@@ -45,6 +45,10 @@ const seg01 = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - 
 // ---------------------------------------------------------------- tweakables
 /** the map holds this long past "chip" (its flash) before the cut to the board */
 const MAP_HOLD = 0.28;
+/** S3b, the board's whole face inserted between the two map shots (sweep 9: off; it flashed 17 words for 0.47 s and
+ *  the line jumped low and back high across it; the map holds through "can see it" and the board's own shot, S5 hang,
+ *  reads it). true puts it back */
+const BOARD_INSERT = false;
 /** S3b board (the whole face) and S5 hang (the score row): where on the face the camera aims (board metres, y up
  *  from the face's foot), its lens, and its three-quarter arc from the field's north-east (b-cam `boardArc`: yaw
  *  degrees off square-on, the swing toward it, distance and push in m, how far below the aim; per aspect). Sweep 7:
@@ -120,7 +124,7 @@ function shotAt(t: number): { id: ShotId; t0: number; t1: number } {
     ['chant', -1e9],
     ['echo', C.echo1 - 0.08],
     ['map', C.every - 0.12],
-    ['board', C.chip + MAP_HOLD],
+    ...(BOARD_INSERT ? [['board', C.chip + MAP_HOLD] as [ShotId, number]] : []),
     ['rings', C.see - RINGS_LEAD],
     ['hang', RINGS_END(C)],
     ['seals', C.nationEvery - 0.1],

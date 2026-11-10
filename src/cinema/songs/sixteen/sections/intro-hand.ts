@@ -4,7 +4,7 @@ import { ShHand } from '../../../heroes/sh-hand.ts';
 import { boxOf, contactCheck, type Sphere } from '../../../kit/contact.ts';
 
 /**
- * THE HAND THAT WINDS THE TIMER, in the intro's I7 ("Sixteen hours, overnight."): a real hand in a shirt sleeve (sweep 8,
+ * THE HAND THAT WINDS THE TIMER, in the intro's I7 ("Sixteen hours, overnight."): a real (left) hand in a shirt sleeve (sweep 8,
  * heroes/sh-hand.ts; it was a see-through additive mitten with sausage fingers). It reaches in along its forearm from
  * outside the tripod (under the field camera, which overhangs the timer), pinches the winding key between thumb and
  * index (one pad on each face of the key), turns it with the forearm, as a real wrist winds a key, lets go and withdraws.
@@ -15,25 +15,40 @@ import { boxOf, contactCheck, type Sphere } from '../../../kit/contact.ts';
  *                                                   turn: the key's turn (rad); pinch 0 open .. 1 closed on the key
  * Geometry is in the timer box's frame (TIMER.yaw): x to the box's right, y up, z out of its face; origin = the key.
  *
- * Tweak: `ARM_DIR` (where the forearm goes), `AWAY` (how far back it waits: out of frame), `COCK` (the wrist's lead on the
- * way in), `FINGER_LAG` in intro.ts (the fingers close after the wrist has landed).
+ * Tweak: `PAD_AXIS`, `HAND_ARM` (how the hand holds the key), `FOREARM` (where the forearm goes; the wrist bends between),
+ * `AWAY` (how far back it waits: out of frame), `COCK` (the wrist's lead on the way in), `FINGER_LAG` in intro.ts (the
+ * fingers close after the wrist has landed).
  */
 
-/** where the hand waits before and after: this far (m) back along its own forearm, turned with the key, so it comes in and
- *  withdraws the way a reaching arm does; far enough to be out of the close-up's frame */
+/** where the hand waits before and after: this far (m) back along its forearm (FOREARM), so it comes in and withdraws
+ *  the way a reaching arm does; far enough to be out of the close-up's frame */
 const AWAY = 0.36;
-/** the forearm's way (the box's frame): out and up to a person standing outside the tripod, on the lens's side of the
- *  front leg and under the camera's base (the base overhangs the timer 0.19 m above the key, so the arm can't rise
- *  straight up). It stays put while the key turns: the hand turns about it, as a wrist winds a key (sweep 8: the whole arm
- *  swung round with the key, through the front leg). This elevation and the key's turns (KEY_FROM, TIMER.wound) keep the fingers,
- *  the palm and the sleeve clear of the box, the front leg's rails and the camera's base (found by search; qa-contact checks it) */
-const ARM_DIR = new THREE.Vector3(-0.554, 0.819, -0.148).normalize();
+/**
+ * HOW THE HAND HOLDS THE KEY (sweep 9; it read as a bare foot: the lens saw the palm and the curled fingers in a row
+ * like toes). The pinch (sh-hand.ts PINCH) puts the thumb on the key's near face and the bent index on its far face,
+ * so the lens sees the hand three-quarter from the back: the knuckles above the tips, the thumb with its nail, the
+ * other fingers curled behind, the shirt cuff in frame.
+ *   PAD_AXIS  the pads' line (index → thumb) at the key's turn 0, the box's frame: it turns with the key
+ *   HAND_ARM  the hand's own way back to the wrist at the key's turn 0 (it turns with the key too)
+ *   FOREARM   the forearm's way from the wrist: it stays put while the key turns, and the wrist (ShHand.pose's `arm`)
+ *             takes up the difference, as a real wrist winds a key. Out from the tripod to a person standing on the
+ *             lens's left of it, square to the lens, rising 15 degrees toward the elbow (it can't rise far: the camera's
+ *             base overhangs the key 0.15 m up)
+ * It is a LEFT hand (No. 02's right hand mirrored, MIRROR): a right hand held this way would need its forearm to come
+ * in from the tripod's middle, through its legs. All three are in the mirrored frame (the box's frame with x flipped).
+ * The key turns KEY_FROM → TIMER.wound (intro.ts, sh-hall-tripod.ts); the two straddle the turn (−0.8) at which the
+ * hand is square to the lens. Found by search over every way to hold it (fingers, palm and sleeve clear of the box,
+ * the three legs, the head and the camera's base); qa-contact checks it.
+ */
+export const PAD_AXIS = new THREE.Vector3(0, 0, 1);
+const HAND_ARM = new THREE.Vector3(1, 0.05, 0).normalize();
+export const FOREARM = new THREE.Vector3(0.673, 0.259, -0.693).normalize();
+/** the hand's mirror across the box's x (−1: a left hand) */
+const MIRROR = -1;
 /** the wrist's lead: on the way in the hand is tipped back this far about the pads' line (rad), straightening as it lands */
 const COCK = 0.28;
 /** how far from the bind pinch the closed hand stays (a share of OPEN): the bind's pads overlap the thin key by a few mm */
-const GRIP_OPEN = 0.2;
-/** the key is thin: the thumb goes behind it, the index in front (the pads' line runs along the key's face normal, index → thumb) */
-const PAD_AXIS = new THREE.Vector3(0, 0, -1);
+const GRIP_OPEN = 0.23;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const Y = new THREE.Vector3(0, 1, 0);
@@ -52,6 +67,7 @@ export class TimerHand {
 
   private constructor(hand: ShHand) {
     this.hand = hand;
+    hand.group.scale.x = MIRROR;
     this.group.add(hand.group);
     this.group.add(this.keyFrame);
     const legs = new THREE.Object3D();
@@ -67,6 +83,8 @@ export class TimerHand {
       this.railSize.push(size);
     };
     legRails(0).forEach((r, i) => part(r.pos, r.quat, r.size, `leg rail ${i}`));
+    // (sweep 9) the other two legs too: the forearm now comes in from the lens's right, across the tripod's side
+    for (const leg of [1, 2]) legRails(leg).forEach((r, i) => part(r.pos, r.quat, r.size, `leg ${leg} rail ${i}`));
     const q0 = new THREE.Quaternion();
     part(V(0, 1.3, 0), q0, V(0.15, 0.045, 0.15), 'head plate');
     part(V(0, 1.3, 0), new THREE.Quaternion().setFromAxisAngle(Y, Math.PI / 4), V(0.15, 0.045, 0.15), 'head plate 45');
@@ -90,11 +108,14 @@ export class TimerHand {
     const r = minJerk(Math.min(1, Math.max(0, o.reach)));
     this.group.visible = o.visible !== false && r > 0.0005;
     this.group.position.copy(keyWorld);
-    // the hand and the key turn together about the key's axis
-    const q = new THREE.Quaternion().setFromAxisAngle(Y, o.turn);
+    // the hand and the key turn together about the key's axis (mirrored: the turn's sense flips); the forearm stays put
+    const q = new THREE.Quaternion().setFromAxisAngle(Y, o.turn * MIRROR);
     const axis = PAD_AXIS.clone().applyQuaternion(q);
-    this.hand.place(new THREE.Vector3(0, 0, 0), axis, ARM_DIR, { away: AWAY * (1 - r), cock: COCK * (1 - r) });
-    this.hand.pose(Math.max(GRIP_OPEN, 1 - Math.min(1, Math.max(0, o.pinch))));
+    this.hand.place(new THREE.Vector3(0, 0, 0), axis, HAND_ARM.clone().applyQuaternion(q), { cock: COCK * (1 - r) });
+    this.hand.root.position.addScaledVector(FOREARM, AWAY * (1 - r));
+    this.hand.root.updateMatrix();
+    const armLocal = FOREARM.clone().applyQuaternion(this.hand.root.quaternion.clone().invert());
+    this.hand.pose(Math.max(GRIP_OPEN, 1 - Math.min(1, Math.max(0, o.pinch))), armLocal);
     this.keyFrame.rotation.set(0, o.turn, 0);
     // render/qa-contact.ts: the hand against the key (only the two pads may touch it), the timer box, its bezel and strap
     if (this.group.visible && o.t !== undefined) contactCheck('I7 hand vs timer', o.t, () => this.spheres(), () => this.boxes(), { allow: [{ box: 'key', parts: ['index.tip', 'thumb.tip', 'index.2', 'thumb.2'], depth: 0.0035 }] });

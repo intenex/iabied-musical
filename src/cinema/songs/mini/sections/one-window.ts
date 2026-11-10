@@ -78,6 +78,48 @@ export const ROOM = {
   sweep: { period: 19, dur: 4.5, span: 46, w: 5.5, gain: 0.03 },
 };
 
+/** THE LIT ROOM (sweep 10: past the window's own spill the wall was 1% grey, so two thirds of a 16:9 frame was a void).
+ *  The rest of the bedroom, all in the plate's own blur, lit by things a dark bedroom on a city street has:
+ *  - `ambient`: the night sky's cool light on the wall: colour, level by the window, how far it carries along the wall
+ *    (units), and the wall's level at the floor against its level high up;
+ *  - `street`: a streetlight thrown through a side window: a slanted patch of sodium light on the wall each side of
+ *    this window, crossed by that window's bars, a branch's shadow swaying slowly in it. `right`/`left`: centre x, y
+ *    and half size (units from this window's centre); `shear`: its slant (x per y); `soft`: its penumbra (units, on
+ *    top of the lens blur); `bar`: the bars' width; `leaf`: how dark the branch's shadow is (0 = none) and how fast
+ *    it sways; `leftShare`: the left patch's level against the right one's;
+ *  - `lamp`, `shelf`, `chair`, `desk`: the furniture standing against the wall, soft dark masses with lit tops (the
+ *    floor lamp is off: its shade is a silhouette on the right patch). x in units from the window's centre, y from
+ *    the same; `top` = how brightly their tops catch the room;
+ *  - `leds`: standby lights (x, y, colour, level): the shelf's speaker (red), the desk's sleeping laptop (green, the one
+ *    that breathes: `breathe` = how deep, every `period` s) and its charger. They defocus to small discs.
+ *  Lyric lines sit over this wall, so nothing here is brighter than the city's own lights; `level` scales all of it. */
+export const ROOM_LIGHT = {
+  level: 1,
+  ambient: { col: [0.5, 0.58, 0.92] as [number, number, number], gain: 0.024, fall: 80, low: 0.5 },
+  street: {
+    col: [1.0, 0.6, 0.27] as [number, number, number],
+    gain: 0.05,
+    right: [20.5, 1.2, 4.4, 5.8] as [number, number, number, number],
+    left: [-21.5, -0.6, 3.8, 5.0] as [number, number, number, number],
+    shear: 0.34,
+    soft: 0.9,
+    bar: 0.6,
+    leaf: [0.6, 0.4] as [number, number],
+    leftShare: 0.62,
+  },
+  lamp: { x: 17.2, shade: [-1.6, 1.9] as [number, number], w: 1.7 },
+  shelf: { x: [30, 42] as [number, number], top: 2.6 },
+  chair: { x: -24.5, half: 4.6, seat: -12.2, back: -6.6 },
+  desk: { x: [-49, -33] as [number, number], top: -9.0, screen: [-45.5, -38.5, -3.4] as [number, number, number] },
+  top: 0.9,
+  leds: [
+    { at: [34.2, -4.4], col: [1.0, 0.16, 0.08], gain: 0.11 },
+    { at: [-41.2, -8.3], col: [0.3, 1.0, 0.72], gain: 0.07 },
+    { at: [-34.6, -8.5], col: [1.0, 0.5, 0.12], gain: 0.1 },
+  ] as { at: [number, number]; col: [number, number, number]; gain: number }[],
+  breathe: { depth: 0.6, period: 5.2 },
+};
+
 /** where the wall stands and how the window sits in the END frame of the shot (per aspect): `behind` = units behind
  *  the camera's target; `at` = the opening's centre in the frame (x, y: -1..1 of the half-frame) */
 export const WINDOW_PLACE = { l: { behind: 38, at: [-0.4, 0.12] as [number, number] }, p: { behind: 38, at: [-0.1, 0.3] as [number, number] } };
@@ -191,6 +233,22 @@ export class NightWindow {
         uPlant: { value: new THREE.Vector2(ROOM.plant.x, ROOM.plant.h) },
         uBooks: { value: new THREE.Vector3(ROOM.books.x, ROOM.books.w, ROOM.books.h) },
         uPhoto: { value: new THREE.Vector3(ROOM.photo.x, ROOM.photo.w, ROOM.photo.h) },
+        uAmbCol: { value: lin3(ROOM_LIGHT.ambient.col).multiplyScalar(ROOM_LIGHT.ambient.gain * ROOM_LIGHT.level) },
+        uAmb: { value: new THREE.Vector2(ROOM_LIGHT.ambient.fall, ROOM_LIGHT.ambient.low) },
+        uStreetCol: { value: lin3(ROOM_LIGHT.street.col).multiplyScalar(ROOM_LIGHT.street.gain * ROOM_LIGHT.level) },
+        uStreet: { value: new THREE.Vector4(ROOM_LIGHT.street.shear, ROOM_LIGHT.street.soft, ROOM_LIGHT.street.bar, ROOM_LIGHT.street.leftShare) },
+        uStreetR: { value: new THREE.Vector4(...ROOM_LIGHT.street.right) },
+        uStreetL: { value: new THREE.Vector4(...ROOM_LIGHT.street.left) },
+        uLeaf: { value: new THREE.Vector2(...ROOM_LIGHT.street.leaf) },
+        uLamp: { value: new THREE.Vector4(ROOM_LIGHT.lamp.x, ROOM_LIGHT.lamp.shade[0], ROOM_LIGHT.lamp.shade[1], ROOM_LIGHT.lamp.w) },
+        uShelf: { value: new THREE.Vector3(ROOM_LIGHT.shelf.x[0], ROOM_LIGHT.shelf.x[1], ROOM_LIGHT.shelf.top) },
+        uChair: { value: new THREE.Vector4(ROOM_LIGHT.chair.x, ROOM_LIGHT.chair.half, ROOM_LIGHT.chair.seat, ROOM_LIGHT.chair.back) },
+        uDesk: { value: new THREE.Vector3(ROOM_LIGHT.desk.x[0], ROOM_LIGHT.desk.x[1], ROOM_LIGHT.desk.top) },
+        uScreen: { value: new THREE.Vector3(...ROOM_LIGHT.desk.screen) },
+        uRoomTop: { value: ROOM_LIGHT.top },
+        uLedAt: { value: ROOM_LIGHT.leds.map((l) => new THREE.Vector3(l.at[0], l.at[1], l.gain * ROOM_LIGHT.level)) },
+        uLedCol: { value: ROOM_LIGHT.leds.map((l) => lin3(l.col)) },
+        uBreathe: { value: new THREE.Vector2(ROOM_LIGHT.breathe.depth, ROOM_LIGHT.breathe.period) },
       },
       vertexShader: /* glsl */ `
         uniform mat4 uBaseView, uBaseProj; varying vec3 vW;
@@ -199,8 +257,32 @@ export class NightWindow {
         uniform float uFocus, uAp, uAmt, uTime, uSpill, uSpillFall, uDay, uDayThrough, uDayFold, uDayDiffuse, uDaySpill, uDayAmb;
         uniform vec3 uWc, uWX, uWY, uCam, uWall, uSkyLow, uSkyMid, uSkyHigh, uAmber, uDayLight, uDayGap, uDayReach, uChest, uBooks, uPhoto;
         uniform float uChestTop, uDrapeOut, uSweepGain; uniform vec2 uFloor, uPlant; uniform vec4 uSweep;
+        uniform vec3 uAmbCol, uStreetCol, uShelf, uDesk, uScreen, uLedAt[${ROOM_LIGHT.leds.length}], uLedCol[${ROOM_LIGHT.leds.length}];
+        uniform vec2 uAmb, uLeaf, uBreathe; uniform vec4 uStreet, uStreetR, uStreetL, uLamp, uChair; uniform float uRoomTop;
         varying vec3 vW;
         ${MASK_GLSL}
+        // a rounded box, its edge as soft as the blur
+        float rbox(vec2 q, vec2 c, vec2 h, float r, float b){
+          vec2 d = abs(q - c) - h + r;
+          float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
+          return 1.0 - smoothstep(-b*0.5, b*0.5, sd);
+        }
+        // the streetlight's patch through a side window (ROOM_LIGHT.street): slanted, barred, a branch swaying in it
+        float streetPatch(vec2 p, vec4 S, float b, float seed){
+          vec2 u = p - S.xy; u.x -= uStreet.x * u.y;
+          float soft = b + uStreet.y;
+          float pane = box2(u, -S.zw, S.zw, soft);
+          float by = S.w*0.22;
+          float bars = (1.0 - sb(u.x, -uStreet.z*0.5, uStreet.z*0.5, soft*0.7)) * (1.0 - sb(u.y, by - uStreet.z*0.5, by + uStreet.z*0.5, soft*0.7));
+          float br = 0.0;
+          for (int i = 0; i < 4; i++) {
+            float fi = float(i) + seed;
+            vec2 c = vec2(S.z*(fract(fi*0.618 + 0.2)*2.0 - 1.0), S.w*(fract(fi*0.381 + 0.55)*2.0 - 1.0))*0.85
+              + 0.5*vec2(sin(uTime*uLeaf.y + fi*2.1), 0.6*cos(uTime*uLeaf.y*0.73 + fi*1.3));
+            br = max(br, 1.0 - smoothstep(0.5, 2.0 + soft, length((u - c)/vec2(1.5, 1.0))));
+          }
+          return pane * bars * (1.0 - uLeaf.x*br);
+        }
         // the towers beyond: soft bodies (a dim wash of countless windows), tops at these heights (share of the opening)
         float towers(vec2 p, float b){
           float s = 0.0;
@@ -241,6 +323,11 @@ export class NightWindow {
           float dist = length(q);
           float under = smoothstep(0.0, -uHalf.y*2.5, p.y - (-uHalf.y));
           vec3 wall = uWall + (uSkyLow + uAmber*0.01) * uSpill * exp(-dist/uSpillFall) * (1.0 + 0.4*under);
+          // ---- THE LIT ROOM (ROOM_LIGHT): the night's cool light carried along the wall, lower toward the floor; the
+          // streetlight's two patches
+          vec3 amb = uAmbCol * exp(-dist/uAmb.x) * mix(uAmb.y, 1.0, smoothstep(uFloor.x, uHalf.y, p.y));
+          wall += amb;
+          wall += uStreetCol * (streetPatch(p, uStreetR, b, 0.0) + uStreet.w * streetPatch(p, uStreetL, b, 4.0));
           // ---- the frame's face: dark paint; its inner edge (the reveal) catches the sky
           float outer = box2(p, -uHalf - vec2(uFrame), uHalf + vec2(uFrame), b);
           float g = glassM(p, b);
@@ -292,7 +379,7 @@ export class NightWindow {
           vec3 L = mix(uSkyLow*1.0 + uAmber*0.008 + uSkyMid*0.4, uDayLight*0.16, clamp(uDay, 0.0, 1.0));
           // the floor: its pool of the window's light, falling off along the wall
           float fl = 1.0 - smoothstep(uFloor.x - b*0.5, uFloor.x + b*0.5, p.y);
-          vec3 floorC = uWall*0.7 + L*uFloor.y*(exp(-abs(p.x)/9.0)) * (0.35 + 0.65*smoothstep(uFloor.x - 9.0, uFloor.x, p.y));
+          vec3 floorC = uWall*0.7 + amb*0.55*(1.0 - clamp(uDay, 0.0, 1.0)) + L*uFloor.y*(exp(-abs(p.x)/9.0)) * (0.35 + 0.65*smoothstep(uFloor.x - 9.0, uFloor.x, p.y));
           col = mix(col, floorC, fl);
           // the chest: a soft dark mass; its top catches the window; the front falls off downward
           float cxx = p.x - uChest.y;
@@ -325,6 +412,49 @@ export class NightWindow {
           float gl = box2(ph, vec2(-uPhoto.y*0.5 + 0.35, 0.35), vec2(uPhoto.y*0.5 - 0.35, uPhoto.z - 0.35), b);
           col = mix(col, uWall*0.45 + L*0.05, fr);
           col += L*0.32*gl*(0.5 + 0.5*smoothstep(0.0, uPhoto.z, ph.y));
+          // ---- THE REST OF THE ROOM (ROOM_LIGHT): soft dark masses against the lit wall, their tops catching the room
+          {
+            vec3 A = mix(amb, uDayLight*uDayAmb, clamp(uDay, 0.0, 1.0));
+            vec3 mass = uWall*0.45 + A*0.3 + L*0.03;
+            vec3 lit = (L*0.5 + A*1.4) * uRoomTop;
+            float above = 1.0 - fl;
+            // the floor lamp (off): a drum shade on a thin pole, dark on the streetlight's patch
+            vec2 lq = vec2(p.x - uLamp.x, p.y);
+            float taper = mix(1.0, 0.78, smoothstep(uLamp.y, uLamp.z, p.y));
+            float shade = sb(lq.x, -uLamp.w*taper, uLamp.w*taper, b) * sb(p.y, uLamp.y, uLamp.z, b);
+            float pole = sb(lq.x, -0.16, 0.16, b) * sb(p.y, uFloor.x, uLamp.y, b);
+            col = mix(col, mass, max(shade, pole) * above);
+            col += lit * 0.25 * shade * smoothstep(0.0, -uLamp.w, lq.x);
+            // the bookshelf on the right: a tall mass, its shelves' edges and its top catching the window
+            float sh = sb(p.x, uShelf.x, uShelf.y, b) * (1.0 - smoothstep(uShelf.z - b*0.5, uShelf.z + b*0.5, p.y)) * above;
+            float rows = 0.5 + 0.5*cos((p.y - uShelf.z)*1.75);
+            float rowK = clamp(1.0 - b/2.6, 0.0, 1.0);
+            col = mix(col, mass*(1.0 + 0.5*rowK*rows) + L*0.02*smoothstep(uShelf.y, uShelf.x, p.x), sh);
+            col += lit * 0.3 * sb(p.y, uShelf.z - 0.5, uShelf.z + 0.05, b*0.8) * sb(p.x, uShelf.x, uShelf.y, b);
+            col += lit * 0.12 * sb(p.x, uShelf.x - 0.05, uShelf.x + 0.45, b*0.8) * (1.0 - smoothstep(uShelf.z - b*0.5, uShelf.z + b*0.5, p.y)) * above;
+            // the armchair on the left: a rounded back over a seat, a throw's edge lit on its window side
+            vec2 cq = vec2(p.x - uChair.x, p.y);
+            float back = rbox(cq, vec2(0.0, 0.5*(uChair.w + uFloor.x)), vec2(uChair.y*0.86, 0.5*(uChair.w - uFloor.x)), 1.6, b);
+            float seat = rbox(cq, vec2(0.0, 0.5*(uChair.z + uFloor.x)), vec2(uChair.y, 0.5*(uChair.z - uFloor.x)), 1.0, b);
+            float chair = max(back, seat) * above;
+            col = mix(col, mass*1.15, chair);
+            col += lit * 0.3 * back * above * smoothstep(uChair.w - 2.2, uChair.w, p.y) * smoothstep(-uChair.y, uChair.y, cq.x);
+            // the desk further left: its top's edge, the sleeping laptop's dark screen
+            float desk = sb(p.x, uDesk.x, uDesk.y, b) * (1.0 - smoothstep(uDesk.z - b*0.5, uDesk.z + b*0.5, p.y)) * above;
+            col = mix(col, mass, desk);
+            col += lit * 0.3 * sb(p.y, uDesk.z - 0.45, uDesk.z + 0.05, b*0.8) * sb(p.x, uDesk.x, uDesk.y, b);
+            float scr = box2(p, vec2(uScreen.x, uDesk.z), vec2(uScreen.y, uScreen.z), b);
+            col = mix(col, mass*0.8 + A*0.25*smoothstep(uScreen.y, uScreen.x, p.x), scr);
+            // the standby lights: each a disc the size of the blur, a touch brighter at its rim (as the city's are)
+            float dayK = 1.0 - 0.7*clamp(uDay, 0.0, 1.0);
+            for (int i = 0; i < ${ROOM_LIGHT.leds.length}; i++) {
+              float r = max(b*0.5, 0.14);
+              float e = length(p - uLedAt[i].xy) / r;
+              float disc = (1.0 - smoothstep(0.86, 1.04, e)) * (0.72 + 0.28*smoothstep(0.35, 0.95, e));
+              float k = i == 1 ? 1.0 - uBreathe.x*(0.5 + 0.5*cos(uTime*6.2832/uBreathe.y)) : 1.0;
+              col += uLedCol[i] * uLedAt[i].z * disc * k * dayK * min(1.0, 0.9/(r*r));
+            }
+          }
           // a car's headlights crossing the wall: only on the wall and what stands against it, not on the glass; it rises and falls
           {
             float ph = mod(uTime + 7.0, uSweep.x) / uSweep.y;

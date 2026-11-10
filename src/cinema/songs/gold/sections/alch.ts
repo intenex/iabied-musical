@@ -92,6 +92,9 @@ const OPENING_LIGHT = { fill: 0.2, contrast: 0.14, vignette: 0.35, expo: 0.95, i
  * both lines, so the hand-off never jumps). 9:16 keeps its place on the opening page's blank foot
  */
 const A1_LYRIC = { x: 0.66, place: 0.92 };
+/** 16:9's "Those aren't blueprints. Those are wishes." over the desk at the frame's top: in the wide (`x1`, left of the
+ *  well's roof) and, from the cut on the second "Those", in the well's shot (`x2`, over the blueprint's head) */
+const WELL_LYRIC = { place: 0.065, x1: 0.4, x2: 0.32 };
 
 interface St {
   B: Bridge;
@@ -206,7 +209,10 @@ const section: CinemaSection = {
       }
     }
     // (sweep 8) W1: under the book's foot (low it lay over the blueprint's scale and notes)
-    if (t >= T.those - 0.5 && t < T.those2 - CUTS.word) return { ...BOOK, place: P ? 0.925 : 0.935 };
+    // (sweep 9, critic #10) 16:9 at the frame's top, over the desk (WELL_LYRIC): at its foot it lay across the well's note,
+    // "Nobody knows how to put a wish inside an AI", in both the wide and the well (144.5-147)
+    if (t >= T.those - 0.5 && t < T.those2 - CUTS.word) return P ? { ...BOOK, place: 0.925 } : { ...BOOK, place: WELL_LYRIC.place, x: WELL_LYRIC.x1, align: 'center' as const };
+    if (!P && t >= T.those2 - CUTS.word) return { ...BOOK, place: WELL_LYRIC.place, x: WELL_LYRIC.x2, align: 'center' as const };
     // (sweep 8) "Listen to how they talk", 16:9: on the left page's blank foot (centred, the plate's caption stuck out on both sides of the slip, 129.3-131)
     return P ? { ...BOOK, place: 0.86 } : { ...BOOK, place: 0.92, x: 0.3, align: 'center' as const };
   },

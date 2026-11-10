@@ -10,6 +10,15 @@
 // Each worker has its own browser and a watchdog: a frame that takes longer than --frame-timeout seconds
 // (env RENDER_FRAME_TIMEOUT, default 300) is a frozen page, so the worker relaunches its browser and renders the
 // frame again (2026-10-29: a release render sat 3 h on one frame at 0% CPU under GPU load).
+//
+// A blank frame never reaches the output (sweep 9: No. 02's 16:9 master kept black frames at 77.567 and 160.100, because a
+// frame that came back blank was rendered once more on a fresh page and that result kept, blank or not). A frame that comes
+// back far smaller than the last, or as small as an all-black picture when the last wasn't, is rendered again on a fresh
+// browser. Still blank there: if that page draws the frame before lit (it's healthy) and the frame after dark, the film cuts
+// to black here and the frame stays; if it draws the frame before blank too, the page is broken and another fresh one tries;
+// a blank between lit frames on a healthy page is never the film. After BLANK_TRIES fresh pages the job stops with an error,
+// writing nothing. Whole masters: tools/mvqa/blankscan.py. Test: RENDER_FAKE_BLANK=<t>:<n> hands back a black picture for
+// frame t the first n times it's rendered (n large: the job must stop; n = 1-2: the frame must come out lit).
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -40,6 +49,17 @@ const extra = `&grain=${args.get('grain') ?? '0.6'}` + (args.get('q') ?? '');
 const maxrate = args.get('maxrate');
 const frameTimeout = Number(args.get('frame-timeout') ?? process.env.RENDER_FRAME_TIMEOUT ?? 300) * 1000;
 const RESTARTS = 4;
+// how much smaller than the last frame a frame must be to be a blank suspect, and how many fresh browsers it then gets
+const BLANK_RATIO = 0.05;
+const BLANK_TRIES = 3;
+// (a frame within this of an all-black picture's size, when the last frame was more than BLANK_DARK_LAST times that: the
+// ratio alone misses a blank in a dark shot, whose frames are small already)
+const BLANK_DARK = 1.15;
+const BLANK_DARK_LAST = 3;
+const fakeBlank = (() => {
+  const [ft, fn] = (process.env.RENDER_FAKE_BLANK ?? '').split(':');
+  return ft ? { t: Number(ft), n: Number(fn ?? 1) } : null;
+})();
 // Each worker renders this many frames before its first one and throws them away. A few sections read state their last
 // frame left (No. 02's pre-chorus aims its camera at a card's previous pose), so a cold first frame can differ from the
 // same frame in a straight run: a seam in a full render, and worse, the first frame of a patch (tools/mvqa/patchfilm.py).
@@ -57,6 +77,9 @@ const tmp = resolve(args.get('tmp') ?? `out/.tmp_${video}_${w}x${h}_${process.pi
 mkdirSync(dirname(out), { recursive: true });
 mkdirSync(tmp, { recursive: true });
 
+/** a frame blank on every fresh page, between lit frames: it stops the job (a restart wouldn't change anything) */
+class BlankFrame extends Error {}
+
 function within<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`${what}: no answer in ${ms / 1000} s`)), ms); });
@@ -68,17 +91,61 @@ class Lane {
   private browser?: Browser;
   private page?: Page;
   private last = 0;  // the previous frame's JPEG size: a frame far smaller is a blank one
+  private black = 0;  // the JPEG size of an all-black picture this size
   constructor(readonly k: number) {}
 
   private async open() {
     this.browser = await within(launch(), 60_000, 'launch');
     this.page = (await within(openRenderPage(this.browser, base, video, w, h, extra, true), 600_000, 'film load')).page;
+    this.black ||= await within(
+      this.page.evaluate(
+        ([ww, hh]) => {
+          const cv = document.createElement('canvas');
+          cv.width = ww;
+          cv.height = hh;
+          const x = cv.getContext('2d')!;
+          x.fillStyle = '#000';
+          x.fillRect(0, 0, ww, hh);
+          return Math.floor(((cv.toDataURL('image/jpeg', 0.95).length - 'data:image/jpeg;base64,'.length) * 3) / 4);
+        },
+        [w, h] as const,
+      ),
+      60_000,
+      'black size',
+    );
   }
 
   async close() {
     const b = this.browser;
     this.browser = this.page = undefined;
     if (b) await within(b.close(), 20_000, 'close').catch(() => console.log(`\n[worker ${this.k}] a browser would not close`));
+  }
+
+  private blackJpg?: Buffer;
+  /** grab, with the test hook (RENDER_FAKE_BLANK) */
+  private async shot(t: number, what: string) {
+    const jpg = await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `${what} ${t.toFixed(3)}`);
+    if (fakeBlank && Math.abs(t - fakeBlank.t) < 0.5 / fps && fakeBlank.n > 0) {
+      fakeBlank.n--;
+      this.blackJpg ??= Buffer.from(
+        (await this.page!.evaluate(([ww, hh]) => {
+          const cv = document.createElement('canvas');
+          cv.width = ww;
+          cv.height = hh;
+          const x = cv.getContext('2d')!;
+          x.fillStyle = '#000';
+          x.fillRect(0, 0, ww, hh);
+          return cv.toDataURL('image/jpeg', 0.95).split(',')[1];
+        }, [w, h] as const)),
+        'base64',
+      );
+      return this.blackJpg;
+    }
+    return jpg;
+  }
+
+  private blank(jpg: Buffer, last: number) {
+    return last > 0 && (jpg.length < last * BLANK_RATIO || (jpg.length <= this.black * BLANK_DARK && last > this.black * BLANK_DARK_LAST));
   }
 
   async frame(t: number): Promise<Buffer> {
@@ -89,21 +156,30 @@ class Lane {
           // a freshly loaded page can hand back one blank frame before it's warm: render this one twice
           if (restarts > 0) await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `warm-up ${t.toFixed(3)}`);
         }
-        let jpg = await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `frame ${t.toFixed(3)}`);
-        if (this.last && jpg.length < this.last * 0.05) {
+        let jpg = await this.shot(t, 'frame');
+        for (let tries = 0; this.blank(jpg, this.last); ) {
+          if (tries >= BLANK_TRIES) throw new BlankFrame(`frame ${t.toFixed(3)} is blank on ${BLANK_TRIES} fresh pages between lit frames (${jpg.length} bytes, the last was ${this.last}): stopping, nothing written`);
+          tries++;
           // a blank frame mid-film almost always means the page's GPU context is gone (a busy GPU dropped it): a re-render
-          // on that page then never answers. Reload the browser and render it on a fresh page; whatever a fresh page
-          // renders is kept, so a frame that really is dark (a fade to black) costs one reload, not a failed job.
-          console.log(`\n[worker ${this.k}] frame ${t.toFixed(3)} came back blank; reloading its browser and rendering it again`);
+          // on that page then never answers. Reload the browser and render it on a fresh page.
+          console.log(`\n[worker ${this.k}] frame ${t.toFixed(3)} came back blank (${jpg.length} bytes, the last was ${this.last}); reloading its browser and rendering it again (${tries}/${BLANK_TRIES})`);
           await this.close();
           await this.open();
           await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `warm-up ${t.toFixed(3)}`);
-          jpg = await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `frame ${t.toFixed(3)}`);
+          jpg = await this.shot(t, 'frame');
+          if (!this.blank(jpg, this.last)) break;
+          // still blank on a fresh page. Is the page healthy (it draws the frame before lit, as it was)? And does the film
+          // stay dark on the frame after (a real cut to black)?
+          if (this.blank(await this.shot(t - 1 / fps, 'frame before'), this.last)) continue;
+          if (this.blank(await this.shot(t + 1 / fps, 'frame after'), this.last)) {
+            console.log(`\n[worker ${this.k}] frame ${t.toFixed(3)}: dark on a healthy page and dark on the next frame: a real cut to black, kept`);
+            break;
+          }
         }
         this.last = jpg.length;
         return jpg;
       } catch (e) {
-        if (restarts >= RESTARTS) throw e;
+        if (e instanceof BlankFrame || restarts >= RESTARTS) throw e;
         console.log(`\n[worker ${this.k}] ${(e as Error).message.split('\n')[0]}; restarting its browser (${restarts + 1}/${RESTARTS})`);
         await this.close();
       }

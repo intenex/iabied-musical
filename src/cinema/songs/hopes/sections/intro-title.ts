@@ -24,6 +24,12 @@ const MATCH_FLARE = 0.8;
 const MAX_IDS = 16;
 /** ids are stored as R = (id + 1) × ID_STEP so edge rounding never lands on a neighbour's id */
 const ID_STEP = 14;
+/** the red ink (linear rgb) of the asterisk and the footnote's headword: a solid vermilion-crimson. (Sweep 9: it was
+ *  0.62/0.11/0.06, which the lamp lifted to a pale pink on the cream sheet, the faintest type in the film on its key word) */
+const RED_INK = [0.24, 0.022, 0.012] as const;
+/** the footnote that says what a "cope" is (the only place the film defines the title's word): its size (canvas px on a
+ *  1540 px sheet), weight, line spacing and measure. Sweep 9: was 66 px, weight 500, 88, tw - 360: thin grey type */
+const FOOT_TYPE = { size: 90, weight: 600, lead: 112, measure: 1100 };
 /** printed elements of the broadside, in press order */
 export const PRESS_IDS = { H: 0, O: 1, P: 2, E: 3, S: 4, amp: 5, copes: 6, star: 7, foot: 8, issue: 9, kicker: 10 } as const;
 
@@ -53,7 +59,7 @@ function pressMaterial(cin: Cinema, map: THREE.Texture, ids: THREE.Texture, alph
           if (id < 0) k = 0.0;
           vec3 inkC = uInk;
           // id colour channel g carries a tint flag (the asterisk and the footnote headword in red)
-          inkC = mix(uInk, vec3(0.62, 0.11, 0.06), step(0.5, w.g));
+          inkC = mix(uInk, vec3(${RED_INK.map((v) => v.toFixed(3)).join(', ')}), step(0.5, w.g));
           diffuseColor.rgb = mix(diffuseColor.rgb, inkC, k * 0.95);
         }`,
       );
@@ -122,11 +128,11 @@ export class Broadside {
     // the footnote: a dictionary entry, wrapped
     const F = INTRO.footnote;
     const fy = cy + 190;
-    const ff = font('serif', 500, 66);
-    const fhead = font('serif', 800, 66);
-    const fpos = font('serifItalic', 500, 66);
+    const ff = font('serif', FOOT_TYPE.weight, FOOT_TYPE.size);
+    const fhead = font('serif', 800, FOOT_TYPE.size);
+    const fpos = font('serifItalic', FOOT_TYPE.weight, FOOT_TYPE.size);
     const lines: { str: string; f: string; red?: boolean }[][] = [];
-    const maxW = tw - 360;
+    const maxW = FOOT_TYPE.measure;
     let cur: { str: string; f: string; red?: boolean }[] = [
       { str: F.head + ' ', f: fhead, red: true },
       { str: F.pos + ' ', f: fpos },
@@ -147,7 +153,7 @@ export class Broadside {
       const total = ln.reduce((a, e) => a + measure(ix, e.str, e.f), 0);
       let lx = (tw - total) / 2;
       for (const e of ln) {
-        inkText(ix, e.str, lx, fy + li * 88, { font: e.f, color: idCol(PRESS_IDS.foot, !!e.red), uneven: 0 });
+        inkText(ix, e.str, lx, fy + li * FOOT_TYPE.lead, { font: e.f, color: idCol(PRESS_IDS.foot, !!e.red), uneven: 0 });
         lx += measure(ix, e.str, e.f);
       }
     });

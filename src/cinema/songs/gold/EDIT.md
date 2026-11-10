@@ -201,6 +201,28 @@ After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame
 | `sections/e-fold.ts` | `FIELD_MIX` (meadow, plough, hedgeSide, hedgeTop) | the Great Ring's patchwork calmer: more meadow, fewer orchards and hedges, so the ring and the town read first |
 | `heroes/gd-book.ts` | the desk's stacked books (`pm` colour, `stack[].tint`) | darker page edges, lighter calf: they read as two yellow planks in the opening |
 
+**Sweep 9 (2026-11-09, mv9-15): the critic's list from the released masters (`docs/progress/mv/sweep9/critic/15.md`, record `docs/progress/mv/sweep9/15.md`).**
+
+| file | constants (top of the file) | what they do |
+|---|---|---|
+| `sections/v2.ts` | `ROW_L` (from / to / you: `pos` [x, up, toward], `tgt` [x, y, up]; `fov` 46) | 16:9's row shot (74.7-77.6) as `ROW_P` is 9:16's: the eye higher, aimed up the page, a short push on "you": every standing head stays a head or more under the scroll (it tilted down and pushed in, so the brother's head went under the scroll on "you included"). Heads higher in frame: lower `tgt`'s up or push `you` nearer |
+| `sections/c-time.ts` | `wThink` (the 2nd "Think") | word lookups match case-insensitively: "And think of the cost…" holds its own "think" first. Any repeated word in a line needs its `k` (the push to the town's pan began a line early and cut THE COST OF STOPPING out) |
+| `sections/c-art.ts` | `SCALES_CAP` (x, w, h) | the caption under the balance in two lines, centred under it, inside the scales shot in both aspects |
+| `sections/ch1.ts` | `levelLean()`, `LEVEL` (1); `RIVAL_SLIDE` (up 0.55, ink, extra); `R_B0`/`R_B1` `y` 4.6, `yP` 4.4; lane1 `at` [-3.6, -1.8] | each rival stands plumb: the lean that cancels the page's slope across its feet in its own plane (on the gutter's curve they tipped 20-40 degrees). They rise straight up out of hairline slits on their words (lying flat on the plate they read as bodies across the roofs). The lanes shot is aimed up the plate: the brother (16:9) and the key (9:16) are below the frame |
+| `sections/b-road.ts` | `MAP_TITLE` (x0, x1, y0, y1) | the map's title cartouche, title in two rows, sits wholly under the vision slip once it is lifted over it (WHAT THE GOLD WOULD BUY left a stump, "THE ROA"). Keep it inside the slip's lifted box (X -16.5..-9.1, Y 8.1..13.1) and clear of the town at (-11.5, 8.0) |
+| `sections/ch2.ts` | `M3` (y +0.3, w 18.6) | the slip shot holds the title and then the lifted verso whole under the frame's top |
+| `sections/v1.ts` | `PNOTE` (dur 1.3, size 0.64, h 2.0) | "The colour changes. The atom doesn't." writes from the first "close" and stands whole ~2 s before the cut (it was still writing at the cut) |
+| `sections/death1.ts` | `RACE_NOTE` (from 0.15, dur 1.6) | the race note writes from the second line's "There" and stands whole to the cut |
+| `sections/death2.ts` | `N1_B` x -3.0, `N1_BP` (9:16 x 0.6, wP 14.5) | the night line's shot holds Death at its head (9:16 had him off the frame for both "There is no winner but Death") |
+| `sections/alch.ts` | `WELL_LYRIC` (place 0.065, x1 0.4, x2 0.32) | 16:9's "Those aren't blueprints. Those are wishes." over the desk at the frame's top (at its foot it lay over the well's note) |
+| `sections/alch-wishes.ts` | `DIM_IN` (0.45) | a blueprint dimension's figure is measured in the film's language and kept inside the border (ja "18フィート" crossed it) |
+| `copy.ts` | `SHARED.rocket.rows[].n` | the table's counts in words, ABOUT THIRTY / SIX TO EIGHT / ABOUT ONE IN 100: the face's flat-topped 3 read as a 5. Keep a 3 out of a short, bold figure in this face where it must be read |
+| `sections/e-split.ts` | `CAPS` (l, r; 9:16 lP, rP) | the final's page captions ("His reasons…", "Her answer…") narrower, up to three lines, under the figures, so the low close shots cut less of them |
+| `sections/e-cam.ts` | `cutawayAt` (on the outro's "with"); `CUT.click` = e-fold `CLICK_CUT`; `O3_P_X` (1.6); `FP.f2` (dx 1.9, size 16.5) | the tunnel's cutaway is cut to on "with" and held ~1.2 s; 9:16's slip shot is centred on the page so THE BILL is whole; 9:16's F2 holds THE WINNER sign |
+| `sections/e-fold.ts` | `CLICK.after` (0.75), `FACT_IN` (0.1), `CLICK_CUT` (0.25), `noteEnd` = "far", `TOTAL_WEIGHT` (760), `CUTAWAY_P` | the clicks start later (the cutaway first), the fact writes as the slip shot opens and stands whole to the cut to the bill on "far"; the red total in a heavier pen; 9:16's cutaway caption is the short `E_OUTRO.cutawayP` |
+| `heroes/gd-book.ts` | `NOTE_RED_RGB`; `note(..., { weight })` | a reader's note in red ink is a dark vermilion (in the printed red, thin, it read pale orange) |
+| `copy.ts` | `A_BOOK.runningHead`, `SHARED.book.title` (WORKE), `E_DIALS.yearL` (1525) | WORKE, not VVORKE (every running head now comes from copy); "in the year 1525", five hundred years before today |
+
 ## A · INTRO + V1 (builder A)
 
 Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the gate, the broadside and its woodcut border, the wax seal, the purse, the marbled pastedown), `v1.ts`, `v1-art.ts` (the workshop room, jars, decree on the wall, furnace wall), `a-time.ts` (word times), `a-town.ts` (THE TOWN, shared), `a-art.ts` (facades, bird's-eye houses, walls, trees, fields, river, ashlar). Shared heroes: `heroes/gd-book.ts`, `heroes/gd-print.ts`. Words: `copy.ts` › `A_BOOK`, `A_TOWN`, `A_INTRO`, `A_V1` (+ `SHARED.book`, `.decree`, `.protons.note`, `.town`).
