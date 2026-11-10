@@ -3,6 +3,7 @@ import type { Cinema } from '../../../cinema.ts';
 import { clamp01, hash } from '../../../kit/anim.ts';
 import { canvas, texture, laidPaper, inkText, font, ruleBorder, hatch, deckleMask, noiseAt, blurAlpha, measure, hash2, paperTone } from '../../../heroes/hc-art.ts';
 import { officeMat } from '../../../heroes/hc-office.ts';
+import { FLEX_RISE } from '../../../heroes/hc-letter.ts';
 import { HC } from '../palette.ts';
 import { PATTER } from '../copy.ts';
 
@@ -42,7 +43,7 @@ function flexMat(mat: THREE.MeshStandardMaterial, w: number, h: number, extraVer
           float u = transformed.x / uHW, v = transformed.y / uHH;
           transformed.z += uBend * (u*u*0.7 + v*v*0.3);
           float r = length(vec2(u, v));
-          transformed.z += uFlex * 0.006 * (smoothstep(0.0, 1.4, r) - 0.35);
+          transformed.z += max(uFlex, 0.0) * ${FLEX_RISE.toFixed(5)} * smoothstep(0.0, 1.4, r); // edges up, never below rest (hc-letter FLEX_RISE)
           ${extraVert}
         }`,
       );

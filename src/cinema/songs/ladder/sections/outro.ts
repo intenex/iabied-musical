@@ -50,8 +50,16 @@ export const FIRST_RUNGS = { n: 2, gain: 0.5 };
 /** the crew's rung before "down." (hook 3 leaves them on 7), and when the rung above his hands goes out after "down." (s) */
 const CREW_DOWN = { rung: 7, out: 0.75 };
 /** the tilt down: when it starts after "down." (s), the shutter while it sweeps, where the camera stands looking up
- *  (street coords; it moves out over the parapet as it tilts, to the coda's first key), and the zoom (fov) on the crew */
-export const TILT = { lead: 0.2, shutter: 0.4, from: { x: 1.4, y: 37.7, z: 14.2 }, fovUp: { land: 17, port: 26 } };
+ *  (street coords; it moves out over the parapet as it tilts, to the coda's first key), and the zoom (fov) on the crew.
+ *  Sweep 9 (critic #4): `lead` 0.2 → 0.5, so the crew (now starting down on "Climb", DOWN_STEP) are a rung lower before
+ *  the lens turns (its eased start barely moves while the last of them settles); at 0.2 the tilt outran their step and
+ *  they slid up out of the frame, arms high, as if climbing on. With e-coda DOWN_LAND 2.8 the turn is still 3.2 s
+ *  (9:16 peak ≈ 70 px a frame, as before) */
+export const TILT = { lead: 0.5, shutter: 0.4, from: { x: 1.4, y: 37.7, z: 14.2 }, fovUp: { land: 17, port: 26 } };
+/** "Climb down.": the crew start their step down this long after "Climb" (the thump), so their feet reach the rung
+ *  below as "down." is said and they stand a rung lower by its end (sweep 9, critic #4: they started on "down." and
+ *  first moved 0.4 s after it, so no one was seen arriving a rung lower before the tilt took them away) */
+const DOWN_STEP = { lead: 0.15 };
 /** the rain eases off for the end card (nothing crosses its text): from → to (s after the coda's step to the door) */
 export const RAIN_END = { from: 201.0, to: 202.4, level: 0.08 };
 /** 16:9: "Easy to call: if we keep climbing, we don't make it." is a quiet line (the kit's smaller plate) for its whole
@@ -218,7 +226,7 @@ const section: CinemaSection = {
       flags: off ? 0 : 1,
       ring: off ? 0 : 1,
       plates: off ? { extra: 0, earns: 0 } : { extra: 1, earns: 1 },
-      down: { times: [T.down] },
+      down: { times: [T.climbDown + DOWN_STEP.lead] },
       rain: 1 - (1 - RAIN_END.level) * smooth(seg(ft, RAIN_END.from, RAIN_END.to)),
     });
     W.power(1, 1);

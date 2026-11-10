@@ -35,7 +35,10 @@ import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, ROAD_LEAF_CU
 // ---------------------------------------------------------------- tweakables (page cm, s, rad)
 /** N1: out of the turn onto the plate, back along the line to the town, forward to the grave */
 const N1_A = { x: -0.4, y: -0.8, w: 32, wP: 19.5, tilt: 0.3 };
-const N1_B = { x: -5.6, y: -3.0, w: 19, wP: 12.5, tilt: 0.52, lift: 2.0 };
+/** (sweep 9, critic #6) N1_B holds Death whole at the line's head, right of the town: at x -5.6 he stood past 9:16's
+ *  right edge for both "There is no winner but Death" (110.7-115.3) and half cut by 16:9's; 9:16 `N1_BP` */
+const N1_B = { x: -3.0, y: -3.0, w: 19, wP: 12.5, tilt: 0.52, lift: 2.0 };
+const N1_BP = { ...N1_B, x: 0.6, wP: 14.5 };
 const N1_C = { x: 1.0, y: -2.6, w: 22, wP: 14, tilt: 0.42, lift: 1.2 };
 const N1_CP = { ...N1_C, y: -3.8 };
 /** N2: the dial and the slip on the left page */
@@ -112,7 +115,7 @@ const section: CinemaSection = {
     const a0 = Math.max(st.turn + TURN_DUR * 0.5, st.start);
     void land;
     const n1 = mixShot(
-      mixShot(turnShot(book, P), shot(d.right, N1_B), minJerk(seg(t, a0, Math.max(a0 + IN_MOVE, T.death1 + 0.6)))),
+      mixShot(turnShot(book, P), shot(d.right, P ? N1_BP : N1_B), minJerk(seg(t, a0, Math.max(a0 + IN_MOVE, T.death1 + 0.6)))),
       shot(d.right, P ? N1_CP : N1_C),
       minJerk(seg(t, T.there2 - 0.2, st.n2 - 0.2)),
     );

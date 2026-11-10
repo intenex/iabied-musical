@@ -52,7 +52,17 @@ const CYAN = { x: -10.5, y: -5.0, w: 5.8, h: 5.4, rot: 0.03 };
 /** its curl (cm at the free edges; under the raking key its right edge throws a shadow that grows with this: at 0.1 it
  *  read as a card floating over the page) */
 const CYAN_CURL = 0.06;
-const WING = { x: -4.2, y: -3.2, w: 4.2, label: { x: -4.2, y: -4.3, size: 0.38 } };
+/** the re-tried wing in pen, and its crash on "some wings hit the floor" (sweep 9: nothing hit anything; the line read
+ *  over a close of hairlines): the wing drawn tipped `tilt` rad nose-down off a hill (`hill`: its slope's two ends), its
+ *  low tip on the ground at the hill's foot (`ground`: y and the flat's two ends); a red crash burst at the tip on "hit"
+ *  (`burst`: rays' least and most length, cm). (x, y) = the wing's chord centre before the tilt */
+const WING = {
+  x: -4.2, y: -2.85, w: 4.2, tilt: -0.42,
+  hill: [[-7.1, -2.55], [-3.9, -3.62]] as [number, number][],
+  ground: { y: -3.62, x0: -3.9, x1: -1.3 },
+  burst: { r0: 0.12, r1: 0.62, n: 8 },
+  label: { x: -4.2, y: -4.3, size: 0.38 },
+};
 const FLYER = { x: -4.2, y: -6.6, w: 4.4, label: { x: -4.2, y: -8.25, size: 0.25 } };
 /** row 3: the loop's three stamps in front of the LESSONS book (sweep 7, lens B: S3 looks low up the page, so the book
  *  stands at the back of the loop, its page block toward the lens, and BREAK, FIX and TRY land in front of it, clear of
@@ -96,6 +106,7 @@ const ROW_KEY = {
   /** 9:16's S2 wide shows row 1 and TRIES above row 2: the pool reaches up the page so TRIES's digits read */
   s2P: { pos: [-25, -21, 13], aim: [-7.8, -0.8, 0], angle: 0.42, lampDim: 0.38 },
   flyer: { pos: [-22, -24, 11], aim: [-5.6, -7.0, 0], angle: 0.32, lampDim: 0.5 },
+  crash: { pos: [-22, -18, 11], aim: [-4.2, -2.9, 0], angle: 0.3, lampDim: 0.5 },
   counter: { pos: [-22, -6, 12], aim: [-7.25, 9.8, 1.2], angle: 0.3, lampDim: 0.38 },
 };
 /** the wides' focus (the clipping, the cyanotype) and lens */
@@ -126,6 +137,8 @@ const CAM2: Record<string, Cam> = {
   wide: [-7.8, -4.0, 11.0, 9.0, { tilt: 1.0, yaw: 0.14, low: 0.34, fovL: 30, fovP: 46, z: 0.3 }],
   wideP: [-7.9, 3.0, 13.3, 13.0, { tilt: 0.95, yaw: 0.06, low: 0.3, fovP: 46, z: 0.3 }],
   flyer: [-5.6, -7.6, 11.5, 6.6, { tilt: 0.5, yaw: 0.06 }],
+  /** the close on the crashed wing, the hill and the burst (sweep 9: it was the 1903 flyer's hairlines being drawn) */
+  crash: [-4.2, -2.75, 8.0, 4.4, { tilt: 0.5, yaw: 0.06 }],
   counter: [-7.25, 9.6, 8.6, 5.2, { tilt: 0.95, z: 1.3, low: 0.3, fovL: 30, fovP: 46 }],
 };
 /** S3: the loop wide (BREAK, FIX, TRY and the LESSONS book), held while the stamps slam */
@@ -184,7 +197,7 @@ function keyAt(T: V1Times, ft: number, portrait = false): { pos: number[]; aim: 
   const sh = shotAt(T, ft).s;
   if (sh === 'S2' && portrait && ft < T.wings - CUT_LEAD) return ROW_KEY.s2P;
   if (sh === 'S1') return ft < T.some - CUT_LEAD ? openKey(T, ft) : ft < T.fell - CUT_LEAD ? ROW_KEY.pen : ROW_KEY.counter;
-  if (sh === 'S2') return ft < T.wings - CUT_LEAD ? ROW_KEY.s2 : ft < T.hit ? ROW_KEY.flyer : ROW_KEY.counter;
+  if (sh === 'S2') return ft < T.wings - CUT_LEAD ? ROW_KEY.s2 : ft < T.floor - CUT_LEAD ? ROW_KEY.crash : ROW_KEY.counter;
   if (sh === 'S3') return ROW3_KEY;
   if (sh === 'S3b') return ROW_KEY.counter;
   return { pos: ROW3_KEY.pos, aim: ROW3_KEY.aimS4 };
@@ -206,6 +219,14 @@ function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
  * Everything V1 puts on the page (ink, clippings, slips, stamps, the two books), keyed to V1's words.
  * Exported so the page can be rebuilt elsewhere (a-pages.ts › aPageArt, the chorus photocopy).
  */
+/** a hill's slope in pen from a (its brow) down to b (its foot), easing flat at both ends */
+function curveTo(a: [number, number], b: [number, number]): [number, number][] {
+  return Array.from({ length: 17 }, (_, k) => {
+    const u = k / 16;
+    return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * (u * u * (3 - 2 * u))] as [number, number];
+  });
+}
+
 export function v1Page(page: FtPage, T: V1Times) {
   page.writeHeader(-20, -10);
   // ROW 1
@@ -217,8 +238,22 @@ export function v1Page(page: FtPage, T: V1Times) {
 
   // ROW 2
   const cyan = page.paper(cyanotypeDraw(V1.glider), { ...CYAN, t: T.plane + LAND, px: 80, stock: 'none', tape: 'top', curl: CYAN_CURL });
-  const wing = wingStrokes(WING.w).map((s) => s.map(([x, y]) => [x + WING.x, y + WING.y] as [number, number]));
-  page.ink(wing, { t0: T.flying - 0.05, t1: T.wings - 0.05, weight: 0.045 });
+  // the wing, tipped nose-down about its middle, the hill it came off and the ground it hit (sweep 9)
+  const wh = WING.w * 0.28 * 0.55; // about the middle of wingStrokes' height
+  const wc = Math.cos(WING.tilt), ws = Math.sin(WING.tilt);
+  const wing = wingStrokes(WING.w).map((s) => s.map(([x, y]) => [WING.x + x * wc - (y - wh) * ws, WING.y + wh + x * ws + (y - wh) * wc] as [number, number]));
+  const hill = WING.hill.map(([x, y], i, a) => (i ? curveTo(a[0], [x, y]) : [])).filter((p) => p.length);
+  const ground: [number, number][] = [[WING.ground.x0, WING.ground.y], [WING.ground.x1, WING.ground.y]];
+  page.ink([...hill, ground], { t0: T.flying - 0.05, t1: T.flying + 0.35, weight: 0.04 });
+  page.ink(wing, { t0: T.flying + 0.3, t1: T.wings - 0.05, weight: 0.045 });
+  // the crash on "hit": a burst of short red rays up off the ground at the wing's low tip
+  const tip = wing.flat().reduce((m, p) => (p[1] < m[1] ? p : m));
+  const burst: [number, number][][] = Array.from({ length: WING.burst.n }, (_, i) => {
+    const a = 0.25 + (i / (WING.burst.n - 1)) * (Math.PI - 0.5);
+    const r = WING.burst.r0 + (WING.burst.r1 - WING.burst.r0) * (0.6 + 0.4 * Math.abs(Math.sin(i * 2.7)));
+    return [[tip[0] + Math.cos(a) * WING.burst.r0, WING.ground.y + 0.04 + Math.sin(a) * WING.burst.r0], [tip[0] + Math.cos(a) * r, WING.ground.y + 0.04 + Math.sin(a) * r]];
+  });
+  page.ink(burst, { t0: T.hit, t1: T.hit + 0.14, color: 'red', weight: 0.055 });
   page.ink(V1.glider.retry, { x: WING.label.x, y: WING.label.y, size: WING.label.size, align: 'center', t0: T.wings - 0.05, t1: T.hit, color: 'red', weight: 0.05 });
   const flyer = flyerStrokes(FLYER.w).map((s) => s.map(([x, y]) => [x + FLYER.x, y + FLYER.y] as [number, number]));
   page.ink(flyer, { t0: T.wings, t1: T.floor + 0.1, weight: 0.04 });
@@ -338,9 +373,9 @@ const section: CinemaSection = {
         v = blend(open, v, t, T.bridge - OPEN.move, T.bridge + OPEN.arrive);
       }
     } else if (sh.s === 'S2') {
-      // wide on row 2 (the cyanotype lands on "plane"); a cut to the 1903 flyer on "wings"; a cut to
-      // TRIES for its click on "floor"
-      v = cuts([cin.portrait ? CAM2.wideP : CAM2.wide, CAM2.flyer, CAM2.counter].map((c) => R(...c)), [sh.a, T.wings - L, T.hit, sh.b], ft, t, CAM_CREEP);
+      // wide on row 2 (the cyanotype lands on "plane"); a cut in on the crashed wing on "wings" (its burst on "hit");
+      // a cut to TRIES for its click on "floor"
+      v = cuts([cin.portrait ? CAM2.wideP : CAM2.wide, CAM2.crash, CAM2.counter].map((c) => R(...c)), [sh.a, T.wings - L, T.floor - L, sh.b], ft, t, CAM_CREEP);
     } else if (sh.s === 'S3') {
       // the loop held wide while BREAK, FIX and TRY slam on their words
       v = push(R(...(cin.portrait ? CAM3.wideP : CAM3.wide))(), t, sh.a, sh.b, CAM3_PUSH);

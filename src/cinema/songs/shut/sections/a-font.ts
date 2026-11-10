@@ -376,6 +376,7 @@ export function seatLinePlan(
   sp: Spacing & { stairs: number } = SEAT_LINE,
   f: { px?: number; narrow?: boolean } = {},
 ): { map: Map<number, Ink>; nonSplit: number; splits: number } | null {
+  if (typeScript(text)) return null;
   const { rows, keys, C, bnd } = seatRows(seats, o);
   const inset = o.inset ?? 1;
   const H = keys.length - 2 * inset;
@@ -413,7 +414,109 @@ export function seatLinePlan(
   return { map: out, nonSplit, splits };
 }
 
+/**
+ * 9:16's words in Japanese or Chinese (sweep 9: they have no block glyphs, and every 9:16 stunt word in ja and zh-Hans
+ * was blank: the thesis, WHO? and US, the gestures, the garage, the stamp, the bridge). Set in the typeface in seat
+ * space, a character to a box pushed right past the aisles as seatWords does (no character across an aisle), as
+ * tall as the band allows, centred, each box rasterised and thresholded onto its seats. `row`: a row's apparent
+ * height in seat widths (a character's width in seats is its advance × the band's rows × `row`); `gap` seats between
+ * characters; `fill` the font's size in the box; `threshold` the ink a seat needs; `minRows` the smallest character
+ */
+export const TYPE_SEATS = { row: 0.7, gap: 1, fill: 0.92, threshold: 0.42, minRows: 5, K: 6 };
+/** text that needs the typeface in seat space (a CJK, kana or full-width character) */
+export const typeScript = (text: string) => /[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(text);
+let typeCanvas: HTMLCanvasElement | null = null;
+function typeSeats(seats: ArrayLike<number>, text: string, ink: Ink, o: SeatAccess): Map<number, Ink> {
+  const { rows, keys, C, bnd } = seatRows(seats, o);
+  const inset = o.inset ?? 1;
+  const H = keys.length - 2 * inset;
+  const out = new Map<number, Ink>();
+  const chars = [...text.replace(/\|/g, '')];
+  typeCanvas ??= document.createElement('canvas');
+  const c = typeCanvas.getContext('2d', { willReadFrequently: true })!;
+  const font = (px: number) => `900 ${px}px "Big Shoulders Display"`;
+  c.font = font(100);
+  const adv = chars.map((ch) => (ch === ' ' ? 0.3 : Math.max(0.3, c.measureText(ch).width / 100)));
+  const S = TYPE_SEATS;
+  const crosses = (x: number, w: number) => bnd.some((b) => b > x && b < x + w);
+  for (let hc = H; hc >= S.minRows; hc--) {
+    const ws = adv.map((a) => Math.max(1, Math.round(a * hc * S.row)));
+    const need = ws.reduce((a, b) => a + b, 0) + S.gap * (chars.length - 1);
+    const slack = C - need;
+    if (slack < 0) continue;
+    let best: number[] | null = null;
+    let bestBal = 1e9;
+    for (let s0 = 0; s0 <= slack; s0++) {
+      const xs: number[] = [];
+      let x = s0;
+      let ok = true;
+      for (let k = 0; k < chars.length; k++) {
+        if (chars[k] !== ' ') while (x + ws[k] <= C && crosses(x, ws[k])) x++;
+        if (x + ws[k] > C) {
+          ok = false;
+          break;
+        }
+        xs.push(x);
+        x += ws[k] + S.gap;
+      }
+      if (!ok) break;
+      const bal = Math.abs(xs[0] - (C - (x - S.gap)));
+      if (bal < bestBal) {
+        bestBal = bal;
+        best = xs;
+      }
+    }
+    if (!best) continue;
+    const y0 = inset + Math.floor((H - hc) / 2);
+    const rowPx = S.K * S.row;
+    chars.forEach((ch, k) => {
+      if (ch === ' ') return;
+      const cw = Math.ceil(ws[k] * S.K),
+        chh = Math.ceil(hc * rowPx);
+      typeCanvas!.width = cw;
+      typeCanvas!.height = chh;
+      const g = typeCanvas!.getContext('2d', { willReadFrequently: true })!;
+      g.clearRect(0, 0, cw, chh);
+      g.fillStyle = '#fff';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      // the em is the box's height; squeezed to the box's width if the advance rounded down
+      const size = chh * S.fill;
+      g.font = font(size);
+      const mw = g.measureText(ch).width;
+      g.save();
+      g.translate(cw / 2, chh / 2);
+      if (mw > cw) g.scale(cw / mw, 1);
+      g.fillText(ch, 0, 0);
+      g.restore();
+      const d = g.getImageData(0, 0, cw, chh).data;
+      for (let j = 0; j < hc; j++) {
+        const row = rows.get(keys[y0 + j]);
+        if (!row) continue;
+        const ya = Math.floor(j * rowPx),
+          yb = Math.max(ya + 1, Math.floor((j + 1) * rowPx));
+        for (let i = 0; i < ws[k]; i++) {
+          let a = 0,
+            n = 0;
+          for (let yy = ya; yy < yb && yy < chh; yy++)
+            for (let xx = i * S.K; xx < (i + 1) * S.K && xx < cw; xx++) {
+              a += d[(yy * cw + xx) * 4 + 3];
+              n++;
+            }
+          if (n && a / n / 255 > S.threshold) {
+            const seat = row[best![k] + i];
+            if (seat !== undefined) out.set(seat, ink);
+          }
+        }
+      }
+    });
+    return out;
+  }
+  return out;
+}
+
 export function seatWords(seats: ArrayLike<number>, text: string, ink: Ink, o: SeatAccess): Map<number, Ink> {
+  if (typeScript(text)) return typeSeats(seats, text, ink, o);
   const { rows, keys, C, bnd } = seatRows(seats, o);
   const inset = o.inset ?? 1;
   const H = keys.length - 2 * inset;

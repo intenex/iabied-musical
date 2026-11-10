@@ -231,8 +231,9 @@ const ss = (a: number, b: number, x: number) => {
   const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return u * u * (3 - 2 * u);
 };
-/** the swing's progress: no velocity or acceleration at either end, so it leaves and meets a planted foot cleanly */
-const swingEase = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
+/** the swing's progress: no velocity at either end, so it leaves and meets a planted foot cleanly (sweep 9: part cubic, so the
+ *  foot leaves the ground with intent instead of lingering by it for a fifth of the swing: that read as a shuffle) */
+const swingEase = (u: number) => 0.5 * u * u * u * (u * (u * 6 - 15) + 10) + 0.5 * u * u * (3 - 2 * u);
 
 const TAU = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
