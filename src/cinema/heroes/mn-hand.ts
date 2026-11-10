@@ -50,6 +50,10 @@ export const GRIP = {
    *  beyond `far` of the thumb's base it creeps after it, within `near` it backs off by `back` of the difference, so the thumb
    *  stays long and doesn't hook over keys next to its own base (m); `soft` rounds both off */
   reach: { near: 0.072, far: 0.082, back: 1.0, soft: 0.004 },
+  /** for a target far up the screen the hand slides UP the phone, not up and left (sweep 9: reaching the late banner the
+   *  hand slid 17 mm left and two fingers stood off the phone's left edge, tips in the air): when the reach runs this
+   *  steeply (the share of its length that is up the screen, from..to) the hand's leftward slide stops at `left` (m) */
+  upward: { from: 0.75, to: 0.9, left: 0.006 },
   /** the natural twist at the thumb's first far joint (rad): only a little (the MCP is a hinge; the roll comes from the metacarpal) */
   twist0: -0.5,
   /** the brightest the skin may get (linear), before bloom: a lit thumb never outshines the screen's mid-greys */
@@ -106,13 +110,15 @@ export const GRIP = {
   q0: [0.42, 0.05, -1.15, 0.3, 0.32],
   skin: 0xc99a82,
   /** the four fingers (index, middle, ring, pinky): yaw at the knuckle (+ toward the thumb) and flex at the knuckle,
-   *  middle and end joints (rad): a soft cascade across the phone's back, the tips curling round its left edge. The grip
+   *  middle and end joints (rad): a soft cascade across the phone's back, the tips curling round its left edge
+   *  (sweep 9: the middle, ring and little fingers swing further up the phone, yaw 0.22-0.3: at 0.05-0.1 their tips stood
+   *  10-17 mm past the left edge, in the air beside the phone; now they end at the band, grip-probe.ts). The grip
    *  solve then closes only the END joint, from `close` short of the given flex, until the pad meets the phone */
   fingers: [
     { yaw: 0.0, flex: [-0.14, 0.14, 0.3] },
-    { yaw: 0.05, flex: [-0.16, 0.06, 0.6] },
-    { yaw: 0.1, flex: [-0.17, 0.05, 0.6] },
-    { yaw: 0.1, flex: [-0.15, 0.05, 0.6] },
+    { yaw: 0.22, flex: [-0.16, 0.06, 0.6] },
+    { yaw: 0.3, flex: [-0.17, 0.05, 0.6] },
+    { yaw: 0.3, flex: [-0.15, 0.05, 0.6] },
   ] as { yaw: number; flex: [number, number, number] }[],
   /** how far short of `fingers[].flex[2]` the end joint starts before the solve closes it onto the phone (rad) */
   close: 0.35,
@@ -372,7 +378,18 @@ function gripShift(x: number, y: number) {
   const d = Math.max(1e-4, Math.hypot(dx, dy));
   const plus = (a: number) => 0.5 * (a + Math.sqrt(a * a + R.soft * R.soft));
   const k = plus(d - R.far) - R.back * plus(R.near - d);
-  return new THREE.Vector3((dx / d) * k, (dy / d) * k, 0);
+  return new THREE.Vector3(keepOnPhone((dx / d) * k, upwardOf(x, y)), (dy / d) * k, 0);
+}
+/** how much a reach to (x, y) runs up the phone (GRIP.upward: 0 = any direction, 1 = up the screen) */
+function upwardOf(x: number, y: number) {
+  const dx = (x / 390 - 0.5) * 0.0664 - CMC.x, dy = (0.5 - y / 844) * 0.14369 - CMC.y;
+  return THREE.MathUtils.smoothstep(dy / Math.max(1e-4, Math.hypot(dx, dy)), GRIP.upward.from, GRIP.upward.to);
+}
+/** a leftward slide (m), held back to GRIP.upward.left (softly) as much as the reach runs up the phone (w) */
+function keepOnPhone(sx: number, w: number) {
+  const L = GRIP.upward.left;
+  const kept = sx < -L ? -L - 0.5 * (1 - Math.exp(-(-L - sx) / 0.004)) * 0.004 : sx;
+  return sx + (kept - sx) * w;
 }
 
 export class MnHand {
@@ -544,6 +561,8 @@ export class MnHand {
       this.lastShift = [shift.x + s.rest.x, shift.y + s.rest.y];
       // what the thumb still can't reach, the hand does: it slides along the phone. A smooth function of the target, so it never jumps.
       const sl = s.rest.clone().multiplyScalar(GRIP.slide).setZ(0);
+      // (the slide too keeps the fingers on the phone for a reach up it: GRIP.upward)
+      sl.x = keepOnPhone(shift.x + sl.x, upwardOf(th.base?.x ?? th.x, th.base?.y ?? th.y)) - shift.x;
       this.root.matrix.copy(phone.phone.matrixWorld).multiply(_m.makeScale(10, 10, 10)).multiply(_m.makeTranslation(sl.x, sl.y, 0)).multiply(H);
       P.thumb = { flex0: s.q[0], swing: s.q[1], roll: s.q[2], flex: [s.q[3], s.q[4]], twist: s.q[5] };
     }
