@@ -380,32 +380,176 @@ export function pieceGeometry(kind: PieceKind) {
   return out;
 }
 
+// ---------------------------------------------------------------- the studio (what the lacquer reflects)
+/**
+ * LOOK: lacquer shows what it reflects, so the set is lit like a product shot.
+ * Two light cards that only the lacquer sees: the key's card is the window the
+ * key comes through (tall, with the same venetian slats as its gobo), the rim's
+ * card is a strip light behind the set. ChessLights moves both with its lamps
+ * (see ChessLights.studio, ChessGame.setStudio, attachStudio). A set with no
+ * ChessLights reflects the still default below.
+ */
+export const STUDIO = {
+  /** the key's window: width and height (m), radiance per unit of the key's illuminance, slats */
+  key: { w: 2.6, h: 4.6, gain: 5.5, slats: 9 },
+  /** the rim's strip light */
+  rim: { w: 1.2, h: 4.4, gain: 2.4 },
+  /** how dark the blinds' slats are in the window's reflection (0 = a plain window) */
+  slatDepth: 0.6,
+  /** the most illuminance a lamp can count for (a slam's swell doesn't white out the lacquer) */
+  maxE: 4.5,
+  /** the brightest a card gets at a grazing edge (the Fresnel ceiling) */
+  maxF: 0.42,
+  /** how much of the cards each surface shows: pieces' lacquer, gold and copper, the board's squares, its frame and plinth */
+  piece: 1.0,
+  metal: 0.22,
+  tile: 0.8,
+  /** how much of the rim's strip the board shows (its lamp already leaves a sheen there) */
+  tileRim: 0,
+  frame: 0.3,
+  plinth: 0.9,
+  /** the cards' edge softness on the pieces' clear coat and on the board (0 = a mirror) */
+  softPiece: 0.14,
+  softBoard: 0.3,
+};
+/** LOOK: turned wood under the lacquer (0 = plain colour) and the contact shadows */
+export const WOOD = { cream: 0.2, ink: 0.35, red: 0.16 };
+export const CONTACT = {
+  /** how dark the board gets at a piece's foot, and how far out it reaches (in foot radii) */
+  board: 0.6,
+  reach: 2.1,
+  /** how much darker a piece's own foot is where it meets the board */
+  foot: 0.3,
+  /** the lift (m) over which a raised piece's contact shadow lets go */
+  release: 0.45,
+};
+/** the board's lacquer: ripple in the reflection, each inlaid square a hair off level */
+export const LACQUER = { wave: 0.012, tilt: 0.007 };
+
+const CARD_AXIS = new THREE.Vector3(0.5, 1, 0).normalize();
+export class Studio {
+  readonly keyP = new THREE.Vector3();
+  readonly keyN = new THREE.Vector3();
+  readonly keyU = new THREE.Vector3();
+  /** half width, half height, how open the slats are (1 = no slats), slat count */
+  readonly keyS = new THREE.Vector4(STUDIO.key.w / 2, STUDIO.key.h / 2, 1, STUDIO.key.slats);
+  readonly keyC = new THREE.Color();
+  readonly rimP = new THREE.Vector3();
+  readonly rimN = new THREE.Vector3();
+  readonly rimU = new THREE.Vector3();
+  readonly rimS = new THREE.Vector4(STUDIO.rim.w / 2, STUDIO.rim.h / 2, 1, 1);
+  readonly rimC = new THREE.Color();
+  constructor() {
+    this.card('key', { x: -5, y: 8, z: 7 }, { x: 0, y: 0.5, z: 0 }, 0xfff0d8, 2.2, 1);
+    this.card('rim', { x: 3, y: 3, z: -9 }, { x: 0, y: 1, z: 0 }, 0x4d7dff, 1.2);
+  }
+  /** place a card at a lamp: E is the lamp's illuminance at its target, open the slats (key only) */
+  card(which: 'key' | 'rim', pos: THREE.Vector3Like, target: THREE.Vector3Like, color: THREE.ColorRepresentation, E: number, open = 1) {
+    const k = which === 'key';
+    const P = k ? this.keyP : this.rimP;
+    const N = k ? this.keyN : this.rimN;
+    const U = k ? this.keyU : this.rimU;
+    P.set(pos.x, pos.y, pos.z);
+    N.set(target.x - pos.x, target.y - pos.y, target.z - pos.z).normalize();
+    U.crossVectors(CARD_AXIS, N).normalize();
+    (k ? this.keyC : this.rimC).set(color).multiplyScalar((k ? STUDIO.key.gain : STUDIO.rim.gain) * Math.min(STUDIO.maxE, Math.max(0, E)));
+    if (k) this.keyS.z = open;
+  }
+}
+const STUDIO0 = new Studio();
+type U = Record<string, THREE.IUniform>;
+function studioUniforms(card: number, soft: number, f0?: THREE.Color): U {
+  const S = STUDIO0;
+  return {
+    uCkP: { value: S.keyP }, uCkN: { value: S.keyN }, uCkU: { value: S.keyU }, uCkS: { value: S.keyS }, uCkC: { value: S.keyC },
+    uCrP: { value: S.rimP }, uCrN: { value: S.rimN }, uCrU: { value: S.rimU }, uCrS: { value: S.rimS }, uCrC: { value: S.rimC },
+    uCard: { value: card },
+    uCardSoft: { value: soft },
+    uCardRim: { value: 1 },
+    uCardF0: { value: f0 ? f0.clone() : new THREE.Color(0.04, 0.04, 0.04) },
+  };
+}
+/** point every chess material under root at a rig's cards (ChessLights.studio) */
+export function attachStudio(root: THREE.Object3D, S: Studio) {
+  root.traverse((o) => {
+    const mm = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    for (const m of Array.isArray(mm) ? mm : mm ? [mm] : []) {
+      const u = m.userData.u as U | undefined;
+      if (!u || !u.uCkP) continue;
+      u.uCkP.value = S.keyP; u.uCkN.value = S.keyN; u.uCkU.value = S.keyU; u.uCkS.value = S.keyS; u.uCkC.value = S.keyC;
+      u.uCrP.value = S.rimP; u.uCrN.value = S.rimN; u.uCrU.value = S.rimU; u.uCrS.value = S.rimS; u.uCrC.value = S.rimC;
+    }
+  });
+}
+const STUDIO_VERT_PARS = 'varying vec3 vWP;';
+const STUDIO_VERT = 'vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;';
+const STUDIO_PARS = /* glsl */ `
+  varying vec3 vWP;
+  uniform vec3 uCkP, uCkN, uCkU, uCkC, uCrP, uCrN, uCrU, uCrC, uCardF0; uniform vec4 uCkS, uCrS; uniform float uCard, uCardSoft, uCardRim;
+  // a light card seen in a reflection: P the surface point, R the mirror ray (world); 0..1
+  float ghCard(vec3 P, vec3 R, vec3 C, vec3 N, vec3 U, vec4 S, float soft){
+    float d = dot(R, N);
+    if(d > -0.02) return 0.0;
+    float s = dot(C - P, N) / d;
+    if(s <= 0.0) return 0.0;
+    vec3 H = P + R * s - C;
+    vec2 q = vec2(dot(H, U) / S.x, dot(H, cross(N, U)) / S.y);
+    vec2 a = abs(q);
+    float sy = soft * S.x / S.y;
+    float m = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, a.x)) * (1.0 - smoothstep(1.0 - sy, 1.0 + sy, a.y));
+    if(S.z < 0.999 && m > 0.0){
+      float sl = (q.y * 0.5 + 0.5) * S.w;
+      float f = abs(fract(sl) - 0.5) * 2.0;
+      float bar = clamp((f - 0.42) / 0.16, 0.0, 1.0);
+      bar = mix(bar, 0.5, smoothstep(0.35, 1.0, fwidth(sl)));
+      m *= 1.0 - (1.0 - S.z) * (1.0 - bar);
+    }
+    return m * smoothstep(-0.02, -0.16, d);
+  }
+  vec3 ghStudio(vec3 nWorld){
+    vec3 V = normalize(cameraPosition - vWP);
+    float nv = clamp(dot(nWorld, V), 0.0, 1.0);
+    vec3 R = reflect(-V, nWorld);
+    vec3 F = uCardF0 + (1.0 - uCardF0) * pow(1.0 - nv, 5.0);
+    F = min(F, max(uCardF0, vec3(${STUDIO.maxF.toFixed(3)})));
+    return (uCkC * ghCard(vWP, R, uCkP, uCkN, uCkU, uCkS, uCardSoft) + uCrC * uCardRim * ghCard(vWP, R, uCrP, uCrN, uCrU, uCrS, uCardSoft)) * F * uCard;
+  }`;
+
 // ---------------------------------------------------------------- materials
 /**
  * Patch a MeshStandard/Physical material with: a glow uniform (emissive in
- * its accent colour), a fresnel rim, a dim, and cut-paper fibre noise.
+ * its accent colour), a fresnel rim, a dim, cut-paper fibre noise, turned
+ * wood under the lacquer, a darker foot, and the studio's cards in its gloss.
  */
-function patch(mat: THREE.MeshStandardMaterial, o: { rim?: THREE.Color; rimAmt?: number; fibre?: number; glowCol?: THREE.Color }) {
-  const u = {
+function patch(
+  mat: THREE.MeshStandardMaterial,
+  o: { rim?: THREE.Color; rimAmt?: number; fibre?: number; glowCol?: THREE.Color; wood?: number; card?: number; soft?: number; f0?: THREE.Color; foot?: boolean },
+) {
+  const u: U = {
     uGlow: { value: 0 },
     uGlowCol: { value: (o.glowCol ?? new THREE.Color(0, 0, 0)).clone() },
     uRimCol: { value: (o.rim ?? new THREE.Color(0.24, 0.48, 1)).clone() },
     uRimAmt: { value: o.rimAmt ?? 0.0 },
     uDim: { value: 0 },
     uFibre: { value: o.fibre ?? 0 },
+    uWood: { value: o.wood ?? 0 },
+    uFoot: { value: 0 },
+    ...studioUniforms(o.card ?? 0, o.soft ?? STUDIO.softPiece, o.f0),
   };
   mat.userData.u = u;
+  mat.userData.foot = o.foot === true;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vObjP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;');
+      .replace('#include <common>', `#include <common>\nvarying vec3 vObjP; ${STUDIO_VERT_PARS}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvObjP = position; ${STUDIO_VERT}`);
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
         varying vec3 vObjP;
-        uniform float uGlow, uRimAmt, uDim, uFibre; uniform vec3 uGlowCol, uRimCol;
+        uniform float uGlow, uRimAmt, uDim, uFibre, uWood, uFoot; uniform vec3 uGlowCol, uRimCol;
+        ${STUDIO_PARS}
         float ghh(vec3 p){ p = fract(p*0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x+p.y)*p.z); }
         float ghn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
           return mix(mix(mix(ghh(i), ghh(i+vec3(1,0,0)), f.x), mix(ghh(i+vec3(0,1,0)), ghh(i+vec3(1,1,0)), f.x), f.y),
@@ -418,6 +562,17 @@ function patch(mat: THREE.MeshStandardMaterial, o: { rim?: THREE.Color; rimAmt?:
           float fb = ghn(vObjP * vec3(60.0, 60.0, 9.0)) * 0.6 + ghn(vObjP * 210.0) * 0.4;
           diffuseColor.rgb *= 1.0 - uFibre * (fb - 0.5);
         }
+        if(uWood > 0.0){
+          // turned from one blank: the grain runs up the piece, the figure crosses it
+          vec3 wq = vObjP * vec3(52.0, 3.6, 52.0);
+          float wfw = fwidth(wq.x) + fwidth(wq.z);
+          float g1 = mix(ghn(wq), 0.5, smoothstep(0.6, 1.6, wfw));
+          float g2 = mix(ghn(wq * 3.3 + 7.1), 0.5, smoothstep(0.2, 0.55, wfw));
+          float fig = sin((vObjP.x * 0.8 + vObjP.z * 0.35) * 34.0 + (ghn(vObjP * vec3(5.0, 1.4, 5.0)) - 0.5) * 7.0);
+          float w = (g1 - 0.5) * 0.9 + (g2 - 0.5) * 0.6 + fig * 0.16;
+          diffuseColor.rgb *= max(vec3(0.0), 1.0 + uWood * w * vec3(1.0, 1.2, 1.6));
+        }
+        diffuseColor.rgb *= 1.0 - uFoot * (1.0 - smoothstep(0.0, 0.2, vObjP.y));
         diffuseColor.rgb *= 1.0 - uDim;`,
       )
       .replace(
@@ -429,10 +584,11 @@ function patch(mat: THREE.MeshStandardMaterial, o: { rim?: THREE.Color; rimAmt?:
         '#include <opaque_fragment>',
         `float ghF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
         outgoingLight += uRimCol * ghF * uRimAmt * (1.0 - uDim);
+        if(uCard > 0.0) outgoingLight += ghStudio(normalize(inverseTransformDirection(normal, viewMatrix))) * (1.0 - uDim);
         #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => 'gh-chess-patch-v1';
+  mat.customProgramCacheKey = () => 'gh-chess-patch-v2';
   return mat;
 }
 export type PatchedMaterial = THREE.MeshStandardMaterial & { userData: { u: Record<string, THREE.IUniform> } };
@@ -492,21 +648,21 @@ function styleMaterials(style: PieceStyle): StyleMats {
   const phys = (color: THREE.Color, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) =>
     new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 0.14, ...o });
   if (style === 'ink') {
-    const body = patch(phys(new THREE.Color(0x0e0f13), { roughness: 0.3, clearcoatRoughness: 0.14, envMapIntensity: 0.08 }), { rim: new THREE.Color(0.2, 0.42, 1), rimAmt: 0.22, glowCol: new THREE.Color(0.05, 0.12, 0.4) });
+    const body = patch(phys(new THREE.Color(0x0e0f13), { roughness: 0.3, clearcoatRoughness: 0.14, envMapIntensity: 0.08 }), { rim: new THREE.Color(0.2, 0.42, 1), rimAmt: 0.22, glowCol: new THREE.Color(0.05, 0.12, 0.4), wood: WOOD.ink, card: STUDIO.piece, foot: true });
     const accent = patch(new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color(0.24, 0.48, 1.0).multiplyScalar(1.7), roughness: 0.4, envMapIntensity: 0.05 }), { glowCol: new THREE.Color(0.24, 0.48, 1.0) });
     return { body, accent };
   }
   if (style === 'cream') {
-    const body = patch(phys(GH.cream.clone(), { roughness: 0.4, clearcoat: 0.85 }), { rim: new THREE.Color(1, 0.92, 0.8), rimAmt: 0.06, glowCol: new THREE.Color(0.5, 0.4, 0.2) });
-    const accent = patch(new THREE.MeshStandardMaterial({ color: GH.gold.clone(), metalness: 1, roughness: 0.28, envMapIntensity: 0.6 }), {});
+    const body = patch(phys(GH.cream.clone(), { roughness: 0.4, clearcoat: 0.85 }), { rim: new THREE.Color(1, 0.92, 0.8), rimAmt: 0.06, glowCol: new THREE.Color(0.5, 0.4, 0.2), wood: WOOD.cream, card: STUDIO.piece, foot: true });
+    const accent = patch(new THREE.MeshStandardMaterial({ color: GH.gold.clone(), metalness: 1, roughness: 0.28, envMapIntensity: 0.6 }), { card: STUDIO.metal, f0: GH.gold });
     return { body, accent };
   }
   if (style === 'red') {
-    const body = patch(phys(GH.red.clone()), { rim: new THREE.Color(1, 0.4, 0.3), rimAmt: 0.08, glowCol: new THREE.Color(0.6, 0.08, 0.04) });
+    const body = patch(phys(GH.red.clone()), { rim: new THREE.Color(1, 0.4, 0.3), rimAmt: 0.08, glowCol: new THREE.Color(0.6, 0.08, 0.04), wood: WOOD.red, card: STUDIO.piece, foot: true });
     const accent = patch(new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.3, envMapIntensity: 0.12 }), {});
     return { body, accent };
   }
-  const body = patch(new THREE.MeshPhysicalMaterial({ color: GH.copper.clone(), metalness: 1, roughness: 0.26, clearcoat: 0.4, envMapIntensity: 0.6 }), { glowCol: new THREE.Color(0.5, 0.3, 0.1) });
+  const body = patch(new THREE.MeshPhysicalMaterial({ color: GH.copper.clone(), metalness: 1, roughness: 0.26, clearcoat: 0.4, envMapIntensity: 0.6 }), { glowCol: new THREE.Color(0.5, 0.3, 0.1), card: STUDIO.metal, f0: GH.copper, foot: true });
   const accent = patch(new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.4, envMapIntensity: 0.12 }), {});
   return { body, accent };
 }
@@ -595,7 +751,10 @@ export class ChessPiece {
       const gk = easeOutBack(seg(pr, 0.45, 1), 2.2);
       b.scale.setScalar(Math.max(0.001, gk));
     }
+    const foot = CONTACT.foot * (1 - clamp01((P.lift + Math.max(0, P.pos.y)) / CONTACT.release)) * (1 - clamp01(P.topple * 2));
     this.mats.forEach((m, i) => {
+      const fu = (m.body.userData.u as U | undefined)?.uFoot;
+      if (fu && m.body.userData.foot) fu.value = foot;
       const flash = i === 0 ? 2.5 * seg(pr, 0.1, 0.55) : 2.5 * (1 - seg(pr, 0.55, 1));
       const glow = P.glow + (this.parts[1] ? flash : 0);
       if (m.body instanceof THREE.ShaderMaterial) {
@@ -691,6 +850,8 @@ export class ChessBoard {
   private tileMat: THREE.MeshPhysicalMaterial;
   private marks = new Float32Array(64 * 3);
   private markU: { value: THREE.Vector3[] };
+  private occU: { value: THREE.Vector4[] };
+  private tileU: U;
   private frameMat?: THREE.MeshPhysicalMaterial;
   private plinthMat?: THREE.MeshPhysicalMaterial;
   constructor(o: ChessBoardOpts = {}) {
@@ -726,19 +887,26 @@ export class ChessBoard {
         parts.push(g);
       }
     const tg = mergeGeometries(parts, false)!;
+    // lacquered inlay: each square a veneer under clear lacquer, its grain turned a quarter from its neighbours
     this.tileMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.62, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: 0.05 });
     this.markU = { value: Array.from({ length: 64 }, () => new THREE.Vector3()) };
-    const markU = this.markU;
+    this.occU = { value: Array.from({ length: 32 }, () => new THREE.Vector4(0, 0, 1, 0)) };
+    const tu: U = { uMark: this.markU, uOcc: this.occU, ...studioUniforms(STUDIO.tile, STUDIO.softBoard) };
+    tu.uCardRim.value = STUDIO.tileRim;
+    this.tileU = tu;
+    this.tileMat.userData.u = tu;
     this.tileMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uMark = markU;
+      Object.assign(sh.uniforms, tu);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aTile; varying vec3 vMark; varying vec3 vObjP; uniform vec3 uMark[64];')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMark = uMark[int(aTile + 0.5)]; vObjP = position;');
+        .replace('#include <common>', `#include <common>\nattribute float aTile; varying vec3 vMark; varying vec3 vObjP; varying float vTile; uniform vec3 uMark[64]; ${STUDIO_VERT_PARS}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvMark = uMark[int(aTile + 0.5)]; vObjP = position; vTile = aTile; ${STUDIO_VERT}`);
       sh.fragmentShader = sh.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
-          varying vec3 vMark; varying vec3 vObjP;
+          varying vec3 vMark; varying vec3 vObjP; varying float vTile;
+          uniform vec4 uOcc[32];
+          ${STUDIO_PARS}
           float gth(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
           float gtn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
             return mix(mix(gth(i), gth(i+vec2(1,0)), f.x), mix(gth(i+vec2(0,1)), gth(i+vec2(1,1)), f.x), f.y); }`,
@@ -746,12 +914,33 @@ export class ChessBoard {
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-          float fb = gtn(vObjP.xz * vec2(90.0, 14.0)) * 0.5 + gtn(vObjP.xz * 260.0) * 0.5;
-          diffuseColor.rgb *= 0.93 + 0.14 * fb;`,
+          float gTi = floor(vTile + 0.5);
+          float gTh = gth(vec2(gTi, 7.3));
+          vec2 gp = mod(floor(gTi / 8.0) + mod(gTi, 8.0), 2.0) > 0.5 ? vObjP.xz : vObjP.zx;
+          gp += gTh * 31.0;
+          float gfw = fwidth(gp.x * 70.0);
+          float fb = mix(gtn(gp * vec2(70.0, 5.0)), 0.5, smoothstep(0.6, 1.6, gfw)) * 0.6 + mix(gtn(gp * vec2(230.0, 18.0)), 0.5, smoothstep(0.18, 0.5, gfw)) * 0.4;
+          diffuseColor.rgb *= (0.9 + 0.2 * fb) * (0.96 + 0.08 * gTh);
+          // contact: the board darkens at every foot
+          float gOcc = 1.0;
+          for(int i = 0; i < 32; i++){
+            vec4 oc = uOcc[i];
+            if(oc.w > 0.0){ float od = length(vObjP.xz - oc.xy) / oc.z; float ok = 1.0 - smoothstep(0.85, ${CONTACT.reach.toFixed(2)}, od); gOcc *= 1.0 - oc.w * ok * ok; }
+          }
+          diffuseColor.rgb *= gOcc;`,
         )
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vMark;');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vMark;')
+        .replace(
+          '#include <opaque_fragment>',
+          `{
+            vec3 gN = inverseTransformDirection(normal, viewMatrix);
+            gN.xz += (vec2(gtn(vObjP.xz * 2.3 + gTh * 17.0), gtn(vObjP.xz * 2.3 + 31.0 + gTh * 5.0)) - 0.5) * ${(LACQUER.wave * 2).toFixed(4)} + (vec2(gTh, fract(gTh * 7.31)) - 0.5) * ${(LACQUER.tilt * 2).toFixed(4)};
+            outgoingLight += ghStudio(normalize(gN)) * gOcc;
+          }
+          #include <opaque_fragment>`,
+        );
     };
-    this.tileMat.customProgramCacheKey = () => 'gh-chess-tiles-v1';
+    this.tileMat.customProgramCacheKey = () => 'gh-chess-tiles-v2';
     this.tiles = new THREE.Mesh(tg, this.tileMat);
     this.tiles.receiveShadow = true;
     this.group.add(this.tiles);
@@ -761,6 +950,7 @@ export class ChessBoard {
       const fg = new THREE.BoxGeometry(half * 2, 0.08, half * 2);
       fg.translate(0, -BOARD.tileH - 0.04 + 0.004, 0);
       this.frameMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: o.labels === false ? null : frameTexture(), roughness: 0.7, clearcoat: 0.15, envMapIntensity: 0.03 });
+      patch(this.frameMat, { card: STUDIO.frame, soft: STUDIO.softBoard });
       const fm = new THREE.Mesh(fg, [this.frameMat, this.frameMat, this.frameMat, this.frameMat, this.frameMat, this.frameMat]);
       fm.receiveShadow = true;
       fm.castShadow = true;
@@ -778,11 +968,19 @@ export class ChessBoard {
       pg.rotateX(-Math.PI / 2);
       pg.translate(0, -BOARD.tileH - 0.08 - BOARD.plinthH + 0.01, 0);
       this.plinthMat = new THREE.MeshPhysicalMaterial({ color: GH.red.clone().multiplyScalar(0.85), roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.12 });
+      patch(this.plinthMat, { card: STUDIO.plinth, soft: STUDIO.softBoard });
       const pm = new THREE.Mesh(pg, this.plinthMat);
       pm.receiveShadow = true;
       pm.castShadow = true;
       this.group.add(pm);
     }
+  }
+  /** the contact shadow under piece i (board space): its foot radius and how dark (0 = none) */
+  contact(i: number, x: number, z: number, radius: number, amount: number) {
+    if (i < 32) this.occU.value[i].set(x, z, Math.max(0.01, radius), amount);
+  }
+  clearContacts() {
+    for (const v of this.occU.value) v.w = 0;
   }
   /** add light to a square (accumulates until clearMarks) */
   mark(name: string, color: THREE.Color, amount: number) {
@@ -801,6 +999,9 @@ export class ChessBoard {
     for (let i = 0; i < 64; i++) this.markU.value[i].set(this.marks[i * 3], this.marks[i * 3 + 1], this.marks[i * 3 + 2]);
     const d = 1 - (p.dim ?? 0);
     this.tileMat.color.setScalar(d);
+    this.tileU.uCard.value = STUDIO.tile * d;
+    if (this.frameMat) (this.frameMat.userData.u as U).uCard.value = STUDIO.frame * d;
+    if (this.plinthMat) (this.plinthMat.userData.u as U).uCard.value = STUDIO.plinth * d;
     this.frameMat?.color.setScalar(d);
     this.plinthMat?.color.copy(GH.red).multiplyScalar(0.85 * d);
   }
@@ -858,6 +1059,12 @@ export class ChessGame {
   private res: Resolved[] = [];
   private topp: { id: string; t: number; dir: number }[] = [];
   private env?: THREE.Texture;
+  private studio?: Studio;
+  /** the lacquer reflects this rig's cards (ChessLights.studio); also for pieces made later */
+  setStudio(S: Studio) {
+    this.studio = S;
+    attachStudio(this.group, S);
+  }
   constructor(o: ChessGameOpts) {
     if (o.board !== false) {
       this.board = new ChessBoard(o.board || {});
@@ -915,6 +1122,7 @@ export class ChessGame {
         this.pieces.set(id, np);
         this.group.add(np.group);
         if (this.env) applyEnv(np.group, this.env);
+        if (this.studio) attachStudio(np.group, this.studio);
       }
     }
     this.topp = [];
@@ -1049,10 +1257,18 @@ export class ChessGame {
   }
   /** pose every piece for time t; mod may edit a pose before it is applied */
   pose(t: number, mod?: (id: string, p: PiecePose) => void) {
+    this.board?.clearContacts();
+    let i = 0;
     for (const [id, piece] of this.pieces) {
       const P = this.poseOf(id, t);
       mod?.(id, P);
       piece.set(P);
+      // the contact shadow at its foot (none under glass lit from within)
+      if (this.board && P.visible && piece.style !== 'light') {
+        const up = clamp01((P.lift + Math.max(0, P.pos.y)) / CONTACT.release);
+        this.board.contact(i, P.pos.x, P.pos.z, PROFILES[piece.kind].pts[3][0] * P.scale, CONTACT.board * (1 - up) * (1 - 0.5 * clamp01(P.topple)) * (1 - clamp01(P.dim)));
+      }
+      i++;
     }
   }
 }
@@ -1203,6 +1419,8 @@ export class ChessLights {
   readonly fill: THREE.HemisphereLight;
   readonly sweeps: THREE.SpotLight[] = [];
   private gobos: THREE.DataTexture[];
+  /** the light cards the lacquer reflects; they follow the key and the rim (game.setStudio(lights.studio)) */
+  readonly studio = new Studio();
   constructor(r: THREE.WebGLRenderer, o: { sweeps?: number; shadowSize?: number } = {}) {
     enableShadows(r);
     this.gobos = [0, 0.25, 0.5, 0.75, 1].map((open) => goboTexture(11, open));
@@ -1238,6 +1456,11 @@ export class ChessLights {
       L.target.updateMatrixWorld();
     };
     spot(this.key, p.key);
+    const E = (s: SpotSpec) => (s.power ?? 0) / Math.max(1e-3, (s.pos.x - s.target.x) ** 2 + (s.pos.y - s.target.y) ** 2 + (s.pos.z - s.target.z) ** 2);
+    if (p.key) this.studio.card('key', p.key.pos, p.key.target, p.key.color ?? this.key.color, E(p.key), 1 - STUDIO.slatDepth * clamp01(p.key.blinds ?? 0));
+    else this.studio.keyC.setScalar(0);
+    if (p.rim) this.studio.card('rim', p.rim.pos, p.rim.target, p.rim.color ?? this.rim.color, E(p.rim));
+    else this.studio.rimC.setScalar(0);
     if (p.key) {
       // soft shadows: the key wobbles over a small disc, one position per sub-frame
       const soft = p.key.soft ?? 0.35;

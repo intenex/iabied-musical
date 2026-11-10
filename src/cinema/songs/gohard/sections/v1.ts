@@ -7,10 +7,10 @@ import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, path } from '.
 import { crane, kick } from './stage-anim.ts';
 import { easeIO, minJerk } from '../../../kit/motion.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
-import { Pawns, hopGait, turnTo, study, squeeze, pawnSeed, type PawnState } from '../../../heroes/gh-pawns.ts';
+import { Pawns, hopGait, turnTo, study, pawnSeed, type PawnState } from '../../../heroes/gh-pawns.ts';
 import { Vault, applyEnv } from '../../../heroes/gh-vault.ts';
 import { OpenWeb } from '../../../heroes/gh-web.ts';
-import { ChessLights, ChessPiece, SpotBeam } from '../../../heroes/gh-chess.ts';
+import { ChessLights, ChessPiece, SpotBeam, attachStudio } from '../../../heroes/gh-chess.ts';
 import { LabSet } from './v1-lab.ts';
 import { Placard, slate, chip, lyricBand, conditionsPlate as condPlate, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
 import { hudWrap } from './hud-type.ts';
@@ -74,14 +74,42 @@ const EXAM_LEAD = 0.02;
 const ZERO_LEAD = 0.14;
 /** the ZERO-DAY plate on the side wall in 16:9: height, along the wall (+z = frame right), size */
 const ZERO_L = { y: 4.75, z: -0.53, scale: 0.74 };
-/** the pour: rush speed to the crack (units/s) */
-const POUR_V = 16;
-/** departures spread over this long (nearest first), so the stream is still pouring at the cut */
+/** the pour (sweep 9): departures spread over this long (nearest first), so the stream is still pouring at the cut */
 const POUR_SPREAD = 1.7;
-/** the stream's brightness (inner light of a pawn rushing the crack) */
-const POUR_GLOW = 1.05;
-/** how thin a pawn draws as it streaks into the crack (1 = gh-pawns' own) */
-const POUR_THIN = 0.6;
+/** a pawn's inner light by the time it reaches the crack (1 = alive, as on the floor) */
+const POUR_GLOW = 2.0;
+/** the pour's lanes and motion (world units; the wall's inner face is x = pipeWallIn.x):
+ *  v0, acc  each pawn glides off at v0 (units/s) and speeds up at acc (units/s^2): the drain starts gently
+ *  merge    where the lanes meet on the floor: this far in from the wall, this far along it (+z, toward the lens) from
+ *           the pipe, so the ribbon passes clear of the pipe and its tray
+ *  mergeW   the ribbon's width at the merge (each pawn keeps its side of the crowd); reach: the crowd's half width
+ *           that maps onto it
+ *  enter    the crack entry: off the wall's face (x), up (y) and along (z) from where the pipe goes through
+ *  crackW   how far the entries spread along the crack
+ *  floorBend  how far back from the merge the floor curve turns into the ribbon's direction (fraction of its run)
+ *  lift, into, under  the rise's shape: it leaves the floor `lift` toward the wall, and comes into the crack from
+ *           `into` in front of the wall and `under` below it
+ *  shrink   a pawn's size at the crack (1 = its size on the floor), over the last shrinkOver units of floor and the rise
+ *  lean, tip  lean into the glide; tip forward with the climb (fraction of the slope)
+ *  stretch  a little streak along the climb (1 + stretch at the crack) */
+const POUR = {
+  v0: 2.2,
+  acc: 30,
+  merge: { x: 1.3, z: 1.55 },
+  mergeW: 1.6,
+  reach: 12,
+  enter: { x: 0.1, y: -0.05, z: 0.34 },
+  crackW: 0.5,
+  floorBend: 0.45,
+  lift: 0.9,
+  into: 0.35,
+  under: 1.1,
+  shrink: 0.3,
+  shrinkOver: 3,
+  lean: 0.12,
+  tip: 0.6,
+  stretch: 0.7,
+};
 /** the open web (heroes/gh-web.ts): No. 01's engraved Earth under the vault, radius (units) and where the vault
  *  stands (lon, lat: the night Pacific off California); world -z points to WEB_BEARING (degrees from north) */
 const WEB_R = 450;
@@ -299,35 +327,109 @@ function poseAgent(i: number, s: PawnState, t: number, shot: Shot) {
     s.beamPitch = -Math.atan2(crack.y - PS * 0.83, dist) * 0.9;
     study(s, i, t, { t0: T.studied, target: { x: crack.x, z: crack.z }, amount: 0.42 });
   }
-  // "Squeezed out": the rush to the crack (nearest first) and a streak into it; once through the wall they are the
-  // open web's jet of light (gh-web.ts), so the pawns go
+  // "Squeezed out" (sweep 9, the user: "very simplistic", wanted "insanely sleek"): the room drains nearest-first.
+  // Each glass pawn glides off its square, its lane curving into one ribbon along the floor between the crowd and the
+  // wall (clear of the tray and the pipe), and the ribbon sweeps up the wall into the crack, each pawn shrinking and
+  // brightening as it goes (r7-r8 stretched them into white blades that fanned through the pipe). The floor's tiles
+  // show where they were. Once through the crack they are the open web's jet of light (gh-web.ts)
   if (t >= T.squeezed - 0.2) {
     const P = W.pour;
     const k = P.rank[i];
-    const depart = T.squeezed - 0.12 + (k / 1200) * POUR_SPREAD + pawnSeed(i, 11) * 0.08;
-    const approach = Math.min(3.6, Math.max(0.25, P.dist[i] / POUR_V));
-    const ph = squeeze(s, i, t, {
-      depart,
-      start: { x: s.x, y: 0, z: s.z },
-      entry: crack,
-      exit: V.A.crackOut,
-      dest: V.A.crackOut,
-      approach,
-      through: 0.1,
-      out: 0.3,
-      stretch: 7,
-      reform: false,
-    });
-    if (ph >= 2) return false;
-    // a stream of light, not a blowout: cap the heat (POUR_GLOW)
-    if (ph >= 1) {
-      s.glow = Math.min(s.glow, POUR_GLOW * 1.6);
-      // fine streaks of light, the open web's comets in the making (they were fat teardrops)
-      s.thin *= POUR_THIN;
+    const depart = T.squeezed - 0.12 + (k / 1200) * POUR_SPREAD + pawnSeed(i, 11) * 0.06;
+    const tau = t - depart;
+    if (tau > 0) {
+      const lane = pourLane(i);
+      const sAt = POUR.v0 * tau + 0.5 * POUR.acc * tau * tau;
+      if (sAt >= lane.len) return false;
+      lane.at(sAt, _v, _tan);
+      const near = smooth(seg(sAt, lane.len - lane.rise - POUR.shrinkOver, lane.len));
+      const up = smooth(seg(sAt, lane.len - lane.rise, lane.len));
+      s.x = _v.x;
+      s.y = _v.y;
+      s.z = _v.z;
+      if (Math.abs(_tan.y) < 0.98) s.yaw = Math.atan2(_tan.x, _tan.z);
+      s.scale = PS * lerp(1, POUR.shrink, near);
+      // they glide, leaning into the run; on the wall they tip forward into the climb
+      s.hop = 0;
+      s.lean = lerp(s.lean, POUR.lean, smooth(seg(tau, 0, 0.25)));
+      s.tilt = Math.atan2(_tan.y, Math.hypot(_tan.x, _tan.z)) * POUR.tip;
+      s.beam *= 1 - smooth(seg(tau, 0, 0.15));
+      s.glow = 1 + (POUR_GLOW - 1) * near;
+      s.hot = 0.55 * up;
+      s.stream = 0.6 * up;
+      s.stretch = 1 + POUR.stretch * up;
+      s.thin = 1 - 0.3 * up;
+      s.sx = _tan.x;
+      s.sy = _tan.y;
+      s.sz = _tan.z;
     }
   }
   return true;
 }
+
+/** one pawn's lane (a polyline with arc lengths): a curve on the floor from its square into the ribbon at the merge,
+ *  then a rise that leaves the floor tangentially and sweeps up the wall into the crack. Built once per pawn */
+interface Lane {
+  len: number;
+  rise: number;
+  at(sAt: number, out: THREE.Vector3, tan: THREE.Vector3): void;
+}
+const LANES: (Lane | undefined)[] = [];
+function pourLane(i: number): Lane {
+  const have = LANES[i];
+  if (have) return have;
+  const V = W.vault;
+  V.square(i % V.D.cols, (i / V.D.cols) | 0, _sq);
+  const wallX = V.A.pipeWallIn.x;
+  const E0 = V.A.pipeWallIn.clone().add(V3(-POUR.enter.x, POUR.enter.y, POUR.enter.z));
+  const M0 = V3(wallX - POUR.merge.x, 0, V.A.pipeWallIn.z + POUR.merge.z);
+  // the ribbon keeps each pawn's side: its offset across the main inflow (crowd centre -> merge) sets where it joins
+  const d = M0.clone().setY(0).normalize();
+  const across = V3(-d.z, 0, d.x);
+  const side = THREE.MathUtils.clamp((_sq.x - M0.x) * across.x + (_sq.z - M0.z) * across.z, -POUR.reach, POUR.reach) / POUR.reach;
+  const M = M0.clone().addScaledVector(across, side * POUR.mergeW * 0.5);
+  const E = E0.clone().add(V3(0, side * POUR.crackW * 0.3, side * POUR.crackW * 0.5));
+  const S = V3(_sq.x, 0, _sq.z);
+  // the rise leaves the floor heading for the wall's foot under its entry
+  const din = V3(E.x - M.x, 0, E.z - M.z).normalize();
+  const floorK = Math.min(POUR.floorBend * S.distanceTo(M), 3.2);
+  const C = M.clone().addScaledVector(din, -floorK);
+  const pts: THREE.Vector3[] = [];
+  const NF = 22;
+  const NR = 18;
+  for (let j = 0; j <= NF; j++) {
+    const u = j / NF;
+    // quadratic on the floor: S -> (C) -> M
+    pts.push(V3((1 - u) * (1 - u) * S.x + 2 * u * (1 - u) * C.x + u * u * M.x, 0, (1 - u) * (1 - u) * S.z + 2 * u * (1 - u) * C.z + u * u * M.z));
+  }
+  const R1 = M.clone().addScaledVector(din, POUR.lift);
+  const R2 = E.clone().add(V3(-POUR.into, -POUR.under, 0));
+  for (let j = 1; j <= NR; j++) {
+    const u = j / NR;
+    const a = (1 - u) ** 3;
+    const b = 3 * u * (1 - u) ** 2;
+    const c = 3 * u * u * (1 - u);
+    const e = u ** 3;
+    pts.push(V3(a * M.x + b * R1.x + c * R2.x + e * E.x, a * M.y + b * R1.y + c * R2.y + e * E.y, a * M.z + b * R1.z + c * R2.z + e * E.z));
+  }
+  const cum = new Float32Array(pts.length);
+  for (let j = 1; j < pts.length; j++) cum[j] = cum[j - 1] + pts[j].distanceTo(pts[j - 1]);
+  const len = cum[pts.length - 1];
+  const lane: Lane = {
+    len,
+    rise: len - cum[NF],
+    at(sAt, out, tan) {
+      let j = 1;
+      while (j < pts.length - 1 && cum[j] < sAt) j++;
+      const f = clamp01((sAt - cum[j - 1]) / Math.max(1e-6, cum[j] - cum[j - 1]));
+      out.copy(pts[j - 1]).lerp(pts[j], f);
+      tan.copy(pts[j]).sub(pts[j - 1]).normalize();
+    },
+  };
+  LANES[i] = lane;
+  return lane;
+}
+const _tan = new THREE.Vector3();
 
 // ---------------------------------------------------------------- the normal program (an ordinary cream pawn)
 function poseNormal(t: number) {
@@ -710,6 +812,7 @@ const section: CinemaSection = {
     set.add(normal.group);
     const lights = new ChessLights(ctx.cin.renderer, { sweeps: 2, shadowSize: 2048 });
     set.add(lights.group);
+    attachStudio(normal.group, lights.studio);
     const crowd = [V3(-7, 1.2, 0), V3(7, 1.2, 0)].map((p) => {
       const l = new THREE.PointLight(0x4d85ff, 0, 30, 2);
       l.position.copy(p);
