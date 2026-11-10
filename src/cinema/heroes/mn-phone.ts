@@ -116,7 +116,8 @@ export const SCREEN_SPILL = 1.8;
  *             hot point for the pings on chamfers and lenses
  *   ambient   what the metal sees where there is no card
  *   dark      how much of the reflections stays when a shot switches the room off (PhoneState.room = 0)
- *   band      the aluminium band: colour, `blast` the bead-blasted flat's roughness, `polish` the chamfer's, `env` gain
+ *   band      the aluminium band: colour, `blast` the bead-blasted flat's roughness, `polish` the chamfer's, `env` gain,
+ *             `glint` the brightest a lamp's own glint on the polished metal may get (1 = white; see capGlint)
  *   back      the frosted back glass: `rough` and `coat` (the clear coat's roughness), `env` gain
  *   bump      the camera plateau (glossy glass, a polished rim): `rough`, `env`
  *   lens      the lens glass: `env` gain, `coat` the coating's thickness in nm (its colour: 300 green, 420 magenta), `dome` its radius of curvature
@@ -127,7 +128,7 @@ export const PHONE_LOOK = {
     { id: 'window', dir: [-0.4, 0.14, -0.9], half: [0.6, 0.16], soft: 0.2, col: [0.55, 0.68, 1.0], gain: 0.7 },
     { id: 'street', dir: [0.5, 0.14, -0.85], half: [0.045, 0.5], soft: 0.04, col: [1.0, 0.62, 0.3], gain: 2.4 },
     { id: 'sideL', dir: [-1.0, 0.1, -0.15], half: [0.6, 0.8], soft: 0.2, col: [0.8, 0.78, 1.0], gain: 2.0 },
-    { id: 'sideR', dir: [1.0, 0.1, -0.15], half: [0.5, 0.7], soft: 0.2, col: [1.0, 0.72, 0.48], gain: 1.5 },
+    { id: 'sideR', dir: [1.0, 0.1, -0.15], half: [0.5, 0.7], soft: 0.2, col: [1.0, 0.78, 0.58], gain: 1.1 },
     { id: 'ceiling', dir: [0.0, 1.0, -0.1], half: [0.8, 0.5], soft: 0.3, col: [0.7, 0.68, 1.0], gain: 1.6 },
     { id: 'top', dir: [0.0, 0.62, 0.78], half: [0.9, 0.3], soft: 0.5, col: [0.62, 0.6, 1.0], gain: 0.8 },
     { id: 'room', dir: [0.0, -0.1, 1.0], half: [1.5, 0.3], soft: 0.4, col: [0.5, 0.46, 0.7], gain: 0.22 },
@@ -135,7 +136,7 @@ export const PHONE_LOOK = {
   ] as { id: string; dir: [number, number, number]; half: [number, number]; soft: number; col: [number, number, number]; gain: number }[],
   ambient: [0.014, 0.013, 0.02] as [number, number, number],
   dark: 0.25,
-  band: { color: '#8C8794', blast: 0.4, polish: 0.14, env: 1.0 },
+  band: { color: '#8C8794', blast: 0.4, polish: 0.14, env: 1.0, glint: 1.2 },
   back: { color: '#2B2733', rough: 0.5, coat: 0.3, env: 0.3 },
   bump: { color: '#1F1C28', rough: 0.14, env: 0.35 },
   lens: { env: 1.2, coat: 330, dome: 0.085 },
@@ -342,10 +343,50 @@ void main(){ gl_FragColor = vec4(uCol * cardShape((vUv * 2.0 - 1.0) * uExt, uHal
 
 /** the band's finish, written into the standard metal: a bead-blasted flat with a polished chamfer, the antenna
  *  breaks, and the bottom edge's port, speaker holes and microphone (object space, world units) */
+/** Caps a lamp's own glint on polished metal at PHONE_LOOK.band.glint. A point light on a polished, tightly curved
+ *  edge is a pixel hundreds of times white; out of focus the lens blur draws it as a ring of coloured dots. The cards'
+ *  reflections (the environment) are not touched. */
+const capGlint = (frag: string) =>
+  frag.replace(
+    '#include <lights_fragment_begin>',
+    `#include <lights_fragment_begin>
+  { vec3 gs = reflectedLight.directSpecular; reflectedLight.directSpecular = gs * min(1.0, ${PHONE_LOOK.band.glint.toFixed(3)} / max(max(gs.r, max(gs.g, gs.b)), 1e-4)); }`,
+  );
+/** the same cap for a plain polished material (the buttons, the camera's rims) */
+function glintCapped<T extends THREE.MeshPhysicalMaterial>(mat: T): T {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = capGlint(sh.fragmentShader);
+  };
+  mat.customProgramCacheKey = () => 'mn-glint-cap';
+  return mat;
+}
+
+/** the radius of the rounded edge between the band and the faces (the body mesh's bevel; bandFinish's normals use it) */
+const BAND_BEVEL = 0.016;
+
 function bandFinish(mat: THREE.MeshPhysicalMaterial) {
   mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjP; varying vec3 vObjN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position; vObjN = normal;');
-    sh.fragmentShader = sh.fragmentShader
+    // the mesh is faceted (an extrude has flat normals: 8 steps round the edge, 24 round a corner), and a polished
+    // facet smaller than a pixel flashes a card as a hot dot. The band's true shape is known (a rounded rect whose
+    // edges are rounded by the bevel), so its normals are computed from the position: one smooth surface.
+    sh.vertexShader = sh.vertexShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
+varying vec3 vObjP; varying vec3 vObjN;
+vec3 bandNormal(vec3 p){
+  const float C = ${PHONE.corner.toFixed(4)}; const float BV = ${BAND_BEVEL.toFixed(4)};
+  vec2 q = abs(p.xy) - vec2(${(PHONE.w / 2).toFixed(4)}, ${(PHONE.h / 2).toFixed(4)}) + C;
+  vec2 m = max(q, 0.0);
+  vec2 n2 = (length(m) > 1e-6 ? normalize(m) : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0))) * vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+  float r = clamp(length(m) + min(max(q.x, q.y), 0.0) - C + BV, 0.0, BV);
+  float zc = max(abs(p.z) - (${(PHONE.d / 2).toFixed(4)} - BV), 0.0);
+  return normalize(vec3(n2 * (r + 1e-5), (p.z < 0.0 ? -1.0 : 1.0) * zc));
+}`,
+      )
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = bandNormal(position);')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position; vObjN = objectNormal;');
+    sh.fragmentShader = capGlint(sh.fragmentShader)
       .replace('#include <common>', `#include <common>\nvarying vec3 vObjP; varying vec3 vObjN;\nfloat bandRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }`)
       .replace(
         '#include <metalnessmap_fragment>',
@@ -378,7 +419,7 @@ function bandFinish(mat: THREE.MeshPhysicalMaterial) {
   }`,
       );
   };
-  mat.customProgramCacheKey = () => 'mn-band-10';
+  mat.customProgramCacheKey = () => 'mn-band-12';
 }
 
 // ------------------------------------------------------------------ the glass + display shader
@@ -607,7 +648,7 @@ export class MnPhone {
     this.avgCv.height = 8;
 
     // ---- the body: an extruded rounded rect with rounded sides (the band)
-    const bevel = 0.016;
+    const bevel = BAND_BEVEL;
     const body = new THREE.ExtrudeGeometry(roundedRectShape(PHONE.w - bevel * 2, PHONE.h - bevel * 2, PHONE.corner - bevel), {
       depth: PHONE.d - bevel * 2,
       bevelEnabled: true,
@@ -665,7 +706,7 @@ export class MnPhone {
     glass.position.z = this.glassZ;
     this.phone.add(glass);
     // ---- buttons (right: power; left: two volume keys)
-    const btnMat = lit(new THREE.MeshPhysicalMaterial({ color: lin(LK.band.color), metalness: 1, roughness: LK.band.polish + 0.08 }), LK.band.env);
+    const btnMat = glintCapped(lit(new THREE.MeshPhysicalMaterial({ color: lin(LK.band.color), metalness: 1, roughness: LK.band.polish + 0.08 }), LK.band.env));
     const btn = (len: number, y: number, side: number) => {
       const g = new THREE.CapsuleGeometry(0.009, len, 4, 12);
       const m = new THREE.Mesh(g, btnMat);
@@ -680,7 +721,7 @@ export class MnPhone {
     const bump = new THREE.ExtrudeGeometry(roundedRectShape(0.27, 0.27, 0.06), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 4, curveSegments: 16 });
     // the plateau: glossy glass (the back is frosted) inside a polished rim
     const bumpTop = lit(new THREE.MeshPhysicalMaterial({ color: lin(LK.bump.color), metalness: 0.1, roughness: LK.bump.rough, clearcoat: 1, clearcoatRoughness: 0.04 }), LK.bump.env);
-    const polished = lit(new THREE.MeshPhysicalMaterial({ color: lin(LK.band.color), metalness: 1, roughness: LK.band.polish }), LK.band.env);
+    const polished = glintCapped(lit(new THREE.MeshPhysicalMaterial({ color: lin(LK.band.color), metalness: 1, roughness: LK.band.polish }), LK.band.env));
     const bumpMesh = new THREE.Mesh(bump, [bumpTop, polished]);
     bumpMesh.rotation.y = Math.PI;
     bumpMesh.position.set(PHONE.w / 2 - 0.035 - 0.135, PHONE.h / 2 - 0.035 - 0.135, -PHONE.d / 2 + 0.002);
