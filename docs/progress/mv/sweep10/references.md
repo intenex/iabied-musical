@@ -16,8 +16,9 @@ Links only. Nothing from these sources is copied into the repo; the notes are my
 - [Shared: light for miniatures and tabletop](#shared-light-for-miniatures-and-tabletop)
 - [Shared: materials](#shared-materials)
 - [Shared: optics](#shared-optics)
-- Shared: hands and skin, lyric type (landing next)
-- Films: 18, 04, 11, 02, 17, 16, then 14, 10, 07, 05, 09, 01, 03, 06, 08, 12, 13, 15, 19 (landing in that order)
+- [Shared: hands and skin](#shared-hands-and-skin)
+- [Shared: lyric type](#shared-lyric-type)
+- Still to land, in this order: 18, 04, 11, 02, 17, 16, 14, 10, 07, 05, 09, 01, 03, 06, 08, 12, 13, 15, 19
 
 ---
 
@@ -203,3 +204,107 @@ The point for this sweep: a saturated emitter must go **white at its core** and 
 1. **Hot cores, coloured skirts**: every emitter white in the middle, colour in the falloff, a thin warm halation rim.
 2. **Shape the bokeh of small lights** as sprites (rim, lemon clip at the edges), and pull focus on a named word.
 3. **Grain by tone**, soft, and checked on a flat frame for pattern and boil.
+
+---
+
+## Shared: hands and skin
+
+The house rule stands above every reference here: **calm and natural beats impressive**. A hand that is a little soft and plainly lit reads as a hand. A hand with every pore sharpened reads as a medical model. `heroes/hand-real.ts` already has the anatomy; what the sheets show missing is how light behaves on it.
+
+### 1. "Cinematography with Soul", Pixar RenderMan stories [read]
+https://renderman.pixar.com/stories/cinematography-with-soul
+
+Pixar's own account of lighting skin in *Soul*. What it says:
+- **Skin is lit differently by tone.** Lighter skin takes its shape from the diffuse; darker skin takes its shape from the **specular**, and getting that specular right was most of the work. So a broad soft source that leaves a long sheen along the back of the hand and the knuckles matters more than any texture.
+- **Keep the scatter colour simple.** They reduced the variation in the under-skin tint and let the surface colour carry the differences.
+- **A back light is the base** for separating figures from a dark room.
+- They studied a photographer and a cinematographer known for dark, warm, low-key interiors, and aimed for richness in the low end, not brightness.
+
+Take: one large soft source for the sheen, one warm back or rim light, and shadows that go **warm red-brown, never grey**.
+
+### 2. Light through thin flesh: Barré-Brisebois and Bouchard, "Approximating Translucency…" (GDC 2011) [known: the talk page returned only its intro; parameter names confirmed from search summaries of the slides]
+https://www.ea.com/frostbite/news/approximating-translucency-for-a-fast-cheap-and-convincing-subsurface-scattering-look
+and the three.js demo that uses the same idea [read]: https://threejs.org/examples/webgl_materials_subsurface_scattering.html
+
+The cheapest effect that makes a hand alive: when a light is behind or beside it, the thin parts (finger edges, webs between fingers, the fingertip around the nail, the ear-like rim of the thumb) **glow orange-red**.
+- The term: `back = pow(saturate(dot(V, -(L + N * DISTORTION))), POWER) * SCALE`, then `light += lightColor * (back + AMBIENT) * thinness * SCATTER_COLOR`.
+- Start from `DISTORTION` 0.3, `POWER` 4, `SCALE` 1.5, `AMBIENT` 0.05, `SCATTER_COLOR` (1.0, 0.25, 0.12).
+- `thinness` needs no baked map on our hand: it is a field we already know. Use `1 - smoothstep(0.004, 0.012, local radius)` along each digit, 1 on the webs, 0 on the palm and wrist.
+- Pitfalls: too much and the hand is a wax candle (keep the glow under a third of the lit side's brightness); it must respect the light's shadow or fingers glow inside a closed fist.
+- This is the term that makes **No. 11's screen light** work: the phone is a light source behind the fingertips that wrap its edge.
+
+### 3. The terminator and the shadow colour [known: Eric Penner's "Pre-Integrated Skin Shading" (SIGGRAPH 2011 course); I didn't open the slides this session]
+https://advances.realtimerendering.com/s2011/
+
+What to take without building the full method: on skin, the band where light turns to shadow is **redder and more saturated** than either side, and it is wider where the surface curves tightly (fingers) than where it is flat (the back of the hand).
+- Build: with wrap lighting already in `skinMaterial`, tint the wrap zone. `band = smoothstep(-0.25, 0.1, NdotL) * (1 - smoothstep(0.1, 0.45, NdotL))`, then `diffuse.rgb += band * vec3(0.25, 0.04, 0.02) * lightColor`.
+- Tint contact shadows and creases the same way: multiply by (0.55, 0.30, 0.25), not by grey.
+
+### 4. What the eye checks on a hand, in order [from looking at our own contact sheets beside real hands; no single source]
+1. **The nail.** A nail is a separate, glossier material with its own highlight (`roughness` about 0.25 against skin's 0.5, a faint clear coat), a paler free edge, a pale half-moon at the root, and skin that rises around it in a fold. A highlight that crosses from skin onto the nail unbroken is the toy look.
+2. **Colour zones.** Knuckles, fingertips and the heel of the palm are redder; the back of the hand is yellower and shows blue-green veins faintly; the palm is paler and pinker than the back. Plus or minus 5 to 8% in hue is enough.
+3. **Specular breakup.** Skin's sheen is broken by fine creases that run across the knuckles and along the back of the hand. A crease bump that only changes the highlight (not the colour) is the cheapest "pores" there are. Roughness 0.45 to 0.6; specular 2.8% per the Filament table.
+4. **Squash at contact.** A fingertip pressed on glass, a card or a switch flattens and whitens slightly at the pad; the nail bed blanches. A pad that stays round on a surface floats.
+5. **A rest pose that isn't symmetrical.** Fingers curl more from index to little finger; the little finger sits apart; the thumb never lies in the palm's plane.
+6. **Fine hair and fuzz are not needed.** At our distances they only add shimmer.
+
+### 5. Hands that hit their marks: *Soul*'s piano playing, befores & afters [read]
+https://beforesandafters.com/2020/12/11/how-midi-files-houdini-and-the-art-of-animation-made-piano-play-possible-in-pixars-soul/
+
+What it says: the keys were driven from the recorded performance data so every key went down at the true time; animators filmed the real pianist from several angles; and they **placed the whole hand first, then layered the fingers**, because a misplaced hand puts fingers in the wrong place to land on time.
+- Take: it is our rule for hits keyed to lyric words, applied to hands. The contact frame is fixed by the aligned word; the wrist path is built backward from it; fingers come last. Any hand whose finger arrives by sliding has a wrist in the wrong place.
+
+### If you only do three things
+1. **Back-light glow in thin flesh** (the translucency term), with a red-brown shadow tint.
+2. **Nails as their own material** with their own highlight, and a soft broad sheen along the back of the hand.
+3. **Flatten the pad at every contact** and ground it with a tight warm contact shadow.
+
+---
+
+## Shared: lyric type
+
+Our lyric kit already draws each film's words in the film's own medium (tube, enamel plate, wool, engraved label). The brief asks for type that is "made like the medium (foil, emboss, neon tube, engraved, stitched), lit by the scene, with a highlight that crosses the sung word". These references are about the *lit by the scene* half.
+
+### 1. *Stranger Things* main titles (Imaginary Forces), Art of the Title [read] [frames]
+https://www.artofthetitle.com/title/stranger-things/
+
+Covered under optics above; the lesson for lyric type:
+- The letters are not drawn, they are **exposed**: light through a mask. So the edge is soft and uneven, the brightness inside a stroke is not flat, grain lives inside the letter, and when a word fades its **colour shifts** (toward red) instead of only dimming.
+- Motion is slow and continuous. Letters slide to their marks; nothing snaps.
+- Build in the kit (**shared wish**) for any glowing theme (`neon`, `neonGold`, `film`, `intertitle`, `fire`): a stroke's brightness varies plus or minus 6% along its length (low-frequency noise keyed to position); edge alpha comes from a blurred copy, not a hard fill; fade-out goes through a warmer, redder tint for the last 40%.
+
+### 2. *Panic Room* main titles (Picture Mill and ComputerCafe), Art of the Title [read] [frames]
+https://www.artofthetitle.com/title/panic-room/
+
+What I saw: clean white capitals hanging in the air between Manhattan buildings, in daylight, sized like architecture, with the perspective, sun direction and softness of the plate. The interview says the letters were built in 3D, matched to each location's light, and given shadows and reflections on the buildings around them; the director's test was whether a viewer could tell if a title was projected or physically there.
+- Take: type reads as *in the film* when it obeys three things from the shot: **the key's direction** (one lit face, one shaded), **the lens** (it defocuses with its plane), and **the ground** (it casts onto, and is reflected by, what is near it).
+- Build (film-local): for one hero line per section, set the words as real geometry or a textured plane in the scene (`kit/text3d.ts`), with `castShadow`, and let the lyric kit run `mode: 'quiet'`. For the overlay lines, borrow the shot's key: pass the key's screen-space direction into the look so bevels and drop shadows fall the right way (below).
+
+### 3. Bevel, emboss and foil from a distance field: Chris Green (Valve), "Improved Alpha-Tested Magnification for Vector Textures and Special Effects" (SIGGRAPH 2007) [known: the paper is a PDF I didn't open; the summary of its contents is from search results and prior reading]
+https://cdn.akamai.steamstatic.com/apps/valve/2007/SIGGRAPH2007_AlphaTestedMagnification.pdf
+
+The paper shows that once a glyph is stored as distance-to-edge, outline, glow and soft shadow are one-line effects. The step it doesn't spell out, and the one we want: **the gradient of the distance field is a surface normal for the letter's edge.**
+- `h = smoothstep(0.0, BEVEL_W, dist)` is a height (flat top, rounded shoulder). `n = normalize(vec3(-dFdx(h), -dFdy(h), BEVEL_Z))`. Light `n` with the shot's key direction and a tight specular.
+- **Foil** (gold, copper, holographic card): base colour from the Filament table, `spec = pow(max(dot(n, H), 0.0), 60.0)`, plus a broad streak that depends on position: `streak = smoothstep(0.0, 0.5, sin(dot(uv, STREAK_DIR) * 6.0 + sweep))`. A slightly crinkled normal (low-amplitude noise) is what makes foil look like foil and not chrome.
+- **Emboss or deboss** (paper, leather, engraved brass): no colour change at all; only the lit shoulder and the shaded shoulder. Deboss flips the normal. Fill the engraving with paint (black or red wax) at 80% so the metal shows at the worn edges.
+- **Letterpress ink**: a slightly darker rim where ink squeezed to the edge, a paler, mottled middle (`ink *= 0.9 + 0.1 * noise(uv * 400)`), and a faint deboss shoulder.
+- **Enamel sign**: glossy fill with a soft highlight band, a thin raised metal line between colours, chips at the edges showing dark steel and a rust stain running down from each chip.
+- In a 2D canvas kit the same thing is a few passes: blur the glyph mask to get `h`, take its x and y differences for `n`. Pitfalls: bevel width under 1.5 px shimmers as type moves (snap line positions to whole pixels while a line is static); CJK glyphs have thin counters that fill in when `BEVEL_W` is wider than a quarter of the stroke.
+
+### 4. The highlight that crosses the sung word [from the kit's own fill sweep; reference for the feel is any slow light pass over foil or a neon tube warming up]
+The sweep is the flashy part, and it can stay calm:
+- **A band of light, not a colour swap.** As a word is sung, a soft bright band (width about 1.2 em, peak 1.6 times the lit level) travels across it in the word's own duration, leaving the word in its "lit" state behind it. On foil it is a specular streak; on neon the gas brightens from one electrode to the other; on engraved plate a lamp reflection slides across; on thread the sheen turns as if the cloth moved; on a split-flap the lamp catches each flap's top edge in turn.
+- **The scene answers.** For 0.2 to 0.4 s after a stressed word, add 3 to 6% of the type's colour to the nearest surface (a glow on the desk, the hand, the wall). That is what makes overlay type feel present, and it is one uniform.
+- **Readability rules** that survive every medium: body of the letter at least 4.5:1 against what is behind it in both aspects; sung and unsung states differ in brightness, not only hue; nothing behind a line changes brightness by more than 20% while the line is up; ja and zh lines get 10% more size and no bevel wider than their thinnest stroke.
+
+### 5. Words made of the world: Katy Perry "Birthday" lyric video (dir. Aya Tanimura, 2013), People's Graphic Design Archive [read: the archive's description; I did not watch the video]
+https://peoplesgdarchive.org/item/8847/katy-perry-birthday-lyric-video
+
+The archive describes a lyric video with no digital type at all: words piped in frosting, cut from cake, laid out in sprinkles, spelled in candles, on banners, with a camera moving across the table.
+- Take: the strongest version of "integrated" is when the hero prop *is* the line. Each of our films has such a surface: flaps (01), playfield inserts (02), chess notation sheets (04), the shop's menu board and sprinkles (05), engraved limb scales (06), wax seals and letterheads (07), cue cards (09), terminal phosphor (10), phone notifications (11), cartouches (12), stamps (13), gauge faces and label strips (14), banners (15), intertitles (16), tubes (17), cards (18), stitches (19).
+- One hero line per section set this way is worth more than polish on every overlay line.
+
+### If you only do three things
+1. **Light the type with the shot's key**: bevel or emboss from the glyph's distance field, shaded from the same side as the scene.
+2. **Make the sung-word sweep a travelling band of light** in the medium's own terms, and let the nearest surface answer it.
+3. **Set one hero line per section into the world** as a lit, shadow-casting object, with the overlay quiet.
