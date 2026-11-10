@@ -856,6 +856,9 @@ const SCRAPS: [string, string, boolean][] = [
   ['#FFFFFF', FT.toner, false],
 ];
 
+/** CJK, kana and full-width forms (set upright: their italic would be a synthesised slant outside the measured ink) */
+const WIDE_CHAR = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
+
 function scrapCanvas(ch: string, i: number, seed: number) {
   const W = 256, H = 320;
   const c = mkCanvas(W, H);
@@ -899,7 +902,10 @@ function scrapCanvas(ch: string, i: number, seed: number) {
   g.globalAlpha = 1;
   // the letter (fit to the scrap)
   g.fillStyle = ink;
-  const r = fitText(g, ch, { x: 22, y: 26, w: W - 44, h: H - 52 }, { id: `try/chorus/ransom-${i}`, family: face.family, weight: face.weight, italic: face.italic, maxSize: 300 * face.size, minSize: 60, align: 'center', valign: 'middle', padding: 4 });
+  // (a CJK or full-width letter is never set italic: its font is the browser's fallback, whose slant is synthesised and
+  // isn't in the measured ink box, so zh's full-width "！" leaned 29 px past its scrap; sweep 9)
+  const italic = face.italic && !WIDE_CHAR.test(ch);
+  const r = fitText(g, ch, { x: 22, y: 26, w: W - 44, h: H - 52 }, { id: `try/chorus/ransom-${i}`, family: face.family, weight: face.weight, italic, maxSize: 300 * face.size, minSize: 60, align: 'center', valign: 'middle', padding: 4 });
   drawFitted(g, r);
   g.restore();
   // a cut edge (a thin white core of torn magazine stock shows on dark scraps)
