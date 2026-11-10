@@ -34,13 +34,22 @@ export const INTRO = {
   far: 'too far for any message from Earth to reach',
   /** C · "right": the laid nest's count when the fifth stone lands (src: book, 5 is correct) */
   laid: (n: number) => `${n} ✓`,
+  /** C · "prime": what the word means, under the count (src: book, the mathematician: a correct heap can't be laid out
+   *  as a rectangle of more than one row and more than one column; it sets up 4 = 2 × 2 and 91 = 7 × 13) */
+  prime: 'prime: can’t be laid out in equal rows',
   /** D · the row: each nest's note as its number is spoken (src: book, 2 3 5 7 correct; 4 6 incorrect) */
   count: (n: number, ok: boolean) => `${n} ${ok ? '✓' : '✗'}`,
   /** E · "that wasn't a rule": the mathematician's rule, struck through as it's spoken */
   rule: 'rule: n must be prime',
+  /** E · after the rule is struck, before "It just felt": where the feeling came from (src: book, the backstory: one
+   *  picky female, her daughters inherit it; bridge C's AI note echoes it: its wants grow in the same way) */
+  taste: 'a taste evolution grew in them',
   /** E · "correct": the title, stone letters rising out of the grass (SETUP), and its number (HUD) */
   title: 'CORRECT NEST',
   titleNo: 'No. 06',
+  /** E · under the title, once it stands: the story is a parable, and what it's a parable about (src: brief, "The
+   *  point of the story is AI"; directive 3, an analogy says how it maps to AI) */
+  fable: 'a bird fable (it’s about AI)',
 };
 
 // ============================================================== V1 (builder B) · 31.8–54.8
@@ -78,6 +87,9 @@ export const V2 = {
 export const V3 = {
   /** A · festival (100.6 → "Till"): the storybook chip, top-left */
   festival: { kicker: 'LONG AGO', title: 'THE FESTIVAL OF NESTS' },
+  /** A → B · on "ninety-one": the note on the heap, everyone's verdict back then; struck through in B on "wall" as the
+   *  grid's sum corrects it (src: book, 91 "the sort of devilish lie that could fool a lot of innocent people") */
+  fooled: '91 ✓',
   /** B · grid ("Till" → "Every"): the sum on "wall to wall" (src: book, "a rectangle of 7 pebbles by 13 pebbles"; 91 "the sort of devilish lie that could fool a lot of innocent people") */
   grid: {
     sum: '91 = 7 × 13',
@@ -137,7 +149,7 @@ export const CHORUS = {
    * blue ... not a robot"; "throttle to maximum ... never touches the human constellation"). STEER:
    * tag + smart on its throttle; ARROWS: ours on the human constellation it drew.
    */
-  grown: { tag: 'A MIND GROWN FROM NUMBERS', smart: 'SMART: MAX', ours: 'YOUR NEST' },
+  grown: { tag: 'AN AI: A MIND GROWN FROM NUMBERS', smart: 'SMART: MAX', ours: 'YOUR NEST' },
   /** ch3: No. 01's verdict chip, once (src: Ch. 5, "an easy call", like the lottery ticket) */
   verdict: { question: 'WILL IT CARE BY DEFAULT?', label: 'EASY CALL: NO' },
 };
@@ -162,10 +174,14 @@ export const BRIDGE = {
   count: ['1', '2', '3'],
   /** B (from ~173.6): the callout on the blue pinpoint on Earth's dusk side, just before the cut inside */
   dc: 'A DATACENTER',
-  dcSub: 'a mind is growing here',
+  dcSub: 'an AI is growing here',
   /** C (174.5–180.5): the read-out as the mind grows; the count rolls up to NUMBERS (src: Ch. 2, a few trillion numbers) */
   numbersLabel: 'NUMBERS',
   numbers: 2_000_000_000_000,
+  /** C3 (on "as" → the cut): the note on the instrument the numbers form: what an AI is, and that its wants grow in as
+   *  the birds' taste did (INTRO.taste) (src: Ch. 2, grown not crafted; Ch. 5, whatever it's trained to do, it ends up
+   *  wanting its own things; directive 3: the parable says how it maps to AI) */
+  ai: ['AN AI: A MIND GROWN FROM NUMBERS', 'its wants are grown too, like the birds’ taste'],
   /** E2 (187.7–193.3): the tag, in two halves: on "hoping", then on "stones" (src: the lyric; Ch. 5) */
   tag: ['HOPING IT’LL CARE', '≈ HOPING IT’LL COUNT STONES'],
   /** E2: the heading the needle swings to is left unlabelled on purpose (an empty box at the end of its line) */
