@@ -3,7 +3,6 @@
  "song": "correct-nest",
  "strings": {
   "A DATACENTER": "一座数据中心",
-  "a mind is growing here": "一个心灵 正在这里演化",
   "NUMBERS": "数字",
   "HOPING IT’LL CARE": "盼它会在乎",
   "≈ HOPING IT’LL COUNT STONES": "≈ 盼它会数石头",
@@ -22,7 +21,6 @@
   "ITS OWN THING": "它自己的事",
   "OUR NEST": "我们的巢",
   "SAME SMART · DIFFERENT WANTS": "一样聪明 · 想要不同",
-  "A MIND GROWN FROM NUMBERS": "从数字演化出的心灵",
   "SMART: MAX": "聪明：满格",
   "YOUR NEST": "你的巢",
   "WILL IT CARE BY DEFAULT?": "它会自动在乎吗？",
@@ -52,7 +50,15 @@
   "SMARTER EACH AGE": "一代比一代聪明",
   "SAME STAR, EVERY AGE": "代代都是同一颗星",
   "same forecast · different destinations": "预报一样 · 去处不同",
-  "INCORRECT ✗": "不正确 ✗"
+  "INCORRECT ✗": "不正确 ✗",
+  "prime: can’t be laid out in equal rows": "质数：摆不成 每行一样多的几行",
+  "a taste evolution grew in them": "演化给它们 养成的口味",
+  "a bird fable (it’s about AI)": "一则鸟的寓言（其实 讲的是AI）",
+  "an AI is growing here": "一个AI 正在这里演化",
+  "AN AI: A MIND GROWN FROM NUMBERS": "AI：从数字演化出的心灵",
+  "its wants are grown too, like the birds’ taste": "它想要的东西 也是演化出来的 就像鸟儿的口味"
  },
- "keep": []
+ "keep": [
+  "AI"
+ ]
 }

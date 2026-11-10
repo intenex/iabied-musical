@@ -9,6 +9,11 @@ import { viewCam, shotOn, arcPose, shoot, type Pose, type ViewParams } from './w
 import { FRONT_DAY_END, FRONT_FLOOD_END, GEN } from './wd-estate.ts';
 import { minJerk } from '../kit/motion.ts';
 
+/** HEAT LIMIT's note under the line: its span across the chart (shares of the plot's width) and size (in tick heights) */
+const LIMIT_NOTE = { x0: 0.1, x1: 0.72, h: 2.7, size: 1.05 };
+/** the paper slip under that note */
+const PAPER_NOTE = '#F1E9D6';
+
 /**
  * THE DOUBLING COUNTERS AND THE CHORUS KIT (No. 12 "The World Doesn't End
  * When You Die"; builder B owns it: ch1 here, ch2 by builder C, faster, in
@@ -550,9 +555,18 @@ export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alp
   c.fillStyle = INK.limit;
   const limBox = { x: cx0 + (cx1 - cx0) * 0.3, y: ly - limitGap * 1.05, w: (cx1 - cx0) * 0.7 + pad * 0.2, h: limitGap };
   drawFitted(c, fitText(c, W.limit, limBox, { id: 'world/chorus/limit', family: 'Fraunces', weight: 800, maxSize: limitGap * 0.85, minSize: 9, maxLines: 1, upper: true, tracking: 0.08, align: 'right', valign: 'bottom', padding: 1 }));
-  c.fillStyle = 'rgba(160,48,28,0.92)';
-  const noteBox = { x: cx0 + (cx1 - cx0) * 0.12, y: ly + 3, w: (cx1 - cx0) * 0.88, h: tickH * 1.1 };
-  drawFitted(c, fitText(c, W.limitNote, noteBox, { id: 'world/chorus/limit-note', family: 'Fraunces', weight: 520, italic: true, maxSize: tickH * 0.8, minSize: 8, maxLines: 1, align: 'right', valign: 'top', padding: 1 }));
+  // the only words that say what the line is (sweep 9: they were ~7 px, red on the pink band, and from ~170 the curve's end ran over
+  // HEAT): a size up, darker, in the band's middle, between the hour's cliff on the left and the day's last steps on the right
+  const noteBox = { x: cx0 + (cx1 - cx0) * LIMIT_NOTE.x0, y: ly + 4, w: (cx1 - cx0) * (LIMIT_NOTE.x1 - LIMIT_NOTE.x0), h: tickH * LIMIT_NOTE.h };
+  const noteFit = fitText(c, W.limitNote, noteBox, { id: 'world/chorus/limit-note', family: 'Fraunces', weight: 600, italic: true, maxSize: tickH * LIMIT_NOTE.size, minSize: 8, maxLines: 2, align: 'center', valign: 'top', padding: 2 });
+  // a slip of the paper under it, so it reads off the pink rather than on it
+  c.save();
+  c.globalAlpha *= 0.88;
+  c.fillStyle = PAPER_NOTE;
+  c.fillRect(noteBox.x, noteBox.y - 1, noteBox.w, Math.min(noteBox.h, noteFit.lines.length * noteFit.size * 1.22 + 6));
+  c.restore();
+  c.fillStyle = 'rgba(132,36,20,1)';
+  drawFitted(c, noteFit);
 
   // ── ×2 / DAY: a staircase, one step per day (a doubling at each day's end), Prussian, its fill wiped under it
   const dSteps = s.day.steps;

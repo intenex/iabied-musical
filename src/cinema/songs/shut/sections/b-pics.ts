@@ -365,9 +365,13 @@ function dodgeAisles(p: Picture, word: string, box: { x: number; y: number; w: n
       const q = new Picture(p.w, p.h, p.aspect);
       q.text(word, b, ink, { id: `${id}-try`, ...o });
       let lost = 0,
-        all = 0;
+        all = 0,
+        edge = false;
       for (let y = y0; y < y1; y++) {
         const row = y * q.w;
+        // a slide that puts ink on the picture's first or last column is clipped there (sweep 9: 9:16's ja "ろ！" and
+        // zh-Hans "它！" ran 8 px past the picture's edge)
+        if (q.px[row] === ink || q.px[row + q.w - 1] === ink) edge = true;
         for (let x = 0; x < q.w; x++)
           if (q.px[row + x] === ink) {
             all++;
@@ -375,7 +379,7 @@ function dodgeAisles(p: Picture, word: string, box: { x: number; y: number; w: n
           }
         for (const [l, r] of gaps) if (l >= 0 && r < q.w && q.px[row + l] === ink && q.px[row + r] === ink) lost += CHANT_SPLIT;
       }
-      const cost = lost / Math.max(1, all) + 0.002 * Math.abs(dx) + 0.05 * (1 - k);
+      const cost = lost / Math.max(1, all) + 0.002 * Math.abs(dx) + 0.05 * (1 - k) + (edge ? 10 : 0);
       if (cost < best.cost) best = { cost, box: b };
     }
   return best.box;
@@ -527,6 +531,18 @@ function pairWords(p: Picture, L: [number, number], R: [number, number], y: numb
   p.text(words[0], box(L), ink, { id: `${id}-0`, ...o, maxRows, align: 'right' });
   p.text(words[1], box(R), ink, { id: `${id}-1`, ...o, maxRows, align: 'left' });
 }
+/** the door's knob: cells in from its right edge, rows down from band 0's top, radius; `room` cells SOON keeps clear */
+const PAUSE_KNOB = { in: 2.4, down: 1.8, r: 1.5, room: 4 };
+/** one word lettered inside a section (cells s[0]..s[1]) round its holes, as tall as fits (rows from h down) */
+function sectionWord(p: Picture, L: ReturnType<typeof layOf>, word: string, s: [number, number], y: number, h: number, ink: Ink) {
+  const full = Math.floor(h);
+  for (let rows = full; rows >= Math.max(4, Math.ceil(full * 0.55)); rows--)
+    for (const sx of STAND_STRETCH) {
+      const plan = stuntPlan(p, { cells: L.cells! }, word, { x: s[0] + PAUSE_MARGIN, y: y + (h - rows) / 2, w: s[1] - s[0] - 2 * PAUSE_MARGIN, h: rows }, ink, { ...STAND_LINE, stretch: [sx, sx, 1] });
+      if (plan) return plan;
+    }
+  return null;
+}
 /** a lab door with a sign hung on it: PAUSED · BACK SOON */
 export function pausePic(p: Picture) {
   p.fill(INK.white);
@@ -542,7 +558,8 @@ export function pausePic(p: Picture) {
   const x0 = door ? door[0][0] - 1 : cxAt(p, PAUSE_DOOR.x0),
     x1 = door ? door[1][1] + 1 : cxAt(p, PAUSE_DOOR.x1);
   p.rect(x0, 0, x1, p.h, INK.black);
-  p.disc(x1 - (x1 - x0) * 0.1, (B[0][0] + B[0][1]) / 2 - 3, 2.2, INK.gold);
+  // the knob at the door's edge, over the words (sweep 9: on the door's face it sat on SOON's N: RACK SCON)
+  p.disc(x1 - PAUSE_KNOB.in, B[0][0] + PAUSE_KNOB.down, PAUSE_KNOB.r, INK.gold);
   const nx = (x0 + x1) / 2;
   p.disc(nx, B[2][0] + 4, 1.4, INK.gold);
   p.line(nx, B[2][0] + 4, x0 + (x1 - x0) * 0.12, B[2][1] - 1, 0.9, INK.gold);
@@ -572,7 +589,13 @@ export function pausePic(p: Picture) {
   if (door && sub.length === 2) {
     const t0 = bandBox(p, 0, 2, 2);
     if (seat) standWords(p, 0, B_CHORUS.pause.sub, t0, INK.white, 'b/pause/sub', {}, [x0, x1]);
-    else pairWords(p, door[0], door[1], t0.y, t0.h, [sub[0], sub[1]], INK.white, 'b/pause/sub', { stretch: 1.3, weight: 900 });
+    else {
+      // 16:9: each word lettered inside its own section round the holes (a tunnel mouth, a seam), right up to the
+      // aisle between them (sweep 9: in the typeface an aisle cut SOON's O and BACK lost its spine: RACK SCON)
+      const plans = Lay.cells ? [sectionWord(p, Lay, sub[0], [door[0][0], door[0][1]], t0.y, t0.h, INK.white), sectionWord(p, Lay, sub[1], [door[1][0], door[1][1] - PAUSE_KNOB.room], t0.y, t0.h, INK.white)] : [];
+      if (plans.length === 2 && plans.every(Boolean)) plans.forEach((pl) => pl!.draw());
+      else pairWords(p, door[0], door[1], t0.y, t0.h, [sub[0], sub[1]], INK.white, 'b/pause/sub', { stretch: 1.3, weight: 900 });
+    }
   } else p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, PAUSE_SUB.x0, PAUSE_SUB.x1), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900, maxLines: narrow ? 2 : 1 });
   return p;
 }
@@ -685,8 +708,16 @@ export function letterPic(p: Picture, nations = NATIONS_SPREAD(5, 2)) {
  * between the cards from across the field): a gold dial arc over bands 2 and 1, its last stretch red, ticks, a thick
  * black needle on a hub
  */
-export function meterPic(p: Picture, k: number) {
-  p.fill(INK.white);
+/** the gauge's label in band 0 under the dial, black on the paper (16:9 lettered into the picture round the aisles;
+ *  9:16 a seat-lettered word: draw it on a CLEAR picture and lay its seats over the meter) */
+export function meterLabel(p: Picture) {
+  const narrow = layOf(p).narrow || !!layOf(p).seat;
+  standWords(p, 0, narrow ? B_CHORUS.meterLabelP : B_CHORUS.meterLabel, bandBox(p, 0, narrow ? 1 : 6, 1.5, 0.05, 0.95), INK.black, 'b/meter/label', { stretch: 1.6 });
+  return p;
+}
+export function meterPic(p: Picture, k: number, onPaper = false) {
+  // (`onPaper`: p is already the paper, its label lettered: meterLabel)
+  if (!onPaper) p.fill(INK.white);
   const B = layOf(p).bands;
   const cx = p.w / 2,
     cy = B[1][1] - 1;

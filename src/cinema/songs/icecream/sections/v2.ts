@@ -161,8 +161,13 @@ const EYE_SET = { half: 0.07, fwd: 0.042, up: 0.0, size: 0.8 };
 const MODEL_FACE = false;
 /** F2: the insert's lens (vertical fov, degrees) */
 const INSERT_FOV = 13;
-/** F2: the sun on the face (distance from the eyes, m; power) */
+/** F2: the sun on the face (distance from the eyes, m; power) and a warm fill over the whole head (the hemisphere's
+ *  level, its sky colour): sweep 9, the crown sat nearly black outside the slit of sun */
 const INSERT_KEY = { dist: 1.4, power: 3.4 };
+const INSERT_FILL = { level: 0.12, sky: 0xffc890 };
+/** F2 (16:9): the aim sits this far below the eyes (m), so the face rides up and the read-along lies under the muzzle,
+ *  not across it */
+const INSERT_AIM_DOWN = 0.03;
 /** F2: the jungle's instanced grass light in the insert (1 = as lit; lower sinks the near blades at the frame's edges into shade) */
 const INSERT_GRASS_DIM = 0.1;
 /** F2: the camera's distance from the tiger's eyes, start → end of the creep (m; landscape / portrait). The 9:16
@@ -643,7 +648,7 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
       const eyes = JUNGLE.EYES.clone();
       const dd = P ? INSERT_DIST.p : INSERT_DIST.l;
       pos = eyes.clone().addScaledVector(fwd, lerp(dd[0], dd[1], e)).addScaledVector(side, P ? 0.0 : 0.02).add(V3(0, 0.01, 0));
-      tgt = eyes.clone().add(V3(0, P ? 0.0 : 0.005, 0));
+      tgt = eyes.clone().add(V3(0, P ? 0.0 : 0.005 - INSERT_AIM_DOWN, 0));
       fov = fovFor(ctx, INSERT_FOV, P ? 0.42 : 0.6);
       ap = 0.0016;
       focus = pos.distanceTo(eyes);
@@ -764,8 +769,8 @@ function light(s: Shot, sub: SubFrame) {
         top: { pos: e.clone().add(V3(0.5, 2.0, -0.4)), target: e.clone().add(V3(0, 0.12, 0)), color: 0xffd090, power: 0.35, angle: 0.08, penumbra: 0.7 },
         rimA: { pos: e.clone().add(V3(0.9, 0.4, -0.7)), target: e, color: 0xffb060, power: 0.9, angle: 0.25, penumbra: 0.7 },
         rimB: { pos: e.clone().add(V3(-1.0, 0.2, 0.6)), target: e, color: 0x6fae5a, power: 0.1, angle: 0.6, penumbra: 0.7 },
-        fill: 0.0,
-        fillSky: 0x6f9a5a,
+        fill: INSERT_FILL.level,
+        fillSky: INSERT_FILL.sky,
         fillGround: 0x1a1208,
       });
       break;

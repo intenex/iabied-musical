@@ -47,6 +47,9 @@ const IT_TAP_LEAD = 0.12;
 const DASH_TYPE_AFTER = 0.05;
 /** the thumb arrives this long before an alibi tap (so the chip reads first) */
 const THUMB_APPROACH = 0.32;
+/** LATE: where across the banner the thumb taps it (share of the screen's width): on its right half, so the hand slides up
+ *  the phone to reach it, not off its left edge (sweep 9) */
+const LATE_TAP_X = 0.74;
 /** the phone's pose in the phone shots */
 const POSE: PoseName = 'lying';
 /** soft city bokeh behind the phone (phone backdrop) */
@@ -290,7 +293,7 @@ const section: CinemaSection = {
         thumb = phone.tapAt(t, [...typedKeys(SHARED.alibis.gpus.typed, st.typeDash, SUGGEST_CPS, L.keys), { x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapDash, approach: THUMB_APPROACH, hold: 0.1 }]);
         taps.push(st.tapDash);
       } else if (shot === 'LATE') {
-        thumb = phone.tapAt(t, [{ x: UI.w * 0.55, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.12 }]);
+        thumb = phone.tapAt(t, [{ x: UI.w * LATE_TAP_X, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.12 }]);
         taps.push(T.alone);
       }
       const winShot = (V1_WINDOW_SHOTS as readonly Shot[]).includes(shot);

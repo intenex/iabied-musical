@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hash, noise1 } from '../../../kit/anim.ts';
 import { minJerk, springStep, springKick, easeIO, move, arc, curveV3 } from '../../../kit/motion.ts';
-import { bellN, bellQ, trackV } from '../../../kit/hand-motion.ts';
+import { bellN, bellQ } from '../../../kit/hand-motion.ts';
 import { ROOM as ROOM_LOOK, MANUAL, phonePrintout } from '../look.ts';
 import { BUILD } from '../copy.ts';
 import { PC } from '../palette.ts';
@@ -249,14 +249,15 @@ const ESTOP_HAND = {
   /** where the reach starts, from the lip (m: toward the operator, up off the desk, to the right) and its arc's rise */
   reachOff: [0.2, 0.05, 0.16] as [number, number, number],
   reachArc: 0.022,
-  /** the fingers lift the lip for this long, to this share of the guard's swing; it flies on open from there */
-  liftDur: 0.26,
-  liftTo: 0.28,
-  /** after letting go the hand goes up and back off the lip (m: up off the desk, toward the operator) this long after */
-  clearUp: [0.03, 0.03] as [number, number],
-  clearAt: 0.17,
-  /** the guard's own swing after the fingers let go (Hz, damping ratio) */
-  swing: [2.0, 0.7] as [number, number],
+  /** the flick (sweep 9, the critic: the fingers only reached the guard's corner and it flew open on its own): the finger
+   *  pads under the lip carry it up for `liftDur` s, quickening (the guard's angle goes as u²), to `liftTo` of its swing,
+   *  and let go at speed; the guard flies on (GUARD: it slows as it rises, tips past upright, falls open onto its stop) */
+  liftDur: 0.3,
+  liftTo: 0.38,
+  /** after letting go the hand follows through along the lip's way (at `followK` of its speed) for `follow` s, slowing
+   *  to a stop */
+  follow: 0.12,
+  followK: 0.55,
   /** the poised hand: the palm this high over the dome (m), the wrist bent back a little (rad, fingers up) */
   poiseH: 0.05,
   cock: 0.2,
@@ -272,8 +273,10 @@ const ESTOP_HAND = {
   smooth: [0.05, 0.06, 0.05] as [number, number, number],
   /** the operator's elbow (m from the e-stop: right along the board, up off the desk, down the desk toward him) while he
    *  lifts and while he presses: the forearm points back at it, the wrist bends to suit */
-  elbowLift: [0.36, 0.14, 0.42] as [number, number, number],
-  elbowPress: [0.32, 0.2, 0.3] as [number, number, number],
+  elbowLift: [0.3, 0.1, 0.5] as [number, number, number],
+  elbowPress: [0.26, 0.14, 0.44] as [number, number, number],
+  /** the upper arm: the shoulder from the elbow (m: right along the board, up off the desk, toward him; pc-hand ArmRig) */
+  shoulder: [0.04, 0.27, 0.12] as [number, number, number],
 };
 /** S8's camera: its direction in the desk's frame per aspect (right along the board, the desk's normal, down the desk
  *  toward the operator: low from the front-left, 30–40° over the desk so the strike's height reads), the aim between the e-stop (0)
@@ -453,20 +456,33 @@ function chartAt(T: BuildTimes, t: number) {
   const v = 0.12 + 0.84 * Math.log(p / 0.3) / Math.log(1.05 / 0.3);
   return Math.min(0.96, Math.max(0.04, v + noise1(t * 7, 3) * 0.006 + noise1(t * 23, 5) * 0.003));
 }
-/** the guarded EMERGENCY STOP's guard 0..1: the fingers take its lip just after "Press" and carry it up (slow as they
- *  take its weight, quicker into the flick), then it flies on open with the speed they gave it and settles against its
- *  stop (a damped swing; C1 at the hand-off) */
+/** the guard's flight after the fingers let go: a hinged lid (rad/s² of gravity's pull per cos of its angle: a light
+ *  lid on a stiff hinge), its swing to its stop (rad), the bounce off the stop (share of the speed kept), the hinge's
+ *  friction (1/s) */
+const GUARD = { g: 22, swing: 1.9, bounce: 0.18, friction: 1.2 };
+/** the guarded EMERGENCY STOP's guard 0..1: the fingers take its lip just after "Press" and flick it up, quickening; let
+ *  go at speed, it rises on slowing (its weight pulls it back), tips past upright, falls open onto its stop and settles.
+ *  A pure function of t (the flight integrated from the release every call; 1 ms steps) */
 function guardAt(T: BuildTimes, t: number) {
   const E = ESTOP_HAND;
   const t0 = T.press + E.reachLand, t1 = t0 + E.liftDur;
   if (t < t0) return 0;
   if (t < t1) {
     const u = (t - t0) / E.liftDur;
-    return E.liftTo * (0.5 * u * u + 0.5 * minJerk(u));
+    return E.liftTo * u * u;
   }
-  const w = 2 * Math.PI * E.swing[0], z = E.swing[1], wd = w * Math.sqrt(1 - z * z);
-  const x0 = E.liftTo - 1, v0 = E.liftTo / E.liftDur, a = t - t1;
-  return 1 + Math.exp(-z * w * a) * (x0 * Math.cos(wd * a) + ((v0 + z * w * x0) / wd) * Math.sin(wd * a));
+  const G = GUARD;
+  let a = E.liftTo * G.swing, w = (2 * E.liftTo * G.swing) / E.liftDur;
+  const dt = 0.001;
+  for (let k = Math.round((t - t1) / dt); k > 0; k--) {
+    w += (-G.g * Math.cos(a) - G.friction * w) * dt;
+    a += w * dt;
+    if (a > G.swing) {
+      a = G.swing;
+      w = -Math.abs(w) * G.bounce;
+    }
+  }
+  return a / G.swing;
 }
 /** the red cap pushed in 0..1: from the heel's touch, decelerating as it bottoms out on "stop!" (latched after) */
 function capPressAt(T: BuildTimes, t: number) {
@@ -796,6 +812,8 @@ const section: CinemaSection = {
       sparks: (t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : DROP_SPARKS_HIT + (DROP_SPARKS - DROP_SPARKS_HIT) * seg(t, D0, D1)) * (1 - HALL_COOL.sparks * cool),
       glass: t < T.drop ? 1 : 0,
       frame: t < T.drop ? 1 : 0,
+      // the blast scorches the lid as it tears off (pc-core SCORCH: a heavy dark silhouette, its edge glowing)
+      scorch: easeIO(seg(t, D1, D2 + 0.3), 1.4, 1.4),
       lit: t >= D3 ? 1 - seg(t, D3, D3 + 1.5) : 1,
     };
     core.pose(t, cs);
@@ -1297,7 +1315,14 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
   const lip1 = atEdge(tR1);
   const lipEnd = atEdge(tL1);
   const reachFrom = lip1.pos.clone().addScaledVector(zE, E.reachOff[0]).addScaledVector(yE, E.reachOff[1]).addScaledVector(X, E.reachOff[2]);
-  const clearP = lipEnd.pos.clone().addScaledVector(yE, E.clearUp[0]).addScaledVector(zE, E.clearUp[1]);
+  // the lip's velocity at the release: the hand follows through along it, slowing to a stop
+  const lipV = lipEnd.pos.clone().sub(atEdge(tL1 - 0.01).pos).multiplyScalar(100 * E.followK);
+  const tF = tL1 + E.follow;
+  const followAt = (tt: number) => {
+    const a = Math.min(tt, tF) - tL1;
+    return lipEnd.pos.clone().addScaledVector(lipV, a - (a * a) / (2 * E.follow));
+  };
+  const clearP = followAt(tF);
   /** the path before the low-pass: one continuous performance, piece by piece (a pure function of time) */
   const raw = (tt: number) => {
     let pos: THREE.Vector3, quat: THREE.Quaternion, pose = 0, wrist = 0, spread = 0;
@@ -1314,18 +1339,13 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
       pos = e.pos;
       quat = e.quat;
     } else if (tt < tS0) {
-      // let go: the guard flies on; the hand rises clear and comes over the dome, turning palm-down as it goes
-      const u = minJerk(seg(tt, tL1, tP1));
-      const a = trackV(Math.min(tt, tP1), [
-        { t: tL1, v: lipEnd.pos.toArray(), stop: true },
-        { t: tL1 + E.clearAt, v: clearP.toArray() },
-        { t: tP1, v: poised.pos.toArray(), stop: true },
-      ]);
-      pos = V(a[0], a[1], a[2]);
-      quat = lipEnd.quat.clone().slerp(poised.quat, u);
+      // let go: the guard flies on; the hand follows through and comes over the dome, turning palm-down as it goes
+      const u = minJerk(seg(tt, tF, tP1));
+      pos = tt < tF ? followAt(tt) : clearP.clone().lerp(poised.pos, u).addScaledVector(yE, 0.012 * Math.sin(Math.PI * u));
+      quat = lipEnd.quat.clone().slerp(poised.quat, minJerk(seg(tt, tL1 + E.follow * 0.4, tP1)));
       wrist = E.cock * u;
-      pose = u;
-      spread = -0.1 * Math.sin(Math.PI * seg(tt, tL1, tL1 + 0.32));
+      pose = minJerk(seg(tt, tL1, tP1));
+      spread = -0.08 * Math.sin(Math.PI * seg(tt, tL1, tL1 + 0.3));
     } else if (tt < tTouch) {
       // the press: down onto the dome, the speed a bell skewed late (decisive, no snap); the wrist comes straight as it lands
       const u = seg(tt, tS0, tTouch);
@@ -1362,6 +1382,7 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
   const eK = minJerk(seg(t, tL1, tP1));
   const elbow = dome.clone().addScaledVector(X, E.elbowLift[0] + (E.elbowPress[0] - E.elbowLift[0]) * eK).addScaledVector(yE, E.elbowLift[1] + (E.elbowPress[1] - E.elbowLift[1]) * eK).addScaledVector(zE, E.elbowLift[2] + (E.elbowPress[2] - E.elbowLift[2]) * eK);
   hand.elbow = elbow;
+  hand.arm.shoulder = X.clone().multiplyScalar(E.shoulder[0]).addScaledVector(yE, E.shoulder[1]).addScaledVector(zE, E.shoulder[2]);
   // seat the hand: whatever would sink into the guard (while the fingers carry its edge) or into the cap, collar or
   // desk (from then on) pushes the whole hand back out along that surface's normal, so the deepest part rests ON the
   // surface (contact by construction; the thenar may be what presses the cap)

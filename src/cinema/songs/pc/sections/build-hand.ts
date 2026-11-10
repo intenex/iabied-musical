@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { ANATOMY, boneOf, boneFrames, clonePose, type HandPose } from '../../../heroes/ay-hand.ts';
-import { RealHand, RH_POSES, palmSurface } from '../../../heroes/hand-real.ts';
+import { RH_POSES } from '../../../heroes/hand-real.ts';
+import { PcRealHand, pcFrames as boneFrames, PC_ANATOMY as ANATOMY, boneOf, clonePose, pcPalmSurface as palmSurface, ArmRig, type HandPose } from '../../../heroes/pc-hand.ts';
 import { operatorSleeve } from './v3-hand.ts';
 import type { Sphere } from '../../../kit/contact.ts';
 
@@ -31,11 +31,13 @@ const PALM_CONTACT = [0.06, 0.01] as const;
 /** a per-digit extra curl (rad, from apply()'s `curl`) spreads over the three joints in these shares (knuckle, middle, end) */
 const CURL_SHARE = [0.45, 0.35, 0.2];
 const POSES = (() => {
+  // lifting a guard's lip (sweep 9, the critic: a stiff claw, every finger hooked, the thumb stabbing down): the index and
+  // middle a little bent under the lip, the ring and little fingers relaxed in a soft cascade, the thumb loose by the index
   const lift = RH_POSES.rest();
   lift.fingers.forEach((f, i) => {
-    f.flex = i < 2 ? [0.3, 0.5, 0.3] : [0.42 + 0.06 * i, 0.72, 0.44];
+    f.flex = [[0.2, 0.32, 0.18], [0.22, 0.36, 0.2], [0.3, 0.46, 0.26], [0.38, 0.54, 0.3]][i] as [number, number, number];
   });
-  lift.thumb = { flex0: 0.24, swing: -0.2, roll: -0.3, flex: [0.25, 0.2] };
+  lift.thumb = { flex0: 0.3, swing: -0.4, roll: -0.4, flex: [0.22, 0.18] };
   // the palm on a mushroom button: the fingers curve down round its far side, the thumb comes down loosely round its near side
   // (RH_POSES.press's thumb stood off, straight, at a right angle: a stiff stick stabbing the desk)
   const press = RH_POSES.press();
@@ -67,20 +69,23 @@ export interface HandPlace {
 }
 
 export class OperatorHand {
-  readonly real: RealHand;
+  readonly real: PcRealHand;
   readonly group = new THREE.Group();
   readonly root: THREE.Group;
   private heel: THREE.Vector3;
   private frames: THREE.Matrix4[] = boneFrames(POSES.lift);
   /** where the forearm points back to (world); null keeps its line */
   elbow: THREE.Vector3 | null = null;
+  /** the elbow and upper arm (pc-hand ArmRig): `arm.shoulder` (world, from the elbow); null = a straight sleeve */
+  readonly arm: ArmRig;
 
   private constructor(cin: Cinema) {
-    this.real = RealHand.make({ look: { skin: SKIN, veins: 0.55, env: 0.1 }, env: cin.envMap });
+    this.real = new PcRealHand({ skin: SKIN, veins: 0.55, env: 0.1 }, cin.envMap);
     this.root = this.real.group;
     this.group.add(this.root);
     this.heel = palmSurface(PALM_CONTACT[0], PALM_CONTACT[1]);
-    operatorSleeve(this.real.bones[0], cin.envMap);
+    this.arm = new ArmRig(operatorSleeve(this.real.bones[0], cin.envMap), cin.envMap);
+    this.group.add(this.arm.group);
     this.group.visible = false;
   }
 
@@ -131,6 +136,8 @@ export class OperatorHand {
     } else P.armDir = [-Math.cos(wrist), Math.sin(wrist), 0];
     this.frames = boneFrames(P);
     this.real.setPose(P);
+    this.real.group.updateMatrixWorld(true);
+    this.arm.update(this.real.bones[0].matrixWorld);
   }
 
   /** collision spheres along every digit segment and over the palm (world), a hair inside the skin */

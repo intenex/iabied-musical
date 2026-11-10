@@ -47,6 +47,8 @@ const ty = (t: number) => PLATE.y1 - 70 - ((t - T.min) / (T.max - T.min)) * (PLA
 /** how much heavier the engraving's lines run than they were cut (sweep 8: hairlines minified to grey on the lit page) */
 const INK_K = 2;
 const ZEROS = [14.1347, 21.022, 25.0109, 30.4249, 32.9351];
+/** the zeros' height labels keep this far (canvas px) inside the plate's right border */
+const ZERO_LABEL_INSET = 18;
 
 function hash(n: number) {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -231,7 +233,17 @@ function drawPlate(c: CanvasRenderingContext2D) {
     c.stroke();
     graver(c, x + 16, y, sx(1.55), y, 1.2, 70 + i);
     c.fillStyle = INK;
-    c.fillText(INTRO.plate.zeros[i], sx(1.62), y);
+    // measured, not assumed: in ja and zh-Hans the serif's digits are wider and 46 px ran 17 px past the plate's border
+    // (sweep 9); shrink to the room left between the leader's end and the border
+    const label = INTRO.plate.zeros[i];
+    const room = PLATE.x1 - ZERO_LABEL_INSET - sx(1.62);
+    const wide = c.measureText(label).width;
+    if (wide > room) {
+      c.save();
+      c.font = `500 ${Math.floor((46 * room) / wide)}px "${CF.serif}"`;
+      c.fillText(label, sx(1.62), y);
+      c.restore();
+    } else c.fillText(label, sx(1.62), y);
   });
   // the caption under the plate (the hypothesis, as a question)
   r = fitText(c, INTRO.plate.caption, { x: 170, y: PLATE.y1 + 40, w: W - 340, h: 120 }, { id: 'sixteen/intro/plate-caption', family: CF.serifIt, weight: 500, italic: true, maxSize: 46, minSize: 20, align: 'center', maxLines: 2 });

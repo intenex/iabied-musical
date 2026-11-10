@@ -12,7 +12,7 @@ import { VIKING_DISH } from './v2-sketch.ts';
 import { LineHome, dishCanvas } from './v2-cord.ts';
 import { meterArt } from './v2-meter.ts';
 import {
-  ROWS, KEYS, EARTH, METER, TANGLE, DISH_TURN, GROW_TAIL,
+  ROWS, KEYS, EARTH, METER, TANGLE, DISH_TURN, DISH_REST, GROW_TAIL, lineSlack, updateRide,
   flipT, meterValue, v2Counters, v2PageMarks, cardBackParts,
 } from './v2.ts';
 
@@ -103,7 +103,7 @@ function addCards(page: FtPage, T: V2Times) {
 /** the antenna's pin on the page (cm) and its turn at t */
 function dishPose(T: V2Times, t: number) {
   const pin = new THREE.Vector2(HINGE_GAP + VIKING_DISH.x, ROWS[3] + CARD.h / 2 - VIKING_DISH.y);
-  return { pin, a: DISH_TURN * springStep(t, T.turned, 2.4, 0.55) };
+  return { pin, a: DISH_REST + DISH_TURN * springStep(t, T.turned, 2.4, 0.55) };
 }
 
 function drawDish(c: CanvasRenderingContext2D, S: PageArtSpace, d: ReturnType<typeof dishCanvas>, t: number, T: V2Times) {
@@ -135,9 +135,10 @@ function addLine(page: FtPage, T: V2Times) {
     (c, S, t) => {
       // the same state v2's poseViking gives it at t (the card is over)
       const { pin, a } = dishPose(T, t);
-      const f = new THREE.Vector2(d.feed[0] - d.pivot[0], d.feed[1]).rotateAround(new THREE.Vector2(), a).add(pin);
-      const slack = seg(t, T.round + 0.05, T.home + 0.15);
-      const update = t < T.battery ? -1 : t < T.turned ? seg(t, T.battery, T.turned - 0.05) : 2;
+      const slack = lineSlack(T, t);
+      // once it slips, its end stays where the feed was before the turn (as in v2's poseViking)
+      const f = new THREE.Vector2(d.feed[0] - d.pivot[0], d.feed[1]).rotateAround(new THREE.Vector2(), slack > 0 ? DISH_REST : a).add(pin);
+      const update = t < T.battery ? -1 : t < T.turned ? updateRide(T, t) : 2;
       line.update(t, { feed: new THREE.Vector3(f.x, f.y, 0.3), out: 1, slack, update });
       line.drawArt(c, S);
     },

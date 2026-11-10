@@ -82,8 +82,8 @@ export interface LyricLook {
    */
   clearFirst?: boolean;
   /**
-   * `clearFirst` on a panel: how long the panel takes to ease from the older line's room to the newer one's (s;
-   * default SWAP.ease). No. 14's label: 0.2 s of a blank strip on every long line read as a glitch. Opt-in.
+   * `clearFirst` on a panel: how long the panel takes to ease to a line's room (s; default SWAP.ease). The words stay
+   * on it as it does. Opt-in.
    */
   swapEase?: number;
   /**
@@ -128,6 +128,18 @@ export interface LyricLook {
    * or No. 18's cards.
    */
   frameRoom?: number;
+  /**
+   * set by the song runtime (song.ts lyricLooks) and the site's live lyrics (src/i18n/overlay.ts), never by a section:
+   * this call's look at another time. With it a line is drawn only while its look puts it where it's sung (PLACE_HOLD):
+   * its read-ahead waits for the look's last change before its first word (a cut: No. 01's "Don't have to see it
+   * coming..." used to ghost in at the foot of the old shot over "(Easy, easy call)" and jump to the top at the cut,
+   * 46.15), and it leaves by the look's first change after its last word, instead of jumping with it.
+   */
+  at?: (t: number) => LyricLook;
+  /** set on a look `at` returns, never by a section: this look's section isn't the one on screen then (a section's cut
+   * counts as a change of place for PLACE_HOLD: a line goes with its own section's shot, and the next section's read-ahead
+   * waits for that section's: No. 13's verse slip used to ride into the next shot over the incoming line, 23.27-23.55) */
+  offScreen?: boolean;
 }
 
 /** how far a sung word's pop may grow into the space beside it, on each side, as a fraction of the type
@@ -175,22 +187,54 @@ export const CLEAR_FIRST = 0.2;
  */
 const CLEAR = { exit: 0.1, overlap: 0.12, lead: 0.12 };
 /**
- * `clearFirst` on a panel (mv7-kit6, 2026-11-03): the newer line swaps in place for the older one (docs/09-lyrics.md ›
- * clearFirst › On a panel). The panel stays drawn throughout and the two lines' words never show in the same frame:
- *   1. `out`: the older line's words fade out where they are, over this long (s), once its last word has ended;
- *   2. `ease`: then the panel eases (smoothstep) from the older line's room to the newer one's over this long (s), with
- *      no words on it, when the newer line needs more room; when it needs less, the panel eases over this long while
- *      the newer words show (it still holds them whole);
- *   3. `in`: then the newer line's words fade in where they'll stay (no rise), over this long (s), whole on the panel,
- *      ideally done before its first word; with room to spare it starts at the kit's usual read-ahead (0.4 s before).
- * When the two lines are too close for that, the three times shrink together toward `min` (2 frames each); closer
- * still, the older line starts to go before its last word ends (but not until that word has lit, REPEAT_HOLD), and
- * only then does the newer line arrive late. (mv7-kit5 cross-faded the two in place for ~0.15 s, word over word, and
- * drew the newer line while the panel was still growing to it: No. 13's slips at 13.98 and 100.6.)
+ * `clearFirst` on a panel (sweep 9, docs/09-lyrics.md › clearFirst › On a panel): the newer line swaps in place for the
+ * older one. The panel stays drawn throughout, is never seen bare, and the two lines' words never show in the same frame:
+ *   1. `ease`: first the panel eases (smoothstep) out to hold both lines, the older words still on it and still lighting;
+ *   2. `out`: then the older words fade out where they are, over this long (s), once their last word has ended;
+ *   3. `in`: straight after, the newer words fade in where they'll stay (no rise), over this long (s), whole on the panel,
+ *      ideally done before their first word; with room to spare they start at the kit's usual read-ahead (0.4 s before);
+ *   4. `ease`: and with the newer words on it, the panel eases to their own room, if they need less.
+ * When the two lines are too close for `out` + `in`, those shrink together toward `min` (2 frames each); closer still,
+ * the older line starts to go before its last word ends (but not until that word has lit, REPEAT_HOLD), and only then
+ * does the newer line arrive late. Word times never move: only when the panel and the unsung words show.
+ * `hold`: a panel that would settle for less than this long between two swaps stays out, so it doesn't pulse in and out
+ * round a short line.
+ * (mv7-kit6 eased the panel between the two lines with no words on it, 0.2 s of a bare plate at every hand-off: No. 19's
+ * banderole and tape through every chorus, No. 13's chorus slip, No. 12's poem slip; mv7-kit5 cross-faded the two
+ * word over word for ~0.15 s and drew the newer line while the panel was still growing to it: No. 13 at 13.98.)
  */
-const SWAP = { out: 0.08, ease: 0.2, in: 0.08, min: 2 / 30 };
+const SWAP = { out: 0.08, ease: 0.2, in: 0.08, min: 2 / 30, hold: 0.35 };
+/**
+ * every line's exit fade lasts at least this long (s), ending at its vanish: a line whose vanish is its last word's end (a
+ * `goneBy` at that word) used to go in one frame (No. 19's "Bathe the children..." at 202.13, its panel with it). The fade
+ * then starts in that last word's final frames; no word lights at a different time.
+ */
+const EXIT_MIN = 0.1;
+/** when a line's exit fade starts: its usual 0.28 s before it goes (not before its last word ends), but at least EXIT_MIN */
+const exitFrom = (w: { vanish: number; end: number }, usual = 0.28) => Math.min(Math.max(w.vanish - usual, w.end), w.vanish - EXIT_MIN);
+/**
+ * PLACE_HOLD (`LyricLook.at`): a line's anchor (its place, x, align, theme, font, scale, mode) counts as moved when its
+ * place or x moves by more than `tol` of the frame or anything else changes; the change is looked for on a grid of
+ * `step` (s), then pinned down by `bisect` halvings (to ~1/1000 s). A line sung across a change (mid-line) isn't held:
+ * that's the shot's choice.
+ */
+const PLACE_HOLD = { tol: 0.03, step: 1 / 30, bisect: 5 };
+/**
+ * a stacked hand-off (a line arriving while the one before is still up): the older line starts rising out of the way this
+ * long (s) before the newer one's window opens, so it has cleared the anchor before the newer words show. It used to start
+ * as they did, and the two lines' words overlapped for 2-4 frames as the newer one faded in (critics 10 and 08, sweep 9).
+ * When the newer line shows and when its words light are unchanged.
+ */
+const STACK_LEAD = 0.1;
 /** `repeatInPlace`: how long an identical repeat's cross-fade takes (s): the older copy fades out as the repeat fades in */
 const REPEAT_XFADE = 0.25;
+/**
+ * `clearFirst` on a panel: a gap between two lead lines shorter than this (s) that a backing echo on the same panel holds
+ * up is a hand-off: the older line stays and the two swap in place (SWAP). The lead used to leave with the echo still up,
+ * so the panel shrank to the echo alone for 2-3 frames and jumped wide again as the next line came (No. 13's "(First
+ * try!)" at 38.6, 85.0, 152.4)
+ */
+const ECHO_BRIDGE = 1.2;
 /** `repeatInPlace`: how long the older copy's last word shows lit before its cross-fade may start (s), so it's seen lighting */
 const REPEAT_HOLD = 0.08;
 
@@ -367,7 +411,7 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine; inFor?: number };
+type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine; inFor?: number; held?: boolean };
 /**
  * when a line is on screen. `next` is the next line of the same kind (leads
  * among leads, backing among backing); `songLast` marks the last line of the
@@ -584,6 +628,28 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const wordsOf = (l: TimedLine) => l.words.map((w) => w.text).join(' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const repeats = (o: TimedLine | undefined, n: TimedLine | undefined) =>
     !!o && !!n && (!only || (only(o) && only(n))) && windowOf(n, undefined).appear < windowOf(o, n).vanish && wordsOf(o) === wordsOf(n);
+  // clearFirst, a hand-off from a panel to a different look (No. 19's linen tape to the choir's banderole, 160.77, 194.6):
+  // lead i follows lead i - 1, both styled by this call, the older on a panel, the newer in another theme. The older line
+  // doesn't rise or hand its ground on: its panel goes with its words, where it is, and the newer line arrives once it has
+  // gone, on its own ground. (The older panel used to stay whole while its words faded off it, then vanish in a frame.)
+  const palOf = (l: TimedLine) => layout(cin, clock, l, look, false).pal;
+  // is a backing echo styled by this call up through [a, b], on the same panel as lead lines o and n? (ECHO_BRIDGE)
+  const echoHolds = (o: TimedLine, n: TimedLine, a: number, b: number) => {
+    const po = palOf(o);
+    if (!panelInk(po) || palOf(n) !== po) return false;
+    return backs.some((bk, k) => {
+      if (only && !only(bk)) return false;
+      const wb = windowOf(bk, backs[k + 1]);
+      return wb.appear <= a && wb.vanish >= b && layout(cin, clock, bk, { ...look, font: look.backFont ?? 'serif' }, true).pal === po;
+    });
+  };
+  const crossIn = (i: number) => {
+    if (!look.clearFirst || i < 1 || i >= leads.length) return false;
+    const [o, n] = [leads[i - 1], leads[i]];
+    if ((only && !(only(o) && only(n))) || (look.repeatInPlace && repeats(o, n))) return false;
+    const po = palOf(o);
+    return panelInk(po) && palOf(n) !== po;
+  };
   const win = (arr: TimedLine[], i: number) => {
     const w = windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
     // repeatInPlace: the older copy cross-fades out over REPEAT_XFADE as its repeat arrives, but not before its last
@@ -597,12 +663,21 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       if (repeats(arr[i - 1], arr[i])) w.replaces = arr[i - 1];
     }
     // clearFirst: a line whose successor (drawn by this call) will wait for it leaves soon after its last word, so
-    // it's gone CLEAR.overlap after that successor starts to draw (CLEAR; the successor's wait is below)
+    // it's gone CLEAR.overlap after that successor starts to draw (CLEAR; the successor's wait is below). (Handing over
+    // to a different look from a panel, crossIn: it's gone by the time the successor would start to draw, CLEAR_FIRST.)
     if (look.clearFirst && arr === leads) {
       const n = arr[i + 1];
       if (n && (!only || (only(arr[i]) && only(n))) && !(look.repeatInPlace && repeats(arr[i], n))) {
         const na = windowOf(n, undefined).appear;
-        if (w.vanish > na) w.vanish = Math.max(w.end + CLEAR.exit, Math.min(w.vanish, na + CLEAR_FIRST + CLEAR.overlap));
+        if (w.vanish > na) w.vanish = Math.max(w.end + CLEAR.exit, Math.min(w.vanish, na + CLEAR_FIRST + (crossIn(i + 1) ? 0 : CLEAR.overlap)));
+      }
+    }
+    // clearFirst on a panel: an echo holding the panel through a short gap to the next lead keeps this line up into a swap
+    if (look.clearFirst && arr === leads) {
+      const n = arr[i + 1];
+      if (n && (!only || (only(arr[i]) && only(n))) && !(look.repeatInPlace && repeats(arr[i], n))) {
+        const na = windowOf(n, undefined).appear;
+        if (na >= w.vanish && na - w.vanish < ECHO_BRIDGE && echoHolds(arr[i], n, w.vanish, na)) w.vanish = na + 1 / 60;
       }
     }
     // goneBy: gone by the cut (but never before its last word ends)
@@ -643,30 +718,10 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const pal = layout(cin, clock, n, look, false).pal;
     return panelInk(pal) && layout(cin, clock, o, look, false).pal === pal && win(leads, i).appear < win(leads, i - 1).vanish;
   };
-  // does the newer line need more room on the panel than the older one, on any side? (where each sits on the anchor:
-  // its rows' advance and ink, their optical band and the karaoke underline, its block's height)
-  const grows = (o: Laid, n: Laid) => {
-    const al = look.align ?? 'center';
-    const room = (lay: Laid) => {
-      const bh = lay.rows[lay.rows.length - 1].y + lay.size;
-      const y0 = look.place === 'high' ? 0 : lay.size - bh;
-      const under = !lay.quiet && lay.pal !== PAL.singalong && !tubeInk(lay.pal) && lay.pal !== PAL.enamel && lay.pal !== PAL.traffolyte ? lay.size * 0.25 : 0;
-      const b = [Infinity, Infinity, -Infinity, -Infinity, bh];
-      for (const r of lay.rows) {
-        const rx = al === 'center' ? -r.width / 2 : al === 'left' ? 0 : -r.width;
-        b[0] = Math.min(b[0], rx + Math.min(0, r.inkL));
-        b[1] = Math.min(b[1], y0 + r.y - Math.max(r.inkA, r.band[0]));
-        b[2] = Math.max(b[2], rx + Math.max(r.width, r.inkR));
-        b[3] = Math.max(b[3], y0 + r.y + Math.max(r.inkD, r.band[1], under));
-      }
-      return b;
-    };
-    const [a, b] = [room(o), room(n)];
-    return b[0] < a[0] - 0.5 || b[1] < a[1] - 0.5 || b[2] > a[2] + 0.5 || b[3] > a[3] + 0.5 || b[4] > a[4] + 0.5;
-  };
-  // THE SWAP'S SCHEDULE (SWAP), from the two lines' windows: the older words go over [s, gone], the panel eases over
-  // [gone, gone + ease], the newer words come in over [arrive, shown]
-  type Plan = { s: number; gone: number; ease: number; arrive: number; shown: number };
+  // THE SWAP'S SCHEDULE (SWAP), from the two lines' windows: the panel eases out to hold both over [from, s], the older
+  // words go over [s, gone], the newer words come in over [arrive, shown] (arrive = gone), and the panel eases to the
+  // newer line's room over [gone, settled]
+  type Plan = { from: number; s: number; gone: number; arrive: number; shown: number; settled: number };
   const plans = new Map<number, Plan | null>();
   const plan = (i: number): Plan | null => {
     if (plans.has(i)) return plans.get(i)!;
@@ -674,10 +729,10 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     if (swapIn(i)) {
       const [o, n] = [leads[i - 1], leads[i]];
       const [wo, wn] = [win(leads, i - 1), win(leads, i)];
-      const grow = grows(layout(cin, clock, o, look, false), layout(cin, clock, n, look, false));
-      const nom = [SWAP.out, grow ? look.swapEase ?? SWAP.ease : 0, SWAP.in];
-      const low = [SWAP.min, grow ? Math.min(SWAP.min, look.swapEase ?? SWAP.min) : 0, SWAP.min];
-      const sum = (v: number[]) => v[0] + v[1] + v[2];
+      const ease = look.swapEase ?? SWAP.ease;
+      const nom = [SWAP.out, SWAP.in];
+      const low = [SWAP.min, SWAP.min];
+      const sum = (v: number[]) => v[0] + v[1];
       // the older line goes once its last word has ended and its own words are whole (a short line swapped in late)
       const prev = plan(i - 1);
       const whole = prev ? prev.shown : wo.appear + 0.3;
@@ -687,14 +742,75 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       // with room to spare the newer words start at the usual read-ahead; too close even at `min`, the older line goes
       // before its last word ends (once it has lit), and then the newer one arrives late
       const lastT0 = o.words[o.words.length - 1]?.t0 ?? o.t0;
-      const s = room >= sum(low) ? Math.max(from, wn.first - 0.4 - d[0] - d[1]) : Math.max(lastT0 + REPEAT_HOLD, whole, wn.first - sum(low));
-      p = { s, gone: s + d[0], ease: grow ? d[1] : look.swapEase ?? SWAP.ease, arrive: s + d[0] + d[1], shown: s + sum(d) };
+      const s = room >= sum(low) ? Math.max(from, wn.first - 0.4 - d[0]) : Math.max(lastT0 + REPEAT_HOLD, whole, wn.first - sum(low));
+      p = { from: s - ease, s, gone: s + d[0], arrive: s + d[0], shown: s + sum(d), settled: s + d[0] + ease };
       // QA: a page that defines window.__lyricPlans gets each swap's schedule against the two lines' words
-      (globalThis as { __lyricPlans?: unknown[] }).__lyricPlans?.push({ line: n.words.map((w) => w.text).join(' '), grow, oEnd: wo.end, lastT0, first: wn.first, ...p });
+      (globalThis as { __lyricPlans?: unknown[] }).__lyricPlans?.push({ line: n.words.map((w) => w.text).join(' '), oEnd: wo.end, lastT0, first: wn.first, ...p });
     }
     plans.set(i, p);
     return p;
   };
+  // PLACE_HOLD: where a line's look puts it (its anchor), and the times its look changes that, from the look at other times
+  type Anchor = { y: number; x: number; align: string; theme: string; font: string; scale: number; mode: string; hi: boolean; off: boolean };
+  const anchorOf = (lk: LyricLook, l: TimedLine): Anchor => {
+    const v = lk.voices?.[l.voice ?? 'lead'];
+    const k = v ? { ...lk, ...v } : lk;
+    const y = typeof k.place === 'number' ? k.place : k.place === 'high' ? 0.17 : k.place === 'mid' ? 0.5 : cin.portrait ? 0.83 : 0.86;
+    const font = isBacking(l) ? (k.backFont ?? 'serif') : (k.font ?? defaultFont(clock, l));
+    return { y, x: k.x ?? 0.5, align: k.align ?? 'center', theme: k.theme ?? defaultTheme(l), font, scale: k.scale ?? 1, mode: k.mode ?? 'full', hi: k.place === 'high', off: !!lk.offScreen };
+  };
+  const sameAnchor = (a: Anchor, b: Anchor) =>
+    Math.abs(a.y - b.y) < PLACE_HOLD.tol && Math.abs(a.x - b.x) < PLACE_HOLD.tol && a.align === b.align && a.theme === b.theme && a.font === b.font && Math.abs(a.scale - b.scale) < 0.08 && a.mode === b.mode && a.hi === b.hi && a.off === b.off;
+  const anchorAt = (l: TimedLine, tt: number) => anchorOf(look.at!(tt), l);
+  // the time the anchor changes from `a`'s to `b`'s between ta and tb (searched from the `from` end), or undefined
+  const changeAt = (l: TimedLine, ta: number, tb: number, fromEnd: boolean) => {
+    const ref = anchorAt(l, fromEnd ? tb : ta);
+    if (sameAnchor(anchorAt(l, fromEnd ? ta : tb), ref)) return undefined;
+    // step away from the reference end until the anchor differs, then halve the step's interval
+    let near = fromEnd ? tb : ta;
+    let far = near;
+    for (;;) {
+      const nx = fromEnd ? Math.max(ta, near - PLACE_HOLD.step) : Math.min(tb, near + PLACE_HOLD.step);
+      if (!sameAnchor(anchorAt(l, nx), ref)) {
+        far = nx;
+        break;
+      }
+      near = nx;
+      if (nx === (fromEnd ? ta : tb)) return undefined;
+    }
+    for (let k = 0; k < PLACE_HOLD.bisect; k++) {
+      const mid = (near + far) / 2;
+      if (sameAnchor(anchorAt(l, mid), ref)) near = mid;
+      else far = mid;
+    }
+    // (the first time on the reference side: a held line arrives there; a leaving line has gone by there)
+    return near;
+  };
+  const holds = new Map<TimedLine, { appear?: number; vanish?: number }>();
+  // a line's held arrival and leave, from its window (cached for this frame)
+  const holdOf = (l: TimedLine, w: Win) => {
+    let h = holds.get(l);
+    if (!h) {
+      h = {};
+      if (w.first > w.appear) h.appear = changeAt(l, w.appear, w.first, true);
+      if (w.vanish > w.end) h.vanish = changeAt(l, w.end, w.vanish, false);
+      // (moved while it was sung: its section was cut away from, or its look moved it mid-line. It's no longer where it
+      // was read, so it goes straight after its last word: No. 13's verse slip at 23.29, its chorus slip at 96.95)
+      if (w.vanish > w.end + EXIT_MIN && !sameAnchor(anchorAt(l, w.first), anchorAt(l, w.end))) h.vanish = Math.min(h.vanish ?? Infinity, w.end + EXIT_MIN);
+      holds.set(l, h);
+    }
+    return h;
+  };
+  // (`arrive` / `leave`: whether the line's arrival and its leave are its own: a panel swap times them instead)
+  const placeHold = (l: TimedLine, w: Win, arrive = true, leave = true) => {
+    if (!look.at || t < w.appear - STACK_LEAD - 0.05 || t > w.vanish + SLIP_SETTLE + 0.05) return;
+    const h = holdOf(l, w);
+    if (arrive && h.appear !== undefined && h.appear > w.appear) Object.assign(w, { appear: h.appear, held: true });
+    if (leave && h.vanish !== undefined && h.vanish < w.vanish) w.vanish = Math.max(w.end, h.vanish);
+  };
+  // STACK_LEAD only for a true stacked hand-off: the lead before is still up as this one's window opens (a line after a
+  // gap gets no lead-in: the older card was widened and lifted as it faded, No. 16 at 108.17)
+  const stacksOn = (i: number, w: Win) => i > 0 && t < w.appear && (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish > w.appear;
   const active = (arr: TimedLine[], mine: boolean) =>
     arr
       .map((l, i) => {
@@ -702,25 +818,31 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         const w = arr === backs ? yieldBack(l, w0) : w0;
         const p = arr[i - 1];
         if (only && p && only(p) !== only(l)) w.appear = Math.max(w.appear, Math.min(w.first - 0.12, handed(arr, i - 1).vanish - 0.15));
-        // a panel swap (SWAP): the older line's words go over [s, gone]; the newer line is on the panel from s (its
+        // a panel swap (SWAP): the older line's words go over [s, gone]; the newer line is on the panel from `from` (its
         // words wait until `arrive`: the wait below), so the panel always has a line holding it up
         if (arr === leads) {
           const out = plan(i + 1);
           if (out) Object.assign(w, { outFrom: out.s, vanish: out.gone });
           const sw = plan(i);
-          if (sw) w.appear = Math.min(w.appear, sw.s);
+          if (sw) w.appear = Math.min(w.appear, sw.from);
         }
+        // PLACE_HOLD: only where the look puts the line as it's sung (not in a panel swap: the swap has its own schedule)
+        placeHold(l, w, !(arr === leads && plan(i)), !(arr === leads && plan(i + 1)));
         return { l, w };
       })
-      .filter(({ l, w }) => t >= w.appear && t <= w.vanish && (!mine || !only || only(l)));
+      .filter(({ l, w }, i) => t >= w.appear - (arr === leads && stacksOn(i, w) ? STACK_LEAD : 0) && t <= w.vanish && (!mine || !only || only(l)));
   // every lead on screen (whoever draws it), so a line can make room for its successor
   const leadAll = active(leads, false);
   // this call's lead lines that faded within SLIP_SETTLE: they size the scrim's width (only) as it eases back
   const leaving = leads
-    .map((l, i) => ({ l, w: only ? handed(leads, i) : win(leads, i) }))
+    .map((l, i) => {
+      const w = only ? handed(leads, i) : win(leads, i);
+      placeHold(l, w, !plan(i), !plan(i + 1));
+      return { l, w };
+    })
     .filter(({ l, w }) => t > w.vanish && t <= w.vanish + SLIP_SETTLE && (!only || only(l)));
   const back = active(backs, true);
-  if (!leadAll.some(({ l }) => !only || only(l)) && !back.length) return;
+  if (!leadAll.some(({ l, w }) => (!only || only(l)) && t >= w.appear) && !back.length) return;
   const H = cin.H;
   const anchorY =
     typeof look.place === 'number' ? look.place * H : look.place === 'high' ? H * 0.17 : look.place === 'mid' ? H * 0.5 : H * (cin.portrait ? 0.83 : 0.86);
@@ -744,17 +866,18 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // (the oldest line on screen swaps too when its predecessor has just gone: that one settles where it was, in place)
   // (mv7-kit5: a swap is decided from the two lines' windows: `swapIn`, above)
   const swaps = (j: number) => swapIn(leads.indexOf(all2[j].l));
+  const crosses = (j: number) => crossIn(leads.indexOf(all2[j].l));
   let push = 0;
   for (let j = all2.length - 1; j >= 0; j--) {
     if (look.place === 'high') {
       // hanging from the anchor: the newest takes it and each older line rises by its OWN height as
       // its successor arrives (by the successor's, a two-row line hung over a one-row successor: No. 17 at 143)
       const nxt = all2[j + 1];
-      if (nxt && !inPlace(j + 1) && !swaps(j + 1)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear, nxt.w.appear + 0.3));
+      if (nxt && !inPlace(j + 1) && !swaps(j + 1) && !crosses(j + 1)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear - STACK_LEAD, nxt.w.appear - STACK_LEAD + 0.3));
       all2[j].off = push;
     } else {
       all2[j].off = push;
-      if (!inPlace(j) && !swaps(j)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
+      if (!inPlace(j) && !swaps(j) && !crosses(j)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear - STACK_LEAD, all2[j].w.appear - STACK_LEAD + 0.3));
     }
   }
   // clearFirst: the older line started rising at the newer one's window (above); the newer one draws only once that
@@ -767,7 +890,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   if (look.clearFirst)
     all2.forEach((d) => {
       const i = leads.indexOf(d.l);
-      if (i < 1 || (d.w.replaces !== undefined && d.w.replaces === leads[i - 1])) return;
+      if (i < 1 || (d.w.replaces !== undefined && d.w.replaces === leads[i - 1]) || d.w.held) return;
       const sw = plan(i);
       if (sw) {
         d.w = { ...d.w, appear: sw.arrive, inFor: sw.shown - sw.arrive };
@@ -783,6 +906,11 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       // section's look isn't known here, so No. 13's "Hacker types..." (96.96) still waits after ch2's paper line.)
       if (only && only(d.l) && !only(leads[i - 1]) && panelInk(d.lay.pal) && !panelInk(layout(cin, clock, leads[i - 1], look, false).pal)) return;
       const pv = (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
+      // (crossIn: once the older line and its panel have gone, never on them)
+      if (crossIn(i)) {
+        if (pv > d.w.appear) d.w = { ...d.w, appear: pv };
+        return;
+      }
       if (pv > d.w.appear) d.w = { ...d.w, appear: Math.max(d.w.appear + CLEAR_FIRST, Math.min(d.w.first - CLEAR.lead, pv - CLEAR.overlap)) };
     });
   const drawn = all2.filter(({ l }) => !only || only(l));
@@ -811,13 +939,32 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: look.backFont ?? 'serif' }, true), w }));
   // scrim behind everything, sized to the text
   const newest = drawn[drawn.length - 1];
+  // (the newest line that has arrived holds the ground: a line still waiting to draw on a panel, or in its STACK_LEAD
+  // lead-in, holds nothing yet. It held it for one frame at the end of the older line's fade: No. 16's card at 63.0)
+  const lead = [...drawn].reverse().find((d) => t >= d.w.appear) ?? newest;
   // (clearFirst on a panel: a line still waiting to draw doesn't size the panel yet, so the panel keeps the older
   // line's size until the newer one draws: `swaps` above)
   const sized = look.clearFirst && drawn.length && panelInk(drawn[0].lay.pal) ? drawn.filter((d) => t >= d.w.appear) : drawn;
-  const y = look.place === 'high' ? anchorY + (newest ? blockH(newest.lay) + 12 : 0) : anchorY;
-  // backing vocals: an echo under (or over) the lead
-  let by0 = look.place === 'high' ? y + 6 : anchorY + (drawn.length ? 12 : 0) + (drawn.length ? backLays[0]?.lay.size ?? 0 : 0);
-  if (!drawn.length) by0 = anchorY;
+  // backing vocals: an echo under (or over) the lead ('high': under the line it hangs below; through a swap on a panel
+  // it moves with the panel: `by` in roomOf and roomAt)
+  // (the lead an echo sits under: a drawn one, else one of this call's leads up at any time in the echo's window, so the
+  // echo doesn't hop between the anchor and its place under the lead as leads come and go: No. 01's "(Easy, easy call)"
+  // moved 77 px in a frame at 44.43, 52.47, 53.70)
+  const echoLead = (() => {
+    if (drawn.length) return lead;
+    for (const { l, w } of back)
+      for (let i = 0; i < leads.length; i++) {
+        const m = leads[i];
+        if ((only && !only(m)) || Math.abs(startOf(m) - startOf(l)) > 8) continue;
+        const wm = only ? handed(leads, i) : win(leads, i);
+        if (wm.appear < w.vanish && wm.vanish > w.appear) return { lay: layout(cin, clock, m, look, false) };
+      }
+    return undefined;
+  })();
+  const echoY = (top: { lay: Laid } | undefined) => {
+    const under = top ?? echoLead;
+    return !under ? anchorY : look.place === 'high' ? anchorY + blockH(under.lay) + 12 + 6 : anchorY + 12 + (backLays[0]?.lay.size ?? 0);
+  };
   // THE GROUND'S CENTRE (kit/lyricfit.ts): every ground (slip, scroll, card, slide, backer, plate, tape, scrim) is
   // centred on the rows it carries as they're drawn: up and down on their optical band (the cap height to the
   // baseline; a CJK face's own height), across on their ink (an italic leans past its advance). The lead lines at
@@ -864,52 +1011,76 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       }
     };
     for (const d of set) lay1(d.lay, place(d));
-    let byk = by0;
+    const by = echoY(top ?? newest);
+    let byk = by;
     for (const b of backLays) {
       lay1(b.lay, byk);
       byk += blockH(b.lay) + 6;
     }
-    return { w, span, rise, topH: top ? blockH(top.lay) : 0, opt: opt as FitBox | null, optL: optL as FitBox | null, inkTop, inkBot };
+    return { w, span, rise, topH: top ? blockH(top.lay) : 0, opt: opt as FitBox | null, optL: optL as FitBox | null, inkTop, inkBot, by };
   };
-  // clearFirst on a panel (mv7-kit5, mv7-kit6): through a swap the panel eases ONCE from the older line's room to the
-  // newer one's (SWAP), so it stays drawn and never jumps. Each swap still easing is a step from the room before it to
-  // the line that swapped in, run once the older words have gone; a newer line that needs more room comes in only once
-  // the ease is done. (kit4 sized the panel from every line drawn: it grew in the frame the newer line drew, No. 14's
-  // lamp questions; and the gone line, eased from below, sat a row above in a 'high' look: No. 18's print slip jumped
-  // 102 -> 164 px as the older line went, 185.73, 189.63.)
+  // clearFirst on a panel: through a swap the panel eases out to hold both lines while the older words are on it, and to
+  // the newer line's room once the newer words are (SWAP), so it stays drawn, never jumps, and holds whatever is on it.
+  // Worked out from the swaps' schedules, not from what's on screen at t: back from the newest line to the last line
+  // whose swap has settled, then each swap in turn, so a run of close swaps is one smooth path. (kit4 sized the panel from
+  // every line drawn: it grew in the frame the newer line drew, No. 14's lamp questions; and the gone line, eased from
+  // below, sat a row above in a 'high' look: No. 18's print slip jumped 102 -> 164 px as the older line went, 185.73.)
   const roomAt = (() => {
     const all = roomOf(sized);
-    if (!look.clearFirst || !drawn.length || !panelInk(drawn[0].lay.pal)) return all;
-    const steps = drawn.filter((d) => swapIn(leads.indexOf(d.l)));
-    if (!steps.length) return all;
-    // the line the first step swapped out: still drawn, or gone (where it sat: the step's place)
-    const i0 = leads.indexOf(steps[0].l) - 1;
-    const o = drawn.find((d) => d.l === leads[i0]) ?? { l: leads[i0], w: win(leads, i0), lay: layout(cin, clock, leads[i0], look, false), off: steps[0].off };
-    const states = [o, ...steps];
-    const others = sized.filter((d) => !states.includes(d));
-    const rooms = states.map((s) => roomOf([...others, s].sort((a, b) => leads.indexOf(a.l) - leads.indexOf(b.l))));
+    if (!look.clearFirst || !newest || !panelInk(newest.lay.pal)) return all;
+    const iN = leads.indexOf(newest.l);
+    let i0 = iN;
+    while (i0 >= 1 && plan(i0) && t < plan(i0)!.settled) i0--;
+    if (i0 === iN && !plan(iN + 1)) return all;
+    type Room = ReturnType<typeof roomOf>;
     const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-    const mixBox = (a: FitBox | null, b: FitBox | null, kx: number, ky: number): FitBox | null =>
-      a && b ? [mix(a[0], b[0], kx), mix(a[1], b[1], ky), mix(a[2], b[2], kx), mix(a[3], b[3], ky)] : b ?? a;
-    let r = rooms[0];
-    steps.forEach((n, k) => {
-      const now = rooms[k + 1];
-      // (mv7-kit6: the panel eases once the older words have gone, over the swap's ease: SWAP)
-      const p = plan(leads.indexOf(n.l))!;
-      const x = seg(t, p.gone, p.gone + p.ease);
-      const kx = x * x * (3 - 2 * x);
-      const ky = kx;
-      r = {
-        w: mix(r.w, now.w, kx),
-        span: mix(r.span, now.span, ky),
-        rise: mix(r.rise, now.rise, ky),
-        topH: mix(r.topH, now.topH, ky),
-        opt: mixBox(r.opt, now.opt, kx, ky),
-        optL: mixBox(r.optL, now.optL, kx, ky),
-        inkTop: mix(r.inkTop, now.inkTop, ky),
-        inkBot: mix(r.inkBot, now.inkBot, ky),
-      };
+    const mixBox = (a: FitBox | null, b: FitBox | null, k: number): FitBox | null => (a && b ? [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k), mix(a[3], b[3], k)] : b ?? a);
+    const mixRoom = (a: Room, b: Room, k: number): Room => ({
+      w: mix(a.w, b.w, k),
+      span: mix(a.span, b.span, k),
+      rise: mix(a.rise, b.rise, k),
+      topH: mix(a.topH, b.topH, k),
+      opt: mixBox(a.opt, b.opt, k),
+      optL: mixBox(a.optL, b.optL, k),
+      inkTop: mix(a.inkTop, b.inkTop, k),
+      inkBot: mix(a.inkBot, b.inkBot, k),
+      by: mix(a.by, b.by, k),
     });
+    const both = (a: Room, b: Room): Room => ({
+      w: Math.max(a.w, b.w),
+      span: Math.max(a.span, b.span),
+      rise: Math.max(a.rise, b.rise),
+      topH: Math.max(a.topH, b.topH),
+      opt: a.opt && b.opt ? unionBox(a.opt, b.opt) : b.opt ?? a.opt,
+      optL: a.optL && b.optL ? unionBox(a.optL, b.optL) : b.optL ?? a.optL,
+      inkTop: Math.min(a.inkTop, b.inkTop),
+      inkBot: Math.max(a.inkBot, b.inkBot),
+      by: Math.max(a.by, b.by),
+    });
+    const smooth = (x: number) => x * x * (3 - 2 * x);
+    // a line's room on the panel: with whatever else is on it (never a line of this run of swaps, still drawn or gone)
+    const swapping = (d: Lead) => {
+      const i = leads.indexOf(d.l);
+      return (i >= i0 && i <= iN) || !!plan(i + 1);
+    };
+    const others = sized.filter((d) => !swapping(d));
+    const roomOfLine = (i: number) => {
+      const d = drawn.find((x) => x.l === leads[i]) ?? { l: leads[i], w: win(leads, i), lay: layout(cin, clock, leads[i], look, false), off: newest.off };
+      return roomOf([...others, d].sort((a, b) => leads.indexOf(a.l) - leads.indexOf(b.l)));
+    };
+    // where the panel settles for line i: its room, and the next line's too when that swap is due too soon to settle (SWAP.hold)
+    const settle = (i: number) => {
+      const r = roomOfLine(i);
+      const [p, q] = [plan(i), plan(i + 1)];
+      return q && q.from - (p ? p.settled : -Infinity) < SWAP.hold ? both(r, roomOfLine(i + 1)) : r;
+    };
+    let r = settle(i0);
+    for (let i = i0 + 1; i <= iN + 1; i++) {
+      const p = plan(i);
+      if (!p || t < p.from) break;
+      r = mixRoom(r, both(settle(i - 1), roomOfLine(i)), smooth(seg(t, p.from, p.s)));
+      r = mixRoom(r, settle(i), smooth(seg(t, p.gone, p.settled)));
+    }
     return r;
   })();
   // the scrim keeps an outgoing line's full room (width and height) while that line is still visible,
@@ -924,8 +1095,11 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     for (const g of leaving) {
       // (an older copy that cross-faded into its repeat: the repeat holds the same room, so nothing to ease back from)
       if (g.w.outFrom !== undefined) continue;
-      // (a line its successor swapped out on a panel: the swap's own ease above goes from its room)
-      if (swapIn(leads.indexOf(g.l) + 1)) continue;
+      // (a line its successor swapped out on a panel: the swap's own ease above goes from its room; one that handed over to
+      // a different look went with its own panel)
+      if (swapIn(leads.indexOf(g.l) + 1) || crossIn(leads.indexOf(g.l) + 1)) continue;
+      // (nor one whose successor was held to a place change: that one arrives somewhere else, on its own ground)
+      if (lead?.w.held && lead.w.appear > g.w.vanish) continue;
       const x = seg(t, g.w.vanish, g.w.vanish + SLIP_SETTLE);
       const f = 1 - x * x * (3 - 2 * x);
       const lay = layout(cin, clock, g.l, look, false);
@@ -948,17 +1122,33 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const i = leads.indexOf(d.l);
     const n = i >= 0 ? leads[i + 1] : undefined;
     if (!n || (only && !only(n))) return false;
+    // (a line due to be swapped never starts its own leave: the panel stays. It used to dim for 3-5 frames, its swap's
+    // `gone` being earlier than the newer line's window, and snap back as the swap began: No. 19 at 57.90, No. 14 at 20.93)
+    if (plan(i + 1)) return true;
+    if (crossIn(i + 1)) return false;
     const nw = only ? handed(leads, i + 1) : win(leads, i + 1);
-    return nw.appear <= d.w.vanish;
+    // (a successor held to a place change arrives where its look then puts it: it doesn't hold this ground. No. 16's slide
+    // at 127.8 stayed whole while its words faded, then went in a frame)
+    const ha = look.at ? holdOf(n, nw).appear : undefined;
+    return (ha !== undefined && ha > nw.appear ? ha : nw.appear) <= d.w.vanish;
   };
   // through a hand-off the ground stays fully on: an older line still drawn holds it, and one that has just
   // faded holds it as it eases out, so close lines don't make the slip blink between them (No. 12 br 209.9)
   // (each holder's term: the drawn lines in order, then the faded lines, then the backing echoes)
   const grounds = [
     // (a line swapping in on a panel arrives on the panel the swap holds up: SWAP)
-    ...drawn.map((d) => (d === newest ? (plan(leads.indexOf(d.l)) ? 1 : seg(t, d.w.appear, d.w.appear + 0.25)) * (holdsFor(d) ? 1 : 1 - seg(t, Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish)) : 1)),
-    // (only a true hand-off: the newer line arrived before this one left; after a gap the newer line fades in on its own)
-    ...(newest ? leaving.map((g) => (newest.w.appear <= g.w.vanish ? 1 : 0)) : []),
+    // (an older line handing over to a different look, crossIn, goes with its panel: its own exit fade, not held)
+    ...drawn.map((d) =>
+      d === lead
+        ? (plan(leads.indexOf(d.l)) ? 1 : seg(t, d.w.appear, d.w.appear + 0.25)) * (holdsFor(d) ? 1 : 1 - seg(t, exitFrom(d.w, 0.25), d.w.vanish))
+        : t < d.w.appear
+          ? 0
+          : crossIn(leads.indexOf(d.l) + 1)
+            ? 1 - seg(t, exitFrom(d.w, 0.25), d.w.vanish)
+            : 1,
+    ),
+    // (only a true hand-off: the newer line arrived before this one left, on the same look; after a gap the newer line fades in on its own)
+    ...(lead ? leaving.map((g) => (lead.w.appear <= g.w.vanish && !crossIn(leads.indexOf(g.l) + 1) ? 1 : 0)) : []),
     ...backLays.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
   ];
   const vis = Math.max(...grounds);
@@ -974,7 +1164,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const arrivedHeld = (d: (typeof all2)[number]) => {
     const i = leads.indexOf(d.l);
     const p = i > 0 ? leads[i - 1] : undefined;
-    if (!p || (only && !only(p))) return false;
+    if (!p || (only && !only(p)) || crossIn(i)) return false;
     return (only ? handed(leads, i) : win(leads, i)).appear <= (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
   };
   // a line its successor arrives on: its words hold until that successor starts to arrive (FIRED_HANDOFF)
@@ -987,7 +1177,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const fireOf = (d: (typeof all2)[number]): Fired | undefined => {
     if (!fired || !panelInk(d.lay.pal)) return undefined;
     // an older line leaves on the ground the newest holds up: it fades on its own, where the stack holds it
-    if (d !== newest) return { in: 1, out: 1, ground: vis, c: layer, handsAt: handsAt(d) };
+    if (d !== lead) return { in: 1, out: 1, ground: vis, c: layer, handsAt: handsAt(d) };
     const others = heldBy(drawn.indexOf(d));
     return { in: Math.max(arrivedHeld(d) ? 1 : 0, others), out: Math.max(holdsFor(d) ? 1 : 0, others), ground: vis, c: layer, handsAt: handsAt(d) };
   };
@@ -1070,7 +1260,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       const f = fireOf(d);
       if (pick(f)) drawLine(cin, t, d.lay, d.w, anchorX, place(d) + drop, align, look.pulse ?? 0, f);
     }
-    let by = by0;
+    let by = roomAt.by;
     backLays.forEach((b, i) => {
       const f = fireOfBack(i);
       if (pick(f)) drawLine(cin, t, b.lay, b.w, anchorX, by + drop, align, 0, f);
@@ -1885,7 +2075,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const inPlace = win.replaces !== undefined;
   const outInPlace = win.outFrom !== undefined;
   // (fired words its successor arrives on hold until it starts to: FIRED_HANDOFF; the vanish is the same)
-  const outFrom = win.outFrom ?? Math.max(win.vanish - 0.28, win.end);
+  const outFrom = win.outFrom ?? exitFrom(win);
   const outP = seg(t, fire?.handsAt !== undefined ? Math.min(Math.max(outFrom, fire.handsAt), win.vanish - FIRED_HANDOFF) : outFrom, win.vanish);
   if (inP <= 0 || outP >= 1) return;
   const words = line.words;
@@ -1947,6 +2137,17 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       box = unionBox(box, [rx + r.inkL, ry - r.inkA, rx + r.inkR, ry + Math.max(r.inkD, under)]);
     }
     if (a > 0 && box) qaPanel.lines.push({ text: line.words.map((w) => w.text).join(' '), a, box });
+  }
+  // (QA: each line as drawn, for a page that defines window.__lyricDrawn: tools/mvqa/lyricswaps.mts)
+  const qaDrawn = (globalThis as { __lyricDrawn?: unknown[] }).__lyricDrawn;
+  if (qaDrawn) {
+    const a = fire ? fireA : easeOut(seg(t, win.appear, win.appear + 0.3)) * (1 - outP);
+    let box: FitBox | null = null;
+    for (const r of rows) {
+      const rx = align === 'center' ? ax - r.width / 2 : align === 'left' ? ax : ax - r.width;
+      box = unionBox(box, [rx + r.inkL, ay + r.y + rise - r.inkA, rx + r.inkR, ay + r.y + rise + r.inkD]);
+    }
+    if (a > 0) qaDrawn.push({ text: line.words.map((w) => w.text).join(' '), a, x: ax, y: ay, box });
   }
   rows.forEach((row) => {
     const rx = align === 'center' ? ax - row.width / 2 : align === 'left' ? ax : ax - row.width;

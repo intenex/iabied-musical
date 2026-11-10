@@ -29,8 +29,9 @@ const TAG_X = -0.7;
 const TAG_DROP = 1.05;
 /** the twine once it slips off the antenna ("There goes the line home!"): its free end recoils back across THE GAP
  *  and comes to rest just on Earth's side (end = the share of the way from the pin to the feed, past TAG_X so the tag
- *  keeps hanging on it; drop = cm down the page). On the card it would lie under the S6 stamps that come down next. */
-const SLACK = { end: 0.355, drop: 1.6 };
+ *  keeps hanging on it; drop = cm down the page). On the card it would lie under the S6 stamps that come down next.
+ *  (Sweep 9: the feed it measures from is the antenna's rest place, LINE_SLIP in v2.ts; 0.47 lands the end at x ≈ -0.3.) */
+const SLACK = { end: 0.47, drop: 1.6 };
 
 function twineTex() {
   const W = 256, H = 32;
@@ -183,7 +184,9 @@ export interface LineState {
 }
 
 /** the update tag on the twine: how far above it its middle rides (page cm), and its sway (rad) */
-const UPDATE_RIDE = { up: 0.72, sway: 0.03 };
+const UPDATE_RIDE = { up: 0.66, sway: 0.03 };
+/** the update tag's size (cm; sweep 9: at 3.6 × 1.2 it covered three rows of Viking's report as it passed) */
+const UPDATE_TAG = { w: 3.1, h: 1.05 };
 
 export class LineHome {
   readonly group = new THREE.Group();
@@ -240,7 +243,7 @@ export class LineHome {
     };
     this.tagArt = tagCanvas(o.line, `${o.idBase}/tag`, { w: 4.6, h: 1.9, holeRight: true });
     this.tag = mk(this.tagArt, true);
-    this.upd = mk(tagCanvas(o.update, `${o.idBase}/update`, { w: 3.6, h: 1.2, red: true }));
+    this.upd = mk(tagCanvas(o.update, `${o.idBase}/update`, { ...UPDATE_TAG, red: true }));
     this.loop = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 6), new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.9 }));
     this.group.add(this.tag, this.upd, this.loop);
     void FT;

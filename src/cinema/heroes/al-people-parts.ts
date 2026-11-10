@@ -82,7 +82,8 @@ export const WARDROBE = {
   // (r2: the men's lips a lighter silver, 0.34 → 0.46: the period's dark lips without a dark ring round the mouth)
   lips: L(0xa8484c, 0.5, 0.38, 'gloss', { coat: 0.3 }),
   lipsWoman: L(0xb0303a, 0.22, 0.3, 'gloss', { coat: 0.5 }),
-  inner: L(0x3a0e0e, 0.04, 0.8, 'gloss'),
+  // (sweep 9) film: the mouth's inside a deep brown-grey, not black (0.04 read as a black slot, a moustache switching on and off)
+  inner: L(0x3a0e0e, 0.12, 0.8, 'gloss'),
   teeth: L(0xf0ead8, 0.86, 0.3, 'gloss', { coat: 0.4 }),
   lash: L(0x1a120e, 0.06, 0.6, 'gloss'),
   sclera: L(0xf0ebe2, 0.74, 0.2, 'gloss', { coat: 1 }),
@@ -380,8 +381,9 @@ export const HAND_SHAPES = {
    *  sides of the knob's rim, the middle beside the index, the ring and little fingers tucked (solved on the rig's
    *  real fingertips; v1.ts V1_GRIP) */
   knob: { curl: [0.65, 0.75, 0.9, 1.0], thumb: 0.6, spread: 0.1, thumbIn: 0.2 },
-  /** (sweep 8) "a teeny one": index and thumb nearly meeting, the other fingers loose and fanned */
-  teeny: { curl: [0.66, 0.34, 0.26, 0.22], thumb: 0.62, spread: 0.32, thumbIn: 1.0 },
+  /** (sweep 8) "a teeny one": index and thumb nearly meeting; (sweep 9) the other fingers curled loosely into the palm
+   *  (fanned up at 0.34-0.22 the hand read as a raised salute, critic 16 #13) */
+  teeny: { curl: [0.66, 0.72, 0.8, 0.86], thumb: 0.62, spread: 0.08, thumbIn: 1.0 },
 } satisfies Record<string, HandShape>;
 export type HandShapeName = keyof typeof HAND_SHAPES;
 
@@ -733,8 +735,9 @@ export const HEAD_SCALE = 1.08;
 export const LID = { open: -0.32, closed: 1.32 };
 /** (r3) the roles whose jaw is hinged (al-people-mat.ts › JawSkin; the angle comes from al-people.ts › JAW), and the
  *  skin's weights in head space (m): the hinge (y, z: FACE.hinge, in front of the ear), the lips' parting line, the
- *  band's half-width at the mouth, where it starts widening (|x|) and by how much, and the jaw's front ramp (z) */
-export const JAW_RIG = { roles: ['crooner'] as Role[], hinge: [FACE.hinge[1], FACE.hinge[2]] as [number, number], lip: FACE.my - 0.0002, band: 0.0015, corner: 0.02, widen: 0.5, front: [0.0, 0.05] as [number, number] };
+ *  band's half-width at the mouth, where it starts widening (|x|) and by how much, the jaw's front ramp (z), and (sweep 9)
+ *  the corners' pinch (al-people-mat JawSkin.pinch) */
+export const JAW_RIG = { roles: ['crooner'] as Role[], hinge: [FACE.hinge[1], FACE.hinge[2]] as [number, number], lip: FACE.my - 0.0002, band: 0.0015, corner: 0.02, widen: 0.5, front: [0.0, 0.05] as [number, number], pinch: [0.006, 0.021, 0.012] as [number, number, number] };
 
 function bone(name: string, at: V3, parent: THREE.Object3D) {
   const b = new THREE.Bone();
@@ -785,7 +788,7 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
     regions: [skinL, WARDROBE[look.lips], WARDROBE.inner, WARDROBE.teeth, WARDROBE.lash, WARDROBE.sclera, WARDROBE[look.iris], crease],
     mode,
     env,
-    jaw: jaw ? { angle: jaw, hinge: J_.hinge, lip: J_.lip, band: J_.band, corner: J_.corner, widen: J_.widen, front: J_.front } : undefined,
+    jaw: jaw ? { angle: jaw, hinge: J_.hinge, lip: J_.lip, band: J_.band, corner: J_.corner, widen: J_.widen, front: J_.front, pinch: J_.pinch } : undefined,
   });
   const hairL = WARDROBE[look.hair];
   const hairMat = peopleMaterial({ regions: [hairL, { ...hairL, medium: 'fur', film: hairL.film * 0.62, live: hairL.live, rough: 0.7, coat: 0.1, cav: 0.7 }], mode, env, part: spec.face.part });

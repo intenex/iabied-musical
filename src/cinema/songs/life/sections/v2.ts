@@ -6,7 +6,7 @@ import { WL } from '../palette.ts';
 import { Hall, initDawn, hallGrade, hallWarm, panelSurface, panelPoint, panelFrame, PANELS, lampAt, lampColour, LAMP_QP } from '../../../heroes/wl-hall.ts';
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
-import { panel1, panel2Fate, P1, P2X } from './v2-panel.ts';
+import { panel1, panel2Fate, P1, P2X, warLift, WAR_LIFT } from './v2-panel.ts';
 import { v2Times, type V2Times } from './b-time.ts';
 import { shootRegion, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, type Region, type ShotOpts } from './b-shot.ts';
 import { METER } from './b-shot.ts';
@@ -42,9 +42,11 @@ const CAP_A_LEAD = 0.4; // the war caption's first piece starts this long after 
 const WAR_DUR = 0.5; // WAR, ending on "war"
 const CAP_B_DUR = 1.3; // · AS ANYONE COULD SEE, right after "war"
 const TAG_DUR = 0.55; // THE FIRE / THE FALLOUT / THE DEAD, from their words
-/** the needle under WAR: arrives this long before "decide"; the unpicking window it starts (ch1 finishes it) */
+/** the needle under WAR's middle letter (v2-panel WAR_LIFT: its strokes come out from "decide"; ch1 finishes WAR): it
+ *  arrives this long before "decide" (s), and its size (m: a large crewel needle; sweep 9, critic #8: the default 0.9 mm
+ *  read as a hair at this distance) */
 const NEEDLE_IN = 1.1;
-const LIFT_WINDOW = 26;
+const NEEDLE_SIZE = { r: 0.00072, len: 0.052 };
 /** camera regions (panel-local metres: centre x, y, width and height that must fit above the lyric tape) */
 const R_1945: Region = { panel: 'p1', x: 0.76, y: 0.255, w: 1.3, h: 0.36 };
 const R_1945b: Region = { panel: 'p1', x: 0.9, y: 0.255, w: 1.2, h: 0.34 };
@@ -127,6 +129,8 @@ let needle: Needle;
 let workNeedles: Needle[] = [];
 let T: V2Times;
 let warBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
+/** WAR's middle letter's strokes as they come out: [id, u0, u1, x, y] (v2-panel warLift) */
+let liftRun: [string, number, number, number, number][] = [];
 let wonderBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
 /** the war caption's pieces as stitched: [t0, t1, x0, x1] (panel-local x), for S3's follow */
 let capRun: [number, number, number, number][] = [];
@@ -159,8 +163,10 @@ const section: CinemaSection = {
     w2.schedule('war.tag.fire', T.fire, T.fire + TAG_DUR);
     w2.schedule('war.tag.fallout', T.fallout, T.fallout + TAG_DUR);
     w2.schedule('war.tag.dead', T.dead, T.dead + TAG_DUR);
-    // "decide": the first stitch of WAR lifts (a slow window: only a stitch or two comes out before the cut)
-    w2.unpick('war.cap.war', T.decide, T.decide + LIFT_WINDOW);
+    // "decide": the needle lifts WAR's middle letter out, stroke by stroke (WAR_LIFT); each stitch rises in a loop first
+    liftRun = warLift(w2, T.decide);
+    for (const [id, u0, u1] of liftRun) w2.unpickItem(id, u0, u1);
+    w2.pull = WAR_LIFT.pull;
     warBox = w2.bounds('war.cap.war');
     wonderBox = w1.bounds('p1.cap.wonder');
     const ox = PANELS.p2.x0;
@@ -170,7 +176,7 @@ const section: CinemaSection = {
       [T.war - WAR_DUR, T.war, bw.x0 - ox, bw.x1 - ox],
       [T.war + 0.08, T.war + 0.08 + CAP_B_DUR, bb.x0 - ox, bb.x1 - ox],
     ];
-    needle = new Needle({ thread: WL.walnut });
+    needle = new Needle({ thread: WL.walnut, ...NEEDLE_SIZE });
     ctx.group.add(needle.group);
     for (const c of [WL.weld, WL.walnut]) {
       const n = new Needle({ thread: c });
@@ -310,19 +316,21 @@ function capEdge(t: number) {
   return ax0;
 }
 
-/** the needle slides in under WAR's last stitch from the east, then tips up on "decide", lifting it */
+/** the needle comes down from the east onto WAR's middle letter, its tip under the first stroke to come out (the A's
+ *  bar), and on "decide" tips up, lifting it; it holds there, raised, as the letter comes undone round it */
 function poseNeedle(t: number) {
-  if (t < T.decide - NEEDLE_IN - 0.4) return;
+  if (!liftRun.length || t < T.decide - NEEDLE_IN - 0.4) return;
   const surf = panelSurface('p2');
-  const x = warBox.x1 - 0.004, y = (warBox.y0 + warBox.y1) / 2 - 0.002;
+  const x = liftRun[0][3], y = liftRun[0][4];
   const at = surf.point(x, y);
   const nrm = surf.normal(x, y);
   const right = new THREE.Vector3(1, 0, 0);
   const slide = minJerk(Math.min(1, Math.max(0, (t - (T.decide - NEEDLE_IN)) / (NEEDLE_IN * 0.8))));
   const lift = minJerk(Math.min(1, Math.max(0, (t - T.decide) / 0.5)));
-  // under the stitch: the tip just beneath the thread's height, the shaft lying almost flat toward the east
-  const tip = at.clone().addScaledVector(right, 0.03 * (1 - slide) - 0.004).addScaledVector(nrm, 0.0006 + 0.004 * lift);
-  const eyeDir = right.clone().multiplyScalar(0.95).addScaledVector(nrm, 0.18 + 0.55 * lift).add(new THREE.Vector3(0, 0.12, 0));
+  // in from the east and above (clear of the R's and the A's threads), the tip just under the bar's thread; the shaft
+  // rises east at ~25° so it clears the A's leg
+  const tip = at.clone().addScaledVector(right, 0.03 * (1 - slide)).addScaledVector(nrm, 0.0006 + 0.014 * (1 - slide) ** 2 + 0.004 * lift);
+  const eyeDir = right.clone().multiplyScalar(0.9).addScaledVector(nrm, 0.42 + 0.4 * lift).add(new THREE.Vector3(0, 0.1, 0));
   needle.pose({ tip, eyeDir, visible: slide > 0.01 });
 }
 

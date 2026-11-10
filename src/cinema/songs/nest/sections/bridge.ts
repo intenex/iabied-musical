@@ -110,6 +110,21 @@ const DC_HEART = new THREE.Vector3(0, 1.12, -4.25);
 const INST_S = 0.42;
 /** C: the datacenter camera's handheld shake (m): 0, it holds still (the user's 2026-10-22 verdict: no handheld wobble) */
 const DC_HANDHELD = 0;
+/**
+ * C3 (sweep 9, directive 3: the film never said AI): BRIDGE.ai's two lines under the NUMBERS read-out, line 1 written
+ * on "as" over `write` s, line 2 `second` s after "as" over `write2` s; sizes (px × k), `y` (px × k under `top`), `gap`
+ * between them, and a leader to the instrument's dial. `?cnainote=0` hides it (before).
+ */
+const AI_NOTE = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('cnainote') !== '0',
+  y: 96,
+  gap: 38,
+  size: 26,
+  size2: 20,
+  write: 0.45,
+  second: 0.7,
+  write2: 0.6,
+};
 /** C3: after the push lands on "be" the camera settles back to C_CAM.inst.pos2, eased, at rest by the cut to D (the
  *  camera pass, 2026-10-26: it was a linear creep from "be" to "and": a corner at "be" and still moving at the cut) */
 const C3_SETTLE_EASE = smooth;
@@ -592,6 +607,17 @@ const section: CinemaSection = {
       const roll = BRIDGE.numbers * Math.pow(seg(t, T.numbers, T.be), 2.2);
       const w = note(c, EDGE, top + 40 * k, BRIDGE.numbersLabel + '  ', an, { size: 20 * k, color: NOTE }).w;
       note(c, EDGE + w, top + 40 * k, grouped(roll), an, { size: 20 * k, color: '#DCE6FF', weight: 500 });
+      // C3: what the numbers have formed, said plainly (directive 3: the film never said AI): AN AI, and its wants grow
+      // in as the birds' taste did (INTRO.taste); a leader to the instrument
+      if (cShotAt(t) === 3 && AI_NOTE.on) {
+        const a1 = seg(t, T.as - 0.05, T.as + 0.25);
+        const a2 = seg(t, T.as + AI_NOTE.second - 0.05, T.as + AI_NOTE.second + 0.25);
+        const y1 = top + AI_NOTE.y * k;
+        const r1 = note(c, EDGE, y1, BRIDGE.ai[0], a1, { size: AI_NOTE.size * k, color: '#DCE6FF', weight: 500, write: seg(t, T.as, T.as + AI_NOTE.write) });
+        note(c, EDGE, y1 + AI_NOTE.gap * k, BRIDGE.ai[1], a2, { size: AI_NOTE.size2 * k, color: NOTE, write: seg(t, T.as + AI_NOTE.second, T.as + AI_NOTE.second + AI_NOTE.write2) });
+        const d = proj(inst.anchor('dial'));
+        if (d.visible && r1.w > 0) leader(c, EDGE + r1.w + 14 * k, y1 - AI_NOTE.size * k * 0.35, d.x - 30 * k, d.y - 30 * k, seg(t, T.as + 0.2, T.as + 0.6), '#9CC0FF');
+      }
     }
     if (sh === 'D') {
       // the hall is the datacenter from the last shot (its callout again, briefly)
