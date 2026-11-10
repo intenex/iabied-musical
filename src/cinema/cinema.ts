@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { ACCUM_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG, QUAD_VERT } from './post.glsl.ts';
+import { GROUND_ACCUM_FRAG, GROUND_FRAG, HALO_FRAG, bloomDownFrag2, bloomUpFrag2, finalFrag2 } from './look.glsl.ts';
 
 /**
  * Cinema: an offline-quality 3D renderer for the music videos.
@@ -36,7 +37,75 @@ export interface Lens {
   centred?: boolean;
 }
 
-export interface Grade {
+/**
+ * The look options (sweep 10). Every one is off until a film sets it, and a film that sets none renders exactly as it
+ * did before: the default path runs the same GL calls and the same shaders. Set them per frame on `cin.grade` (it is
+ * reset every frame) or once for the whole film in `cin.filmLook`. Recipes and values per medium:
+ * docs/progress/mv/sweep10/look.md.
+ */
+export interface LookOptions {
+  // --- grounding: things sit on things ---
+  /**
+   * ambient occlusion, 0..1.5 (0.7 is a good start): a soft dark where surfaces meet and in creases, worked out from
+   * depth in every sub-frame. Only what writes depth takes part (not additive sprites, not the void background)
+   */
+  ao?: number;
+  /**
+   * the occlusion's reach in world units: about the size of the objects that should ground each other. Unset, it is
+   * 0.06 x the focus distance, so it follows the shot's scale; set it to pin it through a focus pull
+   */
+  aoRadius?: number;
+  /** the tight ring's reach as a fraction of aoRadius (default 0.22): the dark line right at a contact */
+  aoTight?: number;
+  /** what full occlusion multiplies the colour by (default black): a warm dark like [0.3, 0.2, 0.14] reads as bounce light on paper and wood */
+  aoTint?: [number, number, number];
+  /** pixels brighter than [lo, hi] in scene light keep their light (default [2.5, 6]): lit signs, flames, glowing type */
+  aoKeep?: [number, number];
+  /**
+   * contact shadows, 0..1: a short hard shadow toward the key light, marched through the depth buffer. It closes the
+   * gap a shadow map's bias leaves under a piece (the floating look). Needs `contactLight`, or it takes the brightest
+   * visible shadow-casting light
+   */
+  contact?: number;
+  /** the contact shadow's reach in world units (unset: 0.025 x the focus distance) */
+  contactLength?: number;
+  /** the key light: a light, or a world position */
+  contactLight?: THREE.Light | THREE.Vector3Like;
+  /** look-dev: show the grounding alone on grey (what the option adds) */
+  groundView?: boolean;
+
+  // --- optics ---
+  /**
+   * 0..1 the film tone curve blended over AgX: the same mid grey, deeper blacks, a real shoulder (white paper reaches
+   * 0.88 instead of 0.79, lights roll off instead of going flat) and colour that stays rich in the mids
+   */
+  film?: number;
+  /** the film curve's contrast (default 1.35; 1.2 gentle, 1.5 hard) */
+  filmContrast?: number;
+  /** 0..1 how much very hot colours burn toward white (default 0.6) */
+  filmDesat?: number;
+  /** scene light above which things bloom (default 0.8, which lets lit paper glow; 1.2 to 2 keeps bloom for real lights) */
+  bloomThreshold?: number;
+  /** the threshold's soft knee (default 0.45) */
+  bloomKnee?: number;
+  /** each wider bloom level counts this much of the one before (default 1: a wide veil; 0.6 to 0.75: the glow hugs its source) */
+  bloomFalloff?: number;
+  /** halation, 0..1.5: film's tight red-orange glow around hot edges, from its own narrow blur (set `halation` 0 with it) */
+  halo?: number;
+  haloTint?: [number, number, number];
+  /** the halation blur's spread (default 1; 0.5 tight, 2 wide) */
+  haloRadius?: number;
+  /** new grain patterns a second (default 12). 0 holds one pattern still: paper tooth, a print's surface */
+  grainRate?: number;
+  /** the grain's cell size in design px (default 1; 1.6 to 2.5 reads as film stock through an encode) */
+  grainSize?: number;
+  /** 0..1 how much of each grain frame crossfades to the next (default 0: a hard swap) */
+  grainSoft?: number;
+  /** 0..1 grain strongest in the midtones like film (default 0: strongest in the shadows) */
+  grainMids?: number;
+}
+
+export interface Grade extends LookOptions {
   exposure: number;
   bloom: number;
   bloomRadius: number;
@@ -102,6 +171,24 @@ export interface SubFrame {
 }
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+/** the radical inverse of i in a base: the Halton sequence, for the soft lights' sample points */
+function halton(i: number, base: number): number {
+  let f = 1, r = 0;
+  while (i > 0) {
+    f /= base;
+    r += f * (i % base);
+    i = Math.floor(i / base);
+  }
+  return r;
+}
+function eachVisible(o: THREE.Object3D, fn: (o: THREE.Object3D) => void) {
+  if (!o.visible) return;
+  fn(o);
+  for (const c of o.children) eachVisible(c, fn);
+}
+type ShadowLight = THREE.DirectionalLight | THREE.SpotLight | THREE.PointLight;
+const isShadowLight = (o: THREE.Object3D): o is ShadowLight =>
+  (o as THREE.DirectionalLight).isDirectionalLight || (o as THREE.SpotLight).isSpotLight || (o as THREE.PointLight).isPointLight;
 /** the mean of the aperture spiral's n samples (in aperture radii), for Lens.centred */
 const SPIRAL_MEAN = new Map<number, [number, number]>();
 function spiralMean(n: number): [number, number] {
@@ -125,6 +212,11 @@ export class Cinema {
   readonly camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.05, 400);
   readonly lens: Lens = { fov: 35, focus: 10, aperture: 0 };
   grade: Grade = defaultGrade();
+  /**
+   * The film's own look: grade fields (the look options above all) that every frame starts from. Set it once in the
+   * film's `shared()`; a section can still change any field per frame on `cin.grade`. Empty by default.
+   */
+  filmLook: Partial<Grade> = {};
   /** sub-frames per output frame */
   samples = 8;
   /** shutter as a fraction of the frame (0.5 = 180 degrees) */
@@ -158,6 +250,21 @@ export class Cinema {
   private glowTex: THREE.CanvasTexture;
   private glowQuad: FullScreenQuad;
   private base = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  // the look options' targets and passes: made the first time a frame asks for them
+  private rtGround: THREE.WebGLRenderTarget | null = null;
+  private rtHalo: THREE.WebGLRenderTarget | null = null;
+  private rtOccl: THREE.WebGLRenderTarget | null = null;
+  private occlQuad: FullScreenQuad | null = null;
+  private groundQuad: FullScreenQuad | null = null;
+  private downQuad2: FullScreenQuad | null = null;
+  private upQuad2: FullScreenQuad | null = null;
+  private finalQuad2: FullScreenQuad | null = null;
+  private haloQuad: FullScreenQuad | null = null;
+  private softLights = new Map<ShadowLight, number>();
+  private spread: { light: ShadowLight; pos: THREE.Vector3 }[] = [];
+  /** look-dev: `&lookdev=ao:0.8,film:1,aoTint:0.3/0.2/0.1,softlights:0.4` lays grade fields over every frame (proofs and A/B frames; releases never pass it) */
+  private devLook: Partial<Grade> | null = null;
+  private devSoft = 0;
   /**
    * Shared uniforms for materials that defocus themselves (point sprites):
    * the camera before lens jitter, the focus distance and the circle of
@@ -284,6 +391,18 @@ export class Cinema {
         depthWrite: false,
       }),
     );
+    const dev = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lookdev') : null;
+    if (dev) {
+      const look: Record<string, unknown> = {};
+      for (const pair of dev.split(',')) {
+        const [key, val] = pair.split(':');
+        if (!key || val === undefined) continue;
+        const v = val.includes('/') ? val.split('/').map(Number) : val === 'true' ? true : Number(val);
+        if (key === 'softlights') this.devSoft = Number(val);
+        else look[key] = v;
+      }
+      this.devLook = look as Partial<Grade>;
+    }
     this.resize(1920, 1080);
   }
 
@@ -328,6 +447,12 @@ export class Cinema {
       });
     this.rtScene?.dispose();
     this.rtAccum?.dispose();
+    this.rtGround?.dispose();
+    this.rtGround = null;
+    this.rtHalo?.dispose();
+    this.rtHalo = null;
+    this.rtOccl?.dispose();
+    this.rtOccl = null;
     this.bloomMips.forEach((m) => m.dispose());
     this.rtScene = mk(pxW, pxH, true);
     this.rtAccum = new THREE.WebGLRenderTarget(pxW, pxH, {
@@ -381,6 +506,245 @@ export class Cinema {
     g.textBaseline = 'alphabetic';
     (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
     this.grade = defaultGrade();
+    this.layLook(this.filmLook);
+  }
+
+  private layLook(look: Partial<Grade> | null) {
+    if (!look) return;
+    const g = this.grade as unknown as Record<string, unknown>;
+    for (const key in look) {
+      const v = (look as Record<string, unknown>)[key];
+      if (v !== undefined) g[key] = Array.isArray(v) ? v.slice() : v;
+    }
+  }
+
+  /**
+   * Give a shadow-casting light a size: a real area light, for free. Each sub-frame renders the light's shadow from a
+   * different point of a disc of this radius (world units) facing its target (a ball for a point light), so the
+   * frame's sub-frames add up to a true penumbra: sharp where a thing touches the floor, wider the farther the shadow
+   * falls. Call it once in setup; radius 0 switches it off.
+   *
+   * - The points are fixed per sub-frame (no shimmer) and centred, so the shadow stays where the light puts it.
+   * - The penumbra is n overlapping copies: keep the light's own blur (`shadow.radius` 2 to 4) so they melt together,
+   *   and prefer 12+ sub-frames for a radius over a tenth of the light's distance.
+   * - The shadow map is redrawn every sub-frame while a soft light is lit (also where a section froze it).
+   */
+  softLight(light: THREE.Light, radius: number) {
+    if (!isShadowLight(light)) return;
+    if (radius > 0) this.softLights.set(light, radius);
+    else this.softLights.delete(light);
+  }
+
+  /** move every soft light to its point for sub-frame k of n (and remember where it was) */
+  private spreadLights(k: number, n: number) {
+    const list: [ShadowLight, number][] = [...this.softLights];
+    if (this.devSoft > 0) {
+      eachVisible(this.scene, (o) => {
+        if (isShadowLight(o) && o.castShadow && !this.softLights.has(o)) list.push([o, this.devSoft]);
+      });
+    }
+    this.spread.length = 0;
+    const off = new THREE.Vector3();
+    const d = new THREE.Vector3();
+    const u = new THREE.Vector3();
+    const v = new THREE.Vector3();
+    const m4 = new THREE.Matrix4();
+    const m3 = new THREE.Matrix3();
+    list.forEach(([light, radius], li) => {
+      if (!(radius > 0) || !light.castShadow || !light.visible) return;
+      // a Halton point per sub-frame, turned per light (two lights don't move together), its mean over the frame taken off
+      const r1 = (li * 0.38196601) % 1;
+      const r2 = (li * 0.61803399 + 0.25) % 1;
+      const pt = (i: number): [number, number, number] => {
+        const a = (halton(i + 1, 2) + r1) % 1;
+        const b = ((halton(i + 1, 3) + r2) % 1) * Math.PI * 2;
+        if ((light as THREE.PointLight).isPointLight) {
+          const z = 1 - 2 * a;
+          const s = Math.sqrt(Math.max(0, 1 - z * z));
+          const rr = Math.cbrt((halton(i + 1, 5) + r1) % 1);
+          return [Math.cos(b) * s * rr, Math.sin(b) * s * rr, z * rr];
+        }
+        const rr = Math.sqrt(a);
+        return [Math.cos(b) * rr, Math.sin(b) * rr, 0];
+      };
+      let mx = 0, my = 0, mz = 0;
+      for (let i = 0; i < n; i++) {
+        const p = pt(i);
+        mx += p[0] / n;
+        my += p[1] / n;
+        mz += p[2] / n;
+      }
+      const p = pt(k);
+      light.updateWorldMatrix(true, false);
+      if ((light as THREE.PointLight).isPointLight) {
+        off.set(p[0] - mx, p[1] - my, p[2] - mz).multiplyScalar(radius);
+      } else {
+        const tl = light as THREE.DirectionalLight | THREE.SpotLight;
+        tl.target.updateWorldMatrix(true, false);
+        d.setFromMatrixPosition(tl.target.matrixWorld).sub(u.setFromMatrixPosition(tl.matrixWorld)).normalize();
+        u.set(0, 1, 0).cross(d);
+        if (u.lengthSq() < 1e-6) u.set(1, 0, 0);
+        u.normalize();
+        v.crossVectors(d, u);
+        off.set(0, 0, 0).addScaledVector(u, (p[0] - mx) * radius).addScaledVector(v, (p[1] - my) * radius);
+      }
+      if (light.parent) off.applyMatrix3(m3.setFromMatrix4(m4.copy(light.parent.matrixWorld).invert()));
+      this.spread.push({ light, pos: light.position.clone() });
+      light.position.add(off);
+      light.updateMatrixWorld();
+    });
+  }
+
+  private gatherLights() {
+    for (const s of this.spread) {
+      s.light.position.copy(s.pos);
+      s.light.updateMatrixWorld();
+    }
+    this.spread.length = 0;
+  }
+
+  private groundTarget(): THREE.WebGLRenderTarget {
+    if (!this.rtGround) {
+      // rtScene with a depth texture the grounding pass can read (the same 24-bit depth, so surfaces sort as they did)
+      const depth = new THREE.DepthTexture(this.pxW, this.pxH, THREE.UnsignedIntType);
+      depth.minFilter = THREE.NearestFilter;
+      depth.magFilter = THREE.NearestFilter;
+      this.rtGround = new THREE.WebGLRenderTarget(this.pxW, this.pxH, {
+        type: THREE.HalfFloatType,
+        format: THREE.RGBAFormat,
+        colorSpace: THREE.LinearSRGBColorSpace,
+        depthBuffer: true,
+        depthTexture: depth,
+        samples: 4,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        generateMipmaps: false,
+      });
+    }
+    return this.rtGround;
+  }
+
+  /**
+   * Grounding for this sub-frame: works the occlusion out of the depth just rendered and returns the accumulate pass
+   * that folds it in. Call it while the camera is still at the sub-frame's lens point.
+   */
+  private groundPass(k: number): FullScreenQuad {
+    if (!this.groundQuad || !this.occlQuad) {
+      this.occlQuad = new FullScreenQuad(
+        new THREE.ShaderMaterial({
+          vertexShader: QUAD_VERT,
+          fragmentShader: GROUND_FRAG,
+          uniforms: {
+            tDepth: { value: null },
+            uSub: { value: 0 },
+            uPz: { value: new THREE.Vector2() },
+            uPxy: { value: new THREE.Vector4() },
+            uRes: { value: new THREE.Vector2() },
+            uProjScale: { value: 1 },
+            uAo: { value: 0 },
+            uAoRadius: { value: 0.6 },
+            uAoTight: { value: 0.22 },
+            uContact: { value: 0 },
+            uContactLen: { value: 0.25 },
+            uLight: { value: new THREE.Vector4(0, 1, 0, 0) },
+          },
+          depthTest: false,
+          depthWrite: false,
+        }),
+      );
+      this.groundQuad = new FullScreenQuad(
+        new THREE.ShaderMaterial({
+          vertexShader: QUAD_VERT,
+          fragmentShader: GROUND_ACCUM_FRAG,
+          uniforms: {
+            tSrc: { value: null },
+            tGround: { value: null },
+            uWeight: { value: 1 },
+            uShift: { value: 0.5 },
+            uView: { value: 0 },
+            uRes: { value: new THREE.Vector2() },
+            uAoTint: { value: new THREE.Vector3() },
+            uKeep: { value: new THREE.Vector2(2.5, 6) },
+          },
+          blending: THREE.CustomBlending,
+          blendSrc: THREE.OneFactor,
+          blendDst: THREE.OneFactor,
+          blendEquation: THREE.AddEquation,
+          depthTest: false,
+          depthWrite: false,
+        }),
+      );
+    }
+    if (!this.rtOccl) {
+      this.rtOccl = new THREE.WebGLRenderTarget(this.pxW, this.pxH, {
+        type: THREE.HalfFloatType,
+        format: THREE.RGBAFormat,
+        colorSpace: THREE.LinearSRGBColorSpace,
+        depthBuffer: false,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        generateMipmaps: false,
+      });
+    }
+    const G = this.grade;
+    const cam = this.camera;
+    const u = (this.occlQuad.material as THREE.ShaderMaterial).uniforms;
+    const ua = (this.groundQuad.material as THREE.ShaderMaterial).uniforms;
+    const e = cam.projectionMatrix.elements;
+    u.tDepth.value = this.groundTarget().depthTexture;
+    u.uSub.value = k;
+    u.uPz.value.set(e[10], e[14]);
+    u.uPxy.value.set(1 / e[0], 1 / e[5], e[8], e[9]);
+    u.uRes.value.set(this.pxW, this.pxH);
+    u.uProjScale.value = (e[5] * this.pxH) / 2;
+    u.uAo.value = G.ao ?? 0;
+    // unset reaches follow the shot's scale (the focus distance): a table-top shot and a hall both ground
+    u.uAoRadius.value = G.aoRadius ?? 0.06 * this.lens.focus;
+    u.uAoTight.value = G.aoTight ?? 0.22;
+    u.uContactLen.value = G.contactLength ?? 0.025 * this.lens.focus;
+    ua.tGround.value = this.rtOccl.texture;
+    ua.uRes.value.set(this.pxW, this.pxH);
+    ua.uShift.value = k % 2 ? -0.5 : 0.5;
+    ua.uAoTint.value.set(...(G.aoTint ?? [0, 0, 0]));
+    ua.uKeep.value.set(...(G.aoKeep ?? [2.5, 6]));
+    ua.uView.value = G.groundView ? 1 : 0;
+    let contact = G.contact ?? 0;
+    if (contact > 0) {
+      let key: THREE.Light | THREE.Vector3Like | null = G.contactLight ?? null;
+      if (!key) {
+        // no key named: the brightest visible shadow-casting light
+        let best: ShadowLight | null = null;
+        eachVisible(this.scene, (o) => {
+          if (isShadowLight(o) && o.castShadow && o.intensity > (best ? best.intensity : 0)) best = o;
+        });
+        key = best;
+      }
+      const L = u.uLight.value as THREE.Vector4;
+      const p = new THREE.Vector3();
+      if (!key) contact = 0;
+      else if ((key as THREE.Light).isLight) {
+        const light = key as THREE.Light;
+        light.updateWorldMatrix(true, false);
+        p.setFromMatrixPosition(light.matrixWorld);
+        if ((light as THREE.DirectionalLight).isDirectionalLight) {
+          const tgt = (light as THREE.DirectionalLight).target;
+          tgt.updateWorldMatrix(true, false);
+          p.sub(new THREE.Vector3().setFromMatrixPosition(tgt.matrixWorld)).transformDirection(cam.matrixWorldInverse);
+          L.set(p.x, p.y, p.z, 0);
+        } else {
+          p.applyMatrix4(cam.matrixWorldInverse);
+          L.set(p.x, p.y, p.z, 1);
+        }
+      } else {
+        const w = key as THREE.Vector3Like;
+        p.set(w.x, w.y, w.z).applyMatrix4(cam.matrixWorldInverse);
+        L.set(p.x, p.y, p.z, 1);
+      }
+    }
+    u.uContact.value = contact;
+    this.renderer.setRenderTarget(this.rtOccl);
+    this.occlQuad.render(this.renderer);
+    return this.groundQuad;
   }
 
   /**
@@ -393,13 +757,26 @@ export class Cinema {
     for (let k = 0; k < n; k++) {
       const ts = t + ((k + 0.5) / n - 0.5) * (this.shutter / this.fps);
       update({ t: ts, frameT: t, k, n });
+      this.layLook(this.devLook);
+      // the look options (off unless the film asked): soft lights take their point for this sub-frame, and a frame
+      // with grounding renders to the target whose depth the grounding pass reads
+      const G = this.grade;
+      const ground = (G.ao ?? 0) > 0 || (G.contact ?? 0) > 0;
+      const soft = this.softLights.size > 0 || this.devSoft > 0;
+      if (soft) {
+        this.spreadLights(k, n);
+        if (this.spread.length) r.shadowMap.needsUpdate = true;
+      }
       this.applyLens(k, n);
-      r.setRenderTarget(this.rtScene);
+      const rt = ground ? this.groundTarget() : this.rtScene;
+      r.setRenderTarget(rt);
       r.setClearColor(this.scene.background instanceof THREE.Color ? this.scene.background : new THREE.Color(0), 1);
       r.render(this.scene, this.camera);
+      const quad = ground ? this.groundPass(k) : this.accumQuad;
       this.restoreCamera();
-      const m = this.accumQuad.material as THREE.ShaderMaterial;
-      m.uniforms.tSrc.value = this.rtScene.texture;
+      if (soft) this.gatherLights();
+      const m = quad.material as THREE.ShaderMaterial;
+      m.uniforms.tSrc.value = rt.texture;
       m.uniforms.uWeight.value = 1 / n;
       r.setRenderTarget(this.rtAccum);
       if (k === 0) {
@@ -407,7 +784,7 @@ export class Cinema {
         r.clear(true, false, false);
       }
       r.autoClear = false;
-      this.accumQuad.render(r);
+      quad.render(r);
       r.autoClear = true;
     }
     hud?.();
@@ -475,7 +852,15 @@ export class Cinema {
     r.autoClear = false;
     this.glowQuad.render(r);
     r.autoClear = true;
-    const down = this.downQuad.material as THREE.ShaderMaterial;
+    // the bloom's look options swap in their own passes; a frame without them runs the passes it always ran
+    const bloom2 = G.bloomThreshold !== undefined || G.bloomKnee !== undefined || G.bloomFalloff !== undefined;
+    const downQuad = bloom2 ? this.lookDown() : this.downQuad;
+    const upQuad = bloom2 ? this.lookUp() : this.upQuad;
+    const down = downQuad.material as THREE.ShaderMaterial;
+    if (bloom2) {
+      down.uniforms.uThr.value = G.bloomThreshold ?? 0.8;
+      down.uniforms.uKnee.value = G.bloomKnee ?? 0.45;
+    }
     let src: THREE.Texture = this.rtAccum.texture;
     let sw = this.pxW;
     let sh = this.pxH;
@@ -484,12 +869,15 @@ export class Cinema {
       down.uniforms.uTexel.value.set(1 / sw, 1 / sh);
       down.uniforms.uFirst.value = i === 0 ? 1 : 0;
       r.setRenderTarget(mip);
-      this.downQuad.render(r);
+      downQuad.render(r);
       src = mip.texture;
       sw = mip.width;
       sh = mip.height;
     });
-    const up = this.upQuad.material as THREE.ShaderMaterial;
+    const halo = (G.halo ?? 0) > 0;
+    if (halo) this.haloPass(G.haloRadius ?? 1);
+    const up = upQuad.material as THREE.ShaderMaterial;
+    if (bloom2) up.uniforms.uW.value = G.bloomFalloff ?? 1;
     r.autoClear = false;
     for (let i = this.bloomMips.length - 1; i > 0; i--) {
       const from = this.bloomMips[i];
@@ -497,11 +885,32 @@ export class Cinema {
       up.uniforms.uTexel.value.set(1 / from.width, 1 / from.height);
       up.uniforms.uRadius.value = G.bloomRadius;
       r.setRenderTarget(this.bloomMips[i - 1]);
-      this.upQuad.render(r);
+      upQuad.render(r);
     }
     r.autoClear = true;
     this.hudTex.needsUpdate = true;
-    const u = (this.finalQuad.material as THREE.ShaderMaterial).uniforms;
+    const grain2 = G.grainRate !== undefined || G.grainSize !== undefined || G.grainSoft !== undefined || G.grainMids !== undefined;
+    const optics = halo || grain2 || (G.film ?? 0) > 0;
+    const finalQuad = optics ? this.lookFinal() : this.finalQuad;
+    const u = (finalQuad.material as THREE.ShaderMaterial).uniforms;
+    if (optics) {
+      u.tHalo.value = halo ? this.rtHalo!.texture : null;
+      u.uHalo.value = halo ? G.halo! : 0;
+      u.uHaloTint.value.set(...(G.haloTint ?? [1, 0.3, 0.1]));
+      u.uFilm.value = G.film ?? 0;
+      u.uFilmN.value = G.filmContrast ?? 1.35;
+      u.uFilmDesat.value = G.filmDesat ?? 0.6;
+      u.uGrainMode.value = grain2 ? 1 : 0;
+      // the grain's pattern number and its crossfade to the next, from the frame time alone
+      const rate = G.grainRate ?? 12;
+      const gt = t * rate + 1e-4;
+      const soft = G.grainSoft ?? 0;
+      const fr = gt - Math.floor(gt);
+      u.uGrainSeed.value = rate > 0 ? Math.floor(gt) : 0;
+      u.uGrainMix.value = rate > 0 && soft > 0 ? THREE.MathUtils.smoothstep(fr, 1 - soft, 1) : 0;
+      u.uGrainSize.value = (G.grainSize ?? 1) * this.scale;
+      u.uGrainMids.value = G.grainMids ?? 0;
+    }
     u.tAccum.value = this.rtAccum.texture;
     u.tBloom.value = this.bloomMips[0].texture;
     u.uRes.value.set(this.pxW, this.pxH);
@@ -526,7 +935,96 @@ export class Cinema {
     u.uCrt.value = G.crt;
     u.uScan.value = G.scanlines;
     r.setRenderTarget(null);
-    this.finalQuad.render(r);
+    finalQuad.render(r);
+  }
+
+  private lookDown(): FullScreenQuad {
+    this.downQuad2 ??= new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        vertexShader: QUAD_VERT,
+        fragmentShader: bloomDownFrag2(),
+        uniforms: { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uFirst: { value: 0 }, uThr: { value: 0.8 }, uKnee: { value: 0.45 } },
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    return this.downQuad2;
+  }
+
+  private lookUp(): FullScreenQuad {
+    this.upQuad2 ??= new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        vertexShader: QUAD_VERT,
+        fragmentShader: bloomUpFrag2(),
+        uniforms: { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uRadius: { value: 1 }, uW: { value: 1 } },
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneFactor,
+        blendEquation: THREE.AddEquation,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    return this.upQuad2;
+  }
+
+  private lookFinal(): FullScreenQuad {
+    this.finalQuad2 ??= new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        vertexShader: QUAD_VERT,
+        fragmentShader: finalFrag2(),
+        uniforms: {
+          // (the same uniform objects as the plain final pass: post() fills them once)
+          ...(this.finalQuad.material as THREE.ShaderMaterial).uniforms,
+          tHalo: { value: null },
+          uHalo: { value: 0 },
+          uHaloTint: { value: new THREE.Vector3(1, 0.3, 0.1) },
+          uFilm: { value: 0 },
+          uFilmN: { value: 1.35 },
+          uFilmDesat: { value: 0.6 },
+          uGrainMode: { value: 0 },
+          uGrainSeed: { value: 0 },
+          uGrainMix: { value: 0 },
+          uGrainSize: { value: 1 },
+          uGrainMids: { value: 0 },
+        },
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    return this.finalQuad2;
+  }
+
+  /** halation's source: the thresholded highlights (the bloom chain's third level, before the wide levels are added back), spread once */
+  private haloPass(radius: number) {
+    const from = this.bloomMips[2];
+    const to = this.bloomMips[1];
+    if (!this.rtHalo) {
+      this.rtHalo = new THREE.WebGLRenderTarget(to.width, to.height, {
+        type: THREE.HalfFloatType,
+        format: THREE.RGBAFormat,
+        colorSpace: THREE.LinearSRGBColorSpace,
+        depthBuffer: false,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        generateMipmaps: false,
+      });
+    }
+    this.haloQuad ??= new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        vertexShader: QUAD_VERT,
+        fragmentShader: HALO_FRAG,
+        uniforms: { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uRadius: { value: 1 } },
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    const u = (this.haloQuad.material as THREE.ShaderMaterial).uniforms;
+    u.tSrc.value = from.texture;
+    u.uTexel.value.set(1 / from.width, 1 / from.height);
+    u.uRadius.value = radius;
+    this.renderer.setRenderTarget(this.rtHalo);
+    this.haloQuad.render(this.renderer);
   }
 
   /** project a world point to design-unit screen coordinates (for HUD callouts) */
