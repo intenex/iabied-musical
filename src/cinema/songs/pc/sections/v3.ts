@@ -15,7 +15,7 @@ import { fontsReady } from './e-art.ts';
 import { Specimen } from './v3-grown.ts';
 import { Slips } from './v3-slips.ts';
 import { Plans } from './v3-plans.ts';
-import { PcHand, POSES, mixPose, leverMatrix, deskBasis, solveHook, solveKnob, knobBasis, ROD_KNOB, HOOK_BASIS, OFF_LEVER, offPlate, OFF_PLATE } from './v3-hand.ts';
+import { PcHand, POSES, mixPose, leverMatrix, deskBasis, solveHook, solveReach, solveKnob, knobBasis, ROD_KNOB, HOOK_BASIS, OFF_LEVER, offPlate, OFF_PLATE } from './v3-hand.ts';
 import { SHARED } from '../copy.ts';
 import type { HandPose } from '../../../heroes/ay-hand.ts';
 import { bellN, bellQ, poseVec, vecPose } from '../../../kit/hand-motion.ts';
@@ -260,6 +260,8 @@ interface St {
   /** the hook's wrist position in the OFF lever's frame and its pose, every gripping finger seated (solved once) */
   hook: THREE.Vector3;
   hookPose: HandPose;
+  /** S7b: the open hand on its way in, its thumb held clear of the handle (v3-hand solveReach) */
+  reachPose: HandPose;
   knob: THREE.Vector3;
   knobPose: HandPose;
   /** helpers for the contact QA: the OFF handle's frame */
@@ -428,7 +430,7 @@ function poseHand(st: St, t: number, sh: ShotId) {
   const L = leverMatrix(deskPt, n, offP);
   const u = easeIO(seg(t, T.out + HOOK_IN_FROM, arrive - HOOK_SEAT), HOOK_IN_EASE[0], HOOK_IN_EASE[1]);
   const down = minJerk(seg(t, arrive - HOOK_SEAT, arrive - 0.03));
-  const P = mixPose(POSES.open, st.hookPose, minJerk(seg(t, arrive - 0.06, arrive + 0.08)));
+  const P = mixPose(st.reachPose, st.hookPose, minJerk(seg(t, arrive - 0.06, arrive + 0.08)));
   const seat = L.clone().multiply(new THREE.Matrix4().makeTranslation(st.hook.x, st.hook.y + HOOK_ABOVE * (1 - down), st.hook.z)).multiply(HOOK_BASIS);
   const armB = ARM_B.clone().normalize();
   // the way in: from the operator's side along the arm, but level or a little above the handle (never from below:
@@ -667,7 +669,7 @@ const section: CinemaSection = {
     glow.position.copy(aiC);
     glow.lookAt(aiC.x, aiC.y, 1);
     ctx.group.add(glow);
-    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, knob: kn.root, knobPose: kn.pose, handleObj, glow });
+    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, reachPose: solveReach(POSES.open, hk.root, HOOK_ABOVE, hk.pose), knob: kn.root, knobPose: kn.pose, handleObj, glow });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx);
