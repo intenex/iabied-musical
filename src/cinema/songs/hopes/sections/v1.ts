@@ -58,15 +58,17 @@ const SLIDE_DUR = 0.45;
  *  tray's front wall (world z ~ -0.03 under it) where it LANDS, the skid's start ~2.9 cm further back up its track (16:9
  *  16.933 at 0.035: its back strip and seal showed inside the tray behind the wall) */
 const ENV1_REST = { l: { pos: new THREE.Vector3(0.45, 0.0068, 0.1), yaw: -0.14 }, p: { pos: new THREE.Vector3(0.38, 0.0068, 0.085), yaw: -0.1 } };
-const CARD_AT = { l: new THREE.Vector3(0.42, 0.0098, 0.155), p: new THREE.Vector3(0.36, 0.0098, 0.2) };
+/** (sweep 9, 9:16: x 0.36 to 0.395, and A's push with it: the card landed over the end of the broadside's footnote, the
+ *  definition of "cope", while it was still being read) */
+const CARD_AT = { l: new THREE.Vector3(0.42, 0.0098, 0.155), p: new THREE.Vector3(0.395, 0.0098, 0.2) };
 const CARD_YAW = { l: 0.06, p: 0.03 };
 /** A: each word presses into the card over PRESS s from its sung onset; the pencil note writes on over NOTE_DUR from "power" */
 const PRESS = 0.12;
 const NOTE_DUR = 0.6;
 /** A: camera: from the intro's last frame (`INTRO_E_END`, so the cut doesn't jump), pushing in on the card
  *  (landscape / portrait) */
-const A_CAM = { l: [INTRO_E_END.l.cam, new THREE.Vector3(0.425, 0.3, 0.36)], p: [INTRO_E_END.p.cam, new THREE.Vector3(0.36, 0.4, 0.42)] };
-const A_TGT = { l: [INTRO_E_END.l.tgt, new THREE.Vector3(0.42, 0.0, 0.15)], p: [INTRO_E_END.p.tgt, new THREE.Vector3(0.36, 0.0, 0.2)] };
+const A_CAM = { l: [INTRO_E_END.l.cam, new THREE.Vector3(0.425, 0.3, 0.36)], p: [INTRO_E_END.p.cam, new THREE.Vector3(0.395, 0.4, 0.42)] };
+const A_TGT = { l: [INTRO_E_END.l.tgt, new THREE.Vector3(0.42, 0.0, 0.15)], p: [INTRO_E_END.p.tgt, new THREE.Vector3(0.395, 0.0, 0.2)] };
 const A_FOV = { l: [INTRO_E_END.l.fov, 38], p: [INTRO_E_END.p.fov, 54] };
 /** A: the push lands this long before "It'll" */
 const A_PUSH_END = 0.35;
