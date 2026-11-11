@@ -419,6 +419,13 @@ Run both qa-fit commands with `--w 1080 --h 1920` too.
   middle and bright limb), `tired` (the slow waver of a worn bulb: `lo`, `hi`, `hz`; keep `hz` under 0.5, bulbs must never
   blink). The old frosted discs: add `&qzbulb=0` to the studio URL, or `--q '&qzbulb=0'` on `render/frames.ts`.
   Check a close-up (72.8, the ring beside OOOH!) and a wide (6.0), then a two-second clip on a chase for twinkle.
+- **The bulbs' skirts** (the pool of warm light each bulb throws on the surface it is mounted on): `BULB_LOOK.skirt` in the
+  same place. `gain` = how bright the pool is (0 = no skirts), `reach` = its radius in bulb radii, `lift` = a wider, softer
+  pool, `paint` = how much of the surface's own colour it takes (keep it low on teal: a high value reads as cyan halos),
+  `lo`..`hi` = the least and most a surface answers with. The mount is found by itself (`Bulbs.skirts(stage)` at the end
+  of `QzStudio`'s build: a ray from each bulb back along its normal, up to `seek` radii); a bulb with nothing behind
+  it gets no skirt. New bulbs get theirs with no extra step, as long as what they sit on is built before that call.
+  Check 86.4 (the board's frame, the narrowest mount) and 158.0 (the posts), then a chase clip with the flash meter.
 
 ## Release (director)
 Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models**, so the worktree needs only the `node_modules` symlink.

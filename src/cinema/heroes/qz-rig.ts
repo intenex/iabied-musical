@@ -384,7 +384,7 @@ export const BULB_LOOK = {
    *  lamp over the surface, in radii (higher = a wider, softer pool); `paint` = how much of the surface's own colour the
    *  pool takes (0 = plain warm light, 1 = the paint's full colour); `lo`..`hi` = the range of surface brightness the pool
    *  answers with (black lacquer still takes a sheen, cream doesn't blow out); `gain: 0` = no skirts */
-  skirt: { reach: 5.5, gain: 2.2, seek: 4, lift: 1.5, paint: 0.4, lo: 0.08, hi: 0.22 },
+  skirt: { reach: 4.5, gain: 1.6, seek: 4, lift: 1.5, paint: 0.15, lo: 0.08, hi: 0.2 },
 };
 
 /** each bulb's level from its group's uniforms and its index along its string (shared by the globe and its skirt) */
