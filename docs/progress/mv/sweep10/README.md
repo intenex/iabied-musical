@@ -2,7 +2,15 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-11-10 21:00 UTC, the Fable week is used up (RESUME HERE)
+## 2026-11-11 01:15 UTC, backstop director on Opus (window 8, RESUME HERE)
+
+**Usage at 01:12 UTC:** window 8 0% (resets 06:10 UTC), weekly all models 92%, weekly Fable 100% (resets 2026-11-15 07:00 UTC). So: no new graphics design; Opus only gates, lands and releases.
+- **Merged:** No. 17's gated head `9fa5c4aeb` (row 9, the ring's letters from "lab", 137.6-139.6) -> main `fad4df594`. Its `en` line was moved ahead of the ja/zh block (lines 125-139 commented `# moved 01:13`, re-appended after `17 en`).
+- **Queue:** the rolling daemon is alive (07 en released 01:12, 03 en rendering at 01:13); siteflush is alive.
+- **Gating (Opus agent `mv10-gater2`):** 08 `ef295b688` (card look), 01 `1ef84dcf0` (flaps as real objects), 17's tip `a98dcdbf6` (rain as the lens sees it), in that order; it records gated heads on the branches and does not merge. The director merges each gated head with `merge.sh <sha> "<msg>" NN` and moves its `en` line ahead of ja/zh.
+- **Not touched (need Fable design):** 09 (bulbs in progress), 02's tip (failed gate), 12, 15.
+
+## 2026-11-10 21:00 UTC, the Fable week is used up
 
 **Usage at 20:56 UTC:** window 7 78%, weekly all models 91%, weekly Fable 100%. Weekly resets 2026-11-15 07:00 UTC. Window 6 (15:02-15:58) went to 100% in 55 minutes with up to 16 agents; window 7's Fable work ran 20:03-20:53. A full window was about 13% of the week and about 26% of the Fable week.
 
