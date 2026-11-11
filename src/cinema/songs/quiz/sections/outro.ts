@@ -14,6 +14,7 @@ import { armsAt } from '../../../heroes/qz-puppets.ts';
 import { RuleCard } from './intro-rule.ts';
 import { EStage } from './ch2-stage.ts';
 import { DarkStudio } from './outro-plinths.ts';
+import { Crowd } from '../../../heroes/qz-crowd.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
 import { crtOff, squeezeCamera, restoreCamera, gradeCrt, drawCrt } from './outro-tv.ts';
 
@@ -104,6 +105,12 @@ const AUDIENCE_SPOT = { pos: new THREE.Vector3(3.6, 5.2, 1.0), target: new THREE
 /** E1 → E2: the reverse on the audience lasts this long after the buzzer (s); then the wide from the back of the house */
 const E1_LEN = 2.0;
 /**
+ * E1: the house face on is heroes/qz-crowd.ts's carved, painted puppets (sweep 9: the everyday Audience, made to be seen
+ * from behind, read as faceless egg heads on busts). They look toward `look` (house coordinates: the podium and the
+ * lens), and clap from the buzzer (`clapLag` after it, each person a little later; CLAP in qz-crowd.ts sets the rate and size)
+ */
+const E1_CROWD = { look: new THREE.Vector3(3.0, 1.5, 0.6), clapLag: 0.04 };
+/**
  * the dark studio's placement: the house floor off stage right and upstage, past the stage's edge (x 8.2), beyond
  * the end of A's house wall (x 11.5 from z −2 forward) and clear of the set's back wall (x < 10.5 at z −6.65)
  */
@@ -153,6 +160,8 @@ let podiumBeam: QBeam;
 let houseBack: HouseBack;
 /** A: the announcer's booth (outro-booth.ts) */
 let booth: Booth;
+/** E1: the house face on (heroes/qz-crowd.ts) */
+let crowd: Crowd;
 
 /** frame time t is inside outro C's whip-pan */
 function inWhip(t: number) {
@@ -279,6 +288,9 @@ const section: CinemaSection = {
     S.studio.stage.add(houseBack.group);
     booth = await Booth.create(S.studio.env);
     S.studio.stage.add(booth.group);
+    const A = STUDIO.slots.audience;
+    crowd = await Crowd.create({ rows: A.rows, xs: A.xs, env: S.studio.env });
+    S.studio.house.add(crowd.group);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const t = sub.t;
@@ -355,6 +367,10 @@ const section: CinemaSection = {
     podiumBeam.pose({ pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: new THREE.Color(PODIUM_SPOT.color), power: PODIUM_SPOT.power * pk, outer: PODIUM_SPOT.angle, inner: PODIUM_SPOT.angle * 0.5 }, PODIUM_BEAM_DENS, 0, -7);
     // the house's back wall: only E1 looks out over the audience at it (E's camera stands in front of it)
     houseBack.group.visible = shot === 'e1';
+    // E1 turns round onto the house: the carved crowd in the seats, the silhouette people hidden
+    crowd.group.visible = shot === 'e1';
+    S.studio.audiencePeople(shot !== 'e1');
+    if (shot === 'e1') crowd.update(t, { clapFrom: T.buzzer + E1_CROWD.clapLag, look: E1_CROWD.look });
     booth.group.visible = shot === 'a';
     // the needle moves only while the voice speaks (the envelope also carries the band's tail before "And")
     booth.update(voiceLevel(ctx.clock.audio.env, t) * smooth(seg(t, T.and - 0.04, T.and + 0.04)) * (1 - smooth(seg(t, T.folksEnd, T.folksEnd + 0.1))), cin.portrait);
