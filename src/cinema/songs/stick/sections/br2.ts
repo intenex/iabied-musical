@@ -13,7 +13,7 @@ import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { slam, InkPrint, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
 import { artReady } from '../../../heroes/hc-art.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, layFilmLook } from '../look.ts';
 import { BR1, BR2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { br2Times, type Br2Times } from './br2-time.ts';
@@ -497,6 +497,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin); // the film's shared look (sweep 10): ../look.ts FILM_LOOK
     T = br2Times(ctx);
     const cin = ctx.cin;
     await Promise.all([signalsReady(), codexReady(), artReady()]);
