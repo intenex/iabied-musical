@@ -242,6 +242,15 @@ The compass's glass dome is the film's own material, `domeGlass()` in `src/cinem
 - **The coating:** `coat` (0 = plain glass), `coatNear` square on, `coatFar` at a glancing angle. `env` is how much sky the dome mirrors; `card` the ivory's sheen at a glancing angle.
 - Check a change at 74.5, 82.5 and 150 in both aspects, and a two-second clip (the bowl sways, so the highlight slides): the commands are under "Look: the brass".
 
+## Look: the room in the brass (sweep 10)
+The dark room the instrument is photographed in is one block, `ROOM_LOOK`, at the top of `src/cinema/heroes/cn-compass.ts` (the patch is `roomPatch()`, the chapter ring is drawn in `dialSet()`, the patina is set in `buildParts`' `add()`). `?cnroom=0` shows the look before (for a pair). Each part has its own switch: `window: 0`, `scale: 0`, `patina: 0`.
+- **The window in the metal:** `window` is its brightness (it is capped so it never feeds the bloom; over ~1.2 the thin rings start to glow), `windowDir` where it hangs in the WORLD (so it slides over the curves as the camera moves; high and behind keeps it off the lyric), `windowSize` and `windowSoft` its shape and edge, `bars` the glazing bars (0 = one pane), `lacquer` the sharper copy in the clear coat.
+- **The warm bounce:** `bounce` and `bounceColor`, the floor's light in every downward-facing curve.
+- **Brushed against polished:** `turn` smears the window across the tool marks of the turned parts (plinth, bowl); `turnPolished` (bezel, pivots), `turnPlate` (meridian ring, lever) and `turnScale` (the chapter ring, smeared round its circle) are the same control for the other finishes. 0 is a mirror.
+- **The engraved scale:** `scale: 1` makes the dial's outer band (ticks and numerals) a brass chapter ring around the ivory card; `scaleBrass` is its colour, `scaleRough` its finish, `scaleMetal` how metallic (lower is brighter and more golden in this dark room; over ~0.6 it goes khaki), `shoulder` the bright metal beside each wax-filled cut.
+- **Patina:** `patina` is the dark oxide in the inside corners of the turned profiles (0 = clean), `patinaTint` its colour.
+- The chorus line sits over the lower dial at 81-84, 147-150 and 208-211: after any change to `scaleBrass` or `scaleMetal`, check that the band behind it is not brighter than before (commands under "Look: the brass", with `--q '&cnroom=0'` for the before).
+
 ## Release (exact commands)
 Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Symlink `assets/models` into the worktree, because the birds are the real `dove` model.
 
