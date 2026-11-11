@@ -112,6 +112,11 @@ export interface LookOptions {
   filmContrast?: number;
   /** 0..1 how much very hot colours burn toward white (default 0.6) */
   filmDesat?: number;
+  /**
+   * 0..1 a toe lift for the film curve: below mid grey the contrast eases toward 1, so warm mid-darks (toasted browns,
+   * dark wood, skin in shade) keep their colour instead of burning. Mid grey and the highlights don't move. Default 0
+   */
+  filmToe?: number;
   /** scene light above which things bloom (default 0.8, which lets lit paper glow; 1.2 to 2 keeps bloom for real lights) */
   bloomThreshold?: number;
   /** the threshold's soft knee (default 0.45) */
@@ -1011,6 +1016,7 @@ export class Cinema {
       u.uFilm.value = G.film ?? 0;
       u.uFilmN.value = G.filmContrast ?? 1.35;
       u.uFilmDesat.value = G.filmDesat ?? 0.6;
+      u.uFilmToe.value = G.filmToe ?? 0;
       u.uGrainMode.value = grain2 ? 1 : 0;
       // the grain's pattern number and its crossfade to the next, from the frame time alone
       const rate = G.grainRate ?? 12;
@@ -1093,6 +1099,7 @@ export class Cinema {
           uFilm: { value: 0 },
           uFilmN: { value: 1.35 },
           uFilmDesat: { value: 0.6 },
+          uFilmToe: { value: 0 },
           uGrainMode: { value: 0 },
           uGrainSeed: { value: 0 },
           uGrainMix: { value: 0 },

@@ -253,7 +253,7 @@ export function finalFrag2(): string {
     FINAL_FRAG,
     'vec3 toSRGB(vec3 c){',
     /* glsl */ `uniform sampler2D tHalo;
-uniform float uFilm, uFilmN, uFilmDesat, uHalo, uGrainMode, uGrainSeed, uGrainMix, uGrainSize, uGrainMids;
+uniform float uFilm, uFilmN, uFilmDesat, uFilmToe, uHalo, uGrainMode, uGrainSeed, uGrainMix, uGrainSize, uGrainMids;
 uniform vec3 uHaloTint;
 // the film curve: a sigmoid in scene light, x^n / (x^n + k), with mid grey where AgX puts it, a toe that deepens the
 // blacks and a long shoulder (diffuse white lands near 0.88 instead of AgX's 0.79; 4x white still isn't clipped)
@@ -263,7 +263,12 @@ vec3 filmTone(vec3 c){
   // the path to white: a hot saturated source keeps its colour at its edge and burns white in its core
   float over = max(c.r, max(c.g, c.b));
   c = mix(c, vec3(L), uFilmDesat * smoothstep(1.0, 8.0, over));
-  vec3 x = pow(c * (1.0 / 0.18), vec3(uFilmN));
+  vec3 t = c * (1.0 / 0.18);
+  vec3 e = vec3(uFilmN);
+  // Grade.filmToe: below mid grey the contrast eases toward 1, channel by channel, so warm mid-darks (toasted browns)
+  // keep their colour and depth instead of burning; mid grey and everything above it are as they were
+  if (uFilmToe > 0.0) e = mix(vec3(mix(uFilmN, 1.0, uFilmToe)), e, smoothstep(0.0, 1.0, t));
+  vec3 x = pow(t, e);
   float xw = pow(16.0 / 0.18, uFilmN);
   return x / (x + 3.662) * ((xw + 3.662) / xw);
 }
