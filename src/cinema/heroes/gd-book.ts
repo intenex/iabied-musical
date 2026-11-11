@@ -1032,6 +1032,20 @@ export const LIGHT = {
   flameR: 1.8,
 };
 
+/**
+ * Sweep 10, the pop-up as real paper under a real lamp: the shared grounding, laid on every shot of the film
+ * (GdBook.create sets cin.filmLook; every section builds the book). `?ground=0` on the studio URL shows the film
+ * without it (the before of every pair in out/review/mv10/15).
+ *  - ao: the soft dark where card meets page, in the folds, the gutter and under lifted leaves (0 = off; above 0.7
+ *    the pale page greys around every standing piece);
+ *  - aoTint: the colour of that dark: a warm brown, the page's own bounce, never soot;
+ *  - contact: the short, tight shadow at the foot of each standing piece, toward the lamp that casts shadows;
+ *  - film: the filmic curve's share (a real shoulder: the page under the candle rolls off to cream instead of
+ *    clipping; 0.6 is the shared recipe's value for pale paper).
+ */
+export const GROUND_LOOK: Partial<Cinema['grade']> = { ao: 0.6, aoTint: [0.3, 0.2, 0.14], contact: 0.6, film: 0.6 };
+const GROUND_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ground') === '0';
+
 /** the warm book grade (k = 1 full) */
 export function bookGrade(g: Cinema['grade'], k = 1) {
   g.exposure *= 1 + 0.05 * k;
@@ -1129,6 +1143,7 @@ export class GdBook {
     await bookFontsReady();
     const b = new GdBook(cin, opts);
     b.build();
+    cin.filmLook = GROUND_OFF ? {} : { ...GROUND_LOOK };
     return b;
   }
 
