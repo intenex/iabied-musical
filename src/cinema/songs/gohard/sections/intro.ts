@@ -131,7 +131,7 @@ const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, v
  *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
  *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
  *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table). */
-const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** look-dev only: &ghdebug=1 in the render URL flattens the light and the lens */
@@ -554,6 +554,7 @@ const section: CinemaSection = {
     g.contrast = GRADE.contrast;
     g.saturation = GRADE.saturation;
     g.ao = LOOK.ao;
+    g.aoAngle = LOOK.aoAngle;
     g.contact = LOOK.contact;
     g.film = LOOK.film;
     g.flash = 0;

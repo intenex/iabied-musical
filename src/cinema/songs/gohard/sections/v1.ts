@@ -143,7 +143,7 @@ const GRADE = { exposure: 1.0, bloom: 0.3, bloomRadius: 0.7, halation: 0.18, vig
  *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
  *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).
  *  In the vault the contact shadow is cast from the key (`contactLight`); the lab outside takes its own lamp. */
-const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
 /** the jump every agent makes as they all turn to the pipe on "Not" (world units at pawn scale 1) */
 const TURN_HOP = 0.32;
 /** the agents' flashlight beams once they turn: strength and length */
@@ -920,6 +920,7 @@ const section: CinemaSection = {
     const G = cin.grade;
     Object.assign(G, GRADE);
     G.ao = LOOK.ao;
+    G.aoAngle = LOOK.aoAngle;
     G.contact = LOOK.contact;
     G.film = LOOK.film;
     if (ext) {

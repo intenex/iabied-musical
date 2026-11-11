@@ -45,7 +45,7 @@ const GRADE = { bloom: 0.24, bloomRadius: 0.75, halation: 0.16, vignette: 0.58, 
  *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
  *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
  *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table). */
-const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
 const SAMPLES = 8;
 const MINDS_APERTURE = 0.012;
 /** the advert's HUD (the slate and the receipt) fades over this long from the end of "you", as the push-in on the box

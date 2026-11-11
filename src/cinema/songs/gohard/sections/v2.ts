@@ -348,7 +348,7 @@ function pawnsIn(w: World, root: THREE.Group, key: THREE.Vector3) {
  *  46.5 with ao 0.7, 48.9 with 0.35, 53.5 film only).
  *  NO_LOOK: the map keeps the master's look; the film response lifted its bright paper under the lyric (97.5 s:
  *  41.4 before, 40.9 with the look, 40.3 film only). */
-const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
 const FILM_ONLY = { ao: 0, contact: 0 };
 const NO_LOOK = { ao: 0, contact: 0, film: 0 };
 
@@ -363,6 +363,7 @@ function grade(ctx: SectionCtx, o: Partial<{ exposure: number; bloom: number; vi
   g.saturation = o.saturation ?? 1.05;
   g.aberration = o.aberration ?? 0.5;
   g.ao = o.ao ?? LOOK.ao;
+  g.aoAngle = LOOK.aoAngle;
   g.contact = o.contact ?? LOOK.contact;
   g.film = o.film ?? LOOK.film;
   g.lift = [0.006, 0.008, 0.01];

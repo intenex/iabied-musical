@@ -110,7 +110,7 @@ const BREACH_GLOW = { exposure: 0.05, bloom: 0.08, promoExposure: 0.08, promoBlo
 /** the shared look in all three choruses (sweep 10; the options: docs/progress/mv/sweep10/look.md). ao: the dark where a
  *  piece meets the board and in the vault's corners; contact: the short shadow at each foot, cast from the key; film:
  *  the filmic curve (deeper blacks, cleaner reds, whites that hold). 0 switches one off */
-const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
 /** the base grade (shots add their light accents on top) */
 const GRADE ={ exposure: 1.0, bloom: 0.32, halation: 0.2, vignette: 0.42, grain: 0.05, saturation: 1.08, contrast: 1.08 };
 /** light levels (illuminance at each spot's target): key on the board, key on paper, rim, ambient fill */
@@ -869,6 +869,7 @@ const section: CinemaSection = {
     G.contrast = GRADE.contrast;
     G.flash = 0;
     G.ao = LOOK.ao;
+    G.aoAngle = LOOK.aoAngle;
     G.contact = LOOK.contact;
     G.film = LOOK.film;
     G.contactLight = world?.lights.key;

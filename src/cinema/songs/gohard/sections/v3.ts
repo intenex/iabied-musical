@@ -59,7 +59,7 @@ const GRADE = { bloom: 0.22, bloomRadius: 0.75, halation: 0.14, vignette: 0.5, g
  *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).
  *  STACK_LOOK: the stack of boards (shot D, "billions") takes the film response alone; the corner shading turned
  *  the boards dark and streaky under the lyric (135 s: 63.6 before, 58.1 with ao 0.7, 64.8 film only). */
-const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
 const STACK_LOOK = { ao: 0, contact: 0 };
 /** lyric line width (fraction of the frame) and size in landscape: most verse-3 lines fit on one line */
 const LYRIC_W = 0.9;

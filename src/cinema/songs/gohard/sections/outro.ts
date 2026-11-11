@@ -127,7 +127,7 @@ const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, v
  *  response, so the ring stays brass and doesn't burn to orange.
  *  DIAL_AO: no grounding on the dial's close-up. At this distance it greyed the cream face and ringed the icons
  *  and crosses, and it deepened as the camera pushed in (the centre dimmed 0.35 to 0.30 over the shot; flat without). */
-const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
 const DIAL_FILM = 0.6;
 const DIAL_AO = 0;
 
@@ -520,6 +520,7 @@ const section: CinemaSection = {
     g.exposure = lerp(GRADE.exposure, DIAL_GRADE.exposure, onDial) + STARTED_LIFT.exposure * kick(t, T.started + 0.15, STARTED_LIFT.tau, STARTED_LIFT.attack);
     g.bloom = lerp(GRADE.bloom, DIAL_GRADE.bloom, onDial);
     g.ao = lerp(LOOK.ao, DIAL_AO, onDial);
+    g.aoAngle = LOOK.aoAngle;
     g.contact = LOOK.contact;
     g.film = lerp(LOOK.film, DIAL_FILM, onDial);
     g.fade = smooth(seg(t, T.end - FADE, T.end - 0.05));
