@@ -27,6 +27,21 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 ## Lyric looks (director)
 `look.ts` › `BOOK`: the storyteller's spoken lines in an upright roman on a pasted slip of laid paper (`roman` / `print`), the brother in vermilion ink on a banderole (`bandRed`), the sister in black ink (`bandInk`), both together in gold ink (`bandGold`). The banderole and print grounds are drawn by `kit/lyrics.ts` (`banderole()`, `printSlip()`).
 
+## Look (sweep 10): the pop-up sits on the page
+One control for the whole film, at the top of `src/cinema/heroes/gd-book.ts` beside `LIGHT`: **`GROUND_LOOK`** (`GdBook.create` lays it on every shot through `cin.filmLook`; every section builds the book).
+
+| field | what it does | to change |
+|---|---|---|
+| `ao` 0.6 | the soft dark where card meets page, in the folds, the gutter, under lifted leaves and in the stage's well | lower toward 0.4 if a pale page greys around a standing piece; 0 switches it off |
+| `aoTint` [0.3, 0.2, 0.14] | the colour of that dark: a warm brown (the page's bounce), never soot | [0, 0, 0] is a neutral dark |
+| `contact` 0.6 | the short, tight shadow at the foot of each standing piece, toward the lamp that casts shadows (the candle; the shaft in the morning) | 0 switches it off |
+| `film` 0.6 | the filmic curve's share: the page under the candle rolls off to cream, the desk goes deeper | 0 is the old curve; 1 is the full curve (darker desk) |
+
+- The before of any shot: add `&ground=0` to the studio URL (or `--q '&ground=0'` to `render/frames.ts`).
+- One shot only: set `cin.grade.ao = …` (or `contact`, `film`) in that section's `update`, after `bookGrade`; the grade is reset every frame.
+- More options (the lens fill `dofFill`, `aoRadius`, `contactLength`): `docs/progress/mv/sweep10/look.md`, the recipe at its top.
+- Proof pairs: `out/review/mv10/15/`. Record: `docs/progress/mv/sweep10/15.md`.
+
 ## Polish pass (2026-10-23, mv-15): the camera's rules, the talking figures, and every new constant
 The user's rule for every camera here: **hold still within a shot, or make one slow, eased move; cut between framings, never whip; no handheld drift.** Every former whip is now a hard cut on a word (chosen by `sub.frameT`, so a cut frame never averages two shots), each held shot creeps in a few per cent, and every page turn is watched in a still wide of the spread. Check any camera edit with the probe (no edits while it runs: each reloads its page):
 ```bash
