@@ -96,6 +96,34 @@ Every cone shares `CONE_LOOK` above `CONE_PARS` in `src/cinema/heroes/ic-scoop.t
 
 The lattice fades to its mean colour before it gets finer than two pixels (`wf` in the shader), so far cones don't shimmer. The pocket's profile is `waffle()` (a round dimple: the two `smoothstep(0.45, 0.13, …)`; a narrower range gives a flat-floored frame again).
 
+## Look: the lens and the film's shared look (sweep 10)
+
+`look.ts` `FILM_LOOK` is laid on every shot (each section's `setup` calls `layFilmLook(ctx.cin)`). `&look10=0` on the studio URL, or `--q '&look10=0'` on `render/frames.ts`, shows the film without it.
+
+| to change | edit |
+|---|---|
+| how soft the out-of-focus background is (the tubs behind the macros at 32.3 and 157.6) | `FILM_LOOK.dofFill` (1; 1.3 to 1.5 is creamier; 0 = off: the tubs come back as 4 or 5 sharp copies) |
+| the same for one shot only | `cin.grade.dofFill = …` in that section's `update` (the grade is reset every frame) |
+| how much is out of focus at all | the shot's own `aperture` (`cin.shot(…, { aperture })`), as before |
+
+The fill only acts where a shot has an aperture, and never on what is in focus or on the lyric. The other shared options (`ao`, `contact`, `film`; recipe `docs/progress/mv/sweep10/look.md`) were tried on this film and left off: see `docs/progress/mv/sweep10/05.md`.
+
+## Look: the outro's macro cone (sweep 10)
+
+`sections/outro.ts` `CONE_LIGHT` lights the waffle cone in shots B and C (171.49–175.85). The set's key sits high and the scoops shade the cone, so before it only the rim reached it: near black, a hard glint in every pocket. `&conelight=0` shows that.
+
+| to change | edit in `CONE_LIGHT` |
+|---|---|
+| how bright the cone's lit side is | `key` (candela; 0 = off) |
+| where that lamp stands | `keyFrom` (metres from the cone: left, up, toward the lens) |
+| how dark the pockets on the lens's side are | `fill`, `fillFrom` |
+| how wide both lamps throw, how far below the cone's rim they aim (wider or higher and they flatten the scoops) | `angle`, `aim` |
+| the lamps' colours | `keyColor`, `fillColor` |
+| how far either lamp reaches (so the lid behind keeps the set's light) | `reach` |
+| the pink glints from behind | `rim` (the set's rim level in these shots; it was 1) |
+
+Check 172.0 (the lyric is up), 174.0 and 175.8, in both aspects.
+
 ## Common edits
 - **Change any on-screen word:** `copy.ts`. The group is named in each shot row. Labels built at load (marked SETUP) need a reload.
 - **Move a hit to another word:** the section's `*-time.ts` finds each word by line text and word text. Change the word there, not a number.

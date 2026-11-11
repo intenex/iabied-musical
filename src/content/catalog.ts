@@ -116,8 +116,8 @@ export const SONGS: Song[] = [
     genre: 'Dark electropop / hyperpop', engines: ['SIGNAL', 'LATTICE', 'GLOW'], minutes: 3.5,
     claims: ['C2'], dependsOn: ['and-yet'], video: 'grown-not-crafted',
     film: {
-      landscape: 'https://iabied-films.pages.dev/grown-not-crafted/r10/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/grown-not-crafted/r10/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/grown-not-crafted/r11/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/grown-not-crafted/r11/portrait/master.m3u8',
       fallback: { landscape: '/films/grown-not-crafted-720p.mp4', portrait: '/films/grown-not-crafted-720x1280.mp4' },
       score: 'grown-3d',
     },
@@ -268,8 +268,8 @@ export const SONGS: Song[] = [
     genre: 'Sultry dark R&B', engines: ['SIGNAL', 'GLOW'], minutes: 3.5,
     claims: ['C9'], dependsOn: ['sixteen-hours'], video: 'mini-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/sable-mini/r12/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/sable-mini/r12/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/sable-mini/r13/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/sable-mini/r13/portrait/master.m3u8',
       fallback: { landscape: '/films/sable-mini-720p.mp4', portrait: '/films/sable-mini-720x1280.mp4' },
       score: 'mini-3d',
     },
@@ -363,8 +363,8 @@ export const SONGS: Song[] = [
     genre: '1920s ragtime swing', engines: ['INK'], minutes: 3.9,
     claims: ['C13'], dependsOn: ['lead-into-gold'], video: 'alarm-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r13/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r13/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r14/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r14/portrait/master.m3u8',
       fallback: { landscape: '/films/i-dont-want-to-be-alarmist-720p.mp4', portrait: '/films/i-dont-want-to-be-alarmist-720x1280.mp4' },
       score: 'alarm-3d',
     },
