@@ -9,6 +9,13 @@ import score from '../../../videos/and-yet/score.ts';
  */
 const chorus = () => import('./sections/chorus.ts');
 
+/**
+ * The film's own look (sweep 10), laid under every shot's grade before the section sets its own:
+ * `film` 0..1 = the film tone curve over the standard one (deeper blacks under the candles, a real shoulder on the
+ * flames and the brass; 0 = the old picture). The pale map's grounding is per shot: GROUND in sections/v2.ts.
+ */
+const FILM_LOOK = { film: 1 };
+
 const video: CinemaVideoDef = {
   kind: 'cinema',
   id: 'andyet-3d',
@@ -16,6 +23,9 @@ const video: CinemaVideoDef = {
   score,
   audio: { src: '/audio/and-yet.m4a', timing: '/timing/and-yet.json' },
   samples: 8,
+  shared(cin) {
+    cin.filmLook = { ...FILM_LOOK };
+  },
   sections: {
     intro: () => import('./sections/intro.ts'),
     v1: () => import('./sections/v1.ts'),
