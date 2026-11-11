@@ -21,6 +21,9 @@ function patch(src: string, find: string, repl: string): string {
  *   (the same reach on screen as at the focus plane, at the same strength), and what the lens blurs away loses its
  *   grounding with it (NEAR_BLUR). Before this a piece near the lens was all "crease": it went black, and a hand in
  *   front of the focus plane got dark slits between its fingers. At the focus plane and behind it nothing changed.
+ * - A neighbour occludes by how far it rises above a slope (uAoAngle, Grade.aoAngle), not above the surface itself: the
+ *   estimator over-darkens fine, shallow modelling (it grows as 1 / distance), so the tendons on the back of a hand in
+ *   focus drew dark streaks. A neighbour straight above the point still counts in full.
  */
 export const GROUND_FRAG = /* glsl */ `
 uniform sampler2D tDepth;
@@ -29,7 +32,7 @@ uniform vec2 uPz;   // projection: (m22, m32)
 uniform vec4 uPxy;  // projection: (1/m00, 1/m11, m20, m21)
 uniform vec2 uRes;
 uniform float uProjScale;
-uniform float uAo, uAoRadius, uAoTight;
+uniform float uAo, uAoRadius, uAoTight, uAoAngle;
 uniform float uContact, uContactLen;
 uniform vec4 uLight;
 uniform vec2 uLens;  // (the focus distance, or 0 = Grade.aoNear off; the lens blur's diameter in frame heights per unit of 1/z difference, 0 = no lens)
@@ -83,7 +86,9 @@ void main(){
           vec3 v = viewPos(suv) - P;
           float vv = dot(v, v), vn = dot(v, N);
           float f = max(r2 - vv, 0.0);
-          sum += f * f * f * max((vn - bias) / (0.0001 * r2 + vv), 0.0);
+          // (Grade.aoAngle: a neighbour counts by how far it rises above that slope, so shallow modelling casts nothing;
+          //  one straight above the point counts in full, and 0 is the estimator as it was)
+          sum += f * f * f * max((vn - bias - uAoAngle * sqrt(vv)) / ((1.0 - uAoAngle) * (0.0001 * r2 + vv)), 0.0);
         }
         // (the sum grows as the reach shrinks: x nearK holds a near thing's occlusion at what it would be at the focus plane)
         shade = max(0.0, 1.0 - sum * 5.0 / (r2 * r2 * r2 * 12.0) * uAo * (tight ? 1.5 : 1.0) * nearK);
