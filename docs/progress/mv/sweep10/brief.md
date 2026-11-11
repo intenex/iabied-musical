@@ -102,3 +102,15 @@ The shared hand (`hand-real.ts`) is in Nos. 02, 09, 11 and 16; hands have drawn 
 ## The director
 
 Merges gated heads (`out/queue/merge.sh`), queues releases (English first; Japanese and Chinese follow), looks at pairs at full size, keeps [README.md](README.md) current. Releases run one lane at a time while builders are working so their test renders stay quick.
+
+## Late starters (builders started from window 6, 2026-11-10 15:00 UTC)
+
+The 5-hour usage window lasts about 25 minutes with everyone running; then you are cut off until the director resumes you by message. Two windows remain on Fable this week. So work in this order and push as you go:
+
+1. **Part C step 1, quickly.** Land or revert what an earlier builder left (`git status`, `git diff`, the sweep 9 record's RESUME HERE), then `git merge origin/mv9-base` and run `npx tsc --noEmit`.
+2. **A short look, written down within your first ten minutes.** Your row of the contact sheets, your film's lines in `references.md`, about twenty small frames of the released master (`out/review/mv9/masters.tsv` lists the masters). Write the ranked list in `docs/progress/mv/sweep10/NN.md` with a RESUME HERE line, commit, push.
+3. **One lift, the biggest**, in the film's own files: the director names it in your prompt (from the table above); change it if your look finds a bigger one, and say why in the record. Named constants at the top of the file, a `?flag=0` or a constant that shows the before, the film's `EDIT.md` updated.
+4. **The shared look, where it helps.** The recipe is at the top of [look.md](look.md) (on main): once per film `cin.filmLook = { ao: 0.7, contact: 0.6, film: 1 }`, or per shot `cin.grade.ao = …`; try it first with `&lookdev=ao:0.7,contact:0.6,film:1` on the studio URL. Films drawn with meshes take the grounding (ambient occlusion and contact shadows); shader-only films take `film` only; `groundView:true` shows the grounding alone. Don't use soft lights, keyed bloom, halation or grain until the director says batch 2 is in.
+5. **Gate and report** as Part C steps 5 and 6 say. A gated head with one clear lift beats three half-built ones. If the window is nearly gone, commit and push the work in progress with an honest message and a RESUME HERE that says exactly what is and isn't verified.
+
+A release render shares the GPU, so test frames are slower than usual: keep them few and small until the final pairs. The rules that outrank flash (above) hold in full: calm beats busy, the film's own medium, lyrics as legible as before, Chrome for Testing only, no shared files.

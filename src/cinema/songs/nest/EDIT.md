@@ -234,6 +234,14 @@ The mind-instrument's brass, its light and its card are one block, `BRASS_LOOK`,
 - **`aniso` stays 0.** Any anisotropy makes the thin bezel and gimbal rings mirror the moon all the way round, and the bloom veils the dial.
 - Check a change at 74.5, 82.5, 92 and 150 in both aspects: `npx tsx render/frames.ts --video nest-3d --base http://127.0.0.1:<port> --at 74.5,82.5,92,150 --out <dir>` (add `--q '&cnbrass=0'` for the before, `--w 1080 --h 1920` for 9:16).
 
+## Look: the dome's glass (sweep 10)
+The compass's glass dome is the film's own material, `domeGlass()` in `src/cinema/heroes/cn-compass.ts`, with one block of constants, `GLASS_LOOK`, at the top of the file. `?cnglass=0` shows the shared glass as before (for a pair).
+- **The window highlight:** `window` is its brightness (keep under ~0.4: it must never veil the card), `windowSize` and `windowSoft` its shape and edge, `mullion` the glazing bars (0 = one pane).
+- **Where it sits:** `windowDir` is in the camera's frame (x right, y up, z toward the lens). High and beyond the instrument (z < 0) keeps it on the dome's far shoulder, off the needle's word and off the lyric; +x slides it right, -x left. Because it is in the camera's frame it holds its place in both aspects.
+- **The glass's thickness:** `inner` is the second, inner-face copy of the window (`innerShift` its offset, `innerTint` its colour); `edge` is the ground edge in the bezel.
+- **The coating:** `coat` (0 = plain glass), `coatNear` square on, `coatFar` at a glancing angle. `env` is how much sky the dome mirrors; `card` the ivory's sheen at a glancing angle.
+- Check a change at 74.5, 82.5 and 150 in both aspects, and a two-second clip (the bowl sways, so the highlight slides): the commands are under "Look: the brass".
+
 ## Release (exact commands)
 Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Symlink `assets/models` into the worktree, because the birds are the real `dove` model.
 

@@ -5,7 +5,7 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 import { engraveMaterial, withGlow } from '../../../kit/engrave.ts';
 import { buildPlane, buildShip, vesselUniforms, type Plane, type Ship, type VesselUniforms } from '../../../heroes/vessels.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
-import { frameMarks } from '../../../hud.ts';
+import { HUD, callout, frameMarks } from '../../../hud.ts';
 import { Threads } from './bridge-threads.ts';
 import { blockFont, blockMaterial, type BlockMaterial } from '../../../heroes/blocktype.ts';
 import { lockToCuts } from './cutlock.ts';
@@ -24,6 +24,20 @@ import { BRIDGE } from '../copy.ts';
 /** the wide after the crash zoom (to "Different"): its vertical fov and the look point's x, 16:9 / 9:16. The tall frame
  *  needs the wider fov and the look a touch left, or the ship's bow is cut by the left edge (at 58 / -1.0) */
 const SEA_WIDE = { l: { fov: 38, x: 1.5 }, p: { fov: 64, x: -2.6 } };
+/**
+ * The x-ray plate's callouts (copy.ts BRIDGE.sea.who): which machine is which. `tShip`/`tPlane`: seconds after
+ * "Different" (the scan has crossed each by then); `shipAt`/`planeAt`: the point each ring sits on, from the hull's
+ * waterline / the fuselage's centre (world units); per aspect, the leader's end from the ring (`dx`, `dy` px), the ring's
+ * radius `r` and the label scale `k` (1 = 13 px; ~1.6 reads on a phone).
+ */
+const WHO = {
+  tShip: 0.3,
+  tPlane: 0.38,
+  shipAt: new THREE.Vector3(0, 1.6, 0),
+  planeAt: new THREE.Vector3(0, 0, 0),
+  l: { r: 30, k: 1.7, ship: { dx: -150, dy: -40 }, plane: { dx: 120, dy: -110 } },
+  p: { r: 30, k: 2.0, ship: { dx: -110, dy: -70 }, plane: { dx: 110, dy: -70 } },
+};
 const WAVES: [number, number, number, number, number][] = [
   // dirX, dirZ, wavelength, amplitude, speed
   [0.3, 1, 9, 0.16, 1.2],
@@ -447,5 +461,21 @@ export class SeaShot {
     const { cin } = ctx;
     const a = clamp01((t - this.tLine) / 0.4);
     frameMarks(cin.hud, cin.W, cin.H, 0.5 * a);
+    // WHO THEY ARE (sweep 9: the analogy never said): on the x-ray plate, once the scan has crossed them, the ship is
+    // called A BRAIN and the plane AN AI (copy.ts BRIDGE.sea.who). Bone for the brain, the film's blue for the AI
+    if (t >= this.tDiff) {
+      const X = this.xrayPoses(t);
+      const W = WHO[cin.portrait ? 'p' : 'l'];
+      const marks: [THREE.Vector3, string, string, number, { dx: number; dy: number }][] = [
+        [X.shipP.clone().add(WHO.shipAt), BRIDGE.sea.who.ship, HUD.bone, WHO.tShip, W.ship],
+        [X.planeP.clone().add(WHO.planeAt), BRIDGE.sea.who.plane, HUD.blue, WHO.tPlane, W.plane],
+      ];
+      for (const [p, label, col, after, d] of marks) {
+        const sp = cin.project(p);
+        if (!sp.visible) continue;
+        const k = smooth(seg(t, this.tDiff + after, this.tDiff + after + 0.25));
+        callout(cin.hud, sp.x, sp.y, W.r, sp.x + d.dx, sp.y + d.dy, label, '', k, col, W.k);
+      }
+    }
   }
 }

@@ -93,7 +93,7 @@ async function main() {
     scene.add(root);
   } else {
     const look = (q.get('look') ?? 'operator') as keyof typeof HAND_LOOKS;
-    const h = await RealHand.create({ look, env });
+    const h = await RealHand.create({ look, env, skin: q.get('skin') === '1' });
     h.setPose(RH_POSES[poseName]());
     scene.add(h.group);
     (window as any).__hand = h;

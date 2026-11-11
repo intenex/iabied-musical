@@ -5,6 +5,7 @@ import { NOISE } from '../glsl/common.glsl.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { SH } from '../songs/sixteen/palette.ts';
 import { SHARED } from '../songs/sixteen/copy.ts';
+import { filmLook } from '../songs/sixteen/look.ts';
 import { Trails } from './sh-trails.ts';
 import { TripodCam } from './sh-hall-tripod.ts';
 
@@ -839,6 +840,8 @@ export class ShHall {
   private cin: Cinema;
 
   static async create(cin: Cinema, o: HallOpts = {}) {
+    // the film's shared look (grounding and the film curve; songs/sixteen/look.ts FILM_LOOK): every section builds the hall
+    cin.filmLook = filmLook();
     const h = new ShHall(cin, o, await assets());
     return h;
   }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { ACCUM_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG, QUAD_VERT } from './post.glsl.ts';
-import { GROUND_ACCUM_FRAG, GROUND_FRAG, HALO_FRAG, bloomDownFrag2, bloomUpFrag2, finalFrag2 } from './look.glsl.ts';
+import { GROUND_ACCUM_FRAG, GROUND_FRAG, HALO_FRAG, LENS_FILL_FRAG, bloomDownFrag2, bloomUpFrag2, finalFrag2 } from './look.glsl.ts';
 
 /**
  * Cinema: an offline-quality 3D renderer for the music videos.
@@ -75,6 +75,14 @@ export interface LookOptions {
   groundView?: boolean;
 
   // --- optics ---
+  /**
+   * Fills the depth of field. The lens is a handful of views from points across the aperture, so anything far out of
+   * focus shows as that many separate copies; this blurs each view by the gap between lens points, and the copies
+   * melt into one soft disc. 0 = off, 1 = the gaps exactly filled (the start value), up to 1.5 for a creamier blur.
+   * What is in focus is untouched. Only what writes depth is filled: additive sprites and glass take the blur of
+   * the surface behind them. Needs an aperture (`lens.aperture > 0`).
+   */
+  dofFill?: number;
   /**
    * 0..1 the film tone curve blended over AgX: the same mid grey, deeper blacks, a real shoulder (white paper reaches
    * 0.88 instead of 0.79, lights roll off instead of going flat) and colour that stays rich in the mids
@@ -254,6 +262,8 @@ export class Cinema {
   private rtGround: THREE.WebGLRenderTarget | null = null;
   private rtHalo: THREE.WebGLRenderTarget | null = null;
   private rtOccl: THREE.WebGLRenderTarget | null = null;
+  private rtMid: THREE.WebGLRenderTarget | null = null;
+  private fillQuad: FullScreenQuad | null = null;
   private occlQuad: FullScreenQuad | null = null;
   private groundQuad: FullScreenQuad | null = null;
   private downQuad2: FullScreenQuad | null = null;
@@ -453,6 +463,8 @@ export class Cinema {
     this.rtHalo = null;
     this.rtOccl?.dispose();
     this.rtOccl = null;
+    this.rtMid?.dispose();
+    this.rtMid = null;
     this.bloomMips.forEach((m) => m.dispose());
     this.rtScene = mk(pxW, pxH, true);
     this.rtAccum = new THREE.WebGLRenderTarget(pxW, pxH, {
@@ -748,6 +760,62 @@ export class Cinema {
   }
 
   /**
+   * The lens fill for this sub-frame (Grade.dofFill): returns the pass that folds the sub-frame into the accumulation
+   * through a blur as wide as the gap between lens points. Call it while the camera is still at the sub-frame's lens
+   * point; the caller renders the sub-frame's own accumulate pass into `rtMid` first (a clean copy with mips).
+   */
+  private fillPass(k: number, n: number): FullScreenQuad {
+    if (!this.fillQuad) {
+      this.fillQuad = new FullScreenQuad(
+        new THREE.ShaderMaterial({
+          vertexShader: QUAD_VERT,
+          fragmentShader: LENS_FILL_FRAG,
+          uniforms: {
+            tSrc: { value: null },
+            tDepth: { value: null },
+            uWeight: { value: 1 },
+            uSub: { value: 0 },
+            uCoc: { value: 0 },
+            uInvFocus: { value: 0 },
+            uMaxR: { value: 0 },
+            uPz: { value: new THREE.Vector2() },
+            uRes: { value: new THREE.Vector2() },
+          },
+          blending: THREE.CustomBlending,
+          blendSrc: THREE.OneFactor,
+          blendDst: THREE.OneFactor,
+          blendEquation: THREE.AddEquation,
+          depthTest: false,
+          depthWrite: false,
+        }),
+      );
+    }
+    if (!this.rtMid) {
+      this.rtMid = new THREE.WebGLRenderTarget(this.pxW, this.pxH, {
+        type: THREE.HalfFloatType,
+        format: THREE.RGBAFormat,
+        colorSpace: THREE.LinearSRGBColorSpace,
+        depthBuffer: false,
+        minFilter: THREE.LinearMipmapLinearFilter,
+        magFilter: THREE.LinearFilter,
+        generateMipmaps: true,
+      });
+    }
+    const u = (this.fillQuad.material as THREE.ShaderMaterial).uniforms;
+    const e = this.camera.projectionMatrix.elements;
+    u.tSrc.value = this.rtMid.texture;
+    u.tDepth.value = this.groundTarget().depthTexture;
+    u.uSub.value = k;
+    u.uPz.value.set(e[10], e[14]);
+    u.uRes.value.set(this.pxW, this.pxH);
+    // each lens point stands for 1/n of the aperture's area: a disc of radius R / sqrt(n), a touch over so discs meet
+    u.uCoc.value = ((this.grade.dofFill ?? 0) * 1.05 * 0.5 * this.lensUniforms.uCoC.value) / Math.sqrt(n);
+    u.uInvFocus.value = 1 / Math.max(this.camera.near * 2, this.lens.focus);
+    u.uMaxR.value = 0.04 * this.pxH;
+    return this.fillQuad;
+  }
+
+  /**
    * Render one output frame. `update(sub)` must pose the whole scene (objects,
    * uniforms, camera via shot()) for sub.t; it is called once per sub-frame.
    */
@@ -767,17 +835,31 @@ export class Cinema {
         this.spreadLights(k, n);
         if (this.spread.length) r.shadowMap.needsUpdate = true;
       }
+      // the lens fill needs the depth too, and takes the sub-frame through a blur on its way into the accumulation
+      const fill = (G.dofFill ?? 0) > 0 && this.lens.aperture > 0 && n > 1;
       this.applyLens(k, n);
-      const rt = ground ? this.groundTarget() : this.rtScene;
+      const rt = ground || fill ? this.groundTarget() : this.rtScene;
       r.setRenderTarget(rt);
       r.setClearColor(this.scene.background instanceof THREE.Color ? this.scene.background : new THREE.Color(0), 1);
       r.render(this.scene, this.camera);
-      const quad = ground ? this.groundPass(k) : this.accumQuad;
+      let quad = ground ? this.groundPass(k) : this.accumQuad;
+      const fillQuad = fill ? this.fillPass(k, n) : null;
       this.restoreCamera();
       if (soft) this.gatherLights();
       const m = quad.material as THREE.ShaderMaterial;
       m.uniforms.tSrc.value = rt.texture;
-      m.uniforms.uWeight.value = 1 / n;
+      m.uniforms.uWeight.value = fillQuad ? 1 : 1 / n;
+      if (fillQuad) {
+        // the sub-frame at full weight into a mip-mapped copy (bad pixels cleaned before the mips spread them)
+        r.setRenderTarget(this.rtMid);
+        r.setClearColor(0x000000, 0);
+        r.clear(true, false, false);
+        r.autoClear = false;
+        quad.render(r);
+        r.autoClear = true;
+        quad = fillQuad;
+        (quad.material as THREE.ShaderMaterial).uniforms.uWeight.value = 1 / n;
+      }
       r.setRenderTarget(this.rtAccum);
       if (k === 0) {
         r.setClearColor(0x000000, 0);

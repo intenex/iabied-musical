@@ -317,6 +317,32 @@ Every phone-in-hand shot shares one out-of-focus bedroom, drawn by the window's 
 
 Rules: lyric lines sit over this wall, so keep everything here dimmer than the city's lights in the window, and check a frame with a lyric over the wall (38.2 s in 16:9) after any change. x and y are in units of 10 cm from the window's centre, so a thing moves with the window when a section places it somewhere else in the frame.
 
+## Look: the phone's reflections (sweep 10)
+
+The phone is lit like a product shot: its metal, back glass, camera glass and front glass all reflect one small set of light cards (soft boxes around the phone, none of them visible in frame). All of it is in `PHONE_LOOK` at the top of `src/cinema/heroes/mn-phone.ts`:
+
+| To change | Edit |
+| --- | --- |
+| The bright line along the phone's left / right edge (the bezel) | `PHONE_LOOK.cards` `sideL` / `sideR`: `gain` (brightness), `col`, `half` (the card's width and height) |
+| The line along the top edge | the `ceiling` card |
+| The cool sheen across the back glass in the opening (phone face down) | the `window` card (`gain`; `half[1]` is how thick the band is) and `PHONE_LOOK.back.env` |
+| The warm glint on the lenses and the polished rims | the `street` and `lamp` cards |
+| How much body the flat metal band has away from the lines | the `room` card (keep it dim: the front glass sees it face-on) |
+| The metal: its colour, how matte the flat band is, how sharp the polished edge is | `PHONE_LOOK.band` (`color`, `blast`, `polish`, `env`) |
+| The back glass: colour, frost, the glossy coat | `PHONE_LOOK.back` (`color`, `rough`, `coat`, `env`) |
+| The camera plateau and the lenses (the coating's tint, how domed the lens is) | `PHONE_LOOK.bump`, `PHONE_LOOK.lens` (`coat` in nm: 330 is violet-blue; `dome` is the lens's radius of curvature) |
+| The front glass: the sheen over the screen, the bright rounded edge, the rim line | `PHONE_LOOK.glass` (`sheen`, `edge`, `rim`) |
+| How much of all this is left in the darkest shots | `PHONE_LOOK.dark` (the share of the cards that stays when a shot sets `PhoneState.room` to 0) |
+| The empty dark around the cards | `PHONE_LOOK.ambient` |
+
+A card is `{ dir, half, soft, col, gain }`: `dir` is where it stands as seen from the phone (x right, y up, z toward the viewer in bed; the window wall is -z), `half` is its half width and half height as a tangent (0.6 is about 31 degrees), `soft` is the edge's feather.
+
+Rules:
+- A card that should draw a line on the bezel must be wide (half width 0.3 or more) and stand square to the phone's side (`dir` x near 1 or -1). The polished edge turns through 90 degrees in a few pixels, so a thin strip draws a line thinner than a pixel, and a card in front of the phone hides under the glass.
+- The glass over the screen must stay clean: keep `glass.sheen` low and the `room` and `top` cards dim, and look at a frame with small screen text (6 s and 62.7 s) after any change.
+- The bottom edge's port, speaker holes and antenna breaks are drawn in `bandFinish()` in the same file (positions in phone units; the phone is 0.712 wide, 1.468 tall).
+- Check 0.4 s (the back, face down), 6 s and 62.7 s (in the hand) in 16:9, and 6 s in 9:16.
+
 ## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
 The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
 - **Frame the phone's rest pose** (`phone.restPoint/restNormal/restUp`; `phone.framing()` and `final-lens.ts` `phoneShot` already do), so the hand's drift and the haptic buzz move the phone inside a still frame.
