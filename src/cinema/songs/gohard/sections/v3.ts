@@ -53,6 +53,14 @@ const CUT_LEAD = 0.08;
  * flicker, faster than the 3-a-second flash limit; now two slow sines) */
 const PROJECTOR_FLICKER = { amp: 0.025, hz: 0.9 };
 const GRADE = { bloom: 0.22, bloomRadius: 0.75, halation: 0.14, vignette: 0.5, grain: 0.07, contrast: 1.1, saturation: 1.05 };
+/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+ *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
+ *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
+ *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).
+ *  STACK_LOOK: the stack of boards (shot D, "billions") takes the film response alone; the corner shading turned
+ *  the boards dark and streaky under the lyric (135 s: 63.6 before, 58.1 with ao 0.7, 64.8 film only). */
+const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
+const STACK_LOOK = { ao: 0, contact: 0 };
 /** lyric line width (fraction of the frame) and size in landscape: most verse-3 lines fit on one line */
 const LYRIC_W = 0.9;
 const LYRIC_SCALE = 0.9;
@@ -111,6 +119,7 @@ function shotAt(T: V3Times, t: number): Shot {
 function grade(ctx: SectionCtx) {
   const G = ctx.cin.grade;
   Object.assign(G, { bloom: GRADE.bloom, bloomRadius: GRADE.bloomRadius, halation: GRADE.halation, vignette: GRADE.vignette, grain: GRADE.grain, contrast: GRADE.contrast, saturation: GRADE.saturation });
+  Object.assign(G, LOOK);
 }
 
 /** the pawn's inner light in the city shots */
@@ -496,7 +505,10 @@ const section: CinemaSection = {
     if (s === 'A') shotA(ctx, t, sub);
     else if (s === 'B') shotB(ctx, t);
     else if (s === 'C') shotC(ctx, t);
-    else if (s === 'D') shotD(ctx, t);
+    else if (s === 'D') {
+      shotD(ctx, t);
+      Object.assign(ctx.cin.grade, STACK_LOOK);
+    }
     else if (s === 'E') shotE(ctx, t);
     else if (s === 'F') shotF(ctx, t);
     else if (s === 'G') shotG(ctx, t);

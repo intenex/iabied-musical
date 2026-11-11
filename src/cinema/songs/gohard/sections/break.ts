@@ -97,6 +97,11 @@ const PAWN_AT = { x: 27, y: 0.4, z: 2 };
 /** the pawn's height on the desk (cm) */
 const PAWN_CM = 9;
 const GRADE = { exposure: 1.0, bloom: 0.38, bloomRadius: 0.7, halation: 0.3, vignette: 0.62, grain: 0.075, contrast: 1.12, saturation: 1.08 };
+/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+ *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
+ *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
+ *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table). */
+const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** look-dev only: &ghcam=x,y,z,tx,ty,tz,fov in the render URL overrides the camera */
@@ -399,6 +404,9 @@ const section: CinemaSection = {
     g.grain = GRADE.grain;
     g.contrast = GRADE.contrast;
     g.saturation = GRADE.saturation;
+    g.ao = LOOK.ao;
+    g.contact = LOOK.contact;
+    g.film = LOOK.film;
     g.lift = [0.0, 0.0, 0.002];
   },
 

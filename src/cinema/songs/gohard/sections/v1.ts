@@ -138,6 +138,12 @@ const WEB_ATMO = 0.7;
 const WEB_MOON_I = 1.6;
 /** base grade (shots add to it) */
 const GRADE = { exposure: 1.0, bloom: 0.3, bloomRadius: 0.7, halation: 0.18, vignette: 0.45, grain: 0.07, contrast: 1.08, saturation: 1.12 };
+/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+ *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
+ *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
+ *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).
+ *  In the vault the contact shadow is cast from the key (`contactLight`); the lab outside takes its own lamp. */
+const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
 /** the jump every agent makes as they all turn to the pipe on "Not" (world units at pawn scale 1) */
 const TURN_HOP = 0.32;
 /** the agents' flashlight beams once they turn: strength and length */
@@ -913,12 +919,16 @@ const section: CinemaSection = {
     W.atmo.update(t);
     const G = cin.grade;
     Object.assign(G, GRADE);
+    G.ao = LOOK.ao;
+    G.contact = LOOK.contact;
+    G.film = LOOK.film;
     if (ext) {
       W.lab.update(t, T);
       camera(ctx, s, t);
       G.bloom = 0.32;
       return;
     }
+    G.contactLight = W.lights.key;
     const V = W.vault;
     // the door: rolls in during "if you can", slams on "Sealed" (a small rebound)
     const du = seg(t, T.sealed - DOOR_ROLL, T.sealed);

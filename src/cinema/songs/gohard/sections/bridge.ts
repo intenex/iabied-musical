@@ -41,6 +41,11 @@ import { HUD_TYPE, hudWrap, wrapHud, hudBacking, CALLOUT_MIN_K } from './hud-typ
 // ---------------------------------------------------------------- tuning
 const CUT_LEAD = 0.08;
 const GRADE = { bloom: 0.24, bloomRadius: 0.75, halation: 0.16, vignette: 0.58, grain: 0.07, contrast: 1.1, saturation: 1.05 };
+/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+ *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
+ *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
+ *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table). */
+const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
 const SAMPLES = 8;
 const MINDS_APERTURE = 0.012;
 /** the advert's HUD (the slate and the receipt) fades over this long from the end of "you", as the push-in on the box
@@ -194,6 +199,7 @@ const section: CinemaSection = {
     const s = shotAt(W.T, sub.frameT);
     const G = ctx.cin.grade;
     Object.assign(G, GRADE);
+    Object.assign(G, LOOK);
     ctx.cin.scene.background = new THREE.Color(PAL.ink);
     W.minds.group.visible = false;
     W.ad.group.visible = false;

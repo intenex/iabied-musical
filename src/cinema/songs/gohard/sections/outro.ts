@@ -119,6 +119,14 @@ const FOOT_RIGHT = AIGHT_FOOT;
  *  distance); the house wide comes back after "Aight." for the curtain (round 3: the far house wide lost their faces) */
 const LAUGH_CAM_P = { pos: [0.55, 0.72, 6.4] as [number, number, number], tgt: [0.92, 1.0, 0.0] as [number, number, number], fov: 40, push: 0.04 };
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
+/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+ *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
+ *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
+ *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).
+ *  DIAL_FILM: the dial's close-up (the brass ring fills the frame, right in the spot) takes less of the film
+ *  response, so the ring stays brass and doesn't burn to orange. */
+const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
+const DIAL_FILM = 0.6;
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -508,6 +516,9 @@ const section: CinemaSection = {
     const onDial = sub.frameT >= T.dial && sub.frameT < T.twoShot ? 1 : 0;
     g.exposure = lerp(GRADE.exposure, DIAL_GRADE.exposure, onDial) + STARTED_LIFT.exposure * kick(t, T.started + 0.15, STARTED_LIFT.tau, STARTED_LIFT.attack);
     g.bloom = lerp(GRADE.bloom, DIAL_GRADE.bloom, onDial);
+    g.ao = LOOK.ao;
+    g.contact = LOOK.contact;
+    g.film = lerp(LOOK.film, DIAL_FILM, onDial);
     g.fade = smooth(seg(t, T.end - FADE, T.end - 0.05));
   },
 
