@@ -511,7 +511,7 @@ export const PHOTO = {
   near: 0.18,
   far: 0.95,
   /** relief of the laid fibres under the lamp (0 = none) */
-  fibre: 0.5,
+  fibre: 0.27,
   /** relief of the paper's tooth (0 = none) and its size (cycles per design px; 0.34 = about 3 px) */
   tooth: 0.07,
   toothF: 0.34,
@@ -520,6 +520,8 @@ export const PHOTO = {
   /** unprinted flecks: how much ink a fleck loses (0..1) and how rare they are (0.6 = many, 0.8 = a few) */
   fleck: 0.22,
   fleckAt: 0.75,
+  /** how much of a fleck is left where the ink is far darker than the sheet (a night sky: a full fleck there reads as a star) */
+  fleckDark: 0.3,
   /** the baren's rub: the swing in ink density along its streaks (0 = none) and the streaks' width in design px */
   rub: 0.05,
   rubWidth: 150,
@@ -570,6 +572,7 @@ float wdPhotoTake(vec2 px){
   float rub = wdRub(sp);
   float hi = wdNoise(sp * 0.62 + 31.7) * 0.65 + wdNoise(sp * 0.21 + 5.3) * 0.35;
   float fl = smoothstep(${glf(PHOTO.fleckAt)}, ${glf(PHOTO.fleckAt + 0.14)}, hi + (0.5 - 0.5 * rub) * 0.06) * smoothstep(0.45, 0.85, wdSheetK());
+  wdFleckAt = fl;
   return (1.0 + ${glf(PHOTO.rub)} * rub) * (1.0 - ${glf(PHOTO.fleck)} * fl);
 }
 `;
@@ -579,8 +582,10 @@ uniform sampler2D uPaperTex;
 uniform vec3 uSheet;
 uniform vec4 uStroke, uStrokeP;
 varying float vWdAsp;
-// PHOTO: the lamp's light on this fragment's bit of sheet (set by wdPaper, laid on by wdToHDR)
+// PHOTO: the lamp's light on this fragment's bit of sheet (set by wdPaper, laid on by wdToHDR), and the unprinted
+// fleck here (set by wdTake, eased by wdLay where the ink is far darker than the sheet)
 float wdShade = 1.0;
+float wdFleckAt = 0.0;
 float wdHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float wdNoise(vec2 p){
   vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -646,6 +651,9 @@ float wdGrain(vec2 p, float scale, float ang){
 }
 // pigment laid on paper: water-based ink, a little transparent, multiplied into the sheet
 vec3 wdLay(vec3 paper, vec3 ink, float d){
+  ${PHOTO.on ? `// a fleck shows the sheet through the ink: ease it where that jump is large (dark ink on a pale sheet)
+  float fk = mix(1.0, ${glf(PHOTO.fleckDark)}, smoothstep(0.3, 0.7, abs(dot(paper - ink, vec3(0.299, 0.587, 0.114)))));
+  d *= (1.0 - ${glf(PHOTO.fleck)} * wdFleckAt * fk) / (1.0 - ${glf(PHOTO.fleck)} * wdFleckAt);` : ''}
   d = clamp(d, 0.0, 1.0);
   vec3 m = paper * clamp(ink / max(paper, vec3(0.05)), 0.0, 1.0);
   // light pigments on light paper: mix; darker ones multiply
@@ -1393,6 +1401,64 @@ function paperPattern(c: CanvasRenderingContext2D, base: string) {
   return c.createPattern(cv, 'repeat')!;
 }
 
+/**
+ * PHOTO's relief for the Canvas2D margin: two tiling tiles of the paper's tooth under the lamp (the shader's wdHeight
+ * without the fibres), `lit` laid on with 'lighter' and `shade` with source-over. Seeded, made once.
+ */
+let RELIEF2D: { lit: HTMLCanvasElement; shade: HTMLCanvasElement } | null = null;
+function reliefTiles() {
+  if (RELIEF2D) return RELIEF2D;
+  const N = 512;
+  const R = rng(1210);
+  const lat = new Float32Array(N * N);
+  for (let i = 0; i < lat.length; i++) lat[i] = R();
+  // value noise that tiles over N px: `cells` lattice cells across the tile
+  const vn = (x: number, y: number, cells: number) => {
+    const u = (x / N) * cells;
+    const v = (y / N) * cells;
+    const i = Math.floor(u);
+    const j = Math.floor(v);
+    const fu = u - i;
+    const fv = v - j;
+    const su = fu * fu * (3 - 2 * fu);
+    const sv = fv * fv * (3 - 2 * fv);
+    const at = (a: number, b: number) => lat[(((a % cells) + cells) % cells) + (((b % cells) + cells) % cells) * N];
+    return (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sv) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sv;
+  };
+  const c1 = Math.round(N * PHOTO.toothF);
+  const c2 = Math.round(N * PHOTO.toothF * 2.6);
+  const h = (x: number, y: number) => (vn(x, y, c1) - 0.5 + (vn(x, y, c2) - 0.5) * 0.5) * PHOTO.tooth;
+  // toward the lamp, in canvas px (y down): up and to the left
+  const lx = -0.5 * 1.6;
+  const ly = -0.866 * 1.6;
+  const mk = () => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    return cv;
+  };
+  const lit = mk();
+  const shade = mk();
+  const cl = lit.getContext('2d')!;
+  const cs = shade.getContext('2d')!;
+  const dl = cl.createImageData(N, N);
+  const ds = cs.createImageData(N, N);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const r = Math.max(-PHOTO.reliefMax, Math.min(PHOTO.reliefMax, h(x, y) - h(x + lx, y + ly)));
+      const k = (y * N + x) * 4;
+      // lit: the sheet's own colour added (col * r); shade: black over it (col * (1 - r))
+      dl.data[k] = 243;
+      dl.data[k + 1] = 233;
+      dl.data[k + 2] = 212;
+      dl.data[k + 3] = Math.round(Math.max(r, 0) * 255);
+      ds.data[k + 3] = Math.round(Math.max(-r, 0) * 255);
+    }
+  cl.putImageData(dl, 0, 0);
+  cs.putImageData(ds, 0, 0);
+  RELIEF2D = { lit, shade };
+  return RELIEF2D;
+}
+
 /** the red seal: a square hanko with an original mark (a wire with one bird), stamped unevenly */
 export function seal(c: CanvasRenderingContext2D, x: number, y: number, size: number, o: { reveal?: number; alpha?: number; ink?: string; seed?: number } = {}) {
   const rv = o.reveal ?? 1;
@@ -1556,6 +1622,16 @@ export function frame(cin: Cinema, o: FrameOpts = {}) {
       for (const [t, k] of [[0, 0], [0.25, 0.156], [0.5, 0.5], [0.75, 0.844], [1, 1]]) g.addColorStop(t, `rgba(0,0,0,${(PHOTO.fall * k).toFixed(4)})`);
       c.fillStyle = g;
       c.fill('evenodd');
+      // and the tooth's relief under it (a day sheet takes both halves; a night sheet is too dark to show the lit half)
+      const rt = reliefTiles();
+      c.fillStyle = c.createPattern(rt.shade, 'repeat')!;
+      c.fill('evenodd');
+      if (!o.night) {
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = c.createPattern(rt.lit, 'repeat')!;
+        c.fill('evenodd');
+        c.globalCompositeOperation = 'source-over';
+      }
     }
   }
   if (P.border) {
