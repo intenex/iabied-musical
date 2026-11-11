@@ -21,6 +21,9 @@ function patch(src: string, find: string, repl: string): string {
  *   (the same reach on screen as at the focus plane, at the same strength), and what the lens blurs away loses its
  *   grounding with it (NEAR_BLUR). Before this a piece near the lens was all "crease": it went black, and a hand in
  *   front of the focus plane got dark slits between its fingers. At the focus plane and behind it nothing changed.
+ * - A neighbour occludes by how far it rises above a slope (uAoAngle, Grade.aoAngle), not above the surface itself: the
+ *   estimator over-darkens fine, shallow modelling (it grows as 1 / distance), so the tendons on the back of a hand in
+ *   focus drew dark streaks. A neighbour straight above the point still counts in full.
  */
 export const GROUND_FRAG = /* glsl */ `
 uniform sampler2D tDepth;
@@ -29,7 +32,7 @@ uniform vec2 uPz;   // projection: (m22, m32)
 uniform vec4 uPxy;  // projection: (1/m00, 1/m11, m20, m21)
 uniform vec2 uRes;
 uniform float uProjScale;
-uniform float uAo, uAoRadius, uAoTight;
+uniform float uAo, uAoRadius, uAoTight, uAoAngle, uAoWidth;
 uniform float uContact, uContactLen;
 uniform vec4 uLight;
 uniform vec2 uLens;  // (the focus distance, or 0 = Grade.aoNear off; the lens blur's diameter in frame heights per unit of 1/z difference, 0 = no lens)
@@ -75,6 +78,9 @@ void main(){
         float jr = fract(b * 7.0 + 0.03125 + uSub * 0.7548777);
         float r2 = R * R;
         float bias = 0.012 * R + 0.0015 * -P.z;
+        // (Grade.aoWidth: neighbours nearer than that share of the wide reach count less and less, so a crease narrower
+        //  than it, a designed seam, draws no dark line; 0 is the estimator as it was)
+        float eps = 0.0001 * r2 + uAoWidth * uAoWidth * uAoRadius * uAoRadius * nearK * nearK;
         for (int i = 0; i < 12; i++) {
           float a = (float(i) + jr) / 12.0;
           float ang = a0 + a * 7.0 * 6.2831853;
@@ -83,7 +89,9 @@ void main(){
           vec3 v = viewPos(suv) - P;
           float vv = dot(v, v), vn = dot(v, N);
           float f = max(r2 - vv, 0.0);
-          sum += f * f * f * max((vn - bias) / (0.0001 * r2 + vv), 0.0);
+          // (Grade.aoAngle: a neighbour counts by how far it rises above that slope, so shallow modelling casts nothing;
+          //  one straight above the point counts in full, and 0 is the estimator as it was)
+          sum += f * f * f * max((vn - bias - uAoAngle * sqrt(vv)) / ((1.0 - uAoAngle) * (eps + vv)), 0.0);
         }
         // (the sum grows as the reach shrinks: x nearK holds a near thing's occlusion at what it would be at the focus plane)
         shade = max(0.0, 1.0 - sum * 5.0 / (r2 * r2 * r2 * 12.0) * uAo * (tight ? 1.5 : 1.0) * nearK);
@@ -158,9 +166,15 @@ void main(){
 }
 `;
 
-/** the bloom's first downsample with the threshold and knee as uniforms (Grade.bloomThreshold, bloomKnee) */
+/** the bloom's first downsample with the threshold, the knee and a cap as uniforms (Grade.bloomThreshold, bloomKnee, bloomCap) */
 export function bloomDownFrag2(): string {
-  let s = patch(BLOOM_DOWN_FRAG, 'uniform float uFirst;', 'uniform float uFirst, uThr, uKnee;');
+  let s = patch(BLOOM_DOWN_FRAG, 'uniform float uFirst;', 'uniform float uFirst, uThr, uKnee, uCap;');
+  // Grade.bloomCap: a pixel hotter than the cap feeds the bloom as if it were the cap (the picture itself is untouched)
+  s = patch(
+    s,
+    'vec3 s(vec2 o){ return texture2D(tSrc, vUv + o * uTexel).rgb; }',
+    'vec3 s(vec2 o){ vec3 c = texture2D(tSrc, vUv + o * uTexel).rgb; float b = max(c.r, max(c.g, c.b)); return b > uCap ? c * (uCap / b) : c; }',
+  );
   s = patch(s, 'float knee = 0.45;', 'float knee = uKnee;');
   s = patch(s, 'float soft = clamp(br - 0.8 + knee, 0.0, 2.0*knee);', 'float soft = clamp(br - uThr + knee, 0.0, 2.0*knee);');
   s = patch(s, 'col *= max(soft, br - 0.8) / max(br, 1e-4);', 'col *= max(soft, br - uThr) / max(br, 1e-4);');
@@ -245,7 +259,7 @@ export function finalFrag2(): string {
     FINAL_FRAG,
     'vec3 toSRGB(vec3 c){',
     /* glsl */ `uniform sampler2D tHalo;
-uniform float uFilm, uFilmN, uFilmDesat, uHalo, uGrainMode, uGrainSeed, uGrainMix, uGrainSize, uGrainMids;
+uniform float uFilm, uFilmN, uFilmDesat, uFilmToe, uHalo, uGrainMode, uGrainSeed, uGrainMix, uGrainSize, uGrainMids;
 uniform vec3 uHaloTint;
 // the film curve: a sigmoid in scene light, x^n / (x^n + k), with mid grey where AgX puts it, a toe that deepens the
 // blacks and a long shoulder (diffuse white lands near 0.88 instead of AgX's 0.79; 4x white still isn't clipped)
@@ -255,7 +269,12 @@ vec3 filmTone(vec3 c){
   // the path to white: a hot saturated source keeps its colour at its edge and burns white in its core
   float over = max(c.r, max(c.g, c.b));
   c = mix(c, vec3(L), uFilmDesat * smoothstep(1.0, 8.0, over));
-  vec3 x = pow(c * (1.0 / 0.18), vec3(uFilmN));
+  vec3 t = c * (1.0 / 0.18);
+  vec3 e = vec3(uFilmN);
+  // Grade.filmToe: below mid grey the contrast eases toward 1, channel by channel, so warm mid-darks (toasted browns)
+  // keep their colour and depth instead of burning; mid grey and everything above it are as they were
+  if (uFilmToe > 0.0) e = mix(vec3(mix(uFilmN, 1.0, uFilmToe)), e, smoothstep(0.0, 1.0, t));
+  vec3 x = pow(t, e);
   float xw = pow(16.0 / 0.18, uFilmN);
   return x / (x + 3.662) * ((xw + 3.662) / xw);
 }
