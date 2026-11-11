@@ -363,8 +363,8 @@ export const SONGS: Song[] = [
     genre: '1920s ragtime swing', engines: ['INK'], minutes: 3.9,
     claims: ['C13'], dependsOn: ['lead-into-gold'], video: 'alarm-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r13/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r13/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r14/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r14/portrait/master.m3u8',
       fallback: { landscape: '/films/i-dont-want-to-be-alarmist-720p.mp4', portrait: '/films/i-dont-want-to-be-alarmist-720x1280.mp4' },
       score: 'alarm-3d',
     },
