@@ -958,15 +958,16 @@ function skyMesh() {
  * THE WET ROOF'S LOOK (sweep 10, lift 2: the roof mirrors the signs as wet tar does). The page param `?roofwet=0`
  * shows the roof as it was. Recipes: songs/ladder/EDIT.md "Look (sweep 10)".
  *   streak  how far the rough tar drags a sign's reflection up and down the frame, in mirror texels (the mirror is half
- *           the frame's size, so 30 = 60 px at 1080p each way). The old smear was 9 copies 9 texels apart, so a thin
+ *           the frame's size, so 64 = 128 px at 1080p each way; most of the light stays in the first third of that). The old smear was 9 copies 9 texels apart, so a thin
  *           tube read as a ladder of faint ghosts; now it is one unbroken streak (each pixel takes its taps at its own
  *           phase, a fixed pattern on the frame: nothing boils)
- *   skew    0 = the streak reaches as far up the frame as down; 0.4 = longer toward the lens, as on a real wet road
+ *   skew    0 = the streak reaches as far up the frame as down; 0.6 = 1.6 times as far toward the lens and 0.4
+ *           times away from it, as on a real wet road
  *   tar     the rough tar's share of the mirror (was 0.6; puddles are 1)
  *   damp    0..1 the roof is wet in patches: toward a puddle the film of water is thicker, so the tar there mirrors
  *           more and smears less (0 = the same tar everywhere)
  */
-export const ROOF_LOOK = { streak: 30, skew: 0.4, tar: 0.8, damp: 0.6 };
+export const ROOF_LOOK = { streak: 64, skew: 0.6, tar: 1.0, damp: 0.6 };
 const roofLookOn = () => !(typeof location !== 'undefined' && location.search.includes('roofwet=0'));
 const ROOF_SHADER = {
   name: 'LdRoof',
@@ -1045,9 +1046,10 @@ const ROOF_SHADER = {
         tarK *= 1.0 + 0.3 * damp;
         // each pixel's taps sit at its own phase (a fixed pattern on the frame), so the taps never line up as copies
         float ph = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-        for(int k = 0; k < 15; k++){
-          float sk = (float(k) + ph) / 15.0 * 2.0 - 1.0;
-          float w = exp(-sk * sk * 2.4);
+        for(int k = 0; k < 21; k++){
+          float sk = (float(k) + ph) / 21.0 * 2.0 - 1.0;
+          // a bright core at the mirror image and a long tail: the sign stays readable in the roof, its light runs on
+          float w = exp(-abs(sk) * 3.2);
           float dy = sk * (1.0 + (sk > 0.0 ? uRoofLook.y : -uRoofLook.y)) * reach;
           vec2 o = vec2((mod(float(k), 2.0) - 0.5) * uTexel.x * smx, dy * uTexel.y) * pu.w;
           r += texture2DProj(tDiffuse, vec4(pu.xy + o, pu.z, pu.w)).rgb * w;
