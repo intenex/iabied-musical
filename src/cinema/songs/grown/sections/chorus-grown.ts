@@ -11,11 +11,49 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
  *    volumes (rasterised from Big Shoulders 900), roots sit under each stem,
  *    and the tree grows up into the words. A faint SDF ghost of the letters
  *    glows Cherenkov from inside so the word reads even while it grows.
- *  - "not crafted": engraved italic serif cut into a brushed steel plate,
- *    pre-fractured into Voronoi shards that crack, then blow apart.
+ *  - "not crafted": engraved italic serif cut into a plaque, pre-fractured
+ *    into Voronoi shards that crack, then blow apart. Since sweep 10 the plaque
+ *    is thick smoked glass (PLAQUE below); before, it was a dark steel card.
  */
 
 export const GROWN_H = 3.1;
+
+// ---------------------------------------------------------------- tuning: the plaque's glass (sweep 10)
+/** `?plaque=0` on the studio URL (or `--q '&plaque=0'` on a render) shows the plate as it was before sweep 10 */
+const PLAQUE_GLASS = typeof location === 'undefined' || new URLSearchParams(location.search).get('plaque') !== '0';
+/**
+ * The plaque as a slab of smoked glass in the water. All colours linear.
+ *  - `f0`: mirror share face-on (0.04 = clear glass, 0.08 = lead crystal); it climbs to 1 at a grazing angle
+ *  - `clear`: how much of what is behind a face shows through it (the slab is drawn see-through: the word's strands
+ *    and the water read through a shard); lower = blacker glass. `body`: the smoked glass's own faint colour
+ *  - `waterLo`/`waterHi`: the water the glass reflects, below and above
+ *  - `keyCol`, `keyLobe`: the light overhead as the glass mirrors it: its colour, and the cosines where its soft edge
+ *    starts and where it is full (closer together = a harder glint; keep it soft, shards tumble fast)
+ *  - `glowDir`, `glow`: the word GROWN's blue light, seen from the plaque (above and behind it), and how much
+ *  - `edge`: the light the slab pipes out of a broken edge (an edge turned to the light overhead is `edgeLit` x
+ *    brighter than one turned away); `edgeHeat`: how much brighter in the instant of the break
+ *  - `ribs`: how deep the ripples of the break are on an edge (0 = a flat polished edge)
+ *  - `bevel`: how far a face rounds off toward a fracture; `wave`: the faint unevenness of a poured face
+ *  - `frost`: the engraved letters and rule, as etched (frosted) glass
+ */
+export const PLAQUE = {
+  f0: 0.07,
+  clear: 0.5,
+  body: [0.0015, 0.003, 0.008] as [number, number, number],
+  waterLo: [0.003, 0.006, 0.016] as [number, number, number],
+  waterHi: [0.02, 0.05, 0.125] as [number, number, number],
+  keyCol: [1.5, 1.6, 1.75] as [number, number, number],
+  keyLobe: [0.74, 0.93] as [number, number],
+  glowDir: [0, 0.9, -0.42] as [number, number, number],
+  glow: 0.55,
+  edge: [0.03, 0.09, 0.22] as [number, number, number],
+  edgeLit: 5,
+  edgeHeat: 2.5,
+  ribs: 0.9,
+  bevel: 2.4,
+  wave: 0.05,
+  frost: [0.3, 0.33, 0.38] as [number, number, number],
+};
 
 export interface GrownSet {
   group: THREE.Group;
@@ -95,11 +133,13 @@ export function fitGhost(g: Text3D) {
 const PLATE_VERT = /* glsl */ `
   attribute vec2 aOff;
   varying vec2 vP; varying vec3 vW; varying vec3 vN; varying float vFace; varying vec3 vL;
+  varying vec3 vNo; varying vec3 vT; varying vec3 vB;
   void main(){
     vP = position.xy + aOff; vL = position;
     vFace = step(0.5, abs(normal.z));
     vec4 w = modelMatrix * vec4(position, 1.0);
     vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+    vNo = normal; vT = normalize(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0)); vB = normalize(mat3(modelMatrix) * vec3(0.0, 1.0, 0.0));
     gl_Position = projectionMatrix * viewMatrix * w;
   }`;
 const PLATE_FRAG = /* glsl */ `
@@ -108,6 +148,72 @@ const PLATE_FRAG = /* glsl */ `
   uniform sampler2D tSeam;
   varying vec2 vP; varying vec3 vW; varying vec3 vN; varying float vFace; varying vec3 vL;
   ${NOISE}
+#ifdef PLAQUE_GLASS
+  // ---- the plaque as thick smoked glass (sweep 10; constants: PLAQUE)
+  uniform float uF0, uGlow, uEdgeHeat, uEdgeLit, uRibs, uBevel, uWave, uDepth, uClear;
+  uniform vec3 uBody, uWaterLo, uWaterHi, uKeyCol, uGlowDir, uEdge, uFrost;
+  uniform vec2 uKeyLobe;
+  varying vec3 vNo; varying vec3 vT; varying vec3 vB;
+  // what the glass sees round it: dark water below, lit water above with curtains of light, the light overhead, the word's glow
+  vec3 env(vec3 d){
+    vec3 c = mix(uWaterLo, uWaterHi, smoothstep(-0.35, 0.9, d.y));
+    vec2 q = d.xz / (abs(d.y) + 0.35);
+    c += uWaterHi * 1.6 * smoothstep(0.45, 0.8, vnoise(vec3(q * 2.6, 3.1))) * smoothstep(0.05, 0.6, d.y);
+    c += uKeyCol * smoothstep(uKeyLobe.x, uKeyLobe.y, dot(d, uKey));
+    c += uCher * uGlow * pow(max(dot(d, uGlowDir), 0.0), 5.0);
+    return c;
+  }
+  void main(){
+    vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
+    vec3 v = normalize(cameraPosition - vW);
+    vec3 T = normalize(vT), B = normalize(vB);
+    vec2 uv = vP / uSize + 0.5;
+    vec3 col; float a = 1.0;
+    if(vFace > 0.5){
+      float e = 1.0/1024.0;
+      float ink = texture2D(tText, uv).r;
+      float ix = texture2D(tText, uv + vec2(e, 0.0)).r - texture2D(tText, uv - vec2(e, 0.0)).r;
+      float iy = texture2D(tText, uv + vec2(0.0, e*4.0)).r - texture2D(tText, uv - vec2(0.0, e*4.0)).r;
+      float seam = texture2D(tSeam, uv).r;
+      vec2 es = vec2(1.0/512.0, uSize.x/uSize.y/512.0);
+      float sx = texture2D(tSeam, uv + vec2(es.x, 0.0)).r - texture2D(tSeam, uv - vec2(es.x, 0.0)).r;
+      float sy = texture2D(tSeam, uv + vec2(0.0, es.y)).r - texture2D(tSeam, uv - vec2(0.0, es.y)).r;
+      // a polished face: faintly uneven, rounding off toward each fracture
+      vec2 wv = vec2(vnoise(vec3(vP * 1.7, 1.0)), vnoise(vec3(vP * 1.7, 5.0))) - 0.5;
+      vec3 nb = normalize(n + (T * (sx * uBevel + wv.x * uWave) + B * (sy * uBevel + wv.y * uWave)));
+      float F = uF0 + (1.0 - uF0) * pow(1.0 - clamp(dot(nb, v), 0.0, 1.0), 5.0);
+      // smoked glass: what is behind it comes through dimmed (a, premultiplied); the world mirrored on top
+      col = uBody * (1.0 - F) + env(reflect(-v, nb)) * F;
+      a = 1.0 - uClear * (1.0 - F) * (1.0 - 0.6 * seam);
+      // the engraving: etched (frosted) glass with a lit lip
+      float groove = smoothstep(0.35, 0.65, ink);
+      vec3 frost = uFrost * (0.45 + 0.55 * abs(dot(n, uKey))) + uCher*0.05*uHeat;
+      col = mix(col, frost, groove*0.92);
+      a = mix(a, 1.0, groove*0.92);
+      col += vec3(1.0, 0.96, 0.9) * clamp(ix*1.2 - iy*0.6, 0.0, 1.0) * 1.6;
+      // fracture seams glowing before the break; after it, the light the slab pipes to each shard's rim
+      col += uCher * seam * uCrack * (2.0 + 6.0*uHeat);
+    } else {
+      // a broken edge: rippled like any break in glass; the slab's light leaves here
+      vec3 no = normalize(vNo);
+      float s = dot(vL.xy, vec2(-no.y, no.x));
+      float zc = vL.z / uDepth;
+      float rib = vnoise(vec3(s * 46.0 + zc * zc * 9.0, zc * 2.5, 7.0));
+      float fine = vnoise(vec3(s * 150.0, zc * 7.0, 2.0));
+      vec3 tE = normalize(T * -no.y + B * no.x);
+      vec3 nb = normalize(n + tE * (rib - 0.5) * uRibs + cross(T, B) * (fine - 0.5) * 0.35 * uRibs);
+      float F = uF0 + (1.0 - uF0) * pow(1.0 - clamp(dot(nb, v), 0.0, 1.0), 5.0);
+      float arris = smoothstep(0.36, 0.5, abs(zc));
+      float lit = smoothstep(-0.3, 0.9, dot(nb, uKey));
+      col = env(reflect(-v, nb)) * F;
+      col += uEdge * (0.12 + 0.5 * rib + 0.5 * arris) * mix(1.0, uEdgeLit, lit) * (1.0 + uEdgeHeat * uHeat);
+      col += uKeyCol * pow(clamp(dot(nb, normalize(uKey + v)), 0.0, 1.0), 60.0) * 0.5;
+    }
+    float d = length(cameraPosition - vW);
+    col = mix(col, uFog, 1.0 - exp(-d*uFogD));
+    gl_FragColor = vec4(col, a);
+  }
+#else
   void main(){
     vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
     vec3 v = normalize(cameraPosition - vW);
@@ -143,7 +249,9 @@ const PLATE_FRAG = /* glsl */ `
     float d = length(cameraPosition - vW);
     col = mix(col, uFog, 1.0 - exp(-d*uFogD));
     gl_FragColor = vec4(col, 1.0);
-  }`;
+  }
+#endif
+  `;
 
 export class Plate {
   readonly group = new THREE.Group();
@@ -205,10 +313,32 @@ export class Plate {
     s2.putImageData(img, 0, 0);
     const tSeam = new THREE.CanvasTexture(sc);
     tSeam.colorSpace = THREE.NoColorSpace;
+    const P = PLAQUE;
     this.mat = new THREE.ShaderMaterial({
       vertexShader: PLATE_VERT,
       fragmentShader: PLATE_FRAG,
+      defines: PLAQUE_GLASS ? { PLAQUE_GLASS: 1 } : {},
+      // the glass is drawn see-through (premultiplied: mirror light adds on top of what comes through)
+      transparent: PLAQUE_GLASS,
+      premultipliedAlpha: PLAQUE_GLASS,
       uniforms: {
+        uF0: { value: P.f0 },
+        uClear: { value: P.clear },
+        uBody: { value: new THREE.Vector3(...P.body) },
+        uWaterLo: { value: new THREE.Vector3(...P.waterLo) },
+        uWaterHi: { value: new THREE.Vector3(...P.waterHi) },
+        uKeyCol: { value: new THREE.Vector3(...P.keyCol) },
+        uKeyLobe: { value: new THREE.Vector2(...P.keyLobe) },
+        uGlowDir: { value: new THREE.Vector3(...P.glowDir).normalize() },
+        uGlow: { value: P.glow },
+        uEdge: { value: new THREE.Vector3(...P.edge) },
+        uEdgeLit: { value: P.edgeLit },
+        uEdgeHeat: { value: P.edgeHeat },
+        uRibs: { value: P.ribs },
+        uBevel: { value: P.bevel },
+        uWave: { value: P.wave },
+        uFrost: { value: new THREE.Vector3(...P.frost) },
+        uDepth: { value: depth },
         tText: { value: tText },
         tSeam: { value: tSeam },
         uSize: { value: new THREE.Vector2(w, h) },
