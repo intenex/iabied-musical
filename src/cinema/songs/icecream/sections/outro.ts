@@ -10,6 +10,7 @@ import { BokehLights, SparkleBurst } from './intro-sparkle.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
 import { OUTRO, INTRO, SHARED } from '../copy.ts';
 import { IC } from '../palette.ts';
+import { layFilmLook } from '../look.ts';
 
 /**
  * OUTRO · 169.79–177.93 · "Wind-down" (builder B). Storyboard: docs/storyboard-05.md (OUTRO).
@@ -56,6 +57,30 @@ const CARD_LAG = 0.1;
 /** the AI scoop's glow (builder A's Scoop glow) and the blue light it throws on the box */
 const GLOW = 1.5;
 const BLUE_LIGHT = 0.9;
+/**
+ * The macro's light on the waffle cone (shots B and C; sweep 10). The set's key sits high and the scoops shade the cone, so
+ * only the rim reached it: a near-black cone with a hard glint in every pocket. Offsets are metres from the cone
+ * (`box.anchor('cone')`). To see the old light: `key: 0, fill: 0, rim: 1`, or `&conelight=0` on the studio URL.
+ *  - `key`: a soft warm lamp from the front left, level with the middle of the cone (candela); `fill`: a smaller lamp
+ *    beside the lens that reaches into the pockets the camera sees (the bounce off the pink stage)
+ *  - `angle`: both lamps' half-angle (rad), soft from the centre to the edge, and `aim` (metres below the anchor, which is
+ *    near the cone's rim; 0.11 = the middle of the cone): the lamps cover the waffle from tip to rim and fade out below the
+ *    scoops (lit from the front the scoops went flat; at 0.13 only the cone's lower half was lit). Level lamps only graze
+ *    the stage under the lyric. `reach`: where the lamps have faded out, short of the lid
+ *  - `rim`: the set's rim level in these shots (it was 1: the glints)
+ */
+const CONE_LIGHT = {
+  key: 1.6,
+  keyColor: '#FFE7CC',
+  keyFrom: [-0.7, -0.11, 0.8],
+  fill: 0.45,
+  fillColor: '#FFD6CC',
+  fillFrom: [0.45, -0.14, 0.95],
+  angle: 0.24,
+  aim: 0.11,
+  reach: 1.7,
+  rim: 0.7,
+};
 /** grade */
 const GRADE = { exposure: 0.95, bloom: 0.34, bloomRadius: 0.75, halation: 0.2, vignette: 0.5, grain: 0.045, contrast: 1.07, saturation: 1.02 };
 
@@ -63,6 +88,8 @@ const GRADE = { exposure: 0.95, bloom: 0.34, bloomRadius: 0.75, halation: 0.2, v
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E';
 interface World {
   blue: THREE.PointLight;
+  coneKey: THREE.SpotLight;
+  coneFill: THREE.SpotLight;
   box: MusicBox;
   set: BoxSet;
   tag: ShelfTag;
@@ -72,6 +99,8 @@ interface World {
 let W: World;
 let T: OutroTimes;
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** look-dev only: `&conelight=0` shows the macro without CONE_LIGHT */
+const CONE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('conelight') !== '0';
 
 const starts = () => ({ A: T.t0, B: T.ice1 - 0.06, C: T.cream1End + B_HOLD, D: T.ice2 - D_LEAD, E: T.cream2End });
 const ORDER: Shot[] = ['A', 'B', 'C', 'D', 'E'];
@@ -150,13 +179,14 @@ function look(s: Shot, dark: boolean): SetLook {
   const fig = V3(0, 1.35, -0.16);
   const dusk = 0.6;
   if (s === 'A') return { key: 0.9, side: 0.4, rim: 0.9, dusk };
-  if (s === 'B' || s === 'C') return { key: 0.55, side: 0.25, rim: 1.0, keyAim: fig, sidePos: V3(1.6, 2.5, 2.6), sideAim: fig, dusk };
+  if (s === 'B' || s === 'C') return { key: 0.55, side: 0.25, rim: CONE_ON ? CONE_LIGHT.rim : 1.0, keyAim: fig, sidePos: V3(1.6, 2.5, 2.6), sideAim: fig, dusk };
   return { key: 0.9 * out, side: 0.4 * out, rim: 0.9 * out, top: 0.2 * out, velvet: 0.5 * out, dusk };
 }
 
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     T = outroTimes(ctx);
     const cin = ctx.cin;
     const env = icStudio(cin.renderer, 'candy');
@@ -179,7 +209,11 @@ const section: CinemaSection = {
     ctx.group.add(glint.points);
     const blue = new THREE.PointLight(new THREE.Color(IC.cherenkov), 0, 2.2, 1.6);
     ctx.group.add(blue);
-    W = { box, set, tag, bokeh, glint, blue };
+    // the macro's own light on the cone (CONE_LIGHT): no shadows, short reach, so the rest of the box keeps the set's light
+    const coneKey = new THREE.SpotLight(new THREE.Color(CONE_LIGHT.keyColor), 0, CONE_LIGHT.reach, CONE_LIGHT.angle, 1, 2);
+    const coneFill = new THREE.SpotLight(new THREE.Color(CONE_LIGHT.fillColor), 0, CONE_LIGHT.reach, CONE_LIGHT.angle, 1, 2);
+    ctx.group.add(coneKey, coneKey.target, coneFill, coneFill.target);
+    W = { box, set, tag, bokeh, glint, blue, coneKey, coneFill };
   },
 
   update(ctx, sub: SubFrame) {
@@ -204,6 +238,16 @@ const section: CinemaSection = {
     B.group.updateMatrixWorld(true);
     W.blue.position.copy(B.anchor('scoopTop')).add(V3(0, -0.05, 0.06));
     W.blue.intensity = BLUE_LIGHT * (glowAt(t) / GLOW) * sinkAt(t);
+    // the cone's soft key and pocket fill, in the macro only (they ride the cone, so they sink with it)
+    const coneAt = B.anchor('cone');
+    const macro = CONE_ON && (s === 'B' || s === 'C') ? 1 : 0;
+    W.coneKey.position.copy(coneAt).add(V3(CONE_LIGHT.keyFrom[0], CONE_LIGHT.keyFrom[1], CONE_LIGHT.keyFrom[2]));
+    const aim = coneAt.clone().add(V3(0, -CONE_LIGHT.aim, 0));
+    W.coneKey.target.position.copy(aim);
+    W.coneFill.target.position.copy(aim);
+    W.coneKey.intensity = CONE_LIGHT.key * macro;
+    W.coneFill.position.copy(coneAt).add(V3(CONE_LIGHT.fillFrom[0], CONE_LIGHT.fillFrom[1], CONE_LIGHT.fillFrom[2]));
+    W.coneFill.intensity = CONE_LIGHT.fill * macro;
     W.tag.pose({ pos: B.keyPivot.localToWorld(V3(0.161, 0.05, 0.25)), scale: 0.3, yaw: Math.PI / 4, swing: 0.02 * Math.sin(t * 1.3), time: t });
     W.glint.update(t, T.cream1, B.anchor('scoopTop'), 0.35, s === 'B' || s === 'C' ? 1 : 0, 0.8);
     W.bokeh.update(t, (dark ? 0 : 1) * 0.7, s === 'A' || s === 'D' ? 22 : 0);

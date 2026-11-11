@@ -12,6 +12,7 @@ import { ReportCard } from './v3-card.ts';
 import { chip, slate, CANDY, BLUE } from './v3-hud.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
 import { SHARED, V3 } from '../copy.ts';
+import { layFilmLook } from '../look.ts';
 
 /**
  * VERSE 3 (MINK) · 94.34–113.68 · "Meet Mink" (builder D). Storyboard:
@@ -378,6 +379,7 @@ const section: CinemaSection = {
   shutter: () => 0.5,
 
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     T = v3Times(ctx);
     lensCtx = ctx;
     V3CTX = ctx;

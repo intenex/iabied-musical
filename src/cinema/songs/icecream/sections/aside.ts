@@ -13,6 +13,7 @@ import { asideTimes, type AsideTimes } from './aside-time.ts';
 import { renderV3Still } from './v3.ts';
 import { IC } from '../palette.ts';
 import { SHARED, ASIDE } from '../copy.ts';
+import { layFilmLook } from '../look.ts';
 
 /**
  * SPOKEN ASIDE · 113.68–126.94 · "It already happened" (builder D).
@@ -214,6 +215,7 @@ const section: CinemaSection = {
   shutter: (_ctx, t) => (T && t > T.madeUp && t < T.madeUp + PEEL_LAG + PEEL_DUR + FLY_DUR ? 0.25 : 0.5),
 
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     T = asideTimes(ctx);
 
     const cin = ctx.cin;

@@ -17,6 +17,7 @@ import { v1Times, type V1Times } from './v1-time.ts';
 import { BokehLights } from './intro-sparkle.ts';
 import { V1, SHARED } from '../copy.ts';
 import { IC } from '../palette.ts';
+import { layFilmLook } from '../look.ts';
 
 /**
  * VERSE 1 · 10.41–31.06 · "The aliens' guess" (builder B). Storyboard: docs/storyboard-05.md (VERSE 1).
@@ -359,6 +360,7 @@ const section: CinemaSection = {
   shutter: (_ctx, t) => (!T ? 0.5 : shotAt(t) === 'I' ? DIVE_SHUTTER : 0.5),
 
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     T = v1Times(ctx);
     const cin = ctx.cin;
     const spaceEnv = icStudio(cin.renderer, 'space');
