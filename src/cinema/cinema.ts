@@ -64,6 +64,13 @@ export interface LookOptions {
    * 0: one reach in world units at every distance, as before sweep 10's round 2 (look-dev: the before of a pair)
    */
   aoNear?: number;
+  /**
+   * How steeply a neighbour must rise above the surface before it occludes: the sine of the angle, 0..0.6. Shallow
+   * modelling (the tendons on the back of a hand, a gentle dish) then draws no dark streaks, and real creases and
+   * contacts keep their weight. Default 0.3 (17 degrees); 0.2 keeps more of the soft shading in shallow hollows, 0.4
+   * leaves only real creases. 0: every rise counts, as before sweep 10's round 2 (look-dev: the before of a pair)
+   */
+  aoAngle?: number;
   /** what full occlusion multiplies the colour by (default black): a warm dark like [0.3, 0.2, 0.14] reads as bounce light on paper and wood */
   aoTint?: [number, number, number];
   /** pixels brighter than [lo, hi] in scene light keep their light (default [2.5, 6]): lit signs, flames, glowing type */
@@ -186,6 +193,8 @@ export interface SubFrame {
 }
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+/** Grade.aoAngle when a film sets none */
+const AO_ANGLE = 0.3;
 /** the radical inverse of i in a base: the Halton sequence, for the soft lights' sample points */
 function halton(i: number, base: number): number {
   let f = 1, r = 0;
@@ -667,6 +676,7 @@ export class Cinema {
             uContactLen: { value: 0.25 },
             uLight: { value: new THREE.Vector4(0, 1, 0, 0) },
             uLens: { value: new THREE.Vector2(10, 0) },
+            uAoAngle: { value: 0 },
           },
           depthTest: false,
           depthWrite: false,
@@ -723,6 +733,7 @@ export class Cinema {
     u.uAoTight.value = G.aoTight ?? 0.22;
     u.uContactLen.value = G.contactLength ?? 0.025 * this.lens.focus;
     // the focus plane, and the lens blur's diameter in frame heights per unit of 1/z (none without an aperture)
+    u.uAoAngle.value = Math.min(0.6, Math.max(0, G.aoAngle ?? AO_ANGLE));
     u.uLens.value.set(G.aoNear === 0 ? 0 : Math.max(cam.near * 2, this.lens.focus), this.lens.aperture > 0 && n > 1 ? this.lensUniforms.uCoC.value / this.pxH : 0);
     ua.tGround.value = this.rtOccl.texture;
     ua.uRes.value.set(this.pxW, this.pxH);
