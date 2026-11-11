@@ -55,6 +55,13 @@ export interface LookOptions {
    * 0.06 x the focus distance, so it follows the shot's scale; set it to pin it through a focus pull
    */
   aoRadius?: number;
+  /**
+   * The reach as a share of the focus distance, used when aoRadius is unset (default 0.06, about a ninth of the frame
+   * height at the focus plane). On a macro, where a thin thing (a cable, a stem) sits just off a surface, the default
+   * draws a band several widths wide behind it: 0.02 to 0.03 draws a contact line. Unlike aoRadius it travels from
+   * shot to shot, so it can sit in the film-wide look
+   */
+  aoReach?: number;
   /** the tight ring's reach as a fraction of aoRadius (default 0.22): the dark line right at a contact */
   aoTight?: number;
   /**
@@ -786,7 +793,7 @@ export class Cinema {
     u.uProjScale.value = (e[5] * this.pxH) / 2;
     u.uAo.value = G.ao ?? 0;
     // unset reaches follow the shot's scale (the focus distance): a table-top shot and a hall both ground
-    u.uAoRadius.value = G.aoRadius ?? 0.06 * this.lens.focus;
+    u.uAoRadius.value = G.aoRadius ?? (G.aoReach ?? 0.06) * this.lens.focus;
     u.uAoTight.value = G.aoTight ?? 0.22;
     u.uAoWidth.value = Math.min(0.6, Math.max(0, G.aoWidth ?? 0));
     u.uContactLen.value = G.contactLength ?? 0.025 * this.lens.focus;
