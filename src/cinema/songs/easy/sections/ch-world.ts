@@ -26,6 +26,7 @@ import {
   type RiffleOpts,
 } from '../../../heroes/flapboard.ts';
 import { realFlaps } from '../../../heroes/ec-flapreal.ts';
+import { realLacquer } from '../../../heroes/ec-lacquer.ts';
 import { SHARED } from '../copy.ts';
 
 /**
@@ -314,7 +315,11 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const lacM = lacquerMaterial({ pin: 0, mirror: true });
   const hood = lacquerMaterial({ strip: 1, pin: 0.25 });
   const hoodM = lacquerMaterial({ strip: 1, pin: 0.25, mirror: true });
-  mats.push(lac, lacM, hood, hoodM);
+  // the lamp cans are cylinders: they keep a lacquer of their own (the mirror's rounded edge is for boxes only)
+  const canLac = lacquerMaterial({ pin: 0 });
+  mats.push(lac, lacM, hood, hoodM, canLac);
+  // sweep 10: the lacquer mirrors the hall (heroes/ec-lacquer.ts, LACQUER_LOOK; ?lacquer=0 = before)
+  realLacquer([lac, lacM, hood, hoodM], [board, mono]);
   const addBox = (w: number, h: number, d: number, x: number, y: number, z: number, m = lac, mm = lacM) => {
     const g = new THREE.BoxGeometry(w, h, d);
     const a = new THREE.Mesh(g, m);
@@ -441,7 +446,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   for (const li of [1, 2]) {
     const l = lamps[li];
     const d = l.target.clone().sub(l.pos).normalize();
-    const can = new THREE.Mesh(canG, lac);
+    const can = new THREE.Mesh(canG, canLac);
     can.position.copy(l.pos);
     can.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d);
     root.add(can);
