@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { SUNG as LOOK, MANUAL } from '../look.ts';
+import { SUNG as LOOK, MANUAL, layFilmLook } from '../look.ts';
 import { PcRoom, ROOM, softStrike, mkCanvas, type RoomState } from '../../../heroes/pc-room.ts';
 import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { v1Times, type V1Times } from './a-time.ts';
@@ -472,6 +472,7 @@ function subject(id: ShotId): THREE.Vector3 {
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
+    layFilmLook(ctx.cin);
     V = v1Times(ctx);
     room = await PcRoom.create(ctx.cin);
     ctx.group.add(room.group);

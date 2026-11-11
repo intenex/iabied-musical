@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hash, noise1 } from '../../../kit/anim.ts';
 import { minJerk, springStep, springKick, easeIO, move, arc, curveV3 } from '../../../kit/motion.ts';
 import { bellN, bellQ } from '../../../kit/hand-motion.ts';
-import { ROOM as ROOM_LOOK, MANUAL, phonePrintout } from '../look.ts';
+import { ROOM as ROOM_LOOK, MANUAL, phonePrintout, layFilmLook } from '../look.ts';
 import { BUILD } from '../copy.ts';
 import { PC } from '../palette.ts';
 import { ROOM, type RoomState } from '../../../heroes/pc-room.ts';
@@ -544,6 +544,7 @@ const SUBJECT_X: Partial<Record<ShotId, number>> = { S0: 0, S1: -1.35, S3: -1.35
 // ---------------------------------------------------------------- section
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     await buildFonts();
     const T = buildTimes(ctx);
     const cin = ctx.cin;

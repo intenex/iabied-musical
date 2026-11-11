@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { MANUAL } from '../look.ts';
+import { MANUAL, layFilmLook } from '../look.ts';
 import { fontsReady } from './e-art.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
 import { Page, END_DIALS } from './outro-page.ts';
@@ -74,6 +74,7 @@ function jetAt(t: number, T: OutroTimes) {
 
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     await fontsReady();
     const T = outroTimes(ctx);
     const { cin } = ctx;
