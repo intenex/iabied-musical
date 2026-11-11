@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, layFilmLook } from '../look.ts';
 import { V2B } from '../copy.ts';
 import { Ladder, LADDER, boardsReady, type MoveSpec } from '../../../heroes/ps-boards.ts';
 import { Forge, FORGE, forgeReady } from '../../../heroes/ps-forge.ts';
@@ -200,6 +200,7 @@ function shotAt(T: V2bTimes, t: number): Shot {
 
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin); // the film's shared look (sweep 10): ../look.ts FILM_LOOK
     await boardsReady();
     await forgeReady();
     const T = v2bTimes(ctx);

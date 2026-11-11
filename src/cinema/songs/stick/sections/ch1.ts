@@ -6,7 +6,7 @@ import { StickSet, AllowedCards, stickArrival, type StickSpec } from '../../../h
 import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, layFilmLook } from '../look.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
@@ -220,6 +220,7 @@ function buildBoard() {
 
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin); // the film's shared look (sweep 10): ../look.ts FILM_LOOK
     await codexReady();
     const cin = ctx.cin;
     const T = ch1Times(ctx);
