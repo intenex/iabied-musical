@@ -114,7 +114,14 @@
   "THE ASSISTANT": "アシスタント",
   "friendly · helpful · fine": "友好的・お役立ち・問題なし",
   "✕ UNVERIFIED": "✕ 未検証",
-  "WE DON'T KNOW WHAT WE MADE": "何を作ったか わからない"
+  "WE DON'T KNOW WHAT WE MADE": "何を作ったか わからない",
+  "RESEARCHERS LOOKED INSIDE A SMALL AI · {n}": "研究者が 小さなAIの 中を のぞいた・{n}年",
+  "IT SUMS UP EACH SENTENCE ON THE PERIOD": "AIは 一文の 中身を 最後の ピリオドに まとめていた",
+  "ONE DOT · ONE SMALL MODEL": "点ひとつ・小さな モデル ひとつ",
+  "TAKE AWAY THE PERIOD AT THE END:": "最後の ピリオドを 取ると：",
+  "A SMALL AI GETS THIS SENTENCE WORSE. YOU DON'T.": "小さなAIは この文が 分かりにくくなる。 あなたは 平気。",
+  "A BRAIN": "脳",
+  "AN AI": "AI"
  },
  "keep": [
   "TC {n}",

@@ -5,8 +5,10 @@ import { Singularity } from '../../../heroes/singularity.ts';
 import { blockFont, blockMaterial, type BlockFont, type BlockMaterial } from '../../../heroes/blocktype.ts';
 import { Dust } from '../../../dust.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hash, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
-import { frameMarks } from '../../../hud.ts';
+import { HUD, frameMarks } from '../../../hud.ts';
+import { fitText, drawFitted, type FitBox } from '../../../kit/fit.ts';
 import { Threads } from './bridge-threads.ts';
+import { BRIDGE } from '../copy.ts';
 
 /**
  * BRIDGE, part 1: "It gathers its thoughts on the period / Builds a world on
@@ -29,6 +31,28 @@ const FADE_IN_TO = 149.1;
 const HUD_IN = 148.9;
 /** the dot collapses into the black hole this long after "period" */
 const COLLAPSE_AFTER_PERIOD = 0.36;
+/**
+ * THE FINDING (sweep 9: a viewer saw a stunning black hole and no idea why): a calm mono plate says what the hole is,
+ * what researchers found inside a small AI, in three pages keyed to sung words (copy.ts BRIDGE.hole):
+ *  1. from "It" + `in`: who looked and what they found;
+ *  2. from "world": UNDERSTOOD 0.000% (verse 2's verdict) ticks to 0.001% on "dot", ONE DOT · ONE SMALL MODEL over it;
+ *  3. from "The" (the pangram, sung with no period): what a missing period does to a small AI, until "(Stop.)".
+ * A page swap is a dip (the old row fades out, then the new one in), so two texts never print over each other.
+ * 16:9: right-aligned to `l.right` px from the right edge, in the band above the ring of type (its top is ~170 px);
+ * 9:16: centred in the empty top of the frame. `y1`/`y2`: each row's cap centre; `h1`/`h2`: the rows' boxes (row 2
+ * wraps to two lines in 9:16); `s1`/`s2`/`sU`: the largest sizes (px). `scrim`: a soft dark behind the plate that only
+ * shows where the disk's haze reaches it (the push-in on "dog").
+ */
+const FINDING = {
+  in: 0.3,
+  fadeIn: 0.3,
+  fadeOut: 0.18,
+  l: { right: 96, w: 1100, y1: 92, h1: 30, y2: 140, h2: 50, s1: 18, s2: 30, sU: 44 },
+  p: { side: 64, y1: 236, h1: 40, y2: 330, h2: 120, s1: 24, s2: 42, sU: 64 },
+  /** the 0.001 lights blue on "dot" and settles to bone over this many seconds */
+  tickSettle: 0.8,
+  scrim: 0.75,
+};
 /** the grade: monochrome night (the collapse flash adds aberration in update) */
 const GRADE = {
   exposure: 1.0,
@@ -97,6 +121,10 @@ export class HoleShot {
   t2 = 153.12;
   t3 = 156.14;
   tStop = 159.58;
+  /** the plate's pages (FINDING): line 1's "It", line 2's "world" and "dot" (fallbacks; set from the clock in setup) */
+  tIt = 149.22;
+  tWorld = 153.8;
+  tDot = 154.74;
   size1 = 0.3;
 
   async setup(ctx: SectionCtx) {
@@ -144,6 +172,10 @@ export class HoleShot {
     }
     this.t3 = L3.t0;
     this.tStop = lines[3]?.t0 ?? this.tStop;
+    const word = (l: typeof L2, re: RegExp, d: number) => l.words.find((w) => re.test(w.text))?.t0 ?? d;
+    this.tIt = L1.t0;
+    this.tWorld = word(L2, /^world/i, this.tWorld);
+    this.tDot = word(L2, /^dot/i, this.tDot);
   }
 
   /** camera orbit angle (radians) around the hole at time t */
@@ -426,5 +458,99 @@ export class HoleShot {
     const { cin } = ctx;
     const a = clamp01((t - HUD_IN) / 0.5) * (1 - seg(t, this.tStop - 0.15, this.tStop));
     frameMarks(cin.hud, cin.W, cin.H, 0.6 * a);
+    this.finding(ctx, t, a);
   }
+
+  /** the plate that says what the hole is (FINDING, copy.ts BRIDGE.hole) */
+  finding(ctx: SectionCtx, t: number, a: number) {
+    const { cin } = ctx;
+    const c = cin.hud;
+    const F = FINDING;
+    const P = cin.portrait;
+    const L = F.l;
+    const Pp = F.p;
+    const H = BRIDGE.hole;
+    const t1 = this.tIt + F.in;
+    const t2 = this.tWorld;
+    const t3 = this.t3;
+    // a row's alpha over its page [from, to): fades in after the previous text has faded out (a dip, never a crossfade)
+    const page = (from: number, to: number, dipIn = true) =>
+      smooth(seg(t, from + (dipIn ? F.fadeOut : 0), from + (dipIn ? F.fadeOut : 0) + F.fadeIn)) * (1 - smooth(seg(t, to, to + F.fadeOut)));
+    const tick = t >= this.tDot;
+    // row 1: the header (page 1 and the start of page 2), the tag from "dot", the no-period line on page 3
+    const rows1: [string, number, string][] = [
+      [H.found, page(t1, this.tDot, false), HUD.dim],
+      [H.tag, page(this.tDot, t3), HUD.blue],
+      [H.noPeriod, page(t3, this.tStop - 0.15), HUD.dim],
+    ];
+    // row 2: the finding, then UNDERSTOOD (0.000 -> 0.001 on "dot"), then what a missing period does
+    const settle = smooth(seg(t, this.tDot, this.tDot + F.tickSettle));
+    const rows2: [string, number, string, boolean][] = [
+      [H.finding, page(t1, t2, false), HUD.bone, false],
+      [H.understood(tick ? '0.001' : '0.000'), page(t2, t3), tick ? mixHex(HUD.blue, HUD.bone, settle) : HUD.bone, true],
+      [H.worse, page(t3, this.tStop - 0.15), HUD.bone, false],
+    ];
+    const vis = Math.max(...rows1.map((r) => r[1]), ...rows2.map((r) => r[1])) * a;
+    if (vis <= 0.01) return;
+    const W = cin.W;
+    const box1: FitBox = P ? { x: Pp.side, y: Pp.y1 - Pp.h1 / 2, w: W - 2 * Pp.side, h: Pp.h1 } : { x: W - L.right - L.w, y: L.y1 - L.h1 / 2, w: L.w, h: L.h1 };
+    const box2: FitBox = P ? { x: Pp.side, y: Pp.y2 - Pp.h2 / 2, w: W - 2 * Pp.side, h: Pp.h2 } : { x: W - L.right - L.w, y: L.y2 - L.h2 / 2, w: L.w, h: L.h2 };
+    const align = P ? 'center' : 'right';
+    // the scrim: only as the camera pushes into the disk's haze on "lazy dog" (before that the plate sits on black, and
+    // a scrim would only dim the ring's type), centred on the plate, soft-edged
+    const scrim = F.scrim * a * rows2[2][1] * smooth(seg(t, this.tStop - 1.6, this.tStop - 1.0));
+    if (scrim > 0.01) {
+      const cx = P ? W / 2 : W - L.right - 460;
+      const cy = P ? (Pp.y1 + Pp.y2) / 2 : (L.y1 + L.y2) / 2;
+      const rx = P ? W * 0.55 : 720;
+      const ry = P ? 230 : 120;
+      c.save();
+      c.translate(cx, cy);
+      c.scale(1, ry / rx);
+      const g = c.createRadialGradient(0, 0, rx * 0.3, 0, 0, rx);
+      g.addColorStop(0, `rgba(2,3,6,${scrim})`);
+      g.addColorStop(1, 'rgba(2,3,6,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, rx, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+    for (const [s, k, col] of rows1) {
+      if (k * a <= 0.01) continue;
+      c.save();
+      c.globalAlpha = k * a;
+      c.fillStyle = col;
+      const r = fitText(c, s, box1, { id: 'grown/bridge/finding-1', family: 'Martian Mono', weight: 500, maxSize: P ? Pp.s1 : L.s1, minSize: 12, align, upper: true, tracking: 0.04, padding: 0, maxLines: 1 });
+      drawFitted(c, r);
+      c.restore();
+    }
+    for (const [s, k, col, big] of rows2) {
+      if (k * a <= 0.01) continue;
+      c.save();
+      c.globalAlpha = k * a;
+      c.fillStyle = col;
+      const r = fitText(c, s, box2, {
+        id: big ? 'grown/bridge/finding-understood' : 'grown/bridge/finding-2',
+        family: 'Martian Mono',
+        weight: big ? 300 : 400,
+        maxSize: big ? (P ? Pp.sU : L.sU) : P ? Pp.s2 : L.s2,
+        minSize: 14,
+        align,
+        upper: true,
+        padding: 0,
+        lineHeight: 1.3,
+        maxLines: big || !P ? 1 : 2,
+      });
+      drawFitted(c, r);
+      c.restore();
+    }
+  }
+}
+
+/** a colour between two '#rrggbb' colours */
+function mixHex(a: string, b: string, k: number) {
+  const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  const ch = (i: number) => Math.round(lerp(p(a, i), p(b, i), clamp01(k)));
+  return `rgb(${ch(0)},${ch(1)},${ch(2)})`;
 }

@@ -25,6 +25,7 @@ import {
   type LandOpts,
   type RiffleOpts,
 } from '../../../heroes/flapboard.ts';
+import { realFlaps } from '../../../heroes/ec-flapreal.ts';
 import { SHARED } from '../copy.ts';
 
 /**
@@ -304,6 +305,9 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const mono = new FlapBoard(monoCells, atlas, { aspect: 0.64 });
   root.add(mono.group);
   mirrorRoot.add(mono.mirror());
+  // sweep 10: the flaps as real objects under one side key (heroes/ec-flapreal.ts, FLAP_LOOK; ?flapreal=0 = before)
+  realFlaps(board);
+  realFlaps(mono);
 
   // ---- board body, hoods, frames (lacquer)
   const lac = lacquerMaterial({ pin: 0 });

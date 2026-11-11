@@ -205,15 +205,26 @@ const PIGEON = { x: 1.55, y: 0.66, cols: 5, rows: 5, cell: [0.16, 0.13] as [numb
 const BOUNCE_POWER = 0.5;
 /** how far the pull chain drops on the click (m) */
 const CHAIN_DROP = 0.012;
+/** Look (sweep 10) · grounding and the film curve, for every shot of the film (the shared look: recipes in
+ *  docs/progress/mv/sweep10/look.md). `ao` darkens creases and the places where things meet (0 = off) and `aoTint`
+ *  keeps that dark warm, as paper and wood have it; `contact` is the thin shadow a sheet lays on the blotter on the
+ *  side away from the lamp; `film` mixes in the filmic tone curve (0 = the old curve; 0.6 keeps lit paper off the
+ *  clip). A section can override any of them for a shot: `gradeOffice(cin, { ao: 0 })` */
+export const OFFICE_LOOK = { ao: 0.6, contact: 0.6, film: 0.6, aoTint: [0.3, 0.2, 0.14] as [number, number, number] };
 /** the key light's power (the lamp bulb) */
-const KEY_POWER = 1.6;
+const KEY_POWER = 1.9;
 /** Look (sweep 10) · the lamp's pool on the desk: the cone's half angle (rad; smaller = a tighter pool) and how much of
  *  it is soft falloff (1 = the light eases from the pool's centre all the way to its edge, no visible rim) */
-const KEY_POOL = { angle: 0.86, soft: 1.0 };
+const KEY_POOL = { angle: 0.74, soft: 1.0 };
 /** Look (sweep 10) · the room's fill under the lamp: `dark` with the lamp off, plus `lamp` with it on (it was 0.25 and
  *  0.55: a fill that strong flattened the pool), and its tones (sky, ground): a cool dusk from the window against the
  *  warm lamp, so the shadows on the desk read blue-grey, not brown */
-const FILL = { dark: 0.22, lamp: 0.3, sky: 0x4a4a52, ground: 0x0f0c0a };
+const FILL = { dark: 0.2, lamp: 0.2, sky: 0x4a4a52, ground: 0x0f0c0a };
+/** Look (sweep 10) · the cool rim: a low, shadowless light from behind the desk on the door's side (the machine's
+ *  blue glass is its motive). It rakes the desk toward the lens, so leather, brass, wax and paper edges take a cool
+ *  sheen against the warm pool. `power` 0 switches it off; `from` is where it comes from, relative to the lamp's aim
+ *  (m: x toward the door, y up, z back); `dark` is how much of it stays with the lamp off */
+const RIM = { color: 0x9fb4d8, power: 0.3, from: [0.7, 0.66, -1.5] as [number, number, number], dark: 0.35 };
 /** Look (sweep 10) · the lamp breathes: a slow, small swell of the key (`amount` of its power; `rate` in rad/s). It
  *  depends only on the frame's time. 0 switches it off */
 const KEY_BREATH = { amount: 0.02, rate: 0.9 };
@@ -414,8 +425,8 @@ export const OFFICE_GRADE = {
   contrast: 1.06,
   lift: [0.006, 0.005, 0.008] as [number, number, number],
 };
-export function gradeOffice(cin: Cinema, o: Partial<typeof OFFICE_GRADE> & Record<string, unknown> = {}) {
-  Object.assign(cin.grade, OFFICE_GRADE, o);
+export function gradeOffice(cin: Cinema, o: Partial<typeof OFFICE_GRADE> & Partial<typeof OFFICE_LOOK> & Record<string, unknown> = {}) {
+  Object.assign(cin.grade, OFFICE_GRADE, OFFICE_LOOK, o);
 }
 
 /** the film's slate, top-left (64 px from the edges), the same in every section */
@@ -994,6 +1005,7 @@ export class HcOffice {
     lime: THREE.SpotLight;
     behind: THREE.PointLight;
     bounce: THREE.PointLight;
+    rim: THREE.DirectionalLight;
   };
   private props = new Map<PropKey, THREE.Object3D>();
   private lampRoot = new THREE.Group();
@@ -1076,7 +1088,11 @@ export class HcOffice {
     const bounce = new THREE.PointLight(0xffb070, 0, 5, 2);
     bounce.position.set(LAMP_AIM.x - 0.2, 0.9, LAMP_AIM.z + 0.4);
     G.add(bounce);
-    this.lights = { key, fill, door, doorFloor, lime, behind, bounce };
+    const rim = new THREE.DirectionalLight(RIM.color, 0);
+    rim.position.set(LAMP_AIM.x + RIM.from[0], RIM.from[1], LAMP_AIM.z + RIM.from[2]);
+    rim.target.position.copy(LAMP_AIM);
+    G.add(rim, rim.target);
+    this.lights = { key, fill, door, doorFloor, lime, behind, bounce, rim };
 
     // ---------------- room
     if (this.want(opts, 'room')) {
@@ -1749,6 +1765,9 @@ export class HcOffice {
 
     // ---- fill: warm bounce off the blotter and desk
     L.fill.intensity = (FILL.dark + FILL.lamp * lamp) * (s.fill ?? 1);
+    L.rim.intensity = RIM.power * (RIM.dark + (1 - RIM.dark) * lamp) * (s.fill ?? 1);
+    // the contact shadows fall away from the lamp while it is the key (with it low, the brightest shadow-casting light)
+    if (lamp > 0.3) this.cin.grade.contactLight = L.key;
     L.bounce.intensity = lamp * BOUNCE_POWER * (s.fill ?? 1) * (1 - warm * 0.4);
     L.bounce.color.set(0xffb070).lerp(new THREE.Color(HC.heat), warm * 0.7);
     L.fill.color.set(FILL.sky).lerp(new THREE.Color(HC.heat), heat * 0.4);

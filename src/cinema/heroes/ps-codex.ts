@@ -133,6 +133,36 @@ const nz = (x: number, s = 0) => {
 
 export type P2 = [number, number];
 
+/**
+ * THE CARD LOOK (sweep 10): how the cut paper catches the light, for every figure and card in the film.
+ * `&card=0` on the studio URL draws the film without it (the before). All of it lives in the card's own
+ * shader (`codexMats`): nothing here moves, so nothing can boil; it only answers the scene's lights.
+ */
+const CARD_FLAG = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('card') : null;
+export const CARD_LOOK = {
+  /** the whole look on or off */
+  on: CARD_FLAG !== '0',
+  /** the pressed-down band at the cut, on the card's face: its width in cm at life size ... */
+  bevelCm: 0.3,
+  /** ... never thinner than this many pixels on screen (so a mid shot still shows the cut) ... */
+  bevelMinPx: 2.2,
+  /** ... and never wider than this many atlas texels (the atlas's cells are 4 texels apart) */
+  bevelMaxTexels: 3.4,
+  /** how far the paper turns outward at the cut (the tangent of the angle: 1.3 is about 52 degrees) */
+  tilt: 1.3,
+  /** 0..1 how dark the cut's far side goes (0 = none) */
+  shade: 0.7,
+  /** the lit side of the cut, and the warm rim on a card that has the fire behind it (0 = none) */
+  rim: 0.55,
+  /** firelight coming through unpainted paper when the fire is behind the card (0 = none) */
+  thru: 0.05,
+  /** the height of the amate fibres under raking light, in metres (close-ups only; 0 = none) */
+  fibre: 0.0005,
+  /** cm of card per pixel: the fibre relief is full below `fibreNear` and gone above `fibreFar` */
+  fibreNear: 0.03,
+  fibreFar: 0.09,
+};
+
 /** the codex palette (sRGB hex); PS holds the song-wide colours */
 export const CODEX = {
   ...PS,
@@ -863,25 +893,62 @@ uniform float uDraw, uErase, uDrain, uInkAmt, uLift, uGlint, uGlintPos, uGlintW,
 uniform vec3 uInkCol, uBlank, uGlintAxis;
 varying vec3 vPObj;
 varying vec3 vNObj;
+varying vec3 vTX;
+varying vec3 vTY;
 ${NOISE}
+// paper is lit, never glowing: a soft knee on the light it receives (close to the fire it saturates gently);
+// white cotton a metre from the flame tops out around 0.6: warmly lit, fully readable, never glowing
+vec3 paperKnee(vec3 dd) {
+  float m = max(max(dd.r, dd.g), dd.b);
+  float knee = 0.3;
+  float mm = m > knee ? knee + (m - knee) / (1.0 + (m - knee) / 0.32) : m;
+  return dd * (mm / max(m, 1e-5));
+}
 `;
+const f = (x: number) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 
 /** [face, edge] materials for codex card (lit by the scene's lights) */
 export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | null): [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial] {
   const face = new THREE.MeshStandardMaterial({ map: paint, alphaTest: 0.5, roughness: 0.9, metalness: 0, envMap: env, envMapIntensity: 0.012 });
+  const L = CARD_LOOK;
   face.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vPObj;\nvarying vec3 vNObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPObj = position; vNObj = normal;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPObj;\nvarying vec3 vNObj;\nvarying vec3 vTX;\nvarying vec3 vTY;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvPObj = position; vNObj = normal; vTX = mat3(modelViewMatrix) * vec3(1.0, 0.0, 0.0); vTY = mat3(modelViewMatrix) * vec3(0.0, 1.0, 0.0);',
+      );
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + INK_GLSL)
       .replace(
         '#include <map_fragment>',
         /* glsl */ `#include <map_fragment>
         float inkCov = 0.0; float gloss = 0.0;
+        float cardEdge = 0.0; vec2 cardOut = vec2(0.0); float cardFib = 0.5; float cardPx = 1.0;
         {
           vec3 q = vPObj * 100.0; // cm
+          ${
+            L.on
+              ? /* glsl */ `{
+            // THE CUT: how close this point is to the card's cut edge and which way is out, from the paint's alpha
+            vec2 gx = vec2(dFdx(q.x), dFdy(q.x)), gy = vec2(dFdx(q.y), dFdy(q.y));
+            cardPx = max(length(gx), length(gy)); // cm of card per pixel
+            vec2 uvPerCm = vec2(length(vec2(dFdx(vMapUv.x), dFdy(vMapUv.x))) / max(length(gx), 1e-6), length(vec2(dFdx(vMapUv.y), dFdy(vMapUv.y))) / max(length(gy), 1e-6));
+            float bw = max(${f(L.bevelCm)}, ${f(L.bevelMinPx)} * cardPx);
+            vec2 br = min(bw * uvPerCm, ${f(L.bevelMaxTexels)} / vec2(textureSize(map, 0)));
+            float aS = 0.0; vec2 gS = vec2(0.0);
+            for (int i = 0; i < 8; i++) {
+              float an = float(i) * 0.7853982 + 0.3927;
+              vec2 d = vec2(cos(an), sin(an));
+              float a1 = texture2D(map, vMapUv + d * br).a + 0.5 * texture2D(map, vMapUv + d * br * 0.5).a;
+              aS += a1; gS += d * a1;
+            }
+            cardEdge = clamp(2.0 * (1.0 - aS / 12.0), 0.0, 1.0);
+            cardOut = -gS;
+          }`
+              : ''
+          }
           float back = step(vNObj.z, -0.5);
           vec4 s = texture2D(uInk, vMapUv);
           float ord = (s.g * 255.0 * 256.0 + s.b * 255.0) / 65535.0;
@@ -900,6 +967,7 @@ export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | nu
           paintC = mix(paintC, blankC, max(uDrain, back));
           vec3 inkC = uInkCol * (0.85 + 0.3 * bl);
           diffuseColor.rgb = mix(paintC, inkC, inkCov);
+          cardFib = fib;
         }`,
       )
       .replace(
@@ -912,14 +980,56 @@ export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | nu
         '#include <aomap_fragment>',
         /* glsl */ `#include <aomap_fragment>
         {
-          // paper is lit, never glowing: a soft knee on the light it receives (close to the fire it saturates gently)
-          vec3 dd = reflectedLight.directDiffuse;
-          float m = max(max(dd.r, dd.g), dd.b);
-          // (white cotton a metre from the flame tops out around 0.6: warmly lit, fully readable, never glowing)
-          float knee = 0.3;
-          float mm = m > knee ? knee + (m - knee) / (1.0 + (m - knee) / 0.32) : m;
-          reflectedLight.directDiffuse = dd * (mm / max(m, 1e-5));
-          reflectedLight.directSpecular *= 0.5 * (mm / max(m, 1e-5));
+          float cardShade = 1.0; vec3 cardAdd = vec3(0.0);
+          ${
+            L.on
+              ? /* glsl */ `{
+            vec3 P = -vViewPosition;
+            vec3 Nf = normal;
+            // amate fibre as relief: raking firelight picks the fibres out (up close only: it fades before it could alias)
+            vec3 dpx = dFdx(P), dpy = dFdy(P);
+            float hx = dFdx(cardFib), hy = dFdy(cardFib);
+            vec3 r1 = cross(dpy, Nf), r2 = cross(Nf, dpx);
+            float det = dot(dpx, r1);
+            float fibK = ${f(L.fibre)} * (1.0 - smoothstep(${f(L.fibreNear)}, ${f(L.fibreFar)}, cardPx)) * (1.0 - inkCov * 0.6);
+            vec3 Nr = normalize(abs(det) * Nf - fibK * sign(det) * (hx * r1 + hy * r2) + 1e-12 * Nf);
+            // the cut: the paper turns outward in a thin band at its edge, so the edge toward a light catches
+            // it and the edge away from it falls into shade (what makes a cut-out read as card with thickness)
+            float e = smoothstep(0.0, 1.0, cardEdge);
+            vec3 outV = normalize(vTX * cardOut.x + vTY * cardOut.y + 1e-6 * Nf);
+            vec3 Nb = normalize(Nr + ${f(L.tilt)} * e * outV);
+            vec3 sFlat = vec3(0.0), sBev = vec3(0.0), sThru = vec3(0.0);
+            #if NUM_POINT_LIGHTS > 0
+            for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+              vec3 lv = pointLights[i].position - P;
+              float ld = length(lv);
+              vec3 Ld = lv / max(ld, 1e-4);
+              vec3 c = pointLights[i].color * getDistanceAttenuation(ld, pointLights[i].distance, pointLights[i].decay);
+              sFlat += c * saturate(dot(Nf, Ld)); sBev += c * saturate(dot(Nb, Ld)); sThru += c * saturate(dot(-Nf, Ld));
+            }
+            #endif
+            #if NUM_DIR_LIGHTS > 0
+            for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+              vec3 Ld = directionalLights[i].direction;
+              vec3 c = directionalLights[i].color;
+              sFlat += c * saturate(dot(Nf, Ld)); sBev += c * saturate(dot(Nb, Ld));
+            }
+            #endif
+            float lF = dot(sFlat, vec3(0.3333)), lB = dot(sBev, vec3(0.3333));
+            vec3 A = diffuseColor.rgb * RECIPROCAL_PI;
+            // how much of the face's light really arrived (another card's shadow takes the lit cut with it)
+            float got = clamp(dot(reflectedLight.directDiffuse, vec3(0.3333)) / max(dot(A * sFlat, vec3(0.3333)), 1e-5), 0.0, 1.0);
+            float lit = mix(1.0, got, smoothstep(0.0, 0.25, lF / max(lB, 1e-4)));
+            cardShade = mix(1.0, clamp(lB / max(lF, 1e-4), 0.0, 1.0), ${f(L.shade)} * step(1e-4, lF));
+            cardAdd = A * (max(sBev - sFlat, 0.0) * lit * ${f(L.rim)} + sThru * ${f(L.thru)} * (1.0 - inkCov));
+          }`
+              : ''
+          }
+          float m0 = max(max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), reflectedLight.directDiffuse.b);
+          vec3 kd = paperKnee(reflectedLight.directDiffuse);
+          float m1 = max(max(kd.r, kd.g), kd.b);
+          reflectedLight.directDiffuse = kd * cardShade + paperKnee(cardAdd);
+          reflectedLight.directSpecular *= 0.5 * (m1 / max(m0, 1e-5));
         }`,
       )
       .replace(
@@ -937,7 +1047,7 @@ export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | nu
         }`,
       );
   };
-  face.customProgramCacheKey = () => 'ps-codex-face';
+  face.customProgramCacheKey = () => 'ps-codex-face' + (L.on ? '-look' : '');
   const edge = new THREE.MeshStandardMaterial({ color: new THREE.Color(CODEX.paperEdge), roughness: 0.95, metalness: 0, envMap: env, envMapIntensity: 0.02 });
   return [face, edge];
 }

@@ -70,6 +70,36 @@ export const PYLON = {
   power: 2.4,
 };
 
+/**
+ * THE LIGHT'S SHAPE (sweep 10). Four equal lamps from four corners lit every surface the same from both sides: a stand
+ * read as a flat sheet and a bowed card had no gradient across it. Now every stand has a key and a fill, and the
+ * floods' light on the stands falls away up the tiers (they are trained on the pitch).
+ */
+export const LIGHT_SHAPE = {
+  /** each pylon's share of the light (NE, SE, SW, NW): neighbours alternate, so every stand's two far pylons are a
+   *  key and a fill (1, 1, 1, 1 = the old even light; keep the mean near 1) */
+  share: [1.3, 0.72, 1.3, 0.72],
+  /** the key pylons' tint and the fill pylons' tint (linear multipliers): a warm key, a cooler fill */
+  keyTint: [1.0, 0.975, 0.93] as [number, number, number],
+  fillTint: [0.9, 0.97, 1.08] as [number, number, number],
+  /** the floods' light on the stands: full up to `fallY0` m over the pitch, down to `fallTop` of it by `fallY1` m */
+  fallY0: 14,
+  fallY1: 50,
+  fallTop: 0.78,
+};
+/**
+ * THE HAZE'S GLOW (sweep 10): the damp air between the lens and a surface scatters the lamps' light forward, so the
+ * haze is brightest looking toward a lamp head and nearly clear looking away (it was one flat colour, too thin to see).
+ */
+export const HAZE_GLOW = {
+  /** how much of a pylon's light the haze sends to the lens looking straight at its head (× the pylon's irradiance) */
+  gain: 0.05,
+  /** the forward lobe's tightness (Henyey-Greenstein g: 0 = even in every direction, 0.8 = a tight glow round the lamp) */
+  g: 0.82,
+  /** the haze the lens looks through is at least this many times the flat density (the glow needs air to show in) */
+  thick: 1,
+};
+
 export const PYLONS: Pylon[] = (() => {
   const out: Pylon[] = [];
   const R = BOWL.r0 + PYLON.d;
@@ -166,6 +196,12 @@ export const SDL_U = {
 export const SDL_GLSL = /* glsl */ `
   #define SDL_N ${NL}
   #define SDL_PYL ${PYLON_COUNT}
+  #define SDL_FALL_Y0 ${LIGHT_SHAPE.fallY0.toFixed(2)}
+  #define SDL_FALL_Y1 ${LIGHT_SHAPE.fallY1.toFixed(2)}
+  #define SDL_FALL_TOP ${LIGHT_SHAPE.fallTop.toFixed(3)}
+  #define SDL_HAZE_GAIN ${HAZE_GLOW.gain.toFixed(4)}
+  #define SDL_HAZE_G ${HAZE_GLOW.g.toFixed(3)}
+  #define SDL_HAZE_THICK ${HAZE_GLOW.thick.toFixed(3)}
   uniform vec3 sdlP[SDL_N]; uniform vec3 sdlD[SDL_N]; uniform vec3 sdlC[SDL_N]; uniform vec3 sdlK[SDL_N];
   uniform float sdlR[SDL_N];
   uniform vec3 sdlAmb, sdlFogC; uniform float sdlFogD, sdlTime;
@@ -184,7 +220,7 @@ export const SDL_GLSL = /* glsl */ `
   vec3 sdlE(int i, vec3 p, out vec3 L){
     vec3 d = sdlP[i] - p; float r = length(d); L = d / max(r, 1e-4);
     float cone = sdlK[i].z > 0.5 ? 1.0 : smoothstep(sdlK[i].x, sdlK[i].y, dot(-L, sdlD[i]));
-    if (i < SDL_PYL) cone *= sdlPoolAt(p);
+    if (i < SDL_PYL) cone *= sdlPoolAt(p) * mix(1.0, SDL_FALL_TOP, smoothstep(SDL_FALL_Y0, SDL_FALL_Y1, p.y));
     float fall = sdlR[i] > 0.0 ? 1.0 / (1.0 + r*r / (sdlR[i]*sdlR[i]*0.04)) * (1.0 - smoothstep(sdlR[i]*0.7, sdlR[i], r)) : 1.0;
     return sdlC[i] * cone * fall;
   }
@@ -213,9 +249,48 @@ export const SDL_GLSL = /* glsl */ `
       spec += E * pow(max(dot(n, h), 0.0), shin) * (shin + 8.0) * 0.0398 * nl;
     }
   }
+  // sdlShadeV plus a glossy coat over the surface (card stock's varnish, a poncho, wet paint): coat is the coat's
+  // highlight from every lamp (GGX at roughness rough, Fresnel from f0; add it to the colour as it is), and back
+  // the irradiance on the surface's other side (for light coming through thin stock)
+  void sdlShadeC(vec3 p, vec3 n, vec3 v, float shin, vec4 vis, float rough, float f0, out vec3 dif, out vec3 spec, out vec3 coat, out vec3 back){
+    dif = sdlAmb * (0.6 + 0.4 * n.y); spec = vec3(0.0); coat = vec3(0.0); back = sdlAmb * (0.6 - 0.4 * n.y);
+    float a = rough * rough, a2 = a * a;
+    float nv = max(dot(n, v), 1e-3);
+    for(int i = 0; i < SDL_N; i++){
+      if(sdlC[i].x + sdlC[i].y + sdlC[i].z <= 0.0) continue;
+      vec3 L; vec3 E = sdlE(i, p, L);
+      if (i < 4) E *= (i == 0 ? vis.x : i == 1 ? vis.y : i == 2 ? vis.z : vis.w);
+      float nlS = dot(n, L);
+      back += E * max(-nlS, 0.0);
+      if (nlS <= 0.0) continue;
+      float nl = nlS;
+      dif += E * nl;
+      vec3 h = normalize(L + v);
+      float nh = max(dot(n, h), 0.0);
+      spec += E * pow(nh, shin) * (shin + 8.0) * 0.0398 * nl;
+      float dd = nh * nh * (a2 - 1.0) + 1.0;
+      float D = a2 / (3.14159265 * dd * dd);
+      float G = 0.5 / (nl * (nv * (1.0 - a) + a) + nv * (nl * (1.0 - a) + a));
+      float F = f0 + (1.0 - f0) * pow(1.0 - max(dot(v, h), 0.0), 5.0);
+      coat += E * (D * G * F * nl);
+    }
+  }
+  // the haze's colour along a ray from the lens (unit rd): the flat haze plus each pylon's forward-scattered glow
+  vec3 sdlHazeC(vec3 rd){
+    vec3 c = sdlFogC;
+    float g = SDL_HAZE_G, g2 = g * g;
+    for(int i = 0; i < SDL_PYL; i++){
+      float mu = dot(rd, normalize(sdlP[i] - cameraPosition));
+      // Henyey-Greenstein, scaled so looking straight at the lamp gives 1
+      float ph = pow((1.0 - g) * (1.0 - g) / (1.0 + g2 - 2.0 * g * mu), 1.5);
+      c += sdlC[i] * (SDL_HAZE_GAIN * ph);
+    }
+    return c;
+  }
   vec3 sdlFog(vec3 col, vec3 p){
-    float d = length(cameraPosition - p);
-    return mix(col, sdlFogC, 1.0 - exp(-d * sdlFogD));
+    vec3 ray = p - cameraPosition;
+    float d = length(ray);
+    return mix(col, sdlHazeC(ray / max(d, 1e-4)), 1.0 - exp(-d * sdlFogD * SDL_HAZE_THICK));
   }
 `;
 

@@ -54,6 +54,32 @@ export const SILL_FIRE: [number, number] = [-0.48, 0.0];
 /** the standard lamp (foot) and the gramophone's table */
 export const LAMP = new THREE.Vector3(1.85, 0, -1.2);
 export const GRAMOPHONE = new THREE.Vector3(1.2, 0, -1.28);
+/**
+ * (sweep 10) THE ROOM'S LAMP LIGHT. Sweep 9's parlour was evenly grey: the arc's cone was wide enough to wash the whole back
+ * wall at one level, so nothing in the room had a direction. Now the arc is a POOL on him (a narrower cone that falls off all
+ * the way to its edge; its place and level are sweep 9's, so his face is lit as before), the standard lamp is a real source
+ * with its own pool on the wall and the floor at screen right, the window's lace spills a little into the room, the rim from
+ * behind cuts his hat and shoulders out of the wall, and the corners fall to the fill.
+ * `?allight=0` on the studio URL shows sweep 9's even light (the before).
+ */
+export const ROOM_LIGHT = {
+  /** the arc's cone (radians; sweep 9: 0.42) and how much of it is falloff (0..1; sweep 9: 0.55). Wider = a flatter wall */
+  keyAngle: 0.26,
+  keyPenumbra: 1,
+  /** the arc's level (sweep 9: 70; his face sits at the cone's centre, so the same number keeps the same face) */
+  key: 70,
+  /** the rim from behind and above him (sweep 9: 13) */
+  rim: 20,
+  /** the fill from everywhere (sweep 9: 0.55): the level the corners fall to */
+  fill: 0.55,
+  /** the standard lamp's bulb (x the section's lamp flicker; sweep 9: 2.2) and how far it reaches (metres; sweep 9: 5) */
+  lamp: 3.4,
+  lampReach: 4.5,
+  /** the window's spill onto the sill, the drapes and the floor below (sweep 9: 0.15) */
+  window: 0.5,
+};
+/** false with `?allight=0`: sweep 9's light */
+const ROOM_LIGHT_ON = typeof location === 'undefined' || !/[?&]allight=0(&|$)/.test(location.search);
 
 // ---------------------------------------------------------------- deterministic helpers
 const h2 = (x: number, y: number, s = 0) => {
@@ -477,6 +503,15 @@ export class Parlour {
     lamp.position.copy(LAMP).add(new THREE.Vector3(0, 1.48, 0));
     const win = new THREE.PointLight('#ffffff', 0.15, 3, 2);
     win.position.set(WINDOW.x, 1.7, ROOM.wallZ - 0.6);
+    if (ROOM_LIGHT_ON) {
+      key.angle = ROOM_LIGHT.keyAngle;
+      key.penumbra = ROOM_LIGHT.keyPenumbra;
+      key.intensity = ROOM_LIGHT.key;
+      back.intensity = ROOM_LIGHT.rim;
+      fill.intensity = ROOM_LIGHT.fill;
+      lamp.distance = ROOM_LIGHT.lampReach;
+      win.intensity = ROOM_LIGHT.window;
+    }
     G.add(key, key.target, back, back.target, fill, lamp, win);
     // (sweep 8) THE OBIE: a small soft lamp by the lens (a cameraman's trick for faces): it fills the shadows the key's nose and
     // brim throw in his close shots, and throws none of its own; ch1/ch2 put it at the camera, per shot (`OBIE`)
@@ -903,7 +938,7 @@ export class Parlour {
     this.sill.update(t);
     this.lace.update(t);
     const lamp = o.lamp ?? 1;
-    this.lights.lamp.intensity = 2.2 * lamp;
+    this.lights.lamp.intensity = (ROOM_LIGHT_ON ? ROOM_LIGHT.lamp : 2.2) * lamp;
     const m = this.lampShade.material as THREE.MeshStandardMaterial;
     m.emissive = silver(0.9);
     m.emissiveIntensity = 0.9 * lamp;

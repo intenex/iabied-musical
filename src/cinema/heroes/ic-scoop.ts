@@ -582,15 +582,26 @@ export class Scoop {
 }
 
 // ---------------------------------------------------------------- waffle cone
+// Look (sweep 10): the baked waffle. Recipes: songs/icecream/EDIT.md "Look: the waffle cone".
+export const CONE_LOOK = {
+  gold: [0.86, 0.58, 0.27], // the baked colour
+  toasted: [0.56, 0.3, 0.11], // the blotches the iron toasted darker
+  toast: 0.75, // how far the blotches go to `toasted` (0 = an even gold)
+  ridgeToast: 0.1, // the ridge crests, a touch more toasted (it was a printed dark line at ~0.45)
+  pocketShade: 0.4, // shade deepening into each pocket
+  pores: 0.16, // the batter's pores and caramel flecks
+  sugar: 0.2, // clearcoat: the sheen of baked sugar
+  relief: 0.006, // the shaded relief added on top of the modelled pockets
+};
 const CONE_PARS = /* glsl */ `
   varying vec2 vSheet; uniform float uCell;
   ${NOISE}
-  // 1 in the middle of a waffle pocket, 0 on the ridges
+  // 1 in the middle of a waffle pocket, 0 on the ridges (a round dimple, not a flat-floored frame)
   float waffle(vec2 s){
     vec2 q = vec2(s.x + s.y, s.x - s.y) / uCell;
     vec2 f = abs(fract(q) - 0.5);
-    float rx = smoothstep(0.36, 0.25, f.x);
-    float ry = smoothstep(0.36, 0.25, f.y);
+    float rx = smoothstep(0.45, 0.13, f.x);
+    float ry = smoothstep(0.45, 0.13, f.y);
     return rx * ry;
   }
 `;
@@ -668,7 +679,7 @@ export class Cone {
     g.setAttribute('aSheet', new THREE.Float32BufferAttribute(sheet, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
-    const m = new THREE.MeshPhysicalMaterial({ color: IC.waffle, roughness: 0.62, sheen: 0.12, sheenRoughness: 0.6, sheenColor: new THREE.Color('#FFD9A0'), envMapIntensity: 0.25 });
+    const m = new THREE.MeshPhysicalMaterial({ color: IC.waffle, roughness: 0.62, sheen: 0.12, sheenRoughness: 0.6, sheenColor: new THREE.Color('#FFD9A0'), envMapIntensity: 0.25, clearcoat: CONE_LOOK.sugar, clearcoatRoughness: 0.35 });
     if (o.env) m.envMap = o.env;
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uCell = { value: cell };
@@ -681,29 +692,38 @@ export class Cone {
           '#include <map_fragment>',
           /* glsl */ `#include <map_fragment>
           float pk = waffle(vSheet);
-          float toast = vnoise(vec3(vSheet*7.0, 2.0));
-          // ridges toasted darker, pockets golden, flecks of caramelised sugar
-          vec3 ridge = vec3(0.46, 0.24, 0.09) * (0.85 + 0.3*toast);
-          vec3 pocketC = vec3(0.8, 0.52, 0.25) * (0.9 + 0.2*vnoise(vec3(vSheet*23.0, 5.0)));
-          diffuseColor.rgb = mix(ridge, pocketC, pk);
-          diffuseColor.rgb *= 0.92 + 0.12*step(0.8, vnoise(vec3(vSheet*60.0, 9.0)));`,
+          // the lattice fades to its mean before it gets finer than two pixels (no moire, no colour fringes)
+          float wpx = max(fwidth(vSheet.x), fwidth(vSheet.y)) / uCell * 1.414;
+          float wf = smoothstep(0.55, 0.2, wpx);
+          pk = mix(0.42, pk, wf);
+          // baked gold, with blotches the iron toasted darker
+          float toast = vnoise(vec3(vSheet*2.3, 2.0))*0.62 + vnoise(vec3(vSheet*7.0, 4.0))*0.38;
+          float toasted = smoothstep(0.38, 0.78, toast);
+          vec3 base = mix(vec3(${CONE_LOOK.gold.map(glf).join(', ')}), vec3(${CONE_LOOK.toasted.map(glf).join(', ')}), toasted * ${glf(CONE_LOOK.toast)});
+          // the relief does the drawing: golden ridges, shade deepening into each pocket, the crest a touch toasted
+          diffuseColor.rgb = base * (1.0 - ${glf(CONE_LOOK.pocketShade)} * pk * wf);
+          diffuseColor.rgb *= 1.0 - ${glf(CONE_LOOK.ridgeToast)} * smoothstep(0.14, 0.0, pk) * wf;
+          // pores and caramel flecks
+          float pore = smoothstep(0.7, 0.9, vnoise(vec3(vSheet*46.0, 9.0))) * smoothstep(1.0, 0.3, wpx*9.0);
+          diffuseColor.rgb *= 1.0 - ${glf(CONE_LOOK.pores)} * pore;`,
         )
         .replace(
           '#include <emissivemap_fragment>',
           '#include <emissivemap_fragment>\n totalEmissiveRadiance *= diffuseColor.rgb * 2.2;',
         )
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.48, 0.7, pk);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.44, 0.7, pk) - 0.1 * toasted;')
         .replace(
           '#include <normal_fragment_maps>',
           /* glsl */ `#include <normal_fragment_maps>
           {
-            float H = waffle(vSheet) * -1.0 + vnoise(vec3(vSheet*40.0, 1.0))*0.35;
+            float H = pk * -1.0 + (vnoise(vec3(vSheet*40.0, 1.0))*0.35 - pore*0.5) * smoothstep(1.0, 0.3, wpx*8.0);
             vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
             float dhx = dFdx(H), dhy = dFdy(H);
             vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
             float det = dot(dpx, r1);
             vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-            normal = normalize(abs(det) * normal - 0.006 * grad);
+            normal = normalize(abs(det) * normal - ${glf(CONE_LOOK.relief)} * grad);
+            roughnessFactor = min(1.0, roughnessFactor + 0.3 * smoothstep(0.15, 0.9, length(fwidth(normal))));
           }`,
         );
     };

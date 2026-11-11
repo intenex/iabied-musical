@@ -475,3 +475,11 @@ These are documented steps. Run them only when the edit is approved. Releases ar
   - the canvas letter-spacing of the read-along lyrics (set in `kit/lyrics.ts` outside save/restore) leaks into the next frame's HUD, so a still rendered alone can differ slightly from the same moment inside a run
 
   To prove an edit changed nothing else, render the same list of times, in the same order, before and after.
+
+## Sweep 10 (2026-11-10): the flaps as real objects
+
+Every flap on the board (intro, the three choruses, the outro) is patched at runtime by `realFlaps()` in `src/cinema/heroes/ec-flapreal.ts` (called for `board` and `mono` in `sections/ch-world.ts`; `heroes/flapboard.ts` is shared with No. 09 and is not edited).
+
+- The before: add `?flapreal=0` to the URL (or `--q '&flapreal=0'` to `render/frames.ts` and `render/render.ts`).
+- Constants: `FLAP_LOOK` at the top of `ec-flapreal.ts`. `amount` (0 = off), `key`/`keyCol` (the side key), `fall` (falloff across the board; keep `near` about 1 so flaps under a lyric never brighten), `sheen`/`glint` (per-flap highlight), `tilt`/`bow`, `shadow`/`recess`/`step`/`pen`/`leafShadow` (the wall, lip, split and falling-leaf shadows), `edgeW`/`rub`/`scratch`/`tone` (wear), `notch` (hinge notches).
+- Per shot: `setFlapLook(amount)` scales the whole look.
