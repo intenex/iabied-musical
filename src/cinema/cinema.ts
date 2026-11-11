@@ -123,6 +123,12 @@ export interface LookOptions {
   bloomKnee?: number;
   /** each wider bloom level counts this much of the one before (default 1: a wide veil; 0.6 to 0.75: the glow hugs its source) */
   bloomFalloff?: number;
+  /**
+   * A cap on what feeds the bloom, in scene light, for a shot or a film: a pixel hotter than the cap blooms as if it
+   * were the cap, and the picture itself is untouched. 1.5 to 2 pulls the glow of big hot type and bright cards in
+   * tight (No. 02 at 140: 1.6); 3 and up only catches lamps and glints. For one material, see capLight()
+   */
+  bloomCap?: number;
   /** halation, 0..1.5: film's tight red-orange glow around hot edges, from its own narrow blur (set `halation` 0 with it) */
   halo?: number;
   haloTint?: [number, number, number];
@@ -969,13 +975,14 @@ export class Cinema {
     this.glowQuad.render(r);
     r.autoClear = true;
     // the bloom's look options swap in their own passes; a frame without them runs the passes it always ran
-    const bloom2 = G.bloomThreshold !== undefined || G.bloomKnee !== undefined || G.bloomFalloff !== undefined;
+    const bloom2 = G.bloomThreshold !== undefined || G.bloomKnee !== undefined || G.bloomFalloff !== undefined || G.bloomCap !== undefined;
     const downQuad = bloom2 ? this.lookDown() : this.downQuad;
     const upQuad = bloom2 ? this.lookUp() : this.upQuad;
     const down = downQuad.material as THREE.ShaderMaterial;
     if (bloom2) {
       down.uniforms.uThr.value = G.bloomThreshold ?? 0.8;
       down.uniforms.uKnee.value = G.bloomKnee ?? 0.45;
+      down.uniforms.uCap.value = G.bloomCap ?? 1e9;
     }
     let src: THREE.Texture = this.rtAccum.texture;
     let sw = this.pxW;
@@ -1060,7 +1067,7 @@ export class Cinema {
       new THREE.ShaderMaterial({
         vertexShader: QUAD_VERT,
         fragmentShader: bloomDownFrag2(),
-        uniforms: { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uFirst: { value: 0 }, uThr: { value: 0.8 }, uKnee: { value: 0.45 } },
+        uniforms: { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uFirst: { value: 0 }, uThr: { value: 0.8 }, uKnee: { value: 0.45 }, uCap: { value: 1e9 } },
         depthTest: false,
         depthWrite: false,
       }),
