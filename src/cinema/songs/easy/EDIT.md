@@ -483,3 +483,13 @@ Every flap on the board (intro, the three choruses, the outro) is patched at run
 - The before: add `?flapreal=0` to the URL (or `--q '&flapreal=0'` to `render/frames.ts` and `render/render.ts`).
 - Constants: `FLAP_LOOK` at the top of `ec-flapreal.ts`. `amount` (0 = off), `key`/`keyCol` (the side key), `fall` (falloff across the board; keep `near` about 1 so flaps under a lyric never brighten), `sheen`/`glint` (per-flap highlight), `tilt`/`bow`, `shadow`/`recess`/`step`/`pen`/`leafShadow` (the wall, lip, split and falling-leaf shadows), `edgeW`/`rub`/`scratch`/`tone` (wear), `notch` (hinge notches).
 - Per shot: `setFlapLook(amount)` scales the whole look.
+
+## Sweep 10, round 2 (2026-11-11): the lacquer mirrors the hall (parked, off)
+
+`src/cinema/heroes/ec-lacquer.ts` can make the board's black lacquer (body, frame, rails, pylons, bezels) mirror the hall's lamps and floor. **It is off by default: the film renders exactly as before.** It was not clearly better at full size (the findings are at the top of the file and in `docs/progress/mv/sweep10/01.md`).
+
+- To look at it: add `?lacquer=1` to the URL (or `--q '&lacquer=1'` to `render/frames.ts`).
+- Constants: `LACQUER_LOOK` at the top of `ec-lacquer.ts`. `amount`, `f0` (how mirror-like), `bulb`/`core`/`glare`/`glareW` (the mirrored lamps), `floor` (the mirrored floor), `air` and `dust` (both 0: they read wrong), `wave`/`waveFreq` (the bend of the mirror image), `wipe`, `bevel`/`bevelTurn` (the rounded box edges), `bezel` (the flap bezels' share).
+- To switch it on for the film once it is tuned: in `ec-lacquer.ts`, change the `ON` line to the `OFF` pattern `ec-flapreal.ts` uses (`get('lacquer') === '0'`, `if (OFF) return`), then gate every board shot (0-16, 42-78, 106-138, 182-227) in both aspects.
+- Where it is called: `realLacquer([lac, lacM, hood, hoodM], [board, mono])` in `sections/ch-world.ts`. Pass it only lacquer materials used on axis-aligned boxes; the lamp cans use `canLac` for that reason.
+

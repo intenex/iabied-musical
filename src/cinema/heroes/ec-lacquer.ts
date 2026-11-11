@@ -16,7 +16,14 @@ import type { FlapBoard } from './flapboard.ts';
  *    on screen to resolve, so wide shots never shimmer).
  *
  * Nothing here moves on its own: every term depends on the surface point, the lamps and the camera.
- * `?lacquer=0` on the studio URL shows the lacquer as it was.
+ *
+ * PARKED (2026-11-11, round 2): OFF by default, so the film's frames are exactly as before. `?lacquer=1` on the studio
+ * URL (or `--q '&lacquer=1'`) switches it on for look-dev. At full size it was not clearly better (pairs in
+ * out/review/mv10/01/r2/): the rail under the big flaps at 45.2 turns a flat navy (the rounded edge bends the whole
+ * of a thin face into the hall's blue rim light), the frame's side at 52 takes a pale blue-grey sheen, and at 199 a
+ * mirrored bulb sits as a small grey ball just above the lyric. What did read well: the soft band of light along
+ * the rails at 199. Next: keep the rounded edge off faces thinner than about 4 x `bevel` and out of the rim light,
+ * hide a bulb's image when it is smaller than about 6 px, then judge again.
  */
 export const LACQUER_LOOK = {
   /** master amount (0 = the old flat lacquer, 1 = as designed) */
@@ -26,16 +33,20 @@ export const LACQUER_LOOK = {
   /** the mirrored lamps: the bulb's radius (world units), the brightness of its image, and the glare around it
    * (brightness, and width in bulb radii) */
   bulb: 0.17,
-  core: 2.0,
-  glare: 0.16,
-  glareW: 7,
+  core: 3.0,
+  glare: 1.0,
+  glareW: 9,
   /** the lit floor mirrored in the lacquer (0 = none) */
-  floor: 0.05,
+  floor: 0.3,
+  /** the hall's own dim air, mirrored: a faint cool sheen that climbs as the lacquer is seen edge on (x the hall's
+   * ambient). OFF: at 6 it painted the rails a flat blue wherever they are seen edge on (45.2, 52) */
+  air: 0,
   /** waviness of the hand-rubbed surface: how far the mirror image bends, and the waves per world unit */
   wave: 0.02,
   waveFreq: 1.7,
-  /** dust specks and wipe marks, seen only in the lamps' light */
-  dust: 0.6,
+  /** dust specks and wipe marks, seen only in the lamps' light. Dust is OFF: at 0.6 the specks read as pale polka dots
+   * on the rail in the close shot at 45.2 (they have one size in world units, and that shot is far closer than the rest) */
+  dust: 0,
   wipe: 0.4,
   /** the rounded edge of the body's boxes: width (world units) and how far the edge turns (0 = sharp) */
   bevel: 0.03,
@@ -81,7 +92,7 @@ const HALL_FN = /* glsl */ `
         c += e * max(l2.y, 0.0) * ${f(K.floor)} * fFade;
       }
     }
-    return c;
+    return c + uAmb * ${f(K.air)};
   }
 `;
 
@@ -159,8 +170,8 @@ const BEZEL: Patch[] = [
   { name: 'mirror', hook: 'if(vPart < 0.5){', add: mirror('P.xy', `${f(K.bezel)} * (1.0 - step(0.5, vPart))`), before: true },
 ];
 
-/** `?lacquer=0` shows the lacquer as it was (the before of every pair) */
-const OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lacquer') === '0';
+/** parked: only `?lacquer=1` switches it on (see PARKED above) */
+const ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lacquer') === '1';
 
 function apply(m: THREE.ShaderMaterial, patches: Patch[]) {
   if (m.uniforms.uEcLac) return;
@@ -187,7 +198,7 @@ function apply(m: THREE.ShaderMaterial, patches: Patch[]) {
  * reads the box's size from its corners); `boards`: their bezels take the mirror too.
  */
 export function realLacquer(statics: THREE.ShaderMaterial[], boards: FlapBoard[]) {
-  if (OFF) return;
+  if (!ON) return;
   for (const m of statics) apply(m, STATIC);
   for (const b of boards) for (const m of b.mats) if (m.defines?.HOUSING) apply(m, BEZEL);
 }

@@ -318,7 +318,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   // the lamp cans are cylinders: they keep a lacquer of their own (the mirror's rounded edge is for boxes only)
   const canLac = lacquerMaterial({ pin: 0 });
   mats.push(lac, lacM, hood, hoodM, canLac);
-  // sweep 10: the lacquer mirrors the hall (heroes/ec-lacquer.ts, LACQUER_LOOK; ?lacquer=0 = before)
+  // sweep 10, parked: the lacquer mirrors the hall (heroes/ec-lacquer.ts, LACQUER_LOOK). Off unless ?lacquer=1
   realLacquer([lac, lacM, hood, hoodM], [board, mono]);
   const addBox = (w: number, h: number, d: number, x: number, y: number, z: number, m = lac, mm = lacM) => {
     const g = new THREE.BoxGeometry(w, h, d);
