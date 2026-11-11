@@ -329,6 +329,7 @@ The phone is lit like a product shot: its metal, back glass, camera glass and fr
 | The warm glint on the lenses and the polished rims | the `street` and `lamp` cards |
 | How much body the flat metal band has away from the lines | the `room` card (keep it dim: the front glass sees it face-on) |
 | The metal: its colour, how matte the flat band is, how sharp the polished edge is | `PHONE_LOOK.band` (`color`, `blast`, `polish`, `env`) |
+| A lamp's own glint on the polished metal (not the cards' lines) | `PHONE_LOOK.band.glint`: keep it low (0.15). At 1.2 the teal window light drew cyan dashes on the bottom-right corner through the opening's buzz (0-1.9 s) |
 | The back glass: colour, frost, the glossy coat | `PHONE_LOOK.back` (`color`, `rough`, `coat`, `env`) |
 | The camera plateau and the lenses (the coating's tint, how domed the lens is) | `PHONE_LOOK.bump`, `PHONE_LOOK.lens` (`coat` in nm: 330 is violet-blue; `dome` is the lens's radius of curvature) |
 | The front glass: the sheen over the screen, the bright rounded edge, the rim line | `PHONE_LOOK.glass` (`sheen`, `edge`, `rim`) |
@@ -342,6 +343,21 @@ Rules:
 - The glass over the screen must stay clean: keep `glass.sheen` low and the `room` and `top` cards dim, and look at a frame with small screen text (6 s and 62.7 s) after any change.
 - The bottom edge's port, speaker holes and antenna breaks are drawn in `bandFinish()` in the same file (positions in phone units; the phone is 0.712 wide, 1.468 tall).
 - Check 0.4 s (the back, face down), 6 s and 62.7 s (in the hand) in 16:9, and 6 s in 9:16.
+- After a change to the band, watch the opening as a clip (`--from 0.2 --to 2.2`): the buzz draws every glint once per motion-blur sub-frame, so a speck a still hides shows as a row of dashes.
+
+## Look: the hand's skin (sweep 10)
+
+The hand is the shared real hand (`src/cinema/heroes/hand-real.ts`) with its real skin switched on: a nail with a cuticle and a pale free edge, soft folds over the joints, an uneven colour. The switch and the film's tuning are one line in `src/cinema/heroes/mn-hand.ts`, where the hand is made (`RealHand.make({ look: { skin, veins, env }, ..., skin: true })`):
+
+| To change | Edit |
+| --- | --- |
+| The skin's base colour | `GRIP.skin` |
+| The veins on the back of the hand, the skin's own sheen | `look.veins`, `look.env` on that line |
+| The real skin off (the smooth hand as it was before sweep 10) | `skin: true` -> `skin: false` (the file's old nail and wrinkle patches then apply again) |
+| A finer look for the nail, the folds, the pores | `skin: { ... }` in place of `true`: the fields are `SkinLook` in `hand-real.ts` (shared: read, don't edit) |
+| How bright the skin may get, how saturated | `GRIP.skinMax`, `GRIP.skinSat` |
+
+Check 29.5, 46.75, 62.7 and 177 s in 16:9 and 46.75 s in 9:16 as full-size crops of the thumb, and a typing clip (`--from 28.9 --to 30.9`). Natural beats detailed: if the thumb reads as eerie, go back.
 
 ## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
 The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
