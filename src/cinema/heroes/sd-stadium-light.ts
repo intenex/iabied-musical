@@ -100,7 +100,7 @@ export const LIGHT_SHAPE = {
    */
   reach: 1,
   reachAt: 250,
-  reachMin: 0.75,
+  reachMin: 0.85,
   reachMax: 2,
   reachY0: 2,
   reachY1: 8,

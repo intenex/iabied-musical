@@ -44,7 +44,7 @@ export const STOCK = { coat: 0.04, coatFar: 0.22, rough: 0.3, roughFar: 0.52, fa
  *   card      the light left on a card resting on the lap (1 = the old white speckle)
  *   from / to the shade fades in over these distances from the lens (m), so a close keeps the light it was approved with
  */
-export const CROWD_SHADE = { lap: 0.3, y0: 0.2, y1: 0.58, card: 0.3, from: 9, to: 30 };
+export const CROWD_SHADE = { lap: 0.45, y0: 0.2, y1: 0.58, card: 0.32, from: 9, to: 30 };
 
 /**
  * The card section's shaders (builder B; internal to heroes/sd-cards.ts). Every fan and card is posed in the
