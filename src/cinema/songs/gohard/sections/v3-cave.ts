@@ -45,6 +45,14 @@ const FLAKE_T = 0.5;
 /** the wall size (world) */
 const WALL_W = 9;
 const WALL_H = 7;
+/** the wall's world point at painting uv (u, v): the wall stands at z -1.2 with uv v = 0 at y -0.2 (`buildCave`);
+ *  `front` is how far in front of the flat plane (the rock's relief stands up to ~0.5 proud). Sweep 9: v3.ts mapped v
+ *  over 4.6 instead of WALL_H, so MORE CHILDREN's ring landed on the man lying down, a figure-height too low */
+export function wallPoint(u: number, v: number, front = 0.2) {
+  return new THREE.Vector3((u - 0.5) * WALL_W, v * WALL_H - 0.2, -1.2 + front);
+}
+/** the painted figure's half height (world) at size `fig` (a uFig .z): the sprite cell is square on the wall */
+export const figHalfH = (fig: number) => 0.5 * fig * WALL_W;
 
 // ---------------------------------------------------------------- the painting
 function atlas(): THREE.CanvasTexture {

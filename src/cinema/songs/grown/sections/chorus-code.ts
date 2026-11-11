@@ -17,6 +17,9 @@ import { CHORUS } from '../copy.ts';
  */
 export class GlyphLine extends THREE.Group {
   readonly glyphs: (Text3D & { home: THREE.Vector3 })[] = [];
+  /** the laid-out line box (troika's blockBounds, local: minX, minY, maxX, maxY) and one letter's advance, once synced */
+  box: [number, number, number, number] | null = null;
+  advance = 0;
   constructor(str: string, o: TextOpts = {}) {
     super();
     const probe = text3d(str, { ...o, anchorX: 'left', anchorY: 'baseline' });
@@ -25,6 +28,8 @@ export class GlyphLine extends THREE.Group {
       const cp = probe.textRenderInfo?.caretPositions;
       if (!cp) return;
       const x0 = cp[0];
+      this.box = probe.textRenderInfo?.blockBounds ?? null;
+      this.advance = str.length > 1 ? cp[4] - cp[0] : 0;
       for (let i = 0; i < str.length; i++) {
         if (str[i] === ' ') continue;
         const g = text3d(str[i], { ...o, anchorX: 'left', anchorY: 'baseline' }) as Text3D & { home: THREE.Vector3 };
@@ -47,7 +52,11 @@ export const CODE_LINES = CHORUS.write.code;
 export interface CodeSet {
   group: THREE.Group;
   runs: GlyphLine[];
+  /** the cursor: a block in the empty body (row 002), placed from the laid-out first line by placeCursor() */
   cursor: THREE.Mesh;
+  /** the row height and the code's left edge (group units) */
+  lh: number;
+  x0: number;
   gutter: GlyphLine[];
   tree: GrowthMesh;
   pts: GrowthPoints;
@@ -73,7 +82,8 @@ export function buildCode(lens: Record<string, THREE.IUniform>): CodeSet {
     gutter.push(g);
   });
   const cursor = new THREE.Mesh(new THREE.PlaneGeometry(size * 0.55, size * 1.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.6, 1.4).multiplyScalar(3), transparent: true, toneMapped: false }));
-  cursor.position.set(-7.2 + size * 0.62 * 2 + size * 0.28, lh - lh + size * 0.3, 0.01);
+  // (a first guess until the text has laid out; placeCursor() sets it from the real line box)
+  cursor.position.set(-7.2 + size * 0.62 * 2.5, -lh * CURSOR_ROW_GUESS, 0.01);
   group.add(cursor);
   // branches erupt from the code: roots along the text, attractors in a slab around it
   const roots: [number, number, number][] = [];
@@ -90,5 +100,23 @@ export function buildCode(lens: Record<string, THREE.IUniform>): CodeSet {
   const tree = new GrowthMesh(tr, { rings: 60 });
   const pts = new GrowthPoints(tr, lens, 18);
   group.add(tree, pts);
-  return { group, runs, cursor, gutter, tree, pts, size };
+  return { group, runs, cursor, lh, x0: -7.2, gutter, tree, pts, size };
+}
+
+/** (until the first line has laid out) the cursor's centre this many rows under the first line's baseline */
+const CURSOR_ROW_GUESS = 0.4;
+
+/**
+ * THE CURSOR sits in the empty body (row 002, after its indent), so the joke shows: a function with nothing in it.
+ * It is centred on the row's line box (troika's blockBounds of the first line, one row down), the block a code editor
+ * draws, and one letter wide in the body's indent column. Until sweep 9 it sat on a guessed height that put it
+ * half a line high, on the "n" of "function" (the critic's "fu▮ction"). Cheap: call it every frame.
+ */
+export function placeCursor(C: CodeSet) {
+  const first = C.runs[0];
+  if (!first?.box) return;
+  const [, y0, , y1] = first.box;
+  const indent = CODE_LINES[1].length - CODE_LINES[1].trimStart().length;
+  const adv = first.advance || C.size * 0.62;
+  C.cursor.position.set(C.x0 + adv * (indent + 0.5), first.position.y - C.lh + (y0 + y1) / 2, 0.01);
 }

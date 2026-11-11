@@ -634,6 +634,24 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).has(
  * hard near-black oblong, tape stuck on the hill, while the linen barely darkened). `k`: the glow's strength.
  */
 export const BACKGLOW = { soft: 0.06, k: 0.35 };
+/**
+ * THREAD THAT READS AS THREAD at the film's real distances (sweep 10; EDIT.md › Look). From one to three metres the plies,
+ * the fuzz and the weave all fade to their average tone, and a fill was one flat value: a print of a tapestry. These three
+ * need no sub-pixel detail, so they survive the fade:
+ *   `lustre`: wool's soft shine runs ALONG the thread (a Kajiya-Kay lobe on the thread's own direction, from the key
+ *     light and the eye), so a fill laid one way is lighter or darker than its neighbour, and it shifts as the dawn and
+ *     the camera move. `bias` is the lobe's level that leaves a thread as it was (below it the thread darkens a little),
+ *     `power` the lobe's width (wool is dull: low), `white` how much of the shine is the light's colour, not the dye's;
+ *   `proud`: across each thread the side toward the key lifts and the side away falls (its real tube normal against
+ *     the cloth's), so a stitch reads as a round thing lying on the cloth (the grazing sun already has RAKE: left alone);
+ *   `throw`: under the big soft window key a stitch's shadow on the linen fell wholly under the stitch itself. Its throw
+ *     is now at least `throw` × the thread's width, and its blur is capped at `soft` (hallKey's softness), so each
+ *     stitch has a fine soft shadow on the side away from the windows. The sun's own shadows are untouched.
+ * A/B without editing: `?wlthread=0` (all three off, the frames as before sweep 10).
+ */
+export const THREAD_LOOK = { lustre: 0.6, bias: 0.34, power: 7, white: 0.05, proud: 0.55, throw: 0.55, soft: 0.3 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlthread') === '0') Object.assign(THREAD_LOOK, { lustre: 0, proud: 0, throw: 0, soft: 9 });
+const TLK = { on: THREAD_LOOK.lustre > 0 || THREAD_LOOK.proud > 0, f: (v: number) => v.toFixed(4) };
 const RAKE_GLSL = /* glsl */ `
 float sunMaskSoft(vec3 p){
   vec3 a = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)));
@@ -764,6 +782,17 @@ void main(){
       irr += uSunCol * sunMask(vW) * (max(fl + (nd - fl) * (1.0 + rk), 0.0) - nd);
     }
     col = base * detail * ao * irr;
+    if (${TLK.on ? 'true' : 'false'}) {
+      // THREAD_LOOK: the lustre along the thread and the proud flank, both from the key
+      float kf; float ksoft;
+      vec3 K = hallKey(vW, ncl, kf, ksoft);
+      float tl = dot(T, K); float tv = dot(T, V);
+      float kk = pow(max(sqrt(max(1.0 - tl * tl, 0.0)) * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), ${TLK.f(THREAD_LOOK.power)});
+      col += (base + ${TLK.f(THREAD_LOOK.white)}) * irr * kf * ${TLK.f(THREAD_LOOK.lustre)} * (kk - ${TLK.f(THREAD_LOOK.bias)}) * ao;
+      float pr = ${TLK.f(THREAD_LOOK.proud)} * kf * (dot(n, K) - dot(ncl, K)) * (ksoft < 0.02 ? 1.0 - rakeW(ncl) : 1.0);
+      col *= clamp(1.0 + pr, 0.45, 1.6);
+      col = max(col, 0.0);
+    }
     // sheen: fibres catching the light at grazing angles (silk is glossier)
     float rim = pow(max(0.0, 1.0 - abs(dot(n, V))), silk ? 2.0 : 3.0);
     col += base * irr * rim * (silk ? 0.45 : 0.22);
@@ -829,6 +858,12 @@ void main(){
   vOffS = clamp(vOffS, vec2(-5.0), vec2(5.0));
   vec3 Ks = normalize(vec3(0.18, 0.55, 1.0));
   vOffK = -vec2(dot(Ks, X), dot(Ks, Y)) / max(dot(Ks, N), 0.3);
+  if (soft >= 0.02 && kind < 0.5) {
+    // THREAD_LOOK.throw: under the soft window key a stitch's shadow never hides wholly under the stitch
+    float hk = iDim.y * uRelief; float l = length(vOffS) * hk; float want = ${TLK.f(THREAD_LOOK.throw)} * iDim.x;
+    if (l > 1e-7 && l < want) vOffS *= want / l;
+    soft = min(soft, ${TLK.f(THREAD_LOOK.soft)});
+  }
   vFrac = frac; vSoft = soft;
   // a back thread shows through the linen as a shadow, as much as the light comes from behind
   vec3 Nf = clothNormal(mid);

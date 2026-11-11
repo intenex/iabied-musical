@@ -101,6 +101,48 @@ export const PHONE = {
 /** how much brighter than physical the screen's spill is (1 = the display's true radiance; a touch more reads on camera) */
 export const SCREEN_SPILL = 1.8;
 
+/** Sweep 10, the product look: the phone is lit through what it reflects. Its metal and glass see a small set of
+ *  light cards (one environment map for the film, built once, the same in every shot) instead of the engine's white
+ *  room: a thin strip draws the bright line along the bezel, a big soft card lays a gradient on the glass.
+ *  World axes: +z is toward you in bed, -z the window wall, +y up.
+ *   cards     `dir` the card's direction from the phone, `half` its half-size as tangents (1 = 45 degrees wide),
+ *             `soft` its feathered edge (same units), `col` x `gain` its brightness. window: the cool glow of the
+ *             window wall (it lies across the back glass in the opening); street: the street lamp's warm strip beside
+ *             it; sideL / sideR: the two walls beside you (cool on the left, warm on the right) and ceiling: the
+ *             bright lines along the bezel when the screen faces you. The chamfer squeezes a quarter of the room into
+ *             a few pixels, so a card must be wide to draw a line at all: these stand square to the phone's sides
+ *             (a strip in front of the phone would hide under the glass); top: the big soft card above and behind you
+ *             (the gradient on the glass); room: the dim room behind you (it fills the band's flat); lamp: one small
+ *             hot point for the pings on chamfers and lenses
+ *   ambient   what the metal sees where there is no card
+ *   dark      how much of the reflections stays when a shot switches the room off (PhoneState.room = 0)
+ *   band      the aluminium band: colour, `blast` the bead-blasted flat's roughness, `polish` the chamfer's, `env` gain,
+ *             `glint` the brightest a lamp's own glint on the polished metal may get (1 = white; see capGlint)
+ *   back      the frosted back glass: `rough` and `coat` (the clear coat's roughness), `env` gain
+ *   bump      the camera plateau (glossy glass, a polished rim): `rough`, `env`
+ *   lens      the lens glass: `env` gain, `coat` the coating's thickness in nm (its colour: 300 green, 420 magenta), `dome` its radius of curvature
+ *   glass     the front glass: `sheen` how much of the cards the flat face shows (0 = none: raise with care, it sits
+ *             over the UI), `edge` how much the curved 2.5D edge shows, `rim` the old even edge line that stays under it */
+export const PHONE_LOOK = {
+  cards: [
+    { id: 'window', dir: [-0.4, 0.14, -0.9], half: [0.6, 0.16], soft: 0.2, col: [0.55, 0.68, 1.0], gain: 0.7 },
+    { id: 'street', dir: [0.5, 0.14, -0.85], half: [0.045, 0.5], soft: 0.04, col: [1.0, 0.62, 0.3], gain: 2.4 },
+    { id: 'sideL', dir: [-1.0, 0.1, -0.15], half: [0.6, 0.8], soft: 0.2, col: [0.8, 0.78, 1.0], gain: 2.0 },
+    { id: 'sideR', dir: [1.0, 0.1, -0.15], half: [0.5, 0.7], soft: 0.2, col: [1.0, 0.78, 0.58], gain: 1.1 },
+    { id: 'ceiling', dir: [0.0, 1.0, -0.1], half: [0.8, 0.5], soft: 0.3, col: [0.7, 0.68, 1.0], gain: 1.6 },
+    { id: 'top', dir: [0.0, 0.62, 0.78], half: [0.9, 0.3], soft: 0.5, col: [0.62, 0.6, 1.0], gain: 0.8 },
+    { id: 'room', dir: [0.0, -0.1, 1.0], half: [1.5, 0.3], soft: 0.4, col: [0.5, 0.46, 0.7], gain: 0.22 },
+    { id: 'lamp', dir: [-0.62, 0.4, -0.67], half: [0.05, 0.05], soft: 0.03, col: [1.0, 0.75, 0.5], gain: 3 },
+  ] as { id: string; dir: [number, number, number]; half: [number, number]; soft: number; col: [number, number, number]; gain: number }[],
+  ambient: [0.014, 0.013, 0.02] as [number, number, number],
+  dark: 0.25,
+  band: { color: '#8C8794', blast: 0.4, polish: 0.14, env: 1.0, glint: 1.2 },
+  back: { color: '#2B2733', rough: 0.5, coat: 0.3, env: 0.3 },
+  bump: { color: '#1F1C28', rough: 0.14, env: 0.35 },
+  lens: { env: 1.2, coat: 330, dome: 0.085 },
+  glass: { sheen: 0.4, edge: 2.2, rim: 0.8 },
+};
+
 /** the glass's fingerprints: ridge frequency (radians per uv: ~0.5 mm pitch on the 147 mm glass), how deep the
  *  ridges modulate the smudge, and how much display light the smudges scatter */
 const SMUDGE = { ridgeFreq: 2000, ridgeDepth: 0.45, scatter: 0.4 };
@@ -223,6 +265,163 @@ function roundedRectGeo(w: number, h: number, r: number, seg = 24) {
   return g;
 }
 
+// ------------------------------------------------------------------ the light cards (PHONE_LOOK.cards)
+/** a card's frame: its direction and the two tangents its size is measured along */
+function cardFrame(dir: [number, number, number]) {
+  const d = new THREE.Vector3(...dir).normalize();
+  const up = Math.abs(d.y) > 0.95 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
+  const cx = new THREE.Vector3().crossVectors(up, d).normalize();
+  const cy = new THREE.Vector3().crossVectors(d, cx).normalize();
+  return { d, cx, cy };
+}
+const v3 = (v: THREE.Vector3 | [number, number, number]) => {
+  const a = Array.isArray(v) ? v : [v.x, v.y, v.z];
+  return `vec3(${a.map((n) => n.toFixed(5)).join(', ')})`;
+};
+/** a card's soft shape from its tangent coordinates (shared by the environment map and the front glass's own
+ *  reflection, so the metal and the glass see the same lights) */
+const CARD_SHAPE = /* glsl */ `
+float cardSd(vec2 p, vec2 b){ float r = min(b.x, b.y); vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+float cardShape(vec2 pq, vec2 hf, float soft){ return 1.0 - smoothstep(-soft, soft, cardSd(pq, hf)); }
+`;
+/** the cards as the front glass sees them: vec3 cardsEnv(vec3 R) */
+const CARDS_GLSL =
+  CARD_SHAPE +
+  `vec3 cardsEnv(vec3 R){\n  vec3 c = vec3(0.0); float z;\n` +
+  PHONE_LOOK.cards
+    .map((k) => {
+      const f = cardFrame(k.dir);
+      const col: [number, number, number] = [k.col[0] * k.gain, k.col[1] * k.gain, k.col[2] * k.gain];
+      return `  z = dot(R, ${v3(f.d)}); if(z > 0.02) c += ${v3(col)} * cardShape(vec2(dot(R, ${v3(f.cx)}), dot(R, ${v3(f.cy)})) / z, vec2(${k.half[0].toFixed(4)}, ${k.half[1].toFixed(4)}), ${k.soft.toFixed(4)});\n`;
+    })
+    .join('') +
+  `  return c;\n}\n`;
+
+/** the film's reflection environment: the cards on a dark ground, prefiltered once per renderer */
+const PHONE_ENV = new WeakMap<Cinema, THREE.Texture>();
+function phoneEnv(cin: Cinema): THREE.Texture {
+  const had = PHONE_ENV.get(cin);
+  if (had) return had;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(...PHONE_LOOK.ambient);
+  const D = 8;
+  for (const k of PHONE_LOOK.cards) {
+    const f = cardFrame(k.dir);
+    const ext: [number, number] = [k.half[0] + k.soft, k.half[1] + k.soft];
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Vector3(k.col[0] * k.gain, k.col[1] * k.gain, k.col[2] * k.gain) }, uHalf: { value: new THREE.Vector2(...k.half) }, uExt: { value: new THREE.Vector2(...ext) }, uSoft: { value: k.soft } },
+      vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */ `precision highp float; uniform vec3 uCol; uniform vec2 uHalf, uExt; uniform float uSoft; varying vec2 vUv;${CARD_SHAPE}
+void main(){ gl_FragColor = vec4(uCol * cardShape((vUv * 2.0 - 1.0) * uExt, uHalf, uSoft), 1.0); }`,
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      transparent: true,
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * ext[0] * D, 2 * ext[1] * D), mat);
+    // the plane's +x, +y and normal along the card's tangents and its direction
+    m.matrixAutoUpdate = false;
+    m.matrix.makeBasis(f.cx, f.cy, f.d).setPosition(f.d.clone().multiplyScalar(D));
+    m.matrixWorldNeedsUpdate = true;
+    m.frustumCulled = false;
+    scene.add(m);
+  }
+  const pm = new THREE.PMREMGenerator(cin.renderer);
+  const tex = pm.fromScene(scene, 0.02).texture;
+  pm.dispose();
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh) {
+      mesh.geometry.dispose();
+      (mesh.material as THREE.Material).dispose();
+    }
+  });
+  PHONE_ENV.set(cin, tex);
+  return tex;
+}
+
+/** the band's finish, written into the standard metal: a bead-blasted flat with a polished chamfer, the antenna
+ *  breaks, and the bottom edge's port, speaker holes and microphone (object space, world units) */
+/** Caps a lamp's own glint on polished metal at PHONE_LOOK.band.glint. A point light on a polished, tightly curved
+ *  edge is a pixel hundreds of times white; out of focus the lens blur draws it as a ring of coloured dots. The cards'
+ *  reflections (the environment) are not touched. */
+const capGlint = (frag: string) =>
+  frag.replace(
+    '#include <lights_fragment_begin>',
+    `#include <lights_fragment_begin>
+  { vec3 gs = reflectedLight.directSpecular; reflectedLight.directSpecular = gs * min(1.0, ${PHONE_LOOK.band.glint.toFixed(3)} / max(max(gs.r, max(gs.g, gs.b)), 1e-4)); }`,
+  );
+/** the same cap for a plain polished material (the buttons, the camera's rims) */
+function glintCapped<T extends THREE.MeshPhysicalMaterial>(mat: T): T {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = capGlint(sh.fragmentShader);
+  };
+  mat.customProgramCacheKey = () => 'mn-glint-cap';
+  return mat;
+}
+
+/** the radius of the rounded edge between the band and the faces (the body mesh's bevel; bandFinish's normals use it) */
+const BAND_BEVEL = 0.016;
+
+function bandFinish(mat: THREE.MeshPhysicalMaterial) {
+  mat.onBeforeCompile = (sh) => {
+    // the mesh is faceted (an extrude has flat normals: 8 steps round the edge, 24 round a corner), and a polished
+    // facet smaller than a pixel flashes a card as a hot dot. The band's true shape is known (a rounded rect whose
+    // edges are rounded by the bevel), so its normals are computed from the position: one smooth surface.
+    sh.vertexShader = sh.vertexShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
+varying vec3 vObjP; varying vec3 vObjN;
+vec3 bandNormal(vec3 p){
+  const float C = ${PHONE.corner.toFixed(4)}; const float BV = ${BAND_BEVEL.toFixed(4)};
+  vec2 q = abs(p.xy) - vec2(${(PHONE.w / 2).toFixed(4)}, ${(PHONE.h / 2).toFixed(4)}) + C;
+  vec2 m = max(q, 0.0);
+  vec2 n2 = (length(m) > 1e-6 ? normalize(m) : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0))) * vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+  float r = clamp(length(m) + min(max(q.x, q.y), 0.0) - C + BV, 0.0, BV);
+  float zc = max(abs(p.z) - (${(PHONE.d / 2).toFixed(4)} - BV), 0.0);
+  return normalize(vec3(n2 * (r + 1e-5), (p.z < 0.0 ? -1.0 : 1.0) * zc));
+}`,
+      )
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = bandNormal(position);')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position; vObjN = objectNormal;');
+    sh.fragmentShader = capGlint(sh.fragmentShader)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vObjP; varying vec3 vObjN;\nfloat bandRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }`)
+      .replace(
+        '#include <metalnessmap_fragment>',
+        /* glsl */ `#include <metalnessmap_fragment>
+  {
+    vec3 on = normalize(vObjN);
+    // the chamfers (between the flat side and the faces) are polished, the flat is blasted
+    float chamfer = smoothstep(0.22, 0.5, abs(on.z));
+    roughnessFactor = mix(${PHONE_LOOK.band.blast.toFixed(3)}, ${PHONE_LOOK.band.polish.toFixed(3)}, chamfer);
+    float aa = max(fwidth(vObjP.y), fwidth(vObjP.x)) + 1e-5;
+    // antenna breaks: four thin plastic lines across the band
+    float side = step(0.3, abs(vObjP.x)) * step(abs(vObjP.y), 0.7);
+    float ant = side * (1.0 - smoothstep(0.006 - aa, 0.006 + aa, abs(abs(vObjP.y) - 0.535)));
+    // the bottom edge: the port, six speaker holes, a microphone
+    float hole = 0.0;
+    if(vObjP.y < -0.6 && on.y < -0.6){
+      vec2 b = vObjP.xz;
+      float ab = max(fwidth(b.x), fwidth(b.y)) + 1e-5;
+      hole = 1.0 - smoothstep(-ab, ab, bandRR(b, vec2(0.043, 0.0135), 0.0135));
+      for(int i = 0; i < 6; i++) hole = max(hole, 1.0 - smoothstep(-ab, ab, length(b - vec2(0.105 + float(i) * 0.023, 0.0)) - 0.0068));
+      hole = max(hole, 1.0 - smoothstep(-ab, ab, length(b - vec2(-0.105, 0.0)) - 0.0055));
+      hole = max(hole, 1.0 - smoothstep(-ab, ab, length(b - vec2(-0.128, 0.0)) - 0.0055));
+    }
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.05, 0.06), ant);
+    metalnessFactor = mix(metalnessFactor, 0.0, ant);
+    roughnessFactor = mix(roughnessFactor, 0.55, ant);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), hole);
+    metalnessFactor = mix(metalnessFactor, 0.0, hole);
+    roughnessFactor = mix(roughnessFactor, 1.0, hole);
+  }`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'mn-band-12';
+}
+
 // ------------------------------------------------------------------ the glass + display shader
 const GLASS_VERT = /* glsl */ `
 varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
@@ -249,7 +448,7 @@ varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
 ${NOISE}
 
 float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
-
+${CARDS_GLSL}
 // the room as the glass sees it (a procedural reflection): a dark ceiling, the window's city bokeh, the screen's own glow on the ceiling
 vec3 roomEnv(vec3 R){
   vec3 c = vec3(0.004, 0.0035, 0.007);
@@ -359,10 +558,11 @@ void main(){
   vec3 R = reflect(-V, Nn);
   float ndv = clamp(dot(Nn, V), 0.0, 1.0);
   float F = 0.04 + 0.96*pow(max(1.0 - ndv, 0.0), 5.0);
-  vec3 env = roomEnv(R);
+  // the light cards (PHONE_LOOK): a faint soft gradient on the flat face, the full lights on the curved edge
+  vec3 env = roomEnv(R) + cardsEnv(R) * mix(${PHONE_LOOK.glass.sheen.toFixed(3)}, ${PHONE_LOOK.glass.edge.toFixed(3)}, e) * uRoom;
   // the edge highlight: a thin bright line where the curve catches the window and ceiling
   float rim = e * (1.0 - e) * 4.0;
-  vec3 hi = (vec3(0.035, 0.035, 0.042) + uRoomTint*0.012) * rim * uRoom;
+  vec3 hi = (vec3(0.035, 0.035, 0.042) + uRoomTint*0.012) * rim * uRoom * ${PHONE_LOOK.glass.rim.toFixed(3)};
   // hairline scratch: a long faint arc
   float sc = abs(q.y - 0.18 - 0.35*q.x - 0.4*q.x*q.x);
   float scratch = smoothstep(0.0012, 0.0, sc) * step(-0.26, q.x) * step(q.x, 0.12);
@@ -417,6 +617,8 @@ export class MnPhone {
   /** the camera-facing bokeh behind the phone (state.backdrop) */
   readonly backBokeh: THREE.Points;
   private backAmt = 0;
+  /** the materials that reflect the light cards, each with its own gain (PHONE_LOOK; dimmed with the room in update) */
+  private envMats: { m: THREE.MeshPhysicalMaterial; k: number }[] = [];
   /** the sheet's relief amount (PhoneState.sheet) */
   private sheetAmt = { value: 1 };
   private bokehMat: THREE.ShaderMaterial;
@@ -446,7 +648,7 @@ export class MnPhone {
     this.avgCv.height = 8;
 
     // ---- the body: an extruded rounded rect with rounded sides (the band)
-    const bevel = 0.016;
+    const bevel = BAND_BEVEL;
     const body = new THREE.ExtrudeGeometry(roundedRectShape(PHONE.w - bevel * 2, PHONE.h - bevel * 2, PHONE.corner - bevel), {
       depth: PHONE.d - bevel * 2,
       bevelEnabled: true,
@@ -457,8 +659,18 @@ export class MnPhone {
     });
     body.translate(0, 0, -(PHONE.d - bevel * 2) / 2);
     body.computeVertexNormals();
-    const band = new THREE.MeshPhysicalMaterial({ color: lin('#6A6472'), metalness: 1, roughness: 0.34, clearcoat: 0.2, clearcoatRoughness: 0.5, envMap: cin.envMap, envMapIntensity: 0.5 });
-    const back = new THREE.MeshPhysicalMaterial({ color: lin('#2B2733'), metalness: 0.1, roughness: 0.55, clearcoat: 1, clearcoatRoughness: 0.35, envMap: cin.envMap, envMapIntensity: 0.18 });
+    // the product look (PHONE_LOOK): the metal and glass reflect the film's light cards
+    const LK = PHONE_LOOK;
+    const env = phoneEnv(cin);
+    const lit = <T extends THREE.MeshPhysicalMaterial>(m: T, k: number) => {
+      m.envMap = env;
+      m.envMapIntensity = k;
+      this.envMats.push({ m, k });
+      return m;
+    };
+    const band = lit(new THREE.MeshPhysicalMaterial({ color: lin(LK.band.color), metalness: 1, roughness: LK.band.blast }), LK.band.env);
+    bandFinish(band);
+    const back = lit(new THREE.MeshPhysicalMaterial({ color: lin(LK.back.color), metalness: 0.1, roughness: LK.back.rough, clearcoat: 1, clearcoatRoughness: LK.back.coat }), LK.back.env);
     const bodyMesh = new THREE.Mesh(body, [back, band]);
     this.phone.add(bodyMesh);
     // the black front under the glass (the body's front cap is back-glass material; cover it)
@@ -494,7 +706,7 @@ export class MnPhone {
     glass.position.z = this.glassZ;
     this.phone.add(glass);
     // ---- buttons (right: power; left: two volume keys)
-    const btnMat = band;
+    const btnMat = glintCapped(lit(new THREE.MeshPhysicalMaterial({ color: lin(LK.band.color), metalness: 1, roughness: LK.band.polish + 0.08 }), LK.band.env));
     const btn = (len: number, y: number, side: number) => {
       const g = new THREE.CapsuleGeometry(0.009, len, 4, 12);
       const m = new THREE.Mesh(g, btnMat);
@@ -507,12 +719,22 @@ export class MnPhone {
     btn(0.085, 0.22, -1);
     // ---- the camera bump (back, top-left as seen from the back = top-right in local x>0)
     const bump = new THREE.ExtrudeGeometry(roundedRectShape(0.27, 0.27, 0.06), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 4, curveSegments: 16 });
-    const bumpMesh = new THREE.Mesh(bump, back);
+    // the plateau: glossy glass (the back is frosted) inside a polished rim
+    const bumpTop = lit(new THREE.MeshPhysicalMaterial({ color: lin(LK.bump.color), metalness: 0.1, roughness: LK.bump.rough, clearcoat: 1, clearcoatRoughness: 0.04 }), LK.bump.env);
+    const polished = glintCapped(lit(new THREE.MeshPhysicalMaterial({ color: lin(LK.band.color), metalness: 1, roughness: LK.band.polish }), LK.band.env));
+    const bumpMesh = new THREE.Mesh(bump, [bumpTop, polished]);
     bumpMesh.rotation.y = Math.PI;
     bumpMesh.position.set(PHONE.w / 2 - 0.035 - 0.135, PHONE.h / 2 - 0.035 - 0.135, -PHONE.d / 2 + 0.002);
     this.phone.add(bumpMesh);
-    const lensGlass = new THREE.MeshPhysicalMaterial({ color: 0x050508, metalness: 0, roughness: 0.05, clearcoat: 1, envMap: cin.envMap, envMapIntensity: 0.6 });
-    const ring = new THREE.MeshPhysicalMaterial({ color: lin('#55505E'), metalness: 1, roughness: 0.25, envMap: cin.envMap, envMapIntensity: 0.4 });
+    // the lenses: a coated dome of black glass (the coating tints what it reflects) in a polished collar
+    const lensGlass = lit(new THREE.MeshPhysicalMaterial({ color: 0x020203, metalness: 0, roughness: 0.03, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [LK.lens.coat, LK.lens.coat] }), LK.lens.env);
+    const ring = polished;
+    const lensR = 0.031;
+    const domeA = Math.asin(lensR / LK.lens.dome);
+    const dome = new THREE.SphereGeometry(LK.lens.dome, 32, 8, 0, Math.PI * 2, 0, domeA);
+    // the cap's pole on -z (out of the back), its rim in the z = 0 plane
+    dome.rotateX(-Math.PI / 2);
+    dome.translate(0, 0, LK.lens.dome * Math.cos(domeA));
     for (const [lx, ly] of [
       [0.055, 0.055],
       [-0.055, 0.055],
@@ -522,11 +744,19 @@ export class MnPhone {
       r.rotation.x = Math.PI / 2;
       r.position.set(bumpMesh.position.x + lx, bumpMesh.position.y + ly, -PHONE.d / 2 - 0.02);
       this.phone.add(r);
-      const l = new THREE.Mesh(new THREE.CircleGeometry(0.031, 32), lensGlass);
-      l.rotation.y = Math.PI;
-      l.position.set(r.position.x, r.position.y, -PHONE.d / 2 - 0.0275);
+      const l = new THREE.Mesh(dome, lensGlass);
+      l.position.set(r.position.x, r.position.y, -PHONE.d / 2 - 0.0272);
       this.phone.add(l);
     }
+    // the flash (the fourth corner) and the microphone beside it
+    const flash = new THREE.Mesh(new THREE.CircleGeometry(0.022, 32), lit(new THREE.MeshPhysicalMaterial({ color: lin('#8F8A78'), metalness: 0, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 }), LK.bump.env));
+    flash.rotation.y = Math.PI;
+    flash.position.set(bumpMesh.position.x - 0.055, bumpMesh.position.y - 0.055, -PHONE.d / 2 - 0.0145);
+    this.phone.add(flash);
+    const mic = new THREE.Mesh(new THREE.CircleGeometry(0.0045, 16), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+    mic.rotation.y = Math.PI;
+    mic.position.set(bumpMesh.position.x, bumpMesh.position.y, -PHONE.d / 2 - 0.0146);
+    this.phone.add(mic);
     this.group.add(this.phone);
 
     // ---- lights: the screen's light (its average colour), the leak when face-down, a lamp, the window's cool spill
@@ -928,6 +1158,8 @@ export class MnPhone {
     u.uBright.value = S.bright;
     u.uTime.value = t;
     u.uRoom.value = S.room;
+    const cardsOn = PHONE_LOOK.dark + (1 - PHONE_LOOK.dark) * S.room;
+    for (const e of this.envMats) e.m.envMapIntensity = e.k * cardsOn;
     // lights from the screen
     const lum = S.on * S.bright;
     const avg = this.screen.avg;

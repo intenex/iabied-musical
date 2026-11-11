@@ -107,9 +107,23 @@ const SLAM_GLOW = { wall: 0.12, key: 0.16, face: 0.15, bloom: 0.04, tau: 0.55, a
  *  and the red strobed: 4 red flashes a second at 177.4 in ch3) */
 const SLAM_BARS_IN = 0;
 const BREACH_GLOW = { exposure: 0.05, bloom: 0.08, promoExposure: 0.08, promoBloom: 0.12, tau: 0.45, attack: 0.1 };
+/** the shared look in all three choruses (sweep 10; the options: docs/progress/mv/sweep10/look.md). ao: the dark where a
+ *  piece meets the board and in the vault's corners; contact: the short shadow at each foot, cast from the key; film:
+ *  the filmic curve (deeper blacks, cleaner reds, whites that hold). 0 switches one off */
+const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
 /** the base grade (shots add their light accents on top) */
 const GRADE ={ exposure: 1.0, bloom: 0.32, halation: 0.2, vignette: 0.42, grain: 0.05, saturation: 1.08, contrast: 1.08 };
 /** light levels (illuminance at each spot's target): key on the board, key on paper, rim, ambient fill */
+/**
+ * LOOK: where the one hard key stands in the board shots (world, metres). Low
+ * (35-50 degrees), so the pieces throw long shadows across the board through
+ * the blinds; `lift` makes up the light a low key loses on the flat board.
+ */
+const KEY_AT = {
+  open: { pos: [-7.0, 6.5, 4.5], lift: 1.2 },
+  moves: { pos: [-6.5, 7.5, 5.5], lift: 1.3 },
+  vault: { pos: [-4.5, 10.5, 5.0], lift: 1.15 },
+} as const;
 const LIGHT = { key: 2.6, keyPaper: 2.0, rim: 1.6, fill: 0.08 };
 /** IT WENT HARD: cap heights (landscape top/big, portrait top/big) and the gap between the words */
 const SLAM_CAP = { top: 1.25, big: 2.35, pTop: 1.15, pBig: 1.9 };
@@ -507,6 +521,8 @@ const section: CinemaSection = {
     worldP ??= buildWorld(ctx);
     world = await worldP;
     const S = buildState(ctx);
+    // the set's lacquer reflects this rig's light cards
+    S.game.setStudio(world.lights.studio);
     states.set(ctx.id, S);
     ctx.group.add(S.game.group);
   },
@@ -718,12 +734,12 @@ const section: CinemaSection = {
     switch (sp.shot) {
       case 'open': {
         const snap = seg(t, T.start, T.start + 0.12);
-        const kp = V3(-3.6, 9.0, 2.6);
+        const kp = V3(...KEY_AT.open.pos);
         const kt = sq('c5');
         const rp = V3(-1.0, 2.4, -8.0);
         const rt = sq('c5').add(V3(0, 1.0, 0));
         L.set({
-          key: { pos: kp, target: kt, power: pw(kp, kt, K.key) * snap, angle: 0.34, penumbra: 0.45, blinds: 1, color: 0xfff0d8 },
+          key: { pos: kp, target: kt, power: pw(kp, kt, K.key * KEY_AT.open.lift) * snap, angle: 0.34, penumbra: 0.45, blinds: 1, color: 0xfff0d8 },
           rim: { pos: rp, target: rt, power: pw(rp, rt, K.rim), color: 0x4d7dff, angle: 0.4, penumbra: 0.8 },
           fill: K.fill,
           sweep: [{ pos: V3(-4.5, 5, -3.5), target: sq('a7'), power: pw(V3(-4.5, 5, -3.5), sq('a7'), 1.4) * threatOn, color: 0xff6a50, angle: 0.16, penumbra: 0.6 }],
@@ -747,13 +763,13 @@ const section: CinemaSection = {
         break;
       }
       case 'moves': {
-        const kp = V3(-1.2, 11, 4.5);
+        const kp = V3(...KEY_AT.moves.pos);
         const kt = V3(1.6, 0, -1.0);
         const rp = V3(4.5, 2.6, -9.5);
         const fp = V3(3.2, 7.5, 3.2);
         const ft = game.posOf('d4', t);
         L.set({
-          key: { pos: kp, target: kt, power: pw(kp, kt, K.key), angle: 0.5, penumbra: 0.4, blinds: 0.75, color: 0xfff0d8 },
+          key: { pos: kp, target: kt, power: pw(kp, kt, K.key * KEY_AT.moves.lift), angle: 0.5, penumbra: 0.4, blinds: 0.75, color: 0xfff0d8 },
           rim: { pos: rp, target: V3(1.6, 1.1, -1), power: pw(rp, V3(1.6, 1.1, -1), K.rim), color: 0x4d7dff, angle: 0.42, penumbra: 0.8 },
           fill: K.fill,
           sweep: [{ pos: fp, target: ft, power: pw(fp, ft, 1.0), color: 0xffe6c8, angle: 0.13, penumbra: 0.5 }],
@@ -813,7 +829,7 @@ const section: CinemaSection = {
       }
       case 'vault':
       default: {
-        const kp = V3(0.5, 12, 1);
+        const kp = V3(...KEY_AT.vault.pos);
         const kt = V3(0.5, 0, -1);
         const rp = V3(4, 7, -11);
         const breachT = breachAt(T);
@@ -827,7 +843,7 @@ const section: CinemaSection = {
         const op = V3(BREACH_X, 1.4, -14);
         const ot = V3(BREACH_X, 0.3, 1.5);
         L.set({
-          key: { pos: kpos, target: ktgt, power: pw(kpos, ktgt, K.key * (1 + 1.6 * spot)) * (1 + (v === 2 ? 2.5 * hit(t, T.hard6, 0.35) : 0)), angle: lerp(0.52, 0.16, spot), penumbra: lerp(0.35, 0.5, spot), blinds: 0.25 * (1 - spot), color: 0xfff0d8 },
+          key: { pos: kpos, target: ktgt, power: pw(kpos, ktgt, K.key * KEY_AT.vault.lift * (1 + 1.6 * spot)) * (1 + (v === 2 ? 2.5 * hit(t, T.hard6, 0.35) : 0)), angle: lerp(0.52, 0.16, spot), penumbra: lerp(0.35, 0.5, spot), blinds: 0.25 * (1 - spot), color: 0xfff0d8 },
           rim: { pos: rp, target: V3(1, 1, -2), power: pw(rp, V3(1, 1, -2), K.rim * 0.8), color: 0x4d7dff, angle: 0.5, penumbra: 0.8 },
           fill: K.fill * (0.7 - 0.4 * spot),
           sweep: [{ pos: op, target: ot, power: pw(op, ot, 2.6) * open, color: 0xbfd4ff, angle: 0.22, penumbra: 0.6 }],
@@ -852,6 +868,10 @@ const section: CinemaSection = {
     G.saturation = GRADE.saturation;
     G.contrast = GRADE.contrast;
     G.flash = 0;
+    G.ao = LOOK.ao;
+    G.contact = LOOK.contact;
+    G.film = LOOK.film;
+    G.contactLight = world?.lights.key;
     if (sp.shot === 'slam') G.bloom = 0.38 + SLAM_GLOW.bloom * slamSwell;
     if (sp.shot === 'open') G.fade = 1 - seg(t, T.start, T.start + 0.1);
     if (sp.shot === 'vault' && v > 0) {

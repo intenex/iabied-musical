@@ -83,6 +83,7 @@ export function buildQueen(font: BlockFont, parent: THREE.Group, renderer: THREE
   group.add(title1, title2);
   const lights = new ChessLights(renderer, { sweeps: 0 });
   group.add(lights.group);
+  game.setStudio(lights.studio);
   return { group, game, ghost, threat, safe, take, lights, title1, title2 };
 }
 

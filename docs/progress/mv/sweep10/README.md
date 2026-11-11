@@ -2,6 +2,61 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
+## 2026-11-10 21:00 UTC, the Fable week is used up (RESUME HERE)
+
+**Usage at 20:56 UTC:** window 7 78%, weekly all models 91%, weekly Fable 100%. Weekly resets 2026-11-15 07:00 UTC. Window 6 (15:02-15:58) went to 100% in 55 minutes with up to 16 agents; window 7's Fable work ran 20:03-20:53. A full window was about 13% of the week and about 26% of the Fable week.
+
+**The director session cannot switch its own model** (`set_session_model` is refused), so after the Fable limit it stops; landing runs on Opus agents (the lander and `mv10-gater`). The user can pick Opus in the model menu to continue in that session.
+
+**Merged in window 6 (all pushed; queued):**
+- No. 18 `482e5499c`: cards as coated, bowed stock with a sheen band, a warm key and cool fill per stand (collide not run).
+- No. 05 `8c0d68625`: the baked waffle cone. Left: the outro cone light at 170-178 is near black; tubs, glass, enamel.
+- No. 04 `05fde04f9`: the choruses in a low key with long shadows, lacquered pieces, contact shadows, the shared look. Left: wood grain, felt, the look in other sections; 9:16 textaudit has 2 HIGH at 22.75-23.88 that predate the pass.
+- No. 06 `7111855ed`: the brass instrument's glass dome (`?cnglass=0`). Left: engraved scale, patina, the look recipe.
+
+**Released since then (English):** 11, 14, 05, 02, 06, 07; No. 16 ja and zh-Hans; No. 17 ja was deploying at 20:55. 14 en and 11 en rendered `a1b03664b` and 07 en rendered `7111855ed`, so none of them has its window 6/7 lift yet.
+
+**Landing (Opus, 21:00 on):** see "Landed" below, updated as each merge goes in.
+
+**Built but not gated, on branches** (`mv10-gater` works through 16, 10, 13, 19, 02's tip):
+- 16 `58e3b92da`: the parlour's arc as a pool of light (`ROOM_LIGHT` in `b-parlour.ts`, `?allight=0`); tsc, textfit 0 failing, pairs rendered; changed 41.69-71.15, 86.87-116.43.
+- 10 `c1b7d2d14`: the shared look film-wide (`FILM_LOOK` in `look.ts`, off on the I7 hand, `&look10=0`); tsc, textfit, six 16:9 pairs clearly better; all five trailer shots change.
+- 13 tip `af4473726`, lift at `15c96be15`: the lamp as a key with soft shadows (`heroes/ft-page.ts`), grounding and film curve on lamp-lit shots (`&lamp=0`); tsc and five 16:9 pairs only.
+- 19 `9ea07ca26`: thread lustre (`THREAD_LOOK` in `wl-stitch.ts`, `?wlthread=0`); boil unchecked, the hull's ridges are about 3 px apart.
+- 02 tip `81f27a994`: the film curve film-wide, grounding on the pale map 98-113. Open: the flash meter on 97.6-101.6 reads 4 jumps against the master's 2; the bridge type at 140 blooms more.
+- 17 `a98dcdbf6`: rain streaks, work in progress.
+- 01 `1ef84dcf0`: flaps as real objects under one side key (`heroes/ec-flapreal.ts`), not gated.
+- 08 `ef295b688`: cut edges that catch the fire, tsc clean, not gated.
+- 09 `98776b143`: marquee bulbs, in progress.
+- Nos. 12 and 15 had no sweep 10 builder.
+
+**Shared wishes reported:** ambient occlusion blackens out-of-focus pieces near the lens and draws dark slits between fingers (No. 02 at 24.5, 72.5, 80.2, 107.5; No. 10's hand); `collide.mts` should fail when it analyses 0 frames; `render.ts` needs `--audio` for `hopes-3d`; a coating option on `addGlass`; a per-material bloom cap; a measured cost for grounding in `look.md`.
+
+**Records:** each film's own RESUME HERE is `docs/progress/mv/sweep10/NN.md` on branch `mv9-NN` (worktree `out/wt-mv9-NN`); `look.md` on `mv10-look`, `hand.md` on `mv10-hand`.
+
+**Next:** when a session resumes on Opus, gate and merge what is built, nothing new. When Fable budget returns (2026-11-15 07:00 UTC, or another account), resume the film builders from their records, nearest to a gate first.
+
+### Landed
+
+Merged on Opus, 21:01-21:05 UTC (each by `out/queue/merge.sh`, tsc clean, pushed; one before/after pair looked at per film):
+- `mv10-look` `438e9c522` -> main `25ad72d99`: the lens fill, opt-in `grade.dofFill` (`cin.filmLook = { dofFill: 1 }`); defaults identical.
+- `mv10-hand` `aa922eec6` -> main `d2861d99a`: the real skin as an opt-in (`skin: true` on `RealHand.make/create`); defaults identical.
+- No. 14 `a646beb4e` -> `c2bd96c5e`: orange-peel paint and slotted screws (190-204). Pair at 196: calm, the note legible.
+- No. 07 `ed3f27f44` -> `c242eb6bf`: grounding and the film curve film-wide, the tighter lamp pool, the cool rim. Pairs at 16.5 and 110: calm, lyric unchanged. Collide not run (no geometry moved).
+- No. 03 `754397461` -> `4fb6e184e`: the deep's beams capped, 6 ray-march steps. Looked at the 6-step clip `out/review/mv10/03/clip/burst.mp4` (four consecutive frames and a six-frame strip): calm, no boil. Still not run: 9:16 clips, ja/zh textaudit.
+- No. 11 `9b0eebcef` -> `86accde36`: the phone as a product shot. The cyan dashes on the phone's bottom-right corner at 0-1.9 s (16:9) were looked at full size at 0.4 s: a few specks on a moving, out-of-focus edge; a viewer won't notice them at normal size. Fix them in a later pass (`PHONE_LOOK`, `heroes/mn-phone.ts`).
+- No. 02 `0832fe144` -> `8f612b229`: the base merge and its record only (pixel-identical). The tip `81f27a994` is with the gater.
+- No. 16 `cd88cc02e` (gated by `mv10-gater`) -> `1467a148a`: the parlour's arc as a pool of light (41.69-71.15, 86.87-116.43). Pair at 65.5: calm, lyric legible.
+- No. 10 `03102066b` (gated by `mv10-gater`) -> `f1e2b94af`: the shared look film-wide (`FILM_LOOK`). Pairs at 187.5, 3.4, 104.5, 246.6: a clear, calm lift. **Trailer r10 owed:** all five of No. 10's trailer shots change (r-sable 13.0, r-chips 16.75, r-hours 19.95, r-tunnel 37.3, hours 104.0).
+
+- No. 13 `1ea45e146` (gated by `mv10-gater`) -> `4954a3f8c` (21:28): the lamp as a key with soft shadows, grounding and the film curve on lamp-lit shots (changed: all; certainly 0-35.7, 56.6-82.2, 96.9-118, 141.9-144.2). Pairs at 62 and 113.5: calm, lyrics legible. Not run: textaudit, collide, ja/zh, measured lyric contrast. Its `en` line was moved ahead of the ja/zh block (English now 18, 04, 14, 07, 03, 11, 16, 10, 13).
+
+- No. 19 `7b453fe39` (gated by `mv10-gater`) -> `00b3bb053` (21:58): thread lustre (`THREAD_LOOK`); changed every stitched shot, subtle at full frame, no added shimmer measured. Pair at 52.48: calm, the stitch reads. Not run: textaudit, ja/zh, 9:16 clips, measured lyric contrast.
+- **No. 02's tip `81f27a994` FAILED its gate and stays on `mv9-02`** (record `ddf54603a`): the film curve adds a one-frame card-glint pop near 100.6 that is not a cut, and the bridge's bloom at 140 reaches the lyric row. Its gated head on main is `0832fe144`.
+- **Final English order:** 18, 04, 14, 07, 03, 11, 16, 10, 13, 19; then ja and zh-Hans of 19, 10, 13, 15, 11, 02, 03, 04, 05, 06, 07, 14, 18, 16. `mv10-gater`'s list is closed.
+
+**Queue after the merges (`out/queue/rolling.txt`, one lane, 17 zh-Hans running at 21:05):** English first: 18, 04, 14, 07, 03, 11, 16, 10; then ja and zh-Hans of 19, 10, 13, 15, 11 (lines 77-81 moved to the end), then ja and zh-Hans of 02, 03, 04, 05, 06, 07, 14, 18, 16. The duplicate `05 en` and `06 en` lines (84, 86) are commented: those films' English already rendered `7111855ed`. A later merge's `en` line lands after the ja/zh block: move it ahead (comment it as `# moved …` and re-append the ja/zh lines after it).
+
 ## 2026-11-10 10:22 UTC, window 5 at about 80% (RESUME HERE at the 15:00 UTC reset)
 
 **Burn:** the twelve resumed at 10:02; the window was at 49% by 10:13 and 74% by 10:20 (about 4% a minute). Weekly 54% -> 64%, Fable 28% -> 46% so far; a full window is about 14% of the week and 24% of the Fable week. After this window: about 68% weekly, 52% Fable. Two more Fable windows fit (6 and 7); Fable ends with window 7, leaving about 5% of the week for landing on Opus.
@@ -16,10 +71,21 @@ Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10
 - References finished on main (`d95ba94f7`): five shared sections and a short list for all 19 films (film references mostly unopened; the file says so).
 - Tooling: `deploy-staged.py`'s chunk ceiling heals (`1373fa332`); uploads were at about 6 MB a minute.
 
-**Not yet reported gated:** 03, 04, 05, 18 (records pushed), 02's board reflection, `mv10-hand` (nothing pushed at 10:02).
+**Merged after this entry was first written (10:22-10:26):**
+- No. 05 `35bb7d563` (`f52ee2438`): the scoop's skin (`SCOOP_LOOK` in `heroes/ic-scoop.ts`: spade drag lines, torn crumb, a frosty body, a melt film). Its branch has since gained the baked waffle cone (`a01bfd34e`, not reported gated).
+- No. 02 `99bb06ea6` (`a1b03664b`): the board and the wood ring in black lacquer that mirrors the room (`heroes/ay-lacquer.ts`, `godtable.ts`; a planar mirror per sub-frame). Every shot that sees the board changes; the trailer's shot `c-fire` (116.7) sees it. Its base merge (`6fc139ca6`, local) is not gated.
+
+**The window stood at 95% at 10:24** (weekly 67%, Fable 52%), so these were not sent and are window 6's first messages:
+- **No. 18** reported a partial gate on `fe170318b` (build `5b9767595`): coated, bowed card stock with a sheen band in the closes (the director looked at 13.5: a clear lift, reads as glossy stock), a warm key and cool fill per stand. Passed tsc, textfit (660, 0 failing), blank, flash, stunt contrast, ja/zh 9:16 at 22.0 and 56.0. Its `textaudit --no-render` hadn't reported. **Merge it when that's clean** (`merge.sh fe170318b "<msg>" 18`, or its newer gated head). Next for it: the evenly lit wides and the crowd.
+- **The grounding recipe has not gone to 03 (shader-only: `film` only), 06, 11 or 18.** 02, 04, 05, 07, 14 have it.
+- The look lead's record now says the default hashes are identical on `20a7f08f8` and has the 9:16 pair (`16bebbfe2`, on its branch, not merged: merge it with batch 2). Batch 2's first item is the depth of field's ghost copies of out-of-focus objects (seen in No. 05's tubs at 32.3 and No. 11's pocket drop), then a per-film environment with light cards, an opt-in glass option, a per-material bloom cap, then halation and grain.
+- `mv10-hand` pushed work in progress (`a6f2e78c3`: the real skin as an opt-in shader: nails, folds, palm lines, relief, scatter). Not gated.
+- Branch tips not reported gated: 03 `a96c3aee9` (the deep's beams capped), 04 `01f3d9fa2`, 06 `c471ea2ed` (the glass dome in flight), 07 `aeb7e154e`, 11 `444d441bf`, 14 `790ca0211` (the spill checked at 38-46, 88-91, 150-164: nothing toned).
+
+**Queue at 10:26 (done; one lane):** 16 en deploying (slow line), then 17 en, 19 en, then sweep 10's English: 11, 14, 05, 02, 06, 07, then ja and zh-Hans of 16, 17, 19, 10, 13, 15, 11. `merge.sh` appends a film's `en` line at the very end: when the film already has an unstarted `en` line, comment the new one (line 82 was a second `02 en`); otherwise move it ahead of the ja/zh block.
 
 **Window 6 (15:00 UTC), in order:** resume by SendMessage whoever was cut off mid-step with visible work near a gate (their records' RESUME HERE say; ask each for its state first if unsure); tell every film builder to merge `origin/mv9-base` and switch grounding on where it has meshes; merge gated heads; then start the untouched films with what budget is left, worst gaps first: 17, 16, 10, 09, 01, 13, 19, 08, 12, 15 (prompt pattern below, plus "use the look recipe in `look.md` and the film's lines in `references.md`"). Twelve agents drain a window in about 25 minutes, so give each one job it can gate in that time.
-**Queue order:** move the English lines of sweep 10's films ahead of sweep 9's ja and zh-Hans lines (comment the old lines, append them again at the end), so the user sees the graphics pass first.
+**Queue order:** sweep 10's English lines run ahead of sweep 9's ja and zh-Hans lines (done at 10:24), so the user sees the graphics pass first. Keep it that way after each merge.
 
 ## 2026-11-10 06:02 UTC, window 4 at 77%
 

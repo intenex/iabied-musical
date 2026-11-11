@@ -21,6 +21,19 @@ export const FAN_NEAR_DARK = { from: 7, to: 12, keep: 0.09 };
 export const CHEST_HOLD = { y: 0.42, z: 0.33, pitch: -0.16 };
 /** Sweep 8: how much of the light a card throws back at the top of its turn (× the light on it; 0 = none) */
 const FLIP_GLINT = 0.12;
+/**
+ * THE CARD STOCK (sweep 10): coated board, not flat paint. A thin varnish catches the floodlights (so each card's own
+ * tilt and its bow give it its own brightness and a soft band of sheen), and a little light comes through the board
+ * when the lamps are behind it.
+ *   coat      the varnish's reflectance facing the lens (0.04 = a real clear coat; 0 = the old matte card)
+ *   rough     the coat's roughness in a close (0.2 a hard gloss … 0.6 satin)
+ *   roughFar  its roughness from `farAt` metres on: wider, so the sheen across a far stand is calm (no sparkle)
+ *   coatFar   the share of the coat a far stand keeps (from farAt on): at full strength it greyed the black cards
+ *             of a picture seen across the pitch
+ *   thru      the share of the light on a card's far side that comes through white stock (inked faces pass less)
+ *   tone      each card's own tone, ± this (print runs, wear)
+ */
+export const STOCK = { coat: 0.04, coatFar: 0.22, rough: 0.3, roughFar: 0.52, farAt: 70, thru: 0.09, tone: 0.08 };
 
 /**
  * The card section's shaders (builder B; internal to heroes/sd-cards.ts). Every fan and card is posed in the
@@ -324,7 +337,7 @@ void main() {
   vec3 lalb = srgb(alb);
   float lum = dot(lalb, vec3(0.2126, 0.7152, 0.0722));
   // real clothes under floodlight are less saturated than a palette: pull the fans toward grey a little
-  vAlb = part < 2.5 ? vec3(0.95 + 0.1 * hs(id, 48.0)) : mix(vec3(lum), lalb, 0.78) * (0.85 + 0.3 * hs(id, 48.0 + part));
+  vAlb = part < 2.5 ? vec3(1.0 + ${f4(STOCK.tone)} * (2.0 * hs(id, 48.0) - 1.0)) : mix(vec3(lum), lalb, 0.78) * (0.85 + 0.3 * hs(id, 48.0 + part));
   vSpec = spec;
   vVis = aVis;
   // a fan holding the card up is in its shadow (and the row in front's): the grout between the cards reads dark
@@ -499,12 +512,18 @@ void main() {
     }
   }
   // the stadium's floodlights (A's shared light: the banks, the extra lamps), the paper matte with a faint sheen
-  vec3 dif, spc;
-  sdlShadeV(vW, N, V, specPow, vVis, dif, spc);
+  vec3 dif, spc, coat, back;
+  // (the card's varnish: STOCK; wider with distance so a far stand's sheen is calm)
+  float farK = smoothstep(6.0, ${f4(STOCK.farAt)}, length(cameraPosition - vW));
+  float rough = mix(${f4(STOCK.rough)}, ${f4(STOCK.roughFar)}, farK);
+  sdlShadeC(vW, N, V, specPow, vVis, rough, ${f4(STOCK.coat)}, dif, spc, coat, back);
+  coat *= mix(1.0, ${f4(STOCK.coatFar)}, farK);
   // a close's fill (CardLights.fill): the lit bowl's bounce from the pitch side on the fans, soft (wrapped round the
   // body), a little warm from the grass and the stands' cards
   if (!isCard && uFill > 0.0) dif += uFill * vec3(1.0, 0.96, 0.9) * (0.35 + 0.65 * clamp(0.5 + 0.5 * dot(N, vFwd), 0.0, 1.0));
   vec3 col = (alb * dif * (1.0 / 3.14159265) + spc * spec) * uLight;
+  // the stock: the varnish's highlight, and the lamps behind the card glowing through the board (tinted by its inks)
+  if (part < 1.5) col += (coat + sqrt(alb) * alb * back * (${f4(STOCK.thru)} / 3.14159265)) * uLight;
   // the card held up shades its holder's face and chest, and the row in front shades the lap: from across the field
   // the gaps between the cards are dark grout, so a black or sea-blue picture reads as cards, not as the crowd
   if (!isCard) col *= 1.0 - vShade * uShadeK * (0.45 + 0.4 * smoothstep(-0.3, 0.5, dot(N, vFwd)));
