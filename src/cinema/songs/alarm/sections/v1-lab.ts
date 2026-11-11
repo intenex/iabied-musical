@@ -26,6 +26,34 @@ import { doorGlass, blackboard, label } from './v1-art.ts';
  *  PIPETTE_STAND; r1-sweep 8 had it on his side, -1), how its puffs drift over their life (m: out, up, back) and grow
  *  (critic 16 #7: the puffs drifted across his hair, eye and nose on every knock, 25.9-27.5) */
 export const EXHAUST = { side: 1, drift: [0.22, 0.5, -0.12] as [number, number, number], grow: 1.8 };
+/**
+ * (sweep 10, lift 2) THE LAB'S LIGHT. Sweep 9's lab threw no shadow at all: the sun shone through the back wall onto
+ * everything at one level, and the men and the glassware stood on the floor and the bench without touching them. Now the SUN
+ * comes in through the sash window only (along the haze shaft, `SUN_DIR`): a patch of daylight with the sash bars' shadow
+ * on the bench and the lino, and the rest of the room falls to the lamps. The PHOTOFLOOD (the key on him) throws soft
+ * shadows, so every figure, flask and stand sits on its surface and marks the wall behind it. The SKY is what is left of
+ * the old through-the-wall light: a low rim on hats and shoulders so nobody merges with the plaster.
+ * `?allight=0` on the studio URL shows sweep 9's light (the before), as in the parlour (`b-parlour.ts` > `ROOM_LIGHT`).
+ */
+export const LAB_LIGHT = {
+  /** the sun's patch through the window (sweep 9: 3.2, unshadowed) and how soft the sash bars' shadow is (shadow texels) */
+  sun: 7,
+  sunSoft: 3,
+  /** the sky's rim from behind, through the wall as before, on everything (sweep 9: the whole 3.2; 0 = none) */
+  sky: 1.3,
+  /** the photoflood on him: its level (sweep 9: 26), its cone (0.55) and falloff (0.7), how soft its shadows are */
+  key: 26,
+  keyAngle: 0.55,
+  keyPenumbra: 0.85,
+  keySoft: 6,
+  /** the pendant's pool on the bench (sweep 9: 2.2) and the fill from everywhere (sweep 9: 0.22) */
+  pendant: 2.8,
+  fill: 0.22,
+};
+/** the sun's direction through the window (lab-local, pointing into the room): the haze shaft and the daylight patch share it */
+export const SUN_DIR = new THREE.Vector3(0.55, -0.62, 1).normalize();
+/** false with `?allight=0`: sweep 9's light */
+const LAB_LIGHT_ON = typeof location === 'undefined' || !/[?&]allight=0(&|$)/.test(location.search);
 export const LAB = {
   benchZ: -0.55,
   benchH: 0.92,
@@ -118,6 +146,7 @@ export class Lab {
     // the window: sash frames, glass, the bright day outside
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(W.x1 - W.x0 + 0.6, W.y1 - W.y0 + 0.6), new THREE.MeshBasicMaterial({ color: silver(1).multiplyScalar(2.4) }));
     sky.position.set((W.x0 + W.x1) / 2, (W.y0 + W.y1) / 2, W.z - 0.6);
+    sky.userData.noShadow = true; // the day outside stands between the sun and the window: it must not shade the room
     G.add(sky);
     const frameM = M(0.5, { rough: 0.6 });
     const wx = (W.x0 + W.x1) / 2;
@@ -186,6 +215,48 @@ export class Lab {
     const corridor = new THREE.PointLight(0xffffff, 3.5, 5, 1.6);
     corridor.position.set(0.3, 2.7, LAB.doorZ + 1.3);
     G.add(corridor);
+    if (LAB_LIGHT_ON) {
+      // (sweep 10) the sun enters by the window only: it lies along the haze shaft and the walls shade the rest of the room
+      // (the shadow's view is centred on the room so that every corner is inside it: outside it the sun would be unshaded)
+      const rc = new THREE.Vector3(0, 1.7, 0.2);
+      this.sun.position.copy(rc).addScaledVector(SUN_DIR, -11);
+      this.sun.target.position.copy(rc);
+      this.sun.intensity = LAB_LIGHT.sun;
+      this.sun.castShadow = true;
+      this.sun.shadow.mapSize.set(4096, 4096);
+      this.sun.shadow.radius = LAB_LIGHT.sunSoft;
+      this.sun.shadow.bias = -0.0006;
+      this.sun.shadow.normalBias = 0.01;
+      const sc = this.sun.shadow.camera;
+      sc.left = sc.bottom = -5;
+      sc.right = sc.top = 5;
+      sc.near = 1;
+      sc.far = 22;
+      sc.updateProjectionMatrix();
+      // a lid over the room that only the shadow pass sees (the set has no ceiling: the sun would pour in over the wall)
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.1, 6.6), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+      lid.position.set(0, 3.5, 0.2);
+      lid.castShadow = true;
+      lid.userData.noShadow = true;
+      G.add(lid);
+      // the sky: what is left of the old through-the-wall light, a low rim on hats and shoulders
+      if (LAB_LIGHT.sky > 0) {
+        const skyLight = new THREE.DirectionalLight(0xffffff, LAB_LIGHT.sky);
+        skyLight.position.set(wx - 2.5, 4.5, W.z - 3.0);
+        skyLight.target.position.set(0.4, 0.6, 0.2);
+        G.add(skyLight, skyLight.target);
+      }
+      // the photoflood throws soft shadows: figures, flasks and stands sit on the floor and the bench
+      this.key.intensity = LAB_LIGHT.key;
+      this.key.angle = LAB_LIGHT.keyAngle;
+      this.key.penumbra = LAB_LIGHT.keyPenumbra;
+      this.key.castShadow = true;
+      this.key.shadow.mapSize.set(2048, 2048);
+      this.key.shadow.bias = -0.0004;
+      this.key.shadow.radius = LAB_LIGHT.keySoft;
+      this.pendant.intensity = LAB_LIGHT.pendant;
+      this.fill.intensity = LAB_LIGHT.fill;
+    }
     // ---- the bench
     const oak = M(0.38, { rough: 0.55, clearcoat: 0.2 });
     const top = M(0.08, { rough: 0.25, clearcoat: 0.5, env: 0.08 });
@@ -414,6 +485,17 @@ export class Lab {
     E.rotation.y = -0.35;
     this.group.add(E);
     this.engineRoot = E;
+    // (sweep 10) every opaque piece of the set throws and takes shadow (the people and the gauge already do)
+    if (LAB_LIGHT_ON)
+      this.group.traverse((ob) => {
+        const m = ob as THREE.Mesh;
+        if (!m.isMesh || m.userData.noShadow) return;
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        if (mats.every((x) => !x.transparent && x.blending === THREE.NormalBlending && (x as THREE.MeshBasicMaterial).isMeshBasicMaterial !== true)) {
+          m.castShadow = true;
+          m.receiveShadow = true;
+        }
+      });
   }
   engineRoot!: THREE.Group;
 
@@ -469,7 +551,7 @@ export class Lab {
   sunShaft(t: number, dens: number) {
     const W = LAB.window;
     const c = new THREE.Vector3((W.x0 + W.x1) / 2, (W.y0 + W.y1) / 2, W.z);
-    const dir = new THREE.Vector3(0.55, -0.62, 1).normalize();
+    const dir = SUN_DIR;
     const apex = c.clone().addScaledVector(dir, -14);
     const target = c.clone().addScaledVector(dir, 3.2);
     const apexW = this.group.localToWorld(apex.clone());
