@@ -33,6 +33,7 @@ import {
   LIGHT_SHAPE,
   SDL_GLSL,
   SKY_HALO,
+  BOARD_SPILL,
   resolveBank,
   type BankState,
 } from './sd-stadium-light.ts';
@@ -93,6 +94,8 @@ const FOG_DENS = 0.0011;
 
 // ---------------------------------------------------------------- the scoreboard's mount
 const BOARD_POS = new THREE.Vector3(0, 46.5, -(BOWL.halfStraight + BOWL.r0 + BOWL.rim.d) + 4.2);
+// the board's spill on the tiers under it sits at the board (BOARD_SPILL in sd-stadium-light.ts)
+SDL_U.sdlSpill.value.set(BOARD_POS.x, BOARD_POS.y + BOARD_SPILL.up, BOARD_POS.z + BOARD_SPILL.out, 1);
 export const boardFrame = {
   position: BOARD_POS.clone(),
   quaternion: new THREE.Quaternion(),
