@@ -247,6 +247,45 @@ function spiralMean(n: number): [number, number] {
   return m;
 }
 
+/**
+ * A bloom cap for one material (opt-in; nothing calls it by default). The material's light is clamped at `cap` (scene
+ * light: 1 is paper white), hue kept, before it reaches the frame. Below the cap its picture is the same, and the
+ * curve takes anything much above 2 to white anyway, but it stops feeding the bloom the way an HDR glint does: thin
+ * polished rings, hot type and small lamps can be bright without veiling the shot or the lyric. The clamp happens
+ * before the multisample resolve, so thin specular lines also crawl less. 1.2 takes the whole veil off polished
+ * metal that mirrors a hot light (No. 06's rings); 2 leaves some; 3 and up only catches glints.
+ * `mat.userData.lightCap.value` changes it later (per shot). It also caps that material's out-of-focus discs.
+ * A custom ShaderMaterial needs `#include <tonemapping_fragment>` in its fragment shader; without it this warns and
+ * leaves the material as it was. Call it once per material, after any other onBeforeCompile patch.
+ */
+export function capLight<T extends THREE.Material>(mat: T, cap = 1.5): T {
+  const u = { value: cap };
+  mat.userData.lightCap = u;
+  const before = mat.onBeforeCompile;
+  const key = mat.customProgramCacheKey;
+  mat.onBeforeCompile = function (this: THREE.Material, shader, renderer) {
+    before.call(this, shader, renderer);
+    const at = '#include <tonemapping_fragment>';
+    const main = /void\s+main\s*\(/;
+    if (!shader.fragmentShader.includes(at) || !main.test(shader.fragmentShader)) {
+      console.warn(`capLight: no tonemapping_fragment in ${mat.type} "${mat.name}", left as it was`);
+      return;
+    }
+    shader.uniforms.uLightCap = u;
+    shader.fragmentShader = shader.fragmentShader
+      .replace(main, 'uniform float uLightCap;\nvoid main(')
+      .replace(
+        at,
+        `gl_FragColor.rgb *= min(1.0, uLightCap / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-4)));\n${at}`,
+      );
+  };
+  mat.customProgramCacheKey = function (this: THREE.Material) {
+    return `${key.call(this)}|lightCap`;
+  };
+  mat.needsUpdate = true;
+  return mat;
+}
+
 export class Cinema {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
