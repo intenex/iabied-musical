@@ -129,6 +129,10 @@ const STALL_VIEW = { yaw: [24, 20] };
  *  to these (the night's 0.4 / 0.3 haloed the white-hot bottom into a clipped haze that veiled the tips and the
  *  blocks' joints; the drop keeps its own, DROP_BLOOM / DROP_HALATION) */
 const TIPS_GRADE = { bloom: 0.16, halation: 0.1 };
+/** the drop (D0..D5): how much of the film's grounding (look.ts FILM_LOOK: `ao`, `contact`) it keeps. 0: none. The smoke
+ *  and the blast's glow write no depth, so the creases of the board behind them were drawn THROUGH the smoke as dark
+ *  outlines (a dial's ring and the meters' frames in the cloud at 183). 1 = the film's value */
+const DROP_GROUNDING = 0;
 /** D4 (sweep 7, lens B): in the hall the core cools from white-hot to a burning orange as the lights die, from the cut
  *  over `dur` s (it stayed a small blown white blob in a snow of sparks: no blocks, no rods, no lid), so its blocks, the
  *  stuck rods and the upturned lid read at that size: the share of the white-hot front, of the power (the heat map) and
@@ -1145,6 +1149,10 @@ const section: CinemaSection = {
     g.grain = 0.07;
     g.bloom = 0.4;
     g.halation = 0.3;
+    if (sh.s[0] === 'D') {
+      g.ao = (g.ao ?? 0) * DROP_GROUNDING;
+      g.contact = (g.contact ?? 0) * DROP_GROUNDING;
+    }
     if (sh.s === 'S10') {
       const k = minJerk(seg(t, T.first, T.hottest));
       g.bloom += (TIPS_GRADE.bloom - g.bloom) * k;

@@ -46,6 +46,10 @@ const SPEED_LAG = 0.02;
 const PANELS_PUSH = { lead: 4.1, dur: 3.9, distL: 0.9, wP: 0.66 };
 /** S1b: the cut to the curse's card lands this long before "Curse" (s); the card itself: a-cam.ts CURSE_CARD */
 const NAME_LEAD = 0.45;
+/** S3 STEER: the crease shade (`ao`) of the film's grounding (look.ts FILM_LOOK) on the close shot of the hand. At the
+ *  film's 0.45 the folds between the fingers and at the thumb's web went to dark drawn lines; the levers' feet keep their
+ *  contact shadow either way */
+const STEER_AO = 0.2;
 /** S3 STEER (sweep 9: the user, twice, "super weird looking"; the critic: a hand hovering frozen 11 cm over a lever it never
  *  takes, its thumb a sausage under the palm). The operator's own hand STEERS: it comes in from his side (out of the frame's
  *  right, the same cuff and work jacket as the e-stop and v3), settles onto brake-rod lever `lever`'s knob (0-7, left to
@@ -549,6 +553,7 @@ const section: CinemaSection = {
     g.saturation = 0.9;
     g.contrast = 1.18;
     g.exposure = 0.95;
+    if (shot.id === 'steer') g.ao = Math.min(g.ao ?? 0, STEER_AO);
     if (shot.id === 'blink' && t > V.blink) {
       const fl = Math.exp(-(t - V.blink) * 2.2) * Math.min(1, (t - V.blink) / 0.06);
       g.flash = BLINK_FLASH * fl;
