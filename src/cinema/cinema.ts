@@ -57,6 +57,13 @@ export interface LookOptions {
   aoRadius?: number;
   /** the tight ring's reach as a fraction of aoRadius (default 0.22): the dark line right at a contact */
   aoTight?: number;
+  /**
+   * 1 (the default): nearer than the focus plane the grounding's reaches shrink with the distance (the same reach on
+   * screen as at the focus plane), and what the lens blurs away in front of the focus plane loses its grounding. So a
+   * piece near the lens isn't blackened and a hand in front of the focus plane gets no dark slits between its fingers.
+   * 0: one reach in world units at every distance, as before sweep 10's round 2 (look-dev: the before of a pair)
+   */
+  aoNear?: number;
   /** what full occlusion multiplies the colour by (default black): a warm dark like [0.3, 0.2, 0.14] reads as bounce light on paper and wood */
   aoTint?: [number, number, number];
   /** pixels brighter than [lo, hi] in scene light keep their light (default [2.5, 6]): lit signs, flames, glowing type */
@@ -640,7 +647,7 @@ export class Cinema {
    * Grounding for this sub-frame: works the occlusion out of the depth just rendered and returns the accumulate pass
    * that folds it in. Call it while the camera is still at the sub-frame's lens point.
    */
-  private groundPass(k: number): FullScreenQuad {
+  private groundPass(k: number, n: number): FullScreenQuad {
     if (!this.groundQuad || !this.occlQuad) {
       this.occlQuad = new FullScreenQuad(
         new THREE.ShaderMaterial({
@@ -659,6 +666,7 @@ export class Cinema {
             uContact: { value: 0 },
             uContactLen: { value: 0.25 },
             uLight: { value: new THREE.Vector4(0, 1, 0, 0) },
+            uLens: { value: new THREE.Vector2(10, 0) },
           },
           depthTest: false,
           depthWrite: false,
@@ -714,6 +722,8 @@ export class Cinema {
     u.uAoRadius.value = G.aoRadius ?? 0.06 * this.lens.focus;
     u.uAoTight.value = G.aoTight ?? 0.22;
     u.uContactLen.value = G.contactLength ?? 0.025 * this.lens.focus;
+    // the focus plane, and the lens blur's diameter in frame heights per unit of 1/z (none without an aperture)
+    u.uLens.value.set(G.aoNear === 0 ? 0 : Math.max(cam.near * 2, this.lens.focus), this.lens.aperture > 0 && n > 1 ? this.lensUniforms.uCoC.value / this.pxH : 0);
     ua.tGround.value = this.rtOccl.texture;
     ua.uRes.value.set(this.pxW, this.pxH);
     ua.uShift.value = k % 2 ? -0.5 : 0.5;
@@ -842,7 +852,7 @@ export class Cinema {
       r.setRenderTarget(rt);
       r.setClearColor(this.scene.background instanceof THREE.Color ? this.scene.background : new THREE.Color(0), 1);
       r.render(this.scene, this.camera);
-      let quad = ground ? this.groundPass(k) : this.accumQuad;
+      let quad = ground ? this.groundPass(k, n) : this.accumQuad;
       const fillQuad = fill ? this.fillPass(k, n) : null;
       this.restoreCamera();
       if (soft) this.gatherLights();

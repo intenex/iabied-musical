@@ -28,6 +28,16 @@ Every option is off by default: a film that sets nothing renders exactly the fra
 - Cost: none measurable on No. 05's macro (60 frames at 1080p, 0.38 s a frame with and without, rendered side by side).
 - Proofs in `out/review/mv10/look/`: `doffill-icecream-32.30-before-after.jpg`, `doffill-icecream-32.30-crop-before-after.jpg` (full size), `doffill-hopes-69.82-before-after.jpg`, `doffill-icecream-32.30-916-before-after.jpg` (9:16), `doffill-icecream-32.3-2s-before-after.mp4` (two seconds, before | after; frame-to-frame change in the blurred background 3.49 with the fill against 3.77 without: no added shimmer).
 
+**Gated (round 2, step 1, `5716386e9` on `mv10-look`): grounding holds near the lens**
+
+- Nothing to set: it is part of `ao` and `contact`. `cin.filmLook = { ao: 0.7, contact: 0.6 }` now holds on a shot with a piece or a hand in front of the focus plane, so those shots need no per-shot `ao: 0`.
+- What was wrong: the grounding's reach is one size in world units (a share of the focus distance). A piece much nearer than the focus plane was smaller than that reach, so all of it counted as a crease: No. 02's ape piece at 24.5 went black, the fist at 80.2 went dark.
+- What it does now: in front of the focus plane the reaches shrink with the distance (the same reach on screen as at the focus plane), and what the lens blurs away there loses its grounding. At and behind the focus plane the picture is as before.
+- `aoNear: 0` brings the old behaviour back. It is there for look-dev pairs (`&lookdev=aoNear:0`), not for films.
+- Not fixed by this: a hand that is in focus (No. 02 at 107.5, No. 10 at 20.9) keeps dark lines between its fingers. Keep the per-shot `ao: 0` there until `aoBounce` is gated (RESUME HERE, step 1).
+- Cost: a few sums per pixel, no added texture reads; not timed.
+- Proofs in `out/review/mv10/look/`: `aonear-andyet-off-before-after.jpg` (No. 02 at 24.5, 72.5, 80.2, 107.5: off | before | after), `aonear-andyet-crops-before-after.jpg` (the hand at 107.5 at full size, the hand at 72.5, the piece at 24.5), `aonear-sixteen-before-after.jpg` (No. 10 at 3.4 and 20.9: the printer a touch lighter at its near edge, the rest the same). No. 07 at 69.82 and 30: the same to the eye and by measure.
+
 **Which films gain from what** (counted in each film's own folder; shared heroes are not counted, so check with `groundView:true`: if the view shows your objects in grey with dark creases, grounding works on that shot)
 
 | No. | id | class | use |
@@ -66,34 +76,33 @@ Proofs (full size, before | after) in `out/review/mv10/look/`: `ground-gohard-80
 
 ## RESUME HERE
 
-Branch `mv10-look` (from `origin/mv9-base`), worktree `out/wt-mv10-look`, dev server 5590. Files: `src/cinema/cinema.ts` (the renderer), `src/cinema/look.glsl.ts` (every sweep 10 shader, so `post.glsl.ts` and the default path stay untouched).
+Branch `mv10-look` (level with `origin/mv9-base` at `fdaba06a5`, then round 2's commits), worktree `out/wt-mv10-look`, dev server 5590 (`bash tools/dev/filmtree.sh mv10-look 5590`; if the bash hangs, kill that bash, the server stays up). Files: `src/cinema/cinema.ts` (the renderer), `src/cinema/look.glsl.ts` (every sweep 10 shader, so `post.glsl.ts` and the default path stay untouched). Don't edit either file while a test render runs: the dev server reloads the page under it.
 
-Batch 1 (`20a7f08f8`) is merged to main as `7f76f4405`. Batch 2's first step, the lens fill (`grade.dofFill`), is gated at `25a7effd3` and waits for a merge to main. Next, one gated commit at a time, each reported to the director (`SendMessage` to `main`) with its sha:
+Round 2's jobs from the director, one gated commit each, each reported at once (`SendMessage` to `main`: the sha, the option, the recipe line, the films to try it):
 
-1. Lens fill, what was not run: No. 11's pocket drop itself (the builder should check it with `&lookdev=dofFill:1`), a 9:16 clip, a shot with glass or sprites in front of a blurred background. How it works: `fillPass` in `cinema.ts` and `LENS_FILL_FRAG` in `look.glsl.ts`; each sub-frame is copied clean into `rtMid` (with mips), then gathered into the accumulation with a 28-tap spiral turned by the sub-frame only; radius = `dofFill` x 1.05 / sqrt(n) of the circle of confusion at the pixel's depth, capped at 4% of the frame height.
-2. A per-material bloom cap; halation and grain judged (pairs and a two-second clip).
-3. `kit/env.ts`: a per-film environment with light cards (soft window, warm bounce); an opt-in glass option.
-4. Owed from batch 1: a third film's pair (quiz renders exist in the session scratchpad; findings are in the recipe), a two-second grounding clip for shimmer, the timed cost per frame (time the same frames with and without `&lookdev=ao:0.7,contact:0.6`).
-5. Soft lights (`cin.softLight`): it runs and leaves the picture's level alone (gohard 80.26, equal patch means), but that shot has no hard shadow edge to judge; prove it on a shot with one.
-6. Later: `kit/surface.ts` (material detail), lyric type materials.
+1. **Grounding faults.** Near the lens: gated, `5716386e9`. Still open: the dark lines between the fingers of a hand in focus (No. 02 at 107.5, No. 10 at 20.9 with `&lookdev=ao:0.7,contact:0.6`, which overrides No. 10's own `HAND_LOOK`). In the tree, built and typechecked but NOT judged and NOT committed: `grade.aoBounce` (in `GROUND_ACCUM_FRAG`: the multi-bounce fit of Jimenez, the pixel's lit colour x `aoBounce` as the surface colour, so creases on lit pale surfaces fill with their own colour). To judge: No. 10 at 20.9 and No. 02 at 107.5 and 72.5 with `aoBounce:1.5` and `3` against off (`ao:0,contact:0`) and against `ao:0.7,contact:0` (is the line the occlusion or the contact shadow?). If the lift is too weak in the tight pass's black line, try a floor on the tight pass or a lower tight strength on bright pixels. If it is not gated, `git checkout src/cinema` drops it.
+2. **A bloom cap**, per shot or per material, so bright type and glints stop blooming into the lyric row (No. 02 at 140 with `film:1`; No. 05's macro glints, e.g. 32.3). Design: `grade.bloomCap` in scene light (a pixel hotter than the cap feeds the bloom as if it were the cap; pixels below are untouched; the lyric's own glow at 2.5 stays whole with a cap of 2.5 or more). In `bloomDownFrag2()` add `uCap` to the uniforms and, after `float br = max(col.r, max(col.g, col.b));`, `if (br > uCap) { col *= uCap / br; br = uCap; }`; in `post()` count `G.bloomCap !== undefined` into `bloom2` and set `uCap` (`G.bloomCap ?? 1e9`). Per material, only if needed: a `capLight(material, cap)` helper that clamps the material's radiance in `onBeforeCompile` (it also dims that material's bokeh discs).
+3. **Halation and grain** judged with pairs and a two-second clip (the grain must not boil): recommend values, or say they stay off. The options exist, not gated: `halo`/`haloTint`/`haloRadius`, `grainRate`/`grainSize`/`grainSoft`/`grainMids`.
+4. **A coating option on `addGlass`** (`src/cinema/heroes/ic-saucer.ts`, a shared hero: one added, opt-in field on its parameter object, the default material unchanged). No. 06's own `domeGlass()` and `GLASS_LOOK` on `mv9-06` are the reference (coat 0.7, a violet near tint, a green far tint, an inner reflection).
 
-Default hash after every change: render the five frames below at 1920x1080 with `render/frames.ts` and compare `shasum` (first 12 hex) to this table:
+Owed from earlier rounds (after the four jobs): the lens fill's 9:16 clip and a shot with glass in front of a blurred background; a two-second grounding clip for shimmer; the timed cost of `ao`/`contact`; `cin.softLight` on a shot with a hard shadow edge; `kit/env.ts` (a per-film environment with light cards).
+
+Default hash after every change: render these frames at 1920x1080 with `render/frames.ts` and compare `shasum` (first 12 hex) to this table. (gohard 80.26 and hopes 69.82 left the table: both films switch look options on now, so they no longer prove the default path. Ladder's frame changed with the film, not with the renderer.)
 
 | frame | sha |
 |---|---|
-| gohard-3d 80.26 | af1fa41e1175 |
-| hopes-3d 69.82 | 213c49bd8f43 |
-| ladder-3d 120.18 | d6f8a1b3d3cd |
 | quiz-3d 34.49 | 5f7b9e062cdd |
 | world-3d 54.58 | 65481ec66c1e |
+| ladder-3d 120.18 | a1d4c973a5a4 |
 
 ## Gated head
 
-`25a7effd3` (batch 2, step 1: the lens fill, `grade.dofFill`). Batch 1 (`20a7f08f8`: grounding and the film curve) is on main as `7f76f4405`.
+`5716386e9` (round 2, step 1: grounding holds near the lens). Before it: `25a7effd3` (the lens fill, `grade.dofFill`) and batch 1 (`20a7f08f8`: grounding and the film curve), both on main.
 
-- `npx tsc --noEmit -p .` clean; no `look patch not found` and no shader errors in the console with every option on.
-- Default path byte-identical: the five baseline frames hash identical on `20a7f08f8` and again on `25a7effd3`.
-- Not done for batch 1: the shimmer clip and the timed cost (step 4 above). 9:16: one pair (gohard).
+- `npx tsc --noEmit -p .` clean.
+- Default path byte-identical: quiz 34.49, world 54.58 and ladder 120.18 hash the same before and after `5716386e9`.
+- Films with `ao` on: No. 10 at 3.4, 20.9, 235 and No. 07 at 69.82, 30 rendered with `&lookdev=aoNear:0` (before) and without (after): never darker, lighter only at near edges.
+- Not done: 9:16 pairs for this step, a clip, the timed cost.
 
 ## Audit: what the renderer does today
 
@@ -125,3 +134,4 @@ One frame = 8 sub-frames (shutter time + thin-lens aperture on a golden-angle sp
 - Window 2, later: quiz 34.49 split by option. `film: 1` alone is fine. `ao: 0.7` takes the speaker's ring away: the ring only read through a faint rim light in its recess, and the occlusion sits on it (the term itself is clean in `groundView`). `contact` alone does nothing there: no visible shadow-casting light, so it needs `contactLight`. Soft lights on gohard 80.26: patch means equal to the baseline, no hard edge in the shot to judge.
 - Window 6: the recipe moved to the top with each film's class; batch 2 order from the director (depth of field first).
 - Windows 6 and 7: the lens fill built and gated (`25a7effd3`). No. 05 at 32.3: the tubs behind the cone were 8 copies each and are now one soft blur; the scoops, the cone and the lyric are as they were (16:9 and 9:16). No. 07 at 69.82: Saturn's ring copies melt, the sun and the card hold. A two-second clip of No. 05 shows no added shimmer, and the frame time is the same with and without. The five default frames hash identical.
+- Round 2, window 1: merged `origin/mv9-base` (a fast-forward). The near-lens grounding fault found and fixed (`5716386e9`): the reach in world units made a near piece all crease, and the estimator's darkness grows as the reach shrinks against the piece. `nearK = min(z / focus, 1)` scales the reaches and the sum; a fade on the near-side lens blur (0.8% to 4% of the frame height) drops grounding from what the lens blurs away. No. 02: the ape piece at 24.5 and the fist at 80.2 are clean, the hand at 72.5 a little lighter, the in-focus hand at 107.5 unchanged. `aoBounce` built for the in-focus hand, not judged yet.
