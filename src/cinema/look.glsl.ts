@@ -166,9 +166,15 @@ void main(){
 }
 `;
 
-/** the bloom's first downsample with the threshold and knee as uniforms (Grade.bloomThreshold, bloomKnee) */
+/** the bloom's first downsample with the threshold, the knee and a cap as uniforms (Grade.bloomThreshold, bloomKnee, bloomCap) */
 export function bloomDownFrag2(): string {
-  let s = patch(BLOOM_DOWN_FRAG, 'uniform float uFirst;', 'uniform float uFirst, uThr, uKnee;');
+  let s = patch(BLOOM_DOWN_FRAG, 'uniform float uFirst;', 'uniform float uFirst, uThr, uKnee, uCap;');
+  // Grade.bloomCap: a pixel hotter than the cap feeds the bloom as if it were the cap (the picture itself is untouched)
+  s = patch(
+    s,
+    'vec3 s(vec2 o){ return texture2D(tSrc, vUv + o * uTexel).rgb; }',
+    'vec3 s(vec2 o){ vec3 c = texture2D(tSrc, vUv + o * uTexel).rgb; float b = max(c.r, max(c.g, c.b)); return b > uCap ? c * (uCap / b) : c; }',
+  );
   s = patch(s, 'float knee = 0.45;', 'float knee = uKnee;');
   s = patch(s, 'float soft = clamp(br - 0.8 + knee, 0.0, 2.0*knee);', 'float soft = clamp(br - uThr + knee, 0.0, 2.0*knee);');
   s = patch(s, 'col *= max(soft, br - 0.8) / max(br, 1e-4);', 'col *= max(soft, br - uThr) / max(br, 1e-4);');
