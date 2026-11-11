@@ -8,7 +8,7 @@ import { PaperPiece, signalsReady, type Pulse } from '../../../heroes/ps-signals
 import { codexReady, CodexFigure, CodexCard, CODEX, reedCard, rrect, FIGURE_POSES } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, layFilmLook } from '../look.ts';
 import { BR1 } from '../copy.ts';
 import { br1Times, findLine, BR1_LINES, norm, type Br1Times } from './br1-time.ts';
 import { DiagramStage, STAGE, sandY } from './br1-stage.ts';
@@ -270,6 +270,7 @@ function aim(pos: THREE.Vector3, at: THREE.Vector3, pitch: number) {
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin); // the film's shared look (sweep 10): ../look.ts FILM_LOOK
     T = br1Times(ctx);
     const cin = ctx.cin;
     await Promise.all([signalsReady(), codexReady()]);

@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, hash, hit } from '../../../kit/anim.ts';
 import { paperLabel } from './final-label.ts';
 import { caption } from './intro-hud.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, layFilmLook } from '../look.ts';
 import { FINAL } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { finalTimes } from './final-time.ts';
@@ -421,6 +421,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin); // the film's shared look (sweep 10): ../look.ts FILM_LOOK
     T = finalTimes(ctx);
     const cin = ctx.cin;
     await codexReady();
