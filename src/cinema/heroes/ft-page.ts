@@ -144,6 +144,33 @@ const ROOM_AMBIENT = 0.05;
 /** the share of a material's own envMapIntensity it keeps under the lamp (the room's reflections) */
 const ENV_ADOPT = 0.35;
 
+/**
+ * THE LAMP AS A KEY (sweep 10). The room lamp was one wide spot with no shadow: the verses' page sat at an even
+ * grey-beige and nothing on it threw a shadow from the lamp. Now it is a desk lamp's key: a brighter, tighter pool
+ * that lands up and left of the page's centre and falls off toward the far corner, and it casts soft shadows (the pad
+ * on the desk, the rule, the pencil, the pen, and whatever a section marks `castShadow`).
+ * Before frame: add `&lamp=0` to the studio URL (the sweep 9 lamp and grade).
+ */
+export const LAMP_KEY = {
+  /** false = the sweep 9 lamp (`&lamp=0`) */
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('lamp') === '0'),
+  /** x LAMP_INTENSITY: how bright the pool's centre is (1 = sweep 9) */
+  gain: 1.4,
+  /** the cone's half angle (rad; sweep 9: 0.55) and its soft edge (0..1; sweep 9: 0.95) */
+  angle: 0.5,
+  penumbra: 1,
+  /** where the pool's centre lands on the desk (world cm; sweep 9: 1, 0, 1 = the page's centre) */
+  aim: [-3, 0, -3] as const,
+  /** the lamp's shadows: map size (px), blur radius, biases (as the sections' own keys) */
+  shadow: { on: true, map: 2048, radius: 5, bias: -0.0002, normalBias: 0.02 },
+};
+/**
+ * The shared look on every lamp-lit shot (laid by deskGrade; docs/progress/mv/sweep10/look.md): ambient occlusion and
+ * contact shadows so props sit on the paper, a warm dark in the creases, and the film curve (0.6: the paper's whites
+ * are near clip). 0 on any of them = off.
+ */
+export const DESK_LOOK = { ao: 0.5, contact: 0.6, film: 0.6, aoTint: [0.3, 0.2, 0.14] as [number, number, number] };
+
 export type Strokes = [number, number][][];
 type InkColor = 'ink' | 'red' | 'blue' | 'pencil' | string;
 const INK_HEX: Record<string, string> = { ink: '#0B0C10', red: FT.gapDeep, blue: '#1F3E8C', pencil: FT.pencil };
@@ -1181,7 +1208,7 @@ export class FtPage {
   private constructor(readonly cin: Cinema, readonly opts: PageOpts) {
     this.lampOnT = opts.lampOn ?? -1e9;
     this.pen = buildPen();
-    this.lampLight = new THREE.SpotLight(LAMP_COLOR, 0, 0, 0.55, 0.95, 1.8);
+    this.lampLight = LAMP_KEY.on ? new THREE.SpotLight(LAMP_COLOR, 0, 0, LAMP_KEY.angle, LAMP_KEY.penumbra, 1.8) : new THREE.SpotLight(LAMP_COLOR, 0, 0, 0.55, 0.95, 1.8);
     this.ambient = new THREE.HemisphereLight(0x8aa0c8, 0x1a120c, ROOM_AMBIENT);
   }
 
@@ -1280,6 +1307,23 @@ export class FtPage {
     lamp.shade.localToWorld(bulbW.set(0, -2.5, 0));
     this.lampLight.position.copy(bulbW);
     this.lampLight.target.position.set(1, 0, 1);
+    if (LAMP_KEY.on) {
+      this.lampLight.target.position.set(LAMP_KEY.aim[0], LAMP_KEY.aim[1], LAMP_KEY.aim[2]);
+      if (LAMP_KEY.shadow.on) {
+        const sh = this.lampLight.shadow;
+        this.lampLight.castShadow = true;
+        sh.mapSize.set(LAMP_KEY.shadow.map, LAMP_KEY.shadow.map);
+        sh.camera.near = 8;
+        sh.camera.far = 180;
+        sh.bias = LAMP_KEY.shadow.bias;
+        sh.normalBias = LAMP_KEY.shadow.normalBias;
+        sh.radius = LAMP_KEY.shadow.radius;
+        // the pad's own surfaces take the lamp's shadows; the sheet beneath (flat, hidden under the top sheet) throws the pad's
+        for (const m of [desk, board, under, this.top]) m.receiveShadow = true;
+        under.castShadow = true;
+        board.castShadow = true;
+      }
+    }
     this.group.add(this.lampLight, this.lampLight.target, this.ambient);
     // aim the shade at the page
     lamp.shade.lookAt(lamp.group.worldToLocal(new THREE.Vector3(1, 0, 1)).add(new THREE.Vector3(0, 0, 0)));
@@ -1295,6 +1339,10 @@ export class FtPage {
       pencil.rotation.y = -0.4;
       pencil.position.set(PAGE.w / 2 + 8, 0.36, 11);
       this.group.add(rule, pencil);
+      if (LAMP_KEY.on && LAMP_KEY.shadow.on) {
+        rule.castShadow = pencil.castShadow = true;
+        rule.receiveShadow = true;
+      }
     }
 
     // the pen (hidden unless planned), and the soft shadow it lays on the paper when it lies there
@@ -1742,7 +1790,7 @@ export class FtPage {
     }
     this.uTime.value = t;
     const L = this.lamp(t) * (this.opts.dim ? this.opts.dim(t) : 1);
-    this.lampLight.intensity = LAMP_INTENSITY * L;
+    this.lampLight.intensity = LAMP_INTENSITY * L * (LAMP_KEY.on ? LAMP_KEY.gain : 1);
     this.lampBulb.color.setRGB(4 * L, 3.3 * L, 2.4 * L);
     const env = 0.25 + 0.75 * L;
     for (const m of this.envMats) m.envMapIntensity = (m.userData.envBase ?? 0.1) * env;
@@ -1869,4 +1917,11 @@ export function deskGrade(g: Cinema['grade'], k = 1) {
   g.aberration = 0.4;
   g.contrast = 1.12;
   g.saturation = 1.0;
+  if (LAMP_KEY.on) {
+    // sweep 10: props sit on the paper, and the film curve (DESK_LOOK)
+    g.ao = DESK_LOOK.ao;
+    g.aoTint = DESK_LOOK.aoTint;
+    g.contact = DESK_LOOK.contact;
+    g.film = DESK_LOOK.film;
+  }
 }

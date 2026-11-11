@@ -464,6 +464,8 @@ const section: CinemaSection = {
         laugh: L.env,
         ha: L.ha,
         inhale: L.inhale,
+        // a relaxed hand, four fingers and a thumb (sweep 9: the pointing hand at his side read as a pistol)
+        hand: 'open',
         t,
       });
     }

@@ -12,7 +12,7 @@ import { PawnRig } from './v3-pawn.ts';
 import { buildRounds, poseRoundB, poseRoundC, poseRoundE, hideRounds, bTimes, cTimes, eTimes, type Rounds, type PawnState } from './v3-route.ts';
 import { buildWant, poseWant, cameraWant, wideCam, type WantSet } from './v3-want.ts';
 import { buildQueen, poseQueen, cameraQueen, type QueenSet } from './v3-queen.ts';
-import { buildCave, poseCaveF, poseCaveG, cameraCaveF, cameraCaveG, LAZY_U, LAZY_V, type CaveSet } from './v3-cave.ts';
+import { buildCave, poseCaveF, poseCaveG, cameraCaveF, cameraCaveG, LAZY_U, LAZY_V, wallPoint, figHalfH, type CaveSet } from './v3-cave.ts';
 import { poseBulbs } from './v3-city.ts';
 import { buildOpen, poseOpen, cameraOpen, type OpenSet } from './v3-open.ts';
 import { buildStack, poseStack, stackTop, stackCount, cameraStack, poseNumber, type StackSet } from './v3-stack.ts';
@@ -401,18 +401,24 @@ function hudStack(ctx: SectionCtx, t: number) {
   }
 }
 
+/** MORE CHILDREN's ring: which painted figure (2..5 are the children, in the order they appear) and how far up its
+ *  half height (the chest) */
+const KIDS_RING = 3;
+const KIDS_RING_UP = 0.15;
+
 function hudCave(ctx: SectionCtx, t: number) {
   const T = W.T;
   readout(ctx, V3.cave.caption, '', seg(t, T.L[5] + 0.1, T.L[5] + 0.3), '#E3A35A');
-  // the wall: x is uv * WALL_W - WALL_W / 2 at z = -1.2 (+ relief); approximate the figures' world points
-  const wp = (u: number, v: number) => new THREE.Vector3((u - 0.5) * 9, v * 4.6 - 0.2, -1.0);
+  // the figures' world points on the wall (sweep 9: v was mapped over 4.6, not the wall's 7, so the ring meant for
+  // the children landed on the man lying down a beat before NO DESCENDANTS did)
   const fig = W.cave.wallMat.uniforms.uFig.value as THREE.Vector4[];
-  const kids = fig[3];
+  // MORE CHILDREN rings the second child (the first two are painted by the time the label is up), on his chest
+  const kids = fig[KIDS_RING];
   const a1 = seg(t, T.w.ate + 0.35, T.w.ate + 0.5);
-  const p1 = ctx.cin.project(wp(kids.x, kids.y + 0.04));
+  const p1 = ctx.cin.project(wallPoint(kids.x, kids.y).add(new THREE.Vector3(0, KIDS_RING_UP * figHalfH(kids.z), 0)));
   if (p1.visible) noteCallout(ctx.cin.hud, p1.x, p1.y, 22, p1.x - 60, p1.y - 130, V3.cave.kids.label, V3.cave.kids.sub, a1, '#E3A35A', HK);
   const a2 = seg(t, T.w.gone, T.w.gone + 0.15);
-  const p2 = ctx.cin.project(wp(LAZY_U, LAZY_V));
+  const p2 = ctx.cin.project(wallPoint(LAZY_U, LAZY_V));
   if (p2.visible) noteCallout(ctx.cin.hud, p2.x, p2.y, 26, p2.x + 120, p2.y - 110, V3.cave.none.label, V3.cave.none.sub, a2, RED, HK);
 }
 

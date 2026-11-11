@@ -424,12 +424,37 @@ def sample(model, prompt, temperature=0.7):
 
 export const BRIDGE = {
   /**
+   * hole (149.5–159.4 s, bridge-hole.ts `FINDING`): the plate that says what the
+   * black hole is, top right (16:9) / top centre (9:16), two rows a page:
+   *  - page 1 (from "It"): `found` over `finding`;
+   *  - page 2 (from "world"): `understood('0.000')` over the old header, ticking
+   *    to `understood('0.001')` with `tag` on "dot" (verse 2's UNDERSTOOD 0.000%
+   *    finally moves);
+   *  - page 3 (from "The"): `noPeriod` over `worse`, until "(Stop.)" brings the dot.
+   * src: brief, the period study (a 2024 study of GPT-2 Small, a small older
+   * model: never claimed for modern AIs; researchers not named); the fox line
+   * (without its period some smaller LLMs make less sense of the sentence; a
+   * human wouldn't stumble); the wit beat UNDERSTOOD 0.001% · ONE DOT · ONE SMALL MODEL.
+   */
+  hole: {
+    found: 'RESEARCHERS LOOKED INSIDE A SMALL AI · 2024',
+    finding: 'IT SUMS UP EACH SENTENCE ON THE PERIOD',
+    /** `pct` is formatted by the section ('0.000', then '0.001' on "dot") */
+    understood: (pct: string) => `UNDERSTOOD  ${pct}%`,
+    tag: 'ONE DOT · ONE SMALL MODEL',
+    noPeriod: 'TAKE AWAY THE PERIOD AT THE END:',
+    worse: "A SMALL AI GETS THIS SENTENCE WORSE. YOU DON'T.",
+  },
+  /**
    * sea (160.55–165.95 s, bridge-sea.ts): the plaque that rises on the
-   * headland on "same" (SETUP).
-   * src: brief, "A sailboat and a plane can reach the same shore".
+   * headland on "same" (SETUP), and on "Different" the callouts that say who
+   * the two machines are (`who`: the ship, the plane).
+   * src: brief, "A sailboat and a plane can reach the same shore" (the book:
+   * a human brain and an LLM are different machines, like a sailboat and an airplane).
    */
   sea: {
     plaque: 'SAME SHORE',
+    who: { ship: 'A BRAIN', plane: 'AN AI' },
   },
   /**
    * theatre (165.95–169.7 s, bridge-theatre.ts): the masks on the rack (left

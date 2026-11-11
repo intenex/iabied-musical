@@ -454,3 +454,13 @@ npx tsx render/frames.ts --video stick-3d --at 67.4,164.5 --w 1080 --h 1920 --ou
 | all codex figures | the fist has four knuckles, creases and its own thumb; the open hand shows four fingers | `ps-codex.ts` | `fist()`, `openHand()` |
 
 **Recipe: a read-along on a bright or busy shot.** Prefer moving it (`place`) to clear ground. If there's none, `lyricScrim(cin.hud, cin.W, cin.H, from, alpha)` (`sections/scrim.ts`) from the section's `hud()` darkens the frame's foot under the lyrics.
+
+## Sweep 10 (2026-11-10): the look
+
+**Card with thickness (every codex figure and card).** The face of each card reads its own cut (the paint's alpha) and turns a narrow band at the cut into a bevel: the side nearest the fire catches it, the far side falls into shade, a fire behind leaves a warm rim and a little light through unpainted paper, and close up the fibre has relief. Nothing in it moves by itself: it only follows the lights.
+
+- Where: `CARD_LOOK` at the top of `src/cinema/heroes/ps-codex.ts`. The before: add `&card=0` to the URL (or `--q '&card=0'` to `render/frames.ts` and `render/render.ts`).
+- Wider or narrower edge: `bevelCm` (width on the card), `bevelMinPx` (the least it measures on screen, so a wide shot keeps it), `bevelMaxTexels` (the most the atlas can carry).
+- Stronger or weaker: `tilt` (how far the bevel leans), `shade` (how dark the far side goes, 0 = none), `rim` (the lit side's lift, 0 = none), `thru` (light through paper).
+- Fibre relief: `fibre` (depth; 0 = off), `fibreNear` and `fibreFar` (cm of card per pixel where it is whole and where it is gone).
+- Known look: a small card glued on a larger one of the same paper (the flags on the tally cloth, 36 s) now shows its own cut as a faint lighter band. Lower `rim` if it reads as an outline.

@@ -531,6 +531,140 @@ function enamelTex() {
 }
 
 
+/**
+ * Sweep 10: the paint's skin. Sprayed enamel dries with an orange peel: a fine, shallow ripple in the top coat that
+ * breaks up every reflection of the tubes and gives the key something to rake across. One tiling normal map
+ * (`tile` m a repeat, `px` px across), two sizes of ripple (`fine` and `coarse`: their wavelengths in m; `coarseAmt`:
+ * the coarse one's height against the fine one's), laid on the console's face and desk and on the curse panels'
+ * bodies, each with its own repeat so the ripple is the same size everywhere.
+ *   slope  the ripple's RMS slope (0.1 = barely there, 0.3 = a thick brushed-on coat)
+ *   coat   how strongly it bends the clearcoat's reflections
+ *   base   how strongly it bends the paint's own shading under the coat
+ *   aniso  the map's anisotropic filtering: kept low on purpose, so a panel seen edge-on smooths out instead of
+ *          glittering (16 = every ripple stays sharp at grazing angles and sparkles as the camera moves)
+ */
+export const ENAMEL_PEEL = { tile: 0.16, px: 512, fine: 0.003, coarse: 0.009, coarseAmt: 0.7, slope: 0.065, coat: 0.5, base: 0.3, aniso: 2 };
+let enamelPeel: THREE.CanvasTexture | null = null;
+/** the orange peel's normal map for a surface of w × h metres whose UVs run 0..1 across it */
+function peelTex(w: number, h: number) {
+  if (!enamelPeel) {
+    const E = ENAMEL_PEEL, N = E.px;
+    // band-limited noise that tiles: white noise, blurred with wrap-around (three box passes each way = a Gaussian)
+    const field = (seed: number, wavelength: number) => {
+      let f = new Float32Array(N * N);
+      for (let i = 0; i < N * N; i++) f[i] = h2(i % N, Math.floor(i / N), seed) - 0.5;
+      const rad = Math.max(1, Math.round(((wavelength / E.tile) * N) / 4));
+      const pass = (src: Float32Array, dx: number, dy: number) => {
+        const dst = new Float32Array(N * N);
+        for (let y = 0; y < N; y++)
+          for (let x = 0; x < N; x++) {
+            let a = 0;
+            for (let k = -rad; k <= rad; k++) a += src[((y + k * dy + N * 8) % N) * N + ((x + k * dx + N * 8) % N)];
+            dst[y * N + x] = a;
+          }
+        return dst;
+      };
+      for (let k = 0; k < 2; k++) f = pass(pass(f, 1, 0), 0, 1);
+      let m = 0, v = 0;
+      for (let i = 0; i < N * N; i++) m += f[i];
+      m /= N * N;
+      for (let i = 0; i < N * N; i++) v += (f[i] - m) ** 2;
+      const sd = Math.sqrt(v / (N * N)) || 1;
+      for (let i = 0; i < N * N; i++) f[i] = (f[i] - m) / sd;
+      return f;
+    };
+    const fine = field(71, E.fine), coarse = field(72, E.coarse);
+    const hgt = new Float32Array(N * N);
+    // height in px units: a ripple's slope is its height over a quarter of its wavelength
+    const pxOf = (m: number) => (m / E.tile) * N;
+    for (let i = 0; i < N * N; i++) hgt[i] = fine[i] * pxOf(E.fine) + coarse[i] * pxOf(E.coarse) * E.coarseAmt;
+    const gx = new Float32Array(N * N), gy = new Float32Array(N * N);
+    let g2 = 0;
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        const i = y * N + x;
+        gx[i] = (hgt[y * N + ((x + 1) % N)] - hgt[y * N + ((x + N - 1) % N)]) / 2;
+        gy[i] = (hgt[((y + 1) % N) * N + x] - hgt[((y + N - 1) % N) * N + x]) / 2;
+        g2 += gx[i] ** 2 + gy[i] ** 2;
+      }
+    const k = E.slope / (Math.sqrt(g2 / (N * N)) || 1);
+    const [cv, c] = mkCanvas(N, N);
+    const im = c.createImageData(N, N);
+    for (let i = 0; i < N * N; i++) {
+      const nx = -gx[i] * k, ny = gy[i] * k; // canvas y runs down, the texture's v up
+      const l = Math.hypot(nx, ny, 1);
+      im.data[i * 4] = Math.round(255 * (0.5 + (0.5 * nx) / l));
+      im.data[i * 4 + 1] = Math.round(255 * (0.5 + (0.5 * ny) / l));
+      im.data[i * 4 + 2] = Math.round(255 * (0.5 + 0.5 / l));
+      im.data[i * 4 + 3] = 255;
+    }
+    c.putImageData(im, 0, 0);
+    enamelPeel = mkTexture(cv, false, true);
+  }
+  const t = enamelPeel.clone();
+  t.repeat.set(w / ENAMEL_PEEL.tile, h / ENAMEL_PEEL.tile);
+  t.anisotropy = ENAMEL_PEEL.aniso;
+  t.needsUpdate = true;
+  return t;
+}
+/** ENAMEL_PEEL on a painted material whose UVs run 0..1 across w × h metres */
+function peelOn(m: THREE.MeshPhysicalMaterial, w: number, h: number) {
+  const t = peelTex(w, h);
+  m.normalMap = t;
+  m.normalScale = new THREE.Vector2(ENAMEL_PEEL.base, ENAMEL_PEEL.base);
+  m.clearcoatNormalMap = t;
+  m.clearcoatNormalScale = new THREE.Vector2(ENAMEL_PEEL.coat, ENAMEL_PEEL.coat);
+  return m;
+}
+
+/**
+ * Sweep 10: real screw heads. The face's seam screws were painted dots; now a slotted pan head of plated steel stands
+ * on each (the painted one under it is its contact shadow), and each curse panel is held by four at its corners.
+ * `r`, `h`: the head's radius and height (m); `slot`: the slot's half-width in radii; `cut`: how deep it's cut (0..1
+ * of the head's height); `rough`, `color`: the plating; `inset`: the curse panels' screws from their corners (m).
+ */
+export const SCREW = { r: 0.0045, h: 0.0017, slot: 0.13, cut: 0.62, rough: 0.34, color: '#B4B6B0', inset: 0.03 };
+let screwGeoP: THREE.BufferGeometry | null = null;
+function screwGeo() {
+  if (screwGeoP) return screwGeoP;
+  const S = SCREW, e = 0.012;
+  // a grid over the head with two tight columns each side of the slot, so its walls stand straight
+  const xs = [-1, -0.92, -0.8, -0.64, -0.46, -0.3, -S.slot - e, -S.slot, 0, S.slot, S.slot + e, 0.3, 0.46, 0.64, 0.8, 0.92, 1];
+  const ys: number[] = [];
+  for (let j = 0; j <= 16; j++) ys.push(-Math.cos((j / 16) * Math.PI)); // closer rows toward the rim
+  const pos: number[] = [], idx: number[] = [];
+  for (const y of ys)
+    for (const x of xs) {
+      let px = x, py = y;
+      const d = Math.hypot(x, y);
+      if (d > 1) {
+        px = x / d;
+        py = y / d;
+      }
+      const dd = Math.min(1, Math.hypot(px, py));
+      let z = Math.pow(1 - dd ** 3, 0.6);
+      if (Math.abs(x) <= S.slot + 1e-6) z = Math.min(z, 1 - S.cut);
+      pos.push(px * S.r, py * S.r, z * S.h);
+    }
+  const W = xs.length;
+  for (let j = 0; j < ys.length - 1; j++)
+    for (let i = 0; i < W - 1; i++) {
+      const a = j * W + i, b = a + 1, c2 = a + W, d2 = c2 + 1;
+      idx.push(a, b, d2, a, d2, c2);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  screwGeoP = g;
+  return g;
+}
+let screwMatP: THREE.MeshStandardMaterial | null = null;
+function screwMat() {
+  screwMatP ??= new THREE.MeshStandardMaterial({ color: SCREW.color, metalness: 1, roughness: SCREW.rough, envMapIntensity: 0.9 });
+  return screwMatP;
+}
+
 // ---------------------------------------------------------------- enamel painting (canvas)
 const PAINT = {
   /** px per metre of the painted face, desk and kick textures */
@@ -1884,6 +2018,7 @@ export class PcRoom {
       }
       this.paintAiBay(c, r, X, Y);
       // seams between cabinets, screws at their corners, chips along edges
+      const heads: [number, number, number][] = []; // SCREW: where the real heads stand (x, y in m; seed)
       for (let k = 0; k <= len / SEC + 1e-6; k++) {
         const x = X(B.x0 + k * SEC);
         c.fillStyle = 'rgba(8,12,10,0.85)';
@@ -1896,6 +2031,7 @@ export class PcRoom {
           for (const dx of [-0.025, 0.025]) {
             if ((k === 0 && dx < 0) || (k >= len / SEC - 1e-6 && dx > 0)) continue;
             screw(c, x + dx * PPM, yy * PPM, 0.0045 * PPM, k * 7 + yy * 100 + dx * 1000);
+            heads.push([B.x0 + k * SEC + dx, B.faceY1 - yy, k * 7 + yy * 100 + dx * 1000]);
           }
         }
         for (let j = 0; j < 9; j++) chip(c, r, x + (h2(k, j, 31) - 0.5) * 0.012 * PPM, h2(k, j, 32) * H, (0.0015 + 0.004 * h2(k, j, 33) ** 2) * PPM, k * 31 + j);
@@ -1912,7 +2048,14 @@ export class PcRoom {
         c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
         c.stroke();
       }
-      const mat = new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughnessMap: mkTexture(rv, false), roughness: 1, clearcoat: 0.45, clearcoatRoughness: 0.32, ...env });
+      const mat = peelOn(new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughnessMap: mkTexture(rv, false), roughness: 1, clearcoat: 0.45, clearcoatRoughness: 0.32, ...env }), len, faceH);
+      // SCREW: a real slotted head on every painted seam screw
+      const im = new THREE.InstancedMesh(screwGeo(), screwMat(), heads.length);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1), one = new THREE.Vector3(1, 1, 1);
+      heads.forEach(([hx, hy, seed], i) => im.setMatrixAt(i, m4.compose(new THREE.Vector3(hx, hy, 0.0006), q.setFromAxisAngle(zAxis, h2(Math.round(seed), 3) * Math.PI), one)));
+      im.instanceMatrix.needsUpdate = true;
+      this.group.add(im);
+      this.structure.add(im);
       const fg = new THREE.ShapeGeometry(faceOutline(len, faceH), 1);
       const fp = fg.attributes.position as THREE.BufferAttribute;
       const fuv = fg.attributes.uv as THREE.BufferAttribute;
@@ -1967,7 +2110,7 @@ export class PcRoom {
         c.fillStyle = 'rgba(8,12,10,0.8)';
         c.fillRect(x - 1.5, 0, 3, H);
       }
-      const mat = new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughnessMap: mkTexture(rv, false), roughness: 1, clearcoat: 0.5, clearcoatRoughness: 0.25, ...env });
+      const mat = peelOn(new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughnessMap: mkTexture(rv, false), roughness: 1, clearcoat: 0.5, clearcoatRoughness: 0.25, ...env }), len, deskLen);
       const g = this.onDesk(0, 0.5, 0.0006);
       const plane = this.addMesh(new THREE.PlaneGeometry(len, deskLen), mat, g);
       plane.rotation.x = -Math.PI / 2;
@@ -2584,8 +2727,13 @@ export class PcRoom {
     const root = new THREE.Group();
     const W = 0.84, H = 1.0, D = 0.12;
     const color = ai ? PC.ai : PC.amber;
-    const body = new THREE.MeshPhysicalMaterial({ color: ai ? '#5E6C70' : PC.enamel, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, map: enamelTex().map, envMapIntensity: 0.6 });
+    const body = peelOn(new THREE.MeshPhysicalMaterial({ color: ai ? '#5E6C70' : PC.enamel, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, map: enamelTex().map, envMapIntensity: 0.6 }), W, H);
     this.addMesh(new RoundedBoxGeometry(W, H, D, 3, 0.012), body, root, 0, -H / 2, D / 2);
+    // SCREW: four slotted heads hold the panel at its corners
+    for (const [sx, sy] of [[-1, 0], [1, 0], [-1, 1], [1, 1]] as const) {
+      const hd = this.addMesh(screwGeo(), screwMat(), root, sx * (W / 2 - SCREW.inset), sy ? -H + SCREW.inset : -SCREW.inset, D);
+      hd.rotation.z = h2(sx + 2, sy, ai ? 5 : 6) * Math.PI;
+    }
     // the back-light panel: a faint glow behind the face's slots (ai power)
     const back = new THREE.MeshStandardMaterial({ color: '#0a0c10', emissive: color, emissiveIntensity: 0, roughness: 0.6 });
     this.addMesh(new THREE.PlaneGeometry(W - 0.06, H - 0.06), back, root, 0, -H / 2, D + 0.0008).visible = false;

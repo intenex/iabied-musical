@@ -92,6 +92,13 @@ Centimetres. World: desk top y = 0, the pad centred at the origin, its top edge 
 - **The page as an image:** `page.art(t, { px?, holes?, skip?, canvas? })` → a flat canvas of the page at song time t (print, ink up to t, stamps, papers + tape, pen, counters' faces, art layers), 30:38, header at the top; `page.artTexture(t, o)`; `page.artLayer(draw(c, S, t), { t?, until?, tag? })` adds 2D art for your 3D props. A's real page: `await aPageArt(ctx, 'v1' | 'pre', o?)` (`sections/a-pages.ts`).
 - `ftRedLine({ height, width, labels, glow })` → the red line hanging in the world, BEFORE/AFTER at its top (its own units).
 
+### Look: the desk lamp's key and the grounding (sweep 10; `heroes/ft-page.ts`)
+Every lamp-lit shot (intro, v1, pre, v2, v3, the bridge's flood) takes these; the choruses and the bridge's space don't.
+- **The lamp's pool** is `LAMP_KEY` at the top of `ft-page.ts`: `gain` (brightness of the pool's centre; 1 = the sweep 9 lamp), `angle` and `penumbra` (the pool's width and soft edge), `aim` (where its centre lands on the desk, world cm: -x left, -z up the page), `shadow` (`on`, `map`, `radius`, the biases). Brighter page: raise `gain`. A wider, flatter pool: raise `angle` toward 0.55. Shadow acne on a prop: raise `shadow.normalBias`; no lamp shadows at all: `shadow.on = false`.
+- **Which things throw the lamp's shadow:** the pad, the rule and the pencil (set in `ft-page.ts`), plus every mesh a section marks `castShadow = true`; a mesh takes the shadow with `receiveShadow = true`.
+- **Grounding and the film curve** are `DESK_LOOK` (`ao`, `contact`, `film`, `aoTint`), laid by `deskGrade()`. 0 switches one off. Values and what each does: `docs/progress/mv/sweep10/look.md`.
+- **Before frame:** add `&lamp=0` to the studio URL, or `--q '&lamp=0'` to `render/frames.ts` (the sweep 9 lamp and grade).
+
 ### Shared hero: THE COUNTERS AND THE HAND (`heroes/ft-gap.ts`)
 - `const gap = await FtGap.create(cin, { hand? })` (no section of this film uses the hand since sweep 7 window 8); `gap.placeOn(page)` (sits them at `PAGE.counterL/R` and puts their faces on `page.art`, tag `'counters'`); `gap.update(t)`.
 - `gap.left` / `gap.right` are `FtCounter`s: `click(t, value?)`, `spin(t0, t1, from, to, ease?)`, `relabel(t, text)`, `value(t)`, `anchor('window'|'plate'|'plunger'|'top')`, `drawFace(c, cx, cy, wPx, t)` (2D, for prints). Local frame cm, +y up, +z the window side. Right counter: red plate, 4 wheels, no reset knob (`NO RESET`).

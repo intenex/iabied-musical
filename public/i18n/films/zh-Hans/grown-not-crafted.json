@@ -120,7 +120,14 @@
   "WE DON'T KNOW WHAT WE MADE": "却 不知道 造出了 什么",
   "PARAMETERS VISIBLE {n} %": "看得见的数字 {n} %",
   "UNDERSTOOD {n}%": "看得懂的 {n}%",
-  "SEQ {n} / V{n} · TC {n}": "段落 {1} / 主歌{2} · 时码 {3}"
+  "SEQ {n} / V{n} · TC {n}": "段落 {1} / 主歌{2} · 时码 {3}",
+  "RESEARCHERS LOOKED INSIDE A SMALL AI · {n}": "研究者 看了 一个小AI的 内部 · {n}年",
+  "IT SUMS UP EACH SENTENCE ON THE PERIOD": "它把 每句话的 意思 汇总在 句号上",
+  "ONE DOT · ONE SMALL MODEL": "一个点 · 一个小模型",
+  "TAKE AWAY THE PERIOD AT THE END:": "把句末的 句号 拿掉：",
+  "A SMALL AI GETS THIS SENTENCE WORSE. YOU DON'T.": "小AI就 读不太懂 这句话了。 你却 照样懂。",
+  "A BRAIN": "大脑",
+  "AN AI": "AI"
  },
  "keep": [
   "A",

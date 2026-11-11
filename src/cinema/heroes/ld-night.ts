@@ -714,52 +714,84 @@ function mergeNonIndexed(parts: THREE.BufferGeometry[]) {
 }
 
 // ================================================================ rain
-const RAIN_N = 14000;
+/**
+ * THE RAIN'S LOOK (sweep 10, lift 1: the rain as a lens sees it). The page param `?rainlens=0` shows the rain as it was
+ * before (hard-edged streaks, 14,000 of them, lit evenly by the sky).
+ * - `lens`: 1 = a streak away from the plane of focus is as wide and as soft as the lens's blur disc there (and as much
+ *   dimmer), drawn once from the lens's centre: a drop near the lens is a broad soft smear, never a sharp rectangle or a
+ *   comb of copies (the aperture samples drew one copy each). 0 = every streak sharp.
+ * - `taper`: the share of a streak's length over which each end fades (a drop's exposure has no hard start or stop).
+ * - `count`: how many drops fall in the box round the lens (36 x 26 x 36 m).
+ * - `sign`: how brightly a drop catches a sign's light (x the old level), and `forward`: how much more when the sign is
+ *   behind the drop as the lens sees it (backlit rain is the rain a camera sees).
+ * - `sky`: the grey every drop takes from the overcast (x the old level): lower = the rain shows where a sign lights it
+ *   and falls away into the dark elsewhere.
+ * - `minPx`: a far streak's half-width on screen (px at the render's height), so it never thins to a dotted line.
+ */
+export const RAIN_LOOK = { lens: 1, taper: 0.28, count: 26000, sign: 1.3, forward: 2.1, sky: 0.6, minPx: 1.1 };
+const RAIN_OLD = { lens: 0, taper: 0, count: 14000, sign: 1, forward: 1.4, sky: 1, minPx: 1.1 };
+const rainLook = () => (typeof location !== 'undefined' && location.search.includes('rainlens=0') ? RAIN_OLD : RAIN_LOOK);
+const RAIN_N = Math.max(RAIN_LOOK.count, RAIN_OLD.count);
 const RAIN_VERT = /* glsl */ `
   ${LD_GLSL}
   attribute vec4 aDrop;   // x, z in the box (0..1), phase, size
   attribute vec2 aQ;      // quad corner: x across (-1..1), y along (0..1)
   uniform float uFrameT, uRainK, uLen, uFall;
+  uniform float uLensK, uTaper, uSignK, uFwdK, uSkyK, uMinPx;
+  uniform float uFocus, uCoC, uPxH;
+  uniform mat4 uBaseView, uBaseProj;
   uniform vec3 uBox, uWind;
-  varying float vV; varying vec3 vC; varying float vA;
+  varying float vV; varying vec3 vC; varying float vA; varying float vU; varying float vTaper;
   void main(){
-    vec3 cam = cameraPosition;
+    // the lens's centre draws the streak once (uLensK 1); the roof's mirror camera (metres away) and the look before
+    // (uLensK 0) draw it from the rendering camera, as ever
+    vec3 camB = (inverse(uBaseView) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float own = uLensK * step(distance(camB, cameraPosition), 0.5);
+    vec3 cam = mix(cameraPosition, camB, step(0.5, own));
+    mat4 V4 = viewMatrix; mat4 P4 = projectionMatrix;
+    if(own > 0.5){ V4 = uBaseView; P4 = uBaseProj; }
     // the drop at the frame's time (identical in every sub-frame: one continuous streak per shutter)
-    vec3 p0 = vec3(aDrop.x * uBox.x, -aDrop.z * uBox.y * 0.0 + aDrop.z * uBox.y, aDrop.y * uBox.z);
+    vec3 p0 = vec3(aDrop.x * uBox.x, aDrop.z * uBox.y, aDrop.y * uBox.z);
     vec3 off = vec3(0.0, -uFall, 0.0) * uFrameT + uWind * uFrameT;
     vec3 p = mod(p0 + off - cam + uBox * 0.5, uBox) - uBox * 0.5 + cam;
     vec3 dir = normalize(vec3(uWind.x, -uFall, uWind.z));
-    vec3 a = p - dir * uLen * 0.5;
-    vec3 b = p + dir * uLen * 0.5;
-    vec3 c = mix(a, b, aQ.y);
-    vec3 V = normalize(cam - c);
-    vec3 side = normalize(cross(dir, V));
-    float dcam = length(c - cam);
-    vec4 cc = projectionMatrix * viewMatrix * vec4(c, 1.0);
-    float pxPerM = 1080.0 * projectionMatrix[1][1] * 0.5 / max(cc.w, 1e-3);
+    float zc = max(-(V4 * vec4(p, 1.0)).z, 0.2);
+    float pxPerM = uPxH * P4[1][1] * 0.5 / zc;
     float wid = 0.0011 * aDrop.w;
-    float grow = max(1.0, 1.1 / max(wid * pxPerM, 1e-4));
+    float corePx = max(wid * pxPerM, 1e-4);
+    // the blur disc's radius where the drop is (px): the streak is that much wider and longer, and that much dimmer
+    float cocPx = own * 0.5 * uCoC * abs(1.0 / zc - 1.0 / max(uFocus, 0.2));
+    float halfPx = max(max(corePx, uMinPx), cocPx);
+    float grow = halfPx / corePx;
+    float ext = max(halfPx - max(corePx, uMinPx), 0.0) / pxPerM;
+    float halfLen = uLen * 0.5 + ext;
+    vec3 c = p + dir * (aQ.y * 2.0 - 1.0) * halfLen;
+    vec3 Vd = normalize(cam - c);
+    vec3 side = normalize(cross(dir, Vd));
+    float dcam = length(c - cam);
     c += side * aQ.x * wid * grow;
-    vV = aQ.x;
+    vV = aQ.x; vU = aQ.y;
+    vTaper = clamp(max(uTaper, ext / halfLen), 0.0, 0.5);
     // a drop glints where a sign lights it (forward scattering toward the lens is strongest)
     vec3 L = vec3(0.0);
     for(int i = 0; i < LDN; i++){
       if(i >= ldN) break;
       vec3 q = ldSeg(ldL0[i], ldL1[i], p); vec3 d = q - p; float d2 = dot(d, d) + 0.25;
-      float fw = 0.35 + 1.4 * pow(max(dot(normalize(d), -V), 0.0), 3.0);
+      float fw = 0.35 + uFwdK * pow(max(dot(normalize(d), -Vd), 0.0), 3.0);
       L += ldLC[i] * fw / d2;
     }
-    L += ldSky * 2.0 + ldBelow;
+    L = L * uSignK + (ldSky * 2.0 + ldBelow) * uSkyK;
     float near = smoothstep(0.9, 2.2, dcam);
-    vC = L * uRainK * near / grow * 0.42;
+    vC = L * uRainK * near / grow * (uLen * 0.5 / halfLen) * 0.42;
     vA = ldTrans(c);
-    gl_Position = projectionMatrix * viewMatrix * vec4(c, 1.0);
+    gl_Position = P4 * V4 * vec4(c, 1.0);
   }`;
 const RAIN_FRAG = /* glsl */ `
-  varying float vV; varying vec3 vC; varying float vA;
+  varying float vV; varying vec3 vC; varying float vA; varying float vU; varying float vTaper;
   void main(){
     float g = 1.0 - vV * vV;
-    gl_FragColor = vec4(vC * g * vA, 1.0);
+    float e = vTaper > 1e-4 ? smoothstep(0.0, vTaper, vU) * smoothstep(0.0, vTaper, 1.0 - vU) : 1.0;
+    gl_FragColor = vec4(vC * g * e * vA, 1.0);
   }`;
 
 // ================================================================ drops near the lens: big soft bokeh discs that catch the neon
@@ -825,7 +857,8 @@ function lensDrops(lens: Record<string, THREE.IUniform>) {
   return pts;
 }
 
-function rainMesh() {
+function rainMesh(lens: Record<string, THREE.IUniform>) {
+  const look = rainLook();
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('aQ', new THREE.Float32BufferAttribute([-1, 0, 1, 0, -1, 1, 1, 1], 2));
   g.setAttribute('position', new THREE.Float32BufferAttribute(new Array(12).fill(0), 3));
@@ -833,13 +866,20 @@ function rainMesh() {
   const d = new Float32Array(RAIN_N * 4);
   for (let i = 0; i < RAIN_N; i++) d.set([lh(i * 1.3 + 0.1), lh(i * 2.7 + 0.2), lh(i * 3.1 + 0.3), 0.7 + 0.6 * lh(i * 5.3 + 0.4)], i * 4);
   g.setAttribute('aDrop', new THREE.InstancedBufferAttribute(d, 4));
-  g.instanceCount = RAIN_N;
+  g.instanceCount = look.count;
   const m = new THREE.Mesh(
     g,
     new THREE.ShaderMaterial({
       uniforms: {
         ...LD_U,
         ...NU,
+        ...lens,
+        uLensK: { value: look.lens },
+        uTaper: { value: look.taper },
+        uSignK: { value: look.sign },
+        uFwdK: { value: look.forward },
+        uSkyK: { value: look.sky },
+        uMinPx: { value: look.minPx },
         uLen: { value: 0.16 },
         uFall: { value: 9 },
         uBox: { value: new THREE.Vector3(36, 26, 36) },
@@ -1221,7 +1261,7 @@ export class Night {
     }
 
     if (o.rain !== false) {
-      n.rain = rainMesh();
+      n.rain = rainMesh(cin.lensUniforms);
       n.group.add(n.rain);
       n.drops = lensDrops(cin.lensUniforms);
       n.group.add(n.drops);
