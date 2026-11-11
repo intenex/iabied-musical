@@ -228,6 +228,32 @@ const RIM = { color: 0x9fb4d8, power: 0.3, from: [0.7, 0.66, -1.5] as [number, n
 /** Look (sweep 10) · the lamp breathes: a slow, small swell of the key (`amount` of its power; `rate` in rad/s). It
  *  depends only on the frame's time. 0 switches it off */
 const KEY_BREATH = { amount: 0.02, rate: 0.9 };
+/** Look (sweep 10, round 2) · the blotter is leather, not flat green: a pebbled grain in relief with creases between
+ *  the pebbles, tops worn smoother than the creases, the middle polished where hands rest, and the tooled gold border
+ *  pressed into it as worn gilt that catches the lamp. `?blotter=0` on the URL (or `on: false`) gives the flat blotter
+ *  back, bit for bit.
+ *    px      the texture's width (the blotter is 0.52 m wide: 2048 px is about 4 px a millimetre)
+ *    pebble  one grain cell in px (6 = about 1.5 mm, a touch over life so it reads in the wide shots)
+ *    relief  the depth of the grain in the light (the normal map's scale; 0 = smooth)
+ *    crease  how deep the few long wrinkles run against the grain (0 = none)
+ *    rough   roughness on the pebble tops and in the creases (lower = more sheen)
+ *    wear    how much smoother the middle is than the edges (hands and paper polish it)
+ *    shade   how much darker the creases are than the tops in the leather's colour
+ *    gold    the tooling: `metal` and `rough` of the gilt, `worn` the share of it rubbed off, `press` how deep the
+ *            lines sit, `color` the gilt, `bare` the pressed leather where the gilt is gone
+ *    corner  how far the dark corner pieces stand above the green (they are a second layer of leather) */
+const BLOTTER = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('blotter') !== '0',
+  px: 2048,
+  pebble: 6,
+  relief: 0.85,
+  crease: 0.22,
+  rough: [0.5, 0.82] as [number, number],
+  wear: 0.1,
+  shade: 0.17,
+  gold: { metal: 0.6, rough: 0.36, worn: 0.18, press: 1.4, color: '#D8AE5C', bare: '#1A2F22' },
+  corner: 1.0,
+};
 /** the tube's mouth flap (sweep 7, critic-i #2: it was a flat disc in the house brass, whose coarse noise map showed
  *  square cells in v1 E's held insert): a spun brass lid, lathe-turned (fine concentric turning marks, `rings` across
  *  its face, an anisotropic sheen across them), with a rolled bead round its rim (`bead`, m) and a hinge knuckle on a
@@ -637,6 +663,175 @@ function blotterTex(): THREE.CanvasTexture {
     c.stroke();
   }
   return texture(cv, true, false);
+}
+
+/** the blotter's border and corners as paths on a W×H canvas (shared by the colour, the height and the gilt mask) */
+function blotterTooling(c: CanvasRenderingContext2D, W: number, H: number, k: number, part: 'lines' | 'corners' | 'cornerLines') {
+  if (part === 'lines') {
+    c.lineWidth = 5 * k;
+    c.strokeRect(46 * k, 46 * k, W - 92 * k, H - 92 * k);
+    c.lineWidth = 2 * k;
+    c.strokeRect(60 * k, 60 * k, W - 120 * k, H - 120 * k);
+    c.setLineDash([3 * k, 9 * k]);
+    c.strokeRect(72 * k, 72 * k, W - 144 * k, H - 144 * k);
+    c.setLineDash([]);
+    return;
+  }
+  for (const [x, y, sx, sy] of [
+    [0, 0, 1, 1],
+    [W, 0, -1, 1],
+    [0, H, 1, -1],
+    [W, H, -1, -1],
+  ] as const) {
+    c.beginPath();
+    if (part === 'corners') {
+      c.moveTo(x, y);
+      c.lineTo(x + sx * 210 * k, y);
+      c.lineTo(x, y + sy * 210 * k);
+      c.closePath();
+      c.fill();
+    } else {
+      c.lineWidth = 3 * k;
+      c.moveTo(x + sx * 190 * k, y);
+      c.lineTo(x, y + sy * 190 * k);
+      c.stroke();
+    }
+  }
+}
+
+/** the blotter as leather (BLOTTER): colour, a normal map from the grain's height, and one map with roughness in
+ *  green and metalness in blue (the gilt). Everything comes from hashes of the pixel, so it is the same every build */
+function blotterLeather(): { map: THREE.CanvasTexture; normal: THREE.CanvasTexture; orm: THREE.CanvasTexture } {
+  const B = BLOTTER;
+  const W = B.px;
+  const H = Math.round((B.px * 1000) / 1400);
+  const k = W / 1400;
+  const N = W * H;
+  // masks: the gilt lines (soft, so the press has a slope) and the corner pieces
+  const mask = (draw: (c: CanvasRenderingContext2D) => void, blur: number) => {
+    const [mc, m] = canvas(W, H);
+    m.fillStyle = '#000';
+    m.fillRect(0, 0, W, H);
+    m.fillStyle = '#fff';
+    m.strokeStyle = '#fff';
+    if (blur > 0) m.filter = `blur(${blur}px)`;
+    draw(m);
+    m.filter = 'none';
+    return m.getImageData(0, 0, W, H).data;
+  };
+  const lines = mask((m) => (blotterTooling(m, W, H, k, 'lines'), blotterTooling(m, W, H, k, 'cornerLines')), 0);
+  const press = mask((m) => (blotterTooling(m, W, H, k, 'lines'), blotterTooling(m, W, H, k, 'cornerLines')), 1.6 * k);
+  const corner = mask((m) => blotterTooling(m, W, H, k, 'corners'), 1.2 * k);
+  // the grain: jittered cell points (a pebble each); F1 is the distance to the nearest, F2 to the next
+  const cs = B.pebble;
+  const gw = Math.ceil(W / cs) + 2;
+  const gh = Math.ceil(H / cs) + 2;
+  const px = new Float32Array(gw * gh);
+  const py = new Float32Array(gw * gh);
+  for (let j = 0; j < gh; j++)
+    for (let i = 0; i < gw; i++) {
+      px[j * gw + i] = i - 1 + 0.12 + 0.76 * hash2(i, j, 41);
+      py[j * gw + i] = j - 1 + 0.12 + 0.76 * hash2(i, j, 43);
+    }
+  const height = new Float32Array(N);
+  const creaseA = new Float32Array(N);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const gx = x / cs;
+      const gy = y / cs;
+      const ci = Math.floor(gx) + 1;
+      const cj = Math.floor(gy) + 1;
+      let f1 = 9;
+      let f2 = 9;
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          const q = (cj + dj) * gw + ci + di;
+          const dx = px[q] - gx;
+          const dy = py[q] - gy;
+          const dd = dx * dx + dy * dy;
+          if (dd < f1) {
+            f2 = f1;
+            f1 = dd;
+          } else if (dd < f2) f2 = dd;
+        }
+      const e = Math.sqrt(f2) - Math.sqrt(f1);
+      // 1 in the crease between two pebbles, 0 on a pebble's top
+      const cr = 1 - Math.min(1, e / 0.42);
+      const groove = cr * cr;
+      // a few long wrinkles across the grain, and a slow swell so the sheen is never one even patch
+      const w1 = 1 - Math.abs(2 * (noiseAt(x, y, 110 * k, 51) * 0.8 + noiseAt(x, y, 31 * k, 52) * 0.2) - 1);
+      const wrinkle = Math.pow(w1, 24);
+      const swell = noiseAt(x, y, 260 * k, 53) - 0.5;
+      const i = y * W + x;
+      creaseA[i] = Math.min(1, groove + 0.12 * wrinkle);
+      height[i] = (1 - groove) * (0.75 + 0.25 * (1 - f1)) - B.crease * wrinkle + 2.2 * swell - B.gold.press * (press[i * 4] / 255) + B.corner * (corner[i * 4] / 255);
+    }
+  const [cv, c] = canvas(W, H);
+  const [nc, n] = canvas(W, H);
+  const [oc, o] = canvas(W, H);
+  const cimg = c.createImageData(W, H);
+  const nimg = n.createImageData(W, H);
+  const oimg = o.createImageData(W, H);
+  const cd = cimg.data;
+  const nd = nimg.data;
+  const od = oimg.data;
+  const rgb = (hex: string) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+  const green = rgb('#21402F');
+  const dark = rgb('#2B1A12');
+  const gilt = rgb(B.gold.color);
+  const bare = rgb(B.gold.bare);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const j = i * 4;
+      const cr = creaseA[i];
+      const co = corner[j] / 255;
+      const tone = (noiseAt(x, y, 3 * k, 8) - 0.5) * 10 + (noiseAt(x, y, 60 * k, 9) - 0.5) * 18;
+      const shade = 1 - B.shade * cr;
+      let r = (green[0] + (dark[0] - green[0]) * co + tone * 0.7) * shade;
+      let g = (green[1] + (dark[1] - green[1]) * co + tone) * shade;
+      let b = (green[2] + (dark[2] - green[2]) * co + tone * 0.8) * shade;
+      // the gilt: rubbed off in patches and thinner in the creases, bare pressed leather under it
+      const line = lines[j] / 255;
+      const rub = noiseAt(x, y, 22 * k, 61) * 0.6 + noiseAt(x, y, 5 * k, 62) * 0.4;
+      const kept = line * Math.min(1, Math.max(0, (rub - B.gold.worn * 0.9) / 0.18)) * (1 - 0.5 * cr);
+      r += (bare[0] - r) * line * 0.7;
+      g += (bare[1] - g) * line * 0.7;
+      b += (bare[2] - b) * line * 0.7;
+      r += (gilt[0] - r) * kept;
+      g += (gilt[1] - g) * kept;
+      b += (gilt[2] - b) * kept;
+      cd[j] = r;
+      cd[j + 1] = g;
+      cd[j + 2] = b;
+      cd[j + 3] = 255;
+      // the middle is polished by hands and paper; the edges keep their tooth
+      const u = x / W - 0.5;
+      const v = y / H - 0.5;
+      const mid = Math.max(0, 1 - (u * u + v * v) / 0.16);
+      let rough = B.rough[0] + (B.rough[1] - B.rough[0]) * cr - B.wear * mid + (noiseAt(x, y, 90 * k, 63) - 0.5) * 0.08;
+      rough += (B.gold.rough - rough) * kept;
+      od[j] = 255;
+      od[j + 1] = Math.round(255 * Math.min(1, Math.max(0.05, rough)));
+      od[j + 2] = Math.round(255 * B.gold.metal * kept);
+      od[j + 3] = 255;
+      // the normal from the height (the canvas's rows run down, the texture's v runs up)
+      const xl = x > 0 ? i - 1 : i;
+      const xr = x < W - 1 ? i + 1 : i;
+      const yu = y > 0 ? i - W : i;
+      const yd = y < H - 1 ? i + W : i;
+      const nx = -(height[xr] - height[xl]);
+      const ny = height[yd] - height[yu];
+      const il = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+      nd[j] = Math.round(255 * (0.5 + 0.5 * nx * il));
+      nd[j + 1] = Math.round(255 * (0.5 + 0.5 * ny * il));
+      nd[j + 2] = Math.round(255 * (0.5 + 0.5 * il));
+      nd[j + 3] = 255;
+    }
+  c.putImageData(cimg, 0, 0);
+  n.putImageData(nimg, 0, 0);
+  o.putImageData(oimg, 0, 0);
+  return { map: texture(cv, true, false), normal: texture(nc, false, false), orm: texture(oc, false, false) };
 }
 
 /** the glass: a reeded frosted panel, its glow brightest where the light behind it is */
@@ -1312,7 +1507,20 @@ export class HcOffice {
 
     // ---------------- blotter
     if (this.want(opts, 'blotter')) {
-      const bl = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.004, 0.38), officeMat(cin, { map: blotterTex(), roughness: 0.62, env: 0.06 }));
+      const leather = BLOTTER.on ? blotterLeather() : null;
+      const blMat = leather
+        ? officeMat(cin, {
+            map: leather.map,
+            normalMap: leather.normal,
+            normalScale: new THREE.Vector2(BLOTTER.relief, BLOTTER.relief),
+            roughnessMap: leather.orm,
+            metalnessMap: leather.orm,
+            roughness: 1,
+            metalness: 1,
+            env: 0.06,
+          })
+        : officeMat(cin, { map: blotterTex(), roughness: 0.62, env: 0.06 });
+      const bl = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.004, 0.38), blMat);
       bl.position.copy(O.slots.blotter).setY(0.002);
       bl.receiveShadow = true;
       bl.castShadow = true;

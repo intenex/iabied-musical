@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, hash, clamp01 } from '../../../kit/anim.ts';
 import { callout } from '../../../hud.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, layFilmLook } from '../look.ts';
 import { CH2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { ch2Times, type ChorusTimes } from './ch2-time.ts';
@@ -358,6 +358,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t) {
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin); // the film's shared look (sweep 10): ../look.ts FILM_LOOK
     T = ch2Times(ctx);
     await boardsReady();
     const ladder = new Ladder(ctx.cin, { chess: { position: CHESS_FEN } });
