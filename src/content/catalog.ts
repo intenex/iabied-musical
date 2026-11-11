@@ -268,8 +268,8 @@ export const SONGS: Song[] = [
     genre: 'Sultry dark R&B', engines: ['SIGNAL', 'GLOW'], minutes: 3.5,
     claims: ['C9'], dependsOn: ['sixteen-hours'], video: 'mini-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/sable-mini/r12/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/sable-mini/r12/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/sable-mini/r13/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/sable-mini/r13/portrait/master.m3u8',
       fallback: { landscape: '/films/sable-mini-720p.mp4', portrait: '/films/sable-mini-720x1280.mp4' },
       score: 'mini-3d',
     },
