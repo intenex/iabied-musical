@@ -26,7 +26,10 @@ The user switched accounts at about 03:10 UTC ("Great limits have been hit pleas
 
 **The director's part:** look at one pair per gated head at small size, `merge.sh <sha> "<msg>" NN`, move the film's `en` line ahead of the ja/zh block, log it under "Landed (round 2)" here. Queue at 03:30: No. 16 en r14 live, No. 10 en rendering, then 17, 08, 01 en, then ja/zh for 17 films. Backstop `iabied-mv9-backstop-w1` armed for 08:22 UTC.
 
-**Landed (round 2):** nothing yet.
+**Landed (round 2):**
+- 04:05 UTC, look `5716386e9` -> main `6cd19a452`: grounding holds near the lens (`aoNear`, part of `ao` and `contact` now; `aoNear: 0` is the old behaviour). A piece or a hand in front of the focus plane no longer goes black (No. 02 at 24.5 and 80.2; the director looked at the three-column pair). Not fixed: a hand in focus keeps dark lines between fingers (the lead is trying an opt-in `aoBounce`). Films with `ao` on and foreground pieces get it on their next render: 04, 05, 07, 13, 14, 15, 16; No. 02 can drop its per-shot switch-offs at 24.5 and 80.2.
+- 04:06 UTC, No. 15 `4ca37ba93` (tip `af2043dd8`) -> main `d2ad7de2c`: the pop-up book grounded on every shot (`GROUND_LOOK` in `gd-book.ts`, `?ground=0`); changed all. Gate: tsc, textfit 0 failing, fitted 0 off, flash and blank on one clip, contrast not lower at three scrolls, cost 1.04x; not run: ja/zh audits, textaudit, collide. A modest, clean lift (the director looked at 141.4). Left, ranked: pale core and edge light on cut card, litho grain and ink sheen, light through standing leaves, the gutter and page curl. `15 en` runs ahead of the ja/zh block (lines 159-175 commented `# moved 04:07`).
+- **Usage at 04:03 UTC:** window 79%, weekly 11%, weekly Fable 21% (37 minutes, ten builders).
 
 ## 2026-11-11 01:15 UTC, backstop director on Opus (window 8)
 
