@@ -359,6 +359,29 @@ The hand is the shared real hand (`src/cinema/heroes/hand-real.ts`) with its rea
 
 Check 29.5, 46.75, 62.7 and 177 s in 16:9 and 46.75 s in 9:16 as full-size crops of the thumb, and a typing clip (`--from 28.9 --to 30.9`). Natural beats detailed: if the thumb reads as eerie, go back.
 
+## Look: the hand's light (sweep 10)
+
+The hand is lit by this room: the phone's screen is its key, the window's streetlight its rim. All of it is `GRIP.light` at the top of `src/cinema/heroes/mn-hand.ts`, and it lives in the skin's own shader, so it changes the hand's pixels only (the phone, the room and the lyric stay as they are).
+
+| To change | Edit |
+| --- | --- |
+| How strong the screen's light on the skin is, and its colour (it also follows the screen's own colour) | `GRIP.light.key.k`, `.tint` |
+| How far round the thumb the screen's light wraps (higher = flatter and paler) | `GRIP.light.key.wrap` |
+| How fast it fades above the glass, and beyond the screen's edge | `GRIP.light.key.fall`, `.reach` (world units: 1 = 10 cm) |
+| How much of the skin's own colour the lilac light keeps (higher = greyer skin) | `GRIP.light.key.own` |
+| The warm rim's colour and strength, and how far from the phone it reaches (keeps the wrist and forearm dark) | `GRIP.light.rim.night`, `.k`, `.reach` |
+| The even room light on the hand (lower = deeper shadow between key and rim) | `GRIP.light.fill.room` |
+| Where the skin's highlights start to roll off, and their ceiling | `GRIP.light.knee`, `GRIP.skinMax` |
+| The old even light, to compare | `?mnhandlight=0` on the URL (`--q '&mnhandlight=0'` with `render/frames.ts`) |
+
+Don't raise the rim lamp (`GRIP.rimLight`) or the face bounce (`GRIP.face.k`) for the hand's sake: both are scene lights and also light the phone's band.
+
+Check the same frames as the skin (29.5, 46.75, 62.7, 177 s in 16:9; 46.75 s in 9:16) and the typing clip. Three things to look for: the thumb stays warm on top (grey or lilac all over means `key.own` or `key.wrap` is too high); no lit forearm behind the phone at 177 s (`rim.reach` too long); and the changed pixels stay on the hand:
+
+```sh
+ffmpeg -v info -i before.png -i after.png -lavfi "blend=all_mode=difference,format=gray,bbox=min_val=6" -f null - 2>&1 | grep -o "x1:.*"
+```
+
 ## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
 The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
 - **Frame the phone's rest pose** (`phone.restPoint/restNormal/restUp`; `phone.framing()` and `final-lens.ts` `phoneShot` already do), so the hand's drift and the haptic buzz move the phone inside a still frame.

@@ -65,6 +65,12 @@ export interface LookOptions {
    */
   aoNear?: number;
   /**
+   * Creases narrower than this share of the reach draw no dark line (0..0.6; default 0: every crease counts). 0.3 lets a
+   * designed seam (the curl line on a scoop, a panel gap) stay as modelled while the wide shading under and between
+   * things stays; it also softens the dark line at a contact, so keep it for films whose seams read as dirt
+   */
+  aoWidth?: number;
+  /**
    * How steeply a neighbour must rise above the surface before it occludes: the sine of the angle, 0..0.6. Shallow
    * modelling (the tendons on the back of a hand, a gentle dish) then draws no dark streaks, and real creases and
    * contacts keep their weight. Default 0.3 (17 degrees); 0.2 keeps more of the soft shading in shallow hollows, 0.4
@@ -106,6 +112,11 @@ export interface LookOptions {
   filmContrast?: number;
   /** 0..1 how much very hot colours burn toward white (default 0.6) */
   filmDesat?: number;
+  /**
+   * 0..1 a toe lift for the film curve: below mid grey the contrast eases toward 1, so warm mid-darks (toasted browns,
+   * dark wood, skin in shade) keep their colour instead of burning. Mid grey and the highlights don't move. Default 0
+   */
+  filmToe?: number;
   /** scene light above which things bloom (default 0.8, which lets lit paper glow; 1.2 to 2 keeps bloom for real lights) */
   bloomThreshold?: number;
   /** the threshold's soft knee (default 0.45) */
@@ -672,6 +683,7 @@ export class Cinema {
             uAo: { value: 0 },
             uAoRadius: { value: 0.6 },
             uAoTight: { value: 0.22 },
+            uAoWidth: { value: 0 },
             uContact: { value: 0 },
             uContactLen: { value: 0.25 },
             uLight: { value: new THREE.Vector4(0, 1, 0, 0) },
@@ -731,6 +743,7 @@ export class Cinema {
     // unset reaches follow the shot's scale (the focus distance): a table-top shot and a hall both ground
     u.uAoRadius.value = G.aoRadius ?? 0.06 * this.lens.focus;
     u.uAoTight.value = G.aoTight ?? 0.22;
+    u.uAoWidth.value = Math.min(0.6, Math.max(0, G.aoWidth ?? 0));
     u.uContactLen.value = G.contactLength ?? 0.025 * this.lens.focus;
     // the focus plane, and the lens blur's diameter in frame heights per unit of 1/z (none without an aperture)
     u.uAoAngle.value = Math.min(0.6, Math.max(0, G.aoAngle ?? AO_ANGLE));
@@ -1003,6 +1016,7 @@ export class Cinema {
       u.uFilm.value = G.film ?? 0;
       u.uFilmN.value = G.filmContrast ?? 1.35;
       u.uFilmDesat.value = G.filmDesat ?? 0.6;
+      u.uFilmToe.value = G.filmToe ?? 0;
       u.uGrainMode.value = grain2 ? 1 : 0;
       // the grain's pattern number and its crossfade to the next, from the frame time alone
       const rate = G.grainRate ?? 12;
@@ -1085,6 +1099,7 @@ export class Cinema {
           uFilm: { value: 0 },
           uFilmN: { value: 1.35 },
           uFilmDesat: { value: 0.6 },
+          uFilmToe: { value: 0 },
           uGrainMode: { value: 0 },
           uGrainSeed: { value: 0 },
           uGrainMix: { value: 0 },
