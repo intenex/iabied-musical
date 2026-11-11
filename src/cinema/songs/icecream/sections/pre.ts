@@ -15,6 +15,7 @@ import { Kitchen } from './pre-kitchen.ts';
 import { preTimes, type PreTimes } from './v2-time.ts';
 import { slate } from './v2-hud.ts';
 import { SHARED, PRE, PROPS } from '../copy.ts';
+import { layFilmLook } from '../look.ts';
 
 /**
  * PRE-CHORUS · 70.35–77.94 · "Read the label" (builder C).
@@ -197,6 +198,7 @@ const section: CinemaSection = {
   samples: 8,
 
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     T = preTimes(ctx);
     const env = studioEnv(ctx.cin.renderer, 'warm');
     const kitchen = new Kitchen(env, ctx.cin.lensUniforms, ctx.cin.renderer);
