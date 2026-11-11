@@ -14,10 +14,21 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  */
 export const FILM_LOOK: Partial<Grade> = { ao: 0.7, contact: 0.6, film: 1 };
 
-/** a real hand in close-up (I7, the hand on the timer's key): no ambient occlusion and no contact shadow. Both are
- *  drawn from the picture's depth, and on skin they cut every tendon and finger crease in as a sooty line (sweep 10:
- *  tried at 0.7 / 0.6, the hand read dirty and old). The film curve stays. Raise with care; check 20.4, 20.9, 21.5 */
-export const HAND_LOOK: Partial<Grade> = { ao: 0, contact: 0 };
+/** a real hand in close-up (I7, the hand on the timer's key): what the hand shot lays over FILM_LOOK. Since sweep 10
+ *  round 2 the hand is grounded like everything else (the shared occlusion no longer counts shallow modelling, so the
+ *  tendons stay clean; the gaps between the fingers, the grip on the key and the inside of the cuff get their dark).
+ *  `aoAngle` 0.4 (the house value is 0.3) leaves only real creases: at 0.3 the wrist's fold drew as a thin dark line.
+ *  `{}` = exactly the film's look; `{ ao: 0.4 }` = a lighter touch. Check 20.4, 20.9, 21.6 in both aspects */
+export const HAND_LOOK: Partial<Grade> = { aoAngle: 0.4 };
+/** the hand shot as it was before round 2 (no occlusion, no contact shadow): `&hand10=0` on the studio URL */
+export const HAND_LOOK_BEFORE: Partial<Grade> = { ao: 0, contact: 0 };
+
+/** the hand close-up's overrides (intro.ts I7 lays them on the grade every frame) */
+export function handLook(): Partial<Grade> {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  if (q && q.get('look10') === '0') return {};
+  return q && q.get('hand10') === '0' ? HAND_LOOK_BEFORE : HAND_LOOK;
+}
 
 /** the shared look every section lays on the renderer (ShHall.create calls it: every section builds the hall) */
 export function filmLook(): Partial<Grade> {
