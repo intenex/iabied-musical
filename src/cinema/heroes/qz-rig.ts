@@ -360,6 +360,9 @@ export const BULB = {
 } as const;
 export const NBG = 16;
 
+/** a number as a GLSL float literal */
+const F = (x: number) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+
 /**
  * Sweep 10 look: the marquee bulbs as real lamps (a white-hot filament you can see inside a warm glass globe, a rim of
  * glass that catches it, tired bulbs that waver slowly). `&qzbulb=0` on the studio URL shows the old frosted discs.
@@ -375,10 +378,39 @@ export const BULB_LOOK = {
   /** a tired bulb (about 1 in 30) wavers between `lo` and `hi` of its level, once every 1 / `hz` seconds (it used to blink
    *  between 0 and 0.45 eleven times a second) */
   tired: { lo: 0.2, hi: 0.5, hz: 0.3 },
+  /** the skirt: the pool of warm light each bulb throws on the surface it is mounted on (found once at build by a ray
+   *  from the bulb back along its normal). `reach` = the pool's radius in bulb radii; `gain` = its light at the middle;
+   *  `seek` = how far behind the bulb (in radii) a surface still counts as its mount; `lift` = the least height of the
+   *  lamp over the surface, in radii (higher = a wider, softer pool); `paint` = how much of the surface's own colour the
+   *  pool takes (0 = plain warm light, 1 = the paint's full colour); `lo`..`hi` = the range of surface brightness the pool
+   *  answers with (black lacquer still takes a sheen, cream doesn't blow out); `gain: 0` = no skirts */
+  skirt: { reach: 5.5, gain: 2.2, seek: 4, lift: 1.5, paint: 0.4, lo: 0.08, hi: 0.22 },
 };
 
-/** a number as a GLSL float literal */
-const F = (x: number) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+/** each bulb's level from its group's uniforms and its index along its string (shared by the globe and its skirt) */
+const BULB_LEVEL_GLSL = /* glsl */ `
+        uniform float uLev[${NBG}]; uniform float uChs[${NBG}]; uniform float uSpd[${NBG}]; uniform float uFlr[${NBG}];
+        uniform float uPhase, uKick, uTimeB;
+        float bulbLevel(vec4 aB){
+          int g = int(aB.x + 0.5);
+          float lev = uLev[g];
+          float ph = fract((aB.y - uPhase * uSpd[g]) / 3.0);
+          float pat = smoothstep(0.0, 0.1, ph) * (1.0 - smoothstep(0.28, 0.4, ph));
+          float b = lev * mix(1.0, 0.04 + 0.96 * pat, uChs[g]);
+          // wear: every bulb burns a touch differently; a few are tired and waver; one in ~90 is dead
+          float sd = fract(aB.z * 7.31);
+          b *= 0.86 + 0.14 * fract(aB.z * 3.17);
+          float tired = step(0.965, sd);
+          ${
+            BULB_LOOK.on
+              ? `b *= mix(1.0, mix(${F(BULB_LOOK.tired.lo)}, ${F(BULB_LOOK.tired.hi)}, 0.5 + 0.5 * sin(uTimeB * ${F(6.2831853 * BULB_LOOK.tired.hz)} + aB.z * 91.0)), tired);`
+              : `b *= 1.0 - tired * (0.55 + 0.45 * step(0.5, fract(sin(floor(uTimeB * 11.0) + aB.z * 91.0) * 43758.5)));`
+          }
+          b *= 1.0 - step(0.989, fract(aB.z * 13.7));
+          b *= 0.96 + 0.04 * sin(fract(aB.z) * 60.0 + uTimeB * 9.0);
+          return b;
+        }
+        float bulbFlare(vec4 aB){ return uFlr[int(aB.x + 0.5)] * (0.7 + 0.3 * fract(aB.z * 5.1)); }`;
 
 interface BulbPt {
   p: THREE.Vector3;
@@ -399,6 +431,8 @@ export class Bulbs {
   readonly pts: BulbPt[] = [];
   mesh!: THREE.InstancedMesh;
   sockets!: THREE.InstancedMesh;
+  /** the pools of light on the mounting surfaces (made by `skirts()`, after everything the bulbs sit on is built) */
+  skirt: THREE.InstancedMesh | null = null;
   readonly uniforms = {
     uLev: { value: new Array(NBG).fill(1) as number[] },
     uChs: { value: new Array(NBG).fill(0) as number[] },
@@ -441,28 +475,11 @@ export class Bulbs {
       uniforms: this.uniforms,
       vertexShader: /* glsl */ `
         attribute vec4 aB;
-        uniform float uLev[${NBG}]; uniform float uChs[${NBG}]; uniform float uSpd[${NBG}]; uniform float uFlr[${NBG}];
-        uniform float uPhase, uKick, uTimeB;
+        ${BULB_LEVEL_GLSL}
         varying float vB; varying float vFl; varying vec3 vN; varying vec3 vW; varying vec3 vL; varying float vTemp; varying vec3 vRo;
         void main(){
-          int g = int(aB.x + 0.5);
-          float lev = uLev[g];
-          float ph = fract((aB.y - uPhase * uSpd[g]) / 3.0);
-          float pat = smoothstep(0.0, 0.1, ph) * (1.0 - smoothstep(0.28, 0.4, ph));
-          float b = lev * mix(1.0, 0.04 + 0.96 * pat, uChs[g]);
-          // wear: every bulb burns a touch differently; a few are tired and flicker; one in ~90 is dead
-          float sd = fract(aB.z * 7.31);
-          b *= 0.86 + 0.14 * fract(aB.z * 3.17);
-          float tired = step(0.965, sd);
-          ${
-            BULB_LOOK.on
-              ? `b *= mix(1.0, mix(${F(BULB_LOOK.tired.lo)}, ${F(BULB_LOOK.tired.hi)}, 0.5 + 0.5 * sin(uTimeB * ${F(6.2831853 * BULB_LOOK.tired.hz)} + aB.z * 91.0)), tired);`
-              : `b *= 1.0 - tired * (0.55 + 0.45 * step(0.5, fract(sin(floor(uTimeB * 11.0) + aB.z * 91.0) * 43758.5)));`
-          }
-          b *= 1.0 - step(0.989, fract(aB.z * 13.7));
-          b *= 0.96 + 0.04 * sin(fract(aB.z) * 60.0 + uTimeB * 9.0);
-          vB = b;
-          vFl = uFlr[g] * (0.7 + 0.3 * fract(aB.z * 5.1));
+          vB = bulbLevel(aB);
+          vFl = bulbFlare(aB);
           vTemp = fract(aB.z * 2.39);
           mat4 M = modelMatrix * instanceMatrix;
           vec4 w = M * vec4(position, 1.0);
@@ -532,5 +549,121 @@ export class Bulbs {
     this.mesh.instanceMatrix.needsUpdate = true;
     this.sockets.instanceMatrix.needsUpdate = true;
     return this;
+  }
+
+  /**
+   * The skirts: one flat disc of additive warm light per bulb, laid on the surface that bulb is mounted on. `root` is the
+   * group the bulbs live in (their points are in its space) with every mount already built: a ray from each bulb's front,
+   * back along its normal, finds the surface, its tilt and its colour. A bulb with nothing behind it gets no skirt.
+   * Each skirt follows its bulb's level through the same uniforms, so a chase carries its pools with it.
+   */
+  skirts(root: THREE.Object3D): THREE.InstancedMesh | null {
+    const K = BULB_LOOK.skirt;
+    if (!BULB_LOOK.on || K.gain <= 0 || !this.pts.length) return null;
+    root.updateMatrixWorld(true);
+    const targets: THREE.Mesh[] = [];
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || (m as unknown as THREE.SkinnedMesh).isSkinnedMesh) return;
+      const mat = m.material as THREE.Material;
+      if (Array.isArray(m.material) ? false : mat.transparent || !mat.depthWrite || mat.blending !== THREE.NormalBlending) return;
+      targets.push(m);
+    });
+    const W = root.matrixWorld;
+    const Wi = W.clone().invert();
+    const scale = new THREE.Vector3().setFromMatrixColumn(W, 0).length();
+    const n = this.pts.length;
+    const aB = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    const aS = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    const geo = new THREE.PlaneGeometry(2, 2);
+    const ray = new THREE.Raycaster();
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const z = new THREE.Vector3(0, 0, 1);
+    const o = new THREE.Vector3();
+    const d = new THREE.Vector3();
+    const hn = new THREE.Vector3();
+    const hp = new THREE.Vector3();
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    const col = new THREE.Color();
+    let made = 0;
+    this.pts.forEach((b, k) => {
+      aB.setXYZW(k, b.g, b.i, Math.sin(k * 12.9898) * 43758.5453 % 1, b.r);
+      const rw = b.r * scale;
+      d.copy(b.n).transformDirection(W);
+      o.copy(b.p).applyMatrix4(W).addScaledVector(d, rw);
+      ray.set(o, d.clone().negate());
+      ray.near = 0;
+      ray.far = rw * (1 + K.seek);
+      const hit = ray.intersectObjects(targets, false)[0];
+      if (!hit || !hit.face) return void this.skirtSet(k, zero, aS, 0, 0, 0, 0);
+      hn.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+      if (hn.dot(d) < 0.3) return void this.skirtSet(k, zero, aS, 0, 0, 0, 0);
+      // the surface's own colour answers the light (metal answers less: its light is in its reflections)
+      const ho = hit.object as THREE.Mesh;
+      const hm = (Array.isArray(ho.material) ? ho.material[hit.face.materialIndex] : ho.material) as THREE.MeshStandardMaterial;
+      col.setRGB(0.25, 0.25, 0.25);
+      if (hm && hm.color) col.copy(hm.color);
+      const metal = hm && typeof hm.metalness === 'number' ? hm.metalness : 0;
+      const kd = 1 - 0.75 * metal;
+      const luma = Math.max(1e-4, (0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b) * kd);
+      const L = Math.min(K.hi, Math.max(K.lo, luma));
+      const cr = L + K.paint * ((col.r * kd * L) / luma - L);
+      const cg = L + K.paint * ((col.g * kd * L) / luma - L);
+      const cb = L + K.paint * ((col.b * kd * L) / luma - L);
+      // the lamp's height over the surface, in units of the skirt's radius
+      const h = Math.min(3, Math.max(K.lift, hit.distance / rw - 1)) / K.reach;
+      hp.copy(hit.point).addScaledVector(hn, 0.004 * scale).applyMatrix4(Wi);
+      hn.transformDirection(Wi);
+      q.setFromUnitVectors(z, hn);
+      m4.compose(hp, q, new THREE.Vector3(b.r * K.reach, b.r * K.reach, b.r * K.reach));
+      this.skirtSet(k, m4, aS, cr, cg, cb, h);
+      made++;
+    });
+    if (!made) return null;
+    geo.setAttribute('aB', aB);
+    geo.setAttribute('aS', aS);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      vertexShader: /* glsl */ `
+        attribute vec4 aB; attribute vec4 aS;
+        ${BULB_LEVEL_GLSL}
+        varying float vB; varying vec3 vTint; varying float vH; varying vec2 vP;
+        void main(){
+          vB = bulbLevel(aB) + bulbFlare(aB);
+          vTint = aS.rgb; vH = aS.a; vP = position.xy;
+          gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform float uGain;
+        varying float vB; varying vec3 vTint; varying float vH; varying vec2 vP;
+        void main(){
+          // a small lamp at height vH over the surface: light falls as cos / distance^2, and fades out at the disc's edge
+          float rho = length(vP);
+          float q = vH * vH / (rho * rho + vH * vH);
+          float fall = q * sqrt(q) * (1.0 - smoothstep(0.5, 1.0, rho));
+          vec3 warm = mix(vec3(1.0, 0.42, 0.14), vec3(1.0, 0.84, 0.6), smoothstep(0.1, 0.9, vB));
+          gl_FragColor = vec4(warm * vTint * (vB * uGain * ${F(K.gain)} * fall), 1.0);
+        }`,
+    });
+    this.skirt = new THREE.InstancedMesh(geo, mat, n);
+    this.skirt.instanceMatrix.copyArray(this.skirtM!);
+    this.skirt.instanceMatrix.needsUpdate = true;
+    this.skirt.frustumCulled = false;
+    this.skirt.renderOrder = 1;
+    this.skirtM = null;
+    return this.skirt;
+  }
+  private skirtM: Float32Array | null = null;
+  private skirtSet(k: number, m: THREE.Matrix4, aS: THREE.InstancedBufferAttribute, r: number, g: number, b: number, h: number) {
+    if (!this.skirtM) this.skirtM = new Float32Array(this.pts.length * 16);
+    m.toArray(this.skirtM, k * 16);
+    aS.setXYZW(k, r, g, b, h);
   }
 }
