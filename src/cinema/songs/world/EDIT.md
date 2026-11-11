@@ -4,6 +4,23 @@ Storyboard: `docs/storyboard-12.md` · brief: `docs/book/12-the-world-doesnt-end
 
 Builders fill in their blocks (shot table rows, shared hero API summaries, recipes); the director completes the release section.
 
+## Look (sweep 10): the sheet as a photographed print (2026-11-11)
+Every print shot is paper under the bench lamp: the washi's fibres and tooth in relief, small unprinted flecks where the tooth stood proud of the block, the baren's rub in the ink, a soft lamp falloff across the sheet and its margin. One place: `PHOTO` at the top of `src/cinema/heroes/wd-print.ts` (above `PRINT_GLSL`).
+
+| to change | constant |
+|---|---|
+| see the old flat scan | `?wdphoto=0` on any URL (`--q '&wdphoto=0'` on `render/frames.ts` and `render/render.ts`) |
+| the lamp's side and falloff | `PHOTO.lamp` (keep equal to `BENCH_LAMP.at`), `fall` (0.07 = the far corner's loss), `near`, `far` |
+| paper relief | `fibre` (the fibre sheet; above 0.4 bare paper reads as leather), `tooth`, `toothF`, `reliefMax` (the cap) |
+| unprinted flecks | `fleck` (depth), `fleckAt` (higher = fewer), `fleckDark` (what's left on dark inks; at 1 a night sky gets false stars) |
+| the baren's rub | `rub` (depth), `rubWidth` (a stroke's width, design px) |
+
+- How it reaches every shader: `wdPaper()` sets the global `wdShade` (lamp x relief), `wdToHDR()` multiplies it in, `wdTake()` carries the rub and flecks, `wdLay()` eases flecks on dark inks. So a new print material gains the look by calling `wdPaper`, `wdTake`, `wdLay` and `wdToHDR` as before.
+- Fixed to the sheet: everything is a function of `wdSheetPx()` (design px through `uSheet`), with no time term. Never add `uTime` there: it would boil.
+- The margin is HUD canvas: the same lamp as a gradient and the relief as two tiles (`reliefTiles()`), inside `frame()`'s `if (PHOTO.on)`.
+- Other media keep their own light: v3's lithograph and the atlas call `wdPaperRaw()` (the paper with no lamp or relief). Use `wdPaperRaw` in any shader that lights its own sheet.
+- Lyric slips are not shaded (HUD paper, drawn over the print), so their contrast is as before.
+
 ## Sweep 9: where the changes live (2026-11-09)
 - **The road folk** (the user's note: "super weird and walk weird ... way too simplistic"): the android, the people's walk, the last shift's schedule and the column's gaps are in the A block below (`buildAndroid`, `ANDROID_HEAD`, `ANDROID_GAIT`, `COLUMN`, `PEOPLE`, `HAND`, `baseGait`); `folk-check.mts` and `folk-where.mts` are the checks.
 - **v2 B, the mind's first line** keeps the day's cream slip to its end; the night look starts midway in the gap before the next line (`mindLookAt` in `sections/v2.ts`; it switched mid line at 64.3).

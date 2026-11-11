@@ -185,7 +185,7 @@ void main(){
   vec3 col = texture2D(uPlate, vUv).rgb;
   vec4 a1 = texture2D(uAux1, auv);
   vec4 a2 = texture2D(uAux2, auv);
-  vec3 paper = wdPaper(px * 1.6);
+  vec3 paper = wdPaperRaw(px * 1.6);
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   // aquatint: the rosin ground's reticulated grain in the bitten (dark) tone; fibre in the paper
   float aq = wdNoise(px * 0.85) * 0.55 + wdNoise(px * 2.2 + 3.1) * 0.3 + wdNoise(px * 0.18 + 9.0) * 0.35;

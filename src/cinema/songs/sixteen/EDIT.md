@@ -24,6 +24,8 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 `look.ts` `FILM_LOOK` is laid on every shot (`ShHall.create` sets `cin.filmLook`; every section builds the hall): `ao` (the dark in creases and corners), `contact` (the short shadow where a thing touches another), `film` (the tone curve: 1 = a film curve with deeper blacks and a real shoulder, 0 = the old soft curve).
 - Less or more grounding everywhere: `FILM_LOOK.ao` / `.contact` (0 = off). A softer picture with lifted blacks: `FILM_LOOK.film` toward 0.
 - One shot only: in that section's `update`, `cin.grade.ao = 0.4` (or `contact`, `film`); the grade resets every frame, so it holds only where you set it.
+- The hand on the timer's key (I7, 19.5-22.6): `look.ts` `HAND_LOOK` is laid over the film's look on that shot only. `{ aoAngle: 0.4 }` = grounded, only real creases drawn (finger gaps, the grip on the key, the cuff); `{}` = exactly the film's look; `{ ao: 0, contact: 0 }` = no grounding on the hand. `&hand10=0` shows the hand as it was before round 2.
+- The out-of-focus blur (round 2): `FILM_LOOK.dofFill` (1 = far things melt into one soft blur; 0 = the lens's eight separate copies, as before; up to 1.5 = creamier). It acts only where a shot has an aperture. `&fill10=0` shows the film without it. Check 20.9, 104.5, 226 (the light trails behind the plate camera) and 246.6.
 - See the film as it was before: add `&look10=0` to the studio URL, or `--q '&look10=0'` to `render/frames.ts`.
 - Check 3.4, 20.9, 49, 104.5, 141, 187.5, 235, 246.6, 260.5, 266 in both aspects (the printer, the hand on the timer, the hall, the tripod, the locks, the darkroom, the desk, the printout close, the dawn exterior, the office).
 

@@ -485,11 +485,107 @@ void main(){
 export const INK_TONE = { from: 0.15, to: 0.85, matte: 0.12, gloss: 0.6, sheen: 0.035, lamp: [-0.6, 0.75] as [number, number], reach: 1.7 };
 const glf = (v: number) => v.toFixed(4);
 
+/**
+ * THE SHEET AS A PHOTOGRAPHED OBJECT (sweep 10). The print system printed block by block already, but what it showed
+ * was a flat scan: no surface, no lamp. PHOTO adds, for every print material at once (they all call wdPaper, wdTake
+ * and wdToHDR below):
+ *   - RELIEF: the washi's laid fibres and its tooth stand up under a raking lamp (lit on the lamp's side, shaded on
+ *     the other), on bare paper and under the ink alike;
+ *   - FLECKS: the ink sits in the tooth, so the paper's high points stay unprinted where the pressure was light;
+ *   - RUB: the baren's hand-wide curved streaks of heavier and lighter ink across each block;
+ *   - LAMP: a soft falloff across the sheet from the bench's lamp (the same place as BENCH_LAMP.at), also laid on the
+ *     margin in frame().
+ * Everything is a function of the SHEET's own design px (through uSheet, so it stays on the sheet when the sheet lies
+ * small on the bench) and never of time: nothing can boil or swim. `?wdphoto=0` shows the film as it was before.
+ * The lithograph (v3) and the atlas (bd) are other media with their own lamps: they sample wdPaperRaw and gain nothing.
+ * Edit map: src/cinema/songs/world/EDIT.md > Look (sweep 10).
+ */
+export const PHOTO = {
+  /** the whole look; `?wdphoto=0` on the studio or render URL turns it off (the before) */
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdphoto') === '0'),
+  /** the lamp, in fractions of the sheet (u right, v down): up and to the left, off the sheet (= BENCH_LAMP.at) */
+  lamp: [0.22, -0.12] as [number, number],
+  /** how much darker the sheet is at the far corner from the lamp (0..1) */
+  fall: 0.07,
+  /** where the falloff starts and ends, in sheet diagonals from the lamp */
+  near: 0.18,
+  far: 0.95,
+  /** relief of the laid fibres under the lamp (0 = none) */
+  fibre: 0.27,
+  /** relief of the paper's tooth (0 = none) and its size (cycles per design px; 0.34 = about 3 px) */
+  tooth: 0.07,
+  toothF: 0.34,
+  /** the most a fibre or a tooth may lighten or darken (so no speck ever reads as a spot) */
+  reliefMax: 0.05,
+  /** unprinted flecks: how much ink a fleck loses (0..1) and how rare they are (0.6 = many, 0.8 = a few) */
+  fleck: 0.22,
+  fleckAt: 0.75,
+  /** how much of a fleck is left where the ink is far darker than the sheet (a night sky: a full fleck there reads as a star) */
+  fleckDark: 0.3,
+  /** the baren's rub: the swing in ink density along its streaks (0 = none) and the streaks' width in design px */
+  rub: 0.05,
+  rubWidth: 150,
+};
+
+/** PHOTO's shader half (inside PRINT_GLSL, after wdPaperRaw): wdSheetPx, wdPaper (which also sets wdShade), wdPhotoTake */
+const PHOTO_GLSL = /* glsl */ `
+// design px in the SHEET's own frame (the sheet may lie smaller on the bench: uSheet)
+vec2 wdSheetH(){ return 540.0 * vec2(max(vWdAsp, 1.0), max(1.0 / vWdAsp, 1.0)); }
+float wdSheetK(){ return uSheet.x > 0.01 ? uSheet.x : 1.0; }
+vec2 wdSheetPx(vec2 px){
+  vec2 H = wdSheetH();
+  vec2 sh = uSheet.x > 0.01 ? uSheet.yz : vec2(0.0);
+  return ((px / H - sh) / wdSheetK()) * H;
+}
+// the sheet's surface: laid fibres stand proud, and the tooth between them
+float wdHeight(vec2 sp){
+  float f = texture2D(uPaperTex, sp / 1024.0).r - 0.5;
+  float t = (wdNoise(sp * ${glf(PHOTO.toothF)}) - 0.5) + (wdNoise(sp * ${glf(PHOTO.toothF * 2.6)} + 4.2) - 0.5) * 0.5;
+  return f * ${glf(PHOTO.fibre)} + t * ${glf(PHOTO.tooth)};
+}
+// the washi under this fragment (as wdPaperRaw, on the sheet), and the lamp on it: relief and falloff -> wdShade
+vec3 wdPaper(vec2 px){
+  vec2 sp = wdSheetPx(px);
+  vec2 H = wdSheetH();
+  vec2 lp = vec2(${glf(PHOTO.lamp[0] * 2 - 1)}, ${glf(1 - PHOTO.lamp[1] * 2)}) * H;
+  vec2 L = normalize(lp - sp);
+  // the fine relief fades while the sheet lies small on the bench (it would alias there)
+  float fine = smoothstep(0.45, 0.85, wdSheetK());
+  float relief = (wdHeight(sp) - wdHeight(sp + L * 1.6)) * fine;
+  float d = length(sp - lp) / (2.0 * length(H));
+  float lamp = 1.0 - ${glf(PHOTO.fall)} * smoothstep(${glf(PHOTO.near)}, ${glf(PHOTO.far)}, d);
+  wdShade = lamp * (1.0 + clamp(relief, -${glf(PHOTO.reliefMax)}, ${glf(PHOTO.reliefMax)}));
+  return wdPaperRaw(sp);
+}
+// the baren's rub (-1..1): hand-wide curved streaks from its zig and its zag, and the pressure's slow mottle
+float wdRub(vec2 sp){
+  vec2 w = vec2(wdNoise(sp * 0.0031 + 2.3), wdNoise(sp * 0.0031 + 8.9)) - 0.5;
+  float k = 6.2832 / ${glf(PHOTO.rubWidth)};
+  float s = sin(length(sp - vec2(-900.0, -1400.0)) * k + w.x * 5.0) * 0.5 + sin(length(sp - vec2(1300.0, -1700.0)) * k * 0.86 + w.y * 5.0) * 0.5;
+  float m = (wdFbm(sp * 0.011 + 3.0) - 0.5) * 2.0;
+  return clamp(s * 0.55 + m * 0.6, -1.0, 1.0);
+}
+// the block's ink take from the hand's pressure: the rub's streaks, and flecks left unprinted on the tooth's high
+// points (more of them where the rub was light)
+float wdPhotoTake(vec2 px){
+  vec2 sp = wdSheetPx(px);
+  float rub = wdRub(sp);
+  float hi = wdNoise(sp * 0.62 + 31.7) * 0.65 + wdNoise(sp * 0.21 + 5.3) * 0.35;
+  float fl = smoothstep(${glf(PHOTO.fleckAt)}, ${glf(PHOTO.fleckAt + 0.14)}, hi + (0.5 - 0.5 * rub) * 0.06) * smoothstep(0.45, 0.85, wdSheetK());
+  wdFleckAt = fl;
+  return (1.0 + ${glf(PHOTO.rub)} * rub) * (1.0 - ${glf(PHOTO.fleck)} * fl);
+}
+`;
+
 export const PRINT_GLSL = /* glsl */ `
 uniform sampler2D uPaperTex;
 uniform vec3 uSheet;
 uniform vec4 uStroke, uStrokeP;
 varying float vWdAsp;
+// PHOTO: the lamp's light on this fragment's bit of sheet (set by wdPaper, laid on by wdToHDR), and the unprinted
+// fleck here (set by wdTake, eased by wdLay where the ink is far darker than the sheet)
+float wdShade = 1.0;
+float wdFleckAt = 0.0;
 float wdHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float wdNoise(vec2 p){
   vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -500,7 +596,7 @@ float wdFbm(vec2 p){ float a = 0.5, s = 0.0; for(int i = 0; i < 4; i++){ s += a 
 vec3 wdAgxC(vec3 x){ vec3 x2 = x*x, x4 = x2*x2; return 15.5*x4*x2 - 40.14*x4*x + 31.96*x4 - 6.868*x2*x + 0.4298*x2 + 0.1191*x - 0.00232; }
 vec3 wdAgxD(vec3 x){ vec3 x2 = x*x, x4 = x2*x2; return 93.0*x4*x - 200.7*x4 + 127.84*x2*x - 20.604*x2 + 0.8596*x + 0.1191; }
 vec3 wdToHDR(vec3 s){
-  s = clamp(s, 0.0, 1.0);
+  s = clamp(s${PHOTO.on ? ' * wdShade' : ''}, 0.0, 1.0);
   vec3 lin = mix(s / 12.92, pow((s + 0.055) / 1.055, vec3(2.4)), step(0.04045, s));
   vec3 d = pow(lin, vec3(1.0 / 2.2));
   const mat3 inM = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051,
@@ -525,11 +621,12 @@ vec2 wdDesignPx(vec4 clip){
   return ndc * vec2(max(asp, 1.0), max(1.0 / asp, 1.0)) * 540.0;
 }
 // the washi under this fragment: x = fibre (-1..1, + = pale fibre), y = ink take (-1..1), z = inclusion (0..1)
-vec3 wdPaper(vec2 px){
+vec3 wdPaperRaw(vec2 px){
   vec3 a = texture2D(uPaperTex, px / 1024.0).rgb;
   vec3 b = texture2D(uPaperTex, px / 1610.0 + vec2(0.37, 0.71)).rgb;
   return vec3((a.r - 0.5) * 2.0 * 0.75 + (b.r - 0.5) * 0.5, (a.g - 0.5) * 2.0 * 0.6 + (b.g - 0.5) * 0.8, max(a.b, b.b * 0.6));
 }
+${PHOTO.on ? PHOTO_GLSL : 'vec3 wdPaper(vec2 px){ return wdPaperRaw(px); }'}
 // the paper's tooth and the baren's uneven pressure (goma-zuri speckle): -1..1, a few px across
 float wdTooth(vec2 px){
   float a = wdNoise(px * 0.55) - 0.5;
@@ -539,7 +636,9 @@ float wdTooth(vec2 px){
 }
 // a whole print block's ink take at this fragment: grain, fibre, mottle, tooth (multiply the density by it)
 float wdTake(vec2 px, vec3 paper, float grain, float grainAmt){
-  return 1.0 + grain * 0.16 * grainAmt + paper.y * 0.11 - max(paper.x, 0.0) * 0.22 + wdTooth(px) * 0.07;
+  float t = 1.0 + grain * 0.16 * grainAmt + paper.y * 0.11 - max(paper.x, 0.0) * 0.22 + wdTooth(px) * 0.07;
+  ${PHOTO.on ? 't *= wdPhotoTake(px);' : ''}
+  return t;
 }
 // wood grain: the cherry block's long, wavy, slightly knotted lines (returns -1..1)
 float wdGrain(vec2 p, float scale, float ang){
@@ -552,6 +651,9 @@ float wdGrain(vec2 p, float scale, float ang){
 }
 // pigment laid on paper: water-based ink, a little transparent, multiplied into the sheet
 vec3 wdLay(vec3 paper, vec3 ink, float d){
+  ${PHOTO.on ? `// a fleck shows the sheet through the ink: ease it where that jump is large (dark ink on a pale sheet)
+  float fk = mix(1.0, ${glf(PHOTO.fleckDark)}, smoothstep(0.3, 0.7, abs(dot(paper - ink, vec3(0.299, 0.587, 0.114)))));
+  d *= (1.0 - ${glf(PHOTO.fleck)} * wdFleckAt * fk) / (1.0 - ${glf(PHOTO.fleck)} * wdFleckAt);` : ''}
   d = clamp(d, 0.0, 1.0);
   vec3 m = paper * clamp(ink / max(paper, vec3(0.05)), 0.0, 1.0);
   // light pigments on light paper: mix; darker ones multiply
@@ -1299,6 +1401,64 @@ function paperPattern(c: CanvasRenderingContext2D, base: string) {
   return c.createPattern(cv, 'repeat')!;
 }
 
+/**
+ * PHOTO's relief for the Canvas2D margin: two tiling tiles of the paper's tooth under the lamp (the shader's wdHeight
+ * without the fibres), `lit` laid on with 'lighter' and `shade` with source-over. Seeded, made once.
+ */
+let RELIEF2D: { lit: HTMLCanvasElement; shade: HTMLCanvasElement } | null = null;
+function reliefTiles() {
+  if (RELIEF2D) return RELIEF2D;
+  const N = 512;
+  const R = rng(1210);
+  const lat = new Float32Array(N * N);
+  for (let i = 0; i < lat.length; i++) lat[i] = R();
+  // value noise that tiles over N px: `cells` lattice cells across the tile
+  const vn = (x: number, y: number, cells: number) => {
+    const u = (x / N) * cells;
+    const v = (y / N) * cells;
+    const i = Math.floor(u);
+    const j = Math.floor(v);
+    const fu = u - i;
+    const fv = v - j;
+    const su = fu * fu * (3 - 2 * fu);
+    const sv = fv * fv * (3 - 2 * fv);
+    const at = (a: number, b: number) => lat[(((a % cells) + cells) % cells) + (((b % cells) + cells) % cells) * N];
+    return (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sv) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sv;
+  };
+  const c1 = Math.round(N * PHOTO.toothF);
+  const c2 = Math.round(N * PHOTO.toothF * 2.6);
+  const h = (x: number, y: number) => (vn(x, y, c1) - 0.5 + (vn(x, y, c2) - 0.5) * 0.5) * PHOTO.tooth;
+  // toward the lamp, in canvas px (y down): up and to the left
+  const lx = -0.5 * 1.6;
+  const ly = -0.866 * 1.6;
+  const mk = () => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    return cv;
+  };
+  const lit = mk();
+  const shade = mk();
+  const cl = lit.getContext('2d')!;
+  const cs = shade.getContext('2d')!;
+  const dl = cl.createImageData(N, N);
+  const ds = cs.createImageData(N, N);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const r = Math.max(-PHOTO.reliefMax, Math.min(PHOTO.reliefMax, h(x, y) - h(x + lx, y + ly)));
+      const k = (y * N + x) * 4;
+      // lit: the sheet's own colour added (col * r); shade: black over it (col * (1 - r))
+      dl.data[k] = 243;
+      dl.data[k + 1] = 233;
+      dl.data[k + 2] = 212;
+      dl.data[k + 3] = Math.round(Math.max(r, 0) * 255);
+      ds.data[k + 3] = Math.round(Math.max(-r, 0) * 255);
+    }
+  cl.putImageData(dl, 0, 0);
+  cs.putImageData(ds, 0, 0);
+  RELIEF2D = { lit, shade };
+  return RELIEF2D;
+}
+
 /** the red seal: a square hanko with an original mark (a wire with one bird), stamped unevenly */
 export function seal(c: CanvasRenderingContext2D, x: number, y: number, size: number, o: { reveal?: number; alpha?: number; ink?: string; seed?: number } = {}) {
   const rv = o.reveal ?? 1;
@@ -1453,6 +1613,26 @@ export function frame(cin: Cinema, o: FrameOpts = {}) {
     c.fill('evenodd');
     c.fillStyle = paperPattern(c, sheet);
     c.fill('evenodd');
+    if (PHOTO.on) {
+      // the lamp's falloff on the margin: the same lamp and curve as the print's (PHOTO, wdPaper in PHOTO_GLSL)
+      const D = Math.hypot(W, H);
+      const lx = W * PHOTO.lamp[0];
+      const ly = H * PHOTO.lamp[1];
+      const g = c.createRadialGradient(lx, ly, D * PHOTO.near, lx, ly, D * PHOTO.far);
+      for (const [t, k] of [[0, 0], [0.25, 0.156], [0.5, 0.5], [0.75, 0.844], [1, 1]]) g.addColorStop(t, `rgba(0,0,0,${(PHOTO.fall * k).toFixed(4)})`);
+      c.fillStyle = g;
+      c.fill('evenodd');
+      // and the tooth's relief under it (a day sheet takes both halves; a night sheet is too dark to show the lit half)
+      const rt = reliefTiles();
+      c.fillStyle = c.createPattern(rt.shade, 'repeat')!;
+      c.fill('evenodd');
+      if (!o.night) {
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = c.createPattern(rt.lit, 'repeat')!;
+        c.fill('evenodd');
+        c.globalCompositeOperation = 'source-over';
+      }
+    }
   }
   if (P.border) {
     // the keyblock's border: one firm line, a hair uneven
