@@ -65,6 +65,15 @@ Every option is off by default: a film that sets nothing renders exactly the fra
 - Proof: `out/review/mv10/look/filmtoe-icecream-76-none-film0.5-toe0.6-contrast1.15toe0.6.jpg` (the cones at 76.0, full size: none | `film: 0.5` / with `filmToe: 0.6` | with `filmContrast: 1.15` too).
 - Try it: No. 05. Not yet tried on a dark set, where it should matter more (No. 04, No. 02's grove: anywhere `film` sinks warm shadows).
 
+**Gated (round 2, step 5, `14eaf978b` on `mv10-look`): a cap on what feeds the bloom, per shot or film (`bloomCap`)**
+
+- Call: `cin.grade.bloomCap = 1.6` on the shot, or in `cin.filmLook` (look-dev `&lookdev=film:1,bloomCap:1.6`). Unset: the bloom as it was, frames identical.
+- What it does: a pixel hotter than the cap feeds the bloom as if it were the cap. The picture itself is untouched: only the glow around it shrinks.
+- Values, from No. 02 at 140 with `film: 1` (the bridge's big type bloomed into a white blob above the lyric row): at 1.6 the type is crisp with a tight glow and the lyric is as before. At 3 almost nothing changes there: that type is wide, not hot. So 1.5 to 2 for hot type and bright cards; 3 and up only catches lamps and glints.
+- Cost: none.
+- Proof: `out/review/mv10/look/bloomcap-andyet-140-film1-off-1.6.jpg` (full size: top `film: 1`, bottom with `bloomCap: 1.6`).
+- Try it: No. 02 at 140, No. 05's macro glints, any shot where type or a card blooms into the lyric row. Not done: a 9:16 pair.
+
 **Which films gain from what** (counted in each film's own folder; shared heroes are not counted, so check with `groundView:true`: if the view shows your objects in grey with dark creases, grounding works on that shot)
 
 | No. | id | class | use |
@@ -105,7 +114,7 @@ Proofs (full size, before | after) in `out/review/mv10/look/`: `ground-gohard-80
 
 Branch `mv10-look` (level with `origin/mv9-base` at `fdaba06a5`, then round 2's commits), worktree `out/wt-mv10-look`, dev server 5590 (`bash tools/dev/filmtree.sh mv10-look 5590`; if the bash hangs, kill that bash, the server stays up). Files: `src/cinema/cinema.ts` (the renderer), `src/cinema/look.glsl.ts` (every sweep 10 shader, so `post.glsl.ts` and the default path stay untouched). Don't edit either file while a test render runs: the dev server reloads the page under it.
 
-Round 2's jobs from the director, one gated commit each, each reported at once (`SendMessage` to `main`: the sha, the option, the recipe line, the films to try it). At the 08:10 UTC reset the coordinator put the films' wishes first: **(a)** `ao` skips narrow designed creases: **done**, `bf823cbc0` (`aoWidth`); **(b)** a toe lift in `film` for warm mid-darks: **done**, `2381e25ef` (`filmToe`); **(c)** a bloom cap, per shot (`bloomCap`) and per material (`capLight`). Then jobs 3 and 4 below. `origin/mv9-base` was merged in as `cc5c080e2` (the films' looks; no change to the two look files, and the hash table still holds).
+Round 2's jobs from the director, one gated commit each, each reported at once (`SendMessage` to `main`: the sha, the option, the recipe line, the films to try it). At the 08:10 UTC reset the coordinator put the films' wishes first: **(a)** `ao` skips narrow designed creases: **done**, `bf823cbc0` (`aoWidth`); **(b)** a toe lift in `film` for warm mid-darks: **done**, `2381e25ef` (`filmToe`); **(c)** a bloom cap: per shot **done**, `14eaf978b` (`bloomCap`); per material (`capLight(material, cap)`, an exported helper in `cinema.ts` that clamps one material's light before the frame) in hand: proof on No. 06's brass at 82.5 with anisotropy on, through a scratch hook in `cn-compass.ts` (`&cnaniso=0.5&cncap=2`) that must not be committed. At the 13:10 UTC reset the director added, after the cap: **(d)** No. 09's wish (an `ao` reach that shrinks with the focus distance on macros) and **(e)** No. 01's note (the hall's blue rim light colours any bent lacquer face navy). Then jobs 3 and 4 below. `origin/mv9-base` was merged in as `cc5c080e2` (the films' looks; no change to the two look files, and the hash table still holds).
 
 1. **Grounding faults: done.** Near the lens: `5716386e9`. A hand in focus: `f6ba3c44b` (`aoAngle`, default 0.3). A bounce lift (`aoBounce`, creases filling with the surface's lit colour) was built and tried at 1.5 and 3 on No. 10's hand: a weak gain next to the angle, so it was dropped, not parked.
 2. **A bloom cap**, per shot or per material, so bright type and glints stop blooming into the lyric row (No. 02 at 140 with `film:1`; No. 05's macro glints, e.g. 32.3). Design: `grade.bloomCap` in scene light (a pixel hotter than the cap feeds the bloom as if it were the cap; pixels below are untouched; the lyric's own glow at 2.5 stays whole with a cap of 2.5 or more). In `bloomDownFrag2()` add `uCap` to the uniforms and, after `float br = max(col.r, max(col.g, col.b));`, `if (br > uCap) { col *= uCap / br; br = uCap; }`; in `post()` count `G.bloomCap !== undefined` into `bloom2` and set `uCap` (`G.bloomCap ?? 1e9`). Per material, only if needed: a `capLight(material, cap)` helper that clamps the material's radiance in `onBeforeCompile` (it also dims that material's bokeh discs).
@@ -124,10 +133,10 @@ Default hash after every change: render these frames at 1920x1080 with `render/f
 
 ## Gated head
 
-`2381e25ef` (round 2, step 4: `filmToe`). Before it: `bf823cbc0` (round 2, step 3: `aoWidth`), `f6ba3c44b` (round 2, step 2: `aoAngle`), `5716386e9` (round 2, step 1: grounding holds near the lens), `25a7effd3` (the lens fill, `grade.dofFill`) and batch 1 (`20a7f08f8`: grounding and the film curve), the last two on main.
+`14eaf978b` (round 2, step 5: `bloomCap`). Before it: `2381e25ef` (round 2, step 4: `filmToe`), `bf823cbc0` (round 2, step 3: `aoWidth`), `f6ba3c44b` (round 2, step 2: `aoAngle`), `5716386e9` (round 2, step 1: grounding holds near the lens), `25a7effd3` (the lens fill, `grade.dofFill`) and batch 1 (`20a7f08f8`: grounding and the film curve), the last two on main.
 
 - `npx tsc --noEmit -p .` clean.
-- Default path byte-identical: quiz 34.49, world 54.58 and ladder 120.18 hash the same before `5716386e9`, after it, and after `f6ba3c44b`; quiz and world again after the merge `cc5c080e2`, after `bf823cbc0` and after `2381e25ef`.
+- Default path byte-identical: quiz 34.49, world 54.58 and ladder 120.18 hash the same before `5716386e9`, after it, and after `f6ba3c44b`; quiz and world again after the merge `cc5c080e2`, after `bf823cbc0`, after `2381e25ef` and after `14eaf978b`.
 - Films with `ao` on: No. 10 at 3.4, 20.9, 235 and No. 07 at 69.82, 30, before and after each step: never darker; after `aoAngle` the same to the eye apart from the hand.
 - Not done: 9:16 pairs for these two steps, a clip, the timed cost.
 
@@ -165,3 +174,4 @@ One frame = 8 sub-frames (shutter time + thin-lens aperture on a golden-angle sp
 - Round 2, window 2: the in-focus hand. No. 10 at 20.9 split by option: the streaks are the occlusion, not the contact shadow (`contact: 0` keeps them). A bounce lift (Jimenez's fit on the lit colour) at 1.5 and 3 only softened them. An angle bias in the estimator (`aoAngle`) removes them at 0.2 and cleanly at 0.35; default 0.3, gated `f6ba3c44b`.
 - Round 2, window 3: `origin/mv9-base` merged (`cc5c080e2`). No. 05's seam at 157.6 split by option: the old estimator draws the curl seam as a dark line, the angle bias already takes it to a trace, and `aoWidth: 0.3` (a floor on the width of a crease that counts) removes the trace; gated `bf823cbc0`.
 - Round 2, window 3, later: `filmToe` gated (`2381e25ef`). Measured on No. 05's cone: the toe returns the darks (54 back to 58, 59 without `film`); the saturation the curve adds above mid grey needs `filmContrast: 1.15`.
+- Round 2, window 3, later still: `bloomCap` gated (`14eaf978b`). No. 02 at 140: 1.6 pulls the big type's glow in tight; 3 does almost nothing, because that type is wide and only a little over the threshold, not hot.
