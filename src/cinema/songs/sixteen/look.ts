@@ -10,9 +10,13 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  *               the timer on its bracket, the locks on the door). 0 = off
  *   - `film`    the tone curve: 0 = the old soft curve, 1 = a film curve with deeper blacks and a real shoulder, so the
  *               practicals (the green panel, the troffer, the safelight) carry the room and the dark reads as night
+ *   - `dofFill` the lens fill (round 2): whatever is far out of focus melts into one soft blur. Without it the lens drew
+ *               eight thin copies of every light trail behind the plate camera (224-229) and of the green window and the
+ *               rack lamps behind the timer (19.5-22.6). 0 = off (the copies), 1 = the house value, up to 1.5 = creamier.
+ *               `&fill10=0` shows the film without it
  * `&look10=0` on the studio URL (or `--q '&look10=0'` on render/frames.ts) shows the film as it was before.
  */
-export const FILM_LOOK: Partial<Grade> = { ao: 0.7, contact: 0.6, film: 1 };
+export const FILM_LOOK: Partial<Grade> = { ao: 0.7, contact: 0.6, film: 1, dofFill: 1 };
 
 /** a real hand in close-up (I7, the hand on the timer's key): what the hand shot lays over FILM_LOOK. Since sweep 10
  *  round 2 the hand is grounded like everything else (the shared occlusion no longer counts shallow modelling, so the
@@ -32,8 +36,9 @@ export function handLook(): Partial<Grade> {
 
 /** the shared look every section lays on the renderer (ShHall.create calls it: every section builds the hall) */
 export function filmLook(): Partial<Grade> {
-  const off = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look10') === '0';
-  return off ? {} : { ...FILM_LOOK };
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  if (q && q.get('look10') === '0') return {};
+  return q && q.get('fill10') === '0' ? { ...FILM_LOOK, dofFill: 0 } : { ...FILM_LOOK };
 }
 
 /**
