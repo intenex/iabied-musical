@@ -79,8 +79,9 @@ export const LIGHT_SHAPE = {
   /** each pylon's share of the light (NE, SE, SW, NW): the scoreboard end's two pylons are the key, the other end's
    *  the fill, so each long stand is brightest at its key end and falls away along its length, and a bowed card has a
    *  lit side (1, 1, 1, 1 = the old even light; keep the mean near 1). Round 1 alternated them (1.3, 0.72, 1.3, 0.72):
-   *  a stand's near pair then cancelled its far pair and the stand stayed even from end to end */
-  share: [1.5, 0.5, 0.5, 1.5],
+   *  a stand's near pair then cancelled its far pair and the stand stayed even from end to end. The scoreboard faces
+   *  the fill end's pylons, so its wash (BOARD_LIGHT.fill in sd-board.ts) is raised to match: change both together */
+  share: [1.4, 0.6, 0.6, 1.4],
   /** the key pylons' tint and the fill pylons' tint (linear multipliers): a warm key, a cooler fill */
   keyTint: [1.0, 0.975, 0.93] as [number, number, number],
   fillTint: [0.9, 0.97, 1.08] as [number, number, number],
@@ -99,7 +100,7 @@ export const LIGHT_SHAPE = {
    */
   reach: 1,
   reachAt: 250,
-  reachMin: 0.5,
+  reachMin: 0.75,
   reachMax: 2,
   reachY0: 2,
   reachY1: 8,

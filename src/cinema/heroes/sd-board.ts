@@ -505,8 +505,10 @@ const DOT = '·';
  * keeps legible.
  */
 export const BOARD_LIGHT = {
-  /** the floodlight pylons' light on the board's steel, boards and plates (× what it is on everything else) */
-  fill: 0.55,
+  /** the floodlight pylons' light on the board's steel, boards and plates (× what it is on everything else).
+   *  Sweep 10, round 2: the board faces the fill end's two pylons (LIGHT_SHAPE.share in sd-stadium-light.ts: 0.6 each,
+   *  where round 1 had 1.3 and 0.72), so the wash went from 0.55 to 0.93 to keep the board's face as bright as it was */
+  fill: 0.93,
   /** the gooseneck work lamps: candela at full, their cone (rad) and its soft edge, and the height on the face (m)
    *  each lamp aims at, straight down under it */
   lampPower: 260,
