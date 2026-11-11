@@ -33,7 +33,11 @@ export const EXHAUST = { side: 1, drift: [0.22, 0.5, -0.12] as [number, number, 
  * on the bench and the lino, and the rest of the room falls to the lamps. The PHOTOFLOOD (the key on him) throws soft
  * shadows, so every figure, flask and stand sits on its surface and marks the wall behind it. The SKY is what is left of
  * the old through-the-wall light: a low rim on hats and shoulders so nobody merges with the plaster.
- * `?allight=0` on the studio URL shows sweep 9's light (the before), as in the parlour (`b-parlour.ts` > `ROOM_LIGHT`).
+ * PARKED BEHIND A FLAG (round 2 ended before it could be gated): the film has never switched the renderer's shadow maps on
+ * (no `shadowMap.enabled` in songs/alarm or heroes/al-*), so no light in No. 16 throws a shadow yet. This lift switches them
+ * on, and that reaches every section with a `castShadow` light (the parlour's arc, the calendar desk's lamp), so it must be
+ * judged film-wide before it is the default. Until then the default is sweep 9's light, frame for frame;
+ * `&alshadow=1` on the studio URL shows the lift.
  */
 export const LAB_LIGHT = {
   /** the sun's patch through the window (sweep 9: 3.2, unshadowed) and how soft the sash bars' shadow is (shadow texels) */
@@ -52,8 +56,8 @@ export const LAB_LIGHT = {
 };
 /** the sun's direction through the window (lab-local, pointing into the room): the haze shaft and the daylight patch share it */
 export const SUN_DIR = new THREE.Vector3(0.55, -0.62, 1).normalize();
-/** false with `?allight=0`: sweep 9's light */
-const LAB_LIGHT_ON = typeof location === 'undefined' || !/[?&]allight=0(&|$)/.test(location.search);
+/** true only with `&alshadow=1` (see above): the default is sweep 9's light */
+const LAB_LIGHT_ON = typeof location !== 'undefined' && /[?&]alshadow=1(&|$)/.test(location.search);
 export const LAB = {
   benchZ: -0.55,
   benchH: 0.92,
@@ -216,6 +220,9 @@ export class Lab {
     corridor.position.set(0.3, 2.7, LAB.doorZ + 1.3);
     G.add(corridor);
     if (LAB_LIGHT_ON) {
+      // the film's shadow maps (off everywhere in No. 16 until this flag)
+      cin.renderer.shadowMap.enabled = true;
+      cin.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       // (sweep 10) the sun enters by the window only: it lies along the haze shaft and the walls shade the rest of the room
       // (the shadow's view is centred on the room so that every corner is inside it: outside it the sun would be unshaded)
       const rc = new THREE.Vector3(0, 1.7, 0.2);
