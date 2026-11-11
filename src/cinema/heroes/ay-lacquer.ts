@@ -171,7 +171,8 @@ export class PlaneMirror {
     P[14] = T.clip.w;
     vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
 
-    // ---- draw: without the mirrors themselves, and without the things that place themselves by the real lens
+    // ---- draw: without the mirrors themselves, without the things that place themselves by the real lens, and
+    // without anything that asks to be left out (`userData.noMirror`: the moon mist, which keeps clear of the lyric line)
     const hidden: THREE.Object3D[] = [];
     for (const o of this.own) {
       if (o.visible) {
@@ -181,7 +182,7 @@ export class PlaneMirror {
     }
     scene.traverseVisible((o) => {
       const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
-      if (m && !Array.isArray(m) && m.uniforms && (m.uniforms.uBaseView || m.uniforms.uBaseProj)) hidden.push(o);
+      if (o.userData.noMirror || (m && !Array.isArray(m) && m.uniforms && (m.uniforms.uBaseView || m.uniforms.uBaseProj))) hidden.push(o);
     });
     for (const o of hidden) o.visible = false;
     const xr = renderer.xr.enabled;

@@ -213,7 +213,24 @@ const ODO_FILL = { pos: [-18, -30, 10], color: 0xffe9d0, intensity: 900 };
 /** the lamp's dimmer during v3 (so the raking light reads), and how far the room darkens when the AI's light is the key */
 const LAMP_DIM = 0.5;
 const DIM_SEARCH = 0.3;
-const DIM_RULES = 0.62;
+/**
+ * Sweep 10, lift 2: the rules wides (S5-S6, "Every rule we give the AI" to "the crack", 110.6-117) keep the desk lamp's
+ * warm pool under the AI's glow. Before, the lamp fell to 0.62 and the AI's point light had no range, so its blue
+ * washed the whole page blue-grey. Now the lamp and the raking key hold (`dim`) and the AI's light has a range
+ * (`ai.range`) and its haze is thinner (`haze`): machine blue on the trays under the glow, warm cream paper beyond it.
+ * Before frame: add `&v3warm=0` to the studio URL (the sweep 9 light).
+ */
+const RULES_LIGHT = {
+  /** false = the sweep 9 light (`&v3warm=0`) */
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v3warm') === '0'),
+  /** how far the room lamp and the raking key dim while the AI's glow hangs over the rules (1 = not at all; sweep 9: 0.62) */
+  dim: 0.95,
+  /** the AI's light over the trays: its strength (sweep 9: 95), how far it reaches (cm; sweep 9: 0 = no limit) and its falloff */
+  ai: { intensity: 95, range: 18, decay: 1.6 },
+  /** the glow's haze in the wides, as a share of sweep 9's (it veiled the whole frame in blue; the closes keep AI_GLOW_NEAR) */
+  haze: 0.5,
+};
+const DIM_RULES = RULES_LIGHT.on ? RULES_LIGHT.dim : 0.62;
 /** the searcher: where it rises (right of the line) */
 const SEARCH_FROM = new THREE.Vector3(6.2, -9.2, 2.0);
 /** S4d: the page region framed on "find" (cm: its centre x, its width), from the wheels to the stamp */
@@ -548,7 +565,7 @@ const section: CinemaSection = {
     }
     aiGlow.position.copy(AI_GLOW);
     sheet.add(aiGlow);
-    const aiLight = new THREE.PointLight(0x3d7bff, 0, 0, 1.6);
+    const aiLight = RULES_LIGHT.on ? new THREE.PointLight(0x3d7bff, 0, RULES_LIGHT.ai.range, RULES_LIGHT.ai.decay) : new THREE.PointLight(0x3d7bff, 0, 0, 1.6);
     aiLight.position.copy(AI_GLOW);
     sheet.add(aiLight);
 
@@ -1099,9 +1116,9 @@ function poseAI(s: St, t: number) {
   const g = seg(t, T.l5 - 0.2, T.rule + 0.2) * (1 - seg(t, T.l7 - 0.1, T.l7 + 0.2));
   aiGlow.visible = g > 0.001;
   // (thinner while the camera is close on the trays, so the haze doesn't fog the type)
-  const near = t > T.l6 - 0.1 && t < T.looking - 0.05 ? AI_GLOW_NEAR : 1;
+  const near = t > T.l6 - 0.1 && t < T.looking - 0.05 ? AI_GLOW_NEAR : RULES_LIGHT.on ? RULES_LIGHT.haze : 1;
   aiGlow.children.forEach((c, i) => (((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = near * g * (0.8 + 0.2 * Math.sin(t * 2.7 + i))));
-  aiLight.intensity = 95 * g;
+  aiLight.intensity = (RULES_LIGHT.on ? RULES_LIGHT.ai.intensity : 95) * g;
   // the AIs in the sealed box: a blue point; the search along the walls; the skip; the way out
   const shown = t > T.ais - 0.1;
   dot.visible = shown;
