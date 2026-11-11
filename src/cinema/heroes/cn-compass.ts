@@ -166,6 +166,160 @@ const BRASS_LOOK = {
 };
 
 /**
+ * THE ROOM (sweep 10, round 2): the brass as a machined, engraved, lacquered object photographed in a dark room.
+ * `?cnroom=0` = the look before (the brass pass alone). Needs the brass pass (`?cnbrass=0` switches both off).
+ *   window      the soft window card's light in the bare metal (linear; the brass's own colour multiplies it; keep
+ *               under ~0.8: above it the thin rings start to bloom over the dial)
+ *   windowDir   where the window hangs IN THE WORLD (x right, y up, z toward the usual lens): high, right and
+ *               BEHIND the instrument, so its reflection lies on the far shoulders and slides as the camera moves
+ *   windowSize  half-width, half-height (tangents); `windowSoft` its edge on a perfect mirror (roughness widens it)
+ *   bars        the glazing bars, seen only in the lacquer's sharp copy (0 = one pane)
+ *   lacquer     the window's sharp, colourless copy in the lacquer coat (strongest at a glancing angle)
+ *   bounce      the warm bounce from below (a table's light on the undersides); `bounceColor` its colour
+ *   turn        lathe-turned metal: how far the window's reflection is drawn out ACROSS the tool marks (0 = round);
+ *               `turnPolished` the same on the polished parts (bezel, gimbal ring, bosses), `turnPlate` on the
+ *               engraved plates (meridian, lever), `turnScale` on the dial's chapter ring (radial, a turned disc)
+ *   scale       1 = the dial's degree scale is an engraved brass chapter ring round the ivory card (0 = print on the card)
+ *   scaleBrass  the ring's colour (the card's `ivory` multiplies it); `scaleRough` its brushed roughness;
+ *               `scaleMetal` how metallic (below 1 keeps a little body colour, so it never goes dead black)
+ *   shoulder    the cuts' polished shoulders: bright metal beside the dark wax, which is what catches the key
+ *   patina      dark oxide in the recesses of the turned parts (0 = clean); `patinaTint` its colour
+ */
+const ROOM_ON = BRASS_ON && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnroom') === '0');
+const ROOM_LOOK = {
+  window: 0.95,
+  windowDir: [0.5, 0.72, -0.48] as [number, number, number],
+  windowSize: [0.55, 0.38] as [number, number],
+  windowSoft: 0.1,
+  bars: 0.05,
+  lacquer: 0.5,
+  bounce: 0.2,
+  bounceColor: '#FFB070',
+  turn: 0.5,
+  turnPolished: 0.15,
+  turnPlate: 0.35,
+  turnScale: 0.3,
+  scale: 1,
+  scaleBrass: '#F4C466',
+  scaleRough: 0.4,
+  scaleMetal: 0.35,
+  shoulder: 0.6,
+  patina: 0.7,
+  patinaTint: '#57462A',
+};
+
+/**
+ * The room in the metal: a window card and a warm bounce, added to a brass material's own light. The window is
+ * analytic (no texture, no pass), fixed in the world, capped by `window`, so it never feeds the bloom the way the
+ * HDR moon does; on turned parts it is drawn out across the tool marks (five taps along the surface's v, or along
+ * the radius when `radial`).
+ */
+function roomPatch(mat: THREE.MeshPhysicalMaterial, o: { turn: number; lacquer?: number; radial?: boolean; key: string }) {
+  if (!ROOM_ON) return mat;
+  const L = ROOM_LOOK;
+  const w = new THREE.Vector3(...L.windowDir).normalize();
+  const u = new THREE.Vector3(0, 1, 0).cross(w).normalize();
+  const v = w.clone().cross(u).normalize();
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    sh.uniforms.uRoomWin = { value: new THREE.Vector4(L.window, L.windowSoft, L.bars, (o.lacquer ?? 1) * L.lacquer) };
+    sh.uniforms.uRoomW = { value: w };
+    sh.uniforms.uRoomU = { value: u };
+    sh.uniforms.uRoomV = { value: v };
+    sh.uniforms.uRoomSize = { value: new THREE.Vector2(...L.windowSize) };
+    sh.uniforms.uRoomBounce = { value: new THREE.Color(L.bounceColor).multiplyScalar(L.bounce) };
+    sh.uniforms.uRoomTurn = { value: o.turn };
+    const at = '#include <opaque_fragment>';
+    if (!sh.fragmentShader.includes(at) || !sh.fragmentShader.includes('#include <metalnessmap_fragment>')) console.warn('patch cn-room not found');
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `#include <metalnessmap_fragment>
+        #ifdef USE_COLOR
+          // the patina in the recesses (the vertex colour): an oxide, so rougher and hardly metal
+          float rPat = clamp(1.0 - vColor.g, 0.0, 1.0);
+          roughnessFactor = mix(roughnessFactor, 0.92, rPat * 0.85);
+          metalnessFactor *= 1.0 - 0.7 * rPat;
+        #endif`,
+      )
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform vec4 uRoomWin; uniform vec3 uRoomW; uniform vec3 uRoomU; uniform vec3 uRoomV;
+        uniform vec2 uRoomSize; uniform vec3 uRoomBounce; uniform float uRoomTurn;
+        // the window card seen along a world direction: a soft box (soft = its edge, in half-sizes), optional bars
+        float roomPane(vec3 d, float soft, float bars) {
+          float gd = dot(d, uRoomW);
+          if (gd <= 0.02) return 0.0;
+          vec2 p = vec2(dot(d, uRoomU), dot(d, uRoomV)) / gd;
+          vec2 q = abs(p) / uRoomSize;
+          float box = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, q.x)) * (1.0 - smoothstep(1.0 - soft, 1.0 + soft, q.y));
+          if (bars > 0.0) {
+            vec2 b = vec2(abs(p.x), abs(p.y - uRoomSize.y * 0.18));
+            vec2 bar = smoothstep(vec2(bars * 0.5), vec2(bars * 1.5), b);
+            box *= bar.x * bar.y;
+          }
+          return box * smoothstep(0.02, 0.3, gd);
+        }`,
+      )
+      .replace(
+        at,
+        `{
+          vec3 rV = normalize(vViewPosition);
+          vec3 rN = normalize(normal);
+          float rNV = clamp(dot(rN, rV), 0.0, 1.0);
+          float rFr = pow(1.0 - rNV, 5.0);
+          vec3 rF = material.specularColor + (vec3(1.0) - material.specularColor) * rFr;
+          float rSoft = clamp(uRoomWin.y + material.roughness * 0.8, 0.02, 0.95);
+          // across the tool marks: the surface's v direction (or its radius), from the uv's screen derivatives
+          vec3 rS = vec3(0.0);
+          #ifdef USE_MAP
+            vec3 dpx = dFdx(vViewPosition); vec3 dpy = dFdy(vViewPosition);
+            vec2 dux = dFdx(vMapUv); vec2 duy = dFdy(vMapUv);
+            float det = dux.x * duy.y - dux.y * duy.x;
+            if (abs(det) > 1e-14) {
+              vec3 pu = (dpx * duy.y - dpy * dux.y) / det;
+              vec3 pv = (dpy * dux.x - dpx * duy.x) / det;
+              #ifdef ROOM_RADIAL
+                vec2 rad = normalize(vMapUv - 0.5 + 1e-5);
+                vec3 s = pu * rad.x + pv * rad.y;
+              #else
+                vec3 s = pv;
+              #endif
+              // vViewPosition is minus the view position: the sign does not matter, the taps are symmetric
+              s -= rN * dot(rN, s);
+              float sl = length(s);
+              if (sl > 1e-9) rS = s / sl;
+            }
+          #endif
+          float rAcc = 0.0;
+          for (int i = -2; i <= 2; i++) {
+            vec3 n = normalize(rN + rS * (float(i) * 0.5 * uRoomTurn));
+            vec3 rw = inverseTransformDirection(reflect(-rV, n), viewMatrix);
+            rAcc += roomPane(rw, rSoft, 0.0) * (i == 0 ? 0.3 : (i == -1 || i == 1 ? 0.22 : 0.13));
+          }
+          vec3 rR = inverseTransformDirection(reflect(-rV, rN), viewMatrix);
+          vec3 rAdd = rF * (vec3(0.86, 0.93, 1.0) * uRoomWin.x * rAcc + uRoomBounce * smoothstep(0.2, -0.7, rR.y));
+          #ifdef USE_COLOR
+            rAdd *= vColor.g;
+          #endif
+          #ifdef USE_CLEARCOAT
+            vec3 rC = inverseTransformDirection(reflect(-rV, normalize(clearcoatNormal)), viewMatrix);
+            float rCn = clamp(dot(normalize(clearcoatNormal), rV), 0.0, 1.0);
+            rAdd += vec3(0.86, 0.93, 1.0) * uRoomWin.w * material.clearcoat * (0.06 + 0.94 * pow(1.0 - rCn, 5.0)) * roomPane(rC, uRoomWin.y, uRoomWin.z);
+          #endif
+          outgoingLight += rAdd;
+        }
+        ${at}`,
+      );
+  };
+  if (o.radial) mat.defines = { ...mat.defines, ROOM_RADIAL: '' };
+  mat.customProgramCacheKey = () => 'cn-room-' + o.key;
+  return mat;
+}
+
+/**
  * THE DOME'S GLASS (sweep 10): a coated optic, not a clear film. `?cnglass=0` = the shared glass as before.
  *   env        how much of the sky (the moon, the light cards) the dome mirrors
  *   coat       the lens coating: how far the reflections take its colours (0 = plain glass);
@@ -464,18 +618,52 @@ function brassSurface(rings: boolean): { albedo: THREE.Texture; rough: THREE.Tex
   return { albedo: tex(a, true, true), rough: tex(r, false, true), bump: tex(b, false, true) };
 }
 
+/** more for an engraved plate that is part metal (the dial's chapter ring) */
+interface PlateExtra {
+  /** paints white where the plate is bare metal (goes to the roughness map's B, three's metalness channel) */
+  metal?: (c: CanvasRenderingContext2D) => void;
+  /** paints over the base roughness, under the wax (grey = roughness) */
+  rough?: (c: CanvasRenderingContext2D) => void;
+  /** paints over the bump's white plate, under the cuts (darker = lower) */
+  bump?: (c: CanvasRenderingContext2D) => void;
+  /** traces the path of the region whose cuts get polished shoulders, and how strong they are (0..1) */
+  clip?: (c: CanvasRenderingContext2D) => void;
+  shoulder?: number;
+}
+
 /**
  * An engraved plate: `base` paints the surface (colour), `ink` draws the
  * grooves in black on a transparent canvas, `lum` (optional) the luminous
  * paint in white. Returns the maps (grooves: dark wax in albedo, deep in bump,
  * rough in roughness).
  */
-function engraved(w: number, h: number, base: (c: CanvasRenderingContext2D) => void, ink: (c: CanvasRenderingContext2D) => void, lum?: (c: CanvasRenderingContext2D) => void, baseRough = 0.45): EngraveSet {
+function engraved(w: number, h: number, base: (c: CanvasRenderingContext2D) => void, ink: (c: CanvasRenderingContext2D) => void, lum?: (c: CanvasRenderingContext2D) => void, baseRough = 0.45, extra?: PlateExtra): EngraveSet {
   const inkC = cv(w, h);
   ink(inkC.getContext('2d')!);
   const al = cv(w, h);
   const ac = al.getContext('2d')!;
   base(ac);
+  // the cuts' shoulders inside `extra.clip`: a soft pale halo of the ink (bright, polished metal beside the wax)
+  let halo: HTMLCanvasElement | null = null;
+  if (extra?.clip && (extra.shoulder ?? 0) > 0) {
+    halo = cv(w, h);
+    const hc = halo.getContext('2d')!;
+    hc.filter = `blur(${Math.max(1.6, w / 800)}px)`;
+    hc.drawImage(inkC, 0, 0);
+    hc.drawImage(inkC, 0, 0);
+    hc.filter = 'none';
+    hc.globalCompositeOperation = 'source-in';
+    hc.fillStyle = '#fff';
+    hc.fillRect(0, 0, w, h);
+    ac.save();
+    extra.clip(ac);
+    ac.clip();
+    ac.globalAlpha = extra.shoulder!;
+    ac.globalCompositeOperation = 'soft-light';
+    ac.drawImage(halo, 0, 0);
+    ac.drawImage(halo, 0, 0);
+    ac.restore();
+  }
   ac.globalAlpha = 0.92;
   ac.drawImage(inkC, 0, 0);
   ac.globalAlpha = 1;
@@ -484,6 +672,7 @@ function engraved(w: number, h: number, base: (c: CanvasRenderingContext2D) => v
   const bc = bu.getContext('2d')!;
   bc.fillStyle = '#ffffff';
   bc.fillRect(0, 0, w, h);
+  extra?.bump?.(bc);
   bc.filter = `blur(${Math.max(0.6, w / 1400)}px)`;
   bc.drawImage(inkC, 0, 0);
   bc.filter = 'none';
@@ -493,6 +682,22 @@ function engraved(w: number, h: number, base: (c: CanvasRenderingContext2D) => v
   const g = Math.round(255 * baseRough);
   rc.fillStyle = `rgb(${g},${g},${g})`;
   rc.fillRect(0, 0, w, h);
+  extra?.rough?.(rc);
+  if (halo && extra?.clip) {
+    // the shoulders are burnished: lower roughness beside every cut
+    const pol = cv(w, h);
+    const pc = pol.getContext('2d')!;
+    pc.drawImage(halo, 0, 0);
+    pc.globalCompositeOperation = 'source-in';
+    pc.fillStyle = 'rgb(46,46,46)';
+    pc.fillRect(0, 0, w, h);
+    rc.save();
+    extra.clip(rc);
+    rc.clip();
+    rc.globalAlpha = Math.min(1, extra.shoulder! * 1.2);
+    rc.drawImage(pol, 0, 0);
+    rc.restore();
+  }
   const tint = cv(w, h);
   const tc = tint.getContext('2d')!;
   tc.drawImage(inkC, 0, 0);
@@ -500,6 +705,20 @@ function engraved(w: number, h: number, base: (c: CanvasRenderingContext2D) => v
   tc.fillStyle = 'rgb(225,225,225)';
   tc.fillRect(0, 0, w, h);
   rc.drawImage(tint, 0, 0);
+  if (extra?.metal) {
+    // B = metalness: white where `metal` paints, less in the cuts (the wax is not metal)
+    const mcv = cv(w, h);
+    const mc = mcv.getContext('2d')!;
+    mc.fillStyle = '#000';
+    mc.fillRect(0, 0, w, h);
+    extra.metal(mc);
+    mc.globalAlpha = 0.9;
+    mc.drawImage(inkC, 0, 0);
+    const md = mc.getImageData(0, 0, w, h).data;
+    const rd = rc.getImageData(0, 0, w, h);
+    for (let i = 0; i < md.length; i += 4) rd.data[i + 2] = md[i];
+    rc.putImageData(rd, 0, 0);
+  }
   const out: EngraveSet = { albedo: tex(al, true), bump: tex(bu, false), rough: tex(ro, false), ink: tex(inkC, false) };
   if (lum) {
     const lc = cv(w, h);
@@ -522,6 +741,14 @@ function dialSet(): EngraveSet {
   const S = 2048;
   const C = S / 2;
   const R = S * 0.49;
+  // the room's chapter ring: the degree scale's band (from just inside its inner double line to the card's edge)
+  const CHAPTER = ROOM_ON && ROOM_LOOK.scale > 0;
+  const CHAPTER_R0 = 0.762;
+  const chapterPath = (c: CanvasRenderingContext2D) => {
+    c.beginPath();
+    c.arc(C, C, R * 1.03, 0, Math.PI * 2);
+    c.arc(C, C, R * CHAPTER_R0, 0, Math.PI * 2, true);
+  };
   return engraved(
     S,
     S,
@@ -547,6 +774,28 @@ function dialSet(): EngraveSet {
           id.data[i + 2] += n * 14;
         }
       c.putImageData(id, 0, 0);
+      if (CHAPTER) {
+        // the chapter ring: brass turned on a faceplate (fine concentric tool marks), a dark step where it meets the card
+        chapterPath(c);
+        c.fillStyle = ROOM_LOOK.scaleBrass;
+        c.fill();
+        c.save();
+        chapterPath(c);
+        c.clip();
+        for (let k = 0; k < 260; k++) {
+          c.strokeStyle = hash1(k * 7.1) > 0.5 ? 'rgba(255,248,220,0.12)' : 'rgba(80,56,20,0.12)';
+          c.lineWidth = 0.8 + 2.2 * hash1(k * 1.7);
+          c.beginPath();
+          c.arc(C, C, R * (CHAPTER_R0 + (1.02 - CHAPTER_R0) * hash1(k * 3.3)), 0, Math.PI * 2);
+          c.stroke();
+        }
+        c.restore();
+        c.strokeStyle = 'rgba(38,26,10,0.75)';
+        c.lineWidth = 6;
+        c.beginPath();
+        c.arc(C, C, R * CHAPTER_R0, 0, Math.PI * 2);
+        c.stroke();
+      }
     },
     (c) => {
       c.strokeStyle = '#000';
@@ -642,6 +891,55 @@ function dialSet(): EngraveSet {
     },
     undefined,
     0.62,
+    CHAPTER
+      ? {
+          metal: (c) => {
+            const m = Math.round(255 * ROOM_LOOK.scaleMetal);
+            chapterPath(c);
+            c.fillStyle = `rgb(${m},${m},${m})`;
+            c.fill();
+          },
+          rough: (c) => {
+            const g = Math.round(255 * ROOM_LOOK.scaleRough);
+            chapterPath(c);
+            c.fillStyle = `rgb(${g},${g},${g})`;
+            c.fill();
+            c.save();
+            chapterPath(c);
+            c.clip();
+            for (let k = 0; k < 200; k++) {
+              const d = Math.round(g + (hash1(k * 5.3) - 0.5) * 60);
+              c.strokeStyle = `rgba(${d},${d},${d},0.6)`;
+              c.lineWidth = 1 + 2.5 * hash1(k * 2.3);
+              c.beginPath();
+              c.arc(C, C, R * (CHAPTER_R0 + (1.02 - CHAPTER_R0) * hash1(k * 9.1)), 0, Math.PI * 2);
+              c.stroke();
+            }
+            c.restore();
+          },
+          bump: (c) => {
+            // the ring stands a hair proud of the card; its tool marks are faint grooves
+            c.save();
+            chapterPath(c);
+            c.clip();
+            for (let k = 0; k < 160; k++) {
+              c.strokeStyle = `rgba(0,0,0,${0.05 + 0.1 * hash1(k * 4.9)})`;
+              c.lineWidth = 1 + 1.5 * hash1(k * 6.7);
+              c.beginPath();
+              c.arc(C, C, R * (CHAPTER_R0 + (1.02 - CHAPTER_R0) * hash1(k * 8.3)), 0, Math.PI * 2);
+              c.stroke();
+            }
+            c.restore();
+            c.strokeStyle = 'rgba(0,0,0,0.5)';
+            c.lineWidth = 5;
+            c.beginPath();
+            c.arc(C, C, R * CHAPTER_R0, 0, Math.PI * 2);
+            c.stroke();
+          },
+          clip: chapterPath,
+          shoulder: ROOM_LOOK.shoulder,
+        }
+      : undefined,
   );
 }
 
@@ -1105,23 +1403,27 @@ function makeMats(variant: CompassVariant, words: { smart: string; wants: string
       mat.clearcoatRoughness = L.lacquerRough;
     }
     mat.userData.envK = 1;
-    return mat;
+    mat.vertexColors = ROOM_ON && ROOM_LOOK.patina > 0; // the patina in the recesses (buildParts paints it)
+    // the polished parts mirror the window nearly whole; the turned ones draw it out across their tool marks
+    return roomPatch(mat, rough < 0.9 ? { turn: ROOM_LOOK.turnPolished, key: 'polished' } : { turn: ROOM_LOOK.turn, key: 'turned' });
   };
   const plate = (set: EngraveSet, o: THREE.MeshPhysicalMaterialParameters) => {
     const mat = new THREE.MeshPhysicalMaterial({ map: set.albedo, roughnessMap: set.rough, bumpMap: set.bump, bumpScale: 1.2, ...o });
     mat.userData.envK = 1;
     return mat;
   };
+  const ROOM_SCALE = ROOM_ON && ROOM_LOOK.scale > 0;
   const lumNeedle = new THREE.Color(paint).multiplyScalar(1);
   const m: Record<MatKey, THREE.Material> = {
     brass: brass(1, false),
     brassDark: brass(1, false, 0.62),
     brassPolished: brass(0.55, false),
-    dial: plate(T.dial, { color: BRASS_ON ? new THREE.Color(BRASS_LOOK.ivory) : 0xffffff, metalness: 0, roughness: 1, clearcoat: 0.3, clearcoatRoughness: 0.4 }),
+    // with the room on, the card's rim is an engraved brass chapter ring (the roughness map's B is its metalness)
+    dial: roomPatch(plate(T.dial, { color: BRASS_ON ? new THREE.Color(BRASS_LOOK.ivory) : 0xffffff, metalness: ROOM_SCALE ? 1 : 0, metalnessMap: ROOM_SCALE ? T.dial.rough : null, roughness: 1, clearcoat: 0.3, clearcoatRoughness: 0.4 }), { turn: ROOM_LOOK.turnScale, lacquer: 0, radial: true, key: 'scale' }),
     quad: plate(q, { color: 0xffffff, metalness: 0, roughness: 1, clearcoat: 0.45, clearcoatRoughness: 0.3 }),
     needle: plate(nd, { color: 0xffffff, metalness: 0.2, roughness: 1, clearcoat: 0.8, clearcoatRoughness: 0.15, emissive: lumNeedle, emissiveMap: nd.lum, emissiveIntensity: 1.2 }),
-    merid: plate(T.merid, { color: tint.clone().multiplyScalar(1.05), metalness: 1, roughness: 1 }),
-    lever: plate(lv, { color: tint.clone().multiplyScalar(1.1), metalness: 0.92, roughness: 1, clearcoat: 0.4, clearcoatRoughness: 0.2 }),
+    merid: roomPatch(plate(T.merid, { color: tint.clone().multiplyScalar(1.05), metalness: 1, roughness: 1 }), { turn: ROOM_LOOK.turnPlate, key: 'plate' }),
+    lever: roomPatch(plate(lv, { color: tint.clone().multiplyScalar(1.1), metalness: 0.92, roughness: 1, clearcoat: 0.4, clearcoatRoughness: 0.2 }), { turn: ROOM_LOOK.turnPlate, key: 'plate' }),
     bone: (() => {
       const b = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#D9CDB4'), roughness: 0.42, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#fff4e0') });
       b.userData.envK = 0.6;
@@ -1218,7 +1520,43 @@ function buildParts(lod: 'hero' | 'small'): Part[] {
   const S = lod === 'hero' ? 1 : 0.4;
   const seg = (n: number) => Math.max(8, Math.round(n * S));
   const P: Part[] = [];
-  const add = (name: string, geo: THREE.BufferGeometry, mat: MatKey, move: Move = 'none') => P.push({ name, geo, mat, move });
+  const PATINA = ROOM_ON && ROOM_LOOK.patina > 0;
+  const patinaTint = new THREE.Color(ROOM_LOOK.patinaTint);
+  /**
+   * `prof` (a lathe's profile) paints the patina: the vertex colour goes from white to `patinaTint` in the profile's
+   * inside corners (coves, the foot of a bead, under a lip). Every brass part gets a colour (white without a profile).
+   */
+  const add = (name: string, geo: THREE.BufferGeometry, mat: MatKey, move: Move = 'none', prof?: [number, number][], profFlip = false) => {
+    if (PATINA && (mat === 'brass' || mat === 'brassDark' || mat === 'brassPolished')) {
+      const n = geo.getAttribute('position').count;
+      const col = new Float32Array(n * 3).fill(1);
+      if (prof) {
+        const m = prof.length;
+        const cav = new Float32Array(m);
+        for (let j = 1; j < m - 1; j++) {
+          const ax = prof[j][0] - prof[j - 1][0];
+          const ay = prof[j][1] - prof[j - 1][1];
+          const bx = prof[j + 1][0] - prof[j][0];
+          const by = prof[j + 1][1] - prof[j][1];
+          const l = Math.hypot(ax, ay) * Math.hypot(bx, by) || 1;
+          // travelling along the profile with the outside on the right (on the left with `profFlip`): a negative
+          // turn is an inside corner
+          cav[j] = Math.max(0, Math.min(1, (((profFlip ? 1 : -1) * (ax * by - ay * bx)) / l) * 1.6));
+        }
+        const c = new THREE.Color();
+        for (let k = 0; k < n; k++) {
+          const j = k % m;
+          const v = Math.max(cav[j], 0.35 * Math.max(cav[Math.max(0, j - 1)], cav[Math.min(m - 1, j + 1)]));
+          c.setRGB(1, 1, 1).lerp(patinaTint, v * ROOM_LOOK.patina);
+          col[k * 3] = c.r;
+          col[k * 3 + 1] = c.g;
+          col[k * 3 + 2] = c.b;
+        }
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    P.push({ name, geo, mat, move });
+  };
 
   // ---- plinth: a turned foot, cove, bead, waisted column, collar
   const plinth: [number, number][] = [
@@ -1246,7 +1584,7 @@ function buildParts(lod: 'hero' | 'small'): Part[] {
     [0.062, 0.232],
     [0, 0.234],
   ];
-  add('plinth', lathe(plinth, seg(96)), 'brass');
+  add('plinth', lathe(plinth, seg(96)), 'brass', 'none', plinth);
   // a dark recessed band (lacquer) under the foot bead for contrast
   add('band', lathe([[0.2155, 0.073], [0.217, 0.078], [0.2155, 0.083]], seg(96)), 'brassDark');
 
@@ -1288,7 +1626,7 @@ function buildParts(lod: 'hero' | 'small'): Part[] {
   }
   bowl.unshift([0, BOWL_Y - 0.135]);
   bowl.push([BOWL_R + 0.004, BOWL_Y + 0.004], [BOWL_R - 0.002, BOWL_Y + 0.012], [DIAL_R + 0.012, BOWL_Y + 0.012], [DIAL_R + 0.006, DIAL_Y]);
-  add('bowl', lathe(bowl, seg(96)), 'brass', 'gimbal');
+  add('bowl', lathe(bowl, seg(96)), 'brass', 'gimbal', bowl);
   // a finial knob under the bowl (the gimbal weight)
   add('bowlKnob', lathe([[0, BOWL_Y - 0.175], [0.018, BOWL_Y - 0.17], [0.026, BOWL_Y - 0.155], [0.02, BOWL_Y - 0.138], [0, BOWL_Y - 0.134]], seg(24)), 'brassPolished', 'gimbal');
 
@@ -1356,7 +1694,7 @@ function buildParts(lod: 'hero' | 'small'): Part[] {
       [BOWL_R + 0.016, BOWL_Y + 0.012],
       [BOWL_R + 0.006, BOWL_Y + 0.008],
     ];
-    add('bezel', lathe(bez, seg(128)), 'brassPolished', 'gimbal');
+    add('bezel', lathe(bez, seg(128)), 'brassPolished', 'gimbal', bez, true);
     const Rs = 0.34;
     const base = DIAL_R + 0.006;
     const th = Math.asin(base / Rs);
@@ -1725,7 +2063,7 @@ export class CompassFlock {
     for (const [key, ps] of groups) {
       const geos = ps.map((p) => {
         const g = p.geo.index ? p.geo.toNonIndexed() : p.geo;
-        for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+        for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) g.deleteAttribute(name);
         if (!g.getAttribute('uv')) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count * 2), 2));
         return g;
       });

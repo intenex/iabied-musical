@@ -12,6 +12,7 @@ import { BokehLights, SparkleBurst } from './intro-sparkle.ts';
 import { GhostBallerina } from './intro-ghost.ts';
 import { introTimes, type IntroTimes } from './intro-time.ts';
 import { INTRO } from '../copy.ts';
+import { layFilmLook } from '../look.ts';
 
 /**
  * INTRO · 0–10.41 · "The wind-up" (builder B). Storyboard: docs/storyboard-05.md (INTRO).
@@ -272,6 +273,7 @@ const section: CinemaSection = {
   shutter: (_ctx, t) => (!T ? 0.5 : t > T.ice - 0.05 && t < T.ice + POP_SHUTTER_T ? POP_SHUTTER : 0.5),
 
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     T = introTimes(ctx);
     const cin = ctx.cin;
     const env = icStudio(cin.renderer, 'candy');
