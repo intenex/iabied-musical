@@ -428,7 +428,7 @@ export class MnHand {
 
   private constructor(cin: Cinema) {
     this.pose = gripPose();
-    this.real = RealHand.make({ look: { skin: GRIP.skin, veins: 0.5, env: 0.03 }, env: cin.envMap, thumb: GRIP.thumb });
+    this.real = RealHand.make({ look: { skin: GRIP.skin, veins: 0.5, env: 0.03 }, env: cin.envMap, thumb: GRIP.thumb, skin: true });
     this.mat = this.real.mat;
     // the skin shader places the nail by the section's width: tell it this thumb's
     {
