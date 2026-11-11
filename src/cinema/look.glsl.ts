@@ -32,7 +32,7 @@ uniform vec2 uPz;   // projection: (m22, m32)
 uniform vec4 uPxy;  // projection: (1/m00, 1/m11, m20, m21)
 uniform vec2 uRes;
 uniform float uProjScale;
-uniform float uAo, uAoRadius, uAoTight, uAoAngle;
+uniform float uAo, uAoRadius, uAoTight, uAoAngle, uAoWidth;
 uniform float uContact, uContactLen;
 uniform vec4 uLight;
 uniform vec2 uLens;  // (the focus distance, or 0 = Grade.aoNear off; the lens blur's diameter in frame heights per unit of 1/z difference, 0 = no lens)
@@ -78,6 +78,9 @@ void main(){
         float jr = fract(b * 7.0 + 0.03125 + uSub * 0.7548777);
         float r2 = R * R;
         float bias = 0.012 * R + 0.0015 * -P.z;
+        // (Grade.aoWidth: neighbours nearer than that share of the wide reach count less and less, so a crease narrower
+        //  than it, a designed seam, draws no dark line; 0 is the estimator as it was)
+        float eps = 0.0001 * r2 + uAoWidth * uAoWidth * uAoRadius * uAoRadius * nearK * nearK;
         for (int i = 0; i < 12; i++) {
           float a = (float(i) + jr) / 12.0;
           float ang = a0 + a * 7.0 * 6.2831853;
@@ -88,7 +91,7 @@ void main(){
           float f = max(r2 - vv, 0.0);
           // (Grade.aoAngle: a neighbour counts by how far it rises above that slope, so shallow modelling casts nothing;
           //  one straight above the point counts in full, and 0 is the estimator as it was)
-          sum += f * f * f * max((vn - bias - uAoAngle * sqrt(vv)) / ((1.0 - uAoAngle) * (0.0001 * r2 + vv)), 0.0);
+          sum += f * f * f * max((vn - bias - uAoAngle * sqrt(vv)) / ((1.0 - uAoAngle) * (eps + vv)), 0.0);
         }
         // (the sum grows as the reach shrinks: x nearK holds a near thing's occlusion at what it would be at the focus plane)
         shade = max(0.0, 1.0 - sum * 5.0 / (r2 * r2 * r2 * 12.0) * uAo * (tight ? 1.5 : 1.0) * nearK);
