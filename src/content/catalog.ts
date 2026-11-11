@@ -249,8 +249,8 @@ export const SONGS: Song[] = [
     genre: 'Dark cinematic synthwave', engines: ['GLOW', 'SIGNAL'], minutes: 4.6,
     claims: ['C9'], dependsOn: ['could-a-superintelligence-do-that'], video: 'sixteen-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/sixteen-hours/r12/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/sixteen-hours/r12/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/sixteen-hours/r13/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/sixteen-hours/r13/portrait/master.m3u8',
       fallback: { landscape: '/films/sixteen-hours-720p.mp4', portrait: '/films/sixteen-hours-720x1280.mp4' },
       score: 'sixteen-3d',
     },
@@ -306,8 +306,8 @@ export const SONGS: Song[] = [
     genre: 'Pop-punk arena rock', engines: ['INK', 'SIGNAL'], minutes: 3.0,
     claims: ['C10'], dependsOn: ['the-world-doesnt-end-when-you-die'], video: 'try-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/first-try/r13/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/first-try/r13/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/first-try/r14/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/first-try/r14/portrait/master.m3u8',
       fallback: { landscape: '/films/first-try-720p.mp4', portrait: '/films/first-try-720x1280.mp4' },
       score: 'try-3d',
     },
@@ -382,8 +382,8 @@ export const SONGS: Song[] = [
     genre: 'Minimal industrial stomp rap', engines: ['LATTICE', 'POSTER'], minutes: 3.5,
     claims: ['C14'], dependsOn: ['i-dont-want-to-be-alarmist'], video: 'ladder-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/ladder-in-the-dark/r13/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/ladder-in-the-dark/r13/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/ladder-in-the-dark/r14/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/ladder-in-the-dark/r14/portrait/master.m3u8',
       fallback: { landscape: '/films/ladder-in-the-dark-720p.mp4', portrait: '/films/ladder-in-the-dark-720x1280.mp4' },
       score: 'ladder-3d',
     },
@@ -420,8 +420,8 @@ export const SONGS: Song[] = [
     genre: 'Gospel-pop finale', engines: ['INK', 'GLOW'], minutes: 4.9,
     claims: ['C16'], dependsOn: ['shut-it-down'], video: 'life-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/where-theres-life/r13/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/where-theres-life/r13/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/where-theres-life/r14/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/where-theres-life/r14/portrait/master.m3u8',
       fallback: { landscape: '/films/where-theres-life-720p.mp4', portrait: '/films/where-theres-life-720x1280.mp4' },
       score: 'life-3d',
     },

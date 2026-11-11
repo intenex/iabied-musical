@@ -175,6 +175,11 @@ export class Audience {
     });
   }
 
+  /** show or hide the people (the seats and risers stay): outro E1 seats heroes/qz-crowd.ts's face-on puppets in their place */
+  showPeople(on: boolean) {
+    for (const m of [this.body, this.head, ...this.hair, this.arms]) m.visible = on;
+  }
+
   /** lean 0..1 (OOOH!: everyone leans toward the stage), hands 0..1 (YES!: arms up), clap 0..1 */
   update(t: number, s: { lean?: number; hands?: number; clap?: number; house?: number; rim?: number; stage?: THREE.Vector3; stageCol?: THREE.Color } = {}) {
     const u = this.mat.uniforms;
