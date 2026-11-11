@@ -2,7 +2,33 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-11-11 01:15 UTC, backstop director on Opus (window 8, RESUME HERE)
+## 2026-11-11 03:30 UTC, round 2 on a second account (RESUME HERE)
+
+The user switched accounts at about 03:10 UTC ("Great limits have been hit please continue"), so the Fable budget is back. **Usage at 03:25 UTC:** 5-hour window 3% (resets 08:10 UTC), weekly all models 0%, weekly Fable 1% (both reset 2026-11-15 07:00 UTC). At 03:32, six minutes after ten builders started: window 22%, weekly 3%, Fable 6%.
+
+**Round 1 is on main for every film except 09, 12 and 15** (and 02's second commit, which failed its gate). Agents from the old account are not reachable: every builder starts fresh from its record with the prompt pattern at the foot of this file, plus "round 2; lift 1 is on main; `git merge origin/mv9-base` first; follow Late starters; one named lift".
+
+**Window A, started 03:26 UTC, all on Fable 5.2** (names `mv10b-NN`; each has one lift it can gate in about 25 minutes, pushes as it verifies, and keeps RESUME HERE true):
+- `mv10b-look`: the ambient occlusion faults (out-of-focus pieces near the lens, slits between fingers), then a bloom cap, halation and grain judged, a coating on `addGlass`.
+- `mv10b-12` (first sweep 10 builder): the print as a real woodblock print on paper, film-wide.
+- `mv10b-15` (first sweep 10 builder): the pop-up book as real card under a lamp.
+- `mv10b-09`: finish and gate the marquee bulbs (`&qzbulb=0`), then the stage floor.
+- `mv10b-02`: fix the tip's two faults (the glint pop near 100.6, the bloom at 140), gate it, then the redwood's grove.
+- `mv10b-05`: `dofFill` on the macros, the outro cone's light 170-178, the shared look where clearly better.
+- `mv10b-04`: the shared look section by section, the vault's walls, then the pieces up close.
+- `mv10b-06`: the rest of the brass step (environment reflections, engraved scale, patina), then the stars.
+- `mv10b-18`: the wides (falloff across the stand, laps darker than heads, lamp halos in the sky, the lap cards' speckle).
+- `mv10b-11`: the cyan specks at 0-1.9 s, the real skin (`skin: true`), the hand's light, `dofFill` on the pocket drop.
+
+**Window B (from the 08:10 UTC reset):** second lifts for 01, 03, 07, 08, 10, 13, 14, 16, 17, 19 from their records' RESUME HERE; then third passes on the weakest films. A window with ten builders lasts about 30 minutes, so a week holds about four Fable windows per account.
+
+**When the Fable week is used up again:** Opus only gates, merges and releases (gate gaps on merged lifts: ja/zh text audits, collide, lyric contrast), then trailer r10 (`tools/trailer/edit5.json`: No. 10's five shots, No. 12, No. 02's `c-fire`, any 01/08/17 shots), tiles, the review kit, the ja/zh strings in 15, 18, 10, 11.
+
+**The director's part:** look at one pair per gated head at small size, `merge.sh <sha> "<msg>" NN`, move the film's `en` line ahead of the ja/zh block, log it under "Landed (round 2)" here. Queue at 03:30: No. 16 en r14 live, No. 10 en rendering, then 17, 08, 01 en, then ja/zh for 17 films. Backstop `iabied-mv9-backstop-w1` armed for 08:22 UTC.
+
+**Landed (round 2):** nothing yet.
+
+## 2026-11-11 01:15 UTC, backstop director on Opus (window 8)
 
 **Usage at 01:12 UTC:** window 8 0% (resets 06:10 UTC), weekly all models 92%, weekly Fable 100% (resets 2026-11-15 07:00 UTC). So: no new graphics design; Opus only gates, lands and releases.
 - **Merged:** No. 17's gated head `9fa5c4aeb` (row 9, the ring's letters from "lab", 137.6-139.6) -> main `fad4df594`. Its `en` line was moved ahead of the ja/zh block (lines 125-139 commented `# moved 01:13`, re-appended after `17 en`).
