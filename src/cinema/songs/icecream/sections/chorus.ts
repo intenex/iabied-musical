@@ -13,6 +13,7 @@ import { spans23, cam23, update23, hud23, lyrics23, panSide, TOWER_PAN, type Spa
 import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, HERO_LOOK, CH1_GRADE, CASE_PASTELS, HERO, FROZEN_DOOR, FROST_DOOR, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
 import { IC } from '../palette.ts';
 import { CHORUS, SHARED } from '../copy.ts';
+import { layFilmLook } from '../look.ts';
 
 /**
  * CHORUS (ch1 31.06–47.54 · ch2 77.94–94.34 · ch3 154.89–169.79): THE FREEZER
@@ -404,6 +405,7 @@ function safeCallout(cin: SectionCtx['cin'], x: number, y: number, r: number, lx
 // ---------------------------------------------------------------- section
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     world = await chorusWorld(ctx.cin);
     states.set(ctx.id, buildState(ctx));
   },

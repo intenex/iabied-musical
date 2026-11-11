@@ -23,6 +23,7 @@ import { PrizeRow, PacketRain, slotTop, slotYaw, type Slot } from './v2-prizes.t
 import { v2Times, type V2Times } from './v2-time.ts';
 import { slate, chip, tagLine, ledger } from './v2-hud.ts';
 import { SHARED, V2, PROPS } from '../copy.ts';
+import { layFilmLook } from '../look.ts';
 
 /**
  * VERSE 2 · 47.54–70.35 · "Evolution's capsule machine" (builder C).
@@ -824,6 +825,7 @@ const section: CinemaSection = {
   shutter: (_ctx, t) => (!T ? 0.5 : t > T.turn - LEAP_LEAD - 0.05 && t < T.turn - LEAP_LEAD + LEAP_DUR + 0.05 ? LEAP_SHUTTER : 0.5),
 
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     T = v2Times(ctx);
     const env = studioEnv(ctx.cin.renderer, 'day');
     const showroom = new THREE.Group();

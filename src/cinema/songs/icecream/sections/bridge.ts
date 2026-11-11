@@ -13,6 +13,7 @@ import { NightSet, wallPt, PAIRS, RACK_U, AISLE_W, DOOR_W } from './bridge-set.t
 import { Rungs, PAIR_EYE_W, PAIR_EYE_V } from './bridge-rungs.ts';
 import { Flood } from './bridge-world.ts';
 import { SpinnerRack } from './bridge-rack.ts';
+import { layFilmLook } from '../look.ts';
 
 /**
  * BRIDGE · "Mink's twists" (126.94–154.89). The freezer aisle AT NIGHT: minor
@@ -258,6 +259,7 @@ const section: CinemaSection = {
   },
 
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     const t0 = performance.now();
     setEnv(ctx.cin.envMap);
     await Promise.all([fontsReady(), aisleReady()]);

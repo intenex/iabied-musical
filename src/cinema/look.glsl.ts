@@ -17,6 +17,10 @@ function patch(src: string, find: string, repl: string): string {
  *   two-scale occlusion: even sub-frames the wide soft dark, odd ones the tight line at a contact.
  * - The pattern depends on the pixel and the sub-frame index only: the same frame renders the same anywhere, and
  *   nothing shimmers.
+ * - Nearer than the focus plane the picture is larger than the shot's scale, so the reaches shrink with the distance
+ *   (the same reach on screen as at the focus plane, at the same strength), and what the lens blurs away loses its
+ *   grounding with it (NEAR_BLUR). Before this a piece near the lens was all "crease": it went black, and a hand in
+ *   front of the focus plane got dark slits between its fingers. At the focus plane and behind it nothing changed.
  */
 export const GROUND_FRAG = /* glsl */ `
 uniform sampler2D tDepth;
@@ -28,7 +32,11 @@ uniform float uProjScale;
 uniform float uAo, uAoRadius, uAoTight;
 uniform float uContact, uContactLen;
 uniform vec4 uLight;
+uniform vec2 uLens;  // (the focus distance, or 0 = Grade.aoNear off; the lens blur's diameter in frame heights per unit of 1/z difference, 0 = no lens)
 varying vec2 vUv;
+
+// near-side lens blur (its diameter, in frame heights) where the grounding starts to fade, and where it is gone
+const vec2 NEAR_BLUR = vec2(0.008, 0.04);
 
 float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -51,11 +59,15 @@ void main(){
     vec3 dy = abs(Pu.z - P.z) < abs(P.z - Pd.z) ? Pu - P : P - Pd;
     vec3 N = normalize(cross(dx, dy));
     float b = bayer4(gl_FragCoord.xy);
+    // how the point stands to the focus plane: nearK 1 at the plane and behind it; keep 0 where the lens blurs it away
+    float zc = max(-P.z, 1e-3);
+    float nearK = uLens.x > 0.0 ? min(zc / uLens.x, 1.0) : 1.0;
+    float keep = nearK < 1.0 ? 1.0 - smoothstep(NEAR_BLUR.x, NEAR_BLUR.y, uLens.y * (1.0 / zc - 1.0 / uLens.x)) : 1.0;
 
-    if (uAo > 0.0) {
+    if (uAo > 0.0 && keep > 0.0) {
       // McGuire's scalable ambient obscurance
       bool tight = mod(uSub, 2.0) > 0.5;
-      float R = uAoRadius * (tight ? uAoTight : 1.0);
+      float R = uAoRadius * (tight ? uAoTight : 1.0) * nearK;
       float rpx = min(R * uProjScale / max(-P.z, 1e-3), 0.16 * uRes.y);
       if (rpx > 1.0) {
         float sum = 0.0;
@@ -73,17 +85,19 @@ void main(){
           float f = max(r2 - vv, 0.0);
           sum += f * f * f * max((vn - bias) / (0.0001 * r2 + vv), 0.0);
         }
-        shade = max(0.0, 1.0 - sum * 5.0 / (r2 * r2 * r2 * 12.0) * uAo * (tight ? 1.5 : 1.0));
+        // (the sum grows as the reach shrinks: x nearK holds a near thing's occlusion at what it would be at the focus plane)
+        shade = max(0.0, 1.0 - sum * 5.0 / (r2 * r2 * r2 * 12.0) * uAo * (tight ? 1.5 : 1.0) * nearK);
         shade = mix(1.0, shade, smoothstep(1.0, 3.0, rpx));
+        if (keep < 1.0) shade = mix(1.0, shade, keep);
       }
     }
 
-    if (uContact > 0.0) {
+    if (uContact > 0.0 && keep > 0.0) {
       // a short march toward the key light through the depth buffer: what the shadow map's bias leaves lit at a contact
       vec3 L = uLight.w > 0.5 ? normalize(uLight.xyz - P) : normalize(uLight.xyz);
       float facing = dot(N, L);
       if (facing > 0.02) {
-        float len = uContactLen;
+        float len = uContactLen * nearK;
         float thick = 0.6 * len + 0.004 * -P.z;
         vec3 O = P + N * (0.003 * -P.z + 0.012 * len);
         float j = fract(b * 5.0 + 0.03125 + uSub * 0.61803399);
@@ -97,7 +111,7 @@ void main(){
           float dz = viewPos(suv).z - Q.z;
           if (dz > 0.0 && dz < thick) { occ = 1.0 - s * s; break; }
         }
-        sh = 1.0 - uContact * occ * smoothstep(0.02, 0.25, facing);
+        sh = 1.0 - uContact * occ * smoothstep(0.02, 0.25, facing) * keep;
       }
     }
   }
