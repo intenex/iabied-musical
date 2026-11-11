@@ -1,4 +1,5 @@
 import type { LyricLook } from '../../kit/lyrics.ts';
+import type { Cinema, Grade } from '../../cinema.ts';
 
 /**
  * The two singers of No. 08 on screen (director-owned; docs/storyboard-08.md ›
@@ -33,3 +34,33 @@ export const VOICES_ON_PAPER: LyricLook = {
     choir: { font: 'display', theme: 'paper' },
   },
 };
+
+/**
+ * THE FILM'S SHARED LOOK (sweep 10 round 2; the recipe: docs/progress/mv/sweep10/look.md). Laid on every shot's grade
+ * before the section's own `update`, so one shot can still override a field (`cin.grade.ao = 0` in that update).
+ * The set is cut card standing on sand by a fire, so the grounding is kept tight and warm, like paper on paper:
+ *   - `ao`           the soft dark where one card sits on another or on the sand (the man on the coin, an arm over a
+ *                    body, a base on the beach). 0 = off; above 0.5 the flags glued on the tally cloth (36 s) get a halo
+ *   - `aoRadius`     its reach in metres (a figure is 1.75 m tall). Pinned, so a focus pull never breathes it; wider than
+ *                    0.1 reads as a dirty halo round small glued pieces
+ *   - `aoTint`       the dark's colour: warm, as firelight bounced off paper (black reads as soot)
+ *   - `contact`      closes the gap the fire's shadow leaves under a base. 0 = off
+ *   - `film`         the filmic curve's share: a deeper night sky and richer firelit paper. 1 burns the firelit sand orange
+ *   - `filmContrast` the curve's contrast (the kit's 1.35 pushed the warm sand too far at 56 s; 1.2 holds it)
+ * `&look10=0` on the studio URL (or `--q '&look10=0'` on render/frames.ts) shows the film as it was before.
+ * Recipes: ./EDIT.md "Sweep 10 › The film's shared look".
+ */
+export const FILM_LOOK: Partial<Grade> = {
+  ao: 0.4,
+  aoRadius: 0.07,
+  aoTint: [0.3, 0.2, 0.14],
+  contact: 0.6,
+  film: 0.6,
+  filmContrast: 1.2,
+};
+
+/** every section's `setup` calls this (a render can start in any section) */
+export function layFilmLook(cin: Cinema) {
+  const off = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look10') === '0';
+  cin.filmLook = off ? {} : { ...FILM_LOOK };
+}
