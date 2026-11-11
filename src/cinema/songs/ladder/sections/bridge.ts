@@ -100,9 +100,12 @@ const SIGN_LIFT = 1.2;
 const SIGN_FROM = new THREE.Vector3(0, 1.0, -4.5);
 const order8 = [3, 2, 1, 0, 0, 1, 2, 3].map((k, i) => k * 2 + (i < 4 ? 0 : 1));
 /** the ring's strike: its segments rise from the bottom over RING_RISE s from "lab"; its letters strike one by one
- *  from "put" (138.72: "put every nation" as the words EVERY NATION light), LETTER_STEP s apart */
+ *  LETTERS_LAG s after "lab", LETTER_STEP s apart. Sweep 9 (critic #9): they struck from "put", so the ring read
+ *  "ON … D WORLD" over a mostly black frame and ONE WORLD LAB · EVERY NATION only about 139.5, a second after "world
+ *  lab" was sung; now they strike behind the signs landing on the parapet and are lit when the arc fills the frame */
 const RING_RISE = 0.45;
-const LETTER_STEP = 0.024;
+const LETTERS_LAG = 0.1;
+const LETTER_STEP = 0.014;
 /** the flags strike up the ladder from "nation": per rung and per side (s) */
 const FLAG_STEP = 0.07;
 /** the race plate (ladder-local centre, size) and its rider below; their lamps click on at "ladder" and "Doesn't" */
@@ -434,7 +437,7 @@ const section: CinemaSection = {
     ring.group.visible = ft >= T.lab;
     const sb = id === 'still' || id === 'crane' ? STILL_STANDBY : 0;
     world.update(cin, t, { ...worldState(), frameT: ft, glass: WORLD_GLASS, standby: sb } as LadderState);
-    ring.update(ft, { on: T.lab - FUSE_LEAD, rise: RING_RISE, lettersOn: T.put, letterStep: LETTER_STEP, cin });
+    ring.update(ft, { on: T.lab - FUSE_LEAD, rise: RING_RISE, lettersOn: T.lab + LETTERS_LAG, letterStep: LETTER_STEP, cin });
     crew.forEach((c, k) => {
       c.fig.group.visible = fused;
       c.fig.update(cin, t, { ft, pose: 'stop', ladder: c.foot, rung: 1, strikeAt: T.put + k * 0.06 });
@@ -507,7 +510,7 @@ const section: CinemaSection = {
       }
       case 'letters':
       case 'widen': {
-        // the ring's top arc: ONE WORLD LAB · EVERY NATION strikes letter by letter on "put every nation"; then one
+        // the ring's top arc: ONE WORLD LAB · EVERY NATION, lit letter by letter since "lab"; then one
         // pull back (from WIDEN_LEAD before "nation") to the whole: the ring, the world ladder with every flag
         // striking up its rungs, the crew, the companies' signs on the lab's parapet
         const e1 = smooth(seg(t, T.put, T.nation));

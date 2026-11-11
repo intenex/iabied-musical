@@ -34,6 +34,13 @@ const DROP_T = 0.22;
 const LAG = 0.0;
 /** the title's own spotlight */
 const TITLE_LIGHT = 22;
+/** the words the arrow and GET WANTING land on (sweep 9: "training" and "want" left GET WANTING 0.4 s on screen) */
+const ARROW_ON = 'and5';
+const ANSWER_ON = 'training';
+/** the arrow's top (title units; TRAIN FOR SUCCESS stands on 0.62) and its size (1 = 0.54 tall): it stands in the gap
+ *  and its tip ends above GET WANTING's caps (top at 0.16). Sweep 9: it was 0.48 and full size, its tip in the A */
+const ARROW_Y = 0.575;
+const ARROW_K = 0.62;
 
 export interface WantSet {
   group: THREE.Group;
@@ -75,7 +82,7 @@ export function buildWant(font: BlockFont, parent: THREE.Group, R: Rounds, portr
     new THREE.Vector2(-aw * 2.4, -ah),
     new THREE.Vector2(-aw, -ah),
   ];
-  arrow.add(cutSheet(pts, 0.04, PAL.mustard, { seed: 605, ragAmp: 0.004 }));
+  arrow.add(cutSheet(pts.map((q) => q.multiplyScalar(ARROW_K)), 0.04, PAL.mustard, { seed: 605, ragAmp: 0.004 }));
   group.add(line1, line2, arrow);
   const G = R.city2.G;
   const T2 = G.nodes[R.T2];
@@ -110,11 +117,13 @@ export function poseWant(S: WantSet, T: V3Times, t: number, portrait: boolean, c
   S.line1.visible = d1.vis;
   S.line1.position.set(0, 0.62 + d1.y, 0);
   S.line1.scale.set(1, d1.sq, 1);
-  const da = drop(t, w.training);
+  // sweep 9: the arrow on "and", GET WANTING on "training" (it rose on "want", 0.14 s before the cut, and was on screen
+  // 0.4 s: the chapter's key sentence must be read); "want" itself lands as a lift of the title's light
+  const da = drop(t, w[ARROW_ON]);
   S.arrow.visible = da.vis;
-  S.arrow.position.set(0, 0.48 + da.y, 0.02);
+  S.arrow.position.set(0, ARROW_Y + da.y, 0.02);
   // the answer rises from below (dropping, it would pass through the first line)
-  const d2 = drop(t, w.want + LAG, -0.6);
+  const d2 = drop(t, w[ANSWER_ON] + LAG, -0.6);
   S.line2.visible = d2.vis;
   S.line2.position.set(0, -0.62 + d2.y, 0);
   S.line2.scale.set(1, d2.sq, 1);

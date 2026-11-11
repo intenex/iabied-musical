@@ -30,6 +30,7 @@ import {
   setPool,
   poolLens,
   NIGHT_TINT,
+  LIGHT_SHAPE,
   SDL_GLSL,
   resolveBank,
   type BankState,
@@ -1004,7 +1005,10 @@ export class Stadium {
         const dir = aim.sub(P.head).normalize();
         this.beams[id].pose(P.head, dir, col, s.level, BEAM_DENS * haze * beamK, t);
       }
-      acc.multiplyScalar(PYLON.power / BANKS);
+      acc.multiplyScalar((PYLON.power / BANKS) * LIGHT_SHAPE.share[p]);
+      // a key and a fill for every stand (LIGHT_SHAPE): the stronger pylons a touch warm, the weaker ones cooler
+      const tint = LIGHT_SHAPE.share[p] >= 1 ? LIGHT_SHAPE.keyTint : LIGHT_SHAPE.fillTint;
+      acc.setRGB(acc.r * tint[0], acc.g * tint[1], acc.b * tint[2]);
       const L = this.lights[p];
       L.color.setRGB(acc.r, acc.g, acc.b);
       L.intensity = acc.r + acc.g + acc.b > 0 ? 1 : 0;

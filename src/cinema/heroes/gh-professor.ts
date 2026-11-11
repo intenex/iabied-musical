@@ -695,6 +695,27 @@ export class Professor {
   }
 }
 
+/** the title's letter-spacing (cap-height units) */
+const TITLE_TRACK = 0.06;
+/** where (in layout units) the curtains' seam should fall in a title row: the middle of the letter gap (or word space)
+ *  nearest the row's centre, so the seam never splits a letter; a row is off-centre by at most half a letter */
+function seamGap(chars: string[], xs: number[], width: number, adv: (ch: string) => number) {
+  let best = width / 2;
+  let bestD = Infinity;
+  for (let i = 0; i < chars.length - 1; i++) {
+    if (chars[i] === ' ') continue;
+    let j = i + 1;
+    while (j < chars.length && chars[j] === ' ') j++;
+    if (j >= chars.length) break;
+    const m = (xs[i] + adv(chars[i]) + xs[j]) / 2;
+    if (Math.abs(m - width / 2) < bestD) {
+      bestD = Math.abs(m - width / 2);
+      best = m;
+    }
+  }
+  return best;
+}
+
 /** how far (m) the loupe stands in front of the hand's paper layer (toward the house): more than its ring's radius */
 const LOUPE_FRONT = 0.05;
 
@@ -715,6 +736,10 @@ const STU_SPECS: PartSpec[] = [
   { id: 'cuffS', mat: 'shirt', z: 1.5, parent: 'armL', d: 'M -2.6 99 L 3.6 99 L 3.6 96 L -2.6 96 Z', thick: 0.2 },
   // the hand: a pointing finger, the others curled, a thumb (sweep 8: a spike on a block)
   { id: 'hand', mat: 'skin', z: 1.45, parent: 'armL', pivot: [0.5, 96.5], d: 'M -2.6 97 C -3 95.6 -3.6 94.6 -4.6 93.2 C -5.4 92 -4.2 91 -3.2 91.8 L -2.5 92.4 C -2.7 91 -2.6 89.8 -2.4 88.6 L -2.2 80 C -2 78.8 -0.8 78.8 -0.6 80 L -0.4 87.4 C 0 86.8 1 86.8 1.2 87.6 C 1.8 87.3 2.6 87.6 2.7 88.4 C 3.3 88.3 3.9 88.8 3.8 89.6 C 4.2 90 4.2 90.8 3.9 91.4 C 4.2 93 4 95 3.4 97 Z' },
+  // the relaxed hand (sweep 9: the pointing hand, lowered at his side in the outro, read as a pistol at his hip): the
+  // back of the hand, four fingers together and a touch curled (the middle longest, the little finger shortest), the
+  // thumb a little apart in front. Same pivot as the pointing hand; Student.pose({ hand: 'open' }) shows it instead
+  { id: 'handOpen', mat: 'skin', z: 1.45, parent: 'armL', pivot: [0.5, 96.5], d: 'M -2.6 97.2 C -3 96 -3.7 94.9 -4.5 93.7 L -5.55 90.6 C -5.85 89.5 -5.1 88.7 -4.45 89.2 L -3.45 91.4 C -3.55 89.6 -3.6 87.4 -3.45 85.6 C -3.35 84.2 -1.9 84 -1.78 85.1 L -1.72 86.3 L -1.68 84.6 C -1.58 83.2 -0.15 83.2 -0.05 84.3 L -0.02 85.6 L 0.02 84.9 C 0.12 83.7 1.55 83.8 1.65 85 L 1.68 86.4 L 1.72 86.2 C 1.85 85.2 3.25 85.3 3.35 86.4 C 3.6 88.2 3.6 90.6 3.45 92.4 L 3.4 97.2 Z' },
 ];
 
 export interface StudentPose {
@@ -731,6 +756,8 @@ export interface StudentPose {
   ha: number;
   /** the breath between bursts 0..1 */
   inhale: number;
+  /** which hand: 'point' (the intro: his fingertip pushes the knight) or 'open' (relaxed, the outro) */
+  hand: 'point' | 'open';
   t: number;
 }
 
@@ -772,6 +799,10 @@ export class Student {
     P.armU.rotation.z = -a[0];
     P.armL.rotation.z = -a[1];
     P.hand.rotation.z = -a[2];
+    P.handOpen.rotation.z = -a[2];
+    const open = p.hand === 'open';
+    P.hand.visible = !open;
+    P.handOpen.visible = open;
     P.armB.rotation.z = -laugh * 0.12 - ha * 0.06;
   }
   /** arm angles that put his fingertip on a world point; call after pose() set his body (lean) */
@@ -1294,14 +1325,18 @@ export class LectureStage {
     let y = 2.7;
     rows.forEach((row, r) => {
       const cap = caps[Math.min(r, caps.length - 1)];
-      const { xs, width } = font.layout(row, 0.06);
-      [...row].forEach((ch, i) => {
+      const { xs, width } = font.layout(row, TITLE_TRACK);
+      const chars = [...row];
+      const mid = seamGap(chars, xs, width, (ch) => font.adv(ch));
+      chars.forEach((ch, i) => {
         if (ch === ' ') return;
         const g = font.glyph(ch);
         // blocktype geometry has no groups: one material for face and sides
         const m = new THREE.Mesh(g, faceM);
         m.scale.setScalar(cap);
-        const x = (xs[i] - width / 2) * cap;
+        // the row is laid so the curtains' seam (x = 0) runs down a gap between letters, never through one (sweep 9:
+        // it ran through the A, which sat on the right half and was mirrored into the C: THE M ACHINE)
+        const x = (xs[i] - mid) * cap;
         const home = V3(x, y, STAGE.curtainZ + 0.16);
         m.position.copy(home);
         m.castShadow = true;
@@ -1401,7 +1436,8 @@ export class LectureStage {
       // narrows with the pleats (sweep 8; the letters rode out rigidly over the wing)
       const span = Math.abs(b - a);
       const full = STAGE.openW + 0.25 - 0.02;
-      const along = THREE.MathUtils.clamp((Math.abs(L.home.x) - 0.02) / full, 0, 1);
+      // (signed: a letter's place on its own half; abs() mirrored a letter whose left edge crossed the seam)
+      const along = THREE.MathUtils.clamp((L.side * L.home.x - 0.02) / full, 0, 1);
       const squeeze = span / full;
       const t0 = p.titleAt?.[L.row];
       const k = t0 === undefined ? 1 : clamp01((t - t0 - L.i * 0.028) / 0.2);
