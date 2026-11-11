@@ -314,6 +314,9 @@ interface PageCache {
   hand?: Promise<THREE.BufferGeometry>;
 }
 const PAGE: PageCache = ((globalThis as unknown as { __alPeople2?: PageCache }).__alPeople2 ??= { piece: new Map() });
+/** (sweep 10) whether a figure's face (head, mouths, hair, brows, lids) takes shadows when a film has shadow maps on. A
+ *  film sets it before it builds its people (No. 16: songs/alarm/shadows.ts); true = as ever */
+export const PEOPLE_SHADOWS = { face: true };
 /** one sculpted piece (meshed once per page; shared by every figure that uses it) */
 const HASH = sourceHash([srcSculpt, srcMesh, srcPieces]);
 const HASH2 = sourceHash([srcSculpt2, srcMesh, srcPieces]);
@@ -813,7 +816,7 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   const rigid = (g: THREE.BufferGeometry, m: THREE.Material) => {
     const o = new THREE.Mesh(g, m);
     o.castShadow = true;
-    o.receiveShadow = true;
+    o.receiveShadow = PEOPLE_SHADOWS.face;
     return o;
   };
   headG.add(rigid(geo.head, headMat));

@@ -1,5 +1,6 @@
 import type { CinemaVideoDef } from '../../song.ts';
 import score from '../../../videos/i-dont-want-to-be-alarmist/score.ts';
+import { alShadows } from './shadows.ts';
 
 /**
  * "I Don't Want to Be Alarmist" (No. 16) on the Cinema renderer: a night at a
@@ -30,6 +31,10 @@ const video: CinemaVideoDef = {
   score,
   audio: { src: '/audio/i-dont-want-to-be-alarmist.m4a', timing: '/timing/i-dont-want-to-be-alarmist.json' },
   samples: 8,
+  // (sweep 10) the film's shadow maps, once per page before any section is built (./shadows.ts; `?alshadow=0` = off)
+  shared(cin) {
+    alShadows(cin);
+  },
   sections: {
     intro: () => import('./sections/intro.ts'),
     v1: () => import('./sections/v1.ts'),

@@ -5,6 +5,7 @@ import { silverMat, silver } from '../../../heroes/al-film.ts';
 import { Beam } from '../../../heroes/al-house.ts';
 import { A_V1 } from '../copy.ts';
 import { doorGlass, blackboard, label } from './v1-art.ts';
+import { AL_SHADOWS } from '../shadows.ts';
 
 /**
  * MIDGLEY'S LABORATORY, 1921 (v1, builder A), photographed on nitrate (every material in silver tones).
@@ -33,11 +34,8 @@ export const EXHAUST = { side: 1, drift: [0.22, 0.5, -0.12] as [number, number, 
  * on the bench and the lino, and the rest of the room falls to the lamps. The PHOTOFLOOD (the key on him) throws soft
  * shadows, so every figure, flask and stand sits on its surface and marks the wall behind it. The SKY is what is left of
  * the old through-the-wall light: a low rim on hats and shoulders so nobody merges with the plaster.
- * PARKED BEHIND A FLAG (round 2 ended before it could be gated): the film has never switched the renderer's shadow maps on
- * (no `shadowMap.enabled` in songs/alarm or heroes/al-*), so no light in No. 16 throws a shadow yet. This lift switches them
- * on, and that reaches every section with a `castShadow` light (the parlour's arc, the calendar desk's lamp), so it must be
- * judged film-wide before it is the default. Until then the default is sweep 9's light, frame for frame;
- * `&alshadow=1` on the studio URL shows the lift.
+ * The film's shadow maps are switched on in `../shadows.ts` (once per page, from `video.ts`); `?alshadow=0` on the studio
+ * URL is the film before: no shadows anywhere and sweep 9's lab light, frame for frame.
  */
 export const LAB_LIGHT = {
   /** the sun's patch through the window (sweep 9: 3.2, unshadowed) and how soft the sash bars' shadow is (shadow texels) */
@@ -53,11 +51,18 @@ export const LAB_LIGHT = {
   /** the pendant's pool on the bench (sweep 9: 2.2) and the fill from everywhere (sweep 9: 0.22) */
   pendant: 2.8,
   fill: 0.22,
+  /** where the photoflood stands and aims (lab-local m): at the bench, and for the stunt at the basin, where it moves to
+   *  the camera's left so that the near photographer's raised flash pan does not shade the other one, and Midgley's
+   *  shadow falls behind him on the bench instead of under the window */
+  keyAt: [-1.3, 2.7, 1.9] as [number, number, number],
+  keyAim: [-0.2, 1.2, -0.9] as [number, number, number],
+  basinKeyAt: [-2.3, 2.6, 1.7] as [number, number, number],
+  basinKeyAim: [-0.7, 1.25, -0.1] as [number, number, number],
 };
 /** the sun's direction through the window (lab-local, pointing into the room): the haze shaft and the daylight patch share it */
 export const SUN_DIR = new THREE.Vector3(0.55, -0.62, 1).normalize();
-/** true only with `&alshadow=1` (see above): the default is sweep 9's light */
-const LAB_LIGHT_ON = typeof location !== 'undefined' && /[?&]alshadow=1(&|$)/.test(location.search);
+/** false with `?alshadow=0` (../shadows.ts): sweep 9's light */
+const LAB_LIGHT_ON = AL_SHADOWS;
 export const LAB = {
   benchZ: -0.55,
   benchH: 0.92,
@@ -220,9 +225,6 @@ export class Lab {
     corridor.position.set(0.3, 2.7, LAB.doorZ + 1.3);
     G.add(corridor);
     if (LAB_LIGHT_ON) {
-      // the film's shadow maps (off everywhere in No. 16 until this flag)
-      cin.renderer.shadowMap.enabled = true;
-      cin.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       // (sweep 10) the sun enters by the window only: it lies along the haze shaft and the walls shade the rest of the room
       // (the shadow's view is centred on the room so that every corner is inside it: outside it the sun would be unshaded)
       const rc = new THREE.Vector3(0, 1.7, 0.2);
@@ -555,6 +557,13 @@ export class Lab {
   }
 
   /** pose the window's haze shaft (density 0..) at time t */
+  /** (sweep 10) the photoflood's place for this shot: at the basin (the stunt) or at the bench (`LAB_LIGHT.keyAt`,
+   *  `basinKeyAt`). Nothing moves with `?alshadow=0`. */
+  keyFor(basin: boolean) {
+    if (!LAB_LIGHT_ON) return;
+    this.key.position.set(...(basin ? LAB_LIGHT.basinKeyAt : LAB_LIGHT.keyAt));
+    this.key.target.position.set(...(basin ? LAB_LIGHT.basinKeyAim : LAB_LIGHT.keyAim));
+  }
   sunShaft(t: number, dens: number) {
     const W = LAB.window;
     const c = new THREE.Vector3((W.x0 + W.x1) / 2, (W.y0 + W.y1) / 2, W.z);

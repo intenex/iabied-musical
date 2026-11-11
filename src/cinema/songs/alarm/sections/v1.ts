@@ -361,6 +361,7 @@ const section: CinemaSection = {
     const raise = minJerk(seg(ftN, T.notion - 0.25, T.notion + 0.25)) * (1 - minJerk(seg(ftN, T.twentyOne + 0.2, T.twentyOne + 0.6)));
     // Midgley: at the bench (door, pipette at the engine, the smile), at the basin (the stunt)
     const atBasin = s === 'basin' || s === 'safe';
+    lab.keyFor(atBasin);
     const atEngine = s === 'pipette';
     const mPos = atBasin ? new THREE.Vector3(LAB.basin.x, 0, LAB.basin.z - 0.42) : atEngine ? new THREE.Vector3(LAB.engine.x + PIPETTE_STAND.x, 0, LAB.engine.z + PIPETTE_STAND.z) : LAB.midgley.clone();
     const mWorld = (v: THREE.Vector3) => lab.group.localToWorld(v.clone());
