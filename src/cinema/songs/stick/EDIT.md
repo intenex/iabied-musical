@@ -464,3 +464,11 @@ npx tsx render/frames.ts --video stick-3d --at 67.4,164.5 --w 1080 --h 1920 --ou
 - Stronger or weaker: `tilt` (how far the bevel leans), `shade` (how dark the far side goes, 0 = none), `rim` (the lit side's lift, 0 = none), `thru` (light through paper).
 - Fibre relief: `fibre` (depth; 0 = off), `fibreNear` and `fibreFar` (cm of card per pixel where it is whole and where it is gone).
 - Known look: a small card glued on a larger one of the same paper (the flags on the tally cloth, 36 s) now shows its own cut as a faint lighter band. Lower `rim` if it reads as an outline.
+
+**The film's shared look (sweep 10 round 2: grounding and the film curve, every shot).** One card now sits on the next: a soft warm dark where the shield lies over the body, where the man stands on the coin, under a base on the sand and under the chess pieces. The film curve gives a deeper night sky and richer firelit paper. Nothing in it moves by itself.
+
+- Where: `FILM_LOOK` at the foot of `src/cinema/songs/stick/look.ts`; every section's `setup` lays it with `layFilmLook(ctx.cin)`. The before: add `&look10=0` to the URL (or `--q '&look10=0'` to `render/frames.ts` and `render/render.ts`).
+- More or less grounding: `ao` (0 = off; above 0.5 the flags glued on the tally cloth get a halo), `aoRadius` (its reach in metres; a figure is 1.75 m; keep it under 0.1), `aoTint` (the dark's colour; black reads as soot), `contact` (the dark right under a base; 0 = off).
+- More or less of the film curve: `film` (0 = the old curve; 1 burns the firelit sand orange), `filmContrast` (1.2 here; the kit's 1.35 is harder).
+- One shot only: in that section's `update`, set the field on the grade every frame the shot runs, for example `cin.grade.ao = 0` (the grade is reset every frame). To try values without editing: `&lookdev=ao:0.3,film:0.8` on the URL.
+- Known look: the flags on the tally cloth (36 s) take a narrow warm shade all round, as glued paper does. If it reads as an outline, set `cin.grade.ao = 0.2` in `sections/v1.ts`'s `update` while the tally sheet is up.
