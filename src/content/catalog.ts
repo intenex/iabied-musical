@@ -325,8 +325,8 @@ export const SONGS: Song[] = [
     genre: 'Industrial ballad', engines: ['SIGNAL', 'LATTICE'], minutes: 4.9,
     claims: ['C11'], dependsOn: ['first-try'], video: 'pc-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/prompt-critical/r13/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/prompt-critical/r13/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/prompt-critical/r14/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/prompt-critical/r14/portrait/master.m3u8',
       fallback: { landscape: '/films/prompt-critical-720p.mp4', portrait: '/films/prompt-critical-720x1280.mp4' },
       score: 'pc-3d',
     },
