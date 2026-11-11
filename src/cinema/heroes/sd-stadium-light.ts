@@ -80,14 +80,14 @@ export const LIGHT_SHAPE = {
    *  the fill, so each long stand is brightest at its key end and falls away along its length, and a bowed card has a
    *  lit side (1, 1, 1, 1 = the old even light; keep the mean near 1). Round 1 alternated them (1.3, 0.72, 1.3, 0.72):
    *  a stand's near pair then cancelled its far pair and the stand stayed even from end to end */
-  share: [1.55, 0.45, 0.45, 1.55],
+  share: [1.5, 0.5, 0.5, 1.5],
   /** the key pylons' tint and the fill pylons' tint (linear multipliers): a warm key, a cooler fill */
   keyTint: [1.0, 0.975, 0.93] as [number, number, number],
   fillTint: [0.9, 0.97, 1.08] as [number, number, number],
   /** the floods' light on the stands: full up to `fallY0` m over the pitch, down to `fallTop` of it by `fallY1` m */
   fallY0: 14,
   fallY1: 46,
-  fallTop: 0.64,
+  fallTop: 0.68,
   /**
    * THE SPILL'S REACH (sweep 10, round 2: the wides). The lamps are trained on the pitch; what lands on the stands is
    * spill, and it thins with the distance from each lamp head, so a stand seen across the pitch is brightest at its key
@@ -98,7 +98,7 @@ export const LIGHT_SHAPE = {
    *   reachY0 / reachY1     it fades in between these heights (m): the pitch and the people on it keep their even light
    */
   reach: 1,
-  reachAt: 232,
+  reachAt: 250,
   reachMin: 0.5,
   reachMax: 2,
   reachY0: 2,
