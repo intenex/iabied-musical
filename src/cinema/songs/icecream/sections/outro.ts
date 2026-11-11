@@ -61,22 +61,23 @@ const BLUE_LIGHT = 0.9;
  * The macro's light on the waffle cone (shots B and C; sweep 10). The set's key sits high and the scoops shade the cone, so
  * only the rim reached it: a near-black cone with a hard glint in every pocket. Offsets are metres from the cone
  * (`box.anchor('cone')`). To see the old light: `key: 0, fill: 0, rim: 1`, or `&conelight=0` on the studio URL.
- *  - `key`: a soft warm lamp from the front left at the cone's height (candela); `fill`: a smaller lamp low beside the
- *    lens that reaches into the pockets the camera sees (the bounce off the pink stage)
- *  - `angle`: both lamps' half-angle (rad), soft to the edge and kept narrow, and `aim` (metres below the cone's rim):
- *    they land on the waffle, not on the scoops above it (lit from the front the scoops went flat) or on the lid behind
- *    (`reach`: where the lamps have faded out)
+ *  - `key`: a soft warm lamp from the front left, level with the middle of the cone (candela); `fill`: a smaller lamp
+ *    beside the lens that reaches into the pockets the camera sees (the bounce off the pink stage)
+ *  - `angle`: both lamps' half-angle (rad), soft from the centre to the edge, and `aim` (metres below the anchor, which is
+ *    near the cone's rim; 0.11 = the middle of the cone): the lamps cover the waffle from tip to rim and fade out below the
+ *    scoops (lit from the front the scoops went flat; at 0.13 only the cone's lower half was lit). Level lamps only graze
+ *    the stage under the lyric. `reach`: where the lamps have faded out, short of the lid
  *  - `rim`: the set's rim level in these shots (it was 1: the glints)
  */
 const CONE_LIGHT = {
-  key: 1.4,
+  key: 1.6,
   keyColor: '#FFE7CC',
-  keyFrom: [-0.7, 0.02, 0.8],
-  fill: 0.3,
+  keyFrom: [-0.7, -0.11, 0.8],
+  fill: 0.45,
   fillColor: '#FFD6CC',
-  fillFrom: [0.34, -0.16, 0.72],
-  angle: 0.13,
-  aim: 0.14,
+  fillFrom: [0.45, -0.14, 0.95],
+  angle: 0.24,
+  aim: 0.11,
   reach: 1.7,
   rim: 0.7,
 };
