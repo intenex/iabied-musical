@@ -200,7 +200,7 @@ float lgTint(vec2 p){
 }
 // the black stone ground at plate point p (with the paper's fibre under it)
 vec3 lgGround(vec2 p){
-  vec3 fib = wdPaper(p * 140.0);
+  vec3 fib = wdPaperRaw(p * 140.0);
   float g = lgGrain(p * uGrainK * 0.5 + 3.1);
   float m = wdFbm(p * 0.6 + 9.0);
   vec3 c = mix(uGroundC, uGroundLiftC, clamp(g * 0.55 + (m - 0.5) * 0.5, 0.0, 1.0) * 0.55);
@@ -334,7 +334,7 @@ void main(){
     s2 = mix(s2, vTint, uTintAmt);
     s3 = mix(s3, vTint * 0.55, uTintAmt);
   }
-  vec3 col = uPaperC * (1.0 + wdPaper(p * 140.0).x * 0.04);
+  vec3 col = uPaperC * (1.0 + wdPaperRaw(p * 140.0).x * 0.04);
   col = lgLay(col, s1, c1);
   col = lgLay(col, s2, c2);
   col = lgLay(col, s3, c3);
@@ -538,7 +538,7 @@ ${PRINT_GLSL}
 ${LITHO_GLSL}
 void main(){
   vec2 p = vLocal.xy;
-  vec3 fib = wdPaper(p * 140.0);
+  vec3 fib = wdPaperRaw(p * 140.0);
   // the sheet: cream, toned toward its edges with age, a few foxing spots
   vec2 e = min(p - (-uSize * 0.5), uSize * 0.5 - p);
   float edge = min(e.x, e.y);

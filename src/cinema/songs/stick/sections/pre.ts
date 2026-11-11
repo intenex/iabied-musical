@@ -5,7 +5,7 @@ import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, sheetCard, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { CodexStrip, STRIP, GLYPH } from './pre-diagram.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, layFilmLook } from '../look.ts';
 import { PS } from '../palette.ts';
 import { preTimes, findLine, type PreTimes } from './pre-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
@@ -323,6 +323,7 @@ function handReach(t: number, T: PreTimes) {
 
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin); // the film's shared look (sweep 10): ../look.ts FILM_LOOK
     await codexReady();
     const cin = ctx.cin;
     const T = preTimes(ctx);

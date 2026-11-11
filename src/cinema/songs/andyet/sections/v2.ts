@@ -121,8 +121,20 @@ const WHALE_LEAD = 0.02;
 const PLATE_LAG = 0.0;
 /** balance: the beam starts its swing to the human this long before "made" */
 const MADE_LEAD = 0.1;
-/** the base grade for the bright board */
-const GRADE = { exposure: 0.76, bloom: 0.035, halation: 0.03, vignette: 0.45, contrast: 1.15, grain: 0.045, saturation: 1.08, gamma: 0.92 };
+/**
+ * Look (sweep 10): the grounding on the pale map, where built things stand on the paper. `ao` 0..1 the soft shade in
+ * the creases and where a thing meets the paper, `radius` its reach in world units (the houses and the terraces are
+ * about 0.1 high), `contact` 0..1 the thin dark line that closes the gap right under a piece (thrown from the board's
+ * key light). `shots`: 0 = off, 1 = whole. Off where it muddies the picture: the hand on the wheel (dark creases),
+ * the balance, and the beaver's stick dam (the pile goes black); the river shot takes it up over the crane to the works.
+ */
+const GROUND = { ao: 0.45, radius: 0.05, contact: 0.6, shots: { balance: 0, river: 0, works: 1, tiles: 1, town: 1, routes: 1, hand: 0, power: 1 } };
+/**
+ * the base grade for the bright board. `film` 0..1 = how much of the film's tone curve (FILM_LOOK in video.ts) this
+ * section takes. 0 = the old curve: on the pale paper the film curve lifts the whole map (mean luma 163 -> 175) and
+ * pushes the one-frame glint of the "?" cards as they flip up (100.57) past the flash meter's warning (sweep 10's gate).
+ */
+const GRADE = { exposure: 0.76, bloom: 0.035, halation: 0.03, vignette: 0.45, contrast: 1.15, grain: 0.045, saturation: 1.08, gamma: 0.92, film: 0 };
 /**
  * The board's light, per shot (sweep 7: the river, routes and power shots were flat high-key paper). Each design:
  * `dir` the key's direction (towards the light; null = the house KEY_DIR, upper left), `key` its intensity and `keyCol`
@@ -742,6 +754,15 @@ function pose(ctx: SectionCtx, t: number, k: number, n: number) {
   g.saturation = GRADE.saturation;
   g.gamma = [GRADE.gamma, GRADE.gamma, GRADE.gamma];
   g.bloomRadius = 0.7;
+  g.film = GRADE.film;
+  // the grounding (GROUND): by frame time, so every sub-frame of a frame gets the same shade
+  const gk = s === 'river' ? Math.max(GROUND.shots.river, GROUND.shots.works * smooth(seg(FT, T.w.now - CUT_LEAD, T.w.damming + LIGHT_BLEND_WORKS))) : GROUND.shots[s];
+  if (gk > 0) {
+    g.ao = GROUND.ao * gk;
+    g.aoRadius = GROUND.radius;
+    g.contact = GROUND.contact * gk;
+    g.contactLight = W.key;
+  }
   S!.balance.root.visible = s === 'balance';
   S!.river.root.visible = s === 'river';
   S!.tiles.root.visible = s === 'tiles';
