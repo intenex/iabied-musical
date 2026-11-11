@@ -421,6 +421,23 @@ export class ClothSurface {
 }
 
 // ---------------------------------------------------------------- THE LINEN
+/**
+ * LINEN WITH RELIEF FROM A STEP BACK (sweep 10, lift 2; EDIT.md › Look). The weave's bump fades below about a pixel a
+ * thread, and from one to three metres the ground was plain cream with faint tone streaks: paper, not cloth. A
+ * hand-woven linen keeps a relief at that distance: its thick (slubbed) threads stand in runs, along the warp and
+ * along the weft, and the light catches the side of each run that faces it. So the picture lamps over the hanging draw
+ * the weft runs (lit above, shaded below), and the low sun draws the warp runs as it rakes along the cloth.
+ *   `relief`: how steep the runs stand (the tilt of the cloth's normal across one run; 0 = off, the frames as before);
+ *   `coarse`: runs per metre of the broad relief that still reads in wide shots (the fine one is the tone streaks'
+ *     own 380 a metre, so a lighter streak is also the raised one); `coarseK`: its share of `relief`;
+ *   `fade`: [a, b] in runs per pixel: each relief is whole below a, gone above b (no detail finer than the pixels:
+ *     nothing to shimmer in a move).
+ * Shading only: the cloth's shape, the stitches and their shadows don't move. A/B without editing: `?wllinen=0`.
+ */
+export const LINEN_LOOK = { relief: 0.22, coarse: 130, coarseK: 0.5, fade: [0.22, 0.5] as [number, number] };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wllinen') === '0') LINEN_LOOK.relief = 0;
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('wllinenk')) LINEN_LOOK.relief = Number(new URLSearchParams(location.search).get('wllinenk'));
+const LLK = { on: LINEN_LOOK.relief > 0, f: (v: number) => v.toFixed(4) };
 const LINEN_VERT = /* glsl */ `
 ${CLOTH_GLSL}
 uniform vec4 uRect; // x0, y0, w, h
@@ -486,8 +503,27 @@ void main(){
   col *= 0.9 + 0.16 * mott * uAge + 0.04 * vnoise(vec3(vQ * 14.0, 1.0));
   col = mix(col, col * vec3(1.03, 0.95, 0.8), uAge * 0.6 * smoothstep(0.45, 0.85, mott));
   // the streaks a slubbed linen shows from a step back: thicker and thinner threads in runs, each way
-  float streak = vnoise(vec3(vQ.x * 380.0, vQ.y * 9.0, 2.0)) * 0.6 + vnoise(vec3(vQ.x * 9.0, vQ.y * 380.0, 5.0)) * 0.4;
+  float runW = vnoise(vec3(vQ.x * 380.0, vQ.y * 9.0, 2.0)); float runF = vnoise(vec3(vQ.x * 9.0, vQ.y * 380.0, 5.0));
+  float streak = runW * 0.6 + runF * 0.4;
   col *= 1.0 + (streak - 0.5) * mix(0.05, 0.12, smoothstep(0.2, 0.8, px));
+${
+  LLK.on
+    ? `  // LINEN_LOOK: the runs of thick threads as relief (the fine runs are the streaks above, the broad ones their own),
+  // each faded by its own size in pixels; the tilt is the height's step over half a run, toward the lower side
+  {
+    vec2 mpp = vec2(fwidth(vQ.x), fwidth(vQ.y));
+    vec2 k1 = 1.0 - smoothstep(${LLK.f(LINEN_LOOK.fade[0])}, ${LLK.f(LINEN_LOOK.fade[1])}, mpp * 380.0);
+    vec2 k2 = (1.0 - smoothstep(${LLK.f(LINEN_LOOK.fade[0])}, ${LLK.f(LINEN_LOOK.fade[1])}, mpp * ${LLK.f(LINEN_LOOK.coarse)})) * ${LLK.f(LINEN_LOOK.coarseK)};
+    float cz = ${LLK.f(LINEN_LOOK.coarse)};
+    float sx = k1.x * (vnoise(vec3(vQ.x * 380.0 + 0.5, vQ.y * 9.0, 2.0)) - runW)
+             + k2.x * (vnoise(vec3(vQ.x * cz + 0.5, vQ.y * 4.0, 11.0)) - vnoise(vec3(vQ.x * cz, vQ.y * 4.0, 11.0)));
+    float sy = k1.y * (vnoise(vec3(vQ.x * 9.0, vQ.y * 380.0 + 0.5, 5.0)) - runF)
+             + k2.y * (vnoise(vec3(vQ.x * 4.0, vQ.y * cz + 0.5, 13.0)) - vnoise(vec3(vQ.x * 4.0, vQ.y * cz, 13.0)));
+    n = normalize(n - (X * sx + Y * sy * (front ? 1.0 : -1.0)) * ${LLK.f(LINEN_LOOK.relief * 2)});
+  }
+`
+    : ''
+}
   // old stains and foxing, faint
   float stain = smoothstep(0.62, 0.8, fbm3(vec3(vQ * 6.0, 9.0)));
   col = mix(col, col * vec3(0.93, 0.86, 0.72), stain * 0.35 * uAge);
