@@ -8,6 +8,12 @@ Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10
 - **Merged:** No. 17's gated head `9fa5c4aeb` (row 9, the ring's letters from "lab", 137.6-139.6) -> main `fad4df594`. Its `en` line was moved ahead of the ja/zh block (lines 125-139 commented `# moved 01:13`, re-appended after `17 en`).
 - **Queue:** the rolling daemon is alive (07 en released 01:12, 03 en rendering at 01:13); siteflush is alive.
 - **Gating (Opus agent `mv10-gater2`):** 08 `ef295b688` (card look), 01 `1ef84dcf0` (flaps as real objects), 17's tip `a98dcdbf6` (rain as the lens sees it), in that order; it records gated heads on the branches and does not merge. The director merges each gated head with `merge.sh <sha> "<msg>" NN` and moves its `en` line ahead of ja/zh.
+- **Landed 01:44 UTC** (gated by `mv10-gater2`: tsc, textfit 0 failing, blank 0, flash at or under 1.5/s, no boil or pop; collide and ja/zh textaudit not run):
+  - No. 08 `7f3190c36` -> `b5da58d81`: the card look (`CARD_LOOK`, `&card=0`); changed 0-92, 134-242. Known: a faint light band on the glued flags at 36.5 (`CARD_LOOK.rim` lowers it).
+  - No. 01 `38d82636a` -> `7eeb473bb`: the flaps as real objects (`ec-flapreal.ts`, `?flapreal=0`); changed 0-16, 42-78, 106-138, 182-227. The director looked at the 45.2 pair: deeper gaps, navy ink, a lit hinge pin; a clear lift.
+  - No. 17 `10e864786` -> `fdaba06a5`: the rain as a lens sees it (`RAIN_LOOK`, `&rainlens=0`); changed all.
+  - Queue: `17 en`, `08 en`, `01 en` run ahead of the ja/zh block (lines 141-156 commented `# moved 01:45`); ja/zh lines for 17, 08, 01 added at the end. Trailer shots from 01/08/17 not checked (trailer r10 is owed for No. 10 anyway).
+- **Nothing gateable is left.** The rest needs Fable design (resets 2026-11-15 07:00 UTC): 09's bulbs, 02's tip (failed its gate), 12, 15, and the second passes in each record's RESUME HERE. The queue renders without a session.
 - **Not touched (need Fable design):** 09 (bulbs in progress), 02's tip (failed gate), 12, 15.
 
 ## 2026-11-10 21:00 UTC, the Fable week is used up
