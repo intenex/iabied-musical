@@ -154,8 +154,12 @@ const CUT_LEAD = 0.06;
 const HALL = { hall: 0.42, moonShaft: 0.3, candles: 0.03, gutter: 1, board: 0.38, apeSeat: 0 };
 /** the new chair's edge light (kept low: the figure is the light) */
 const CHAIR_GLOW = 0.22;
-/** grade: cold, low, deep blacks */
-const GRADE = { exposure: 1.0, bloom: 0.3, bloomRadius: 0.75, halation: 0.16, vignette: 0.55, aberration: 0.4, grain: 0.06, saturation: 0.8, contrast: 1.12, lift: [0.0, 0.002, 0.006] as [number, number, number] };
+/**
+ * grade: cold, low, deep blacks. `film` 0..1 = how much of the film's tone curve (FILM_LOOK in video.ts) the bridge
+ * takes. 0 = the old curve: with the film curve the bridge's big lit type ("10,000x FASTER" at 140) blooms wider and
+ * its halo reaches the lyric row (sweep 10's gate); the bridge's bloom (0.3) was tuned for the old curve.
+ */
+const GRADE = { exposure: 1.0, bloom: 0.3, bloomRadius: 0.75, halation: 0.16, vignette: 0.55, aberration: 0.4, grain: 0.06, saturation: 0.8, contrast: 1.12, lift: [0.0, 0.002, 0.006] as [number, number, number], film: 0 };
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 interface Cam {
