@@ -80,7 +80,7 @@ Times are from the current take; every cut keys off a sung word, so it moves if 
 | 38.20–40.64 | pre1 numbers | skimming the ocean of numbers, low and fast; READ BY A HUMAN 0 / 1,000,000,000,000 | Nobody reads the numbers · Nobody could. | `pre1.ts` · `pose` (`'numbers'`) | `PRE1.numbers` | |
 | 40.64–41.22 | pre1 then | everything drains to black but the bead | And then... | `pre1.ts` · `pose` (else branch) | – | |
 | 41.22–44.78 | ch1 burst | the bead bursts into growth; crane up and down the tunnel; BUILD struck by a branch, GREW overgrown | It talks · We didn't build it, we grew it | `chorus.ts` · `shotBurst` | `CHORUS.build`, `CHORUS.grew` | `FB_BARS`, `ROOT`, `BUILD_POS`, `GREW_POS` |
-| 44.78–48.33 | ch1 grown1 | GROWN made of branches; the "not crafted" plate shatters on "crafted" | Grown, not crafted · (grown, not crafted) | `chorus.ts` · `shotGrown(…, false)`; `chorus-grown.ts` | `CHORUS.grown`, `CHORUS.plate` | `GROWN_POS`, `GROWN_PORTRAIT_PULL` (9:16) |
+| 44.78–48.33 | ch1 grown1 | GROWN made of branches; the "not crafted" plate shatters on "crafted" | Grown, not crafted · (grown, not crafted) | `chorus.ts` · `shotGrown(…, false)`; `chorus-grown.ts` | `CHORUS.grown`, `CHORUS.plate` | `GROWN_POS`, `GROWN_PORTRAIT_PULL` (9:16); `PLAQUE` (the plaque's glass, in `chorus-grown.ts`) |
 | 48.33–53.60 | ch1 city | inside the growth: a city of firing activations | Nobody knows how the numbers make it talk | `chorus.ts` · `shotCity` | – | |
 | 53.60–57.86 | ch1 reveal | 3-bar gap: the growth gathers into a form; eyes open on the kicks (ch1: silhouette, two eyes) | (instrumental) | `chorus.ts` · `shotReveal`, `gapBeats` | `SHARED.eyeLabels` (ch2/ch3 only) | `SHOG_POS`, `SAMPLES_REVEAL` (20: the fast tentacles blur, not comb), `SAMPLES_SHOG*` |
 | 57.86–59.82 | ch1 write | `function intelligence() {}` with a blinking cursor; it crumbles into branches on "grew" | We didn't write it, we grew it | `chorus.ts` · `shotWrite`; `chorus-code.ts` | `CHORUS.write` | `CODE_POS`, `CODE_PORTRAIT_PULL` (9:16) |
@@ -183,6 +183,13 @@ Hits key off word onsets, so first decide whether the *word* is wrong (3.7) or t
   - the water: `EXTINCTION`, `AMBIENT_COL`, `HALO_COL`
   - the lyric band: `BAND` and `BAND_EASE` (the deep fades to nothing over the top of the frame, where the read-along line sits; if a line moves lower, lower `BAND`)
   - per shot: `DEEP_SHOT` at the top of `chorus.ts` (`shafts`, `snow`, `front` = flakes in front of the subject, `halo`, `haloR`); the glow's centre per shot is `haloCentre()`; the strands' fog colour is `DEEP_FOG`. Set a part to 0 to switch it off in that shot.
+- **Look: the plaque's glass** (the "not crafted" plaque in both GROWN shots of every chorus: a slab of smoked glass you can see the word's strands through, etched letters, broken edges that catch the light). All of it is the `PLAQUE` object at the top of [`sections/chorus-grown.ts`](sections/chorus-grown.ts):
+  - how see-through: `clear` (0 = black glass, 1 = clear); its own faint colour: `body`
+  - reflections: `f0` (mirror share face-on), `waterLo`/`waterHi` (the water it mirrors), `keyCol` and `keyLobe` (the light overhead: its colour, and how soft its edge is; keep it soft, the shards tumble fast), `glowDir`/`glow` (the word's blue light)
+  - broken edges: `edge` (colour and brightness), `edgeLit` (an edge turned to the light against one turned away), `edgeHeat` (the instant of the break), `ribs` (the ripples of the break)
+  - faces: `bevel` (rounding toward a fracture), `wave` (unevenness), `frost` (the etched letters and rule)
+  - to see the plate as it was before sweep 10 (a dark steel card): add `&plaque=0` to the studio URL, or `--q '&plaque=0'` to `render/frames.ts`
+  - the glass is drawn in the see-through pass (`transparent`, premultiplied). If something new must show through it, it has to draw before it (opaque, or a lower `renderOrder`)
 - House palette: bone `#ECE6D8`, Cherenkov `#3D7BFF`, signal red `#FF3B2F` (warnings only), HUD colours in `src/cinema/hud.ts` (shared: don't edit).
 
 ### 3.4 Change a camera move
