@@ -55,6 +55,15 @@ export const LACQUER_LOOK = {
   bezel: 0.7,
 };
 
+/** look-dev only: `&lacq=core:0,bevelTurn:0.4` overrides LACQUER_LOOK's numbers for one page load */
+if (typeof location !== 'undefined') {
+  const dev = new URLSearchParams(location.search).get('lacq');
+  for (const kv of dev ? dev.split(',') : []) {
+    const [k, v] = kv.split(':');
+    if (k in LACQUER_LOOK && Number.isFinite(+v)) (LACQUER_LOOK as Record<string, number>)[k] = +v;
+  }
+}
+
 /** every patched material reads this same uniform object (set it per shot with setLacquerLook) */
 const U = { uEcLac: { value: LACQUER_LOOK.amount } };
 
@@ -128,12 +137,15 @@ const mirror = (q: string, gain: string) => /* glsl */ `
 
 /** the body's boxes get a slightly rounded edge (the box's half size is |position| at its corners) */
 const BEVEL = /* glsl */ `
+        vec3 ecN0 = N;
         {
           vec3 eh = vEcHalf - abs(vO);
           float epx = length(fwidth(vO));
           vec3 ew0 = min(vec3(${f(K.bevel)}), vEcHalf * 0.5);
           vec3 ew = max(ew0, vec3(epx * 1.5));
           vec3 ebv = sign(vO) * (1.0 - smoothstep(vec3(0.0), ew, eh)) * (ew0 / ew) * (1.0 - abs(N));
+          // a face thinner than about 4 x bevel keeps its flat normal (the rounded edge would bend all of it)
+          ebv *= smoothstep(vec3(${f(K.bevel * 2)}), vec3(${f(K.bevel * 4)}), vEcHalf);
           N = normalize(N + ebv * ${f(K.bevelTurn)} * uEcLac);
         }
 `;
@@ -144,6 +156,8 @@ interface Patch {
   add: string;
   /** put the new text before the hook (default: after it) */
   before?: boolean;
+  /** put the new text in place of the hook */
+  swap?: boolean;
   /** patch the vertex shader */
   vert?: boolean;
 }
@@ -160,7 +174,14 @@ const STATIC: Patch[] = [
   {
     name: 'mirror',
     hook: 'col += uRimCol * pow(1.0 - max(dot(N, V), 0.0), 4.0) * 0.3;',
-    add: mirror('(abs(N.z) > 0.5 ? P.xy : (abs(N.y) > 0.5 ? P.xz : P.zy))', '1.0'),
+    add: mirror('(abs(ecN0.z) > 0.5 ? P.xy : (abs(ecN0.y) > 0.5 ? P.xz : P.zy))', '1.0'),
+  },
+  // the hall's blue rim light reads the flat normal: on the rounded edge it painted thin faces navy
+  {
+    name: 'rim',
+    hook: 'col += uRimCol * pow(1.0 - max(dot(N, V), 0.0), 4.0) * 0.3;',
+    add: 'col += uRimCol * pow(1.0 - max(dot(ecN0, V), 0.0), 4.0) * 0.3;',
+    swap: true,
   },
 ];
 
@@ -183,7 +204,7 @@ function apply(m: THREE.ShaderMaterial, patches: Patch[]) {
       console.error(`ec-lacquer: patch ${p.name} not found`);
       continue;
     }
-    const out = src.replace(p.hook, p.before ? p.add + p.hook : p.hook + p.add);
+    const out = src.replace(p.hook, p.swap ? p.add : p.before ? p.add + p.hook : p.hook + p.add);
     if (p.vert) vs = out;
     else fs = out;
   }
