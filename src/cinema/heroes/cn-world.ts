@@ -151,6 +151,32 @@ float groundY(vec2 p){
 /** the Milky Way's great rift (dust lane): its half-width (radians of latitude, varied ±35% by noise), how dark
  *  its core gets (0..1), and the darkness where the lane thins (× depth): one continuous lane, never black holes */
 const RIFT = { w: 0.042, depth: 0.78, floor: 0.45 };
+/**
+ * THE STAR FIELD'S DEPTH AND SCALE (sweep 10). `?cnstars=0` shows the sky as it was (for a pair).
+ *   count     how many first-magnitude stars the whole sky holds (a 16:9 frame sees three or four of them)
+ *   seed      their places: fixed in the sky, so a star never pops; change it to move every one of them
+ *   flux      the brightest one's core (the others run down to a third of it; few are bright)
+ *   glow      the soft halo round each (0 = none); `glowPx` its radius in 1080p pixels
+ *   spikes    four faint glints (0 = none); `spikePx` their length in 1080p pixels
+ *   twinkle   slow scintillation (0 = steady)
+ *   size      how much the old layers' brightest stars grow with their magnitude (0 = every star one pixel wide)
+ *   color     how far every star's tint leaves white (1 = as before): warm orange giants, blue-white hot stars
+ *   keepOff   radians kept clear round the moons, the little yellow star and the intro's faraway star
+ */
+const STARS_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnstars') === '0');
+export const STAR_LOOK = {
+  count: 72,
+  seed: 11,
+  flux: 7,
+  glow: 0.07,
+  glowPx: 4,
+  spikes: 0.1,
+  spikePx: 9,
+  twinkle: 0.16,
+  size: 0.8,
+  color: 1.5,
+  keepOff: 0.14,
+};
 // ---------------------------------------------------------------- the sky
 export interface SkyState {
   stars?: number;
@@ -184,6 +210,12 @@ const SKY_FS = /* glsl */ `
   uniform float uT, uStars, uMilky, uMoons, uGlow, uCloud, uSol, uOne, uExp, uCool, uPix, uBlur, uSpace;
   uniform vec3 uMoonA, uMoonB, uSun, uPole, uCore, uSolDir, uOneDir;
   uniform float uMoonAR, uMoonBR;
+  #define NB ${STAR_LOOK.count}
+  uniform vec4 uBright[NB];   // the first-magnitude stars: xyz direction, w temperature 0..1
+  uniform float uBrightF[NB]; // their magnitude 0..1
+  uniform vec4 uStarLook;     // flux, glow, spikes, twinkle
+  uniform vec4 uStarLook2;    // glowPx, spikePx, size, color
+  uniform vec2 uRes;
   varying vec3 vRay;
   #define RIFT_W ${RIFT.w.toFixed(4)}
   #define RIFT_DEPTH ${RIFT.depth.toFixed(3)}
@@ -194,7 +226,37 @@ const SKY_FS = /* glsl */ `
   // blackbody-ish star tint from a 0..1 temperature
   vec3 starTint(float k){
     vec3 c = mix(vec3(1.0, 0.62, 0.38), vec3(1.0, 0.93, 0.84), smoothstep(0.0, 0.45, k));
-    return mix(c, vec3(0.72, 0.82, 1.0), smoothstep(0.55, 1.0, k));
+    c = mix(c, vec3(0.72, 0.82, 1.0), smoothstep(0.55, 1.0, k));
+    // push the tint away from white (uStarLook2.w = 1 leaves it as it was)
+    return max(mix(vec3(dot(c, vec3(0.3, 0.5, 0.2))), c, uStarLook2.w), 0.0);
+  }
+  // the first-magnitude stars: fixed places, a tight core, a small soft glow, four faint glints
+  vec3 brightStars(vec3 d){
+    vec3 acc = vec3(0.0);
+    if(uStarLook.x <= 0.0) return acc;
+    float px = uPix * uRes.y / 1080.0; // a 1080p pixel: the glow keeps its size in the frame at any resolution
+    float reach = px * (uStarLook2.y * 5.0 + 20.0) + uBlur * 3.0;
+    float sharp = 1.0 - smoothstep(px, px * 3.0, uBlur);
+    for(int i = 0; i < NB; i++){
+      vec3 sd = uBright[i].xyz;
+      if(dot(d, sd) < 0.99) continue;
+      float ang = length(cross(d, sd));
+      if(ang > reach) continue;
+      float b = uBrightF[i];
+      float s0 = max(px * (0.8 + 0.5*b), uPix * 0.62);
+      float sig = max(s0, uBlur);
+      float core = exp(-0.5*ang*ang/(sig*sig)) * (s0*s0)/(sig*sig);
+      float hr = max(px * uStarLook2.x, uBlur * 1.5);
+      float halo = uStarLook.y * (0.3 + 0.7*b) * (exp(-ang/hr) + 0.22*exp(-ang/(hr*3.5))) * (px*uStarLook2.x/hr);
+      vec3 su = normalize(cross(sd, vec3(0.0, 1.0, 0.0))); vec3 sv = cross(su, sd);
+      float gx = dot(d - sd, su) / px; float gy = dot(d - sd, sv) / px;
+      float L = uStarLook2.y * (0.5 + 0.5*b);
+      float spike = (exp(-abs(gy)*1.4) * exp(-abs(gx)/L) + exp(-abs(gx)*1.4) * exp(-abs(gy)/L)) * uStarLook.z * b * sharp;
+      float fi = float(i);
+      float tw = 1.0 + uStarLook.w * (vnoise(vec3(fi*17.3, uT*(2.0 + 3.0*fract(fi*0.37)), 5.1)) - 0.5);
+      acc += starTint(uBright[i].w) * tw * (uStarLook.x * (0.35 + 0.65*b) * core + halo + spike);
+    }
+    return acc;
   }
   // one layer of point stars on a 3D cell grid (one star per cell, kept off the cell walls, so only the
   // pixel's own cell is tested); gaussian footprint never smaller than a pixel (AA) and widened by the blur
@@ -207,13 +269,14 @@ const SKY_FS = /* glsl */ `
     vec3 sd = normalize(sp);
     float ang = length(cross(d, sd));
     if(dot(d, sd) < 0.0) return vec3(0.0);
-    float sig = max(max(sig0, uPix*0.62), uBlur);
-    // magnitude: many faint, few bright (power law)
+    // magnitude: many faint, few bright (power law); the bright ones are a little wider too (uStarLook2.z)
     float m = pow(h.y, 9.0);
+    float s1 = uPix*0.62 * (1.0 + uStarLook2.z * m);
+    float sig = max(max(sig0, s1), uBlur);
     float flux = bright * (0.015 + 0.25*h.y*h.y + 3.0*m);
     // a slow scintillation, stronger near the horizon
     float tw = 1.0 + (0.18 + 0.5*(1.0 - smoothstep(0.0, 0.35, d.y))) * (vnoise(vec3(h.z*91.0, uT*(3.0 + 5.0*h.x), 3.7)) - 0.5);
-    float g = exp(-0.5*ang*ang/(sig*sig)) * (uPix*uPix*0.62*0.62) / (sig*sig);
+    float g = exp(-0.5*ang*ang/(sig*sig)) * (s1*s1) / (sig*sig);
     return starTint(h.z) * flux * tw * g;
   }
   float milkyBand(vec3 d, out float lat, out float lon){
@@ -306,6 +369,7 @@ const SKY_FS = /* glsl */ `
     st += starLayer(d, 38.0, 0.30, 2.2, 4.0, 0.0);
     st += starLayer(d, 105.0, 0.10 + 0.35*band, 0.55 + 0.4*band, 1.0, 0.0) * (1.0 - dust*0.8);
     st += starLayer(d, 290.0, 0.015 + 0.30*band, 0.10 + 0.25*band, 2.0, 0.0) * (1.0 - dust);
+    st += brightStars(d);
     // the intro's one faraway star fades in first; everything else waits on uOne
     float oneA = acos(clamp(dot(d, uOneDir), -1.0, 1.0));
     float oneSig = max(uPix*0.7, uBlur);
@@ -350,6 +414,39 @@ const SKY_FS = /* glsl */ `
   }
 `;
 
+/** the first-magnitude stars' places, temperatures and magnitudes (seeded: the same sky in every shot and render) */
+const BRIGHT = (() => {
+  let a = STAR_LOOK.seed >>> 0;
+  const rnd = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const avoid = [SKY.moonA, SKY.moonB, SKY.sol, SKY.one];
+  const dir: THREE.Vector4[] = [];
+  const mag: number[] = [];
+  const n = STAR_LOOK.count;
+  let guard = 0;
+  while (dir.length < n && guard++ < 20000) {
+    const y = rnd() * 1.9 - 0.95;
+    const ph = rnd() * Math.PI * 2;
+    const r = Math.sqrt(1 - y * y);
+    const v = new THREE.Vector3(r * Math.cos(ph), y, r * Math.sin(ph));
+    const kt = rnd();
+    if (avoid.some((m) => v.angleTo(m) < STAR_LOOK.keepOff)) continue;
+    if (dir.some((q) => v.angleTo(new THREE.Vector3(q.x, q.y, q.z)) < 0.16)) continue;
+    // one in five warm, one in four blue-white, the rest near white
+    const temp = kt < 0.2 ? 0.04 + 0.16 * rnd() : kt < 0.75 ? 0.4 + 0.2 * rnd() : 0.8 + 0.2 * rnd();
+    dir.push(new THREE.Vector4(v.x, v.y, v.z, temp));
+    // few are bright: the i-th of n gets ((i+1)/n)^2.5
+    mag.push(Math.pow((dir.length) / n, 2.5));
+  }
+  while (dir.length < n) { dir.push(new THREE.Vector4(0, -1, 0, 0.5)); mag.push(0); }
+  return { dir, mag };
+})();
+
 export class CnSky {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
@@ -384,6 +481,10 @@ export class CnSky {
         uCore: { value: SKY.core.clone() },
         uSolDir: { value: SKY.sol.clone() },
         uOneDir: { value: SKY.one.clone() },
+        uBright: { value: BRIGHT.dir },
+        uBrightF: { value: BRIGHT.mag },
+        uStarLook: { value: new THREE.Vector4(STARS_ON ? STAR_LOOK.flux : 0, STAR_LOOK.glow, STAR_LOOK.spikes, STAR_LOOK.twinkle) },
+        uStarLook2: { value: new THREE.Vector4(STAR_LOOK.glowPx, STAR_LOOK.spikePx, STARS_ON ? STAR_LOOK.size : 0, STARS_ON ? STAR_LOOK.color : 1) },
       },
       vertexShader: SKY_VS,
       fragmentShader: SKY_FS,

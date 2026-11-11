@@ -251,6 +251,15 @@ The dark room the instrument is photographed in is one block, `ROOM_LOOK`, at th
 - **Patina:** `patina` is the dark oxide in the inside corners of the turned profiles (0 = clean), `patinaTint` its colour.
 - The chorus line sits over the lower dial at 81-84, 147-150 and 208-211: after any change to `scaleBrass` or `scaleMetal`, check that the band behind it is not brighter than before (commands under "Look: the brass", with `--q '&cnroom=0'` for the before).
 
+## Look: the star field (sweep 10)
+The sky behind every shot is `CnSky` in `src/cinema/heroes/cn-world.ts`. Its first-magnitude stars are one block, `STAR_LOOK`, at the top of that file (drawn by `brightStars()` in the sky shader; the list of places is built once by `BRIGHT`). `?cnstars=0` shows the sky before (for a pair).
+- **How many, and where:** `count` bright stars at fixed places on the whole sphere, chosen by `seed` (change the seed to move them all; a star that lands behind a lyric in one shot is a reason to try the next seed). `keepOff` keeps them clear of the moons, the sun and the one star the instrument points at.
+- **How bright:** `flux` is the brightest one's core (the list falls off steeply, so only a handful read as bright). Over ~10 they start to feed the bloom.
+- **The glow and the spikes:** `glow` and `glowPx` are the soft halo's strength and radius (pixels at 1080p), `spikes` and `spikePx` the four-point diffraction spikes (0 = none; they fade out by themselves in a defocused sky).
+- **Colour and size of the old field:** `color` is the saturation of every star's tint (1 = as before), `size` widens the brightest of the small stars (0 = as before).
+- **Twinkle:** `twinkle` is how far a bright star's brightness wanders (0 = still). Keep it under ~0.25, or a clip shows it as flicker.
+- Check after any change: the pairs and the clip under "Look: the brass", with `--q '&cnstars=0'` for the before, and the lyric boxes (a star's glow must not sit behind a sung line).
+
 ## Release (exact commands)
 Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Symlink `assets/models` into the worktree, because the birds are the real `dove` model.
 
