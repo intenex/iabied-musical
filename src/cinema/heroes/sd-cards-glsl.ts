@@ -34,6 +34,17 @@ const FLIP_GLINT = 0.12;
  *   tone      each card's own tone, ± this (print runs, wear)
  */
 export const STOCK = { coat: 0.04, coatFar: 0.22, rough: 0.3, roughFar: 0.52, farAt: 70, thru: 0.09, tone: 0.08 };
+/**
+ * THE CROWD'S OWN SHADE (sweep 10, round 2: the wides). A seated fan is lit from above and in front: the head and
+ * shoulders catch the floods, the chest, lap and legs sit in the shade of the row in front and of the neighbours, and a
+ * card resting on the lap lies in that shade too. Before, every part took the same light, and from across the pitch
+ * the resting crowd was a salt-and-pepper of white lap cards with no people in it.
+ *   lap       the light left on a fan at lap height (1 = the old even body)
+ *   y0 / y1   seat-space heights (m above the pan): `lap` below y0, full light from y1 (the shoulders are at 0.55)
+ *   card      the light left on a card resting on the lap (1 = the old white speckle)
+ *   from / to the shade fades in over these distances from the lens (m), so a close keeps the light it was approved with
+ */
+export const CROWD_SHADE = { lap: 0.3, y0: 0.2, y1: 0.58, card: 0.3, from: 9, to: 30 };
 
 /**
  * The card section's shaders (builder B; internal to heroes/sd-cards.ts). Every fan and card is posed in the
@@ -81,6 +92,8 @@ flat varying vec4 vVis;
 varying float vShade;
 flat varying vec3 vFwd;
 flat varying float vGlint;
+varying float vSeatY;
+flat varying float vRaise;
 
 const float PI = 3.14159265;
 const float DOWN = 254.0;
@@ -343,6 +356,9 @@ void main() {
   // a fan holding the card up is in its shadow (and the row in front's): the grout between the cards reads dark
   vShade = part < 2.5 || (part > 9.5 && part < 11.5) ? 0.0 : raise * (1.0 - 0.8 * chest);
   vFwd = vec3(sin(aSeat.w), 0.0, cos(aSeat.w));
+  // the height on the seated body (without the lift of standing), and how far the card is raised (CROWD_SHADE)
+  vSeatY = P.y - up;
+  vRaise = raise;
 
   vec3 seat = aSeat.xyz;
   mat3 Ry = rotY(aSeat.w);
@@ -393,6 +409,8 @@ flat varying vec4 vVis;
 varying float vShade;
 flat varying vec3 vFwd;
 flat varying float vGlint;
+varying float vSeatY;
+flat varying float vRaise;
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
@@ -527,6 +545,12 @@ void main() {
   // the card held up shades its holder's face and chest, and the row in front shades the lap: from across the field
   // the gaps between the cards are dark grout, so a black or sea-blue picture reads as cards, not as the crowd
   if (!isCard) col *= 1.0 - vShade * uShadeK * (0.45 + 0.4 * smoothstep(-0.3, 0.5, dot(N, vFwd)));
+  // the crowd's own shade (CROWD_SHADE): the lap and legs in the shade of the row in front, a resting card with them
+  {
+    float cs = smoothstep(${f4(CROWD_SHADE.from)}, ${f4(CROWD_SHADE.to)}, length(cameraPosition - vW));
+    if (isCard) col *= mix(1.0, mix(${f4(CROWD_SHADE.card)}, 1.0, vRaise), cs);
+    else col *= mix(1.0, mix(${f4(CROWD_SHADE.lap)}, 1.0, smoothstep(${f4(CROWD_SHADE.y0)}, ${f4(CROWD_SHADE.y1)}, vSeatY)), cs);
+  }
   if (!isCard) {
     // cloth and hair catch the floodlight round their edges (silhouettes against the lamps)
     for (int i = 0; i < SDL_PYL; i++) {

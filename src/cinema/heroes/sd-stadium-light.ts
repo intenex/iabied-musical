@@ -76,16 +76,33 @@ export const PYLON = {
  * floods' light on the stands falls away up the tiers (they are trained on the pitch).
  */
 export const LIGHT_SHAPE = {
-  /** each pylon's share of the light (NE, SE, SW, NW): neighbours alternate, so every stand's two far pylons are a
-   *  key and a fill (1, 1, 1, 1 = the old even light; keep the mean near 1) */
-  share: [1.3, 0.72, 1.3, 0.72],
+  /** each pylon's share of the light (NE, SE, SW, NW): the scoreboard end's two pylons are the key, the other end's
+   *  the fill, so each long stand is brightest at its key end and falls away along its length, and a bowed card has a
+   *  lit side (1, 1, 1, 1 = the old even light; keep the mean near 1). Round 1 alternated them (1.3, 0.72, 1.3, 0.72):
+   *  a stand's near pair then cancelled its far pair and the stand stayed even from end to end */
+  share: [1.55, 0.45, 0.45, 1.55],
   /** the key pylons' tint and the fill pylons' tint (linear multipliers): a warm key, a cooler fill */
   keyTint: [1.0, 0.975, 0.93] as [number, number, number],
   fillTint: [0.9, 0.97, 1.08] as [number, number, number],
   /** the floods' light on the stands: full up to `fallY0` m over the pitch, down to `fallTop` of it by `fallY1` m */
   fallY0: 14,
-  fallY1: 50,
-  fallTop: 0.78,
+  fallY1: 46,
+  fallTop: 0.64,
+  /**
+   * THE SPILL'S REACH (sweep 10, round 2: the wides). The lamps are trained on the pitch; what lands on the stands is
+   * spill, and it thins with the distance from each lamp head, so a stand seen across the pitch is brightest at its key
+   * pylon's end and falls away toward the other (it was one even sheet from end to end).
+   *   reach     0 = no falloff (the old even stand) … 1 = the full inverse square
+   *   reachAt   the distance (m) at which the spill is at its nominal level (a head to the middle of the far stand)
+   *   reachMin / reachMax   the falloff's floor and ceiling (so the far end never goes black, the near end never burns)
+   *   reachY0 / reachY1     it fades in between these heights (m): the pitch and the people on it keep their even light
+   */
+  reach: 1,
+  reachAt: 232,
+  reachMin: 0.5,
+  reachMax: 2,
+  reachY0: 2,
+  reachY1: 8,
 };
 /**
  * THE HAZE'S GLOW (sweep 10): the damp air between the lens and a surface scatters the lamps' light forward, so the
@@ -99,6 +116,13 @@ export const HAZE_GLOW = {
   /** the haze the lens looks through is at least this many times the flat density (the glow needs air to show in) */
   thick: 1,
 };
+/**
+ * THE LAMPS' HALOS IN THE SKY (sweep 10, round 2): the same glow, carried on past the rim into the night sky, so a lamp
+ * head stands in a soft halo and the sky over the stand is not one flat navy (SKY_FRAG in sd-stadium.ts reads it).
+ *   gain   the share of the haze's glow the sky shows (0 = the old flat sky)
+ *   low    the haze is a layer over the bowl: the halo keeps this share straight up and all of it at the horizon
+ */
+export const SKY_HALO = { gain: 0.55, low: 0.35 };
 
 export const PYLONS: Pylon[] = (() => {
   const out: Pylon[] = [];
@@ -202,6 +226,12 @@ export const SDL_GLSL = /* glsl */ `
   #define SDL_HAZE_GAIN ${HAZE_GLOW.gain.toFixed(4)}
   #define SDL_HAZE_G ${HAZE_GLOW.g.toFixed(3)}
   #define SDL_HAZE_THICK ${HAZE_GLOW.thick.toFixed(3)}
+  #define SDL_REACH ${LIGHT_SHAPE.reach.toFixed(3)}
+  #define SDL_REACH_AT ${LIGHT_SHAPE.reachAt.toFixed(2)}
+  #define SDL_REACH_MIN ${LIGHT_SHAPE.reachMin.toFixed(3)}
+  #define SDL_REACH_MAX ${LIGHT_SHAPE.reachMax.toFixed(3)}
+  #define SDL_REACH_Y0 ${LIGHT_SHAPE.reachY0.toFixed(2)}
+  #define SDL_REACH_Y1 ${LIGHT_SHAPE.reachY1.toFixed(2)}
   uniform vec3 sdlP[SDL_N]; uniform vec3 sdlD[SDL_N]; uniform vec3 sdlC[SDL_N]; uniform vec3 sdlK[SDL_N];
   uniform float sdlR[SDL_N];
   uniform vec3 sdlAmb, sdlFogC; uniform float sdlFogD, sdlTime;
@@ -220,7 +250,12 @@ export const SDL_GLSL = /* glsl */ `
   vec3 sdlE(int i, vec3 p, out vec3 L){
     vec3 d = sdlP[i] - p; float r = length(d); L = d / max(r, 1e-4);
     float cone = sdlK[i].z > 0.5 ? 1.0 : smoothstep(sdlK[i].x, sdlK[i].y, dot(-L, sdlD[i]));
-    if (i < SDL_PYL) cone *= sdlPoolAt(p) * mix(1.0, SDL_FALL_TOP, smoothstep(SDL_FALL_Y0, SDL_FALL_Y1, p.y));
+    if (i < SDL_PYL) {
+      cone *= sdlPoolAt(p) * mix(1.0, SDL_FALL_TOP, smoothstep(SDL_FALL_Y0, SDL_FALL_Y1, p.y));
+      // the spill on the stands thins with the distance from the lamp head (LIGHT_SHAPE.reach)
+      float q = SDL_REACH_AT / max(r, 1.0);
+      cone *= mix(1.0, clamp(q * q, SDL_REACH_MIN, SDL_REACH_MAX), SDL_REACH * smoothstep(SDL_REACH_Y0, SDL_REACH_Y1, p.y));
+    }
     float fall = sdlR[i] > 0.0 ? 1.0 / (1.0 + r*r / (sdlR[i]*sdlR[i]*0.04)) * (1.0 - smoothstep(sdlR[i]*0.7, sdlR[i], r)) : 1.0;
     return sdlC[i] * cone * fall;
   }

@@ -32,6 +32,7 @@ import {
   NIGHT_TINT,
   LIGHT_SHAPE,
   SDL_GLSL,
+  SKY_HALO,
   resolveBank,
   type BankState,
 } from './sd-stadium-light.ts';
@@ -429,6 +430,7 @@ const FIELD_FRAG = /* glsl */ `
 
 const SKY_FRAG = /* glsl */ `
   ${NOISE}
+  ${SDL_GLSL}
   uniform vec3 uZenith, uHorizon, uCity, uDome;
   uniform float uSky, uFlood, uHaze;
   varying vec3 vDir;
@@ -450,6 +452,8 @@ const SKY_FRAG = /* glsl */ `
     float s = step(0.9985, hash13(sp)) * smoothstep(0.25, 0.7, el) * (1.0 - cl);
     col += vec3(s) * 0.012;
     if (el < 0.0) col = mix(col, uHorizon * 0.4, smoothstep(0.0, -0.08, el));
+    // the lamps' halos (SKY_HALO): the haze's glow toward each lamp head carries on past the rim into the sky
+    col += (sdlHazeC(d) - sdlFogC) * (uHaze * ${SKY_HALO.gain.toFixed(3)} * mix(1.0, ${SKY_HALO.low.toFixed(3)}, smoothstep(0.0, 0.9, el)));
     gl_FragColor = vec4(col * uSky, 1.0);
   }`;
 
@@ -873,6 +877,7 @@ export class Stadium {
           uSky: { value: 1 },
           uFlood: { value: 1 },
           uHaze: { value: 1 },
+          ...SDL_U,
         },
         vertexShader: /* glsl */ `varying vec3 vDir; void main(){ vDir = position; vec4 w = modelMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = gl_Position.w * 0.99999; }`,
         fragmentShader: SKY_FRAG,
