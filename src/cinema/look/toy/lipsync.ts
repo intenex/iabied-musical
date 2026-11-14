@@ -94,10 +94,19 @@ const JAW_CEIL = { knee: 0.55, base: 0.85, quiet: 0.72, hushed: 0.68, on: true }
     });
   }
 }
+/**
+ * INTENSE_CEIL (r3, r3-lips): in an excited, angry or urgent line a stressed open vowel reached JAW.max, a mouth as tall as it
+ * is wide ("Stock options" 01 18.27-18.53: 0.94 then 0.99, two gapes in a row); the reference's widest mouths, on its most
+ * stressed words, are about half as tall as wide (our jaw 0.8-0.85). The jaw eases toward JAW.max from JAW_CEIL.knee (1.0 asks
+ * 0.83, GAIN.max's 1.3 asks 0.91). `&toyoff=intenseceil` off (read when a track is built: on3 is defined further down)
+ */
+const intenseCeilOn = () => lipsOn('intenseceil') && lipsOn('lipsr2') && lipsOn('lipsr3');
 /** a syllable's jaw under its mood's ceiling (JAW_CEIL; `tg` the line's tag gain at the word, tagGain) */
 function ceilJaw(J: number, tg: number) {
   const C = !JAW_CEIL.on || tg >= GAIN.intense ? JAW.max : tg >= GAIN.base ? JAW_CEIL.base : tg >= GAIN.quiet ? JAW_CEIL.quiet : JAW_CEIL.hushed;
   const K = JAW_CEIL.knee;
+  // (INTENSE_CEIL, r3: an intense line's jaw eases toward JAW.max as the other moods' do toward theirs, instead of reaching it)
+  if (JAW_CEIL.on && tg >= GAIN.intense && J > K && intenseCeilOn()) return K + (JAW.max - K) * (1 - Math.exp(-(J - K) / (JAW.max - K)));
   if (C >= JAW.max || J <= K) return Math.min(JAW.max, J);
   return K + (C - K) * (1 - Math.exp(-(J - K) / (C - K)));
 }

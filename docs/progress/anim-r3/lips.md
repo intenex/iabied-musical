@@ -4,15 +4,22 @@ The user's second priority for this round: "the lip syncing to the audio as perf
 mouths move just like a real human might when speaking with incredibly high yet still very natural and nice looking
 precision". The sound is final (never run `tools/voice`).
 
-## RESUME HERE (2026-11-14 04:50 UTC)
+## RESUME HERE (2026-11-14 05:10 UTC)
 
 **State.** Branch `r3-lips` (worktree `out/wt-r3-lips`, dev server :5461, pid in `.vite.pid`), scratch
 `~/code/iabied-musical/out/r3/lips/` (land with `bash out/r3/lips/tools/land.sh`: it stops at a rebase conflict). r3-face's
 new heads are in (67265a576 and after) and the mouth's speech morphs are r3-lips' (the director, 04:26 UTC). Landed, in
-order: the study and spec, the lips lab, `acro`, `teethshow`, `teethlow`, `jawbox`, `tonguerest`, `roundsoft`, `eejaw` (the
+order: the study and spec, the lips lab, `acro`, `teethshow`, `teethlow`, `jawbox`, `tonguerest`, `roundsoft`, `eejaw`, `tonguedim`, `lipbow`, `intenseceil` (the
 table below). All of this round's off (`&toyoff=lipsr3`) is identical to before on every channel (lipstrace + lipsdiff,
 45,907 frames) and plays the old sculpt constants. The offline measures hold: closures never or one frame 0 / 0, vowels
 seen under 0.5 / 0.7 7 / 77, the jaw's peak within a frame of the voice's 67%.
+
+**Checked.** The face QA (teeth-through, lip-cross, lid-through; `render/toy-qa.ts --skin land`) on book-01, on and
+off: 0 issues both ways (`out/r3/lips/qa/`). Clips with sound, before (`&toyoff=lipsr3`) | after, the mouth enlarged
+under each: `out/r3/lips/review/r3-lips-all-book-01-36-48-land-pair.mp4`, `...-book-01-81-88-land-pair.mp4` (and 16
+28-34, 19 50-57, 10 64-66 where the queue got to them: `ls out/r3/lips/review`). Stills from them:
+`out/r3/lips/review/fr/p-41.63.jpg`, `fr/felix-pair.jpg`. Ada and Okafor in the lab (`out/r3/lips/lab/ada-okafor.jpg`):
+the same shapes on their old heads, nothing broken.
 
 **The exact next step** (what is left, ranked):
 1. **Look at the clips with sound** and fix what they show: `out/r3/lips/review/r3-lips-all-book-01-36-48-land-{before,after,pair}.mp4`
@@ -53,6 +60,7 @@ but for envcorr's 6); `npx tsx tools/toyface/lipstrace.mts` + `lipsdiff.py` for 
 | a stressed "ee" / "ih" opens the jaw 0.4 (was 0.5): the teeth band, not a tall mouth | `eejaw` | lipsync.ts EE_JAW (JAW_OF.i, .y) | 2,950 frames; vowels seen under 0.5 / 0.7 the same (7 / 77), words under 0.12 of the jaw 9 to 11 |
 | the tongue's colour x 0.5 and its gloss x 0.25 at any opening | `tonguedim` | face.ts TONGUE_DIM (a hook in the mouth's shading, `// r3:lips`) | `out/r3/lips/st/tonguedim-01.jpg` (off over on). The white wet highlight on a lifted tongue (an L, 01 42.6) is the tongue medium's own in materials.ts (r3-skin's): asked |
 | the lifted top lip keeps its bow: the middle 30% less, the ends 45% less | `lipbow` (sculpt switch) | sculpt-face.ts LIP_BOW, the upperLipRaise field | lab `out/r3/lips/lab/bow/` (FV, AH, EH, EE, S, smile-talk): the opening's top edge is a soft M over the teeth, not a flat line |
+| an intense line's jaw eases toward the maximum instead of reaching it (1.0 asks 0.83) | `intenseceil` | lipsync.ts INTENSE_CEIL, ceilJaw | 716 frames. "Stock options" 01 18.27-18.53: 0.94 then 0.99 becomes 0.80 then 0.85 (the reference's widest mouths are about half as tall as wide) |
 | the lips lab | none (a lab) | src/cinema/labs/look-toy-lips.ts, one line in labs/index.ts (`// r3:lips`) | 24 shapes as the lip-sync plays them: `npx tsx render/frames.ts --lab look-toy-lips --video easy-3d --at 0,1,...,23 --w 480 --h 360 --out <dir> --sheet --q '&who=june&view=0'` (view 1 three-quarter, 2 profile), 18 s |
 
 ## 1. How the reference's mouths talk (ref/anim-ref/scene01-ref.mp4)
