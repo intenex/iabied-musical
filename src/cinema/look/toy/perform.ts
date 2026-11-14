@@ -1210,11 +1210,12 @@ const BOX_REST = { turn: 0.7, out: 0.31, drop: -0.1 };
 /**
  * BOX_HUG (anim-r3 acting2; `&toyoff=boxhug`): the box carried like a person carries one (ref_001, ref_013, ref_030): walking,
  * in against the belly (`out` m ahead of the pelvis, its near wall at the cardigan) with its base `up` m over the pelvis, so
- * the elbows bend; standing, round on the hip (`turn` rad, `restOut`) with its base `restUp` over the pelvis (BOX_REST hung it
+ * the elbows bend; standing, round to the side as before at `restOut` with its base `restUp` over the pelvis (BOX_REST hung it
  * 10 cm under the pelvis on straight arms). All m at S 1.45. `pole`: the elbows' way (out to the side, down, along the box's
- * way ahead).
+ * way ahead). `down`: it eases back to the old low hold from, to this many s before the box's put-down (boxHugK), so the
+ * put-down is as it was.
  */
-const BOX_HUG = { on: anim3On('boxhug'), out: 0.25, up: 0.085, restOut: 0.29, restUp: -0.035, turn: 0.7, pole: [0.75, -0.8, -0.55] as const };
+const BOX_HUG = { on: anim3On('boxhug'), out: 0.25, up: 0.085, restOut: 0.29, restUp: -0.035, down: [1.0, 0.1] as const, pole: [0.75, -0.8, -0.55] as const };
 /** hip-checking a door shut with a box in both hands: how far the box swings round away from the leaf (rad) */
 const BOX_BUMP = 0.6;
 /** fingers on a carried box: nearly flat along its side (curled fingers would sink into the wall) */
@@ -5742,10 +5743,14 @@ export class Performer {
     const fw = fwdOf(body.yaw);
     const u = this.boxRestU(plan.id, t);
     const side = u > 0 ? this.awaySide(plan.id, t) : 1;
-    const ang = (BOX_HUG.on ? BOX_HUG.turn : BOX_REST.turn) * u * side + BOX_BUMP * (this.bumps.get(plan.id) ?? 0);
+    const ang = BOX_REST.turn * u * side + BOX_BUMP * (this.bumps.get(plan.id) ?? 0);
     const dir = fw.clone().applyAxisAngle(UP, ang);
     // (BOX_HUG: carried against the belly at the waist with the elbows bent, and resting on the hip, not hung low on straight arms)
-    const H = BOX_HUG.on ? BOX_HUG : { out: 0.27, up: 0.02, restOut: BOX_REST.out, restUp: BOX_REST.drop, turn: BOX_REST.turn };
+    // (and down to the old low hold over `down` s before it is set down, so the put-down itself is as it was: from the
+    // higher hold June's head moved 3.3 cm in a frame as the box landed, 01 at 28.43)
+    const kH = this.boxHugK(plan, t);
+    const mixH = (x: number, y: number) => x + (y - x) * kH;
+    const H = { out: mixH(0.27, BOX_HUG.out), up: mixH(0.02, BOX_HUG.up), restOut: mixH(BOX_REST.out, BOX_HUG.restOut), restUp: mixH(BOX_REST.drop, BOX_HUG.restUp), turn: BOX_REST.turn };
     const bottom = body.pelvis.clone().addScaledVector(dir, (H.out + (H.restOut - H.out) * u) * S1).addScaledVector(UP, (H.up + (H.restUp - H.up) * u) * S1);
     // (walking: the box trails the body's bob BOX_WALK.delay of a step late and dips a little further, then recovers)
     if (body.step && body.step.k > 0) {
@@ -5754,6 +5759,13 @@ export class Performer {
     }
     const m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, body.yaw + Math.PI + ang), V(1, 1, 1));
     return { m, ang, dir };
+  }
+  /** BOX_HUG: how much of it is on at t (0 with the switch off, and from `down` s before the box's put-down) */
+  private boxHugK(plan: ActorPlan, t: number) {
+    if (!BOX_HUG.on) return 0;
+    let k = 1;
+    for (const e of plan.hands) if (e.prop === 'box' && e.verb !== 'hold' && e.t > 0.05) k = Math.min(k, e.t <= t ? 0 : 1 - ss(e.t - BOX_HUG.down[0], e.t - BOX_HUG.down[1], t));
+    return minJerk(k);
   }
   private boxHoldMatrix(plan: ActorPlan, body: BodyPose, t: number) {
     return this.boxHold(plan, body, t).m;
@@ -6231,7 +6243,7 @@ export class Performer {
     const o = s === 'L' ? 'R' : 'L';
     const T = LETTER_TWO;
     let two = 0, grip = 0, cur: HandEvent | null = null;
-    let free = 1;
+    let free = 1, done = false;
     const other: { a: number; b: number }[] = [];
     let open: number | null = null;
     for (const e of plan.hands) {
@@ -6239,10 +6251,13 @@ export class Performer {
         if (e.verb === 'hold') {
           if (e.t <= t) cur = e;
         } else if (cur && e.t > cur.t) {
-          if (e.t <= t) cur = null;
+          // (the page's place holds through the put-down's carry and withdraw, where the hold is still the carry's start:
+          // let go of as the put-down began, the page and the hand under it jumped 13 cm inside a frame, 01 at 28.00)
+          if (e.t + PUT.carry + PUT.back + SETTLE.tail <= t) cur = null;
           else {
             // (the hold's last stretch: the second hand comes off before the carry to the table starts)
-            grip = 1 - ss(e.t - T.off[0], e.t - T.off[1], t);
+            grip = e.t <= t ? 0 : 1 - ss(e.t - T.off[0], e.t - T.off[1], t);
+            done = true;
             break;
           }
         }
@@ -6257,7 +6272,7 @@ export class Performer {
     }
     if (open !== null) other.push({ a: open, b: Infinity });
     if (!cur || cur.hand !== s) return { two: 0, grip: 0 };
-    if (grip === 0 && !plan.hands.some((e) => e.prop === 'letter' && e.verb !== 'hold' && e.t > t)) grip = 1;
+    if (!done) grip = 1;
     for (const iv of other) free = Math.min(free, Math.max(1 - ss(iv.a - T.busy - 0.5, iv.a - T.busy, t), ss(iv.b + 0.1, iv.b + 0.1 + T.busy, t)));
     const up = cur.t <= 0.05 ? -Infinity : cur.t + PICK.reach;
     const { show } = this.readingAt(plan, t, st);
@@ -6368,7 +6383,7 @@ export class Performer {
         // the elbows out to the sides (the forearms run along the box's sides, never through its walls)
         // (BOX_HUG.pole: with the box in at the belly the elbows go back and down by the ribs, less out: out as before, June's
         // left elbow went 2.7 cm into the door's leaf as she came in, 01 at 0-1)
-        const P = BOX_HUG.on ? BOX_HUG.pole : ([1.4, -0.45, -0.25] as const);
+        const kP = this.boxHugK(plan, t), P0 = [1.4, -0.45, -0.25], P = P0.map((x, i) => x + (BOX_HUG.pole[i] - x) * kP);
         return { ...r, fingers: BOX_FINGERS, pole: lftB.multiplyScalar(sg * P[0]).add(V(0, P[1], 0)).addScaledVector(dir, P[2]) };
       }
       case 'letter': {

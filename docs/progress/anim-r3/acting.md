@@ -259,7 +259,7 @@ lead (the look up from the letter, eyes down then up); (4) timing with weight (t
 
 ## acting2 (the second animator, 2026-11-14 05:45-06:30 UTC; branch `r3-acting2`, worktree `out/wt-r3-acting2`, :5466 / :5566)
 
-**RESUME HERE (acting2).** Took r3-acting's "not done" list for one short window. Landed (4750c8b97): items 1 and 2
+**RESUME HERE (acting2).** Took r3-acting's "not done" list for one short window. Landed (4750c8b97, and the put-down fix after it): items 1 and 2
 below, each behind its own switch. Tried and NOT landed: the folded-hands rest (item 3 below: the exact next step is
 there). Not started: the grips with the larger hands, the sit as one move, Felix's point. Both vite servers (:5466,
 :5566) are stopped; the worktree `out/wt-r3-acting2` is left in place. Scratch and evidence:
@@ -291,7 +291,9 @@ unchanged (`holdPose0` 'letter', GRIPS.page). What is new, all in perform.ts:
   fist (a preset for r3-hands, then use it for both hands while `two` is on). Standing holds are one-handed still. Not
   checked beyond 01: 17 at 34-38 and 19 at 2-14 (the letter there), any film where the other hand holds a cup meanwhile.
 
-**2. BOX_HUG (`boxhug`): June's box** (ref_001, ref_013, ref_030). Only where the box sits and where the elbows go:
+**2. BOX_HUG (`boxhug`): June's box** (ref_001, ref_013, ref_030). (It eases back to the old low hold over the second
+before the box's put-down, `down`, `boxHugK`, so the put-down itself is as it was: see the continuity QA below.) Only
+where the box sits and where the elbows go:
 walking, 0.25 m ahead of the pelvis (its near wall at the cardigan) with its base 8.5 cm over the pelvis (it was 0.27 and
 2 cm: straight arms); standing, round to the side as before (0.7 rad) at 0.29 with its base 3.5 cm under the pelvis
 (BOX_REST hung it 10 cm under, on straight arms); the elbows back and down by the ribs (`pole`: out as before, with the box
@@ -313,9 +315,16 @@ reads as carried (`out/r3/acting2/b0box/sheet.jpg` before; `a5box/sheet.jpg` the
 with the switches off too), penetration 1 (1.1 cm, June's right hand and the box at 28.88), twin-hands 1 (June's box,
 1.0-3.4). Framing reports differ: the box in Felix's close (edge-prop) 29% of it in frame over 9.25-22.4 against 16% over
 9.25-16.5, June in his close 11% against 8%, and the box across the lens for 0.75 s as it is set down (27.5-28.25, 11% of
-the frame; not reported with the switches off). book-19: 8 penetrations (1.4 cm) and 1 twin-hands in both. The continuity
-(jump) and skin passes were NOT run on these two changes: run `--jump land --kinds jump,overspeed,strobe` on 01 0-40 and
-19 0-16 before a release. On the way: the letter against Felix's left forearm (1.3 cm at 27.50, the second hand leaving
+the frame; not reported with the switches off). book-19: 8 penetrations (1.4 cm) and 1 twin-hands in both.
+**Continuity** (`--jump land --kinds jump,overspeed,strobe`, 01 at 0-40 and 19 at 0-20, on against off; `qj3-on`,
+`qj-off`, `qj2-19on`, `qj2-19off`): the first landing (4750c8b97) ADDED four jumps in 01, found by this pass and fixed
+in the next commit: the letter and Felix's hand 13 cm inside a frame at 28.00 (the page's centring was dropped the
+moment its put-down began: `letterTwoAt` now holds `two` through the carry and the withdraw), June's elbows 9.4 cm at
+28.00 and her head 3.3 cm at 28.43 (the put-down started from the higher hold with other elbows: BOX_HUG now eases out
+before it). After the fix 01 has the same three jumps, eight overspeeds and one strobe on as off, and 19 the same
+record counts. The skin pass was not run. With the fix the contact scan of 01 is unchanged (`qa7-on`); the box across
+the lens reads 24.4-28.4, 14% (`fg/sheet.jpg`, [on over off] at 25, 26.5, 27.5: the box a little higher at the left of
+Felix's close). On the way: the letter against Felix's left forearm (1.3 cm at 27.50, the second hand leaving
 late: `off` and `arcOut`), Felix's hands as each other's mirror for 2 s (twin-hands: `turn`), June's elbow in the door
 (`pole`).
 
