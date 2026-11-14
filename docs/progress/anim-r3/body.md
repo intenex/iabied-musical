@@ -1,16 +1,20 @@
 # r3-body: June's and Felix's proportions and the forms of their bodies and clothes
 
 Brief: [brief.md](brief.md). Mine: `rig.ts` (DIMS, the bind pose), `sculpt.ts` except the hair, `character.ts`, `bake.ts`,
-`worker.ts`, the cloth panels in `follow.ts`, `labs/look-toy.ts`. Branch `r3-body`, dev server :5456, a frozen copy of my
-tree :5656 (for QA while editing; restart it to pick up edits), a baseline worktree `out/wt-r3-body-base` (detached at
-whatever origin/anim-r3 the comparison needs) frozen on :5556. Scratch: `~/code/iabied-musical/out/r3/body/`.
+`worker.ts`, the cloth panels in `follow.ts`, `labs/look-toy.ts`. Branch `r3-body`, worktree `out/wt-r3-body` (kept, clean,
+at the last landing). How I worked: the dev server on :5456, a frozen copy of the tree on :5656 for QA while editing
+(restart it to pick up edits; wait for its dependency scan before the first page), a baseline worktree detached at the
+origin/anim-r3 to compare against, frozen on :5556. **At the wrap all three servers are stopped and the baseline worktree
+is removed; start them again as brief.md says.** Scratch: `~/code/iabied-musical/out/r3/body/` (pruned from 544 MB to
+5 MB at the wrap: the QA reports `qa-*`, the cited stills, and `evidence/`: before-* at the round's start, after-* at the
+last landing, 16:9 and 9:16).
 
 ## RESUME HERE
 
 **State:** the proportions, the shoulders, the necklines, the neck's root and the garments' main forms have landed. With
 r3-face's heads, r3-hair's hair and r3-cloth's materials on them, June and Felix read as people in clothes in closes and
 wides (book-01 16.7, 30, 41, 58, 84; 16 24, 33.7, 45.6; 19 37, 51; 14 1, 16.3; 9:16 of 01 41, 84 and 16 33.7, 45.6:
-`out/r3/body/p9/`). Ada and Okafor are untouched (every change is behind `DIMS[id].trap`, `FRONTS[id]`, `TEE_NECK[id]` or
+`out/r3/body/evidence/`). Ada and Okafor are untouched (every change is behind `DIMS[id].trap`, `FRONTS[id]`, `TEE_NECK[id]` or
 an `id ===` test; 19 and 10 checked).
 
 **Landed** (newest last)
