@@ -317,7 +317,7 @@ export const STRANDS_ON = typeof location === 'undefined' || new URLSearchParams
  * `thick` (head units) above the groom's hairline drawn back by `inset` (the strands' roots cover its edge), and for June
  * the knot's core, `knot` of the knot's radii, on the knot's bone
  */
-const HAIR_CAP_GEO = { thick: { june: 0.0032, felix: 0.0038 } as Partial<Record<CharId, number>>, inset: { june: 0.004, felix: 0.0012 } as Partial<Record<CharId, number>>, knot: 0.74 };
+const HAIR_CAP_GEO = { thick: { june: 0.0032, felix: 0.0038 } as Partial<Record<CharId, number>>, inset: { june: 0.005, felix: 0.0012 } as Partial<Record<CharId, number>>, knot: 0.74 };
 function hairCap(id: CharId): Tagged {
   const base = headExact(id);
   const hl = HAIRLINE[id]!;
@@ -327,7 +327,8 @@ function hairCap(id: CharId): Tagged {
     sdf(
       (x, y, z) => {
         const over = y - hl(az(x, z)) - (HAIR_CAP_GEO.inset[id] ?? 0.004);
-        return smax(base(x, y, z) - th0 * (0.25 + 0.75 * ss(0, 0.02, over)), -over, 0.004);
+        // (a full edge, not a feathered lip: thinner than the mesh's cells, the lip broke into steps where it met the skin)
+        return smax(base(x, y, z) - th0 * (0.6 + 0.4 * ss(0, 0.012, over)), -over, 0.003);
       },
       [
         [-0.17, -0.02, -0.17],
