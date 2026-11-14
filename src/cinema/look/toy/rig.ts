@@ -292,9 +292,11 @@ export const FACE: Record<CharId, FaceSpec> = {
     nose: { y: 0.104, r: [0.011, 0.01, 0.0105], k: 0.012, lift: 0.003 },
     ear: { c: [0.099, 0.128, -0.012], r: [0.0095, 0.027, 0.018] },
     // (r3:face2: r 0.0395: a larger ball in an opening of the same width (HEAD2.eye in / out): a taller eye and a larger iris)
-    eye: { x: 0.044, y: 0.146, ...ADULT_EYE, r: 0.042, proud: 0.135 },
-    // (r3:face2: arch 0.007: a soft arch over the taller eye)
-    brow: { x: 0.048, y: 0.18, len: 0.064, th: 0.0068, arch: 0.0105, tilt: -0.02 },
+    // (r3:face3: x 0.044 r 0.042 with HEAD2.eye in 0.6 / out 0.64: each eye 0.24 of the face's width against ref_073's 0.31; the
+    // director: widen them toward 0.29, nine-tenths of an eye-width between them. Step 1: 0.26)
+    eye: { x: 0.047, y: 0.146, ...ADULT_EYE, r: 0.045, proud: 0.135 },
+    // (r3:face2: arch 0.007: a soft arch over the taller eye) (r3:face3: x 0.048, out with the eye)
+    brow: { x: 0.051, y: 0.18, len: 0.064, th: 0.0068, arch: 0.0105, tilt: -0.02 },
     mouth: { y: 0.075, hw: 0.034 },
     iris: FAMILY.iris,
     // (r3:face: 0.6 and 0.24 on the old 0.0325 ball; the same iris on the larger ball, white either side of it)

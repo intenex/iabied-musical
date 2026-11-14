@@ -135,7 +135,8 @@ export interface Head2 {
 export const HEAD2: Partial<Record<CharId, Head2>> = {
   june: {
     // (orbit c [0.055, 0.14, 0.057] r.x 0.04: a plate from temple to temple; nearer the middle and further back, the face turns toward the ears from the eyes' outer corners)
-    orbit: { c: [0.048, 0.146, 0.051], r: [0.033, 0.042, 0.042], k: 0.03 },
+    // (r3:face3: c.x 0.048, out with the eye)
+    orbit: { c: [0.051, 0.146, 0.051], r: [0.033, 0.042, 0.042], k: 0.03 },
     ridge: { c: [0.036, 0.19, 0.069], r: [0.044, 0.028, 0.032], k: 0.034 },
     muzzle: 0.011,
     nose: {
@@ -168,7 +169,8 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
     // (up 0.42, down 0.385 with the lash line at 0.30: small and heavy for her face, a pale band under the iris; taller, not wider)
     // (in 0.64, out 0.68 on the 0.0395 ball: the same width on the larger ball, so the eye is taller, not wider)
     // (down 0.345: in an upward look, 01 at 46 and 58, a pale crescent of ball still showed under the iris; the lower edge over the iris's lower sixth)
-    eye: { skin: 1.056, k: 0.2, up: 0.5, down: 0.305, in: 0.6, out: 0.64, tilt: 0.11, n: 1.8, edge: 0.0022 },
+    // (r3:face3: in 0.6, out 0.64 on the 0.042 ball: narrower on the face than the reference's; wider, step 1)
+    eye: { skin: 1.056, k: 0.2, up: 0.5, down: 0.305, in: 0.62, out: 0.67, tilt: 0.11, n: 1.8, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0075, tragus: 0.0042 },
   },
   felix: {
