@@ -79,17 +79,18 @@ interface Fabric {
 
 // ---------------------------------------------------------------------------------------------- the wardrobe's fabrics
 /**
- * JUNE'S CARDIGAN: cream chunky knit. Columns of V stitches 9.5 mm wide and 5.4 mm tall in figure units (the reference's
- * sleeve shows ~15 columns across it and its half front ~11, ref_030: at 6.8 x 4 mm ours showed twice that and read as a
- * fine rib), 1.9 mm of relief; valleys between the columns go to color2 of the yarn's colour.
+ * JUNE'S CARDIGAN: oatmeal chunky knit. Columns of V stitches 11.5 mm wide and 6.4 mm tall in figure units (the reference's
+ * sleeve shows ~14 columns across it and its half front ~11, ref_030: at 6.8 x 4 mm ours showed twice that and read as a
+ * fine rib, at 9.5 x 5.4 still a size too fine next to it), 2.7 mm of relief; valleys between the columns go to color2 of
+ * the yarn's colour (dark and deep in the reference).
  */
 const CARDIGAN: Fabric = {
   kind: 'knit',
-  color: 0xd0bea2,
-  color2: [0.5, 0.44, 0.4],
+  color: 0xcbbca6,
+  color2: [0.36, 0.32, 0.3],
   base: { rough: 0.96, sheen: 1, sheenColor: 0x6e6252, sheenRough: 0.7, coat: 0, wrap: 0.42, sss: [0.85, 0.66, 0.5], speckle: 0, aoAlb: 0.6 },
   specular: 0.15,
-  gauge: [0.0095, 0.0054, 0.0019],
+  gauge: [0.0115, 0.0064, 0.0027],
   off: 0.017,
   open: { o0: 0.012, o1: 0.07, y0: -0.06, band: 0.03 },
   rib: { w: 0.0052, h: 0.0038, depth: 0.5, cuff: 30 },
@@ -185,8 +186,12 @@ const FABRICS: Partial<Record<CharId, Record<string, Fabric>>> = {
  * columns drew 40% narrower: a dense net of stitches under the arm in the wides)
  */
 const BODY_CORNER = 1;
-/** a limb's arc: the centreline's radius round the bind pose's bent elbow and knee (figure metres; wider than any sleeve or leg, so no row folds over) */
-const LIMB_ARC = 0.07;
+/**
+ * a limb's arc: the centreline's radius round the bind pose's bent elbow and knee (figure metres; wider than any sleeve or
+ * leg, so no row folds over). At 0.07 the rows inside the elbow drew 3.5x closer, a fan of arcs in the crook of June's arm;
+ * at 0.11 under 2x
+ */
+const LIMB_ARC = 0.11;
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

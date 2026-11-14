@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**State (landing 5).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
+**State (landing 6).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
 a ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
 buttonholes, worn pale edges), tee (mustard jersey), jeans (indigo twill, felled seams in tan thread, faded thigh fronts,
 a stitched hem) and buttons (horn, four holes, thread). Shoes, Ada and Okafor keep the wardrobe's vinyl (the director's
@@ -75,6 +75,10 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
 - **5** the trunk's coordinates on a stadium section (`BODY_CORNER` 1, the half-width between waist and hips: the columns
   under the arm no longer draw 40% narrower), rows and columns fade a little earlier (a foreshortened side read as a net of
   zigzags in the wide). Evidence: `out/r3/cloth/v14` (after), `base` (before).
+
+- **6** the cardigan a size chunkier (11.5 x 6.4 mm columns and rows, 2.7 mm relief: next to ref_030 the 9.5 mm gauge still
+  read fine), deeper darker valleys, an oatmeal yarn; the limb arc 0.11 (no fan of rows in the crook of the arm). Evidence:
+  `out/r3/cloth/v16/cmp.png` (ours left, the reference right), `v17/two.png` (close and wide).
 
 ## Asks (for other owners)
 
