@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**State (2026-11-13, landing 1).** The hand is a new anatomical sculpt on the same skeleton, one surface per character, with
+**State (2026-11-13, landing 4).** The hand is a new anatomical sculpt on the same skeleton, one surface per character, with
 nail plates. Every preset, grip and contact works as before (the QA's book-01 counts are the baseline's exactly).
 
 **Landed**
@@ -36,6 +36,13 @@ nail plates. Every preset, grip and contact works as before (the QA's book-01 co
    wrap near each other, each a little lower than the one before, instead of splayed round the cup. QA book-01 after it
    (and after rebasing on the others' work): foreground 1, self 2 (4.1 cm), held-inside 2 (1.5 cm: the letter against
    Felix's forearm at 22.6, the arm's), twin-hands 1; no penetration.
+
+4. *Straight fingers that are straight, and bends by digit* : `BIND_CURL` 0.1, 0.14, 0.08 (it was 0.22, 0.3, 0.18: a
+   finger held straight kept its bind's creases as notches, a gnarled stick in a point's outline); `skinHand` (replaces
+   bakeSkin for the hand): a digit's vertex is weighted only among its own digit's bones and the palm, so neighbours
+   never drag each other, and the blend along a digit is wider (`HAND_BAKE.softChain` 0.0036). The fist and the point
+   curl a little less at the tips (`HANDS.fist`, `HANDS.point`): the nails were digging into the palm's new pads.
+   QA book-01: unchanged from landing 3. Seen in 16 at 30.3 (the point) and 45.6 (the rub), 01 at 50, 93.
 
 **Next, in order (the director's cut-down list, 2026-11-13):** the presets and grips book-01 uses (the letter in both hands,
 flat on the table, round the glass, the box, the mug), then 16's point and face rub. Skipped this round: finger motion,

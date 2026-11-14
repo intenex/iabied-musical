@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cone, ellipsoid, box, sphere, xform, type SDF } from '../../heroes/pieces-sculpt.ts';
-import { Tagged, meshSparse, bakeSkin } from '../../heroes/qz-puppets-mesh.ts';
+import { Tagged, meshSparse } from '../../heroes/qz-puppets-mesh.ts';
 import type { V3 } from './rig.ts';
 
 /**
@@ -78,8 +78,13 @@ export const FINGERS: FingerSpec[] = [
 export const THUMB = { root: [0.016, -0.004, 0.0075] as V3, dir: [0.52, -0.46, 0.72] as V3, l: [0.0205, 0.017, 0.0148] as [number, number, number], r: [0.0082, 0.0073, 0.0067, 0.0056].map((x) => x * FINGER_SLIM.r) as [number, number, number, number], bend: [0.12, 0.18] as [number, number] };
 /** each finger's radius along it (× r): the knuckle, the middle and end joints, the tip (a finger tapers, never a sausage) */
 export const HAND_TAPER = [1, 0.88, 0.76, 0.6];
-/** the bind curl of every finger's knuckle, middle and end joints (rad): a relaxed hand, so every pose is within reach of it */
-export const BIND_CURL: [number, number, number] = [0.22, 0.3, 0.18];
+/**
+ * the bind curl of every finger's knuckle, middle and end joints (rad): a nearly straight finger with a little of the relaxed
+ * hand's curl, so every pose is within reach of it. (anim-r3: it was 0.22, 0.3, 0.18: sculpted that curled, a finger held
+ * straight, a point's or an open hand's, kept the creases of its bind's bends as notches along it, a gnarled stick in outline;
+ * the straight and nearly straight fingers are the ones the lens sees, a fist hides its own)
+ */
+export const BIND_CURL: [number, number, number] = [0.1, 0.14, 0.08];
 /** a FingerPose's curl → the joints: knuckle = curl, middle = curl × tip × pip, end = curl × tip × dip */
 export const HAND_JOINT = { pip: 0.95, dip: 0.62 };
 /** the pinky's extra curl over the ring's when a pose gives only three curls (rad); the default cascade (rad per finger) */
@@ -568,8 +573,8 @@ export const HANDS = {
   pinch: { curl: [1.0, 0.55, 0.4, 0.25], tip: 0.7, spread: 0.12, thumb: 0.75, thumbCurl: 0, joints: [[1.0, 0.665, 0.434], [0.55, 0.47, 0.307], [0.4, 0.38, 0.248], [0.25, 0.261, 0.17]] },
   // (the thumbs of wrap, fist and point lie on the curled fingers, not through them: the QA's finger-through, 8-17 mm)
   wrap: { curl: [0.98, 1.04, 1.1, 1.16], tip: 0.85, spread: 0.0, thumb: 0.55, thumbCurl: 0.8 },
-  fist: { curl: [1.45, 1.52, 1.58, 1.62], tip: 1.15, spread: 0.0, thumb: -0.2, thumbCurl: 0.6 },
-  point: { curl: [0.02, 1.4, 1.48, 1.55], tip: 1.0, spread: 0.0, thumb: 0.35, thumbCurl: 0.25 },
+  fist: { curl: [1.42, 1.49, 1.55, 1.59], tip: 1.06, spread: 0.0, thumb: -0.2, thumbCurl: 0.6 },
+  point: { curl: [0.02, 1.38, 1.46, 1.53], tip: 0.96, spread: 0.0, thumb: 0.35, thumbCurl: 0.25 },
   // (the open hand of a gesture: the index straightest and apart toward the thumb, the middle and ring together a little more
   // curled, the pinky curled most and fanned off: spread evenly in one plane it read as a starfish, critic r8: 16 at 22.5-24)
   // (run 3: each finger's joints its own, so the tips step down from the index to the pinky instead of lying in one plane:
@@ -838,8 +843,8 @@ export const handChain = (bone: number) => (bone === 0 ? 0 : bone <= 12 ? 1 + Ma
  * at 36 s). `rays` cosine-spread rays out to `far`, a hit nearer counting more; never under `floor`.
  */
 export const HAND_AO = { far: 0.016, rays: 16, steps: 22, hit: 0.0003, start: 0.0008, floor: 0.45 };
-/** the hand's meshing cell (sculpt units) and its skin weights' softness */
-export const HAND_BAKE = { cell: 0.00085, soft: 0.0024 };
+/** the hand's meshing cell (sculpt units), its skin weights' softness, and their softness along one digit (skinHand) */
+export const HAND_BAKE = { cell: 0.00085, soft: 0.0024, softChain: 0.0036 };
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 function seen(px: number, py: number, pz: number, nx: number, ny: number, nz: number, f: SDF) {
   const { far, rays, steps, hit, start } = HAND_AO;
@@ -885,12 +890,55 @@ function bakeHandAO(g: THREE.BufferGeometry, st: HandStyle) {
   g.setAttribute('ao', new THREE.BufferAttribute(AO, 1));
 }
 
+/**
+ * the hand's skin weights (anim-r3): each vertex by how near each bone's primitives are (as bakeSkin), but only among the bones
+ * of its own digit and the palm: a finger's side never follows its neighbour (two fingers touching at their roots dragged each
+ * other's skin when one curled and the other stayed), so the blend along a digit can be wider (HAND_BAKE.softChain) and a joint
+ * bends as a soft arc instead of a fold. A vertex of the palm blends with every digit's root as before (HAND_BAKE.soft)
+ */
+function skinHand(g: THREE.BufferGeometry, T: Tagged) {
+  const P = g.getAttribute('position');
+  const n = P.count;
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  const per = new Float32Array(NHAND);
+  const prims = T.S.prims.filter((p) => !p.sub && p.bone >= 0);
+  for (let i = 0; i < n; i++) {
+    per.fill(1e9);
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    for (const p of prims) {
+      const d = p.f(x, y, z);
+      if (d < per[p.bone]) per[p.bone] = d;
+    }
+    let best = 0;
+    for (let b = 1; b < NHAND; b++) if (per[b] < per[best]) best = b;
+    const chain = handChain(best);
+    const cand: [number, number][] = [];
+    for (let b = 0; b < NHAND; b++) {
+      if (per[b] > 1e8) continue;
+      const c = handChain(b);
+      // (a digit's vertex: its own chain and the palm; the palm's: every bone)
+      if (chain !== 0 && c !== 0 && c !== chain) continue;
+      const soft = chain !== 0 && c === chain ? HAND_BAKE.softChain : HAND_BAKE.soft;
+      cand.push([b, Math.exp(-(per[b] - per[best]) / soft)]);
+    }
+    cand.sort((a, b) => b[1] - a[1]);
+    let tot = 0;
+    for (let q = 0; q < 4 && q < cand.length; q++) tot += cand[q][1];
+    for (let q = 0; q < 4; q++) {
+      si[i * 4 + q] = q < cand.length ? cand[q][0] : 0;
+      sw[i * 4 + q] = q < cand.length ? cand[q][1] / tot : 0;
+    }
+  }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+}
+
 /** a character's hand, meshed, skinned to HAND_BONES and its occlusion baked (hand space, right hand) */
 export function buildHand(who: HandWho = 'june'): THREE.BufferGeometry {
   const st = HAND_STYLE[who];
   const T = handField(st);
   const g = meshSparse(T.eval, T.S.min, T.S.max, HAND_BAKE.cell);
-  bakeSkin(g, T, NHAND, HAND_BAKE.soft);
+  skinHand(g, T);
   bakeHandAO(g, st);
   return g;
 }
