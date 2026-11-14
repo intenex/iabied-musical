@@ -231,6 +231,13 @@ varying float vToyShade;
 #ifdef TOY_KNIT
 varying vec2 vKnit;
 #endif
+#ifdef TOY_LID
+// A LID SHELL (asLid): a dome over the eyeball, lit as a dome it reads as a goggle on the face (paler or deeper than the
+// skin round it, the integration check's must-fix 1). LID_FLAT turns its shading normal this far toward the eye's forward
+// axis: about the face's own normal at the socket, so the shell takes the light the face round it takes
+varying vec3 vToyFwd;
+#define LID_FLAT 0.7
+#endif
 // the baked occlusion as the fragment uses it (the skin lifts it round the eyes)
 float toyAO = 1.0;
 float toyHash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -305,7 +312,10 @@ uniform vec2 uTeethEdge;
 // (face.ts lidM), and the face round them must be the same skin
 #define SKIN_LID_CLEAR vec2(1.25, 2.1)
 #define SKIN_SOCKET_LIFT 0.5
-#define SKIN_LID_AO_LIFT 0.85
+#define SKIN_LID_AO_LIFT 0.5
+// the face right at an opening's rim is matt (its sheen and highlights × 1 - this): the fold's tight edge drew a pale hard
+// line round each eye, the goggle's rim
+#define SKIN_RIM_MATT 0.9
 // a nostril's hollow: its colour (× the skin) and how much of the light it loses
 #define SKIN_NOSTRIL_COL vec3(0.5, 0.36, 0.32)
 #define SKIN_NOSTRIL_DARK 0.85
@@ -364,6 +374,7 @@ float toyOil = 0.0;
 // 1 off an eye's opening, 0 right round it (SKIN_LID_CLEAR); 1 inside a nostril's hollow
 float toyLidF = 1.0;
 float toyNostril = 0.0;
+float toyRimMatt = 0.0;
 // (look-dev, &toydbg=8: the zones as data: flush red, oil green, cool blue; &toydbg=9: thin flesh)
 vec3 toyZoneDbg = vec3(0.0);
 // (LIP_COOL) a cool highlight comes back warm-white at its own brightness, by k
@@ -561,6 +572,9 @@ ${SKIN_UNDER_DEFS}#endif
 attribute vec2 knit;
 varying vec2 vKnit;
 #endif
+#ifdef TOY_LID
+varying vec3 vToyFwd;
+#endif
 `;
 
 const VERT_BODY = /* glsl */ `
@@ -581,6 +595,10 @@ vAO = mix(ao, 1.0, SKIN_UNDER_AO * clamp(toyShade / SKIN_UNDER_AO_AT, 0.0, 1.0) 
 #ifdef TOY_KNIT
 vKnit = knit;
 #endif
+#ifdef TOY_LID
+// (the eye's forward axis in view space: the lid shells' own +z)
+vToyFwd = normalMatrix * vec3(0.0, 0.0, 1.0);
+#endif
 `;
 
 /** the colour step: occlusion into albedo, speckle, the face */
@@ -596,6 +614,7 @@ const FRAG_COLOR = /* glsl */ `
     // occlusion: a paler crescent beside the face's, June's laugh at 19 51)
     vec2 toyEo = (vec2(abs(vRest.x), vRest.y) - uSkinEye.xy) / uSkinEye.zw;
     toyLidF = smoothstep(SKIN_LID_CLEAR.x, SKIN_LID_CLEAR.y, length(toyEo));
+    toyRimMatt = SKIN_RIM_MATT * (1.0 - smoothstep(1.1, 1.7, length(toyEo))) * uSkinFx.w;
     float toySock = (1.0 - smoothstep(1.7, 3.2, length(toyEo * vec2(0.8, 1.0)))) * smoothstep(0.0, 0.04, vRest.z);
     toyAO = mix(toyAO, 1.0, max(SKIN_SOCKET_LIFT * toySock, SKIN_LID_AO_LIFT * (1.0 - toyLidF)) * uSkinFx.z);
     // SKIN_NOSTRIL: inside a nostril's hollow (uNostrilC, uNostrilR: sculpt-face.ts HEAD2.nose.nostril) the skin is dark
@@ -940,6 +959,9 @@ const FRAG_NORMAL = /* glsl */ `
     h += toyWrinkles(vRest);
 #endif
 #endif
+#ifdef TOY_LID
+    normal = normalize(mix(normal, normalize(vToyFwd), LID_FLAT));
+#endif
     normal = toyBump(-vViewPosition, normal, h, faceDirection);
   }
 `;
@@ -1026,6 +1048,18 @@ const LIGHTS_BEGIN_SKIN = THREE.ShaderChunk.lights_fragment_begin
 		}`,
   );
 if (!LIGHTS_BEGIN_SKIN.includes('toyPenumbra( toyS )') || !LIGHTS_BEGIN_SKIN.includes('toyThru = directLight.color')) console.warn('[look-toy] the skin\'s lights patch did not apply');
+
+/**
+ * marks a skin material as a lid shell (face.ts lidM): TOY_LID, LID_FLAT. Call it once, right after the material is made
+ * (before its first draw)
+ */
+export function asLid(m: THREE.MeshPhysicalMaterial) {
+  m.defines = { ...(m.defines ?? {}), TOY_LID: '' };
+  const prev = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => `${prev()}-lid`;
+  m.needsUpdate = true;
+  return m;
+}
 
 /** the teeth's and the tongue's uniforms: the mouth's frame (sculpt-face.ts mouthFrame) and the teeth's edges */
 function mouthUniforms(o: VinylOpts) {
@@ -1361,15 +1395,17 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     float toyNs = 1.0 - SKIN_NOSTRIL_DARK * toyNostril;
     reflectedLight.directDiffuse *= toyNs;
     reflectedLight.indirectDiffuse *= 1.0 - 0.5 * SKIN_NOSTRIL_DARK * toyNostril;
-    reflectedLight.directSpecular *= 1.0 - toyNostril;
-    reflectedLight.indirectSpecular *= 1.0 - toyNostril;
+    // (and matt at an eye's rim, SKIN_RIM_MATT)
+    float toyMt = (1.0 - toyNostril) * (1.0 - toyRimMatt);
+    reflectedLight.directSpecular *= toyMt;
+    reflectedLight.indirectSpecular *= toyMt;
 #ifdef USE_CLEARCOAT
-    clearcoatSpecularDirect *= 1.0 - toyNostril;
-    clearcoatSpecularIndirect *= 1.0 - toyNostril;
+    clearcoatSpecularDirect *= toyMt;
+    clearcoatSpecularIndirect *= toyMt;
 #endif
 #ifdef USE_SHEEN
-    sheenSpecularDirect *= 1.0 - toyNostril;
-    sheenSpecularIndirect *= 1.0 - toyNostril;
+    sheenSpecularDirect *= toyMt;
+    sheenSpecularIndirect *= toyMt;
 #endif
   }
 #endif

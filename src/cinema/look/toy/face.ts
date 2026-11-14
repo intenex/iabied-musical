@@ -4,7 +4,7 @@ import { animOn } from './anim.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
 import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, sculptOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
 import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT, BROW2, HEAD2, LID2 } from './sculpt-face.ts';
-import { faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type VinylOpts } from './materials.ts';
+import { asLid, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type VinylOpts } from './materials.ts';
 import { eyeMaterial, paintLid, lashFringe, tuckWing, browHair, LASH_VINYL, BROW_VINYL, BROW_COLOR, BROW_HAIR, type EyeLights } from './eyes.ts';
 
 /**
@@ -687,6 +687,7 @@ export class ToyFace {
     const lidM = HEAD2[this.id] && !LID_SKIN_OWN ? (LID_PLAIN ? wear('skin') : wear('skin', { color: l2, coat: LID_TONE2.coat, sheen: LID_TONE2.sheen, rough: LID_TONE2.rough, envI: LID_TONE2.env })) : wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
     // (the lash line and the lower lid's rim are painted on the shells, eyes.ts LID_PAINT)
     lidM.vertexColors = true;
+    asLid(lidM); // r3:skin (the lid shells take the light the face round them takes: materials.ts TOY_LID, LID_FLAT)
     return { faceM, lidM };
   }
 

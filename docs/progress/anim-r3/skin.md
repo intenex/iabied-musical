@@ -58,6 +58,17 @@ toy heads with their own `SKIN` rows: not tuned (the director: June and Felix on
    edge toward the gum (`TEETH_LIP_SHADE` is now measured in from the edge: off the lip line it darkened the edge itself
    once r3-lips lowered the teeth, and a slightly open mouth was one dark shape with brown teeth).
 
+10. the integration check's must-fix 1, the goggle lids (my side of it; `docs/progress/anim-r3/qa.md` row 1): a lid shell
+    is a dome over the eyeball and was lit as a dome, so it read paler or deeper than the socket round it. `asLid(lidM)`
+    (one line in face.ts after `lidM.vertexColors = true`, marked `// r3:skin`) sets `TOY_LID`: the shell's shading normal
+    turns `LID_FLAT` 0.7 of the way to the eye's forward axis, about the face's own normal there, so the shell takes the
+    light the face round it takes. On the face, the rim of an eye's opening is matt (`SKIN_RIM_MATT` 0.9: the fold's tight
+    edge drew a pale hard line) and the occlusion's lift right round the opening is 0.5 (`SKIN_LID_AO_LIFT`, was 0.85).
+    **r3-eyes: nothing of yours is changed or reverted** (`LID_TONE2`, the coat of 0.02, the vertex colours stand): with
+    the flattened normal the shells could take the face's own sheen and roughness again (the pale crescents that made you
+    matt them came from the dome's grazing edge). What is left of the oval is the shell's own edge and fit (yours), and
+    the shells take no shadow map (`receiveShadow = false`, face.ts) while the face does.
+
 **In flight:** nothing uncommitted.
 
 **What is left, ranked** (the exact next step is the first)
@@ -138,6 +149,7 @@ No hard-coded coordinates: a re-sculpt that moves the anchors moves the zones. A
 ## Hooks in files I don't own (all marked `// r3:skin`)
 
 - `character.ts` `look()`: `who: id` on every `vinyl()` call (one word), so a skin finds its `SKIN` row and anchors.
+- `face.ts` `skinMaterials()`: `asLid(lidM)` after the lid material is made (one line, and `asLid` in the import).
 - `face.ts` `teethM`, `tongueM`: `medium: 'teeth'` and `medium: 'tongue'` in place of `'plain'` (two words).
 - `character.ts` hands: each hand gets its own skin material, `look(W.skin, { hand: mir ? -1 : 1 })`, pushed to
   `skinMats` (three lines), so knuckles, fingertips and thin fingers can be painted in hand space.
