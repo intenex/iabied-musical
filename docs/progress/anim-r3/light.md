@@ -192,3 +192,24 @@ Worktree `out/wt-r3-light2` (branch `r3-light2`), dev server :5467, scratch `~/c
    is in with a little air, the eyes at 0.42-0.44 of the frame's height (`k1.jpg`). `&toyr3knot=0` is the old cut,
    `&toyr3knot=zoom,eyes` to try. 9:16 keeps its lens (sized by height) and counts the whole knot too. The tilt follows
    the steady eyes and crown as before: no new motion.
+4. **The director's look at item 2 (6157dab0): eye level, and the table not white (landed; this replaces item 2's
+   numbers).** The near camera kept the hands in by tilting down from above, so the floor filled the background. Now a
+   reader's medium (`shotPull`, the `reader` branch):
+   - stands at the reader's eye level (`R3_PULL.read.level`, `over` 0.02 m above the eyes, at most `drop` 0.25 m under
+     the plan's camera: `plan.rise` may now be negative);
+   - steps back first: the furthest of `read.backs` [1.7 ... 1.1] that stays clear on the lens the crown and the lower
+     hand ask for *from there* (`wideFor(m)`: crown at `R3_FRAME.head`, hand at `read.hand` 0.88; the frame tilts for
+     both, `read.eyes` 0.2, `read.tilt` 0.2), taking in at most `read.other` 0.02 more of the other and `read.props`
+     1.25 more of their props than the plan's camera; only where no step is clear, the plan's distance on the wider
+     lens (`read.tries`, `read.lens` 54);
+   - holds the reader within `read.centre` 0.07 of the frame's middle (the plan's lead room let the box in).
+   01 at 9.23: `rise 0.028 wide 1.39 swing 0.25 pull 1.70`: 1.7 m, a 31.5 deg lens (43 mm), eye level, the wall and
+   bench behind him, both hands and the page in (`j67.jpg` top row, `v1.jpg`; 19's reader shots bottom row left).
+   **What is left: June's box is a soft corner at the lower left (about a quarter of the width, a third of the height at
+   10-12 s).** It cannot be cleared from eye level with the hands in: the box is held over the table's end between any
+   such camera and his hands (item 2's geometry). The fixes are the blocking's (June a step back from the table's end
+   in 9-22, or the box lower), or `&toyr3read=0,0.5` (no foreground: the near camera, looking down).
+   `&toyr3read=other,props,hand,max,lens,clean,eyes,level,centre`.
+   - **The white table was the rim panel**, not the grade: at 0.55 m behind the head its cool light washed the table
+     top in front of a seated subject (`u012.jpg`: rim off | before | after). `R3_CLOSE.rimDist` 0.3 m and `rimSize`
+     0.136 m (0.55 and 0.25: the same solid angle at the head, a third of the spill). `&toycloserim=w,h,dist`.

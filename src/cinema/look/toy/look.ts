@@ -198,8 +198,8 @@ const R3_Q = typeof location !== 'undefined' ? new URLSearchParams(location.sear
 const R3_OFF = R3_Q === '0';
 const R3_RIM_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3rim')?.split(',').map(Number) : undefined;
 const R3_CLOSE = R3_OFF
-  ? { direct: 0.5, k: 0.45, lead: 0.5, min: 0.6, pitch: 0.35, rim: 35, rimCol: 0xffc9a0, cool: 0, rimYaw: 0.5 }
-  : { direct: 0.22, k: 0.9, lead: 1.05, min: 0.8, pitch: 0.45, rim: R3_RIM_Q?.[0] ?? 62, rimCol: 0xa8c0ff, cool: R3_RIM_Q?.[2] ?? 0.35, rimYaw: R3_RIM_Q?.[1] ?? 0.26 };
+  ? { direct: 0.5, k: 0.45, lead: 0.5, min: 0.6, pitch: 0.35, rim: 35, rimCol: 0xffc9a0, cool: 0, rimYaw: 0.5, rimDist: 0.55, rimSize: 0.25 }
+  : { direct: 0.22, k: 0.9, lead: 1.05, min: 0.8, pitch: 0.45, rim: R3_RIM_Q?.[0] ?? 62, rimCol: 0xa8c0ff, cool: R3_RIM_Q?.[2] ?? 0.35, rimYaw: R3_RIM_Q?.[1] ?? 0.26, rimDist: 0.3, rimSize: 0.136 };
 /**
  * the cool fill in the shade of a close (R3_CLOSE.cool x this, on the skin's glow channel, which keeps its colour).
  * r3:light2: it comes from behind the face's shade side (`front` under 0: a normal that faces the lens takes none), and
@@ -207,6 +207,9 @@ const R3_CLOSE = R3_OFF
  * `rim` 62 (85): with the fill from in front at 0.8 and the panel 29 deg round, the nose's flank and tip took the blue
  * (June's nose tip mauve, a pale blue-white line down Felix's nose: 01 at 41 and 46). Now the hair, the ear, the jaw's
  * edge and the shoulders take the rim; the front of the face keeps the lamp's colour. `&toyr3rim=rim,yaw,cool,front`.
+ * The panel also stands nearer the head and smaller (`rimDist` 0.3 m, `rimSize` 0.136 m; 0.55 and 0.25 before): the same
+ * solid angle at the head, a third of the spill beyond it. At 0.55 m it washed the table top in front of a seated subject
+ * blue-white (the "blown out" table under Felix's hands, 01 at 12 and 17). `&toycloserim=w,h,dist` to try.
  */
 const R3_COOL = { col: [0.16, 0.27, 0.6] as [number, number, number], side: 0.93, up: 0.1, front: R3_RIM_Q?.[3] ?? -0.3 };
 /** the rim's colour by day (the dawn's sun and the day's window are warm: a blue rim there read as blue hair, 19 at 54) */
@@ -292,9 +295,15 @@ const R3_PULL = {
    * 0.9 m from him on a 31 mm; with it, 1.6 m on a 45 mm, her sleeve and the box's corner soft at the lower left
    */
   read: {
-    hand: R3_READ_Q?.[2] ?? 0.84, max: R3_READ_Q?.[3] ?? 1.8, lens: R3_READ_Q?.[4] ?? 54, other: R3_READ_Q?.[0] ?? 0, props: R3_READ_Q?.[1] ?? 0.5,
+    hand: R3_READ_Q?.[2] ?? 0.88, max: R3_READ_Q?.[3] ?? 1.8, lens: R3_READ_Q?.[4] ?? 54, other: R3_READ_Q?.[0] ?? 0.02, props: R3_READ_Q?.[1] ?? 1.25,
+    /** the reader no further than this from the frame's middle (a share of its width): the lead room the plan gave him let the other's props into the frame's edge */
+    centre: R3_READ_Q?.[8] ?? 0.07,
+    /** the steps back tried, furthest first */
+    backs: [1.7, 1.55, 1.4, 1.3, 1.2, 1.1],
+    /** the camera at the reader's eye level (`over` m above it), at most `drop` m under the plan's; `tilt`: how far the frame may tilt down for the hands (R3_FRAME.max for the rest) */
+    level: R3_READ_Q?.[7] !== 0, over: 0.02, drop: 0.25, tilt: 0.2,
     /** r3:light2: a reader's medium tilts down until the calm crown is R3_FRAME.head from the top (the eyes' aim `eyes`): the hands and the page stay in */
-    eyes: R3_READ_Q?.[6] ?? 0.25,
+    eyes: R3_READ_Q?.[6] ?? 0.2,
     /** the lenses tried, as shares of the wider lens the hands ask for */
     tries: [1, 0.85, 0.7, 0.6, 0.5, 0.35, 0.2],
     /**
@@ -304,7 +313,7 @@ const R3_PULL = {
      * -> 1.8, `lens` 36 -> 40). Only where no swing is clean does the soft foreground (`other`, `props`) come back.
      * `&toyr3read=other,props,hand,max,lens,clean` (clean 0: the search as before).
      */
-    clean: R3_READ_Q?.[5] ?? 0.012,
+    clean: R3_READ_Q?.[5] ?? 0,
     swings: [0, 0.2, 0.3, 0.45, 0.6],
   },
   /**
@@ -320,7 +329,7 @@ const R3_PULL = {
 const CLOSE_LIGHT = {
   direct: CLOSE_QV?.[0] ?? R3_CLOSE.direct,
   key: { k: CLOSE_QV?.[1] ?? R3_CLOSE.k, lead: CLOSE_DIR_Q?.[0] ?? R3_CLOSE.lead, min: R3_CLOSE.min, max: 1.25, pitch: CLOSE_DIR_Q?.[1] ?? R3_CLOSE.pitch },
-  rim: { i: CLOSE_QV?.[2] ?? R3_CLOSE.rim, yaw: R3_CLOSE.rimYaw, pitch: 0.3, dist: CLOSE_RIM_Q?.[2] ?? 0.55, w: CLOSE_RIM_Q?.[0] ?? 0.25, h: CLOSE_RIM_Q?.[1] ?? 0.25, col: R3_CLOSE.rimCol },
+  rim: { i: CLOSE_QV?.[2] ?? R3_CLOSE.rim, yaw: R3_CLOSE.rimYaw, pitch: 0.3, dist: CLOSE_RIM_Q?.[2] ?? R3_CLOSE.rimDist, w: CLOSE_RIM_Q?.[0] ?? R3_CLOSE.rimSize, h: CLOSE_RIM_Q?.[1] ?? R3_CLOSE.rimSize, col: R3_CLOSE.rimCol },
 };
 /**
  * RIM_CLEAR: the close-up rim's panel stays out of the furniture. It stands `dist` behind the head wherever the furniture
@@ -1804,6 +1813,20 @@ class ToyLook implements Look {
       // (a reader's wider lens: R3_PULL.read)
       if (eye) cam = r3Frame(cam, eye, crown, aspect, P, ((1 + (z - 1) * small) * (knot && !P && kind !== 'ots' ? R3_FRAME.knot.zoom : 1)) / (kind === 'ots' ? 1 : (plan.wide ?? 1)), kind !== 'ots' && (plan.wide ?? 1) > 1.02 ? R3_PULL.read.eyes : undefined, knot && !P && kind !== 'ots');
     }
+    // (a reader's medium holds the reader near the frame's middle: R3_PULL.read.centre)
+    if ((kind === 'close' || kind === 'single') && a && (plan.wide ?? 1) > 1.02 && R3_PULL.read.centre < 0.5) {
+      const e = a.clone().applyMatrix4(camOf(cam, aspect).matrixWorldInverse);
+      if (e.z < -0.05) {
+        const tanH = Math.tan((cam.fov * Math.PI) / 360) * aspect;
+        const off = e.x / -e.z / tanH / 2;
+        const lim = R3_PULL.read.centre;
+        if (Math.abs(off) > lim) {
+          const turn = Math.atan(off * 2 * tanH) - Math.atan(Math.sign(off) * lim * 2 * tanH);
+          const d = cam.target.clone().sub(cam.pos).applyAxisAngle(UP_V, -turn);
+          cam = { ...cam, target: cam.pos.clone().add(d) };
+        }
+      }
+    }
     // (and stepped back on a longer lens: R3_PULL)
     if ((kind === 'close' || kind === 'single') && a && (plan.pull ?? 1) > 1) cam = pullBack(cam, a, plan.pull!);
     // (a pinned wide that holds still: HOLD_WIDES)
@@ -2043,11 +2066,13 @@ class ToyLook implements Look {
     };
     const body = () => this.bodyOf(sh.other);
     // 1. the rise: the face's pitch over the line to the lens, the samples' mean
-    let need = 0, n = 0;
+    let need = 0, n = 0, level = 0, readsN = 0;
     for (const ts of times) {
       const s0 = at(ts, { ...plan, pull: 1, rise: 0, wide: 1 });
       if (!s0) continue;
       const eye = sc.eyeWorld();
+      level += eye.y - s0.cam.pos.y;
+      if (this.pageWeight(sh.subject, ts, true) >= 0.5) readsN++;
       const fwd = V(0, 0, 1).applyQuaternion(sc.headQuat());
       const pitch = Math.asin(Math.max(-1, Math.min(1, fwd.y)));
       const dh = Math.hypot(s0.cam.pos.x - eye.x, s0.cam.pos.z - eye.z);
@@ -2056,9 +2081,12 @@ class ToyLook implements Look {
     }
     let rise = n ? Math.min(R3_PULL.rise.max, need / n) : 0;
     if (rise < R3_PULL.rise.least) rise = 0;
+    // (a reader's medium is shot from the reader's eye level, the reference's: R3_PULL.read.level)
+    const reader = n > 0 && readsN * 2 >= n;
+    if (reader && R3_PULL.read.level) rise = Math.max(-R3_PULL.read.drop, Math.min(R3_PULL.rise.max, level / n + R3_PULL.read.over));
     // 2. with it: that it stays clear, the reader's wider lens, and what each sample needs for the pull
     let wide = 1;
-    if (rise > 0)
+    if (rise !== 0)
       for (const st of [...R3_PULL.steps, 0]) {
         const r = rise * st;
         let all = true;
@@ -2072,27 +2100,33 @@ class ToyLook implements Look {
           break;
         }
       }
-    let needWide = 1;
-    {
-      let w = 0, reads = 0, m = 0;
+    // (what the hands ask of the lens, seen from `m` times as far: from the crown at the top's margin to the lower hand;
+    // the nearer the lens, the lower the hands loom, and the frame then tilts to hold both: r3Frame)
+    const wideFor = (m: number) => {
+      let w = 0, reads = 0, cnt = 0;
       for (const ts of times) {
         const s1 = at(ts, { ...plan, pull: 1, rise, wide: 1, swing: 0 });
         if (!s1) continue;
-        m++;
-        if (this.pageWeight(sh.subject, ts, true) < 0.5) continue;
+        cnt++;
+        if (this.pageWeight(sh.subject!, ts, true) < 0.5) continue;
         reads++;
+        const c = m > 1 ? pullBack(s1.cam, s1.a, m) : s1.cam;
         const hL = new THREE.Vector3().setFromMatrixPosition(sc.handWorld('L')), hR = new THREE.Vector3().setFromMatrixPosition(sc.handWorld('R'));
-        const ve = eyeV(s1.cam, eyeFront(sc), aspect), vh = Math.max(eyeV(s1.cam, hL, aspect), eyeV(s1.cam, hR, aspect));
-        w += Math.max(1, (vh - ve) / Math.max(0.1, R3_PULL.read.hand - ve));
+        const vh = Math.max(eyeV(c, hL, aspect), eyeV(c, hR, aspect));
+        const vc = eyeV(c, sc.crownWorld(), aspect);
+        w += Math.max(1, (vh - vc) / Math.max(0.1, R3_PULL.read.hand - R3_FRAME.head.land));
       }
-      if (reads > 0 && reads * 2 >= m) needWide = Math.min(R3_PULL.read.max, w / reads);
-    }
+      return reads > 0 && reads * 2 >= cnt ? Math.min(R3_PULL.read.max, w / reads) : 1;
+    };
+    const needWide = reader ? wideFor(1) : 1;
+    // (a reader's medium may take in a little of the other as a soft edge: R3_PULL.read.other, .props)
+    let soft = false, swingOk = true;
     // 3. the step back, straight or after a swing round the subject away from the other
     const search = (wd: number, clean = false) => {
       let best = { pull: 1, swing: 0, fov: 0 };
       let sgn = 0;
       // (a reader's medium that is not clean stays on the plan's side: swung, its wider lens took in more of the other)
-      for (const sw of clean ? R3_PULL.read.swings : wd > 1 ? [0] : R3_PULL.swings) {
+      for (const sw of clean ? R3_PULL.read.swings : swingOk ? R3_PULL.swings : [0]) {
         let pull = R3_PULL.max, fov = 0, seen = 0, cnt = 0;
         for (const ts of times) {
           const s2 = at(ts, { ...plan, pull: 1, rise, wide: wd, swing: 0 });
@@ -2121,11 +2155,11 @@ class ToyLook implements Look {
             why = 'body';
             if (bo && bodyGap(c.pos, bo) < R3_PULL.gap) return false;
             why = 'other';
-            if (bo && otherRayShare(c, bo, a, aspect) > (clean ? R3_PULL.read.clean : share0 + 0.005 + (wd > 1 ? R3_PULL.read.other : 0))) return false;
+            if (bo && otherRayShare(c, bo, a, aspect) > (clean ? R3_PULL.read.clean : share0 + 0.005 + (soft ? R3_PULL.read.other : 0))) return false;
             why = 'near';
             if (setNear(c, aspect) > Math.max(SET_NEAR.ok, near0)) return false;
             why = 'props';
-            if (intrusion(c, blockers, aspect) > (clean ? 1e-3 : intr0 + 1e-3 + (wd > 1 ? R3_PULL.read.props : 0))) return false;
+            if (intrusion(c, blockers, aspect) > (clean ? 1e-3 : intr0 + 1e-3 + (soft ? R3_PULL.read.props : 0))) return false;
             why = 'cover';
             if (faceCover(c, a, cover) > cov0 + 1e-3) return false;
             why = 'coats';
@@ -2158,19 +2192,34 @@ class ToyLook implements Look {
       }
       return best;
     };
-    // (a reader's wider lens only as far as the step back then brings the lens to read.lens or under; else less of it)
     let got = { pull: 1, swing: 0, fov: 0 };
-    for (const wd of needWide > 1.02 ? [...R3_PULL.read.tries.map((k) => 1 + (needWide - 1) * k), 1] : [1]) {
-      wide = wd;
-      const lensOf = (g: typeof got) => (Math.atan(Math.tan((g.fov * Math.PI) / 360) / g.pull) * 360) / Math.PI;
-      // (a reader's medium, first with nothing of the other in the frame: R3_PULL.read.clean)
-      if (wd > 1 && R3_PULL.read.clean > 0) {
-        got = search(wd, true);
-        if (got.pull > 1.02 && lensOf(got) <= R3_PULL.read.lens) break;
+    const lensOf = (g: typeof got) => (Math.atan(Math.tan((g.fov * Math.PI) / 360) / g.pull) * 360) / Math.PI;
+    let done = false;
+    if (needWide > 1.02) {
+      // (a reader's medium: the furthest step back, of R3_PULL.read.backs, that stays clear on the lens the crown and the
+      // hands ask for from there; stepped back, the hands loom less and the lens is longer)
+      soft = true;
+      for (const m of R3_PULL.read.backs) {
+        const wd = wideFor(m);
+        const g = search(wd);
+        if (g.pull >= m - 0.02) {
+          got = g;
+          wide = wd;
+          done = true;
+          break;
+        }
       }
-      got = search(wd);
-      if (wd === 1 || lensOf(got) <= R3_PULL.read.lens) break;
-    }
+      // (none: the plan's own distance on the wider lens, unswung (swung, the wider lens took in more of the other), as
+      // far as the lens is read.lens or under)
+      soft = false;
+      swingOk = false;
+      if (!done)
+        for (const wd of [...R3_PULL.read.tries.map((k) => 1 + (needWide - 1) * k), 1]) {
+          wide = wd;
+          got = search(wd);
+          if (wd === 1 || lensOf(got) <= R3_PULL.read.lens) break;
+        }
+    } else got = search(1);
     const pull = got.pull;
     if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} rise ${rise.toFixed(3)} wide ${wide.toFixed(2)} swing ${got.swing.toFixed(2)} pull ${pull.toFixed(2)}`);
     plan.swing = got.swing;
@@ -3230,7 +3279,7 @@ function r3Frame(c: CamPose, eye: THREE.Vector3, crown: THREE.Vector3 | undefine
   const e = eye.clone().applyMatrix4(cam.matrixWorldInverse);
   if (e.z > -0.05) return out;
   const v = 0.5 - e.y / -e.z / tanV / 2;
-  let rise = Math.min(R3_FRAME.max, v - (eyesAt ?? (P ? R3_FRAME.eyes.port : R3_FRAME.eyes.land)));
+  let rise = Math.min(eyesAt !== undefined ? R3_PULL.read.tilt : R3_FRAME.max, v - (eyesAt ?? (P ? R3_FRAME.eyes.port : R3_FRAME.eyes.land)));
   if (crown) {
     const k = crown.clone().applyMatrix4(cam.matrixWorldInverse);
     if (k.z < -0.05) rise = Math.min(rise, 0.5 - k.y / -k.z / tanV / 2 - (P ? R3_FRAME.head.port : R3_FRAME.head.land));
