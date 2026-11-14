@@ -1171,8 +1171,12 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
         isSkin
           ? `#include <lights_physical_fragment>
   // THE SKIN'S OILY LOBE: the clear coat, faint off the oil zones and tighter than the base lobe; the lips' moist highlight
+  // (only where the material has a coat: a skin built with coat 0 has no clearcoat fields, and writing them stopped its
+  // program from compiling, so its mesh was not drawn, r3-cloth at 01 41)
+  #ifdef USE_CLEARCOAT
   material.clearcoat = mix( material.clearcoat, saturate( SKIN_COAT_BASE + SKIN_COAT_OIL * uSkinA.z * toyOil + SKIN_LIP_COAT * toyLipGloss ), uSkinFx.w );
-  material.clearcoatRoughness = mix( material.clearcoatRoughness, mix( SKIN_COAT_ROUGH, SKIN_LIP_ROUGH, toyLipGloss ), uSkinFx.w );`
+  material.clearcoatRoughness = mix( material.clearcoatRoughness, mix( SKIN_COAT_ROUGH, SKIN_LIP_ROUGH, toyLipGloss ), uSkinFx.w );
+  #endif`
           : '#include <lights_physical_fragment>',
       )
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOR}`)
