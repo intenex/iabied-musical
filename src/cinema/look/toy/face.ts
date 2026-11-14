@@ -449,7 +449,9 @@ export const LID_SHUT = { flat: 0.22, from: 0.6 };
  * smile lowered the upper lid as well and the eye read sleepy; a smile's eye narrows from below.
  * `&toylidspan=k` overrides
  */
-export const LID_SPAN = { k: 0.45, upSquint: 0.2, restUp: 0.05, lowLook: 0.55 }; // r3:face2 (lowLook 0.2: in an upward look a pale crescent of ball showed under June's iris, 01 at 46 and 58)
+// r3:face3 (lowLook 0.55: the lower lid barely followed an upward look, and the white under the iris, in the brow's shade, read as a
+// grey bag under each of Felix's eyes, 13 at 14 and 38, 03 at 38, 10 at 30; the shell is the skin's tone now, materials.ts LID_AO, so it can rise)
+export const LID_SPAN = { k: 0.45, upSquint: 0.2, restUp: 0.05, lowLook: 2 }; // r3:face2 (lowLook 0.2: in an upward look a pale crescent of ball showed under June's iris, 01 at 46 and 58)
 {
   const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toylidspan') ?? NaN) : NaN;
   if (Number.isFinite(q) && q > 0 && q <= 2) LID_SPAN.k = q;
