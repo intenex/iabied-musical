@@ -180,3 +180,7 @@ started from). `eyes.ts` and the lid run-time in `face.ts` have no owner now (th
   (upper r 0.0049, lower 0.006) and 0.5 mm further back, so the profile keeps its line. Heights unchanged: measured against
   `ref_073` in eye-widths, the nose's base, the mouth and the chin already sat where the reference's do. Evidence:
   `out/r3/face2/f1/june.png` (the lab: front, three-quarter, profile), `f2/film.png` (01 at 41 and 46, 19 at 51).
+- **f2-3, Felix's lower face longer, a stronger chin.** FACE.felix: jaw c.y 0.081 r [0.094, 0.088, 0.092], chin c [0, 0.02, 0.073] r
+  [0.05, 0.033, 0.04] (7 mm lower and forward), the cheek 2 mm narrower, the mouth at y 0.052. The stubble follows (it is
+  measured off FACE). Evidence: `out/r3/face2/g1/felix.png` (the lab: before, then front, three-quarter, profile), `g1/film.jpg`
+  (01 at 16 and 84, 16 at 24, 10 at 30), `ref/felix.jpg` (`ref_081`, `ref_017` over the head before).
