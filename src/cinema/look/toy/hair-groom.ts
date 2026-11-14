@@ -29,7 +29,8 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 export const hairAz = (x: number, z: number) => Math.atan2(x, z + 0.02);
 
 /** the strands' colours (the wardrobe's hair colour is the family's; June's reads near-black, Felix's a warmer dark brown) */
-export const HAIR_COLOR: Partial<Record<CharId, number>> = { june: 0x1a1310, felix: 0x231914 };
+// (r3:cast: Okafor's crop a soft grey)
+export const HAIR_COLOR: Partial<Record<CharId, number>> = { june: 0x1a1310, felix: 0x231914, okafor: 0x8a857f };
 
 // ====================================================================== hairlines (the height the hair starts at, by azimuth)
 /**
@@ -66,7 +67,20 @@ export function felixHairline(th: number) {
   const fit = dB + (dE - dB) * ss(0.5, 1.5, at) + (dN - dE) * ss(1.7, 2.9, at);
   return fit + ragged + 0.1 + 0.118 * Math.cos(th) + 0.02 * Math.cos(2 * th) + 0.05 * Math.exp(-(((at - 1.6) / 0.3) ** 2)) + 0.03 * Math.exp(-(((at - 0.62) / 0.2) ** 2)) - 0.03 * Math.exp(-(((at - 1.3) / 0.1) ** 2));
 }
-export const HAIRLINE: Partial<Record<CharId, (th: number) => number>> = { june: juneHairline, felix: felixHairline };
+/**
+ * r3:cast. Okafor: Felix's line on his own head, the front a centimetre higher and receded in a soft M at the temples (`m` up
+ * at azimuth `mAt`), a short sideburn, clean round the ears and the nape
+ */
+export const OKAFOR_HAIRLINE = { front: 0.012, m: 0.04, mAt: 0.66, mW: 0.28, burn: 0.024 };
+export function okaforHairline(th: number) {
+  const at = Math.abs(th), K = OKAFOR_HAIRLINE;
+  const ragged = (0.0014 * Math.sin(th * 9 + 0.7) + 0.0008 * Math.sin(th * 23 + 1.9)) * (1 - 0.8 * ss(0.7, 1.15, at));
+  const F = FACE.okafor;
+  const dB = F.brow.y - 0.177, dE = F.ear.c[1] + F.ear.r[1] - 0.137, dN = F.cranium.c[1] - F.cranium.r[1] - 0.012;
+  const fit = dB + (dE - dB) * ss(0.5, 1.5, at) + (dN - dE) * ss(1.7, 2.9, at);
+  return fit + ragged + 0.1 + 0.118 * Math.cos(th) + 0.02 * Math.cos(2 * th) + K.front * Math.exp(-((at / 0.5) ** 2)) + 0.05 * Math.exp(-(((at - 1.6) / 0.3) ** 2)) + K.m * Math.exp(-(((at - K.mAt) / K.mW) ** 2)) - K.burn * Math.exp(-(((at - 1.3) / 0.1) ** 2));
+}
+export const HAIRLINE: Partial<Record<CharId, (th: number) => number>> = { june: juneHairline, felix: felixHairline, okafor: okaforHairline };
 
 /** roots spread evenly over the scalp above a hairline: directions from the cranium's centre (a jittered Fibonacci sphere) */
 function roots(S: Scalp, hl: (th: number) => number, n: number, R: () => number, inset = 0.002) {
@@ -365,8 +379,50 @@ function groomFelix(): Groom {
   return { seed: 0x2f61c9, scalp: S, layers };
 }
 
+// ====================================================================== Okafor (r3:cast)
+/**
+ * OKAFOR_HAIR: a close grey crop. `n` roots tried over the sphere (about half land above his hairline), `kids` hairs a
+ * root, `len` long (head units; shorter at the hairline by `edge`), standing `lift` rad off the scalp and combed forward and
+ * down; rigid on the head (no lock bones)
+ */
+export const OKAFOR_HAIR = { n: 6400, kids: 12, len: [0.0055, 0.008] as [number, number], edge: 0.55, lift: 0.5 };
+function groomOkafor(): Groom {
+  const id = 'okafor';
+  const F = FACE[id];
+  const S = makeScalp(headExact(id), F.cranium.c);
+  const R = rng(0x0caf02);
+  const H = OKAFOR_HAIR;
+  const crop: Guide[] = [];
+  for (const rt of roots(S, okaforHairline, H.n, R, 0.001)) {
+    const d = rt.d;
+    const len = mix(H.len[0], H.len[1], R()) * mix(H.edge, 1, ss(0, 0.03, rt.over));
+    const a0 = H.lift * (0.7 + 0.6 * R());
+    // (combed forward on top, down at the sides and the back)
+    const tp = ss(0.3, 0.7, d[1]);
+    const want = vnorm([(R() - 0.5) * 0.5, mix(-1, -0.1, tp), mix(-0.2, 1, tp) + (R() - 0.5) * 0.4]);
+    const k = 4;
+    const pts: V3[] = [];
+    let p = vadd(rt.p, S.n(rt.p), 0.0004);
+    pts.push(p);
+    for (let i = 1; i < k; i++) {
+      const s = (i - 0.5) / (k - 1);
+      const n = S.n(p);
+      const t = vnorm(vsub(want, [n[0] * vdot(want, n), n[1] * vdot(want, n), n[2] * vdot(want, n)]));
+      const a = a0 * (1 - 0.8 * s);
+      const st = len / (k - 1);
+      p = [p[0] + (t[0] * Math.cos(a) + n[0] * Math.sin(a)) * st, p[1] + (t[1] * Math.cos(a) + n[1] * Math.sin(a)) * st, p[2] + (t[2] * Math.cos(a) + n[2] * Math.sin(a)) * st];
+      const h = S.h(p);
+      if (h < 0.001) p = vadd(p, n, 0.001 - h);
+      pts.push(p);
+    }
+    crop.push({ pts, r: mix(0.6, 1, ss(0, 0.03, rt.over)) });
+  }
+  const layers: Layer[] = [{ name: 'crop', guides: crop, n: H.kids, k: 4, r0: 0.0075, r1: 0.0065, flat: 0.3, w0: 0.0008, w1: 0.00045, frizz: 0.0014, fly: 0.02, flyR: 1.2, cut: 0.3, minH: 0.0008, aoIn: 0.3, aoRoot: 0.5, round: 0.5 }];
+  return { seed: 0x0caf71, scalp: S, layers };
+}
+
 /** each character's groom (none: the sculpted shell, sculpt.ts HAIR) */
-export const GROOMS: Partial<Record<CharId, () => Groom>> = { june: groomJune, felix: groomFelix };
+export const GROOMS: Partial<Record<CharId, () => Groom>> = { june: groomJune, felix: groomFelix, okafor: groomOkafor };
 
 // ====================================================================== stubble
 /**

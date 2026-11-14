@@ -62,7 +62,8 @@ export const SKIN: Record<CharId, SkinSpec> = {
   june: { tone: 0xe0a37c, flush: 1, cool: 0.6, lip: 0xc8706a, lipAmt: 0.92, oil: 1, beard: 0, beardDots: 0 },
   // Felix: a deeper warm tan, lips close to his skin, a cooler shadow where his stubble grows
   felix: { tone: 0xd0946b, flush: 0.8, cool: 0.8, lip: 0xb9735a, lipAmt: 0.45, oil: 1.1, beard: 0.5, beardDots: 0 },
-  okafor: { tone: 0x9a623f, flush: 0.5, cool: 0.6, lip: 0x8a4c3c, lipAmt: 0.45, oil: 1, beard: 0, beardDots: 1 },
+  // r3:cast (Okafor on the human head: a deep warm brown, less orange than 0x9a623f under the hall's lamp; less flush (a red nose tip on the broad nose); no painted beard dots (was beardDots 1); lips a shade deeper than the skin, was 0x8a4c3c)
+  okafor: { tone: 0x8e5a3b, flush: 0.1 /* 0.35: the nose tip's flush a pale pink disc on his deep skin */, cool: 0.6, lip: 0x7c4234, lipAmt: 0.5, oil: 0.45 /* 1: the lamp's highlight a pale disc on the nose's tip */, beard: 0, beardDots: 0 },
   ada: { tone: 0xe0a37c, flush: 1.1, cool: 0.5, lip: 0xcc7a6e, lipAmt: 0.45, oil: 0.6, beard: 0, beardDots: 0 },
 };
 /**

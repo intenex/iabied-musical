@@ -317,7 +317,8 @@ export const STRANDS_ON = typeof location === 'undefined' || new URLSearchParams
  * `thick` (head units) above the groom's hairline drawn back by `inset` (the strands' roots cover its edge), and for June
  * the knot's core, `knot` of the knot's radii, on the knot's bone
  */
-const HAIR_CAP_GEO = { thick: { june: 0.0032, felix: 0.0038 } as Partial<Record<CharId, number>>, inset: { june: 0.005, felix: 0.0012 } as Partial<Record<CharId, number>>, knot: 0.74 };
+// (r3:cast: Okafor's crop lies close: a thin cap)
+const HAIR_CAP_GEO = { thick: { june: 0.0032, felix: 0.0038, okafor: 0.0016 } as Partial<Record<CharId, number>>, inset: { june: 0.005, felix: 0.0012, okafor: 0.0012 } as Partial<Record<CharId, number>>, knot: 0.74 };
 function hairCap(id: CharId): Tagged {
   const base = headExact(id);
   const hl = HAIRLINE[id]!;

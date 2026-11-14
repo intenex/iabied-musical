@@ -176,7 +176,7 @@ export const EYE_IRIS: Record<CharId, { iris: number; pupil?: number; size?: num
   june: { iris: 0x44260f, size: 1.15 },
   felix: { iris: 0x4f2d15, size: 1.13 },
   ada: { iris: 0x5a341e },
-  okafor: { iris: 0x3a2214 },
+  okafor: { iris: 0x3f2616, size: 1.13 }, // r3:cast (on the new head, as Felix's size; a touch warmer than 0x3a2214 so the eyes read kind, not black)
 };
 
 const v3 = (a: [number, number, number]) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -546,7 +546,7 @@ export const LID_PAINT = {
     june: { w: 0.02, wOut: 0.006, col: [0.8, 0.64, 0.57], k: 1 },
     felix: { w: 0.018, wOut: 0.004, col: [0.84, 0.68, 0.6], k: 1 },
     ada: { w: 0.02, wOut: 0.004, col: [0.58, 0.4, 0.34], k: 1 },
-    okafor: { w: 0.02, wOut: 0.004, col: [0.58, 0.4, 0.34], k: 1 },
+    okafor: { w: 0.018, wOut: 0.004, col: [0.84, 0.68, 0.6], k: 1 }, // r3:cast (Felix's on the new head: the rim near the skin's tone, no dark ring; was w 0.02 col [0.58, 0.4, 0.34])
   } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
 };
 /** paint a lid shell's lash line or rim into a `color` attribute (the lid material draws with vertex colours); r the eye's radius */
@@ -683,7 +683,8 @@ export const BROW_HAIR: { on: boolean } & Record<CharId, { pitch: number; len: n
 /** the brow's own vinyl over the wardrobe's `brow`: matt hair, no clear coat */
 export const BROW_VINYL = { rough: 0.9, coat: 0, sheen: 0.18, speckle: 0 };
 /** June's and Felix's brows' own colour (darker than the wardrobe's: the reference's brows are near black, full and soft) */
-export const BROW_COLOR: Partial<Record<CharId, number>> = { june: 0x1c110c, felix: 0x180f0b };
+// (r3:cast: Okafor's a soft grey, darker than his wardrobe's near-white, which read as chalk marks on the human head)
+export const BROW_COLOR: Partial<Record<CharId, number>> = { june: 0x1c110c, felix: 0x180f0b, okafor: 0x8f8a84 };
 const BROW_FRAG_PRE = /* glsl */ `
 uniform vec4 uBrowDim; uniform vec4 uBrowHair; uniform vec4 uBrowEdge; uniform vec4 uBrowFlow; uniform vec4 uBrow2;
 varying vec3 vBrowP; varying vec3 vBrowN;
