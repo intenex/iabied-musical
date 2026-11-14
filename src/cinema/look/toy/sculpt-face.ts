@@ -161,7 +161,7 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
     },
     // (n 2.3, tilt 0.07, down 0.42: a rounded box with a pale shelf of lower lid; the reference's is an almond come to a point at
     // each corner, its outer corner higher, the lower lid the skin's own edge)
-    eye: { skin: 1.056, k: 0.4, up: 0.42, down: 0.385, in: 0.64, out: 0.68, tilt: 0.11, n: 1.8, edge: 0.0022 },
+    eye: { skin: 1.056, k: 0.2, up: 0.42, down: 0.385, in: 0.64, out: 0.68, tilt: 0.11, n: 1.8, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0075, tragus: 0.0042 },
   },
   felix: {
@@ -185,7 +185,7 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
       tubercle: 0.0003,
       philtrum: { hw: 0.0046, depth: 0.001, k: 0.004 },
     },
-    eye: { skin: 1.056, k: 0.4, up: 0.44, down: 0.375, in: 0.63, out: 0.67, tilt: 0.04, n: 1.9, edge: 0.0022 },
+    eye: { skin: 1.056, k: 0.2, up: 0.44, down: 0.375, in: 0.63, out: 0.67, tilt: 0.04, n: 1.9, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.008, tragus: 0.0046 },
   },
 };
@@ -690,15 +690,21 @@ export const LID_TONE_D = (() => {
   return d;
 })();
 /**
- * the lid shells' radii (× the eye's radius). The toy's (rig.ts LID) stand proud of the face; a HEAD2 head's turn inside
- * the lids' skin (HEAD2.eye.skin) and show only through its opening, so they are thin (LID2), untapered and meshed at
+ * the lid shells' radii (× the eye's radius). The toy's (rig.ts LID) stand proud of the face. A HEAD2 head's (LID2) turn
+ * inside the lids' skin (HEAD2.eye.skin 1.056) and show only through its opening: thin, untapered, their outer face 0.25 mm
+ * under the skin's (`outer` 1.05), so a lowered lid lies almost flush in the opening. THE RIM (the integration check's
+ * "pale goggles" round a half-shut or shut eye) is the skin's step down to the shell at the opening's edge: it was 2 to 4 mm,
+ * the skin's blend onto the mound (HEAD2.eye.k 0.4) swelling the skin over the sphere there; at k 0.2 the skin at the upper
+ * and lower edges is the sphere itself and the step is the 0.25 mm. (Tried: shells just OVER the skin, 1.068, to cover the
+ * rim: where they stood out of the skin they read as hard-edged darker patches above and below June's eyes, and stayed
+ * under Felix's.) Past the corners (|x| / radius from `side`[0] to [1]) the outer face sinks to `under`. Meshed at
  * LID2.cell (the toy's 0.4 mm shells on the larger ball were 140 000 vertices each, bent on the CPU every frame)
  */
-export const LID2 = { inner: 1.014, outer: 1.046, lowerInner: 1.006, lowerOuter: 1.038, cell: 0.0008 };
+export const LID2 = { inner: 1.016, outer: 1.05, lowerInner: 1.008, lowerOuter: 1.046, under: 1.036, side: [0.6, 0.75] as [number, number], cell: 0.0008 };
 const lidShell = (id: CharId) => (HEAD2[id] ? LID2 : LID);
 export function lidField(id: CharId, which: 'U' | 'D'): Tagged {
   const r = FACE[id].eye.r;
-  const LS = lidShell(id), taperK = HEAD2[id] ? 0 : LID_TAPER.k;
+  const LS = lidShell(id), H2L = !!HEAD2[id], taperK = H2L ? 0 : LID_TAPER.k;
   const li = which === 'U' ? LS.inner : LS.lowerInner;
   const lo = which === 'U' ? LS.outer : LS.lowerOuter;
   const T = new Tagged([-0.05, -0.05, -0.05], [0.05, 0.05, 0.05], 0.004);
@@ -708,7 +714,9 @@ export function lidField(id: CharId, which: 'U' | 'D'): Tagged {
       (x, y, z) => {
         // (LID_TAPER: the outer radius comes in toward the inner away from the edge)
         const tp = taperK * ss(LID_TAPER.from * r, LID_TAPER.to * r, s * y);
-        const loT = lo - (lo - li) * tp;
+        // (LID2.side: a HEAD2 head's shell sinks under the skin past the eye's corners)
+        const lo2 = H2L ? lo - (lo - LID2.under) * ss(LID2.side[0], LID2.side[1], Math.abs(x) / (Math.hypot(x, y, z) || 1e-9)) : lo;
+        const loT = lo2 - (lo2 - li) * tp;
         const rm = ((li + loT) / 2) * r;
         const ht = ((loT - li) / 2) * r;
         const shell = Math.abs(Math.hypot(x, y, z) - rm) - ht;
@@ -738,7 +746,8 @@ export function lashField(id: CharId): Tagged {
       (x, y, z) => {
         const q = Math.hypot(x, z) - R;
         const d = Math.hypot(q, y + tube * 0.4) - tube;
-        return smax(smax(d, -(z + 0.1 * r), 0.002), Math.abs(x) - R * 0.9, 0.001);
+        // (a HEAD2 head's only between the eye's corners, where its lid shows: LID2.side)
+        return smax(smax(d, -(z + 0.1 * r), 0.002), Math.abs(x) - R * (HEAD2[id] ? LID2.side[0] : 0.9), 0.001);
       },
       [
         [-R - 0.01, -0.01, -R - 0.01],
@@ -764,8 +773,9 @@ export function lashField(id: CharId): Tagged {
  */
 export const LASH_WING = { out: 0.009, up: 0.0045, back: 0.006 };
 const BROW_FLAT = 0.38;
-/** a HEAD2 head's brow: its thickness swells over the first `head` of its length, then tapers by `taper` from `from` to its tail */
-export const BROW2 = { head: 0.22, from: 0.3, taper: 0.78 };
+/** a HEAD2 head's brow: its thickness swells over the first `head` of its length, then tapers by `taper` from `from` to its tail;
+ *  `lid`: the brows' shapes begin this far (× the eye's radius) under the fold over the eye (faceFields eyeTop) */
+export const BROW2 = { head: 0.22, from: 0.3, taper: 0.78, lid: 0.12 };
 /** the brow's frame on the face (browHead places it so): at browL, BROW_LIFT proud, turned to the face's normal there */
 const BROW_LIFT = 0.0015;
 export function browField(id: CharId): Tagged {
@@ -883,6 +893,9 @@ export function facePiece(id: CharId, piece: string, ctx: FaceCtx): THREE.Buffer
     case 'lidD': {
       const T = lidField(id, piece === 'lidU' ? 'U' : 'D');
       if (!LID_FOLD.on) return meshRigid(T, 0.0009, 0.002, 0.3);
+      // (a HEAD2 head's lids bake no occlusion from the face round them: lying in the skin's opening, every far tap met the
+      // opening's surround and the whole lid baked near its floor, a darker lid inside a paler rim, the "goggles")
+      if (HEAD2[id]) return meshRigid(T, LID2.cell, 0.001, 0.05);
       // (occluded by the face round it, the left eye's frame at rest: the lid's base on the face shades as a fold, LID_FOLD)
       const A = faceAnchors(id), F = FACE[id];
       const hf = headSculpt(id).eval, lf = T.eval;
@@ -1324,7 +1337,9 @@ export function faceFields(id: CharId): Record<Morph, Field> {
   // (BROW.lidTop 1) the larger eye's region began over the brow, its ramp ran backwards and the brows' shapes took the whole
   // face under them outside the middle, a tear down each side of the nose)
   const H2 = HEAD2[id];
-  const eyeTop0 = A.eyeL[1] + F.eye.r * (H2 ? Math.sin(H2.eye.up) * H2.eye.skin + 0.04 : BROW.lidTop);
+  // (BROW2.lid under the fold's edge, so the fold itself comes down a little with the brow, hooding the eye, and the skin
+  // between them isn't squeezed into a crease: from 0.04 over the edge, a brow's full drop took the 1 cm between to 3 mm)
+  const eyeTop0 = A.eyeL[1] + F.eye.r * (H2 ? Math.sin(H2.eye.up) * H2.eye.skin - BROW2.lid : BROW.lidTop);
   const eyeTop = Math.min(eyeTop0, A.browL[1] - (BROW.under + 0.006) * k);
   // (between the brows the region reaches BROW.bridge further down the nose's bridge: from the eyes' tops, a brow's drop
   // squeezed the skin there into a dark crease across the bridge, critic r6 at 16 31.42-32.09)

@@ -8,11 +8,14 @@ those blocks alone. Branch `r3-face`, dev server :5451. Scratch: `~/code/iabied-
 
 ## RESUME HERE
 
-**State:** eleven landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
+**State:** twelve landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
 FACE), every existing morph and channel working on them, the smile reworked, the necks tapered. r3-eyes re-fit the lids to
 the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new head. Ada and Okafor are untouched (no
 `HEAD2` entry: the toy's head; the director's call: June and Felix only this round). Next, in order:
 
+0. **June's lower face** (the director, at the wrap-up): "the jaw is long and wide below the mouth and the mouth sits low:
+   shorten the lower face a little and keep the chin small" (`out/r3/qa/sweep/01v/book-01_0060.000.png`). Not done: try
+   FACE.june chin c.y 0.04 -> 0.046 and jaw c.y 0.098 -> 0.102 (the chin's bottom up 5 mm), mouth y 0.074 -> 0.077.
 1. **June against `ref_073` / `ref_030`, at book-01 41, 46 and 58** (`out/r3/face/l5/cmp58.jpg` is a side-by-side from
    landing 6). Still short of the reference: the upper lip's bow barely reads in a close (`HEAD2.lips.bow` amp / dip, or a
    thinner blend `upper.k`), the resting mouth is a plain line (a fuller lower lip's middle), the jaw's underside meets the
@@ -31,6 +34,18 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
    vertex: Felix's is slower, his hair's field) and `bakeMorphs` on the face piece's 53 k vertices.
 
 **Landed**
+- landing 12 (the integration check's MUST-FIX: pale "goggles", an oval rim round every half-shut or shut eye): the rim is
+  the skin's step down to the lid shell at the opening's edge. It was 2 to 4 mm: the skin's blend onto the lids' mound
+  (`HEAD2.eye.k` 0.4) swelled the skin over the ball's sphere there. Now `k` 0.2 (at the upper and lower edges the skin is the
+  sphere itself) and the shells' outer face is 0.25 mm under the skin (`LID2.outer` 1.05, `lowerOuter` 1.046, skin 1.056): a
+  lowered lid lies almost flush in the opening. Past the eye's corners the shells sink further (`LID2.under`, `side`) and
+  the lash piece stops at the corners. The lids no longer bake occlusion from the face round them (in the opening every far
+  tap met the surround and the whole lid baked near its floor: a darker lid in a paler rim). The brows' shapes begin just
+  under the fold (`BROW2.lid`), so the fold comes down a little with the brow instead of the skin between creasing.
+  **For r3-eyes / r3-skin:** what is left of the goggles in `out/r3/face/w33/sheet.jpg` (lids at blink 0.6) is tone, not
+  step: the lid shells' skin is darker and more saturated than the face round them (the face material has the new head's
+  lighter zones, the lids' `wear('skin')` has not). Tried and backed out: shells just OVER the skin (1.068) to cover the rim:
+  where they stood out they read as hard-edged darker patches (`w30/sheet.jpg`).
 - landing 11 (the director's third review: June's "lower face still reads puffy with a small pout pushed forward", "the cheek
   on the shadow side bulges out past the eye" at book-01 41, "the forehead tall and flat"): her cheek's mass smaller, higher
   and further back, the jaw narrower and less deep, a smaller chin: from the cheekbones the face tapers to a small soft chin;
