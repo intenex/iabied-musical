@@ -79,20 +79,35 @@ UTC). What's left is under "Next".
    only at night with the lamp on and no screen on the face). `cmp/k1.jpg`: 01 at 41 before | after, 53, 84. If the shade
    reads bruised on the new skin, lower `R3_CLOSE.cool` first.
 
+6. **The pull's rise, swing and reader's medium** (look.ts `shotPull`, `ShotPlan.rise` / `.swing` / `.wide`, all once
+   per shot from the same samples; `&toyr3pull=0` turns all of it off):
+   - `R3_PULL.rise`: where the face's pitch is more than `allow` 0.1 rad above the line to the lens (the samples' mean),
+     the camera comes up until it is within it, at most `max` 0.5 m, the aim kept.
+   - `R3_PULL.swings` [0, 0.25, 0.45] rad round the subject, away from the other, when that buys `gain` 0.12 more step
+     back and the face is still within `face` 1.0 rad of square at most samples. 01: the single at 81.64 swings 0.25 and
+     steps back 1.52x (24 deg), the single at 92.39 swings 0.45 and 1.35x (`cmp/r2.jpg`, bottom row). The eye-line cheat
+     still aims at the plan's camera: watch the eyes in swung singles.
+   - `R3_PULL.read`: a close on someone holding a page or phone up widens about the eye-line until the lower hand is at
+     `hand` 0.9 of the frame (at most `max` 1.6x), but only as far as the step back then brings the lens to `lens` 36 deg
+     or under. In 01's close at 9.23 that is none (below).
+   - Checked on 01 at 12, 17, 38, 41, 85, 93.5 and 16 at 12, 20, 33, 45 (`cmp/r2.jpg`, `cmp/r3-16.jpg`); other films'
+     swung shots are not looked at yet: list them with `&toycamdebug` (`[toy-pull] ... swing`).
+
 ### The director's review at 9f33c618: what is not done
 
 - **Item 1, 01's close of Felix at 9.23-22.46 (low, near, up his nose, the letter cutting the frame).** Found why: Felix
   (head 0.70, 1.15, 0.05) looks up at June standing behind the table (-0.03, 1.41, -0.55), his face pitched up about 17
   deg, and the close's camera stands at his own head height (1.17) 0.9-1.0 m off on the pin's `k` 0.7 dolly, so it looks
   up under his face. R3_PULL finds no step back (`[toy-pull] ... stopped by other,other,other,other,props,props,props`):
-  June and her box stand beside the lens's axis and come into the frame as it backs off. The rule to add, per shot, in
-  `shotPull` (the same sampling): (a) **rise**: where the subject's face is pitched up past the camera's own elevation by
-  more than about 8 deg at most samples, raise the camera (`cam.pos.y`, the target kept, before `r3Frame`) until it is
-  within 8 deg, at most 0.5 m, tested with the same `ok()`; (b) **a reader's close plays as a medium**: where
-  `pageWeight(subject)` is over 0.5 at most samples, widen the lens about the eye-line until the lower hand sits inside
-  93% of the frame's height (at most 1.6x), then let the pull take it back; (c) let the pull swing up to 0.3 rad round
-  the subject away from the other when straight back is blocked. A hand re-pin to try first:
-  `&toyadjset=9.23:-0.16:1:0.3` (the pin's swing, no dolly, 0.3 m up).
+  June and her box stand beside the lens's axis and come into the frame as it backs off. The rise, the swing and the
+  reader's medium are now in (item 6) and none frees this shot: the rise is 5 cm (he looks down at the letter for much
+  of it, so the mean pitch is small), a 0.45 rad swing buys 1.08x (the box, `props`), and the medium without a step back
+  is a 58 deg lens at 0.9 m (tried: head, shoulders, hands and letter in frame, but a wide-angle picture with June's
+  cardigan and box soft at the left edge; not landed). What is left to choose between: (a) let a reader's medium keep a
+  soft foreground of the other (relax `other` and `props` in `ok()` to about 10% of the frame for it) and take the step
+  back to about 1.5 m; (b) re-pin the shot by hand (`&toyadjset=9.23:<ang>:1:<dy>`, then the read-back and
+  `genapproved.py`); (c) ask for June to stand a step further from the table's end in 9-22 (the blocking is not this
+  file's).
 - **Item 3, the city lights as square clusters.** The lit windows are small quads on the city's facades (set-night /
   the city, r3-set's), and the lens is four views at `&toysamples=4`: each window shows as four soft squares. Asks for
   r3-set below; on this side, more lens views on a face (`STROBE.min` 4 -> 8 for closes, singles and OTS: up to 2x those
