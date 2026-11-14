@@ -122,3 +122,9 @@ Worktree `out/wt-r3-set2`, branch `r3-set2`, port 5486. Landed, in order:
    were there: Ada's crayon drawing under two magnets, a yellow and a pink sticky note. The freezer door is untouched.
    Checked: book-01 at 2, 30, 84 and two free cameras on the wall and the door (`out/r3/set2/s2/close.jpg`); book-19 at
    37, book-12 at 30, book-05 at 12 and 45, book-16 at 22.5 (`out/r3/set2/s2/other/sheet.jpg`).
+4. **The utensil rail and the sill's plants** (`set-kitchen.ts` `UTENSIL_RAIL`, `set-room.ts` `SILL_PLANTS`). A steel rail on
+   the tiles over the hob, under the hood (y 1.42, 4 cm off the wall), with a ladle, a turner, a whisk and a wooden spoon
+   on wire hooks: all within 6 cm of the wall, behind the kettle, clear of every hand. On the sill, with the cactus:
+   a rosette succulent and a pot of upright blades in terracotta, both outside the casement's swing (x -1.05 … -0.45).
+   Checked: book-01 at 2, 30, 84 and free cameras on the wall and the sill (`out/r3/set2/s3/close.jpg`); book-19 at 37
+   and 60, book-12 at 30, book-05 at 45 (Felix at the hob, in front of the rail), book-16 at 22.5.

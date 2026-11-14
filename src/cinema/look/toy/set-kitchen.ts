@@ -43,6 +43,8 @@ export interface KitchenParts {
  */
 export const TILE_WALL = { rough: 0.9, coat: 0.7, bump: 0.02, glint: 0.07 };
 const TILE_FLAT = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toytiles') : null;
+/** r3:set2: the utensil rail over the hob: its height, its ends in from the stove's edges, its stand-off from the tiles (m) */
+export const UTENSIL_RAIL = { y: 1.42, inset: 0.09, off: 0.04 };
 /** r3:set2: the fridge's enamel: a satin, faintly brushed white (roughness under the streaks' map, clear coat) */
 export const FRIDGE_LOOK = { rough: 0.5, coat: 0.5 };
 
@@ -264,6 +266,43 @@ export function buildKitchen(kit: SetKit): KitchenParts {
   const hoodLed = glowMat(0xffd9a8, 2.6);
   kit.span(hoodLed, root, Hd.x0 + 0.12, Hd.x1 - 0.12, Hd.y0 - 0.004, Hd.y0, back + 0.2, back + 0.3, 0.004, { cast: false, receive: false });
   const hoodPos = new THREE.Vector3((Hd.x0 + Hd.x1) / 2, Hd.y0 - 0.02, back + 0.25);
+  // (r3:set2, UTENSIL_RAIL: a steel rail on the tiles over the hob, under the hood, with four utensils on wire hooks: a
+  // ladle, a turner, a whisk, a wooden spoon; all within 6 cm of the wall, behind the kettle)
+  {
+    const U = UTENSIL_RAIL;
+    const ux0 = st.x0 + U.inset, ux1 = st.x1 - U.inset, rz = back + U.off;
+    kit.rod(steel, root, new THREE.Vector3(ux0, U.y, rz), new THREE.Vector3(ux1, U.y, rz), 0.006, 0.006, 12);
+    for (const bx of [ux0 + 0.02, ux1 - 0.02]) kit.rod(steel, root, new THREE.Vector3(bx, U.y, back), new THREE.Vector3(bx, U.y, rz), 0.005, 0.005, 8);
+    for (const ex of [ux0, ux1]) kit.add(new THREE.SphereGeometry(0.009, 12, 10), steel, root, [ex, U.y, rz]);
+    const inoxD = V({ color: 0xb8bdc5, rough: 0.3, metal: 0.6, sheen: 0, coat: 0.3, coatRough: 0.2, envI: 0.7, side: THREE.DoubleSide });
+    const woodM = V({ color: 0xb98d63, rough: 0.6, sheen: 0.1, coat: 0.15 });
+    const darkM = V({ color: 0x2c2f36, rough: 0.5, coat: 0.3 });
+    const hang = (i: number, len: number, handleM: THREE.Material, lean: number, head: (g: THREE.Group, y: number) => void) => {
+      const g = new THREE.Group();
+      g.position.set(ux0 + ((i + 0.5) * (ux1 - ux0)) / 4, U.y, rz + 0.01);
+      g.rotation.z = lean;
+      root.add(g);
+      kit.add(new THREE.TorusGeometry(0.011, 0.0022, 6, 16, Math.PI * 1.4), steel, g, [0, -0.005, -0.008], [0, Math.PI / 2, 0.4], { cast: false });
+      kit.add(kit.RB(0.013, len, 0.007, 0.003), handleM, g, [0, -0.018 - len / 2, 0]);
+      head(g, -0.018 - len);
+    };
+    hang(0, 0.19, inox, 0.02, (g, y) => {
+      kit.add(new THREE.SphereGeometry(0.034, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), inoxD, g, [0, y - 0.026, 0.004], [Math.PI / 2, 0, 0]);
+    });
+    hang(1, 0.15, darkM, -0.03, (g, y) => {
+      kit.add(kit.RB(0.058, 0.074, 0.004, 0.002), darkM, g, [0, y - 0.035, 0]);
+    });
+    hang(2, 0.12, inox, 0.015, (g, y) => {
+      for (let k = 0; k < 3; k++) {
+        const loop = kit.add(new THREE.TorusGeometry(0.02, 0.0016, 6, 24), inox, g, [0, y - 0.036, 0], [0, (k * Math.PI) / 3, 0], { cast: false });
+        loop.scale.set(1, 1.9, 1);
+      }
+    });
+    hang(3, 0.17, woodM, -0.02, (g, y) => {
+      const bowl = kit.add(new THREE.SphereGeometry(1, 20, 14), woodM, g, [0, y - 0.026, 0]);
+      bowl.scale.set(0.023, 0.034, 0.007);
+    });
+  }
   // salt and pepper, a tin of tea on the side of the hob
   kit.add(new THREE.CylinderGeometry(0.035, 0.035, 0.13, 24), V({ color: 0xd0674c, rough: 0.4, coat: 0.5 }), root, [st.x1 + 0.08, top + 0.065, back + 0.12]);
   kit.add(new THREE.CylinderGeometry(0.016, 0.018, 0.08, 16), V({ color: 0xf4f0e8, rough: 0.4, coat: 0.5 }), root, [x0 + 0.06, top + 0.04, zF - 0.1]);

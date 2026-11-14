@@ -72,6 +72,8 @@ export interface RoomParts {
   lampRocker: THREE.Group;
 }
 
+/** r3:set2: the sill's two extra pots: the rosette's distance in from the window's right edge, the blades' in from its left (m) */
+export const SILL_PLANTS = { rosette: 0.42, blades: 0.42 };
 /** a soft hanging coat: a rounded slab, narrow and rounded at the shoulders, flared at the hem */
 function coatGeometry(kit: SetKit, w: number, h: number, d: number, hood = false) {
   const g = kit.RB(w, h, d, Math.min(d * 0.45, 0.05), 4).clone();
@@ -352,6 +354,28 @@ export function buildRoom(kit: SetKit): RoomParts {
     for (let i = 0; i < 4; i++) {
       const pen = kit.add(new THREE.CylinderGeometry(0.004, 0.004, 0.17, 8), V({ color: [0xe0563a, 0x2f5bd8, 0xf2c230, 0x3a8f5a][i], rough: 0.4, coat: 0.4 }), root, [W.x0 + 0.22 + (i - 1.5) * 0.012, sy + 0.12, sz + (i % 2) * 0.01]);
       pen.rotation.set((i - 1.5) * 0.08, 0, (i - 1.5) * 0.1);
+    }
+    // (r3:set2, SILL_PLANTS: two more terracotta pots, clear of the casement's swing: a rosette of thick leaves by the
+    // cactus, a few upright blades by the pencils)
+    {
+      const px = W.x1 - SILL_PLANTS.rosette;
+      kit.add(new THREE.CylinderGeometry(0.05, 0.038, 0.08, 28), terra, root, [px, sy + 0.04, sz]);
+      kit.add(new THREE.CylinderGeometry(0.046, 0.046, 0.004, 24), V({ color: 0x3a2c22, rough: 0.9 }), root, [px, sy + 0.079, sz], [0, 0, 0], { cast: false });
+      const succM = V({ color: 0x7fae8a, rough: 0.5, sheen: 0.3, coat: 0.2, wrap: 0.35, sss: [0.5, 0.85, 0.55] });
+      for (let i = 0; i < 13; i++) {
+        const a = i * 2.4, ring = i < 5 ? 0 : 1;
+        const rad = 0.014 + ring * 0.022, up = ring ? 0.45 : 1.0;
+        const l = kit.add(new THREE.SphereGeometry(0.026, 14, 10), succM, root, [px + Math.cos(a) * rad, sy + 0.1 - ring * 0.008, sz - Math.sin(a) * rad], [0, a, up]);
+        l.scale.set(1, 0.38, 0.55);
+      }
+      const bx = W.x0 + SILL_PLANTS.blades;
+      kit.add(new THREE.CylinderGeometry(0.046, 0.036, 0.085, 28), terra, root, [bx, sy + 0.0425, sz]);
+      const bladeM = V({ color: 0x3f7a4a, rough: 0.5, sheen: 0.3, coat: 0.2, wrap: 0.35, sss: [0.45, 0.8, 0.35] });
+      for (let i = 0; i < 6; i++) {
+        const h = 0.15 + ((i * 37) % 11) * 0.011, a = i * 1.9;
+        const b = kit.add(new THREE.CylinderGeometry(0.003, 0.015, h, 10), bladeM, root, [bx + Math.cos(a) * 0.014, sy + 0.08 + h / 2, sz + Math.sin(a) * 0.012], [Math.sin(a) * 0.12, a, Math.cos(a) * 0.12]);
+        b.scale.set(1, 1, 0.32);
+      }
     }
   }
 
