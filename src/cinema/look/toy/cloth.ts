@@ -30,7 +30,8 @@ import type { VinylOpts } from './materials.ts';
  * the yarn's broad colour. The means are worked out from the same profiles (KNIT_MEANS ...), so a close and a wide of the
  * same cloth have the same tone and nothing pops or crawls between them.
  *
- * `&toycloth=off` puts the wardrobe's vinyl back on everything (the A/B); `&toyclothdbg=1` draws the coordinates
+ * `&toycloth=off` puts the wardrobe's vinyl back on everything (the A/B), `&toycloth=nofuzz` drops the fuzz's shells;
+ * `&toyclothdbg=1` draws the coordinates
  * (red: x in columns, green: y in rows, blue: the bands), 2 the footprint's fades, 3 the wear.
  */
 
@@ -68,6 +69,12 @@ interface Fabric {
   /** twill: the weft's share of what shows, the front of the thigh's fade (jeans) */
   weft?: number;
   fade?: number;
+  /**
+   * knit: the yarn's fuzz. `amt`: how much brighter the cloth goes at a grazing angle (fibres standing off it catch the light),
+   * `pow` how grazing; `shells` thin shells of fibres over the cloth (clothShells), the outermost `len` (figure metres) off it,
+   * `alpha` their density: a soft halo along the silhouette
+   */
+  fuzz?: { amt: number; pow: number; shells: number; len: number; alpha: number };
 }
 
 // ---------------------------------------------------------------------------------------------- the wardrobe's fabrics
@@ -86,6 +93,7 @@ const CARDIGAN: Fabric = {
   off: 0.017,
   open: { o0: 0.012, o1: 0.07, y0: -0.06, band: 0.03 },
   rib: { w: 0.0052, h: 0.0038, depth: 0.5, cuff: 30 },
+  fuzz: { amt: 0.5, pow: 2.5, shells: 3, len: 0.004, alpha: 0.6 },
 };
 /**
  * THE TEES: jersey, the cardigan's stitch at a fine gauge (wales 1.5 mm, rows 1.1 mm in figure units: a real jersey's 0.7 mm
@@ -252,7 +260,7 @@ function coordUniforms(id: CharId, f: Fabric) {
  * the profile the dark reaches), KNIT.cavR along (the crease between loops keeps KNIT.gap of the colour). The ribbed bands
  * (hem, cuffs, the front band and collar, a tee's neckline): round ribs (Fabric.rib).
  */
-const KNIT = { slant: 1.0, round: 2.6, mid: 0.22, valley: 0.55, base: 0.3, cavA: 0.5, cavR: 0.55, gap: 0.62, ribRound: 2.2, ribCav: 0.5 };
+const KNIT = { slant: 1.0, round: 2.0, mid: 0.18, valley: 0.6, base: 0.4, cavA: 0.5, cavR: 0.55, gap: 0.68, ribRound: 2.2, ribCav: 0.5, fibre: 0.16 };
 const sstep = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -325,6 +333,9 @@ vec2 clBody(vec3 p) {
   if (e.x <= 0.0) ul = q.x;
   else if (e.y <= 0.0) ul = (a - r) + r * 1.5707963 + (b - r) - q.y;
   else ul = (a - r) + r * atan(e.x, e.y);
+  // (above the armpit there is no side to turn: the columns run straight on over the shoulder's top to the sleeve's seam,
+  // where a turn about the corner drew them fanning to a point on the shoulder's cap)
+  ul = mix(ul, q.x, smoothstep(clYokeK.x - 0.1, clYokeK.x - 0.04, p.y));
   float hp = 2.0 * ((a - r) + (b - r)) + 3.14159265 * r;
   float u = p.z >= clBodyK.w ? hp - ul : ul;
   float v = p.y;
@@ -393,7 +404,9 @@ float clField(vec3 p, vec3 k, out vec3 o) {
       float nr = length(vec2(p.x, p.z + 0.018));
       float nb = (1.0 - smoothstep(clBandW.y + 0.03, clBandW.y + 0.036, nr)) * smoothstep(clYokeK.w - 0.02, clYokeK.w - 0.008, p.y);
       float f2 = max(fb, nb);
-      if (f2 > band) { band = f2; ph = uv.y / clRib.y; kb = k.y; }
+      // (by the height itself, not the body's y: the roll stands up the neck's side, where the yoke's curl fanned the ribs)
+      // and round the neck by the angle about it: the ribs cross the roll wherever it runs
+      if (f2 > band) { band = f2; ph = nb > fb ? atan(p.x, p.z + 0.018) * (clBandW.y + 0.02) / clRib.y : p.y / clRib.y; kb = k.y; }
     }
     if (clNeck.w > 0.0) {
       // a tee's neckline: the rolled rib round the hole, as the sculpt cuts it; ribs across the roll
@@ -421,6 +434,8 @@ float clField(vec3 p, vec3 k, out vec3 o) {
     h = mix(h, hr, band) * seam;
     c = mix(c, cr, band) * mix(1.0, seam, 0.6);
   }
+  // (the yarn's own fibres: a fine relief on every strand, so a stitch's face isn't a clean facet)
+  h += ${fl(KNIT.fibre)} * (toyNoise(p * 1300.0) - 0.5) * (1.0 - smoothstep(0.12, 0.4, clFpG * 1300.0));
   o = vec3(c, ci * 7.0 + ri * 13.0, band);
   return h;
 }
@@ -428,8 +443,8 @@ vec3 clShade(vec3 base, vec3 o, vec3 k, vec3 p, float fp) {
   // the yarn: a broad drift of tone, each stitch a little its own, a fibre's grain close to; lighter along folds
   float drift = toyNoise(p * 38.0) - 0.5;
   float each = (toyHash(vec3(o.y, 1.7, 0.3)) - 0.5) * k.x * k.y * (1.0 - o.z);
-  float grain = (toyNoise(p * 2400.0) - 0.5) * (1.0 - smoothstep(0.1, 0.35, fp * 2400.0));
-  vec3 col = base * (1.0 + 0.09 * drift + 0.07 * each + 0.1 * grain + clWearK * vClA.z);
+  float grain = (toyNoise(p * 2400.0) - 0.5) * (1.0 - smoothstep(0.1, 0.35, fp * 2400.0)) + (toyNoise(p * 900.0) - 0.5) * (1.0 - smoothstep(0.1, 0.35, fp * 900.0));
+  vec3 col = base * (1.0 + 0.09 * drift + 0.07 * each + 0.13 * grain + clWearK * vClA.z);
   return col * mix(clColor2, vec3(1.0), o.x);
 }
 `;
@@ -652,6 +667,65 @@ function wearAttr(g: THREE.BufferGeometry) {
   g.setAttribute('clWear', new THREE.BufferAttribute(W, 1));
 }
 
+/** the fuzz on the cloth itself: a grazing-angle lift of its own diffuse light, broken up by a fibre noise (fades with the footprint) */
+const fragFuzz = (z: NonNullable<Fabric['fuzz']>) => /* glsl */ `
+  {
+    float clNv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+    float clFib = mix(1.0, 0.55 + 0.9 * toyNoise(vRest * 1700.0), 1.0 - smoothstep(0.15, 0.5, clFpG * 1700.0));
+    reflectedLight.directDiffuse += (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * pow(1.0 - clNv, ${fl(z.pow)}) * ${fl(z.amt)} * clFib;
+  }
+`;
+
+/**
+ * THE FUZZ'S SHELLS: copies of a knit piece pushed out along its rest normals (the outermost Fabric.fuzz.len off it), drawn
+ * blended and without depth, visible only where the cloth turns from the eye: nothing face on (the fragment is discarded
+ * before any light is worked out, so a shell costs little), a band of fibres at a grazing angle that thins to nothing at the
+ * shell's own edge. Three of them, thinner outward, read as a soft halo round the silhouette. FUZZ_BAND: the facing (N.V)
+ * at which a shell appears, is densest, and is gone. character.ts adds them after the piece (hook r3:cloth)
+ */
+const FUZZ_BAND = { edge: 0.03, full: 0.2, gone: 0.62 };
+export function clothShells(id: CharId, piece: string, mk: (x: Partial<VinylOpts>) => THREE.MeshPhysicalMaterial): THREE.MeshPhysicalMaterial[] {
+  const f = CLOTH_OFF ? undefined : FABRICS[id]?.[piece];
+  if (!f?.fuzz || Q.get('toycloth') === 'nofuzz') return [];
+  const z = f.fuzz;
+  // (the yarn's colour as the knit's mean leaves it)
+  const c2 = f.color2 as [number, number, number];
+  const mA = KNIT_MEANS.cA * KNIT_MEANS.cS;
+  const col = new THREE.Color(f.color);
+  col.setRGB(col.r * (c2[0] + (1 - c2[0]) * mA), col.g * (c2[1] + (1 - c2[1]) * mA), col.b * (c2[2] + (1 - c2[2]) * mA));
+  const out: THREE.MeshPhysicalMaterial[] = [];
+  for (let i = 0; i < z.shells; i++) {
+    const u = (i + 1) / z.shells;
+    const m = mk({ ...f.base, color: col, medium: 'plain', transparent: true, opacity: 1 });
+    m.depthWrite = false;
+    if (f.specular !== undefined) m.specularIntensity = f.specular;
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      prev.call(m, sh, r);
+      sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${fl(z.len * u)};`);
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+  {
+    float clNv = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+    float clBand = smoothstep(${fl(FUZZ_BAND.edge)}, ${fl(FUZZ_BAND.full)}, clNv) * (1.0 - smoothstep(${fl(FUZZ_BAND.full)}, ${fl(FUZZ_BAND.gone)}, clNv));
+    if (clBand < 0.02) discard;
+    // fibres: a fine noise in rest space, sparser on the outer shells
+    float clFp = max(length(dFdx(vRest)), length(dFdy(vRest)));
+    float clN = toyNoise(vRest * 1500.0 + ${fl(i * 17.3)});
+    float clFib = mix(${fl(0.5 * (1 - 0.5 * u))}, smoothstep(${fl(0.3 + 0.25 * u)}, ${fl(0.75 + 0.1 * u)}, clN), 1.0 - smoothstep(0.2, 0.6, clFp * 1500.0));
+    diffuseColor.a = clBand * clFib * ${fl(z.alpha * (1 - 0.45 * u))};
+    if (diffuseColor.a < 0.01) discard;
+  }`,
+      );
+    };
+    const key = m.customProgramCacheKey();
+    m.customProgramCacheKey = () => `${key}-clothshell-${i}`;
+    out.push(m);
+  }
+  return out;
+}
+
 const PATTERN: Record<Exclude<Kind, 'button'>, string> = { knit: GLSL_KNIT, weave: GLSL_WEAVE, twill: GLSL_TWILL };
 
 /**
@@ -685,9 +759,12 @@ export function clothFor(id: CharId, piece: string, geo: THREE.BufferGeometry, m
     sh.fragmentShader =
       kind === 'button'
         ? frag.replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_BUTTON}`)
-        : frag.replace('#include <color_fragment>', `#include <color_fragment>\n${fragColor(kind)}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`);
+        : frag
+            .replace('#include <color_fragment>', `#include <color_fragment>\n${fragColor(kind)}`)
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)
+            .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${f.fuzz ? fragFuzz(f.fuzz) : ''}`);
   };
   const key = m.customProgramCacheKey();
-  m.customProgramCacheKey = () => `${key}-cloth-${kind}-${hasPart ? 'p' : ''}${hasKnit ? 'k' : ''}${wear ? 'w' : ''}-${CLOTH_DBG}`;
+  m.customProgramCacheKey = () => `${key}-cloth-${kind}-${hasPart ? 'p' : ''}${hasKnit ? 'k' : ''}${wear ? 'w' : ''}${f.fuzz ? 'f' : ''}-${CLOTH_DBG}`;
   return m;
 }

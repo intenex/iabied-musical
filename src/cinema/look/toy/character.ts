@@ -9,7 +9,7 @@ import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materia
 import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
 import { capLook, strandMaterial, strandMesh, stubbleMesh } from './hair.ts'; // r3:hair
 import { HAIR_COLOR, stubbleOf } from './hair-groom.ts'; // r3:hair
-import { clothFor } from './cloth.ts'; // r3:cloth
+import { clothFor, clothShells } from './cloth.ts'; // r3:cloth
 
 // (the face moved to face.ts; re-exported for the callers that import it from here)
 export { VISEMES, lerpMouth, addMouth, mouthAt, blinkAt, type BrowPose, type FacePose, type Viseme, type MouthKey } from './face.ts';
@@ -453,7 +453,12 @@ export class ToyCharacter {
     };
     // r3:cloth (a garment's fabric is cloth.ts's: it dresses the piece on the wardrobe's own material, or hands it back)
     const kit = (name: string) => (geo[name] ? clothFor(id, name, geo[name], (x) => look(W[name] ?? W.top, x)) ?? look(W[name] ?? W.top, name === 'outer' && geo.outer.getAttribute('knit') ? { knitAttr: true } : {}) : null);
-    for (const n of ['top', 'outer', 'legs', 'trim'] as const) if (geo[n]) skinned(geo[n], kit(n)!, n);
+    for (const n of ['top', 'outer', 'legs', 'trim'] as const) {
+      if (!geo[n]) continue;
+      skinned(geo[n], kit(n)!, n);
+      // r3:cloth (a knit's fuzz: thin blended shells over the piece, cloth.ts clothShells; they cast no shadow)
+      for (const m of clothShells(id, n, (x) => look(W[n] ?? W.top, x))) skinned(geo[n], m, `${n}-fuzz`).castShadow = false;
+    }
     if (geo.arms) skinned(geo.arms, skinM, 'arms');
     // rigid on bones: geometry in bind figure space, the group carries the bone's motion
     this.root.add(this.neckGroup, this.chestGroup);

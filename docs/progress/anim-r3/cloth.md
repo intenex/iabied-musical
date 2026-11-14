@@ -2,18 +2,19 @@
 
 ## RESUME HERE
 
-**State (landing 2).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit), tee (charcoal jersey, a
-ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
+**State (landing 3).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
+a ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
 buttonholes, worn pale edges), tee (mustard jersey), jeans (indigo twill, felled seams in tan thread, faded thigh fronts,
 a stitched hem) and buttons (horn, four holes, thread). Shoes, Ada and Okafor keep the wardrobe's vinyl (the director's
 cut-down, 2026-11-13).
 
 **Next, in this order:**
-1. The cardigan's fuzz: a grazing-angle lobe after `#include <lights_fragment_end>` (asperity scatter: `pow(1 - NdotV, 3)`
-   times the diffuse light, broken up by a fibre noise in rest space), or a thin shell of fibres.
-2. A 2 s clip of a wide (book-01 46-48) stepped through for crawl: `render/render.ts ... --from 46 --to 48`.
-3. Stitching still missing on the shirt: the collar's edge, the yoke and armhole seams, the cuff rolls. The cardigan's
-   dropped-shoulder seam as a ridge. Parallax on the knit.
+1. Stitching still missing on the shirt: the collar's edge, the yoke and armhole seams, the cuff rolls. The cardigan's
+   dropped-shoulder seam as a ridge.
+2. The knit close to (a 3x crop of book-01 at 41): the stitches are clean chevrons, crisper than the reference's soft
+   loops. Levers: `KNIT.round`, `KNIT.base`, `KNIT.fibre`, the finite-difference step `clE` in `fragColor`; or parallax.
+3. The fuzz's shells are a smooth halo, not separate fibres (`FUZZ_BAND`, `Fabric.fuzz`); `&toycloth=nofuzz` to compare.
+4. Ada's and Okafor's clothes, shoes (not started; the director cut them from this round).
 
 **How to verify.** `npx tsx render/frames.ts --video book-01 --at 12,30,41,46,53,84 --out <dir> --base http://127.0.0.1:5455 --q '&toysamples=4'`,
 then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan) and `ref_017.jpg` (shirt). 9:16: add
@@ -21,7 +22,7 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
 
 ## How it works
 
-- **Hook** (`// r3:cloth`, character.ts, 3 lines): `kit()` asks `clothFor(id, piece, geometry, mk)` first; null means the
+- **Hooks** (`// r3:cloth`, character.ts: the import, `kit()`, and the shells after a piece is added): `kit()` asks `clothFor(id, piece, geometry, mk)` first; null means the
   piece keeps the wardrobe's vinyl. `mk` is character.ts's own `look()`, so the material is a `vinyl()` and every uniform the
   look drives (fill, key, env, direct) still reaches it. cloth.ts chains its shader onto vinyl's `onBeforeCompile`.
 - **Coordinates, no UVs.** In the fragment shader, from the rest position:
@@ -49,6 +50,8 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
 | `TWILL` | `round`, `weftTo`, `slubL`, `slub` |
 | `STITCH`, `PLACKET`, `POCKET_IN`, `HEM_UP`, `HOLE`, `FELL` | the sewing: thread width, stitch length and gap, relief, the rows' offsets, buttonholes, the jeans' felled seams |
 | `WEAR` | curvature (1/m) from which an edge or fold counts as worn (`clWear` attribute, computed on the page from the mesh) |
+| `Fabric.fuzz`, `FUZZ_BAND` | the knit's fuzz: the grazing lift on the cloth (`amt`, `pow`), the shells (`shells`, `len`, `alpha`) and the facing band they show in |
+| `&toycloth=nofuzz` | no shells (the grazing lift stays) |
 | `BODY_CORNER`, `LIMB_ARC` | the coordinates' rounded rectangle and the elbow's and knee's arc |
 | `&toycloth=off` | the wardrobe's vinyl on everything (A/B) |
 | `&toyclothdbg=1/2/3` | the coordinates, the footprint's fades, the wear |
@@ -61,6 +64,12 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
 
 - **2** tees (jersey), trousers and jeans (twill, seams), the shirt's stitching, buttonholes and worn edges, horn buttons
   (hook unchanged: `kit('trim')` already goes through `clothFor`). Evidence: `out/r3/cloth/v6`.
+
+- **3** the cardigan's fuzz (a grazing lift + three blended shells, a second 4-line hook in character.ts after the piece is
+  added: meshes named `outer-fuzz`, no shadow, no depth write), columns straight over the shoulder, the collar roll ribbed
+  round the neck, softer stitches. A 2 s wide (book-01 30-32, 1080p) stepped through: frame-to-frame luma change on the
+  cardigan 0.7-1.4/255 with the actors moving, no flicker (`out/r3/cloth/clip`). Cost re-measured with the shells: medians
+  212 / 374 ms on, 310 / 353 ms off (the machine's other renders swamp it).
 
 ## Asks (for other owners)
 
