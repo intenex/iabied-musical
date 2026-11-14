@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**State (landing 13: the director's review of the cardigan applied).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
+**State (landing 14: the director's review of the cardigan applied, the outline re-checked on the QA's frames).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
 a ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
 buttonholes, worn pale edges), tee (mustard jersey), jeans (indigo twill, felled seams in tan thread, faded thigh fronts,
 a stitched hem) and buttons (horn, four holes, thread). Shoes, Ada and Okafor keep the wardrobe's vinyl (the director's
@@ -117,8 +117,17 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
   31.2-32.4, 1080p, `out/r3/cloth/clip/wide31b.mp4`): frame-to-frame luma change on the cardigan 0.8-4.9/255 with June
   moving, no flicker; the fine stockinette and the band's ribs hold still on the cloth.
 
+- **14** the integration check's outline (qa.md: book-02 18-46, 16 22-42): re-rendered book-02 at 30, book-16 at 30 and
+  book-01 at 46 on the landed state: no outline (`out/r3/cloth/chk/h02.png`); then the cardigan's sheen 0.6 -> 0.4, the
+  grazing lift 0.1 -> 0.04 and the shells fainter and darker (alpha 0.16, tone 0.62) so nothing at the rim is brighter
+  than the cloth (`out/r3/cloth/chk2/both.png`). If an outline still shows somewhere: `CARDIGAN.fuzz.shells: 0`, or
+  `&toycloth=nofuzz` to prove it is the shells.
+
 ## Seen, not mine
 
+- The hole in Felix's overshirt at the left shoulder from behind (qa.md, book-06 at 2) is in the mesh, not the cloth: it is
+  there with `&toycloth=off` too (`out/r3/cloth/chk/b06.png`: cloth left, vinyl right). The chambray has no discard, no
+  alpha and no shells (only a knit with `fuzz` gets shells). r3-body's.
 - anim-r3's skin shader failed to compile for a while (materials.ts, the oily lobe on a skin material with coat 0). Told
   r3-skin, who fixed it at af764ecb5.
 

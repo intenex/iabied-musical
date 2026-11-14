@@ -98,13 +98,14 @@ const CARDIGAN: Fabric = {
   kind: 'knit',
   color: 0xcbbca6,
   color2: [0.74, 0.7, 0.66],
-  base: { rough: 0.96, sheen: 0.6, sheenColor: 0x4a4238, sheenRough: 0.75, coat: 0, wrap: 0.42, sss: [0.85, 0.66, 0.5], speckle: 0, aoAlb: 0.6 },
+  // (a low sheen and next to no grazing lift: at 1 and 0.5 the cardigan's rim was brighter than the cloth, part of the outline)
+  base: { rough: 0.96, sheen: 0.4, sheenColor: 0x3e372f, sheenRough: 0.75, coat: 0, wrap: 0.42, sss: [0.85, 0.66, 0.5], speckle: 0, aoAlb: 0.6 },
   specular: 0.12,
   gauge: [0.006, 0.0034, 0.0008],
   off: 0.017,
   bands: { hem: -0.035, rib: 0.0062 },
   rib: { w: 0.0042, h: 0.0034, depth: 0.7, cuff: 36 },
-  fuzz: { amt: 0.1, pow: 3, shells: 2, len: 0.0022, alpha: 0.2, tone: 0.7 },
+  fuzz: { amt: 0.04, pow: 3, shells: 2, len: 0.002, alpha: 0.16, tone: 0.62 },
   drop: 0.062,
 };
 /**
