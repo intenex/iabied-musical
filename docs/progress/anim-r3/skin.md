@@ -63,7 +63,8 @@ toy heads with their own `SKIN` rows: not tuned (the director: June and Felix on
 **What is left, ranked** (the exact next step is the first)
 1. **A slightly open mouth still reads as a dark slot** (01 at 41). The lips are right now (a soft rose, a thin line);
    the dark is the opening: the upper teeth are in the mouth's shade there. Mine: `MOUTH_INNER_KEY` 0.5 (how much of the
-   exposure key the teeth and tongue lose inside the mouth; try 0.3) and `TEETH_LIP_SHADE`. Not mine: face.ts
+   exposure key the teeth and tongue lose inside the mouth; 0.3 tried: the teeth at 41 barely lighter, so it is not the
+   lever, left at 0.5) and `TEETH_LIP_SHADE`. Not mine, and the lever: face.ts
    `MOUTH_SHADE` / `TEETH_SHOW` (the run-time darkening of the teeth by how open the mouth is; r3-lips). Check a laugh
    (19 at 50.6, 09 at 32) after: an earlier round's teeth glowed as a white bar.
 2. **June's nose tip goes mauve on its shade side** under r3-light's cool rim (01 at 41), and the rim draws a thin pale
