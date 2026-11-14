@@ -475,11 +475,29 @@ set from the tilt, and turns HANDS.page's thumb with the page so it still lies o
   straight way between the two holds took its forearm 1.4 cm into the page for a sample at 27.25 (`arc`: out round the
   edge by 4.5 cm at the blend's middle).
 - Seen: `a3/sheet.jpg` (16:9 at 12, 17, 20, 26: hands at the sides, fingers curled behind the sheet; 20 is the show, flat
-  as before), `p/c.jpg` (9:16 at 17), `strip/` (12 fps, 20-29: the show, the grip coming back, the release and the
-  put-down).
+  as before), `p/c.jpg` (9:16 at 17), `strip-20-29.jpg` (12 fps, 20-29: the show, the grip coming back, the release
+  and the put-down, no jump).
+- **QA** (`render/toy-qa.ts --crops 0 --jump 0 --skin 0 --to 40`, 01, on against `&toyoff=lettergrip`; reports
+  `out/r3/acting4/qa-on`, `qa-off`): the contacts are the same in both: self 2 (4.0 cm, June's sit at 36.6-36.9),
+  held-inside 2 (2.1 cm, the letter and Felix's own arm for one sample at 19.25), penetration 1 (1.1 cm, June's hand and
+  the box at 28.88), June's twin-hands 1. One report is new and left: Felix's twin-hands at 9.4-13.5, 12% alike (it was
+  87% before `edge2` / `up2` / `tilt2`; two hands on one sheet are near each other's mirror: move `up2` or `edge2`
+  a little further to clear it). Continuity (`--jump land --kinds jump,overspeed,strobe --from 8 --to 30`; `qj-on`,
+  `qj-off`): one jump (2.3 cm) and one overspeed in both. Other films, one still each (`others.jpg`): 17 at 36 and
+  19 at 8, both gripped, nothing through the page. Not scanned: 17, 19 and 00 with the QA; 01 after 40 s; the skin pass.
 - **Not done toward the reference:** the arms still reach forward nearly straight; the reference has the elbows in at
   the ribs and the page up at chest height tipped to the face. That is the page's PLACE (LETTER_TWO.fwd 0.31 / down
   0.275 / tilt 0.75 for a read, LETTER_HOLD.seated for a hold), not the grip: bring `fwd` to about 0.25 and the hold up
   by 6-8 cm while `two` is on, then check Felix's close in 9:16 for the page over his mouth (READ_SWAP's note) and the
   chest for contact. The thumbs were not looked at from the reader's side (a free camera over his shoulder): they are
   turned with the page from HANDS.page's and should lie on the front across the edge. Standing holds are still flat.
+
+**Left (acting4), ranked:** 1. **June's hands under the box's base (not started;** ref_013, ref_021, ref_030). The box
+must stay where it is (acting2: moved, it fills Felix's close). The same device as LETTER_GRIP fits: keep the box's place
+from the present hold and move only the hands on it. In perform.ts the carried box's hands come from
+`handForGrip(c, s, m × gripFor(ctx, 'box', s, true), 'box')` in `holdPose0` (the block that returns `fingers: BOX_FINGERS`);
+after it, lower each wrist down the wall to the base's edge (the box's own frame `m`, its base at the grips' height minus
+the wall), turn the hand so the palm faces up under the base with the thumb up the wall (a preset with `thumbAim` up
+the side; HANDS.carry's fingers curled about 0.5 under the edge), ease it out over the second before the put-down as
+BOX_HUG does (`boxHugK`), and scan 01 at 0-40 for the hands in the box (28.88 is 1.1 cm today) and the door (0-1).
+2. The letter up at chest height with the elbows in (above). 3. Felix's twin-hands report (above).
