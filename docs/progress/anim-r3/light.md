@@ -244,8 +244,8 @@ Worktree `out/wt-r3-light2` (branch `r3-light2`), dev server :5467, scratch `~/c
 **RESUME HERE (light3, 2026-11-14 07:15 UTC).** Landed on `anim-r3`: eb2a35853 (the wall fix), 2653a4d60 (an
 over-the-shoulder's lens fallback, the sweep tool), 89e64577e (the other's head at the frame's side), then this note.
 Nothing is uncommitted; both dev servers (:5487, the frozen :5587) are stopped; tsc clean. Worktree `out/wt-r3-light3` (branch `r3-light3`), scratch
-`~/code/iabied-musical/out/r3/light3/` (`fix18/` the stills after the fix, `c/` item c's pairs, `sweep-*.txt` the
-sweeps' lists, `sweep-*.json` their samples).
+`~/code/iabied-musical/out/r3/light3/` (`fix18/` and `final/` the stills after the fix, `c/` item c's pairs,
+`before-final.txt`, `after-final.txt` and `sweep-final.txt` the sweeps' lists, `sweep-*.json` their samples).
 
 1. **The camera behind the wall (landed, eb2a35853).** 18's three pinned singles of Felix at the window (1.70, 12.75,
    36.52) and `18~enforce`'s at 8.88 played from outside the back wall (lens at z -2.70; the wall's inner face is -2.30):
@@ -277,6 +277,8 @@ sweeps' lists, `sweep-*.json` their samples).
    **Before the fix** (`&toyr3safe=0`, 16:9, 309 shots): 4 shots with the lens outside the room and a wall on the line
    to the head (18 at 1.70, 12.75, 36.52; 18~enforce at 8.88), 0 inside a solid. **After** (16:9 and 9:16, 622 shots,
    1866 samples): 0 outside, 0 inside a solid, 0 blocked lines. 9:16 is never stepped back (`shotPull` is 16:9 only).
+   Swept again in 16:9 on 89e64577e (item 4 in): 0, 0, 0; the other's head at the frame's side in a single, 18 shots
+   before the round's fixes, 12 after (the 12 are the plans' own cameras: "Not done", 2).
    Looked at after the fix: 18 at 2, 6, 14, 38 and 18~enforce at 9, 10 (`fix18/sheet18.jpg`): Felix framed by the
    window, the camera in the room. 13 at 0-4 s is dark on purpose (the lights are off until June reaches the switch).
 3. **An over-the-shoulder keeps the plan's own lens where the round's cuts the foreground head in half (landed,
