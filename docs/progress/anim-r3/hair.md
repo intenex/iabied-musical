@@ -2,50 +2,68 @@
 
 ## RESUME HERE
 
-**State (2026-11-14 04:35 UTC):** the strand system is landed with a first June and Felix. Both already beat the sculpted
-helmets in book-01 closes and wides, 16 and 19, 16:9 and 9:16. Ada and Okafor keep their sculpted shells (the director's
-call: June and Felix only this round).
+**State (2026-11-14 04:40 UTC):** June's and Felix's hair are strands, Felix has stubble as hairs; all landed on `anim-r3`.
+Checked in book-01 (17, 30, 37, 41, 60, 84), book-16 (24, 33.7), book-19 (51, 60.2), 16:9 and 9:16, and from behind, above
+and the side of each head (no bald patch), and frame by frame in a 2.2 s clip (no sparkle or crawl). Ada and Okafor keep
+their sculpted shells (the director's call: June and Felix only this round).
 
-**What landed**
+**What landed** (in order)
+- `b56882071` the strand system and a first June and Felix.
+- `36836e088` near-black June, very dark brown Felix, a bigger knot, Felix's lifted tousled locks, an irregular hairline.
+- `7a023c0f0` Felix's stubble; his quiff grows up off the hairline.
+- the commit after it: June's fringe as a sweep to the brow's tail and a long lock to the cheekbone; fatter loops on the knot.
+
+**Files**
 - `src/cinema/look/toy/hair.ts` (new): the strand system. `makeScalp` (the head by query), `Groom` / `Layer` / `Guide`,
   `buildStrands` (lens-facing ribbons, built in the meshing workers as piece `strands`), `strandMaterial` (vinyl's hair
   medium patched: two Kajiya-Kay highlights along the tangent, wrapped diffuse on the lock's normal, occlusion by depth in
-  the lock, a back light through the outline, a minimum width in pixels), `strandMesh`, `capLook`. Constants: `HAIR_LOOK`
-  (every shading value), `HAIR_CAP`.
+  the lock, a back light through the outline, a minimum width in pixels), `strandMesh`, `capLook`, and the stubble:
+  `buildStubble` (short hairs rooted in a skin mesh's triangles, carrying their morph deltas), `stubbleMesh`.
+  Constants: `HAIR_LOOK` (every shading value), `HAIR_CAP`.
 - `src/cinema/look/toy/hair-groom.ts` (new): the grooms. `GROOMS` (june, felix), `HAIRLINE`, `HAIR_COLOR`, `JUNE_HAIR`,
-  `FELIX_HAIR`.
+  `FELIX_HAIR`, `FELIX_STUBBLE`, `stubbleOf`.
 - `sculpt.ts` (hair section): pieces `cap` (the dark matte cap under the strands, `HAIR_CAP_GEO`; it casts the hair's
   shadow) and `strands`; `STRANDS_ON`; `PIECES` gives a groomed character `cap` + `strands` instead of `hair`. The old
   shells (`hairJune`, `hairFelix`) are untouched: they are still the hair's volume for the face's baked occlusion
   (`FACE_CTX.hair`) and what `&toyhair=shell` plays.
 - `character.ts`: hooks marked `// r3:hair` (two imports; about 17 lines round the hair mesh: the cap takes the shell's
-  place and look, the strands' mesh is added on the same lock skeleton, its material joins `allMats`).
+  place and look, the strands' mesh is added on the same lock skeleton, its material joins `allMats`; 9 lines after
+  `faceRig.build` for the stubble's mesh, which shares the face mesh's `morphTargetInfluences`).
 
-**Switches:** `&toyhair=shell` plays the old sculpted shells. `&toyhide=strands` hides the strands (the cap alone),
-`&toyhide=hair` hides the cap.
+**Switches:** `&toyhair=shell` plays the old sculpted shells and no stubble hairs. `&toyhide=strands` hides the strands
+(the cap alone), `&toyhide=hair` the cap, `&toyhide=stubble` the stubble.
 
 **Follow-through:** the strands are skinned to the same lock bones as the shell was (`follow.ts LOCKS`, unchanged): June's
 knot on bone 1, her two loose loops on 2 and 3, the fringe and the ear strands on the sweep (4, weight rising root to tip),
-the pulled-back hair on the mass (5, by its height over the scalp); Felix's quiff on 1, his top on the mass (2).
-
-**Frame cost:** see "Cost" below.
+the pulled-back hair on the mass (5, by its height over the scalp); Felix's quiff on 1, his top on the mass (2). Not yet
+re-tuned for strands or measured (tools/toycast/follow.mts): the springs are as they were for the shells.
 
 **Next (ranked)**
-1. June: the fringe's hanging lock down to the cheekbone is thin; the knot wants more volume and rounder loops; colour a
-   touch redder than the reference's near-black.
-2. Felix: bigger, clearer locks on top, more lift at the front; less red.
-3. Felix's stubble (short strands on the jaw, chin and upper lip, carried by the face's morphs).
-4. Follow-through check in motion (a 2 s clip stepped through for crawl).
+1. June's fringe edge is a clean diagonal; the reference's breaks into separate soft locks. Her hair from behind and on the
+   dark side is near black with little strand detail (it wants a touch more room light or rim).
+2. Highlights: the reference has a clear soft band across the top and the knot; ours are faint (`HAIR_LOOK.specA/specB`).
+3. Felix: a few more long locks falling forward; the crown could stand higher.
+4. Follow-through measured in motion on a big head move (June's sit, Felix's 94.1 lift) and re-tuned if the fringe or
+   the quiff swing too little or too much.
+5. Ada (two puffs) and Okafor (close-cropped grey) as grooms: `GROOMS.ada`, `GROOMS.okafor` (not this round).
+6. The strands cast no shadow of their own (the cap does): a fringe's shadow on the forehead would need a custom depth
+   material that widens the ribbons in the shadow pass.
 
 **How to verify**
 ```bash
 B=http://127.0.0.1:5453
-npx tsx render/frames.ts --video book-01 --at 30,41,46,84 --out <dir> --base $B --q '&toysamples=4'
+npx tsx render/frames.ts --video book-01 --at 17,30,41,60,84 --out <dir> --base $B --q '&toysamples=4'
 npx tsx render/frames.ts --video book-01 --w 1080 --h 1920 --at 41,84 --out <dir> --base $B --q '&toysamples=4'
 npx tsx render/frames.ts --video book-16 --at 24,33.7 --out <dir> --base $B --q '&toysamples=4'
 npx tsx render/frames.ts --video book-19 --at 51,60.2 --out <dir> --base $B --q '&toysamples=4'
+# behind / above / side of June, then Felix (book-01 at 60)
+for cam in "-1.2,1.3,0.3,-0.62,1.16,0.06,60" "-0.78,1.85,0.06,-0.62,1.16,0.06,60" "-0.62,1.2,0.75,-0.62,1.16,0.06,60" \
+           "1.2,1.35,-0.3,0.64,1.2,-0.03,60" "0.8,1.9,-0.03,0.64,1.2,-0.03,60" "0.64,1.22,-0.75,0.64,1.2,-0.03,60"; do
+  npx tsx render/frames.ts --video book-01 --at 60 --out <dir> --base $B --q "&toysamples=4&toycam=$cam"; done
 ```
-Before: `~/code/iabied-musical/out/r3/hair/base/`. After: `~/code/iabied-musical/out/r3/hair/a/`.
+Evidence (the main checkout, gitignored): `out/r3/hair/base/` (the helmets before), `out/r3/hair/e/` and `e916/` (now),
+`out/r3/hair/views.png` (behind, above, side), `out/r3/hair/clip/sit.mp4` and `strip1.png` (eight consecutive frames),
+`out/r3/hair/d/jcmp.png` (June beside ref_030).
 
 ## How a groom is written (for a second hair builder)
 
@@ -60,4 +78,8 @@ ends (`cut`), a floor over the scalp (`minH`), the lock bone and weight (`bone`,
 - none yet.
 
 ## Cost
-(filled in at the next landing)
+1080p stills at `&toysamples=4`, the same frames with strands and with `&toyhair=shell`, steady state (after the page's
+first frame): June's close at 41: 0.26-0.41 s against 0.24-0.35 s; Felix's single at 84: 0.41-0.53 s against 0.29-0.30 s;
+the wide at 30 with both: 0.63 s against 0.34 s. So 1.2x to 1.9x, inside the brief's 2x. The page's first frame (the bake)
+went from 4.8 s to 5.6 s. June is about 19,500 strands (0.54 M vertices), Felix about 15,000 plus 10,000 stubble hairs.
+A 2.2 s 720p clip at the film's own sub-frame counts rendered in 2 min 30 s on 3 workers.

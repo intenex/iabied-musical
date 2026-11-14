@@ -41,7 +41,8 @@ export function juneHairline(th: number) {
 export function felixHairline(th: number) {
   const at = Math.abs(th);
   // (irregular: it wanders a few mm, so the front is no ruled edge)
-  const ragged = 0.005 * Math.sin(th * 9 + 1.3) + 0.0035 * Math.sin(th * 23 + 0.4) + 0.002 * Math.sin(th * 41 + 2.2);
+  // (at the front: round the ears and the nape the line is clean)
+  const ragged = (0.005 * Math.sin(th * 9 + 1.3) + 0.0035 * Math.sin(th * 23 + 0.4) + 0.002 * Math.sin(th * 41 + 2.2)) * (1 - 0.8 * ss(0.7, 1.15, at));
   return ragged + 0.1 + 0.118 * Math.cos(th) + 0.02 * Math.cos(2 * th) + 0.05 * Math.exp(-(((at - 1.6) / 0.3) ** 2)) + 0.03 * Math.exp(-(((at - 0.62) / 0.2) ** 2)) - 0.03 * Math.exp(-(((at - 1.3) / 0.1) ** 2));
 }
 export const HAIRLINE: Partial<Record<CharId, (th: number) => number>> = { june: juneHairline, felix: felixHairline };

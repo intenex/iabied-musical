@@ -403,7 +403,7 @@ const VERT_BODY = /* glsl */ `
   float hDraw = max( hW, 0.5 * uHairView.y * hPx );
   // (thinning, uHairView.z: short hairs widened to a pixel drop out by the share they were widened, so stubble far from
   // the lens thins to a shade instead of filling in solid)
-  if ( uHairView.z > 0.5 && hairA.z > hW / hDraw ) hDraw = 0.0;
+  if ( uHairView.z > 0.5 && hairA.z > pow( hW / hDraw, 2.4 ) ) hDraw = 0.0;
   mvPosition.xyz += hSide * hDraw * sign( hairA.x );
   gl_Position = projectionMatrix * mvPosition;
   vHairT = hTv;
