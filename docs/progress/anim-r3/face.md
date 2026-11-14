@@ -271,8 +271,10 @@ felix cheek; `materials.ts` SKIN.june lip).
 
 **Not done / next, ranked:**
 1. **The lowered lid's oval** (01 at 60 in 9:16, `z/sheet.jpg`): the upper lid shell still reads a shade paler than the skin
-   round it when the lids are low, before and after this pass (`s3/c60.jpg`). It is tone, not form: `face.ts` `LID_TONE2`
-   (k 0.97) and the shell's missing occlusion from the brow; try k 0.9 to 0.93 at 01 60 and 05 6. Not touched here.
+   round it when the lids are low, before and after this pass (`s3/c60.jpg`). It is tone, not form. The shells are plain
+   skin (`face.ts` `LID_PLAIN`; `LID_TONE2` is only drawn with `&toylidmat=matt`) and carry no baked occlusion, while the
+   skin round the opening keeps half of its own: the live levers are `materials.ts` `SKIN_LID_AO_LIFT` (0.5: how far the
+   skin's occlusion is lifted round an opening to meet the shells) and `LID_FLAT`. Judge at 01 60 (9:16) and 05 6. Not touched here.
 2. **The lower lid in an upward look** (01 at 46, `s1/eye46.jpg`): the rim reads as skin now; what looks like a pale band at a
    distance is the white of the eye in shade (grey) either side of and under the iris: `eyes.ts` SCLERA, not the lid.
 3. **A pale streak from June's outer eye corner to her hairline** (01 at 41 and 46, every sheet here; there before this
