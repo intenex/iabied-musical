@@ -72,6 +72,32 @@ UTC). What's left is under "Next".
      40), and a clip across the cut into a pulled close with three workers (`clip-pull-57.mp4`: the background moves by
      the grain alone, nothing at the workers' joins).
 
+5. **More direction on faces** (the director's review at 9f33c618, item 2): `R3_CLOSE` `direct` 0.3 -> 0.22, `k` 0.8 ->
+   0.9, `lead` 0.9 -> 1.05, `min` 0.7 -> 0.8 (the near cheek further into the shade), `rim` 48 -> 85 with `rimCol`
+   0xa8c0ff (a cool rim that shows on the strand hair and the shoulders), and `cool` 0.8 with `R3_COOL`: a blue fill on
+   the skin's shade side, from the side of the lens away from the key (the skin's glow channel, which keeps its colour;
+   only at night with the lamp on and no screen on the face). `cmp/k1.jpg`: 01 at 41 before | after, 53, 84. If the shade
+   reads bruised on the new skin, lower `R3_CLOSE.cool` first.
+
+### The director's review at 9f33c618: what is not done
+
+- **Item 1, 01's close of Felix at 9.23-22.46 (low, near, up his nose, the letter cutting the frame).** Found why: Felix
+  (head 0.70, 1.15, 0.05) looks up at June standing behind the table (-0.03, 1.41, -0.55), his face pitched up about 17
+  deg, and the close's camera stands at his own head height (1.17) 0.9-1.0 m off on the pin's `k` 0.7 dolly, so it looks
+  up under his face. R3_PULL finds no step back (`[toy-pull] ... stopped by other,other,other,other,props,props,props`):
+  June and her box stand beside the lens's axis and come into the frame as it backs off. The rule to add, per shot, in
+  `shotPull` (the same sampling): (a) **rise**: where the subject's face is pitched up past the camera's own elevation by
+  more than about 8 deg at most samples, raise the camera (`cam.pos.y`, the target kept, before `r3Frame`) until it is
+  within 8 deg, at most 0.5 m, tested with the same `ok()`; (b) **a reader's close plays as a medium**: where
+  `pageWeight(subject)` is over 0.5 at most samples, widen the lens about the eye-line until the lower hand sits inside
+  93% of the frame's height (at most 1.6x), then let the pull take it back; (c) let the pull swing up to 0.3 rad round
+  the subject away from the other when straight back is blocked. A hand re-pin to try first:
+  `&toyadjset=9.23:-0.16:1:0.3` (the pin's swing, no dolly, 0.3 m up).
+- **Item 3, the city lights as square clusters.** The lit windows are small quads on the city's facades (set-night /
+  the city, r3-set's), and the lens is four views at `&toysamples=4`: each window shows as four soft squares. Asks for
+  r3-set below; on this side, more lens views on a face (`STROBE.min` 4 -> 8 for closes, singles and OTS: up to 2x those
+  frames when nothing moves) would round the discs, not yet tried.
+
 ### Next (ranked)
 
 1. **The wide lenses that are left.** 01's close of Felix at 9.23 (31 mm at 0.90 m: `[toy-pull]` says no clear step
@@ -107,4 +133,8 @@ workers rendered in about 20 s. Measure on a quiet machine: `&toyr3=0` against t
 
 ### Asks
 
-None yet.
+- **r3-set (the city behind the window):** for round bokeh the lights need to be points, not window-shaped quads: a few
+  dozen small emitters (a pixel or two at 1080p in a wide, HDR 6-10) that write depth, so the lens fill (`dofFill`) and
+  the aperture spread each into a disc. The facades' lit windows can stay for the wides.
+- **cinema.ts (shared):** `dofFill` leaves additive sprites and glass at the blur of the surface behind them; the window
+  glass in front of the city may be why the lights keep hard edges in closes.

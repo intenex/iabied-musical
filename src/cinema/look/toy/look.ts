@@ -181,7 +181,8 @@ const CLOSE_DIR_Q = typeof location !== 'undefined' ? new URLSearchParams(locati
  *   falls into a soft shade (the reference's short lighting: June at ref_030, Felix at ref_017); the rim behind the head is
  *   the night's cool blue (`rimCol`, the window and the sky; warm before, it read as more lamp) at `rim`, so hair and
  *   shoulders part from the dark walls in the film's warm-key / cool-rim scheme; by the dawn and the day it is the old
- *   warm one (R3_RIM_DAY).
+ *   warm one (R3_RIM_DAY). The shade side of the face takes a cool blue fill from the side away from the key (`cool`,
+ *   R3_COOL, at night with the lamp on and no screen lighting the face): the film's blue lives in the shadows.
  * - R3_GRADE: the film tone curve over the old one (`film`, cinema.ts LookOptions): deeper darks that keep their colour
  *   (`toe`), a real shoulder so foreheads and the cardigan roll off instead of clipping, and `sat` to hold the skin's
  *   orange where the curve enriches the mids; only lamps, practicals and glints bloom (`bloomAt`, scene light: at the
@@ -196,8 +197,10 @@ const CLOSE_DIR_Q = typeof location !== 'undefined' ? new URLSearchParams(locati
 const R3_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3') : null;
 const R3_OFF = R3_Q === '0';
 const R3_CLOSE = R3_OFF
-  ? { direct: 0.5, k: 0.45, lead: 0.5, min: 0.6, pitch: 0.35, rim: 35, rimCol: 0xffc9a0 }
-  : { direct: 0.3, k: 0.8, lead: 0.9, min: 0.7, pitch: 0.45, rim: 48, rimCol: 0xb0c4ff };
+  ? { direct: 0.5, k: 0.45, lead: 0.5, min: 0.6, pitch: 0.35, rim: 35, rimCol: 0xffc9a0, cool: 0 }
+  : { direct: 0.22, k: 0.9, lead: 1.05, min: 0.8, pitch: 0.45, rim: 85, rimCol: 0xa8c0ff, cool: 0.8 };
+/** the cool fill in the shade of a close (R3_CLOSE.cool x this, on the skin's glow channel, which keeps its colour) */
+const R3_COOL = { col: [0.16, 0.27, 0.6] as [number, number, number], side: 0.93, up: 0.1, front: 0.36 };
 /** the rim's colour by day (the dawn's sun and the day's window are warm: a blue rim there read as blue hair, 19 at 54) */
 const R3_RIM_DAY = 0xffc9a0;
 const R3_GRADE_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3grade')?.split(',').map(Number) : undefined;
@@ -1956,28 +1959,38 @@ class ToyLook implements Look {
       const blockers = this.heldBlockers(holds, fs);
       const cover = this.coverPoints(ts);
       const share0 = body ? otherRayShare(c0, body, a, aspect) : 0, near0 = setNear(c0, aspect), intr0 = intrusion(c0, blockers, aspect), cov0 = faceCover(c0, a, cover), clut0 = fgClutter(c0, aspect, a);
+      let why = '';
       const ok = (c: CamPose) => {
         const t = { ...c, pos: c.pos.clone(), target: c.target.clone() };
         keepInRoom(t);
         keepOutOfSolids(t);
+        why = 'set';
         if (t.pos.distanceTo(c.pos) > 1e-4) return false;
+        why = 'body';
         if (body && bodyGap(c.pos, body) < R3_PULL.gap) return false;
+        why = 'other';
         if (body && otherRayShare(c, body, a, aspect) > share0 + 0.005) return false;
+        why = 'near';
         if (setNear(c, aspect) > Math.max(SET_NEAR.ok, near0)) return false;
+        why = 'props';
         if (intrusion(c, blockers, aspect) > intr0 + 1e-3) return false;
+        why = 'cover';
         if (faceCover(c, a, cover) > cov0 + 1e-3) return false;
+        why = 'coats';
         return fgClutter(c, aspect, a) <= clut0 + 1e-3;
       };
       let m = 1;
+      const whys: string[] = [];
       for (const st of R3_PULL.steps) {
         const mm = 1 + (mWant - 1) * st;
         if (ok(pullBack(c0, a, mm))) {
           m = mm;
           break;
         }
+        whys.push(why);
       }
       pull = Math.min(pull, m);
-      if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} sample ${ts.toFixed(2)} fov ${c0.fov.toFixed(1)} want ${mWant.toFixed(2)} clear ${m.toFixed(2)}`);
+      if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} sample ${ts.toFixed(2)} fov ${c0.fov.toFixed(1)} want ${mWant.toFixed(2)} clear ${m.toFixed(2)}${whys.length ? ' stopped by ' + whys.join(',') : ''} cam ${c0.pos.toArray().map((x) => x.toFixed(2))}`);
       if (pull <= 1.02) return 1;
     }
     return pull;
@@ -2760,7 +2773,11 @@ class ToyLook implements Look {
         if (RIM_LOG && cl && cl.at) ((globalThis as any).__toyRimLog ??= []).push({ t: +f.t.toFixed(3), id, d: +cl.d.toFixed(3), at: cl.at, shot: `${f.shot.kind} ${f.shot.t0}` });
       } else c.setKey(eI > 0.005 ? eDir : null, eCol);
       if (scI > 0.005) c.setGlow(sDir, sCol);
-      else c.setGlow(null, new THREE.Color(0, 0, 0));
+      else if (closeKey && R3_CLOSE.cool > 0) {
+        // (the shade's cool fill, from the side of the lens away from the key: R3_COOL)
+        const night01 = 1 - Math.min(1, Math.max(ns.dawn, ns.day, ns.grey));
+        c.setGlow(V(-closeSide * R3_COOL.side, R3_COOL.up, R3_COOL.front).normalize(), new THREE.Color(...R3_COOL.col).multiplyScalar(R3_CLOSE.cool * closeLit * night01));
+      } else c.setGlow(null, new THREE.Color(0, 0, 0));
       if (DEBUG_CAM) console.warn(`[toy-skin] t ${f.t.toFixed(2)} ${id} dB ${dB.toFixed(2)} lampLev ${lampLev.toFixed(3)} ref ${ref.toFixed(3)} deficit ${deficit.toFixed(3)} flag ${flag.toFixed(2)} eI ${eI.toFixed(2)} laptop ${nearLaptop.toFixed(2)} phone ${nearPhone.toFixed(2)} scI ${scI.toFixed(2)}`);
       // fill: the lit table top's warm bounce; in the dark, a low sodium kick from the street in the window
       const tableP = V(eye.x * 0.4, TABLE.top, eye.z * 0.4 + 0.15);
