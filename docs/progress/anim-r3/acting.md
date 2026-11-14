@@ -357,7 +357,7 @@ the phone's hold closed round its sides (thumb on one long edge, fingers on the 
 
 ## acting3 (the third animator, 2026-11-14 06:33-07:20 UTC; branch `r3-acting3`, worktree `out/wt-r3-acting3`, :5483 / :5583)
 
-**RESUME HERE (acting3).** One 50-minute window before the unattended render. Landed (586fef31e, 2d2c0405b), each behind its switch (table
+**RESUME HERE (acting3).** One 50-minute window before the unattended render. Landed (586fef31e, 2d2c0405b, and the lap hand's continuous way back after them), each behind its switch (table
 below): the seated 'back' rest's far hand truly in the lap, the table hand's fingers together, June's even mouth, the
 standing arms close to the body. Tried and backed out: the box turned further aside, the brows eased on a bowed head.
 Not started: the letter's curled fingers, fingers under the box, the phone's hold, the sit as one move, Felix's point,
@@ -379,8 +379,14 @@ never put its far hand in the lap**: the lap's middle is under the table's top, 
 the wood beside the other (`out/r3/acting3/r1/sheet.jpg`: 52, 70, 92 are 'back', both hands flat; 97 is 'lap'). 'back'
 is what TWIN_SUB swaps in, so it is a third of June's seated time. BACK_LAP puts that hand where the 'lap' rest puts
 its own (REST_POSE.lap, lapWho), drawn back until it is `clear` 0.05 m outside the top's edge (the chair is turned to
-the lens, so the far hip is nearer the table) and as far out to the side again plus `side` 0.015 (drawn straight back
-it lay 2.7-3.2 cm inside the hip, the first scan's 15 new self records). After: `r2/sheet.jpg` (52, 70, 92 from the
+the lens, so the far hip is nearer the table) and as far out to the side again plus `side` 0.027 (drawn straight back
+it lay 2.7-3.2 cm inside the hip, the first scan's 15 new self records). The way back is by the top's signed distance,
+continuous: the first landing (586fef31e) took it in 1 cm steps, and the continuity pass (`--jump land --kinds
+jump,overspeed,strobe`, `qajump.sh`) found the hand stepping 1.4 cm inside a frame as the body's drift crossed a step
+(16 at 9.53 and 9.57, new with the switch on); fixed in the next commit, 16 then has the same 2 records on as off
+(`qj/scan-j16.txt`), 01 the same 13. Contacts after the fix (`qa/scan8*.txt`, on against `&toyoff=backlap`): 01 the
+same 10; 16 and 19 each one hand-in-laptop record new at 26.0 (1.00 cm, on the QA's threshold, as the hand comes back
+to the table) for two and one gone. After: `r2/sheet.jpg` (52, 70, 92 from the
 front and from behind: one forearm on the table, the other hand at the hip). HANDS.tableSoft is HANDS.table with the
 fan halved ([0.045, 0.005, -0.035, -0.1]; the joints, so the pads' height, are the same): `r3/sheet.jpg`.
 **QA** (`--crops 0 --jump 0 --skin 0`, on against `&toyoff=backlap,softtable`; `qa/scan3.txt`, `scan4.txt`): 01 the

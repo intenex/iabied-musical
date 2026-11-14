@@ -1208,7 +1208,7 @@ const HANDS_APART = 0.075;
 /** hands folded on the table: each wrist this far from the middle, and the two wrists' heights over the table (m, at S 1.45) */
 const CLASP = { apart: 0.06, under: 0.022, top: 0.048 };
 /** r3:acting3 BACK_LAP (`&toyoff=backlap`): the 'back' rest's far hand lies in the lap at the 'lap' rest's place, kept `clear` m outside the table's edge */
-const BACK_LAP = { clear: 0.05, side: 0.015 };
+const BACK_LAP = { clear: 0.05, side: 0.027 };
 /** the box at rest while its carrier stands: how far round it swings toward the far side (rad), how far out it sits and how far it drops (m, at S 1.45) */
 const BOX_REST = { turn: 0.7, out: 0.31, drop: -0.1 };
 /**
@@ -3885,11 +3885,22 @@ export class Performer {
             {
               const [x0, z0, x1, z1] = TABLE.rect;
               const w = arms[s].wrist;
+              // (by the top's signed distance, a continuous way back: in 1 cm steps the hand stepped 1.4 cm inside a frame as
+              // the body's drift took it over a step's edge, the continuity QA's jump, 16 at 9.53)
+              const sd = () => {
+                const ox = Math.max(x0 - w.x, w.x - x1), oz = Math.max(z0 - w.z, w.z - z1);
+                return ox > 0 || oz > 0 ? Math.hypot(Math.max(ox, 0), Math.max(oz, 0)) : Math.max(ox, oz);
+              };
               let back = 0;
-              for (let i = 0; i < 30 && Math.hypot(Math.max(x0 - w.x, 0, w.x - x1), Math.max(z0 - w.z, 0, w.z - z1)) < BACK_LAP.clear; i++, back += 0.01) w.addScaledVector(fw, -0.01);
+              for (let i = 0; i < 8; i++) {
+                const d = BACK_LAP.clear - sd();
+                if (d <= 1e-5) break;
+                w.addScaledVector(fw, -d);
+                back += d;
+              }
               // (and as far out to the side as it came back, `side` more: drawn straight back it lay 2.7-3.2 cm inside the hip
               // and the forearm 1.5 cm in the waist, the QA's self, 01 at 49-56, 69-75, 89-95)
-              if (back > 0) w.addScaledVector(lft, sg * (back + BACK_LAP.side));
+              if (back > 0) w.addScaledVector(lft, sg * (back + BACK_LAP.side * ss(0, 0.02, back)));
             }
             arms[s].hand = frameZY(fw.clone().addScaledVector(lft, -sg * 0.25).setY(-LW.down), lft.clone().multiplyScalar(sg).addScaledVector(UP, 0.6));
             arms[s].fingers = { ...HANDS.relaxed, wrist: REST_POSE.lapWrist };
