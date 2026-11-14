@@ -160,3 +160,14 @@ workers rendered in about 20 s. Measure on a quiet machine: `&toyr3=0` against t
   the aperture spread each into a disc. The facades' lit windows can stay for the wides.
 - **cinema.ts (shared):** `dofFill` leaves additive sprites and glass at the blur of the surface behind them; the window
   glass in front of the city may be why the lights keep hard edges in closes.
+
+## light2 (the fix-up pass: five defects from the director's review)
+
+Worktree `out/wt-r3-light2` (branch `r3-light2`), dev server :5467, scratch `~/code/iabied-musical/out/r3/light2/`
+(`b0/` the stills before this pass, `n2.jpg`, `n3.jpg` before | after).
+
+1. **The cool rim off the noses (landed).** look.ts `R3_CLOSE`: `rim` 85 -> 62, new `rimYaw` 0.26 rad (the panel's
+   angle off straight behind the head; 0.5 before, `CLOSE_LIGHT.rim.yaw`), `cool` 0.8 -> 0.35, and `R3_COOL.front`
+   0.36 -> -0.3 (the cool fill comes from behind the shade side: a normal that faces the lens takes none). June's nose
+   tip keeps the lamp's colour (01 at 41, 46), the pale line down Felix's nose is gone (01 at 12, 05 at 2).
+   `&toyr3rim=rim,yaw,cool,front` to try (`&toyr3rim=85,0.5,0.8,0.36` is the look before).

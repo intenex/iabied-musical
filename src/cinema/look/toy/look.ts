@@ -196,11 +196,19 @@ const CLOSE_DIR_Q = typeof location !== 'undefined' ? new URLSearchParams(locati
  */
 const R3_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3') : null;
 const R3_OFF = R3_Q === '0';
+const R3_RIM_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3rim')?.split(',').map(Number) : undefined;
 const R3_CLOSE = R3_OFF
-  ? { direct: 0.5, k: 0.45, lead: 0.5, min: 0.6, pitch: 0.35, rim: 35, rimCol: 0xffc9a0, cool: 0 }
-  : { direct: 0.22, k: 0.9, lead: 1.05, min: 0.8, pitch: 0.45, rim: 85, rimCol: 0xa8c0ff, cool: 0.8 };
-/** the cool fill in the shade of a close (R3_CLOSE.cool x this, on the skin's glow channel, which keeps its colour) */
-const R3_COOL = { col: [0.16, 0.27, 0.6] as [number, number, number], side: 0.93, up: 0.1, front: 0.36 };
+  ? { direct: 0.5, k: 0.45, lead: 0.5, min: 0.6, pitch: 0.35, rim: 35, rimCol: 0xffc9a0, cool: 0, rimYaw: 0.5 }
+  : { direct: 0.22, k: 0.9, lead: 1.05, min: 0.8, pitch: 0.45, rim: R3_RIM_Q?.[0] ?? 62, rimCol: 0xa8c0ff, cool: R3_RIM_Q?.[2] ?? 0.35, rimYaw: R3_RIM_Q?.[1] ?? 0.26 };
+/**
+ * the cool fill in the shade of a close (R3_CLOSE.cool x this, on the skin's glow channel, which keeps its colour).
+ * r3:light2: it comes from behind the face's shade side (`front` under 0: a normal that faces the lens takes none), and
+ * the rim's panel stands nearer the lens's axis behind the head (`rimYaw` 0.26 rad off straight behind, 0.5 before) at
+ * `rim` 62 (85): with the fill from in front at 0.8 and the panel 29 deg round, the nose's flank and tip took the blue
+ * (June's nose tip mauve, a pale blue-white line down Felix's nose: 01 at 41 and 46). Now the hair, the ear, the jaw's
+ * edge and the shoulders take the rim; the front of the face keeps the lamp's colour. `&toyr3rim=rim,yaw,cool,front`.
+ */
+const R3_COOL = { col: [0.16, 0.27, 0.6] as [number, number, number], side: 0.93, up: 0.1, front: R3_RIM_Q?.[3] ?? -0.3 };
 /** the rim's colour by day (the dawn's sun and the day's window are warm: a blue rim there read as blue hair, 19 at 54) */
 const R3_RIM_DAY = 0xffc9a0;
 const R3_GRADE_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3grade')?.split(',').map(Number) : undefined;
@@ -289,7 +297,7 @@ const R3_PULL = {
 const CLOSE_LIGHT = {
   direct: CLOSE_QV?.[0] ?? R3_CLOSE.direct,
   key: { k: CLOSE_QV?.[1] ?? R3_CLOSE.k, lead: CLOSE_DIR_Q?.[0] ?? R3_CLOSE.lead, min: R3_CLOSE.min, max: 1.25, pitch: CLOSE_DIR_Q?.[1] ?? R3_CLOSE.pitch },
-  rim: { i: CLOSE_QV?.[2] ?? R3_CLOSE.rim, yaw: 0.5, pitch: 0.3, dist: CLOSE_RIM_Q?.[2] ?? 0.55, w: CLOSE_RIM_Q?.[0] ?? 0.25, h: CLOSE_RIM_Q?.[1] ?? 0.25, col: R3_CLOSE.rimCol },
+  rim: { i: CLOSE_QV?.[2] ?? R3_CLOSE.rim, yaw: R3_CLOSE.rimYaw, pitch: 0.3, dist: CLOSE_RIM_Q?.[2] ?? 0.55, w: CLOSE_RIM_Q?.[0] ?? 0.25, h: CLOSE_RIM_Q?.[1] ?? 0.25, col: R3_CLOSE.rimCol },
 };
 /**
  * RIM_CLEAR: the close-up rim's panel stays out of the furniture. It stands `dist` behind the head wherever the furniture
