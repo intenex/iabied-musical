@@ -99,7 +99,7 @@ export const EYE = {
     lowDark: 0.78,
     lowSoft: 0.16,
     /** the wet line along the lower lid: `wet` × the key, `wetW` rad wide, sitting `wetAt` rad over the lid's edge */
-    wet: 0.55,
+    wet: 0.4,
     wetW: 0.022,
     wetAt: 0.03,
   },
@@ -679,8 +679,10 @@ const BROW_FRAG = /* glsl */ `
   tone = mix(mix(0.5, t3, cfine * 0.6), tone, bfine);
   diffuseColor.rgb *= (1.0 + uBrowHair.z * (tone - 0.5) * 2.0 * mix(1.0, uBrowEdge.w, step(0.5, tone))) * mix(0.6, 1.0, hair);
   // the outline: soft over uBrowEdge.y of the half height, and at the ends, breaking into hair tips
-  float be = min(1.0 - abs(by), min(bu / 0.07, (1.0 - bu) / 0.1) * max(uBrowEdge.y, 0.0));
+  float be = 1.0 - abs(by);
   diffuseColor.a *= smoothstep(uBrowEdge.x, uBrowEdge.y, be + uBrowEdge.z * (hair - 0.55));
+  // (the ends: the inner end's upright hairs thin out over a tenth of the brow, the tail fades to its point)
+  diffuseColor.a *= smoothstep(0.0, 1.0, min(bu / 0.1 + 0.5 * (hair - 0.6), (1.0 - bu) / 0.08));
 }
 `;
 /**
