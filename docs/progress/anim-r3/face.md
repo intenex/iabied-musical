@@ -223,8 +223,9 @@ near the eyes (`eyeSeamNormals`), and June's lid shells are 6% larger with the b
 5. **June's jaw line under the ear** (a soft mass at the jaw's angle, never a carve): not started.
 6. **Felix** is still wider across the cheekbones than `ref_081` (cranium r.x 0.118: the hair is fitted to it, so narrow
    the cheek and orbit first); his ears larger.
-7. **The expression sheet** after f2-6 / f2-7 was checked only at rest and smile (`m1/june.png`); `x1/sheet.jpg` (smile, laugh,
-   sad, worried, angry, surprised, both) is from f2-5. Skeptical, tender, tired and the visemes: the lab at t 7..19.
+7. **The expression sheet** is checked at the final state on June (`out/r3/face2/v1/sheet.jpg`: skeptical, tender, tired, the ten
+   visemes, and the tear pose at t 20, 24, 25: all read, one unbroken skin); on both after f2-5 (`x1/sheet.jpg`: smile, laugh,
+   sad, worried, angry, surprised). Felix's visemes on his lower mouth (f2-3) were seen only in the films (01 at 16, 84).
 8. `EYE_READ.a` (face.ts) for June was set by eye on the old opening: re-measure on the taller one (`tools/toyface/eyeread.py`).
 9. r3-face's items 3 (the notch under a lowered brow's inner end), 5 (the neck's trapezius flare) and Ada and Okafor
    (no `HEAD2` entry) stand as written above.
