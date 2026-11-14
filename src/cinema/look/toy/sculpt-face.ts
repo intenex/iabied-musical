@@ -945,6 +945,12 @@ export const PUCKER = { narrow: 0.4, fwd: 0.006, cornerDown: 0.0016, reach: 0.03
 export const FUNNEL = { narrow: 0.2, fwd: 0.0062, oval: 1.12, sealMid: 0.5 };
 export const TUCK = { up: 0.003, back: 0.003, roll: 0.0022 };
 /**
+ * LIP_BOW (anim-r3, r3-lips): upperLipRaise lifts the top lip's two peaks most: its middle `dip` less (over `w` x the
+ * half-width) and its ends `ends` less. Lifted evenly, an open mouth's top edge was a flat line across the teeth; the
+ * reference's top lip keeps its bow as it lifts, an M over the upper teeth. `&toyoff=lipbow` the even lift
+ */
+export const LIP_BOW = { dip: 0.3, w: 0.22, ends: 0.45 };
+/**
  * THE BROWS' SHAPES (head units × k; faceFields): `innerUp` the inner end's lift and `innerIn` its pull toward the middle
  * (browInnerUp, the grief brow up and together; the outer end drops
  * `sadDrop` of it, gone by `innerReach` along the brow), `outerUp` the outer end's (browOuterUp), `down` and `knit` the
@@ -1392,7 +1398,9 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       return [0, (TUCK.up * e + TUCK.roll * 0.4 * (d - e)) * k, (-TUCK.back * e + TUCK.roll * Math.max(0, d - e)) * k];
     },
     upperLipRaiseL: (x, y, z, s) => {
-      const u = lipU(x, y, z, s, 0.017) * leftOf(x);
+      // (LIP_BOW, r3-lips: the lifted top lip keeps its bow, the two peaks up most, the middle and the ends less)
+      const bow = sculptOn('lipbow') ? (1 - LIP_BOW.dip * Math.exp(-((x / (LIP_BOW.w * hw)) ** 2))) * (1 - LIP_BOW.ends * Math.min(1, Math.abs(x) / hw) ** 2) : 1;
+      const u = lipU(x, y, z, s, 0.017) * leftOf(x) * bow;
       return [0, 0.0055 * k * u, 0.001 * k * u];
     },
     lowerLipDepressL: (x, y, z, s) => {
