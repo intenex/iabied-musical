@@ -442,9 +442,11 @@ export const LID_SHUT = { flat: 0.22, from: 0.6 };
  * crescent (LID_CRESCENT's bends, upDown, lowMax) and the far eye's cheat (EYE_FAR). Unscaled, a smile's lower lid rose 0.4
  * rad, past the pupil, and the eye was a slit inside the opening's rim (r3-face, the face lab at t 1 and 2). A smile's
  * lower lid now stops under the iris's lower third. The lid's follow of the gaze is the iris's own angle: not scaled.
+ * `upSquint`: the upper lid's drop in a squint or a crescent (LIDS.upSquint, LID_CRESCENT.upDown) is × this instead: at `k` a
+ * smile lowered the upper lid as well and the eye read sleepy; a smile's eye narrows from below.
  * `&toylidspan=k` overrides
  */
-export const LID_SPAN = { k: 0.45 };
+export const LID_SPAN = { k: 0.45, upSquint: 0.2 };
 {
   const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toylidspan') ?? NaN) : NaN;
   if (Number.isFinite(q) && q > 0 && q <= 2) LID_SPAN.k = q;
@@ -662,7 +664,8 @@ export class ToyFace {
     const id = this.id;
     const F = FACE[id];
     const A = this.anchors;
-    const lashM = wear('lash');
+    // (the lash's sculpt in the fringe's matt near-black: under the lamp the wardrobe's glossy lash read as a grey bead)
+    const lashM = wear('lash', LASH_VINYL);
     for (const s of [1, -1]) {
       const group = new THREE.Group();
       group.position.set(A.eyeL[0] * s, A.eyeL[1], A.eyeL[2]);
@@ -1002,7 +1005,9 @@ export class ToyFace {
       const lw = this.laughW, LE = LAUGH_FACE.eyes;
       // (LID_SPAN: a new head's lids travel less, in its smaller opening)
       const K = HEAD2[this.id] ? LID_SPAN.k : 1;
-      const open = F.lidUp - K * (droop * LIDS.droop + squint * LIDS.upSquint + brow * LIDS.browLid + LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw) - LIDS.worryOpen * Math.min(1.3, lift) - (EYE_FAR.open + EYE_FAR.openSq * cr0) * kFar) - pitch * 0.75 * (1 - LE.pitchKeep * lw);
+      // (LID_SPAN.upSquint: a smile's squint comes from the lower lid; the upper lid's share of it is smaller still)
+      const KU = HEAD2[this.id] ? LID_SPAN.upSquint : 1;
+      const open = F.lidUp - K * (droop * LIDS.droop + brow * LIDS.browLid - LIDS.worryOpen * Math.min(1.3, lift) - (EYE_FAR.open + EYE_FAR.openSq * cr0) * kFar) - KU * (squint * LIDS.upSquint + LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw)) - pitch * 0.75 * (1 - LE.pitchKeep * lw);
       const shut = -0.16 * (HEAD2[this.id] ? 0.6 : 1) - pitch * 0.2 + K * LIDS.squeeze * Math.min(squint, 1.6);
       const eU = open + (shut - open) * (blink + (ss01(LE.squeeze[0], LE.squeeze[1], blink) - blink) * lw);
       const lowOpen = Math.min(F.lidDown + K * (squint * LIDS.lowGain + LE.lowUp * lw) - pitch * 0.3, open - LIDS.gap, K * (LID_CRESCENT.lowMax + LE.lowUp * lw) - pitch * 0.3 + (1 - cr) * 0.6) - K * EYE_FAR.low * kFar * cr0;

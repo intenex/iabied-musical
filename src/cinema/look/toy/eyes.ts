@@ -721,7 +721,8 @@ const BROW_FRAG = /* glsl */ `
   diffuseColor.rgb *= (1.0 + uBrowHair.z * (tone - 0.5) * 2.0 * mix(1.0, uBrowEdge.w, step(0.5, tone))) * mix(0.6, 1.0, hair);
   // the outline: soft over uBrowEdge.y of the half height, and at the ends, breaking into hair tips
   float be = 1.0 - abs(by);
-  diffuseColor.a *= smoothstep(uBrowEdge.x, uBrowEdge.y, be + uBrowEdge.z * (hair - 0.55));
+  // (whole inside: only the outer part of the brow breaks into hairs, no pinholes of skin in its middle)
+  diffuseColor.a *= max(smoothstep(uBrowEdge.x, uBrowEdge.y, be + uBrowEdge.z * (hair - 0.55)), smoothstep(0.3, 0.5, be));
   // (the ends: the inner end's upright hairs thin out over a tenth of the brow, the tail fades to its point)
   diffuseColor.a *= smoothstep(0.0, 1.0, min(bu / 0.1 + 0.5 * (hair - 0.6), (1.0 - bu) / 0.08));
 }
