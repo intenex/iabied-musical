@@ -58,7 +58,7 @@ export const SKIN: Record<CharId, SkinSpec> = {
   // June: a light warm tan, a rose tint on the lips
   june: { tone: 0xd6966c, flush: 1, cool: 1, lip: 0xb85f62, lipAmt: 0.62, oil: 1, beard: 0, beardDots: 0 },
   // Felix: a deeper warm tan, lips close to his skin, a cooler shadow where his stubble grows
-  felix: { tone: 0xc5814f, flush: 0.8, cool: 0.8, lip: 0xa8604e, lipAmt: 0.42, oil: 1.1, beard: 0.5, beardDots: 0 },
+  felix: { tone: 0xc98656, flush: 0.8, cool: 0.8, lip: 0xa8604e, lipAmt: 0.42, oil: 1.1, beard: 0.5, beardDots: 0 },
   okafor: { tone: 0x9a623f, flush: 0.5, cool: 0.6, lip: 0x8a4c3c, lipAmt: 0.45, oil: 1, beard: 0, beardDots: 1 },
   ada: { tone: 0xd6966c, flush: 1.1, cool: 0.5, lip: 0xc06a66, lipAmt: 0.45, oil: 0.6, beard: 0, beardDots: 0 },
 };
@@ -265,7 +265,7 @@ float toyNoise(vec3 x) {
 #define SKIN_PENUMBRA vec3(0.6, 1.0, 1.3)
 // SKIN_THRU: light through thin flesh from a lamp behind it: its strength, its colour (deep red: what is left after a
 // centimetre of flesh), and the wrap of the lamp's side (how far round toward the lit side it shows: x · -n·l + y)
-#define SKIN_THRU 1.6
+#define SKIN_THRU 0.55
 #define SKIN_THRU_COL vec3(1.0, 0.16, 0.05)
 #define SKIN_THRU_WRAP vec2(0.6, 0.4)
 // the exposure key and the fill on skin take the same colour shift where they wrap round (added to their own wraps)
@@ -273,12 +273,12 @@ float toyNoise(vec3 x) {
 // the baked occlusion on skin, per channel (its powers): a crease goes warm red-brown, never grey
 #define SKIN_AO_TINT vec3(0.72, 1.0, 1.18)
 // the painted zones (× SKIN[who]: uSkinA = flush, cool, oil, pores; uSkinFlush the flush's tint on the skin's own colour)
-#define SKIN_FLUSH_CHEEK 0.42
-#define SKIN_FLUSH_NOSE 0.5
-#define SKIN_FLUSH_EAR 0.75
+#define SKIN_FLUSH_CHEEK 0.58
+#define SKIN_FLUSH_NOSE 0.3
+#define SKIN_FLUSH_EAR 0.5
 #define SKIN_FLUSH_CHIN 0.14
-#define SKIN_FLUSH_KNUCKLE 0.5
-#define SKIN_FLUSH_TIP 0.55
+#define SKIN_FLUSH_KNUCKLE 0.4
+#define SKIN_FLUSH_TIP 0.4
 // the cooler zones: under the eye, the jaw; how grey-cool they go (the tint on the skin's own luminance) and how much
 #define SKIN_COOL_TINT vec3(0.97, 1.0, 1.06)
 #define SKIN_COOL_UNDER 0.3
@@ -289,13 +289,13 @@ float toyNoise(vec3 x) {
 #define SKIN_MOTTLE 0.045
 #define SKIN_MOTTLE_GRAIN 46.0
 // the palm side of a hand: lighter and pinker
-#define SKIN_PALM vec3(1.1, 0.98, 0.96)
+#define SKIN_PALM vec3(1.05, 0.99, 0.97)
 // the oily lobe (the clear coat on skin): its strength off the zones, on them (× uSkinA.z), and its roughness; on the lips
-#define SKIN_COAT_BASE 0.1
-#define SKIN_COAT_OIL 0.55
-#define SKIN_COAT_ROUGH 0.34
-#define SKIN_LIP_COAT 0.7
-#define SKIN_LIP_ROUGH 0.2
+#define SKIN_COAT_BASE 0.06
+#define SKIN_COAT_OIL 0.32
+#define SKIN_COAT_ROUGH 0.4
+#define SKIN_LIP_COAT 0.3
+#define SKIN_LIP_ROUGH 0.26
 // pores: a fine dimpled bump, cells per rest unit and depth; gone once a cell is near a pixel (wides stay clean)
 #define SKIN_PORE_GRAIN 1500.0
 #define SKIN_PORE_H 0.00005
@@ -319,6 +319,8 @@ vec3 toyThru = vec3(0.0);
 float toyThin = 0.0;
 float toyScatK = 1.0;
 float toyOil = 0.0;
+// (look-dev, &toydbg=8: the zones as data: flush red, oil green, cool blue; &toydbg=9: thin flesh)
+vec3 toyZoneDbg = vec3(0.0);
 vec3 toyPenumbra(float s) { return mix(vec3(1.0), pow(vec3(max(s, 1e-3)), SKIN_PENUMBRA - 1.0), uSkinFx.x); }
 #endif
 vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
@@ -548,8 +550,9 @@ const FRAG_COLOR = /* glsl */ `
     diffuseColor.rgb *= mix(vec3(1.0), SKIN_PALM, (1.0 - back) * uSkinFx.z);
     // (the fingers start at the knuckle line, uHandJ[0].z about; the thumb is the flesh near its two joints and its tip)
     float thumbD = min(min(length(hp - uHandJ[12]), length(hp - uHandJ[13])), length(hp - uHandTip[4]));
-    toyThin = max(smoothstep(uHandJ[0].z - 0.006, uHandJ[0].z + 0.012, hp.z), 1.0 - smoothstep(0.008, 0.016, thumbD)) * 0.85;
+    toyThin = max(smoothstep(uHandJ[0].z - 0.006, uHandJ[0].z + 0.012, hp.z), 1.0 - smoothstep(0.008, 0.016, thumbD)) * 0.5;
     toyScatK = 1.0 + SKIN_SCATTER_THIN * toyThin;
+    toyZoneDbg = vec3(fl, 0.0, 0.0);
   }
 #endif
 #endif
@@ -628,12 +631,13 @@ const FRAG_COLOR = /* glsl */ `
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, grey, 0.45) * SKIN_COOL_TINT, co);
       diffuseColor.rgb *= 1.0 + SKIN_FOREHEAD * fore * (1.0 - smoothstep(0.05 * fk, 0.1 * fk, ax)) * uSkinFx.z;
       float bridge = (1.0 - smoothstep(0.005 * fk, 0.015 * fk, ax)) * smoothstep(uSkinNose.y - 1.2 * uSkinNose.w, uSkinNose.y, vRest.y) * (1.0 - smoothstep(uEyeGeo.y, uEyeGeo.y + 0.03 * fk, vRest.y));
-      float foreO = (1.0 - smoothstep(0.03 * fk, 0.075 * fk, ax)) * fore * (1.0 - smoothstep(uBrowGeo.y + 0.07 * fk, uBrowGeo.y + 0.11 * fk, vRest.y));
+      float foreO = (1.0 - smoothstep(0.025 * fk, 0.065 * fk, ax)) * fore * (1.0 - smoothstep(uBrowGeo.y + 0.045 * fk, uBrowGeo.y + 0.08 * fk, vRest.y));
       vec2 dcb = (vec2(ax, vRest.y) - vec2(uEyeGeo.x + 0.35 * uEyeGeo.z, uEyeGeo.y - 1.5 * uEyeGeo.z)) / (uEyeGeo.z * vec2(1.0, 0.5));
       float cheekbone = exp(-dot(dcb, dcb));
-      toyOil = clamp(bridge + 0.8 * nose + 0.7 * foreO + 0.55 * cheekbone + 0.4 * chin, 0.0, 1.0) * faceF;
-      toyThin = max(0.9 * ear, 0.3 * nose);
+      toyOil = clamp(bridge + 0.8 * nose + 0.35 * foreO + 0.55 * cheekbone + 0.3 * chin, 0.0, 1.0) * faceF;
+      toyThin = max(0.8 * ear, 0.3 * nose);
       toyScatK = 1.0 + SKIN_SCATTER_THIN * toyThin;
+      toyZoneDbg = vec3(flush, toyOil, co);
     }
 #endif
     if (uStubble.x > 0.0) {
@@ -904,7 +908,7 @@ function skinUniforms(o: VinylOpts, spec: SkinSpec | null) {
       // an ear: its centre and its height's radius
       uSkinEar: { value: new THREE.Vector4(F.ear.c[0], F.ear.c[1], F.ear.c[2], F.ear.r[1]) },
       // a cheek: the cheek's own centre brought to the surface and a little out and down from the eye, its reach
-      uSkinCheek: { value: new THREE.Vector4(F.cheek.c[0] + 0.012, F.cheek.c[1] - 0.004, F.cheek.c[2] + F.cheek.r[2] * 0.75, 0.03) },
+      uSkinCheek: { value: new THREE.Vector4(F.cheek.c[0] + 0.014, F.cheek.c[1] + 0.002, F.cheek.c[2] + F.cheek.r[2] * 0.6, 0.034) },
       uSkinLip: { value: new THREE.Vector4(lip.r, lip.g, lip.b, spec?.lipAmt ?? 0.5) },
       // the beard's shadow (× FACE.stubble) and the old painted dots' share
       uSkinBeard: { value: new THREE.Vector4(spec ? spec.beard : 0, spec ? spec.beardDots : 1, 0, 0) },
@@ -1175,9 +1179,10 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   };
   // (?toydbg=N, look-dev: the face's skin drawn as data: 1 front (green) or back (red) faces; 2 the shading normal in the
   // world, down (magenta under -0.25) or up (green); 7 the same from the true surface (screen derivatives); 3 toyShade (r)
-  // and the occlusion (g); 4 the rest normal, down (r) and forward (g) or back (b))
+  // and the occlusion (g); 4 the rest normal, down (r) and forward (g) or back (b); 8 the skin's zones (flush r, oil g, cool
+  // b: on the face and the hands); 9 thin flesh)
   const toyDbg = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toydbg') ?? 0) : 0;
-  if (toyDbg && o.face && !o.mouthIn) {
+  if (toyDbg && ((o.face && !o.mouthIn) || (toyDbg >= 8 && isSkin))) {
     const prev = m.onBeforeCompile;
     m.onBeforeCompile = (sh, r) => {
       prev(sh, r);
@@ -1192,10 +1197,14 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     if (md == 3) gl_FragColor = vec4(vToyShade, vAO, 0.0, 1.0);
 #endif
     if (md == 4) gl_FragColor = vec4(max(-normalize(vRestN).y, 0.0), max(normalize(vRestN).z, 0.0), max(-normalize(vRestN).z, 0.0), 1.0);
+#ifdef TOY_SKIN
+    if (md == 8) gl_FragColor = vec4(toyZoneDbg * 2.0 + 0.04, 1.0);
+    if (md == 9) gl_FragColor = vec4(vec3(toyThin) + 0.04, 1.0);
+#endif
   }`);
     };
   }
-  m.customProgramCacheKey = () => key + (o.knitAttr ? '-ka' : '') + (toyDbg && o.face && !o.mouthIn ? `-dbg${toyDbg}` : '');
+  m.customProgramCacheKey = () => key + (o.knitAttr ? '-ka' : '') + (toyDbg && ((o.face && !o.mouthIn) || (toyDbg >= 8 && isSkin)) ? `-dbg${toyDbg}` : '');
   m.userData.id = matId++;
   return m;
 }
