@@ -501,3 +501,38 @@ the wall), turn the hand so the palm faces up under the base with the thumb up t
 the side; HANDS.carry's fingers curled about 0.5 under the edge), ease it out over the second before the put-down as
 BOX_HUG does (`boxHugK`), and scan 01 at 0-40 for the hands in the box (28.88 is 1.1 cm today) and the door (0-1).
 2. The letter up at chest height with the elbows in (above). 3. Felix's twin-hands report (above).
+
+## acting5 (the fifth animator, 2026-11-14 08:04-08:35 UTC; branch `r3-acting5`, worktree `out/wt-r3-acting5`, :5490)
+
+**RESUME HERE (acting5).** One 25-minute window. Landed: fix 1 of two, Felix reads the letter held up with the elbows in
+(`letterchest`). **Fix 2, June's hands under the box's base: in flight when this landed (see the end of this section).** The vite server is stopped; scratch and
+evidence in `~/code/iabied-musical/out/r3/acting5/` (`qascan.sh <tag> <switches> <film> [toy-qa args]` is the
+on-against-off 8 fps scan against :5490, and prints NEW / WORSE / GONE and the records with the switch on).
+
+| switch | what | where |
+|---|---|---|
+| `letterchest` | seated, the letter in both hands is read held up near the chest, the elbows down by the ribs | perform.ts LETTER_CHEST (the read's place in `holdPose`, the eyes' spot, the first hand's pole after the centring, the second hand's pole in `handsAndProps`) |
+
+**LETTER_CHEST (`letterchest`; ref_017, ref_053).** Before (`before/row17.jpg`, `before/book-01_0012.000.png`): both arms out
+nearly straight over the table, the elbows out to the sides, the page 0.31 ahead of the head. Now, while LETTER_TWO has
+the page in both hands:
+- read, the page's centre is `fwd` 0.21 ahead of the head and `down` 0.28 under it (LETTER_TWO's 0.31 / 0.275; at S 1.45),
+  tipped back `tilt` 0.7 (it was 0.75), by letterTwoAt's `two`; the eyes' reading spot follows (the gaze code, `two2`);
+- both elbows hang down by the ribs: `pole` [0.22 out, -1, -0.45 forward] against [1, -1, 0] (the first hand, after the
+  centring in `holdPose`) and LETTER_TWO.pole [0.9, -1] (the second hand), by letterTwoAt's `hold`, so the pick-up, the
+  show and the put-down keep their own elbows;
+- `back` / `up` (the held, not read, page drawn in toward the chest) are 0: at 0.07 / 0.015 the page read well in 01 at 17
+  but in 17 at 36, where Felix bows his head over the held page, it covered his mouth (off, it only grazes his chin).
+  A hold nearer the chest needs the head's pitch in it (draw it in only while the head is up).
+- Tried and backed out on the way: `down` 0.25 with `tilt` 0.6 (the page's top at his chin in 9:16 at 12 and over it at
+  17), `down` 0.32 with `tilt` 0.9 (clear, but the page lies flat like a tray from the shot's lens, `a4/sheet.jpg`).
+- Seen: `a5/sheet.jpg` (01 at 12 the read, 17 the hold, 20 the show as before; 17 at 36; 19 at 8; right, 9:16 at 17: the
+  page under the chin in each, the mouth clear, the elbows in), `a2s/book-01_0012.000.png` (from behind his shoulder at
+  12, an earlier setting: the page up in front of the chest, the thumbs on its front), `strip-20-29.jpg` (12 fps, 20-29:
+  the show, the grip coming back, the release and the put-down).
+- **QA** (`render/toy-qa.ts --crops 0 --jump 0 --skin 0 --to 40`, 01, on against `&toyoff=letterchest`; `qa/f2-on`,
+  `qa/f2-off`, `qa/f2.txt`): the contacts are the same in both: self 2 (4.0 cm, June's sit at 36.6-36.9), held-inside 2
+  (2.1 cm, the letter and Felix's own arm for one sample at 19.25), penetration 1 (1.1 cm, June's hand and the box at
+  28.88), June's twin-hands 1. Felix's twin-hands report (9.4-13.5, acting4's) is gone with it. The box cut by the edge
+  of his close: 28% of it in frame against 31%. Not run: the continuity pass, 17, 19 and 00 with the QA (one still each
+  of 17 and 19 above), 01 after 40 s, the skin pass.

@@ -73,5 +73,7 @@ export const anim2On = (name: string) => animOn(name) && !ANIM_OFF.has('animr2')
  *              STAND_CLOSE)
  *   lettergrip seated, a letter is gripped by its side edges: the thumb on its front, the fingers curled behind it, not
  *              laid on open hands (perform.ts LETTER_GRIP, hands.ts pageGripFingers)
+ *   letterchest seated, the letter in both hands is read held up near the chest with the elbows in by the ribs, not out
+ *              on straight arms (perform.ts LETTER_CHEST)
  */
 export const anim3On = (name: string) => anim2On(name) && !ANIM_OFF.has('animr3');

@@ -490,6 +490,15 @@ const READ_SWAP = { dip: 0.1, out: 0.12 };
  * between the two holds goes out round the page's edge by `arc` m (straight, its forearm crossed the paper, 1.4 cm at 27.25).
  */
 const LETTER_GRIP = { on: anim3On('lettergrip'), tilt: 0.8, up: 0.3, edge: [0.105, 0.105] as const, up2: 0.0, edge2: 0.15, tilt2: 0.6, arc: 0.045 };
+/**
+ * LETTER_CHEST (anim-r3 acting5; `&toyoff=letterchest`): the letter in both hands is read held UP with the elbows in, as the
+ * reference's Felix reads his (ref_017, ref_053): the page `fwd` ahead of the head and `down` under it (LETTER_TWO's 0.31 /
+ * 0.275 had the arms out nearly straight over the table), tipped back to the eyes by `tilt`; held, not read, the wrist
+ * comes `back` toward the chest and `up` (m at S 1.45); both elbows hang down by the ribs, `pole` [out, down, forward]
+ * (it was out to the sides, [1, -1, 0]). By letterTwoAt's `two` for the read's place and its `hold` for the rest, so the
+ * pick-up, the show and the put-down are as they were.
+ */
+const LETTER_CHEST = { on: anim3On('letterchest'), fwd: 0.21, down: 0.28, tilt: 0.7, back: 0, up: 0, pole: [0.22, -1, -0.45] as const };
 const PAGE_GRIP_E = pageGripFingers(PAGE_GRIP.corner, PAGE_GRIP.plane, -LETTER_GRIP.up, LETTER_GRIP.tilt);
 const PAGE_GRIP_E2 = pageGripFingers(PAGE_GRIP.corner, PAGE_GRIP.plane, -LETTER_GRIP.up2, LETTER_GRIP.tilt2);
 /** LETTER_GRIP: hinge a hand that holds a page (`a`: its wrist and frame) back about the page's bottom edge by `psi` rad */
@@ -5308,6 +5317,7 @@ export class Performer {
         b.hand.slerp(r.hand, k);
         b.fingers = mixFingers(b.fingers ?? HANDS.rest, kG > 0 ? mixFingers(HANDS.page, PAGE_GRIP_E2, kG) : HANDS.page, k);
         b.pole = (b.pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(so * LETTER_TWO.pole[0]).add(V(0, LETTER_TWO.pole[1], 0)), k);
+        if (LETTER_CHEST.on && lt2.hold > 0) b.pole.lerp(lft.clone().multiplyScalar(so * LETTER_CHEST.pole[0]).add(V(0, LETTER_CHEST.pole[1], 0)).addScaledVector(fw, LETTER_CHEST.pole[2]), k * lt2.hold);
         this.freeK.set(`${plan.id}|${o}`, Math.min(this.freeK.get(`${plan.id}|${o}`) ?? 1, 1 - k));
         this.liftK.set(`${plan.id}|${o}`, Math.min(this.liftK.get(`${plan.id}|${o}`) ?? 1, 1 - k));
       }
@@ -6271,8 +6281,9 @@ export class Performer {
           const phoneR = prop === 'phone' && abOn('phoneread');
           // (LETTER_TWO: in both hands it is read square to the chest, further out and tipped back more)
           const two = prop === 'letter' ? this.letterTwoAt(plan, s, t, seated, st).two : 0;
-          if (two > 0) C.addScaledVector(fw, (LETTER_TWO.fwd - READ.fwd) * S * two).addScaledVector(UP, -(LETTER_TWO.down - READ.down) * S * two);
-          const r = phoneR ? this.handForGrip(c, s, phoneReadM(c, body, s, flip).multiply(g), prop) : pageAt(C, fw.clone().negate().addScaledVector(lft, -sg * 0.35 * (1 - two)).addScaledVector(UP, 0.55 + (LETTER_TWO.tilt - 0.55) * two));
+          const LT = LETTER_CHEST.on ? LETTER_CHEST : LETTER_TWO;
+          if (two > 0) C.addScaledVector(fw, (LT.fwd - READ.fwd) * S * two).addScaledVector(UP, -(LT.down - READ.down) * S * two);
+          const r = phoneR ? this.handForGrip(c, s, phoneReadM(c, body, s, flip).multiply(g), prop) : pageAt(C, fw.clone().negate().addScaledVector(lft, -sg * 0.35 * (1 - two)).addScaledVector(UP, 0.55 + (LT.tilt - 0.55) * two));
           pose.wrist.lerp(r.wrist, read);
           // (a phone turned up to the face from the palm-up hold, about half a turn: the way round held (slerpTurn), or the
           // shorter way flipped as the body moved and the phone's corner jumped 5.5 cm inside a frame, 11 at 44.37)
@@ -6314,6 +6325,13 @@ export class Performer {
         const c = plan.c, sg = s === 'L' ? 1 : -1;
         const O = new THREE.Vector3().setFromMatrixPosition(this.pageOf(c, s, pose, this.gripFor(this.ctx, prop, s, false, flip)));
         pose.wrist.addScaledVector(leftOf(body.yaw), (sg * LETTER_TWO.side * (c.S / 1.45) - O.sub(body.pelvis).dot(leftOf(body.yaw))) * two);
+        // (LETTER_CHEST: held up with the elbows in by the ribs; not read, in toward the chest and up)
+        const kC = LETTER_CHEST.on ? this.letterTwoAt(plan, s, t, seated, st).hold : 0;
+        if (kC > 0) {
+          const rd = this.readingOf(plan, prop, t, st).read, S = c.S / 1.45, fw = fwdOf(body.yaw);
+          pose.wrist.addScaledVector(fw, -LETTER_CHEST.back * S * kC * (1 - rd)).addScaledVector(UP, LETTER_CHEST.up * S * kC * (1 - rd));
+          pose.pole = (pose.pole ?? V(0, -1, 0)).clone().lerp(leftOf(body.yaw).multiplyScalar(sg * LETTER_CHEST.pole[0]).add(V(0, LETTER_CHEST.pole[1], 0)).addScaledVector(fw, LETTER_CHEST.pole[2]), kC);
+        }
       }
     }
     return pose;
@@ -7391,7 +7409,7 @@ export class Performer {
           const spot = readSpot(c, body, name, hb.hand);
           // (LETTER_TWO: read in both hands, it is in front of the chest)
           const two2 = name === 'letter' ? this.letterTwoAt(plan, hb.hand, t, this.seatedNow.get(plan.id) ?? false, st).two : 0;
-          if (two2 > 0) spot.addScaledVector(fwdOf(body.yaw), (LETTER_TWO.fwd - READ.fwd) * (c.S / 1.45) * two2).addScaledVector(UP, -(LETTER_TWO.down - READ.down) * (c.S / 1.45) * two2).addScaledVector(leftOf(body.yaw), (hb.hand === 'L' ? -1 : 1) * READ.side * (c.S / 1.45) * two2);
+          if (two2 > 0) spot.addScaledVector(fwdOf(body.yaw), ((LETTER_CHEST.on ? LETTER_CHEST : LETTER_TWO).fwd - READ.fwd) * (c.S / 1.45) * two2).addScaledVector(UP, -((LETTER_CHEST.on ? LETTER_CHEST : LETTER_TWO).down - READ.down) * (c.S / 1.45) * two2).addScaledVector(leftOf(body.yaw), (hb.hand === 'L' ? -1 : 1) * READ.side * (c.S / 1.45) * two2);
           p = p ? p.lerp(spot, kRead) : spot;
         }
         // cheat toward the lens when looking at another actor
