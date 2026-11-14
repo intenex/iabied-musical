@@ -15,6 +15,7 @@ export const LABS: Record<string, () => Promise<Lab>> = {
   'look-toy-set': () => import('./look-toy-set.ts').then((m) => m.default),
   'look-toy-face': () => import('./look-toy-face.ts').then((m) => m.default),
   'look-toy-hands': () => import('./look-toy-hands.ts').then((m) => m.default),
+  'look-toy-lips': () => import('./look-toy-lips.ts').then((m) => m.default), // r3:lips
   'look-clearline': () => import('./look-clearline.ts').then((m) => m.default),
   'look-vector': () => import('./look-vector.ts').then((m) => m.default),
   'look-lumen': () => import('./look-lumen.ts').then((m) => m.default),
