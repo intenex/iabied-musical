@@ -286,13 +286,15 @@ export const FACE: Record<CharId, FaceSpec> = {
     cheek: { c: [0.035, 0.108, 0.057], r: [0.036, 0.04, 0.04], k: 0.036 },
     nose: { y: 0.104, r: [0.011, 0.01, 0.0105], k: 0.012, lift: 0.003 },
     ear: { c: [0.099, 0.128, -0.012], r: [0.0095, 0.027, 0.018] },
-    eye: { x: 0.044, y: 0.146, ...ADULT_EYE, r: 0.0395, proud: 0.135 },
+    // (r3:face2: r 0.0395: a larger ball in an opening of the same width (HEAD2.eye in / out): a taller eye and a larger iris)
+    eye: { x: 0.044, y: 0.146, ...ADULT_EYE, r: 0.042, proud: 0.135 },
     brow: { x: 0.048, y: 0.18, len: 0.064, th: 0.0068, arch: 0.007, tilt: -0.02 },
     mouth: { y: 0.077, hw: 0.034 },
     iris: FAMILY.iris,
     // (r3:face: 0.6 and 0.24 on the old 0.0325 ball; the same iris on the larger ball, white either side of it)
-    irisA: 0.36,
-    pupilA: 0.155,
+    // (r3:face2: 0.36 under a lash line at 0.30; the almond is taller now and the iris fills it from lid to lid)
+    irisA: 0.375,
+    pupilA: 0.16,
     skin: FAMILY.skin,
     blush: FAMILY.blush,
     blushAmt: 0.3,
@@ -303,8 +305,9 @@ export const FACE: Record<CharId, FaceSpec> = {
     // (awake: her upper lids rest just above the irises; tiredness comes from the tags, briefly)
     // (r3:face: 0.74 and -0.64 on the toy's round eye; now the lash line and the lower lid's rim inside the almond, sculpt-face.ts HEAD2.eye)
     // (the upper lid over the top fifth of the iris, the lower lid up to it: wider, 0.45 and -0.43, she stared)
-    lidUp: 0.25,
-    lidDown: -0.36,
+    // (r3:face2: 0.25 and -0.36 read small and heavy with a pale band under the iris; the lash line a little under the iris's top, the lower rim at its bottom)
+    lidUp: 0.31,
+    lidDown: -0.325,
     lash: FAMILY.lash,
     wing: 1,
     lashTh: 0.0013,

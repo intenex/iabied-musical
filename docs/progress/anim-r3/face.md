@@ -155,3 +155,21 @@ neutral and laugh, at f5e15f106). They want the same treatment: a `HEAD2` entry 
   brow ridge. Hairlines in `hairJune` / `hairFelix` are hard-coded heights: the brows sit at y 0.188 / 0.184 now.
 - **r3-body:** DIMS `head` changed as above. The neck's taper and trapezius flare are on my list (item 4).
 - **r3-lips:** the mouth is at FACE.mouth y 0.068 / 0.058, hw 0.029 / 0.036; lips are `HEAD2[id].lips` (rest shape, mine).
+
+## face2 (the second face sculptor; continues the above)
+
+Branch `r3-face2`, dev server :5465, scratch `~/code/iabied-musical/out/r3/face2/` (`lab.sh` as above; `b0/` is the state I
+started from). `eyes.ts` and the lid run-time in `face.ts` have no owner now (the director): small edits there are marked
+`// r3:face2`.
+
+**RESUME HERE (face2).** Landed, in order:
+- **f2-1, June's eyes taller and brighter, and the eye's seam.** The ball larger (FACE.june.eye r 0.042, was 0.0395) in an
+  opening of the same width (`HEAD2.june.eye` in 0.6 / out 0.64, were 0.64 / 0.68): the eye is taller, not wider, still one
+  eye-width from the other, and the iris is larger with it (irisA 0.375, pupilA 0.16). The fold higher (`up` 0.5), the lash
+  line just under the iris's top (lidUp 0.31; + `LID_SPAN.restUp`), the lower edge at the iris's bottom (`down` 0.345, lidDown
+  -0.325): no pale band under the iris at rest, no white over it. `EYE_SEAM` (sculpt-face.ts, `eyeSeamNormals`): the skin's
+  normals at the almond's edge are set to the lid shell's shading normal (the radius turned `flat` 0.7 toward the eye's forward
+  axis: materials.ts `LID_FLAT`, keep the two equal) and ease back over `band` 6 mm: a lowered lid and the skin round it
+  shade as one surface (the oval ring round June's lowered lids at 01 60). `EYE_SEAM.on` false for the mesh's own normals.
+  Evidence: `out/r3/face2/a2/film.png` (01 at 41, 46, 60) against `b0/c41.png`; `a4/blink.png` (the lab, lids at 0.6, and 01 at
+  60) against `a1b/blink.png`; `a4/others.jpg` (16 at 24 and 34, 19 at 51 and 60, 10 at 30, 01 9:16 at 60).

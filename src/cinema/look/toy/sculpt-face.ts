@@ -161,7 +161,9 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
     },
     // (n 2.3, tilt 0.07, down 0.42: a rounded box with a pale shelf of lower lid; the reference's is an almond come to a point at
     // each corner, its outer corner higher, the lower lid the skin's own edge)
-    eye: { skin: 1.056, k: 0.2, up: 0.42, down: 0.385, in: 0.64, out: 0.68, tilt: 0.11, n: 1.8, edge: 0.0022 },
+    // (up 0.42, down 0.385 with the lash line at 0.30: small and heavy for her face, a pale band under the iris; taller, not wider)
+    // (in 0.64, out 0.68 on the 0.0395 ball: the same width on the larger ball, so the eye is taller, not wider)
+    eye: { skin: 1.056, k: 0.2, up: 0.5, down: 0.345, in: 0.6, out: 0.64, tilt: 0.11, n: 1.8, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0075, tragus: 0.0042 },
   },
   felix: {
@@ -580,6 +582,42 @@ export function eyeOpening(id: CharId, s: number): SDF {
       [cx + rOut, cy + rOut, cz + rOut],
     ],
   );
+}
+
+/**
+ * THE EYE'S SEAM (EYE_SEAM, HEAD2 heads): where the face's skin ends at the almond's edge and the lid shell shows inside it,
+ * the skin's edge is rounded into the opening (HEAD2.eye.edge), so its normals turn toward the eye there and the rim took
+ * the light as a thin oval ring round a lowered lid (the last of the "goggles"). The lid shell is shaded with its normal
+ * turned `flat` of the way from the ball's radius to the eye's forward axis (materials.ts LID_FLAT: keep the two equal). The
+ * skin's normals at the opening's edge and inside it are set to that same normal, and ease back to the mesh's own over
+ * `band` (head units) outside the edge, on the mound only (no more than `wall` under its sphere, `band` over it): skin and
+ * shell shade as one surface across the seam. `on` false: the mesh's own normals.
+ */
+export const EYE_SEAM = { on: true, band: 0.006, wall: 0.004, flat: 0.7 };
+function eyeSeamNormals(g: THREE.BufferGeometry, id: CharId) {
+  const H = HEAD2[id];
+  if (!H || !EYE_SEAM.on) return;
+  const F = FACE[id], A = faceAnchors(id), R = F.eye.r * H.eye.skin, k = EYE_SEAM.flat;
+  const P = g.getAttribute('position'), N = g.getAttribute('normal') as THREE.BufferAttribute;
+  const open = [eyeOpening(id, 1), eyeOpening(id, -1)];
+  const fz = Math.cos(F.eye.splay);
+  for (let v = 0; v < P.count; v++) {
+    const x = P.getX(v), y = P.getY(v), z = P.getZ(v), s = x >= 0 ? 1 : -1;
+    const dx = x - A.eyeL[0] * s, dy = y - A.eyeL[1], dz = z - A.eyeL[2];
+    const rho = Math.hypot(dx, dy, dz);
+    if (rho > R + EYE_SEAM.band || rho < R - EYE_SEAM.wall) continue;
+    const d = open[s > 0 ? 0 : 1](x, y, z);
+    const w = d < 0 ? 1 : 1 - ss(0, EYE_SEAM.band, d);
+    if (w <= 0) continue;
+    // the lid's shading normal here: the radius turned toward the eye's forward axis
+    let tx = dx / rho + (Math.sin(F.eye.splay) * s - dx / rho) * k, ty = (dy / rho) * (1 - k), tz = dz / rho + (fz - dz / rho) * k;
+    const tl = Math.hypot(tx, ty, tz) || 1;
+    tx /= tl; ty /= tl; tz /= tl;
+    const nx = N.getX(v) + (tx - N.getX(v)) * w, ny = N.getY(v) + (ty - N.getY(v)) * w, nz = N.getZ(v) + (tz - N.getZ(v)) * w;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    N.setXYZ(v, nx / l, ny / l, nz / l);
+  }
+  N.needsUpdate = true;
 }
 
 // ---------------------------------------------------------------- neck (figure space, rigid on the neck bone)
@@ -1833,6 +1871,7 @@ function headPieces(id: CharId, ctx: FaceCtx) {
   earHollows(g0, id, aoF, ctx.hollow);
   const g = mouthCut(g0, id, hfield);
   lipAttrs(g, id);
+  eyeSeamNormals(g, id);
   // which vertices any shape moves (each field at full weight, both sides)
   const fields = faceFields(id);
   const P = g.getAttribute('position');
