@@ -72,6 +72,14 @@ $S/cut.sh $S/c/01-39-49.mp4 $S/c/strips a 12 0-5 5-9.5
 $S/qascan.sh 5560 book-01 book-16 book-19
 ```
 
+**The workspace at the wrap:** the worktree `out/wt-r3-acting` (branch `r3-acting` = `anim-r3` at the last landing) is
+left in place for whoever continues; both vite servers (:5460, :5560) are stopped: start them again with the brief's
+recipe. Scratch `out/r3/acting/` was cleaned from 683 MB to 87 MB: the stills' PNGs and the uncited clips are gone;
+what stays is every sheet, pair and strip cited here (jpg), the two clips cited under "QA", the QA reports
+(`qa/*.txt`, `qa/*/book-NN-qa.{md,json}`), the reference's 12 fps strips (`ref/`), the round's starting film
+(`base/book-01-base.mp4`, the toy look before any of round 3) and the helper scripts (`strips.sh`, `cut.sh`,
+`pairs.sh`, `qascan.sh`, `allstills.sh`, `allstills2.sh`).
+
 **Asks:** none. (r3-hands: item 1 above wants a relaxed resting hand, palm down with the fingers loose and one that lies
 over the other wrist.)
 
@@ -173,8 +181,7 @@ doll's stare, on the calm eyes with the brows carrying it), `x6/june/book-01_she
 letter), clips `c2/01-12-31-on.mp4` (the look up from the letter, "Congratulations.") and `c3/01-39-49.mp4`.
 
 Evidence (old heads, r3-body's proportions): `out/r3/acting/x1/p1.jpg`, `p2.jpg` (rows of [off | on] at 17.5, 23.2, 41,
-44.5 and 69.5, 75.9, 78, 82.5), `x1/crop1.jpg` (faces at full size: 41 worry, 75.9 the plea, 69.5 Felix unsettled),
-clips `c1/01-39-49-on.mp4`, `c1/01-74-83-on.mp4`.
+44.5 and 69.5, 75.9, 78, 82.5), `x1/crop1.jpg` (faces at full size: 41 worry, 75.9 the plea, 69.5 Felix unsettled).
 
 ## The reference, shot by shot, against book-01 (what its acting does that ours doesn't)
 
