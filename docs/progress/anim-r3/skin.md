@@ -119,9 +119,9 @@ reads `clearcoat*` or `sheen*` goes inside `USE_CLEARCOAT` / `USE_SHEEN`.
 
 Evidence kept in `~/code/iabied-musical/out/r3/skin/`: `base/` (before: the vinyl skin on the old proportions, book-01 at
 30, 41, 46, 84), `lips0/` (the mouth before, the lips lab), `c1/` (the first fit on the human head: the "sunburn" the
-director's review flagged, book-01 at 41, 46, 84), `final/` (the landed state: book-01 at 17, 41, 53, 84, 9:16 in
-`final/v`, book-12 at 10.5 and 28, book-16 at 24 and 31, book-19 at 51 and 60.2, and `sheet.jpg`). `px.sh <image> <x,y>...`
-prints a patch's mean colour.
+director's first review flagged, book-01 at 41, 46, 84), `final/` (the landed state at 19c4750d5: book-01 at 17, 41, 60,
+84 and 9:16 at 41, 60 in `final/v`; book-05 at 36; book-12 at 10.5, 28; book-16 at 24, 34; book-19 at 51, 54).
+`px.sh <image> <x,y>...` prints a patch's mean colour.
 
 ## What the skin is (all in `materials.ts`, medium `'skin'`, the define `TOY_SKIN`)
 
