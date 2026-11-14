@@ -327,6 +327,17 @@ const R3_PULL = {
   gain: 0.12,
   face: 1.0,
 };
+/**
+ * R3_WIDE (r3:light2): a little of the close's key in the wides and two-shots. There the skin takes `direct` of the lamps'
+ * flat light and the share it gives up comes back as a made-up key from the lamp's side of the lens (CLOSE_LIGHT.key's
+ * direction; `k` over 1 - `direct` as in the closes, so the exposure holds): the faces at the table read with a lit side
+ * and a shade side instead of flat. The side follows the lamp's place in the frame smoothly (`soft`: no pop as someone
+ * walks across the lamp's line). The room, the clothes and the hair are untouched. `&toyr3wide=0` off;
+ * `&toyr3wide=direct,k` to try.
+ */
+const R3_WIDE_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3wide') : null;
+const R3_WIDE_QV = R3_WIDE_Q && R3_WIDE_Q.includes(',') ? R3_WIDE_Q.split(',').map(Number) : null;
+const R3_WIDE = { off: R3_OFF || R3_WIDE_Q === '0', direct: R3_WIDE_QV?.[0] ?? 0.7, k: R3_WIDE_QV?.[1] ?? 0.35, soft: 0.2 };
 const CLOSE_LIGHT = {
   direct: CLOSE_QV?.[0] ?? R3_CLOSE.direct,
   key: { k: CLOSE_QV?.[1] ?? R3_CLOSE.k, lead: CLOSE_DIR_Q?.[0] ?? R3_CLOSE.lead, min: R3_CLOSE.min, max: 1.25, pitch: CLOSE_DIR_Q?.[1] ?? R3_CLOSE.pitch },
@@ -2901,6 +2912,9 @@ class ToyLook implements Look {
       }
       const closeKey = closeOn && id === f.shot.subject ? this.closeKeyDir(cam, c.headWorld(), V(0, 0, 1).applyQuaternion(c.headQuat()), closeSide) : null;
       const closeKeyV = closeKey ? toView(closeKey) : null;
+      // (a little of it in the wides and two-shots, for everyone: R3_WIDE)
+      const wideOn = !R3_WIDE.off && !CLOSE_OFF && !FORCE_CAM && !closeKey && (f.shot.kind === 'wide' || f.shot.kind === 'establish' || f.shot.kind === 'two');
+      const wideKeyV = wideOn ? toView(this.closeKeyDir(cam, c.headWorld(), V(0, 0, 1).applyQuaternion(c.headQuat()), Math.max(-1, Math.min(1, key.x / R3_WIDE.soft)))) : null;
       if (DEBUG_CAM && closeKey && closeKeyV) console.warn(`[toy-close] t ${f.t.toFixed(2)} ${id} key world ${closeKey.toArray().map((x) => x.toFixed(2))} view ${closeKeyV.toArray().map((x) => x.toFixed(2))} cam ${cam.position.toArray().map((x) => x.toFixed(2))} head ${c.headWorld().toArray().map((x) => x.toFixed(2))} bulb x ${key.x.toFixed(3)}`);
       const catch1 = (closeKeyV ?? key).clone().multiplyScalar(0.45).add(camDir.clone().multiplyScalar(0.55)).add(V(-0.08, 0.12, 0)).normalize();
       // the screens on the skin: near-white cyan (never saturated blue: skin keeps its hue at night)
@@ -2977,7 +2991,7 @@ class ToyLook implements Look {
       const camWin = gh * Math.max(0, toCamH.dot(toWin.normalize()));
       // (the close-up light follows the lamp's own eased level, not the switch: CLOSE_LIGHT)
       const closeLit = this.set.lampNow ?? lit;
-      c.setSkinDirect(flag * (1 - SKIN_DAY.direct * winNear) * (closeKey ? 1 - (1 - CLOSE_LIGHT.direct) * closeLit : 1));
+      c.setSkinDirect(flag * (1 - SKIN_DAY.direct * winNear) * (closeKey ? 1 - (1 - CLOSE_LIGHT.direct) * closeLit : wideKeyV ? 1 - (1 - R3_WIDE.direct) * closeLit : 1));
       // (in the frame of a level camera: from the camera side tilted up, leaning toward the lamp, as a level camera sees it,
       // however far this one looks down: a high single and a level close light the same face the same)
       const fwdH = V(0, 0, -1).applyQuaternion(cam.quaternion).setY(0).normalize();
@@ -3007,6 +3021,12 @@ class ToyLook implements Look {
         c.setKey(closeKeyV, eCol);
         const cl = this.closeRim(c.headWorld(), cam, closeSide, closeLit, R3_OFF ? 0 : Math.max(ns.dawn, ns.day, ns.grey));
         if (RIM_LOG && cl && cl.at) ((globalThis as any).__toyRimLog ??= []).push({ t: +f.t.toFixed(3), id, d: +cl.d.toFixed(3), at: cl.at, shot: `${f.shot.kind} ${f.shot.t0}` });
+      } else if (wideKeyV) {
+        // (the lamp's share the skin gave up, back from the lamp's side of the lens; with the made-up exposure key, one light)
+        const wCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * Math.min(lampLev, ref) * closeLit * R3_WIDE.k);
+        const wI = wCol.r + wCol.g + wCol.b;
+        const dir = eI > 0.005 ? eDir.clone().multiplyScalar(eI).addScaledVector(wideKeyV, wI).normalize() : wideKeyV;
+        c.setKey(eI + wI > 0.005 ? dir : null, eCol.add(wCol));
       } else c.setKey(eI > 0.005 ? eDir : null, eCol);
       if (scI > 0.005) c.setGlow(sDir, sCol);
       else if (closeKey && R3_CLOSE.cool > 0) {

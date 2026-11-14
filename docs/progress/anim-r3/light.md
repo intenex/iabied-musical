@@ -163,6 +163,15 @@ workers rendered in about 20 s. Measure on a quiet machine: `&toyr3=0` against t
 
 ## light2 (the fix-up pass: five defects from the director's review)
 
+**RESUME HERE (light2, 2026-11-14 06:20 UTC).** All five items landed on `anim-r3` (30eb75f5 the rim, 6d171577 and
+6ebbbb1c the reader's medium, 6157dab0 and f579d310 the knot, 804decd6 the city's discs, then the wides' key); nothing
+is uncommitted; the dev server (:5467) is stopped. tsc clean. Checked in 01 (16:9 and 9:16), 16 and 19 stills. Open,
+ranked: (a) June's box is still a soft corner at the lower left of Felix's medium, 01 at 9.23-16 (item 4: the
+blocking's); (b) the near towers' lit windows blur to cups, not discs (item 5: r3-set's facades); (c) the wides' key
+(item 6) is subtle: push it with `&toyr3wide=0.5,0.6` and look at every film's wides before raising the default;
+(d) the eyes in a knot wearer's 16:9 close sit at 0.42-0.44 of the frame, under the upper third (item 3: a looser
+`R3_FRAME.knot.zoom` raises them and shrinks the face).
+
 Worktree `out/wt-r3-light2` (branch `r3-light2`), dev server :5467, scratch `~/code/iabied-musical/out/r3/light2/`
 (`b0/` the stills before this pass, `n2.jpg`, `n3.jpg` before | after).
 
@@ -223,3 +232,9 @@ Worktree `out/wt-r3-light2` (branch `r3-light2`), dev server :5467, scratch `~/c
    01 at 60 and 41, 16 at 33. `&toycitybokeh=0` is the look before. Edits marked `// r3:light2`.
    Left: the near towers' lit windows are window-shaped quads on the facades (r3-set's), so they blur to soft cups, not
    discs; the roof garden's string lights (a few orange specks, 01 at 60 by the vase) are still dots.
+6. **A little key direction in the wides and two-shots (landed, subtle).** look.ts `R3_WIDE` (`direct` 0.7, `k` 0.35,
+   `soft` 0.2), in `lightCast`: in a wide, establishing shot or two-shot everyone's skin takes 0.7 of the lamps' flat
+   light and the rest comes back as a made-up key from the lamp's side of the lens (the close key's direction; the side
+   eases through the lens as a head crosses the lamp's line, so nothing pops). The room, clothes and hair are untouched.
+   `x01.jpg`, `x01c.jpg` (01 at 2, 30, 96: off over on), `y01.jpg` (16 at 2, 28; 19 at 1, 32, 62). `&toyr3wide=0` off,
+   `&toyr3wide=direct,k` to try.
