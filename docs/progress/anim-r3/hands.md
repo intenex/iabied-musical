@@ -32,6 +32,11 @@ nail plates. Every preset, grip and contact works as before (the QA's book-01 co
    `thumbAim(dir, pad)` gives a thumb's root turn from where its metacarpal points and which way its pad faces, so a
    preset can say where the thumb lies. Softer finger pads (shallower creases between them). QA book-01: unchanged.
 
+3. *Round the glass and the mug* (`HAND_WRAP.fan` 0.2, 0.04, -0.12, -0.36; it was 0.32, 0.06, -0.2, -0.6): the fingers
+   wrap near each other, each a little lower than the one before, instead of splayed round the cup. QA book-01 after it
+   (and after rebasing on the others' work): foreground 1, self 2 (4.1 cm), held-inside 2 (1.5 cm: the letter against
+   Felix's forearm at 22.6, the arm's), twin-hands 1; no penetration.
+
 **Next, in order (the director's cut-down list, 2026-11-13):** the presets and grips book-01 uses (the letter in both hands,
 flat on the table, round the glass, the box, the mug), then 16's point and face rub. Skipped this round: finger motion,
 Ada and Okafor (their styles exist and bake; nobody has judged them).

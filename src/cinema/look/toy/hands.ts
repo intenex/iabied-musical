@@ -268,13 +268,16 @@ export function fingerJoints(f: FingerPose): [number, number, number][] {
  * (the index angled up the wall, the ring and pinky down, so the four diverge), and the ring and pinky wrap round with the
  * others (tipK ~1, a smaller lift) instead of riding straight out off the wall; from the fingers' side every wrap's curl goes
  * away from the lens, so the turn of the hand round the glass (acting's holdPose) is what shows the tips going behind it.
+ * anim-r3: the fan narrower (it was 0.32, 0.06, -0.2, -0.6): with the anatomical fingers that wide a fan splayed them round the
+ * glass like a starfish's arms; the reference's hand round its glass (ref_089) keeps them near each other, each a little lower
+ * than the one before, the pinky a little apart.
  * (the four fingers wrapped alike with the thumb along the top of the cup read as "a bunch of bananas", critic r2: and the
  * thumb's own opposition, a roll under the palm, could only lay it up the side of the cup, into it: 01's glass, 16's mug)
  */
 export const HAND_WRAP = {
   reach: 1.7,
   press: 0.0003,
-  fan: [0.32, 0.06, -0.2, -0.6] as [number, number, number, number],
+  fan: [0.2, 0.04, -0.12, -0.36] as [number, number, number, number],
   lift: [0.003, 0, 0.0008, 0.0025] as [number, number, number, number],
   tipK: [0.72, 1, 1.0, 1.18] as [number, number, number, number],
   thumbRise: 0.012,
