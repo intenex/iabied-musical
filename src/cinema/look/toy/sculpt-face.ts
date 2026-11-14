@@ -617,7 +617,8 @@ export const NECK_JOIN = {
  * straight neck, a bobblehead when she looks down")
  */
 // (OFF in run 4: june 1.14 merged her neck into the jaw's underside, no chin over the throat; the live neck's radius)
-export const NECK_THICK: Partial<Record<CharId, number>> = {};
+// (r3: on the new, smaller heads the neck shows 8 cm: a taper from its foot, June 1.12 and Felix 1.1, reads as a neck, not a post)
+export const NECK_THICK: Partial<Record<CharId, number>> = { june: 1.12, felix: 1.1 };
 /** the head's field in figure space (bind pose), for the neck's join (NECK_JOIN) */
 function headInFigure(id: CharId) {
   const J = bindJoints(id), hs = DIMS[id].headScale;
