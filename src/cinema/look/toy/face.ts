@@ -3,7 +3,7 @@ import { FACE, type CharId } from './rig.ts';
 import { animOn } from './anim.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
 import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
-import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT } from './sculpt-face.ts';
+import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT, HEAD2 } from './sculpt-face.ts';
 import { faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type VinylOpts } from './materials.ts';
 import { eyeMaterial, paintLid, lashFringe, tuckWing, browHair, LASH_VINYL, BROW_VINYL, BROW_HAIR, type EyeLights } from './eyes.ts';
 
@@ -975,7 +975,8 @@ export class ToyFace {
       e.lidU.rotation.set(-eU, 0, roll * (1 - blink));
       e.lidD.rotation.set(-eD, 0, 0);
       // (LID_SHUT: a shut eye sits lower in its socket, the ball and its lids flattened along the look)
-      e.group.scale.z = 1 - LID_SHUT.flat * ss01(LID_SHUT.from, 1, blink);
+      // (r3:face: not on a HEAD2 head, whose lids turn inside the face's own skin: flattened, a shut lid sank under the opening's rim, an empty socket)
+      e.group.scale.z = HEAD2[this.id] ? 1 : 1 - LID_SHUT.flat * ss01(LID_SHUT.from, 1, blink);
       // (LID_CRESCENT: the edges arch in a hard squint)
       this.bendLids(e, [LID_CRESCENT.up * cr, LID_CRESCENT.low * cr, LID_CRESCENT.up * cr, LID_CRESCENT.up * cr], F.eye.r);
       e.uni.uLidU.value = eU;

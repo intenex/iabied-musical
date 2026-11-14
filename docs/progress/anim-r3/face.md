@@ -25,6 +25,9 @@ channel working on it. Ada and Okafor are untouched (no `HEAD2` entry: the toy's
    `squint` already), grimace with teeth, surprise.
 
 **Landed**
+- landing 3: a shut eye reads as a closed lid with its lash line (was an empty socket: `face.ts` flattened the shut eye,
+  `LID_SHUT`, and the lid sank under the opening's rim; off for `HEAD2` heads, marked `// r3:face`); the skin over the lid
+  shells thinner (`HEAD2.eye.skin` 1.056, `edge` 0.0022), so the rim round a shut lid is a faint fold. `out/r3/face/w14/sheet.jpg`.
 - landing 2 (the director's review of landing 1: June "stares", "a protruding muzzle with hollow cheeks", "wide flat discs"):
   the eyes smaller and nearer each other (June x 0.044 r 0.037, Felix x 0.049 r 0.034) with lower rest lids (FACE `lidUp` 0.25,
   `lidDown` -0.36 / -0.34: the lid over the top fifth of the iris) in smaller openings (`HEAD2.eye` up / down 0.42); June's
@@ -59,6 +62,7 @@ channel working on it. Ada and Okafor are untouched (no `HEAD2` entry: the toy's
 - `rig.ts` DIMS: `head` 0.342 (June), 0.338 (Felix), was 0.358 / 0.355: r3-body raised the pivot so the eye level held for
   eyes at 0.127; they are at 0.146 in the new head, so the pivot comes back down by the difference × `headScale`. Eye level
   as before; the neck shows about 8 cm.
+- `face.ts` `aimEyes`: `LID_SHUT`'s flattening off for `HEAD2` heads (landing 3).
 - `face.ts` `EYE_READ.a` june and felix 0.03 (was 0.25 / 0.253, measured on the toy's round opening): by eye in the lab.
 - `sculpt.ts` `hairFelix`: the sideburns' x and y on the narrower head.
 

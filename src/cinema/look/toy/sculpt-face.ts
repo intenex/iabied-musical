@@ -155,7 +155,7 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
       tubercle: 0.0006,
       philtrum: { hw: 0.0042, depth: 0.0011, k: 0.004 },
     },
-    eye: { skin: 1.07, k: 0.4, up: 0.42, down: 0.42, in: 0.62, out: 0.66, tilt: 0.07, n: 2.3, edge: 0.003 },
+    eye: { skin: 1.056, k: 0.4, up: 0.42, down: 0.42, in: 0.62, out: 0.66, tilt: 0.07, n: 2.3, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0075, tragus: 0.0042 },
   },
   felix: {
@@ -178,7 +178,7 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
       tubercle: 0.0003,
       philtrum: { hw: 0.0046, depth: 0.001, k: 0.004 },
     },
-    eye: { skin: 1.07, k: 0.4, up: 0.42, down: 0.4, in: 0.62, out: 0.66, tilt: 0.03, n: 2.3, edge: 0.003 },
+    eye: { skin: 1.056, k: 0.4, up: 0.42, down: 0.4, in: 0.62, out: 0.66, tilt: 0.03, n: 2.3, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.008, tragus: 0.0046 },
   },
 };
