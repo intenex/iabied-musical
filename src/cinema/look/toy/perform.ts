@@ -426,6 +426,8 @@ const SCOOT_STEP = { share: 0.55, lift: 0.035 };
 const LID_CALM = { on: anim3On('eyescalm'), open: 0.05 };
 /** EXPRESS_STAND: an attitude's spine in a standing body (standLean) */
 const EXPRESS_STAND = { on: anim3On('standlean'), fwd: 0.06, back: 0.03, slump: 0.2, max: 0.08, out: 0.6, in: 0.9 };
+/** MOUTH_EVEN: the most the mouth's two corners differ (channel units) and the most it goes to one side; `&toyoff=evenface` */
+const MOUTH_EVEN = { on: anim3On('evenface'), diff: 0.1, side: 0.07 };
 /** LID_TALK: the most lidDown (the mood's and an attitude's together) through one's own speech; `&toyoff=lidtalk` */
 const LID_TALK = { on: anim3On('lidtalk'), max: 0.1 };
 /** READ_LEAN: seated, the spine's lean in over a page being read (rad); `&toyoff=readlean` */
@@ -7683,6 +7685,21 @@ export class Performer {
         holdEyes.x = -hy.back;
         holdEyes.y = -hp.back * kRd;
       }
+    }
+    // (MOUTH_EVEN: on the human lips a mouth pulled to one side, or one corner well past the other, reads as a sneer (the
+    // integration check: June's closed crooked smile, 14 at 10; her talking mouth, 16 at 26-42): the two corners' pull, drop,
+    // stretch and tuck differ by `diff` at most about their mean, and the mouth goes `side` to a side at most: a hint of a
+    // lopsided face, whatever asked for more (an attitude, UPPER's keys, a listener's tucked corner))
+    if (MOUTH_EVEN.on) {
+      for (const n of ['lipCornerPull', 'lipCornerDepress', 'lipStretch', 'dimple'] as const) {
+        const L = ch[`${n}L`] ?? 0, R = ch[`${n}R`] ?? 0;
+        const d = L - R;
+        if (Math.abs(d) <= MOUTH_EVEN.diff) continue;
+        const m = (L + R) / 2, h = (Math.sign(d) * MOUTH_EVEN.diff) / 2;
+        ch[`${n}L`] = m + h;
+        ch[`${n}R`] = m - h;
+      }
+      if (ch.mouthSide !== undefined) ch.mouthSide = clamp(ch.mouthSide, -MOUTH_EVEN.side, MOUTH_EVEN.side);
     }
     return {
       look,

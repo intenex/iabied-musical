@@ -93,6 +93,7 @@ over the other wrist.)
 | `readspan` | a line read off a page is read only to its next tag: the reader looks up as they start to talk | perform.ts READ_SPAN (readingAt) |
 | `readlean` | seated, the reader is in over the page and straightens as the eyes come up | perform.ts READ_LEAN |
 | `changeblink` | a blink on a change of attitude where the acting has none within 1.1 s | express.ts CHANGE_BLINK; perform.ts changeBlink |
+| `evenface` | the mouth's two corners within 0.1 of each other, the mouth at most 0.07 to a side: no sneer on the human lips | perform.ts MOUTH_EVEN |
 | `lidtalk` | speaking, the lids no lower than about four-fifths open but for a blink or a page being read | perform.ts LID_TALK |
 | `quickblink` | a blink opens again in 0.11 s, not 0.185 | acting.ts BLINK_QUICK (and perform.ts changeBlink) |
 | `standlean` | standing still, an attitude's spine: in on a plea, sagging when tired or grieving | perform.ts EXPRESS_STAND, standLean |
@@ -216,7 +217,13 @@ lead (the look up from the letter, eyes down then up); (4) timing with weight (t
 
 (newest first)
 
-- **"No attitude holds the lids at half-mast ..." (after 05bba4fa7):** EYES_CALM.downMax 0.22 -> 0.13, for listeners too:
+- **"No one-sided mouth ..." (after e13acee4d):** MOUTH_EVEN (`evenface`), from r3-lips and the director: on the rebuilt lips
+  a mouthSide over ~0.15 or one corner ~0.3 past the other reads as a sneer (June's crooked closed smile, 14 at 10; her
+  talking mouth, 16 at 26-42, after the lip-sync's own lopsidedness went in 7c23bd38). The face's final channels are
+  evened where they leave perform.ts: lipCornerPull, lipCornerDepress, lipStretch and dimple differ by 0.1 at most about
+  their mean, mouthSide is held to 0.07; it covers the attitudes (tease, smug, sceptic, dry, wince, uneasy were 0.2-0.5
+  one-sided), UPPER's keys and a listener's tucked corner. Stills [off | on]: `out/r3/acting/x21/row.jpg`. Face only.
+- **e13acee4d "No attitude holds the lids at half-mast ...":** EYES_CALM.downMax 0.22 -> 0.13, for listeners too:
   from three stills of every film (`out/r3/acting/all/<id>.jpg`, `all-a.jpg`, `all-b.jpg`) a tired or deadpan June still
   sat heavy-lidded while listening (18 at 12, 13~ai-checks-ai at 5), which on this head's lid shells reads sleepy. Tired is
   now the brows', the head's and the shoulders' (`out/r3/acting/x20/row.jpg`). Face only.
