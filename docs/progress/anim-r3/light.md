@@ -7,9 +7,9 @@ Owner of `src/cinema/look/toy/look.ts`, `look-approved.ts`, the light levels in 
 :5458 (PID in `.vite.pid`), scratch `~/code/iabied-musical/out/r3/light/`.
 
 **State.** Steps 1 (the light and the grade), 2 (the re-frame for the smaller heads, a general rule: no pin was
-touched) and 3a (a wider aperture on faces) are landed. In flight: 3b, a per-shot pull-back onto a longer lens for the
-few wide-angle closes and singles (see "Next"). The pass over every film's lighting states is dropped (the director,
-2026-11-13: the round wraps at about 06:00 UTC).
+touched), 3a (a wider aperture on faces) and 3b (closes and singles stand back on a longer lens, once per shot) are
+landed. The pass over every film's lighting states is dropped (the director, 2026-11-13: the round wraps at about 06:00
+UTC). What's left is under "Next".
 
 ### Landed
 
@@ -55,14 +55,30 @@ few wide-angle closes and singles (see "Next"). The pass over every film's light
    Also in this commit: June's top-knot may leave the frame (`R3_FRAME.knot`: hair more than `min` 0.075 m over the
    cranium counts only `keep` 0.03 for the headroom), as in ref_030; with the knot counted her eyes stayed at 44%.
 
+4. **R3_PULL, closes and singles stand back on a longer lens** (16:9; look.ts `shotPull`, `pullBack`, `ShotPlan.pull`;
+   `&toyr3pull=0` off, `&toyr3pull=closeDeg,singleDeg,max`; `[toy-pull]` lines under `&toycamdebug`). The plans put a
+   close 1.25 m from the face on a 45 mm-equivalent lens (singles 42 mm at 1.95 m), near enough that a head bulges. The
+   played camera steps back along its own axis and narrows its lens by the same factor: the subject keeps its size and
+   place, the background comes forward and softens. Toward `lens` close 21 deg (65 mm), single 24 deg (56 mm), at most
+   `max` 1.7 times the distance. Chosen once per shot from five poses sampled across it (the plans' way, the same for
+   every render worker): the furthest of `steps` that stays where keepInRoom and keepOutOfSolids leave it, `gap` 0.45 m
+   off the other's body, and brings no more of the other, their props, near furniture, the coats or the box over the face
+   into the frame than the plan's own camera has. The eye-line cheat's camera is its own (`cheatCam`) and is untouched,
+   so nobody's eyes moved.
+   - 01: every close of June 1.29x (27 -> 21 deg, 1.27 -> 1.64 m); singles 81.64 1.21x, 88.02 1.11x; the close of Felix
+     at 9.23 (31 mm at 0.90 m, the widest in the film) finds no clear step back and stays (see Next). 16's and 19's
+     closes of June, 12's two, 10's close of Felix 1.29-1.30x; 10's single of Okafor none.
+   - Checked: `cmp/pl1.jpg` (01 at 41, 62, 85, 89), `cmp/pl2.jpg` (16 at 33, 45; 19 at 20, 54; 10 at 26, 36; 12 at 30,
+     40), and a clip across the cut into a pulled close with three workers (`clip-pull-57.mp4`: the background moves by
+     the grain alone, nothing at the workers' joins).
+
 ### Next (ranked)
 
-1. **Longer lenses where the pin is wide** (3b). 01's lenses as pinned (`tools`: `&toycamdebug` prints `[toy-final]`):
-   most closes are 45 mm-equivalent at 1.25 m and singles 42 mm at 1.95 m (now 50 and 47 mm with R3_FRAME's zoom); the
-   wide ones are the close of Felix at 9.23 (31 mm at 0.90 m), the OTS at 24.27 (29 mm at 1.50 m), the singles at 81.64
-   (34 mm) and 92.39 (38 mm). The fix is a pull-back along the lens axis with the lens narrowed to keep the subject's
-   size, chosen once per shot from poses sampled across it (the plan's way: the same for every render worker), clear of
-   the room, the furniture and the other's body and not bringing them into the frame.
+1. **The wide lenses that are left.** 01's close of Felix at 9.23 (31 mm at 0.90 m: `[toy-pull]` says no clear step
+   back; find which test stops it, probably June's body on her way in or the chair behind the lens, and either re-pin
+   its `adj.k` toward 1 with `&toyadjset=9.23:NaN:1:NaN` or let the pull pass that test), the OTS at 24.27 (29 mm at
+   1.50 m: OTS shots are not pulled, their foreground would change), the single at 92.39 (38 mm). 9:16 is not pulled
+   (its closes and singles are sized by height at 30 and 32 deg).
 2. Two-shots and wides: the heads are smaller in them; the reference's two-shots (ref_045, ref_049) are tighter.
 3. Contact shadows and occlusion: `&lookdev=ao:0.7,contact:0.6` works today (cinema.ts grounding); needs a cost
    measure and a look at closes (chin, hands on the table) before it goes into `R3_GRADE`.
@@ -83,8 +99,11 @@ these grade fields over every frame).
 
 ### Cost
 
-A 1080p frame at `&toysamples=4`: the film curve and the bloom threshold are free; `dofFill` adds one full-screen blur
-pass per sub-frame (to be measured on a quiet machine: under the round's load, 300-400, timings swing 3x between runs).
+A 1080p frame at `&toysamples=4`: the film curve, the bloom threshold, the re-frame and the apertures are free;
+`dofFill` adds one full-screen blur pass per sub-frame; R3_PULL poses the cast five more times once per shot per page.
+Not measured to a number: under the round's load (300-400) the same frame took 0.3 to 6 s between runs. Under that load
+book-01's stills came in at 0.25-1.0 s a frame before the round and 0.45-1.5 s after, and a 75-frame 720p clip with three
+workers rendered in about 20 s. Measure on a quiet machine: `&toyr3=0` against the default on the same frames.
 
 ### Asks
 

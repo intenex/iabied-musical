@@ -231,6 +231,28 @@ const R3_FRAME = {
   /** a 9:16 over-the-shoulder's zoom (the narrow frame cuts a gesture's hands at 1.1) */
   otsPort: 1.04,
 };
+/**
+ * R3_PULL: a close or single in 16:9 stands back on a longer lens. The plans put a close 1.25 m from the face on a 45 mm
+ * lens (as a 35 mm film frame's), and where they dollied in to clear something, 0.9 m on a 31 mm (01's close of Felix at
+ * 9.23): a head that near bulges toward the lens. The played camera steps back along its own axis by `pull` and narrows its
+ * lens by the same factor, so the subject keeps its size and place in the frame, the background comes forward and softens,
+ * and the face flattens toward the reference's portrait lenses: toward `lens` (the vertical angle, deg: close 21, a 65 mm;
+ * single 24, a 56 mm), at most `max` times the distance. Chosen once per shot (ShotPlan.pull) from poses sampled across it
+ * (`checks`, as the plans are: the same for every render worker): the furthest step back, of `steps`, that at every sample
+ * stays where keepInRoom and keepOutOfSolids leave it, `gap` m off the other's body, and brings no more of the other, of
+ * their props, of the furniture near the lens, of the coats or of the box over the face into the frame than the plan's own
+ * camera has. `&toyr3pull=0` off; `&toyr3pull=close,single,max` to try.
+ */
+const R3_PULL_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3pull') : null;
+const R3_PULL_QV = R3_PULL_Q && R3_PULL_Q.includes(',') ? R3_PULL_Q.split(',').map(Number) : null;
+const R3_PULL = {
+  off: R3_OFF || R3_PULL_Q === '0',
+  lens: { close: R3_PULL_QV?.[0] ?? 21, single: R3_PULL_QV?.[1] ?? 24 } as Record<string, number>,
+  max: R3_PULL_QV?.[2] ?? 1.7,
+  steps: [1, 0.85, 0.7, 0.55, 0.4, 0.25, 0.12],
+  checks: [0.02, 0.26, 0.54, 0.81, 0.99],
+  gap: 0.45,
+};
 const CLOSE_LIGHT = {
   direct: CLOSE_QV?.[0] ?? R3_CLOSE.direct,
   key: { k: CLOSE_QV?.[1] ?? R3_CLOSE.k, lead: CLOSE_DIR_Q?.[0] ?? R3_CLOSE.lead, min: R3_CLOSE.min, max: 1.25, pitch: CLOSE_DIR_Q?.[1] ?? R3_CLOSE.pitch },
@@ -755,6 +777,8 @@ interface ShotPlan {
   otsHold?: THREE.Vector3;
   /** look-dev: its adj set by `&toyadjset` */
   adjSet?: boolean;
+  /** how far back the played camera stands on a longer lens (R3_PULL: 1 = where the plan put it), once per shot */
+  pull?: number;
 }
 interface PlanSample {
   t: number;
@@ -1700,6 +1724,8 @@ class ToyLook implements Look {
       const z = P && kind !== 'ots' ? 1 : P ? R3_FRAME.otsPort : R3_FRAME.zoom[kind] ?? 1;
       if (eye) cam = r3Frame(cam, eye, crown, aspect, P, 1 + (z - 1) * small);
     }
+    // (and stepped back on a longer lens: R3_PULL)
+    if ((kind === 'close' || kind === 'single') && a && (plan.pull ?? 1) > 1) cam = pullBack(cam, a, plan.pull!);
     // (a pinned wide that holds still: HOLD_WIDES)
     if ((kind === 'establish' || kind === 'wide') && !holdsWide(this.scene.id, P ? 'port' : 'land', beforeRetime(this.scene.timing, f.shot.t0))) cam = followAim(this.scene, f.shot, cam, f.t, aspect, base);
     return cam;
@@ -1882,6 +1908,19 @@ class ToyLook implements Look {
   private planning = false;
   private shotPlan(f: StageFrame, ctx: PerformCtx, cams: Record<string, CamPose>, P: boolean, aspect: number): ShotPlan {
     const plan = this.shotPlan0(f, ctx, cams, P, aspect);
+    // (the step back onto a longer lens, once per shot: R3_PULL)
+    // (not from inside a plan's own sampling: the first call from a frame works it out)
+    if (plan.pull === undefined && !this.planning) {
+      plan.pull = 1;
+      if (!R3_PULL.off && !P && !FORCE_CAM && !FREE_CAM) {
+        this.planning = true;
+        try {
+          plan.pull = this.shotPull(f, cams, P, aspect, plan);
+        } finally {
+          this.planning = false;
+        }
+      }
+    }
     // (look-dev: `&toyadjset=t0:ang:k:dy[:lift][;…]` sets the adj of the shot starting at t0, pinned or searched, for a hand
     // re-pin in its read-back; a value given as NaN keeps the plan's own)
     const o = ADJ_SET?.find((x) => Math.abs(x[0] - f.shot.t0) < 0.05);
@@ -1892,6 +1931,56 @@ class ToyLook implements Look {
       plan.adjSet = true;
     }
     return plan;
+  }
+  /** R3_PULL: the furthest step back that stays clear at every sample of the shot (1: none) */
+  private shotPull(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number, plan: ShotPlan): number {
+    const sh = f.shot;
+    const kind = playedKind(sh.kind, plan);
+    const want = R3_PULL.lens[kind];
+    if (!want || !sh.subject) return 1;
+    const pctx = this.cheatCtx(frameAtT(f, sh.t0), cams, P, aspect, true).ctx;
+    const base = plan.base ?? this.chooseWide(f, cams, P, aspect);
+    const t1 = Math.min(sh.t1, sh.t0 + 12);
+    let pull = R3_PULL.max;
+    for (const k of R3_PULL.checks) {
+      const ts = sh.t0 + (t1 - sh.t0) * k;
+      const fs = frameAtT(f, ts);
+      const holds = this.perf.pose(fs, pctx);
+      const hn = this.headsNow();
+      const a = this.standIn(sh, hn, ts)[sh.subject];
+      if (!a) continue;
+      const c0 = this.shotCam(fs, hn, base, P, aspect, { ...plan, pull: 1 }, holds);
+      const mWant = Math.min(pull, Math.tan((c0.fov * Math.PI) / 360) / Math.tan((want * Math.PI) / 360));
+      if (!(mWant > 1.02)) return 1;
+      const body = this.bodyOf(sh.other);
+      const blockers = this.heldBlockers(holds, fs);
+      const cover = this.coverPoints(ts);
+      const share0 = body ? otherRayShare(c0, body, a, aspect) : 0, near0 = setNear(c0, aspect), intr0 = intrusion(c0, blockers, aspect), cov0 = faceCover(c0, a, cover), clut0 = fgClutter(c0, aspect, a);
+      const ok = (c: CamPose) => {
+        const t = { ...c, pos: c.pos.clone(), target: c.target.clone() };
+        keepInRoom(t);
+        keepOutOfSolids(t);
+        if (t.pos.distanceTo(c.pos) > 1e-4) return false;
+        if (body && bodyGap(c.pos, body) < R3_PULL.gap) return false;
+        if (body && otherRayShare(c, body, a, aspect) > share0 + 0.005) return false;
+        if (setNear(c, aspect) > Math.max(SET_NEAR.ok, near0)) return false;
+        if (intrusion(c, blockers, aspect) > intr0 + 1e-3) return false;
+        if (faceCover(c, a, cover) > cov0 + 1e-3) return false;
+        return fgClutter(c, aspect, a) <= clut0 + 1e-3;
+      };
+      let m = 1;
+      for (const st of R3_PULL.steps) {
+        const mm = 1 + (mWant - 1) * st;
+        if (ok(pullBack(c0, a, mm))) {
+          m = mm;
+          break;
+        }
+      }
+      pull = Math.min(pull, m);
+      if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} sample ${ts.toFixed(2)} fov ${c0.fov.toFixed(1)} want ${mWant.toFixed(2)} clear ${m.toFixed(2)}`);
+      if (pull <= 1.02) return 1;
+    }
+    return pull;
   }
   private shotPlan0(f: StageFrame, ctx: PerformCtx, cams: Record<string, CamPose>, P: boolean, aspect: number): ShotPlan {
     if (this.planning) return this.shotPlanIn(f, ctx, cams, P, aspect);
@@ -2925,6 +3014,14 @@ function eyeBand(c: CamPose, eye: THREE.Vector3, aspect: number, P: boolean): Ca
   return { ...c, target: c.pos.clone().add(d) };
 }
 
+/** R3_PULL: `c` stepped back along its axis, `m` times as far from `a`'s plane, on a lens `m` times longer (a's size kept) */
+function pullBack(c: CamPose, a: THREE.Vector3, m: number): CamPose {
+  const d = c.target.clone().sub(c.pos);
+  const dir = d.clone().normalize();
+  const D = Math.max(0.2, a.clone().sub(c.pos).dot(dir));
+  const pos = c.pos.clone().addScaledVector(dir, -D * (m - 1));
+  return { pos, target: pos.clone().add(d), fov: (Math.atan(Math.tan((c.fov * Math.PI) / 360) / m) * 360) / Math.PI, focus: c.focus + D * (m - 1) };
+}
 /** R3_FRAME: `c` on a lens `zoom` times longer, tilted down until `eye` sits R3_FRAME.eyes from the frame's top (never up) */
 function r3Frame(c: CamPose, eye: THREE.Vector3, crown: THREE.Vector3 | undefined, aspect: number, P: boolean, zoom: number): CamPose {
   const tanV = Math.tan((c.fov * Math.PI) / 360) / zoom;
