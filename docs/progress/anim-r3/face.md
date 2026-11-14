@@ -158,8 +158,9 @@ neutral and laugh, at f5e15f106). They want the same treatment: a `HEAD2` entry 
 
 ## face2 (the second face sculptor; continues the above)
 
-Branch `r3-face2`, dev server :5465, scratch `~/code/iabied-musical/out/r3/face2/` (`lab.sh` as above; `b0/` is the state I
-started from). `eyes.ts` and the lid run-time in `face.ts` have no owner now (the director): small edits there are marked
+Branch `r3-face2`, dev server :5465, scratch `~/code/iabied-musical/out/r3/face2/` (`lab.sh` as above; `b0/c41.png`, `b0/s46.jpg`
+and `a0/sheet.jpg` are the state I started from; it keeps only the sheets cited here, 23 MB, the frames behind them removed).
+The dev server is stopped. `eyes.ts` and the lid run-time in `face.ts` have no owner now (the director): small edits there are marked
 `// r3:face2`.
 
 **RESUME HERE (face2).** Landed, in order:
@@ -215,8 +216,10 @@ near the eyes (`eyeSeamNormals`), and June's lid shells are 6% larger with the b
    tone; what is left is the shell's shading against the cheek under it (materials.ts `TOY_LID`, `LID_FLAT`).
 3. **June's lips are pale** beside the reference's rose: the colour is materials.ts `SKIN.june.lip` / `lipAmt` (0.65), the skin
    owner's. The volumes are there now (f2-6).
-4. **June's nose in a high three-quarter** (01 at 46) still shows a lit bridge from between the eyes: `HEAD2.june.nose.bridge`
-   (`rise` further back, a wider `k`), or the key's angle on it. Its length matches the reference in eye-widths.
+4. **June's nose in a high three-quarter** (01 at 46) reads long. Tried and backed out: the bridge further back with a wider
+   blend (`HEAD2.june.nose.bridge` rise -0.0045, k 0.03): no visible change at 01 41 or 46; the lit form is the tip and the
+   wing on the key's side, not the bridge. Its length matches the reference in eye-widths: a smaller tip (FACE.june.nose r)
+   or the key's angle is the next thing to try.
 5. **June's jaw line under the ear** (a soft mass at the jaw's angle, never a carve): not started.
 6. **Felix** is still wider across the cheekbones than `ref_081` (cranium r.x 0.118: the hair is fitted to it, so narrow
    the cheek and orbit first); his ears larger.
