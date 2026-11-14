@@ -245,7 +245,7 @@ value in a comment beside it (`rig.ts` FACE june / felix marked `r3:face2`; `HEA
 Branch `r3-face3`, dev server :5469 (stopped), scratch `~/code/iabied-musical/out/r3/face3/` (`set.sh <name>` renders the judging
 set, `lab.sh <name>` June in the lab: neutral, laugh, surprised, three-quarter, blink 0.55 and 1; `crop.sh <before> <after>` June's
 face at 01 41 and 46 beside `ref_073`). Edits outside `sculpt-face.ts` are marked `r3:face3` (`rig.ts` FACE june eye / brow,
-felix cheek; `materials.ts` SKIN.june lip).
+felix cheek; `materials.ts` SKIN.june lip, `LID_AO`, `TOY_LID2`; `face.ts` `asLid`'s call, `LID_SPAN.lowLook`).
 
 **RESUME HERE (face3).** Landed on `anim-r3`, in order:
 - **f3-1 (7bc93842a), June's eyes wider, one step: 0.24 to 0.26 of the face's width.** FACE.june.eye r 0.045 (was 0.042), x 0.047
@@ -269,20 +269,47 @@ felix cheek; `materials.ts` SKIN.june lip).
   sit on it (`s4/felix.jpg`: the lab front and three-quarter, 01 at 16; `s4/felix16.jpg`: 16 at 24 before and after beside
   `ref_081`). The cranium (r.x 0.118) is untouched: the hair is fitted to it.
 
+- **f3-5 (bb35c254e), the lowered lid is the skin round it (the last of the goggles, and the "spectacle arm").** Two causes.
+  (a) Tone: measured in the lab at a full blink the shell was 3 to 7% brighter than the skin over the fold and pinker; its
+  albedo was the same, its lighting was not. The face's skin right round an opening keeps about 0.84 of its baked occlusion
+  (after `SKIN_LID_AO_LIFT`) and is matt there (`SKIN_RIM_MATT`); the shells baked no occlusion and kept the full sheen.
+  `materials.ts` `LID_AO` 0.84 and the rim's matt on a HEAD2 head's shells (`TOY_LID2`, set by `asLid(m, true)` in `face.ts`):
+  after, lid and skin above it measure (214, 169, 140) against (215, 172, 144) (`L0/lid.jpg` before, `L1/lid.jpg` after: full
+  blink and half-shut, June front and three-quarter, Felix, 01 at 60 in 9:16). (b) The pale strip from the eye's outer
+  corner to the temple, and the pale edge over a half-lowered lid: the SHELL coming through the skin. The shells are rigid,
+  0.25 mm under the mound over the eyeball; the brows' and cheeks' shapes moved that skin straight down or up, so on the
+  mound's curve it sank under the shell (`m0/sheet.jpg`: the lab at blink 0.55 with browDown, browOuterUp, squint + cheekRaise,
+  browInnerUp: the strips). `sculpt-face.ts` `EYE_SLIDE` (in `bakeMorphs`): no shape brings a vertex within `band` (12 mm) of
+  the mound nearer the eye's centre than it rests, so the skin slides over the ball with the brow (`m1/sheet.jpg`).
+  `EYE_SLIDE.on` false for the shapes as they were. Films: `F1/june01.jpg` (01 at 41, 46, 60 and 9:16 at 60), `F1/07z.jpg` (07
+  at 18, 26).
+- **f3-6 (1af41dd3b), the lower lid follows an upward look.** `face.ts` `LID_SPAN.lowLook` 2 (was 0.55). Felix's "dark bags" with
+  his head bowed were the white of the eye under the iris, grey in the brow's shade (`F1/felix13.jpg`: 13 at 14, the checker's
+  still over the lid fix alone). The shell is the skin's tone now, so the lid can rise with the look and cover it
+  (`G1/felix.jpg`: 13 at 14 and 38, before and after; June at 01 46: `G1/june.jpg`, no band under her iris).
+- **f3-7 (660d01f26), a frown is a gentle fold.** `sculpt-face.ts` `BROW_SOFT` (HEAD2 heads only; the toy's heads keep BROW's
+  numbers): the frown's drop × 0.83 and its pull to the middle × 0.7, eased to nothing over 20 mm at the middle (was 14); the
+  brows' region begins 0.2 of the eye's radius under the fold (was `BROW2.lid` 0.12) and 14 mm lower again past the eye's
+  outer corner. A full drop was 7.5 mm over the 12 mm between the fold and the brow: the skin squeezed by nine-tenths at
+  its middle, a carved crease over each eye and to the temple. `m4/bd.jpg`: the lab (rows 1, 2) and 14~warning at 10 and 14
+  (rows 3, 4), before left or above, after right or below.
+- **The eye's width by the gap: tried, left at 0.26.** x 0.046, r 0.047, in 0.63 / out 0.68 (each eye 0.276 of the face, the gap
+  0.78 of an eye): in three-quarter the far eye's corner and its shut lid's mound sit on the outline (`E1/tq.jpg`: 0.26 then
+  the trial, neutral and shut, and the trial from the front), and beside `ref_030` she is not more appealing, the eyes read
+  close-set (`E1/ba.jpg`: 01 at 41 and 46, 0.26 then the trial). Backed out.
+
 **Not done / next, ranked:**
-1. **The lowered lid's oval** (01 at 60 in 9:16, `z/sheet.jpg`): the upper lid shell still reads a shade paler than the skin
-   round it when the lids are low, before and after this pass (`s3/c60.jpg`). It is tone, not form. The shells are plain
-   skin (`face.ts` `LID_PLAIN`; `LID_TONE2` is only drawn with `&toylidmat=matt`) and carry no baked occlusion, while the
-   skin round the opening keeps half of its own: the live levers are `materials.ts` `SKIN_LID_AO_LIFT` (0.5: how far the
-   skin's occlusion is lifted round an opening to meet the shells) and `LID_FLAT`. Judge at 01 60 (9:16) and 05 6. Not touched here.
-2. **The lower lid in an upward look** (01 at 46, `s1/eye46.jpg`): the rim reads as skin now; what looks like a pale band at a
-   distance is the white of the eye in shade (grey) either side of and under the iris: `eyes.ts` SCLERA, not the lid.
-3. **A pale streak from June's outer eye corner to her hairline** (01 at 41 and 46, every sheet here; there before this
-   pass): light through a gap in the fringe's shadow or the lid shell's side showing; not traced.
-4. **The dark patches between the brow's inner end and the eye** at 01 46 (r3-face's item 3, the notch under a lowered brow).
-5. Felix: ears larger; a second narrowing step only with the hair's owner (cranium r.x).
-6. June's eyes past 0.26: see the stop above.
+1. **The dark soft wedges between each brow's inner half and the eye** in the films' top light (01 at 46 and 60, 07 at 26;
+   never in the lab's soft light; r3-face's item 3). Not traced: the brows cast no shadow; look at the upper shell where a
+   raised brow uncovers it (it receives shadows, `LID_SHADOW`) and at the valley under `HEAD2.ridge`.
+2. **A thin level line across the nose's bridge between the eyes' tops with both brows fully down** (the lab only,
+   `m4/bd.jpg` rows 1 and 2; not seen in a film frame). Not traced.
+3. **The white of the eye is grey in the brow's shade** (`eyes.ts` SCLERA): with the lids fixed it is what still reads dull
+   round the iris (01 at 46, 13 at 14).
+4. Felix: ears larger; a second narrowing step only with the hair's owner (cranium r.x).
+5. June's eyes past 0.26: needs a wider face at the eyes (cranium r.x 0.103, the hair is fitted to it).
 
 **Verify:** `out/r3/face3/set.sh x` then look at `x/` (01 at 41, 46, 60; 19 at 51; 16 at 24, 34; 01 9:16 at 60); `lab.sh x`.
-Ada and Okafor (no `HEAD2` entry, untouched code paths): 19 at 60 and 10 at 30 in `z/sheet.jpg`. tsc clean at 3aa8a0fea.
-Frame cost unchanged; the head's bake adds two ellipsoids for June.
+Ada and Okafor (no `HEAD2` entry, untouched code paths): 19 at 60 and 10 at 30 in `z/sheet.jpg`. tsc clean at 660d01f26.
+Frame cost unchanged; the head's bake adds two ellipsoids for June and one pass over the vertices near the eyes per shape (`EYE_SLIDE`).
+`out/r3/face3/` also has `lid.sh` (the lids' sheet), `m.sh` (the brows' shapes over a half-shut eye), `films.sh` and `g.sh` (the checker's frames).
