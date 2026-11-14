@@ -1,0 +1,143 @@
+# r3-lips: the lip-sync on the rebuilt heads
+
+The user's second priority for this round: "the lip syncing to the audio as perfect as possible". Earlier words: "make the
+mouths move just like a real human might when speaking with incredibly high yet still very natural and nice looking
+precision". The sound is final (never run `tools/voice`).
+
+## RESUME HERE (2026-11-14 04:20 UTC)
+
+**State.** Branch `r3-lips` (worktree `out/wt-r3-lips`, dev server :5461, pid in `.vite.pid`), scratch
+`~/code/iabied-musical/out/r3/lips/`. Done: the reference study (below), the baseline numbers on the current build, the
+ranking of what is left, the mouth-shape spec for r3-face. Not yet done: anything on the new head (it had not landed).
+
+**The exact next step.** `git fetch origin && git rebase origin/anim-r3` and look for r3-face's new head
+(`git log origin/anim-r3 -- src/cinema/look/toy/sculpt-face.ts`). When it is in: render the viseme sheet (the face lab,
+`src/cinema/labs/look-toy-face.ts`, poses A E I O U MBP FV L TH S) next to the reference crops
+(`out/r3/lips/spec/ref-june-front.jpg`, `ref-felix-profile.jpg`), refit `VISEME_CH` (face-rig.ts; the director hands the
+speech morphs over when the head is in) to the spec's table, then the clips of step 4 in the prompt
+(`tools/toyface/lipspair.sh`: book-01 36-48 and 81-88, 16 28-34, 19 50-57, 10 64-66).
+
+**How to verify.** `bash tools/toyface/lipsmetrics.sh . <out>` then `python3 tools/toyface/lipscmp.py <out> ...` (2 minutes
+but for envcorr's 6); `npx tsx tools/toyface/lipstrace.mts` + `lipsdiff.py` for "a switch off is identical".
+
+**Asks.**
+- r3-face: the mouth-shape spec below (the table's "needs from the sculpt" column). The four that matter most: the upper
+  teeth sit where an open mouth shows their lower half under the top lip; the lips keep their thickness as they part
+  (rounded corners, never a slot); a pucker narrows the mouth to about half and pushes the lips forward; the F/V bite
+  shows the upper teeth resting on the lower lip with no dark gap.
+- r3-skin: the mouth's inside near black-maroon, the tongue a soft salmon that only reads on wide shapes, the teeth a warm
+  off-white band without drawn gaps.
+
+## 1. How the reference's mouths talk (ref/anim-ref/scene01-ref.mp4)
+
+Method: its sound separated, transcribed and force-aligned (`tools/toyface/refmouth.py prep`, with
+`REFMOUTH_CACHE=out/r3/lips/refcache`, the film linked as `av/scene01ref.mp4`); the mouth followed through ten speaking
+shots by patch matching on the nose (`out/r3/lips/tools/track.py` writes the refmouth labels); every frame's mouth crop
+with the phonemes, a kymograph and the spectrogram under it (`refmouth.py sheet`, sheets in
+`out/r3/lips/refcache/work/sheets/`). The shots: June close 25.6-31.2 ("I quit. Today. I walked away from four years of
+stock."), 37.0-40.8 ("Because if I'm right, it's worth nothing."), profile 42.2-51.6 ("If anyone builds a mind smarter
+..."), close 72.1-77.2 ("One in ten. One in five. Then they go back to their desks."); Felix 3.2-6.3, 11.7-19.1
+("Galvanic wants me. I'd be building the computers ..."), 41, 56.5-60.5, 77.4-82.5.
+
+The reference is a video model's: its picture runs 3-6 frames loose against its own sound and it closes the lips on
+sounds that don't (the t of "walked"). It is a guide to shapes and blending, not timing. What it shows, per sound class:
+
+| sound | what the mouth does (frame numbers are the reference's, 30 fps) |
+|---|---|
+| rest | lips together, full, the lower a little fuller than the upper; a soft line, corners a touch down; about 1.25 nose widths wide (#2194) |
+| M/B/P | the lips meet over their whole width and the mouth narrows about 15% and looks fuller (B, #2261); an M pressed harder goes thin and flat, less red showing (#1117). Held 3-5 frames. Never a gap at the corners |
+| F/V | the upper teeth show as a row of six and the lower lip rises to rest on their edge, rolled in a little: no dark gap, no lower teeth (#2219-2221). Held 3-4 frames, then the jaw drops straight out of it |
+| W, OO | the mouth narrows to 0.5-0.65 of its rest width, the lips thicken and push forward (in profile they stand out past the rest line by about a third of a lip, #1431), a small lens-shaped hole in the middle a third of that width (#2200, #2258, #892). It forms 2-3 frames before the sound and opens into the vowel from the middle |
+| OH, AO | a tall oval, narrower than rest (0.8), the upper teeth's edge at the top and the lower teeth's tips at the bottom (#866) |
+| AH, AA | the jaw drops most: the opening about 0.55 of its width tall, a rounded rectangle; the upper teeth's lower half under the top lip, the tongue salmon across the bottom, the lower teeth a row; the chin 10-12% of the face lower (#921, #465) |
+| AE, EH | open about 0.35 of the width and at full rest width or a little wider; upper teeth edge, lower teeth tips, a dark inside (#2175, #2266) |
+| AY | an oval 0.3 tall that closes toward the EE band (#2214 then #2218) |
+| EE, IH, and N/T/S/Z holds | "the teeth band": the lips stretched to about 1.15, the upper teeth whole (eight of them), the lower lip's edge on their lower edge, a thin dark line or the lower teeth's tips under it; corners back and a touch up (#2170, #902, #776). This is also where the mouth waits between words inside a phrase |
+| TH | open about 0.25; the tongue fills the lower half up to the upper teeth's edge (#2248) |
+| L, D/T/N | the teeth band with the jaw a little lower; the tongue isn't shown separately |
+| R | a loose rounding, about 0.8 wide, no seal |
+| K/G | nothing of its own: the vowel's shape with the jaw half way up |
+| smile-talk (Felix 13.7-15.7) | the corners stay up and out and the cheeks up through the whole phrase; the upper teeth band never leaves; vowels open under it by the lower lip and jaw alone (#423, #455, #465); a P still closes fully inside the smile (#446) |
+| frown-talk (Felix 81.0, June 26) | the corners level or down, the mouth squarer, both rows of teeth in the wide ones (#2430); June's worried rest keeps the lips parted on the teeth through a 0.7 s pause (#780-796) |
+
+And the motion:
+- **Few, clear poses.** A phrase is three or four mouth poses with eases between, not a shape per letter. Stressed vowels
+  get the big openings (#921 "stock", #865 "walked", #2175 "ten"); small words pass on the teeth band or a small oval.
+- **Stress.** The widest opening of a phrase is 2-3 times its small ones, the same ratio ours has (2.0-2.3).
+- **Blending.** A shape takes 2-3 frames to form and 2-4 to leave; a pucker starts inside the vowel before it. Nothing
+  forms in one frame except a closure's last step.
+- **Pauses.** Inside a line the mouth doesn't shut: it waits on the teeth band or just parted. At a line's end it eases
+  shut over 6-10 frames.
+- **The rest of the face.** The chin's outline drops with every open vowel; the cheeks rise and the lower lids with
+  them on the smile-talk; the nostrils widen a little on the widest opens; the upper lip thins on EE and thickens on OO.
+- **Teeth.** The upper teeth show in nearly every open frame; the lower only on the wide opens and the T/S hold.
+
+Target crops (not committed: they are cut from the user's upload): `out/r3/lips/spec/ref-june-front.jpg` (16 shapes),
+`out/r3/lips/spec/ref-felix-profile.jpg` (smile-talk, frown-talk, the profile's protrusion).
+
+## 2. Ours against the voice, the current build (all 37 timing files, 1,126 s of lines)
+
+`out/r3/lips/m/base` (lipsmetrics.sh at origin/anim-r3 e19c840e): the same as lips-r2 + anim-r2 left it.
+
+| measure | value |
+|---|---|
+| envcorr (the mouth's opening against the clean voice's loudness), true placement | 0.517, the mouth 70 ms ahead |
+| the voice speaking, the mouth shut | 7 spans, 1.63 s: all performed sighs, laughs and a yawn |
+| the mouth open in silence | 1 span, 0.15 s ("centuries." 02 20.83) |
+| closures never shut / shut one frame | 0 / 0 of 651 |
+| vowels seen under 0.5 / 0.7 of what was asked | 7 / 77 of 3,618 |
+| stressed against small words (played jaw) | 0.61 against 0.29-0.31 |
+| the jaw's peak against the voice's | median +10 ms, 67% within a frame |
+| one-frame changes over 0.3 | pucker 1,997, closure 1,669, funnel 1,318, jaw 1,253, F/V bite 972 (34,047 frames) |
+
+**What is left, ranked** (film, time, word):
+1. One-frame pops of the lips (0 to 1 in a frame): "people" 02 21.63, "everybody's." 18 35.77, "from" 01~why-quit 2.27,
+   "the" 18 48.27, "game." 09 10.87 (closures); "Professional" 16~the-number 9.23, "2015," 02 18.47, "Give" 01 80.20,
+   "of" 01 51.77, "words" 03~look-inside 8.33 (bites); "a" 09 1.93, "it" 15~the-cures 0.87 (puckers).
+2. Open vowels seen under half: 11 11.49 (AW), "handful" 18 31.50, "everybody's." 18 35.85, "smarter" 08 24.16,
+   "wanting?" 05 62.58, "everybody" 18 57.37.
+3. Under 0.6: "some" 03 28.41, 16 4.57 (E>I), "wanted" 04~real-case 14.11, "disappointed." 19 14.62, "nobody's" 01
+   47.29, "out" 05~retrain 1.69, 05 38.13, 16~the-number 7.19, "Don't." 16 29.78, "about" 06 34.99.
+4. Reduced vowels nearly lost: "experiments" 09~speed-limits 12.63, 09~speed-limits 9.40, "thousand" 02 36.21, "me" 10
+   23.82, "of" 14~warning 6.81, "invented" 02 2.30.
+5. Small words under 0.12 of the jaw: "you" x5 (05 20.93), "do" x2 (02 10.26), "to" x2 (07 31.02).
+6. The performed tags the mouth doesn't play: 01 5.58 and 6.33 (June), 01 81.49 (Felix's sigh), 05 63.35, 10 0.77
+   (Okafor's yawn), 11 23.83, 15 4.37.
+7. "centuries." 02 20.83 opens 0.15 s into the pause.
+
+None of these is the gap the user sees. The gap is the shapes: on the toy head an open vowel is a dark slot, a pucker a
+keyhole, the teeth a flat card. That waits for the new head; the timing under it measures at the studio numbers.
+
+## 3. The mouth-shape set (the spec for r3-face)
+
+Widths are against the rest mouth's; "open" is the opening's height against its own width. The channel column is what
+lipsync.ts plays today (face-rig.ts `VISEME_CH`), so the sculpt only has to make each channel look like its row.
+
+| shape | target (crop) | channels today | needs from the sculpt |
+|---|---|---|---|
+| rest | #2194: full lips together, soft line | none | the lip line soft, the lower lip fuller, no slot, no crease at the corners |
+| M/B/P | #2261, #1117: sealed over the whole width, 0.85 wide, fuller; an M thinner | `mouthClose` 1, `lipPress` 0.6, `lipRollInU/D` 0.25 | `mouthClose` seals to the corners with the jaw at 0.06-0.35 under it; `lipPress` thins the red, doesn't cut a groove |
+| F/V | #2219: six upper teeth on the lower lip, no gap | `lipTuckD` 1, `upperLipRaise` 0.6, `lipStretch` 0.2, jaw 0.06 | `lipTuckD` brings the lower lip's inner edge up to the upper teeth's edge and in under them; `upperLipRaise` 0.6 bares the teeth's lower two thirds |
+| AH/AA | #921: open 0.55, width 0.85, teeth top, tongue bottom | `jawOpen` 0.85, `upperLipRaise` 0.3, `lowerLipDepress` 0.2 | the jaw's arc carries the chin's outline down and back; the lips keep their thickness; the corners round (a rounded rectangle, not a lens); upper teeth's lower half shows |
+| AE/EH | #2175, #2266: open 0.35, width 1.0-1.05 | `jawOpen` 0.38, `lipStretch` 0.3, `upperLipRaise` 0.2, `lipCornerPull` 0.1 | as AH, wider; lower teeth tips at the bottom edge |
+| EE/IH | #2170, #902: the teeth band, width 1.15, open 0.25 | `jawOpen` 0.2, `lipStretch` 0.45, `upperLipRaise` 0.22, `lipCornerPull` 0.15, `lowerLipDepress` 0.08 | `lipStretch` pulls the corners back along the teeth (not just sideways), thinning the upper lip; the upper teeth whole at jaw 0.2 |
+| OH/AO | #866: tall oval, width 0.8 | `jawOpen` 0.4-0.75, `lipFunnel` 1 / 0.45, `lipPucker` 0.6 / 0.12 | `lipFunnel` brings the corners in and the lips forward, flared, the opening an oval |
+| OO, W | #892, #2200, #2258: width 0.5-0.65, lips forward and thick, a small middle hole | `lipPucker` 1.05-1.15, `lipFunnel` 0.35-0.6, jaw 0.05 | `lipPucker` narrows to half and pushes forward a third of a lip (it must read in profile); the hole a soft lens in the middle, the sides sealed (`sealA/B/H`) |
+| R | loose rounding, width 0.8 | `lipPucker` 0.55, `lipFunnel` 0.55, jaw 0.2 | half of OO, never sealed |
+| L, T/D/N | the teeth band with the tongue tip behind the upper teeth | `tongueUp` 1, jaw 0.32 (the lips keep the vowel's) | the tongue tip rises behind the upper teeth, visible only as a soft shape under them |
+| TH | #2248: open 0.25, the tongue to the upper teeth's edge | `tongueOut` 1, jaw 0.22, `upperLipRaise` 0.25 | the tongue's tip fills the lower half of the opening, flat and wide, not a point; it doesn't pass the lips |
+| S/Z | #776: teeth together, both rows, lips parted a little square | jaw 0.05, `lipStretch` 0.25, `upperLipRaise` 0.18, `lowerLipDepress` 0.06 | at jaw 0.05 the teeth meet and show as a band |
+| SH/CH | lips forward and flared, teeth near | `lipFunnel` 1, `lipPucker` 0.5, jaw 0.14, `upperLipRaise` 0.2 | as OH with the jaw nearly shut |
+| K/G | the vowel's shape, the jaw half way | none of its own | none |
+| UH (unstressed) | a small soft oval, 0.9 wide | `jawOpen` 0.26, `upperLipRaise` 0.1 | a small opening is an oval with the upper teeth's edge, not a slit |
+| smile-talk | #423, #455, #465: the corners and cheeks held, the band of upper teeth, vowels under it | the viseme + `lipCornerPull` 0.4-1, `cheekRaise` (face.ts TALK_SMILE keeps 70% through a rounding) | `lipCornerPull` with `jawOpen`: the upper lip stays stretched on the teeth, the lower lip drops; the cheek's apple and the lower lid rise with the pull |
+| frown-talk | #2430, #780: corners level or down, squarer, both rows on wide ones | the viseme + `lipCornerDepress`, `upperLipRaise` / `lowerLipDepress` (lipsync.ts SQUARE on angry stresses) | `lipCornerDepress` with `jawOpen` squares the opening instead of pinching it |
+
+What the lip-sync will retune once the shapes are in (mine, face-rig.ts `VISEME_CH` values and lipsync.ts): each shape's
+jaw and lip weights against these crops, the teeth showing (`upperLipRaise` on A, E, UH), the pucker's weights for the
+new seal, `JAW_OF`, the pauses' wait on the teeth band (`PAUSE_OPEN.jaw`).
+
+## Tools added this round
+
+- `out/r3/lips/tools/track.py` (the reference's mouth boxes), `zoom.py` (the target crops), `grid.py` (a gridded frame to
+  read positions): scratch, they only serve the reference study.
