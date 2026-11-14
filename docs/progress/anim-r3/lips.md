@@ -201,3 +201,126 @@ new seal, `JAW_OF`, the pauses' wait on the teeth band (`PAUSE_OPEN.jaw`).
 
 - `out/r3/lips/tools/track.py` (the reference's mouth boxes), `zoom.py` (the target crops), `grid.py` (a gridded frame to
   read positions): scratch, they only serve the reference study.
+
+## lips2 (r3-lips2, 2026-11-14 05:48-06:40 UTC): the mouth stepped through frame by frame against the voice
+
+### RESUME HERE (lips2)
+
+**State.** Branch `r3-lips2` (worktree `out/wt-r3-lips2`, dev server :5468, a frozen copy on :5568), scratch
+`~/code/iabied-musical/out/r3/lips2/`. Landed on `anim-r3`: 796175872 (`chopen`, `diphjaw`, `ohglide`, the lab's `&set=`),
+1b2a8adbd (the lab's sh/ch tile). All three off (`&toyoff=chopen,diphjaw,ohglide`, or `lipsr3`) is identical to before on
+every channel (lipstrace + lipsdiff, 45,907 frames). Re-checked on r3-face2's newest head (June's fuller lips, 7d3e5524b
+and after): the lab's 24 shapes (`out/r3/lips2/lab/new-june/easy-3d_sheet.jpg`) and 01 at 40.23, 40.33, 41.07, 41.63
+(`out/r3/lips2/st1.jpg`, off over on, the mouth and the film's own framing).
+
+**How the stepping was done** (repeat it after any change):
+```bash
+S=~/code/iabied-musical/out/r3/lips2
+bash $S/tools/clips.sh <tag> http://127.0.0.1:5568        # the four spans at 1920x1080 30 fps with sound + mouth tracks
+npx tsx $S/tools/trace.mts $PWD book-01 JUNE 39.6 42.4 $S/<tag>/tr-01a.json   # the played channels and the lip keys
+npx tsx $S/tools/voice.mts $PWD book-01 39.6 42.4 $S/a/voice-01a.raw           # the CLEAN voice in scene time (the film's mix has a bed 5 dB under the voice: useless as a wave)
+~/.venvs/iabied-align/bin/python -I $S/tools/strip.py <clip.mp4> $S/track-<film>-<t0>-<t1>.json <trace.json> <t0> <ACTOR> <out.jpg> 12 160 0.5 <voice.raw>
+```
+A strip is every frame's mouth enlarged; under each the time, the word, the played channels (J jaw, C closure, F bite,
+P pucker, N funnel, U top lip, T tongue); under each row the clean voice's wave (one tile = one frame), the words' starts
+(blue) and the lip keys at their sounds' times. Before: `out/r3/lips2/a/strip-*.jpg`; after: `out/r3/lips2/b/strip-*.jpg`;
+pairs: `out/r3/lips2/cmp-fine.jpg`, `cmp-dont.jpg`.
+
+### Sync: the mouth is 2 to 3 frames AHEAD of the voice, by design; nothing is late
+
+Read off the clean voice's wave, every event in the four clips lands before its sound, none after:
+
+| event | the mouth | the voice | ahead |
+|---|---|---|---|
+| the b of "job" (01) | shut 40.43-40.53 | closure 40.52-40.58, burst 40.58 | 2.7 frames; lets go a frame before the burst |
+| the "o" of "job" | open 40.30-40.40 | 40.33-40.51 | 1 frame at its start, 3 at its end (the closure eats it) |
+| the m of "My" (01) | shut 39.90-40.00, open 40.03 | murmur from 39.98, vowel 40.04 | on the frame |
+| the m of "making" | shut 40.67-40.73 | the z of "was" 40.68-40.73, the m about 40.74-40.77 | 2 frames |
+| "Fine." opens (01) | 82.33-82.37 | 82.38 | 1 frame |
+| the b of "table" (19) | shut 55.97-56.07 | closure 56.03-56.10 | 2 frames; the release on the frame |
+| "Ada" opens (16) | 0.76 from 31.30 | vowel from 31.38 | 2.4 frames |
+| the s of "use" (16) | teeth 31.10-31.23 | hiss 31.18-31.35 | 2.5 frames |
+| the z of "years" (19) | 51.50-51.63 | 51.60-51.72 | 3 frames |
+| the s of "inside" (19) | 52.83-53.00 | 52.93-53.07 | 3 frames |
+| the f of "from" (19) | bite 52.40-52.50 | 52.55-52.60 | 4 frames: the bite plays over the voice's "it" |
+
+This is lipsync.ts's leads as earlier rounds set them from studio films (LEAD.jaw 0.04, .lips 0.05, .close 0.045, .fv 0.065
+plus STUDIO.lead 0.033: 73 to 98 ms). **It is the one decision left for the director or the user**: `&toystudiolead=0`
+(node: `TOY_STUDIOLEAD=0`) plays everything 33 ms later, about one frame ahead instead of two; it was not changed here
+because it moves every line of 36 films and can only be judged by ear. If it is cut, LEAD.fv 0.065 is the first to follow
+(the bite is over before its sound).
+
+### The misses, film and time (what was fixed is marked)
+
+**01 39.6-42.4, June, "My job was making sure the AI we're building".**
+- 40.17-40.27 "job" and 40.97-41.17 "sure": the j / sh was the mouth drawn in to half its width round both rows of teeth
+  with no dark between, a small white block for 4 and 7 frames. **Fixed (`chopen`).**
+- 40.00 to 40.03 "My": from sealed to 0.63 open in one frame (the jaw was 0.33 under the shut lips). Left: a real M lets go
+  in about a frame; it reads as a pop only in the enlarged crop.
+- 40.43-40.53 the b of "job" shuts while the voice's "o" is at its loudest (40.47-40.51): the lead, above.
+- 41.60-41.83 "AI": one opening 0.55 to 0.70 and out. Right.
+
+**01 81.2-84.4, Felix, "Fine. Till nine."**
+- 82.40-82.67 "Fine.": the jaw held 0.79-0.73 for nine frames, then 0.61 to 0.25 in one (82.67 to 82.70). **Fixed
+  (`diphjaw`)**: 0.75, 0.70, 0.63, 0.56, 0.43, 0.20 from 82.53.
+- 83.50 to 83.53 "nine": the jaw 0.37 to 0.77 in one frame and wide through the "ll" of "Till" and the n of "nine"; the
+  voice's n is 83.60-83.69 and its vowel starts 83.69. Four frames early. **Not fixed**: the generator's fit
+  (speech-align.ts, word 11 of `0ff52f9e4d2db5d8@82.360`) has the vowel at 83.615, the n's murmur being as loud as the
+  vowel. The fix is in tools/toyface/speechalign.mts: a nasal or an l before a vowel is told from it by its spectrum
+  (little above 1 kHz), not by loudness.
+- 81.50-81.75 the sigh: the mouth stays shut (r3-lips' item 6, the performed tags).
+
+**16 28-34, Felix, "Don't. Don't use Ada."**
+- 30.47-31.07 "Don't use": a pucker of 0.82-0.95 for 18 frames from the first frame of the word, an "oo" where the voice
+  says "oh". **Partly fixed (`ohglide`)**: 30.47-30.57 is now the "oh" (pucker 0.59, the funnel whole), the "oo" from 30.60.
+  Left: 30.70-31.07 is still one small hole through the "n't" and the y of "use" (TONGUE_LIPS runs a vowel's lips through
+  the tongue's consonants; a rounded one could ease to half through them).
+- 29.57-29.80 the first "Don't.": the jaw peaks at 0.33 for two frames under a pucker of 0.72: a stressed word as a small
+  round mouth (r3-lips' "under 0.6" list). Left: its vowel is keyed AW then U and squeezed between the d's clamp and the
+  glide; the voice's "oh" runs 29.60-29.80, the fit's vowel only 29.617-29.742.
+
+**19 50-57, June, "Three years trying to fix it from the inside. Turns out I needed one kitchen table."**
+- 55.57-55.67 "kitchen": the ch a white block. **Fixed (`chopen`).**
+- 52.40-52.50 the f of "from" bites over the voice's "it" (the table above); "it" gets no opening of its own.
+- 54.00-54.23 "Turns": the rounding of "ur" plays 54.00-54.23 and the mouth is at the teeth band through the voice's "ur"
+  (54.22-54.43): six frames early. **Not fixed**: the timing has the word at 54.30-54.45, the voice says it 54.12-54.47
+  (the first word after a pause inside a line; the generator's word span).
+- The smile-talk holds, the laugh at 50.33-50.67 is the acting's and reads.
+
+### Landed (lips2)
+
+| change | switch | where | numbers |
+|---|---|---|---|
+| a sh / ch / j is a soft flared mouth with the teeth apart: funnel 1 to 0.85, pucker 0.5 to 0.32, the top lip's raise 0.2 to 0.1, and the jaw under it at least 0.2 (it fell to 0.05-0.16) | `chopen` | lipsync.ts CH_OPEN (over VISEME_CH in SHAPE_CH; a floor on the played jaw in lipsyncAt) | lab `out/r3/lips2/lab/ch1/sheet.jpg` (the variants tried: "b" is it), `lab/lld.jpg` (June and Felix, last tile); film 01 40.23, 41.07 `out/r3/lips2/st1.jpg` |
+| a long "eye" or "ay" closes through its glide: from the glide's start less 0.03 s to the vowel's end the jaw eases down by 0.35, where the hold is 0.12 s or longer | `diphjaw` | lipsync.ts DIPH_JAW, JawKey.gl | `out/r3/lips2/cmp-fine.jpg` (before over after). One-frame jaw changes over 0.3: 1,153 to 1,081 |
+| the "oo" a long "oh" glides into keeps room for the "oh" (half its span, as an open first half already did) | `ohglide` | lipsync.ts OH_GLIDE, the rounding pass in buildTrack | `out/r3/lips2/cmp-dont.jpg`. One-frame pucker changes over 0.3: 1,378 to 1,304, funnel 1,279 to 1,203 |
+| the lips lab plays a list of variants in one page load: `&set=[["name",{channels}],...]` | none (a lab) | src/cinema/labs/look-toy-lips.ts | 12 variants in 20 s |
+
+The offline measures (`out/r3/lips2/m/on` against r3-lips' `out/r3/lips/m/final`, tools/toyface/lipscmp.py): closures
+never or one frame 0 / 0, vowels seen under 0.5 / 0.7 7 / 77, the stressed against the small words 0.60 / 0.29, the mouth
+against the voice 0.518 to 0.521; one-frame changes over 0.3: the top lip 853 to 742 as well. The tongue's visible flicks
+471 to 507 (the jaw lower through a glide lets an n's tongue tip rise sooner: "Fine." 01 82.87).
+
+### The face QA on films r3-lips did not cover
+
+`render/toy-qa.ts --kinds teeth-through,lip-cross,lid-through --skin land --jump 0`, the whole film each, at 6add2887c:
+book-02, 05, 06, 12, 14: **0 issues in each** (`out/r3/lips2/qa/<film>/<film>-qa.md`). Run again with
+`bash out/r3/lips2/tools/qa.sh http://127.0.0.1:5568 book-02 ...`.
+
+### Against the reference's talking mouths (ref crops: `out/r3/lips/spec/ref-june-front.jpg`)
+
+- The reference's open vowels (EH "ten", AE "back", AH "stock", AO "walked") show the LOWER teeth as a row of tips along the
+  bottom; ours shows none. In the lab (`out/r3/lips2/lab/lld.jpg`) `lowerLipDepress` 0.6 on an A or E at a jaw of 0.5-0.8
+  brings them in as a thin line, 0.4 does not.
+- Its lips are a clear coral against the skin; ours are nearly the skin's colour, so the mouth's shape reads only by its
+  dark and its teeth (r3-skin's or r3-face2's, not the lip-sync's).
+- Its T/S hold shows both rows of teeth inside full lips; ours matches now that the teeth are lit.
+
+### What is left, ranked (lips2)
+
+1. **The lead** (the table above): decide by ear between `&toystudiolead=0` and as it is.
+2. **The generator's word and vowel spans** where a nasal or an l runs into a vowel ("Till nine" 01 83.5) and at the first
+   word after a pause inside a line ("Turns" 19 54.0): tools/toyface/speechalign.mts, then regenerate speech-align.ts.
+3. **A rounded vowel's lips through the tongue's consonants** ("Don't use" 16 30.70-31.07): ease to half.
+4. **F/V's lead** (LEAD.fv 0.065): "from" 19 52.40-52.50 bites four frames before its sound.
+5. r3-lips' own list above (the performed tags, Ada and Okafor).
