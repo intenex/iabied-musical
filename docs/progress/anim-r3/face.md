@@ -239,3 +239,48 @@ value in a comment beside it (`rig.ts` FACE june / felix marked `r3:face2`; `HEA
 - **r3-lips:** June's mouth is at FACE.mouth y 0.075 (was 0.077) with fuller rest lips (`HEAD2.june.lips`); Felix's at y 0.052
   (was 0.055). The speech morphs ride `mouthFrame`, untouched.
 - **r3-hair:** Felix's jaw and chin are 7 mm lower (the stubble follows FACE); June's chin 7 mm higher.
+
+## face3 (the third face sculptor; continues face2's "next" list)
+
+Branch `r3-face3`, dev server :5469 (stopped), scratch `~/code/iabied-musical/out/r3/face3/` (`set.sh <name>` renders the judging
+set, `lab.sh <name>` June in the lab: neutral, laugh, surprised, three-quarter, blink 0.55 and 1; `crop.sh <before> <after>` June's
+face at 01 41 and 46 beside `ref_073`). Edits outside `sculpt-face.ts` are marked `r3:face3` (`rig.ts` FACE june eye / brow,
+felix cheek; `materials.ts` SKIN.june lip).
+
+**RESUME HERE (face3).** Landed on `anim-r3`, in order:
+- **f3-1 (7bc93842a), June's eyes wider, one step: 0.24 to 0.26 of the face's width.** FACE.june.eye r 0.045 (was 0.042), x 0.047
+  (was 0.044: the gap between the eyes stays nine-tenths of an eye-width); `HEAD2.june.eye` in 0.62 / out 0.67 (were 0.6 / 0.64);
+  the brow and `HEAD2.june.orbit` out 3 mm with the eye. The lids, lash line and seam follow (all are × the ball's radius).
+  **The stop:** at 0.28 (x 0.0505, r 0.047, in 0.64 / out 0.7) the far eye's outer corner lay on the face's outline in
+  three-quarter and the shut lid's mound stood past it (`s2/lab.jpg`, `s4/tq.jpg` panels 3 and 5); at 0.27 (x 0.0485, r 0.046,
+  0.63 / 0.68) the shut lid still bulged the outline (`s4/tq.jpg` panels 2 and 4) for a gain nobody would see in a film frame.
+  Both backed out. No white over the iris at rest or in surprise, no gap or crease in a blink or the laugh's squint
+  (`s4/lab.jpg` is the 0.27 sheet; the 0.26 state in the films: `z/sheet.jpg`). To go wider the face must be wider at the eyes
+  first (cranium r.x 0.103, the hair is fitted to it) or the eyes nearer than nine-tenths apart: a director's call.
+- **f3-2 (da60cc088), June's lips a soft rose.** `materials.ts` SKIN.june lip 0xc8706a at lipAmt 0.92 (was 0xcc7a6e at 0.65: on
+  the fuller lips it read as skin). Felix's (0xb9735a at 0.45) is near his skin already: unchanged. `s3/ba.jpg` (01 at 41 and 46,
+  before and after, beside `ref_073`).
+- **f3-3 (685eb3ff9), June's jaw line.** `HEAD2[id].angle` (new, optional: c, r, k): a soft mass each side at the jaw's angle
+  under the ear, added in `headForms`; June's c [0.047, 0.066, -0.006] r [0.016, 0.017, 0.03] k 0.025. The side of her head ran
+  from the ear to the neck as one bowl; now the lower face turns in to the neck along a soft line from the chin to under
+  the ear. `j1/ba.jpg` (the lab: front, three-quarter, profile; before above, after below). Off: delete `angle`.
+- **f3-4 (3aa8a0fea), Felix's mid-face a little narrower.** FACE.felix.cheek c.x 0.047 r.x 0.042 (were 0.05 / 0.044),
+  `HEAD2.felix.orbit` c.x 0.055 r.x 0.041 (were 0.058 / 0.043): 3 to 5 mm a side at the cheekbone; the stubble and sideburns
+  sit on it (`s4/felix.jpg`: the lab front and three-quarter, 01 at 16; `s4/felix16.jpg`: 16 at 24 before and after beside
+  `ref_081`). The cranium (r.x 0.118) is untouched: the hair is fitted to it.
+
+**Not done / next, ranked:**
+1. **The lowered lid's oval** (01 at 60 in 9:16, `z/sheet.jpg`): the upper lid shell still reads a shade paler than the skin
+   round it when the lids are low, before and after this pass (`s3/c60.jpg`). It is tone, not form: `face.ts` `LID_TONE2`
+   (k 0.97) and the shell's missing occlusion from the brow; try k 0.9 to 0.93 at 01 60 and 05 6. Not touched here.
+2. **The lower lid in an upward look** (01 at 46, `s1/eye46.jpg`): the rim reads as skin now; what looks like a pale band at a
+   distance is the white of the eye in shade (grey) either side of and under the iris: `eyes.ts` SCLERA, not the lid.
+3. **A pale streak from June's outer eye corner to her hairline** (01 at 41 and 46, every sheet here; there before this
+   pass): light through a gap in the fringe's shadow or the lid shell's side showing; not traced.
+4. **The dark patches between the brow's inner end and the eye** at 01 46 (r3-face's item 3, the notch under a lowered brow).
+5. Felix: ears larger; a second narrowing step only with the hair's owner (cranium r.x).
+6. June's eyes past 0.26: see the stop above.
+
+**Verify:** `out/r3/face3/set.sh x` then look at `x/` (01 at 41, 46, 60; 19 at 51; 16 at 24, 34; 01 9:16 at 60); `lab.sh x`.
+Ada and Okafor (no `HEAD2` entry, untouched code paths): 19 at 60 and 10 at 30 in `z/sheet.jpg`. tsc clean at 3aa8a0fea.
+Frame cost unchanged; the head's bake adds two ellipsoids for June.
