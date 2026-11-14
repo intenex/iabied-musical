@@ -353,8 +353,8 @@ book-02, 05, 06, 12, 14: **0 issues in each** (`out/r3/lips2/qa/<film>/<film>-qa
 
 ### RESUME HERE (lips3)
 
-**State (wrapped).** Branch `r3-lips3` (pushed; the worktree `out/wt-r3-lips3` and both dev servers, :5484 and :5584,
-are stopped). Scratch `~/code/iabied-musical/out/r3/lips3/`: `wl-all-base.txt` (every word's lead, all 37 films, the
+**State (wrapped).** Branch `r3-lips3` (pushed; its worktree was removed and both dev servers, :5484 and :5584,
+stopped: make a worktree as brief.md says). Scratch `~/code/iabied-musical/out/r3/lips3/`: `wl-all-base.txt` (every word's lead, all 37 films, the
 outliers listed), `pucker-cmp.jpg` and `pk4/row.jpg` (the pucker before and after), `chk/chk.jpg`, `chk0/felix-cmp.jpg`
 (the checks after landing); the stills and traces they were made from were deleted. Landed (dd5d8f86c): `tools/toyface/wordlead.mts` (the measure), `puckerbare` (face-rig.ts), `puckerhole`
 (face.ts). **lipsync.ts and speech-align.ts were not changed**: the lips trace is identical to before (lipstrace +
