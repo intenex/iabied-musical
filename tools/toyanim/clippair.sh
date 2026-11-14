@@ -12,7 +12,8 @@ T=$(cd "$(dirname "$0")/../.." && pwd)
 N=$(ls -d $HOME/.nvm/versions/node/v22.* 2>/dev/null | sort -V | tail -1); [ -n "$N" ] && export PATH=$N/bin:$PATH
 R=${REVIEW:-/Users/intenex/code/iabied-musical/out/review}
 mkdir -p "$R"
-O=$R/anim-r1-$NAME-$FILM-$T0-$T1-$ASP
+# (PREFIX names the clips: anim-r1 by default, anim-r2 for round 2)
+O=$R/${PREFIX:-anim-r1}-$NAME-$FILM-$T0-$T1-$ASP
 [ -s "$O.mp4" ] && { echo "$O.mp4 (there)"; exit 0; }
 if [ "$ASP" = port ]; then WH="--w 540 --h 960"; W=540; else WH="--w 1280 --h 720"; W=1280; fi
 cd "$T"

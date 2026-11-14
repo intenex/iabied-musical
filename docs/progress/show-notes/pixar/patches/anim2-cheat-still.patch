@@ -1,0 +1,100 @@
+# anim-r2 (2026-10-31), PARKED: 20 at 4.20, June's head whip (63 + 74 deg in two 1/60 s steps, both aspects) and its snap
+# back at 4.617 (140 deg in one), on main since the curtain call. Apply on top of anim-r2 with `git apply`; switches
+# `cheatstill` and `glancereach` (&toyoff=cheatstill,glancereach).
+#
+# The diagnosis (animprobe at 60-2000 fps, temporary logs of pointOf's cheat, LOOK_BACK and the GLANCE lens limit):
+# - June sits watching Ada (look ADA 1.0-7.0) as Ada leaves behind her chair. The eye-line cheat (EYE_CHEAT 0.35 in the
+#   establish) lerps the look point toward the lens in space; with Ada walking round close behind June and the lens on her
+#   other side, the cheat turned the look 77-179 deg and the lerped point came within 0.26 m of her eyes. At 4.1-4.27
+#   CHEAT_BACK's cap (wG) let go of a 1.5 rad cheat as Ada's true bearing |r0| fell through CHEAT_BACK.behind, so the
+#   cheated bearing moved 8 rad/s, and LOOK_BACK's band (|r| 2.45-2.85, held side from her own to the camera's) turned that
+#   into a 3.9 rad swing of the held point inside three frames (4.20). At 4.617 the lerped point passed through her head
+#   (the cheat's turn d crossed +-pi: 3.13 -> -3.03) and the CHEAT_BACK cap released: 140 deg back in one frame.
+# - CHEAT_STILL below (still, the cheat lets go of someone walking within 1.4-2 m, where the lerp's point comes near the
+#   eyes or they are round behind) removes both: June's head turns once from her right shoulder to her left as Ada crosses
+#   behind her, 3.8-4.1. Left in it: that turn is LOOK_BACK's band at Ada's pace, peak 23 rad/s for ~10 ms at 3.80 (the
+#   QA's head-whip line is 9 rad/s), and GLANCE_REACH below is needed with it (with the cheat gone, the GLANCE lens limit
+#   compared the head's reach-held look with the bare look unheld, and as the bare look crossed straight away from the lens
+#   the hold was clamped off in a sub-frame: 6.9 deg in 0.5 ms at 4.068; with GLANCE_REACH the largest 1 ms step is 0.8 deg).
+# - Why parked: CHEAT_STILL's "round behind" test also fires in scene openings where someone walks in behind a seated
+#   actor, and there the cheat is what keeps the face to the lens: Felix's head turned away (and fast, motion-blurred) as
+#   June walked in, 01 at 1.33; the broader versions (any walker near; anyone behind) turned faces away in 04 1.0, 08 1.7,
+#   16 6.7 and changed looks in 14 of 36 films. Without the "behind" test the 4.20 whip stays (its lerped point is not near
+#   the eyes). Next try: make the cheat a turn round the front (angular, not a lerp in space) for a target behind, or
+#   ease LOOK_BACK's band by the target's angular speed; judge by eye in 20's establish both aspects and 01's opening.
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -598,6 +598,21 @@
+  */
+ const CHEAT_BACK = { behind: [2.3, 2.6] as const, lens: [2.2, 2.8] as const, off: [1.75, 2.1] as const, prop: 0.6, min: 0.35 };
+ /**
++ * CHEAT_STILL (anim-r2, `&toyoff=cheatstill`): sitting or standing still, the lens cheat lets go of someone walking close by
++ * (within `near` m, by their walk's own envelope; LOOK_BACK holds a look round behind over a shoulder and swings it across
++ * through the front as they cross straight behind). The cheat lerps the eye-line toward the lens in space, and with the one
++ * looked at walking round close behind and the lens on the other side, the lerped point passed within 0.26 m of the eyes
++ * and swept round the head with each step: June watching Ada leave behind her chair turned her head 137 deg in two frames
++ * and back 140 in one, 20 at 4.20 and 4.62 (both aspects, on main since the curtain call). A walker's own look keeps it (it
++ * carries the look across, WALK_SIDE), and so does a look at someone standing or seated (06's two-shot profile). And only
++ * where the lerp's point comes near the eyes (its distance under `ratio` of the other's) or the one walking is round behind
++ * (`behind` rad from the front, where the cheat's turn passed a right angle): letting go of every cheat on
++ * someone walking close by turned faces from the lens as the other walked in, 01 1.3, 04 1.0, 08 1.7, 16 6.7 (06's opening
++ * cheat sits at 0.48-0.63; June's in 20 at 0.28-0.45). (Letting go of anyone round behind as well changed the looks in 14 of
++ * 36 films, Felix's face 33 cm in 01's opening: not taken either)
++ */
++const CHEAT_STILL = { on: anim2On('cheatstill'), near: [1.4, 2.0] as const, ratio: [0.3, 0.46] as const, behind: [1.95, 2.25] as const };
++/**
+  * BREATH_TALK (anim-r2, `&toyoff=breathtalk`): the body's breath (chest and shoulders, body.breath 0-1) is taken before each
+  * phrase and spent through it, as speech is: over `lead` s before a phrase's first word (the acting's BREATH: the lips part and
+  * the head lifts in the same moment) it rises to `deep` (a short phrase `shallow`, deeper by `perS` a second of phrase; past
+@@ -617,6 +632,14 @@
+  * lens at the neck's limit, a lost profile
+  */
+ const CHEAT_WALK = { on: anim2On('cheatwalk'), cap: 2.1 };
++/**
++ * GLANCE_REACH (anim-r2, `&toyoff=glancereach`): GLANCE's limit on the head's turn from the lens (faceFor) compares the head's
++ * look with the look without the glance held in reach the same way (SEAT_TWIST.reach, TURN_SIT: holdReach); it was compared
++ * with the bare look unheld, so a seated look held 14 deg short of someone behind counted as a glance turning the face, and
++ * as the bare look crossed straight away from the lens (the limit's side flips there) the hold was clamped off in a
++ * sub-frame: June watching Ada behind her, her head 6.9 deg in 0.5 ms (245 rad/s, the QA's head-whip), 20 at 4.068
++ */
++const GLANCE_REACH = { on: anim2On('glancereach') };
+ /**
+  * OTHER_EST (anim-r2, `&toyoff=otheraim`): a person not yet posed this frame (the cast is posed one by one, so the first
+  * one's gestures aim at the others before their bodies exist) is aimed at by the Blocking's estimate of their head
+@@ -7104,6 +7127,27 @@
+             fade = ss(CHEAT_BACK.lens[0], CHEAT_BACK.lens[1], gap);
+             ch *= 1 - fade * wOff;
+           }
++          // (CHEAT_STILL: still, not on someone walking close by: the lerp's point swept round the head, 20 at 4.20)
++          if (CHEAT_STILL.on && ch > 0) {
++            const env = (id: CastId) => {
++              let k = 0;
++              for (const w of this.walks.get(id) ?? []) {
++                if (t < w.t0 || t > w.t1) continue;
++                const dw = w.t1 - w.t0;
++                k = Math.max(k, ss(w.t0, w.t0 + 0.2 * dw, t) * (1 - ss(w.t1 - 0.2 * dw, w.t1, t)));
++              }
++              return k;
++            };
++            const d0 = Math.hypot(p0.x - eyeC.x, p0.z - eyeC.z);
++            const near = 1 - ss(CHEAT_STILL.near[0], CHEAT_STILL.near[1], d0);
++            // (only where the lerp's point comes near the eyes: its distance from them a small share of the other's)
++            const q = p0.clone().lerp(ctx.cam, ch);
++            const tight = 1 - ss(CHEAT_STILL.ratio[0], CHEAT_STILL.ratio[1], Math.hypot(q.x - eyeC.x, q.z - eyeC.z) / Math.max(1e-3, d0));
++            // (or round behind, where the cheat's turn grows past a right angle and CHEAT_BACK's cap lets go of it)
++            const behind = ss(CHEAT_STILL.behind[0], CHEAT_STILL.behind[1], Math.abs(lerpAngle(0, Math.atan2(p0.x - eyeC.x, p0.z - eyeC.z) - body.yaw, 1)));
++            const k = near * Math.max(tight, behind);
++            if (k > 0) ch *= 1 - (1 - env(plan.id)) * env(name as CastId) * k;
++          }
+           p.lerp(ctx.cam, ch);
+           // (CHEAT_BACK.prop: with the lens round behind the body no cheat can open the face, it only turns the head from the one
+           // looked at round to the lens, and the nearer they stand the further (the lerp's lens term outweighs a near one's ~3:1):
+@@ -7336,6 +7380,8 @@
+     {
+       const eye = approxHead(c, body);
+       const bare = this.lookPoint(plan, t - LAG.head, eye, body.yaw, pointOf, true, false, f);
++      // (GLANCE_REACH: the bare look held in reach as the head's is, so the limit measures the glance alone)
++      if (GLANCE_REACH.on) holdReach(bare);
+       const yawTo = (q: THREE.Vector3) => Math.atan2(q.x - eye.x, q.z - eye.z);
+       const a0 = yawTo(ctx.cam), aB = yawTo(bare);
+       const rB = lerpAngle(0, aB - a0, 1);

@@ -40,7 +40,7 @@ pass.
 - **The live revs and the ones before** (keep both): release 2 (de3dbf51) and release 1 (c461302b: book-00 r6, book-01
   r7, ...). The revs before release 1 are superseded twice and can be archived when the films site needs room (it holds
   17,930 files; book-01/r5 must stay for tools/mvqa's deploy check).
-- **Open (for the lips builder):** Felix's "Fine." (01 82.0-82.2) releases the f bite about 3 frames into the hiss.
+- **Open (for the lips builder):** Felix's "Fine." (01 82.0-82.2) releases the f bite about 3 frames into the hiss. (Fixed on branch `anim-r2`, switch `fvhiss`, with the other parked items: [pixar-anim.md](pixar-anim.md) round 2.)
 
 ## 2026-10-30 ~10:30 UTC: release 2 rendering; its gates passed (history)
 

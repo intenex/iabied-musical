@@ -24,3 +24,19 @@ const ANIM_OFF = new Set(
 );
 /** is the animation pass's change `name` on (ANIM_OFF; `animr1` = all off) */
 export const animOn = (name: string) => !ANIM_OFF.has(name) && !ANIM_OFF.has('animr1');
+/**
+ * ROUND 2 (anim-r2, 2026-10-31; pixar-anim.md "run 2 of round 2"): the parked lip and body items and the small feature-quality
+ * touches, each behind its own switch as above; `animr2` switches every one of them off (main as released with anim-r1), and
+ * `animr1` turns them off with round 1's. The names:
+ *   fvhiss     a word's first vowel after its F or V starts where the voice starts it, so the bite holds through the hiss
+ *              (lipsync.ts FV_HISS: Felix's "Fine." 01 82.2 opened 0.15 s into the "fff")
+ *   hiatus     two vowels side by side said as two syllables where the voice does ("liar" was "leer", "nuclear" "nah-clear"):
+ *              their own jaw beats on the voice's fit of the split (lipsync.ts HIATUS, the generator's ALT.H)
+ *   breathtalk the chest and shoulders breathe in before each phrase and out through it, not on a fixed cycle (perform.ts
+ *              BREATH_TALK)
+ *   cheatwalk  walking, the lens cheat never takes a look further round than 2.1 rad from the front unless it truly is (perform.ts
+ *              CHEAT_WALK: Felix's head turned the back of its head to the lens on his line, 06 at 1.5)
+ *   otheraim   a gesture aims at someone not yet posed this frame by the Blocking's estimate of their head, not their mark
+ *              or seat (perform.ts OTHER_EST: Felix's reaching hand jumped 8.5 cm as June's sit was cued, 01 at 36.31)
+ */
+export const anim2On = (name: string) => animOn(name) && !ANIM_OFF.has('animr2');

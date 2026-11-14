@@ -7,7 +7,146 @@ The user (2026-10-29), after the mouths: "also raise the rest of their animation
 and two-shots. The standard is the user's verdict in [../../pixar.md](../../pixar.md): calm, natural, appealing; felt rather
 than noticed; never bigger, busier or uncanny; every earlier fix stays.
 
-## RESUME HERE (runs 2-3, 2026-10-30, branch `anim-r1` merged with main 890ad6b1; anim-r1 itself not merged to main)
+## RESUME HERE (round 2, 2026-10-31, branch `anim-r2` from origin/main 586b6482; nothing merged, released or deployed)
+
+**State at the checkpoint (2026-10-31 ~22:40 JST):** landed on the branch, each behind its switch and verified: `fvhiss`,
+`hiatus`, `breathtalk`, `otheraim`, `cheatwalk` (items 1, 2, 5, 6, 7 below). Parked as patches with their diagnosis: 20's
+June whip at 4.20 (`patches/anim2-cheat-still.patch`) and 20's Felix snap at 0.63 (`patches/anim2-glance-back.patch`).
+Proven: all switches off = main (lips 45,907 frames; bodies 36/36 films 16:9 + 01/06/20 9:16). Window QA at HEAD clean
+but for one 9:16 glass occluder (accepted class). **The exact next step:** the director's look at the clips listed under
+each item (out/review/anim-r2-*); then the release recipe (pixar-release.md / pixar-keeper.md: freeze at anim-r2 merged
+into main, the full finalqa5 of all 36 films against the live release 2 + qadiff, the camera finaldiff and re-pin (breath
+and the cheat cap move heads mm-cm), 1080p renders, release.sh). To verify a switch: `&toyoff=<name>` in a page (node
+`TOY_OFF=<name>`), `animr2` for all of round 2; lips `npx tsx tools/toyface/lipstrace.mts <tree> <out.json>` +
+`python3 tools/toyface/lipsdiff.py`, bodies `bash tools/toyanim/probeall.sh` + `python3 tools/toyanim/animdiff.py`.
+
+The ask (the user, 2026-10-31): "fix up the June and Felix animations in every way you can": the parked lip and body items
+from release 2's QA, then small feature-quality touches (breath tied to speech, eyes on thought changes, listeners), each
+behind its own switch, judged by eye at full size. A later session releases it through the keeper's gates
+([pixar-release.md](pixar-release.md): freeze, QA vs live, finaldiff, re-pin, 1080p renders, release.sh).
+
+**Where:** branch `anim-r2` (from origin/main 586b6482), pushed after every step. Its worktree `out/wt-anim-r2` (node_modules,
+public/.cache, assets/models, ref/book, ref/styles linked from the main tree), the proof trees `out/wt-anim-r2-probe` (the
+commit under test, :5434) and `out/wt-anim-r2-ref` (origin/main, :5431) and the dev vite :5430 (tools/i18n/vite.norld.config.ts
+with its own cache dir) were all removed at the wrap, with the scratch: to go on, `git worktree add out/wt-anim-r2 anim-r2`
+and link those five again (tools/toyqa/env.sh `toyqa_wt` does node_modules and the models). The evidence that stays is the
+clips in out/review/anim-r2-* and the numbers here.
+
+**Switches** (anim.ts `anim2On`; `&toyoff=a,b` in a page, `TOY_OFF=a,b` in node; `animr2` = all of round 2 off = main as
+released, and `animr1` turns them off with round 1's):
+| item | switch | where |
+|---|---|---|
+| a word's first vowel after its F/V starts where the voice starts it (the bite holds through the hiss) | `fvhiss` | lipsync.ts FV_HISS, fitWord's `fvK` |
+| two vowels side by side said as two syllables where the voice does | `hiatus` | lipsync.ts HIATUS, hiatusOf; speechalign.mts ALT.H / ALT.HS |
+| the chest and shoulders breathe in before each phrase and out through it | `breathtalk` | perform.ts BREATH_TALK, speechPhrases, breathAt |
+| a gesture aims at someone not yet posed by their estimated head, not their mark | `otheraim` | perform.ts OTHER_EST (targetPoint) |
+| walking, the lens cheat stops short of the head's behind-fade | `cheatwalk` | perform.ts CHEAT_WALK (pointOf's cheat) |
+
+**The items:**
+1. **Felix's "Fine." (`fvhiss`).** The voice (01, clean clip in scene time, 10 ms frames): Felix's sigh, then the "f" hiss
+   82.15-82.38 and the voiced "ai" from 82.383. The mouth (lipsch): the bite full from 82.08, let go 82.22-82.31 and the
+   jaw open (0.8) by 82.25, an "ah" over 0.15 s of "fff". The warp (fitWord) runs a word's onset straight to its first
+   syllable's energy peak (82.46), so the vowel started at 82.32 where the voice starts it at 82.40 (the generator's vowel
+   anchor, which SPEECH_VOWEL only ever uses to lengthen). Now an F/V word's first vowel takes that anchor also when it's
+   later (keeping half the vowel's warped length): the bite holds to 82.30, is half let go at 82.35 and gone at 82.383, the
+   voice's voicing. The bite's half-release before the voice's voicing (fvscope, every word-initial bite): 01 Fine. 0.117 ->
+   0.038 s, 10 fable. 0.087 -> 0.037, 07 first. 0.074 -> 0.049, 02 Find 0.065 -> 0.040, 04 finds 0.061 -> 0.036, 09 Fine.
+   0.058 -> 0.037; 25 words change, all within a frame of the design's lead (the F/V key leads by 0.065 + STUDIO's 0.033).
+   Mouth strip at full size (frames 82.17-82.43 of the clip pair): before, the open "ah" at 82.27-82.30 while the voice hisses; after, the
+   upper teeth on the lower lip through 82.30, opening into the "ai" at 82.37-82.40. Clip:
+   `out/review/anim-r2-fvhiss-book-01-81.8-82.9-land-{before,after,pair}.mp4` (1920x1080, lipspair FULL=1).
+2. **Two vowels as two syllables (`hiatus`).** cmuaudit's hiatus words: nuclear x3, whoever x2, liar, idiot, layer,
+   Obviously, unfalsifiable. The generator now fits the split word to the voice's own peaks as an alternative fit (ALT.H
+   100000 + the word's index; ALT.HS 110000 with a syllabic consonant), read only with the switch on; speech-align.ts gained
+   only those six keys (every existing fit byte for byte, checked by parsing old and new). The voice gives the split its own
+   peaks in 6 of the 10: whoever (01, 17), liar (13~ai-checks-ai), idiot (15), nuclear (17~china), layer (18); Obviously
+   (01), unfalsifiable (09) and nuclear in 18 and 18~enforce say it without the extra peak and stay as they were. With the
+   split, each syllable gets the dictionary's vowel and stress (PHONES, STRESS's hand list): "liar" was "leer" (one I key)
+   and is "LIE-er" (A, I, then the R vowel, two jaw beats 0.81 and 0.35); "nuclear" was "NAH-clear" and is "NOO-klee-er";
+   "idiot" gets its "ee" before the "uh". Clips (1920x1080 lipspair, the mouth enlarged):
+   `out/review/anim-r2-hiatus-book-17~china-9.2-10.2-land-pair.mp4`, `-book-13~ai-checks-ai-8.9-9.9-land-pair.mp4`,
+   `-book-15-59.2-60.1-land-pair.mp4` (and their -before/-after).
+3. **20 at 4.20, June's head whip (PARKED, `patches/anim2-cheat-still.patch`).** In the curtain call June sits watching Ada
+   (her look ADA 1.0-7.0) as Ada leaves behind her chair. The eye-line cheat (EYE_CHEAT 0.35 in the establish) lerps the look
+   toward the lens in space; with Ada walking round close behind June and the lens on her other side, the cheat turned the
+   look 77-179 deg and its point came within 0.26 m of her eyes. At 4.1-4.27 CHEAT_BACK's cap let go of a 1.5 rad cheat as
+   Ada's true bearing fell through CHEAT_BACK.behind, the cheated bearing moved 8 rad/s, and LOOK_BACK's band turned that
+   into a 3.9 rad swing of the held point in three frames (63 + 74 deg at 4.20, both aspects); at 4.617 the lerped point
+   passed through her head and the cap released, 140 deg back in one frame. The patch's CHEAT_STILL (still, the cheat lets
+   go of someone walking within 1.4-2 m where the lerp's point comes near the eyes or they're round behind) makes it one
+   turn from her right shoulder to her left at 3.8-4.1 (LOOK_BACK's band at Ada's pace, peak 23 rad/s for ~10 ms), with
+   GLANCE_REACH (the GLANCE lens limit compared the head's reach-held look with the bare look unheld: a 6.9 deg step in
+   0.5 ms at 4.068 once the cheat was gone). Parked because its "round behind" test also lets go of the cheat that keeps a
+   seated watcher's face to the lens as the other walks in behind them: Felix's head turned away, blurred, as June walked
+   in, 01 at 1.33 (frames of 01 1.33, 04 1.0, 08 1.67, 16 6.67 with and without); broader versions turned faces away in 04 1.0, 08 1.7, 16 6.7 and changed looks in
+   14 of 36 films; without the "behind" test the 4.20 whip stays. Next try in the patch header (the cheat as a turn round
+   the front for a target behind, or LOOK_BACK's band eased by the target's angular speed). Clips of the parked option:
+   `out/review/anim-r2-cheatstill-book-20-2.8-5.6-{land,port}.mp4` (before | the patch, at cad61788).
+4. **20 at 0.63, Felix's "teleport at the door" (PARKED, `patches/anim2-glance-back.patch`).** The head turns 69 deg in a
+   frame as he sets off for the door. GLANCE's limit on the head (the face no further from the lens than the bare look) is
+   measured unwrapped; with his back to the lens (rB -2.6..-3.1 rad) the glance to the door handle counts as "away" and is
+   held off until the walk's turn carries the bare look across straight away from the lens, then let through in one frame.
+   Letting the limit go near straight-away (GLANCE_BACK, in the patch) moved the whip to 0.45-0.52 (75 deg in four frames):
+   the raw head look itself sweeps 178 deg in 0.13 s there (LOOK_BACK's walk take-down and the null look turning with the
+   body under the eased chain). The patch's header has the diagnosis and the next try.
+5. **01 at 36.33, Felix's hand at the 9:16 frame's edge (`otheraim`).** Not the framing: his right hand jumped 8.5 cm in
+   1/120 s at 36.31 (both aspects; at 30 fps inside one frame), at the bottom edge of the 9:16 OTS on June. The cast is posed
+   one by one, so the first one's gestures aim at the others before their bodies exist, at their state's mark or seat; as
+   June's sit was cued at 36.31 (her line's end), the point his "You quit?" offer aimed at went from where she stood at the
+   box to her chair 0.9 m away. Aimed at the Blocking's estimate of her head (approxHeadPure) his hand's largest step there
+   is 1.2 cm per 1/120 s, and it reaches toward where she is. Clips: `out/review/anim-r2-otheraim-book-01-35.6-37.0-{port,land}.mp4`.
+6. **06's walk-away face (`cheatwalk`).** Felix walks to June at the window on his line, his back to the establish's lens.
+   CHEAT_BACK's cap and lens fade are let go of through a walk (they swept in a frame as a walker's body turned), so the
+   cheat turned his look 92 deg toward the lens behind him, 120-152 deg from his front, and the rig's behind-fade
+   (BEHIND_FADE.walk 2.5 rad) turned his head back to the front: the back of his head to the lens, 141 deg from it at 1.6
+   (the release QA's face-away). Walking, the cheated look on someone in front (the true look under 1.5-1.9 rad round) is
+   now held to 2.1 rad from the front: his face 93-112 deg from the lens through 1.0-1.7, a lost profile, and his head's
+   fastest turn there 173 deg/s (662). Its own scope run (on against `&toyoff=cheatwalk`, 16:9, 3 fps, at e9ab6121) changed
+   06, 08 (Felix 3.7 cm of the face point at 14.0, not looked at), 15 (2 mm) and 13: June at 2.6-3.4 walking with Felix
+   crossing behind her, where the cap flipped her head shoulder to shoulder at 1,400 deg/s; hence the "in front" condition
+   (5616a030): 13 and 08 (13-15 s) are now identical to cheatwalk off; 06 keeps its fix. Tried first and dropped: fading the cheat out through such a walk (the
+   way's direction against the lens): no cheat at all turned his head to June, 133-146 deg from the lens at 1.0-1.4.
+   Clips: `out/review/anim-r2-cheatwalk-book-06-0.4-2.4-{land,port}.mp4`.
+7. **Breath tied to speech (`breathtalk`).** The chest and shoulders (body.breath) were a fixed 3.6 s sine straight through
+   the lines. Each phrase (a line's words up to a 0.6 s pause, where acting's BREATH parts the lips and lifts the head) now
+   breathes in over the 0.45 s before its first word (a short phrase to 0.7, deeper by 0.15 a second, at most 1.25: past the
+   resting cycle's top for a long one), out to 0.1 by its end, and back to the resting cycle over 0.8 s. Subtle by design:
+   Felix's shoulders differ from the old cycle by at most 2 mm through 01 79-90 (the breath's whole range is a 0.03 rad
+   clavicle roll and chest pitch). Clip: `out/review/anim-r2-breath-book-01-81.0-85.0-land.mp4`; at 1280 px a side it
+   doesn't read, by design. If the director wants it seen, BREATH_TALK.deep 1.6 is the lever.
+8. **Eyes on thought changes, listeners: not changed.** acting.ts already blinks on line starts, sentence ends, thought cuts,
+   pauses, reactions and breaths (BLINK), darts the eyes between the other's (DART), cuts them away and back in pauses
+   (LIFE), and gives the listener nods, brow flashes and a building smile on the speaker's beats (NOD, BROW_FLASH,
+   SMILE_BUILD, reacts); a listener that moves on a clock is what the user rejected in run 4. No change found that wasn't
+   either already there or busier.
+
+**Proofs and QA (2026-10-31):**
+- **Off = main.** The lips: lipstrace + lipsdiff, every channel of every speaker of the 37 timing files at 30 fps (45,907
+  frames), `TOY_OFF=animr2` against origin/main 586b6482: IDENTICAL (checked after fvhiss, hiatus and again at HEAD). The
+  bodies: probeall + animdiff (every joint, head and face point, follow-through turn, face channel and the camera) of all 36
+  book films at 3 fps in 16:9, the branch at cad61788 with `&toyoff=animr2` (:5434) against main (:5431): 36 of 36
+  IDENTICAL; in 9:16 01, 06 and 20 at HEAD (see below). Every round-2 path is gated on its anim2On switch, so the switches
+  removed since cad61788 (cheatstill, glancereach) and cheatwalk's after it don't touch the off state.
+- **Window QA** (render/toy-qa.ts, every kind, the continuity and skin passes in both aspects and the 9:16 scan, all on
+  against `&toyoff=animr2`, qadiff): the lips' windows (01 80.5-86.5, 17~china 9.0-10.4, 13~ai-checks-ai 8.7-10.1, 15
+  59.0-60.4): nothing new or worse, no face record (teeth, lids, lips). 01 35.5-37.2 (otheraim): jump 2 -> 0 (the hand), one
+  NEW 9:16 occluder, the glass on 2.8% of the frame in Felix's single at 36.50-36.62 (the class release 2 accepted); the same
+  at HEAD. 06 0.3-2.6 at HEAD (cheatwalk): nothing new; the face-away record stays (the walk is away from the lens) but its
+  worst goes 142 -> 111 deg (16:9) and 133 -> 108 (9:16) at 1.57. By eye at full size (frames of 06 1.3 and 1.55, both
+  aspects, cheatwalk off | on): at 1.55 the back of his head -> his cheek and eye in a lost profile toward June.
+- **Scope** (all on against off, 36 films 16:9 at 3 fps, at cad61788 with cheatstill still in): the lips' words, every
+  speaking frame by mm (breath), the first-posed actor's aimed gestures by <= 1 cm (otheraim; 01 36.3-37.3 16.8 cm, the
+  intended reach), and head turns of 8-29 cm of the face point in 01, 04, 05, 06, 08, 09, 10, 13, 14, 15, 16, 20, plus a
+  camera change in 14 at 12.67: those were cheatstill's (frames: it turned faces from the lens), since parked. At HEAD the
+  body changes are the breath (mm, every speaking frame), otheraim (<= 1 cm but 01's reach) and cheatwalk (06's walk; see
+  item 6); the release's full finalqa5 + finaldiff of all 36 films is the check of that.
+
+**Next:** the director's look at the clips (each item's above); then the release recipe (freeze, the full QA of every film against the live
+release, the camera finaldiff and re-pin: the breath and the cheats move heads by mm-cm, so expect small framing moves),
+renders at 1080p, release.sh. Parked for later: 20 at 0.63 (the patch), 20's June turn at 3.8 (one fast turn, LOOK_BACK's
+band), 20 7.55 and 8.33-8.85 (Felix's door close and walk to the window: 24-36 deg steps in a frame, on main, not looked at).
+
+## Round 1, runs 2-3 (2026-10-30, branch `anim-r1`, merged to main and released as release 2)
 
 **Run 3, the director's calls** (main merges anim-r1 after the current book release renders, for a second book release):
 - **Felix keeps main's deeper dip** (`weight`: WALK_RISE.downOf, 97cc4413): the rise stays, the dip after contact is main's
