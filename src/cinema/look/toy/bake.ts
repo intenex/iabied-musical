@@ -78,7 +78,8 @@ function pump() {
     const jb = queue.shift()!;
     const id = nextId++;
     pending.set(id, jb);
-    w.postMessage({ id, char: jb.char, piece: jb.piece });
+    // r3:lips: the page's query goes with the job, so a sculpt's look-dev switch (`&toyoff=`) reaches the worker (face-rig.ts sculptOn)
+    w.postMessage({ id, char: jb.char, piece: jb.piece, q: typeof location !== 'undefined' ? location.search : '' });
   }
   if (!queue.length && !pending.size) {
     setTimeout(() => {

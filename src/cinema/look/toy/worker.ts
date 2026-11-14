@@ -5,8 +5,10 @@
 import { buildPiece } from './sculpt.ts';
 import type { CharId } from './rig.ts';
 
-self.onmessage = (e: MessageEvent<{ id: number; char: CharId; piece: string }>) => {
+self.onmessage = (e: MessageEvent<{ id: number; char: CharId; piece: string; q?: string }>) => {
   const { id, char, piece } = e.data;
+  // r3:lips: the page's query, for the sculpt's look-dev switches (face-rig.ts sculptOn)
+  (globalThis as { __toyQuery?: string }).__toyQuery = e.data.q ?? '';
   try {
     const d = buildPiece(char, piece);
     const transfer: Transferable[] = [d.index.buffer as ArrayBuffer, ...Object.values(d.attrs).map((a) => a.array.buffer as ArrayBuffer)];

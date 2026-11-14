@@ -19,13 +19,14 @@ import type { CharId } from '../look/toy/rig.ts';
  *   t = 0..23   SHAPES[t]: rest, MBP, MBP over an open jaw, FV, AH (stressed, mid, small), AW, EH, EE, OH, OO, W, UL, R, CH,
  *               S, TH, L, UH, then smile-talk AH / EE and frown-talk AH / EE
  *   &who=june|felix|okafor|ada (default june); &view=0 front, 1 three-quarter, 2 profile; &fov= (default 9); &dy= (default
- *   -0.062, the mouth); &ch={...} adds channels to every shape; &only={...} replaces the shape at every t (look-dev)
+ *   -0.062, the mouth) and &fz= (default 0.075: the mouth in front of the head's centre, m); &ch={...} adds channels to every shape; &only={...} replaces the shape at every t (look-dev)
  */
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 const WHO = (q.get('who') ?? 'june') as CharId;
 const VIEW = q.has('view') ? Number(q.get('view')) : 0;
 const FOV = q.has('fov') ? Number(q.get('fov')) : 9;
 const DY = q.has('dy') ? Number(q.get('dy')) : -0.062;
+const FZ = q.has('fz') ? Number(q.get('fz')) : 0.075;
 const CH_OVER: ChannelPose | null = q.has('ch') ? JSON.parse(q.get('ch')!) : null;
 const ONLY: ChannelPose | null = q.has('only') ? JSON.parse(q.get('only')!) : null;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -116,8 +117,9 @@ const lab: Lab = {
       const h = cast.headWorld();
       const az = [0, 0.62, 1.5][VIEW] ?? 0;
       const d = 0.95;
-      const pos = h.clone().add(V(Math.sin(az) * d, 0.03 + DY, Math.cos(az) * d));
-      const aim = h.clone().add(V(Math.sin(az) * 0.04, DY, Math.cos(az) * 0.04));
+      // (the aim is the mouth itself, FZ in front of the head's centre, so the profile frames the lips, not the cheek)
+      const aim = h.clone().add(V(0, DY, FZ));
+      const pos = aim.clone().add(V(Math.sin(az) * d, 0.03, Math.cos(az) * d));
       cin.shot(pos, aim, { fov: FOV, aperture: 0.002 });
       cin.scene.background = new THREE.Color(0x0c0e12);
       const G = cin.grade;

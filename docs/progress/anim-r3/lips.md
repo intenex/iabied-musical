@@ -10,12 +10,28 @@ precision". The sound is final (never run `tools/voice`).
 `~/code/iabied-musical/out/r3/lips/`. Done: the reference study (below), the baseline numbers on the current build, the
 ranking of what is left, the mouth-shape spec for r3-face. Landed: `acro`, `teethshow`, the lips lab (table below). Not yet done: the refit on the new head (it had not landed at 04:25; r3-face's work in progress still has the old mouth morphs: a trapezoid opening, a 1 mm sliver of teeth).
 
-**The exact next step.** `git fetch origin && git rebase origin/anim-r3` and look for r3-face's new head
-(`git log origin/anim-r3 -- src/cinema/look/toy/sculpt-face.ts`). When it is in: render the viseme sheet (the face lab,
-`src/cinema/labs/look-toy-face.ts`, poses A E I O U MBP FV L TH S) next to the reference crops
-(`out/r3/lips/spec/ref-june-front.jpg`, `ref-felix-profile.jpg`), refit `VISEME_CH` (face-rig.ts; the director hands the
-speech morphs over when the head is in) to the spec's table, then the clips of step 4 in the prompt
-(`tools/toyface/lipspair.sh`: book-01 36-48 and 81-88, 16 28-34, 19 50-57, 10 64-66).
+**The exact next step.** The director's word (04:26 UTC): the moment r3-face's first new head is on `anim-r3` (a commit
+touching `sculpt-face.ts`: `git log origin/anim-r3 -- src/cinema/look/toy/sculpt-face.ts`), the mouth's SPEECH morphs in
+`sculpt-face.ts` and `face-rig.ts` are r3-lips': the jaw opening (JAW), the teeth and their show (TEETH, TUCK), the pucker
+and round shapes (PUCKER, FUNNEL, SEAL), the closures, F/V, the tongue, and the viseme channel mapping (VISEME_CH). r3-face
+keeps the lips' rest shape, the rest of the head and the expression morphs. Edit only those blocks, behind switches, land
+small. In order:
+1. Rebase, render the lips lab front and profile on the new head (`--q '&who=june'`, `&view=2`, then felix) next to
+   `out/r3/lips/spec/ref-june-front.jpg`.
+2. The three levers, each behind a sculpt switch (below): **the teeth** (`TEETH.edgeU` -0.0012 toward -0.003: the upper
+   teeth's lower half shows in an open mouth without the lip having to curl; `TUCK.up` down to match so F/V's lip rests
+   on the edge and doesn't pass it; then `TEETH_SHOW.up` in lipsync.ts back down by what the teeth now give); **the
+   opening** (`JAW.ell` 0.38 toward 0.28: a rounded rectangle, not a lens; watch the corners for the pale crescents the
+   comment at JAW.lipK names); **the pucker** (`PUCKER.narrow` 0.4 toward 0.46, `fwd` 0.006 toward 0.0075: the reference's
+   OO is half the rest width and stands forward in profile; the user called 0.48 / 0.0095 on the old head a duck's pout,
+   so stop where the profile reads as the reference's #1431 and the front as #2200).
+3. A sculpt switch: the bake runs in workers, which don't see the page's query. `bake.ts` now posts it with each job and
+   `worker.ts` puts it in `globalThis.__toyQuery` (two small hooks, `// r3:lips`). Read it lazily, inside the field
+   functions (not at module load: the worker imports the module before the first job): add to face-rig.ts
+   `export const sculptOn = (name) => !new URLSearchParams(globalThis.__toyQuery ?? location?.search ?? '').get('toyoff')?.split(',').includes(name)`
+   (and `lipsr3`), and pick each constant with it where it is used.
+4. Then the clips with sound (`tools/toyface/lipspair.sh`, before `&toyoff=lipsr3`): book-01 36-48 and 81-88, 16 28-34,
+   19 50-57, 10 64-66; the face QA (`render/toy-qa.ts`, teeth-through and lip-cross) on those spans.
 
 **How to verify.** `bash tools/toyface/lipsmetrics.sh . <out>` then `python3 tools/toyface/lipscmp.py <out> ...` (2 minutes
 but for envcorr's 6); `npx tsx tools/toyface/lipstrace.mts` + `lipsdiff.py` for "a switch off is identical".
