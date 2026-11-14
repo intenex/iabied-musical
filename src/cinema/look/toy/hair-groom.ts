@@ -52,7 +52,12 @@ export function felixHairline(th: number) {
   // (irregular: it wanders a few mm, so the front is no ruled edge)
   // (at the front: round the ears and the nape the line is clean)
   const ragged = (0.005 * Math.sin(th * 9 + 1.3) + 0.0035 * Math.sin(th * 23 + 0.4) + 0.002 * Math.sin(th * 41 + 2.2)) * (1 - 0.8 * ss(0.7, 1.15, at));
-  return ragged + 0.1 + 0.118 * Math.cos(th) + 0.02 * Math.cos(2 * th) + 0.05 * Math.exp(-(((at - 1.6) / 0.3) ** 2)) + 0.03 * Math.exp(-(((at - 0.62) / 0.2) ** 2)) - 0.03 * Math.exp(-(((at - 1.3) / 0.1) ** 2));
+  // (the line was drawn on the toy's head (brows at 0.177, the ear's top at 0.137, the skull's base at 0.012): it rides the
+  // face's own brows, ears and skull, rig.ts FACE, so a re-sculpted head keeps a clean line round the ears and the nape)
+  const F = FACE.felix;
+  const dB = F.brow.y - 0.177, dE = F.ear.c[1] + F.ear.r[1] - 0.137, dN = F.cranium.c[1] - F.cranium.r[1] - 0.012;
+  const fit = dB + (dE - dB) * ss(0.5, 1.5, at) + (dN - dE) * ss(1.7, 2.9, at);
+  return fit + ragged + 0.1 + 0.118 * Math.cos(th) + 0.02 * Math.cos(2 * th) + 0.05 * Math.exp(-(((at - 1.6) / 0.3) ** 2)) + 0.03 * Math.exp(-(((at - 0.62) / 0.2) ** 2)) - 0.03 * Math.exp(-(((at - 1.3) / 0.1) ** 2));
 }
 export const HAIRLINE: Partial<Record<CharId, (th: number) => number>> = { june: juneHairline, felix: felixHairline };
 

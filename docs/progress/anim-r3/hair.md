@@ -2,16 +2,22 @@
 
 ## RESUME HERE
 
-**State (2026-11-14 04:40 UTC):** June's and Felix's hair are strands, Felix has stubble as hairs; all landed on `anim-r3`.
-Checked in book-01 (17, 30, 37, 41, 60, 84), book-16 (24, 33.7), book-19 (51, 60.2), 16:9 and 9:16, and from behind, above
-and the side of each head (no bald patch), and frame by frame in a 2.2 s clip (no sparkle or crawl). Ada and Okafor keep
-their sculpted shells (the director's call: June and Felix only this round).
+**State (2026-11-14 04:55 UTC):** June's and Felix's hair are strands, Felix has stubble as hairs; all landed on `anim-r3`.
+Checked on the new heads (r3-face's, landed mid-round) in book-01 (17, 30, 41, 46, 60, 84), book-16 (24, 33.7), book-19
+(51, 60.2), 16:9 and 9:16, from behind, above and the side of each head (no bald patch), and frame by frame in two clips
+(Felix's single at 36.4-38.6, June's walk-in at 1.0-3.2: no sparkle or crawl; the knot lags and settles on her steps).
+Ada and Okafor keep their sculpted shells (the director's call: June and Felix only this round).
 
 **What landed** (in order)
 - `b56882071` the strand system and a first June and Felix.
 - `36836e088` near-black June, very dark brown Felix, a bigger knot, Felix's lifted tousled locks, an irregular hairline.
 - `7a023c0f0` Felix's stubble; his quiff grows up off the hairline.
-- the commit after it: June's fringe as a sweep to the brow's tail and a long lock to the cheekbone; fatter loops on the knot.
+- `8cb7b6ad8`, `1e2b1ca33` June's fringe as a sweep; the stubble thins with distance; this note.
+- `f59f91b80` (the director's review) June's fringe as fine tapered wisps ending above her right brow, near-black with
+  highlights along the strands; her hairline measured off the face (`JUNE_HAIRLINE`); Felix's tallest spikes softened.
+- `ac114c108` June: a sideburn in front of the ear (no bare temple), loose wisps of a few hairs, a fuller lock framing
+  each side, a clean cap edge.
+- the commit after it: Felix's hairline rides the face's own brows, ears and skull (it sat across the new head's ear).
 
 **Files**
 - `src/cinema/look/toy/hair.ts` (new): the strand system. `makeScalp` (the head by query), `Groom` / `Layer` / `Guide`,
@@ -39,15 +45,17 @@ the pulled-back hair on the mass (5, by its height over the scalp); Felix's quif
 re-tuned for strands or measured (tools/toycast/follow.mts): the springs are as they were for the shells.
 
 **Next (ranked)**
-1. June's fringe edge is a clean diagonal; the reference's breaks into separate soft locks. Her hair from behind and on the
-   dark side is near black with little strand detail (it wants a touch more room light or rim).
-2. Highlights: the reference has a clear soft band across the top and the knot; ours are faint (`HAIR_LOOK.specA/specB`).
-3. Felix: a few more long locks falling forward; the crown could stand higher.
-4. Follow-through measured in motion on a big head move (June's sit, Felix's 94.1 lift) and re-tuned if the fringe or
-   the quiff swing too little or too much.
-5. Ada (two puffs) and Okafor (close-cropped grey) as grooms: `GROOMS.ada`, `GROOMS.okafor` (not this round).
-6. The strands cast no shadow of their own (the cap does): a fringe's shadow on the forehead would need a custom depth
-   material that widens the ribbons in the shadow pass.
+1. June against ref_030: the reference's fringe has more body (a thick soft swoop with a broad warm highlight) and its
+   face-framing locks are longer and fuller; ours is finer and sits a little higher. `JUNE_HAIR.fringe` (`over`, `lift`,
+   `kids`), the `ear` layer.
+2. June from behind and on the dark side is near black with little strand detail (`HAIR_LOOK.specA`, `envSpec`, or a
+   touch of the room's light on the hair).
+3. The strands cast no shadow of their own (the cap does): the fringe throws no shadow on the forehead. It needs a custom
+   depth material that widens the ribbons in the shadow pass (`strandMesh` sets `castShadow = false`).
+4. Follow-through: the springs are the shells' (follow.ts LOCKS, HAIR_MASS, untouched). The knot tips well on the walk;
+   the fringe's sweep and Felix's quiff are not yet measured on strands (tools/toycast/follow.mts).
+5. Felix: the front hairline is still a fairly hard line in his biggest close (the cap's edge under the lifted front).
+6. Ada (two puffs) and Okafor (close-cropped grey) as grooms: `GROOMS.ada`, `GROOMS.okafor` (not this round).
 
 **How to verify**
 ```bash
@@ -61,9 +69,9 @@ for cam in "-1.2,1.3,0.3,-0.62,1.16,0.06,60" "-0.78,1.85,0.06,-0.62,1.16,0.06,60
            "1.2,1.35,-0.3,0.64,1.2,-0.03,60" "0.8,1.9,-0.03,0.64,1.2,-0.03,60" "0.64,1.22,-0.75,0.64,1.2,-0.03,60"; do
   npx tsx render/frames.ts --video book-01 --at 60 --out <dir> --base $B --q "&toysamples=4&toycam=$cam"; done
 ```
-Evidence (the main checkout, gitignored): `out/r3/hair/base/` (the helmets before), `out/r3/hair/e/` and `e916/` (now),
-`out/r3/hair/views.png` (behind, above, side), `out/r3/hair/clip/sit.mp4` and `strip1.png` (eight consecutive frames),
-`out/r3/hair/d/jcmp.png` (June beside ref_030).
+Evidence (the main checkout, gitignored): `out/r3/hair/base/` (the helmets before), `out/r3/hair/g/` and `g916/` (now),
+`out/r3/hair/views2.png` (behind, above, side), `out/r3/hair/clip/sit.mp4` and `strip1.png` (eight consecutive frames of
+Felix), `out/r3/hair/clip2/walk.mp4` and `strip_j.png` (June's walk), `out/r3/hair/f/jcmp46.png` (June beside ref_030).
 
 ## How a groom is written (for a second hair builder)
 
