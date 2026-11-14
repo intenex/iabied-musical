@@ -209,6 +209,103 @@ function buildingMaterial(o: BuildingOpts) {
   });
 }
 
+/**
+ * THE CITY'S SMALL LIGHTS (r3:set): a few hundred bright points beyond the near roofs (windows of buildings too far to
+ * model, in little grids; a line of sodium lamps along a far avenue), so the night through the window is strewn with
+ * points that a shallow depth of field turns into warm round bokeh, as in the reference's closes. Each is a soft round
+ * dot, additive and HDR (× `gain`), at least `minPx` pixels wide at 1080p so none shimmers; the city's lit fraction puts
+ * them out through the night and the day puts out the rest. `&toycitypts=0` turns them off, `&toycitypts=K` scales `gain`.
+ */
+export const CITY_POINTS = { clusters: 46, gain: 3.2, minPx: 2.6, size: [0.3, 0.55] as [number, number], avenue: 34 };
+const CITY_PTS_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycitypts') : null;
+function cityPoints(r: () => number) {
+  const pos: number[] = [], col: number[] = [], size: number[] = [], seed: number[] = [];
+  const C = CITY_POINTS;
+  const push = (x: number, y: number, z: number, c: [number, number, number], sz: number, sd: number) => {
+    pos.push(x, y, z);
+    col.push(c[0], c[1], c[2]);
+    size.push(sz);
+    seed.push(sd);
+  };
+  for (let k = 0; k < C.clusters; k++) {
+    // two depths: among the towers, and out on the far skyline
+    const far = r() < 0.4;
+    const z = far ? -215 - r() * 30 : -86 - r() * 20;
+    const spread = far ? 190 : 105;
+    const cx = (r() - 0.45) * 2 * spread - 20;
+    // (kept under the skyline, lower still on the moon's side where the towers are low: a light above the roofs reads as
+    // a star or as snow)
+    const az = Math.atan2(cx, -z) * 57.3;
+    const low = az > -26 && az < 4;
+    const cy = (far ? -8 : -7) + r() * r() * (low ? 4 : far ? 12 : 10);
+    const cols = 2 + Math.floor(r() * 5), rows = 2 + Math.floor(r() * (low ? 2 : 3));
+    const dx = 3.4 + r() * 0.6, dy = 3.2;
+    const fill = 0.3 + 0.35 * r();
+    for (let i = 0; i < cols; i++)
+      for (let j = 0; j < rows; j++) {
+        if (r() > fill) continue;
+        const t = r();
+        const c: [number, number, number] = t < 0.62 ? [1.0, 0.76, 0.46] : t < 0.84 ? [1.0, 0.86, 0.62] : t < 0.94 ? [0.72, 0.84, 1.0] : [1.0, 0.56, 0.22];
+        const b = 0.6 + 0.8 * r();
+        push(cx + i * dx, cy + j * dy, z, [c[0] * b, c[1] * b, c[2] * b], (far ? C.size[1] : C.size[0]) * (0.8 + 0.5 * r()), r());
+      }
+  }
+  // the avenue's sodium lamps: a sagging line across the distance (always lit at night: seed 0)
+  for (let i = 0; i < C.avenue; i++) {
+    const u = i / (C.avenue - 1);
+    push(-150 + u * 250, -6.5 + 3.5 * u + 0.6 * Math.sin(u * 9), -128 - 30 * u, [1.0, 0.6, 0.26], 0.42, 0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1));
+  g.setAttribute('aSeed', new THREE.Float32BufferAttribute(seed, 1));
+  const U = { uGain: { value: 0 }, uLitK: { value: 1 }, uScale: { value: 540 }, uMinPx: { value: C.minPx } };
+  const m = new THREE.ShaderMaterial({
+    uniforms: U,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    vertexShader: /* glsl */ `
+      attribute float aSize; attribute float aSeed; attribute vec3 color;
+      uniform float uScale, uMinPx, uLitK; varying vec3 vCol;
+      void main(){
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float px = aSize * uScale * projectionMatrix[1][1] / max(-mv.z, 0.1);
+        float mn = uMinPx * uScale / 540.0;
+        // (a point smaller than the minimum is drawn at the minimum and dimmed by the area it gained)
+        vCol = color * step(aSeed, uLitK) * min(1.0, (px * px) / (mn * mn) + 0.35);
+        gl_PointSize = max(px, mn);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uGain; varying vec3 vCol;
+      void main(){
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        float a = 1.0 - smoothstep(0.45, 1.0, d);
+        gl_FragColor = vec4(vCol * uGain * a, 1.0);
+      }`,
+  });
+  const pts = new THREE.Points(g, m);
+  pts.name = 'city-points';
+  pts.frustumCulled = false;
+  pts.renderOrder = -5;
+  pts.onBeforeRender = (renderer) => {
+    U.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 2;
+  };
+  const k = CITY_PTS_Q === null ? 1 : Number(CITY_PTS_Q) || 0;
+  pts.visible = k > 0;
+  return {
+    pts,
+    update(n: NightState) {
+      U.uGain.value = C.gain * k * (1 - n.day);
+      // (the night's lit fraction runs about 0.1 … 0.5: the points go out with the windows, a third stay on)
+      U.uLitK.value = 0.33 + 1.4 * n.lit;
+    },
+  };
+}
+
 export interface City {
   root: THREE.Group;
   /** red aircraft lights on the tallest towers (blink in update) */
@@ -360,6 +457,9 @@ export function buildCity(): City {
       i++;
     }
   }
+  // ---- the small lights beyond the near roofs (CITY_POINTS)
+  const points = cityPoints(rng(4127));
+  root.add(points.pts);
   // ---- dawn birds (a few, crossing the window during the grey hour)
   const birds: THREE.Group[] = [];
   {
@@ -413,6 +513,7 @@ export function buildCity(): City {
         b.visible = n.day < 0.9;
       }
       stringLights.color.setRGB(5, 3.4, 1.6).multiplyScalar(1 - n.day);
+      points.update(n);
       // birds: a loose flock crossing right to left, 6:00 → 6:30
       const flying = n.clock > 5.95 && n.clock < 6.55;
       birds.forEach((b, i) => {
