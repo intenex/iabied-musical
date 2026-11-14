@@ -93,3 +93,21 @@ npx tsx render/frames.ts --lab look-toy-set --video easy-3d --at 0,3,4,10,11,12,
   bounce you model off it may want a look. `CITY_POINTS.gain` is yours to scale for the bokeh; tell the set owner if
   the points should be denser or larger.
 - **r3-acting / the director:** `set.targetWorld('box')` sits about 6 cm lower (see "Not checked").
+
+## set2 (the environment behind the faces: the second set builder)
+
+### RESUME HERE (set2)
+
+Worktree `out/wt-r3-set2`, branch `r3-set2`, port 5486. Landed, in order:
+
+1. **The facades' lit windows as bokeh** (`set-city.ts` `FACADE_BOKEH`, the building shader). Found what the "cups" were:
+   not the panes' shape but the lens. Behind a close the blur circle at the towers (40-50 px) is wider than a pane (35
+   px), and the lens is four views: four offset copies of a small bright pane sum to a shield. So, as the city's points
+   already do, each lens view now draws a lit pane as its own disc: as the blur circle at the facade passes `from` …
+   `full` (2.5 … 6 px at 1080p) the pane becomes a round disc at least the pane's size and `CITY_POINTS.bokeh` of the blur
+   circle wide (never past its own cell), soft-rimmed (`rim` 0.4 of the radius), one flat colour pulled `warm` 0.8 toward
+   lamp-warm at `level` 1.15. Sharp (wides, `&toysamples=1`, the day) nothing changes. The sky's `onBeforeRender` hands
+   the lens to the shader (`SHARED.uLensK`, `uApD`, `uFocus`). `&toyfacadebokeh=0` is the look before.
+   At 4 lens views the discs are round and soft with a faint trace of the view pattern; at 16 they are clean discs
+   (`out/r3/set2/s1/zoom.jpg` history: 4 | 16). Cost: a few more operations per facade pixel, not measurable.
+   Checked: book-01 at 2, 41, 46, 60; book-19 at 37 (dawn), book-12 at 30 (moonlight), book-05 at 30, book-16 at 22.5.

@@ -38,6 +38,10 @@ const SHARED = {
   uLit: { value: 0.4 },
   uDay: { value: 0 },
   uTime: { value: 0 },
+  // (r3:set2: the lens, for the facades' windows: the blur circle in 1080p pixels per 1/m off focus, and the focus distance)
+  uLensK: { value: 0 },
+  uApD: { value: 0 },
+  uFocus: { value: 10 },
 };
 
 const NOISE = /* glsl */ `
@@ -148,7 +152,7 @@ function buildingMaterial(o: BuildingOpts) {
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor, uHaze, uTop, uHor, uKeyDir, uKeyCol, uGlow; uniform float uKeyI, uLit, uDay, uPlain, uSeed, uSun, uTime;
-      uniform vec2 uCell, uWin; uniform vec3 uHalf;
+      uniform vec2 uCell, uWin; uniform vec3 uHalf; uniform float uLensK, uFocus, uApD;
       varying vec3 vN; varying vec3 vW; varying vec3 vL;
       ${NOISE}
       void main(){
@@ -176,11 +180,30 @@ function buildingMaterial(o: BuildingOpts) {
           float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.06;
           float px = max(fwidth(g.x), fwidth(g.y));
           float m = 1.0 - smoothstep(-px * 0.7, px * 0.7, sdf);
+          // (r3:set2, FACADE_BOKEH: behind a face the lens is open and the city is far out of focus. A lit window is a
+          // rounded square with a bright top and, on some, curtains: a few lens views of that gave a soft cup. So as the
+          // blur circle grows the lit window becomes what a lens makes of a small bright source: a flat round disc)
+          float dcam = -(viewMatrix * vec4(vW, 1.0)).z;
+          float cocPx = uLensK * abs(1.0 / max(dcam, 0.1) - 1.0 / max(uFocus, 0.05));
+          float blurT = smoothstep(${FACADE_BOKEH.from.toFixed(1)}, ${FACADE_BOKEH.full.toFixed(1)}, cocPx) * (1.0 - uDay);
+          vec2 fm = f * uCell;
+          // (each lens view draws its own disc, as the city's points do: at least the pane's size, and CITY_POINTS.bokeh of the blur
+          // circle here once that is the wider, so the views' discs overlap into one round one; never past its own cell)
+          float cocM = uApD * abs(1.0 - dcam / max(uFocus, 0.05));
+          float rad = max(0.5 * min(uWin.x * uCell.x, uWin.y * uCell.y) * ${FACADE_BOKEH.size.toFixed(2)}, 0.5 * ${CITY_POINTS.bokeh.toFixed(2)} * cocM) * (0.85 + 0.3 * r2);
+          rad = min(rad, 0.47 * min(uCell.x, uCell.y));
+          float dsc = length(fm) - rad;
+          float pm = max(px * uCell.x, rad * ${FACADE_BOKEH.rim.toFixed(2)});
+          float mDisc = 1.0 - smoothstep(-pm, pm, dsc);
           // keep off the corners, the ground floors and the roof parapet
           float inside = step(abs(u), halfU - uCell.x * 0.45) * step(vL.y, uHalf.y - uCell.y * 0.55) * step(-uHalf.y + uCell.y * 1.2, vL.y);
           m *= inside;
           // lit tonight? (the night's fraction); early risers come on late in the night
           float lit = step(r, uLit);
+          // (a disc is whole or not there: the parapet and the corners cut panes flat, and a cut disc is the cup again)
+          vec2 cc = (id + 0.5) * uCell - vec2(halfU, uHalf.y);
+          float insideC = step(abs(cc.x) + rad, halfU - 0.2) * step(cc.y + rad, uHalf.y - 0.2) * step(-uHalf.y + uCell.y * 1.2, cc.y);
+          m = mix(m, mDisc * insideC, blurT * lit);
           vec3 warm = mix(vec3(1.0, 0.72, 0.38), vec3(1.0, 0.83, 0.55), r2);
           vec3 cool = vec3(0.62, 0.78, 1.0);
           vec3 lc = r2 > 0.82 ? cool : warm;
@@ -191,6 +214,7 @@ function buildingMaterial(o: BuildingOpts) {
           float cur = r2 < 0.3 ? 1.0 - 0.75 * smoothstep(0.08, 0.2, abs(f.x)) : 1.0;
           float bl = (r2 > 0.6 && r2 < 0.7) ? 0.6 + 0.4 * step(0.5, fract(f.y * 7.0)) : 1.0;
           vec3 litC = lc * (2.2 + 1.6 * r2) * inner * cur * bl;
+          litC = mix(litC, mix(lc, vec3(1.0, 0.7, 0.36), ${FACADE_BOKEH.warm.toFixed(2)}) * ${FACADE_BOKEH.level.toFixed(2)} * (0.6 + 0.8 * fract(r * 57.0)), blurT);
           // dark glass reflects the sky (warm at dawn)
           vec3 glass = mix(uColor * 0.35, mix(uHor, uGlow, 0.3 + 0.4 * uSun), 0.35 + 0.45 * uDay) * (0.45 + 0.4 * (f.y + 0.5));
           vec3 wcol = mix(glass, litC * (1.0 - 0.75 * uDay), lit);
@@ -225,6 +249,15 @@ export const CITY_POINTS = { clusters: 46, gain: 3.2, minPx: 2.6, size: [0.3, 0.
  * square cluster of specks (01 at 41, 46, 60, the window at the top right). `&toycitybokeh=0` draws the dots as before.
  */
 export const CITY_LENS = { aperture: 0, focus: 10 };
+/**
+ * r3:set2: THE FACADES' LIT WINDOWS AS BOKEH. Sharp (wides, the window in focus) a lit window is the rounded pane it
+ * was. As the lens's blur circle at the facade passes `from` … `full` (1080p pixels: only the open lens of a close or a
+ * single gets there) the pane turns into a flat round disc `size` of the pane's short side across (each a little
+ * different), with a soft `rim` (a share of its radius), one flat colour pulled `warm` toward lamp-warm, at `level` of
+ * scene light. Dark panes stay as they are; by day nothing changes. `&toyfacadebokeh=0` is the look before.
+ */
+export const FACADE_BOKEH = { from: 2.5, full: 6.0, size: 1.1, rim: 0.4, warm: 0.8, level: 1.15 };
+const FACADE_BOKEH_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfacadebokeh') === '0';
 const CITY_BOKEH_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toycitybokeh') === '0';
 const CITY_PTS_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycitypts') : null;
 function cityPoints(r: () => number) {
@@ -341,6 +374,12 @@ export function buildCity(): City {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(340, 64, 32), skyMaterial());
   sky.renderOrder = -10;
   sky.frustumCulled = false;
+  // (r3:set2: the sky draws first: it hands this view's lens to the facades' shader)
+  sky.onBeforeRender = (_r, _s, camera) => {
+    SHARED.uLensK.value = FACADE_BOKEH_OFF ? 0 : 2 * CITY_LENS.aperture * 540 * camera.projectionMatrix.elements[5];
+    SHARED.uApD.value = 2 * CITY_LENS.aperture;
+    SHARED.uFocus.value = CITY_LENS.focus;
+  };
   root.add(sky);
 
   const r = rng(2024);
