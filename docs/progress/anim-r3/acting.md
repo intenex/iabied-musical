@@ -357,7 +357,7 @@ the phone's hold closed round its sides (thumb on one long edge, fingers on the 
 
 ## acting3 (the third animator, 2026-11-14 06:33-07:20 UTC; branch `r3-acting3`, worktree `out/wt-r3-acting3`, :5483 / :5583)
 
-**RESUME HERE (acting3).** One 50-minute window before the unattended render. Landed, each behind its switch (table
+**RESUME HERE (acting3).** One 50-minute window before the unattended render. Landed (586fef31e, 2d2c0405b), each behind its switch (table
 below): the seated 'back' rest's far hand truly in the lap, the table hand's fingers together, June's even mouth, the
 standing arms close to the body. Tried and backed out: the box turned further aside, the brows eased on a bowed head.
 Not started: the letter's curled fingers, fingers under the box, the phone's hold, the sit as one move, Felix's point,
@@ -386,7 +386,11 @@ fan halved ([0.045, 0.005, -0.035, -0.1]; the joints, so the pads' height, are t
 **QA** (`--crops 0 --jump 0 --skin 0`, on against `&toyoff=backlap,softtable`; `qa/scan3.txt`, `scan4.txt`): 01 the
 same 10 records; 16 seven against ten and 19 eight against nine, nothing new: June's left hand 1.0 cm in the laptop
 (16 at 10.1, 49.3, 56.6; 19 at 5.5; brief item 4's second half) is gone with it, the hand is no longer on the table
-there. The skin pass and the continuity pass were not run, and no film but 01, 16, 19 was scanned.
+there. All three switches on against off in 02, 05, 10, 14, 17 (`qa/scan6.txt`): nothing new in any; the same hand-in-laptop
+record gone in 02 (19.0, 49.3), 14 (25.4) and 17 (5.5, 19.0). What is left of that record (1.00-1.05 cm, the QA's
+threshold is 1.0) is in the forearm rests: 14 at 39.4, 16 at 29.9, 35.8, 39.4, 19 at 32.6, 36.4, 38.5, 57.8, 62.2. The
+skin pass and the continuity pass were not run; the other 26 films were not scanned (01, 02, 04, 05, 10, 13, 14, 16,
+17, 19 were). Felix's 'back' with the lap hand: `fb/sheet.jpg` (01 at 45, 81).
 Left of item 1: the hands loosely together (r3-acting2's steps stand), June's elbow-on-table (CHIN_LISTEN is Felix
 only and plays, 01 at 64), and the rest changes moved onto thoughts (snap each `restSchedule` stretch's start to the
 nearest line start within 1.5 s, after the picks; keep REST_LAP_CLEAR from any hold or drop; scan every film).
@@ -419,13 +423,13 @@ and the box is still in the lower left of his (`b1/sheet.jpg` against `b0/sheet.
 of where she stands (her mark is the blocking's): it wants her mark a half step back in `content/show`, or that close's
 camera a little higher; neither is this file's.
 
-**5. Looked at only: Felix's point at June (brief item 5, 16 at 29.5-31.8).** `FELIX gesture point` plays
-gestures.ts `aimPointArm` (AIM_POINT: the wrist at `reach` 0.95 of the arm along the line from the shoulder to her), but
-on screen the elbow is up at shoulder height and the forearm lies across his chest, the hand a forearm's length from
-the shoulder (`p0/sheet.jpg`: 30.2, 31): something after it pulls the wrist in or plays it at part weight (his other
-hand holds the mug: POINT_WARN, the elbow's lift over the mug, the hands' `apart`, the laptop's AVOID_BOX are the
-candidates). Next: `&toyrestdebug`-style trace of the wrist through `trace?.()` in perform.ts at 30.5, find the layer
-that shortens the reach, then hold it out straight from the shoulder through the line.
+**5. Looked at only: Felix's point at June (brief item 5, 16 at 29.5-31.8).** `FELIX gesture point` plays perform.ts
+POINT_WARN with gestures.ts `aimPointArm` (AIM_POINT: the wrist at `reach` 0.95 of the arm on the line from the shoulder
+to her head, held by POINT_HOLD / POINT_LIVE). The arm IS out straight from the shoulder at her; it reads as a forearm
+laid across his chest (`p0/sheet.jpg`: 30.2, 31) because that shot is over June's shoulder, so the line to her runs
+nearly at the lens and the whole arm is foreshortened inside his outline. Next: cheat the aim for the lens (swing the
+line out toward the frame's open side by 0.3-0.4 rad while the camera is within about 0.5 rad of it: AIM_POINT with the
+lens's place, as the gaze has its lens cheat), or ask the cameras' owner for the profile two-shot on that line.
 
 **What's left, ranked (acting3):** 1. the letter gripped (brief item 2; the checker sees it between open hands in 01
 9:16 at 17 and laid on two open palms at 25-27: a grip at the sheet's bottom edge with the fingers curled under, a
