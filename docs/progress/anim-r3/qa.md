@@ -84,3 +84,85 @@ with `git worktree add --detach <dir> <commit>` and the brief's links. Each was 
 
 None of mine. The list above is the ask to each owner. Cameras and light have no builder this wave (#9, #12, #13 and
 the 01 framing item need one).
+
+---
+
+# qa2: the second sweep (the films the first pass did not see)
+
+## RESUME HERE
+
+**State (2026-11-14, 06:45 UTC):** one pass done at **0692d15e5**. No source changed. Swept with stills every 4 s
+(960x540, `&toysamples=4`), every sheet read: book-00, 03, 04, 07, 08, 09, 09b, 13, 15, 17, 18 and the side scenes
+`book-01~why-quit`, `03~look-inside`, `05~retrain`, `08~air-gap`, `11~balance`, `14~warning`, `16~the-number`,
+`17~china`, plus `18~enforce` (added when 18 showed a fault). Re-rendered the first list's key frames at 1920x1080 and
+nine 9:16 stills (01, 16, 19).
+
+**Every film loads and renders; no black or blank frames; no camera inside a head.** One real failure: the camera
+behind a wall in book-18 and book-18~enforce (below). The dark wide in book-13 at 0-4 s is the lights-off beat before
+June reaches the switch, not a failure.
+
+**Next step for whoever continues:** after the fixes, re-run `out/r3/qa2/sweep.sh <id> <duration>` and
+`python3 out/r3/qa2/tile.py <id>` for 18, 18~enforce and two June-heavy films (07, 14~warning); then the side scenes
+nobody has swept yet: `04~real-case`, `06~learn-values`, `07~a-little-care`, `09~speed-limits`, `13~ai-checks-ai`,
+`15~the-cures`.
+
+## 1. The sweep, ranked (how bad x how often)
+
+| # | what | where (film seconds) | area |
+|---|---|---|---|
+| 1 | **The camera is behind a wall, landscape only.** The frame is a dark wall plane; Felix (by the window) is hidden or cut by its edge. Portrait is fine. The pinned Felix shots with a small positive `ang` and `z` 0.9 in `look-approved.ts`: "book-18" land i 1, 3, 7; "book-18~enforce" land i 2. Felix's other shot in 18 (i 9, `ang` -0.6) clears the wall. | 18: 1.7-6.5 and 12.75-14.45 (fully hidden), 36.5-40.8 (left half wall); 18~enforce: 8.9-10.6 (wall at 9, a blurred smear through it at 10) | camera |
+| 2 | **June's lowered lid is still a paler oval with an edge, with a pale streak from the outer eye corner to the temple** (it reads as a spectacle arm). Near-closed eyes show white slits. Closed lids (a blink) are clean now. | 07 18, 26, 30, 38; 13 30, 54; 15 42; 14~warning 6-18; 01 9:16 60 | eyes |
+| 3 | **Hairlines are a hard sawtooth cut-out**: June's fringe and the lock in front of her ear, Felix's forehead. Every close. | 03 14, 22; 04 6, 26; 07 2-10; 15 18, 22, 38, 50; 02 34 | hair |
+| 4 | **June's mouth pulls to one side into a sneer** on a grimace; on "oo" the opening is a black hole with dark lip edges, set off-centre. | 03 22; 07 26; 08 34; 13 30; 15 38; 17 18, 22; 16 26, 42 | lips |
+| 5 | **Felix's trouser waistband tab pokes up through the hem of his tee** at the belly: a navy knob on the mustard. | 08 2 (any standing mid with his belly in frame) | cloth |
+| 6 | **Felix's lower lids are dark bags when he looks down**; in wides his eyes read as dark hollows. | 13 14, 38; 03 38, 46; 04 42; 10 30; wides 04 2, 09 2 | eyes, face |
+| 7 | **Half of June's face pokes in at the frame edge** in Felix's mediums (a cut-off eye and cheek at the left edge); once Felix's head is a sliver at the top right of hers. | 08 2, 6; 03 38, 46; 13 26; 13 18 | camera |
+| 8 | **June's bun is still cut by the top of frame** when her head is bowed or the close is tight. | 07 18; 08 22; 14~warning 6-18; 04 30 | camera |
+| 9 | **Hair is flat black with no strands in the dim films**; there the cream cardigan goes dark taupe with pale stripes at the cuff. | 11~balance 2-14; 13 0-4; 12 30; 10 66 | hair, light |
+| 10 | **June's bowed close is a glower**: carved creases between the brows, a heavy dark lid band, a wide pout. Half-closed eyes elsewhere read glazed. | 14~warning 6-18; 13 54; 15 42 | face, acting |
+| 11 | **Felix standing: hips forward, leaning back, arms held off the body with open palms.** | 04 2; 08 14, 18, 42; 13 6, 22, 26, 50 | body, acting |
+| 12 | **The letter stands between two open, splayed hands** (fingers flat in front of the page, no grip). The sandwich in 03 is a bright self-lit yellow wedge held by the fingertips. | 01 9:16 17; 03 38, 46 | hands, set |
+| 13 | A ragged crease line across the chest of Felix's tee. | 04 6; 19 9:16 38 | cloth |
+
+Not findings: the teal kettle on the table in 16~the-number (its story); the orange blur at the left of 10 at 14 and
+30 (the camera is in the fridge); Felix's closed eyes at 13 10 (a blink, and clean).
+
+## 2. The first list's top items, re-checked at 0692d15e5
+
+| item | frames | verdict |
+|---|---|---|
+| lid "goggles" | 12 30, 10 66, 19 50 (closed lids) | **fixed**: skin-toned lids, a lash line, no rim |
+| | 01 9:16 60; 16 34 | **better, not fixed**: no glow, but a paler oval with an edge and the temple streak when the lids are low (#2 above) |
+| Felix's lower-lid bags | 10 14 | **better** (soft) |
+| | 10 30 | **not fixed**: dark crescents under both eyes |
+| June's strands | 02 46 | **better**: no black scribbles across the cheek |
+| hairline | 02 34 (Felix), 02 46 (June) | **not fixed** (#3 above) |
+| the cardigan's outline | 16 22-42 | **fixed**: no white glow |
+| June's mouth | 16 38; 14 10 | **better** (a soft smirk) |
+| | 16 26, 42 | **not fixed**: a sideways sneer with teeth |
+
+## 3. 9:16 (01 at 17, 41, 60; 16 at 26, 34, 42; 19 at 38, 50, 54)
+
+Framing of the closes is good: heads whole (June's bun included), eyes about a third of the way down, nothing cut.
+The defects seen there are the ones above (#2 at 01 60, #3, #4 at 16 26 and 42, #12 at 01 17).
+
+## Evidence (under `~/code/iabied-musical/out/r3/qa2/`, gitignored)
+
+- `sheets/<film>_NN.jpg`: contact sheets, 2 across by 3 down, 4 s apart from 2 s, row by row (no time labels).
+- `sheets/re18_seconds.jpg` (book-18 landscape at 0.5, 1, 3, 4, 5 / 7, 8, 9, 11, 12 / 13, 15, 16, 17, 35 / 36, 37, 39,
+  40, 41 / 52, 53, 55, 56, 57 s), `re18_port.jpg` (portrait 3, 13, 38, 54), `re18e_seconds.jpg` (18~enforce 7, 8, 9,
+  11, 12, 13, 14), `re13_open.jpg` (13 at 0.5-4 s).
+- `sheets/recheck_A.jpg` (12 30, 10 66, 19 50, 10 14, 10 30, 14 10), `recheck_16.jpg` (22-42), `recheck_02.jpg` (34, 46),
+  `v_01_16.jpg`, `v_19.jpg` (9:16), `crops_A.jpg` (08 2 the tee, 14~warning 10), `crops/` (07 26, 15 38, 15 42, 01 9:16 60).
+- `cited/`: the full stills named above.
+
+## How this was run
+
+Worktree `out/wt-r3-qa2` (branch `r3-qa2`, at 0692d15e5), served frozen with `tools/i18n/vite.norld.config.ts` on port
+5482 (stopped). Scripts in `out/r3/qa2/`: `sweep.sh <id> <duration>`, `shot.sh <id> <w> <h> <times> <outdir>`,
+`tile.py <id>`. Nineteen films' stills (about 150) rendered in under two minutes, six films at a time.
+
+## Asks
+
+Cameras: #1 (the only failure), #7, #8. Eyes: #2, #6. Hair: #3, #9. Lips: #4. Cloth: #5, #13. Face and acting: #10, #11.
+Hands: #12.
