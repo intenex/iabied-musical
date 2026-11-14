@@ -188,7 +188,10 @@ const CLOSE_DIR_Q = typeof location !== 'undefined' ? new URLSearchParams(locati
  *   engine's 0.8 every lit face and the cardigan wore an orange haze against the dark walls, the "muddy" read).
  *   `&toyr3grade=film,contrast,toe,sat,bloomAt` overrides (look-dev).
  * - R3_LENS: the lens's views melted into one soft disc (`fill`, cinema.ts dofFill; at 4 sub-frames the out-of-focus
- *   kitchen and the city lights stood as four sharp copies). `&toyr3lens=fill` overrides.
+ *   kitchen and the city lights stood as four sharp copies), and a wider aperture on a face (the lens's radius in m:
+ *   `close` 0.0042 before, `single` and `ots` 0.0036, `two` 0.0024): the kitchen and the city behind a close melt into
+ *   soft discs, the face from the nose to the ear stays within a few pixels of sharp.
+ *   `&toyr3lens=fill,close,single,ots,two` overrides.
  */
 const R3_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3') : null;
 const R3_OFF = R3_Q === '0';
@@ -200,7 +203,7 @@ const R3_RIM_DAY = 0xffc9a0;
 const R3_GRADE_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3grade')?.split(',').map(Number) : undefined;
 const R3_GRADE = { film: R3_GRADE_Q?.[0] ?? 0.6, contrast: R3_GRADE_Q?.[1] ?? 1.35, toe: R3_GRADE_Q?.[2] ?? 0.6, sat: R3_GRADE_Q?.[3] ?? 0.92, bloomAt: R3_GRADE_Q?.[4] ?? 1.2 };
 const R3_LENS_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3lens')?.split(',').map(Number) : undefined;
-const R3_LENS = { fill: R3_LENS_Q?.[0] ?? 1.2 };
+const R3_LENS = { fill: R3_LENS_Q?.[0] ?? 1.2, close: R3_LENS_Q?.[1] ?? 0.012, single: R3_LENS_Q?.[2] ?? 0.009, ots: R3_LENS_Q?.[3] ?? 0.008, two: R3_LENS_Q?.[4] ?? 0.004 };
 /**
  * R3_FRAME: the shots on a face re-framed for the round's proportions (r3-body: heads 0.78-0.80 of the toy's, the eye
  * level held). Every plan, pin and search still frames the head it knew; the played camera then takes a longer lens (the
@@ -223,6 +226,8 @@ const R3_FRAME = {
   head: { land: R3_FRAME_QV?.[4] ?? 0.035, port: 0.04 },
   max: 0.13,
   below: { close: 0.55, single: 0.86 },
+  /** a top-knot: hair more than `min` over the cranium's top (m, head space); the headroom then counts `keep` of it */
+  knot: { min: 0.075, keep: 0.03 },
   /** a 9:16 over-the-shoulder's zoom (the narrow frame cuts a gesture's hands at 1.1) */
   otsPort: 1.04,
 };
@@ -1037,7 +1042,10 @@ class ToyLook implements Look {
     const insert = f.shot.kind === 'insert';
     this.lastCam = cam;
     // (a forced or free camera keeps one aperture across the film's cuts)
-    cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: FORCE_CAM ? 0.0024 : insert ? INSERT.aperture : close ? 0.0042 : single ? 0.0036 : 0.0024 });
+    // (a face's wider aperture: R3_LENS; by the shot as it plays)
+    const played = playedKind(f.shot.kind, plan);
+    const r3Ap = R3_OFF || FORCE_CAM || FREE_CAM ? 0 : played === 'close' ? R3_LENS.close : played === 'single' ? R3_LENS.single : played === 'ots' ? R3_LENS.ots : played === 'two' ? R3_LENS.two : 0;
+    cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: r3Ap || (FORCE_CAM ? 0.0024 : insert ? INSERT.aperture : close ? 0.0042 : single ? 0.0036 : 0.0024) });
     // (the aperture samples centred on the lens axis whatever the frame's sub-frame count: Lens.centred, LENS_CENTRED)
     cin.lens.centred = LENS_CENTRED;
     // 5. props in hand, chairs, then the set
@@ -1678,7 +1686,15 @@ class ToyLook implements Look {
     if ((kind === 'close' || kind === 'single' || kind === 'ots') && a && !R3_FRAME.off) {
       const sc = f.shot.subject ? this.chars.get(f.shot.subject) : undefined;
       const eye = this.steadyFace ? this.steadyFace.eyeF : sc ? eyeFront(sc) : undefined;
-      const crown = this.steadyFace ? this.steadyFace.crown : sc ? sc.crownWorld() : undefined;
+      let crown = this.steadyFace ? this.steadyFace.crown : sc ? sc.crownWorld() : undefined;
+      // (a top-knot, hair more than `knot.min` m over the cranium, may leave the frame, as June's does in the reference's
+      // closes: the headroom is then kept over the hair on the skull, `knot.keep` over the cranium; with the knot counted,
+      // her eyes stayed at 44%. Felix's lifted front, under `min`, stays whole)
+      if (crown && sc) {
+        const cr = FACE[sc.id].cranium;
+        const over = sc.headGroup.worldToLocal(sc.crownWorld()).y - (cr.c[1] + cr.r[1]);
+        if (over > R3_FRAME.knot.min) crown = crown.clone().addScaledVector(UP_V, -(over - R3_FRAME.knot.keep) * sc.headGroup.getWorldScale(V()).y);
+      }
       // (the longer lens by how much smaller the subject's head is than the toy's: Okafor and Ada keep the old lens)
       const small = sc ? Math.max(0, Math.min(1, (1 - DIMS[sc.id].headScale) / 0.22)) : 0;
       const z = P && kind !== 'ots' ? 1 : P ? R3_FRAME.otsPort : R3_FRAME.zoom[kind] ?? 1;

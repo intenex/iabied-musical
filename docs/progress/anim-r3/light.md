@@ -6,9 +6,10 @@ Owner of `src/cinema/look/toy/look.ts`, `look-approved.ts`, the light levels in 
 `set-moonbeam.ts`, `tools/toycam/`, `tools/toyqa/skinpar*`. Worktree `out/wt-r3-light` (branch `r3-light`), dev server
 :5458 (PID in `.vite.pid`), scratch `~/code/iabied-musical/out/r3/light/`.
 
-**State.** Steps 1 (the light and the grade) and 2 (the re-frame for the smaller heads, a general rule: no pin was
-touched) are landed. Next, in the director's order (2026-11-13, the round wraps at about 06:00 UTC): (3) depth of field
-with bokeh in closes and longer lenses. The pass over every film's lighting states is dropped.
+**State.** Steps 1 (the light and the grade), 2 (the re-frame for the smaller heads, a general rule: no pin was
+touched) and 3a (a wider aperture on faces) are landed. In flight: 3b, a per-shot pull-back onto a longer lens for the
+few wide-angle closes and singles (see "Next"). The pass over every film's lighting states is dropped (the director,
+2026-11-13: the round wraps at about 06:00 UTC).
 
 ### Landed
 
@@ -46,6 +47,28 @@ with bokeh in closes and longer lenses. The pass over every film's lighting stat
      (`cmp/f2.jpg`), and a clip of 01 39.8-42.1 (`clip-f2-41.mp4`): a background patch moves by the grain alone.
    - Not done: two-shots and wides keep their lenses (the heads are smaller in them; the reference's two-shots are
      tighter); the released pins' `adj` values were not re-searched for the new proportions.
+
+3. **R3_LENS apertures** (look.ts, where `cin.shot` is called; `&toyr3lens=fill,close,single,ots,two`): the lens's
+   radius on a face, by the shot as it plays: close 0.012 m (0.0042 before), single 0.009 and OTS 0.008 (0.0036), two-shot
+   0.004 (0.0024). With `fill` the kitchen and the city behind a close melt into soft discs; the face stays sharp from the
+   nose to the ear (`cmp/d1.jpg`, `cmp/d1_41crop.jpg` at full size). Wides, establishing shots and inserts are unchanged.
+   Also in this commit: June's top-knot may leave the frame (`R3_FRAME.knot`: hair more than `min` 0.075 m over the
+   cranium counts only `keep` 0.03 for the headroom), as in ref_030; with the knot counted her eyes stayed at 44%.
+
+### Next (ranked)
+
+1. **Longer lenses where the pin is wide** (3b). 01's lenses as pinned (`tools`: `&toycamdebug` prints `[toy-final]`):
+   most closes are 45 mm-equivalent at 1.25 m and singles 42 mm at 1.95 m (now 50 and 47 mm with R3_FRAME's zoom); the
+   wide ones are the close of Felix at 9.23 (31 mm at 0.90 m), the OTS at 24.27 (29 mm at 1.50 m), the singles at 81.64
+   (34 mm) and 92.39 (38 mm). The fix is a pull-back along the lens axis with the lens narrowed to keep the subject's
+   size, chosen once per shot from poses sampled across it (the plan's way: the same for every render worker), clear of
+   the room, the furniture and the other's body and not bringing them into the frame.
+2. Two-shots and wides: the heads are smaller in them; the reference's two-shots (ref_045, ref_049) are tighter.
+3. Contact shadows and occlusion: `&lookdev=ao:0.7,contact:0.6` works today (cinema.ts grounding); needs a cost
+   measure and a look at closes (chin, hands on the table) before it goes into `R3_GRADE`.
+4. The room's low key: the reference's walls are darker round the lamp's pool (set.ts `LIGHT.fill` 4.5 and the
+   hemisphere's lamp share); try 3.0 with the skin's exposure re-checked by `tools/toyqa/skinpar.mts`.
+5. Skin parity after R3_CLOSE: run `skinpar.mts` on 01, 14, 16, 19 closes; step 1 was judged by eye.
 
 ### How to verify
 
