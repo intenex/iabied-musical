@@ -542,11 +542,13 @@ export const LID_TONE = { k: 0.86, warm: [1.0, 0.95, 0.93] as [number, number, n
  */
 const LID_SKIN_OWN = TOY_OFF_F.has('lidskin');
 /**
- * a new head's lid shells (LID_TONE2): the skin's colour × `k` × `warm`, no clear coat, `sheen` and `rough`, the room's
+ * a new head's lid shells (LID_TONE2): the skin's colour × `k` × `warm`, the faintest clear coat, `sheen` and `rough`, the room's
  * reflection × `env`. They lie inside the fold over the eye, in the socket's own shade (materials.ts: the skin's deeper,
  * warmer sockets): the tone of the skin round them there, and matt, so a narrowed or shut eye is skin with a dark lash line
  */
-export const LID_TONE2 = { k: 0.84, warm: [1.0, 0.9, 0.82] as [number, number, number], sheen: 0.08, rough: 0.75, env: 0.12 };
+// (`coat` is never 0: the skin's shader writes its oily lobe into the clear coat, and three.js leaves the coat out of a
+// material without one: at 0 the lids' program failed to compile and the shells were not drawn at all)
+export const LID_TONE2 = { k: 0.92, warm: [1.0, 0.94, 0.88] as [number, number, number], coat: 0.02, sheen: 0.08, rough: 0.75, env: 0.12 };
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
 /**
@@ -671,7 +673,7 @@ export class ToyFace {
     // narrowed eye, the director at 86140509, 19 at 51)
     const l2 = new THREE.Color(FACE[this.id].skin);
     l2.setRGB(l2.r * LID_TONE2.k * LID_TONE2.warm[0], l2.g * LID_TONE2.k * LID_TONE2.warm[1], l2.b * LID_TONE2.k * LID_TONE2.warm[2]);
-    const lidM = HEAD2[this.id] && !LID_SKIN_OWN ? wear('skin', { color: l2, coat: 0, sheen: LID_TONE2.sheen, rough: LID_TONE2.rough, envI: LID_TONE2.env }) : wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
+    const lidM = HEAD2[this.id] && !LID_SKIN_OWN ? wear('skin', { color: l2, coat: LID_TONE2.coat, sheen: LID_TONE2.sheen, rough: LID_TONE2.rough, envI: LID_TONE2.env }) : wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
     // (the lash line and the lower lid's rim are painted on the shells, eyes.ts LID_PAINT)
     lidM.vertexColors = true;
     return { faceM, lidM };
