@@ -230,6 +230,8 @@ const R3_LENS = { fill: R3_LENS_Q?.[0] ?? 1.2, close: R3_LENS_Q?.[1] ?? 0.012, s
  */
 const R3_FRAME_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3frame') : null;
 const R3_FRAME_QV = R3_FRAME_Q && R3_FRAME_Q.includes(',') ? R3_FRAME_Q.split(',').map(Number) : null;
+const R3_KNOT_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3knot') : null;
+const R3_KNOT_QV = R3_KNOT_Q && R3_KNOT_Q.includes(',') ? R3_KNOT_Q.split(',').map(Number) : null;
 const R3_FRAME = {
   off: R3_OFF || R3_FRAME_Q === '0',
   zoom: { close: R3_FRAME_QV?.[0] ?? 1.12, single: R3_FRAME_QV?.[1] ?? 1.12, ots: R3_FRAME_QV?.[2] ?? 1.1 } as Record<string, number>,
@@ -237,8 +239,14 @@ const R3_FRAME = {
   head: { land: R3_FRAME_QV?.[4] ?? 0.035, port: 0.04 },
   max: 0.13,
   below: { close: 0.55, single: 0.86 },
-  /** a top-knot: hair more than `min` over the cranium's top (m, head space); the headroom then counts `keep` of it */
-  knot: { min: 0.075, keep: 0.03 },
+  /**
+   * a top-knot: hair more than `min` over the cranium's top (m, head space). r3:light2: the knot stays whole in the
+   * frame. The lens is `zoom` times as long as the others' (looser: the head with its knot is a taller subject), the
+   * headroom counts the knot's top, and the frame may tilt up for it until the eyes are `eyes` from the top (16:9; the
+   * frame's top grazed the knot in every close of June: 01 at 41, 46, 60). `keep` is the old rule (the headroom counted
+   * only that much of the knot, so the frame cut it): `&toyr3knot=0` plays it; `&toyr3knot=zoom,eyes` to try.
+   */
+  knot: { min: 0.075, keep: 0.03, whole: R3_KNOT_Q !== '0', zoom: R3_KNOT_QV?.[0] ?? 0.84, eyes: R3_KNOT_QV?.[1] ?? 0.44 },
   /** a 9:16 over-the-shoulder's zoom (the narrow frame cuts a gesture's hands at 1.1) */
   otsPort: 1.04,
 };
@@ -1780,16 +1788,21 @@ class ToyLook implements Look {
       // (a top-knot, hair more than `knot.min` m over the cranium, may leave the frame, as June's does in the reference's
       // closes: the headroom is then kept over the hair on the skull, `knot.keep` over the cranium; with the knot counted,
       // her eyes stayed at 44%. Felix's lifted front, under `min`, stays whole)
+      // (r3:light2: now the knot stays whole: a looser lens and the headroom over the knot's top, R3_FRAME.knot)
+      let knot = false;
       if (crown && sc) {
         const cr = FACE[sc.id].cranium;
         const over = sc.headGroup.worldToLocal(sc.crownWorld()).y - (cr.c[1] + cr.r[1]);
-        if (over > R3_FRAME.knot.min) crown = crown.clone().addScaledVector(UP_V, -(over - R3_FRAME.knot.keep) * sc.headGroup.getWorldScale(V()).y);
+        if (over > R3_FRAME.knot.min) {
+          if (R3_FRAME.knot.whole) knot = true;
+          else crown = crown.clone().addScaledVector(UP_V, -(over - R3_FRAME.knot.keep) * sc.headGroup.getWorldScale(V()).y);
+        }
       }
       // (the longer lens by how much smaller the subject's head is than the toy's: Okafor and Ada keep the old lens)
       const small = sc ? Math.max(0, Math.min(1, (1 - DIMS[sc.id].headScale) / 0.22)) : 0;
       const z = P && kind !== 'ots' ? 1 : P ? R3_FRAME.otsPort : R3_FRAME.zoom[kind] ?? 1;
       // (a reader's wider lens: R3_PULL.read)
-      if (eye) cam = r3Frame(cam, eye, crown, aspect, P, (1 + (z - 1) * small) / (kind === 'ots' ? 1 : (plan.wide ?? 1)), kind !== 'ots' && (plan.wide ?? 1) > 1.02 ? R3_PULL.read.eyes : undefined);
+      if (eye) cam = r3Frame(cam, eye, crown, aspect, P, ((1 + (z - 1) * small) * (knot && !P && kind !== 'ots' ? R3_FRAME.knot.zoom : 1)) / (kind === 'ots' ? 1 : (plan.wide ?? 1)), kind !== 'ots' && (plan.wide ?? 1) > 1.02 ? R3_PULL.read.eyes : undefined, knot && !P && kind !== 'ots');
     }
     // (and stepped back on a longer lens: R3_PULL)
     if ((kind === 'close' || kind === 'single') && a && (plan.pull ?? 1) > 1) cam = pullBack(cam, a, plan.pull!);
@@ -3210,7 +3223,7 @@ function pullBack(c: CamPose, a: THREE.Vector3, m: number): CamPose {
   return { pos, target: pos.clone().add(d), fov: (Math.atan(Math.tan((c.fov * Math.PI) / 360) / m) * 360) / Math.PI, focus: c.focus + D * (m - 1) };
 }
 /** R3_FRAME: `c` on a lens `zoom` times longer, tilted down until `eye` sits R3_FRAME.eyes from the frame's top (never up) */
-function r3Frame(c: CamPose, eye: THREE.Vector3, crown: THREE.Vector3 | undefined, aspect: number, P: boolean, zoom: number, eyesAt?: number): CamPose {
+function r3Frame(c: CamPose, eye: THREE.Vector3, crown: THREE.Vector3 | undefined, aspect: number, P: boolean, zoom: number, eyesAt?: number, knot = false): CamPose {
   const tanV = Math.tan((c.fov * Math.PI) / 360) / zoom;
   const out: CamPose = { ...c, fov: (Math.atan(tanV) * 360) / Math.PI };
   const cam = camOf(out, aspect);
@@ -3222,7 +3235,9 @@ function r3Frame(c: CamPose, eye: THREE.Vector3, crown: THREE.Vector3 | undefine
     const k = crown.clone().applyMatrix4(cam.matrixWorldInverse);
     if (k.z < -0.05) rise = Math.min(rise, 0.5 - k.y / -k.z / tanV / 2 - (P ? R3_FRAME.head.port : R3_FRAME.head.land));
   }
-  if (!(rise > 0)) return out;
+  // (a top-knot: the frame may tilt up for it, the eyes no lower than R3_FRAME.knot.eyes)
+  if (knot) rise = Math.max(rise, Math.min(0, v - R3_FRAME.knot.eyes), -R3_FRAME.max);
+  if (knot ? Math.abs(rise) < 1e-4 : !(rise > 0)) return out;
   // (the tilt that takes the eyes from v to v - rise)
   const tilt = Math.atan((0.5 - (v - rise)) * 2 * tanV) - Math.atan((0.5 - v) * 2 * tanV);
   const right = V().setFromMatrixColumn(cam.matrixWorld, 0).normalize();

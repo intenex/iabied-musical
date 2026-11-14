@@ -185,3 +185,10 @@ Worktree `out/wt-r3-light2` (branch `r3-light2`), dev server :5467, scratch `~/c
    (`&toyr3read=0.04,1.5,0.9,1.6,36,0,0.36` is close to the look before). 9:16 is not pulled or widened (as before): its
    own camera already holds his hands (`p0.jpg`). Left: the lens is wide (25 mm) at 1 m; the clean long-lens medium
    needs June a step further from the table's end in 9-22 (the blocking, acting's).
+3. **June's top-knot whole in her closes (landed).** look.ts `R3_FRAME.knot`: `whole` (the headroom counts the knot's
+   top, not `keep` of it), `zoom` 0.84 (a knot wearer's close, single is that much looser in 16:9: with her knot the
+   head is a taller subject) and `eyes` 0.44 (the frame may tilt up for the knot until the eyes are that far from the
+   top; r3Frame's new `knot` argument: it only ever tilted down before). 01 at 41, 46, 60 and 16 at 33: the knot's top
+   is in with a little air, the eyes at 0.42-0.44 of the frame's height (`k1.jpg`). `&toyr3knot=0` is the old cut,
+   `&toyr3knot=zoom,eyes` to try. 9:16 keeps its lens (sized by height) and counts the whole knot too. The tilt follows
+   the steady eyes and crown as before: no new motion.
