@@ -3,9 +3,9 @@ import { FACE, type CharId } from './rig.ts';
 import { animOn } from './anim.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
 import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
-import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL } from './sculpt-face.ts';
+import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT } from './sculpt-face.ts';
 import { faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type VinylOpts } from './materials.ts';
-import { eyeMaterial, type EyeLights } from './eyes.ts';
+import { eyeMaterial, paintLid, lashFringe, browHair, LASH_VINYL, BROW_VINYL, BROW_HAIR, type EyeLights } from './eyes.ts';
 
 /**
  * DESIGNER TOY · THE FACE: the instrument the acting plays. ToyCharacter (character.ts) builds one ToyFace on its head
@@ -582,6 +582,7 @@ export class ToyFace {
   readonly jaw = new THREE.Group();
   readonly tongue = new THREE.Group();
   private faceM: THREE.MeshPhysicalMaterial | null = null;
+  private fringeM: THREE.MeshPhysicalMaterial | null = null;
   private weights: number[] = new Array(MORPHS.length).fill(0);
   /** the channels as last posed (face-rig.ts): mouth, brows, lids and squint mapped, FacePose.ch added, clamped */
   readonly channels: Channels = zeroCh();
@@ -613,6 +614,8 @@ export class ToyFace {
     const lc = new THREE.Color(FACE[this.id].skin).multiplyScalar(LID_TONE.k);
     lc.setRGB(lc.r * LID_TONE.warm[0], lc.g * LID_TONE.warm[1], lc.b * LID_TONE.warm[2]);
     const lidM = wear('skin', { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc });
+    // (the lash line and the lower lid's rim are painted on the shells, eyes.ts LID_PAINT)
+    lidM.vertexColors = true;
     return { faceM, lidM };
   }
 
@@ -621,7 +624,6 @@ export class ToyFace {
     const id = this.id;
     const F = FACE[id];
     const A = this.anchors;
-    const browM = wear('brow');
     const lashM = wear('lash');
     for (const s of [1, -1]) {
       const group = new THREE.Group();
@@ -633,21 +635,28 @@ export class ToyFace {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(F.eye.r, 64, 48), EYE_ID ? eyeIdMaterial(F.irisA) : mat);
       group.add(ball);
       // (each eye its own lid geometry: LID_CRESCENT bends it per eye)
-      const lidU = rigid(geo.lidU.clone(), lidM, group, 'lidU');
-      const lidD = rigid(geo.lidD.clone(), lidM, group, 'lidD');
+      const lidU = rigid(paintLid(geo.lidU.clone(), 'U', id, F.eye.r), lidM, group, 'lidU');
+      const lidD = rigid(paintLid(geo.lidD.clone(), 'D', id, F.eye.r), lidM, group, 'lidD');
       const lash = rigid(geo.lash.clone(), lashM, lidU, 'lash');
-      for (const m of [lidU, lidD, lash]) {
+      // (the lashes' fringe, eyes.ts LASH_FRINGE: fine lashes on the upper lid's edge, riding and bending with it)
+      const fg = lashFringe(id, F.eye.r);
+      const fringe = fg ? rigid(fg, (this.fringeM ??= wear('lash', LASH_VINYL)), lidU, 'lashes') : null;
+      for (const m of [lidU, lidD, lash, fringe]) {
+        if (!m) continue;
         m.castShadow = false;
         m.receiveShadow = false;
       }
       // (the lash rides the upper lid's edge, bent with it: its frame is the lid's, turned about the same x axis)
-      const lids = [lidU, lidD, lash];
-      const bend = { meshes: lids, rest: lids.map((m) => ({ p: Float32Array.from(m.geometry.getAttribute('position').array as Float32Array), n: Float32Array.from(m.geometry.getAttribute('normal').array as Float32Array) })), now: [0, 0, 0] };
+      const lids = fringe ? [lidU, lidD, lash, fringe] : [lidU, lidD, lash];
+      const bend = { meshes: lids, rest: lids.map((m) => ({ p: Float32Array.from(m.geometry.getAttribute('position').array as Float32Array), n: Float32Array.from(m.geometry.getAttribute('normal').array as Float32Array) })), now: lids.map(() => 0) };
       this.eyes.push({ group, ball, lidU, lidD, uni: uniforms, bend });
       // (EYE_TURN's lens: whichever camera draws the eye, its ball and lids turn for it, eyesFor)
-      for (const m of [ball, lidU, lidD, lash]) m.onBeforeRender = (_r, _s, camera) => this.eyesFor(camera);
+      for (const m of lids.concat(ball)) m.onBeforeRender = (_r, _s, camera) => this.eyesFor(camera);
       const bg = geo[s > 0 ? 'browL' : 'browR'];
       takeMorphs(bg);
+      // (the brow shaded as hair, eyes.ts BROW_HAIR, in the frame sculpt-face.ts browHead laid it in)
+      const bf = new THREE.Matrix4().makeTranslation(A.browL[0] * s, A.browL[1], A.browL[2]).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(A.browPitch, A.browYaw * s, 0, 'YXZ'))).multiply(new THREE.Matrix4().makeScale(s, 1, 1)).invert();
+      const browM = browHair(wear('brow', BROW_HAIR.on ? BROW_VINYL : {}), id, bf, F.brow, BROW_FIT.taper);
       const brow = rigid(bg, browM, this.headGroup, 'brow');
       brow.castShadow = false;
       brow.updateMorphTargets();
@@ -960,7 +969,7 @@ export class ToyFace {
       // (LID_SHUT: a shut eye sits lower in its socket, the ball and its lids flattened along the look)
       e.group.scale.z = 1 - LID_SHUT.flat * ss01(LID_SHUT.from, 1, blink);
       // (LID_CRESCENT: the edges arch in a hard squint)
-      this.bendLids(e, [LID_CRESCENT.up * cr, LID_CRESCENT.low * cr, LID_CRESCENT.up * cr], F.eye.r);
+      this.bendLids(e, [LID_CRESCENT.up * cr, LID_CRESCENT.low * cr, LID_CRESCENT.up * cr, LID_CRESCENT.up * cr], F.eye.r);
       e.uni.uLidU.value = eU;
       e.uni.uLidD.value = eD;
       // (the ball's shader shades under the lids' real edges: the upper lid's roll and the crescent's bend, eyes.ts)

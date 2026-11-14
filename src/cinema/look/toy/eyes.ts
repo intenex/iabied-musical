@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CharId } from './rig.ts';
+import { LID, type CharId } from './rig.ts';
 
 /**
  * DESIGNER TOY · THE EYES (anim-r3): the eyeball's shader, and the lash and brow materials. face.ts builds an eye from
@@ -127,10 +127,32 @@ export const EYE = {
   },
 };
 {
+  // (look-dev only, and guarded: a URL may change the numbers EYE already has, nothing else. Only EYE's own groups, only
+  // their own fields, only a value of the field's own type (a finite number, or numbers in a list of the same length);
+  // never a prototype's key; a malformed override is ignored)
   const q = Q.get('toyeye');
   if (q) {
-    const o = JSON.parse(q) as Record<string, Record<string, unknown>>;
-    for (const k in o) Object.assign((EYE as unknown as Record<string, object>)[k], o[k]);
+    try {
+      const own = (t: object, k: string) => k !== '__proto__' && k !== 'constructor' && k !== 'prototype' && Object.prototype.hasOwnProperty.call(t, k);
+      const plain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+      const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+      const o: unknown = JSON.parse(q);
+      const E = EYE as unknown as Record<string, unknown>;
+      if (plain(o))
+        for (const k of Object.keys(o)) {
+          if (!own(E, k)) continue;
+          const tgt = E[k], src = o[k];
+          if (!plain(tgt) || !plain(src)) continue;
+          for (const f of Object.keys(src)) {
+            if (!own(tgt, f) || !own(src, f)) continue;
+            const cur = tgt[f], nv = src[f];
+            if (typeof cur === 'number' && num(nv)) tgt[f] = nv;
+            else if (Array.isArray(cur) && Array.isArray(nv) && nv.length === cur.length && nv.every(num)) for (let i = 0; i < cur.length; i++) cur[i] = nv[i];
+          }
+        }
+    } catch {
+      // (ignored)
+    }
   }
 }
 
@@ -452,4 +474,220 @@ function eyeMaterialFlat(iris: number, irisA: number, pupilA: number) {
       }`,
   });
   return { mat, uniforms };
+}
+
+// ====================================================================== lids and lashes
+const ss = (a: number, b: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * THE LIDS' PAINT (vertex colours on the lid shells, × the lid's skin; paintLid): the upper lid's lash line, dark from the
+ * lid's edge up `w` × the eye's radius (`wOut` more by the outer corner, so the line thickens outward), and the lower
+ * lid's rim, a shade darker and warmer over `w`. The shell's cut face (the lid's thickness, which faced the lamp and read
+ * as a hard pale rim round the eye) takes the line's colour whole. `k` 0 leaves a lid unpainted. `&toyoff=lidpaint` off
+ */
+export const LID_PAINT = {
+  on: !OFF.has('lidpaint'),
+  upper: {
+    june: { w: 0.03, wOut: 0.04, col: [0.13, 0.08, 0.07], k: 1 },
+    felix: { w: 0.022, wOut: 0.012, col: [0.26, 0.17, 0.14], k: 1 },
+    ada: { w: 0.02, wOut: 0.015, col: [0.22, 0.14, 0.12], k: 1 },
+    okafor: { w: 0.02, wOut: 0.008, col: [0.3, 0.2, 0.17], k: 1 },
+  } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
+  lower: {
+    june: { w: 0.022, wOut: 0.008, col: [0.5, 0.33, 0.28], k: 1 },
+    felix: { w: 0.02, wOut: 0.004, col: [0.56, 0.38, 0.32], k: 1 },
+    ada: { w: 0.02, wOut: 0.004, col: [0.58, 0.4, 0.34], k: 1 },
+    okafor: { w: 0.02, wOut: 0.004, col: [0.58, 0.4, 0.34], k: 1 },
+  } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
+};
+/** paint a lid shell's lash line or rim into a `color` attribute (the lid material draws with vertex colours); r the eye's radius */
+export function paintLid(g: THREE.BufferGeometry, which: 'U' | 'D', id: CharId, r: number) {
+  const P = g.getAttribute('position'), N = g.getAttribute('normal');
+  const col = new Float32Array(P.count * 3).fill(1);
+  const sp = LID_PAINT[which === 'U' ? 'upper' : 'lower'][id];
+  const s = which === 'U' ? 1 : -1;
+  if (LID_PAINT.on && sp.k > 0)
+    for (let v = 0; v < P.count; v++) {
+      // (y up from the lid's edge; the shell's cut face looks back across the opening)
+      const y = P.getY(v) * s, out = ss(-0.3 * r, 0.85 * r, P.getX(v));
+      const w = (sp.w + sp.wOut * out) * r;
+      const k = Math.max(1 - ss(w * 0.55, w * 1.4, y), ss(0.25, 0.6, -N.getY(v) * s)) * sp.k;
+      for (let c = 0; c < 3; c++) col[v * 3 + c] = 1 + (sp.col[c] - 1) * k;
+    }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
+
+/**
+ * JUNE'S LASHES (LASH_FRINGE; lashFringe): a fringe of fine tapered lashes rooted on the upper lid's edge, sweeping out and
+ * curling up, short at the inner corner and long, dense and swept toward the outer one, so the lash line reads as a dark
+ * soft fringe that thickens outward and ends in a wing. Built in the lid's rest frame (it rides and bends with the upper
+ * lid, face.ts). `n` lashes from azimuth `a`[0] (inner) to [1] (outer) rad round the eye; lengths `len`[0]..[1] and root
+ * widths `wid` × the eye's radius; `sweep` how far they lean toward the outer corner (inner, outer), `curl` their upward
+ * curl, `lift` their rise from the lid's edge, `jit` the scatter. A character without an entry has none. `&toyoff=lashes` off
+ */
+export const LASH_FRINGE: Partial<Record<CharId, { n: number; a: [number, number]; len: [number, number]; wid: number; sweep: [number, number]; curl: number; lift: number; jit: number }>> = OFF.has('lashes')
+  ? {}
+  : {
+      june: { n: 72, a: [-0.62, 1.0], len: [0.045, 0.19], wid: 0.034, sweep: [0.1, 1.2], curl: 0.5, lift: 0.12, jit: 0.2 },
+    };
+/** the fringe's own vinyl (over the wardrobe's `lash`): near black and matt, so the lashes stay dark under the lamp */
+export const LASH_VINYL = { color: 0x0e0908, rough: 0.95, coat: 0, sheen: 0, wrap: 0.05, speckle: 0, side: THREE.DoubleSide };
+export function lashFringe(id: CharId, r: number): THREE.BufferGeometry | null {
+  const S = LASH_FRINGE[id];
+  if (!S) return null;
+  const R = LID.outer * r - 0.0002;
+  const pos: number[] = [], nor: number[] = [], idx: number[] = [];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const SEG = 4, SIDES = 3;
+  for (let i = 0; i < S.n; i++) {
+    const u = (i + 0.5 + 0.35 * rnd()) / S.n;
+    const a = S.a[0] + (S.a[1] - S.a[0]) * u;
+    const o = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), t = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), up = new THREE.Vector3(0, 1, 0);
+    const grow = ss(0.05, 1, u);
+    const len = (S.len[0] + (S.len[1] - S.len[0]) * grow * grow) * r * (1 + S.jit * rnd());
+    const sweep = S.sweep[0] + (S.sweep[1] - S.sweep[0]) * grow + S.jit * 0.6 * rnd();
+    const d = o.clone().addScaledVector(t, sweep).addScaledVector(up, S.lift + S.jit * 0.3 * rnd()).normalize();
+    const root = o.clone().multiplyScalar(R).addScaledVector(up, -0.0003);
+    // (a frame across the lash: the lid's tangent and the lash's own up)
+    const e1 = t.clone().addScaledVector(d, -t.dot(d)).normalize(), e2 = new THREE.Vector3().crossVectors(d, e1);
+    const base = pos.length / 3;
+    for (let k = 0; k <= SEG; k++) {
+      const q = k / SEG;
+      const c = root.clone().addScaledVector(d, len * q).addScaledVector(up, len * S.curl * q * q);
+      const w = S.wid * r * (1 - q) ** 0.8 * (0.75 + 0.5 * grow);
+      for (let j = 0; j < SIDES; j++) {
+        const th = (j / SIDES) * Math.PI * 2;
+        const off = e1.clone().multiplyScalar(Math.cos(th) * w).addScaledVector(e2, Math.sin(th) * w * 0.6);
+        const p = c.clone().add(off);
+        pos.push(p.x, p.y, p.z);
+        // (shaded as the lid's edge is: the lashes take the light softly, as one fringe)
+        const n = o.clone().addScaledVector(up, 0.5).addScaledVector(off.normalize(), 0.35).normalize();
+        nor.push(n.x, n.y, n.z);
+      }
+    }
+    for (let k = 0; k < SEG; k++)
+      for (let j = 0; j < SIDES; j++) {
+        const a0 = base + k * SIDES + j, a1 = base + k * SIDES + ((j + 1) % SIDES), b0 = a0 + SIDES, b1 = a1 + SIDES;
+        idx.push(a0, a1, b0, a1, b1, b0);
+      }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
+  g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(pos.length / 3).fill(1), 1));
+  g.setIndex(idx);
+  return g;
+}
+
+// ====================================================================== brows
+/**
+ * THE BROWS AS HAIR (BROW_HAIR; browHair): the brow's sculpt (sculpt-face.ts browField, with the face's morphs) shaded as
+ * dense short hairs. In the brow's own frame (x along it from the inner end out, y across) the hairs follow a flow: upright
+ * at the inner end, laid over toward the tail, the upper rows leaning down and the lower up so they meet along the middle.
+ * Two layers of hairs `pitch` apart and `len` long (head units), and clumps three hairs wide that still read in a mid shot,
+ * vary the colour by `contrast` (`light` of that lighter than the brow's own colour); the outline is feathered: the brow
+ * fades over `edge`[0]..[1] of its half height in from its rim (and at its ends), broken into hair tips by `tips`, so its
+ * edge is soft and hairy, not a moulded bar's. The vinyl is matt (BROW_VINYL: no coat, the bar's long highlight gone). `wild` scatters the
+ * hairs' directions (June's neat, Felix's a bit unruly), `flow` the upright angle at the inner end and the laid-over one at
+ * the tail (rad), `lean` how much the rows lean together. The pattern reads the rest position, so it rides the brow's
+ * morphs. `&toyoff=browhair` leaves the plain vinyl brow
+ */
+export const BROW_HAIR: { on: boolean } & Record<CharId, { pitch: number; len: number; contrast: number; light: number; edge: [number, number]; tips: number; wild: number; flow: [number, number]; lean: number }> = {
+  on: !OFF.has('browhair'),
+  june: { pitch: 0.001, len: 0.0085, contrast: 0.5, light: 0.9, edge: [-0.12, 0.26], tips: 0.5, wild: 0.1, flow: [1.15, 0.1], lean: 0.3 },
+  felix: { pitch: 0.0012, len: 0.0105, contrast: 0.6, light: 1.0, edge: [-0.12, 0.24], tips: 0.7, wild: 0.3, flow: [1.2, 0.16], lean: 0.35 },
+  ada: { pitch: 0.0009, len: 0.008, contrast: 0.45, light: 0.9, edge: [-0.12, 0.26], tips: 0.5, wild: 0.1, flow: [1.15, 0.1], lean: 0.3 },
+  okafor: { pitch: 0.0013, len: 0.012, contrast: 0.5, light: 0.8, edge: [-0.12, 0.24], tips: 0.7, wild: 0.35, flow: [1.15, 0.2], lean: 0.35 },
+};
+/** the brow's own vinyl over the wardrobe's `brow`: matt hair, no clear coat */
+export const BROW_VINYL = { rough: 0.9, coat: 0, sheen: 0.25, speckle: 0 };
+const BROW_FRAG_PRE = /* glsl */ `
+uniform vec4 uBrowDim; uniform vec4 uBrowHair; uniform vec4 uBrowEdge; uniform vec4 uBrowFlow;
+varying vec3 vBrowP; varying vec3 vBrowN;
+float browH(vec2 p) { p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.56); return fract(p.x * p.y); }
+float browVN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(browH(i), browH(i + vec2(1.0, 0.0)), f.x), mix(browH(i + vec2(0.0, 1.0)), browH(i + vec2(1.0, 1.0)), f.x), f.y); }
+// one layer of hairs: q.x across them (a hair a cell), q.y along (a hair a cell, each row its own phase)
+float browLayer(vec2 q, float seed, out float tone) {
+  float i = floor(q.x), f = fract(q.x);
+  float ph = browH(vec2(i, seed));
+  float j = floor(q.y + ph), g = fract(q.y + ph);
+  tone = browH(vec2(i + seed, j));
+  float prof = smoothstep(0.0, 0.42, 0.5 - abs(f - 0.5));
+  float tip = smoothstep(0.0, 0.2, g) * (1.0 - smoothstep(0.6, 1.0, g));
+  return prof * mix(0.45, 1.0, tip);
+}
+`;
+const BROW_FRAG = /* glsl */ `
+{
+  float bu = vBrowP.x / uBrowDim.x + 0.5;
+  float byr = vBrowP.y - uBrowDim.z * (1.0 - (2.0 * bu - 1.0) * (2.0 * bu - 1.0)) - uBrowDim.w * vBrowP.x;
+  // (the brow's half height here: sculpt-face.ts browField's taper)
+  float bhh = uBrowDim.y * (1.0 - uBrowFlow.w * clamp(bu, 0.0, 1.0)) * (bu < 0.15 ? 0.85 + max(bu, 0.0) : 1.0);
+  float by = byr / bhh;
+  // the flow: the hairs' slope falls from the inner end's (upright) to the tail's (laid over); G is the line a hair follows
+  // (the slope's integral along the brow), so the hairs are drawn across their own lines, never sheared
+  float bm0 = tan(uBrowFlow.x), bm1 = tan(uBrowFlow.y), bk = 0.14, bue = max(bu, 0.0);
+  float bex = exp(-bue / bk);
+  float bG = uBrowDim.x * (bm1 * bu + (bm0 - bm1) * bk * (1.0 - bex));
+  float bm = bm1 + (bm0 - bm1) * bex;
+  float bct = inversesqrt(1.0 + bm * bm);
+  // (the rows lean together: the upper rows' slope less, the lower rows' more)
+  float boff = byr - bG + uBrowFlow.z * by * vBrowP.x;
+  // (unruly: the hairs wander off their lines a little, smoothly)
+  float bwav = uBrowHair.w * (browVN(vBrowP.xy / 0.006) - 0.5) * 6.0;
+  vec2 bq = vec2(boff * bct / uBrowHair.x + bwav, (vBrowP.x + 0.85 * (bG - uBrowDim.x * bm1 * bu) + boff * bm * bct) / uBrowHair.y);
+  float t1, t2, t3;
+  float h1 = browLayer(bq, 3.7, t1);
+  // (a second layer crossing the first at a small angle)
+  float bm2 = bm + 0.2;
+  float bct2 = inversesqrt(1.0 + bm2 * bm2);
+  float boff2 = boff - 0.2 * vBrowP.x;
+  vec2 bq2 = vec2(boff2 * bct2 / (uBrowHair.x * 1.37) + 11.3 - bwav * 0.7, bq.y * 1.25 + 4.1);
+  float h2 = browLayer(bq2, 9.2, t2);
+  float hair = max(h1, h2 * 0.9);
+  float tone = h1 >= h2 * 0.9 ? t1 : t2;
+  // the clumps: the same flow three hairs wide, what still reads when the hairs are finer than the pixels
+  float clump = browLayer(vec2(bq.x * 0.3 + 7.7, bq.y * 0.6 + 2.3), 5.1, t3);
+  float bw = fwidth(bq.x);
+  float bfine = 1.0 - smoothstep(0.4, 1.1, bw), cfine = 1.0 - smoothstep(0.4, 1.1, bw * 0.3);
+  hair = mix(mix(0.62, clump, cfine), hair, bfine);
+  tone = mix(mix(0.5, t3, cfine * 0.6), tone, bfine);
+  diffuseColor.rgb *= (1.0 + uBrowHair.z * (tone - 0.5) * 2.0 * mix(1.0, uBrowEdge.w, step(0.5, tone))) * mix(0.6, 1.0, hair);
+  // the outline: soft over uBrowEdge.y of the half height, and at the ends, breaking into hair tips
+  float be = min(1.0 - abs(by), min(bu / 0.07, (1.0 - bu) / 0.1) * max(uBrowEdge.y, 0.0));
+  diffuseColor.a *= smoothstep(uBrowEdge.x, uBrowEdge.y, be + uBrowEdge.z * (hair - 0.55));
+}
+`;
+/**
+ * a brow's vinyl (the wardrobe's `brow`) shaded as hair. `frame` takes head space to the brow's own (the inverse of the frame
+ * sculpt-face.ts browHead lays the brow in), `dim` the brow's length, thickness, arch and tilt (rig.ts FACE.brow)
+ */
+export function browHair(m: THREE.MeshPhysicalMaterial, id: CharId, frame: THREE.Matrix4, dim: { len: number; th: number; arch: number; tilt: number }, taper: number) {
+  if (!BROW_HAIR.on) return m;
+  const B = BROW_HAIR[id];
+  const u = {
+    uBrowInv: { value: frame },
+    uBrowDim: { value: new THREE.Vector4(dim.len, dim.th, dim.arch, dim.tilt) },
+    uBrowHair: { value: new THREE.Vector4(B.pitch, B.len, B.contrast, B.wild) },
+    uBrowEdge: { value: new THREE.Vector4(B.edge[0], B.edge[1], B.tips, B.light) },
+    uBrowFlow: { value: new THREE.Vector4(B.flow[0], B.flow[1], B.lean, taper) },
+  };
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.onBeforeCompile = (shader, renderer) => {
+    prev.call(m, shader, renderer);
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform mat4 uBrowInv; varying vec3 vBrowP; varying vec3 vBrowN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBrowP = (uBrowInv * vec4(position, 1.0)).xyz; vBrowN = mat3(uBrowInv) * normal;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${BROW_FRAG_PRE}`).replace('#include <color_fragment>', `#include <color_fragment>\n${BROW_FRAG}`);
+  };
+  m.customProgramCacheKey = () => `${key.call(m)}-browhair`;
+  m.transparent = true;
+  m.depthWrite = false;
+  return m;
 }
