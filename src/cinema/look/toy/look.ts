@@ -12,6 +12,7 @@ import { ENTRY_LIGHT } from './set-room.ts';
 import { OPENINGS, leafMatrix, openness, type Opening } from './set-openings.ts';
 import { vinyl } from './materials.ts';
 import { night } from './set-night.ts';
+import { CITY_LENS } from './set-city.ts';
 import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_RULES, approvedFor, holdsWide, type ApprovedPlan } from './look-approved.ts';
 import { beforeRetime } from '../../../show/retime-map.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
@@ -1149,6 +1150,9 @@ class ToyLook implements Look {
     const played = playedKind(f.shot.kind, plan);
     const r3Ap = R3_OFF || FORCE_CAM || FREE_CAM ? 0 : played === 'close' ? R3_LENS.close : played === 'single' ? R3_LENS.single : played === 'ots' ? R3_LENS.ots : played === 'two' ? R3_LENS.two : 0;
     cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: r3Ap || (FORCE_CAM ? 0.0024 : insert ? INSERT.aperture : close ? 0.0042 : single ? 0.0036 : 0.0024) });
+    // (r3:light2: the city's small lights draw their own lens discs: set-city.ts CITY_LENS)
+    CITY_LENS.aperture = cin.samples > 1 ? cin.lens.aperture : 0;
+    CITY_LENS.focus = cin.lens.focus;
     // (the aperture samples centred on the lens axis whatever the frame's sub-frame count: Lens.centred, LENS_CENTRED)
     cin.lens.centred = LENS_CENTRED;
     // 5. props in hand, chairs, then the set

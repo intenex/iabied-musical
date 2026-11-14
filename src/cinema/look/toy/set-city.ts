@@ -216,7 +216,16 @@ function buildingMaterial(o: BuildingOpts) {
  * dot, additive and HDR (× `gain`), at least `minPx` pixels wide at 1080p so none shimmers; the city's lit fraction puts
  * them out through the night and the day puts out the rest. `&toycitypts=0` turns them off, `&toycitypts=K` scales `gain`.
  */
-export const CITY_POINTS = { clusters: 46, gain: 3.2, minPx: 2.6, size: [0.3, 0.55] as [number, number], avenue: 34 };
+export const CITY_POINTS = { clusters: 46, gain: 3.2, minPx: 2.6, size: [0.3, 0.55] as [number, number], avenue: 34, bokeh: 0.85, level: 1.2 };
+/**
+ * r3:light2: the lens as the look last set it (look.ts writes it every frame; aperture 0: no lens). Out of focus, a point
+ * draws its own disc: `bokeh` of the lens's blur circle wide at the point's distance (the lens is a few pinhole views,
+ * each standing for that share of the aperture; the lens fill softens their sum into one disc), at `level` of scene
+ * light. As 2.6-pixel dots the lens fill could not resolve them: its 28 taps turned each dot, four views of it, into a
+ * square cluster of specks (01 at 41, 46, 60, the window at the top right). `&toycitybokeh=0` draws the dots as before.
+ */
+export const CITY_LENS = { aperture: 0, focus: 10 };
+const CITY_BOKEH_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toycitybokeh') === '0';
 const CITY_PTS_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycitypts') : null;
 function cityPoints(r: () => number) {
   const pos: number[] = [], col: number[] = [], size: number[] = [], seed: number[] = [];
@@ -260,7 +269,7 @@ function cityPoints(r: () => number) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1));
   g.setAttribute('aSeed', new THREE.Float32BufferAttribute(seed, 1));
-  const U = { uGain: { value: 0 }, uLitK: { value: 1 }, uScale: { value: 540 }, uMinPx: { value: C.minPx } };
+  const U = { uGain: { value: 0 }, uLitK: { value: 1 }, uScale: { value: 540 }, uMinPx: { value: C.minPx }, uAp: { value: 0 }, uFocus: { value: 10 }, uBokeh: { value: C.bokeh }, uLevel: { value: 0 } };
   const m = new THREE.ShaderMaterial({
     uniforms: U,
     transparent: true,
@@ -269,22 +278,27 @@ function cityPoints(r: () => number) {
     fog: false,
     vertexShader: /* glsl */ `
       attribute float aSize; attribute float aSeed; attribute vec3 color;
-      uniform float uScale, uMinPx, uLitK; varying vec3 vCol;
+      uniform float uScale, uMinPx, uLitK, uGain, uAp, uFocus, uBokeh, uLevel; varying vec3 vCol; varying float vT;
       void main(){
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
         float px = aSize * uScale * projectionMatrix[1][1] / max(-mv.z, 0.1);
         float mn = uMinPx * uScale / 540.0;
+        float base = max(px, mn);
+        // (r3:light2: the lens's blur circle here, in pixels: the point's own disc once it is wider than the dot)
+        float coc = 2.0 * uAp * uScale * projectionMatrix[1][1] * abs(1.0 / max(-mv.z, 0.1) - 1.0 / max(uFocus, 0.05)) * uBokeh;
+        vT = clamp((coc / base - 1.0) / 2.0, 0.0, 1.0);
         // (a point smaller than the minimum is drawn at the minimum and dimmed by the area it gained)
-        vCol = color * step(aSeed, uLitK) * min(1.0, (px * px) / (mn * mn) + 0.35);
-        gl_PointSize = max(px, mn);
+        vCol = color * step(aSeed, uLitK) * mix(uGain * min(1.0, (px * px) / (mn * mn) + 0.35), uLevel, vT);
+        gl_PointSize = max(base, coc);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uGain; varying vec3 vCol;
+      varying vec3 vCol; varying float vT;
       void main(){
         float d = length(gl_PointCoord - 0.5) * 2.0;
-        float a = 1.0 - smoothstep(0.45, 1.0, d);
-        gl_FragColor = vec4(vCol * uGain * a, 1.0);
+        // (a dot's soft falloff; a lens disc is flat with a soft rim)
+        float a = 1.0 - smoothstep(mix(0.45, 0.78, vT), 1.0, d);
+        gl_FragColor = vec4(vCol * a, 1.0);
       }`,
   });
   const pts = new THREE.Points(g, m);
@@ -293,6 +307,8 @@ function cityPoints(r: () => number) {
   pts.renderOrder = -5;
   pts.onBeforeRender = (renderer) => {
     U.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 2;
+    U.uAp.value = CITY_BOKEH_OFF ? 0 : CITY_LENS.aperture;
+    U.uFocus.value = CITY_LENS.focus;
   };
   const k = CITY_PTS_Q === null ? 1 : Number(CITY_PTS_Q) || 0;
   pts.visible = k > 0;
@@ -300,6 +316,7 @@ function cityPoints(r: () => number) {
     pts,
     update(n: NightState) {
       U.uGain.value = C.gain * k * (1 - n.day);
+      U.uLevel.value = C.level * k * (1 - n.day);
       // (the night's lit fraction runs about 0.1 … 0.5: the points go out with the windows, a third stay on)
       U.uLitK.value = 0.33 + 1.4 * n.lit;
     },

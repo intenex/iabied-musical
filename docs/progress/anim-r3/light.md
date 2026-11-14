@@ -213,3 +213,12 @@ Worktree `out/wt-r3-light2` (branch `r3-light2`), dev server :5467, scratch `~/c
    - **The white table was the rim panel**, not the grade: at 0.55 m behind the head its cool light washed the table
      top in front of a seated subject (`u012.jpg`: rim off | before | after). `R3_CLOSE.rimDist` 0.3 m and `rimSize`
      0.136 m (0.55 and 0.25: the same solid angle at the head, a third of the spill). `&toycloserim=w,h,dist`.
+5. **The city's small lights as lens discs (landed).** Found which: not the blur's shape but its reach. The points
+   (set-city.ts `CITY_POINTS`, 2.6-pixel additive dots that write no depth) were drawn once per lens view, and the lens
+   fill's 28 taps cannot resolve a dot that small: each became a square cluster of ring-shaped specks (`cb60.png` left).
+   Now each point draws its own disc when the lens is open: set-city.ts `CITY_LENS` (aperture and focus, written by
+   look.ts after `cin.shot`; 0 with one sub-frame), `CITY_POINTS.bokeh` 0.85 (the disc's width as a share of the blur
+   circle at the point's distance) and `level` 1.2 (its scene light); in focus they are the dots as before. `cb3.png`:
+   01 at 60 and 41, 16 at 33. `&toycitybokeh=0` is the look before. Edits marked `// r3:light2`.
+   Left: the near towers' lit windows are window-shaped quads on the facades (r3-set's), so they blur to soft cups, not
+   discs; the roof garden's string lights (a few orange specks, 01 at 60 by the vase) are still dots.
