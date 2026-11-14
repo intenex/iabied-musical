@@ -46,6 +46,11 @@ their own `SKIN` rows on their toy heads; not tuned (the director: June and Feli
    - r3-lips: the tongue's highlight at a quarter (`TONGUE_SPEC`), the mouth's inside near black through a sealed pucker
      (`MOUTH_IN_SEAL`).
 
+8. a compile fix (af764ecb5): the oily lobe's two lines are inside `#ifdef USE_CLEARCOAT`. r3-eyes' new lid shells are a skin
+   with `coat: 0` (face.ts `lidM`, `LID_TONE2`): three then defines no clearcoat fields, the program failed, and the lids
+   were not drawn from that change until this fix (r3-cloth read the console error). With the lids drawing, `LID_TONE2`
+   reads darker than the face round it (r3-eyes told: see Asks).
+
 **In flight:** nothing uncommitted.
 
 **The exact next step**
@@ -72,13 +77,18 @@ npx tsx render/frames.ts --lab look-toy-lips --video easy-3d --at 0,3,4,8,9,11 -
 # A/B: add &toyskin=off (every feature at 0: near the old vinyl skin) or &toyskin=scatter:0,thru:0,zones:0,oil:0,pores:0,lips:0,tone:0
 # look-dev: &toydbg=8 zones, 9 thin flesh (r) / a nostril (g) / an eye's surround (b), 10 the albedo, 11 the lips' gloss / the coat / the roughness, 3 toyShade (r) and the occlusion as used (g)
 ```
-**Always look at a whole frame after a GLSL edit.** A skin material that fails to compile draws nothing and prints
-nothing in `frames.ts`: the neck, arms and hands (or the face) just vanish. (It happened once here: a `#define` under
-`TOY_FACE` used by all skin.)
+**Always look at a whole frame after a GLSL edit, and after another builder changes a skin material's options.** A skin
+material that fails to compile draws nothing and prints nothing in `frames.ts`: the neck, arms and hands, the face or the
+lids just vanish (the browser console has "program not valid"). It happened twice here: a `#define` under `TOY_FACE` used
+by all skin (caught before landing), and the oily lobe writing `material.clearcoat` on a skin built with `coat: 0` (landed;
+fixed at af764ecb5). Every skin variant must compile: with and without `face`, `hand`, a coat, a sheen. Anything that
+reads `clearcoat*` or `sheen*` goes inside `USE_CLEARCOAT` / `USE_SHEEN`.
 
-Evidence kept in `~/code/iabied-musical/out/r3/skin/`: `base/` (before, the old proportions), `a3/` (step 1, 16:9 and
-`a3/v` 9:16, with book-12, 16, 19), `off/` (the same frames with `&toyskin=off`), `lips0/` (the mouth before) and
-`lips3/`, `lips4/` (after: the lab sheets and the film frames).
+Evidence kept in `~/code/iabied-musical/out/r3/skin/`: `base/` (before: the vinyl skin on the old proportions, book-01 at
+30, 41, 46, 84), `lips0/` (the mouth before, the lips lab), `c1/` (the first fit on the human head: the "sunburn" the
+director's review flagged, book-01 at 41, 46, 84), `final/` (the landed state: book-01 at 17, 41, 53, 84, 9:16 in
+`final/v`, book-12 at 10.5 and 28, book-16 at 24 and 31, book-19 at 51 and 60.2, and `sheet.jpg`). `px.sh <image> <x,y>...`
+prints a patch's mean colour.
 
 ## What the skin is (all in `materials.ts`, medium `'skin'`, the define `TOY_SKIN`)
 
@@ -138,8 +148,11 @@ few noise reads, 19 small exponentials on a hand.
   key-to-fill ratio on faces is safe. A soft rim from the window side would show the new transmission on ears.
 - **r3-face:** keep `FACE[id].nose`, `.ear`, `.cheek`, `faceAnchors().nose` and the uniforms `uEyeGeo`, `uBrowGeo`,
   `uMouthLine` meaning what they mean now (or tell me): the zones read them. Keep the `lipc` attribute on the face mesh.
-- **r3-eyes:** the face's skin round each eye is now a little deeper and warmer (`SKIN_SOCKET` 0.32 of `SKIN_SOCKET_TINT`).
-  The lid shells (`lidM`, `LID_TONE`, your vertex colours) read a touch paler against it: a few points off `LID_TONE.k`
-  would seat them. The lids take the skin's diffusion and tone already (they are medium `'skin'`).
+- **r3-eyes:** the skin has no socket darkening any more (removed at 17be4e6f) and no zone right round an eye's opening
+  (`SKIN_LID_CLEAR`), and the face's baked occlusion there is lifted (`SKIN_LID_AO_LIFT` 0.85), so the face beside a lid is
+  plain skin. `LID_TONE2` (k 0.84, warm 1 / 0.9 / 0.82) was set while the lid shells were not drawing (the compile bug
+  above) and against the old sockets: now that they draw it reads darker and browner than the face (June's blink in the
+  face lab, 19 at 51). It wants about k 0.95-1.0, warm 1. The lids take `SKIN[who].tone`, the diffusion and the key as the
+  face does (medium `'skin'`).
 - **r3-hair:** Felix's painted stubble dots are off (`SKIN.felix.beardDots = 0`); a cool shadow stays under where the
   stubble grows (`SKIN.felix.beard`). Okafor keeps his painted grey dots until he has hairs.
