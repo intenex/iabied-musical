@@ -2,15 +2,18 @@
 
 ## RESUME HERE
 
-**State (landing 1).** `src/cinema/look/toy/cloth.ts` is in and dresses two pieces: June's cardigan (`outer`, a chunky
-knit) and Felix's overshirt (`outer`, a chambray weave). Everything else still wears the wardrobe's vinyl.
+**State (landing 2).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit), tee (charcoal jersey, a
+ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
+buttonholes, worn pale edges), tee (mustard jersey), jeans (indigo twill, felled seams in tan thread, faded thigh fronts,
+a stitched hem) and buttons (horn, four holes, thread). Shoes, Ada and Okafor keep the wardrobe's vinyl (the director's
+cut-down, 2026-11-13).
 
-**Next, in this order** (the director's cut-down, 2026-11-13: June and Felix only; no shoes, Ada or Okafor):
-1. June's tee (charcoal jersey), Felix's tee (mustard jersey), Felix's jeans (indigo twill), June's trousers (dark twill):
-   add a `jersey` and a `twill` kind to `FABRICS` in cloth.ts (the pattern is `clField` + `clShade` per kind).
-2. Stitching on the chambray (placket, pocket, hem, cuffs: lines in the garment's coordinates), buttons (the `trim`
-   piece: brown, four holes), the worn edges (the `clWear` attribute is already computed; `WEAVE.wear`).
-3. The cardigan's fuzz (a grazing-angle lobe after `#include <lights_fragment_end>`, or a shell).
+**Next, in this order:**
+1. The cardigan's fuzz: a grazing-angle lobe after `#include <lights_fragment_end>` (asperity scatter: `pow(1 - NdotV, 3)`
+   times the diffuse light, broken up by a fibre noise in rest space), or a thin shell of fibres.
+2. A 2 s clip of a wide (book-01 46-48) stepped through for crawl: `render/render.ts ... --from 46 --to 48`.
+3. Stitching still missing on the shirt: the collar's edge, the yoke and armhole seams, the cuff rolls. The cardigan's
+   dropped-shoulder seam as a ridge. Parallax on the knit.
 
 **How to verify.** `npx tsx render/frames.ts --video book-01 --at 12,30,41,46,53,84 --out <dir> --base http://127.0.0.1:5455 --q '&toysamples=4'`,
 then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan) and `ref_017.jpg` (shirt). 9:16: add
@@ -39,11 +42,14 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
 
 | name | what |
 |---|---|
-| `CARDIGAN`, `CHAMBRAY` | a fabric: colours, vinyl base options, `gauge` (column/thread width, row height, relief depth, figure metres), `off`, `open` |
-| `KNIT` | the stitch's profile: `slant`, `round`, `mid`, `valley`, `base`; the cavity's colour reach `cavA`, `cavR`, `gap`; ribs `ribW`, `ribH`, `ribDepth`, `cuffRibs` |
-| `WEAVE` | `weft` (the pale thread's share), `slubL`, `slub`, `wear`, `mottle` |
-| `WEAR` | curvature (1/m) from which an edge counts as worn (`clWear` attribute, computed on the page from the mesh) |
-| `BODY_CORNER`, `ARM_ARC` | the coordinates' rounded rectangle and elbow arc |
+| `CARDIGAN`, `jersey()`, `CHAMBRAY`, `JEANS`, `TROUSERS`, `BUTTON` | a fabric: colours, vinyl base options, `gauge` (column/thread width, row height, relief depth, figure metres), `off`, `open`, `rib`, `neck`, `wear`, `thread`, `sewing`, `weft`, `fade` |
+| `FABRICS` | which piece of whom wears what (drop an entry and the piece is vinyl again) |
+| `KNIT` | the stitch's profile: `slant`, `round`, `mid`, `valley`, `base`; the cavity's colour reach `cavA`, `cavR`, `gap`; ribs `ribRound`, `ribCav` |
+| `WEAVE` | `weft` (the pale thread's share), `slubL`, `slub`, `mottle` |
+| `TWILL` | `round`, `weftTo`, `slubL`, `slub` |
+| `STITCH`, `PLACKET`, `POCKET_IN`, `HEM_UP`, `HOLE`, `FELL` | the sewing: thread width, stitch length and gap, relief, the rows' offsets, buttonholes, the jeans' felled seams |
+| `WEAR` | curvature (1/m) from which an edge or fold counts as worn (`clWear` attribute, computed on the page from the mesh) |
+| `BODY_CORNER`, `LIMB_ARC` | the coordinates' rounded rectangle and the elbow's and knee's arc |
 | `&toycloth=off` | the wardrobe's vinyl on everything (A/B) |
 | `&toyclothdbg=1/2/3` | the coordinates, the footprint's fades, the wear |
 
@@ -53,9 +59,16 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
   `toysamples=4`, alternating on/off twice on a busy machine: medians 391 / 216 ms on, 240 / 227 ms off; minima 192-223 on,
   190-199 off. Evidence: `~/code/iabied-musical/out/r3/cloth/base` (before), `v4` (after), `ref` (reference crops).
 
+- **2** tees (jersey), trousers and jeans (twill, seams), the shirt's stitching, buttonholes and worn edges, horn buttons
+  (hook unchanged: `kit('trim')` already goes through `clothFor`). Evidence: `out/r3/cloth/v6`.
+
 ## Asks (for other owners)
 
 - **r3-body (sculpt.ts):** when the cardigan's front band or collar roll moves, either keep `openW` as
   `o0 + o1 * smoothstep(hy + y0, hy + y1, y)` and tell me the numbers (`CARDIGAN.open`), or mark the band in the `knit`
   attribute (mask 1 on the band and collar roll) and I drop the in-shader mask. Same for Felix's placket when stitching lands.
+- **r3-body (sculpt.ts):** these mirror your numbers and must move with them: Felix's `openW` (0.034 + 0.035 ss(hy+0.08, hy+shoulderY)),
+  his hem (hy - 0.04), pocket box ([0.062, hy+0.16], half 0.024 x 0.028), button heights (hy + 0.02/0.08/0.14/0.2, 0.01 in
+  from the edge), the tees' neck hole (TEE_NECK_X, neckR + 0.012 / 0.006, TEE_RIB.r, centre hy + neck + 0.022), the legs' end (0.94 of the shin).
+  They live in `CHAMBRAY.sewing`, `CHAMBRAY.open`, `jersey(...)` in FABRICS, `coordUniforms`.
 - **r3-body:** the `part` attribute (0 body, 1 sleeves) is what tells a sleeve from the body. Keep it on parted garments.

@@ -17,8 +17,11 @@ import type { VinylOpts } from './materials.ts';
  *                       the back and turn the sides without smearing; y: the height, curling over the shoulder line
  *                       (YOKE) so rows cross the top of the shoulders instead of stretching along them.
  *   a sleeve (part 1)   x: the angle round the arm's centreline (a whole number of columns round it: no seam); y: the
- *                       distance along the centreline, which rounds the bind pose's bent elbow on an arc (ARM_ARC), so
+ *                       distance along the centreline, which rounds the bind pose's bent elbow on an arc (LIMB_ARC), so
  *                       rows stay square to the arm above and below the elbow.
+ *   a trouser leg       the same round the leg's centreline (hip, the bind pose's bent knee, ankle), for what lies past the
+ *                       hip joint along the thigh; the seat and waist take the body's. Its angle is 0 on the inseam and
+ *                       wraps on the outseam, where the seams are drawn.
  * `part` is the sculpt's own attribute (sculpt.ts meshSkinned: 0 the body, 1 the sleeves); the sleeve leaves the body
  * at a real crossing of two meshes, which reads as the set-in seam it is.
  *
@@ -35,11 +38,11 @@ const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search)
 export const CLOTH_OFF = Q.get('toycloth') === 'off';
 const CLOTH_DBG = Number(Q.get('toyclothdbg') ?? 0);
 
-type Kind = 'knit' | 'weave';
+type Kind = 'knit' | 'weave' | 'twill' | 'button';
 
 interface Fabric {
   kind: Kind;
-  /** the yarn's colour, and the second colour (knit: the factor on it deep between stitches; weave: the weft) */
+  /** the yarn's colour, and the second colour (knit: the factor on it deep between stitches; weave and twill: the weft) */
   color: number;
   color2: [number, number, number] | number;
   /** vinyl()'s options under the fabric */
@@ -50,8 +53,21 @@ interface Fabric {
   gauge: [number, number, number];
   /** how far the trunk's garment stands off the body (sculpt.ts addTorso's `off`): the coordinates' rectangle follows it */
   off: number;
-  /** the open front's edge as sculpt.ts cuts it: half-width = o0 + o1 * smoothstep(y0, y1, y - hip height); `band` the ribbed band's width from it (0 none) */
-  open?: { o0: number; o1: number; y0: number; y1: number; band: number };
+  /** the open front's edge as sculpt.ts cuts it: half-width = o0 + o1 * smoothstep(y0, shoulder height, y), y0 from the hip's height; `band` the ribbed band's width from it (0 none) */
+  open?: { o0: number; o1: number; y0: number; band: number };
+  /** knit: the ribs' width (hem, cuff), their spacing along the front band, their relief over the stitches', how many round a cuff */
+  rib?: { w: number; h: number; depth: number; cuff: number };
+  /** knit: a ribbed neckline as sculpt.ts topPiece cuts it (TEE_NECK_X, the hole's radius over the neck's, TEE_RIB.r) and how many ribs round it */
+  neck?: { nx: number; r: number; rib: number; ribs: number };
+  /** how much the convex places (folds, edges: the clWear attribute) lighten (knit, twill) or go to the weft (weave) */
+  wear?: number;
+  /** the sewing thread's colour (weave, twill) */
+  thread?: number;
+  /** weave: the shirt's sewing as sculpt.ts places it: the hem's height from the hip's, the pocket (x, y from the hip's, half-width, half-height), the buttons' heights from the hip's */
+  sewing?: { hem: number; pocket: [number, number, number, number]; buttons: [number, number, number, number] };
+  /** twill: the weft's share of what shows, the front of the thigh's fade (jeans) */
+  weft?: number;
+  fade?: number;
 }
 
 // ---------------------------------------------------------------------------------------------- the wardrobe's fabrics
@@ -62,17 +78,36 @@ interface Fabric {
  */
 const CARDIGAN: Fabric = {
   kind: 'knit',
-  color: 0xdccdb4,
+  color: 0xd6c5a9,
   color2: [0.5, 0.44, 0.4],
   base: { rough: 0.96, sheen: 1, sheenColor: 0x6e6252, sheenRough: 0.7, coat: 0, wrap: 0.42, sss: [0.85, 0.66, 0.5], speckle: 0, aoAlb: 0.6 },
   specular: 0.15,
   gauge: [0.0095, 0.0054, 0.0019],
   off: 0.017,
-  open: { o0: 0.012, o1: 0.07, y0: -0.06, y1: 0.245, band: 0.03 },
+  open: { o0: 0.012, o1: 0.07, y0: -0.06, band: 0.03 },
+  rib: { w: 0.0052, h: 0.0038, depth: 0.5, cuff: 30 },
 };
 /**
+ * THE TEES: jersey, the cardigan's stitch at a fine gauge (wales 1.5 mm, rows 1.1 mm in figure units: a real jersey's 0.7 mm
+ * never resolves; these show as a fine upright grain in a close and are gone, to their mean, in a medium shot), shallow, the
+ * valleys barely darker; a ribbed neckline; a little lighter along folds (wear).
+ */
+const jersey = (color: number, sheenColor: number, nx: number, r: number, rib: number): Fabric => ({
+  kind: 'knit',
+  color,
+  color2: [0.78, 0.77, 0.76],
+  base: { rough: 0.94, sheen: 0.7, sheenColor, sheenRough: 0.65, coat: 0, wrap: 0.34, speckle: 0, aoAlb: 0.65 },
+  specular: 0.15,
+  gauge: [0.0015, 0.0011, 0.00022],
+  off: 0.0015,
+  rib: { w: 0.0022, h: 0.0022, depth: 2.2, cuff: 60 },
+  neck: { nx, r, rib, ribs: 150 },
+  wear: 0.16,
+});
+/**
  * FELIX'S OVERSHIRT: blue chambray, a plain weave of blue warp (up the body, along the sleeves) and pale weft. Threads
- * 0.9 mm in figure units (stylised: a real chambray's 0.3 mm never resolves), slubs in both directions.
+ * 0.9 mm in figure units (stylised: a real chambray's 0.3 mm never resolves), slubs in both directions; double-needle
+ * seams down the placket, round the pocket and along the hem in pale thread; buttonholes on the wearer's left front.
  */
 const CHAMBRAY: Fabric = {
   kind: 'weave',
@@ -82,18 +117,64 @@ const CHAMBRAY: Fabric = {
   specular: 0.2,
   gauge: [0.0009, 0.0009, 0.00012],
   off: 0.012,
+  open: { o0: 0.034, o1: 0.035, y0: 0.08, band: 0 },
+  wear: 0.45,
+  thread: 0xd9d4c4,
+  sewing: { hem: -0.04, pocket: [0.062, 0.16, 0.024, 0.028], buttons: [0.02, 0.08, 0.14, 0.2] },
+};
+/**
+ * THE TROUSERS: a twill (diagonal ribs 1.3 mm apart in figure units), the pale weft showing between them. Felix's jeans:
+ * dark indigo, the weft's share higher, slubs down the warp, the thighs' fronts faded, the outseam and inseam felled with
+ * tan thread, a stitched hem. June's: a smooth dark twill, tone on tone.
+ */
+const JEANS: Fabric = {
+  kind: 'twill',
+  color: 0x1f2c4a,
+  color2: 0x8d9ab3,
+  base: { rough: 0.92, sheen: 0.35, sheenColor: 0x2a3344, sheenRough: 0.6, coat: 0, wrap: 0.3, speckle: 0, aoAlb: 0.65 },
+  specular: 0.18,
+  gauge: [0.0013, 0.0013, 0.00016],
+  off: 0.006,
+  weft: 0.17,
+  fade: 0.5,
+  wear: 0.3,
+  thread: 0xb98a4e,
+};
+const TROUSERS: Fabric = {
+  kind: 'twill',
+  color: 0x262a35,
+  color2: 0x5d6270,
+  base: { rough: 0.9, sheen: 0.4, sheenColor: 0x30333c, sheenRough: 0.55, coat: 0, wrap: 0.3, speckle: 0, aoAlb: 0.65 },
+  specular: 0.2,
+  gauge: [0.0012, 0.0012, 0.00012],
+  off: 0.006,
+  weft: 0.12,
+  fade: 0.08,
+  wear: 0.12,
+  thread: 0x30343f,
+};
+/** FELIX'S BUTTONS: dark horn, four holes, sewn with the shirt's thread */
+const BUTTON: Fabric = {
+  kind: 'button',
+  color: 0x6b4a36,
+  color2: 0xd9d4c4,
+  base: { rough: 0.42, sheen: 0, coat: 0.35, coatRough: 0.3, wrap: 0.15, speckle: 0, aoAlb: 0.5 },
+  gauge: [0.0045, 0.0045, 0],
+  off: 0.012,
+  open: CHAMBRAY.open,
+  sewing: CHAMBRAY.sewing,
 };
 
 const FABRICS: Partial<Record<CharId, Record<string, Fabric>>> = {
-  june: { outer: CARDIGAN },
-  felix: { outer: CHAMBRAY },
+  june: { outer: CARDIGAN, top: jersey(0x3a3b42, 0x34353a, 0.68, 0.012, 0.0048), legs: TROUSERS },
+  felix: { outer: CHAMBRAY, top: jersey(0xdba53a, 0x6e5320, 0.7, 0.006, 0.0062), legs: JEANS, trim: BUTTON },
 };
 
 // ---------------------------------------------------------------------------------------------- the coordinates' constants
 /** the trunk's rounded rectangle: its corner radius over its half-depth */
 const BODY_CORNER = 0.66;
-/** the elbow's arc: the centreline's radius round the bind pose's bend (figure metres; wider than any sleeve, so no row folds over) */
-const ARM_ARC = 0.07;
+/** a limb's arc: the centreline's radius round the bind pose's bent elbow and knee (figure metres; wider than any sleeve or leg, so no row folds over) */
+const LIMB_ARC = 0.07;
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -102,6 +183,26 @@ const nrm = (a: V3): V3 => {
   const l = Math.hypot(a[0], a[1], a[2]) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 };
+
+/** a limb's uniforms: its middle joint, the two bones' directions, the hinge's axis, the arc's inward direction, (the first bone's length, the arc's tangent length, its radius, the bend) */
+function limb(pre: string, S: V3, E: V3, W: V3) {
+  const a1 = nrm(sub(E, S)), a2 = nrm(sub(W, E));
+  const n = nrm(cross(a1, a2));
+  const c = dot(a1, a2);
+  const c1 = nrm([a2[0] - a1[0] * c, a2[1] - a1[1] * c, a2[2] - a1[2] * c]);
+  const th = Math.acos(Math.max(-1, Math.min(1, c)));
+  const t = LIMB_ARC * Math.tan(th / 2);
+  const L1 = Math.hypot(...sub(E, S));
+  return {
+    [`${pre}S`]: { value: new THREE.Vector3(...S) },
+    [`${pre}E`]: { value: new THREE.Vector3(...E) },
+    [`${pre}A1`]: { value: new THREE.Vector3(...a1) },
+    [`${pre}A2`]: { value: new THREE.Vector3(...a2) },
+    [`${pre}N`]: { value: new THREE.Vector3(...n) },
+    [`${pre}C1`]: { value: new THREE.Vector3(...c1) },
+    [`${pre}K`]: { value: new THREE.Vector4(L1, t, LIMB_ARC, th) },
+  };
+}
 
 function coordUniforms(id: CharId, f: Fabric) {
   const d = DIMS[id];
@@ -114,43 +215,44 @@ function coordUniforms(id: CharId, f: Fabric) {
   const half = 2 * (a - r + (b - r)) + Math.PI * r;
   // (a whole number of columns in half the way round: a column going over the shoulder meets itself on the back)
   const cw = f.kind === 'knit' ? half / Math.round(half / f.gauge[0]) : f.gauge[0];
-  // the arm: the bind pose's shoulder, elbow, wrist
-  const S = J.upperL, E = J.foreL, W = J.handL;
-  const a1 = nrm(sub(E, S)), a2 = nrm(sub(W, E));
-  const n = nrm(cross(a1, a2));
-  const c = dot(a1, a2);
-  const c1 = nrm([a2[0] - a1[0] * c, a2[1] - a1[1] * c, a2[2] - a1[2] * c]);
-  const th = Math.acos(Math.max(-1, Math.min(1, c)));
-  const t = ARM_ARC * Math.tan(th / 2);
   // a whole number of columns round the sleeve at its upper radius
   const sleeveR = d.upperR + f.off + 0.004;
   const cols = Math.max(8, Math.round((Math.PI * 2 * sleeveR) / cw));
+  // the trouser leg's hem: its distance along the leg's centreline (legsPiece ends the leg 0.94 down the shin)
+  const kneeTh = Math.acos(Math.max(-1, Math.min(1, dot(nrm(sub(J.shinL, J.thighL)), nrm(sub(J.footL, J.shinL))))));
+  const kneeT = LIMB_ARC * Math.tan(kneeTh / 2);
+  const hemS = d.thigh - kneeT + LIMB_ARC * kneeTh + (0.94 * d.shin - kneeT);
+  const sew = f.sewing;
   return {
     clScale: { value: d.S },
-    clArmE: { value: new THREE.Vector3(...E) },
-    clArmA1: { value: new THREE.Vector3(...a1) },
-    clArmA2: { value: new THREE.Vector3(...a2) },
-    clArmN: { value: new THREE.Vector3(...n) },
-    clArmC1: { value: new THREE.Vector3(...c1) },
-    clArmK: { value: new THREE.Vector4(d.upper, t, ARM_ARC, th) },
+    ...limb('clArm', J.upperL, J.foreL, J.handL),
+    ...limb('clLeg', J.thighL, J.shinL, J.footL),
     clBodyK: { value: new THREE.Vector4(a, b, r, -0.006) },
     clYokeK: { value: new THREE.Vector4(hy + d.shoulderY + 0.006, -0.014, 0.046 + f.off, hy + d.neck) },
     clGauge: { value: new THREE.Vector4(cw, f.gauge[1], f.gauge[2], cols) },
-    clBandK: { value: f.open ? new THREE.Vector4(f.open.o0, f.open.o1, hy + f.open.y0, hy + f.open.y1) : new THREE.Vector4(0, 0, 0, 1) },
+    clBandK: { value: f.open ? new THREE.Vector4(f.open.o0, f.open.o1, hy + f.open.y0, hy + d.shoulderY) : new THREE.Vector4(0, 0, 0, 1) },
     clBandW: { value: new THREE.Vector2(f.open?.band ?? 0, d.neckR) },
+    clRib: { value: new THREE.Vector4(f.rib?.w ?? 0.005, f.rib?.h ?? 0.004, f.rib?.depth ?? 0.5, f.rib?.cuff ?? 30) },
+    clNeck: { value: f.neck ? new THREE.Vector4(f.neck.nx, hy + d.neck + 0.022, d.neckR + f.neck.r, f.neck.rib) : new THREE.Vector4(1, 0, 0, 0) },
+    clNeckRibs: { value: f.neck?.ribs ?? 0 },
+    clWearK: { value: f.wear ?? 0 },
+    clThread: { value: new THREE.Color(f.thread ?? 0xffffff) },
+    clSew: { value: sew ? new THREE.Vector4(hy + sew.hem, hemS, f.weft ?? 0, f.fade ?? 0) : new THREE.Vector4(-1, hemS, f.weft ?? 0, f.fade ?? 0) },
+    clPocket: { value: sew ? new THREE.Vector4(sew.pocket[0], hy + sew.pocket[1], sew.pocket[2], sew.pocket[3]) : new THREE.Vector4(0, -9, 0, 0) },
+    clBtnY: { value: sew ? new THREE.Vector4(...sew.buttons.map((y) => hy + y)) : new THREE.Vector4(-9, -9, -9, -9) },
   };
 }
 
 // ---------------------------------------------------------------------------------------------- the knit's profiles (GLSL and their means)
 /**
  * THE KNIT. A column is a round cord (a half-round section to the power KNIT.valley: steep walls into a narrow dark valley
- * between columns) of two leaning legs (a V, point down) with a shallow crease where they meet (KNIT.mid); along a leg each loop is a round strand (KNIT_ROUND) over a
- * crease (KNIT_BASE of the height left in it). KNIT_SLANT: how many rows a leg climbs from the column's middle to its edge.
- * The colour goes to the valley's with the cavity: KNIT_CAV_A across (how far up the profile the dark reaches), KNIT_CAV_R
- * along (the crease between loops keeps KNIT_GAP of the colour). The ribbed bands (hem, cuffs, the front band and collar):
- * round ribs RIB_W wide (the front band's lie across it, RIB_H apart), RIB_DEPTH of the stitches' relief.
+ * between columns) of two leaning legs (a V, point down) with a shallow crease where they meet (KNIT.mid); along a leg each
+ * loop is a round strand (KNIT.round) over a crease (KNIT.base of the height left in it). KNIT.slant: how many rows a leg
+ * climbs from the column's middle to its edge. The colour goes to the valley's with the cavity: KNIT.cavA across (how far up
+ * the profile the dark reaches), KNIT.cavR along (the crease between loops keeps KNIT.gap of the colour). The ribbed bands
+ * (hem, cuffs, the front band and collar, a tee's neckline): round ribs (Fabric.rib).
  */
-const KNIT = { slant: 1.0, round: 2.6, mid: 0.22, valley: 0.55, base: 0.3, cavA: 0.5, cavR: 0.55, gap: 0.62, ribRound: 2.2, ribCav: 0.5, ribW: 0.0052, ribH: 0.0038, ribDepth: 0.5, cuffRibs: 30 };
+const KNIT = { slant: 1.0, round: 2.6, mid: 0.22, valley: 0.55, base: 0.3, cavA: 0.5, cavR: 0.55, gap: 0.62, ribRound: 2.2, ribCav: 0.5 };
 const sstep = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -178,24 +280,40 @@ const KNIT_MEANS = {
  * THE WEAVE (chambray). Plain weave: warp threads up the cloth and weft across it, each over one and under one. WEAVE.weft:
  * the share of the surface the pale weft shows on (a chambray's warp is the denser); slubL: the slubs' length in threads
  * (thick places in a thread, each thread its own: streaks along the warp and across it, the heathered look that still
- * reads when the threads themselves don't); slub: their strength on the weft's share; wear: how far the worn edges go to the weft's
- * colour; mottle: a broad tone variation.
+ * reads when the threads themselves don't); slub: their strength on the weft's share; mottle: a broad tone variation.
  */
-const WEAVE = { weft: 0.22, slubL: 12, slub: 0.55, wear: 0.4, mottle: 0.05 };
+const WEAVE = { weft: 0.22, slubL: 12, slub: 0.55, mottle: 0.05 };
+/**
+ * SEWING. A stitch: thread STITCH.w wide (half), STITCH.len long with STITCH.gap of each left bare, standing STITCH.up of the
+ * weave's relief proud; the cloth dimples SEAM.dip of it along a seam, SEAM.w wide. The placket's two rows lie PLACKET.a and
+ * PLACKET.b in from the front edge; the pocket's row POCKET_IN inside its edge, the hem's HEM_UP above it; a buttonhole is
+ * HOLE.len long and HOLE.w wide, HOLE.x in from the front edge (where sculpt.ts trimPiece sews the buttons on the other front).
+ * Jeans: the outseam and inseam are felled, FELL.w wide with a row FELL.row either side (the inseam's two, the outseam's one).
+ */
+const STITCH = { w: 0.00042, len: 0.0027, gap: 0.32, up: 3, dip: 5, seamW: 0.0022 };
+const PLACKET = { a: 0.0035, b: 0.021 };
+const POCKET_IN = 0.003;
+const HEM_UP = 0.008;
+const HOLE = { len: 0.0038, w: 0.0008, x: 0.01 };
+const FELL = { w: 0.005, row: 0.0032, hem: 0.011 };
+/** the twill: the ribs' roundness, how far down a rib the weft shows, the slubs' length in threads and strength */
+const TWILL = { round: 2, weftTo: 0.6, slubL: 30, slub: 0.7 };
+const TWILL_MEANS = { h: mean((x) => 1 - (Math.abs(x - 0.5) * 2) ** TWILL.round, 0, 1), w: mean((x) => 1 - sstep(0, TWILL.weftTo, 1 - (Math.abs(x - 0.5) * 2) ** TWILL.round), 0, 1) };
 
 const fl = (x: number) => (Number.isInteger(x) ? `${x}.0` : `${x}`);
 
 const GLSL_PARS = /* glsl */ `
 #define CL_TAU 6.2831853
 uniform float clScale;
-uniform vec3 clArmE; uniform vec3 clArmA1; uniform vec3 clArmA2; uniform vec3 clArmN; uniform vec3 clArmC1;
-uniform vec4 clArmK; uniform vec4 clBodyK; uniform vec4 clYokeK; uniform vec4 clGauge; uniform vec4 clBandK; uniform vec2 clBandW;
-uniform vec3 clColor2;
+uniform vec3 clArmS; uniform vec3 clArmE; uniform vec3 clArmA1; uniform vec3 clArmA2; uniform vec3 clArmN; uniform vec3 clArmC1; uniform vec4 clArmK;
+uniform vec3 clLegS; uniform vec3 clLegE; uniform vec3 clLegA1; uniform vec3 clLegA2; uniform vec3 clLegN; uniform vec3 clLegC1; uniform vec4 clLegK;
+uniform vec4 clBodyK; uniform vec4 clYokeK; uniform vec4 clGauge; uniform vec4 clBandK; uniform vec2 clBandW;
+uniform vec4 clRib; uniform vec4 clNeck; uniform float clNeckRibs; uniform float clWearK;
+uniform vec3 clColor2; uniform vec3 clThread; uniform vec4 clSew; uniform vec4 clPocket; uniform vec4 clBtnY;
 varying vec3 vClA;
-// what the colour step works out for the normal step
+// what the colour step works out for the normal step, and the pixel's footprint for the patterns
 vec3 clGrad = vec3(0.0);
-float clRough = 0.0;
-float clFuzz = 0.0;
+float clFpG = 0.0;
 
 // THE BODY'S COORDINATES (metres): x round the trunk's rounded rectangle from the back's middle (the same on the left and the
 // right), y the height, curling over the shoulder line
@@ -213,31 +331,42 @@ vec2 clBody(vec3 p) {
   if (p.y > clYokeK.x) v = clYokeK.x + clYokeK.z * atan(p.y - clYokeK.x, abs(p.z - clYokeK.y));
   return vec2(u, v);
 }
-// THE SLEEVE'S COORDINATES, for the left arm (mirror x for the right): the angle round the centreline, the distance along
-// it from the shoulder, the distance from it. The centreline: the upper arm, an arc round the bind pose's elbow, the forearm
-vec3 clArm(vec3 p) {
-  float t = clArmK.y, rc = clArmK.z, th = clArmK.w;
-  vec3 T1 = clArmE - clArmA1 * t;
-  vec3 T2 = clArmE + clArmA2 * t;
-  float d1 = dot(p - T1, clArmA1);
-  float d2 = dot(p - T2, clArmA2);
+// A LIMB'S COORDINATES, for the left one (mirror x for the right): the angle round the centreline, the distance along it
+// from its first joint, the distance from it. The centreline: the first bone, an arc round the bind pose's bend, the second
+vec3 clLimb(vec3 p, vec3 E, vec3 A1, vec3 A2, vec3 N, vec3 C1, vec4 K) {
+  float t = K.y, rc = K.z, th = K.w;
+  vec3 T1 = E - A1 * t;
+  vec3 T2 = E + A2 * t;
+  float d1 = dot(p - T1, A1);
+  float d2 = dot(p - T2, A2);
   vec3 ax; vec3 tn; float s;
-  if (d1 < 0.0) { s = clArmK.x - t + d1; ax = T1 + clArmA1 * d1; tn = clArmA1; }
-  else if (d2 > 0.0) { s = clArmK.x - t + rc * th + d2; ax = T2 + clArmA2 * d2; tn = clArmA2; }
+  if (d1 < 0.0) { s = K.x - t + d1; ax = T1 + A1 * d1; tn = A1; }
+  else if (d2 > 0.0) { s = K.x - t + rc * th + d2; ax = T2 + A2 * d2; tn = A2; }
   else {
-    vec3 C = T1 + clArmC1 * rc;
+    vec3 C = T1 + C1 * rc;
     vec3 pc = p - C;
-    pc -= clArmN * dot(pc, clArmN);
-    float psi = clamp(atan(dot(pc, clArmA1), dot(pc, -clArmC1)), 0.0, th);
+    pc -= N * dot(pc, N);
+    float psi = clamp(atan(dot(pc, A1), dot(pc, -C1)), 0.0, th);
     float cs = cos(psi), sn = sin(psi);
-    ax = C + rc * (clArmA1 * sn - clArmC1 * cs);
-    tn = clArmA1 * cs + clArmC1 * sn;
-    s = clArmK.x - t + rc * psi;
+    ax = C + rc * (A1 * sn - C1 * cs);
+    tn = A1 * cs + C1 * sn;
+    s = K.x - t + rc * psi;
   }
   vec3 rv = p - ax;
-  // (the angle from the arm's outside, so it wraps on the side toward the body)
-  return vec3(atan(dot(rv, cross(tn, clArmN)), -dot(rv, clArmN)), s, length(rv));
+  // (the angle from the side the hinge's axis points away from: an arm's outside, a leg's inseam; it wraps opposite)
+  return vec3(atan(dot(rv, cross(tn, N)), -dot(rv, N)), s, length(rv));
 }
+vec3 clArm(vec3 p) { return clLimb(vec3(abs(p.x), p.y, p.z), clArmE, clArmA1, clArmA2, clArmN, clArmC1, clArmK); }
+vec3 clLeg(vec3 p) { return clLimb(vec3(abs(p.x), p.y, p.z), clLegE, clLegA1, clLegA2, clLegN, clLegC1, clLegK); }
+// A ROW OF STITCHES along a line: d the distance from the line, t the distance along it (metres): how much of the pixel is thread
+float clStitch(float d, float t) {
+  float aa = max(clFpG, 1e-5);
+  float line = clamp((${fl(STITCH.w)} - abs(d)) / aa + 0.5, 0.0, 1.0) * min(1.0, ${fl(STITCH.w * 2)} / aa);
+  float dash = 1.0 - smoothstep(${fl(0.5 - STITCH.gap / 2 - 0.04)}, ${fl(0.5 - STITCH.gap / 2 + 0.04)}, abs(fract(t / ${fl(STITCH.len)}) - 0.5));
+  return line * mix(${fl(1 - STITCH.gap)}, dash, 1.0 - smoothstep(0.25, 0.6, aa / ${fl(STITCH.len)}));
+}
+// a seam's dimple: 1 on the line, 0 from STITCH.seamW off it
+float clSeam(float d) { return 1.0 - smoothstep(0.0, ${fl(STITCH.seamW)}, abs(d)); }
 `;
 
 const GLSL_KNIT = /* glsl */ `
@@ -247,16 +376,16 @@ float clKnitA(float afc) { return pow(max(1.0 - 4.0 * afc * afc, 0.0), ${fl(KNIT
 float clField(vec3 p, vec3 k, out vec3 o) {
   vec2 uv; float band; float ph; float kb = k.z;
   if (vClA.x > 0.5) {
-    vec3 ar = clArm(vec3(abs(p.x), p.y, p.z));
+    vec3 ar = clArm(p);
     uv = vec2(ar.x / CL_TAU * clGauge.w * clGauge.x, -ar.y);
     // the cuff (the sculpt's knit attribute): ribs round it
     band = vClA.y;
-    ph = ar.x / CL_TAU * ${fl(KNIT.cuffRibs)};
+    ph = ar.x / CL_TAU * clRib.w;
   } else {
     uv = clBody(p);
     // the hem (the sculpt's knit attribute): ribs up it
     band = vClA.y;
-    ph = uv.x / ${fl(KNIT.ribW)};
+    ph = uv.x / clRib.x;
     if (clBandW.x > 0.0) {
       // the front band and the collar's roll: ribs across it. The front's edge as the sculpt cuts it, and round the neck
       float open = clBandK.x + clBandK.y * smoothstep(clBandK.z, clBandK.w, p.y);
@@ -264,7 +393,13 @@ float clField(vec3 p, vec3 k, out vec3 o) {
       float nr = length(vec2(p.x, p.z + 0.018));
       float nb = (1.0 - smoothstep(clBandW.y + 0.03, clBandW.y + 0.036, nr)) * smoothstep(clYokeK.w - 0.02, clYokeK.w - 0.008, p.y);
       float f2 = max(fb, nb);
-      if (f2 > band) { band = f2; ph = uv.y / ${fl(KNIT.ribH)}; kb = k.y; }
+      if (f2 > band) { band = f2; ph = uv.y / clRib.y; kb = k.y; }
+    }
+    if (clNeck.w > 0.0) {
+      // a tee's neckline: the rolled rib round the hole, as the sculpt cuts it; ribs across the roll
+      float cut = length(vec3(p.x * clNeck.x, (p.y - clNeck.y) * 1.15, (p.z - 0.01) * 1.2)) - clNeck.z;
+      float nb = (1.0 - smoothstep(clNeck.w * 1.5, clNeck.w * 2.3, abs(cut))) * smoothstep(clYokeK.x - 0.09, clYokeK.x - 0.07, p.y);
+      if (nb > band) { band = nb; ph = atan(p.x, p.z - 0.01) / CL_TAU * clNeckRibs; }
     }
   }
   float col = uv.x / clGauge.x;
@@ -279,7 +414,7 @@ float clField(vec3 p, vec3 k, out vec3 o) {
   float c = mix(${fl(KNIT_MEANS.cA)}, smoothstep(0.0, ${fl(KNIT.cavA)}, a), k.x) * mix(${fl(KNIT_MEANS.cS)}, ${fl(KNIT.gap)} + ${fl(1 - KNIT.gap)} * smoothstep(0.0, ${fl(KNIT.cavR)}, sy), kr);
   if (band > 0.001) {
     float rs = 1.0 - pow(abs(fract(ph) - 0.5) * 2.0, ${fl(KNIT.ribRound)});
-    float hr = mix(${fl(KNIT_MEANS.hR)}, rs, kb) * ${fl(KNIT.ribDepth)};
+    float hr = mix(${fl(KNIT_MEANS.hR)}, rs, kb) * clRib.z;
     float cr = mix(${fl(KNIT_MEANS.cR)}, smoothstep(0.0, ${fl(KNIT.ribCav)}, rs), kb);
     // (a groove where the band is sewn on)
     float seam = 1.0 - 0.7 * 4.0 * band * (1.0 - band);
@@ -290,29 +425,59 @@ float clField(vec3 p, vec3 k, out vec3 o) {
   return h;
 }
 vec3 clShade(vec3 base, vec3 o, vec3 k, vec3 p, float fp) {
-  // the yarn: a broad drift of tone, each stitch a little its own, a fibre's grain close to
+  // the yarn: a broad drift of tone, each stitch a little its own, a fibre's grain close to; lighter along folds
   float drift = toyNoise(p * 38.0) - 0.5;
   float each = (toyHash(vec3(o.y, 1.7, 0.3)) - 0.5) * k.x * k.y * (1.0 - o.z);
   float grain = (toyNoise(p * 2400.0) - 0.5) * (1.0 - smoothstep(0.1, 0.35, fp * 2400.0));
-  vec3 col = base * (1.0 + 0.09 * drift + 0.07 * each + 0.1 * grain);
+  vec3 col = base * (1.0 + 0.09 * drift + 0.07 * each + 0.1 * grain + clWearK * vClA.z);
   return col * mix(clColor2, vec3(1.0), o.x);
 }
 `;
 
 const GLSL_WEAVE = /* glsl */ `
+// o: the weft's share of what shows (x), the sewing thread's (y), a buttonhole (z)
 float clField(vec3 p, vec3 k, out vec3 o) {
-  vec2 uv;
+  vec2 uv; float st = 0.0; float seam = 0.0; float hole = 0.0;
   if (vClA.x > 0.5) {
-    vec3 ar = clArm(vec3(abs(p.x), p.y, p.z));
+    vec3 ar = clArm(p);
     uv = vec2(ar.x * ar.z, -ar.y);
-  } else uv = clBody(p);
+  } else {
+    uv = clBody(p);
+    if (clSew.x > 0.0) {
+      // the hem's row, all the way round
+      float dh = p.y - (clSew.x + ${fl(HEM_UP)});
+      st = clStitch(dh, uv.x);
+      seam = clSeam(dh);
+      if (p.z > 0.02) {
+        // the placket: two rows down each front, in from its edge
+        float dx = abs(p.x) - (clBandK.x + clBandK.y * smoothstep(clBandK.z, clBandK.w, p.y));
+        float up = step(clSew.x + ${fl(HEM_UP)}, p.y);
+        st = max(st, max(clStitch(dx - ${fl(PLACKET.a)}, p.y), clStitch(dx - ${fl(PLACKET.b)}, p.y)) * up);
+        seam = max(seam, max(clSeam(dx - ${fl(PLACKET.a)}), clSeam(dx - ${fl(PLACKET.b)})) * up);
+        if (p.x > 0.0) {
+          // the pocket (the wearer's left chest): a row round it inside its edge, another under its top hem
+          vec2 pq = abs(p.xy - clPocket.xy) - (clPocket.zw - ${fl(POCKET_IN)});
+          float dp = length(max(pq, 0.0)) + min(max(pq.x, pq.y), 0.0);
+          float sp = clStitch(dp, pq.x > pq.y ? p.y : p.x);
+          float dt = p.y - (clPocket.y + clPocket.w - 0.0095);
+          float top = clStitch(dt, p.x) * step(abs(p.x - clPocket.x), clPocket.z - ${fl(POCKET_IN)});
+          st = max(st, max(sp, top));
+          seam = max(seam, clSeam(dp));
+          // the buttonholes: upright slits in from the front's edge, level with the buttons on the other front
+          vec4 by = abs(vec4(p.y) - clBtnY);
+          float dy = min(min(by.x, by.y), min(by.z, by.w));
+          hole = (1.0 - smoothstep(${fl(HOLE.w)}, ${fl(HOLE.w * 1.8)}, abs(dx - ${fl(HOLE.x)}))) * (1.0 - smoothstep(${fl(HOLE.len)}, ${fl(HOLE.len * 1.15)}, dy));
+        }
+      }
+    }
+  }
   vec2 t = uv / clGauge.xy;
   vec2 i = floor(t);
   vec2 f = t - i - 0.5;
   // each thread a round ridge that rides up over the one it crosses and dips under the next
   float wp = (1.0 - 4.0 * f.x * f.x) * (0.5 + 0.5 * cos(3.14159265 * (t.y + i.x)));
   float wf = (1.0 - 4.0 * f.y * f.y) * (0.5 - 0.5 * cos(3.14159265 * (t.x + i.y)));
-  float h = mix(0.42, max(wp, wf), k.x);
+  float h = mix(0.42, max(wp, wf), k.x) + ${fl(STITCH.up)} * st - ${fl(STITCH.dip)} * seam * (1.0 - st) - ${fl(STITCH.dip)} * hole;
   // the slubs: thick places along a warp thread and along a weft thread, each thread its own (a lattice of streaks reads as
   // a check), and a broader, fainter pass three threads wide
   vec2 i3 = floor(t / 3.0);
@@ -324,14 +489,78 @@ float clField(vec3 p, vec3 k, out vec3 o) {
   float slub = (smoothstep(0.55, 0.9, sf) - smoothstep(0.55, 0.9, sw)) * k.y + 0.35 * (smoothstep(0.5, 0.9, sf2) - smoothstep(0.5, 0.9, sw2)) * k.z;
   // the weft's share of what shows: which thread is on top here close to, the weave's own share further off
   float top = mix(${fl(WEAVE.weft)}, step(wp, wf) * ${fl(WEAVE.weft * 2)}, k.x);
-  o = vec3(clamp(top + ${fl(WEAVE.slub)} * ${fl(WEAVE.weft)} * slub, 0.0, 1.0), 0.0, 0.0);
+  // (a seam's dimple is a little darker: the cloth turns from the light there)
+  o = vec3(clamp(top + ${fl(WEAVE.slub)} * ${fl(WEAVE.weft)} * slub, 0.0, 1.0), st, max(hole, 0.3 * seam * (1.0 - st)));
   return h;
 }
 vec3 clShade(vec3 base, vec3 o, vec3 k, vec3 p, float fp) {
   float drift = toyNoise(p * 26.0) - 0.5;
-  float w = clamp(o.x + ${fl(WEAVE.wear)} * vClA.z, 0.0, 1.0);
-  return mix(base, clColor2, w) * (1.0 + ${fl(WEAVE.mottle * 2)} * drift);
+  float w = clamp(o.x + clWearK * vClA.z, 0.0, 1.0);
+  vec3 col = mix(base, clColor2, w) * (1.0 + ${fl(WEAVE.mottle * 2)} * drift) * (1.0 - 0.75 * o.z);
+  return mix(col, clThread, o.y);
 }
+`;
+
+const GLSL_TWILL = /* glsl */ `
+// o: the weft's share of what shows (x), the sewing thread's (y), the fade (z)
+float clField(vec3 p, vec3 k, out vec3 o) {
+  vec2 uv; float st = 0.0; float seam = 0.0; float fade = 0.0;
+  vec3 q = vec3(abs(p.x), p.y, p.z);
+  if (dot(q - clLegS, clLegA1) > 0.0) {
+    vec3 lg = clLeg(p);
+    uv = vec2(lg.x * lg.z, -lg.y);
+    // the inseam (the angle's 0): felled, a row either side; the outseam (where it wraps): one row; the hem's row
+    float din = abs(lg.x) * lg.z;
+    float dout = (3.14159265 - abs(lg.x)) * lg.z;
+    st = max(max(clStitch(din - ${fl(FELL.row)}, lg.y), clStitch(dout - ${fl(FELL.row)}, lg.y) * step(0.0, lg.x)), clStitch(lg.y - (clSew.y - ${fl(FELL.hem)}), uv.x));
+    seam = max(max(clSeam(din), clSeam(dout)), clSeam(lg.y - (clSew.y - ${fl(FELL.hem)})));
+    // the thigh's front and the knee fade (the front: across the hinge's axis, away from the bend's inside)
+    vec3 rn = normalize(vRestN);
+    float front = max(dot(vec3(rn.x * sign(p.x), rn.y, rn.z), cross(clLegA1, clLegN)), 0.0);
+    fade = front * front * smoothstep(0.02, 0.1, lg.y) * (1.0 - smoothstep(clLegK.x + 0.02, clLegK.x + 0.1, lg.y));
+  } else uv = clBody(p);
+  float ph = (uv.x + uv.y) / clGauge.x;
+  float r = 1.0 - pow(abs(fract(ph) - 0.5) * 2.0, ${fl(TWILL.round)});
+  float h = mix(${fl(TWILL_MEANS.h)}, r, k.x) + ${fl(STITCH.up)} * st - ${fl(STITCH.dip)} * seam * (1.0 - st);
+  // slubs down the warp, each thread its own
+  float iw = floor(uv.x / clGauge.x);
+  float sw = toyNoise(vec3(iw * 0.37, uv.y / (clGauge.x * ${fl(TWILL.slubL)}) + toyHash(vec3(iw, 2.1, 0.7)) * 31.0, 3.7));
+  float slub = (smoothstep(0.5, 0.9, sw) - 0.3) * k.y;
+  float top = mix(1.0, (1.0 - smoothstep(0.0, ${fl(TWILL.weftTo)}, r)) / ${fl(TWILL_MEANS.w)}, k.x) * clSew.z;
+  o = vec3(clamp(top * (1.0 + ${fl(TWILL.slub)} * slub), 0.0, 1.0), st, fade - 0.5 * seam * (1.0 - st));
+  return h;
+}
+vec3 clShade(vec3 base, vec3 o, vec3 k, vec3 p, float fp) {
+  float drift = toyNoise(p * 22.0) - 0.5;
+  float w = clamp(o.x + clWearK * vClA.z + clSew.w * 0.35 * max(o.z, 0.0), 0.0, 1.0);
+  vec3 col = mix(base, clColor2, w) * (1.0 + 0.12 * drift) * (1.0 + 0.5 * min(o.z, 0.0));
+  return mix(col, clThread, o.y);
+}
+`;
+
+/** a button's face: a rim, a dished middle, four holes, the thread across them (the colour step only) */
+const FRAG_BUTTON = /* glsl */ `
+  {
+    vec4 clBy = abs(vec4(vRest.y) - clBtnY);
+    float clYc = clBy.x < clBy.y ? clBtnY.x : clBtnY.y;
+    float clYd = min(clBy.x, clBy.y);
+    if (clBy.z < clYd) { clYc = clBtnY.z; clYd = clBy.z; }
+    if (clBy.w < clYd) clYc = clBtnY.w;
+    vec2 clC = vec2(-(clBandK.x + clBandK.y * smoothstep(clBandK.z, clBandK.w, clYc)) - ${fl(HOLE.x)}, clYc);
+    vec2 clD = (vRest.xy - clC) / clGauge.x;
+    float clR = length(clD);
+    float clAa = max(length(dFdx(vRest)), length(dFdy(vRest))) / clGauge.x;
+    // horn: a streaky brown, darker in the dish, a paler rim
+    float clMarble = toyNoise(vec3(vRest.x * 900.0, vRest.y * 260.0, 1.3));
+    diffuseColor.rgb *= (0.8 + 0.4 * clMarble) * mix(0.72, 1.12, smoothstep(0.55, 0.8, clR));
+    vec2 clQ = abs(clD) - vec2(0.24);
+    float clHole = 1.0 - smoothstep(0.1 - clAa, 0.1 + clAa, length(clQ));
+    // the thread: two bars across the holes
+    float clBar = (1.0 - smoothstep(0.055 - clAa, 0.055 + clAa, abs(abs(clD.x) - 0.24))) * (1.0 - smoothstep(0.24, 0.3, abs(clD.y)));
+    float clFront = smoothstep(0.0, 0.4, normalize(vRestN).z);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.02, 0.02), clHole * clFront * (1.0 - clBar));
+    diffuseColor.rgb = mix(diffuseColor.rgb, clColor2, clBar * clFront * 0.9);
+  }
 `;
 
 /** the colour step: the fabric's relief, its colour, and the relief's slope for the normal step */
@@ -341,10 +570,13 @@ const fragColor = (kind: Kind) => /* glsl */ `
     vec3 clRx = dFdx(vRest), clRy = dFdy(vRest);
     // the pixel's footprint on the cloth (metres of rest surface)
     float clFp = max(length(clRx), length(clRy));
+    clFpG = clFp;
     ${
       kind === 'knit'
-        ? `vec3 clK = vec3(1.0 - smoothstep(0.26, 0.6, clFp / clGauge.x), 1.0 - smoothstep(0.24, 0.55, clFp / clGauge.y), 1.0 - smoothstep(0.26, 0.6, clFp / ${fl(KNIT.ribW)}));`
-        : `vec3 clK = vec3(1.0 - smoothstep(0.24, 0.55, clFp / clGauge.x), 1.0 - smoothstep(0.5, 1.4, clFp / clGauge.x), 1.0 - smoothstep(0.5, 1.4, clFp / (clGauge.x * 3.0)));`
+        ? `vec3 clK = vec3(1.0 - smoothstep(0.26, 0.6, clFp / clGauge.x), 1.0 - smoothstep(0.24, 0.55, clFp / clGauge.y), 1.0 - smoothstep(0.26, 0.6, clFp / clRib.x));`
+        : kind === 'weave'
+          ? `vec3 clK = vec3(1.0 - smoothstep(0.24, 0.55, clFp / clGauge.x), 1.0 - smoothstep(0.5, 1.4, clFp / clGauge.x), 1.0 - smoothstep(0.5, 1.4, clFp / (clGauge.x * 3.0)));`
+          : `vec3 clK = vec3(1.0 - smoothstep(0.24, 0.55, clFp / clGauge.x), 1.0 - smoothstep(0.5, 1.4, clFp / clGauge.x), 1.0);`
     }
     vec3 clT1 = normalize(cross(clN, abs(clN.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
     vec3 clT2 = cross(clN, clT1);
@@ -356,7 +588,7 @@ const fragColor = (kind: Kind) => /* glsl */ `
     clGrad = ((clH1 - clH0) * clT1 + (clH2 - clH0) * clT2) / clE * clGauge.z * clScale;
     clGrad = vec3(dot(clGrad, clRx), dot(clGrad, clRy), 0.0);
     diffuseColor.rgb = clShade(diffuseColor.rgb, clO, clK, vRest, clFp);
-    ${CLOTH_DBG === 1 ? `diffuseColor.rgb = vec3(fract(clBody(vRest).x / clGauge.x / 8.0), fract(clBody(vRest).y / clGauge.y / 8.0), clO.z); if (vClA.x > 0.5) { vec3 ar = clArm(vec3(abs(vRest.x), vRest.y, vRest.z)); diffuseColor.rgb = vec3(fract(ar.x / CL_TAU * 6.0), fract(ar.y / 0.02), clO.z); }` : ''}
+    ${CLOTH_DBG === 1 ? `diffuseColor.rgb = vec3(fract(clBody(vRest).x / clGauge.x / 8.0), fract(clBody(vRest).y / clGauge.y / 8.0), clO.z); if (vClA.x > 0.5) { vec3 ar = clArm(vRest); diffuseColor.rgb = vec3(fract(ar.x / CL_TAU * 6.0), fract(ar.y / 0.02), clO.z); }` : ''}
     ${CLOTH_DBG === 2 ? 'diffuseColor.rgb = clK;' : ''}
     ${CLOTH_DBG === 3 ? 'diffuseColor.rgb = vec3(vClA.z, vClA.y, vClA.x);' : ''}
   }
@@ -375,8 +607,8 @@ const FRAG_NORMAL = /* glsl */ `
 
 /**
  * WEAR: how convex the surface is at each vertex (0..1), from the mesh itself: collar and placket edges, pocket and flap
- * edges, cuff rolls, the hem. The mean curvature (the umbrella operator over the vertex's ring, smoothed twice) from
- * WEAR.lo to WEAR.hi (1/m, figure units)
+ * edges, cuff rolls, the hem, the tops of folds. The mean curvature (the umbrella operator over the vertex's ring, smoothed
+ * twice) from WEAR.lo to WEAR.hi (1/m, figure units)
  */
 const WEAR = { lo: 45, hi: 150 };
 function wearAttr(g: THREE.BufferGeometry) {
@@ -420,6 +652,8 @@ function wearAttr(g: THREE.BufferGeometry) {
   g.setAttribute('clWear', new THREE.BufferAttribute(W, 1));
 }
 
+const PATTERN: Record<Exclude<Kind, 'button'>, string> = { knit: GLSL_KNIT, weave: GLSL_WEAVE, twill: GLSL_TWILL };
+
 /**
  * a garment piece's material: the wardrobe's vinyl (made by `mk` with the fabric's base options) with the fabric drawn on
  * it, or null for a piece with no fabric here (it keeps the wardrobe's own)
@@ -428,9 +662,10 @@ export function clothFor(id: CharId, piece: string, geo: THREE.BufferGeometry, m
   if (CLOTH_OFF) return null;
   const f = FABRICS[id]?.[piece];
   if (!f) return null;
+  const kind = f.kind;
   const hasPart = !!geo.getAttribute('part');
   const hasKnit = !!geo.getAttribute('knit');
-  const wear = f.kind === 'weave';
+  const wear = kind !== 'button' && (f.wear ?? 0) > 0;
   if (wear && !geo.getAttribute('clWear')) wearAttr(geo);
   const m = mk({ ...f.base, color: f.color, medium: 'plain' });
   if (f.specular !== undefined) m.specularIntensity = f.specular;
@@ -446,12 +681,13 @@ export function clothFor(id: CharId, piece: string, geo: THREE.BufferGeometry, m
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${hasPart ? 'attribute float part;\n' : ''}${hasKnit ? 'attribute vec2 knit;\n' : ''}${wear ? 'attribute float clWear;\n' : ''}varying vec3 vClA;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvClA = vec3(${hasPart ? 'part' : '0.0'}, ${hasKnit ? 'knit.x' : '0.0'}, ${wear ? 'clWear' : '0.0'});`);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${GLSL_PARS}${f.kind === 'knit' ? GLSL_KNIT : GLSL_WEAVE}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${fragColor(f.kind)}`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`);
+    const frag = sh.fragmentShader.replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${GLSL_PARS}${kind === 'button' ? '' : PATTERN[kind]}`);
+    sh.fragmentShader =
+      kind === 'button'
+        ? frag.replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_BUTTON}`)
+        : frag.replace('#include <color_fragment>', `#include <color_fragment>\n${fragColor(kind)}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`);
   };
   const key = m.customProgramCacheKey();
-  m.customProgramCacheKey = () => `${key}-cloth-${f.kind}-${hasPart ? 'p' : ''}${hasKnit ? 'k' : ''}-${CLOTH_DBG}`;
+  m.customProgramCacheKey = () => `${key}-cloth-${kind}-${hasPart ? 'p' : ''}${hasKnit ? 'k' : ''}${wear ? 'w' : ''}-${CLOTH_DBG}`;
   return m;
 }
