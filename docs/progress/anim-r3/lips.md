@@ -348,3 +348,88 @@ book-02, 05, 06, 12, 14: **0 issues in each** (`out/r3/lips2/qa/<film>/<film>-qa
 3. **A rounded vowel's lips through the tongue's consonants** ("Don't use" 16 30.70-31.07): ease to half.
 4. **F/V's lead** (LEAD.fv 0.065): "from" 19 52.40-52.50 bites four frames before its sound.
 5. r3-lips' own list above (the performed tags, Ada and Okafor).
+
+## lips3 (r3-lips3, 2026-11-14 06:33-07:20 UTC): the lead measured against the studios, every word's lead listed, the pucker's hole
+
+### RESUME HERE (lips3)
+
+**State (wrapped).** Branch `r3-lips3` (pushed; the worktree `out/wt-r3-lips3` and both dev servers, :5484 and :5584,
+are stopped). Scratch `~/code/iabied-musical/out/r3/lips3/`: `wl-all-base.txt` (every word's lead, all 37 films, the
+outliers listed), `pucker-cmp.jpg` and `pk4/row.jpg` (the pucker before and after), `tr-base.json` (the lips trace this
+pass started from). Landed: `tools/toyface/wordlead.mts` (the measure), `puckerbare` (face-rig.ts), `puckerhole`
+(face.ts). **lipsync.ts and speech-align.ts were not changed**: the lips trace is identical to before (lipstrace +
+lipsdiff, 45,907 frames), tsc clean, and `npx tsx tools/toyface/speechalign.mts` writes speech-align.ts byte for byte as
+committed (so a generator change shows as exactly the words it moves). Frame cost: none.
+
+**For the user's ear**: `~/code/iabied-musical/out/review/anim-r3/lips-lead/book-01-39.6-42.4-lead-pair.mp4` (with
+sound; left as it is, right `&toystudiolead=0`, the mouth enlarged, the wave and the words under), and each side alone
+beside it (`...-lead-as-it-is.mp4`, `...-lead-0.mp4`).
+
+### 2. The lead: measured, and left as it is
+
+`npx tsx tools/toyface/wordlead.mts <tree>` measures ours the way `tools/toyface/refmouth.py stats` measures the labelled
+studio shots (`tools/toyface/refmouth-labels`, 11 animated): on the films' 30 fps frame grid, a frame's time its first
+instant, against each line's clean voice at its true placement; a lead is sound time less picture time.
+
+| event | the studios (animated, median, quartiles) | ours, all 37 films | ours less theirs |
+|---|---|---|---|
+| a B/P: the first shut frame before the closure's sound | n 4: +94 ms (78..99) | n 369: **+56 ms** (18..81) | -38 ms, 1.1 frames under |
+| a B/P: the first open frame against the burst (+ = after it) | n 5: -57 ms (-69..-49) | n 369: -6 ms (-31..22) | ours lets go 1.5 frames later |
+| an M: the first shut frame before the murmur | none timed | n 197: +53 ms | |
+| a stressed vowel: the opening's plateau middle before the voice's loudest moment | n 22: +77 ms (61..138) | n 686: **+68 ms** (31..100) | -9 ms, 0.3 frame under |
+| the closure's hold / the plateau | 3 frames / 3 frames (24 fps) | 3 / 3 (30 fps) | |
+
+The studios' numbers are `refmouth.py stats` run again on the committed labels (they match lipsync-pro.md's table).
+**Ours does not exceed the studio median on any event: it is 0.3 to 1.1 frames under it.** By the rule set for this
+pass (bring ours down only if it is more than half a frame over), `STUDIO.lead` stays 0.033. r3-lips2's "2 to 3 frames
+ahead" read by eye on four clips is the same thing: +56 to +68 ms is 1.7 to 2.0 frames at 30 fps, and the studios'
++77 to +94 ms is 2.3 to 2.8. `&toystudiolead=0` would put ours 1.3 to 2.1 frames under the studios (closures +23 ms).
+
+### 1. Every word's lead (the mouth's vowel onset against the voice's), and what was not fixed
+
+The same tool, per word: the played jaw's half-way rise into the word's first vowel against the voice's vowel onset (the
+steep rise of the voice's 0.75-3 kHz band nearest the vowel: a nasal's or an l's murmur stays under it). All 37 films,
+2,097 words with a clear onset: **median +65 ms (1.9 frames), quartiles 24..106 ms**; after a pause of 0.15 s or more
++83 ms (n 816, ANTICIPATE's longer rise), inside a phrase +56 ms (n 1,281). **More than 2 frames from the median: 607
+(early 257, late 350); more than 3: 385.** The list, worst first: `out/r3/lips3/wl-all-base.txt` (`V=1`, `WORDS=a,b`
+prints named words). The two words r3-lips2 named: "nine." 01 83.69 is 1.6 frames early of the median, "Turns" 19 54.22
+2.8 frames early.
+
+**Not fixed, and why.** Neither is the generator's span. "nine": the fit has the vowel from 83.615 and the letters warp
+it to about 83.66; the voice starts it at 83.69: under a frame. The other three frames are the lead by design: the jaw
+is whole LEAD.jaw + STUDIO.lead (73 ms) before the vowel, which is longer than the n before it (60-90 ms), so the mouth
+is wide through the n. "Turns": the rounding of "ur" forms ROUND's 80 ms + LEAD.lips + STUDIO.lead (163 ms, 4.9 frames)
+before its vowel, over the t. So before and after are the same: 607 / 607. The measure itself is still loose (a
+function word between two vowels takes its neighbour's rise; "one", "AI", "you" top the list for that reason): look at
+the top 30 on strips (r3-lips2's `strip.py`) before fitting any rule to it.
+
+**The exact next step**, if the timing is taken further: a vowel's jaw should not be whole before the consonant in
+front of it has sounded, where that consonant is a nasal, an l or an aspirated stop (lipsync.ts, the jaw key's `tn`:
+hold it to the consonant's `snd` + about 0.02); then run wordlead.mts again and the list's early side should fall.
+
+### The second checker's two findings (the director, 06:41 UTC)
+
+**June's "oo" a black hole** (03 at 22, 07 at 26, 16 at 26): two causes, both fixed behind switches.
+
+| change | switch | where | what it does |
+|---|---|---|---|
+| lips drawn in to a pucker don't bare the teeth as well: from a pucker of 0.45 to 0.8 the top lip's raise, the lower lip's pull-down and the stretch ease out by 0.8, whichever layer asked (the speech's "ee" beside a W, or an intense attitude's raised lip from the acting) | `puckerbare` | face-rig.ts PUCKER_BARE, in morphWeights (`// r3:lips3`) | "everyone" 16 26.13: the pucker 1.0 sat under a raise of 0.46 that held its sides apart: a black wedge a third of the mouth wide. Now a small opening with the teeth's edge in it |
+| the mouth's shade takes the pucker's seal as the lips' morphs do (it gives way as the jaw opens from 0.12 to 0.35), and through a sealed pout's hole the teeth take 0.75 of the seal's shade | `puckerhole` | face.ts PUCKER_HOLE (`// r3:lips3`, the hook where the mouth's shade is set) | an open "oo" (pucker over 0.8 on a jaw of 0.2-0.4) was shaded as a sealed pout: the inside near black, the teeth brown. A sealed pout's hole now shows the teeth's edge softly in a warm dark (07 25.83, 26.47) |
+
+Stills, before over after, enlarged: `out/r3/lips3/pucker-cmp.jpg` (16 26.13, 07 25.83, 07 26.47; this one at `lit` 0.5),
+`out/r3/lips3/pk4/row.jpg` (07, before | after at the landed 0.75). Both switches are sculpt switches (`lipsr3` turns
+them off too). Not re-checked: the lab's OO / W tiles on Felix, Ada, Okafor; the face QA.
+
+**Her mouth pulling to one side** at 03 22, 07 26, 08 34, 13 30, 15 38, 17 18 and 22, 16 26 and 42: **not the speech's.**
+At all nine the lip-sync's own left and right differ by 0.04-0.07 on any channel and its `mouthSide` is 0.01-0.02
+(`evenmouth`). What is left is the expression's (EXPRESS or the affects: `mouthSide`, a one-sided corner), r3-acting3's;
+and in a three-quarter view the pucker's hole sat off to one side (fixed above).
+
+### What is left, ranked (lips3)
+
+1. The by-design early jaw through a nasal, an l or an aspirated stop (above: "nine", "Turns").
+2. "Don't use" 16 30.70-31.07 holds one pucker (r3-lips2's item 3) and F/V's lead (LEAD.fv 0.065; "from" 19 52.40):
+   not touched this pass.
+3. The pucker in the lips lab on Felix, Ada and Okafor with `puckerbare` and `puckerhole`; the face QA on 03, 07, 16.
+
+**Asks.** r3-acting3: the nine frames above are the expression's side pull (the speech's is even).

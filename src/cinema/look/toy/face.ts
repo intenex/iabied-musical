@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FACE, LID, type CharId } from './rig.ts';
 import { animOn } from './anim.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
-import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, sculptOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
+import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, SEAL, lipsOn, sculptOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
 import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT, BROW2, HEAD2, LID2 } from './sculpt-face.ts';
 import { asLid, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type VinylOpts } from './materials.ts';
 import { eyeMaterial, paintLid, lashFringe, tuckWing, browHair, LASH_VINYL, BROW_VINYL, BROW_COLOR, BROW_HAIR, type EyeLights } from './eyes.ts';
@@ -524,6 +524,15 @@ export const TONGUE_DIM = { on: sculptOn('tonguedim'), k: 0.5, gloss: 0.25 };
  * (the director, 01 at 41). A closure's seam stays in the shade (the opening counts x (1 - mouthClose)). `&toyoff=teethlit` off
  */
 export const TEETH_LIT = { on: sculptOn('teethlit'), round: 0.7, full: 0.14 };
+/**
+ * PUCKER_HOLE (anim-r3, lips3; the second checker: a rounded mouth "a black hole in the face"): the mouth's shade takes the
+ * pucker's seal as the lips' own morphs do (face-rig.ts morphWeights): it gives way as the jaw opens from SEAL.open[0] to
+ * [1]. An open "oo" or "w" (pucker over 0.8 on a jaw of 0.2-0.4: "everyone" 16 26.13-26.17, "But" 07 25.83) is an open round
+ * mouth, not a sealed pout, and it was shaded as one: the inside near black (materials.ts MOUTH_IN_SEAL) and the teeth brown
+ * behind a hole that size. And through a sealed pout's small hole the teeth take `lit` of the seal's shade: their edge reads
+ * softly inside a warm dark, where the hole was one flat dark lens (07 25.83, 26.47). `&toyoff=puckerhole` off
+ */
+export const PUCKER_HOLE = { on: sculptOn('puckerhole'), lit: 0.75 };
 /** look-dev: `&toylaughtongue=down,back[,min]`: LAUGH_TONGUE's offsets, and the laugh weight it takes at least (variants) */
 const LAUGH_TONGUE_Q = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('toylaughtongue')?.split(',').map(Number) ?? null) : null;
 if (LAUGH_TONGUE_Q) Object.assign(LAUGH_TONGUE, { down: LAUGH_TONGUE_Q[0], back: LAUGH_TONGUE_Q[1] });
@@ -890,14 +899,17 @@ export class ToyFace {
     this.tongue.matrixWorldNeedsUpdate = true;
     setMouth(this.uniforms, Fp.mouth ?? MOUTH_REST);
     // (a sealed pucker's lips meet without the long closed line: materials.ts MOUTH_LINE_SEAL fades it outside the hole)
-    if (this.uniforms.uMouthLine) this.uniforms.uMouthLine.value.w = sealOf(c.lipPucker) * (1 - Math.min(1, c.mouthClose));
+    // r3:lips3 (PUCKER_HOLE): the shade's seal gives way as the jaw opens, as the lips' own does
+    const sealS = sealOf(c.lipPucker) * (PUCKER_HOLE.on ? 1 - ss01(SEAL.open[0], SEAL.open[1], c.jawOpen) : 1);
+    if (this.uniforms.uMouthLine) this.uniforms.uMouthLine.value.w = sealS * (1 - Math.min(1, c.mouthClose));
     // (MOUTH_SHADE: the teeth and the tongue in the mouth's shadow while it's barely open)
     {
       // (a sealed pucker's small hole is shaded too, MOUTH_SHADE.seal)
       // r3:lips (TEETH_LIT): how round the mouth is for the shade: a sealed pucker in full, an open rounding (sh, r, oh) in part
       const rnd0 = Math.min(1, c.lipPucker + 0.7 * c.lipFunnel);
-      const rnd = TEETH_LIT.on ? Math.max(sealOf(c.lipPucker), TEETH_LIT.round * rnd0) : rnd0;
-      const o = (c.jawOpen * (1 - Math.min(1, c.mouthClose)) + MOUTH_SHADE.lips * Math.max(c.upperLipRaiseL, c.upperLipRaiseR, c.lowerLipDepressL, c.lowerLipDepressR, c.lipFunnel * 0.5) * (1 - Math.min(1, c.mouthClose))) * (1 - MOUTH_SHADE.seal * sealOf(c.lipPucker)) * (1 - MOUTH_SHADE.round * rnd);
+      const sealT = PUCKER_HOLE.on ? PUCKER_HOLE.lit * sealS : sealS;
+      const rnd = TEETH_LIT.on ? Math.max(sealT, TEETH_LIT.round * rnd0) : rnd0;
+      const o = (c.jawOpen * (1 - Math.min(1, c.mouthClose)) + MOUTH_SHADE.lips * Math.max(c.upperLipRaiseL, c.upperLipRaiseR, c.lowerLipDepressL, c.lowerLipDepressR, c.lipFunnel * 0.5) * (1 - Math.min(1, c.mouthClose))) * (1 - MOUTH_SHADE.seal * sealT) * (1 - MOUTH_SHADE.round * rnd);
       // (and darker still inside a round mouth: MOUTH_SHADE.roundMin, the teeth out of sight in a pout)
       const mn = MOUTH_SHADE.min * (1 - MOUTH_SHADE.roundMin * rnd);
       // r3:lips (TEETH_LIT.full): a slightly parted mouth's teeth are lit sooner: a soft light edge, not a dark slot

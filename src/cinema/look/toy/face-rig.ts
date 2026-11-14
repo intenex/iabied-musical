@@ -265,6 +265,15 @@ export function sealOf(lipPucker: number) {
 }
 export type Morph = (typeof MORPHS)[number];
 
+/**
+ * PUCKER_BARE (anim-r3, lips3; the second checker's "June's oo reads as a black hole in the face", 03 at 22, 07 at 26, 16 at
+ * 26): lips drawn in to a pucker don't bare the teeth as well. Where a W or an OO met a raised top lip (the speech's "ee"
+ * beside it, or an intense attitude's: "everyone" 16 26.13, pucker 1.0 under a raise of 0.46 and more from the expression)
+ * the raise held the pucker's sides apart: a black wedge a third of the mouth wide, off to one side in a three-quarter
+ * view, then a bar of teeth. From a pucker of `from` to `full` the top lip's raise, the lower lip's pull-down and the
+ * stretch ease out by `k`, whichever layer asked for them. `&toyoff=puckerbare` off
+ */
+export const PUCKER_BARE = { on: sculptOn('puckerbare'), from: 0.45, full: 0.8, k: 0.8, parts: new Set<string>(['upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR', 'lipStretchL', 'lipStretchR']) };
 /** each morph target's weight for a channel pose (the jaw's arc and mouthClose folded in); `peel` (0..1, lipsync.ts PEEL)
  *  seals the lips' sides as a pucker does while a closure lets go, so the middle parts first */
 export function morphWeights(c: Channels, out: number[] = new Array(MORPHS.length).fill(0), peel = 0): number[] {
@@ -274,6 +283,8 @@ export function morphWeights(c: Channels, out: number[] = new Array(MORPHS.lengt
   const seal = Math.max(sealOf(c.lipPucker), peel) * (1 - SEAL.open[2] * ss01((w - SEAL.open[0]) / (SEAL.open[1] - SEAL.open[0])));
   // (SEAL.mid: the lips' parting held back under the seal, middle and sides alike)
   const lipK = keep * (1 - SEAL_MID * seal);
+  // r3:lips3 (PUCKER_BARE)
+  const bare = PUCKER_BARE.on ? 1 - PUCKER_BARE.k * ss01((c.lipPucker - PUCKER_BARE.from) / (PUCKER_BARE.full - PUCKER_BARE.from)) : 1;
   MORPHS.forEach((m, i) => {
     switch (m) {
       case 'sealA': out[i] = w * lipK * seal; break;
@@ -284,7 +295,7 @@ export function morphWeights(c: Channels, out: number[] = new Array(MORPHS.lengt
       case 'jawB': out[i] = w * w; break;
       case 'lipJawA': out[i] = w * lipK; break;
       case 'lipJawB': out[i] = w * w * lipK; break;
-      default: out[i] = c[m];
+      default: out[i] = bare < 1 && PUCKER_BARE.parts.has(m) ? c[m] * bare : c[m];
     }
   });
   return out;
