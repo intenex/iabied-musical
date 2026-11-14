@@ -442,13 +442,14 @@ export const LID_SHUT = { flat: 0.22, from: 0.6 };
  * crescent (LID_CRESCENT's bends, upDown, lowMax) and the far eye's cheat (EYE_FAR). Unscaled, a smile's lower lid rose 0.4
  * rad, past the pupil, and the eye was a slit inside the opening's rim (r3-face, the face lab at t 1 and 2). A smile's
  * lower lid now stops under the iris's lower third. The lid's follow of the gaze is the iris's own angle: not scaled.
+ * `lowLook`: the lower lid's rise with an upward look (0.3 × the look's pitch on the toy's eye) is × this.
  * `restUp`: the upper lid rests this much (rad) over rig.ts FACE's lidUp: the lash line's own thickness hangs under the lid's
  * edge, and with it at FACE's rest the lid read as covering nearly half the iris, sleepy (the director at 86140509, 01 at 41).
  * `upSquint`: the upper lid's drop in a squint or a crescent (LIDS.upSquint, LID_CRESCENT.upDown) is × this instead: at `k` a
  * smile lowered the upper lid as well and the eye read sleepy; a smile's eye narrows from below.
  * `&toylidspan=k` overrides
  */
-export const LID_SPAN = { k: 0.45, upSquint: 0.2, restUp: 0.05 };
+export const LID_SPAN = { k: 0.45, upSquint: 0.2, restUp: 0.05, lowLook: 0.2 };
 {
   const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toylidspan') ?? NaN) : NaN;
   if (Number.isFinite(q) && q > 0 && q <= 2) LID_SPAN.k = q;
@@ -1059,7 +1060,10 @@ export class ToyFace {
       const open = F.lidUp + (HEAD2[this.id] ? LID_SPAN.restUp : 0) - K * (droop * LIDS.droop + brow * LIDS.browLid - LIDS.worryOpen * Math.min(1.3, lift) - (EYE_FAR.open + EYE_FAR.openSq * cr0) * kFar) - KU * (squint * LIDS.upSquint + LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw)) - pitch * 0.75 * (1 - LE.pitchKeep * lw);
       const shut = -0.16 * (HEAD2[this.id] ? 0.6 : 1) - pitch * 0.2 + K * LIDS.squeeze * Math.min(squint, 1.6);
       const eU = open + (shut - open) * (blink + (ss01(LE.squeeze[0], LE.squeeze[1], blink) - blink) * lw);
-      const lowOpen = Math.min(F.lidDown + K * (squint * LIDS.lowGain + LE.lowUp * lw) - pitch * 0.3, open - LIDS.gap, K * (LID_CRESCENT.lowMax + LE.lowUp * lw) - pitch * 0.3 + (1 - cr) * 0.6) - K * EYE_FAR.low * kFar * cr0;
+      // (LID_SPAN.lowLook: on a new head the lower lid hardly rises with an upward look: it is a thin edge under the ball, and
+      // following the look up it filled the opening's lower part with a band of lid, a bag under the eye)
+      const pLow = pitch * 0.3 * (HEAD2[this.id] && pitch < 0 ? LID_SPAN.lowLook : 1);
+      const lowOpen = Math.min(F.lidDown + K * (squint * LIDS.lowGain + LE.lowUp * lw) - pLow, open - LIDS.gap, K * (LID_CRESCENT.lowMax + LE.lowUp * lw) - pLow + (1 - cr) * 0.6) - K * EYE_FAR.low * kFar * cr0;
       const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
       e.lidU.rotation.set(-eU, 0, K * roll * (1 - blink));
       e.lidD.rotation.set(-eD, 0, 0);
