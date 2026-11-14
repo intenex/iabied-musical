@@ -5,11 +5,11 @@ skin, face, lip, mouth-inside, teeth and tongue media). Read `brief.md` first.
 
 ## RESUME HERE
 
-**State (2026-11-14 ~05:10 UTC):** steps 1-4 are landed on `anim-r3` for June and Felix: the skin shading, the colour
-zones, the lips, the mouth's inside, the teeth and the tongue, and the re-fit to r3-face's human head with the director's
-review of it applied (lighter, less saturated tones; half the terminator's colour; ears a faint warm rim; a tighter key
-wrap for form; no zone right round an eye's opening, so the lid shells match). Ada and Okafor ride the same shader with
-their own `SKIN` rows on their toy heads; not tuned (the director: June and Felix only), checked not broken in 16 and 19.
+**State (2026-11-14 05:30 UTC):** all landed on `anim-r3` (last: 5c3cab85d) for June and Felix, on r3-face's human head,
+r3-hair's strands and stubble, r3-eyes' lids and r3-light's key: the skin shading, the colour zones, the lips, the
+mouth's inside, the teeth and the tongue, re-fit to the new head, with the director's three reviews applied. The page's
+console is clean in book-01, 12, 16 and 19 (every skin variant compiles). Ada and Okafor ride the same shader on their
+toy heads with their own `SKIN` rows: not tuned (the director: June and Felix only), checked drawn and sane in 16 and 19.
 
 **Landed** (`git log --oneline -- src/cinema/look/toy/materials.ts`)
 1. the skin shading: diffusion, penumbra tint, light through thin flesh, zones, lips, the oily lobe, pores, `SKIN[who]`.
@@ -60,16 +60,24 @@ their own `SKIN` rows on their toy heads; not tuned (the director: June and Feli
 
 **In flight:** nothing uncommitted.
 
-**The exact next step**
-1. When r3-face's new head lands (`git log origin/anim-r3 -- src/cinema/look/toy/sculpt-face.ts`): rebase, render
-   book-01 at 46 and 84 with `&toydbg=8` (flush red, oil green, cool blue) and `&toydbg=9` (thin flesh), and fix
-   `skinUniforms()` (the only place the anchors are read) until the cheeks, nose tip, ears, bridge and forehead sit
-   right. The lids are a separate material (`lidM`, face.ts): if the new head carries its lids in the face mesh, the
-   lid tone must come from the zones instead. Check the lips lab too (below): the lips read `lipc` and `uMouthLine`.
-2. Then hill-climb against `ref_030` / `ref_017`: the cheeks and nose a little warmer in closes; the teeth (one band, no
-   single teeth: the sculpt's) and the tongue's meshing rings in an extreme close (the sculpt's, sculpt-face.ts).
-3. Ada and Okafor: tune `SKIN.ada` (a child: more flush, almost no oil) and `SKIN.okafor` (darker, older: less flush, a
-   deeper lip), then book-16 and book-19 closes.
+**What is left, ranked** (the exact next step is the first)
+1. **A slightly open mouth still reads as a dark slot** (01 at 41). The lips are right now (a soft rose, a thin line);
+   the dark is the opening: the upper teeth are in the mouth's shade there. Mine: `MOUTH_INNER_KEY` 0.5 (how much of the
+   exposure key the teeth and tongue lose inside the mouth; try 0.3) and `TEETH_LIP_SHADE`. Not mine: face.ts
+   `MOUTH_SHADE` / `TEETH_SHOW` (the run-time darkening of the teeth by how open the mouth is; r3-lips). Check a laugh
+   (19 at 50.6, 09 at 32) after: an earlier round's teeth glowed as a white bar.
+2. **June's nose tip goes mauve on its shade side** under r3-light's cool rim (01 at 41), and the rim draws a thin pale
+   streak down the side of Felix's nose (01 at 17; there with `&toyskin=off` too). `SKIN_COOL` is 0.8; 0.9 would bring
+   more of it back warm, or the rim comes down on faces (r3-light).
+3. **Form**: the shade side of a face is warm brown, not the reference's cooler tone (ref_030). `SKIN_COOL` and
+   `SKIN_WARM` hold cool light off skin on purpose (the brief: no grey, green or lavender; 0.5 tried, June greyed in 12).
+   A stronger key against the fill is r3-light's.
+4. **Ada and Okafor**: `SKIN.ada` (a child: more flush, almost no oil; her tone is June's now) and `SKIN.okafor` (darker,
+   older: less flush, a deeper lip) on their toy heads; when they get human heads the zones follow `HEAD2` by themselves.
+5. **The sculpt's limits in an extreme close**: the teeth are one band (no single teeth) and the tongue shows meshing
+   rings under a highlight (dimmed now, `TONGUE_SPEC`). sculpt-face.ts.
+6. Light through the ears is a faint warm rim by the director's word (`SKIN_THRU` 0.2); with a real back light on a
+   profile it could go to 0.3.
 
 **How to verify**
 ```bash
@@ -135,18 +143,23 @@ No hard-coded coordinates: a re-sculpt that moves the anchors moves the zones. A
 
 ## Frame cost
 
-1080p at `&toysamples=4`, book-01 46-46.5 and 84-84.3: 250-320 ms a frame with the skin, 200-300 ms with `&toyskin=off`
-(the baseline before this round: 240 ms at 46). Within about 10%: one more shadow-map read per shadowed lamp on skin, a
-few noise reads, 19 small exponentials on a hand.
+1080p at `&toysamples=4`. At the first landing (the old heads), book-01 46-46.5 and 84-84.3: 250-320 ms a frame with the
+skin, 200-300 ms with `&toyskin=off` (the baseline before this round: 240 ms at 46). On the final state (the human head,
+strands, the new cloth; the machine shared with nine other builders), book-01 46-46.7: 490-730 ms with the skin, 520-660
+ms with `&toyskin=off`: the skin's share is inside the noise, under 10%. It adds one more shadow-map read per shadowed
+lamp on skin, a few noise reads, and 19 small exponentials on a hand.
 
 ## Judged against the reference
 
-- `ref_030` (June, close) against book-01 at 41 and 46: the skin now turns from peach through a warm red-orange into
-  shade, the nose tip and ears are flushed, the lips are a rose a shade deeper than the skin. Still short: the
-  reference's cheeks are pinker and its lit side brighter against a deeper shade (the key-to-fill ratio is r3-light's).
-- `ref_017` (Felix): the deeper tan and the red ear match; the stubble's shadow is only a hint until r3-hair's hairs.
-- Cool light: book-12 at 10.5 (the moon and the laptop): the face stays warm tan, no grey, green or lavender; the hand in
-  the moonbeam is a warm peach (at `SKIN_THRU` 1.0 it glowed red: 0.55 now).
+- `ref_030`, `ref_073` (June, close) against book-01 at 41, 46 and 60 and book-19 at 51: a light warm tan with a peach
+  flush on the cheeks and nose tip, soft lips a little deeper than the skin with a gentle highlight on the lower one,
+  off-white teeth in an open mouth, a dark warm inside. Short of it: the reference's shade side is deeper and cooler, its
+  nose and cheeks a touch pinker, and its slightly open mouth shows light teeth where ours is a dark slot (item 1 above).
+- `ref_017`, `ref_053` (Felix) against book-01 at 17 and 84: a deeper warm tan (lit cheek 196,127,83 against the
+  reference's 238,156,100: the same hue, a stop darker, the exposure's), lips nearly skin, r3-hair's stubble over a cool
+  shadow. The ear is warm, not a lamp.
+- Cool light: book-12 at 10.5 and 28 (the moon, the laptop): both faces stay a warm tan, the lips a natural rose; no
+  grey, green or lavender. Hands and neck match the face in 01 at 41, 60 and 84 and in 9:16.
 
 ## Asks
 
