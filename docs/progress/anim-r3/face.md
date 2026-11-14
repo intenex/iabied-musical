@@ -25,6 +25,8 @@ channel working on it. Ada and Okafor are untouched (no `HEAD2` entry: the toy's
    `squint` already), grimace with teeth, surprise.
 
 **Landed**
+- landing 5: June's jaw narrower into a smaller chin (the heart shape); Felix's face longer with a stronger chin, his
+  mouth a little lower (`rig.ts` FACE jaw, chin, mouth). `out/r3/face/w16/sheet.jpg`.
 - landing 4: the smile on the new heads (`SMILE2`, in `lipCornerPull`): the whole lip line curves up to the corners, wider
   and back on the teeth, the lips thinner (the toy's lifted a bump at each corner: a curl at each end of a straight mouth);
   Felix gets `SMILE_CHEEK`. `out/r3/face/w15/sheet.jpg` (smile and laugh, front and three-quarter). The eyes shut in a smile
