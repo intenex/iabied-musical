@@ -4,7 +4,8 @@ import { animOn } from './anim.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
 import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
 import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL } from './sculpt-face.ts';
-import { eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type EyeLights, type VinylOpts } from './materials.ts';
+import { faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type VinylOpts } from './materials.ts';
+import { eyeMaterial, type EyeLights } from './eyes.ts';
 
 /**
  * DESIGNER TOY · THE FACE: the instrument the acting plays. ToyCharacter (character.ts) builds one ToyFace on its head
@@ -628,7 +629,7 @@ export class ToyFace {
       group.rotation.set(0, F.eye.splay * s, 0);
       group.scale.set(s, 1, 1);
       this.headGroup.add(group);
-      const { mat, uniforms } = eyeMaterial(F.iris, F.irisA, F.pupilA);
+      const { mat, uniforms } = eyeMaterial(F.iris, F.irisA, F.pupilA, id);
       const ball = new THREE.Mesh(new THREE.SphereGeometry(F.eye.r, 64, 48), EYE_ID ? eyeIdMaterial(F.irisA) : mat);
       group.add(ball);
       // (each eye its own lid geometry: LID_CRESCENT bends it per eye)
@@ -962,6 +963,9 @@ export class ToyFace {
       this.bendLids(e, [LID_CRESCENT.up * cr, LID_CRESCENT.low * cr, LID_CRESCENT.up * cr], F.eye.r);
       e.uni.uLidU.value = eU;
       e.uni.uLidD.value = eD;
+      // (the ball's shader shades under the lids' real edges: the upper lid's roll and the crescent's bend, eyes.ts)
+      e.uni.uLidRoll.value = roll * (1 - blink);
+      e.uni.uLidBend.value.set(LID_CRESCENT.up * cr, LID_CRESCENT.low * cr);
     });
   }
   /** bend an eye's lid shells (upper, lower, lash) about its x axis, their sides down by b × (x / r)², from their rest shapes (pure: rest in, bent out) */
