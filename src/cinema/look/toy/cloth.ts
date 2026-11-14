@@ -75,6 +75,8 @@ interface Fabric {
    * `alpha` their density: a soft halo along the silhouette
    */
   fuzz?: { amt: number; pow: number; shells: number; len: number; alpha: number };
+  /** knit: a dropped-shoulder seam, a welt round the sleeve this far down the arm from the shoulder joint (figure metres; just past where sculpt.ts's stub ends, SLEEVE.end of the upper arm) */
+  drop?: number;
 }
 
 // ---------------------------------------------------------------------------------------------- the wardrobe's fabrics
@@ -95,6 +97,7 @@ const CARDIGAN: Fabric = {
   open: { o0: 0.012, o1: 0.07, y0: -0.06, band: 0.03 },
   rib: { w: 0.0052, h: 0.0038, depth: 0.5, cuff: 30 },
   fuzz: { amt: 0.5, pow: 2.5, shells: 3, len: 0.004, alpha: 0.45 },
+  drop: 0.062,
 };
 /**
  * THE TEES: jersey, the cardigan's stitch at a fine gauge (wales 1.5 mm, rows 1.1 mm in figure units: a real jersey's 0.7 mm
@@ -254,6 +257,7 @@ function coordUniforms(id: CharId, f: Fabric) {
     clNeck: { value: f.neck ? new THREE.Vector4(f.neck.nx, hy + d.neck + 0.022, d.neckR + f.neck.r, f.neck.rib) : new THREE.Vector4(1, 0, 0, 0) },
     clNeckRibs: { value: f.neck?.ribs ?? 0 },
     clWearK: { value: f.wear ?? 0 },
+    clDrop: { value: f.drop ?? 0 },
     clThread: { value: new THREE.Color(f.thread ?? 0xffffff) },
     clSew: { value: sew ? new THREE.Vector4(hy + sew.hem, hemS, f.weft ?? 0, f.fade ?? 0) : new THREE.Vector4(-1, hemS, f.weft ?? 0, f.fade ?? 0) },
     clPocket: { value: sew ? new THREE.Vector4(sew.pocket[0], hy + sew.pocket[1], sew.pocket[2], sew.pocket[3]) : new THREE.Vector4(0, -9, 0, 0) },
@@ -271,6 +275,8 @@ function coordUniforms(id: CharId, f: Fabric) {
  * (hem, cuffs, the front band and collar, a tee's neckline): round ribs (Fabric.rib).
  */
 const KNIT = { slant: 1.0, round: 2.0, mid: 0.18, valley: 0.6, base: 0.4, cavA: 0.5, cavR: 0.55, gap: 0.68, ribRound: 2.2, ribCav: 0.5, fibre: 0.16 };
+/** the dropped shoulder's seam: the welt's half-width (figure metres), how much it flattens the stitches under it, how far it stands up and its groove goes down (of the relief), how dark the groove */
+const DROP = { w: 0.0032, flat: 0.5, up: 0.55, down: 0.5, dark: 0.4 };
 const sstep = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -328,7 +334,7 @@ uniform float clScale;
 uniform vec3 clArmS; uniform vec3 clArmE; uniform vec3 clArmA1; uniform vec3 clArmA2; uniform vec3 clArmN; uniform vec3 clArmC1; uniform vec4 clArmK;
 uniform vec3 clLegS; uniform vec3 clLegE; uniform vec3 clLegA1; uniform vec3 clLegA2; uniform vec3 clLegN; uniform vec3 clLegC1; uniform vec4 clLegK;
 uniform vec4 clBodyK; uniform vec4 clYokeK; uniform vec4 clGauge; uniform vec4 clBandK; uniform vec2 clBandW;
-uniform vec4 clRib; uniform vec4 clNeck; uniform float clNeckRibs; uniform float clWearK;
+uniform vec4 clRib; uniform vec4 clNeck; uniform float clNeckRibs; uniform float clWearK; uniform float clDrop;
 uniform vec3 clColor2; uniform vec3 clThread; uniform vec4 clSew; uniform vec4 clPocket; uniform vec4 clBtnY;
 varying vec3 vClA;
 // what the colour step works out for the normal step, and the pixel's footprint for the patterns
@@ -397,9 +403,15 @@ float clKnitA(float afc) { return pow(max(1.0 - 4.0 * afc * afc, 0.0), ${fl(KNIT
 // the cloth's relief at a rest position (0..1) and, in o, the colour's share of the yarn (x), the stitch's own number (y),
 // the band (z); k: how much of the columns (x), the rows (y) and the ribs (z) the pixel's footprint keeps
 float clField(vec3 p, vec3 k, out vec3 o) {
-  vec2 uv; float band; float ph; float kb = k.z;
+  vec2 uv; float band; float ph; float kb = k.z; float welt = 0.0; float groove = 0.0;
   if (vClA.x > 0.5) {
     vec3 ar = clArm(p);
+    if (clDrop > 0.0) {
+      // the dropped shoulder's seam: a welt round the sleeve and the groove under it
+      float ds = ar.y - clDrop;
+      welt = exp(-ds * ds / ${fl(DROP.w * DROP.w)});
+      groove = exp(-(ds - ${fl(DROP.w * 1.7)}) * (ds - ${fl(DROP.w * 1.7)}) / ${fl(DROP.w * DROP.w * 0.5)});
+    }
     uv = vec2(ar.x / CL_TAU * clGauge.w * clGauge.x, -ar.y);
     // the cuff (the sculpt's knit attribute): ribs round it
     band = vClA.y;
@@ -446,6 +458,8 @@ float clField(vec3 p, vec3 k, out vec3 o) {
     h = mix(h, hr, band) * seam;
     c = mix(c, cr, band) * mix(1.0, seam, 0.6);
   }
+  h = h * (1.0 - ${fl(DROP.flat)} * welt) + ${fl(DROP.up)} * welt - ${fl(DROP.down)} * groove;
+  c *= 1.0 - ${fl(DROP.dark)} * groove * (1.0 - welt);
   // (the yarn's own fibres: a fine relief on every strand, so a stitch's face isn't a clean facet)
   h += ${fl(KNIT.fibre)} * (toyNoise(p * 1300.0) - 0.5) * (1.0 - smoothstep(0.12, 0.4, clFpG * 1300.0));
   o = vec3(c, ci * 7.0 + ri * 13.0, band);

@@ -2,15 +2,14 @@
 
 ## RESUME HERE
 
-**State (landing 7).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
+**State (landing 8).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
 a ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
 buttonholes, worn pale edges), tee (mustard jersey), jeans (indigo twill, felled seams in tan thread, faded thigh fronts,
 a stitched hem) and buttons (horn, four holes, thread). Shoes, Ada and Okafor keep the wardrobe's vinyl (the director's
 cut-down, 2026-11-13).
 
 **Next, in this order:**
-1. Stitching still missing on the shirt: the collar's edge, the yoke and armhole seams, the cuff rolls. The cardigan's
-   dropped-shoulder seam as a ridge.
+1. Stitching still missing on the shirt: the collar's edge, the shoulder and armhole seams, the cuff rolls (see Asks).
 2. The knit close to (a 3x crop of book-01 at 41): the stitches are clean chevrons, crisper than the reference's soft
    loops. Levers: `KNIT.round`, `KNIT.base`, `KNIT.fibre`, the finite-difference step `clE` in `fragColor`; or parallax.
 3. The fuzz's shells are a smooth halo, not separate fibres (`FUZZ_BAND`, `Fabric.fuzz`); `&toycloth=nofuzz` to compare.
@@ -51,6 +50,8 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
 | `STITCH`, `PLACKET`, `POCKET_IN`, `HEM_UP`, `HOLE`, `FELL` | the sewing: thread width, stitch length and gap, relief, the rows' offsets, buttonholes, the jeans' felled seams |
 | `WEAR` | curvature (1/m) from which an edge or fold counts as worn (`clWear` attribute, computed on the page from the mesh) |
 | `Fabric.fuzz`, `FUZZ_BAND` | the knit's fuzz: the grazing lift on the cloth (`amt`, `pow`), the shells (`shells`, `len`, `alpha`) and the facing band they show in |
+| `Fabric.drop`, `DROP` | the cardigan's dropped-shoulder seam: how far down the arm, the welt's width and relief |
+| `YOKE` | the shirt's back yoke seam |
 | `&toycloth=nofuzz` | no shells (the grazing lift stays) |
 | `BODY_CORNER`, `LIMB_ARC` | the coordinates' rounded rectangle and the elbow's and knee's arc |
 | `&toycloth=off` | the wardrobe's vinyl on everything (A/B) |
@@ -83,6 +84,8 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
 - **7** darker jeans (less weft, less fade: the lamp-lit thigh read pale grey-blue), calmer slubs on the chambray (white
   scratches in an extreme close), the shoulder seam taken out (see Asks), the back yoke kept. A 1.5 s close stepped through
   (book-01 46-47.5, `out/r3/cloth/clip/close46.mp4`): the stitches ride the cloth, nothing swims.
+
+- **8** the cardigan's dropped-shoulder seam (a welt round each sleeve 6 cm down the arm, as ref_030's). Evidence: `out/r3/cloth/v21/two.png`.
 
 ## Asks (for other owners)
 
