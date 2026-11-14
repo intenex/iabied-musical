@@ -1,12 +1,12 @@
 // roomsweep.mts <base> <out.json> [extra query] [film…]: every film's shots at their start, middle and end, in 16:9 and
 // 9:16: the played camera (look.ts window.__toyPlayed) against the room's walls, its solids and the line to the subject's
 // head, and the subject's head against the frame. Prints each violation and the counts; the raw samples go to <out.json>.
-// WT=<tree> (default: this one). JOBS=<pages at once> (default 5). ASP=land|port: one aspect only. `'&toyr3safe=0'` as the extra query: the before.
-import { writeFileSync, readdirSync } from 'node:fs';
+// REUSE=<a.json,b.json>: the tests again on samples already taken. WT=<tree> (default: this one). JOBS=<pages at once> (default 5). ASP=land|port: one aspect only. `'&toyr3safe=0'` as the extra query: the before.
+import { writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const WT = process.env.WT ?? fileURLToPath(new URL('../..', import.meta.url));
 const { launch, openRenderPage } = await import(WT + '/render/browser.ts');
-const { ROOM, SOLIDS, PORCH, HALL, insideSolid } = await import(WT + '/src/cinema/look/toy/set-layout.ts');
+const { ROOM, PORCH, HALL, DOOR, DOORWAY, insideSolid } = await import(WT + '/src/cinema/look/toy/set-layout.ts');
 const [base, out, extra = '', ...only] = process.argv.slice(2);
 const films = only.length ? only : readdirSync(WT + '/public/show/audio').filter((f) => f.endsWith('.m4a')).map((f) => f.replace(/\.m4a$/, '')).sort();
 type V3 = [number, number, number];
@@ -14,8 +14,12 @@ interface Rec { film: string; asp: string; t: number; t0: number; t1: number; ki
 const recs: Rec[] = [];
 const jobs: [string, string, number, number][] = [];
 for (const v of films) for (const [asp, w, h] of [['land', 480, 270], ['port', 270, 480]] as const) if (!process.env.ASP || process.env.ASP === asp) jobs.push([v, asp, w, h]);
-const browser = await launch();
+// (REUSE=<a.json,b.json>: no sweep, the tests again on samples already taken)
+const reuse = process.env.REUSE?.split(',');
+if (reuse) for (const f of reuse) recs.push(...(JSON.parse(readFileSync(f, 'utf8')) as Rec[]));
+const browser = reuse ? null : await launch();
 async function run() {
+  if (!browser) return;
   for (;;) {
     const j = jobs.shift();
     if (!j) return;
@@ -47,8 +51,15 @@ async function run() {
   }
 }
 await Promise.all(Array.from({ length: +(process.env.JOBS ?? 5) }, run));
-await browser.close();
-writeFileSync(out, JSON.stringify(recs));
+await browser?.close();
+// (one of each sample: a shot whose end the page reports short is met again)
+{
+  const seen = new Set<string>();
+  const uniq = recs.filter((r) => { const k = `${r.film}|${r.asp}|${r.t0}|${r.t}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  recs.length = 0;
+  recs.push(...uniq);
+}
+if (!reuse) writeFileSync(out, JSON.stringify(recs));
 
 // ---- the tests
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -79,10 +90,17 @@ for (const r of recs) {
   // the line to the head: no wall or solid on it (to 0.3 m short of the head)
   const d = sub(s.head, p), L = Math.hypot(...d);
   let hit = '';
+  // (a line that leaves through the open front door or the hall's doorway, to someone out there, crosses no wall)
+  const through = (wallX: number, o: { z0: number; z1: number; height: number }) => {
+    if ((p[0] - wallX) * (s.head[0] - wallX) >= 0) return false;
+    const k = (wallX - p[0]) / d[0], z = p[2] + d[2] * k, y = p[1] + d[1] * k;
+    return z > o.z0 && z < o.z1 && y < o.height;
+  };
+  const byDoor = through(ROOM.right, DOOR) || through(ROOM.left, DOORWAY);
   for (let t = 0; t < L - 0.3 && !hit; t += 0.03) {
     const q: V3 = [p[0] + (d[0] * t) / L, p[1] + (d[1] * t) / L, p[2] + (d[2] * t) / L];
-    if (!outdoors && (q[0] < ROOM.left || q[0] > ROOM.right || q[2] < ROOM.back)) hit = 'a wall';
-    else hit = insideSolid(q[0], q[1], q[2], 0) ?? '';
+    if (!outdoors && !byDoor && (q[0] < ROOM.left || q[0] > ROOM.right || q[2] < ROOM.back)) hit = 'a wall';
+    else if (q[0] > ROOM.left && q[0] < ROOM.right) hit = insideSolid(q[0], q[1], q[2], 0) ?? '';
   }
   if (hit) viol.sight.push(`${id}: ${hit} between the lens ${p.map((x) => x.toFixed(2))} and the head (${moved})`);
   // the head in the frame: the crown under the top, the head's sides inside the edges (ots: the subject only)

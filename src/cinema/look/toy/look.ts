@@ -348,6 +348,13 @@ const R3_PULL = {
    */
   wall: 0.25,
   sight: { head: 0.3, near: 0.5, pad: 0.1, step: 0.04 },
+  /**
+   * r3:light3: nor does it bring the other's head in at the frame's side: no more of that head (a ball of `r` m), across,
+   * inside the frame than the plan's own camera has (`more` over it), or under `least` (03's singles of Felix at 37.71
+   * and 45.54, swung and stepped back, played with half of June's face at the frame's edge: the other's body share,
+   * otherRayShare, hardly counts a head at the edge)
+   */
+  head: { r: 0.12, more: 0.02, least: 0.03 },
   every: 1.5,
   safe: typeof location === 'undefined' || new URLSearchParams(location.search).get('toyr3safe') !== '0',
 };
@@ -355,6 +362,15 @@ const R3_PULL = {
 function r3Inside(c: CamPose) {
   const w = R3_PULL.wall, p = c.pos;
   return p.x >= ROOM.left + w && p.x <= ROOM.right - w && p.z >= ROOM.back + w && p.z <= ROOM.front - w && camClear(p, c.target);
+}
+/** r3:light3: the share of a head (a ball of `r` m at `b`), across, that is inside the frame of `c` (0: none of it) */
+function headInFrame(c: CamPose, b: THREE.Vector3, aspect: number, r: number) {
+  const e = b.clone().applyMatrix4(camOf(c, aspect).matrixWorldInverse);
+  if (e.z > -0.05) return 0;
+  const tanV = Math.tan((c.fov * Math.PI) / 360);
+  const x = e.x / -e.z / (tanV * aspect), y = e.y / -e.z / tanV, rx = r / -e.z / (tanV * aspect), ry = r / -e.z / tanV;
+  if (Math.abs(y) > 1 + ry) return 0;
+  return Math.max(0, Math.min(1, x + rx) - Math.max(-1, x - rx)) / (2 * rx);
 }
 /** r3:light3: how much (m) of the line from a lens at `p` to a head at `a` lies outside the walls or inside a solid */
 function sightBlocked(p: THREE.Vector3, a: THREE.Vector3) {
@@ -2107,15 +2123,7 @@ class ToyLook implements Look {
             const b = hn[sh.other!];
             if (!b || !hn[sh.subject!]) continue;
             // (the share of the other's head, across, that is inside the frame)
-            const share = (own: boolean) => {
-              const c = this.shotCam(fs, hn, base, P, aspect, { ...plan, otsOwn: own }, holds);
-              const e = b.clone().applyMatrix4(camOf(c, aspect).matrixWorldInverse);
-              if (e.z > -0.05) return 0;
-              const tanV = Math.tan((c.fov * Math.PI) / 360);
-              const x = e.x / -e.z / (tanV * aspect), y = e.y / -e.z / tanV, rx = C.r / -e.z / (tanV * aspect), ry = C.r / -e.z / tanV;
-              if (Math.abs(y) > 1 + ry) return 0;
-              return Math.max(0, Math.min(1, x + rx) - Math.max(-1, x - rx)) / (2 * rx);
-            };
+            const share = (own: boolean) => headInFrame(this.shotCam(fs, hn, base, P, aspect, { ...plan, otsOwn: own }, holds), b, aspect, C.r);
             const sR = share(false), sO = share(true);
             n++;
             if (sR > C.out && sR < C.whole) cutR++;
@@ -2258,11 +2266,14 @@ class ToyLook implements Look {
           const share0 = bo ? otherRayShare(c0, bo, a, aspect) : 0, near0 = setNear(c0, aspect), intr0 = intrusion(c0, blockers, aspect), cov0 = faceCover(c0, a, cover), clut0 = fgClutter(c0, aspect, a);
           let why = '';
           const sight0 = R3_PULL.safe ? sightBlocked(c0.pos, a) : 0;
+          const head0 = R3_PULL.safe && ob ? headInFrame(c0, ob, aspect, R3_PULL.head.r) : 0;
           const ok = (c: CamPose) => {
             why = 'set';
             if (!clear(c)) return false;
             why = 'sight';
             if (R3_PULL.safe && sightBlocked(c.pos, a) > sight0 + 1e-3) return false;
+            why = 'head';
+            if (R3_PULL.safe && ob && headInFrame(c, ob, aspect, R3_PULL.head.r) > Math.max(head0 + R3_PULL.head.more, R3_PULL.head.least)) return false;
             why = 'body';
             if (bo && bodyGap(c.pos, bo) < R3_PULL.gap) return false;
             why = 'other';
@@ -2340,17 +2351,22 @@ class ToyLook implements Look {
       for (let ts = sh.t0; ts < sh.t1; ts += R3_PULL.every) vt.push(ts);
       vt.push((sh.t0 + sh.t1) / 2, sh.t0 + (sh.t1 - sh.t0) * 0.995);
       const vts = [...new Set(vt.map((x) => +x.toFixed(2)))].sort((x, y) => x - y);
-      const base0 = new Map<number, number>();
+      const base0 = new Map<number, number>(), head0 = new Map<number, number>();
+      const otherHead = () => (sh.other ? this.headsNow()[sh.other] : undefined);
       for (const ts of vts) {
         const s0 = at(ts, { ...plan, pull: 1, rise: 0, wide, swing: 0 });
-        if (s0) base0.set(ts, sightBlocked(s0.cam.pos, s0.a));
+        if (!s0) continue;
+        base0.set(ts, sightBlocked(s0.cam.pos, s0.a));
+        const ob = otherHead();
+        head0.set(ts, ob ? headInFrame(s0.cam, ob, aspect, R3_PULL.head.r) : 0);
       }
       let bad = '';
       const fits = (pl: number, sw: number, ri: number) => {
         for (const ts of vts) {
           const s1 = at(ts, { ...plan, pull: pl, rise: ri, wide, swing: sw });
           if (!s1) continue;
-          if (!r3Inside(s1.cam) || sightBlocked(s1.cam.pos, s1.a) > (base0.get(ts) ?? 0) + 1e-3) {
+          const ob = otherHead();
+          if (!r3Inside(s1.cam) || sightBlocked(s1.cam.pos, s1.a) > (base0.get(ts) ?? 0) + 1e-3 || (ob && headInFrame(s1.cam, ob, aspect, R3_PULL.head.r) > Math.max((head0.get(ts) ?? 0) + R3_PULL.head.more, R3_PULL.head.least))) {
             bad = `${ts.toFixed(2)} at ${s1.cam.pos.toArray().map((x) => x.toFixed(2))}`;
             return false;
           }
@@ -2369,7 +2385,7 @@ class ToyLook implements Look {
           kept = true;
           break;
         }
-        if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} pull ${pl.toFixed(2)} swing ${sw.toFixed(2)} rise ${ri.toFixed(3)} leaves the room or loses the head at ${bad}`);
+        if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} pull ${pl.toFixed(2)} swing ${sw.toFixed(2)} rise ${ri.toFixed(3)} leaves the room, loses the head or brings the other's in at ${bad}`);
       }
       if (!kept) {
         pull = 1;
