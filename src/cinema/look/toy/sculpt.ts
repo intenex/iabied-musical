@@ -1577,6 +1577,12 @@ function outerPiece(id: CharId): Skinned {
 // ---------------------------------------------------------------- legs (trousers / pyjamas / leggings)
 /** WAISTBAND (r3): June's trousers' and Felix's jeans' waistband: its height, how proud it stands, the step's blend (m) */
 const WAISTBAND = { h: 0.022, t: 0.0045, k: 0.004 };
+/**
+ * WAIST_SINK (r3:cast, the director's ask): Felix's jeans' front sinks `in` under his tee from its hem up (topPiece: hy - 0.035;
+ * eased from `from` to `to` about the hem, over the front half only, `z`): as he leaned, the jeans' front and its proud
+ * waistband came through the tee at the belly, a navy knob on the mustard (08 at 2). Absent: none
+ */
+const WAIST_SINK: Partial<Record<CharId, { in: number; from: number; to: number; z: [number, number] }>> = { felix: { in: 0.013, from: -0.006, to: 0.012, z: [0.0, 0.04] } };
 function legsPiece(id: CharId): Skinned {
   const d = DIMS[id];
   const J = bindJoints(id);
@@ -1596,10 +1602,12 @@ function legsPiece(id: CharId): Skinned {
   // clean edge; the toy's top was a bare cut the tee's surface crossed in a ragged line)
   const wb = d.trap ? WAISTBAND : null;
   const topY = hy + d.spine * 0.75;
+  const sink = WAIST_SINK[id], hemTee = hy - 0.035;
   const f = sdf((x, y, z) => {
     let r = legsF(x, y, z);
     for (const h of hollows) r = smax(r, -h(x, y, z), 0.003);
     if (wb && y > topY - wb.h - 0.01) r = smin(r, Math.max(r - wb.t, topY - wb.h - y), wb.k);
+    if (sink) r += sink.in * ss(hemTee + sink.from, hemTee + sink.to, y) * ss(sink.z[0], sink.z[1], z);
     return smax(r, y - topY, 0.006);
   }, BODY_BB);
   return { T, f, cell: 0.0034 };
