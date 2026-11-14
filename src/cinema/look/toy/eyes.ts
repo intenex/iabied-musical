@@ -46,7 +46,7 @@ export const EYE = {
   flat: OFF.has('eyeball'),
   SCLERA: {
     /** the white, lit (linear): warm, a little under paper white */
-    col: [1.0, 0.935, 0.86] as [number, number, number],
+    col: [0.8, 0.72, 0.64] as [number, number, number],
     /** what it goes toward in the lids' and the corners' shade (× the white): the skin's warm bounce, never grey */
     shade: [0.62, 0.43, 0.36] as [number, number, number],
     /** how much darker the white is toward the ball's edge as the lens sees it (the form's own turn) */
@@ -68,24 +68,24 @@ export const EYE = {
     pupil: 1.08,
     pupilSoft: 0.035,
     /** the ring round the pupil: its colour × the iris's, from the pupil out to `innerR` of the iris's radius */
-    inner: [1.75, 1.35, 0.95] as [number, number, number],
+    inner: [1.3, 1.12, 0.92] as [number, number, number],
     innerR: 0.62,
-    /** the mid iris × `mid`, the limbal ring × `limbal` from `limbalR` of the radius out, its dark reaching `limbalOut` past the limbus onto the white */
+    /** the mid iris × `mid`, the limbal ring × `limbal` from `limbalR` of the radius out, its dark reaching `limbalOut` × irisA past the limbus onto the white */
     mid: 1.0,
-    limbal: 0.13,
-    limbalR: 0.72,
-    limbalOut: 0.07,
+    limbal: 0.3,
+    limbalR: 0.7,
+    limbalOut: 0.12,
     /** the fibres: their contrast, how many round the iris (two layers), the collarette's lift at `collarR` */
-    fibre: 0.34,
+    fibre: 0.18,
     fibreN: [46, 104] as [number, number],
-    collar: 0.16,
+    collar: 0.07,
     collarR: 0.5,
     /** the caustic crescent on the side away from the key: its strength (× the key), where it sits (of the radius), the bowl's own share */
-    caustic: 1.5,
+    caustic: 0.35,
     causticR: [0.42, 0.9] as [number, number],
-    bowlLit: 0.75,
+    bowlLit: 0.35,
     /** the iris's own level under the lights (it sits behind the cornea, in the lids' shade) */
-    lit: 1.25,
+    lit: 0.8,
   },
   LIDS_ON_BALL: {
     /** the upper lid's shadow: full `dark` at the edge, gone `soft` rad under it (wider by `keyUp` × how far over the eye the key stands) */
@@ -104,26 +104,29 @@ export const EYE = {
     wetAt: 0.03,
   },
   CATCH: {
-    /** the key highlight: its radius on the ball (rad of the ball's normal), its edge's softness (of the radius), its glow */
-    r: 0.088,
+    /** the key highlight's level (linear; 1.6 before the lens went wide open on faces: out of focus it spread into a pale
+     *  disc over the whole iris, the director at 9f33c618) */
+    level: 0.95,
+    /** the key highlight: its radius (× irisA: a seventh of the iris, whatever the ball's size), its edge's softness (of the radius), its glow */
+    r: 0.15,
     edge: 0.16,
-    glow: 0.1,
+    glow: 0.04,
     /** it stays within `max` × irisA of the gaze and at least `min` × irisA off it (toward the key), `lid` rad clear of the lids */
     max: 0.6,
     min: 0.38,
     lid: 0.07,
     /** the most the lids may push it (rad): past that they cover it */
     push: 0.3,
-    /** the fill reflection: `fill` × the key highlight's level, `fillR` wide (and `fillWide` × that across), at `fillAt` × irisA, low on the other side */
-    fill: 0.34,
-    fillR: 0.085,
+    /** the fill reflection: `fill` × the key highlight's level, `fillR` × irisA wide (and `fillWide` × that across), at `fillAt` × irisA, low on the other side */
+    fill: 0.05,
+    fillR: 0.14,
     fillWide: 1.7,
     fillAt: 0.52,
     /** the broad wet sheen over the whole ball (× the key) and its tightness */
-    sheen: 0.07,
+    sheen: 0.03,
     sheenPow: 40,
     /** the rim of sky the wet white picks up at grazing angles (× the fill) */
-    fresnel: 0.5,
+    fresnel: 0.06,
   },
 };
 {
@@ -161,8 +164,8 @@ export const EYE = {
  * ref_073 and ref_017); Ada her father's, Okafor's darker. `pupil` scales IRIS.pupil.
  */
 export const EYE_IRIS: Record<CharId, { iris: number; pupil?: number }> = {
-  june: { iris: 0x53301c },
-  felix: { iris: 0x62391f },
+  june: { iris: 0x3d2212 },
+  felix: { iris: 0x4a2a16 },
   ada: { iris: 0x5a341e },
   okafor: { iris: 0x3a2214 },
 };
@@ -194,7 +197,7 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
     uCatch2: { value: new THREE.Vector3(0.35, -0.2, 1).normalize() },
     uCatchB: { value: new THREE.Vector3(0, -0.4, 1).normalize() },
     uCatchBAmt: { value: 0 },
-    uCatchI: { value: 1.6 },
+    uCatchI: { value: C.level },
     // the look's numbers (EYE)
     uWhite: { value: v3(S.col) },
     uShade: { value: v3(S.shade) },
@@ -202,16 +205,16 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
     uCorner: { value: new THREE.Vector4(S.cornerIn[0], S.cornerIn[1], S.cornerOut[0], S.cornerOut[1]) },
     uIrisGeo: { value: new THREE.Vector4(I.depth, I.bowl, 1 / I.ior, I.pupilSoft) },
     uIrisInner: { value: v3(I.inner) },
-    uIrisTone: { value: new THREE.Vector4(I.innerR, I.limbal, I.limbalR, I.limbalOut) },
+    uIrisTone: { value: new THREE.Vector4(I.innerR, I.limbal, I.limbalR, I.limbalOut * irisA) },
     uIrisFib: { value: new THREE.Vector4(I.fibre, I.fibreN[0], I.fibreN[1], I.collar) },
     uIrisLit: { value: new THREE.Vector4(I.caustic, I.causticR[0], I.causticR[1], I.bowlLit) },
     uIrisLvl: { value: new THREE.Vector3(I.lit, I.collarR, I.mid) },
     uLidSh: { value: new THREE.Vector4(L.dark, L.soft, L.keyUp, L.contact) },
     uLidLo: { value: new THREE.Vector4(L.contactW, L.lowDark, L.lowSoft, 0) },
     uWet: { value: new THREE.Vector3(L.wet, L.wetW, L.wetAt) },
-    uCatchGeo: { value: new THREE.Vector4(C.r, C.edge, C.glow, C.push) },
+    uCatchGeo: { value: new THREE.Vector4(C.r * irisA, C.edge, C.glow, C.push) },
     uCatchLim: { value: new THREE.Vector3(C.max, C.min, C.lid) },
-    uCatchFill: { value: new THREE.Vector4(C.fill, C.fillR, C.fillWide, C.fillAt) },
+    uCatchFill: { value: new THREE.Vector4(C.fill, C.fillR * irisA, C.fillWide, C.fillAt) },
     uSheen: { value: new THREE.Vector3(C.sheen, C.sheenPow, C.fresnel) },
   };
   const mat = new THREE.ShaderMaterial({
@@ -332,6 +335,8 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
         ic = mix(ic, uIris * uIrisTone.y, smoothstep(uIrisTone.z, 1.0, rho));
         // the iris's light: the room's, the bowl's far wall catching the key, and the cornea's gathered light opposite it
         vec3 Li = uAmb + uKeyCol * (0.3 + 0.7 * clamp(vKey.z, 0.0, 1.0)) + uFillCol * (0.5 + 0.5 * clamp(vFill.z, 0.0, 1.0)) + uBlueCol * (0.4 + 0.6 * clamp(vBlue.z, 0.0, 1.0));
+        // (a brown iris stays brown: its light keeps its level and loses most of its hue, so a cool fill never greys it)
+        Li = mix(vec3(dot(Li, vec3(0.3, 0.5, 0.2))) * vec3(1.06, 1.0, 0.9), Li, 0.35);
         vec2 hd = length(vHi.xy) > 1e-4 ? normalize(vHi.xy) : vec2(0.0, 1.0);
         float away = dot(rho > 1e-4 ? ip / rho : vec2(0.0), -hd);
         float bowl = 1.0 + uIrisLit.w * away * smoothstep(0.0, 0.6, rho);
