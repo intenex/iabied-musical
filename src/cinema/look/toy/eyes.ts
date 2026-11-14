@@ -181,6 +181,16 @@ export const EYE_IRIS: Record<CharId, { iris: number; pupil?: number; size?: num
 
 const v3 = (a: [number, number, number]) => new THREE.Vector3(a[0], a[1], a[2]);
 
+/**
+ * THE SLIT (EYE_SLIT, r3:eyes2): between lids nearly shut the ball is in the lashes' shade. Where the opening (the upper
+ * lid's edge to the lower's, rad, at that point of the ball) is under `from` the ball is × `dark` and takes no highlight
+ * (the wet line, the catchlights, a screen's, the sheen); whole from `to` up. A lowered or blinking lid's line is then
+ * dark in every light: lit, the sliver of ball under it was a pale, almost white line (the wet line and a catchlight in
+ * the slit, 10 at 66 by the laptop's glow, 15 at 42, 07 at 18). An open eye is 0.6 rad, a half-lowered lid 0.3: untouched.
+ * `&toyoff=eyeslit` off
+ */
+export const EYE_SLIT = { on: !OFF.has('eyeslit'), from: 0.1, to: 0.28, dark: 0.1 };
+
 /** the opening in the lids' skin round an eye (sculpt-face.ts HEAD2.eye: an almond in the socket's frame; rad) */
 export interface EyeOpening {
   up: number;
@@ -231,6 +241,7 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
     uLidSh: { value: new THREE.Vector4(L.dark, L.soft, L.keyUp, L.contact) },
     uLidLo: { value: new THREE.Vector4(L.contactW, L.lowDark, L.lowSoft, 0) },
     uWet: { value: new THREE.Vector3(L.wet, L.wetW, L.wetAt) },
+    uSlit: { value: new THREE.Vector3(EYE_SLIT.on ? EYE_SLIT.from : -2, EYE_SLIT.on ? EYE_SLIT.to : -1, EYE_SLIT.dark) },
     uCatchGeo: { value: new THREE.Vector4(C.r * irisA, C.edge, C.glow, C.push) },
     uCatchLim: { value: new THREE.Vector3(C.max, C.min, C.lid) },
     uCatchFill: { value: new THREE.Vector4(C.fill, C.fillR * irisA, C.fillWide, C.fillAt) },
@@ -282,7 +293,7 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
       uniform float uCatchBAmt; uniform float uCatchI;
       uniform vec3 uWhite; uniform vec3 uShade; uniform vec4 uScl; uniform vec4 uCorner;
       uniform vec4 uIrisGeo; uniform vec3 uIrisInner; uniform vec4 uIrisTone; uniform vec4 uIrisFib; uniform vec4 uIrisLit; uniform vec3 uIrisLvl;
-      uniform vec4 uLidSh; uniform vec4 uLidLo; uniform vec3 uWet;
+      uniform vec4 uLidSh; uniform vec4 uLidLo; uniform vec3 uWet; uniform vec3 uSlit;
       uniform vec4 uCatchGeo; uniform vec4 uCatchFill; uniform vec3 uSheen;
       uniform vec4 uOpenA; uniform vec4 uOpenB; uniform vec2 uOpenC;
       varying vec3 vP;
@@ -397,15 +408,19 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
         float irisM = 1.0 - smoothstep(uIrisA - aw - 0.012, uIrisA + aw + 0.012, ang);
         vec3 col = mix(scl, irisCol * mix(0.72, 1.0, shade), irisM);
 
+        // ---- a slit (EYE_SLIT): between lids nearly shut the ball is in the lashes' shade and takes no highlight
+        float slit = smoothstep(uSlit.x, uSlit.y, dU + dD);
+        col *= mix(uSlit.z, 1.0, slit);
+
         // ---- the wet line along the lower lid (the tear's meniscus catches the key)
         float wetBand = exp(-((dD - uWet.z) * (dD - uWet.z)) / (uWet.y * uWet.y));
         vec3 up = transpose(uGaze) * vec3(0.0, 1.0, 0.0);
         vec3 nm = normalize(n + up * 0.7);
         float wetSpec = 0.25 + 0.75 * pow(max(dot(reflect(-V, nm), vKey), 0.0), 3.0);
-        col += uKeyCol * uWet.x * wetBand * wetSpec * (1.0 - corner) * smoothstep(0.0, 0.25, dU);
+        col += uKeyCol * uWet.x * wetBand * wetSpec * (1.0 - corner) * smoothstep(0.0, 0.25, dU) * slit;
 
         // ---- the catchlights
-        float lit = smoothstep(0.0, 0.06, dU) * smoothstep(-0.01, 0.03, dD);
+        float lit = smoothstep(0.0, 0.06, dU) * smoothstep(-0.01, 0.03, dD) * slit;
         // the key's: crisp, round, on the cornea
         float dh = acos(clamp(dot(n, normalize(vHi)), -1.0, 1.0));
         float hw = max(fwidth(dh), uCatchGeo.x * uCatchGeo.y);
@@ -428,8 +443,8 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
         col += kb * vec3(0.24, 0.48, 1.0) * uCatchBAmt * lit;
         // the wet sheen: a broad soft highlight toward the key, a rim of the room at grazing angles
         vec3 Rv = reflect(-V, n);
-        col += pow(max(dot(Rv, vKey), 0.0), uSheen.y) * uKeyCol * uSheen.x * shade * irisM;
-        col += pow(1.0 - NV, 4.0) * (uFillCol + uAmb) * uSheen.z * shade * irisM;
+        col += pow(max(dot(Rv, vKey), 0.0), uSheen.y) * uKeyCol * uSheen.x * shade * irisM * slit;
+        col += pow(1.0 - NV, 4.0) * (uFillCol + uAmb) * uSheen.z * shade * irisM * slit;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
