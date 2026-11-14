@@ -2,25 +2,24 @@
 
 ## RESUME HERE
 
-**State (after the director's review of the integrated head, 9f33c618).** Landed on `anim-r3`, in the director's order:
-1. **Colour**: dark warm irises that read as one soft disc with the pupil (June `0x3d2212`, Felix `0x4a2a16`), the fill and
-   sky reflections all but off, the key highlight sized to the iris (`CATCH.r` x irisA) and lowered (`CATCH.level` 0.95: at
-   1.6 it spread into a pale glare over the iris once the lens went wide open on faces), a lower, warmer white that keeps
-   its warmth under a cool fill.
-2. **Bulge and stare**: on the new heads (sculpt-face.ts `HEAD2`) the lids rest over the top of the iris and on its bottom
-   (r3-face set FACE `lidUp` 0.25, `lidDown` -0.36 / -0.34 for it), every lid move is scaled to the almond (`LID_SPAN.k`
-   0.45 in face.ts `aimEyes`), and the ball goes into warm shade toward the fold all round and into the corners (the
-   shader takes the opening, `HEAD2[id].eye`, as `uOpenA` / `uOpenB`; `SCLERA.foldDark`, `foldSoft`).
-3. **Closed lids**: the lid shells take the body's plain skin look (`wear('skin')`, no darker tone, no own scatter), carry
-   only the painted lash line, and a shut eye is not flattened on a new head.
-4. **Brows**: fuller and darker (the shading follows the new brow's own taper `BROW2`, less feather, near-black
-   `BROW_COLOR`); r3-face lowered and thickened the sculpt (FACE.brow).
+**State (after the director's two reviews of the integrated head, 9f33c618 and 86140509).** All landed on `anim-r3`:
+- **Review 1** (the eyes were the scariest thing on screen): dark warm irises that read as one disc with the pupil, the
+  cool fill and sky reflections all but off; the lids wrap the ball on the new heads (every lid move scaled to the almond,
+  `LID_SPAN.k`; the ball shaded warm toward the fold and corners from the opening itself, `HEAD2[id].eye`); a shut eye is
+  not flattened; fuller, darker brows (`BROW2` taper in the shading, `BROW_COLOR`).
+- **Review 2** (the stare gone, the eyes sleepy and dull): one crisp bright key catchlight on the upper iris that reads at
+  the films' framing (`CATCH.level` 1.7, `r` 0.2 x irisA, `lid` 0.025) and a faint warm second one (`fill` 0.11); a 15%
+  larger iris (`EYE_IRIS[id].size`, x FACE irisA and pupilA); the upper lid rests over the iris's top fifth
+  (`LID_SPAN.restUp` 0.05 over FACE lidUp: the lash line's thickness hangs under the edge); a smile narrows the eye from
+  below (`LID_SPAN.upSquint`); the lid shells are socket-toned and matt (`LID_TONE2`), so a narrowed eye is skin with a dark
+  lash line, no pale crescents; the ball's shade and the lower rim's paint are lighter (Felix's eye area in 16 was a dark
+  hollow).
 
-**Next, ranked.** (a) Look at a smile and a laugh in the films on the new heads (01 30, 19 50.7; the lab at t 1, 2): the
-lids narrow to about half the opening at `LID_SPAN.k` 0.45, which is the old proportion; if it reads sleepy, lower the
-upper lid's share (`LIDS.upSquint`, `LID_CRESCENT.upDown`) for `HEAD2` heads first. (b) `EYE_READ.a` for June and Felix is
-r3-face's 0.03 by eye: re-measure on the almond (`tools/toyface/eyeline.mts --orbit`, `eyeread.py`). (c) The ball still
-stands a little proud of the socket in profile (FACE.eye.proud is r3-face's; see Asks). (d) Ada and Okafor: untuned.
+**Next, ranked.** (a) Watch a clip, not stills: blinks and the lids' follow on the new heads at speed (01 36-48, 19 44-53).
+(b) `EYE_READ.a` for June and Felix is r3-face's 0.03 by eye: re-measure on the almond (`tools/toyface/eyeline.mts`,
+`eyeread.py`; note `&toyeyeid` draws the iris at FACE irisA, not x `EYE_IRIS.size`). (c) The catchlight is one round dot
+whatever the source; a window's soft square would suit the day scenes. (d) The ball still stands a little proud of the
+socket in profile (Asks). (e) Ada and Okafor: untuned entries, the toy's head.
 
 **Files.** `src/cinema/look/toy/eyes.ts` (the eyeball's shader `eyeMaterial` and its numbers `EYE`, each character's iris
 `EYE_IRIS`; the lids' paint `paintLid` / `LID_PAINT`; the lashes `lashFringe` / `LASH_FRINGE` / `LASH_VINYL`, `tuckWing`;
@@ -45,7 +44,8 @@ npx tsx render/frames.ts --lab look-toy-face --video easy-3d --at 0,1,2,4,6,9,20
 ```
 Set the crops next to `ref/anim-ref/ref_073.jpg` (June) and `ref_017.jpg` (Felix). Evidence:
 `~/code/iabied-musical/out/r3/eyes/` (`base/` before the round; `v10/` the toy's head with the new eyes, lashes and brows;
-`h1/` the new head before the director's review; `h5/`, `h6/` after it; `h4/sheet.png` the lab on the new head).
+`h1/` the new head before the director's reviews; `d1/` before review 2's fixes; `d3/` the state landed; `h8/all.png` the
+lab on the new head).
 
 ## On the new heads (the re-fit, done)
 
@@ -107,6 +107,8 @@ retuned this round.
 - `7425568c8` the director's (1): dark warm irises, reflections cut, the highlight sized to the iris
 - `9127ae484` the director's (2) and (3), r3-face's asks: `LID_SPAN`, the almond's shade on the ball, plain-skin lids
 - `8c00db8ca` the director's (4): fuller, darker brows on the new heads
+- `4d8b9db6a` a smile narrows the eye from below (`LID_SPAN.upSquint`), a matt near-black lash line, whole brows
+- `5b4f51154` review 2: the catchlight back and readable, a larger iris, the lid's rest, lighter shade, `LID_TONE2`
 
 ## Asks
 
