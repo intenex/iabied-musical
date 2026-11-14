@@ -2,8 +2,15 @@
 
 ## RESUME HERE
 
-**State (2026-11-13, landing 6).** The hand is a new anatomical sculpt on the same skeleton, one surface per character, with
-nail plates. Every preset, grip and contact works as before (the QA's book-01 counts are the baseline's exactly).
+**State (2026-11-14 05:20 UTC, landing 7; wrapped up for the round's call).** The hand is a new anatomical sculpt on the
+same skeleton, one surface per character, with nail plates; the table rest, the wrap round a glass or mug, the point and the
+fist are re-posed for it; r3-body's larger hands (felix 1.16, june 1.09, anim-r3 6e8a489c) are rebased in and checked: the
+wrists meet the new forearms and June's cuffs, the grips hold. Nothing of mine is in flight. The dev servers are stopped
+and the scratch worktree is removed; the before/after stills and QA reports are in
+`~/code/iabied-musical/out/r3/hands/evidence/`.
+
+**Exact next step for whoever continues:** the letter in both hands (see Asks): it is the reference's most visible hand
+moment and needs perform.ts, so start by agreeing the hold with r3-acting; then the palm-first field (see Cost).
 
 **Landed**
 1. *The new sculpt, per character, with nails* (this commit).
@@ -51,8 +58,13 @@ nail plates. Every preset, grip and contact works as before (the QA's book-01 co
 
 6. *The bake back near its old cost* (see Cost): `palmBody` without Math.hypot, `HAND_AO` 11 rays of 15 steps.
 
+7. *Re-fit to r3-body's larger hands and slimmer forearms* (no code: `HAND_WRIST.r` x `DIMS.hand` carries the wrist's ball
+   to the forearm's end and June's cuff): checked in 01 at 27, 50, 93 and 16 at 30.3, 45.3
+   (`evidence/after-landing6-hands-1.16.jpg`), QA above.
+
 **What's left, ranked**
-1. Hand size (`DIMS.hand`, r3-body's): see Asks. The largest gap left against the reference.
+1. Hand size (`DIMS.hand`, r3-body's): the middle step is in (1.16 / 1.09); the reference's size (about 1.26 / 1.18)
+   needs Felix's rest spot by the glass moved (see Asks).
 2. The letter in both hands and the box carried from underneath (r3-acting's placement; see Asks).
 3. The nail bed is not sculpted (the plate sits on the fingertip's own curve); a flatter bed under it would read in closes.
 4. Volume at a tight bend: plain linear skinning. A half-turn helper bone per joint (appended after the 16 in
@@ -74,9 +86,17 @@ npx tsx render/toy-qa.ts --video book-01 --base $B --crops 0 --jump 0 --skin 0 -
 QA, book-01 (8 fps scan, no crops): baseline at anim-r3 2ca71a1d = foreground 1, self 2 (4.1 cm), held-inside 2 (1.3 cm),
 penetration 1 (1.0 cm), twin-hands 1. At landing 5 (with the others' work rebased in): foreground 1, self 2 (4.1 cm),
 held-inside 2 (1.5 cm, the letter against Felix's arm at 22.6), twin-hands 1, no penetration.
+At landing 7 (hands 1.16 / 1.09): self 2 (4.0 cm), penetration 1 (June's left hand and the box, 1.1 cm at 28.6: the
+baseline's row), twin-hands 1, and two framing rows (edge-prop, other-in-single: the cameras'). The continuity pass
+(`--jump land --kinds jump,overspeed,strobe`): overspeed 9 and strobe 1 as the baseline; jump 4 against 2, the two new ones
+Felix's right ELBOW (2.3 cm at 19.43, 4.2 cm at 22.67, the arm holding the letter): the arm's solve under the new
+proportions, not the fingers. The skin pass (`--skin land`, 46-56 s) runs with the nail mesh: 0 records.
 QA, book-16: baseline 6 penetrations (1.1 cm), two of them June's left hand in the laptop for 5.3 s and 4.3 s
 (26.3-31.5, 35.1-39.4). At landing 5: 8 (1.5 cm): her hand on the laptop only in single frames (10.1, 30.3, 31.4, 39.3);
-the rest are arms against the table, a mug and the phone (the new proportions').
+the rest are arms against the table, a mug and the phone (the new proportions'). At landing 7: 6 (1.1 cm), her hand on the
+laptop for 1.6 s and 1.9 s (29.9-31.5, 35.8-37.6) and four single frames.
+QA, book-19 at landing 5: 7 penetrations (1.4 cm) against 6; June's left hand on the laptop 1.4 s + 0.5 s + two frames,
+against 13 s + 4.8 s at the baseline.
 
 **Cost.** Frame time is unchanged (the mesh is the same density, `HAND_BAKE.cell`, about 32k vertices a hand, plus
 about 800 for the nails). The bake is per character now (it was one hand for all): in node, warm, one hand takes about
@@ -110,7 +130,9 @@ under a millimetre.
 
 ## Asks
 
-- **r3-body: bigger hands (`DIMS.hand`).** Against the reference the hands are small for the new, smaller heads: in
+- **r3-body / r3-acting: Felix's right elbow jumps** 2.3 cm at 19.43 and 4.2 cm at 22.67 in book-01 (the QA's jump, the
+  arm holding the letter); not there at anim-r3 2ca71a1d.
+- **r3-body: bigger hands (`DIMS.hand`).** (The middle step landed, 6e8a489c; the larger one is still open.) Against the reference the hands are small for the new, smaller heads: in
   `ref_017` Felix's fist is about half his face's height wide, ours about a third. Trials (rig.ts changed locally only,
   never landed; before/after in `~/code/iabied-musical/out/r3/hands/evidence/`):
   - felix 1.16, june 1.09: 16's point (30.3) and brow rub (45.3) read better; toy-qa book-01 stays at the baseline
