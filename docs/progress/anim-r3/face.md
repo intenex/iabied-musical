@@ -198,3 +198,6 @@ started from). `eyes.ts` and the lid run-time in `face.ts` have no owner now (th
   smile and the open mouths checked. Evidence: `out/r3/face2/m1/june.png` (the lab: front, three-quarter, profile, smile),
   `m1/faces.png` (01 at 41, 46, 58 beside `ref_073`), `x1/sheet.jpg` (smile, laugh, sad, worried, angry, surprised on both
   after f2-5: all read, one unbroken skin).
+- **f2-7, June's lower cheeks rounder.** With the chin up the jaw at r.x 0.066 made a straight V from cheekbone to chin in
+  three-quarter; jaw r.x 0.07, the cheek's mass down to the mouth's level (c.y 0.109, r.y 0.042): the outline rounds into the
+  chin. Evidence: `out/r3/face2/n1/june.png` (the lab, before and after, front and three-quarter), `n1/faces.png` (01 at 46, 58).
