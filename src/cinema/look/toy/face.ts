@@ -3,9 +3,9 @@ import { FACE, LID, type CharId } from './rig.ts';
 import { animOn } from './anim.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
 import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, sculptOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
-import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT, HEAD2, LID2 } from './sculpt-face.ts';
+import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT, BROW2, HEAD2, LID2 } from './sculpt-face.ts';
 import { faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type VinylOpts } from './materials.ts';
-import { eyeMaterial, paintLid, lashFringe, tuckWing, browHair, LASH_VINYL, BROW_VINYL, BROW_HAIR, type EyeLights } from './eyes.ts';
+import { eyeMaterial, paintLid, lashFringe, tuckWing, browHair, LASH_VINYL, BROW_VINYL, BROW_COLOR, BROW_HAIR, type EyeLights } from './eyes.ts';
 
 /**
  * DESIGNER TOY · THE FACE: the instrument the acting plays. ToyCharacter (character.ts) builds one ToyFace on its head
@@ -695,7 +695,7 @@ export class ToyFace {
       takeMorphs(bg);
       // (the brow shaded as hair, eyes.ts BROW_HAIR, in the frame sculpt-face.ts browHead laid it in)
       const bf = new THREE.Matrix4().makeTranslation(A.browL[0] * s, A.browL[1], A.browL[2]).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(A.browPitch, A.browYaw * s, 0, 'YXZ'))).multiply(new THREE.Matrix4().makeScale(s, 1, 1)).invert();
-      const browM = browHair(wear('brow', BROW_HAIR.on ? BROW_VINYL : {}), id, bf, F.brow, BROW_FIT.taper);
+      const browM = browHair(wear('brow', BROW_HAIR.on ? { ...BROW_VINYL, ...(BROW_COLOR[id] !== undefined ? { color: BROW_COLOR[id] } : {}) } : {}), id, bf, F.brow, BROW_FIT.taper, HEAD2[id] ? BROW2 : null);
       const brow = rigid(bg, browM, this.headGroup, 'brow');
       brow.castShadow = false;
       brow.updateMorphTargets();

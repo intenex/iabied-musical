@@ -380,6 +380,8 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
         Lw += uKeyCol * clamp(dot(n, vKey) * 0.5 + 0.5, 0.0, 1.0);
         Lw += uFillCol * clamp(dot(n, vFill) * 0.5 + 0.5, 0.0, 1.0);
         Lw += uBlueCol * clamp(dot(n, vBlue) * 0.6 + 0.4, 0.0, 1.0);
+        // (the white stays warm: its light keeps its level and loses half its hue, so a cool fill never turns it lavender)
+        Lw = mix(vec3(dot(Lw, vec3(0.3, 0.5, 0.2))) * vec3(1.05, 1.0, 0.93), Lw, 0.5);
         vec3 scl = white * Lw * mix(uShade, vec3(1.0), shade);
         // the limbus: the iris's dark ring feathers onto the white
         float limb = smoothstep(uIrisA + uIrisTone.w + aw, uIrisA - aw, ang);
@@ -655,15 +657,17 @@ export function lashFringe(id: CharId, r: number, lidOuter: number = LID.outer):
  */
 export const BROW_HAIR: { on: boolean } & Record<CharId, { pitch: number; len: number; contrast: number; light: number; edge: [number, number]; tips: number; wild: number; flow: [number, number]; lean: number }> = {
   on: !OFF.has('browhair'),
-  june: { pitch: 0.001, len: 0.0085, contrast: 0.5, light: 0.9, edge: [-0.12, 0.26], tips: 0.5, wild: 0.1, flow: [1.15, 0.1], lean: 0.3 },
-  felix: { pitch: 0.0012, len: 0.0105, contrast: 0.6, light: 1.0, edge: [-0.12, 0.24], tips: 0.7, wild: 0.3, flow: [1.2, 0.16], lean: 0.35 },
+  june: { pitch: 0.001, len: 0.0085, contrast: 0.36, light: 0.55, edge: [-0.2, 0.16], tips: 0.4, wild: 0.1, flow: [1.15, 0.1], lean: 0.3 },
+  felix: { pitch: 0.0012, len: 0.0105, contrast: 0.42, light: 0.6, edge: [-0.2, 0.15], tips: 0.55, wild: 0.3, flow: [1.2, 0.16], lean: 0.35 },
   ada: { pitch: 0.0009, len: 0.008, contrast: 0.45, light: 0.9, edge: [-0.12, 0.26], tips: 0.5, wild: 0.1, flow: [1.15, 0.1], lean: 0.3 },
   okafor: { pitch: 0.0013, len: 0.012, contrast: 0.5, light: 0.8, edge: [-0.12, 0.24], tips: 0.7, wild: 0.35, flow: [1.15, 0.2], lean: 0.35 },
 };
 /** the brow's own vinyl over the wardrobe's `brow`: matt hair, no clear coat */
-export const BROW_VINYL = { rough: 0.9, coat: 0, sheen: 0.25, speckle: 0 };
+export const BROW_VINYL = { rough: 0.9, coat: 0, sheen: 0.18, speckle: 0 };
+/** June's and Felix's brows' own colour (darker than the wardrobe's: the reference's brows are near black, full and soft) */
+export const BROW_COLOR: Partial<Record<CharId, number>> = { june: 0x1c110c, felix: 0x180f0b };
 const BROW_FRAG_PRE = /* glsl */ `
-uniform vec4 uBrowDim; uniform vec4 uBrowHair; uniform vec4 uBrowEdge; uniform vec4 uBrowFlow;
+uniform vec4 uBrowDim; uniform vec4 uBrowHair; uniform vec4 uBrowEdge; uniform vec4 uBrowFlow; uniform vec4 uBrow2;
 varying vec3 vBrowP; varying vec3 vBrowN;
 float browH(vec2 p) { p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.56); return fract(p.x * p.y); }
 float browVN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(browH(i), browH(i + vec2(1.0, 0.0)), f.x), mix(browH(i + vec2(0.0, 1.0)), browH(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -683,7 +687,8 @@ const BROW_FRAG = /* glsl */ `
   float bu = vBrowP.x / uBrowDim.x + 0.5;
   float byr = vBrowP.y - uBrowDim.z * (1.0 - (2.0 * bu - 1.0) * (2.0 * bu - 1.0)) - uBrowDim.w * vBrowP.x;
   // (the brow's half height here: sculpt-face.ts browField's taper)
-  float bhh = uBrowDim.y * (1.0 - uBrowFlow.w * clamp(bu, 0.0, 1.0)) * (bu < 0.15 ? 0.85 + max(bu, 0.0) : 1.0);
+  float buc = clamp(bu, 0.0, 1.0);
+  float bhh = uBrow2.w > 0.5 ? uBrowDim.y * (0.72 + 0.28 * smoothstep(0.0, uBrow2.x, buc)) * (1.0 - uBrow2.z * smoothstep(uBrow2.y, 1.0, buc)) : uBrowDim.y * (1.0 - uBrowFlow.w * buc) * (bu < 0.15 ? 0.85 + max(bu, 0.0) : 1.0);
   float by = byr / bhh;
   // the flow: the hairs' slope falls from the inner end's (upright) to the tail's (laid over); G is the line a hair follows
   // (the slope's integral along the brow), so the hairs are drawn across their own lines, never sheared
@@ -725,7 +730,7 @@ const BROW_FRAG = /* glsl */ `
  * a brow's vinyl (the wardrobe's `brow`) shaded as hair. `frame` takes head space to the brow's own (the inverse of the frame
  * sculpt-face.ts browHead lays the brow in), `dim` the brow's length, thickness, arch and tilt (rig.ts FACE.brow)
  */
-export function browHair(m: THREE.MeshPhysicalMaterial, id: CharId, frame: THREE.Matrix4, dim: { len: number; th: number; arch: number; tilt: number }, taper: number) {
+export function browHair(m: THREE.MeshPhysicalMaterial, id: CharId, frame: THREE.Matrix4, dim: { len: number; th: number; arch: number; tilt: number }, taper: number, brow2?: { head: number; from: number; taper: number } | null) {
   if (!BROW_HAIR.on) return m;
   const B = BROW_HAIR[id];
   const u = {
@@ -734,6 +739,8 @@ export function browHair(m: THREE.MeshPhysicalMaterial, id: CharId, frame: THREE
     uBrowHair: { value: new THREE.Vector4(B.pitch, B.len, B.contrast, B.wild) },
     uBrowEdge: { value: new THREE.Vector4(B.edge[0], B.edge[1], B.tips, B.light) },
     uBrowFlow: { value: new THREE.Vector4(B.flow[0], B.flow[1], B.lean, taper) },
+    // (a new head's brow: full at its head, tapering to its tail, sculpt-face.ts BROW2)
+    uBrow2: { value: new THREE.Vector4(brow2?.head ?? 0, brow2?.from ?? 0, brow2?.taper ?? 0, brow2 ? 1 : 0) },
   };
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = (shader, renderer) => {
