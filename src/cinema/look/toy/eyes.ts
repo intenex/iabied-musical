@@ -550,12 +550,21 @@ export const LID_PAINT = {
   } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
 };
 /** paint a lid shell's lash line or rim into a `color` attribute (the lid material draws with vertex colours); r the eye's radius */
-export function paintLid(g: THREE.BufferGeometry, which: 'U' | 'D', id: CharId, r: number) {
+/** `flush`: a new head's lid, inside the face's own skin: its baked occlusion goes (the face round the opening sheds its own,
+ *  and the shell's drew a dark ring just inside the rim) and the lower lid carries no rim paint (it is skin to its edge) */
+export function paintLid(g: THREE.BufferGeometry, which: 'U' | 'D', id: CharId, r: number, flush = false) {
   const P = g.getAttribute('position'), N = g.getAttribute('normal');
   const col = new Float32Array(P.count * 3).fill(1);
   const sp = LID_PAINT[which === 'U' ? 'upper' : 'lower'][id];
   const s = which === 'U' ? 1 : -1;
-  if (LID_PAINT.on && sp.k > 0)
+  if (flush) {
+    const A = g.getAttribute('ao') as THREE.BufferAttribute | undefined;
+    if (A) {
+      for (let v = 0; v < A.count; v++) A.setX(v, 1);
+      A.needsUpdate = true;
+    }
+  }
+  if (LID_PAINT.on && sp.k > 0 && !(flush && which === 'D'))
     for (let v = 0; v < P.count; v++) {
       // (y up from the lid's edge; the shell's cut face looks back across the opening)
       const y = P.getY(v) * s, out = ss(-0.3 * r, 0.85 * r, P.getX(v));
@@ -578,7 +587,7 @@ export function paintLid(g: THREE.BufferGeometry, which: 'U' | 'D', id: CharId, 
 export const LASH_FRINGE: Partial<Record<CharId, { n: number; a: [number, number]; len: [number, number]; wid: number; sweep: [number, number]; curl: number; lift: number; jit: number }>> = OFF.has('lashes')
   ? {}
   : {
-      june: { n: 72, a: [-0.62, 1.0], len: [0.045, 0.19], wid: 0.034, sweep: [0.1, 1.2], curl: 0.5, lift: 0.12, jit: 0.2 },
+      june: { n: 60, a: [-0.5, 0.56], len: [0.04, 0.1], wid: 0.03, sweep: [0.05, 0.45], curl: 0.55, lift: 0.14, jit: 0.16 },
     };
 /** the fringe's own vinyl (over the wardrobe's `lash`): near black and matt, so the lashes stay dark under the lamp */
 export const LASH_VINYL = { color: 0x0e0908, rough: 0.95, coat: 0, sheen: 0, wrap: 0.05, speckle: 0, side: THREE.DoubleSide };

@@ -541,6 +541,16 @@ export const LID_TONE = { k: 0.86, warm: [1.0, 0.95, 0.93] as [number, number, n
  * over each eye (anim-r3, 01 at 41). `&toyoff=lidskin` brings the lids' own back
  */
 const LID_SKIN_OWN = TOY_OFF_F.has('lidskin');
+/** a new head's lid shells sit `under` (× the ball's radius) below the skin's surface round the opening (`&toyoff=lidflush`: where the sculpt put them) */
+export const LID_FLUSH = { on: !TOY_OFF_F.has('lidflush'), under: 0.004 };
+/** a new head's lid shells receive shadows (`&toyoff=lidshadow` off) */
+const LID_SHADOW = !TOY_OFF_F.has('lidshadow');
+/**
+ * a new head's lid shells are drawn in the skin's untouched look (the face's own albedo, sheen, coat and lighting terms): any
+ * look of their own (LID_TONE2: a tone, matt) made them an oval of another material inside each opening, goggles (the
+ * director's must-fix, the sweep at 01 60 in 9:16, 02 46, 05 6). `&toylidmat=matt` draws LID_TONE2 instead (look-dev)
+ */
+const LID_PLAIN = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('toylidmat') === 'matt');
 /**
  * a new head's lid shells (LID_TONE2): the skin's colour × `k` × `warm`, the faintest clear coat, `sheen` and `rough`, the
  * room's reflection × `env`. They lie inside the fold over the eye, and the face beside them is plain skin (materials.ts
@@ -674,7 +684,7 @@ export class ToyFace {
     // narrowed eye, the director at 86140509, 19 at 51)
     const l2 = new THREE.Color(FACE[this.id].skin);
     l2.setRGB(l2.r * LID_TONE2.k * LID_TONE2.warm[0], l2.g * LID_TONE2.k * LID_TONE2.warm[1], l2.b * LID_TONE2.k * LID_TONE2.warm[2]);
-    const lidM = HEAD2[this.id] && !LID_SKIN_OWN ? wear('skin', { color: l2, coat: LID_TONE2.coat, sheen: LID_TONE2.sheen, rough: LID_TONE2.rough, envI: LID_TONE2.env }) : wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
+    const lidM = HEAD2[this.id] && !LID_SKIN_OWN ? (LID_PLAIN ? wear('skin') : wear('skin', { color: l2, coat: LID_TONE2.coat, sheen: LID_TONE2.sheen, rough: LID_TONE2.rough, envI: LID_TONE2.env })) : wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
     // (the lash line and the lower lid's rim are painted on the shells, eyes.ts LID_PAINT)
     lidM.vertexColors = true;
     return { faceM, lidM };
@@ -697,8 +707,8 @@ export class ToyFace {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(F.eye.r, 64, 48), EYE_ID ? eyeIdMaterial(F.irisA) : mat);
       group.add(ball);
       // (each eye its own lid geometry: LID_CRESCENT bends it per eye)
-      const lidU = rigid(paintLid(geo.lidU.clone(), 'U', id, F.eye.r), lidM, group, 'lidU');
-      const lidD = rigid(paintLid(geo.lidD.clone(), 'D', id, F.eye.r), lidM, group, 'lidD');
+      const lidU = rigid(paintLid(geo.lidU.clone(), 'U', id, F.eye.r, !!HEAD2[id]), lidM, group, 'lidU');
+      const lidD = rigid(paintLid(geo.lidD.clone(), 'D', id, F.eye.r, !!HEAD2[id]), lidM, group, 'lidD');
       const lidOuter = (HEAD2[id] ? LID2 : LID).outer;
       const lash = rigid(tuckWing(geo.lash.clone(), id, F.eye.r, lidOuter), lashM, lidU, 'lash');
       // (the lashes' fringe, eyes.ts LASH_FRINGE: fine lashes on the upper lid's edge, riding and bending with it)
@@ -708,6 +718,17 @@ export class ToyFace {
         if (!m) continue;
         m.castShadow = false;
         m.receiveShadow = false;
+      }
+      // (LID_SHADOW: a new head's lid shells take the shadows the face round them takes (the brow's, the hair's, the fold's
+      // own), so they are lit as the skin beside them is; unshadowed they were a paler oval inside each opening, goggles)
+      if (HEAD2[id] && LID_SHADOW) for (const m of [lidU, lidD]) m.receiveShadow = true;
+      // (LID_FLUSH: the shells brought out to just under the skin's surface round the opening, so the fold's rim is a shallow
+      // step, not a bevel down to a shell 0.4 mm under it; the lash and the fringe ride the upper lid)
+      const H2 = HEAD2[id];
+      if (H2 && LID_FLUSH.on) {
+        const k = Math.max(1, (H2.eye.skin - LID_FLUSH.under) / LID2.outer);
+        lidU.scale.setScalar(k);
+        lidD.scale.setScalar(Math.max(1, (H2.eye.skin - LID_FLUSH.under - (LID2.outer - LID2.lowerOuter)) / LID2.lowerOuter));
       }
       // (the lash rides the upper lid's edge, bent with it: its frame is the lid's, turned about the same x axis)
       const lids = fringe ? [lidU, lidD, lash, fringe] : [lidU, lidD, lash];
