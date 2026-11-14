@@ -5,7 +5,7 @@ import type { ActorCue, Emotion } from '../../../show/director.ts';
 import { springStep, springKick, minJerk } from '../../kit/motion.ts';
 import { noise1 } from '../../kit/anim.ts';
 import { MARK_POS, SEATS, TABLE, KITCHEN, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, LAMP_WALL_SWITCH, OBSTACLES, ROOM, type XZ } from './set-layout.ts';
-import { pageGripFingers } from './hands.ts';
+import { pageGripFingers, thumbAim } from './hands.ts';
 import { CUP_HOLD_FINGERS, HANDS, PAGE_GRIP, VISEMES, addMouth, cupAxis, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
@@ -1257,6 +1257,16 @@ const BOX_HUG = { on: anim3On('boxhug'), out: 0.25, up: 0.085, restOut: 0.29, re
 const BOX_BUMP = 0.6;
 /** fingers on a carried box: nearly flat along its side (curled fingers would sink into the wall) */
 const BOX_FINGERS: FingerPose = { curl: [0.14, 0.16, 0.18], tip: 0.4, spread: 0.04, thumb: 0.05, thumbCurl: 0.05 };
+/**
+ * BOX_UNDER (anim-r3 acting5; `&toyoff=boxunder`): a carried box is held from UNDER its base, as the reference's June holds
+ * hers (ref_013, ref_021, ref_030): the palm up under the bottom edge by the side wall (`wall` from the side grip's place to
+ * the wall's outer face, `inset` in from it, `gap` under the base, `z` toward the carrier from the wall's middle; the box's
+ * own frame, m), the fingers in under the base and away from her (`in_`), the thumb up the wall's outer face. Only the hands
+ * move: the box stays where the side hold had it (`boxTilt`, resolveHold). By boxHugK, so it eases back to the side hold
+ * before the put-down (out round the bottom edge, `arc`) and the put-down itself is as it was.
+ */
+const BOX_UNDER = { on: anim3On('boxunder'), wall: 0.0295, inset: 0.0, gap: 0.004, z: 0.02, in_: 0.6, arc: 0.04, down: [3.0, 2.0] as const };
+const BOX_UNDER_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.15, 0.2], tip: 0.35, spread: 0.06, thumbRot: thumbAim([0.5, -0.8, 0.3], [-1, -0.25, 0]), thumbJoints: [0.1, 0.15] };
 /**
  * leaning back in the chair, the neck takes back this share of the lean so the face stays level (the look turns the head
  * only part of the way, so a reclined chest left the head tipped back, the eyes rolled down to the other and the lids
@@ -2907,6 +2917,14 @@ export class Performer {
       p.c.handWorld(p.hand).decompose(pos, q, V());
       const H = new THREE.Matrix4().compose(pos, q, V(1, 1, 1));
       gw = H.clone().multiply(pt.rel).multiply(H.invert()).multiply(gw);
+    }
+    // (BOX_UNDER: the hand has moved under the box's base, the box stays where the side hold had it)
+    const bt = h.prop === 'box' ? this.boxTilt.get(p.c)?.[p.hand] : undefined;
+    if (bt) {
+      const pos = V(), q = new THREE.Quaternion();
+      p.c.handWorld(p.hand).decompose(pos, q, V());
+      const H = new THREE.Matrix4().compose(pos, q, V(1, 1, 1));
+      gw = H.clone().multiply(bt).multiply(H.invert()).multiply(gw);
     }
     // (just taken up: from where it lay into the hand, PICK_TAKE of the lift)
     if (p.take && p.setGrip && p.take.k < 1) {
@@ -5982,6 +6000,7 @@ export class Performer {
   private liftK = new Map<string, number>();
   /** LETTER_GRIP: the hand a page hangs from, moved on it this frame to grip its edge: `rel` the flat hold's hand frame in the moved hand's, by which resolveHold keeps the page in place */
   private pageTilt = new WeakMap<ToyCharacter, { hand: 'L' | 'R'; rel: THREE.Matrix4 }>();
+  private boxTilt = new WeakMap<ToyCharacter, { L?: THREE.Matrix4; R?: THREE.Matrix4 }>();
   /** whether each actor was seated (and not walking) when its hands were last posed: LETTER_TWO's look at the page */
   private seatedNow = new Map<string, boolean>();
   /** how much a busy hand still rests like a free one (its fingers flat on the table): reaching out, withdrawing (0..1) */
@@ -6504,7 +6523,33 @@ export class Performer {
         // (BOX_HUG.pole: with the box in at the belly the elbows go back and down by the ribs, less out: out as before, June's
         // left elbow went 2.7 cm into the door's leaf as she came in, 01 at 0-1)
         const kP = this.boxHugK(plan, t), P0 = [1.4, -0.45, -0.25], P = P0.map((x, i) => x + (BOX_HUG.pole[i] - x) * kP);
-        return { ...r, fingers: BOX_FINGERS, pole: lftB.multiplyScalar(sg * P[0]).add(V(0, P[1], 0)).addScaledVector(dir, P[2]) };
+        const out: ArmPose = { ...r, fingers: BOX_FINGERS, pole: lftB.multiplyScalar(sg * P[0]).add(V(0, P[1], 0)).addScaledVector(dir, P[2]) };
+        // (BOX_UNDER: the hands under the base's edge, the box where it was)
+        // (walking only: resting on the hip the base is lower and the box is round to the side, the far arm cannot reach under
+        // it: that hand lay 7.1 cm inside the box and the box 4.5 cm in her upper arm, 01 at 3.75-27.25)
+        // (and not again as the box comes off the hip for its put-down, `down` s before it: the hands went under for a moment
+        // and floated 2 cm off the box, 01 at 27.4-27.5)
+        let kD = 1;
+        for (const e of plan.hands) if (e.prop === 'box' && e.verb !== 'hold' && e.t > 0.05) kD = Math.min(kD, e.t <= t ? 0 : 1 - ss(e.t - BOX_UNDER.down[0], e.t - BOX_UNDER.down[1], t));
+        const kU = BOX_UNDER.on ? this.boxHugK(plan, t) * (1 - this.boxRestU(plan.id, t)) * minJerk(kD) : 0;
+        const tilt = this.boxTilt.get(c) ?? {};
+        delete tilt[s];
+        if (kU > 0) {
+          const sx = s === 'L' ? -1 : 1;
+          const gp = new THREE.Vector3().setFromMatrixPosition(this.gripFor(ctx, 'box', s, true));
+          const Yb = V(0, -1, 0), Zb = V(-sx * BOX_UNDER.in_, 0, -1).normalize(), Xb = new THREE.Vector3().crossVectors(Yb, Zb);
+          const qM = new THREE.Quaternion().setFromRotationMatrix(m);
+          const hand = qM.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xb, Yb, Zb)));
+          const Pw = V(sx * (Math.abs(gp.x) - BOX_UNDER.wall - BOX_UNDER.inset), -BOX_UNDER.gap, BOX_UNDER.z).applyMatrix4(m);
+          const wrist = Pw.sub(c.gripLocal(s, 'side').applyQuaternion(hand));
+          const H0 = new THREE.Matrix4().compose(out.wrist, out.hand, V(1, 1, 1));
+          out.wrist = out.wrist.clone().lerp(wrist, kU).addScaledVector(V(sx, 0, 0).applyQuaternion(qM), BOX_UNDER.arc * Math.sin(Math.PI * kU));
+          out.hand = out.hand.clone().slerp(hand, kU);
+          out.fingers = mixFingers(BOX_FINGERS, BOX_UNDER_FINGERS, kU);
+          tilt[s] = new THREE.Matrix4().compose(out.wrist, out.hand, V(1, 1, 1)).invert().multiply(H0);
+        }
+        this.boxTilt.set(c, tilt);
+        return out;
       }
       case 'letter': {
         // reading: in front of the chest, low enough that the page tops out under the chin, its face to the reader (LETTER_HOLD)

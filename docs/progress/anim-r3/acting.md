@@ -505,12 +505,14 @@ BOX_HUG does (`boxHugK`), and scan 01 at 0-40 for the hands in the box (28.88 is
 ## acting5 (the fifth animator, 2026-11-14 08:04-08:35 UTC; branch `r3-acting5`, worktree `out/wt-r3-acting5`, :5490)
 
 **RESUME HERE (acting5).** One 25-minute window. Landed: fix 1 of two, Felix reads the letter held up with the elbows in
-(`letterchest`). **Fix 2, June's hands under the box's base: in flight when this landed (see the end of this section).** The vite server is stopped; scratch and
+(`letterchest`). **Fix 2, June's hands under the box's base: landed for the WALK only (`boxunder`, 01 at 0-3.7); standing with the box
+on her hip (3.7-28, the reference's ref_021 / ref_030 hold) her hands are still on its sides: see BOX_UNDER below.** The vite server is stopped; scratch and
 evidence in `~/code/iabied-musical/out/r3/acting5/` (`qascan.sh <tag> <switches> <film> [toy-qa args]` is the
 on-against-off 8 fps scan against :5490, and prints NEW / WORSE / GONE and the records with the switch on).
 
 | switch | what | where |
 |---|---|---|
+| `boxunder` | walking, a carried box is held from under its base: palms up under the bottom edge, thumbs at the side walls | perform.ts BOX_UNDER, BOX_UNDER_FINGERS, `boxTilt` (holdPose0 'box', resolveHold) |
 | `letterchest` | seated, the letter in both hands is read held up near the chest, the elbows down by the ribs | perform.ts LETTER_CHEST (the read's place in `holdPose`, the eyes' spot, the first hand's pole after the centring, the second hand's pole in `handsAndProps`) |
 
 **LETTER_CHEST (`letterchest`; ref_017, ref_053).** Before (`before/row17.jpg`, `before/book-01_0012.000.png`): both arms out
@@ -536,3 +538,29 @@ the page in both hands:
   28.88), June's twin-hands 1. Felix's twin-hands report (9.4-13.5, acting4's) is gone with it. The box cut by the edge
   of his close: 28% of it in frame against 31%. Not run: the continuity pass, 17, 19 and 00 with the QA (one still each
   of 17 and 19 above), 01 after 40 s, the skin pass.
+
+**BOX_UNDER (`boxunder`; ref_013).** In `holdPose0` 'box', after the side hold: each hand's grip point (GRIPS.side, the
+palm) goes under the base's edge below the side wall (`wall` 0.0295 from the side grip to the wall's outer face, `inset`
+0, `gap` 4 mm under the base, `z` 2 cm toward her from the wall's middle), the palm up, the fingers in under the base and
+away from her (`in_` 0.6), the thumb on the wall's side (BOX_UNDER_FINGERS, `thumbAim` up the wall). The box does not
+move: it hangs from a hand, so `boxTilt` keeps the side hold's hand frame in the moved hand's and `resolveHold` puts the
+box back by it (LETTER_GRIP's device). Its weight is boxHugK x (1 - boxRestU) x (0 from `down` 3-2 s before the
+put-down): **the walk only.**
+- Why not standing: with the box resting on the hip (its base 3.5 cm under the pelvis, round to the side by 0.7 rad) the
+  far arm cannot reach under it. On through the rest the scan had June's left hand 7.1 cm inside the box and the box
+  4.5 cm in her right upper arm and 3.5 cm in her forearm over 3.75-27.25, and the box grew in Felix's close (8% of the
+  frame) (`qa/g1.txt`). With `1 - boxRestU` alone the hands went under again for a moment as the box came off the hip
+  for its put-down and floated 2 cm off it at 27.4-27.5 (`qa/g2.txt`): hence `down`.
+- Seen: `b3/sheet.jpg` (01 at 1.5 and 3: both hands under the bottom corners, palms up; 4, 4.5, 5, 6: on the sides as
+  before, the rest), `b1/sheet.jpg` ([off | on] at 3, 24, 30, from the first try: the box in the same place).
+- **QA** (01, `--to 40`, on against `&toyoff=boxunder`): the same nine records in both, nothing
+  new (`qa/g3.txt`: self 2, held-inside 2, penetration 1 at 28.88, June's twin-hands 1 at 1-3.4, 94% alike against 91%,
+  and the three framing reports). Continuity (`--jump land --kinds jump,overspeed,strobe --from 0 --to 10`, `qa/gj-on`,
+  `qa/gj-off`, run before `down` was added): the same four overspeeds (June's walk, 1.6-2.2) in both. Not run: the
+  continuity pass over 25-29 with `down`, 00, 17 and 19 (a box is carried in 00 and 19 too), the skin pass; the change
+  of grip as she stops (3.4-4.2) was seen in stills only, not in a strip.
+- **Next step for the standing hold (the reference's main one):** it needs the BOX moved, which this fix was told not
+  to do: a rest with the base at or over the pelvis and less turn (acting2's `restUp` 0.035 / `turn` 0.6 reached, but
+  filled Felix's close), or her mark a half step back (content/show), then drop `1 - boxRestU` from the weight and
+  rescan. Or a one-sided under hold: the near hand under the base, the far hand on the far wall's top edge. The thumbs
+  were not checked from the side; the fingers lie nearly flat (curl 0.1-0.2), the reference curls them more.
