@@ -388,7 +388,7 @@ export class ToyCharacter {
     const geo = Object.fromEntries(geoList) as Record<string, THREE.BufferGeometry>;
     const look = (l: Look, extra: Partial<Parameters<typeof vinyl>[0]> = {}) => {
       const envI = l.envI ?? 0.4;
-      const m = vinyl({ color: l.color, rough: l.rough, sheen: l.sheen, coat: l.coat, coatRough: l.coatRough, wrap: l.wrap, sss: l.sss, speckle: l.speckle, medium: l.medium, aoAlb: l.aoAlb, ao: true, env, envI, metal: l.metal, transparent: l.transparent, opacity: l.opacity, direct: CAST_DIRECT, ...extra });
+      const m = vinyl({ color: l.color, rough: l.rough, sheen: l.sheen, coat: l.coat, coatRough: l.coatRough, wrap: l.wrap, sss: l.sss, speckle: l.speckle, medium: l.medium, aoAlb: l.aoAlb, ao: true, env, envI, metal: l.metal, transparent: l.transparent, opacity: l.opacity, direct: CAST_DIRECT, who: id, ...extra }); // r3:skin (who: the skin takes this character's SKIN, materials.ts)
       this.allMats.push({ m, envI });
       return m;
     };
@@ -534,7 +534,10 @@ export class ToyCharacter {
         return b;
       });
       const sk = new THREE.Skeleton(bones, bind.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
-      const mesh = new THREE.SkinnedMesh(g, skinM);
+      // r3:skin (each hand its own skin material: knuckles, fingertips and thin fingers, materials.ts TOY_HAND)
+      const handM = look(W.skin, { hand: mir ? -1 : 1 });
+      this.skinMats.push(handM);
+      const mesh = new THREE.SkinnedMesh(g, handM);
       mesh.name = `hand${side}`;
       mesh.bind(sk, new THREE.Matrix4());
       mesh.frustumCulled = false;
