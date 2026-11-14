@@ -534,6 +534,45 @@ export function mixFingers(a: FingerPose, b: FingerPose, u: number, wave = 0): F
 }
 
 /**
+ * r3:acting4 PAGE GRIP (perform.ts LETTER_GRIP, `&toyoff=lettergrip`): a sheet GRIPPED at its corner, not lying on an open
+ * hand. The hand is hinged back about the page's bottom edge through the grip's corner (`corner` hand x, z; `plane` hand y:
+ * character.ts PAGE_GRIP) by `tilt` rad, so the knuckles stand off the page's back, and each finger curls round until its pad
+ * is back on the paper (the knuckle solved, the middle and end joints set from the tilt); the thumb turns with the page, so
+ * it still lies up its front. `turn` is the page's turn in the hand (PAGE_GRIP.turn; the second hand's is LETTER_TWO.turn).
+ * At tilt 0 it is HANDS.page (its joints land within a degree of that preset's: `pad` 3.8 mm is its pads' height).
+ */
+export function pageGripFingers(corner: number[], plane: number, turn: number, tilt: number): FingerPose {
+  const P = new THREE.Vector3(corner[0], plane, corner[1]);
+  const e = new THREE.Vector3(-Math.cos(turn), 0, Math.sin(turn));
+  const n = new THREE.Vector3(0, 1, 0).applyAxisAngle(e, -tilt);
+  const pad = 0.0038;
+  const base = HANDS.page;
+  const joints = FINGERS.map((f, i) => {
+    const b = base.joints![i];
+    const j2 = b[1] + 0.62 * tilt, j3 = b[2] + 0.4 * tilt;
+    const dist = (j1: number) => {
+      const tip = new THREE.Vector3(f.x, f.y, f.z);
+      let a = 0;
+      [j1, j2, j3].forEach((j, k) => {
+        a += j;
+        tip.y -= f.l[k] * Math.sin(a);
+        tip.z += f.l[k] * Math.cos(a);
+      });
+      return n.dot(tip.sub(P));
+    };
+    let lo = 0, hi = 1.7;
+    for (let k = 0; k < 24; k++) {
+      const mid = (lo + hi) / 2;
+      if (dist(mid) > pad) lo = mid;
+      else hi = mid;
+    }
+    return [hi, j2, j3];
+  });
+  const q = new THREE.Quaternion().setFromAxisAngle(e, -tilt).multiply(new THREE.Quaternion(base.thumbRot![0], base.thumbRot![1], base.thumbRot![2], base.thumbRot![3]));
+  return { curl: joints.map((j) => j[0]), joints, fan: base.fan, thumbRot: [q.x, q.y, q.z, q.w], thumbJoints: base.thumbJoints };
+}
+
+/**
  * a thumb's root turn (FingerPose.thumbRot) from where its metacarpal points and which way its pad faces (hand space, right
  * hand): presets say "out to the side in the palm's plane, pad down" in those words instead of a hand-found quaternion
  */

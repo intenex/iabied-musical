@@ -443,3 +443,43 @@ lens's place, as the gaze has its lens cheat), or ask the cameras' owner for the
 preset in hands.ts and its place in `holdPose` / LETTER_TWO); 2. Felix's point (above); 3. the standing swayback and
 the weight on one leg; 4. June's bowed glower (14~warning); 5. the phone's hold (02 at 2-14); 6. the box from
 underneath and out of Felix's close; 7. the sit as one move; 8. rest changes on thoughts.
+
+## acting4 (the fourth animator, 2026-11-14 07:40-08:10 UTC; branch `r3-acting4`, worktree `out/wt-r3-acting4`, :5489)
+
+**RESUME HERE (acting4).** One 25-minute window. Landed: fix 1 of two, Felix GRIPS the letter (`lettergrip`). **Not
+started: fix 2, June's hands under the box's base** (the brief's second item: the next step is under "Left" below). The
+vite server is stopped; scratch and evidence in `~/code/iabied-musical/out/r3/acting4/`.
+
+| switch | what | where |
+|---|---|---|
+| `lettergrip` | seated, the letter is gripped by its side edges: thumb web on the edge, fingers curled onto the page's back, the hand hinged back off the paper | perform.ts LETTER_GRIP, `pageEdgeGrip`, `hingeOnPage`, `pageTilt` (resolveHold), letterTwoAt's `hold`; hands.ts `pageGripFingers` |
+
+**LETTER_GRIP (`lettergrip`; ref_017, ref_053).** Before: the sheet lay on two open, upturned hands held out like a
+tray, the fingers straight up its back (`out/r3/acting4/before/row.jpg`: 01 at 12 and 20). Now each hand comes in from
+the SIDE of the page: the point of the hand where the thumb leaves the palm (character.ts PAGE_GRIP.corner) sits on the
+page's side edge `edge` ([10.5 cm out, 10.5 cm up] in the page's frame; the second hand `edge2` 15 cm up), the fingers
+point in across the page's back `up` rad above level (0.3; the second hand `up2` 0), and the hand is hinged back about
+that edge by `tilt` 0.8 rad (`tilt2` 0.6), so the knuckles stand off the paper and the fingers curl round until their
+pads are back on it. The curl is solved, not typed: hands.ts `pageGripFingers(corner, plane, turn, tilt)` takes each
+knuckle's bend by bisection so the tip is one pad's height (3.8 mm) off the hinged plane, with the middle and end joints
+set from the tilt, and turns HANDS.page's thumb with the page so it still lies on the front. At tilt 0 it is HANDS.page.
+- The page does not move: the letter hangs from the first hand, so `pageTilt` keeps, per character and frame, the flat
+  hold's hand frame in the moved hand's (`rel`), and `resolveHold` puts the page back by it. Everything that reads the
+  page's planned place (the eyes' reading spot, the centring, the second hand's `pageOf`) is as it was.
+- Weights: the first hand by letterTwoAt's new `hold` (in over the lift, LETTER_TWO.on_; out LETTER_TWO.off before the
+  put-down; off while the page is shown), the second by its own `grip` as before. So the put-down, the pick-up and the
+  show are the old flat hold (HANDS.page, PAGE_LAY) untouched. Seated only, as LETTER_TWO is.
+- Three things the scan found on the way, each fixed: gripped through the show the forearm crossed the paper (4.2 cm,
+  19.1-23: the page's front is then away from the holder, so `hold` gives way to the show); the two hands as each other's
+  mirror for 5 s (twin-hands 87% alike at 9.25-14.25: the second hand's own `edge2`, `up2`, `tilt2`); the first hand's
+  straight way between the two holds took its forearm 1.4 cm into the page for a sample at 27.25 (`arc`: out round the
+  edge by 4.5 cm at the blend's middle).
+- Seen: `a3/sheet.jpg` (16:9 at 12, 17, 20, 26: hands at the sides, fingers curled behind the sheet; 20 is the show, flat
+  as before), `p/c.jpg` (9:16 at 17), `strip/` (12 fps, 20-29: the show, the grip coming back, the release and the
+  put-down).
+- **Not done toward the reference:** the arms still reach forward nearly straight; the reference has the elbows in at
+  the ribs and the page up at chest height tipped to the face. That is the page's PLACE (LETTER_TWO.fwd 0.31 / down
+  0.275 / tilt 0.75 for a read, LETTER_HOLD.seated for a hold), not the grip: bring `fwd` to about 0.25 and the hold up
+  by 6-8 cm while `two` is on, then check Felix's close in 9:16 for the page over his mouth (READ_SWAP's note) and the
+  chest for contact. The thumbs were not looked at from the reader's side (a free camera over his shoulder): they are
+  turned with the page from HANDS.page's and should lie on the front across the edge. Standing holds are still flat.

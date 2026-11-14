@@ -5,6 +5,7 @@ import type { ActorCue, Emotion } from '../../../show/director.ts';
 import { springStep, springKick, minJerk } from '../../kit/motion.ts';
 import { noise1 } from '../../kit/anim.ts';
 import { MARK_POS, SEATS, TABLE, KITCHEN, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, LAMP_WALL_SWITCH, OBSTACLES, ROOM, type XZ } from './set-layout.ts';
+import { pageGripFingers } from './hands.ts';
 import { CUP_HOLD_FINGERS, HANDS, PAGE_GRIP, VISEMES, addMouth, cupAxis, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
@@ -476,6 +477,29 @@ const READ_SWAP = { dip: 0.1, out: 0.12 };
  * 11 at 49.6-50.25 (review r7). `__toyAB.phonehold = false` plays that ending.
  * `globalThis.__toyAB.phoneread = false` switches it off (held as a page is read)
  */
+/**
+ * LETTER_GRIP (anim-r3 acting4; `&toyoff=lettergrip`): seated, the letter is GRIPPED by its side edges, as the reference's
+ * Felix grips his (ref_017, ref_053: the thumb on the page's front, the fingers curled behind it); it lay on two open hands
+ * held out under it like a tray (01 at 9-22). Each hand comes in from the side: its thumb web on the page's side edge
+ * `edge` (m: out from the centre line, up from the bottom edge), the fingers in across the page's back and `up` rad above
+ * level, the hand hinged back about that edge by `tilt` rad so the knuckles stand off the paper and the fingers curl onto
+ * it (hands.ts pageGripFingers). The page stays where the flat hold had it (`pageTilt`, resolveHold). On from the lift to
+ * LETTER_TWO.off before the put-down (letterTwoAt's `hold`), off while the page is shown (its front is then away from the
+ * holder: the forearm crossed the paper, 4.2 cm at 01's 19.1-23); the second hand by its own weight, a little higher on its
+ * edge, level and hinged less (`edge2`, `up2`, `tilt2`: alike, the QA's twin-hands, 01 at 9.25-14.25). The first hand's way
+ * between the two holds goes out round the page's edge by `arc` m (straight, its forearm crossed the paper, 1.4 cm at 27.25).
+ */
+const LETTER_GRIP = { on: anim3On('lettergrip'), tilt: 0.8, up: 0.3, edge: [0.105, 0.105] as const, up2: 0.0, edge2: 0.15, tilt2: 0.6, arc: 0.045 };
+const PAGE_GRIP_E = pageGripFingers(PAGE_GRIP.corner, PAGE_GRIP.plane, -LETTER_GRIP.up, LETTER_GRIP.tilt);
+const PAGE_GRIP_E2 = pageGripFingers(PAGE_GRIP.corner, PAGE_GRIP.plane, -LETTER_GRIP.up2, LETTER_GRIP.tilt2);
+/** LETTER_GRIP: hinge a hand that holds a page (`a`: its wrist and frame) back about the page's bottom edge by `psi` rad */
+function hingeOnPage(c: ToyCharacter, s: 'L' | 'R', a: { wrist: THREE.Vector3; hand: THREE.Quaternion }, turn: number, psi: number) {
+  const sx = s === 'L' ? -1 : 1;
+  const C = a.wrist.clone().add(V(sx * PAGE_GRIP.corner[0], PAGE_GRIP.plane, PAGE_GRIP.corner[1]).multiplyScalar(c.handScale).applyQuaternion(a.hand));
+  const R = new THREE.Quaternion().setFromAxisAngle(V(-sx * Math.cos(turn), 0, Math.sin(turn)).applyQuaternion(a.hand).normalize(), sx * psi);
+  a.wrist.sub(C).applyQuaternion(R).add(C);
+  a.hand.premultiply(R);
+}
 const PHONE_READ = { fwd: 0.1, down: 0.19, side: 0.1, elbowOut: 0.5, flat: 0.7, spin: 0.5, lag: 0.15, arc: 0.06, hold: 0.45 };
 /** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
 const TABLE_FINGERS: FingerPose = anim3On('softtable') ? HANDS.tableSoft : HANDS.table; // r3:acting3 (HANDS.tableSoft: the same hand, its fingers closer together) // r3:hands (hands.ts: the fingers arc down from raised knuckles, the thumb lies out in the palm's plane; it was { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 })
@@ -2867,6 +2891,14 @@ export class Performer {
     // grip (a mirrored corner, the box's second side), hand the set the frame that lands it right
     let gw = p.c.gripWorld(p.hand, p.grip);
     if (p.used && p.setGrip) gw = gw.multiply(p.used.clone().invert()).multiply(p.setGrip);
+    // (LETTER_GRIP: the hand has moved on the page to grip its edge, the page stays where the flat hold had it)
+    const pt = h.prop === 'letter' ? this.pageTilt.get(p.c) : undefined;
+    if (pt && pt.hand === p.hand) {
+      const pos = V(), q = new THREE.Quaternion();
+      p.c.handWorld(p.hand).decompose(pos, q, V());
+      const H = new THREE.Matrix4().compose(pos, q, V(1, 1, 1));
+      gw = H.clone().multiply(pt.rel).multiply(H.invert()).multiply(gw);
+    }
     // (just taken up: from where it lay into the hand, PICK_TAKE of the lift)
     if (p.take && p.setGrip && p.take.k < 1) {
       const held = gw.clone().multiply(p.setGrip.clone().invert());
@@ -5238,11 +5270,24 @@ export class Performer {
       }
     }
     // (LETTER_TWO: the other hand on the page's other corner)
-    if (second && !busy.has(second.s === 'L' ? 'R' : 'L')) {
+    this.pageTilt.delete(c);
+    const lt2 = second ? this.letterTwoAt(plan, second.s, t, seated, st) : null;
+    const page2 = second && lt2 && (lt2.grip > 0 || lt2.hold > 0) ? this.pageOf(c, second.s, body.arms[second.s], second.g) : null;
+    // (LETTER_GRIP: the first hand's grip on it; the page itself stays, resolveHold)
+    if (second && lt2 && page2 && LETTER_GRIP.on && lt2.hold > 0) {
+      const a1 = body.arms[second.s];
+      const H0 = new THREE.Matrix4().compose(a1.wrist, a1.hand, V(1, 1, 1));
+      const r1 = this.pageEdgeGrip(c, second.s, page2);
+      a1.wrist.lerp(r1.wrist, lt2.hold).addScaledVector(V().setFromMatrixColumn(page2, 0), (second.s === 'L' ? -1 : 1) * LETTER_GRIP.arc * (c.S / 1.45) * Math.sin(Math.PI * lt2.hold));
+      a1.hand.slerp(r1.hand, lt2.hold);
+      a1.fingers = mixFingers(a1.fingers ?? HANDS.page, PAGE_GRIP_E, lt2.hold);
+      this.pageTilt.set(c, { hand: second.s, rel: new THREE.Matrix4().compose(a1.wrist, a1.hand, V(1, 1, 1)).invert().multiply(H0) });
+    }
+    if (second && lt2 && page2 && !busy.has(second.s === 'L' ? 'R' : 'L')) {
       const o = second.s === 'L' ? 'R' : 'L';
-      const k = this.letterTwoAt(plan, second.s, t, seated, st).grip;
+      const k = lt2.grip;
       if (k > 0) {
-        const page = this.pageOf(c, second.s, body.arms[second.s], second.g);
+        const page = page2.clone();
         // (turned less on the page than the first hand, LETTER_TWO.turn, about the page's own corner: at PAGE_GRIP.turn both
         // hands' fingers lay in across the page's back and through each other)
         const gR = this.gripFor(ctx, 'letter', 'R', false, second.flip);
@@ -5251,11 +5296,17 @@ export class Performer {
         const rel = new THREE.Matrix4().extractRotation(g2).multiply(new THREE.Matrix4().extractRotation(gR).invert());
         g2.setPosition(corner.clone().sub(corner.clone().sub(new THREE.Vector3().setFromMatrixPosition(gR)).applyMatrix4(rel)));
         const r = this.handForGrip(c, o, page.multiply(o === 'L' ? mirrorGrip(g2) : g2), 'letter');
+        const kG = LETTER_GRIP.on ? lt2.hold : 0;
+        if (kG > 0) {
+          const rE = this.pageEdgeGrip(c, o, page2, true);
+          r.wrist.lerp(rE.wrist, kG);
+          r.hand.slerp(rE.hand, kG);
+        }
         const b = body.arms[o], so = o === 'L' ? 1 : -1;
         // (to and from the page up and out round its edge: straight, the forearm passed 1.3 cm into the page, 01 at 27.50)
         b.wrist.lerp(r.wrist, k).addScaledVector(UP, LETTER_TWO.arc * (c.S / 1.45) * Math.sin(Math.PI * k)).addScaledVector(lft, so * LETTER_TWO.arcOut * (c.S / 1.45) * Math.sin(Math.PI * k));
         b.hand.slerp(r.hand, k);
-        b.fingers = mixFingers(b.fingers ?? HANDS.rest, HANDS.page, k);
+        b.fingers = mixFingers(b.fingers ?? HANDS.rest, kG > 0 ? mixFingers(HANDS.page, PAGE_GRIP_E2, kG) : HANDS.page, k);
         b.pole = (b.pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(so * LETTER_TWO.pole[0]).add(V(0, LETTER_TWO.pole[1], 0)), k);
         this.freeK.set(`${plan.id}|${o}`, Math.min(this.freeK.get(`${plan.id}|${o}`) ?? 1, 1 - k));
         this.liftK.set(`${plan.id}|${o}`, Math.min(this.liftK.get(`${plan.id}|${o}`) ?? 1, 1 - k));
@@ -5919,6 +5970,8 @@ export class Performer {
   /** the hands mid pick-up this frame ("ID|side") */
   /** how much of the table's lift a busy hand takes (0..1): reaching for something on it, withdrawing from a put-down */
   private liftK = new Map<string, number>();
+  /** LETTER_GRIP: the hand a page hangs from, moved on it this frame to grip its edge: `rel` the flat hold's hand frame in the moved hand's, by which resolveHold keeps the page in place */
+  private pageTilt = new WeakMap<ToyCharacter, { hand: 'L' | 'R'; rel: THREE.Matrix4 }>();
   /** whether each actor was seated (and not walking) when its hands were last posed: LETTER_TWO's look at the page */
   private seatedNow = new Map<string, boolean>();
   /** how much a busy hand still rests like a free one (its fingers flat on the table): reaching out, withdrawing (0..1) */
@@ -6266,6 +6319,17 @@ export class Performer {
     return pose;
   }
 
+  /** LETTER_GRIP: the wrist and hand frame that grip a page (its frame, pageOf) by its side edge on hand `s`'s side */
+  private pageEdgeGrip(c: ToyCharacter, s: 'L' | 'R', page: THREE.Matrix4, other = false): { wrist: THREE.Vector3; hand: THREE.Quaternion } {
+    const sx = s === 'L' ? -1 : 1, up = other ? LETTER_GRIP.up2 : LETTER_GRIP.up;
+    const gR = new THREE.Matrix4().makeBasis(V(1, 0, 0), V(0, 0, -1), V(0, 1, 0)).setPosition(LETTER_GRIP.edge[0], other ? LETTER_GRIP.edge2 : LETTER_GRIP.edge[1], 0).multiply(new THREE.Matrix4().makeRotationY(-(Math.PI / 2 - up)));
+    const pos = V(), q = new THREE.Quaternion();
+    page.clone().multiply(s === 'L' ? mirrorGrip(gR) : gR).decompose(pos, q, V());
+    const a = { wrist: pos.sub(V(sx * PAGE_GRIP.corner[0], PAGE_GRIP.plane, PAGE_GRIP.corner[1]).multiplyScalar(c.handScale).applyQuaternion(q)), hand: q };
+    hingeOnPage(c, s, a, -up, other ? LETTER_GRIP.tilt2 : LETTER_GRIP.tilt);
+    return a;
+  }
+
   /** a held page's own frame (world; its origin the middle of its bottom edge) from the hand that holds it by grip `g` */
   private pageOf(c: ToyCharacter, s: 'L' | 'R', a: { wrist: THREE.Vector3; hand: THREE.Quaternion }, g: THREE.Matrix4) {
     return new THREE.Matrix4().compose(a.wrist.clone().add(c.gripLocal(s, 'page').applyQuaternion(a.hand)), a.hand, V(1, 1, 1)).multiply(g.clone().invert());
@@ -6274,8 +6338,8 @@ export class Performer {
    * LETTER_TWO: how far a letter held in hand `s` is held in both: `two` the page's place (centred), `grip` the other hand
    * on it. From the plan's hand events and the lines alone, but for `grip`'s share of this frame's gestures.
    */
-  private letterTwoAt(plan: ActorPlan, s: 'L' | 'R', t: number, seated: boolean, st?: ActorState): { two: number; grip: number } {
-    if (!LETTER_TWO.on || !seated) return { two: 0, grip: 0 };
+  private letterTwoAt(plan: ActorPlan, s: 'L' | 'R', t: number, seated: boolean, st?: ActorState): { two: number; grip: number; hold: number } {
+    if (!LETTER_TWO.on || !seated) return { two: 0, grip: 0, hold: 0 };
     const o = s === 'L' ? 'R' : 'L';
     const T = LETTER_TWO;
     let two = 0, grip = 0, cur: HandEvent | null = null;
@@ -6307,8 +6371,10 @@ export class Performer {
       }
     }
     if (open !== null) other.push({ a: open, b: Infinity });
-    if (!cur || cur.hand !== s) return { two: 0, grip: 0 };
+    if (!cur || cur.hand !== s) return { two: 0, grip: 0, hold: 0 };
     if (!done) grip = 1;
+    // (LETTER_GRIP: the first hand's grip, from the lift to the hold's last stretch)
+    const hold0 = grip;
     for (const iv of other) free = Math.min(free, Math.max(1 - ss(iv.a - T.busy - 0.5, iv.a - T.busy, t), ss(iv.b + 0.1, iv.b + 0.1 + T.busy, t)));
     const up = cur.t <= 0.05 ? -Infinity : cur.t + PICK.reach;
     const { show } = this.readingAt(plan, t, st);
@@ -6320,7 +6386,7 @@ export class Performer {
     grip *= 1 - (this.phraseW.get(`${plan.id}|${o}`) ?? 0);
     const g = st ? this.gestureAt(plan, st, t) : null;
     if (g && g.name !== 'raise') grip *= 1 - ss(0, T.gest[0], g.u) * (1 - ss(T.gest[1], 1, g.u));
-    return { two: minJerk(two), grip: minJerk(clamp(grip, 0, 1)) };
+    return { two: minJerk(two), grip: minJerk(clamp(grip, 0, 1)), hold: minJerk(clamp(hold0 * (up === -Infinity ? 1 : ss(up + T.on_[0], up + T.on_[0] + T.on_[1], t)) * (1 - ss(0, 0.45, show)), 0, 1)) };
   }
 
   /** readingAt for a held prop: a phone comes up PHONE_READ.lag later than a page would */
