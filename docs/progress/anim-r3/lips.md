@@ -206,12 +206,27 @@ new seal, `JAW_OF`, the pauses' wait on the teeth band (`PAUSE_OPEN.jaw`).
 
 ### RESUME HERE (lips2)
 
-**State.** Branch `r3-lips2` (worktree `out/wt-r3-lips2`, dev server :5468, a frozen copy on :5568), scratch
+**State (06:30 UTC, wrapped).** Branch `r3-lips2` (pushed; its worktree was removed and both dev servers stopped: make a
+worktree as brief.md says, with a dev server and a frozen copy 100 ports up; the scratch tools take the tree's path and
+the base URL, and clips.sh, qa.sh and pairs.sh name `out/wt-r3-lips2` and :5568 at their top). Scratch
 `~/code/iabied-musical/out/r3/lips2/`. Landed on `anim-r3`: 796175872 (`chopen`, `diphjaw`, `ohglide`, the lab's `&set=`),
-1b2a8adbd (the lab's sh/ch tile), then `lowteeth`. All four off (`&toyoff=chopen,diphjaw,ohglide,lowteeth`, or `lipsr3`) is
-identical to before on every channel (lipstrace + lipsdiff, 45,907 frames). Re-checked on r3-face2's newest head (June's fuller lips, 7d3e5524b
-and after): the lab's 24 shapes (`out/r3/lips2/lab/new-june/easy-3d_sheet.jpg`) and 01 at 40.23, 40.33, 41.07, 41.63
-(`out/r3/lips2/st1.jpg`, off over on, the mouth and the film's own framing).
+1b2a8adbd (the lab's sh/ch tile), 7569647eb (`lowteeth`). All four off
+(`&toyoff=chopen,diphjaw,ohglide,lowteeth`, or `lipsr3`) is identical to before on every channel (lipstrace + lipsdiff,
+45,907 frames). Re-checked on r3-face2's newest head (June's fuller lips, 7d3e5524b and after): the lab's 24 shapes
+(`out/r3/lips2/lab/new-june/easy-3d_sheet.jpg`) and 01 at 40.23, 40.33, 41.07, 41.63 (`out/r3/lips2/st1.jpg`, off over on,
+the mouth and the film's own framing). Frame cost: none added (no geometry, no shader change).
+
+**Review clips with sound** (this pass's four switches off | on, the mouth enlarged, the wave and words under):
+`out/r3/lips2/review/r3-lips2-all-book-01-39-43-land-pair.mp4`, `...-book-01-81-85-...`, `...-book-16-28-34-...`,
+`...-book-19-50-57-...` (`bash out/r3/lips2/tools/pairs.sh` renders them again on the frozen server). Nobody has played
+them by ear yet: the lead (below) is the thing to listen for.
+
+**Scratch kept** (`out/r3/lips2/`, 31 MB + the pairs; it was 261 MB): `a/strip-*.jpg` (before) and `b/strip-*.jpg` (after), `cmp-fine.jpg`, `cmp-dont.jpg`,
+`st1.jpg`, `st2.jpg`, `st2-june.jpg`, `st3-full.jpg`, `st4-19.jpg`, `lab/` (the sheets), `m/on` (the metrics), `qa/` (the
+reports), `review/` (the pairs), `tools/` (clips.sh, trace.mts, voice.mts, strip.py, keys.mts, qa.sh, pairs.sh), the mouth
+tracks. The clips, stills, traces and voice files they were made from were deleted (all regenerable).
+
+**The exact next step**: "What is left, ranked (lips2)" at the end of this section, item 1 first.
 
 **How the stepping was done** (repeat it after any change):
 ```bash
@@ -223,8 +238,9 @@ npx tsx $S/tools/voice.mts $PWD book-01 39.6 42.4 $S/a/voice-01a.raw           #
 ```
 A strip is every frame's mouth enlarged; under each the time, the word, the played channels (J jaw, C closure, F bite,
 P pucker, N funnel, U top lip, T tongue); under each row the clean voice's wave (one tile = one frame), the words' starts
-(blue) and the lip keys at their sounds' times. Before: `out/r3/lips2/a/strip-*.jpg`; after: `out/r3/lips2/b/strip-*.jpg`;
-pairs: `out/r3/lips2/cmp-fine.jpg`, `cmp-dont.jpg`.
+(blue) and the lip keys at their sounds' times. Before: `out/r3/lips2/a/strip-*.jpg` (all four spans); after:
+`out/r3/lips2/b/strip-01a.jpg`, `strip-01b.jpg`, `strip-16F.jpg` (19's after is in its pair clip); before over after:
+`out/r3/lips2/cmp-fine.jpg`, `cmp-dont.jpg`.
 
 ### Sync: the mouth is 2 to 3 frames AHEAD of the voice, by design; nothing is late
 
