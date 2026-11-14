@@ -442,11 +442,13 @@ export const LID_SHUT = { flat: 0.22, from: 0.6 };
  * crescent (LID_CRESCENT's bends, upDown, lowMax) and the far eye's cheat (EYE_FAR). Unscaled, a smile's lower lid rose 0.4
  * rad, past the pupil, and the eye was a slit inside the opening's rim (r3-face, the face lab at t 1 and 2). A smile's
  * lower lid now stops under the iris's lower third. The lid's follow of the gaze is the iris's own angle: not scaled.
+ * `restUp`: the upper lid rests this much (rad) over rig.ts FACE's lidUp: the lash line's own thickness hangs under the lid's
+ * edge, and with it at FACE's rest the lid read as covering nearly half the iris, sleepy (the director at 86140509, 01 at 41).
  * `upSquint`: the upper lid's drop in a squint or a crescent (LIDS.upSquint, LID_CRESCENT.upDown) is × this instead: at `k` a
  * smile lowered the upper lid as well and the eye read sleepy; a smile's eye narrows from below.
  * `&toylidspan=k` overrides
  */
-export const LID_SPAN = { k: 0.45, upSquint: 0.2 };
+export const LID_SPAN = { k: 0.45, upSquint: 0.2, restUp: 0.05 };
 {
   const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toylidspan') ?? NaN) : NaN;
   if (Number.isFinite(q) && q > 0 && q <= 2) LID_SPAN.k = q;
@@ -539,6 +541,12 @@ export const LID_TONE = { k: 0.86, warm: [1.0, 0.95, 0.93] as [number, number, n
  * over each eye (anim-r3, 01 at 41). `&toyoff=lidskin` brings the lids' own back
  */
 const LID_SKIN_OWN = TOY_OFF_F.has('lidskin');
+/**
+ * a new head's lid shells (LID_TONE2): the skin's colour × `k` × `warm`, no clear coat, `sheen` and `rough`, the room's
+ * reflection × `env`. They lie inside the fold over the eye, in the socket's own shade (materials.ts: the skin's deeper,
+ * warmer sockets): the tone of the skin round them there, and matt, so a narrowed or shut eye is skin with a dark lash line
+ */
+export const LID_TONE2 = { k: 0.84, warm: [1.0, 0.9, 0.82] as [number, number, number], sheen: 0.08, rough: 0.75, env: 0.12 };
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
 /**
@@ -659,7 +667,11 @@ export class ToyFace {
     lc.setRGB(lc.r * LID_TONE.warm[0], lc.g * LID_TONE.warm[1], lc.b * LID_TONE.warm[2]);
     // (a new head's lids are skin inside the fold over the eye: the skin's own look and colour, nothing darker, so a shut lid
     // is one skin with the face round it)
-    const lidM = HEAD2[this.id] && !LID_SKIN_OWN ? wear('skin') : wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
+    // (LID_TONE2: in the socket's shade, matt: lit as open skin with the skin's sheen they showed as pale crescents round a
+    // narrowed eye, the director at 86140509, 19 at 51)
+    const l2 = new THREE.Color(FACE[this.id].skin);
+    l2.setRGB(l2.r * LID_TONE2.k * LID_TONE2.warm[0], l2.g * LID_TONE2.k * LID_TONE2.warm[1], l2.b * LID_TONE2.k * LID_TONE2.warm[2]);
+    const lidM = HEAD2[this.id] && !LID_SKIN_OWN ? wear('skin', { color: l2, coat: 0, sheen: LID_TONE2.sheen, rough: LID_TONE2.rough, envI: LID_TONE2.env }) : wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
     // (the lash line and the lower lid's rim are painted on the shells, eyes.ts LID_PAINT)
     lidM.vertexColors = true;
     return { faceM, lidM };
@@ -1019,7 +1031,7 @@ export class ToyFace {
       const K = HEAD2[this.id] ? LID_SPAN.k : 1;
       // (LID_SPAN.upSquint: a smile's squint comes from the lower lid; the upper lid's share of it is smaller still)
       const KU = HEAD2[this.id] ? LID_SPAN.upSquint : 1;
-      const open = F.lidUp - K * (droop * LIDS.droop + brow * LIDS.browLid - LIDS.worryOpen * Math.min(1.3, lift) - (EYE_FAR.open + EYE_FAR.openSq * cr0) * kFar) - KU * (squint * LIDS.upSquint + LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw)) - pitch * 0.75 * (1 - LE.pitchKeep * lw);
+      const open = F.lidUp + (HEAD2[this.id] ? LID_SPAN.restUp : 0) - K * (droop * LIDS.droop + brow * LIDS.browLid - LIDS.worryOpen * Math.min(1.3, lift) - (EYE_FAR.open + EYE_FAR.openSq * cr0) * kFar) - KU * (squint * LIDS.upSquint + LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw)) - pitch * 0.75 * (1 - LE.pitchKeep * lw);
       const shut = -0.16 * (HEAD2[this.id] ? 0.6 : 1) - pitch * 0.2 + K * LIDS.squeeze * Math.min(squint, 1.6);
       const eU = open + (shut - open) * (blink + (ss01(LE.squeeze[0], LE.squeeze[1], blink) - blink) * lw);
       const lowOpen = Math.min(F.lidDown + K * (squint * LIDS.lowGain + LE.lowUp * lw) - pitch * 0.3, open - LIDS.gap, K * (LID_CRESCENT.lowMax + LE.lowUp * lw) - pitch * 0.3 + (1 - cr) * 0.6) - K * EYE_FAR.low * kFar * cr0;

@@ -46,21 +46,21 @@ export const EYE = {
   flat: OFF.has('eyeball'),
   SCLERA: {
     /** the white, lit (linear): warm, a little under paper white */
-    col: [0.8, 0.72, 0.64] as [number, number, number],
+    col: [0.86, 0.78, 0.7] as [number, number, number],
     /** what it goes toward in the lids' and the corners' shade (× the white): the skin's warm bounce, never grey */
-    shade: [0.62, 0.43, 0.36] as [number, number, number],
+    shade: [0.72, 0.54, 0.46] as [number, number, number],
     /** how much darker the white is toward the ball's edge as the lens sees it (the form's own turn) */
     edge: 0.16,
     /** the corners: the white darkens from `corner[0]` to `[1]` rad of azimuth round the socket (inner, then outer), by `cornerK` */
     cornerIn: [0.3, 0.75] as [number, number],
     cornerOut: [0.42, 0.95] as [number, number],
-    cornerK: 0.4,
+    cornerK: 0.3,
     /** the soft pink toward the inner corner (× the shade) */
     pink: 0.1,
     /** under an almond opening in the lids' skin (the new heads): the fold's shade on the ball, `foldDark` at the opening's
      *  edge, gone `foldSoft` rad inside it */
-    foldDark: 0.5,
-    foldSoft: 0.3,
+    foldDark: 0.74,
+    foldSoft: 0.22,
   },
   IRIS: {
     /** the iris sits this far behind the limbus's plane (× the ball's radius), and its bowl is this deep at the pupil */
@@ -85,22 +85,22 @@ export const EYE = {
     collar: 0.07,
     collarR: 0.5,
     /** the caustic crescent on the side away from the key: its strength (× the key), where it sits (of the radius), the bowl's own share */
-    caustic: 0.35,
+    caustic: 0.55,
     causticR: [0.42, 0.9] as [number, number],
     bowlLit: 0.35,
     /** the iris's own level under the lights (it sits behind the cornea, in the lids' shade) */
-    lit: 0.8,
+    lit: 1.0,
   },
   LIDS_ON_BALL: {
     /** the upper lid's shadow: full `dark` at the edge, gone `soft` rad under it (wider by `keyUp` × how far over the eye the key stands) */
-    dark: 0.4,
-    soft: 0.5,
+    dark: 0.64,
+    soft: 0.3,
     keyUp: 0.22,
     /** the contact line right under the lid's edge (the lash line's own shade): `contact` darker within `contactW` rad */
-    contact: 0.35,
+    contact: 0.2,
     contactW: 0.07,
     /** the lower lid's occlusion: `lowDark` at its edge, gone `lowSoft` rad over it */
-    lowDark: 0.78,
+    lowDark: 0.9,
     lowSoft: 0.16,
     /** the wet line along the lower lid: `wet` × the key, `wetW` rad wide, sitting `wetAt` rad over the lid's edge */
     wet: 0.4,
@@ -110,19 +110,19 @@ export const EYE = {
   CATCH: {
     /** the key highlight's level (linear; 1.6 before the lens went wide open on faces: out of focus it spread into a pale
      *  disc over the whole iris, the director at 9f33c618) */
-    level: 0.95,
+    level: 1.7,
     /** the key highlight: its radius (× irisA: a seventh of the iris, whatever the ball's size), its edge's softness (of the radius), its glow */
-    r: 0.15,
+    r: 0.2,
     edge: 0.16,
-    glow: 0.04,
+    glow: 0.07,
     /** it stays within `max` × irisA of the gaze and at least `min` × irisA off it (toward the key), `lid` rad clear of the lids */
     max: 0.6,
-    min: 0.38,
-    lid: 0.07,
+    min: 0.44,
+    lid: 0.025,
     /** the most the lids may push it (rad): past that they cover it */
     push: 0.3,
     /** the fill reflection: `fill` × the key highlight's level, `fillR` × irisA wide (and `fillWide` × that across), at `fillAt` × irisA, low on the other side */
-    fill: 0.05,
+    fill: 0.11,
     fillR: 0.14,
     fillWide: 1.7,
     fillAt: 0.52,
@@ -165,11 +165,13 @@ export const EYE = {
 
 /**
  * each character's iris (sRGB): June's a warm dark brown, Felix's a brown a little lighter (the reference's closes,
- * ref_073 and ref_017); Ada her father's, Okafor's darker. `pupil` scales IRIS.pupil.
+ * ref_073 and ref_017); Ada her father's, Okafor's darker. `pupil` scales IRIS.pupil; `size` scales the iris and the pupil
+ * (× rig.ts FACE irisA, pupilA): a slightly larger iris on the new heads, so the eyes read warm and big and the lids' rest
+ * sits over its top fifth.
  */
-export const EYE_IRIS: Record<CharId, { iris: number; pupil?: number }> = {
-  june: { iris: 0x3d2212 },
-  felix: { iris: 0x4a2a16 },
+export const EYE_IRIS: Record<CharId, { iris: number; pupil?: number; size?: number }> = {
+  june: { iris: 0x44260f, size: 1.15 },
+  felix: { iris: 0x4f2d15, size: 1.13 },
   ada: { iris: 0x5a341e },
   okafor: { iris: 0x3a2214 },
 };
@@ -188,11 +190,12 @@ export interface EyeOpening {
 export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: CharId, open?: EyeOpening | null) {
   if (EYE.flat) return eyeMaterialFlat(iris, irisA, pupilA);
   const look = id ? EYE_IRIS[id] : null;
+  irisA *= look?.size ?? 1;
   const S = EYE.SCLERA, I = EYE.IRIS, L = EYE.LIDS_ON_BALL, C = EYE.CATCH;
   const uniforms = {
     uIris: { value: new THREE.Color(look?.iris ?? iris) },
     uIrisA: { value: irisA },
-    uPupilA: { value: pupilA * I.pupil * (look?.pupil ?? 1) },
+    uPupilA: { value: pupilA * (look?.size ?? 1) * I.pupil * (look?.pupil ?? 1) },
     uGaze: { value: new THREE.Matrix3() },
     /** the lids' edges (rad over the socket's axis), the upper lid's roll, and the crescent's bend (upper, lower) */
     uLidU: { value: 0.4 },
@@ -412,6 +415,7 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
         float k2 = exp(-dot(d2, d2) / (uCatchFill.y * uCatchFill.y));
         vec3 fillC = uFillCol + uBlueCol + uKeyCol * 0.25;
         fillC = fillC / max(max(fillC.r, max(fillC.g, fillC.b)), 1e-3);
+        fillC = mix(fillC, vec3(1.0, 0.95, 0.88), 0.7);
         // a screen's
         float db = acos(clamp(dot(n, normalize(vHiB)), -1.0, 1.0));
         float kb = 1.0 - smoothstep(0.05, 0.075, db);
@@ -529,13 +533,13 @@ export const LID_PAINT = {
   on: !OFF.has('lidpaint'),
   upper: {
     june: { w: 0.03, wOut: 0.04, col: [0.13, 0.08, 0.07], k: 1 },
-    felix: { w: 0.022, wOut: 0.012, col: [0.26, 0.17, 0.14], k: 1 },
+    felix: { w: 0.016, wOut: 0.008, col: [0.3, 0.2, 0.17], k: 1 },
     ada: { w: 0.02, wOut: 0.015, col: [0.22, 0.14, 0.12], k: 1 },
     okafor: { w: 0.02, wOut: 0.008, col: [0.3, 0.2, 0.17], k: 1 },
   } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
   lower: {
-    june: { w: 0.022, wOut: 0.008, col: [0.5, 0.33, 0.28], k: 1 },
-    felix: { w: 0.02, wOut: 0.004, col: [0.56, 0.38, 0.32], k: 1 },
+    june: { w: 0.02, wOut: 0.006, col: [0.72, 0.54, 0.47], k: 1 },
+    felix: { w: 0.018, wOut: 0.004, col: [0.78, 0.6, 0.52], k: 1 },
     ada: { w: 0.02, wOut: 0.004, col: [0.58, 0.4, 0.34], k: 1 },
     okafor: { w: 0.02, wOut: 0.004, col: [0.58, 0.4, 0.34], k: 1 },
   } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
