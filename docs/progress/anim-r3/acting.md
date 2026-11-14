@@ -256,3 +256,63 @@ lead (the look up from the letter, eyes down then up); (4) timing with weight (t
 - **c77092cdc "Act each thought ...":** EXPRESS (31 attitudes from the tags, speaking and listening), EYES_DOWN, READ_SPAN,
   `tools/toyact/express.mts`. Judged on the old heads with r3-body's proportions. Scan QA of 01: the two it added (Felix's
   neck in the chair back at 82, his upper arm 1 cm into the phone at 92.6) fixed before landing.
+
+## acting2 (the second animator, 2026-11-14 05:45-06:30 UTC; branch `r3-acting2`, worktree `out/wt-r3-acting2`, :5466 / :5566)
+
+**RESUME HERE (acting2).** Took r3-acting's "not done" list for one short window. Landed: items 1 and 2 below, each
+behind its own switch. Not started: the seated rests (list item 3), the grips with the larger hands (4), the sit as one
+move and Felix's point (5). Scratch and evidence: `~/code/iabied-musical/out/r3/acting2/`.
+
+| switch | what | where |
+|---|---|---|
+| `letter2` | seated, a letter is held in both hands on the body's centre line; the second hand lets go to gesture, to show the page, before the put-down | perform.ts LETTER_TWO, `letterTwoAt`, `pageOf`, the block after the held loop in `handsAndProps` |
+| `boxhug` | a carried box is in against the belly at the waist with the elbows bent, and rests on the hip when its carrier stands | perform.ts BOX_HUG (`boxHold`) |
+
+**1. LETTER_TWO (`letter2`): Felix's letter in both hands** (ref_017, ref_053, ref_081). The first hand's hold is
+unchanged (`holdPose0` 'letter', GRIPS.page). What is new, all in perform.ts:
+- `letterTwoAt(plan, s, t, seated, st)` gives `two` (the page's place) and `grip` (the second hand's weight), from the
+  plan's hand events and the lines: in over the lift (`on_`), out `off` s before the letter's put-down, out while the page
+  is shown to the other (READ_SPAN's show), out while the other hand holds or handles anything (`busy`); `grip` also gives
+  way to that hand's gesture (this frame's `phraseW`) and to a scripted gesture (`gest`), so the hand lets go to gesture
+  and comes back. Seated only.
+- `holdPose`: with `two` the page is shifted onto the body's centre line (`side` 0) and, read, sits `fwd` 0.31, `down`
+  0.275 from the head and tipped back `tilt` 0.75 (READ's 0.28 / 0.265 / out 0.2 to the side were for one hand); the eyes'
+  reading spot follows (the gaze code where `readSpot` is used; `seatedNow`).
+- The second hand: the page's frame from the first hand's final pose (`pageOf`), the same grip at the mirrored corner
+  with its own turn on the page (`turn` 0.05 against PAGE_GRIP.turn 0.6, about the page's corner: at 0.6 both hands' fingers
+  lay in across the page's back through each other, and equal turns are the QA's twin-hands), HANDS.page fingers, the way
+  to and from the page lifted and taken out round its edge (`arc`, `arcOut`), `freeK` / `liftK` eased with it.
+- Seen: `out/r3/acting2/b0/row.jpg` (before, with ref_017), `a2/sheet.jpg` (after: 10, 12, 14.5, 17 and the hands from
+  behind the page at 12 and 17), `strips1/a_1_01.jpg` (12 fps, 9-14: both hands hold through the read), `a_11_01.jpg`
+  (19-24: the hand comes off as the page is shown).
+- Open: the fingers lie flat up the page's back (HANDS.page); the reference curls them under its bottom edge in a loose
+  fist (a preset for r3-hands, then use it for both hands while `two` is on). Standing holds are one-handed still. Not
+  checked beyond 01: 17 at 34-38 and 19 at 2-14 (the letter there), any film where the other hand holds a cup meanwhile.
+
+**2. BOX_HUG (`boxhug`): June's box** (ref_001, ref_013, ref_030). Only where the box sits and where the elbows go:
+walking, 0.25 m ahead of the pelvis (its near wall at the cardigan) with its base 8.5 cm over the pelvis (it was 0.27 and
+2 cm: straight arms); standing, round to the side as before (0.7 rad) at 0.29 with its base 3.5 cm under the pelvis
+(BOX_REST hung it 10 cm under, on straight arms); the elbows back and down by the ribs (`pole`: out as before, with the box
+in at the belly her left elbow went 2.7 cm into the door's leaf as she came in, 01 at 0-1). The elbows bend and the box
+reads as carried (`out/r3/acting2/b0box/sheet.jpg` before; `a5box/sheet.jpg` the walk at 0.5, 2.5, 4.5; `a7/sheet.jpg`
+[on over off] at 12, 20, 24: her close at 24 has the box at the waist with bent arms).
+- Tried and backed out: the rest on the hip with the base 3.5 cm OVER the pelvis (`restUp` 0.035, `turn` 0.6): closer to the
+  reference on her, but the box then fills the left of Felix's close through 9-22 (the QA's other-in-single 14% of the
+  frame, and the camera's own framing moved: `a6/sheet.jpg`). The low rest was chosen in an earlier round to keep the box
+  out of the singles; a real hip carry needs that shot's framing looked at with it.
+- Not done: the hands are still on its sides (set-props.ts' grips, GRIPS.side); fingers under the base need a grip lower
+  on the wall, a hold with the fingers hooked under and a release that draws them out before the base lands (01 at
+  28.3-28.9); the weight on one leg (ARRIVE_SHIFT is off while anything is held); the shoulders raised; the set-down
+  with a bend.
+
+**QA (acting2), `render/toy-qa.ts --crops 0 --jump 0 --skin 0`, both switches on against `&toyoff=letter2,boxhug`
+(reports in `out/r3/acting2/qa5-on`, `qa3-off`, `qa5-19on`, `qa5-19off`):** book-01 contacts the same in both: self 2
+(4.0 cm, the sit at 36.6-36.9), held-inside 2 (2.1 cm, the letter against Felix's own arm for one sample at 19.25: there
+with the switches off too), penetration 1 (1.1 cm, June's right hand and the box at 28.88), twin-hands 1 (June's box,
+1.0-3.4). Framing reports differ: the box in Felix's close (edge-prop) 29% of it in frame over 9.25-22.4 against 16% over
+9.25-16.5, June in his close 11% against 8%, and the box across the lens for 0.75 s as it is set down (27.5-28.25, 11% of
+the frame; not reported with the switches off). book-19: 8 penetrations (1.4 cm) and 1 twin-hands in both. The continuity
+(jump) and skin passes were NOT run on these two changes: run `--jump land --kinds jump,overspeed,strobe` on 01 0-40 and
+19 0-16 before a release. On the way: the letter against Felix's left forearm (1.3 cm at 27.50, the second hand leaving
+late: `off` and `arcOut`), Felix's hands as each other's mirror for 2 s (twin-hands: `turn`), June's elbow in the door
+(`pole`).

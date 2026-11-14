@@ -60,5 +60,9 @@ export const anim2On = (name: string) => animOn(name) && !ANIM_OFF.has('animr2')
  *   readlean   seated, a reader leans in over the page and straightens as the eyes come up (perform.ts READ_LEAN)
  *   readspan   a line read off a page is read to its next tag, not its end: the reader looks up as they start to talk
  *              (perform.ts READ_SPAN)
+ *   boxhug     a carried box is in against the belly at the waist, the elbows bent, and rests on the hip when its carrier
+ *              stands (perform.ts BOX_HUG)
+ *   letter2    seated, a letter is held in both hands on the body's centre line; the second hand lets go to gesture, to
+ *              show the page and before it is put down (perform.ts LETTER_TWO)
  */
 export const anim3On = (name: string) => anim2On(name) && !ANIM_OFF.has('animr3');
