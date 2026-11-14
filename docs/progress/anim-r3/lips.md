@@ -4,31 +4,43 @@ The user's second priority for this round: "the lip syncing to the audio as perf
 mouths move just like a real human might when speaking with incredibly high yet still very natural and nice looking
 precision". The sound is final (never run `tools/voice`).
 
-## RESUME HERE (2026-11-14 05:10 UTC)
+## RESUME HERE (2026-11-14 05:25 UTC)
 
-**State.** Branch `r3-lips` (worktree `out/wt-r3-lips`, dev server :5461, pid in `.vite.pid`), scratch
+**State.** Branch `r3-lips` (worktree `out/wt-r3-lips`; start a dev server on :5461 as brief.md says), scratch
 `~/code/iabied-musical/out/r3/lips/` (land with `bash out/r3/lips/tools/land.sh`: it stops at a rebase conflict). r3-face's
 new heads are in (67265a576 and after) and the mouth's speech morphs are r3-lips' (the director, 04:26 UTC). Landed, in
 order: the study and spec, the lips lab, `acro`, `teethshow`, `teethlow`, `jawbox`, `tonguerest`, `roundsoft`, `eejaw`, `tonguedim`, `lipbow`, `intenseceil` (the
 table below). All of this round's off (`&toyoff=lipsr3`) is identical to before on every channel (lipstrace + lipsdiff,
-45,907 frames) and plays the old sculpt constants. The offline measures hold: closures never or one frame 0 / 0, vowels
-seen under 0.5 / 0.7 7 / 77, the jaw's peak within a frame of the voice's 67%.
+45,907 frames) and plays the old sculpt constants. The offline measures hold (`out/r3/lips/m/final` against `m/base`):
+closures never or one frame 0 / 0, vowels seen under 0.5 / 0.7 7 / 77, the jaw's peak within a frame of the voice's 67%,
+the mouth against the voice's loudness 0.517 to 0.518 (70 ms ahead); one-frame changes over 0.3: pucker 1,997 to 1,378,
+jaw 1,253 to 1,153, the top lip's raise 431 to 853 (the teeth showing as a closure lets go: watch it in the clips; if it
+flutters, ease `upperLipRaise` over two frames after a closure). Frame cost: none added (no new geometry; the lab loads
+and renders in the same 18-20 s).
+
+**Scratch** (`~/code/iabied-musical/out/r3/lips/`, 74 MB after the clean-up; was 705 MB): `spec/` (the reference's target
+crops), `refcache/work/{labels,sheets}` (the reference's mouth sheets; `scene01ref/align.json` its phoneme times),
+`lab/` (lab sheets by step), `st/` (film stills, off over on), `review/` (five pair clips with sound and `fr/` stills from
+them), `clips/` (per-frame mouth sheets of 01 39.6-43.2 before and after), `m/` (metrics), `qa/` (the face QA reports),
+`tools/` (track.py, zoom.py, grid.py, oursheet.py, pair.py, land.sh, qa-clip.sh). The extracted reference frames, the
+audio intermediates, the traces and the single-side clips were deleted (all regenerable). Both dev servers are stopped.
 
 **Checked.** The face QA (teeth-through, lip-cross, lid-through; `render/toy-qa.ts --skin land`) on book-01, on and
 off: 0 issues both ways (`out/r3/lips/qa/`). Clips with sound, before (`&toyoff=lipsr3`) | after, the mouth enlarged
-under each: `out/r3/lips/review/r3-lips-all-book-01-36-48-land-pair.mp4`, `...-book-01-81-88-land-pair.mp4` (and 16
-28-34, 19 50-57, 10 64-66 where the queue got to them: `ls out/r3/lips/review`). Stills from them:
+under each: `out/r3/lips/review/r3-lips-all-book-01-36-48-land-pair.mp4`, `...-book-01-81-88-...`, `...-book-16-28-34-...`,
+`...-book-19-50-57-...`, `...-book-10-64-66-...` (rendered before `tonguedim`, `lipbow`, `intenseceil` and r3-skin's
+5472d14bd: the after sides are a step behind the branch). Stills from them:
 `out/r3/lips/review/fr/p-41.63.jpg`, `fr/felix-pair.jpg`. Ada and Okafor in the lab (`out/r3/lips/lab/ada-okafor.jpg`):
 the same shapes on their old heads, nothing broken; Okafor speaking in the film, 10 at 3.12, 19.74, 22.0
 (`out/r3/lips/st/okafor-10.jpg`, off over on): the teeth read, the tongue no longer a white blob. June's laugh 19 50.6
 and Felix's "Don't." 16 29.78 (`out/r3/lips/st/c-16-19.jpg`, `review/fr/felix16-pair.jpg`): nothing toothy or broken.
 
 **The exact next step** (what is left, ranked):
-1. **Look at the clips with sound** and fix what they show: `out/r3/lips/review/r3-lips-all-book-01-36-48-land-{before,after,pair}.mp4`
-   (lipspair.sh, before = `&toyoff=lipsr3`); then the same for 01 81-88, 16 28-34, 19 50-57, 10 64-66
-   (`PREFIX=r3-lips REVIEW=out/r3/lips/review bash tools/toyface/lipspair.sh all <film> <t0> <t1> land '&toyoff=lipsr3' '' http://127.0.0.1:5461`;
-   don't edit `src/` or rebase while one renders on that server).
-2. **The face QA** on those spans, on against off: `npx tsx render/toy-qa.ts --video book-01 --from 36 --to 48 --kinds teeth-through,lip-cross --crops 0 --skin land --out <dir> --base http://127.0.0.1:5461` and again with `--q '&toyoff=lipsr3'` (the lower teeth edge and the lower tongue are the risks).
+1. **Watch the pair clips with sound** (a person, or frame by frame): the stills from them read right, but nobody has
+   played them. Re-render after any further change: `PREFIX=r3-lips REVIEW=out/r3/lips/review bash tools/toyface/lipspair.sh all <film> <t0> <t1> land '&toyoff=lipsr3' '' <base>`
+   on a frozen server (`vite --config tools/i18n/vite.norld.config.ts --port 5561`), never while editing `src/` or rebasing.
+2. **The face QA on all 36 films** (`bash out/r3/lips/tools/qa-clip.sh <film> <t0> <t1>` runs it on and off, then the
+   pair): done for 01, 16, 19 and 10 only (0 issues both ways).
 3. **Look again at the pucker's hole and the tongue** now that r3-skin's 5472d14bd is in (materials.ts `MOUTH_IN_SEAL`
    0.8: the inside near black through a sealed pucker; `TONGUE_SPEC` 0.25: the tongue's highlight): the lab's OO, W and
    L tiles. If the tongue is now too dark with face.ts TONGUE_DIM on top, raise TONGUE_DIM.k from 0.5.
