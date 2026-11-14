@@ -16,7 +16,8 @@ import { ACTING_TIMES, actingOf, wordTimes, type Phrase } from './acting.ts';
 import { AIM_POINT, aimPointArm, phraseArm, templeShare, type PointLive } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
 import { FINGER_WAVE, fingerJoints, handCapsules } from './hands.ts';
-import { animOn, anim2On } from './anim.ts';
+import { animOn, anim2On, anim3On } from './anim.ts';
+import { EXPRESS, expressAt, expressFace, expressGaze } from './express.ts';
 import { headExact } from './sculpt-face.ts';
 import { eyeTurn } from './face.ts';
 import type { Channel, ChannelPose } from './face-rig.ts';
@@ -421,6 +422,8 @@ export const CHAIR_OUT = 0.32;
 const SCOOT = { delay: 0.2, dur: 0.8, lead: 0.9 };
 /** scooting, the feet step (one, then the other) instead of dragging: each foot's share of the scoot, and its lift (m at S 1.45) */
 const SCOOT_STEP = { share: 0.55, lift: 0.035 };
+/** READ_SPAN: a line's reading ends `lead` s before its next tag, eased out over `ease` s (readingAt); `&toyoff=readspan` */
+const READ_SPAN = { on: anim3On('readspan'), lead: 0.3, ease: 0.5 };
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
 const READ_PITCH = 0.1;
 /** PICK_PITCH: looking down at the phone before picking it up, the head takes what's past `eyes` rad of the eyes' share, at most `max` rad (`__toyAB.pickpitch`) */
@@ -6155,6 +6158,16 @@ export class Performer {
       if (l.speaker !== plan.id || !l.tags.some((g) => /\bread/.test(g))) continue;
       if (t < l.t0 - 0.6 || t > l.t1 + 0.8) continue;
       const w = ss(l.t0 - 0.5, l.t0 + 0.1, t) * (1 - ss(l.t1 + 0.1, l.t1 + 0.7, t));
+      // (READ_SPAN: the reading is the reading tag's own thought, to `lead` s before the line's next tag: through all of
+      // "[reading it out] ... Engineer. [excited, talking normally] I'd be building the computers ..." Felix's eyes stayed on the
+      // page for 13 s, lids half down, 01 at 9.4-22; he looks up to her as he starts to talk)
+      let r1 = l.t1;
+      if (READ_SPAN.on && l.tagTimes) {
+        const k = l.tagTimes.findIndex((x) => /\bread/.test(x.tag));
+        const nx = k >= 0 ? l.tagTimes[k + 1] : undefined;
+        if (nx) r1 = Math.min(l.t1, nx.t0 - READ_SPAN.lead);
+      }
+      const wR = r1 < l.t1 ? ss(l.t0 - 0.5, l.t0 + 0.1, t) * (1 - ss(r1, r1 + READ_SPAN.ease, t)) : w;
       let te = Infinity;
       if (l.emph.length) {
         const first = l.emph[0].split(/\s+/)[0].toLowerCase().replace(/[^a-z']/g, '');
@@ -6164,7 +6177,7 @@ export class Performer {
       // (no stressed word to show it on: read to the end; ss() from Infinity is NaN, and a NaN read was no reading at all,
       // Felix's phone in 11 at 44.7 s)
       const sh = te < Infinity ? ss(te, te + 0.4, t) : 0;
-      read = Math.max(read, w * (1 - sh));
+      read = Math.max(read, wR * (1 - sh));
       show = Math.max(show, w * sh);
     }
     const g = st?.gesture;
@@ -7378,9 +7391,21 @@ export class Performer {
     // (acting.ts: the listener's smile building, the lips parting for the breath before a line)
     const fa = actingOf(this.scene).face(plan.id, t);
     // (acting.ts: the tags' affect, AFFECT_FACE: it takes the resting smile away and pulls the corners down)
-    const af = actingOf(this.scene).affect(plan.id, t);
+    const af0 = actingOf(this.scene).affect(plan.id, t);
+    // (express.ts EXPRESS: the thought's attitude, a whole pose of the face, the head and the shoulders; at its full weight it
+    // stands in for the Director's emotion and the tags' affect on the face (`cutOld`), and UPPER's brow keys play under it
+    // at 1 - `keyCut`: the attitude holds the brows' shape, the keys and accents move within it)
+    const xp = expressAt(this.scene, plan.id, t);
+    const xCut = 1 - EXPRESS.cutOld * Math.min(1, xp.k), xKey = 1 - EXPRESS.keyCut * Math.min(1, xp.k);
+    const af = xCut < 1 ? { anger: af0.anger * xCut, hurt: af0.hurt * xCut, fear: af0.fear * xCut, hush: af0.hush * xCut, warm: af0.warm } : af0;
+    if (xCut < 1) for (let i = 0; i < EX_WORD; i++) ex[i] *= xCut;
+    if (xKey < 1) {
+      for (const s of [up.L, up.R]) { s.raise *= xKey; s.worry *= xKey; s.angry *= xKey; }
+      up.lids *= xKey; up.squint *= xKey;
+      up.mouth = { dL: up.mouth.dL * xKey, dR: up.mouth.dR * xKey, mL: up.mouth.mL * xKey, mR: up.mouth.mR * xKey, side: up.mouth.side * xKey, chin: up.mouth.chin * xKey };
+    }
     const AF = AFFECT_FACE;
-    const neg = Math.max(af.anger, af.hurt, af.fear, af.hush);
+    const neg = Math.max(af.anger, af.hurt, af.fear, af.hush, xp.neg);
     const affSmile = AF.anger.smile * af.anger + AF.hurt.smile * af.hurt + AF.fear.smile * af.fear;
     // (any smile the disposition and the Director's emotion give is taken away by the affect, a frown kept: June smiled
     // with her teeth showing on [hushed, haunted] "Energy. Matter. Stars." in 12 at 30.4 s)
@@ -7431,10 +7456,19 @@ export class Performer {
     const seatedK = st.posture === 'sit' && st.postureU >= 1 ? 1 : 0;
     const kRub = 1 - RUB.hold * Math.max(rubNear * seatedK, templeNear * (st.posture === 'sit' ? ss(0.5, 1, st.postureU) : 0));
     const head = { yaw: idle.yaw + add.yaw + (ha.yaw + up.head.yaw) * kRub, pitch: (abOn('reachface') ? -REACH_FACE.k * (this.reachLean.get(plan.id) ?? 0) : 0) + idle.pitch + add.pitch + nod - laughU * LAUGH_TIP + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + (ha.pitch + up.head.pitch) * kRub + affPitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + (ha.roll + up.head.roll) * kRub };
+    // (EXPRESS: the attitude's head, the tilt to the character's own side)
+    if (xp.k > 0) {
+      head.pitch += xp.head.pitch * kRub;
+      head.roll += xp.head.roll * (plan.seed % 2 ? 1 : -1) * kRub;
+    }
+    // (express.ts EYES_DOWN: an inward line starts with the eyes down and brings them up to the other; not while reading)
+    const xg = expressGaze(this.scene, plan.id, t);
+    const xgK = 1 - Math.max(rd.read, rd.show);
+    head.pitch += xg.pitch * xgK * kRub;
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
-    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t, approxHead(c, body), body.yaw, pointOf, f), RUB.shut * rubG, Math.max(lg.shut * Math.min(1, lg.k), LAUGH_LIDS.between) * laughU);
+    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t, approxHead(c, body), body.yaw, pointOf, f), RUB.shut * rubG, Math.max(lg.shut * Math.min(1, lg.k), LAUGH_LIDS.between) * laughU, xg.blink * xgK);
     const lids = base.lids + ex[EX.lids] - Math.max(laughU * 0.1, LAUGH_GLOW.lids * glow) + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughUp);
     const squint = ex[EX.squint] + Math.max(laughU * 0.6, LAUGH_GLOW.squint * glow) + AF.anger.squint * af.anger + up.squint * (1 - laughUp);
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
@@ -7442,6 +7476,11 @@ export class Performer {
     const ch: ChannelPose = {};
     if (af.anger > 0) Object.assign(ch, { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut, lidUpL: AF.anger.lidUp * af.anger, lidUpR: AF.anger.lidUp * af.anger });
     if (up.press > 0) ch.lipPress = (ch.lipPress ?? 0) + up.press * shut * (1 - laughUp);
+    // (EXPRESS: the attitude's face; its mouth by how free the mouth is)
+    if (xp.k > 0) {
+      const xf = expressFace(xp, speakingPure(this.scene, plan.id, t), shut, laughUp);
+      for (const k in xf) ch[k as Channel] = (ch[k as Channel] ?? 0) + (xf[k as Channel] ?? 0);
+    }
     if (laughU > 0 || glow > 0) {
       const ck = Math.max(LAUGH_CHEEK * laughU * (0.75 + 0.25 * clamp(lg.up, 0, 1)), LAUGH_GLOW.cheek * glow);
       ch.cheekRaiseL = (ch.cheekRaiseL ?? 0) + ck;
@@ -7584,7 +7623,7 @@ export class Performer {
       // swung out, 01's Felix at 19.4 s)
       pitchMax: rd.read > 0 || rd.show > 0 ? READ_PITCH + (1 - Math.max(rd.read, rd.show)) * 0.6 : undefined,
       head,
-      eyes: ex[EX.away] > 0 || fa.eyesDown > 0 || holdEyes.x || holdEyes.y ? { x: holdEyes.x, y: 0.1 * ex[EX.away] + fa.eyesDown + holdEyes.y } : {},
+      eyes: ex[EX.away] > 0 || fa.eyesDown > 0 || holdEyes.x || holdEyes.y || xg.down > 0 ? { x: holdEyes.x, y: 0.1 * ex[EX.away] + fa.eyesDown + holdEyes.y + xg.down * xgK } : {},
       blink,
       lids,
       squint,

@@ -40,3 +40,16 @@ export const animOn = (name: string) => !ANIM_OFF.has(name) && !ANIM_OFF.has('an
  *              or seat (perform.ts OTHER_EST: Felix's reaching hand jumped 8.5 cm as June's sit was cued, 01 at 36.31)
  */
 export const anim2On = (name: string) => animOn(name) && !ANIM_OFF.has('animr2');
+/**
+ * ROUND 3 (anim-r3, 2026-11-13; docs/progress/anim-r3/acting.md): the acting raised toward the user's reference film (the
+ * faces act each thought, the whole body takes part, the eyes lead, timing with weight), each behind its own switch as
+ * above; `animr3` switches every one of them off (the films as round 2 left them). The names:
+ *   express    an attitude per thought: a whole pose of the face, the head and the shoulders for each line's [tags] and
+ *              each reaction, held and changed on the next thought (express.ts EXPRESS; perform.ts plays it and scales the
+ *              old emotion, affect and brow keys back by its weight)
+ *   eyesdown   an inward line (grief, tired, worry, hushed ...) starts with the eyes down and brings them up to the other
+ *              (express.ts EYES_DOWN)
+ *   readspan   a line read off a page is read to its next tag, not its end: the reader looks up as they start to talk
+ *              (perform.ts READ_SPAN)
+ */
+export const anim3On = (name: string) => anim2On(name) && !ANIM_OFF.has('animr3');

@@ -3,6 +3,7 @@ import { CMU_LEXICON } from '../../../show/cmu-lexicon.ts';
 import { lipsOn } from './face-rig.ts';
 import { voiceWordSpans } from './lipsync.ts';
 import { animOn } from './anim.ts';
+import { expressAt } from './express.ts';
 import type { SceneInfo } from '../../../show/stage/look.ts';
 import type { TimedDialogue } from '../../../show/types.ts';
 
@@ -1803,6 +1804,12 @@ export class Acting {
 
   /** BIG_BEAT: in off the chair back behind a big beat, the shoulders forward; and UPPER.chest's lean into each accent */
   private bigPosture(id: string, t: number, o: { lean: number; pitch: number; roll: number; yaw: number; shrug: number }) {
+    // (express.ts EXPRESS: the attitude's body, the lean in on a plea, the shoulders up when anxious, dropped when spent)
+    {
+      const xp = expressAt(this.scene, id, t);
+      o.lean += xp.body.lean;
+      o.shrug += xp.body.shrug;
+    }
     for (const n of actorOf(this.scene, id).upChest) {
       const x = t - n.t;
       if (x < 0 || x > n.dur * 1.4) continue;
