@@ -567,6 +567,9 @@ export const HANDS = {
   // the side in the palm's plane, its pad on the wood, where the lens sees it: under the palm, as a relaxed thumb hangs, it
   // was the lowest point of the hand and stood the hand up on it. The pads' undersides are at the heel pad's, PALM.rod)
   table: { curl: [0.02, 0.04, 0.06, 0.1], joints: [[0.02, 0.2, 0.14], [0.04, 0.23, 0.16], [0.06, 0.26, 0.17], [0.1, 0.25, 0.17]], fan: [0.1, 0.01, -0.07, -0.2], thumbRot: thumbAim([0.6, -0.03, 0.8], [-0.25, -1, 0.1]), thumbJoints: [0.16, 0.22] },
+  // r3:acting3 (the hand lying on a table with its fingers loosely together, not fanned: at HANDS.table's fan both hands
+  // of a seated rest read as starfish, 01 at 52-92; the joints, and so the pads' height on the wood, are HANDS.table's)
+  tableSoft: { curl: [0.02, 0.04, 0.06, 0.1], joints: [[0.02, 0.2, 0.14], [0.04, 0.23, 0.16], [0.06, 0.26, 0.17], [0.1, 0.25, 0.17]], fan: [0.045, 0.005, -0.035, -0.1], thumbRot: thumbAim([0.6, -0.03, 0.8], [-0.25, -1, 0.1]), thumbJoints: [0.16, 0.22] },
   // (the index curled down onto the thumb's tip, tip by tip; the others lifted in a stepped fan above the meeting, so a page
   // pinched there passes under them: the old pinch's middle, ring and pinky curled through it, the letter through Felix's
   // fist, critic r2)

@@ -64,5 +64,12 @@ export const anim2On = (name: string) => animOn(name) && !ANIM_OFF.has('animr2')
  *              stands (perform.ts BOX_HUG)
  *   letter2    seated, a letter is held in both hands on the body's centre line; the second hand lets go to gesture, to
  *              show the page and before it is put down (perform.ts LETTER_TWO)
+ *   backlap    the 'back' seated rest's far hand lies in the lap, not lifted onto the table beside the other (perform.ts
+ *              BACK_LAP)
+ *   softtable  a hand lying on the table has its fingers loosely together, not fanned (hands.ts HANDS.tableSoft)
+ *   softmouth  June's mouth and cheeks even on both sides in a grimace or a wince: the brows and both lower lids carry it
+ *              (perform.ts MOUTH_SOFT)
+ *   standclose standing, the arms hang close to the body from the wider shoulders, the elbows a little bent (poses.ts
+ *              STAND_CLOSE)
  */
 export const anim3On = (name: string) => anim2On(name) && !ANIM_OFF.has('animr3');

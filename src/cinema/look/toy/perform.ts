@@ -428,6 +428,8 @@ const LID_CALM = { on: anim3On('eyescalm'), open: 0.05 };
 const EXPRESS_STAND = { on: anim3On('standlean'), fwd: 0.06, back: 0.03, slump: 0.2, max: 0.08, out: 0.6, in: 0.9 };
 /** MOUTH_EVEN: the most the mouth's two corners differ (channel units) and the most it goes to one side; `&toyoff=evenface` */
 const MOUTH_EVEN = { on: anim3On('evenface'), diff: 0.1, side: 0.07 };
+/** r3:acting3 MOUTH_SOFT (`&toyoff=softmouth`): per character, the most the two sides of the mouth and cheeks differ (`diff`), the lower lids (`lids`), the most the mouth goes to a side */
+const MOUTH_SOFT = { on: anim3On('softmouth'), who: { JUNE: { diff: 0.015, lids: 0.04, side: 0.01 } } as Record<string, { diff: number; lids: number; side: number }> };
 /** LID_TALK: the most lidDown (the mood's and an attitude's together) through one's own speech; `&toyoff=lidtalk` */
 const LID_TALK = { on: anim3On('lidtalk'), max: 0.1 };
 /** READ_LEAN: seated, the spine's lean in over a page being read (rad); `&toyoff=readlean` */
@@ -476,7 +478,7 @@ const READ_SWAP = { dip: 0.1, out: 0.12 };
  */
 const PHONE_READ = { fwd: 0.1, down: 0.19, side: 0.1, elbowOut: 0.5, flat: 0.7, spin: 0.5, lag: 0.15, arc: 0.06, hold: 0.45 };
 /** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
-const TABLE_FINGERS: FingerPose = HANDS.table; // r3:hands (hands.ts: the fingers arc down from raised knuckles, the thumb lies out in the palm's plane; it was { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 })
+const TABLE_FINGERS: FingerPose = anim3On('softtable') ? HANDS.tableSoft : HANDS.table; // r3:acting3 (HANDS.tableSoft: the same hand, its fingers closer together) // r3:hands (hands.ts: the fingers arc down from raised knuckles, the thumb lies out in the palm's plane; it was { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 })
 /** working a door, the window or the freezer: how long the hand takes to let go, and how far a hand can stay on a handle (share of the arm) */
 const OPERATE_LET_GO = 0.35;
 const HANDLE_KEEP = 1.02;
@@ -1205,6 +1207,8 @@ const TABLE_OBSTACLES: Record<string, { r: number; h: number }> = { glass: { r: 
 const HANDS_APART = 0.075;
 /** hands folded on the table: each wrist this far from the middle, and the two wrists' heights over the table (m, at S 1.45) */
 const CLASP = { apart: 0.06, under: 0.022, top: 0.048 };
+/** r3:acting3 BACK_LAP (`&toyoff=backlap`): the 'back' rest's far hand lies in the lap at the 'lap' rest's place, kept `clear` m outside the table's edge */
+const BACK_LAP = { clear: 0.05, side: 0.015 };
 /** the box at rest while its carrier stands: how far round it swings toward the far side (rad), how far out it sits and how far it drops (m, at S 1.45) */
 const BOX_REST = { turn: 0.7, out: 0.31, drop: -0.1 };
 /**
@@ -3869,6 +3873,27 @@ export class Performer {
             arms[s].wrist.y = Math.max(arms[s].wrist.y, TABLE.top + REST_POSE.backEdgeUp * S);
             arms[s].hand.copy(a2[s].hand);
             arms[s].fingers = HANDS.relaxed;
+          } else if (anim3On('backlap') && REST_POSE.lapWho[c.id]) {
+            // r3:acting3 BACK_LAP: the far hand truly in the lap, where the 'lap' rest puts its own (the outside of the thigh
+            // by the hip, clear of the table's edge). At the lap's middle it was under the table's top, whose clearing lifted
+            // it onto the wood beside the other: 'back' read as two palms flat on the table (01's June at 52, 70, 92)
+            const sg = sgOf(s);
+            const LW = REST_POSE.lapWho[c.id];
+            arms[s].wrist.copy(body.pelvis).addScaledVector(fw, D.thigh * REST_POSE.lap.fwd).addScaledVector(lft, sg * D.hipX * REST_POSE.lap.out).addScaledVector(UP, D.pelvisY * LW.up);
+            // (drawn back until it is BACK_LAP.clear outside the top's edge: the chair is turned a little to the lens, so the far
+            // hip is nearer the table than the near one, and within 4 cm of the edge the table's clearing lifts the hand)
+            {
+              const [x0, z0, x1, z1] = TABLE.rect;
+              const w = arms[s].wrist;
+              let back = 0;
+              for (let i = 0; i < 30 && Math.hypot(Math.max(x0 - w.x, 0, w.x - x1), Math.max(z0 - w.z, 0, w.z - z1)) < BACK_LAP.clear; i++, back += 0.01) w.addScaledVector(fw, -0.01);
+              // (and as far out to the side as it came back, `side` more: drawn straight back it lay 2.7-3.2 cm inside the hip
+              // and the forearm 1.5 cm in the waist, the QA's self, 01 at 49-56, 69-75, 89-95)
+              if (back > 0) w.addScaledVector(lft, sg * (back + BACK_LAP.side));
+            }
+            arms[s].hand = frameZY(fw.clone().addScaledVector(lft, -sg * 0.25).setY(-LW.down), lft.clone().multiplyScalar(sg).addScaledVector(UP, 0.6));
+            arms[s].fingers = { ...HANDS.relaxed, wrist: REST_POSE.lapWrist };
+            arms[s].pole = lft.clone().multiplyScalar(sg).add(V(0, -0.7, 0));
           } else {
             const sg = sgOf(s);
             arms[s].wrist.copy(body.pelvis).addScaledVector(fw, D.thigh * 0.6).addScaledVector(lft, sg * D.hipX * 0.6).addScaledVector(UP, D.pelvisY * 1.1);
@@ -7838,6 +7863,25 @@ export class Performer {
         ch[`${n}R`] = m - h;
       }
       if (ch.mouthSide !== undefined) ch.mouthSide = clamp(ch.mouthSide, -MOUTH_EVEN.side, MOUTH_EVEN.side);
+    }
+    // r3:acting3 MOUTH_SOFT: the faces in `who` wear a grimace or a wince evenly: everything that moves the mouth or the
+    // cheeks within `diff` of the same on both sides (the lips' raise and drop, the nose's wrinkle and the cheeks as well as
+    // the corners: a wince's one cheek and one deeper squint still pulled June's mouth to a side, the checker's sneer, 03 at
+    // 22, 07 at 26, 16 at 26 and 42, 17 at 18), the lower lids within `lids`, the mouth `side` to a side at most. The brows
+    // keep their lopsided shape: they and both lower lids carry the feeling
+    const MS = MOUTH_SOFT.on ? MOUTH_SOFT.who[plan.id] : undefined;
+    if (MS) {
+      const even = (n: string, most: number) => {
+        const L = (ch as Record<string, number | undefined>)[`${n}L`] ?? 0, R = (ch as Record<string, number | undefined>)[`${n}R`] ?? 0;
+        const d = L - R;
+        if (Math.abs(d) <= most) return;
+        const m = (L + R) / 2, h = (Math.sign(d) * most) / 2;
+        (ch as Record<string, number>)[`${n}L`] = m + h;
+        (ch as Record<string, number>)[`${n}R`] = m - h;
+      };
+      for (const n of ['lipCornerPull', 'lipCornerDepress', 'lipStretch', 'dimple', 'upperLipRaise', 'lowerLipDepress', 'noseWrinkle', 'cheekRaise']) even(n, MS.diff);
+      even('squint', MS.lids);
+      if (ch.mouthSide !== undefined) ch.mouthSide = clamp(ch.mouthSide, -MS.side, MS.side);
     }
     return {
       look,
