@@ -5,37 +5,50 @@ skin, face, lip, mouth-inside, teeth and tongue media). Read `brief.md` first.
 
 ## RESUME HERE
 
-**State (2026-11-13):** step 1 (the new skin shading) and the first pass of step 2 (colour zones, lips) are landed on
-`anim-r3`, on r3-body's new proportions. Steps 3 (mouth inside, teeth, tongue) and 4 (re-fit to r3-face's new head) are
-next. Ada and Okafor ride the same shader with their own `SKIN` rows; not tuned (the director: June and Felix only).
+**State (2026-11-14 ~05:00 UTC):** steps 1-3 are landed on `anim-r3` for June and Felix, on r3-body's proportions and
+with r3-hair's strands and r3-light's key: the skin shading, the colour zones, the lips, the mouth's inside, the teeth and
+the tongue. Step 4 (re-fit to r3-face's new head) waits for that head. Ada and Okafor ride the same shader with their
+own `SKIN` rows; not tuned (the director: June and Felix only), checked not broken in book-16 and book-19.
 
-**Landed**
-- the skin shading, zones, lips, oily lobe, pores (this note's first commit; see `git log -- src/cinema/look/toy/materials.ts`).
+**Landed** (`git log --oneline -- src/cinema/look/toy/materials.ts`)
+1. the skin shading: diffusion, penumbra tint, light through thin flesh, zones, lips, the oily lobe, pores, `SKIN[who]`.
+2. the first tune (calmer transmission and gloss), `&toydbg=8..11`, this note.
+3. lips, teeth, tongue, the mouth's inside: coral-rose lips for June and near-skin lips for Felix that stay warm under a
+   cool light; the teeth's lip shadow, dark ends and translucent edge; the tongue's root and groove; the inside's falloff.
 
 **In flight:** nothing uncommitted.
 
 **The exact next step**
-1. Mouth interior (step 3): the mouth's inside falloff (`MOUTH_IN_NEAR`, `MOUTH_IN_DEEP`), the teeth (off-white, slight
-   translucency, the upper lip's soft shadow) and the tongue (a moist sheen). The teeth and tongue materials are made in
-   `face.ts` (`teethM`, `tongueM`: `medium: 'plain', warmLit: true`); give them their own media (`'teeth'`, `'tongue'`)
-   with a two-word hook there, marked `// r3:skin`.
-2. When r3-face's new head lands: rebase, then check every zone on the new heads with `&toydbg=8` (below) and fix
-   `skinUniforms()` (the only place the anchors are read). The lids are a separate material (`lidM`, face.ts): if the new
-   head carries its lids in the face mesh, the lid tone must come from the zones instead.
-3. Then hill-climb against `ref_030` / `ref_017`: cheeks and nose warmer in closes, the lips' moist highlight.
+1. When r3-face's new head lands (`git log origin/anim-r3 -- src/cinema/look/toy/sculpt-face.ts`): rebase, render
+   book-01 at 46 and 84 with `&toydbg=8` (flush red, oil green, cool blue) and `&toydbg=9` (thin flesh), and fix
+   `skinUniforms()` (the only place the anchors are read) until the cheeks, nose tip, ears, bridge and forehead sit
+   right. The lids are a separate material (`lidM`, face.ts): if the new head carries its lids in the face mesh, the
+   lid tone must come from the zones instead. Check the lips lab too (below): the lips read `lipc` and `uMouthLine`.
+2. Then hill-climb against `ref_030` / `ref_017`: the cheeks and nose a little warmer in closes; the teeth (one band, no
+   single teeth: the sculpt's) and the tongue's meshing rings in an extreme close (the sculpt's, sculpt-face.ts).
+3. Ada and Okafor: tune `SKIN.ada` (a child: more flush, almost no oil) and `SKIN.okafor` (darker, older: less flush, a
+   deeper lip), then book-16 and book-19 closes.
 
 **How to verify**
 ```bash
 B=http://127.0.0.1:5454
 npx tsx render/frames.ts --video book-01 --at 30,41,46,84 --out <dir> --base $B --q '&toysamples=4'
-npx tsx render/frames.ts --video book-01 --w 1080 --h 1920 --at 41,84 --out <dir> --base $B --q '&toysamples=4'
+npx tsx render/frames.ts --video book-01 --w 1080 --h 1920 --at 41,46,84 --out <dir> --base $B --q '&toysamples=4'
 npx tsx render/frames.ts --video book-12 --at 10.5 --out <dir> --base $B --q '&toysamples=4'      # blue moonlight, the laptop
 npx tsx render/frames.ts --video book-16 --at 24 --out <dir> --base $B --q '&toysamples=4'        # warm lamp, Okafor
 npx tsx render/frames.ts --video book-19 --at 60.2 --out <dir> --base $B --q '&toysamples=4'      # dawn, Ada
+# the mouth close (r3-lips' lab): rest, FV, AH, EH, EE, OO
+npx tsx render/frames.ts --lab look-toy-lips --video easy-3d --at 0,3,4,8,9,11 --w 640 --h 480 --out <dir> --base $B --sheet --q '&who=june'
 # A/B: add &toyskin=off (every feature at 0: near the old vinyl skin) or &toyskin=scatter:0,thru:0,zones:0,oil:0,pores:0,lips:0,tone:0
+# look-dev: &toydbg=8 zones, 9 thin flesh, 10 the albedo, 11 the lips' gloss / the coat / the roughness
 ```
-Evidence kept in `~/code/iabied-musical/out/r3/skin/`: `base/` (before, the old proportions), `a3/` (after, 16:9 and
-`a3/v` 9:16, with book-12, 16, 19), `off/` (the same frames with `&toyskin=off`).
+**Always look at a whole frame after a GLSL edit.** A skin material that fails to compile draws nothing and prints
+nothing in `frames.ts`: the neck, arms and hands (or the face) just vanish. (It happened once here: a `#define` under
+`TOY_FACE` used by all skin.)
+
+Evidence kept in `~/code/iabied-musical/out/r3/skin/`: `base/` (before, the old proportions), `a3/` (step 1, 16:9 and
+`a3/v` 9:16, with book-12, 16, 19), `off/` (the same frames with `&toyskin=off`), `lips0/` (the mouth before) and
+`lips3/`, `lips4/` (after: the lab sheets and the film frames).
 
 ## What the skin is (all in `materials.ts`, medium `'skin'`, the define `TOY_SKIN`)
 
@@ -48,7 +61,10 @@ Evidence kept in `~/code/iabied-musical/out/r3/skin/`: `base/` (before, the old 
 | **Light through thin flesh** (ears, the nose's wings, fingers) from a lamp behind: deep red, gated by that lamp's shadow map read `SKIN_THRU_BIAS` nearer the lamp (the flesh's own thickness passes, a head in the way doesn't) | `SKIN_THRU`, `SKIN_THRU_COL`, `SKIN_THRU_WRAP`, `SKIN_THRU_BIAS` (TS const) | `thru:0` |
 | **Zones** painted in rest space: flush (cheeks, nose tip, ears, chin; knuckles and fingertips on a hand), cooler under-eye and jaw, a lighter forehead, a slow hue mottle, a pinker palm | `SKIN_FLUSH_*`, `SKIN_COOL_*`, `SKIN_FOREHEAD`, `SKIN_MOTTLE`, `SKIN_PALM`, `uSkinFlush` | `zones:0` |
 | **Beard shadow** where stubble grows (Felix): cooler and darker, no painted dots (the hairs are r3-hair's) | `SKIN_BEARD_TINT`, `SKIN[who].beard`, `.beardDots` | `zones` doesn't switch it; set `beard: 0` |
-| **Lips**: `SKIN[who].lip` at `lipAmt`, darker by the line where they meet, lighter on the lower lip's middle, a moist highlight on the lower lip | `LIP_INNER`, `LIP_INNER_W`, `LIP_LOWER_MID`, `SKIN_LIP_COAT`, `SKIN_LIP_ROUGH` | `lips:0` |
+| **Lips**: `SKIN[who].lip` at `lipAmt`, darker by the line where they meet, lighter on the lower lip's middle, a moist highlight on the lower lip | `LIP_INNER`, `LIP_INNER_W`, `LIP_LOWER_MID`, `LIP_UPPER`, `LIP_CREASE_*`, `SKIN_LIP_COAT`, `SKIN_LIP_ROUGH`, `LIP_ENV` (less of the room in their coat), `LIP_COOL` and `LIP_GLOW_CUT` (warm under the moon and a screen) | `lips:0` |
+| **Teeth** (medium `'teeth'`, `TOY_TEETH`): the upper lip's soft shadow toward the gum, the row going dark toward its ends, a slightly translucent biting edge | `TEETH_LIP_SHADE`, `TEETH_SIDE`, `TEETH_SHADE_COL`, `TEETH_EDGE_W`, `TEETH_EDGE_COL` | none (set the amounts to 0) |
+| **Tongue** (medium `'tongue'`, `TOY_TONGUE`): deeper toward its root, a faint middle groove, a fine grain in closes | `TONGUE_ROOT_COL`, `TONGUE_GROOVE` | none |
+| **The mouth's inside**: the falloff runs the bag's whole depth, a dark warm red near, near black at the back | `MOUTH_IN_NEAR`, `MOUTH_IN_DEEP`, `MOUTH_IN_REACH` | none |
 | **Specular**: the base lobe is the broad sheen; the clear coat is the oily lobe, faint everywhere and stronger on the oil zones (nose bridge and tip, mid forehead, cheekbones, chin) | `SKIN_COAT_BASE`, `SKIN_COAT_OIL`, `SKIN_COAT_ROUGH` | `oil:0` |
 | **Pores**: a dimpled bump that is gone once a cell nears a pixel (closes only); the vinyl fleck is off on skin | `SKIN_PORE_GRAIN`, `SKIN_PORE_H` | `pores:0` |
 | **Tone** per character: `SKIN[who].tone` re-tints the wardrobe's skin colour (rig.ts `FACE.skin`), so the lids keep their shade | `SKIN` | `tone:0` |
@@ -66,6 +82,7 @@ No hard-coded coordinates: a re-sculpt that moves the anchors moves the zones. A
 ## Hooks in files I don't own (all marked `// r3:skin`)
 
 - `character.ts` `look()`: `who: id` on every `vinyl()` call (one word), so a skin finds its `SKIN` row and anchors.
+- `face.ts` `teethM`, `tongueM`: `medium: 'teeth'` and `medium: 'tongue'` in place of `'plain'` (two words).
 - `character.ts` hands: each hand gets its own skin material, `look(W.skin, { hand: mir ? -1 : 1 })`, pushed to
   `skinMats` (three lines), so knuckles, fingertips and thin fingers can be painted in hand space.
 

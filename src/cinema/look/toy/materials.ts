@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WINDOW } from './set-layout.ts';
 import { FACE, type CharId } from './rig.ts';
-import { faceAnchors } from './sculpt-face.ts';
+import { faceAnchors, mouthFrame, TEETH } from './sculpt-face.ts';
 import { bindCapsules, handBindJoints } from './hands.ts';
 
 /**
@@ -56,9 +56,9 @@ export interface SkinSpec {
 }
 export const SKIN: Record<CharId, SkinSpec> = {
   // June: a light warm tan, a rose tint on the lips
-  june: { tone: 0xd6966c, flush: 1, cool: 1, lip: 0xb85f62, lipAmt: 0.62, oil: 1, beard: 0, beardDots: 0 },
+  june: { tone: 0xd6966c, flush: 1, cool: 1, lip: 0xb85252, lipAmt: 0.86, oil: 1, beard: 0, beardDots: 0 },
   // Felix: a deeper warm tan, lips close to his skin, a cooler shadow where his stubble grows
-  felix: { tone: 0xc98656, flush: 0.8, cool: 0.8, lip: 0xa8604e, lipAmt: 0.42, oil: 1.1, beard: 0.5, beardDots: 0 },
+  felix: { tone: 0xc98656, flush: 0.8, cool: 0.8, lip: 0xa05646, lipAmt: 0.7, oil: 1.1, beard: 0.5, beardDots: 0 },
   okafor: { tone: 0x9a623f, flush: 0.5, cool: 0.6, lip: 0x8a4c3c, lipAmt: 0.45, oil: 1, beard: 0, beardDots: 1 },
   ada: { tone: 0xd6966c, flush: 1.1, cool: 0.5, lip: 0xc06a66, lipAmt: 0.45, oil: 0.6, beard: 0, beardDots: 0 },
 };
@@ -148,7 +148,7 @@ export function setMouth(F: FaceUniforms, m: MouthShape) {
   F.uMouthB.value.set(m.press, m.fv, m.teeth, m.tongue);
 }
 
-export type Medium = 'plain' | 'knit' | 'twill' | 'jersey' | 'hair' | 'skin' | 'denim' | 'check' | 'terry';
+export type Medium = 'plain' | 'knit' | 'twill' | 'jersey' | 'hair' | 'skin' | 'denim' | 'check' | 'terry' | 'teeth' | 'tongue';
 
 export interface VinylOpts {
   color: number | THREE.Color;
@@ -253,6 +253,18 @@ float toyNoise(vec3 x) {
 // how much of a screen's glow and of the exposure key the teeth and the tongue lose inside the mouth (TOY_WARMLIT)
 #define MOUTH_INNER_GLOW 0.75
 #define MOUTH_INNER_KEY 0.5
+#if defined(TOY_TEETH) || defined(TOY_TONGUE)
+// ---------------------------------------------------------------- THE TEETH AND THE TONGUE (anim-r3)
+uniform vec4 uMouthGeo;
+uniform vec2 uTeethEdge;
+#define TEETH_LIP_SHADE vec3(0.0, 0.0042, 0.62)
+#define TEETH_SIDE vec3(0.45, 1.0, 0.55)
+#define TEETH_SHADE_COL vec3(0.62, 0.5, 0.44)
+#define TEETH_EDGE_W 0.0011
+#define TEETH_EDGE_COL vec3(0.86, 0.9, 0.95)
+#define TONGUE_ROOT_COL vec3(0.5, 0.36, 0.38)
+#define TONGUE_GROOVE 0.14
+#endif
 #ifdef TOY_SKIN
 // ---------------------------------------------------------------- THE SKIN (anim-r3)
 // SKIN_SCATTER: how far past the terminator a lamp's light wraps, per channel (red scatters furthest under skin): the warm
@@ -294,7 +306,14 @@ float toyNoise(vec3 x) {
 #define SKIN_COAT_BASE 0.06
 #define SKIN_COAT_OIL 0.32
 #define SKIN_COAT_ROUGH 0.4
-#define SKIN_LIP_COAT 0.3
+#define SKIN_LIP_COAT 0.22
+// how much of the room's reflection the lips' coat loses (a moist highlight from the lamps, not a pale veil off the room)
+#define LIP_ENV 0.75
+// under a cool light (the moon, a screen) the lips keep their warmth: how much of a cool highlight on them comes back
+// warm-white (LIP_COOL), and how much of a screen's glow they lose (LIP_GLOW_CUT): moist rose lips under the laptop's blue
+// read lavender (12 at 10.5)
+#define LIP_COOL 0.85
+#define LIP_GLOW_CUT 0.7
 #define SKIN_LIP_ROUGH 0.26
 // pores: a fine dimpled bump, cells per rest unit and depth; gone once a cell is near a pixel (wides stay clean)
 #define SKIN_PORE_GRAIN 1500.0
@@ -321,6 +340,12 @@ float toyScatK = 1.0;
 float toyOil = 0.0;
 // (look-dev, &toydbg=8: the zones as data: flush red, oil green, cool blue; &toydbg=9: thin flesh)
 vec3 toyZoneDbg = vec3(0.0);
+// (LIP_COOL) a cool highlight comes back warm-white at its own brightness, by k
+vec3 toyWarmSpec(vec3 s, float k) {
+  float l = dot(s, vec3(0.2126, 0.7152, 0.0722));
+  float c = clamp((s.b - s.r) / max(l, 1e-4), 0.0, 1.0);
+  return mix(s, l * vec3(1.06, 0.98, 0.9), k * c);
+}
 vec3 toyPenumbra(float s) { return mix(vec3(1.0), pow(vec3(max(s, 1e-3)), SKIN_PENUMBRA - 1.0), uSkinFx.x); }
 #endif
 vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
@@ -336,6 +361,7 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 #define MOUTH_IN_NEAR vec3(0.22, 0.05, 0.045)
 #define MOUTH_IN_DEEP vec3(0.025, 0.006, 0.008)
 #define MOUTH_IN_LIP 1.25
+#define MOUTH_IN_REACH 0.058
 // the lips' inner side seen through the parting: from the cut out to (x, y) head units off the line (× the mouth's
 // half-width / 0.03), no deeper than z behind the mouth's front; its colour (× the lip tint) and how lit it is (0 the dark)
 #define MOUTH_IN_RIM vec3(0.0012, 0.0058, 0.012)
@@ -354,6 +380,10 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 #define LIP_INNER 0.3
 #define LIP_INNER_W 0.0065
 #define LIP_LOWER_MID 0.12
+// the upper lip a shade deeper than the lower; fine upright creases at close range (depth, lines per rest unit)
+#define LIP_UPPER 0.9
+#define LIP_CREASE_H 0.00003
+#define LIP_CREASE_GRAIN 1100.0
 // the shadow where stubble grows: the skin's colour × this (cooler, darker), at SKIN[who].beard × FACE.stubble
 #define SKIN_BEARD_TINT vec3(0.66, 0.74, 0.84)
 // the closed lips' line: its half-width (head units) and how dark
@@ -581,6 +611,31 @@ const FRAG_COLOR = /* glsl */ `
     diffuseColor.rgb *= 0.9 + 0.2 * n;
   }
 #endif
+#ifdef TOY_TEETH
+  {
+    // THE TEETH (uMouthGeo: the lip line's height, the face's k, the mouth's half-width, its front z): the upper lip's soft
+    // shadow toward the gum (TEETH_LIP_SHADE: from, to in head units / k off the line, how dark), the row going into the
+    // mouth's dark toward its ends (TEETH_SIDE: from, to in half-widths, how dark), and the biting edge a little
+    // translucent (TEETH_EDGE: its width / k, its tint)
+    float ty = (vRest.y - uMouthGeo.x) / uMouthGeo.y;
+    float gum = smoothstep(TEETH_LIP_SHADE.x, TEETH_LIP_SHADE.y, abs(ty));
+    float side = smoothstep(TEETH_SIDE.x, TEETH_SIDE.y, abs(vRest.x) / uMouthGeo.z);
+    float upper = step(uTeethEdge.x - 0.0002, ty);
+    float de = mix(uTeethEdge.y - ty, ty - uTeethEdge.x, upper);
+    float edge = 1.0 - smoothstep(0.0, TEETH_EDGE_W, de);
+    diffuseColor.rgb *= mix(vec3(1.0), TEETH_SHADE_COL, clamp(gum * TEETH_LIP_SHADE.z + side * TEETH_SIDE.z, 0.0, 1.0));
+    diffuseColor.rgb *= mix(vec3(1.0), TEETH_EDGE_COL, edge);
+  }
+#endif
+#ifdef TOY_TONGUE
+  {
+    // THE TONGUE: deeper toward its root, a faint groove down its middle
+    float tb = smoothstep(uMouthGeo.w - 0.012 * uMouthGeo.y, uMouthGeo.w - 0.04 * uMouthGeo.y, vRest.z);
+    diffuseColor.rgb *= mix(vec3(1.0), TONGUE_ROOT_COL, tb);
+    float gx = vRest.x / (0.0018 * uMouthGeo.y);
+    diffuseColor.rgb *= 1.0 - TONGUE_GROOVE * exp(-gx * gx) * smoothstep(0.2, 0.7, normalize(vRestN).y);
+  }
+#endif
   float toyMouthIn = 0.0;
   float toyBevel = 0.0;
   float toyLipGloss = 0.0;
@@ -678,10 +733,10 @@ const FRAG_COLOR = /* glsl */ `
       float dline = vRest.y - (uMouthLine.x + uMouthLine.y * lxl * lxl);
       float inner = 1.0 - smoothstep(0.0, LIP_INNER_W * fk, abs(dline));
       float lower = 1.0 - smoothstep(-0.002 * fk, 0.001 * fk, dline);
-      vec3 lc = uSkinLip.rgb * (1.0 - LIP_INNER * inner) * (1.0 + LIP_LOWER_MID * lower * (1.0 - smoothstep(0.15, 0.75, abs(lxl))) * (1.0 - inner));
+      vec3 lc = uSkinLip.rgb * (1.0 - LIP_INNER * inner) * (1.0 + LIP_LOWER_MID * lower * (1.0 - smoothstep(0.15, 0.75, abs(lxl))) * (1.0 - inner)) * mix(LIP_UPPER, 1.0, lower);
       float la = clamp(uSkinLip.w + LIP_PURSE * uMouthLine.w, 0.0, 1.0);
       vec3 oldLip = mix(diffuseColor.rgb, uLip, lipW * lipT) * (1.0 - (LIP_DEEPEN + LIP_PURSE_DEEPEN * uMouthLine.w) * lipW);
-      vec3 newLip = mix(diffuseColor.rgb, lc, smoothstep(0.0, 1.0, lipW) * la) * (1.0 - LIP_PURSE_DEEPEN * uMouthLine.w * lipW);
+      vec3 newLip = mix(diffuseColor.rgb, lc, smoothstep(0.0, 0.7, lipW) * la) * (1.0 - LIP_PURSE_DEEPEN * uMouthLine.w * lipW);
       diffuseColor.rgb = mix(oldLip, newLip, uSkinFx2.y);
       toyLipGloss = lipW * mix(LIP_GLOSS, 0.45 + 0.55 * lower, uSkinFx2.y);
     }
@@ -711,7 +766,8 @@ const FRAG_COLOR = /* glsl */ `
 #endif
       // THE MOUTH'S INSIDE: the head's inside seen through the parted lips, a wet dark red by the lips going to near black
       float dm = length((vRest - vec3(uMouthC.x, uMouthC.y - 0.004, uMouthC.z - 0.004)) * vec3(0.6, 1.0, 1.0));
-      diffuseColor.rgb = mix(MOUTH_IN_NEAR, MOUTH_IN_DEEP, smoothstep(0.003, 0.03, dm));
+      // (the falloff runs the bag's whole depth, MOUTH_IN_REACH: its near walls and floor a dark warm red, its back near black)
+      diffuseColor.rgb = mix(MOUTH_IN_NEAR, MOUTH_IN_DEEP, sqrt(smoothstep(0.003, MOUTH_IN_REACH, dm)));
       toyMouthIn = 1.0;
       toyInside = 1.0;
 #ifdef TOY_SKIN
@@ -793,7 +849,19 @@ const FRAG_NORMAL = /* glsl */ `
       h += n * 0.0006;
     }
 #endif
+#ifdef TOY_TONGUE
+    // (the tongue's fine grain, at close range only)
+    h += (toyNoise(vRest * 2000.0) - 0.5) * 0.00006 * (1.0 - smoothstep(0.4, 1.0, fwidth(vRest.x * 2000.0) + fwidth(vRest.y * 2000.0)));
+#endif
 #ifdef TOY_FACE
+#ifdef TOY_SKIN
+    {
+      // the lips' fine upright creases (LIP_CREASE), at close range only
+      float cf = 1.0 - smoothstep(0.4, 1.0, fwidth(vRest.x * LIP_CREASE_GRAIN));
+      float cn = toyNoise(vec3(vRest.x * LIP_CREASE_GRAIN, vRest.y * LIP_CREASE_GRAIN * 0.08, 3.7));
+      h -= LIP_CREASE_H * clamp(vLipC, 0.0, 1.0) * smoothstep(0.45, 0.15, cn) * cf * uSkinFx2.y * (1.0 - toyMouthIn);
+    }
+#endif
     h -= toyBevel * 0.0011;
 #ifndef TOY_MOUTH_IN
     h += toyWrinkles(vRest);
@@ -886,6 +954,17 @@ const LIGHTS_BEGIN_SKIN = THREE.ShaderChunk.lights_fragment_begin
   );
 if (!LIGHTS_BEGIN_SKIN.includes('toyPenumbra( toyS )') || !LIGHTS_BEGIN_SKIN.includes('toyThru = directLight.color')) console.warn('[look-toy] the skin\'s lights patch did not apply');
 
+/** the teeth's and the tongue's uniforms: the mouth's frame (sculpt-face.ts mouthFrame) and the teeth's edges */
+function mouthUniforms(o: VinylOpts) {
+  const M = mouthFrame(o.who ?? 'june');
+  return {
+    // the lip line's height, the face's k, the mouth's half-width, the mouth's front z
+    uMouthGeo: { value: new THREE.Vector4(M.mY, M.k, M.hw, M.mZ) },
+    // the upper teeth's biting edge and the lower teeth's (head units / k off the lip line: sculpt-face.ts TEETH)
+    uTeethEdge: { value: new THREE.Vector2(TEETH.edgeU, TEETH.edgeD) },
+  };
+}
+
 /** the skin's uniforms: SKIN[who]'s numbers, the face's anchors (with `face`), a hand's joints (with `hand`) */
 function skinUniforms(o: VinylOpts, spec: SkinSpec | null) {
   const fx = SKIN_FX;
@@ -964,6 +1043,8 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   if (o.face) defines.TOY_FACE = '';
   if (medium === 'skin') defines.TOY_SKIN = '';
   if (medium === 'skin' && o.hand) defines.TOY_HAND = '';
+  if (medium === 'teeth') defines.TOY_TEETH = '';
+  if (medium === 'tongue') defines.TOY_TONGUE = '';
   if (o.face && o.mouthIn) defines.TOY_MOUTH_IN = '';
   if (o.warmLit && medium !== 'skin') defines.TOY_WARMLIT = '';
   if (medium === 'knit' && !o.knitAttr) defines.TOY_KNIT_NOATTR = '';
@@ -982,6 +1063,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     // (no vinyl fleck on skin once it has pores)
     toySpeckle: { value: isSkin && SKIN_FX.pores > 0 ? 0 : (o.speckle ?? 0.035) },
     ...(isSkin ? skinUniforms(o, spec) : {}),
+    ...(medium === 'teeth' || medium === 'tongue' ? mouthUniforms(o) : {}),
     toyAOAlb: { value: o.aoAlb ?? 0.55 },
     // a flag on the direct light (the cast takes the kitchen's lamps a little softer than the set does)
     toyDirect: { value: o.direct ?? 1 },
@@ -1081,6 +1163,9 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     // the screen glow keeps its colour on warm skin (light that reflects as if off a paler surface)
     float gw = clamp(dot(normal, normalize(toyGlowDir)) * 0.85 + 0.15, 0.0, 1.0);
     vec3 alb = mix(vec3(dot(diffuseColor.rgb, vec3(0.33))), diffuseColor.rgb, 0.35);
+#ifdef TOY_SKIN
+    gw *= 1.0 - LIP_GLOW_CUT * toyLipGloss * uSkinFx2.y;
+#endif
     reflectedLight.directDiffuse += toyGlowCol * alb * gw * gw * gw * (1.0 - toyMouthIn * 0.8) * (1.0 - MOUTH_INNER_GLOW * toyInner);
     // the exposure key: wrapped a little past the terminator, on the material's own colour (real light, not a veil)
     float kw = clamp(dot(normal, normalize(toyKeyDir)) * 0.7 + 0.3, 0.0, 1.0);
@@ -1162,6 +1247,19 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
 #endif
   }
 #endif
+#ifdef TOY_SKIN
+  {
+    float toyLC = LIP_COOL * min(toyLipGloss * 1.6, 1.0) * uSkinFx2.y;
+    reflectedLight.directSpecular = toyWarmSpec(reflectedLight.directSpecular, toyLC);
+    reflectedLight.indirectSpecular = toyWarmSpec(reflectedLight.indirectSpecular, toyLC);
+#ifdef USE_CLEARCOAT
+    // (LIP_ENV: the lips' moist coat mirrors the lamps, little of the whole room: a highlight, not a pale veil)
+    clearcoatSpecularIndirect *= 1.0 - LIP_ENV * toyLipGloss * uSkinFx2.y;
+    clearcoatSpecularDirect = toyWarmSpec(clearcoatSpecularDirect, toyLC);
+    clearcoatSpecularIndirect = toyWarmSpec(clearcoatSpecularIndirect, toyLC);
+#endif
+  }
+#endif
   // (inside the mouth only what comes in through the lips: little of the room's light)
   reflectedLight.indirectDiffuse *= 1.0 - 0.75 * toyInside;
   reflectedLight.directDiffuse *= 1.0 - 0.5 * toyInside;
@@ -1180,7 +1278,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   // (?toydbg=N, look-dev: the face's skin drawn as data: 1 front (green) or back (red) faces; 2 the shading normal in the
   // world, down (magenta under -0.25) or up (green); 7 the same from the true surface (screen derivatives); 3 toyShade (r)
   // and the occlusion (g); 4 the rest normal, down (r) and forward (g) or back (b); 8 the skin's zones (flush r, oil g, cool
-  // b: on the face and the hands); 9 thin flesh)
+  // b: on the face and the hands); 9 thin flesh; 10 the albedo; 11 the lips' gloss (r), the coat (g), the roughness (b))
   const toyDbg = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toydbg') ?? 0) : 0;
   if (toyDbg && ((o.face && !o.mouthIn) || (toyDbg >= 8 && isSkin))) {
     const prev = m.onBeforeCompile;
@@ -1200,6 +1298,8 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
 #ifdef TOY_SKIN
     if (md == 8) gl_FragColor = vec4(toyZoneDbg * 2.0 + 0.04, 1.0);
     if (md == 9) gl_FragColor = vec4(vec3(toyThin) + 0.04, 1.0);
+    if (md == 10) gl_FragColor = vec4(diffuseColor.rgb, 1.0);
+    if (md == 11) gl_FragColor = vec4(vec3(toyLipGloss, material.clearcoat, material.roughness), 1.0);
 #endif
   }`);
     };

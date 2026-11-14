@@ -667,8 +667,8 @@ export class ToyFace {
     this.face = rigid(geo.face, this.faceM ?? lidM, this.headGroup, 'face');
     this.face.updateMorphTargets();
     // the teeth and the tongue (the lower teeth and the tongue on the jaw)
-    const teethM = wear('skin', { color: TEETH_LOOK.color, rough: TEETH_LOOK.rough, coat: TEETH_LOOK.coat, direct: TEETH_LOOK.direct, coatRough: 0.25, sheen: 0, wrap: 0.3, sss: [0.6, 0.55, 0.5], speckle: 0, aoAlb: 0.6, medium: 'plain', warmLit: true });
-    const tongueM = wear('skin', { color: TONGUE_LOOK.color, rough: TONGUE_LOOK.rough, coat: TONGUE_LOOK.coat, direct: TONGUE_LOOK.direct, coatRough: 0.3, sheen: 0.2, wrap: 0.5, sss: [0.9, 0.4, 0.35], speckle: 0.01, aoAlb: 0.6, medium: 'plain', warmLit: true });
+    const teethM = wear('skin', { color: TEETH_LOOK.color, rough: TEETH_LOOK.rough, coat: TEETH_LOOK.coat, direct: TEETH_LOOK.direct, coatRough: 0.25, sheen: 0, wrap: 0.3, sss: [0.6, 0.55, 0.5], speckle: 0, aoAlb: 0.6, medium: 'teeth', warmLit: true }); // r3:skin (medium 'teeth': materials.ts TOY_TEETH)
+    const tongueM = wear('skin', { color: TONGUE_LOOK.color, rough: TONGUE_LOOK.rough, coat: TONGUE_LOOK.coat, direct: TONGUE_LOOK.direct, coatRough: 0.3, sheen: 0.2, wrap: 0.5, sss: [0.9, 0.4, 0.35], speckle: 0.01, aoAlb: 0.6, medium: 'tongue', warmLit: true }); // r3:skin (medium 'tongue': materials.ts TOY_TONGUE)
     this.jaw.matrixAutoUpdate = false;
     this.tongue.matrixAutoUpdate = false;
     this.headGroup.add(this.jaw);
