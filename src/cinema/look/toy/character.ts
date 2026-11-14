@@ -8,7 +8,7 @@ import { animOn } from './anim.ts';
 import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
 import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
 import { capLook, strandMaterial, strandMesh, stubbleMesh } from './hair.ts'; // r3:hair
-import { HAIR_COLOR, stubbleOf } from './hair-groom.ts'; // r3:hair
+import { HAIR_COLOR, hairlineFuzzOf, stubbleOf } from './hair-groom.ts'; // r3:hair
 import { clothFor, clothShells } from './cloth.ts'; // r3:cloth
 
 // (the face moved to face.ts; re-exported for the callers that import it from here)
@@ -488,7 +488,7 @@ export class ToyCharacter {
     // the head (head space: origin at the head pivot)
     this.root.add(this.headGroup);
     this.headGroup.scale.setScalar(DIMS[id].headScale);
-    rigid(geo.head, faceM, this.headGroup, 'head');
+    const headSkin = rigid(geo.head, faceM, this.headGroup, 'head'); // r3:hair3 (kept for the hairline's baby hairs)
     // r3:hair (strands, hair.ts: the dark cap takes the shell's place and the strands ride the same lock bones)
     const hairCol = HAIR_COLOR[id] ?? W.hair.color;
     const hairLook = geo.strands ? capLook({ ...W.hair, color: hairCol }) : W.hair;
@@ -542,6 +542,16 @@ export class ToyCharacter {
       this.headGroup.add(stub);
       this.meshes.push(stub);
       this.allMats.push({ m: stub.material as THREE.MeshPhysicalMaterial, envI: 0.4 });
+    }
+    // r3:hair3 (the hairline's baby hairs, on the face's skin and the head's: hair-groom.ts HAIRLINE_FUZZ)
+    const fuzzSpec = hairlineFuzzOf(id);
+    for (const skin of fuzzSpec ? [this.faceRig.face, headSkin] : []) {
+      const fz = skin ? stubbleMesh(skin, fuzzSpec!, { env, envI: 0.4, direct: CAST_DIRECT }) : null;
+      if (!fz) continue;
+      fz.visible = !hide.has('hairline');
+      this.headGroup.add(fz);
+      this.meshes.push(fz);
+      this.allMats.push({ m: fz.material as THREE.MeshPhysicalMaterial, envI: 0.4 });
     }
     // hands: one skinned hand (right), mirrored for the left, each with its own small skeleton
     const hb = handBindJoints();

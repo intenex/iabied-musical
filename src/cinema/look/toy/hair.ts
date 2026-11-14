@@ -594,6 +594,10 @@ export interface StubbleSpec {
   stray: number;
   /** where they grow: 0 … 1 at a point of the skin (head space) with its normal */
   density: (p: V3, n: V3) => number;
+  /** which way a hair grows at a root (head space; default: the skin's normal leaning down by `droop`); `stray` still applies */
+  dir?: (p: V3, n: V3) => V3;
+  /** the mesh's name (default 'stubble') */
+  name?: string;
 }
 /**
  * short hairs grown on a skin mesh (the face: sculpt-face.ts 'face'), each rooted in a triangle and carrying that triangle's
@@ -645,7 +649,8 @@ export function buildStubble(face: THREE.BufferGeometry, spec: StubbleSpec): THR
     const p: V3 = [pa[0] * w + pb[0] * u + pc[0] * v, pa[1] * w + pb[1] * u + pc[1] * v, pa[2] * w + pb[2] * u + pc[2] * v];
     const na = nm(a), nb = nm(b), nc = nm(c);
     const nr = vnorm([na[0] * w + nb[0] * u + nc[0] * v, na[1] * w + nb[1] * u + nc[1] * v, na[2] * w + nb[2] * u + nc[2] * v]);
-    const dir = vnorm([nr[0] + (R() - 0.5) * spec.stray, nr[1] - spec.droop + (R() - 0.5) * spec.stray, nr[2] + (R() - 0.5) * spec.stray]);
+    const d0: V3 = spec.dir ? vnorm(spec.dir(p, nr)) : [nr[0], nr[1] - spec.droop, nr[2]];
+    const dir = vnorm([d0[0] + (R() - 0.5) * spec.stray, d0[1] + (R() - 0.5) * spec.stray, d0[2] + (R() - 0.5) * spec.stray]);
     const len = spec.len[0] + (spec.len[1] - spec.len[0]) * R();
     const rnd = R(), tone = R();
     for (let q = 0; q < 3; q++) {
@@ -696,7 +701,7 @@ export function stubbleMesh(skin: THREE.Mesh, spec: StubbleSpec, o: { env?: THRE
   const g = buildStubble(skin.geometry, spec);
   if (!g) return null;
   const mesh = strandMesh(g, strandMaterial({ color: spec.color, env: o.env, envI: o.envI, direct: o.direct, thin: true, alpha: spec.alpha }), null);
-  mesh.name = 'stubble';
+  mesh.name = spec.name ?? 'stubble';
   mesh.updateMorphTargets();
   if (skin.morphTargetInfluences) mesh.morphTargetInfluences = skin.morphTargetInfluences;
   return mesh;

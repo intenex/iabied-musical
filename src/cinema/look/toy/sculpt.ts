@@ -318,7 +318,8 @@ export const STRANDS_ON = typeof location === 'undefined' || new URLSearchParams
  * the knot's core, `knot` of the knot's radii, on the knot's bone
  */
 // (r3:cast: Okafor's crop lies close: a thin cap)
-const HAIR_CAP_GEO = { thick: { june: 0.0032, felix: 0.0038, okafor: 0.0016 } as Partial<Record<CharId, number>>, inset: { june: 0.005, felix: 0.0012, okafor: 0.0012 } as Partial<Record<CharId, number>>, knot: 0.74 };
+// (r3:hair3: June's and Felix's drawn back under the roots: the baby hairs, hair-groom.ts HAIRLINE_FUZZ, make the edge)
+const HAIR_CAP_GEO = { thick: { june: 0.0032, felix: 0.0038, okafor: 0.0016 } as Partial<Record<CharId, number>>, inset: { june: 0.006, felix: 0.005, okafor: 0.0012 } as Partial<Record<CharId, number>>, knot: 0.74 };
 function hairCap(id: CharId): Tagged {
   const base = headExact(id);
   const hl = HAIRLINE[id]!;

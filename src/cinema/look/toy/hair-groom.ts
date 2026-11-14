@@ -54,12 +54,14 @@ export function juneHairline(th: number) {
   const ragged = JUNE_HAIRLINE.ragged * (Math.sin(th * 9 + 1.3) + 0.7 * Math.sin(th * 23 + 0.4) + 0.4 * Math.sin(th * 41 + 2.2)) * (1 - ss(earTh - 0.1, earTh + 0.25, at));
   return ragged + front + (temple - front) * ss(0.7, 1.08, at) - burn + 0.014 * Math.exp(-(((at - earTh) / 0.2) ** 2)) + (behind - temple) * ss(earTh + 0.2, earTh + 0.58, at) + (nape - behind) * ss(earTh + 0.63, earTh + 1.28, at);
 }
+/** how much Felix's line wanders (1 was a sawtooth in his closes; the baby hairs, HAIRLINE_FUZZ, make the edge irregular now) */
+export const FELIX_RAGGED = 0.3;
 /** Felix: a square front, the temples a little back, a sideburn in front of each ear, clear of the ear, low at the nape */
 export function felixHairline(th: number) {
   const at = Math.abs(th);
   // (irregular: it wanders a few mm, so the front is no ruled edge)
   // (at the front: round the ears and the nape the line is clean)
-  const ragged = (0.005 * Math.sin(th * 9 + 1.3) + 0.0035 * Math.sin(th * 23 + 0.4) + 0.002 * Math.sin(th * 41 + 2.2)) * (1 - 0.8 * ss(0.7, 1.15, at));
+  const ragged = FELIX_RAGGED * (0.005 * Math.sin(th * 9 + 1.3) + 0.0035 * Math.sin(th * 23 + 0.4) + 0.002 * Math.sin(th * 41 + 2.2)) * (1 - 0.8 * ss(0.7, 1.15, at));
   // (the line was drawn on the toy's head (brows at 0.177, the ear's top at 0.137, the skull's base at 0.012): it rides the
   // face's own brows, ears and skull, rig.ts FACE, so a re-sculpted head keeps a clean line round the ears and the nape)
   const F = FACE.felix;
@@ -324,6 +326,9 @@ export const FELIX_HAIR = {
   side: { kids: 14, len: 0.015, edge: 0.55, lift: 0.14 },
   top: { kids: 44, len: 0.062, lift: 0.8, comb: -1.9, tousle: 1.5, keep: 0.55 },
   quiff: { kids: 48, len: 0.026, lift: 0.65, comb: -2.5 },
+  // (the front hairline's own fine locks: `n` small locks of `kids` fine strands rooted within `rows` of the line out to
+  // azimuth `to`, growing up and back `len`, so the big locks' round roots never draw the edge as teeth)
+  edge: { n: 300, kids: 16, len: [0.012, 0.024] as [number, number], rows: 0.007, to: 0.95, r0: 0.0034 },
 };
 
 function groomFelix(): Groom {
@@ -367,11 +372,39 @@ function groomFelix(): Groom {
       pts.push(p);
     }
     // (a soft hairline: the locks thin toward it)
-    (fr > 0.5 ? quiff : tp > 0.5 ? top : side).push({ pts, r: mix(0.6, 1, ss(0, 0.03, rt.over)) });
+    // (… and a lock is no wider at its root than its root is above the line: a big lock's round root below the line drew
+    // the edge as teeth)
+    (fr > 0.5 ? quiff : tp > 0.5 ? top : side).push({ pts, r: Math.min(mix(0.6, 1, ss(0, 0.03, rt.over)), (rt.over + 0.003) / (tp > 0.5 ? 0.017 : 0.0105)) });
+  }
+  // ---- the front hairline's fine locks
+  const edge: Guide[] = [];
+  for (let g = 0; g < H.edge.n; g++) {
+    const th = (((g + R()) / H.edge.n) * 2 - 1) * H.edge.to;
+    const fade = 1 - ss(H.edge.to - 0.3, H.edge.to, Math.abs(th));
+    const len = mix(H.edge.len[0], H.edge.len[1], R()) * mix(0.5, 1, fade);
+    const psi = H.quiff.comb + (R() - 0.5) * 1.2;
+    const want: V3 = [Math.sin(psi), 0, Math.cos(psi)];
+    let p = S.cyl(th, felixHairline(th) + 0.0005 + H.edge.rows * R(), 0.0005);
+    const pts: V3[] = [p];
+    const a0 = 0.95 * (0.75 + 0.5 * R());
+    for (let i = 1; i < 6; i++) {
+      const s = (i - 0.5) / 5;
+      const n = S.n(p);
+      const t = vnorm(vsub(want, [n[0] * vdot(want, n), n[1] * vdot(want, n), n[2] * vdot(want, n)]));
+      const a = a0 * (1 - 1.1 * s);
+      const up = vnorm([n[0] * 0.25, n[1] * 0.25 + 0.73, n[2] * 0.25 - 0.18]);
+      const st = len / 5;
+      p = [p[0] + (t[0] * Math.cos(a) + up[0] * Math.sin(a)) * st, p[1] + (t[1] * Math.cos(a) + up[1] * Math.sin(a)) * st, p[2] + (t[2] * Math.cos(a) + up[2] * Math.sin(a)) * st];
+      const h = S.h(p);
+      if (h < 0.0012) p = vadd(p, n, 0.0012 - h);
+      pts.push(p);
+    }
+    edge.push({ pts });
   }
   const W0 = 0.0008, W1 = 0.00036;
   const massW = (_u: number, h: number) => ss(M.lo, M.hi, h);
   const layers: Layer[] = [
+    { name: 'edge', guides: edge, n: H.edge.kids, k: 6, r0: H.edge.r0, r1: H.edge.r0 * 0.8, flat: 0.4, w0: W0 * 0.6, w1: W1 * 0.4, frizz: 0.002, cut: 0.5, minH: 0.001, bone: 1, boneW: (u) => 0.5 * ss(0.2, 1, u), aoIn: 0.35, aoRoot: 0.7, round: 0.6 },
     { name: 'side', guides: side, n: H.side.kids, k: 5, r0: 0.0105, r1: 0.006, flat: 0.3, w0: W0, w1: W1 * 1.2, frizz: 0.0012, fly: 0.02, flyR: 1.3, cut: 0.3, minH: 0.001, aoIn: 0.35, aoRoot: 0.6, round: 0.5 },
     { name: 'top', guides: top, n: H.top.kids, k: 9, r0: 0.018, r1: 0.005, rPow: 1.2, flat: 0.55, w0: W0, w1: W1, frizz: 0.003, fly: 0.04, flyR: 1.6, flyLift: 0.004, cut: 0.22, minH: 0.001, bone: 2, boneW: massW, aoIn: 0.25, aoRoot: 0.55, round: 0.85 },
     { name: 'quiff', guides: quiff, n: H.quiff.kids, k: 10, r0: 0.017, r1: 0.005, rPow: 1.2, flat: 0.6, w0: W0, w1: W1, frizz: 0.003, fly: 0.04, flyR: 1.6, flyLift: 0.004, cut: 0.22, minH: 0.001, bone: 1, boneW: (u) => 0.85 * ss(0.15, 0.9, u), aoIn: 0.25, aoRoot: 0.55, round: 0.85 },
@@ -460,6 +493,55 @@ export function stubbleOf(id: CharId): StubbleSpec | null {
       const edge = Math.pow(ss(0, mix(K.softLip, K.soft, out), top - p[1]), mix(1, K.feather, out));
       const lips = ss(1.0, 1.45, Math.hypot(p[0] / (hw * K.lipW), (p[1] - my) / K.lip));
       return edge * lips * ss(-0.8, -0.3, n[1]) * ss(-0.035, -0.005, p[2]) * ss(-0.02, 0.0, p[1]) * mix(1, K.cheek, out * ss(0.0, 0.03, p[1] - my + 0.02));
+    },
+  };
+}
+
+// ====================================================================== the hairline's baby hairs
+/**
+ * HAIRLINE_FUZZ: the soft edge where hair meets skin: short fine hairs (hair.ts buildStubble: blended at their share of a
+ * pixel) rooted in the skin along the hairline, from `band` below the line (thinning to nothing there, to the power
+ * `feather`; the band's width wanders by `wander` of itself) to `over` above it (under the strands' roots, over the cap's
+ * edge); `n` hairs `len` long, `w` half-wide, `alpha` as the stubble's; `lift` how far they stand off the skin (0 flat … 1
+ * straight out); `to` the azimuth they stop at (clean behind the ear and at the nape). `{ n: 0 }` turns it off
+ */
+export const HAIRLINE_FUZZ: Partial<Record<CharId, { n: number; len: [number, number]; w: number; alpha: number; band: number; over: number; feather: number; wander: number; lift: number; to: number }>> = {
+  june: { n: 14000, len: [0.005, 0.011], w: 0.0002, alpha: 2.4, band: 0.013, over: 0.007, feather: 1.4, wander: 0.5, lift: 0.2, to: 1.75 },
+  felix: { n: 18000, len: [0.005, 0.011], w: 0.00021, alpha: 2.4, band: 0.014, over: 0.008, feather: 1.4, wander: 0.5, lift: 0.28, to: 2.2 },
+};
+/** a character's baby hairs along the hairline (none: no groom, `n` 0, or `&toyhair=shell`) */
+export function hairlineFuzzOf(id: CharId): StubbleSpec | null {
+  const K = HAIRLINE_FUZZ[id], hl = HAIRLINE[id];
+  if (!K || !hl || !K.n) return null;
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyhair') === 'shell') return null;
+  // (the distance to the line along the skin: the height over it, less where the line runs steep, as down the sideburn)
+  const dist = (p: V3) => {
+    const th = hairAz(p[0], p[2]);
+    const slope = (hl(th + 0.03) - hl(th - 0.03)) / 0.06 / 0.085;
+    return { th, d: (p[1] - hl(th)) / Math.hypot(1, slope), slope };
+  };
+  return {
+    n: K.n,
+    len: K.len,
+    w: K.w,
+    alpha: K.alpha,
+    color: HAIR_COLOR[id] ?? 0x1a1310,
+    seed: 0x0ba1b7 + id.length,
+    droop: 0,
+    stray: 0.45,
+    name: 'hairline',
+    density: (p) => {
+      const { th, d } = dist(p);
+      const band = K.band * (1 + K.wander * (0.6 * Math.sin(th * 13 + 0.7) + 0.4 * Math.sin(th * 31 + 2.1)));
+      return Math.pow(ss(-band, 0, d), K.feather) * (1 - ss(K.over * 0.5, K.over, d)) * (1 - ss(K.to - 0.3, K.to, Math.abs(th)));
+    },
+    dir: (p, n) => {
+      // (up and away from the line, along the skin: the way the hair above it is drawn)
+      const { th, slope } = dist(p);
+      const g: V3 = [-slope * Math.cos(th), 1, slope * Math.sin(th) - 0.25];
+      const k = vdot(g, n);
+      const t = vnorm([g[0] - n[0] * k, g[1] - n[1] * k, g[2] - n[2] * k]);
+      return [t[0] + n[0] * K.lift, t[1] + n[1] * K.lift, t[2] + n[2] * K.lift];
     },
   };
 }
