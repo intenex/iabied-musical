@@ -24,6 +24,10 @@ their own `SKIN` rows on their toy heads; not tuned (the director: June and Feli
    the flush lower (`SKIN_FLUSH_*`), `uSkinEye` (the eye's opening from `HEAD2.eye`) for the under-eye, the cheekbone and
    `SKIN_LID_CLEAR`, the forehead's oil band lower (over the brows).
 
+5. cool light on the lighter tones: skin keeps more of its own hue under a screen's glow (`SKIN_GLOW_HUE` 0.6; June went a
+   pale pink-mauve by the laptop, 12 at 28), the lips lose less of that glow (`LIP_GLOW_CUT` 0.35: at 0.7 they read as
+   lipstick there), June's lip a touch softer (0xb85a56 at 0.8). `SKIN_COOL` stays 0.7 (0.5 tried: June greyed at 12 30).
+
 **In flight:** nothing uncommitted.
 
 **The exact next step**

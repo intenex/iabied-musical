@@ -58,7 +58,7 @@ export const SKIN: Record<CharId, SkinSpec> = {
   // June: a light warm tan, a rose tint on the lips
   // (tones lighter and less saturated than the first pass's 0xd6966c and 0xc98656: on the human head, under the warm key,
   // those read as a sunburn, the director at 9f33c618)
-  june: { tone: 0xdfa585, flush: 1, cool: 1, lip: 0xb85252, lipAmt: 0.86, oil: 1, beard: 0, beardDots: 0 },
+  june: { tone: 0xdfa585, flush: 1, cool: 1, lip: 0xb85a56, lipAmt: 0.8, oil: 1, beard: 0, beardDots: 0 },
   // Felix: a deeper warm tan, lips close to his skin, a cooler shadow where his stubble grows
   felix: { tone: 0xd0946b, flush: 0.8, cool: 0.8, lip: 0xa05646, lipAmt: 0.7, oil: 1.1, beard: 0.5, beardDots: 0 },
   okafor: { tone: 0x9a623f, flush: 0.5, cool: 0.6, lip: 0x8a4c3c, lipAmt: 0.45, oil: 1, beard: 0, beardDots: 1 },
@@ -282,6 +282,8 @@ uniform vec2 uTeethEdge;
 #define SKIN_THRU 0.2
 #define SKIN_THRU_COL vec3(1.0, 0.16, 0.05)
 #define SKIN_THRU_WRAP vec2(0.6, 0.4)
+// how much of its own hue skin keeps under a screen's glow (0.35 for every other material)
+#define SKIN_GLOW_HUE 0.6
 // the exposure key and the fill on skin take the same colour shift where they wrap round (added to their own wraps)
 #define SKIN_KEY_SCATTER vec3(0.1, 0.0, -0.05)
 // the exposure key's own wrap on skin (it was 0.3 for every material: n·l × (1 - w) + w, squared): tighter, so the side of a
@@ -321,7 +323,7 @@ uniform vec2 uTeethEdge;
 // warm-white (LIP_COOL), and how much of a screen's glow they lose (LIP_GLOW_CUT): moist rose lips under the laptop's blue
 // read lavender (12 at 10.5)
 #define LIP_COOL 0.85
-#define LIP_GLOW_CUT 0.7
+#define LIP_GLOW_CUT 0.35
 #define SKIN_LIP_ROUGH 0.26
 // pores: a fine dimpled bump, cells per rest unit and depth; gone once a cell is near a pixel (wides stay clean)
 #define SKIN_PORE_GRAIN 1500.0
@@ -1181,6 +1183,11 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     // the screen glow keeps its colour on warm skin (light that reflects as if off a paler surface)
     float gw = clamp(dot(normal, normalize(toyGlowDir)) * 0.85 + 0.15, 0.0, 1.0);
     vec3 alb = mix(vec3(dot(diffuseColor.rgb, vec3(0.33))), diffuseColor.rgb, 0.35);
+#ifdef TOY_SKIN
+    // (SKIN_GLOW_HUE: skin keeps more of its own hue under a screen's glow than other materials do: at 0.35 the lighter,
+    // less saturated skin of anim-r3 went a pale pink-mauve by the laptop, 12 at 28)
+    alb = mix(vec3(dot(diffuseColor.rgb, vec3(0.33))), diffuseColor.rgb, mix(0.35, SKIN_GLOW_HUE, uSkinFx.z));
+#endif
 #ifdef TOY_SKIN
     gw *= 1.0 - LIP_GLOW_CUT * toyLipGloss * uSkinFx2.y;
 #endif
