@@ -111,3 +111,14 @@ Worktree `out/wt-r3-set2`, branch `r3-set2`, port 5486. Landed, in order:
    At 4 lens views the discs are round and soft with a faint trace of the view pattern; at 16 they are clean discs
    (`out/r3/set2/s1/zoom.jpg` history: 4 | 16). Cost: a few more operations per facade pixel, not measurable.
    Checked: book-01 at 2, 41, 46, 60; book-19 at 37 (dawn), book-12 at 30 (moonlight), book-05 at 30, book-16 at 22.5.
+2. **The tiled wall** (`set-tex.ts` `glazedTiles`, `tileGlint`; `set-kitchen.ts` `TILE_WALL`). Square 75 mm glazed tiles
+   with grey grout: each tile its own tone, the glaze thinner at its edges, a pale pool; the data map pillows each
+   tile's edge, tilts each a hair its own way (`bump` 0.02) and keeps the grout matte (`rough` 0.9 under the map). The
+   under-shelf strip glints in the three rows below it, tile by tile (`glint` 0.07, an additive plane that shares the
+   strip's colour object, so it dims and goes out with the strip). The tiles' vertical repeat now matches the plane's
+   height (they were stretched a fifth tall). `&toytiles=flat`: the colour map alone, no glint.
+3. **The fridge** (`set-kitchen.ts` `FRIDGE_LOOK`, `set-tex.ts` `brushed`, `stickyNote`). A satin, faintly brushed enamel
+   (fine vertical streaks in the roughness, `rough` 0.5, `coat` 0.5); on the door, beside the homework and the menu that
+   were there: Ada's crayon drawing under two magnets, a yellow and a pink sticky note. The freezer door is untouched.
+   Checked: book-01 at 2, 30, 84 and two free cameras on the wall and the door (`out/r3/set2/s2/close.jpg`); book-19 at
+   37, book-12 at 30, book-05 at 12 and 45, book-16 at 22.5 (`out/r3/set2/s2/other/sheet.jpg`).

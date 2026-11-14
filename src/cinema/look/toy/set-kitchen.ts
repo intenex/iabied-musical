@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { KITCHEN, ROOM, DRESSING } from './set-layout.ts';
 import { glowMat, type SetKit } from './set-kit.ts';
-import { tiles, homework, oak, rng, spines } from './set-tex.ts';
+import { glazedTiles, tileGlint, stickyNote, brushed, crayon, homework, oak, rng, spines } from './set-tex.ts';
 import { PAL } from './set-room.ts';
 import { OPENINGS } from './set-openings.ts';
 
@@ -35,6 +35,16 @@ export interface KitchenParts {
   hoodPos: THREE.Vector3;
   freezerOpening: THREE.Vector3;
 }
+
+/**
+ * r3:set2: the tiled wall behind the counter. `rough` is the grout's (the data map brings the glaze down to about a
+ * fifth of it), `coat` the glaze's clear coat, `bump` the relief's strength (0: flat), `glint` the under-shelf strip's
+ * reflection in the tiles below it (a share of the strip's own light; 0: none). `&toytiles=flat`: the colour map alone.
+ */
+export const TILE_WALL = { rough: 0.9, coat: 0.7, bump: 0.02, glint: 0.07 };
+const TILE_FLAT = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toytiles') : null;
+/** r3:set2: the fridge's enamel: a satin, faintly brushed white (roughness under the streaks' map, clear coat) */
+export const FRIDGE_LOOK = { rough: 0.5, coat: 0.5 };
 
 export function buildKitchen(kit: SetKit): KitchenParts {
   const root = new THREE.Group();
@@ -152,10 +162,18 @@ export function buildKitchen(kit: SetKit): KitchenParts {
   }
 
   // ---------------------------------------------------------------- the backsplash and the shelf
-  const tileTex = tiles();
-  tileTex.repeat.set((x1 - x0) / 0.6, (K.shelfY - top) / 0.3);
-  const tileM = V({ color: 0xffffff, map: tileTex, rough: 0.25, sheen: 0, coat: 0.7, coatRough: 0.15, speckle: 0, envI: 0.5 });
-  kit.add(new THREE.PlaneGeometry(x1 - x0, K.shelfY + 0.1 - top), tileM, root, [(x0 + x1) / 2, (top + K.shelfY + 0.1) / 2, back + 0.003], [0, 0, 0], { cast: false });
+  // (r3:set2, TILE_WALL: square glazed tiles, 75 mm, with grout; the data map tilts and pillows each tile and keeps the
+  // grout matte; &toytiles=flat is the colour map alone)
+  const tileH = K.shelfY + 0.1 - top;
+  const tile = glazedTiles();
+  for (const t of [tile.map, tile.data]) t.repeat.set((x1 - x0) / 0.6, tileH / 0.3);
+  const tileM = V({ color: 0xffffff, map: tile.map, rough: TILE_WALL.rough, sheen: 0, coat: TILE_WALL.coat, coatRough: 0.15, speckle: 0, envI: 0.5 });
+  if (TILE_FLAT !== 'flat') {
+    tileM.roughnessMap = tile.data;
+    tileM.bumpMap = tile.data;
+    tileM.bumpScale = TILE_WALL.bump;
+  }
+  kit.add(new THREE.PlaneGeometry(x1 - x0, tileH), tileM, root, [(x0 + x1) / 2, top + tileH / 2, back + 0.003], [0, 0, 0], { cast: false });
   const Sh = DRESSING.shelf;
   const shelfM = V({ color: 0xffffff, map: oak(23, '#c9a27a', '#7a5434', 2, 512, 128), rough: 0.5, coat: 0.3 });
   kit.span(shelfM, root, Sh.x0, Sh.x1, Sh.y, Sh.y + 0.035, back, Sh.z1, 0.008);
@@ -227,6 +245,15 @@ export function buildKitchen(kit: SetKit): KitchenParts {
   const led = glowMat(0xffc27a, 3.2);
   kit.span(led, root, Sh.x0 + 0.03, Sh.x1 - 0.03, Sh.y - 0.006, Sh.y, Sh.z1 - 0.05, Sh.z1 - 0.035, 0.002, { cast: false, receive: false });
   const ledPos = new THREE.Vector3((Sh.x0 + Sh.x1) / 2, Sh.y - 0.01, Sh.z1 - 0.06);
+  // (r3:set2: the strip's glint in the glazed wall under the shelf, tile by tile; it shares the strip's colour, so it
+  // dims and goes out with it)
+  if (TILE_FLAT !== 'flat' && TILE_WALL.glint > 0) {
+    const tw = 0.075, gx0 = x0 + Math.ceil((Sh.x0 - x0) / tw) * tw, cols = Math.floor((Math.min(Sh.x1, x1) - gx0) / tw), rows = 3;
+    const gy1 = top + Math.floor((Sh.y - top) / tw) * tw;
+    const glintM = new THREE.MeshBasicMaterial({ map: tileGlint(cols, rows), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: TILE_WALL.glint });
+    glintM.color = led.color;
+    kit.add(new THREE.PlaneGeometry(cols * tw, rows * tw), glintM, root, [gx0 + (cols * tw) / 2, gy1 - (rows * tw) / 2, back + 0.0045], [0, 0, 0], { cast: false, receive: false });
+  }
 
   // ---------------------------------------------------------------- the hood over the stove
   const Hd = DRESSING.hood;
@@ -243,7 +270,13 @@ export function buildKitchen(kit: SetKit): KitchenParts {
 
   // ---------------------------------------------------------------- the fridge (top freezer), Ada's homework on the door
   const F = K.fridge;
-  const fridgeM = V({ color: 0xece5d8, rough: 0.35, sheen: 0.1, coat: 0.6, coatRough: 0.2, wrap: 0.2, envI: 0.45 });
+  const fridgeM = V({ color: 0xece5d8, rough: FRIDGE_LOOK.rough, sheen: 0.1, coat: FRIDGE_LOOK.coat, coatRough: 0.28, wrap: 0.2, envI: 0.45 });
+  // (r3:set2: a soft brushed sheen: fine vertical streaks in the roughness)
+  {
+    const b = brushed();
+    b.repeat.set(3, 1);
+    fridgeM.roughnessMap = b;
+  }
   const fz1 = F.z1;
   const doorT = 0.05;
   // the cabinet body: solid behind the fridge door, a hollow compartment behind the freezer door
@@ -279,6 +312,13 @@ export function buildKitchen(kit: SetKit): KitchenParts {
     // a takeaway menu low on the fridge door (the beach photo rides the freezer door: below)
     kit.add(new THREE.PlaneGeometry(0.11, 0.19), V({ color: 0xf6f0e2, rough: 0.9, coat: 0, map: menuTex() }), root, [F.x1 - 0.12, 0.62, fz1 + 0.003], [0, 0, 0.03], { cast: false });
     mag(F.x1 - 0.12, 0.71, 0x3a8f5a, 'disc');
+    // (r3:set2: Ada's crayon drawing under two magnets, and two sticky notes)
+    const paperM = (map: THREE.Texture) => V({ color: 0xffffff, map, rough: 0.9, sheen: 0.1, coat: 0, wrap: 0.5, speckle: 0, envI: 0.2 });
+    kit.add(new THREE.PlaneGeometry(0.2, 0.15), paperM(crayon()), root, [F.x0 + 0.24, 0.8, fz1 + 0.003], [0, 0, -0.05], { cast: false });
+    mag(F.x0 + 0.155, 0.868, 0xf2c230, 'disc');
+    mag(F.x0 + 0.325, 0.858, 0xe04a3a, 'heart');
+    kit.add(new THREE.PlaneGeometry(0.072, 0.072), paperM(stickyNote(3, '#f5e27a')), root, [F.x0 + 0.17, 0.6, fz1 + 0.003], [0, 0, 0.07], { cast: false });
+    kit.add(new THREE.PlaneGeometry(0.072, 0.072), paperM(stickyNote(8, '#f3b3c4')), root, [F.x1 - 0.11, 0.88, fz1 + 0.003], [0, 0, -0.06], { cast: false });
   }
   // the freezer door on its pivot (hinged on the right edge)
   const freezerPivot = new THREE.Group();

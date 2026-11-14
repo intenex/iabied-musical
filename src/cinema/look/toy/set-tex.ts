@@ -413,6 +413,138 @@ export function tiles(seed = 31, base: [number, number, number] = [236, 230, 218
   return tex(c, true, true);
 }
 
+/**
+ * r3:set2: THE BACKSPLASH'S GLAZED TILES, one tile of 8 x 4 squares (0.6 m x 0.3 m on the wall). The colour map: grey
+ * grout, each tile its own tone with the glaze thinner (darker, warmer) toward its edges and a pale pool where it ran.
+ * The data map: red is height (the grout low, each tile pillowed at its edge and tilted a hair its own way, so a light
+ * reflected in the wall breaks from tile to tile), green is roughness (the glaze glossy, the grout matte).
+ */
+export function glazedTiles(seed = 31, base: [number, number, number] = [236, 230, 218]) {
+  const W = 1024, H = 512, T = 128;
+  const { c, g } = canvas(W, H);
+  const d = canvas(W, H);
+  const r = rng(seed);
+  g.fillStyle = '#a39a8c';
+  g.fillRect(0, 0, W, H);
+  d.g.fillStyle = 'rgb(96,255,0)';
+  d.g.fillRect(0, 0, W, H);
+  const gap = 4, rad = 7;
+  for (let row = 0; row < 4; row++)
+    for (let col = 0; col < 8; col++) {
+      const x = col * T + gap, y = row * T + gap, w = T - 2 * gap;
+      const k = 0.9 + r() * 0.13, warm = (r() - 0.5) * 0.03;
+      const rgb = (m: number) => `rgb(${Math.round(base[0] * k * m * (1 + warm))},${Math.round(base[1] * k * m)},${Math.round(base[2] * k * m * (0.98 - warm))})`;
+      g.save();
+      g.beginPath();
+      g.roundRect(x, y, w, w, rad);
+      g.clip();
+      g.fillStyle = rgb(1);
+      g.fillRect(x, y, w, w);
+      // the glaze thins at the edge
+      for (const [lw, al] of [[18, 0.05], [10, 0.07], [5, 0.1]] as const) {
+        g.strokeStyle = `rgba(120,96,70,${al})`;
+        g.lineWidth = lw;
+        g.beginPath();
+        g.roundRect(x, y, w, w, rad);
+        g.stroke();
+      }
+      // a pool where it ran
+      const px = x + w * (0.3 + r() * 0.4), py = y + w * (0.3 + r() * 0.4);
+      const gr = g.createRadialGradient(px, py, 2, x + w / 2, y + w / 2, w * 0.7);
+      gr.addColorStop(0, 'rgba(255,255,255,0.16)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.fillRect(x, y, w, w);
+      g.restore();
+      // height: a plane tilted this tile's own way, pillowed at the edge; roughness: the glaze
+      const ang = r() * Math.PI * 2, tilt = 14 + r() * 26, lift = 176 + r() * 16;
+      const dx = Math.cos(ang) * w * 0.5, dy = Math.sin(ang) * w * 0.5;
+      const lg = d.g.createLinearGradient(x + w / 2 - dx, y + w / 2 - dy, x + w / 2 + dx, y + w / 2 + dy);
+      const gl = Math.round(52 + r() * 14);
+      lg.addColorStop(0, `rgb(${Math.round(lift - tilt)},${gl},0)`);
+      lg.addColorStop(1, `rgb(${Math.round(lift + tilt)},${gl},0)`);
+      d.g.save();
+      d.g.beginPath();
+      d.g.roundRect(x, y, w, w, rad);
+      d.g.clip();
+      d.g.fillStyle = lg;
+      d.g.fillRect(x, y, w, w);
+      for (const [lw, al] of [[14, 0.1], [8, 0.16], [4, 0.24]] as const) {
+        d.g.strokeStyle = `rgba(96,${gl},0,${al})`;
+        d.g.lineWidth = lw;
+        d.g.beginPath();
+        d.g.roundRect(x, y, w, w, rad);
+        d.g.stroke();
+      }
+      d.g.restore();
+    }
+  return { map: tex(c, true, true), data: tex(d.c, false, true) };
+}
+
+/** r3:set2: the under-shelf strip's glint in the glazed wall below it: `cols` x `rows` tiles, brightest in the row under
+ * the shelf, each tile's glint its own strength and place (the tiles are not one plane), nothing on the grout */
+export function tileGlint(cols: number, rows: number, seed = 5) {
+  const T = 48;
+  const { c, g } = canvas(cols * T, rows * T);
+  const r = rng(seed);
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, cols * T, rows * T);
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) {
+      const x = col * T + 2, y = row * T + 2, w = T - 4;
+      const fall = Math.exp(-row / 1.1) * (0.55 + 0.75 * r());
+      const edge = Math.min(1, Math.min(col + 0.5, cols - col - 0.5) / 2.5);
+      const cx = x + w * (0.35 + 0.3 * r()), cy = y + w * (0.15 + 0.3 * r());
+      const gr = g.createRadialGradient(cx, cy, 1, cx, cy + w * 0.25, w * (0.7 + 0.5 * r()));
+      const v = Math.round(255 * Math.min(1, fall * edge));
+      gr.addColorStop(0, `rgb(${v},${v},${v})`);
+      gr.addColorStop(0.5, `rgb(${Math.round(v * 0.35)},${Math.round(v * 0.35)},${Math.round(v * 0.35)})`);
+      gr.addColorStop(1, 'rgb(0,0,0)');
+      g.save();
+      g.beginPath();
+      g.roundRect(x, y, w, w, 3);
+      g.clip();
+      g.fillStyle = gr;
+      g.fillRect(x, y, w, w);
+      g.restore();
+    }
+  return tex(c, true, false);
+}
+
+/** r3:set2: a sticky note with a few pen lines */
+export function stickyNote(seed: number, paper: string) {
+  const { c, g } = canvas(128, 128);
+  const r = rng(seed);
+  g.fillStyle = paper;
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = 'rgba(0,0,0,0.06)';
+  g.fillRect(0, 0, 128, 14);
+  g.strokeStyle = 'rgba(40,44,70,0.75)';
+  g.lineWidth = 3;
+  g.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const y = 34 + i * 22, x1 = 60 + r() * 52;
+    g.beginPath();
+    g.moveTo(14, y + (r() - 0.5) * 3);
+    for (let x = 22; x < x1; x += 8) g.lineTo(x, y + (r() - 0.5) * 5);
+    g.stroke();
+  }
+  return tex(c);
+}
+
+/** r3:set2: a brushed finish for enamel and steel, as a data map (green: roughness in fine vertical streaks) */
+export function brushed(seed = 9) {
+  const W = 256, H = 64;
+  const { c, g } = canvas(W, H);
+  const r = rng(seed);
+  for (let x = 0; x < W; x++) {
+    const v = Math.round(255 * (0.68 + 0.32 * r() * (0.6 + 0.4 * r())));
+    g.fillStyle = `rgb(255,${v},0)`;
+    g.fillRect(x, 0, 1, H);
+  }
+  return tex(c, false, true);
+}
+
 /** a woven rug: a soft border and a fleck */
 export function rug(seed = 41) {
   const S = 1024;
