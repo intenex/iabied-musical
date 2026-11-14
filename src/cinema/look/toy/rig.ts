@@ -315,10 +315,11 @@ export const FACE: Record<CharId, FaceSpec> = {
     jaw: { c: [0, 0.085, 0.022], r: [0.097, 0.084, 0.092], k: 0.05 },
     chin: { c: [0, 0.028, 0.071], r: [0.052, 0.03, 0.038], k: 0.036 },
     cheek: { c: [0.05, 0.096, 0.062], r: [0.046, 0.046, 0.044], k: 0.032 },
-    nose: { y: 0.096, r: [0.0135, 0.012, 0.013], k: 0.013, lift: 0.002 },
+    nose: { y: 0.096, r: [0.015, 0.013, 0.014], k: 0.013, lift: 0.002 },
     ear: { c: [0.115, 0.124, -0.012], r: [0.0105, 0.03, 0.02] },
-    eye: { x: 0.049, y: 0.146, ...ADULT_EYE, r: 0.034, proud: 0.15 },
-    brow: { x: 0.052, y: 0.178, len: 0.06, th: 0.0088, arch: 0.005, tilt: -0.01 },
+    // (x 0.049 r 0.034 after the first review, which was June's: against ref_017 his eyes were small and wide-set)
+    eye: { x: 0.047, y: 0.146, ...ADULT_EYE, r: 0.037, proud: 0.15 },
+    brow: { x: 0.051, y: 0.18, len: 0.064, th: 0.0088, arch: 0.005, tilt: -0.01 },
     mouth: { y: 0.055, hw: 0.035 },
     iris: FAMILY.iris,
     // (r3:face: 0.58 and 0.23 on the old 0.031 ball)
@@ -332,8 +333,8 @@ export const FACE: Record<CharId, FaceSpec> = {
     stubble: 0.9,
     stubbleCol: FAMILY.stubble,
     // (r3:face: 0.66 and -0.62 on the toy's round eye)
-    lidUp: 0.25,
-    lidDown: -0.34,
+    lidUp: 0.27,
+    lidDown: -0.35,
     lash: FAMILY.lash,
     wing: 0,
     lashTh: 0.0009,

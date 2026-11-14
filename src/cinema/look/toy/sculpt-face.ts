@@ -165,13 +165,13 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0075, tragus: 0.0042 },
   },
   felix: {
-    orbit: { c: [0.06, 0.14, 0.057], r: [0.043, 0.05, 0.043], k: 0.03 },
+    orbit: { c: [0.058, 0.14, 0.056], r: [0.043, 0.05, 0.043], k: 0.03 },
     // (ridge c.z 0.077 and the nose root's valleys 0.005 deep: under the lamp his sockets were dark hollows, menacing at 16 31; the brows carry the sternness)
     ridge: { c: [0.042, 0.188, 0.072], r: [0.05, 0.028, 0.034], k: 0.034 },
     muzzle: 0.002,
     nose: {
-      proj: 0.03,
-      bridge: { top: 0.15, r0: 0.006, r1: 0.009, rise: -0.001, dip: 0, k: 0.018 },
+      proj: 0.033,
+      bridge: { top: 0.15, r0: 0.0065, r1: 0.0105, rise: -0.0005, dip: 0, k: 0.018 },
       ala: { c: [0.014, -0.004, -0.0125], r: [0.009, 0.008, 0.0105], k: 0.01 },
       nostril: { c: [0.0082, -0.0112, -0.006], r: [0.0044, 0.003, 0.0056], k: 0.004 },
       col: 0.005,
@@ -185,7 +185,7 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
       tubercle: 0.0003,
       philtrum: { hw: 0.0046, depth: 0.001, k: 0.004 },
     },
-    eye: { skin: 1.056, k: 0.4, up: 0.42, down: 0.37, in: 0.63, out: 0.67, tilt: 0.04, n: 1.9, edge: 0.0022 },
+    eye: { skin: 1.056, k: 0.4, up: 0.44, down: 0.375, in: 0.63, out: 0.67, tilt: 0.04, n: 1.9, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.008, tragus: 0.0046 },
   },
 };

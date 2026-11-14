@@ -8,7 +8,7 @@ those blocks alone. Branch `r3-face`, dev server :5451. Scratch: `~/code/iabied-
 
 ## RESUME HERE
 
-**State:** nine landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
+**State:** ten landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
 FACE), every existing morph and channel working on them, the smile reworked, the necks tapered. r3-eyes re-fit the lids to
 the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new head. Ada and Okafor are untouched (no
 `HEAD2` entry: the toy's head; the director's call: June and Felix only this round). Next, in order:
@@ -18,8 +18,9 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
    thinner blend `upper.k`), the resting mouth is a plain line (a fuller lower lip's middle), the jaw's underside meets the
    neck with no jaw line under the ear (a soft mass at the jaw's angle, never a carve), the forehead is tall and flat
    under the fringe.
-2. **Felix against `ref_081` / `ref_017`.** A broader, squarer chin (FACE.chin r.x up, a second mass each side low on the
-   jaw), a longer straighter nose (`HEAD2.nose.proj`, the bridge's `rise`), heavier brow ridge.
+2. **Felix against `ref_081` / `ref_017`** (`out/r3/face/l9/cmpF.jpg`). His face is still rounder and shorter than the
+   reference's long face: the jaw's angles want a soft mass each side low on the jaw (squarer), the chin longer; the ears
+   larger; the nose a touch longer.
 3. **The brow's region.** `browDown` at 1 leaves a small dark notch under the brow's inner end (the lab, `&ch={"browDownL":1,
    "browDownR":1}`): the ramp from the fold to the brow (`eyeTop` in `faceFields`) is only ~1 cm tall; ease it.
 4. **Expression range** on the new forms: the lab's sheet (t 0..19, both) after any change. Worry, surprise, tired, smile
@@ -30,6 +31,9 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
    vertex: Felix's is slower, his hair's field) and `bakeMorphs` on the face piece's 53 k vertices.
 
 **Landed**
+- landing 10: Felix against `ref_017`: his eyes larger and nearer each other (x 0.047, r 0.037; the first review's smaller
+  eyes were for June), a bigger rounded nose tip on a broader bridge (FACE.nose r, `HEAD2.nose.proj` 0.033), longer brows.
+  `out/r3/face/w24/sheet.jpg`, `out/r3/face/l9/cmpF.jpg` (book-01 at 16 and 84 beside `ref_017`).
 - landing 9: the head bakes in about half the time: `headPieces` no longer asks all 44 morph fields at the vertices
   behind `MOVES_BACK` (z -0.045: no shape reaches there, the jaw's mask ends at -0.04). The same mesh, vertex for vertex
   (June 88 222 / 53 164 before and after).
