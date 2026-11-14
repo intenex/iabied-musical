@@ -137,3 +137,11 @@ every wave.
   the first finishes, from the branch tip, into `out/review/anim-r3/final2/`; it does nothing if the tip is still
   cc6a238d). So: `final/` is the state the director looked at; `final2/` adds the last two fixers' work, unreviewed.
   Compare 01 at 12-22 (the letter), 10 at 66 and 15 at 42 (closed lids in dim light) between the two before trusting it.
+- **08:03** eyes2 landed the dark lash line on closed lids (`EYE_SLIT`) and part of Felix's under-eye (`UNDER_EYE.lift`;
+  the dark line under it remains; June's half-lowered lid outline was not attempted); acting4 landed Felix gripping the
+  letter by its edges (`lettergrip`). The director looked at six stills at 89334417 (01 at 12, 17, 41; 10 at 30, 66; 15
+  at 42): no regression; closed lids in dim light still read a little pale above the lash line.
+- **08:35** acting5 landed Felix reading the letter near his chest with the elbows in (`letterchest`) and June's hands
+  under the box while she walks in only (`boxunder`: standing, the far hand sat 7 cm inside the box, so it needs the box
+  moved). **Not looked at by the director.** Open from it: one hand-float sample in book-00 at 9.88; 17 and 19 unscanned.
+  Usage 97% of the Fable week: the round ends here. `final2/` renders from this tip after `final/` finishes.
