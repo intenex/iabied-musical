@@ -2510,10 +2510,10 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     const j = ch.jawOpen ?? jaw;
     ch.jawOpen = j + (Math.min(j, ALV.jaw) - j) * alv;
   }
-  // (CH_OPEN: a sh / ch / j keeps the teeth apart)
+  // (CH_OPEN: a sh / ch / j keeps the teeth apart; not under a bite, whose lip the jaw would pull off the teeth, FV_JAW)
   if (chE > 0 && CH_OPEN.on) {
     const j = ch.jawOpen ?? jaw;
-    if (j < CH_OPEN.jaw) ch.jawOpen = j + (CH_OPEN.jaw - j) * chE;
+    if (j < CH_OPEN.jaw) ch.jawOpen = j + (CH_OPEN.jaw - j) * chE * (1 - fv);
   }
   // (the tongue's tip rises only while the jaw is nearly shut: TONGUE_JAW)
   // (on the spoken jaw, TONGUE_JAW.spoken: the alveolar's fast clamp doesn't flick it)
