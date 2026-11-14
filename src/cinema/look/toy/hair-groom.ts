@@ -355,10 +355,12 @@ export const GROOMS: Partial<Record<CharId, () => Groom>> = { june: groomJune, f
  * FELIX_STUBBLE: his short beard as hairs (hair.ts buildStubble) on the face's skin: `n` hairs `len` long (head units), over
  * the upper lip (to `nose` under the nose's tip), the chin, and along the jaw up toward the sideburns under a line rising
  * `rise` per unit out from the mouth's corner; clear of the lips (`lip`: the clear oval's half-height, its half-width
- * × the mouth's), soft at its upper edge (`soft`), `cheek` of the chin's density out on the cheeks, thinning where the skin
- * turns under the jaw
+ * × the mouth's), `cheek` of the chin's density out on the cheeks, thinning where the skin turns under the jaw. Its upper
+ * edge is a feather, not a line: the line sits `up` higher and the density climbs over `soft` below it (`softLip` under the
+ * nose) to the power `feather`. Each hair is a tapered blade `w` half-wide at the root; thinner than a pixel it is drawn at
+ * `alpha` × its share of the pixel (hair.ts uHairAlpha), so in mediums and wides it is a soft shade, never dots
  */
-export const FELIX_STUBBLE = { n: 10000, len: [0.0015, 0.003] as [number, number], w: 0.00036, color: 0x241812, nose: 0.014, rise: 0.62, lip: 0.0125, lipW: 1.2, soft: 0.024, cheek: 0.5 };
+export const FELIX_STUBBLE = { n: 34000, len: [0.0011, 0.0022] as [number, number], w: 0.00019, alpha: 1.9, color: 0x241812, nose: 0.014, rise: 0.62, lip: 0.0125, lipW: 1.2, up: 0.014, soft: 0.05, softLip: 0.008, feather: 1.7, cheek: 0.55 };
 /** a character's stubble (none: clean-shaven, or `&toyhair=shell`) */
 export function stubbleOf(id: CharId): StubbleSpec | null {
   if (id !== 'felix') return null;
@@ -372,15 +374,18 @@ export function stubbleOf(id: CharId): StubbleSpec | null {
     len: K.len,
     w: K.w,
     color: K.color,
+    alpha: K.alpha,
     seed: 0x5b0b1e,
     droop: 0.55,
     stray: 0.5,
     density: (p, n) => {
       const ax = Math.abs(p[0]);
       const out = ss(hw * 0.95, hw * 1.45, ax);
-      const top = mix(ny - K.nose, my + 0.004 + Math.max(0, ax - hw * 1.15) * K.rise, out);
+      const top = mix(ny - K.nose, my + 0.004 + K.up + Math.max(0, ax - hw * 1.15) * K.rise, out);
+      // (the upper edge: tight under the nose, a long feather up the cheeks: it thins to nothing, no line)
+      const edge = Math.pow(ss(0, mix(K.softLip, K.soft, out), top - p[1]), mix(1, K.feather, out));
       const lips = ss(1.0, 1.45, Math.hypot(p[0] / (hw * K.lipW), (p[1] - my) / K.lip));
-      return ss(0, K.soft, top - p[1]) * lips * ss(-0.8, -0.3, n[1]) * ss(-0.035, -0.005, p[2]) * ss(-0.02, 0.0, p[1]) * mix(1, K.cheek, out * ss(0.0, 0.03, p[1] - my + 0.02));
+      return edge * lips * ss(-0.8, -0.3, n[1]) * ss(-0.035, -0.005, p[2]) * ss(-0.02, 0.0, p[1]) * mix(1, K.cheek, out * ss(0.0, 0.03, p[1] - my + 0.02));
     },
   };
 }
