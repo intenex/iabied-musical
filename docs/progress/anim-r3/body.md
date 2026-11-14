@@ -7,9 +7,11 @@ whatever origin/anim-r3 the comparison needs) frozen on :5556. Scratch: `~/code/
 
 ## RESUME HERE
 
-**State:** the proportions, the shoulders, the necklines and the garments' main forms have landed. June and Felix read as
-people in clothes in closes and wides (book-01 30, 41, 58, 84; 16 24, 33.7, 45.6; 19 37, 51; 14 1, 16.3; 9:16 of 01 41, 84).
-Ada and Okafor are untouched (every change is behind `DIMS[id].trap`, `FRONTS[id]`, `TEE_NECK[id]` or an `id ===` test).
+**State:** the proportions, the shoulders, the necklines, the neck's root and the garments' main forms have landed. With
+r3-face's heads, r3-hair's hair and r3-cloth's materials on them, June and Felix read as people in clothes in closes and
+wides (book-01 16.7, 30, 41, 58, 84; 16 24, 33.7, 45.6; 19 37, 51; 14 1, 16.3; 9:16 of 01 41, 84 and 16 33.7, 45.6:
+`out/r3/body/p9/`). Ada and Okafor are untouched (every change is behind `DIMS[id].trap`, `FRONTS[id]`, `TEE_NECK[id]` or
+an `id ===` test; 19 and 10 checked).
 
 **Landed** (newest last)
 1. `fc86df7fe` the proportions (`rig.ts` DIMS, `character.ts`): June `headScale` 0.78, Felix 0.80. Each head's pivot
@@ -61,7 +63,31 @@ Ada and Okafor are untouched (every change is behind `DIMS[id].trap`, `FRONTS[id
 3. `6e8a489ca` hands a step larger (r3-hands' ask, their trial and mine): `DIMS.hand` Felix 1.06 -> 1.16, June 1 -> 1.09.
    The wrist ball, June's cuff bore and the grips follow the scale. The step that matches the reference (1.26 / 1.18)
    puts Felix's resting left hand 3.4 cm into the glass beside it: it needs his rest spot moved in `perform.ts` first.
-4. (see "In flight") the fronts' edges lie in toward the body (`FRONTS.edge`).
+4. `6d71d23ff` two things:
+   - **Felix's neck came through his tee** under the collar once r3-face thickened the neck's foot (`NECK_THICK`): my
+     crew neck sat where the neck's straight column is still in front of the slope of the upper chest (17 skin-through
+     rows in 01, worst 3.9 cm; it was on anim-r3 from `6e8a489ca` until this commit). Now `teeCut` cuts the tee
+     `TEE_NECK_GAP` (2.8 mm) clear of the neck piece itself, whatever its shape, so a crew neck's collar dips at the front
+     to where the chest stands proud of the neck; and the bust keeps 2 mm under the tee outside the neckline and 3 mm in
+     from its edge by construction (`BUST.under`). Windows 13-17 and 24-29 of 01: 1 row each -> 0.
+   - **The fronts' edges lie in toward the body** (`FRONTS.edge`: June 7 mm over 3 cm, Felix 4 mm over 2 cm): the cut
+     edge is the cloth's thickness, where it showed as a pale wall 3 cm thick down the cardigan's front seen from the
+     side (`out/r3/body/p7/edge.jpg`, before | after). Its QA (`qa-p4`): cloth-through the same four 0.2 cm slivers.
+
+5. (this commit) the director's integration list:
+   - **The hole in Felix's overshirt** at the left shoulder from behind (06 at 2): the neck's thicker foot stood a few mm
+     behind the shirt's back at the nape and came out as he looked over his shoulder. `NECK_WRAP`: his collar stand now
+     wraps the neck piece itself (a band 4.2 mm thick, 2.8 mm off the neck's own surface, read from `neckField`), and
+     both outer garments are cut that far clear of the neck. 06 0-4: no skin or cloth rows.
+   - **June's neck slimmer** (`DIMS.june.neckR` 0.043 -> 0.038; r3-face's `NECK_THICK` tapers it up from the collar):
+     16 at 34, 19 at 54, 01 at 41 and 48 (`out/r3/body/p11/neck.jpg`). The root, the tee and the cardigan follow it.
+   - **"June's left wrist through the cuff by 3.9 cm"** (01 49-57, 90-92; 16 22-24; 19 19-21): looked at from beside the
+     wrist with a free camera (`out/r3/body/p10/wr2.jpg`): it is her far hand coming out of its cuff and passing behind
+     her near forearm; nothing goes through the cuff. The QA counts a skin patch whose outline is 80% cloth as a crack,
+     and the slimmer sleeves leave that gap between her arms. I tried the cuff's lip 8 mm back from the wrist: the row
+     stayed, so I put the cuff back. Left as is.
+   - The collar's ribs: their phase is the front's edge in front and the neckline's own round the neck (the opening's
+     one distance closed into rings beside the collarbone, a wood-grain eye in the 9:16 close at 59.4).
 
 **Cost:** the cast's bake is about 15% longer (finer cells, two small skin pieces); a 1080p frame at `&toysamples=4`
 renders in the same time as before (0.4-1.5 s here with other renders running).
@@ -78,6 +104,8 @@ renders in the same time as before (0.4-1.5 s here with other renders running).
   shoulder stub at 58.9-60.6 in 9:16; (b) the QA reads June's far hand, seen between her two sleeves from behind in the
   OTS at 49.3-56.7 and 89.8-92.3, as skin through a crack: it is a true view between her arms (the slimmer sleeves leave
   a gap there), `out/r3/body/p5/h52.jpg`.
+- the last state (`qa-p5`, the scan's contact kinds and the skin pass, both aspects): see the line appended at the end of
+  this section if it finished; if not, run it (the Verify line) before building on this.
 - step 3 (hands): the scan on book-01 has the same rows (r3-hands measured 16 too: three single-frame touches of June's
   left hand on the laptop at the 1.0 cm threshold, 36.1, 37.0, 56.6).
 
@@ -88,12 +116,9 @@ http://127.0.0.1:5656 --out <dir>/book-01`, then `python3 tools/toyqa/qadiff.py 
 
 **Switches:** DIMS `headScale: 1, head: 0.33` (and the old `neckR`, `shoulderX`) give the toy proportions back; removing
 `trap` from a character's DIMS gives the level shoulders, the toy's sleeve tops and no waistband; deleting a character's
-`TEE_NECK` entry gives the old neckline; `'arms'` out of PIECES.june removes the bust.
-
-**In flight (uncommitted when this was written; see the last commit for whether it landed):** `FRONTS.edge`: the
-cardigan's and the shirt's fronts come in toward the body at their edges (June 7 mm over 3 cm, Felix 4 mm over 2 cm), so
-the cut edge is the cloth's thickness and not a 3 cm wall (`out/r3/body/p7/edge.jpg`, before | after). Its focused QA is
-`out/r3/body/qa-p4`; land it only if cloth-through has no new rows against `qa-p3`.
+`TEE_NECK` entry gives the old neckline; `'bust'` out of PIECES.june / .felix removes the bust and the neck's root;
+`FRONTS[id].edge.drop` 0 puts the fronts' edges back out; `DIMS.hand` 1 / 1.06 the old hands; `TEE_NECK_GAP` 0 lets the tee
+touch the neck again.
 
 **Next, ranked**
 0. The 0.2 cm sleeve slivers at June's shoulder (QA (a) above): the tube against its stub where `SLEEVE_TOP` widens.
@@ -105,8 +130,8 @@ the cut edge is the cloth's thickness and not a 3 cm wall (`out/r3/body/p7/edge.
 
 ## Asks
 
-- r3-face: the neck is still a straight column between the collar and the jaw (`neckField`); a taper (wider at its
-  foot, `NECK_THICK`) would help Felix most. My root reads `neckField`, so it follows your change.
+- r3-face: the neck's root and the tees' necklines read `neckField`, so they follow the neck's shape (your `NECK_THICK`
+  taper is in). If the neck's foot grows again, check 01 at 16.7 and 26.5 (Felix's collar) with the skin QA.
 - r3-cloth: the cardigan's `knit` attribute now marks the front band and the collar as rib (above); June has no `trim`
   piece; Felix's pocket, placket, collar and yoke are forms in the `outer` mesh (no separate pieces).
 - r3-light: see "Framing" above.

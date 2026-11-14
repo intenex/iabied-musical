@@ -1060,15 +1060,17 @@ const openAt = (F: Fronts, hy: number, y: number) => F.open[0] + (F.open[1] - F.
 function frontsOf(F: Fronts, d: BodyDims, hy: number) {
   const H = F.hole;
   const y0 = hy + d.neck - H.down;
-  const neck = (x: number, y: number, z: number) => {
+  /** the neckline's distance across (no foot: as if it ran on down) */
+  const neckH = (x: number, z: number) => {
     const dz = z + 0.018;
     const rz = dz < 0 ? H.back : H.front;
-    return Math.max((Math.hypot(x / H.x, dz / rz) - 1) * Math.min(H.x, rz), y0 - y);
+    return (Math.hypot(x / H.x, dz / rz) - 1) * Math.min(H.x, rz);
   };
+  const neck = (x: number, y: number, z: number) => Math.max(neckH(x, z), y0 - y);
   const front = (x: number, y: number, z: number) => Math.max(Math.abs(x) - openAt(F, hy, y), 0.02 - z);
   const O = (x: number, y: number, z: number) => Math.min(front(x, y, z), neck(x, y, z));
   const az = (x: number, z: number) => ss(-0.5, 0.75, (z + 0.018) / (Math.hypot(x, z + 0.018) || 1));
-  return { O, neck, front, az, y0 };
+  return { O, neck, neckH, front, az, y0 };
 }
 /**
  * the garment `r` with its bands (FRONTS): raised `band.t` within `band.w` of the fronts' edges, and `collar.t` within the
@@ -1284,6 +1286,8 @@ function topPiece(id: CharId): Skinned {
  * joint, its half-width and depth (m)
  */
 /** FELIX_SLEEVE (r3): his overshirt's sleeve over the arm's own radius: below the shoulder, at the elbow, at the roll (m) */
+/** NECK_WRAP (r3): the outer garments stand `gap` clear of the neck piece's own surface; Felix's collar stand wraps it, `t` thick */
+const NECK_WRAP = { gap: 0.0028, t: 0.0042 };
 const FELIX_SLEEVE = [0.017, 0.012, 0.008] as const;
 const FELIX_SHIRT = { tail: [-0.056, -0.03] as const, pocket: { y: 0.152, w: 0.027, h: 0.031, gap: 0.006, hem: 0.0045, t: 0.0026, k: 0.0035, round: 0.006 }, yoke: { y: 0.222, w: 0.0028, depth: 0.0014 } };
 function outerPiece(id: CharId): Skinned {
@@ -1328,10 +1332,12 @@ function outerPiece(id: CharId): Skinned {
     // thicker there: the shawl collar's roll lying on the slope of the shoulders: FRONTS. The toy's was a round roll up a V)
     const F = FRONTS.june;
     const fr = frontsOf(F, d, hy);
+    const neckF = neckField(id).eval;
     const body = sdf((x, y, z) => {
       let r = torsoF(x, y, z);
       r = withBands(F, fr, r, x, y, z, hemY, hy);
-      r = smax(r, -fr.O(x, y, z), 0.007);
+      // (and clear of the neck piece itself, NECK_WRAP.gap: its foot may stand behind the collar at the nape)
+      r = smax(r, -Math.min(fr.O(x, y, z), neckF(x, y, z) - NECK_WRAP.gap), 0.007);
       return smax(r, hemY - y, 0.006);
     }, BODY_BB);
     const bodyAO = body;
@@ -1371,9 +1377,15 @@ function outerPiece(id: CharId): Skinned {
       // (the front band and the collar: ribs along them, FRONTS; the hem's rib as before)
       const band = z > 0 ? 1 - ss(F.band.w - 0.004, F.band.w + 0.002, fr.front(x, y, z)) : 0;
       const col = y > fr.y0 ? 1 - ss(F.collar.w - 0.004, F.collar.w + 0.002, fr.neck(x, y, z)) : 0;
-      // (the ribs run along the band and on round the collar: their phase is the distance from the opening's edge there)
+      // (the ribs run along the band and on round the collar: their phase is the distance from the opening's edge there, the
+      // front's edge in front and the neckline's own round the neck, eased from one to the other over the top of the shoulder
+      // where the two agree. The opening's one distance has the neckline's foot in it, level across the front: its
+      // contours closed into rings on the band beside the collarbone, a wood-grain eye in the 9:16 close, 01 at 59.4)
       const bc = Math.max(band, col);
-      return [Math.max(1 - ss(hemY + 0.022, hemY + 0.034, y), bc), bc > 0.5 ? fr.O(x, y, z) / 0.0062 : x / 0.0062];
+      const wf = ss(0, 0.04, z);
+      // (and none down the cut edge's own wall, inside the opening: one flat rib there)
+      const edge = Math.max(0, (Math.abs(x) - openAt(F, hy, y)) * wf + fr.neckH(x, z) * (1 - wf));
+      return [Math.max(1 - ss(hemY + 0.022, hemY + 0.034, y), bc), bc > 0.5 ? edge / 0.0062 : x / 0.0062];
     };
     return parted(T, body, Ts, sleeves, PERSON_CELL, J, { knit, bodyAO });
   }
@@ -1432,6 +1444,7 @@ function outerPiece(id: CharId): Skinned {
       return smin(r, Math.max(r - SH.pocket.t * 0.8, d2, py + SH.pocket.h - SH.pocket.hem * 2 - y), SH.pocket.k);
     };
     const standTop = hy + F.collar.stand;
+    const neckF = neckField(id).eval;
     const body = sdf((x, y, z) => {
       let r = torsoF(x, y, z);
       // (the yoke: a shallow seam across the back and over the shoulders)
@@ -1444,7 +1457,13 @@ function outerPiece(id: CharId): Skinned {
         const top = standTop - 0.02 * fr.az(x, z);
         r = smin(r, Math.max(Math.abs(on - F.collar.standT / 2) - F.collar.standT / 2, y - top, torsoF(x, y, z) - 0.045), 0.004);
       }
-      r = smax(r, -fr.O(x, y, z), 0.004);
+      // (and the stand wraps the neck piece itself, NECK_WRAP: a band `t` thick `gap` off the neck's own surface, up to the
+      // stand's top, and the shirt cut `gap` clear of the neck: the neck's foot (sculpt-face.ts NECK_THICK) stands a few mm
+      // behind the shirt's back at the nape, and came out through it as he looked over his shoulder, a skin-coloured hole
+      // by the collar from behind, 06 at 2)
+      const dn = neckF(x, y, z) - NECK_WRAP.gap;
+      if (dn < NECK_WRAP.t + 0.01 && y > fr.y0 - 0.03) r = smin(r, Math.max(Math.abs(dn - NECK_WRAP.t / 2) - NECK_WRAP.t / 2, y - standTop + 0.02 * fr.az(x, z)), 0.004);
+      r = smax(r, -Math.min(fr.O(x, y, z), dn), 0.004);
       r = patch(r, x, y, z);
       return smax(r, hem - y, 0.005);
     }, BODY_BB);
