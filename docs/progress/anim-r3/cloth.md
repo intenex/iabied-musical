@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**State (landing 8).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
+**State (landing 9).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
 a ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
 buttonholes, worn pale edges), tee (mustard jersey), jeans (indigo twill, felled seams in tan thread, faded thigh fronts,
 a stitched hem) and buttons (horn, four holes, thread). Shoes, Ada and Okafor keep the wardrobe's vinyl (the director's
@@ -10,8 +10,10 @@ cut-down, 2026-11-13).
 
 **Next, in this order:**
 1. Stitching still missing on the shirt: the collar's edge, the shoulder and armhole seams, the cuff rolls (see Asks).
-2. The knit close to (a 3x crop of book-01 at 41): the stitches are clean chevrons, crisper than the reference's soft
-   loops. Levers: `KNIT.round`, `KNIT.base`, `KNIT.fibre`, the finite-difference step `clE` in `fragColor`; or parallax.
+2. The knit close to (9:16 book-01 at 41, the lower half of the frame): softer since landing 9, still flatter than the
+   reference's puffy loops with deep dark gaps. Levers: `CARDIGAN.gauge[2]` (relief), `color2` (the valley's dark),
+   `KNIT.cavA/cavR/gap`, `KNIT.fibre`, the slope's step `clE` in `fragColor`; or real parallax. The ribbed bands still
+   read a little like corrugated tube (`Fabric.rib.depth`, `KNIT.ribRound`).
 3. The fuzz's shells are a smooth halo, not separate fibres (`FUZZ_BAND`, `Fabric.fuzz`); `&toycloth=nofuzz` to compare.
 4. Ada's and Okafor's clothes, shoes (not started; the director cut them from this round).
 
@@ -86,6 +88,11 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
   (book-01 46-47.5, `out/r3/cloth/clip/close46.mp4`): the stitches ride the cloth, nothing swims.
 
 - **8** the cardigan's dropped-shoulder seam (a welt round each sleeve 6 cm down the arm, as ref_030's). Evidence: `out/r3/cloth/v21/two.png`.
+
+- **9** the knit softened for the closes: 1.5 mm of relief (2.7 gave every strand a lit and a dark side: chevrons pressed in
+  plastic), darker valleys and softer gaps so the stitches read by the dark between them, the slope taken over 1/25 of a
+  column, a nap mottle on the yarn. Evidence: `out/r3/cloth/v22/p41.png` (before), `v23/p41.png` (after), `v24/three.png`
+  (close, wide, the reference).
 
 ## Asks (for other owners)
 

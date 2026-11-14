@@ -83,19 +83,20 @@ interface Fabric {
 /**
  * JUNE'S CARDIGAN: oatmeal chunky knit. Columns of V stitches 11.5 mm wide and 6.4 mm tall in figure units (the reference's
  * sleeve shows ~14 columns across it and its half front ~11, ref_030: at 6.8 x 4 mm ours showed twice that and read as a
- * fine rib, at 9.5 x 5.4 still a size too fine next to it), 2.7 mm of relief; valleys between the columns go to color2 of
- * the yarn's colour (dark and deep in the reference).
+ * fine rib, at 9.5 x 5.4 still a size too fine next to it), 1.5 mm of relief (at 2.7 every strand had a lit and a dark
+ * side, hard chevrons pressed in plastic: the reference's stitches read by the dark between them, on soft matt yarn);
+ * valleys between the columns go to color2 of the yarn's colour (dark and deep in the reference).
  */
 const CARDIGAN: Fabric = {
   kind: 'knit',
   color: 0xcbbca6,
-  color2: [0.36, 0.32, 0.3],
+  color2: [0.3, 0.265, 0.25],
   base: { rough: 0.96, sheen: 1, sheenColor: 0x6e6252, sheenRough: 0.7, coat: 0, wrap: 0.42, sss: [0.85, 0.66, 0.5], speckle: 0, aoAlb: 0.6 },
   specular: 0.15,
-  gauge: [0.0115, 0.0064, 0.0027],
+  gauge: [0.0115, 0.0064, 0.0015],
   off: 0.017,
   open: { o0: 0.012, o1: 0.07, y0: -0.06, band: 0.03 },
-  rib: { w: 0.0052, h: 0.0038, depth: 0.5, cuff: 30 },
+  rib: { w: 0.0052, h: 0.0038, depth: 0.42, cuff: 30 },
   fuzz: { amt: 0.5, pow: 2.5, shells: 3, len: 0.004, alpha: 0.45 },
   drop: 0.062,
 };
@@ -274,7 +275,7 @@ function coordUniforms(id: CharId, f: Fabric) {
  * the profile the dark reaches), KNIT.cavR along (the crease between loops keeps KNIT.gap of the colour). The ribbed bands
  * (hem, cuffs, the front band and collar, a tee's neckline): round ribs (Fabric.rib).
  */
-const KNIT = { slant: 1.0, round: 2.0, mid: 0.18, valley: 0.6, base: 0.4, cavA: 0.5, cavR: 0.55, gap: 0.68, ribRound: 2.2, ribCav: 0.5, fibre: 0.16 };
+const KNIT = { slant: 1.0, round: 2.0, mid: 0.18, valley: 0.6, base: 0.4, cavA: 0.6, cavR: 0.75, gap: 0.5, ribRound: 2.2, ribCav: 0.5, fibre: 0.16 };
 /** the dropped shoulder's seam: the welt's half-width (figure metres), how much it flattens the stitches under it, how far it stands up and its groove goes down (of the relief), how dark the groove */
 const DROP = { w: 0.0032, flat: 0.5, up: 0.55, down: 0.5, dark: 0.4 };
 const sstep = (a: number, b: number, x: number) => {
@@ -470,7 +471,9 @@ vec3 clShade(vec3 base, vec3 o, vec3 k, vec3 p, float fp) {
   float drift = toyNoise(p * 38.0) - 0.5;
   float each = (toyHash(vec3(o.y, 1.7, 0.3)) - 0.5) * k.x * k.y * (1.0 - o.z);
   float grain = (toyNoise(p * 2400.0) - 0.5) * (1.0 - smoothstep(0.1, 0.35, fp * 2400.0)) + (toyNoise(p * 900.0) - 0.5) * (1.0 - smoothstep(0.1, 0.35, fp * 900.0));
-  vec3 col = base * (1.0 + 0.09 * drift + 0.07 * each + 0.13 * grain + clWearK * vClA.z);
+  // (and a mottle a few millimetres across: the yarn's nap, lighter and darker tufts)
+  float nap = (toyNoise(p * 420.0) - 0.5) * (1.0 - smoothstep(0.15, 0.5, fp * 420.0));
+  vec3 col = base * (1.0 + 0.09 * drift + 0.07 * each + 0.16 * grain + 0.12 * nap + clWearK * vClA.z);
   return col * mix(clColor2, vec3(1.0), o.x);
 }
 `;
@@ -629,7 +632,8 @@ const fragColor = (kind: Kind) => /* glsl */ `
     }
     vec3 clT1 = normalize(cross(clN, abs(clN.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
     vec3 clT2 = cross(clN, clT1);
-    float clE = max(0.5 * clFp, 0.00012);
+    // (the slope over a step no finer than 1/25 of a column: a crease's knife edge shades as a hard line)
+    float clE = max(0.5 * clFp, 0.04 * clGauge.x);
     vec3 clO; vec3 clO1;
     float clH0 = clField(vRest, clK, clO);
     float clH1 = clField(vRest + clT1 * clE, clK, clO1);
