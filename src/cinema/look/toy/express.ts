@@ -62,7 +62,8 @@ const D = (ch: ChannelPose, pitch: number, roll: number, lean: number, shrug: nu
 
 /**
  * THE ATTITUDES. Sizes are the face lab's (look-toy-face.ts EXPR reads at ~1): the brows carry most of each, then the lids,
- * then the mouth's corners; every one a little lopsided.
+ * then the mouth's corners; every one a little lopsided. (The squints are small: on the human head a squint of 0.45 with the
+ * cheek up left June's wince a narrowed, twisted face, 04 at 20.7.)
  */
 export const ATTITUDES: Record<AttitudeName, AttitudeDef> = {
   // the brows drawn up and together, the eyes a little wide, the mouth stretched thin; the shoulders up, the head tilted
@@ -79,14 +80,14 @@ export const ATTITUDES: Record<AttitudeName, AttitudeDef> = {
   // intent: the brows down and together, their middles still up, the eyes open, the lips set; the chin down, in over the table
   serious: D({ browDownL: 0.45, browDownR: 0.4, browInnerUpL: 0.3, browInnerUpR: 0.25, lidUpL: 0.15, lidUpR: 0.12, lipPress: 0.3, lipCornerDepressL: 0.2, lipCornerDepressR: 0.16 }, 0.05, 0, 0.08, 0.1, -1),
   urgent: D({ browInnerUpL: 0.7, browInnerUpR: 0.6, browDownL: 0.45, browDownR: 0.4, lidUpL: 0.45, lidUpR: 0.38, lipStretchL: 0.3, lipStretchR: 0.25, lipCornerDepressL: 0.2, lipCornerDepressR: 0.15 }, 0.04, 0.05, 0.14, 0.3, -1),
-  angry: D({ browDownL: 0.9, browDownR: 0.8, squintL: 0.4, squintR: 0.3, noseWrinkleL: 0.4, noseWrinkleR: 0.3, lipPress: 0.4, lipCornerDepressL: 0.3, lipCornerDepressR: 0.25 }, 0.05, 0, 0.1, 0.2, -1),
-  frustrated: D({ browDownL: 0.6, browDownR: 0.5, browInnerUpL: 0.35, browInnerUpR: 0.25, squintL: 0.25, squintR: 0.2, lipPress: 0.5, lipCornerDepressL: 0.35, lipCornerDepressR: 0.3, chinRaise: 0.35 }, 0.03, -0.06, -0.03, 0.2, -1),
+  angry: D({ browDownL: 0.9, browDownR: 0.8, squintL: 0.25, squintR: 0.2, noseWrinkleL: 0.4, noseWrinkleR: 0.3, lipPress: 0.4, lipCornerDepressL: 0.3, lipCornerDepressR: 0.25 }, 0.05, 0, 0.1, 0.2, -1),
+  frustrated: D({ browDownL: 0.6, browDownR: 0.5, browInnerUpL: 0.35, browInnerUpR: 0.25, squintL: 0.15, squintR: 0.12, lipPress: 0.5, lipCornerDepressL: 0.35, lipCornerDepressR: 0.3, chinRaise: 0.35 }, 0.03, -0.06, -0.03, 0.2, -1),
   // not sure of the ground: worry's brows uneven, one eye narrowed, the mouth pulled to a side
-  uneasy: D({ browInnerUpL: 0.7, browInnerUpR: 0.45, browDownR: 0.3, squintR: 0.3, lidUpL: 0.15, lipStretchL: 0.2, lipStretchR: 0.4, lipCornerDepressL: 0.2, lipCornerDepressR: 0.15, mouthSide: -0.25, lipPress: 0.2 }, 0, -0.06, -0.03, 0.3, -1),
+  uneasy: D({ browInnerUpL: 0.7, browInnerUpR: 0.45, browDownR: 0.3, squintR: 0.18, lidUpL: 0.15, lipStretchL: 0.2, lipStretchR: 0.4, lipCornerDepressL: 0.2, lipCornerDepressR: 0.15, mouthSide: -0.25, lipPress: 0.2 }, 0, -0.06, -0.03, 0.3, -1),
   // the brows right up, the eyes bright, the smile wide with the cheeks; the chin and the chest up
   delight: D({ browInnerUpL: 0.6, browInnerUpR: 0.5, browOuterUpL: 0.95, browOuterUpR: 0.8, lidUpL: 0.3, lidUpR: 0.25, lipCornerPullL: 0.95, lipCornerPullR: 0.85, cheekRaiseL: 0.6, cheekRaiseR: 0.52, upperLipRaiseL: 0.2, upperLipRaiseR: 0.18 }, -0.05, 0.05, -0.03, 0.15, 1, { talk: 0.75 }),
   // one brow up, the grin to that side, the head cocked
-  tease: D({ browOuterUpL: 0.8, browInnerUpL: 0.3, browDownR: 0.25, squintR: 0.3, squintL: 0.1, lipCornerPullL: 0.85, lipCornerPullR: 0.55, cheekRaiseL: 0.5, cheekRaiseR: 0.3, dimpleL: 0.3 }, -0.02, 0.09, 0.04, 0, 1, { talk: 0.75 }),
+  tease: D({ browOuterUpL: 0.8, browInnerUpL: 0.3, browDownR: 0.25, squintR: 0.2, squintL: 0.08, lipCornerPullL: 0.85, lipCornerPullR: 0.55, cheekRaiseL: 0.5, cheekRaiseR: 0.3, dimpleL: 0.3 }, -0.02, 0.09, 0.04, 0, 1, { talk: 0.75 }),
   smug: D({ browOuterUpL: 0.6, browOuterUpR: 0.45, browInnerUpL: 0.2, browInnerUpR: 0.15, squintL: 0.15, squintR: 0.12, lipCornerPullL: 0.7, lipCornerPullR: 0.45, dimpleL: 0.4, lipPress: 0.2, cheekRaiseL: 0.35, cheekRaiseR: 0.2 }, -0.05, 0.07, -0.04, 0, 1, { talk: 0.75 }),
   // put on: the brows as high as they go, the eyes round, an open grin
   mock: D({ browInnerUpL: 0.9, browInnerUpR: 0.85, browOuterUpL: 1.0, browOuterUpR: 0.9, lidUpL: 0.6, lidUpR: 0.5, jawOpen: 0.3, lipCornerPullL: 0.5, lipCornerPullR: 0.45, cheekRaiseL: 0.3, cheekRaiseR: 0.25 }, -0.06, 0.04, -0.03, 0.35, 1),
@@ -94,9 +95,9 @@ export const ATTITUDES: Record<AttitudeName, AttitudeDef> = {
   // worried for someone: the inner brows up, one more, drawn together; the head tilted toward them, in a little
   concern: D({ browInnerUpL: 0.7, browInnerUpR: 0.5, browDownL: 0.3, browDownR: 0.32, lidUpL: 0.1, lidUpR: 0.08, lipCornerDepressL: 0.25, lipCornerDepressR: 0.2, lipPress: 0.15 }, 0.03, 0.08, 0.07, 0.05, -1),
   // one brow up, the other down, the mouth to a side; back in the chair
-  sceptic: D({ browOuterUpL: 0.9, browInnerUpL: 0.3, browDownR: 0.6, squintR: 0.45, lipCornerPullL: 0.3, dimpleL: 0.5, mouthSide: 0.35, lipPress: 0.3 }, -0.03, -0.08, -0.04, 0, 0),
+  sceptic: D({ browOuterUpL: 0.9, browInnerUpL: 0.3, browDownR: 0.6, squintR: 0.28, lipCornerPullL: 0.3, dimpleL: 0.5, mouthSide: 0.35, lipPress: 0.3 }, -0.03, -0.08, -0.04, 0, 0),
   // caught out: the brows up unevenly, one eye screwed, the teeth set in a stretched half smile; the head back and aside, the shoulders up
-  wince: D({ browInnerUpL: 0.8, browInnerUpR: 0.55, browDownR: 0.3, squintL: 0.25, squintR: 0.45, cheekRaiseR: 0.4, lipStretchL: 0.55, lipStretchR: 0.7, lipCornerPullL: 0.35, lipCornerPullR: 0.3, lowerLipDepressL: 0.25, lowerLipDepressR: 0.3, jawOpen: 0.05 }, -0.02, -0.07, -0.04, 0.45, 0),
+  wince: D({ browInnerUpL: 0.8, browInnerUpR: 0.55, browDownR: 0.3, squintL: 0.1, squintR: 0.22, cheekRaiseR: 0.25, lipStretchL: 0.45, lipStretchR: 0.55, lipCornerPullL: 0.35, lipCornerPullR: 0.3, lowerLipDepressL: 0.25, lowerLipDepressR: 0.3, jawOpen: 0.05 }, -0.02, -0.07, -0.04, 0.45, 0),
   tender: D({ lipCornerPullL: 0.45, lipCornerPullR: 0.36, browInnerUpL: 0.6, browInnerUpR: 0.5, cheekRaiseL: 0.35, cheekRaiseR: 0.3, lidDownL: 0.2, lidDownR: 0.16, squintL: 0.15, squintR: 0.12 }, 0.02, 0.1, 0.04, -0.1, 1),
   triumph: D({ browOuterUpL: 0.8, browOuterUpR: 0.7, browInnerUpL: 0.4, browInnerUpR: 0.35, lipCornerPullL: 1.0, lipCornerPullR: 0.9, cheekRaiseL: 0.75, cheekRaiseR: 0.65, squintL: 0.3, squintR: 0.25, upperLipRaiseL: 0.3, upperLipRaiseR: 0.25 }, -0.06, 0.05, 0, 0, 1, { talk: 0.75 }),
   calm: D({ browOuterUpL: 0.3, browInnerUpL: 0.15, lidDownL: 0.1, lidDownR: 0.1, lipPress: 0.1 }, 0.02, 0.04, 0.03, -0.1, 0),
