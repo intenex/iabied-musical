@@ -201,3 +201,37 @@ started from). `eyes.ts` and the lid run-time in `face.ts` have no owner now (th
 - **f2-7, June's lower cheeks rounder.** With the chin up the jaw at r.x 0.066 made a straight V from cheekbone to chin in
   three-quarter; jaw r.x 0.07, the cheek's mass down to the mouth's level (c.y 0.109, r.y 0.042): the outline rounds into the
   chin. Evidence: `out/r3/face2/n1/june.png` (the lab, before and after, front and three-quarter), `n1/faces.png` (01 at 46, 58).
+
+**State after f2-7** (all on `anim-r3`; the director's set at this state: `out/r3/face2/z1/sheet.jpg`: 01 at 41, 46, 60; 16 at 24,
+34; 19 at 51, 60 (Ada); 10 at 30; 01 9:16 at 60. `z1/cmp.jpg`: 01 at 41 and 46 before and after, beside `ref_073`; the camera
+moved between the two, another builder's). tsc clean. Frame cost unchanged; the bake adds one pass over the head's vertices
+near the eyes (`eyeSeamNormals`), and June's lid shells are 6% larger with the ball.
+
+**Next, ranked (face2's view at the stop):**
+1. **June's eyes against `ref_073` are still narrower on the face** (an eye is 0.24 of the face's width, the reference's 0.31).
+   The director's call this pass was taller, not wider. The next step if that call changes: FACE.june.eye r up with
+   `HEAD2.june.eye` in / out held (wider and taller together), x out by half the gain so the eyes stay one eye-width apart.
+2. **The lower lid's band in an upward look** (01 at 46): with `LID_SPAN.lowLook` 0.55 it is lid, not ball, and near the skin's
+   tone; what is left is the shell's shading against the cheek under it (materials.ts `TOY_LID`, `LID_FLAT`).
+3. **June's lips are pale** beside the reference's rose: the colour is materials.ts `SKIN.june.lip` / `lipAmt` (0.65), the skin
+   owner's. The volumes are there now (f2-6).
+4. **June's nose in a high three-quarter** (01 at 46) still shows a lit bridge from between the eyes: `HEAD2.june.nose.bridge`
+   (`rise` further back, a wider `k`), or the key's angle on it. Its length matches the reference in eye-widths.
+5. **June's jaw line under the ear** (a soft mass at the jaw's angle, never a carve): not started.
+6. **Felix** is still wider across the cheekbones than `ref_081` (cranium r.x 0.118: the hair is fitted to it, so narrow
+   the cheek and orbit first); his ears larger.
+7. **The expression sheet** after f2-6 / f2-7 was checked only at rest and smile (`m1/june.png`); `x1/sheet.jpg` (smile, laugh,
+   sad, worried, angry, surprised, both) is from f2-5. Skeptical, tender, tired and the visemes: the lab at t 7..19.
+8. `EYE_READ.a` (face.ts) for June was set by eye on the old opening: re-measure on the taller one (`tools/toyface/eyeread.py`).
+9. r3-face's items 3 (the notch under a lowered brow's inner end), 5 (the neck's trapezius flare) and Ada and Okafor
+   (no `HEAD2` entry) stand as written above.
+
+**Switches (face2):** `EYE_SEAM.on` false (the mesh's own normals at the eye's opening). Every changed number keeps its old
+value in a comment beside it (`rig.ts` FACE june / felix marked `r3:face2`; `HEAD2.june` eye, nose, lips).
+
+**Asks (face2)**
+- **materials.ts' owner:** `EYE_SEAM.flat` (sculpt-face.ts) must equal `LID_FLAT` (0.7): the skin's rim is given the lid
+  shell's shading normal. June's lip colour (item 3).
+- **r3-lips:** June's mouth is at FACE.mouth y 0.075 (was 0.077) with fuller rest lips (`HEAD2.june.lips`); Felix's at y 0.052
+  (was 0.055). The speech morphs ride `mouthFrame`, untouched.
+- **r3-hair:** Felix's jaw and chin are 7 mm lower (the stubble follows FACE); June's chin 7 mm higher.
