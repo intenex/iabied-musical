@@ -383,7 +383,7 @@ export function buildStrands(G: Groom): THREE.BufferGeometry {
 const VERT_PRE = /* glsl */ `
 attribute vec3 hairT;
 attribute vec4 hairA;
-uniform vec2 uHairView;
+uniform vec3 uHairView;
 varying vec3 vHairT;
 varying vec4 vHairP;
 `;
@@ -401,10 +401,13 @@ const VERT_BODY = /* glsl */ `
   float hW = abs( hairA.x ) * length( modelViewMatrix[0].xyz );
   float hPx = -mvPosition.z * 2.0 / ( projectionMatrix[1][1] * uHairView.x );
   float hDraw = max( hW, 0.5 * uHairView.y * hPx );
+  // (thinning, uHairView.z: short hairs widened to a pixel drop out by the share they were widened, so stubble far from
+  // the lens thins to a shade instead of filling in solid)
+  if ( uHairView.z > 0.5 && hairA.z > hW / hDraw ) hDraw = 0.0;
   mvPosition.xyz += hSide * hDraw * sign( hairA.x );
   gl_Position = projectionMatrix * mvPosition;
   vHairT = hTv;
-  vHairP = vec4( hairA.y, hairA.z, hairA.w, clamp( hW / hDraw, 0.0, 1.0 ) );
+  vHairP = vec4( hairA.y, hairA.z, hairA.w, clamp( hW / max( hDraw, 1e-9 ), 0.0, 1.0 ) );
 }
 `;
 const FRAG_PRE = /* glsl */ `
@@ -447,7 +450,7 @@ const FRAG_COLOR = /* glsl */ `
 `;
 
 /** the strands' material: vinyl's hair medium (so the look's lights, fills and the window's cap reach it) with the strand shading on top */
-export function strandMaterial(o: { color: number; env?: THREE.Texture; envI?: number; direct?: number }): THREE.MeshPhysicalMaterial {
+export function strandMaterial(o: { color: number; env?: THREE.Texture; envI?: number; direct?: number; thin?: boolean }): THREE.MeshPhysicalMaterial {
   const K = HAIR_LOOK;
   const m = vinyl({ color: o.color, rough: 1, sheen: 0, coat: 0, wrap: K.wrap, sss: K.sss, speckle: 0, medium: 'hair', aoAlb: K.aoAlb, ao: true, env: o.env, envI: o.envI, direct: o.direct, side: THREE.DoubleSide });
   const col = new THREE.Color(o.color);
@@ -456,7 +459,7 @@ export function strandMaterial(o: { color: number; env?: THREE.Texture; envI?: n
   col.getHSL(hsl);
   const warm = new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 0.7), 0.5).multiply(new THREE.Color(K.tintB[0], K.tintB[1], K.tintB[2]));
   const uniforms = {
-    uHairView: { value: new THREE.Vector2(1080, K.minPx) },
+    uHairView: { value: new THREE.Vector3(1080, K.minPx, o.thin ? 1 : 0) },
     uHairSpecA: { value: new THREE.Vector3(K.specA, K.specA, K.specA) },
     uHairSpecB: { value: new THREE.Vector3(warm.r, warm.g, warm.b).multiplyScalar(K.specB) },
     uHairLobe: { value: new THREE.Vector4(K.expA, K.expB, K.shiftA, K.shiftB) },
@@ -533,11 +536,132 @@ export function strandMesh(geo: THREE.BufferGeometry, mat: THREE.Material, sk: T
   mesh.frustumCulled = false;
   mesh.castShadow = false;
   mesh.receiveShadow = true;
-  const u = (mat.userData.hairUniforms as { uHairView: { value: THREE.Vector2 } } | undefined)?.uHairView;
+  const u = (mat.userData.hairUniforms as { uHairView: { value: THREE.Vector3 } } | undefined)?.uHairView;
   mesh.onBeforeRender = (r) => {
     if (!u) return;
     const rt = r.getRenderTarget();
     u.value.x = rt ? rt.height : r.getDrawingBufferSize(_size).y;
   };
+  return mesh;
+}
+
+// ====================================================================== stubble: short hairs on a morphing skin
+export interface StubbleSpec {
+  /** how many hairs, their length (head units, shortest to longest), half-width, colour, seed */
+  n: number;
+  len: [number, number];
+  w: number;
+  color: number;
+  seed: number;
+  /** how far each hair leans down from the skin's normal (0 = straight out) and strays (rad-ish) */
+  droop: number;
+  stray: number;
+  /** where they grow: 0 … 1 at a point of the skin (head space) with its normal */
+  density: (p: V3, n: V3) => number;
+}
+/**
+ * short hairs grown on a skin mesh (the face: sculpt-face.ts 'face'), each rooted in a triangle and carrying that triangle's
+ * morph deltas, so the stubble rides the jaw, the lips and the cheeks as the skin does (give the mesh the skin's
+ * morphTargetInfluences). Two points a hair; main thread (it reads the baked face), a few ms
+ */
+export function buildStubble(face: THREE.BufferGeometry, spec: StubbleSpec): THREE.BufferGeometry | null {
+  const P = face.getAttribute('position') as THREE.BufferAttribute | undefined;
+  const N = face.getAttribute('normal') as THREE.BufferAttribute | undefined;
+  const I = face.getIndex();
+  if (!P || !N || !I) return null;
+  const R = rng(spec.seed);
+  const nt = I.count / 3;
+  const cum = new Float64Array(nt);
+  let tot = 0;
+  const pt = (i: number): V3 => [P.getX(i), P.getY(i), P.getZ(i)];
+  const nm = (i: number): V3 => [N.getX(i), N.getY(i), N.getZ(i)];
+  for (let t = 0; t < nt; t++) {
+    const a = I.getX(t * 3), b = I.getX(t * 3 + 1), c = I.getX(t * 3 + 2);
+    const pa = pt(a), pb = pt(b), pc = pt(c);
+    const ctr: V3 = [(pa[0] + pb[0] + pc[0]) / 3, (pa[1] + pb[1] + pc[1]) / 3, (pa[2] + pb[2] + pc[2]) / 3];
+    const d = spec.density(ctr, vnorm(vadd(vadd(nm(a), nm(b)), nm(c))));
+    if (d > 0) tot += 0.5 * vlen(vcross(vsub(pb, pa), vsub(pc, pa))) * d;
+    cum[t] = tot;
+  }
+  if (tot <= 0) return null;
+  const n = spec.n;
+  const pos = new Float32Array(n * 4 * 3), nor = new Float32Array(n * 4 * 3), tan = new Float32Array(n * 4 * 3), par = new Float32Array(n * 4 * 4), ao = new Float32Array(n * 4);
+  const idx = new Uint32Array(n * 6);
+  const morphs = (face.morphAttributes.position ?? []) as THREE.BufferAttribute[];
+  const mo = morphs.map(() => new Float32Array(n * 4 * 3));
+  for (let h = 0; h < n; h++) {
+    // a triangle by area × density, a point in it
+    const x = R() * tot;
+    let lo = 0, hi = nt - 1;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (cum[m] < x) lo = m + 1;
+      else hi = m;
+    }
+    const a = I.getX(lo * 3), b = I.getX(lo * 3 + 1), c = I.getX(lo * 3 + 2);
+    let u = R(), v = R();
+    if (u + v > 1) {
+      u = 1 - u;
+      v = 1 - v;
+    }
+    const w = 1 - u - v;
+    const pa = pt(a), pb = pt(b), pc = pt(c);
+    const p: V3 = [pa[0] * w + pb[0] * u + pc[0] * v, pa[1] * w + pb[1] * u + pc[1] * v, pa[2] * w + pb[2] * u + pc[2] * v];
+    const na = nm(a), nb = nm(b), nc = nm(c);
+    const nr = vnorm([na[0] * w + nb[0] * u + nc[0] * v, na[1] * w + nb[1] * u + nc[1] * v, na[2] * w + nb[2] * u + nc[2] * v]);
+    const dir = vnorm([nr[0] + (R() - 0.5) * spec.stray, nr[1] - spec.droop + (R() - 0.5) * spec.stray, nr[2] + (R() - 0.5) * spec.stray]);
+    const len = spec.len[0] + (spec.len[1] - spec.len[0]) * R();
+    const rnd = R(), tone = R();
+    for (let q = 0; q < 4; q++) {
+      const tip = q >> 1;
+      const o = (h * 4 + q) * 3;
+      // (rooted a hair under the skin, so a morph's small slide never bares the root)
+      const k = tip ? len : -0.0003;
+      pos[o] = p[0] + dir[0] * k;
+      pos[o + 1] = p[1] + dir[1] * k;
+      pos[o + 2] = p[2] + dir[2] * k;
+      nor[o] = nr[0];
+      nor[o + 1] = nr[1];
+      nor[o + 2] = nr[2];
+      tan[o] = dir[0];
+      tan[o + 1] = dir[1];
+      tan[o + 2] = dir[2];
+      const o4 = (h * 4 + q) * 4;
+      par[o4] = (q & 1 ? 1 : -1) * spec.w * (tip ? 0.55 : 1);
+      par[o4 + 1] = tip;
+      par[o4 + 2] = rnd;
+      par[o4 + 3] = tone;
+      ao[h * 4 + q] = tip ? 1 : 0.8;
+      for (let m = 0; m < morphs.length; m++) {
+        const M = morphs[m];
+        mo[m][o] = M.getX(a) * w + M.getX(b) * u + M.getX(c) * v;
+        mo[m][o + 1] = M.getY(a) * w + M.getY(b) * u + M.getY(c) * v;
+        mo[m][o + 2] = M.getZ(a) * w + M.getZ(b) * u + M.getZ(c) * v;
+      }
+    }
+    const v0 = h * 4;
+    idx.set([v0, v0 + 1, v0 + 2, v0 + 1, v0 + 3, v0 + 2], h * 6);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('hairT', new THREE.BufferAttribute(tan, 3));
+  g.setAttribute('hairA', new THREE.BufferAttribute(par, 4));
+  g.setAttribute('ao', new THREE.BufferAttribute(ao, 1));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  if (mo.length) {
+    g.morphAttributes.position = mo.map((arr) => new THREE.BufferAttribute(arr, 3));
+    g.morphTargetsRelative = true;
+  }
+  return g;
+}
+/** the stubble's mesh on a skin mesh: its hairs (buildStubble), the strands' material thinned with distance, the skin's morph weights */
+export function stubbleMesh(skin: THREE.Mesh, spec: StubbleSpec, o: { env?: THREE.Texture; envI?: number; direct?: number }): THREE.Mesh | null {
+  const g = buildStubble(skin.geometry, spec);
+  if (!g) return null;
+  const mesh = strandMesh(g, strandMaterial({ color: spec.color, env: o.env, envI: o.envI, direct: o.direct, thin: true }), null);
+  mesh.name = 'stubble';
+  mesh.updateMorphTargets();
+  if (skin.morphTargetInfluences) mesh.morphTargetInfluences = skin.morphTargetInfluences;
   return mesh;
 }

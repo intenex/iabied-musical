@@ -1,7 +1,7 @@
 import { FACE, type CharId, type V3 } from './rig.ts';
-import { headExact } from './sculpt-face.ts';
+import { headExact, faceAnchors } from './sculpt-face.ts';
 import { HAIR_MASS, juneKnot } from './follow.ts';
-import { makeScalp, rng, slerp, spline, vadd, vcross, vdot, vnorm, vsub, type Groom, type Guide, type Layer, type Scalp } from './hair.ts';
+import { makeScalp, rng, slerp, spline, vadd, vcross, vdot, vnorm, vsub, type Groom, type Guide, type Layer, type Scalp, type StubbleSpec } from './hair.ts';
 
 /**
  * DESIGNER TOY · THE GROOMS: each character's hair as guide curves for hair.ts buildStrands. Pure (runs in the meshing
@@ -40,7 +40,9 @@ export function juneHairline(th: number) {
 /** Felix: a square front, the temples a little back, a sideburn in front of each ear, clear of the ear, low at the nape */
 export function felixHairline(th: number) {
   const at = Math.abs(th);
-  return 0.1 + 0.118 * Math.cos(th) + 0.02 * Math.cos(2 * th) + 0.05 * Math.exp(-(((at - 1.6) / 0.3) ** 2)) + 0.03 * Math.exp(-(((at - 0.62) / 0.2) ** 2)) - 0.03 * Math.exp(-(((at - 1.3) / 0.1) ** 2));
+  // (irregular: it wanders a few mm, so the front is no ruled edge)
+  const ragged = 0.005 * Math.sin(th * 9 + 1.3) + 0.0035 * Math.sin(th * 23 + 0.4) + 0.002 * Math.sin(th * 41 + 2.2);
+  return ragged + 0.1 + 0.118 * Math.cos(th) + 0.02 * Math.cos(2 * th) + 0.05 * Math.exp(-(((at - 1.6) / 0.3) ** 2)) + 0.03 * Math.exp(-(((at - 0.62) / 0.2) ** 2)) - 0.03 * Math.exp(-(((at - 1.3) / 0.1) ** 2));
 }
 export const HAIRLINE: Partial<Record<CharId, (th: number) => number>> = { june: juneHairline, felix: felixHairline };
 
@@ -253,9 +255,7 @@ function groomFelix(): Groom {
   const H = FELIX_HAIR;
   const M = HAIR_MASS.felix;
   const side: Guide[] = [], top: Guide[] = [], quiff: Guide[] = [];
-  // (an irregular hairline: it wanders a few mm, so the front is no ruled edge)
-  const ragged = (th: number) => felixHairline(th) + 0.005 * Math.sin(th * 9 + 1.3) + 0.0035 * Math.sin(th * 23 + 0.4) + 0.002 * Math.sin(th * 41 + 2.2);
-  for (const rt of roots(S, ragged, H.n, R, 0.0015)) {
+  for (const rt of roots(S, felixHairline, H.n, R, 0.001)) {
     const d = rt.d;
     const tp = ss(0.3, 0.62, d[1]);
     const fr = ss(0.15, 0.6, d[2]) * ss(0.3, 0.55, d[1]);
@@ -265,9 +265,9 @@ function groomFelix(): Groom {
     const cTop: V3 = [Math.sin(psi), 0, Math.cos(psi)];
     // (the sides comb down behind the ear and back in front of it: nothing hangs onto the temples)
     const fz = ss(-0.1, 0.5, d[2]);
-    const want = vnorm([mix((R() - 0.5) * 0.25, cTop[0], tp), mix(mix(-1, -0.25, fz), 0, tp), mix(mix(-0.3, -1, fz), cTop[2], tp)]);
+    const want = vnorm([mix((R() - 0.5) * 0.25, cTop[0], tp), mix(mix(-1, -0.6, fz), 0, tp), mix(mix(-0.3, -0.8, fz), cTop[2], tp)]);
     // (fewer, fatter locks on top: `keep` of the roots there)
-    if (tp > 0.5 && R() > H.top.keep) continue;
+    if (tp > 0.5 && rt.over > 0.02 && R() > H.top.keep) continue;
     const k = tp > 0.5 ? 9 : 5;
     // (the top's locks curl over to their tips; the front's stay up, leaning back off the forehead)
     const curl = tp > 0.5 ? mix(1.9 + 0.5 * R(), 0.9 + 0.3 * R(), fr) : 1;
@@ -280,13 +280,15 @@ function groomFelix(): Groom {
       const t = vnorm(vsub(want, [n[0] * vdot(want, n), n[1] * vdot(want, n), n[2] * vdot(want, n)]));
       const a = a0 * (1 - curl * s);
       const st = len / (k - 1);
-      p = [p[0] + (t[0] * Math.cos(a) + n[0] * Math.sin(a)) * st, p[1] + (t[1] * Math.cos(a) + n[1] * Math.sin(a)) * st, p[2] + (t[2] * Math.cos(a) + n[2] * Math.sin(a)) * st];
+      // (the front grows UP off the hairline, not out along the forehead's normal: a quiff, not a peak over the brow)
+      const up = fr > 0 ? vnorm([n[0] * (1 - 0.75 * fr), n[1] * (1 - 0.75 * fr) + 0.73 * fr, n[2] * (1 - 0.75 * fr) - 0.18 * fr]) : n;
+      p = [p[0] + (t[0] * Math.cos(a) + up[0] * Math.sin(a)) * st, p[1] + (t[1] * Math.cos(a) + up[1] * Math.sin(a)) * st, p[2] + (t[2] * Math.cos(a) + up[2] * Math.sin(a)) * st];
       const h = S.h(p);
       if (h < 0.0012) p = vadd(p, n, 0.0012 - h);
       pts.push(p);
     }
     // (a soft hairline: the locks thin toward it)
-    (fr > 0.5 ? quiff : tp > 0.5 ? top : side).push({ pts, r: mix(0.4, 1, ss(0, 0.03, rt.over)) });
+    (fr > 0.5 ? quiff : tp > 0.5 ? top : side).push({ pts, r: mix(0.6, 1, ss(0, 0.03, rt.over)) });
   }
   const W0 = 0.0008, W1 = 0.00036;
   const massW = (_u: number, h: number) => ss(M.lo, M.hi, h);
@@ -300,3 +302,38 @@ function groomFelix(): Groom {
 
 /** each character's groom (none: the sculpted shell, sculpt.ts HAIR) */
 export const GROOMS: Partial<Record<CharId, () => Groom>> = { june: groomJune, felix: groomFelix };
+
+// ====================================================================== stubble
+/**
+ * FELIX_STUBBLE: his short beard as hairs (hair.ts buildStubble) on the face's skin: `n` hairs `len` long (head units), over
+ * the upper lip (to `nose` under the nose's tip), the chin, and along the jaw up toward the sideburns under a line rising
+ * `rise` per unit out from the mouth's corner; clear of the lips (`lip`: the clear oval's half-height, its half-width
+ * × the mouth's), soft at its upper edge (`soft`), `cheek` of the chin's density out on the cheeks, thinning where the skin
+ * turns under the jaw
+ */
+export const FELIX_STUBBLE = { n: 10000, len: [0.0015, 0.003] as [number, number], w: 0.00036, color: 0x241812, nose: 0.014, rise: 0.62, lip: 0.0125, lipW: 1.2, soft: 0.024, cheek: 0.5 };
+/** a character's stubble (none: clean-shaven, or `&toyhair=shell`) */
+export function stubbleOf(id: CharId): StubbleSpec | null {
+  if (id !== 'felix') return null;
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyhair') === 'shell') return null;
+  const K = FELIX_STUBBLE;
+  const A = faceAnchors(id);
+  const hw = FACE[id].mouth.hw;
+  const my = A.mouth[1], ny = A.nose[1];
+  return {
+    n: K.n,
+    len: K.len,
+    w: K.w,
+    color: K.color,
+    seed: 0x5b0b1e,
+    droop: 0.55,
+    stray: 0.5,
+    density: (p, n) => {
+      const ax = Math.abs(p[0]);
+      const out = ss(hw * 0.95, hw * 1.45, ax);
+      const top = mix(ny - K.nose, my + 0.004 + Math.max(0, ax - hw * 1.15) * K.rise, out);
+      const lips = ss(1.0, 1.45, Math.hypot(p[0] / (hw * K.lipW), (p[1] - my) / K.lip));
+      return ss(0, K.soft, top - p[1]) * lips * ss(-0.8, -0.3, n[1]) * ss(-0.035, -0.005, p[2]) * ss(-0.02, 0.0, p[1]) * mix(1, K.cheek, out * ss(0.0, 0.03, p[1] - my + 0.02));
+    },
+  };
+}

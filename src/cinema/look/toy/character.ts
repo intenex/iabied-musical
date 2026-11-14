@@ -7,8 +7,8 @@ import { FLESH, FLESH_CALM, HEAD_DRAG, HOLD_CREEP, LOCKS, clothBones, lagOf, sag
 import { animOn } from './anim.ts';
 import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
 import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
-import { capLook, strandMaterial, strandMesh } from './hair.ts'; // r3:hair
-import { HAIR_COLOR } from './hair-groom.ts'; // r3:hair
+import { capLook, strandMaterial, strandMesh, stubbleMesh } from './hair.ts'; // r3:hair
+import { HAIR_COLOR, stubbleOf } from './hair-groom.ts'; // r3:hair
 import { clothFor } from './cloth.ts'; // r3:cloth
 
 // (the face moved to face.ts; re-exported for the callers that import it from here)
@@ -526,6 +526,15 @@ export class ToyCharacter {
     }
     if (geo.bands) rigid(geo.bands, look(W.bands), this.headGroup, 'bands');
     this.faceRig.build(geo, wear, rigid, lidM);
+    // r3:hair (stubble: short hairs on the face's skin, riding its morphs; hair.ts buildStubble)
+    const stubSpec = stubbleOf(id);
+    const stub = stubSpec && this.faceRig.face ? stubbleMesh(this.faceRig.face, stubSpec, { env, envI: 0.4, direct: CAST_DIRECT }) : null;
+    if (stub) {
+      stub.visible = !hide.has('stubble');
+      this.headGroup.add(stub);
+      this.meshes.push(stub);
+      this.allMats.push({ m: stub.material as THREE.MeshPhysicalMaterial, envI: 0.4 });
+    }
     // hands: one skinned hand (right), mirrored for the left, each with its own small skeleton
     const hb = handBindJoints();
     for (const side of ['R', 'L'] as const) {
