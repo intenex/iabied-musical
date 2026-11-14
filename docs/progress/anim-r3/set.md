@@ -146,8 +146,10 @@ streaks), a few operations per facade pixel. Measure on a quiet machine before r
 **Crawl.** A 2 s clip of the wide with the window and the tiled wall (book-01 29-31, 720p, 30 fps:
 `out/r3/set2/s3/wide-29-31.mp4`): three consecutive frames of the wall at 4x show the grout and the glints holding still
 (`s3/crawl.jpg`); a static patch of the window holds 41-48 dB frame to frame. The wall's own patch dips to 24-29 dB on
-some frames: heads cross near it and the shot drifts, so that number is not a clean crawl measure. Owed: the same clip
-with a locked camera and nobody in front of the wall (`&toycam=...`), at 1080p.
+some frames: heads cross near it and the shot drifts, so that number is not a clean crawl measure. So a second clip
+with a locked camera at 1080p (`s3/locked-60-61.mp4`, 1 s, `&toycam=0.3,1.6,2.6,0.9,1.25,-2.3,28`: the window, the tiled
+wall, the rail and the fridge in one wide, `s3/locked.jpg`): frame to frame the tiles hold 52-72 dB, the fridge door
+46-66 dB, the city in the window 44-65 dB (all three dip to 41-42 dB on the encoder's key frames only). No crawl.
 
 **Not checked:** the interaction QA (`render/toy-qa.ts`) was not run (the rail and the plants are against the wall and on
 the sill, outside every grip and seat, by the layout's numbers only); the open freezer in 05 was not found on a still
