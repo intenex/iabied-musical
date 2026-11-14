@@ -2,6 +2,9 @@
 
 ## RESUME HERE
 
+**Latest (2026-11-14 07:05 UTC): read the "hair3" section at the end first** (the soft hairline, the stubble as a blended
+shade, June's fringe in broad lifted locks, the dim rooms' lift). What is left is ranked there.
+
 **State (2026-11-14 05:15 UTC, the round's wrap-up):** June's and Felix's hair are strands, Felix has stubble as hairs;
 all landed on `anim-r3` (last: `1812d238d`). Checked on the new heads (r3-face's, landed mid-round) in book-01 (17, 30, 41,
 46, 60, 84), book-16 (24, 33.7), book-19 (51, 60.2), 16:9 and 9:16, from behind, above and the side of each head (no bald
@@ -147,3 +150,63 @@ and without strands) and `out/r3/hair2/d/` (after; `grid.png` the closes, `grid2
 2. A small skin gap can show where the fringe's last lock lifts off the temple's tufts (book-06 at 18).
 3. The low-light floor was judged on book-10 at 60 and book-06 only: look at 11 and 12 and nudge `floor` / `knee`.
 4. Not re-timed: June has about 5,700 more temple strands and 2,300 more fringe strands than at the cost measurement.
+
+## hair3 (r3-hair3): the soft hairline, the stubble as a shade, June's fringe with body, the dim rooms
+
+A short last pass (50 minutes). Files: `hair.ts`, `hair-groom.ts`; hooks marked `// r3:hair3` in `character.ts` (the head's
+skin mesh kept in `headSkin`, and 10 lines after the stubble's that add the hairline's baby hairs on the face's and the
+head's skin) and `sculpt.ts` (`HAIR_CAP_GEO.inset`: June 0.006, Felix 0.005, was 0.005 and 0.0012).
+
+**What landed**
+- `85e33c266` **Felix's stubble is a soft shadow of fine hairs.** `buildStubble` makes a tapered blade a hair (three
+  vertices, was a quad); the stubble's material is blended (`strandMaterial({ thin: true, alpha })`: transparent, no depth
+  write): a hair thinner than a pixel is drawn at `alpha` x its share of the pixel (`uHairAlpha`, `vHairP.w`) and fades to
+  its tip, so in mediums and wides it is an even shade and never dots (the old random drop-out is gone). `FELIX_STUBBLE`:
+  `n` 34,000 (was 10,000), `len` 1.1-2.2 mm, `w` 0.19 mm half-width, `alpha` 1.9; the upper edge is a feather (`up`,
+  `soft` 0.05, `softLip`, `feather` 1.7), no chin-strap line.
+- `f1b85fb1a` **June's fringe has body.** `JUNE_HAIR.fringe`: `lift` 0.021 (was 0.013) and the lift comes at the root;
+  `locks` [4, 3] broad locks a curtain, every strand's tip leaning `clump` (0.6) of the way to its lock's tip, gathering
+  late (side by side off the root: gathering early drew a row of rolls); the right curtain's last lock goes on past the
+  eye's corner and down beside the eye, turning in to the cheekbone (`cheek`: azimuth past the corner, height from the
+  eye's, the bow out). Every other lock still ends above the brow. Layer: `r0` 0.0092, `flat` 0.4.
+- `fd6f3c233` **A soft hairline (the second checker's first item).** Three causes of the sawtooth, three fixes:
+  1. a big lock's round root (Felix's quiff, `r0` 17 mm) reached below the line as a tooth: a lock is now no wider at
+     its root than its root is above the line (`groomFelix`, the `r:` of each guide);
+  2. the front edge had no hair of its own: `FELIX_HAIR.edge`, 300 small locks of 16 fine strands rooted within 7 mm of
+     the line, growing up and back 12-24 mm (layer `edge`);
+  3. the cap's edge and the roots met the skin in a line: **baby hairs**, `HAIRLINE_FUZZ` / `hairlineFuzzOf` (June 14,000,
+     Felix 18,000 hairs of 5-11 mm, blended like the stubble, mesh name `hairline`): rooted in the skin from `band`
+     (13-14 mm) below the line, thinning to nothing there, to `over` above it, combed up and away from the line along the
+     skin; the cap is drawn back under them; `FELIX_RAGGED` 0.3 scales the line's wander (1 was the teeth).
+- (this landing) **The dim rooms.** `HAIR_LOOK.floorE` (0.18), `floorK` (0.3): the low-light floor also lifts in proportion
+  to the light that reaches the hair (the diffuse light over the albedo), strongest where that light is about `floorK`
+  and gone under the pendant, so 11~balance at 6 shows dark brown locks, a dark room's hair doesn't glow and a lit
+  scene is unchanged. A first try without the `floorK` fall-off turned the hair mid-brown under the pendant: keep it.
+
+**Switches:** `&toyhide=hairline` hides the baby hairs, `&toyhide=stubble` the stubble; `HAIRLINE_FUZZ.<id>.n = 0`,
+`FELIX_HAIR.edge.n = 0`, `HAIR_LOOK.floorE = 0`, `JUNE_HAIR.fringe.clump = 0` and `locks: [1, 1]` turn each off.
+
+**Cost:** strands are unchanged for June (the fringe's count is the same) and +4,800 fine strands for Felix (`edge`).
+The blended hairs are 34,000 + 18,000 triangles on Felix and 14,000 on June; the ones rooted in the face carry its
+morphs (about 100,000 vertices x the morph count in the morph texture on Felix). Stills at 1080p `&toysamples=4` were
+0.3-0.8 s a frame warm, as before, on a loaded machine; not measured in isolation.
+
+**Checked** (1080p, `&toysamples=4`, full size): book-01 at 14, 41, 46, 60, 84; book-02 at 34; book-07 at 6; book-03 at
+14; book-16 at 14; 11~balance at 6; book-13 at 2. Evidence in the main checkout: `out/r3/hair3/base/` (before),
+`s1/cmp84.png` (the stubble before and after), `s5/both.png` and `s5/b07c.png` (the hairline and the fringe),
+`dim/bal.jpg` and `dim3/balc.png` (the dim room before and after).
+
+**Not done, ranked (the director's list)**
+1. **The strands' shadow on the forehead** (item 3). Not started. The pendant's shadow map is blurred 45 texels in a
+   close (set.ts PENDANT_SHADOW), so letting the strands into it would show nothing; do it as an analytic shade: a
+   blended multiply mesh built from the face's own triangles (as `buildStubble` roots its hairs, so it rides the
+   morphs), weighted by the distance to the fringe guides' footprints dropped a little down the forehead.
+2. **June's knot** (item 4) is still a fuzzy ball: `JUNE_HAIR.knot` and the `knot` layer (`fly` 0.07 is most of the
+   fuzz; wind the loops in one sense round the bun's axis instead of at every tilt).
+3. Not checked this pass for lack of time: from behind and above (the cap drawn back: look for skin between Felix's
+   front roots from above), 9:16, a stepped clip for crawl in the blended hairs, book-11 and book-12 stills (only
+   11~balance and 13 were looked at), Ada and Okafor after the rebase on r3-cast's grooms.
+4. Felix's hairline has a darker row right at the line in book-07 at 6 (the edge locks' roots plus the baby hairs):
+   `FELIX_HAIR.edge.kids` or `HAIRLINE_FUZZ.felix.alpha` down a step if it reads as a drawn line.
+5. June's fringe edge: the lower tips are opaque strands; a few short points remain. The blended material could carry
+   the fringe's last centimetre if a layer's tips are built as a second, blended mesh.

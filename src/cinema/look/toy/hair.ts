@@ -64,6 +64,8 @@ export type Field = (x: number, y: number, z: number) => number;
  *   area           the area lights' share of the highlights (the window, the screens, the rims: they surround a head, and at
  *                  full strength their lobes summed to an even brown over all of it; with the highlights off the hair is black)
  *   minPx          the thinnest a strand is drawn (pixels)
+ *   floorE, floorK the same lift in proportion to the light reaching the hair (so a dim room's hair shows its locks and a
+ *                  dark one's doesn't glow), strongest where that light is about `floorK`, gone under the pendant; 0: off
  *   floor, knee    the low-light floor: where the lit hair is darker than about `knee` (scene-linear luminance) a little of
  *                  the hair's own warm tone is added, shaped by the lock's depth, the lock's and the strand's tone and the
  *                  outline's rim, so locks still read in the dim films; it fades out as the hair gets light (nothing in a
@@ -94,6 +96,8 @@ export const HAIR_LOOK = {
   minPx: 1.15,
   floor: 0.012,
   knee: 0.02,
+  floorE: 0.18,
+  floorK: 0.3,
 };
 
 /** the cap under the strands: the hair's colour × `dark`, matte */
@@ -546,7 +550,10 @@ export function strandMaterial(o: { color: number; env?: THREE.Texture; envI?: n
 	float hLum = dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) );
 	float hRim = 1.0 - clamp( abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ), 0.0, 1.0 );
 	float hStruct = ( 0.3 + 0.7 * vAO ) * max( 0.0, 0.55 + 1.0 * ( vHairP.z - 0.5 ) + 0.4 * ( vHairP.y - 0.5 ) * vHairP.w + 0.7 * hRim * hRim );
-	outgoingLight += uHairFloor.rgb * hStruct * exp( -hLum / max( uHairFloor.a, 1e-5 ) );
+	// (… and by the light that reaches the hair, HAIR_LOOK.floorE: in a dim room the locks read in the room's own light, and
+	// in the dark nothing glows)
+	float hE = dot( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) ) / max( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-4 );
+	outgoingLight += uHairFloor.rgb * hStruct * ( 1.0 + ${(K.floorE / Math.max(K.floor, 1e-6)).toFixed(3)} * hE * exp( -hE / ${K.floorK.toFixed(3)} ) ) * exp( -hLum / max( uHairFloor.a, 1e-5 ) );
 }
 #include <opaque_fragment>`,
       'low-light floor',
