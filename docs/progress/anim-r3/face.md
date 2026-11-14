@@ -45,7 +45,9 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
   the lash piece stops at the corners. The lids no longer bake occlusion from the face round them (in the opening every far
   tap met the surround and the whole lid baked near its floor: a darker lid in a paler rim). The brows' shapes begin just
   under the fold (`BROW2.lid`), so the fold comes down a little with the brow instead of the skin between creasing.
-  **For r3-eyes / r3-skin:** what is left of the goggles in `out/r3/face/w33/sheet.jpg` (lids at blink 0.6) is tone, not
+  Checked in the films at bb4ce73bc: book-05 at 6 (Felix laughing, eyes shut) beside the check's frame, `out/r3/face/chk/cmp05.jpg`:
+  lash lines, no pale ovals; book-01 9:16 at 60 (June, lids low): `w34/sheet.jpg`.
+  **For r3-eyes / r3-skin:** what was left of the goggles in the lab, `out/r3/face/w33/sheet.jpg` (lids at blink 0.6) is tone, not
   step: the lid shells' skin is darker and more saturated than the face round them (the face material has the new head's
   lighter zones, the lids' `wear('skin')` has not). Tried and backed out: shells just OVER the skin (1.068) to cover the rim:
   where they stood out they read as hard-edged darker patches (`w30/sheet.jpg`).
