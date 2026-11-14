@@ -189,3 +189,7 @@ started from). `eyes.ts` and the lid run-time in `face.ts` have no owner now (th
   0.024, 0.028], mouth y 0.075. The lower lid's edge over the iris's lower sixth (`HEAD2.june.eye.down` 0.305, lidDown -0.285).
   Evidence: `out/r3/face2/h2/ba.png` (01 at 46 and 58, before and after), `h2/june.png` and `h2/diff.png` (the lab), `h2/cmp.png`
   (beside `ref_073`).
+- **f2-5, the lower lid follows an upward look; June's lash line thicker.** `face.ts` `LID_SPAN.lowLook` 0.55 (was 0.2: in an
+  upward look a pale crescent of ball showed under June's iris, 01 at 46 and 58; at 0.55 the lid's edge stays at the iris and no
+  bag shows under Felix's eyes at 01 16); `eyes.ts` `LID_PAINT.upper.june` w 0.045, wOut 0.06 (the upper lid a clean dark arc,
+  thicker outward). Both marked `// r3:face2`. Evidence: `out/r3/face2/k1/faces.png` (01 at 41, 46, 58 June; 16 Felix).

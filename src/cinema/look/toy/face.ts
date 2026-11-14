@@ -449,7 +449,7 @@ export const LID_SHUT = { flat: 0.22, from: 0.6 };
  * smile lowered the upper lid as well and the eye read sleepy; a smile's eye narrows from below.
  * `&toylidspan=k` overrides
  */
-export const LID_SPAN = { k: 0.45, upSquint: 0.2, restUp: 0.05, lowLook: 0.2 };
+export const LID_SPAN = { k: 0.45, upSquint: 0.2, restUp: 0.05, lowLook: 0.55 }; // r3:face2 (lowLook 0.2: in an upward look a pale crescent of ball showed under June's iris, 01 at 46 and 58)
 {
   const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toylidspan') ?? NaN) : NaN;
   if (Number.isFinite(q) && q > 0 && q <= 2) LID_SPAN.k = q;

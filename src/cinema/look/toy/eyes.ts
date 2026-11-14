@@ -537,7 +537,7 @@ const ss = (a: number, b: number, x: number) => {
 export const LID_PAINT = {
   on: !OFF.has('lidpaint'),
   upper: {
-    june: { w: 0.03, wOut: 0.04, col: [0.13, 0.08, 0.07], k: 1 },
+    june: { w: 0.045, wOut: 0.06, col: [0.13, 0.08, 0.07], k: 1 }, // r3:face2 (w 0.03, wOut 0.04: the reference's upper lid is a clean dark arc, thicker outward)
     felix: { w: 0.016, wOut: 0.008, col: [0.3, 0.2, 0.17], k: 1 },
     ada: { w: 0.02, wOut: 0.015, col: [0.22, 0.14, 0.12], k: 1 },
     okafor: { w: 0.02, wOut: 0.008, col: [0.3, 0.2, 0.17], k: 1 },
