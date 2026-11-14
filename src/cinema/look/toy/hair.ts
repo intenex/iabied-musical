@@ -59,6 +59,8 @@ export type Field = (x: number, y: number, z: number) => number;
  *   root, tip      the albedo at the root (× this, up to `rootU` along the strand) and at the tip (× this)
  *   tone           lock-to-lock and strand-to-strand tone (± half of each)
  *   envSpec        how much of the room's mirror reflection is kept (a ribbon is not a mirror)
+ *   amb            the room's diffuse light on the hair × this: hair scatters more of it than so dark an albedo returns, and
+ *                  without it the side away from the lamps is a black cut-out with no strands
  *   area           the area lights' share of the highlights (the window, the screens, the rims: they surround a head, and at
  *                  full strength their lobes summed to an even brown over all of it; with the highlights off the hair is black)
  *   minPx          the thinnest a strand is drawn (pixels)
@@ -84,6 +86,7 @@ export const HAIR_LOOK = {
   tone: [0.5, 0.3] as [number, number],
   envSpec: 0.12,
   area: 0.4,
+  amb: 7,
   minPx: 1.15,
 };
 
@@ -521,7 +524,7 @@ export function strandMaterial(o: { color: number; env?: THREE.Texture; envI?: n
 		}`,
       'area lights',
     );
-    f = swap(f, '#include <aomap_fragment>', `reflectedLight.indirectSpecular *= ${K.envSpec.toFixed(3)};\n#include <aomap_fragment>`, 'room reflection');
+    f = swap(f, '#include <aomap_fragment>', `reflectedLight.indirectSpecular *= ${K.envSpec.toFixed(3)};\nreflectedLight.indirectDiffuse *= ${K.amb.toFixed(3)};\n#include <aomap_fragment>`, 'room reflection');
     sh.fragmentShader = f;
   };
   m.customProgramCacheKey = () => `${prevKey.call(m)}-strands`;
