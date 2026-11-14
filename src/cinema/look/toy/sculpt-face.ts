@@ -135,9 +135,9 @@ export interface Head2 {
 export const HEAD2: Partial<Record<CharId, Head2>> = {
   june: {
     // (orbit c [0.055, 0.14, 0.057] r.x 0.04: a plate from temple to temple; nearer the middle and further back, the face turns toward the ears from the eyes' outer corners)
-    orbit: { c: [0.05, 0.14, 0.053], r: [0.036, 0.05, 0.042], k: 0.03 },
+    orbit: { c: [0.048, 0.146, 0.051], r: [0.033, 0.042, 0.042], k: 0.03 },
     ridge: { c: [0.036, 0.19, 0.069], r: [0.044, 0.028, 0.032], k: 0.034 },
-    muzzle: 0.009,
+    muzzle: 0.011,
     nose: {
       // (proj 0.021, bridge r0 0.005 r1 0.008 rise -0.003: against ref_073 a long nose with a lit bridge; hers is a small soft tip, the bridge barely there)
       // (the director: "a button stuck on": a slightly longer soft bridge)
@@ -152,8 +152,8 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
       // (y 0.0044 / -0.0064, z -0.0012 / -0.002, r 0.0056 / 0.0072 at the first landing: a pout standing out of the profile
       // past the line from the nose's tip to the chin)
       // (on the wider mouth, hw 0.032: upper r 0.005 / lower 0.0058 at z -0.003 / -0.0038 were a duck's bill in three-quarter)
-      upper: { y: 0.0034, z: -0.0036, r: 0.0042, taper: 0.22, reach: 1.0, k: 0.0055 },
-      lower: { y: -0.0048, z: -0.0044, r: 0.0052, taper: 0.2, reach: 0.9, k: 0.005 },
+      upper: { y: 0.0034, z: -0.0038, r: 0.0042, taper: 0.22, reach: 1.0, k: 0.0055 },
+      lower: { y: -0.0046, z: -0.0044, r: 0.005, taper: 0.2, reach: 0.9, k: 0.005 },
       lift: 0.0024,
       bow: { amp: 0.0026, x: 0.25, w: 0.17, dip: 0.0022 },
       tubercle: 0.0008,

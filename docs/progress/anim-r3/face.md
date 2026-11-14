@@ -8,7 +8,7 @@ those blocks alone. Branch `r3-face`, dev server :5451. Scratch: `~/code/iabied-
 
 ## RESUME HERE
 
-**State:** ten landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
+**State:** eleven landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
 FACE), every existing morph and channel working on them, the smile reworked, the necks tapered. r3-eyes re-fit the lids to
 the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new head. Ada and Okafor are untouched (no
 `HEAD2` entry: the toy's head; the director's call: June and Felix only this round). Next, in order:
@@ -31,6 +31,13 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
    vertex: Felix's is slower, his hair's field) and `bakeMorphs` on the face piece's 53 k vertices.
 
 **Landed**
+- landing 11 (the director's third review: June's "lower face still reads puffy with a small pout pushed forward", "the cheek
+  on the shadow side bulges out past the eye" at book-01 41, "the forehead tall and flat"): her cheek's mass smaller, higher
+  and further back, the jaw narrower and less deep, a smaller chin: from the cheekbones the face tapers to a small soft chin;
+  the orbit slimmer (the far eye sits near the outline in three-quarter); the muzzle flush (`HEAD2.muzzle` 0.011) and the
+  lips on the face's front plane (in profile they barely pass the line from the nose's tip to the chin); the mouth wider
+  (hw 0.034); the skull's top lower so the forehead rounds back (FACE.cranium r.y 0.123). The closed-mouth rest, a smile
+  and a tender look checked: `out/r3/face/w26/sheet.jpg`; book-01 at 41 and 46: `w26/film.jpg`.
 - landing 10: Felix against `ref_017`: his eyes larger and nearer each other (x 0.047, r 0.037; the first review's smaller
   eyes were for June), a bigger rounded nose tip on a broader bridge (FACE.nose r, `HEAD2.nose.proj` 0.033), longer brows.
   `out/r3/face/w24/sheet.jpg`, `out/r3/face/l9/cmpF.jpg` (book-01 at 16 and 84 beside `ref_017`).
