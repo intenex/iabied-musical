@@ -2,50 +2,60 @@
 
 ## RESUME HERE
 
-**State.** Landed on `anim-r3`: the new eyeball shader, the lids' paint (lash line, lower rim), June's lash fringe, the
-brows as hair. Next in order: the re-fit to r3-face's new head when it lands (see "Re-fit"), then run-time polish, then
-the eyeball's fine tuning against `ref_073` / `ref_017`. June and Felix only this round (the director's call: Ada and
-Okafor share the code and are not to be broken; they have entries in every table, untuned).
+**State (after the director's review of the integrated head, 9f33c618).** Landed on `anim-r3`, in the director's order:
+1. **Colour**: dark warm irises that read as one soft disc with the pupil (June `0x3d2212`, Felix `0x4a2a16`), the fill and
+   sky reflections all but off, the key highlight sized to the iris (`CATCH.r` x irisA) and lowered (`CATCH.level` 0.95: at
+   1.6 it spread into a pale glare over the iris once the lens went wide open on faces), a lower, warmer white that keeps
+   its warmth under a cool fill.
+2. **Bulge and stare**: on the new heads (sculpt-face.ts `HEAD2`) the lids rest over the top of the iris and on its bottom
+   (r3-face set FACE `lidUp` 0.25, `lidDown` -0.36 / -0.34 for it), every lid move is scaled to the almond (`LID_SPAN.k`
+   0.45 in face.ts `aimEyes`), and the ball goes into warm shade toward the fold all round and into the corners (the
+   shader takes the opening, `HEAD2[id].eye`, as `uOpenA` / `uOpenB`; `SCLERA.foldDark`, `foldSoft`).
+3. **Closed lids**: the lid shells take the body's plain skin look (`wear('skin')`, no darker tone, no own scatter), carry
+   only the painted lash line, and a shut eye is not flattened on a new head.
+4. **Brows**: fuller and darker (the shading follows the new brow's own taper `BROW2`, less feather, near-black
+   `BROW_COLOR`); r3-face lowered and thickened the sculpt (FACE.brow).
 
-**Files.** `src/cinema/look/toy/eyes.ts` (new: the eyeball's shader `eyeMaterial` and its numbers `EYE`, each character's
-iris `EYE_IRIS`; the lids' paint `paintLid` / `LID_PAINT`; the lashes `lashFringe` / `LASH_FRINGE` / `LASH_VINYL`; the brows
-`browHair` / `BROW_HAIR` / `BROW_VINYL`). `face.ts` builds the eye from them (in `ToyFace.build` and `skinMaterials`) and
-hands the ball's shader the lids' roll and crescent bend each pose (`uLidRoll`, `uLidBend`, in `aimEyes`). `materials.ts`
-keeps a one-line re-export marked `// r3:eyes`.
+**Next, ranked.** (a) Look at a smile and a laugh in the films on the new heads (01 30, 19 50.7; the lab at t 1, 2): the
+lids narrow to about half the opening at `LID_SPAN.k` 0.45, which is the old proportion; if it reads sleepy, lower the
+upper lid's share (`LIDS.upSquint`, `LID_CRESCENT.upDown`) for `HEAD2` heads first. (b) `EYE_READ.a` for June and Felix is
+r3-face's 0.03 by eye: re-measure on the almond (`tools/toyface/eyeline.mts --orbit`, `eyeread.py`). (c) The ball still
+stands a little proud of the socket in profile (FACE.eye.proud is r3-face's; see Asks). (d) Ada and Okafor: untuned.
 
-**Switches** (all `&toyoff=a,b`): `eyeball` the old painted eye; `lidpaint` no lash line or rim paint; `lashes` no fringe;
-`browhair` the plain vinyl brow. `&toyeye={"IRIS":{"depth":0.1}}` overrides a number in `EYE` for a page (guarded: only
-EYE's own groups and fields, numbers only).
+**Files.** `src/cinema/look/toy/eyes.ts` (the eyeball's shader `eyeMaterial` and its numbers `EYE`, each character's iris
+`EYE_IRIS`; the lids' paint `paintLid` / `LID_PAINT`; the lashes `lashFringe` / `LASH_FRINGE` / `LASH_VINYL`, `tuckWing`;
+the brows `browHair` / `BROW_HAIR` / `BROW_VINYL` / `BROW_COLOR`). `face.ts`: `ToyFace.build` and `skinMaterials` build the
+eye from them; `aimEyes` poses the lids (`LID_SPAN`) and feeds the ball's shader (`uLidU`, `uLidD`, `uLidRoll`,
+`uLidBend`). `materials.ts` keeps a one-line re-export marked `// r3:eyes`.
+
+**Switches** (`&toyoff=a,b`): `eyeball` the old painted eye; `lidpaint` no lash line or rim paint; `lashes` no fringe;
+`browhair` the plain vinyl brow; `lidskin` the lids' old own skin. `&toylidspan=k` overrides `LID_SPAN.k`.
+`&toyeye={"IRIS":{"depth":0.1}}` overrides a number in `EYE` for a page (guarded: only EYE's own groups and fields,
+finite numbers only).
 
 **Verify.**
 ```bash
 B=http://127.0.0.1:5452
-npx tsx render/frames.ts --video book-01 --at 30,41,84 --out <dir> --base $B --q '&toysamples=4'
-npx tsx render/frames.ts --video book-16 --at 9.9,31.4 --out <dir> --base $B --q '&toysamples=4'
-npx tsx render/frames.ts --video book-19 --at 29,44.4,50.7 --out <dir> --base $B --q '&toysamples=4'
+npx tsx render/frames.ts --video book-01 --at 30,41,46,84 --out <dir> --base $B --q '&toysamples=4'
+npx tsx render/frames.ts --video book-19 --at 44.4,50.7 --out <dir> --base $B --q '&toysamples=4'
 npx tsx render/frames.ts --video book-10 --at 30,50 --out <dir> --base $B --q '&toysamples=4'      # the dark kitchen
 npx tsx render/frames.ts --video book-01 --w 1080 --h 1920 --at 41 --out <dir> --base $B --q '&toysamples=4'
-# the eyes and brows very close (front t 0-19, three-quarter 20-39, profile 40-59; EXPR in the lab's file)
-npx tsx render/frames.ts --lab look-toy-face --video easy-3d --at 0,4,20 --out <dir> --base $B --q '&who=june&fov=9&dy=0.035'
+# the eyes and brows close (front t 0-19, three-quarter 20-39, profile 40-59; EXPR in the lab's file; &blink=1 shut)
+npx tsx render/frames.ts --lab look-toy-face --video easy-3d --at 0,1,2,4,6,9,20 --out <dir> --base $B --q '&who=june&fov=16&dy=0.0'
 ```
 Set the crops next to `ref/anim-ref/ref_073.jpg` (June) and `ref_017.jpg` (Felix). Evidence:
-`~/code/iabied-musical/out/r3/eyes/` (`base/` before; `v2/` the ball alone; `v7/`, `v8/` with lids, lashes and brows;
-`v6/`, `v7/` the lab's closes).
+`~/code/iabied-musical/out/r3/eyes/` (`base/` before the round; `v10/` the toy's head with the new eyes, lashes and brows;
+`h1/` the new head before the director's review; `h5/`, `h6/` after it; `h4/sheet.png` the lab on the new head).
 
-## Re-fit (when r3-face's head lands)
+## On the new heads (the re-fit, done)
 
-- The ball's shading reads the lids from `uLidU`, `uLidD`, `uLidRoll`, `uLidBend`: if the lids stop being half shells
-  turned about the eye's x axis, `lidLocal` in the ball's fragment shader and the four uniforms' feed in `aimEyes` change.
-- `EYE.SCLERA.cornerIn` / `cornerOut` are where the opening's corners are (rad of azimuth round the socket): re-measure on
-  the new opening (the white should darken into each corner, not before it).
-- `paintLid` reads the lid shells' rest geometry: y up from the edge at 0, the cut face's normal across the opening. A lid
-  with another edge needs its own distance-to-edge there.
-- `lashFringe` roots the lashes on a circle of radius `LID.outer` x r at the lid's edge; `LASH_FRINGE.june.a` is the arc.
-- `browHair` reads `FACE.brow` (len, th, arch, tilt), `BROW_FIT.taper` and the frame `faceAnchors` gives (browL, browYaw,
-  browPitch): the same numbers `browField` / `browHead` build the brow from. If the brow's sculpt changes shape, feed the
-  new spine and half height (the fragment's `byr`, `bhh`).
-- EYE_READ / EYE_AIM (gaze reads) were left alone: the iris's outline is unchanged. If the opening changes, re-run
-  `tools/toyface/eyeline.mts --orbit` + `eyeread.py` for `EYE_READ.a`.
+- The ball's shader takes the almond (`HEAD2[id].eye`: up, down, in, out, tilt, n) and shades toward its edge; the old
+  corner numbers (`SCLERA.cornerIn` / `cornerOut`) serve Ada and Okafor only.
+- The lashes root on the thinner shell (`LID2.outer`); the old wing is off in the sculpt, `tuckWing` is harmless.
+- `paintLid` still reads the shells' rest geometry (edge at y 0).
+- `browHair` takes `BROW2` (the new brow's taper) when the head is a `HEAD2` head.
+- If the lids stop being half shells turned about the eye's x axis, `lidLocal` in the ball's fragment shader and the four
+  lid uniforms' feed in `aimEyes` change.
 
 ## The eyeball (eyes.ts)
 
@@ -91,21 +101,21 @@ retuned this round.
 
 - `5610bdbcf` the eyeball shader
 - `d63a945cb` the lids' paint, June's lashes, the brows as hair, the guarded `&toyeye`
-- (next) a warmer, lighter white, a darker limbal ring, a stronger fill reflection, a wider lid shadow; the old lash wing tucked in where the fringe makes the wing (`WING_TUCK`, `tuckWing`)
+- `d92dbe741` the old lash wing tucked in where the fringe makes the wing (`WING_TUCK`, `tuckWing`); first tuning
+- `dc8a1bdf8` the brows' ends fade cleanly, a quieter wet line
+- `ace217dbc` the lid shells in the face's skin look
+- `7425568c8` the director's (1): dark warm irises, reflections cut, the highlight sized to the iris
+- `9127ae484` the director's (2) and (3), r3-face's asks: `LID_SPAN`, the almond's shade on the ball, plain-skin lids
+- `8c00db8ca` the director's (4): fuller, darker brows on the new heads
 
 ## Asks
 
-- **r3-face (sculpt-face.ts / rig.ts FACE.brow):** the brows' sculpt is thin against the reference (June's `th` 0.0066,
-  Felix's 0.0082; the reference's are about 1.5x that at the inner half, Felix's nearly 2x). The hair shading follows
-  whatever `th` is. Also: the lash tube (`lashField`) could go once the lash line is painted (it reads as a moulded
-  bead in a very close shot), and June's wing cone (`LASH_WING`) with it: the fringe makes the wing.
-- **r3-look / whoever owns look.ts:** `catch1` is used as before; nothing needed. A closer framing in the closes would show
-  the iris and brow hairs (at today's close a brow is ~60 px long).
+- **r3-face:** (1) the ball still stands proud of the socket seen from the side (FACE.eye `proud` 0.16 / 0.15): a little
+  deeper would let the lids wrap it; the lid shells and the skin's mound share the eye's centre, so I can't move the ball
+  alone without opening a gap. (2) The fold's rim shows as a ring round a shut lid (you are thinning it). (3) The lash tube
+  (`lashField`) reads as a moulded bead very close; the painted lash line and the fringe carry the lash now.
+- **look.ts's owner:** nothing needed; `catch1` is used as before.
 
 ## Left, ranked
 
-1. Re-fit to the new head (above).
-2. The white is still a touch grey next to `ref_073`; the limbal ring could be darker; the lid's shadow on the ball wider
-   in the warm closes.
-3. The key highlight's shape (a round dot): a soft window shape would sit better in the day scenes (19).
-4. Ada and Okafor: untuned entries.
+See "Next, ranked" under RESUME HERE.
