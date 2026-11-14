@@ -281,14 +281,17 @@ export const FACE: Record<CharId, FaceSpec> = {
     // forehead rounds back (r.y 0.132))
     cranium: { c: [0, 0.168, -0.012], r: [0.103, 0.123, 0.127] },
     // (the lower face 5 mm shorter: jaw c.y 0.098, chin c.y 0.04, mouth y 0.074 read as a long wide jaw under a low mouth)
-    jaw: { c: [0, 0.102, 0.02], r: [0.07, 0.076, 0.082], k: 0.05 },
+    // (r3:face2, the soft heart: jaw r.x 0.07 and cheek c [0.035, 0.108, 0.057] r [0.036, 0.04, 0.04] were flat in the cheeks with
+    // a wide lower face; the cheeks fuller, higher and forward under the eyes (not outward), the jaw narrower to the chin)
+    jaw: { c: [0, 0.102, 0.02], r: [0.066, 0.076, 0.082], k: 0.05 },
     chin: { c: [0, 0.046, 0.071], r: [0.024, 0.025, 0.029], k: 0.04 },
-    cheek: { c: [0.035, 0.108, 0.057], r: [0.036, 0.04, 0.04], k: 0.036 },
+    cheek: { c: [0.034, 0.112, 0.061], r: [0.037, 0.038, 0.04], k: 0.036 },
     nose: { y: 0.104, r: [0.011, 0.01, 0.0105], k: 0.012, lift: 0.003 },
     ear: { c: [0.099, 0.128, -0.012], r: [0.0095, 0.027, 0.018] },
     // (r3:face2: r 0.0395: a larger ball in an opening of the same width (HEAD2.eye in / out): a taller eye and a larger iris)
     eye: { x: 0.044, y: 0.146, ...ADULT_EYE, r: 0.042, proud: 0.135 },
-    brow: { x: 0.048, y: 0.18, len: 0.064, th: 0.0068, arch: 0.007, tilt: -0.02 },
+    // (r3:face2: arch 0.007: a soft arch over the taller eye)
+    brow: { x: 0.048, y: 0.18, len: 0.064, th: 0.0068, arch: 0.0105, tilt: -0.02 },
     mouth: { y: 0.077, hw: 0.034 },
     iris: FAMILY.iris,
     // (r3:face: 0.6 and 0.24 on the old 0.0325 ball; the same iris on the larger ball, white either side of it)

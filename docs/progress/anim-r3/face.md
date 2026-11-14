@@ -173,3 +173,10 @@ started from). `eyes.ts` and the lid run-time in `face.ts` have no owner now (th
   shade as one surface (the oval ring round June's lowered lids at 01 60). `EYE_SEAM.on` false for the mesh's own normals.
   Evidence: `out/r3/face2/a2/film.png` (01 at 41, 46, 60) against `b0/c41.png`; `a4/blink.png` (the lab, lids at 0.6, and 01 at
   60) against `a1b/blink.png`; `a4/others.jpg` (16 at 24 and 34, 19 at 51 and 60, 10 at 30, 01 9:16 at 60).
+- **f2-2, June's face a softer heart.** FACE.june: the cheeks fuller, higher and forward under the eyes (cheek c [0.034, 0.112,
+  0.061] r [0.037, 0.038, 0.04]; forward, not outward: the far cheek must not pass the eye in three-quarter), the jaw narrower
+  to the chin (r.x 0.066); the brow's arch 0.0105. `HEAD2.june`: the nose's bridge thinner and further back (`rise` -0.003, r0
+  0.0046: lit, it read as a long nose), the nostrils forward and up on the tip (they show from the front); the lips fuller
+  (upper r 0.0049, lower 0.006) and 0.5 mm further back, so the profile keeps its line. Heights unchanged: measured against
+  `ref_073` in eye-widths, the nose's base, the mouth and the chin already sat where the reference's do. Evidence:
+  `out/r3/face2/f1/june.png` (the lab: front, three-quarter, profile), `f2/film.png` (01 at 41 and 46, 19 at 51).
