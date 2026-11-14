@@ -532,17 +532,29 @@ interface Track {
  */
 // (scale 0.6: at full size the corners pulled and dropped on every phrase and the mouth rested lopsided between words, busy
 // and mannered; the user, 2026-10-19: "a calm mouth between phrases", "insanely natural")
+/**
+ * EVEN_MOUTH (r3, r3-lips; the director's integration check: "June's mouth pulls sideways into a sneer while she talks", 02
+ * at 46, 16 at 26, 38 and 42, 14 at 10). On the rebuilt lips the lip-sync's own lopsidedness reads as a sneer: a quiet or
+ * tired line's corners went down 0.5 on one side and 0.12 on the other (CORNERS.phrase.hurt), an angry one's 0.4 / 0.15, and
+ * the habitual side (SPEECH_SIDE) lifted the top lip 15% more on one side and 15% less on the other, which with the teeth
+ * showing (TEETH_SHOW: a raise of 0.5-0.7, was 0.2) is one lip corner up over one corner down. The reference's talking
+ * mouths are even; a lopsided mouth is an attitude the acting asks for (a wry line keeps a smaller one). With it: hurt
+ * 0.3 / 0.26, angry 0.3 / 0.25, neutral 0.14 / 0.12 with no shift, wry's lead 0.4 and shift 0.05; a stressed word's accent on
+ * both corners (`acc` of it on the other side; it was the leading side's alone); SPEECH_SIDE's k 0.04 and shift 0.03.
+ * `&toyoff=evenmouth` off
+ */
+const EVEN_MOUTH = { on: lipsOn('evenmouth') && lipsOn('lipsr2') && lipsOn('lipsr3'), k: 0.04, shift: 0.03, acc: 0.85 };
 const CORNERS = {
   scale: 0.6,
   gap: 0.25, maxLen: 1.4, stress: 1.2, ease: [0.18, 0.3] as [number, number], acc: [0.07, 0.22] as [number, number],
   phrase: {
-    wry: { lead: { lipCornerPull: 0.5 }, other: { dimple: 0.3 }, mouthSide: 0.12 },
+    wry: EVEN_MOUTH.on ? { lead: { lipCornerPull: 0.4 }, other: { lipCornerPull: 0.14, dimple: 0.2 }, mouthSide: 0.05 } : { lead: { lipCornerPull: 0.5 }, other: { dimple: 0.3 }, mouthSide: 0.12 },
     // (STUDIO: warm and neutral nearer even; the studios' talking mouths are lopsided in a wry attitude only, L0)
     warm: STUDIO.on ? { lead: { lipCornerPull: 0.36 }, other: { lipCornerPull: 0.28 }, mouthSide: 0 } : { lead: { lipCornerPull: 0.42 }, other: { lipCornerPull: 0.18 }, mouthSide: 0 },
-    hurt: { lead: { lipCornerDepress: 0.5 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0, chinRaise: 0.12 },
+    hurt: EVEN_MOUTH.on ? { lead: { lipCornerDepress: 0.3 }, other: { lipCornerDepress: 0.26 }, mouthSide: 0, chinRaise: 0.1 } : { lead: { lipCornerDepress: 0.5 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0, chinRaise: 0.12 },
     // (no one-sided stretch: it pulled the far corner out onto the far cheek in three-quarter, a smear, critic r15 at 16 30.17)
-    angry: { lead: { lipCornerDepress: 0.4 }, other: { lipCornerDepress: 0.15 }, mouthSide: 0, chinRaise: 0.15 },
-    neutral: STUDIO.on ? { lead: { lipCornerPull: 0.16 }, other: { lipCornerPull: 0.08 }, mouthSide: 0.02 } : { lead: { lipCornerPull: 0.24 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0.06 },
+    angry: EVEN_MOUTH.on ? { lead: { lipCornerDepress: 0.3 }, other: { lipCornerDepress: 0.25 }, mouthSide: 0, chinRaise: 0.15 } : { lead: { lipCornerDepress: 0.4 }, other: { lipCornerDepress: 0.15 }, mouthSide: 0, chinRaise: 0.15 },
+    neutral: EVEN_MOUTH.on ? { lead: { lipCornerPull: 0.14 }, other: { lipCornerPull: 0.12 }, mouthSide: 0 } : STUDIO.on ? { lead: { lipCornerPull: 0.16 }, other: { lipCornerPull: 0.08 }, mouthSide: 0.02 } : { lead: { lipCornerPull: 0.24 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0.06 },
   } as Record<string, { lead: Record<string, number>; other: Record<string, number>; mouthSide: number; chinRaise?: number }>,
   accent: {
     wry: { lipCornerPull: 0.35 },
@@ -552,6 +564,9 @@ const CORNERS = {
     neutral: { lipCornerPull: 0.28 },
   } as Record<string, Record<string, number>>,
 };
+/** a phrase's accent on its corners: the leading side's (EVEN_MOUTH: and `EVEN_MOUTH.acc` of it on the other side, so a stressed
+ *  word deepens the mouth's mood on both corners, not one) */
+const accentCh = (mood: string, side: number): ChannelPose => (EVEN_MOUTH.on ? { ...sided(CORNERS.accent[mood], side, CORNERS.scale), ...sided(CORNERS.accent[mood], -side, CORNERS.scale * EVEN_MOUTH.acc) } : sided(CORNERS.accent[mood], side, CORNERS.scale));
 /** a tag's mood for the corners (the first match) */
 const MOODS: [string, RegExp][] = [
   ['angry', /angry|sharp|furious|snap|hiss|frustrat|exasperat|bitter|cold|hard|firm/],
@@ -571,7 +586,7 @@ const LAUGH_MOOD = { laugh: /laugh/, sad: /sad|bitter|hurt|cry|tear|broken|hollo
  * the other, and the opening sits `shift` (mouthSide per unit of jawOpen) toward it (the user: "subtle asymmetry"; the
  * phrase's corners, CORNERS, already alternate sides on top of it). Rounded shapes are evened out by face.ts ROUND_OVER.sym
  */
-const SPEECH_SIDE = { side: { JUNE: 1, FELIX: -1, OKAFOR: -1, ADA: 1 } as Record<string, number>, k: 0.15, shift: 0.1, chans: ['upperLipRaise', 'lowerLipDepress', 'lipStretch'] };
+const SPEECH_SIDE = { side: { JUNE: 1, FELIX: -1, OKAFOR: -1, ADA: 1 } as Record<string, number>, k: EVEN_MOUTH.on ? EVEN_MOUTH.k : 0.15, shift: EVEN_MOUTH.on ? EVEN_MOUTH.shift : 0.1, chans: ['upperLipRaise', 'lowerLipDepress', 'lipStretch'] };
 /**
  * CORNER_SIDE (L3, pixar-lips r1; docs/research/lipsync-pro.md): one corner leads a whole thought. Every phrase leads from the
  * speaker's habitual side (SPEECH_SIDE), held across phrases and lines; it changes side only at a new turn that starts a new
@@ -1642,7 +1657,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           }
           let kb = -1;
           for (let k = i; k <= j; k++) if (st[k] >= CORNERS.stress && (kb < 0 || st[k] > st[kb])) kb = k;
-          if (kb >= 0) tr.corners.push({ t0: ws[kb].t0 - LEAD.lips, t1: ws[kb].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side, CORNERS.scale), ease: CORNERS.acc, acc: true });
+          if (kb >= 0) tr.corners.push({ t0: ws[kb].t0 - LEAD.lips, t1: ws[kb].t1 - LEAD.lips, ch: accentCh(mood, side), ease: CORNERS.acc, acc: true });
           if (mood !== 'neutral') cs.mood = mood;
           i = j + 1;
         }
@@ -1659,7 +1674,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         if (P.chinRaise) ch.chinRaise = P.chinRaise * CORNERS.scale;
         tr.corners.push({ t0: ws[i].t0 - LEAD.lips, t1: ws[j].t1 - LEAD.lips, ch, ease: CORNERS.ease });
         for (let k = i; k <= j; k++)
-          if (st[k] >= CORNERS.stress) tr.corners.push({ t0: ws[k].t0 - LEAD.lips, t1: ws[k].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side, CORNERS.scale), ease: CORNERS.acc });
+          if (st[k] >= CORNERS.stress) tr.corners.push({ t0: ws[k].t0 - LEAD.lips, t1: ws[k].t1 - LEAD.lips, ch: accentCh(mood, side), ease: CORNERS.acc });
         side = -side;
         i = j + 1;
       }
