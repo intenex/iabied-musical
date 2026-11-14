@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**State (landing 12: re-fitted to r3-body's new garments, 96311e958).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
+**State (landing 13: the director's review of the cardigan applied).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
 a ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
 buttonholes, worn pale edges), tee (mustard jersey), jeans (indigo twill, felled seams in tan thread, faded thigh fronts,
 a stitched hem) and buttons (horn, four holes, thread). Shoes, Ada and Okafor keep the wardrobe's vinyl (the director's
@@ -10,11 +10,9 @@ cut-down, 2026-11-13).
 
 **Next, in this order:**
 1. Stitching still missing on the shirt: the collar's edge, the shoulder and armhole seams, the cuff rolls (see Asks).
-2. The knit close to (9:16 book-01 at 41, the lower half of the frame): softer since landing 9, still flatter than the
-   reference's puffy loops with deep dark gaps. Levers: `CARDIGAN.gauge[2]` (relief), `color2` (the valley's dark),
-   `KNIT.cavA/cavR/gap`, `KNIT.fibre`, the slope's step `clE` in `fragColor`; or real parallax. The ribbed bands still
-   read a little like corrugated tube (`Fabric.rib.depth`, `KNIT.ribRound`).
-3. The fuzz's shells are a smooth halo, not separate fibres (`FUZZ_BAND`, `Fabric.fuzz`); `&toycloth=nofuzz` to compare.
+2. The knit: after the director's review it is a soft small stockinette. If it now reads too faint in a wide, the levers
+   are `CARDIGAN.color2` (the valley's tone, 0.74 now), `gauge[2]` (relief), `KNIT.gap/cavA/cavR`; keep it soft.
+3. The fuzz is deliberately faint now (`Fabric.fuzz`: never brighter than the cloth); `&toycloth=nofuzz` to compare.
 4. Ada's and Okafor's clothes, shoes (not started; the director cut them from this round).
 
 **How to verify.** `npx tsx render/frames.ts --video book-01 --at 12,30,41,46,53,84 --out <dir> --base http://127.0.0.1:5455 --q '&toysamples=4'`,
@@ -106,6 +104,14 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
   the band's two edges, the buttons and buttonholes on its middle, the patch pocket, the shirt-tail hem and the back yoke
   from `FRONTS.felix` and `FELIX_SHIRT` (`CHAMBRAY.open`, `CHAMBRAY.sewing`). The fuzz's shells: five, one noise through
   all of them (tufts). Evidence: `out/r3/cloth/v29/c41.png`, `c84.png`.
+
+- **13** the director's review (2026-11-14, `out/r3/director/1812d238-w3a/pair-june.jpg`): the white outline round the
+  cardigan is gone (the shells: two, 2.2 mm, alpha 0.2, 0.7 of the cloth's tone, no sheen; the grazing lift 0.1); the
+  stitch is a soft small stockinette (6 x 3.4 mm, 0.8 mm relief, valleys at 0.7 of the yarn: it had been a 11.5 mm
+  herringbone with dark grooves); the front band and collar are ribbed upright, along the band, by the sculpt's own
+  phase (`knit.y`), shallow. The shirt's collar edge is stitched from the sculpt's own distances (`CHAMBRAY.collar`).
+  Evidence: `out/r3/cloth/v31/s46.png`, `v31/p60.png`. LESSON: judge the stitch size at the film's shot sizes next to
+  the reference still at the same size, not in a 3x crop of the reference.
 
 ## Seen, not mine
 

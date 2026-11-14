@@ -56,8 +56,8 @@ interface Fabric {
   off: number;
   /** the open front's edge as sculpt.ts cuts it (FRONTS.open): half-width = o0 + o1 * smoothstep(y0, y1, y), the heights from the hip's; `band` the band's width along it (the placket; sculpt.ts FRONTS.band.w) */
   open?: { o0: number; o1: number; y0: number; y1: number; band: number };
-  /** knit: the ribbed bands are the sculpt's `knit` attribute (hem, front band, collar, cuffs). Above `hem` (m over the hip) a band on the body is the front band or, from `collar` under the neck's joint up, the collar round the neckline (its half-width `r`, the angle `a0` from the front at which the fronts' edges meet it): ribs across both */
-  bands?: { hem: number; collar: number; r: number; a0: number };
+  /** knit: the ribbed bands are the sculpt's `knit` attribute (hem, front band, collar, cuffs). Above `hem` (m over the hip) a band on the body is the front band or the collar: ribs along both, by the attribute's own phase (the distance from the opening's edge over `rib` m, sculpt.ts) */
+  bands?: { hem: number; rib: number };
   /** knit: the ribs' width (hem, cuff), their spacing along the front band, their relief over the stitches', how many round a cuff */
   rib?: { w: number; h: number; depth: number; cuff: number };
   /** knit: a ribbed neckline as sculpt.ts topPiece cuts it (TEE_NECK: the ellipsoid's centre over the hip's height and its z, its radii; TEE_RIB.r) and how many ribs round it */
@@ -68,22 +68,27 @@ interface Fabric {
   thread?: number;
   /** weave: the shirt's sewing as sculpt.ts places it (FELIX_SHIRT): the shirt-tail hem's height from the hip's in the middle and at the sides, the pocket (its middle's height from the hip's, half-width, half-height, its gap from the placket, its top hem's depth), the back yoke's height from the hip's, the buttons' heights from the hip's */
   sewing?: { tail: [number, number]; pocket: { y: number; w: number; h: number; gap: number; hem: number }; yoke: number; buttons: [number, number, number, number] };
+  /** weave: the shirt's collar as sculpt.ts shapes it (FRONTS.hole and .collar): the neckline's half-width, its reach behind and in front of the neck's axis, how far under the neck's joint it starts; the collar's width, its lower edge's height over the hip at the nape, each leaf's point (its height over the hip, its lower edge's slope) */
+  collar?: { x: number; back: number; front: number; down: number; w: number; nape: number; point: number; slope: number };
   /** twill: the weft's share of what shows, the front of the thigh's fade (jeans) */
   weft?: number;
   fade?: number;
   /**
    * knit: the yarn's fuzz. `amt`: how much brighter the cloth goes at a grazing angle (fibres standing off it catch the light),
    * `pow` how grazing; `shells` thin shells of fibres over the cloth (clothShells), the outermost `len` (figure metres) off it,
-   * `alpha` their density: a soft halo along the silhouette
+   * `alpha` their density, `tone` their colour over the cloth's (under 1: never brighter than the cloth): a faint soft edge, seen against dark
    */
-  fuzz?: { amt: number; pow: number; shells: number; len: number; alpha: number };
+  fuzz?: { amt: number; pow: number; shells: number; len: number; alpha: number; tone: number };
   /** knit: a dropped-shoulder seam, a welt round the sleeve this far down the arm from the shoulder joint (figure metres; just past where sculpt.ts's stub ends, SLEEVE.end of the upper arm) */
   drop?: number;
 }
 
 // ---------------------------------------------------------------------------------------------- the wardrobe's fabrics
 /**
- * JUNE'S CARDIGAN: oatmeal chunky knit. Columns of V stitches 11.5 mm wide and 6.4 mm tall in figure units (the reference's
+ * JUNE'S CARDIGAN: an oatmeal knit, a soft small stockinette: columns of V stitches 6 mm wide and 3.4 mm tall in figure
+ * units, 0.8 mm of relief, valleys only a little darker than the yarn (the director's review, 2026-11-14: at 11.5 x 6.4 mm
+ * with dark valleys it was a big hard herringbone, a tyre tread, next to ref_030 and ref_045 at the film's own shot sizes;
+ * my own 3x crops of the reference had made the stitches look twice their size). Earlier notes: (the reference's
  * sleeve shows ~14 columns across it and its half front ~11, ref_030: at 6.8 x 4 mm ours showed twice that and read as a
  * fine rib, at 9.5 x 5.4 still a size too fine next to it), 1.7 mm of relief (at 2.7, and still at 2.1, every strand had a lit and a dark
  * side, hard chevrons pressed in plastic: the reference's stitches read by the dark between them, on soft matt yarn);
@@ -92,14 +97,14 @@ interface Fabric {
 const CARDIGAN: Fabric = {
   kind: 'knit',
   color: 0xcbbca6,
-  color2: [0.3, 0.265, 0.25],
-  base: { rough: 0.96, sheen: 1, sheenColor: 0x6e6252, sheenRough: 0.7, coat: 0, wrap: 0.42, sss: [0.85, 0.66, 0.5], speckle: 0, aoAlb: 0.6 },
-  specular: 0.15,
-  gauge: [0.0115, 0.0064, 0.0017],
+  color2: [0.74, 0.7, 0.66],
+  base: { rough: 0.96, sheen: 0.6, sheenColor: 0x4a4238, sheenRough: 0.75, coat: 0, wrap: 0.42, sss: [0.85, 0.66, 0.5], speckle: 0, aoAlb: 0.6 },
+  specular: 0.12,
+  gauge: [0.006, 0.0034, 0.0008],
   off: 0.017,
-  bands: { hem: -0.035, collar: 0.05, r: 0.064, a0: 0.98 },
-  rib: { w: 0.0052, h: 0.0034, depth: 0.36, cuff: 30 },
-  fuzz: { amt: 0.5, pow: 2.5, shells: 5, len: 0.0045, alpha: 0.5 },
+  bands: { hem: -0.035, rib: 0.0062 },
+  rib: { w: 0.0042, h: 0.0034, depth: 0.7, cuff: 36 },
+  fuzz: { amt: 0.1, pow: 3, shells: 2, len: 0.0022, alpha: 0.2, tone: 0.7 },
   drop: 0.062,
 };
 /**
@@ -136,6 +141,7 @@ const CHAMBRAY: Fabric = {
   wear: 0.45,
   thread: 0xd9d4c4,
   sewing: { tail: [-0.056, -0.03], pocket: { y: 0.152, w: 0.027, h: 0.031, gap: 0.006, hem: 0.009 }, yoke: 0.222, buttons: [0.02, 0.08, 0.14, 0.2] },
+  collar: { x: 0.068, back: 0.05, front: 0.062, down: 0.05, w: 0.024, nape: 0.244, point: 0.228, slope: 1.9 },
 };
 /**
  * THE TROUSERS: a twill (diagonal ribs 1.3 mm apart in figure units), the pale weft showing between them. Felix's jeans:
@@ -257,7 +263,7 @@ function coordUniforms(id: CharId, f: Fabric) {
     clGauge: { value: new THREE.Vector4(cw, f.gauge[1], f.gauge[2], cols) },
     clBandK: { value: f.open ? new THREE.Vector4(f.open.o0, f.open.o1, hy + f.open.y0, hy + f.open.y1) : new THREE.Vector4(0, 0, 0, 1) },
     clBandW: { value: new THREE.Vector2(f.open?.band ?? 0, d.neckR) },
-    clBands: { value: f.bands ? new THREE.Vector4(hy + f.bands.hem, hy + d.neck - f.bands.collar, f.bands.r, f.bands.a0) : new THREE.Vector4(-1, 0, 0, 0) },
+    clBands: { value: f.bands ? new THREE.Vector4(hy + f.bands.hem, f.bands.rib / (f.rib?.w ?? f.bands.rib), 0, 0) : new THREE.Vector4(-1, 0, 0, 0) },
     clRib: { value: new THREE.Vector4(f.rib?.w ?? 0.005, f.rib?.h ?? 0.004, f.rib?.depth ?? 0.5, f.rib?.cuff ?? 30) },
     clNeck: { value: f.neck ? new THREE.Vector4(hy + f.neck.y, f.neck.z, Math.min(...f.neck.r), f.neck.rib) : new THREE.Vector4(0, 0, 0, 0) },
     clNeckR: { value: new THREE.Vector3(...(f.neck?.r ?? [1, 1, 1])) },
@@ -271,6 +277,10 @@ function coordUniforms(id: CharId, f: Fabric) {
     clSew2: { value: new THREE.Vector3(sew ? sew.tail[1] - sew.tail[0] : 0, sew ? hy + sew.yoke : -9, (f.open?.band ?? 0) / 2) },
     clPocket: { value: sew && f.open ? new THREE.Vector4(openAtY(f.open, sew.pocket.y) + f.open.band + sew.pocket.gap + sew.pocket.w, hy + sew.pocket.y, sew.pocket.w, sew.pocket.h) : new THREE.Vector4(0, -9, 0, 0) },
     clPocketHem: { value: sew?.pocket.hem ?? 0 },
+    // (the collar: the neckline's radii and its floor; the collar's width, its nape edge, the leaf's point and slope; the front's edge at the point)
+    clCol1: { value: f.collar ? new THREE.Vector4(f.collar.x, f.collar.back, f.collar.front, hy + d.neck - f.collar.down) : new THREE.Vector4(0, 1, 1, 0) },
+    clCol2: { value: f.collar ? new THREE.Vector4(f.collar.w, hy + f.collar.nape, hy + f.collar.point, f.collar.slope) : new THREE.Vector4(0, 0, 0, 1) },
+    clCol3: { value: f.collar && f.open ? openAtY(f.open, f.collar.point) : 0 },
     clBtnY: { value: sew ? new THREE.Vector4(...sew.buttons.map((y) => hy + y)) : new THREE.Vector4(-9, -9, -9, -9) },
   };
 }
@@ -284,7 +294,7 @@ function coordUniforms(id: CharId, f: Fabric) {
  * the profile the dark reaches), KNIT.cavR along (the crease between loops keeps KNIT.gap of the colour). The ribbed bands
  * (hem, cuffs, the front band and collar, a tee's neckline): round ribs (Fabric.rib).
  */
-const KNIT = { slant: 1.0, round: 2.0, mid: 0.18, valley: 0.6, base: 0.4, cavA: 0.6, cavR: 0.75, gap: 0.5, ribRound: 2.2, ribCav: 0.5, fibre: 0.16, bead: 0.3 };
+const KNIT = { slant: 1.0, round: 2.0, mid: 0.18, valley: 0.6, base: 0.45, cavA: 0.7, cavR: 0.8, gap: 0.8, ribRound: 2.2, ribCav: 0.5, fibre: 0.16, bead: 0.3 };
 /** the dropped shoulder's seam: the welt's half-width (figure metres), how much it flattens the stitches under it, how far it stands up and its groove goes down (of the relief), how dark the groove */
 const DROP = { w: 0.0032, flat: 0.5, up: 0.55, down: 0.5, dark: 0.4 };
 const sstep = (a: number, b: number, x: number) => {
@@ -329,6 +339,8 @@ const PLACKET = { a: 0.003 };
 /** the shirt's back yoke seam (its height is the sculpt's, Fabric.sewing.yoke): the two rows' gap */
 const YOKE = { gap: 0.0042 };
 const POCKET_IN = 0.003;
+/** the collar's row: this far inside its edge */
+const COLLAR_IN = 0.003;
 const HEM_UP = 0.008;
 const HOLE = { len: 0.0038, w: 0.0008 };
 const FELL = { w: 0.005, row: 0.0032, hem: 0.011 };
@@ -345,8 +357,9 @@ uniform vec3 clArmS; uniform vec3 clArmE; uniform vec3 clArmA1; uniform vec3 clA
 uniform vec3 clLegS; uniform vec3 clLegE; uniform vec3 clLegA1; uniform vec3 clLegA2; uniform vec3 clLegN; uniform vec3 clLegC1; uniform vec4 clLegK;
 uniform vec4 clBodyK; uniform vec4 clYokeK; uniform vec4 clGauge; uniform vec4 clBandK; uniform vec2 clBandW;
 uniform vec4 clRib; uniform vec4 clNeck; uniform vec3 clNeckR; uniform float clNeckRibs; uniform float clWearK; uniform float clDrop; uniform vec4 clBands;
-uniform vec3 clColor2; uniform vec3 clThread; uniform vec4 clSew; uniform vec3 clSew2; uniform vec4 clPocket; uniform float clPocketHem; uniform vec4 clBtnY;
+uniform vec3 clColor2; uniform vec3 clThread; uniform vec4 clSew; uniform vec3 clSew2; uniform vec4 clPocket; uniform float clPocketHem; uniform vec4 clBtnY; uniform vec4 clCol1; uniform vec4 clCol2; uniform float clCol3;
 varying vec3 vClA;
+varying float vClPh;
 // what the colour step works out for the normal step, and the pixel's footprint for the patterns
 vec3 clGrad = vec3(0.0);
 float clFpG = 0.0;
@@ -434,14 +447,10 @@ float clField(vec3 p, vec3 k, out vec3 o) {
     ph = uv.x / clRib.x;
     al = uv.y;
     if (clBands.x > 0.0 && band > 0.001 && p.y > clBands.x) {
-      // the front band and the collar (the sculpt's attribute too): ribs across them. Down the front by the height; round
-      // the neckline by the angle about the neck's axis, from where the fronts' edges meet it
-      float ang = atan(abs(p.x), p.z + 0.018);
-      float lc = clBands.y + clBands.z * max(ang - clBands.w, 0.0);
-      float cl = smoothstep(clBands.y - 0.004, clBands.y + 0.012, p.y) * smoothstep(clBands.w - 0.25, clBands.w + 0.1, ang);
-      ph = mix(p.y, lc, cl) / clRib.y;
-      al = uv.x;
-      kb = k.y;
+      // the front band and the collar (the sculpt's attribute too): ribs along them, upright down the front, by the
+      // attribute's own phase (the distance from the opening's edge)
+      ph = vClPh * clBands.y;
+      al = p.y;
     }
     if (clNeck.w > 0.0) {
       // a tee's neckline: the rolled rib round the hole, as the sculpt cuts it (TEE_NECK); ribs across the roll
@@ -506,6 +515,20 @@ float clField(vec3 p, vec3 k, out vec3 o) {
       st = clStitch(dh, uv.x);
       seam = clSeam(dh);
       float dx = abs(p.x) - (clBandK.x + clBandK.y * smoothstep(clBandK.z, clBandK.w, p.y));
+      if (clCol1.x > 0.0 && p.y > clCol2.z - 0.01) {
+        // the collar's edge: a row just inside it, round the neckline's band and down each leaf to its point (the sculpt's
+        // own distances: frontsOf and withBands, FRONTS.felix)
+        float dz = p.z + 0.018;
+        float rz = dz < 0.0 ? clCol1.y : clCol1.z;
+        float on = max((length(vec2(p.x / clCol1.x, dz / rz)) - 1.0) * min(clCol1.x, rz), clCol1.w - p.y);
+        float az = smoothstep(-0.5, 0.75, dz / max(length(vec2(p.x, dz)), 1e-5));
+        float cd = max(on - clCol2.x, clCol2.y + (clCol1.w - clCol2.y) * az - p.y);
+        if (p.z > 0.0) cd = min(cd, max(-(p.y - clCol2.z - (abs(p.x) - clCol3) * clCol2.w) / sqrt(1.0 + clCol2.w * clCol2.w), -max(dx, 0.02 - p.z)));
+        // (only on the collar itself, not along the neckline's own edge)
+        float onCol = step(cd, 0.0) * smoothstep(0.002, 0.006, on);
+        st = max(st, clStitch(cd + ${fl(COLLAR_IN)}, p.x + p.y) * onCol);
+        seam = max(seam, clSeam(cd + ${fl(COLLAR_IN)}) * onCol);
+      }
       // the yoke's seam: two rows across the back below the shoulders
       // (no shoulder seam yet: drawn at a level over the shoulder line it left the sloping shoulder after 3 cm and read as
       // a pair of stray dashes by the collar; it needs the shoulder's own slope, an ask for the sculpt's coordinates)
@@ -731,7 +754,9 @@ const fragFuzz = (z: NonNullable<Fabric['fuzz']>) => /* glsl */ `
  * THE FUZZ'S SHELLS: copies of a knit piece pushed out along its rest normals (the outermost Fabric.fuzz.len off it), drawn
  * blended and without depth, visible only where the cloth turns from the eye: nothing face on (the fragment is discarded
  * before any light is worked out, so a shell costs little), a band of fibres at a grazing angle that thins to nothing at the
- * shell's own edge. Five of them, thinner outward, read as a soft halo of tufts round the silhouette. FUZZ_BAND: the facing (N.V)
+ * shell's own edge: a faint soft edge the yarn's own colour, darker than the cloth (Fabric.fuzz.tone), seen against dark.
+ * (Five shells at alpha 0.5 with the cloth's sheen drew a white glow round the whole silhouette, a cut-out halo: the
+ * director's review, 2026-11-14.) FUZZ_BAND: the facing (N.V)
  * at which a shell appears, is densest, and is gone. character.ts adds them after the piece (hook r3:cloth)
  */
 const FUZZ_BAND = { edge: 0.03, full: 0.2, gone: 0.62 };
@@ -745,11 +770,12 @@ export function clothShells(id: CharId, piece: string, mk: (x: Partial<VinylOpts
   const c2 = f.color2 as [number, number, number];
   const mA = KNIT_MEANS.cA * KNIT_MEANS.cS;
   const col = new THREE.Color(f.color);
-  col.setRGB(col.r * (c2[0] + (1 - c2[0]) * mA), col.g * (c2[1] + (1 - c2[1]) * mA), col.b * (c2[2] + (1 - c2[2]) * mA));
+  col.setRGB(col.r * (c2[0] + (1 - c2[0]) * mA) * z.tone, col.g * (c2[1] + (1 - c2[1]) * mA) * z.tone, col.b * (c2[2] + (1 - c2[2]) * mA) * z.tone);
   const out: THREE.MeshPhysicalMaterial[] = [];
   for (let i = 0; i < z.shells; i++) {
     const u = (i + 1) / z.shells;
-    const m = mk({ ...f.base, color: col, medium: 'plain', transparent: true, opacity: 1 });
+    // (no sheen on a shell: at a grazing angle it lit the fringe brighter than the cloth, a white outline round the cardigan)
+    const m = mk({ ...f.base, color: col, sheen: 0, medium: 'plain', transparent: true, opacity: 1 });
     m.depthWrite = false;
     if (f.specular !== undefined) m.specularIntensity = f.specular;
     const prev = m.onBeforeCompile;
@@ -808,8 +834,8 @@ export function clothFor(id: CharId, piece: string, geo: THREE.BufferGeometry, m
     prev.call(m, sh, r);
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\n${hasPart ? 'attribute float part;\n' : ''}${hasKnit ? 'attribute vec2 knit;\n' : ''}${wear ? 'attribute float clWear;\n' : ''}varying vec3 vClA;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvClA = vec3(${hasPart ? 'part' : '0.0'}, ${hasKnit ? 'knit.x' : '0.0'}, ${wear ? 'clWear' : '0.0'});`);
+      .replace('#include <common>', `#include <common>\n${hasPart ? 'attribute float part;\n' : ''}${hasKnit ? 'attribute vec2 knit;\n' : ''}${wear ? 'attribute float clWear;\n' : ''}varying vec3 vClA;\nvarying float vClPh;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvClA = vec3(${hasPart ? 'part' : '0.0'}, ${hasKnit ? 'knit.x' : '0.0'}, ${wear ? 'clWear' : '0.0'});\nvClPh = ${hasKnit ? 'knit.y' : '0.0'};`);
     const frag = sh.fragmentShader.replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${GLSL_PARS}${kind === 'button' ? '' : PATTERN[kind]}`);
     sh.fragmentShader =
       kind === 'button'
