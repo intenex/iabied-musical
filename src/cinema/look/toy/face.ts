@@ -505,6 +505,12 @@ export const TONGUE_REST = { on: sculptOn('tonguerest'), down: 0.0055, back: 0.0
   if (q && Number.isFinite(q[0])) TONGUE_REST.down = q[0];
   if (q && Number.isFinite(q[1])) TONGUE_REST.back = q[1];
 }
+/**
+ * TONGUE_DIM (anim-r3, r3-lips): the tongue's colour x `k` and its gloss x `gloss` at any opening. A wide-open mouth lit the
+ * tongue as the lips are lit, a bright pink slab with a white highlight under the teeth ("job" 01 40.30-40.40); in the
+ * reference film it is a dim red mass in the mouth's shadow, the teeth the only bright thing inside. `&toyoff=tonguedim` off
+ */
+export const TONGUE_DIM = { on: sculptOn('tonguedim'), k: 0.5, gloss: 0.25 };
 /** look-dev: `&toylaughtongue=down,back[,min]`: LAUGH_TONGUE's offsets, and the laugh weight it takes at least (variants) */
 const LAUGH_TONGUE_Q = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('toylaughtongue')?.split(',').map(Number) ?? null) : null;
 if (LAUGH_TONGUE_Q) Object.assign(LAUGH_TONGUE, { down: LAUGH_TONGUE_Q[0], back: LAUGH_TONGUE_Q[1] });
@@ -843,6 +849,12 @@ export class ToyFace {
         t.m.color.b *= 1 + (TEETH_LOOK.shade[2] - 1) * w;
         t.m.clearcoat = t.coat * f;
         t.m.specularIntensity = t.spec * f;
+        // r3:lips (TONGUE_DIM): the tongue lies in the mouth's own shade however wide it opens
+        if (i === 1 && TONGUE_DIM.on) {
+          t.m.color.multiplyScalar(TONGUE_DIM.k);
+          t.m.clearcoat *= TONGUE_DIM.gloss;
+          t.m.specularIntensity *= TONGUE_DIM.gloss;
+        }
       });
     }
     // the skin's creases (materials.ts toyWrinkles) follow the channels that make them
