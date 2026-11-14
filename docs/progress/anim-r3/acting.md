@@ -7,9 +7,27 @@ the new `express.ts`, `src/show/director.ts`, `tools/toyact/`, `tools/toyanim/`,
 
 ## RESUME HERE
 
-**State (2026-11-13, ~05:00 UTC):** step 1 of the brief (the faces act each thought) is landed and judged on r3-face's
-human head and r3-body's proportions; the first of step 2 (Felix and the letter) is landed with it. Everything is behind
-`&toyoff=` switches (the table under "Switches"); `animr3` turns all of round 3's acting off.
+**State (2026-11-13, ~05:40 UTC, wrapped on the director's call):** step 1 of the brief (the faces act each thought) is
+landed and judged on r3-face's human head and r3-body's proportions, with the director's three reviews answered (no
+doll's stare, no shut or half-mast lids, the elbow pops). Of step 2 (scene 01's body): Felix and the letter (he looks
+up as he starts to talk, leans in to read, sits up), June's entering mood and a sagged stand, listeners that react.
+Everything is behind `&toyoff=` switches (the table under "Switches"); `animr3` turns all of round 3's acting off.
+
+**Not done, from the director's last messages (the next agent starts here, before the ranked list):**
+- **Felix holds the letter in BOTH hands while he reads** (ref_017: thumbs on top, fingers under, the sheet angled to
+  his face; r3-hands' presets `HANDS.page*` exist, `docs/progress/anim-r3/hands.md`). The hold is `holdPose` /
+  `holdPose0` in perform.ts (one hand, `readSpot`); the second hand needs a grip on the page's other edge while
+  `readingAt().read > 0` and a release as the page lowers.
+- **June carries the box from underneath**, fingers under its base (the box grip exists in hands.ts; BOX_REST, BOX_FINGERS
+  and the two-handed carry in perform.ts place the hands on its sides).
+- **Props not gripped with the larger hands** (qa.md row 11): the pen lies across Felix's open hand, 02 at 2-14; the
+  letter rests against flat fingers, 19 at 2-14. Check that each grip places the palm, not the old wrist offset
+  (`gripLocal`, `handForGrip`; the hands are 1.09 and 1.16 of the old).
+- **June's left hand 1.0-1.1 cm into the laptop** (qa.md: 19 x7, 16 at 10.1, 14 at 25.4, 39.5; the QA's threshold is 1.0).
+  It was 0.9-1.0 before the larger hands. Tried and NOT landed: growing AVOID_BOX's clearance by the hand's scale
+  (x1.135 for June) took 19's 30-41 from three records to two, still at 1.01 cm: the clearance isn't what holds the
+  hand there. Next: find what sets the resting hand's height over the laptop (restArms 'hunch' / armsOnTable) and lift
+  the palm 2-3 mm, then scan 14, 16, 19.
 
 **Landed on `anim-r3`:** see "Landings" at the end.
 
@@ -191,7 +209,11 @@ lead (the look up from the letter, eyes down then up); (4) timing with weight (t
 
 (newest first)
 
-- **"Speaking, the lids stay open ..." (after 85a267ab7):** from the director's integration sweep (June at 01 60.0 in
+- **"No attitude holds the lids at half-mast ..." (after 05bba4fa7):** EYES_CALM.downMax 0.22 -> 0.13, for listeners too:
+  from three stills of every film (`out/r3/acting/all/<id>.jpg`, `all-a.jpg`, `all-b.jpg`) a tired or deadpan June still
+  sat heavy-lidded while listening (18 at 12, 13~ai-checks-ai at 5), which on this head's lid shells reads sleepy. Tired is
+  now the brows', the head's and the shoulders' (`out/r3/acting/x20/row.jpg`). Face only.
+- **05bba4fa7 "Speaking, the lids stay open ...":** from the director's integration sweep (June at 01 60.0 in
   9:16, mouth wide and lids at half-mast; heavy lids in 02 at 18-46 and 05 at 46-58). 01 at 60.0 was a blink caught on a
   stressed open vowel, 0.29 s long with a slow tail: BLINK_QUICK opens the lids again in 0.11 s (`quickblink`). The held
   heavy lids were the tired and dry attitudes' lidDown: LID_TALK (`lidtalk`) holds the sum of the mood's and the

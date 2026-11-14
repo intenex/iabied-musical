@@ -181,9 +181,10 @@ const BROW_OPEN = { from: 0.1, up: 0.4 };
  * mouth, with the lower lids up a little (`low` of squint per unit of browInnerUp). And no attitude shuts them: its lidDown
  * plays at `lidDown` of its size, at most `downMax` with the inner brows' share (on the human head 0.47 of lidDown left
  * Felix slits through "Fine. Till nine.", 01 at 81.9-83.1, and grief's lids on a downward look shut June's eyes for 2 s
- * of "I'm not using her.", 16 at 34-36: half-lidded is the most a tired or wry face gets, and grief is the brows' and the mouth's)
+ * of "I'm not using her.", 16 at 34-36; at 0.22 a tired or deadpan listener still sat with the lids at half-mast, which on
+ * this head's lid shells reads sleepy, 18 at 12, 13~ai-checks-ai at 5: a tired face is the brows', the head's and the shoulders')
  */
-const EYES_CALM = { lidUp: 0.3, max: 0.08, shock: 0.18, innerDown: 0.1, low: 0.16, lidDown: 0.5, downMax: 0.22 };
+const EYES_CALM = { lidUp: 0.3, max: 0.08, shock: 0.18, innerDown: 0.1, low: 0.16, lidDown: 0.5, downMax: 0.13 };
 
 /** a pose on the way: the face's channels, the head, the body, the feeling's sign and the speech share, all weighted */
 export interface ExpressPose {
