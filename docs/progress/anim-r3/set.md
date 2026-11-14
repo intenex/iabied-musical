@@ -8,7 +8,7 @@ to what is on `anim-r3`.
 
 **Landed on `anim-r3`:**
 - `76d3e88c6` the table, June's box and its contents, the offer letter, the glass, the mugs.
-- the commit after it (this note's commit): the night city's small lights, this note.
+- `4bdc4d600` the night city's small lights (`CITY_POINTS`), the table's relief switch, this note.
 
 **What changed, and where:**
 | thing | before | now | file |
