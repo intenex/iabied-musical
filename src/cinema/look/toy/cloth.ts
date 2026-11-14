@@ -85,7 +85,7 @@ interface Fabric {
  */
 const CARDIGAN: Fabric = {
   kind: 'knit',
-  color: 0xd6c5a9,
+  color: 0xd0bea2,
   color2: [0.5, 0.44, 0.4],
   base: { rough: 0.96, sheen: 1, sheenColor: 0x6e6252, sheenRough: 0.7, coat: 0, wrap: 0.42, sss: [0.85, 0.66, 0.5], speckle: 0, aoAlb: 0.6 },
   specular: 0.15,
@@ -93,7 +93,7 @@ const CARDIGAN: Fabric = {
   off: 0.017,
   open: { o0: 0.012, o1: 0.07, y0: -0.06, band: 0.03 },
   rib: { w: 0.0052, h: 0.0038, depth: 0.5, cuff: 30 },
-  fuzz: { amt: 0.5, pow: 2.5, shells: 3, len: 0.004, alpha: 0.6 },
+  fuzz: { amt: 0.5, pow: 2.5, shells: 3, len: 0.004, alpha: 0.45 },
 };
 /**
  * THE TEES: jersey, the cardigan's stitch at a fine gauge (wales 1.5 mm, rows 1.1 mm in figure units: a real jersey's 0.7 mm
@@ -293,13 +293,15 @@ const KNIT_MEANS = {
 const WEAVE = { weft: 0.22, slubL: 12, slub: 0.55, mottle: 0.05 };
 /**
  * SEWING. A stitch: thread STITCH.w wide (half), STITCH.len long with STITCH.gap of each left bare, standing STITCH.up of the
- * weave's relief proud; the cloth dimples SEAM.dip of it along a seam, SEAM.w wide. The placket's two rows lie PLACKET.a and
+ * weave's relief proud; the cloth dimples STITCH.dip of it along a seam, STITCH.seamW wide. The placket's two rows lie PLACKET.a and
  * PLACKET.b in from the front edge; the pocket's row POCKET_IN inside its edge, the hem's HEM_UP above it; a buttonhole is
  * HOLE.len long and HOLE.w wide, HOLE.x in from the front edge (where sculpt.ts trimPiece sews the buttons on the other front).
  * Jeans: the outseam and inseam are felled, FELL.w wide with a row FELL.row either side (the inseam's two, the outseam's one).
  */
 const STITCH = { w: 0.00042, len: 0.0027, gap: 0.32, up: 3, dip: 5, seamW: 0.0022 };
 const PLACKET = { a: 0.0035, b: 0.021 };
+/** the shirt's shoulder seam (the yoke's angle from level over the shoulder line, rad: 1.57 the top), the back yoke's drop below the shoulder line, the two rows' gap, how far from the front's edge the shoulder seam starts (the collar lies there) */
+const YOKE = { front: 1.2, back: 0.05, gap: 0.0042, clear: 0.045 };
 const POCKET_IN = 0.003;
 const HEM_UP = 0.008;
 const HOLE = { len: 0.0038, w: 0.0008, x: 0.01 };
@@ -463,9 +465,22 @@ float clField(vec3 p, vec3 k, out vec3 o) {
       float dh = p.y - (clSew.x + ${fl(HEM_UP)});
       st = clStitch(dh, uv.x);
       seam = clSeam(dh);
+      float dx = abs(p.x) - (clBandK.x + clBandK.y * smoothstep(clBandK.z, clBandK.w, p.y));
+      // the shoulder seam: two rows across the shoulder's top a little to the front, clear of the collar; the yoke's seam:
+      // two rows across the back below the shoulders
+      float clear = smoothstep(${fl(YOKE.clear)}, ${fl(YOKE.clear + 0.01)}, dx);
+      if (p.y > clYokeK.x && p.z > clYokeK.y) {
+        float ds = uv.y - (clYokeK.x + clYokeK.z * ${fl(YOKE.front)});
+        st = max(st, max(clStitch(ds - ${fl(YOKE.gap / 2)}, p.x), clStitch(ds + ${fl(YOKE.gap / 2)}, p.x)) * clear);
+        seam = max(seam, clSeam(ds) * clear);
+      }
+      if (p.z < clYokeK.y - 0.03) {
+        float dk = p.y - (clYokeK.x - ${fl(YOKE.back)});
+        st = max(st, max(clStitch(dk - ${fl(YOKE.gap / 2)}, uv.x), clStitch(dk + ${fl(YOKE.gap / 2)}, uv.x)));
+        seam = max(seam, clSeam(dk));
+      }
       if (p.z > 0.02) {
         // the placket: two rows down each front, in from its edge
-        float dx = abs(p.x) - (clBandK.x + clBandK.y * smoothstep(clBandK.z, clBandK.w, p.y));
         float up = step(clSew.x + ${fl(HEM_UP)}, p.y);
         st = max(st, max(clStitch(dx - ${fl(PLACKET.a)}, p.y), clStitch(dx - ${fl(PLACKET.b)}, p.y)) * up);
         seam = max(seam, max(clSeam(dx - ${fl(PLACKET.a)}), clSeam(dx - ${fl(PLACKET.b)})) * up);
