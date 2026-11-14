@@ -131,6 +131,8 @@ export interface Head2 {
   };
   eye: { skin: number; k: number; up: number; down: number; in: number; out: number; tilt: number; n: number; edge: number };
   ear: { rim: [number, number]; bowl: number; lobe: number; tragus: number };
+  /** r3:face3: the jaw's angle, a soft mass each side under the ear (the lower face turns in to the neck below it: a jaw line, never a carve); absent = none */
+  angle?: { c: V3; r: V3; k: number };
 }
 export const HEAD2: Partial<Record<CharId, Head2>> = {
   june: {
@@ -172,6 +174,8 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
     // (r3:face3: in 0.6, out 0.64 on the 0.042 ball: narrower on the face than the reference's; wider, step 1)
     eye: { skin: 1.056, k: 0.2, up: 0.5, down: 0.305, in: 0.62, out: 0.67, tilt: 0.11, n: 1.8, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0075, tragus: 0.0042 },
+    // (r3:face3: without it the side of her head ran from the ear to the neck as one bowl, no jaw line in profile, ref_045)
+    angle: { c: [0.047, 0.066, -0.006], r: [0.016, 0.017, 0.03], k: 0.025 },
   },
   felix: {
     orbit: { c: [0.058, 0.14, 0.056], r: [0.043, 0.05, 0.043], k: 0.03 },
@@ -214,6 +218,7 @@ function headForms(id: CharId): [SDF, number][] {
   if (F.brow0) parts.push([ellipsoid(F.brow0.c, F.brow0.r), F.brow0.k]);
   const H = HEAD2[id];
   if (H) for (const o of [H.orbit, H.ridge]) for (const c of [o.c, mirX(o.c)]) parts.push([ellipsoid(c, o.r), o.k]);
+  if (H?.angle) for (const c of [H.angle.c, mirX(H.angle.c)]) parts.push([ellipsoid(c, H.angle.r), H.angle.k]);
   return parts;
 }
 export function headExact(id: CharId): (x: number, y: number, z: number) => number {
