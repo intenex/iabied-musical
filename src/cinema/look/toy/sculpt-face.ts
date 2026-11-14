@@ -87,11 +87,16 @@ function jawSDF(id: CharId): SDF {
  *             front flat across the eyes and turns it back at the temple, so the eyeball sits IN the face, its cap
  *             showing evenly, instead of standing out of a ball's side as a lens (the old head in profile)
  *   ridge     the brow ridge over each eye: centre, radii, blend (Felix's heavier)
+ *   muzzle    how much further back than the toy's the fullness round the mouth sits (the toy's stood the lips out of the
+ *             profile over a hollow under the lower lip, a pout)
  *   nose      `proj` the tip's front off the face; the tip is rig.ts FACE.nose (y, r, k, lift). `bridge` a soft ridge from
  *             between the eyes (`top`, a height; radius r0, `rise` proud of the face there) to the tip (radius r1), its
  *             middle `dip` back (June's scoop; 0 straight, Felix's); `ala` the wings (off the tip's centre; radii; blend);
- *             `nostril` the two carved hollows (off the tip's centre; radii; blend); `col` the columella's radius
- *   lips      the lip volumes (as LIPS, × k) and the cupid's `bow`: the upper lip's line rises `amp` at ± `x` × the
+ *             `nostril` the two carved hollows (off the tip's centre; radii; blend); `col` the columella's radius; `root`
+ *             the soft valley each side of the nose's root, between the bridge and the eye's inner corner (x, y; `depth`
+ *             into the face; radii; blend): without it the face is one plateau from eye to eye
+ *   lips      the lip volumes (as LIPS, × k), `lift` the lip line's rise at the corners (MOUTH.cornerLift's: a pleasant
+ *             closed mouth at rest) and the cupid's `bow`: the upper lip's line rises `amp` at ± `x` × the
  *             half-width (width `w` ×) and its middle dips `dip`; `tubercle` the bead of the upper lip's middle (radius
  *             added); `philtrum` the groove from the nose to the bow (half-width, depth, blend)
  *   eye       the lids' skin: the face rises over each eyeball in a soft mound (a sphere `skin` × the eye's radius, blend
@@ -107,16 +112,19 @@ function jawSDF(id: CharId): SDF {
 export interface Head2 {
   orbit: { c: V3; r: V3; k: number };
   ridge: { c: V3; r: V3; k: number };
+  muzzle: number;
   nose: {
     proj: number;
     bridge: { top: number; r0: number; r1: number; rise: number; dip: number; k: number };
     ala: { c: V3; r: V3; k: number };
     nostril: { c: V3; r: V3; k: number };
     col: number;
+    root: { x: number; y: number; depth: number; r: V3; k: number };
   };
   lips: {
     upper: (typeof LIPS)['upper'];
     lower: (typeof LIPS)['upper'];
+    lift: number;
     bow: { amp: number; x: number; w: number; dip: number };
     tubercle: number;
     philtrum: { hw: number; depth: number; k: number };
@@ -126,43 +134,51 @@ export interface Head2 {
 }
 export const HEAD2: Partial<Record<CharId, Head2>> = {
   june: {
-    orbit: { c: [0.068, 0.143, 0.058], r: [0.042, 0.052, 0.043], k: 0.03 },
-    ridge: { c: [0.046, 0.192, 0.08], r: [0.05, 0.02, 0.03], k: 0.03 },
+    orbit: { c: [0.055, 0.14, 0.057], r: [0.04, 0.05, 0.042], k: 0.03 },
+    ridge: { c: [0.038, 0.19, 0.07], r: [0.046, 0.028, 0.032], k: 0.034 },
+    muzzle: 0.007,
     nose: {
-      proj: 0.02,
-      bridge: { top: 0.138, r0: 0.0045, r1: 0.007, rise: -0.004, dip: 0.002, k: 0.018 },
-      ala: { c: [0.0108, -0.004, -0.0092], r: [0.0072, 0.0064, 0.0084], k: 0.009 },
-      nostril: { c: [0.0064, -0.0092, -0.0046], r: [0.0036, 0.0026, 0.0046], k: 0.004 },
+      proj: 0.021,
+      bridge: { top: 0.14, r0: 0.005, r1: 0.008, rise: -0.003, dip: 0.002, k: 0.018 },
+      ala: { c: [0.0105, -0.0042, -0.0095], r: [0.007, 0.0062, 0.008], k: 0.009 },
+      nostril: { c: [0.0062, -0.0094, -0.0048], r: [0.0032, 0.0022, 0.0042], k: 0.004 },
       col: 0.0042,
+      root: { x: 0.016, y: 0.143, depth: 0.0028, r: [0.008, 0.016, 0.013], k: 0.016 },
     },
     lips: {
-      upper: { y: 0.0044, z: -0.0012, r: 0.0056, taper: 0.22, reach: 1.0, k: 0.006 },
-      lower: { y: -0.0064, z: -0.002, r: 0.0072, taper: 0.2, reach: 0.9, k: 0.005 },
+      // (y 0.0044 / -0.0064, z -0.0012 / -0.002, r 0.0056 / 0.0072 at the first landing: a pout standing out of the profile
+      // past the line from the nose's tip to the chin)
+      upper: { y: 0.0038, z: -0.003, r: 0.0046, taper: 0.22, reach: 1.0, k: 0.006 },
+      lower: { y: -0.0054, z: -0.0038, r: 0.0058, taper: 0.2, reach: 0.9, k: 0.005 },
+      lift: 0.0024,
       bow: { amp: 0.0012, x: 0.24, w: 0.2, dip: 0.0012 },
       tubercle: 0.0006,
       philtrum: { hw: 0.0042, depth: 0.0011, k: 0.004 },
     },
-    eye: { skin: 1.07, k: 0.4, up: 0.58, down: 0.5, in: 0.66, out: 0.7, tilt: 0.07, n: 2.3, edge: 0.003 },
+    eye: { skin: 1.07, k: 0.4, up: 0.42, down: 0.42, in: 0.62, out: 0.66, tilt: 0.07, n: 2.3, edge: 0.003 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0075, tragus: 0.0042 },
   },
   felix: {
-    orbit: { c: [0.068, 0.142, 0.058], r: [0.045, 0.052, 0.044], k: 0.03 },
-    ridge: { c: [0.044, 0.186, 0.082], r: [0.054, 0.02, 0.032], k: 0.028 },
+    orbit: { c: [0.06, 0.14, 0.057], r: [0.043, 0.05, 0.043], k: 0.03 },
+    ridge: { c: [0.042, 0.188, 0.077], r: [0.05, 0.028, 0.034], k: 0.034 },
+    muzzle: 0.002,
     nose: {
       proj: 0.03,
       bridge: { top: 0.15, r0: 0.006, r1: 0.009, rise: -0.001, dip: 0, k: 0.018 },
       ala: { c: [0.014, -0.004, -0.0125], r: [0.009, 0.008, 0.0105], k: 0.01 },
       nostril: { c: [0.0082, -0.0112, -0.006], r: [0.0044, 0.003, 0.0056], k: 0.004 },
       col: 0.005,
+      root: { x: 0.021, y: 0.14, depth: 0.005, r: [0.01, 0.026, 0.015], k: 0.016 },
     },
     lips: {
       upper: { y: 0.003, z: -0.0026, r: 0.004, taper: 0.25, reach: 1.0, k: 0.0055 },
       lower: { y: -0.0048, z: -0.0032, r: 0.0056, taper: 0.22, reach: 0.92, k: 0.005 },
+      lift: 0.002,
       bow: { amp: 0.0007, x: 0.22, w: 0.2, dip: 0.0006 },
       tubercle: 0.0003,
       philtrum: { hw: 0.0046, depth: 0.001, k: 0.004 },
     },
-    eye: { skin: 1.07, k: 0.4, up: 0.5, down: 0.44, in: 0.64, out: 0.68, tilt: 0.03, n: 2.3, edge: 0.003 },
+    eye: { skin: 1.07, k: 0.4, up: 0.42, down: 0.4, in: 0.62, out: 0.66, tilt: 0.03, n: 2.3, edge: 0.003 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.008, tragus: 0.0046 },
   },
 };
@@ -383,9 +399,10 @@ function headUnder(id: CharId) {
   const A = faceAnchors(id);
   const T = headBase(id);
   // the muzzle: a soft fullness round the mouth so the lips have something to sit on
-  T.add(ellipsoid([0, F.mouth.y + 0.006, A.mouth[2] - 0.016], [0.034, 0.024, 0.02]), BI.head, 0.022, 0);
-  const AP = APPEAL[id];
+  // (a HEAD2 head's sits HEAD2.muzzle further back)
   const H2 = HEAD2[id];
+  T.add(ellipsoid([0, F.mouth.y + 0.006, A.mouth[2] - 0.016 - (H2 ? H2.muzzle : 0)], [0.034, 0.024, 0.02]), BI.head, 0.022, 0);
+  const AP = APPEAL[id];
   if (AP.jawCorner) for (const s of [1, -1]) T.add(ellipsoid([AP.jawCorner.c[0] * s, AP.jawCorner.c[1], AP.jawCorner.c[2]], AP.jawCorner.r), BI.head, AP.jawCorner.k, 0);
   // the chin (APPEAL.chin): a pad under the lower lip, a pair for a squarer one
   if (AP.chin) {
@@ -414,6 +431,9 @@ function headUnder(id: CharId) {
     // the columella: from under the tip back to the lip
     T.add(cone([0, tip[1] - R[1] * 0.55, tip[2] + R[2] * 0.1], [0, tip[1] - R[1] * 0.95, tip[2] - R[2] * 1.5], N.col, N.col * 1.1), BI.head, 0.004, 0);
     for (const s of [1, -1]) T.sub(ellipsoid([s * N.nostril.c[0], tip[1] + N.nostril.c[1], tip[2] + N.nostril.c[2]], N.nostril.r), N.nostril.k);
+    // the valley each side of the nose's root (measured on the bare head there)
+    const Rt = N.root, zr = frontZ(base, Rt.x, Rt.y, 0.2);
+    for (const s of [1, -1]) T.sub(ellipsoid([s * Rt.x, Rt.y, zr + Rt.r[2] - Rt.depth], Rt.r), Rt.k);
   }
   if (id === 'okafor') T.add(cone([0, F.eye.y - 0.004, A.nose[2] - 0.022], [0, A.nose[1] + 0.006, A.nose[2] - 0.006], 0.008, 0.012), BI.head, 0.012, 0);
   if (AP.bridge && !H2) {
@@ -1028,11 +1048,13 @@ export function mouthFrame(id: CharId) {
   }
   const { mZ, curve } = fc;
   /** the lip line's height at x */
-  const line = (x: number) => mY + MOUTH.cornerLift * k * (x / hw) ** 2;
+  // (HEAD2.lips.lift: a HEAD2 head's own corner lift)
+  const lift = HEAD2[id]?.lips.lift ?? MOUTH.cornerLift;
+  const line = (x: number) => mY + lift * k * (x / hw) ** 2;
   /** the face's front z along the mouth at x (a parabola through the anchor's curvature) */
   const zAt = (x: number) => mZ - (x * x) / (2 * Math.max(0.05, curve));
   const pivot: V3 = [0, mY + JAW.up * k, mZ - JAW.back * k];
-  return { hw, k, mY, mZ, curve, line, zAt, pivot };
+  return { hw, k, mY, mZ, curve, line, zAt, pivot, lift };
 }
 
 /** a lip's tube (LIPS.upper or .lower) */

@@ -604,7 +604,7 @@ export class ToyFace {
     const A = anchors;
     this.uniforms = faceUniforms({ mouth: A.mouth, hw: F.mouth.hw, curve: A.mouthCurve, blush: F.blush, blushAmt: F.blushAmt, lip: F.lip, lipAmt: F.lipAmt, stubble: F.stubble, stubbleCol: F.stubbleCol, noseY: F.nose.y, jaw: id === 'ada' ? 0.006 : 0.008 });
     const MF = mouthFrame(id);
-    this.uniforms.uMouthLine!.value.set(MF.mY, MOUTH.cornerLift * MF.k, MF.hw, 0);
+    this.uniforms.uMouthLine!.value.set(MF.mY, MF.lift * MF.k, MF.hw, 0);
     this.uniforms.uBrowGeo!.value.set(A.browL[0] - F.brow.len * 0.5, A.browL[1], F.brow.len, MF.k);
     this.uniforms.uEyeGeo!.value.set(A.eyeL[0], A.eyeL[1], F.eye.r, A.eyeL[2]);
   }

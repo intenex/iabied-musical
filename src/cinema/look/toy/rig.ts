@@ -260,18 +260,22 @@ export const FACE: Record<CharId, FaceSpec> = {
     // 0.094, 0.028] r [0.105, 0.074, 0.094], chin c [0, 0.043, 0.062] r [0.043, 0.03, 0.042] k 0.044, cheek c [0.058, 0.084,
     // 0.068] r [0.049, 0.04, 0.045] k 0.032, nose y 0.095, ear c [0.127, 0.114, -0.014] r [0.0105, 0.024, 0.017], eye x 0.056
     // y 0.127 r 0.0325, brow x 0.058 y 0.18 len 0.044 th 0.0066, mouth y 0.06 hw 0.03: the designer toy's balloon)
-    cranium: { c: [0, 0.17, -0.012], r: [0.119, 0.132, 0.128] },
-    jaw: { c: [0, 0.098, 0.022], r: [0.087, 0.074, 0.088], k: 0.05 },
-    chin: { c: [0, 0.044, 0.074], r: [0.03, 0.027, 0.032], k: 0.036 },
-    cheek: { c: [0.047, 0.106, 0.064], r: [0.044, 0.04, 0.042], k: 0.034 },
-    nose: { y: 0.1, r: [0.0105, 0.0098, 0.0105], k: 0.012, lift: 0.004 },
-    ear: { c: [0.115, 0.128, -0.012], r: [0.0095, 0.027, 0.018] },
-    eye: { x: 0.055, y: 0.146, ...ADULT_EYE, r: 0.04, proud: 0.16 },
-    brow: { x: 0.058, y: 0.188, len: 0.06, th: 0.0058, arch: 0.007, tilt: -0.02 },
-    mouth: { y: 0.068, hw: 0.029 },
+    // (the second pass, the director's review of the first heads: the eyes smaller and nearer each other (x 0.055, r 0.04: she
+    // stared), the skull narrower (0.119), the cheeks fuller and lower so the face is one soft egg from cheekbone to chin (c
+    // [0.047, 0.106, 0.064] r [0.044, 0.04, 0.042] left hollows beside the mouth), the mouth higher and smaller (y 0.068, hw
+    // 0.029), a rounder nose tip, the brow thicker and nearer the eye (y 0.188, th 0.0058))
+    cranium: { c: [0, 0.17, -0.012], r: [0.113, 0.132, 0.128] },
+    jaw: { c: [0, 0.098, 0.02], r: [0.088, 0.076, 0.086], k: 0.05 },
+    chin: { c: [0, 0.044, 0.071], r: [0.03, 0.027, 0.032], k: 0.04 },
+    cheek: { c: [0.043, 0.098, 0.06], r: [0.046, 0.048, 0.045], k: 0.036 },
+    nose: { y: 0.104, r: [0.0115, 0.0105, 0.011], k: 0.012, lift: 0.003 },
+    ear: { c: [0.109, 0.128, -0.012], r: [0.0095, 0.027, 0.018] },
+    eye: { x: 0.044, y: 0.146, ...ADULT_EYE, r: 0.037, proud: 0.16 },
+    brow: { x: 0.048, y: 0.181, len: 0.056, th: 0.0068, arch: 0.007, tilt: -0.02 },
+    mouth: { y: 0.072, hw: 0.027 },
     iris: FAMILY.iris,
     // (r3:face: 0.6 and 0.24 on the old 0.0325 ball; the same iris on the larger ball, white either side of it)
-    irisA: 0.37,
+    irisA: 0.36,
     pupilA: 0.155,
     skin: FAMILY.skin,
     blush: FAMILY.blush,
@@ -282,8 +286,9 @@ export const FACE: Record<CharId, FaceSpec> = {
     stubbleCol: 0,
     // (awake: her upper lids rest just above the irises; tiredness comes from the tags, briefly)
     // (r3:face: 0.74 and -0.64 on the toy's round eye; now the lash line and the lower lid's rim inside the almond, sculpt-face.ts HEAD2.eye)
-    lidUp: 0.45,
-    lidDown: -0.43,
+    // (the upper lid over the top fifth of the iris, the lower lid up to it: wider, 0.45 and -0.43, she stared)
+    lidUp: 0.25,
+    lidDown: -0.36,
     lash: FAMILY.lash,
     wing: 1,
     lashTh: 0.0013,
@@ -293,14 +298,14 @@ export const FACE: Record<CharId, FaceSpec> = {
     // 0.14, 0.134], jaw c [0, 0.087, 0.026] r [0.122, 0.079, 0.1], chin c [0, 0.039, 0.058] r [0.074, 0.04, 0.053] k 0.04,
     // cheek c [0.062, 0.082, 0.066] r [0.05, 0.04, 0.045], nose y 0.094, ear c [0.134, 0.112, -0.012] r [0.011, 0.025, 0.018],
     // eye x 0.057 y 0.126 r 0.031, brow x 0.059 y 0.177 len 0.048 th 0.0082, mouth y 0.056 hw 0.034)
-    cranium: { c: [0, 0.166, -0.01], r: [0.123, 0.132, 0.13] },
+    cranium: { c: [0, 0.166, -0.01], r: [0.118, 0.132, 0.13] },
     jaw: { c: [0, 0.09, 0.022], r: [0.103, 0.08, 0.092], k: 0.05 },
     chin: { c: [0, 0.036, 0.07], r: [0.05, 0.03, 0.038], k: 0.036 },
-    cheek: { c: [0.054, 0.1, 0.064], r: [0.044, 0.04, 0.042], k: 0.03 },
+    cheek: { c: [0.05, 0.096, 0.062], r: [0.046, 0.046, 0.044], k: 0.032 },
     nose: { y: 0.096, r: [0.0135, 0.012, 0.013], k: 0.013, lift: 0.002 },
-    ear: { c: [0.12, 0.124, -0.012], r: [0.0105, 0.03, 0.02] },
-    eye: { x: 0.054, y: 0.146, ...ADULT_EYE, r: 0.036, proud: 0.15 },
-    brow: { x: 0.056, y: 0.184, len: 0.062, th: 0.0078, arch: 0.005, tilt: -0.01 },
+    ear: { c: [0.115, 0.124, -0.012], r: [0.0105, 0.03, 0.02] },
+    eye: { x: 0.049, y: 0.146, ...ADULT_EYE, r: 0.034, proud: 0.15 },
+    brow: { x: 0.052, y: 0.178, len: 0.06, th: 0.0088, arch: 0.005, tilt: -0.01 },
     mouth: { y: 0.058, hw: 0.036 },
     iris: FAMILY.iris,
     // (r3:face: 0.58 and 0.23 on the old 0.031 ball)
@@ -314,8 +319,8 @@ export const FACE: Record<CharId, FaceSpec> = {
     stubble: 0.9,
     stubbleCol: FAMILY.stubble,
     // (r3:face: 0.66 and -0.62 on the toy's round eye)
-    lidUp: 0.38,
-    lidDown: -0.38,
+    lidUp: 0.25,
+    lidDown: -0.34,
     lash: FAMILY.lash,
     wing: 0,
     lashTh: 0.0009,

@@ -25,7 +25,15 @@ channel working on it. Ada and Okafor are untouched (no `HEAD2` entry: the toy's
    `squint` already), grimace with teeth, surprise.
 
 **Landed**
-- landing 1 (this commit): `rig.ts` FACE (june, felix) and `sculpt-face.ts`:
+- landing 2 (the director's review of landing 1: June "stares", "a protruding muzzle with hollow cheeks", "wide flat discs"):
+  the eyes smaller and nearer each other (June x 0.044 r 0.037, Felix x 0.049 r 0.034) with lower rest lids (FACE `lidUp` 0.25,
+  `lidDown` -0.36 / -0.34: the lid over the top fifth of the iris) in smaller openings (`HEAD2.eye` up / down 0.42); June's
+  cheeks fuller and lower and her muzzle flush (`HEAD2.muzzle`: how far back of the toy's it sits), her mouth higher and smaller,
+  smaller lips set back, a rounder nose tip, a soft valley each side of the nose's root (`HEAD2.nose.root`); both skulls and
+  orbits narrower so the face turns back at the cheekbones; brows thicker and nearer the eye; a softer, taller brow ridge;
+  the lip line's corners lifted a little at rest (`HEAD2.lips.lift`, through `mouthFrame().lift`). Evidence:
+  `out/r3/face/w12/sheet.jpg`, `w12/film.jpg` (book-01 at 41 and 46).
+- landing 1 (67265a576): `rig.ts` FACE (june, felix) and `sculpt-face.ts`:
   - **Proportions** (`rig.ts` FACE): a narrower skull (June 0.119 half-width, was 0.135), the eyes at y 0.146 (was 0.127:
     mid-height now) and larger (r 0.040 / 0.036), a heart-shaped jaw and a small forward chin for June, a broader jaw and chin
     for Felix, ears at brow-to-nose height, the mouth a third of the way from nose to chin. The old numbers are in comments.
