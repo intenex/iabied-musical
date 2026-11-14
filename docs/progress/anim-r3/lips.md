@@ -302,6 +302,9 @@ never or one frame 0 / 0, vowels seen under 0.5 / 0.7 7 / 77, the stressed again
 against the voice 0.518 to 0.521; one-frame changes over 0.3: the top lip 853 to 742 as well. The tongue's visible flicks
 471 to 507 (the jaw lower through a glide lets an n's tongue tip rise sooner: "Fine." 01 82.87).
 
+Okafor on his old head with everything on (10 at 4.10 and 21.97, `out/r3/lips2/st3-full.jpg`, off | on): the lower teeth
+show in his widest vowels too, nothing broken. Ada has no spoken line in these films.
+
 ### The face QA on films r3-lips did not cover
 
 `render/toy-qa.ts --kinds teeth-through,lip-cross,lid-through --skin land --jump 0`, the whole film each, at 6add2887c:
@@ -316,7 +319,10 @@ book-02, 05, 06, 12, 14: **0 issues in each** (`out/r3/lips2/qa/<film>/<film>-qa
   bars, not separate teeth (the sculpt's TEETH: a row of tips would want the gaps between them drawn).
 - Its lips are a clear coral against the skin; ours are nearly the skin's colour, so the mouth's shape reads only by its
   dark and its teeth (r3-skin's or r3-face2's, not the lip-sync's).
-- Its T/S hold shows both rows of teeth inside full lips; ours matches now that the teeth are lit.
+- Its T/S hold shows both rows of teeth inside full lips; ours is the upper row resting on the lower lip. **Tried, not
+  taken** (`out/r3/lips2/lab/s.jpg`, June over Felix): `lowerLipDepress` 0.6 on the S brings the lower row in, but the
+  corners square off into clenched teeth, on Felix most; on every s, t, d and n of a line that is the grimace the user
+  called scary. At 0.4 nothing shows. It wants the S's corners kept soft in the sculpt first.
 
 ### What is left, ranked (lips2)
 
