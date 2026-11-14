@@ -139,14 +139,14 @@ const CHAMBRAY: Fabric = {
 const JEANS: Fabric = {
   kind: 'twill',
   color: 0x1f2c4a,
-  color2: 0x8d9ab3,
+  color2: 0x6f7d99,
   base: { rough: 0.92, sheen: 0.35, sheenColor: 0x2a3344, sheenRough: 0.6, coat: 0, wrap: 0.3, speckle: 0, aoAlb: 0.65 },
   specular: 0.18,
   gauge: [0.0013, 0.0013, 0.00016],
   off: 0.006,
-  weft: 0.17,
-  fade: 0.5,
-  wear: 0.3,
+  weft: 0.15,
+  fade: 0.28,
+  wear: 0.14,
   thread: 0xb98a4e,
 };
 const TROUSERS: Fabric = {
@@ -300,7 +300,7 @@ const KNIT_MEANS = {
  * (thick places in a thread, each thread its own: streaks along the warp and across it, the heathered look that still
  * reads when the threads themselves don't); slub: their strength on the weft's share; mottle: a broad tone variation.
  */
-const WEAVE = { weft: 0.22, slubL: 12, slub: 0.55, mottle: 0.05 };
+const WEAVE = { weft: 0.22, slubL: 12, slub: 0.42, mottle: 0.05 };
 /**
  * SEWING. A stitch: thread STITCH.w wide (half), STITCH.len long with STITCH.gap of each left bare, standing STITCH.up of the
  * weave's relief proud; the cloth dimples STITCH.dip of it along a seam, STITCH.seamW wide. The placket's two rows lie PLACKET.a and
@@ -310,8 +310,8 @@ const WEAVE = { weft: 0.22, slubL: 12, slub: 0.55, mottle: 0.05 };
  */
 const STITCH = { w: 0.00042, len: 0.0027, gap: 0.32, up: 3, dip: 5, seamW: 0.0022 };
 const PLACKET = { a: 0.0035, b: 0.021 };
-/** the shirt's shoulder seam (the yoke's angle from level over the shoulder line, rad: 1.57 the top), the back yoke's drop below the shoulder line, the two rows' gap, how far from the front's edge the shoulder seam starts (the collar lies there) */
-const YOKE = { front: 1.2, back: 0.05, gap: 0.0042, clear: 0.045 };
+/** the shirt's back yoke seam: its drop below the shoulder line, the two rows' gap */
+const YOKE = { back: 0.05, gap: 0.0042 };
 const POCKET_IN = 0.003;
 const HEM_UP = 0.008;
 const HOLE = { len: 0.0038, w: 0.0008, x: 0.01 };
@@ -476,14 +476,9 @@ float clField(vec3 p, vec3 k, out vec3 o) {
       st = clStitch(dh, uv.x);
       seam = clSeam(dh);
       float dx = abs(p.x) - (clBandK.x + clBandK.y * smoothstep(clBandK.z, clBandK.w, p.y));
-      // the shoulder seam: two rows across the shoulder's top a little to the front, clear of the collar; the yoke's seam:
-      // two rows across the back below the shoulders
-      float clear = smoothstep(${fl(YOKE.clear)}, ${fl(YOKE.clear + 0.01)}, dx);
-      if (p.y > clYokeK.x && p.z > clYokeK.y) {
-        float ds = uv.y - (clYokeK.x + clYokeK.z * ${fl(YOKE.front)});
-        st = max(st, max(clStitch(ds - ${fl(YOKE.gap / 2)}, p.x), clStitch(ds + ${fl(YOKE.gap / 2)}, p.x)) * clear);
-        seam = max(seam, clSeam(ds) * clear);
-      }
+      // the yoke's seam: two rows across the back below the shoulders
+      // (no shoulder seam yet: drawn at a level over the shoulder line it left the sloping shoulder after 3 cm and read as
+      // a pair of stray dashes by the collar; it needs the shoulder's own slope, an ask for the sculpt's coordinates)
       if (p.z < clYokeK.y - 0.03) {
         float dk = p.y - (clYokeK.x - ${fl(YOKE.back)});
         st = max(st, max(clStitch(dk - ${fl(YOKE.gap / 2)}, uv.x), clStitch(dk + ${fl(YOKE.gap / 2)}, uv.x)));

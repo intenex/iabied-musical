@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**State (landing 6).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
+**State (landing 7).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
 a ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
 buttonholes, worn pale edges), tee (mustard jersey), jeans (indigo twill, felled seams in tan thread, faded thigh fronts,
 a stitched hem) and buttons (horn, four holes, thread). Shoes, Ada and Okafor keep the wardrobe's vinyl (the director's
@@ -80,6 +80,10 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
   read fine), deeper darker valleys, an oatmeal yarn; the limb arc 0.11 (no fan of rows in the crook of the arm). Evidence:
   `out/r3/cloth/v16/cmp.png` (ours left, the reference right), `v17/two.png` (close and wide).
 
+- **7** darker jeans (less weft, less fade: the lamp-lit thigh read pale grey-blue), calmer slubs on the chambray (white
+  scratches in an extreme close), the shoulder seam taken out (see Asks), the back yoke kept. A 1.5 s close stepped through
+  (book-01 46-47.5, `out/r3/cloth/clip/close46.mp4`): the stitches ride the cloth, nothing swims.
+
 ## Asks (for other owners)
 
 - **r3-body (sculpt.ts):** when the cardigan's front band or collar roll moves, either keep `openW` as
@@ -89,4 +93,7 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
   his hem (hy - 0.04), pocket box ([0.062, hy+0.16], half 0.024 x 0.028), button heights (hy + 0.02/0.08/0.14/0.2, 0.01 in
   from the edge), the tees' neck hole (TEE_NECK_X, neckR + 0.012 / 0.006, TEE_RIB.r, centre hy + neck + 0.022), the legs' end (0.94 of the shin).
   They live in `CHAMBRAY.sewing`, `CHAMBRAY.open`, `jersey(...)` in FABRICS, `coordUniforms`.
+- **r3-body:** a shoulder seam needs the shoulder's own line (it slopes; my coordinates only know a level shoulder
+  axis). A per-vertex attribute with the distance from the shoulder seam (and from the collar's edge, for its stitching)
+  would let me draw both; the `knit` attribute's slot pattern (mask, phase) would do.
 - **r3-body:** the `part` attribute (0 body, 1 sleeves) is what tells a sleeve from the body. Keep it on parted garments.
