@@ -6,10 +6,13 @@ Owner of `src/cinema/look/toy/look.ts`, `look-approved.ts`, the light levels in 
 `set-moonbeam.ts`, `tools/toycam/`, `tools/toyqa/skinpar*`. Worktree `out/wt-r3-light` (branch `r3-light`), dev server
 :5458 (PID in `.vite.pid`), scratch `~/code/iabied-musical/out/r3/light/`.
 
-**State.** Steps 1 (the light and the grade), 2 (the re-frame for the smaller heads, a general rule: no pin was
-touched), 3a (a wider aperture on faces) and 3b (closes and singles stand back on a longer lens, once per shot) are
-landed. The pass over every film's lighting states is dropped (the director, 2026-11-13: the round wraps at about 06:00
-UTC). What's left is under "Next".
+**State (the round's wrap, 2026-11-13).** Landed on `anim-r3`, in order: the light and the grade (cc9f5713), the
+re-frame for the smaller heads (cf98b0be), the apertures (22edc9bd), the per-shot step back (30bd8ceb), more direction
+on faces with a cool rim and shade fill (b3fc07fe), the pull's rise, swing and reader's medium (d1f70a49, 86140509).
+Nothing is uncommitted. No pin in `look-approved.ts` was touched and no set file was edited. The dev server is stopped;
+start it again as in the brief (port 5458). What's left is under "The director's review" and "Next". Every R3 feature
+has its own switch (`&toyr3frame=0`, `&toyr3pull=0`, `&toyr3read=0,0`, `&toyr3lens=`, `&toyr3grade=`) and `&toyr3=0`
+turns the whole round's look off.
 
 ### Landed
 
@@ -108,9 +111,10 @@ UTC). What's left is under "Next".
   the frame's bottom at 17 s, the lens is a 45 mm not a 65, and the background is the door wall, not the window (he faces
   June's chair; the window is behind the camera's side). To go further: `&toyr3read=0.12,1.5` (more of June in the
   foreground), a hand re-pin (`&toyadjset=9.23:<ang>:1:<dy>`, then the read-back and `genapproved.py`), or June a step
-  further from the table's end in 9-22 (the blocking is not this file's). The reader's medium is not yet looked at in
-  the other films' reading closes (11's phone, 17's letter, 19's page): list them with `&toycamdebug` (`[toy-pull] ...
-  wide`).
+  further from the table's end in 9-22 (the blocking is not this file's). The reader's medium was also looked at in 19
+  (`cmp/r6-19.jpg`: the closes of Felix with the page at 1.70 and 11.62 play as mediums, 1.55x wider and 1.7x back; June's
+  close at 25.54 swings 0.25); 11's phone and 17's letter are not looked at yet: list them with `&toycamdebug`
+  (`[toy-pull] ... wide`).
 - **Item 3, the city lights as square clusters.** The lit windows are small quads on the city's facades (set-night /
   the city, r3-set's), and the lens is four views at `&toysamples=4`: each window shows as four soft squares. Asks for
   r3-set below; on this side, more lens views on a face (`STROBE.min` 4 -> 8 for closes, singles and OTS: up to 2x those
