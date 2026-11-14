@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ellipsoid, sphere, cone, chain, xform, smin, smax, type SDF } from '../../heroes/pieces-sculpt.ts';
 import { Tagged } from '../../heroes/qz-puppets-mesh.ts';
 import { BI, DIMS, FACE, LID, bindJoints, type CharId, type V3 } from './rig.ts';
-import { MORPHS, type Morph } from './face-rig.ts';
+import { MORPHS, sculptOn, type Morph } from './face-rig.ts';
 
 /**
  * DESIGNER TOY · THE FACE'S SCULPTS. Pure (runs in Web Workers through sculpt.ts buildPiece; no DOM).
@@ -1003,7 +1003,11 @@ export const LIP_SEAL = [0.0004, 0.004] as const;
 // (ell 0.38: at 0.55 the opening's corners were blade-sharp, the critic r3)
 // (open 0.32: at 0.24 a stressed open vowel barely moved the chin, critic r14: "years" at 19 52.07, "AI" at 01 41.47, the
 // lab's A; the jaw drops about half again as far at every jawOpen)
-export const JAW = { up: 0.012, back: 0.11, open: 0.32, lipK: 0.82, ell: 0.38, full: 0.02 };
+// (JAW_BOX, anim-r3, r3-lips: ell 0.28 on the rebuilt heads. The reference's open vowels are a rounded rectangle, the
+// lips parted nearly as far beside the middle as at it and turning in a soft round corner; at 0.38 an "ah" was a half
+// moon under a flat top lip, a lens. `&toyoff=jawbox` 0.38)
+export const JAW_BOX = { ell: 0.28 };
+export const JAW = { up: 0.012, back: 0.11, open: 0.32, lipK: 0.82, get ell() { return sculptOn('jawbox') ? JAW_BOX.ell : 0.38; }, full: 0.02 };
 /**
  * the cheeks thin as the jaw drops (critic r10: "the rounded o opens ... with the cheeks thinning"): the cheek beside the
  * mouth comes in `in` and down `down` at jawOpen 1 (head units × k), peaking at `x` × the half-width out and `y` off the
@@ -1015,7 +1019,16 @@ export const JAW_THIN = { in: 0.0032, down: 0.0015, x: 2.0, y: 0.002, r: [0.024,
  * lifts the upper set's biting edge toward its ends (× (x / half)²) (0.0042, run 7: at 0.0022 a laugh's upper teeth read as
  * one flat bar under the smile's curved lip, the director at 19 50.6 and 09 32.0; now the row curves with the smile)
  */
-export const TEETH = { back: 0.0052, hwU: 0.9, hwD: 0.78, edgeU: -0.0012, topU: 0.0075, edgeD: -0.0016, botD: -0.0085, th: 0.0036, round: 0.0026, overbite: 0.0016, smile: 0.0042, shade: 0.75, gum: 0.35 };
+/**
+ * TEETH_LOW (anim-r3, r3-lips; docs/progress/anim-r3/lips.md §1): the upper teeth's biting edge `edgeU` under the lip line
+ * and the lower teeth's top `edgeD` (head units × k; were -0.0012 and -0.0016). In the reference film the upper teeth's
+ * lower half shows under the top lip in nearly every open mouth and the lower teeth only as tips in the widest; with the
+ * edge 1.2 mm under the line an open mouth showed a sliver of white or none, and the lip-sync had to curl the top lip off
+ * them (lipsync.ts TEETH_SHOW). The lower set sits lower, so a small opening shows the upper row over a dark line, not two
+ * rows. `&toyoff=teethlow` the old edges (face-rig.ts sculptOn: read when the teeth are built and when their shader is)
+ */
+export const TEETH_LOW = { edgeU: -0.003, edgeD: -0.0024 };
+export const TEETH = { back: 0.0052, hwU: 0.9, hwD: 0.78, get edgeU() { return sculptOn('teethlow') ? TEETH_LOW.edgeU : -0.0012; }, topU: 0.0075, get edgeD() { return sculptOn('teethlow') ? TEETH_LOW.edgeD : -0.0016; }, botD: -0.0085, th: 0.0036, round: 0.0026, overbite: 0.0016, smile: 0.0042, shade: 0.75, gum: 0.35 };
 /** the tongue (× k): its centre below the line and behind the teeth, radii; tongueUp's tip lift (rad), tongueOut's reach */
 // (back 0.019, out 0.0055, up 1.15: at 0.017 and 0.011 the tongue came through the lower lip on TH and O; at 0.75 the L sat low)
 // (outUp 0.0045, out 0.0048: at 0.003 and 0.0055 TH's tongue came 1.5 mm through the chin under the lower lip, keeper's

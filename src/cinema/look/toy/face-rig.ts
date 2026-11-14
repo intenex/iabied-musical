@@ -49,6 +49,24 @@ const LIPS_OFF = new Set(
 );
 /** is the lip-sync change `name` on (LIPS_OFF) */
 export const lipsOn = (name: string) => !LIPS_OFF.has(name) && !LIPS_OFF.has('lipsr1');
+/**
+ * SCULPT SWITCHES (anim-r3, r3-lips): is the mouth-sculpt change `name` on. The face is baked in workers, which don't see
+ * the page's query: bake.ts posts it with each job and worker.ts keeps it in globalThis.__toyQuery, so this is read when
+ * a shape is built, never at module load (sculpt-face.ts reads its switched constants through getters). `&toyoff=name`
+ * (node: TOY_OFF) plays the sculpt as before; `lipsr3` (and `lipsr2`, `lipsr1`) turns every one of this round's off. The
+ * names: teethlow (sculpt-face.ts TEETH: the upper teeth's edge lower, so their lower half shows in an open mouth),
+ * jawbox (JAW.ell: a rounded-rectangle opening), puckersoft (PUCKER: the pucker's corners)
+ */
+let sculptQ: string | undefined, sculptOff = new Set<string>();
+export const sculptOn = (name: string) => {
+  const g = globalThis as { __toyQuery?: string; process?: { env?: Record<string, string | undefined> } };
+  const q = g.__toyQuery ?? (typeof location !== 'undefined' ? location.search : '?toyoff=' + (g.process?.env?.TOY_OFF ?? ''));
+  if (q !== sculptQ) {
+    sculptQ = q;
+    sculptOff = new Set((new URLSearchParams(q).get('toyoff') ?? '').split(',').filter(Boolean));
+  }
+  return !sculptOff.has(name) && !sculptOff.has('lipsr3') && !sculptOff.has('lipsr2') && !sculptOff.has('lipsr1');
+};
 
 export const CHANNELS = [
   'jawOpen', 'jawFwd', 'jawSide',

@@ -658,7 +658,7 @@ const ACRO = { on: on3('acro'), lead: 0.7 };
  * lip's raise stops at `max`: at 1.12 ("building" 01 14.80) the lip curled off the gum. `&toyoff=teethshow` off;
  * `&toyteeth=k` (node: TOY_TEETH) scales the raise added over VISEME_CH's (look-dev: 0 = off, 1 = these)
  */
-const TEETH_SHOW = { on: on3('teethshow'), k: 1, max: 0.9, up: { A: 0.6, AW: 0.45, E: 0.8, I: 0.85, S: 0.75, UH: 0.5, TH: 0.5, L: 0.5 } as Partial<Record<VisemeCh, number>> };
+const TEETH_SHOW = { on: on3('teethshow'), k: 1, max: 0.9, up: { A: 0.45, AW: 0.35, E: 0.55, I: 0.6, S: 0.5, UH: 0.3, TH: 0.35, L: 0.35 } as Partial<Record<VisemeCh, number>> };
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyteeth') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_TEETH;
   if (q && Number.isFinite(parseFloat(q))) TEETH_SHOW.k = parseFloat(q);
