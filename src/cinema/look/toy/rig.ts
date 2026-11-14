@@ -70,6 +70,13 @@ export interface BodyDims {
   headScale: number;
   /** a forward stoop of the upper back (rad, Okafor) */
   stoop: number;
+  /**
+   * a person's shoulder line (r3: June, Felix): the trapezius, a round bar each side sloping from beside the neck's base
+   * (`in`: its x, its height above the hip joint, its radius) down to just inside the shoulder joint (`out`: how far inside
+   * the joint, its height above the hip joint, its radius). Without it the shoulders are the toy's level bar (sculpt.ts
+   * addTorso)
+   */
+  trap?: { in: V3; out: V3 };
 }
 
 const ADULT: BodyDims = {
@@ -108,8 +115,8 @@ export const DIMS: Record<CharId, BodyDims> = {
   // (r3: a stylised adult, about 5 heads tall: the head 0.78, its pivot raised by what the eyes came down (0.127 × 0.22), so the
   // eye level, the eye-lines and the cameras' framing stay where they were and the freed height is neck; a slender neck;
   // the shoulders 8% wider)
-  june: { ...ADULT, S: 1.42, headScale: 0.78, head: 0.342 /* r3:face: the eyes are at 0.146 in the new head, was 0.358 for 0.127 */, neckR: 0.043, shoulderX: 0.128 },
-  felix: { ...ADULT, S: 1.5, hipX: 0.055, pelvis: [0.115, 0.07, 0.09], waist: [0.104, 0.076, 0.078], chestR: [0.122, 0.094, 0.082], shoulderX: 0.138, shoulderR: 0.041, neckR: 0.056, thighR: 0.055, upperR: 0.036, hand: 1.06, headScale: 0.8, head: 0.338 /* r3:face: the eyes are at 0.146 in the new head, was 0.355 for 0.126 */ },
+  june: { ...ADULT, S: 1.42, headScale: 0.78, head: 0.342 /* r3:face: the eyes are at 0.146 in the new head, was 0.358 for 0.127 */, neckR: 0.043, shoulderX: 0.128, shoulderR: 0.031, upperR: 0.03, wristR: 0.02, trap: { in: [0.03, 0.268, 0.036], out: [0.02, 0.243, 0.03] } },
+  felix: { ...ADULT, S: 1.5, hipX: 0.055, pelvis: [0.115, 0.07, 0.09], waist: [0.104, 0.076, 0.078], chestR: [0.122, 0.094, 0.082], shoulderX: 0.138, shoulderR: 0.037, neckR: 0.056, thighR: 0.055, upperR: 0.034, hand: 1.06, headScale: 0.8, head: 0.338 /* r3:face: the eyes are at 0.146 in the new head, was 0.355 for 0.126 */, trap: { in: [0.036, 0.266, 0.04], out: [0.022, 0.246, 0.034] } },
   okafor: {
     ...ADULT,
     S: 1.44,

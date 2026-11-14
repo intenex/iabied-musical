@@ -20,6 +20,9 @@ import type { CharId } from '../look/toy/rig.ts';
  *   t = 12       June and Felix seated at the table, from the master wide (set-layout CAMERAS.wide)
  *   t = 13       the same, closer on the table and hands
  *   t = 14..17   a full-body three-quarter of each, mouth open (A)
+ *   t = 20..23   June and Felix alone, full body: front, three-quarter, profile, back (the bodies' and garments' forms)
+ *   t = 24..27   the same four views from the waist up
+ *   t = 28, 29   June, Felix seated at the table, each from a near three-quarter
  * &samples=N (default 4)
  */
 
@@ -102,7 +105,7 @@ function camOrbit(target: THREE.Vector3, az: number, el: number, d: number, fov:
 }
 
 const lab: Lab = {
-  duration: 20,
+  duration: 30,
   async setup(cin: Cinema) {
     const r = cin.renderer;
     r.shadowMap.enabled = true;
@@ -120,8 +123,28 @@ const lab: Lab = {
     cin.frame(t, () => {
       let cam: { pos: THREE.Vector3; target: THREE.Vector3; fov: number };
       const xs = [-0.9, -0.3, 0.3, 0.9];
-      table.visible = view === 12 || view === 13;
-      if (view <= 3 || view >= 14) {
+      table.visible = view === 12 || view === 13 || view === 28 || view === 29;
+      if (view >= 20 && view <= 27) {
+        // (June and Felix alone, side by side: the bodies' and the garments' forms)
+        IDS.forEach((id) => {
+          const c = cast[id];
+          c.visible = id === 'june' || id === 'felix';
+          const x = id === 'june' ? -0.36 : 0.36;
+          c.pose(standPose(c, x, 0.6, 0, { look: V(x, 1.3, 4) }));
+        });
+        const a = [0, 0.7, 1.5708, Math.PI][(view - 20) % 4];
+        cam = view < 24 ? camOrbit(V(0, 0.86, 0.6), a, 0.06, 3.5, 30) : camOrbit(V(0, 1.22, 0.6), a, 0.04, 2.3, 28);
+      } else if (view === 28 || view === 29) {
+        IDS.forEach((id) => (cast[id].visible = id === 'june' || id === 'felix'));
+        const j = cast.june, f = cast.felix;
+        for (let pass = 0; pass < 2; pass++) {
+          j.pose(sitPose(j, SEATS['chair-june'], TABLE, { look: pass ? f.faceWorld() : V(0.7, 1.15, 0.1) }));
+          f.pose(sitPose(f, SEATS['chair-felix'], TABLE, { look: pass ? j.faceWorld() : V(-0.7, 1.15, 0.1) }));
+        }
+        const who = view === 28 ? j : f;
+        const h = who.headWorld();
+        cam = camOrbit(V(h.x * 0.8, 0.95, h.z), view === 28 ? -0.5 : 0.5, 0.12, 1.9, 30);
+      } else if (view <= 3 || view >= 14) {
         IDS.forEach((id, i) => {
           const c = cast[id];
           c.visible = view <= 3 || view - 14 === i;

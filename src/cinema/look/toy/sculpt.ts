@@ -504,7 +504,11 @@ function addTorso(T: Tagged, d: BodyDims, J: ReturnType<typeof bindJoints>, off:
   if (d.belly > 0) T.add(ellipsoid([0, hy + d.spine - 0.004, d.waist[2] * 0.35], [d.waist[0] * 0.86 + off, 0.072 + off, d.waist[2] * 0.6 + d.belly + off]), BI.spine, 0.06, 0);
   T.add(ellipsoid([0, hy + d.chest + 0.006, -0.006], g3(d.chestR, off)), BI.chest, 0.07, 0);
   const sy = hy + d.shoulderY + 0.006;
-  T.add(cone([-(d.shoulderX - 0.036), sy, -0.014], [d.shoulderX - 0.036, sy, -0.014], 0.046 + off, 0.046 + off), BI.chest, 0.05, 0);
+  // (a person's shoulders slope from the neck's base down to the joint, rig.ts BodyDims.trap; the toy's are a level bar)
+  if (d.trap) {
+    const tr = d.trap;
+    for (const s of [1, -1]) T.add(cone([tr.in[0] * s, hy + tr.in[1], -0.016], [(d.shoulderX - tr.out[0]) * s, hy + tr.out[1], -0.014], tr.in[2] + off, tr.out[2] + off), BI.chest, 0.05, 0);
+  } else T.add(cone([-(d.shoulderX - 0.036), sy, -0.014], [d.shoulderX - 0.036, sy, -0.014], 0.046 + off, 0.046 + off), BI.chest, 0.05, 0);
   for (const s of ['L', 'R'] as const) {
     const cl = J[s === 'L' ? 'clavL' : 'clavR'];
     const sh = J[s === 'L' ? 'upperL' : 'upperR'];
@@ -514,13 +518,24 @@ function addTorso(T: Tagged, d: BodyDims, J: ReturnType<typeof bindJoints>, off:
 }
 
 /** a sleeve (or bare arm) along the bind arm: shoulder → elbow → `endF` of the way down the forearm */
-function addSleeve(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r0: number, r1: number, r2: number, endF: number, startF = 0) {
+/**
+ * SLEEVE_TOP (r3): a person's sleeve lies on the shoulder and only then falls loose: its radius at the shoulder joint is the
+ * shoulder's own (`rs`, the body's shoulder ball grown by the garment), widening to the sleeve's r0 by `u` down the upper arm.
+ * A sleeve r0 wide from the joint (the toy's) is a ball on the shoulder 2 cm higher than the shoulder itself: square, padded
+ * shoulders level with the collar
+ */
+const SLEEVE_TOP = { u: 0.34 };
+function addSleeve(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r0: number, r1: number, r2: number, endF: number, startF = 0, rs?: number) {
   const sh = J[side === 'L' ? 'upperL' : 'upperR'];
   const el = J[side === 'L' ? 'foreL' : 'foreR'];
   const wr = J[side === 'L' ? 'handL' : 'handR'];
   const end: V3 = addv(el, subv(wr, el), endF);
   const dir = nrm(subv(wr, el));
-  if (startF <= 0) T.add(cone(sh, el, r0, r1), side === 'L' ? BI.upperL : BI.upperR, 0.03, 0);
+  if (startF <= 0 && rs !== undefined) {
+    const mid = addv(sh, subv(el, sh), SLEEVE_TOP.u);
+    T.add(cone(sh, mid, rs, r0), side === 'L' ? BI.upperL : BI.upperR, 0.03, 0);
+    T.add(cone(mid, el, r0, r1), side === 'L' ? BI.upperL : BI.upperR, 0.012, 0);
+  } else if (startF <= 0) T.add(cone(sh, el, r0, r1), side === 'L' ? BI.upperL : BI.upperR, 0.03, 0);
   const start: V3 = startF > 0 ? addv(el, subv(wr, el), startF) : el;
   T.add(cone(start, end, startF > 0 ? r1 + (r2 - r1) * startF : r1, r2), side === 'L' ? BI.foreL : BI.foreR, 0.02, 0);
   return { el, end, dir };
@@ -614,13 +629,14 @@ function armU(p: V3, J: ReturnType<typeof bindJoints>) {
 }
 
 /** the body's stub of a sleeve made by addSleeve(r0, r1, ...): the top of the upper arm (SLEEVE), on the upper arm, blended in */
-function addStub(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r0: number, r1: number) {
+function addStub(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r0: number, r1: number, rs?: number) {
   const sh = J[side === 'L' ? 'upperL' : 'upperR'];
   const el = J[side === 'L' ? 'foreL' : 'foreR'];
   const at = (u: number) => addv(sh, subv(el, sh), u);
-  const r = (u: number) => r0 + (r1 - r0) * u;
+  // (a person's sleeve: the shoulder's radius at the joint, the sleeve's by SLEEVE_TOP.u)
+  const r = (u: number) => (rs === undefined ? r0 + (r1 - r0) * u : u < SLEEVE_TOP.u ? rs + ((r0 - rs) * u) / SLEEVE_TOP.u : r0 + ((r1 - r0) * (u - SLEEVE_TOP.u)) / (1 - SLEEVE_TOP.u));
   const bone = side === 'L' ? BI.upperL : BI.upperR;
-  T.add(cone(sh, at(SLEEVE.flat), r0 + SLEEVE.over, r(SLEEVE.flat) + SLEEVE.over), bone, 0.03, 0);
+  T.add(cone(sh, at(SLEEVE.flat), r(0) + SLEEVE.over, r(SLEEVE.flat) + SLEEVE.over), bone, 0.03, 0);
   T.add(cone(at(SLEEVE.flat), at(SLEEVE.end), r(SLEEVE.flat) + SLEEVE.over, r(SLEEVE.end) - SLEEVE.under), bone, 0.004, 0);
 }
 
@@ -999,13 +1015,119 @@ const COLLAR_OK = { down: 0.045, up: -0.012, thick: 0.008 };
  */
 // (Felix's 0.7: his crew neck rose to a horn either side of his neck where it met the overshirt's collar, critic r17, 06 16.38)
 const TEE_NECK_X: Partial<Record<CharId, number>> = { june: 0.68, felix: 0.7 };
-const TEE_RIB: Partial<Record<CharId, { r: number; k: number }>> = { june: { r: 0.0048, k: 0.0022 }, felix: { r: 0.0062, k: 0.0035 } };
+// (r3: June's 0.0048 -> 0.006: on her scoop neck the thinner roll came out ragged against her skin, as Felix's had)
+const TEE_RIB: Partial<Record<CharId, { r: number; k: number }>> = { june: { r: 0.006, k: 0.0032 }, felix: { r: 0.0062, k: 0.0035 } };
 /**
  * TEE_TUCK: Felix's T-shirt sits `in` (figure m) further in under his open overshirt's fronts, from `edge` inside the opening's
  * edge (the overshirt's openW) and fully `feather` past it, on his front (z > 0): as his torso twisted, the tee pushed out through
  * the fronts' edges in 0.3-0.9 cm patches (01 15.9-101.0, 19; the QA's cloth-through), its part in the opening unchanged
  */
 const TEE_TUCK = { in: 0.0028, edge: 0.004, feather: 0.012 };
+/**
+ * FRONTS (r3): how June's cardigan and Felix's overshirt hang open, and the bands along their edges.
+ *   open       the opening's half-width at the hem and at the collar, and the heights above the hip joint between which it
+ *              widens: the fronts fall nearly straight from beside the neck (the toy's opened in a V to the shoulders)
+ *   hole       the neckline round the neck's axis (z -0.018): its half-width across, its reach behind the axis and in front
+ *              of it, and how far under the neck's joint it starts (m). Wider than the neck: the collar lies on the slope of
+ *              the shoulders, the neck rises free of it
+ *   band       the band along the opening's edge: its width and how far it stands proud of the garment (June's ribbed front
+ *              band, Felix's placket), `k` the step's blend
+ *   collar     the same band round the neckline: its width, how proud, its lower edge's height above the hip joint at the
+ *              nape (`back`), and (Felix) the stand, a low ring up the neck from the neckline's edge (its top's height above
+ *              the hip joint at the nape, 2 cm lower at the front; its thickness), and `point`: each front's collar leaf, from the neckline down the
+ *              front's edge to a point `y` above the hip joint, its lower edge rising from the point toward the shoulder at
+ *              `slope` (dy/dx)
+ */
+/** PERSON_CELL (r3): the mesh cell of June's and Felix's tees, cardigan and overshirt (sculpt units; the toys' 0.0032) */
+const PERSON_CELL = 0.0027;
+const FRONTS = {
+  june: { open: [0.04, 0.052, 0.1, 0.27] as const, hole: { x: 0.064, back: 0.05, front: 0.06, down: 0.05 }, band: { w: 0.026, t: 0.0045, k: 0.005 }, collar: { w: 0.026, t: 0.0075, back: 0.25, stand: 0, standT: 0, point: null as null | { y: number; slope: number } } },
+  felix: { open: [0.036, 0.054, 0.12, 0.27] as const, hole: { x: 0.068, back: 0.05, front: 0.062, down: 0.05 }, band: { w: 0.017, t: 0.0026, k: 0.004 }, collar: { w: 0.024, t: 0.0045, back: 0.244, stand: 0.33, standT: 0.0055, point: { y: 0.228, slope: 1.9 } as null | { y: number; slope: number } } },
+};
+type Fronts = (typeof FRONTS)['june' | 'felix'];
+/** a front's opening half-width at a height (FRONTS.open) */
+const openAt = (F: Fronts, hy: number, y: number) => F.open[0] + (F.open[1] - F.open[0]) * ss(hy + F.open[2], hy + F.open[3], y);
+/**
+ * a garment's opening (FRONTS): `O` is negative inside what is cut away (the strip between the fronts and the neckline),
+ * growing with the distance from its edge over the garment; `neck` the same for the neckline alone, `az` 0 at the nape to 1
+ * at the front ends of the neckline
+ */
+function frontsOf(F: Fronts, d: BodyDims, hy: number) {
+  const H = F.hole;
+  const y0 = hy + d.neck - H.down;
+  const neck = (x: number, y: number, z: number) => {
+    const dz = z + 0.018;
+    const rz = dz < 0 ? H.back : H.front;
+    return Math.max((Math.hypot(x / H.x, dz / rz) - 1) * Math.min(H.x, rz), y0 - y);
+  };
+  const front = (x: number, y: number, z: number) => Math.max(Math.abs(x) - openAt(F, hy, y), 0.02 - z);
+  const O = (x: number, y: number, z: number) => Math.min(front(x, y, z), neck(x, y, z));
+  const az = (x: number, z: number) => ss(-0.5, 0.75, (z + 0.018) / (Math.hypot(x, z + 0.018) || 1));
+  return { O, neck, front, az, y0 };
+}
+/**
+ * the garment `r` with its bands (FRONTS): raised `band.t` within `band.w` of the fronts' edges, and `collar.t` within the
+ * collar's width of the neckline (wider toward its front ends: the points), then the opening cut out of it
+ */
+function withBands(F: Fronts, fr: ReturnType<typeof frontsOf>, r: number, x: number, y: number, z: number, hemY: number, hy: number) {
+  const of = fr.front(x, y, z), on = fr.neck(x, y, z);
+  // (the front band, down to the hem; none behind the body's middle)
+  if (of < F.band.w + 0.01 && z > 0) r = smin(r, Math.max(r - F.band.t, of - F.band.w, hemY - 0.01 - y), F.band.k);
+  // (the collar: within its width of the neckline, and each leaf down the front to its point)
+  // (down the back only to `collar.back`: the neckline's distance is level, and the back falls straight under the nape)
+  const yb = hy + F.collar.back + (fr.y0 - hy - F.collar.back) * fr.az(x, z);
+  let cd = Math.max(on - F.collar.w, yb - y);
+  const P = F.collar.point;
+  if (P && z > 0) {
+    const ax = Math.abs(x), xo = openAt(F, hy, hy + P.y);
+    cd = Math.min(cd, Math.max(-(y - hy - P.y - (ax - xo) * P.slope) / Math.hypot(1, P.slope), -of));
+  }
+  if (cd < 0.012) r = smin(r, Math.max(r - F.collar.t, cd), F.band.k);
+  return r;
+}
+
+/**
+ * TEE_NECK (r3): a person's neckline, an ellipsoid cut out of the tee: its centre's height above the hip joint and its z, its
+ * radii. June's a scoop: wide to the slope of her shoulders and down onto her chest, her skin under it (BUST). Felix's a crew
+ * neck: a ring round the base of his neck, no wider than the neck plus a finger. (The toy's necklines were a sphere round a
+ * neck that filled it: on the slender necks they stood off as a dark well round a peg)
+ */
+const TEE_NECK: Partial<Record<CharId, { y: number; z: number; r: V3 }>> = {
+  june: { y: 0.33, z: 0.02, r: [0.07, 0.085, 0.075] },
+  felix: { y: 0.322, z: -0.004, r: [0.07, 0.052, 0.058] },
+};
+/**
+ * BUST (r3): June's skin under her scoop neck: her torso `in` inside the tee's own surface (so it never shows through it),
+ * from `bottom` above the hip joint up (k the cut's blend), weighted as the tee is (the cardigan's weights, UNDER). The neck
+ * piece's column goes down into it between the shoulders' slopes. It is her 'arms' piece (the bare skin under the clothes,
+ * as Felix's forearms), so the QA counts it as skin
+ */
+const BUST = { in: 0.001, bottom: 0.2, k: 0.004, cell: 0.0028, aoReach: 0.004, aoStr: 0.5, root: { up: 0.016, in: 0.0009, k: 0.022, w: [-0.004, 0.012] as const, near: [0.016, 0.004] as const } };
+/**
+ * the neck's root on the bust (BUST.root): the neck piece's own column (sculpt-face.ts neckField) `in` inside its surface,
+ * from its foot up to `up` over the neck's joint, blended into the shoulders and the chest over `k`: a fillet the neck
+ * comes out of at a glancing angle, instead of a peg standing in a socket. Its top is weighted to the neck's bone (from
+ * `w` over the joint, within `near` of the column), so it stays on the neck as the head tilts
+ */
+function neckRoot(id: CharId) {
+  const d = DIMS[id];
+  const J = bindJoints(id);
+  const y0 = J.neck[1] - 0.03, y1 = J.head[1] - 0.004;
+  const yt = J.neck[1] + BUST.root.up, t = (yt - y0) / (y1 - y0);
+  const zt = -0.022 + 0.004 * t, rt = d.neckR * (1 - 0.015 * t) - BUST.root.in;
+  return { stub: cone([0, y0, -0.022], [0, yt, zt], d.neckR - BUST.root.in, rt), axisZ: (y: number) => -0.022 + (0.004 * (y - y0)) / (y1 - y0) };
+}
+function bustPiece(id: CharId): Skinned {
+  const d = DIMS[id];
+  const J = bindJoints(id);
+  const hy = hipHeight(d);
+  const T = new Tagged(BODY_BB[0], BODY_BB[1], 0.03);
+  addTorso(T, d, J, -BUST.in);
+  T.add(neckRoot(id).stub, BI.neck, BUST.root.k, 0);
+  const e = T.eval;
+  const f = sdf((x, y, z) => smax(e(x, y, z), hy + BUST.bottom - y, BUST.k), BODY_BB);
+  return { T, f, cell: BUST.cell, J, parts: [{ T, f }] };
+}
 
 function topPiece(id: CharId): Skinned {
   const d = DIMS[id];
@@ -1020,11 +1142,14 @@ function topPiece(id: CharId): Skinned {
   if (id === 'ada') for (const s of ['L', 'R'] as const) cuffs.push(addSleeve(T, J, s, d.upperR + 0.008, d.upperR + 0.004, d.wristR + 0.008, 0.97));
   else
     for (const s of ['L', 'R'] as const) {
-      if (Ts) addStub(T, J, s, d.upperR + 0.006, d.upperR + 0.004);
-      addSleeve(Ts ?? T, J, s, d.upperR + 0.006, d.upperR + 0.004, d.upperR + 0.002, 0.12);
+      // (a person's: on the shoulder at the joint, SLEEVE_TOP)
+      const rs = d.trap ? d.shoulderR + 0.003 : undefined;
+      if (Ts) addStub(T, J, s, d.upperR + 0.006, d.upperR + 0.004, rs);
+      addSleeve(Ts ?? T, J, s, d.upperR + 0.006, d.upperR + 0.004, d.upperR + 0.002, 0.12, 0, rs);
     }
   const neckY = hy + d.neck + 0.022;
   const neckR = d.neckR + (id === 'june' ? 0.012 : 0.006);
+  const TN = TEE_NECK[id];
   const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.wristR + 0.002));
   const vNeck = id === 'okafor';
   const band = vNeck ? cone([0, hy + d.neck - COLLAR_OK.down, -0.022], [0, hy + d.neck + COLLAR_OK.up, -0.021], d.neckR + COLLAR_OK.thick + 0.002, d.neckR + COLLAR_OK.thick) : null;
@@ -1034,7 +1159,8 @@ function topPiece(id: CharId): Skinned {
   const f = sdf((x, y, z) => {
     const q = id === 'okafor' ? okSides(hy, y) : 1;
     const dd = q > 1 ? e(x * q, y, z) / q : e(x, y, z);
-    const cut = Math.hypot(x * (TEE_NECK_X[id] ?? 1), (y - neckY) * 1.15, (z - 0.01) * 1.2) - neckR;
+    // (a person's neckline: TEE_NECK)
+    const cut = TN ? (Math.hypot(x / TN.r[0], (y - hy - TN.y) / TN.r[1], (z - TN.z) / TN.r[2]) - 1) * Math.min(TN.r[0], TN.r[1], TN.r[2]) : Math.hypot(x * (TEE_NECK_X[id] ?? 1), (y - neckY) * 1.15, (z - 0.01) * 1.2) - neckR;
     let r = smax(dd, -cut, 0.008);
     // (the neckline's rolled rib: a tube round the edge, where the cut's surface meets the shirt's: TEE_RIB)
     const rib = TEE_RIB[id];
@@ -1046,16 +1172,25 @@ function topPiece(id: CharId): Skinned {
     if (collar) r = smin(r, collar(x, y, z), 0.006);
     // (Felix's tee in under the overshirt's fronts: TEE_TUCK, the opening as outerPiece cuts it)
     if (id === 'felix' && z > 0) {
-      const openW = 0.034 + 0.035 * ss(hy + 0.08, hy + d.shoulderY, y);
+      const openW = openAt(FRONTS.felix, hy, y);
       r += TEE_TUCK.in * ss(openW - TEE_TUCK.edge, openW - TEE_TUCK.edge + TEE_TUCK.feather, Math.abs(x)) * ss(0, 0.03, z);
     }
     // the hem, just below the waist
     return smax(r, hy - 0.035 - y, 0.006);
   }, BODY_BB);
-  return Ts ? parted(T, f, Ts, Ts.eval, 0.0032, J) : { T, f, cell: 0.0032 };
+  // (r3: a person's garments meshed finer, PERSON_CELL: their necklines, bands and collars are in every close)
+  return Ts ? parted(T, f, Ts, Ts.eval, d.trap ? PERSON_CELL : 0.0032, J) : { T, f, cell: 0.0032 };
 }
 
 // ---------------------------------------------------------------- the outer layer
+/**
+ * FELIX_SHIRT (r3): his overshirt's details. `tail`: the shirt-tail hem's height from the hip joint in the middle and at the
+ * sides. `pocket`: the patch pocket on his left: its middle's height above the hip joint, its half-width and half-height, its
+ * gap from the placket, the hem across its top (half-height), how proud it stands (t, the step's blend k) and its corners'
+ * radius. `yoke`: the seam across the back: its height above the hip
+ * joint, its half-width and depth (m)
+ */
+const FELIX_SHIRT = { tail: [-0.056, -0.03] as const, pocket: { y: 0.152, w: 0.027, h: 0.031, gap: 0.006, hem: 0.0045, t: 0.0026, k: 0.0035, round: 0.006 }, yoke: { y: 0.222, w: 0.0028, depth: 0.0014 } };
 function outerPiece(id: CharId): Skinned {
   const d = DIMS[id];
   const J = bindJoints(id);
@@ -1072,8 +1207,10 @@ function outerPiece(id: CharId): Skinned {
     const cuffs: { end: V3; dir: V3; e1: V3; e2: V3; bore: SDF }[] = [];
     const rIn = HAND_WRIST.r * d.hand + JUNE_CUFF.gap, rOut = rIn + JUNE_CUFF.rib;
     for (const s of ['L', 'R'] as const) {
-      addStub(T, J, s, d.upperR + 0.021, d.upperR + 0.016);
-      const c = addSleeve(Ts, J, s, d.upperR + 0.021, d.upperR + 0.016, d.wristR + JUNE_CUFF.loose, JUNE_CUFF.gather);
+      // (on the shoulder at the joint, loose below it: SLEEVE_TOP, the cardigan's dropped shoulder)
+      const rs = d.shoulderR + 0.017 + 0.002;
+      addStub(T, J, s, d.upperR + 0.021, d.upperR + 0.016, rs);
+      const c = addSleeve(Ts, J, s, d.upperR + 0.021, d.upperR + 0.016, d.wristR + JUNE_CUFF.loose, JUNE_CUFF.gather, 0, rs);
       const fore = s === 'L' ? BI.foreL : BI.foreR;
       const end = addv(c.el, subv(J[s === 'L' ? 'handL' : 'handR'], c.el), JUNE_CUFF.end);
       // (round-capped, the narrowing's cap reaches into the band's bore: carved out by `bore` below)
@@ -1092,48 +1229,23 @@ function outerPiece(id: CharId): Skinned {
       return torsoE(x, y + (y0 - y) * DRAPE.k * ss(DRAPE.back[0], DRAPE.back[1], z), z);
     };
     const hemY = hy - 0.075;
-    const openW = (y: number) => 0.012 + 0.07 * ss(hy - 0.06, hy + d.shoulderY, y);
-    const opening = (x: number, y: number, z: number) => Math.max(Math.abs(x) - openW(y), 0.02 - z);
-    const collarPts = (s: number): V3[] => {
-      const ys = [hemY + 0.02, hy + 0.02, hy + 0.09, hy + 0.15, hy + 0.2, hy + 0.24];
-      return ys.map((y) => {
-        const x = (openW(y) + 0.012) * s;
-        const z = frontZ(torsoF, x, y, 0.4, -0.1);
-        return [x, y, z - 0.002] as V3;
-      });
-    };
-    const rolls: SDF[] = [];
-    for (const s of [1, -1]) {
-      const p = collarPts(s);
-      // (round the back of the neck outside its skin: ending at the nape inside it, the roll's cap came out through the
-      // skin there as a dark round pit, in every shot from behind: 06, 10, 13)
-      // (ROLL_NECK: the roll's radius there is 0.02; the neck's axis lies at z -0.018)
-      const sideX = d.neckR + 0.02 + ROLL_NECK.side;
-      const backX = Math.sqrt(Math.max(0.05 ** 2, (d.neckR + 0.02 + ROLL_NECK.back) ** 2 - 0.046 ** 2));
-      p.push([sideX * s, hy + d.neck + 0.01, -0.012], [backX * s, hy + d.neck + 0.008, -0.064], [0.0, hy + d.neck + 0.004, -0.082]);
-      rolls.push(chain(p, [0.011, 0.012, 0.014, 0.016, 0.018, 0.019, 0.02, 0.02, 0.02], 0.008));
-    }
-    /** the cardigan's body; `lift` shrinks the roll behind the neck (for its occlusion only: ROLL_AO) */
-    const bodyF = (x: number, y: number, z: number, lift: number) => {
+    // (r3: the fronts fall straight from beside the neck, a flat ribbed band along their edges and on round the neckline,
+    // thicker there: the shawl collar's roll lying on the slope of the shoulders: FRONTS. The toy's was a round roll up a V)
+    const F = FRONTS.june;
+    const fr = frontsOf(F, d, hy);
+    const body = sdf((x, y, z) => {
       let r = torsoF(x, y, z);
-      r = smax(r, -opening(x, y, z), 0.006);
-      r = smax(r, -Math.max(Math.hypot(x, z + 0.018) - (d.neckR + NECK_HOLE.gap), hy + d.neck + NECK_HOLE.down - y), NECK_HOLE.k);
-      // (blended in more softly behind the neck, where the roll lies on the back: a sharp join shaded as a black groove)
-      // (and softer still there: at 0.022 a crack under it at the nape opened onto the neck from a high camera behind)
-      const kb = 0.008 + 0.026 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
-      const up = lift * ss(-0.02, -0.05, z);
-      for (const roll of rolls) r = smin(r, roll(x, y, z) + up, kb);
+      r = withBands(F, fr, r, x, y, z, hemY, hy);
+      r = smax(r, -fr.O(x, y, z), 0.007);
       return smax(r, hemY - y, 0.006);
-    };
-    const body = sdf((x, y, z) => bodyF(x, y, z, 0), BODY_BB);
-    const bodyAO = sdf((x, y, z) => bodyF(x, y, z, ROLL_AO.lift), BODY_BB);
+    }, BODY_BB);
+    const bodyAO = body;
     const tubeF = Ts.eval;
     const sleeves = sdf((x, y, z) => {
       let r = tubeF(x, y, z);
       for (const c of cuffs) r = smax(r, -c.bore(x, y, z), 0.002);
       return r;
     }, BODY_BB);
-    for (const roll of rolls) tag(T, roll, BI.chest, 0.008);
     const knit = (x: number, y: number, z: number): [number, number] => {
       // (the rib band: JUNE_CUFF.ribs ribs round it, its top under the sleeve's blouse)
       for (const c of cuffs) {
@@ -1144,9 +1256,12 @@ function outerPiece(id: CharId): Skinned {
         if (Math.hypot(a, b) > rOut + 0.012) continue;
         return [ss(-JUNE_CUFF.len - 0.006, -JUNE_CUFF.len + 0.004, along), (Math.atan2(b, a) / (Math.PI * 2)) * JUNE_CUFF.ribs];
       }
-      return [1 - ss(hemY + 0.022, hemY + 0.034, y), x / 0.0062];
+      // (the front band and the collar: ribs along them, FRONTS; the hem's rib as before)
+      const band = z > 0 ? 1 - ss(F.band.w - 0.004, F.band.w + 0.002, fr.front(x, y, z)) : 0;
+      const col = y > fr.y0 ? 1 - ss(F.collar.w - 0.004, F.collar.w + 0.002, fr.neck(x, y, z)) : 0;
+      return [Math.max(1 - ss(hemY + 0.022, hemY + 0.034, y), band, col), x / 0.0062];
     };
-    return parted(T, body, Ts, sleeves, 0.0032, J, { knit, bodyAO });
+    return parted(T, body, Ts, sleeves, PERSON_CELL, J, { knit, bodyAO });
   }
   if (id === 'felix') {
     // an open overshirt over the T-shirt, sleeves rolled to the forearm, hem just below the waist
@@ -1156,13 +1271,16 @@ function outerPiece(id: CharId): Skinned {
     const Ts = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
     const cuffs: { el: V3; end: V3; dir: V3 }[] = [];
     for (const s of ['L', 'R'] as const) {
-      addStub(T, J, s, d.upperR + 0.022, d.upperR + 0.015);
-      cuffs.push(addSleeve(Ts, J, s, d.upperR + 0.022, d.upperR + 0.015, d.upperR + 0.012, FELIX_CUFF.end));
+      // (on the shoulder at the joint, loose below it: SLEEVE_TOP)
+      const rs = d.shoulderR + 0.012 + 0.002;
+      addStub(T, J, s, d.upperR + 0.022, d.upperR + 0.015, rs);
+      cuffs.push(addSleeve(Ts, J, s, d.upperR + 0.022, d.upperR + 0.015, d.upperR + 0.012, FELIX_CUFF.end, 0, rs));
     }
     const torsoF = T.eval;
-    const hemY = hy - 0.04;
-    const openW = (y: number) => 0.034 + 0.035 * ss(hy + 0.08, hy + d.shoulderY, y);
-    const opening = (x: number, y: number, z: number) => Math.max(Math.abs(x) - openW(y), 0.02 - z);
+    // (r3: a shirt-tail hem, FELIX_SHIRT.tail: lower in the middle of the front and the back than at the sides)
+    const hemAt = (x: number) => hy + FELIX_SHIRT.tail[0] + (FELIX_SHIRT.tail[1] - FELIX_SHIRT.tail[0]) * ss(0.045, 0.115, Math.abs(x));
+    const F = FRONTS.felix;
+    const fr = frontsOf(F, d, hy);
     // (the opening's radius: the bare forearm's where the sleeve ends, FORE, plus the gap)
     const cuffR = foreRadius(FELIX_CUFF.end) * d.upperR + FELIX_CUFF.gap;
     const rolls = cuffs.map((c) => {
@@ -1182,30 +1300,37 @@ function outerPiece(id: CharId): Skinned {
       const a = addv(c.end, c.dir, -FELIX_CUFF.depth);
       return sdf((x, y, z) => Math.max(fore(x, y, z) - FELIX_CUFF.gap, -((x - a[0]) * c.dir[0] + (y - a[1]) * c.dir[1] + (z - a[2]) * c.dir[2])), fore.bb);
     });
-    const collar: SDF[] = [];
-    for (const s of [1, -1]) {
-      const yA = hy + 0.17, yB = hy + d.shoulderY - 0.005;
-      const xA = (openW(yA) + 0.006) * s, xB = (openW(yB) + 0.022) * s;
-      const zA = frontZ(torsoF, xA, yA, 0.4, -0.1);
-      const zB = frontZ(torsoF, xB, yB, 0.4, -0.1);
-      // (round the back of the neck outside its skin, not inside it: the collar stopped at the sides of his neck)
-      // (and down onto the shirt's back, not standing off it: a gap under it opened onto his neck, a bright two-lobed hole
-      // below the collar from a high camera behind him, 06 at 7.2-8.1 s)
-      collar.push(chain([[xA, yA, zA + 0.002], [xB, yB, zB + 0.002], [0.074 * s, hy + d.neck - 0.006, 0.0], [0.054 * s, hy + d.neck + 0.002, -0.058], [0, hy + d.neck - 0.004, -0.072]], [0.006, 0.011, 0.013, 0.014, 0.016], 0.006));
-    }
-    const py = hy + 0.16;
-    const pz = frontZ(torsoF, 0.062, py, 0.4, -0.1);
-    const pocket = box([0.062, py, pz - 0.001], [0.024, 0.028, 0.0028], 0.0022, 0.32);
-    const flap = box([0.062, py + 0.025, pz + 0.001], [0.026, 0.008, 0.003], 0.0022, 0.32);
+    // (r3: a real shirt, FRONTS and FELIX_SHIRT: the fronts hang open with a placket along each edge; a collar lying on the
+    // slope of the shoulders, its points on the chest, on a low stand up the neck; a patch pocket on his left with a hem
+    // across its top; a yoke seam across the back. The toy's collar was a round tube up a V, its end on the pocket)
+    const SH = FELIX_SHIRT;
+    const py = hy + SH.pocket.y;
+    const px = openAt(F, hy, py) + F.band.w + SH.pocket.gap + SH.pocket.w;
+    // (a patch on the shirt's own surface, so it lies on the chest's curve: a box stood out of it at one side)
+    const patch = (r: number, x: number, y: number, z: number) => {
+      if (z < 0 || Math.abs(x - px) > SH.pocket.w + 0.01 || Math.abs(y - py) > SH.pocket.h + 0.01) return r;
+      const qx = Math.abs(x - px) - SH.pocket.w + SH.pocket.round, qy = Math.abs(y - py) - SH.pocket.h + SH.pocket.round;
+      const d2 = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - SH.pocket.round;
+      r = smin(r, Math.max(r - SH.pocket.t, d2), SH.pocket.k);
+      // (the hem across its top)
+      return smin(r, Math.max(r - SH.pocket.t * 0.8, d2, py + SH.pocket.h - SH.pocket.hem * 2 - y), SH.pocket.k);
+    };
+    const standTop = hy + F.collar.stand;
     const body = sdf((x, y, z) => {
       let r = torsoF(x, y, z);
-      r = smax(r, -opening(x, y, z), 0.005);
-      // (blended in softly behind the neck, where it lies on the back: a crack between it and the shirt let the neck show)
-      const kc = 0.006 + 0.012 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
-      for (const c of collar) r = smin(r, c(x, y, z), kc);
-      r = smin(r, pocket(x, y, z), 0.002);
-      r = smin(r, flap(x, y, z), 0.002);
-      return smax(r, hemY - y, 0.005);
+      // (the yoke: a shallow seam across the back and over the shoulders)
+      if (z < 0.01) r += SH.yoke.depth * Math.exp(-(((y - hy - SH.yoke.y) / SH.yoke.w) ** 2)) * ss(0.01, -0.02, z);
+      const hem = hemAt(x);
+      r = withBands(F, fr, r, x, y, z, hem, hy);
+      // (the stand: a low ring up the neck from the neckline's edge, behind the fronts' edges)
+      const on = fr.neck(x, y, z);
+      if (on < 0.02 && y > fr.y0) {
+        const top = standTop - 0.02 * fr.az(x, z);
+        r = smin(r, Math.max(Math.abs(on - F.collar.standT / 2) - F.collar.standT / 2, y - top, torsoF(x, y, z) - 0.045), 0.004);
+      }
+      r = smax(r, -fr.O(x, y, z), 0.004);
+      r = patch(r, x, y, z);
+      return smax(r, hem - y, 0.005);
     }, BODY_BB);
     const tubeF = Ts.eval;
     // (evaluated once now, so the rolls tagged onto it below weight it without joining its field twice)
@@ -1225,9 +1350,8 @@ function outerPiece(id: CharId): Skinned {
       for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
       return r;
     }, BODY_BB);
-    for (const c of [...collar, pocket, flap]) tag(T, c, BI.chest, 0.006);
     rolls.forEach((r, i) => tag(Ts, r, i === 0 ? BI.foreL : BI.foreR, 0.006));
-    return parted(T, body, Ts, sleeves, 0.0032, J, { cuff: FELIX_CUFF.rigid });
+    return parted(T, body, Ts, sleeves, PERSON_CELL, J, { cuff: FELIX_CUFF.rigid });
   }
   if (id === 'okafor') {
     // a thick terry bathrobe, wrapped and belted, to mid-calf; a shawl collar; wide sleeves with turned cuffs
@@ -1315,6 +1439,8 @@ function outerPiece(id: CharId): Skinned {
 }
 
 // ---------------------------------------------------------------- legs (trousers / pyjamas / leggings)
+/** WAISTBAND (r3): June's trousers' and Felix's jeans' waistband: its height, how proud it stands, the step's blend (m) */
+const WAISTBAND = { h: 0.022, t: 0.0045, k: 0.004 };
 function legsPiece(id: CharId): Skinned {
   const d = DIMS[id];
   const J = bindJoints(id);
@@ -1330,10 +1456,15 @@ function legsPiece(id: CharId): Skinned {
   for (const s of ['L', 'R'] as const) ends.push(addLeg(T, J, s, d.thighR + off, d.kneeR + off, hem, 0.94, 0.04));
   const legsF = T.eval;
   const hollows = ends.map((e) => hollowAt(e.end, e.dir, hem - 0.006, 0.03));
+  // (r3: a person's trousers have a waistband, WAISTBAND: the top `h` of them stands `t` proud, so the tee goes into it at a
+  // clean edge; the toy's top was a bare cut the tee's surface crossed in a ragged line)
+  const wb = d.trap ? WAISTBAND : null;
+  const topY = hy + d.spine * 0.75;
   const f = sdf((x, y, z) => {
     let r = legsF(x, y, z);
     for (const h of hollows) r = smax(r, -h(x, y, z), 0.003);
-    return smax(r, y - (hy + d.spine * 0.75), 0.006);
+    if (wb && y > topY - wb.h - 0.01) r = smin(r, Math.max(r - wb.t, topY - wb.h - y), wb.k);
+    return smax(r, y - topY, 0.006);
   }, BODY_BB);
   return { T, f, cell: 0.0034 };
 }
@@ -1420,7 +1551,8 @@ function trimPiece(id: CharId): Skinned {
     const ys = id === 'june' ? [hy + 0.04, hy + 0.1, hy + 0.16] : [hy + 0.02, hy + 0.08, hy + 0.14, hy + 0.2];
     for (const y of ys) {
       // on the wearer's right front edge (the open front's edge)
-      const xEdge = id === 'june' ? -(0.012 + 0.07 * ss(hy - 0.06, hy + d.shoulderY, y)) - 0.024 : -(0.034 + 0.035 * ss(hy + 0.08, hy + d.shoulderY, y)) - 0.01;
+      // (on the band / the placket: FRONTS)
+      const xEdge = -(openAt(FRONTS[id], hy, y) + FRONTS[id].band.w / 2);
       const z = frontZ(outer, xEdge, y, 0.4, -0.1);
       const b = id === 'june' ? sdf((x, yy, zz) => Math.hypot(x - xEdge, yy - y, (zz - z) * 1.8) - 0.0072, [[xEdge - 0.01, y - 0.01, z - 0.01], [xEdge + 0.01, y + 0.01, z + 0.01]]) : sdf((x, yy, zz) => Math.hypot(x - xEdge, yy - y, (zz - z) * 2.5) - 0.0045, [[xEdge - 0.008, y - 0.008, z - 0.008], [xEdge + 0.008, y + 0.008, z + 0.008]]);
       T.add(b, y > hy + d.spine + 0.04 ? BI.chest : BI.spine, 0, 0);
@@ -1717,7 +1849,8 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
 // (the hair: the cap and the strands where a character has a groom (hair-groom.ts GROOMS) and STRANDS_ON, else the sculpted shell)
 const facePieces = (id: CharId) => [...FACE_PIECES, ...(STRANDS_ON && GROOMS[id] ? ['cap', 'strands'] : ['hair'])];
 export const PIECES: Record<CharId, string[]> = {
-  june: [...facePieces('june'), 'top', 'outer', 'legs', 'trim', 'shoe', 'sole'],
+  // (r3: her cardigan has no buttons, as the reference's: no 'trim'; 'arms' is her skin under the scoop neck, BUST)
+  june: [...facePieces('june'), 'top', 'outer', 'arms', 'legs', 'shoe', 'sole'],
   felix: [...facePieces('felix'), 'top', 'outer', 'arms', 'legs', 'trim', 'shoe', 'sole'],
   okafor: [...facePieces('okafor'), 'top', 'outer', 'legs', 'trim', 'shoe', 'sole', 'glasses', 'lens'],
   ada: [...facePieces('ada'), 'top', 'outer', 'legs', 'trim', 'shoe', 'sole', 'pack', 'bands'],
@@ -1795,7 +1928,36 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       break;
     }
     case 'arms':
-      g = meshSkinned(armsPiece(id), 0.005, 0.4);
+      if (id === 'june') {
+        // (her skin under the scoop neck, BUST: weighted as the tee over it is)
+        const S = bustPiece(id);
+        const O = outerPiece(id);
+        // (its occlusion its own: with the neck's column among its occluders the root baked dark against the neck, whose own
+        // bake is open there, a ring of another tone across the throat)
+        if (O.parts) S.over = { body: O.parts[0].T, tube: O.parts[1].T };
+        g = meshSkinned(S, BUST.aoReach, BUST.aoStr);
+        // (the neck's root rides the neck's bone: BUST.root)
+        {
+          const J = bindJoints(id), R = BUST.root, nr = neckRoot(id);
+          const P = g.getAttribute('position');
+          const si = g.getAttribute('skinIndex').array as Uint16Array, sw = g.getAttribute('skinWeight').array as Float32Array;
+          const oi = new Uint16Array(P.count * 4), ow = new Float32Array(P.count * 4);
+          const acc = new Map<number, number>();
+          for (let v = 0; v < P.count; v++) {
+            const y = P.getY(v);
+            const t = ss(J.neck[1] + R.w[0], J.neck[1] + R.w[1], y) * ss(R.near[0], R.near[1], Math.hypot(P.getX(v), P.getZ(v) - nr.axisZ(y)) - DIMS[id].neckR);
+            if (t <= 0) continue;
+            oi[v * 4] = BI.neck;
+            ow[v * 4] = 1;
+            mixWeights(si, sw, oi, ow, v, t, acc);
+            // (and its occlusion open there, as the neck's own is)
+            const AO = g.getAttribute('ao') as THREE.BufferAttribute;
+            AO.setX(v, AO.getX(v) + (1 - AO.getX(v)) * t);
+          }
+        }
+        // (the neck's mark, materials.ts NECK_ROUND: one skin with the neck's column)
+        g.setAttribute('toyShade', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(2), 1));
+      } else g = meshSkinned(armsPiece(id), 0.005, 0.4);
       break;
     case 'trim':
       g = meshSkinned(trimPiece(id), 0.003, 0.4);
