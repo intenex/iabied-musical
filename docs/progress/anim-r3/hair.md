@@ -186,8 +186,8 @@ head's skin) and `sculpt.ts` (`HAIR_CAP_GEO.inset`: June 0.006, Felix 0.005, was
 - (last) **June's knot is a coil.** `JUNE_HAIR.knot.tilt` (0.4 rad, was 1.15: loops at every tilt made the ball of fuzz)
   and `pitch` (0.3): the loops wind one way round the knot's axis, each a little tilted and climbing or dropping, up to
   the crown of the bun; the `knot` layer's `fly` 0.025 (was 0.07), `frizz` 0.0022. The `ends` layer is unchanged (a few
-  ends out). Checked at book-01 41 and 60 (`out/r3/hair3/knot/both.png`); not from behind or above.
-- The lift in a lit scene was checked on and off at book-01 41 (`out/r3/hair3/ab/ab.png`: no visible difference).
+  ends out). Checked at book-01 41 and 60 (`keep/knot.png`); not from behind or above.
+- The lift in a lit scene was checked on and off at book-01 41 (`keep/lift-off-on.png`: no visible difference).
 
 **Switches:** `&toyhide=hairline` hides the baby hairs, `&toyhide=stubble` the stubble; `HAIRLINE_FUZZ.<id>.n = 0`,
 `FELIX_HAIR.edge.n = 0`, `HAIR_LOOK.floorE = 0`, `JUNE_HAIR.fringe.clump = 0` and `locks: [1, 1]` turn each off.
@@ -198,9 +198,10 @@ morphs (about 100,000 vertices x the morph count in the morph texture on Felix).
 0.3-0.8 s a frame warm, as before, on a loaded machine; not measured in isolation.
 
 **Checked** (1080p, `&toysamples=4`, full size): book-01 at 14, 41, 46, 60, 84; book-02 at 34; book-07 at 6; book-03 at
-14; book-16 at 14; 11~balance at 6; book-13 at 2. Evidence in the main checkout: `out/r3/hair3/base/` (before),
-`s1/cmp84.png` (the stubble before and after), `s5/both.png` and `s5/b07c.png` (the hairline and the fringe),
-`dim/bal.jpg` and `dim3/balc.png` (the dim room before and after).
+14; book-16 at 14; 11~balance at 6; book-13 at 2. Evidence in the main checkout, `out/r3/hair3/keep/`:
+`base-felix84.jpg`, `base-june41.png` (before), `stubble-before-after.png`, `hairline-fringe.png` and `hairline-07.png`
+(the hairline and the fringe), `dim-before.jpg` and `dim-after.png` (11~balance at 6), `knot.png`, `lift-off-on.png`,
+`b19.png` (book-19 at 51 and 62 at the landed head: June, Ada and Felix intact).
 
 **Not done, ranked (the director's list)**
 1. **The strands' shadow on the forehead** (item 3). Not started. The pendant's shadow map is blurred 45 texels in a
@@ -209,8 +210,8 @@ morphs (about 100,000 vertices x the morph count in the morph texture on Felix).
    morphs), weighted by the distance to the fringe guides' footprints dropped a little down the forehead.
 2. **June's knot** (item 4) is a coil now but plain: the reference's has a few big wound locks with a soft sheen and a
    dark gap can show between two loops (the cap under them); look at it from behind and above.
-3. Not checked this pass for lack of time: from behind and above (the cap drawn back: look for skin between Felix's
-   front roots from above), 9:16, a stepped clip for crawl in the blended hairs, book-11 and book-12 stills (only
+3. Not checked this pass for lack of time: from behind, and June from above (Felix from above at book-01 60 showed no
+   bald patch with the cap drawn back), 9:16, a stepped clip for crawl in the blended hairs, book-11 and book-12 stills (only
    11~balance and 13 were looked at), Ada and Okafor after the rebase on r3-cast's grooms.
 4. Felix's hairline has a darker row right at the line in book-07 at 6 (the edge locks' roots plus the baby hairs):
    `FELIX_HAIR.edge.kids` or `HAIRLINE_FUZZ.felix.alpha` down a step if it reads as a drawn line.
