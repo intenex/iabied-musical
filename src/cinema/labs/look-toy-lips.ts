@@ -60,7 +60,7 @@ export const SHAPES: { name: string; ch: ChannelPose }[] = [
   { name: 'W', ch: vis('W') },
   { name: 'UL (good)', ch: vis('UL') },
   { name: 'R', ch: vis('R') },
-  { name: 'SH/CH', ch: vis('CH') },
+  { name: 'SH/CH', ch: vis('CH', 0.2) },
   { name: 'S', ch: vis('S') },
   { name: 'TH', ch: vis('TH') },
   { name: 'L (tongue)', ch: vis('TONGUE', 0.25, both('upperLipRaise', 0.3)) },
