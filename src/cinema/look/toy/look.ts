@@ -253,6 +253,15 @@ const R3_FRAME = {
   knot: { min: 0.075, keep: 0.03, whole: R3_KNOT_Q !== '0', zoom: R3_KNOT_QV?.[0] ?? 0.84, eyes: R3_KNOT_QV?.[1] ?? 0.44 },
   /** a 9:16 over-the-shoulder's zoom (the narrow frame cuts a gesture's hands at 1.1) */
   otsPort: 1.04,
+  /**
+   * r3:light3: an over-the-shoulder whose longer lens cuts the foreground head in half plays on the plan's own lens. The
+   * other's head (a ball of `r` m) shows a share of its width inside the frame; between `out` and `whole` the frame's edge
+   * runs through the face (08 at 2 and 6, 13 at 26: half of June's face at the frame's edge in Felix's mediums, where the
+   * plan's lens holds most of her head as a foreground). Once per shot, from the pull's samples: where the round's lens
+   * cuts it at `most` of them and the plan's own lens at `gain` fewer, the shot keeps the plan's lens (ShotPlan.otsOwn);
+   * the tilt for the eyes stays. `&toyr3ots=0`: every OTS on the round's lens.
+   */
+  otsCut: { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('toyr3ots') !== '0', r: 0.105, out: 0.1, whole: 0.72, most: 0.5, gain: 0.4 },
 };
 /**
  * R3_PULL: a close or single in 16:9 stands back on a longer lens. The plans put a close 1.25 m from the face on a 45 mm
@@ -902,6 +911,8 @@ interface ShotPlan {
   wide?: number;
   /** the played camera swung round its subject, away from the other, where straight back was blocked (R3_PULL.swings, rad) */
   swing?: number;
+  /** an over-the-shoulder that keeps the plan's own lens: the round's longer one cut the foreground head in half (R3_FRAME.otsCut), once per shot */
+  otsOwn?: boolean;
 }
 interface PlanSample {
   t: number;
@@ -1192,7 +1203,7 @@ class ToyLook implements Look {
     if (typeof window !== 'undefined')
       (window as unknown as { __toyPlayed?: Record<string, unknown> }).__toyPlayed = {
         t0: f.shot.t0, t1: f.shot.t1, kind: playedKind(f.shot.kind, plan), subject: f.shot.subject, other: f.shot.other,
-        pos: cam.pos.toArray(), target: cam.target.toArray(), fov: cam.fov, pull: plan.pull, rise: plan.rise, swing: plan.swing, wide: plan.wide,
+        pos: cam.pos.toArray(), target: cam.target.toArray(), fov: cam.fov, pull: plan.pull, rise: plan.rise, swing: plan.swing, wide: plan.wide, otsOwn: plan.otsOwn,
         heads: Object.fromEntries([...this.chars].map(([id, c]) => [id, { head: c.headWorld().toArray(), eye: c.eyeWorld().toArray(), crown: c.crownWorld().toArray() }])),
       };
     // (a forced or free camera keeps one aperture across the film's cuts)
@@ -1863,7 +1874,7 @@ class ToyLook implements Look {
       }
       // (the longer lens by how much smaller the subject's head is than the toy's: Okafor and Ada keep the old lens)
       const small = sc ? Math.max(0, Math.min(1, (1 - DIMS[sc.id].headScale) / 0.22)) : 0;
-      const z = P && kind !== 'ots' ? 1 : P ? R3_FRAME.otsPort : R3_FRAME.zoom[kind] ?? 1;
+      const z = (P && kind !== 'ots') || (kind === 'ots' && plan.otsOwn) ? 1 : P ? R3_FRAME.otsPort : R3_FRAME.zoom[kind] ?? 1;
       // (a reader's wider lens: R3_PULL.read)
       if (eye) cam = r3Frame(cam, eye, crown, aspect, P, ((1 + (z - 1) * small) * (knot && !P && kind !== 'ots' ? R3_FRAME.knot.zoom : 1)) / (kind === 'ots' ? 1 : (plan.wide ?? 1)), kind !== 'ots' && (plan.wide ?? 1) > 1.02 ? R3_PULL.read.eyes : undefined, knot && kind !== 'ots');
     }
@@ -2073,6 +2084,46 @@ class ToyLook implements Look {
         this.planning = true;
         try {
           this.shotPull(f, cams, P, aspect, plan);
+        } finally {
+          this.planning = false;
+        }
+      }
+    }
+    // (r3:light3: an over-the-shoulder whose longer lens cuts the foreground head in half keeps the plan's: R3_FRAME.otsCut)
+    if (plan.otsOwn === undefined && !this.planning) {
+      plan.otsOwn = false;
+      if (!R3_FRAME.off && R3_FRAME.otsCut.on && !FORCE_CAM && !FREE_CAM && f.shot.subject && f.shot.other && playedKind(f.shot.kind, plan) === 'ots') {
+        this.planning = true;
+        try {
+          const sh = f.shot, C = R3_FRAME.otsCut;
+          const pctx = this.cheatCtx(frameAtT(f, sh.t0), cams, P, aspect, true).ctx;
+          const base = plan.base ?? this.chooseWide(f, cams, P, aspect);
+          const t1 = Math.min(sh.t1, sh.t0 + 12);
+          let n = 0, cutR = 0, cutO = 0;
+          for (const k of R3_PULL.checks) {
+            const fs = frameAtT(f, sh.t0 + (t1 - sh.t0) * k);
+            const holds = this.perf.pose(fs, pctx);
+            const hn = this.headsNow();
+            const b = hn[sh.other!];
+            if (!b || !hn[sh.subject!]) continue;
+            // (the share of the other's head, across, that is inside the frame)
+            const share = (own: boolean) => {
+              const c = this.shotCam(fs, hn, base, P, aspect, { ...plan, otsOwn: own }, holds);
+              const e = b.clone().applyMatrix4(camOf(c, aspect).matrixWorldInverse);
+              if (e.z > -0.05) return 0;
+              const tanV = Math.tan((c.fov * Math.PI) / 360);
+              const x = e.x / -e.z / (tanV * aspect), y = e.y / -e.z / tanV, rx = C.r / -e.z / (tanV * aspect), ry = C.r / -e.z / tanV;
+              if (Math.abs(y) > 1 + ry) return 0;
+              return Math.max(0, Math.min(1, x + rx) - Math.max(-1, x - rx)) / (2 * rx);
+            };
+            const sR = share(false), sO = share(true);
+            n++;
+            if (sR > C.out && sR < C.whole) cutR++;
+            if (sO > C.out && sO < C.whole) cutO++;
+            if (DEBUG_CAM) console.warn(`[toy-ots-cut] ${sh.subject} ${sh.t0.toFixed(2)} sample ${fs.t.toFixed(2)} the other's head in frame: the round's lens ${sR.toFixed(2)}, the plan's ${sO.toFixed(2)}`);
+          }
+          if (n && cutR / n >= C.most && cutO / n <= cutR / n - C.gain) plan.otsOwn = true;
+          if (DEBUG_CAM) console.warn(`[toy-ots-cut] ${sh.subject} ${sh.t0.toFixed(2)} cut at ${cutR}/${n} on the round's lens, ${cutO}/${n} on the plan's: ${plan.otsOwn ? "the plan's lens" : "the round's lens"}`);
         } finally {
           this.planning = false;
         }
