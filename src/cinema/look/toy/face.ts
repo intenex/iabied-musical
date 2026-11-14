@@ -497,6 +497,12 @@ export const LID_AO_ALB = 0.45;
  * shell's step out of the face, LID_FOLD and LID_SKIN; a lower sheen on the lids, 0.1, changed nothing)
  */
 export const LID_TONE = { k: 0.86, warm: [1.0, 0.95, 0.93] as [number, number, number] };
+/**
+ * the lids take the face's own skin (its wrap and its warm scatter), not a greyer one of their own (wrap 0.3, sss 0.7, 0.55,
+ * 0.5): under the warm key the face's skin glows orange and the lid shells stayed a pale pink, discs of another material
+ * over each eye (anim-r3, 01 at 41). `&toyoff=lidskin` brings the lids' own back
+ */
+const LID_SKIN_OWN = TOY_OFF_F.has('lidskin');
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
 /**
@@ -615,7 +621,7 @@ export class ToyFace {
     // (LID_TONE: a shade darker and warmer than the face)
     const lc = new THREE.Color(FACE[this.id].skin).multiplyScalar(LID_TONE.k);
     lc.setRGB(lc.r * LID_TONE.warm[0], lc.g * LID_TONE.warm[1], lc.b * LID_TONE.warm[2]);
-    const lidM = wear('skin', { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc });
+    const lidM = wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
     // (the lash line and the lower lid's rim are painted on the shells, eyes.ts LID_PAINT)
     lidM.vertexColors = true;
     return { faceM, lidM };
