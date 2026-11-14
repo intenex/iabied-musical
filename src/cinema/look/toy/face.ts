@@ -711,7 +711,7 @@ export class ToyFace {
     const lidM = HEAD2[this.id] && !LID_SKIN_OWN ? (LID_PLAIN ? wear('skin') : wear('skin', { color: l2, coat: LID_TONE2.coat, sheen: LID_TONE2.sheen, rough: LID_TONE2.rough, envI: LID_TONE2.env })) : wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
     // (the lash line and the lower lid's rim are painted on the shells, eyes.ts LID_PAINT)
     lidM.vertexColors = true;
-    asLid(lidM); // r3:skin (the lid shells take the light the face round them takes: materials.ts TOY_LID, LID_FLAT)
+    asLid(lidM, !!HEAD2[this.id] && !LID_SKIN_OWN); // r3:face3 (TOY_LID2) // r3:skin (the lid shells take the light the face round them takes: materials.ts TOY_LID, LID_FLAT)
     return { faceM, lidM };
   }
 

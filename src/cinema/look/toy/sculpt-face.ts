@@ -1819,6 +1819,15 @@ function lipAttrs(g: THREE.BufferGeometry, id: CharId) {
  * WHOLE jaw's motion, shared out by each vertex's lip share: baked apart, each moved half the jaw and left the other at
  * rest, a fold whose normals summed to nonsense, and the skin under the lower lip turned to a grey mirror on every open mouth
  */
+/**
+ * r3:face3 THE SKIN OVER AN EYEBALL SLIDES ON IT (EYE_SLIDE, HEAD2 heads). The lid shells are rigid, 0.25 mm under the skin of
+ * the mound over each eye (LID2.outer against HEAD2.eye.skin); the brows' and the cheeks' shapes moved that skin straight
+ * down or up, so on the mound's curve it sank under the shell and the shell came through: a pale strip from the eye's outer
+ * corner to the temple (the "spectacle arm": 01 at 41, 46 and 60, 07 at 18 to 38) and a pale edge over a lowered lid. Now a
+ * shape never brings a vertex within `band` of the mound nearer the eye's centre than it rests: the fold slides down or up
+ * over the ball with the brow, as a lid's skin does. Not the jaw's shapes (they don't reach the eyes). `on` false: as before
+ */
+export const EYE_SLIDE = { on: true, band: 0.004 };
 function bakeMorphs(g: THREE.BufferGeometry, id: CharId) {
   const fields = faceFields(id);
   const P = g.getAttribute('position');
@@ -1828,15 +1837,38 @@ function bakeMorphs(g: THREE.BufferGeometry, id: CharId) {
   const rest = new Float32Array(P.array as Float32Array);
   const restN = vertexNormals(rest, I, n);
   const D: Record<string, Float32Array> = {};
+  // (r3:face3 EYE_SLIDE: the eye's centre and the skin's radius over it; the vertices within `band` of that skin)
+  const H2 = HEAD2[id], EA2 = faceAnchors(id), RS = H2 ? FACE[id].eye.r * H2.eye.skin : 0;
+  const slides = H2 && EYE_SLIDE.on;
   for (const m of MORPHS) {
     const f = fields[m];
     const d = new Float32Array(n * 3);
+    const guard = slides && !m.startsWith('jaw') && !m.startsWith('lipJaw');
     if (f)
       for (let v = 0; v < n; v++) {
         const o = f(rest[v * 3], rest[v * 3 + 1], rest[v * 3 + 2], S ? S.getX(v) : 1);
-        d[v * 3] = o[0];
-        d[v * 3 + 1] = o[1];
-        d[v * 3 + 2] = o[2];
+        let ox = o[0], oy = o[1], oz = o[2];
+        if (guard && (ox !== 0 || oy !== 0 || oz !== 0)) {
+          const px = rest[v * 3], py = rest[v * 3 + 1], pz = rest[v * 3 + 2];
+          const cx = px < 0 ? -EA2.eyeL[0] : EA2.eyeL[0];
+          const rx = px - cx, ry = py - EA2.eyeL[1], rz = pz - EA2.eyeL[2];
+          const r0 = Math.hypot(rx, ry, rz);
+          if (r0 < RS + EYE_SLIDE.band) {
+            const qx = rx + ox, qy = ry + oy, qz = rz + oz;
+            const r1 = Math.hypot(qx, qy, qz) || 1e-9;
+            if (r1 < r0) {
+              // (moved, the vertex keeps its distance from the eye's centre: full on the mound, easing off over the band)
+              const w = 1 - ss(RS + EYE_SLIDE.band * 0.3, RS + EYE_SLIDE.band, r0);
+              const k = 1 + w * (r0 / r1 - 1);
+              ox = qx * k - rx;
+              oy = qy * k - ry;
+              oz = qz * k - rz;
+            }
+          }
+        }
+        d[v * 3] = ox;
+        d[v * 3 + 1] = oy;
+        d[v * 3 + 2] = oz;
       }
     D[m] = d;
   }

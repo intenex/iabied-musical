@@ -319,6 +319,8 @@ uniform vec2 uTeethEdge;
 // the face right at an opening's rim is matt (its sheen and highlights × 1 - this): the fold's tight edge drew a pale hard
 // line round each eye, the goggle's rim
 #define SKIN_RIM_MATT 0.9
+// r3:face3 a HEAD2 lid shell's occlusion: the face's own right round an opening after SKIN_LID_AO_LIFT (measured 0.82 to 0.85, June and Felix)
+#define LID_AO 0.84
 // a nostril's hollow: its colour (× the skin) and how much of the light it loses
 #define SKIN_NOSTRIL_COL vec3(0.5, 0.36, 0.32)
 #define SKIN_NOSTRIL_DARK 0.85
@@ -634,6 +636,14 @@ const FRAG_COLOR = /* glsl */ `
     float toyNd = length((vec3(abs(vRest.x), vRest.y, vRest.z) - uNostrilC) / uNostrilR);
     toyNostril = 1.0 - smoothstep(SKIN_NOSTRIL_REACH.x, SKIN_NOSTRIL_REACH.y, toyNd);
   }
+#endif
+#if defined(TOY_LID2) && defined(TOY_SKIN)
+  // r3:face3 A HEAD2 LID SHELL IS THE SKIN ROUND ITS OPENING (the last of the goggles: a lowered lid read as a paler, pinker
+  // oval, 01 at 60 in 9:16). Two things the face's skin has right at the opening's edge and the shell had not: its baked
+  // occlusion (lifted there by SKIN_LID_AO_LIFT to about LID_AO: the shells bake none, so they took the whole ambient light,
+  // untinted) and the rim's matt (SKIN_RIM_MATT: the shells kept the skin's full sheen and highlights, a pale veil)
+  toyAO = min(toyAO, LID_AO);
+  toyRimMatt = SKIN_RIM_MATT * uSkinFx.w;
 #endif
 #ifdef TOY_AO
 #ifdef TOY_SKIN
@@ -1062,10 +1072,11 @@ if (!LIGHTS_BEGIN_SKIN.includes('toyPenumbra( toyS )') || !LIGHTS_BEGIN_SKIN.inc
  * marks a skin material as a lid shell (face.ts lidM): TOY_LID, LID_FLAT. Call it once, right after the material is made
  * (before its first draw)
  */
-export function asLid(m: THREE.MeshPhysicalMaterial) {
-  m.defines = { ...(m.defines ?? {}), TOY_LID: '' };
+export function asLid(m: THREE.MeshPhysicalMaterial, head2 = false) {
+  // (r3:face3 TOY_LID2: a HEAD2 head's shell, flush in the skin's opening, takes the occlusion and the matt of the skin at its edge, LID_AO)
+  m.defines = { ...(m.defines ?? {}), TOY_LID: '', ...(head2 ? { TOY_LID2: '' } : {}) };
   const prev = m.customProgramCacheKey.bind(m);
-  m.customProgramCacheKey = () => `${prev()}-lid`;
+  m.customProgramCacheKey = () => `${prev()}-lid${head2 ? '2' : ''}`;
   m.needsUpdate = true;
   return m;
 }
