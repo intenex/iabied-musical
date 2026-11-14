@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**State (landing 11, the last of this session).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
+**State (landing 12: re-fitted to r3-body's new garments, 96311e958).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
 a ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
 buttonholes, worn pale edges), tee (mustard jersey), jeans (indigo twill, felled seams in tan thread, faded thigh fronts,
 a stitched hem) and buttons (horn, four holes, thread). Shoes, Ada and Okafor keep the wardrobe's vinyl (the director's
@@ -100,6 +100,13 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
 
 - **11** the knit's relief settled at 1.7 mm (2.1 tried: crisper again). Evidence: `out/r3/cloth/v27/c41.png`.
 
+- **12** re-fit to r3-body's garments (235809126, 96311e958): the cardigan's front band and collar are the sculpt's `knit`
+  attribute now (my in-shader mask is gone; ribs across the band, by the height down the front and by the angle round the
+  neckline: `CARDIGAN.bands`); the tees' necklines from `TEE_NECK` (`jersey(...)` in FABRICS); the shirt's placket rows on
+  the band's two edges, the buttons and buttonholes on its middle, the patch pocket, the shirt-tail hem and the back yoke
+  from `FRONTS.felix` and `FELIX_SHIRT` (`CHAMBRAY.open`, `CHAMBRAY.sewing`). The fuzz's shells: five, one noise through
+  all of them (tufts). Evidence: `out/r3/cloth/v29/c41.png`, `c84.png`.
+
 ## Seen, not mine
 
 - anim-r3's skin shader failed to compile in book-01 at 41 s when I last rendered (materials.ts ~1130, the oily lobe writes
@@ -107,13 +114,13 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
 
 ## Asks (for other owners)
 
-- **r3-body (sculpt.ts):** when the cardigan's front band or collar roll moves, either keep `openW` as
-  `o0 + o1 * smoothstep(hy + y0, hy + y1, y)` and tell me the numbers (`CARDIGAN.open`), or mark the band in the `knit`
-  attribute (mask 1 on the band and collar roll) and I drop the in-shader mask. Same for Felix's placket when stitching lands.
-- **r3-body (sculpt.ts):** these mirror your numbers and must move with them: Felix's `openW` (0.034 + 0.035 ss(hy+0.08, hy+shoulderY)),
-  his hem (hy - 0.04), pocket box ([0.062, hy+0.16], half 0.024 x 0.028), button heights (hy + 0.02/0.08/0.14/0.2, 0.01 in
-  from the edge), the tees' neck hole (TEE_NECK_X, neckR + 0.012 / 0.006, TEE_RIB.r, centre hy + neck + 0.022), the legs' end (0.94 of the shin).
-  They live in `CHAMBRAY.sewing`, `CHAMBRAY.open`, `jersey(...)` in FABRICS, `coordUniforms`.
+- **r3-body (sculpt.ts):** these mirror your numbers and must move with them (fitted to 96311e958): `FRONTS.felix.open`
+  and `band.w` -> `CHAMBRAY.open`; `FELIX_SHIRT.tail`, `.pocket` (y, w, h, gap, 2 x hem), `.yoke.y` and trimPiece's button
+  heights -> `CHAMBRAY.sewing`; `TEE_NECK` and `TEE_RIB.r` -> `jersey(...)` in FABRICS; `FRONTS.june.hole.x`, `.down`, the
+  hem rib's top -> `CARDIGAN.bands`; the legs' end (0.94 of the shin) -> `coordUniforms`. The cardigan's bands come from
+  your `knit` attribute's mask (thank you); I ignore its phase and rib across the band, as the reference's.
+- **r3-body:** the shirt's collar: its edge needs stitching. `withBands`' `cd` (the distance from the collar's edge) as a
+  per-vertex attribute would do it; I can also rebuild it in the shader from `FRONTS.felix.collar` if it stays analytic.
 - **r3-body:** a shoulder seam needs the shoulder's own line (it slopes; my coordinates only know a level shoulder
   axis). A per-vertex attribute with the distance from the shoulder seam (and from the collar's edge, for its stitching)
   would let me draw both; the `knit` attribute's slot pattern (mask, phase) would do.
