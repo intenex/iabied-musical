@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { FACE, type CharId } from './rig.ts';
+import { FACE, LID, type CharId } from './rig.ts';
 import { animOn } from './anim.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
 import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, sculptOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
-import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT, HEAD2 } from './sculpt-face.ts';
+import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT, HEAD2, LID2 } from './sculpt-face.ts';
 import { faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type VinylOpts } from './materials.ts';
 import { eyeMaterial, paintLid, lashFringe, tuckWing, browHair, LASH_VINYL, BROW_VINYL, BROW_HAIR, type EyeLights } from './eyes.ts';
 
@@ -434,6 +434,21 @@ export const PUCKER_OPEN = { from: 0.18, to: 0.5, by: 0.75, toFunnel: 0.5, max: 
 // (flat 0.22, run 4: the ball's 0.22 r out of the face flattened all the way, so a shut lid sits flush like the live version's;
 // at 0.16 it still read as a puffy shell, the director at 20e257e8)
 export const LID_SHUT = { flat: 0.22, from: 0.6 };
+/**
+ * THE LIDS' TRAVEL ON THE NEW HEADS (LID_SPAN, anim-r3): a new head's eye (sculpt-face.ts HEAD2.eye) is an almond 0.6 rad
+ * from lash line to lower rim where the toy's round eye was 1.38, so every lid move sized for the toy's eye is × `k` there:
+ * the lower lid's rise in a squint or a smile (LIDS.lowGain, the laugh's lowUp), the droop and the lidUp channel's lift
+ * (LIDS.droop), the brows' share (browLid, worryOpen, the lid's roll), a squint's upper lid (upSquint), the squeeze, the
+ * crescent (LID_CRESCENT's bends, upDown, lowMax) and the far eye's cheat (EYE_FAR). Unscaled, a smile's lower lid rose 0.4
+ * rad, past the pupil, and the eye was a slit inside the opening's rim (r3-face, the face lab at t 1 and 2). A smile's
+ * lower lid now stops under the iris's lower third. The lid's follow of the gaze is the iris's own angle: not scaled.
+ * `&toylidspan=k` overrides
+ */
+export const LID_SPAN = { k: 0.45 };
+{
+  const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toylidspan') ?? NaN) : NaN;
+  if (Number.isFinite(q) && q > 0 && q <= 2) LID_SPAN.k = q;
+}
 /** the most the two sides' lipStretch may differ (a corner stretched out alone smeared the mouth onto the far cheek) */
 export const STRETCH_ASYM = 0.15;
 /**
@@ -634,7 +649,9 @@ export class ToyFace {
     // (LID_TONE: a shade darker and warmer than the face)
     const lc = new THREE.Color(FACE[this.id].skin).multiplyScalar(LID_TONE.k);
     lc.setRGB(lc.r * LID_TONE.warm[0], lc.g * LID_TONE.warm[1], lc.b * LID_TONE.warm[2]);
-    const lidM = wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
+    // (a new head's lids are skin inside the fold over the eye: the skin's own look and colour, nothing darker, so a shut lid
+    // is one skin with the face round it)
+    const lidM = HEAD2[this.id] && !LID_SKIN_OWN ? wear('skin') : wear('skin', LID_SKIN_OWN ? { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc } : { aoAlb: LID_AO_ALB, color: lc });
     // (the lash line and the lower lid's rim are painted on the shells, eyes.ts LID_PAINT)
     lidM.vertexColors = true;
     return { faceM, lidM };
@@ -652,15 +669,16 @@ export class ToyFace {
       group.rotation.set(0, F.eye.splay * s, 0);
       group.scale.set(s, 1, 1);
       this.headGroup.add(group);
-      const { mat, uniforms } = eyeMaterial(F.iris, F.irisA, F.pupilA, id);
+      const { mat, uniforms } = eyeMaterial(F.iris, F.irisA, F.pupilA, id, HEAD2[id]?.eye ?? null);
       const ball = new THREE.Mesh(new THREE.SphereGeometry(F.eye.r, 64, 48), EYE_ID ? eyeIdMaterial(F.irisA) : mat);
       group.add(ball);
       // (each eye its own lid geometry: LID_CRESCENT bends it per eye)
       const lidU = rigid(paintLid(geo.lidU.clone(), 'U', id, F.eye.r), lidM, group, 'lidU');
       const lidD = rigid(paintLid(geo.lidD.clone(), 'D', id, F.eye.r), lidM, group, 'lidD');
-      const lash = rigid(tuckWing(geo.lash.clone(), id, F.eye.r), lashM, lidU, 'lash');
+      const lidOuter = (HEAD2[id] ? LID2 : LID).outer;
+      const lash = rigid(tuckWing(geo.lash.clone(), id, F.eye.r, lidOuter), lashM, lidU, 'lash');
       // (the lashes' fringe, eyes.ts LASH_FRINGE: fine lashes on the upper lid's edge, riding and bending with it)
-      const fg = lashFringe(id, F.eye.r);
+      const fg = lashFringe(id, F.eye.r, lidOuter);
       const fringe = fg ? rigid(fg, (this.fringeM ??= wear('lash', LASH_VINYL)), lidU, 'lashes') : null;
       for (const m of [lidU, lidD, lash, fringe]) {
         if (!m) continue;
@@ -982,23 +1000,25 @@ export class ToyFace {
       const cr = cr0 * (1 - EYE_FAR.bend * kFar);
       // (LAUGH_FACE.eyes: laughing, the upper lid stays relaxed and the lower lid makes the crescent)
       const lw = this.laughW, LE = LAUGH_FACE.eyes;
-      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 * (1 - LE.pitchKeep * lw) - squint * LIDS.upSquint - brow * LIDS.browLid - LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw) + LIDS.worryOpen * Math.min(1.3, lift) + (EYE_FAR.open + EYE_FAR.openSq * cr0) * kFar;
-      const shut = -0.16 - pitch * 0.2 + LIDS.squeeze * Math.min(squint, 1.6);
+      // (LID_SPAN: a new head's lids travel less, in its smaller opening)
+      const K = HEAD2[this.id] ? LID_SPAN.k : 1;
+      const open = F.lidUp - K * (droop * LIDS.droop + squint * LIDS.upSquint + brow * LIDS.browLid + LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw) - LIDS.worryOpen * Math.min(1.3, lift) - (EYE_FAR.open + EYE_FAR.openSq * cr0) * kFar) - pitch * 0.75 * (1 - LE.pitchKeep * lw);
+      const shut = -0.16 * (HEAD2[this.id] ? 0.6 : 1) - pitch * 0.2 + K * LIDS.squeeze * Math.min(squint, 1.6);
       const eU = open + (shut - open) * (blink + (ss01(LE.squeeze[0], LE.squeeze[1], blink) - blink) * lw);
-      const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3 + LE.lowUp * lw, open - LIDS.gap, LID_CRESCENT.lowMax + LE.lowUp * lw - pitch * 0.3 + (1 - cr) * 0.6) - EYE_FAR.low * kFar * cr0;
+      const lowOpen = Math.min(F.lidDown + K * (squint * LIDS.lowGain + LE.lowUp * lw) - pitch * 0.3, open - LIDS.gap, K * (LID_CRESCENT.lowMax + LE.lowUp * lw) - pitch * 0.3 + (1 - cr) * 0.6) - K * EYE_FAR.low * kFar * cr0;
       const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
-      e.lidU.rotation.set(-eU, 0, roll * (1 - blink));
+      e.lidU.rotation.set(-eU, 0, K * roll * (1 - blink));
       e.lidD.rotation.set(-eD, 0, 0);
       // (LID_SHUT: a shut eye sits lower in its socket, the ball and its lids flattened along the look)
       // (r3:face: not on a HEAD2 head, whose lids turn inside the face's own skin: flattened, a shut lid sank under the opening's rim, an empty socket)
       e.group.scale.z = HEAD2[this.id] ? 1 : 1 - LID_SHUT.flat * ss01(LID_SHUT.from, 1, blink);
       // (LID_CRESCENT: the edges arch in a hard squint)
-      this.bendLids(e, [LID_CRESCENT.up * cr, LID_CRESCENT.low * cr, LID_CRESCENT.up * cr, LID_CRESCENT.up * cr], F.eye.r);
+      this.bendLids(e, [K * LID_CRESCENT.up * cr, K * LID_CRESCENT.low * cr, K * LID_CRESCENT.up * cr, K * LID_CRESCENT.up * cr], F.eye.r);
       e.uni.uLidU.value = eU;
       e.uni.uLidD.value = eD;
       // (the ball's shader shades under the lids' real edges: the upper lid's roll and the crescent's bend, eyes.ts)
-      e.uni.uLidRoll.value = roll * (1 - blink);
-      e.uni.uLidBend.value.set(LID_CRESCENT.up * cr, LID_CRESCENT.low * cr);
+      e.uni.uLidRoll.value = K * roll * (1 - blink);
+      e.uni.uLidBend.value.set(K * LID_CRESCENT.up * cr, K * LID_CRESCENT.low * cr);
     });
   }
   /** bend an eye's lid shells (upper, lower, lash) about its x axis, their sides down by b × (x / r)², from their rest shapes (pure: rest in, bent out) */

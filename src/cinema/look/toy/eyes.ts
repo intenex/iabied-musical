@@ -57,6 +57,10 @@ export const EYE = {
     cornerK: 0.4,
     /** the soft pink toward the inner corner (× the shade) */
     pink: 0.1,
+    /** under an almond opening in the lids' skin (the new heads): the fold's shade on the ball, `foldDark` at the opening's
+     *  edge, gone `foldSoft` rad inside it */
+    foldDark: 0.5,
+    foldSoft: 0.3,
   },
   IRIS: {
     /** the iris sits this far behind the limbus's plane (× the ball's radius), and its bowl is this deep at the pupil */
@@ -172,7 +176,16 @@ export const EYE_IRIS: Record<CharId, { iris: number; pupil?: number }> = {
 
 const v3 = (a: [number, number, number]) => new THREE.Vector3(a[0], a[1], a[2]);
 
-export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: CharId) {
+/** the opening in the lids' skin round an eye (sculpt-face.ts HEAD2.eye: an almond in the socket's frame; rad) */
+export interface EyeOpening {
+  up: number;
+  down: number;
+  in: number;
+  out: number;
+  tilt: number;
+  n: number;
+}
+export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: CharId, open?: EyeOpening | null) {
   if (EYE.flat) return eyeMaterialFlat(iris, irisA, pupilA);
   const look = id ? EYE_IRIS[id] : null;
   const S = EYE.SCLERA, I = EYE.IRIS, L = EYE.LIDS_ON_BALL, C = EYE.CATCH;
@@ -216,6 +229,10 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
     uCatchLim: { value: new THREE.Vector3(C.max, C.min, C.lid) },
     uCatchFill: { value: new THREE.Vector4(C.fill, C.fillR * irisA, C.fillWide, C.fillAt) },
     uSheen: { value: new THREE.Vector3(C.sheen, C.sheenPow, C.fresnel) },
+    // the opening in the lids' skin (an almond: up, down, in, out; tilt, power, on, the fold's shade's reach)
+    uOpenA: { value: new THREE.Vector4(open?.up ?? 1, open?.down ?? 1, open?.in ?? 1, open?.out ?? 1) },
+    uOpenB: { value: new THREE.Vector4(open?.tilt ?? 0, open?.n ?? 2, open ? 1 : 0, S.foldSoft) },
+    uOpenC: { value: new THREE.Vector2(S.foldDark, 0) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -261,6 +278,7 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
       uniform vec4 uIrisGeo; uniform vec3 uIrisInner; uniform vec4 uIrisTone; uniform vec4 uIrisFib; uniform vec4 uIrisLit; uniform vec3 uIrisLvl;
       uniform vec4 uLidSh; uniform vec4 uLidLo; uniform vec3 uWet;
       uniform vec4 uCatchGeo; uniform vec4 uCatchFill; uniform vec3 uSheen;
+      uniform vec4 uOpenA; uniform vec4 uOpenB; uniform vec2 uOpenC;
       varying vec3 vP;
       varying vec3 vCam; varying vec3 vKey; varying vec3 vFill; varying vec3 vBlue; varying vec3 vHi; varying vec3 vHiB;
 
@@ -301,7 +319,19 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
         // the corners: the opening's ends, where the ball goes back into the socket
         float az = atan(s.x, s.z);
         float corner = az < 0.0 ? smoothstep(uCorner.x, uCorner.y, -az) : smoothstep(uCorner.z, uCorner.w, az);
-        float shade = lidSh * lowSh * (1.0 - uScl.y * corner);
+        float shade = lidSh * lowSh;
+        if (uOpenB.z > 0.5) {
+          // an almond opening in the lids' skin: the ball goes into shade toward the fold all round it, most in the corners
+          float omid = (uOpenA.w - uOpenA.z) * 0.5, ohalf = (uOpenA.w + uOpenA.z) * 0.5;
+          float ot = abs((az - omid) / ohalf);
+          float oP = ot < 1.0 ? pow(1.0 - pow(ot, uOpenB.y), 1.0 / uOpenB.y) : 0.0;
+          float ov = asin(clamp(s.y, -1.0, 1.0)) - uOpenB.x * az;
+          float dOpen = min(uOpenA.x * oP - ov, ov + uOpenA.y * oP);
+          corner = smoothstep(0.55, 1.0, ot);
+          shade *= mix(uOpenC.x, 1.0, smoothstep(0.0, uOpenB.w, dOpen)) * (1.0 - uScl.y * corner);
+        } else {
+          shade *= 1.0 - uScl.y * corner;
+        }
 
         // ---- the white
         vec3 white = uWhite * (1.0 - uScl.x * smoothstep(0.75, 0.15, NV));
@@ -547,10 +577,10 @@ export const LASH_VINYL = { color: 0x0e0908, rough: 0.95, coat: 0, sheen: 0, wra
  * geometry (the lid's rest frame): what lies past `from` × the lash's radius in x keeps `keep` of its reach
  */
 export const WING_TUCK = { from: 0.93, keep: 0.12 };
-export function tuckWing(g: THREE.BufferGeometry, id: CharId, r: number) {
+export function tuckWing(g: THREE.BufferGeometry, id: CharId, r: number, lidOuter: number = LID.outer) {
   if (!LASH_FRINGE[id]) return g;
   const P = g.getAttribute('position') as THREE.BufferAttribute;
-  const x0 = WING_TUCK.from * (LID.outer * r);
+  const x0 = WING_TUCK.from * (lidOuter * r);
   for (let v = 0; v < P.count; v++) {
     const x = P.getX(v);
     if (x > x0) {
@@ -561,10 +591,11 @@ export function tuckWing(g: THREE.BufferGeometry, id: CharId, r: number) {
   P.needsUpdate = true;
   return g;
 }
-export function lashFringe(id: CharId, r: number): THREE.BufferGeometry | null {
+/** `lidOuter`: the upper lid shell's outer radius × the ball's (rig.ts LID.outer, or a new head's thinner shell, sculpt-face.ts LID2) */
+export function lashFringe(id: CharId, r: number, lidOuter: number = LID.outer): THREE.BufferGeometry | null {
   const S = LASH_FRINGE[id];
   if (!S) return null;
-  const R = LID.outer * r - 0.0002;
+  const R = lidOuter * r - 0.0002;
   const pos: number[] = [], nor: number[] = [], idx: number[] = [];
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
