@@ -56,9 +56,9 @@ interface Fabric {
 
 // ---------------------------------------------------------------------------------------------- the wardrobe's fabrics
 /**
- * JUNE'S CARDIGAN: cream chunky knit. Columns of V stitches 6.8 mm wide and 4 mm tall in figure units (9.7 x 5.7 mm at her
- * scale: the reference's cardigan has ~50 columns across her shoulders, ref_030), 1.3 mm of relief; valleys between the
- * columns go to VALLEY of the yarn's colour.
+ * JUNE'S CARDIGAN: cream chunky knit. Columns of V stitches 9.5 mm wide and 5.4 mm tall in figure units (the reference's
+ * sleeve shows ~15 columns across it and its half front ~11, ref_030: at 6.8 x 4 mm ours showed twice that and read as a
+ * fine rib), 1.9 mm of relief; valleys between the columns go to color2 of the yarn's colour.
  */
 const CARDIGAN: Fabric = {
   kind: 'knit',
@@ -66,9 +66,9 @@ const CARDIGAN: Fabric = {
   color2: [0.5, 0.44, 0.4],
   base: { rough: 0.96, sheen: 1, sheenColor: 0x6e6252, sheenRough: 0.7, coat: 0, wrap: 0.42, sss: [0.85, 0.66, 0.5], speckle: 0, aoAlb: 0.6 },
   specular: 0.15,
-  gauge: [0.0068, 0.004, 0.0013],
+  gauge: [0.0095, 0.0054, 0.0019],
   off: 0.017,
-  open: { o0: 0.012, o1: 0.07, y0: -0.06, y1: 0.245, band: 0.034 },
+  open: { o0: 0.012, o1: 0.07, y0: -0.06, y1: 0.245, band: 0.03 },
 };
 /**
  * FELIX'S OVERSHIRT: blue chambray, a plain weave of blue warp (up the body, along the sleeves) and pale weft. Threads
@@ -76,9 +76,9 @@ const CARDIGAN: Fabric = {
  */
 const CHAMBRAY: Fabric = {
   kind: 'weave',
-  color: 0x2c5690,
-  color2: 0xaebfd2,
-  base: { rough: 0.9, sheen: 0.6, sheenColor: 0x5a7190, sheenRough: 0.6, coat: 0, wrap: 0.32, speckle: 0, aoAlb: 0.6 },
+  color: 0x214e8c,
+  color2: 0x8fa6c4,
+  base: { rough: 0.9, sheen: 0.35, sheenColor: 0x33455c, sheenRough: 0.6, coat: 0, wrap: 0.32, speckle: 0, aoAlb: 0.6 },
   specular: 0.2,
   gauge: [0.0009, 0.0009, 0.00012],
   off: 0.012,
@@ -143,19 +143,19 @@ function coordUniforms(id: CharId, f: Fabric) {
 
 // ---------------------------------------------------------------------------------------------- the knit's profiles (GLSL and their means)
 /**
- * THE KNIT. A column is two leaning legs (a V, point down) with a shallow crease where they meet (KNIT_MID) and a deep
- * valley between columns (to 0, its shoulder KNIT_VALLEY); along a leg each loop is a round strand (KNIT_ROUND) over a
+ * THE KNIT. A column is a round cord (a half-round section to the power KNIT.valley: steep walls into a narrow dark valley
+ * between columns) of two leaning legs (a V, point down) with a shallow crease where they meet (KNIT.mid); along a leg each loop is a round strand (KNIT_ROUND) over a
  * crease (KNIT_BASE of the height left in it). KNIT_SLANT: how many rows a leg climbs from the column's middle to its edge.
  * The colour goes to the valley's with the cavity: KNIT_CAV_A across (how far up the profile the dark reaches), KNIT_CAV_R
  * along (the crease between loops keeps KNIT_GAP of the colour). The ribbed bands (hem, cuffs, the front band and collar):
  * round ribs RIB_W wide (the front band's lie across it, RIB_H apart), RIB_DEPTH of the stitches' relief.
  */
-const KNIT = { slant: 0.95, round: 2.4, mid: 0.32, valley: 1.5, base: 0.38, cavA: 0.5, cavR: 0.55, gap: 0.62, ribRound: 2.2, ribCav: 0.5, ribW: 0.0052, ribH: 0.0034, ribDepth: 0.8, cuffRibs: 30 };
+const KNIT = { slant: 1.0, round: 2.6, mid: 0.22, valley: 0.55, base: 0.3, cavA: 0.5, cavR: 0.55, gap: 0.62, ribRound: 2.2, ribCav: 0.5, ribW: 0.0052, ribH: 0.0038, ribDepth: 0.5, cuffRibs: 30 };
 const sstep = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const knitA = (afc: number) => (afc < 0.25 ? 1 - KNIT.mid * (1 - afc * 4) ** 2 : 1 - ((afc - 0.25) * 4) ** KNIT.valley);
+const knitA = (afc: number) => Math.max(0, 1 - 4 * afc * afc) ** KNIT.valley * (afc < 0.25 ? 1 - KNIT.mid * (1 - afc * 4) ** 2 : 1);
 const knitS = (fr: number) => 1 - (Math.abs(fr - 0.5) * 2) ** KNIT.round;
 const ribS = (fr: number) => 1 - (Math.abs(fr - 0.5) * 2) ** KNIT.ribRound;
 function mean(f: (x: number) => number, a: number, b: number) {
@@ -176,12 +176,12 @@ const KNIT_MEANS = {
 
 /**
  * THE WEAVE (chambray). Plain weave: warp threads up the cloth and weft across it, each over one and under one. WEAVE.weft:
- * the share of the surface the pale weft shows on (a chambray's warp is the denser); slubW / slubL: the slubs' width and
- * length in threads (thick places in a thread: streaks along the warp and across it, the heathered look that still reads
- * when the threads themselves don't); slub: their strength on the weft's share; wear: how far the worn edges go to the weft's
+ * the share of the surface the pale weft shows on (a chambray's warp is the denser); slubL: the slubs' length in threads
+ * (thick places in a thread, each thread its own: streaks along the warp and across it, the heathered look that still
+ * reads when the threads themselves don't); slub: their strength on the weft's share; wear: how far the worn edges go to the weft's
  * colour; mottle: a broad tone variation.
  */
-const WEAVE = { weft: 0.36, slubW: 1.6, slubL: 26, slub: 0.75, wear: 0.4, mottle: 0.07 };
+const WEAVE = { weft: 0.22, slubL: 12, slub: 0.55, wear: 0.4, mottle: 0.05 };
 
 const fl = (x: number) => (Number.isInteger(x) ? `${x}.0` : `${x}`);
 
@@ -241,7 +241,7 @@ vec3 clArm(vec3 p) {
 `;
 
 const GLSL_KNIT = /* glsl */ `
-float clKnitA(float afc) { return afc < 0.25 ? 1.0 - ${fl(KNIT.mid)} * (1.0 - afc * 4.0) * (1.0 - afc * 4.0) : 1.0 - pow((afc - 0.25) * 4.0, ${fl(KNIT.valley)}); }
+float clKnitA(float afc) { return pow(max(1.0 - 4.0 * afc * afc, 0.0), ${fl(KNIT.valley)}) * (afc < 0.25 ? 1.0 - ${fl(KNIT.mid)} * (1.0 - afc * 4.0) * (1.0 - afc * 4.0) : 1.0); }
 // the cloth's relief at a rest position (0..1) and, in o, the colour's share of the yarn (x), the stitch's own number (y),
 // the band (z); k: how much of the columns (x), the rows (y) and the ribs (z) the pixel's footprint keeps
 float clField(vec3 p, vec3 k, out vec3 o) {
@@ -262,7 +262,7 @@ float clField(vec3 p, vec3 k, out vec3 o) {
       float open = clBandK.x + clBandK.y * smoothstep(clBandK.z, clBandK.w, p.y);
       float fb = (1.0 - smoothstep(clBandW.x - 0.004, clBandW.x, abs(p.x) - open)) * smoothstep(0.0, 0.02, p.z);
       float nr = length(vec2(p.x, p.z + 0.018));
-      float nb = (1.0 - smoothstep(clBandW.y + 0.04, clBandW.y + 0.046, nr)) * smoothstep(clYokeK.w - 0.03, clYokeK.w - 0.015, p.y);
+      float nb = (1.0 - smoothstep(clBandW.y + 0.03, clBandW.y + 0.036, nr)) * smoothstep(clYokeK.w - 0.02, clYokeK.w - 0.008, p.y);
       float f2 = max(fb, nb);
       if (f2 > band) { band = f2; ph = uv.y / ${fl(KNIT.ribH)}; kb = k.y; }
     }
@@ -313,12 +313,15 @@ float clField(vec3 p, vec3 k, out vec3 o) {
   float wp = (1.0 - 4.0 * f.x * f.x) * (0.5 + 0.5 * cos(3.14159265 * (t.y + i.x)));
   float wf = (1.0 - 4.0 * f.y * f.y) * (0.5 - 0.5 * cos(3.14159265 * (t.x + i.y)));
   float h = mix(0.42, max(wp, wf), k.x);
-  // the slubs: thick places along a warp thread and along a weft thread
-  float sw = toyNoise(vec3(uv.x / (clGauge.x * ${fl(WEAVE.slubW)}), uv.y / (clGauge.y * ${fl(WEAVE.slubL)}), 3.7));
-  float sf = toyNoise(vec3(uv.x / (clGauge.x * ${fl(WEAVE.slubL)}), uv.y / (clGauge.y * ${fl(WEAVE.slubW)}), 9.1));
-  float sw2 = toyNoise(vec3(uv.x / (clGauge.x * ${fl(WEAVE.slubW * 3.1)}), uv.y / (clGauge.y * ${fl(WEAVE.slubL * 2.3)}), 5.3));
-  float sf2 = toyNoise(vec3(uv.x / (clGauge.x * ${fl(WEAVE.slubL * 2.3)}), uv.y / (clGauge.y * ${fl(WEAVE.slubW * 3.1)}), 1.9));
-  float slub = (sf - sw) * k.y + 0.7 * (sf2 - sw2) * k.z;
+  // the slubs: thick places along a warp thread and along a weft thread, each thread its own (a lattice of streaks reads as
+  // a check), and a broader, fainter pass three threads wide
+  vec2 i3 = floor(t / 3.0);
+  float sw = toyNoise(vec3(i.x * 0.37, t.y / ${fl(WEAVE.slubL)} + toyHash(vec3(i.x, 2.1, 0.7)) * 31.0, 3.7));
+  float sf = toyNoise(vec3(t.x / ${fl(WEAVE.slubL)} + toyHash(vec3(i.y, 5.3, 1.9)) * 31.0, i.y * 0.37, 9.1));
+  float sw2 = toyNoise(vec3(i3.x * 0.37, t.y / ${fl(WEAVE.slubL * 2.3)} + toyHash(vec3(i3.x, 8.1, 0.2)) * 31.0, 5.3));
+  float sf2 = toyNoise(vec3(t.x / ${fl(WEAVE.slubL * 2.3)} + toyHash(vec3(i3.y, 4.3, 6.9)) * 31.0, i3.y * 0.37, 1.9));
+  // (a slub is a thick place: only the top of the noise, so most of a thread is plain)
+  float slub = (smoothstep(0.55, 0.9, sf) - smoothstep(0.55, 0.9, sw)) * k.y + 0.35 * (smoothstep(0.5, 0.9, sf2) - smoothstep(0.5, 0.9, sw2)) * k.z;
   // the weft's share of what shows: which thread is on top here close to, the weave's own share further off
   float top = mix(${fl(WEAVE.weft)}, step(wp, wf) * ${fl(WEAVE.weft * 2)}, k.x);
   o = vec3(clamp(top + ${fl(WEAVE.slub)} * ${fl(WEAVE.weft)} * slub, 0.0, 1.0), 0.0, 0.0);
@@ -341,7 +344,7 @@ const fragColor = (kind: Kind) => /* glsl */ `
     ${
       kind === 'knit'
         ? `vec3 clK = vec3(1.0 - smoothstep(0.26, 0.6, clFp / clGauge.x), 1.0 - smoothstep(0.24, 0.55, clFp / clGauge.y), 1.0 - smoothstep(0.26, 0.6, clFp / ${fl(KNIT.ribW)}));`
-        : `vec3 clK = vec3(1.0 - smoothstep(0.24, 0.55, clFp / clGauge.x), 1.0 - smoothstep(0.3, 0.7, clFp / (clGauge.x * ${fl(WEAVE.slubW)})), 1.0 - smoothstep(0.3, 0.7, clFp / (clGauge.x * ${fl(WEAVE.slubW * 3.1)})));`
+        : `vec3 clK = vec3(1.0 - smoothstep(0.24, 0.55, clFp / clGauge.x), 1.0 - smoothstep(0.5, 1.4, clFp / clGauge.x), 1.0 - smoothstep(0.5, 1.4, clFp / (clGauge.x * 3.0)));`
     }
     vec3 clT1 = normalize(cross(clN, abs(clN.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
     vec3 clT2 = cross(clN, clT1);
