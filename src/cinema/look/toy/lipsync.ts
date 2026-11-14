@@ -731,6 +731,14 @@ const DIPH_JAW = { on: on3('diphjaw'), sag: 0.35, lead: 0.03, min: 0.12 };
  * or three frames, then the pucker. `&toyoff=ohglide` off
  */
 const OH_GLIDE = { on: on3('ohglide') };
+/**
+ * LOW_TEETH (r3, lips2): the lower teeth show as a row of tips on the widest open vowels. The reference's "ten", "back",
+ * "stock" and "walked" have them along the bottom of the opening; ours never showed them, the lower lip riding up over the
+ * row at any jaw. While an "ah", "eh" or "aw" vowel plays, the lower lip's pull-down (lowerLipDepress, 0.18-0.22 in the
+ * shapes) rises to `k` as the played jaw opens from `from` to `to`: at 0.6 the tips are a thin line (the lips lab,
+ * `&set=`), a mid or small vowel keeps the lip over them. Not under a bite or a closure. `&toyoff=lowteeth` off
+ */
+const LOW_TEETH = { on: on3('lowteeth'), k: 0.55, from: 0.42, to: 0.66, shapes: new Set(['A', 'E', 'AW']) };
 /** each mouth shape's channels as the lip-sync plays them: face-rig.ts VISEME_CH with this round's changes over it */
 export const SHAPE_CH: Record<string, ChannelPose> = {};
 for (const v in VISEME_CH) {
@@ -2417,6 +2425,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
   let fv = 0;
   // (a sh / ch / j over t: CH_OPEN)
   let chE = 0;
+  // (an open vowel over t: LOW_TEETH)
+  let opV = 0;
   // (a t/d/n/s/z over t: ALV)
   let alv = 0;
   // (an M/B/P's closure over t: CLOSE; and how far into its hold's end, CLOSE.ant)
@@ -2446,6 +2456,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     const e0 = rise === rise0 && fall === fall0 ? e : ss(k.t0 - rise0, k.t0, t) * (1 - ss(t1, t1 + fall0, t)) * wk;
     if (k.shape === 'FV') fv = Math.max(fv, e);
     if (k.shape === 'CH' && !k.vowel) chE = Math.max(chE, e0);
+    if (k.vowel && LOW_TEETH.shapes.has(k.shape)) opV = Math.max(opV, e * Math.min(1, k.w));
     if (PEEL.on && k.close && t > t1 + PEEL.from && t < t1 + PEEL.from + PEEL.dur) peel = Math.max(peel, 1 - ss(t1 + PEEL.from, t1 + PEEL.from + PEEL.dur, t));
     if (k.close && e >= cl) {
       cl = e;
@@ -2525,6 +2536,11 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     const top = CLOSE.jaw + CLOSE.ant * clAnt * Math.max(0, j - CLOSE.jaw);
     ch.jawOpen = j + (Math.min(j, top) - j) * cl;
     for (const c of CLOSE_PARTS) if (ch[c]) ch[c] = ch[c]! * (1 - CLOSE.part * cl);
+  }
+  // (LOW_TEETH: a wide open vowel's lower lip comes off the lower teeth's tips)
+  if (LOW_TEETH.on && opV > 0) {
+    const v = LOW_TEETH.k * opV * ss(LOW_TEETH.from, LOW_TEETH.to, ch.jawOpen ?? jaw) * (1 - fv) * (1 - cl);
+    for (const c of ['lowerLipDepressL', 'lowerLipDepressR'] as const) if (v > (ch[c] ?? 0)) ch[c] = v;
   }
   // (SPEECH_SIDE: the speaker's habitual side)
   {

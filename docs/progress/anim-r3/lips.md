@@ -208,8 +208,8 @@ new seal, `JAW_OF`, the pauses' wait on the teeth band (`PAUSE_OPEN.jaw`).
 
 **State.** Branch `r3-lips2` (worktree `out/wt-r3-lips2`, dev server :5468, a frozen copy on :5568), scratch
 `~/code/iabied-musical/out/r3/lips2/`. Landed on `anim-r3`: 796175872 (`chopen`, `diphjaw`, `ohglide`, the lab's `&set=`),
-1b2a8adbd (the lab's sh/ch tile). All three off (`&toyoff=chopen,diphjaw,ohglide`, or `lipsr3`) is identical to before on
-every channel (lipstrace + lipsdiff, 45,907 frames). Re-checked on r3-face2's newest head (June's fuller lips, 7d3e5524b
+1b2a8adbd (the lab's sh/ch tile), then `lowteeth`. All four off (`&toyoff=chopen,diphjaw,ohglide,lowteeth`, or `lipsr3`) is
+identical to before on every channel (lipstrace + lipsdiff, 45,907 frames). Re-checked on r3-face2's newest head (June's fuller lips, 7d3e5524b
 and after): the lab's 24 shapes (`out/r3/lips2/lab/new-june/easy-3d_sheet.jpg`) and 01 at 40.23, 40.33, 41.07, 41.63
 (`out/r3/lips2/st1.jpg`, off over on, the mouth and the film's own framing).
 
@@ -294,6 +294,7 @@ because it moves every line of 36 films and can only be judged by ear. If it is 
 | a sh / ch / j is a soft flared mouth with the teeth apart: funnel 1 to 0.85, pucker 0.5 to 0.32, the top lip's raise 0.2 to 0.1, and the jaw under it at least 0.2 (it fell to 0.05-0.16) | `chopen` | lipsync.ts CH_OPEN (over VISEME_CH in SHAPE_CH; a floor on the played jaw in lipsyncAt) | lab `out/r3/lips2/lab/ch1/sheet.jpg` (the variants tried: "b" is it), `lab/lld.jpg` (June and Felix, last tile); film 01 40.23, 41.07 `out/r3/lips2/st1.jpg` |
 | a long "eye" or "ay" closes through its glide: from the glide's start less 0.03 s to the vowel's end the jaw eases down by 0.35, where the hold is 0.12 s or longer | `diphjaw` | lipsync.ts DIPH_JAW, JawKey.gl | `out/r3/lips2/cmp-fine.jpg` (before over after). One-frame jaw changes over 0.3: 1,153 to 1,081 |
 | the "oo" a long "oh" glides into keeps room for the "oh" (half its span, as an open first half already did) | `ohglide` | lipsync.ts OH_GLIDE, the rounding pass in buildTrack | `out/r3/lips2/cmp-dont.jpg`. One-frame pucker changes over 0.3: 1,378 to 1,304, funnel 1,279 to 1,203 |
+| the lower teeth show as a row of tips on the widest open vowels: while an "ah", "eh" or "aw" plays, the lower lip's pull-down rises to 0.55 as the played jaw opens from 0.42 to 0.66 (not under a bite or a closure) | `lowteeth` | lipsync.ts LOW_TEETH (in lipsyncAt, after the jaw's clamps) | 3,885 of 45,907 frames, only lowerLipDepress. Lab `out/r3/lips2/lab/lld.jpg` (0.2 now, 0.4, 0.6 on June and Felix); film 01 41.70 (June's "AI"), 82.47 and 83.67 (Felix's "Fine", "nine") `out/r3/lips2/st2.jpg`, `st2-june.jpg` (off over on): a row of lower teeth along the bottom of the wide opens, as the reference's "back" and "stock"; a mid vowel keeps the lip over them. The face QA on 01 36-48 and 81-88, 16 22-34, 19 50-57 with everything on: 0 issues |
 | the lips lab plays a list of variants in one page load: `&set=[["name",{channels}],...]` | none (a lab) | src/cinema/labs/look-toy-lips.ts | 12 variants in 20 s |
 
 The offline measures (`out/r3/lips2/m/on` against r3-lips' `out/r3/lips/m/final`, tools/toyface/lipscmp.py): closures
@@ -310,8 +311,9 @@ book-02, 05, 06, 12, 14: **0 issues in each** (`out/r3/lips2/qa/<film>/<film>-qa
 ### Against the reference's talking mouths (ref crops: `out/r3/lips/spec/ref-june-front.jpg`)
 
 - The reference's open vowels (EH "ten", AE "back", AH "stock", AO "walked") show the LOWER teeth as a row of tips along the
-  bottom; ours shows none. In the lab (`out/r3/lips2/lab/lld.jpg`) `lowerLipDepress` 0.6 on an A or E at a jaw of 0.5-0.8
-  brings them in as a thin line, 0.4 does not.
+  bottom; ours showed none. In the lab (`out/r3/lips2/lab/lld.jpg`) `lowerLipDepress` 0.6 on an A or E at a jaw of 0.5-0.8
+  brings them in as a thin line, 0.4 does not. **Landed as `lowteeth`** (the table above). Both rows are still smooth
+  bars, not separate teeth (the sculpt's TEETH: a row of tips would want the gaps between them drawn).
 - Its lips are a clear coral against the skin; ours are nearly the skin's colour, so the mouth's shape reads only by its
   dark and its teeth (r3-skin's or r3-face2's, not the lip-sync's).
 - Its T/S hold shows both rows of teeth inside full lips; ours matches now that the teeth are lit.
