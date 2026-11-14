@@ -104,8 +104,15 @@ renders in the same time as before (0.4-1.5 s here with other renders running).
   shoulder stub at 58.9-60.6 in 9:16; (b) the QA reads June's far hand, seen between her two sleeves from behind in the
   OTS at 49.3-56.7 and 89.8-92.3, as skin through a crack: it is a true view between her arms (the slimmer sleeves leave
   a gap there), `out/r3/body/p5/h52.jpg`.
-- the last state (`qa-p5`, the scan's contact kinds and the skin pass, both aspects): see the line appended at the end of
-  this section if it finished; if not, run it (the Verify line) before building on this.
+- at `6d71d23ff` (`qa-p5`, book-01, the scan's contact kinds and the skin pass, both aspects): skin-through 2 (both the
+  QA's reading of June's far hand between her sleeves, see landing 5), self 2 (June's forearm and hand at her hip as she
+  sits, 36.6-36.9, 4.0 and 1.4 cm: the round's start had 4.1), penetration 1 (June's right hand 1.1 cm into the box as
+  she sets it down, 28.9: the larger hand at the 1 cm threshold), cloth-through 2 (the 6 px sleeve slivers, 9:16,
+  59.2-59.7). No row for Felix's neck, tee or shirt.
+- at `fae3ec747`, windows only (skin and cloth kinds, 16:9): 01 0-2, 13-17, 40-43; 06 0-4; 14 9-11.5: no rows.
+  16 22-24: the one row is June's far hand again (the QA's own figures: 0% of it inside the solid of her clothes).
+  **Not run at the last commit:** a whole-film QA of 01, 16, 19, 14 with every kind (jumps, strobe, framing). Run it
+  before a release: `npx tsx render/toy-qa.ts --video book-NN --crops 0 --base <frozen server> --out <dir>/book-NN`.
 - step 3 (hands): the scan on book-01 has the same rows (r3-hands measured 16 too: three single-frame touches of June's
   left hand on the laptop at the 1.0 cm threshold, 36.1, 37.0, 56.6).
 
@@ -122,6 +129,8 @@ touch the neck again.
 
 **Next, ranked**
 0. The 0.2 cm sleeve slivers at June's shoulder (QA (a) above): the tube against its stub where `SLEEVE_TOP` widens.
+   And Felix's collar stand shows a few bright dashes from behind (the cloth's stitch rows on a band 4 mm thick, lab
+   t = 27): thicken `NECK_WRAP.t` or ask r3-cloth to keep stitches off it.
 1. Felix's and June's legs are still two cones with a soft knee: a calf, a knee and a break over the shoe (`addLeg`).
 2. Folds: the cardigan at the elbow's inside and over the chair; the overshirt's sleeve above the roll.
 3. Part 3, skinning: look at shoulders and elbows through 01 80-100 (Felix's gestures) and 16 45 (the face rub) at full
