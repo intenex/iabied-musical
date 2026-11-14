@@ -57,8 +57,12 @@ through the tee at the belly (08 at 2). Checked 08 at 2 and 01 at 60 (`out/r3/ca
 
 ### Left, ranked
 1. Okafor's collar: a clean rim (sculpt.ts `COLLAR_OK`, his `topPiece` collar band) so the five 2-5 mm items go.
-2. Okafor's nose tip still reads a little round in the lab's front view; his face is smooth for his age (appeal first:
-   nothing carved). Grey stubble as hairs (`stubbleOf` is Felix-only) was not tried.
+2. **Okafor's nose tip shows a paler round disc** in his singles (10 at 19.7, 22; `out/r3/cast/ok3/faces.jpg`). Ruled out:
+   the skin's `thru`, `oil` and `zones` (`&toyskin=thru:0` etc., `out/r3/cast/nose/sheet.jpg`: the same in all four) and
+   smaller nostril hollows (tried, no change, backed out). Suspect the tip's ellipsoid standing 0.3 of its depth proud of
+   the bridge's end (sculpt-face.ts headUnder) on his wide nose: try `FACE.okafor.nose.r` z smaller with a wider `k`, or
+   the face's baked occlusion round the wings. His face is smooth for his age (appeal first: nothing carved). Grey
+   stubble as hairs (`stubbleOf` is Felix-only) was not tried.
 3. Ada's lowered lid can show a faint paler oval (the lab at t 7), June's known item (qa.md 1). Her eyes were judged only
    in the lab and in 19's wide: there is no close of her in the films.
 4. Neither has `trap` shoulders, new garments' cloth or the round's hands' styles beyond scale (`HAND_STYLE` untouched).
