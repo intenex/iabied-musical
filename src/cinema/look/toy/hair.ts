@@ -454,7 +454,7 @@ export function strandMaterial(o: { color: number; env?: THREE.Texture; envI?: n
   // (the second highlight in the hair's own hue, lifted: dark hair's inner reflection is its colour, brighter and warmer)
   const hsl = { h: 0, s: 0, l: 0 };
   col.getHSL(hsl);
-  const warm = new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.1 + 0.1), 0.5).multiply(new THREE.Color(K.tintB[0], K.tintB[1], K.tintB[2]));
+  const warm = new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 0.7), 0.5).multiply(new THREE.Color(K.tintB[0], K.tintB[1], K.tintB[2]));
   const uniforms = {
     uHairView: { value: new THREE.Vector2(1080, K.minPx) },
     uHairSpecA: { value: new THREE.Vector3(K.specA, K.specA, K.specA) },

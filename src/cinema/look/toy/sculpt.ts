@@ -339,7 +339,7 @@ function hairCap(id: CharId): Tagged {
   );
   if (id === 'june') {
     const B = nrm([0, 0.95, -0.32]);
-    const bunC = addv(FACE.june.cranium.c, B, 0.168);
+    const bunC = addv(FACE.june.cranium.c, B, JUNE_HAIR.knot.at);
     const mBun = M4().makeTranslation(...bunC).multiply(M4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...B))));
     const r = JUNE_HAIR.knot.r.map((v) => v * HAIR_CAP_GEO.knot) as V3;
     T.add(xform(ellipsoid([0, 0, 0], r), mBun), 1, 0.012, 0);
