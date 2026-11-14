@@ -183,6 +183,12 @@ head's skin) and `sculpt.ts` (`HAIR_CAP_GEO.inset`: June 0.006, Felix 0.005, was
   and gone under the pendant, so 11~balance at 6 shows dark brown locks, a dark room's hair doesn't glow and a lit
   scene is unchanged. A first try without the `floorK` fall-off turned the hair mid-brown under the pendant: keep it.
 
+- (last) **June's knot is a coil.** `JUNE_HAIR.knot.tilt` (0.4 rad, was 1.15: loops at every tilt made the ball of fuzz)
+  and `pitch` (0.3): the loops wind one way round the knot's axis, each a little tilted and climbing or dropping, up to
+  the crown of the bun; the `knot` layer's `fly` 0.025 (was 0.07), `frizz` 0.0022. The `ends` layer is unchanged (a few
+  ends out). Checked at book-01 41 and 60 (`out/r3/hair3/knot/both.png`); not from behind or above.
+- The lift in a lit scene was checked on and off at book-01 41 (`out/r3/hair3/ab/ab.png`: no visible difference).
+
 **Switches:** `&toyhide=hairline` hides the baby hairs, `&toyhide=stubble` the stubble; `HAIRLINE_FUZZ.<id>.n = 0`,
 `FELIX_HAIR.edge.n = 0`, `HAIR_LOOK.floorE = 0`, `JUNE_HAIR.fringe.clump = 0` and `locks: [1, 1]` turn each off.
 
@@ -201,8 +207,8 @@ morphs (about 100,000 vertices x the morph count in the morph texture on Felix).
    close (set.ts PENDANT_SHADOW), so letting the strands into it would show nothing; do it as an analytic shade: a
    blended multiply mesh built from the face's own triangles (as `buildStubble` roots its hairs, so it rides the
    morphs), weighted by the distance to the fringe guides' footprints dropped a little down the forehead.
-2. **June's knot** (item 4) is still a fuzzy ball: `JUNE_HAIR.knot` and the `knot` layer (`fly` 0.07 is most of the
-   fuzz; wind the loops in one sense round the bun's axis instead of at every tilt).
+2. **June's knot** (item 4) is a coil now but plain: the reference's has a few big wound locks with a soft sheen and a
+   dark gap can show between two loops (the cap under them); look at it from behind and above.
 3. Not checked this pass for lack of time: from behind and above (the cap drawn back: look for skin between Felix's
    front roots from above), 9:16, a stepped clip for crawl in the blended hairs, book-11 and book-12 stills (only
    11~balance and 13 were looked at), Ada and Okafor after the rebase on r3-cast's grooms.
