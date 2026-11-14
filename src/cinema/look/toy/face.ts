@@ -542,13 +542,14 @@ export const LID_TONE = { k: 0.86, warm: [1.0, 0.95, 0.93] as [number, number, n
  */
 const LID_SKIN_OWN = TOY_OFF_F.has('lidskin');
 /**
- * a new head's lid shells (LID_TONE2): the skin's colour × `k` × `warm`, the faintest clear coat, `sheen` and `rough`, the room's
- * reflection × `env`. They lie inside the fold over the eye, in the socket's own shade (materials.ts: the skin's deeper,
- * warmer sockets): the tone of the skin round them there, and matt, so a narrowed or shut eye is skin with a dark lash line
+ * a new head's lid shells (LID_TONE2): the skin's colour × `k` × `warm`, the faintest clear coat, `sheen` and `rough`, the
+ * room's reflection × `env`. They lie inside the fold over the eye, and the face beside them is plain skin (materials.ts
+ * lifts its baked occlusion round the opening and paints no zone there), so the lids are the skin's own colour, a hair
+ * under it, and matt (with the skin's sheen and coat they showed as pale crescents round a narrowed eye, the director at
+ * 86140509; at 0.84 and warm they were browner than the face round them, r3-skin): a narrowed or shut eye is skin with a
+ * dark lash line. `coat` is never 0 (a skin material without a clear coat once failed to compile, and the shells vanished)
  */
-// (`coat` is never 0: the skin's shader writes its oily lobe into the clear coat, and three.js leaves the coat out of a
-// material without one: at 0 the lids' program failed to compile and the shells were not drawn at all)
-export const LID_TONE2 = { k: 0.92, warm: [1.0, 0.94, 0.88] as [number, number, number], coat: 0.02, sheen: 0.08, rough: 0.75, env: 0.12 };
+export const LID_TONE2 = { k: 0.97, warm: [1.0, 0.98, 0.95] as [number, number, number], coat: 0.02, sheen: 0.08, rough: 0.75, env: 0.12 };
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
 /**

@@ -46,9 +46,9 @@ export const EYE = {
   flat: OFF.has('eyeball'),
   SCLERA: {
     /** the white, lit (linear): warm, a little under paper white */
-    col: [0.86, 0.78, 0.7] as [number, number, number],
+    col: [0.6, 0.53, 0.46] as [number, number, number],
     /** what it goes toward in the lids' and the corners' shade (× the white): the skin's warm bounce, never grey */
-    shade: [0.72, 0.54, 0.46] as [number, number, number],
+    shade: [0.6, 0.44, 0.37] as [number, number, number],
     /** how much darker the white is toward the ball's edge as the lens sees it (the form's own turn) */
     edge: 0.16,
     /** the corners: the white darkens from `corner[0]` to `[1]` rad of azimuth round the socket (inner, then outer), by `cornerK` */
@@ -59,8 +59,11 @@ export const EYE = {
     pink: 0.1,
     /** under an almond opening in the lids' skin (the new heads): the fold's shade on the ball, `foldDark` at the opening's
      *  edge, gone `foldSoft` rad inside it */
-    foldDark: 0.74,
-    foldSoft: 0.22,
+    foldDark: 0.5,
+    foldSoft: 0.34,
+    /** the white's level never passes `cap` (linear luminance): a warm light grey-cream in the socket's shade, under the lit
+     *  cheek's highlight in any light, never bright enough to bloom (the director at 1812d238: the whites glowed) */
+    cap: 0.42,
   },
   IRIS: {
     /** the iris sits this far behind the limbus's plane (× the ball's radius), and its bowl is this deep at the pupil */
@@ -93,8 +96,8 @@ export const EYE = {
   },
   LIDS_ON_BALL: {
     /** the upper lid's shadow: full `dark` at the edge, gone `soft` rad under it (wider by `keyUp` × how far over the eye the key stands) */
-    dark: 0.64,
-    soft: 0.3,
+    dark: 0.5,
+    soft: 0.42,
     keyUp: 0.22,
     /** the contact line right under the lid's edge (the lash line's own shade): `contact` darker within `contactW` rad */
     contact: 0.2,
@@ -103,8 +106,8 @@ export const EYE = {
     lowDark: 0.9,
     lowSoft: 0.16,
     /** the wet line along the lower lid: `wet` × the key, `wetW` rad wide, sitting `wetAt` rad over the lid's edge */
-    wet: 0.4,
-    wetW: 0.022,
+    wet: 0.16,
+    wetW: 0.03,
     wetAt: 0.03,
   },
   CATCH: {
@@ -235,7 +238,7 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
     // the opening in the lids' skin (an almond: up, down, in, out; tilt, power, on, the fold's shade's reach)
     uOpenA: { value: new THREE.Vector4(open?.up ?? 1, open?.down ?? 1, open?.in ?? 1, open?.out ?? 1) },
     uOpenB: { value: new THREE.Vector4(open?.tilt ?? 0, open?.n ?? 2, open ? 1 : 0, S.foldSoft) },
-    uOpenC: { value: new THREE.Vector2(S.foldDark, 0) },
+    uOpenC: { value: new THREE.Vector2(S.foldDark, S.cap) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -386,11 +389,13 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
         // (the white stays warm: its light keeps its level and loses half its hue, so a cool fill never turns it lavender)
         Lw = mix(vec3(dot(Lw, vec3(0.3, 0.5, 0.2))) * vec3(1.05, 1.0, 0.93), Lw, 0.5);
         vec3 scl = white * Lw * mix(uShade, vec3(1.0), shade);
+        // (SCLERA.cap: the white never brighter than a light cream, whatever the eye's lights add up to)
+        scl *= min(1.0, uOpenC.y / max(dot(scl, vec3(0.3, 0.5, 0.2)), 1e-3));
         // the limbus: the iris's dark ring feathers onto the white
         float limb = smoothstep(uIrisA + uIrisTone.w + aw, uIrisA - aw, ang);
         scl = mix(scl, scl * mix(vec3(1.0), uIris * 3.0, 0.75), limb * 0.85);
         float irisM = 1.0 - smoothstep(uIrisA - aw - 0.012, uIrisA + aw + 0.012, ang);
-        vec3 col = mix(scl, irisCol * mix(0.55, 1.0, shade), irisM);
+        vec3 col = mix(scl, irisCol * mix(0.72, 1.0, shade), irisM);
 
         // ---- the wet line along the lower lid (the tear's meniscus catches the key)
         float wetBand = exp(-((dD - uWet.z) * (dD - uWet.z)) / (uWet.y * uWet.y));
@@ -423,8 +428,8 @@ export function eyeMaterial(iris: number, irisA: number, pupilA: number, id?: Ch
         col += kb * vec3(0.24, 0.48, 1.0) * uCatchBAmt * lit;
         // the wet sheen: a broad soft highlight toward the key, a rim of the room at grazing angles
         vec3 Rv = reflect(-V, n);
-        col += pow(max(dot(Rv, vKey), 0.0), uSheen.y) * uKeyCol * uSheen.x * shade;
-        col += pow(1.0 - NV, 4.0) * (uFillCol + uAmb) * uSheen.z * shade;
+        col += pow(max(dot(Rv, vKey), 0.0), uSheen.y) * uKeyCol * uSheen.x * shade * irisM;
+        col += pow(1.0 - NV, 4.0) * (uFillCol + uAmb) * uSheen.z * shade * irisM;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -538,8 +543,8 @@ export const LID_PAINT = {
     okafor: { w: 0.02, wOut: 0.008, col: [0.3, 0.2, 0.17], k: 1 },
   } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
   lower: {
-    june: { w: 0.02, wOut: 0.006, col: [0.72, 0.54, 0.47], k: 1 },
-    felix: { w: 0.018, wOut: 0.004, col: [0.78, 0.6, 0.52], k: 1 },
+    june: { w: 0.02, wOut: 0.006, col: [0.8, 0.64, 0.57], k: 1 },
+    felix: { w: 0.018, wOut: 0.004, col: [0.84, 0.68, 0.6], k: 1 },
     ada: { w: 0.02, wOut: 0.004, col: [0.58, 0.4, 0.34], k: 1 },
     okafor: { w: 0.02, wOut: 0.004, col: [0.58, 0.4, 0.34], k: 1 },
   } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
