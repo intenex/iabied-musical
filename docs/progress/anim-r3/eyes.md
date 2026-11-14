@@ -25,11 +25,27 @@
   catch this class of error: any `tools/toyface/*.mts` run prints the page's `[page] error` lines (frames.ts does not).
   The lids are the skin's own colour now (`LID_TONE2.k` 0.97), matt.
 
-**Next, ranked.** (a) Watch a clip, not stills: blinks and the lids' follow on the new heads at speed (01 36-48, 19 44-53).
-(b) `EYE_READ.a` for June and Felix is r3-face's 0.03 by eye: re-measure on the almond (`tools/toyface/eyeline.mts`,
-`eyeread.py`; note `&toyeyeid` draws the iris at FACE irisA, not x `EYE_IRIS.size`). (c) The catchlight is one round dot
-whatever the source; a window's soft square would suit the day scenes. (d) The ball still stands a little proud of the
-socket in profile (Asks). (e) Ada and Okafor: untuned entries, the toy's head.
+- **The must-fix (the lid shells read as pale goggles, worst half or fully shut)**: on the new heads the shells are the
+  skin's untouched material (`wear('skin')`; `&toylidmat=matt` draws the old `LID_TONE2`), take the face's shadows
+  (`LID_SHADOW`), carry no baked occlusion and no lower-rim paint (`paintLid(..., flush)`), and are scaled out to just under
+  the skin's surface round the opening (`LID_FLUSH.under` 0.004 x r). r3-skin added `asLid(lidM)` (a flattened shading
+  normal, materials.ts TOY_LID) on the same material: keep that line. Measured in 01 9:16 at 60 the lid is now within
+  about 10% of the skin beside it. **What is still visible is the oval outline itself**: the fold's edge where the face's
+  skin meets the shell (the opening's bevel in sculpt-face.ts `eyeOpening`, `HEAD2.eye.edge`, and the face's occlusion
+  round the rim); that edge is r3-face's and r3-skin's. From this side the remaining lever is the fit: `LID_FLUSH.under`
+  (smaller = nearer the skin's surface; watch for z-fighting under the skin), or feathering the shell's outer part.
+- **Felix's lower-lid bags** (the lower lid rose with an upward look and filled the opening's lower part): the lower lid
+  hardly follows an upward look on the new heads (`LID_SPAN.lowLook` 0.2).
+- The lash fringe ends inside the eye's outer corner (`LASH_FRINGE.june.a` to 0.56, shorter outer lashes): past it the
+  lashes drew a dark scratch out of June's eye.
+
+**Next, ranked.** (a) The goggle outline that remains (above): check the director's stills again once r3-face's and
+r3-skin's edge work is in (`out/r3/qa/sweep/01v/book-01_0060`, `02/book-02_0046`, `05/book-05_0006`, 01 at 46, 19 at 51;
+mine after the fix: `out/r3/eyes/g6/sheet.png`). (b) Watch a clip, not stills: blinks and the lids' follow at speed (01
+36-48, 19 44-53). (c) The white's level against the lit cheek in every light (`SCLERA.cap`). (d) `EYE_READ.a` for June and
+Felix is r3-face's 0.03 by eye: re-measure on the almond (`tools/toyface/eyeline.mts`, `eyeread.py`; `&toyeyeid` draws the
+iris at FACE irisA, not x `EYE_IRIS.size`). (e) The catchlight is one round dot whatever the source. (f) Ada and Okafor:
+untuned entries, the toy's head.
 
 **Files.** `src/cinema/look/toy/eyes.ts` (the eyeball's shader `eyeMaterial` and its numbers `EYE`, each character's iris
 `EYE_IRIS`; the lids' paint `paintLid` / `LID_PAINT`; the lashes `lashFringe` / `LASH_FRINGE` / `LASH_VINYL`, `tuckWing`;
@@ -38,7 +54,8 @@ eye from them; `aimEyes` poses the lids (`LID_SPAN`) and feeds the ball's shader
 `uLidBend`). `materials.ts` keeps a one-line re-export marked `// r3:eyes`.
 
 **Switches** (`&toyoff=a,b`): `eyeball` the old painted eye; `lidpaint` no lash line or rim paint; `lashes` no fringe;
-`browhair` the plain vinyl brow; `lidskin` the lids' old own skin. `&toylidspan=k` overrides `LID_SPAN.k`.
+`browhair` the plain vinyl brow; `lidskin` the lids' old own skin; `lidshadow` the lids take no shadows; `lidflush` the
+lids where the sculpt put them. `&toylidspan=k` overrides `LID_SPAN.k`; `&toylidmat=matt` the lids' `LID_TONE2` look.
 `&toyeye={"IRIS":{"depth":0.1}}` overrides a number in `EYE` for a page (guarded: only EYE's own groups and fields,
 finite numbers only).
 
@@ -54,8 +71,8 @@ npx tsx render/frames.ts --lab look-toy-face --video easy-3d --at 0,1,2,4,6,9,20
 ```
 Set the crops next to `ref/anim-ref/ref_073.jpg` (June) and `ref_017.jpg` (Felix). Evidence:
 `~/code/iabied-musical/out/r3/eyes/` (`base/` before the round; `v10/` the toy's head with the new eyes, lashes and brows;
-`h1/` the new head before the director's reviews; `d1/` before review 2's fixes; `w1/`, `w2/` the state landed after
-review 3; `h8/all.png` the lab on the new head).
+`h1/` the new head before the director's reviews; `d1/` before review 2's fixes; `w1/` after review 3; `g1/` the goggles
+before the must-fix, `g6/` after it, `g5/zz.png` Felix's lower lids; `h8/all.png` the lab on the new head).
 
 ## On the new heads (the re-fit, done)
 
@@ -121,6 +138,8 @@ retuned this round.
 - `5b4f51154` review 2: the catchlight back and readable, a larger iris, the lid's rest, lighter shade, `LID_TONE2`
 - `f2c4d918d` the lid shells drawn again (clear coat 0.02), their tone nearer the skin's
 - `ec519ad3b` review 3: the whites capped and shaded, the lids in the skin's own colour, a softer lower lid line
+- `d581ad1ce` the must-fix: the lid shells in the skin's untouched look, shadowed, unringed, flush; the fringe trimmed
+- `75a4b42f9` the lower lid a thin edge in an upward look (`LID_SPAN.lowLook`)
 
 ## Asks
 
