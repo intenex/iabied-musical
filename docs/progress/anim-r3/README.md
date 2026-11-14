@@ -4,7 +4,7 @@ June and Felix rebuilt toward the user's reference film. The shared brief every 
 Each builder's state is in its own note here (`face.md`, `eyes.md`, `hair.md`, `skin.md`, `cloth.md`, `body.md`,
 `hands.md`, `light.md`, `set.md`, `acting.md`, `lips.md`, `qa.md`), each opening with RESUME HERE.
 
-## RESUME HERE (2026-11-14 ~06:10 UTC, the round's last builders finishing)
+## RESUME HERE (2026-11-14 ~06:40 UTC, wave 3 running to 07:25, the final render armed for 07:30)
 
 **The ask (the user, 2026-11-13 ~19:35 PST):** the June and Felix animations are "very poor quality in terms of how well
 the characters in particular are animated"; hill-climb them across all the films to the level of the attached reference
@@ -95,3 +95,17 @@ every wave.
 - **05:45-06:00** wave 1 builders finished one by one (set, light, hair, hands, cloth, face, skin, acting, eyes, lips,
   body). Second builders for what was left: face2 (June's appeal), acting2 (the letter, the box, rests, grips), light2
   (rim on noses, Felix's medium, the knot's headroom, bokeh), lips2 (the mouth in motion against the voice).
+- **06:17-06:31** face2 (June taller eyes, a softer heart, the lid crease), acting2 (the letter in both hands, the box
+  at the waist), light2 (rim off noses, Felix's medium at eye level, the knot's headroom, city discs) and lips2 (sh/ch,
+  diphthongs, lower teeth; the mouth leads the voice 2-3 frames by design) finished. An interim scene 01 at 7bc93842
+  (`out/review/anim-r3/r3-c/`) and a stacked before/after of 36-86 s went to the user's phone.
+- **06:35** Usage at 78% of the Fable week with 9.5 h to the reset, so **wave 3** (to 07:25 UTC): face3 (June's eye
+  width, lips' tone, jaw line, Felix's cheekbones), cast (Ada and Okafor to parity: `cast.md`), qa2 (the films nobody
+  swept: appended to qa.md), acting3 (seated rests, curled letter fingers, the box's weight, phone and laptop, the sit,
+  the point), lips3 (words that start early, the lead measured against the studio labels), hair3 (Felix's stubble,
+  June's fringe and knot, a hair shadow on the skin), set2 (window and city bokeh, tiles, fridge, door and coats).
+- **The final render is armed**: `out/r3/director/final-render.sh` (pid in `final-render.pid`) waits for
+  `out/r3/director/GO` or 07:30 UTC, then renders all 37 films at `origin/anim-r3` at 1280x720 with sound into
+  `out/review/anim-r3/final/` (two lanes, ports 5472/5473; `index.html` at the end; log `out/r3/director/final-render.log`).
+  It costs no model usage and runs whether or not a session is alive. Re-run a film: `bash out/r3/director/snapshot.sh
+  <commit> final <film>`.
