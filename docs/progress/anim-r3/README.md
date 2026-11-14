@@ -128,3 +128,12 @@ every wave.
   bokeh discs, tiles, fridge, rail), lips3 (June's black "oo"; the lead measured and left), light3 (also: no half heads at
   the frame's side). Usage 93% of the Fable week at 07:18. acting3 and light3's last sweep were still running.
 - **07:30** the armed final render starts from `origin/anim-r3`.
+- **07:19** every wave-3 builder had landed; the final render started early from cc6a238d (`out/review/anim-r3/final/`).
+  Scene 01 at that commit and a stacked before/after of 36-86 s went to the user's phone.
+- **07:40** usage 94%. Two last fixers to 08:10 UTC: eyes2 (the pale lash slits on closed lids in dim scenes, the
+  half-lowered lid's outline, Felix's under-eye bags: `eyes.md` "eyes2") and acting4 (Felix gripping the letter, June
+  holding the box from under its base: `acting.md` "acting4"). **Their commits are after the final render's commit and
+  were not reviewed by the director.** A second unattended render is armed (`out/r3/director/final2-render.sh`: after
+  the first finishes, from the branch tip, into `out/review/anim-r3/final2/`; it does nothing if the tip is still
+  cc6a238d). So: `final/` is the state the director looked at; `final2/` adds the last two fixers' work, unreviewed.
+  Compare 01 at 12-22 (the letter), 10 at 66 and 15 at 42 (closed lids in dim light) between the two before trusting it.
