@@ -326,7 +326,39 @@ const R3_PULL = {
   swings: [0, 0.25, 0.45],
   gain: 0.12,
   face: 1.0,
+  /**
+   * r3:light3: a camera this rule moves (the step back, the swing, the rise) stays inside the room: `wall` m off every
+   * wall (the nets under the plans, keepInRoom and keepOutOfSolids, leave a camera where it is when its aim is itself
+   * within their margin of a wall: 18's singles of Felix at the window swung and stepped back through the back wall, and
+   * played from outside it), clear of every solid (camClear), and with no more of its line to the subject's head through
+   * a wall or a solid than the plan's own camera has (`sight`: the line stops `head` m short of the head; within `near` m
+   * of the lens a solid counts from `pad` m off). Checked at the pull's samples and then across the whole shot (`every`
+   * s and its start, middle and end): where the chosen camera fails anywhere, the largest step of `steps` that fits, and
+   * failing those the plan's own camera (pull 1, no swing, no rise), which is the camera as before the round.
+   * `&toyr3safe=0`: the rule as before (for a before of the sweep, tools/toycam/roomsweep.mts).
+   */
+  wall: 0.25,
+  sight: { head: 0.3, near: 0.5, pad: 0.1, step: 0.04 },
+  every: 1.5,
+  safe: typeof location === 'undefined' || new URLSearchParams(location.search).get('toyr3safe') !== '0',
 };
+/** r3:light3: a camera R3_PULL moved is inside the room, `wall` off its walls, and clear of every solid */
+function r3Inside(c: CamPose) {
+  const w = R3_PULL.wall, p = c.pos;
+  return p.x >= ROOM.left + w && p.x <= ROOM.right - w && p.z >= ROOM.back + w && p.z <= ROOM.front - w && camClear(p, c.target);
+}
+/** r3:light3: how much (m) of the line from a lens at `p` to a head at `a` lies outside the walls or inside a solid */
+function sightBlocked(p: THREE.Vector3, a: THREE.Vector3) {
+  const S = R3_PULL.sight;
+  const d = a.clone().sub(p);
+  const L = d.length();
+  let blocked = 0;
+  for (let t = 0; t < L - S.head; t += S.step) {
+    const x = p.x + (d.x * t) / L, y = p.y + (d.y * t) / L, z = p.z + (d.z * t) / L;
+    if (x <= ROOM.left || x >= ROOM.right || z <= ROOM.back || y >= ROOM.ceiling || y <= 0 || insideSolid(x, y, z, t < S.near ? S.pad : 0.02) !== null) blocked += S.step;
+  }
+  return blocked;
+}
 /**
  * R3_WIDE (r3:light2): a little of the close's key in the wides and two-shots. There the skin takes `direct` of the lamps'
  * flat light and the share it gives up comes back as a made-up key from the lamp's side of the lens (CLOSE_LIGHT.key's
@@ -1156,6 +1188,13 @@ class ToyLook implements Look {
     const close = f.shot.kind === 'close';
     const insert = f.shot.kind === 'insert';
     this.lastCam = cam;
+    // (the played camera and what it is on, for the camera sweep: tools/toycam/roomsweep.mts)
+    if (typeof window !== 'undefined')
+      (window as unknown as { __toyPlayed?: Record<string, unknown> }).__toyPlayed = {
+        t0: f.shot.t0, t1: f.shot.t1, kind: playedKind(f.shot.kind, plan), subject: f.shot.subject, other: f.shot.other,
+        pos: cam.pos.toArray(), target: cam.target.toArray(), fov: cam.fov, pull: plan.pull, rise: plan.rise, swing: plan.swing, wide: plan.wide,
+        heads: Object.fromEntries([...this.chars].map(([id, c]) => [id, { head: c.headWorld().toArray(), eye: c.eyeWorld().toArray(), crown: c.crownWorld().toArray() }])),
+      };
     // (a forced or free camera keeps one aperture across the film's cuts)
     // (a face's wider aperture: R3_LENS; by the shot as it plays)
     const played = playedKind(f.shot.kind, plan);
@@ -2074,6 +2113,8 @@ class ToyLook implements Look {
       return a ? { fs, holds, a, cam: this.shotCam(fs, hn, base, P, aspect, pl, holds) } : null;
     };
     const clear = (c: CamPose) => {
+      // (r3:light3: inside the room by its own test: the nets leave a camera whose aim is by a wall where it is)
+      if (R3_PULL.safe && !r3Inside(c)) return false;
       const t = { ...c, pos: c.pos.clone(), target: c.target.clone() };
       keepInRoom(t);
       keepOutOfSolids(t);
@@ -2108,9 +2149,10 @@ class ToyLook implements Look {
         for (const ts of times) {
           const s1 = at(ts, { ...plan, pull: 1, rise: r, wide: 1 });
           const bo = body();
-          if (s1 && (!clear(s1.cam) || (bo && bodyGap(s1.cam.pos, bo) < R3_PULL.gap))) all = false;
+          if (s1 && r !== 0 && (!clear(s1.cam) || (bo && bodyGap(s1.cam.pos, bo) < R3_PULL.gap))) all = false;
         }
-        if (all) {
+        // (r3:light3: no step of it clear: no rise (it kept the whole rise))
+        if (all || (R3_PULL.safe && st === 0)) {
           rise = r;
           break;
         }
@@ -2164,9 +2206,12 @@ class ToyLook implements Look {
           const cover = this.coverPoints(ts);
           const share0 = bo ? otherRayShare(c0, bo, a, aspect) : 0, near0 = setNear(c0, aspect), intr0 = intrusion(c0, blockers, aspect), cov0 = faceCover(c0, a, cover), clut0 = fgClutter(c0, aspect, a);
           let why = '';
+          const sight0 = R3_PULL.safe ? sightBlocked(c0.pos, a) : 0;
           const ok = (c: CamPose) => {
             why = 'set';
             if (!clear(c)) return false;
+            why = 'sight';
+            if (R3_PULL.safe && sightBlocked(c.pos, a) > sight0 + 1e-3) return false;
             why = 'body';
             if (bo && bodyGap(c.pos, bo) < R3_PULL.gap) return false;
             why = 'other';
@@ -2235,9 +2280,54 @@ class ToyLook implements Look {
           if (wd === 1 || lensOf(got) <= R3_PULL.read.lens) break;
         }
     } else got = search(1);
-    const pull = got.pull;
-    if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} rise ${rise.toFixed(3)} wide ${wide.toFixed(2)} swing ${got.swing.toFixed(2)} pull ${pull.toFixed(2)}`);
-    plan.swing = got.swing;
+    let pull = got.pull;
+    let swing = got.swing;
+    // 4. r3:light3: the moved camera across the whole shot: in the room, clear of the solids, its line to the head no
+    // more blocked than the plan's own; else the largest step that is, else the plan's own camera (R3_PULL.wall)
+    if (R3_PULL.safe && (pull > 1 || swing || rise)) {
+      const vt = [...times];
+      for (let ts = sh.t0; ts < sh.t1; ts += R3_PULL.every) vt.push(ts);
+      vt.push((sh.t0 + sh.t1) / 2, sh.t0 + (sh.t1 - sh.t0) * 0.995);
+      const vts = [...new Set(vt.map((x) => +x.toFixed(2)))].sort((x, y) => x - y);
+      const base0 = new Map<number, number>();
+      for (const ts of vts) {
+        const s0 = at(ts, { ...plan, pull: 1, rise: 0, wide, swing: 0 });
+        if (s0) base0.set(ts, sightBlocked(s0.cam.pos, s0.a));
+      }
+      let bad = '';
+      const fits = (pl: number, sw: number, ri: number) => {
+        for (const ts of vts) {
+          const s1 = at(ts, { ...plan, pull: pl, rise: ri, wide, swing: sw });
+          if (!s1) continue;
+          if (!r3Inside(s1.cam) || sightBlocked(s1.cam.pos, s1.a) > (base0.get(ts) ?? 0) + 1e-3) {
+            bad = `${ts.toFixed(2)} at ${s1.cam.pos.toArray().map((x) => x.toFixed(2))}`;
+            return false;
+          }
+        }
+        return true;
+      };
+      const tries: [number, number, number][] = [[pull, swing, rise]];
+      for (const st of R3_PULL.steps.slice(1)) if ((pull - 1) * st > 0.05) tries.push([1 + (pull - 1) * st, swing, rise]);
+      if (rise) tries.push([1, 0, rise]);
+      let kept = false;
+      for (const [pl, sw, ri] of tries) {
+        if (fits(pl, sw, ri)) {
+          pull = pl;
+          swing = sw;
+          rise = ri;
+          kept = true;
+          break;
+        }
+        if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} pull ${pl.toFixed(2)} swing ${sw.toFixed(2)} rise ${ri.toFixed(3)} leaves the room or loses the head at ${bad}`);
+      }
+      if (!kept) {
+        pull = 1;
+        swing = 0;
+        rise = 0;
+      }
+    }
+    if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} rise ${rise.toFixed(3)} wide ${wide.toFixed(2)} swing ${swing.toFixed(2)} pull ${pull.toFixed(2)}`);
+    plan.swing = swing;
     plan.rise = rise;
     plan.wide = wide;
     plan.pull = pull;
