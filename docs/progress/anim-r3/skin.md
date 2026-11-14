@@ -28,6 +28,10 @@ their own `SKIN` rows on their toy heads; not tuned (the director: June and Feli
    pale pink-mauve by the laptop, 12 at 28), the lips lose less of that glow (`LIP_GLOW_CUT` 0.35: at 0.7 they read as
    lipstick there), June's lip a touch softer (0xb85a56 at 0.8). `SKIN_COOL` stays 0.7 (0.5 tried: June greyed at 12 30).
 
+6. a softer sheen: `SKIN_BASE` (the base lobe's roughness at least 0.58, specular intensity 0.75), `SKIN_COAT_OIL` 0.2 and
+   `SKIN_COAT_ROUGH` 0.48 (were 0.32, 0.4). The thin pale streak down the side of Felix's nose at 01 17 is the cool rim
+   light's diffuse on a tight form (it is there with `&toyskin=off` too), not the skin's gloss: r3-light's, or the nose's.
+
 **In flight:** nothing uncommitted.
 
 **The exact next step**
@@ -77,7 +81,7 @@ Evidence kept in `~/code/iabied-musical/out/r3/skin/`: `base/` (before, the old 
 | **Teeth** (medium `'teeth'`, `TOY_TEETH`): the upper lip's soft shadow toward the gum, the row going dark toward its ends, a slightly translucent biting edge | `TEETH_LIP_SHADE`, `TEETH_SIDE`, `TEETH_SHADE_COL`, `TEETH_EDGE_W`, `TEETH_EDGE_COL` | none (set the amounts to 0) |
 | **Tongue** (medium `'tongue'`, `TOY_TONGUE`): deeper toward its root, a faint middle groove, a fine grain in closes | `TONGUE_ROOT_COL`, `TONGUE_GROOVE` | none |
 | **The mouth's inside**: the falloff runs the bag's whole depth, a dark warm red near, near black at the back | `MOUTH_IN_NEAR`, `MOUTH_IN_DEEP`, `MOUTH_IN_REACH` | none |
-| **Specular**: the base lobe is the broad sheen; the clear coat is the oily lobe, faint everywhere and stronger on the oil zones (nose bridge and tip, mid forehead, cheekbones, chin) | `SKIN_COAT_BASE`, `SKIN_COAT_OIL`, `SKIN_COAT_ROUGH` | `oil:0` |
+| **Specular**: the base lobe is the broad sheen (rougher than the vinyl's, a skin's reflectance); the clear coat is the oily lobe, faint everywhere and stronger on the oil zones (nose bridge and tip, a band over the brows, cheekbones, chin) | `SKIN_BASE` (TS), `SKIN_COAT_BASE`, `SKIN_COAT_OIL`, `SKIN_COAT_ROUGH` | `oil:0` |
 | **Pores**: a dimpled bump that is gone once a cell nears a pixel (closes only); the vinyl fleck is off on skin | `SKIN_PORE_GRAIN`, `SKIN_PORE_H` | `pores:0` |
 | **Tone** per character: `SKIN[who].tone` re-tints the wardrobe's skin colour (rig.ts `FACE.skin`), so the lids keep their shade | `SKIN` | `tone:0` |
 

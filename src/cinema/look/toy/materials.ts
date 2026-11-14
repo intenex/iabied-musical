@@ -69,6 +69,8 @@ export const SKIN: Record<CharId, SkinSpec> = {
  * `&toyskin=scatter:0,thru:2` sets some. scatter (the diffusion and the penumbra's tint), thru (light through thin flesh),
  * zones (the painted colour), oil (the oily lobe), pores, lips (the lips' own colour and gloss), tone (SKIN[who].tone)
  */
+/** the skin's base lobe (the broad sheen): its least roughness and its specular intensity (× three's F0 0.04) */
+export const SKIN_BASE = { rough: 0.58, spec: 0.75 };
 export const SKIN_FX = { scatter: 1, thru: 1, zones: 1, oil: 1, pores: 1, lips: 1, tone: 1 };
 {
   const s = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyskin') : null;
@@ -314,8 +316,8 @@ uniform vec2 uTeethEdge;
 #define SKIN_PALM vec3(1.05, 0.99, 0.97)
 // the oily lobe (the clear coat on skin): its strength off the zones, on them (× uSkinA.z), and its roughness; on the lips
 #define SKIN_COAT_BASE 0.06
-#define SKIN_COAT_OIL 0.32
-#define SKIN_COAT_ROUGH 0.4
+#define SKIN_COAT_OIL 0.2
+#define SKIN_COAT_ROUGH 0.48
 #define SKIN_LIP_COAT 0.22
 // how much of the room's reflection the lips' coat loses (a moist highlight from the lamps, not a pale veil off the room)
 #define LIP_ENV 0.75
@@ -1076,6 +1078,12 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     const to = new THREE.Color(spec.tone);
     m.color.setRGB(m.color.r * THREE.MathUtils.lerp(1, to.r / from.r, SKIN_FX.tone), m.color.g * THREE.MathUtils.lerp(1, to.g / from.g, SKIN_FX.tone), m.color.b * THREE.MathUtils.lerp(1, to.b / from.b, SKIN_FX.tone));
     if (o.sheenColor === undefined) m.sheenColor.copy(m.color).multiplyScalar(0.85);
+  }
+  if (isSkin && SKIN_FX.oil > 0) {
+    // (SKIN_BASE: the skin's broad sheen: a rougher base lobe than the vinyl's and a skin's reflectance (F0 0.03, not a
+    // plastic's 0.04): on the human head's tighter forms the vinyl's lobe drew a hard white streak down the nose's side)
+    m.roughness = Math.max(m.roughness, SKIN_BASE.rough);
+    m.specularIntensity = SKIN_BASE.spec;
   }
   const uniforms = {
     toyWrap: { value: o.wrap ?? 0.3 },
