@@ -58,11 +58,11 @@ export const SKIN: Record<CharId, SkinSpec> = {
   // June: a light warm tan, a rose tint on the lips
   // (tones lighter and less saturated than the first pass's 0xd6966c and 0xc98656: on the human head, under the warm key,
   // those read as a sunburn, the director at 9f33c618)
-  june: { tone: 0xe0a37c, flush: 1, cool: 0.6, lip: 0xb85a56, lipAmt: 0.8, oil: 1, beard: 0, beardDots: 0 },
+  june: { tone: 0xe0a37c, flush: 1, cool: 0.6, lip: 0xcc7a6e, lipAmt: 0.65, oil: 1, beard: 0, beardDots: 0 },
   // Felix: a deeper warm tan, lips close to his skin, a cooler shadow where his stubble grows
-  felix: { tone: 0xd0946b, flush: 0.8, cool: 0.8, lip: 0xa05646, lipAmt: 0.7, oil: 1.1, beard: 0.5, beardDots: 0 },
+  felix: { tone: 0xd0946b, flush: 0.8, cool: 0.8, lip: 0xb9735a, lipAmt: 0.45, oil: 1.1, beard: 0.5, beardDots: 0 },
   okafor: { tone: 0x9a623f, flush: 0.5, cool: 0.6, lip: 0x8a4c3c, lipAmt: 0.45, oil: 1, beard: 0, beardDots: 1 },
-  ada: { tone: 0xe0a37c, flush: 1.1, cool: 0.5, lip: 0xc06a66, lipAmt: 0.45, oil: 0.6, beard: 0, beardDots: 0 },
+  ada: { tone: 0xe0a37c, flush: 1.1, cool: 0.5, lip: 0xcc7a6e, lipAmt: 0.45, oil: 0.6, beard: 0, beardDots: 0 },
 };
 /**
  * the skin's features' strengths (1 = on), for A/B: `&toyskin=off` is all at 0 (the round-2 vinyl skin, near enough);
@@ -263,8 +263,8 @@ float toyNoise(vec3 x) {
 // ---------------------------------------------------------------- THE TEETH AND THE TONGUE (anim-r3)
 uniform vec4 uMouthGeo;
 uniform vec2 uTeethEdge;
-#define TEETH_LIP_SHADE vec3(0.0, 0.0042, 0.62)
-#define TEETH_SIDE vec3(0.45, 1.0, 0.55)
+#define TEETH_LIP_SHADE vec3(0.0015, 0.008, 0.45)
+#define TEETH_SIDE vec3(0.6, 1.05, 0.45)
 #define TEETH_SHADE_COL vec3(0.62, 0.5, 0.44)
 #define TEETH_EDGE_W 0.0011
 #define TEETH_EDGE_COL vec3(0.86, 0.9, 0.95)
@@ -404,11 +404,18 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 #define LIP_GLOSS 0.4
 // (anim-r3) the skin's lips: how much darker by the line where they meet, over what distance (head units × the face's k),
 // and how much lighter the lower lip's middle
-#define LIP_INNER 0.3
-#define LIP_INNER_W 0.0065
+// (0.12 over 0.003: at 0.3 over 0.0065, the whole height of a thin lip, the lips went a dark maroon mass round a small
+// opening, "dark lipstick or a hole", the director's review 3, 01 at 41)
+#define LIP_INNER 0.12
+#define LIP_INNER_W 0.003
 #define LIP_LOWER_MID 0.12
+// a sealed pucker's lips on the skin's lips: this much more of the tint, this much darker (the toy's LIP_PURSE 0.35 and
+// LIP_PURSE_DEEPEN 0.1 made a pucker a dark ring)
+#define LIP_PURSE2 0.08
+#define LIP_PURSE2_DEEPEN 0.02
 // the upper lip a shade deeper than the lower; fine upright creases at close range (depth, lines per rest unit)
-#define LIP_UPPER 0.9
+#define LIP_UPPER 0.95
+#define SKIN_CORNER 0.45
 #define LIP_CREASE_H 0.00003
 #define LIP_CREASE_GRAIN 1100.0
 // the shadow where stubble grows: the skin's colour × this (cooler, darker), at SKIN[who].beard × FACE.stubble
@@ -663,14 +670,17 @@ const FRAG_COLOR = /* glsl */ `
 #ifdef TOY_TEETH
   {
     // THE TEETH (uMouthGeo: the lip line's height, the face's k, the mouth's half-width, its front z): the upper lip's soft
-    // shadow toward the gum (TEETH_LIP_SHADE: from, to in head units / k off the line, how dark), the row going into the
+    // shadow toward the gum (TEETH_LIP_SHADE: from, to in head units / k in from the biting edge, how dark), the row going into the
     // mouth's dark toward its ends (TEETH_SIDE: from, to in half-widths, how dark), and the biting edge a little
     // translucent (TEETH_EDGE: its width / k, its tint)
     float ty = (vRest.y - uMouthGeo.x) / uMouthGeo.y;
-    float gum = smoothstep(TEETH_LIP_SHADE.x, TEETH_LIP_SHADE.y, abs(ty));
     float side = smoothstep(TEETH_SIDE.x, TEETH_SIDE.y, abs(vRest.x) / uMouthGeo.z);
     float upper = step(uTeethEdge.x - 0.0002, ty);
+    // (de: how far into the tooth from its biting edge: the edge is the lightest, the shade grows toward the gum. Measured
+    // off the lip line it darkened the edge itself once the teeth sat lower, TEETH_LOW, and an open mouth's teeth went
+    // brown: the mouth read as one dark shape, the director's review 3, 01 at 41)
     float de = mix(uTeethEdge.y - ty, ty - uTeethEdge.x, upper);
+    float gum = smoothstep(TEETH_LIP_SHADE.x, TEETH_LIP_SHADE.y, de);
     float edge = 1.0 - smoothstep(0.0, TEETH_EDGE_W, de);
     diffuseColor.rgb *= mix(vec3(1.0), TEETH_SHADE_COL, clamp(gum * TEETH_LIP_SHADE.z + side * TEETH_SIDE.z, 0.0, 1.0));
     diffuseColor.rgb *= mix(vec3(1.0), TEETH_EDGE_COL, edge);
@@ -789,9 +799,9 @@ const FRAG_COLOR = /* glsl */ `
       float inner = 1.0 - smoothstep(0.0, LIP_INNER_W * fk, abs(dline));
       float lower = 1.0 - smoothstep(-0.002 * fk, 0.001 * fk, dline);
       vec3 lc = uSkinLip.rgb * (1.0 - LIP_INNER * inner) * (1.0 + LIP_LOWER_MID * lower * (1.0 - smoothstep(0.15, 0.75, abs(lxl))) * (1.0 - inner)) * mix(LIP_UPPER, 1.0, lower);
-      float la = clamp(uSkinLip.w + LIP_PURSE * uMouthLine.w, 0.0, 1.0);
+      float la = clamp(uSkinLip.w + LIP_PURSE2 * uMouthLine.w, 0.0, 1.0);
       vec3 oldLip = mix(diffuseColor.rgb, uLip, lipW * lipT) * (1.0 - (LIP_DEEPEN + LIP_PURSE_DEEPEN * uMouthLine.w) * lipW);
-      vec3 newLip = mix(diffuseColor.rgb, lc, smoothstep(0.0, 0.7, lipW) * la) * (1.0 - LIP_PURSE_DEEPEN * uMouthLine.w * lipW);
+      vec3 newLip = mix(diffuseColor.rgb, lc, smoothstep(0.0, 0.7, lipW) * la) * (1.0 - LIP_PURSE2_DEEPEN * uMouthLine.w * lipW);
       diffuseColor.rgb = mix(oldLip, newLip, uSkinFx2.y);
       toyLipGloss = lipW * mix(LIP_GLOSS, 0.45 + 0.55 * lower, uSkinFx2.y);
     }
@@ -812,6 +822,11 @@ const FRAG_COLOR = /* glsl */ `
       float kk = uMouthLine.z / 0.03;
       float dc = length(vec2((abs(vRest.x) - uMouthLine.z) * 0.8, vRest.y - (uMouthLine.x + uMouthLine.y)));
       float corner = (1.0 - smoothstep(0.0, MOUTH_CORNER_R * kk, dc)) * front;
+#ifdef TOY_SKIN
+      // (on the skin's lips the corners' shade at SKIN_CORNER of the toy's: with it whole, the corners joined the line and
+      // the inside into one dark shape)
+      corner *= mix(1.0, SKIN_CORNER, uSkinFx2.y);
+#endif
       diffuseColor.rgb *= (1.0 - MOUTH_LINE_DARK * crease) * (1.0 - MOUTH_CORNER_DARK * corner);
     }
 #ifdef TOY_MOUTH_IN

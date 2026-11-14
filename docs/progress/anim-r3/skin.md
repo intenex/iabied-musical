@@ -51,6 +51,13 @@ their own `SKIN` rows on their toy heads; not tuned (the director: June and Feli
    were not drawn from that change until this fix (r3-cloth read the console error). With the lids drawing, `LID_TONE2`
    reads darker than the face round it (r3-eyes told: see Asks).
 
+9. the director's review 3 (at 1812d238): June's lips a soft natural rose only a little deeper than her skin
+   (`SKIN.june.lip` 0xcc7a6e at 0.65; Felix's nearly skin, 0xb9735a at 0.45), the darkening by the lip line thin and light
+   (`LIP_INNER` 0.12 over `LIP_INNER_W` 0.003: at 0.3 over 0.0065 it covered a thin lip's whole height), a pucker barely
+   deeper (`LIP_PURSE2`, `LIP_PURSE2_DEEPEN`), lighter corners (`SKIN_CORNER`), and the teeth shaded from their own biting
+   edge toward the gum (`TEETH_LIP_SHADE` is now measured in from the edge: off the lip line it darkened the edge itself
+   once r3-lips lowered the teeth, and a slightly open mouth was one dark shape with brown teeth).
+
 **In flight:** nothing uncommitted.
 
 **The exact next step**
