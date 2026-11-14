@@ -104,7 +104,7 @@ function roots(S: Scalp, hl: (th: number) => number, n: number, R: () => number,
  */
 export const JUNE_HAIR = {
   back: { n: 760, kids: 26, r0: 0.017, r1: 0.008, lift: 0.0055, rise: 0.03 },
-  fringe: { right: 96, left: 42, kids: 64, part: 0.34, reach: [0.95, 0.62] as [number, number], endTh: 1.0, over: [0.02, 0.04] as [number, number], thin: 0, lift: 0.013, rows: 0.034 },
+  fringe: { right: 96, left: 42, kids: 64, part: 0.34, reach: [0.95, 0.62] as [number, number], endTh: 1.0, over: [0.02, 0.04] as [number, number], thin: 0, lift: 0.021, rows: 0.034, locks: [4, 3] as [number, number], clump: 0.6, cheek: [0.13, -0.006, 0.1] as V3 },
   temple: { n: 130, kids: 22, from: 0.52, len: [0.014, 0.03] as [number, number], ear: 0.3, fwd: 0.04, back: 0.07 },
   knot: { at: 0.19, r: [0.075, 0.069, 0.073] as V3, loops: 100, kids: 46, ends: 20 },
 };
@@ -148,11 +148,18 @@ function groomJune(): Groom {
   const eyeOut = Math.atan2(F.eye.x + F.eye.r * 0.95, 0.09);
   const curtain = (n: number, side: 1 | -1): Guide[] => {
     const out: Guide[] = [];
+    // (the right curtain's roots run from the part across the forehead; the left's from the part to her left temple)
+    const rootAz = (v: number) => (side < 0 ? mix(fr.part - 0.03, -0.6, v) : mix(fr.part + 0.03, 0.74, v));
+    // (a few broad soft locks a curtain (`locks`): every strand's tip leans `clump` of the way to its lock's tip, and a lock
+    // shares its lift, so the fringe has body and reads as grouped locks, not a flat sheet)
+    const nl = side < 0 ? fr.locks[0] : fr.locks[1];
+    const lk = Array.from({ length: nl }, () => ({ reach: 0.8 + 0.35 * R(), over: R(), lift: 0.85 + 0.3 * R(), off: (R() - 0.5) * 0.3 }));
     for (let g = 0; g < n; g++) {
       const v = (g + R()) / n;
       const w = R();
-      // (the right curtain's roots run from the part across the forehead; the left's from the part to her left temple)
-      const thR = side < 0 ? mix(fr.part - 0.03, -0.6, v) : mix(fr.part + 0.03, 0.74, v);
+      const li = Math.min(nl - 1, Math.max(0, Math.floor(v * nl + (R() - 0.5) * 0.5)));
+      const L = lk[li];
+      const thR = rootAz(v);
       const yR = juneHairline(thR) + 0.004 + fr.rows * w;
       // (each lock sweeps away from the part and down, to its own tip: above the brow, never on the eye; the odd thin one
       // (`thin`) goes on past the eye's corner and falls beside it)
@@ -162,12 +169,23 @@ function groomJune(): Groom {
       const thE = side * Math.min(thin ? fr.endTh : eyeOut - 0.03, side * thR + reach);
       const past = ss(eyeOut + 0.02, eyeOut + 0.2, Math.abs(thE));
       const yE = Math.min(yR - 0.012, browY + fr.over[0] + (fr.over[1] - fr.over[0]) * R() - past * (0.02 + 0.05 * R()) * (thin ? 1.4 : 1));
-      const lift = fr.lift * (0.7 + 0.6 * R()) * (side > 0 ? 0.8 : 1);
+      // (the lock's own tip; the right curtain's last lock goes on past the eye's corner and down beside the eye, its tip
+      // turning in toward the cheekbone (`cheek`: how far past the corner, its height from the eye's, the bow out on the way))
+      const outer = side < 0 && li === nl - 1;
+      const thRc = rootAz((li + 0.5 + L.off) / nl);
+      const thEc = outer ? side * (eyeOut + fr.cheek[0]) : side * Math.min(eyeOut - 0.03, side * thRc + (side < 0 ? fr.reach[0] : fr.reach[1]) * 0.85 * L.reach);
+      const yEc = outer ? F.eye.y + fr.cheek[1] : browY + fr.over[0] + (fr.over[1] - fr.over[0]) * L.over;
+      const c = fr.clump * (0.75 + 0.25 * R());
+      const thT = mix(thE, thEc, c);
+      const yT = Math.min(yR - 0.012, mix(yE, yEc, c));
+      const bow = outer ? side * fr.cheek[2] * c : 0;
+      const lift = fr.lift * L.lift * (0.85 + 0.3 * R()) * (side > 0 ? 0.8 : 1);
       const ctl: V3[] = [
         [thR, yR, 0.002 + 0.004 * w],
-        [mix(thR, thE, 0.3), mix(yR, yE, 0.2), lift * 0.8 + 0.003 * w],
-        [mix(thR, thE, 0.7), mix(yR, yE, 0.62), lift],
-        [thE, yE, 0.0055 + 0.004 * R()],
+        // (the strands gather late: side by side off the root, into their lock toward the tip: no rolls)
+        [mix(thR, mix(thE, thT, 0.25), 0.3) + bow * 0.5, mix(yR, mix(yE, yT, 0.25), 0.2), lift + 0.003 * w],
+        [mix(thR, mix(thE, thT, 0.6), 0.7) + bow, mix(yR, mix(yE, yT, 0.6), 0.62), lift * (outer ? 0.5 : 0.8)],
+        [thT, yT, (outer ? 0.004 : 0.0055) + 0.004 * R()],
       ];
       // (a thin strand is never drawn alone over the skin)
       if (!thin) out.push({ pts: spline(ctl, 14).map((c) => S.cyl(c[0], c[1], Math.max(0.002, c[2]))), r: 0.75 + 0.5 * R() });
@@ -268,7 +286,7 @@ function groomJune(): Groom {
   const W0 = 0.00075, W1 = 0.00034;
   const layers: Layer[] = [
     { name: 'back', guides: back, n: H.back.kids, k: 14, r0: H.back.r0, r1: H.back.r1, flat: 0.3, w0: W0, w1: W0 * 0.8, frizz: 0.0016, fly: 0.03, flyR: 1.4, flyLift: 0.01, cut: 0.04, minH: 0.0012, bone: 5, boneW: massW, aoIn: 0.3, aoRoot: 0.75, round: 0.55 },
-    { name: 'fringe', guides: fringe, n: fr.kids, k: 14, r0: 0.0078, r1: 0.0068, rPow: 1.5, flat: 0.5, w0: W0 * 0.66, w1: W1 * 0.28, frizz: 0.0034, frizzN: 0.9, fly: 0.004, flyR: 1.2, flyLift: 0.002, cut: 0.55, minH: 0.003, bone: 4, boneW: (u) => ss(0.12, 0.75, u), aoIn: 0.45, aoRoot: 0.92, round: 0.6 },
+    { name: 'fringe', guides: fringe, n: fr.kids, k: 14, r0: 0.0092, r1: 0.0064, rPow: 1.5, flat: 0.4, w0: W0 * 0.66, w1: W1 * 0.28, frizz: 0.0034, frizzN: 0.9, fly: 0.004, flyR: 1.2, flyLift: 0.002, cut: 0.55, minH: 0.003, bone: 4, boneW: (u) => ss(0.12, 0.75, u), aoIn: 0.45, aoRoot: 0.92, round: 0.6 },
     { name: 'temple', guides: temple, n: tp.kids, k: 10, r0: 0.006, r1: 0.0058, flat: 0.35, w0: W0 * 0.62, w1: W1 * 0.28, frizz: 0.003, frizzN: 0.8, cut: 0.5, minH: 0.0016, aoIn: 0.45, aoRoot: 0.9, round: 0.6 },
     { name: 'nape', guides: nape, n: 18, k: 8, r0: 0.0055, r1: 0.005, flat: 0.4, w0: W0 * 0.62, w1: W1 * 0.3, frizz: 0.003, cut: 0.7, aoIn: 0.4, aoRoot: 0.7, round: 0.6 },
     { name: 'knot', guides: loops, n: H.knot.kids, k: 14, r0: 0.014, r1: 0.009, flat: 0.45, w0: W0, w1: W0 * 0.85, frizz: 0.003, fly: 0.07, flyR: 1.6, flyLift: 0.012, cut: 0.2, minH: 0.004, bone: 1, aoIn: 0.14, aoRoot: 0.85, round: 0.95 },
