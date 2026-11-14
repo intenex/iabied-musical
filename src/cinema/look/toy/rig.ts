@@ -264,15 +264,18 @@ export const FACE: Record<CharId, FaceSpec> = {
     // stared), the skull narrower (0.119), the cheeks fuller and lower so the face is one soft egg from cheekbone to chin (c
     // [0.047, 0.106, 0.064] r [0.044, 0.04, 0.042] left hollows beside the mouth), the mouth higher and smaller (y 0.068, hw
     // 0.029), a rounder nose tip, the brow thicker and nearer the eye (y 0.188, th 0.0058))
-    cranium: { c: [0, 0.17, -0.012], r: [0.113, 0.132, 0.128] },
-    jaw: { c: [0, 0.098, 0.02], r: [0.083, 0.077, 0.086], k: 0.05 },
-    chin: { c: [0, 0.041, 0.072], r: [0.028, 0.027, 0.031], k: 0.04 },
-    cheek: { c: [0.041, 0.101, 0.06], r: [0.044, 0.046, 0.043], k: 0.036 },
-    nose: { y: 0.104, r: [0.0115, 0.0105, 0.011], k: 0.012, lift: 0.003 },
-    ear: { c: [0.109, 0.128, -0.012], r: [0.0095, 0.027, 0.018] },
-    eye: { x: 0.044, y: 0.146, ...ADULT_EYE, r: 0.037, proud: 0.135 },
-    brow: { x: 0.048, y: 0.181, len: 0.056, th: 0.0068, arch: 0.007, tilt: -0.02 },
-    mouth: { y: 0.072, hw: 0.027 },
+    // (the third pass, the director's second review: "too wide and flat, a broad disc with the eyes out at its edges": the
+    // skull, cheeks and jaw about 10% narrower (cranium r.x 0.113, jaw 0.083, cheek c.x 0.041 r.x 0.044), the eyes one eye-width
+    // apart, the mouth wider (hw 0.027) and a little higher)
+    cranium: { c: [0, 0.17, -0.012], r: [0.103, 0.132, 0.128] },
+    jaw: { c: [0, 0.098, 0.02], r: [0.075, 0.077, 0.086], k: 0.05 },
+    chin: { c: [0, 0.041, 0.072], r: [0.026, 0.027, 0.031], k: 0.04 },
+    cheek: { c: [0.037, 0.101, 0.06], r: [0.04, 0.046, 0.043], k: 0.036 },
+    nose: { y: 0.104, r: [0.011, 0.01, 0.0105], k: 0.012, lift: 0.003 },
+    ear: { c: [0.099, 0.128, -0.012], r: [0.0095, 0.027, 0.018] },
+    eye: { x: 0.044, y: 0.146, ...ADULT_EYE, r: 0.0395, proud: 0.135 },
+    brow: { x: 0.048, y: 0.18, len: 0.064, th: 0.0068, arch: 0.007, tilt: -0.02 },
+    mouth: { y: 0.074, hw: 0.032 },
     iris: FAMILY.iris,
     // (r3:face: 0.6 and 0.24 on the old 0.0325 ball; the same iris on the larger ball, white either side of it)
     irisA: 0.36,
@@ -306,7 +309,7 @@ export const FACE: Record<CharId, FaceSpec> = {
     cheek: { c: [0.05, 0.096, 0.062], r: [0.046, 0.046, 0.044], k: 0.032 },
     nose: { y: 0.096, r: [0.0135, 0.012, 0.013], k: 0.013, lift: 0.002 },
     ear: { c: [0.115, 0.124, -0.012], r: [0.0105, 0.03, 0.02] },
-    eye: { x: 0.049, y: 0.146, ...ADULT_EYE, r: 0.034, proud: 0.125 },
+    eye: { x: 0.049, y: 0.146, ...ADULT_EYE, r: 0.034, proud: 0.15 },
     brow: { x: 0.052, y: 0.178, len: 0.06, th: 0.0088, arch: 0.005, tilt: -0.01 },
     mouth: { y: 0.055, hw: 0.035 },
     iris: FAMILY.iris,

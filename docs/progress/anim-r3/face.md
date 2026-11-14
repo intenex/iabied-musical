@@ -8,16 +8,16 @@ those blocks alone. Branch `r3-face`, dev server :5451. Scratch: `~/code/iabied-
 
 ## RESUME HERE
 
-**State:** six landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
+**State:** seven landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
 FACE), every existing morph and channel working on them, the smile reworked, the necks tapered. r3-eyes re-fit the lids to
 the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new head. Ada and Okafor are untouched (no
 `HEAD2` entry: the toy's head; the director's call: June and Felix only this round). Next, in order:
 
-1. **June against `ref_073` / `ref_030`, at book-01 41 and 46.** Still short of the reference: her eyes are a touch small
-   and plain (the reference's are larger with a heavier lash line; try FACE.eye r 0.039 with the same spacing of the
-   inner corners), the nose's tip wants a softer, smaller ball and a hint more upturn, the upper lip's bow barely reads in a
-   close (`HEAD2.lips.bow` amp / dip up, or a thinner blend `upper.k`), the jaw's underside meets the neck with no jaw line
-   under the ear (a soft `jawCorner`-like mass at the angle, never a carve).
+1. **June against `ref_073` / `ref_030`, at book-01 41, 46 and 58** (`out/r3/face/l5/cmp58.jpg` is a side-by-side from
+   landing 6). Still short of the reference: the upper lip's bow barely reads in a close (`HEAD2.lips.bow` amp / dip, or a
+   thinner blend `upper.k`), the resting mouth is a plain line (a fuller lower lip's middle), the jaw's underside meets the
+   neck with no jaw line under the ear (a soft mass at the jaw's angle, never a carve), the forehead is tall and flat
+   under the fringe.
 2. **Felix against `ref_081` / `ref_017`.** A broader, squarer chin (FACE.chin r.x up, a second mass each side low on the
    jaw), a longer straighter nose (`HEAD2.nose.proj`, the bridge's `rise`), heavier brow ridge.
 3. **The brow's region.** `browDown` at 1 leaves a small dark notch under the brow's inner end (the lab, `&ch={"browDownL":1,
@@ -30,6 +30,14 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
    front of the head (z > -0.02) would take about a third off the head's 6 s.
 
 **Landed**
+- landing 7 (the director's second review: June "too wide and flat, a broad disc with the eyes out at its edges", "a small
+  pursed mouth low on a puffy lower face", "a button nose"; Felix's "sockets dark hollows, menacing" at 16 31): June's skull,
+  cheeks and jaw about 10% narrower, her orbit nearer the middle and further back (the face turns toward the ears from the
+  eyes' outer corners), the eyes one eye-width apart and a little larger (r 0.0395) in a pointed, tilted almond (`HEAD2.eye`
+  n 1.8, tilt 0.11, `down` 0.385: the lower lid is the skin's own edge, no pale shelf); her mouth wider (hw 0.032, the
+  corners under the irises' inner edges) and higher with slimmer lips set back and a clearer bow; a slightly longer soft
+  bridge; longer brows. Felix: the brow ridge and the nose root's valleys shallower, the ball back at proud 0.15.
+  `out/r3/face/w20/sheet.jpg`, `out/r3/face/l7/sheet.jpg` (book-01 at 41, 58, 30; book-16 at 31).
 - landing 6: June's lower cheeks slimmer (the face widest at the cheekbones in three-quarter); the eyeballs a little deeper
   (FACE.eye.proud 0.135 / 0.125, r3-eyes' ask: the lids wrap them in profile); the necks taper from their foot
   (`NECK_THICK` june 1.12, felix 1.1). `out/r3/face/w18/sheet.jpg`, `out/r3/face/l5/sheet.jpg` (book-01 at 41, 16, 84, 58;

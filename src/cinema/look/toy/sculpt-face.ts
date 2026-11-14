@@ -134,33 +134,40 @@ export interface Head2 {
 }
 export const HEAD2: Partial<Record<CharId, Head2>> = {
   june: {
-    orbit: { c: [0.055, 0.14, 0.057], r: [0.04, 0.05, 0.042], k: 0.03 },
-    ridge: { c: [0.038, 0.19, 0.07], r: [0.046, 0.028, 0.032], k: 0.034 },
-    muzzle: 0.007,
+    // (orbit c [0.055, 0.14, 0.057] r.x 0.04: a plate from temple to temple; nearer the middle and further back, the face turns toward the ears from the eyes' outer corners)
+    orbit: { c: [0.05, 0.14, 0.053], r: [0.036, 0.05, 0.042], k: 0.03 },
+    ridge: { c: [0.036, 0.19, 0.069], r: [0.044, 0.028, 0.032], k: 0.034 },
+    muzzle: 0.009,
     nose: {
-      proj: 0.021,
-      bridge: { top: 0.14, r0: 0.005, r1: 0.008, rise: -0.003, dip: 0.002, k: 0.018 },
+      // (proj 0.021, bridge r0 0.005 r1 0.008 rise -0.003: against ref_073 a long nose with a lit bridge; hers is a small soft tip, the bridge barely there)
+      // (the director: "a button stuck on": a slightly longer soft bridge)
+      proj: 0.02,
+      bridge: { top: 0.146, r0: 0.0052, r1: 0.0075, rise: -0.0015, dip: 0.0015, k: 0.02 },
       ala: { c: [0.0105, -0.0042, -0.0095], r: [0.007, 0.0062, 0.008], k: 0.009 },
       nostril: { c: [0.0062, -0.0094, -0.0048], r: [0.0032, 0.0022, 0.0042], k: 0.004 },
       col: 0.0042,
-      root: { x: 0.016, y: 0.143, depth: 0.0028, r: [0.008, 0.016, 0.013], k: 0.016 },
+      root: { x: 0.0155, y: 0.143, depth: 0.0026, r: [0.008, 0.016, 0.013], k: 0.016 },
     },
     lips: {
       // (y 0.0044 / -0.0064, z -0.0012 / -0.002, r 0.0056 / 0.0072 at the first landing: a pout standing out of the profile
       // past the line from the nose's tip to the chin)
-      upper: { y: 0.0038, z: -0.003, r: 0.0046, taper: 0.22, reach: 1.0, k: 0.006 },
-      lower: { y: -0.0054, z: -0.0038, r: 0.0058, taper: 0.2, reach: 0.9, k: 0.005 },
+      // (on the wider mouth, hw 0.032: upper r 0.005 / lower 0.0058 at z -0.003 / -0.0038 were a duck's bill in three-quarter)
+      upper: { y: 0.0034, z: -0.0036, r: 0.0042, taper: 0.22, reach: 1.0, k: 0.0055 },
+      lower: { y: -0.0048, z: -0.0044, r: 0.0052, taper: 0.2, reach: 0.9, k: 0.005 },
       lift: 0.0024,
-      bow: { amp: 0.0012, x: 0.24, w: 0.2, dip: 0.0012 },
+      bow: { amp: 0.0018, x: 0.26, w: 0.2, dip: 0.0016 },
       tubercle: 0.0006,
       philtrum: { hw: 0.0042, depth: 0.0011, k: 0.004 },
     },
-    eye: { skin: 1.056, k: 0.4, up: 0.42, down: 0.42, in: 0.62, out: 0.66, tilt: 0.07, n: 2.3, edge: 0.0022 },
+    // (n 2.3, tilt 0.07, down 0.42: a rounded box with a pale shelf of lower lid; the reference's is an almond come to a point at
+    // each corner, its outer corner higher, the lower lid the skin's own edge)
+    eye: { skin: 1.056, k: 0.4, up: 0.42, down: 0.385, in: 0.64, out: 0.68, tilt: 0.11, n: 1.8, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0075, tragus: 0.0042 },
   },
   felix: {
     orbit: { c: [0.06, 0.14, 0.057], r: [0.043, 0.05, 0.043], k: 0.03 },
-    ridge: { c: [0.042, 0.188, 0.077], r: [0.05, 0.028, 0.034], k: 0.034 },
+    // (ridge c.z 0.077 and the nose root's valleys 0.005 deep: under the lamp his sockets were dark hollows, menacing at 16 31; the brows carry the sternness)
+    ridge: { c: [0.042, 0.188, 0.072], r: [0.05, 0.028, 0.034], k: 0.034 },
     muzzle: 0.002,
     nose: {
       proj: 0.03,
@@ -168,7 +175,7 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
       ala: { c: [0.014, -0.004, -0.0125], r: [0.009, 0.008, 0.0105], k: 0.01 },
       nostril: { c: [0.0082, -0.0112, -0.006], r: [0.0044, 0.003, 0.0056], k: 0.004 },
       col: 0.005,
-      root: { x: 0.021, y: 0.14, depth: 0.005, r: [0.01, 0.026, 0.015], k: 0.016 },
+      root: { x: 0.021, y: 0.14, depth: 0.0028, r: [0.01, 0.022, 0.015], k: 0.016 },
     },
     lips: {
       upper: { y: 0.003, z: -0.0026, r: 0.004, taper: 0.25, reach: 1.0, k: 0.0055 },
@@ -178,7 +185,7 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
       tubercle: 0.0003,
       philtrum: { hw: 0.0046, depth: 0.001, k: 0.004 },
     },
-    eye: { skin: 1.056, k: 0.4, up: 0.42, down: 0.4, in: 0.62, out: 0.66, tilt: 0.03, n: 2.3, edge: 0.0022 },
+    eye: { skin: 1.056, k: 0.4, up: 0.42, down: 0.37, in: 0.63, out: 0.67, tilt: 0.04, n: 1.9, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.008, tragus: 0.0046 },
   },
 };
