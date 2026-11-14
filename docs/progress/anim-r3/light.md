@@ -6,10 +6,9 @@ Owner of `src/cinema/look/toy/look.ts`, `look-approved.ts`, the light levels in 
 `set-moonbeam.ts`, `tools/toycam/`, `tools/toyqa/skinpar*`. Worktree `out/wt-r3-light` (branch `r3-light`), dev server
 :5458 (PID in `.vite.pid`), scratch `~/code/iabied-musical/out/r3/light/`.
 
-**State.** Step 1 (the light and the grade on the old cast) is landed. Next, in the director's order (2026-11-13, the
-round wraps at about 06:00 UTC): (2) re-frame closes and singles for the smaller heads with a general rule in the framing
-code, book-01 first, both aspects; (3) depth of field with bokeh in closes and longer lenses. The pass over every film's
-lighting states is dropped.
+**State.** Steps 1 (the light and the grade) and 2 (the re-frame for the smaller heads, a general rule: no pin was
+touched) are landed. Next, in the director's order (2026-11-13, the round wraps at about 06:00 UTC): (3) depth of field
+with bokeh in closes and longer lenses. The pass over every film's lighting states is dropped.
 
 ### Landed
 
@@ -30,6 +29,23 @@ lighting states is dropped.
    - Checked before/after (`&toyr3=0` against the default) on 01 (2, 30, 41, 46, 53, 84), 12 (10, 30), 16 (10, 33),
      19 (20, 54), 10 (11, 26, 50): sheets in `out/r3/light/cmp/` (`s1_*.jpg` ours before | after over the reference,
      `regA.jpg`, `regB.jpg` before | after). The dark kitchen (12, 10 at 50) reads the same, a little deeper.
+
+2. **R3_FRAME, the shots on a face re-framed for the round's proportions** (look.ts `r3Frame`, called at the end of
+   `shotCam`; `&toyr3frame=0` off, `&toyr3frame=zoomClose,zoomSingle,zoomOts,eyes,head` to try in 16:9). Every plan, pin
+   and search still frames the head it knew; the played camera then:
+   - takes a longer lens: tan(half-angle) / `zoom` (close 1.12, single 1.12, OTS 1.1; 9:16 OTS `otsPort` 1.04), by the
+     share the subject's head is smaller than the toy's (`DIMS.headScale`: June and Felix whole, Okafor and Ada none). The
+     camera stays where it was, so eye-lines, cheats, sides and clearances are untouched and nothing bulges;
+   - tilts down until the subject's calm eyes (CALM's rest: what the camera itself follows) sit `eyes` of the frame's
+     height from the top (16:9 0.36, 9:16 0.34): the reference's upper third. It only raises the picture, at most `max`
+     0.13 of the frame, and stops where the calm crown would come within `head` (0.035 / 0.04) of the top;
+   - 9:16 closes and singles are sized by height in `portraitSingle`: the frame now ends `below` 0.55 m (close) and
+     0.86 m (single) under the eyes (0.62 and 0.95 before; tighter cut the hands of a gesture, 01 at 84).
+   - Checked: 01 at 7, 15, 38, 41, 53, 84 in 16:9 (`cmp/f1.jpg`) and 15, 41, 53, 84 in 9:16 (`cmp/p1.jpg`, before over
+     after at the first try's tighter `below`), 16 at 8 and 33, 19 at 20 and 54, 10 at 11 and 26, 12 at 30 and 40
+     (`cmp/f2.jpg`), and a clip of 01 39.8-42.1 (`clip-f2-41.mp4`): a background patch moves by the grain alone.
+   - Not done: two-shots and wides keep their lenses (the heads are smaller in them; the reference's two-shots are
+     tighter); the released pins' `adj` values were not re-searched for the new proportions.
 
 ### How to verify
 

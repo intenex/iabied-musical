@@ -201,6 +201,31 @@ const R3_GRADE_Q = typeof location !== 'undefined' ? new URLSearchParams(locatio
 const R3_GRADE = { film: R3_GRADE_Q?.[0] ?? 0.6, contrast: R3_GRADE_Q?.[1] ?? 1.35, toe: R3_GRADE_Q?.[2] ?? 0.6, sat: R3_GRADE_Q?.[3] ?? 0.92, bloomAt: R3_GRADE_Q?.[4] ?? 1.2 };
 const R3_LENS_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3lens')?.split(',').map(Number) : undefined;
 const R3_LENS = { fill: R3_LENS_Q?.[0] ?? 1.2 };
+/**
+ * R3_FRAME: the shots on a face re-framed for the round's proportions (r3-body: heads 0.78-0.80 of the toy's, the eye
+ * level held). Every plan, pin and search still frames the head it knew; the played camera then takes a longer lens (the
+ * tangent of its half-angle / `zoom`, by the share the subject's head is smaller than the toy's (DIMS.headScale), the
+ * camera where it was: no nearer, so no wide-angle bulge) and tilts down until the
+ * subject's calm eyes (CALM's rest, what the camera itself follows, so the frame is as still as before) sit `eyes` of the
+ * frame's height from its top: the reference's closes hold the eyes on the upper third with a little headroom and the
+ * shoulders in (ref_030, ref_017). The tilt only raises the picture, by at most `max` of the frame, and stops where the
+ * calm crown would come within `head` of the top edge. 9:16 closes and singles are sized by height (portraitSingle): there
+ * the frame ends `below` m under the eyes (0.62 and 0.95 before; at 0.5 and 0.78 the narrow frame cut the hands of a
+ * gesture, 01 at 84), no zoom.
+ * `&toyr3frame=0` off; `&toyr3frame=zoomClose,zoomSingle,zoomOts,eyes,head` (landscape) to try.
+ */
+const R3_FRAME_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3frame') : null;
+const R3_FRAME_QV = R3_FRAME_Q && R3_FRAME_Q.includes(',') ? R3_FRAME_Q.split(',').map(Number) : null;
+const R3_FRAME = {
+  off: R3_OFF || R3_FRAME_Q === '0',
+  zoom: { close: R3_FRAME_QV?.[0] ?? 1.12, single: R3_FRAME_QV?.[1] ?? 1.12, ots: R3_FRAME_QV?.[2] ?? 1.1 } as Record<string, number>,
+  eyes: { land: R3_FRAME_QV?.[3] ?? 0.36, port: 0.34 },
+  head: { land: R3_FRAME_QV?.[4] ?? 0.035, port: 0.04 },
+  max: 0.13,
+  below: { close: 0.55, single: 0.86 },
+  /** a 9:16 over-the-shoulder's zoom (the narrow frame cuts a gesture's hands at 1.1) */
+  otsPort: 1.04,
+};
 const CLOSE_LIGHT = {
   direct: CLOSE_QV?.[0] ?? R3_CLOSE.direct,
   key: { k: CLOSE_QV?.[1] ?? R3_CLOSE.k, lead: CLOSE_DIR_Q?.[0] ?? R3_CLOSE.lead, min: R3_CLOSE.min, max: 1.25, pitch: CLOSE_DIR_Q?.[1] ?? R3_CLOSE.pitch },
@@ -1649,6 +1674,16 @@ class ToyLook implements Look {
       if (eye) cam = eyeBand(cam, eye, aspect, P);
       if (DEBUG_CAM && eye && sc) console.warn(`[toy-eyeband] t ${f.t.toFixed(2)} ${kind} ${f.shot.subject} steady ${eyeV(cam, eye, aspect).toFixed(4)} posed ${eyeV(cam, eyeFront(sc), aspect).toFixed(4)}`);
     }
+    // (the longer lens and the eyes on the upper third: R3_FRAME; a 9:16 close or single is sized in portraitSingle)
+    if ((kind === 'close' || kind === 'single' || kind === 'ots') && a && !R3_FRAME.off) {
+      const sc = f.shot.subject ? this.chars.get(f.shot.subject) : undefined;
+      const eye = this.steadyFace ? this.steadyFace.eyeF : sc ? eyeFront(sc) : undefined;
+      const crown = this.steadyFace ? this.steadyFace.crown : sc ? sc.crownWorld() : undefined;
+      // (the longer lens by how much smaller the subject's head is than the toy's: Okafor and Ada keep the old lens)
+      const small = sc ? Math.max(0, Math.min(1, (1 - DIMS[sc.id].headScale) / 0.22)) : 0;
+      const z = P && kind !== 'ots' ? 1 : P ? R3_FRAME.otsPort : R3_FRAME.zoom[kind] ?? 1;
+      if (eye) cam = r3Frame(cam, eye, crown, aspect, P, 1 + (z - 1) * small);
+    }
     // (a pinned wide that holds still: HOLD_WIDES)
     if ((kind === 'establish' || kind === 'wide') && !holdsWide(this.scene.id, P ? 'port' : 'land', beforeRetime(this.scene.timing, f.shot.t0))) cam = followAim(this.scene, f.shot, cam, f.t, aspect, base);
     return cam;
@@ -2323,7 +2358,9 @@ class ToyLook implements Look {
     // (a page or phone in hand, eased in and out over PAGE_EASE: taken as a switch, it stepped the frame 13.7° as Felix
     // picked up his letter in 01's portrait single at 27.8 s, and 8° as he put the phone down in 02 at 13.9 s)
     const page = this.planning ? (this.pageWeight(id!, f.t, true)) : this.pageWeight(id!, f.t);
-    const Vh = (yTop - (eye.y - (close ? PORTRAIT_CLOSE.below : PORTRAIT_SINGLE.below))) * (1 - 0.14 * pushU) * (1 + 0.12 * page);
+    // (how far under the eyes the frame ends: R3_FRAME.below for the round's smaller heads)
+    const below = R3_FRAME.off ? (close ? PORTRAIT_CLOSE.below : PORTRAIT_SINGLE.below) : close ? R3_FRAME.below.close : R3_FRAME.below.single;
+    const Vh = (yTop - (eye.y - below)) * (1 - 0.14 * pushU) * (1 + 0.12 * page);
     const fov = close ? 30 : 32;
     const dist = Vh / 2 / Math.tan((fov * Math.PI) / 360);
     const dirH = cam.pos.clone().sub(cam.target).setY(0).normalize();
@@ -2870,6 +2907,27 @@ function eyeBand(c: CamPose, eye: THREE.Vector3, aspect: number, P: boolean): Ca
   const right = V().setFromMatrixColumn(cam.matrixWorld, 0).normalize();
   const d = c.target.clone().sub(c.pos).applyAxisAngle(right, -tilt);
   return { ...c, target: c.pos.clone().add(d) };
+}
+
+/** R3_FRAME: `c` on a lens `zoom` times longer, tilted down until `eye` sits R3_FRAME.eyes from the frame's top (never up) */
+function r3Frame(c: CamPose, eye: THREE.Vector3, crown: THREE.Vector3 | undefined, aspect: number, P: boolean, zoom: number): CamPose {
+  const tanV = Math.tan((c.fov * Math.PI) / 360) / zoom;
+  const out: CamPose = { ...c, fov: (Math.atan(tanV) * 360) / Math.PI };
+  const cam = camOf(out, aspect);
+  const e = eye.clone().applyMatrix4(cam.matrixWorldInverse);
+  if (e.z > -0.05) return out;
+  const v = 0.5 - e.y / -e.z / tanV / 2;
+  let rise = Math.min(R3_FRAME.max, v - (P ? R3_FRAME.eyes.port : R3_FRAME.eyes.land));
+  if (crown) {
+    const k = crown.clone().applyMatrix4(cam.matrixWorldInverse);
+    if (k.z < -0.05) rise = Math.min(rise, 0.5 - k.y / -k.z / tanV / 2 - (P ? R3_FRAME.head.port : R3_FRAME.head.land));
+  }
+  if (!(rise > 0)) return out;
+  // (the tilt that takes the eyes from v to v - rise)
+  const tilt = Math.atan((0.5 - (v - rise)) * 2 * tanV) - Math.atan((0.5 - v) * 2 * tanV);
+  const right = V().setFromMatrixColumn(cam.matrixWorld, 0).normalize();
+  const d = out.target.clone().sub(out.pos).applyAxisAngle(right, -tilt);
+  return { ...out, target: out.pos.clone().add(d) };
 }
 
 /**
