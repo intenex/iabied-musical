@@ -238,3 +238,76 @@ Worktree `out/wt-r3-light2` (branch `r3-light2`), dev server :5467, scratch `~/c
    eases through the lens as a head crosses the lamp's line, so nothing pops). The room, clothes and hair are untouched.
    `x01.jpg`, `x01c.jpg` (01 at 2, 30, 96: off over on), `y01.jpg` (16 at 2, 28; 19 at 1, 32, 62). `&toyr3wide=0` off,
    `&toyr3wide=direct,k` to try.
+
+## light3 (the camera fixer: a moved camera stays in the room)
+
+**RESUME HERE (light3, 2026-11-14 07:15 UTC).** Landed on `anim-r3`: eb2a35853 (the wall fix), 2653a4d60 (an
+over-the-shoulder's lens fallback, the sweep tool), 89e64577e (the other's head at the frame's side), then this note.
+Nothing is uncommitted; both dev servers (:5487, the frozen :5587) are stopped; tsc clean. Worktree `out/wt-r3-light3` (branch `r3-light3`), scratch
+`~/code/iabied-musical/out/r3/light3/` (`fix18/` the stills after the fix, `c/` item c's pairs, `sweep-*.txt` the
+sweeps' lists, `sweep-*.json` their samples).
+
+1. **The camera behind the wall (landed, eb2a35853).** 18's three pinned singles of Felix at the window (1.70, 12.75,
+   36.52) and `18~enforce`'s at 8.88 played from outside the back wall (lens at z -2.70; the wall's inner face is -2.30):
+   a dark wall plane over most of the frame. Why: R3_PULL's "is it clear" test asked whether keepInRoom and
+   keepOutOfSolids would move the camera, and both leave a camera where it is when its aim is itself within their margin
+   of a wall (keepInRoom's `k <= 0.05` return, keepOutOfSolids finding no clear point on the line to the aim). Felix
+   stands 0.45 m from the back wall, so the aim was inside the margin, the test passed everything, and the swing 0.45 with
+   pull 1.7 went through the wall. The rise had the same hole: where no step of it was clear it kept the whole rise.
+   Now (look.ts, `R3_PULL.wall`, `.sight`, `.every`; `r3Inside`, `sightBlocked`; `&toyr3safe=0` plays the rule as
+   before, the before of the sweep):
+   - a camera the rule moves (step back, swing, rise) must be `wall` 0.25 m inside every wall, front included, and clear
+     of every solid, the kitchen run and the lamp (`camClear`);
+   - no more of its line to the subject's head may run through a wall or a solid than the plan's own camera has
+     (`sight`: sampled every 4 cm to 0.3 m short of the head; in the first 0.5 m a solid counts from 0.1 m off);
+   - both are tested in the search at the pull's samples, and then the chosen camera is checked across the whole shot
+     (every 1.5 s, its start, middle and end, past the search's 12 s): where it fails anywhere, the largest step of
+     `steps` that fits, then the rise alone, then the plan's own camera (pull 1, no swing, no rise: the camera as before
+     the round, always valid). `[toy-pull] ... leaves the room or loses the head at <t>` under `&toycamdebug`.
+   - 18 now: 1.70 pull 1.18, 12.75 pull 1.24, no swing; 01's pulls are the same shot for shot.
+   The nets themselves (keepInRoom, keepOutOfSolids) are untouched: the pinned plans were approved against them.
+2. **The sweep (tools/toycam/roomsweep.mts).** Every film in `public/show/audio/` (37), 16:9 and 9:16, every shot at
+   its start, middle and end: the played camera (`window.__toyPlayed`, written by look.ts each frame: lens, aim, lens
+   angle, the plan's pull, swing, rise, wide, otsOwn, everyone's head, eyes and crown) against the room's walls, the
+   solids (`insideSolid`), the line to the subject's head (a line out through the open front door or the hall's doorway
+   to someone standing there is not a wall), and the subject's head against the frame.
+   `npx tsx tools/toycam/roomsweep.mts <base> <out.json> ['&toyr3safe=0'] [films]`; `ASP=land`, `JOBS=n`,
+   `REUSE=a.json,b.json` (the tests again on saved samples). Run it against a frozen server
+   (`tools/i18n/vite.norld.config.ts`) while editing.
+   **Before the fix** (`&toyr3safe=0`, 16:9, 309 shots): 4 shots with the lens outside the room and a wall on the line
+   to the head (18 at 1.70, 12.75, 36.52; 18~enforce at 8.88), 0 inside a solid. **After** (16:9 and 9:16, 622 shots,
+   1866 samples): 0 outside, 0 inside a solid, 0 blocked lines. 9:16 is never stepped back (`shotPull` is 16:9 only).
+   Looked at after the fix: 18 at 2, 6, 14, 38 and 18~enforce at 9, 10 (`fix18/sheet18.jpg`): Felix framed by the
+   window, the camera in the room. 13 at 0-4 s is dark on purpose (the lights are off until June reaches the switch).
+3. **An over-the-shoulder keeps the plan's own lens where the round's cuts the foreground head in half (landed,
+   2653a4d60; the director's item c).** `R3_FRAME.otsCut`, `ShotPlan.otsOwn`, once per shot from the pull's samples: the
+   other's head (a ball of `r` 0.105 m) shows a share of its width in the frame; between `out` 0.1 and `whole` 0.72 the
+   frame's edge runs through the face. Where the round's lens (zoom 1.1) cuts it at half the samples or more and the
+   plan's lens at `gain` 0.4 fewer, the shot plays on the plan's lens (the tilt for the eyes stays; the camera does not
+   move). 08 at 1.70 and 13 at 25.18: June's whole head and shoulder are a foreground again (`c/ots.jpg`, before |
+   after). `&toyr3ots=0` off; `[toy-ots-cut]` under `&toycamdebug`.
+
+4. **A moved camera brings no more of the other's head in at the frame's side (landed, 89e64577e; item c).**
+   `R3_PULL.head` (`r` 0.12 m, `more` 0.02, `least` 0.03), `headInFrame`: in the search and in the whole-shot check, the
+   share of the other's head inside the frame may be no more than the plan's own camera has (or under 3%); else a smaller
+   step, else the plan's camera. The body's share (`otherRayShare`) hardly counted a head at the edge. 03 at 37.71 (pull
+   1.70 swing 0.25 -> 1.12, no swing) and 45.54 (1.49 swing 0.25 -> none), 06 at 15.51: clean singles of Felix
+   (`c/head.jpg`, before | after); 01 at 36.49 loses a 1.18 pull (June's head crossed the edge at the cut); 01's closes
+   of June (1.54), its single at 81.64 (1.52, swing 0.25) and the reader's medium at 9.23 (1.70) are as they were.
+
+### Not done (ranked)
+
+1. **June's bun cut in bowed closes (07 at 18, 08 at 22, 14~warning at 6-18, 04 at 30).** Not the round's camera move:
+   `&toyr3frame=0` cuts it the same. Found why: the headroom is kept over `crownWorld()`, the point on the head's own
+   axis at the hair's height, (0, crownY, 0) in head space. The knot sits behind that axis, so when the head bows it
+   swings up and forward, 4 to 5 cm over that point (08 at 22: the crown point sits 3% under the frame's top, as asked,
+   and a third of the knot is over it). To fix: take the knot's real top (the knot's ball in head space, sculpt.ts
+   `JUNE_HAIR.knot`, turned by the head) for the headroom in `steadyHeads` (`@crown`) and in shotCam's R3_FRAME block,
+   and decide what gives: `R3_FRAME.knot.eyes` 0.44 already holds the tilt (her eyes are at 0.42), so the whole knot in
+   a bowed close means eyes near 0.5 or a lens about 10% looser. Needs looking at on faces; not rushed into the render.
+2. **The other's head at the frame's side on the plan's own camera** (the sweep's `cover` list): 06 at 33.86 (June's
+   hair at the left edge), 10's singles of Okafor and Felix at the door, 12 at 45.91, 01 at 22.46. Not the round's move
+   (pull 1 or the same share as the plan's): they need the pinned singles re-searched for the smaller heads.
+3. The sweep's `crown` list (the crown point within 1% of the top: 07~a-little-care at 16.93, 14~warning at 13.24, 16
+   at 31.99, 17~china at 17.09) is item 1 in mild form; `edge`: 06 in 9:16 at 1.70 (Felix's head at the frame's side
+   in the shot's first frames, the plan's own camera).
