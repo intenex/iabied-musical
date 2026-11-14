@@ -1084,6 +1084,16 @@ export const LIP_BOW = { dip: 0.3, w: 0.22, ends: 0.45 };
 // close tile, and a line's brows read as one held pose, critic r10; 1 is now a quarter of the gap, CH_MAX a third)
 export const BROW = { innerUp: 0.0136, innerIn: 0.0018, outerUp: 0.0112, down: 0.0075, knit: 0.0045, knitUp: [0.004, 0.022] as [number, number], bunch: 0.0016, bunchR: [0.022, 0.018] as [number, number], sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.014, past: [0.004, 0.02] as [number, number], bridge: 0.022 };
 /**
+ * r3:face3 A FROWN IS A GENTLE FOLD (BROW_SOFT, head units × k): the knit's pull to the middle eases to nothing over `knitStop`
+ * (was 0.014: the squeeze is spread over a wider band between the brows); past an eye's outer corner the brows' region
+ * starts `temple` lower (from `templeAt`[0] to [1] × the eye's radius out from its centre): there the drop ended on a level
+ * line 1 cm under the brow, a crease from the eye's corner to the temple. On a HEAD2 head the frown's pull to the middle is
+ * × `knit` and its drop × `down`, and the brows' region begins `lid` (× the eye's radius, for BROW2.lid's 0.12) under the fold:
+ * a full drop of 7.5 mm over the 12 mm between the fold and the brow squeezed that skin by nine-tenths at its middle, a carved
+ * crease over each eye (June's bowed close a glower, 14~warning at 6 to 18); now by a half, and the fold hoods the eye a little more
+ */
+export const BROW_SOFT = { knitStop: 0.02, temple: 0.014, templeAt: [0.55, 1.15] as [number, number], knit: 0.7, down: 0.83, lid: 0.2 };
+/**
  * fleshY (× k): the cheeks' and jowls' soft mass moves `up` at 1 (−1 down), centred `x` × the cheek's x out and `y` over the
  * lip line, over radii `r` (a soft bump, no edge); the face drives it from the head's lag (face.ts FLESH_LAG)
  */
@@ -1442,12 +1452,14 @@ export function faceFields(id: CharId): Record<Morph, Field> {
   const H2 = HEAD2[id];
   // (BROW2.lid under the fold's edge, so the fold itself comes down a little with the brow, hooding the eye, and the skin
   // between them isn't squeezed into a crease: from 0.04 over the edge, a brow's full drop took the 1 cm between to 3 mm)
-  const eyeTop0 = A.eyeL[1] + F.eye.r * (H2 ? Math.sin(H2.eye.up) * H2.eye.skin - BROW2.lid : BROW.lidTop);
+  const eyeTop0 = A.eyeL[1] + F.eye.r * (H2 ? Math.sin(H2.eye.up) * H2.eye.skin - BROW_SOFT.lid : BROW.lidTop);
   const eyeTop = Math.min(eyeTop0, A.browL[1] - (BROW.under + 0.006) * k);
   // (between the brows the region reaches BROW.bridge further down the nose's bridge: from the eyes' tops, a brow's drop
   // squeezed the skin there into a dark crease across the bridge, critic r6 at 16 31.42-32.09)
   const bridgeLow = (x: number) => BROW.bridge * k * (1 - ss(xin * 0.5, xin * 1.1, Math.abs(x)));
-  const browV = (x: number, y: number) => ss(eyeTop - bridgeLow(x), by - BROW.under * k, y) * (1 - ss(by + BROW.over[0] * k, by + BROW.over[1] * k, y));
+  // (BROW_SOFT.temple: lower again past the eye's outer corner)
+  const templeLow = (x: number) => (H2 ? BROW_SOFT.temple : 0) * k * ss(A.eyeL[0] + F.eye.r * BROW_SOFT.templeAt[0], A.eyeL[0] + F.eye.r * BROW_SOFT.templeAt[1], Math.abs(x));
+  const browV = (x: number, y: number) => ss(eyeTop - bridgeLow(x) - templeLow(x), by - BROW.under * k, y) * (1 - ss(by + BROW.over[0] * k, by + BROW.over[1] * k, y));
   const browSide = (x: number) => ss(-BROW.mid * k, BROW.mid * k, x) * (1 - ss(xin + bl + BROW.past[0] * k, xin + bl + BROW.past[1] * k, x));
   const browM = (x: number, y: number, z: number) => browV(x, y) * browSide(x) * front(z, eyeZ - 0.01, 0.02);
   /**
@@ -1615,7 +1627,7 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       // (the bunch a round bump between the brows, BROW.bunchR: the x and y steps' product was a pale box with corners)
       const g = bump(Math.hypot(x / (BROW.bunchR[0] * k), (y - by) / (BROW.bunchR[1] * k)), 1) * m;
       // (the pull to the middle stops at the middle: crossing it, the two sides folded over into a hairline up the forehead)
-      return [-BROW.knit * k * wi * m * kh * ss(0, 0.014 * k, x), -BROW.down * k * w * m, (0.0018 * w * m + BROW.bunch * g) * k];
+      return [-BROW.knit * (H2 ? BROW_SOFT.knit : 1) * k * wi * m * kh * ss(0, (H2 ? BROW_SOFT.knitStop : 0.014) * k, x), -BROW.down * (H2 ? BROW_SOFT.down : 1) * k * w * m, (0.0018 * w * m + BROW.bunch * g) * k];
     },
     chinRaise: (x, y, z, s) => {
       // the chin pushes up and bunches, the lower lip pouts up and out (its edge held on the line: LIP_SEAL)
@@ -1854,7 +1866,9 @@ function lipAttrs(g: THREE.BufferGeometry, id: CharId) {
  * shape never brings a vertex within `band` of the mound nearer the eye's centre than it rests: the fold slides down or up
  * over the ball with the brow, as a lid's skin does. Not the jaw's shapes (they don't reach the eyes). `on` false: as before
  */
-export const EYE_SLIDE = { on: true, band: 0.004 };
+// (band 0.004, eased over its outer 3 mm: the skin just outside it still dipped, a thin level line from each eye's top across the
+// bridge and out to the temple under a lowered brow; 12 mm, eased from `full`)
+export const EYE_SLIDE = { on: true, band: 0.012, full: 0.0015 };
 function bakeMorphs(g: THREE.BufferGeometry, id: CharId) {
   const fields = faceFields(id);
   const P = g.getAttribute('position');
@@ -1885,7 +1899,7 @@ function bakeMorphs(g: THREE.BufferGeometry, id: CharId) {
             const r1 = Math.hypot(qx, qy, qz) || 1e-9;
             if (r1 < r0) {
               // (moved, the vertex keeps its distance from the eye's centre: full on the mound, easing off over the band)
-              const w = 1 - ss(RS + EYE_SLIDE.band * 0.3, RS + EYE_SLIDE.band, r0);
+              const w = 1 - ss(RS + EYE_SLIDE.full, RS + EYE_SLIDE.band, r0);
               const k = 1 + w * (r0 / r1 - 1);
               ox = qx * k - rx;
               oy = qy * k - ry;
