@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CHAIR, SEATS, SEAT_Y, TABLE } from './set-layout.ts';
 import type { SetKit } from './set-kit.ts';
-import { oak } from './set-tex.ts';
+import { woodBoards } from './set-tex.ts';
 import { PAL } from './set-room.ts';
 
 /**
@@ -32,6 +32,13 @@ function roundedRect(w: number, d: number, r: number) {
   return s;
 }
 
+/**
+ * the table top's wood (r3:set): one tile of boards (m: along the grain, across), the wood's colour (sRGB), the rings'
+ * darkness, the satin finish (roughness, clear coat) and the grain's relief (bump; 0 turns it off)
+ */
+export const TABLE_WOOD = { tile: [1.2, 0.84] as [number, number], base: [190, 142, 96] as [number, number, number], figure: 0.2, rough: 0.52, coat: 0.38, bump: 0.6 };
+
+const TABLE_FLAT = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toytable') : null;
 /** the table's under-structure (shared with the interaction QA, qa.ts): apron height, inset from the edge, thickness */
 export const APRON = { h: 0.045, inset: 0.035, thick: 0.022 };
 /** the legs: inset of their tops from the corners, splay at the foot, radii */
@@ -66,15 +73,28 @@ export function buildFurniture(kit: SetKit): FurnitureParts {
   const T = TABLE;
 
   // ---------------------------------------------------------------- the table
-  const oakTex = oak(19, '#c9a27a', '#7a5434', 5, 1024, 512);
-  oakTex.wrapS = oakTex.wrapT = THREE.RepeatWrapping;
-  // ExtrudeGeometry caps use the shape's coordinates (metres) as UVs: map 1.2 m × 0.6 m per tile
-  oakTex.repeat.set(1 / 1.2, 1 / 0.6);
-  oakTex.offset.set(0.5, 0.5);
-  const oakM = V({ color: 0xffffff, map: oakTex, rough: 0.48, sheen: 0.1, coat: 0.4, coatRough: 0.26, wrap: 0.15, speckle: 0.01, envI: 0.35 });
-  const legM = V({ color: 0xb98d63, rough: 0.5, sheen: 0.1, coat: 0.35, coatRough: 0.3, wrap: 0.15 });
+  // (r3:set) the top: seven ash-oak boards with their own tones and growth rings, per pixel (set-tex woodBoards). One tile
+  // is larger than the top (1.2 m x 0.84 m), so no board repeats; its data map dips the latewood and the joints a hair
+  // and roughens them, so the lamp's pool breaks along the grain instead of lying on a flat card
+  const wood = woodBoards({ seed: 19, lengthM: TABLE_WOOD.tile[0], widthM: TABLE_WOOD.tile[1], boards: 7, base: TABLE_WOOD.base, figure: TABLE_WOOD.figure, tone: 0.075 });
+  for (const t of [wood.map, wood.data]) {
+    // ExtrudeGeometry caps use the shape's coordinates (metres) as UVs
+    t.repeat.set(1 / TABLE_WOOD.tile[0], 1 / TABLE_WOOD.tile[1]);
+    t.offset.set(0.5, 0.5);
+    t.anisotropy = 16;
+  }
+  const oakM = V({ color: 0xffffff, map: wood.map, rough: TABLE_WOOD.rough, sheen: 0.1, coat: TABLE_WOOD.coat, coatRough: 0.3, wrap: 0.15, speckle: 0.01, envI: 0.4 });
+  // (&toytable=flat: the colour map only, no relief or roughness map: look-dev, and the cost A/B)
+  if (TABLE_FLAT !== 'flat') {
+    oakM.roughnessMap = wood.data;
+    if (TABLE_FLAT !== 'nobump') {
+      oakM.bumpMap = wood.data;
+      oakM.bumpScale = TABLE_WOOD.bump;
+    }
+  }
+  const legM = V({ color: 0xb08256, rough: 0.5, sheen: 0.1, coat: 0.35, coatRough: 0.3, wrap: 0.15 });
   const bev = 0.009;
-  const topG = new THREE.ExtrudeGeometry(roundedRect(T.w - bev * 2, T.d - bev * 2, T.radius), { depth: T.thick - bev * 2, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 4, curveSegments: 10 });
+  const topG = new THREE.ExtrudeGeometry(roundedRect(T.w - bev * 2, T.d - bev * 2, T.radius), { depth: T.thick - bev * 2, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 6, curveSegments: 12 });
   topG.rotateX(-Math.PI / 2);
   topG.translate(T.cx, T.top - T.thick + bev, T.cz);
   kit.add(topG, oakM, root);

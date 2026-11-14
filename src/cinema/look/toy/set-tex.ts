@@ -165,6 +165,228 @@ export function oak(seed = 19, base = '#c9a27a', dark = '#7a5434', boards = 4, w
   return tex(c);
 }
 
+// ---------------------------------------------------------------- lattice noise for the per-pixel textures
+/** a tiling value-noise lattice (256²): `n(x, y)` in 0..1, smooth, period 256 in both axes */
+export function lattice(seed: number) {
+  const N = 256;
+  const tab = new Float32Array(N * N);
+  const r = rng(seed * 7919 + 13);
+  for (let i = 0; i < tab.length; i++) tab[i] = r();
+  return (x: number, y: number) => {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const fx = x - xi, fy = y - yi;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const x0 = xi & 255, x1 = (xi + 1) & 255, y0 = (yi & 255) << 8, y1 = ((yi + 1) & 255) << 8;
+    return (tab[y0 + x0] * (1 - u) + tab[y0 + x1] * u) * (1 - v) + (tab[y1 + x0] * (1 - u) + tab[y1 + x1] * u) * v;
+  };
+}
+
+/**
+ * WOOD BOARDS, per pixel: boards laid side by side with the grain along u. Each board has its own tone, growth rings
+ * (dark latewood lines that wander, some boards with an arched "cathedral" figure), fine pore streaks and a dark joint
+ * to its neighbour. Returns the colour map and a data map for the surface (R the height: the latewood and the joints
+ * sit a hair low; G a roughness factor: the latewood a touch rougher), so the lamp's sheen breaks along the grain.
+ *   lengthM × widthM: the piece of wood one tile shows (m) · boards: how many across the width
+ *   base: the wood's colour (sRGB 0..255) · figure: the rings' darkness (0..1) · tone: board-to-board variation
+ */
+export function woodBoards(o: { seed: number; w?: number; h?: number; lengthM: number; widthM: number; boards: number; base: [number, number, number]; figure?: number; tone?: number; joint?: number; rings?: number }) {
+  const W = o.w ?? 2048, H = o.h ?? 1024;
+  const { c, g } = canvas(W, H);
+  const d = canvas(W, H);
+  const img = g.createImageData(W, H), dat = d.g.createImageData(W, H);
+  const P = img.data, D = dat.data;
+  const r = rng(o.seed);
+  const n = lattice(o.seed);
+  const figure = o.figure ?? 0.2, tone = o.tone ?? 0.07, joint = o.joint ?? 0.38;
+  const B = o.boards;
+  const bw = o.widthM / B; // a board's width (m)
+  const boards = Array.from({ length: B }, (_, b) => {
+    const arch = r() < 0.4;
+    return {
+      tone: (r() - 0.5) * 2 * tone,
+      warm: (r() - 0.5) * 0.05,
+      // rings per board width, the figure's centre line (in board widths; outside 0..1 = straight grain), the arches' pitch
+      fr: (o.rings ?? 9) * (0.7 + 0.7 * r()),
+      ya: arch ? 0.25 + 0.5 * r() : (r() < 0.5 ? -1 : 2) * (0.8 + r()),
+      A: arch ? 5 + 5 * r() : 0,
+      sg: 0.16 + 0.12 * r(),
+      off: r() * 64,
+      b,
+    };
+  });
+  for (let py = 0; py < H; py++) {
+    const yb = (py / H) * B;
+    const bi = Math.min(B - 1, Math.floor(yb));
+    const bd = boards[bi];
+    const Y = yb - bi; // 0..1 across the board
+    const edge = Math.min(Y, 1 - Y) * (H / B); // px to the joint
+    for (let px = 0; px < W; px++) {
+      const X = (px / W) * o.lengthM; // m along the grain
+      // the growth rings: distance from the figure's centre line, pushed along the board inside the arch's band
+      const dy = Y - bd.ya;
+      const gband = bd.A ? Math.exp(-(dy * dy) / (bd.sg * bd.sg)) : 0;
+      const wander = 1.6 * (n(X * 2.2 + bd.off, bi * 9.7) - 0.5) + 0.35 * (n(X * 9 + bd.off, Y * 2.5 + bi * 3.1) - 0.5);
+      let p = bd.fr * Math.sqrt(dy * dy + 0.004) + bd.A * gband * X + wander;
+      p += 0.5 * n(p * 0.9 + bd.off, bi * 5.3);
+      const ring = p - Math.floor(p);
+      const ringK = 0.45 + 0.55 * n(Math.floor(p) * 3.7 + bd.off, bi * 1.9);
+      const late = ring * ring * ring * ringK * (1 - Math.max(0, (ring - 0.93) / 0.07));
+      // pores: short fine streaks along the grain
+      const pore = n(X * 140 + bd.off, py * 0.55);
+      const streak = Math.max(0, pore - 0.62) * 2.2;
+      // a slow blotch along the board (light and dark stretches)
+      const blotch = n(X * 1.1 + bd.off * 3, bi * 2.3 + Y * 0.7) - 0.5;
+      let k = 1 + bd.tone + 0.07 * blotch - figure * late - 0.06 * streak;
+      const j = edge < 1.6 ? joint * (1 - edge / 1.6) : edge < 3.4 ? -0.035 : 0;
+      k *= 1 - j;
+      const dark = figure * late + Math.max(0, j);
+      const i = (py * W + px) * 4;
+      P[i] = Math.max(0, Math.min(255, o.base[0] * k * (1 + bd.warm)));
+      P[i + 1] = Math.max(0, Math.min(255, o.base[1] * k * (1 - 0.1 * dark)));
+      P[i + 2] = Math.max(0, Math.min(255, o.base[2] * k * (1 - bd.warm) * (1 - 0.22 * dark)));
+      P[i + 3] = 255;
+      const hgt = 1 - 0.55 * late - 0.25 * streak - (edge < 2.2 ? 0.9 * (1 - edge / 2.2) : 0);
+      D[i] = Math.max(0, Math.min(255, 255 * hgt));
+      D[i + 1] = Math.max(0, Math.min(255, 255 * (0.8 + 0.2 * late + 0.1 * streak)));
+      D[i + 2] = 0;
+      D[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  d.g.putImageData(dat, 0, 0);
+  return { map: tex(c, true, true), data: tex(d.c, false, true) };
+}
+
+// ---------------------------------------------------------------- cardboard
+/** kraft liner: a warm tan with paper fibre and the flutes faintly ghosting through (tiles; one tile = KRAFT_TILE m) */
+export const KRAFT_TILE = 0.256;
+export function kraft(seed = 61, base: [number, number, number] = [186, 146, 102]) {
+  const S = 512;
+  const { c, g } = canvas(S, S);
+  const img = g.createImageData(S, S);
+  const P = img.data;
+  const n = lattice(seed);
+  const pitch = S / 32; // a flute every 8 mm
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      // (every noise term is sampled at whole periods of the 256 lattice, so the tile is seamless)
+      const fib = n(x * 0.5, y * 4) - 0.5;
+      const fib2 = n(x * 4 + 91, y * 0.5 + 17) - 0.5;
+      const cloud = 0.25 * (Math.sin((x / S) * Math.PI * 6 + 1.3) * Math.sin((y / S) * Math.PI * 4 + 0.4) + Math.sin(((x + y) / S) * Math.PI * 10));
+      const flute = Math.cos((x / pitch) * Math.PI * 2);
+      const k = 1 + 0.07 * fib + 0.05 * fib2 + 0.08 * cloud + 0.018 * flute;
+      const i = (y * S + x) * 4;
+      P[i] = Math.min(255, base[0] * k);
+      P[i + 1] = Math.min(255, base[1] * k);
+      P[i + 2] = Math.min(255, base[2] * (k - 0.02 * cloud));
+      P[i + 3] = 255;
+    }
+  g.putImageData(img, 0, 0);
+  // a few darker fibres and pale flecks
+  const r = rng(seed);
+  for (let i = 0; i < 900; i++) {
+    g.globalAlpha = 0.1 + 0.12 * r();
+    g.strokeStyle = r() > 0.45 ? '#6f5034' : '#e9d3ae';
+    g.lineWidth = 0.7 + r() * 0.6;
+    const x = r() * S, y = r() * S, a = r() * Math.PI, l = 2 + r() * 5;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  return tex(c, true, true);
+}
+/** corrugated board seen edge-on: two liners with the fluted medium waving between them (u: along the edge, one flute
+ *  per unit; v: across the board's thickness) */
+export function fluteEdge() {
+  const W = 64, H = 64;
+  const { c, g } = canvas(W, H);
+  g.fillStyle = '#5b4028';
+  g.fillRect(0, 0, W, H);
+  // the medium: a sine wave between the liners
+  g.strokeStyle = '#c79d6e';
+  g.lineWidth = 9;
+  g.lineJoin = 'round';
+  g.beginPath();
+  for (let x = -8; x <= W + 8; x += 2) {
+    const y = H / 2 + Math.sin((x / W) * Math.PI * 2) * (H * 0.24);
+    if (x === -8) g.moveTo(x, y);
+    else g.lineTo(x, y);
+  }
+  g.stroke();
+  g.fillStyle = '#d2a878';
+  g.fillRect(0, 0, W, 11);
+  g.fillRect(0, H - 11, W, 11);
+  g.fillStyle = 'rgba(255,240,215,0.25)';
+  g.fillRect(0, 0, W, 3);
+  g.fillRect(0, H - 3, W, 3);
+  const t = tex(c, true, true);
+  return t;
+}
+
+/** a succulent's leaf (u: base to tip, v: across): jade deepening to the heart, a paler waxy margin, a warm tip */
+export function succulentLeaf() {
+  const W = 64, H = 128;
+  const { c, g } = canvas(W, H);
+  const img = g.createImageData(W, H);
+  const P = img.data;
+  const mix = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i] - v) * k);
+  const base = [34, 84, 60], mid = [62, 128, 84], tipc = [112, 166, 100], rim = [150, 192, 132], blush = [190, 124, 92];
+  for (let y = 0; y < H; y++) {
+    // (canvas y runs down; uv.y = 0 is the leaf's base: drawn at the bottom row)
+    const u = 1 - y / (H - 1);
+    for (let x = 0; x < W; x++) {
+      const v = Math.abs((x / (W - 1)) * 2 - 1);
+      let col = u < 0.55 ? mix(base, mid, u / 0.55) : mix(mid, tipc, (u - 0.55) / 0.45);
+      const m = Math.max(0, (v - 0.55) / 0.45);
+      col = mix(col, rim, 0.55 * m * m * (0.3 + 0.7 * u));
+      col = mix(col, blush, 0.5 * Math.max(0, (u - 0.9) / 0.1));
+      const i = (y * W + x) * 4;
+      P[i] = col[0];
+      P[i + 1] = col[1];
+      P[i + 2] = col[2];
+      P[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return tex(c);
+}
+
+/** a notebook's cover: bookcloth with a fine weave, a blind-stamped panel and an elastic band down its fore edge */
+export function notebookCover(seed = 23, base: [number, number, number] = [132, 124, 114]) {
+  const W = 384, H = 544;
+  const { c, g } = canvas(W, H);
+  const img = g.createImageData(W, H);
+  const P = img.data;
+  const n = lattice(seed);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const weave = 0.03 * (((x >> 1) + (y >> 1)) & 1 ? 1 : -1) + 0.06 * (n(x * 0.9, y * 0.9) - 0.5) + 0.05 * (n(x / 40, y / 40) - 0.5);
+      const k = 1 + weave;
+      const i = (y * W + x) * 4;
+      P[i] = base[0] * k;
+      P[i + 1] = base[1] * k;
+      P[i + 2] = base[2] * k;
+      P[i + 3] = 255;
+    }
+  g.putImageData(img, 0, 0);
+  g.strokeStyle = 'rgba(40,34,30,0.28)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(64, 60, W - 150, 96, 6);
+  g.stroke();
+  g.fillStyle = 'rgba(40,34,30,0.3)';
+  g.fillRect(84, 92, 120, 7);
+  g.fillRect(84, 114, 80, 6);
+  // the elastic
+  g.fillStyle = '#3a3836';
+  g.fillRect(W - 54, 0, 18, H);
+  g.fillStyle = 'rgba(255,255,255,0.12)';
+  g.fillRect(W - 52, 0, 3, H);
+  return tex(c);
+}
+
 /** glossy handmade tiles (backsplash): vertical rectangles, each its own tone */
 export function tiles(seed = 31, base: [number, number, number] = [236, 230, 218]) {
   const S = 512;
@@ -228,20 +450,47 @@ export function rug(seed = 41) {
 }
 
 // ---------------------------------------------------------------- the offer letter
-/** GALVANIC · Offer of Employment · Senior Infrastructure Engineer · reply by 9:00 a.m. (A4-ish, 0.21 × 0.297) */
+/** paper: a warm white with fibre, the faint shade of a tri-fold's two creases (drawn under the print) */
+function paper(g: CanvasRenderingContext2D, W: number, H: number, col: [number, number, number], seed: number) {
+  const img = g.createImageData(W, H);
+  const P = img.data;
+  const n = lattice(seed);
+  for (let y = 0; y < H; y++) {
+    // the creases at one and two thirds: a soft dark line with a light shoulder
+    const f = Math.min(Math.abs(y - H / 3), Math.abs(y - (2 * H) / 3));
+    const fold = f < 2 ? -0.05 : f < 14 ? 0.012 * (1 - f / 14) : 0;
+    for (let x = 0; x < W; x++) {
+      const k = 1 + 0.022 * (n(x * 0.7, y * 0.7) - 0.5) + 0.02 * (n(x / 23, y / 23) - 0.5) + fold;
+      const i = (y * W + x) * 4;
+      P[i] = Math.min(255, col[0] * k);
+      P[i + 1] = Math.min(255, col[1] * k);
+      P[i + 2] = Math.min(255, col[2] * k);
+      P[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+/**
+ * GALVANIC · Offer of Employment · Senior Infrastructure Engineer · reply by 9:00 a.m. (A4-ish, 0.21 × 0.297): a
+ * letterhead (the mark, the name, an address block), the date and the addressee, the heading, two paragraphs of grey
+ * text, the perks, the highlighted deadline, a signature over its rule, a footer
+ */
 export function letterFront() {
-  const W = 840, H = 1188;
+  const W = 1024, H = 1448;
   const { c, g } = canvas(W, H);
   const L = COPY.letter;
-  g.fillStyle = '#fbf8f1';
-  g.fillRect(0, 0, W, H);
+  const k = W / 840;
+  paper(g, W, H, [251, 248, 241], 71);
+  g.save();
+  g.scale(k, k);
+  const w = 840;
   // the lab's mark: a soft hexagon with a spark (Galvanic: the book's fictional lab)
-  const mx = 96, my = 110;
+  const mx = 96, my = 104;
   g.fillStyle = '#2f5bd8';
   g.beginPath();
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
-    const px = mx + Math.cos(a) * 38, py = my + Math.sin(a) * 38;
+    const px = mx + Math.cos(a) * 36, py = my + Math.sin(a) * 36;
     if (i === 0) g.moveTo(px, py);
     else g.lineTo(px, py);
   }
@@ -249,82 +498,106 @@ export function letterFront() {
   g.fill();
   g.fillStyle = '#fbf8f1';
   g.beginPath();
-  g.moveTo(mx + 4, my - 24);
+  g.moveTo(mx + 4, my - 23);
   g.lineTo(mx - 12, my + 4);
   g.lineTo(mx + 1, my + 4);
-  g.lineTo(mx - 5, my + 25);
+  g.lineTo(mx - 5, my + 24);
   g.lineTo(mx + 14, my - 6);
   g.lineTo(mx + 1, my - 6);
   g.closePath();
   g.fill();
   g.fillStyle = '#1d2333';
-  g.font = `800 46px ${SANS}`;
-  g.fillText(L.company, 154, 128);
+  g.font = `800 44px ${SANS}`;
+  g.fillText(L.company, 150, 120);
+  // the address block, right (grey bars: too small to read, as printed small type is at this size)
+  g.fillStyle = 'rgba(29,35,51,0.34)';
+  [150, 118, 136].forEach((bw, i) => g.fillRect(w - 66 - bw, 80 + i * 17, bw, 7));
   g.fillStyle = '#2f5bd8';
-  g.fillRect(66, 196, W - 132, 5);
+  g.fillRect(66, 176, w - 132, 4);
+  // the date and the addressee
+  g.fillStyle = 'rgba(29,35,51,0.42)';
+  g.fillRect(66, 206, 150, 9);
+  g.fillRect(66, 236, 196, 9);
+  g.fillRect(66, 254, 164, 9);
   g.fillStyle = '#1d2333';
-  g.font = `800 92px ${SANS}`;
-  g.fillText(L.title[0], 66, 330);
-  g.fillText(L.title[1], 66, 430);
-  g.font = `600 38px ${SANS}`;
+  g.font = `800 88px ${SANS}`;
+  g.fillText(L.title[0], 66, 366);
+  g.fillText(L.title[1], 66, 458);
+  g.font = `600 36px ${SANS}`;
   g.fillStyle = '#2f5bd8';
-  g.fillText(L.role, 66, 500);
-  // body lines and the perks
-  g.globalAlpha = 0.26;
-  g.fillStyle = '#1d2333';
-  for (let i = 0; i < 5; i++) g.fillRect(66, 560 + i * 34, W - 160 - ((i * 53) % 160), 11);
-  g.globalAlpha = 1;
-  g.font = `600 30px ${SANS}`;
-  g.fillStyle = '#3b4256';
+  g.fillText(L.role, 66, 518);
+  // two paragraphs of body text
+  g.fillStyle = 'rgba(29,35,51,0.3)';
+  const para = (y0: number, lines: number, seed: number) => {
+    for (let i = 0; i < lines; i++) {
+      const last = i === lines - 1;
+      const len = last ? (w - 132) * (0.35 + 0.3 * (((seed * 7 + i * 3) % 5) / 5)) : w - 132 - ((i * 53 + seed * 31) % 46);
+      g.fillRect(66, y0 + i * 24, len, 8);
+    }
+  };
+  para(562, 5, 1);
+  para(700, 4, 2);
+  g.font = `600 29px ${SANS}`;
   L.perks.forEach((p, i) => {
     g.fillStyle = '#2f5bd8';
     g.beginPath();
-    g.arc(80, 762 + i * 46, 7, 0, Math.PI * 2);
+    g.arc(80, 826 + i * 42, 6.5, 0, Math.PI * 2);
     g.fill();
     g.fillStyle = '#3b4256';
-    g.fillText(p, 100, 772 + i * 46);
+    g.fillText(p, 100, 836 + i * 42);
   });
   // the deadline, highlighted
-  g.fillStyle = 'rgba(255, 205, 60, 0.8)';
+  g.fillStyle = 'rgba(255, 205, 60, 0.82)';
   g.beginPath();
-  g.roundRect(58, 932, 560, 58, 8);
+  g.roundRect(58, 962, 560, 56, 8);
   g.fill();
   g.fillStyle = '#1d2333';
-  g.font = `800 38px ${SANS}`;
-  g.fillText(L.deadline, 72, 974);
-  // signature
-  g.strokeStyle = '#1d2333';
-  g.lineWidth = 3.5;
+  g.font = `800 37px ${SANS}`;
+  g.fillText(L.deadline, 72, 1003);
+  // the signature over its rule
+  g.strokeStyle = '#22306a';
+  g.lineWidth = 3.4;
   g.lineCap = 'round';
   g.beginPath();
-  g.moveTo(80, 1100);
-  g.bezierCurveTo(130, 1040, 160, 1130, 210, 1070);
-  g.bezierCurveTo(240, 1040, 270, 1110, 330, 1085);
+  g.moveTo(84, 1098);
+  g.bezierCurveTo(118, 1040, 150, 1126, 196, 1066);
+  g.bezierCurveTo(226, 1034, 250, 1104, 300, 1080);
+  g.bezierCurveTo(330, 1066, 346, 1090, 384, 1072);
   g.stroke();
-  g.font = `500 24px ${SANS}`;
+  g.strokeStyle = 'rgba(29,35,51,0.5)';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(66, 1110);
+  g.lineTo(400, 1110);
+  g.stroke();
+  g.font = `500 23px ${SANS}`;
   g.fillStyle = '#5a6176';
-  g.fillText(L.sign, 80, 1140);
+  g.fillText(L.sign, 66, 1140);
+  // the footer
+  g.fillStyle = 'rgba(29,35,51,0.22)';
+  g.fillRect(66, 1158, w - 132, 1.5);
+  [220, 180, 150].forEach((bw, i) => g.fillRect(66 + i * 250, 1170, bw, 6));
+  g.restore();
   return tex(c);
 }
-/** the back of the letter: blank paper, the print faintly showing through, a fold */
+/** the back of the letter: blank paper, the print showing through (mirrored), the creases */
 export function letterBack() {
-  const W = 420, H = 594;
+  const W = 512, H = 724;
   const { c, g } = canvas(W, H);
-  g.fillStyle = '#f6f2e9';
-  g.fillRect(0, 0, W, H);
+  paper(g, W, H, [247, 243, 234], 73);
+  const k = W / 420;
   g.save();
   g.translate(W, 0);
-  g.scale(-1, 1);
-  g.globalAlpha = 0.05;
-  g.fillStyle = '#1d2333';
-  g.fillRect(33, 140, 300, 42);
-  g.fillRect(33, 190, 260, 42);
-  for (let i = 0; i < 6; i++) g.fillRect(33, 280 + i * 17, 300 - ((i * 37) % 80), 6);
-  g.restore();
+  g.scale(-k, k);
   g.globalAlpha = 0.07;
-  g.fillStyle = '#000';
-  g.fillRect(0, H / 3, W, 2);
-  g.fillRect(0, (2 * H) / 3, W, 2);
+  g.fillStyle = '#1d2333';
+  g.fillRect(33, 150, 300, 40);
+  g.fillRect(33, 196, 260, 40);
+  g.fillRect(33, 86, 354, 2);
+  for (let i = 0; i < 5; i++) g.fillRect(33, 281 + i * 12, 354 - ((i * 37) % 30), 4);
+  for (let i = 0; i < 4; i++) g.fillRect(33, 350 + i * 12, 354 - ((i * 53) % 30), 4);
+  g.fillRect(29, 481, 280, 28);
+  g.restore();
   g.globalAlpha = 1;
   return tex(c);
 }

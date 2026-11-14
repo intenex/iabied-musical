@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { KITCHEN, PROP_REST, TABLE, type PropName } from './set-layout.ts';
 import { glowMat, type SetKit } from './set-kit.ts';
-import { letterFront, letterBack, laptopScreen, phoneScreen, cartonLabel, sandwichFace } from './set-tex.ts';
+import { letterFront, letterBack, laptopScreen, phoneScreen, cartonLabel, sandwichFace, kraft, fluteEdge, succulentLeaf, notebookCover } from './set-tex.ts';
+import { cardPanel, rosette, spiral } from './set-geo.ts';
 import { PAL } from './set-room.ts';
 
 /**
@@ -15,7 +16,7 @@ import { PAL } from './set-room.ts';
  * (set.prop(name).grip.copy(...)).
  *
  *   letter   the Galvanic offer (A4); facedown shows its blank back
- *   box      June's desk box: open flaps, a snake plant, a photo, a pen mug, a stapler (grip + grip2: two hands)
+ *   box      June's desk box: corrugated board, open flaps, tape; a potted succulent, a spiral notebook, pens (grip + grip2: two hands)
  *   glass    Felix's tumbler of water (two-thirds full): the ice cube floats and shrinks with `icecube`
  *   phone    face-down slab; screen glow when `phone up`
  *   mug      Felix's (terracotta), mug2 June's (white)
@@ -73,6 +74,16 @@ export interface PropParts {
 /** Felix's tumbler (m): height, outer radii at the lip and the foot, wall, the thick base, the water line
  *  (two-thirds of the inside), the lip's rounding, the ice cube at full size */
 export const GLASS = { h: 0.115, rTop: 0.0385, rBot: 0.0335, wall: 0.0032, base: 0.014, level: 0.081, lip: 0.0018, ice: 0.027 };
+
+/** Felix's mug's glaze (r3:set): a terracotta orange (it read salmon pink at 0xd0674c beside the reference's) */
+export const MUG_TERRACOTTA = 0xc9602f;
+
+/**
+ * the tumbler's clear glass (r3:set): its body colour, its opacity seen face-on, how much its edges (seen along the
+ * surface) darken what is behind them and how sharply (`pow`), how much a highlight on it stays opaque (× its
+ * brightness), and its reflections' strength
+ */
+export const GLASS_LOOK = { body: 0x10161a, face: 0.03, edge: 0.5, pow: 2.6, shine: 1.6, env: 2.2 };
 
 /** the sandwich plate's radius (m) */
 export const PLATE_R = 0.096;
@@ -139,11 +150,13 @@ export function buildProps(kit: SetKit): PropParts {
 
   // ---------------------------------------------------------------- June's desk box
   /**
-   * the snake plant in June's box: its pot's place across the box (z, m; + is the carrier's side) and its leaves' lean away
-   * from her (rad). At z 0.03 and upright the leaves rose in front of her mouth and chin as she carried it in (01 at
-   * 3.1-3.5, in the establish and the pack's walk: critic r11)
+   * what June carried out of her office (r3:set): a potted succulent (a rosette in a terracotta pot), a spiral notebook
+   * standing behind her pens, on a stack of folders that lifts them to the rim so they poke out of the box. Places are
+   * in the box's own frame (m; +z is the carrier's side, +x her right): the plant on her right, the notebook on her
+   * left, both toward the far wall, clear of her chin as she carries it in (the snake plant that stood here rose in
+   * front of her mouth at z 0.03: critic r11; nothing here stands higher than the notebook's top, BOX_FILL.top)
    */
-  const BOX_PLANT = { z: -0.055, lean: 0.3 };
+  const BOX_FILL = { stack: 0.135, plant: [0.082, -0.045] as [number, number], pot: { r0: 0.04, r1: 0.052, h: 0.082 }, rosette: 0.082, book: [-0.075, -0.05] as [number, number], top: 0.345 };
   // a banker's-box size (0.36 m across the walls): a 0.40 m toy arm carries it and sets it down with both forearms outside it
   const BW = 0.353, BH = 0.22, BD = 0.28, Tk = 0.007;
   /** the side grips' offset out from the walls' outer faces (the hand's palm on the face, not in the hand hole) */
@@ -152,47 +165,103 @@ export function buildProps(kit: SetKit): PropParts {
   const gx = BW / 2 + Tk / 2 + BOX_GRIP_OUT;
   const box = rig('box', gripFrame(v3(1, 0, 0), v3(0, -0.35, -1), v3(gx, BH * 0.55, 0)), gripFrame(v3(-1, 0, 0), v3(0, -0.35, -1), v3(-gx, BH * 0.55, 0)));
   {
-    const kraft = V({ color: 0xb88e62, rough: 0.85, sheen: 0.15, coat: 0, wrap: 0.25, speckle: 0.08, envI: 0.15 });
-    const kraftIn = V({ color: 0xa87f55, rough: 0.9, sheen: 0.1, coat: 0, wrap: 0.25, speckle: 0.08, envI: 0.1 });
-    kit.add(kit.RB(BW, Tk, BD, 0.002), kraft, box, [0, Tk / 2, 0]);
-    kit.add(kit.RB(BW, BH, Tk, 0.002), kraft, box, [0, BH / 2, BD / 2]);
-    kit.add(kit.RB(BW, BH, Tk, 0.002), kraft, box, [0, BH / 2, -BD / 2]);
-    kit.add(kit.RB(Tk, BH, BD, 0.002), kraft, box, [BW / 2, BH / 2, 0]);
-    kit.add(kit.RB(Tk, BH, BD, 0.002), kraft, box, [-BW / 2, BH / 2, 0]);
+    // corrugated board: kraft liners (paper fibre, the flutes ghosting through) and cut edges that show the flutes
+    const kraftTex = kraft();
+    const kraftM = V({ color: 0xffffff, map: kraftTex, rough: 0.86, sheen: 0.18, coat: 0, wrap: 0.28, speckle: 0.05, envI: 0.14 });
+    const kraftIn = V({ color: 0xd9cbb8, map: kraftTex, rough: 0.9, sheen: 0.1, coat: 0, wrap: 0.28, speckle: 0.05, envI: 0.1 });
+    const fluteM = V({ color: 0xffffff, map: fluteEdge(), rough: 0.9, sheen: 0.1, coat: 0, wrap: 0.3, speckle: 0.03, envI: 0.1 });
+    const card = (sx: number, sy: number, sz: number, pos: [number, number, number], rot: [number, number, number] = [0, 0, 0], faceM = kraftM) => {
+      const c = cardPanel(sx, sy, sz);
+      kit.add(c.face, faceM, box, pos, rot);
+      kit.add(c.edge, fluteM, box, pos, rot);
+    };
+    // (the walls' outer faces are where the hands' grips expect them: ±(BW/2 + Tk/2) and ±(BD/2 + Tk/2); the end walls
+    // run between the long ones and the floor sits inside all four, so no two faces lie in one plane)
+    card(BW - Tk, Tk, BD - Tk, [0, Tk / 2, 0]);
+    card(BW + Tk, BH, Tk, [0, BH / 2, BD / 2]);
+    card(BW + Tk, BH, Tk, [0, BH / 2, -BD / 2]);
+    card(Tk, BH, BD - Tk, [BW / 2, BH / 2, 0]);
+    card(Tk, BH, BD - Tk, [-BW / 2, BH / 2, 0]);
     // inside faces read darker
     kit.add(new THREE.PlaneGeometry(BW - 0.02, BD - 0.02), kraftIn, box, [0, Tk + 0.001, 0], [-Math.PI / 2, 0, 0], { cast: false });
     // hand holes on the sides
     for (const s of [-1, 1]) kit.add(kit.RB(0.002, 0.03, 0.1, 0.012), V({ color: 0x3a2a1e, rough: 0.9 }), box, [s * (BW / 2 + 0.003), BH * 0.78, 0], [0, 0, 0], { cast: false });
-    // open flaps
-    const flap = (x: number, z: number, w: number, d: number, rx: number, rz: number) => kit.add(kit.RB(w, Tk, d, 0.002), kraft, box, [x, BH, z], [rx, 0, rz]);
-    flap(0, BD / 2 + 0.06, BW, 0.13, 0.75, 0);
-    flap(0, -BD / 2 - 0.055, BW, 0.12, -0.95, 0);
+    // packing tape: a glossy tan film that takes the lamp
+    const tapeM = V({ color: 0xb48c58, rough: 0.28, sheen: 0, coat: 0.75, coatRough: 0.16, wrap: 0.2, speckle: 0.01, envI: 0.55 });
+    // open flaps (each a group at the rim, so its tape lies on it): the two long flaps carry the cut seam's tape along
+    // their free edges (`tape`: which edge, in the flap's own z)
+    const flap = (x: number, z: number, w: number, d: number, rx: number, rz: number, tape = 0) => {
+      const fg = new THREE.Group();
+      fg.position.set(x, BH, z);
+      fg.rotation.set(rx, 0, rz);
+      box.add(fg);
+      const c = cardPanel(w, Tk, d);
+      kit.add(c.face, kraftM, fg);
+      kit.add(c.edge, fluteM, fg);
+      if (tape) kit.add(new THREE.PlaneGeometry(w - 0.004, 0.026), tapeM, fg, [0, Tk / 2 + 0.0006, tape * (d / 2 - 0.0135)], [-Math.PI / 2, 0, 0], { cast: false });
+    };
+    flap(0, BD / 2 + 0.06, BW, 0.13, 0.75, 0, 1);
+    flap(0, -BD / 2 - 0.055, BW, 0.12, -0.95, 0, -1);
     flap(BW / 2 + 0.06, 0, 0.13, BD, 0, -1.1);
     flap(-BW / 2 - 0.05, 0, 0.11, BD, 0, 0.8);
-    // packing tape across a flap
-    kit.add(kit.RB(0.05, 0.002, 0.13, 0.001), V({ color: 0xb89a6a, rough: 0.55, coat: 0.2 }), box, [0.05, BH + 0.06 * Math.sin(0.75), BD / 2 + 0.06], [0.75, 0, 0], { cast: false });
-    // the desk plant: a snake plant in a white pot, poking out (at the box's far side, its leaves leaning away from the
-    // carrier: BOX_PLANT)
-    const potM = V({ color: 0xf4f0e8, rough: 0.4, coat: 0.4 });
-    kit.add(new THREE.CylinderGeometry(0.07, 0.058, 0.13, 32), potM, box, [-0.08, 0.075, BOX_PLANT.z]);
-    const snake = V({ color: 0x4f8a52, rough: 0.5, sheen: 0.3, coat: 0.25, wrap: 0.35, sss: [0.5, 0.85, 0.35] });
-    const edge = V({ color: 0xc8c46a, rough: 0.5, sheen: 0.3, coat: 0.2 });
-    const leaves = new THREE.Group();
-    leaves.position.set(-0.08, 0.14, BOX_PLANT.z);
-    leaves.rotation.x = -BOX_PLANT.lean;
-    box.add(leaves);
-    for (let i = 0; i < 7; i++) {
-      const a = i * 0.9;
-      const h = 0.2 + (i % 3) * 0.06;
-      const l = kit.add(new THREE.CapsuleGeometry(0.02, h, 6, 16), i % 2 ? snake : snake, leaves, [Math.cos(a) * 0.022, 0.01 + h / 2, Math.sin(a) * 0.022], [Math.sin(a) * 0.2, a, Math.cos(a) * 0.2]);
-      l.scale.set(1, 1, 0.3);
-      void edge;
+    // the floor seam's tape turns up the end walls (under where the hands grip)
+    for (const sx of [-1, 1]) kit.add(new THREE.PlaneGeometry(0.05, 0.052), tapeM, box, [sx * (BW / 2 + Tk / 2 + 0.0007), 0.026, 0], [0, (sx * Math.PI) / 2, 0], { cast: false });
+    // the stack that lifts everything to the rim: two folders and a ream, squared up roughly
+    const F = BOX_FILL;
+    kit.add(kit.RB(0.31, 0.034, 0.235, 0.004), V({ color: 0xd8c08c, rough: 0.8, coat: 0, speckle: 0.05 }), box, [0.004, Tk + 0.018, 0.004], [0, 0.03, 0]);
+    kit.add(kit.RB(0.3, 0.03, 0.225, 0.004), V({ color: 0x5c7187, rough: 0.7, coat: 0.1 }), box, [-0.006, Tk + 0.05, -0.004], [0, -0.05, 0]);
+    kit.add(kit.RB(0.3, F.stack - Tk - 0.066, 0.215, 0.003), V({ color: 0xf1ece0, rough: 0.85, coat: 0 }), box, [0.002, (Tk + 0.066 + F.stack) / 2, 0.0], [0, 0.02, 0]);
+    // the succulent: a terracotta pot with a rolled rim, dark soil, the rosette sitting on it
+    {
+      const [px, pz] = F.plant;
+      const P0 = F.pot;
+      const terra = V({ color: 0xb4623f, rough: 0.88, sheen: 0.25, coat: 0, wrap: 0.35, speckle: 0.14, sss: [0.9, 0.45, 0.3], envI: 0.12 });
+      const pp = (x: number, y: number) => new THREE.Vector2(x, y);
+      const rimH = 0.018;
+      const prof = [pp(0, 0), pp(P0.r0, 0), pp(P0.r0 + 0.0015, 0.003), pp(P0.r1 - 0.004, P0.h - rimH), pp(P0.r1 + 0.001, P0.h - rimH + 0.002), pp(P0.r1 + 0.002, P0.h - 0.003), pp(P0.r1, P0.h), pp(P0.r1 - 0.005, P0.h), pp(P0.r1 - 0.007, P0.h - 0.012), pp(0, P0.h - 0.012)];
+      kit.add(new THREE.LatheGeometry(prof, 40), terra, box, [px, F.stack, pz]);
+      kit.add(new THREE.CircleGeometry(P0.r1 - 0.006, 28), V({ color: 0x3b2a20, rough: 0.95, coat: 0, speckle: 0.3 }), box, [px, F.stack + P0.h - 0.009, pz], [-Math.PI / 2, 0, 0], { cast: false });
+      const leafM = V({ color: 0xffffff, map: succulentLeaf(), rough: 0.5, sheen: 0.5, sheenColor: 0xcfe6c8, sheenRough: 0.6, coat: 0.22, coatRough: 0.5, wrap: 0.45, sss: [0.5, 0.85, 0.4], speckle: 0.02, envI: 0.25 });
+      kit.add(rosette({ n: 30, r: F.rosette, seed: 5 }), leafM, box, [px, F.stack + P0.h - 0.012, pz], [0, 0.4, 0]);
     }
-    // a framed photo tilting out, a mug of pens, a stapler, a notebook
-    kit.add(kit.RB(0.13, 0.17, 0.012, 0.004), V({ color: 0x2f5a6e, rough: 0.4, coat: 0.3 }), box, [0.1, 0.2, -0.09], [-0.32, 0.2, 0]);
-    kit.add(new THREE.CylinderGeometry(0.04, 0.04, 0.11, 24), V({ color: 0x46695a, rough: 0.4, coat: 0.4 }), box, [0.12, 0.06, 0.07]);
-    for (let i = 0; i < 4; i++) kit.add(new THREE.CylinderGeometry(0.005, 0.005, 0.15, 8), V({ color: [0xe0563a, 0x2f5bd8, 0x1b1d22, 0xf2c230][i], rough: 0.4, coat: 0.4 }), box, [0.12 + (i - 1.5) * 0.012, 0.15, 0.07 + (i % 2) * 0.012], [0.12 * (i - 1.5), 0, 0.1 * (i - 1.5)]);
-    kit.add(kit.RB(0.06, 0.05, 0.16, 0.015), V({ color: 0x22262e, rough: 0.5, coat: 0.4 }), box, [0.02, 0.2, -0.03], [0.6, 0.3, 0.2]);
+    // the spiral notebook, standing behind the pens and leaning back toward the carrier; its wire on its left edge
+    {
+      const [bx, bz] = F.book;
+      const NW = 0.15, NH = 0.205, NT = 0.013;
+      const nb = new THREE.Group();
+      nb.position.set(bx, F.stack, bz);
+      nb.rotation.set(0.2, Math.PI + 0.22, 0.05, 'YXZ');
+      box.add(nb);
+      const cover = V({ color: 0xffffff, map: notebookCover(), rough: 0.75, sheen: 0.35, coat: 0.05, wrap: 0.3, speckle: 0.02, envI: 0.15 });
+      const board = V({ color: 0x7d766c, rough: 0.8, sheen: 0.3, coat: 0.05 });
+      // (the cover's printed face is a plane a hair proud of the front board; the page block shows on three edges)
+      kit.add(kit.RB(NW, NH, 0.0022, 0.001), board, nb, [0, NH / 2, NT / 2 - 0.0011]);
+      kit.add(kit.RB(NW, NH, 0.0022, 0.001), board, nb, [0, NH / 2, -NT / 2 + 0.0011]);
+      kit.add(new THREE.PlaneGeometry(NW - 0.002, NH - 0.002), cover, nb, [0, NH / 2, NT / 2 + 0.0002], [0, 0, 0], { cast: false });
+      kit.add(kit.RB(NW - 0.006, NH - 0.006, NT - 0.0044, 0.0008), V({ color: 0xf3eee2, rough: 0.9, coat: 0, speckle: 0.06 }), nb, [0.002, NH / 2, 0]);
+      kit.add(spiral({ n: 21, r: NT / 2 + 0.0022, wire: 0.0009, pitch: 0.0092 }), V({ color: 0x2b2d31, rough: 0.35, metal: 0.7, coat: 0.3, envI: 0.7 }), nb, [-NW / 2 + 0.0035, 0.011, 0]);
+    }
+    // three pens standing in the corner in front of the notebook, leaning on the wall: barrel, clip, tip
+    {
+      const pens: { col: number; x: number; z: number; rx: number; rz: number; len: number }[] = [
+        { col: 0x1b1d22, x: -0.118, z: -0.118, rx: -0.1, rz: 0.1, len: 0.142 },
+        { col: 0x2b4a9a, x: -0.14, z: -0.106, rx: -0.16, rz: 0.2, len: 0.138 },
+        { col: 0x1b1d22, x: -0.098, z: -0.124, rx: -0.07, rz: -0.06, len: 0.146 },
+      ];
+      const chrome = V({ color: 0xc8ccd2, rough: 0.25, metal: 0.85, coat: 0.3, envI: 0.9 });
+      for (const pn of pens) {
+        const pg = new THREE.Group();
+        pg.position.set(pn.x, F.stack + 0.012, pn.z);
+        pg.rotation.set(pn.rx, 0, pn.rz);
+        box.add(pg);
+        const body = V({ color: pn.col, rough: 0.35, coat: 0.5, coatRough: 0.2, envI: 0.5 });
+        kit.add(new THREE.CylinderGeometry(0.0048, 0.0048, pn.len, 12), body, pg, [0, pn.len / 2, 0]);
+        kit.add(new THREE.CylinderGeometry(0.0052, 0.0052, 0.008, 12), chrome, pg, [0, pn.len - 0.03, 0]);
+        kit.add(new THREE.CylinderGeometry(0.0034, 0.0046, 0.012, 12), chrome, pg, [0, pn.len + 0.006, 0]);
+        kit.add(kit.RB(0.0028, 0.036, 0.0012, 0.0005), chrome, pg, [0, pn.len - 0.014, 0.0056], [0, 0, 0], { cast: false });
+      }
+    }
+    void F.top;
   }
 
   // ---------------------------------------------------------------- Felix's glass of water with the ice cube
@@ -253,15 +322,20 @@ export function buildProps(kit: SetKit): PropParts {
   ];
   const shellGeo = new THREE.LatheGeometry(shellProf, 72);
   const shellMat = (side: THREE.Side) => {
-    const m = new THREE.MeshPhysicalMaterial({ color: 0xf2f8ff, metalness: 0, roughness: 0.02, ior: 1.5, specularIntensity: 1, clearcoat: 0.6, clearcoatRoughness: 0.02, transparent: true, opacity: 0.05, depthWrite: false, side, envMap: kit.env, envMapIntensity: 1.6 });
-    // clear glass: nearly invisible face-on, its edges and the lip dense where you look along the surface
+    // (r3:set) clear glass has no colour of its own: a near-black body (a white one took the lamp as a milky veil), seen
+    // only where it bends the room (its edges and lip darken what is behind them) and where it mirrors the lamp and the
+    // window (those highlights keep their strength whatever the angle: GLASS_LOOK)
+    const m = new THREE.MeshPhysicalMaterial({ color: GLASS_LOOK.body, metalness: 0, roughness: 0.02, ior: 1.5, specularIntensity: 1, clearcoat: 0.6, clearcoatRoughness: 0.02, transparent: true, opacity: GLASS_LOOK.face, depthWrite: false, side, envMap: kit.env, envMapIntensity: GLASS_LOOK.env });
     m.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <opaque_fragment>',
-        'float glassFres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);\n diffuseColor.a = clamp(diffuseColor.a + 0.62 * glassFres, 0.0, 0.9);\n#include <opaque_fragment>',
+        `float glassFres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), ${GLASS_LOOK.pow.toFixed(2)});
+ float glassLum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+ diffuseColor.a = clamp(diffuseColor.a + ${GLASS_LOOK.edge.toFixed(2)} * glassFres + ${GLASS_LOOK.shine.toFixed(2)} * glassLum, 0.0, 0.92);
+#include <opaque_fragment>`,
       );
     };
-    kit.mats.push({ m, envI: 1.6 });
+    kit.mats.push({ m, envI: GLASS_LOOK.env });
     return m;
   };
   const back = kit.add(shellGeo, shellMat(THREE.BackSide), glass, [0, 0, 0], [0, 0, 0], { cast: false, receive: false });
@@ -272,7 +346,7 @@ export function buildProps(kit: SetKit): PropParts {
   const waterTop = kit.add(new THREE.TorusGeometry(rIn(L + 0.0012) - 0.0006, 0.00075, 8, 72), shellMat(THREE.FrontSide), glass, [0, L + 0.0013, 0], [Math.PI / 2, 0, 0], { cast: false, receive: false });
   waterTop.renderOrder = 6;
   // the ice: opaque frosted vinyl-ice, so the water's transmission sees (and bends) its underwater part
-  const iceM = V({ color: 0xc4e0ee, rough: 0.1, sheen: 0.1, coat: 1, coatRough: 0.03, wrap: 0.45, sss: [0.55, 0.8, 1.0], speckle: 0, envI: 1.5 });
+  const iceM = V({ color: 0xdcecf2, rough: 0.12, sheen: 0.1, coat: 1, coatRough: 0.03, wrap: 0.6, sss: [0.7, 0.88, 1.0], speckle: 0, envI: 1.6 });
   const ice = kit.add(kit.RB(G.ice, G.ice, G.ice, G.ice * 0.24, 4), iceM, glass, [0.004, L, -0.003], [0.18, 0.5, 0.09], { cast: false });
   // grounding: a soft contact shadow under the foot, and the lamp's caustic thrown beside it (set.ts places it)
   const shadow = kit.add(new THREE.CircleGeometry(G.rBot * 1.8, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false, alphaMap: radialAlpha(0.3) }), glass, [0, 0.0006, 0], [-Math.PI / 2, 0, 0], { cast: false, receive: false });
@@ -317,16 +391,25 @@ export function buildProps(kit: SetKit): PropParts {
   })();
 
   // ---------------------------------------------------------------- the mugs
-  const mug = (name: PropName, col: number) => {
+  // (r3:set) stoneware: a rolled lip, a slight belly, a turned foot left unglazed, a strap handle (an oval section); the
+  // body's radius, height and the handle's place are the old mug's, so the hands' wrap and the rest spots hold
+  const mug = (name: PropName, col: number, clay: number) => {
     const g = rig(name, gripFrame(v3(-1, 0, 0), v3(0, 0, 1), v3(0, 0.05, 0)));
-    const m = V({ color: col, rough: 0.35, coat: 0.55, coatRough: 0.18, envI: 0.45 });
-    const prof = [new THREE.Vector2(0.0, 0), new THREE.Vector2(0.038, 0), new THREE.Vector2(0.042, 0.005), new THREE.Vector2(0.043, 0.096), new THREE.Vector2(0.039, 0.1), new THREE.Vector2(0.037, 0.014), new THREE.Vector2(0, 0.014)];
-    kit.add(new THREE.LatheGeometry(prof, 48), m, g);
-    kit.add(new THREE.TorusGeometry(0.026, 0.0075, 16, 32, Math.PI * 1.15), m, g, [0.045, 0.052, 0], [0, 0, -Math.PI * 0.57]);
+    const m = V({ color: col, rough: 0.34, sheen: 0.15, coat: 0.6, coatRough: 0.16, wrap: 0.22, speckle: 0.07, envI: 0.5 });
+    const raw = V({ color: clay, rough: 0.9, sheen: 0.2, coat: 0, speckle: 0.15, envI: 0.1 });
+    const P = (x: number, y: number) => new THREE.Vector2(x, y);
+    const out = new THREE.SplineCurve([P(0.0385, 0.004), P(0.0418, 0.012), P(0.0432, 0.04), P(0.0432, 0.08), P(0.0425, 0.094), P(0.0412, 0.0985), P(0.0395, 0.1)]).getPoints(22);
+    const inn = new THREE.SplineCurve([P(0.0378, 0.0985), P(0.0368, 0.094), P(0.037, 0.05), P(0.0362, 0.02), P(0.03, 0.0145), P(0, 0.014)]).getPoints(16);
+    kit.add(new THREE.LatheGeometry([...out, ...inn], 56), m, g);
+    // the foot ring: bare clay
+    kit.add(new THREE.LatheGeometry([P(0, 0), P(0.036, 0), P(0.0385, 0.004), P(0, 0.004)], 40), raw, g);
+    const h = new THREE.TorusGeometry(0.026, 0.0068, 14, 36, Math.PI * 1.15);
+    h.scale(1, 1, 1.7);
+    kit.add(h, m, g, [0.045, 0.052, 0], [0, 0, -Math.PI * 0.57]);
     return g;
   };
-  mug('mug', 0xd0674c);
-  mug('mug2', 0xf2eee6);
+  mug('mug', MUG_TERRACOTTA, 0xc79a78);
+  mug('mug2', 0xf2eee6, 0xd9c8b0);
   // coffee in both; both become tea at 5:33 (the set swaps the colours; each surface has its own material)
   const tea = kit.add(new THREE.CircleGeometry(0.036, 32), V({ color: 0x3a2114, rough: 0.15, coat: 0.7, envI: 0.61 }), props.mug.obj, [0, 0.078, 0], [-Math.PI / 2, 0, 0], { cast: false });
   const tea2 = kit.add(new THREE.CircleGeometry(0.036, 32), V({ color: 0x3a2114, rough: 0.15, coat: 0.7, envI: 0.6 }), props.mug2.obj, [0, 0.07, 0], [-Math.PI / 2, 0, 0], { cast: false });
