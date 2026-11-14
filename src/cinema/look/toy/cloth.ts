@@ -96,7 +96,7 @@ const CARDIGAN: Fabric = {
   gauge: [0.0115, 0.0064, 0.0015],
   off: 0.017,
   open: { o0: 0.012, o1: 0.07, y0: -0.06, band: 0.03 },
-  rib: { w: 0.0052, h: 0.0038, depth: 0.42, cuff: 30 },
+  rib: { w: 0.0052, h: 0.0034, depth: 0.36, cuff: 30 },
   fuzz: { amt: 0.5, pow: 2.5, shells: 3, len: 0.004, alpha: 0.45 },
   drop: 0.062,
 };
@@ -275,7 +275,7 @@ function coordUniforms(id: CharId, f: Fabric) {
  * the profile the dark reaches), KNIT.cavR along (the crease between loops keeps KNIT.gap of the colour). The ribbed bands
  * (hem, cuffs, the front band and collar, a tee's neckline): round ribs (Fabric.rib).
  */
-const KNIT = { slant: 1.0, round: 2.0, mid: 0.18, valley: 0.6, base: 0.4, cavA: 0.6, cavR: 0.75, gap: 0.5, ribRound: 2.2, ribCav: 0.5, fibre: 0.16 };
+const KNIT = { slant: 1.0, round: 2.0, mid: 0.18, valley: 0.6, base: 0.4, cavA: 0.6, cavR: 0.75, gap: 0.5, ribRound: 2.2, ribCav: 0.5, fibre: 0.16, bead: 0.3 };
 /** the dropped shoulder's seam: the welt's half-width (figure metres), how much it flattens the stitches under it, how far it stands up and its groove goes down (of the relief), how dark the groove */
 const DROP = { w: 0.0032, flat: 0.5, up: 0.55, down: 0.5, dark: 0.4 };
 const sstep = (a: number, b: number, x: number) => {
@@ -404,7 +404,7 @@ float clKnitA(float afc) { return pow(max(1.0 - 4.0 * afc * afc, 0.0), ${fl(KNIT
 // the cloth's relief at a rest position (0..1) and, in o, the colour's share of the yarn (x), the stitch's own number (y),
 // the band (z); k: how much of the columns (x), the rows (y) and the ribs (z) the pixel's footprint keeps
 float clField(vec3 p, vec3 k, out vec3 o) {
-  vec2 uv; float band; float ph; float kb = k.z; float welt = 0.0; float groove = 0.0;
+  vec2 uv; float band; float ph; float al; float kb = k.z; float welt = 0.0; float groove = 0.0;
   if (vClA.x > 0.5) {
     vec3 ar = clArm(p);
     if (clDrop > 0.0) {
@@ -417,11 +417,13 @@ float clField(vec3 p, vec3 k, out vec3 o) {
     // the cuff (the sculpt's knit attribute): ribs round it
     band = vClA.y;
     ph = ar.x / CL_TAU * clRib.w;
+    al = ar.y;
   } else {
     uv = clBody(p);
     // the hem (the sculpt's knit attribute): ribs up it
     band = vClA.y;
     ph = uv.x / clRib.x;
+    al = uv.y;
     if (clBandW.x > 0.0) {
       // the front band and the collar's roll: ribs across it. The front's edge as the sculpt cuts it, and round the neck
       float open = clBandK.x + clBandK.y * smoothstep(clBandK.z, clBandK.w, p.y);
@@ -431,7 +433,7 @@ float clField(vec3 p, vec3 k, out vec3 o) {
       float f2 = max(fb, nb);
       // (by the height itself, not the body's y: the roll stands up the neck's side, where the yoke's curl fanned the ribs)
       // and round the neck by the angle about it: the ribs cross the roll wherever it runs
-      if (f2 > band) { band = f2; ph = nb > fb ? atan(p.x, p.z + 0.018) * (clBandW.y + 0.02) / clRib.y : p.y / clRib.y; kb = k.y; }
+      if (f2 > band) { band = f2; ph = nb > fb ? atan(p.x, p.z + 0.018) * (clBandW.y + 0.02) / clRib.y : p.y / clRib.y; al = nb > fb ? p.y : uv.x; kb = k.y; }
     }
     if (clNeck.w > 0.0) {
       // a tee's neckline: the rolled rib round the hole, as the sculpt cuts it; ribs across the roll
@@ -452,6 +454,8 @@ float clField(vec3 p, vec3 k, out vec3 o) {
   float c = mix(${fl(KNIT_MEANS.cA)}, smoothstep(0.0, ${fl(KNIT.cavA)}, a), k.x) * mix(${fl(KNIT_MEANS.cS)}, ${fl(KNIT.gap)} + ${fl(1 - KNIT.gap)} * smoothstep(0.0, ${fl(KNIT.cavR)}, sy), kr);
   if (band > 0.001) {
     float rs = 1.0 - pow(abs(fract(ph) - 0.5) * 2.0, ${fl(KNIT.ribRound)});
+    // (a rib is a row of stitches: a bead along it, each rib's half a stitch off the next)
+    rs *= 1.0 - ${fl(KNIT.bead)} * kb * (0.5 + 0.5 * cos(CL_TAU * (al / (clRib.y * 1.25) + 0.5 * floor(ph))));
     float hr = mix(${fl(KNIT_MEANS.hR)}, rs, kb) * clRib.z;
     float cr = mix(${fl(KNIT_MEANS.cR)}, smoothstep(0.0, ${fl(KNIT.ribCav)}, rs), kb);
     // (a groove where the band is sewn on)
