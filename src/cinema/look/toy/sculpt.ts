@@ -5,6 +5,8 @@ import { BI, DIMS, FACE, LID, NBONES, bindJoints, hipHeight, type BodyDims, type
 import { buildHand, HAND_WRIST } from './hands.ts';
 import { LOCKS, CLOTH, JUNE_SWEEP, clothBones, type ClothSpec } from './follow.ts';
 import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, type FaceAnchors, type FaceCtx } from './sculpt-face.ts';
+import { buildStrands } from './hair.ts';
+import { GROOMS, HAIRLINE, JUNE_HAIR } from './hair-groom.ts';
 
 export { faceAnchors, frontZ, type FaceAnchors };
 
@@ -303,6 +305,47 @@ function hairAda(): Tagged {
 }
 
 const HAIR: Record<CharId, () => Tagged> = { june: hairJune, felix: hairFelix, okafor: hairOkafor, ada: hairAda };
+
+/**
+ * STRANDS_ON: June's and Felix's hair as strands (hair.ts, their grooms in hair-groom.ts) over a dark cap; `&toyhair=shell`
+ * plays the sculpted shells above instead (which stay the hair's volume for the face's baked occlusion either way)
+ */
+export const STRANDS_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('toyhair') !== 'shell';
+/**
+ * HAIR_CAP_GEO: the cap under the strands, so no skin shows between them and the hair casts its shadow: the head grown by
+ * `thick` (head units) above the groom's hairline drawn back by `inset` (the strands' roots cover its edge), and for June
+ * the knot's core, `knot` of the knot's radii, on the knot's bone
+ */
+const HAIR_CAP_GEO = { thick: { june: 0.0032, felix: 0.0038 } as Partial<Record<CharId, number>>, inset: 0.004, knot: 0.74 };
+function hairCap(id: CharId): Tagged {
+  const base = headExact(id);
+  const hl = HAIRLINE[id]!;
+  const th0 = HAIR_CAP_GEO.thick[id] ?? 0.003;
+  const T = new Tagged([-0.2, -0.05, -0.22], [0.2, 0.46, 0.2], 0.03);
+  T.add(
+    sdf(
+      (x, y, z) => {
+        const over = y - hl(az(x, z)) - HAIR_CAP_GEO.inset;
+        return smax(base(x, y, z) - th0 * (0.25 + 0.75 * ss(0, 0.02, over)), -over, 0.004);
+      },
+      [
+        [-0.17, -0.02, -0.17],
+        [0.17, 0.34, 0.17],
+      ],
+    ),
+    0,
+    0,
+    0,
+  );
+  if (id === 'june') {
+    const B = nrm([0, 0.95, -0.32]);
+    const bunC = addv(FACE.june.cranium.c, B, 0.168);
+    const mBun = M4().makeTranslation(...bunC).multiply(M4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...B))));
+    const r = JUNE_HAIR.knot.r.map((v) => v * HAIR_CAP_GEO.knot) as V3;
+    T.add(xform(ellipsoid([0, 0, 0], r), mBun), 1, 0.012, 0);
+  }
+  return T;
+}
 
 /** Ada's hair bands round the puffs (head space) */
 function adaBands(): Tagged {
@@ -1669,12 +1712,13 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
 }
 
 // (the face's pieces are sculpt-face.ts FACE_PIECES)
-const FACEPIECES = [...FACE_PIECES, 'hair'];
+// (the hair: the cap and the strands where a character has a groom (hair-groom.ts GROOMS) and STRANDS_ON, else the sculpted shell)
+const facePieces = (id: CharId) => [...FACE_PIECES, ...(STRANDS_ON && GROOMS[id] ? ['cap', 'strands'] : ['hair'])];
 export const PIECES: Record<CharId, string[]> = {
-  june: [...FACEPIECES, 'top', 'outer', 'legs', 'trim', 'shoe', 'sole'],
-  felix: [...FACEPIECES, 'top', 'outer', 'arms', 'legs', 'trim', 'shoe', 'sole'],
-  okafor: [...FACEPIECES, 'top', 'outer', 'legs', 'trim', 'shoe', 'sole', 'glasses', 'lens'],
-  ada: [...FACEPIECES, 'top', 'outer', 'legs', 'trim', 'shoe', 'sole', 'pack', 'bands'],
+  june: [...facePieces('june'), 'top', 'outer', 'legs', 'trim', 'shoe', 'sole'],
+  felix: [...facePieces('felix'), 'top', 'outer', 'arms', 'legs', 'trim', 'shoe', 'sole'],
+  okafor: [...facePieces('okafor'), 'top', 'outer', 'legs', 'trim', 'shoe', 'sole', 'glasses', 'lens'],
+  ada: [...facePieces('ada'), 'top', 'outer', 'legs', 'trim', 'shoe', 'sole', 'pack', 'bands'],
 };
 /** the shared hand: bake it once as piece 'hand' of any character */
 export const HAND_PIECE = 'hand';
@@ -1707,6 +1751,19 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       }
       break;
     }
+    case 'cap': {
+      // (the dark cap under the strands: weighted to the lock bones by its primitives, as the shell is)
+      const T = hairCap(id);
+      const hb = headExact(id);
+      const hf = T.eval;
+      g = meshRigid(T, 0.002, 0.004, 0.6, sdf((x, y, z) => Math.min(hf(x, y, z), hb(x, y, z))), [T.S.min, T.S.max]);
+      const locks = LOCKS[id];
+      if (locks) bakeSkin(g, T, locks.length + 1, HAIR_SKIN.soft);
+      break;
+    }
+    case 'strands':
+      g = buildStrands(GROOMS[id]!());
+      break;
     case 'bands':
       g = meshRigid(adaBands(), 0.0012, 0.002, 0.3);
       break;

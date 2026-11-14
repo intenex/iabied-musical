@@ -7,6 +7,8 @@ import { FLESH, FLESH_CALM, HEAD_DRAG, HOLD_CREEP, LOCKS, clothBones, lagOf, sag
 import { animOn } from './anim.ts';
 import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
 import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
+import { capLook, strandMaterial, strandMesh } from './hair.ts'; // r3:hair
+import { HAIR_COLOR } from './hair-groom.ts'; // r3:hair
 
 // (the face moved to face.ts; re-exported for the callers that import it from here)
 export { VISEMES, lerpMouth, addMouth, mouthAt, blinkAt, type BrowPose, type FacePose, type Viseme, type MouthKey } from './face.ts';
@@ -470,6 +472,11 @@ export class ToyCharacter {
     this.root.add(this.headGroup);
     this.headGroup.scale.setScalar(DIMS[id].headScale);
     rigid(geo.head, faceM, this.headGroup, 'head');
+    // r3:hair (strands, hair.ts: the dark cap takes the shell's place and the strands ride the same lock bones)
+    const hairCol = HAIR_COLOR[id] ?? W.hair.color;
+    const hairLook = geo.strands ? capLook({ ...W.hair, color: hairCol }) : W.hair;
+    if (geo.strands) geo.hair = geo.cap;
+    let hairSk: THREE.Skeleton | null = null;
     // (the hair: skinned to its locks where it has any, follow.ts LOCKS; bone 0 the head itself)
     const locks = LOCKS[id];
     if (locks && geo.hair.getAttribute('skinIndex')) {
@@ -482,7 +489,8 @@ export class ToyCharacter {
         return b;
       });
       const sk = new THREE.Skeleton(bones, pts.map((p) => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2])));
-      const mesh = new THREE.SkinnedMesh(geo.hair, look(W.hair));
+      hairSk = sk; // r3:hair
+      const mesh = new THREE.SkinnedMesh(geo.hair, look(hairLook));
       mesh.name = 'hair';
       mesh.visible = !hide.has('hair');
       mesh.bind(sk, new THREE.Matrix4());
@@ -492,7 +500,16 @@ export class ToyCharacter {
       this.headGroup.add(mesh);
       this.meshes.push(mesh);
       this.hairRig = { bones, locks };
-    } else rigid(geo.hair, look(W.hair), this.headGroup, 'hair');
+    } else rigid(geo.hair, look(hairLook), this.headGroup, 'hair');
+    if (geo.strands) {
+      // r3:hair
+      const sm = strandMaterial({ color: hairCol, env, envI: 0.4, direct: CAST_DIRECT });
+      this.allMats.push({ m: sm, envI: 0.4 });
+      const smesh = strandMesh(geo.strands, sm, hairSk);
+      smesh.visible = !hide.has('strands');
+      this.headGroup.add(smesh);
+      this.meshes.push(smesh);
+    }
     // the top of the hair (head space), for framing headroom
     for (const g of [geo.head, geo.hair]) {
       g.computeBoundingBox();
