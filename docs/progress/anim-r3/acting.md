@@ -259,9 +259,11 @@ lead (the look up from the letter, eyes down then up); (4) timing with weight (t
 
 ## acting2 (the second animator, 2026-11-14 05:45-06:30 UTC; branch `r3-acting2`, worktree `out/wt-r3-acting2`, :5466 / :5566)
 
-**RESUME HERE (acting2).** Took r3-acting's "not done" list for one short window. Landed: items 1 and 2 below, each
-behind its own switch. Not started: the seated rests (list item 3), the grips with the larger hands (4), the sit as one
-move and Felix's point (5). Scratch and evidence: `~/code/iabied-musical/out/r3/acting2/`.
+**RESUME HERE (acting2).** Took r3-acting's "not done" list for one short window. Landed (4750c8b97): items 1 and 2
+below, each behind its own switch. Tried and NOT landed: the folded-hands rest (item 3 below: the exact next step is
+there). Not started: the grips with the larger hands, the sit as one move, Felix's point. Both vite servers (:5466,
+:5566) are stopped; the worktree `out/wt-r3-acting2` is left in place. Scratch and evidence:
+`~/code/iabied-musical/out/r3/acting2/` (sheets, strips and QA reports cited below; the stills' PNGs are removed).
 
 | switch | what | where |
 |---|---|---|
@@ -316,3 +318,26 @@ the frame; not reported with the switches off). book-19: 8 penetrations (1.4 cm)
 19 0-16 before a release. On the way: the letter against Felix's left forearm (1.3 cm at 27.50, the second hand leaving
 late: `off` and `arcOut`), Felix's hands as each other's mirror for 2 s (twin-hands: `turn`), June's elbow in the door
 (`pole`).
+
+**3. The seated rests: tried, not landed.** The rests are already a schedule of variants (`restSchedule`, REST_WEIGHTS:
+'table', 'tableB', 'lap', 'hunch', 'back', a stretch of 5-9 s each; 'clasp', 'mug' and 'chin' exist with no weight, and
+CHIN_LISTEN lays a chin-on-fist over a listener). In 01 at 46-100 June is on 'table' / 'tableB' / 'hunch' almost
+throughout: both hands out on the top on nearly straight arms (`out/r3/acting2/r0/sheet.jpg`, a free camera at 48, 56,
+64, 72, 80, 90). Trial: a weight for 'clasp' (June 0.9, Felix 0.5) in 01, 16 and 19 only. It reads well where it
+plays (`r2/sheet.jpg`: June at 90, Felix at 72), but the 8 fps scan says no: 01 self 10 (was 2; the two hands 1.0-2.5 cm
+into each other at 29.5-31.5, 72.3-78.5, 89.3-91.4) and penetration 3 (Felix's left hand 3.3 cm into the glass at 97.4:
+any weight reshuffles every later pick of the film, so a rest change landed on his put-down), 19 self 5 (was 0), 16 self
+1 (reports `out/r3/acting2/qa6-*`). Backed out. Also seen: 'mug' in a film where Felix has no mug sends his hand out
+across the table to the box (it needs `mugFree`). **Next step:** (a) re-fit CLASP (`apart`, `under`, `top`) and the
+clasp's finger pose to hands of 1.09 and 1.16 so the upper hand lies ON the lower (the QA's self threshold is 1 cm), in
+the hands lab; (b) put the new rest in by replacing chosen 'table' stretches in the finished schedule (as `twinSub`
+does), not by a weight, so no other stretch moves, and never within REST_LAP_CLEAR of a hold or a drop; (c) move each
+stretch's start to the nearest line start or tag within about 1.5 s, so a rest changes on a thought; (d) scan every film
+it touches. The elbow-on-table hand-near-chin rest is CHIN_LISTEN (`chinListenW`): check why it never shows in 01.
+
+**4. Grips with the larger hands: looked at only.** The check's "pen lying across an open hand" in 02 at 2-14 is Felix's
+PHONE (`FELIX hold phone` at 0, dropped at 13.9; there is no pen prop): held in the 'palm' grip on a flat hand that the
+arm then raises, so it reads as a dark bar across an open palm (`out/r3/acting2/p0/sheet.jpg`, 02 at 3 and 6). It wants
+the phone's hold closed round its sides (thumb on one long edge, fingers on the other: a preset from r3-hands, used by
+`holdPose0`'s default and PHONE_LAY only while it lies flat). The letter in 19 at 2-14 is now in both hands
+(`a4-sheet.jpg`, top row). June's hand on the laptop: not touched.
