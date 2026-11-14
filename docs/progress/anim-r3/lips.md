@@ -4,34 +4,30 @@ The user's second priority for this round: "the lip syncing to the audio as perf
 mouths move just like a real human might when speaking with incredibly high yet still very natural and nice looking
 precision". The sound is final (never run `tools/voice`).
 
-## RESUME HERE (2026-11-14 04:25 UTC)
+## RESUME HERE (2026-11-14 04:50 UTC)
 
 **State.** Branch `r3-lips` (worktree `out/wt-r3-lips`, dev server :5461, pid in `.vite.pid`), scratch
-`~/code/iabied-musical/out/r3/lips/`. Done: the reference study (below), the baseline numbers on the current build, the
-ranking of what is left, the mouth-shape spec for r3-face. Landed: `acro`, `teethshow`, the lips lab (table below). Not yet done: the refit on the new head (it had not landed at 04:25; r3-face's work in progress still has the old mouth morphs: a trapezoid opening, a 1 mm sliver of teeth).
+`~/code/iabied-musical/out/r3/lips/` (land with `bash out/r3/lips/tools/land.sh`: it stops at a rebase conflict). r3-face's
+new heads are in (67265a576 and after) and the mouth's speech morphs are r3-lips' (the director, 04:26 UTC). Landed, in
+order: the study and spec, the lips lab, `acro`, `teethshow`, `teethlow`, `jawbox`, `tonguerest`, `roundsoft`, `eejaw` (the
+table below). All of this round's off (`&toyoff=lipsr3`) is identical to before on every channel (lipstrace + lipsdiff,
+45,907 frames) and plays the old sculpt constants. The offline measures hold: closures never or one frame 0 / 0, vowels
+seen under 0.5 / 0.7 7 / 77, the jaw's peak within a frame of the voice's 67%.
 
-**The exact next step.** The director's word (04:26 UTC): the moment r3-face's first new head is on `anim-r3` (a commit
-touching `sculpt-face.ts`: `git log origin/anim-r3 -- src/cinema/look/toy/sculpt-face.ts`), the mouth's SPEECH morphs in
-`sculpt-face.ts` and `face-rig.ts` are r3-lips': the jaw opening (JAW), the teeth and their show (TEETH, TUCK), the pucker
-and round shapes (PUCKER, FUNNEL, SEAL), the closures, F/V, the tongue, and the viseme channel mapping (VISEME_CH). r3-face
-keeps the lips' rest shape, the rest of the head and the expression morphs. Edit only those blocks, behind switches, land
-small. In order:
-1. Rebase, render the lips lab front and profile on the new head (`--q '&who=june'`, `&view=2`, then felix) next to
-   `out/r3/lips/spec/ref-june-front.jpg`.
-2. The three levers, each behind a sculpt switch (below): **the teeth** (`TEETH.edgeU` -0.0012 toward -0.003: the upper
-   teeth's lower half shows in an open mouth without the lip having to curl; `TUCK.up` down to match so F/V's lip rests
-   on the edge and doesn't pass it; then `TEETH_SHOW.up` in lipsync.ts back down by what the teeth now give); **the
-   opening** (`JAW.ell` 0.38 toward 0.28: a rounded rectangle, not a lens; watch the corners for the pale crescents the
-   comment at JAW.lipK names); **the pucker** (`PUCKER.narrow` 0.4 toward 0.46, `fwd` 0.006 toward 0.0075: the reference's
-   OO is half the rest width and stands forward in profile; the user called 0.48 / 0.0095 on the old head a duck's pout,
-   so stop where the profile reads as the reference's #1431 and the front as #2200).
-3. A sculpt switch: the bake runs in workers, which don't see the page's query. `bake.ts` now posts it with each job and
-   `worker.ts` puts it in `globalThis.__toyQuery` (two small hooks, `// r3:lips`). Read it lazily, inside the field
-   functions (not at module load: the worker imports the module before the first job): add to face-rig.ts
-   `export const sculptOn = (name) => !new URLSearchParams(globalThis.__toyQuery ?? location?.search ?? '').get('toyoff')?.split(',').includes(name)`
-   (and `lipsr3`), and pick each constant with it where it is used.
-4. Then the clips with sound (`tools/toyface/lipspair.sh`, before `&toyoff=lipsr3`): book-01 36-48 and 81-88, 16 28-34,
-   19 50-57, 10 64-66; the face QA (`render/toy-qa.ts`, teeth-through and lip-cross) on those spans.
+**The exact next step** (what is left, ranked):
+1. **Look at the clips with sound** and fix what they show: `out/r3/lips/review/r3-lips-all-book-01-36-48-land-{before,after,pair}.mp4`
+   (lipspair.sh, before = `&toyoff=lipsr3`); then the same for 01 81-88, 16 28-34, 19 50-57, 10 64-66
+   (`PREFIX=r3-lips REVIEW=out/r3/lips/review bash tools/toyface/lipspair.sh all <film> <t0> <t1> land '&toyoff=lipsr3' '' http://127.0.0.1:5461`;
+   don't edit `src/` or rebase while one renders on that server).
+2. **The face QA** on those spans, on against off: `npx tsx render/toy-qa.ts --video book-01 --from 36 --to 48 --kinds teeth-through,lip-cross --crops 0 --skin land --out <dir> --base http://127.0.0.1:5461` and again with `--q '&toyoff=lipsr3'` (the lower teeth edge and the lower tongue are the risks).
+3. **The pucker's hole shows the teeth as a brown bar** (the lab's OO and W): with `teethlow` the upper row sits behind the
+   hole. face.ts MOUTH_SHADE darkens them (roundMin 0.75); try 0.95, or lift the upper row out of the hole with lipPucker.
+4. **The open mouth's top lip is a flat line**; the reference's keeps its bow (an M) as it lifts. `upperLipRaise`'s field in
+   sculpt-face.ts: raise the two peaks more than the middle.
+5. **The lower teeth as tips on the widest opens** (reference #2175, #921): ours shows none; `lowerLipDepress` on a
+   stressed A (0.2 now) to about 0.4, only past jaw 0.6.
+6. **Ada and Okafor**: the same lab (`&who=ada`, `&who=okafor`); nothing was fitted on them.
+7. The timing leftovers of §2 (the one-frame pops, "people building"'s two closures run together, the performed tags).
 
 **How to verify.** `bash tools/toyface/lipsmetrics.sh . <out>` then `python3 tools/toyface/lipscmp.py <out> ...` (2 minutes
 but for envcorr's 6); `npx tsx tools/toyface/lipstrace.mts` + `lipsdiff.py` for "a switch off is identical".
@@ -53,6 +49,8 @@ but for envcorr's 6); `npx tsx tools/toyface/lipstrace.mts` + `lipsdiff.py` for 
 | the upper teeth's edge 1.8 mm lower (edgeU -0.003), the lower set's 0.8 mm lower (edgeD -0.0024), on the rebuilt heads | `teethlow` (a sculpt switch: face-rig.ts `sculptOn`, read in the bake's workers through `globalThis.__toyQuery`) | sculpt-face.ts TEETH_LOW, TEETH's getters | with it `teethshow`'s raises came down (A 0.45, AW 0.35, E 0.55, I 0.6, S 0.5, UH 0.3, TH 0.35). Lab: `out/r3/lips/lab/new-june/` (before) against `lab/jawbox/`, Felix `lab/felix1/`; film 01 16.87, 40.07-41.63, 82.2-82.5 `out/r3/lips/st/r3-01.jpg` (off over on): every open mouth carries a band of upper teeth, F/V's teeth rest on the lip |
 | the jaw's opening a rounded rectangle (JAW.ell 0.28, was 0.38) | `jawbox` (sculpt switch) | sculpt-face.ts JAW_BOX, JAW's getter | a mild change: the opening 10-25% taller beside the middle |
 | the resting tongue 5.5 mm lower and 4 mm further back in an open mouth; an L's and a TH's tongue where they were | `tonguerest` (`&toytonguerest=down,back`) | face.ts TONGUE_REST (a hook at the tongue's matrix, `// r3:lips`) | film 01 16.87, 40.07-41.63, 82.5 `out/r3/lips/st/tongue-01.jpg` (before over after; the after row also has r3-face's second head): the open mouth reads as teeth over a dark inside, the tongue a dim shape at the bottom, not a pink slab |
+| an OO and a W pucker less: U 1.05 / 0.6 to 0.85 / 0.4 (pucker / funnel), W 1.15 / 0.35 to 0.75 / 0.2 | `roundsoft` | lipsync.ts ROUND_SOFT (over VISEME_CH in SHAPE_CH) | lab `out/r3/lips/lab/round0-both.jpg` (before: a kiss with pinched corners, a beak in profile), `lab/pk/pk.jpg` (the variants tried; the first is W now), against the reference `lab/round1-cmp.jpg`. One-frame pucker changes over 0.3: 1,997 to 1,383 |
+| a stressed "ee" / "ih" opens the jaw 0.4 (was 0.5): the teeth band, not a tall mouth | `eejaw` | lipsync.ts EE_JAW (JAW_OF.i, .y) | 2,950 frames; vowels seen under 0.5 / 0.7 the same (7 / 77), words under 0.12 of the jaw 9 to 11 |
 | the lips lab | none (a lab) | src/cinema/labs/look-toy-lips.ts, one line in labs/index.ts (`// r3:lips`) | 24 shapes as the lip-sync plays them: `npx tsx render/frames.ts --lab look-toy-lips --video easy-3d --at 0,1,...,23 --w 480 --h 360 --out <dir> --sheet --q '&who=june&view=0'` (view 1 three-quarter, 2 profile), 18 s |
 
 ## 1. How the reference's mouths talk (ref/anim-ref/scene01-ref.mp4)

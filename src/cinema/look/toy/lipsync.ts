@@ -663,10 +663,26 @@ const TEETH_SHOW = { on: on3('teethshow'), k: 1, max: 0.9, up: { A: 0.45, AW: 0.
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyteeth') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_TEETH;
   if (q && Number.isFinite(parseFloat(q))) TEETH_SHOW.k = parseFloat(q);
 }
+/**
+ * ROUND_SOFT (r3): an OO and a W pucker less on the rebuilt heads. The reference's W is the mouth drawn in to about 0.65 of
+ * its rest width round a small lens of dark, its OO to about half, the lips full and soft; ours drew in to 0.45 with the
+ * corners pinched into dimples either side, a kiss on every "we" and "you" (the lips lab, front and profile). The pucker's
+ * weights: U 1.05 / 0.6 -> 0.85 / 0.4 (pucker / funnel), W 1.15 / 0.35 -> 0.75 / 0.2: a W is a soft lens of dark between full
+ * lips (face-rig SEAL half way), an OO a small round hole. `&toyoff=roundsoft` off
+ */
+const ROUND_SOFT = { on: on3('roundsoft'), ch: { U: { lipPucker: 0.85, lipFunnel: 0.4 }, W: { lipPucker: 0.75, lipFunnel: 0.2 } } as Partial<Record<VisemeCh, ChannelPose>> };
+/**
+ * EE_JAW (r3): a stressed "ee" or "ih" opens the jaw `i` (JAW_OF.i and .y, were 0.5). The reference's "ee" ("years", "we",
+ * "be") is the teeth band: the lips drawn back off the whole upper row with the teeth nearly together, a thin dark line
+ * under them. Ours needed the jaw to read at all while the teeth didn't show (a slit on the old head); with TEETH_LOW and
+ * TEETH_SHOW the band reads, and at 0.5 x the word's gain an "ee" was as tall a mouth as an "eh". `&toyoff=eejaw` off
+ */
+const EE_JAW = { on: on3('eejaw'), i: 0.4 };
+if (EE_JAW.on) JAW_OF.i = JAW_OF.y = EE_JAW.i;
 /** each mouth shape's channels as the lip-sync plays them: face-rig.ts VISEME_CH with this round's changes over it */
 export const SHAPE_CH: Record<string, ChannelPose> = {};
 for (const v in VISEME_CH) {
-  const base = VISEME_CH[v as VisemeCh] as ChannelPose;
+  const base = { ...(VISEME_CH[v as VisemeCh] as ChannelPose), ...(ROUND_SOFT.on ? ROUND_SOFT.ch[v as VisemeCh] : undefined) };
   const up = TEETH_SHOW.on ? TEETH_SHOW.up[v as VisemeCh] : undefined;
   if (up === undefined) SHAPE_CH[v] = base;
   else {
