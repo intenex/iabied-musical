@@ -126,12 +126,16 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
 - `face.ts` `EYE_READ.a` june and felix 0.03 (was 0.25 / 0.253, measured on the toy's round opening): by eye in the lab.
 - `sculpt.ts` `hairFelix`: the sideburns' x and y on the narrower head.
 
+**Ada and Okafor** (no `HEAD2` entry) still bake and play the toy's head and morphs: `out/r3/face/others/sheet.jpg` (the lab,
+neutral and laugh, at f5e15f106). They want the same treatment: a `HEAD2` entry and FACE numbers each, on this approach.
+
 **Verify**
 - `~/code/iabied-musical/out/r3/face/lab.sh x` (front, three-quarter, profile, both); the 20 expressions: the lab at t 0..19.
 - Tears and steps: `&ch={"lipPucker":0.8,"jawOpen":0.3,"mouthSide":0.5,"jawSide":0.5,"fleshY":1,"cheekPuff":1,"chinRaise":1,
   "browDownL":1,"browDownR":1}` at t 20, 24, 25 must show one unbroken skin.
-- Films: book-01 at 30, 41, 46, 84; book-16 at 24, 33.7; book-19 at 37, 51 (`out/r3/face/l1/sheet.jpg` is landing 1's;
-  `out/r3/face/before/` the balloon heads).
+- Films: book-01 at 30, 41, 46, 84 and 9:16 at 60 (lids low); book-16 at 31, 33.7; book-19 at 37, 51 (`out/r3/face/l1/sheet.jpg`
+  is landing 1's; `out/r3/face/before/` the balloon heads; `w34/sheet.jpg` the last landing's).
+- The scratch folder keeps only the sheets this note cites (21 MB; the frames behind them were removed).
 
 **Switches:** delete a character's `HEAD2` entry and put FACE's old numbers back (in the comments) for the toy's head.
 `HEAD2_CELL` 0.0019 for the old density.
