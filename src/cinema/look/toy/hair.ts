@@ -48,7 +48,9 @@ export type Field = (x: number, y: number, z: number) => number;
 /**
  * HAIR_LOOK: the strands' shading.
  *   wrap, sss      the diffuse light's wrap past the terminator and its tint there (vinyl's)
- *   kk             the share of the diffuse light that goes as sin(tangent, light) (0 = the lock's normal alone)
+ *   kk             the share of the diffuse light that goes as sin(tangent, light) (0 = the lock's normal alone). Kept low,
+ *                  and the highlights modest beside the albedo: a top light catches hair drawn up over the skull and
+ *                  misses a fringe that hangs down, so at 0.45 with strong lobes June's mass read mid-brown and her fringe black
  *   self           how much the depth in the lock (ao) takes off the direct light (the albedo takes aoAlb of it too)
  *   specA, expA, shiftA   the first highlight: strength (in the light's colour), its exponent, its shift along the normal
  *   specB, expB, shiftB   the second: strength (× tintB of the hair's own colour), exponent, shift the other way
@@ -57,20 +59,22 @@ export type Field = (x: number, y: number, z: number) => number;
  *   root, tip      the albedo at the root (× this, up to `rootU` along the strand) and at the tip (× this)
  *   tone           lock-to-lock and strand-to-strand tone (± half of each)
  *   envSpec        how much of the room's mirror reflection is kept (a ribbon is not a mirror)
+ *   area           the area lights' share of the highlights (the window, the screens, the rims: they surround a head, and at
+ *                  full strength their lobes summed to an even brown over all of it; with the highlights off the hair is black)
  *   minPx          the thinnest a strand is drawn (pixels)
  */
 export const HAIR_LOOK = {
-  wrap: 0.4,
-  sss: [0.4, 0.3, 0.25] as V3,
-  aoAlb: 0.55,
-  kk: 0.45,
-  self: 0.6,
-  specA: 0.022,
-  expA: 55,
+  wrap: 0.25,
+  sss: [0.32, 0.24, 0.2] as V3,
+  aoAlb: 0.75,
+  kk: 0.15,
+  self: 0.75,
+  specA: 0.0075,
+  expA: 90,
   shiftA: -0.12,
-  specB: 0.011,
+  specB: 0.0035,
   tintB: [1.0, 0.8, 0.62] as V3,
-  expB: 26,
+  expB: 30,
   shiftB: 0.16,
   jitter: 0.22,
   back: 0.012,
@@ -79,6 +83,7 @@ export const HAIR_LOOK = {
   tip: 1.15,
   tone: [0.5, 0.3] as [number, number],
   envSpec: 0.12,
+  area: 0.4,
   minPx: 1.15,
 };
 
@@ -510,7 +515,7 @@ export function strandMaterial(o: { color: number; env?: THREE.Texture; envI?: n
       'reflectedLight.directSpecular += lightColor * fresnel * LTC_Evaluate( normal, viewDir, position, mInv, rectCoords );',
       `{
 			vec3 hL = normalize( lightPos - position );
-			vec3 hE = lightColor * LTC_Evaluate( normalize( normal + hL * 0.9 ), viewDir, position, mat3( 1.0 ), rectCoords ) * PI;
+			vec3 hE = lightColor * LTC_Evaluate( normalize( normal + hL * 0.9 ), viewDir, position, mat3( 1.0 ), rectCoords ) * PI * ${K.area.toFixed(3)};
 			reflectedLight.directSpecular += hE * hairLobes( hL, viewDir, normal ) * vAO * vAO;
 			reflectedLight.directDiffuse += hE * uHairBack * hairBack( hL, viewDir, normal ) * vAO;
 		}`,
