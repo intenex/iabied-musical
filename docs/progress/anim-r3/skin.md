@@ -59,7 +59,7 @@ Evidence kept in `~/code/iabied-musical/out/r3/skin/`: `base/` (before, the old 
 | **The exposure key** (look.ts's made-up lamp) takes the same shift where it wraps | `SKIN_KEY_SCATTER` | `scatter:0` |
 | **Occlusion tint**: a crease goes warm red-brown, not grey (albedo and indirect) | `SKIN_AO_TINT` | `scatter:0` |
 | **Light through thin flesh** (ears, the nose's wings, fingers) from a lamp behind: deep red, gated by that lamp's shadow map read `SKIN_THRU_BIAS` nearer the lamp (the flesh's own thickness passes, a head in the way doesn't) | `SKIN_THRU`, `SKIN_THRU_COL`, `SKIN_THRU_WRAP`, `SKIN_THRU_BIAS` (TS const) | `thru:0` |
-| **Zones** painted in rest space: flush (cheeks, nose tip, ears, chin; knuckles and fingertips on a hand), cooler under-eye and jaw, a lighter forehead, a slow hue mottle, a pinker palm | `SKIN_FLUSH_*`, `SKIN_COOL_*`, `SKIN_FOREHEAD`, `SKIN_MOTTLE`, `SKIN_PALM`, `uSkinFlush` | `zones:0` |
+| **Zones** painted in rest space: flush (cheeks, nose tip, ears, chin; knuckles and fingertips on a hand), deeper warmer eye sockets, cooler under-eye and jaw, a lighter forehead, a slow hue mottle, a pinker palm | `SKIN_FLUSH_*`, `SKIN_SOCKET`, `SKIN_SOCKET_TINT`, `SKIN_COOL_*`, `SKIN_FOREHEAD`, `SKIN_MOTTLE`, `SKIN_PALM`, `uSkinFlush` | `zones:0` |
 | **Beard shadow** where stubble grows (Felix): cooler and darker, no painted dots (the hairs are r3-hair's) | `SKIN_BEARD_TINT`, `SKIN[who].beard`, `.beardDots` | `zones` doesn't switch it; set `beard: 0` |
 | **Lips**: `SKIN[who].lip` at `lipAmt`, darker by the line where they meet, lighter on the lower lip's middle, a moist highlight on the lower lip | `LIP_INNER`, `LIP_INNER_W`, `LIP_LOWER_MID`, `LIP_UPPER`, `LIP_CREASE_*`, `SKIN_LIP_COAT`, `SKIN_LIP_ROUGH`, `LIP_ENV` (less of the room in their coat), `LIP_COOL` and `LIP_GLOW_CUT` (warm under the moon and a screen) | `lips:0` |
 | **Teeth** (medium `'teeth'`, `TOY_TEETH`): the upper lip's soft shadow toward the gum, the row going dark toward its ends, a slightly translucent biting edge | `TEETH_LIP_SHADE`, `TEETH_SIDE`, `TEETH_SHADE_COL`, `TEETH_EDGE_W`, `TEETH_EDGE_COL` | none (set the amounts to 0) |
@@ -108,5 +108,8 @@ few noise reads, 19 small exponentials on a hand.
   key-to-fill ratio on faces is safe. A soft rim from the window side would show the new transmission on ears.
 - **r3-face:** keep `FACE[id].nose`, `.ear`, `.cheek`, `faceAnchors().nose` and the uniforms `uEyeGeo`, `uBrowGeo`,
   `uMouthLine` meaning what they mean now (or tell me): the zones read them. Keep the `lipc` attribute on the face mesh.
+- **r3-eyes:** the face's skin round each eye is now a little deeper and warmer (`SKIN_SOCKET` 0.32 of `SKIN_SOCKET_TINT`).
+  The lid shells (`lidM`, `LID_TONE`, your vertex colours) read a touch paler against it: a few points off `LID_TONE.k`
+  would seat them. The lids take the skin's diffusion and tone already (they are medium `'skin'`).
 - **r3-hair:** Felix's painted stubble dots are off (`SKIN.felix.beardDots = 0`); a cool shadow stays under where the
   stubble grows (`SKIN.felix.beard`). Okafor keeps his painted grey dots until he has hairs.

@@ -285,10 +285,13 @@ uniform vec2 uTeethEdge;
 // the baked occlusion on skin, per channel (its powers): a crease goes warm red-brown, never grey
 #define SKIN_AO_TINT vec3(0.72, 1.0, 1.18)
 // the painted zones (× SKIN[who]: uSkinA = flush, cool, oil, pores; uSkinFlush the flush's tint on the skin's own colour)
-#define SKIN_FLUSH_CHEEK 0.58
-#define SKIN_FLUSH_NOSE 0.3
+#define SKIN_FLUSH_CHEEK 0.7
+#define SKIN_FLUSH_NOSE 0.42
 #define SKIN_FLUSH_EAR 0.5
 #define SKIN_FLUSH_CHIN 0.14
+// the eye sockets: the skin round each eye a little deeper and warmer (its tint, how much): the eyes sit in the face
+#define SKIN_SOCKET_TINT vec3(0.9, 0.78, 0.74)
+#define SKIN_SOCKET 0.32
 #define SKIN_FLUSH_KNUCKLE 0.4
 #define SKIN_FLUSH_TIP 0.4
 // the cooler zones: under the eye, the jaw; how grey-cool they go (the tint on the skin's own luminance) and how much
@@ -679,6 +682,9 @@ const FRAG_COLOR = /* glsl */ `
       float under = exp(-dot(due, due)) * faceF;
       float jawZ = (1.0 - smoothstep(uMouthLine.x - 0.02 * fk, uMouthLine.x + 0.012 * fk, vRest.y - 0.25 * ax)) * smoothstep(-0.03, 0.03, vRest.z);
       float fore = smoothstep(uBrowGeo.y + 0.012 * fk, uBrowGeo.y + 0.045 * fk, vRest.y) * faceF;
+      vec2 dso = (vec2(ax, vRest.y) - vec2(uEyeGeo.x, uEyeGeo.y + 0.15 * uEyeGeo.z)) / (uEyeGeo.z * vec2(1.55, 1.35));
+      float socket = exp(-dot(dso, dso) * dot(dso, dso)) * faceF;
+      diffuseColor.rgb *= mix(vec3(1.0), SKIN_SOCKET_TINT, SKIN_SOCKET * socket * uSkinFx.z);
       float flush = clamp(SKIN_FLUSH_CHEEK * cheek + SKIN_FLUSH_NOSE * nose + SKIN_FLUSH_EAR * ear + SKIN_FLUSH_CHIN * chin, 0.0, 1.0) * uSkinA.x * uSkinFx.z;
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uSkinFlush, flush);
       float co = clamp(SKIN_COOL_UNDER * under + SKIN_COOL_JAW * jawZ * (1.0 - chin), 0.0, 1.0) * uSkinA.y * uSkinFx.z;
