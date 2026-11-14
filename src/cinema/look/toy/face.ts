@@ -550,8 +550,21 @@ export const LID_TONE = { k: 0.86, warm: [1.0, 0.95, 0.93] as [number, number, n
  * over each eye (anim-r3, 01 at 41). `&toyoff=lidskin` brings the lids' own back
  */
 const LID_SKIN_OWN = TOY_OFF_F.has('lidskin');
-/** a new head's lid shells sit `under` (× the ball's radius) below the skin's surface round the opening (`&toyoff=lidflush`: where the sculpt put them) */
-export const LID_FLUSH = { on: !TOY_OFF_F.has('lidflush'), under: 0.004 };
+/**
+ * LID_FLUSH (OFF: tried for the goggles' rim): a new head's lid shells scaled out to `under` (× the ball's radius) below the
+ * skin's nominal surface round the opening. The rim's step got shallower, but the skin's mound is thinner than nominal
+ * toward the temple and the shell came through it there as a pale spot by the outer corner (01 at 44.34, at 0.004; larger
+ * at 0.0012). `&toylidflush=under` turns it on for a page
+ */
+export const LID_FLUSH = { on: false, under: 0.004 };
+{
+  // (look-dev: `&toylidflush=under`, a small positive number)
+  const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toylidflush') ?? NaN) : NaN;
+  if (Number.isFinite(q) && q >= 0 && q <= 0.05) {
+    LID_FLUSH.under = q;
+    LID_FLUSH.on = true;
+  }
+}
 /** a new head's lid shells receive shadows (`&toyoff=lidshadow` off) */
 const LID_SHADOW = !TOY_OFF_F.has('lidshadow');
 /**
