@@ -105,7 +105,7 @@ function roots(S: Scalp, hl: (th: number) => number, n: number, R: () => number,
 export const JUNE_HAIR = {
   back: { n: 760, kids: 26, r0: 0.017, r1: 0.008, lift: 0.0055, rise: 0.03 },
   fringe: { right: 96, left: 42, kids: 64, part: 0.34, reach: [0.95, 0.62] as [number, number], endTh: 1.0, over: [0.02, 0.04] as [number, number], thin: 0, lift: 0.013, rows: 0.034 },
-  temple: { n: 90, kids: 22, from: 0.52, len: [0.008, 0.036] as [number, number], ear: 0.3, fwd: 0.05, back: 0.07 },
+  temple: { n: 130, kids: 22, from: 0.52, len: [0.014, 0.03] as [number, number], ear: 0.3, fwd: 0.04, back: 0.07 },
   knot: { at: 0.19, r: [0.075, 0.069, 0.073] as V3, loops: 100, kids: 46, ends: 20 },
 };
 
@@ -201,12 +201,13 @@ function groomJune(): Groom {
 
   // ---- wisps at the nape: thin ends that escaped the knot, hanging off the hairline behind the ears and at the back
   const nape: Guide[] = [];
-  for (let g = 0; g < 10; g++) {
-    const th = Math.PI + (g - 4.5) * 0.2 + (R() - 0.5) * 0.14;
+  for (let g = 0; g < 18; g++) {
+    const th = Math.PI + (g - 8.5) * 0.115 + (R() - 0.5) * 0.14;
     const p0 = S.cyl(th, juneHairline(th) + 0.006, 0.0015);
     const n0 = S.n(p0);
     const out: V3 = vnorm([n0[0], 0, n0[2]]);
-    const len = 0.02 + 0.04 * R() * R();
+    // (short: a soft fringe of ends under the hairline, none a cord down the neck)
+    const len = 0.01 + 0.018 * R();
     const sw = (R() - 0.5) * 0.9;
     const side = vcross(out, [0, 1, 0]);
     const pts: V3[] = [];
@@ -250,7 +251,7 @@ function groomJune(): Groom {
     const p0 = onKnot([r * Math.cos(ph), y, r * Math.sin(ph)], 0.92);
     const n0 = radial(p0);
     const t0 = vnorm(vcross(n0, vnorm([R() - 0.5, R() - 0.5, R() - 0.5])));
-    const len = 0.03 + 0.034 * R();
+    const len = 0.02 + 0.022 * R();
     const pts: V3[] = [];
     for (let i = 0; i < 8; i++) {
       const u = i / 7;
@@ -268,11 +269,11 @@ function groomJune(): Groom {
   const layers: Layer[] = [
     { name: 'back', guides: back, n: H.back.kids, k: 14, r0: H.back.r0, r1: H.back.r1, flat: 0.3, w0: W0, w1: W0 * 0.8, frizz: 0.0016, fly: 0.03, flyR: 1.4, flyLift: 0.01, cut: 0.04, minH: 0.0012, bone: 5, boneW: massW, aoIn: 0.3, aoRoot: 0.75, round: 0.55 },
     { name: 'fringe', guides: fringe, n: fr.kids, k: 14, r0: 0.0078, r1: 0.0068, rPow: 1.5, flat: 0.5, w0: W0 * 0.66, w1: W1 * 0.28, frizz: 0.0034, frizzN: 0.9, fly: 0.004, flyR: 1.2, flyLift: 0.002, cut: 0.55, minH: 0.003, bone: 4, boneW: (u) => ss(0.12, 0.75, u), aoIn: 0.45, aoRoot: 0.92, round: 0.6 },
-    { name: 'temple', guides: temple, n: tp.kids, k: 10, r0: 0.006, r1: 0.0058, flat: 0.35, w0: W0 * 0.62, w1: W1 * 0.28, frizz: 0.003, frizzN: 0.8, cut: 0.7, minH: 0.0016, aoIn: 0.45, aoRoot: 0.9, round: 0.6 },
-    { name: 'nape', guides: nape, n: 6, k: 8, r0: 0.004, r1: 0.0008, flat: 0.5, w0: W0 * 0.9, w1: W1, frizz: 0.0025, fly: 0.1, flyR: 2, cut: 0.4, aoIn: 0.4, aoRoot: 0.7, round: 0.6 },
+    { name: 'temple', guides: temple, n: tp.kids, k: 10, r0: 0.006, r1: 0.0058, flat: 0.35, w0: W0 * 0.62, w1: W1 * 0.28, frizz: 0.003, frizzN: 0.8, cut: 0.5, minH: 0.0016, aoIn: 0.45, aoRoot: 0.9, round: 0.6 },
+    { name: 'nape', guides: nape, n: 18, k: 8, r0: 0.0055, r1: 0.005, flat: 0.4, w0: W0 * 0.62, w1: W1 * 0.3, frizz: 0.003, cut: 0.7, aoIn: 0.4, aoRoot: 0.7, round: 0.6 },
     { name: 'knot', guides: loops, n: H.knot.kids, k: 14, r0: 0.014, r1: 0.009, flat: 0.45, w0: W0, w1: W0 * 0.85, frizz: 0.003, fly: 0.07, flyR: 1.6, flyLift: 0.012, cut: 0.2, minH: 0.004, bone: 1, aoIn: 0.14, aoRoot: 0.85, round: 0.95 },
-    { name: 'ends', guides: ends, n: 14, k: 8, r0: 0.006, r1: 0.001, rPow: 0.7, flat: 0.7, w0: W0, w1: W1, frizz: 0.003, fly: 0.12, flyR: 2, cut: 0.4, bone: 1, aoIn: 0.45, aoRoot: 0.6, round: 0.7 },
-    { name: 'loose', guides: loose, n: 24, k: 12, r0: 0.007, r1: 0.003, flat: 0.7, w0: W0, w1: W1, frizz: 0.002, fly: 0.06, flyR: 1.8, cut: 0.2, bone: 1, boneW: () => 1, aoIn: 0.35, aoRoot: 0.7, round: 0.8 },
+    { name: 'ends', guides: ends, n: 30, k: 8, r0: 0.008, r1: 0.0065, flat: 0.7, w0: W0 * 0.66, w1: W1 * 0.3, frizz: 0.004, fly: 0.03, flyR: 1.4, cut: 0.65, bone: 1, aoIn: 0.45, aoRoot: 0.6, round: 0.7 },
+    { name: 'loose', guides: loose, n: 70, k: 12, r0: 0.012, r1: 0.009, flat: 0.6, w0: W0 * 0.7, w1: W1 * 0.4, frizz: 0.003, fly: 0.02, flyR: 1.4, cut: 0.45, bone: 1, boneW: () => 1, aoIn: 0.35, aoRoot: 0.7, round: 0.8 },
   ];
   return { seed: 0x51ed27, scalp: S, layers };
 }

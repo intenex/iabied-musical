@@ -64,6 +64,10 @@ export type Field = (x: number, y: number, z: number) => number;
  *   area           the area lights' share of the highlights (the window, the screens, the rims: they surround a head, and at
  *                  full strength their lobes summed to an even brown over all of it; with the highlights off the hair is black)
  *   minPx          the thinnest a strand is drawn (pixels)
+ *   floor, knee    the low-light floor: where the lit hair is darker than about `knee` (scene-linear luminance) a little of
+ *                  the hair's own warm tone is added, shaped by the lock's depth, the lock's and the strand's tone and the
+ *                  outline's rim, so locks still read in the dim films; it fades out as the hair gets light (nothing in a
+ *                  normally lit scene). 0 = off
  */
 export const HAIR_LOOK = {
   wrap: 0.25,
@@ -88,6 +92,8 @@ export const HAIR_LOOK = {
   area: 0.4,
   amb: 7,
   minPx: 1.15,
+  floor: 0.012,
+  knee: 0.02,
 };
 
 /** the cap under the strands: the hair's colour × `dark`, matte */
@@ -427,6 +433,7 @@ uniform vec4 uHairLobe;
 uniform vec4 uHairMix;
 uniform vec4 uHairTone;
 uniform vec3 uHairBack;
+uniform vec4 uHairFloor;
 // the strand's two highlights for a light from L (view space), without the light's colour
 vec3 hairLobes( vec3 L, vec3 V, vec3 N ) {
   vec3 T = normalize( vHairT );
@@ -474,6 +481,7 @@ export function strandMaterial(o: { color: number; env?: THREE.Texture; envI?: n
     uHairMix: { value: new THREE.Vector4(K.kk, K.self, K.jitter, K.rootU) },
     uHairTone: { value: new THREE.Vector4(K.tone[0], K.tone[1], K.root, K.tip) },
     uHairBack: { value: new THREE.Vector3(warm.r, warm.g, warm.b).multiplyScalar(K.back) },
+    uHairFloor: { value: new THREE.Vector4(warm.r * K.floor, warm.g * K.floor, warm.b * K.floor, K.knee) },
   };
   m.userData.hairUniforms = uniforms;
   const prev = m.onBeforeCompile;
@@ -525,6 +533,19 @@ export function strandMaterial(o: { color: number; env?: THREE.Texture; envI?: n
       'area lights',
     );
     f = swap(f, '#include <aomap_fragment>', `reflectedLight.indirectSpecular *= ${K.envSpec.toFixed(3)};\nreflectedLight.indirectDiffuse *= ${K.amb.toFixed(3)};\n#include <aomap_fragment>`, 'room reflection');
+    // the low-light floor (HAIR_LOOK.floor): the locks' structure in the hair's own tone where the lit hair is near black
+    f = swap(
+      f,
+      '#include <opaque_fragment>',
+      `{
+	float hLum = dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) );
+	float hRim = 1.0 - clamp( abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ), 0.0, 1.0 );
+	float hStruct = ( 0.3 + 0.7 * vAO ) * max( 0.0, 0.55 + 1.0 * ( vHairP.z - 0.5 ) + 0.4 * ( vHairP.y - 0.5 ) * vHairP.w + 0.7 * hRim * hRim );
+	outgoingLight += uHairFloor.rgb * hStruct * exp( -hLum / max( uHairFloor.a, 1e-5 ) );
+}
+#include <opaque_fragment>`,
+      'low-light floor',
+    );
     sh.fragmentShader = f;
   };
   m.customProgramCacheKey = () => `${prevKey.call(m)}-strands`;

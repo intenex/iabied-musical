@@ -108,3 +108,42 @@ first frame), measured at the second landing: June's close at 41: 0.26-0.41 s ag
 The page's first frame (the bake) went from 4.8 s to 5.6 s. June is now about 23,000 strands (about 0.6 M vertices), Felix
 about 15,000 plus 10,000 stubble hairs (the fringe's strand count went up after the measurement: not re-timed).
 A 2.2 s 720p clip at the film's own sub-frame counts rendered in 2 min 30 s on 3 workers.
+
+## hair2 (r3-hair2): June's scribbles, temple, fringe tips, ropes from behind, the dim films
+
+A short fix-up after the director's and the integration check's reviews. June's groom only (`hair-groom.ts`), plus one
+shared shading constant (`hair.ts HAIR_LOOK.floor`). Felix's groom and stubble are untouched.
+
+**What changed**
+- **No lone strand over bare skin.** The `ear` lock, the `wisps` layer (the thin fringe strands past the eye's corner and
+  the second ear strand) are gone: `JUNE_HAIR.fringe.thin` is 0 and a thin lock is never pushed. The fringe's flyaways are
+  down to `fly` 0.004 at `flyR` 1.2 (they left the lock and drew as lines on the forehead).
+- **The temple is filled.** `JUNE_HAIRLINE.temple` (0.01) brings the line forward between the fringe's end and the sideburn
+  (a bump at azimuth 0.95, 0.18 wide); `JUNE_HAIRLINE.ragged` (0.003) makes it wander from the part to the ear (clean behind
+  the ear and at the nape). The cap follows (`sculpt.ts` reads `HAIRLINE`). On top, the new **`temple` layer**
+  (`JUNE_HAIR.temple`): 130 short locks a side of 22 fine strands, rooted at random along the line from azimuth `from`
+  (0.52, under the fringe) to just behind the ear, combed down and back toward the ear, `len` 0.014-0.03 (about a
+  centimetre past the line; `ear` 0.3 of that over the ear), bowing `fwd` toward the face, turning `back` at the tip. On the
+  head (no lock bone). Evenly spaced equal tufts read as a braid: the roots, lengths and turns are random on purpose.
+- **A finer fringe.** 96 + 42 locks of 64 strands (was 90 + 40 of 46), strands 0.66 the width at the root and 0.28 at the
+  tip, the lock keeps its width to the tip (`r1` 0.0068 of `r0` 0.0078), more frizz (0.0034), tips held higher over the
+  brow (`over` 0.02-0.04).
+- **From behind (book-06 at 18 and 30, book-20 at 6).** The nape's wisps are 18 short soft tufts (0.01-0.028 long, 18 fine
+  strands, no taper to a point); the knot's `ends` are shorter, fuller tufts (30 strands, `r1` 0.0065); the two `loose`
+  loops are soft wide locks (70 fine strands, `r0` 0.012) and no longer cords.
+- **The dim films (book-10, 11, 12).** `HAIR_LOOK.floor` (0.012) and `knee` (0.02): where the lit hair is darker than about
+  `knee` in scene-linear luminance, a little of the hair's own warm tone is added, shaped by the depth in the lock, the
+  lock's and the strand's tone and the outline's rim, fading out as the hair gets light (`exp(-lum / knee)`), so a normally
+  lit scene is unchanged. Shared by June and Felix (one constant). `floor: 0` turns it off.
+
+**Checked** (1080p, `&toysamples=4`): book-01 at 41, 46, 60 (16:9) and 60 (9:16), book-19 at 51, book-06 at 18 and 30,
+book-20 at 6, book-10 at 60. Evidence in the main checkout: `out/r3/hair2/base/` (before; `tz2.png` is the temple with
+and without strands) and `out/r3/hair2/d/` (after; `grid.png` the closes, `grid2.jpg` 19, 10, 20 and 01 at 46).
+
+**Left (ranked)**
+1. The temple's edge is soft but a little woolly in the biggest closes (short curled tufts); the reference has longer
+   smooth face-framing locks. A fuller swept lock there needs strands that fade at the tip (the material has no alpha: a
+   strand is opaque at `minPx`), or it scribbles again.
+2. A small skin gap can show where the fringe's last lock lifts off the temple's tufts (book-06 at 18).
+3. The low-light floor was judged on book-10 at 60 and book-06 only: look at 11 and 12 and nudge `floor` / `knee`.
+4. Not re-timed: June has about 5,700 more temple strands and 2,300 more fringe strands than at the cost measurement.
