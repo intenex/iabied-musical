@@ -244,7 +244,9 @@ const R3_FRAME = {
  * (`checks`, as the plans are: the same for every render worker): the furthest step back, of `steps`, that at every sample
  * stays where keepInRoom and keepOutOfSolids leave it, `gap` m off the other's body, and brings no more of the other, of
  * their props, of the furniture near the lens, of the coats or of the box over the face into the frame than the plan's own
- * camera has. `&toyr3pull=0` off; `&toyr3pull=close,single,max` to try.
+ * camera has. With it, once per shot: `rise` (a camera under an upturned face comes up), `read` (a reader's close plays as
+ * a medium, as far as the step back then brings the lens to `read.lens` deg or under) and `swings` (round the subject where
+ * straight back is blocked). `&toyr3pull=0` off; `&toyr3pull=close,single,max` to try.
  */
 const R3_PULL_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3pull') : null;
 const R3_PULL_QV = R3_PULL_Q && R3_PULL_Q.includes(',') ? R3_PULL_Q.split(',').map(Number) : null;
@@ -255,6 +257,28 @@ const R3_PULL = {
   steps: [1, 0.85, 0.7, 0.55, 0.4, 0.25, 0.12],
   checks: [0.02, 0.26, 0.54, 0.81, 0.99],
   gap: 0.45,
+  /**
+   * the low close: a seated subject looking up at someone standing shows the lens the underside of the face (01's close of
+   * Felix at 9.23: his face pitched up 17 deg at June, the camera at his own head height, looking up his nose). Where the
+   * face's pitch is more than `allow` rad above the line to the lens (the samples' mean), the camera rises until it is
+   * within `allow`, at most `max` m (the furthest of `steps` of it that stays clear), aimed where it was
+   */
+  rise: { allow: 0.1, max: 0.5, least: 0.04 },
+  /**
+   * a reader's close plays as a medium: where the subject holds a page or a phone up (pageWeight) at half the samples or
+   * more, the lens widens about the eye-line until the lower hand sits `hand` of the frame's height from the top, at most
+   * `max` times (the reference's ref_017: head, shoulders, both hands and the letter in the frame)
+   */
+  read: { hand: 0.9, max: 1.6, lens: 36 },
+  /**
+   * where straight back is blocked (the other stands beside the lens's axis and would come into the frame: June and her
+   * box in 01's close of Felix at 9.23), the camera may first swing this far round the subject, away from the other (rad;
+   * the smallest that buys `gain` more step back), while it still sees the face within `face` rad of square at most
+   * samples
+   */
+  swings: [0, 0.25, 0.45],
+  gain: 0.12,
+  face: 1.0,
 };
 const CLOSE_LIGHT = {
   direct: CLOSE_QV?.[0] ?? R3_CLOSE.direct,
@@ -782,6 +806,12 @@ interface ShotPlan {
   adjSet?: boolean;
   /** how far back the played camera stands on a longer lens (R3_PULL: 1 = where the plan put it), once per shot */
   pull?: number;
+  /** how far the played camera is raised toward an upturned face (R3_PULL.rise, m), once per shot */
+  rise?: number;
+  /** how much wider the played lens is so a reader's hands and page are in the frame (R3_PULL.read: 1 = none) */
+  wide?: number;
+  /** the played camera swung round its subject, away from the other, where straight back was blocked (R3_PULL.swings, rad) */
+  swing?: number;
 }
 interface PlanSample {
   t: number;
@@ -1709,6 +1739,10 @@ class ToyLook implements Look {
       if (eye) cam = eyeBand(cam, eye, aspect, P);
       if (DEBUG_CAM && eye && sc) console.warn(`[toy-eyeband] t ${f.t.toFixed(2)} ${kind} ${f.shot.subject} steady ${eyeV(cam, eye, aspect).toFixed(4)} posed ${eyeV(cam, eyeFront(sc), aspect).toFixed(4)}`);
     }
+    // (swung round the subject where straight back was blocked: R3_PULL.swings)
+    if ((kind === 'close' || kind === 'single') && plan.swing && a) cam = swingAbout(cam, a, plan.swing);
+    // (raised toward an upturned face: R3_PULL.rise; the aim stays)
+    if ((kind === 'close' || kind === 'single') && plan.rise) cam = { ...cam, pos: cam.pos.clone().setY(cam.pos.y + plan.rise) };
     // (the longer lens and the eyes on the upper third: R3_FRAME; a 9:16 close or single is sized in portraitSingle)
     if ((kind === 'close' || kind === 'single' || kind === 'ots') && a && !R3_FRAME.off) {
       const sc = f.shot.subject ? this.chars.get(f.shot.subject) : undefined;
@@ -1725,7 +1759,8 @@ class ToyLook implements Look {
       // (the longer lens by how much smaller the subject's head is than the toy's: Okafor and Ada keep the old lens)
       const small = sc ? Math.max(0, Math.min(1, (1 - DIMS[sc.id].headScale) / 0.22)) : 0;
       const z = P && kind !== 'ots' ? 1 : P ? R3_FRAME.otsPort : R3_FRAME.zoom[kind] ?? 1;
-      if (eye) cam = r3Frame(cam, eye, crown, aspect, P, 1 + (z - 1) * small);
+      // (a reader's wider lens: R3_PULL.read)
+      if (eye) cam = r3Frame(cam, eye, crown, aspect, P, (1 + (z - 1) * small) / (kind === 'ots' ? 1 : (plan.wide ?? 1)));
     }
     // (and stepped back on a longer lens: R3_PULL)
     if ((kind === 'close' || kind === 'single') && a && (plan.pull ?? 1) > 1) cam = pullBack(cam, a, plan.pull!);
@@ -1918,7 +1953,7 @@ class ToyLook implements Look {
       if (!R3_PULL.off && !P && !FORCE_CAM && !FREE_CAM) {
         this.planning = true;
         try {
-          plan.pull = this.shotPull(f, cams, P, aspect, plan);
+          this.shotPull(f, cams, P, aspect, plan);
         } finally {
           this.planning = false;
         }
@@ -1935,65 +1970,163 @@ class ToyLook implements Look {
     }
     return plan;
   }
-  /** R3_PULL: the furthest step back that stays clear at every sample of the shot (1: none) */
-  private shotPull(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number, plan: ShotPlan): number {
+  /**
+   * R3_PULL, once per shot, from poses sampled across it: the rise toward an upturned face (plan.rise), a reader's wider
+   * lens (plan.wide), then the furthest step back that stays clear at every sample (plan.pull; 1: none)
+   */
+  private shotPull(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number, plan: ShotPlan) {
     const sh = f.shot;
     const kind = playedKind(sh.kind, plan);
     const want = R3_PULL.lens[kind];
-    if (!want || !sh.subject) return 1;
+    if (!want || !sh.subject) return;
+    const sc = this.chars.get(sh.subject);
+    if (!sc) return;
     const pctx = this.cheatCtx(frameAtT(f, sh.t0), cams, P, aspect, true).ctx;
     const base = plan.base ?? this.chooseWide(f, cams, P, aspect);
     const t1 = Math.min(sh.t1, sh.t0 + 12);
-    let pull = R3_PULL.max;
-    for (const k of R3_PULL.checks) {
-      const ts = sh.t0 + (t1 - sh.t0) * k;
+    const times = R3_PULL.checks.map((k) => sh.t0 + (t1 - sh.t0) * k);
+    // (each sample posed afresh: the camera reads the posed eyes and crown)
+    const at = (ts: number, pl: ShotPlan) => {
       const fs = frameAtT(f, ts);
       const holds = this.perf.pose(fs, pctx);
       const hn = this.headsNow();
-      const a = this.standIn(sh, hn, ts)[sh.subject];
-      if (!a) continue;
-      const c0 = this.shotCam(fs, hn, base, P, aspect, { ...plan, pull: 1 }, holds);
-      const mWant = Math.min(pull, Math.tan((c0.fov * Math.PI) / 360) / Math.tan((want * Math.PI) / 360));
-      if (!(mWant > 1.02)) return 1;
-      const body = this.bodyOf(sh.other);
-      const blockers = this.heldBlockers(holds, fs);
-      const cover = this.coverPoints(ts);
-      const share0 = body ? otherRayShare(c0, body, a, aspect) : 0, near0 = setNear(c0, aspect), intr0 = intrusion(c0, blockers, aspect), cov0 = faceCover(c0, a, cover), clut0 = fgClutter(c0, aspect, a);
-      let why = '';
-      const ok = (c: CamPose) => {
-        const t = { ...c, pos: c.pos.clone(), target: c.target.clone() };
-        keepInRoom(t);
-        keepOutOfSolids(t);
-        why = 'set';
-        if (t.pos.distanceTo(c.pos) > 1e-4) return false;
-        why = 'body';
-        if (body && bodyGap(c.pos, body) < R3_PULL.gap) return false;
-        why = 'other';
-        if (body && otherRayShare(c, body, a, aspect) > share0 + 0.005) return false;
-        why = 'near';
-        if (setNear(c, aspect) > Math.max(SET_NEAR.ok, near0)) return false;
-        why = 'props';
-        if (intrusion(c, blockers, aspect) > intr0 + 1e-3) return false;
-        why = 'cover';
-        if (faceCover(c, a, cover) > cov0 + 1e-3) return false;
-        why = 'coats';
-        return fgClutter(c, aspect, a) <= clut0 + 1e-3;
-      };
-      let m = 1;
-      const whys: string[] = [];
-      for (const st of R3_PULL.steps) {
-        const mm = 1 + (mWant - 1) * st;
-        if (ok(pullBack(c0, a, mm))) {
-          m = mm;
+      const a = this.standIn(sh, hn, ts)[sh.subject!] as THREE.Vector3 | undefined;
+      return a ? { fs, holds, a, cam: this.shotCam(fs, hn, base, P, aspect, pl, holds) } : null;
+    };
+    const clear = (c: CamPose) => {
+      const t = { ...c, pos: c.pos.clone(), target: c.target.clone() };
+      keepInRoom(t);
+      keepOutOfSolids(t);
+      return t.pos.distanceTo(c.pos) < 1e-4;
+    };
+    const body = () => this.bodyOf(sh.other);
+    // 1. the rise: the face's pitch over the line to the lens, the samples' mean
+    let need = 0, n = 0;
+    for (const ts of times) {
+      const s0 = at(ts, { ...plan, pull: 1, rise: 0, wide: 1 });
+      if (!s0) continue;
+      const eye = sc.eyeWorld();
+      const fwd = V(0, 0, 1).applyQuaternion(sc.headQuat());
+      const pitch = Math.asin(Math.max(-1, Math.min(1, fwd.y)));
+      const dh = Math.hypot(s0.cam.pos.x - eye.x, s0.cam.pos.z - eye.z);
+      need += Math.max(0, dh * Math.tan(Math.max(0, pitch - R3_PULL.rise.allow)) - (s0.cam.pos.y - eye.y));
+      n++;
+    }
+    let rise = n ? Math.min(R3_PULL.rise.max, need / n) : 0;
+    if (rise < R3_PULL.rise.least) rise = 0;
+    // 2. with it: that it stays clear, the reader's wider lens, and what each sample needs for the pull
+    let wide = 1;
+    if (rise > 0)
+      for (const st of [...R3_PULL.steps, 0]) {
+        const r = rise * st;
+        let all = true;
+        for (const ts of times) {
+          const s1 = at(ts, { ...plan, pull: 1, rise: r, wide: 1 });
+          const bo = body();
+          if (s1 && (!clear(s1.cam) || (bo && bodyGap(s1.cam.pos, bo) < R3_PULL.gap))) all = false;
+        }
+        if (all) {
+          rise = r;
           break;
         }
-        whys.push(why);
       }
-      pull = Math.min(pull, m);
-      if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} sample ${ts.toFixed(2)} fov ${c0.fov.toFixed(1)} want ${mWant.toFixed(2)} clear ${m.toFixed(2)}${whys.length ? ' stopped by ' + whys.join(',') : ''} cam ${c0.pos.toArray().map((x) => x.toFixed(2))}`);
-      if (pull <= 1.02) return 1;
+    let needWide = 1;
+    {
+      let w = 0, reads = 0, m = 0;
+      for (const ts of times) {
+        const s1 = at(ts, { ...plan, pull: 1, rise, wide: 1, swing: 0 });
+        if (!s1) continue;
+        m++;
+        if (this.pageWeight(sh.subject, ts, true) < 0.5) continue;
+        reads++;
+        const hL = new THREE.Vector3().setFromMatrixPosition(sc.handWorld('L')), hR = new THREE.Vector3().setFromMatrixPosition(sc.handWorld('R'));
+        const ve = eyeV(s1.cam, eyeFront(sc), aspect), vh = Math.max(eyeV(s1.cam, hL, aspect), eyeV(s1.cam, hR, aspect));
+        w += Math.max(1, (vh - ve) / Math.max(0.1, R3_PULL.read.hand - ve));
+      }
+      if (reads > 0 && reads * 2 >= m) needWide = Math.min(R3_PULL.read.max, w / reads);
     }
-    return pull;
+    // 3. the step back, straight or after a swing round the subject away from the other
+    const search = (wd: number) => {
+      let best = { pull: 1, swing: 0, fov: 0 };
+      let sgn = 0;
+      for (const sw of R3_PULL.swings) {
+        let pull = R3_PULL.max, fov = 0, seen = 0, cnt = 0;
+        for (const ts of times) {
+          const s2 = at(ts, { ...plan, pull: 1, rise, wide: wd, swing: 0 });
+          if (!s2) continue;
+          const { a, cam: c0, fs, holds } = s2;
+          fov = c0.fov;
+          const mWant = Math.min(pull, Math.tan((c0.fov * Math.PI) / 360) / Math.tan((want * Math.PI) / 360));
+          if (!(mWant > 1.02)) {
+            pull = 1;
+            break;
+          }
+          const bo = body();
+          const ob = sh.other ? this.headsNow()[sh.other] : undefined;
+          // (the swing's side, held for the shot: the one that takes the lens further from the other)
+          if (sw > 0 && !sgn) sgn = ob && swingAbout(c0, a, sw).pos.distanceTo(ob) < swingAbout(c0, a, -sw).pos.distanceTo(ob) ? -1 : 1;
+          const cS = sw > 0 ? swingAbout(c0, a, sgn * sw) : c0;
+          cnt++;
+          if (profileOf(cS, a, V(0, 0, 1).applyQuaternion(sc.headQuat()).setY(0).normalize()) <= R3_PULL.face) seen++;
+          const blockers = this.heldBlockers(holds, fs);
+          const cover = this.coverPoints(ts);
+          const share0 = bo ? otherRayShare(c0, bo, a, aspect) : 0, near0 = setNear(c0, aspect), intr0 = intrusion(c0, blockers, aspect), cov0 = faceCover(c0, a, cover), clut0 = fgClutter(c0, aspect, a);
+          let why = '';
+          const ok = (c: CamPose) => {
+            why = 'set';
+            if (!clear(c)) return false;
+            why = 'body';
+            if (bo && bodyGap(c.pos, bo) < R3_PULL.gap) return false;
+            why = 'other';
+            if (bo && otherRayShare(c, bo, a, aspect) > share0 + 0.005) return false;
+            why = 'near';
+            if (setNear(c, aspect) > Math.max(SET_NEAR.ok, near0)) return false;
+            why = 'props';
+            if (intrusion(c, blockers, aspect) > intr0 + 1e-3) return false;
+            why = 'cover';
+            if (faceCover(c, a, cover) > cov0 + 1e-3) return false;
+            why = 'coats';
+            return fgClutter(c, aspect, a) <= clut0 + 1e-3;
+          };
+          let m = 1;
+          const whys: string[] = [];
+          for (const st of R3_PULL.steps) {
+            const mm = 1 + (mWant - 1) * st;
+            if (ok(pullBack(cS, a, mm))) {
+              m = mm;
+              break;
+            }
+            whys.push(why);
+          }
+          pull = Math.min(pull, m);
+          if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} wide ${wd.toFixed(2)} swing ${(sgn * sw).toFixed(2)} sample ${ts.toFixed(2)} fov ${c0.fov.toFixed(1)} want ${mWant.toFixed(2)} clear ${m.toFixed(2)}${whys.length ? ' stopped by ' + whys.join(',') : ''} cam ${c0.pos.toArray().map((x) => x.toFixed(2))}`);
+          if (pull <= 1.02) {
+            pull = 1;
+            break;
+          }
+        }
+        // (a swung camera must still see the face at most samples)
+        if (sw > 0 && seen * 2 < cnt) continue;
+        if (pull > best.pull + (sw > 0 ? R3_PULL.gain : 0)) best = { pull, swing: sgn * sw, fov };
+        else if (!best.fov) best.fov = fov;
+        if (best.pull >= R3_PULL.max - 1e-6) break;
+      }
+      return best;
+    };
+    // (a reader's wider lens only as far as the step back then brings the lens to read.lens or under; else less of it)
+    let got = { pull: 1, swing: 0, fov: 0 };
+    for (const wd of needWide > 1.02 ? [needWide, (needWide + 1) / 2, 1] : [1]) {
+      got = search(wd);
+      wide = wd;
+      const lensDeg = (Math.atan(Math.tan((got.fov * Math.PI) / 360) / got.pull) * 360) / Math.PI;
+      if (wd === 1 || lensDeg <= R3_PULL.read.lens) break;
+    }
+    const pull = got.pull;
+    if (DEBUG_CAM) console.warn(`[toy-pull] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} rise ${rise.toFixed(3)} wide ${wide.toFixed(2)} swing ${got.swing.toFixed(2)} pull ${pull.toFixed(2)}`);
+    plan.swing = got.swing;
+    plan.rise = rise;
+    plan.wide = wide;
+    plan.pull = pull;
   }
   private shotPlan0(f: StageFrame, ctx: PerformCtx, cams: Record<string, CamPose>, P: boolean, aspect: number): ShotPlan {
     if (this.planning) return this.shotPlanIn(f, ctx, cams, P, aspect);
