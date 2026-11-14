@@ -19,7 +19,9 @@ off: 0 issues both ways (`out/r3/lips/qa/`). Clips with sound, before (`&toyoff=
 under each: `out/r3/lips/review/r3-lips-all-book-01-36-48-land-pair.mp4`, `...-book-01-81-88-land-pair.mp4` (and 16
 28-34, 19 50-57, 10 64-66 where the queue got to them: `ls out/r3/lips/review`). Stills from them:
 `out/r3/lips/review/fr/p-41.63.jpg`, `fr/felix-pair.jpg`. Ada and Okafor in the lab (`out/r3/lips/lab/ada-okafor.jpg`):
-the same shapes on their old heads, nothing broken.
+the same shapes on their old heads, nothing broken; Okafor speaking in the film, 10 at 3.12, 19.74, 22.0
+(`out/r3/lips/st/okafor-10.jpg`, off over on): the teeth read, the tongue no longer a white blob. June's laugh 19 50.6
+and Felix's "Don't." 16 29.78 (`out/r3/lips/st/c-16-19.jpg`, `review/fr/felix16-pair.jpg`): nothing toothy or broken.
 
 **The exact next step** (what is left, ranked):
 1. **Look at the clips with sound** and fix what they show: `out/r3/lips/review/r3-lips-all-book-01-36-48-land-{before,after,pair}.mp4`
@@ -27,8 +29,9 @@ the same shapes on their old heads, nothing broken.
    (`PREFIX=r3-lips REVIEW=out/r3/lips/review bash tools/toyface/lipspair.sh all <film> <t0> <t1> land '&toyoff=lipsr3' '' http://127.0.0.1:5461`;
    don't edit `src/` or rebase while one renders on that server).
 2. **The face QA** on those spans, on against off: `npx tsx render/toy-qa.ts --video book-01 --from 36 --to 48 --kinds teeth-through,lip-cross --crops 0 --skin land --out <dir> --base http://127.0.0.1:5461` and again with `--q '&toyoff=lipsr3'` (the lower teeth edge and the lower tongue are the risks).
-3. **The pucker's hole shows the teeth as a brown bar** (the lab's OO and W): with `teethlow` the upper row sits behind the
-   hole. face.ts MOUTH_SHADE darkens them (roundMin 0.75); try 0.95, or lift the upper row out of the hole with lipPucker.
+3. **Look again at the pucker's hole and the tongue** now that r3-skin's 5472d14bd is in (materials.ts `MOUTH_IN_SEAL`
+   0.8: the inside near black through a sealed pucker; `TONGUE_SPEC` 0.25: the tongue's highlight): the lab's OO, W and
+   L tiles. If the tongue is now too dark with face.ts TONGUE_DIM on top, raise TONGUE_DIM.k from 0.5.
 4. **The open mouth's top lip is a flat line**; the reference's keeps its bow (an M) as it lifts. `upperLipRaise`'s field in
    sculpt-face.ts: raise the two peaks more than the middle.
 5. **The lower teeth as tips on the widest opens** (reference #2175, #921): ours shows none; `lowerLipDepress` on a
@@ -40,12 +43,13 @@ the same shapes on their old heads, nothing broken.
 but for envcorr's 6); `npx tsx tools/toyface/lipstrace.mts` + `lipsdiff.py` for "a switch off is identical".
 
 **Asks.**
-- r3-face: the mouth-shape spec below (the table's "needs from the sculpt" column). The four that matter most: the upper
-  teeth sit where an open mouth shows their lower half under the top lip; the lips keep their thickness as they part
-  (rounded corners, never a slot); a pucker narrows the mouth to about half and pushes the lips forward; the F/V bite
-  shows the upper teeth resting on the lower lip with no dark gap.
-- r3-skin: the mouth's inside near black-maroon, the tongue a soft salmon that only reads on wide shapes, the teeth a warm
-  off-white band without drawn gaps.
+- r3-face (rest shape, yours): June's and Felix's lips at rest are right for the speech shapes; if the lips change again,
+  re-run the lips lab front and profile and tell r3-lips' successor. The sculpt's getters (`TEETH.edgeU`, `JAW.ell`) and
+  `LIP_BOW` in the upperLipRaise field are r3-lips' switches: keep them when you edit round them.
+- r3-skin: done (5472d14bd). Nothing open.
+- r3-acting: none. (`voiceWordSpans` is still what times a word.)
+- r3-body: two hooks in your files, `// r3:lips`: bake.ts posts `location.search` with each job, worker.ts keeps it in
+  `globalThis.__toyQuery` (the sculpt switches read it).
 
 ## Landed (each behind `&toyoff=<name>`, node `TOY_OFF=`; `lipsr3` turns all of this round's off)
 
