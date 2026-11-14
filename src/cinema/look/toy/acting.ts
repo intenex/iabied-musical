@@ -89,6 +89,8 @@ const QUESTION = { roll: 0.07, pitch: -0.035, brow: 0.35, rise: 0.35, hold: 0.5 
  * smarter mind", review r8; `__toyAB.mindheld = false` switches `held` off)
  */
 const MIND_AS = { others: new Set(['people', 'folks', 'guys', 'men', 'women', 'researchers', 'experts', 'scientists']), held: new Set(['experiment', 'experiments']), back: 4 };
+/** EXPRESS_SEAT: the most of an attitude's body (express.ts) a seated actor takes: the lean in and back (rad), the shoulders' drop */
+const EXPRESS_SEAT = { in: 0.07, back: 0.04, drop: 0 };
 /** TILT_EASE: a head tilt's change (the listener's beats, the pauses' tilts: tilts2) eased over this long (s) */
 const TILT_EASE = 0.9;
 /** look-dev: switches read at pose time (globalThis.__toyAB), as perform.ts' abOn */
@@ -1805,10 +1807,16 @@ export class Acting {
   /** BIG_BEAT: in off the chair back behind a big beat, the shoulders forward; and UPPER.chest's lean into each accent */
   private bigPosture(id: string, t: number, o: { lean: number; pitch: number; roll: number; yaw: number; shrug: number }) {
     // (express.ts EXPRESS: the attitude's body, the lean in on a plea, the shoulders up when anxious, dropped when spent)
+    // (EXPRESS_SEAT: seated, with the forearms on the table, the lean in at most `in`, back at most `back`, and the shoulders
+    // dropped at most `drop`: at a plea's full 0.13 June's forearm went 1.2 cm into her mug, and grief's dropped shoulders
+    // put her elbow 1.4 cm into the table top, 16 at 44.1 and 34.4)
     {
       const xp = expressAt(this.scene, id, t);
-      o.lean += xp.body.lean;
-      o.shrug += xp.body.shrug;
+      const st = this.scene.blocking.at(Math.max(0, t)).actors[id];
+      const kS = st?.posture === 'sit' ? ss(0, 1, st.postureU) : 0;
+      const S = EXPRESS_SEAT;
+      o.lean += xp.body.lean + (Math.max(-S.back, Math.min(S.in, xp.body.lean)) - xp.body.lean) * kS;
+      o.shrug += xp.body.shrug + (Math.max(-S.drop, xp.body.shrug) - xp.body.shrug) * kS;
     }
     for (const n of actorOf(this.scene, id).upChest) {
       const x = t - n.t;

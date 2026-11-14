@@ -49,6 +49,10 @@ export const anim2On = (name: string) => animOn(name) && !ANIM_OFF.has('animr2')
  *              old emotion, affect and brow keys back by its weight)
  *   eyesdown   an inward line (grief, tired, worry, hushed ...) starts with the eyes down and brings them up to the other
  *              (express.ts EYES_DOWN)
+ *   eyescalm   no lid lifts off the iris: the old emotion's and affect's eye-widening capped (perform.ts LID_CALM; an
+ *              attitude's own is capped in express.ts EYES_CALM, always)
+ *   changeblink a blink on a change of attitude that no other blink marks (express.ts CHANGE_BLINK)
+ *   readlean   seated, a reader leans in over the page and straightens as the eyes come up (perform.ts READ_LEAN)
  *   readspan   a line read off a page is read to its next tag, not its end: the reader looks up as they start to talk
  *              (perform.ts READ_SPAN)
  */

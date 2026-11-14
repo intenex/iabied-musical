@@ -17,7 +17,7 @@ import { AIM_POINT, aimPointArm, phraseArm, templeShare, type PointLive } from '
 import { lipsyncAt } from './lipsync.ts';
 import { FINGER_WAVE, fingerJoints, handCapsules } from './hands.ts';
 import { animOn, anim2On, anim3On } from './anim.ts';
-import { EXPRESS, expressAt, expressFace, expressGaze } from './express.ts';
+import { CHANGE_BLINK, EXPRESS, expressAt, expressChanges, expressFace, expressGaze } from './express.ts';
 import { headExact } from './sculpt-face.ts';
 import { eyeTurn } from './face.ts';
 import type { Channel, ChannelPose } from './face-rig.ts';
@@ -422,6 +422,10 @@ export const CHAIR_OUT = 0.32;
 const SCOOT = { delay: 0.2, dur: 0.8, lead: 0.9 };
 /** scooting, the feet step (one, then the other) instead of dragging: each foot's share of the scoot, and its lift (m at S 1.45) */
 const SCOOT_STEP = { share: 0.55, lift: 0.035 };
+/** LID_CALM: the most the old lid inputs (the emotion, the affect, the listener's open look) widen the eyes; `&toyoff=eyescalm` */
+const LID_CALM = { on: anim3On('eyescalm'), open: 0.05 };
+/** READ_LEAN: seated, the spine's lean in over a page being read (rad); `&toyoff=readlean` */
+const READ_LEAN = { on: anim3On('readlean'), lean: 0.09 };
 /** READ_SPAN: a line's reading ends `lead` s before its next tag, eased out over `ease` s (readingAt); `&toyoff=readspan` */
 const READ_SPAN = { on: anim3On('readspan'), lead: 0.3, ease: 0.5 };
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
@@ -3090,7 +3094,10 @@ export class Performer {
       const lean = (this.leanAt(plan, t) + actingOf(this.scene).affect(plan.id, t).anger * AFFECT_FACE.anger.lean) * u;
       // (the line's posture, acting.ts POSTURE: the spine alone, never the sit-back's hands drawn to the table's edge, which
       // pulled a hand in the lap up into the top, 16's Felix at 55.2 s)
-      const pl = actingOf(this.scene).posture(plan.id, t).lean * u;
+      // (READ_LEAN: reading a page, the reader is in over it, and straightens as the eyes come up to the other: the
+      // reference's Felix leans to the letter, then sits up to her, beaming)
+      const rdLean = READ_LEAN.on && this.heldBy.get('letter')?.c === c ? READ_LEAN.lean * this.readingAt(plan, t).read : 0;
+      const pl = (actingOf(this.scene).posture(plan.id, t).lean + rdLean) * u;
       if (pl !== 0) body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + pl };
       if (lean !== 0) applyLean(c, body, lean, seatO);
       if (lean < 0) {
@@ -7068,6 +7075,24 @@ export class Performer {
     }
     return clamp(b, 0, 1);
   }
+  /** express.ts CHANGE_BLINK: each actor's attitude changes that no blink of the acting's marks, once */
+  private changeBlinks = new Map<string, number[]>();
+  private changeBlink(plan: ActorPlan, t: number) {
+    let bl = this.changeBlinks.get(plan.id);
+    if (!bl) {
+      const own = actingOf(this.scene).blinkTimes(plan.id);
+      bl = expressChanges(this.scene, plan.id).filter((x) => !own.some((b) => Math.abs(b - x) < CHANGE_BLINK.clear));
+      this.changeBlinks.set(plan.id, bl);
+    }
+    let b = 0;
+    for (const tb of bl) {
+      const x = t - tb;
+      if (x < -0.07 || x > 0.22) continue;
+      // (the acting's blink shape: shut in 0.07 s, held a frame, open over 0.19)
+      b = Math.max(b, x < 0 ? 1 - (x / -0.07) ** 2 : x < 0.035 ? 1 : 1 - Math.pow((x - 0.035) / 0.185, 0.8));
+    }
+    return b;
+  }
   private faceFor(plan: ActorPlan, st: ActorState, cue: ActorCue, f: StageFrame, ctx: PerformCtx, body: BodyPose, precise: boolean): FacePose {
     const c = plan.c;
     const t = f.t;
@@ -7468,8 +7493,11 @@ export class Performer {
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
-    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t, approxHead(c, body), body.yaw, pointOf, f), RUB.shut * rubG, Math.max(lg.shut * Math.min(1, lg.k), LAUGH_LIDS.between) * laughU, xg.blink * xgK);
-    const lids = base.lids + ex[EX.lids] - Math.max(laughU * 0.1, LAUGH_GLOW.lids * glow) + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughUp);
+    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t, approxHead(c, body), body.yaw, pointOf, f), RUB.shut * rubG, Math.max(lg.shut * Math.min(1, lg.k), LAUGH_LIDS.between) * laughU, xg.blink * xgK, this.changeBlink(plan, t) * (1 - laughU));
+    let lids = base.lids + ex[EX.lids] - Math.max(laughU * 0.1, LAUGH_GLOW.lids * glow) + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughUp);
+    // (LID_CALM: the lids never open past `open` of themselves: on the human head a lid lifted off the iris shows white all
+    // round it, a doll's stare (the director, 01 at 41); worry and surprise are the brows', the head's and the mouth's)
+    if (LID_CALM.on && lids < -LID_CALM.open) lids = -LID_CALM.open;
     const squint = ex[EX.squint] + Math.max(laughU * 0.6, LAUGH_GLOW.squint * glow) + AF.anger.squint * af.anger + up.squint * (1 - laughUp);
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
     const shut = 1 - clamp((mouth.open + (ls?.jaw ?? 0)) * 3, 0, 1);

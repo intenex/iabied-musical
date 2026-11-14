@@ -7,20 +7,32 @@ the new `express.ts`, `src/show/director.ts`, `tools/toyact/`, `tools/toyanim/`,
 
 ## RESUME HERE
 
-**State (2026-11-13):** step 1 of the brief is built and landing: EXPRESS, an attitude per thought (below). Steps 2-4
-(scene 01's body acting beat by beat, then 16, 19 and the other films, QA at baseline) are next, in that order.
+**State (2026-11-13, ~05:00 UTC):** step 1 of the brief (the faces act each thought) is landed and judged on r3-face's
+human head and r3-body's proportions; the first of step 2 (Felix and the letter) is landed with it. Everything is behind
+`&toyoff=` switches (the table under "Switches"); `animr3` turns all of round 3's acting off.
 
-**Landed on `anim-r3`:** see "Landings" at the end (shas, what each does, how to switch it off).
+**Landed on `anim-r3`:** see "Landings" at the end.
 
-**The exact next step:** in order,
-1. Re-judge every attitude on r3-face's new head when it lands (rebase; `npx tsx tools/toyact/express.mts 01` prints
-   the track; render the pairs in "How to verify"). The channel names are the rig's, so the poses carry over, but the
-   sizes were tuned on the old bar brows: expect to bring `browInnerUp` down if the new brows are stronger.
-2. Scene 01's body, against the reference (the list under "The reference, shot by shot": the box on the hip, the
-   shoulders, Felix leaning to the letter and sitting back, the look up from the letter to her).
-3. The eyes down, then up to him, on a grief or tired line's start (EXPRESS has the face; the gaze is still the old THINK /
-   LIFE glances).
-4. 16 and 19, then the other films: `express.mts <id>` for each film's track, clips at the strongest tags.
+**What's left, ranked** (the exact next step is item 1):
+1. **The seated rest pose.** Ours still sit square with both palms flat on the table (`restPose`'s 'table'); the
+   reference's Felix rests on his forearms with the hands loose, one over the other, or holds the letter. This is the
+   largest remaining body gap in every seated two-shot. It needs r3-hands' relaxed presets and a QA pass per film (the
+   forearms cross the table's edge), so it wasn't started in this window.
+2. **June with the box, standing (01 at 22-36).** The reference hugs it on one hip with the weight on one leg.
+   `weightShift`'s ARRIVE_SHIFT is switched off while anything is held (her forearm went into the box, 01 at 20-27):
+   the fix is a hip-carry hold of its own (the box against the hip, one arm round it), not the two-handed hold swayed.
+   EXPRESS already raises her shoulders and tilts the head there.
+3. **A blink on each change of attitude** that no other blink marks (listeners' reactions, a tag inside a line). Read
+   `actingOf(scene).blinkTimes(id)` in perform.ts and add one where none is within 0.45 s of an EXPRESS key.
+4. **The sit as one move** (01 at 36.3-38.4): bend first, land the box, turn into the chair, hands still on the box.
+5. **Felix's point across the table** on "Give me a date" (01 at 86-87.8; the reference holds a straight-arm point
+   through the line) and the index up on "There's a vest": scripted gestures in `content/show` (not mine) or a
+   `gestures.ts` kind chosen by the tag ("challenging").
+6. **The other 33 films:** `npx tsx tools/toyact/express.mts <id>` for each track; stills at the lopsided attitudes
+   (the loop in "How to verify"); `out/r3/acting/qascan.sh 5560 <ids>` for what is new with round 3 on. Checked so far:
+   01, 16, 19 (whole-film scans), 05, 08, 10, 13 (stills only).
+7. **Reading with the eyes seen:** Felix reads with the page low (READ.down 0.265), so in his close the lids cover the
+   eyes for the 4.8 s he reads; the reference holds the page at chest height. Raising it needs the close's framing checked.
 
 **How to verify:**
 ```bash
@@ -29,16 +41,30 @@ B=http://127.0.0.1:5460; S=~/code/iabied-musical/out/r3/acting
 npx tsx tools/toyact/express.mts 01            # every key: time, ease, attitude(+colour), weight
 npx tsx tools/toyact/express.mts 01 41 75.9    # the channels, head and body at those times
 # before / after stills (one flag apart)
-npx tsx render/frames.ts --video book-01 --w 1280 --h 720 --at 41,69.5,75.9,82.5 --out $S/x/on  --base $B
-npx tsx render/frames.ts --video book-01 --w 1280 --h 720 --at 41,69.5,75.9,82.5 --out $S/x/off --base $B --q '&toyoff=express'
-$S/pairs.sh $S/x/off $S/x/on $S/x/pairs.jpg book-01 41 69.5 75.9 82.5      # rows of [off | on]
-# a clip with sound and its 12 fps strips
-npx tsx render/render.ts --video book-01 --base $B --w 1280 --h 720 --fps 30 --workers 3 --from 39 --to 49.5 \
+npx tsx render/frames.ts --video book-01 --w 1280 --h 720 --at 16,41,69.5,75.9,82.5 --out $S/x/on  --base $B
+npx tsx render/frames.ts --video book-01 --w 1280 --h 720 --at 16,41,69.5,75.9,82.5 --out $S/x/off --base $B --q '&toyoff=animr3'
+$S/pairs.sh $S/x/off $S/x/on $S/x/pairs.jpg book-01 16 41 69.5 75.9 82.5   # rows of [off | on]
+# a clip with sound and its 12 fps strips (6 tiles a row = 0.5 s)
+npx tsx render/render.ts --video book-01 --base $B --w 1280 --h 720 --fps 30 --workers 3 --from 39.5 --to 49 \
   --audio public/show/audio/book-01.m4a --out $S/c/01-39-49.mp4
-$S/cut.sh $S/c/01-39-49.mp4 $S/c/strips a 12 0-5 5-10.5
+$S/cut.sh $S/c/01-39-49.mp4 $S/c/strips a 12 0-5 5-9.5
+# what round 3 newly puts through anything (the 8 fps scan, on against off; restart the frozen :5560 server first, it
+# serves the code as it was when it started)
+$S/qascan.sh 5560 book-01 book-16 book-19
 ```
 
-**Asks:** none yet.
+**Asks:** none. (r3-hands: item 1 above wants a relaxed resting hand, palm down with the fingers loose and one that lies
+over the other wrist.)
+
+## Switches (anim.ts `anim3On`; `&toyoff=a,b` in a page, `TOY_OFF=a,b` in node; `animr3` = all of them off)
+
+| switch | what | where |
+|---|---|---|
+| `express` | an attitude per thought: the face, the head and the shoulders for each line's tags and each reaction | express.ts EXPRESS, ATTITUDES, TAG_ATTITUDE, RESPOND; perform.ts faceFor (`xp`); acting.ts bigPosture (EXPRESS_SEAT) |
+| `eyesdown` | an inward line starts with the eyes down and brings them up to the other, with a blink | express.ts EYES_DOWN, expressGaze |
+| `eyescalm` | the old emotion's and affect's eye-widening capped (an attitude's own is always capped: express.ts EYES_CALM) | perform.ts LID_CALM |
+| `readspan` | a line read off a page is read only to its next tag: the reader looks up as they start to talk | perform.ts READ_SPAN (readingAt) |
+| `readlean` | seated, the reader is in over the page and straightens as the eyes come up | perform.ts READ_LEAN |
 
 ## EXPRESS: an attitude per thought (`express.ts`; switch `express`, `&toyoff=express`, `animr3` for all of round 3)
 
@@ -74,12 +100,52 @@ inputs, the lids -0.14) with the tags' affect on top: a mild pleasant face with 
   through `acting.posture()` (the lean seated only, as the other posture keys).
 - **Pure in t:** a fold over the actor's keys, each easing the pose so far toward its own (`expressAt`).
 
+- **Calm eyes (the director's review of the first pass on the human head, 2026-11-13: "lids opened past rest show white
+  all round the iris and June stares like a doll"):** `EYES_CALM`. An attitude's lidUp plays at 0.3 of its size, at most
+  0.08 (a startle 0.18); the lift the inner brows give the upper lid (face.ts LIDS.worryOpen) is taken back with 0.24
+  of lidDown per unit of browInnerUp, the lower lid comes up 0.16 of squint per unit; and no attitude shuts the eyes
+  (lidDown at 0.5 of its size, 0.3 at most: at 0.47 Felix was slits through "Fine. Till nine.", 01 at 81.9-83.1). Worry
+  and a plea are the brows', the head's and the mouth's. Knit brows hold the lid where it was (`BROW_OPEN`: without it
+  "Don't use Ada." read sleepy, 16 at 29.5). The old layers' widening is capped too (perform.ts `LID_CALM` 0.05).
+- **Seated** (`EXPRESS_SEAT`, acting.ts): the lean in at most 0.07, back at most 0.04, the shoulders never dropped: at a
+  plea's full 0.13 June's forearm went 1.2 cm into her mug and grief's dropped shoulders put her elbow 1.4 cm into the
+  table top (16 at 44.1 and 34.4); a sit-back of 0.12 put Felix's neck 1.9 cm into his chair (01 at 82).
+- **The mood an actor comes in with** (ENTER): their first line's attitude from the scene's start, at `rest` of it. June
+  walks in with her box exhausted instead of smiling back at Felix's news.
+
 Book-01's track (`express.mts 01`): Felix delight → tease → smug (reading it out) → delight (excited) → tease →
 a startle on the gasp → mock+delight → concern (noticing the box) → surprise+concern ("You quit?") → concern → wince+tease
 ("Oh no") → mock (the trailer voice) → concern (listening) → wince+uneasy → wince → mock+serious → humour ("Fine.") →
 smug+tease → triumph → sceptic → wince+sceptic. June tired → worry+tired → grief+deadpan ("Congratulations.") →
 grief+amused → deadpan → worry+hushed → worry → afraid+angry → serious → urgent → serious → afraid → plead ("Don't sign
 it.") → plead+urgent → frustrated → calm → serious → urgent → afraid+serious → afraid+tender.
+
+## Felix and the letter, June's eyes (step 2's first beats)
+
+- **READ_SPAN** (`readspan`): `readingAt` read the whole of a line tagged "reading", so through "[reading it out] ...
+  Engineer. [excited, talking normally] I'd be building the computers ..." Felix's eyes stayed on the page for 13 s, lids
+  half down (01 at 9.4-22). The reading now ends 0.3 s before the line's next tag (eased over 0.5 s): at 14.1 he looks
+  up to her with the delight attitude and holds it through her silence, the reference's beat.
+- **READ_LEAN** (`readlean`): seated, in over the page 0.09 rad while reading; delight's lean is -0.03, so he sits up
+  about 5 deg as the eyes come up.
+- **EYES_DOWN** (`eyesdown`): a line whose first attitude is inward (grief, tired, hushed, worry, deadpan, frustrated,
+  thinking) starts with the eyes down 0.2 rad (the head 0.05) from 0.5 s before it and brings them up at 0.35 of the
+  line (0.55-1.5 s in; a line under 1.3 s: on its first word) with a blink: June's "Congratulations." and "My job was
+  making sure ...", as the reference's close of her does.
+
+## QA (render/toy-qa.ts, the 8 fps scan, round 3 on against `&toyoff=animr3`)
+
+Whole films 01, 16, 19 with `out/r3/acting/qascan.sh` (results `out/r3/acting/qa/scan-c.txt`): see "Landings" for the
+counts at each landing. What the scan found on the way and what fixed it: Felix's neck in his chair back (humour's lean
+back, eased), June's forearm in her mug and her elbow in the table top (EXPRESS_SEAT), Felix's upper arm 1.0 cm into
+the phone in his pocket for a frame (triumph's raised shoulders, taken out). The continuity (jump) and skin passes were
+not run: at ~4 min a film each they didn't fit the window. Run them before a release: the attitudes ease over 0.16-0.9 s,
+so no step is expected, but it isn't proven.
+
+Evidence on the human head: `out/r3/acting/x5/pA.jpg`, `pB.jpg` ([off | on] at 41, 75.9, 26.3 and 45.2-46.8: off is the
+doll's stare, on the calm eyes with the brows carrying it), `x6/june/book-01_sheet.jpg` and `x6/felix/book-01_sheet.jpg`
+(every attitude of scene 01 in its own shot), `x8/book-01_sheet.jpg` (Felix's lids through "Fine.", June entering, the
+letter), clips `c2/01-12-31-on.mp4` (the look up from the letter, "Congratulations.") and `c3/01-39-49.mp4`.
 
 Evidence (old heads, r3-body's proportions): `out/r3/acting/x1/p1.jpg`, `p2.jpg` (rows of [off | on] at 17.5, 23.2, 41,
 44.5 and 69.5, 75.9, 78, 82.5), `x1/crop1.jpg` (faces at full size: 41 worry, 75.9 the plea, 69.5 Felix unsettled),
@@ -117,3 +183,13 @@ lead (the look up from the letter, eyes down then up); (4) timing with weight (t
 ## Landings
 
 (newest first)
+
+- **"Calm eyes under every attitude ..." (the commit that carries this note's "Calm eyes" section; `git log --grep
+  'Calm eyes'`):** EYES_CALM and LID_CALM (the director's review: no doll's stare, no shut-eyed holds), EXPRESS_SEAT,
+  ENTER (the mood an actor comes in with), READ_LEAN, CHANGE_BLINK (a blink on a change of attitude where the acting has
+  none within 1.1 s: 9 for Felix and 2 for June in 01), a tired line heard attentively. Judged on the human head.
+  Scan QA, round 3 on against off: 01 6 against 7 issues, 16 7 against 9, 19 8 against 11 (`out/r3/acting/qa/scan-c.txt`); nothing new
+  or worse in any.
+- **c77092cdc "Act each thought ...":** EXPRESS (31 attitudes from the tags, speaking and listening), EYES_DOWN, READ_SPAN,
+  `tools/toyact/express.mts`. Judged on the old heads with r3-body's proportions. Scan QA of 01: the two it added (Felix's
+  neck in the chair back at 82, his upper arm 1 cm into the phone at 92.6) fixed before landing.

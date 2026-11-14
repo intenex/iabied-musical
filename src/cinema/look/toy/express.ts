@@ -72,8 +72,8 @@ export const ATTITUDES: Record<AttitudeName, AttitudeDef> = {
   // the brows up, the eyes wide, the lips parted and tight; pulled back a little, the shoulders up
   afraid: D({ browInnerUpL: 0.9, browInnerUpR: 0.8, browOuterUpL: 0.3, browOuterUpR: 0.25, lidUpL: 0.5, lidUpR: 0.42, lipStretchL: 0.4, lipStretchR: 0.3, lipCornerDepressL: 0.2, lipCornerDepressR: 0.15, jawOpen: 0.08 }, -0.01, 0.04, -0.02, 0.4, -1),
   // the inner brows up, the lids heavy, the corners down and the chin bunched; the head and the shoulders down
-  grief: D({ browInnerUpL: 0.95, browInnerUpR: 0.8, lipCornerDepressL: 0.7, lipCornerDepressR: 0.55, chinRaise: 0.55, lidDownL: 0.25, lidDownR: 0.3, lipPress: 0.2 }, 0.07, 0.06, 0.03, -0.3, -1),
-  tired: D({ lidDownL: 0.55, lidDownR: 0.48, browInnerUpL: 0.35, browInnerUpR: 0.28, lipCornerDepressL: 0.25, lipCornerDepressR: 0.2 }, 0.06, 0.05, 0.04, -0.4, -1),
+  grief: D({ browInnerUpL: 0.95, browInnerUpR: 0.8, lipCornerDepressL: 0.7, lipCornerDepressR: 0.55, chinRaise: 0.55, lidDownL: 0.25, lidDownR: 0.3, lipPress: 0.2 }, 0.07, 0.06, 0, -0.3, -1),
+  tired: D({ lidDownL: 0.55, lidDownR: 0.48, browInnerUpL: 0.35, browInnerUpR: 0.28, lipCornerDepressL: 0.25, lipCornerDepressR: 0.2 }, 0.06, 0.05, 0, -0.4, -1),
   // nothing given away: level brows, lids a third down, the lips flat
   deadpan: D({ lidDownL: 0.3, lidDownR: 0.3, browDownL: 0.12, browDownR: 0.1, lipPress: 0.25, lipCornerDepressL: 0.15, lipCornerDepressR: 0.12 }, 0, 0, 0, -0.15, -1),
   // intent: the brows down and together, their middles still up, the eyes open, the lips set; the chin down, in over the table
@@ -84,7 +84,7 @@ export const ATTITUDES: Record<AttitudeName, AttitudeDef> = {
   // not sure of the ground: worry's brows uneven, one eye narrowed, the mouth pulled to a side
   uneasy: D({ browInnerUpL: 0.7, browInnerUpR: 0.45, browDownR: 0.3, squintR: 0.3, lidUpL: 0.15, lipStretchL: 0.2, lipStretchR: 0.4, lipCornerDepressL: 0.2, lipCornerDepressR: 0.15, mouthSide: -0.25, lipPress: 0.2 }, 0, -0.06, -0.03, 0.3, -1),
   // the brows right up, the eyes bright, the smile wide with the cheeks; the chin and the chest up
-  delight: D({ browInnerUpL: 0.5, browInnerUpR: 0.42, browOuterUpL: 0.7, browOuterUpR: 0.58, lidUpL: 0.3, lidUpR: 0.25, lipCornerPullL: 0.95, lipCornerPullR: 0.85, cheekRaiseL: 0.6, cheekRaiseR: 0.52, upperLipRaiseL: 0.2, upperLipRaiseR: 0.18 }, -0.05, 0.05, 0.05, 0.15, 1, { talk: 0.75 }),
+  delight: D({ browInnerUpL: 0.5, browInnerUpR: 0.42, browOuterUpL: 0.7, browOuterUpR: 0.58, lidUpL: 0.3, lidUpR: 0.25, lipCornerPullL: 0.95, lipCornerPullR: 0.85, cheekRaiseL: 0.6, cheekRaiseR: 0.52, upperLipRaiseL: 0.2, upperLipRaiseR: 0.18 }, -0.05, 0.05, -0.03, 0.15, 1, { talk: 0.75 }),
   // one brow up, the grin to that side, the head cocked
   tease: D({ browOuterUpL: 0.8, browInnerUpL: 0.3, browDownR: 0.25, squintR: 0.3, squintL: 0.1, lipCornerPullL: 0.85, lipCornerPullR: 0.55, cheekRaiseL: 0.5, cheekRaiseR: 0.3, dimpleL: 0.3 }, -0.02, 0.09, 0.04, 0, 1, { talk: 0.75 }),
   smug: D({ browOuterUpL: 0.6, browOuterUpR: 0.45, browInnerUpL: 0.2, browInnerUpR: 0.15, squintL: 0.15, squintR: 0.12, lipCornerPullL: 0.7, lipCornerPullR: 0.45, dimpleL: 0.4, lipPress: 0.2, cheekRaiseL: 0.35, cheekRaiseR: 0.2 }, -0.05, 0.07, -0.04, 0, 1, { talk: 0.75 }),
@@ -157,7 +157,7 @@ const TAG_ATTITUDE: [RegExp, AttitudeName][] = [
 
 /** how a listener's face answers the speaker's attitude: [the answer when the listener's own mood isn't dark, when it is] (null: holds) */
 const RESPOND: Record<AttitudeName, [AttitudeName | null, AttitudeName | null]> = {
-  worry: ['concern', 'concern'], plead: ['concern', 'attentive'], afraid: ['concern', 'concern'], grief: ['concern', 'concern'], tired: ['concern', null],
+  worry: ['concern', 'concern'], plead: ['concern', 'attentive'], afraid: ['concern', 'concern'], grief: ['concern', 'concern'], tired: ['attentive', null],
   deadpan: ['attentive', null], serious: ['attentive', 'attentive'], urgent: ['attentive', 'attentive'], angry: ['worry', 'worry'], frustrated: ['attentive', null],
   uneasy: ['attentive', null], delight: ['amused', null], tease: ['amused', null], smug: ['dry', null], mock: ['amused', null], surprise: ['attentive', null],
   concern: ['attentive', null], sceptic: ['attentive', null], wince: ['attentive', null], tender: ['tender', 'tender'], triumph: ['dry', null], calm: ['attentive', 'attentive'],
@@ -171,7 +171,17 @@ const MOUTH_CH: ReadonlySet<string> = new Set(['jawOpen', 'jawFwd', 'jawSide', '
 const SHUT_CH: ReadonlySet<string> = new Set(['jawOpen', 'lipFunnel', 'lipPress', 'mouthClose', 'chinRaise']);
 
 /** an attitude's knit brows hold the eyes open: per unit of browDown past `from`, `up` of lidUp */
-const BROW_OPEN = { from: 0.2, up: 0.7 };
+const BROW_OPEN = { from: 0.1, up: 0.4 };
+/**
+ * EYES_CALM: no attitude pops the eyes (the director, on the new head: "lids opened past rest show white all round the iris
+ * and June stares like a doll"). An attitude's lidUp plays at `lidUp` of its sculpted size and never past `max` (a startle
+ * `shock`: a sliver of white only on a real shock); the lift browInnerUp gives the upper lid (face.ts LIDS.worryOpen) is
+ * taken back with `innerDown` of lidDown per unit of it, so worry and a plea are carried by the brows, the head and the
+ * mouth, with the lower lids up a little (`low` of squint per unit of browInnerUp). And no attitude shuts them: its lidDown
+ * plays at `lidDown` of its size, at most `downMax` with the inner brows' share (on the human head 0.47 of lidDown left
+ * Felix slits through "Fine. Till nine.", 01 at 81.9-83.1: half-lidded is the most a tired or wry face gets)
+ */
+const EYES_CALM = { lidUp: 0.3, max: 0.08, shock: 0.18, innerDown: 0.24, low: 0.16, lidDown: 0.5, downMax: 0.3 };
 
 /** a pose on the way: the face's channels, the head, the body, the feeling's sign and the speech share, all weighted */
 export interface ExpressPose {
@@ -303,6 +313,16 @@ function buildTrack(scene: SceneInfo, id: string): Track {
   const onOf = (n: AttitudeName) => ATTITUDES[n].on ?? 0.42;
   /** the actor's own attitude in force (the last tag of their last line), for RESPOND's dark-mood test and the rest */
   let own: [AttitudeName, AttitudeName | null] | null = null;
+  // (ENTER: an actor comes into the scene already in the mood of their first line, at `rest` of it: June walks in with her
+  // box exhausted, not smiling back at Felix's good news, 01 at 1-5; the reference's June comes through the door worried)
+  {
+    const mine = lines.find((l) => l.speaker === id);
+    const a = mine ? firstAttitude(mine) : null;
+    if (a) {
+      raw.push({ t: -1, on: 0.3, over: 0, pose: poseOf(a, E.rest) });
+      own = a;
+    }
+  }
   for (let li = 0; li < lines.length; li++) {
     const l = lines[li];
     if (l.speaker === id) {
@@ -416,8 +436,14 @@ export function expressFace(p: ExpressPose, speaking: number, shut: number, laug
   // (the brows' knit lowers the upper lid with it (face.ts LIDS.browLid): each unit of browDown past `from` lifts the lid
   // `up` against it, as perform.ts BROW_LID does for the old brows; without it "Don't use Ada." read sleepy, 16 at 29.5)
   for (const s of ['L', 'R'] as const) {
+    // (EYES_CALM: the lids' own widening small and capped, the inner brows' lift of the lid taken back, the lower lid up)
+    const up = Math.min(p.name.startsWith('surprise') ? EYES_CALM.shock : EYES_CALM.max, (o[`lidUp${s}`] ?? 0) * EYES_CALM.lidUp);
+    const inner = o[`browInnerUp${s}`] ?? 0;
     const d = o[`browDown${s}`] ?? 0;
-    if (d > BROW_OPEN.from) o[`lidUp${s}`] = (o[`lidUp${s}`] ?? 0) + BROW_OPEN.up * (d - BROW_OPEN.from);
+    o[`lidUp${s}`] = up + (d > BROW_OPEN.from ? BROW_OPEN.up * (d - BROW_OPEN.from) : 0);
+    const down = Math.min(EYES_CALM.downMax, (o[`lidDown${s}`] ?? 0) * EYES_CALM.lidDown + EYES_CALM.innerDown * inner);
+    if (down > 0) o[`lidDown${s}`] = down;
+    if (inner > 0) o[`squint${s}`] = (o[`squint${s}`] ?? 0) + EYES_CALM.low * inner;
   }
   return o;
 }
@@ -436,6 +462,26 @@ export function expressGaze(scene: SceneInfo, id: string, t: number): { down: nu
     if (x > 0 && x < 1) o.blink = Math.max(o.blink, Math.sin(Math.PI * x) ** 2);
   }
   return o;
+}
+
+/**
+ * CHANGE_BLINK: a blink marks a change of attitude (a listener's reaction, a new tag inside a line), `at` of the way into
+ * its ease, where the acting's own blinks leave none within `clear` s (perform.ts checks): the eyes shut on the old
+ * thought and open on the new one. Not a startle (the eyes stay open) and not the same attitude growing. `&toyoff=changeblink`
+ */
+export const CHANGE_BLINK = { on: anim3On('changeblink'), at: 0.3, clear: 1.1 };
+/** the times of an actor's attitude changes that want a blink (CHANGE_BLINK) */
+export function expressChanges(scene: SceneInfo, id: string): number[] {
+  if (!EXPRESS.on || !CHANGE_BLINK.on) return [];
+  const { keys } = trackOf(scene, id);
+  const out: number[] = [];
+  for (let i = 1; i < keys.length; i++) {
+    const k = keys[i];
+    if (k.t <= 0 || k.on <= 0.2) continue;
+    if (keys[i - 1].pose.name.split('+')[0] === k.pose.name.split('+')[0]) continue;
+    out.push(k.t + CHANGE_BLINK.at * k.on);
+  }
+  return out;
 }
 
 /** for probes and the note: every key of an actor (time, ease, attitude, weight) */
