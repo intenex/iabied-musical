@@ -98,7 +98,12 @@ npx tsx render/frames.ts --lab look-toy-set --video easy-3d --at 0,3,4,10,11,12,
 
 ### RESUME HERE (set2)
 
-Worktree `out/wt-r3-set2`, branch `r3-set2`, port 5486. Landed, in order:
+**State (2026-11-14, 07:10 UTC):** stopped at the round's deadline with three landings on `anim-r3`; nothing in flight,
+the worktree `out/wt-r3-set2` (branch `r3-set2`, port 5486, server stopped) is clean and equal to what is on `anim-r3`.
+`set-layout.ts` is untouched; nothing moved; no file outside the set's was edited.
+
+**Landed:** `d6af971e3` the facades' bokeh · `775b6e768` the tiled wall, the fridge · `8f1ecf223` the utensil rail, the
+sill's plants. In order:
 
 1. **The facades' lit windows as bokeh** (`set-city.ts` `FACADE_BOKEH`, the building shader). Found what the "cups" were:
    not the panes' shape but the lens. Behind a close the blur circle at the towers (40-50 px) is wider than a pane (35
@@ -128,3 +133,39 @@ Worktree `out/wt-r3-set2`, branch `r3-set2`, port 5486. Landed, in order:
    a rosette succulent and a pot of upright blades in terracotta, both outside the casement's swing (x -1.05 … -0.45).
    Checked: book-01 at 2, 30, 84 and free cameras on the wall and the sill (`out/r3/set2/s3/close.jpg`); book-19 at 37
    and 60, book-12 at 30, book-05 at 45 (Felix at the hob, in front of the rail), book-16 at 22.5.
+
+**Switches and constants (set2):** `FACADE_BOKEH` (from, full, size, rim, warm, level) · `&toyfacadebokeh=0` ·
+`TILE_WALL` (rough, coat, bump, glint) · `&toytiles=flat` · `FRIDGE_LOOK` (rough, coat) · `UTENSIL_RAIL` (y, inset, off) ·
+`SILL_PLANTS` (rosette, blades).
+
+**Cost.** Not measurable: the machine ran at a load of 150-200 while this was timed. Ten book-01 stills (1080p, 4
+samples) took 0.9-3.5 s each with everything on and 1.1-2.7 s with `&toytiles=flat&toyfacadebokeh=0`: the two runs
+overlap. What was added: about 45 small meshes, four small canvas textures (the tiles' 1024x512 pair, the glint, the
+streaks), a few operations per facade pixel. Measure on a quiet machine before relying on "about 1.0x".
+
+**Crawl.** A 2 s clip of the wide with the window and the tiled wall (book-01 29-31, 720p, 30 fps:
+`out/r3/set2/s3/wide-29-31.mp4`): three consecutive frames of the wall at 4x show the grout and the glints holding still
+(`s3/crawl.jpg`); a static patch of the window holds 41-48 dB frame to frame. The wall's own patch dips to 24-29 dB on
+some frames: heads cross near it and the shot drifts, so that number is not a clean crawl measure. Owed: the same clip
+with a locked camera and nobody in front of the wall (`&toycam=...`), at 1080p.
+
+**Not checked:** the interaction QA (`render/toy-qa.ts`) was not run (the rail and the plants are against the wall and on
+the sill, outside every grip and seat, by the layout's numbers only); the open freezer in 05 was not found on a still
+(the freezer door and its pivot were not edited; 05 at 12 and 45 render); 9:16 was looked at once (book-01 at 30, 60, 84:
+`out/r3/set2/v916/sheet.jpg`).
+
+**Left, ranked (none started):**
+1. The lens's four views still show faintly in the facades' discs (a soft shield at 4 views, a clean disc at 16:
+   `s1/zoom.jpg` history). The cure is on the lens side (more views on a close: r3-light's `STROBE.min`) or drawing each
+   disc past its own cell (the shader would read the 3x3 neighbours).
+2. The window frame with more depth; the radiator's fins and valve; the roof garden's string lights as lens discs.
+3. Cabinet fronts: rounded satin doors with small round knobs (they are flat slabs with brass bars); the stove's knobs
+   and oven glass; the kettle's tighter highlight.
+4. The red door (panels with a soft bevel) and the coats (seams, the backpack's straps and zip).
+5. Walls (a roller texture, a darker dado) and the herringbone (board variation, a soft reflection): both change every
+   film's look, so a director's eye first.
+6. The first builder's list above: the glass's ice cube, the other scenes' props.
+
+**Asks (set2):**
+- **r3-light:** the facades' discs take the lens from `CITY_LENS` as the points do; `FACADE_BOKEH.level` and `warm` are
+  yours to grade. With 8 views on a close the discs would be clean.
