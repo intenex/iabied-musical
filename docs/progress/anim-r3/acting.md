@@ -542,7 +542,8 @@ the page in both hands:
 **BOX_UNDER (`boxunder`; ref_013).** In `holdPose0` 'box', after the side hold: each hand's grip point (GRIPS.side, the
 palm) goes under the base's edge below the side wall (`wall` 0.0295 from the side grip to the wall's outer face, `inset`
 0, `gap` 4 mm under the base, `z` 2 cm toward her from the wall's middle), the palm up, the fingers in under the base and
-away from her (`in_` 0.6), the thumb on the wall's side (BOX_UNDER_FINGERS, `thumbAim` up the wall). The box does not
+away from her (`in_` 0.6), the thumb on the wall's side (BOX_UNDER_FINGERS, `thumbAim` up the wall); the way between the
+two holds goes out round the bottom edge by `arc` 2 cm. The box does not
 move: it hangs from a hand, so `boxTilt` keeps the side hold's hand frame in the moved hand's and `resolveHold` puts the
 box back by it (LETTER_GRIP's device). Its weight is boxHugK x (1 - boxRestU) x (0 from `down` 3-2 s before the
 put-down): **the walk only.**
@@ -559,6 +560,12 @@ put-down): **the walk only.**
   `qa/gj-off`, run before `down` was added): the same four overspeeds (June's walk, 1.6-2.2) in both. Not run: the
   continuity pass over 25-29 with `down`, 00, 17 and 19 (a box is carried in 00 and 19 too), the skin pass; the change
   of grip as she stops (3.4-4.2) was seen in stills only, not in a strip.
+- book-00 (the other film with a carried box; `--to 40` then `--to 12`, `qa/h00.txt`, `qa/h00b.txt`): with `arc` 0.04 three
+  new held-float records (a hand 1.7-2.0 cm off the box for one sample at 1.0 and at 9.88, mid-regrip); `arc` is now 0.02:
+  one is left and open (June's right hand 1.7 cm off the box at 9.88, one sample), nothing passes through anything; 01 at
+  0-6 rescanned with it, the same on as off (`qa/g4.txt`; 01 at 6-40 was scanned at 0.04 only). The regrip as she stops is
+  quick, about 0.25 s (`strip-box-2.8-4.7.jpg`, 12 fps: under the base to 3.6, on the side from 3.8): it follows boxRestU;
+  if it reads as a snatch, give BOX_UNDER its own slower ease there.
 - **Next step for the standing hold (the reference's main one):** it needs the BOX moved, which this fix was told not
   to do: a rest with the base at or over the pelvis and less turn (acting2's `restUp` 0.035 / `turn` 0.6 reached, but
   filled Felix's close), or her mark a half step back (content/show), then drop `1 - boxRestU` from the weight and

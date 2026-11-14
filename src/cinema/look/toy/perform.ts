@@ -1265,7 +1265,7 @@ const BOX_FINGERS: FingerPose = { curl: [0.14, 0.16, 0.18], tip: 0.4, spread: 0.
  * move: the box stays where the side hold had it (`boxTilt`, resolveHold). By boxHugK, so it eases back to the side hold
  * before the put-down (out round the bottom edge, `arc`) and the put-down itself is as it was.
  */
-const BOX_UNDER = { on: anim3On('boxunder'), wall: 0.0295, inset: 0.0, gap: 0.004, z: 0.02, in_: 0.6, arc: 0.04, down: [3.0, 2.0] as const };
+const BOX_UNDER = { on: anim3On('boxunder'), wall: 0.0295, inset: 0.0, gap: 0.004, z: 0.02, in_: 0.6, arc: 0.02, down: [3.0, 2.0] as const };
 const BOX_UNDER_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.15, 0.2], tip: 0.35, spread: 0.06, thumbRot: thumbAim([0.5, -0.8, 0.3], [-1, -0.25, 0]), thumbJoints: [0.1, 0.15] };
 /**
  * leaning back in the chair, the neck takes back this share of the lean so the face stays level (the look turns the head
