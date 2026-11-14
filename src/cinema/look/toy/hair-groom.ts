@@ -10,7 +10,8 @@ import { makeScalp, rng, slerp, spline, vadd, vcross, vdot, vnorm, vsub, type Gr
  *
  *   June    very dark brown, pulled up and back into a messy knot on the crown (loops wound round it, ends sticking out,
  *           two loose loops), a parted fringe: the big curtain sweeps across her forehead to her right temple and hangs
- *           to the cheekbone, a smaller one to her left; a loose strand in front of each ear, wisps at the nape
+ *           above her brow, a smaller one to her left; a soft edge of short fine locks down the temple and the sideburn
+ *           (nothing loose over the cheek), wisps at the nape
  *   Felix   dark brown, short: close at the sides and back with a clean line round the ears and the nape, longer tousled
  *           locks on top, the front lifted off the forehead in a soft quiff
  *
@@ -31,8 +32,12 @@ export const hairAz = (x: number, z: number) => Math.atan2(x, z + 0.02);
 export const HAIR_COLOR: Partial<Record<CharId, number>> = { june: 0x1a1310, felix: 0x231914 };
 
 // ====================================================================== hairlines (the height the hair starts at, by azimuth)
-/** JUNE_HAIRLINE: her forehead's height over the brows at the middle (head units), how much lower the line is by the brows' tails, and how far the sideburn comes down in front of the ear */
-export const JUNE_HAIRLINE = { forehead: 0.05, sides: 0.026, burn: 0.03 };
+/**
+ * JUNE_HAIRLINE: her forehead's height over the brows at the middle (head units), how much lower the line is by the brows'
+ * tails, how far the sideburn comes down in front of the ear, how far the line comes forward over the temple between the
+ * fringe and the sideburn (`temple`: no bare notch there), and how much it wanders (`ragged`: no ruled edge)
+ */
+export const JUNE_HAIRLINE = { forehead: 0.05, sides: 0.026, burn: 0.03, temple: 0.01, ragged: 0.003 };
 /** June: a high forehead, down to the top of the ear at the temples, over the ear, low at the nape */
 export function juneHairline(th: number) {
   // (measured off the face, rig.ts FACE: `forehead` over the brows at the front, a little lower toward the temples, down to
@@ -43,8 +48,10 @@ export function juneHairline(th: number) {
   const temple = F.ear.c[1] + 0.018, behind = F.ear.c[1] - 0.05, nape = F.cranium.c[1] - F.cranium.r[1] * 0.93;
   const front = F.brow.y + JUNE_HAIRLINE.forehead - JUNE_HAIRLINE.sides * ss(0.05, 0.75, at);
   // (a sideburn in front of the ear, down to the ear's middle: no bare temple between the fringe and the ear)
-  const burn = JUNE_HAIRLINE.burn * Math.exp(-(((at - (earTh - 0.2)) / 0.13) ** 2));
-  return front + (temple - front) * ss(0.7, 1.08, at) - burn + 0.014 * Math.exp(-(((at - earTh) / 0.2) ** 2)) + (behind - temple) * ss(earTh + 0.2, earTh + 0.58, at) + (nape - behind) * ss(earTh + 0.63, earTh + 1.28, at);
+  const burn = JUNE_HAIRLINE.burn * Math.exp(-(((at - (earTh - 0.2)) / 0.13) ** 2)) + JUNE_HAIRLINE.temple * Math.exp(-(((at - 0.95) / 0.18) ** 2));
+  // (the line wanders a few mm from the part to the ear; clean behind the ear and at the nape)
+  const ragged = JUNE_HAIRLINE.ragged * (Math.sin(th * 9 + 1.3) + 0.7 * Math.sin(th * 23 + 0.4) + 0.4 * Math.sin(th * 41 + 2.2)) * (1 - ss(earTh - 0.1, earTh + 0.25, at));
+  return ragged + front + (temple - front) * ss(0.7, 1.08, at) - burn + 0.014 * Math.exp(-(((at - earTh) / 0.2) ** 2)) + (behind - temple) * ss(earTh + 0.2, earTh + 0.58, at) + (nape - behind) * ss(earTh + 0.63, earTh + 1.28, at);
 }
 /** Felix: a square front, the temples a little back, a sideburn in front of each ear, clear of the ear, low at the nape */
 export function felixHairline(th: number) {
@@ -84,15 +91,21 @@ function roots(S: Scalp, hl: (th: number) => number, n: number, R: () => number,
  *             `kids` strands a lock, its radius root → knot, how far off the scalp it rides (`lift`) and rises into the knot
  *   fringe    the two curtains from the part: locks each side, strands a lock; `part` the part's azimuth (high on her
  *             left); each lock sweeps away from the part by about `reach` rad (right, left; never past `endTh`) and ends
- *             in a tapered tip between over[0] and over[1] above the brow's height, never on the eye; `thin` of them are
- *             thin separate strands that go on past the eye's outer corner and fall beside it; `lift` the swoop off the
- *             forehead; `rows` how far back from the hairline the roots go
+ *             in a soft tip between over[0] and over[1] above the brow's height, never on the eye; `thin` of them would be
+ *             thin separate strands that go on past the eye's outer corner (0: a lone strand over bare skin reads as a pen
+ *             scratch); `lift` the swoop off the forehead; `rows` how far back from the hairline the roots go
+ *   temple    the soft edge of the hairline from under the fringe down the temple, the sideburn and over the ear: `n`
+ *             short locks a side of `kids` fine strands, rooted from azimuth `from` to just behind the ear, combed down
+ *             and back toward the ear, `len` long (shorter over the ear by `ear`), bowing `fwd` rad toward the face and
+ *             turning `back` rad toward the ear at the tip. They stay within about a centimetre of the hairline: tufts, not
+ *             lines down the cheek
  *   knot      the bun: its centre's height along its axis from the cranium's centre (`at`), its radii (across, along its
  *             axis, front to back), loops wound round it, ends sticking out
  */
 export const JUNE_HAIR = {
   back: { n: 760, kids: 26, r0: 0.017, r1: 0.008, lift: 0.0055, rise: 0.03 },
-  fringe: { right: 90, left: 40, kids: 46, part: 0.34, reach: [0.95, 0.62] as [number, number], endTh: 1.0, over: [0.015, 0.034] as [number, number], thin: 0.04, lift: 0.013, rows: 0.034 },
+  fringe: { right: 96, left: 42, kids: 64, part: 0.34, reach: [0.95, 0.62] as [number, number], endTh: 1.0, over: [0.02, 0.04] as [number, number], thin: 0, lift: 0.013, rows: 0.034 },
+  temple: { n: 90, kids: 22, from: 0.52, len: [0.008, 0.036] as [number, number], ear: 0.3, fwd: 0.05, back: 0.07 },
   knot: { at: 0.19, r: [0.075, 0.069, 0.073] as V3, loops: 100, kids: 46, ends: 20 },
 };
 
@@ -133,8 +146,6 @@ function groomJune(): Groom {
   const browY = F.brow.y;
   // (the eye's outer corner, as an azimuth: past it a lock may fall beside the eye; before it, it ends above the brow)
   const eyeOut = Math.atan2(F.eye.x + F.eye.r * 0.95, 0.09);
-  // (the thin separate strands, a few hairs each with their own wander: a lock's worth drawn that thin read as a wire)
-  const wisps: Guide[] = [];
   const curtain = (n: number, side: 1 | -1): Guide[] => {
     const out: Guide[] = [];
     for (let g = 0; g < n; g++) {
@@ -158,29 +169,34 @@ function groomJune(): Groom {
         [mix(thR, thE, 0.7), mix(yR, yE, 0.62), lift],
         [thE, yE, 0.0055 + 0.004 * R()],
       ];
-      (thin ? wisps : out).push({ pts: spline(ctl, 14).map((c) => S.cyl(c[0], c[1], Math.max(0.002, c[2]))), r: thin ? 1 : 0.75 + 0.5 * R() });
+      // (a thin strand is never drawn alone over the skin)
+      if (!thin) out.push({ pts: spline(ctl, 14).map((c) => S.cyl(c[0], c[1], Math.max(0.002, c[2]))), r: 0.75 + 0.5 * R() });
     }
     return out;
   };
   const fringe = [...curtain(fr.right, -1), ...curtain(fr.left, 1)];
 
-  // ---- loose thin strands in front of each ear: off the temple's hairline, down past the cheekbone toward the jaw
-  const ear: Guide[] = [];
+  // ---- the temple's soft edge: short fine locks off the hairline from under the fringe down the temple and the sideburn
+  // and over the ear, combed down and back toward the ear (no long strand down the cheek: within a centimetre of the line)
+  const temple: Guide[] = [];
   const earTh = Math.atan2(F.ear.c[0], F.ear.c[2] + 0.02);
+  const tp = H.temple;
   for (const side of [1, -1])
-    for (let g = 0; g < 2; g++) {
-      const th0 = side * (earTh - 0.36 - 0.07 * g + 0.03 * R());
-      const y0 = juneHairline(th0) + 0.005;
-      const y1 = F.mouth.y + (g === 0 ? -0.02 : 0.0 + 0.035 * R());
+    for (let g = 0; g < tp.n; g++) {
+      // (rooted at random along the line, each its own length and turn: evenly spaced equal tufts read as a braid)
+      const a0 = mix(tp.from, earTh + 0.28, R());
+      // (short where it comes out from under the fringe, full down the temple and the sideburn, short again over the ear)
+      const e = ss(earTh - 0.2, earTh - 0.02, a0);
+      const len = mix(tp.len[0], tp.len[1], R()) * (0.45 + 0.55 * ss(tp.from, tp.from + 0.25, a0)) * mix(1, tp.ear, e);
+      const yR = juneHairline(side * a0) + 0.003 + 0.011 * R();
+      const bow = tp.fwd * (0.3 + 0.9 * R()) * (1 - e), back = tp.back * (-0.4 + 1.8 * R());
       const ph = R() * 6.283;
       const pts: V3[] = [];
-      for (let i = 0; i < 14; i++) {
-        const u = i / 13;
-        // (one soft curve: out from the temple, in along the cheek, the tip turning out again)
-        pts.push(S.cyl(th0 - side * (0.1 * u * u + 0.02 * Math.sin(u * 3.2 + ph) * u), mix(y0, y1, u), 0.003 + 0.006 * Math.sin(Math.PI * u) + 0.012 * Math.pow(u, 2.2)));
+      for (let i = 0; i < 10; i++) {
+        const u = i / 9;
+        pts.push(S.cyl(side * (a0 - bow * Math.sin(Math.PI * u) + back * u * u + 0.012 * Math.sin(u * 4 + ph) * u), yR - len * u * (1 - 0.2 * u), 0.0018 + 0.003 * Math.sin(Math.PI * u) + 0.002 * u));
       }
-      // (the first a fuller lock that frames the face, the rest thin strands)
-      (g === 0 ? ear : wisps).push({ pts, r: g === 0 ? 2.4 : 1 });
+      temple.push({ pts, r: 0.7 + 0.6 * R() });
     }
 
   // ---- wisps at the nape: thin ends that escaped the knot, hanging off the hairline behind the ears and at the back
@@ -251,9 +267,8 @@ function groomJune(): Groom {
   const W0 = 0.00075, W1 = 0.00034;
   const layers: Layer[] = [
     { name: 'back', guides: back, n: H.back.kids, k: 14, r0: H.back.r0, r1: H.back.r1, flat: 0.3, w0: W0, w1: W0 * 0.8, frizz: 0.0016, fly: 0.03, flyR: 1.4, flyLift: 0.01, cut: 0.04, minH: 0.0012, bone: 5, boneW: massW, aoIn: 0.3, aoRoot: 0.75, round: 0.55 },
-    { name: 'fringe', guides: fringe, n: fr.kids, k: 14, r0: 0.0078, r1: 0.0055, rPow: 1.5, flat: 0.5, w0: W0 * 0.78, w1: W1 * 0.45, frizz: 0.0024, frizzN: 0.8, fly: 0.02, flyR: 1.5, flyLift: 0.003, cut: 0.62, minH: 0.003, bone: 4, boneW: (u) => ss(0.12, 0.75, u), aoIn: 0.45, aoRoot: 0.92, round: 0.6 },
-    { name: 'ear', guides: ear, n: 22, k: 14, r0: 0.003, r1: 0.0007, flat: 0.6, w0: W0, w1: W1 * 0.7, frizz: 0.0022, fly: 0.05, flyR: 2, cut: 0.35, minH: 0.003, bone: 4, boneW: (u) => ss(0.1, 0.7, u), aoIn: 0.4, aoRoot: 0.8, round: 0.7 },
-    { name: 'wisps', guides: wisps, n: 5, k: 14, r0: 0.003, r1: 0.0018, flat: 0.6, w0: W0 * 0.8, w1: W1 * 0.6, frizz: 0.003, frizzN: 1.1, cut: 0.35, minH: 0.003, bone: 4, boneW: (u) => ss(0.1, 0.7, u), aoIn: 0.6, aoRoot: 0.9, round: 0.6 },
+    { name: 'fringe', guides: fringe, n: fr.kids, k: 14, r0: 0.0078, r1: 0.0068, rPow: 1.5, flat: 0.5, w0: W0 * 0.66, w1: W1 * 0.28, frizz: 0.0034, frizzN: 0.9, fly: 0.004, flyR: 1.2, flyLift: 0.002, cut: 0.55, minH: 0.003, bone: 4, boneW: (u) => ss(0.12, 0.75, u), aoIn: 0.45, aoRoot: 0.92, round: 0.6 },
+    { name: 'temple', guides: temple, n: tp.kids, k: 10, r0: 0.006, r1: 0.0058, flat: 0.35, w0: W0 * 0.62, w1: W1 * 0.28, frizz: 0.003, frizzN: 0.8, cut: 0.7, minH: 0.0016, aoIn: 0.45, aoRoot: 0.9, round: 0.6 },
     { name: 'nape', guides: nape, n: 6, k: 8, r0: 0.004, r1: 0.0008, flat: 0.5, w0: W0 * 0.9, w1: W1, frizz: 0.0025, fly: 0.1, flyR: 2, cut: 0.4, aoIn: 0.4, aoRoot: 0.7, round: 0.6 },
     { name: 'knot', guides: loops, n: H.knot.kids, k: 14, r0: 0.014, r1: 0.009, flat: 0.45, w0: W0, w1: W0 * 0.85, frizz: 0.003, fly: 0.07, flyR: 1.6, flyLift: 0.012, cut: 0.2, minH: 0.004, bone: 1, aoIn: 0.14, aoRoot: 0.85, round: 0.95 },
     { name: 'ends', guides: ends, n: 14, k: 8, r0: 0.006, r1: 0.001, rPow: 0.7, flat: 0.7, w0: W0, w1: W1, frizz: 0.003, fly: 0.12, flyR: 2, cut: 0.4, bone: 1, aoIn: 0.45, aoRoot: 0.6, round: 0.7 },
