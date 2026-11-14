@@ -386,7 +386,8 @@ jump,overspeed,strobe`, `qajump.sh`) found the hand stepping 1.4 cm inside a fra
 (16 at 9.53 and 9.57, new with the switch on); fixed in the next commit, 16 then has the same 2 records on as off
 (`qj/scan-j16.txt`), 01 the same 13. Contacts after the fix (`qa/scan8*.txt`, on against `&toyoff=backlap`): 01 the
 same 10; 16 and 19 each one hand-in-laptop record new at 26.0 (1.00 cm, on the QA's threshold, as the hand comes back
-to the table) for two and one gone. After: `r2/sheet.jpg` (52, 70, 92 from the
+to the table) for two and one gone. Continuity with the landed code (`qj/scan-j01.txt`, `scan-j19.txt`): 01 13
+records on and off, 19 two and two. After: `r2/sheet.jpg` (52, 70, 92 from the
 front and from behind: one forearm on the table, the other hand at the hip). HANDS.tableSoft is HANDS.table with the
 fan halved ([0.045, 0.005, -0.035, -0.1]; the joints, so the pads' height, are the same): `r3/sheet.jpg`.
 **QA** (`--crops 0 --jump 0 --skin 0`, on against `&toyoff=backlap,softtable`; `qa/scan3.txt`, `scan4.txt`): 01 the
