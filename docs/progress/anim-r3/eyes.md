@@ -154,3 +154,38 @@ retuned this round.
 ## Left, ranked
 
 See "Next, ranked" under RESUME HERE.
+
+## eyes2 (a 25-minute fix-up of three eye defects; r3-eyes2)
+
+**RESUME HERE.** Two of three landed, on `anim-r3`; the dev server is stopped. Scratch: `out/r3/eyes2/` (main checkout).
+
+- **e2-1 (8cc192c15), a lowered lid's line is dark in every light.** The pale, almost white slit under a lowered or
+  nearly shut lid was not the lash line: it was the sliver of BALL between the lids, taking the wet line, a catchlight and
+  the screen's glint (10 at 66, 15 at 42). `eyes.ts` **`EYE_SLIT`** `{ from 0.1, to 0.28, dark 0.1 }`: where the opening
+  (upper edge to lower edge, rad: `dU + dD` in the ball's shader, the same right across an eye) is under `from` the ball
+  is x `dark` and takes no highlight (wet line, both catchlights, the screen's, the sheen); whole from `to` up. An open
+  eye is 0.6 rad and a half-lowered lid 0.3: untouched. `&toyoff=eyeslit` off. Evidence: `before/z10_66.png` against
+  `a1/z10_66.png` (zooms), `a2/sbs_book-15_0042.jpg`, `a2/sbs_book-12_0030.jpg` (shut lids: as before, clean).
+- **e2-2, Felix's under-eye band nearer the cheek's tone (a part fix).** What is left of the "bags" is the LOWER LID'S
+  SHELL, risen with the look (`LID_SPAN.lowLook` 2), a band darker and redder than the cheek (it takes the opening's
+  occlusion, `LID_AO`, over its whole height), over a soft dark line where the skin's rim meets it. `eyes.ts`
+  **`UNDER_EYE.lift`** `{ felix: [1.1, 1.15, 1.17] }`: the lower shell's vertex colour x this (over 1), Felix only (June's
+  lower lid is already at or over her cheek's tone). `&toyoff=undereye` off. Evidence: `a4/z10_30.png` (before over
+  after), `before/z10_14.png` against `a4/z10_14.png`. The band is nearer the cheek; the dark line under it is still there.
+
+**Tried and backed out:** the lower shell's normals and the seam's (`EYE_SEAM`) under the eye turned straight out of the
+face, so the band would not shade as a ball's underside: no visible change at 10 at 14 (`a3/z10_14.png`), so the dark line
+is not the normals. Shadows off on the shells (`&toyoff=lidshadow`): no change either (`xA/z.png`).
+
+**Left, ranked:**
+1. **The dark line under Felix's lower lid** (10 at 14 and 30): it is on the SKIN at the opening's lower rim, not the
+   shell. Next step: `materials.ts` `SKIN_LID_AO_LIFT` (0.5) raised for the rim UNDER the eye only (the fragment's `toyEo.y`
+   under 0), then `UNDER_EYE.lift` retuned; or `LID_SPAN.lowLook` per character (Felix about 1.2) so less shell shows.
+2. **The thin outline round June's half-lowered lid** (01 at 60 in 9:16, 07 at 18): not touched this pass. At 01 60 her
+   LOWER lid's band is also a shade paler than the cheek (the opposite of Felix's): an `UNDER_EYE.lift` for June under 1
+   (about 0.96) is the first thing to try, then the upper shell's edge sunk under the skin (`LID_FLUSH`, off today).
+3. A half-lowered eye (opening 0.3 to 0.4 rad) still takes its catchlight on a grey white (01 at 60 in 9:16): legitimate,
+   but if it reads as a white dab, raise `EYE_SLIT.to` toward 0.4.
+
+Verify: `npx tsx render/frames.ts --video book-10 --at 14,30,66 …`, `book-15 --at 42`, `book-12 --at 30`, `book-19 --at 50`.
+Frame cost unchanged (one smoothstep in the ball's shader).

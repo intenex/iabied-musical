@@ -564,6 +564,14 @@ export const LID_PAINT = {
     okafor: { w: 0.018, wOut: 0.004, col: [0.84, 0.68, 0.6], k: 1 }, // r3:cast (Felix's on the new head: the rim near the skin's tone, no dark ring; was w 0.02 col [0.58, 0.4, 0.34])
   } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
 };
+/**
+ * THE UNDER-EYE (UNDER_EYE, r3:eyes2; HEAD2 heads): when the lower lid rises with a look (face.ts LID_SPAN.lowLook) its shell
+ * shows as a band under the eye, and on Felix it was darker and redder than the cheek under it (the shell takes the
+ * opening's occlusion, materials.ts LID_AO, over its whole height): a dark crescent between the lid and the cheek, bags
+ * under his eyes (10 at 14 and 30, 13 at 14 and 38, 03 at 38). `lift`: the lower shell's colour x this (vertex colours, over
+ * 1), up to the cheek's tone. A character without an entry is as before. `&toyoff=undereye` off
+ */
+export const UNDER_EYE: { on: boolean; lift: Partial<Record<CharId, [number, number, number]>> } = { on: !OFF.has('undereye'), lift: { felix: [1.1, 1.15, 1.17] } };
 /** paint a lid shell's lash line or rim into a `color` attribute (the lid material draws with vertex colours); r the eye's radius */
 /** `flush`: a new head's lid, inside the face's own skin: its baked occlusion goes (the face round the opening sheds its own,
  *  and the shell's drew a dark ring just inside the rim) and the lower lid carries no rim paint (it is skin to its edge) */
@@ -579,6 +587,9 @@ export function paintLid(g: THREE.BufferGeometry, which: 'U' | 'D', id: CharId, 
       A.needsUpdate = true;
     }
   }
+  // (UNDER_EYE: a new head's lower lid lifted to the cheek's tone)
+  const lift = flush && which === 'D' && UNDER_EYE.on ? UNDER_EYE.lift[id] : undefined;
+  if (lift) for (let v = 0; v < P.count; v++) for (let c = 0; c < 3; c++) col[v * 3 + c] = lift[c];
   if (LID_PAINT.on && sp.k > 0 && !(flush && which === 'D'))
     for (let v = 0; v < P.count; v++) {
       // (y up from the lid's edge; the shell's cut face looks back across the opening)
