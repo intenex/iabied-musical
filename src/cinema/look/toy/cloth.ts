@@ -179,8 +179,12 @@ const FABRICS: Partial<Record<CharId, Record<string, Fabric>>> = {
 };
 
 // ---------------------------------------------------------------------------------------------- the coordinates' constants
-/** the trunk's rounded rectangle: its corner radius over its half-depth */
-const BODY_CORNER = 0.66;
+/**
+ * the trunk's rounded rectangle: its corner radius over its half-depth. 1: a stadium, flat front and back with half-round
+ * sides, the nearest to the trunk's oval sections (at 0.66 the waist's side lay well inside the corner's arc, where the
+ * columns drew 40% narrower: a dense net of stitches under the arm in the wides)
+ */
+const BODY_CORNER = 1;
 /** a limb's arc: the centreline's radius round the bind pose's bent elbow and knee (figure metres; wider than any sleeve or leg, so no row folds over) */
 const LIMB_ARC = 0.07;
 
@@ -217,7 +221,8 @@ function coordUniforms(id: CharId, f: Fabric) {
   const J = bindJoints(id);
   const hy = hipHeight(d);
   // the trunk: half-width, half-depth, corner radius, the middle's z
-  const a = Math.max(d.pelvis[0], d.chestR[0]) + f.off;
+  // (the half-width between the waist's and the widest of the hips and chest)
+  const a = (Math.max(d.pelvis[0], d.chestR[0]) + d.waist[0]) / 2 + f.off;
   const b = (d.pelvis[2] + d.chestR[2]) / 2 + f.off;
   const r = b * BODY_CORNER;
   const half = 2 * (a - r + (b - r)) + Math.PI * r;
@@ -603,7 +608,7 @@ const fragColor = (kind: Kind) => /* glsl */ `
     clFpG = clFp;
     ${
       kind === 'knit'
-        ? `vec3 clK = vec3(1.0 - smoothstep(0.26, 0.6, clFp / clGauge.x), 1.0 - smoothstep(0.24, 0.55, clFp / clGauge.y), 1.0 - smoothstep(0.26, 0.6, clFp / clRib.x));`
+        ? `vec3 clK = vec3(1.0 - smoothstep(0.22, 0.52, clFp / clGauge.x), 1.0 - smoothstep(0.17, 0.42, clFp / clGauge.y), 1.0 - smoothstep(0.22, 0.52, clFp / clRib.x));`
         : kind === 'weave'
           ? `vec3 clK = vec3(1.0 - smoothstep(0.24, 0.55, clFp / clGauge.x), 1.0 - smoothstep(0.5, 1.4, clFp / clGauge.x), 1.0 - smoothstep(0.5, 1.4, clFp / (clGauge.x * 3.0)));`
           : `vec3 clK = vec3(1.0 - smoothstep(0.24, 0.55, clFp / clGauge.x), 1.0 - smoothstep(0.5, 1.4, clFp / clGauge.x), 1.0);`
