@@ -155,8 +155,9 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
       // past the line from the nose's tip to the chin)
       // (on the wider mouth, hw 0.032: upper r 0.005 / lower 0.0058 at z -0.003 / -0.0038 were a duck's bill in three-quarter)
       // (upper r 0.0042 at y 0.0034, lower r 0.005 at y -0.0046: a plain line for a mouth; fuller, and no further forward)
-      upper: { y: 0.0038, z: -0.0043, r: 0.0049, taper: 0.22, reach: 1.0, k: 0.0055 },
-      lower: { y: -0.0052, z: -0.005, r: 0.006, taper: 0.2, reach: 0.9, k: 0.005 },
+      // (upper r 0.0049 at y 0.0038 z -0.0043, lower r 0.006 at y -0.0052 z -0.005: still thin beside ref_073's; taller, their fronts on the same plane)
+      upper: { y: 0.0043, z: -0.005, r: 0.0056, taper: 0.22, reach: 1.0, k: 0.0055 },
+      lower: { y: -0.0058, z: -0.0058, r: 0.0068, taper: 0.2, reach: 0.9, k: 0.005 },
       lift: 0.0024,
       bow: { amp: 0.0026, x: 0.25, w: 0.17, dip: 0.0022 },
       tubercle: 0.0008,

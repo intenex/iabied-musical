@@ -193,3 +193,8 @@ started from). `eyes.ts` and the lid run-time in `face.ts` have no owner now (th
   upward look a pale crescent of ball showed under June's iris, 01 at 46 and 58; at 0.55 the lid's edge stays at the iris and no
   bag shows under Felix's eyes at 01 16); `eyes.ts` `LID_PAINT.upper.june` w 0.045, wOut 0.06 (the upper lid a clean dark arc,
   thicker outward). Both marked `// r3:face2`. Evidence: `out/r3/face2/k1/faces.png` (01 at 41, 46, 58 June; 16 Felix).
+- **f2-6, June's lips fuller.** `HEAD2.june.lips`: upper r 0.0056 at y 0.0043, lower r 0.0068 at y -0.0058, each set back by what
+  its radius grew (z -0.005 / -0.0058), so the lips are taller with their fronts on the same plane: no pout in profile. The
+  smile and the open mouths checked. Evidence: `out/r3/face2/m1/june.png` (the lab: front, three-quarter, profile, smile),
+  `m1/faces.png` (01 at 41, 46, 58 beside `ref_073`), `x1/sheet.jpg` (smile, laugh, sad, worried, angry, surprised on both
+  after f2-5: all read, one unbroken skin).
