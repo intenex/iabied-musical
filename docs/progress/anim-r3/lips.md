@@ -4,12 +4,12 @@ The user's second priority for this round: "the lip syncing to the audio as perf
 mouths move just like a real human might when speaking with incredibly high yet still very natural and nice looking
 precision". The sound is final (never run `tools/voice`).
 
-## RESUME HERE (2026-11-14 05:45 UTC)
+## RESUME HERE (2026-11-14 05:50 UTC)
 
 **State.** Branch `r3-lips` (worktree `out/wt-r3-lips`; start a dev server on :5461 as brief.md says), scratch
 `~/code/iabied-musical/out/r3/lips/` (land with `bash out/r3/lips/tools/land.sh`: it stops at a rebase conflict). r3-face's
 new heads are in (67265a576 and after) and the mouth's speech morphs are r3-lips' (the director, 04:26 UTC). Landed, in
-order: the study and spec, the lips lab, `acro`, `teethshow`, `teethlow`, `jawbox`, `tonguerest`, `roundsoft`, `eejaw`, `tonguedim`, `lipbow`, `intenseceil`, `evenmouth` (the
+order: the study and spec, the lips lab, `acro`, `teethshow`, `teethlow`, `jawbox`, `tonguerest`, `roundsoft`, `eejaw`, `tonguedim`, `lipbow`, `intenseceil`, `evenmouth`, `teethlit` (the
 table below). All of this round's off (`&toyoff=lipsr3`) is identical to before on every channel (lipstrace + lipsdiff,
 45,907 frames) and plays the old sculpt constants. The offline measures hold (`out/r3/lips/m/final` against `m/base`):
 closures never or one frame 0 / 0, vowels seen under 0.5 / 0.7 7 / 77, the jaw's peak within a frame of the voice's 67%,
@@ -28,8 +28,8 @@ audio intermediates, the traces and the single-side clips were deleted (all rege
 **Checked.** The face QA (teeth-through, lip-cross, lid-through; `render/toy-qa.ts --skin land`) on book-01, on and
 off: 0 issues both ways (`out/r3/lips/qa/`). Clips with sound, before (`&toyoff=lipsr3`) | after, the mouth enlarged
 under each: `out/r3/lips/review/r3-lips-all-book-01-36-48-land-pair.mp4`, `...-book-01-81-88-...`, `...-book-16-28-34-...`,
-`...-book-19-50-57-...`, `...-book-10-64-66-...` (rendered before `tonguedim`, `lipbow`, `intenseceil` and r3-skin's
-5472d14bd: the after sides are a step behind the branch). Stills from them:
+`...-book-19-50-57-...`, `...-book-10-64-66-...`. The two book-01 pairs were re-rendered at af5c28149 (everything but
+`evenmouth` and `teethlit`); the other three are from before `tonguedim`, `lipbow`, `intenseceil` and r3-skin's 5472d14bd. Stills from them:
 `out/r3/lips/review/fr/p-41.63.jpg`, `fr/felix-pair.jpg`. Ada and Okafor in the lab (`out/r3/lips/lab/ada-okafor.jpg`):
 the same shapes on their old heads, nothing broken; Okafor speaking in the film, 10 at 3.12, 19.74, 22.0
 (`out/r3/lips/st/okafor-10.jpg`, off over on): the teeth read, the tongue no longer a white blob. June's laugh 19 50.6
@@ -46,6 +46,8 @@ and Felix's "Don't." 16 29.78 (`out/r3/lips/st/c-16-19.jpg`, `review/fr/felix16-
    L tiles. If the tongue is now too dark with face.ts TONGUE_DIM on top, raise TONGUE_DIM.k from 0.5.
 4. **The open mouth's top lip is a flat line**; the reference's keeps its bow (an M) as it lifts. `upperLipRaise`'s field in
    sculpt-face.ts: raise the two peaks more than the middle.
+4b. **A "sh" shows both rows of teeth lit** (the lab's SH/CH tile with `teethlit`): if it reads as a grimace in a
+   close, take CH's `upperLipRaise` 0.2 out (face-rig.ts VISEME_CH) or raise TEETH_LIT.round from 0.7.
 5. **The lower teeth as tips on the widest opens** (reference #2175, #921): ours shows none; `lowerLipDepress` on a
    stressed A (0.2 now) to about 0.4, only past jaw 0.6.
 6. **Ada and Okafor**: the same lab (`&who=ada`, `&who=okafor`); nothing was fitted on them.
@@ -58,7 +60,8 @@ but for envcorr's 6); `npx tsx tools/toyface/lipstrace.mts` + `lipsdiff.py` for 
 - r3-face (rest shape, yours): June's and Felix's lips at rest are right for the speech shapes; if the lips change again,
   re-run the lips lab front and profile and tell r3-lips' successor. The sculpt's getters (`TEETH.edgeU`, `JAW.ell`) and
   `LIP_BOW` in the upperLipRaise field are r3-lips' switches: keep them when you edit round them.
-- r3-skin: done (5472d14bd). Nothing open.
+- r3-skin: done (5472d14bd, 5c3cab85d). Nothing open. (The teeth going brown in a small rounded opening was face.ts's
+  run-time shade, now `teethlit`.)
 - r3-acting: **14 at 10** (and any other closed-mouth moment the director's check flags): June's mouth pulled to one
   side there is the expression's (`mouthSide`, `dimple`, a one-sided `lipCornerPull` in EXPRESS or the affects), not the
   lip-sync's: on the rebuilt lips a `mouthSide` over about 0.15 or a one-sided corner over about 0.3 reads as a sneer.
@@ -82,6 +85,7 @@ but for envcorr's 6); `npx tsx tools/toyface/lipstrace.mts` + `lipsdiff.py` for 
 | the lifted top lip keeps its bow: the middle 30% less, the ends 45% less | `lipbow` (sculpt switch) | sculpt-face.ts LIP_BOW, the upperLipRaise field | lab `out/r3/lips/lab/bow/` (FV, AH, EH, EE, S, smile-talk): the opening's top edge is a soft M over the teeth, not a flat line |
 | an intense line's jaw eases toward the maximum instead of reaching it (1.0 asks 0.83) | `intenseceil` | lipsync.ts INTENSE_CEIL, ceilJaw | 716 frames. "Stock options" 01 18.27-18.53: 0.94 then 0.99 becomes 0.80 then 0.85 (the reference's widest mouths are about half as tall as wide) |
 | the talking mouth is even (the director's "June's mouth pulls sideways into a sneer", 02 at 46, 16 at 26, 38, 42): a quiet or tired line's corners down 0.3 / 0.26 (were 0.5 on one side, 0.12 on the other), an angry one's 0.3 / 0.25, neutral 0.14 / 0.12 with no shift, a wry line's lead 0.4 with 0.14 on the other side; a stressed word's corner accent on both corners (0.85 on the other; it was one side's alone); the habitual side's 15% to 4% and its shift 0.1 to 0.03 | `evenmouth` | lipsync.ts EVEN_MOUTH, CORNERS, accentCh, SPEECH_SIDE | the cause was the lip-sync's own: with the teeth showing, the habitual side lifted the top lip 0.55 on one side and 0.41 on the other over a corner pulled down 0.51 against 0.07. Now 0.42 / 0.39 over 0.34 / 0.39 (02 at 46). The mouth's sideways travel 0.20 to 0.06 a second of speech. Stills, off over on: `out/r3/lips/st/evenmouth.jpg`. **14 at 10 is not the lip-sync's**: June isn't speaking there, the lopsided closed smile is the acting's expression (the same with the switch off) |
+| the teeth are lit in an open rounding (a "sh", an "r", an "oh"): the mouth's shade takes it as 0.7 of a sealed pucker's (the director's review 3: June's slightly open mouth "a dark mass", 01 at 41) | `teethlit` (sculpt switch) | face.ts TEETH_LIT (a hook in the mouth's shading, `// r3:lips`) | lab `out/r3/lips/lab/teethlit.jpg` (off over on: OH, OO, W, R, SH; a sealed OO and W keep their dark hole); film 01 41.07, 41.2, 42.83 and the laugh 19 50.6 `out/r3/lips/st/teethlit-film.jpg`: light teeth where there was a brown mass, no white bar in the laugh |
 | the lips lab | none (a lab) | src/cinema/labs/look-toy-lips.ts, one line in labs/index.ts (`// r3:lips`) | 24 shapes as the lip-sync plays them: `npx tsx render/frames.ts --lab look-toy-lips --video easy-3d --at 0,1,...,23 --w 480 --h 360 --out <dir> --sheet --q '&who=june&view=0'` (view 1 three-quarter, 2 profile), 18 s |
 
 ## 1. How the reference's mouths talk (ref/anim-ref/scene01-ref.mp4)

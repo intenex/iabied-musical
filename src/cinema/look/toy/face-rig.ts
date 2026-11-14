@@ -56,7 +56,8 @@ export const lipsOn = (name: string) => !LIPS_OFF.has(name) && !LIPS_OFF.has('li
  * (node: TOY_OFF) plays the sculpt as before; `lipsr3` (and `lipsr2`, `lipsr1`) turns every one of this round's off. The
  * names: teethlow (sculpt-face.ts TEETH: the upper teeth's edge lower, so their lower half shows in an open mouth),
  * jawbox (JAW.ell: a rounded-rectangle opening), tonguerest (face.ts TONGUE_REST: the resting tongue lower and back),
- * tonguedim (face.ts TONGUE_DIM: the tongue in the mouth's shade), lipbow (sculpt-face.ts LIP_BOW: the lifted top lip's bow)
+ * tonguedim (face.ts TONGUE_DIM: the tongue in the mouth's shade), lipbow (sculpt-face.ts LIP_BOW: the lifted top lip's bow),
+ * teethlit (face.ts TEETH_LIT: the teeth lit in an open rounding)
  */
 let sculptQ: string | undefined, sculptOff = new Set<string>();
 export const sculptOn = (name: string) => {
