@@ -210,7 +210,7 @@ new seal, `JAW_OF`, the pauses' wait on the teeth band (`PAUSE_OPEN.jaw`).
 worktree as brief.md says, with a dev server and a frozen copy 100 ports up; the scratch tools take the tree's path and
 the base URL, and clips.sh, qa.sh and pairs.sh name `out/wt-r3-lips2` and :5568 at their top). Scratch
 `~/code/iabied-musical/out/r3/lips2/`. Landed on `anim-r3`: 796175872 (`chopen`, `diphjaw`, `ohglide`, the lab's `&set=`),
-1b2a8adbd (the lab's sh/ch tile), 7569647eb (`lowteeth`). All four off
+1b2a8adbd (the lab's sh/ch tile), 7569647eb (`lowteeth`), 8fd40db52 (`chopen` not under a bite). All four off
 (`&toyoff=chopen,diphjaw,ohglide,lowteeth`, or `lipsr3`) is identical to before on every channel (lipstrace + lipsdiff,
 45,907 frames). Re-checked on r3-face2's newest head (June's fuller lips, 7d3e5524b and after): the lab's 24 shapes
 (`out/r3/lips2/lab/new-june/easy-3d_sheet.jpg`) and 01 at 40.23, 40.33, 41.07, 41.63 (`out/r3/lips2/st1.jpg`, off over on,
