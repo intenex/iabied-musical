@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ellipsoid, cone, chain, xform, smin, smax, type SDF } from '../../heroes/pieces-sculpt.ts';
+import { ellipsoid, sphere, cone, chain, xform, smin, smax, type SDF } from '../../heroes/pieces-sculpt.ts';
 import { Tagged } from '../../heroes/qz-puppets-mesh.ts';
 import { BI, DIMS, FACE, LID, bindJoints, type CharId, type V3 } from './rig.ts';
 import { MORPHS, type Morph } from './face-rig.ts';
@@ -76,7 +76,101 @@ function jawSDF(id: CharId): SDF {
     return e(x / s, y, z) * Math.min(1, s);
   }, e.bb);
 }
-export function headExact(id: CharId): (x: number, y: number, z: number) => number {
+/**
+ * THE HUMAN HEAD (anim-r3; HEAD2, per character: June and Felix. A character without one keeps the designer toy's head).
+ * The reference's faces are stylised people: a skull with a face on its front, not a ball with features painted low on it.
+ * rig.ts FACE gives the masses (cranium, jaw, chin, cheeks) and where the features sit; HEAD2 gives the forms over them
+ * (head units, the left side given, mirrored). Appeal first (the user, 2026-10-19: "less facelike and kind of scary", "way
+ * too hollow and sharp" under the chin): every form is a soft ellipsoid or tube blended wide, nothing carved but the
+ * nostrils, the philtrum and the ear's bowl.
+ *   orbit     the flesh round and beside each eye (the cheekbone and the temple): centre, radii, blend. It makes the face's
+ *             front flat across the eyes and turns it back at the temple, so the eyeball sits IN the face, its cap
+ *             showing evenly, instead of standing out of a ball's side as a lens (the old head in profile)
+ *   ridge     the brow ridge over each eye: centre, radii, blend (Felix's heavier)
+ *   nose      `proj` the tip's front off the face; the tip is rig.ts FACE.nose (y, r, k, lift). `bridge` a soft ridge from
+ *             between the eyes (`top`, a height; radius r0, `rise` proud of the face there) to the tip (radius r1), its
+ *             middle `dip` back (June's scoop; 0 straight, Felix's); `ala` the wings (off the tip's centre; radii; blend);
+ *             `nostril` the two carved hollows (off the tip's centre; radii; blend); `col` the columella's radius
+ *   lips      the lip volumes (as LIPS, × k) and the cupid's `bow`: the upper lip's line rises `amp` at ± `x` × the
+ *             half-width (width `w` ×) and its middle dips `dip`; `tubercle` the bead of the upper lip's middle (radius
+ *             added); `philtrum` the groove from the nose to the bow (half-width, depth, blend)
+ *   eye       the lids' skin: the face rises over each eyeball in a soft mound (a sphere `skin` × the eye's radius, blend
+ *             `k` × it), opened in an almond: its upper edge `up` rad over the gaze line, its lower `down` under, its
+ *             corners `in` and `out` rad to the nose's and the temple's side, the outer corner `tilt` (rad per rad)
+ *             higher, the outline a superellipse of power `n`, its edge rounded `edge` (head units). The lid shells
+ *             (lidField, rig.ts LID) turn inside the mound and show only through the opening: at rest their edges are
+ *             the lash line and the lower lid's rim (rig.ts FACE lidUp, lidDown, inside `up` and `down`), the opening's
+ *             own edge the fold over the lid; in a blink the lid comes down out of the fold
+ *   ear       the ear as a rim round a bowl: `rim` the helix's width (the bowl carved inside it, × the ear's radii),
+ *             `bowl` its depth (× the ear's thickness), `lobe` a soft lobe's radius, `tragus` the small flap's
+ */
+export interface Head2 {
+  orbit: { c: V3; r: V3; k: number };
+  ridge: { c: V3; r: V3; k: number };
+  nose: {
+    proj: number;
+    bridge: { top: number; r0: number; r1: number; rise: number; dip: number; k: number };
+    ala: { c: V3; r: V3; k: number };
+    nostril: { c: V3; r: V3; k: number };
+    col: number;
+  };
+  lips: {
+    upper: (typeof LIPS)['upper'];
+    lower: (typeof LIPS)['upper'];
+    bow: { amp: number; x: number; w: number; dip: number };
+    tubercle: number;
+    philtrum: { hw: number; depth: number; k: number };
+  };
+  eye: { skin: number; k: number; up: number; down: number; in: number; out: number; tilt: number; n: number; edge: number };
+  ear: { rim: [number, number]; bowl: number; lobe: number; tragus: number };
+}
+export const HEAD2: Partial<Record<CharId, Head2>> = {
+  june: {
+    orbit: { c: [0.068, 0.143, 0.058], r: [0.042, 0.052, 0.043], k: 0.03 },
+    ridge: { c: [0.046, 0.192, 0.08], r: [0.05, 0.02, 0.03], k: 0.03 },
+    nose: {
+      proj: 0.02,
+      bridge: { top: 0.138, r0: 0.0045, r1: 0.007, rise: -0.004, dip: 0.002, k: 0.018 },
+      ala: { c: [0.0108, -0.004, -0.0092], r: [0.0072, 0.0064, 0.0084], k: 0.009 },
+      nostril: { c: [0.0064, -0.0092, -0.0046], r: [0.0036, 0.0026, 0.0046], k: 0.004 },
+      col: 0.0042,
+    },
+    lips: {
+      upper: { y: 0.0044, z: -0.0012, r: 0.0056, taper: 0.22, reach: 1.0, k: 0.006 },
+      lower: { y: -0.0064, z: -0.002, r: 0.0072, taper: 0.2, reach: 0.9, k: 0.005 },
+      bow: { amp: 0.0012, x: 0.24, w: 0.2, dip: 0.0012 },
+      tubercle: 0.0006,
+      philtrum: { hw: 0.0042, depth: 0.0011, k: 0.004 },
+    },
+    eye: { skin: 1.07, k: 0.4, up: 0.58, down: 0.5, in: 0.66, out: 0.7, tilt: 0.07, n: 2.3, edge: 0.003 },
+    ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0075, tragus: 0.0042 },
+  },
+  felix: {
+    orbit: { c: [0.068, 0.142, 0.058], r: [0.045, 0.052, 0.044], k: 0.03 },
+    ridge: { c: [0.044, 0.186, 0.082], r: [0.054, 0.02, 0.032], k: 0.028 },
+    nose: {
+      proj: 0.03,
+      bridge: { top: 0.15, r0: 0.006, r1: 0.009, rise: -0.001, dip: 0, k: 0.018 },
+      ala: { c: [0.014, -0.004, -0.0125], r: [0.009, 0.008, 0.0105], k: 0.01 },
+      nostril: { c: [0.0082, -0.0112, -0.006], r: [0.0044, 0.003, 0.0056], k: 0.004 },
+      col: 0.005,
+    },
+    lips: {
+      upper: { y: 0.003, z: -0.0026, r: 0.004, taper: 0.25, reach: 1.0, k: 0.0055 },
+      lower: { y: -0.0048, z: -0.0032, r: 0.0056, taper: 0.22, reach: 0.92, k: 0.005 },
+      bow: { amp: 0.0007, x: 0.22, w: 0.2, dip: 0.0006 },
+      tubercle: 0.0003,
+      philtrum: { hw: 0.0046, depth: 0.001, k: 0.004 },
+    },
+    eye: { skin: 1.07, k: 0.4, up: 0.5, down: 0.44, in: 0.64, out: 0.68, tilt: 0.03, n: 2.3, edge: 0.003 },
+    ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.008, tragus: 0.0046 },
+  },
+};
+/** a character's lip volumes (HEAD2's, or the toy's LIPS) */
+const lipsOf = (id: CharId) => HEAD2[id]?.lips ?? LIPS;
+
+/** the bare head's forms and their blends (headExact, headBase): rig.ts FACE's masses, and HEAD2's orbit and brow ridge */
+function headForms(id: CharId): [SDF, number][] {
   const F = FACE[id];
   const parts: [SDF, number][] = [
     [ellipsoid(F.cranium.c, F.cranium.r), 0],
@@ -86,6 +180,12 @@ export function headExact(id: CharId): (x: number, y: number, z: number) => numb
     [ellipsoid(mirX(F.cheek.c), F.cheek.r), F.cheek.k],
   ];
   if (F.brow0) parts.push([ellipsoid(F.brow0.c, F.brow0.r), F.brow0.k]);
+  const H = HEAD2[id];
+  if (H) for (const o of [H.orbit, H.ridge]) for (const c of [o.c, mirX(o.c)]) parts.push([ellipsoid(c, o.r), o.k]);
+  return parts;
+}
+export function headExact(id: CharId): (x: number, y: number, z: number) => number {
+  const parts = headForms(id);
   return (x, y, z) => {
     let d = parts[0][0](x, y, z);
     for (let i = 1; i < parts.length; i++) d = smin(d, parts[i][0](x, y, z), parts[i][1]);
@@ -94,14 +194,8 @@ export function headExact(id: CharId): (x: number, y: number, z: number) => numb
 }
 
 function headBase(id: CharId) {
-  const F = FACE[id];
   const T = new Tagged([-0.2, -0.1, -0.2], [0.2, 0.34, 0.22], 0.02);
-  T.add(ellipsoid(F.cranium.c, F.cranium.r), BI.head, 0, 0);
-  T.add(jawSDF(id), BI.head, F.jaw.k, 0);
-  T.add(ellipsoid(F.chin.c, F.chin.r), BI.head, F.chin.k, 0);
-  T.add(ellipsoid(F.cheek.c, F.cheek.r), BI.head, F.cheek.k, 0);
-  T.add(ellipsoid(mirX(F.cheek.c), F.cheek.r), BI.head, F.cheek.k, 0);
-  if (F.brow0) T.add(ellipsoid(F.brow0.c, F.brow0.r), BI.head, F.brow0.k, 0);
+  for (const [f, k] of headForms(id)) T.add(f, BI.head, k, 0);
   return T;
 }
 
@@ -148,7 +242,9 @@ export function faceAnchors(id: CharId): FaceAnchors {
   const browYaw = Math.atan2(gx, gz);
   const browPitch = -Math.atan2(gy, Math.hypot(gx, gz));
   const nz = frontZ(base, 0, F.nose.y);
-  const nose: V3 = [0, F.nose.y + F.nose.lift, nz + F.nose.r[2] * 0.25];
+  // (HEAD2: the tip's front `proj` off the face)
+  const H2 = HEAD2[id];
+  const nose: V3 = [0, F.nose.y + F.nose.lift, H2 ? nz + H2.nose.proj - F.nose.r[2] : nz + F.nose.r[2] * 0.25];
   const mz = frontZ(base, 0, F.mouth.y);
   const mz2 = frontZ(base, 0.02, F.mouth.y);
   const curve = (0.02 * 0.02) / Math.max(1e-4, 2 * (mz - mz2));
@@ -289,6 +385,7 @@ function headUnder(id: CharId) {
   // the muzzle: a soft fullness round the mouth so the lips have something to sit on
   T.add(ellipsoid([0, F.mouth.y + 0.006, A.mouth[2] - 0.016], [0.034, 0.024, 0.02]), BI.head, 0.022, 0);
   const AP = APPEAL[id];
+  const H2 = HEAD2[id];
   if (AP.jawCorner) for (const s of [1, -1]) T.add(ellipsoid([AP.jawCorner.c[0] * s, AP.jawCorner.c[1], AP.jawCorner.c[2]], AP.jawCorner.r), BI.head, AP.jawCorner.k, 0);
   // the chin (APPEAL.chin): a pad under the lower lip, a pair for a squarer one
   if (AP.chin) {
@@ -305,17 +402,32 @@ function headUnder(id: CharId) {
   }
   // the nose: a small rounded button (Okafor's a broader one with a soft bridge), a bridge and its wings (APPEAL)
   T.add(ellipsoid(A.nose, F.nose.r), BI.head, F.nose.k, 0);
+  // (HEAD2.nose: a nose with a bridge, a tip, wings, a columella and nostrils)
+  if (H2) {
+    const N = H2.nose, R = F.nose.r, tip = A.nose, B = N.bridge;
+    const base = headExact(id);
+    const zTop = frontZ(base, 0, B.top) + B.rise - B.r0;
+    const end: V3 = [0, tip[1] + R[1] * 0.45, tip[2] - R[2] * 0.3 + (R[2] - B.r1)];
+    const mid: V3 = [0, (B.top + end[1]) / 2, (zTop + end[2]) / 2 - B.dip];
+    T.add(chain([[0, B.top, zTop], mid, end], [B.r0, (B.r0 + B.r1) / 2, B.r1], 0.012), BI.head, B.k, 0);
+    for (const s of [1, -1]) T.add(ellipsoid([s * N.ala.c[0], tip[1] + N.ala.c[1], tip[2] + N.ala.c[2]], N.ala.r), BI.head, N.ala.k, 0);
+    // the columella: from under the tip back to the lip
+    T.add(cone([0, tip[1] - R[1] * 0.55, tip[2] + R[2] * 0.1], [0, tip[1] - R[1] * 0.95, tip[2] - R[2] * 1.5], N.col, N.col * 1.1), BI.head, 0.004, 0);
+    for (const s of [1, -1]) T.sub(ellipsoid([s * N.nostril.c[0], tip[1] + N.nostril.c[1], tip[2] + N.nostril.c[2]], N.nostril.r), N.nostril.k);
+  }
   if (id === 'okafor') T.add(cone([0, F.eye.y - 0.004, A.nose[2] - 0.022], [0, A.nose[1] + 0.006, A.nose[2] - 0.006], 0.008, 0.012), BI.head, 0.012, 0);
-  if (AP.bridge) {
+  if (AP.bridge && !H2) {
     const B = AP.bridge;
     const yTop = A.nose[1] + (F.eye.y - A.nose[1]) * B.top;
     const zTop = frontZ(headExact(id), 0, yTop) - B.r * 0.9;
     T.add(cone([0, yTop, zTop], [0, A.nose[1] + F.nose.r[1] * 0.3, A.nose[2] - F.nose.r[2] * 0.55], B.r, B.r2), BI.head, B.k, 0);
   }
-  if (AP.alae) {
+  if (AP.alae && !H2) {
     const W = AP.alae, R = F.nose.r;
     for (const s of [1, -1]) T.add(ellipsoid([A.nose[0] + s * W.c[0] * R[0], A.nose[1] + W.c[1] * R[1], A.nose[2] + W.c[2] * R[2]], [W.r[0] * R[0], W.r[1] * R[1], W.r[2] * R[2]]), BI.head, W.k, 0);
   }
+  // (HEAD2.eye: the lids' skin, a soft mound over each eyeball; its almond opening is carved last, eyeOpening)
+  if (H2) for (const s of [1, -1]) T.add(sphere([A.eyeL[0] * s, A.eyeL[1], A.eyeL[2]], F.eye.r * H2.eye.skin), BI.head, H2.eye.k * F.eye.r, 0);
   // the eyes' mounds (EYE_MOUND): the face rises round each eye into the lids, a socket's rim, not a flat face with goggles on
   if (EYE_MOUND.on) for (const s of [1, -1]) {
     const R = EYE_MOUND.r * F.eye.r;
@@ -354,6 +466,20 @@ function headUnder(id: CharId) {
   for (const s of [1, -1]) {
     const c: V3 = [F.ear.c[0] * s, F.ear.c[1], F.ear.c[2]];
     const m = earFrame(id, s);
+    if (H2) {
+      // (HEAD2.ear, in the ear's frame: x out of the head (× s), y up, z forward. The helix is what the bowl's carve leaves of
+      // the plate; the antihelix a soft fold inside it; the lobe hangs under; the tragus guards the bowl's front)
+      const E = H2.ear, R = F.ear.r;
+      const L = (x: number, y: number, z: number): V3 => [x * s, y, z];
+      T.add(xform(ellipsoid([0, 0, 0], R), m), BI.head, 0.01, 0);
+      T.add(xform(ellipsoid(L(-R[0] * 0.1, -R[1] * 0.82, R[2] * 0.12), [E.lobe * 0.6, E.lobe, E.lobe * 0.85]), m), BI.head, 0.008, 0);
+      // the bowl: the scapha and the concha as one carve, deeper low and forward
+      T.sub(xform(ellipsoid(L(R[0] * (1.15 - E.bowl), R[1] * 0.08, R[2] * 0.06), [R[0] * 0.75, R[1] * E.rim[1], R[2] * E.rim[0]]), m), 0.004);
+      // the antihelix: a soft fold inside the bowl, from the top back down to over the lobe
+      T.add(xform(chain([L(R[0] * 0.05, R[1] * 0.48, -R[2] * 0.08), L(R[0] * 0.12, R[1] * 0.1, -R[2] * 0.3), L(R[0] * 0.08, -R[1] * 0.3, -R[2] * 0.12)], [R[0] * 0.3, R[0] * 0.34, R[0] * 0.3], 0.004), m), BI.head, 0.003, 0);
+      T.add(xform(ellipsoid(L(R[0] * 0.1, -R[1] * 0.12, R[2] * 0.78), [E.tragus * 0.7, E.tragus, E.tragus * 0.8]), m), BI.head, 0.004, 0);
+      continue;
+    }
     T.add(xform(ellipsoid([0, 0, 0], F.ear.r), m), BI.head, 0.01, 0);
     const m2 = M4().makeTranslation(c[0] + 0.009 * s, c[1] + 0.001, c[2] + 0.002).multiply(M4().makeRotationFromEuler(new THREE.Euler(0.12, 0.42 * s, 0.1 * s)));
     T.sub(xform(ellipsoid([0, 0, 0], [F.ear.r[0] * 0.5, F.ear.r[1] * 0.55, F.ear.r[2] * 0.5]), m2), 0.005);
@@ -395,7 +521,38 @@ function headUnder(id: CharId) {
     );
   }
   if (NECK_JOIN.stub) T.add(cone([0, -0.04, -0.02], [0, 0.04, -0.01], nr * 1.03, nr), BI.head, AP.neckK, 0);
+  if (H2) for (const s of [1, -1]) T.sub(eyeOpening(id, s), H2.eye.edge);
   return T;
+}
+/**
+ * an eye's opening in the lids' skin (HEAD2.eye; s = 1 the left eye): the almond between the lids, through the mound down
+ * to just inside the eyeball. In the eye's frame (face.ts: at the eye's centre, turned out by its splay): a the azimuth
+ * (+ toward the temple), e the elevation; inside where -down × P < e - tilt × a < up × P, P the superellipse over the corners
+ */
+export function eyeOpening(id: CharId, s: number): SDF {
+  const F = FACE[id], A = faceAnchors(id), E = HEAD2[id]!.eye;
+  const r = F.eye.r, cx = A.eyeL[0] * s, cy = A.eyeL[1], cz = A.eyeL[2];
+  const co = Math.cos(F.eye.splay * s), sn = Math.sin(F.eye.splay * s);
+  const mid = (E.out - E.in) / 2, half = (E.out + E.in) / 2;
+  const rOut = r * E.skin + 0.004, rIn = r * 0.93;
+  return sdf(
+    (x, y, z) => {
+      const dx = x - cx, dy = y - cy, dz = z - cz;
+      const xl = (dx * co - dz * sn) * s, zl = dx * sn + dz * co;
+      const rho = Math.hypot(xl, dy, zl) || 1e-9;
+      const a = Math.atan2(xl, zl), e = Math.asin(Math.max(-1, Math.min(1, dy / rho)));
+      const t = Math.abs((a - mid) / half);
+      const P = t < 1 ? Math.pow(1 - Math.pow(t, E.n), 1 / E.n) : 0;
+      const v = e - E.tilt * a;
+      // (past the corners: the distance to the corner's point, so the field stays a distance there)
+      const ang = t < 1 ? Math.max(v - E.up * P, -E.down * P - v) : Math.hypot((t - 1) * half, v);
+      return Math.max(ang * rho, rho - rOut, rIn - rho);
+    },
+    [
+      [cx - rOut, cy - rOut, cz - rOut],
+      [cx + rOut, cy + rOut, cz + rOut],
+    ],
+  );
 }
 
 // ---------------------------------------------------------------- neck (figure space, rigid on the neck bone)
@@ -504,17 +661,25 @@ export const LID_TONE_D = (() => {
   if (q) { const [lift, f, t] = q.split(',').map(Number); Object.assign(d, { lift, from: f, to: t }); }
   return d;
 })();
+/**
+ * the lid shells' radii (× the eye's radius). The toy's (rig.ts LID) stand proud of the face; a HEAD2 head's turn inside
+ * the lids' skin (HEAD2.eye.skin) and show only through its opening, so they are thin (LID2), untapered and meshed at
+ * LID2.cell (the toy's 0.4 mm shells on the larger ball were 140 000 vertices each, bent on the CPU every frame)
+ */
+export const LID2 = { inner: 1.014, outer: 1.046, lowerInner: 1.006, lowerOuter: 1.038, cell: 0.0008 };
+const lidShell = (id: CharId) => (HEAD2[id] ? LID2 : LID);
 export function lidField(id: CharId, which: 'U' | 'D'): Tagged {
   const r = FACE[id].eye.r;
-  const li = which === 'U' ? LID.inner : LID.lowerInner;
-  const lo = which === 'U' ? LID.outer : LID.lowerOuter;
+  const LS = lidShell(id), taperK = HEAD2[id] ? 0 : LID_TAPER.k;
+  const li = which === 'U' ? LS.inner : LS.lowerInner;
+  const lo = which === 'U' ? LS.outer : LS.lowerOuter;
   const T = new Tagged([-0.05, -0.05, -0.05], [0.05, 0.05, 0.05], 0.004);
   const s = which === 'U' ? 1 : -1;
   T.add(
     sdf(
       (x, y, z) => {
         // (LID_TAPER: the outer radius comes in toward the inner away from the edge)
-        const tp = LID_TAPER.k * ss(LID_TAPER.from * r, LID_TAPER.to * r, s * y);
+        const tp = taperK * ss(LID_TAPER.from * r, LID_TAPER.to * r, s * y);
         const loT = lo - (lo - li) * tp;
         const rm = ((li + loT) / 2) * r;
         const ht = ((loT - li) / 2) * r;
@@ -537,7 +702,7 @@ export function lidField(id: CharId, which: 'U' | 'D'): Tagged {
 export function lashField(id: CharId): Tagged {
   const F = FACE[id];
   const r = F.eye.r;
-  const R = LID.outer * r - 0.0004;
+  const R = lidShell(id).outer * r - 0.0004;
   const tube = F.lashTh;
   const T = new Tagged([-0.06, -0.06, -0.06], [0.06, 0.06, 0.06], 0.004);
   T.add(
@@ -556,7 +721,7 @@ export function lashField(id: CharId): Tagged {
     0,
     0,
   );
-  if (F.wing && !EYE_ORBIT.on) {
+  if (F.wing && !EYE_ORBIT.on && !HEAD2[id]) {
     const a = 0.25;
     const p0: V3 = [Math.cos(a) * R, 0.0, Math.sin(a) * R];
     const p1: V3 = [Math.cos(a) * R + LASH_WING.out, LASH_WING.up, Math.sin(a) * R - LASH_WING.back];
@@ -571,6 +736,8 @@ export function lashField(id: CharId): Tagged {
  */
 export const LASH_WING = { out: 0.009, up: 0.0045, back: 0.006 };
 const BROW_FLAT = 0.38;
+/** a HEAD2 head's brow: its thickness swells over the first `head` of its length, then tapers by `taper` from `from` to its tail */
+export const BROW2 = { head: 0.22, from: 0.3, taper: 0.78 };
 /** the brow's frame on the face (browHead places it so): at browL, BROW_LIFT proud, turned to the face's normal there */
 const BROW_LIFT = 0.0015;
 export function browField(id: CharId): Tagged {
@@ -600,7 +767,8 @@ export function browField(id: CharId): Tagged {
     // (the line's z before the depth's flattening, BROW_FLAT)
     const z = BROW_FIT.on ? (surfT(x, y) + BROW_FIT.proud - BROW_FIT.sink * u * u) / BROW_FLAT : -(x * x) / (2 * 0.12);
     pts.push([x, y, z]);
-    rad.push(F.th * (1 - BROW_FIT.taper * u) * (u < 0.15 ? 0.85 + u : 1));
+    // (BROW2, a HEAD2 head's brow: full at its head, tapering to a point at its tail; the toy's is a bar)
+    rad.push(HEAD2[id] ? F.th * (0.72 + 0.28 * ss(0, BROW2.head, u)) * (1 - BROW2.taper * ss(BROW2.from, 1, u)) : F.th * (1 - BROW_FIT.taper * u) * (u < 0.15 ? 0.85 + u : 1));
   }
   const flat = M4().makeScale(1, 1, BROW_FLAT);
   T.add(xform(chain(pts, rad, 0.006), flat), 0, 0, 0);
@@ -692,7 +860,7 @@ export function facePiece(id: CharId, piece: string, ctx: FaceCtx): THREE.Buffer
       const hf = headSculpt(id).eval, lf = T.eval;
       const c = Math.cos(F.eye.splay), sn = Math.sin(F.eye.splay);
       const ao = sdf((x, y, z) => Math.min(lf(x, y, z), hf(c * x + sn * z + A.eyeL[0], y + A.eyeL[1], -sn * x + c * z + A.eyeL[2])));
-      const g = meshRigid(T, LID_TAPER.cell, LID_FOLD.reach, LID_FOLD.str, ao, [T.S.min, T.S.max]);
+      const g = meshRigid(T, HEAD2[id] ? LID2.cell : LID_TAPER.cell, LID_FOLD.reach, LID_FOLD.str, ao, [T.S.min, T.S.max]);
       if (piece === 'lidD' && LID_TONE_D.lift) {
         const P = g.getAttribute('position'), AO = g.getAttribute('ao');
         for (let v = 0; v < P.count; v++) AO.setX(v, AO.getX(v) * (1 + LID_TONE_D.lift * ss(LID_TONE_D.from * F.eye.r, LID_TONE_D.to * F.eye.r, -P.getY(v))));
@@ -868,17 +1036,26 @@ export function mouthFrame(id: CharId) {
 }
 
 /** a lip's tube (LIPS.upper or .lower) */
-function lipTube(id: CharId, L: (typeof LIPS)['upper']): SDF {
+function lipTube(id: CharId, L: (typeof LIPS)['upper'], upper = false): SDF {
   const M = mouthFrame(id);
   const { hw, k } = M;
-  const n = 13;
+  // (HEAD2.lips.bow, the upper lip's: its line up at the bow's two peaks and down in the middle, a bead there)
+  const H = upper ? HEAD2[id]?.lips : undefined;
+  const n = H ? 25 : 13;
   const pts: V3[] = [];
   const rad: number[] = [];
   for (let i = 0; i < n; i++) {
     const x = ((i / (n - 1)) * 2 - 1) * hw * L.reach;
     const t = Math.max(0, 1 - (x / (hw * L.reach)) ** 2);
-    pts.push([x, M.line(x) + L.y * k * (0.45 + 0.55 * t), M.zAt(x) + L.z * k]);
-    rad.push(L.r * k * (L.taper + (1 - L.taper) * Math.sqrt(t)));
+    let y = M.line(x) + L.y * k * (0.45 + 0.55 * t), r = L.r * k * (L.taper + (1 - L.taper) * Math.sqrt(t));
+    if (H) {
+      const u = Math.abs(x) / hw, B = H.bow;
+      const mid = Math.exp(-((u / (B.w * 0.7)) ** 2));
+      y += (B.amp * Math.exp(-(((u - B.x) / B.w) ** 2)) - B.dip * mid) * k;
+      r += H.tubercle * k * mid;
+    }
+    pts.push([x, y, M.zAt(x) + L.z * k]);
+    rad.push(r);
   }
   return chain(pts, rad, 0.006 * k);
 }
@@ -886,9 +1063,19 @@ function lipTube(id: CharId, L: (typeof LIPS)['upper']): SDF {
 function addLips(T: Tagged, id: CharId) {
   const M = mouthFrame(id);
   const { hw, k, mY, mZ } = M;
-  const U = LIPS.upper, D = LIPS.lower, C = LIPS.crease;
-  T.add(lipTube(id, U), BI.head, U.k * k, 0);
+  const U = lipsOf(id).upper, D = lipsOf(id).lower, C = LIPS.crease;
+  T.add(lipTube(id, U, true), BI.head, U.k * k, 0);
   T.add(lipTube(id, D), BI.head, D.k * k, 0);
+  // (HEAD2.lips.philtrum: the soft groove from under the nose to the bow's dip)
+  const H2 = HEAD2[id];
+  if (H2) {
+    const P = H2.lips.philtrum, A = faceAnchors(id), R = FACE[id].nose.r;
+    const f = T.eval;
+    const y0 = A.nose[1] - R[1] * 1.25, y1 = mY + (U.y + U.r * 0.9) * k;
+    const z0 = frontZ(f, 0, y0, mZ + 0.04, mZ - 0.03), z1 = frontZ(f, 0, y1, mZ + 0.04, mZ - 0.03);
+    const r = P.hw * k;
+    T.sub(cone([0, y0, z0 + r - P.depth * k], [0, y1, z1 + r * 1.15 - P.depth * k], r * 0.8, r * 1.15), P.k * k);
+  }
   // the corners (CORNER): the flesh round each (the modiolus), so the mouth has corners (the shade in them is materials.ts
   // MOUTH_CORNER_*: a carved pit, at this mesh's 2 mm cell, read as a bead in a close-up)
   for (const s of [1, -1]) {
@@ -1075,7 +1262,12 @@ export function faceFields(id: CharId): Record<Morph, Field> {
   // the lid's top ride with it (browV), out to just past its outer end, half each side at the middle (browSide)
   const xin = bx - bl * 0.5;
   const ub = (x: number) => Math.max(0, Math.min(1, (x - xin) / bl));
-  const eyeTop = A.eyeL[1] + F.eye.r * BROW.lidTop;
+  // (a HEAD2 head's lids end at the fold over the eye's opening, HEAD2.eye.up, well under the ball's top: from the ball's top
+  // (BROW.lidTop 1) the larger eye's region began over the brow, its ramp ran backwards and the brows' shapes took the whole
+  // face under them outside the middle, a tear down each side of the nose)
+  const H2 = HEAD2[id];
+  const eyeTop0 = A.eyeL[1] + F.eye.r * (H2 ? Math.sin(H2.eye.up) * H2.eye.skin + 0.04 : BROW.lidTop);
+  const eyeTop = Math.min(eyeTop0, A.browL[1] - (BROW.under + 0.006) * k);
   // (between the brows the region reaches BROW.bridge further down the nose's bridge: from the eyes' tops, a brow's drop
   // squeezed the skin there into a dark crease across the bridge, critic r6 at 16 31.42-32.09)
   const bridgeLow = (x: number) => BROW.bridge * k * (1 - ss(xin * 0.5, xin * 1.1, Math.abs(x)));
@@ -1441,8 +1633,8 @@ function relaxCut(g: THREE.BufferGeometry, id: CharId, f: (x: number, y: number,
 function lipAttrs(g: THREE.BufferGeometry, id: CharId) {
   const M = mouthFrame(id);
   const { hw, k, mY, mZ } = M;
-  const eu = lipTube(id, LIPS.upper);
-  const ed = lipTube(id, LIPS.lower);
+  const eu = lipTube(id, lipsOf(id).upper, true);
+  const ed = lipTube(id, lipsOf(id).lower);
   const P = g.getAttribute('position');
   const S = g.getAttribute('side');
   const n = P.count;
@@ -1535,6 +1727,8 @@ function bakeMorphs(g: THREE.BufferGeometry, id: CharId) {
  * shaded by JAW_UNDER and the head's own occlusion, and the neck's own bake still darkens it at the crease (NECK_JOIN)
  */
 export const NECK_AO = { on: false };
+/** a HEAD2 head's mesh cell (head units; the toy's is 1.9 mm): what the bake costs is in the face note (tools/toyface/bakecost.mts) */
+export const HEAD2_CELL = 0.0015;
 /** the head, cut and split: 'head' (the back, rigid) and 'face' (everything any shape moves, with its morphs) */
 function headPieces(id: CharId, ctx: FaceCtx) {
   const hit = headCache.get(id);
@@ -1548,7 +1742,8 @@ function headPieces(id: CharId, ctx: FaceCtx) {
   const EA = faceAnchors(id), er = FACE[id].eye.r * LID_FOLD.r;
   const eyes = (x: number, y: number, z: number) => (LID_FOLD.on ? Math.hypot(Math.abs(x) - EA.eyeL[0], y - EA.eyeL[1], z - EA.eyeL[2]) - er : 1);
   const aoF = sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z), eyes(x, y, z), nf && NECK_AO.on ? nf(x * hs + J.head[0], y * hs + J.head[1], z * hs + J.head[2]) / hs : 1));
-  const g0 = ctx.meshRigid(T, 0.0019, 0.004, 0.55, aoF, [T.S.min, T.S.max]);
+  // (HEAD2_CELL: a HEAD2 head's finer mesh, for its lids' edges, nostrils and lips)
+  const g0 = ctx.meshRigid(T, HEAD2[id] ? HEAD2_CELL : 0.0019, 0.004, 0.55, aoF, [T.S.min, T.S.max]);
   earHollows(g0, id, aoF, ctx.hollow);
   const g = mouthCut(g0, id, hfield);
   lipAttrs(g, id);

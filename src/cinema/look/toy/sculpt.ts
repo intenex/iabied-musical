@@ -219,7 +219,8 @@ function hairFelix(): Tagged {
     0,
   );
   // sideburns
-  for (const s of [1, -1]) T.add(cone([0.128 * s, 0.135, 0.036], [0.124 * s, 0.098, 0.05], 0.007, 0.004), 0, 0.008, 0);
+  // (r3:face: on the narrower head; was x 0.128 to 0.124, y 0.135 to 0.098)
+  for (const s of [1, -1]) T.add(cone([0.112 * s, 0.15, 0.036], [0.108 * s, 0.118, 0.048], 0.007, 0.004), 0, 0.008, 0);
   return T;
 }
 

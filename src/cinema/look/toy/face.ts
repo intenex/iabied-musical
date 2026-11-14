@@ -225,7 +225,9 @@ export const EYE_AIM = { converge: 0, splay: 0.5 };
  * (Tried first: both eyes at `gain` 0.5 × the sine of the target's yaw from the lens. The same reads in the closes and the
  * over-the-shoulders, but a head turned past its target pushed its eyes further past, 19's June and Felix at 63-66 s)
  */
-export const EYE_READ = { a: { june: 0.25, felix: 0.253, okafor: 0.27, ada: 0.24 } as Record<CharId, number>, b: 0.25, lim: [-0.52, 1.05] as [number, number], far: [0.35, 1.2] as [number, number], lead: 0, back: [1.35, 1.65] as [number, number], on: 1 };
+// (r3:face: june 0.25 and felix 0.253 were measured on the toy's round opening, deep at its outer corner; the new heads' almond
+// (sculpt-face.ts HEAD2.eye) is even about the socket's axis: 0.03, by eye in the face lab; r3-eyes to re-measure)
+export const EYE_READ = { a: { june: 0.03, felix: 0.03, okafor: 0.27, ada: 0.24 } as Record<CharId, number>, b: 0.25, lim: [-0.52, 1.05] as [number, number], far: [0.35, 1.2] as [number, number], lead: 0, back: [1.35, 1.65] as [number, number], on: 1 };
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyeread') : null;
   if (q) {

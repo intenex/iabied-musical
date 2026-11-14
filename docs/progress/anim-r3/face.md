@@ -1,0 +1,78 @@
+# r3-face: June's and Felix's heads and faces
+
+Brief: [brief.md](brief.md). Mine: `sculpt-face.ts`, `face-rig.ts`, the mouth and morph parts of `face.ts`, `labs/look-toy-face.ts`,
+`tools/toyface/` sculpt tools, the `FACE` anchors in `rig.ts`. From the first landing on, **r3-lips owns the mouth's speech
+morphs** in `sculpt-face.ts` / `face-rig.ts` (JAW, TEETH, TUCK, PUCKER, SEAL, closures, F/V, the tongue, the viseme map): I leave
+those blocks alone. Branch `r3-face`, dev server :5451. Scratch: `~/code/iabied-musical/out/r3/face/` (`lab.sh <name> [times]
+[query]` renders June and Felix in the face lab and makes `<name>/sheet.jpg`).
+
+## RESUME HERE
+
+**State:** landing 1 is on `anim-r3`: a human head for June and Felix (`HEAD2` in `sculpt-face.ts`), every existing morph and
+channel working on it. Ada and Okafor are untouched (no `HEAD2` entry: the toy's head). Next, in order:
+
+1. **The closed lid's ring.** In a blink or a low lid the shell shows as a dome inside the opening's rim (the lab at t 5, 9, or
+   `&blink=1`). Wants the fold's edge thinner and softer over the lid (`HEAD2.eye.skin` nearer `LID2.outer`, `edge`), and
+   r3-eyes to take `LID_SHUT.flat` to 0 for these heads (see Asks).
+2. **The brow's region.** `browDown` at 1 leaves a small dark notch under the brow's inner end (the lab, `&ch={"browDownL":1,
+   "browDownR":1}`): the ramp from the fold to the brow (`eyeTop` in `faceFields`) is only ~1 cm tall now; ease it, and check
+   `browInnerUp` / `browOuterUp` read as strongly as the reference's worry and one-brow-up.
+3. **Appeal passes** against `ref_073` (June) and `ref_081` (Felix): June's nose root is still a broad plateau between the eyes
+   (wants a soft valley each side at the inner corner); lips want a clearer cupid's bow and corner tuck in closes; June's jaw
+   could come in a little more toward the chin; Felix's chin broader and squarer, his nose longer.
+4. **The neck** (r3-body's ask): a taper and a trapezius flare at its foot (`neckField`, `NECK_THICK`).
+5. **Expression range** on the new forms: smile's cheeks pushing the lower lid (the opening's lower edge rides `cheekRaise` /
+   `squint` already), grimace with teeth, surprise.
+
+**Landed**
+- landing 1 (this commit): `rig.ts` FACE (june, felix) and `sculpt-face.ts`:
+  - **Proportions** (`rig.ts` FACE): a narrower skull (June 0.119 half-width, was 0.135), the eyes at y 0.146 (was 0.127:
+    mid-height now) and larger (r 0.040 / 0.036), a heart-shaped jaw and a small forward chin for June, a broader jaw and chin
+    for Felix, ears at brow-to-nose height, the mouth a third of the way from nose to chin. The old numbers are in comments.
+  - **`HEAD2[id]`** (head units; a character without one keeps the toy's head):
+    `orbit` (the flesh round each eye: the face's front flat across the eyes, turned back at the temple, so the ball sits in
+    the face), `ridge` (the brow ridge), `nose` (`proj`, `bridge`, `ala`, `nostril`, `col`), `lips` (fuller volumes, the cupid's
+    `bow`, `tubercle`, `philtrum`), `eye` (the lids' skin: a mound over the ball opened in an almond), `ear` (helix rim, bowl,
+    antihelix, lobe, tragus).
+  - **The eye is built differently.** The face's skin rises over the eyeball (`HEAD2.eye.skin` 1.07 × the ball) and is
+    carved open in an almond (`eyeOpening`: `up`, `down`, `in`, `out`, `tilt`, `n`, `edge`). The lid shells are thin (`LID2`)
+    and turn INSIDE that skin: at rest their edges are the lash line and the lower lid's rim, inside the opening (FACE
+    `lidUp` 0.45 / 0.38, `lidDown` -0.43 / -0.38); the opening's own edge is the fold over the lid; a blink comes down out of
+    the fold. The iris is smaller on the larger ball (`irisA` 0.37, `pupilA` 0.155), white either side.
+  - `BROW2`: the brow full at its head, tapering to its tail (was a bar). `frontZ` unchanged.
+  - The brows' region (`faceFields` `eyeTop`) now starts at the fold over the eye, not the ball's top: with the larger eye
+    the old start lay over the brow, the ramp ran backwards and every brow shape tore the face down each side of the nose.
+  - `HEAD2_CELL` 1.5 mm (the toy's 1.9): lids' edges, nostrils and lips without stair-steps in a 1080p close.
+- **Bake cost** (`npx tsx tools/toyface/bakecost.mts june`, one core): head + face 6.0 s (was 2.7 s at 1.9 mm), 155 k
+  vertices (was 97 k); lids 0.21 s each, 35 k vertices (the toy's shells on the larger ball: 0.66 s, 140 k each, bent on the
+  CPU every frame). The whole face 6.8 s (was 4.7 s); it bakes in a worker beside the other pieces. Frame time unchanged.
+
+**Small edits in files I don't own (marked `// r3:face`)**
+- `rig.ts` DIMS: `head` 0.342 (June), 0.338 (Felix), was 0.358 / 0.355: r3-body raised the pivot so the eye level held for
+  eyes at 0.127; they are at 0.146 in the new head, so the pivot comes back down by the difference × `headScale`. Eye level
+  as before; the neck shows about 8 cm.
+- `face.ts` `EYE_READ.a` june and felix 0.03 (was 0.25 / 0.253, measured on the toy's round opening): by eye in the lab.
+- `sculpt.ts` `hairFelix`: the sideburns' x and y on the narrower head.
+
+**Verify**
+- `~/code/iabied-musical/out/r3/face/lab.sh x` (front, three-quarter, profile, both); the 20 expressions: the lab at t 0..19.
+- Tears and steps: `&ch={"lipPucker":0.8,"jawOpen":0.3,"mouthSide":0.5,"jawSide":0.5,"fleshY":1,"cheekPuff":1,"chinRaise":1,
+  "browDownL":1,"browDownR":1}` at t 20, 24, 25 must show one unbroken skin.
+- Films: book-01 at 30, 41, 46, 84; book-16 at 24, 33.7; book-19 at 37, 51 (`out/r3/face/l1/sheet.jpg` is landing 1's;
+  `out/r3/face/before/` the balloon heads).
+
+**Switches:** delete a character's `HEAD2` entry and put FACE's old numbers back (in the comments) for the toy's head.
+`HEAD2_CELL` 0.0019 for the old density.
+
+## Asks
+
+- **r3-eyes:** the eye's construction changed (above). (1) `EYE_READ.a` for June and Felix wants re-measuring on the almond
+  (I set 0.03 by eye). (2) `LID_SHUT.flat` should be 0 for `HEAD2` heads: flattened, a shut lid sinks under the fold's rim.
+  (3) FACE `lidUp` / `lidDown` are the rest lash line and lower rim now; the opening is `HEAD2.eye.up` / `down` (June 0.58 /
+  0.5 rad, Felix 0.5 / 0.44): a lid past those is hidden under the skin. (4) June's lash wing is off (`lashField`): it poked
+  through the fold. (5) `LID_TONE` darkens the lids against the face; they now sit flush in the skin, so a tone nearer 1
+  will hide the seam.
+- **r3-hair:** the skull is narrower and lower (FACE.cranium), the ears higher (FACE.ear); `headExact` includes the orbit and
+  brow ridge. Hairlines in `hairJune` / `hairFelix` are hard-coded heights: the brows sit at y 0.188 / 0.184 now.
+- **r3-body:** DIMS `head` changed as above. The neck's taper and trapezius flare are on my list (item 4).
+- **r3-lips:** the mouth is at FACE.mouth y 0.068 / 0.058, hw 0.029 / 0.036; lips are `HEAD2[id].lips` (rest shape, mine).
