@@ -5,16 +5,24 @@ skin, face, lip, mouth-inside, teeth and tongue media). Read `brief.md` first.
 
 ## RESUME HERE
 
-**State (2026-11-14 ~05:00 UTC):** steps 1-3 are landed on `anim-r3` for June and Felix, on r3-body's proportions and
-with r3-hair's strands and r3-light's key: the skin shading, the colour zones, the lips, the mouth's inside, the teeth and
-the tongue. Step 4 (re-fit to r3-face's new head) waits for that head. Ada and Okafor ride the same shader with their
-own `SKIN` rows; not tuned (the director: June and Felix only), checked not broken in book-16 and book-19.
+**State (2026-11-14 ~05:10 UTC):** steps 1-4 are landed on `anim-r3` for June and Felix: the skin shading, the colour
+zones, the lips, the mouth's inside, the teeth and the tongue, and the re-fit to r3-face's human head with the director's
+review of it applied (lighter, less saturated tones; half the terminator's colour; ears a faint warm rim; a tighter key
+wrap for form; no zone right round an eye's opening, so the lid shells match). Ada and Okafor ride the same shader with
+their own `SKIN` rows on their toy heads; not tuned (the director: June and Felix only), checked not broken in 16 and 19.
 
 **Landed** (`git log --oneline -- src/cinema/look/toy/materials.ts`)
 1. the skin shading: diffusion, penumbra tint, light through thin flesh, zones, lips, the oily lobe, pores, `SKIN[who]`.
 2. the first tune (calmer transmission and gloss), `&toydbg=8..11`, this note.
 3. lips, teeth, tongue, the mouth's inside: coral-rose lips for June and near-skin lips for Felix that stay warm under a
    cool light; the teeth's lip shadow, dark ends and translucent edge; the tongue's root and groove; the inside's falloff.
+
+4. the re-fit to the human head (r3-face's `HEAD2`) and the director's review at 9f33c618: `SKIN.june.tone` 0xdfa585 and
+   `SKIN.felix.tone` 0xd0946b (were 0xd6966c, 0xc98656: a sunburn under the warm key), `SKIN_SCATTER` (0.3, 0.15, 0.08)
+   (was 0.5, 0.2, 0.07), `SKIN_PENUMBRA`, `SKIN_KEY_SCATTER` and `SKIN_AO_TINT` at half their colour, `SKIN_THRU` 0.2 (was
+   0.55: June's ear glowed), `SKIN_KEY_WRAP` 0.2 (the exposure key's wrap on skin, was 0.3: the shadow side now falls off),
+   the flush lower (`SKIN_FLUSH_*`), `uSkinEye` (the eye's opening from `HEAD2.eye`) for the under-eye, the cheekbone and
+   `SKIN_LID_CLEAR`, the forehead's oil band lower (over the brows).
 
 **In flight:** nothing uncommitted.
 

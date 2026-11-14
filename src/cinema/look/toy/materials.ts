@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WINDOW } from './set-layout.ts';
 import { FACE, type CharId } from './rig.ts';
-import { faceAnchors, mouthFrame, TEETH } from './sculpt-face.ts';
+import { faceAnchors, mouthFrame, TEETH, HEAD2 } from './sculpt-face.ts';
 import { bindCapsules, handBindJoints } from './hands.ts';
 
 /**
@@ -56,11 +56,13 @@ export interface SkinSpec {
 }
 export const SKIN: Record<CharId, SkinSpec> = {
   // June: a light warm tan, a rose tint on the lips
-  june: { tone: 0xd6966c, flush: 1, cool: 1, lip: 0xb85252, lipAmt: 0.86, oil: 1, beard: 0, beardDots: 0 },
+  // (tones lighter and less saturated than the first pass's 0xd6966c and 0xc98656: on the human head, under the warm key,
+  // those read as a sunburn, the director at 9f33c618)
+  june: { tone: 0xdfa585, flush: 1, cool: 1, lip: 0xb85252, lipAmt: 0.86, oil: 1, beard: 0, beardDots: 0 },
   // Felix: a deeper warm tan, lips close to his skin, a cooler shadow where his stubble grows
-  felix: { tone: 0xc98656, flush: 0.8, cool: 0.8, lip: 0xa05646, lipAmt: 0.7, oil: 1.1, beard: 0.5, beardDots: 0 },
+  felix: { tone: 0xd0946b, flush: 0.8, cool: 0.8, lip: 0xa05646, lipAmt: 0.7, oil: 1.1, beard: 0.5, beardDots: 0 },
   okafor: { tone: 0x9a623f, flush: 0.5, cool: 0.6, lip: 0x8a4c3c, lipAmt: 0.45, oil: 1, beard: 0, beardDots: 1 },
-  ada: { tone: 0xd6966c, flush: 1.1, cool: 0.5, lip: 0xc06a66, lipAmt: 0.45, oil: 0.6, beard: 0, beardDots: 0 },
+  ada: { tone: 0xdfa585, flush: 1.1, cool: 0.5, lip: 0xc06a66, lipAmt: 0.45, oil: 0.6, beard: 0, beardDots: 0 },
 };
 /**
  * the skin's features' strengths (1 = on), for A/B: `&toyskin=off` is all at 0 (the round-2 vinyl skin, near enough);
@@ -270,28 +272,31 @@ uniform vec2 uTeethEdge;
 // SKIN_SCATTER: how far past the terminator a lamp's light wraps, per channel (red scatters furthest under skin): the warm
 // red-orange band where the light falls off. × toyScatK (1 + SKIN_SCATTER_THIN on thin flesh). The falloff is the
 // energy-keeping wrap, ((n·l + w) / (1 + w)) ^ (1 + w)
-#define SKIN_SCATTER vec3(0.5, 0.2, 0.07)
-#define SKIN_SCATTER_THIN 0.9
+#define SKIN_SCATTER vec3(0.3, 0.15, 0.08)
+#define SKIN_SCATTER_THIN 0.4
 // SKIN_PENUMBRA: a cast shadow's edge on skin, per channel: the shadow s (0 dark .. 1 lit) to these powers (red comes back
 // first: the edge of the nose's, the hair's, a hand's shadow glows warm instead of going grey)
-#define SKIN_PENUMBRA vec3(0.6, 1.0, 1.3)
+#define SKIN_PENUMBRA vec3(0.8, 1.0, 1.15)
 // SKIN_THRU: light through thin flesh from a lamp behind it: its strength, its colour (deep red: what is left after a
 // centimetre of flesh), and the wrap of the lamp's side (how far round toward the lit side it shows: x · -n·l + y)
-#define SKIN_THRU 0.55
+#define SKIN_THRU 0.2
 #define SKIN_THRU_COL vec3(1.0, 0.16, 0.05)
 #define SKIN_THRU_WRAP vec2(0.6, 0.4)
 // the exposure key and the fill on skin take the same colour shift where they wrap round (added to their own wraps)
-#define SKIN_KEY_SCATTER vec3(0.22, 0.0, -0.1)
+#define SKIN_KEY_SCATTER vec3(0.1, 0.0, -0.05)
+// the exposure key's own wrap on skin (it was 0.3 for every material: n·l × (1 - w) + w, squared): tighter, so the side of a
+// face turned from the key falls off into shade and the face has form
+#define SKIN_KEY_WRAP 0.2
 // the baked occlusion on skin, per channel (its powers): a crease goes warm red-brown, never grey
-#define SKIN_AO_TINT vec3(0.72, 1.0, 1.18)
+#define SKIN_AO_TINT vec3(0.86, 1.0, 1.09)
 // the painted zones (× SKIN[who]: uSkinA = flush, cool, oil, pores; uSkinFlush the flush's tint on the skin's own colour)
-#define SKIN_FLUSH_CHEEK 0.7
-#define SKIN_FLUSH_NOSE 0.42
-#define SKIN_FLUSH_EAR 0.5
-#define SKIN_FLUSH_CHIN 0.14
-// the eye sockets: the skin round each eye a little deeper and warmer (its tint, how much): the eyes sit in the face
-#define SKIN_SOCKET_TINT vec3(0.9, 0.78, 0.74)
-#define SKIN_SOCKET 0.32
+#define SKIN_FLUSH_CHEEK 0.4
+#define SKIN_FLUSH_NOSE 0.3
+#define SKIN_FLUSH_EAR 0.28
+#define SKIN_FLUSH_CHIN 0.1
+// round each eye's opening the zones fade out (from, to, in openings from its middle): the lid shells are plain skin
+// (face.ts lidM), and the face round them must be the same skin
+#define SKIN_LID_CLEAR vec2(1.25, 2.1)
 #define SKIN_FLUSH_KNUCKLE 0.4
 #define SKIN_FLUSH_TIP 0.4
 // the cooler zones: under the eye, the jaw; how grey-cool they go (the tint on the skin's own luminance) and how much
@@ -329,6 +334,8 @@ uniform vec3 uSkinFx2;
 // the face's anchors (skinZones): the nose's tip (x 0, y, z, radius), an ear (|x|, y, z, radius), a cheek (|x|, y, z, radius),
 // and the lip tint of SKIN[who]
 uniform vec4 uSkinNose; uniform vec4 uSkinEar; uniform vec4 uSkinCheek; uniform vec4 uSkinLip; uniform vec4 uSkinBeard;
+// an eye's opening: its middle (|x|, y) and its half-width and half-height
+uniform vec4 uSkinEye;
 #endif
 #ifdef TOY_HAND
 // a hand's joints (the knuckles, the middle and end joints, the thumb's two; hand space, x × the hand's side) and its tips
@@ -670,6 +677,8 @@ const FRAG_COLOR = /* glsl */ `
       // highlight): the nose's bridge and tip, the forehead's middle, the cheekbones, the chin. Thin: the ears, the nose
       float ax = abs(vRest.x);
       float faceF = smoothstep(-0.01, 0.045, vRest.z);
+      // (SKIN_LID_CLEAR: no zone on the skin right round an eye's opening)
+      float lidF = smoothstep(SKIN_LID_CLEAR.x, SKIN_LID_CLEAR.y, length((vec2(ax, vRest.y) - uSkinEye.xy) / uSkinEye.zw));
       vec3 dck = (vec3(ax, vRest.y, vRest.z) - uSkinCheek.xyz) / (uSkinCheek.w * vec3(1.0, 0.8, 1.6));
       float cheek = exp(-dot(dck, dck)) * faceF;
       vec3 dns = (vRest - uSkinNose.xyz) / (uSkinNose.w * vec3(1.3, 1.0, 1.1));
@@ -678,24 +687,23 @@ const FRAG_COLOR = /* glsl */ `
       float ear = smoothstep(uSkinEar.x - 0.5 * uSkinEar.w, uSkinEar.x - 0.1 * uSkinEar.w, ax) * (1.0 - smoothstep(0.95, 1.5, length(dey)));
       vec2 dch = (vRest.xy - vec2(0.0, uMouthLine.x - 0.03 * fk)) / (vec2(0.022, 0.014) * fk);
       float chin = exp(-dot(dch, dch)) * faceF;
-      vec2 due = (vec2(ax, vRest.y) - vec2(uEyeGeo.x, uEyeGeo.y - 1.2 * uEyeGeo.z)) / (uEyeGeo.z * vec2(1.0, 0.42));
+      // (under the eye: a soft crescent below the lower lid)
+      vec2 due = (vec2(ax, vRest.y) - vec2(uSkinEye.x, uSkinEye.y - 1.75 * uSkinEye.w)) / (uSkinEye.zw * vec2(1.0, 0.5));
       float under = exp(-dot(due, due)) * faceF;
       float jawZ = (1.0 - smoothstep(uMouthLine.x - 0.02 * fk, uMouthLine.x + 0.012 * fk, vRest.y - 0.25 * ax)) * smoothstep(-0.03, 0.03, vRest.z);
-      float fore = smoothstep(uBrowGeo.y + 0.012 * fk, uBrowGeo.y + 0.045 * fk, vRest.y) * faceF;
-      vec2 dso = (vec2(ax, vRest.y) - vec2(uEyeGeo.x, uEyeGeo.y + 0.15 * uEyeGeo.z)) / (uEyeGeo.z * vec2(1.55, 1.35));
-      float socket = exp(-dot(dso, dso) * dot(dso, dso)) * faceF;
-      diffuseColor.rgb *= mix(vec3(1.0), SKIN_SOCKET_TINT, SKIN_SOCKET * socket * uSkinFx.z);
-      float flush = clamp(SKIN_FLUSH_CHEEK * cheek + SKIN_FLUSH_NOSE * nose + SKIN_FLUSH_EAR * ear + SKIN_FLUSH_CHIN * chin, 0.0, 1.0) * uSkinA.x * uSkinFx.z;
+      float fore = smoothstep(uBrowGeo.y + 0.008 * fk, uBrowGeo.y + 0.03 * fk, vRest.y) * faceF;
+      float flush = clamp(SKIN_FLUSH_CHEEK * cheek + SKIN_FLUSH_NOSE * nose + SKIN_FLUSH_EAR * ear + SKIN_FLUSH_CHIN * chin, 0.0, 1.0) * uSkinA.x * uSkinFx.z * lidF;
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uSkinFlush, flush);
-      float co = clamp(SKIN_COOL_UNDER * under + SKIN_COOL_JAW * jawZ * (1.0 - chin), 0.0, 1.0) * uSkinA.y * uSkinFx.z;
+      float co = clamp(SKIN_COOL_UNDER * under + SKIN_COOL_JAW * jawZ * (1.0 - chin), 0.0, 1.0) * uSkinA.y * uSkinFx.z * lidF;
       vec3 grey = vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, grey, 0.45) * SKIN_COOL_TINT, co);
       diffuseColor.rgb *= 1.0 + SKIN_FOREHEAD * fore * (1.0 - smoothstep(0.05 * fk, 0.1 * fk, ax)) * uSkinFx.z;
-      float bridge = (1.0 - smoothstep(0.005 * fk, 0.015 * fk, ax)) * smoothstep(uSkinNose.y - 1.2 * uSkinNose.w, uSkinNose.y, vRest.y) * (1.0 - smoothstep(uEyeGeo.y, uEyeGeo.y + 0.03 * fk, vRest.y));
-      float foreO = (1.0 - smoothstep(0.025 * fk, 0.065 * fk, ax)) * fore * (1.0 - smoothstep(uBrowGeo.y + 0.045 * fk, uBrowGeo.y + 0.08 * fk, vRest.y));
-      vec2 dcb = (vec2(ax, vRest.y) - vec2(uEyeGeo.x + 0.35 * uEyeGeo.z, uEyeGeo.y - 1.5 * uEyeGeo.z)) / (uEyeGeo.z * vec2(1.0, 0.5));
+      float bridge = (1.0 - smoothstep(0.005 * fk, 0.015 * fk, ax)) * smoothstep(uSkinNose.y - 1.2 * uSkinNose.w, uSkinNose.y, vRest.y) * (1.0 - smoothstep(uSkinEye.y, uSkinEye.y + 0.03 * fk, vRest.y));
+      // (the forehead's oil: a soft band over the brows, on the middle, well under the hairline)
+      float foreO = (1.0 - smoothstep(0.02 * fk, 0.06 * fk, ax)) * smoothstep(uBrowGeo.y + 0.006 * fk, uBrowGeo.y + 0.02 * fk, vRest.y) * (1.0 - smoothstep(uBrowGeo.y + 0.026 * fk, uBrowGeo.y + 0.05 * fk, vRest.y)) * faceF;
+      vec2 dcb = (vec2(ax, vRest.y) - vec2(uSkinEye.x + 0.5 * uSkinEye.z, uSkinEye.y - 2.3 * uSkinEye.w)) / (uSkinEye.zw * vec2(1.2, 0.8));
       float cheekbone = exp(-dot(dcb, dcb));
-      toyOil = clamp(bridge + 0.8 * nose + 0.35 * foreO + 0.55 * cheekbone + 0.3 * chin, 0.0, 1.0) * faceF;
+      toyOil = clamp(bridge + 0.8 * nose + 0.35 * foreO + 0.55 * cheekbone + 0.3 * chin, 0.0, 1.0) * faceF * lidF;
       toyThin = max(0.8 * ear, 0.3 * nose);
       toyScatK = 1.0 + SKIN_SCATTER_THIN * toyThin;
       toyZoneDbg = vec3(flush, toyOil, co);
@@ -987,7 +995,11 @@ function skinUniforms(o: VinylOpts, spec: SkinSpec | null) {
     const F = id ? FACE[id] : FACE.june;
     const A = faceAnchors(id ?? 'june');
     const lip = new THREE.Color(spec?.lip ?? F.lip);
+    // (an eye's opening: a human head's almond, sculpt-face.ts HEAD2.eye, in ball radii; the toy's round eye, most of its ball)
+    const E2 = id ? HEAD2[id]?.eye : undefined;
+    const eyeHW = F.eye.r * (E2 ? (E2.in + E2.out) / 2 : 0.85), eyeHH = F.eye.r * (E2 ? (E2.up + E2.down) / 2 : 0.85);
     Object.assign(u, {
+      uSkinEye: { value: new THREE.Vector4(A.eyeL[0], A.eyeL[1], eyeHW, eyeHH) },
       // the nose's tip (on the middle line), its radius (the flush's reach)
       uSkinNose: { value: new THREE.Vector4(0, A.nose[1], A.nose[2], F.nose.r[0] * 1.7) },
       // an ear: its centre and its height's radius
@@ -1177,7 +1189,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     float kw = clamp(dot(normal, normalize(toyKeyDir)) * 0.7 + 0.3, 0.0, 1.0);
 #ifdef TOY_SKIN
     // (SKIN_KEY_SCATTER: where the key wraps round, red reaches further and blue less: the same warm falloff as a lamp's)
-    float kraw = dot(normal, normalize(toyKeyDir)) * 0.7 + 0.3;
+    float kraw = dot(normal, normalize(toyKeyDir)) * (1.0 - mix(0.3, SKIN_KEY_WRAP, uSkinFx.x)) + mix(0.3, SKIN_KEY_WRAP, uSkinFx.x);
     vec3 kwv = clamp(vec3(kraw) + SKIN_KEY_SCATTER * uSkinFx.x * toyScatK * (1.0 - min(kraw, 1.0)), 0.0, 1.0);
     reflectedLight.directDiffuse += toyKeyCol * diffuseColor.rgb * kwv * kwv * (1.0 - toyMouthIn) * toySh * (1.0 - MOUTH_INNER_KEY * toyInner);
 #else
