@@ -322,7 +322,11 @@ in the next commit: the letter and Felix's hand 13 cm inside a frame at 28.00 (t
 moment its put-down began: `letterTwoAt` now holds `two` through the carry and the withdraw), June's elbows 9.4 cm at
 28.00 and her head 3.3 cm at 28.43 (the put-down started from the higher hold with other elbows: BOX_HUG now eases out
 before it). After the fix 01 has the same three jumps, eight overspeeds and one strobe on as off, and 19 the same
-record counts. The skin pass was not run. With the fix the contact scan of 01 is unchanged (`qa7-on`); the box across
+record counts. The other films that hold a letter or a box (only 00, 01, 17, 19 do: `hold letter` / `hold box` in
+`public/show/timing`): 17 at 30-41 with the continuity pass (`q17-on`, `q17-off`): 5 cut-jumps and 2 penetrations (1.1 cm)
+in both; 19 at 20-42, continuity over the letter's put-down at 36.2 (`qj5-19on`, `qj5-19off`): nothing in either; 00
+whole (`q00-on`, `q00-off`): 2 strobes and 1 snap in both, one penetration (1.1 cm) gone with the switches on, one
+cam-overspeed new (0.02 deg past the limit). The skin pass was not run. With the fix the contact scan of 01 is unchanged (`qa7-on`); the box across
 the lens reads 24.4-28.4, 14% (`fg/sheet.jpg`, [on over off] at 25, 26.5, 27.5: the box a little higher at the left of
 Felix's close). On the way: the letter against Felix's left forearm (1.3 cm at 27.50, the second hand leaving
 late: `off` and `arcOut`), Felix's hands as each other's mirror for 2 s (twin-hands: `turn`), June's elbow in the door
