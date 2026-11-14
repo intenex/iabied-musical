@@ -426,10 +426,12 @@ const SCOOT_STEP = { share: 0.55, lift: 0.035 };
 const LID_CALM = { on: anim3On('eyescalm'), open: 0.05 };
 /** EXPRESS_STAND: an attitude's spine in a standing body (standLean) */
 const EXPRESS_STAND = { on: anim3On('standlean'), fwd: 0.06, back: 0.03, slump: 0.2, max: 0.08, out: 0.6, in: 0.9 };
+/** LID_TALK: the most lidDown (the mood's and an attitude's together) through one's own speech; `&toyoff=lidtalk` */
+const LID_TALK = { on: anim3On('lidtalk'), max: 0.1 };
 /** READ_LEAN: seated, the spine's lean in over a page being read (rad); `&toyoff=readlean` */
 const READ_LEAN = { on: anim3On('readlean'), lean: 0.09 };
 /** READ_SPAN: a line's reading ends `lead` s before its next tag, eased out over `ease` s (readingAt); `&toyoff=readspan` */
-const READ_SPAN = { on: anim3On('readspan'), lead: 0.3, ease: 0.5 };
+const READ_SPAN = { on: anim3On('readspan'), lead: 0.3, ease: 0.5, show: [0.6, 0.5] as const, showOut: 1.3 };
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
 const READ_PITCH = 0.1;
 /** PICK_PITCH: looking down at the phone before picking it up, the head takes what's past `eyes` rad of the eyes' share, at most `max` rad (`__toyAB.pickpitch`) */
@@ -6174,7 +6176,8 @@ export class Performer {
     for (const l of this.scene.timing.lines) {
       // (a reading tag: "reading it out", not "dread")
       if (l.speaker !== plan.id || !l.tags.some((g) => /\bread/.test(g))) continue;
-      if (t < l.t0 - 0.6 || t > l.t1 + 0.8) continue;
+      // (to the end of READ_SPAN's slower way down, past the old 0.8)
+      if (t < l.t0 - 0.6 || t > l.t1 + Math.max(0.8, 0.15 + READ_SPAN.showOut)) continue;
       const w = ss(l.t0 - 0.5, l.t0 + 0.1, t) * (1 - ss(l.t1 + 0.1, l.t1 + 0.7, t));
       // (READ_SPAN: the reading is the reading tag's own thought, to `lead` s before the line's next tag: through all of
       // "[reading it out] ... Engineer. [excited, talking normally] I'd be building the computers ..." Felix's eyes stayed on the
@@ -6194,9 +6197,14 @@ export class Performer {
       }
       // (no stressed word to show it on: read to the end; ss() from Infinity is NaN, and a NaN read was no reading at all,
       // Felix's phone in 11 at 44.7 s)
-      const sh = te < Infinity ? ss(te, te + 0.4, t) : 0;
+      // (READ_SPAN.show: read to an earlier tag, the page comes up to be shown from the lowered hold, further than from the
+      // reading: over [lead, in] s round the word and back down over `out` s, not 0.4 and 0.6: at those the letter moved
+      // 4.5 m/s and Felix's elbow 2.1 cm in a frame, 01 at 19.43 and 22.67, r3-hands)
+      const far = r1 < l.t1 && r1 < te - 0.2;
+      const sh = te < Infinity ? (far ? ss(te - READ_SPAN.show[0], te + READ_SPAN.show[1], t) : ss(te, te + 0.4, t)) : 0;
+      const wS = far ? ss(l.t0 - 0.5, l.t0 + 0.1, t) * (1 - ss(l.t1 + 0.1, l.t1 + 0.1 + READ_SPAN.showOut, t)) : w;
       read = Math.max(read, wR * (1 - sh));
-      show = Math.max(show, w * sh);
+      show = Math.max(show, wS * sh);
     }
     const g = st?.gesture;
     if (g && g.name === 'raise') read = Math.max(read, ss(0, 0.25, g.u) * (1 - ss(0.8, 1, g.u)) * (1 - show));
@@ -7113,9 +7121,9 @@ export class Performer {
     let b = 0;
     for (const tb of bl) {
       const x = t - tb;
-      if (x < -0.07 || x > 0.22) continue;
-      // (the acting's blink shape: shut in 0.07 s, held a frame, open over 0.19)
-      b = Math.max(b, x < 0 ? 1 - (x / -0.07) ** 2 : x < 0.035 ? 1 : 1 - Math.pow((x - 0.035) / 0.185, 0.8));
+      if (x < -0.07 || x > 0.145) continue;
+      // (the acting's blink shape: shut in 0.07 s, held a frame, open over 0.11, acting.ts BLINK_QUICK)
+      b = Math.max(b, x < 0 ? 1 - (x / -0.07) ** 2 : x < 0.035 ? 1 : 1 - Math.pow((x - 0.035) / 0.11, 0.8));
     }
     return b;
   }
@@ -7534,6 +7542,17 @@ export class Performer {
     if (xp.k > 0) {
       const xf = expressFace(xp, speakingPure(this.scene, plan.id, t), shut, laughUp);
       for (const k in xf) ch[k as Channel] = (ch[k as Channel] ?? 0) + (xf[k as Channel] ?? 0);
+    }
+    // (LID_TALK: speaking, nothing but a blink or a look down holds the lids lower than `max` of lidDown in all (about
+    // four-fifths open): a tired or dry line said with the lids at half-mast and the mouth wide read sleepy or drunk (the
+    // director's sweep: 02 at 18-46, 05 at 46-58). Not while reading a page; a laugh has its own eyes)
+    if (LID_TALK.on) {
+      const sp = speakingPure(this.scene, plan.id, t) * (1 - Math.max(rd.read, rd.show)) * (1 - laughUp);
+      if (sp > 0)
+        for (const s of ['L', 'R'] as const) {
+          const tot = Math.max(0, lids) + (ch[`lidDown${s}`] ?? 0);
+          if (tot > LID_TALK.max) ch[`lidDown${s}`] = (ch[`lidDown${s}`] ?? 0) - (tot - LID_TALK.max) * sp;
+        }
     }
     if (laughU > 0 || glow > 0) {
       const ck = Math.max(LAUGH_CHEEK * laughU * (0.75 + 0.25 * clamp(lg.up, 0, 1)), LAUGH_GLOW.cheek * glow);

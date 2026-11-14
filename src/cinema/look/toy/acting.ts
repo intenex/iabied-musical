@@ -2,7 +2,7 @@ import { LAUGH_PEAKS } from '../../../show/laugh-peaks.ts';
 import { CMU_LEXICON } from '../../../show/cmu-lexicon.ts';
 import { lipsOn } from './face-rig.ts';
 import { voiceWordSpans } from './lipsync.ts';
-import { animOn } from './anim.ts';
+import { animOn, anim3On } from './anim.ts';
 import { expressAt } from './express.ts';
 import type { SceneInfo } from '../../../show/stage/look.ts';
 import type { TimedDialogue } from '../../../show/types.ts';
@@ -89,6 +89,8 @@ const QUESTION = { roll: 0.07, pitch: -0.035, brow: 0.35, rise: 0.35, hold: 0.5 
  * smarter mind", review r8; `__toyAB.mindheld = false` switches `held` off)
  */
 const MIND_AS = { others: new Set(['people', 'folks', 'guys', 'men', 'women', 'researchers', 'experts', 'scientists']), held: new Set(['experiment', 'experiments']), back: 4 };
+/** BLINK_QUICK: a blink's opening (s) */
+const BLINK_QUICK = { on: anim3On('quickblink'), open: 0.11 };
 /** EXPRESS_SEAT: the most of an attitude's body (express.ts) a seated actor takes: the lean in and back (rad), the shoulders' drop */
 const EXPRESS_SEAT = { in: 0.07, back: 0.04, drop: 0 };
 /** TILT_EASE: a head tilt's change (the listener's beats, the pauses' tilts: tilts2) eased over this long (s) */
@@ -2178,12 +2180,15 @@ export class Acting {
       else hi = m;
     }
     let b = 0;
+    // (BLINK_QUICK: the lids open again over `open` s, not 0.185: the long tail left them at half-mast for 3-4 frames, and on
+    // an open-mouthed stressed word a still of it read sleepy, 01's June at 60.0-60.1 in 9:16; `&toyoff=quickblink`)
+    const op = BLINK_QUICK.on ? BLINK_QUICK.open : 0.185;
     for (let i = lo; i < bl.length && bl[i] < t + 0.08; i++) {
       const x = t - bl[i];
-      if (x < -0.07 || x > 0.22) continue;
+      if (x < -0.07 || x > 0.035 + op) continue;
       if (x < 0) b = Math.max(b, 1 - (x / -0.07) ** 2);
       else if (x < 0.035) b = Math.max(b, 1);
-      else b = Math.max(b, 1 - Math.pow((x - 0.035) / 0.185, 0.8));
+      else b = Math.max(b, 1 - Math.pow((x - 0.035) / op, 0.8));
     }
     return Math.max(0, Math.min(1, b));
   }

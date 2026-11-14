@@ -67,6 +67,8 @@ over the other wrist.)
 | `readspan` | a line read off a page is read only to its next tag: the reader looks up as they start to talk | perform.ts READ_SPAN (readingAt) |
 | `readlean` | seated, the reader is in over the page and straightens as the eyes come up | perform.ts READ_LEAN |
 | `changeblink` | a blink on a change of attitude where the acting has none within 1.1 s | express.ts CHANGE_BLINK; perform.ts changeBlink |
+| `lidtalk` | speaking, the lids no lower than about four-fifths open but for a blink or a page being read | perform.ts LID_TALK |
+| `quickblink` | a blink opens again in 0.11 s, not 0.185 | acting.ts BLINK_QUICK (and perform.ts changeBlink) |
 | `standlean` | standing still, an attitude's spine: in on a plea, sagging when tired or grieving | perform.ts EXPRESS_STAND, standLean |
 
 ## EXPRESS: an attitude per thought (`express.ts`; switch `express`, `&toyoff=express`, `animr3` for all of round 3)
@@ -189,7 +191,17 @@ lead (the look up from the letter, eyes down then up); (4) timing with weight (t
 
 (newest first)
 
-- **"A standing body takes the attitude's spine ..." (after 912fa0fa2):** EXPRESS_STAND (`standlean`): standing still, the
+- **"Speaking, the lids stay open ..." (after 85a267ab7):** from the director's integration sweep (June at 01 60.0 in
+  9:16, mouth wide and lids at half-mast; heavy lids in 02 at 18-46 and 05 at 46-58). 01 at 60.0 was a blink caught on a
+  stressed open vowel, 0.29 s long with a slow tail: BLINK_QUICK opens the lids again in 0.11 s (`quickblink`). The held
+  heavy lids were the tired and dry attitudes' lidDown: LID_TALK (`lidtalk`) holds the sum of the mood's and the
+  attitude's lidDown to 0.1 through one's own speech (not while reading; a laugh has its own eyes). Also the two elbow
+  pops r3-hands reported (01 at 19.43 and 22.67): READ_SPAN had the page swing up to be shown from the lowered hold in
+  0.4 s and back in 0.6 (the letter at 4.5 m/s); now over 1.1 s round the word and 1.3 s back (`READ_SPAN.show`,
+  `showOut`). Continuity QA of 01 18.5-24.5: 2 jumps before, 0 after; with `&toyoff=readspan` 0.
+- **85a267ab7 "Smaller squints ...":** wince, uneasy, sceptic, tease, angry, frustrated: on the human head a squint of 0.45
+  with the cheek up narrowed and twisted June's wince (04 at 20.7; `out/r3/acting/x16/row.jpg`).
+- **d1c12bdac "A standing body takes the attitude's spine ...":** EXPRESS_STAND (`standlean`): standing still, the
   spine takes the attitude's lean (in at most 0.06, back 0.03) and sags 0.2 rad per unit of dropped shoulders, 0.08 at
   most, eased out 0.6 s before a walk and in 0.9 s after it (and by the sit's own blend): June at the table with her box
   stands a few degrees sagged, the head lower, instead of bolt upright (`out/r3/acting/x15/p.jpg`, [off | on] at 8, 23.5,

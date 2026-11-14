@@ -52,6 +52,8 @@ export const anim2On = (name: string) => animOn(name) && !ANIM_OFF.has('animr2')
  *   eyescalm   no lid lifts off the iris: the old emotion's and affect's eye-widening capped (perform.ts LID_CALM; an
  *              attitude's own is capped in express.ts EYES_CALM, always)
  *   changeblink a blink on a change of attitude that no other blink marks (express.ts CHANGE_BLINK)
+ *   lidtalk    speaking, the lids no lower than about four-fifths open but for a blink (perform.ts LID_TALK)
+ *   quickblink a blink opens again in 0.11 s, not 0.185 (acting.ts BLINK_QUICK)
  *   standlean  standing still, an attitude's spine: in on a plea, sagging when tired or grieving (perform.ts EXPRESS_STAND)
  *   readlean   seated, a reader leans in over the page and straightens as the eyes come up (perform.ts READ_LEAN)
  *   readspan   a line read off a page is read to its next tag, not its end: the reader looks up as they start to talk
