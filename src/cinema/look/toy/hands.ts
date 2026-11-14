@@ -75,7 +75,7 @@ export const FINGERS: FingerSpec[] = [
  * side of the palm with its mound (the metacarpal's cone, blended by HAND_SHAPE.kThumb) in the palm's outline (at x 0.0122, 7 mm
  * in from the edge, it grew out of the middle of the palm, main at 6a130761). THUMB_OPP.rest keeps every preset's tip in place
  */
-export const THUMB = { root: [0.016, -0.004, 0.0075] as V3, dir: [0.52, -0.46, 0.72] as V3, l: [0.0205, 0.017, 0.0148] as [number, number, number], r: [0.0082, 0.0079, 0.0075, 0.0065].map((x) => x * FINGER_SLIM.r) as [number, number, number, number], bend: [0.12, 0.18] as [number, number] };
+export const THUMB = { root: [0.016, -0.004, 0.0075] as V3, dir: [0.52, -0.46, 0.72] as V3, l: [0.0205, 0.017, 0.0148] as [number, number, number], r: [0.0082, 0.0073, 0.0067, 0.0056].map((x) => x * FINGER_SLIM.r) as [number, number, number, number], bend: [0.12, 0.18] as [number, number] };
 /** each finger's radius along it (× r): the knuckle, the middle and end joints, the tip (a finger tapers, never a sausage) */
 export const HAND_TAPER = [1, 0.88, 0.76, 0.6];
 /** the bind curl of every finger's knuckle, middle and end joints (rad): a relaxed hand, so every pose is within reach of it */
@@ -579,13 +579,78 @@ export const HANDS = {
 // ------------------------------------------------------------------ the sculpt
 /** a primitive placed in a frame (centre, turn) */
 const placed = (f: SDF, c: THREE.Vector3, q: THREE.Quaternion) => xform(f, new THREE.Matrix4().compose(c, q, new THREE.Vector3(1, 1, 1)));
+/** a primitive wider (sx) or deeper (sy) than it was drawn, about its own frame's origin (a finger a little wider than deep) */
+const squash = (f: SDF, sx: number, sy: number): SDF => {
+  const k = Math.min(sx, sy, 1);
+  const g: SDF = (x, y, z) => f(x / sx, y / sy, z) * k;
+  if (f.bb) g.bb = [[f.bb[0][0] * sx, f.bb[0][1] * sy, f.bb[0][2]], [f.bb[1][0] * sx, f.bb[1][1] * sy, f.bb[1][2]]];
+  return g;
+};
+/** a frame's turn from its three axes */
+const basisQ = (x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
 
 /**
- * HAND_SHAPE: the sculpt's details (sculpt units, × each finger's r where noted): the knuckle heads on the back of the
- * palm (offset up, radius), the middle knuckles' bumps, the finger pads (along the end segment, down, radii), the palm's
- * hollow (depth) and the blends (palm into the fingers, the thumb's root into the palm, between segments)
+ * HAND_STYLE (anim-r3): whose hand it is. One skeleton for everyone (the bones, the presets, the grips and the QA's capsules are
+ * the same hand); the surface is each character's own, baked as that character's `hand` and `nails` pieces:
+ *   r        every finger's and the thumb's thickness (×)
+ *   wide     a finger's width over its depth in the sculpt (before `broad`)
+ *   broad    the whole hand's width (×): the hand frame's X scale (character.ts), so the knuckles stand that much further apart
+ *            and every finger is that much wider than deep; the wrist's ball is drawn 1/broad as wide, so it stays the round
+ *            ball the forearm ends in. June's is narrower than Felix's, not only smaller. Never over 1: the contacts and the
+ *            QA's solids are the skeleton's at broad 1, and at 1.07 Felix's hand round the glass stood 3 mm lower, into the
+ *            table (the QA's penetration, 01 at 97.0)
+ *   tip      the fingertip's radius over the finger's (the taper's end: lower is a slender, pointed tip)
+ *   square   the fingertip's end: 0 a round tip, 1 a broad, flat-ended one (wider than deep, blunt)
+ *   palm     the palm's width (×, the surface only)
+ *   knuckle  the knuckle heads' size on the back of the hand (×)
+ *   pad      the pads under the fingers and the palm (×: a softer, fuller hand)
+ *   nail     the nail plates: `w` the half angle round the finger they cover (rad), `root` where they start along the end
+ *            segment (of its length), `past` how far past the end segment's tip point they run (of the tip's radius; the tip's
+ *            round end is 1), `free` a free edge standing past the fingertip (sculpt units), `oval` the far corners rounded in
+ *            (0 a square end, 1 an almond)
+ * June's hands are slender with tapered tips and longer oval nails; Felix's broader, the fingers thicker with blunt square
+ * tips and short square nails (the reference's closes, ref_017 and ref_021). Okafor's are Felix's a little heavier; Ada's a
+ * child's: short soft fingers, small round nails.
  */
-const HAND_SHAPE = { knuckleUp: 0.4, knuckleR: 0.8, pipUp: 0.16, pipR: 0.7, padAt: 0.52, padDown: 0.2, padR: [0.82, 0.66, 0.52] as V3, hollow: 0, kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0022 };
+export interface HandStyle {
+  r: number;
+  wide: number;
+  broad: number;
+  tip: number;
+  square: number;
+  palm: number;
+  knuckle: number;
+  pad: number;
+  nail: { w: number; root: number; past: number; free: number; oval: number };
+}
+export type HandWho = 'june' | 'felix' | 'okafor' | 'ada';
+export const HAND_STYLE: Record<HandWho, HandStyle> = {
+  june: { r: 0.94, wide: 1.0, broad: 0.95, tip: 0.6, square: 0.1, palm: 1.0, knuckle: 0.85, pad: 0.95, nail: { w: 0.8, root: 0.36, past: 0.62, free: 0.0005, oval: 0.75 } },
+  felix: { r: 1.0, wide: 1.0, broad: 1, tip: 0.72, square: 0.8, palm: 1.0, knuckle: 1.1, pad: 1.05, nail: { w: 0.84, root: 0.42, past: 0.45, free: 0, oval: 0.25 } },
+  okafor: { r: 1.0, wide: 1.0, broad: 1, tip: 0.74, square: 0.8, palm: 1.0, knuckle: 1.15, pad: 1.1, nail: { w: 0.84, root: 0.44, past: 0.42, free: 0, oval: 0.25 } },
+  ada: { r: 1.0, wide: 1.0, broad: 1, tip: 0.68, square: 0.3, palm: 1.0, knuckle: 0.7, pad: 1.1, nail: { w: 0.78, root: 0.42, past: 0.5, free: 0, oval: 0.6 } },
+};
+
+/**
+ * HAND_SHAPE: the sculpt's details (sculpt units, × each finger's r where noted).
+ *   the fingers   `jointUp`, `jointR` the soft heads of the middle and end joints on the back (a flattened ball at the joint: the
+ *                 finger keeps its width through the joint, never a string of beads), `pad` the pads under each segment [how far
+ *                 along it, how far under the bone, half width, half depth, half length (× the segment's)] (the creases between
+ *                 them are the joints), `pulp` the fingertip's pad the same way
+ *   the palm      `edge` its edges' rounding, `top` the back's height at the middle and how far it falls to the thumb's and the
+ *                 pinky's sides, `bot` its underside before the pads, `knuckleUp`, `knuckleR` the knuckle heads on the back,
+ *                 `tendon` the soft ridges from the knuckles back toward the wrist (radius; 0 none)
+ *   the blends    palm into the fingers (the webs), the thumb's root into the palm, between a finger's segments (next to none:
+ *                 two segments share the ball at their joint, and a soft blend of the two swelled every joint into a bead),
+ *                 a pad into its segment, a joint's head, a knuckle's head into the back of the hand
+ */
+const HAND_SHAPE = {
+  jointUp: 0.08, jointR: [0.96, 0.96, 0.8] as V3,
+  pad: [[0.5, 0.3, 0.82, 0.74, 0.36], [0.5, 0.27, 0.82, 0.76, 0.35]],
+  pulp: [0.5, 0.2, 0.86, 0.66, 0.5],
+  edge: 0.0058, top: [0.0086, 0.0012, 0.0032] as V3, bot: -0.0082, knuckleUp: 0.3, knuckleR: 0.84, tendon: 0.004,
+  kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0005, kPad: 0.0016, kJoint: 0.001, kKnuckle: 0.004,
+};
 
 /**
  * HAND_WRIST: the wrist is a ball at the hand's pivot (the hand frame's origin, the forearm's end), radius `r` (sculpt units),
@@ -595,61 +660,146 @@ const HAND_SHAPE = { knuckleUp: 0.4, knuckleR: 0.8, pipUp: 0.16, pipR: 0.7, padA
  * Felix's untapered forearm end-on in a ring: "a paw on a stump", critic r2; and the narrower wrist reads the hand's width)
  */
 export const HAND_WRIST = { r: 0.0158, heelR: 0.0178, heelZ: 0.013 };
-/** the palm's pads underneath: the heel pad's (under the pinky), the pad along the knuckles' and the palm's middle fill's centres (y, hand space) and their depths (m) */
-const PALM_PADS = { heelY: -0.0032, heelR: 0.006, knuckleY: -0.0036, knuckleR: 0.0052, fillY: -0.0052, fillR: 0.0055 };
+/**
+ * the palm's pads underneath (hand space; centre, half sizes): the heel pad under the pinky (the hypothenar), a mound under each
+ * knuckle (`z` from the knuckle), and the thumb's mound (the thenar: along the thumb's metacarpal, `at` of the way up it, `in` toward the palm's middle,
+ * `down` under it; on the thumb's bone, so it moves with the thumb). Their undersides sit at the palm's rods' (PALM.rod: what
+ * rests on a table); the palm's middle between them is a soft hollow, never a dish
+ */
+const PALM_PADS = {
+  heel: { c: [-0.0126, -0.0038, 0.0195] as V3, r: [0.0086, 0.0066, 0.017] as V3 },
+  mound: { y: -0.0042, z: -0.0065, r: [0.0062, 0.005, 0.0082] as V3 },
+  thenar: { at: 0.5, in: 0.0045, down: 0.0012, r: [0.0098, 0.0086, 0.0168] as V3 },
+};
+
+const smooth01 = (x: number) => {
+  const t = Math.max(0, Math.min(1, x));
+  return t * t * (3 - 2 * t);
+};
+/** the knuckle line's z at a hand x (the arc the four knuckles lie on) */
+const knuckleZ = (x: number) => 0.0496 - 12 * (x - 0.004) * (x - 0.004);
+/**
+ * the palm's body: a rounded slab from the wrist to the knuckles' arc, wider at the knuckles than at the heel, its back highest
+ * over the index's and middle's bones and falling to the pinky's side, a little thicker at the heel than at the knuckles
+ */
+function palmBody(st: HandStyle): SDF {
+  const P = PALM, H = HAND_SHAPE;
+  const rc = H.edge;
+  const f = (x: number, y: number, z: number) => {
+    const s = Math.max(0, Math.min(1.1, z / P.len));
+    const w0 = P.heel + 0.0008, w1 = P.w - 0.0006;
+    const w = (w0 + (w1 - w0) * smooth01(s)) * st.palm;
+    const xn = Math.max(-1.2, Math.min(1.2, x / w));
+    const top = H.top[0] - (x < 0 ? H.top[2] : H.top[1]) * xn * xn - 0.001 * (1 - s);
+    const bot = H.bot - 0.0012 * (1 - s);
+    const qx = Math.abs(x) - w + rc, qy = Math.max(y - top, bot - y) + rc, qz = Math.max(0.0035 - z, z - knuckleZ(x) - 0.0008) + rc;
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rc;
+  };
+  return Object.assign(f, { bb: [[-0.032, -0.016, -0.004], [0.032, 0.016, 0.058]] as [V3, V3] });
+}
+
+/** the thumb's phalanges: broader than deep (width ×, depth ×) */
+const THUMB_FLAT = [1.1, 0.92];
+/** the thumb tip's radius in a style (it tapers less than a finger's) */
+const thumbTipR = (st: HandStyle) => THUMB.r[3] * st.r * (0.8 + 0.3 * st.tip);
+/** each digit's end segment as a frame: its joint, its length, its radii there and at the tip, and its axes (along it, its back, its side) */
+function tipFrames(st: HandStyle) {
+  const B = bindHand();
+  const out: { bone: number; o: THREE.Vector3; l: number; r0: number; r1: number; along: THREE.Vector3; up: THREE.Vector3; lat: THREE.Vector3 }[] = [];
+  FINGERS.forEach((f, i) => {
+    const b = 3 + i * 3;
+    const q = B.rot[b];
+    out.push({ bone: b, o: B.piv[b], l: f.l[2], r0: f.r * st.r * HAND_TAPER[2], r1: f.r * st.r * st.tip, along: Z.clone().applyQuaternion(q), up: Y.clone().applyQuaternion(q), lat: X.clone().applyQuaternion(q) });
+  });
+  const along = v(THUMB.dir).normalize().applyQuaternion(B.rot[15]);
+  const ax = thumbAxis();
+  const up = new THREE.Vector3().crossVectors(along, ax).normalize();
+  out.push({ bone: 15, o: B.piv[15], l: THUMB.l[2], r0: THUMB.r[2] * st.r, r1: thumbTipR(st), along, up, lat: new THREE.Vector3().crossVectors(up, along).normalize() });
+  return out;
+}
 
 /** the hand (keep: only the primitives on these bones, for the occlusion each finger gets from its own chain: HAND_AO) */
-export function handField(keep?: (bone: number) => boolean): Tagged {
+export function handField(st: HandStyle = HAND_STYLE.june, keep?: (bone: number) => boolean): Tagged {
   const T0 = new Tagged([-0.06, -0.06, -0.06], [0.06, 0.06, 0.13], 0.008);
   const add = (f: SDF, bone: number, k: number) => (keep && !keep(bone) ? f : T0.add(f, bone, k, 0));
   const B = bindHand();
   const H = HAND_SHAPE;
-  // the digits first, each segment a tapered capsule blended only a little into the next (they stay separate fingers)
-  const caps = bindCapsules();
-  for (const c of caps) if (c.bone !== 0 && c.bone !== 13) add(cone(arr(c.a), arr(c.b), c.ra / 0.97, c.rb / 0.97), c.bone, H.kSeg);
+  const P = PALM;
+  // ---- the four fingers: each segment a tapered round cone a little wider than deep, its pad underneath; a soft head at the
+  // middle and end joints; the fingertip tapered (June) or blunt (Felix), its pulp underneath
   FINGERS.forEach((f, i) => {
     const b0 = 1 + i * 3;
-    // the middle knuckle's bump on the back (the head of the proximal segment)
-    const up2 = Y.clone().applyQuaternion(B.rot[b0]);
-    add(sphere(arr(B.piv[b0 + 1].clone().addScaledVector(up2, f.r * H.pipUp)), f.r * 0.94 * H.pipR), b0, H.kSeg * 1.2);
-    // the pad under the end segment
-    const r3 = B.rot[b0 + 2];
-    const along = Z.clone().applyQuaternion(r3), dn = Y.clone().applyQuaternion(r3).negate();
-    const c = B.piv[b0 + 2].clone().addScaledVector(along, f.l[2] * H.padAt).addScaledVector(dn, f.r * H.padDown);
-    add(placed(ellipsoid([0, 0, 0], [f.r * H.padR[0], f.r * H.padR[2], f.l[2] * H.padR[1]]), c, r3), b0 + 2, H.kSeg * 1.4);
+    const r = f.r * st.r;
+    const rr = [r * HAND_TAPER[0], r * HAND_TAPER[1], r * HAND_TAPER[2], r * st.tip];
+    for (let k = 0; k < 3; k++) {
+      const o = B.piv[b0 + k], q = B.rot[b0 + k], l = f.l[k];
+      add(placed(squash(cone([0, 0, 0], [0, 0, l], rr[k], rr[k + 1]), st.wide, 1), o, q), b0 + k, H.kSeg);
+      if (k > 0) {
+        // the joint's head: a flattened ball on the back of the joint (on the segment before it)
+        const up = Y.clone().applyQuaternion(B.rot[b0 + k - 1]);
+        add(placed(ellipsoid([0, 0, 0], [rr[k] * H.jointR[0] * st.wide, rr[k] * H.jointR[1], rr[k] * H.jointR[2]]), o.clone().addScaledVector(up, rr[k] * H.jointUp), B.rot[b0 + k - 1]), b0 + k - 1, H.kJoint);
+      }
+      const pd = k < 2 ? H.pad[k] : H.pulp;
+      const rm = (rr[k] + rr[k + 1]) * 0.5;
+      const c = o.clone().addScaledVector(Z.clone().applyQuaternion(q), l * pd[0]).addScaledVector(Y.clone().applyQuaternion(q), -rm * pd[1] * st.pad);
+      add(placed(ellipsoid([0, 0, 0], [rm * pd[2] * st.wide, rm * pd[3] * st.pad, l * pd[4]]), c, q), b0 + k, H.kPad);
+    }
+    if (st.square > 0) {
+      // a blunt tip: the end broader than deep, its far end flat-ish
+      const q = B.rot[b0 + 2];
+      const c = B.piv[b0 + 2].clone().addScaledVector(Z.clone().applyQuaternion(q), f.l[2] * 0.86);
+      add(placed(ellipsoid([0, 0, 0], [rr[3] * (1 + 0.12 * st.square) * st.wide, rr[3] * (1 - 0.06 * st.square), rr[3] * (1.0 + 0.1 * st.square)]), c, q), b0 + 2, H.kJoint);
+    }
   });
+  // ---- the thumb's two phalanges (its metacarpal is in the mound, below): broader and flatter than a finger, a full pad
   {
-    // the thumb's pad
-    const r3 = B.rot[15], d1 = v(THUMB.dir).normalize();
-    const along = d1.clone().applyQuaternion(r3), ax = thumbAxis();
-    const dn = new THREE.Vector3().crossVectors(ax, along).normalize();
-    const c = B.piv[15].clone().addScaledVector(along, THUMB.l[2] * 0.5).addScaledVector(dn, THUMB.r[2] * 0.2);
-    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax, new THREE.Vector3().crossVectors(along, ax), along));
-    add(placed(ellipsoid([0, 0, 0], [THUMB.r[2] * 0.8, THUMB.r[2] * 0.6, THUMB.l[2] * 0.36]), c, q), 15, H.kSeg * 1.4);
+    const ax = thumbAxis();
+    const d1 = v(THUMB.dir).normalize();
+    const tr = [THUMB.r[1] * st.r, THUMB.r[2] * st.r, thumbTipR(st)];
+    for (let k = 1; k < 3; k++) {
+      const q = B.rot[13 + k];
+      const along = d1.clone().applyQuaternion(q);
+      const up = new THREE.Vector3().crossVectors(along, ax).normalize();
+      const lat = new THREE.Vector3().crossVectors(up, along).normalize();
+      const fq = basisQ(lat, up, along);
+      const o = B.piv[13 + k], l = THUMB.l[k];
+      add(placed(squash(cone([0, 0, 0], [0, 0, l], tr[k - 1], tr[k]), st.wide * THUMB_FLAT[0], THUMB_FLAT[1]), o, fq), 13 + k, H.kSeg);
+      const rm = (tr[k - 1] + tr[k]) * 0.5;
+      const pd = k < 2 ? [0.5, 0.26, 0.86, 0.74, 0.38] : [0.5, 0.2, 0.9, 0.68, 0.46];
+      add(placed(ellipsoid([0, 0, 0], [rm * pd[2] * st.wide * THUMB_FLAT[0], rm * pd[3] * st.pad, l * pd[4]]), o.clone().addScaledVector(along, l * pd[0]).addScaledVector(up, -rm * pd[1] * st.pad), fq), 13 + k, H.kPad);
+      if (k === 2) {
+        add(placed(ellipsoid([0, 0, 0], [tr[1] * H.jointR[0] * st.wide * THUMB_FLAT[0], tr[1] * H.jointR[1] * THUMB_FLAT[1], tr[1] * H.jointR[2]]), o.clone().addScaledVector(up, tr[1] * H.jointUp), fq), 14, H.kJoint);
+        if (st.square > 0) add(placed(ellipsoid([0, 0, 0], [tr[2] * (1 + 0.1 * st.square) * st.wide * THUMB_FLAT[0], tr[2] * (1 - 0.08 * st.square) * THUMB_FLAT[1], tr[2] * (1.0 + 0.1 * st.square)]), o.clone().addScaledVector(along, l * 0.88), fq), 15, H.kJoint);
+      }
+    }
   }
-  // the palm: the wrist (up into the cuff), a soft slab wider at the knuckles, the back's dome, the heel's pad under
-  // the pinky and the pad along the knuckles underneath
-  const P = PALM;
-  // the wrist: a ball at the pivot, widening into the heel (HAND_WRIST): the round cone's start IS that ball (a sphere added
-  // on top of it, the same surface, drew a ragged seam across every hand's heel where the two fields traded places)
-  add(cone([0, 0, 0], [0, -0.0004, HAND_WRIST.heelZ], HAND_WRIST.r, HAND_WRIST.heelR), 0, 0);
-  const zc = P.len * 0.5 + 0.002;
-  add(box([0, -0.0004, zc], [(P.w + P.heel) * 0.5 - 0.001, P.th, P.len * 0.5 - 0.001], P.th * 0.9), 0, H.kPalm);
-  add(ellipsoid([0.0005, 0.0016, P.len * 0.66], [P.w + 0.0015, P.th + 0.0012, P.len * 0.4]), 0, H.kPalm);
-  // (the pads soft and low, PALM_PADS: standing 3-4 mm proud all round, they ringed the palm's middle into a dish with a hard
-  // oval rim, the director at 6a130761; the middle filled to just under them, so the palm reads nearly flat)
-  add(ellipsoid([-0.0132, PALM_PADS.heelY, 0.019], [0.0088, PALM_PADS.heelR, 0.0165]), 0, H.kPalm);
-  add(ellipsoid([-0.001, PALM_PADS.knuckleY, P.len * 0.84], [P.w * 0.95, PALM_PADS.knuckleR, 0.0078]), 0, H.kPalm * 0.8);
-  add(ellipsoid([0.001, PALM_PADS.fillY, P.len * 0.52], [0.014, PALM_PADS.fillR, 0.019]), 0, H.kPalm);
-  // the knuckle heads on the back, a soft row of bumps
-  FINGERS.forEach((f) => add(sphere([f.x, f.y + f.r * H.knuckleUp, f.z - 0.0012], f.r * H.knuckleR), 0, H.kSeg * 1.8));
-  // the thumb's root: its metacarpal and the pad under it, blended broadly into the palm (the web between thumb and index)
+  // ---- the palm: the wrist's ball widening into the heel (HAND_WRIST: the round cone's start IS that ball), the body, the
+  // pads underneath, the knuckle heads and the soft ridges behind them on the back
+  // (the ball drawn 1/broad as wide: the hand frame's X scale, HandStyle.broad, makes it round again)
+  add(squash(cone([0, 0, 0], [0, -0.0004, HAND_WRIST.heelZ], HAND_WRIST.r, HAND_WRIST.heelR), 1 / st.broad, 1), 0, 0);
+  add(palmBody(st), 0, H.kPalm);
+  const pp = PALM_PADS;
+  add(ellipsoid(pp.heel.c, [pp.heel.r[0], pp.heel.r[1] * st.pad, pp.heel.r[2]]), 0, H.kPalm);
+  FINGERS.forEach((f) => {
+    const r = f.r * st.r;
+    // the mound under each knuckle (the row of soft pads across the top of the palm) and the knuckle's head on the back
+    add(ellipsoid([f.x * 0.96, pp.mound.y, f.z + pp.mound.z], [pp.mound.r[0], pp.mound.r[1] * st.pad, pp.mound.r[2]]), 0, H.kPalm * 0.7);
+    add(sphere([f.x, f.y + r * H.knuckleUp * st.knuckle, f.z - 0.001], r * H.knuckleR * (0.85 + 0.15 * st.knuckle)), 0, H.kKnuckle);
+    if (H.tendon > 0) add(cone([f.x * 0.94, f.y + 0.0026 * st.knuckle, f.z - 0.006], [f.x * 0.5, 0.0038, 0.014], H.tendon, H.tendon * 0.8), 0, H.kPalm * 0.7);
+  });
+  // ---- the thumb's root: its metacarpal and the mound over it (the thenar), blended broadly into the palm: the web between
+  // the thumb and the index is that blend
   {
-    const c = caps.find((q) => q.bone === 13)!;
-    add(cone(arr(c.a), arr(c.b), THUMB.r[0], THUMB.r[1]), 13, H.kThumb);
+    const d = v(THUMB.dir).normalize();
+    const ax = thumbAxis();
+    const up = new THREE.Vector3().crossVectors(d, ax).normalize();
+    const lat = new THREE.Vector3().crossVectors(up, d).normalize();
+    const a = B.piv[13], b = B.piv[14];
+    add(cone(arr(a), arr(b), THUMB.r[0] * st.r, THUMB.r[1] * st.r), 13, H.kThumb);
+    const t = pp.thenar;
+    const c = a.clone().lerp(b, t.at).add(new THREE.Vector3(-t.in, -t.down, 0));
+    add(placed(ellipsoid([0, 0, 0], [t.r[0], t.r[1] * st.pad, t.r[2]]), c, basisQ(lat, up, d)), 13, H.kThumb);
   }
-  // the palm's hollow (none at hollow 0: a Pixar palm is nearly flat, its pads soft)
-  if (H.hollow > 0) T0.sub(ellipsoid([0.0012, -0.0105 - 0.0045 + H.hollow, P.len * 0.56], [0.012, 0.0045, 0.015]), 0.008);
   return T0;
 }
 
@@ -689,8 +839,8 @@ function seen(px: number, py: number, pz: number, nx: number, ny: number, nz: nu
   }
   return s / rays;
 }
-function bakeHandAO(g: THREE.BufferGeometry) {
-  const fields: SDF[] = [0, 1, 2, 3, 4, 5].map((c) => handField((b) => b === 0 || handChain(b) === c).eval);
+function bakeHandAO(g: THREE.BufferGeometry, st: HandStyle) {
+  const fields: SDF[] = [0, 1, 2, 3, 4, 5].map((c) => handField(st, (b) => b === 0 || handChain(b) === c).eval);
   const P = g.getAttribute('position'), N = g.getAttribute('normal');
   const SI = g.getAttribute('skinIndex'), SW = g.getAttribute('skinWeight');
   const AO = new Float32Array(P.count);
@@ -711,11 +861,99 @@ function bakeHandAO(g: THREE.BufferGeometry) {
   g.setAttribute('ao', new THREE.BufferAttribute(AO, 1));
 }
 
-/** the shared hand, meshed, skinned to HAND_BONES and its occlusion baked (hand space, right hand) */
-export function buildHand(): THREE.BufferGeometry {
-  const T = handField();
+/** a character's hand, meshed, skinned to HAND_BONES and its occlusion baked (hand space, right hand) */
+export function buildHand(who: HandWho = 'june'): THREE.BufferGeometry {
+  const st = HAND_STYLE[who];
+  const T = handField(st);
   const g = meshSparse(T.eval, T.S.min, T.S.max, HAND_BAKE.cell);
   bakeSkin(g, T, NHAND, HAND_BAKE.soft);
-  bakeHandAO(g);
+  bakeHandAO(g, st);
+  return g;
+}
+
+// ------------------------------------------------------------------ the nails
+/**
+ * NAILS (anim-r3; `&toyoff=nails` hides them): a nail plate on every fingertip, a separate small mesh skinned to each digit's end
+ * bone and drawn in its own slightly glossy material (NAIL_LOOK; character.ts builds it from the skin's look). Each plate is a
+ * grid laid on the back of the end segment and dropped onto the hand's own surface, then lifted `lift` at its middle and sunk
+ * `sink` at its sides and root, so its outline is where it comes out of the skin: set into the fingertip, never a sticker.
+ * Its far edge stands `edge` thick. Its shape is each character's (HAND_STYLE.nail).
+ *   nu, nv   the grid across and along
+ */
+export const NAILS = { nu: 10, nv: 12, lift: 0.00034, sink: 0.00045, edge: 0.0005 };
+/** the nail's look over the skin's: its colour is the skin's mixed `mix` toward `tint`, with a glossier coat */
+export const NAIL_LOOK = { tint: 0xffd9cf, mix: 0.42, rough: 0.3, coat: 0.55, coatRough: 0.16, sheen: 0.1 };
+/** the nail colour for a skin colour (NAIL_LOOK) */
+export function nailColor(skin: number) {
+  return new THREE.Color(skin).lerp(new THREE.Color(NAIL_LOOK.tint), NAIL_LOOK.mix).getHex();
+}
+
+/** a character's five nail plates (hand space, right hand), skinned to the digits' end bones */
+export function buildNails(who: HandWho = 'june'): THREE.BufferGeometry {
+  const st = HAND_STYLE[who];
+  const f = handField(st).eval;
+  const N = NAILS, sn = st.nail;
+  const pos: number[] = [], idx: number[] = [], si: number[] = [], sw: number[] = [];
+  const e = 0.00015;
+  const grad = (p: THREE.Vector3) => new THREE.Vector3(f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e)).normalize();
+  for (const F of tipFrames(st)) {
+    const base = pos.length / 3;
+    const z0 = F.l * sn.root, z1 = F.l + F.r1 * sn.past;
+    const rows = N.nv + 1 + (sn.free > 0 ? 1 : 0) + 1;
+    const pts: THREE.Vector3[][] = [];
+    for (let j = 0; j <= N.nv; j++) {
+      const vv = j / N.nv;
+      // the outline: a rounded root, straight sides, the far corners rounded in by `oval`
+      const wRoot = 0.5 + 0.5 * Math.sin(Math.min(1, vv / 0.3) * Math.PI * 0.5);
+      const wTip = 1 - sn.oval * 0.45 * Math.pow(Math.max(0, (vv - 0.62) / 0.38), 2);
+      const half = sn.w * wRoot * wTip;
+      const zz = z0 + (z1 - z0) * vv;
+      const row: THREE.Vector3[] = [];
+      for (let i = 0; i <= N.nu; i++) {
+        const un = (i / N.nu) * 2 - 1;
+        const phi = un * half;
+        const dir = F.lat.clone().multiplyScalar(Math.sin(phi)).addScaledVector(F.up, Math.cos(phi));
+        // drop from outside the finger onto its surface along -dir
+        const start = F.o.clone().addScaledVector(F.along, zz).addScaledVector(dir, F.r0 * 2.2);
+        let t = 0;
+        const p = start.clone();
+        for (let s = 0; s < 60; s++) {
+          const d = f(p.x, p.y, p.z);
+          if (d < 0.00002) break;
+          t += Math.max(d * 0.9, 0.00002);
+          if (t > F.r0 * 2.2) break;
+          p.copy(start).addScaledVector(dir, -t);
+        }
+        const edge = Math.max(Math.pow(Math.abs(un), 3), Math.pow(1 - Math.min(1, vv / 0.22), 2));
+        const lift = N.lift * (1 - edge) - N.sink * edge;
+        row.push(p.addScaledVector(grad(p), lift));
+      }
+      pts.push(row);
+    }
+    // the free edge: the last row carried on past the fingertip, then the plate's own thickness turned under
+    const last = pts[pts.length - 1], prev = pts[pts.length - 2];
+    if (sn.free > 0) pts.push(last.map((p, i) => p.clone().addScaledVector(p.clone().sub(prev[i]).normalize(), sn.free)));
+    const end = pts[pts.length - 1];
+    pts.push(end.map((p) => p.clone().addScaledVector(F.up, -N.edge).addScaledVector(F.along, -N.edge * 0.3)));
+    for (const row of pts) for (const p of row) {
+      pos.push(p.x, p.y, p.z);
+      si.push(F.bone, 0, 0, 0);
+      sw.push(1, 0, 0, 0);
+    }
+    const W = N.nu + 1;
+    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < N.nu; i++) {
+      const a = base + j * W + i, b = a + 1, c = a + W, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  // (the winding follows the grid: flip any plate whose normals came out facing into the finger)
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  g.setAttribute('ao', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(1), 1));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1));
   return g;
 }

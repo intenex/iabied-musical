@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sphere, ellipsoid, cone, chain, box, xform, smin, smax, type SDF } from '../../heroes/pieces-sculpt.ts';
 import { Tagged, meshSparse, bakeAO, bakeSkin } from '../../heroes/qz-puppets-mesh.ts';
 import { BI, DIMS, FACE, LID, NBONES, bindJoints, hipHeight, type BodyDims, type CharId, type V3 } from './rig.ts';
-import { buildHand, HAND_WRIST } from './hands.ts';
+import { buildHand, buildNails, HAND_WRIST } from './hands.ts';
 import { LOCKS, CLOTH, JUNE_SWEEP, clothBones, type ClothSpec } from './follow.ts';
 import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, type FaceAnchors, type FaceCtx } from './sculpt-face.ts';
 import { buildStrands } from './hair.ts';
@@ -1720,8 +1720,9 @@ export const PIECES: Record<CharId, string[]> = {
   okafor: [...facePieces('okafor'), 'top', 'outer', 'legs', 'trim', 'shoe', 'sole', 'glasses', 'lens'],
   ada: [...facePieces('ada'), 'top', 'outer', 'legs', 'trim', 'shoe', 'sole', 'pack', 'bands'],
 };
-/** the shared hand: bake it once as piece 'hand' of any character */
+/** each character's own hand (hands.ts HAND_STYLE: one skeleton, each character's surface) and its nail plates (hands.ts NAILS) */
 export const HAND_PIECE = 'hand';
+export const NAIL_PIECE = 'nails';
 
 /** what the face's sculpts (sculpt-face.ts) borrow from here */
 const FACE_CTX: FaceCtx = {
@@ -1813,7 +1814,10 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       g = meshRigid(packField(id), 0.0026, 0.006, 0.5);
       break;
     case 'hand':
-      g = buildHand();
+      g = buildHand(id);
+      break;
+    case 'nails':
+      g = buildNails(id);
       break;
     default:
       throw new Error(`unknown piece ${piece}`);

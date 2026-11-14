@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { piece, mirrorX } from './bake.ts';
 import { BONES, BI, DIMS, FACE, FAMILY, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
-import { faceAnchors, PIECES, HAND_PIECE } from './sculpt.ts';
-import { HAND_BONES, HANDS, handBindJoints, handCapsules, poseHand, sideFingers, type FingerPose } from './hands.ts';
+import { faceAnchors, PIECES, HAND_PIECE, NAIL_PIECE } from './sculpt.ts';
+import { HAND_BONES, HANDS, HAND_STYLE, NAIL_LOOK, nailColor, handBindJoints, handCapsules, poseHand, sideFingers, type FingerPose } from './hands.ts';
 import { FLESH, FLESH_CALM, HEAD_DRAG, HOLD_CREEP, LOCKS, clothBones, lagOf, sagOf, type ClothSpec, type ClothSrc, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
 import { animOn } from './anim.ts';
 import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
@@ -63,6 +63,9 @@ function rotVec(q: THREE.Quaternion) {
   const a = 2 * Math.atan2(n, w);
   return new THREE.Vector3(x, y, z).multiplyScalar(a / n);
 }
+
+// r3:hands (`&toyoff=nails`: no nail plates)
+const NAILS_OFF = typeof location !== 'undefined' && (new URLSearchParams(location.search).get('toyoff') ?? '').split(',').includes('nails');
 
 // ------------------------------------------------------------------ poses
 export interface FootPose {
@@ -385,7 +388,8 @@ export class ToyCharacter {
     const id = this.id;
     const W = WARDROBE[id];
     const names = [...PIECES[id]];
-    const [geoList, handGeo] = await Promise.all([Promise.all(names.map(async (p) => [p, await piece(id, p)] as const)), piece('june', HAND_PIECE)]);
+    // r3:hands (each character's own hand and its nail plates: hands.ts HAND_STYLE, NAILS)
+    const [geoList, handGeo, nailGeo] = await Promise.all([Promise.all(names.map(async (p) => [p, await piece(id, p)] as const)), piece(id, HAND_PIECE), piece(id, NAIL_PIECE)]);
     const geo = Object.fromEntries(geoList) as Record<string, THREE.BufferGeometry>;
     const look = (l: Look, extra: Partial<Parameters<typeof vinyl>[0]> = {}) => {
       const envI = l.envI ?? 0.4;
@@ -397,6 +401,9 @@ export class ToyCharacter {
     const skinM = look(W.skin);
     const { faceM, lidM } = this.faceRig.skinMaterials(wear);
     this.skinMats.push(skinM, faceM, lidM);
+    // r3:hands (the nails' material: the skin's look, paler and glossier, lit as the skin is)
+    const nailM = look({ ...W.skin, color: nailColor(W.skin.color), rough: NAIL_LOOK.rough, coat: NAIL_LOOK.coat, coatRough: NAIL_LOOK.coatRough, sheen: NAIL_LOOK.sheen });
+    this.skinMats.push(nailM);
 
     // the body skeleton: flat bones under the root, posed in figure space every sub-frame
     const inv: THREE.Matrix4[] = [];
@@ -524,7 +531,7 @@ export class ToyCharacter {
     for (const side of ['R', 'L'] as const) {
       const mir = side === 'L';
       const frame = new THREE.Group();
-      frame.scale.setScalar(DIMS[id].hand);
+      frame.scale.set(DIMS[id].hand * HAND_STYLE[id].broad, DIMS[id].hand, DIMS[id].hand); // r3:hands (a broader or narrower hand: HandStyle.broad)
       this.root.add(frame);
       const g = mir ? mirrorX(handGeo) : handGeo;
       const bind = hb.map((p) => new THREE.Vector3(mir ? -p[0] : p[0], p[1], p[2]));
@@ -547,6 +554,15 @@ export class ToyCharacter {
       mesh.receiveShadow = true;
       frame.add(mesh);
       this.meshes.push(mesh);
+      // r3:hands (the nail plates on the same bones; `&toyoff=nails` or `&toyhide=nails` hides them)
+      const nails = new THREE.SkinnedMesh(mir ? mirrorX(nailGeo) : nailGeo, nailM);
+      nails.name = 'nails';
+      nails.visible = !hide.has('nails') && !NAILS_OFF;
+      nails.bind(sk, new THREE.Matrix4());
+      nails.frustumCulled = false;
+      nails.receiveShadow = true;
+      frame.add(nails);
+      this.meshes.push(nails);
       this.hands[side] = { frame, mesh, bones, bind, mirror: mir };
     }
   }
