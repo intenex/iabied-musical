@@ -132,7 +132,7 @@ export const JUNE_HAIR = {
   back: { n: 760, kids: 26, r0: 0.017, r1: 0.008, lift: 0.0055, rise: 0.03 },
   fringe: { right: 96, left: 42, kids: 64, part: 0.34, reach: [0.95, 0.62] as [number, number], endTh: 1.0, over: [0.02, 0.04] as [number, number], thin: 0, lift: 0.021, rows: 0.034, locks: [4, 3] as [number, number], clump: 0.6, cheek: [0.13, -0.006, 0.1] as V3 },
   temple: { n: 130, kids: 22, from: 0.52, len: [0.014, 0.03] as [number, number], ear: 0.3, fwd: 0.04, back: 0.07 },
-  knot: { at: 0.19, r: [0.075, 0.069, 0.073] as V3, loops: 100, kids: 46, ends: 20 },
+  knot: { at: 0.19, r: [0.075, 0.069, 0.073] as V3, loops: 100, kids: 46, ends: 20, tilt: 0.4, pitch: 0.3 },
 };
 
 function groomJune(): Groom {
@@ -270,18 +270,22 @@ function groomJune(): Groom {
   const radial = (p: V3): V3 => vnorm(vsub(p, bunC));
   const loops: Guide[] = [];
   for (let g = 0; g < H.knot.loops; g++) {
-    const tilt = 1.15 * Math.pow(R(), 1.2);
+    // (a coil: the loops wind one way round the knot's axis, a little tilted (`tilt`), each climbing or dropping a little
+    // (`pitch`); at every tilt it was a ball of fuzz)
+    const tilt = H.knot.tilt * Math.pow(R(), 1.2);
     const psi = R() * 6.283;
     const A = vnorm([Math.tan(tilt) * Math.cos(psi), 1, Math.tan(tilt) * Math.sin(psi)]);
     const e1 = vnorm(vcross(A, Math.abs(A[0]) < 0.8 ? [1, 0, 0] : [0, 0, 1]));
     const e2 = vcross(A, e1);
-    const o = mix(-0.5, 0.82, R());
-    const rho = Math.sqrt(1 - o * o);
-    const layer = 0.82 + 0.22 * R();
-    const ph0 = R() * 6.283, span = 1.7 + 2.3 * R();
+    const o0 = mix(-0.5, 0.96, R());
+    const pitch = (R() - 0.5) * H.knot.pitch;
+    const layer = 0.88 + 0.16 * R();
+    const ph0 = R() * 6.283, span = 2.4 + 2.4 * R();
     const pts: V3[] = [];
     for (let i = 0; i < 14; i++) {
       const ph = ph0 + (span * i) / 13;
+      const o = Math.max(-0.6, Math.min(0.98, o0 + pitch * (i / 13 - 0.5)));
+      const rho = Math.sqrt(1 - o * o);
       const c = Math.cos(ph) * rho, s = Math.sin(ph) * rho;
       pts.push(onKnot([c * e1[0] + s * e2[0] + o * A[0], c * e1[1] + s * e2[1] + o * A[1], c * e1[2] + s * e2[2] + o * A[2]], layer));
     }
@@ -315,7 +319,7 @@ function groomJune(): Groom {
     { name: 'fringe', guides: fringe, n: fr.kids, k: 14, r0: 0.0092, r1: 0.0064, rPow: 1.5, flat: 0.4, w0: W0 * 0.66, w1: W1 * 0.28, frizz: 0.0034, frizzN: 0.9, fly: 0.004, flyR: 1.2, flyLift: 0.002, cut: 0.55, minH: 0.003, bone: 4, boneW: (u) => ss(0.12, 0.75, u), aoIn: 0.45, aoRoot: 0.92, round: 0.6 },
     { name: 'temple', guides: temple, n: tp.kids, k: 10, r0: 0.006, r1: 0.0058, flat: 0.35, w0: W0 * 0.62, w1: W1 * 0.28, frizz: 0.003, frizzN: 0.8, cut: 0.5, minH: 0.0016, aoIn: 0.45, aoRoot: 0.9, round: 0.6 },
     { name: 'nape', guides: nape, n: 18, k: 8, r0: 0.0055, r1: 0.005, flat: 0.4, w0: W0 * 0.62, w1: W1 * 0.3, frizz: 0.003, cut: 0.7, aoIn: 0.4, aoRoot: 0.7, round: 0.6 },
-    { name: 'knot', guides: loops, n: H.knot.kids, k: 14, r0: 0.014, r1: 0.009, flat: 0.45, w0: W0, w1: W0 * 0.85, frizz: 0.003, fly: 0.07, flyR: 1.6, flyLift: 0.012, cut: 0.2, minH: 0.004, bone: 1, aoIn: 0.14, aoRoot: 0.85, round: 0.95 },
+    { name: 'knot', guides: loops, n: H.knot.kids, k: 14, r0: 0.014, r1: 0.009, flat: 0.45, w0: W0, w1: W0 * 0.85, frizz: 0.0022, fly: 0.025, flyR: 1.5, flyLift: 0.008, cut: 0.2, minH: 0.004, bone: 1, aoIn: 0.14, aoRoot: 0.85, round: 0.95 },
     { name: 'ends', guides: ends, n: 30, k: 8, r0: 0.008, r1: 0.0065, flat: 0.7, w0: W0 * 0.66, w1: W1 * 0.3, frizz: 0.004, fly: 0.03, flyR: 1.4, cut: 0.65, bone: 1, aoIn: 0.45, aoRoot: 0.6, round: 0.7 },
     { name: 'loose', guides: loose, n: 70, k: 12, r0: 0.012, r1: 0.009, flat: 0.6, w0: W0 * 0.7, w1: W1 * 0.4, frizz: 0.003, fly: 0.02, flyR: 1.4, cut: 0.45, bone: 1, boneW: () => 1, aoIn: 0.35, aoRoot: 0.7, round: 0.8 },
   ];
