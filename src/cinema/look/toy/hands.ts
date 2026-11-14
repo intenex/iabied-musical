@@ -526,6 +526,22 @@ export function mixFingers(a: FingerPose, b: FingerPose, u: number, wave = 0): F
 }
 
 /**
+ * a thumb's root turn (FingerPose.thumbRot) from where its metacarpal points and which way its pad faces (hand space, right
+ * hand): presets say "out to the side in the palm's plane, pad down" in those words instead of a hand-found quaternion
+ */
+export function thumbAim(dir: V3, pad: V3): number[] {
+  const dT = v(dir).normalize();
+  const n = v(pad).normalize();
+  const fT = n.addScaledVector(dT, -n.dot(dT)).normalize();
+  const aT = new THREE.Vector3().crossVectors(dT, fT);
+  const dB = v(THUMB.dir).normalize();
+  const aB = thumbAxis();
+  const fB = new THREE.Vector3().crossVectors(aB, dB);
+  const O = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(dT, fT, aT)).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(dB, fB, aB)).invert());
+  return [O.x, O.y, O.z, O.w];
+}
+
+/**
  * finger presets (rad). The relaxed hands cascade (each finger from the index a little more curled), the thumb rests
  * along the index's side, never in line with the fingers (Pixar's hands: no two fingers alike, no mittens).
  */
@@ -538,6 +554,11 @@ export const HANDS = {
   relaxed: { curl: [0.22, 0.4, 0.56, 0.76], tip: 0.95, spread: 0.06, thumb: 0.18, thumbCurl: 0.22, fan: [0.035, 0, -0.05, -0.15] },
   flat: { curl: [0.05, 0.06, 0.08, 0.12], tip: 0.3, spread: 0.1, thumb: 0.0, thumbCurl: 0.06, fan: [0.08, 0, -0.06, -0.2] },
   rest: { curl: [0.16, 0.3, 0.44, 0.62], tip: 0.8, spread: 0.06, thumb: 0.12, thumbCurl: 0.2, fan: [0.035, 0, -0.05, -0.14], wrist: [0, -0.1] },
+  // (anim-r3: a hand lying on a table. The knuckles stay up and each finger arcs down from them to its pad on the wood, the
+  // index the straightest, so the palm arches between the heel and the fingertips (never a flat paddle); the thumb lies out to
+  // the side in the palm's plane, its pad on the wood, where the lens sees it: under the palm, as a relaxed thumb hangs, it
+  // was the lowest point of the hand and stood the hand up on it. The pads' undersides are at the heel pad's, PALM.rod)
+  table: { curl: [0.02, 0.04, 0.06, 0.1], joints: [[0.02, 0.2, 0.14], [0.04, 0.23, 0.16], [0.06, 0.26, 0.17], [0.1, 0.25, 0.17]], fan: [0.1, 0.01, -0.07, -0.2], thumbRot: thumbAim([0.6, -0.03, 0.8], [-0.25, -1, 0.1]), thumbJoints: [0.16, 0.22] },
   // (the index curled down onto the thumb's tip, tip by tip; the others lifted in a stepped fan above the meeting, so a page
   // pinched there passes under them: the old pinch's middle, ring and pinky curled through it, the letter through Felix's
   // fist, critic r2)
@@ -646,7 +667,7 @@ export const HAND_STYLE: Record<HandWho, HandStyle> = {
  */
 const HAND_SHAPE = {
   jointUp: 0.08, jointR: [0.96, 0.96, 0.8] as V3,
-  pad: [[0.5, 0.3, 0.82, 0.74, 0.36], [0.5, 0.27, 0.82, 0.76, 0.35]],
+  pad: [[0.5, 0.24, 0.82, 0.74, 0.42], [0.5, 0.22, 0.82, 0.76, 0.42]],
   pulp: [0.5, 0.2, 0.86, 0.66, 0.5],
   edge: 0.0058, top: [0.0086, 0.0012, 0.0032] as V3, bot: -0.0082, knuckleUp: 0.3, knuckleR: 0.84, tendon: 0.004,
   kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0005, kPad: 0.0016, kJoint: 0.001, kKnuckle: 0.004,
@@ -765,7 +786,7 @@ export function handField(st: HandStyle = HAND_STYLE.june, keep?: (bone: number)
       const o = B.piv[13 + k], l = THUMB.l[k];
       add(placed(squash(cone([0, 0, 0], [0, 0, l], tr[k - 1], tr[k]), st.wide * THUMB_FLAT[0], THUMB_FLAT[1]), o, fq), 13 + k, H.kSeg);
       const rm = (tr[k - 1] + tr[k]) * 0.5;
-      const pd = k < 2 ? [0.5, 0.26, 0.86, 0.74, 0.38] : [0.5, 0.2, 0.9, 0.68, 0.46];
+      const pd = k < 2 ? [0.5, 0.22, 0.86, 0.74, 0.42] : [0.5, 0.2, 0.9, 0.68, 0.46];
       add(placed(ellipsoid([0, 0, 0], [rm * pd[2] * st.wide * THUMB_FLAT[0], rm * pd[3] * st.pad, l * pd[4]]), o.clone().addScaledVector(along, l * pd[0]).addScaledVector(up, -rm * pd[1] * st.pad), fq), 13 + k, H.kPad);
       if (k === 2) {
         add(placed(ellipsoid([0, 0, 0], [tr[1] * H.jointR[0] * st.wide * THUMB_FLAT[0], tr[1] * H.jointR[1] * THUMB_FLAT[1], tr[1] * H.jointR[2]]), o.clone().addScaledVector(up, tr[1] * H.jointUp), fq), 14, H.kJoint);

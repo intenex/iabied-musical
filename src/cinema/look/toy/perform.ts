@@ -453,7 +453,7 @@ const READ_SWAP = { dip: 0.1, out: 0.12 };
  */
 const PHONE_READ = { fwd: 0.1, down: 0.19, side: 0.1, elbowOut: 0.5, flat: 0.7, spin: 0.5, lag: 0.15, arc: 0.06, hold: 0.45 };
 /** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
-const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 };
+const TABLE_FINGERS: FingerPose = HANDS.table; // r3:hands (hands.ts: the fingers arc down from raised knuckles, the thumb lies out in the palm's plane; it was { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 })
 /** working a door, the window or the freezer: how long the hand takes to let go, and how far a hand can stay on a handle (share of the arm) */
 const OPERATE_LET_GO = 0.35;
 const HANDLE_KEEP = 1.02;

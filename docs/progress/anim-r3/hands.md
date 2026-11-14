@@ -26,6 +26,12 @@ nail plates. Every preset, grip and contact works as before (the QA's book-01 co
    - The lab (`look-toy-hands.ts`): `&who=june|felix|okafor|ada`; t = 30 a free view (`&pose=<HANDS name>&az=&el=&dist=`);
      t = 31..33 June's beside Felix's.
 
+2. *A hand lying on a table* (`HANDS.table`): the knuckles stay up and each finger arcs down to its pad, the thumb lies out
+   to the side in the palm's plane with its pad on the wood (it hung under the palm and never showed). perform.ts's
+   `TABLE_FINGERS` is now `HANDS.table` (a one-line hook, `// r3:hands`; the old numbers are in its comment).
+   `thumbAim(dir, pad)` gives a thumb's root turn from where its metacarpal points and which way its pad faces, so a
+   preset can say where the thumb lies. Softer finger pads (shallower creases between them). QA book-01: unchanged.
+
 **Next, in order (the director's cut-down list, 2026-11-13):** the presets and grips book-01 uses (the letter in both hands,
 flat on the table, round the glass, the box, the mug), then 16's point and face rub. Skipped this round: finger motion,
 Ada and Okafor (their styles exist and bake; nobody has judged them).

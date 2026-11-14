@@ -36,7 +36,7 @@ const kOf = (who: HandWho) => DIMS[who].S * DIMS[who].hand;
 const NAMES = Object.keys(HANDS) as (keyof typeof HANDS)[];
 /** the cup grips (character.ts cupHold at this lab's hand scale) */
 const CUPS: CupKind[] = ['cupS', 'cupM', 'cupL'];
-const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 };
+const TABLE_FINGERS: FingerPose = HANDS.table;
 
 interface LabHand {
   frame: THREE.Group;
