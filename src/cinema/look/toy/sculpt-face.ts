@@ -1526,6 +1526,8 @@ export function faceFields(id: CharId): Record<Morph, Field> {
 // ---------------------------------------------------------------- the cut, the morphs, the split
 /** the whole head mesh processed once per character per worker: cut, attributes, morphs; then split into the rigid back and the face */
 const headCache = new Map<CharId, { head: THREE.BufferGeometry; face: THREE.BufferGeometry }>();
+/** behind this z (head units) no morph moves the skin (faceFields' masks: the jaw's ends at -0.04), so headPieces doesn't ask */
+const MOVES_BACK = -0.045;
 /** how far (rings of triangles) the face piece reaches past the last vertex any shape moves, so the seam with the back never moves */
 const FACE_MARGIN = 2;
 
@@ -1824,6 +1826,8 @@ function headPieces(id: CharId, ctx: FaceCtx) {
   const moves = new Uint8Array(n);
   for (let v = 0; v < n; v++) {
     const x = P.getX(v), y = P.getY(v), z = P.getZ(v), s = S.getX(v);
+    // (MOVES_BACK: no shape reaches behind this z, the jaw's mask ends at -0.04: the back of the skull isn't asked 44 times)
+    if (z < MOVES_BACK) continue;
     for (const m of MORPHS) {
       const f = fields[m];
       if (!f) continue;

@@ -8,7 +8,7 @@ those blocks alone. Branch `r3-face`, dev server :5451. Scratch: `~/code/iabied-
 
 ## RESUME HERE
 
-**State:** eight landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
+**State:** nine landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
 FACE), every existing morph and channel working on them, the smile reworked, the necks tapered. r3-eyes re-fit the lids to
 the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new head. Ada and Okafor are untouched (no
 `HEAD2` entry: the toy's head; the director's call: June and Felix only this round). Next, in order:
@@ -26,10 +26,13 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
    and laugh read; the angry face (t 5) and the skeptical one (t 7) are untested on the new heads; the cheek's apple in a
    smile is broad (`SMILE_CHEEK.appleR`), June's lower cheeks widen with it.
 5. **The neck:** a trapezius flare at its foot (r3-body's ask; `neckField` is a straight taper, `NECK_THICK`).
-6. **Bake cost:** `bakeMorphs` and the `moves` test evaluate every morph field at every head vertex; restricting both to the
-   front of the head (z > -0.02) would take about a third off the head's 6 s.
+6. **Bake cost:** what is left of the head's bake is the mesh itself, its occlusion (5 taps of head + hair + neck per
+   vertex: Felix's is slower, his hair's field) and `bakeMorphs` on the face piece's 53 k vertices.
 
 **Landed**
+- landing 9: the head bakes in about half the time: `headPieces` no longer asks all 44 morph fields at the vertices
+  behind `MOVES_BACK` (z -0.045: no shape reaches there, the jaw's mask ends at -0.04). The same mesh, vertex for vertex
+  (June 88 222 / 53 164 before and after).
 - landing 8: June's nostrils smaller and further under the tip, a clearer cupid's bow (`HEAD2.lips.bow` amp 0.0026, dip
   0.0022); Felix's chin broader (FACE.chin r.x 0.052). The expression sheet checked on both (sad, worried, angry, surprised,
   skeptical, tender: `out/r3/face/w21/sheet.jpg`; smile, laugh, tired: `w17/sheet.jpg`): all read, no tears.
@@ -81,8 +84,9 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
   - The brows' region (`faceFields` `eyeTop`) now starts at the fold over the eye, not the ball's top: with the larger eye
     the old start lay over the brow, the ramp ran backwards and every brow shape tore the face down each side of the nose.
   - `HEAD2_CELL` 1.5 mm (the toy's 1.9): lids' edges, nostrils and lips without stair-steps in a 1080p close.
-- **Bake cost** (`npx tsx tools/toyface/bakecost.mts june`, one core): head + face 6.0 s (was 2.7 s at 1.9 mm), 155 k
-  vertices (was 97 k); lids 0.21 s each, 35 k vertices (the toy's shells on the larger ball: 0.66 s, 140 k each, bent on the
+- **Bake cost** (`npx tsx tools/toyface/bakecost.mts june`, one core, a quiet machine; with eight builders rendering the
+  numbers double or worse): head + face 3.3 s since landing 9 (6.0 s at landing 1; the toy's head 2.7 s at 1.9 mm), 141 k
+  vertices (the toy's 97 k); lids 0.21 s each, 35 k vertices (the toy's shells on the larger ball: 0.66 s, 140 k each, bent on the
   CPU every frame). The whole face 6.8 s (was 4.7 s); it bakes in a worker beside the other pieces. Frame time unchanged.
 
 **Small edits in files I don't own (marked `// r3:face`)**
