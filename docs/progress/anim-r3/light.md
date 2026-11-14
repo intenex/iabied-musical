@@ -190,7 +190,8 @@ Worktree `out/wt-r3-light2` (branch `r3-light2`), dev server :5467, scratch `~/c
    head is a taller subject) and `eyes` 0.44 (the frame may tilt up for the knot until the eyes are that far from the
    top; r3Frame's new `knot` argument: it only ever tilted down before). 01 at 41, 46, 60 and 16 at 33: the knot's top
    is in with a little air, the eyes at 0.42-0.44 of the frame's height (`k1.jpg`). `&toyr3knot=0` is the old cut,
-   `&toyr3knot=zoom,eyes` to try. 9:16 keeps its lens (sized by height) and counts the whole knot too. The tilt follows
+   `&toyr3knot=zoom,eyes` to try. 9:16 keeps its lens (sized by height), counts the whole knot and may tilt up for it
+   too (`w2p.jpg`: 01 at 41, 46, 60 and 16 at 33 in 9:16). The tilt follows
    the steady eyes and crown as before: no new motion.
 4. **The director's look at item 2 (6157dab0): eye level, and the table not white (landed; this replaces item 2's
    numbers).** The near camera kept the hands in by tilting down from above, so the floor filled the background. Now a

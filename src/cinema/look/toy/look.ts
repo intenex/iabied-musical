@@ -1815,7 +1815,7 @@ class ToyLook implements Look {
       const small = sc ? Math.max(0, Math.min(1, (1 - DIMS[sc.id].headScale) / 0.22)) : 0;
       const z = P && kind !== 'ots' ? 1 : P ? R3_FRAME.otsPort : R3_FRAME.zoom[kind] ?? 1;
       // (a reader's wider lens: R3_PULL.read)
-      if (eye) cam = r3Frame(cam, eye, crown, aspect, P, ((1 + (z - 1) * small) * (knot && !P && kind !== 'ots' ? R3_FRAME.knot.zoom : 1)) / (kind === 'ots' ? 1 : (plan.wide ?? 1)), kind !== 'ots' && (plan.wide ?? 1) > 1.02 ? R3_PULL.read.eyes : undefined, knot && !P && kind !== 'ots');
+      if (eye) cam = r3Frame(cam, eye, crown, aspect, P, ((1 + (z - 1) * small) * (knot && !P && kind !== 'ots' ? R3_FRAME.knot.zoom : 1)) / (kind === 'ots' ? 1 : (plan.wide ?? 1)), kind !== 'ots' && (plan.wide ?? 1) > 1.02 ? R3_PULL.read.eyes : undefined, knot && kind !== 'ots');
     }
     // (a reader's medium holds the reader near the frame's middle: R3_PULL.read.centre)
     if ((kind === 'close' || kind === 'single') && a && (plan.wide ?? 1) > 1.02 && R3_PULL.read.centre < 0.5) {
