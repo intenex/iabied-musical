@@ -305,7 +305,7 @@ export const FACE: Record<CharId, FaceSpec> = {
     // (the third pass: a longer face and a stronger chin, the reference's; jaw c.y 0.09 r [0.103, 0.08, 0.092], chin c [0, 0.036,
     // 0.07] r [0.05, 0.03, 0.038] made a round moon of his face)
     jaw: { c: [0, 0.085, 0.022], r: [0.097, 0.084, 0.092], k: 0.05 },
-    chin: { c: [0, 0.028, 0.071], r: [0.046, 0.03, 0.038], k: 0.036 },
+    chin: { c: [0, 0.028, 0.071], r: [0.052, 0.03, 0.038], k: 0.036 },
     cheek: { c: [0.05, 0.096, 0.062], r: [0.046, 0.046, 0.044], k: 0.032 },
     nose: { y: 0.096, r: [0.0135, 0.012, 0.013], k: 0.013, lift: 0.002 },
     ear: { c: [0.115, 0.124, -0.012], r: [0.0105, 0.03, 0.02] },

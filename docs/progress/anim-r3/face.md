@@ -8,7 +8,7 @@ those blocks alone. Branch `r3-face`, dev server :5451. Scratch: `~/code/iabied-
 
 ## RESUME HERE
 
-**State:** seven landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
+**State:** eight landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
 FACE), every existing morph and channel working on them, the smile reworked, the necks tapered. r3-eyes re-fit the lids to
 the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new head. Ada and Okafor are untouched (no
 `HEAD2` entry: the toy's head; the director's call: June and Felix only this round). Next, in order:
@@ -30,6 +30,10 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
    front of the head (z > -0.02) would take about a third off the head's 6 s.
 
 **Landed**
+- landing 8: June's nostrils smaller and further under the tip, a clearer cupid's bow (`HEAD2.lips.bow` amp 0.0026, dip
+  0.0022); Felix's chin broader (FACE.chin r.x 0.052). The expression sheet checked on both (sad, worried, angry, surprised,
+  skeptical, tender: `out/r3/face/w21/sheet.jpg`; smile, laugh, tired: `w17/sheet.jpg`): all read, no tears.
+  `out/r3/face/w22/sheet.jpg` (the closes).
 - landing 7 (the director's second review: June "too wide and flat, a broad disc with the eyes out at its edges", "a small
   pursed mouth low on a puffy lower face", "a button nose"; Felix's "sockets dark hollows, menacing" at 16 31): June's skull,
   cheeks and jaw about 10% narrower, her orbit nearer the middle and further back (the face turns toward the ears from the
