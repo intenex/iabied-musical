@@ -299,15 +299,19 @@ felix cheek; `materials.ts` SKIN.june lip, `LID_AO`, `TOY_LID2`; `face.ts` `asLi
   close-set (`E1/ba.jpg`: 01 at 41 and 46, 0.26 then the trial). Backed out.
 
 **Not done / next, ranked:**
-1. **The dark soft wedges between each brow's inner half and the eye** in the films' top light (01 at 46 and 60, 07 at 26;
-   never in the lab's soft light; r3-face's item 3). Not traced: the brows cast no shadow; look at the upper shell where a
-   raised brow uncovers it (it receives shadows, `LID_SHADOW`) and at the valley under `HEAD2.ridge`.
+1. **A thin outline round a half-lowered lid** (01 at 60 in 9:16, `Z2/zoom.jpg`: the start of this pass, then the final state):
+   the 0.25 mm step from the skin's edge to the shell, lit from above. The tone is matched; the next step is geometry (the
+   shell flush with the opening's edge, or the lids as the face's own skin: r3-face's item 0). The dark wedges between each
+   brow's inner half and the eye (01 at 46 and 60, r3-face's item 3) went with `EYE_SLIDE`: they were the shell uncovered.
 2. **A thin level line across the nose's bridge between the eyes' tops with both brows fully down** (the lab only,
    `m4/bd.jpg` rows 1 and 2; not seen in a film frame). Not traced.
 3. **The white of the eye is grey in the brow's shade** (`eyes.ts` SCLERA): with the lids fixed it is what still reads dull
    round the iris (01 at 46, 13 at 14).
 4. Felix: ears larger; a second narrowing step only with the hair's owner (cranium r.x).
 5. June's eyes past 0.26: needs a wider face at the eyes (cranium r.x 0.103, the hair is fitted to it).
+
+**The final state** (at 3d9cc5571, Ada's and Okafor's new heads in): `Z2/sheet.jpg` (01 at 41, 46, 60; 16 at 24, 34; 19 at 51; 19 at 60 with Ada;
+10 at 30; 01 9:16 at 60; 12 at 30 and 19 at 50, eyes shut), `Z2/june.jpg` (June at 01 41, 46, 60 and 19 51), `Z2/laugh.jpg` (19 at 51, her squint).
 
 **Verify:** `out/r3/face3/set.sh x` then look at `x/` (01 at 41, 46, 60; 19 at 51; 16 at 24, 34; 01 9:16 at 60); `lab.sh x`.
 Ada and Okafor (no `HEAD2` entry, untouched code paths): 19 at 60 and 10 at 30 in `z/sheet.jpg`. tsc clean at 660d01f26.
