@@ -8,14 +8,14 @@ those blocks alone. Branch `r3-face`, dev server :5451. Scratch: `~/code/iabied-
 
 ## RESUME HERE
 
-**State:** twelve landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
+**State:** thirteen landings on `anim-r3`: June and Felix have human heads (`HEAD2` in `sculpt-face.ts`, the masses in `rig.ts`
 FACE), every existing morph and channel working on them, the smile reworked, the necks tapered. r3-eyes re-fit the lids to
 the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new head. Ada and Okafor are untouched (no
 `HEAD2` entry: the toy's head; the director's call: June and Felix only this round). Next, in order:
 
-0. **June's lower face** (the director, at the wrap-up): "the jaw is long and wide below the mouth and the mouth sits low:
-   shorten the lower face a little and keep the chin small" (`out/r3/qa/sweep/01v/book-01_0060.000.png`). Not done: try
-   FACE.june chin c.y 0.04 -> 0.046 and jaw c.y 0.098 -> 0.102 (the chin's bottom up 5 mm), mouth y 0.074 -> 0.077.
+0. **The lids' rim**, if the integration check still sees it: geometry is at a 0.25 mm step (landing 12); what remains is
+   the lid shells' tone against the face (r3-eyes / r3-skin). The next step in geometry would be lids that ARE the face's
+   skin (blink and lid morphs on the face mesh, the shells gone): a rebuild of `aimEyes`' lids with r3-eyes.
 1. **June against `ref_073` / `ref_030`, at book-01 41, 46 and 58** (`out/r3/face/l5/cmp58.jpg` is a side-by-side from
    landing 6). Still short of the reference: the upper lip's bow barely reads in a close (`HEAD2.lips.bow` amp / dip, or a
    thinner blend `upper.k`), the resting mouth is a plain line (a fuller lower lip's middle), the jaw's underside meets the
@@ -34,6 +34,9 @@ the new almond (`LID_SPAN` in `face.ts`); r3-skin and r3-hair re-fit to the new 
    vertex: Felix's is slower, his hair's field) and `bakeMorphs` on the face piece's 53 k vertices.
 
 **Landed**
+- landing 13: June's lower face 5 mm shorter with the chin still small (FACE jaw c.y 0.102, chin c.y 0.046, mouth y 0.077: the
+  director's "the jaw is long and wide below the mouth and the mouth sits low"). `out/r3/face/w34/sheet.jpg` (rest, a soft
+  smile, profile; book-01 9:16 at 60 and 41, where the goggles were).
 - landing 12 (the integration check's MUST-FIX: pale "goggles", an oval rim round every half-shut or shut eye): the rim is
   the skin's step down to the lid shell at the opening's edge. It was 2 to 4 mm: the skin's blend onto the lids' mound
   (`HEAD2.eye.k` 0.4) swelled the skin over the ball's sphere there. Now `k` 0.2 (at the upper and lower edges the skin is the
