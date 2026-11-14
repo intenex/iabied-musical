@@ -102,9 +102,11 @@ inputs, the lids -0.14) with the tags' affect on top: a mild pleasant face with 
 
 - **Calm eyes (the director's review of the first pass on the human head, 2026-11-13: "lids opened past rest show white
   all round the iris and June stares like a doll"):** `EYES_CALM`. An attitude's lidUp plays at 0.3 of its size, at most
-  0.08 (a startle 0.18); the lift the inner brows give the upper lid (face.ts LIDS.worryOpen) is taken back with 0.24
-  of lidDown per unit of browInnerUp, the lower lid comes up 0.16 of squint per unit; and no attitude shuts the eyes
-  (lidDown at 0.5 of its size, 0.3 at most: at 0.47 Felix was slits through "Fine. Till nine.", 01 at 81.9-83.1). Worry
+  0.08 (a startle 0.18); the lift the inner brows give the upper lid (face.ts LIDS.worryOpen) is taken back with 0.1
+  of lidDown per unit of browInnerUp (0.24 at first: half-lidded on r3-face's deeper eyeballs), the lower lid comes up
+  0.16 of squint per unit; and no attitude shuts the eyes (lidDown at 0.5 of its size, 0.22 at most: at 0.47 Felix was
+  slits through "Fine. Till nine.", 01 at 81.9-83.1, and grief's lids on a downward look shut June's eyes for 2 s of
+  "I'm not using her.", 16 at 34-36; grief's own lidDown is now 0.1). Worry
   and a plea are the brows', the head's and the mouth's. Knit brows hold the lid where it was (`BROW_OPEN`: without it
   "Don't use Ada." read sleepy, 16 at 29.5). The old layers' widening is capped too (perform.ts `LID_CALM` 0.05).
 - **Seated** (`EXPRESS_SEAT`, acting.ts): the lean in at most 0.07, back at most 0.04, the shoulders never dropped: at a
@@ -184,8 +186,11 @@ lead (the look up from the letter, eyes down then up); (4) timing with weight (t
 
 (newest first)
 
-- **"Calm eyes under every attitude ..." (the commit that carries this note's "Calm eyes" section; `git log --grep
-  'Calm eyes'`):** EYES_CALM and LID_CALM (the director's review: no doll's stare, no shut-eyed holds), EXPRESS_SEAT,
+- **"Lids open under grief ..." (after 58ea788bd):** EYES_CALM innerDown 0.24 -> 0.1 and downMax 0.3 -> 0.22, grief's
+  lidDown 0.25 -> 0.1, delight's brows higher (outer 0.95). From 4 fps strips of 16 on the human head
+  (`out/r3/acting/c5/s16/`): June's eyes were slits for 2 s at 34-36; now open, the hurt in the brows and the mouth
+  (`out/r3/acting/x12/row.jpg`). Face only: no QA scan needed.
+- **58ea788bd "Calm eyes under every attitude ..." ** EYES_CALM and LID_CALM (the director's review: no doll's stare, no shut-eyed holds), EXPRESS_SEAT,
   ENTER (the mood an actor comes in with), READ_LEAN, CHANGE_BLINK (a blink on a change of attitude where the acting has
   none within 1.1 s: 9 for Felix and 2 for June in 01), a tired line heard attentively. Judged on the human head.
   Scan QA, round 3 on against off: 01 6 against 7 issues, 16 7 against 9, 19 8 against 11 (`out/r3/acting/qa/scan-c.txt`); nothing new

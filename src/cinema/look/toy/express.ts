@@ -72,7 +72,7 @@ export const ATTITUDES: Record<AttitudeName, AttitudeDef> = {
   // the brows up, the eyes wide, the lips parted and tight; pulled back a little, the shoulders up
   afraid: D({ browInnerUpL: 0.9, browInnerUpR: 0.8, browOuterUpL: 0.3, browOuterUpR: 0.25, lidUpL: 0.5, lidUpR: 0.42, lipStretchL: 0.4, lipStretchR: 0.3, lipCornerDepressL: 0.2, lipCornerDepressR: 0.15, jawOpen: 0.08 }, -0.01, 0.04, -0.02, 0.4, -1),
   // the inner brows up, the lids heavy, the corners down and the chin bunched; the head and the shoulders down
-  grief: D({ browInnerUpL: 0.95, browInnerUpR: 0.8, lipCornerDepressL: 0.7, lipCornerDepressR: 0.55, chinRaise: 0.55, lidDownL: 0.25, lidDownR: 0.3, lipPress: 0.2 }, 0.07, 0.06, 0, -0.3, -1),
+  grief: D({ browInnerUpL: 0.95, browInnerUpR: 0.8, lipCornerDepressL: 0.7, lipCornerDepressR: 0.55, chinRaise: 0.55, lidDownL: 0.1, lidDownR: 0.12, lipPress: 0.2 }, 0.07, 0.06, 0, -0.3, -1),
   tired: D({ lidDownL: 0.55, lidDownR: 0.48, browInnerUpL: 0.35, browInnerUpR: 0.28, lipCornerDepressL: 0.25, lipCornerDepressR: 0.2 }, 0.06, 0.05, 0, -0.4, -1),
   // nothing given away: level brows, lids a third down, the lips flat
   deadpan: D({ lidDownL: 0.3, lidDownR: 0.3, browDownL: 0.12, browDownR: 0.1, lipPress: 0.25, lipCornerDepressL: 0.15, lipCornerDepressR: 0.12 }, 0, 0, 0, -0.15, -1),
@@ -84,7 +84,7 @@ export const ATTITUDES: Record<AttitudeName, AttitudeDef> = {
   // not sure of the ground: worry's brows uneven, one eye narrowed, the mouth pulled to a side
   uneasy: D({ browInnerUpL: 0.7, browInnerUpR: 0.45, browDownR: 0.3, squintR: 0.3, lidUpL: 0.15, lipStretchL: 0.2, lipStretchR: 0.4, lipCornerDepressL: 0.2, lipCornerDepressR: 0.15, mouthSide: -0.25, lipPress: 0.2 }, 0, -0.06, -0.03, 0.3, -1),
   // the brows right up, the eyes bright, the smile wide with the cheeks; the chin and the chest up
-  delight: D({ browInnerUpL: 0.5, browInnerUpR: 0.42, browOuterUpL: 0.7, browOuterUpR: 0.58, lidUpL: 0.3, lidUpR: 0.25, lipCornerPullL: 0.95, lipCornerPullR: 0.85, cheekRaiseL: 0.6, cheekRaiseR: 0.52, upperLipRaiseL: 0.2, upperLipRaiseR: 0.18 }, -0.05, 0.05, -0.03, 0.15, 1, { talk: 0.75 }),
+  delight: D({ browInnerUpL: 0.6, browInnerUpR: 0.5, browOuterUpL: 0.95, browOuterUpR: 0.8, lidUpL: 0.3, lidUpR: 0.25, lipCornerPullL: 0.95, lipCornerPullR: 0.85, cheekRaiseL: 0.6, cheekRaiseR: 0.52, upperLipRaiseL: 0.2, upperLipRaiseR: 0.18 }, -0.05, 0.05, -0.03, 0.15, 1, { talk: 0.75 }),
   // one brow up, the grin to that side, the head cocked
   tease: D({ browOuterUpL: 0.8, browInnerUpL: 0.3, browDownR: 0.25, squintR: 0.3, squintL: 0.1, lipCornerPullL: 0.85, lipCornerPullR: 0.55, cheekRaiseL: 0.5, cheekRaiseR: 0.3, dimpleL: 0.3 }, -0.02, 0.09, 0.04, 0, 1, { talk: 0.75 }),
   smug: D({ browOuterUpL: 0.6, browOuterUpR: 0.45, browInnerUpL: 0.2, browInnerUpR: 0.15, squintL: 0.15, squintR: 0.12, lipCornerPullL: 0.7, lipCornerPullR: 0.45, dimpleL: 0.4, lipPress: 0.2, cheekRaiseL: 0.35, cheekRaiseR: 0.2 }, -0.05, 0.07, -0.04, 0, 1, { talk: 0.75 }),
@@ -179,9 +179,10 @@ const BROW_OPEN = { from: 0.1, up: 0.4 };
  * taken back with `innerDown` of lidDown per unit of it, so worry and a plea are carried by the brows, the head and the
  * mouth, with the lower lids up a little (`low` of squint per unit of browInnerUp). And no attitude shuts them: its lidDown
  * plays at `lidDown` of its size, at most `downMax` with the inner brows' share (on the human head 0.47 of lidDown left
- * Felix slits through "Fine. Till nine.", 01 at 81.9-83.1: half-lidded is the most a tired or wry face gets)
+ * Felix slits through "Fine. Till nine.", 01 at 81.9-83.1, and grief's lids on a downward look shut June's eyes for 2 s
+ * of "I'm not using her.", 16 at 34-36: half-lidded is the most a tired or wry face gets, and grief is the brows' and the mouth's)
  */
-const EYES_CALM = { lidUp: 0.3, max: 0.08, shock: 0.18, innerDown: 0.24, low: 0.16, lidDown: 0.5, downMax: 0.3 };
+const EYES_CALM = { lidUp: 0.3, max: 0.08, shock: 0.18, innerDown: 0.1, low: 0.16, lidDown: 0.5, downMax: 0.22 };
 
 /** a pose on the way: the face's channels, the head, the body, the feeling's sign and the speech share, all weighted */
 export interface ExpressPose {
