@@ -7,7 +7,7 @@ the new `express.ts`, `src/show/director.ts`, `tools/toyact/`, `tools/toyanim/`,
 
 ## RESUME HERE
 
-**State (2026-11-13, ~05:40 UTC, wrapped on the director's call):** step 1 of the brief (the faces act each thought) is
+**State (2026-11-13, ~05:45 UTC, wrapped on the director's call; the last landing is bdede1243 plus this note):** step 1 of the brief (the faces act each thought) is
 landed and judged on r3-face's human head and r3-body's proportions, with the director's three reviews answered (no
 doll's stare, no shut or half-mast lids, the elbow pops). Of step 2 (scene 01's body): Felix and the letter (he looks
 up as he starts to talk, leans in to read, sits up), June's entering mood and a sagged stand, listeners that react.
@@ -217,12 +217,13 @@ lead (the look up from the letter, eyes down then up); (4) timing with weight (t
 
 (newest first)
 
-- **"No one-sided mouth ..." (after e13acee4d):** MOUTH_EVEN (`evenface`), from r3-lips and the director: on the rebuilt lips
+- **bdede1243 "No one-sided mouth ...":** MOUTH_EVEN (`evenface`), from r3-lips and the director: on the rebuilt lips
   a mouthSide over ~0.15 or one corner ~0.3 past the other reads as a sneer (June's crooked closed smile, 14 at 10; her
   talking mouth, 16 at 26-42, after the lip-sync's own lopsidedness went in 7c23bd38). The face's final channels are
   evened where they leave perform.ts: lipCornerPull, lipCornerDepress, lipStretch and dimple differ by 0.1 at most about
   their mean, mouthSide is held to 0.07; it covers the attitudes (tease, smug, sceptic, dry, wince, uneasy were 0.2-0.5
-  one-sided), UPPER's keys and a listener's tucked corner. Stills [off | on]: `out/r3/acting/x21/row.jpg`. Face only.
+  one-sided), UPPER's keys and a listener's tucked corner. Stills: `out/r3/acting/x21/p14.jpg` (14 at 10, [off | on]: the
+  crooked smile evened) and `x21/p16-on.jpg` (16 at 26, 38, 42 with it on: her mouth level). Face only.
 - **e13acee4d "No attitude holds the lids at half-mast ...":** EYES_CALM.downMax 0.22 -> 0.13, for listeners too:
   from three stills of every film (`out/r3/acting/all/<id>.jpg`, `all-a.jpg`, `all-b.jpg`) a tired or deadpan June still
   sat heavy-lidded while listening (18 at 12, 13~ai-checks-ai at 5), which on this head's lid shells reads sleepy. Tired is
