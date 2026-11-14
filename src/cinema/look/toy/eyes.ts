@@ -46,11 +46,11 @@ export const EYE = {
   flat: OFF.has('eyeball'),
   SCLERA: {
     /** the white, lit (linear): warm, a little under paper white */
-    col: [0.87, 0.81, 0.75] as [number, number, number],
+    col: [1.0, 0.935, 0.86] as [number, number, number],
     /** what it goes toward in the lids' and the corners' shade (× the white): the skin's warm bounce, never grey */
     shade: [0.62, 0.43, 0.36] as [number, number, number],
     /** how much darker the white is toward the ball's edge as the lens sees it (the form's own turn) */
-    edge: 0.22,
+    edge: 0.16,
     /** the corners: the white darkens from `corner[0]` to `[1]` rad of azimuth round the socket (inner, then outer), by `cornerK` */
     cornerIn: [0.3, 0.75] as [number, number],
     cornerOut: [0.42, 0.95] as [number, number],
@@ -72,8 +72,8 @@ export const EYE = {
     innerR: 0.62,
     /** the mid iris × `mid`, the limbal ring × `limbal` from `limbalR` of the radius out, its dark reaching `limbalOut` past the limbus onto the white */
     mid: 1.0,
-    limbal: 0.22,
-    limbalR: 0.74,
+    limbal: 0.13,
+    limbalR: 0.72,
     limbalOut: 0.07,
     /** the fibres: their contrast, how many round the iris (two layers), the collarette's lift at `collarR` */
     fibre: 0.34,
@@ -89,8 +89,8 @@ export const EYE = {
   },
   LIDS_ON_BALL: {
     /** the upper lid's shadow: full `dark` at the edge, gone `soft` rad under it (wider by `keyUp` × how far over the eye the key stands) */
-    dark: 0.42,
-    soft: 0.4,
+    dark: 0.4,
+    soft: 0.5,
     keyUp: 0.22,
     /** the contact line right under the lid's edge (the lash line's own shade): `contact` darker within `contactW` rad */
     contact: 0.35,
@@ -115,7 +115,7 @@ export const EYE = {
     /** the most the lids may push it (rad): past that they cover it */
     push: 0.3,
     /** the fill reflection: `fill` × the key highlight's level, `fillR` wide (and `fillWide` × that across), at `fillAt` × irisA, low on the other side */
-    fill: 0.2,
+    fill: 0.34,
     fillR: 0.085,
     fillWide: 1.7,
     fillAt: 0.52,
@@ -536,6 +536,26 @@ export const LASH_FRINGE: Partial<Record<CharId, { n: number; a: [number, number
     };
 /** the fringe's own vinyl (over the wardrobe's `lash`): near black and matt, so the lashes stay dark under the lamp */
 export const LASH_VINYL = { color: 0x0e0908, rough: 0.95, coat: 0, sheen: 0, wrap: 0.05, speckle: 0, side: THREE.DoubleSide };
+/**
+ * the old lash sculpt's wing (sculpt-face.ts LASH_WING: a cone out from the lash's outer end) drawn in to a stub, where a
+ * fringe makes the wing instead: beside the fringe it read as a pin stuck out of the corner. In place, on the lash's own
+ * geometry (the lid's rest frame): what lies past `from` × the lash's radius in x keeps `keep` of its reach
+ */
+export const WING_TUCK = { from: 0.93, keep: 0.12 };
+export function tuckWing(g: THREE.BufferGeometry, id: CharId, r: number) {
+  if (!LASH_FRINGE[id]) return g;
+  const P = g.getAttribute('position') as THREE.BufferAttribute;
+  const x0 = WING_TUCK.from * (LID.outer * r);
+  for (let v = 0; v < P.count; v++) {
+    const x = P.getX(v);
+    if (x > x0) {
+      const k = WING_TUCK.keep;
+      P.setXYZ(v, x0 + (x - x0) * k, P.getY(v) * (k + (1 - k) * Math.max(0, 1 - (x - x0) / (0.004))), P.getZ(v));
+    }
+  }
+  P.needsUpdate = true;
+  return g;
+}
 export function lashFringe(id: CharId, r: number): THREE.BufferGeometry | null {
   const S = LASH_FRINGE[id];
   if (!S) return null;

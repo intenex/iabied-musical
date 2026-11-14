@@ -5,7 +5,7 @@ import type { FaceAnchors } from './sculpt-face.ts';
 import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
 import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT } from './sculpt-face.ts';
 import { faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type VinylOpts } from './materials.ts';
-import { eyeMaterial, paintLid, lashFringe, browHair, LASH_VINYL, BROW_VINYL, BROW_HAIR, type EyeLights } from './eyes.ts';
+import { eyeMaterial, paintLid, lashFringe, tuckWing, browHair, LASH_VINYL, BROW_VINYL, BROW_HAIR, type EyeLights } from './eyes.ts';
 
 /**
  * DESIGNER TOY · THE FACE: the instrument the acting plays. ToyCharacter (character.ts) builds one ToyFace on its head
@@ -637,7 +637,7 @@ export class ToyFace {
       // (each eye its own lid geometry: LID_CRESCENT bends it per eye)
       const lidU = rigid(paintLid(geo.lidU.clone(), 'U', id, F.eye.r), lidM, group, 'lidU');
       const lidD = rigid(paintLid(geo.lidD.clone(), 'D', id, F.eye.r), lidM, group, 'lidD');
-      const lash = rigid(geo.lash.clone(), lashM, lidU, 'lash');
+      const lash = rigid(tuckWing(geo.lash.clone(), id, F.eye.r), lashM, lidU, 'lash');
       // (the lashes' fringe, eyes.ts LASH_FRINGE: fine lashes on the upper lid's edge, riding and bending with it)
       const fg = lashFringe(id, F.eye.r);
       const fringe = fg ? rigid(fg, (this.fringeM ??= wear('lash', LASH_VINYL)), lidU, 'lashes') : null;

@@ -90,7 +90,8 @@ retuned this round.
 ## Landed
 
 - `5610bdbcf` the eyeball shader
-- (next commit) the lids' paint, June's lashes, the brows as hair, the guarded `&toyeye`
+- `d63a945cb` the lids' paint, June's lashes, the brows as hair, the guarded `&toyeye`
+- (next) a warmer, lighter white, a darker limbal ring, a stronger fill reflection, a wider lid shadow; the old lash wing tucked in where the fringe makes the wing (`WING_TUCK`, `tuckWing`)
 
 ## Asks
 
