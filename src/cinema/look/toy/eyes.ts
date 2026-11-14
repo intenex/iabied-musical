@@ -175,7 +175,7 @@ export const EYE = {
 export const EYE_IRIS: Record<CharId, { iris: number; pupil?: number; size?: number }> = {
   june: { iris: 0x44260f, size: 1.15 },
   felix: { iris: 0x4f2d15, size: 1.13 },
-  ada: { iris: 0x5a341e },
+  ada: { iris: 0x4c2b13, size: 1.14 }, // r3:cast (on the new head: June's size, a warm brown between June's and her father's; was 0x5a341e)
   okafor: { iris: 0x3f2616, size: 1.13 }, // r3:cast (on the new head, as Felix's size; a touch warmer than 0x3a2214 so the eyes read kind, not black)
 };
 
@@ -539,13 +539,13 @@ export const LID_PAINT = {
   upper: {
     june: { w: 0.045, wOut: 0.06, col: [0.13, 0.08, 0.07], k: 1 }, // r3:face2 (w 0.03, wOut 0.04: the reference's upper lid is a clean dark arc, thicker outward)
     felix: { w: 0.016, wOut: 0.008, col: [0.3, 0.2, 0.17], k: 1 },
-    ada: { w: 0.02, wOut: 0.015, col: [0.22, 0.14, 0.12], k: 1 },
+    ada: { w: 0.03, wOut: 0.03, col: [0.17, 0.11, 0.095], k: 1 }, // r3:cast (a soft dark lash line on the new head, lighter than June's; was w 0.02 wOut 0.015 col [0.22, 0.14, 0.12])
     okafor: { w: 0.02, wOut: 0.008, col: [0.3, 0.2, 0.17], k: 1 },
   } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
   lower: {
     june: { w: 0.02, wOut: 0.006, col: [0.8, 0.64, 0.57], k: 1 },
     felix: { w: 0.018, wOut: 0.004, col: [0.84, 0.68, 0.6], k: 1 },
-    ada: { w: 0.02, wOut: 0.004, col: [0.58, 0.4, 0.34], k: 1 },
+    ada: { w: 0.02, wOut: 0.006, col: [0.8, 0.64, 0.57], k: 1 }, // r3:cast (June's: the rim near the skin's tone, no ring under the eye; was col [0.58, 0.4, 0.34])
     okafor: { w: 0.018, wOut: 0.004, col: [0.84, 0.68, 0.6], k: 1 }, // r3:cast (Felix's on the new head: the rim near the skin's tone, no dark ring; was w 0.02 col [0.58, 0.4, 0.34])
   } as Record<CharId, { w: number; wOut: number; col: [number, number, number]; k: number }>,
 };

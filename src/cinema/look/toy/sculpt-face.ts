@@ -225,6 +225,30 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
     },
     eye: { skin: 1.056, k: 0.2, up: 0.4, down: 0.36, in: 0.63, out: 0.67, tilt: 0.0, n: 1.9, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0098, tragus: 0.005 },
+  },  // (r3:cast) Ada, a child, on June's approach: a small soft nose with a scooped bridge, small full lips resting in a faint
+  // smile, a tall round eye, no jaw mass (round cheeks down to a small chin)
+  ada: {
+    orbit: { c: [0.05, 0.138, 0.051], r: [0.034, 0.042, 0.042], k: 0.03 },
+    ridge: { c: [0.035, 0.181, 0.068], r: [0.044, 0.028, 0.03], k: 0.034 },
+    muzzle: 0.011,
+    nose: {
+      proj: 0.017,
+      bridge: { top: 0.138, r0: 0.0042, r1: 0.0064, rise: -0.0034, dip: 0.0026, k: 0.022 },
+      ala: { c: [0.009, -0.0038, -0.0085], r: [0.006, 0.0054, 0.007], k: 0.008 },
+      nostril: { c: [0.0054, -0.0078, -0.003], r: [0.0025, 0.0018, 0.0034], k: 0.004 },
+      col: 0.0036,
+      root: { x: 0.0155, y: 0.135, depth: 0.0022, r: [0.008, 0.016, 0.013], k: 0.016 },
+    },
+    lips: {
+      upper: { y: 0.0041, z: -0.005, r: 0.0052, taper: 0.22, reach: 1.0, k: 0.0055 },
+      lower: { y: -0.0055, z: -0.0058, r: 0.0064, taper: 0.2, reach: 0.9, k: 0.005 },
+      lift: 0.0036,
+      bow: { amp: 0.0022, x: 0.25, w: 0.17, dip: 0.0018 },
+      tubercle: 0.0007,
+      philtrum: { hw: 0.0038, depth: 0.001, k: 0.004 },
+    },
+    eye: { skin: 1.056, k: 0.2, up: 0.53, down: 0.32, in: 0.62, out: 0.67, tilt: 0.08, n: 1.8, edge: 0.0022 },
+    ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.007, tragus: 0.004 },
   },
 };
 /** a character's lip volumes (HEAD2's, or the toy's LIPS) */
@@ -357,7 +381,7 @@ export const JAW_BACK = { z: 0.01, k: 0.025, slant: 0, zMin: -0.06 };
  * the ear and softens Felix's corners (too round, row 1 wants the jaw). `up` (head units) raises the carve's box to hold
  * the wider blend.
  */
-export const JAW_SOFT: { back: Partial<Record<CharId, number>>; up: number } = { back: { june: 3, felix: 2, okafor: 2.5 /* r3:cast */ }, up: 0.12 };
+export const JAW_SOFT: { back: Partial<Record<CharId, number>>; up: number } = { back: { june: 3, felix: 2, okafor: 2.5 /* r3:cast */, ada: 3 /* r3:cast */ }, up: 0.12 };
 /**
  * THE EYES' MOUNDS (EYE_MOUND, × the eye's radius; OFF, untried in the scenes): a sphere `r` inside each eyeball (`y` off its
  * centre), blended into the face with `k`: the skin would rise round the eye to meet the lids, so the lid shells' rims sit
@@ -418,7 +442,8 @@ export const APPEAL: Record<CharId, {
   ada: {
     neckK: 0.03,
     jawCut: null,
-    chin: { c: [0.04, 0.086], r: [0.022, 0.016, 0.014], k: 0.016, split: 0 },
+    // (r3:cast: the toy's chin pad, { c: [0.04, 0.086], r: [0.022, 0.016, 0.014], k: 0.016, split: 0 }, sat under and in front of the new head's chin)
+    chin: null,
     bridge: null,
     alae: { c: [0.95, -0.25, -0.35], r: [0.5, 0.55, 0.55], k: 0.004 },
   },
@@ -700,7 +725,7 @@ export const NECK_JOIN = {
  */
 // (OFF in run 4: june 1.14 merged her neck into the jaw's underside, no chin over the throat; the live neck's radius)
 // (r3: on the new, smaller heads the neck shows 8 cm: a taper from its foot, June 1.12 and Felix 1.1, reads as a neck, not a post)
-export const NECK_THICK: Partial<Record<CharId, number>> = { june: 1.12, felix: 1.1, okafor: 1.1 /* r3:cast */ };
+export const NECK_THICK: Partial<Record<CharId, number>> = { june: 1.12, felix: 1.1, /* r3:cast: Okafor none: at 1.1 his neck's foot came through his pyjama collar, 2-5 mm, 10 at 4.2-6.7, 23-28 */ ada: 1.15 /* r3:cast */ };
 /** the head's field in figure space (bind pose), for the neck's join (NECK_JOIN) */
 function headInFigure(id: CharId) {
   const J = bindJoints(id), hs = DIMS[id].headScale;
@@ -1088,6 +1113,8 @@ export const SMILE_CHEEK: Partial<Record<CharId, { fold: number; width: number; 
   // (r3: Felix's as June's, a little more fold: a man's cheek)
   felix: { fold: 0.3, width: 0.015, reach: 0.042, appleUp: 0.0032, appleFwd: 0.0024, appleR: 0.036 },  // (r3:cast: Okafor's as Felix's)
   okafor: { fold: 0.3, width: 0.015, reach: 0.042, appleUp: 0.0032, appleFwd: 0.0024, appleR: 0.036 },
+  // (r3:cast: Ada's as June's)
+  ada: { fold: 0.15, width: 0.016, reach: 0.045, appleUp: 0.0036, appleFwd: 0.0028, appleR: 0.036 },
 };
 /**
  * THE SMILE ON A HEAD2 HEAD (SMILE2; head units × k, at lipCornerPull 1). The toy's smile lifted a bump at each corner

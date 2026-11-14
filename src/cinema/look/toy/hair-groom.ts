@@ -30,7 +30,7 @@ export const hairAz = (x: number, z: number) => Math.atan2(x, z + 0.02);
 
 /** the strands' colours (the wardrobe's hair colour is the family's; June's reads near-black, Felix's a warmer dark brown) */
 // (r3:cast: Okafor's crop a soft grey)
-export const HAIR_COLOR: Partial<Record<CharId, number>> = { june: 0x1a1310, felix: 0x231914, okafor: 0x8a857f };
+export const HAIR_COLOR: Partial<Record<CharId, number>> = { june: 0x1a1310, felix: 0x231914, okafor: 0x8a857f, ada: 0x1c1410 };
 
 // ====================================================================== hairlines (the height the hair starts at, by azimuth)
 /**
@@ -82,7 +82,17 @@ export function okaforHairline(th: number) {
   const fit = dB + (dE - dB) * ss(0.5, 1.5, at) + (dN - dE) * ss(1.7, 2.9, at);
   return fit + ragged + 0.1 + 0.118 * Math.cos(th) + 0.02 * Math.cos(2 * th) + K.front * Math.exp(-((at / 0.5) ** 2)) + 0.05 * Math.exp(-(((at - 1.6) / 0.3) ** 2)) + K.m * Math.exp(-(((at - K.mAt) / K.mW) ** 2)) - K.burn * Math.exp(-(((at - 1.3) / 0.1) ** 2));
 }
-export const HAIRLINE: Partial<Record<CharId, (th: number) => number>> = { june: juneHairline, felix: felixHairline, okafor: okaforHairline };
+/** r3:cast. Ada: a child's round hairline, a high forehead, down in front of the ear, over it, low at the nape (June's line on her own head, no fringe or sideburn) */
+export function adaHairline(th: number) {
+  const F = FACE.ada;
+  const at = Math.abs(th);
+  const earTh = Math.atan2(F.ear.c[0], F.ear.c[2] + 0.02);
+  const temple = F.ear.c[1] + 0.02, behind = F.ear.c[1] - 0.045, nape = F.cranium.c[1] - F.cranium.r[1] * 0.93;
+  const front = F.brow.y + ADA_HAIR.forehead - 0.02 * ss(0.05, 0.75, at);
+  const ragged = 0.0015 * (Math.sin(th * 9 + 2.1) + 0.6 * Math.sin(th * 23 + 0.9)) * (1 - ss(earTh - 0.1, earTh + 0.25, at));
+  return ragged + front + (temple - front) * ss(0.7, 1.08, at) - 0.012 * Math.exp(-(((at - (earTh - 0.2)) / 0.13) ** 2)) + 0.012 * Math.exp(-(((at - earTh) / 0.2) ** 2)) + (behind - temple) * ss(earTh + 0.2, earTh + 0.58, at) + (nape - behind) * ss(earTh + 0.63, earTh + 1.28, at);
+}
+export const HAIRLINE: Partial<Record<CharId, (th: number) => number>> = { june: juneHairline, felix: felixHairline, okafor: okaforHairline, ada: adaHairline };
 
 /** roots spread evenly over the scalp above a hairline: directions from the cranium's centre (a jittered Fibonacci sphere) */
 function roots(S: Scalp, hl: (th: number) => number, n: number, R: () => number, inset = 0.002) {
@@ -454,8 +464,90 @@ function groomOkafor(): Groom {
   return { seed: 0x0caf71, scalp: S, layers };
 }
 
+// ====================================================================== Ada (r3:cast)
+/**
+ * ADA_HAIR: her hair parted in the middle and drawn up each side to a round puff.
+ *   forehead  the hairline's height over the brows at the middle (head units)
+ *   puff      each puff: its direction from the cranium's centre (`dir`, the left one; mirrored), its radius `r`, how far its
+ *             centre stands off the scalp (`out` × r), `n` curly locks of `kids` hairs growing out of its middle, `curl` their
+ *             wander (rad), `core` the cap's ball inside it (× r; sculpt.ts hairCap)
+ *   back      the hair drawn over the scalp to the puff on its side: `n` roots tried over the sphere, `kids` hairs a lock,
+ *             its radius root → puff, `lift` off the scalp
+ */
+export const ADA_HAIR = {
+  forehead: 0.052,
+  puff: { dir: [0.6, 0.76, -0.25] as V3, r: 0.056, out: 0.62, n: 190, kids: 60, curl: 1.1, core: 0.8 },
+  back: { n: 760, kids: 22, r0: 0.016, r1: 0.008, lift: 0.0045 },
+};
+/** Ada's puffs (head space): each one's unit direction from the cranium's centre, its foot on the scalp, its centre and radius */
+export function adaPuffs(): { d: V3; foot: V3; c: V3; r: number }[] {
+  const F = FACE.ada, P = ADA_HAIR.puff;
+  const S = makeScalp(headExact('ada'), F.cranium.c);
+  return [1, -1].map((s) => {
+    const d = vnorm([P.dir[0] * s, P.dir[1], P.dir[2]]);
+    const foot = S.dir(d);
+    return { d, foot, c: vadd(foot, d, P.r * P.out), r: P.r };
+  });
+}
+function groomAda(): Groom {
+  const id = 'ada';
+  const F = FACE[id];
+  const S = makeScalp(headExact(id), F.cranium.c);
+  const R = rng(0x0ada01);
+  const H = ADA_HAIR;
+  const puffs = adaPuffs();
+  const back: Guide[] = [], puff: Guide[] = [];
+  for (const rt of roots(S, adaHairline, H.back.n, R)) {
+    // (to the puff on its own side; the middle strip splits at the part)
+    const P = puffs[rt.p[0] >= 0 ? 0 : 1];
+    const lift = H.back.lift * (0.7 + 0.6 * R());
+    const pts: V3[] = [];
+    const K = 10;
+    for (let i = 0; i < K; i++) {
+      const u = i / (K - 1);
+      const d = slerp(rt.d, P.d, u * 0.94);
+      const p = S.dir(d, 0.0006 + lift * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.012 * ss(0.8, 1, u));
+      pts.push(p);
+    }
+    pts.push(vadd(P.foot, P.d, 0.016));
+    back.push({ pts, r: mix(0.6, 1, ss(0, 0.03, rt.over)) });
+  }
+  for (const P of puffs) {
+    for (let i = 0; i < H.puff.n; i++) {
+      // (a jittered Fibonacci sphere of locks out of the puff's middle; none down into the head)
+      const y = 1 - (2 * (i + 0.5)) / H.puff.n;
+      const rr = Math.sqrt(Math.max(0, 1 - y * y));
+      const ph = i * GOLDEN;
+      let d = vnorm([rr * Math.cos(ph) + (R() - 0.5) * 0.2, y + (R() - 0.5) * 0.2, rr * Math.sin(ph) + (R() - 0.5) * 0.2]);
+      if (vdot(d, P.d) < -0.55) continue;
+      const pts: V3[] = [];
+      const K = 8;
+      const ax = vnorm(vcross(d, [0.3, 0.9, 0.2]));
+      const tw = (R() - 0.5) * 2 * H.puff.curl;
+      const len = P.r * (0.9 + 0.1 * R());
+      for (let k = 0; k < K; k++) {
+        const u = k / (K - 1);
+        // (each lock leans round as it grows: a soft curl, so the ball is a cloud, not a burst of spokes)
+        const a = tw * u * u;
+        const dd = vnorm([d[0] * Math.cos(a) + ax[0] * Math.sin(a), d[1] * Math.cos(a) + ax[1] * Math.sin(a), d[2] * Math.cos(a) + ax[2] * Math.sin(a)]);
+        let p = vadd(P.c, dd, len * (0.25 + 0.75 * u));
+        const h = S.h(p);
+        if (h < 0.002) p = vadd(p, S.n(p), 0.002 - h);
+        pts.push(p);
+      }
+      puff.push({ pts, r: 1 });
+    }
+  }
+  const W0 = 0.0008, W1 = 0.00036;
+  const layers: Layer[] = [
+    { name: 'back', guides: back, n: H.back.kids, k: 12, r0: H.back.r0, r1: H.back.r1, flat: 0.3, w0: W0, w1: W0 * 0.8, frizz: 0.0018, fly: 0.03, flyR: 1.4, flyLift: 0.006, cut: 0.04, minH: 0.0012, aoIn: 0.3, aoRoot: 0.75, round: 0.55 },
+    { name: 'puff', guides: puff, n: H.puff.kids, k: 9, r0: 0.01, r1: 0.014, flat: 0.9, w0: W0, w1: W1 * 1.4, frizz: 0.0045, frizzN: 2.5, fly: 0.015, flyR: 1.2, cut: 0.3, aoIn: 0.5, aoRoot: 0.9, round: 0.95 },
+  ];
+  return { seed: 0x0ada77, scalp: S, layers };
+}
+
 /** each character's groom (none: the sculpted shell, sculpt.ts HAIR) */
-export const GROOMS: Partial<Record<CharId, () => Groom>> = { june: groomJune, felix: groomFelix, okafor: groomOkafor };
+export const GROOMS: Partial<Record<CharId, () => Groom>> = { june: groomJune, felix: groomFelix, okafor: groomOkafor, ada: groomAda };
 
 // ====================================================================== stubble
 /**

@@ -227,7 +227,7 @@ export const EYE_AIM = { converge: 0, splay: 0.5 };
  */
 // (r3:face: june 0.25 and felix 0.253 were measured on the toy's round opening, deep at its outer corner; the new heads' almond
 // (sculpt-face.ts HEAD2.eye) is even about the socket's axis: 0.03, by eye in the face lab; r3-eyes to re-measure)
-export const EYE_READ = { a: { june: 0.03, felix: 0.03, okafor: 0.03 /* r3:cast: a new head's almond, as Felix's; the toy's 0.27 */, ada: 0.24 } as Record<CharId, number>, b: 0.25, lim: [-0.52, 1.05] as [number, number], far: [0.35, 1.2] as [number, number], lead: 0, back: [1.35, 1.65] as [number, number], on: 1 };
+export const EYE_READ = { a: { june: 0.03, felix: 0.03, okafor: 0.03 /* r3:cast: a new head's almond, as Felix's; the toy's 0.27 */, ada: 0.03 /* r3:cast: was 0.24 on the toy's round eye */ } as Record<CharId, number>, b: 0.25, lim: [-0.52, 1.05] as [number, number], far: [0.35, 1.2] as [number, number], lead: 0, back: [1.35, 1.65] as [number, number], on: 1 };
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyeread') : null;
   if (q) {

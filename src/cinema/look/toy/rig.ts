@@ -148,7 +148,7 @@ export const DIMS: Record<CharId, BodyDims> = {
     spine: 0.065,
     chest: 0.155,
     neck: 0.25,
-    head: 0.285,
+    head: 0.277 /* r3:cast: the eyes at 0.138 in the new head at 0.915 (0.124 at 1.04 before) want 0.288 to hold her eye level; 1.2 cm lower than that, a child's short neck (at 0.288 the neck stood out of her collar as a peg); was 0.285 */,
     shoulderY: 0.21,
     shoulderX: 0.1,
     clavX: 0.024,
@@ -158,14 +158,15 @@ export const DIMS: Record<CharId, BodyDims> = {
     waist: [0.084, 0.066, 0.066],
     chestR: [0.09, 0.078, 0.066],
     shoulderR: 0.032,
-    neckR: 0.042,
+    neckR: 0.04 /* r3:cast: under the smaller head; was 0.042 */,
     thighR: 0.044,
     kneeR: 0.036,
     ankleR: 0.026,
     upperR: 0.029,
     wristR: 0.019,
     hand: 0.86,
-    headScale: 1.04,
+    // (r3:cast: a child's human head: 0.88 of the toy's (she is about 4.7 heads tall; an adult about 5), was 1.04)
+    headScale: 0.915,
   },
 };
 
@@ -399,18 +400,26 @@ export const FACE: Record<CharId, FaceSpec> = {
     lashTh: 0.0008,
   },
   ada: {
-    cranium: { c: [0, 0.158, -0.008], r: [0.143, 0.146, 0.134] },
-    jaw: { c: [0, 0.094, 0.03], r: [0.108, 0.07, 0.092], k: 0.055 },
-    chin: { c: [0, 0.048, 0.06], r: [0.046, 0.029, 0.04], k: 0.045 },
-    cheek: { c: [0.06, 0.084, 0.07], r: [0.054, 0.046, 0.048], k: 0.034 },
-    nose: { y: 0.097, r: [0.0108, 0.009, 0.0088], k: 0.011, lift: 0.005 },
-    ear: { c: [0.132, 0.114, -0.01], r: [0.011, 0.023, 0.016] },
-    eye: { x: 0.058, y: 0.124, r: 0.036, proud: 0.22, splay: 0.1 },
-    brow: { x: 0.058, y: 0.182, len: 0.04, th: 0.0058, arch: 0.007, tilt: 0.0 },
-    mouth: { y: 0.064, hw: 0.025 },
+    // (r3:cast, a child's human head, on June's approach (the forms over these: sculpt-face.ts HEAD2.ada): a larger cranium and
+    // forehead over a short lower face, the eyes below the head's middle and larger, a small nose, mouth and chin, round full
+    // cheeks. Was the toy's: cranium c [0, 0.158, -0.008] r [0.143, 0.146, 0.134], jaw c [0, 0.094, 0.03] r [0.108, 0.07, 0.092] k
+    // 0.055, chin c [0, 0.048, 0.06] r [0.046, 0.029, 0.04] k 0.045, cheek c [0.06, 0.084, 0.07] r [0.054, 0.046, 0.048] k 0.034,
+    // nose y 0.097 r [0.0108, 0.009, 0.0088] k 0.011 lift 0.005, ear c [0.132, 0.114, -0.01] r [0.011, 0.023, 0.016], eye x 0.058 y
+    // 0.124 r 0.036 proud 0.22, brow x 0.058 y 0.182 len 0.04 th 0.0058 arch 0.007 tilt 0, mouth y 0.064 hw 0.025, irisA 0.63,
+    // pupilA 0.25, lidUp 0.7, lidDown -0.66)
+    cranium: { c: [0, 0.168, -0.012], r: [0.108, 0.126, 0.13] },
+    jaw: { c: [0, 0.108, 0.02], r: [0.075, 0.064, 0.081], k: 0.05 },
+    chin: { c: [0, 0.064, 0.066], r: [0.024, 0.022, 0.026], k: 0.04 },
+    cheek: { c: [0.038, 0.103, 0.06], r: [0.04, 0.042, 0.04], k: 0.036 },
+    nose: { y: 0.106, r: [0.0095, 0.0085, 0.009], k: 0.011, lift: 0.004 },
+    ear: { c: [0.104, 0.124, -0.012], r: [0.009, 0.024, 0.016] },
+    // (x 0.048 r 0.047: wide-set and staring, a doll's)
+    eye: { x: 0.0455, y: 0.138, r: 0.044, proud: 0.135, splay: 0.1 },
+    brow: { x: 0.049, y: 0.171, len: 0.05, th: 0.0046, arch: 0.009, tilt: 0.0 },
+    mouth: { y: 0.083, hw: 0.027 },
     iris: FAMILY.iris,
-    irisA: 0.63,
-    pupilA: 0.25,
+    irisA: 0.395,
+    pupilA: 0.168,
     skin: FAMILY.skin,
     blush: FAMILY.blush,
     blushAmt: 0.42,
@@ -418,8 +427,9 @@ export const FACE: Record<CharId, FaceSpec> = {
     lipAmt: 0.2,
     stubble: 0,
     stubbleCol: 0,
-    lidUp: 0.7,
-    lidDown: -0.66,
+    // (a child's open eyes: the lash line just over the iris's top, the lower rim at its bottom)
+    lidUp: 0.33,
+    lidDown: -0.29,
     lash: 0x2a1a14,
     wing: 0,
     lashTh: 0.001,

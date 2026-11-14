@@ -64,7 +64,8 @@ export const SKIN: Record<CharId, SkinSpec> = {
   felix: { tone: 0xd0946b, flush: 0.8, cool: 0.8, lip: 0xb9735a, lipAmt: 0.45, oil: 1.1, beard: 0.5, beardDots: 0 },
   // r3:cast (Okafor on the human head: a deep warm brown, less orange than 0x9a623f under the hall's lamp; less flush (a red nose tip on the broad nose); no painted beard dots (was beardDots 1); lips a shade deeper than the skin, was 0x8a4c3c)
   okafor: { tone: 0x8e5a3b, flush: 0.1 /* 0.35: the nose tip's flush a pale pink disc on his deep skin */, cool: 0.6, lip: 0x7c4234, lipAmt: 0.5, oil: 0.45 /* 1: the lamp's highlight a pale disc on the nose's tip */, beard: 0, beardDots: 0 },
-  ada: { tone: 0xe0a37c, flush: 1.1, cool: 0.5, lip: 0xcc7a6e, lipAmt: 0.45, oil: 0.6, beard: 0, beardDots: 0 },
+  // r3:cast (a child: June's tone, rosy cheeks, almost no oil, soft rose lips; was lipAmt 0.45, oil 0.6, cool 0.5)
+  ada: { tone: 0xe0a37c, flush: 1.15, cool: 0.4, lip: 0xcc7a6e, lipAmt: 0.75, oil: 0.4, beard: 0, beardDots: 0 },
 };
 /**
  * the skin's features' strengths (1 = on), for A/B: `&toyskin=off` is all at 0 (the round-2 vinyl skin, near enough);

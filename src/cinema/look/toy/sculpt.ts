@@ -6,7 +6,7 @@ import { buildHand, buildNails, HAND_WRIST } from './hands.ts';
 import { LOCKS, CLOTH, JUNE_SWEEP, clothBones, type ClothSpec } from './follow.ts';
 import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, neckField, type FaceAnchors, type FaceCtx } from './sculpt-face.ts';
 import { buildStrands } from './hair.ts';
-import { GROOMS, HAIRLINE, JUNE_HAIR } from './hair-groom.ts';
+import { GROOMS, HAIRLINE, JUNE_HAIR, ADA_HAIR, adaPuffs } from './hair-groom.ts';
 
 export { faceAnchors, frontZ, type FaceAnchors };
 
@@ -254,10 +254,8 @@ function hairAda(): Tagged {
   const F = FACE.ada;
   const base = headExact('ada');
   const T = new Tagged([-0.22, -0.05, -0.2], [0.22, 0.42, 0.2], 0.03);
-  const puff: V3[] = [
-    [0.088, 0.268, -0.03],
-    [-0.088, 0.268, -0.03],
-  ];
+  // (r3:cast: the shell's puffs where the strands' are, hair-groom.ts adaPuffs; the toy's sat at [±0.088, 0.268, -0.03], r 0.054)
+  const puff: V3[] = adaPuffs().map((P) => P.c);
   const cap = sdf(
     (x, y, z) => {
       const th = az(x, z);
@@ -288,7 +286,7 @@ function hairAda(): Tagged {
           const dx = x - p[0], dy = y - p[1], dz = z - p[2];
           const r = Math.hypot(dx, dy, dz);
           const lobes = 0.0045 * Math.sin(Math.atan2(dz, dx) * 5) * Math.sin(Math.acos(Math.max(-1, Math.min(1, dy / (r || 1)))) * 3);
-          return r - 0.054 + lobes;
+          return r - ADA_HAIR.puff.r + lobes;
         },
         [
           [p[0] - 0.07, p[1] - 0.07, p[2] - 0.07],
@@ -319,7 +317,7 @@ export const STRANDS_ON = typeof location === 'undefined' || new URLSearchParams
  */
 // (r3:cast: Okafor's crop lies close: a thin cap)
 // (r3:hair3: June's and Felix's drawn back under the roots: the baby hairs, hair-groom.ts HAIRLINE_FUZZ, make the edge)
-const HAIR_CAP_GEO = { thick: { june: 0.0032, felix: 0.0038, okafor: 0.0016 } as Partial<Record<CharId, number>>, inset: { june: 0.006, felix: 0.005, okafor: 0.0012 } as Partial<Record<CharId, number>>, knot: 0.74 };
+const HAIR_CAP_GEO = { thick: { june: 0.0032, felix: 0.0038, okafor: 0.0016, ada: 0.003 } as Partial<Record<CharId, number>>, inset: { june: 0.006, felix: 0.005, okafor: 0.0012, ada: 0.003 } as Partial<Record<CharId, number>>, knot: 0.74 };
 function hairCap(id: CharId): Tagged {
   const base = headExact(id);
   const hl = HAIRLINE[id]!;
@@ -348,16 +346,20 @@ function hairCap(id: CharId): Tagged {
     const r = JUNE_HAIR.knot.r.map((v) => v * HAIR_CAP_GEO.knot) as V3;
     T.add(xform(ellipsoid([0, 0, 0], r), mBun), 1, 0.012, 0);
   }
+  // (r3:cast: Ada's puffs' cores, so no light comes through the strands' cloud)
+  if (id === 'ada') for (const P of adaPuffs()) T.add(ellipsoid(P.c, [P.r * ADA_HAIR.puff.core, P.r * ADA_HAIR.puff.core, P.r * ADA_HAIR.puff.core]), 0, 0.01, 0);
   return T;
 }
 
 /** Ada's hair bands round the puffs (head space) */
 function adaBands(): Tagged {
-  const T = new Tagged([-0.2, 0.15, -0.15], [0.2, 0.35, 0.1], 0.01);
-  for (const s of [1, -1]) {
-    const c: V3 = [0.07 * s, 0.245, -0.024];
-    const m = M4().makeTranslation(...c).multiply(M4().makeRotationFromEuler(new THREE.Euler(0.1, 0, -0.75 * s)));
-    T.add(xform(sdf((x, y, z) => Math.hypot(Math.hypot(x, z) - 0.03, y) - 0.0075, [[-0.05, -0.02, -0.05], [0.05, 0.02, 0.05]]), m), 0, 0, 0);
+  const T = new Tagged([-0.2, 0.15, -0.15], [0.2, 0.36, 0.1], 0.01);
+  // (r3:cast: a ring round each puff's foot on the new head, on the puff's own axis (hair-groom.ts adaPuffs); the toy's sat at
+  // [±0.07, 0.245, -0.024], Euler (0.1, 0, ∓0.75), ring radius 0.03, tube 0.0075)
+  for (const P of adaPuffs()) {
+    const c = addv(P.foot, P.d, 0.009);
+    const m = M4().makeTranslation(...c).multiply(M4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...P.d))));
+    T.add(xform(sdf((x, y, z) => Math.hypot(Math.hypot(x, z) - 0.027, y) - 0.0065, [[-0.05, -0.02, -0.05], [0.05, 0.02, 0.05]]), m), 0, 0, 0);
   }
   return T;
 }
