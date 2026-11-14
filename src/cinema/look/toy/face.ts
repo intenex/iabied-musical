@@ -519,9 +519,11 @@ export const TONGUE_DIM = { on: sculptOn('tonguedim'), k: 0.5, gloss: 0.25 };
  * forward round an opening you can see into) as `round` of a sealed pucker's. Shaded as a pout, the upper teeth that now
  * show there (TEETH_LOW) went brown, and a slightly open rounded mouth read as "a dark mass" (the director's review 3, 01
  * at 41, "sure the"); the reference's teeth are light in an opening that size. A sealed OO or W keeps the full shade (its
- * hole is dark). `&toyoff=teethlit` off
+ * hole is dark). And the teeth are fully lit from an opening of `full` (MOUTH_SHADE.open[1]'s 0.32 was a third of the jaw):
+ * a slightly parted mouth, a pause's or a small word's, shows the upper teeth's edge softly lit, where it was a dark slot
+ * (the director, 01 at 41). A closure's seam stays in the shade (the opening counts x (1 - mouthClose)). `&toyoff=teethlit` off
  */
-export const TEETH_LIT = { on: sculptOn('teethlit'), round: 0.7 };
+export const TEETH_LIT = { on: sculptOn('teethlit'), round: 0.7, full: 0.14 };
 /** look-dev: `&toylaughtongue=down,back[,min]`: LAUGH_TONGUE's offsets, and the laugh weight it takes at least (variants) */
 const LAUGH_TONGUE_Q = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('toylaughtongue')?.split(',').map(Number) ?? null) : null;
 if (LAUGH_TONGUE_Q) Object.assign(LAUGH_TONGUE, { down: LAUGH_TONGUE_Q[0], back: LAUGH_TONGUE_Q[1] });
@@ -898,7 +900,8 @@ export class ToyFace {
       const o = (c.jawOpen * (1 - Math.min(1, c.mouthClose)) + MOUTH_SHADE.lips * Math.max(c.upperLipRaiseL, c.upperLipRaiseR, c.lowerLipDepressL, c.lowerLipDepressR, c.lipFunnel * 0.5) * (1 - Math.min(1, c.mouthClose))) * (1 - MOUTH_SHADE.seal * sealOf(c.lipPucker)) * (1 - MOUTH_SHADE.round * rnd);
       // (and darker still inside a round mouth: MOUTH_SHADE.roundMin, the teeth out of sight in a pout)
       const mn = MOUTH_SHADE.min * (1 - MOUTH_SHADE.roundMin * rnd);
-      const f = mn + (1 - mn) * ss01(MOUTH_SHADE.open[0], MOUTH_SHADE.open[1], o);
+      // r3:lips (TEETH_LIT.full): a slightly parted mouth's teeth are lit sooner: a soft light edge, not a dark slot
+      const f = mn + (1 - mn) * ss01(MOUTH_SHADE.open[0], TEETH_LIT.on ? TEETH_LIT.full : MOUTH_SHADE.open[1], o);
       this.inMouth.forEach((t, i) => {
         // (darkened toward a warm brown, TEETH_LOOK.shade, not grey)
         const w = 1 - f;
