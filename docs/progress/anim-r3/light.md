@@ -171,3 +171,17 @@ Worktree `out/wt-r3-light2` (branch `r3-light2`), dev server :5467, scratch `~/c
    0.36 -> -0.3 (the cool fill comes from behind the shade side: a normal that faces the lens takes none). June's nose
    tip keeps the lamp's colour (01 at 41, 46), the pale line down Felix's nose is gone (01 at 12, 05 at 2).
    `&toyr3rim=rim,yaw,cool,front` to try (`&toyr3rim=85,0.5,0.8,0.36` is the look before).
+2. **Felix's close with the letter, 01 at 9.23-22.46 (landed).** Why it could not be the reference's long-lens medium:
+   June stands 0.95 m from him, 39 deg off the lens's axis, with the box held toward the table; any camera 1.5 m or more
+   from him with his hands in the frame (a 33 deg half-width) has her and the box inside it, whichever way it swings
+   (swung, the wider lens took in more of her). So the reader's medium now stays nearer than she is: look.ts
+   `R3_PULL.read` `other` 0.04 -> 0, `props` 1.5 -> 0.5 (no more of the other than the plan's own camera has), `lens` 36
+   -> 54 deg (the widest lens a reader's medium may play on), `hand` 0.9 -> 0.84, `max` 1.6 -> 1.8, `tries` (finer steps
+   of the wider lens), no swing unless it is clean, and `eyes` 0.25: the frame tilts down until the calm crown is
+   `R3_FRAME.head` from the top, so both hands and the page are in. 01 at 9.23: 1.0 m, a 54 deg lens (wide 1.48, pull 1),
+   him alone with a small soft edge of June's sleeve at the lower left (`h1.jpg`, `h2.jpg` top row; 19's reader shots
+   bottom row). `R3_PULL.read.clean` 0.012 with `read.swings`: a swing that leaves nothing of the other or their props
+   in the frame is taken first where one exists (none in 01). `&toyr3read=other,props,hand,max,lens,clean,eyes`
+   (`&toyr3read=0.04,1.5,0.9,1.6,36,0,0.36` is close to the look before). 9:16 is not pulled or widened (as before): its
+   own camera already holds his hands (`p0.jpg`). Left: the lens is wide (25 mm) at 1 m; the clean long-lens medium
+   needs June a step further from the table's end in 9-22 (the blocking, acting's).
