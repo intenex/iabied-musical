@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**State (2026-11-13, landing 5).** The hand is a new anatomical sculpt on the same skeleton, one surface per character, with
+**State (2026-11-13, landing 6).** The hand is a new anatomical sculpt on the same skeleton, one surface per character, with
 nail plates. Every preset, grip and contact works as before (the QA's book-01 counts are the baseline's exactly).
 
 **Landed**
@@ -49,6 +49,8 @@ nail plates. Every preset, grip and contact works as before (the QA's book-01 co
    Tried and backed out: `HANDS.carry` with the thumb laid on the box's side (`thumbAim`): the QA found June's right hand
    1.2 cm into the box as she sets it down (01 at 28.9), and the film's camera at 1-6 doesn't show the thumbs.
 
+6. *The bake back near its old cost* (see Cost): `palmBody` without Math.hypot, `HAND_AO` 11 rays of 15 steps.
+
 **What's left, ranked**
 1. Hand size (`DIMS.hand`, r3-body's): see Asks. The largest gap left against the reference.
 2. The letter in both hands and the box carried from underneath (r3-acting's placement; see Asks).
@@ -76,8 +78,13 @@ QA, book-16: baseline 6 penetrations (1.1 cm), two of them June's left hand in t
 (26.3-31.5, 35.1-39.4). At landing 5: 8 (1.5 cm): her hand on the laptop only in single frames (10.1, 30.3, 31.4, 39.3);
 the rest are arms against the table, a mug and the phone (the new proportions').
 
-**Cost.** The hand bakes per character now (it was one for all): two hands and two nail sets for a two-hander instead of
-one hand. Frame time is unchanged (the mesh is the same density, `HAND_BAKE.cell`).
+**Cost.** Frame time is unchanged (the mesh is the same density, `HAND_BAKE.cell`, about 32k vertices a hand, plus
+about 800 for the nails). The bake is per character now (it was one hand for all): in node, warm, one hand takes about
+5 s (mesh 1.5-3.5 s, occlusion 3 s; the old hand 2.5 s), the nails 0.1 s. It was 22 s before landing 6: `palmBody` used
+Math.hypot (7 s of meshing by itself) and the occlusion cast 16 rays of 22 steps (`HAND_AO`, now 11 of 15). What is left
+is the field's own cost: the fingers are added before the palm, so every finger primitive's box is grown by the palm's
+blend (Tagged.seal) and a point on one finger asks its neighbours too. Palm first, with a short root stub per finger
+carrying the web, would cut it again.
 
 ## Constants (hands.ts)
 

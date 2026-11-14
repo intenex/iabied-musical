@@ -722,7 +722,8 @@ function palmBody(st: HandStyle): SDF {
     const top = H.top[0] - (x < 0 ? H.top[2] : H.top[1]) * xn * xn - 0.001 * (1 - s);
     const bot = H.bot - 0.0012 * (1 - s);
     const qx = Math.abs(x) - w + rc, qy = Math.max(y - top, bot - y) + rc, qz = Math.max(0.0035 - z, z - knuckleZ(x) - 0.0008) + rc;
-    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rc;
+    const ax = qx > 0 ? qx : 0, ay = qy > 0 ? qy : 0, az = qz > 0 ? qz : 0;
+    return Math.sqrt(ax * ax + ay * ay + az * az) + Math.min(Math.max(qx, qy, qz), 0) - rc;
   };
   return Object.assign(f, { bb: [[-0.032, -0.016, -0.004], [0.032, 0.016, 0.058]] as [V3, V3] });
 }
@@ -840,9 +841,10 @@ export const handChain = (bone: number) => (bone === 0 ? 0 : bone <= 12 ? 1 + Ma
  * HAND_AO: the hand's occlusion by rays, each vertex against the palm and its own digit (its bones' chains, by its skin
  * weights): the digits are sculpted side by side and merged, and an occlusion of the whole hand darkened the grooves
  * between them; posed apart they showed as grey streaks across the backs of the fingers (Felix's knuckles on the page, 17
- * at 36 s). `rays` cosine-spread rays out to `far`, a hit nearer counting more; never under `floor`.
+ * at 36 s). `rays` cosine-spread rays out to `far`, a hit nearer counting more; never under `floor`. (anim-r3: 11 rays of 15
+ * steps, from 16 of 22: the new sculpt's field costs more to ask, and the bake is per character now)
  */
-export const HAND_AO = { far: 0.016, rays: 16, steps: 22, hit: 0.0003, start: 0.0008, floor: 0.45 };
+export const HAND_AO = { far: 0.016, rays: 11, steps: 15, hit: 0.0003, start: 0.0008, floor: 0.45 };
 /** the hand's meshing cell (sculpt units), its skin weights' softness, and their softness along one digit (skinHand) */
 export const HAND_BAKE = { cell: 0.00085, soft: 0.0024, softChain: 0.0036 };
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
