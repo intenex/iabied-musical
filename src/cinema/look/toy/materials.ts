@@ -58,7 +58,8 @@ export const SKIN: Record<CharId, SkinSpec> = {
   // June: a light warm tan, a rose tint on the lips
   // (tones lighter and less saturated than the first pass's 0xd6966c and 0xc98656: on the human head, under the warm key,
   // those read as a sunburn, the director at 9f33c618)
-  june: { tone: 0xe0a37c, flush: 1, cool: 0.6, lip: 0xcc7a6e, lipAmt: 0.65, oil: 1, beard: 0, beardDots: 0 },
+  // r3:face3 (lip 0xcc7a6e at 0.65: on the fuller lips they read pale, near the skin's tone; a soft rose a little deeper than her skin)
+  june: { tone: 0xe0a37c, flush: 1, cool: 0.6, lip: 0xc8706a, lipAmt: 0.92, oil: 1, beard: 0, beardDots: 0 },
   // Felix: a deeper warm tan, lips close to his skin, a cooler shadow where his stubble grows
   felix: { tone: 0xd0946b, flush: 0.8, cool: 0.8, lip: 0xb9735a, lipAmt: 0.45, oil: 1.1, beard: 0.5, beardDots: 0 },
   okafor: { tone: 0x9a623f, flush: 0.5, cool: 0.6, lip: 0x8a4c3c, lipAmt: 0.45, oil: 1, beard: 0, beardDots: 1 },
