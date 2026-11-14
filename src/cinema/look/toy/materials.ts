@@ -263,6 +263,7 @@ float toyNoise(vec3 x) {
 #define SKIN_UNDER_HUE 0.9
 // how much the neck darkens toward its sides as they turn from the lens
 #define NECK_ROUND 0.8
+#define SKIN_NECK_AO 0.8
 // how much of a screen's glow and of the exposure key the teeth and the tongue lose inside the mouth (TOY_WARMLIT)
 #define MOUTH_INNER_GLOW 0.75
 #define MOUTH_INNER_KEY 0.5
@@ -605,6 +606,12 @@ vToyFwd = normalMatrix * vec3(0.0, 0.0, 1.0);
 const FRAG_COLOR = /* glsl */ `
 #ifdef TOY_AO
   toyAO = vAO;
+#ifdef TOY_SKIN
+  // SKIN_NECK_AO: the neck and the bust under it (the neck's mark on toyShade, sculpt.ts bustGeo) give back this share of
+  // their baked occlusion: the two meshes' bakes differ where they cross, and the bust's, under the tee and the cardigan,
+  // came out a deeper orange with a hard edge across the base of June's neck (the integration check, 05 at 36, 19 at 54)
+  toyAO = mix(toyAO, 1.0, SKIN_NECK_AO * step(1.5, vToyShade));
+#endif
 #endif
 #if defined(TOY_SKIN) && defined(TOY_FACE)
   {

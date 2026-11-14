@@ -5,11 +5,12 @@ skin, face, lip, mouth-inside, teeth and tongue media). Read `brief.md` first.
 
 ## RESUME HERE
 
-**State (2026-11-14 05:30 UTC):** all landed on `anim-r3` (last: 5c3cab85d) for June and Felix, on r3-face's human head,
-r3-hair's strands and stubble, r3-eyes' lids and r3-light's key: the skin shading, the colour zones, the lips, the
-mouth's inside, the teeth and the tongue, re-fit to the new head, with the director's three reviews applied. The page's
-console is clean in book-01, 12, 16 and 19 (every skin variant compiles). Ada and Okafor ride the same shader on their
-toy heads with their own `SKIN` rows: not tuned (the director: June and Felix only), checked drawn and sane in 16 and 19.
+**State (2026-11-14 05:40 UTC):** all landed on `anim-r3` for June and Felix, on r3-face's human head, r3-hair's strands
+and stubble, r3-eyes' lids and r3-light's key: the skin shading, the colour zones, the lips, the mouth's inside, the teeth
+and the tongue, re-fit to the new head, with the director's three reviews and the integration check's two skin items
+(the goggle lids' tone, the neck's step) applied. The page's console is clean in book-01, 05, 12, 16 and 19 (every skin
+variant compiles). Ada and Okafor ride the same shader on their toy heads with their own `SKIN` rows: not tuned (the
+director: June and Felix only), checked drawn and sane in 16 and 19.
 
 **Landed** (`git log --oneline -- src/cinema/look/toy/materials.ts`)
 1. the skin shading: diffusion, penumbra tint, light through thin flesh, zones, lips, the oily lobe, pores, `SKIN[who]`.
@@ -68,6 +69,11 @@ toy heads with their own `SKIN` rows: not tuned (the director: June and Felix on
     the flattened normal the shells could take the face's own sheen and roughness again (the pale crescents that made you
     matt them came from the dome's grazing edge). What is left of the oval is the shell's own edge and fit (yours), and
     the shells take no shadow map (`receiveShadow = false`, face.ts) while the face does.
+
+11. the integration check's neck step: the neck and the bust under it (both carry the neck's mark on `toyShade`) give back
+    0.8 of their baked occlusion (`SKIN_NECK_AO`): the two meshes' bakes differ where they cross, and the bust came out a
+    deeper orange with a hard edge across the base of June's neck (05 at 36, 19 at 54). One tone now. The proper fix is in
+    the bake (sculpt.ts `bustGeo`, r3-body's): if the bust's occlusion is made to meet the neck's, bring this back down.
 
 **In flight:** nothing uncommitted.
 
