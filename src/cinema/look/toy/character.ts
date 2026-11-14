@@ -465,6 +465,9 @@ export class ToyCharacter {
     // (skinned between the neck and head bones when it carries weights, sculpt-face.ts NECK_JOIN; it takes no shadow map: its shade under the head is baked, toyShade)
     if (geo.neck.getAttribute('skinIndex')) skinned(geo.neck, skinM, 'neck').receiveShadow = false;
     else rigid(geo.neck, skinM, this.neckGroup, 'neck');
+    // (r3: the neck's root and June's bust under her scoop neck, sculpt.ts BUST: one skin with the neck, so a second 'neck' mesh
+    // (the QA's skin by its name) with no shadow map, as the neck)
+    if (geo.bust) skinned(geo.bust, skinM, 'neck').receiveShadow = false;
     if (geo.glasses) rigid(geo.glasses, look(W.glasses), this.chestGroup, 'glasses');
     if (geo.lens) {
       const lm = look(W.lens);

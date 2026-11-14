@@ -4,7 +4,7 @@ import { Tagged, meshSparse, bakeAO, bakeSkin } from '../../heroes/qz-puppets-me
 import { BI, DIMS, FACE, LID, NBONES, bindJoints, hipHeight, type BodyDims, type CharId, type V3 } from './rig.ts';
 import { buildHand, buildNails, HAND_WRIST } from './hands.ts';
 import { LOCKS, CLOTH, JUNE_SWEEP, clothBones, type ClothSpec } from './follow.ts';
-import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, type FaceAnchors, type FaceCtx } from './sculpt-face.ts';
+import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, neckField, type FaceAnchors, type FaceCtx } from './sculpt-face.ts';
 import { buildStrands } from './hair.ts';
 import { GROOMS, HAIRLINE, JUNE_HAIR } from './hair-groom.ts';
 
@@ -578,7 +578,9 @@ const FELIX_CUFF = { end: 0.4, gap: 0.0015, depth: 0.02, rigid: [0.14, 0.24] as 
  * Was a straight round-capped tube 2 cm wider than the wrist, out past it (1.08), its cap hollowed 9 mm wider than the
  * wrist: a thick hollow ring with a small hand floating inside it and no wrist (critic r8: 16 at 32.51-33.68 portrait)
  */
-const JUNE_CUFF = { loose: 0.014, gather: 0.5, end: 1.0, len: 0.026, gap: 0.0035, rib: 0.0075, ribs: 30 };
+// (r3: loose 0.014 -> 0.021 and gather 0.5 -> 0.72: the sleeve stays full down the forearm and bunches over the cuff, in
+// `folds` soft rings of depth `fold` between `foldU` down the forearm, as the reference's; it tapered to the wrist from the elbow)
+const JUNE_CUFF = { loose: 0.021, gather: 0.72, end: 1.0, len: 0.026, gap: 0.0035, rib: 0.0075, ribs: 30, fold: 0.0022, folds: 3, foldU: [0.3, 0.86] as const };
 /**
  * a knit ring round an axis: the band between radii rIn and rOut from `len` back from `end` (along -dir) to `end`, both its
  * ends fully rounded (a 2D rounded box in (radius, along), exact): its lip is the ring's own round edge, never a carve
@@ -1099,34 +1101,95 @@ const TEE_NECK: Partial<Record<CharId, { y: number; z: number; r: V3 }>> = {
 /**
  * BUST (r3): June's skin under her scoop neck: her torso `in` inside the tee's own surface (so it never shows through it),
  * from `bottom` above the hip joint up (k the cut's blend), weighted as the tee is (the cardigan's weights, UNDER). The neck
- * piece's column goes down into it between the shoulders' slopes. It is her 'arms' piece (the bare skin under the clothes,
- * as Felix's forearms), so the QA counts it as skin
+ * piece's column goes down into it between the shoulders' slopes (the root, below)
  */
-const BUST = { in: 0.001, bottom: 0.2, k: 0.004, cell: 0.0028, aoReach: 0.004, aoStr: 0.5, root: { up: 0.016, in: 0.0009, k: 0.022, w: [-0.004, 0.012] as const, near: [0.016, 0.004] as const } };
+const BUST = { in: 0.001, bottom: 0.2, k: 0.004, cell: 0.0028, aoReach: 0.004, aoStr: 0.5, root: { up: 0.016, in: 0.0003, k: 0.022, w: [-0.004, 0.012] as const, near: [0.016, 0.004] as const, normal: 0.008 }, felix: { r: 0.022, bottom: 0.245, in: 0.004, k: 0.014 } };
 /**
- * the neck's root on the bust (BUST.root): the neck piece's own column (sculpt-face.ts neckField) `in` inside its surface,
- * from its foot up to `up` over the neck's joint, blended into the shoulders and the chest over `k`: a fillet the neck
- * comes out of at a glancing angle, instead of a peg standing in a socket. Its top is weighted to the neck's bone (from
- * `w` over the joint, within `near` of the column), so it stays on the neck as the head tilts
+ * THE NECK'S ROOT (BUST.root): the neck piece's own column (sculpt-face.ts neckField, whatever its shape) `in` inside its
+ * surface, up to `up` over the neck's joint, blended into the shoulders and the chest over `k`: a fillet the neck comes out
+ * of at a glancing angle, where it stood in the chest as a peg in a socket. Its top is weighted to the neck's bone (from `w`
+ * over the joint, within `near` of the column) and its occlusion opened there as the neck's own is, so it stays one skin
+ * with the neck as the head tilts. Felix has the root alone (BUST.felix: within `r` of his neck, from `bottom` above the hip
+ * joint, `in` under his tee's own surface, a tighter fillet `k`): the skin between his neck and his crew neck's collar (wider
+ * or shallower, it came out through the tee under the collar as a brown oval, 01 at 84). It is the piece 'bust', drawn as a
+ * second 'neck' mesh (character.ts): skin for the QA by that name, and no shadow map, as the neck (taking the head's shadow
+ * where the neck above it takes none, the join showed as a ring across the throat under a high key)
  */
-function neckRoot(id: CharId) {
-  const d = DIMS[id];
-  const J = bindJoints(id);
-  const y0 = J.neck[1] - 0.03, y1 = J.head[1] - 0.004;
-  const yt = J.neck[1] + BUST.root.up, t = (yt - y0) / (y1 - y0);
-  const zt = -0.022 + 0.004 * t, rt = d.neckR * (1 - 0.015 * t) - BUST.root.in;
-  return { stub: cone([0, y0, -0.022], [0, yt, zt], d.neckR - BUST.root.in, rt), axisZ: (y: number) => -0.022 + (0.004 * (y - y0)) / (y1 - y0) };
-}
 function bustPiece(id: CharId): Skinned {
   const d = DIMS[id];
   const J = bindJoints(id);
   const hy = hipHeight(d);
   const T = new Tagged(BODY_BB[0], BODY_BB[1], 0.03);
-  addTorso(T, d, J, -BUST.in);
-  T.add(neckRoot(id).stub, BI.neck, BUST.root.k, 0);
+  const only = id === 'felix' ? BUST.felix : null;
+  addTorso(T, d, J, -(only ? only.in : BUST.in));
+  // (the column as the neck piece has it, up to `up` over the joint, then a round cap inside the neck: a flat cut there left
+  // the fillet a ridge round the throat where the shoulders stand close under it)
+  const nf = neckField(id).eval;
+  const yt = J.neck[1] + BUST.root.up;
+  const edge = (dz: number) => {
+    let a = 0, b = 0.12;
+    for (let i = 0; i < 30; i++) {
+      const m = (a + b) / 2;
+      if (nf(0, yt, -0.02 + dz * m) + BUST.root.in < 0) a = m;
+      else b = m;
+    }
+    return -0.02 + dz * a;
+  };
+  const zf = edge(1), zb = edge(-1), zt = (zf + zb) / 2, rt = (zf - zb) / 2;
+  T.add(sdf((x, y, z) => (y > yt ? Math.hypot(x, y - yt, z - zt) - rt : nf(x, y, z) + BUST.root.in), [[-0.1, J.neck[1] - 0.06, -0.12], [0.1, yt + rt + 0.004, 0.1]]), BI.neck, only ? only.k : BUST.root.k, 0);
   const e = T.eval;
-  const f = sdf((x, y, z) => smax(e(x, y, z), hy + BUST.bottom - y, BUST.k), BODY_BB);
+  const f = sdf((x, y, z) => {
+    const r = smax(e(x, y, z), hy + (only ? only.bottom : BUST.bottom) - y, BUST.k);
+    return only ? smax(r, Math.hypot(x, z + 0.02) - d.neckR - only.r, BUST.k) : r;
+  }, BODY_BB);
   return { T, f, cell: BUST.cell, J, parts: [{ T, f }] };
+}
+/** the bust's mesh: weighted as the tee over it (the outer layer's weights, UNDER), its root on the neck's bone, the neck's mark */
+function bustGeo(id: CharId) {
+  const S = bustPiece(id);
+  const O = outerPiece(id);
+  if (O.parts) S.over = { body: O.parts[0].T, tube: O.parts[1].T };
+  const g = meshSkinned(S, BUST.aoReach, BUST.aoStr);
+  g.deleteAttribute('part');
+  const J = bindJoints(id), R = BUST.root;
+  const y0 = J.neck[1] - 0.03, y1 = J.head[1] - 0.004;
+  const P = g.getAttribute('position');
+  const AO = g.getAttribute('ao') as THREE.BufferAttribute;
+  const si = g.getAttribute('skinIndex').array as Uint16Array, sw = g.getAttribute('skinWeight').array as Float32Array;
+  const oi = new Uint16Array(P.count * 4), ow = new Float32Array(P.count * 4);
+  const acc = new Map<number, number>();
+  for (let v = 0; v < P.count; v++) {
+    const y = P.getY(v);
+    const az = -0.022 + (0.004 * (y - y0)) / (y1 - y0);
+    const t = ss(J.neck[1] + R.w[0], J.neck[1] + R.w[1], y) * ss(R.near[0], R.near[1], Math.hypot(P.getX(v), P.getZ(v) - az) - DIMS[id].neckR);
+    if (t <= 0) continue;
+    oi[v * 4] = BI.neck;
+    ow[v * 4] = 1;
+    mixWeights(si, sw, oi, ow, v, t, acc);
+    AO.setX(v, AO.getX(v) + (1 - AO.getX(v)) * t);
+  }
+  // (and its normals turn into the neck's own where it comes out of the neck, over R.normal of its height off the neck's
+  // surface: under a high key the neck's upright side takes none of the lamp and the root's first tilt took a tenth of it, a
+  // line of light across the throat where the two cross, 16 at 33.7, 19 at 51)
+  const nf = neckField(id).eval;
+  const N = g.getAttribute('normal') as THREE.BufferAttribute;
+  const h = 0.0005;
+  for (let v = 0; v < P.count; v++) {
+    const x = P.getX(v), y = P.getY(v), z = P.getZ(v);
+    if (y < J.neck[1] - 0.04) continue;
+    const d0 = nf(x, y, z);
+    if (d0 > R.normal) continue;
+    let gx = nf(x + h, y, z) - nf(x - h, y, z), gy = nf(x, y + h, z) - nf(x, y - h, z), gz = nf(x, y, z + h) - nf(x, y, z - h);
+    const gl = Math.hypot(gx, gy, gz) || 1;
+    gx /= gl; gy /= gl; gz /= gl;
+    const tb = 1 - ss(0, R.normal, d0);
+    const nx = N.getX(v) * (1 - tb) + gx * tb, ny = N.getY(v) * (1 - tb) + gy * tb, nz = N.getZ(v) * (1 - tb) + gz * tb;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    N.setXYZ(v, nx / nl, ny / nl, nz / nl);
+  }
+  // (the neck's mark, materials.ts NECK_ROUND: one skin with the neck's column)
+  g.setAttribute('toyShade', new THREE.BufferAttribute(new Float32Array(P.count).fill(2), 1));
+  return g;
 }
 
 function topPiece(id: CharId): Skinned {
@@ -1190,6 +1253,8 @@ function topPiece(id: CharId): Skinned {
  * radius. `yoke`: the seam across the back: its height above the hip
  * joint, its half-width and depth (m)
  */
+/** FELIX_SLEEVE (r3): his overshirt's sleeve over the arm's own radius: below the shoulder, at the elbow, at the roll (m) */
+const FELIX_SLEEVE = [0.017, 0.012, 0.008] as const;
 const FELIX_SHIRT = { tail: [-0.056, -0.03] as const, pocket: { y: 0.152, w: 0.027, h: 0.031, gap: 0.006, hem: 0.0045, t: 0.0026, k: 0.0035, round: 0.006 }, yoke: { y: 0.222, w: 0.0028, depth: 0.0014 } };
 function outerPiece(id: CharId): Skinned {
   const d = DIMS[id];
@@ -1241,8 +1306,25 @@ function outerPiece(id: CharId): Skinned {
     }, BODY_BB);
     const bodyAO = body;
     const tubeF = Ts.eval;
+    // (the bunching over each cuff: JUNE_CUFF.folds soft rings round the forearm, a little askew)
+    const foreLen = Math.hypot(...subv(J.handL, J.foreL));
+    const bunch = (x: number, y: number, z: number) => {
+      let out = 0;
+      for (const c of cuffs) {
+        const dx = x - c.end[0], dy = y - c.end[1], dz = z - c.end[2];
+        const along = dx * c.dir[0] + dy * c.dir[1] + dz * c.dir[2];
+        const u = 1 + along / foreLen;
+        if (u < JUNE_CUFF.foldU[0] - 0.05 || u > JUNE_CUFF.foldU[1] + 0.05) continue;
+        const a = dx * c.e1[0] + dy * c.e1[1] + dz * c.e1[2], b = dx * c.e2[0] + dy * c.e2[1] + dz * c.e2[2];
+        if (Math.hypot(a, b) > 0.09) continue;
+        const win = ss(JUNE_CUFF.foldU[0], JUNE_CUFF.foldU[0] + 0.12, u) * (1 - ss(JUNE_CUFF.foldU[1] - 0.08, JUNE_CUFF.foldU[1], u));
+        const ph = ((u - JUNE_CUFF.foldU[0]) / (JUNE_CUFF.foldU[1] - JUNE_CUFF.foldU[0])) * JUNE_CUFF.folds * Math.PI * 2;
+        out += JUNE_CUFF.fold * win * Math.cos(ph + 0.9 * Math.sin(Math.atan2(b, a)));
+      }
+      return out;
+    };
     const sleeves = sdf((x, y, z) => {
-      let r = tubeF(x, y, z);
+      let r = tubeF(x, y, z) + bunch(x, y, z);
       for (const c of cuffs) r = smax(r, -c.bore(x, y, z), 0.002);
       return r;
     }, BODY_BB);
@@ -1259,7 +1341,9 @@ function outerPiece(id: CharId): Skinned {
       // (the front band and the collar: ribs along them, FRONTS; the hem's rib as before)
       const band = z > 0 ? 1 - ss(F.band.w - 0.004, F.band.w + 0.002, fr.front(x, y, z)) : 0;
       const col = y > fr.y0 ? 1 - ss(F.collar.w - 0.004, F.collar.w + 0.002, fr.neck(x, y, z)) : 0;
-      return [Math.max(1 - ss(hemY + 0.022, hemY + 0.034, y), band, col), x / 0.0062];
+      // (the ribs run along the band and on round the collar: their phase is the distance from the opening's edge there)
+      const bc = Math.max(band, col);
+      return [Math.max(1 - ss(hemY + 0.022, hemY + 0.034, y), bc), bc > 0.5 ? fr.O(x, y, z) / 0.0062 : x / 0.0062];
     };
     return parted(T, body, Ts, sleeves, PERSON_CELL, J, { knit, bodyAO });
   }
@@ -1273,8 +1357,10 @@ function outerPiece(id: CharId): Skinned {
     for (const s of ['L', 'R'] as const) {
       // (on the shoulder at the joint, loose below it: SLEEVE_TOP)
       const rs = d.shoulderR + 0.012 + 0.002;
-      addStub(T, J, s, d.upperR + 0.022, d.upperR + 0.015, rs);
-      cuffs.push(addSleeve(Ts, J, s, d.upperR + 0.022, d.upperR + 0.015, d.upperR + 0.012, FELIX_CUFF.end, 0, rs));
+      // (r3: a shirt's sleeve, FELIX_SLEEVE: a finger of ease round the arm; the toy's stood 2 cm off it all round)
+      const [s0, s1, s2] = FELIX_SLEEVE;
+      addStub(T, J, s, d.upperR + s0, d.upperR + s1, rs);
+      cuffs.push(addSleeve(Ts, J, s, d.upperR + s0, d.upperR + s1, d.upperR + s2, FELIX_CUFF.end, 0, rs));
     }
     const torsoF = T.eval;
     // (r3: a shirt-tail hem, FELIX_SHIRT.tail: lower in the middle of the front and the back than at the sides)
@@ -1849,9 +1935,9 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
 // (the hair: the cap and the strands where a character has a groom (hair-groom.ts GROOMS) and STRANDS_ON, else the sculpted shell)
 const facePieces = (id: CharId) => [...FACE_PIECES, ...(STRANDS_ON && GROOMS[id] ? ['cap', 'strands'] : ['hair'])];
 export const PIECES: Record<CharId, string[]> = {
-  // (r3: her cardigan has no buttons, as the reference's: no 'trim'; 'arms' is her skin under the scoop neck, BUST)
-  june: [...facePieces('june'), 'top', 'outer', 'arms', 'legs', 'shoe', 'sole'],
-  felix: [...facePieces('felix'), 'top', 'outer', 'arms', 'legs', 'trim', 'shoe', 'sole'],
+  // (r3: her cardigan has no buttons, as the reference's: no 'trim'; 'bust' is the skin at the neck's root, BUST)
+  june: [...facePieces('june'), 'top', 'outer', 'bust', 'legs', 'shoe', 'sole'],
+  felix: [...facePieces('felix'), 'top', 'outer', 'arms', 'bust', 'legs', 'trim', 'shoe', 'sole'],
   okafor: [...facePieces('okafor'), 'top', 'outer', 'legs', 'trim', 'shoe', 'sole', 'glasses', 'lens'],
   ada: [...facePieces('ada'), 'top', 'outer', 'legs', 'trim', 'shoe', 'sole', 'pack', 'bands'],
 };
@@ -1928,36 +2014,11 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       break;
     }
     case 'arms':
-      if (id === 'june') {
-        // (her skin under the scoop neck, BUST: weighted as the tee over it is)
-        const S = bustPiece(id);
-        const O = outerPiece(id);
-        // (its occlusion its own: with the neck's column among its occluders the root baked dark against the neck, whose own
-        // bake is open there, a ring of another tone across the throat)
-        if (O.parts) S.over = { body: O.parts[0].T, tube: O.parts[1].T };
-        g = meshSkinned(S, BUST.aoReach, BUST.aoStr);
-        // (the neck's root rides the neck's bone: BUST.root)
-        {
-          const J = bindJoints(id), R = BUST.root, nr = neckRoot(id);
-          const P = g.getAttribute('position');
-          const si = g.getAttribute('skinIndex').array as Uint16Array, sw = g.getAttribute('skinWeight').array as Float32Array;
-          const oi = new Uint16Array(P.count * 4), ow = new Float32Array(P.count * 4);
-          const acc = new Map<number, number>();
-          for (let v = 0; v < P.count; v++) {
-            const y = P.getY(v);
-            const t = ss(J.neck[1] + R.w[0], J.neck[1] + R.w[1], y) * ss(R.near[0], R.near[1], Math.hypot(P.getX(v), P.getZ(v) - nr.axisZ(y)) - DIMS[id].neckR);
-            if (t <= 0) continue;
-            oi[v * 4] = BI.neck;
-            ow[v * 4] = 1;
-            mixWeights(si, sw, oi, ow, v, t, acc);
-            // (and its occlusion open there, as the neck's own is)
-            const AO = g.getAttribute('ao') as THREE.BufferAttribute;
-            AO.setX(v, AO.getX(v) + (1 - AO.getX(v)) * t);
-          }
-        }
-        // (the neck's mark, materials.ts NECK_ROUND: one skin with the neck's column)
-        g.setAttribute('toyShade', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(2), 1));
-      } else g = meshSkinned(armsPiece(id), 0.005, 0.4);
+      g = meshSkinned(armsPiece(id), 0.005, 0.4);
+      break;
+    case 'bust':
+      // (June's skin under her scoop neck and the neck's root, Felix's neck's root: BUST)
+      g = bustGeo(id);
       break;
     case 'trim':
       g = meshSkinned(trimPiece(id), 0.003, 0.4);
