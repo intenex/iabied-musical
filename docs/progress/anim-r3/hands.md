@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**State (2026-11-13, landing 4).** The hand is a new anatomical sculpt on the same skeleton, one surface per character, with
+**State (2026-11-13, landing 5).** The hand is a new anatomical sculpt on the same skeleton, one surface per character, with
 nail plates. Every preset, grip and contact works as before (the QA's book-01 counts are the baseline's exactly).
 
 **Landed**
@@ -43,6 +43,11 @@ nail plates. Every preset, grip and contact works as before (the QA's book-01 co
    never drag each other, and the blend along a digit is wider (`HAND_BAKE.softChain` 0.0036). The fist and the point
    curl a little less at the tips (`HANDS.fist`, `HANDS.point`): the nails were digging into the palm's new pads.
    QA book-01: unchanged from landing 3. Seen in 16 at 30.3 (the point) and 45.6 (the rub), 01 at 50, 93.
+
+5. *Felix's fingers thicker* (`HAND_STYLE.felix.r` 1.08): the reference's hands are chunkier than ours were (ref_017,
+   ref_089). The QA's capsules stay the skeleton's (r 1), so his fingers stand under 1 mm into what they touch.
+   Tried and backed out: `HANDS.carry` with the thumb laid on the box's side (`thumbAim`): the QA found June's right hand
+   1.2 cm into the box as she sets it down (01 at 28.9), and the film's camera at 1-6 doesn't show the thumbs.
 
 **Next, in order (the director's cut-down list, 2026-11-13):** the presets and grips book-01 uses (the letter in both hands,
 flat on the table, round the glass, the box, the mug), then 16's point and face rub. Skipped this round: finger motion,

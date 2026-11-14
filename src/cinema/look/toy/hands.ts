@@ -655,7 +655,7 @@ export interface HandStyle {
 export type HandWho = 'june' | 'felix' | 'okafor' | 'ada';
 export const HAND_STYLE: Record<HandWho, HandStyle> = {
   june: { r: 0.94, wide: 1.0, broad: 0.95, tip: 0.6, square: 0.1, palm: 1.0, knuckle: 0.85, pad: 0.95, nail: { w: 0.8, root: 0.36, past: 0.62, free: 0.0005, oval: 0.75 } },
-  felix: { r: 1.0, wide: 1.0, broad: 1, tip: 0.72, square: 0.8, palm: 1.0, knuckle: 1.1, pad: 1.05, nail: { w: 0.84, root: 0.42, past: 0.45, free: 0, oval: 0.25 } },
+  felix: { r: 1.08, wide: 1.0, broad: 1, tip: 0.72, square: 0.8, palm: 1.0, knuckle: 1.1, pad: 1.05, nail: { w: 0.84, root: 0.42, past: 0.45, free: 0, oval: 0.25 } },
   okafor: { r: 1.0, wide: 1.0, broad: 1, tip: 0.74, square: 0.8, palm: 1.0, knuckle: 1.15, pad: 1.1, nail: { w: 0.84, root: 0.44, past: 0.42, free: 0, oval: 0.25 } },
   ada: { r: 1.0, wide: 1.0, broad: 1, tip: 0.68, square: 0.3, palm: 1.0, knuckle: 0.7, pad: 1.1, nail: { w: 0.78, root: 0.42, past: 0.5, free: 0, oval: 0.6 } },
 };
