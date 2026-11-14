@@ -424,6 +424,8 @@ const SCOOT = { delay: 0.2, dur: 0.8, lead: 0.9 };
 const SCOOT_STEP = { share: 0.55, lift: 0.035 };
 /** LID_CALM: the most the old lid inputs (the emotion, the affect, the listener's open look) widen the eyes; `&toyoff=eyescalm` */
 const LID_CALM = { on: anim3On('eyescalm'), open: 0.05 };
+/** EXPRESS_STAND: an attitude's spine in a standing body (standLean) */
+const EXPRESS_STAND = { on: anim3On('standlean'), fwd: 0.06, back: 0.03, slump: 0.2, max: 0.08, out: 0.6, in: 0.9 };
 /** READ_LEAN: seated, the spine's lean in over a page being read (rad); `&toyoff=readlean` */
 const READ_LEAN = { on: anim3On('readlean'), lean: 0.09 };
 /** READ_SPAN: a line's reading ends `lead` s before its next tag, eased out over `ease` s (readingAt); `&toyoff=readspan` */
@@ -3081,6 +3083,10 @@ export class Performer {
       } else body.arms = sitArmsIn();
       // (standing up, the weight shift comes in as the hips leave the seat: it appeared at once as the stand ended)
       if (u < 1) this.weightShift(plan, body, t, 1 - u);
+      if (u < 1) {
+        const sl = this.standLean(plan, t) * (1 - u);
+        if (sl !== 0) body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + sl };
+      }
       // (LOOK_HUNCH: curled over a thing in their own hand, the chest up first as they look up from it, the head past level)
       {
         const lh = this.lookHunch(plan, t);
@@ -3301,6 +3307,11 @@ export class Performer {
       if (opNow && typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-opfeet] ${plan.id} t ${t.toFixed(3)} yaw ${body.yaw.toFixed(2)} face ${faceYaw.toFixed(2)} L ${body.feet.L.pos.toArray().map((x) => x.toFixed(3))} R ${body.feet.R.pos.toArray().map((x) => x.toFixed(3))}`);
       // weight shifts while standing: a slow hip sway
       this.weightShift(plan, body, t, 1);
+      // (EXPRESS_STAND: the attitude in a standing body)
+      {
+        const sl = this.standLean(plan, t);
+        if (sl !== 0) body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + sl };
+      }
       // (STRAPS: Ada standing in the doorway holds her backpack's straps and rocks from foot to foot)
       if (STRAPS.who.includes(plan.id)) {
         const ws = this.walks.get(plan.id) ?? [];
@@ -7074,6 +7085,21 @@ export class Performer {
       b = Math.max(b, x < 0 ? 1 - (x / -0.07) ** 2 : x < 0.035 ? 1 : 1 - Math.pow((x - 0.035) / 0.185, 0.8));
     }
     return clamp(b, 0, 1);
+  }
+  /**
+   * EXPRESS_STAND: standing still, the attitude's spine (express.ts): its lean in (at most `fwd`) or back (`back`), and a slump
+   * of `slump` rad per unit of dropped shoulders (a tired or grieving stand sags: June at the table with her box, 01 at 6-28,
+   * stood bolt upright), `max` in all; out over `out` s before a walk and in over `in` s after it. `&toyoff=standlean`
+   */
+  private standLean(plan: ActorPlan, t: number) {
+    const E = EXPRESS_STAND;
+    if (!E.on) return 0;
+    const xp = expressAt(this.scene, plan.id, t);
+    if (xp.k <= 0) return 0;
+    let k = 1;
+    for (const w of this.walks.get(plan.id) ?? []) k *= 1 - ss(w.t0 - E.out, w.t0, t) * (1 - ss(w.t1, w.t1 + E.in, t));
+    if (k <= 0) return 0;
+    return k * clamp(clamp(xp.body.lean, -E.back, E.fwd) + E.slump * Math.max(0, -xp.body.shrug), -E.back, E.max);
   }
   /** express.ts CHANGE_BLINK: each actor's attitude changes that no blink of the acting's marks, once */
   private changeBlinks = new Map<string, number[]>();

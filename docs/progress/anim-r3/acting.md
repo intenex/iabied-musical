@@ -18,10 +18,11 @@ human head and r3-body's proportions; the first of step 2 (Felix and the letter)
    reference's Felix rests on his forearms with the hands loose, one over the other, or holds the letter. This is the
    largest remaining body gap in every seated two-shot. It needs r3-hands' relaxed presets and a QA pass per film (the
    forearms cross the table's edge), so it wasn't started in this window.
-2. **June with the box, standing (01 at 22-36).** The reference hugs it on one hip with the weight on one leg.
-   `weightShift`'s ARRIVE_SHIFT is switched off while anything is held (her forearm went into the box, 01 at 20-27):
-   the fix is a hip-carry hold of its own (the box against the hip, one arm round it), not the two-handed hold swayed.
-   EXPRESS already raises her shoulders and tilts the head there.
+2. **June with the box, standing (01 at 6-28).** The reference hugs it on one hip with the weight on one leg; ours
+   holds it square in both hands, elbows back (`out/r3/acting/x15/p.jpg`). `weightShift`'s ARRIVE_SHIFT is switched off
+   while anything is held (her forearm went into the box, 01 at 20-27): the fix is a hip-carry hold of its own (the box
+   against the hip, one arm round it), not the two-handed hold swayed. EXPRESS tilts her head and EXPRESS_STAND sags
+   her spine a few degrees there; that is all the body does.
 3. **A blink on each change of attitude** that no other blink marks (listeners' reactions, a tag inside a line). Read
    `actingOf(scene).blinkTimes(id)` in perform.ts and add one where none is within 0.45 s of an EXPRESS key.
 4. **The sit as one move** (01 at 36.3-38.4): bend first, land the box, turn into the chair, hands still on the box.
@@ -65,6 +66,8 @@ over the other wrist.)
 | `eyescalm` | the old emotion's and affect's eye-widening capped (an attitude's own is always capped: express.ts EYES_CALM) | perform.ts LID_CALM |
 | `readspan` | a line read off a page is read only to its next tag: the reader looks up as they start to talk | perform.ts READ_SPAN (readingAt) |
 | `readlean` | seated, the reader is in over the page and straightens as the eyes come up | perform.ts READ_LEAN |
+| `changeblink` | a blink on a change of attitude where the acting has none within 1.1 s | express.ts CHANGE_BLINK; perform.ts changeBlink |
+| `standlean` | standing still, an attitude's spine: in on a plea, sagging when tired or grieving | perform.ts EXPRESS_STAND, standLean |
 
 ## EXPRESS: an attitude per thought (`express.ts`; switch `express`, `&toyoff=express`, `animr3` for all of round 3)
 
@@ -186,7 +189,13 @@ lead (the look up from the letter, eyes down then up); (4) timing with weight (t
 
 (newest first)
 
-- **"Lids open under grief ..." (after 58ea788bd):** EYES_CALM innerDown 0.24 -> 0.1 and downMax 0.3 -> 0.22, grief's
+- **"A standing body takes the attitude's spine ..." (after 912fa0fa2):** EXPRESS_STAND (`standlean`): standing still, the
+  spine takes the attitude's lean (in at most 0.06, back 0.03) and sags 0.2 rad per unit of dropped shoulders, 0.08 at
+  most, eased out 0.6 s before a walk and in 0.9 s after it (and by the sit's own blend): June at the table with her box
+  stands a few degrees sagged, the head lower, instead of bolt upright (`out/r3/acting/x15/p.jpg`, [off | on] at 8, 23.5,
+  31 from a free camera). QA of 01 0-40 with the continuity pass, on against `&toyoff=standlean`: the same counts in every
+  kind (jump 3 against 4).
+- **912fa0fa2 "Lids open under grief ...":** EYES_CALM innerDown 0.24 -> 0.1 and downMax 0.3 -> 0.22, grief's
   lidDown 0.25 -> 0.1, delight's brows higher (outer 0.95). From 4 fps strips of 16 on the human head
   (`out/r3/acting/c5/s16/`): June's eyes were slits for 2 s at 34-36; now open, the hurt in the brows and the mouth
   (`out/r3/acting/x12/row.jpg`). Face only: no QA scan needed.
