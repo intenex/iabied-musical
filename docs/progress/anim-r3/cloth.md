@@ -113,10 +113,14 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
   Evidence: `out/r3/cloth/v31/s46.png`, `v31/p60.png`. LESSON: judge the stitch size at the film's shot sizes next to
   the reference still at the same size, not in a 3x crop of the reference.
 
+  After it: book-01 at 30, 41, 53, 84 (`out/r3/cloth/final3/quad.png`) and a 1.2 s clip stepped through (book-01
+  31.2-32.4, 1080p, `out/r3/cloth/clip/wide31b.mp4`): frame-to-frame luma change on the cardigan 0.8-4.9/255 with June
+  moving, no flicker; the fine stockinette and the band's ribs hold still on the cloth.
+
 ## Seen, not mine
 
-- anim-r3's skin shader failed to compile in book-01 at 41 s when I last rendered (materials.ts ~1130, the oily lobe writes
-  `material.clearcoat` on a skin material with coat 0: no USE_CLEARCOAT). Also with `&toycloth=off`. Told r3-skin.
+- anim-r3's skin shader failed to compile for a while (materials.ts, the oily lobe on a skin material with coat 0). Told
+  r3-skin, who fixed it at af764ecb5.
 
 ## Asks (for other owners)
 
