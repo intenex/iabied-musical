@@ -15,6 +15,16 @@
   lash line, no pale crescents; the ball's shade and the lower rim's paint are lighter (Felix's eye area in 16 was a dark
   hollow).
 
+- **Review 3** (catchlight and awake lids right; the whites glowed): the white is a warm light grey-cream, capped under
+  the cheek's highlight (`SCLERA.col`, `SCLERA.cap` 0.42 linear luminance), shaded wider toward the lids and the fold
+  (`LIDS_ON_BALL.dark` 0.5 / `soft` 0.42, `SCLERA.foldDark` 0.5 / `foldSoft` 0.34), and the sheen and rim no longer add to
+  it; the iris takes less of that shade. The wet line and the lower rim's paint are quieter (a softer lower lid line).
+- **A bug to know about:** `5b4f51154` gave the new heads' lids a clear coat of 0 and their program failed to compile, so
+  the lid shells were not drawn from then until `f2c4d918d` (the ball showed over the lash line and under lowered lids:
+  the "white crescents" of review 3 were partly this). `LID_TONE2.coat` is 0.02; r3-skin also guarded the shader. To
+  catch this class of error: any `tools/toyface/*.mts` run prints the page's `[page] error` lines (frames.ts does not).
+  The lids are the skin's own colour now (`LID_TONE2.k` 0.97), matt.
+
 **Next, ranked.** (a) Watch a clip, not stills: blinks and the lids' follow on the new heads at speed (01 36-48, 19 44-53).
 (b) `EYE_READ.a` for June and Felix is r3-face's 0.03 by eye: re-measure on the almond (`tools/toyface/eyeline.mts`,
 `eyeread.py`; note `&toyeyeid` draws the iris at FACE irisA, not x `EYE_IRIS.size`). (c) The catchlight is one round dot
@@ -44,8 +54,8 @@ npx tsx render/frames.ts --lab look-toy-face --video easy-3d --at 0,1,2,4,6,9,20
 ```
 Set the crops next to `ref/anim-ref/ref_073.jpg` (June) and `ref_017.jpg` (Felix). Evidence:
 `~/code/iabied-musical/out/r3/eyes/` (`base/` before the round; `v10/` the toy's head with the new eyes, lashes and brows;
-`h1/` the new head before the director's reviews; `d1/` before review 2's fixes; `d3/` the state landed; `h8/all.png` the
-lab on the new head).
+`h1/` the new head before the director's reviews; `d1/` before review 2's fixes; `w1/`, `w2/` the state landed after
+review 3; `h8/all.png` the lab on the new head).
 
 ## On the new heads (the re-fit, done)
 
@@ -109,6 +119,8 @@ retuned this round.
 - `8c00db8ca` the director's (4): fuller, darker brows on the new heads
 - `4d8b9db6a` a smile narrows the eye from below (`LID_SPAN.upSquint`), a matt near-black lash line, whole brows
 - `5b4f51154` review 2: the catchlight back and readable, a larger iris, the lid's rest, lighter shade, `LID_TONE2`
+- `f2c4d918d` the lid shells drawn again (clear coat 0.02), their tone nearer the skin's
+- `ec519ad3b` review 3: the whites capped and shaded, the lids in the skin's own colour, a softer lower lid line
 
 ## Asks
 
