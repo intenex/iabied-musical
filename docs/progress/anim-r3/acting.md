@@ -354,3 +354,81 @@ arm then raises, so it reads as a dark bar across an open palm (`out/r3/acting2/
 the phone's hold closed round its sides (thumb on one long edge, fingers on the other: a preset from r3-hands, used by
 `holdPose0`'s default and PHONE_LAY only while it lies flat). The letter in 19 at 2-14 is now in both hands
 (`a4-sheet.jpg`, top row). June's hand on the laptop: not touched.
+
+## acting3 (the third animator, 2026-11-14 06:33-07:20 UTC; branch `r3-acting3`, worktree `out/wt-r3-acting3`, :5483 / :5583)
+
+**RESUME HERE (acting3).** One 50-minute window before the unattended render. Landed, each behind its switch (table
+below): the seated 'back' rest's far hand truly in the lap, the table hand's fingers together, June's even mouth, the
+standing arms close to the body. Tried and backed out: the box turned further aside, the brows eased on a bowed head.
+Not started: the letter's curled fingers, fingers under the box, the phone's hold, the sit as one move, Felix's point,
+the rest changes moved onto thoughts. Both vite servers are stopped; scratch and evidence in
+`~/code/iabied-musical/out/r3/acting3/` (sheets and QA reports cited below; `qascan.sh <port> <switches> <film ...>` is
+the on-against-off 8 fps scan, and prints NEW / WORSE / GONE; restart the frozen server before each scan, it serves
+the code as it was when it started).
+
+| switch | what | where |
+|---|---|---|
+| `backlap` | the 'back' seated rest's far hand lies in the lap (June, Felix) | perform.ts BACK_LAP, restArms 'back' |
+| `softtable` | a hand lying on the table: fingers loosely together, not fanned | hands.ts HANDS.tableSoft; perform.ts TABLE_FINGERS |
+| `softmouth` | June's mouth and cheeks even on both sides | perform.ts MOUTH_SOFT (after MOUTH_EVEN in faceFor) |
+| `standclose` | standing, Felix's arms hang close to the hips, the elbows a little bent | poses.ts STAND_CLOSE (armsHanging) |
+
+**1. The seated rests (brief item 1).** The find: the rests are already a schedule (hunch, back, lap, table, tableB:
+`npx tsx tools/toyact/rest.mts 01` prints it), but June sat with two palms flat throughout 46-100 because **'back'
+never put its far hand in the lap**: the lap's middle is under the table's top, so `keepAboveTable` lifted the hand onto
+the wood beside the other (`out/r3/acting3/r1/sheet.jpg`: 52, 70, 92 are 'back', both hands flat; 97 is 'lap'). 'back'
+is what TWIN_SUB swaps in, so it is a third of June's seated time. BACK_LAP puts that hand where the 'lap' rest puts
+its own (REST_POSE.lap, lapWho), drawn back until it is `clear` 0.05 m outside the top's edge (the chair is turned to
+the lens, so the far hip is nearer the table) and as far out to the side again plus `side` 0.015 (drawn straight back
+it lay 2.7-3.2 cm inside the hip, the first scan's 15 new self records). After: `r2/sheet.jpg` (52, 70, 92 from the
+front and from behind: one forearm on the table, the other hand at the hip). HANDS.tableSoft is HANDS.table with the
+fan halved ([0.045, 0.005, -0.035, -0.1]; the joints, so the pads' height, are the same): `r3/sheet.jpg`.
+**QA** (`--crops 0 --jump 0 --skin 0`, on against `&toyoff=backlap,softtable`; `qa/scan3.txt`, `scan4.txt`): 01 the
+same 10 records; 16 seven against ten and 19 eight against nine, nothing new: June's left hand 1.0 cm in the laptop
+(16 at 10.1, 49.3, 56.6; 19 at 5.5; brief item 4's second half) is gone with it, the hand is no longer on the table
+there. The skin pass and the continuity pass were not run, and no film but 01, 16, 19 was scanned.
+Left of item 1: the hands loosely together (r3-acting2's steps stand), June's elbow-on-table (CHIN_LISTEN is Felix
+only and plays, 01 at 64), and the rest changes moved onto thoughts (snap each `restSchedule` stretch's start to the
+nearest line start within 1.5 s, after the picks; keep REST_LAP_CLEAR from any hold or drop; scan every film).
+
+**2. June's even mouth (the director, from the second checker: her mouth pulls to one side on a grimace or a wince, 03
+at 22, 07 at 26, 16 at 26 and 42, 17 at 18 and 22).** MOUTH_EVEN capped the corners' four channels and mouthSide; what
+still pulled were the one-sided cheek and deeper squint of the lopsided attitudes (express.ts `wince`: cheekRaiseR 0.25,
+squintR 0.22 against 0.1), the lips' raise and drop, and the speech's own side (lipsync.ts SPEECH_SIDE). MOUTH_SOFT, for
+those in `who` (June): the corners, the lips' raise and drop, the nose's wrinkle and the cheeks within `diff` 0.015 of
+each other, the lower lids within `lids` 0.04, the mouth `side` 0.01 at most; the brows keep their shape.
+`m/pairs1.jpg` ([off | on] at diff 0.03: 16 at 26 and 42, 17 at 18 and 22), `m/pairs3.jpg` (the landed 0.015). It is a
+small step: what is left of the slant in her three-quarter closes is the lens's view of the mouth and the visemes'
+own shapes (lipsync.ts, not mine).
+**Her bowed head in 14~warning at 6-18 (a glower): tried, not landed.** Cutting browDown and the brows' anger by 0.8 as
+the look goes below level changed nothing visible at 8 s (`m/glow.jpg`): the brows are not what glowers there, it is
+the head pitched down with the eyes turned up and across under them. Next: find what bows the head (EXPRESS_STAND's
+slump, the attitude's pitch or the look at a seated Felix) and cap the pitch while she looks at him.
+
+**3. The standing arms (the director, from the checker: Felix stands with his arms held off his body, 04 at 2, 08 at
+14-18, 13 at 6-26).** `armsHanging` hung each wrist 3 cm outside the shoulder line; with round 3's wider shoulders
+that is 6-7 cm off the hips. STAND_CLOSE: Felix's wrist 3.5 cm in, the arm 1.5% shorter (a bent elbow), the hand 1 cm
+further ahead. `st/pairs.jpg` ([off | on], 04 at 2, 08 at 16). Felix only: June's own (1.5 cm in) took her right hand
+2.2 cm into the box as she lets go of it (1.1 before, 01 at 28.88), so hers hang as they did. QA on against
+`&toyoff=standclose` (`qa/scan5.txt`): 04 the same 24 records, 13 the same 10; 08 was seen in stills only. Not done: the hips pushed forward (standPose's pitch and lean are 0.02 each; the swayback is in the sculpt's
+pelvis and belly or in weightShift, not looked at), the weight on one leg while something is held.
+
+**4. Tried and backed out: the box turned further aside** (brief item 3: out of Felix's close at 24-28). The resting
+box at 1.05 rad round instead of BOX_REST.turn 0.7: June's near arm then crosses her whole chest in her own close (23 s)
+and the box is still in the lower left of his (`b1/sheet.jpg` against `b0/sheet.jpg`). The box is in his frame because
+of where she stands (her mark is the blocking's): it wants her mark a half step back in `content/show`, or that close's
+camera a little higher; neither is this file's.
+
+**5. Looked at only: Felix's point at June (brief item 5, 16 at 29.5-31.8).** `FELIX gesture point` plays
+gestures.ts `aimPointArm` (AIM_POINT: the wrist at `reach` 0.95 of the arm along the line from the shoulder to her), but
+on screen the elbow is up at shoulder height and the forearm lies across his chest, the hand a forearm's length from
+the shoulder (`p0/sheet.jpg`: 30.2, 31): something after it pulls the wrist in or plays it at part weight (his other
+hand holds the mug: POINT_WARN, the elbow's lift over the mug, the hands' `apart`, the laptop's AVOID_BOX are the
+candidates). Next: `&toyrestdebug`-style trace of the wrist through `trace?.()` in perform.ts at 30.5, find the layer
+that shortens the reach, then hold it out straight from the shoulder through the line.
+
+**What's left, ranked (acting3):** 1. the letter gripped (brief item 2; the checker sees it between open hands in 01
+9:16 at 17 and laid on two open palms at 25-27: a grip at the sheet's bottom edge with the fingers curled under, a
+preset in hands.ts and its place in `holdPose` / LETTER_TWO); 2. Felix's point (above); 3. the standing swayback and
+the weight on one leg; 4. June's bowed glower (14~warning); 5. the phone's hold (02 at 2-14); 6. the box from
+underneath and out of Felix's close; 7. the sit as one move; 8. rest changes on thoughts.

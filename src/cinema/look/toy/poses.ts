@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { anim3On } from './anim.ts';
 import { HANDS, frameZY, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type ToyCharacter } from './character.ts';
 
 /**
@@ -62,6 +63,17 @@ export function standHabit(c: ToyCharacter, s: number, k: number): { fwd: number
 /** a hanging hand's fingers' way: down, `HANG_TILT` forward (tan) and a touch out, and the habit's `tilt` forward more */
 const HANG_TILT = 0.12;
 export const hangZ = (fw: THREE.Vector3, out: THREE.Vector3, tilt: number) => new THREE.Vector3(0, -1, 0).addScaledVector(fw, Math.tan(Math.atan(HANG_TILT) + tilt)).addScaledVector(out, 0.04);
+/**
+ * r3:acting3 STAND_CLOSE (`&toyoff=standclose`): with round 3's wider shoulders and slimmer waist the arms hung straight
+ * down 3 cm outside the shoulder line, 6-7 cm off the hips: arms held off the body (the checker: Felix in 04 at 2, 08 at
+ * 14-18, 13 at 6-26). Per character the wrist comes `in` m toward the hip, the arm `bend` of its length shorter (the elbow
+ * a little bent) and the hand `fwd` m further ahead
+ */
+const STAND_CLOSE = {
+  on: anim3On('standclose'),
+  // (Felix only: June's at in 0.015, bend 0.012, fwd 0.008 took her right hand 2.2 cm into the box as she let go of it, 1.1 before, 01 at 28.88)
+  who: { felix: { in: 0.035, bend: 0.015, fwd: 0.01 } } as Record<string, { in: number; bend: number; fwd: number }>,
+};
 /** arms hanging at the sides, a little forward, elbows soft (and, by `habit` 0..1, each character's own, STAND_ARMS) */
 export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean = 0, habit = 0): { L: ArmPose; R: ArmPose } {
   const D = c.dims;
@@ -70,7 +82,10 @@ export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number,
   const mk = (s: number): ArmPose => {
     const hb = standHabit(c, s, habit);
     const shoulder = pelvis.clone().addScaledVector(UP, D.shoulderY).addScaledVector(lft, D.shoulderX * s).addScaledVector(fw, lean * D.shoulderY);
-    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94 + hb.up).addScaledVector(lft, (0.03 + hb.out) * s).addScaledVector(fw, 0.04 + hb.fwd);
+    // r3:acting3 STAND_CLOSE: the hanging hands in by the hips and the elbows a little bent (the wrist `in` m inside its old
+    // place, `bend` of the arm's length shorter, `fwd` m further ahead)
+    const SC = STAND_CLOSE.on ? STAND_CLOSE.who[c.id] : undefined;
+    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * (0.94 - (SC?.bend ?? 0)) + hb.up).addScaledVector(lft, (0.03 - (SC?.in ?? 0) + hb.out) * s).addScaledVector(fw, 0.04 + (SC?.fwd ?? 0) + hb.fwd);
     const hand = frameZY(hangZ(fw, lft.clone().multiplyScalar(s), hb.tilt), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3 + hb.turn));
     return { wrist, hand, fingers: { ...HANDS.relaxed, wrist: HANG_WRIST }, pole: lft.clone().multiplyScalar(0.3 * s).addScaledVector(fw, -1) };
   };
