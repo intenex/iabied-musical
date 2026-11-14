@@ -49,9 +49,14 @@ nail plates. Every preset, grip and contact works as before (the QA's book-01 co
    Tried and backed out: `HANDS.carry` with the thumb laid on the box's side (`thumbAim`): the QA found June's right hand
    1.2 cm into the box as she sets it down (01 at 28.9), and the film's camera at 1-6 doesn't show the thumbs.
 
-**Next, in order (the director's cut-down list, 2026-11-13):** the presets and grips book-01 uses (the letter in both hands,
-flat on the table, round the glass, the box, the mug), then 16's point and face rub. Skipped this round: finger motion,
-Ada and Okafor (their styles exist and bake; nobody has judged them).
+**What's left, ranked**
+1. Hand size (`DIMS.hand`, r3-body's): see Asks. The largest gap left against the reference.
+2. The letter in both hands and the box carried from underneath (r3-acting's placement; see Asks).
+3. The nail bed is not sculpted (the plate sits on the fingertip's own curve); a flatter bed under it would read in closes.
+4. Volume at a tight bend: plain linear skinning. A half-turn helper bone per joint (appended after the 16 in
+   `HAND_BONES`, posed by `poseHand`) would hold the knuckle's ball through a fist.
+5. Finger motion (settle after the wrist, no pops between presets) and Ada's and Okafor's hands: not started. Their
+   styles exist and bake (seen in 19 and 10: nothing broken); nobody has judged them.
 
 **How to verify**
 ```bash
@@ -65,7 +70,11 @@ npx tsx render/frames.ts --video book-01 --at 12 --out <dir> --base $B --q '&toy
 npx tsx render/toy-qa.ts --video book-01 --base $B --crops 0 --jump 0 --skin 0 --out <dir>   # the contacts
 ```
 QA, book-01 (8 fps scan, no crops): baseline at anim-r3 2ca71a1d = foreground 1, self 2 (4.1 cm), held-inside 2 (1.3 cm),
-penetration 1 (1.0 cm), twin-hands 1. With the new hands: the same five rows, the same numbers.
+penetration 1 (1.0 cm), twin-hands 1. At landing 5 (with the others' work rebased in): foreground 1, self 2 (4.1 cm),
+held-inside 2 (1.5 cm, the letter against Felix's arm at 22.6), twin-hands 1, no penetration.
+QA, book-16: baseline 6 penetrations (1.1 cm), two of them June's left hand in the laptop for 5.3 s and 4.3 s
+(26.3-31.5, 35.1-39.4). At landing 5: 8 (1.5 cm): her hand on the laptop only in single frames (10.1, 30.3, 31.4, 39.3);
+the rest are arms against the table, a mug and the phone (the new proportions').
 
 **Cost.** The hand bakes per character now (it was one for all): two hands and two nail sets for a two-hander instead of
 one hand. Frame time is unchanged (the mesh is the same density, `HAND_BAKE.cell`).
@@ -94,4 +103,22 @@ under a millimetre.
 
 ## Asks
 
-- r3-acting / the director: see the letter hold above.
+- **r3-body: bigger hands (`DIMS.hand`).** Against the reference the hands are small for the new, smaller heads: in
+  `ref_017` Felix's fist is about half his face's height wide, ours about a third. Trials (rig.ts changed locally only,
+  never landed; before/after in `~/code/iabied-musical/out/r3/hands/evidence/`):
+  - felix 1.16, june 1.09: 16's point (30.3) and brow rub (45.3) read better; toy-qa book-01 stays at the baseline
+    (one penetration, June's left hand and the box as she sets it down, 1.1 cm at 28.6; self 4.3 cm from 4.1);
+    toy-qa book-16 goes from 8 penetrations to 11, the three extra all June's left hand on the laptop at the 1.0 cm
+    threshold (single frames at 36.1, 37.0, 56.6). No blocking change needed.
+  - felix 1.26, june 1.18: an adult's hand at once (the rub covers the brow), but toy-qa book-01 goes to 9 penetrations
+    (worst 3.4 cm): seven are Felix's resting left hand overlapping the glass beside it (35.3, 52.8-54.5, 65.3-66.9,
+    92.1, 97.5). It needs the rest spot by the glass moved about 2 cm (perform.ts), and `PAGE_GRIP.k` re-solved.
+  The wrist ball, June's cuff bore and the cup grips follow the scale on their own.
+- **r3-acting: the letter in both hands** (above): a two-handed hold at the page's bottom corners, its text toward the
+  lens as the reference has it. `thumbAim(dir, pad)` and a loose-fist preset are what hands.ts can give it; the grip
+  frame and the hands' placement are perform.ts's and character.ts's `PAGE_GRIP`.
+- **r3-acting: the box** (`ref_021`): fingers under the base, thumbs up the sides. Ours: both hands flat on the sides
+  (`GRIPS.side`, `HANDS.carry`), the thumbs inside the box. The hands need to sit lower on the box (the prop's grip
+  points) before `HANDS.carry` can curl under it.
+- **r3-acting: a hand on the table** is pitched down from a raised wrist (the arm's pose); the reference's lies with its
+  heel on the wood. `HANDS.table`'s pads and heel are level when the hand frame is.
