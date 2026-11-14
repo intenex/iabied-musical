@@ -355,8 +355,8 @@ book-02, 05, 06, 12, 14: **0 issues in each** (`out/r3/lips2/qa/<film>/<film>-qa
 
 **State (wrapped).** Branch `r3-lips3` (pushed; the worktree `out/wt-r3-lips3` and both dev servers, :5484 and :5584,
 are stopped). Scratch `~/code/iabied-musical/out/r3/lips3/`: `wl-all-base.txt` (every word's lead, all 37 films, the
-outliers listed), `pucker-cmp.jpg` and `pk4/row.jpg` (the pucker before and after), `tr-base.json` (the lips trace this
-pass started from). Landed: `tools/toyface/wordlead.mts` (the measure), `puckerbare` (face-rig.ts), `puckerhole`
+outliers listed), `pucker-cmp.jpg` and `pk4/row.jpg` (the pucker before and after), `chk/chk.jpg`, `chk0/felix-cmp.jpg`
+(the checks after landing); the stills and traces they were made from were deleted. Landed (dd5d8f86c): `tools/toyface/wordlead.mts` (the measure), `puckerbare` (face-rig.ts), `puckerhole`
 (face.ts). **lipsync.ts and speech-align.ts were not changed**: the lips trace is identical to before (lipstrace +
 lipsdiff, 45,907 frames), tsc clean, and `npx tsx tools/toyface/speechalign.mts` writes speech-align.ts byte for byte as
 committed (so a generator change shows as exactly the words it moves). Frame cost: none.
@@ -418,7 +418,10 @@ hold it to the consonant's `snd` + about 0.02); then run wordlead.mts again and 
 
 Stills, before over after, enlarged: `out/r3/lips3/pucker-cmp.jpg` (16 26.13, 07 25.83, 07 26.47; this one at `lit` 0.5),
 `out/r3/lips3/pk4/row.jpg` (07, before | after at the landed 0.75). Both switches are sculpt switches (`lipsr3` turns
-them off too). Not re-checked: the lab's OO / W tiles on Felix, Ada, Okafor; the face QA.
+them off too). Checked after landing (dd5d8f86c): 01 at 16.87, 41.07, 82.47, 19 at 52.6 and 54.1, 16 at 30.6 at the films' own
+framing (`out/r3/lips3/chk/chk.jpg`): nothing broken; Felix's "Don't use" 16 30.6 and 31.0 off over on
+(`out/r3/lips3/chk0/felix-cmp.jpg`): his sealed pout's hole a little lighter with the teeth's edge in it, the open "oh"
+the same. Not re-checked: the lab's OO / W tiles on Ada and Okafor; the face QA.
 
 **Her mouth pulling to one side** at 03 22, 07 26, 08 34, 13 30, 15 38, 17 18 and 22, 16 26 and 42: **not the speech's.**
 At all nine the lip-sync's own left and right differ by 0.04-0.07 on any channel and its `mouthSide` is 0.01-0.02
@@ -430,6 +433,10 @@ and in a three-quarter view the pucker's hole sat off to one side (fixed above).
 1. The by-design early jaw through a nasal, an l or an aspirated stop (above: "nine", "Turns").
 2. "Don't use" 16 30.70-31.07 holds one pucker (r3-lips2's item 3) and F/V's lead (LEAD.fv 0.065; "from" 19 52.40):
    not touched this pass.
-3. The pucker in the lips lab on Felix, Ada and Okafor with `puckerbare` and `puckerhole`; the face QA on 03, 07, 16.
+3. **Felix's open "oh" shows a bright red tongue under a white bar of lower teeth** ("Don't" 16 30.6, funnel 1.0 on a jaw
+   of 0.4, seen from above; it was so before this pass, `out/r3/lips3/chk0/felix-cmp.jpg`): `teethlit` lights the whole
+   inside of an open rounding. Shade the tongue and the lower row there (face.ts: TONGUE_DIM.k lower under a funnel, or
+   TEETH_LIT.round nearer 0.85 for the lower set alone).
+4. The pucker in the lips lab on Ada and Okafor with `puckerbare` and `puckerhole`; the face QA on 03, 07, 16.
 
 **Asks.** r3-acting3: the nine frames above are the expression's side pull (the speech's is even).
