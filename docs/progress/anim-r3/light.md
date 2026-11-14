@@ -89,7 +89,11 @@ UTC). What's left is under "Next".
      still aims at the plan's camera: watch the eyes in swung singles.
    - `R3_PULL.read`: a close on someone holding a page or phone up widens about the eye-line until the lower hand is at
      `hand` 0.9 of the frame (at most `max` 1.6x), but only as far as the step back then brings the lens to `lens` 36 deg
-     or under. In 01's close at 9.23 that is none (below).
+     or under. Such a medium may take in a little of the other and their props as a soft foreground (`other` 0.04 of the
+     frame, `props` 1.5 of intrusion more than the plan's camera; `&toyr3read=0,0` for none). **01's close of Felix at
+     9.23 (the director's item 1) now plays from 1.6 m on a 45 mm, 1.35 m up (0.9 m, 31 mm, 1.17 m before), the letter
+     and the hands mostly in frame, June's sleeve and the box's corner soft at the lower left** (`cmp/r5.jpg`; `cmp/r4.jpg`
+     is the looser `&toyr3read=0.12,1.5`: the whole letter and hands at 37 mm with a quarter of the frame June).
    - Checked on 01 at 12, 17, 38, 41, 85, 93.5 and 16 at 12, 20, 33, 45 (`cmp/r2.jpg`, `cmp/r3-16.jpg`); other films'
      swung shots are not looked at yet: list them with `&toycamdebug` (`[toy-pull] ... swing`).
 
@@ -99,15 +103,14 @@ UTC). What's left is under "Next".
   (head 0.70, 1.15, 0.05) looks up at June standing behind the table (-0.03, 1.41, -0.55), his face pitched up about 17
   deg, and the close's camera stands at his own head height (1.17) 0.9-1.0 m off on the pin's `k` 0.7 dolly, so it looks
   up under his face. R3_PULL finds no step back (`[toy-pull] ... stopped by other,other,other,other,props,props,props`):
-  June and her box stand beside the lens's axis and come into the frame as it backs off. The rise, the swing and the
-  reader's medium are now in (item 6) and none frees this shot: the rise is 5 cm (he looks down at the letter for much
-  of it, so the mean pitch is small), a 0.45 rad swing buys 1.08x (the box, `props`), and the medium without a step back
-  is a 58 deg lens at 0.9 m (tried: head, shoulders, hands and letter in frame, but a wide-angle picture with June's
-  cardigan and box soft at the left edge; not landed). What is left to choose between: (a) let a reader's medium keep a
-  soft foreground of the other (relax `other` and `props` in `ok()` to about 10% of the frame for it) and take the step
-  back to about 1.5 m; (b) re-pin the shot by hand (`&toyadjset=9.23:<ang>:1:<dy>`, then the read-back and
-  `genapproved.py`); (c) ask for June to stand a step further from the table's end in 9-22 (the blocking is not this
-  file's).
+  June and her box stand beside the lens's axis and come into the frame as it backs off. Done as far as item 6's
+  reader's medium goes (1.6 m, 45 mm, 1.35 m up, a small soft foreground). Still short of ref_017: the hands are cut at
+  the frame's bottom at 17 s, the lens is a 45 mm not a 65, and the background is the door wall, not the window (he faces
+  June's chair; the window is behind the camera's side). To go further: `&toyr3read=0.12,1.5` (more of June in the
+  foreground), a hand re-pin (`&toyadjset=9.23:<ang>:1:<dy>`, then the read-back and `genapproved.py`), or June a step
+  further from the table's end in 9-22 (the blocking is not this file's). The reader's medium is not yet looked at in
+  the other films' reading closes (11's phone, 17's letter, 19's page): list them with `&toycamdebug` (`[toy-pull] ...
+  wide`).
 - **Item 3, the city lights as square clusters.** The lit windows are small quads on the city's facades (set-night /
   the city, r3-set's), and the lens is four views at `&toysamples=4`: each window shows as four soft squares. Asks for
   r3-set below; on this side, more lens views on a face (`STROBE.min` 4 -> 8 for closes, singles and OTS: up to 2x those

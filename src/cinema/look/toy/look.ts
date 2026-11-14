@@ -248,6 +248,8 @@ const R3_FRAME = {
  * a medium, as far as the step back then brings the lens to `read.lens` deg or under) and `swings` (round the subject where
  * straight back is blocked). `&toyr3pull=0` off; `&toyr3pull=close,single,max` to try.
  */
+/** look-dev: `&toyr3read=other,props`: how much more of the other (share of the frame) and of their props (intrusion) a reader's medium may take in as a soft foreground (R3_PULL.read.other, .props; `&toyr3read=0,0`: none) */
+const R3_READ_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3read')?.split(',').map(Number) : undefined;
 const R3_PULL_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3pull') : null;
 const R3_PULL_QV = R3_PULL_Q && R3_PULL_Q.includes(',') ? R3_PULL_Q.split(',').map(Number) : null;
 const R3_PULL = {
@@ -267,9 +269,13 @@ const R3_PULL = {
   /**
    * a reader's close plays as a medium: where the subject holds a page or a phone up (pageWeight) at half the samples or
    * more, the lens widens about the eye-line until the lower hand sits `hand` of the frame's height from the top, at most
-   * `max` times (the reference's ref_017: head, shoulders, both hands and the letter in the frame)
+   * `max` times (the reference's ref_017: head, shoulders, both hands and the letter in the frame), as far as the step back
+   * then brings the lens to `lens` deg or under. Such a medium may take in a little of the other and of what they hold as a
+   * soft foreground at the frame's edge (`other` more of the frame, `props` more intrusion than the plan's camera has): in
+   * 01's close of Felix at 9.23 June stands with her box beside the lens's axis, and with none allowed the camera stayed
+   * 0.9 m from him on a 31 mm; with it, 1.6 m on a 45 mm, her sleeve and the box's corner soft at the lower left
    */
-  read: { hand: 0.9, max: 1.6, lens: 36 },
+  read: { hand: 0.9, max: 1.6, lens: 36, other: R3_READ_Q?.[0] ?? 0.04, props: R3_READ_Q?.[1] ?? 1.5 },
   /**
    * where straight back is blocked (the other stands beside the lens's axis and would come into the frame: June and her
    * box in 01's close of Felix at 9.23), the camera may first swing this far round the subject, away from the other (rad;
@@ -2078,11 +2084,11 @@ class ToyLook implements Look {
             why = 'body';
             if (bo && bodyGap(c.pos, bo) < R3_PULL.gap) return false;
             why = 'other';
-            if (bo && otherRayShare(c, bo, a, aspect) > share0 + 0.005) return false;
+            if (bo && otherRayShare(c, bo, a, aspect) > share0 + 0.005 + (wd > 1 ? R3_PULL.read.other : 0)) return false;
             why = 'near';
             if (setNear(c, aspect) > Math.max(SET_NEAR.ok, near0)) return false;
             why = 'props';
-            if (intrusion(c, blockers, aspect) > intr0 + 1e-3) return false;
+            if (intrusion(c, blockers, aspect) > intr0 + 1e-3 + (wd > 1 ? R3_PULL.read.props : 0)) return false;
             why = 'cover';
             if (faceCover(c, a, cover) > cov0 + 1e-3) return false;
             why = 'coats';
