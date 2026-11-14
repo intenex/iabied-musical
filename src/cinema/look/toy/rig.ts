@@ -293,7 +293,8 @@ export const FACE: Record<CharId, FaceSpec> = {
     ear: { c: [0.099, 0.128, -0.012], r: [0.0095, 0.027, 0.018] },
     // (r3:face2: r 0.0395: a larger ball in an opening of the same width (HEAD2.eye in / out): a taller eye and a larger iris)
     // (r3:face3: x 0.044 r 0.042 with HEAD2.eye in 0.6 / out 0.64: each eye 0.24 of the face's width against ref_073's 0.31; the
-    // director: widen them toward 0.29, nine-tenths of an eye-width between them. Step 1: 0.26)
+    // director: widen them toward 0.29, nine-tenths of an eye-width between them. Step 1: 0.26, and the stop: x 0.0505 r 0.047 with in 0.64 / out 0.7, 0.28, put the far eye's outer corner on the face's outline in
+    // three-quarter and the shut lid's mound past it; x 0.0485 r 0.046 with 0.63 / 0.68, 0.27, still bulged the outline in a blink)
     eye: { x: 0.047, y: 0.146, ...ADULT_EYE, r: 0.045, proud: 0.135 },
     // (r3:face2: arch 0.007: a soft arch over the taller eye) (r3:face3: x 0.048, out with the eye)
     brow: { x: 0.051, y: 0.18, len: 0.064, th: 0.0068, arch: 0.0105, tilt: -0.02 },
@@ -332,7 +333,8 @@ export const FACE: Record<CharId, FaceSpec> = {
     // still rounder and shorter than ref_081's long face; the lower face 7 mm longer, the chin lower and forward, a little narrower)
     jaw: { c: [0, 0.081, 0.022], r: [0.094, 0.088, 0.092], k: 0.05 },
     chin: { c: [0, 0.02, 0.073], r: [0.05, 0.033, 0.04], k: 0.036 },
-    cheek: { c: [0.05, 0.096, 0.062], r: [0.044, 0.046, 0.044], k: 0.032 },
+    // (r3:face3: c.x 0.05 r.x 0.044: wide at the cheekbones against ref_017 / ref_081; the mid-face a little narrower)
+    cheek: { c: [0.047, 0.096, 0.062], r: [0.042, 0.046, 0.044], k: 0.032 },
     nose: { y: 0.096, r: [0.015, 0.013, 0.014], k: 0.013, lift: 0.002 },
     ear: { c: [0.115, 0.124, -0.012], r: [0.0105, 0.03, 0.02] },
     // (x 0.049 r 0.034 after the first review, which was June's: against ref_017 his eyes were small and wide-set)

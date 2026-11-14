@@ -171,14 +171,15 @@ export const HEAD2: Partial<Record<CharId, Head2>> = {
     // (up 0.42, down 0.385 with the lash line at 0.30: small and heavy for her face, a pale band under the iris; taller, not wider)
     // (in 0.64, out 0.68 on the 0.0395 ball: the same width on the larger ball, so the eye is taller, not wider)
     // (down 0.345: in an upward look, 01 at 46 and 58, a pale crescent of ball still showed under the iris; the lower edge over the iris's lower sixth)
-    // (r3:face3: in 0.6, out 0.64 on the 0.042 ball: narrower on the face than the reference's; wider, step 1)
+    // (r3:face3: in 0.6, out 0.64 on the 0.042 ball: narrower on the face than the reference's; wider, step 1; 0.63 / 0.68 and 0.64 / 0.7 backed out, rig.ts FACE.june.eye)
     eye: { skin: 1.056, k: 0.2, up: 0.5, down: 0.305, in: 0.62, out: 0.67, tilt: 0.11, n: 1.8, edge: 0.0022 },
     ear: { rim: [0.62, 0.74], bowl: 0.55, lobe: 0.0075, tragus: 0.0042 },
     // (r3:face3: without it the side of her head ran from the ear to the neck as one bowl, no jaw line in profile, ref_045)
     angle: { c: [0.047, 0.066, -0.006], r: [0.016, 0.017, 0.03], k: 0.025 },
   },
   felix: {
-    orbit: { c: [0.058, 0.14, 0.056], r: [0.043, 0.05, 0.043], k: 0.03 },
+    // (r3:face3: c.x 0.058 r.x 0.043, in with the cheek)
+    orbit: { c: [0.055, 0.14, 0.056], r: [0.041, 0.05, 0.043], k: 0.03 },
     // (ridge c.z 0.077 and the nose root's valleys 0.005 deep: under the lamp his sockets were dark hollows, menacing at 16 31; the brows carry the sternness)
     ridge: { c: [0.042, 0.188, 0.072], r: [0.05, 0.028, 0.034], k: 0.034 },
     muzzle: 0.002,
