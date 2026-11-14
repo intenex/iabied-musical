@@ -184,3 +184,8 @@ started from). `eyes.ts` and the lid run-time in `face.ts` have no owner now (th
   [0.05, 0.033, 0.04] (7 mm lower and forward), the cheek 2 mm narrower, the mouth at y 0.052. The stubble follows (it is
   measured off FACE). Evidence: `out/r3/face2/g1/felix.png` (the lab: before, then front, three-quarter, profile), `g1/film.jpg`
   (01 at 16 and 84, 16 at 24, 10 at 30), `ref/felix.jpg` (`ref_081`, `ref_017` over the head before).
+- **f2-4, June's chin up, her lower lid higher.** Measured in eye-widths against `ref_073`, her chin hung about a centimetre
+  low under a mouth a little high: a long narrow lower face. FACE.june: jaw c.y 0.104 r.y 0.071, chin c [0, 0.053, 0.07] r [0.024,
+  0.024, 0.028], mouth y 0.075. The lower lid's edge over the iris's lower sixth (`HEAD2.june.eye.down` 0.305, lidDown -0.285).
+  Evidence: `out/r3/face2/h2/ba.png` (01 at 46 and 58, before and after), `h2/june.png` and `h2/diff.png` (the lab), `h2/cmp.png`
+  (beside `ref_073`).

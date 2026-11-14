@@ -283,8 +283,10 @@ export const FACE: Record<CharId, FaceSpec> = {
     // (the lower face 5 mm shorter: jaw c.y 0.098, chin c.y 0.04, mouth y 0.074 read as a long wide jaw under a low mouth)
     // (r3:face2, the soft heart: jaw r.x 0.07 and cheek c [0.035, 0.108, 0.057] r [0.036, 0.04, 0.04] were flat in the cheeks with
     // a wide lower face; the cheeks fuller, higher and forward under the eyes (not outward), the jaw narrower to the chin)
-    jaw: { c: [0, 0.102, 0.02], r: [0.066, 0.076, 0.082], k: 0.05 },
-    chin: { c: [0, 0.046, 0.071], r: [0.024, 0.025, 0.029], k: 0.04 },
+    // (jaw c.y 0.102 r.y 0.076, chin c [0, 0.046, 0.071], mouth y 0.077: measured in eye-widths against ref_073 the chin hung a
+    // centimetre low under a mouth a little high, a long narrow lower face; the chin up, the mouth 2 mm down)
+    jaw: { c: [0, 0.104, 0.02], r: [0.066, 0.071, 0.082], k: 0.05 },
+    chin: { c: [0, 0.053, 0.07], r: [0.024, 0.024, 0.028], k: 0.04 },
     cheek: { c: [0.034, 0.112, 0.061], r: [0.037, 0.038, 0.04], k: 0.036 },
     nose: { y: 0.104, r: [0.011, 0.01, 0.0105], k: 0.012, lift: 0.003 },
     ear: { c: [0.099, 0.128, -0.012], r: [0.0095, 0.027, 0.018] },
@@ -292,7 +294,7 @@ export const FACE: Record<CharId, FaceSpec> = {
     eye: { x: 0.044, y: 0.146, ...ADULT_EYE, r: 0.042, proud: 0.135 },
     // (r3:face2: arch 0.007: a soft arch over the taller eye)
     brow: { x: 0.048, y: 0.18, len: 0.064, th: 0.0068, arch: 0.0105, tilt: -0.02 },
-    mouth: { y: 0.077, hw: 0.034 },
+    mouth: { y: 0.075, hw: 0.034 },
     iris: FAMILY.iris,
     // (r3:face: 0.6 and 0.24 on the old 0.0325 ball; the same iris on the larger ball, white either side of it)
     // (r3:face2: 0.36 under a lash line at 0.30; the almond is taller now and the iris fills it from lid to lid)
@@ -310,7 +312,7 @@ export const FACE: Record<CharId, FaceSpec> = {
     // (the upper lid over the top fifth of the iris, the lower lid up to it: wider, 0.45 and -0.43, she stared)
     // (r3:face2: 0.25 and -0.36 read small and heavy with a pale band under the iris; the lash line a little under the iris's top, the lower rim at its bottom)
     lidUp: 0.31,
-    lidDown: -0.325,
+    lidDown: -0.285,
     lash: FAMILY.lash,
     wing: 1,
     lashTh: 0.0013,
