@@ -25,6 +25,10 @@ channel working on it. Ada and Okafor are untouched (no `HEAD2` entry: the toy's
    `squint` already), grimace with teeth, surprise.
 
 **Landed**
+- landing 4: the smile on the new heads (`SMILE2`, in `lipCornerPull`): the whole lip line curves up to the corners, wider
+  and back on the teeth, the lips thinner (the toy's lifted a bump at each corner: a curl at each end of a straight mouth);
+  Felix gets `SMILE_CHEEK`. `out/r3/face/w15/sheet.jpg` (smile and laugh, front and three-quarter). The eyes shut in a smile
+  there: that is the lids' run-time gains, sized for the toy's aperture (asked of r3-eyes, below).
 - landing 3: a shut eye reads as a closed lid with its lash line (was an empty socket: `face.ts` flattened the shut eye,
   `LID_SHUT`, and the lid sank under the opening's rim; off for `HEAD2` heads, marked `// r3:face`); the skin over the lid
   shells thinner (`HEAD2.eye.skin` 1.056, `edge` 0.0022), so the rim round a shut lid is a faint fold. `out/r3/face/w14/sheet.jpg`.

@@ -983,7 +983,16 @@ export const NASOLABIAL = { top: [1.3, -0.5] as [number, number], end: [1.32, -0
  */
 export const SMILE_CHEEK: Partial<Record<CharId, { fold: number; width: number; reach: number; appleUp: number; appleFwd: number; appleR: number }>> = {
   june: { fold: 0.15, width: 0.016, reach: 0.045, appleUp: 0.0036, appleFwd: 0.0028, appleR: 0.036 },
+  // (r3: Felix's as June's, a little more fold: a man's cheek)
+  felix: { fold: 0.3, width: 0.015, reach: 0.042, appleUp: 0.0032, appleFwd: 0.0024, appleR: 0.036 },
 };
+/**
+ * THE SMILE ON A HEAD2 HEAD (SMILE2; head units × k, at lipCornerPull 1). The toy's smile lifted a bump at each corner
+ * (0.0066): on fuller lips only the outer third rose, a curl at each end of a straight mouth. Here the corner's own lift is
+ * `corner`, and the whole lip line near it (within `reach` of the line) rises on a parabola to `curve` at the corner, goes out
+ * `wide` and back onto the teeth `back`; each lip thins by `thin` (its far border toward the line, the edges kept together)
+ */
+export const SMILE2 = { corner: 0.0046, curve: 0.0042, wide: 0.003, back: 0.0016, thin: 0.0009, reach: 0.016 };
 /** a smile's corner: how far it goes back into the face (head units × k, at lipCornerPull 1) */
 export const SMILE_CORNER = { back: 0.0024 };
 export const CORNER = {
@@ -1398,7 +1407,16 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       const [nb, nl] = nasolabial(x, y, z);
       const N = NASOLABIAL, fo = SC?.fold ?? 1;
       // (the corner back SMILE_CORNER.back: at 0.0034 its pit's lower rim drew a second crease under the corner, critic r12)
-      return [(0.0034 * c + 0.0008 * ch + N.out * fo * nb) * k, (0.0066 * c + (SC?.appleUp ?? 0.0025) * ch + N.lift * fo * nb) * k, (-SMILE_CORNER.back * c + (SC?.appleFwd ?? 0.0016) * ch + N.bulge * fo * nb - N.dip * nl) * k];
+      let dx = 0.0034 * c, dy = 0.0066 * c, dz = -SMILE_CORNER.back * c;
+      // (SMILE2, a HEAD2 head's smile: the whole lip line curves up toward the corner, wider and back on the teeth, the lips thinner)
+      if (HEAD2[id]) {
+        const par = leftOf(x) * Math.min(1.2, Math.abs(x) / hw) ** 2 * region(x, y, z, SMILE2.reach, 1.0, 1.5);
+        const thin = (lipD(x, y, z, s) - lipU(x, y, z, s)) * leftOf(x) * seal(x, y);
+        dx = 0.0034 * c + SMILE2.wide * par;
+        dy = SMILE2.corner * c + SMILE2.curve * par + SMILE2.thin * thin;
+        dz = -SMILE_CORNER.back * c - SMILE2.back * par;
+      }
+      return [(dx + 0.0008 * ch + N.out * fo * nb) * k, (dy + (SC?.appleUp ?? 0.0025) * ch + N.lift * fo * nb) * k, (dz + (SC?.appleFwd ?? 0.0016) * ch + N.bulge * fo * nb - N.dip * nl) * k];
     },
     lipCornerDepressL: (x, y, z, s) => {
       const c = corner(x, y, z, 0.024) * front(z, mZ - 0.03 * k);
