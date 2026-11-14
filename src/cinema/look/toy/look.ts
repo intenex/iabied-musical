@@ -173,10 +173,38 @@ const CLOSE_OFF = CLOSE_Q === '0';
 const CLOSE_QV = CLOSE_Q && CLOSE_Q.includes(',') ? CLOSE_Q.split(',').map(Number) : null;
 const CLOSE_RIM_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycloserim')?.split(',').map(Number) : undefined;
 const CLOSE_DIR_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyclosedir')?.split(',').map(Number) : undefined;
+/**
+ * THE R3 LIGHT (anim-r3: the cast lit and lensed toward the reference film, ref/anim-ref). `&toyr3=0` plays the look as it
+ * was before the round (every R3 constant below falls back to its old value): the before of any pair.
+ * - R3_CLOSE: the close-up light with more shape. The skin takes less of the room's flat direct light (`direct`), the key
+ *   comes from further round to the lamp's side (`lead`, `min`) and higher (`pitch`) at `k`, so the cheek toward the lens
+ *   falls into a soft shade (the reference's short lighting: June at ref_030, Felix at ref_017); the rim behind the head is
+ *   the night's cool blue (`rimCol`, the window and the sky; warm before, it read as more lamp) at `rim`, so hair and
+ *   shoulders part from the dark walls in the film's warm-key / cool-rim scheme; by the dawn and the day it is the old
+ *   warm one (R3_RIM_DAY).
+ * - R3_GRADE: the film tone curve over the old one (`film`, cinema.ts LookOptions): deeper darks that keep their colour
+ *   (`toe`), a real shoulder so foreheads and the cardigan roll off instead of clipping, and `sat` to hold the skin's
+ *   orange where the curve enriches the mids; only lamps, practicals and glints bloom (`bloomAt`, scene light: at the
+ *   engine's 0.8 every lit face and the cardigan wore an orange haze against the dark walls, the "muddy" read).
+ *   `&toyr3grade=film,contrast,toe,sat,bloomAt` overrides (look-dev).
+ * - R3_LENS: the lens's views melted into one soft disc (`fill`, cinema.ts dofFill; at 4 sub-frames the out-of-focus
+ *   kitchen and the city lights stood as four sharp copies). `&toyr3lens=fill` overrides.
+ */
+const R3_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3') : null;
+const R3_OFF = R3_Q === '0';
+const R3_CLOSE = R3_OFF
+  ? { direct: 0.5, k: 0.45, lead: 0.5, min: 0.6, pitch: 0.35, rim: 35, rimCol: 0xffc9a0 }
+  : { direct: 0.3, k: 0.8, lead: 0.9, min: 0.7, pitch: 0.45, rim: 48, rimCol: 0xb0c4ff };
+/** the rim's colour by day (the dawn's sun and the day's window are warm: a blue rim there read as blue hair, 19 at 54) */
+const R3_RIM_DAY = 0xffc9a0;
+const R3_GRADE_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3grade')?.split(',').map(Number) : undefined;
+const R3_GRADE = { film: R3_GRADE_Q?.[0] ?? 0.6, contrast: R3_GRADE_Q?.[1] ?? 1.35, toe: R3_GRADE_Q?.[2] ?? 0.6, sat: R3_GRADE_Q?.[3] ?? 0.92, bloomAt: R3_GRADE_Q?.[4] ?? 1.2 };
+const R3_LENS_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyr3lens')?.split(',').map(Number) : undefined;
+const R3_LENS = { fill: R3_LENS_Q?.[0] ?? 1.2 };
 const CLOSE_LIGHT = {
-  direct: CLOSE_QV?.[0] ?? 0.5,
-  key: { k: CLOSE_QV?.[1] ?? 0.45, lead: CLOSE_DIR_Q?.[0] ?? 0.5, min: 0.6, max: 1.25, pitch: CLOSE_DIR_Q?.[1] ?? 0.35 },
-  rim: { i: CLOSE_QV?.[2] ?? 35, yaw: 0.5, pitch: 0.3, dist: CLOSE_RIM_Q?.[2] ?? 0.55, w: CLOSE_RIM_Q?.[0] ?? 0.25, h: CLOSE_RIM_Q?.[1] ?? 0.25, col: 0xffc9a0 },
+  direct: CLOSE_QV?.[0] ?? R3_CLOSE.direct,
+  key: { k: CLOSE_QV?.[1] ?? R3_CLOSE.k, lead: CLOSE_DIR_Q?.[0] ?? R3_CLOSE.lead, min: R3_CLOSE.min, max: 1.25, pitch: CLOSE_DIR_Q?.[1] ?? R3_CLOSE.pitch },
+  rim: { i: CLOSE_QV?.[2] ?? R3_CLOSE.rim, yaw: 0.5, pitch: 0.3, dist: CLOSE_RIM_Q?.[2] ?? 0.55, w: CLOSE_RIM_Q?.[0] ?? 0.25, h: CLOSE_RIM_Q?.[1] ?? 0.25, col: R3_CLOSE.rimCol },
 };
 /**
  * RIM_CLEAR: the close-up rim's panel stays out of the furniture. It stands `dist` behind the head wherever the furniture
@@ -1028,6 +1056,16 @@ class ToyLook implements Look {
     G.contrast = 1.04;
     G.saturation = 1.04;
     G.lift = [0.004, 0.005, 0.009];
+    if (!R3_OFF) {
+      // (the film curve: R3_GRADE)
+      G.film = R3_GRADE.film;
+      G.filmContrast = R3_GRADE.contrast;
+      G.filmToe = R3_GRADE.toe;
+      G.saturation *= R3_GRADE.sat;
+      G.bloomThreshold = R3_GRADE.bloomAt;
+      // (the lens's copies filled: R3_LENS)
+      G.dofFill = R3_LENS.fill;
+    }
     this.set.grade?.(G, f);
   }
 
@@ -2403,7 +2441,7 @@ class ToyLook implements Look {
     return h.multiplyScalar(Math.cos(pitch)).addScaledVector(UP_V, Math.sin(pitch)).normalize();
   }
   /** the close-up rim (CLOSE_LIGHT.rim): a soft panel behind the head, on the side away from the key, facing it */
-  private closeRim(head: THREE.Vector3, cam: THREE.Camera, keySide: number, lit: number) {
+  private closeRim(head: THREE.Vector3, cam: THREE.Camera, keySide: number, lit: number, warm = 0) {
     const sp = this.rimLight;
     if (!sp) return;
     const R = CLOSE_LIGHT.rim;
@@ -2421,6 +2459,7 @@ class ToyLook implements Look {
     sp.lookAt(head);
     sp.updateMatrixWorld();
     sp.color.set(R.col);
+    if (warm > 0) sp.color.lerp(new THREE.Color(R3_RIM_DAY), Math.min(1, warm));
     sp.intensity = R.i * lit;
     return cl;
   }
@@ -2575,7 +2614,7 @@ class ToyLook implements Look {
         // comes back from there: CLOSE_LIGHT)
         eCol.add(new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * Math.min(lampLev, ref) * closeLit * CLOSE_LIGHT.key.k));
         c.setKey(closeKeyV, eCol);
-        const cl = this.closeRim(c.headWorld(), cam, closeSide, closeLit);
+        const cl = this.closeRim(c.headWorld(), cam, closeSide, closeLit, R3_OFF ? 0 : Math.max(ns.dawn, ns.day, ns.grey));
         if (RIM_LOG && cl && cl.at) ((globalThis as any).__toyRimLog ??= []).push({ t: +f.t.toFixed(3), id, d: +cl.d.toFixed(3), at: cl.at, shot: `${f.shot.kind} ${f.shot.t0}` });
       } else c.setKey(eI > 0.005 ? eDir : null, eCol);
       if (scI > 0.005) c.setGlow(sDir, sCol);
