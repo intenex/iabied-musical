@@ -29,7 +29,8 @@ of parallel builders the cast's surfaces were rebuilt on the same skeleton, then
 | set | wood-grain table, June's corrugated box with a succulent, notebook and pens, the letter, clear glass, mugs, small city lights for bokeh | set.md |
 | acting | `EXPRESS`: an attitude per line and per reaction (face, head, shoulders, lean) for speaker and listener; lids capped; `&toyoff=animr3` turns the round's acting off | acting.md |
 | lip-sync | speech shapes refitted to the new lips (teeth show, a boxed jaw, soft rounds, lit teeth in small openings), "AI", the even mouth; `&toyoff=lipsr3` = before | lips.md |
-| integration check | a sweep of ten other films and the interaction QA of 01, 14, 16, 19 | qa.md |
+| integration check | two read-only sweeps (stills of all 37 films), the interaction QA of 01, 14, 16, 19, a programmatic camera sweep | qa.md |
+| Ada and Okafor | the human head, proportions, strand hair and skin for both (wave 3) | cast.md |
 
 **Where the work is:**
 - Branch `anim-r3` (from origin/main 987579aa + `anim-r2` merged). **Nothing is on main, nothing is released, nothing is
@@ -41,23 +42,32 @@ of parallel builders the cast's surfaces were rebuilt on the same skeleton, then
 - `out/review/anim-r3/before/`: 01, 16, 19 at the round's start (e19c840e) for before/after.
 - The reference: `ref/anim-ref/` (gitignored).
 
-**What is NOT done (ranked; the next round starts here):**
-1. **June is not yet as appealing as the reference.** She reads as a person, but the eyes, the lower face and the fringe
-   are short of `ref_030` / `ref_073`. A faint oval crease can still show where the face meets the lid shells ("goggles":
-   qa.md item 1; face.md and eyes.md say what was tried). Judge every change in closes at full size.
-2. **Ada and Okafor are still the toy design** (book-10, 19, 20 and wherever they appear): toy heads next to rebuilt
-   adults. Same treatment: `HEAD2`, strand hair, proportions, hands, skin. Each builder's note has a line on them.
-3. **Only 01, 16, 19 (and stills of ten others) were looked at.** A full interaction QA of all 37 films in both aspects
-   against the round's start has not been run (`render/toy-qa.ts`, `tools/toyqa/finalqa5.sh`, `qadiff.py`); 9:16 was only
-   spot-checked. The pinned cameras were not re-pinned (the framing changes are general rules in `look.ts`).
-4. **Acting left** (acting.md): Felix's letter in both hands, June carrying the box against her body, seated rests, grips
-   with the larger hands (pen in 02, letter in 19), June's hand 1 cm into the laptop, the sit as one move.
-5. **Lip-sync left** (lips.md): nobody has stepped every film's mouths against the voice; "sh"; one-frame pops; face QA on
-   32 films.
-6. **Light and lens left** (light.md): square city bokeh, the cool rim on noses, faces flat in wides, skin parity never
-   measured (`tools/toyqa/skinpar*`), frame cost not measured for the whole look (hair alone is 1.2-1.9x).
-7. **Set left** (set.md): tiles, fridge, window, coats, cabinets; the other scenes' props.
-8. **Release** (the user's call; not started): `docs/progress/show-notes/pixar/pixar-release.md` and `pixar-keeper.md`:
+**What is NOT done (ranked at 07:20 UTC, after wave 3; the next round starts here):**
+1. **June is nearer the reference but not there.** Her eyes are 0.26 of the face's width against the reference's 0.31
+   (wider put the far corner on the outline: it needs a wider face at the eyes; face.md "face3"). A thin outline still
+   shows round a half-lowered lid (01 9:16 at 60). In dim scenes closed lids show their lash line as pale slits (10 at
+   66, 15 at 42): nobody fixed that. Her knot is cut by the frame in bowed closes (light.md "light3" has the cause).
+2. **Felix:** dark bags under the eyes when he looks down (10 at 14 and 30; halved, not gone); a heavy jaw in profile
+   (18 at 3); the letter lies on open palms, not gripped (acting3 was on it at the wrap: see acting.md).
+3. **Ada and Okafor were rebuilt in the last 45 minutes** (cast.md) and judged on a few stills only: no close-up of Ada
+   exists to judge her eyes; Okafor's nose tip shows a paler disc in his singles; five 2-5 mm items at his collar.
+4. **No full QA.** Two read-only sweeps looked at stills every 4 s of all 37 films (qa.md, "qa2" for the second) and the
+   cameras were swept programmatically (0 outside the room, 0 in a solid, 0 blocked, both aspects:
+   `tools/toycam/roomsweep.mts`). The interaction QA (`render/toy-qa.ts`) ran on 01, 14, 16, 19 and 10 only; the 9:16
+   half never ran; nobody watched whole films in motion except scene 01. The pinned cameras were not re-pinned.
+5. **Acting left** (acting.md, "acting3" for the last state): seated rests beyond palms on the table, the box's weight,
+   the phone in 02, June's hand 1 cm into the laptop, the sit as one move, Felix's point, June's one-sided grimace from
+   the expression layer (03 at 22, 07 at 26, 16 at 26 and 42), Felix's standing pose (hips forward, arms off the body).
+6. **Lip-sync left** (lips.md): the mouth's lead matches the studio labels (ours 56-68 ms against 77-94 ms), so it was
+   left; a per-word onset measure flags 607 of 2,097 words beyond two frames but is still noisy; "Don't use" holds one
+   pucker for 12 frames; Felix's open "oh" (16 at 30.6). A pair clip with sound at both lead settings for the user's ear:
+   `out/review/anim-r3/lips-lead/`.
+7. **Hair left** (hair.md "hair3"): no hair shadow on the forehead; the last hairline, stubble, fringe and knot changes
+   were not checked from behind, in 9:16, or for crawl in a clip, and their frame cost was not measured.
+8. **Light, lens, set left** (light.md, set.md): faces flat in wides, skin parity never measured, the whole look's frame
+   cost never measured (renders ran at about 6 fps at 720p with 4 workers on a loaded machine); door, coats, cabinets,
+   walls, floor untouched.
+9. **Release** (the user's call; not started): `docs/progress/show-notes/pixar/pixar-release.md` and `pixar-keeper.md`:
    freeze, the full QA against live, finaldiff and re-pin, 1080p renders of all 37 films in both aspects,
    `render/release.sh`, phone cuts. Every earlier release of the book films waited for the user's word.
 
@@ -109,3 +119,12 @@ every wave.
   `out/review/anim-r3/final/` (two lanes, ports 5472/5473; `index.html` at the end; log `out/r3/director/final-render.log`).
   It costs no model usage and runs whether or not a session is alive. Re-run a film: `bash out/r3/director/snapshot.sh
   <commit> final <film>`.
+
+- **06:43** qa2 found the camera BEHIND A WALL in book-18 (three Felix shots, 11 s) and 18~enforce: this round's
+  step-back rule. light3 fixed the rule (a moved camera stays 0.25 m inside the room with a clear line to the head, else
+  a smaller step or the plan's own camera) and swept all 37 films in both aspects: 4 violations before, 0 after.
+- **07:12** wave 3 landed: cast (Okafor and Ada rebuilt), face3 (eyes to 0.26, lips, jaw line, the lid's edge
+  occlusion, Felix's bags halved, a softer frown), hair3 (hairlines, stubble as 34k fine hairs, fringe, knot), set2 (city
+  bokeh discs, tiles, fridge, rail), lips3 (June's black "oo"; the lead measured and left), light3 (also: no half heads at
+  the frame's side). Usage 93% of the Fable week at 07:18. acting3 and light3's last sweep were still running.
+- **07:30** the armed final render starts from `origin/anim-r3`.
