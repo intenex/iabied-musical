@@ -71,6 +71,13 @@ export const SHAPES: { name: string; ch: ChannelPose }[] = [
   { name: 'frown EE', ch: add(vis('I', 0.3), FROWN) },
 ];
 
+// (look-dev, r3-lips2: `&set=[["name",{...channels}],...]` plays these shapes instead, one per second, to try a shape's variants in one page load)
+if (q.has('set')) {
+  const alt = JSON.parse(q.get('set')!) as [string, ChannelPose][];
+  SHAPES.length = 0;
+  for (const [name, ch] of alt) SHAPES.push({ name, ch });
+}
+
 let cast: ToyCharacter;
 
 const lab: Lab = {

@@ -455,6 +455,8 @@ interface JawKey {
   db?: number;
   /** a syllabic consonant's beat (SYLLABIC; for the probes) */
   syl?: boolean;
+  /** an "ee" glide starts this far through the hold, tn..te (DIPH_JAW) */
+  gl?: number;
 }
 interface LipKey {
   t0: number;
@@ -703,10 +705,36 @@ const ROUND_SOFT = { on: on3('roundsoft'), ch: { U: { lipPucker: 0.85, lipFunnel
  */
 const EE_JAW = { on: on3('eejaw'), i: 0.4 };
 if (EE_JAW.on) JAW_OF.i = JAW_OF.y = EE_JAW.i;
+/**
+ * CH_OPEN (r3, lips2): a "sh", "ch" or "j" is a soft flared mouth with the teeth apart. Stepped through frame by frame
+ * against the voice ("job" 01 40.17-40.27, "sure" 01 40.97-41.17, "kitchen" 19 55.57-55.67) the CH was the mouth drawn in to
+ * half its width round both rows of teeth with no dark between them: a small white block for four frames. Its lips ask less
+ * (`ch`: funnel 1 -> 0.85, pucker 0.5 -> 0.32, the top lip's raise 0.2 -> 0.1) and the jaw under it is at least `jaw`
+ * (the syllables' jaw fell to 0.05-0.16 there), so the upper teeth's edge, a dark line and the lower teeth's tips read
+ * (the lips lab, `&set=`). A closure or an F/V still shuts over it. `&toyoff=chopen` off
+ */
+const CH_OPEN = { on: on3('chopen'), jaw: 0.2, ch: { lipFunnel: 0.85, lipPucker: 0.32, upperLipRaiseL: 0.1, upperLipRaiseR: 0.1 } as ChannelPose };
+/**
+ * DIPH_JAW (r3, lips2): a long "eye" or "ay" closes through its glide. The jaw held a diphthong's full opening to the vowel's
+ * end and only then fell: Felix's "Fine." (01 82.37-82.73) and "nine." (83.57-83.83) were one wide mouth for eleven and nine
+ * frames, a dead slot through the "ah-ee". From the glide's start (its lip key's, `gl` of the hold) less `lead` s to the
+ * vowel's end the jaw eases down by `sag`, the fall after it as before; only where the hold is `min` s or longer (a short
+ * one's fall already reads as the glide) and the glide is an "ee" (a rounded glide takes the jaw down by ROUND.jaw).
+ * `&toyoff=diphjaw` off
+ */
+const DIPH_JAW = { on: on3('diphjaw'), sag: 0.35, lead: 0.03, min: 0.12 };
+/**
+ * OH_GLIDE (r3, lips2): the "oo" a long "oh" glides into ("don't", "know", "go", "no") comes in its own time. After a rounded
+ * first half the glide's pucker led by ROUND.lead with no room kept (ROUND.glide kept it only for an open first half, "out"),
+ * so it was whole before the "oh" began: Felix's "Don't" (16 30.50-31.07) was a small tight pucker from its first frame, an
+ * "oo" where the voice says "oh". The first half now keeps ROUND.glide of its own span as an open one does: a tall oval for two
+ * or three frames, then the pucker. `&toyoff=ohglide` off
+ */
+const OH_GLIDE = { on: on3('ohglide') };
 /** each mouth shape's channels as the lip-sync plays them: face-rig.ts VISEME_CH with this round's changes over it */
 export const SHAPE_CH: Record<string, ChannelPose> = {};
 for (const v in VISEME_CH) {
-  const base = { ...(VISEME_CH[v as VisemeCh] as ChannelPose), ...(ROUND_SOFT.on ? ROUND_SOFT.ch[v as VisemeCh] : undefined) };
+  const base = { ...(VISEME_CH[v as VisemeCh] as ChannelPose), ...(ROUND_SOFT.on ? ROUND_SOFT.ch[v as VisemeCh] : undefined), ...(CH_OPEN.on && v === 'CH' ? CH_OPEN.ch : undefined) };
   const up = TEETH_SHOW.on ? TEETH_SHOW.up[v as VisemeCh] : undefined;
   if (up === undefined) SHAPE_CH[v] = base;
   else {
@@ -2011,6 +2039,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const uh = ACCENTS.on && (unst || reduced) && !vs.b && ACCENTS.uh.has(vs.a) && !(unst && eeEnd) && !(reduced && ACCENTS.iy.has(bareS));
         tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: uh ? 'UH' : sq && vs.a === 'O' ? 'AW' : vs.a, w: roundMin(vs.a, Math.min(1.15, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin: fin && !vs.b, vt: tn });
         if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: roundMin(vs.b, Math.min(1.1, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin, vt: mid });
+        // (DIPH_JAW: the jaw closes through an "ee" glide)
+        if (vs.b === 'I' && DIPH_JAW.on && te > tn) jk.gl = (mid - tn) / (te - tn);
         onset = j < ls.length ? ls[j].t0 : te;
         i = j;
       }
@@ -2199,6 +2229,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     if (k.post) return;
     // (ROUND.room: not back over most of the unrounded vowel before it)
     let room = -Infinity;
+    // (OH_GLIDE: this glide kept room for its own rounded first half)
+    let ohg = false;
     if (ROUND.room)
       for (let j = i - 1; j >= 0; j--) {
         const p = tr.lips[j];
@@ -2206,7 +2238,13 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (ROUND.glide: a glide's own open first half, the "ah" of "out", keeps its first part; its rounded first half, the "oh" of
         // "know", lets the rounding through)
         const own = !!k.jk && p.jk === k.jk;
-        if (own && ROUND.shapes.has(p.shape)) continue;
+        if (own && ROUND.shapes.has(p.shape)) {
+          // (OH_GLIDE: nor back over its own rounded first half: `p` has already been led and lagged, so by its sound's time)
+          if (!OH_GLIDE.on) continue;
+          const p0 = (p.vt ?? p.t0 + LEAD.lips) - LEAD.lips;
+          if (k.t0 > p0) (room = p0 + ROUND.glide * (k.t0 - p0)), (ohg = true);
+          break;
+        }
         if (!ROUND.shapes.has(p.shape) && p.t1 > k.t0 - ROUND.lead - LIPS.rise) room = p.t0 + (own ? ROUND.glide : VOWEL_ROOM.lead) * (p.t1 - p.t0);
         break;
       }
@@ -2215,7 +2253,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     if (room > -Infinity) k.riseFrom = Math.max(k.riseFrom ?? -Infinity, room);
     // (and never quicker than `form`: in a squeezed word, "Now" 13 3.80 at 0.05 s, the room left the pucker one frame to form)
     if (room > -Infinity && t0 - room < ROUND.form) k.rise = Math.max(k.rise ?? 0, ROUND.form);
-    k.t1 = Math.max(k.t1 + lag, t0 + ROUND.min);
+    // (OH_GLIDE: its end where it was, by the led start: held ROUND.min from the later one it ran on into the next word's vowel,
+    // "ozone layer" 18 20.30)
+    k.t1 = Math.max(k.t1 + lag, (ohg ? k.t0 - ROUND.lead : t0) + ROUND.min);
     k.t0 = t0;
   });
   // (FV_W: an F/V and the W after it in turn, not one inside the other's hold)
@@ -2355,7 +2395,9 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     const e = ss(up0, k.tn, t) * (1 - ss(k.te, dn1, t));
     // (JAW.sag: a held vowel eases back a little through its hold)
     const sag = 1 - JAW.sag * ss(k.tn, k.te + JAW.sagTail, t);
-    jaw = Math.max(jaw, k.J * e * sag);
+    // (DIPH_JAW: and a long diphthong's closes through its glide)
+    const dip = k.gl !== undefined && k.te - k.tn >= DIPH_JAW.min ? 1 - DIPH_JAW.sag * ss(k.tn + k.gl * (k.te - k.tn) - DIPH_JAW.lead, k.te, t) : 1;
+    jaw = Math.max(jaw, k.J * e * sag * dip);
   }
   // (inside a word the jaw never quite shuts)
   let on = 0;
@@ -2373,6 +2415,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
   }
   const ch: ChannelPose = { jawOpen: jaw };
   let fv = 0;
+  // (a sh / ch / j over t: CH_OPEN)
+  let chE = 0;
   // (a t/d/n/s/z over t: ALV)
   let alv = 0;
   // (an M/B/P's closure over t: CLOSE; and how far into its hold's end, CLOSE.ant)
@@ -2401,6 +2445,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t)) * wk;
     const e0 = rise === rise0 && fall === fall0 ? e : ss(k.t0 - rise0, k.t0, t) * (1 - ss(t1, t1 + fall0, t)) * wk;
     if (k.shape === 'FV') fv = Math.max(fv, e);
+    if (k.shape === 'CH' && !k.vowel) chE = Math.max(chE, e0);
     if (PEEL.on && k.close && t > t1 + PEEL.from && t < t1 + PEEL.from + PEEL.dur) peel = Math.max(peel, 1 - ss(t1 + PEEL.from, t1 + PEEL.from + PEEL.dur, t));
     if (k.close && e >= cl) {
       cl = e;
@@ -2453,6 +2498,11 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
   if (alv > 0) {
     const j = ch.jawOpen ?? jaw;
     ch.jawOpen = j + (Math.min(j, ALV.jaw) - j) * alv;
+  }
+  // (CH_OPEN: a sh / ch / j keeps the teeth apart)
+  if (chE > 0 && CH_OPEN.on) {
+    const j = ch.jawOpen ?? jaw;
+    if (j < CH_OPEN.jaw) ch.jawOpen = j + (CH_OPEN.jaw - j) * chE;
   }
   // (the tongue's tip rises only while the jaw is nearly shut: TONGUE_JAW)
   // (on the spoken jaw, TONGUE_JAW.spoken: the alveolar's fast clamp doesn't flick it)
