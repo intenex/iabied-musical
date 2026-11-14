@@ -58,11 +58,11 @@ export const SKIN: Record<CharId, SkinSpec> = {
   // June: a light warm tan, a rose tint on the lips
   // (tones lighter and less saturated than the first pass's 0xd6966c and 0xc98656: on the human head, under the warm key,
   // those read as a sunburn, the director at 9f33c618)
-  june: { tone: 0xdfa585, flush: 1, cool: 1, lip: 0xb85a56, lipAmt: 0.8, oil: 1, beard: 0, beardDots: 0 },
+  june: { tone: 0xe0a37c, flush: 1, cool: 0.6, lip: 0xb85a56, lipAmt: 0.8, oil: 1, beard: 0, beardDots: 0 },
   // Felix: a deeper warm tan, lips close to his skin, a cooler shadow where his stubble grows
   felix: { tone: 0xd0946b, flush: 0.8, cool: 0.8, lip: 0xa05646, lipAmt: 0.7, oil: 1.1, beard: 0.5, beardDots: 0 },
   okafor: { tone: 0x9a623f, flush: 0.5, cool: 0.6, lip: 0x8a4c3c, lipAmt: 0.45, oil: 1, beard: 0, beardDots: 1 },
-  ada: { tone: 0xdfa585, flush: 1.1, cool: 0.5, lip: 0xc06a66, lipAmt: 0.45, oil: 0.6, beard: 0, beardDots: 0 },
+  ada: { tone: 0xe0a37c, flush: 1.1, cool: 0.5, lip: 0xc06a66, lipAmt: 0.45, oil: 0.6, beard: 0, beardDots: 0 },
 };
 /**
  * the skin's features' strengths (1 = on), for A/B: `&toyskin=off` is all at 0 (the round-2 vinyl skin, near enough);
@@ -231,6 +231,8 @@ varying float vToyShade;
 #ifdef TOY_KNIT
 varying vec2 vKnit;
 #endif
+// the baked occlusion as the fragment uses it (the skin lifts it round the eyes)
+float toyAO = 1.0;
 float toyHash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float toyNoise(vec3 x) {
   vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -249,7 +251,7 @@ float toyNoise(vec3 x) {
 // how much of the room's reflection skin facing down loses (under the jaw)
 #define SKIN_UNDER_SPEC 0.85
 // how far a cool direct light on skin goes to the skin's own warm hue (at its own brightness)
-#define SKIN_COOL 0.7
+#define SKIN_COOL 0.8
 // how far skin facing down takes its direct light in its own hue and sheds its gloss (the jaw's underside: see the shader)
 #define SKIN_UNDER_HUE 0.9
 // how much the neck darkens toward its sides as they turn from the lens
@@ -268,6 +270,7 @@ uniform vec2 uTeethEdge;
 #define TEETH_EDGE_COL vec3(0.86, 0.9, 0.95)
 #define TONGUE_ROOT_COL vec3(0.5, 0.36, 0.38)
 #define TONGUE_GROOVE 0.14
+#define TONGUE_SPEC 0.25
 #endif
 #ifdef TOY_SKIN
 // ---------------------------------------------------------------- THE SKIN (anim-r3)
@@ -294,19 +297,25 @@ uniform vec2 uTeethEdge;
 // the baked occlusion on skin, per channel (its powers): a crease goes warm red-brown, never grey
 #define SKIN_AO_TINT vec3(0.86, 1.0, 1.09)
 // the painted zones (× SKIN[who]: uSkinA = flush, cool, oil, pores; uSkinFlush the flush's tint on the skin's own colour)
-#define SKIN_FLUSH_CHEEK 0.4
-#define SKIN_FLUSH_NOSE 0.3
+#define SKIN_FLUSH_CHEEK 0.5
+#define SKIN_FLUSH_NOSE 0.42
 #define SKIN_FLUSH_EAR 0.28
 #define SKIN_FLUSH_CHIN 0.1
 // round each eye's opening the zones fade out (from, to, in openings from its middle): the lid shells are plain skin
 // (face.ts lidM), and the face round them must be the same skin
 #define SKIN_LID_CLEAR vec2(1.25, 2.1)
+#define SKIN_SOCKET_LIFT 0.5
+#define SKIN_LID_AO_LIFT 0.85
+// a nostril's hollow: its colour (× the skin) and how much of the light it loses
+#define SKIN_NOSTRIL_COL vec3(0.5, 0.36, 0.32)
+#define SKIN_NOSTRIL_DARK 0.85
+#define SKIN_NOSTRIL_REACH vec2(1.4, 3.2)
 #define SKIN_FLUSH_KNUCKLE 0.4
 #define SKIN_FLUSH_TIP 0.4
 // the cooler zones: under the eye, the jaw; how grey-cool they go (the tint on the skin's own luminance) and how much
 #define SKIN_COOL_TINT vec3(0.97, 1.0, 1.06)
-#define SKIN_COOL_UNDER 0.3
-#define SKIN_COOL_JAW 0.2
+#define SKIN_COOL_UNDER 0.15
+#define SKIN_COOL_JAW 0.1
 // the forehead: a little lighter and yellower (per channel gain at full)
 #define SKIN_FOREHEAD vec3(0.05, 0.04, -0.02)
 // a slow mottle over all skin (hue only, a few percent: never blotches) and its grain (cells per rest unit)
@@ -338,8 +347,8 @@ uniform vec3 uSkinFx2;
 // the face's anchors (skinZones): the nose's tip (x 0, y, z, radius), an ear (|x|, y, z, radius), a cheek (|x|, y, z, radius),
 // and the lip tint of SKIN[who]
 uniform vec4 uSkinNose; uniform vec4 uSkinEar; uniform vec4 uSkinCheek; uniform vec4 uSkinLip; uniform vec4 uSkinBeard;
-// an eye's opening: its middle (|x|, y) and its half-width and half-height
-uniform vec4 uSkinEye;
+// an eye's opening: its middle (|x|, y) and its half-width and half-height; a nostril's hollow: its middle (|x|, y, z), its radii
+uniform vec4 uSkinEye; uniform vec3 uNostrilC; uniform vec3 uNostrilR;
 #endif
 #ifdef TOY_HAND
 // a hand's joints (the knuckles, the middle and end joints, the thumb's two; hand space, x × the hand's side) and its tips
@@ -352,6 +361,9 @@ vec3 toyThru = vec3(0.0);
 float toyThin = 0.0;
 float toyScatK = 1.0;
 float toyOil = 0.0;
+// 1 off an eye's opening, 0 right round it (SKIN_LID_CLEAR); 1 inside a nostril's hollow
+float toyLidF = 1.0;
+float toyNostril = 0.0;
 // (look-dev, &toydbg=8: the zones as data: flush red, oil green, cool blue; &toydbg=9: thin flesh)
 vec3 toyZoneDbg = vec3(0.0);
 // (LIP_COOL) a cool highlight comes back warm-white at its own brightness, by k
@@ -376,6 +388,7 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 #define MOUTH_IN_DEEP vec3(0.025, 0.006, 0.008)
 #define MOUTH_IN_LIP 1.25
 #define MOUTH_IN_REACH 0.058
+#define MOUTH_IN_SEAL 0.8
 // the lips' inner side seen through the parting: from the cut out to (x, y) head units off the line (× the mouth's
 // half-width / 0.03), no deeper than z behind the mouth's front; its colour (× the lip tint) and how lit it is (0 the dark)
 #define MOUTH_IN_RIM vec3(0.0012, 0.0058, 0.012)
@@ -566,11 +579,33 @@ vKnit = knit;
 /** the colour step: occlusion into albedo, speckle, the face */
 const FRAG_COLOR = /* glsl */ `
 #ifdef TOY_AO
+  toyAO = vAO;
+#endif
+#if defined(TOY_SKIN) && defined(TOY_FACE)
+  {
+    // SKIN_SOCKET_LIFT: the baked occlusion round the eyes and at the nose's root gives back this share (the brow, the
+    // lids' fold and the nose's side occlude the sockets: with the tighter key they read as dark hollows, Felix's frown at
+    // 16 31 "menacing", the director's review 2); SKIN_LID_AO_LIFT right round an opening (the lid shells carry no such
+    // occlusion: a paler crescent beside the face's, June's laugh at 19 51)
+    vec2 toyEo = (vec2(abs(vRest.x), vRest.y) - uSkinEye.xy) / uSkinEye.zw;
+    toyLidF = smoothstep(SKIN_LID_CLEAR.x, SKIN_LID_CLEAR.y, length(toyEo));
+    float toySock = (1.0 - smoothstep(1.7, 3.2, length(toyEo * vec2(0.8, 1.0)))) * smoothstep(0.0, 0.04, vRest.z);
+    toyAO = mix(toyAO, 1.0, max(SKIN_SOCKET_LIFT * toySock, SKIN_LID_AO_LIFT * (1.0 - toyLidF)) * uSkinFx.z);
+    // SKIN_NOSTRIL: inside a nostril's hollow (uNostrilC, uNostrilR: sculpt-face.ts HEAD2.nose.nostril) the skin is dark
+    // and takes almost none of the key, the fill or a highlight: its far wall, facing the lens, lit as open skin, was a
+    // bright speck under the nose's tip (01 at 41, 19 at 51)
+    // (wide and soft, SKIN_NOSTRIL_REACH in the hollow's radii: the hollow is carved with a blend, and its lit far wall
+    // showed a little outside its ellipsoid; the fade round it reads as the nostril's own soft shade)
+    float toyNd = length((vec3(abs(vRest.x), vRest.y, vRest.z) - uNostrilC) / uNostrilR);
+    toyNostril = 1.0 - smoothstep(SKIN_NOSTRIL_REACH.x, SKIN_NOSTRIL_REACH.y, toyNd);
+  }
+#endif
+#ifdef TOY_AO
 #ifdef TOY_SKIN
   // (SKIN_AO_TINT: a crease in skin goes warm red-brown, never grey)
-  diffuseColor.rgb *= pow(vec3(mix(1.0, vAO, toyAOAlb)), mix(vec3(1.0), SKIN_AO_TINT, uSkinFx.x));
+  diffuseColor.rgb *= pow(vec3(mix(1.0, toyAO, toyAOAlb)), mix(vec3(1.0), SKIN_AO_TINT, uSkinFx.x));
 #else
-  diffuseColor.rgb *= mix(1.0, vAO, toyAOAlb);
+  diffuseColor.rgb *= mix(1.0, toyAO, toyAOAlb);
 #endif
 #endif
 #ifdef TOY_SKIN
@@ -682,7 +717,7 @@ const FRAG_COLOR = /* glsl */ `
       float ax = abs(vRest.x);
       float faceF = smoothstep(-0.01, 0.045, vRest.z);
       // (SKIN_LID_CLEAR: no zone on the skin right round an eye's opening)
-      float lidF = smoothstep(SKIN_LID_CLEAR.x, SKIN_LID_CLEAR.y, length((vec2(ax, vRest.y) - uSkinEye.xy) / uSkinEye.zw));
+      float lidF = toyLidF;
       vec3 dck = (vec3(ax, vRest.y, vRest.z) - uSkinCheek.xyz) / (uSkinCheek.w * vec3(1.0, 0.8, 1.6));
       float cheek = exp(-dot(dck, dck)) * faceF;
       vec3 dns = (vRest - uSkinNose.xyz) / (uSkinNose.w * vec3(1.3, 1.0, 1.1));
@@ -708,8 +743,10 @@ const FRAG_COLOR = /* glsl */ `
       vec2 dcb = (vec2(ax, vRest.y) - vec2(uSkinEye.x + 0.5 * uSkinEye.z, uSkinEye.y - 2.3 * uSkinEye.w)) / (uSkinEye.zw * vec2(1.2, 0.8));
       float cheekbone = exp(-dot(dcb, dcb));
       toyOil = clamp(bridge + 0.8 * nose + 0.35 * foreO + 0.55 * cheekbone + 0.3 * chin, 0.0, 1.0) * faceF * lidF;
-      toyThin = max(0.8 * ear, 0.3 * nose);
+      toyThin = max(0.8 * ear, 0.3 * nose) * (1.0 - toyNostril);
       toyScatK = 1.0 + SKIN_SCATTER_THIN * toyThin;
+      diffuseColor.rgb *= mix(vec3(1.0), SKIN_NOSTRIL_COL, toyNostril);
+      toyOil *= 1.0 - toyNostril;
       toyZoneDbg = vec3(flush, toyOil, co);
     }
 #endif
@@ -786,6 +823,8 @@ const FRAG_COLOR = /* glsl */ `
       float dm = length((vRest - vec3(uMouthC.x, uMouthC.y - 0.004, uMouthC.z - 0.004)) * vec3(0.6, 1.0, 1.0));
       // (the falloff runs the bag's whole depth, MOUTH_IN_REACH: its near walls and floor a dark warm red, its back near black)
       diffuseColor.rgb = mix(MOUTH_IN_NEAR, MOUTH_IN_DEEP, sqrt(smoothstep(0.003, MOUTH_IN_REACH, dm)));
+      // (MOUTH_IN_SEAL: through a sealed pucker's small hole the inside is near black, not the near walls' brown, r3-lips)
+      diffuseColor.rgb *= 1.0 - MOUTH_IN_SEAL * uMouthLine.w;
       toyMouthIn = 1.0;
       toyInside = 1.0;
 #ifdef TOY_SKIN
@@ -805,6 +844,7 @@ const FRAG_COLOR = /* glsl */ `
         // crescents, fangs, at the larger jaw of critic r14's round)
         float rim = (1.0 - smoothstep(MOUTH_IN_RIM.x * kr, MOUTH_IN_RIM.y * kr, dr)) * (1.0 - smoothstep(MOUTH_IN_RIM_X.x, MOUTH_IN_RIM_X.y, abs(lxr)))
           * smoothstep(uMouthC.z - MOUTH_IN_RIM.z * kr, uMouthC.z - MOUTH_IN_RIM.z * 0.5 * kr, vRest.z);
+        rim *= 1.0 - MOUTH_IN_SEAL * uMouthLine.w;
         diffuseColor.rgb = mix(diffuseColor.rgb, uLip * MOUTH_IN_RIM_COL, rim);
         toyMouthIn = 1.0 - MOUTH_IN_RIM_LIT * rim;
         toyInside = 1.0 - MOUTH_IN_RIM_LIT * rim;
@@ -989,8 +1029,8 @@ function skinUniforms(o: VinylOpts, spec: SkinSpec | null) {
   const u: Record<string, { value: unknown }> = {
     // flush, cool, oil, pores
     uSkinA: { value: new THREE.Vector4(spec?.flush ?? 0.8, spec?.cool ?? 0.8, spec?.oil ?? 1, 1) },
-    // the flush on the skin's own colour (linear, per channel): redder, a little deeper
-    uSkinFlush: { value: new THREE.Vector3(1.1, 0.7, 0.66) },
+    // the flush on the skin's own colour (linear, per channel): a peach: redder, a little deeper
+    uSkinFlush: { value: new THREE.Vector3(1.09, 0.74, 0.67) },
     uSkinFx: { value: new THREE.Vector4(fx.scatter, fx.thru, fx.zones, fx.oil) },
     uSkinFx2: { value: new THREE.Vector3(fx.pores, fx.lips, 0) },
   };
@@ -1001,9 +1041,13 @@ function skinUniforms(o: VinylOpts, spec: SkinSpec | null) {
     const lip = new THREE.Color(spec?.lip ?? F.lip);
     // (an eye's opening: a human head's almond, sculpt-face.ts HEAD2.eye, in ball radii; the toy's round eye, most of its ball)
     const E2 = id ? HEAD2[id]?.eye : undefined;
+    const N2 = id ? HEAD2[id]?.nose.nostril : undefined;
     const eyeHW = F.eye.r * (E2 ? (E2.in + E2.out) / 2 : 0.85), eyeHH = F.eye.r * (E2 ? (E2.up + E2.down) / 2 : 0.85);
     Object.assign(u, {
       uSkinEye: { value: new THREE.Vector4(A.eyeL[0], A.eyeL[1], eyeHW, eyeHH) },
+      // (a nostril's hollow, off the nose's tip: a human head's; none on the toy's button)
+      uNostrilC: { value: N2 ? new THREE.Vector3(N2.c[0], A.nose[1] + N2.c[1], A.nose[2] + N2.c[2]) : new THREE.Vector3(0, -10, 0) },
+      uNostrilR: { value: N2 ? new THREE.Vector3(N2.r[0], N2.r[1], N2.r[2]) : new THREE.Vector3(1e-3, 1e-3, 1e-3) },
       // the nose's tip (on the middle line), its radius (the flush's reach)
       uSkinNose: { value: new THREE.Vector4(0, A.nose[1], A.nose[2], F.nose.r[0] * 1.7) },
       // an ear: its centre and its height's radius
@@ -1212,22 +1256,22 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
 #endif
     float fl = clamp(dot(normal, normalize(toyFillDir)) * 0.5 + 0.5, 0.0, 1.0);
 #ifdef TOY_AO
-    fl *= vAO;
+    fl *= toyAO;
 #endif
     reflectedLight.directDiffuse += toyFillCol * diffuseColor.rgb * fl * fl * (1.0 - toyMouthIn) * mix(1.0, toySh, toyNeckF);
   }
 #ifdef TOY_AO
 #ifdef TOY_SKIN
-  reflectedLight.indirectDiffuse *= pow(vec3(vAO), mix(vec3(1.0), SKIN_AO_TINT, uSkinFx.x));
+  reflectedLight.indirectDiffuse *= pow(vec3(toyAO), mix(vec3(1.0), SKIN_AO_TINT, uSkinFx.x));
 #else
-  reflectedLight.indirectDiffuse *= vAO;
+  reflectedLight.indirectDiffuse *= toyAO;
 #endif
-  reflectedLight.indirectSpecular *= vAO * vAO;
+  reflectedLight.indirectSpecular *= toyAO * toyAO;
 #if defined(TOY_SKIN) && defined(USE_CLEARCOAT)
-  clearcoatSpecularIndirect *= vAO * vAO;
+  clearcoatSpecularIndirect *= toyAO * toyAO;
 #endif
 #if defined(TOY_SKIN) && defined(USE_SHEEN)
-  sheenSpecularIndirect *= vAO;
+  sheenSpecularIndirect *= toyAO;
 #endif
 #endif
 #ifdef TOY_SKIN
@@ -1293,6 +1337,37 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
 #endif
   }
 #endif
+#ifdef TOY_SKIN
+  {
+    float toyNs = 1.0 - SKIN_NOSTRIL_DARK * toyNostril;
+    reflectedLight.directDiffuse *= toyNs;
+    reflectedLight.indirectDiffuse *= 1.0 - 0.5 * SKIN_NOSTRIL_DARK * toyNostril;
+    reflectedLight.directSpecular *= 1.0 - toyNostril;
+    reflectedLight.indirectSpecular *= 1.0 - toyNostril;
+#ifdef USE_CLEARCOAT
+    clearcoatSpecularDirect *= 1.0 - toyNostril;
+    clearcoatSpecularIndirect *= 1.0 - toyNostril;
+#endif
+#ifdef USE_SHEEN
+    sheenSpecularDirect *= 1.0 - toyNostril;
+    sheenSpecularIndirect *= 1.0 - toyNostril;
+#endif
+  }
+#endif
+#ifdef TOY_TONGUE
+  // (TONGUE_SPEC: the tongue's wet highlight at a quarter: in an open mouth it read as a white blob, the brightest thing in
+  // the face after the teeth; the reference's tongue is a dim red mass, r3-lips at 01 42.6)
+  reflectedLight.directSpecular *= TONGUE_SPEC;
+  reflectedLight.indirectSpecular *= TONGUE_SPEC;
+#ifdef USE_CLEARCOAT
+  clearcoatSpecularDirect *= TONGUE_SPEC;
+  clearcoatSpecularIndirect *= TONGUE_SPEC;
+#endif
+#ifdef USE_SHEEN
+  sheenSpecularDirect *= TONGUE_SPEC;
+  sheenSpecularIndirect *= TONGUE_SPEC;
+#endif
+#endif
   // (inside the mouth only what comes in through the lips: little of the room's light)
   reflectedLight.indirectDiffuse *= 1.0 - 0.75 * toyInside;
   reflectedLight.directDiffuse *= 1.0 - 0.5 * toyInside;
@@ -1311,7 +1386,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   // (?toydbg=N, look-dev: the face's skin drawn as data: 1 front (green) or back (red) faces; 2 the shading normal in the
   // world, down (magenta under -0.25) or up (green); 7 the same from the true surface (screen derivatives); 3 toyShade (r)
   // and the occlusion (g); 4 the rest normal, down (r) and forward (g) or back (b); 8 the skin's zones (flush r, oil g, cool
-  // b: on the face and the hands); 9 thin flesh; 10 the albedo; 11 the lips' gloss (r), the coat (g), the roughness (b))
+  // b: on the face and the hands); 9 thin flesh (r), a nostril's hollow (g), an eye's surround (b); 10 the albedo; 11 the lips' gloss (r), the coat (g), the roughness (b))
   const toyDbg = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toydbg') ?? 0) : 0;
   if (toyDbg && ((o.face && !o.mouthIn) || (toyDbg >= 8 && isSkin))) {
     const prev = m.onBeforeCompile;
@@ -1325,12 +1400,12 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     if (md == 1) gl_FragColor = vec4(gl_FrontFacing ? vec3(0.1, 0.8, 0.1) : vec3(0.9, 0.1, 0.1), 1.0);
     if (md == 2 || md == 7) gl_FragColor = vec4(max(-wn.y, 0.0), max(wn.y, 0.0), wn.y < -0.25 ? 1.0 : 0.0, 1.0);
 #ifdef TOY_SKIN
-    if (md == 3) gl_FragColor = vec4(vToyShade, vAO, 0.0, 1.0);
+    if (md == 3) gl_FragColor = vec4(vToyShade, toyAO, 0.0, 1.0);
 #endif
     if (md == 4) gl_FragColor = vec4(max(-normalize(vRestN).y, 0.0), max(normalize(vRestN).z, 0.0), max(-normalize(vRestN).z, 0.0), 1.0);
 #ifdef TOY_SKIN
     if (md == 8) gl_FragColor = vec4(toyZoneDbg * 2.0 + 0.04, 1.0);
-    if (md == 9) gl_FragColor = vec4(vec3(toyThin) + 0.04, 1.0);
+    if (md == 9) gl_FragColor = vec4(toyThin + 0.04, toyNostril + 0.04, 1.0 - toyLidF + 0.04, 1.0);
     if (md == 10) gl_FragColor = vec4(diffuseColor.rgb, 1.0);
     if (md == 11) gl_FragColor = vec4(vec3(toyLipGloss, material.clearcoat, material.roughness), 1.0);
 #endif

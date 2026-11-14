@@ -32,6 +32,20 @@ their own `SKIN` rows on their toy heads; not tuned (the director: June and Feli
    `SKIN_COAT_ROUGH` 0.48 (were 0.32, 0.4). The thin pale streak down the side of Felix's nose at 01 17 is the cool rim
    light's diffuse on a tight form (it is there with `&toyskin=off` too), not the skin's gloss: r3-light's, or the nose's.
 
+7. the director's review 2 (at 86140509) and r3-lips' two asks:
+   - June a light warm tan again, not grey-pink: `SKIN.june.tone` 0xe0a37c (was 0xdfa585), the flush a peach
+     (`uSkinFlush` 1.09, 0.74, 0.67; cheeks 0.5, nose 0.42), the cool zones at half (`SKIN_COOL_UNDER` 0.15, `SKIN_COOL_JAW`
+     0.1, `SKIN.june.cool` 0.6), `SKIN_COOL` 0.8 (more of a cool lamp comes back warm).
+   - the eye sockets: the baked occlusion round the eyes and at the nose's root gives back half (`SKIN_SOCKET_LIFT`; the
+     fragment's occlusion is now `toyAO`), and 0.85 right round an opening (`SKIN_LID_AO_LIFT`: the lid shells carry no
+     such occlusion, so the face beside them was darker: June's laugh at 19 51). Felix's frown at 16 31 no longer reads
+     as dark hollows.
+   - the speck under the nose's tip: a nostril's hollow and a soft reach round it are dark and take little light
+     (`uNostrilC`, `uNostrilR` from `HEAD2.nose.nostril`; `SKIN_NOSTRIL_COL`, `SKIN_NOSTRIL_DARK`, `SKIN_NOSTRIL_REACH`).
+     It was the hollow's far wall lit by the unshadowed key and fill, not a highlight.
+   - r3-lips: the tongue's highlight at a quarter (`TONGUE_SPEC`), the mouth's inside near black through a sealed pucker
+     (`MOUTH_IN_SEAL`).
+
 **In flight:** nothing uncommitted.
 
 **The exact next step**
@@ -56,7 +70,7 @@ npx tsx render/frames.ts --video book-19 --at 60.2 --out <dir> --base $B --q '&t
 # the mouth close (r3-lips' lab): rest, FV, AH, EH, EE, OO
 npx tsx render/frames.ts --lab look-toy-lips --video easy-3d --at 0,3,4,8,9,11 --w 640 --h 480 --out <dir> --base $B --sheet --q '&who=june'
 # A/B: add &toyskin=off (every feature at 0: near the old vinyl skin) or &toyskin=scatter:0,thru:0,zones:0,oil:0,pores:0,lips:0,tone:0
-# look-dev: &toydbg=8 zones, 9 thin flesh, 10 the albedo, 11 the lips' gloss / the coat / the roughness
+# look-dev: &toydbg=8 zones, 9 thin flesh (r) / a nostril (g) / an eye's surround (b), 10 the albedo, 11 the lips' gloss / the coat / the roughness, 3 toyShade (r) and the occlusion as used (g)
 ```
 **Always look at a whole frame after a GLSL edit.** A skin material that fails to compile draws nothing and prints
 nothing in `frames.ts`: the neck, arms and hands (or the face) just vanish. (It happened once here: a `#define` under
