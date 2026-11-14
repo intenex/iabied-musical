@@ -28,6 +28,13 @@ but for envcorr's 6); `npx tsx tools/toyface/lipstrace.mts` + `lipsdiff.py` for 
 - r3-skin: the mouth's inside near black-maroon, the tongue a soft salmon that only reads on wide shapes, the teeth a warm
   off-white band without drawn gaps.
 
+## Landed (each behind `&toyoff=<name>`, node `TOY_OFF=`; `lipsr3` turns all of this round's off)
+
+| change | switch | where | numbers |
+|---|---|---|---|
+| an acronym said "ay-EYE": the letters before the last at 0.7 of their jaw, the plain ceiling in an intense line | `acro` | lipsync.ts ACRO | the show's 16 acronyms ("AI", "AIs"), 131 of 45,907 frames. Felix 01 16.73-17.00: the jaw 0.93 then 1.00 (nine frames at 0.85+) becomes 0.63 then 0.79; June 01 41.5-41.8: 0.68 / 0.70 becomes 0.56 / 0.70. Off = identical (lipstrace + lipsdiff) |
+| the lips lab | none (a lab) | src/cinema/labs/look-toy-lips.ts, one line in labs/index.ts (`// r3:lips`) | 24 shapes as the lip-sync plays them: `npx tsx render/frames.ts --lab look-toy-lips --video easy-3d --at 0,1,...,23 --w 480 --h 360 --out <dir> --sheet --q '&who=june&view=0'` (view 1 three-quarter, 2 profile), 18 s |
+
 ## 1. How the reference's mouths talk (ref/anim-ref/scene01-ref.mp4)
 
 Method: its sound separated, transcribed and force-aligned (`tools/toyface/refmouth.py prep`, with

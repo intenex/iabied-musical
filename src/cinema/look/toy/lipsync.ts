@@ -634,6 +634,21 @@ const softKey = (k: { vowel?: boolean; shape: string }) => SOFT_RAMPS.on && (!!k
  */
 const on2 = (name: string) => lipsOn(name) && lipsOn('lipsr2');
 /**
+ * ROUND 3 (anim-r3, r3-lips, 2026-11-14; docs/progress/anim-r3/lips.md): the lip-sync on the rebuilt heads, against the
+ * user's reference film. Each change behind its own `&toyoff=` switch (node: TOY_OFF), `lipsr3` all of them (and `lipsr2`,
+ * `lipsr1` with them: the lip-sync as those rounds left it)
+ */
+const on3 = (name: string) => on2(name) && lipsOn('lipsr3');
+/**
+ * ACRO (r3): an acronym is said as its letters' names with the stress on the last ("ay-EYE"): the letters before the last
+ * open `lead` of their jaw, and in an intense line the word keeps the plain ceiling (JAW_CEIL.base), not JAW.max. Each
+ * letter took the emphasis alike (GAIN.emph), so "AI" was two equal near-maximal openings run together: Felix's "the smartest
+ * AI on Earth" (01 16.73-17.00) held the jaw at 0.85-1.0 for nine frames, the widest mouth in the scene, and June's (01
+ * 41.50-41.83) 0.64-0.70 for eleven, a mouth set open. The reference's "AI" (its 16.1-16.6) is one medium oval inside the
+ * smile. Now 0.65 then 0.78 (Felix), 0.47 then 0.70 (June). `&toyoff=acro` off
+ */
+const ACRO = { on: on3('acro'), lead: 0.7 };
+/**
  * SYLLABIC (r2): a syllabic l, n or 'd ("people", "little", "table", "isn't", "doesn't", "couldn't", "it'd": the dictionary's
  * one more vowel, an unstressed AH0 before its L, N or D, where the spelling has no vowel) gets its own small jaw beat, the
  * tongue making the l or n (its TONGUE key, TONGUE_JAW's gate). One jaw beat covered both syllables: "PEE-p'l" shut on its P and
@@ -1902,14 +1917,17 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (ACCENTS.round: a reduced function word's rounded vowel keeps the old cut and gain: ROUND.jaw already takes 40% of its jaw
         // and the lips say it, LIPS_MIN; cut again, "for", "or", "so", "you", "to" said no jaw at all, tools/toyface/lowpeaks.mts)
         const rk = reduced && ACCENTS.on && ROUND.shapes.has(vs.a) ? ACCENTS.round : null;
-        const jRaw = (reduced ? Math.min(rk ? rk.reduced : REDUCED, jaw0) * (rk ? rk.func / GAIN.func : 1) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1) * lk;
-        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: ceilJaw(jRaw, tg), prim: !!syl?.prim, j0: reduced ? Math.min(rk ? rk.reduced : REDUCED, jaw0) : jaw0, db: ls[i].loud };
+        // (ACRO: an acronym's letters before its last are the weaker beats, and the word keeps the plain ceiling)
+        const acK = ACRO.on && acro && afterV ? ACRO.lead : 1;
+        const tgC = ACRO.on && acro ? Math.min(tg, GAIN.base) : tg;
+        const jRaw = (reduced ? Math.min(rk ? rk.reduced : REDUCED, jaw0) * (rk ? rk.func / GAIN.func : 1) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1) * lk * acK;
+        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: ceilJaw(jRaw, tgC), prim: !!syl?.prim, j0: reduced ? Math.min(rk ? rk.reduced : REDUCED, jaw0) : jaw0, db: ls[i].loud };
         // (REDUCED_OO: a fast unstressed "to", "you", "do")
         const fastOO = reduced && MISREAD.oo.has(bareS) && w.t1[w.t1.length - 1] - w.t0[0] < REDUCED_OO.fast;
         // (JAW_CEIL: the vowel's lips come down with its jaw, so a quiet line's open vowel is a smaller mouth, not a slot; by the
         // ceiling of the jaw without LOUD's share: with it, a louder syllable's lips shrank as its jaw grew, ~4% at +3 dB,
         // code review r12 item 4)
-        const lw = (unst ? UNSTRESSED.lips : 1) * (fastOO ? REDUCED_OO.lips : reduced ? REDUCED_LIPS : 1) * (jRaw > 0 ? Math.min(1, ceilJaw(jRaw / lk, tg) / Math.min(JAW.max, jRaw / lk)) : 1) * (lk < 1 ? 1 - LOUD.lips * (1 - lk) : 1);
+        const lw = (unst ? UNSTRESSED.lips : 1) * (fastOO ? REDUCED_OO.lips : reduced ? REDUCED_LIPS : 1) * (jRaw > 0 ? Math.min(1, ceilJaw(jRaw / lk, tgC) / Math.min(JAW.max, jRaw / lk)) : 1) * (lk < 1 ? 1 - LOUD.lips * (1 - lk) : 1);
         if (wait > 0) jk.t0 = Math.max(jk.t0, jk.tn - JAW.rise);
         if (wOne) jk.wE = true;
         tr.jaw.push(jk);
