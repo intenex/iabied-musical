@@ -4,11 +4,11 @@ The user's second priority for this round: "the lip syncing to the audio as perf
 mouths move just like a real human might when speaking with incredibly high yet still very natural and nice looking
 precision". The sound is final (never run `tools/voice`).
 
-## RESUME HERE (2026-11-14 04:20 UTC)
+## RESUME HERE (2026-11-14 04:25 UTC)
 
 **State.** Branch `r3-lips` (worktree `out/wt-r3-lips`, dev server :5461, pid in `.vite.pid`), scratch
 `~/code/iabied-musical/out/r3/lips/`. Done: the reference study (below), the baseline numbers on the current build, the
-ranking of what is left, the mouth-shape spec for r3-face. Not yet done: anything on the new head (it had not landed).
+ranking of what is left, the mouth-shape spec for r3-face. Landed: `acro`, `teethshow`, the lips lab (table below). Not yet done: the refit on the new head (it had not landed at 04:25; r3-face's work in progress still has the old mouth morphs: a trapezoid opening, a 1 mm sliver of teeth).
 
 **The exact next step.** `git fetch origin && git rebase origin/anim-r3` and look for r3-face's new head
 (`git log origin/anim-r3 -- src/cinema/look/toy/sculpt-face.ts`). When it is in: render the viseme sheet (the face lab,
@@ -33,6 +33,7 @@ but for envcorr's 6); `npx tsx tools/toyface/lipstrace.mts` + `lipsdiff.py` for 
 | change | switch | where | numbers |
 |---|---|---|---|
 | an acronym said "ay-EYE": the letters before the last at 0.7 of their jaw, the plain ceiling in an intense line | `acro` | lipsync.ts ACRO | the show's 16 acronyms ("AI", "AIs"), 131 of 45,907 frames. Felix 01 16.73-17.00: the jaw 0.93 then 1.00 (nine frames at 0.85+) becomes 0.63 then 0.79; June 01 41.5-41.8: 0.68 / 0.70 becomes 0.56 / 0.70. Off = identical (lipstrace + lipsdiff) |
+| the upper teeth show in an open mouth: each shape's top-lip raise up to A 0.6, AW 0.45, E 0.8, I 0.85, S 0.75, UH 0.5, TH 0.5 (were 0.1-0.3), at most 0.9 | `teethshow` (`&toyteeth=k` scales it, 0 = off) | lipsync.ts TEETH_SHOW, SHAPE_CH (VISEME_CH with the round's changes; face-rig.ts untouched) | only upperLipRaise changes (26,241 of 45,907 frames, at most +0.78). By eye: lab `out/r3/lips/lab/teeth-old/` against `lab/old-june/`; 01 40.07-42.6 `out/r3/lips/st/teeth-01.jpg` (off over on): an "ee", "eh", "s" and "ah" carry a band of upper teeth as the reference's do, no lower teeth. **Fitted on the old face; refit on the new head** (r3-face's fuller top lip hides more: its work-in-progress head needed 0.8-1.0 for the band, `out/r3/lips/lab/ulr-cmp.jpg`) |
 | the lips lab | none (a lab) | src/cinema/labs/look-toy-lips.ts, one line in labs/index.ts (`// r3:lips`) | 24 shapes as the lip-sync plays them: `npx tsx render/frames.ts --lab look-toy-lips --video easy-3d --at 0,1,...,23 --w 480 --h 360 --out <dir> --sheet --q '&who=june&view=0'` (view 1 three-quarter, 2 profile), 18 s |
 
 ## 1. How the reference's mouths talk (ref/anim-ref/scene01-ref.mp4)

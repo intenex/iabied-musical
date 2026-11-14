@@ -6,7 +6,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { ToyCharacter, type FacePose } from '../look/toy/character.ts';
 import { standPose } from '../look/toy/poses.ts';
 import { vinyl } from '../look/toy/materials.ts';
-import { VISEME_CH, both, type ChannelPose } from '../look/toy/face-rig.ts';
+import { both, type ChannelPose, type VisemeCh } from '../look/toy/face-rig.ts';
+import { SHAPE_CH } from '../look/toy/lipsync.ts';
 import type { CharId } from '../look/toy/rig.ts';
 
 /**
@@ -29,8 +30,9 @@ const CH_OVER: ChannelPose | null = q.has('ch') ? JSON.parse(q.get('ch')!) : nul
 const ONLY: ChannelPose | null = q.has('only') ? JSON.parse(q.get('only')!) : null;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** a viseme as the lip-sync plays it: its lips from VISEME_CH, the jaw the syllable's (`jaw`, where the track sets it) */
-const vis = (v: keyof typeof VISEME_CH, jaw?: number, more: ChannelPose = {}): ChannelPose => ({ ...(VISEME_CH[v] as ChannelPose), ...(jaw === undefined ? {} : { jawOpen: jaw }), ...more });
+/** a viseme as the lip-sync plays it: its lips from lipsync.ts SHAPE_CH (VISEME_CH with the round's changes, so `&toyoff=`
+ *  shows the before), the jaw the syllable's (`jaw`, where the track sets it) */
+const vis = (v: VisemeCh, jaw?: number, more: ChannelPose = {}): ChannelPose => ({ ...SHAPE_CH[v], ...(jaw === undefined ? {} : { jawOpen: jaw }), ...more });
 /** a warm phrase's corners (lipsync.ts CORNERS warm) with the cheeks: what a vowel is said through */
 const SMILE: ChannelPose = { ...both('lipCornerPull', 0.7), ...both('cheekRaise', 0.5), ...both('squint', 0.2) };
 /** a hurt or angry phrase's */
@@ -60,7 +62,7 @@ export const SHAPES: { name: string; ch: ChannelPose }[] = [
   { name: 'SH/CH', ch: vis('CH') },
   { name: 'S', ch: vis('S') },
   { name: 'TH', ch: vis('TH') },
-  { name: 'L (tongue)', ch: vis('TONGUE', 0.25, both('upperLipRaise', 0.1)) },
+  { name: 'L (tongue)', ch: vis('TONGUE', 0.25, both('upperLipRaise', 0.3)) },
   { name: 'UH', ch: vis('UH') },
   { name: 'smile AH', ch: add(vis('A', 0.6), SMILE) },
   { name: 'smile EE', ch: add(vis('I', 0.3), SMILE) },

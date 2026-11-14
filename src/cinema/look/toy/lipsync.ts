@@ -649,6 +649,32 @@ const on3 = (name: string) => on2(name) && lipsOn('lipsr3');
  */
 const ACRO = { on: on3('acro'), lead: 0.7 };
 /**
+ * TEETH_SHOW (r3): the upper teeth show in an open mouth. In the reference film the upper teeth's lower half is under the
+ * top lip in nearly every open frame (an "ee", an "eh", an S or T hold are a band of upper teeth over a thin dark line; an
+ * "ah" has them along its top), the lower teeth only as tips on the widest; ours parted the lips over a dark slot with a
+ * 1 mm sliver of white, so an "ee" and an "s" read as a slit. Each shape's upperLipRaise (face-rig.ts VISEME_CH's 0.1-0.3)
+ * is raised to these; the lower lip stays over the lower teeth (UPPER_TEETH, L6). The values are per shape, read against
+ * the reference's crops in the lips lab (docs/progress/anim-r3/lips.md §3). A stressed word's lips play past 1 (k.w), so the
+ * lip's raise stops at `max`: at 1.12 ("building" 01 14.80) the lip curled off the gum. `&toyoff=teethshow` off;
+ * `&toyteeth=k` (node: TOY_TEETH) scales the raise added over VISEME_CH's (look-dev: 0 = off, 1 = these)
+ */
+const TEETH_SHOW = { on: on3('teethshow'), k: 1, max: 0.9, up: { A: 0.6, AW: 0.45, E: 0.8, I: 0.85, S: 0.75, UH: 0.5, TH: 0.5, L: 0.5 } as Partial<Record<VisemeCh, number>> };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyteeth') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_TEETH;
+  if (q && Number.isFinite(parseFloat(q))) TEETH_SHOW.k = parseFloat(q);
+}
+/** each mouth shape's channels as the lip-sync plays them: face-rig.ts VISEME_CH with this round's changes over it */
+export const SHAPE_CH: Record<string, ChannelPose> = {};
+for (const v in VISEME_CH) {
+  const base = VISEME_CH[v as VisemeCh] as ChannelPose;
+  const up = TEETH_SHOW.on ? TEETH_SHOW.up[v as VisemeCh] : undefined;
+  if (up === undefined) SHAPE_CH[v] = base;
+  else {
+    const u0 = base.upperLipRaiseL ?? 0, u = u0 + (Math.max(u0, up) - u0) * TEETH_SHOW.k;
+    SHAPE_CH[v] = { ...base, upperLipRaiseL: u, upperLipRaiseR: u };
+  }
+}
+/**
  * SYLLABIC (r2): a syllabic l, n or 'd ("people", "little", "table", "isn't", "doesn't", "couldn't", "it'd": the dictionary's
  * one more vowel, an unstressed AH0 before its L, N or D, where the spelling has no vowel) gets its own small jaw beat, the
  * tongue making the l or n (its TONGUE key, TONGUE_JAW's gate). One jaw beat covered both syllables: "PEE-p'l" shut on its P and
@@ -2347,7 +2373,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
       const ra = Math.max(LIPS.minRise, Math.min(LIPS.closeRise, ta - (k.alvFrom ?? -Infinity)));
       alv = Math.max(alv, k.alv * ss(ta - ra, ta, t) * (1 - ss(t1, t1 + fall0, t)));
     }
-    const shape = VISEME_CH[k.shape] as ChannelPose;
+    const shape = SHAPE_CH[k.shape];
     if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e0 * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)) * (k.shape === 'R' || k.weak ? ROUND.rJaw : 1));
     // (FV_W: a W sequenced after a bite rises as the bite lets go, past FV_OVER)
     const to = k.seq ? seqCh : ch;
@@ -2374,6 +2400,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     for (const c of FV_OVER.half) if (ch[c]) ch[c] = ch[c]! * (1 - 0.5 * FV_OVER.by * fv);
   }
   for (const c in seqCh) if (seqCh[c as Channel]! > (ch[c as Channel] ?? 0)) ch[c as Channel] = seqCh[c as Channel];
+  // (TEETH_SHOW.max: the top lip's raise off the teeth has a ceiling)
+  if (TEETH_SHOW.on) for (const c of ['upperLipRaiseL', 'upperLipRaiseR'] as const) if ((ch[c] ?? 0) > TEETH_SHOW.max) ch[c] = TEETH_SHOW.max;
   // (rounded, the jaw opens less: OO and W are a small round opening pushed forward, not a dropped jaw under drawn-in
   // corners, whose lower lip hung in a V; ROUND.jaw)
   // (a rounded VOWEL only: a W's pucker spreading into the open vowel after it took the jaw of "was" and "we're" down by
