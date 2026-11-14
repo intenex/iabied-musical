@@ -181,11 +181,12 @@ is not the normals. Shadows off on the shells (`&toyoff=lidshadow`): no change e
 1. **The dark line under Felix's lower lid** (10 at 14 and 30): it is on the SKIN at the opening's lower rim, not the
    shell. Next step: `materials.ts` `SKIN_LID_AO_LIFT` (0.5) raised for the rim UNDER the eye only (the fragment's `toyEo.y`
    under 0), then `UNDER_EYE.lift` retuned; or `LID_SPAN.lowLook` per character (Felix about 1.2) so less shell shows.
-2. **The thin outline round June's half-lowered lid** (01 at 60 in 9:16, 07 at 18): not touched this pass. At 01 60 her
+2. **The thin outline round June's half-lowered lid** (01 at 60 in 9:16, 07 at 18; `a2v/z.png`, the zoom as it stands): not touched this pass. At 01 60 her
    LOWER lid's band is also a shade paler than the cheek (the opposite of Felix's): an `UNDER_EYE.lift` for June under 1
    (about 0.96) is the first thing to try, then the upper shell's edge sunk under the skin (`LID_FLUSH`, off today).
 3. A half-lowered eye (opening 0.3 to 0.4 rad) still takes its catchlight on a grey white (01 at 60 in 9:16): legitimate,
-   but if it reads as a white dab, raise `EYE_SLIT.to` toward 0.4.
+   but if it reads as a white dab, the catchlight's own strength under a low lid is the lever (`lit` in the ball's shader):
+   `EYE_SLIT` at from 0.12, to 0.34 changed nothing there (the opening is wider than that), so it stayed at 0.1, 0.28.
 
 Verify: `npx tsx render/frames.ts --video book-10 --at 14,30,66 …`, `book-15 --at 42`, `book-12 --at 30`, `book-19 --at 50`.
 Frame cost unchanged (one smoothstep in the ball's shader).
