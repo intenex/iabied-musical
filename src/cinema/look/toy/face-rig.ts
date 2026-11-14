@@ -55,7 +55,7 @@ export const lipsOn = (name: string) => !LIPS_OFF.has(name) && !LIPS_OFF.has('li
  * a shape is built, never at module load (sculpt-face.ts reads its switched constants through getters). `&toyoff=name`
  * (node: TOY_OFF) plays the sculpt as before; `lipsr3` (and `lipsr2`, `lipsr1`) turns every one of this round's off. The
  * names: teethlow (sculpt-face.ts TEETH: the upper teeth's edge lower, so their lower half shows in an open mouth),
- * jawbox (JAW.ell: a rounded-rectangle opening), puckersoft (PUCKER: the pucker's corners)
+ * jawbox (JAW.ell: a rounded-rectangle opening), tonguerest (face.ts TONGUE_REST: the resting tongue lower and back)
  */
 let sculptQ: string | undefined, sculptOff = new Set<string>();
 export const sculptOn = (name: string) => {

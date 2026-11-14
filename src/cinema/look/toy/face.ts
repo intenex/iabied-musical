@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FACE, type CharId } from './rig.ts';
 import { animOn } from './anim.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
-import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
+import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, sculptOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
 import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL, BROW_FIT, HEAD2 } from './sculpt-face.ts';
 import { faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type VinylOpts } from './materials.ts';
 import { eyeMaterial, paintLid, lashFringe, tuckWing, browHair, LASH_VINYL, BROW_VINYL, BROW_HAIR, type EyeLights } from './eyes.ts';
@@ -475,6 +475,19 @@ export const TONGUE_SEAT = { on: !TOY_OFF_F.has('tongueseat'), back: 0.004 };
  * laugh's tongue at a small opening: speech and the laugh's open D are unchanged. `&toyoff=laughtongue` off
  */
 export const LAUGH_TONGUE = { on: !TOY_OFF_F.has('laughtongue'), down: 0.008, back: 0.006, full: 0.5, open: [0.25, 0.5] as [number, number] };
+/**
+ * TONGUE_REST (anim-r3, r3-lips): the tongue at rest lies `down` and `back` (head units × k) from its sculpt, in full when
+ * neither tongueUp nor tongueOut plays (an L's and a TH's tongue are where they were). On the rebuilt heads the cameras
+ * look down into an open mouth, and the resting tongue filled its lower half as a bright pink slab on every vowel ("My"
+ * 01 40.07, "AI" 41.63); in the reference film an open mouth is dark under the upper teeth and the tongue shows only as a
+ * dim mass on the widest. `&toyoff=tonguerest` off; `&toytonguerest=down,back` for look-dev
+ */
+export const TONGUE_REST = { on: sculptOn('tonguerest'), down: 0.0055, back: 0.004 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toytonguerest')?.split(',').map(Number) : null;
+  if (q && Number.isFinite(q[0])) TONGUE_REST.down = q[0];
+  if (q && Number.isFinite(q[1])) TONGUE_REST.back = q[1];
+}
 /** look-dev: `&toylaughtongue=down,back[,min]`: LAUGH_TONGUE's offsets, and the laugh weight it takes at least (variants) */
 const LAUGH_TONGUE_Q = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('toylaughtongue')?.split(',').map(Number) ?? null) : null;
 if (LAUGH_TONGUE_Q) Object.assign(LAUGH_TONGUE, { down: LAUGH_TONGUE_Q[0], back: LAUGH_TONGUE_Q[1] });
@@ -780,8 +793,10 @@ export class ToyFace {
     const tp = tonguePivot(this.id);
     // (LAUGH_TONGUE: a laugh's resting tongue lower and back, so the gap before its upper lip lifts reads dark)
     const lt = LAUGH_TONGUE.on ? Math.max(ss01(0, LAUGH_TONGUE.full, this.laughW), LAUGH_TONGUE_Q?.[2] ?? 0) * (1 - ss01(LAUGH_TONGUE.open[0], LAUGH_TONGUE.open[1], c.jawOpen)) : 0;
+    // r3:lips (TONGUE_REST): the resting tongue lies lower and further back in an open mouth; it comes up whole for an L or a TH
+    const tr = TONGUE_REST.on ? 1 - Math.min(1, Math.max(c.tongueUp, c.tongueOut)) : 0;
     this.tongue.matrix
-      .makeTranslation(tp[0], tp[1] + (c.tongueOut * TONGUE.outUp - lt * LAUGH_TONGUE.down) * M.k, tp[2] + (c.tongueOut * TONGUE.out + c.tongueUp * TONGUE.upFwd - lt * LAUGH_TONGUE.back - (TONGUE_SEAT.on ? TONGUE_SEAT.back * (1 - Math.min(1, c.tongueOut)) : 0)) * M.k)
+      .makeTranslation(tp[0], tp[1] + (c.tongueOut * TONGUE.outUp - lt * LAUGH_TONGUE.down - tr * TONGUE_REST.down) * M.k, tp[2] + (c.tongueOut * TONGUE.out + c.tongueUp * TONGUE.upFwd - lt * LAUGH_TONGUE.back - tr * TONGUE_REST.back - (TONGUE_SEAT.on ? TONGUE_SEAT.back * (1 - Math.min(1, c.tongueOut)) : 0)) * M.k)
       .multiply(new THREE.Matrix4().makeRotationX(-TONGUE.up * c.tongueUp))
       .multiply(new THREE.Matrix4().makeTranslation(-tp[0], -tp[1], -tp[2]));
     this.tongue.matrixWorldNeedsUpdate = true;
