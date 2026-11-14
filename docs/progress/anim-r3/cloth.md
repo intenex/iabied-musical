@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**State (landing 10).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
+**State (landing 11, the last of this session).** `src/cinema/look/toy/cloth.ts` dresses June's cardigan (chunky knit, fuzz), tee (charcoal jersey,
 a ribbed neckline) and trousers (dark twill), and Felix's overshirt (chambray weave with placket, pocket and hem stitching,
 buttonholes, worn pale edges), tee (mustard jersey), jeans (indigo twill, felled seams in tan thread, faded thigh fronts,
 a stitched hem) and buttons (horn, four holes, thread). Shoes, Ada and Okafor keep the wardrobe's vinyl (the director's
@@ -97,6 +97,13 @@ then crop the garments and put them next to `ref/anim-ref/ref_030.jpg` (cardigan
 - **10** the ribbed bands finer and beaded (a rib is a row of stitches: `KNIT.bead`), less relief on them. Evidence: `out/r3/cloth/v25/p41.png`.
   The landed state checked in book-01 (30, 41, 46, 53, 84; 9:16 at 41, 53), book-12 at 11, book-16 at 24, book-19 at 60:
   `out/r3/cloth/final/six.png`.
+
+- **11** the knit's relief settled at 1.7 mm (2.1 tried: crisper again). Evidence: `out/r3/cloth/v27/c41.png`.
+
+## Seen, not mine
+
+- anim-r3's skin shader failed to compile in book-01 at 41 s when I last rendered (materials.ts ~1130, the oily lobe writes
+  `material.clearcoat` on a skin material with coat 0: no USE_CLEARCOAT). Also with `&toycloth=off`. Told r3-skin.
 
 ## Asks (for other owners)
 

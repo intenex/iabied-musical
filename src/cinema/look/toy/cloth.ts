@@ -83,7 +83,7 @@ interface Fabric {
 /**
  * JUNE'S CARDIGAN: oatmeal chunky knit. Columns of V stitches 11.5 mm wide and 6.4 mm tall in figure units (the reference's
  * sleeve shows ~14 columns across it and its half front ~11, ref_030: at 6.8 x 4 mm ours showed twice that and read as a
- * fine rib, at 9.5 x 5.4 still a size too fine next to it), 1.5 mm of relief (at 2.7 every strand had a lit and a dark
+ * fine rib, at 9.5 x 5.4 still a size too fine next to it), 1.7 mm of relief (at 2.7, and still at 2.1, every strand had a lit and a dark
  * side, hard chevrons pressed in plastic: the reference's stitches read by the dark between them, on soft matt yarn);
  * valleys between the columns go to color2 of the yarn's colour (dark and deep in the reference).
  */
@@ -93,7 +93,7 @@ const CARDIGAN: Fabric = {
   color2: [0.3, 0.265, 0.25],
   base: { rough: 0.96, sheen: 1, sheenColor: 0x6e6252, sheenRough: 0.7, coat: 0, wrap: 0.42, sss: [0.85, 0.66, 0.5], speckle: 0, aoAlb: 0.6 },
   specular: 0.15,
-  gauge: [0.0115, 0.0064, 0.0015],
+  gauge: [0.0115, 0.0064, 0.0017],
   off: 0.017,
   open: { o0: 0.012, o1: 0.07, y0: -0.06, band: 0.03 },
   rib: { w: 0.0052, h: 0.0034, depth: 0.36, cuff: 30 },
