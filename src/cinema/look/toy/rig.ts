@@ -105,8 +105,11 @@ const ADULT: BodyDims = {
 };
 
 export const DIMS: Record<CharId, BodyDims> = {
-  june: { ...ADULT, S: 1.42 },
-  felix: { ...ADULT, S: 1.5, hipX: 0.055, pelvis: [0.115, 0.07, 0.09], waist: [0.104, 0.076, 0.078], chestR: [0.122, 0.094, 0.082], shoulderX: 0.126, shoulderR: 0.041, neckR: 0.054, thighR: 0.055, upperR: 0.036, hand: 1.06 },
+  // (r3: a stylised adult, about 5 heads tall: the head 0.78, its pivot raised by what the eyes came down (0.127 × 0.22), so the
+  // eye level, the eye-lines and the cameras' framing stay where they were and the freed height is neck; a slender neck;
+  // the shoulders 8% wider)
+  june: { ...ADULT, S: 1.42, headScale: 0.78, head: 0.358, neckR: 0.043, shoulderX: 0.128 },
+  felix: { ...ADULT, S: 1.5, hipX: 0.055, pelvis: [0.115, 0.07, 0.09], waist: [0.104, 0.076, 0.078], chestR: [0.122, 0.094, 0.082], shoulderX: 0.138, shoulderR: 0.041, neckR: 0.056, thighR: 0.055, upperR: 0.036, hand: 1.06, headScale: 0.8, head: 0.355 },
   okafor: {
     ...ADULT,
     S: 1.44,

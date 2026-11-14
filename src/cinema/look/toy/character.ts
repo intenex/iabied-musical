@@ -576,7 +576,8 @@ export class ToyCharacter {
     if (F.look) {
       lookFig = this.fig(F.look);
       const headFig = F.headLook ? this.fig(F.headLook) : lookFig;
-      const eyeMid = neckP.clone().add(new THREE.Vector3(0, (d.head - d.neck) + this.anchors.eyeL[1], this.anchors.eyeL[2]).applyQuaternion(chestQ));
+      // (the eyes where the scaled head carries them: rig.ts DIMS headScale)
+      const eyeMid = neckP.clone().add(new THREE.Vector3(0, (d.head - d.neck) + this.anchors.eyeL[1] * d.headScale, this.anchors.eyeL[2] * d.headScale).applyQuaternion(chestQ));
       const dv = headFig.clone().sub(eyeMid).applyQuaternion(chestQ.clone().invert());
       lookYaw = Math.atan2(dv.x, dv.z);
       lookPitch = -Math.atan2(dv.y, Math.hypot(dv.x, dv.z));
