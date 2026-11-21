@@ -471,3 +471,6 @@ Throughout: the slate `SHARED.slate` + `CHORUS.chapter[0..2]`.
 | ch3's wiped letters: their tone, how much of the lit cone and pedestal shows through them | `WIPE_VEIL` in `heroes/ic-aisle.ts` (`veil` 0 = clear glass, the old look; `color`; `order`, the pane's draw order while wiped). `&wipeveil=0` shows the old look |
 
 Check 43.8, 44.0, 90.9 (16:9) and 167.4, 168.8 in both aspects.
+
+## The bear fat on its plate (v1, 22.4-27.4; sweep 10 round 3)
+`FAT_SEAT` in `heroes/ic-saucer.ts`: the contact shadow on the plate's glaze (`rx`, `rz`, `soft`, `dark`) and the shade on the fat's underside where it meets the plate (`base`, `band`). `&fatseat=0` shows the old (hovering) look. Check 22.8, 24.6, 26.6.
