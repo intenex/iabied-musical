@@ -81,6 +81,37 @@ export const BOARD_KEY = {
   hall: { wash: 3, halo: 7, stone: 1 },
 };
 
+/**
+ * THE MECHANISM IN THE CLOSE-UPS (sweep 10 round 3, critic 3's AAA gap 1: "flush cream cards with a glowing blue
+ * hairline for an axle"). Where a cell is big on screen, the split shows what holds the leaves: a brass axle with
+ * a highlight along it (the blue leak now spills round it instead of being the whole line), the upper leaf's cut
+ * edge as a hair of thickness, the contact shadow it drops on the card below, and brass pin heads. All of it fades
+ * out where a cell is small (FLAP_MECH.small), so the wides keep their picture and nothing shimmers.
+ * `?flapmech=0` on the studio URL shows the before.
+ */
+export const FLAP_MECH = {
+  /** master amount (0 = the old split) */
+  amount: 1,
+  /** the axle: its radius in cell units (the gap's half height is 0.0045), its brass, the strength of its
+   * highlight, and how much of the split's leak it hides where it sits (0 = the old glowing hairline) */
+  axleR: 0.0036,
+  brass: [0.62, 0.43, 0.16] as [number, number, number],
+  axleSpec: 0.9,
+  axleHide: 0.8,
+  /** the upper leaf's cut edge: its height (cell units) and how strongly it is drawn */
+  edgeH: 0.004,
+  edge: 0.7,
+  /** the contact shadow under the upper leaf on the card below (its reach is 3 x edgeH) */
+  contact: 0.35,
+  /** how brass the pin heads are (0 = the turned steel of FLAP_LOOK) */
+  pinBrass: 1,
+  /** the mechanism shows where one screen pixel is under `small[0]` of a cell's height, and is gone by `small[1]` */
+  small: [0.003, 0.007] as [number, number],
+};
+
+/** `?flapmech=0` shows the split as it was */
+const FM_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('flapmech') === '0';
+
 /** `?boardkey=0` shows the board without its key (the before of every pair) */
 const BK_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('boardkey') === '0';
 /** the key's amount this frame (0 with `?boardkey=0`) */
@@ -92,6 +123,7 @@ const U = {
   uFRKey: { value: new THREE.Vector3(...FLAP_LOOK.key).normalize() },
   uFRCol: { value: new THREE.Vector3(...FLAP_LOOK.keyCol) },
   uFRSpan: { value: new THREE.Vector4(FLAP_LOOK.fall.cx, FLAP_LOOK.fall.half, FLAP_LOOK.fall.far, FLAP_LOOK.fall.near) },
+  uFM: { value: FM_OFF ? 0 : FLAP_MECH.amount },
   uBK: { value: 0 },
   uBKSpan: { value: new THREE.Vector4() },
   uBKDir: { value: new THREE.Vector4() },
@@ -125,10 +157,14 @@ const ZC_HZ = -0.01;
 
 const f = (v: number) => v.toFixed(4);
 const L = FLAP_LOOK;
+const M = FLAP_MECH;
+const BRASS = `vec3(${M.brass.map(f).join(', ')})`;
+/** 1 where a cell is big enough on screen for the mechanism to resolve (px = fwidth of the cell's y) */
+const MECH_VIS = (px: string) => `(1.0 - smoothstep(${f(M.small[0])}, ${f(M.small[1])}, ${px})) * uFM`;
 
 const DECL = /* glsl */ `
   uniform float uFR; uniform vec3 uFRKey, uFRCol; uniform vec4 uFRSpan;
-  uniform float uBK; uniform vec4 uBKSpan, uBKDir; uniform vec3 uBKFill;
+  uniform float uBK; uniform vec4 uBKSpan, uBKDir; uniform vec3 uBKFill; uniform float uFM;
   // the board's key: 1 at the key's corner of the lit face, 0 at the far corner
   float bkS(vec3 p){
     vec2 n = vec2((p.x - uBKSpan.x) / uBKSpan.y, (abs(p.y) - uBKSpan.z) / uBKSpan.w);
@@ -212,7 +248,34 @@ const SHADOW = /* glsl */ `
       float frNotch = (1.0 - smoothstep(1.0 - frNaa, 1.0 + frNaa, frNm)) * frMid * uFR * (1.0 - edge);
       float frLip = (1.0 - smoothstep(0.0, 0.35, abs(frNm - 1.0))) * frNotch;
       col = mix(col, vec3(0.0016) + vec3(0.3, 0.29, 0.27) * dif * 0.5 * frLip, frNotch * 0.92);
+      #ifdef CARDS
+      // the mechanism (FLAP_MECH): the upper leaf's cut edge, and the contact shadow it drops on the card below
+      float fmE = abs(g.y) - ${f(GAP2)};
+      float fmV = ${MECH_VIS('frPx')};
+      if(top){
+        float fmB = 1.0 - smoothstep(${f(M.edgeH)} - frPx, ${f(M.edgeH)} + frPx, fmE);
+        col = mix(col, (alb * 0.5 + vec3(0.105, 0.1, 0.094)) * dif * frGain, fmB * fmV * ${f(M.edge)});
+      } else {
+        col *= 1.0 - ${f(M.contact)} * (1.0 - smoothstep(0.0, ${f(M.edgeH * 3)}, fmE)) * fmV;
+      }
+      #endif
     }
+`;
+
+/** in the split, over the back plate's leak: the brass axle the leaves hang from */
+const AXLE = /* glsl */ `
+      {
+        float fmPx = fwidth(vL.y);
+        float fmV = ${MECH_VIS('fmPx')} * (1.0 - hot);
+        float fmA = vL.y / ${f(M.axleR)};
+        float fmAa = fmPx / ${f(M.axleR)};
+        float fmCov = (1.0 - smoothstep(1.0 - fmAa, 1.0 + fmAa, abs(fmA))) * fmV;
+        vec3 fmN = normalize(vec3(0.0, clamp(fmA, -1.0, 1.0), sqrt(max(1.0 - fmA * fmA, 0.0)) + 0.08));
+        vec3 fmUp = normalize(vec3(0.0, 0.75, 0.66));
+        float fmSp = pow(max(dot(fmN, normalize(fmUp + V)), 0.0), 36.0) + pow(max(dot(fmN, normalize(normalize(uFRKey) + V)), 0.0), 60.0);
+        vec3 fmBrass = ${BRASS} * (dif * 0.9 + uHood * 0.6 * max(dot(fmN, fmUp), 0.0)) + vec3(1.0, 0.86, 0.6) * fmSp * (uHood * 2.2 + dif * 0.5) * ${f(M.axleSpec)};
+        col = mix(col, fmBrass + col * ${f(1 - M.axleHide)}, fmCov);
+      }
 `;
 
 /** the hinge pin: turned steel, a bright line along it from the hood above and one from the key */
@@ -221,7 +284,8 @@ const PIN = /* glsl */ `
         vec3 frLp = normalize(uFRKey);
         float frPh = pow(max(dot(N, normalize(vec3(0.0, 0.75, 0.66))), 0.0), 22.0);
         float frPk = pow(max(dot(N, normalize(frLp + V)), 0.0), 48.0);
-        vec3 frPin = vec3(0.30, 0.29, 0.27) * (dif * 0.9 + uHood * 0.3) + vec3(0.86, 0.82, 0.74) * uHood * frPh * 1.4 + uFRCol * frPk * 1.2 + spec * 1.6;
+        float fmPb = ${MECH_VIS('fwidth(vL.y)')} * ${f(M.pinBrass)};
+        vec3 frPin = mix(vec3(0.30, 0.29, 0.27), ${BRASS}, fmPb) * (dif * 0.9 + uHood * 0.3) + mix(vec3(0.86, 0.82, 0.74), vec3(1.0, 0.84, 0.56), fmPb) * uHood * frPh * 1.4 + uFRCol * frPk * 1.2 + spec * 1.6;
         col = mix(col, frPin, uFR);
       }
 `;
@@ -242,6 +306,7 @@ const PATCHES: Patch[] = [
   { name: 'sheen', hook: 'col += (spec * 1.3 + sheen * 0.8) * gl * (0.25 + 0.75 * F);', add: SHEEN },
   { name: 'shadow', hook: 'col *= 1.0 - 0.55 * split * (1.0 - edge);', add: SHADOW },
   { name: 'pin', hook: 'col = vec3(0.03) * dif + spec * 0.8 + vec3(0.86, 0.82, 0.74) * uHood * 0.05;', add: PIN },
+  { name: 'axle', hook: 'col += mix(uCher, vec3(1.0), 0.6) * hot * exp(-pow(vL.x / 0.035, 2.0)) * exp(-pow(vL.y / 0.0045, 2.0)) * 40.0;', add: AXLE },
   // the board's key (BOARD_KEY): the cool fill on the flaps, then the key's falloff on everything in the cell
   { name: 'bkflap', hook: 'col = alb * dif * frGain;', add: 'col = alb * (dif * frGain * bkG(vW) + uBKFill * (1.0 - bkS(vW)) * uBK);', replace: true },
   { name: 'bkink', hook: 'col += emit * ink + inkA * ink * uInkLum;', add: 'col += emit * ink + inkA * ink * uInkLum * bkG(vW);', replace: true },

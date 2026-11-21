@@ -500,6 +500,17 @@ The board used to be evenly dim in a black void (critic 3, AAA gap 2). Now one k
 - Per shot: `setBoardKey(amount)` (ec-flapreal.ts) scales the key on the cells; nothing calls it yet.
 - Check after a change: off/on pairs at 6, 12.2, 122, 209.5 (the wall beside the board must stay a dim stone, never a tan panel), 133 (the red ink's glow must be unchanged), and the homepage's lights-out take 126.29-129.78 must be pixel-identical (the board is not in it).
 
+## Sweep 10, round 3 (2026-11-21): the mechanism in the flap close-ups
+
+Where a cell is big on screen (the EASY close-ups at 44.2-46.2, 108.2-110.1, 183.8-185.6 and the monument's row shots), the split shows what holds the leaves (critic 3, AAA gap 1): a brass axle with a highlight, the upper leaf's cut edge, its contact shadow on the card below, brass pin heads. Everything is in the `FLAP_MECH` block at the top of `src/cinema/heroes/ec-flapreal.ts`.
+
+- The before: add `?flapmech=0` to the URL (or `--q '&flapmech=0'`).
+- The axle: `axleR` (its radius; the gap's half height is 0.0045 of a cell, so keep it under that), `brass` (its colour, also the pin heads'), `axleSpec` (the highlight along it), `axleHide` (how much of the split's blue leak it hides: 0 gives back the glowing hairline). It takes the hall's light, so it is dark where the hoods are off (the monument's black flaps at 52.6).
+- The leaf: `edgeH` (the cut edge's height), `edge` (how strongly it is drawn), `contact` (the shadow under it on the lower card).
+- The pins: `pinBrass` (0 = turned steel again).
+- Where it shows: `small` = [a, b]: full where one screen pixel is under `a` of a cell's height, gone by `b`. In the wides it is gone (the frame at 12.2 is pixel-identical on and off). Raise both to show the mechanism on smaller cells; check a 2 s clip for shimmer if you do.
+- The film's opening split (the hot leak, 0-3 s) is never covered: the axle fades where the leak is hot.
+
 ## Sweep 10, round 2 (2026-11-11): the lacquer mirrors the hall (parked, off)
 
 `src/cinema/heroes/ec-lacquer.ts` can make the board's black lacquer (body, frame, rails, pylons, bezels) mirror the hall's lamps and floor. **It is off by default: the film renders exactly as before.** It was not clearly better at full size (the findings are at the top of the file and in `docs/progress/mv/sweep10/01.md`).
