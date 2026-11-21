@@ -220,7 +220,7 @@
    }
   },
   {
-   "s": "PARAMETERS VISIBLE {n} %",
+   "s": "NUMBERS VISIBLE {n} %",
    "copy": "V2.verdict.visible",
    "drawn": true,
    "via": "canvas",
