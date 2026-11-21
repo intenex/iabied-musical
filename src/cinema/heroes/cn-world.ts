@@ -162,6 +162,8 @@ const RIFT = { w: 0.042, depth: 0.78, floor: 0.45 };
  *   size      how much the old layers' brightest stars grow with their magnitude (0 = every star one pixel wide)
  *   color     how far every star's tint leaves white (1 = as before): warm orange giants, blue-white hot stars
  *   keepOff   radians kept clear round the moons, the little yellow star and the intro's faraway star
+ *   softCells when the lens throws the sky out of focus, each old-layer star's disc fades over this fraction of its
+ *             grid cell instead of being cut at the cell's wall (0 = the hard cut: triangles and squares in the blur)
  */
 const STARS_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnstars') === '0');
 export const STAR_LOOK = {
@@ -172,10 +174,11 @@ export const STAR_LOOK = {
   glowPx: 4,
   spikes: 0.1,
   spikePx: 9,
-  twinkle: 0.16,
+  twinkle: 0,
   size: 0.8,
   color: 1.5,
   keepOff: 0.14,
+  softCells: 0.25,
 };
 // ---------------------------------------------------------------- the sky
 export interface SkyState {
@@ -211,6 +214,8 @@ const SKY_FS = /* glsl */ `
   uniform vec3 uMoonA, uMoonB, uSun, uPole, uCore, uSolDir, uOneDir;
   uniform float uMoonAR, uMoonBR;
   #define NB ${STAR_LOOK.count}
+  #define STAR_SOFT ${STARS_ON && STAR_LOOK.softCells > 0 ? 1 : 0}
+  #define STAR_SOFT_W ${Math.max(0.01, STAR_LOOK.softCells).toFixed(3)}
   uniform vec4 uBright[NB];   // the first-magnitude stars: xyz direction, w temperature 0..1
   uniform float uBrightF[NB]; // their magnitude 0..1
   uniform vec4 uStarLook;     // flux, glow, spikes, twinkle
@@ -276,7 +281,16 @@ const SKY_FS = /* glsl */ `
     float flux = bright * (0.015 + 0.25*h.y*h.y + 3.0*m);
     // a slow scintillation, stronger near the horizon
     float tw = 1.0 + (0.18 + 0.5*(1.0 - smoothstep(0.0, 0.35, d.y))) * (vnoise(vec3(h.z*91.0, uT*(3.0 + 5.0*h.x), 3.7)) - 0.5);
-    float g = exp(-0.5*ang*ang/(sig*sig)) * (s1*s1) / (sig*sig);
+    // out of focus a star carries the light it had before the lift (the extra width is an in-focus look), and
+    // its disc fades out toward its cell's walls instead of being cut by them (the cut drew triangles and squares)
+    float oof = smoothstep(s1, s1*3.0, uBlur);
+    float sN = mix(s1, uPix*0.62, oof);
+    float g = exp(-0.5*ang*ang/(sig*sig)) * (sN*sN) / (sig*sig);
+    #if STAR_SOFT
+    vec3 cf = fract(p);
+    vec3 cw = smoothstep(0.0, STAR_SOFT_W, cf) * smoothstep(0.0, STAR_SOFT_W, 1.0 - cf);
+    g *= mix(1.0, cw.x*cw.y*cw.z, oof);
+    #endif
     return starTint(h.z) * flux * tw * g;
   }
   float milkyBand(vec3 d, out float lat, out float lon){

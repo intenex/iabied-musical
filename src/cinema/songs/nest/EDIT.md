@@ -257,7 +257,8 @@ The sky behind every shot is `CnSky` in `src/cinema/heroes/cn-world.ts`. Its fir
 - **How bright:** `flux` is the brightest one's core (the list falls off steeply, so only a handful read as bright). Over ~10 they start to feed the bloom.
 - **The glow and the spikes:** `glow` and `glowPx` are the soft halo's strength and radius (pixels at 1080p), `spikes` and `spikePx` the four-point diffraction spikes (0 = none; they fade out by themselves in a defocused sky).
 - **Colour and size of the old field:** `color` is the saturation of every star's tint (1 = as before), `size` widens the brightest of the small stars (0 = as before).
-- **Twinkle:** `twinkle` is how far a bright star's brightness wanders (0 = still). Keep it under ~0.25, or a clip shows it as flicker.
+- **Twinkle:** `twinkle` is how far a bright star's brightness wanders. It is 0: the stars are fixed to the sky and hold still (a clip showed any wander as flicker).
+- **Out of focus:** `softCells` fades each small star's blurred disc toward its grid cell's walls (0 = the hard cut, which drew triangles and squares in a defocused sky).
 - Check after any change: the pairs and the clip under "Look: the brass", with `--q '&cnstars=0'` for the before, and the lyric boxes (a star's glow must not sit behind a sung line).
 
 ## Release (exact commands)
