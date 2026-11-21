@@ -8,7 +8,15 @@ The user's ask (2026-10-28): "make the absolute best banger trailer that maximal
 
 This replaces an earlier silent homepage preview (`public/landing/musical-*`, `src/site/MainLanding.tsx`, `MusicalInvitation.tsx`). Those files are still in the repo, but the homepage no longer uses them.
 
-## RESUME HERE (2026-11-06)
+## RESUME HERE (2026-11-21, trailer r10)
+
+**r10 is rendering, not released.** Sweep 10 round 3 released all 19 English films from main 2ac317639 with a new look, so the trailer, hero and tiles (r9, cut from sweep 8's films) lag them. `out/queue/queue14-trailer.sh` (tracked copy `tools/trailer/queue14-trailer.sh`: queue13 with REV r10, r9 as baseline and rollback, 2 render pages, the site via siteflush while `out/queue/site-defer` exists) was started at 14:57 UTC from bc0d996de with `RELEASE=0`: plates, windows, frozen-frame scans and masters in en/ja/zh-Hans, the hero, the 19 tiles, the automatic QA, then packages into `out/wt-trailer10/out/trailer/site/r10` (= `out/trailer/site/r10`), and it stops there. r9 took about 11 h for the same steps. Log `out/queue/queue14-trailer.log`; pid in `out/locks/queue14-trailer/pid`. Nothing about r10 is live.
+
+Next, in order:
+1. Wait for `RELEASE=0: stopped after packaging` in the log (a STOP line means the watchdog retries; after 12 passes, read the step's log under `out/queue/queue14-trailer/`). Check the FAIL lines: a hero FAIL keeps the hero at r9 (the r9 fix was `tools/trailer/hero-r9.sh`), a tile FAIL keeps r9's tile.
+2. Look before releasing: full-size frames of every shot of `out/trailer/trailer10-1920x1080.mp4` and `-1080x1920.mp4` next to `trailer9-*` (calm, no strobing, lyrics and titles legible, the end card says EVERYONEWILLDIE.COM), and the QA in `out/queue/queue14-trailer/qa/`.
+3. Release (films site deploy under the deploy lock with the file-cap check, the commit and push, the site): `bash out/mv7dir/detach.sh out/queue/queue14-trailer.out bash out/queue/queue14-trailer.sh` (finished steps are skipped). While `out/queue/site-defer` exists it pushes and waits for `tools/mvqa/siteflush.sh` to deploy; it rewrites the q13 block below as the new live record.
+4. Rollback after it: `TRAILER_REV = 'r9'`, `HERO_REV = 'r9'` in `src/site/home/media.ts` and a site deploy (r9 stays on the films site).
 
 <!-- q13 -->
 **Live: trailer r9 and hero r9 (the hero since 2026-11-07 18:51 UTC, tools/trailer/hero-r9.sh: No. 01's lights-out take got shorter, so its window plays at speed 0.62 from 126.367), since 2026-11-07 17:03 UTC** (queue13, from 6789ed019; log `out/queue/queue13-trailer.log`, findings `out/queue/queue13-trailer/qa/`). Rollback: `TRAILER_REV = 'r8'`, `HERO_REV = 'r8'` in `src/site/home/media.ts` and a site deploy. Windows moved by `tools/trailer/windows.py`: hero lightsout 126.13 -> 126.36666666666666; hero lightsout 126.36666666666666 -> 126.13333333333334; hero lightsout 126.13333333333334 -> 126.36666666666666. Phone cuts: `out/trailer/site/r9/trailer-1280x720.mp4` and `-720x1280.mp4`, the same under `ja/` and `zh-Hans/`.
