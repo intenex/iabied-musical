@@ -5,7 +5,7 @@ import { hash } from '../kit/anim.ts';
 import type { Box } from '../kit/contact.ts';
 import { LD } from '../songs/ladder/palette.ts';
 import { SHARED, LADDER_COPY } from '../songs/ladder/copy.ts';
-import { NeonSign, neonFrame, strike, sputter, warm, ldSurface, NIGHT, LD_U, LD_GLSL } from './ld-neon.ts';
+import { NeonSign, neonFrame, strike, sputter, sputterCalm, warm, ldSurface, NIGHT, LD_U, LD_GLSL } from './ld-neon.ts';
 
 /**
  * THE LADDER (No. 17 "Ladder in the Dark", builder B owns it; used by A's intro and v1, B's hooks, C's
@@ -458,6 +458,8 @@ export class Ladder {
       this.payoutW.push(W);
       const cx = xR - W / 2;
       can(cx, y, W, H, pay);
+      // the can's face is the sheet behind its tubes: they light it (ld-neon POOL)
+      for (const sg of new Set([neon, ns])) sg.backing({ frame: neonFrame({ x: cx, y, z: face }), w: W, h: H });
       box(L.plateGap + 0.3, 0.06, 0.06, xR + L.plateGap / 2 - 0.1, y + H / 2 - 0.12, -0.07);
       box(L.plateGap + 0.3, 0.06, 0.06, xR + L.plateGap / 2 - 0.1, y - H / 2 + 0.12, -0.07);
       let sideGlyphs: number[][] = [];
@@ -546,6 +548,7 @@ export class Ladder {
       // TOP RUNG?: the script over the `??` that never lights
       const tx = hw + L.plateGap + L.topW / 2;
       can(tx, y, L.topW, H, topc);
+      neon.backing({ frame: neonFrame({ x: tx, y, z: face }), w: L.topW, h: H });
       box(L.plateGap + 0.3, 0.06, 0.06, hw + L.plateGap / 2 + 0.1, y + H / 2 - 0.12, -0.07);
       box(L.plateGap + 0.3, 0.06, 0.06, hw + L.plateGap / 2 + 0.1, y - H / 2 + 0.12, -0.07);
       const ts = neon.text(SHARED.plates.top, {
@@ -719,7 +722,11 @@ export class Ladder {
       neon.set(ids.tScript, strike(ft, tt, sd + i * 2.9) * B);
       const keep = s.keep === 'all' || s.keep === i || (Array.isArray(s.keep) && s.keep.includes(i));
       ids.q.forEach((g, k) => {
-        const sp = ft >= tt ? sputter(ft, sd + i * 7.31 + k * 19.7) : 0;
+        const seedQ = sd + i * 7.31 + k * 19.7;
+        let sp = ft >= tt ? sputter(ft, seedQ) : 0;
+        // kept through a blackout, alone in the black, it sputters without the 30 Hz buzz (ld-neon `sputterCalm`:
+        // one-frame dips from nothing to full read as a strobe there; sweep 10, critic 3 #7)
+        if (keep && B < 1 && ft >= tt) sp = sp * B + sputterCalm(ft, seedQ) * (1 - B);
         neon.set(g, keep ? sp * (B < 0.5 ? (s.keepGain ?? 1) : 1) : sp * B);
       });
       const tg = at(s.tags, i);

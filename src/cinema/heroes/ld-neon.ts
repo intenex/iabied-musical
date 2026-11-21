@@ -199,6 +199,32 @@ export function sputter(t: number, seed = 0, ceiling = 0.55) {
   const b = hash(Math.floor(t * 30) * 0.61 + seed * 2.3);
   return b < 0.35 ? 0.06 : 0.18 + (ceiling - 0.18) * b;
 }
+/**
+ * `sputter` for a sign alone in a black frame (the `??`s kept through a blackout; sweep 10, critic 3 #7: there the
+ * 30 Hz buzz was one-frame dips from nothing to full, five in half a second, a strobe). The same spells on the same
+ * seeds, without the buzz: an attempt swells and sags slowly (`swell` a second), a dull glow holds steady, and each
+ * spell eases into the next over `ease` s (four frames).
+ */
+export const SPUTTER_CALM = { ease: 0.14, swell: 4.5 };
+export function sputterCalm(t: number, seed = 0, ceiling = 0.55) {
+  const len = 0.25 + 0.45 * hash(seed * 0.91 + 0.17);
+  const x = t / len + hash(seed * 4.7) * 31;
+  const k = Math.floor(x);
+  const sw = t * SPUTTER_CALM.swell + seed * 1.7;
+  const s0 = Math.floor(sw);
+  const sf = sw - s0;
+  const sm = sf * sf * (3 - 2 * sf);
+  const swell = hash(s0 * 0.61 + seed * 2.3) * (1 - sm) + hash((s0 + 1) * 0.61 + seed * 2.3) * sm;
+  const lvl = (kk: number) => {
+    const h = hash(kk * 1.917 + seed * 7.13);
+    if (h < 0.28) return 0.012 * (1 + hash(kk + seed));
+    if (h < 0.62) return 0.11;
+    return 0.2 + (ceiling - 0.2) * (0.35 + 0.65 * swell);
+  };
+  const e = Math.min(1, ((x - k) * len) / SPUTTER_CALM.ease);
+  const ee = e * e * (3 - 2 * e);
+  return lvl(k - 1) * (1 - ee) + lvl(k) * ee;
+}
 /** a marquee chase: element i of a border/arrow is lit when (i − dir·step) mod period < on */
 export function chase(t: number, i: number, o: { rate?: number; period?: number; on?: number; dir?: number } = {}) {
   const period = o.period ?? 3;
@@ -253,13 +279,16 @@ export const LD_U = {
   ldTime: { value: 0 },
   /** 1 / NIGHT.gain: the haze glow stays as tuned when the neon's light on surfaces is calibrated */
   ldGainInv: { value: 0.25 },
+  /** the lights' glow in the wet air seen against the sky (ld-night's sky; `night.update({ air })`): 0 = none, the
+   *  night as it was. Surfaces always had it (ldAtmos); the sky behind a sign did not, so a sign lit nothing round it */
+  ldSkyAir: { value: 0 },
 };
 
 export const LD_GLSL = /* glsl */ `
   #define LDN ${LDN}
   uniform vec3 ldL0[LDN]; uniform vec3 ldL1[LDN]; uniform vec3 ldLC[LDN]; uniform int ldN;
   uniform vec3 ldAmb, ldBelow, ldSky, ldHazeC, ldCloudC, ldLidC; uniform float ldEnvLift;
-  uniform float ldHaze, ldScatter, ldCloudBase, ldCloudSoft, ldCloudD, ldTime, ldGainInv;
+  uniform float ldHaze, ldScatter, ldCloudBase, ldCloudSoft, ldCloudD, ldTime, ldGainInv, ldSkyAir;
   vec3 ldSeg(vec3 a, vec3 b, vec3 p){ vec3 ab = b - a; float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); return a + ab * t; }
   // the point of segment ab closest to the line o + d s (|d| = 1)
   vec3 ldSegRay(vec3 a, vec3 b, vec3 o, vec3 d){
@@ -836,6 +865,61 @@ function frames(P: THREE.Vector3[], closed: boolean, prefer?: THREE.Vector3) {
 
 const RS = solidScript() ? 6 : 10;
 
+/**
+ * THE LIT TUBE'S LOOK (sweep 10, lift 3: a lit tube as a lens sees it, close and far). The page param `?tubeglow=0`
+ * shows every tube as it was. A photographed tube is not a white stroke in an even fog: its glow is the lens's, so it
+ * stays a few pixels wide however near the tube is; the glass has an edge; a coloured gas keeps its colour in the
+ * light right beside the glass; and the sheet it stands off takes its light (POOL, below).
+ *   closePx   a tube's halo never stands wider than this many px from its axis (at 1080p). The halo was 7 tube radii
+ *             at every distance, so in a close-up it was a 200 px fog over the whole backing
+ *   closeMin  ...but never tighter than this many tube radii
+ *   wall      phosphor tubes (white, gold): how much dimmer the glass wall, the outer part of the tube as seen, is
+ *             than the bore (0 = the flat stroke it was)
+ *   skirt     coloured gases only: the brightness of a saturated skirt right at the glass (the halo alone is 0.55
+ *             there); 0 = none. White tubes take none: on them it only fattened the stroke
+ *   skirtR    how far the skirt reaches past the glass, in tube radii (it falls to 1/e that far out)
+ *   sat       the skirt's saturation against the gas's own halo colour (1 = the palette's colour)
+ *   px0, px1  a tube thinner than px0 px in radius on screen (at 1080p) keeps the old look exactly; the new one is
+ *             full by px1. Small far lettering stays as crisp as it was
+ */
+export const TUBE_LOOK = { closePx: 30, closeMin: 2.6, wall: 0.86, skirt: 0.8, skirtR: 0.7, sat: 1.25, px0: 0.8, px1: 2.0 };
+/**
+ * THE POOL (sweep 10, lift 3): the light a lit tube throws on the sheet it stands off, drawn on that sheet, so it
+ * slides behind the tube as the lens moves. Only where a sign says what stands behind its tubes: `backing()` (the
+ * figures' cut-outs, the ladders' cans) and every `backer()`. `?tubeglow=0` hides it.
+ *   gain      the pool's brightness right under the tube, against the gas's halo colour
+ *   reach     how far it spreads each side, in standoff heights (it is a line of light that high over the sheet)
+ *   maxReach  ...and at most this many metres
+ *   gloss     the tube's blurred mirror image in the wet paint (it slides toward the lens with the angle of view)
+ *   post      0..1 how dark the little shadow is that each clear standoff throws across the pool
+ *   beads     0..1 rain beads on the sheet that catch the tube (only when a bead is at least a few px: close-ups)
+ *   mottle    0..1 the paint's unevenness in the pool
+ *   lift      the pool stands this far off the sheet (m)
+ */
+export const POOL = { gain: 0.16, reach: 2.6, maxReach: 0.16, gloss: 0.3, post: 0.7, beads: 0.6, mottle: 0.3, lift: 0.002 };
+export const tubeLookOn = () => !(typeof location !== 'undefined' && location.search.includes('tubeglow=0'));
+/** x = skirt, y = skirtR, z = sat, w = wall */
+const LOOK_A = { value: new THREE.Vector4() };
+/** x = 1 with the look on, y = closePx, z = px0, w = px1 */
+const LOOK_B = { value: new THREE.Vector4(0, 30, 0, 1) };
+const LOOK_MIN = { value: 2.6 };
+/** x = gain, y = gloss, z = post, w = beads */
+const POOL_A = { value: new THREE.Vector4() };
+const POOL_M = { value: 0.3 };
+function tubeLookUniforms() {
+  const on = tubeLookOn();
+  LOOK_A.value.set(on ? TUBE_LOOK.skirt : 0, TUBE_LOOK.skirtR, TUBE_LOOK.sat, on ? TUBE_LOOK.wall : 0);
+  LOOK_B.value.set(on ? 1 : 0, TUBE_LOOK.closePx, TUBE_LOOK.px0, TUBE_LOOK.px1);
+  LOOK_MIN.value = TUBE_LOOK.closeMin;
+  POOL_A.value.set(POOL.gain, POOL.gloss, POOL.post, POOL.beads);
+  POOL_M.value = POOL.mottle;
+}
+/** a sheet behind a sign's tubes: its plane and where on that plane there is sheet */
+interface Backing {
+  frame: NeonFrame;
+  inside: (x: number, y: number) => boolean;
+}
+
 // ---------------------------------------------------------------- shaders
 const TUBE_VERT = /* glsl */ `
   attribute vec3 aAxis;
@@ -844,9 +928,10 @@ const TUBE_VERT = /* glsl */ `
   attribute vec2 aGas;       // kind (0 neon, 1 argon, 2 phosphor), gain
   attribute float aEnd;      // distance along the tube to its nearest end (m): where the electrodes are
   uniform sampler2D uState; uniform float uMinPx, uPxH;
+  uniform vec4 uLookB;
   varying vec3 vW; varying vec3 vN; varying vec3 vHalo; varying vec3 vCore; varying vec3 vUnlit;
   varying float vLevel; varying float vWarm; varying float vKind; varying float vPaint; varying float vDim; varying float vGain; varying float vU;
-  varying float vEnd; varying float vGlow;
+  varying float vEnd; varying float vGlow; varying float vS;
   void main(){
     int id = int(aInfo.x + 0.5);
     vec4 st = texelFetch(uState, ivec2(id % 256, id / 256), 0);
@@ -858,6 +943,8 @@ const TUBE_VERT = /* glsl */ `
     float pxPerM = uPxH * projectionMatrix[1][1] * 0.5 / max(cc.w, 1e-3);
     float rr = max(r, uMinPx * 0.5 / pxPerM);
     vDim = r / rr;
+    // TUBE_LOOK: only a tube wide enough on screen takes the new look
+    vS = uLookB.x > 0.5 ? smoothstep(uLookB.z, uLookB.w, r * pxPerM * 1080.0 / uPxH) : 0.0;
     vec3 w = axis + n * rr;
     vW = w; vN = n; vHalo = aHalo; vCore = aCore; vUnlit = aUnlit;
     vLevel = st.x; vWarm = st.y; vKind = aGas.x; vGain = aGas.y; vPaint = aInfo.y; vU = aInfo.z; vEnd = aEnd; vGlow = st.z;
@@ -867,9 +954,10 @@ const TUBE_VERT = /* glsl */ `
 const TUBE_FRAG = /* glsl */ `
   ${LD_GLSL}
   uniform float uGain;
+  uniform vec4 uLookA;
   varying vec3 vW; varying vec3 vN; varying vec3 vHalo; varying vec3 vCore; varying vec3 vUnlit;
   varying float vLevel; varying float vWarm; varying float vKind; varying float vPaint; varying float vDim; varying float vGain; varying float vU;
-  varying float vEnd; varying float vGlow;
+  varying float vEnd; varying float vGlow; varying float vS;
   void main(){
     if(vLevel < -0.5) discard;                // a hidden tube (level < 0): not even its glass
     vec3 N = normalize(vN);
@@ -886,6 +974,9 @@ const TUBE_FRAG = /* glsl */ `
       vec3 body = vUnlit * dif * 0.16 * (1.0 - vPaint) + vec3(0.0025) * vPaint;
       float prof = 1.0 - 0.3 * x2;
       vec3 e = vHalo * prof * 3.6 + vCore * pow(nv, 4.0) * 2.4;
+      // TUBE_LOOK.wall: the clear glass round the coated bore is dimmer than the bore, so a tube seen close has an edge
+      float wk = uLookA.w * vS;
+      if(wk > 0.0) e *= 1.0 - wk * smoothstep(0.42, 0.9, x2);
       col = body * (1.0 - lit) + e * lit * vGain * uGain + glass * 0.6;
     } else {
       // clear glass: the discharge column fills ~80% of the bore and is hottest on the axis
@@ -906,10 +997,12 @@ const TUBE_FRAG = /* glsl */ `
 // the halo: a soft shell of light swept along the tube (smooth at every bend), brightest on the axis as seen
 const HALO_VERT = /* glsl */ `
   attribute vec3 aAxis;
-  attribute vec4 aInfo;      // tube id, paint, 1 (reserved), shell radius (m)
+  attribute vec4 aInfo;      // tube id, paint, the tube's radius (m), shell radius (m)
   attribute vec3 aHalo; attribute vec2 aGas;
-  uniform sampler2D uState; uniform float uMinPx, uPxH, uHaloW;
+  uniform sampler2D uState; uniform float uMinPx, uPxH, uHaloW, uLookMin;
+  uniform vec4 uLookB;
   varying vec3 vN; varying vec3 vC; varying vec3 vW; varying float vB;
+  varying float vK; varying float vS;
   void main(){
     int id = int(aInfo.x + 0.5);
     vec4 st = texelFetch(uState, ivec2(id % 256, id / 256), 0);
@@ -920,7 +1013,17 @@ const HALO_VERT = /* glsl */ `
     float pxPerM = uPxH * projectionMatrix[1][1] * 0.5 / max(cc.w, 1e-3);
     float rh = aInfo.w * uHaloW * sc;
     float grow = max(1.0, uMinPx * 2.5 / max(rh * pxPerM, 1e-5));
-    vec3 w = axis + n * rh * grow;
+    // TUBE_LOOK: the halo is the lens's glow, so near the lens it stops growing with the tube (closePx, closeMin)
+    float rt = max(aInfo.z * sc, 1e-5);
+    float capK = 1.0;
+    vS = 0.0;
+    if(uLookB.x > 0.5){
+      vS = smoothstep(uLookB.z, uLookB.w, rt * pxPerM * 1080.0 / uPxH);
+      float px = rh * grow * pxPerM * 1080.0 / uPxH;
+      capK = min(1.0, max(uLookB.y / max(px, 1e-3), uLookMin * rt / (rh * grow)));
+    }
+    vK = rh * grow * capK / rt;
+    vec3 w = axis + n * rh * grow * capK;
     vW = w; vN = n;
     vec3 hc = aHalo;
     if(aGas.x > 0.5 && aGas.x < 1.5) hc = mix(aHalo * vec3(0.6, 0.42, 1.0) * 0.4, aHalo, st.y);
@@ -932,15 +1035,114 @@ const HALO_VERT = /* glsl */ `
 const HALO_FRAG = /* glsl */ `
   ${LD_GLSL}
   uniform float uHaloGain;
+  uniform vec4 uLookA;
   varying vec3 vN; varying vec3 vC; varying vec3 vW; varying float vB;
+  varying float vK; varying float vS;
   void main(){
     if(vB <= 0.0) discard;
     vec3 V = normalize(cameraPosition - vW);
     float nv = abs(dot(normalize(vN), V));
     float x2 = 1.0 - nv * nv;          // (distance from the axis / shell radius)^2, as seen
-    float g = exp(-x2 * 5.0) - 0.0067;
-    if(g <= 0.0) discard;
-    gl_FragColor = vec4(vC * g * vB * uHaloGain * ldTrans(vW), 1.0);
+    float g = max(exp(-x2 * 5.0) - 0.0067, 0.0);
+    vec3 add = vec3(0.0);
+    if(vS > 0.0 && uLookA.x > 0.0){
+      // TUBE_LOOK.skirt: a coloured gas keeps its colour in the light that hugs the glass (none on the axis: the core
+      // stays white; none on a white tube)
+      float mx = max(vC.r, max(vC.g, vC.b)), mn = min(vC.r, min(vC.g, vC.b));
+      float satK = smoothstep(0.25, 0.6, (mx - mn) / max(mx, 1e-4));
+      if(satK > 0.0){
+        float rho = sqrt(x2) * vK;                         // the distance from the axis, in tube radii
+        float rim = (1.0 - x2) * (1.0 - x2);               // fades to nothing at the shell's rim
+        float sk = uLookA.x * (rho < 1.0 ? rho * rho : exp(-(rho - 1.0) / uLookA.y));
+        float l = dot(vC, vec3(0.2126, 0.7152, 0.0722));
+        add = max(mix(vec3(l), vC, uLookA.z), 0.0) * sk * rim * vS * satK * (uHaloGain / 0.55);
+      }
+    }
+    if(g <= 0.0 && add.r + add.g + add.b <= 0.0) discard;
+    float tr = ldTrans(vW);
+    gl_FragColor = vec4(vC * g * vB * uHaloGain * tr + add * vB * tr, 1.0);
+  }`;
+
+// the pool: a ribbon on the sheet behind a lit tube, carrying the light the tube throws there (POOL). Drawn with MAX
+// blending: where ribbons overlap (inside a bend, between two strokes) the sheet takes the brighter one, never a sum
+const POOL_VERT = /* glsl */ `
+  attribute vec4 aInfo;      // tube id, 0, the tube's height over the sheet (m), the tube's radius (m)
+  attribute vec4 aPool;      // across the tube's foot line (m, signed), past the lit run's end (m), the reach (m), along the tube to the nearest standoff (m)
+  attribute vec3 aTan;       // the tube's direction there
+  attribute vec3 aHalo; attribute vec2 aGas;
+  attribute vec2 aPl;        // the point on the sheet, in the sheet's own metres (the paint, the rain beads)
+  attribute float aIn;       // 1 where there is sheet under the vertex
+  uniform sampler2D uState;
+  varying vec3 vW; varying vec3 vN; varying vec3 vT; varying vec3 vC; varying vec4 vP; varying vec2 vPl;
+  varying float vB; varying float vH; varying float vR; varying float vIn;
+  void main(){
+    int id = int(aInfo.x + 0.5);
+    vec4 st = texelFetch(uState, ivec2(id % 256, id / 256), 0);
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    float sc = length(modelMatrix[0].xyz);
+    vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vT = mat3(modelMatrix) * aTan;
+    vP = aPool * sc; vPl = aPl; vH = aInfo.z * sc; vR = aInfo.w * sc; vIn = aIn;
+    vec3 hc = aHalo;
+    if(aGas.x > 0.5 && aGas.x < 1.5) hc = mix(aHalo * vec3(0.6, 0.42, 1.0) * 0.4, aHalo, st.y);
+    vC = hc * aGas.y;
+    vB = max(st.x, 0.0);
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+
+const POOL_FRAG = /* glsl */ `
+  ${LD_GLSL}
+  uniform vec4 uPool;        // gain, gloss, post, beads
+  uniform float uMottle;
+  varying vec3 vW; varying vec3 vN; varying vec3 vT; varying vec3 vC; varying vec4 vP; varying vec2 vPl;
+  varying float vB; varying float vH; varying float vR; varying float vIn;
+  float pHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float pNoise(vec2 p){
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(pHash(i), pHash(i + vec2(1.0, 0.0)), f.x), mix(pHash(i + vec2(0.0, 1.0)), pHash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  void main(){
+    if(vB <= 0.0) discard;
+    vec3 N = normalize(vN);
+    vec3 V = normalize(cameraPosition - vW);
+    float nv = dot(N, V);
+    if(nv <= 0.02) discard;                               // the sheet seen from behind
+    float along = max(vP.y, 0.0);
+    float d2 = vP.x * vP.x + along * along;
+    float d = sqrt(d2);
+    float win = clamp(1.0 - d / max(vP.z, 1e-4), 0.0, 1.0);
+    win = win * win * (3.0 - 2.0 * win) * smoothstep(0.0, 0.5, vIn);
+    if(win <= 0.0) discard;
+    // a line of light h above the sheet
+    float h2 = vH * vH;
+    float e = h2 / (h2 + d2);
+    // each clear standoff throws a little shadow across the pool, wider the further out
+    float sw = 0.004 + 0.3 * d;
+    e *= 1.0 - uPool.z * exp(-(vP.w * vP.w) / (sw * sw)) / (1.0 + d / 0.02);
+    // the paint is not even
+    e *= 1.0 - uMottle * (0.65 * pNoise(vPl * 37.0) + 0.35 * pNoise(vPl * 150.0));
+    // rain beads on the sheet: a darker body and a glint (gone before a bead is a few px, so nothing crawls)
+    vec2 q = vPl * 85.0;
+    float fw = max(fwidth(q.x), fwidth(q.y));
+    float bk = uPool.w * (1.0 - smoothstep(0.1, 0.24, fw));
+    if(bk > 0.0){
+      vec2 ci = floor(q); vec2 cf = fract(q) - 0.5;
+      float r1 = pHash(ci + 3.1), r2 = pHash(ci + 17.3), r3 = pHash(ci + 41.7);
+      if(r1 < 0.34){
+        vec2 c = (vec2(r2, r3) - 0.5) * 0.44;
+        float br = 0.1 + 0.16 * r2;
+        float dd = length((cf - c) * vec2(1.0, 0.8)) / br;
+        float body = 1.0 - smoothstep(0.75, 1.0, dd);
+        float glint = 1.0 - smoothstep(0.1, 0.42, length(cf - c - vec2(0.0, 0.3 * br)) / br);
+        e *= mix(1.0, 0.55 + 3.2 * glint, body * bk);
+      }
+    }
+    // the tube's blurred mirror image in the wet paint
+    vec3 A = normalize(cross(N, normalize(vT)));          // across the tube, in the sheet
+    float xr = vH * dot(V, A) / max(nv, 0.3);
+    float sg = max(vR * 1.6, vH * 0.3);
+    float dx = vP.x - xr;
+    float gl = exp(-(dx * dx + along * along) / (sg * sg)) * (0.6 + 1.6 * pow(1.0 - nv, 3.0));
+    gl_FragColor = vec4(vC * (e * uPool.x + gl * uPool.y) * win * vB * ldTrans(vW), 1.0);
   }`;
 
 // ---------------------------------------------------------------- the sign
@@ -960,6 +1162,9 @@ export class NeonSign {
   readonly group = new THREE.Group();
   readonly tubeMat: THREE.ShaderMaterial;
   readonly haloMat: THREE.ShaderMaterial;
+  /** the light the tubes throw on the sheet behind them (POOL) */
+  readonly poolMat: THREE.ShaderMaterial;
+  private backs: Backing[] = [];
   /** the dark hardware: electrode sleeves, clips, wires */
   readonly hwMat: THREE.ShaderMaterial;
   /** the clear standoffs */
@@ -981,8 +1186,9 @@ export class NeonSign {
   constructor(o: { minPx?: number; halo?: number; haloGain?: number } = {}) {
     const blank = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
     blank.needsUpdate = true;
+    tubeLookUniforms();
     this.tubeMat = new THREE.ShaderMaterial({
-      uniforms: { ...LD_U, uState: { value: blank }, uMinPx: { value: o.minPx ?? 1.2 }, uPxH: { value: 1080 }, uGain: { value: 1 } },
+      uniforms: { ...LD_U, uState: { value: blank }, uMinPx: { value: o.minPx ?? 1.2 }, uPxH: { value: 1080 }, uGain: { value: 1 }, uLookA: LOOK_A, uLookB: LOOK_B },
       vertexShader: TUBE_VERT,
       fragmentShader: TUBE_FRAG,
     });
@@ -994,6 +1200,9 @@ export class NeonSign {
         uPxH: { value: 1080 },
         uHaloW: { value: o.halo ?? 1 },
         uHaloGain: { value: o.haloGain ?? 0.55 },
+        uLookA: LOOK_A,
+        uLookB: LOOK_B,
+        uLookMin: LOOK_MIN,
       },
       vertexShader: HALO_VERT,
       fragmentShader: HALO_FRAG,
@@ -1001,6 +1210,21 @@ export class NeonSign {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.FrontSide,
+    });
+    this.poolMat = new THREE.ShaderMaterial({
+      uniforms: { ...LD_U, uState: { value: blank }, uPool: POOL_A, uMottle: POOL_M },
+      vertexShader: POOL_VERT,
+      fragmentShader: POOL_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.MaxEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneFactor,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
     });
     this.hwMat = ldSurface({ color: '#0b0b0c', rough: 0.35, f0: 0.05, wet: 0.5 });
     this.clearMat = ldSurface({ color: '#20242a', rough: 0.08, f0: 0.06, env: 1.4 });
@@ -1330,7 +1554,37 @@ export class NeonSign {
   }
 
   /** a painted steel sign can behind letters: w × h, `depth` deep, its face on the frame's plane */
+  /**
+   * Say what sheet stands behind this sign's tubes, so they light it (POOL): a rectangle `w` × `h` centred on `at` in
+   * the frame's plane, or `loops` (outlines with holes, in the frame's 2D metres). Call it before build(). A tube
+   * takes the sheet whose plane is just behind it; `backer()` calls this for its own face.
+   */
+  backing(o: { frame: NeonFrame; w?: number; h?: number; at?: P2; loops?: { outer: P2[]; holes?: P2[][] }[] }) {
+    const pip = (poly: P2[], x: number, y: number) => {
+      let c = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0];
+        const yi = poly[i][1];
+        const xj = poly[j][0];
+        const yj = poly[j][1];
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+      }
+      return c;
+    };
+    if (o.loops) {
+      const loops = o.loops;
+      this.backs.push({ frame: o.frame, inside: (x, y) => loops.some((l) => pip(l.outer, x, y) && !(l.holes ?? []).some((hh) => pip(hh, x, y))) });
+    } else {
+      const cx = o.at?.[0] ?? 0;
+      const cy = o.at?.[1] ?? 0;
+      const hw = (o.w ?? 0) / 2;
+      const hh = (o.h ?? 0) / 2;
+      this.backs.push({ frame: o.frame, inside: (x, y) => Math.abs(x - cx) <= hw && Math.abs(y - cy) <= hh });
+    }
+  }
+
   backer(o: { frame: NeonFrame; w: number; h: number; depth?: number; color?: THREE.ColorRepresentation; at?: P2; rough?: number; wet?: number }) {
+    this.backing({ frame: o.frame, w: o.w, h: o.h, at: o.at });
     const d = o.depth ?? 0.08;
     const g = new THREE.BoxGeometry(o.w, o.h, d);
     g.translate(o.at?.[0] ?? 0, o.at?.[1] ?? 0, -d / 2);
@@ -1378,6 +1632,17 @@ export class NeonSign {
     const hCol: number[] = [];
     const hGas: number[] = [];
     const hIdx: number[] = [];
+    const pPos: number[] = [];
+    const pNrm: number[] = [];
+    const pInfo: number[] = [];
+    const pPool: number[] = [];
+    const pTan: number[] = [];
+    const pCol: number[] = [];
+    const pGas: number[] = [];
+    const pPl: number[] = [];
+    const pIn: number[] = [];
+    const pIdx: number[] = [];
+    const poolOn = tubeLookOn() && this.backs.length > 0;
 
     this.defs.forEach((d, id) => {
       let pts = d.pts;
@@ -1520,7 +1785,7 @@ export class NeonSign {
           const nn = dir.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(t0, sgn * Math.sin(tilt)).normalize();
           hAxis.push(ax.x, ax.y, ax.z);
           hTan.push(nn.x, nn.y, nn.z);
-          hInfo.push(id, sPaint, 1, hw * k);
+          hInfo.push(id, sPaint, d.radius, hw * k);
           hCol.push(hc.r, hc.g, hc.b);
           hGas.push(kind, g);
           void p;
@@ -1554,12 +1819,14 @@ export class NeonSign {
         }
       }
       // clear standoffs along the lit run
+      const soU: number[] = [];
       if (d.frame && d.mount > 0 && d.standoffs > 0) {
         let next = d.standoffs * 0.5;
         for (let i = 1; i < P.length; i++) {
           if (S[i] > 0.5 || S[i - 1] > 0.5) continue;
           if (U[i] < next) continue;
           next = U[i] + d.standoffs;
+          soU.push(U[i]);
           const p = P[i];
           const nb = d.frame.normal;
           const len = Math.max(0.005, d.mount - d.radius);
@@ -1575,6 +1842,83 @@ export class NeonSign {
           this.clear.push(clip);
         }
       }
+      // the pool: this tube's light on the sheet just behind it (POOL), a ribbon along each lit run
+      if (poolOn && d.frame && d.mount > 0) {
+        const nb = d.frame.normal;
+        const mid = P[Math.floor(P.length / 2)];
+        const regs = this.backs.filter((b) => {
+          if (b.frame.normal.dot(nb) < 0.98) return false;
+          const hh = mid.clone().sub(b.frame.origin).dot(b.frame.normal);
+          return hh > d.radius && hh < Math.max(0.12, d.mount * 2.5);
+        });
+        if (regs.length) {
+          const f0 = regs[0].frame;
+          const hOf = (p: THREE.Vector3) => p.clone().sub(f0.origin).dot(f0.normal);
+          const inside = (p: THREE.Vector3) =>
+            regs.some((r) => {
+              const q = p.clone().sub(r.frame.origin);
+              return r.inside(q.dot(r.frame.right), q.dot(r.frame.up));
+            });
+          const W = Math.min(POOL.maxReach, d.mount * POOL.reach);
+          const nearSo = (u: number) => {
+            let m = 1e3;
+            for (const so of soU) m = Math.min(m, Math.abs(u - so));
+            return m;
+          };
+          const pv = (p: THREE.Vector3, x: number, y: number, t: THREE.Vector3, u: number, hgt: number, inn: number) => {
+            pPos.push(p.x, p.y, p.z);
+            pNrm.push(nb.x, nb.y, nb.z);
+            pInfo.push(id, 0, hgt, d.radius);
+            pPool.push(x, y, W, nearSo(u));
+            pTan.push(t.x, t.y, t.z);
+            pCol.push(hc.r, hc.g, hc.b);
+            pGas.push(kind, g);
+            const q = p.clone().sub(f0.origin);
+            pPl.push(q.dot(f0.right), q.dot(f0.up));
+            pIn.push(inn);
+            return pPos.length / 3 - 1;
+          };
+          const lit = (i: number) => S[i] < 0.5 && hOf(P[i]) > d.mount * 0.6;
+          let i0 = 0;
+          while (i0 < P.length) {
+            if (!lit(i0)) {
+              i0++;
+              continue;
+            }
+            let i1 = i0;
+            while (i1 + 1 < P.length && lit(i1 + 1)) i1++;
+            if (i1 > i0) {
+              for (const sgn of [-1, 1]) {
+                // rows across the tube: a cap before the run's start, the run, a cap past its end
+                const rows: { c: number; e: number; ok: boolean }[] = [];
+                const row = (k: number, along: number) => {
+                  const t = T[k];
+                  const a = new THREE.Vector3().crossVectors(nb, t);
+                  if (a.lengthSq() < 1e-6) return;
+                  a.normalize();
+                  const hgt = hOf(P[k]);
+                  const foot = P[k].clone().addScaledVector(nb, POOL.lift - hgt).addScaledVector(t, along);
+                  const ok = inside(foot.clone().addScaledVector(a, sgn * Math.min(0.012, W / 3)));
+                  const edge = foot.clone().addScaledVector(a, sgn * W);
+                  const c = pv(foot, 0, Math.abs(along), t, U[k], hgt, ok ? 1 : 0);
+                  const e = pv(edge, sgn * W, Math.abs(along), t, U[k], hgt, ok && inside(edge) ? 1 : 0);
+                  rows.push({ c, e, ok });
+                };
+                row(i0, -W);
+                for (let k = i0; k <= i1; k++) row(k, 0);
+                row(i1, W);
+                for (let k = 0; k + 1 < rows.length; k++) {
+                  const ra = rows[k];
+                  const rb = rows[k + 1];
+                  if (!ra.ok && !rb.ok) continue;
+                  pIdx.push(ra.c, rb.c, ra.e, rb.c, rb.e, ra.e);
+                }
+              }
+            }
+            i0 = i1 + 1;
+          }
+        }
+      }
     });
 
     const n = this.defs.length;
@@ -1588,6 +1932,7 @@ export class NeonSign {
     this.glows = new Array(n).fill(0);
     this.tubeMat.uniforms.uState.value = this.state;
     this.haloMat.uniforms.uState.value = this.state;
+    this.poolMat.uniforms.uState.value = this.state;
 
     if (pos.length) {
       const g = new THREE.BufferGeometry();
@@ -1620,6 +1965,24 @@ export class NeonSign {
       hm.frustumCulled = false;
       hm.renderOrder = 20;
       this.group.add(hm);
+    }
+    if (pIdx.length) {
+      const pg = new THREE.BufferGeometry();
+      pg.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
+      pg.setAttribute('normal', new THREE.Float32BufferAttribute(pNrm, 3));
+      pg.setAttribute('aInfo', new THREE.Float32BufferAttribute(pInfo, 4));
+      pg.setAttribute('aPool', new THREE.Float32BufferAttribute(pPool, 4));
+      pg.setAttribute('aTan', new THREE.Float32BufferAttribute(pTan, 3));
+      pg.setAttribute('aHalo', new THREE.Float32BufferAttribute(pCol, 3));
+      pg.setAttribute('aGas', new THREE.Float32BufferAttribute(pGas, 2));
+      pg.setAttribute('aPl', new THREE.Float32BufferAttribute(pPl, 2));
+      pg.setAttribute('aIn', new THREE.Float32BufferAttribute(pIn, 1));
+      pg.setIndex(pIdx);
+      const pm = new THREE.Mesh(pg, this.poolMat);
+      pm.name = 'neon-pool';
+      pm.frustumCulled = false;
+      pm.renderOrder = 12;
+      this.group.add(pm);
     }
     const merge = (list: THREE.BufferGeometry[]) => {
       const parts = list.map((g) => {

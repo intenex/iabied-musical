@@ -313,12 +313,16 @@ export class Figure {
     }
     // the light the figure throws (a line from its feet to its head), for the steel, the rain and the haze
     if ((o.light ?? 1) > 0) sign.light(ids, { p0: { x: 0, y: H * 0.15, z: 0.05 }, p1: { x: 0, y: H * 0.85, z: 0.05 }, power: (o.light ?? 1) * 1.2 });
+    // the cut-out is the sheet behind his tubes: they light it (ld-neon POOL)
+    const nests = nestLoops(draw.fill);
+    const scaled = (l: [number, number][]) => l.map(([x, y]) => [x * H, y * H] as [number, number]);
+    sign.backing({ frame, loops: nests.map((n) => ({ outer: scaled(n.outer), holes: n.holes.map(scaled) })) });
     sign.build();
     sign.group.visible = false;
     // the cut-out: painted sheet steel in the figure's shape, standing just off the ladder. It hides what's behind him
     // (a rung runs behind his fist, not through it; the cage's far hoops don't cross his back) and catches his light
     const geos: THREE.BufferGeometry[] = [];
-    for (const n of nestLoops(draw.fill)) {
+    for (const n of nests) {
       const sh = new THREE.Shape(n.outer.map(([x, y]) => new THREE.Vector2(x * H, y * H)));
       for (const hole of n.holes) sh.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x * H, y * H))));
       geos.push(new THREE.ShapeGeometry(sh, 1));
@@ -358,6 +362,7 @@ export class Figure {
     });
     b.sign.tubeMat.dispose();
     b.sign.haloMat.dispose();
+    b.sign.poolMat.dispose();
     b.sign.hwMat.dispose();
     b.sign.clearMat.dispose();
   }

@@ -146,6 +146,12 @@ export interface NightUpdate {
   rain?: number;
   haze?: number;
   glow?: number;
+  /** how strongly the lights glow in the haze in front of surfaces, against the night's default (1). Lower it for a
+   *  close-up of a lit figure: the glow is half a metre wide, so close it is a flat veil over the whole frame */
+  scatter?: number;
+  /** the lights' glow in the wet air seen against the SKY (0 = none, the default: the night as it was). With it a
+   *  sign in front of open sky lights the air round it, falling off over a few metres (the bridge's ring) */
+  air?: number;
   /** the low cloud's underside lit by the whole city below (multiplier on its own light, 1 = the night's default;
    *  above 1 it also warms toward sodium): the lid reads as a glowing ceiling every tower climbs into (v1's F1) */
   cloudLit?: number;
@@ -934,6 +940,18 @@ const SKY_FRAG = /* glsl */ `
     } else if(o.y >= ldCloudBase){
       col = ldCloudC * 1.2;
     }
+    if(ldSkyAir > 0.0){
+      // the lights' glow in the wet air between the lens and the cloud (update({ air })): ldAtmos's sum, for the sky
+      float tm = (d.y > 1e-4 && o.y < ldCloudBase) ? min((ldCloudBase - o.y) / d.y, 300.0) : 300.0;
+      vec3 ins = vec3(0.0);
+      for(int i = 0; i < LDN; i++){
+        if(i >= ldN) break;
+        vec3 q = ldSegRay(ldL0[i], ldL1[i], o, d);
+        vec3 oq = q - o; float b = dot(oq, d); float h = sqrt(max(dot(oq, oq) - b * b, 0.0) + 0.3);
+        ins += ldLC[i] * (atan((tm - b) / h) - atan(-b / h)) / h * exp(-h * 0.22);
+      }
+      col += ins * ldScatter * ldHaze * 4.0 * ldGainInv * ldSkyAir;
+    }
     gl_FragColor = vec4(col, 1.0);
   }`;
 function skyMesh() {
@@ -1342,6 +1360,8 @@ export class Night {
     U.ldHazeC.value.set(0.0017, 0.0016, 0.0018).multiplyScalar(0.2 + 0.8 * glow);
     U.ldAmb.value.set(0.0012, 0.0013, 0.0016).multiplyScalar(0.3 + 0.7 * glow);
     U.ldHaze.value = 0.006 * (o.haze ?? 1);
+    U.ldScatter.value = 0.03 * (o.scatter ?? 1);
+    U.ldSkyAir.value = Math.max(0, o.air ?? 0) * (1 - black);
     this.cityGroup.visible = (o.city ?? 1) > 0;
     NU.uWinLit.value = o.windows ?? 0.09;
     const sky = Math.max(0, Math.min(1, o.skyline ?? 0));

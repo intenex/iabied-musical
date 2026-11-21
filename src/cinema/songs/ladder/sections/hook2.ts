@@ -9,7 +9,7 @@ import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { ease, dip, kickAt } from './cam.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
-import { sputter, NeonSign, neonFrame } from '../../../heroes/ld-neon.ts';
+import { sputterCalm, NeonSign, neonFrame } from '../../../heroes/ld-neon.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { hit, smooth, seg, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
@@ -140,6 +140,7 @@ let night: Night;
 const ladders: Ladder[] = [];
 const climbers: Figure[] = [];
 let enamel: EnamelPlate;
+const enamelArms: THREE.Mesh[] = [];
 
 type V3 = [number, number, number];
 interface Cam {
@@ -380,6 +381,7 @@ const section: CinemaSection = {
         const arm = new THREE.Mesh(new THREE.BoxGeometry(ENAMEL_ARM, 0.05, 0.05), steel);
         arm.position.set(ENAMEL.x + ENAMEL.w / 2 + ENAMEL_ARM / 2 - 0.05, ENAMEL.y + dy, 0.08);
         ladders[HERO].group.add(arm);
+        enamelArms.push(arm);
       }
     }
   },
@@ -411,9 +413,13 @@ const section: CinemaSection = {
     // R9's red line: one by one, left to right, each on its own failing sputter
     redLine.group.visible = !cin.portrait && id === 'redline';
     if (redLine.group.visible) {
-      redLineIds.forEach((ids, k) => redLine.set(ids, ft >= st.keepAt + k * REDLINE_STEP ? sputter(ft, 31 + k * 7.31) * (REDLINE.gain + REDLINE.gainStep * k) : 0));
+      redLineIds.forEach((ids, k) => redLine.set(ids, ft >= st.keepAt + k * REDLINE_STEP ? sputterCalm(ft, 31 + k * 7.31) * (REDLINE.gain + REDLINE.gainStep * k) : 0));
       redLine.update(cin, {});
     }
+    // R7 'race' (16:9): the lens's left edge cut the enamel plate in half ("5 AGAIN / C; THE / UNG 4)", sweep 10,
+    // critic 3 #6), so the plate and its arms are out of that shot (9:16 never had them in frame)
+    enamel.group.visible = id !== 'race';
+    for (const arm of enamelArms) arm.visible = id !== 'race';
     enamel.update(t, { lamp: lampOn(ft, T.nobody - 0.05), level: boomBack(ft, T.boom, T.nobody2, 77, BACK.ambient * 0.5) });
 
     // the cloud sits a few rungs above the top lit rung; it comes down a notch on each "dark"
@@ -439,7 +445,7 @@ const section: CinemaSection = {
     g.contrast = GRADE.contrast;
     g.vignette = 0.45;
     void TOP_LAG;
-    void sputter;
+    void sputterCalm;
   },
   // the rise up the cage moves fast: a short shutter keeps the hoops and dark glass from smearing
   shutter: (_ctx, t) => (T && (shotId(t) === 'tunnel' || shotId(t) === 'race') ? FAST_SHUTTER : 0.5),
