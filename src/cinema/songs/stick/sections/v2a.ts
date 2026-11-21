@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
-import { VOICES, layFilmLook } from '../look.ts';
+import { VOICES, layFilmLook, r3On } from '../look.ts';
 import { V2A } from '../copy.ts';
 import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-forge.ts';
 import { readout } from './v2b-hud.ts';
@@ -91,6 +91,13 @@ const FROST_R = 1.25;
  *  pushes in by E_PUSH of the way to its target while it holds */
 const E_CUT_LEAD = 0.1;
 const E_PUSH = 0.05;
+/** E2 + E3 as one shot (sweep 10 round 3, `&r3coil=0` shows the old cut on "let"): the truck from the trough to the
+ *  valve starts this long after the cut on "and" (cool) and lands this long before the cut on "and" (runs) (s) */
+const E_ONE_MOVE = r3On('coil');
+const E23_MOVE = [0.35, 0.1] as const;
+/** the WATER CARRIES THE HEAT AWAY sign holds until this long before the cut on "and" (runs) (round 3: it left
+ *  0.3 s after "let", up about a second) */
+const WATER_HOLD = 0.35;
 /** E5: the frost insert cuts in this long before "runs" */
 const INSERT_LEAD = 0.08;
 /** B: the read-along's place in 16:9, above the blueprint */
@@ -299,7 +306,7 @@ const section: CinemaSection = {
       tags: showTags
         ? {
             squeeze: smooth(seg(t, T.squeeze + 0.25, T.squeeze + 0.5)) * (1 - smooth(seg(t, T.cool - 0.1, T.cool + 0.1))),
-            water: smooth(seg(t, T.cool, T.cool + 0.25)) * (1 - smooth(seg(t, T.let + 0.1, T.let + 0.3))),
+            water: smooth(seg(t, T.cool, T.cool + 0.25)) * (1 - (E_ONE_MOVE ? smooth(seg(t, T.and3 - WATER_HOLD - 0.2, T.and3 - WATER_HOLD)) : smooth(seg(t, T.let + 0.1, T.let + 0.3)))),
             cold: smooth(seg(t, T.cold - 0.12, T.cold + 0.12)),
             scale: insert ? INSERT_TAG[k].scale : P ? 0.72 : 1,
             squeezeAt: P ? undefined : SQUEEZE_TAG_L,
@@ -368,8 +375,15 @@ const section: CinemaSection = {
       const e = [CAM.E1, CAM.E2, CAM.E3, CAM.E4][i][k];
       const from = i === 0 ? T.squeeze - 0.3 : cuts[i - 1];
       const to = i < 3 ? cuts[i] : T.runs - INSERT_LEAD;
-      blend(e, e, 0);
-      pos.lerp(tgt, E_PUSH * minJerk(seg(t, from, to)));
+      if (E_ONE_MOVE && (i === 1 || i === 2)) {
+        // "cool it, let it out": one held shot that trucks from the trough (E2) to the valve (E3) on one min-jerk,
+        // no cut on "let" (round 3: two near-identical framings cut there, and the sign hopped across the cut)
+        const u = minJerk(seg(t, cuts[0] + E23_MOVE[0], cuts[2] - E23_MOVE[1]));
+        blend(CAM.E2[k], CAM.E3[k], u);
+      } else {
+        blend(e, e, 0);
+        pos.lerp(tgt, E_PUSH * minJerk(seg(t, from, to)));
+      }
       ap = APERTURE.close;
       focus = pos.distanceTo(tgt);
       if (insert) {
