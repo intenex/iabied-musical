@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, layFilmLook } from '../look.ts';
+import { VOICES, layFilmLook, r3On } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
@@ -121,12 +121,24 @@ const GLADE = 0.55;
 /** lens */
 const AP_A = 0.008;
 const AP_B = 0.012;
+/** C, the fire's death (sweep 10 round 3, `&r3dusk=0` shows the before): the whole set's light dies with the fire,
+ *  so the last image is one lit picture, not lit cut-outs on a black void.
+ *   - `ember`     the fire never quite reaches 0: the coals glow, and the fire's light (about 2 m) stays low on the
+ *                 bowl, the stones and the near side of him
+ *   - `front`     the film's moon key from the lens's side (on the figures' faces) falls to this share of itself
+ *   - `lift`      the figures' self-light falls to this share of itself (it held them up while the fire burned)
+ *   - `back`      a cool moon from the real moon's side (over the sea, low): it rakes the sand's creases, puts a rim
+ *                 on the figures and throws their long shadows toward us. Intensity when the fire is out
+ *   - `backDir`   where it comes from (unit-ish, world: -z is the sea); `backBox` its shadow frustum's half-size (m) */
+const DUSK = { ember: 0.07, front: 0.42, lift: 0.3, back: 0.62, backDir: new THREE.Vector3(-0.35, 0.34, -1), backBox: 7 };
+const DUSK_ON = r3On('dusk');
 /** grade (builder A's night grade, a touch darker once the fire is out) */
 const GRADE = { exposure: 1.02, vignette: 0.55 };
 
 // ---------------------------------------------------------------- state
 interface World {
   bounce: THREE.PointLight;
+  moonBack: THREE.DirectionalLight;
   shore: PsShore;
   skeptic: CodexFigure;
   lookout: CodexFigure;
@@ -146,7 +158,7 @@ const heading = (pos: THREE.Vector3, tgt: THREE.Vector3) => {
   return { yaw: Math.atan2(d.x, -d.z), pitch: Math.asin(d.y) };
 };
 const fireOutK = (t: number) => smooth(seg(t, T.mindEnd + FIRE_LAG, T.mindEnd + FIRE_LAG + FIRE_OUT));
-const fireAt = (t: number) => FIRE_LOW * (1 - fireOutK(t));
+const fireAt = (t: number) => lerp(FIRE_LOW, DUSK_ON ? DUSK.ember : 0, fireOutK(t));
 const mindGlow = (t: number) => {
   const up = smooth(seg(t, T.mind - 0.1, T.mind + MIND_HOLD));
   return lerp(MIND_GLOW[0], MIND_GLOW[1], up) * (1 - 0.2 * smooth(seg(t, T.mindEnd + 2.5, T.end)));
@@ -201,7 +213,20 @@ const section: CinemaSection = {
     const bounce = new THREE.PointLight(BOUNCE.color, 0, BOUNCE.range, 1.5);
     bounce.position.copy(BOUNCE.at);
     ctx.group.add(bounce);
-    W = { bounce, shore, skeptic, lookout, mind };
+    const moonBack = new THREE.DirectionalLight(new THREE.Color(PS.moon), 0);
+    moonBack.position.copy(DUSK.backDir).normalize().multiplyScalar(30);
+    moonBack.target.position.set(0, 0, 0);
+    moonBack.castShadow = DUSK_ON;
+    moonBack.shadow.mapSize.set(1024, 1024);
+    const sc = moonBack.shadow.camera;
+    sc.left = sc.bottom = -DUSK.backBox;
+    sc.right = sc.top = DUSK.backBox;
+    sc.near = 5;
+    sc.far = 60;
+    moonBack.shadow.bias = -0.0008;
+    moonBack.shadow.radius = 3;
+    ctx.group.add(moonBack, moonBack.target);
+    W = { bounce, shore, skeptic, lookout, mind, moonBack };
   },
 
   update(ctx, sub: SubFrame) {
@@ -210,13 +235,16 @@ const section: CinemaSection = {
     // the mind first (the shore reads its light for the glade on the waves)
     W.mind.update(t, { toMind: 1, glow: mindGlow(t), pos: MIND.shipPos(), scale: MIND.scale, heading: MIND.heading, light: 1 });
     // he faces the fire (to his right, +x), his back to the sea, knapping a fresh edge onto his obsidian
-    W.skeptic.pose({ t, pos: SKEPTIC_AT, face: 1, seat: 1, knap: HITS, lift2: SKEPTIC_LIFT, shieldPlant: 1, shieldAt: SHIELD_AT });
+    const dusk = DUSK_ON ? fireOutK(t) : 0;
+    const liftK = lerp(1, DUSK.lift, dusk);
+    W.skeptic.pose({ t, pos: SKEPTIC_AT, face: 1, seat: 1, knap: HITS, lift2: SKEPTIC_LIFT * liftK, shieldPlant: 1, shieldAt: SHIELD_AT });
     W.bounce.intensity = BOUNCE.power * (fireAt(t) / FIRE_LOW);
     // she looks out to the mind (to her left, -x), still
-    W.lookout.pose({ t, pos: LOOKOUT_AT, face: cin.portrait ? 1 : -1, head: -0.04, lift2: LOOKOUT_LIFT * (0.6 + 0.4 * fireOutK(t)) });
+    W.lookout.pose({ t, pos: LOOKOUT_AT, face: cin.portrait ? 1 : -1, head: -0.04, lift2: DUSK_ON ? LOOKOUT_LIFT * 0.6 * liftK : LOOKOUT_LIFT * (0.6 + 0.4 * fireOutK(t)) });
     const cam = camFor(ctx, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
-    W.shore.update(cin, { t, fire: fireAt(t), gutter: GUTTER, ship: W.mind.lightInfo(), sparks: 0.5 * (1 - fireOutK(t)), smoke: 0.6 + fireOutK(t), glade: GLADE });
+    W.shore.update(cin, { t, fire: fireAt(t), gutter: GUTTER, ship: W.mind.lightInfo(), sparks: 0.5 * (1 - fireOutK(t)), smoke: 0.6 + fireOutK(t), glade: GLADE, moon: lerp(1, DUSK.front, dusk) });
+    W.moonBack.intensity = DUSK.back * dusk;
     // out of black (exposure, not the grade's fade, so the read-along is never dimmed)
     const up = 1 - Math.pow(1 - seg(t, T.t0, T.t0 + FADE_IN), FADE_POW);
     gradeShore(cin, { exposure: GRADE.exposure * (1 - 0.15 * fireOutK(t)) * up, vignette: GRADE.vignette, warm: 1 - 0.7 * fireOutK(t) });

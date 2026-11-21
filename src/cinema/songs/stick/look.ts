@@ -64,3 +64,13 @@ export function layFilmLook(cin: Cinema) {
   const off = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look10') === '0';
   cin.filmLook = off ? {} : { ...FILM_LOOK };
 }
+
+/**
+ * Sweep 10 round 3's fixes each carry a URL flag that shows the before: `&r3<name>=0` (e.g. `&r3dusk=0`), or
+ * `&r3=0` for all of them at once. Pass it to render/frames.ts as `--q '&r3dusk=0'`. Names: ./EDIT.md "Round 3".
+ */
+export function r3On(name: string) {
+  if (typeof location === 'undefined') return true;
+  const q = new URLSearchParams(location.search);
+  return q.get('r3') !== '0' && q.get('r3' + name) !== '0';
+}

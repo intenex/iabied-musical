@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, hash, hit } from '../../../kit/anim.ts';
 import { paperLabel } from './final-label.ts';
 import { caption } from './intro-hud.ts';
-import { VOICES, layFilmLook } from '../look.ts';
+import { VOICES, layFilmLook, r3On } from '../look.ts';
 import { FINAL } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { finalTimes } from './final-time.ts';
@@ -223,6 +223,9 @@ const B_NO_PLUME = { smoke: 0, sparks: 0 };
 const GRADE = { exposure: 1.05, vignette: 0.5 };
 /** the backing answers' size (as ch1 and ch2) */
 const BACKING_SCALE = 1.8;
+/** C in 9:16: the read-along's place on the sand below the brazier (above it the crane passes his feet) (round 3: at 0.86 it lay across the fire bowl) */
+const C_SAND_P = 0.945;
+const C_SAND_ON = r3On('bowl');
 /** the camera's near plane (the Cinema's default) and the far one used over the cards in D (m) */
 const NEAR = 0.05;
 const D_NEAR = 3;
@@ -596,7 +599,8 @@ const section: CinemaSection = {
     // A/B: the read-along in the clean night sky (the fire sits low in frame); the answers at phone size
     const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
     if (s === 'A' || s === 'B') return { ...VOICES, voices, place: P ? 0.14 : 0.13, pulse: ctx.clock.audio.kickP(t, 0.12) };
-    if (s === 'C') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.7 };
+    // 9:16 C: on the plain sand between him and the brazier, off the fire bowl, the shot's light (round 3, `&r3bowl=0`)
+    if (s === 'C') return { ...VOICES, place: P ? (C_SAND_ON ? C_SAND_P : 0.86) : 0.88, pulse: 0.7 };
     if (s === 'D') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet', pulse: 0.6, repeatInPlace: true };
     // X: the last words finish where E's were, low, as the light goes out
     if (s === 'E' || s === 'X') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.8 };
