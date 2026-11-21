@@ -182,12 +182,22 @@ export function perchMaterial(env: THREE.Texture, footY: number) {
 }
 
 export type Who = 'him' | 'her';
+/** "and still they part" (sweep 10 r3 critic #9): the two climbs used to run side by side to the split, so on "part"
+ *  the picture said "together". Each course now opens away from the other from the lift-off: the climb's control
+ *  point `up` and the split point `split` are pushed this far (m) to its own side, square to the climb (her left, to
+ *  the river; him right, to home), so by "part" they are visibly drawing apart. `?cnpart=0` = side by side, before */
+export const PART_OPEN = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnpart') === '0') ? { up: 0, split: 0 } : { up: 0.1, split: 0.22 };
+const CLIMB = SPLIT.clone().sub(PERCH);
+const CLIMB_RIGHT = V(-CLIMB.z, 0, CLIMB.x).normalize();
+const sideOf = (who: Who) => (who === 'her' ? -1 : 1);
+/** where a bird's course meets the split (its own side of SPLIT) */
+const splitOf = (who: Who) => SPLIT.clone().add(V(PERCH_SPOT[who].x * 1.2, 0, PERCH_SPOT[who].z * 2)).addScaledVector(CLIMB_RIGHT, sideOf(who) * PART_OPEN.split);
 /** the lift-off, then each bird's own way (control points): a gentle arc from the split down to its place */
 function course(who: Who): THREE.Vector3[] {
   const off = PERCH_SPOT[who];
   const p0 = PERCH.clone().add(off);
-  const up = PERCH.clone().add(V(-0.9 + off.x, 0.75, -1.0 + off.z * 2));
-  const split = SPLIT.clone().add(V(off.x * 1.2, 0, off.z * 2));
+  const up = PERCH.clone().add(V(-0.9 + off.x, 0.75, -1.0 + off.z * 2)).addScaledVector(CLIMB_RIGHT, sideOf(who) * PART_OPEN.up);
+  const split = splitOf(who);
   const end = who === 'her' ? RIVER_AT.clone() : HOME_AT.clone().add(V(-0.16, 0.05, 0.14));
   const mid = split.clone().lerp(end, 0.45);
   mid.y = THREE.MathUtils.lerp(split.y, end.y, 0.3) + 0.15;
@@ -209,7 +219,7 @@ export function flightPos(who: Who, u: number) {
 export const SPLIT_U: Record<Who, number> = (() => {
   const out = { him: 0, her: 0 } as Record<Who, number>;
   for (const who of ['him', 'her'] as Who[]) {
-    const sp = SPLIT.clone().add(V(PERCH_SPOT[who].x * 1.2, 0, PERCH_SPOT[who].z * 2));
+    const sp = splitOf(who);
     let best = 1e9;
     for (let i = 0; i <= 400; i++) {
       const d = COURSES[who].getPointAt(i / 400).distanceTo(sp);
