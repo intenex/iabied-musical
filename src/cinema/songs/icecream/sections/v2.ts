@@ -165,6 +165,41 @@ const EYE_SET = { half: 0.07, fwd: 0.042, up: 0.0, size: 0.8 };
 /** use the downloaded model's face for the F2 insert (false = the sculpted, fur-shelled hero face in v2-tiger.ts;
  *  sweep 7: the model's low-poly head and flat eyes read as a placeholder at this size) */
 const MODEL_FACE = false;
+/** F2: the soft lit backdrop behind the tiger's head (sweep 10 round 3, second pass: the head hung on pure black): a
+ *  glow in the film's butter and mint (low light through the grass) behind the crown (`at`: its centre, fractions of the frame from the top left), falling
+ *  through `mid` to a deep plum at the frame's edges and under the read-along; the card stands `behind` metres past
+ *  the eyes. `&f2back=0` shows the black. */
+const F2_BACKDROP = { at: [0.5, 0.34] as [number, number], glow: '#D2E4B0', mid: '#4F7F63', edge: '#0E1F18', midAt: 0.45, reach: 0.78, behind: 0.3 };
+const F2_BACK_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('f2back') !== '0';
+let f2Card: THREE.Mesh | null = null;
+/** the backdrop card: a soft radial glow, unlit, set square to the lens far behind the head (the renderer clears to a
+ *  plain colour, so a gradient has to be a card) */
+function f2Backdrop(parent: THREE.Object3D, pos: THREE.Vector3, tgt: THREE.Vector3, fovDeg: number, aspect: number, on: boolean) {
+  if (!f2Card) {
+    const B = F2_BACKDROP;
+    f2Card = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.ShaderMaterial({
+        uniforms: { uGlow: { value: new THREE.Color(B.glow) }, uMid: { value: new THREE.Color(B.mid) }, uEdge: { value: new THREE.Color(B.edge) }, uAspect: { value: 1 } },
+        vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */ `varying vec2 vUv; uniform vec3 uGlow, uMid, uEdge; uniform float uAspect;
+          void main(){ vec2 p = vUv - vec2(${B.at[0].toFixed(3)}, ${(1 - B.at[1]).toFixed(3)}); p.x *= uAspect; float r = length(p) / ${B.reach.toFixed(3)};
+            vec3 c = mix(uGlow, uMid, smoothstep(0.0, ${B.midAt.toFixed(3)}, r)); c = mix(c, uEdge, smoothstep(${B.midAt.toFixed(3)}, 1.0, r)); gl_FragColor = vec4(c, 1.0); }`,
+      }),
+    );
+    f2Card.frustumCulled = false;
+  }
+  if (f2Card.parent !== parent) parent.add(f2Card);
+  f2Card.visible = on;
+  if (!on) return;
+  const D = pos.distanceTo(tgt) + F2_BACKDROP.behind;
+  const world = pos.clone().add(tgt.clone().sub(pos).normalize().multiplyScalar(D));
+  f2Card.position.copy(parent.worldToLocal(world));
+  f2Card.lookAt(pos);
+  const h = 2 * D * Math.tan((fovDeg * Math.PI) / 360) * 1.25;
+  f2Card.scale.set(h * aspect, h, 1);
+  (f2Card.material as THREE.ShaderMaterial).uniforms.uAspect.value = aspect;
+}
 /** F2: the insert's lens (vertical fov, degrees) */
 const INSERT_FOV = 13;
 /** F2: the sun on the face (distance from the eyes, m; power) and a warm fill over the whole head (the hemisphere's
@@ -443,7 +478,7 @@ function poseJungle(t: number, ft: number, shot: Shot) {
     head: { yaw: 0.25 * Math.sin(t * 1.7) * (1 - fan) + (t > T.tiger ? 0.35 * smooth(seg(t, T.tiger, T.tiger + 0.3)) : 0), pitch: 0.05 * Math.sin(t * 2.3) },
   });
   const tg = tigerPose(t, ft);
-  W.jungle.update(t, { wind: 1, part: smooth(seg(t, T.tiger - 0.3, T.tiger + 0.1)), dim: shot === 'F2' ? INSERT_GRASS_DIM : 1 });
+  W.jungle.update(t, { wind: 1, part: smooth(seg(t, T.tiger - 0.3, T.tiger + 0.1)), dim: shot === 'F2' ? INSERT_GRASS_DIM : 1, dome: !(shot === 'F2' && F2_BACK_ON) });
   W.jungle.tigerHead.group.visible = tg.headVisible;
   W.jungle.tigerHead.showFace(!MODEL_FACE, true);
   if (MODEL_FACE) W.jungle.tigerHead.placeEyes(EYE_SET.half, EYE_SET.fwd, EYE_SET.up, EYE_SET.size);
@@ -707,6 +742,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
     }
   }
   cin.shot(pos, tgt, { fov, aperture: ap, focus: focus ?? pos.distanceTo(tgt), roll });
+  // the tiger's close-up: its soft backdrop (F2_BACKDROP)
+  if (W) f2Backdrop(W.jungleSet, pos, tgt, fov, cin.pxW / cin.pxH, s === 'F2' && F2_BACK_ON);
 }
 
 // ---------------------------------------------------------------- lights

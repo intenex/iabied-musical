@@ -373,6 +373,7 @@ export class Jungle {
   readonly tiger: TigerLeap;
   readonly dust: Dust;
   readonly motes: Dust;
+  private dome: THREE.Mesh | null = null;
   private grass: { mesh: THREE.InstancedMesh; u: { uT: { value: number }; uWind: { value: number }; uPart: { value: number }; uDim: { value: number } } }[] = [];
   private leaves: THREE.InstancedMesh;
   constructor(env: THREE.Texture, lens: Record<string, THREE.IUniform>) {
@@ -408,6 +409,7 @@ export class Jungle {
         fragmentShader: /* glsl */ `varying vec3 vP; void main(){ vec3 d = normalize(vP); float h = d.y; vec3 c = mix(vec3(0.03, 0.07, 0.03), vec3(0.006, 0.016, 0.01), smoothstep(0.0, 0.6, h)); c += vec3(0.16, 0.2, 0.06) * exp(-pow((h - 0.15)/0.14, 2.0)) * 0.5 * smoothstep(-0.2, 0.6, -d.z); gl_FragColor = vec4(c, 1.0); }`,
       }),
     );
+    this.dome = dome;
     this.group.add(dome);
     // the tall grass: a bank to the right (where the tiger hides) and a band behind
     const right = grassField(env, 7000, (i) => {
@@ -475,7 +477,9 @@ export class Jungle {
     this.group.add(this.tiger.group);
     this.ready = Promise.all([this.tigerHead.ready, this.tiger.ready]).then(() => applyStudioEnv(this.group, env, 0.5));
   }
-  update(t: number, o: { wind?: number; part?: number; dim?: number } = {}) {
+  update(t: number, o: { wind?: number; part?: number; dim?: number; dome?: boolean } = {}) {
+    // the deep green dome behind everything (off for the tiger's close-up: v2.ts lays its own soft backdrop, F2_BACKDROP)
+    if (this.dome) this.dome.visible = o.dome !== false;
     for (const g of this.grass) {
       g.u.uT.value = t;
       g.u.uDim.value = o.dim ?? 1;

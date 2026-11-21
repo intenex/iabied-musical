@@ -108,6 +108,9 @@ const EASY_AFTER = 0.04;
  *  show the scoop through the faded letters) */
 const REFOG = 1.6;
 const REFOG_TO = 0.6;
+/** ch3 WIPE / END: two beads of melt run down from the wiped letters' last line (where: `ICE_DRIP` in ic-aisle.ts):
+ *  they start this long after line 7's "train" and take this long to run their length, slowing as they go */
+const DRIP_RUN = { after: 0.25, dur: 3.6 };
 /** ch3 AI / FOG: how far below the scoop-and-tag midpoint the camera aims (m; landscape, portrait): the scoop rides
  *  high enough that the lyric sits on the plinth's front under its plaque, not across the cone */
 const AI_AIM_DROP = { l: 0.064, p: 0 };
@@ -480,7 +483,7 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
     const pulse = T.no.reduce((a, x) => a + hit(t, x, 0.18), 0);
     const ds: DoorState = { side: 'R', i: AI_DOOR, shelves: false, tint: AI_CASE.tint, glow: 0.45 + 0.35 * pulse, glowColor: IC.cherenkov, fog: lerp(FOG_START, 1.0, fogK), frost: 0.12 + 0.2 * fogK };
     // WIPE: the words wiped clear through the fog; END: they mist back over, evenly
-    if (sp.shot === 'wipe' || sp.shot === 'end') ds.write = { map: W.frost.map, reveal: reveal(W, T, t), wipe: true, strength: 1 - refog };
+    if (sp.shot === 'wipe' || sp.shot === 'end') ds.write = { map: W.frost.map, reveal: reveal(W, T, t), wipe: true, strength: 1 - refog, drip: 1 - (1 - seg(t, T.train7 + DRIP_RUN.after, T.train7 + DRIP_RUN.after + DRIP_RUN.dur)) ** 2 };
     D.push(ds);
   }
   return D;

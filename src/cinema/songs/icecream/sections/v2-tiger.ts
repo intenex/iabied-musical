@@ -199,6 +199,12 @@ function furMaterial(env: THREE.Texture, shells: number, u: { uRim: { value: THR
  *  mask's eye): `pupil` the pupil's radius (of the iris; 0.275 before), `shine` how much of the tapetum's glow reaches the
  *  pupil (1 before: it greyed the pupil), `collar` the colour round the pupil (green-gold before) */
 const EYE_LOOK = { pupil: 0.36, shine: 0.15, collar: [0.86, 0.6, 0.12] as [number, number, number] };
+/** the OPEN lids (sweep 10 round 3, second pass: the whole ball outside the almond was black, so each eye sat in a
+ *  heavy black disc, a mask's goggles): furred like the face round them, a shade darker (`shade`), with a thin black
+ *  liner hugging the opening (`liner`: its width on the ball) and a soft socket shade toward the ball's edge (`edge`).
+ *  `&lids=0` shows the black lids. */
+const OPEN_LID = { liner: 0.075, shade: 0.8, edge: 0.55 };
+const LIDS_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('lids') !== '0';
 /** the eyeball: a concave iris behind a clear cornea, the lids, the meniscus, a catchlight */
 function eyeMaterial(side: number, u: { uOpen: { value: number }; uGlow: { value: number }; uLook: { value: THREE.Vector2 }; uKey: { value: THREE.Vector3 } }) {
   return new THREE.ShaderMaterial({
@@ -237,8 +243,11 @@ function eyeMaterial(side: number, u: { uOpen: { value: number }; uGlow: { value
         float seam = (1.0 - smoothstep(0.0, ${SHUT_LID.seam.toFixed(3)}, abs(y + 0.05 * span))) * step(abs(q.x), 0.93);
         shutC = mix(shutC, vec3(0.02, 0.014, 0.01), seam);
         shutC *= mix(0.3, 1.0, smoothstep(0.1, 0.6, vP.z));
-        vec3 lid = mix(vec3(0.02, 0.014, 0.01), shutC, smoothstep(hw, hw + 0.12, abs(y)) * shut);
-        if (vP.z < 0.15) { gl_FragColor = vec4(mix(vec3(0.02, 0.014, 0.01), shutC, shut), 1.0); return; }
+        // open (OPEN_LID): furred lids with a thin black liner round the opening, a soft socket shade at the ball's edge
+        float liner = 1.0 - smoothstep(0.0, ${OPEN_LID.liner.toFixed(3)}, abs(y) - hw);
+        vec3 openC = ${LIDS_ON ? `mix(fur * ${OPEN_LID.shade.toFixed(3)} * mix(${OPEN_LID.edge.toFixed(3)}, 1.0, smoothstep(0.1, 0.6, vP.z)), vec3(0.02, 0.014, 0.01), liner)` : 'vec3(0.02, 0.014, 0.01)'};
+        vec3 lid = mix(openC, shutC, smoothstep(hw, hw + 0.12, abs(y)) * shut);
+        if (vP.z < 0.15) { gl_FragColor = vec4(mix(${LIDS_ON ? `fur * ${(OPEN_LID.shade * OPEN_LID.edge).toFixed(3)}` : 'vec3(0.02, 0.014, 0.01)'}, shutC, shut), 1.0); return; }
         if (abs(y) > hw) { gl_FragColor = vec4(lid, 1.0); return; }
         // the iris lies behind the cornea: look it up where the view ray meets it (parallax)
         vec2 r2 = q - vVO.xy / max(0.35, vVO.z) * 0.14 - uLook * 0.22;
