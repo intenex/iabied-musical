@@ -174,6 +174,10 @@ function keyholeTex() {
 /** the rack's front door behind each hasp (sweep 9: the locks hung on a bar floating in black): a perforated steel
  *  panel (w x h m, its centre `y` m from the hasp and `z` m behind it), round holes on a staggered `pitch` (m) showing
  *  the rack's LEDs through, a folded edge, a lever handle at `handle` (x, y m) */
+/** 9:16 (sweep 10 round 3): the six locks hang as two rows of three, the three that break below, so every tag stands
+ *  whole in the tall frame (one row of six was either small in a dark field or, pushed in, cut HONEYPOTS to "OTS" at
+ *  the frame's edge). `pitch` between locks (m), the rows' heights from the mount (m). 16:9 keeps the one row */
+export const LOCK_ROWS_P = { pitch: 0.165, top: 0.12, bottom: -0.14 };
 const RACK_DOOR = { w: 1.18, h: 0.86, y: -0.13, z: -0.009, pitch: 0.011, hole: 0.36, handle: [0.5, -0.12] as [number, number] };
 
 function doorTex(w: number, h: number) {
@@ -213,7 +217,8 @@ function doorAlpha(w: number, h: number) {
 
 export class LockRows {
   readonly group = new THREE.Group();
-  private rows: { g: THREE.Group; locks: Padlock[]; open: number[] }[] = [];
+  private rows: { g: THREE.Group; locks: Padlock[]; open: number[]; staples: THREE.Mesh[]; bar: THREE.Mesh; brackets: THREE.Mesh[]; hasp2: THREE.Group }[] = [];
+  private two: boolean | null = null;
 
   constructor(env: THREE.Texture, mounts: { pos: THREE.Vector3; normal: THREE.Vector3 }[]) {
     const brass = brassMat(env);
@@ -252,11 +257,28 @@ export class LockRows {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(barW, 0.026, 0.006), steel);
       bar.position.set(0, 0.03, 0.012);
       g.add(bar);
+      const brackets: THREE.Mesh[] = [];
       for (const sx of [-barW / 2 + 0.02, barW / 2 - 0.02]) {
         const br = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.04, 0.012), steel);
         br.position.set(sx, 0.03, 0.006);
         g.add(br);
+        brackets.push(br);
       }
+      // the second hasp (9:16's two rows; hidden in 16:9): the same bar, three locks wide
+      const hasp2 = new THREE.Group();
+      const barW2 = LOCK_ROWS_P.pitch * 3 + 0.06;
+      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(barW2, 0.026, 0.006), steel);
+      bar2.position.set(0, 0.03, 0.012);
+      hasp2.add(bar2);
+      for (const sx of [-barW2 / 2 + 0.02, barW2 / 2 - 0.02]) {
+        const br = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.04, 0.012), steel);
+        br.position.set(sx, 0.03, 0.006);
+        hasp2.add(br);
+      }
+      hasp2.position.y = LOCK_ROWS_P.bottom;
+      hasp2.visible = false;
+      g.add(hasp2);
+      const staples: THREE.Mesh[] = [];
       const locks: Padlock[] = [];
       for (let k = 0; k < n; k++) {
         const x = (k - (n - 1) / 2) * LOCK.pitch;
@@ -264,6 +286,7 @@ export class LockRows {
         staple.position.set(x, 0.043, 0.016);
         staple.rotation.x = Math.PI / 2;
         g.add(staple);
+        staples.push(staple);
         // (sweep 9: one height for every tag, so a broken lock's dropped tag stays clear of the read-along under the row;
         // the alternate tags used to hang 5 cm lower, and THE GUARD's sank under the line once its body dropped)
         const lk = new Padlock(brass, chrome, tagMats[k], keyM, stringM, 0);
@@ -281,8 +304,32 @@ export class LockRows {
         open = order.slice(0, 3);
       }
       this.group.add(g);
-      this.rows.push({ g, locks, open });
+      this.rows.push({ g, locks, open, staples, bar, brackets, hasp2 });
     });
+    this.layout(false);
+  }
+
+  /** one row of six (16:9) or two rows of three (9:16: `LOCK_ROWS_P`); call it every frame, it only moves things on a change */
+  layout(two: boolean) {
+    if (this.two === two) return;
+    this.two = two;
+    const n = V2.locks.tags.length;
+    const R = LOCK_ROWS_P;
+    const barW = LOCK.pitch * n + 0.06;
+    const barW2 = R.pitch * 3 + 0.06;
+    for (const row of this.rows) {
+      row.locks.forEach((lk, k) => {
+        const x = two ? ((k % 3) - 1) * R.pitch : (k - (n - 1) / 2) * LOCK.pitch;
+        const y = two ? (k < 3 ? R.top : R.bottom) : 0;
+        lk.group.position.set(x, y, 0.03);
+        row.staples[k].position.set(x, y + 0.043, 0.016);
+      });
+      const w = two ? barW2 : barW;
+      row.bar.scale.x = w / barW;
+      row.bar.position.y = 0.03 + (two ? R.top : 0);
+      row.brackets.forEach((br, i) => br.position.set((i ? 1 : -1) * (w / 2 - 0.02), 0.03 + (two ? R.top : 0), 0.006));
+      row.hasp2.visible = two;
+    }
   }
 
   /** broke: the time of "broke"; starts: the hero rack's three spring times (default: staggered from broke); then they flicker */
