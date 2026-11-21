@@ -149,7 +149,10 @@ function manBoxes(s: { man: PaperPuppet; manCard: THREE.Mesh }) {
 const E_PRINT = VERDICT_FIELD.clone();
 const E_PRINT_YAW = -0.04;
 const E_PRINT_SCALE = 0.92;
-const E_SLAM = { hold: 0.05, lift: 0.13, liftTo: 0.6 };
+/** (round 3, the critic's row 7: drop 0.07, hold 0.05, lift 0.13: the press's whole visit was three frames; now it comes
+ *  down through three frames from just above the frame (hover; at 0.5 it was out of the close frame until it landed),
+ *  holds four and lifts over five, still landing on "need" and gone before v4) */
+const E_SLAM = { hover: 0.16, drop: 0.1, hold: 0.13, lift: 0.17, liftTo: 0.3 };
 /** the camera's dip on the stamp's slam on "need" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a
  * shake plus a 4 mm rise at full on the impact's frame, the probe's POP at 65.8) */
 const SLAM_DIP = 0.003;
