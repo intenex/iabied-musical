@@ -63,15 +63,15 @@ const TOWN_SIGN = { width: 38, z: -9.5, capH: 6.6 };
  *  distance. `&dusk=0` shows the old flat noon. Inside the store (`outside: false`) nothing changes. */
 export const TOWN_DUSK = {
   /** the sun: where it stands (m, from the lot), its colour and power (the old: [-78, 62, 46], #FFF0DC, 3.2) */
-  sun: { from: [-88, 31, -34] as [number, number, number], color: '#FFC88E', power: 5.4 },
+  sun: { from: [-88, 31, -34] as [number, number, number], color: '#FFD9B4', power: 5.0 },
   /** the fill: the sky's colour from above, the ground's bounce from below, its power (the old: 1.1) */
-  fill: { sky: '#A9BCF5', ground: '#C9A58A', power: 0.62 },
+  fill: { sky: '#B9C9FF', ground: '#D8B8A8', power: 0.76 },
   /** lit glass: the storefront's glow (the old: 0.28), the houses' windows (colour, power, size m) */
   windows: { store: 1.25, color: '#FFD49A', power: 2.1, w: 1.15, h: 1.25 },
   /** the asphalt: its roughness (the old: 0.9), the sheen of sky on it at a glancing view (colour, strength) */
   lot: { rough: 0.5, sheen: '#C8D2FF', sheenK: 0.34 },
   /** warm haze with distance: its colour, how much at most, from and to (m from the lens) */
-  haze: { color: '#FFD9B0', amt: 0.5, from: 75, to: 300 },
+  haze: { color: '#FFE2D4', amt: 0.3, from: 115, to: 420 },
   /** the roof sign's letters stand this tall (m) and throw their own shadow (the old: 0.075, none) */
   lettersH: 0.55,
 };

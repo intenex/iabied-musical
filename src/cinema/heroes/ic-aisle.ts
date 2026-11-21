@@ -250,7 +250,7 @@ export const ICE = {
   fringe: 0.6,
   /** behind the written words the feathers are this much fainter (wiped letters, crystal letters) and the mist
    *  this much more even, so the words read at least as well as on the old flat haze */
-  calm: { wipe: 0.45, crystal: 0.6, mist: 0.1 },
+  calm: { wipe: 0.6, crystal: 0.6, mist: 0.1 },
   /** the read-along's rows (fractions of the frame's height: centre, half height, soft edge): on every door the
    *  crystals there keep only this share of their body and scatter no light, and nothing is mirrored, so the
    *  sung line never stands on a brighter or busier ground than the old haze gave it */

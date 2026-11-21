@@ -164,6 +164,17 @@ Every fern line is faded to its mean before it gets finer than a pixel, so far d
 
 Check 28.3 and 29.0 in both aspects (the read-along sits on the lot's lower third: its ground must stay as dark as before), and 29.6 inside the store (must not change).
 
+## Look: the tiger's close-up (60.2–62.0; sweep 10 round 3)
+
+| to change | edit |
+|---|---|
+| the open lids: how wide the black liner round the opening is, how much darker than the face's fur the lids are, the socket shade at the ball's edge (`&lids=0` shows the old solid black lids, a mask's goggles) | `OPEN_LID` (`liner`, `shade`, `edge`) in `sections/v2-tiger.ts` |
+| the fur colour the lids take (shared with the shut eye) | `SHUT_LID.fur` (v2-tiger.ts) |
+| the soft glow behind the head: its colours from the centre out, where its centre sits in the frame, how far it reaches, how far behind the eyes the card stands (`&f2back=0` shows the black) | `F2_BACKDROP` (`glow`, `mid`, `edge`, `at`, `midAt`, `reach`, `behind`) in `sections/v2.ts` |
+| how dark the grass blades round the head are (they stand in silhouette on the glow) | `INSERT_GRASS_DIM` (v2.ts) |
+
+The card must stay in front of the grass band behind the tiger (`behind` under about 0.5 m, or only slivers of it show between the blades) and behind the head's outline. The frame's bottom stays the glow's dark `edge`: the read-along lies there. Check 61.0 and 61.8 (16:9), 61.4 (9:16).
+
 ## Common edits
 - **Change any on-screen word:** `copy.ts`. The group is named in each shot row. Labels built at load (marked SETUP) need a reload.
 - **Move a hit to another word:** the section's `*-time.ts` finds each word by line text and word text. Change the word there, not a number.
