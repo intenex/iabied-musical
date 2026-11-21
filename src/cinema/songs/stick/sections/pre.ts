@@ -195,8 +195,11 @@ const P1_LYRIC_SCALE = 0.9;
 /** read-along placement per shot: [landscape, portrait] (fraction of the frame height) */
 const LYRIC: Record<Shot, [number, number]> = { P1: [0.25, 0.13], P3: [0.86, 0.84], P4: [0.17, 0.15], P5: [0.13, 0.12], P6: [0.86, 0.84], P7: [0.13, 0.12], P8: [0.13, 0.12], P9: [0.84, 0.8] };
 /** P9 in 16:9: the read-along's place in the free sky left of his head (fractions of the frame) */
-const P9_SKY = { place: 0.2, x: 0.3 };
+export const P9_SKY = { place: 0.2, x: 0.3 };
 const P9_SKY_ON = r3On('laugh');
+/** P9 in 9:16: the read-along in the empty sky above the ship and his head, off his thigh (fraction of the height) */
+export const P9_SKY_V = 0.2;
+const P9_SKY_V_ON = r3On('laughv');
 /** exposure per shot */
 const EXPOSURE: Record<Shot, number> = { P1: 1.05, P3: 1.05, P4: 1.05, P5: 1.05, P6: 1.05, P7: 1.05, P8: 1.0, P9: 1.05 };
 /** P4: the camera's one soft dip as he slams the sheet down (m, lead and rise s; kick.ts dip(), was a shake()) */
@@ -613,6 +616,8 @@ const section: CinemaSection = {
     }
     // 16:9 P9: "A stick!" in the sky left of his head, off his hip and shield (round 3, `&r3laugh=0` shows the before)
     if (sp.shot === 'P9' && !ctx.cin.portrait && P9_SKY_ON) return { ...VOICES, place: P9_SKY.place, x: P9_SKY.x, goneBy };
+    // 9:16 P9: the same, in the sky over his head (round 3, `&r3laughv=0` shows the before)
+    if (sp.shot === 'P9' && ctx.cin.portrait && P9_SKY_V_ON) return { ...VOICES, place: P9_SKY_V, goneBy };
     return { ...VOICES, place: ctx.cin.portrait ? p : l, goneBy };
   },
   samples: SAMPLES,

@@ -6,7 +6,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, lerp, clamp01 } from '../../../kit/anim.ts';
 import { accent } from '../../../heroes/ps-talk.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, layFilmLook } from '../look.ts';
+import { VOICES, layFilmLook, r3On } from '../look.ts';
 import { PS } from '../palette.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, canoeCard, templeCard, glyphCard, type FigureKind } from '../../../heroes/ps-codex.ts';
@@ -80,6 +80,9 @@ const RULE_DRAW = 0.8;
 const TEMPLE_LEAD = 0.3;
 /** S2: the temple's scale (templeCard is 18 m wide at 1; 20 m here) */
 const TEMPLE_SCALE = 20 / 18;
+/** S2: the temple folds flat over TEMPLE_FOLD s, ending at the cut into S3 (round 3: it vanished in one frame; `&r3temple=0` shows the before) */
+const TEMPLE_FOLD = 0.3;
+const TEMPLE_FOLD_ON = r3On('temple');
 /** S3: five of our everyday canoes (4.6 m each, two paddlers, life-size) end to end along the rule, stern to bow:
  *  together they just fall short of the hull */
 const FLEET_STEP = 4.6;
@@ -247,7 +250,9 @@ const section: CinemaSection = {
     const canoeTilt = lerp(-Math.PI / 2, 0, clamp01(cUp)) + (cUp > 1 ? (1 - cUp) * 0.5 : 0) - cDown * (Math.PI / 2);
     S.canoe.set({ pos: { x: S.sternX + 7, y: COMPARE_Y, z: COMPARE_Z }, tilt: canoeTilt, draw: smooth(seg(t, T.war, T.canoe + 0.3)), lift2: COMPARE_LIFT, show: shot === 'S1' || shot === 'S2' ? (cDown < 0.99 ? 1 : 0) : 0 });
     const tUp = easeOutBack(seg(t, T.temple - TEMPLE_LEAD, T.temple + 0.25), 1.15);
-    S.temple.set({ pos: { x: S.sternX + 10, y: COMPARE_Y - 0.6, z: COMPARE_Z }, tilt: lerp(-Math.PI / 2, 0, clamp01(tUp)) + (tUp > 1 ? (1 - tUp) * 0.4 : 0), scale: TEMPLE_SCALE, draw: smooth(seg(t, T.temple - 0.1, T.wall + 0.2)), lift2: COMPARE_LIFT, show: shot === 'S2' && tUp > 0 ? 1 : 0 });
+    const s3At = T.bigger3 - 0.12;
+    const tDown = TEMPLE_FOLD_ON ? smooth(seg(t, s3At - TEMPLE_FOLD, s3At)) : 0;
+    S.temple.set({ pos: { x: S.sternX + 10, y: COMPARE_Y - 0.6, z: COMPARE_Z }, tilt: lerp(-Math.PI / 2, 0, clamp01(tUp)) + (tUp > 1 ? (1 - tUp) * 0.4 : 0) - tDown * (Math.PI / 2), scale: TEMPLE_SCALE, draw: smooth(seg(t, T.temple - 0.1, T.wall + 0.2)), lift2: COMPARE_LIFT, show: shot === 'S2' && tUp > 0 ? 1 : 0 });
     S.rule.set({ draw: smooth(seg(t, T.canoe, T.canoe + RULE_DRAW)), glow: 1 });
     S.rule.mesh.visible = shot === 'S1' || shot === 'S2' || shot === 'S3';
 

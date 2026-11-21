@@ -72,6 +72,15 @@ const BOUNCE_POWER = 1.6;
  *  it; the even camera-side bounce is cut to `bounce` of itself, so the smith is lit from the hearth's side */
 const FORGE_FALLOFF = { fill: 6.5, reach: 9, fillY: 1.9, bounce: 0.45 };
 const R3_FORGE = typeof location === 'undefined' || !/[?&](r3|r3forge)=0(&|$)/.test(location.search);
+/** round 3: the banner's words fit inside its lit face (the fit now counts the letter spacing, so the first "A" no
+ *  longer sits on the forked tail); BANNER_FIT = the words' width as a fraction of the ribbon's (the face is 0.1-0.9).
+ *  `&r3banner=0` shows the before */
+const BANNER_FIT = 0.7;
+const R3_BANNER = typeof location === 'undefined' || !/[?&](r3|r3banner)=0(&|$)/.test(location.search);
+/** round 3: the scroll falls straight down out of the rip for the first SCROLL_DROP_STRAIGHT of its fall, then swings
+ *  to the anvil, so it passes right of the banner, not through its words. `&r3scroll=0` shows the before */
+const SCROLL_DROP_STRAIGHT = 0.4;
+const R3_SCROLL = typeof location === 'undefined' || !/[?&](r3|r3scroll)=0(&|$)/.test(location.search);
 
 /** his frost on the hand that touched the machine (radius from the hand, m): the hand and the forearm */
 const HAND_FROST = { hand: 0.15, arm: 0.17 };
@@ -1834,11 +1843,14 @@ export class Forge {
       c.textBaseline = 'middle';
       let fs = Math.round(H * 0.4);
       c.font = `700 ${fs}px Fraunces`;
-      while (c.measureText(V2A.title).width > W * 0.74 && fs > 20) {
+      const cs = c as CanvasRenderingContext2D & { letterSpacing?: string };
+      if (R3_BANNER) cs.letterSpacing = `${Math.round(fs * 0.12)}px`;
+      while (c.measureText(V2A.title).width > W * (R3_BANNER ? BANNER_FIT : 0.74) && fs > 20) {
         fs -= 2;
         c.font = `700 ${fs}px Fraunces`;
+        if (R3_BANNER) cs.letterSpacing = `${Math.round(fs * 0.12)}px`;
       }
-      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(fs * 0.12)}px`;
+      cs.letterSpacing = `${Math.round(fs * 0.12)}px`;
       c.fillText(V2A.title, W / 2, H * 0.52);
     }, env, { thick: 0.003 });
     this.title.mat.transparent = true;
@@ -1976,6 +1988,12 @@ export class Forge {
       const b = FORGE.anvil.clone().add(V3(-0.02, 0.025, 0.02));
       const e = drop * drop;
       bpg.position.lerpVectors(a, b, e);
+      if (R3_SCROLL) {
+        // straight down first, then across to the anvil
+        const ex = smooth(clamp01((e - SCROLL_DROP_STRAIGHT) / (1 - SCROLL_DROP_STRAIGHT)));
+        bpg.position.x = lerp(a.x, b.x, ex);
+        bpg.position.z = lerp(a.z, b.z, ex);
+      }
       bpg.position.y += Math.sin(Math.PI * drop) * 0.15 * (1 - drop);
       // end over end as it falls (about its short axis), settling flat on the anvil
       bpg.rotation.set((1 - drop) * 4.2, 0.2 * (1 - drop), (1 - drop) * 0.6);
