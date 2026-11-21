@@ -86,6 +86,16 @@ const MONO_BLANKS: [number, number[], number, number][] = [
  * over the shatter at 189.3-189.6, a blurred "Easy, easy call" under IT'S AN EASY CALL at 191.4-191.8; critic3 #13).
  * `&clearfirst=0` on the studio URL shows it as before
  */
+/**
+ * 9:16, the 'when' shot after the whip on "but": the camera's distance (z) and a sideways nudge (dx) for the frame that
+ * holds DESTINATION and STATUS together (centred between DESTINATION's left edge and STATUS's right edge).
+ * `&whenp=0` on the studio URL shows it as before (DESTINATION alone, z 8.8)
+ */
+const WHEN_P_VERDICT = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('whenp') === '0'),
+  z: 15.6,
+  dx: 0,
+};
 const CLEAR_FIRST_P = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('clearfirst') === '0');
 const CLEAR_FIRST_SHOTS: readonly string[] = ['call2', 'echo2'];
 /**
@@ -746,10 +756,14 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
       let a: THREE.Vector3, b: THREE.Vector3, ta: THREE.Vector3, tb: THREE.Vector3;
       let fov = 34;
       if (P) {
+        // after the whip: DESTINATION and STATUS side by side, so the row's verdict (EASY CALL) is in the frame
+        // (WHEN_P_VERDICT; it aimed at DESTINATION alone and STATUS was out of frame: critic3 #6, sweep 10 round 3)
+        const vx = WHEN_P_VERDICT.on ? lerp(fieldPos(row, 'dest', 0).x, fieldPos(row, 'status', 1).x, 0.5) + WHEN_P_VERDICT.dx : dst.x + 0.3;
+        const vz = WHEN_P_VERDICT.on ? WHEN_P_VERDICT.z : 8.8;
         a = V3(dep.x + 0.1 + 0.2 * pre, 4.1, 8.6 - 0.4 * pre);
-        b = V3(dst.x + 0.3 + 0.2 * settle, 4.1, 8.8 - 0.4 * settle);
+        b = V3(vx + 0.2 * settle, 4.1, vz - 0.4 * settle);
         ta = V3(dep.x + 0.1, 4.4, 0);
-        tb = V3(dst.x + 0.3, 4.4, 0);
+        tb = V3(vx, 4.4, 0);
         fov = 50;
       } else if (v === 1) {
         // ch2: frontal on the whole columns (every builder's row at once)
