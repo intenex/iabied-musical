@@ -66,6 +66,13 @@ const FB_NEXT = { echoEasy: 1.0, echoCall: 0.4, echo2Easy: 0.7, echo2Call: 0.45,
 const LITERAL_AFTER_MID = 0.05;
 /** the monumental board starts riffling this long after "all" (then each word lands on its sung start) */
 const MONO_RIFFLE_AFTER_ALL = 0.05;
+/**
+ * the monument's last word, DIES: its riffle lands this many seconds ahead of the sung "dies", so its last leaf has
+ * settled (and the leaves' blue rim glint has passed) as the word is sung. Keyed on "dies" like the rest, it landed
+ * on the word's start and read DHDQ on "dies", settling ~0.15 s late, just before the cut (critic3 #3, sweep 10 round 3).
+ * 0 = before; `&diesearly=0` on the studio URL shows it
+ */
+const MONO_DIES_EARLY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('diesearly') === '0' ? 0 : 0.2;
 /** blank cells of the monumental board [row, cells, lands this long before the word it follows]; must match CHORUS.monoWords */
 const MONO_BLANKS: [number, number[], number, number][] = [
   [0, [2], 1, 0.12],
@@ -434,7 +441,7 @@ function buildProgs(W: World, T: CT): Progs {
     ['everyone', FB_START.everyone],
     ['dies', FB_START.dies],
   ];
-  const words = CHORUS.monoWords.map(([txt, r, c0], i) => ({ r, c0, txt, t: wt(iab0, keys[i][0], T.start + keys[i][1]) }));
+  const words = CHORUS.monoWords.map(([txt, r, c0], i) => ({ r, c0, txt, t: wt(iab0, keys[i][0], T.start + keys[i][1]) - (keys[i][0] === 'dies' ? MONO_DIES_EARLY : 0) }));
   const mg = W.L.mono;
   for (let r = 0; r < MONO_R; r++) M.set(mg[r], '', t0);
   const monoStart = allT + MONO_RIFFLE_AFTER_ALL;
