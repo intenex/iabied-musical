@@ -11,7 +11,7 @@ up): until the final pass the hero is made at 1080p (the user, 2026-10-29), from
 `speed` < 1 renders true slow motion: the studio page draws extra in-between frames (frames are pure functions of time).
 Outputs: out/trailer/site/<rev>/hero/<aspect>/master.m3u8 (+ renditions) and hero-<aspect>.jpg; plates cached in out/trailer/plates.
 """
-import argparse, json, subprocess, sys
+import argparse, json, os, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,7 +38,8 @@ def plate_job(song_dir, video_id, t0, dur, speed, w, h, hud=True):
     return out, job if hud else {**job, 'q': '&hud=0'}
 
 
-def render_jobs(jobs, base, pages=3):
+def render_jobs(jobs, base, pages=None):
+    pages = pages or int(os.environ.get('PLATE_PAGES', '3'))  # previews.py calls without pages: PLATE_PAGES caps it
     jobs = [j for j in jobs if not Path(j['out']).exists()]
     if not jobs: return
     jf = OUT / 'plates-hero.json'
