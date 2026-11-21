@@ -5,7 +5,7 @@ import { DAY, NIGHT } from '../look.ts';
 import { B_V2 } from '../copy.ts';
 import { WD } from '../palette.ts';
 import { View, viewState, viewCamPose, ANCHOR, shoot, type Pose } from '../../../heroes/wd-view.ts';
-import { printGrade, frame, hdr, keyLine, keyMaterial, setPass, slip, frameInset } from '../../../heroes/wd-print.ts';
+import { printGrade, frame, hdr, hexRGB, keyLine, keyMaterial, setPass, slip, frameInset } from '../../../heroes/wd-print.ts';
 import { callout, HUD } from '../../../hud.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { seg, smooth, hit, lerp } from '../../../kit/anim.ts';
@@ -86,8 +86,19 @@ const E_CAM = {
 };
 /** E: where its clean sketch hangs (landscape: right of the reactor; portrait: above it) */
 const SKETCH_AT = { land: new THREE.Vector3(35.5, 7.6, -81), port: new THREE.Vector3(23.5, 17.6, -81) };
-/** E: the white flash the mind leaves on the cut back to the print */
+/** E: what is laid over the read-along and the frame on the cut back to the print (it was a white flash) */
 const E_FLASH = { amt: 0.55, dur: 0.25 };
+/** D: the caption that explains the name tag's dissolving letters comes in this long after "Smarter" (the third) */
+const CAPTION3_LEAD = 0.15;
+/**
+ * The way out of the mind goes THROUGH THE PAPER, never through white (sweep 10's critic: the dark screen ramped to
+ * pure white in four frames, brighter than the sheet ever is). The mind dissolves to the blank sheet's cream over
+ * `out` s before the cut on "It"; the print then comes up out of that blank sheet over `in` s. The brightest frame
+ * is the sheet itself.
+ */
+const PAPER_CUT = { out: 0.34, in: 0.42 };
+const PAPER_RGB = hexRGB(WD.washi);
+const WHITE: [number, number, number] = [1, 1, 1];
 /** E: the sketch's size */
 const SKETCH_SCALE = 1.2;
 /** E: the sketch's ink and stroke widths (rings, then coils and axis): a deep machine blue printed as ink, so the
@@ -259,8 +270,13 @@ const section: CinemaSection = {
         setPass(m, smooth(seg(t, s0, s0 + (i < 2 ? 0.55 : 0.22))));
       });
       const flash = Math.max(0, 1 - (t - T.it4) / E_FLASH.dur) * E_FLASH.amt;
+      // the print comes up out of the blank sheet: the picture from full cream (under the read-along and the frame),
+      // the words and the frame from E_FLASH.amt of it, as before
+      const paper = t >= T.it4 ? 1 - smooth(seg(t, T.it4, T.it4 + PAPER_CUT.in)) : 0;
       printGrade(cin, { glow: E_GLOW });
       cin.grade.flash = t >= T.it4 ? flash : 0;
+      cin.grade.flashUnder = paper;
+      cin.grade.flashColor = paper > 0 || flash > 0 ? PAPER_RGB : WHITE;
       cin.scene.background = hdr(WD.washi);
       return;
     }
@@ -341,8 +357,10 @@ const section: CinemaSection = {
     }
     cin.shot(pose.pos, pose.target, { fov: pose.fov, aperture: shot === 'B' ? MIND.aperture : MIND.aperture * 0.4, focus: pose.pos.length() });
     const fIn = Math.max(0, 1 - (t - T.ai) / 0.5) * 0.7;
-    const fOut = smooth(seg(t, T.it4 - 0.16, T.it4));
+    const fOut = smooth(seg(t, T.it4 - PAPER_CUT.out, T.it4));
     mindGrade(cin, Math.max(fIn, fOut));
+    cin.grade.flashUnder = 0;
+    cin.grade.flashColor = fOut > 0 ? PAPER_RGB : WHITE;
     cin.scene.background = new THREE.Color(0.0035, 0.0045, 0.008);
   },
 
@@ -445,7 +463,9 @@ const section: CinemaSection = {
     };
     cap(B_V2.caption1, smooth(seg(t, T.reads, T.reads + 0.5)) * (1 - smooth(seg(t, T.understood - 0.4, T.understood))), 'world/v2/caption1');
     cap(B_V2.caption2, smooth(seg(t, T.understood + 0.8, T.understood + 1.3)) * (1 - smooth(seg(t, T.smarter3 - 0.4, T.smarter3))), 'world/v2/caption2');
-    cap(B_V2.caption3, smooth(seg(t, T.again2 + 0.15, T.again2 + 0.6)) * (1 - smooth(seg(t, T.it4 - 0.35, T.it4))), 'world/v2/caption3');
+    // (sweep 10: it came in on the second "again", 3.7 s after the name began to turn to marks, and until then the tag
+    // read as a broken font; now it arrives with "Smarter", as the first letters go: CAPTION3_LEAD)
+    cap(B_V2.caption3, smooth(seg(t, T.smarter3 + CAPTION3_LEAD, T.smarter3 + CAPTION3_LEAD + 0.45)) * (1 - smooth(seg(t, T.it4 - 0.35, T.it4))), 'world/v2/caption3');
 
     // region callouts: the names (B; read, they turn blue); STRONGER / SAME under them after "writes" (C); gone in D
     const regA = smooth(seg(t, T.reads - 0.2, T.reads + 0.4)) * (1 - smooth(seg(t, T.smarter3 - 0.3, T.smarter3)));
