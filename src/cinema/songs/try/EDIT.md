@@ -99,11 +99,39 @@ Every lamp-lit shot (intro, v1, pre, v2, v3, the bridge's flood) takes these; th
 - **Grounding and the film curve** are `DESK_LOOK` (`ao`, `contact`, `film`, `aoTint`), laid by `deskGrade()`. 0 switches one off. Values and what each does: `docs/progress/mv/sweep10/look.md`.
 - **Before frame:** add `&lamp=0` to the studio URL, or `--q '&lamp=0'` to `render/frames.ts` (the sweep 9 lamp and grade).
 
+### Look: the desk in front of the pad, 9:16 (sweep 10, round 3; `heroes/ft-page.ts`)
+In 9:16 the whole-page wides leave the desk showing below the pad's foot (v2 70-81.5, v3's odometer shots, the flood). A dim warm fill lies on the walnut there, so the read-along card sits on wood, not in black. 16:9 doesn't take it (its frames are the same); the chorus set switches it off (`apron: false` in `ch1-set.ts`; it has `ZINE_ROOM`).
+- `DESK_APRON` at the top of `ft-page.ts`: `gain` (x the walnut's own colour), `color`, `z0`/`z1` (cm toward the lens from the page's centre where it rises; the pad's foot is at 19, so it leaves a soft dark under the foot), `x0`/`x1` (where it falls off to the sides). It follows the lamp's level (off before the lamp snaps on, dim when a section dims the lamp).
+- A page that should not take it: `FtPage.create(cin, { apron: false })`.
+- **Before frame:** add `&apron=0` to the studio URL, or `--q '&apron=0'` to `render/frames.ts`.
+
 ### Look: v3's rules wides stay warm under the AI's glow (sweep 10, lift 2; `sections/v3.ts`)
 From "Every rule we give the AI" to "the crack" (110.6-117) the AI's blue glow hangs over the four rule trays. The paper stays the lamp's warm cream and the blue is a pool on the trays under the glow.
 - `RULES_LIGHT` at the top of `v3.ts`: `dim` (how far the lamp and the raking key dim under the glow; 1 = not at all, 0.62 = the old blue-grey room), `ai.intensity` (the blue on the trays), `ai.range` (cm: how far the blue reaches across the page; 0 = no limit, the old wash), `ai.decay`.
 - More blue on the trays: raise `ai.intensity`. Blue reaching the login tray on the left: raise `ai.range` toward 35. A darker room for the AI: lower `dim`.
 - **Before frame:** add `&v3warm=0` to the studio URL, or `--q '&v3warm=0'` to `render/frames.ts`.
+
+### Look: the room behind the zine (sweep 10, round 3; `sections/ch1-set.ts`)
+The zine's shots (ch1 and ch2's S2 and S5, the final's F2 and F6: wherever a section calls `S.lampAt(true)`) light the sheet with the copier-white pool. The room's warm desk lamp stays on behind it as a dim wash, so the walnut desk, the pad and the right copier read in the dark and the black poster copy has an edge.
+- `ZINE_ROOM` at the top of `ch1-set.ts`: `intensity` (the wash; the desk's own shots run the lamp at 6), `pos` and `aim` (m; it hangs where `LAMP_DESK` does), `angle`, `penumbra`, `color`, `deskTint` (x the walnut's print in these shots: above 1 lifts the grain, more blue than red keeps it brown, not red).
+- A darker room: lower `intensity` or `deskTint`. The desk lit further right: move `aim` to +x. The sheet must stay the brightest thing in the shot.
+- **Before frame:** add `&zineroom=0` to the studio URL, or `--q '&zineroom=0'` to `render/frames.ts` (the black desk).
+
+### Look: the piles of copies (sweep 10, round 3; `heroes/ft-chorus.ts`)
+A pile (`CopyPile`: the left copier's pile and the towers round it) is plain paper sheets, each a slightly different tone, with the copy's print on the top sheet only. (With the print on every sheet, each sheet that stuck out showed a sliver of the dark copier border: black-and-white blocks along the piles' edges.)
+- `PILE_LOOK` above `CopyPile` in `ft-chorus.ts`: `paper` (the plain sheets' colour), `tone` (how far the tone varies sheet to sheet; 0 = one white block). The stack's mess (how far sheets stick out, their turn) is `mess` and the `0.25` turn in `CopyPile.update`.
+- **Before frame:** `&pilepaper=0`.
+
+### Cuts: no shot under half a second (sweep 10, round 3; critic 3's defects 4 and 7)
+- **v2's patch closes** (`v2.ts`): a row's close on its mission patch runs from the line's start to just before its card flips. `PATCH_MIN` (0.4 s): a close shorter than that is dropped and the row opens on its wide (Viking's lasted 8 frames, 69.97-70.23). Every use goes through `patchEnd(T, i)` (the camera, the macro's aperture, the lyric band's theme).
+- **The final's rewind pages** (`final.ts`): `REWIND_FIRST_ON_CUT`: the first page (the lock page) lies on the stack when F3 cuts in (it slapped down three frames after the cut: an empty desk at 152.70-152.80). The later pages land on their beats (`REWIND_EVERY`).
+- **Before frame:** `&cuts=0` (both).
+
+### Look: the flood's wet ink (sweep 10, round 3; `sections/br-flood.ts`)
+The red that floods the page at the bridge's end (141.9-144.2) is wet: the lamp lays a soft sheen across it that breaks up along the paper's fibre, strongest just behind the front.
+- `FLOOD_WET` at the top of `br-flood.ts`: `rough` (the wet ink's roughness; lower = a tighter, brighter glint; the paper's is 0.85), `base` (how wet the ink stays far behind the front, 0..1), `zone` (cm behind the front that is fully wet), `fibre` (the fibres' relief under the sheen; 0 = a smooth film).
+- The last frames match the poster's red (the final's first shot): if the sheen makes the cut jump, raise `rough` or lower `base`.
+- **Before frame:** add `&floodwet=0` to the studio URL, or `--q '&floodwet=0'` to `render/frames.ts` (flat ink).
 
 ### Shared hero: THE COUNTERS AND THE HAND (`heroes/ft-gap.ts`)
 - `const gap = await FtGap.create(cin, { hand? })` (no section of this film uses the hand since sweep 7 window 8); `gap.placeOn(page)` (sits them at `PAGE.counterL/R` and puts their faces on `page.art`, tag `'counters'`); `gap.update(t)`.

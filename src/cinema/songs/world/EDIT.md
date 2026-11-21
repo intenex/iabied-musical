@@ -40,9 +40,52 @@ The two other media inside the film take their own lamps' light on a real surfac
 - Both are functions of the sheet's own coordinates (plate units; the page's canvas px) and never of time. The plate's relief is added inside `lgLamp`, so every mark on the plate takes it; the atlas's is a bump on the page's normal before `lampLight`.
 - Both fade where the sheet is small on screen (`fwidth`): the laid lines first, so they never beat against the pixel grid in the pull-back.
 
+## Look (sweep 10, round 3, second pass): the works as a print seen close (2026-11-21)
+When the camera goes into the sheet (the door shot, 49.7-53.2; the push to the window, 58-63.8) the works are drawn as a block cutter would draw them close up; all of the fine work fades to the old flat tone at a distance, so the locked view keeps its calm (there, only the eaves' shadow shows).
+
+| to change | where |
+|---|---|
+| see the works as they were | `?wdworks=0` |
+| the boards' cut lines (how they swell, where the knife skips, the butt joints, each board's tone, their weight close up) | `WORKS_PRINT.boards` in `heroes/wd-view.ts` (above `HALL_FRAG`): `swell`, `skip`, `length`, `end`, `tone`, `weight` (rows per unit and the far weight are still `HALL_WINDOW.boards`) |
+| the block's wood grain in the wall's ink | `WORKS_PRINT.grain`: `amt`, `rings` |
+| the roof's shadow under the saw-teeth (a second, flat block), the thin shadow under each sill | `WORKS_PRINT.eave`: `depth`, `lean`, `rag` (the hand-cut edge), `tone` (what the wall's ink is multiplied by), `sill` |
+| the chimneys' brick courses | `WORKS_PRINT.courses` |
+| the wear on the court and the road (short cut marks) | `WORKS_PRINT.court`: `cell`, `len`, `deep`, `share`, `amt` (they show only where the ground is seen steeply enough to hold them: the door shot) |
+| the walkers' bolder key line close up, their colour a hair off the key | `FIG_PRINT` in `heroes/wd-folk.ts`: `key` (world units; far off the line stays `KEY_LINE.min`), `keyMax`, `slip` (design px) |
+
+- The halls' walls are their own shader (`HALL_FRAG`, one material a hall through `hallWallOf`): it takes `fillMaterial`'s uniforms, so passes, heat and the black overprint reach it as they reach any fill. A new hall shape must pass its width, wall height and teeth (`uHall`), or the shadow will not follow its roofline.
+- Everything is a function of the wall's or the ground's own coordinates: never add `uTime` or a screen coordinate there.
+
+## Look (sweep 10, round 3, second pass): the mind and the Coda as sheets (2026-11-21)
+The film's two pictures made of light on black were glowing screens with no paper. Now each is a sheet in the series, printed black, the picture left as light: the night frame round it (margin, key border, the footer's marks, as View 7 has), the sheet's paper under the bench lamp inside it.
+
+| to change | where |
+|---|---|
+| see the mind as the screen it was (v2 B-D, 63.8-81.3) | `?wdmind=0` |
+| the mind's frame, how fast it comes up after the cut, how far the captions keep off the cartouche, the picture's glow | `MIND_SHEET` in `sections/v2.ts`: `in`, `capInset`, `bloom`, `halation`, `vignette` |
+| the mind sheet's title | `copy.ts` > `B_V2.cartouche` ([series, title]; Japanese and Chinese in `public/i18n/films/<lang>/the-world-doesnt-end-when-you-die.json`) |
+| see the Coda as the screen it was (270.2-296) | `?wdcoda=0` |
+| the Coda's frame (View 7's: the Coda is engraved on the black sheet of the shot before it) and its glow | `CODA_SHEET` in `sections/outro-coda.ts`; 9:16 drops the cartouche and seal (the Coda's lines run the frame's full width there) |
+| the paper inside a night frame: the washi's tone under the ink, the tooth the lamp catches, the lamp's sheen | `DARK_SHEET` in `heroes/wd-print.ts`: `lift`, `tooth`, `sheen`, `reach` (the lamp is `PHOTO.lamp`) |
+
+- `darkSheetPaper(cin, { alpha })` goes in `hud()` after nothing and before every word (it is drawn first, then `frame(cin, { night: true, ... })`, then the words), so no word is veiled. It is canvas, fixed to the frame, with no time term.
+- A lifted black shows a little more of the film's own grain than a pure black did (measured on a two-second clip of the mind: a dark corner's frame-to-frame difference 1.8 against 1.1). Lower `DARK_SHEET.lift` and `tooth` if it ever reads as noise.
+- If you add a HUD block near the top right of the mind, keep it left of the cartouche's column (`capInset`).
+
+## Look (sweep 10, round 3, second pass): the key block's impression, the sheet's edge on the bench (2026-11-21)
+| to change | where |
+|---|---|
+| see the flat key line | `?wdkey=0` |
+| the pressed line: the rim that takes the squeezed ink, the starved middle of a wide line, the ridge the lamp catches | `KEY_PRESS` in `heroes/wd-print.ts` (above `KEY_VERT`): `rim`, `starve`, `lip`, `wide` (design px across from which a line is wide enough to show them: hairlines and far lines are untouched, and no line gets wider) |
+| see the sheet's edge on the bench as it was (0-30, the end card) | `?wdedge=0` |
+| the tight contact shadow under the sheet's edge, the deckle's lit lip on the lamp's side | `SHEET_EDGE` in `heroes/wd-print.ts` (above `bench()`): `contact` (blur, dx, dy, a), `lip` (w, a) |
+
 ### Sweep 10, round 3: the critic's defects fixed (2026-11-21)
 - **The way out of the mind (81.2-81.9) goes through the paper, not through white:** `PAPER_CUT` in `sections/v2.ts` (`out`: the mind dissolves to the blank sheet's cream before the cut on "It"; `in`: the print comes up out of it). `E_FLASH` is now only what covers the read-along and the frame after the cut (cream, as before in amount). The colour is the sheet's (`WD.washi`); never raise it to white.
 - **The chimney smoke ends in a wisp** (it ended in a ruler-cut edge, plain in the heat views, 190-201): `SMOKE_TAIL` in `heroes/wd-view.ts` (the share of each band's length over which it thins to a rounded point; 0 = the old flat end).
+- **The heat view's cards across the cut on "Solar" (201.4):** the thermometer and THE SEA BECOMES ITS COOLANT. vanished in the cut's one frame, and the pole and the sun they covered popped in. They now fade where they stood as the sheet starts to shrink: `CARDS_OUT` in `sections/br.ts` (seconds after the cut; drawn in `hudE` at the heat view's own boxes).
+- **The swarm's last doublings print in place (142.0-142.5):** `SWARM_IN_PLACE` in `sections/v3.ts` (the doubling from which copies grow in their own slots instead of sliding from a parent; they crossed the plate as white smears).
+- **The push to the window in 9:16 (58-63.8) runs on a short shutter:** `PUSH_SHUTTER_PORT` in `sections/v1-window.ts` (v1's tail and v2's shot A both read it), so the swallows and the wire the lens closes past stay the print's own sharp shapes.
 - **The atlas in 9:16 (228-241): the read-along sits on the table under the book**, not on the page's chequered border and cream margin: `LYRIC_PLACE_PORT` (0.915) and `B2_PORT_Y` (how far up the page 9:16's second pose looks: lower lifts the book in the frame) in `sections/bd.ts`. If you move either, check 230, 234.5 and 239 in 9:16: both lyric rows must be below the page's foot.
 
 ## Sweep 9: where the changes live (2026-11-09)

@@ -531,6 +531,121 @@ vec3 wdFinish(vec3 col, vec3 sheet, vec2 px, float seed){ return wdFinishH(col, 
 vec3 wdSheet(vec2 px){ vec3 p = wdPaper(px); return uPaperCol * (1.0 + p.x * 0.06 + p.y * 0.015) - p.z * 0.1; }
 `;
 
+/**
+ * THE WORKS AS A PRINT SEEN CLOSE (sweep 10, round 3). When the camera goes into the sheet (v1's door shot, 49.7-53.2,
+ * and the push to the window, 58-63.8) the works were flat grey boxes on a plain court: a set, not a print. Now each
+ * thing is drawn the way a block cutter would draw it, and all of it fades to the old flat tone at a distance, so
+ * the locked view keeps its calm:
+ *  - the halls' walls (`HALL_FRAG`): every board's line is cut by hand (it swells, thins and the knife lifts), boards
+ *    butt end to end, each a touch lighter or darker, and the block's own wood grain shows in the ink (mokume);
+ *  - a second, darker block (`eave`): the roof's shadow hangs under the saw-teeth with a hand-cut edge, and each
+ *    stone sill throws a thin one. This block stays at every distance (it is flat, it cannot shimmer);
+ *  - the chimneys take brick courses (`courses`); the court and the road take wear, short cut marks lying along
+ *    them (`court`);
+ *  - the walkers' key line is cut bolder close up and their colour blocks land a hair off it (wd-folk `KEY_LINE`,
+ *    `FIG_SLIP`).
+ * Everything is a function of the thing's own coordinates (the wall's, the ground's), never of time or the screen.
+ * `?wdworks=0` shows the works as they were.
+ */
+export const WORKS_PRINT = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdworks') === '0'),
+  /** the boards' cut lines: how much a line's weight swells and thins along it (0..1), the share of a line the knife
+   *  skips (0 = unbroken), a board's mean length (world) and the weight of the butt joint's tick, how far one board's
+   *  tone may differ from the next (0.05 = 5%), how much heavier the cut lines print close up (1 = as far off) */
+  boards: { swell: 0.6, skip: 0.3, length: 2.7, end: 0.7, tone: 0.055, weight: 1.6 },
+  /** the block's wood grain in the wall's ink: its strength (0 = none) and how many rings cross one unit of wall */
+  grain: { amt: 2.2, rings: 1.9 },
+  /** the second block: the roof's shadow under the saw-teeth: how far down the wall it hangs (world), how far it
+   *  leans to the right, its hand-cut edge's wander (a share of `depth`), its tone (what the wall's ink is multiplied by);
+   *  `sill`: the depth of the thin shadow under each stone sill */
+  eave: { depth: 0.36, lean: 0.1, rag: 0.22, tone: [0.73, 0.74, 0.8] as [number, number, number], sill: 0.07 },
+  /** the chimneys' brick courses: rows per unit, line width (a share of a row), strength */
+  courses: { rows: 3.4, width: 0.1, amt: 0.3 },
+  /** the court's and the road's scuffs: one mark per `cell` (world x, z), each `len` long and `deep` front to back at most,
+   *  the share of cells that carry one, its strength */
+  court: { cell: [1.5, 1.3] as [number, number], len: 0.2, deep: 0.15, share: 0.5, amt: 0.22 },
+};
+const wkf = (v: number) => v.toFixed(4);
+
+/** the halls' walls (WORKS_PRINT): fillMaterial's stone bokashi and clapboard block, cut by hand, with a shadow block.
+ *  It takes fillMaterial's uniforms (so passes, heat and the black overprint reach it as before) plus `uHall`
+ *  (the hall's width, wall height, teeth, number) and `uNoSill` (the local x range with no windows: the door) */
+const HALL_FRAG = /* glsl */ `
+uniform vec3 uInk, uInk2, uPatInk, uPaperCol, uShadeTone;
+uniform float uDensity, uPass, uWet, uAlpha, uGrainAmt, uGrainScale, uGrainAng;
+uniform float uBokA, uBokB, uBokWob, uBokPow, uPatScale, uPatAmt, uPatW, uSeed, uHeat;
+uniform vec4 uOver, uHall;
+uniform vec2 uNoSill;
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying vec4 vClip;
+varying vec2 vUv;
+${PRINT_GLSL}
+// the saw-tooth roofline over local x (the wall's own outline)
+float roofY(float x){
+  float u = fract(x / (uHall.x / uHall.z));
+  return uHall.y + 1.3 * (u < 0.85 ? u / 0.85 : (1.0 - u) / 0.15);
+}
+void main(){
+  vec2 px = wdDesignPx(vClip);
+  vec3 paper = wdPaper(px);
+  vec3 sheet = uPaperCol * (1.0 + paper.x * 0.06 + paper.y * 0.015) - paper.z * 0.1;
+  vec2 p = vLocal.xy;
+  float fy = max(fwidth(p.y), 1e-5);
+  float fx = max(fwidth(p.x), 1e-5);
+  // the wall's bokashi, as fillMaterial wipes it
+  float a = p.y + (wdFbm(p * 0.9 + uSeed) - 0.5) * uBokWob;
+  a += (wdNoise(vec2(px.x * 0.02, px.y * 0.6) + uSeed) - 0.5) * abs(uBokB - uBokA) * 0.06;
+  vec3 ink = mix(uInk2, uInk, pow(clamp((a - uBokA) / (uBokB - uBokA), 0.0, 1.0), uBokPow));
+  // the boards: one cut line under each, wobbling as before; near enough to see, it swells, thins and skips
+  float q = p.y * uPatScale;
+  float fw = fy * uPatScale;
+  float seen = 1.0 - smoothstep(0.25, 0.5, fw);
+  float close = 1.0 - smoothstep(0.06, 0.2, fw);
+  float qw = q + (wdNoise(vec2(p.x * uPatScale * 0.35, floor(q)) + uSeed) - 0.5) * 0.14;
+  float d = abs(fract(qw) - 0.5);
+  float b = floor(qw + 0.5) + uHall.w * 31.0;
+  float hw = uPatW * 0.5 * (1.0 + ${wkf(WORKS_PRINT.boards.swell)} * close * (wdNoise(vec2(p.x * 1.9 + b * 3.7, b)) * 2.0 - 1.0));
+  float line = 1.0 - smoothstep(hw - fw, hw + fw, d);
+  float cut = smoothstep(${wkf(WORKS_PRINT.boards.skip)} - 0.07, ${wkf(WORKS_PRINT.boards.skip)} + 0.07, wdNoise(vec2(p.x * 0.85 + b * 5.1, b * 1.3 + 9.0)));
+  line *= mix(1.0, cut, close) * seen;
+  // boards butt end to end: a short tick at each joint, and each board a touch lighter or darker than the next
+  float L = ${wkf(WORKS_PRINT.boards.length)};
+  float xj = (p.x + wdHash(vec2(b, 3.1)) * L) / L;
+  float dj = abs(fract(xj) - 0.5) * L;
+  float tick = (1.0 - smoothstep(0.012 - fx, 0.012 + fx, dj)) * (1.0 - smoothstep(0.012, 0.03, fx)) * ${wkf(WORKS_PRINT.boards.end)};
+  float tone = wdHash(vec2(b, floor(xj + 0.5) + 17.0)) - 0.5;
+  ink *= 1.0 + tone * ${wkf(WORKS_PRINT.boards.tone * 2)} * close;
+  ink = mix(ink, uPatInk, min(max(line, tick) * uPatAmt * mix(1.0, ${wkf(WORKS_PRINT.boards.weight)}, close), 1.0));
+  // the second block: the roof's shadow under the saw-teeth, and a thin one under each stone sill (flat, hand-cut)
+  float rag = (wdNoise(vec2(p.x * 2.1 + uHall.w * 7.0, 4.4)) - 0.5) * 2.0 * ${wkf(WORKS_PRINT.eave.rag)};
+  float sd = roofY(p.x - ${wkf(WORKS_PRINT.eave.lean)}) - p.y - ${wkf(WORKS_PRINT.eave.depth)} * (1.0 + rag);
+  float shade = 1.0 - smoothstep(-fy, fy, sd);
+  float wi = floor((p.x - 0.7) / 1.1 + 0.5);
+  float wx = 0.7 + wi * 1.1;
+  float hasW = step(0.0, wi) * step(wi, floor(uHall.x / 1.1) - 0.5) * (1.0 - step(uNoSill.x, wx) * step(wx, uNoSill.y));
+  float sy = uHall.y * 0.55 - 0.45 - ${wkf(HALL_WINDOW.sill.h)};
+  vec2 sq = vec2(abs(p.x - wx - 0.035) - ${wkf(HALL_WINDOW.sill.w / 2)}, abs(p.y - sy + ${wkf(WORKS_PRINT.eave.sill / 2)}) - ${wkf(WORKS_PRINT.eave.sill / 2)});
+  shade = max(shade, (1.0 - smoothstep(-fy, fy, max(sq.x, sq.y))) * hasW * (1.0 - smoothstep(0.02, 0.05, fy)));
+  ink *= mix(vec3(1.0), uShadeTone, shade);
+  // the block's wood grain: fillMaterial's take, and close up the board's own rings in the ink (mokume)
+  vec2 gp = p;
+  float grain = wdGrain(gp + uSeed * 13.0, uGrainScale, uGrainAng);
+  float ring = wdGrain(vec2(p.x * 0.3 + b * 2.7, p.y * ${wkf(WORKS_PRINT.grain.rings)}), 1.0, 0.0);
+  float ringSeen = 1.0 - smoothstep(0.035, 0.09, fy * ${wkf(WORKS_PRINT.grain.rings)});
+  float dens = uDensity * wdTake(px, paper, grain, uGrainAmt) * (1.0 + ring * 0.05 * ${wkf(WORKS_PRINT.grain.amt)} * ringSeen);
+  float cover = wdBaren(px, uPass, uSeed);
+  dens *= cover;
+  dens *= 1.0 + uWet * (0.18 + 0.25 * (wdFbm(px * 0.02 + uSeed) - 0.5));
+  vec3 col = wdLay(sheet, ink, clamp(dens, 0.0, 1.06));
+  col *= 1.0 - 0.025 * clamp(-paper.x, 0.0, 1.0) * dens;
+  col = wdHeat(col, uHeat);
+  vec3 over = uOver.rgb * (1.0 + paper.x * 0.05);
+  if(dot(uOver.rgb, vec3(0.3333)) < 0.12) over = wdBlackOn(col, over, vClip);
+  col = mix(col, over, uOver.a);
+  gl_FragColor = vec4(wdToHDR(col), uAlpha);
+}`;
+
 /** the lit window's spill on the wall (HALL_WINDOW.spill): machine blue printed as a bokashi wiped out to nothing, an
  *  uneven hand-wiped edge, the block's grain in it, stronger under the window than over it */
 const SPILL_FRAG = /* glsl */ `
@@ -804,6 +919,24 @@ void main(){
   col = mix(col, road, onRoad * (1.0 - onCourt * 0.55));
   float roadKey = wdKeyAA(roadD, ${ROAD_KEY_PX}) * (1.0 - onCourt);
   float courtKey = wdKeyAA(courtD, 1.4) * step(w.y, -64.2) * (1.0 - onRoad);
+  ${WORKS_PRINT.on ? `// WORKS_PRINT.court: wear on the court and the road, short cut marks lying along them (each fixed to its place on
+  // the ground; gone before it would be thinner than a line on screen)
+  {
+    vec2 cs = vec2(${wkf(WORKS_PRINT.court.cell[0])}, ${wkf(WORKS_PRINT.court.cell[1])});
+    vec2 sc = w / cs;
+    sc.x += floor(sc.y) * 0.41;
+    vec2 ci = floor(sc);
+    float mh = hash2(ci + 31.0);
+    vec2 mq = (fract(sc) - 0.5 - (vec2(hash2(ci + 5.0), hash2(ci + 9.0)) - 0.5) * 0.5) * cs;
+    float len = ${wkf(WORKS_PRINT.court.len)} * (0.4 + 0.9 * hash2(ci + 13.0));
+    float deep = ${wkf(WORKS_PRINT.court.deep)} * (0.5 + hash2(ci + 21.0));
+    float mt = clamp(mq.x / len, -1.0, 1.0);
+    float md = abs(mq.y - deep * 0.6 * sin(mt * 2.0 + mh * 6.0)) - deep * (1.0 - mt * mt);
+    float mfw = max(fwidth(w.y), 1e-5);
+    float mark = (1.0 - smoothstep(-mfw, mfw, md)) * step(abs(mq.x), len) * step(mh, ${wkf(WORKS_PRINT.court.share)});
+    mark *= smoothstep(0.45, 1.1, deep / mfw);
+    col = mix(col, col * 0.7, mark * ${wkf(WORKS_PRINT.court.amt)} * max(onCourt, onRoad));
+  }` : ''}
   // the halls' own shadow on the stones: the sun is behind them (a flat block with a hand-cut edge)
   float hallShade = smoothstep(0.03, -0.03, w.y + 72.75 + (wdNoise(w * vec2(0.9, 0.1)) - 0.5) * 0.3) * step(3.3, w.x) * step(w.x, 21.2) * step(-74.2, w.y);
   col *= 1.0 - hallShade * 0.3;
@@ -1444,7 +1577,25 @@ export class View {
     const win = fill('factory', { ink: '#2B2A2E', grain: 0.1, seed: 62 });
     const HW = HALL_WINDOW;
     // the halls' walls: clapboard printed with a second, finer block (it fades to the wall's tone at a distance)
-    const hallWall = fill('factory', { ink: PIGMENT.stone, ink2: '#8E8371', bokashi: { axis: 'y', from: 0, to: 6 }, grain: 0.4, seed: 60, pattern: 'lines', patternScale: HW.boards.rows, patternWidth: HW.boards.width, patternAmt: HW.boards.amt, patternInk: HW.boards.ink });
+    const hallWallOpts: FillOpts = { ink: PIGMENT.stone, ink2: '#8E8371', bokashi: { axis: 'y', from: 0, to: 6 }, grain: 0.4, seed: 60, pattern: 'lines', patternScale: HW.boards.rows, patternWidth: HW.boards.width, patternAmt: HW.boards.amt, patternInk: HW.boards.ink };
+    const hallWall = fill('factory', hallWallOpts);
+    // WORKS_PRINT: the same block cut by hand, with the eaves' shadow block (one material a hall: its roofline is its own)
+    const hallWallOf = (w: number, hh: number, teeth: number, k: number, noSill: [number, number]) => {
+      if (!WORKS_PRINT.on) return hallWall;
+      const base = fillMaterial(hallWallOpts);
+      const m = new THREE.ShaderMaterial({
+        vertexShader: PRINT_VERT,
+        fragmentShader: HALL_FRAG,
+        uniforms: {
+          ...base.uniforms,
+          uHall: { value: new THREE.Vector4(w, hh, teeth, k) },
+          uNoSill: { value: new THREE.Vector2(...noSill) },
+          uShadeTone: { value: new THREE.Vector3(...WORKS_PRINT.eave.tone) },
+        },
+        extensions: { derivatives: true } as never,
+      });
+      return reg('factory', m);
+    };
     const sillMat = fill('factory', { ink: '#7A705F', ink2: '#9A8F7B', bokashi: { axis: 'y', from: -0.04, to: 0.04 }, grain: 0.3, seed: 64 });
     const V = (x: number, y: number) => new THREE.Vector2(x, y);
     const HALLS = 8;
@@ -1469,7 +1620,8 @@ export class View {
         const hole = new THREE.Path([V(dx - DOOR.w / 2, 0), V(dx - DOOR.w / 2, DOOR.h), V(dx + DOOR.w / 2, DOOR.h), V(dx + DOOR.w / 2, 0)]);
         wallShape.holes.push(hole);
       }
-      body.add(new THREE.Mesh(new THREE.ShapeGeometry(wallShape, 2), hallWall));
+      const noSill: [number, number] = k === 0 ? [DOOR.x - hallX - DOOR.w / 2 - 0.3, DOOR.x - hallX + DOOR.w / 2 + WORKS_DOOR.jamb + DOOR.w + 0.3] : [1e6, 1e6];
+      body.add(new THREE.Mesh(new THREE.ShapeGeometry(wallShape, 2), hallWallOf(w, hh, teeth, k, noSill)));
       // roof faces (the sloped tooth faces) in slate
       for (let i = 0; i < teeth; i++) {
         const x0 = (i / teeth) * w;
@@ -1719,14 +1871,16 @@ export class View {
       this.spill = spill;
       this.group.add(spill);
     }
-    // chimneys
+    // chimneys (WORKS_PRINT: brick courses, a finer block that fades to the stone's tone at a distance)
+    const WC = WORKS_PRINT.courses;
+    const chimneyWall = WORKS_PRINT.on ? fill('factory', { ink: PIGMENT.stone, ink2: '#8E8371', bokashi: { axis: 'y', from: 0, to: 6 }, grain: 0.4, seed: 60, pattern: 'lines', patternScale: WC.rows, patternWidth: WC.width, patternAmt: WC.amt, patternInk: HW.boards.ink }) : wall;
     const chimneys: THREE.Vector3[] = [];
     for (let k = 0; k < 3; k++) {
       const cx = FACTORY.x - 1 + k * 3.4;
       const ch = 9 + k * 1.6;
       const pts = [V(-0.45, 0), V(0.45, 0), V(0.3, ch), V(-0.3, ch)];
       const c = printShape(pts, { fill: false, key: { width: 0.14, pressure: 0.2, taper: [0, 0], material: facKey, seed: 20 + k } });
-      c.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 1), wall));
+      c.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 1), chimneyWall));
       // a vermilion band near the top
       const band = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([V(-0.33, ch - 1.4), V(0.33, ch - 1.4), V(0.31, ch - 0.9), V(-0.31, ch - 0.9)]), 1), fill('factory', { ink: WD.vermilion, grain: 0.3, seed: 63 + k }));
       band.position.z = 0.01;

@@ -11,6 +11,9 @@ import { TypeTunnel, Streaks, glowDisc, type TunnelRowSpec } from './drop-tunnel
 import { Tower } from './drop-tower.ts';
 import { DROP } from '../copy.ts';
 
+/** drop3: a chant line that repeats the one before word for word replaces it in place (no stacked second row) */
+const TOWER_REPEAT_IN_PLACE = true;
+
 /**
  * DROPS: type architecture at speed (docs/storyboard-03.md).
  *  drop1 / drop2: a corridor of giant extruded letters rushing past; each sung
@@ -43,7 +46,8 @@ const BPM = 128.27;
 /** a chop lockup: one entry per sung word (scale, block-material mode, x/y in the lockup) */
 const CHOP_LAYOUT = [
   { size: 2.3, mode: 2, y: 1.35, x: 0 },
-  { size: 0.85, mode: 3, y: -0.35, x: -1.9 },
+  // NOT: a lit face like its neighbours (it was mode 3, a dark hollow outline, the least visible word of the title)
+  { size: 0.85, mode: 0, y: -0.35, x: -1.9 },
   { size: 1.25, mode: 0, y: -1.45, x: 0.55 },
 ];
 /** the walls part to glimpse the creature: [bar into the drop, beat, side (-1 left, 1 right)] */
@@ -487,7 +491,9 @@ const section: CinemaSection = {
     const S = states.get(ctx.id);
     const kick = ctx.clock.audio.kickP(t, 0.12);
     const portrait = ctx.cin.portrait;
-    if (S?.kind === 'tower') return { place: portrait ? 0.14 : 'high', mode: 'quiet', pulse: kick, theme: 'blue', scale: 1.15, width: portrait ? 0.9 : 0.6 };
+    // the tower's chant: each repeat of "We don't know what we made" takes the last one's place (the kit's repeatInPlace)
+    // instead of a second row under it (two identical rows read as a doubled caption over the tower; critic 3, sweep 10)
+    if (S?.kind === 'tower') return { place: portrait ? 0.14 : 'high', mode: 'quiet', pulse: kick, theme: 'blue', scale: 1.15, width: portrait ? 0.9 : 0.6, repeatInPlace: TOWER_REPEAT_IN_PLACE };
     return { place: portrait ? 0.87 : 'low', mode: 'quiet', pulse: kick, theme: 'night', scale: portrait ? 1.45 : 1.2, width: portrait ? 0.92 : 0.6 };
   },
   hud(ctx, t) {

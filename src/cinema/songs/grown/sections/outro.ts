@@ -39,8 +39,9 @@ const FB_T1 = 225.87;
 const FB_L2 = 223.3;
 /** the carriage returns this long after the first "Nobody knows" ends */
 const RETURN_AFTER = 0.55;
-/** the lamp goes out this long after the m */
-const LAMP_OFF_AFTER_M = 0.2;
+/** the lamp goes out this long after the m. It was 0.2: the dark, the blue m alone, then held only the file's last five
+ *  frames and read as a glitch as the player stopped (critic 3, sweep 10); at 0 it holds about a third of a second */
+const LAMP_OFF_AFTER_M = 0;
 /** sub-frames per frame */
 const SAMPLES = 16;
 /** the descent to the m is averaged over this long (Gaussian sigma, s) so its path's segment joins don't lurch (speed

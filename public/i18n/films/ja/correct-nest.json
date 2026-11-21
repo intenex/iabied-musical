@@ -2,6 +2,7 @@
  "lang": "ja",
  "song": "correct-nest",
  "strings": {
+  "?": "?",
   "No. {n}": "第6曲",
   "IS {n} STONES CORRECT?": "石{n}個は 正しい？",
   "INCORRECT ✓": "正しくない ✓",

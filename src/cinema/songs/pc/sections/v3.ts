@@ -5,7 +5,7 @@ import { seg, clamp01, hash } from '../../../kit/anim.ts';
 import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { PcRoom, ROOM as RM, flickerOn, softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
-import { SUNG as ROOM } from '../look.ts';
+import { SUNG as ROOM, layFilmLook } from '../look.ts';
 import { V3 } from '../copy.ts';
 import { PC } from '../palette.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -628,6 +628,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
 // ---------------------------------------------------------------- section
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     await fontsReady();
     const T = v3Times(ctx);
     const set = await buildSet(ctx);

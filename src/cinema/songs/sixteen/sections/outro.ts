@@ -8,6 +8,7 @@ import { VOICES } from '../look.ts';
 import { SHARED, OUTRO } from '../copy.ts';
 import { SH } from '../palette.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
+import { HALL_NIGHT } from '../../../heroes/sh-hall-night.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
 import { CAST, Engineer, followPath } from './engineers.ts';
 import { Darkroom } from '../../../heroes/sh-darkroom.ts';
@@ -515,7 +516,9 @@ const section: CinemaSection = {
     // ---- grade
     const logWorld = shot === 'O2' || shot === 'O4b' || shot === 'O5' || shot === 'O3' || shot === 'O4';
     if (logWorld) gradeLog(cin, { exposure: shot === 'O5' ? 0.72 : 0.9 });
-    else gradeExposure(cin, { exposure: shot === 'O7' ? 1.05 : shot === 'O9' ? 0.82 : 1.0 });
+    // the toe lift is the night hall's (O0, O1: the close shots' small one): the darkroom, the dawn, the exterior and the office
+    // keep the curve as it was
+    else gradeExposure(cin, { exposure: shot === 'O7' ? 1.05 : shot === 'O9' ? 0.82 : 1.0, toe: shot === 'O0' || shot === 'O1' ? HALL_NIGHT.toeClose : 0 });
     if (shot === 'O8') cin.grade.bloom = O8_BLOOM;
     if (shot === 'O9') {
       cin.grade.halation = 0.3;

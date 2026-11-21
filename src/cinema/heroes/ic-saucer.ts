@@ -66,7 +66,69 @@ const phys = (o: THREE.MeshPhysicalMaterialParameters & { envK?: number }) => {
  * (three's transmission pass skips transmissive and transparent objects behind
  * a transmissive one), so canopies and bubbles can hold translucent things.
  */
-export function addGlass(o: { iridescence?: number; envK?: number; tint?: THREE.ColorRepresentation } = {}) {
+/**
+ * A coating for addGlass (sweep 10; opt-in: glass built without `coat` is the material it always was).
+ * Bare glass mirrors 4% of the room square-on, so a flat gauge face or a phone screen that looks at the lens shows
+ * almost nothing of it; a coat mirrors more, takes a colour, and brightens toward the glancing rim.
+ *   addGlass({ coat: 0.3 })                                    gauge glass, a watch crystal: the room shows in the face
+ *   addGlass({ coat: { k: 0.5, tint: 0xa88bff, far: 0x7bffc0 } })   a coated lens: violet square-on, green at the rim
+ *   addGlass({ coat: { k: 0.2, tint: 0xdfe8ff, edge: 1.2 } })   phone glass: a faint cool mirror, a bright bevel line
+ * Look-dev: `&glasscoat=0.3` (k : tint hex : far hex : edge) coats every addGlass that has no coat of its own.
+ */
+export interface GlassCoat {
+  /** 0..1 how much more than bare glass it mirrors square-on: 0.3 raises the 4% to 13%, 1 to 34% (a half-mirror) */
+  k: number;
+  /** the reflections' colour square-on (default white) */
+  tint?: THREE.ColorRepresentation;
+  /** their colour at a glancing angle (default: the same as tint) */
+  far?: THREE.ColorRepresentation;
+  /** 0..2 extra brightness at the glancing rim: the bright line round a dome's edge or a bevel (default 0.5) */
+  edge?: number;
+}
+/** how much a full coat adds to bare glass's 4% reflectance square-on */
+const COAT_F0 = 0.3;
+const DEV_COAT: GlassCoat | null = (() => {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('glasscoat') : null;
+  if (!q) return null;
+  const [k, tint, far, edge] = q.split(':');
+  return { k: Number(k), ...(tint ? { tint: `#${tint}` } : {}), ...(far ? { far: `#${far}` } : {}), ...(edge ? { edge: Number(edge) } : {}) };
+})();
+function coatGlass(m: THREE.MeshPhysicalMaterial, c: GlassCoat) {
+  const near = new THREE.Color(c.tint ?? 0xffffff);
+  const u = {
+    uGcK: { value: THREE.MathUtils.clamp(c.k, 0, 1) },
+    uGcNear: { value: near },
+    uGcFar: { value: new THREE.Color(c.far ?? c.tint ?? 0xffffff) },
+    uGcEdge: { value: c.edge ?? 0.5 },
+  };
+  m.userData.glassCoat = u;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    const f0 = '#include <lights_physical_fragment>';
+    const out = '#include <opaque_fragment>';
+    if (!sh.fragmentShader.includes(f0) || !sh.fragmentShader.includes(out)) {
+      console.warn('addGlass coat: shader chunks not found, glass left bare');
+      return;
+    }
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uGcK, uGcEdge; uniform vec3 uGcNear, uGcFar;')
+      // the coat mirrors more than bare glass square-on (the clearcoat's own Fresnel still takes it to 1 at the rim)
+      .replace(f0, `${f0}\n#ifdef USE_CLEARCOAT\n  material.clearcoatF0 = vec3(0.04 + ${COAT_F0.toFixed(2)} * uGcK);\n#endif`)
+      .replace(
+        out,
+        `{
+          float gcGraze = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
+          // the coat's colour: one hue square-on, another at a glancing angle; and the bright glancing rim
+          vec3 gcTint = mix(uGcNear, uGcFar, smoothstep(0.15, 0.75, gcGraze));
+          outgoingLight *= mix(vec3(1.0), gcTint, min(1.0, uGcK * 2.0)) * (1.0 + uGcEdge * gcGraze * gcGraze * gcGraze);
+        }
+        ${out}`,
+      );
+  };
+  m.customProgramCacheKey = () => 'addGlass-coat';
+}
+export function addGlass(o: { iridescence?: number; envK?: number; tint?: THREE.ColorRepresentation; coat?: number | GlassCoat } = {}) {
+  const coat = o.coat ?? DEV_COAT;
   const m = phys({
     color: 0x000000,
     metalness: 0,
@@ -83,6 +145,7 @@ export function addGlass(o: { iridescence?: number; envK?: number; tint?: THREE.
     blending: THREE.AdditiveBlending,
     side: THREE.FrontSide,
   });
+  if (coat !== null && coat !== undefined) coatGlass(m, typeof coat === 'number' ? { k: coat } : coat);
   return m;
 }
 

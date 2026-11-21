@@ -78,6 +78,10 @@ const BELL_SHINE = 2.6;
 /** S2: where the INTERPRETED tag sits: 16:9 at this share of the frame's height (the dark wall under the panel, above the
  *  read-along); 9:16 this many px under the readout */
 const S2_TAG = { l: 0.775, p: 215 };
+/** S2's focus pull from the writing to the panel's readout: it starts this long (s) after "language" begins and takes
+ *  `dur`. The tag that explains the readout comes in on "language", so the readout has to be sharp while the tag is read
+ *  (sweep 10 round 3: the pull waited for "read", and the tag pointed at a green smear for two seconds) */
+const S2_RACK = { after: 0.15, dur: 0.6 };
 /** S6: the (IN THIS STORY…) caption's height (a share of the frame's): under the gap, over the line's lower part, above
  *  the read-along (sweep 9: Q.E.D. is whole at the top of S6 now, where the caption used to sit) */
 const UNSOLVED_Y = { l: 0.67, p: 0.64 };
@@ -281,10 +285,10 @@ const section: CinemaSection = {
       pos = C.a.clone().lerp(C.b, u);
       tgt = C.tgt.clone();
       fov = C.fov;
-      // rack focus: the writing on "language", the readout through the glass on "they can't read"
+      // rack focus: the writing as "language" begins, then the readout through the glass, as its tag comes in (S2_RACK)
       const near = Math.abs(S2_LINES.z[1] - pos.z);
       const far = pos.distanceTo(ro);
-      const r = smooth(seg(t, T.read - 0.6, T.read - 0.1));
+      const r = smooth(seg(t, T.language + S2_RACK.after, T.language + S2_RACK.after + S2_RACK.dur));
       focus = lerp(near, far, r);
       aperture = 0.03;
     } else if (shot === 'S3') {
