@@ -70,6 +70,9 @@ const BOUNCE_POWER = 1.6;
 
 /** his frost on the hand that touched the machine (radius from the hand, m): the hand and the forearm */
 const HAND_FROST = { hand: 0.15, arm: 0.17 };
+/** how much of the skin the frost covers on his hand and forearm (round 3: 1 turned the hand a stark white glove; a
+ *  share lets the warm hatched skin and the forge's light show through the lace) */
+const HAND_FROST_AMT = 0.3;
 /** the forge's layout (world, metres) */
 export const FORGE = {
   smith: V3(-0.95, 0, 0.05),
@@ -275,12 +278,22 @@ const FIST_F_THUMB = 'M 31.6 111.2 C 33.6 111.8 36.6 113.4 39.4 115.6 C 40.3 116
 const FIST_B = 'M 25 108.4 C 26.5 110.8 30 111.6 32.6 111 C 34 110.6 35 110 34.9 109.2 C 34.9 108.7 34.5 108.4 34.1 108.3 C 35.2 108 35.6 107.2 35.4 106.5 C 35.3 106 34.9 105.7 34.4 105.6 C 35.4 105.2 35.6 104.4 35.2 103.8 C 35 103.4 34.6 103.1 34.1 103.1 C 34.8 102.6 34.8 101.8 34.3 101.4 C 32.8 100.1 28.2 99.6 26.4 100.8 C 25.4 101.6 25 102.8 24.8 103.8 Z';
 const FIST_B_THUMB = 'M 26 105 C 28 105.2 30.5 106.6 32.6 108.6 C 33.3 109.3 32.8 110.2 31.9 110 C 29.4 109.4 27 108.2 25.4 107 Z';
 /** the open hand's fingers, index first: where each leaves the palm (`top`, `bot`), its fingertip's centre, its half width */
-const OPEN_FINGERS: { top: P2; bot: P2; tip: P2; r: number }[] = [
+const OPEN_FINGERS_R2: { top: P2; bot: P2; tip: P2; r: number }[] = [
   { top: [39.4, 117.4], bot: [39.8, 115.1], tip: [47.6, 117.3], r: 1.05 },
   { top: [39.8, 115.1], bot: [40.0, 112.7], tip: [49.2, 114.2], r: 1.1 },
   { top: [40.0, 112.7], bot: [39.8, 110.6], tip: [48.2, 110.9], r: 1.02 },
   { top: [39.8, 110.6], bot: [38.8, 108.6], tip: [45.4, 107.9], r: 0.9 },
 ];
+/** round 3 (`&r3hand=0` shows the before): relaxed, not splayed: the fingers a little shorter, drooping together and
+ *  wide enough to touch, so the open hand reads as a hand at rest, not a spread glove */
+const OPEN_FINGERS_R3: { top: P2; bot: P2; tip: P2; r: number }[] = [
+  { top: [39.4, 117.4], bot: [39.8, 115.1], tip: [45.9, 115.0], r: 1.3 },
+  { top: [39.8, 115.1], bot: [40.0, 112.7], tip: [46.9, 112.4], r: 1.32 },
+  { top: [40.0, 112.7], bot: [39.8, 110.6], tip: [46.2, 109.9], r: 1.24 },
+  { top: [39.8, 110.6], bot: [38.8, 108.6], tip: [44.2, 107.9], r: 1.08 },
+];
+const R3_HAND = typeof location === 'undefined' || !/[?&](r3|r3hand)=0(&|$)/.test(location.search);
+const OPEN_FINGERS = R3_HAND ? OPEN_FINGERS_R3 : OPEN_FINGERS_R2;
 function openHandD() {
   let d = 'M 30.6 116.2 C 31.6 117 32.4 117.6 33.2 118.2 C 33.9 120 35 121.8 36.4 122.9 C 37.3 123.6 38.5 122.9 38.1 121.7 C 37.5 120.2 37.2 118.8 37.7 117.7 C 38.3 117.4 38.9 117.4 39.4 117.4';
   for (const f of OPEN_FINGERS) {
@@ -2028,7 +2041,7 @@ export class Forge {
         u.uFrostO.value.copy(hand);
         // a lace of frost, cold on the skin, so the fingers still show through (at 0.3 the coat turned it a white mitt)
         u.uFrostR.value = (id === 'armFF' ? HAND_FROST.arm : HAND_FROST.hand) * hf * ws;
-        u.uFrostAmt.value = 1;
+        u.uFrostAmt.value = R3_HAND ? HAND_FROST_AMT : 1;
       }
     }
     // ---- the cards and tags
