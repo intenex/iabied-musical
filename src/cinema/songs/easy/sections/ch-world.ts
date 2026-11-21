@@ -26,6 +26,7 @@ import {
   type RiffleOpts,
 } from '../../../heroes/flapboard.ts';
 import { realFlaps } from '../../../heroes/ec-flapreal.ts';
+import { realLacquer } from '../../../heroes/ec-lacquer.ts';
 import { SHARED } from '../copy.ts';
 
 /**
@@ -252,6 +253,16 @@ export function setStrike(W: World, row: number, amt: number, glow = 1) {
 }
 
 /** the lamp rig at rest (powers are posed per shot) */
+/**
+ * the monument's two floods (lamps 3-4): the height they aim at and their cone (outer, inner half angles, radians).
+ * Aimed at 19.5 with a 0.42 cone, the pool of light stopped above the fourth row, so DIES, the thesis's last word, was
+ * the dimmest on the board (critic3 #3, sweep 10 round 3). A wider cone takes it in and leaves the rows above as lit.
+ * Before: { aimY: 19.5, outer: 0.42, inner: 0.16 }; `&flood=0` on the studio URL shows it
+ */
+const MONO_FLOOD =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('flood') === '0'
+    ? { aimY: 19.5, outer: 0.42, inner: 0.16 }
+    : { aimY: 17.6, outer: 0.62, inner: 0.26 };
 function baseLamps(): Lamp[] {
   const warm = new THREE.Color(1.0, 0.86, 0.68);
   const mk = (pos: THREE.Vector3, target: THREE.Vector3, outer: number, inner: number, range: number, color = warm): Lamp => ({ pos, target, color: color.clone(), power: 0, outer, inner, range });
@@ -259,8 +270,8 @@ function baseLamps(): Lamp[] {
     mk(new THREE.Vector3(0, 32, 14), new THREE.Vector3(0, 7.0, 0), 0.24, 0.1, 30),
     mk(new THREE.Vector3(-14.35, 15.2, 5.6), new THREE.Vector3(-5.5, 7.6, 0), 0.4, 0.08, 16),
     mk(new THREE.Vector3(14.35, 15.2, 5.6), new THREE.Vector3(6.0, 7.0, 0), 0.4, 0.08, 16),
-    mk(new THREE.Vector3(-6.5, 12.9, 5.2), new THREE.Vector3(-2.5, 19.5, 0), 0.42, 0.16, 16, new THREE.Color(0.95, 0.9, 0.82)),
-    mk(new THREE.Vector3(6.5, 12.9, 5.2), new THREE.Vector3(2.5, 19.5, 0), 0.42, 0.16, 16, new THREE.Color(0.95, 0.9, 0.82)),
+    mk(new THREE.Vector3(-6.5, 12.9, 5.2), new THREE.Vector3(-2.5, MONO_FLOOD.aimY, 0), MONO_FLOOD.outer, MONO_FLOOD.inner, 16, new THREE.Color(0.95, 0.9, 0.82)),
+    mk(new THREE.Vector3(6.5, 12.9, 5.2), new THREE.Vector3(2.5, MONO_FLOOD.aimY, 0), MONO_FLOOD.outer, MONO_FLOOD.inner, 16, new THREE.Color(0.95, 0.9, 0.82)),
     mk(new THREE.Vector3(0, 21, 21), new THREE.Vector3(0, 0, 23), 0.3, 0.12, 22),
     mk(new THREE.Vector3(0, 21, 37), new THREE.Vector3(0, 0, 39), 0.3, 0.12, 22),
     mk(new THREE.Vector3(-3.2, 9.2, 3.2), new THREE.Vector3(-3.6, 6.2, 0), 0.34, 0.1, 7),
@@ -314,7 +325,11 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const lacM = lacquerMaterial({ pin: 0, mirror: true });
   const hood = lacquerMaterial({ strip: 1, pin: 0.25 });
   const hoodM = lacquerMaterial({ strip: 1, pin: 0.25, mirror: true });
-  mats.push(lac, lacM, hood, hoodM);
+  // the lamp cans are cylinders: they keep a lacquer of their own (the mirror's rounded edge is for boxes only)
+  const canLac = lacquerMaterial({ pin: 0 });
+  mats.push(lac, lacM, hood, hoodM, canLac);
+  // sweep 10, parked: the lacquer mirrors the hall (heroes/ec-lacquer.ts, LACQUER_LOOK). Off unless ?lacquer=1
+  realLacquer([lac, lacM, hood, hoodM], [board, mono]);
   const addBox = (w: number, h: number, d: number, x: number, y: number, z: number, m = lac, mm = lacM) => {
     const g = new THREE.BoxGeometry(w, h, d);
     const a = new THREE.Mesh(g, m);
@@ -441,7 +456,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   for (const li of [1, 2]) {
     const l = lamps[li];
     const d = l.target.clone().sub(l.pos).normalize();
-    const can = new THREE.Mesh(canG, lac);
+    const can = new THREE.Mesh(canG, canLac);
     can.position.copy(l.pos);
     can.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d);
     root.add(can);

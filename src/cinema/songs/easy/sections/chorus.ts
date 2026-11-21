@@ -66,6 +66,13 @@ const FB_NEXT = { echoEasy: 1.0, echoCall: 0.4, echo2Easy: 0.7, echo2Call: 0.45,
 const LITERAL_AFTER_MID = 0.05;
 /** the monumental board starts riffling this long after "all" (then each word lands on its sung start) */
 const MONO_RIFFLE_AFTER_ALL = 0.05;
+/**
+ * the monument's last word, DIES: its riffle lands this many seconds ahead of the sung "dies", so its last leaf has
+ * settled (and the leaves' blue rim glint has passed) as the word is sung. Keyed on "dies" like the rest, it landed
+ * on the word's start and read DHDQ on "dies", settling ~0.15 s late, just before the cut (critic3 #3, sweep 10 round 3).
+ * 0 = before; `&diesearly=0` on the studio URL shows it
+ */
+const MONO_DIES_EARLY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('diesearly') === '0' ? 0 : 0.2;
 /** blank cells of the monumental board [row, cells, lands this long before the word it follows]; must match CHORUS.monoWords */
 const MONO_BLANKS: [number, number[], number, number][] = [
   [0, [2], 1, 0.12],
@@ -73,8 +80,36 @@ const MONO_BLANKS: [number, number[], number, number][] = [
   [2, [8], 4, 0.15],
   [3, [4, 5, 6, 7, 8], 5, 0.25],
 ];
-/** the pre-chorus's whiteout carries over the cut into call1, then decays: peak, decay time per chorus (ch1, ch2, ch3), and ch2's lower level */
-const WHITE = { peak: 0.75, tau: [0.26, 0.1, 0.12], ch2: 0.6 };
+/**
+ * 9:16, ch3's fall and the call after it: a line that arrives while the one before is still up waits the kit's
+ * CLEAR_FIRST (0.2 s) before it draws, so it no longer pre-rolls straight under the current line (three rows of caps
+ * over the shatter at 189.3-189.6, a blurred "Easy, easy call" under IT'S AN EASY CALL at 191.4-191.8; critic3 #13).
+ * `&clearfirst=0` on the studio URL shows it as before
+ */
+/**
+ * 9:16, the 'when' shot after the whip on "but": the camera's distance (z) and a sideways nudge (dx) for the frame that
+ * holds DESTINATION and STATUS together (centred between DESTINATION's left edge and STATUS's right edge).
+ * `&whenp=0` on the studio URL shows it as before (DESTINATION alone, z 8.8)
+ */
+const WHEN_P_VERDICT = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('whenp') === '0'),
+  z: 15.6,
+  dx: 0,
+};
+const CLEAR_FIRST_P = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('clearfirst') === '0');
+const CLEAR_FIRST_SHOTS: readonly string[] = ['call2', 'echo2'];
+/**
+ * the pre-chorus's whiteout carries over the cut into call1, then decays: peak, decay time per chorus (ch1, ch2, ch3),
+ * ch2's lower level, and ch3's: ch3 comes out of the break's dark melt, not a whiteout, so at full peak its first frame
+ * was a milky veil over the board (mean level 23 -> 145 in one frame, 181.5; critic3 #11, sweep 10 round 3); at a third
+ * it reads as haze clearing. ch3: 1 = before; `&ch3veil=1` on the studio URL shows it
+ */
+const WHITE = {
+  peak: 0.75,
+  tau: [0.26, 0.1, 0.12],
+  ch2: 0.6,
+  ch3: typeof location !== 'undefined' && new URLSearchParams(location.search).get('ch3veil') === '1' ? 1 : 0.33,
+};
 /**
  * the echo shots' backing line ("Easy, easy call") reads this much larger than a normal echo. It pre-rolls under
  * the call shot before the cut, so the call shots size the backing voice the same; lead lines keep their normal
@@ -291,7 +326,7 @@ function timesFor(ctx: SectionCtx): CT {
 function whiteAt(T: CT, t: number) {
   if (t < T.start) return T.v === 0 ? 1 : 0;
   const v = T.v;
-  return WHITE.peak * Math.exp(-Math.max(0, t - T.start) / WHITE.tau[v]) * (v === 1 ? WHITE.ch2 : 1);
+  return WHITE.peak * Math.exp(-Math.max(0, t - T.start) / WHITE.tau[v]) * (v === 1 ? WHITE.ch2 : v === 2 ? WHITE.ch3 : 1);
 }
 
 function spanAt(T: CT, t: number): Span {
@@ -434,7 +469,7 @@ function buildProgs(W: World, T: CT): Progs {
     ['everyone', FB_START.everyone],
     ['dies', FB_START.dies],
   ];
-  const words = CHORUS.monoWords.map(([txt, r, c0], i) => ({ r, c0, txt, t: wt(iab0, keys[i][0], T.start + keys[i][1]) }));
+  const words = CHORUS.monoWords.map(([txt, r, c0], i) => ({ r, c0, txt, t: wt(iab0, keys[i][0], T.start + keys[i][1]) - (keys[i][0] === 'dies' ? MONO_DIES_EARLY : 0) }));
   const mg = W.L.mono;
   for (let r = 0; r < MONO_R; r++) M.set(mg[r], '', t0);
   const monoStart = allT + MONO_RIFFLE_AFTER_ALL;
@@ -721,10 +756,14 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
       let a: THREE.Vector3, b: THREE.Vector3, ta: THREE.Vector3, tb: THREE.Vector3;
       let fov = 34;
       if (P) {
+        // after the whip: DESTINATION and STATUS side by side, so the row's verdict (EASY CALL) is in the frame
+        // (WHEN_P_VERDICT; it aimed at DESTINATION alone and STATUS was out of frame: critic3 #6, sweep 10 round 3)
+        const vx = WHEN_P_VERDICT.on ? lerp(fieldPos(row, 'dest', 0).x, fieldPos(row, 'status', 1).x, 0.5) + WHEN_P_VERDICT.dx : dst.x + 0.3;
+        const vz = WHEN_P_VERDICT.on ? WHEN_P_VERDICT.z : 8.8;
         a = V3(dep.x + 0.1 + 0.2 * pre, 4.1, 8.6 - 0.4 * pre);
-        b = V3(dst.x + 0.3 + 0.2 * settle, 4.1, 8.8 - 0.4 * settle);
+        b = V3(vx + 0.2 * settle, 4.1, vz - 0.4 * settle);
         ta = V3(dep.x + 0.1, 4.4, 0);
-        tb = V3(dst.x + 0.3, 4.4, 0);
+        tb = V3(vx, 4.4, 0);
         fov = 50;
       } else if (v === 1) {
         // ch2: frontal on the whole columns (every builder's row at once)
@@ -1237,7 +1276,12 @@ const section: CinemaSection = {
   // a copy under the new one (kit/lyrics.ts; mv7-01, 2026-11-02). Set on every look, so it never flips mid-repeat.
   lyrics(ctx, t) {
     const look = chorusLook(ctx, t);
-    return look ? { ...look, repeatInPlace: true } : look;
+    if (!look) return look;
+    // (9:16, ch3's fall and the call after it: CLEAR_FIRST_P)
+    const S = states.get(ctx.id);
+    const sp = S ? spanAt(S.T, t) : undefined;
+    const clear = CLEAR_FIRST_P && ctx.cin.portrait && S?.T.v === 2 && !!sp && (sp.owner === 'fall' || CLEAR_FIRST_SHOTS.includes(sp.shot));
+    return clear ? { ...look, repeatInPlace: true, clearFirst: true } : { ...look, repeatInPlace: true };
   },
 };
 export default section;
