@@ -132,6 +132,8 @@ const SLAM_GAP = 0.55;
 const CARD_FLEX = 0.8;
 /** the dictionary card's size in the world (CARD_SIZE × this) */
 const CARD_SCALE = 0.8;
+/** ch3's flat card: how far its centre rises per unit of its tilted half-width (1 = the low edge just on the table) */
+const CARD_REST_K = 1.04;
 
 type Shot = 'open' | 'card' | 'moves' | 'same' | 'slam' | 'vault';
 interface Span {
@@ -650,7 +652,11 @@ const section: CinemaSection = {
       if (sp.shot === 'same') {
         // the card lies on the table in front of the board; the stamp comes straight down onto it
         const at = STAMP_AT(P);
-        W.card.group.position.copy(at).add(V3(0, f3.lift * 0.25 + (1 - easeOutExpo(seg(t, sp.t0, sp.t0 + 0.3))) * 1.6, 0));
+        // sweep 10 r3: once the flip has landed, the card turns about its long axis in its settle, so a tilted card's low edge rests on the table instead of
+        // sinking into it (the flip's settle tilts it ~9 degrees after it lands: its left half went under the table for
+        // three frames, 175.27-175.33, a hard black edge across the headword)
+        const tilt = t < T.call4 + 0.18 ? 0 : Math.abs(Math.sin(Math.PI * clamp01(f3.flip))) * (CARD_SIZE.w / 2) * CARD_SCALE * CARD_REST_K;
+        W.card.group.position.copy(at).add(V3(0, Math.max(tilt, f3.lift * 0.25 + (1 - easeOutExpo(seg(t, sp.t0, sp.t0 + 0.3))) * 1.6), 0));
         W.card.group.rotation.set(-Math.PI / 2, 0, P ? 0 : 0.05);
         W.card.block.visible = st.visible;
         // the block comes down where the ink lands (STAMP_ON_CARD, the card's lower right), turned with it
