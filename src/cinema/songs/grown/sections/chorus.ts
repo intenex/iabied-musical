@@ -87,8 +87,13 @@ const SAMPLES_REVEAL = 20;
  * and the N off the edges ("ROWN"). `first`: GROWN 1 ("Grown, not crafted" after BUILD/GREW); `second`: GROWN 2.
  */
 const GROWN_PORTRAIT_PULL = { first: [1.3, 1.6], second: [1.45, 1.45] } as const;
-/** 9:16 only: the same for `function intelligence() {` (its "() {" ran off the right edge) */
-const CODE_PORTRAIT_PULL = 1.42;
+/** 9:16 only: the same for `function intelligence() {` (its "() {" ran off the right edge). 1.42 still cut the line
+ *  numbers' first digit at the left edge and set the brace on the right edge (critic 3, sweep 10): the whole block, 001 to
+ *  the brace, now sits inside the caption's margins */
+const CODE_PORTRAIT_PULL = 1.8;
+/** 9:16 only: where the write shot's aim ends along the code (x from the code's origin). It was -2.0, and the aim's
+ *  drift right carried the line numbers off the left edge as the code crumbled */
+const CODE_PORTRAIT_AIM_END = -3.2;
 /** the base grade every shot starts from (each shot adds its flashes in its own function) */
 const GRADE = {
   bloom: 0.3,
@@ -786,7 +791,7 @@ function shotWrite(ctx: SectionCtx, W: World, T: Times, t: number) {
   const tgt = CODE_POS.clone().add(new THREE.Vector3(lerp(-1.6, -0.6, k), 0.1 + 1.6 * easeInOutCubic(seg(t, T.write + 0.3, T.grown2)), 0));
   if (portrait) {
     pos.copy(CODE_POS).add(new THREE.Vector3(lerp(-10.5, -9.0, k), lerp(0.6, 0.2, k), lerp(5.6, 8.5, k)));
-    tgt.copy(CODE_POS).add(new THREE.Vector3(lerp(-4.2, -2.0, k), lerp(0.1, 1.2, k), 0));
+    tgt.copy(CODE_POS).add(new THREE.Vector3(lerp(-4.2, CODE_PORTRAIT_AIM_END, k), lerp(0.1, 1.2, k), 0));
     pos.sub(tgt).multiplyScalar(CODE_PORTRAIT_PULL).add(tgt);
   }
   pos.add(shake(t, 0.005 + 0.04 * hit(t, dis0, 0.15) + 0.03 * hit(t, T.grew2, 0.12), 11));
