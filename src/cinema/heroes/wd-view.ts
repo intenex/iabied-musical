@@ -461,6 +461,9 @@ const COMMON_UNIFORMS = () => ({
   uPaperCol: { value: disp(WD.washi) },
 });
 
+/** the chimney smoke's tail: the share of each band's length over which it thins to a rounded wisp (0 = the old flat end) */
+const SMOKE_TAIL = 0.42;
+
 /**
  * BOKASHI THAT LOOKS HAND-WIPED (sweep 10, round 3). The sky's Prussian band and the sea's deep far edge were smooth
  * ramps: an airbrush, not a wiped block. A printer wets the block with a cloth and brushes the pigment along the
@@ -1743,7 +1746,9 @@ export class View {
         const u = i / N;
         const x = u * len;
         const y = u * 3.2 + Math.sin(u * Math.PI * 2.2 + ci) * 0.7 * u;
-        const hw = 0.35 + u * 1.3;
+        // (sweep 10: the band ended at full width in a ruler-cut edge; it thins to a rounded wisp over its last SMOKE_TAIL)
+        const tail = u < 1 - SMOKE_TAIL ? 1 : Math.max(0.02, Math.cos(((u - (1 - SMOKE_TAIL)) / SMOKE_TAIL) * Math.PI * 0.5) ** 0.85);
+        const hw = (0.35 + u * 1.3) * tail;
         top.push(new THREE.Vector2(x, y + hw));
         bot.push(new THREE.Vector2(x, y - hw * 0.8));
       }
