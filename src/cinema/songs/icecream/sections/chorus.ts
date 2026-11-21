@@ -9,7 +9,7 @@ import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { DoorState } from '../../../heroes/ic-aisle.ts';
 import { AISLE_W } from '../../../heroes/ic-aisle.ts';
 import { chorusTimes, type ChorusTimes } from './ch-time.ts';
-import { spans23, cam23, update23, hud23, lyrics23, panSide, TOWER_PAN, type Span23 } from './ch-v23.ts';
+import { frostCut, frostReveal, spans23, cam23, update23, hud23, lyrics23, panSide, TOWER_PAN, type Span23 } from './ch-v23.ts';
 import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, HERO_LOOK, CH1_GRADE, CASE_PASTELS, HERO, FROZEN_DOOR, FROST_DOOR, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
 import { IC } from '../palette.ts';
 import { CHORUS, SHARED } from '../copy.ts';
@@ -56,6 +56,8 @@ import { layFilmLook } from '../look.ts';
  *  two bubbles stay apart in both aspects (they used to overlap on screen and read as one bubble passing through the other) */
 const MISS_AT = { jet: [0.15, 1.42], fat: [-0.72, 0.92] };
 const CUT_LEAD = 0.06;
+/** the corner slate's backing card (all three choruses): its fill, padding and corner radius (design px) */
+const SLATE_BACK = { color: 'rgba(8,6,12,0.42)', pad: 8, radius: 4 };
 /** OPEN: the doors open in a cascade from "Ice", this long apart, nearest first */
 const OPEN_STAGGER = 0.04;
 /** the doors start swinging this long before "Ice" (anticipation) and take OPEN_DUR to open */
@@ -151,7 +153,7 @@ function buildState(ctx: SectionCtx): State {
     { t0: T.you5 - CUT_LEAD, shot: 'tag' },
     { t0: T.get6 - CUT_LEAD, shot: 'cherry' },
     { t0: T.you7 - CUT_LEAD, shot: 'frost' },
-    { t0: T.you8 - CUT_LEAD, shot: 'aisle' },
+    { t0: frostCut(T), shot: 'aisle' },
   ];
   const spans = S.map((s, i) => ({ shot: s.shot, t0: s.t0, t1: S[i + 1]?.t0 ?? T.end }));
   const lands = [T.cream1 + LAND_AFTER, T.eIce1 + LAND_AFTER, T.ice3 + LAND_AFTER, T.eIce3 + LAND_AFTER];
@@ -337,13 +339,7 @@ function doorsFor(S: State, sp: Span, t: number, P = false): DoorState[] {
   if (sp.shot === 'frost' || sp.shot === 'aisle') {
     // the frost writing: each word freezes on as it's sung
     const W = world!;
-    const ws = W.frost.words;
-    let rev = 0;
-    for (let k = 0; k < ws.length; k++) {
-      const [a, b] = T.words7[k] ?? [T.you7, T.l7end];
-      const f = clamp01((t - a + 0.04) / Math.max(0.12, (b - a) * 0.8));
-      if (t >= a - 0.04) rev = lerp(ws[k].g0, ws[k].g1, f) + 0.0005;
-    }
+    const rev = frostReveal(W.frost.words, T, t);
     D.push({ side: 'R', i: FROST_DOOR, fog: 0.22, frost: 0.18, glow: 0.55, write: { map: W.frost.map, reveal: rev } });
   }
   if (sp.shot === 'aisle') {
@@ -608,6 +604,15 @@ const section: CinemaSection = {
     frameMarks(c, cin.W, cin.H, 0.4);
     mono(c, 11, 500);
     c.save();
+    // SLATE_BACK: a thin dark card under the corner slate (on the freezer's white haze it was a faint smudge)
+    {
+      const wd = Math.max(c.measureText(SHARED.slate).width, c.measureText(CHORUS.chapter[T.v]).width);
+      const p = SLATE_BACK.pad;
+      c.fillStyle = SLATE_BACK.color;
+      c.beginPath();
+      c.roundRect(64 - p, 66 - 11 - p * 0.6, wd + 2 * p, 18 + 11 + p * 1.2, SLATE_BACK.radius);
+      c.fill();
+    }
     c.shadowColor = 'rgba(10,6,12,0.6)';
     c.shadowBlur = 6;
     c.fillStyle = 'rgba(246,238,242,0.62)';

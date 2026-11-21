@@ -70,6 +70,10 @@ const F3_CAM = { l: { off: V(0.1, 0.7, 0.13), tgt: V(0.1, 0, 0.03), fov: 34 }, p
  *  top left with a blurred arrival every 0.37 s: fidgety, and the top left sat at the flash limit (3.0/s at 154.6) */
 const REWIND_EVERY = 2;
 const REWIND_CLEAR = 0.3;
+/** the first rewind page lies on the stack when F3 cuts in (critic 3, sweep 10: it slapped down on the beat at "No",
+ *  three frames after the cut, so F3 opened on an empty desk, 152.70-152.80: it read as dropped frames). The cut is its
+ *  hit; the later pages still slap down on their beats. Before frame: `&cuts=0` */
+const REWIND_FIRST_ON_CUT = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cuts') === '0');
 /** F4: the crossing's caption lands this long after "You" (and stays to the cut) */
 const CROSS_CAP_IN = 0.25;
 /** F4: the AI's x along its path, keyed to the words (16:9 / 9:16): it floats in from the left on "want", crosses x = 0
@@ -197,6 +201,7 @@ const section: CinemaSection = {
     const b0 = Math.round(m.timeToBeat(T.l2));
     const nPages = F.rewind.length;
     const rewindAt = Array.from({ length: nPages }, (_, i) => Math.min(m.beatToTime(b0 + i * REWIND_EVERY), T.rewind - REWIND_CLEAR - (nPages - 1 - i) * 0.3));
+    if (REWIND_FIRST_ON_CUT && rewindAt.length) rewindAt[0] = Math.min(rewindAt[0], T.l2 - CUT_LEAD - 0.05);
     // the counters: the left ticks every beat (B's count, from ch1's downbeat); in the scat it spins out and stops
     const start = T.start;
     const leftBase = CH1_LEFT_BASE + Math.floor(m.timeToBeat(start) - m.timeToBeat(ctx.clock.range('ch1')[0]));

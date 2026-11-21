@@ -12,7 +12,7 @@ import { introTimes, v1Times, type IntroTimes, type V1Times } from './intro-time
 import { introState } from './intro-print.ts';
 import { hudIntro } from './intro.ts';
 import { v2Times } from './v2-time.ts';
-import { V1_END, PUSH, HELD_PUSH, pushK, pushLead, windowPushPose } from './v1-window.ts';
+import { V1_END, PUSH, HELD_PUSH, PUSH_SHUTTER_PORT, pushK, pushLead, windowPushPose } from './v1-window.ts';
 
 /**
  * VERSE 1 · 32.3–61.3 · View 1 "Morning, after you" · HER (builder A).
@@ -198,5 +198,7 @@ const section: CinemaSection = {
     if (aFarms > 0) slip(cin.hud, box(SLIP_FARMS), A_V1.farms, { id: 'world/v1/farms', reveal: aFarms, size: cin.portrait ? 40 : 36, maxLines: cin.portrait ? 2 : 1 });
   },
   lyrics: () => ({ ...DAY, place: 'low' }),
+  // 9:16: a short shutter once the push into the window has begun (v1-window PUSH_SHUTTER_PORT)
+  shutter: (ctx, t) => (ctx.cin.portrait && t >= T.die4End + pushLead(ctx.cin) ? PUSH_SHUTTER_PORT : 0.5),
 };
 export default section;

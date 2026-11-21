@@ -51,9 +51,16 @@ const PAIR = 4;
 /** R2 (16:9): the aim's height (ladder-local): the near climber whole under the read-along */
 const PAIR_AIM = 4.3;
 /** R2 9:16 (sweep 9): the lens's x and z and the aim's x (tower PAIR's ladder-local m), fov: PAYOUT 3 whole */
-const PAIR_P = { x: 1.4, z: 8.2, aimX: -3.0, fov: 50 };
+const PAIR_P = { x: 1.4, z: 12.5, aimX: -2.53, fov: 50 };
+/** 9:16 'fifty' and 'file' (sweep 10, critic 3 #1: with 'pair' and 'past' they kept the payout plates whole but left
+ *  the ladder off the right edge, so for ten seconds of "Climb (climb)" the phone cut had no climber in it). Each
+ *  stands back far enough for its whole number AND the ladder with its climber: `x`, `d` = the lens (ladder-local m),
+ *  `aimX` = where it looks. PAIR_P (was z 8.2, aimX -3.0) and PAST_P (was x -5.4, d 16.5) were moved for the same
+ *  reason. A climber cut by the right edge: raise `d`; a number cut at the left: lower `aimX` and `x` together */
+const FIFTY_P = { x: -4.6, d: 12.6, aimX: -2.6 };
+const FILE_P = { x: -5.0, d: 14.0, aimX: -2.8 };
 /** R4 9:16 (sweep 9): the lens's x, height and distance, how far up it aims: the enamel and plates 5-6 whole */
-const PAST_P = { x: -5.4, y: 4.0, d: 16.5, up: 0.7 };
+const PAST_P = { x: -4.55, y: 4.0, d: 19.7, up: 0.7 };
 /** hook 2's plan: every ladder starts on rung 1 (PAYOUT 1 lit); 2–4 on the numbers, 5 on "nobody", 6 on "ladder" */
 const plan = (T: HookTimes): HookPlan => ({
   from: 1,
@@ -176,7 +183,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // close and three-quarter on tower 2's PAYOUT 2, towers 3's and 4's the same number receding behind it
       const e = smooth(seg(t, T.fifty - FIFTY_LEAD, T.climb[1]));
       return portrait
-        ? { pos: L(2, [-5.6 + 0.3 * e, 1.9, 9.6]), tg: L(2, [-3.4, 2.4, 0]), fov: 50, ap: AP.mid }
+        ? { pos: L(2, [FIFTY_P.x + 0.3 * e, 1.9, FIFTY_P.d]), tg: L(2, [FIFTY_P.aimX, 2.4, 0]), fov: 50, ap: AP.mid }
         : { pos: L(2, [-6.9 + 0.4 * e, 1.85, 3.9]), tg: L(2, [0.4, 2.1, -2.4]), fov: 38, ap: AP.tight };
     }
     case 'pair': {
@@ -192,7 +199,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // a diagonal file: tower 3's PAYOUT 4 big at the left, the other ladders receding to the right
       const e = smooth(seg(t, T.climb[2], T.climb[3]));
       return portrait
-        ? { pos: L(HERO, [-6.6 + 0.3 * e, 3.9 + 0.15 * e, 10.6]), tg: L(HERO, [-3.7, 4.4, 0]), fov: 50, ap: AP.mid }
+        ? { pos: L(HERO, [FILE_P.x + 0.3 * e, 3.9 + 0.15 * e, FILE_P.d]), tg: L(HERO, [FILE_P.aimX, 4.4, 0]), fov: 50, ap: AP.mid }
         : { pos: L(HERO, [-8.3 + 0.5 * e, 3.85 + 0.15 * e, 4.0]), tg: L(HERO, [0.6, 4.2, -2.8]), fov: 40, ap: AP.mid };
     }
     case 'past': {

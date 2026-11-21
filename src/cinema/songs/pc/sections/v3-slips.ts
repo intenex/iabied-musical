@@ -33,6 +33,10 @@ export const SLIP = {
   /** the slap: how far off the face it starts (m) and how long it takes (s) */
   lift: 0.035,
   dur: 0.16,
+  /** the typewriter's two ribbons: the question's black and the answer's red. The red is a deep oxblood: under the
+   *  panel's amber lamps the paper reads orange, and the brighter '#B22A20' sat on it at about 2.4 to 1 (sweep 10
+   *  round 3, critic row 5); `strike` is the lightest a glyph is struck (0..1) */
+  ink: { q: '#1c1a17', a: '#84150E', strike: 0.82 },
 };
 
 export class Slips {
@@ -106,7 +110,7 @@ function drawSlip(c: CanvasRenderingContext2D, w: number, h: number, q: string, 
       let x = L.x;
       let i = 0;
       for (const ch of L.text) {
-        c.globalAlpha = 0.78 + 0.22 * h2(i + seed * 7, y);
+        c.globalAlpha = SLIP.ink.strike + (1 - SLIP.ink.strike) * h2(i + seed * 7, y);
         c.fillStyle = color;
         c.fillText(ch, x, L.y + (h2(i, seed + y) - 0.5) * 2);
         x += c.measureText(ch).width + r.tracking;
@@ -116,8 +120,8 @@ function drawSlip(c: CanvasRenderingContext2D, w: number, h: number, q: string, 
     c.globalAlpha = 1;
   };
   // each on up to two lines, so a long answer is typed big enough to read from across the room
-  typed(q, h * 0.13, h * 0.38, '#1c1a17', `${id}-q`, 500);
-  typed(a, h * 0.53, h * 0.4, '#B22A20', `${id}-a`, 700);
+  typed(q, h * 0.13, h * 0.38, SLIP.ink.q, `${id}-q`, 500);
+  typed(a, h * 0.53, h * 0.4, SLIP.ink.a, `${id}-a`, 700);
   // tape across the top
   c.fillStyle = 'rgba(236,226,190,0.55)';
   c.save();

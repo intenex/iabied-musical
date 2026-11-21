@@ -292,7 +292,9 @@ const section: CinemaSection = {
     // of its way instead of hanging over THE BOSS (the 68.66 seam)
     if (T && t >= T.end) return { ...CLIMB, place: 'high' };
     const s = T ? shotAt(t) : 1;
-    if (s === 5) return { ...CLIMB, place: 'low', x: ctx.cin.portrait ? 0.5 : 0.56 };
+    // (9:16 keeps the top slot in F5 too: low, the card lay across the climber's legs and his rung while the sky above
+    //  him was free, sweep 10, critic 3 #2)
+    if (s === 5 && !ctx.cin.portrait) return { ...CLIMB, place: 'low', x: 0.56 };
     return { ...CLIMB, place: 'high' };
   },
 };

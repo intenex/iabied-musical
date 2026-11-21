@@ -118,7 +118,7 @@
   "GOAL: ???": "目标：？？？",
   "WANTS: UNKNOWN": "想要：未知",
   "WE DON'T KNOW WHAT WE MADE": "却 不知道 造出了 什么",
-  "PARAMETERS VISIBLE {n} %": "看得见的数字 {n} %",
+  "NUMBERS VISIBLE {n} %": "看得见的数字 {n} %",
   "UNDERSTOOD {n}%": "看得懂的 {n}%",
   "SEQ {n} / V{n} · TC {n}": "段落 {1} / 主歌{2} · 时码 {3}",
   "RESEARCHERS LOOKED INSIDE A SMALL AI · {n}": "研究者 看了 一个小AI的 内部 · {n}年",

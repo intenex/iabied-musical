@@ -32,6 +32,9 @@ const SCALE = 0.42;
 /** the title stands behind the board */
 const TITLE_Z = -2.35;
 const TITLE_Y = 0.45;
+/** sweep 10 r3, 16:9: both titles stand this much higher (world units, about 50 px at 960 wide), so the sung line can
+ *  stand in the dark under NOT ABOUT THE PLAYER, above the board (v3.ts H_PLACE); 9:16 keeps 0 */
+const TITLE_LIFT_W = 0.4;
 /** how much the titles light themselves; the second line's size and its red (brighter than the palette's, on black) */
 const TITLE_GLOW = 0.42;
 const TITLE2_SIZE = 0.2;
@@ -119,8 +122,9 @@ export function poseQueen(S: QueenSet, T: V3Times, t: number, sub: { k: number; 
   b.set({ dim: 0.05 * seg(t, w.settle, w.settle + 0.2) });
   // titles stand up behind the board
   const tk = portrait ? 0.72 : 1;
-  standUp(S.title1, t, w.game, 0, TITLE_Y + 0.45 * tk, TITLE_Z, tk);
-  standUp(S.title2, t, w.player, 0, TITLE_Y + 0.05 * tk, TITLE_Z + 0.02, tk);
+  const ty = TITLE_Y + (portrait ? 0 : TITLE_LIFT_W);
+  standUp(S.title1, t, w.game, 0, ty + 0.45 * tk, TITLE_Z, tk);
+  standUp(S.title2, t, w.player, 0, ty + 0.05 * tk, TITLE_Z + 0.02, tk);
   // the noir key through blinds, a cool rim
   S.lights.set({
     key: { pos: new THREE.Vector3(-2.6, 4.2, 2.6), target: new THREE.Vector3(0.1, 0, -0.2), power: 70, angle: 0.48, penumbra: 0.4, blinds: 0.55, soft: 0.22 },

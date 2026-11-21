@@ -122,8 +122,13 @@ const GAIN = 1.0;
 const SLIDE_FILL = 0.84;
 const PUSH = 0.32;
 /** the opening iris: it starts opening this long before his first word and is open this long after */
-const IRIS_LEAD = 0.35;
-const IRIS_OPEN = 0.15;
+// (sweep 10, critic round 3 #7: the iris "snaps from black to full in three frames") it began before the section's first
+// frame, on a curve that is fastest at its start, so only its tail was ever on screen. Now it begins about where the
+// section does (his first word less IRIS_LEAD) and opens on an eased curve: the frame is clear about 0.45 s later
+const IRIS_LEAD = 0.33;
+const IRIS_OPEN = 0.3;
+/** the iris's first size (0..1 of open): from 0 it lingered four frames as a pinhole with a cross of glare in it */
+const IRIS_R0 = 0.1;
 /** the soft "Hollywood" diffusion on his close-up (al-film halation; its default is 0.6) */
 const HALATION_CLOSE = 0.5;
 /** the tiny card's push into its tiny type: zoom at the end (the apology fills the frame's middle). (r3) The push runs
@@ -382,7 +387,7 @@ const section: CinemaSection = {
 function irisAt(t: number) {
   const u = seg(t, T.i1 - IRIS_LEAD, T.i1 + IRIS_OPEN);
   if (u >= 1) return null;
-  return { x: 0.5, y: 0.42, r: 1.25 * (1 - Math.pow(1 - u, 3)), soft: 0.05 };
+  return { x: 0.5, y: 0.42, r: 1.25 * (IRIS_R0 + (1 - IRIS_R0) * u * u * (3 - 2 * u)), soft: 0.05 };
 }
 
 /** his arms through ch2, keyed to words */

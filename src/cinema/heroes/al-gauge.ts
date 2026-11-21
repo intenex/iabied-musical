@@ -336,6 +336,11 @@ interface Ev {
 }
 
 // ---------------------------------------------------------------- the gauge
+/** (sweep 10) whether the gauge TAKES shadows when a film has its shadow maps on. No. 16 sets `receive` false before it
+ *  builds anything (songs/alarm/shadows.ts > GAUGE_TAKES_SHADOWS): the gauge is the film's idea, so no arm reaching for
+ *  the knob and no figure standing by it ever dims its face; it still throws its own shadow on the wall. true = as ever */
+export const GAUGE_SHADOW = { receive: true };
+
 export class AlGauge {
   readonly group = new THREE.Group();
   readonly face: GaugeFace;
@@ -371,7 +376,9 @@ export class AlGauge {
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       const opaque = mats.every((x) => !x.transparent && x.blending === THREE.NormalBlending);
       m.castShadow = opaque;
-      m.receiveShadow = opaque;
+      m.receiveShadow = opaque && GAUGE_SHADOW.receive;
+      // a set's own "every opaque mesh takes shadows" pass leaves the gauge as it is here
+      if (!GAUGE_SHADOW.receive) m.userData.noShadow = true;
     });
   }
 

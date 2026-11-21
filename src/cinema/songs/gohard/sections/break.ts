@@ -68,6 +68,9 @@ const NOTE_DUR = 0.85;
 const REVEAL_AFTER = 0.75;
 /** the cut to the strike point leads "External" by this much */
 const MACRO_CUT_LEAD = 0.03;
+/** sweep 10 r3: false opens the break on the macro. The sheet's wide (B0) lasted four frames (109.33-109.47) between
+ *  v2's pinned note and the macro: a flash frame. true brings it back */
+const SHEET_OPEN = false;
 /** the cut from the macro out to the reading frame, after "External" ends */
 const READ_CUT_AFTER = 0.05;
 /** the cut in to the red line lands this long before "We"; the close frame starts this far in (0..1) and pushes to 1 */
@@ -97,6 +100,11 @@ const PAWN_AT = { x: 27, y: 0.4, z: 2 };
 /** the pawn's height on the desk (cm) */
 const PAWN_CM = 9;
 const GRADE = { exposure: 1.0, bloom: 0.38, bloomRadius: 0.7, halation: 0.3, vignette: 0.62, grain: 0.075, contrast: 1.12, saturation: 1.08 };
+/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+ *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
+ *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
+ *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table). */
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** look-dev only: &ghcam=x,y,z,tx,ty,tz,fov in the render URL overrides the camera */
@@ -284,7 +292,7 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
     roll: 0.015,
     focus: St.clone().add(V3(-1.0, 0.4, 0)),
   };
-  let c = ft < T.first - MACRO_CUT_LEAD ? sheet : macro;
+  let c = SHEET_OPEN && ft < T.first - MACRO_CUT_LEAD ? sheet : macro;
   // then a cut out to the reading frame for the rest of the first thought (r1 flew out of the macro in 0.65 s: a
   // 160 px-a-frame whip), pushing in slowly through the break
   const push = smooth(seg(t, T.first, T.redAt));
@@ -399,6 +407,10 @@ const section: CinemaSection = {
     g.grain = GRADE.grain;
     g.contrast = GRADE.contrast;
     g.saturation = GRADE.saturation;
+    g.ao = LOOK.ao;
+    g.aoAngle = LOOK.aoAngle;
+    g.contact = LOOK.contact;
+    g.film = LOOK.film;
     g.lift = [0.0, 0.0, 0.002];
   },
 

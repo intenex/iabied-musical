@@ -981,6 +981,23 @@ export interface KeyOpts {
   layer?: number;
 }
 
+/**
+ * THE KEY BLOCK'S IMPRESSION (sweep 10, round 3). A key line was one flat black with a hair of squash at its edges. A
+ * pressed line is not flat: the block squeezes its ink out to the rim (`rim`: how much darker the edges are), a wide
+ * line's middle prints a little starved, the block's grain showing (`starve`: how far it lifts toward the sheet), and
+ * the ridge of squeezed ink on the lamp's side catches the bench lamp (`lip`: a warm lift there; the lamp is
+ * PHOTO.lamp, up and to the left). All three need room: they come in only where a line is wider than `wide[0]` design
+ * px across (full by `wide[1]`), so hairlines and far lines are the pixels they were, and no line is any wider.
+ * `?wdkey=0` shows the flat line.
+ */
+export const KEY_PRESS = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdkey') === '0'),
+  rim: 0.2,
+  starve: 0.085,
+  lip: 0.06,
+  wide: [3, 8] as [number, number],
+};
+
 const KEY_VERT = /* glsl */ `
 attribute float aU;
 attribute float aV;
@@ -1033,6 +1050,21 @@ void main(){
   float v = smoothstep(0.55, 0.95, paper.x * 0.7 + wdNoise(px * 0.6 + uSeed) * 0.5) * uVoids;
   // ink squash: a hair darker at the line's edges
   vec3 ink = uInk * (1.0 - 0.15 * smoothstep(0.5, 0.95, e));
+  ${KEY_PRESS.on ? `// KEY_PRESS: the impression, where the line is wide enough on screen to hold it (2 / fwidth(e) = its width in screen px; fwidth(px) turns that into design px)
+  {
+    float wpx = 2.0 / max(fwidth(e), 1e-4) * max(fwidth(px.x), fwidth(px.y));
+    float wide = smoothstep(${glf(KEY_PRESS.wide[0])}, ${glf(KEY_PRESS.wide[1])}, wpx);
+    // the rim takes the squeezed ink; the middle prints starved, along the block's grain
+    float g = wdGrain(vLocal.xy * 2.0 + uSeed, 1.4, 0.3) * 0.5 + 0.5;
+    ink *= 1.0 - ${glf(KEY_PRESS.rim)} * wide * smoothstep(0.45, 0.95, e);
+    ink = mix(ink, uPaperCol, ${glf(KEY_PRESS.starve)} * wide * (1.0 - smoothstep(0.1, 0.7, e)) * (0.45 + 0.55 * g));
+    // the ridge on the lamp's side: which way across the line this fragment lies (screen), against the lamp's
+    vec2 across = vec2(dFdx(vV), dFdy(vV));
+    float al = length(across);
+    vec2 lamp = normalize(vec2(${glf(PHOTO.lamp[0] - 0.5)}, ${glf(0.5 - PHOTO.lamp[1])}));
+    float side = al > 1e-6 ? dot(across / al, lamp) * (vV - 0.5) * 2.0 : 0.0;
+    ink += vec3(1.0, 0.93, 0.8) * ${glf(KEY_PRESS.lip)} * wide * smoothstep(0.5, 0.82, side) * (1.0 - smoothstep(0.86, 1.0, e));
+  }` : ''}
   vec3 col = mix(ink, uPaperCol, v * 0.55);
   col = wdHeat(col, uHeat * 0.4);
   col = mix(col, uOver.rgb, uOver.a);
@@ -1457,6 +1489,41 @@ function reliefTiles() {
   cs.putImageData(ds, 0, 0);
   RELIEF2D = { lit, shade };
   return RELIEF2D;
+}
+
+/**
+ * A DARK SHEET'S PAPER (sweep 10, round 3). The film's two pictures made of light on black (the mind, v2 B-D; the Coda)
+ * were a glowing screen: no paper, no lamp. Inside a night frame (`frame(cin, { night: true })`) this lays the sheet
+ * back under them, as View 7's black has it (INK_TONE): a breath of the washi's own tone under the ink (`lift`), the
+ * tooth where the bench lamp catches it (`tooth`: PHOTO's relief, the lit half) and the lamp's soft sheen on the ink,
+ * from up left (`sheen` at the lamp, gone `reach` frame diagonals away; the lamp is PHOTO.lamp). Canvas only, fixed to
+ * the frame, no time term. Call it in hud() after frame() and BEFORE any words, so no word is veiled.
+ */
+export const DARK_SHEET = { lift: 0.016, tooth: 0.7, sheen: 0.06, reach: 0.95 };
+export function darkSheetPaper(cin: Cinema, o: { alpha?: number; margin?: number } = {}) {
+  const a = o.alpha ?? 1;
+  if (a <= 0) return;
+  const c = cin.hud;
+  const r = frameInset(cin, o);
+  c.save();
+  c.beginPath();
+  c.rect(r.x, r.y, r.w, r.h);
+  c.clip();
+  c.globalAlpha = a * DARK_SHEET.lift;
+  c.fillStyle = paperPattern(c, WD.washi);
+  c.fillRect(r.x, r.y, r.w, r.h);
+  c.globalAlpha = a * DARK_SHEET.tooth;
+  c.fillStyle = c.createPattern(reliefTiles().lit, 'repeat')!;
+  c.fillRect(r.x, r.y, r.w, r.h);
+  const D = Math.hypot(cin.W, cin.H);
+  const lx = cin.W * PHOTO.lamp[0];
+  const ly = cin.H * PHOTO.lamp[1];
+  const g = c.createRadialGradient(lx, ly, 0, lx, ly, D * DARK_SHEET.reach);
+  for (const [t, k] of [[0, 1], [0.25, 0.72], [0.5, 0.36], [0.75, 0.1], [1, 0]]) g.addColorStop(t, `rgba(255,236,205,${(DARK_SHEET.sheen * k).toFixed(4)})`);
+  c.globalAlpha = a;
+  c.fillStyle = g;
+  c.fillRect(r.x, r.y, r.w, r.h);
+  c.restore();
 }
 
 /** the red seal: a square hanko with an original mark (a wire with one bird), stamped unevenly */
@@ -2013,6 +2080,17 @@ export function sheetRect(cin: Cinema, o: SheetOpts) {
  * in hud(); then frame(cin, { ..., sheet }) draws the margin inside the sheet. The 3D view must be fitted to
  * the sheet: viewCam(cin, { fit: scale }).
  */
+/**
+ * THE SHEET'S EDGE ON THE BENCH (sweep 10, round 3; the intro, 0-30, and the end card): under the one wide soft shadow the
+ * sheet seemed to hover. `contact`: a second, tight shadow under the edges away from the lamp (blur and offset in
+ * design px, strength); `lip`: the deckle's thickness catching the lamp along the top and left edges (width, strength).
+ * `?wdedge=0` shows the edge as it was.
+ */
+export const SHEET_EDGE = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdedge') === '0'),
+  contact: { blur: 5, dx: 2, dy: 3, a: 0.55 },
+  lip: { w: 1.6, a: 0.6 },
+};
 export function bench(cin: Cinema, o: SheetOpts) {
   if (o.scale >= 0.9995) return;
   const c = cin.hud;
@@ -2051,7 +2129,30 @@ export function bench(cin: Cinema, o: SheetOpts) {
   c.beginPath();
   deckle(c, r, 1);
   c.fill();
+  if (SHEET_EDGE.on) {
+    // SHEET_EDGE: a tight contact shadow under the edge away from the lamp, so the sheet lies ON the boards
+    c.shadowColor = `rgba(0,0,0,${SHEET_EDGE.contact.a})`;
+    c.shadowBlur = SHEET_EDGE.contact.blur;
+    c.shadowOffsetX = SHEET_EDGE.contact.dx;
+    c.shadowOffsetY = SHEET_EDGE.contact.dy;
+    c.fill();
+  }
   c.restore();
+  if (SHEET_EDGE.on) {
+    // and the deckle's lip on the lamp's side (the top and left edges): the paper's thickness catching the light,
+    // fading round to nothing on the far edges
+    c.save();
+    const lg = c.createLinearGradient(r.x, r.y, r.x + r.w * 0.55, r.y + r.h * 0.55);
+    lg.addColorStop(0, `rgba(255,247,228,${SHEET_EDGE.lip.a})`);
+    lg.addColorStop(1, 'rgba(255,247,228,0)');
+    c.strokeStyle = lg;
+    c.lineWidth = SHEET_EDGE.lip.w;
+    c.lineJoin = 'round';
+    c.beginPath();
+    deckle(c, r, 1);
+    c.stroke();
+    c.restore();
+  }
   // the kento: cut into the block's margin at the sheet's lower right (kagi) and along the bottom (hikitsuke)
   const k = o.kento ?? 1;
   if (k > 0) {
