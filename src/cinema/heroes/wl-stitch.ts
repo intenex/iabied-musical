@@ -92,10 +92,13 @@ export interface StitchBase {
   color: string;
   id?: string;
   seq?: number;
+  /** m: a stem, split, running or stem-lettered item lies this much higher, over a laid ground's couching rows (they
+   * cut through it otherwise: v3's tag on the submarine's room). Default 0 */
+  raise?: number;
 }
 export type Stitch =
   | (StitchBase & { kind: 'stem' | 'split' | 'running' | 'gilt'; path: P2[]; closed?: boolean; width?: number; rows?: number })
-  | (StitchBase & { kind: 'laid' | 'satin'; poly: P2[]; holes?: P2[][]; angle?: number; couch?: string; width?: number; spacing?: number; metal?: boolean })
+  | (StitchBase & { kind: 'laid' | 'satin'; poly: P2[]; holes?: P2[][]; angle?: number; couch?: string; width?: number; spacing?: number; metal?: boolean; /** false: a laid ground with no couching rows (lettering couched over it holds it down; rows would cut the letters) */ couched?: boolean })
   | (StitchBase & { kind: 'knot'; at: P2[]; size?: number })
   | (StitchBase & { kind: 'cross'; cells: P2[]; cell?: number })
   | (StitchBase & { kind: 'ink'; path: P2[]; width?: number; opacity?: number })
@@ -795,9 +798,19 @@ export const BACKGLOW = { soft: 0.06, k: 0.35 };
  *     close-ups show blue, ochre and red wool (sweep 10 round 3, critic 19 #4). [0, 0] = no fade (as before round 3).
  *   `flat`: 0..1, how much the far view's wool is lit as the cloth it lies on (the cloth's normal for the thread's
  *     own, and an even occlusion), so far figures are colour blocks on linen, not their threads' dark flanks.
+ *   `clear`: [a, b]: a stitch's shadow and needle holes are a decal on the linen, pulled toward the lens by a polygon
+ *     offset that grows with the cloth's slope to the eye (it keeps the decal off the linen's own facets). Down the
+ *     gallery that pull is centimetres, far more than a thread's height, so the SHADOWS DREW OVER THE THREADS that
+ *     cast them: the stitched people at 186.5 and 243 were black cut-outs in both aspects, whatever the threads'
+ *     own shading did (sweep 10 round 3, critic 19 #4; `far` and `flat` above only lit what was under that black).
+ *     Now a shadow fades as the pull (the offset's factor, 2, × the eye-distance's step over one pixel) nears its
+ *     thread's height over the linen along the eye's ray: whole where that height is b × the pull or more, gone at
+ *     a ×. Close shots are untouched at 1080p (the pull there is a fraction of a thread); a half-size probe has
+ *     pixels twice as big, so it fades sooner than the film does. [0, 0] = off. A/B: `&wlclear=0`.
  * A/B without editing: `?wlthread=0` (all off, the frames as before sweep 10), `&wlfar=0` (the far fade off).
  */
-export const THREAD_LOOK = { lustre: 0.6, bias: 0.34, power: 7, white: 0.05, proud: 0.55, throw: 0.55, soft: 0.3, far: [0.7, 2.2] as [number, number], flat: 0.7 };
+export const THREAD_LOOK = { lustre: 0.6, bias: 0.34, power: 7, white: 0.05, proud: 0.55, throw: 0.55, soft: 0.3, far: [0.7, 2.2] as [number, number], flat: 0.7, clear: [1.0, 1.5] as [number, number] };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlclear') === '0') THREAD_LOOK.clear = [0, 0];
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlfar') === '0') THREAD_LOOK.far = [0, 0];
 if (typeof location !== 'undefined' && (new URLSearchParams(location.search).get('wlfar') ?? '').includes(':')) THREAD_LOOK.far = new URLSearchParams(location.search).get('wlfar')!.split(':').map(Number) as [number, number];
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlthread') === '0') Object.assign(THREAD_LOOK, { lustre: 0, proud: 0, throw: 0, soft: 9 });
@@ -1177,6 +1190,17 @@ void main(){
   float ring = (1.0 - smoothstep(0.0, 0.00035, min(ha, hb))) - hole;
   if (vState > 1.5) dark = max(dark, hole * 0.72 - ring * 0.0) ;
   else dark = max(dark, hole * 0.35);
+${
+  THREAD_LOOK.clear[1] > 0
+    ? `  if (vState < 1.5) {
+    // THREAD_LOOK.clear: never draw a stitch's shadow over the stitch (the polygon offset's pull against its height)
+    vec3 Vd = vW - cameraPosition; float Dd = length(Vd);
+    float cosT = max(abs(dot(normalize(cross(dFdx(vW), dFdy(vW))), Vd / Dd)), 0.02);
+    float pull = 2.0 * max(abs(dFdx(Dd)), abs(dFdy(Dd)));
+    dark *= smoothstep(${TLK.f(THREAD_LOOK.clear[0])}, ${TLK.f(THREAD_LOOK.clear[1])}, max(h, 0.0005) / cosT / max(pull, 1e-7));
+  }`
+    : ''
+}
   float lift = vState > 1.5 ? ring * 0.06 : 0.0;
   float mm = 1.0 - dark + lift;
   gl_FragColor = vec4(vec3(isnan(mm) ? 1.0 : clamp(mm, 0.0, 1.2)), 1.0);
@@ -1549,7 +1573,7 @@ export class StitchWork {
   private compile(it: Stitch, seq: number) {
     if (it.kind === 'text') {
       const L = layoutText(it.text, it.box, { style: it.style, align: it.align, valign: it.valign, maxCap: it.maxCap, minCap: it.minCap, id: it.id ?? 'stitch/text', width: it.width, dots: it.dots });
-      L.items.forEach((sub, k) => this.compile({ ...sub, color: it.color, id: `${it.id ?? 'text'}.${k}` } as Stitch, seq + k * 1e-4));
+      L.items.forEach((sub, k) => this.compile({ ...sub, color: it.color, id: `${it.id ?? 'text'}.${k}`, ...(it.raise ? { raise: it.raise } : {}) } as Stitch, seq + k * 1e-4));
       return;
     }
     const fromT = this.T.length;
@@ -1587,7 +1611,7 @@ export class StitchWork {
             const wob = hj(3) * w * 0.16;
             const a: P2 = [A.p[0] + nA[0] * (ro - sl + wob), A.p[1] + nA[1] * (ro - sl + wob)];
             const b: P2 = [B.p[0] + nB[0] * (ro + sl + wob), B.p[1] + nB[1] * (ro + sl + wob)];
-            const lift = it.kind === 'stem' ? (k % 2) * w * 0.12 : 0;
+            const lift = (it.kind === 'stem' ? (k % 2) * w * 0.12 : 0) + (it.raise ?? 0);
             const hide = this.covers.length ? this.coverAt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) : -1;
             this.thread(item, a, b, w * (1 + hj(4) * 0.14), lift, col, KIND.wool, { hide });
           }
@@ -1674,7 +1698,7 @@ export class StitchWork {
             this.thread(item, back([xa, y]), back([xb, y]), tw, it.kind === 'satin' ? w * 0.18 : 0, metal ? metalAlb(it.color) : col, metal ? KIND.gilt : it.kind === 'satin' ? KIND.wool : KIND.laid, { hide, dive });
           }
         }
-        if (it.kind === 'laid') {
+        if (it.kind === 'laid' && it.couched !== false) {
           // couching threads across them, each tacked down by tiny stitches
           const cc = alb(it.couch ?? it.color);
           const sp = it.spacing ?? STITCH.couch;

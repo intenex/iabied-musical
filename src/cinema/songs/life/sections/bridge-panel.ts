@@ -180,11 +180,19 @@ function caption(id: string, text: string, x0: number, x1: number, style: 'stem'
   const c9 = PORTRAIT ? CAP9[id] : undefined;
   // 9:16: a narrow box over the vignette, a little taller so the caption wraps to two lines
   const box = c9 ? { x: c9.x - c9.w / 2, y: P7.cap.y - 0.012, w: c9.w, h: P7.cap.h + 0.012 } : { x: x0 + 0.035, y: P7.cap.y, w: x1 - x0 - 0.07, h: P7.cap.h };
-  return { kind: 'text', text, box, style, align: 'center', valign: 'middle', maxCap: c9 ? P7.cap.max : maxCap, color: style === 'gilt' ? WL.gold : WL.walnut, id, ...(style === 'gilt' ? { width: GILT_W } : {}) };
+  return { kind: 'text', text, box, style, align: 'center', valign: 'middle', maxCap: c9 ? P7.cap.max : maxCap, color: style === 'gilt' ? WELL_GOLD : WL.walnut, id, ...(style === 'gilt' ? { width: GILT_W, dots: WELL_DOTS } : {}) };
 }
 /** the gold caption's stroke (m): bold couched gold (the polish pass, 2026-10-23: a single couched pair read as a
- * faint dotted line in the sunlit haze) */
-const GILT_W = 0.0042;
+ * faint dotted line in the sunlit haze; sweep 10 round 3: 0.0042 -> 0.005 for weight on the band) */
+const GILT_W = 0.005;
+/** the gold caption's gilt: the pale hot gold (sweep 10 round 3: WL.gold on the walnut band read as a dim olive) */
+const WELL_GOLD = WL.goldHot;
+/** no stitched dots between the gold caption's words (in the pale gold wool they shone as four orange beads) */
+const WELL_DOTS = false;
+/** AND THEN THEY LIVE WELL's walnut band has no couching rows (sweep 10 round 3, critic #5 of the gold captions: the
+ * rows lie higher than the couched gold and cut every letter into dots, unreadable in the 1.6 s the walk gives it);
+ * true brings them back */
+const WELL_BAND_COUCHED = false;
 
 // ---------------------------------------------------------------- the props (stand-ins until wl-figures has them)
 function pillarBox(id: string, x: number): Stitch[] {
@@ -473,7 +481,7 @@ function well(): StitchPlan {
   const c9w = CAP9['life.well.cap'];
   const bx0 = PORTRAIT ? c9w.x - c9w.w / 2 - 0.012 : 0.885, bx1 = PORTRAIT ? c9w.x + c9w.w / 2 + 0.012 : 1.415;
   const by0 = (PORTRAIT ? P7.cap.y - 0.012 : P7.cap.y) + 0.002, by1 = P7.cap.y + P7.cap.h + 0.002;
-  items.push({ kind: 'laid', color: WL.walnut, id: 'life.well.band.fill', poly: [[bx0 - 0.018, by0], [bx1 + 0.018, by0], [bx1 + 0.004, (by0 + by1) / 2], [bx1 + 0.018, by1], [bx0 - 0.018, by1], [bx0 - 0.004, (by0 + by1) / 2]], angle: Math.PI / 2, couch: WL.walnut, spacing: 0.008 } as Stitch);
+  items.push({ kind: 'laid', color: WL.walnut, id: 'life.well.band.fill', poly: [[bx0 - 0.018, by0], [bx1 + 0.018, by0], [bx1 + 0.004, (by0 + by1) / 2], [bx1 + 0.018, by1], [bx0 - 0.018, by1], [bx0 - 0.004, (by0 + by1) / 2]], angle: Math.PI / 2, couch: WL.walnut, spacing: 0.008, couched: WELL_BAND_COUCHED } as Stitch);
   items.push(caption('life.well.cap', SHARED.panels.life.live, P7.v.well.x0, P7.v.well.x1, 'gilt'));
   return { items };
 }

@@ -66,6 +66,20 @@ const WORD_MAX = 0.9;
 /** "Fade away, forgotten": the time-lapse runs from "forgotten" for this long (s); the needle finishes the rest in RUSH s */
 const LAPSE_LEAD = 0.15;
 const RUSH = 0.85;
+/**
+ * "And may humanity live happily ever after" is stitched AS IT IS SUNG (sweep 10 round 3, critic #5): in the lapse's
+ * last second the two lines, the house, the family, the trees and the dog all stitched on in about 20 frames (the RUSH),
+ * a line before it was sung. Now the lapse holds at FADE AWAY · FORGOTTEN, and P3 is one still framing of the sampler's
+ * lower part (the last two lines, the house, WROUGHT BY) with a slow push (`push`, a share of the distance): the
+ * lines' top `top` down the frame (so the line above stays out of it), WROUGHT BY's foot at `foot16` / `foot9` (clear
+ * over the read-along), at most `fill16` / `fill9` of the width: each word is worked on its own sung time, the house and family from `house[0]` to
+ * `house[1]` (words of the line: the picture of the line grows as it is sung), WROUGHT BY from `wrought[0]` to
+ * `wrought[1]`. P3 cuts to the label before "after" is sung, so the last word is worked just ahead of the cut (done
+ * `cutGap` s before it, over at least `minDur`). `fadeLapse`: the share of the fading done in the lapse; the rest
+ * runs on across this shot, so the new stitches go on fading with the old. `on: false` = the rush and the tilt, as before.
+ */
+const LAST_LINE = { on: true, top: 0.035, foot16: 0.75, foot9: 0.7, fill16: 0.96, fill9: 0.94, push: 0.025, house: ['humanity', 'ever'] as const, wrought: ['liveH', 'ever'] as const, cutGap: 0.06, minDur: 0.3, fadeLapse: 0.6 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wllast') === '0') LAST_LINE.on = false;
 /** how many days (sun crossings) pass in the time-lapse, and how faded and dusty it ends (0..1). Each day is one
  * swell of light over the sampler, so a day never runs shorter than DAY_MIN (s): photosensitive safety, never three
  * flashes a second (round 3: 6 days in the 1.5 s lapse swelled the frame's light ~4 times a second, luma jumping
@@ -169,19 +183,31 @@ const section: CinemaSection = {
     sampler = new SamplerFrame({ pos: sp.pos, normal: sp.normal });
     group.add(sampler.group);
     // the verse: each word worked as it's sung; the dot after "away" with it
+    const cut3 = T.but - LABEL_LEAD;
     T.verseWords.forEach((w, k) => {
-      if (k > 18) return;
-      const t0 = w.t0;
-      const t1 = t0 + Math.max(WORD_MIN, Math.min(WORD_MAX, w.t1 - w.t0));
+      if (k > 18 && !LAST_LINE.on) return;
+      let t0 = w.t0;
+      let t1 = t0 + Math.max(WORD_MIN, Math.min(WORD_MAX, w.t1 - w.t0));
+      // the last line (LAST_LINE): as sung too; a word sung after P3's cut to the label is worked just ahead of the cut
+      if (k > 18 && t1 > cut3 - LAST_LINE.cutGap) {
+        t1 = cut3 - LAST_LINE.cutGap;
+        t0 = Math.min(t0, t1 - LAST_LINE.minDur);
+      }
       sampler.work.schedule(`sampler.w.${String(k).padStart(2, '0')}`, t0, t1);
       if (k === 17) sampler.work.schedule('sampler.dot.3', t1, t1 + 0.12);
     });
-    // the rest is finished in the time-lapse's first days
-    const r0 = T.forgotten + 0.25;
-    sampler.work.schedule('sampler.w.19', r0, r0 + RUSH * 0.32);
-    sampler.work.schedule('sampler.w.2', r0 + RUSH * 0.32, r0 + RUSH * 0.55);
-    sampler.work.schedule('sampler.house', r0 + RUSH * 0.55, r0 + RUSH * 0.88);
-    sampler.work.schedule('sampler.wrought', r0 + RUSH * 0.88, r0 + RUSH);
+    if (LAST_LINE.on) {
+      // the house, the family, the trees and the dog grow as the line is sung; then the makers' line
+      sampler.work.schedule('sampler.house', T[LAST_LINE.house[0]], T[LAST_LINE.house[1]]);
+      sampler.work.schedule('sampler.wrought', T[LAST_LINE.wrought[0]], Math.min(T[LAST_LINE.wrought[1]], cut3 - LAST_LINE.cutGap));
+    } else {
+      // the rest is finished in the time-lapse's first days
+      const r0 = T.forgotten + 0.25;
+      sampler.work.schedule('sampler.w.19', r0, r0 + RUSH * 0.32);
+      sampler.work.schedule('sampler.w.2', r0 + RUSH * 0.32, r0 + RUSH * 0.55);
+      sampler.work.schedule('sampler.house', r0 + RUSH * 0.55, r0 + RUSH * 0.88);
+      sampler.work.schedule('sampler.wrought', r0 + RUSH * 0.88, r0 + RUSH);
+    }
     // the needle at the working cell
     needle = new Needle({ thread: SC.blue, len: 0.04 });
     group.add(needle.group);
@@ -230,7 +256,8 @@ const section: CinemaSection = {
     });
     // the time-lapse: years of sun and dust (pure functions of the frame time)
     const L = lapse(ft);
-    const fadeK = FADE_END * ss(0.05, 0.95, L.k);
+    // (LAST_LINE.fadeLapse: part of the fading in the lapse, the rest across the last line as it is stitched)
+    const fadeK = FADE_END * (LAST_LINE.on ? LAST_LINE.fadeLapse * ss(0.05, 0.95, L.k) + (1 - LAST_LINE.fadeLapse) * ss(T.andM, T.ever, ft) : ss(0.05, 0.95, L.k));
     sampler.set({ dust: DUST_END * ss(0.0, 1.0, L.k), fade: fadeK });
     if (shot === 'P2' && L.k > 0 && L.k < 1) {
       // a day: the sun comes round, its patch through the east window slides west across the sampler, then goes
@@ -279,6 +306,26 @@ const section: CinemaSection = {
       const all = sampler.box('all');
       const f = frameBox(cin, all.centre.clone().addScaledVector(sampler.up, P ? -0.01 : -0.012), all.w, all.h, P ? 0.9 : 0.86, fov);
       cin.shot(f.pos, f.target, { fov, focus: f.d, aperture: 0.002 });
+    } else if (shot === 'P3' && LAST_LINE.on) {
+      // the sampler's lower part, still: the last two lines, the house and family, WROUGHT BY, each stitched as the
+      // line is sung (LAST_LINE); one slow push
+      const parts = [sampler.lines(4, 5), sampler.box('house'), sampler.box('wrought')];
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const b of parts) {
+        const rel = b.centre.clone().sub(sampler.centre);
+        const x = rel.dot(sampler.right), y = rel.dot(sampler.up);
+        x0 = Math.min(x0, x - b.w / 2); x1 = Math.max(x1, x + b.w / 2); y0 = Math.min(y0, y - b.h / 2); y1 = Math.max(y1, y + b.h / 2);
+      }
+      // the frame: the box's top `top` down it (the line above stays out), its foot at `foot` (over the read-along),
+      // or as wide as `fill` lets it be (9:16), the box then centred between the two
+      const th = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+      const top = LAST_LINE.top, foot = P ? LAST_LINE.foot9 : LAST_LINE.foot16;
+      const Hf = Math.max((y1 - y0) / (foot - top), (x1 - x0) / (P ? LAST_LINE.fill9 : LAST_LINE.fill16) / cin.aspect);
+      const d = Hf / (2 * th);
+      const c = sampler.centre.clone().addScaledVector(sampler.right, (x0 + x1) / 2).addScaledVector(sampler.up, (y0 + y1) / 2 - (0.5 - (top + foot) / 2) * Hf);
+      const k = easeInOutCubic(clamp01((t - (T.andM - 0.1)) / (T.but - LABEL_LEAD - (T.andM - 0.1))));
+      const pos = c.clone().addScaledVector(sampler.normal, d * (1 - LAST_LINE.push * k));
+      cin.shot(pos, c, { fov, focus: pos.distanceTo(c), aperture: 0.003 });
     } else if (shot === 'P3') {
       // down the faded verse to the house and the WROUGHT BY line
       const k = easeInOutCubic(clamp01((t - T.andM) / (T.but - LABEL_LEAD - T.andM - 0.3)));
