@@ -208,6 +208,9 @@ const SPILL_LABEL = {
 };
 /** HIJACKED, under the spill row's label, clear of NEXT's label above it (sweep 9: at y -7.75 its box touched RUNS NEXT) */
 const HIJACK_STAMP = { x: -4.7, y: -7.95, w: 4.2, h: 1.25, rot: -0.05 };
+/** HIJACKED is pressed by the wooden stamp, from FOUND's height (sweep 10 round 3, critic 3's defect 9: it appeared from
+ *  nothing in one frame while every other word stamp in the film is pressed). false = no tool (`&hijacktool=0`) */
+const HIJACK_TOOL = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('hijacktool') === '0');
 // (two loose columns, each stamp clear of the others: their boxes printed across each other)
 const CRASH_STAMPS = [
   { x: -11.4, y: -8.9, rot: -0.06 },
@@ -494,7 +497,7 @@ const section: CinemaSection = {
     sheet.add(wash);
 
     const stamps: Stamp[] = [];
-    stamps.push(page.stamp(V3.hijacked, { ...HIJACK_STAMP, t: T.hijack, seed: 21, until: T.l3 - 0.06 }));
+    stamps.push(page.stamp(V3.hijacked, { ...HIJACK_STAMP, t: T.hijack, seed: 21, until: T.l3 - 0.06, ...(HIJACK_TOOL ? { tool: true, hover: FOUND_HOVER } : {}) }));
     const crashT = [T.never, T.stumble, T.on, T.it, T.blind];
     CRASH_STAMPS.forEach((c, i) => stamps.push(page.stamp(V3.crash, { x: c.x, y: c.y, w: 3.6, h: 1.25, rot: c.rot, t: crashT[i], seed: 31 + i })));
     // (the stamp pad's deep blue: the AI's light blue read 2:1 on the paper)
