@@ -2,6 +2,7 @@ import type { CinemaVideoDef } from '../../song.ts';
 import score from '../../../videos/i-dont-want-to-be-alarmist/score.ts';
 import { alShadows } from './shadows.ts';
 import { alFaces } from './faces.ts';
+import { alCloth } from './cloth.ts';
 
 /**
  * "I Don't Want to Be Alarmist" (No. 16) on the Cinema renderer: a night at a
@@ -36,6 +37,7 @@ const video: CinemaVideoDef = {
   shared(cin) {
     alShadows(cin);
     alFaces();
+    alCloth();
   },
   sections: {
     intro: () => import('./sections/intro.ts'),
