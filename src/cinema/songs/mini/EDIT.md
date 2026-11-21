@@ -225,6 +225,7 @@ On screen: the bridge's downbeat ≈127.21 → "Barely" + 0.25 / the final's fir
 - **Captions** (`hud`): one per shot through A's `caption()`, top-left (16:9) or top (9:16), in after its word (`cap(...)` calls).
 
 ### Recipes
+- *Look: CURE's grounding* (sweep 10): `br.ts` `CURE_GROUND` (`ao`, `contact`: the shared look's ambient occlusion and contact shadows, set on this shot only, so the printer, the tray and the label sit on the counter; 0 and 0 = off, compare with `--q '&mncure=0'`). Check 154.5 and 156 in 16:9 and 155 in 9:16 after a change.
 - *A hit is early or late*: the word it keys to is in `br-time.ts` (`brTimes`); leads are named in the shot's code (`reportTap`, `labDimT`, `jobFillT`, `CURE_FEED.lead`, `routeWaves`).
 - *Change a word on screen*: `copy.ts` › `BR_*` (D block). The globe's labs, the airports and the contacts' names are data in `br-ui.ts` / `br-route.ts` / `copy.ts`.
 - *Who gets a cure*: `BR_CURE.queue` (null = a blank label). *Who fades*: `BR_CONTACTS.gone` (keep it one in ten of `names`).
