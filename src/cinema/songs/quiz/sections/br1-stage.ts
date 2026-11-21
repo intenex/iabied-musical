@@ -67,6 +67,9 @@ export interface BridgeLight {
   follow?: { level: number; target: THREE.Vector3; radius?: number };
   /** how much the bulbs pulse with the music's kick drum (1, the studio's; 0 holds them steady) */
   pulse?: number;
+  /** the lamp's cone half-angle (rad), in place of BRIDGE_SPOT.angle (br1's O: a pool that takes her and the floor; the
+   *  haze cone keeps BRIDGE_SPOT's, a wider one greyed the whole frame) */
+  spotAngle?: number;
   /** the TV cameras' poses (per camera, as the studio's state; undefined = its slot) */
   cams?: (TvCamPose | undefined)[];
 }
@@ -103,7 +106,7 @@ export async function bridgeStage(ctx: SectionCtx): Promise<BridgeStage> {
         kick: beat.kick * (o.pulse ?? 1),
         lights: { foh: o.foh ?? 0, down: o.down ?? 0, mid: 0, up: 0, back: 0, spill: 0, work: 0, exhibit: 0, follow: o.follow?.level ?? 0 },
         follow: o.follow ? { target: o.follow.target, radius: o.follow.radius } : undefined,
-        special: o.spot > 0.001 ? { pos: sp.pos, target: sp.aim, color: sp.color, power: sp.power * o.spot, angle: sp.angle } : undefined,
+        special: o.spot > 0.001 ? { pos: sp.pos, target: sp.aim, color: sp.color, power: sp.power * o.spot, angle: o.spotAngle ?? sp.angle } : undefined,
         haze: 0.3 * (o.haze ?? 1),
         bulbs: o.bulbs ?? 0,
         chase: o.chase ?? 0.85,
