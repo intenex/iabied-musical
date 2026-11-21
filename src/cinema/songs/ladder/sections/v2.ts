@@ -47,6 +47,11 @@ const FLAG_OF: Record<number, number> = { 2: 7, 3: 1, 4: 2, 5: 10 };
 const FIRST_RUNG = 1;
 /** the turn of the foot signs: duration (s), how far ahead of "World" tower 3's starts, and the stagger from tower to tower (s) */
 const TURN = { dur: 0.5, lead: 0.1, stagger: 0.16 };
+/** W3 opens with the calculator's sign and the scientist already lit: both strike this long before the cut on "No"
+ *  (they are hidden until the cut, and a hidden sign throws no light), so the shot's first frames never blink
+ *  (sweep 10, critic 3 #3: the figure struck 0.1 s before the cut and the sign on it, so two frames into the shot the
+ *  figure went dark for a frame and the sign on the frames either side). 0 = the sign strikes on the cut again */
+const W3_PRELIT = 0.45;
 /** the climber → leader switch: the climber's tubes go out, the leader's strike this much later (s) */
 const SWAP_GAP = 0.06;
 /** W1 (round 3, 2026-10-25): the leader steps up a rung on "climbing," as a neon pose switch (one frame: the film's
@@ -489,13 +494,13 @@ const section: CinemaSection = {
     plateL.update(t, { lamp: lampOn(ft, T.no + 0.15), level: 1 });
     plateR.update(t, { lamp: lampOn(ft, T.no + 0.22), level: 1 });
     for (const lamp of cabLamps) lamp.setLevel(lampOn(ft, T.no + 0.22 + CAB_LAMP.lag));
-    title.set(titleIds, strike(ft, T.no, 41));
+    title.set(titleIds, strike(ft, T.no - W3_PRELIT, 41));
     title.update(cin);
     const sciMove = poseAt(ft, [[T.fatal, 'shrug'], [T.two57, 'pointL'], [T.nobody, 'shrug']], { first: 'stand' });
     // (9:16 W4 is close on the stacked reading with the scientist out of frame but his pointing arm, a bright squiggle
     //  over the DANGER plate's corner: sweep 9, critic #8. He stays in W3 and in 16:9's W4)
     scientist.group.visible = onRoof && !(cin.portrait && shot === 'W4');
-    scientist.update(cin, t, { ft, pose: sciMove.pose, motion: sciMove.motion, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - 0.1 });
+    scientist.update(cin, t, { ft, pose: sciMove.pose, motion: sciMove.motion, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - Math.max(0.1, W3_PRELIT) });
 
     // ---- the camera
     const A = row[1].ladder.rungFrame(0).pos;
