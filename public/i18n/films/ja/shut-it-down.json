@@ -137,7 +137,8 @@
   "SMAR|TER THAN US": "人より賢い",
   "YOU’RE": "そっちが",
   "WRONG": "間違い",
-  "NO, YOU’RE": "いや、そっちが",
+  "NO, YOU": "いや、",
+  "ARE!": "そっちが！",
   "DIES!": "死ぬ！",
   "EVERY RACK COUNTED": "ラックを全部数える"
  },

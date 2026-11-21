@@ -51,6 +51,29 @@ const SEAM_LAG = 0.6;
 /** the right half answers the left's YOU'RE WRONG this long after it (s) */
 const BICKER_REPLY = 0.42;
 /**
+ * 9:16's jobs shot, ONE HALF AT A TIME (sweep 10 round 3; `&sdhalf=0` shows the before: the slice whole from the first
+ * frame, both halves' words a small band over a black pitch). The lens holds the LEFT half alone as it flips (AI TAKES
+ * / OUR JOBS and its worker), cuts to the RIGHT half `cut` s after "jobs", as that half's flip lands (AI MAKES / US
+ * RICHER), and the bicker (S) opens on the slice whole: each half's words twice the size. `lag`: 9:16's own SEAM_LAG
+ * (the bicker starts this long after "jobs" ends, so each half is read for most of a second; no word is sung there).
+ * `pad`: how far past the seam aisle and the slice's outer edge a half's frame reaches (u).
+ */
+const HALVES_P = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdhalf') !== '0',
+  cut: 0.5,
+  lag: 0.85,
+  pad: 0.003,
+};
+/**
+ * 9:16's SPILL (sweep 10 round 3, with HALVES_P; `&sdhalf=0` switches it off too): under the stand a 9:16 frame is
+ * all pitch, and with the floods down it was black. Each half's raised cards now throw their colour on the track
+ * and the grass at their foot: a wide soft lamp at the middle of the half's cards (`from`: v up the stand, m over the
+ * seats) aimed at the pitch `reach` of the way from the stand's foot to the centre spot, up with its half's flip
+ * (`up` s), `irr` its strength on the grass (0 = the black pitch), falling to nothing by `range` m. From "robot" the
+ * lower tier is the violet side across both halves, so both lamps go `b` (over `turn` s); out by the third "You".
+ */
+const SPILL_P = { irr: 1.2, from: { v: 0.45, lift: 3 }, reach: 0.38, angle: 1.05, range: 120, up: 0.6, turn: 0.45, out: 0.4, a: '#FF7A2E', b: '#8A5CFF' };
+/**
  * 9:16's anything shot (sweep 7, tenth pass: aimed across the field at fov 50 the disputes sat in the frame's upper
  * third over a black field, the lower 40% empty): the disputes' slice whole under the lyric (a-cams `framed`) from
  * the east stand's front rows (`u`, `v`, `lift` m over the seats), the rows in front of the lens under the field;
@@ -192,7 +215,9 @@ interface Shot {
   t0: number;
   t1: number;
 }
-const seamTime = () => T.jobsEnd + SEAM_LAG;
+/** SEAM_LAG, or 9:16's HALVES_P.lag (set in setup) */
+let seamLag = SEAM_LAG;
+const seamTime = () => T.jobsEnd + seamLag;
 function shotAt(t: number): Shot {
   const seamAt = seamTime();
   const boardAt = T.live + BOARD_LAG;
@@ -267,6 +292,30 @@ function poolLights(t: number): ExtraLight[] {
     range: P.dist / 0.2,
   }));
 }
+/** 9:16's spill lamps (SPILL_P): one per half, built in setup */
+let spills: { from: THREE.Vector3; dir: THREE.Vector3 }[] = [];
+function spillFor(r: Region) {
+  const um = ((r.u0 ?? 0.664) + (r.u1 ?? 0.836)) / 2;
+  const from = bowlPoint(um, SPILL_P.from.v, SPILL_P.from.lift);
+  const aim = bowlPoint(um, 0, 0).multiplyScalar(1 - SPILL_P.reach).setY(0);
+  return { from, dir: aim.sub(from).normalize() };
+}
+const _ca = new THREE.Color();
+const _cb = new THREE.Color();
+function spillLights(t: number): ExtraLight[] {
+  const out = 1 - smooth(seg(t, T.you3 - SPILL_P.out, T.you3));
+  const at = [T.agree1, T.jobs - 0.05];
+  const turn = smooth(seg(t, T.robot, T.robot + SPILL_P.turn));
+  return spills.map((P, k) => ({
+    pos: P.from,
+    dir: P.dir,
+    angle: SPILL_P.angle,
+    penumbra: 1,
+    color: k === 0 ? _ca.set(SPILL_P.a).lerp(_cb.set(SPILL_P.b), turn).clone() : SPILL_P.b,
+    power: 2 * SPILL_P.irr * smooth(seg(t, at[k], at[k] + SPILL_P.up)) * out,
+    range: SPILL_P.range,
+  }));
+}
 
 function setup2(ctx: SectionCtx) {
   T = dTimes(ctx);
@@ -283,6 +332,7 @@ const section: CinemaSection = {
     }
     setup2(ctx);
     const { cin } = ctx;
+    seamLag = cin.portrait && HALVES_P.on ? HALVES_P.lag : SEAM_LAG;
     st = await Stadium.get(cin);
     cards = CardSection.shared(cin);
     V = westRegions(cin.portrait);
@@ -298,6 +348,7 @@ const section: CinemaSection = {
     live = liveInks(cards, cin.portrait);
     LAYERS = layers(cin.portrait);
     pools = [poolFor(V.WEST_L, 1, POOLS.warm), poolFor(V.WEST_R, 0, POOLS.cool)];
+    spills = cin.portrait && HALVES_P.on ? [spillFor(V.WEST_L), spillFor(V.WEST_R)] : [];
     board = new Scoreboard({ id: 'shut/bridge', env: cin.envMap });
     await board.ready();
     ctx.group.add(board.group);
@@ -340,8 +391,16 @@ const section: CinemaSection = {
         // close gone, a cut to its near-identical framing read as a jump)
         const k = smooth(seg(t, T.bridgeOn, portrait ? T.you3 : T.you2));
         if (portrait) {
-          // the slice whole, from the platform, easing in to the exact fit
-          const f = framed(VIEWS.opposite({ u: 0.75 }).pos, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect, { push: k });
+          // J: one half at a time (HALVES_P; the cut on the frame's own time, so no sub-frame straddles it); S: the
+          // slice whole, from the platform, easing in to the exact fit
+          const half = HALVES_P.on && s.id === 'J' ? (sub.frameT < T.jobs + HALVES_P.cut ? 'l' : 'r') : null;
+          const span: [number, number] =
+            half === 'l'
+              ? [SPLIT_P.u0 - HALVES_P.pad, SEAM_AISLE.u + HALVES_P.pad]
+              : half === 'r'
+                ? [SEAM_AISLE.u - HALVES_P.pad, SPLIT_P.u1 + HALVES_P.pad]
+                : [SPLIT_P.u0, SPLIT_P.u1];
+          const f = framed(VIEWS.opposite({ u: 0.75 }).pos, span, cin.aspect, { push: k });
           cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
           break;
         }
@@ -408,7 +467,7 @@ const section: CinemaSection = {
     st.pose(cin, t, { banks: banks(t), near, ...(s.id === 'M' ? MARCH_AIR : {}) });
     // the argument's shots are already lit by their own pools (POOLS): no frame-locked pool on top
     if (CARD_SHOTS.has(s.id) && s.id !== 'M') setPool(null);
-    setExtraLights(poolLights(t));
+    setExtraLights(spills.length ? [...poolLights(t), ...spillLights(t)] : poolLights(t));
     if (CARD_SHOTS.has(s.id)) Object.assign(cin.grade, CARD_GRADE);
     cin.grade.exposure = exposure;
     // the stunt: the bridge's pictures, the front rows standing on "marching"

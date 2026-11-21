@@ -2311,8 +2311,13 @@
    "drawn": false
   },
   {
-   "s": "NO, YOU’RE",
+   "s": "NO, YOU",
    "copy": "SHARED.disagree.bicker[1][0]",
+   "drawn": false
+  },
+  {
+   "s": "ARE!",
+   "copy": "SHARED.disagree.bicker[1][1]",
    "drawn": false
   },
   {

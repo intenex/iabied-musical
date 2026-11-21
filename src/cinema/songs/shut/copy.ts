@@ -184,9 +184,13 @@ export const SHARED = {
    * Equal halves, no winner, no parties; then every section flips to one ask.
    */
   disagree: {
+    /** (sweep 10 round 3: AI PAYS OUR BILLS was tried for the second side, whose AI MAKES letters thin on the top tier
+     *  in 16:9. It read better there, but 9:16's seat lettering parted it at the aisle, AI P | AYS: kept as it was) */
     jobs: ['AI TAKES OUR JOBS', 'AI MAKES US RICHER'],
-    /** the beat after "jobs": each half calls the other wrong, across the aisle ([band 2, band 1] per half) */
-    bicker: [['YOU’RE', 'WRONG'], ['NO, YOU’RE', 'WRONG']],
+    /** the beat after "jobs": each half calls the other wrong, across the aisle ([band 2, band 1] per half)
+     *  (sweep 10 round 3: the reply was NO, YOU’RE / WRONG, ten characters on the narrow top tier; seven there now and
+     *  the punch big on the middle band. NO, alone on the top tier falls back to one blob of a word: keep two words) */
+    bicker: [['YOU’RE', 'WRONG'], ['NO, YOU', 'ARE!']],
     /** (sweep 10 round 3: the second side was ROBOTS, NOT PEOPLE, ON THE FRONT LINE: 19 and 17 letters a band, too
      *  small in white on violet; the same stance in two short lines. d-pics › ROBOT_SIDES) */
     robots: ['NO KILLER ROBOTS', 'SEND ROBOTS, NOT PEOPLE'],
