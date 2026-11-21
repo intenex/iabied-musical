@@ -92,6 +92,20 @@ export const STOCK = { coat: 0.04, coatFar: 0.22, rough: 0.3, roughFar: 0.52, fa
  *   from / to the shade fades in over these distances from the lens (m), so a close keeps the light it was approved with
  */
 export const CROWD_SHADE = { lap: 0.45, y0: 0.2, y1: 0.58, card: 0.32, from: 9, to: 30 };
+/**
+ * THE HOLD'S UNEVENNESS (sweep 10, round 3: the critic: "matte, evenly lit, perfectly gridded tiles ... a seat-colour
+ * display"). A stand of people does not hold ten thousand cards on one line: each fan's card sits a little higher or
+ * lower and a little off square, and it stays there. Fixed per seat (a hash of the seat, never time: nothing jitters),
+ * on raised cards only, and only from `from` m out to full at `to` m, so the closes (the intro's close, the seat's
+ * point of view) keep the hold they were approved with.
+ *   dy     the card's height, ± this much (m; a card is 0.34 m tall)
+ *   roll   its lean in its own plane, ± this much (rad) on top of the hold's own ±0.065
+ *   pitch  its tip toward or away from the field, ± this much (rad) on top of the hold's own ±0.085: with the varnish
+ *          (STOCK.coat) it gives each card its own share of the sheen
+ * `&sdheld=0`: the old even hold
+ */
+export const HELD = { dy: 0.045, roll: 0.05, pitch: 0.06, from: 14, to: 30 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdheld') === '0') Object.assign(HELD, { dy: 0, roll: 0, pitch: 0 });
 // `?sdwide=0`: the film before round 2's wides (WIDE_LOOK in sd-stadium-light.ts)
 if (!WIDE_LOOK) Object.assign(CROWD_SHADE, { lap: 1, card: 1 });
 else FAN_NEAR_DARK.keep = NEAR_DARK_KEEP_WIDE;
@@ -278,10 +292,14 @@ void main() {
   // (a close in front of the crowd: the near fans hold it at the chest, their faces over it: CHEST_HOLD)
   float chest = uChest.x > 0.0 ? 1.0 - smoothstep(uChest.x, uChest.x + uChest.y, length(cameraPosition - aSeat.xyz)) : 0.0;
   vec3 cUp = vec3(drift + sway, mix(uHold, ${f4(CHEST_HOLD.y)}, chest) * sc + up + wv * 0.34 + bob, mix(0.3, ${f4(CHEST_HOLD.z)}, chest) + standL * 0.05 + wv * 0.05);
+  // the hold's own unevenness (HELD): fixed per seat, away from the lens only
+  float heldK = smoothstep(${f4(HELD.from)}, ${f4(HELD.to)}, length(cameraPosition - aSeat.xyz));
+  cUp.y += (hs(id, 41.0) - 0.5) * ${f4(2 * HELD.dy)} * heldK;
   vec3 cDown = vec3(0.0, 0.17 * sc, 0.33);
   vec3 C = mix(cDown, cUp, raise) + vec3(0.0, sin(raise * PI) * 0.06, sin(raise * PI) * 0.04);
   float pitch = mix(-PI * 0.5, mix(-0.1, ${f4(CHEST_HOLD.pitch)}, chest) + (hC - 0.5) * 0.17 - wv * 0.35, raise) + angle;
-  float roll = (hD - 0.5) * 0.13 + (child && hs(id, 13.0) < 0.5 ? PI * 0.5 : 0.0) + sway * 1.5;
+  pitch += (hs(id, 43.0) - 0.5) * ${f4(2 * HELD.pitch)} * heldK * raise;
+  float roll = (hD - 0.5) * 0.13 + (hs(id, 42.0) - 0.5) * ${f4(2 * HELD.roll)} * heldK + (child && hs(id, 13.0) < 0.5 ? PI * 0.5 : 0.0) + sway * 1.5;
   float yawC = (hE - 0.5) * 0.15;
   mat3 Rc = rotY(yawC) * rotZ(roll) * rotX(pitch);
 
