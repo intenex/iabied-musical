@@ -73,6 +73,9 @@ const B_CARD = {
 /** B (16:9): the read-along's band, high and left of her (x, width as fractions of the frame), clear of her head now
  *  that the track is nearer and on a longer lens (CAM.b) */
 const B_LYRIC = { x: 0.31, w: 0.44 };
+/** 9:16 B: the sign-off's second row lay on the gold rail of the truss; the block sits this much higher (the frame's
+ *  centre y of the block, in place of 'high'; sweep 10 r3 critic item 12) */
+const B_LYRIC_P = 0.12;
 /** A (the booth, "And remember, folks:"): the read-along on the dark of the house through the window, left of the mic */
 const A_LYRIC = { l: { place: 0.3, x: 0.5 }, p: { place: 0.9, x: 0.5 } };
 /** B (down the rail): the lens's aperture and the frame's samples (nearer on the longer lens, plaque 1 in the foreground
@@ -396,7 +399,7 @@ const section: CinemaSection = {
     if (s === 'a' && !ctx.cin.portrait) return { voices: ANNOUNCER_VOICES, ...A_LYRIC.l };
     // (16:9 B: the band sits left of her, clear of her beehive at the right, B_LYRIC)
     if (!ctx.cin.portrait) return { voices: ANNOUNCER_VOICES, place, ...(s === 'b' ? { x: B_LYRIC.x, width: B_LYRIC.w } : {}) };
-    return { voices: { ...ANNOUNCER_VOICES, lead: { ...ANNOUNCER_VOICES.lead, scale: PHONE_SIGNOFF_SCALE * (VOICES.voices!.spoken?.scale ?? 1) } }, place, ...(s === 'a' ? A_LYRIC.p : {}) };
+    return { voices: { ...ANNOUNCER_VOICES, lead: { ...ANNOUNCER_VOICES.lead, scale: PHONE_SIGNOFF_SCALE * (VOICES.voices!.spoken?.scale ?? 1) } }, place: s === 'b' ? B_LYRIC_P : place, ...(s === 'a' ? A_LYRIC.p : {}) };
   },
 };
 export default section;

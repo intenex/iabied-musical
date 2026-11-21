@@ -391,8 +391,9 @@ const section: CinemaSection = {
       look: s === 'F' ? null : fc,
       arms: 'mic',
       smile: 0.6,
-      // (9:16's card pan passes close to her: she joins at the pull-back to the floor)
-      visible: s === 'F' || (s === 'L' && (!cin.portrait || sub.frameT > T.and - 0.2)),
+      // (9:16's card pan passes close to her: she joins at the pull-back to the floor; 16:9 too since sweep 10 r3: in
+      // the cards' two-shot only her jointed forearm showed, cut by the left edge, critic item 14)
+      visible: s === 'F' || (s === 'L' && (cin.portrait ? sub.frameT > T.and - 0.2 : sub.frameT >= T.and - L_CUT)),
     });
     // ---- camera (with the plaque's slam kick), then the studio
     const rowOut = W.row.update(t, { count: undefined, header: 1, chase: s === 'F' ? 1 : 0.6, lit: (k) => 1 + 0.8 * hit(t, T.floor, 0.35) * (k < 5 ? 1 : 0) });
