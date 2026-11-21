@@ -44,6 +44,9 @@ const MOVE_LAG = 0.0;
 const MOVE_DUR = 0.34;
 /** the fused line: where the three meet (above the middle table) and how long it takes */
 const FUSE_AT = new THREE.Vector3(0, 1.98, -0.35);
+/** sweep 10 r3: the middle board's gold line swings out this far to the champion's side (world x) on its way up to
+ *  FUSE_AT; straight up, it ran down through his head and body (150.3-153.4). 0 = straight */
+const MID_DETOUR_X = 0.55;
 const FUSE_T = 0.55;
 /** spotlight power, and the flicker as each one snaps on */
 const SPOT_POWER = 30;
@@ -435,7 +438,10 @@ export function poseMinds(S: MindsSet, T: BridgeTimes, t: number, portrait: bool
       // e3 on this board, in the world (rebuilt only when the aspect changes)
       m.root.updateMatrixWorld(true);
       const from = m.root.localToWorld(new THREE.Vector3(0.5 * BOARD_S, TABLE_H + 0.16, 0.02 + 1.5 * BOARD_S));
-      const curve = new THREE.CatmullRomCurve3([from, from.clone().add(new THREE.Vector3(0, 0.7, 0)), FUSE_AT.clone().add(new THREE.Vector3((from.x - FUSE_AT.x) * 0.25, -0.35, 0)), FUSE_AT]);
+      const mid = Math.abs(from.x - FUSE_AT.x) < 0.5 && MID_DETOUR_X !== 0;
+      const curve = mid
+        ? new THREE.CatmullRomCurve3([from, from.clone().add(new THREE.Vector3(MID_DETOUR_X * 0.6, 0.35, 0)), new THREE.Vector3(FUSE_AT.x + MID_DETOUR_X, 1.25, from.z - 0.1), new THREE.Vector3(FUSE_AT.x + MID_DETOUR_X * 0.6, FUSE_AT.y - 0.3, FUSE_AT.z), FUSE_AT])
+        : new THREE.CatmullRomCurve3([from, from.clone().add(new THREE.Vector3(0, 0.7, 0)), FUSE_AT.clone().add(new THREE.Vector3((from.x - FUSE_AT.x) * 0.25, -0.35, 0)), FUSE_AT]);
       const tube = S.fuse[i].tube;
       tube.geometry.dispose();
       tube.geometry = new THREE.TubeGeometry(curve, 48, 0.018, 8);
