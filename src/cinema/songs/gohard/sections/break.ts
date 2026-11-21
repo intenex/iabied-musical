@@ -68,6 +68,9 @@ const NOTE_DUR = 0.85;
 const REVEAL_AFTER = 0.75;
 /** the cut to the strike point leads "External" by this much */
 const MACRO_CUT_LEAD = 0.03;
+/** sweep 10 r3: false opens the break on the macro. The sheet's wide (B0) lasted four frames (109.33-109.47) between
+ *  v2's pinned note and the macro: a flash frame. true brings it back */
+const SHEET_OPEN = false;
 /** the cut from the macro out to the reading frame, after "External" ends */
 const READ_CUT_AFTER = 0.05;
 /** the cut in to the red line lands this long before "We"; the close frame starts this far in (0..1) and pushes to 1 */
@@ -289,7 +292,7 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
     roll: 0.015,
     focus: St.clone().add(V3(-1.0, 0.4, 0)),
   };
-  let c = ft < T.first - MACRO_CUT_LEAD ? sheet : macro;
+  let c = SHEET_OPEN && ft < T.first - MACRO_CUT_LEAD ? sheet : macro;
   // then a cut out to the reading frame for the rest of the first thought (r1 flew out of the macro in 0.65 s: a
   // 160 px-a-frame whip), pushing in slowly through the break
   const push = smooth(seg(t, T.first, T.redAt));
