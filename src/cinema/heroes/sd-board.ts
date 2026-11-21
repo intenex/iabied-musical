@@ -5,7 +5,7 @@ import { hash, seg, smooth, clamp01 } from '../kit/anim.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { SD } from '../songs/shut/palette.ts';
 import { boardFrame } from './sd-stadium.ts';
-import { SDL_U, PYLON_COUNT, EXTRA } from './sd-stadium-light.ts';
+import { SDL_U, PYLON_COUNT, EXTRA, WIDE_LOOK } from './sd-stadium-light.ts';
 
 /**
  * THE SCOREBOARD (No. 18 "Shut It Down"; builder C owns it; A, B, D and E use it).
@@ -508,7 +508,7 @@ export const BOARD_LIGHT = {
   /** the floodlight pylons' light on the board's steel, boards and plates (× what it is on everything else).
    *  Sweep 10, round 2: the board faces the fill end's two pylons (LIGHT_SHAPE.share in sd-stadium-light.ts: 0.6 each,
    *  where round 1 had 1.3 and 0.72), so the wash went from 0.55 to 0.93 to keep the board's face as bright as it was */
-  fill: 0.93,
+  fill: WIDE_LOOK ? 0.93 : 0.55,
   /** the gooseneck work lamps: candela at full, their cone (rad) and its soft edge, and the height on the face (m)
    *  each lamp aims at, straight down under it */
   lampPower: 260,

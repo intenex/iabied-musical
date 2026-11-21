@@ -149,6 +149,18 @@ export const BOARD_SPILL = {
   pool: 1,
   full: 26,
 };
+/**
+ * `?sdwide=0` on the page's address shows the film BEFORE round 2's wides, for before/after pairs: round 1's light
+ * (alternating key and fill, no reach, the gentler fall up the tiers), no halos in the sky, no spill from the board,
+ * no crowd shade (CROWD_SHADE in sd-cards-glsl.ts), the board's old wash (BOARD_LIGHT.fill in sd-board.ts) and no
+ * key of its own on the intro's close (S5_KEY in sections/intro.ts). The constants are read once, when the page loads.
+ */
+export const WIDE_LOOK = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdwide') === '0');
+if (!WIDE_LOOK) {
+  Object.assign(LIGHT_SHAPE, { share: [1.3, 0.72, 1.3, 0.72], fallY1: 50, fallTop: 0.78, reach: 0 });
+  SKY_HALO.gain = 0;
+  BOARD_SPILL.gain = 0;
+}
 
 export const PYLONS: Pylon[] = (() => {
   const out: Pylon[] = [];

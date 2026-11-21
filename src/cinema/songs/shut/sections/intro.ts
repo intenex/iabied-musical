@@ -6,6 +6,7 @@ import { A_INTRO } from '../copy.ts';
 import { Stadium, VIEWS, PYLONS, SECTIONS, SEATS, BOWL, AISLES, bankOn, sectionAt, seatIndex, seatFrame, bowlPoint, pathPoint, treadD, treadY, type BankState } from '../../../heroes/sd-stadium.ts';
 import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
+import { SDL_U, WIDE_LOOK } from '../../../heroes/sd-stadium-light.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
@@ -81,6 +82,11 @@ const S4_HOLD = 0.62;
 /** S5: the cards up close: u along the far stand (and its drift), the lens over the apron (depth `out`, height
  *  eyeY: every fan ≥ 3 m away, B's near fans' range), the look up the rake (u ahead, v-row), focus row, lens */
 const S5 = { u: 0.232, drift: 0.004, out: -1.5, eyeY: 2.45, lookU: 0.012, lookRow: 10, focusRow: 2, fov: 33, pfov: 41, aperture: 0.03 };
+/** S5's own key (sweep 10, round 2). The film's key now comes from the scoreboard end (LIGHT_SHAPE.share), and this
+ *  close sits toward the fill end of its stand, so its cards lost their lit side (the brightest quadrant fell from 135
+ *  to 115 of 255). For this shot only, one pylon is trained on these rows: its light x `gain` (1 = the film's light).
+ *  pylon: 0 NE, 1 SE, 2 SW, 3 NW */
+const S5_KEY = { pylon: 2, gain: WIDE_LOOK ? 1.4 : 1 };
 /** S5's sub-frames (the near cards are far out of focus: more samples so their blur is smooth, not stepped) */
 const S5_SAMPLES = 14;
 /** S6 starts this long before the second "Shut" (the cut out of the stand) */
@@ -245,6 +251,8 @@ const section: CinemaSection = {
     void focus;
 
     st.pose(cin, t, { banks: banks(t), near: shot === 5 ? 0.05 : 0.2 });
+    // S5's own key: after the pose, which sets every pylon's light afresh each sub-frame
+    if (shot === 5) SDL_U.sdlC.value[S5_KEY.pylon].multiplyScalar(S5_KEY.gain);
 
     cards.update(cin, sub, { base: DOWN, layers: stunt(portrait).layers });
 

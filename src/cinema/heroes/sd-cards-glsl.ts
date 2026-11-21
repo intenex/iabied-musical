@@ -1,4 +1,4 @@
-import { SDL_GLSL } from './sd-stadium-light.ts';
+import { SDL_GLSL, WIDE_LOOK } from './sd-stadium-light.ts';
 
 /**
  * How a held card drifts sideways (sweep 7): `amp` m either way, along a smooth wobble down its row (`perSeat` cycles
@@ -15,6 +15,10 @@ export const FAN_RECEDE = { from: 22, to: 60, sat: 0.55, dim: 0.62 };
  *  (m: full dark inside `from`, none past `to`; `keep` the light left), so the soft heads at the frame's foot give the shot
  *  depth instead of reading as bright eggs (sweep 8) */
 export const FAN_NEAR_DARK = { from: 7, to: 12, keep: 0.09 };
+/** Sweep 10, round 3: with the key at the scoreboard end and its reach (LIGHT_SHAPE), a head by the lens under a key
+ *  pylon took two to four times its old light and one orange beanie glowed at the foot of chorus 1's map (56 s). The
+ *  light left on those fans is this now (0.09 with `?sdwide=0`), so they are dark shapes again */
+const NEAR_DARK_KEEP_WIDE = 0.035;
 /** Sweep 9: a close in front of the crowd (CardFrame.chestNear, the quarter's POV): a raised card held at the chest, so the
  *  face shows over it (m above the pan and forward of it, the card's tilt back). At the face's height (`HOLD`) the near
  *  fans' cards hid their faces, and the shot that shows people seeing each other had two faceless fans at its middle */
@@ -45,6 +49,9 @@ export const STOCK = { coat: 0.04, coatFar: 0.22, rough: 0.3, roughFar: 0.52, fa
  *   from / to the shade fades in over these distances from the lens (m), so a close keeps the light it was approved with
  */
 export const CROWD_SHADE = { lap: 0.45, y0: 0.2, y1: 0.58, card: 0.32, from: 9, to: 30 };
+// `?sdwide=0`: the film before round 2's wides (WIDE_LOOK in sd-stadium-light.ts)
+if (!WIDE_LOOK) Object.assign(CROWD_SHADE, { lap: 1, card: 1 });
+else FAN_NEAR_DARK.keep = NEAR_DARK_KEEP_WIDE;
 
 /**
  * The card section's shaders (builder B; internal to heroes/sd-cards.ts). Every fan and card is posed in the
