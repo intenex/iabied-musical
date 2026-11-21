@@ -27,6 +27,11 @@ export const V1_END = { sun: 0.52, field: 0.7, smoke: 0.85, androids: 0.85 };
  * window (its bars, racks and spill: wd-view HALL_WINDOW) */
 export const PUSH = { lead: -0.4, leadPort: -1.5, land: 0.2, frame: { land: 5.6, port: 7.6 }, rise: { land: 0.5, port: -0.4 }, shift: { land: 0, port: 0.45 } };
 
+/** the push's shutter in 9:16 (a share of the frame; v1's tail ran at the default 0.5 and v2's shot A at 0.3): there the
+ *  lens closes past the swallows and the wire in front of it, and at 0.3 to 0.5 they crossed the top of the frame as big
+ *  soft smears, which a flat print cannot have (sweep 10); short, they go by as the print's own sharp shapes */
+export const PUSH_SHUTTER_PORT = 0.1;
+
 /** v1's held view before the push: the locked view with this much push toward the birds */
 export const HELD_PUSH = 0.05;
 

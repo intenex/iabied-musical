@@ -12,7 +12,7 @@ import { seg, smooth, hit, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { v1Times } from './intro-time.ts';
-import { V1_END, PUSH, pushK, pushLead, windowPushPose } from './v1-window.ts';
+import { V1_END, PUSH, PUSH_SHUTTER_PORT, pushK, pushLead, windowPushPose } from './v1-window.ts';
 import { Mind, Orb, REGIONS } from './v2-mind.ts';
 import { Dust } from '../../../dust.ts';
 
@@ -565,7 +565,7 @@ const section: CinemaSection = {
 
   shutter: (ctx: SectionCtx, t: number) => {
     const s = shotAt(v2Times(ctx), t);
-    return s === 'A' ? SHUTTER.A : s === 'D' ? SHUTTER.D : SHUTTER.other;
+    return s === 'A' ? (ctx.cin.portrait ? PUSH_SHUTTER_PORT : SHUTTER.A) : s === 'D' ? SHUTTER.D : SHUTTER.other;
   },
 
   lyrics: (ctx: SectionCtx, t: number) => {

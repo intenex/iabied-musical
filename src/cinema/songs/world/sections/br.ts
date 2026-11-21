@@ -74,6 +74,10 @@ const FLY = [0.25, 0.3] as const;
 const STEAM_PUFFS = 0.2;
 /** D: the Great Wave of steam rises off the sea from "boil" − a to "machines" + b */
 const WAVE = [0.2, 0.2] as const;
+/** D → E: the thermometer and the caption leave over this long AFTER the cut on "Solar", on the sheet as it begins to
+ *  shrink (sweep 10: both vanished in the cut's one frame, inside what reads as one shot, and the pole and the sun they
+ *  had covered popped in; the caption has only been up 1.4 s, so it is not faded out before the cut) */
+const CARDS_OUT = 0.33;
 /** D (9:16 only): the wave slides this far left (world x) so the narrow frame holds its crest */
 const WAVE_SHIFT_P = -16;
 /** the thermometer (°C) at each word: "So", end of line 2, "The"(4), "boil", end of line 4 */
@@ -416,6 +420,15 @@ function hudE(ctx: SectionCtx, t: number) {
   // the whole sheet's margin (the triptych hangs on one board of washi); the first print's own frame fades out
   frame(cin, { parts: { margin: true, border: false, cartouche: false, seal: false, edition: true, publisher: true } });
   if (ks < 1) frame(cin, { view: 4, alpha: 1 - ks, parts: { margin: false, border: true, cartouche: true, seal: true, edition: false, publisher: false } });
+  // the heat view's thermometer and caption go with the sheet they lie on, fading over the cut's first moments (CARDS_OUT)
+  const co = 1 - smooth(seg(t, T.solar, T.solar + CARDS_OUT));
+  if (co > 0.01) {
+    const F = full(cin);
+    const r0 = rects[0];
+    const on = (b: Rect): Rect => ({ x: r0.x + ((b.x - F.x) * r0.w) / F.w, y: r0.y + ((b.y - F.y) * r0.h) / F.h, w: (b.w * r0.w) / F.w, h: (b.h * r0.h) / F.h });
+    drawThermo(c, on(inImage(cin, THERMO_BOX)) as ThermoBox, thermoAt(t), { reveal: co, portrait: cin.portrait });
+    slip(c, on(inImage(cin, CAP_BOX)), D_BR.boil, { id: 'world/br/boil', reveal: co, sub: D_BR.boilSub, size: cin.portrait ? 40 : 36 });
+  }
   const tri = 1 - km;
   const views = [4, 5, 6];
   const shown = [1, seg(t, T.solar + S2_PRINT[0], T.solar + S2_PRINT[0] + 0.3), seg(t, T.until + S3_PRINT[0], T.until + S3_PRINT[0] + 0.3)];
