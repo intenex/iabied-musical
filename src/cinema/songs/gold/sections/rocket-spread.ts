@@ -97,8 +97,10 @@ export const RS = {
   /** the reader's notes (page cm boxes: x, y = top-left) */
   expertsNote: { x: 0.2, y: 7.7, w: 9.2, h: 2.6 },
   townNote: { x: -8.4, y: -11.3, w: 16.8, h: 2.0 },
-  /** the stamp: its block (cm) and where it lands (page cm, the table's fourth row) */
-  stamp: { w: 9.6, d: 2.9, h: 1.1 },
+  /** the stamp: its block (cm) and where it lands (page cm, the table's fourth row). As wide as what it prints (the
+   *  framed row, 17.8 x 2.35 cm, rocket-art.ts stampImpression): at 9.6 cm the print showed to both sides of the block
+   *  while it was still pressed down (162.9-163.5; sweep 10 round 3, critic #9). `?stamp=0`: the old block */
+  stamp: { w: typeof location !== 'undefined' && new URLSearchParams(location.search).get('stamp') === '0' ? 9.6 : 18.3, d: 2.9, h: 1.1 },
   /** the fool's cap lands in the margin beside the expert's note, pointing at it (not over its words) */
   cap: { x: -1.85, y: 6.75, rot: 0.3, scale: 0.85 },
   pull: { x: -3.6, y: -13.0, w: 1.3, len: 5.6, travel: 1.4 },

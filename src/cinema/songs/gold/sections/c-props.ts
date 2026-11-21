@@ -168,15 +168,16 @@ export class Chest {
     }
     return v;
   }
-  update(t: number) {
+  /** show = false: not drawn at all (a shot it must not appear in part-way through its rise) */
+  update(t: number, show = true) {
     // the parallelogram fold: height y -> y cos(psi), pushed back (away from the reader) by y sin(psi)
     const up = this.upAt(t);
     const psi = (Math.PI / 2) * (1 - up);
     this.collapse.matrix.set(1, 0, 0, 0, 0, Math.max(0.004, Math.cos(psi)), 0, 0, 0, -Math.sin(psi), 1, 0, 0, 0, 0, 1);
     this.collapse.matrixWorldNeedsUpdate = true;
-    this.collapse.visible = up > 0.02;
+    this.collapse.visible = show && up > 0.02;
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = 0.42 * up;
-    this.shadow.visible = up > 0.02;
+    this.shadow.visible = show && up > 0.02;
     const u = seg(t, this.tLock - CHEST.snap, this.tLock);
     const closed = minJerk(u);
     // open: the lock hangs askew off the staple, its shackle raised and swung out; shut: square, a jolt

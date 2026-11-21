@@ -56,6 +56,55 @@ Every piece of the book cut to an outline (the houses, the cards, the stage, the
 - The before of any shot: add `&card=0` to the studio URL (or `--q '&card=0'` to `render/frames.ts`): no wall, and the figures' old tan edge.
 - The cut outline is read with `textureLod` inside the wall's branch: with `texture2D` the wall drew in beads along slanted edges (38.3, the roofs).
 
+## Look (sweep 10 round 3): the book has a place
+In the low wides the book was a lit band in pure black: the oak's print is very dark and nothing stood behind the desk. One control, at the top of `src/cinema/heroes/gd-book.ts` beside `GROUND_LOOK`: **`ROOM`** (every section's book takes it).
+
+| field | what it does | to change |
+|---|---|---|
+| `desk` 3.4, `reach` 58, `at` [-14, 2] | the oak gives back this many times more of the lamp in a soft pool round the book (centre `at`, world x and z; radius `reach` cm). It scales the wood's own colour, so shadows on the desk keep their depth | lower `desk` toward 2 if the desk competes with the page in a top-down wide; 1 = the oak as before |
+| `far` 0.22 | the share of the lift that reaches the whole desk | 0 = the pool only |
+| `even` 0.45 | evens the grain's contrast inside the pool (lifted as it was, the figure read as hard stripes at a low angle) | 0 = the grain as printed |
+| `day` 0.35 | the share of the lift kept in the morning (123-172: the window's shaft already shows the wood) | |
+| `bounce` 0.06 | the desk's light back onto the text block's edges (the tail edge faces the lens in the low wides and was a black band under the pages) | 0 = off |
+| `wall` 0.4, `wallSeen` 0.55, `wallDay` 2.2, `wallZ` -164, `rail` 26 | the far wall: an oak dado under plaster, painted as the candle lights it (`wallTexture()`), unlit and soft; its level follows the candle and the morning | the lens only sees its foot, at the very top of the lowest shots; its main work is the sheen below |
+| `sheen` 0.8, `sheenSoft` 4 | the wall's glow mirrored in the oiled oak by the view's angle: from low down, the desk beyond the book is a soft warm sheen that falls off, never black (31.9-34.1, 9:16's 174-195) | 0 = off; lower if the top of a low shot draws the eye from the scroll |
+
+- The before of any shot: `&room=0`.
+- The wall's colours are held grey and yellow: the film's warm grade turns any dim orange to red.
+
+## Look (sweep 10 round 3): the Great Ring's lamp (197.2-206)
+The fold-out lies 45 to 90 cm beyond the candle's reach, so the map that explains the line was the muddiest thing in its own shot. `sections/e-book.ts` **`PLATE_LAMP`**: a second warm flame held over the map, out of frame (a spot with no shadow pass, always in the scene at 0 so no shader is rebuilt).
+
+| field | what it does | to change |
+|---|---|---|
+| `intensity` 1250 | the lamp's strength | 0 = off; above about 1500 the cutaway close (200.5-201.7) goes pale |
+| `from` [4, 50, -24], `aim` [6, 0] | where it hangs from the ring's centre (x toward the fore-edge, y up, z toward the reader) and where its pool is centred | further toward -x it lights the page and the bill's red wafer goes pink (204.8) |
+| `angle` 0.56, `penumbra` 0.85 | the pool's half-angle and soft edge | wider = flatter, and the page beside the plate is lit too |
+| `p2` 0.35 | the share that comes up with the first panel; the rest with the second. It falls the same way as the plate folds back (205.75-206.5) | |
+
+- The before: `&lamp=0`.
+- **The plate's droop** (`sections/e-fold.ts` `PLATE_REST` 0.15 cm): the open plate's far edge rests this far above the desk, solved on the page's own slope at the fore-edge. Before, its last 5 cm went under the desk and the ring was cut by a ragged edge (hidden while the desk was black). `&droop=0` shows the old droop.
+- **9:16's cutaway** (`sections/e-cam.ts` `O2_P_UP` 4 cm): the frame's centre this far up the plate from the cutaway, so the ring fills the upper half and the desk under the plate's foot is a fifth of the frame, not a third.
+
+## Look (sweep 10 round 3): light through standing card
+A `book.fold()` piece standing between the lens and a light was flat grey on the side we see. `src/cinema/heroes/gd-book.ts` **`CARD_THRU`**: each face of a standing fold glows with a share of the light falling on its other face (the candle, the morning's shaft, the window), through the paper shader's warm `uGdGlow`, set per fold every frame in `GdBook.poseThru()`.
+
+| field | what it does | to change |
+|---|---|---|
+| `k` 0.22 | the share of the far face's light that comes through | 0 = off; at 0.3 the keynote's red curtains (141) glowed hot |
+| `gobo` 0.5 | the share of the window's shaft a card takes on average through the leads | |
+
+- The before: `&thru=0`. Seen most in the morning (123-173: the keynote's wings, the rocket's fins); by candle, on a fold at the page's foot.
+- This light is not shadowed (a card's own shadow can't be told from another's in the shadow maps: wrapping three's `RE_Direct`, as `gd-figures.ts` does for cards with a modelled thickness, gave nothing on a one-plane fold). A fold deep in another piece's shadow still glows a little.
+- Only `fold()` pieces: flaps, the cover and the fold-out's panels keep their tuned glows (`FLAP_GLOW`, `COVER_GLOW`, `PANEL_GLOW`).
+
+## Small fixes (sweep 10 round 3, the critic's list)
+| what | where | how |
+|---|---|---|
+| the engineer's stamp is as wide as its print (162.4-163.8) | `sections/rocket-spread.ts` `RS.stamp.w` 18.3 | the printed row is 17.8 x 2.35 cm (`rocket-art.ts` `stampImpression`); at 9.6 cm the print showed to both sides of the block while it was pressed. If the row's print changes width, change `w` with it. `&stamp=0`: the old block |
+| the potions chest is first seen on the cut into the council (72.03) | `sections/v2.ts` (`chest.update(t, show)`), `c-props.ts` `Chest.update` | it showed from 2% of its rise, in the wide's last two frames (71.97, 72.00), a grey ghost on the page. Now it is not drawn before the shot that cuts in (`TURN_IN.at + TURN_IN.dur + TURN_WIDE_AFTER`). `&chest=0`: as before |
+| the town's flap is printed like the plate round it (13.7-17.0, and near 37) | `sections/a-town.ts` `FLAP_MEADOW` | a footpath, a hedge of bushes with a gap for the path, a second flock, grass tufts on the flap's face (`pathX`, `hedgeY`, `hedgeStep`, `flock`, `tufts`). `&flap=0`: the face as before |
+
 ## Lyric hand-offs across a move of the scroll (sweep 10 round 3)
 The rule stays: a scroll changes place only between lines. How to write it so the kit hands the two lines on cleanly (`look.ts`):
 

@@ -32,6 +32,10 @@ import type { ETimes } from './e-time.ts';
 // ---------------------------------------------------------------- tweakables
 /** panel timing (s): P2 opens from "Lead" (lead before it, duration), P3 right after; folding back after "worth" */
 export const UNFOLD = { lead: 0.05, p2: 1.15, gap: 0.05, p3: 1.0 };
+/** the open plate's far edge rests this far above the desk (cm). `?droop=0` on the studio URL: the old droop (the
+ *  plate's last 5 cm under the desk) */
+const PLATE_REST = 0.15;
+const DROOP_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('droop') === '0';
 export const REFOLD = { after: 0.35, p3: 0.34, gap: 0.0, p2: 0.4 };
 /**
  * the slip's clicks: the first this long after "smashers" starts, one click every `step` s. (sweep 9, critic #11: from
@@ -783,8 +787,15 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
   book.group.updateMatrixWorld(true);
   const edge = R.point(11, 0, 0);
   const deskY = book.group.localToWorld(new THREE.Vector3(0, 0, 0)).y;
-  const drop = Math.max(0, edge.y - deskY - 0.12);
-  const droop = Math.asin(Math.min(0.25, drop / 44));
+  // (sweep 10 round 3) solved on the page's own slope at the fore-edge: the hinge's frame leans down with the page
+  // there, and with the slope left out the plate's last 5 cm went under the desk (the ring was cut by a ragged edge
+  // 5 cm short of the plate's own, seen once the plate was lit). The far edge now lies PLATE_REST cm above the oak
+  const o0 = R.point(11, 0, zA);
+  const ex = o0.clone().sub(R.point(10.8, 0, zA)).normalize(), en = R.point(11, 0, zA + 1).sub(o0).normalize();
+  const da = 44 * ex.y, db = 44 * en.y, dc = deskY + PLATE_REST - o0.y;
+  const droop = DROOP_OLD
+    ? Math.asin(Math.min(0.25, Math.max(0, edge.y - deskY - 0.12) / 44))
+    : Math.max(0, Math.acos(Math.max(-1, Math.min(1, dc / Math.hypot(da, db)))) - Math.atan2(db, da));
 
   // THE BILL: an account-book leaf tipped in on P1, pasted along its head with two red wafers (BILL)
   const billP = book.piece(BILL.w, BILL.h, {

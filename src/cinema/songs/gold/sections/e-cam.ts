@@ -103,6 +103,9 @@ const O9_P = 1.5;
 /** O3 in 9:16: the frame's centre this far left of the slip-and-note point (cm), on the page's middle, so THE BILL below
  *  the slip is whole (sweep 9, critic #2: centred on the note it was cut by the frame's left edge, "unnel, 27 km round") */
 const O3_P_X = 1.6;
+/** O2 in 9:16: the frame's centre this far up the plate from the cutaway (cm), so the ring fills the tall frame's upper
+ *  half and the desk under the plate's foot is a fifth of it, not a third (sweep 10 round 3, critic #7) */
+const O2_P_UP = 4;
 const O13_L = -2.6;
 /** O4: how far down (+) or up (-) the page the bill's shot aims from the bill (world cm) */
 const O4_AIM = { l: 2.1, p: -1.5 };
@@ -140,7 +143,7 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // desk, the great ring
   k.push(key(F.times.open1 + 0.05, F.times.open1 + 0.05 - (U.fold + TURN_FOLD.dur), view(P ? F.at('ring') : F.at('plateHigh'), P ? 39 : 40, P, { elev: 70, ap: AP_PLATE * 0.6 }), { push: 0.01 }));
   // O2 "with atom smashers": down to the tunnel cut open, its blue magnets one after another
-  k.push(key(cutawayAt(T), 0, view(F.at('cutaway'), P ? 15 : 12.5, P, { elev: 58, ap: AP_PLATE }), { cut: true, push: 0.012 }));
+  k.push(key(cutawayAt(T), 0, view(P ? F.at('cutaway').add(new THREE.Vector3(0, 0, -O2_P_UP)) : F.at('cutaway'), P ? 15 : 12.5, P, { elev: 58, ap: AP_PLATE }), { cut: true, push: 0.012 }));
   // O3 the slip clicks 82 → 79 beside the diagram; the reader's note
   k.push(key(F.times.click0 - CUT.click, 0, P ? view(F.at('slipNote').add(new THREE.Vector3(-O3_P_X, 0, 0)), 20, P, { elev: 64, ap: AP_PLATE }) : view(mid(F.at('slip'), F.at('diagram'), 0.3), 13.5, P, { elev: 64, ap: AP_PLATE }), { cut: true, push: 0.008 }));
   // O4 "at a cost far more than it's worth": the bill, the red total
