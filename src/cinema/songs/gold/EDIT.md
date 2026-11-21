@@ -42,6 +42,20 @@ One control for the whole film, at the top of `src/cinema/heroes/gd-book.ts` bes
 - More options (the lens fill `dofFill`, `aoRadius`, `contactLength`): `docs/progress/mv/sweep10/look.md`, the recipe at its top.
 - Proof pairs: `out/review/mv10/15/`. Record: `docs/progress/mv/sweep10/15.md`.
 
+## Look (sweep 10): cut card has a thickness
+Every piece of the book cut to an outline (the houses, the cards, the stage, the flaps with a `cut`) shows its wall where the lens looks past the outline at a slant: the card's pale core, bright toward the flame, dim away from it. One control, at the top of `src/cinema/heroes/gd-book.ts`: **`CARD`** (drawn in the paper shader, `PAPER_FRAG_MAP`; no new geometry).
+
+| field | what it does | to change |
+|---|---|---|
+| `thick` 0.08 | the card's thickness in cm | 0 switches the wall off; 0.04 is thin paper, 0.12 greyboard |
+| `graze` 0.3 | the widest the wall is ever drawn, at a glancing view (thick / graze) | raise toward 0.5 if a wall reads fat on a card seen edge-on |
+| `core` [0.9, 0.86, 0.76] | the core's colour (linear): paler and less yellow than the aged face | the paper figures' modelled edges take it too (`gd-figures.ts` `edgeMat`, through `cardCore()`) |
+| `turn` 0.7 | how far the wall's light turns from the face's toward a square-cut wall's | lower for a calmer edge (0 = lit as the face) |
+| `slope` 0.12 | the reach (cm) the outline's direction is read over | wider is smoother on slanted edges |
+
+- The before of any shot: add `&card=0` to the studio URL (or `--q '&card=0'` to `render/frames.ts`): no wall, and the figures' old tan edge.
+- The cut outline is read with `textureLod` inside the wall's branch: with `texture2D` the wall drew in beads along slanted edges (38.3, the roofs).
+
 ## Polish pass (2026-10-23, mv-15): the camera's rules, the talking figures, and every new constant
 The user's rule for every camera here: **hold still within a shot, or make one slow, eased move; cut between framings, never whip; no handheld drift.** Every former whip is now a hard cut on a word (chosen by `sub.frameT`, so a cut frame never averages two shots), each held shot creeps in a few per cent, and every page turn is watched in a still wide of the spread. Check any camera edit with the probe (no edits while it runs: each reloads its page):
 ```bash
