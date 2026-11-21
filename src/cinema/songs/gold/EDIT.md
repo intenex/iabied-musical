@@ -68,6 +68,8 @@ The rule stays: a scroll changes place only between lines. How to write it so th
 
 | the engineer's stamp in 9:16 | `rocket-spread.ts` `STAMP_HOVER` (z 18, zP 30, yP 12) | where the stamp comes down from and lifts away to. 9:16's tall frame held the 16:9 hover (18 cm over its row): the stamp appeared whole in one frame, sat three frames, then travelled, and parked again on its way out (162.43, 163.7). In 9:16 it starts `zP` cm up and `yP` cm up the page, out of frame, so it enters and leaves moving. If a new 9:16 framing of the row shows it parked again, raise `yP` |
 
+| a leaf's landing or lift that pops the spread's light | `v1.ts` `TURN_THIN`, `v2.ts` `TURN_IN_THIN` (through 0.8, shadow 0.25, ramp 0.25; ch1's `TURN_THIN` is the model) | a leaf standing between the candle and the spread shadows the far page and is dark on its own far face, and both cleared in one frame as it landed (18.83, 71.90) or dropped in one frame as it lifted (9:16, 34.20). While the leaf turns the candle shines `through` it and the candle's shadows lift to `shadow`, eased over `ramp` s (out over `ramp` after the landing: the standing folds' shadows come back over those frames). A turn that starts in the section before eases in over its own last half second. The leaf's light cap (`LEAF_CAP`) is off while `through` is on: if a leaf burns white under a banner, lower `through` |
+
 Check a hand-off: frames every 1/30 s across it in both aspects (`out/mv915/bin/tstrip.sh`), no line in two places, no two lines on one scroll.
 
 ## Polish pass (2026-10-23, mv-15): the camera's rules, the talking figures, and every new constant

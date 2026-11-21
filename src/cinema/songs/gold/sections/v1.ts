@@ -6,7 +6,7 @@ import { SHARED } from '../copy.ts';
 import { GdBook, bookGrade, type GdPage } from '../../../heroes/gd-book.ts';
 import { GdFigure, bandLook, preloadRoles } from '../../../heroes/gd-figures.ts';
 import { GdCrucible } from '../../../heroes/gd-crucible.ts';
-import { clamp01 } from '../../../kit/anim.ts';
+import { clamp01, seg, smooth } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v1Times, findLine, V1_LINES, introTimes, type V1Times } from './a-time.ts';
 import { TownPlate, townFolk, townNote, TOWN_FLAP } from './a-town.ts';
@@ -34,6 +34,15 @@ import { WS, drawRoom, paintRoom, drawWallDecree, drawFurnaceWall, paintFurnaceW
 /** the turn into the workshop starts on v1's downbeat; the turn back to the town this long before "If" (34.12) */
 const TURN_W = { dur: 0.82 };
 const TURN_T = { lead: 0.0, dur: 0.86 };
+/**
+ * the two leaf turns' light (sweep 10 round 3, critic #5; as ch1's TURN_THIN): a leaf standing between the candle and
+ * the spread shadows the whole far page and is itself dark on the face turned from the flame, and both clear in one
+ * frame as it lands (18.83-18.87: the furnace page and the workshop went from dim to lit between two frames) or drop
+ * in one frame as it lifts (9:16, 34.20-34.23). While a leaf turns the candle shines `through` it and the candle's
+ * shadows lift to `shadow`, eased over `ramp` s: in before the turn back to the town starts, in over the first turn's
+ * last half second (its start belongs to the intro), out after each landing
+ */
+const TURN_THIN = { through: 0.8, shadow: 0.25, ramp: 0.25 };
 /** as the page closes over them the workshop's figures fold flat (the sister as her leaf lifts, the brother as it lands) */
 const FOLD_FIGS = { sister: -0.02, brother: 0.38, dur: 0.3 };
 /** the town's folds and people fold flat as the leaf lifts (s) */
@@ -318,7 +327,15 @@ const section: CinemaSection = {
 
   update(ctx, sub) {
     const t = sub.t;
-    book.update(t);
+    {
+      const R = TURN_THIN.ramp, land1 = v1Start + TURN_W.dur, lift2 = V.ifYou - TURN_T.lead, land2 = lift2 + TURN_T.dur;
+      const thin = Math.max(
+        smooth(seg(t, land1 - 2 * R, land1 - R)) * (1 - smooth(seg(t, land1, land1 + R))),
+        smooth(seg(t, lift2 - R, lift2)) * (1 - smooth(seg(t, land2, land2 + R))),
+      );
+      book.update(t, { through: TURN_THIN.through * thin });
+      book.light.candle.shadow.intensity = 1 + (TURN_THIN.shadow - 1) * thin;
+    }
     rig.update(t);
     {
       const m = rig.at('fire');
