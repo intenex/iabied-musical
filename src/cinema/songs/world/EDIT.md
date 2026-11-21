@@ -21,6 +21,30 @@ Every print shot is paper under the bench lamp: the washi's fibres and tooth in 
 - Other media keep their own light: v3's lithograph and the atlas call `wdPaperRaw()` (the paper with no lamp or relief). Use `wdPaperRaw` in any shader that lights its own sheet.
 - Lyric slips are not shaded (HUD paper, drawn over the print), so their contrast is as before.
 
+## Look (sweep 10, round 3): the plate and the atlas as photographed sheets, the wiped bokashi (2026-11-21)
+The two other media inside the film take their own lamps' light on a real surface, as the print does; the print's gradations show the brush.
+
+| to change | where |
+|---|---|
+| see v3's plate as it was | `?wdplate=0` |
+| the plate paper's relief under the plate's lamp (v3, 118-150) | `PLATE_PHOTO` in `sections/v3-litho.ts`: `fibre`, `tooth`, `toothF` (the fine grain: close shots only), `felt` (the coarser marks: what the whole-plate shots keep), `max` (the cap) |
+| the relief in the black stone's sheen and in the black away from the lamp | `PLATE_PHOTO.sheen`, `ink` (above about 0.4 the ground reads as leather) |
+| see the atlas page as it was | `?wdatlas=0` |
+| the atlas leaf's laid lines, chain lines, tooth (bd, the close shots from 229) | `ATLAS_PHOTO` in `sections/bd-atlas.ts`: `relief` (all of it), `laid`/`laidH`, `chain`/`chainH`, `tooth`, `fibre` |
+| the aquatint ink's soft sheen | `ATLAS_PHOTO.sheen` (above about 0.006 the navy washes to grey in the close shot), `sheenPow`, `sheenBreak` |
+
+| see the smooth sky and sea ramps | `?wdbok=0` |
+| the hand-wiped bokashi (the sky's Prussian band in every view, the sea's deep far edge) | `BOKASHI` in `heroes/wd-view.ts` (above `COMMON_FRAG_HEAD`): `rag`/`ragF` (the fade front's wander), `streak`/`streakN`/`streakL` (the brush's streaks along the wipe), `bands`/`band` (one soft band a stroke; keep `band` under 1), `sky`, `sea` (each block's share; 0 = smooth) |
+
+- **Wipe another block by hand:** in its shader, `float t = wdWipe(<the ramp's 0..1 coordinate>, vec2(<along the wipe>, <across it>) / <the fade's length>, <a seed>, <strength>)`, then use `smoothstep(0.0, 1.0, t)`. The second argument must be fixed to the picture (world or local units), never the camera's distance or the screen, or the brush marks slide when the camera moves.
+- Both are functions of the sheet's own coordinates (plate units; the page's canvas px) and never of time. The plate's relief is added inside `lgLamp`, so every mark on the plate takes it; the atlas's is a bump on the page's normal before `lampLight`.
+- Both fade where the sheet is small on screen (`fwidth`): the laid lines first, so they never beat against the pixel grid in the pull-back.
+
+### Sweep 10, round 3: the critic's defects fixed (2026-11-21)
+- **The way out of the mind (81.2-81.9) goes through the paper, not through white:** `PAPER_CUT` in `sections/v2.ts` (`out`: the mind dissolves to the blank sheet's cream before the cut on "It"; `in`: the print comes up out of it). `E_FLASH` is now only what covers the read-along and the frame after the cut (cream, as before in amount). The colour is the sheet's (`WD.washi`); never raise it to white.
+- **The chimney smoke ends in a wisp** (it ended in a ruler-cut edge, plain in the heat views, 190-201): `SMOKE_TAIL` in `heroes/wd-view.ts` (the share of each band's length over which it thins to a rounded point; 0 = the old flat end).
+- **The atlas in 9:16 (228-241): the read-along sits on the table under the book**, not on the page's chequered border and cream margin: `LYRIC_PLACE_PORT` (0.915) and `B2_PORT_Y` (how far up the page 9:16's second pose looks: lower lifts the book in the frame) in `sections/bd.ts`. If you move either, check 230, 234.5 and 239 in 9:16: both lyric rows must be below the page's foot.
+
 ## Sweep 9: where the changes live (2026-11-09)
 - **The road folk** (the user's note: "super weird and walk weird ... way too simplistic"): the android, the people's walk, the last shift's schedule and the column's gaps are in the A block below (`buildAndroid`, `ANDROID_HEAD`, `ANDROID_GAIT`, `COLUMN`, `PEOPLE`, `HAND`, `baseGait`); `folk-check.mts` and `folk-where.mts` are the checks.
 - **v2 B, the mind's first line** keeps the day's cream slip to its end; the night look starts midway in the gap before the next line (`mindLookAt` in `sections/v2.ts`; it switched mid line at 64.3).
