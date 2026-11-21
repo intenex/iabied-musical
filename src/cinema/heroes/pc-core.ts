@@ -237,7 +237,14 @@ const XE_ABSORB = 0.9;
  *  angle): `z` the depths of its soft layers (cm; behind the face they fill the channels round the rods, in front
  *  they veil the face, so the rods sit IN it, as in a gas), each layer's opacity at full xenon, the feathering of its
  *  sides and top (share of the plane), and how strongly its billows take the case light from the upper left */
-const XE_BODY = { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.46, side: 0.06, top: 0.08, relief: 9 };
+const XE_FIX10 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fix10') === '0');
+/** (sweep 10 round 3: `foot` is how far below its edge the haze thins out, a share of the plane, and `billow` how far that
+ *  edge wanders; at 0.14 / 0.12 with alpha 0.46 it read as a flat grey slab with a ruled lower edge, a compositing
+ *  error. Now it thins out downward over twice the distance, hangs unevenly, and the rods show through it.
+ *  `&fix10=0` = the slab) */
+const XE_BODY = XE_FIX10
+  ? { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.37, side: 0.06, top: 0.08, relief: 9, foot: 0.27, billow: 0.22 }
+  : { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.46, side: 0.06, top: 0.08, relief: 9, foot: 0.14, billow: 0.12 };
 /** sparks: slots, and the fraction of slots alive at reaction 1 */
 const SPARKS_N = 900;
 const SPARK_DENSITY = 0.32;
@@ -829,7 +836,7 @@ const XENON_VERT = /* glsl */ `
   varying vec2 vUv;
   void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const XENON_FRAG = /* glsl */ `
-  uniform float uAmt, uT, uLit, uEdge, uSeed, uAlpha, uSide, uTop, uRelief;
+  uniform float uAmt, uT, uLit, uEdge, uSeed, uAlpha, uSide, uTop, uRelief, uFoot, uBillow;
   varying vec2 vUv;
   float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
@@ -838,8 +845,8 @@ const XENON_FRAG = /* glsl */ `
   void main(){
     vec2 o = vec2(uSeed * 3.17, uSeed * 1.31);
     // the lower edge (uEdge of the plane up from its bottom) billows slowly; above it the layer is thick
-    float e = uEdge + 0.12 * (fbm(vec2(vUv.x * 5.0 + o.x, uT * 0.07)) - 0.5) + 0.04 * sin(vUv.x * 9.0 + uT * 0.4 + uSeed);
-    float cov = smoothstep(e - 0.14, e + 0.1, vUv.y);
+    float e = uEdge + uBillow * (fbm(vec2(vUv.x * 5.0 + o.x, uT * 0.07)) - 0.5) + 0.04 * sin(vUv.x * 9.0 + uT * 0.4 + uSeed);
+    float cov = smoothstep(e - uFoot, e + 0.1, vUv.y);
     // feathered sides and top: a haze filling the core's top, never a cut card
     float side = smoothstep(0.0, uSide, vUv.x) * smoothstep(1.0, 1.0 - uSide, vUv.x);
     float top = smoothstep(1.0, 1.0 - uTop, vUv.y);
@@ -1266,6 +1273,7 @@ export class PcCore {
           uniforms: {
             uAmt: { value: 0 }, uT: { value: 0 }, uLit: { value: 1 }, uEdge: { value: 1 - 1 / 1.4 }, uSeed: { value: k * 1.7 },
             uAlpha: { value: XE_BODY.alpha }, uSide: { value: XE_BODY.side }, uTop: { value: XE_BODY.top }, uRelief: { value: XE_BODY.relief },
+            uFoot: { value: XE_BODY.foot }, uBillow: { value: XE_BODY.billow },
           },
           transparent: true,
           depthWrite: false,

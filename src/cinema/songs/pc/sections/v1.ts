@@ -66,8 +66,9 @@ const STEER = {
   shoulder: new THREE.Vector3(0.03, 0.27, 0.1),
   /** the reach: from `from` m out along the arm (off the frame), starting `lead` s before "So", the wrist over its grip
    *  `above` m up by `seat` s before "steer" (ease-in-out powers `ease`, over an arc `arc` m high); then down onto the
-   *  ball over `down` s, the fingers closing round it over `close` s from `closeAt` s into the landing */
-  reach: { from: 0.42, lead: 0.3, seat: 0.42, ease: [1.6, 2.4] as [number, number], arc: 0.025, above: 0.018, down: 0.2, closeAt: 0.06, close: 0.3 },
+   *  ball over `down` s, the fingers closing round it over `close` s from `closeAt` s into the landing (sweep 10 round 3:
+   *  `above` 0.018 with `closeAt` 0.06 put the middle finger's second bone 2.1 mm into the ball for one frame at 53.74) */
+  reach: { from: 0.42, lead: 0.3, seat: 0.42, ease: [1.6, 2.4] as [number, number], arc: 0.025, above: 0.024, down: 0.2, closeAt: 0.12, close: 0.3 },
   /** the fingers trail the wrist by up to `lag` rad at the reach's peak speed */
   lag: 0.14,
   /** the steer: from `lead` s before "steer" the lever eases `notch` (pc-room levers: 1 = pulled all the way toward the

@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hash, noise1 } from '../../../kit/anim.ts';
 import { minJerk, springStep, springKick, easeIO, move, arc, curveV3 } from '../../../kit/motion.ts';
 import { bellN, bellQ } from '../../../kit/hand-motion.ts';
-import { ROOM as ROOM_LOOK, MANUAL, phonePrintout, layFilmLook } from '../look.ts';
+import { ROOM as ROOM_LOOK, MANUAL, phonePrintout, layFilmLook, flag10 } from '../look.ts';
 import { BUILD } from '../copy.ts';
 import { PC } from '../palette.ts';
 import { ROOM, type RoomState } from '../../../heroes/pc-room.ts';
@@ -125,6 +125,10 @@ const TIPS_KEY = { lux: 1.6, from: [-130, 35, 60] as const, angle: 0.42, penumbr
 /** S2 STALL (sweep 7, lens B; it was square-on: the xenon a flat grey card, the core flat): three-quarters from the
  *  right too (yaw ° at the shot's start → end, in its one slow drift), under the same museum spot (TIPS_KEY) */
 const STALL_VIEW = { yaw: [24, 20] };
+/** S2 STALL (sweep 10 round 3; `&fix10=0` = before): ONE placard, `w` × the tags' width, up `lead` s after the cut (two
+ *  small ones came up 0.4 and 0.8 s into a 1.9 s shot and were not read), and the case's spot `lux` × TIPS_KEY's on this
+ *  shot (it was the muddiest frame in the film: the red tips and the blue water barely read) */
+const STALL_ONE = { on: flag10('fix10'), w: 1.85, wP: 1.6, lead: 0.02, lux: 2 };
 /** S10 (sweep 7): as the red tips reach the hot bottom ("first" → "hottest") the grade's bloom and halation ease down
  *  to these (the night's 0.4 / 0.3 haloed the white-hot bottom into a clipped haze that veiled the tips and the
  *  blocks' joints; the drop keeps its own, DROP_BLOOM / DROP_HALATION) */
@@ -626,6 +630,7 @@ const section: CinemaSection = {
     const plates: Record<string, HTMLCanvasElement> = {
       xenon: placard(BUILD.stall.xenon, { id: 'pc/build/pl-xenon', num: '1', w: 1100, h: 150 }),
       bottom: placard(BUILD.stall.bottom, { id: 'pc/build/pl-bottom', num: '2', w: 900, h: 150 }),
+      clogged: placard(BUILD.stall.clogged, { id: 'pc/build/pl-clogged', w: 1240, h: 150 }),
       allFour: placard(BUILD.chart.allFour, { id: 'pc/build/pl-allfour', w: 1100, h: 160, ink: PC.manualRed }),
       dial: placard(BUILD.rods.key, { id: 'pc/build/pl-dial', w: 900, h: 150 }),
     };
@@ -869,7 +874,8 @@ const section: CinemaSection = {
       core.group.updateMatrixWorld(true);
       const c = core.anchor('center');
       const from = core.group.localToWorld(c.clone().add(V(TIPS_KEY.from[0], TIPS_KEY.from[1], TIPS_KEY.from[2])));
-      st.key.set(core.group.localToWorld(c.clone()), TIPS_KEY.lux * (lights / LIGHTS_NIGHT), { from, angle: TIPS_KEY.angle, penumbra: TIPS_KEY.penumbra });
+      const lux = TIPS_KEY.lux * (sh.s === 'S2' && STALL_ONE.on ? STALL_ONE.lux : 1);
+      st.key.set(core.group.localToWorld(c.clone()), lux * (lights / LIGHTS_NIGHT), { from, angle: TIPS_KEY.angle, penumbra: TIPS_KEY.penumbra });
     } else st.key.off();
 
     // ---- camera
@@ -1217,8 +1223,13 @@ const section: CinemaSection = {
     const W = P ? 560 : 470;
     if (sh === 'S2') {
       const side = V(CORE.pitch * 2 * CORE_AT.scale, 0, 0);
-      tag(st.plates.xenon, coreW(core.anchor('top')).add(side), P ? -W * 0.5 : 140, P ? -210 : -150, W * 1.1, T.stalling0 + 0.05);
-      tag(st.plates.bottom, coreW(core.anchor('bottom')).add(side), P ? -W * 0.45 : 170, P ? 80 : -60, W * 0.9, T.stalling - 0.25);
+      if (STALL_ONE.on) {
+        const w = W * (P ? STALL_ONE.wP : STALL_ONE.w);
+        tag(st.plates.clogged, coreW(core.anchor('top')).add(side), P ? -w * 0.55 : 40, P ? -230 : -170, w, T.stalling0 - 0.12 + STALL_ONE.lead);
+      } else {
+        tag(st.plates.xenon, coreW(core.anchor('top')).add(side), P ? -W * 0.5 : 140, P ? -210 : -150, W * 1.1, T.stalling0 + 0.05);
+        tag(st.plates.bottom, coreW(core.anchor('bottom')).add(side), P ? -W * 0.45 : 170, P ? 80 : -60, W * 0.9, T.stalling - 0.25);
+      }
     }
     if (sh === 'S4a') {
       const r0 = st.rodOrder[0];
