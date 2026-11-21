@@ -48,6 +48,15 @@ export const MATH_DESK_LUX = 0.9;
  * at 0.3 leaves a soft shade under the flags and the needle.
  */
 export const GAUGE_GROUND = { contact: 0, macro: { ao: 0.3, aoRadius: 0.004 }, macroShots: ['HAIR', 'LINE', 'F-LINE', 'F-DIAL'] };
+/**
+ * The film curve on the nixie tubes (sweep 10 round 3): the shared look's `film` (a filmic shoulder: a digit's core goes
+ * hot and pale, its halo stays orange, the glass and the backplate behind it go deep), which the film as a whole leaves
+ * off because it takes the dim room toward black. Here the tubes are the picture. `full`: the shots that are the tubes
+ * from their first frame; `ramp`: the pushes that start wide on the whole gauge and end on the tubes, where the curve
+ * comes in with the push (0 at the shot's first frame, all of it at its last). `&look10=0` shows the shots without it.
+ */
+export const NIXIE_FILM = { film: 0.6, contrast: 1.2, full: ['NIXIES', 'F-NIXIES'], ramp: ['RUN', 'F-RUN'] };
+const LOOK10 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('look10') === '0');
 /** the grade's contrast for the gauge shots */
 export const GRADE_CONTRAST = 1.16;
 /** the grade's exposure for the gauge shots */
@@ -634,6 +643,12 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       cin.grade.vignette = 0.45;
       cin.grade.contrast = GRADE_CONTRAST;
       cin.grade.lift = [0.0, 0.002, 0.004];
+      // NIXIE_FILM: the film curve where the tubes are the picture
+      const nf = !LOOK10 ? 0 : NIXIE_FILM.full.includes(s.id) ? 1 : NIXIE_FILM.ramp.includes(s.id) ? smooth(seg(sub.frameT, s0, s1)) : 0;
+      if (nf > 0) {
+        cin.grade.film = NIXIE_FILM.film * nf;
+        cin.grade.filmContrast = NIXIE_FILM.contrast;
+      }
       // the film's grounding, per shot (GAUGE_GROUND; with &look10=0 both stay off)
       if (s.id !== 'MATH') cin.grade.contact = Math.min(cin.grade.contact ?? 0, GAUGE_GROUND.contact);
       if (GAUGE_GROUND.macroShots.includes(s.id) && (cin.grade.ao ?? 0) > 0) {
