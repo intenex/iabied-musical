@@ -61,6 +61,13 @@ export const HALL_NIGHT = {
   },
   /** the skylight's faint cool light on the racks (0 = none) */
   sky: 1,
+  /** THE STREAMS AS LIGHT (round 3, second pass; the critic: the hall of light trails "reads as drawn speed lines: even,
+   *  flat, pale ribbons ... in a room that stays black"). The streams along the racks draw as open-shutter lines: a
+   *  thin white-hot filament in a soft coloured falloff (`hot` 0..1, sh-trails.ts `hot`; `widen` gives the falloff
+   *  room), and the hall is exposed by them: `wash` is their light on the racks' painted steel (their own colour, blue
+   *  then violet, following their level: nothing before "Begin."), strongest on the faces along the main aisle. The
+   *  floor mirrors them already. `&trail10=0` (or `&hall10=0`) = the ribbons and the racks as they were */
+  streams: { hot: 1, widen: 1.75, wash: 0.85 },
   /** THE LEDs' OWN LIGHT on the tripod: the racks either side of the main aisle glow while Sable runs, so the legs and
    *  the camera's sides get a blue edge and stop being a cut-out (two soft lights at rack height beside the tripod;
    *  they follow the field's level and colour, so they are off before "Begin.") */
@@ -82,6 +89,11 @@ export const HALL_NIGHT = {
 };
 
 /** false with `&hall10=0` (or `&look10=0`): the hall as it was before round 3 */
+/** false with `&trail10=0` (or `&hall10=0`, `&look10=0`): the streams as flat ribbons, no wash on the racks */
+export function streamsLit(): boolean {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  return nightOn() && !(q && q.get('trail10') === '0');
+}
 export function nightOn(): boolean {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
   return !(q && (q.get('hall10') === '0' || q.get('look10') === '0'));
@@ -109,6 +121,7 @@ export const NIGHT_GLSL = /* glsl */ `
   uniform vec3 uWorkCol;
   uniform vec3 uGreenWin;  // the window's green x level
   uniform float uSkyAmb;
+  uniform vec3 uStreamWash;
   vec3 nightLight(vec3 p, vec3 N, float kWork, float kGreen){
     vec3 d = uWork.xyz - p; float r = length(d) + 1e-3;
     float nl = max(dot(N, d / r) * 0.8 + 0.2, 0.0);
@@ -127,6 +140,7 @@ export const nightUniforms = () => ({
   uWorkCol: { value: new THREE.Color(HALL_NIGHT.work.color) },
   uGreenWin: { value: new THREE.Color(0, 0, 0) },
   uSkyAmb: { value: 0 },
+  uStreamWash: { value: new THREE.Color(0, 0, 0) },
 });
 
 /** the lamp itself, the real lights, the halo and the dust. `ShHall` builds one and drives it from `update` */

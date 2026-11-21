@@ -8,7 +8,7 @@ import { SHARED } from '../songs/sixteen/copy.ts';
 import { filmLook } from '../songs/sixteen/look.ts';
 import { Trails } from './sh-trails.ts';
 import { TripodCam } from './sh-hall-tripod.ts';
-import { HALL_NIGHT, NIGHT_GLSL, NightFittings, nightOn, nightUniforms, type NightState } from './sh-hall-night.ts';
+import { HALL_NIGHT, NIGHT_GLSL, NightFittings, nightOn, nightUniforms, streamsLit, type NightState } from './sh-hall-night.ts';
 
 /**
  * THE HALL: Galvanic's GPU hall at night, the main set of No. 10 "Sixteen
@@ -418,7 +418,7 @@ const RACK_FRAG = /* glsl */ `
     vec3 H = normalize(V + vec3(0.0, 1.0, 0.0));
     float sp = pow(max(dot(Nw, H), 0.0), 40.0) * bank * 0.25;
     // the hall's night fittings (sh-hall-night.ts): the work light, the green window, the skylight on tops and upper doors
-    vec3 nightE = nightLight(vW, Nw, ${HALL_NIGHT.work.racks.toFixed(2)}, ${HALL_NIGHT.green.racks.toFixed(2)}) + uSkyAmb * vec3(0.55, 0.68, 0.9) * 0.5 * (0.2 + 0.8 * top) * (0.35 + 0.65 * mainAisle) * smoothstep(0.4, 2.4, y);
+    vec3 nightE = nightLight(vW, Nw, ${HALL_NIGHT.work.racks.toFixed(2)}, ${HALL_NIGHT.green.racks.toFixed(2)}) + uSkyAmb * vec3(0.55, 0.68, 0.9) * 0.5 * (0.2 + 0.8 * top) * (0.35 + 0.65 * mainAisle) * smoothstep(0.4, 2.4, y) + uStreamWash * (0.3 + 0.7 * mainAisle) * smoothstep(0.05, 0.7, y);
     vec3 c = col * (fluor + spill + dawn + nightE + vec3(0.006, 0.012, 0.016)) + sp * vec3(0.8, 0.9, 1.0) + emisC;
     c = applyHaze(c, vW);
     gl_FragColor = vec4(c, 1.0);
@@ -1364,12 +1364,17 @@ export class ShHall {
       u.uSpd.value = S.speed ?? 1;
       u.uCurlAmt.value = S.curlSize ?? 1;
       u.uRiseH.value = S.riseHeight ?? 6;
+      // the streams as light (HALL_NIGHT.streams): hot lines, and their wash on the racks
+      const lit = streamsLit() ? 1 : 0;
+      const NS = HALL_NIGHT.streams;
       this.streams.update(
         s.t,
-        { exposure: S.exposure ?? 2.2, open: S.open, close: S.close, width: S.width ?? 1, shift: S.violet ? { color: SH.violet, amount: S.violet } : undefined, tailFade: 0.5 },
+        { exposure: S.exposure ?? 2.2, open: S.open, close: S.close, width: (S.width ?? 1) * (lit ? NS.widen : 1), hot: lit * NS.hot, shift: S.violet ? { color: SH.violet, amount: S.violet } : undefined, tailFade: 0.5 },
         cin.pxH,
       );
-    }
+      const shut = S.open !== undefined && s.t < S.open ? 0 : S.close !== undefined && s.t > S.close ? 0 : 1;
+      (U.uStreamWash.value as THREE.Color).copy(lin(SH.cherenkov)).lerp(lin(SH.violet), S.violet ?? 0).multiplyScalar(lit * NS.wash * Math.min(1, lv) * shut);
+    } else (U.uStreamWash.value as THREE.Color).setRGB(0, 0, 0);
   }
 
   /** world point of a named thing (HUD callouts, look-at targets) */
