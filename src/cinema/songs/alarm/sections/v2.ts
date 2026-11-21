@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { REEL } from '../look.ts';
+import { AL_FACES } from '../faces.ts';
 import { SHARED, V2 } from '../copy.ts';
 import { AL } from '../palette.ts';
 import { FilmStock, Intertitle, loadFilmFonts, filmT, drawDecoFrame, silver } from '../../../heroes/al-film.ts';
@@ -93,6 +94,12 @@ const DINGHY_FLOAT = 0.3;
 /** the rail shot: from outboard past a lettered lifebuoy (soft, foreground), arcing slowly to the millionaire at the
  *  rail with THE GAUGE on its post behind him; focus racks from the buoy to him on "millionaire" */
 const RAIL_CAM = { from: new THREE.Vector3(3.55, 1.22, 1.55), to: new THREE.Vector3(3.1, 1.3, 1.6), at: new THREE.Vector3(-0.3, 1.38, -0.75), fov: 34, fovP: 54, rack: [1.35, 3.5] as [number, number] };
+/** (sweep 10, lift 3) THE MILLIONAIRE'S FACE at the rail: under his top hat, turned down to the boat, it was black for
+ *  the one second he is on screen ("We're safer here!" needs a pleased face). A soft lamp from the camera's side, a
+ *  little toward the deck's arc, level with his face, no shadow, in the rail shot only (it is the boarding shot's
+ *  photoflood, `boardKey`, moved: the deck's other shots keep their pixels). `at` is where it stands from
+ *  his head (m, deck axes: +x aft along the rail toward the camera, +z outboard), `i` its power. `?alface=0` = before */
+const RAIL_FACE = { i: 1.9, at: new THREE.Vector3(0.75, -0.02, 1.05), angle: 0.4, dist: 4 };
 /** the deck's lifebuoys (x on the rail): one next to the rail's opening, in the rail and boarding shots' foreground */
 const BUOYS = [-7.4, 2.55];
 /** the boarding shot (r3): high, from forward and outboard over the boat's bow, looking aft along the rail, so No. 8
@@ -497,6 +504,25 @@ const section: CinemaSection = {
     const W = (v: THREE.Vector3) => deck.group.localToWorld(v);
     const boatY = 2.85 - DECK.boatHang - drop;
     pm.millionaire.update(t, { ...uc, visible: shot.id === 'rail', pos: { x: 0.55, y: 0, z: -0.4 }, yaw: 0.55, arms: 'rail', look: W(new THREE.Vector3(0.9, -0.6, 2.4)), lookAmt: 0.55, smile: 0.55 });
+    // (sweep 10, lift 3) the millionaire's face lamp is the boarding's photoflood, moved for the rail shot (RAIL_FACE): no
+    // new light, so every other deck shot renders the same program and the same pixels
+    if (AL_FACES && shot.id === 'rail') {
+      const head = deck.group.worldToLocal(pm.millionaire.anchor('head'));
+      boardKey.target.position.copy(deckStage.worldToLocal(deck.group.localToWorld(head.clone())));
+      boardKey.position.copy(deckStage.worldToLocal(deck.group.localToWorld(head.add(RAIL_FACE.at))));
+      boardKey.angle = RAIL_FACE.angle;
+      boardKey.penumbra = 1;
+      boardKey.distance = RAIL_FACE.dist;
+      boardKey.decay = 2;
+      boardKey.intensity = RAIL_FACE.i;
+    } else {
+      boardKey.position.copy(BOARD_KEY.pos);
+      boardKey.target.position.copy(BOARD_KEY.at);
+      boardKey.angle = BOARD_KEY.angle;
+      boardKey.penumbra = BOARD_KEY.penumbra;
+      boardKey.distance = BOARD_KEY.range;
+      boardKey.decay = 1.4;
+    }
     // (r3) her step into No. 8 (BOARD_STEP): a walk to the opening facing out, a step over the gunwale and down into
     // the boat, a turn to face her friend. r1/r2 slid her along one eased arc while she turned her back, so her feet
     // passed through the gunwale and she reached the boat walking backwards

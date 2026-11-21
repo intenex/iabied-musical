@@ -1,6 +1,6 @@
 import { MN } from '../palette.ts';
 import { SHARED, V1 } from '../copy.ts';
-import { UI, wallpaper, statusBar, lockClock, bannerStack, appFrame, suggest, suggestLayout, caption, rrect, uiText, checkmark, type Banner, type SuggestLayout } from '../../../heroes/mn-ui.ts';
+import { UI, wallpaper, statusBar, lockClock, bannerStack, bannerHeight, appFrame, suggest, suggestLayout, caption, rrect, uiText, checkmark, type Banner, type SuggestLayout } from '../../../heroes/mn-ui.ts';
 import { drawOrb } from '../../../heroes/mn-orb.ts';
 import { withoutTextAudit } from '../../../kit/fit.ts';
 import type { V1Times } from './v1-time.ts';
@@ -468,7 +468,18 @@ export function drawDistill(c: CanvasRenderingContext2D, t: number, T: V1Times, 
 }
 
 // ------------------------------------------------------------------ V1g the late-night notification
-export const LATE_BANNER = { x: 12, y: 268, w: UI.w - 24 };
+/** `?mnlate=0` on the URL shows LATE as it was before sweep 10 round 3 (the banner at its kit size, the old 9:16 camera) */
+export const LATE_OLD = typeof location !== 'undefined' && location.search.includes('mnlate=0');
+/** the banner on the lock screen. `scale`: how large it is drawn (1 = the kit's banner, its words 15 pt: about 19 px
+ *  tall in 16:9 and 17 px in 9:16, too small to read on a phone, and this banner is the picture that explains the
+ *  line; at 1.38 the words wrap to two lines, as a long notification does, and the English breaks after its first
+ *  sentence: at 1.3 it left "talk?" alone on the second line) */
+export const LATE_BANNER = { x: 12, y: 268, w: UI.w - 24, scale: LATE_OLD ? 1 : 1.38 };
+/** the banner's height on the screen (UI points): the tap and the press find its middle with this */
+export function lateBannerH(): number {
+  const S = LATE_BANNER.scale;
+  return bannerHeight({ app: V1.lateApp, body: V1.lateBody, t0: 0 }, LATE_BANNER.w / S) * S;
+}
 /** V1g: the lock screen; Sable-mini's notification slides in on "And"; the thumb taps it on "alone" */
 export function drawLate(c: CanvasRenderingContext2D, t: number, T: V1Times, look: { breath: number }) {
   wallpaper(c, R, t, { glow: 0.6, dim: 0.35 });
@@ -477,11 +488,15 @@ export function drawLate(c: CanvasRenderingContext2D, t: number, T: V1Times, loo
   const b: Banner = { app: V1.lateApp, body: V1.lateBody, t0: T.and - 0.05, icon: 'orb', look: { t, breath: look.breath } };
   // on the tap the banner presses (a slight shrink and brighten)
   const press = seg(t, T.alone - 0.08, T.alone) * (1 - seg(t, T.alone + 0.15, T.alone + 0.4));
+  const S = LATE_BANNER.scale;
+  const mid = LATE_OLD ? LATE_BANNER.y + 50 : LATE_BANNER.y + lateBannerH() / 2;
   c.save();
-  c.translate(UI.w / 2, LATE_BANNER.y + 50);
+  c.translate(UI.w / 2, mid);
   c.scale(1 - 0.03 * press, 1 - 0.03 * press);
-  c.translate(-UI.w / 2, -(LATE_BANNER.y + 50));
-  bannerStack(c, LATE_BANNER.x, LATE_BANNER.y, LATE_BANNER.w, [b], t, { id: 'mini/v1/late', drop: 26 });
+  c.translate(-UI.w / 2, -mid);
+  c.translate(LATE_BANNER.x, LATE_BANNER.y);
+  c.scale(S, S);
+  bannerStack(c, 0, 0, LATE_BANNER.w / S, [b], t, { id: 'mini/v1/late', drop: 26 / S });
   c.restore();
   void withoutTextAudit;
 }

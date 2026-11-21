@@ -99,10 +99,17 @@ const PIPETTE_CAM = { d: 0.98, dP: 1.2, up: 0.1, upP: 0.07, fov: 38 };
 const TOLL_RESERVE = 0.36;
 /** S6: the basin shot starts this long after the second "gasoline" (the flash pans fire on "press") */
 const BASIN_AFTER = 0.5;
-/** S6b: the cut to the gauge, this long before "safe" */
-const SAFE_LEAD = 0.28;
-/** S7 the page: cut in this long after "be" starts; spin duration */
-const PAGE = { after: -0.24, spin: 0.5 };
+/** S6b: the cut to the gauge, this long before "safe" (negative = after it). (sweep 10, critic round 3 #2: "four
+ *  pictures in six seconds ... the hand-wash itself, the picture the line is about, is on screen for 1.0 s") it was
+ *  0.28: the stunt had 1.16 s and the gauge 0.78 s. Now the stunt holds through "It's safe" (1.54 s, Midgley says it in
+ *  the picture) and the gauge takes "as can be!": the knob turns the SAID ALOUD needle onto SAFE AS CAN BE, landing on
+ *  the word in SAFE_KNOB.on (it had already landed before the cut), and holds to the calendar */
+const SAFE_LEAD = -0.1;
+const SAFE_KNOB = { on: 'be' as const, turn: 0.45, reach: 0.8, rest: 0.3 };
+/** S7 the page (the newspaper whose headline repeats the stunt): `show` false = left out (the same critic row: it was
+ *  the fourth picture in six seconds; the stunt and the gauge share its 1.5 s). true: cut in `after` s after "be"
+ *  starts; spin duration */
+const PAGE = { show: false, after: -0.24, spin: 0.5 };
 /** S8 the calendar: from "(Then" + CAL_AT (s) */
 const CAL_AT = -0.05;
 /** S8: the 1923 leaf tears off TEAR s before "second"; AGAIN lands STAMP s after it */
@@ -161,7 +168,7 @@ function cuts() {
     toll: T.proven + TOLL_AFTER,
     basin: T.gasoline2 + BASIN_AFTER,
     safe: T.safe - SAFE_LEAD,
-    page: T.be + PAGE.after,
+    page: PAGE.show ? T.be + PAGE.after : Infinity,
     cal: T.then + CAL_AT,
     smile: T.timeEnd + SMILE_AFTER,
   };
@@ -212,7 +219,7 @@ const section: CinemaSection = {
     gauge.ease('red', T.poison - RED_HIT.lead, T.poison + RED_HIT.land, G.reading, { over: 0.06 });
     gauge.ease('black', T.poison - RED_HIT.lead + 0.1, T.poison + RED_HIT.land + 0.12, G.reading, { over: 0.03 });
     gauge.knob(T.proven - KNOB.lead, T.proven, G.polite);
-    gauge.knob(T.safe - 0.45, T.safe, G.stops[0]);
+    gauge.knob(T[SAFE_KNOB.on] - SAFE_KNOB.turn, T[SAFE_KNOB.on], G.stops[0]);
     gauge.tremble('red', T.poison + 0.4, Infinity, 0.005);
     // the press (D's): the ETHYL slide, the front page, the calendar leaves
     slide = await LanternSlide.create(cin, { id: 'alarm/v1/ethyl', ink: ethylInk, dye: ethylDye, window: 'round' });
@@ -361,6 +368,7 @@ const section: CinemaSection = {
     const raise = minJerk(seg(ftN, T.notion - 0.25, T.notion + 0.25)) * (1 - minJerk(seg(ftN, T.twentyOne + 0.2, T.twentyOne + 0.6)));
     // Midgley: at the bench (door, pipette at the engine, the smile), at the basin (the stunt)
     const atBasin = s === 'basin' || s === 'safe';
+    lab.keyFor(atBasin);
     const atEngine = s === 'pipette';
     const mPos = atBasin ? new THREE.Vector3(LAB.basin.x, 0, LAB.basin.z - 0.42) : atEngine ? new THREE.Vector3(LAB.engine.x + PIPETTE_STAND.x, 0, LAB.engine.z + PIPETTE_STAND.z) : LAB.midgley.clone();
     const mWorld = (v: THREE.Vector3) => lab.group.localToWorld(v.clone());
@@ -422,8 +430,8 @@ const section: CinemaSection = {
     // the official's gloved hand on the ALARM knob (gauge shots only)
     official.group.visible = s === 'gauge' || s === 'safe';
     if (official.group.visible) {
-      const reachT0 = s === 'gauge' ? T.proven - KNOB.lead - 0.45 : T.safe - 0.8;
-      const reachT1 = s === 'gauge' ? T.proven + 0.35 : T.safe + 0.3;
+      const reachT0 = s === 'gauge' ? T.proven - KNOB.lead - 0.45 : T[SAFE_KNOB.on] - SAFE_KNOB.reach;
+      const reachT1 = s === 'gauge' ? T.proven + 0.35 : T[SAFE_KNOB.on] + SAFE_KNOB.rest;
       const inT = minJerk(seg(t, reachT0, reachT0 + 0.4));
       const outT = minJerk(seg(t, reachT1, reachT1 + 0.45));
       const reach = inT * (1 - outT);

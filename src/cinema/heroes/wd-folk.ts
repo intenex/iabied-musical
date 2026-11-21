@@ -37,6 +37,15 @@ export const androidSpeed = () => (COLUMN.stride * COLUMN.perBeat * SONG.bpm) / 
 export const SHADOW = { ink: '#232B46', amt: 0.62, reach: 0.25, maxK: 1.5, minK: 0.85, dir: [0.52, 0.85] as [number, number], edge: 0.012 };
 /** the line: its width in world units, and the design px it stays between */
 export const KEY_LINE = { world: 0.011, min: 0.7, max: 2.6 };
+/** the walkers as the print's own people (sweep 10, round 3; `?wdworks=0` is the before, with wd-view WORKS_PRINT): close up the
+ *  key line is cut bolder (`key`: its width in world units; far off it stays the hairline `KEY_LINE.min`), and the colour
+ *  blocks land a hair off the key (`slip`, design px), as a block printed a touch out of register does */
+export const FIG_PRINT = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdworks') === '0'),
+  key: 0.0165,
+  keyMax: 3.0,
+  slip: [0.85, -0.55] as [number, number],
+};
 /** the light the second block is cut for (world): up, from the sun's side, a little towards us */
 const BLOCK_LIGHT = new THREE.Vector3(-0.58, 0.68, 0.45).normalize();
 
@@ -169,7 +178,7 @@ function figureMaterial(o: FigInk): PrintMaterial {
       uWet: { value: 0 },
       uAlpha: { value: 1 },
       uGrainAmt: { value: o.grain ?? 0.28 },
-      uSlip: { value: new THREE.Vector2(0, 0) },
+      uSlip: { value: FIG_PRINT.on ? new THREE.Vector2(...FIG_PRINT.slip) : new THREE.Vector2(0, 0) },
       uSeed: { value: s * 0.618 },
       uHeat: { value: 0 },
       uOver: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -223,9 +232,9 @@ function hullMaterial() {
       uSheet: PRINT_SHARED.uSheet,
       uStroke: PRINT_SHARED.uStroke,
       uStrokeP: PRINT_SHARED.uStrokeP,
-      uWorld: { value: KEY_LINE.world },
+      uWorld: { value: FIG_PRINT.on ? FIG_PRINT.key : KEY_LINE.world },
       uMinPx: { value: KEY_LINE.min },
-      uMaxPx: { value: KEY_LINE.max },
+      uMaxPx: { value: FIG_PRINT.on ? FIG_PRINT.keyMax : KEY_LINE.max },
       uInk: { value: disp(WD.sumi) },
       uAlpha: { value: 1 },
       uOver: { value: new THREE.Vector4(0, 0, 0, 0) },

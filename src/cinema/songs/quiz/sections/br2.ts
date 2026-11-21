@@ -47,6 +47,9 @@ import { EndlessShaft } from './br2-tower.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the folded protein: height above the turntable, scale, spin speed (rad/s) */
+/** the medal's year finishes engraving this long after "twenty-four" starts (on "four"), so 2024 reads whole for about
+ *  ten frames before the cut (it finished 0.1 s before the word's end: four frames; sweep 10 r3 critic item 9) */
+const YEAR_DONE = 0.24;
 const FOLD_AT = { lift: 0.66, scale: 0.82, spin: 0.35 };
 /** the snap starts this long after "AlphaFold" (the residues fly over FOLD.wave + FOLD.snap, br1-protein.ts) */
 const SNAP_LAG = 0.0;
@@ -345,7 +348,7 @@ const section: CinemaSection = {
     ph.render(ctx.cin);
     W.B.page.update(t, { rev: allPrinted(), count: BR1.paper.subFinal, pct: BR1.paper.computerPct });
     // the medal's year is engraved over "Twenty twenty-four"
-    W.medal.engrave(seg(t, T.twenty + 0.05, T.twentyFourEnd - 0.1));
+    W.medal.engrave(seg(t, T.twenty + 0.05, T.twentyFour + YEAR_DONE));
   },
 
   update(ctx, sub: SubFrame) {

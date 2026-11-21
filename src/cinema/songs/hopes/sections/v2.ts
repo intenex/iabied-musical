@@ -59,6 +59,9 @@ const A_SHOOT = 0.0;
 /** A: the camera: close on the tube's mouth, following the letter down onto the card */
 const A_CAM = { l: [new THREE.Vector3(0.48, 0.24, 0.3), new THREE.Vector3(0.37, 0.26, 0.4)], p: [new THREE.Vector3(0.56, 0.42, 0.44), new THREE.Vector3(0.4, 0.44, 0.5)] };
 const A_FOV = { l: 34, p: 50 };
+/** the read-along is dark ink (VOICES_ON_PAPER) from B's cut until this shot's cut: B only (round 3; it was 'D', and C's
+ *  line sat on the dark blotter in dark ink) */
+const INK_UNTIL: 'C' | 'D' = 'C';
 /** B: the ledger lies on the blotter; the camera drifts from the table (left page) to the verdict (right page) */
 const LEDGER_AT = new THREE.Vector3(SET.cardAt.x - 0.02, SET.cardAt.y, SET.cardAt.z - 0.02);
 const LEDGER_YAW = -0.04;
@@ -471,7 +474,9 @@ const section: CinemaSection = {
     // and the next line used to rise in under the old one while "do!" was still sung (four lines of heavy caps over a
     // card printing the same words); now it waits until the old line has risen out of its way
     // (sweep 8: over the ledger's pale pages, dark ink: the pale words needed a dark smudge behind them to read at all)
-    const led = !!S && t >= S.cuts.B && t < S.cuts.D;
+    // (round 3, the critic's row 4: C's line sits on the dark blotter below the book, not on its pages, and the dark ink
+    // was close to unreadable there on a phone: dark ink over the ledger's pages only, through INK_UNTIL)
+    const led = !!S && t >= S.cuts.B && t < S.cuts[INK_UNTIL];
     return { ...(led ? VOICES_ON_PAPER : VOICES), place: ctx.cin.portrait ? 0.84 : 'low', clearFirst: true };
   },
 

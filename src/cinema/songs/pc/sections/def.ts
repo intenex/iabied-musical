@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK, phonePrintout } from '../look.ts';
+import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK, phonePrintout, layFilmLook } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { softStrike, type RoomState } from '../../../heroes/pc-room.ts';
@@ -176,6 +176,7 @@ const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[
 
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     set = await buildSet(ctx);
     spill = new CurseSpill(ctx.group);
     build(ctx);

@@ -114,6 +114,11 @@ const RAIN_LAG = 0.1;
 const HERO_LEAD = 0.05;
 /** ... and springs upright this long before "zero" */
 const UP_LEAD = 0.0;
+/** shot D's flat lay, 16:9: the view slides this far (m, toward the lens's foot) so the packet pile sits in the upper
+ *  two thirds and the read-along's row stays off the packets' printing (55.2-56.1) */
+const FLATLAY_SHIFT_L = 0.13;
+/** shot D's flat lay, 16:9: the lens's height over the pedestal (m; 0.78 before the shift, a touch wider now) */
+const FLATLAY_HIGH_L = 1.0;
 /** the packets' scale on the pedestal (1 = real size) */
 const PACKET_SCALE = 3.1;
 /** shot E: the chili lands this long after "peppers"; its scale; the flare ramps from "burn" over FLARE_UP */
@@ -600,11 +605,11 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
       // a top-down flat lay as the packets rain; a cut on "zero" to a high 3/4 as the hero packet springs
       // upright and the tag swings onto the rail behind it (a slow creep in each)
       const e = ft < T.zero - CUT_LEAD ? 0 : 1;
-      const top = P ? V3(0.0, 0.95, 0.1) : V3(0.0, 0.78, 0.09);
+      const top = P ? V3(0.0, 0.95, 0.1) : V3(0.0, FLATLAY_HIGH_L, 0.09 + FLATLAY_SHIFT_L);
       const tq = P ? V3(0.03, 0.22, 1.25) : V3(0.05, 0.2, 0.95);
       const lp = top.clone().lerp(tq, e);
       pos = local('sugar', lp.x, lp.y + 0.03 * (1 - e) * minJerk(seg(t, a, T.zero - CUT_LEAD)), lp.z - 0.05 * e * minJerk(seg(t, T.zero - CUT_LEAD, b)));
-      tgt = local('sugar', 0, lerp(0.0, P ? 0.24 : 0.2, e), lerp(0.0, -0.06, e));
+      tgt = local('sugar', 0, lerp(0.0, P ? 0.24 : 0.2, e), lerp(P ? 0.0 : FLATLAY_SHIFT_L, -0.06, e));
       fov = fovFor(ctx, lerp(26, 32, e), 0.62);
       ap = lerp(0.003, 0.005, e);
       focus = pos.distanceTo(local('sugar', 0, lerp(0.0, 0.05, e), 0.0));

@@ -56,6 +56,31 @@ import { Dust } from '../../../dust.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the time-lapse: the acorn splits over "grows"; the tree grows from "grows" to GROW_END s before "tons" */
+/** B7's brass note (BONUS.note) beside the slice: its card size (m), its offset in the camera's right/up frame (beside():
+ *  9:16 halves dx and grows dy) and scale. 9:16 has a narrower, taller card (three shorter rows) set nearer the trunk: the
+ *  16:9 card ran off the tall frame's right edge ("MOS", "FROM THE A"; sweep 10 r3 critic item 3). */
+const NOTE_TAG = {
+  l: { w: 0.9, h: 0.2, dx: 0.44, dy: 0.2, scale: 0.78, lines: 2 },
+  p: { w: 0.5, h: 0.26, dx: 0.0, dy: 0.24, scale: 0.9, lines: 3 },
+};
+/** B6's molecule tags beside the hero leaf: offsets in beside()'s camera frame, the pull toward the lens (m) and the scale. 9:16 sets
+ *  THE CARBON STAYS a little in from the left edge (it touched it) and THE OXYGEN GOES up and left of the molecule, a
+ *  little nearer the lens: on the right a leaf covered its X and a near branch crossed it (sweep 10 r3 critic item 3). */
+const B6_TAGS = {
+  l: { co2: [-0.34, 0.18, 0.15, 1], oxygen: [0.3, 0.2, 0.15, 1], carbon: [-0.32, -0.16, 0.15, 1] },
+  p: { co2: [-0.34, 0.18, 0.15, 1], oxygen: [-0.23, 0.21, 0.28, 0.84], carbon: [-0.22, -0.16, 0.15, 1] },
+} as const;
+
+/** B6-B7 ("It spins the air to wood, a factory run on sun!"): a soft warm shade behind the read-along's band, centre y,
+ *  half-width and half-height (fractions of the frame) and its darkness at the centre. The line sat on the white floor
+ *  and backdrop glare and its unsung words nearly vanished, most in 9:16 (sweep 10 r3 critic item 5). a 0 for none. */
+const LYRIC_POOL = { l: { y: 0.84, rx: 0.34, ry: 0.075, a: 0.42 }, p: { y: 0.835, rx: 0.56, ry: 0.07, a: 0.55 } };
+
+/** the follow spot on the hostess in the shots where she sings at her lectern (B1 "Bonus round!", B5 "It's the air!", B8
+ *  the tree's wide): her soft warm key, as in her other shots (v1, ch1 C8: level 0.9, the pool's radius 0.6 at her chest).
+ *  Without it she had no key and read as a dark bronze doll (sweep 10 r3 critic item 2). level 0 for none. */
+const HOSTESS_KEY = { shots: ['B1', 'B5', 'B8'] as string[], level: 0.9, aimY: 1.46, radius: 0.6 };
+
 const GROW_END = 0.25;
 /** B2: the macro on the acorn pushes this much of the way in; the cut to the plinth comes this long before "grows" (s);
  *  from there the camera rises this far (m) with the crown by "so" */
@@ -397,7 +422,7 @@ const section: CinemaSection = {
       co2: showTag(cin, { name: BONUS.co2, sub: BONUS.co2Sub, w: 0.36, h: 0.14, id: 'quiz/bonus/tag-co2' }),
       carbon: showTag(cin, { name: BONUS.carbon, sub: BONUS.carbonSub, w: 0.36, h: 0.14, id: 'quiz/bonus/tag-carbon' }),
       oxygen: showTag(cin, { name: BONUS.oxygen, sub: BONUS.oxygenSub, w: 0.36, h: 0.14, id: 'quiz/bonus/tag-oxygen' }),
-      note: showTag(cin, { name: BONUS.note, w: 0.9, h: 0.2, tone: 'brass', id: 'quiz/bonus/tag-note' }),
+      note: showTag(cin, { name: BONUS.note, w: NOTE_TAG[cin.portrait ? 'p' : 'l'].w, h: NOTE_TAG[cin.portrait ? 'p' : 'l'].h, lines: NOTE_TAG[cin.portrait ? 'p' : 'l'].lines, tone: 'brass', id: 'quiz/bonus/tag-note' }),
     };
     for (const k of Object.keys(tags) as (keyof typeof tags)[]) ctx.group.add(tags[k].card.group);
     W = { S, hostess, skeptic, podium, lectern, tree, scale, sirens, co2, row, sun, motes, halo, tags, heroLeaf: new THREE.Vector3(), top: new THREE.Vector3(0, STUDIO.plinthTopY, STUDIO.slots.plinth.z) };
@@ -477,7 +502,8 @@ const section: CinemaSection = {
     W.S.update(cin, {
       t,
       ...studioBeat(ctx.clock, t),
-      lights: { foh: Math.max(show, 0.3 * sunOn), down: show, mid: show, up: show, back: show, exhibit: s === 'B2' ? 1 : 0, spill: show },
+      lights: { foh: Math.max(show, 0.3 * sunOn), down: show, mid: show, up: show, back: show, exhibit: s === 'B2' ? 1 : 0, spill: show, follow: HOSTESS_KEY.shots.includes(s) ? HOSTESS_KEY.level : 0 },
+      follow: { target: HOSTESS_AT().add(V(0, HOSTESS_KEY.aimY, 0.02)), radius: HOSTESS_KEY.radius },
       special: sunOn > 0.001 ? { pos: SUN.pos, target: SUN.aim, color: SUN.color, power: SUN.power * sunOn, angle: SUN.angle } : undefined,
       haze: 1 + sunOn,
       bulbs: 1 - 0.6 * sunOn,
@@ -516,10 +542,12 @@ const section: CinemaSection = {
     W.halo.scale.setScalar(0.22);
     (W.halo.material as THREE.SpriteMaterial).opacity = 0.55 * hk;
     W.tags.seed.pose(t, { at: top.clone().add(V(-0.1, 0.07, 0.06)), cam: cp, t0: T.seed - 0.05, show: s === 'B2' ? 1 - smooth(seg(t, T.seedEnd + 0.25, T.seedEnd + 0.5)) : 0 });
-    W.tags.co2.pose(t, { at: beside(m0.leaf, -0.34, 0.18), cam: cp, t0: T.air2 + 0.1, show: s === 'B6' && t < T.wood2 + 0.05 ? 1 : 0 });
-    W.tags.oxygen.pose(t, { at: beside(m0.leaf, 0.3, 0.2), cam: cp, t0: T.wood2 + 0.15, show: s === 'B6' ? 1 : 0 });
-    W.tags.carbon.pose(t, { at: beside(m0.leaf, -0.32, -0.16), cam: cp, t0: T.wood2 + 0.3, show: s === 'B6' ? 1 : 0 });
-    W.tags.note.pose(t, { at: beside(sliceTop(), 0.44, 0.2, 0.1), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0, scale: 0.78 });
+    const bt = B6_TAGS[cin.portrait ? 'p' : 'l'];
+    W.tags.co2.pose(t, { at: beside(m0.leaf, bt.co2[0], bt.co2[1], bt.co2[2]), scale: bt.co2[3], cam: cp, t0: T.air2 + 0.1, show: s === 'B6' && t < T.wood2 + 0.05 ? 1 : 0 });
+    W.tags.oxygen.pose(t, { at: beside(m0.leaf, bt.oxygen[0], bt.oxygen[1], bt.oxygen[2]), scale: bt.oxygen[3], cam: cp, t0: T.wood2 + 0.15, show: s === 'B6' ? 1 : 0 });
+    W.tags.carbon.pose(t, { at: beside(m0.leaf, bt.carbon[0], bt.carbon[1], bt.carbon[2]), scale: bt.carbon[3], cam: cp, t0: T.wood2 + 0.3, show: s === 'B6' ? 1 : 0 });
+    const nt = NOTE_TAG[cin.portrait ? 'p' : 'l'];
+    W.tags.note.pose(t, { at: beside(sliceTop(), nt.dx, nt.dy, 0.1), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0, scale: nt.scale });
   },
 
   shutter: (ctx, t) => (shotAt(t) === 'B2' && t > T.grows ? 0.3 : 0.5),
@@ -535,10 +563,29 @@ const section: CinemaSection = {
       W.tags.oxygen.leader(cin, P0.O1.clone().lerp(P0.O2, 0.5), 0.9 * smooth(seg(t, T.wood2 + 0.2, T.wood2 + 0.5)));
       W.tags.carbon.leader(cin, P0.C, 0.9 * smooth(seg(t, T.wood2 + 0.35, T.wood2 + 0.6)));
     }
-    drawVerdict(cin, t, T.buzz1, 'buzz');
-    drawVerdict(cin, t, T.buzz2, 'buzz');
+    // (the skeptic's red ✕ stays on his shots: it carried over the cut onto the hostess singing the right answer in B5,
+    // sweep 10 r3 critic item 6)
+    if (s !== 'B5') {
+      drawVerdict(cin, t, T.buzz1, 'buzz');
+      drawVerdict(cin, t, T.buzz2, 'buzz');
+    }
     // (B5: the ✓ beside her, not over her face; 9:16 above her over the board)
     drawVerdict(cin, t, T.ding, 'ding', shotAt(t) === 'B5' ? (cin.portrait ? B5_TICK.p : B5_TICK.l) : undefined);
+    // B6-B7: a soft warm shade under the read-along, like the trunk's reflection on the floor (LYRIC_POOL)
+    if (s === 'B6' || s === 'B7') {
+      const lp = cin.portrait ? LYRIC_POOL.p : LYRIC_POOL.l;
+      const c = cin.hud;
+      c.save();
+      c.translate(cin.W * 0.5, cin.H * lp.y);
+      c.scale(cin.W * lp.rx, cin.H * lp.ry);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(14,10,6,${lp.a})`);
+      g.addColorStop(0.55, `rgba(14,10,6,${lp.a * 0.6})`);
+      g.addColorStop(1, 'rgba(14,10,6,0)');
+      c.fillStyle = g;
+      c.fillRect(-1, -1, 2, 2);
+      c.restore();
+    }
     void ATOM;
   },
 

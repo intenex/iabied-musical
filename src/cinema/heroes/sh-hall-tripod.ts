@@ -92,6 +92,8 @@ function bellowsGeometry(r0: number, r1: number, L: number, folds: number) {
  *  depth in front of the box's centre, the winding key on top (box-local) and the key's turn once wound (the intro's
  *  hand winds it from KEY_FROM to this; every later section shows it wound; sweep 9: −0.55, so the hand that winds it
  *  is seen from the back, its thumb on the key's near face); a hand that winds it uses these */
+/** the timer dial's hours that carry no numeral: the digital readout's plate sits over them (the ticks stay) */
+const DIAL_NO_NUMERAL = [6, 10];
 export const TIMER = { yaw: 0.55 + Math.PI, face: 0.026, key: new THREE.Vector3(0, 0.09, 0), wound: -0.55 };
 
 /** the tripod's head (tripod-local) */
@@ -472,6 +474,9 @@ export class TripodCam {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     for (let i = 0; i < 16; i += 2) {
+      // (sweep 10 round 3: no 6 and no 10, as on a real dial with a window: the readout's plate covered half of each,
+      // so the close shots showed a stray "1" and half a "6" beside it; their hour ticks stay)
+      if (DIAL_NO_NUMERAL.includes(i)) continue;
       const a = (i / 16) * Math.PI * 2;
       c.fillText(String(i === 0 ? 16 : i), Math.sin(a) * 160, -Math.cos(a) * 160);
     }

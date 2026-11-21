@@ -127,6 +127,11 @@ const ARM_REST = { x: 0.33, y: 0.9, z: -0.02 };
  */
 const BEHOLD_LIFT = { exposure: 0.06, tau: 0.35, attack: 0.08 };
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
+/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+ *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
+ *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
+ *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table). */
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** look-dev only: &ghdebug=1 in the render URL flattens the light and the lens */
@@ -548,6 +553,10 @@ const section: CinemaSection = {
     g.grain = GRADE.grain;
     g.contrast = GRADE.contrast;
     g.saturation = GRADE.saturation;
+    g.ao = LOOK.ao;
+    g.aoAngle = LOOK.aoAngle;
+    g.contact = LOOK.contact;
+    g.film = LOOK.film;
     g.flash = 0;
     g.exposure = GRADE.exposure + BEHOLD_LIFT.exposure * kick(t, T.behold + 0.1, BEHOLD_LIFT.tau, BEHOLD_LIFT.attack);
     g.fade = 1 - smooth(seg(t, 0, 0.12));

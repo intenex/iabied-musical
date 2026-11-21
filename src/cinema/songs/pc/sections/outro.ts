@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { MANUAL } from '../look.ts';
+import { MANUAL, layFilmLook } from '../look.ts';
 import { fontsReady } from './e-art.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
 import { Page, END_DIALS } from './outro-page.ts';
@@ -52,6 +52,10 @@ const JET_RISE_FROM = 'safe';
 const EXPOSURE = 1.32;
 /** the end card's frame: this much wider than region B (a margin round the printed rules) */
 const END_WIDE = 1.07;
+/** the film's grounding (look.ts FILM_LOOK) on the printed plate: none. The plate is ink on paper, and the kettle is drawn
+ *  from a model, so a crease's shade landed inside its handle and under its spout as a grey smudge the engraver never cut
+ *  (sweep 10 round 3). 1 = the film's value */
+const PLATE_GROUNDING = 0;
 /** the lamp: its level, dimming a little as the band decays at the end */
 const LAMP_END_DIM = 0.12;
 
@@ -74,6 +78,7 @@ function jetAt(t: number, T: OutroTimes) {
 
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     await fontsReady();
     const T = outroTimes(ctx);
     const { cin } = ctx;
@@ -154,6 +159,8 @@ const section: CinemaSection = {
     cin.shot(pos, target, { fov: FOV, aperture: 0.0006 * (1 - land) + 0.0002 });
     cin.scene.background = new THREE.Color('#0b0806');
     const g = cin.grade;
+    g.ao = (g.ao ?? 0) * PLATE_GROUNDING;
+    g.contact = (g.contact ?? 0) * PLATE_GROUNDING;
     g.exposure = EXPOSURE * seg(t, T.start - 0.05, T.start + 0.35);
     g.bloom = 0.05;
     g.halation = 0.04;

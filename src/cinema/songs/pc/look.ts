@@ -1,4 +1,26 @@
 import type { LyricLook } from '../../kit/lyrics.ts';
+import type { Cinema, Grade } from '../../cinema.ts';
+
+/**
+ * THE FILM'S SHARED LOOK (sweep 10; the recipe: docs/progress/mv/sweep10/look.md). Laid on every shot's grade before the
+ * section's own `update`, so one shot can still override a field (`cin.grade.ao = 0`).
+ *   - `ao`       how dark a crease or a contact gets: a label plate on its panel, a meter in its cut-out, a lever's base on
+ *                the desk, the chart's rail over its paper. 0 = off; the house 0.7 was too heavy on this dim room
+ *   - `aoRadius` how far a crease's shade reaches, in metres. PINNED at 12 mm: left unset it follows the focus distance
+ *                (about 6 cm in a mid shot), and every lamp and meter on the dark panels wore a wide black halo
+ *   - `contact`  the short shadow where a thing touches what it stands on, cast from the shot's key light
+ * Not used, on purpose: `film` (the filmic curve burnt the lit lamp lenses to a white disc and took the dim room down
+ * toward black) and `dofFill` (no shot here breaks its blur into copies).
+ * `&look10=0` on the studio URL (or `--q '&look10=0'` on render/frames.ts) shows the film as it was before.
+ * Recipes: ./EDIT.md "Look: the grounding (the film's shared look)".
+ */
+export const FILM_LOOK: Partial<Grade> = { ao: 0.45, aoRadius: 0.012, contact: 0.6 };
+
+/** every section's `setup` calls this (a render can start in any section) */
+export function layFilmLook(cin: Cinema) {
+  const off = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look10') === '0';
+  cin.filmLook = off ? {} : { ...FILM_LOOK };
+}
 
 /** how long the empty label or strip takes to grow for a longer line (s): one line swaps for the next nearly in place, with
  *  no blank strip on screen for a beat (the kit's default 0.2 s read as a glitch at every long line; sweep 8) */

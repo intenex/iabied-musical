@@ -71,6 +71,10 @@ const NUZZLE_SOLVE_WINGS = (NUZZLE_DEV.solveWings ?? 0) > 0;
 const A_CAM = { off: new THREE.Vector3(0.38, 0.16, 1.15), fov: [50, 70] };
 /** B: over their shoulders (offset from the pair) */
 const B_CAM = { off: new THREE.Vector3(0.22, 0.08, 0.6), fov: [40, 60] };
+/** A and B as ONE eased push (sweep 10 r3 critic #2: the cut A -> B on the same axis at ~1.4x read as a jump cut):
+ *  the camera travels from A's wide to B's over-the-shoulder end across both shots (the shots' words and notes keep
+ *  their times). `?cnoutpush=0` = the cut as before */
+const AB_PUSH = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnoutpush') === '0') };
 /** C: the camera in front of their faces (offset from between their heads), landscape / portrait */
 const C_CAM = { l: new THREE.Vector3(0.34, 0.02, -0.82), p: new THREE.Vector3(0.24, 0.05, -0.95) };
 /** C: how far the camera pushes in over the shot (fraction of its distance) */
@@ -86,6 +90,16 @@ const NEST_LIGHT = 0.45;
 const FOV_SOFT = 6;
 /** grade */
 const GRADE = { ...NIGHT_GRADE, vignette: 0.48 };
+/** C (and D's first frames, where "...I hope so." still stands): the sky behind the last line. Facing them, the camera
+ *  looks into the horizon glow and the haze, a grey-teal sky on which the lyric's soft dark ground read as a smudge
+ *  (sweep 10 r3 critic #3, worst in 9:16). Here the sky is the deep night the rest of the outro has: `glow` the
+ *  horizon glow (1 = as before), `exposure` the sky's brightness (1 = as before), eased back over `out` s into D.
+ *  Look-dev `?cnoutsky=glow=1;exposure=1` = before */
+const C_SKY = { glow: 0, exposure: 0.5, out: 1.2 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnoutsky') : null;
+  if (q) for (const kv of q.split(';')) (C_SKY as Record<string, number>)[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -168,6 +182,14 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const b = shotEnd(s);
   const u = easeInOutCubic(seg(t, a, b));
   const c = pairC();
+  if (AB_PUSH.on && (s === 'A' || s === 'B')) {
+    // one push from A's opening frame to B's closing frame (AB_PUSH)
+    const k = easeInOutCubic(seg(t, shotStart('A'), shotEnd('B')));
+    const to = B_CAM.off.clone().add(V3(-0.04, 0.0, -0.1));
+    const pos = c.clone().add(A_CAM.off.clone().lerp(to, k));
+    const { tgt, focus, fov } = pairAndStar(pos, lerp(P ? A_CAM.fov[1] : A_CAM.fov[0], P ? B_CAM.fov[1] : B_CAM.fov[0], k), P);
+    return { pos, tgt, fov, focus, ap: 0.004 };
+  }
   switch (s) {
     case 'A': {
       const pos = c.clone().add(A_CAM.off).add(V3(-0.1, 0.02, -0.25).multiplyScalar(u));
@@ -360,6 +382,11 @@ const section: CinemaSection = {
         defocus: s === 'A' || s === 'B' ? 0.18 : 0.1,
         // the moons have set: the little yellow star is the brightest point in this sky
         moons: 0,
+        // C_SKY: the deep night behind the last line in C, easing back over D's first moments
+        ...(() => {
+          const k = s === 'C' ? 1 : s === 'D' ? 1 - smooth(seg(t, shotStart('D'), shotStart('D') + C_SKY.out)) : 0;
+          return { glow: lerp(1, C_SKY.glow, k), exposure: lerp(1, C_SKY.exposure, k) };
+        })(),
       },
       fireflies: 1,
       dew: late ? 0.5 : 1,

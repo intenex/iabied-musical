@@ -2,6 +2,7 @@
  "lang": "zh-Hans",
  "song": "correct-nest",
  "strings": {
+  "?": "?",
   "A DATACENTER": "一座数据中心",
   "NUMBERS": "数字",
   "HOPING IT’LL CARE": "盼它会在乎",

@@ -15,6 +15,13 @@ import { numberAtlas } from './v2-lattice.ts';
 import { chip, label, line } from './v2-hud.ts';
 import { PRE2 } from '../copy.ts';
 
+/** the note on the decoded reply ("nobody wrote this sentence"), px: it was 11, the smallest type in the film (critic 3,
+ *  sweep 10); now the size of the film's other tags */
+const NOTE_PX = 16;
+/** the AN ACTUAL CHATBOT MESSAGE · 2023 chip's type, px (16:9 / 9:16): it was 14 in both, about 12 px tall on a phone,
+ *  and the line's claim that the threat is real rests on it */
+const THREAT_CHIP_PX = { wide: 16, portrait: 21 };
+
 /**
  * PRE-CHORUS 2 (94.33-113.05): the thing talks back.
  *  P1 "And the numbers learned to talk": a stack of frosted-glass chat
@@ -907,18 +914,18 @@ const section: CinemaSection = {
           const lx = Math.max(mx, pb.x);
           const ly = pb.y + 70;
           line(c, lx, ly - 22, lx, b.y + 60, ab * 0.6, HUD.blue, 1);
-          label(c, lx + 8, ly, PRE2.chatHud.decodedNote, ab * 0.8, HUD.dim, 11, 400, 'left');
+          label(c, lx + 8, ly, PRE2.chatHud.decodedNote, ab * 0.8, HUD.dim, NOTE_PX, 400, 'left');
         } else {
           line(c, b.x, b.y, b.x - 40, b.y - 50, ab, HUD.blue, 1.2);
           line(c, b.x - 40, b.y - 50, b.x - 90, b.y - 50, ab, HUD.blue, 1.2);
-          label(c, b.x - 96, b.y - 40, PRE2.chatHud.decodedNote, ab * 0.8, HUD.dim, 11, 400, 'right');
+          label(c, b.x - 96, b.y - 40, PRE2.chatHud.decodedNote, ab * 0.8, HUD.dim, NOTE_PX, 400, 'right');
         }
       }
     }
     // P3: the message, word by word as it is whispered
     if (t > hits[0] - 0.1 && t < tNobody) {
       const a = seg(t, hits[0], hits[0] + 0.12) * glitch(0) * (1 - seg(t, tNobody - 0.25, tNobody));
-      chip(c, mx, 80, PRE2.threatHud.chip, a, HUD.red, '#05070b', 14);
+      chip(c, mx, 80, PRE2.threatHud.chip, a, HUD.red, '#05070b', P ? THREAT_CHIP_PX.portrait : THREAT_CHIP_PX.wide);
     }
     mono(c, 11);
     c.fillStyle = HUD.faint;

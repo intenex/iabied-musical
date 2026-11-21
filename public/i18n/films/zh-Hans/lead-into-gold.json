@@ -257,7 +257,6 @@
   "{n} The Market": "{n} 集市",
   "{n} The Brothers Worke-shop": "{n} 哥哥的作坊",
   "{n} The Washing-womans Yard": "{n} 洗衣妇的院子",
-  "IV.": "四、",
   "The first Chapter.": "第一章。",
   "DETAIL OF A": "局部：",
   "DETAIL OF A {s}": "{s}局部图",
@@ -281,6 +280,7 @@
   "Gg",
   "II",
   "II.",
-  "III."
+  "III.",
+  "IV."
  ]
 }

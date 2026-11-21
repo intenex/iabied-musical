@@ -76,16 +76,34 @@ export const PYLON = {
  * floods' light on the stands falls away up the tiers (they are trained on the pitch).
  */
 export const LIGHT_SHAPE = {
-  /** each pylon's share of the light (NE, SE, SW, NW): neighbours alternate, so every stand's two far pylons are a
-   *  key and a fill (1, 1, 1, 1 = the old even light; keep the mean near 1) */
-  share: [1.3, 0.72, 1.3, 0.72],
+  /** each pylon's share of the light (NE, SE, SW, NW): the scoreboard end's two pylons are the key, the other end's
+   *  the fill, so each long stand is brightest at its key end and falls away along its length, and a bowed card has a
+   *  lit side (1, 1, 1, 1 = the old even light; keep the mean near 1). Round 1 alternated them (1.3, 0.72, 1.3, 0.72):
+   *  a stand's near pair then cancelled its far pair and the stand stayed even from end to end. The scoreboard faces
+   *  the fill end's pylons, so its wash (BOARD_LIGHT.fill in sd-board.ts) is raised to match: change both together */
+  share: [1.4, 0.6, 0.6, 1.4],
   /** the key pylons' tint and the fill pylons' tint (linear multipliers): a warm key, a cooler fill */
   keyTint: [1.0, 0.975, 0.93] as [number, number, number],
   fillTint: [0.9, 0.97, 1.08] as [number, number, number],
   /** the floods' light on the stands: full up to `fallY0` m over the pitch, down to `fallTop` of it by `fallY1` m */
   fallY0: 14,
-  fallY1: 50,
-  fallTop: 0.78,
+  fallY1: 46,
+  fallTop: 0.68,
+  /**
+   * THE SPILL'S REACH (sweep 10, round 2: the wides). The lamps are trained on the pitch; what lands on the stands is
+   * spill, and it thins with the distance from each lamp head, so a stand seen across the pitch is brightest at its key
+   * pylon's end and falls away toward the other (it was one even sheet from end to end).
+   *   reach     0 = no falloff (the old even stand) … 1 = the full inverse square
+   *   reachAt   the distance (m) at which the spill is at its nominal level (a head to the middle of the far stand)
+   *   reachMin / reachMax   the falloff's floor and ceiling (so the far end never goes black, the near end never burns)
+   *   reachY0 / reachY1     it fades in between these heights (m): the pitch and the people on it keep their even light
+   */
+  reach: 1,
+  reachAt: 250,
+  reachMin: 0.85,
+  reachMax: 2,
+  reachY0: 2,
+  reachY1: 8,
 };
 /**
  * THE HAZE'S GLOW (sweep 10): the damp air between the lens and a surface scatters the lamps' light forward, so the
@@ -99,6 +117,50 @@ export const HAZE_GLOW = {
   /** the haze the lens looks through is at least this many times the flat density (the glow needs air to show in) */
   thick: 1,
 };
+/**
+ * THE LAMPS' HALOS IN THE SKY (sweep 10, round 2): the same glow, carried on past the rim into the night sky, so a lamp
+ * head stands in a soft halo and the sky over the stand is not one flat navy (SKY_FRAG in sd-stadium.ts reads it).
+ *   gain   the share of the haze's glow the sky shows (0 = the old flat sky)
+ *   low    the haze is a layer over the bowl: the halo keeps this share straight up and all of it at the horizon
+ */
+export const SKY_HALO = { gain: 0.55, low: 0.35 };
+/**
+ * THE SCOREBOARD'S SPILL (sweep 10, round 2): the board's lit face and its work lamps wash the tiers under it, so the
+ * crowd below the board reads as people when the key comes from the board's own end (those tiers face the fill end).
+ * It is a soft local light at the board (sd-stadium.ts places it from the board's mount), and it follows the pylons'
+ * level, so it goes out with the floods.
+ *   gain    its strength next to the board, in a pylon's units (0 = none)
+ *   tint    the lamps' warm colour (linear)
+ *   half    the distance (m) at which it has fallen to half; range: where it ends (keep it under about 95 m, or it
+ *           reaches the long stands' ends)
+ *   up/out  where it sits: metres over the face's bottom edge, metres in front of the face
+ *   wrap    how far it wraps round a body (0 = a point lamp, 1 = even from every side): the face is 30 m of lit board
+ *   pool    how much of the frame's pool of floodlight (setPool) applies to it (1 = like the floods)
+ *   full    the pylons' summed light (r + g + b) with every bank on (sd-board.ts uses the same number)
+ */
+export const BOARD_SPILL = {
+  gain: 5,
+  tint: [1.0, 0.9, 0.74] as [number, number, number],
+  half: 30,
+  range: 90,
+  up: 4,
+  out: 6,
+  wrap: 0.4,
+  pool: 1,
+  full: 26,
+};
+/**
+ * `?sdwide=0` on the page's address shows the film BEFORE round 2's wides, for before/after pairs: round 1's light
+ * (alternating key and fill, no reach, the gentler fall up the tiers), no halos in the sky, no spill from the board,
+ * no crowd shade (CROWD_SHADE in sd-cards-glsl.ts), the board's old wash (BOARD_LIGHT.fill in sd-board.ts) and no
+ * key of its own on the intro's close (S5_KEY in sections/intro.ts). The constants are read once, when the page loads.
+ */
+export const WIDE_LOOK = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdwide') === '0');
+if (!WIDE_LOOK) {
+  Object.assign(LIGHT_SHAPE, { share: [1.3, 0.72, 1.3, 0.72], fallY1: 50, fallTop: 0.78, reach: 0 });
+  SKY_HALO.gain = 0;
+  BOARD_SPILL.gain = 0;
+}
 
 export const PYLONS: Pylon[] = (() => {
   const out: Pylon[] = [];
@@ -191,6 +253,8 @@ export const SDL_U = {
   sdlPool: { value: new THREE.Vector4(0, 0, 1, 1) },
   /** x tan(half vertical fov), y aspect, z the pool's outer radius, w how much wider than tall it is */
   sdlPoolK: { value: new THREE.Vector4(1, 1.78, 2, 1) },
+  /** the scoreboard's spill (BOARD_SPILL): xyz where it sits in the world, w 1 once the stadium has placed it */
+  sdlSpill: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
 
 export const SDL_GLSL = /* glsl */ `
@@ -202,10 +266,23 @@ export const SDL_GLSL = /* glsl */ `
   #define SDL_HAZE_GAIN ${HAZE_GLOW.gain.toFixed(4)}
   #define SDL_HAZE_G ${HAZE_GLOW.g.toFixed(3)}
   #define SDL_HAZE_THICK ${HAZE_GLOW.thick.toFixed(3)}
+  #define SDL_REACH ${LIGHT_SHAPE.reach.toFixed(3)}
+  #define SDL_REACH_AT ${LIGHT_SHAPE.reachAt.toFixed(2)}
+  #define SDL_REACH_MIN ${LIGHT_SHAPE.reachMin.toFixed(3)}
+  #define SDL_REACH_MAX ${LIGHT_SHAPE.reachMax.toFixed(3)}
+  #define SDL_REACH_Y0 ${LIGHT_SHAPE.reachY0.toFixed(2)}
+  #define SDL_REACH_Y1 ${LIGHT_SHAPE.reachY1.toFixed(2)}
   uniform vec3 sdlP[SDL_N]; uniform vec3 sdlD[SDL_N]; uniform vec3 sdlC[SDL_N]; uniform vec3 sdlK[SDL_N];
   uniform float sdlR[SDL_N];
   uniform vec3 sdlAmb, sdlFogC; uniform float sdlFogD, sdlTime;
-  uniform vec4 sdlPool, sdlPoolK;
+  #define SDL_SPILL_GAIN ${BOARD_SPILL.gain.toFixed(3)}
+  #define SDL_SPILL_TINT vec3(${BOARD_SPILL.tint.map((v) => v.toFixed(3)).join(', ')})
+  #define SDL_SPILL_HALF ${BOARD_SPILL.half.toFixed(2)}
+  #define SDL_SPILL_RANGE ${BOARD_SPILL.range.toFixed(2)}
+  #define SDL_SPILL_WRAP ${BOARD_SPILL.wrap.toFixed(3)}
+  #define SDL_SPILL_POOL ${BOARD_SPILL.pool.toFixed(3)}
+  #define SDL_SPILL_FULL ${BOARD_SPILL.full.toFixed(2)}
+  uniform vec4 sdlPool, sdlPoolK, sdlSpill;
   // the pool of floodlight in this frame (setPool): the banks are trained on what the shot is about, and the light falls
   // away toward the frame's edges (never below sdlPool.w), so a stunt stands lit in a dark bowl, not on a flat grey one
   float sdlPoolAt(vec3 p){
@@ -220,9 +297,26 @@ export const SDL_GLSL = /* glsl */ `
   vec3 sdlE(int i, vec3 p, out vec3 L){
     vec3 d = sdlP[i] - p; float r = length(d); L = d / max(r, 1e-4);
     float cone = sdlK[i].z > 0.5 ? 1.0 : smoothstep(sdlK[i].x, sdlK[i].y, dot(-L, sdlD[i]));
-    if (i < SDL_PYL) cone *= sdlPoolAt(p) * mix(1.0, SDL_FALL_TOP, smoothstep(SDL_FALL_Y0, SDL_FALL_Y1, p.y));
+    if (i < SDL_PYL) {
+      cone *= sdlPoolAt(p) * mix(1.0, SDL_FALL_TOP, smoothstep(SDL_FALL_Y0, SDL_FALL_Y1, p.y));
+      // the spill on the stands thins with the distance from the lamp head (LIGHT_SHAPE.reach)
+      float q = SDL_REACH_AT / max(r, 1.0);
+      cone *= mix(1.0, clamp(q * q, SDL_REACH_MIN, SDL_REACH_MAX), SDL_REACH * smoothstep(SDL_REACH_Y0, SDL_REACH_Y1, p.y));
+    }
     float fall = sdlR[i] > 0.0 ? 1.0 / (1.0 + r*r / (sdlR[i]*sdlR[i]*0.04)) * (1.0 - smoothstep(sdlR[i]*0.7, sdlR[i], r)) : 1.0;
     return sdlC[i] * cone * fall;
+  }
+  // the scoreboard's wash on the tiers under it (BOARD_SPILL): its irradiance at p times how much of it a surface
+  // facing n takes (a wide source, so it wraps round a body)
+  vec3 sdlSpillOn(vec3 p, vec3 n){
+    if (sdlSpill.w <= 0.0) return vec3(0.0);
+    vec3 d = sdlSpill.xyz - p; float r = length(d);
+    if (r >= SDL_SPILL_RANGE) return vec3(0.0);
+    vec3 s = sdlC[0] + sdlC[1] + sdlC[2] + sdlC[3];
+    float lvl = clamp((s.x + s.y + s.z) / SDL_SPILL_FULL, 0.0, 1.0);
+    float fall = (1.0 - smoothstep(SDL_SPILL_RANGE * 0.6, SDL_SPILL_RANGE, r)) / (1.0 + r * r / (SDL_SPILL_HALF * SDL_SPILL_HALF));
+    float nl = max(dot(n, d / max(r, 1e-4)) * (1.0 - SDL_SPILL_WRAP) + SDL_SPILL_WRAP, 0.0);
+    return SDL_SPILL_TINT * (SDL_SPILL_GAIN * sdlSpill.w * lvl * fall * nl * mix(1.0, sdlPoolAt(p), SDL_SPILL_POOL));
   }
   void sdlShade(vec3 p, vec3 n, vec3 v, float shin, out vec3 dif, out vec3 spec){
     dif = sdlAmb * (0.6 + 0.4 * n.y); spec = vec3(0.0);
@@ -234,6 +328,7 @@ export const SDL_GLSL = /* glsl */ `
       vec3 h = normalize(L + v);
       spec += E * pow(max(dot(n, h), 0.0), shin) * (shin + 8.0) * 0.0398 * nl;
     }
+    dif += sdlSpillOn(p, n);
   }
   // the same, with each pylon's light scaled by vis (x NE, y SE, z SW, w NW: 0 = in the bowl's shadow); the
   // stadium bakes it per seat (seatVisibility()) and per vertex of its concrete
@@ -248,6 +343,7 @@ export const SDL_GLSL = /* glsl */ `
       vec3 h = normalize(L + v);
       spec += E * pow(max(dot(n, h), 0.0), shin) * (shin + 8.0) * 0.0398 * nl;
     }
+    dif += sdlSpillOn(p, n);
   }
   // sdlShadeV plus a glossy coat over the surface (card stock's varnish, a poncho, wet paint): coat is the coat's
   // highlight from every lamp (GGX at roughness rough, Fresnel from f0; add it to the colour as it is), and back
@@ -274,6 +370,7 @@ export const SDL_GLSL = /* glsl */ `
       float F = f0 + (1.0 - f0) * pow(1.0 - max(dot(v, h), 0.0), 5.0);
       coat += E * (D * G * F * nl);
     }
+    dif += sdlSpillOn(p, n);
   }
   // the haze's colour along a ray from the lens (unit rd): the flat haze plus each pylon's forward-scattered glow
   vec3 sdlHazeC(vec3 rd){

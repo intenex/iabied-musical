@@ -421,6 +421,29 @@ export class ClothSurface {
 }
 
 // ---------------------------------------------------------------- THE LINEN
+/**
+ * LINEN WITH RELIEF FROM A STEP BACK (sweep 10, lift 2; EDIT.md › Look). The weave's bump fades below about a pixel a
+ * thread, and from one to three metres the ground was plain cream with faint tone streaks: paper, not cloth. A
+ * hand-woven linen keeps a relief at that distance: its thick (slubbed) threads stand in runs, along the warp and
+ * along the weft, and the light catches the side of each run that faces it. So the picture lamps over the hanging draw
+ * the weft runs (lit above, shaded below), and the low sun draws the warp runs as it rakes along the cloth.
+ *   `relief`: how steep the runs stand (the tilt of the cloth's normal across one run; 0 = off, the frames as before);
+ *   `coarse`: runs per metre of the broad relief that still reads in wide shots (the fine one is the tone streaks'
+ *     own 380 a metre, so a lighter streak is also the raised one); `coarseK`: its share of `relief`;
+ *   `fade`: [a, b] in runs per pixel: each relief is whole below a, gone above b (no detail finer than the pixels:
+ *     nothing to shimmer in a move);
+ *   `swing`: the most the relief may brighten or darken the cloth's light, as a share (0.05 = five percent), with a
+ *     soft knee. A light that rakes along the cloth (the low sun on "And win", 115 s) would otherwise draw the warp
+ *     runs as hard stripes, where the lamps from above draw them gently (0.08 still read as corduroy there);
+ *     0 = no cap.
+ * Shading only: the cloth's shape, the stitches and their shadows don't move. A/B without editing: `?wllinen=0`
+ * (try a strength with `&wllinenk=0.3`, a cap with `&wllinens=0.1`).
+ */
+export const LINEN_LOOK = { relief: 0.22, coarse: 130, coarseK: 0.5, fade: [0.22, 0.5] as [number, number], swing: 0.05 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wllinen') === '0') LINEN_LOOK.relief = 0;
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('wllinenk')) LINEN_LOOK.relief = Number(new URLSearchParams(location.search).get('wllinenk'));
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('wllinens')) LINEN_LOOK.swing = Number(new URLSearchParams(location.search).get('wllinens'));
+const LLK = { on: LINEN_LOOK.relief > 0, f: (v: number) => v.toFixed(4) };
 const LINEN_VERT = /* glsl */ `
 ${CLOTH_GLSL}
 uniform vec4 uRect; // x0, y0, w, h
@@ -486,8 +509,28 @@ void main(){
   col *= 0.9 + 0.16 * mott * uAge + 0.04 * vnoise(vec3(vQ * 14.0, 1.0));
   col = mix(col, col * vec3(1.03, 0.95, 0.8), uAge * 0.6 * smoothstep(0.45, 0.85, mott));
   // the streaks a slubbed linen shows from a step back: thicker and thinner threads in runs, each way
-  float streak = vnoise(vec3(vQ.x * 380.0, vQ.y * 9.0, 2.0)) * 0.6 + vnoise(vec3(vQ.x * 9.0, vQ.y * 380.0, 5.0)) * 0.4;
+  float runW = vnoise(vec3(vQ.x * 380.0, vQ.y * 9.0, 2.0)); float runF = vnoise(vec3(vQ.x * 9.0, vQ.y * 380.0, 5.0));
+  float streak = runW * 0.6 + runF * 0.4;
   col *= 1.0 + (streak - 0.5) * mix(0.05, 0.12, smoothstep(0.2, 0.8, px));
+${
+  LLK.on
+    ? `  // LINEN_LOOK: the runs of thick threads as relief (the fine runs are the streaks above, the broad ones their own),
+  // each faded by its own size in pixels; the tilt is the height's step over half a run, toward the lower side
+  vec3 nFlat = n;
+  {
+    vec2 mpp = vec2(fwidth(vQ.x), fwidth(vQ.y));
+    vec2 k1 = 1.0 - smoothstep(${LLK.f(LINEN_LOOK.fade[0])}, ${LLK.f(LINEN_LOOK.fade[1])}, mpp * 380.0);
+    vec2 k2 = (1.0 - smoothstep(${LLK.f(LINEN_LOOK.fade[0])}, ${LLK.f(LINEN_LOOK.fade[1])}, mpp * ${LLK.f(LINEN_LOOK.coarse)})) * ${LLK.f(LINEN_LOOK.coarseK)};
+    float cz = ${LLK.f(LINEN_LOOK.coarse)};
+    float sx = k1.x * (vnoise(vec3(vQ.x * 380.0 + 0.5, vQ.y * 9.0, 2.0)) - runW)
+             + k2.x * (vnoise(vec3(vQ.x * cz + 0.5, vQ.y * 4.0, 11.0)) - vnoise(vec3(vQ.x * cz, vQ.y * 4.0, 11.0)));
+    float sy = k1.y * (vnoise(vec3(vQ.x * 9.0, vQ.y * 380.0 + 0.5, 5.0)) - runF)
+             + k2.y * (vnoise(vec3(vQ.x * 4.0, vQ.y * cz + 0.5, 13.0)) - vnoise(vec3(vQ.x * 4.0, vQ.y * cz, 13.0)));
+    n = normalize(n - (X * sx + Y * sy * (front ? 1.0 : -1.0)) * ${LLK.f(LINEN_LOOK.relief * 2)});
+  }
+`
+    : ''
+}
   // old stains and foxing, faint
   float stain = smoothstep(0.62, 0.8, fbm3(vec3(vQ * 6.0, 9.0)));
   col = mix(col, col * vec3(0.93, 0.86, 0.72), stain * 0.35 * uAge);
@@ -504,7 +547,17 @@ void main(){
   if (!front) col = mix(col, uLining, 0.35);
   // light: wrapped diffuse (linen scatters), a little warp sheen, and light through the cloth
   vec3 irr = hallIrrSoft(vW, n, 0.25);
-  vec3 c = col * irr;
+${
+  LLK.on && LINEN_LOOK.swing > 0
+    ? `  // LINEN_LOOK.swing: the relief's share of the light, soft-capped (a raking light can't draw hard stripes)
+  {
+    vec3 irr0 = hallIrrSoft(vW, nFlat, 0.25);
+    float d = dot(irr, vec3(0.2126, 0.7152, 0.0722)) / max(dot(irr0, vec3(0.2126, 0.7152, 0.0722)), 1e-4) - 1.0;
+    irr = irr0 + (irr - irr0) * inversesqrt(1.0 + d * d / ${LLK.f(LINEN_LOOK.swing * LINEN_LOOK.swing)});
+  }
+`
+    : ''
+}  vec3 c = col * irr;
   vec3 hv = normalize(V + uSunDir);
   float an = pow(max(0.0, 1.0 - abs(dot(mix(Y, X, 1.0 - warpTop), hv))), 18.0) * (1.0 - lod) * 0.25;
   c += uSunCol * sunMask(vW) * an * 0.12;
@@ -647,9 +700,18 @@ export const BACKGLOW = { soft: 0.06, k: 0.35 };
  *   `throw`: under the big soft window key a stitch's shadow on the linen fell wholly under the stitch itself. Its throw
  *     is now at least `throw` × the thread's width, and its blur is capped at `soft` (hallKey's softness), so each
  *     stitch has a fine soft shadow on the side away from the windows. The sun's own shadows are untouched.
- * A/B without editing: `?wlthread=0` (all three off, the frames as before sweep 10).
+ *   `far`: [a, b], pixels across a thread's width on screen, measured along the pixel's long side on the cloth:
+ *     `proud` and the dark half of `lustre` are whole at b pixels a thread or more and gone at a or fewer. Down the
+ *     gallery (the wides at 0-7, 132-135, 184-190, 242-245 s) the eye sees only each thread's near flank, and with the
+ *     light beyond it that flank is all "the side away": every stitched figure went near-black, a print, where the
+ *     close-ups show blue, ochre and red wool (sweep 10 round 3, critic 19 #4). [0, 0] = no fade (as before round 3).
+ *   `flat`: 0..1, how much the far view's wool is lit as the cloth it lies on (the cloth's normal for the thread's
+ *     own, and an even occlusion), so far figures are colour blocks on linen, not their threads' dark flanks.
+ * A/B without editing: `?wlthread=0` (all off, the frames as before sweep 10), `&wlfar=0` (the far fade off).
  */
-export const THREAD_LOOK = { lustre: 0.6, bias: 0.34, power: 7, white: 0.05, proud: 0.55, throw: 0.55, soft: 0.3 };
+export const THREAD_LOOK = { lustre: 0.6, bias: 0.34, power: 7, white: 0.05, proud: 0.55, throw: 0.55, soft: 0.3, far: [0.7, 2.2] as [number, number], flat: 0.7 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlfar') === '0') THREAD_LOOK.far = [0, 0];
+if (typeof location !== 'undefined' && (new URLSearchParams(location.search).get('wlfar') ?? '').includes(':')) THREAD_LOOK.far = new URLSearchParams(location.search).get('wlfar')!.split(':').map(Number) as [number, number];
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlthread') === '0') Object.assign(THREAD_LOOK, { lustre: 0, proud: 0, throw: 0, soft: 9 });
 const TLK = { on: THREAD_LOOK.lustre > 0 || THREAD_LOOK.proud > 0, f: (v: number) => v.toFixed(4) };
 const RAKE_GLSL = /* glsl */ `
@@ -771,9 +833,19 @@ void main(){
     float gl = dot(col, vec3(0.3, 0.55, 0.15));
     col = max(mix(vec3(gl), col, 1.3), 0.0);
   } else {
+    vec3 ncl = normalize(vNc);
+${
+  TLK.on && THREAD_LOOK.far[1] > 0
+    ? `    // THREAD_LOOK.far: a thread about a pixel wide (down the gallery) shows only its near flank: no relief there,
+    // and (flat) it takes the light as the cloth it lies on
+    float near = smoothstep(${TLK.f(THREAD_LOOK.far[0])}, ${TLK.f(THREAD_LOOK.far[1])}, vWid / max(max(length(dFdx(vW)), length(dFdy(vW))), 1e-7));
+    float flatK = (1.0 - near) * ${TLK.f(THREAD_LOOK.flat)};
+    n = normalize(mix(n, ncl, flatK));
+    ao = mix(ao, 0.85, flatK);`
+    : `    float near = 1.0;`
+}
     vec3 irr = hallIrrSoft(vW, n, silk ? 0.15 : 0.4);
     // the raking sun (RAKE): where it grazes the cloth, steeper across each thread round the flat-facing value
-    vec3 ncl = normalize(vNc);
     float rk = ${RAKE.gain.toFixed(3)} * rakeW(ncl);
     if (rk > 0.0) {
       float wr = silk ? 0.15 : 0.4;
@@ -788,8 +860,9 @@ void main(){
       vec3 K = hallKey(vW, ncl, kf, ksoft);
       float tl = dot(T, K); float tv = dot(T, V);
       float kk = pow(max(sqrt(max(1.0 - tl * tl, 0.0)) * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), ${TLK.f(THREAD_LOOK.power)});
-      col += (base + ${TLK.f(THREAD_LOOK.white)}) * irr * kf * ${TLK.f(THREAD_LOOK.lustre)} * (kk - ${TLK.f(THREAD_LOOK.bias)}) * ao;
-      float pr = ${TLK.f(THREAD_LOOK.proud)} * kf * (dot(n, K) - dot(ncl, K)) * (ksoft < 0.02 ? 1.0 - rakeW(ncl) : 1.0);
+      float lus = kk - ${TLK.f(THREAD_LOOK.bias)}; lus = lus < 0.0 ? lus * near : lus;
+      col += (base + ${TLK.f(THREAD_LOOK.white)}) * irr * kf * ${TLK.f(THREAD_LOOK.lustre)} * lus * ao;
+      float pr = ${TLK.f(THREAD_LOOK.proud)} * kf * (dot(n, K) - dot(ncl, K)) * (ksoft < 0.02 ? 1.0 - rakeW(ncl) : 1.0) * near;
       col *= clamp(1.0 + pr, 0.45, 1.6);
       col = max(col, 0.0);
     }

@@ -1350,6 +1350,13 @@ export const smallpox3: Mask3D = {
 // with a rolled rim. Greek proportions: the straight nose running on from the
 // brow, almond eyes under heavy lids with blank, carved irises (a statue's eyes),
 // full lips just parted, a firm chin. Calm and a little smug: we are the gods now.
+/**
+ * the human mask's porcelain and its own key lamp (sweep 10 round 3). They were cool grey (0xc4c8ce) under a blue key
+ * (0xa9bde4), so under the cube's light the masks read as pale-blue severed heads, the colour the film has just made
+ * mean the AI (critic3 defect 4). Warm ivory porcelain and a candle-warm key keep them ours: human, and calm. The cube
+ * still lights them from below in the outro (outro.ts PEER_SRC), so they still read as lit by the AI's move.
+ */
+const HUMAN_TONE = { base: 0xdccdb2, keyCol: 0xe6c9a0 };
 const HUMAN_EYE: MaskEye = { x: 0.185, y: 0.08, z: 0.325, r: 0.062, yaw: 0.2, tilt: -0.04, aspect: 0.26, pupil: 3 };
 /** the human mask's nose bridge: its rounding (mask units; sweep 7: it was a knife edge) */
 const NOSE_ROUND = 0.014;
@@ -1438,7 +1445,7 @@ export const human3: Mask3D = {
   mouth: { y: -0.37, z: 0.45, glow: 0.6 },
   top: 0.9,
   chainX: 0.3,
-  look: { kind: 6, key: [-0.5, 0.45, 0.74], keyCol: 0xa9bde4, base: 0xc4c8ce, base2: 0xc4c8ce, inlay: 0x0c0d10, gild: 0xc8a050, ink2: 0x4a4a52, freq: 70, lineK: 0.0, lineW: 0.3, gloss: 0.22, shin: 30, rimK: 0.0, crevK: 0.0, bump: 0, rigK: 0.3, keyK: 0.75, wear: 0.0, giltHi: 0.0, tool: 0.3, belly: 0.3, under: 0x8a6a48 },
+  look: { kind: 6, key: [-0.5, 0.45, 0.74], keyCol: HUMAN_TONE.keyCol, base: HUMAN_TONE.base, base2: HUMAN_TONE.base, inlay: 0x0c0d10, gild: 0xc8a050, ink2: 0x4a4a52, freq: 70, lineK: 0.0, lineW: 0.3, gloss: 0.22, shin: 30, rimK: 0.0, crevK: 0.0, bump: 0, rigK: 0.3, keyK: 0.75, wear: 0.0, giltHi: 0.0, tool: 0.3, belly: 0.3, under: 0x8a6a48 },
 };
 
 /** every head by id (the god table builds its masks from this) */

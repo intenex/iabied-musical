@@ -63,6 +63,9 @@ export class Town {
   readonly sunLight: THREE.DirectionalLight;
   readonly skyLight: THREE.HemisphereLight;
   private sky: THREE.Mesh;
+  /** the lot, the road and the pavement: hidden inside the store (the pavement's pale top, 0.14 m up, covered the
+   *  aisle's glossy floor in the dive's inside shot, so the floor popped from matte to gloss at ch1's first frame, 31.06) */
+  private ground: THREE.Object3D[] = [];
   private clouds: THREE.InstancedMesh;
   private cloudMat: THREE.ShaderMaterial;
   private constructor() {
@@ -163,6 +166,7 @@ export class Town {
     const zebra = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.1, 4.4), new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.7 }), 7);
     for (let i = 0; i < 7; i++) zebra.setMatrixAt(i, m0.compose(new THREE.Vector3(-5.4 + i * 1.8, 0.012, TOWN.z1 + 8.2), qF, new THREE.Vector3(1, 1, 1)));
     g.add(zebra);
+    this.ground.push(lot, road, dash, pave, zebra);
     // ---- the cars in the bays: lacquered toys with dark glass, each parked square in its bay
     const glassM = new THREE.MeshStandardMaterial({ color: 0x1a2230, roughness: 0.15, metalness: 0.4 });
     const carBody = new RoundedBoxGeometry(1.9, 0.72, 4.3, 3, 0.32);
@@ -474,5 +478,6 @@ export class Town {
     this.sunLight.intensity = 3.2 * o.sun;
     this.skyLight.intensity = 1.1 * o.sun;
     this.sky.visible = o.outside;
+    for (const m of this.ground) m.visible = o.outside;
   }
 }

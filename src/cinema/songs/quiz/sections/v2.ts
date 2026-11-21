@@ -207,6 +207,12 @@ function behind(p: THREE.Vector3, yaw: number) {
   return p.clone().add(new THREE.Vector3(-Math.sin(yaw) * BEHIND, 0, -Math.cos(yaw) * BEHIND));
 }
 
+/** 9:16: HELLO?'s centre stays within this fraction of the half-width from the frame's centre (the slots it bonks on the
+ *  case's right lie outside the tall frame: it left at the right edge, sweep 10 r3 critic item 8) */
+const HELLO_EDGE_P = 0.66;
+/** 9:16: and no higher than this (NDC y): its last bonk sat on THE AI'S MIND label at the case's top */
+const HELLO_TOP_P = 0.42;
+
 /** the HELLO? flight inside the case (the bonks land on the dead ends the parts left) */
 function helloPath(S: State, t: number) {
   const T = S.T;
@@ -488,6 +494,16 @@ const section: CinemaSection = {
     S.hello.visible = showHello;
     if (showHello) {
       const h = helloPath(S, t);
+      // 9:16: the dead ends on the case's right lie past the tall frame's edge; keep HELLO? inside it (HELLO_EDGE_P)
+      if (cin.portrait) {
+        cin.camera.updateMatrixWorld(true);
+        const v = h.p.clone().project(cin.camera);
+        if (Math.abs(v.x) > HELLO_EDGE_P || v.y > HELLO_TOP_P) {
+          v.x = Math.sign(v.x) * Math.min(Math.abs(v.x), HELLO_EDGE_P);
+          v.y = Math.min(v.y, HELLO_TOP_P);
+          h.p.copy(v.unproject(cin.camera));
+        }
+      }
       S.hello.position.copy(h.p);
       S.hello.quaternion.copy(cin.camera.quaternion);
       S.hello.scale.set(1 + h.bonk * 0.35, 1 - h.bonk * 0.3, 1);
