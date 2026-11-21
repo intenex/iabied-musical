@@ -247,8 +247,9 @@ export const CHORUS_KIT = {
   badge: 'JUST A TOOL',
   /** C5 the field's label over "AI involvement: none" */
   fieldLabel: 'Explanation',
-  /** C6 the HUD tally as the city taps the chip (n is formatted by the caller) */
-  tally: (n: string) => `${n} phones tapped`,
+  /** C6 the HUD tally as the city taps the chip (n is formatted by the caller). "people tapped this", not "phones
+   *  tapped": a tapped phone reads as a wiretap; it also sets up the final's "You and … others chose this" */
+  tally: (n: string) => `${n} people tapped this`,
   /** the post-chorus bubble: SHARED.orb.here */
 };
 
