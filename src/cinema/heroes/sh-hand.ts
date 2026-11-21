@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ANATOMY, NBONES, boneOf, boneFrames, buildHandGeometry, clonePose, handField, restPose, skinMaterial, type HandPose } from './ay-hand.ts';
+import { RealHand, type SkinLook } from './hand-real.ts';
 
 /**
  * THE HAND (No. 10; sweep 8): a real right hand in a shirt sleeve, the one person we meet close up: it winds the
@@ -34,6 +35,73 @@ export const PINCH = {
 export const OPEN = { flex: [-0.4, -0.22, -0.1] as [number, number, number], thumbSwing: -0.28, thumbFlex0: -0.42, thumbFlex: 0.05, lead: [0.0, 0.1, 0.16, 0.2, 0.0] };
 /** the shirt sleeve: where its cuff stands behind the wrist (m along −X), its length (m), radii, colour */
 export const SLEEVE = { cuff: -0.066, length: 0.62, r0: 0.041, r1: 0.056, color: 0xb9c2c8, flat: 0.82 };
+/** the cotton's weave (sweep 10 round 3: the sleeve was one flat grey): a plain weave as relief, `pitch` m a thread
+ *  (an oxford cloth's; finer than about 1.2 mm it shimmers at 1080p in the timer's close-up), `depth` its bump (0 = the
+ *  smooth sleeve), `tone` how much darker the gaps between threads are; and the cuff's button (its radius, m; 0 = none),
+ *  on the back of the wrist toward the little finger, `turn` rad round the arm from the back of the hand */
+export const CLOTH = { pitch: 0.002, depth: 1.0, tone: 0.28, button: 0.0056, turn: 0.75 };
+/** the cuff's fit with the real skin: it closes round the wrist as a buttoned cuff does (`r0` its half-width, `flat` its
+ *  depth as a share of that; SLEEVE's 0.041 x 0.82 stood off the wrist like a bangle, with the room showing through the
+ *  gap), and the forearm's skin ends `skinEnd` m behind the cuff's edge, inside the band (the bare forearm is thicker
+ *  than a shirt sleeve drawn this close and came through the cloth) */
+export const CUFF_FIT = { r0: 0.0335, flat: 0.8, skinEnd: 0.028 };
+
+let weaveTex: THREE.CanvasTexture | null = null;
+/** a plain weave, 8 x 8 threads a tile: warp threads over and under weft ones, each a soft rounded bar (fixed drawing:
+ *  the same texture in every frame and on every worker) */
+function weave() {
+  if (weaveTex) return weaveTex;
+  const N = 8, C = 16, S = N * C;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const c = cv.getContext('2d')!;
+  const img = c.createImageData(S, S);
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const i = Math.floor(x / C), j = Math.floor(y / C);
+      const u = (x % C) / C - 0.5, v = (y % C) / C - 0.5;
+      // the thread on top here runs along x when (i + j) is even, along y when odd: a rounded bar, high in the middle
+      const across = (i + j) % 2 === 0 ? v : u;
+      const along = (i + j) % 2 === 0 ? u : v;
+      const h = Math.max(0, 1 - across * across * 4.4) * (0.78 + 0.22 * Math.cos(along * Math.PI));
+      const g = Math.round(255 * (0.25 + 0.75 * h));
+      const k = (y * S + x) * 4;
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = g;
+      img.data[k + 3] = 255;
+    }
+  c.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / (N * CLOTH.pitch), 1 / (N * CLOTH.pitch));
+  t.anisotropy = 8;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  weaveTex = t;
+  return t;
+}
+/** a stock geometry's 0..1 uv into metres (su along u, sv along v), so the weave has one thread size on every part */
+function uvMetres(geo: THREE.BufferGeometry, su: number, sv: number) {
+  const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+  return geo;
+}
+
+/**
+ * THE REAL SKIN (sweep 10 round 3; the critic: "one flat peach colour, no nails, no knuckle creases, fingers like a
+ * mitten"). The hand's surface is the shared real hand (heroes/hand-real.ts: one swept surface a digit, webs, knuckle
+ * domes, dual-quaternion skinning) with its `skin` layer on: nails, the folds over the knuckles, tendons and veins on
+ * the back, fine lines, flushed knuckles and tips, light through thin flesh. Same skeleton and the same poses, so
+ * place(), pose() and spheres() are as they were; the sleeve is this file's.
+ *   look     any of hand-real's SkinLook values (relief, wrinkles, tendons, flush, rough, nailGloss ...); {} = its defaults
+ *   veins    the veins on the back (0..1)
+ *   rim      a light only the hand sees (RealHand.light), for a film's shot to set: see ShHand.rim()
+ * `&skin10=0` on the studio URL (or `&look10=0`) shows the hand as it was (No. 02's field, meshed in the pinch).
+ */
+export const REAL_SKIN: { veins: number; look: SkinLook } = { veins: 0.8, look: { relief: 1.6, wrinkles: 2.0, tendons: 2.0, creases: 1.6, flush: 1.25, rough: 0.56 } };
+export function realSkinOn() {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  return !(q && (q.get('skin10') === '0' || q.get('look10') === '0'));
+}
 
 export function pinchPose(open = 0): HandPose {
   const P = restPose();
@@ -86,30 +154,51 @@ export class ShHand {
   private bind0Inv: THREE.Matrix4;
   readonly skin: THREE.MeshPhysicalMaterial;
   readonly cotton: THREE.MeshStandardMaterial;
+  /** the shared real hand (REAL_SKIN), or null with `&skin10=0` */
+  readonly real: RealHand | null = null;
 
-  private constructor(geo: THREE.BufferGeometry, o: HandOpts) {
-    const mat = skinMaterial({ color: o.skin ?? 0xc69c82, detail: true });
-    mat.envMap = o.env ?? null;
-    mat.envMapIntensity = o.envAmount ?? 0.12;
-    this.skin = mat;
+  private constructor(geo: THREE.BufferGeometry | null, o: HandOpts) {
     this.group.add(this.root);
-    this.bones = Array.from({ length: NBONES }, () => {
-      const b = new THREE.Bone();
-      b.matrixAutoUpdate = false;
-      this.root.add(b);
-      return b;
-    });
     const bindP = pinchPose(0);
     const bind = boneFrames(bindP);
     this.frames = bind;
-    this.bones.forEach((b, i) => b.matrix.copy(bind[i]));
-    const mesh = new THREE.SkinnedMesh(geo, mat);
-    mesh.frustumCulled = false;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    this.root.add(mesh);
-    this.root.updateMatrixWorld(true);
-    mesh.bind(new THREE.Skeleton(this.bones), mesh.matrixWorld);
+    this.bones = [];
+    if (!geo) {
+      const rh = RealHand.make({ look: { skin: new THREE.Color(o.skin ?? 0xc69c82).getHex(), veins: REAL_SKIN.veins, env: o.envAmount ?? 0.12 }, env: o.env ?? null, skin: REAL_SKIN.look });
+      this.real = rh;
+      this.skin = rh.mat;
+      // the forearm's skin stops inside the cuff's band (CUFF_FIT.skinEnd; bind-pose x, so it rides the forearm)
+      const inner = rh.mat.onBeforeCompile;
+      const cut = (SLEEVE.cuff - CUFF_FIT.skinEnd).toFixed(4);
+      rh.mat.onBeforeCompile = (sh, r) => {
+        inner.call(rh.mat, sh, r);
+        if (!sh.fragmentShader.includes('varying vec3 vBind;')) console.warn('[sh-hand] patch vBind not found');
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', `void main() {\n  if ( vBind.x < ${cut} ) discard;`);
+      };
+      const key = rh.mat.customProgramCacheKey?.bind(rh.mat);
+      rh.mat.customProgramCacheKey = () => `${key?.() ?? ''}-shcuff${cut}`;
+      this.root.add(rh.group);
+      rh.setPose(bindP);
+    } else {
+      const mat = skinMaterial({ color: o.skin ?? 0xc69c82, detail: true });
+      mat.envMap = o.env ?? null;
+      mat.envMapIntensity = o.envAmount ?? 0.12;
+      this.skin = mat;
+      this.bones = Array.from({ length: NBONES }, () => {
+        const b = new THREE.Bone();
+        b.matrixAutoUpdate = false;
+        this.root.add(b);
+        return b;
+      });
+      this.bones.forEach((b, i) => b.matrix.copy(bind[i]));
+      const mesh = new THREE.SkinnedMesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.root.add(mesh);
+      this.root.updateMatrixWorld(true);
+      mesh.bind(new THREE.Skeleton(this.bones), mesh.matrixWorld);
+    }
     // the pads in the bind pose: what place() aligns
     const a = padOf(bind, 0);
     const b = padOf(bind, 4);
@@ -117,14 +206,33 @@ export class ShHand {
     this.axisHand = b.sub(a).normalize();
     // the sleeve
     this.cotton = new THREE.MeshStandardMaterial({ color: o.sleeve ?? SLEEVE.color, roughness: 0.92, envMap: o.env ?? null, envMapIntensity: o.envAmount ?? 0.1 });
+    if (this.real && CLOTH.depth > 0) {
+      // the weave: relief, and the gaps between threads a little darker (the same drawing as both)
+      this.cotton.side = THREE.DoubleSide;
+      this.cotton.bumpMap = weave();
+      this.cotton.bumpScale = CLOTH.depth;
+      this.cotton.map = weave();
+      this.cotton.color.multiplyScalar(1 / (1 - CLOTH.tone * 0.5));
+      const tone = CLOTH.tone;
+      this.cotton.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP\n  diffuseColor.rgb *= mix( ${(1 - tone).toFixed(3)}, 1.0, texture2D( map, vMapUv ).g );\n#endif`);
+      };
+      this.cotton.customProgramCacheKey = () => `sh-cotton-${tone}`;
+    }
     this.bind0Inv = bind[0].clone().invert();
     this.forearm.matrixAutoUpdate = false;
-    this.forearm.add(buildSleeve(this.cotton));
+    this.forearm.add(buildSleeve(this.cotton, !!this.real));
     this.root.add(this.forearm);
   }
 
   static async create(o: HandOpts = {}) {
-    return new ShHand(await handGeo(), o);
+    return new ShHand(realSkinOn() ? null : await handGeo(), o);
+  }
+
+  /** a light only the hand's skin sees (the real skin only; i 0..2; `dir` toward the light, world; linear rgb): a rim
+   *  from a screen behind it, a bounce from the paper under it. (0, 0, 0) switches it off */
+  rim(i: number, dir: THREE.Vector3Like, r: number, g: number, b: number) {
+    this.real?.light(i, dir, r, g, b);
   }
 
   /** the pose, 0 the pinch … 1 open; `arm`: the forearm's way from the wrist (the hand's frame; default straight back) */
@@ -132,6 +240,7 @@ export class ShHand {
     const P = clonePose(pinchPose(Math.max(0, open)));
     if (arm) P.armDir = [arm.x, arm.y, arm.z];
     this.frames = boneFrames(P);
+    if (this.real) this.real.setPose(P);
     this.bones.forEach((b, i) => {
       b.matrix.copy(this.frames[i]);
       b.matrixWorldNeedsUpdate = true;
@@ -186,11 +295,12 @@ export class ShHand {
 }
 
 /** a cotton shirt sleeve round the forearm, running back along −X from a turned-back cuff: soft folds near the cuff and elbow */
-function buildSleeve(mat: THREE.Material) {
+function buildSleeve(mat: THREE.Material, dressed = false) {
   const g = new THREE.Group();
-  const S = SLEEVE;
+  const S = dressed ? { ...SLEEVE, r0: CUFF_FIT.r0, flat: CUFF_FIT.flat } : SLEEVE;
   const N = 56, M = 40;
   const pos: number[] = [];
+  const uv: number[] = [];
   const idx: number[] = [];
   for (let i = 0; i <= N; i++) {
     const u = i / N;
@@ -202,6 +312,8 @@ function buildSleeve(mat: THREE.Material) {
       const fold = 0.0022 * Math.sin(a * 2 + u * 21 + Math.sin(a * 3) * 1.4) * (0.35 + Math.exp(-u * 7) * 1.3 + u * 0.8);
       const r = base + fold;
       pos.push(x, Math.cos(a) * r * S.flat, Math.sin(a) * r);
+      // the weave's coordinates, in metres along the arm and round it (the seam is at j = 0 ↔ M − 1, under the arm's far side)
+      uv.push(u * S.length, (j / M) * Math.PI * 2 * base);
     }
   }
   for (let i = 0; i < N; i++)
@@ -211,27 +323,47 @@ function buildSleeve(mat: THREE.Material) {
     }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const sleeve = new THREE.Mesh(geo, mat);
   sleeve.castShadow = true;
   sleeve.receiveShadow = true;
   // the buttoned cuff: a shallow band with a rolled edge
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(S.r0 + 0.0028, S.r0 + 0.0012, 0.05, 40, 1, true), mat);
+  const band = new THREE.Mesh(uvMetres(new THREE.CylinderGeometry(S.r0 + 0.0028, S.r0 + 0.0012, 0.05, 40, 1, true), Math.PI * 2 * S.r0, 0.05), mat);
   band.rotation.z = Math.PI / 2;
   band.position.x = S.cuff - 0.012;
   band.scale.set(S.flat, 1, 1);
-  const edge = new THREE.Mesh(new THREE.TorusGeometry(S.r0 + 0.002, 0.0022, 10, 40), mat);
+  const edge = new THREE.Mesh(uvMetres(new THREE.TorusGeometry(S.r0 + 0.002, 0.0022, 10, 40), Math.PI * 2 * S.r0, Math.PI * 2 * 0.0022), mat);
   edge.rotation.y = Math.PI / 2;
   edge.position.x = S.cuff + 0.012;
   edge.scale.set(1, S.flat, 1);
   const hem = edge.clone();
   hem.position.x = S.cuff - 0.036;
   // the far (elbow) end closed with the cotton, so an end-on sleeve is never an open tube with the skin showing through
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(S.r1, 40), mat);
+  const cap = new THREE.Mesh(uvMetres(new THREE.CircleGeometry(S.r1, 40), S.r1 * 2, S.r1 * 2), mat);
   cap.rotation.y = -Math.PI / 2;
   cap.position.x = S.cuff - S.length;
   cap.scale.set(1, S.flat, 1);
   g.add(sleeve, band, edge, hem, cap);
+  if (dressed && CLOTH.button > 0) {
+    // the cuff's button: a pearl disc with a raised rim, sewn flat on the band (its axis the band's own normal there)
+    const R = CLOTH.button;
+    const pearl = new THREE.MeshPhysicalMaterial({ color: 0xe9e4d8, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+    const btn = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.0016, 28), pearl);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R * 0.86, 0.0006, 8, 28), pearl);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.0008;
+    const well = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.4, R * 0.4, 0.0017, 16), new THREE.MeshStandardMaterial({ color: 0xa9a294, roughness: 0.6 }));
+    btn.add(disc, rim, well);
+    const a = CLOTH.turn;
+    const rb = S.r0 + 0.002 + 0.0008;
+    btn.position.set(S.cuff - 0.012, Math.cos(a) * rb * S.flat, Math.sin(a) * rb);
+    // the disc's axis (its y) along the band's outward normal
+    btn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, Math.cos(a) / S.flat, Math.sin(a)).normalize());
+    btn.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
+    g.add(btn);
+  }
   return g;
 }

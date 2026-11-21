@@ -83,10 +83,11 @@ const HAND_IN = -0.15;
 const HAND_REACH = 0.72;
 const HAND_LEAVE = 0.7;
 const FINGER_LAG = 0.1;
-/** I7: the key's turn before and after the wind (rad): the hand winds it from KEY_FROM to KEY_TURN, a wrist's comfortable
- *  29 degrees. The two straddle the turn (−0.8) at which the hand is square to the lens (intro-hand.ts PAD_AXIS,
- *  HAND_ARM); the forearm stays put and the wrist bends (sweep 9); qa-contact checks it (EDIT.md) */
-const KEY_FROM = -1.05;
+/** I7: the key's turn before and after the wind (rad): the hand winds it from KEY_FROM to KEY_TURN, 52 degrees (sweep 10
+ *  round 3: it was −1.05, 29 degrees, and the eye could not see the key wound). The hand is square to the lens at −0.8
+ *  (intro-hand.ts PAD_AXIS, HAND_ARM): it starts three-quarter on, fingers to the lens, and ends past square. The
+ *  forearm stays put and the wrist bends (sweep 9); qa-contact checks it (EDIT.md): 2.3 mm clear at the nearest */
+const KEY_FROM = -1.45;
 const KEY_TURN = TIMER.wound;
 /** I7: where the caption sits in I7 (centre x and width as shares of the frame, and its lines): the top right, clear
  *  of the hand from the top left (sweep 7) */
@@ -529,6 +530,7 @@ const section: CinemaSection = {
       const c = CAM.I7[k];
       pos = dial.clone().add(c.off).add(V3(0, 0, 0.04 * u));
       tgt = dial.clone().add(V3(-0.02, c.up, 0));
+      st.hand.light(pos, tgt);
       fov = c.fov;
       aperture = 0.004;
       focus = pos.distanceTo(dial);

@@ -52,6 +52,23 @@ const GRIP_OPEN = 0.23;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const Y = new THREE.Vector3(0, 1, 0);
+/**
+ * THE SKIN'S OWN LIGHTS in the close-up (sweep 10 round 3; the hand read as a smooth mitten: one soft light from beside
+ * the lens, so no knuckle, tendon or fold drew). Lights only the skin sees (ShHand.rim), given in the LENS'S frame
+ * (x to its right, y up, z back toward the lens), so they keep their shape in both aspects:
+ *   scene   the share of the set's own lights the skin keeps (I7's key is nearly frontal: it flattens)
+ *   key     warm, from above and a little behind the hand: it rakes across the back, so the knuckles, the tendons
+ *           and the folds over the joints draw
+ *   rim     the control room's green screens behind it: an edge along the wrist and the back of the hand
+ *   bounce  the brass and the lit dial under it, faint and warm
+ * rgb is linear light; [0, 0, 0] = off. `&skin10=0` shows the hand as it was (none of these).
+ */
+export const HAND_RIG = {
+  scene: 0.45,
+  key: { dir: V(0.55, 0.6, -0.6), rgb: [1.25, 0.86, 0.56] },
+  rim: { dir: V(-0.4, 0.5, -0.8), rgb: [0.07, 0.5, 0.26] },
+  bounce: { dir: V(0.15, -0.9, 0.35), rgb: [0.1, 0.07, 0.04] },
+};
 const minJerk = (u: number) => u * u * u * (10 - 15 * u + 6 * u * u);
 
 export class TimerHand {
@@ -119,6 +136,20 @@ export class TimerHand {
     this.keyFrame.rotation.set(0, o.turn, 0);
     // render/qa-contact.ts: the hand against the key (only the two pads may touch it), the timer box, its bezel and strap
     if (this.group.visible && o.t !== undefined) contactCheck('I7 hand vs timer', o.t, () => this.spheres(), () => this.boxes(), { allow: [{ box: 'key', parts: ['index.tip', 'thumb.tip', 'index.2', 'thumb.2'], depth: 0.0035 }] });
+  }
+
+  /** the skin's own lights for a lens at `pos` looking at `tgt` (HAND_RIG; every frame of the shot) */
+  light(pos: THREE.Vector3, tgt: THREE.Vector3) {
+    const real = this.hand.real;
+    if (!real) return;
+    const f = tgt.clone().sub(pos).normalize();
+    const r = new THREE.Vector3().crossVectors(f, Y).normalize();
+    const u = new THREE.Vector3().crossVectors(r, f);
+    real.sceneLight(HAND_RIG.scene);
+    [HAND_RIG.key, HAND_RIG.rim, HAND_RIG.bounce].forEach((L, i) => {
+      const d = r.clone().multiplyScalar(L.dir.x).addScaledVector(u, L.dir.y).addScaledVector(f, -L.dir.z);
+      real.light(i, d, L.rgb[0], L.rgb[1], L.rgb[2]);
+    });
   }
 
   private spheres(): Sphere[] {
