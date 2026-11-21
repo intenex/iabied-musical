@@ -65,6 +65,16 @@ Every control is a named constant; a page reload shows the change. Check a chang
 - **The squares as inlay:** `LACQUER`: `wave` (the ripple in the lacquer that bends the window's reflection), `tilt` (how far each square leans from flat, so squares catch the window differently). The squares' gloss itself is the tile material in `ChessBoard` (`roughness`, `clearcoat`, `clearcoatRoughness`): raising it brightens the rim lamp's highlight under the open shot's lyric, so check 17.2.
 - **Re-render the pairs:** `npx tsx render/frames.ts --video gohard-3d --base http://127.0.0.1:5504 --at 17.2,25.5,34.5,80.26 --out out/review/mv10/04/after` (add `--w 1080 --h 1920` for 9:16). Before frames: `out/review/mv10/04/before/` (16:9) and `before-v/` (9:16, from the master).
 
+## Sweep 10 round 3 (2026-11-21): fixes the critic called mistakes
+
+Each is a named constant; set it back to switch the fix off.
+
+- **HARD's echoes (ch1 29.40, ch2 74.73, ch3 178.67):** `ECHO_START` (`sections/ch-slam.ts`, 0..1): an echo appears on its "(hard)" already this far along its step, so it peeks out from behind HARD at once. 0 brings back the frame where the red (then mustard) copy stood in HARD's own place and the whole word looked flat red.
+- **Ch3's flat card (175.1-176):** `CARD_REST_K` (`sections/chorus.ts`): once the flip lands, the card's centre rises with its tilt so its low edge rests on the table (1 = just on it). The settle used to sink its left half under the table for three frames.
+- **The break's opening (109.24-109.47):** `SHEET_OPEN` (`sections/break.ts`): false opens the break on the macro of the strike point; true brings back the sheet's wide (B0), which lasted four frames.
+- **9:16, the stack (135.28-135.9):** `MAP_DELAY_P` (`sections/v3.ts`): the pawn's own map starts to unfold this long after "now", once BILLIONS has lifted (it sat on the title's "LI" as a small blue tag).
+- **16:9, the queen (144.8-147.6):** `H_PLACE` (`sections/v3.ts`) puts "Winners guard the queen..." in the dark above the board (it lay on the white squares and the white king); `TITLE_LIFT_W` (`sections/v3-queen.ts`) raises A FACT ABOUT THE GAME and NOT ABOUT THE PLAYER to make room under them. Move one, check the other: the line must sit under NOT ABOUT THE PLAYER and above the king's cross.
+
 Shared kit used everywhere: the read-along (`src/cinema/kit/lyrics.ts`, each section's `lyrics()` look), `hud.ts` callouts, the receipts chip (`SHARED` in `copy.ts`).
 
 ## Re-render a single moment
