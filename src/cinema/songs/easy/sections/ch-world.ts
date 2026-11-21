@@ -25,7 +25,7 @@ import {
   type LandOpts,
   type RiffleOpts,
 } from '../../../heroes/flapboard.ts';
-import { realFlaps } from '../../../heroes/ec-flapreal.ts';
+import { BOARD_KEY, boardKeyAmount, realFlaps } from '../../../heroes/ec-flapreal.ts';
 import { realLacquer } from '../../../heroes/ec-lacquer.ts';
 import { SHARED } from '../copy.ts';
 
@@ -672,7 +672,10 @@ export function poseHall(W: World, p: HallPose) {
     }
   });
   const ww = p.wallWash ?? [1, 1, 1];
-  HALL.uWallWash.value.set(ww[0], ww[1], ww[2]);
+  // the hall behind the boards is lit a little, so the black has a room in it (BOARD_KEY.hall, ?boardkey=0 = before)
+  const bk = boardKeyAmount() * Math.min(1, p.wallUp ?? 1);
+  const bh = BOARD_KEY.hall;
+  HALL.uWallWash.value.set(ww[0] * (1 + (bh.wash - 1) * bk), ww[1] * (1 + (bh.halo - 1) * bk), ww[2] * (1 + (bh.stone - 1) * bk));
   HALL.uWash.value = p.wallUp ?? 1;
   HALL.uSilt.value = p.silt ?? 0;
   HALL.uRifDim.value = p.rifDim ?? 0;
