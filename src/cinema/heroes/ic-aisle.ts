@@ -47,7 +47,8 @@ import { FLAVOUR_COLOR, initAreaLights, tubAtlas, type Flavour } from './ic-scoo
  *                 shelvesAbove?: number,      // stock only above this height (m, aisle space): bare below (shelves, tubs)
  *                 tint?: ColorRepresentation, // colour the cabinet's inside (a coloured display case; side walls close it off)
  *                 walls?: boolean,            // close the cabinet off with side walls (on with tint; also for bare doors)
- *                 write?: { map: THREE.Texture, reveal: 0..1, wipe?: boolean, strength?: 0..1 } }  // frost writing on the glass (frostWriting());
+ *                 write?: { map: THREE.Texture, reveal: 0..1, wipe?: boolean, strength?: 0..1, drip?: 0..1 } }  // frost writing on the glass (frostWriting());
+ *                                             //   drip: how far the beads of melt have run from the wiped strokes (ICE_DRIP)
  *                                             //   wipe: the letters are wiped CLEAR through the fog instead (finger on a misted pane)
  *   A.doorZ(i)                                // z of door i's centre
  *   A.doorCenter(side, i)                     // world point at the closed glass centre
@@ -112,7 +113,7 @@ export interface DoorState {
   shelvesAbove?: number;
   tint?: THREE.ColorRepresentation;
   walls?: boolean;
-  write?: { map: THREE.Texture; reveal: number; wipe?: boolean; strength?: number };
+  write?: { map: THREE.Texture; reveal: number; wipe?: boolean; strength?: number; drip?: number };
 }
 export interface AisleState {
   t: number;
@@ -174,6 +175,37 @@ export function frostWriting(lines: string[], o: { size?: number; font?: string;
   const map = new THREE.CanvasTexture(cv);
   map.colorSpace = THREE.NoColorSpace;
   map.anisotropy = 8;
+  // where a bead of melt can start (ICE_DRIP): under the tallest upright stroke of the last line near each asked
+  // column, read from the drawn letters (so it holds for any text and language); [u, v] on the pane
+  const drips: [number, number][] = [];
+  const y0 = Math.max(0, Math.floor(H / 2 + total / 2 - lh * 1.2));
+  const hh = Math.min(H, Math.ceil(H / 2 + total / 2 + lh * 0.3)) - y0;
+  const px = c.getImageData(0, y0, W, hh).data;
+  const ink = (x: number, y: number) => px[(y * W + x) * 4 + 3] >= 128;
+  for (const fx of ICE_DRIP.at) {
+    const cols: { x: number; y: number; run: number }[] = [];
+    for (let x = Math.max(0, Math.round((fx - 0.08) * W)); x <= Math.min(W - 1, Math.round((fx + 0.08) * W)); x++) {
+      let y = hh - 1;
+      while (y >= 0 && !ink(x, y)) y--;
+      if (y < 0) continue;
+      let run = 0;
+      while (y - run >= 0 && ink(x, y - run)) run++;
+      cols.push({ x, y, run });
+    }
+    if (!cols.length) continue;
+    const low = Math.max(...cols.map((k) => k.y));
+    const foot = cols.filter((k) => k.y >= low - 6);
+    const tall = Math.max(...foot.map((k) => k.run));
+    const stem = foot.filter((k) => k.run >= tall - 4);
+    // the middle of the first unbroken run of such columns
+    let n = 1;
+    while (n < stem.length && stem[n].x === stem[n - 1].x + 1) n++;
+    const mid = stem[Math.floor((n - 1) / 2)];
+    drips.push([(mid.x + 0.5) / W, 1 - (mid.y + y0 + 1) / H]);
+  }
+  map.userData.drips = drips;
+  // the rows the text covers on the pane (v from, to): the frost is calmer behind the words (ICE.calm)
+  map.userData.band = [0.5 - total / 2 / H, 0.5 + total / 2 / H];
   return { map, words };
 }
 
@@ -185,20 +217,309 @@ export const WIPE_EDGE = { reach: 0.006, dense: 1.35, beads: 0.9, rimGlow: 0.35 
  *  letter reads in one deep tone (ch3's last line). `veil` 0 = clear glass (the old look, or `&wipeveil=0`), 1 = solid */
 export const WIPE_VEIL = { order: 9, veil: 0.985, color: [0.05, 0.075, 0.18] as [number, number, number] };
 const VEIL_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('wipeveil') !== '0';
+/** ICE (sweep 10 round 3): the frost on every door's glass as real frost on cold glass, photographed: fern crystals
+ *  growing in from the frame and the bottom seal, a bank of rime low on the pane, crystal grain at two sizes, sparkle
+ *  points fixed to the glass (no time term), the shop reflected in the pane, and on a wiped pane a lit wet edge
+ *  round each stroke and beads of melt running from two of them. `&ice=0` shows the old flat haze. Every line is
+ *  faded to its mean before it gets finer than a pixel, so far doors don't shimmer. */
+export const ICE = {
+  /** fern lines (m on the pane): the stem's and a barb's half width, the barbs' spacing along a stem */
+  stem: 0.0011, barbW: 0.0007, barb: 0.0024,
+  /** how solid the ferns, the bank of rime low on the pane and the ferns across a fogged pane are (0..1) */
+  fern: 0.92, rime: 0.9, inner: 0.9,
+  /** the soft haze behind the growing front: at the front, and added deep behind it (the old look: 0.38, 0.3) */
+  haze: [0.26, 0.26],
+  /** the rime bank's height (m): always there, per metre of frost reach, on a fully fogged pane */
+  bank: [0.015, 0.55, 0.11],
+  /** frost from the bottom seal reaches this much further than from the other edges */
+  seal: 0.35,
+  /** a fully fogged pane's mist between its crystals (1 = the old solid white) */
+  mist: 0.7,
+  /** crystal grain: platelets about 12 mm and grains about 3.5 mm across (each one's brightness swing) */
+  grain: [0.26, 0.2],
+  /** sparkle points fixed to the glass: the share of the 4 mm cells that hold one, how bright */
+  sparkle: { share: 0.008, gain: 1.1 },
+  /** how much of the shop's light the crystals (ferns, rime) scatter back: what makes them white on the mist */
+  lit: 0.3, litInner: 0.6, litMist: 0.06,
+  /** the shop reflected in the pane (the facing doors' lit shelves, the ceiling tubes): at a square-on view, the
+   *  most at a glancing one, its gain (0 = off) */
+  refl: { base: 0.045, max: 0.3, gain: 1, bars: 0.25, behindWords: 0.3 },
+  /** a wiped stroke's wet edge: how bright the lit (upper left) side of the pushed-up frost is */
+  wet: 0.5,
+  /** crystal letters (choruses 1 and 2): how solid the crystals that fringe out of each stroke are */
+  fringe: 0.6,
+  /** behind the written words the feathers are this much fainter (wiped letters, crystal letters) and the mist
+   *  this much more even, so the words read at least as well as on the old flat haze */
+  calm: { wipe: 0.45, crystal: 0.6, mist: 0.1 },
+  /** the read-along's rows (fractions of the frame's height: centre, half height, soft edge): on every door the
+   *  crystals there keep only this share of their body and scatter no light, and nothing is mirrored, so the
+   *  sung line never stands on a brighter or busier ground than the old haze gave it */
+  lyric: { row: 0.875, half: 0.065, soft: 0.035, keep: 0.3 },
+  /** crystal letters: the case behind them is this much dimmer (the dark cold interior the words stand on) */
+  letterCase: 0.65,
+};
+/** the beads of melt that run down from the wiped letters (the last chorus): under which strokes (fractions of the
+ *  pane's width; the nearest upright stroke of the text's last line is found in the drawn letters, so it holds in
+ *  every language), how far each runs (m), the track's half width and the bead's half size (m) */
+export const ICE_DRIP = { at: [0.3, 0.7], len: [0.085, 0.05], halfW: 0.0015, head: [0.0034, 0.005] };
+const ICE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('ice') !== '0';
+const f4 = (x: number) => x.toFixed(4);
 const GLASS_PARS = /* glsl */ `
-  uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed;
+  uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed, uShop, uDripT;
   uniform vec3 uGlowCol;
+  uniform vec4 uDrip[2];
+  uniform vec2 uBand;
   uniform sampler2D uWrite;
   varying vec2 vGUv;
+  varying vec3 vGAisle, vGNrm, vGCam;
+  varying vec4 vGClip;
   ${NOISE}
   vec2 gcell(vec2 p){ vec2 i = floor(p), f = fract(p); float d = 9.0; float id = 0.0;
     for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){ vec2 o = vec2(float(x), float(y));
       vec2 h = vec2(hash12(i+o), hash12(i+o+7.3)); vec2 r = o + h - f; float dd = dot(r,r);
       if(dd < d){ d = dd; id = hash12(i+o+1.9); } }
     return vec2(sqrt(d), id); }
+  // one frost feather: p from its root (m), dir its growth direction, L its length, h its seed, px the pixel's size
+  // on the pane (m). A stem, barbs leaving it at about 52 degrees on alternating sides, sub-barbs along each barb.
+  float fern(vec2 p, vec2 dir, float L, float h, float px){
+    if (L < 0.004) return 0.0;
+    float s = dot(p, dir);
+    float c = dot(p, vec2(-dir.y, dir.x));
+    float x = s / L;
+    c += (fract(h * 7.31) - 0.5) * 0.6 * s * x;
+    float ac = abs(c);
+    if (x < -0.01 || x > 1.0 || ac > 0.27 * L) return 0.0;
+    float sd = c > 0.0 ? 1.0 : 0.0;
+    float w0 = max(${f4(ICE.stem)}, 0.75 * px);
+    float r = smoothstep(w0, w0 * 0.25, ac) * (0.55 + 0.45 * ${f4(ICE.stem)} / w0) * smoothstep(1.0, 0.9, x);
+    float P = ${f4(ICE.barb)} * (0.8 + 0.7 * fract(h * 13.7));
+    float sb = s - ac * 0.78;
+    float kf = sb / P + sd * 0.5;
+    float k = floor(kf);
+    float hb = hash12(vec2(k, h * 91.0 + sd * 3.0));
+    float xb = clamp((k + 0.5 - sd * 0.5) * P / L, 0.0, 1.0);
+    float blen = 0.25 * L * 2.6 * sqrt(xb) * (1.0 - xb) * (0.5 + 0.5 * hb) / 0.79;
+    float e = (fract(kf) - 0.5) * P * 0.79;
+    float tb = ac / 0.79;
+    float inb = step(0.0, sb) * smoothstep(blen, blen * 0.8, tb);
+    float w1 = max(${f4(ICE.barbW)}, 0.75 * px);
+    float barb = smoothstep(w1, w1 * 0.25, abs(e)) * (0.55 + 0.45 * ${f4(ICE.barbW)} / w1);
+    float P2 = P * 0.4;
+    float ae = abs(e);
+    float sb2 = tb - ae * 0.78;
+    float g2 = (fract(sb2 / P2 + (e > 0.0 ? 0.5 : 0.0)) - 0.5) * P2 * 0.79;
+    float len2 = 0.42 * P * (1.0 - tb / max(blen, 1e-4));
+    float w2 = max(${f4(ICE.barbW * 0.75)}, 0.75 * px);
+    float sub = smoothstep(w2, w2 * 0.25, abs(g2)) * step(0.0, sb2) * smoothstep(len2, len2 * 0.7, ae / 0.79) * smoothstep(P2 * 0.9, P2 * 0.4, px) * 0.7;
+    // further away than its lines can be drawn, a feather is its mean: a soft pale blade
+    return max(r, inb * mix(0.55, max(barb, sub), smoothstep(P * 0.8, P * 0.3, px)));
+  }
+  // the feathers rooted along one edge: uu along it (m), d in from it (m), g the frost's reach (m)
+  float edgeFerns(float uu, float d, float g, float seed, float px){
+    float r = 0.0;
+    float i0 = floor(uu / 0.08);
+    for (int j = -3; j <= 3; j++) {
+      float i = i0 + float(j);
+      float h1 = hash12(vec2(i, seed)), h2 = hash12(vec2(i, seed + 3.7)), h3 = hash12(vec2(i, seed + 8.1));
+      float tilt = (h2 - 0.5) * 1.05;
+      float L = min(g * (0.45 + 0.65 * h3), 0.24);
+      r = max(r, fern(vec2(uu - (i + 0.5 + (h1 - 0.5) * 0.7) * 0.08, d), vec2(sin(tilt), cos(tilt)), L, h1, px) * (0.75 + 0.25 * h2));
+    }
+    i0 = floor(uu / 0.035);
+    for (int j = -1; j <= 1; j++) {
+      float i = i0 + float(j);
+      float h1 = hash12(vec2(i, seed + 40.0)), h2 = hash12(vec2(i, seed + 43.7)), h3 = hash12(vec2(i, seed + 48.1));
+      float tilt = (h2 - 0.5) * 0.6;
+      float L = min(g * (0.2 + 0.35 * h3), 0.07);
+      r = max(r, fern(vec2(uu - (i + 0.5 + (h1 - 0.5) * 0.7) * 0.035, d), vec2(sin(tilt), cos(tilt)), L, h1 + 0.37, px) * 0.8);
+    }
+    return r;
+  }
+  // a fogged pane: sprays of feathers from seeds all over it (a long middle one, a shorter one fanned to each side)
+  float innerFerns(vec2 qp, float amt, float seed, float px){
+    const float cs = 0.17;
+    vec2 b = floor(qp / cs - 0.5);
+    float r = 0.0;
+    for (int a = 0; a < 2; a++) for (int c = 0; c < 2; c++) {
+      vec2 id = b + vec2(float(a), float(c));
+      float h1 = hash12(id + seed), h2 = hash12(id + seed + 5.3), h3 = hash12(id + seed + 9.9);
+      vec2 n = (id + 0.5 + (vec2(h1, h2) - 0.5) * 0.7) * cs;
+      for (int k = 0; k < 3; k++) {
+        float kk = float(k) - 1.0;
+        float an = h3 * 6.2832 + kk * (0.5 + 0.35 * h2) + (hash12(id + float(k) * 1.7 + seed) - 0.5) * 0.3;
+        float L = cs * (kk == 0.0 ? 0.55 + 0.25 * h1 : 0.3 + 0.3 * hash12(id + float(k) * 4.1 + seed + 2.0)) * amt;
+        r = max(r, fern(qp - n, vec2(cos(an), sin(an)), L, fract(h1 + float(k) * 0.31), px));
+      }
+    }
+    return r;
+  }
+  // what the pane mirrors: the facing wall's lit doors with their shelf lights, the ceiling's two tube rows, the floor
+  vec3 shopRefl(vec3 ro, vec3 rd, float sx){
+    float tw = rd.x * sx < -1e-3 ? (-sx * ${f4(AISLE_W / 2)} - ro.x) / rd.x : 1e5;
+    float tc = rd.y > 1e-3 ? (${f4(CEIL_Y - 0.07)} - ro.y) / rd.y : 1e5;
+    float tf = rd.y < -1e-3 ? -ro.y / rd.y : 1e5;
+    if (tc < tw && tc < tf) {
+      vec3 p = ro + rd * tc;
+      return vec3(0.86, 0.94, 1.0) * (0.1 + 2.0 * smoothstep(0.17, 0.1, abs(abs(p.x) - 0.55)));
+    }
+    if (tw < tf) {
+      vec3 p = ro + rd * tw;
+      float cz = fract((-p.z - ${f4(Z0)}) / ${f4(DOOR_W)}) * ${f4(DOOR_W)};
+      float ez = min(cz, ${f4(DOOR_W)} - cz) - ${f4(FRAME)};
+      float ey = min(p.y - ${f4(DOOR_Y + FRAME)}, ${f4(DOOR_Y + DOOR_H - FRAME)} - p.y);
+      float pane = smoothstep(0.0, 0.015, ez) * smoothstep(0.0, 0.015, ey);
+      float bar = smoothstep(0.1, 0.04, abs(fract((p.y - ${f4(SHELF_Y0)}) / ${f4(SHELF_DY)}) - 0.93));
+      return vec3(0.8, 0.92, 1.0) * pane * (0.5 + ${f4(ICE.refl.bars)} * bar) + vec3(0.02);
+    }
+    return vec3(0.1, 0.09, 0.12);
+  }
 `;
 
-function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THREE.Texture) {
+/** the ICE look's glass (replaces the old haze's chunk; the same uniforms drive it) */
+const ICE_FRAG = /* glsl */ `#include <map_fragment>
+        vec2 q = vGUv;
+        vec2 asp = vec2(${(DOOR_W - 2 * FRAME).toFixed(3)}, ${(DOOR_H - 2 * FRAME).toFixed(3)});
+        vec2 qp = q * asp;           // metres on the pane
+        float px = max(length(dFdx(qp)), length(dFdy(qp)));   // one pixel's size on the pane (m)
+        float dx = min(qp.x, asp.x - qp.x);
+        float dy = min(qp.y, asp.y - qp.y);
+        float edgeD = min(dx, dy);
+        float n1 = fbm3(vec3(qp * 3.0, uSeed));
+        // crystal grain at two sizes, each faded before it gets finer than a pixel
+        vec2 gA = gcell(qp * 85.0 + uSeed);
+        vec2 gB = gcell(qp * 290.0 + 3.0);
+        float grain = 1.0 + smoothstep(0.012, 0.004, px) * (gA.y - 0.5) * ${f4(ICE.grain[0])} + smoothstep(0.0034, 0.0012, px) * (gB.y - 0.5) * ${f4(ICE.grain[1])};
+        // condensation mist: thicker low on the pane and near the frame
+        float fogF = clamp(uFog * (0.75 + 0.35 * n1) + uFog * 0.25 * smoothstep(0.6, 0.0, qp.y) + uFog * 0.3 * smoothstep(0.12, 0.0, edgeD), 0.0, 1.0);
+        vec2 c = gcell(qp * 150.0);
+        float bead = smoothstep(0.3, 0.2, c.x) * step(0.55, c.y) * smoothstep(0.05, 0.5, uFog) * 0.25 * smoothstep(0.005, 0.002, px);
+        float speck = smoothstep(0.1, 0.0, gcell(qp * 150.0 + vec2(0.06, -0.06)).x) * bead * 2.0;
+        // the soft haze behind the frost's front (it grows in from the frame, the corners lead)
+        float kc = 0.035;
+        float d = -kc * log(exp(-dx / kc) + exp(-dy / kc));
+        bool side = dx < dy;
+        float eid = side ? (qp.x < asp.x - qp.x ? 0.0 : 1.0) : (qp.y < asp.y - qp.y ? 2.0 : 3.0);
+        float u = (side ? qp.y : qp.x) + eid * 5.31;
+        float lobes = fbm3(vec3(u * 9.0, d * 4.0, uSeed + 2.0)) - 0.5;
+        float fronds = vnoise(vec3(u * 32.0, d * 6.0, uSeed + 5.0)) - 0.5;
+        float ig = uFrost * 0.6;      // the frost's reach from the frame (m)
+        float front = ig - d + 0.07 * lobes + 0.035 * fronds;
+        float cover = smoothstep(-0.004, 0.045, front);
+        float haze = cover * (${f4(ICE.haze[0])} + ${f4(ICE.haze[1])} * smoothstep(0.0, 0.18, front)) * grain;
+        // the read-along's rows of the frame (0 outside, 1 inside)
+        float lyr = smoothstep(${f4(ICE.lyric.half + ICE.lyric.soft)}, ${f4(ICE.lyric.half)}, abs(0.5 - 0.5 * vGClip.y / vGClip.w - ${f4(ICE.lyric.row)}));
+        float lyrK = 1.0 - ${f4(1 - ICE.lyric.keep)} * lyr;
+        // behind the written words the frost is calmer
+        float calmB = uWriteOn * smoothstep(uBand.x - 0.03, uBand.x + 0.01, q.y) * smoothstep(uBand.y + 0.03, uBand.y - 0.01, q.y);
+        float calm = calmB * mix(${f4(ICE.calm.crystal)}, ${f4(ICE.calm.wipe)}, uWipe);
+        // fern crystals from the nearest side of the frame and from the top or the bottom seal (the seal's reach further)
+        float lowE = qp.y < asp.y - qp.y ? 1.0 : 0.0;
+        float igy = ig * (1.0 + ${f4(ICE.seal)} * lowE);
+        float iF = 0.0;
+        if (dx < min(ig * 1.4, 0.24) + 0.01) iF = edgeFerns(qp.y, dx, ig, uSeed + 11.0 + (qp.x < asp.x - qp.x ? 0.0 : 17.0), px);
+        if (dy < min(igy * 1.4, 0.24) + 0.01) iF = max(iF, edgeFerns(qp.x, dy, igy, uSeed + 23.0 + lowE * 9.0, px));
+        iF *= (1.0 - calm) * lyrK;
+        // rime: a denser bank low on the pane, with a lumpy top
+        float bank = ${f4(ICE.bank[0])} + ig * ${f4(ICE.bank[1])} + uFog * ${f4(ICE.bank[2])};
+        float rl = fbm3(vec3(qp.x * 13.0, qp.y * 5.0, uSeed + 31.0)) - 0.5;
+        float rime = smoothstep(bank, bank * 0.2, qp.y + rl * bank) * lyrK;
+        float frost = clamp(max(max(haze, iF * ${f4(ICE.fern)} * (0.75 + 0.25 * grain)), rime * ${f4(ICE.rime)} * grain), 0.0, 0.96);
+        // a fogged pane: mist between feathers that cover it
+        float heavy = smoothstep(0.3, 0.8, uFog);
+        float mist = fogF * mix(1.0, (${f4(ICE.mist)} + ${f4(ICE.calm.mist)} * calmB) * mix(grain, 1.0, 0.5 * calmB), heavy);
+        float innerRaw = uFog > 0.45 ? innerFerns(qp, smoothstep(0.45, 0.95, uFog), uSeed, px) * (1.0 - calm) * lyrK : 0.0;
+        float inner = innerRaw * ${f4(ICE.inner)} * fogF;
+        float thick = max(max(mist * (1.0 - bead * 0.8), frost), inner);
+        float crystal = max(max(iF, rime), innerRaw * ${f4(ICE.litInner)});
+        // sparkle points: fixed to the glass, one in a few cells, each at least a pixel across
+        vec2 sg = qp * 240.0;
+        vec2 si = floor(sg);
+        float shh = hash12(si + uSeed);
+        float sr = max(0.1, 0.9 * px * 240.0);
+        float glassSpark = step(${f4(1 - ICE.sparkle.share)}, shh) * smoothstep(sr, sr * 0.3, length(fract(sg) - 0.25 - 0.5 * vec2(hash12(si + 3.1), hash12(si + 7.7))))
+          * smoothstep(0.0034, 0.0013, px) * (0.4 + 0.6 * fract(shh * 977.0)) * smoothstep(0.2, 0.6, thick) * (0.25 + 0.75 * crystal) * ${f4(ICE.sparkle.gain)};
+        // the writing (letters of crystal, or wiped through the frost), revealed in order
+        vec4 wt = texture2D(uWrite, q);
+        float wm = wt.a * uWriteOn;
+        float rev = smoothstep(uReveal + 0.006, uReveal - 0.006, wt.g) * step(0.0005, uReveal);
+        float letters = wm * rev * (0.8 + 0.2 * vnoise(vec3(qp * 160.0, 2.0)));
+        // eight taps round the point: how near a stroke's edge it is, and which way that edge faces
+        float lb = 0.0;
+        vec2 lg = vec2(0.0);
+        if (uWriteOn > 0.001 && uReveal > 0.0005) {
+          vec2 rr = vec2(${WIPE_EDGE.reach.toFixed(4)}) / asp;
+          for (int k = 0; k < 8; k++) {
+            float a = float(k) * 0.7853982;
+            vec4 s8 = texture2D(uWrite, q + rr * vec2(cos(a), sin(a)));
+            // (a stroke's soft edge pixels carry an unreliable order in green: only its solid part counts,
+            // or the words still to come show as ghost outlines)
+            float v8 = smoothstep(0.3, 0.7, s8.a) * smoothstep(uReveal + 0.006, uReveal - 0.006, s8.g);
+            lb += v8;
+            lg += v8 * vec2(cos(a), sin(a));
+          }
+          lb *= uWriteOn / 8.0;
+        }
+        // crystal letters: small crystals fringe out of each stroke
+        float fringe = (1.0 - uWipe) * smoothstep(0.03, 0.45, lb) * (1.0 - letters) * smoothstep(0.35, 0.6, gB.y + 0.4 * (gA.y - 0.5)) * ${f4(ICE.fringe)};
+        float white = max(max(thick, fringe), letters * (1.0 - uWipe));
+        // WIPED letters: each stroke is clear glass; the frost it pushed aside piles up in a rim just outside it
+        // (denser, beaded, its upper left side catching the light), and a few drops stay inside the stroke
+        float wiped = uWipe * letters;
+        float rim = uWipe * smoothstep(0.03, 0.4, lb) * (1.0 - smoothstep(0.15, 0.6, letters));
+        float glassHl = 0.0;
+        // beads of melt run down from two strokes (ICE_DRIP): a clear track, a bead with a highlight at its head
+        float drip = 0.0;
+        if (uWipe > 0.5) {
+          white = max(white, clamp(fogF * ${WIPE_EDGE.dense.toFixed(3)} + 0.08, 0.0, 1.0) * rim);
+          vec2 rc = gcell(qp * 230.0 + 1.7);
+          speck += smoothstep(0.34, 0.16, rc.x) * step(0.35, rc.y) * rim * ${WIPE_EDGE.beads.toFixed(3)};
+          vec2 dc = gcell(qp * 95.0 + 3.1);
+          speck += smoothstep(0.22, 0.1, dc.x) * step(0.82, dc.y) * wiped * ${(WIPE_EDGE.beads * 0.6).toFixed(3)};
+          glassHl = rim * smoothstep(0.1, 0.9, dot(-lg / max(length(lg), 1e-4), vec2(-0.45, 0.89))) * ${f4(ICE.wet)};
+          for (int k = 0; k < 2; k++) {
+            vec4 dk = uDrip[k];
+            float len = dk.z * uDripT;
+            if (len > 0.0005) {
+              float yy = (dk.y - q.y) * asp.y;
+              float xx = (q.x - dk.x) * asp.x - 0.0016 * sin(yy * 90.0 + dk.w * 6.0) * smoothstep(0.0, 0.02, yy);
+              float track = smoothstep(${f4(ICE_DRIP.halfW)}, ${f4(ICE_DRIP.halfW * 0.5)}, abs(xx)) * step(-0.006, yy) * step(yy, len)
+                * (0.55 + 0.45 * smoothstep(0.3, 0.6, vnoise(vec3(yy * 260.0, dk.w * 9.0, 1.0))));
+              vec2 hp = vec2(xx, yy - len);
+              float head = smoothstep(1.0, 0.7, length(hp / vec2(${f4(ICE_DRIP.head[0])}, ${f4(ICE_DRIP.head[1])})));
+              drip = max(drip, max(track, head));
+              glassHl += smoothstep(0.0012, 0.0004, length(hp - vec2(-0.0011, -0.0019))) * 1.6 * uWriteOn
+                + head * smoothstep(0.5, 1.0, length(hp / vec2(${f4(ICE_DRIP.head[0])}, ${f4(ICE_DRIP.head[1])}))) * step(0.0, hp.y) * 0.5 * uWriteOn;
+            }
+          }
+          drip *= uWriteOn;
+        }
+        // a stroke that mists back over (the END) fills with plain mist: no crystals, no scattered light in it
+        float stroke = uWipe * wt.a * rev;
+        white = mix(white, min(white, mist * 0.9), stroke);
+        white *= 1.0 - max(wiped, drip) * 0.97;
+        // thin frost is a cold blue-white, thick crystals are white
+        diffuseColor.rgb = mix(vec3(0.85, 0.93, 1.0), mix(vec3(0.9, 0.95, 1.0), vec3(1.0), smoothstep(0.5, 0.95, white)), white);
+        // clear glass is barely there; frost is near opaque
+        diffuseColor.a = mix(0.06, 0.92, white) + speck * 0.4;
+        // WIPE_VEIL: the wiped stroke (and the melt's track) looks into the dark of the case (one tone per letter);
+        // while the words mist back over (uWriteOn < 1) the stroke turns to frost, never to clear glass
+        float veil = uWipe * max(smoothstep(0.05, 0.6, wt.a * rev), drip) * ${(VEIL_ON ? WIPE_VEIL.veil : 0).toFixed(3)};
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${WIPE_VEIL.color.map((x) => x.toFixed(3)).join(', ')}), veil * uWriteOn);
+        diffuseColor.a = max(diffuseColor.a, veil);
+        // the shop mirrored in the pane's outer face (kept out of the wiped strokes: they stay one deep tone)
+        vec3 iV = normalize(vGAisle - vGCam);
+        vec3 iN = normalize(vGNrm);
+        if (dot(iN, iV) > 0.0) iN = -iN;
+        float fres = min(${f4(ICE.refl.base)} + ${f4(1 - ICE.refl.base)} * pow(1.0 - clamp(-dot(iV, iN), 0.0, 1.0), 5.0), ${f4(ICE.refl.max)});
+        vec3 glassRefl = shopRefl(vGAisle, reflect(iV, iN), vGAisle.x < 0.0 ? -1.0 : 1.0) * fres * uShop * ${f4(ICE.refl.gain)} * (1.0 - 0.85 * veil * uWriteOn) * (1.0 - ${f4(1 - ICE.refl.behindWords)} * calmB) * (1.0 - lyr);
+        float glassIce = crystal * (1.0 - max(stroke, drip)) * (1.0 - letters * (1.0 - uWipe));
+        float glassMist = white * heavy * (1.0 - stroke) * (1.0 - lyr);
+        glassIce *= 1.0 - lyr;
+        glassSpark *= 1.0 - lyr;
+        glassHl *= uWriteOn;
+        float glassWhite = white; float glassLetters = letters; float glassSpeck = speck; float glassRim = rim;`;
+
+function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THREE.Texture, aisleInv: { value: THREE.Matrix4 }) {
   const m = new THREE.MeshPhysicalMaterial({
     color: '#dff2ff',
     roughness: 0.04,
@@ -223,17 +544,28 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
     uWrite: { value: blank },
     uTime: { value: 0 },
     uSeed: { value: seed },
+    uShop: { value: 1 },
+    uDripT: { value: 0 },
+    uDrip: { value: [new THREE.Vector4(0.3, 0.4, 0, 0.2), new THREE.Vector4(0.7, 0.4, 0, 0.7)] },
+    uBand: { value: new THREE.Vector2(0.4, 0.6) },
+    uAisleInv: aisleInv,
   };
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vGUv;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGUv = uv;');
+      .replace('#include <common>', '#include <common>\nvarying vec2 vGUv; varying vec3 vGAisle, vGNrm, vGCam; varying vec4 vGClip; uniform mat4 uAisleInv;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvGClip = gl_Position;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvGUv = uv; vGAisle = (uAisleInv * modelMatrix * vec4(transformed, 1.0)).xyz; vGNrm = mat3(uAisleInv) * mat3(modelMatrix) * normal; vGCam = (uAisleInv * vec4(cameraPosition, 1.0)).xyz;',
+      );
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLASS_PARS}`)
+      .replace('#include <roughnessmap_fragment>', ICE_ON ? '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.8, glassWhite);' : '#include <roughnessmap_fragment>')
+      .replace('#include <map_fragment>', ICE_ON ? ICE_FRAG : '#include <map_fragment>\n// (the old haze)')
       .replace(
-        '#include <map_fragment>',
+        '#include <map_fragment>\n// (the old haze)',
         /* glsl */ `#include <map_fragment>
         vec2 q = vGUv;
         vec2 asp = vec2(${(DOOR_W - 2 * FRAME).toFixed(3)}, ${(DOOR_H - 2 * FRAME).toFixed(3)});
@@ -322,7 +654,8 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         // the fog and frost are lit from inside the freezer (light scattering in the haze)
         totalEmissiveRadiance += uGlowCol * uGlowAmt * (glassWhite * 0.25 + glassSpeck * 0.5);
         totalEmissiveRadiance += vec3(1.0) * glassLetters * (0.9 + 0.6 * uGlowAmt) * (1.0 - uWipe);
-        totalEmissiveRadiance += uGlowCol * uGlowAmt * glassRim * ${WIPE_EDGE.rimGlow.toFixed(3)};`,
+        totalEmissiveRadiance += uGlowCol * uGlowAmt * glassRim * ${WIPE_EDGE.rimGlow.toFixed(3)};
+        ${ICE_ON ? `totalEmissiveRadiance += vec3(0.9, 0.96, 1.0) * (glassSpark + glassHl + (glassIce * ${f4(ICE.lit)} + glassMist * ${f4(ICE.litMist)}) * uShop) + glassRefl;` : ''}`,
       );
   };
   return m;
@@ -782,7 +1115,7 @@ export class Aisle {
         const hinge = new THREE.Vector3(sx * AISLE_W / 2, DOOR_Y, side === 'L' ? zc + DOOR_W / 2 : zc - DOOR_W / 2);
         leaf.position.copy(hinge);
         const frame = new THREE.Mesh(frameG, steel);
-        const gmat = glassMaterial(env, i * 1.37 + (side === 'L' ? 0 : 50), this.blank);
+        const gmat = glassMaterial(env, i * 1.37 + (side === 'L' ? 0 : 50), this.blank, { value: this.aisleInv });
         const glass = new THREE.Mesh(glassG, gmat);
         glass.renderOrder = 2;
         const handle = new THREE.Mesh(handleG, chrome);
@@ -995,6 +1328,8 @@ export class Aisle {
       u.uWrite.value = this.blank;
       u.uReveal.value = 0;
       u.uTime.value = t;
+      u.uShop.value = defG * light;
+      u.uDripT.value = 0;
     }
     for (const f of this.fog) f.mat.uniforms.uAmt.value = 0;
     let fogK = 0;
@@ -1007,6 +1342,8 @@ export class Aisle {
       if (ds.frost !== undefined) u.uFrost.value = ds.frost;
       const col = ds.glowColor !== undefined ? new THREE.Color(ds.glowColor) : dayGlow;
       const g = (ds.glow ?? defG) * light;
+      // crystal letters stand on a dimmer case (the glass's own glow, which lights the letters, stays)
+      const gCase = g * (ICE_ON && ds.write && !ds.write.wipe ? ICE.letterCase : 1);
       u.uGlowAmt.value = g;
       u.uGlowCol.value.copy(col);
       if (ds.write) {
@@ -1014,6 +1351,12 @@ export class Aisle {
         u.uWrite.value = ds.write.map;
         u.uReveal.value = ds.write.reveal;
         u.uWipe.value = ds.write.wipe ? 1 : 0;
+        // the beads of melt (ICE_DRIP): where they start comes with the drawn text
+        u.uDripT.value = ds.write.wipe ? clamp01(ds.write.drip ?? 0) : 0;
+        const dr = ds.write.map.userData.drips as [number, number][] | undefined;
+        const band = ds.write.map.userData.band as [number, number] | undefined;
+        if (band) u.uBand.value.set(band[0], band[1]);
+        if (dr) dr.forEach((p, k) => k < 2 && u.uDrip.value[k].set(p[0], p[1], ICE_DRIP.len[k], 0.2 + 0.5 * k));
         // a wiped pane draws after the lit exhibit behind it (its vitrine's plaque, beams and scoop are late
         // transparent passes), so WIPE_VEIL's dark strokes cover them
         if (ds.write.wipe && VEIL_ON) d.glass.renderOrder = WIPE_VEIL.order;
@@ -1036,7 +1379,7 @@ export class Aisle {
         }
       }
       const arr = ds.side === 'L' ? this.uDoorL : this.uDoorR;
-      arr[d.i].set(col.r * g, col.g * g, col.b * g, ds.shelves === false ? 0 : ds.tubs === false ? 0.5 : ds.shelvesAbove !== undefined ? 2 + Math.max(0, ds.shelvesAbove) : 1);
+      arr[d.i].set(col.r * gCase, col.g * gCase, col.b * gCase, ds.shelves === false ? 0 : ds.tubs === false ? 0.5 : ds.shelvesAbove !== undefined ? 2 + Math.max(0, ds.shelvesAbove) : 1);
       const fo = ds.fogOut ?? open;
       if (fo > 0.001 && fogK < this.fog.length) {
         const f = this.fog[fogK++];

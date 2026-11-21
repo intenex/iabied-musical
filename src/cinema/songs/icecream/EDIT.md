@@ -124,6 +124,46 @@ The fill only acts where a shot has an aperture, and never on what is in focus o
 
 Check 172.0 (the lyric is up), 174.0 and 175.8, in both aspects.
 
+## Look: the frost on the door glass (sweep 10 round 3)
+
+`heroes/ic-aisle.ts` `ICE` and `ICE_FRAG` draw the frost on every freezer door as real frost on cold glass: fern crystals growing in from the frame and the bottom seal, a bank of rime low on the pane, crystal grain, sparkle points fixed to the glass, the shop mirrored in the pane; on the last chorus's wiped pane, a lit wet edge round each stroke and two beads of melt. `&ice=0` (or `--q '&ice=0'`) shows the old flat haze. A door's `frost` and `fog` (the sections' `doorsFor` / `doors23`) still say how much there is and when it grows; `ICE` says what it looks like. Nothing in it moves with time except the beads of melt.
+
+| to change | edit in `ICE` (ic-aisle.ts) |
+|---|---|
+| how fine the ferns are drawn (the stem's and a barb's half width, the barbs' spacing, m on the pane) | `stem`, `barbW`, `barb` |
+| how solid the ferns, the rime bank and the sprays across a fogged pane are | `fern`, `rime`, `inner` |
+| how white the crystals stand on the mist (the shop's light they scatter back); the same for a fogged pane's sprays and its mist | `lit`, `litInner`, `litMist` |
+| the soft haze behind the growing front | `haze` |
+| how high the rime bank stands; how much further frost reaches from the bottom seal | `bank`, `seal` |
+| how see-through a fully fogged pane's mist is (1 = the old solid white) | `mist` |
+| the crystal grain (platelets, grains) | `grain` |
+| how many sparkle points, how bright (they never move or blink) | `sparkle.share`, `sparkle.gain` |
+| the shop's mirror image in the pane: square on, at a glancing view, overall (0 = off), the shelf lights in it, behind the written words | `refl.base`, `refl.max`, `refl.gain`, `refl.bars`, `refl.behindWords` |
+| the lit wet edge round each wiped stroke | `wet` |
+| the small crystals fringing the crystal letters (choruses 1 and 2) | `fringe` |
+| how much fainter the frost is behind the written words (the words must read at least as well as on the old haze: measure, see below) | `calm.wipe`, `calm.crystal`, `calm.mist` |
+| the rows of the frame kept calm for the read-along (the crystals there keep `keep` of their body, scatter no light, mirror nothing) | `lyric.row`, `lyric.half`, `lyric.soft`, `lyric.keep` |
+| how much dimmer the case behind the crystal letters is (choruses 1 and 2) | `letterCase` |
+| the beads of melt: under which strokes (fractions of the pane's width; the nearest upright stroke of the last line is found in the drawn text, so it holds in every language), how far each runs, their size | `ICE_DRIP.at`, `.len`, `.halfW`, `.head` |
+| when the beads start and how long they run | `DRIP_RUN` at the top of `sections/ch-v23.ts` (after line 7's "train") |
+
+Every fern line is faded to its mean before it gets finer than a pixel, so far doors don't shimmer; if you make the lines finer, watch a clip of a wide aisle shot. Check 43.4 and 90.4 (crystal letters), 84.9 and 87.0 (the vitrines), 163.0, 167.2 and 168.8 (the last chorus), in both aspects; the letters' contrast against their ground (measured in round 3 with the letters' mask from the `&ice=0` frame) must not drop.
+
+## Look: the supermarket from the air (sweep 10 round 3)
+
+`sections/v1-dive.ts` `TOWN_DUSK` lights the toy town for the exterior (27.4–29.2) as late afternoon: a low warm sun from the left behind the store (long soft shadows toward the lens), a cool sky fill, the storefront and the houses' windows lit, worn asphalt with a sheen of sky, warm haze with distance, the roof sign's letters standing up and throwing their own shadow. `&dusk=0` shows the old flat noon. It only acts outside (`town.update(…, { outside: true })`); inside the store the old sun and fill are untouched.
+
+| to change | edit in `TOWN_DUSK` |
+|---|---|
+| how long the shadows are and which way they fall (the sun's place, m from the lot; lower `y` = longer), its colour and power | `sun.from`, `sun.color`, `sun.power` |
+| how deep and how cool the shadows are (the sky's fill from above, the ground's bounce) | `fill.sky`, `fill.ground`, `fill.power` |
+| how bright the storefront's glass glows; the houses' windows (colour, power, size) | `windows.store`; `windows.color`, `.power`, `.w`, `.h` |
+| the asphalt's gloss and the sky's sheen on it | `lot.rough`, `lot.sheen`, `lot.sheenK` |
+| the warm haze over the far houses and grass | `haze.color`, `haze.amt`, `haze.from`, `haze.to` |
+| how tall the roof letters stand (their shadow's length) | `lettersH` |
+
+Check 28.3 and 29.0 in both aspects (the read-along sits on the lot's lower third: its ground must stay as dark as before), and 29.6 inside the store (must not change).
+
 ## Common edits
 - **Change any on-screen word:** `copy.ts`. The group is named in each shot row. Labels built at load (marked SETUP) need a reload.
 - **Move a hit to another word:** the section's `*-time.ts` finds each word by line text and word text. Change the word there, not a number.

@@ -57,6 +57,25 @@ const TOWN_ROOF = {
 } as { plant: [number, number][]; glass: [number, number][] };
 /** the sign painted on the roof: its width (m) and where it sits (z) */
 const TOWN_SIGN = { width: 38, z: -9.5, capH: 6.6 };
+/** THE EXTERIOR'S LIGHT (the town from the air, 27.4-29.2; sweep 10 round 3): late afternoon. A low warm sun from the
+ *  left, behind the store, so the store, cars, trees and houses throw long soft shadows toward the lens; a cool sky
+ *  fill; the storefront and the houses' windows lit; the asphalt worn, with a sheen of sky on it; warm haze with
+ *  distance. `&dusk=0` shows the old flat noon. Inside the store (`outside: false`) nothing changes. */
+export const TOWN_DUSK = {
+  /** the sun: where it stands (m, from the lot), its colour and power (the old: [-78, 62, 46], #FFF0DC, 3.2) */
+  sun: { from: [-88, 31, -34] as [number, number, number], color: '#FFC88E', power: 5.4 },
+  /** the fill: the sky's colour from above, the ground's bounce from below, its power (the old: 1.1) */
+  fill: { sky: '#A9BCF5', ground: '#C9A58A', power: 0.62 },
+  /** lit glass: the storefront's glow (the old: 0.28), the houses' windows (colour, power, size m) */
+  windows: { store: 1.25, color: '#FFD49A', power: 2.1, w: 1.15, h: 1.25 },
+  /** the asphalt: its roughness (the old: 0.9), the sheen of sky on it at a glancing view (colour, strength) */
+  lot: { rough: 0.5, sheen: '#C8D2FF', sheenK: 0.34 },
+  /** warm haze with distance: its colour, how much at most, from and to (m from the lens) */
+  haze: { color: '#FFD9B0', amt: 0.5, from: 75, to: 300 },
+  /** the roof sign's letters stand this tall (m) and throw their own shadow (the old: 0.075, none) */
+  lettersH: 0.55,
+};
+const DUSK_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('dusk') !== '0';
 
 export class Town {
   readonly group = new THREE.Group();
@@ -68,6 +87,33 @@ export class Town {
   private ground: THREE.Object3D[] = [];
   private clouds: THREE.InstancedMesh;
   private cloudMat: THREE.ShaderMaterial;
+  /** TOWN_DUSK's switches: 1 outside, 0 inside the store */
+  private duskU = { uDusk: { value: 0 } };
+  private frontM!: THREE.MeshStandardMaterial;
+  private houseWin: THREE.InstancedMesh | null = null;
+  /** haze with distance (and, for the asphalt, the sky's sheen) on one of the board's materials */
+  private duskMat<T extends THREE.MeshStandardMaterial>(m: T, sheen = false): T {
+    if (!DUSK_ON) return m;
+    const hz = TOWN_DUSK.haze;
+    const hc = new THREE.Color(hz.color);
+    const sc = new THREE.Color(TOWN_DUSK.lot.sheen);
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uDusk = this.duskU.uDusk;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uDusk;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          sheen
+            ? `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(${sc.r.toFixed(3)}, ${sc.g.toFixed(3)}, ${sc.b.toFixed(3)}) * uDusk * ${TOWN_DUSK.lot.sheenK.toFixed(3)} * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);`
+            : '#include <emissivemap_fragment>',
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(${hc.r.toFixed(3)}, ${hc.g.toFixed(3)}, ${hc.b.toFixed(3)}), uDusk * ${hz.amt.toFixed(3)} * smoothstep(${hz.from.toFixed(1)}, ${hz.to.toFixed(1)}, length(vViewPosition)));`,
+        );
+    };
+    return m;
+  }
   private constructor() {
     const g = this.group;
     // ---- daylight sky dome
@@ -114,7 +160,7 @@ export class Town {
     grassTex.colorSpace = THREE.SRGBColorSpace;
     grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
     grassTex.repeat.set(5, 5);
-    const grass = shadow(new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 })), false);
+    const grass = shadow(new THREE.Mesh(new THREE.PlaneGeometry(800, 800), this.duskMat(new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 }))), false);
     grass.rotation.x = -Math.PI / 2;
     grass.position.y = -0.03;
     g.add(grass);
@@ -128,6 +174,35 @@ export class Town {
     for (let i = 0; i < 40000; i++) {
       lc.fillStyle = `rgba(${hash(i) > 0.5 ? 255 : 0},${hash(i) > 0.5 ? 255 : 0},${hash(i) > 0.5 ? 255 : 0},0.05)`;
       lc.fillRect(hash(i * 1.1) * 2048, hash(i * 2.3) * 2048, 2, 2);
+    }
+    if (DUSK_ON) {
+      // wear: soft darker and paler patches, oil spots in the bays, the lanes rubbed darker by tyres
+      for (let i = 0; i < 260; i++) {
+        const r = 40 + hash(i * 5.3) * 150;
+        const x = hash(i * 1.9 + 4) * 2048;
+        const y = hash(i * 3.7 + 9) * 2048;
+        const gr = lc.createRadialGradient(x, y, 0, x, y, r);
+        const dark = hash(i * 7.1) > 0.45;
+        gr.addColorStop(0, dark ? 'rgba(20,20,26,0.16)' : 'rgba(190,190,200,0.10)');
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        lc.fillStyle = gr;
+        lc.fillRect(x - r, y - r, 2 * r, 2 * r);
+      }
+      for (const row of TOWN_LOT.rows) {
+        lc.fillStyle = 'rgba(18,18,24,0.10)';
+        lc.fillRect(100, row + 122, 1850, 46);
+        for (let k = 0; k < 40; k++) {
+          if (hash(k * 3.3 + row) < 0.55) continue;
+          const x = 143 + k * 46;
+          const y = row + 40 + hash(k + row) * 40;
+          const r = 5 + hash(k * 2.1 + row) * 8;
+          const gr = lc.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, 'rgba(10,10,14,0.4)');
+          gr.addColorStop(1, 'rgba(10,10,14,0)');
+          lc.fillStyle = gr;
+          lc.fillRect(x - r, y - r, 2 * r, 2 * r);
+        }
+      }
     }
     lc.strokeStyle = 'rgba(255,255,255,0.9)';
     lc.lineWidth = 5;
@@ -143,12 +218,12 @@ export class Town {
     const lotTex = new THREE.CanvasTexture(lotC);
     lotTex.colorSpace = THREE.SRGBColorSpace;
     lotTex.anisotropy = 8;
-    const lot = shadow(new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: lotTex, roughness: 0.9 })), false);
+    const lot = shadow(new THREE.Mesh(new THREE.PlaneGeometry(120, 120), this.duskMat(new THREE.MeshStandardMaterial({ map: lotTex, roughness: DUSK_ON ? TOWN_DUSK.lot.rough : 0.9 }), true)), false);
     lot.rotation.x = -Math.PI / 2;
     lot.position.set(0, 0, 30);
     g.add(lot);
     // the road along the lot's far side and a pale pavement round the store
-    const roadM = new THREE.MeshStandardMaterial({ color: 0x4b4d55, roughness: 0.95 });
+    const roadM = this.duskMat(new THREE.MeshStandardMaterial({ color: 0x4b4d55, roughness: DUSK_ON ? TOWN_DUSK.lot.rough + 0.1 : 0.95 }), true);
     const road = shadow(new THREE.Mesh(new THREE.PlaneGeometry(800, 11), roadM), false);
     road.rotation.x = -Math.PI / 2;
     road.position.set(0, 0.002, 98);
@@ -158,7 +233,7 @@ export class Town {
     const qF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
     for (let i = 0; i < 60; i++) dash.setMatrixAt(i, m0.compose(new THREE.Vector3(-210 + i * 7, 0.01, 98), qF, new THREE.Vector3(1, 1, 1)));
     g.add(dash);
-    const paveM = new THREE.MeshStandardMaterial({ color: new THREE.Color('#EFE6DA'), roughness: 0.9 });
+    const paveM = this.duskMat(new THREE.MeshStandardMaterial({ color: new THREE.Color('#EFE6DA'), roughness: 0.9 }));
     const pave = shadow(new THREE.Mesh(new THREE.BoxGeometry(TOWN.x1 - TOWN.x0 + 7, 0.14, TOWN.z1 - TOWN.z0 + 9), paveM), false);
     pave.position.set((TOWN.x0 + TOWN.x1) / 2, 0.07, (TOWN.z0 + TOWN.z1) / 2 + 2);
     g.add(pave);
@@ -214,7 +289,7 @@ export class Town {
       treePts.push([x, z, 0.9 + hash(i * 1.7) * 0.6]);
     }
     const stick = shadow(new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.22, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x8a6a4c, roughness: 0.8 }), treePts.length), true, false);
-    const crown = shadow(new THREE.InstancedMesh(new THREE.SphereGeometry(1.9, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3 }), treePts.length), true, false);
+    const crown = shadow(new THREE.InstancedMesh(new THREE.SphereGeometry(1.9, 24, 16), this.duskMat(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3 })), treePts.length), true, false);
     const greens = ['#6FBF8F', '#8FD6A8', '#58AD86', '#A8DDA0'];
     treePts.forEach(([x, z, k], i) => {
       stick.setMatrixAt(i, m0.makeScale(k, k, k).setPosition(x, 1.3 * k, z));
@@ -233,8 +308,8 @@ export class Town {
     const hRoof = new THREE.ConeGeometry(5.4, 2.6, 4, 1);
     hRoof.rotateY(Math.PI / 4);
     hRoof.scale(1.0, 1, 0.82);
-    const bodyM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
-    const roofH = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.4, clearcoat: 0.5 });
+    const bodyM = this.duskMat(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
+    const roofH = this.duskMat(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.4, clearcoat: 0.5 }));
     const hb = shadow(new THREE.InstancedMesh(hBody, bodyM, houses.length), true, false);
     const hr = shadow(new THREE.InstancedMesh(hRoof, roofH, houses.length), true, false);
     houses.forEach(([x, z, k], i) => {
@@ -244,6 +319,18 @@ export class Town {
       hr.setColorAt(i, col.set(candy[(k * 3 + 2) % candy.length]).multiplyScalar(0.82));
     });
     g.add(hb, hr);
+    if (DUSK_ON) {
+      // lit windows: two on each house's face toward the lens (+z)
+      const wd = TOWN_DUSK.windows;
+      const win = new THREE.InstancedMesh(new THREE.PlaneGeometry(wd.w, wd.h), new THREE.MeshBasicMaterial({ color: new THREE.Color(wd.color).multiplyScalar(wd.power) }), houses.length * 2);
+      houses.forEach(([x, z], i) => {
+        win.setMatrixAt(i * 2, m0.makeTranslation(x - 1.55, 1.75, z + 2.82));
+        win.setMatrixAt(i * 2 + 1, m0.makeTranslation(x + 1.55, 1.75, z + 2.82));
+      });
+      win.visible = false;
+      this.houseWin = win;
+      g.add(win);
+    }
     // ---- the store: a big candy box (cream walls, a pink band, a mint awning), a flat roof
     const S = TOWN;
     const W = S.x1 - S.x0;
@@ -304,6 +391,7 @@ export class Town {
     const shopT = new THREE.CanvasTexture(shopC);
     shopT.colorSpace = THREE.SRGBColorSpace;
     const front = new THREE.Mesh(new THREE.PlaneGeometry(W - 3, 2.5), new THREE.MeshStandardMaterial({ map: shopT, emissive: 0xffffff, emissiveMap: shopT, emissiveIntensity: 0.28, roughness: 0.25 }));
+    this.frontM = front.material;
     front.position.set(0, 1.55, S.z1 + 0.17);
     g.add(front);
     const awC = document.createElement('canvas');
@@ -440,7 +528,8 @@ export class Town {
     const letters = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({ color: new THREE.Color(IC.pinkDeep), roughness: 0.4, clearcoat: 0.6 }));
     // painted big on the roof, readable from the air (the camera comes in from the south, +z)
     const fit = Math.min(TOWN_SIGN.capH, TOWN_SIGN.width / width);
-    letters.scale.set(fit, fit, 0.3);
+    letters.scale.set(fit, fit, DUSK_ON ? TOWN_DUSK.lettersH / 0.25 : 0.3);
+    letters.castShadow = DUSK_ON;
     letters.position.set(0, TOWN.roofY + 0.02, TOWN_SIGN.z);
     letters.rotation.x = -Math.PI / 2;
     letters.receiveShadow = true;
@@ -477,6 +566,21 @@ export class Town {
     this.clouds.visible = o.clouds > 0.001;
     this.sunLight.intensity = 3.2 * o.sun;
     this.skyLight.intensity = 1.1 * o.sun;
+    // TOWN_DUSK: the late-afternoon light, outside only (inside, the old sun and fill as they were)
+    const dusk = DUSK_ON && o.outside;
+    const D = TOWN_DUSK;
+    this.duskU.uDusk.value = dusk ? 1 : 0;
+    this.sunLight.position.set(...(dusk ? D.sun.from : ([-78, 62, 46] as [number, number, number])));
+    this.sunLight.color.set(dusk ? D.sun.color : 0xfff0dc);
+    this.sunLight.shadow.normalBias = dusk ? 0.08 : 0;
+    this.skyLight.color.set(dusk ? D.fill.sky : 0xcfe2ff);
+    this.skyLight.groundColor.set(dusk ? D.fill.ground : 0x7a8a60);
+    if (dusk) {
+      this.sunLight.intensity = D.sun.power * o.sun;
+      this.skyLight.intensity = D.fill.power * o.sun;
+    }
+    this.frontM.emissiveIntensity = dusk ? D.windows.store : 0.28;
+    if (this.houseWin) this.houseWin.visible = dusk;
     this.sky.visible = o.outside;
     for (const m of this.ground) m.visible = o.outside;
   }
