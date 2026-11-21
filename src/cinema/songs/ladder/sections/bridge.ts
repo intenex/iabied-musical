@@ -202,6 +202,14 @@ const CRANE_SHOT = {
 const CRANE_LID = 2.3;
 /** the cloud base (ladder-local y) per shot: high in the merge (the ring's lettering clear), low after */
 const CLOUD = { merge: 15.5, still: 8.0, flag: 6.2 };
+/** THE RING LIGHTS ITS OWN AIR (sweep 10, critic 3's second gap: the reveal sat in one flat grey veil, the lid lit
+ *  evenly from below, and the sign lit nothing). From "put" to "Still" (the letters and the pull back): `air` =
+ *  the glow of the ring, the letters and the ladder in the wet air against the sky (ld-night `update({ air })`; it
+ *  falls off over a few metres, so the trusses in front of the ring stand black against it), `lid` = how far the
+ *  pull back lifts the whole lid (it was WIDEN_TO.lid, 2.4: the even veil). The page param `?ringair=0` shows the
+ *  reveal as it was. More glow round the sign: raise `air`; a darker far sky: lower `lid` (1 = the night's default) */
+const RING_AIR = { air: 7, lid: 1.5 };
+const ringAirOn = () => !(typeof location !== 'undefined' && location.search.includes('ringair=0'));
 /** grade: the bridge is the coolest stretch (no race, no money) */
 const GRADE = { exposure: 1.0, bloom: 0.48, bloomRadius: 0.85, halation: 0.3, saturation: 0.98, contrast: 1.07, vignette: 0.42 };
 /** the flag shot (sweep 9, critic #12): close on five white climbers, the bloom and halation lifted the whole frame to a
@@ -523,7 +531,7 @@ const section: CinemaSection = {
         fov = portrait ? 60 + 6 * e : 42 + 8 * e;
         ap = 0.03;
         cloudLocal = CLOUD.merge;
-        lid = 1 + (WIDEN_TO.lid - 1) * e;
+        lid = 1 + ((ringAirOn() ? RING_AIR.lid : WIDEN_TO.lid) - 1) * e;
         break;
       }
       case 'still': {
@@ -595,7 +603,8 @@ const section: CinemaSection = {
     if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
     cin.shot(pos, tg, { fov, focus: focus ?? pos.distanceTo(tg), aperture: ap });
 
-    night.update(cin, t, { frameT: ft, cloudBase: world.local(0, cloudLocal, 0).y, cloudLit: lid });
+    const ringAir = ringAirOn() && (id === 'letters' || id === 'widen') ? RING_AIR.air : 0;
+    night.update(cin, t, { frameT: ft, cloudBase: world.local(0, cloudLocal, 0).y, cloudLit: lid, air: ringAir });
     const g = cin.grade;
     Object.assign(g, { exposure: GRADE.exposure, bloom: GRADE.bloom, bloomRadius: GRADE.bloomRadius, halation: GRADE.halation, saturation: GRADE.saturation, contrast: GRADE.contrast, vignette: GRADE.vignette });
     g.flash = FUSE_FLASH * hit(ft, T.lab, FUSE_TAU);

@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
 import { A_V1 } from '../copy.ts';
 import { Night, levelShot } from '../../../heroes/ld-night.ts';
-import { ldSurface } from '../../../heroes/ld-neon.ts';
+import { ldSurface, tubeLookOn } from '../../../heroes/ld-neon.ts';
 import { Ladder, REACH } from '../../../heroes/ld-ladder.ts';
 import { RegisterSign } from '../../../heroes/ld-signs.ts';
 import { Figure, climbAt, poseAt } from '../../../heroes/ld-figures.ts';
@@ -72,6 +72,12 @@ const MACRO = { grip: new THREE.Vector3(-0.38, 1.0, 0.05), off: new THREE.Vector
 /** F3, the polish pass (2026-10-23): the macro read as an abstract neon hook. It now stands `back` × further off and
  *  aims `aim` m from the hand (toward his head), so the climber's raised arm, his head and the fist closing on the
  *  rung are all in frame: a neon man's hand on a rung */
+/** F3's air and lens (sweep 10, lift 3). This close, the glow a lit figure throws into the haze (half a metre wide) and
+ *  the lens's bloom were one flat grey veil over the whole cut-out, and the tubes blown-out strokes in it. `scatter` =
+ *  that haze glow against the night's default (1), `bloom` and `halation` = this shot's own (the film's are 0.42 and
+ *  0.3), `exposure` = the lens stopped down for a light source this near (1 = the film's). `?tubeglow=0` shows the
+ *  shot as it was */
+const MACRO_AIR = { scatter: 0.3, bloom: 0.22, halation: 0.12, exposure: 0.7 };
 const MACRO_FRAME = { back: 2.1, aim: new THREE.Vector3(0.2, -0.4, 0) };
 /** F3 cuts in this long before "Hands", so we see the open hand come up and close */
 const MACRO_LEAD = 0.34;
@@ -272,11 +278,17 @@ const section: CinemaSection = {
     register.group.visible = !up; // (F5's lens would catch half of it at the foot of the frame)
     // the camera after the figures (F3 aims at the hand's slot), the night after the camera (the sky follows the lens)
     camera(ctx, sub, shot);
-    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + (up ? CLOUD.f5 : CLOUD.near), glow: far ? GLOW.f1 : GLOW.near, cloudLit: far ? LID.f1 : up ? LID.f5 : 1, lidLight: far ? LID_LIGHT.f1 : up ? LID_LIGHT.f5 : 0, skyline: far ? SKYLINE : 0 , cloudFine: up ? F5_FINE : 0 });
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + (up ? CLOUD.f5 : CLOUD.near), glow: far ? GLOW.f1 : GLOW.near, cloudLit: far ? LID.f1 : up ? LID.f5 : 1, lidLight: far ? LID_LIGHT.f1 : up ? LID_LIGHT.f5 : 0, skyline: far ? SKYLINE : 0 , cloudFine: up ? F5_FINE : 0, scatter: shot === 3 && tubeLookOn() ? MACRO_AIR.scatter : 1 });
     const g = ctx.cin.grade;
     g.bloom = 0.42;
     g.bloomRadius = 0.85;
     g.halation = 0.3;
+    if (shot === 3 && tubeLookOn()) {
+      // F3, the fists close on the rung: the tubes' glow in the air and the lens stays tight (MACRO_AIR)
+      g.bloom = MACRO_AIR.bloom;
+      g.halation = MACRO_AIR.halation;
+      g.exposure = MACRO_AIR.exposure;
+    }
     g.vignette = 0.42;
     g.grain = 0.055;
     g.contrast = 1.08;
