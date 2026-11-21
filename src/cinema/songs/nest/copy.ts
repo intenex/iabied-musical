@@ -184,8 +184,9 @@ export const BRIDGE = {
   ai: ['AN AI: A MIND GROWN FROM NUMBERS', 'its wants are grown too, like the birds’ taste'],
   /** E2 (187.7–193.3): the tag, in two halves: on "hoping", then on "stones" (src: the lyric; Ch. 5) */
   tag: ['HOPING IT’LL CARE', '≈ HOPING IT’LL COUNT STONES'],
-  /** E2: the heading the needle swings to is left unlabelled on purpose (an empty box at the end of its line) */
-  heading: '',
+  /** E2: the heading the needle swings to: unknown, so its box holds only a question mark (sweep 10 r3: an empty box
+   *  read as a label that failed to load) */
+  heading: '?',
   /** F (193.3–198.3): the margin notes on the constellation, and on the blue pattern that overlays it */
   theirNest: 'THEIR NEST',
   mindPattern: 'THE MIND’S OWN PATTERN',

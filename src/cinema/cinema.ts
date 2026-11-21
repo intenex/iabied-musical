@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { devEnv } from './kit/env.ts';
 import { ACCUM_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG, QUAD_VERT } from './post.glsl.ts';
 import { GROUND_ACCUM_FRAG, GROUND_FRAG, HALO_FRAG, LENS_FILL_FRAG, bloomDownFrag2, bloomUpFrag2, finalFrag2 } from './look.glsl.ts';
 
@@ -55,6 +56,13 @@ export interface LookOptions {
    * 0.06 x the focus distance, so it follows the shot's scale; set it to pin it through a focus pull
    */
   aoRadius?: number;
+  /**
+   * The reach as a share of the focus distance, used when aoRadius is unset (default 0.06, about a ninth of the frame
+   * height at the focus plane). On a macro, where a thin thing (a cable, a stem) sits just off a surface, the default
+   * draws a band several widths wide behind it: 0.02 to 0.03 draws a contact line. Unlike aoRadius it travels from
+   * shot to shot, so it can sit in the film-wide look
+   */
+  aoReach?: number;
   /** the tight ring's reach as a fraction of aoRadius (default 0.22): the dark line right at a contact */
   aoTight?: number;
   /**
@@ -347,6 +355,8 @@ export class Cinema {
   /** look-dev: `&lookdev=ao:0.8,film:1,aoTint:0.3/0.2/0.1,softlights:0.4` lays grade fields over every frame (proofs and A/B frames; releases never pass it) */
   private devLook: Partial<Grade> | null = null;
   private devSoft = 0;
+  /** look-dev: `&envdev=desk:1.2` lays one of kit/env.ts's rooms over the film's reflections (proofs; releases never pass it) */
+  private devRoom: string | null = null;
   /**
    * Shared uniforms for materials that defocus themselves (point sprites):
    * the camera before lens jitter, the focus distance and the circle of
@@ -485,6 +495,7 @@ export class Cinema {
       }
       this.devLook = look as Partial<Grade>;
     }
+    this.devRoom = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('envdev') : null;
     this.resize(1920, 1080);
   }
 
@@ -786,7 +797,7 @@ export class Cinema {
     u.uProjScale.value = (e[5] * this.pxH) / 2;
     u.uAo.value = G.ao ?? 0;
     // unset reaches follow the shot's scale (the focus distance): a table-top shot and a hall both ground
-    u.uAoRadius.value = G.aoRadius ?? 0.06 * this.lens.focus;
+    u.uAoRadius.value = G.aoRadius ?? (G.aoReach ?? 0.06) * this.lens.focus;
     u.uAoTight.value = G.aoTight ?? 0.22;
     u.uAoWidth.value = Math.min(0.6, Math.max(0, G.aoWidth ?? 0));
     u.uContactLen.value = G.contactLength ?? 0.025 * this.lens.focus;
@@ -905,6 +916,7 @@ export class Cinema {
       const ts = t + ((k + 0.5) / n - 0.5) * (this.shutter / this.fps);
       update({ t: ts, frameT: t, k, n });
       this.layLook(this.devLook);
+      if (this.devRoom && k === 0) devEnv(this, this.devRoom);
       // the look options (off unless the film asked): soft lights take their point for this sub-frame, and a frame
       // with grounding renders to the target whose depth the grounding pass reads
       const G = this.grade;

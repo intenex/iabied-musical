@@ -53,6 +53,10 @@ import { slamShutter } from './slam-shutter.ts';
 // ---------------------------------------------------------------- tuning
 /** each shot cuts this long before its line's first word */
 const CUT_LEAD = 0.14;
+/** C: the cut to the long shot waits until "...never meet!" has ended (round 3, the critic's row 3: cut 0.14 s before
+ *  "He", the line still being sung rose to the frame's top, clipped, with the next line under it); the line before it
+ *  is gone by the cut (`goneBy`), so nothing crosses it */
+const C_AFTER_LINE = 0.0;
 /** A: v4's verdict is held until a cut to the high wide this long before "hundred" (the polish pass: it was a
  *  1.35 s crane up off the stage that whipped at ~170 px a frame); the wide then pulls back slowly (A_DRIFT, m) */
 const A_CUT_LEAD = 0.06;
@@ -114,12 +118,17 @@ const D_CAM = {
   closeOff: new THREE.Vector3(0.03, 0.09, 0.62),
   fov: [36, 34],
 };
-/** D portrait: further back (the tall cabinet fits the tall frame through the doorway), a wider lens */
+/** D portrait: further back (round 3, the critic's row 5: inside, 1.2 m off at 54°, so the crystal and the moon globe
+ *  stand whole either side of the empty plinth: at 0.78 m and 44° only HUMANITY's plinth was in the frame and the
+ *  favourites the line is about were off it) (and outside: (the tall cabinet fits the tall frame through the doorway), a wider lens */
+/** D portrait, inside: the aim this far (m) below the plinth's middle, so its row sits high in the frame and the lit brass
+ *  edge of the shelf above stays out of the lyric (round 3) */
+const D_AIM_P = -0.2;
 const D_CAM_P = {
   start: new THREE.Vector3(OFFICE.door.x, 0.4, 1.0),
   door: new THREE.Vector3(OFFICE.door.x - 0.03, 0.25, -0.9),
-  closeOff: new THREE.Vector3(0.02, 0.1, 0.78),
-  fov: [46, 44],
+  closeOff: new THREE.Vector3(0.0, 0.1, 1.2),
+  fov: [46, 54],
 };
 /** E: the five cards' places on the blotter (zigzag, left to right), the camera over them */
 const E_ROW = {
@@ -348,7 +357,7 @@ function shotD(ctx: SectionCtx, t: number, T: ChTimes, sp: Span, frameT = t): Ca
   const b = inside * easeInOutCubic(seg(t, T.favorite - D_CUT_LEAD, T.things + 0.45));
   const pos = inside ? closePos.clone().add(dc.closeOff.clone().multiplyScalar(D_EASE_IN * (1 - b))) : dc.start.clone().lerp(dc.door, a);
   const doorTgt = V(OFFICE.door.x, 0.25, OFFICE.wallZ - 0.6);
-  const tgt = inside ? close.clone().add(V(0, 0.01, 0)) : V(OFFICE.door.x, 0.35, OFFICE.wallZ).lerp(doorTgt, a / D_APPROACH);
+  const tgt = inside ? close.clone().add(V(0, 0.01 + (ctx.cin.portrait ? D_AIM_P : 0), 0)) : V(OFFICE.door.x, 0.35, OFFICE.wallZ).lerp(doorTgt, a / D_APPROACH);
   const focus = inside ? pos.distanceTo(close) : lerp(pos.distanceTo(V(OFFICE.door.x, 0.35, OFFICE.wallZ)), pos.distanceTo(w.cabinet.centreWorld()), smooth(seg(t, T.we, T.we + 0.6)));
   return { pos, tgt, fov: inside ? dc.fov[1] : dc.fov[0], focus, ap: inside ? 0.0025 : 0.004 };
 }
@@ -384,7 +393,7 @@ const section: CinemaSection = {
     const cuts: { t0: number; shot: Shot }[] = [
       { t0: T.start, shot: 'A' },
       { t0: L[1] - CUT_LEAD, shot: 'B' },
-      { t0: L[2] - CUT_LEAD, shot: 'C' },
+      { t0: Math.max(L[2] - CUT_LEAD, T.Lend[1] + C_AFTER_LINE), shot: 'C' },
       { t0: L[3] - CUT_LEAD, shot: 'D' },
       { t0: L[4] - CUT_LEAD, shot: 'E' },
     ];
@@ -492,7 +501,9 @@ const section: CinemaSection = {
     const pulse = clamp01(ctx.clock.audio.kickP(t) * (sp.shot === 'E' || sp.shot === 'D' ? 0.8 : 0.5));
     // A hangs its lines from the top ('high'): at the hand-off from v4 the outgoing line then rises only by its own
     // height and stays clear of the slate (review r2, 79.6-79.85; LYRIC.A is kept for reference)
-    return { ...VOICES, place: sp.shot === 'A' ? 'high' : LYRIC[sp.shot][P], pulse };
+    // goneBy: the B line has gone by the cut to C (C_AFTER_LINE); the same value for the whole section
+    const cutC = S.spans.find((x) => x.shot === 'C')!.t0;
+    return { ...VOICES, place: sp.shot === 'A' ? 'high' : LYRIC[sp.shot][P], pulse, goneBy: cutC };
   },
 };
 export default section;

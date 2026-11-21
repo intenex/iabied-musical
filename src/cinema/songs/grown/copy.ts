@@ -314,7 +314,7 @@ export const V2 = {
    * (the `UNDERSTOOD: 0.000%` joke is endorsed in the brief).
    */
   verdict: {
-    visible: 'PARAMETERS VISIBLE   100.000 %',
+    visible: 'NUMBERS VISIBLE   100.000 %', // "parameters" is the one word of jargon the song never uses (critic 3, sweep 10)
     understood: 'UNDERSTOOD  0.000%',
   },
   /** whole verse (79.3–94.3 s): bottom-right sequence timecode (`tc` = mm:ss:ff) */

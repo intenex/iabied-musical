@@ -66,7 +66,69 @@ const phys = (o: THREE.MeshPhysicalMaterialParameters & { envK?: number }) => {
  * (three's transmission pass skips transmissive and transparent objects behind
  * a transmissive one), so canopies and bubbles can hold translucent things.
  */
-export function addGlass(o: { iridescence?: number; envK?: number; tint?: THREE.ColorRepresentation } = {}) {
+/**
+ * A coating for addGlass (sweep 10; opt-in: glass built without `coat` is the material it always was).
+ * Bare glass mirrors 4% of the room square-on, so a flat gauge face or a phone screen that looks at the lens shows
+ * almost nothing of it; a coat mirrors more, takes a colour, and brightens toward the glancing rim.
+ *   addGlass({ coat: 0.3 })                                    gauge glass, a watch crystal: the room shows in the face
+ *   addGlass({ coat: { k: 0.5, tint: 0xa88bff, far: 0x7bffc0 } })   a coated lens: violet square-on, green at the rim
+ *   addGlass({ coat: { k: 0.2, tint: 0xdfe8ff, edge: 1.2 } })   phone glass: a faint cool mirror, a bright bevel line
+ * Look-dev: `&glasscoat=0.3` (k : tint hex : far hex : edge) coats every addGlass that has no coat of its own.
+ */
+export interface GlassCoat {
+  /** 0..1 how much more than bare glass it mirrors square-on: 0.3 raises the 4% to 13%, 1 to 34% (a half-mirror) */
+  k: number;
+  /** the reflections' colour square-on (default white) */
+  tint?: THREE.ColorRepresentation;
+  /** their colour at a glancing angle (default: the same as tint) */
+  far?: THREE.ColorRepresentation;
+  /** 0..2 extra brightness at the glancing rim: the bright line round a dome's edge or a bevel (default 0.5) */
+  edge?: number;
+}
+/** how much a full coat adds to bare glass's 4% reflectance square-on */
+const COAT_F0 = 0.3;
+const DEV_COAT: GlassCoat | null = (() => {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('glasscoat') : null;
+  if (!q) return null;
+  const [k, tint, far, edge] = q.split(':');
+  return { k: Number(k), ...(tint ? { tint: `#${tint}` } : {}), ...(far ? { far: `#${far}` } : {}), ...(edge ? { edge: Number(edge) } : {}) };
+})();
+function coatGlass(m: THREE.MeshPhysicalMaterial, c: GlassCoat) {
+  const near = new THREE.Color(c.tint ?? 0xffffff);
+  const u = {
+    uGcK: { value: THREE.MathUtils.clamp(c.k, 0, 1) },
+    uGcNear: { value: near },
+    uGcFar: { value: new THREE.Color(c.far ?? c.tint ?? 0xffffff) },
+    uGcEdge: { value: c.edge ?? 0.5 },
+  };
+  m.userData.glassCoat = u;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    const f0 = '#include <lights_physical_fragment>';
+    const out = '#include <opaque_fragment>';
+    if (!sh.fragmentShader.includes(f0) || !sh.fragmentShader.includes(out)) {
+      console.warn('addGlass coat: shader chunks not found, glass left bare');
+      return;
+    }
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uGcK, uGcEdge; uniform vec3 uGcNear, uGcFar;')
+      // the coat mirrors more than bare glass square-on (the clearcoat's own Fresnel still takes it to 1 at the rim)
+      .replace(f0, `${f0}\n#ifdef USE_CLEARCOAT\n  material.clearcoatF0 = vec3(0.04 + ${COAT_F0.toFixed(2)} * uGcK);\n#endif`)
+      .replace(
+        out,
+        `{
+          float gcGraze = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
+          // the coat's colour: one hue square-on, another at a glancing angle; and the bright glancing rim
+          vec3 gcTint = mix(uGcNear, uGcFar, smoothstep(0.15, 0.75, gcGraze));
+          outgoingLight *= mix(vec3(1.0), gcTint, min(1.0, uGcK * 2.0)) * (1.0 + uGcEdge * gcGraze * gcGraze * gcGraze);
+        }
+        ${out}`,
+      );
+  };
+  m.customProgramCacheKey = () => 'addGlass-coat';
+}
+export function addGlass(o: { iridescence?: number; envK?: number; tint?: THREE.ColorRepresentation; coat?: number | GlassCoat } = {}) {
+  const coat = o.coat ?? DEV_COAT;
   const m = phys({
     color: 0x000000,
     metalness: 0,
@@ -83,6 +145,7 @@ export function addGlass(o: { iridescence?: number; envK?: number; tint?: THREE.
     blending: THREE.AdditiveBlending,
     side: THREE.FrontSide,
   });
+  if (coat !== null && coat !== undefined) coatGlass(m, typeof coat === 'number' ? { k: coat } : coat);
   return m;
 }
 
@@ -1024,6 +1087,45 @@ const DRIP_UP = new THREE.Vector3(0, 1, 0);
 /** the plate's height: its well's top (0.03 above it) meets the fat's flattened underside (FAT_Y - 0.075), so the
  *  fat rests on it (at -0.5 the fat's belly hovered ~3 cm above the plate) */
 const PLATE_Y = -0.468;
+/** the fat sits on the plate (sweep 10 round 3: it read as hovering, 22.4-27.4): a soft contact shadow on the glaze
+ *  under its footprint (`rx`, `rz` the core's radii, `soft` how far it fades past them, `dark` its strength) and its
+ *  underside shaded where it meets the plate (`base` the shade at the very bottom, over `band` of height).
+ *  `&fatseat=0` shows the old look */
+const FAT_SEAT = { rx: 0.37, rz: 0.25, soft: 0.07, dark: 0.8, base: 0.4, band: 0.05 };
+const FAT_SEAT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('fatseat') !== '0';
+function contactShadow() {
+  const n = 256;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = n;
+  const g = cv.getContext('2d')!;
+  // radial falloff in a unit circle: solid to the core's edge, then a smooth fade (the plane is scaled to an ellipse);
+  // an alphaMap reads the green channel, so white on black
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, n, n);
+  const k = FAT_SEAT.rx / (FAT_SEAT.rx + FAT_SEAT.soft);
+  const grd = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(k * 0.7, 'rgba(255,255,255,0.92)');
+  grd.addColorStop(k, 'rgba(255,255,255,0.55)');
+  grd.addColorStop(k + (1 - k) * 0.5, 'rgba(255,255,255,0.15)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, n, n);
+  const t = new THREE.CanvasTexture(cv);
+  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#2A1408'), alphaMap: t, transparent: true, opacity: FAT_SEAT.dark, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const sx = FAT_SEAT.rx + FAT_SEAT.soft;
+  const sz = FAT_SEAT.rz + FAT_SEAT.soft;
+  // the plate's top rises from 0.03 at its centre to 0.035 at r 0.55: the decal follows it (local z is world up)
+  const geo = new THREE.CircleGeometry(1, 48, 0, Math.PI * 2);
+  const P = geo.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < P.count; i++) P.setZ(i, 0.0015 + (0.005 / 0.55) * Math.hypot(P.getX(i) * sx, P.getY(i) * sz));
+  const mesh = new THREE.Mesh(geo, m);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.scale.set(sx, sz, 1);
+  mesh.position.y = PLATE_Y + 0.03;
+  mesh.renderOrder = 1;
+  return mesh;
+}
 class BearFatSet {
   readonly group = new THREE.Group();
   private stream: THREE.Mesh;
@@ -1048,6 +1150,7 @@ class BearFatSet {
     );
     plate.position.y = PLATE_Y;
     this.group.add(plate);
+    if (FAT_SEAT_ON) this.group.add(contactShadow());
     // ---- the slab: three soft lobes smoothly joined, flattened, a lumpy rind, a gently undulating top
     const S1 = new Sculpt();
     const lobes: [V3, V3][] = [
@@ -1096,6 +1199,8 @@ class BearFatSet {
         const m = 1 - smoothstep01((Math.abs(y - layer) - th) / 0.005);
         c.lerp(meat.clone().lerp(meat2, vnoise3(x * 30, y * 30, z * 30)), m * 0.9);
         c.multiplyScalar(0.78 + 0.22 * (A ? A.getX(i) : 1));
+        // FAT_SEAT: shade where the underside meets the plate
+        if (FAT_SEAT_ON) c.multiplyScalar(FAT_SEAT.base + (1 - FAT_SEAT.base) * smoothstep01((y + 0.075) / FAT_SEAT.band));
         C[i * 3] = c.r;
         C[i * 3 + 1] = c.g;
         C[i * 3 + 2] = c.b;

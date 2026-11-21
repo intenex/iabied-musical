@@ -83,6 +83,27 @@ const COUNTER_SCALE = 2.2;
  *  page bright on its left) */
 export const LAMP_DESK = { pos: new THREE.Vector3(-1.0, 1.5, 0.15), aim: new THREE.Vector3(-0.3, 0, 0.1), angle: 0.95, penumbra: 0.6 };
 export const LAMP_ZINE = { pos: new THREE.Vector3(0.28, 1.0, 0.42), aim: new THREE.Vector3(0.3, 0, 0.3), angle: 0.3, penumbra: 0.8, intensity: 1.35, deskTint: '#D6DCDD' };
+/**
+ * Sweep 10, round 3 (the look's row 7; the brief's class 7): the room behind the zine. In the zine's shots (S2, S5 and
+ * the final's F2, F6) the copier-white pool lit the sheet and the desk round it was a black void: nothing at depth, the
+ * walnut gone. The room's warm desk lamp now stays on behind the pool as a dim wash from its own place (LAMP_DESK, upper
+ * left), so the walnut's grain, the pad and the right copier read in the dark and fall off toward the frame's right and
+ * foot; the sheet stays the brightest, coldest thing in the shot (the wash adds under a tenth of the key to it).
+ * Before frame: `&zineroom=0`.
+ */
+export const ZINE_ROOM = {
+  /** false = the black desk (`&zineroom=0`) */
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('zineroom') === '0'),
+  /** the wash: where it hangs and aims (m), its cone, its colour, how bright (the desk's shots run the lamp at 6) */
+  pos: new THREE.Vector3(-1.0, 1.5, 0.15),
+  aim: new THREE.Vector3(0.25, 0, 0.2),
+  angle: 0.8,
+  penumbra: 1,
+  color: '#FFC08A',
+  intensity: 1.9,
+  /** the walnut under the wash (x its print): a little lifted, so the grain carries in the dark */
+  deskTint: [1.9, 2.3, 2.8] as const,
+};
 /** the zine lies nearly square to the lens in its shots, so its rows read level */
 export const ZINE_TURN = -0.015;
 
@@ -108,6 +129,8 @@ export class ChorusSet {
   /** THE GAP continued off the pad across the desk (a glowing red strip) */
   deskLine!: THREE.Mesh;
   lamp!: THREE.SpotLight;
+  /** the room's lamp as a dim wash behind the zine's pool (ZINE_ROOM; null with `&zineroom=0`) */
+  room: THREE.SpotLight | null = null;
   copierFill!: THREE.PointLight;
   rim!: THREE.DirectionalLight;
   pageArt!: HTMLCanvasElement;
@@ -123,7 +146,7 @@ export class ChorusSet {
     const R = S.root;
     // A's desk and pad (heroes/ft-page.ts, cm → m): the walnut desk, a fresh page on the pad between the copiers
     // (the page we copy was torn off it). Its lamp body would stand inside the left copier: hidden; we light the set
-    S.page = await FtPage.create(cin, { lampBody: false, props: false });
+    S.page = await FtPage.create(cin, { lampBody: false, props: false, apron: false });
     S.page.group.scale.setScalar(CM);
     R.add(S.page.group);
     // THE GAP continued off the pad across the desk (a strip of red), BEFORE / AFTER at its far end
@@ -288,6 +311,12 @@ export class ChorusSet {
     S.lamp.position.copy(LAMP_DESK.pos);
     S.lamp.target.position.copy(LAMP_DESK.aim);
     R.add(S.lamp, S.lamp.target);
+    if (ZINE_ROOM.on) {
+      S.room = new THREE.SpotLight(ZINE_ROOM.color, 0, 6, ZINE_ROOM.angle, ZINE_ROOM.penumbra, 1.6);
+      S.room.position.copy(ZINE_ROOM.pos);
+      S.room.target.position.copy(ZINE_ROOM.aim);
+      R.add(S.room, S.room.target);
+    }
     S.copierFill = new THREE.PointLight('#CFFFE6', 0.8, 3, 1.6);
     S.copierFill.position.set(-0.4, 0.7, 0.3);
     R.add(S.copierFill);
@@ -301,6 +330,8 @@ export class ChorusSet {
   /** pose A's page and counters at t (A's lamp light is set for cm; scaled to metres its falloff would blaze) */
   updateHeroes(t: number) {
     this.page.update(t);
+    // the room's wash is the zine shots' alone: off unless lampAt(true) turns it on this frame (frames render in any order)
+    if (this.room) this.room.intensity = 0;
     this.page.lampLight.intensity *= Math.pow(CM, 1.8);
     this.counterL.update(t);
     this.counterR.update(t);
@@ -316,6 +347,10 @@ export class ChorusSet {
     if (zine) this.lamp.intensity = LAMP_ZINE.intensity;
     // under the copier-cold pool the walnut's falloff goes neutral (its red alone survived the grade: red sawteeth)
     this.page.desk.material.color.set(zine ? LAMP_ZINE.deskTint : '#FFFFFF');
+    if (this.room) {
+      this.room.intensity = zine ? ZINE_ROOM.intensity : 0;
+      if (zine) this.page.desk.material.color.setRGB(ZINE_ROOM.deskTint[0], ZINE_ROOM.deskTint[1], ZINE_ROOM.deskTint[2]);
+    }
   }
 
   /** a point on the zine page in world space (u, v in −0.5..0.5 across width and height) */

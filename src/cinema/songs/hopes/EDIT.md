@@ -44,6 +44,21 @@ Progress and defect list: `docs/progress/mv/07.md`. Rules this pass added (keep 
 - **Sweep 8 (mv8-07b): printed paper gives back less light** (`PAPER_LIGHT`, `paperTone()`, hc-art.ts; every printed sheet takes it as its material's `color`). Under the lamp and the stage's key white paper sat far over white, in the tone curve's shoulder, and black print came up to tan with it (1.3:1 in the text audit). A new printed prop: pass `color: paperTone()`. The dial (`DIAL_FACE`) and the podium's ticket (`paperTone(0.6)`) are on the hottest stage and take less. Coda E, 16:9: the read-along sits in the blank figure (`E_LYRIC`) and the camera stops where the pencil shows under it (`E_FOOT_L`), so Fig. 1, Inventor and Method never pass behind it. Coda C/D: each held card comes up in front of the one going down (`HELD_STEP`; in one plane they passed through each other), and small type blocks the light through the paper (`ink`, coda-paper.ts). Coda H, 16:9: `H_START_X`, `H_CRANE_TAIL`: it opens clear of the marquee, which the crane then reveals (it opened on PROOFS, cut by the frame). The cabinet's plate is in a sturdy face (Fraunces' hairlines read IIUMANITY). Interlude: `SHEETS` lie further back, clear of the low read-along. Coda C/D, 16:9: the line is low and `HOLD_AIM_L` keeps the card above it (at the top it ran across THE MACHINE); `LOCKET_PUSH_T` the push in for the locket. Coda E, 16:9: `E_TITLE_L` where the sheet opens. v3 B: `BOARD_AT` clear of the slate.
 - **Lyrics clear the slate**: v1 B (16:9 place 0.21) and v4 D (`LYRIC.D`) sit low enough that a two-line hand-off's outgoing line doesn't run over NO. 07 · HOPES & COPES.
 
+- **Sweep 10 round 3 (the critic's defects; each constant is named at the top of its file):**
+  | where | was | now | constant |
+  |---|---|---|---|
+  | v3 A (52.4) | a 3-frame shot of the tube's mouth between the card and the blotter, the next line wiping in across it | opens on the blotter, the letter flies in | `A_TUBE_SHOT` (v3.ts; `cameraA`'s `mouthShot`, v2-letter.ts) |
+  | patter G3 (113.9-114.7) | flood letters crossing the lamp blacked out the tally insert ~7 times in 0.7 s | the flood casts no shadow in G3 | `G3_FLOOD_SHADOW` (patter.ts) |
+  | chorus B to C (86.3) | the cut came 0.14 s before "He", while "...never meet!" was sung: the line rose clipped to the top | the cut waits for the line's end; the line is gone by the cut (`goneBy`) | `C_AFTER_LINE` (chorus.ts) |
+  | v2 C (38.7-41.3) | dark ink on the dark blotter | light (`VOICES`); dark ink over the ledger (B) only | `INK_UNTIL` (v2.ts) |
+  | 9:16 chorus D (91-92.6), final B (141.6-146.9) | only the empty plinth in frame | 1.2-1.4 m off at 54°, aimed low: the crystal and the globe whole either side, the shelf's lit edge above the lyric | `D_CAM_P.closeOff`, `D_AIM_P` (chorus.ts); `B_CAM_P` (final.ts) |
+  | v1 B (21-22.4) | a quadratic ease over the whole walk: legs stepping on the spot for most of a second | a steady pace, a 0.45 s halt | `TEAM_HALT`, `arrive()` (v1.ts) |
+  | v3 E (65.8), v4 D (79.2) | the presses arrived in one frame | they come down through several frames, still on the word | `E_SLAM` (v3.ts), `D_SLAM.drop` (v4.ts) |
+  | v3 A2 (55.2) | the curtain open in four frames | an eased 0.8 s rise | `A2_CURTAIN` (v3.ts) |
+  | v4 C, 16:9 (72.9-74.8) | the line across his legs and desk | on the apron (0.95) | `LYRIC.C` (v4.ts) |
+  | final B (145.6) | a one-frame veil at 0.18 on the button chord | 0.08, risen and fallen over 0.4 s | `BUTTON_VEIL` (final.ts) |
+  | 9:16 final A (138.2-141.6) | the line across the cabinet's lower shelf, then a jump to B's top place mid-line | at B's place (0.16) throughout | `LYRIC_A_P` (final.ts) |
+
 ## Song order
 | time | section | builder | file |
 |---|---|---|---|

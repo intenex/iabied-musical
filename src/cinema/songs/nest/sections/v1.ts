@@ -178,6 +178,11 @@ const D_LINES_AT = 'up';
 const D_FOV = { l: [30, 40], p: [46, 58] };
 /** grade (starts from builder A's NIGHT_GRADE) */
 const GRADE_SPACE = { bloom: 0.36, halation: 0.2, vignette: 0.44, saturation: 0.98, contrast: 1.06 };
+/** the A -> B match cut: B's sky and grade start as the hill's last frame (its horizon glow, NIGHT_GRADE) and settle
+ *  into deep space over `dur` s, so the cut doesn't blink darker in one frame (sweep 10 r3 critic #1: 48.6 -> 39.6).
+ *  `lift` is the sky's exposure on the cut's first frame (per aspect) (the hill's haze low in the frame is brighter than space).
+ *  `on: 0` (or `?cnv1match=0`) = the hard switch as before */
+const B_MATCH = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnv1match') === '0'), dur: 0.8, lift: { l: 1.12, p: 1.06 } };
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D';
@@ -483,7 +488,9 @@ const section: CinemaSection = {
       W.hill.update(cin, { t, sub, grassAt: { x: 0, z: 0 }, clear: [{ x: ph.x, z: ph.z, r: 0.15, press: 1 }, { x: pr.x, z: pr.z, r: 0.15, press: 1 }, ...sight], shadowAt: { x: 0, z: 0 }, shadowSize: 1.2, wind: 0.7, dew: A_DEW });
     } else {
       // ---- out there
-      W.sky.update(cin, t, { space: 1, moons: 0, glow: 0, defocus: s === 'C' ? 0.6 : 0.15, exposure: s === 'C' ? 0.55 : 1.0 }, sub);
+      // B's first moments carry the hill's sky and grade across the match cut (B_MATCH)
+      const mk = s === 'B' && B_MATCH.on ? smooth(seg(t, shotStart('B'), shotStart('B') + B_MATCH.dur)) : 1;
+      W.sky.update(cin, t, { space: mk, moons: 0, glow: 1 - mk, defocus: s === 'C' ? 0.6 : lerp(0.25, 0.15, mk), exposure: s === 'C' ? 0.55 : lerp(cin.portrait ? B_MATCH.lift.p : B_MATCH.lift.l, 1.0, mk) }, sub);
       const nb = s === 'B';
       const dl = T[D_LINES_AT as 'up'];
       const lineAt = (i: number) => (s === 'B' ? smooth(seg(t, T.wiser + i * B_LINE_STAGGER, T.wiser + i * B_LINE_STAGGER + B_LINE_LEN)) : s === 'D' && i >= FLYBY ? smooth(seg(t, dl + (i - FLYBY) * B_LINE_STAGGER, dl + (i - FLYBY) * B_LINE_STAGGER + B_LINE_LEN)) : 0);
@@ -501,7 +508,7 @@ const section: CinemaSection = {
       W.cKey.position.copy(C_MID).addScaledVector(V3(C_LIGHT.kx, C_LIGHT.ky, C_LIGHT.kz).normalize(), 6);
       W.cKey.color.set(CN.ember).lerp(new THREE.Color(CN.moon), C_LIGHT.keyCol);
       W.embers.forEach((l) => (l.visible = inC));
-      Object.assign(G, GRADE_SPACE);
+      for (const [k, v] of Object.entries(GRADE_SPACE)) (G as unknown as Record<string, number>)[k] = lerp((NIGHT_GRADE as unknown as Record<string, number>)[k] ?? v, v, mk);
       if (s === 'D') G.bloom = 0.42;
     }
     if (s === 'C') {

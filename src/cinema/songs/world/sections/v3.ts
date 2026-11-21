@@ -153,6 +153,10 @@ const DOUBLINGS = 7;
 const SWARM_CLEAR = 0.3;
 /** the swarm: a copy buds at its parent's rim this size (share of full) and grows as it slides to its slot */
 const BUD_FROM = 0.15;
+/** the swarm: copies born in this doubling or later print in their own slots, growing from `BUD_FROM` in place (sweep 10: the
+ *  last doublings take a fifth of a second each, and 16, 32 and 64 copies sliding in from parents several slots away
+ *  crossed the plate as white feathery smears, 142.0-142.5; the first four doublings still bud from their parents) */
+const SWARM_IN_PLACE = 5;
 const SWARM_END = 0.15;
 /** the swarm into the coils: each machine's flight (s), the stagger across the swarm (s) */
 const FLY_DUR = 0.9;
@@ -676,7 +680,7 @@ function poseSwarm(t: number) {
     const dy = to.y - from.y;
     const dist = Math.hypot(dx, dy) || 1;
     const r0 = swarmR * L.swarm.s * (1 + BUD_FROM);
-    const along = k === 0 ? 0 : lerp(Math.min(r0, dist), dist, u);
+    const along = k === 0 ? 0 : g >= SWARM_IN_PLACE ? dist : lerp(Math.min(r0, dist), dist, u);
     let x = k === 0 ? to.x : from.x + (dx / dist) * along;
     let y = k === 0 ? to.y : from.y + (dy / dist) * along;
     let z = 0;

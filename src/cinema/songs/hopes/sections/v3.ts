@@ -53,8 +53,16 @@ const D_LIFT_P = 0.04;
 const CUT_LEAD = 0.1;
 /** A2 starts this long before "cats" (the curtain rises over it, up on "cats") */
 const A2_LEAD = 0.55;
+/** A2: the curtain starts rising this long after the cut and takes `dur` s (round 3, the critic's row 12: 0.08 and 0.5,
+ *  a fast-start rise: this low framing sees only the curtain's foot, so the stage was open in four frames and read as a
+ *  red flash; now an eased rise that starts slowly) */
+const A2_CURTAIN = { delay: 0.0, dur: 0.8 };
 /** A: the letter leaves the tube this long after the section starts */
 const A_SHOOT = 0.0;
+/** A: open on the tube's mouth as the letter fires (v2 A's framing). Off (round 3, the critic's row 1): v3 starts as
+ *  the letter fires, so that framing lasted ACTION_CUT (3 frames) between the PREMISE NOT MET card and the blotter and
+ *  read as a flash, with the next line wiping in across it; now v3 opens on the blotter and the letter flies in */
+const A_TUBE_SHOT = false;
 const A_CAM = { l: [new THREE.Vector3(0.5, 0.25, 0.3), new THREE.Vector3(0.38, 0.27, 0.42)], p: [new THREE.Vector3(0.56, 0.42, 0.44), new THREE.Vector3(0.4, 0.44, 0.5)] };
 const A_FOV = { l: 34, p: 50 };
 /** stage props (stage-local, theatre units: the stage is ±0.25 wide, z = +0.11 is downstage) */
@@ -141,7 +149,10 @@ function manBoxes(s: { man: PaperPuppet; manCard: THREE.Mesh }) {
 const E_PRINT = VERDICT_FIELD.clone();
 const E_PRINT_YAW = -0.04;
 const E_PRINT_SCALE = 0.92;
-const E_SLAM = { hold: 0.05, lift: 0.13, liftTo: 0.6 };
+/** (round 3, the critic's row 7: drop 0.07, hold 0.05, lift 0.13: the press's whole visit was three frames; now it comes
+ *  down through three frames from just above the frame (hover; at 0.5 it was out of the close frame until it landed),
+ *  holds four and lifts over five, still landing on "need" and gone before v4) */
+const E_SLAM = { hover: 0.16, drop: 0.1, hold: 0.13, lift: 0.17, liftTo: 0.3 };
 /** the camera's dip on the stamp's slam on "need" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a
  * shake plus a 4 mm rise at full on the impact's frame, the probe's POP at 65.8) */
 const SLAM_DIP = 0.003;
@@ -391,7 +402,7 @@ const section: CinemaSection = {
 
     // ---- the theatre
     const inTheatre = shot === 'A2' || shot === 'B' || shot === 'C' || shot === 'D';
-    const curtain = shot === 'A2' ? curtainCurve(t, C.A2 + 0.08, Infinity, 0.5) : 1;
+    const curtain = shot === 'A2' ? smooth(seg(t, C.A2 + A2_CURTAIN.delay, C.A2 + A2_CURTAIN.delay + A2_CURTAIN.dur)) : 1;
     // the wolf is lit cold while it prowls; warm again for the dog
     const cold = shot === 'B' ? smooth(seg(t, C.B - 0.1, C.B + 0.2)) * (1 - smooth(seg(t, T.dog - 0.05, T.dog + 0.2))) : 0;
     const keyTint = new THREE.Color(HC.lampHot).lerp(new THREE.Color('#9fb6dc'), cold);
@@ -487,7 +498,7 @@ const section: CinemaSection = {
     // (the camera pass: one eased dip on the stamp's slam, kick.ts; the letter's landing no longer kicks)
     const shk = kickDip(kickEnv(sl.after), SLAM_DIP);
     if (shot === 'A') {
-      s.letter.cameraA(cin, t, office, f, tShoot, C.A2, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk, sub.frameT);
+      s.letter.cameraA(cin, t, office, f, tShoot, C.A2, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk, sub.frameT, A_TUBE_SHOT);
     } else if (shot === 'A2') {
       // the curtain's roller rises across a close two-shot of the cushion: the cat, curled, on "cats"
       const u = easeInOutCubic(seg(t, C.A2, C.B + 0.4));

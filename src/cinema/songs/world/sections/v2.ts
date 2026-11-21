@@ -5,14 +5,14 @@ import { DAY, NIGHT } from '../look.ts';
 import { B_V2 } from '../copy.ts';
 import { WD } from '../palette.ts';
 import { View, viewState, viewCamPose, ANCHOR, shoot, type Pose } from '../../../heroes/wd-view.ts';
-import { printGrade, frame, hdr, hexRGB, keyLine, keyMaterial, setPass, slip, frameInset } from '../../../heroes/wd-print.ts';
+import { printGrade, frame, hdr, hexRGB, keyLine, keyMaterial, setPass, slip, frameInset, darkSheetPaper } from '../../../heroes/wd-print.ts';
 import { callout, HUD } from '../../../hud.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { seg, smooth, hit, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { v1Times } from './intro-time.ts';
-import { V1_END, PUSH, pushK, pushLead, windowPushPose } from './v1-window.ts';
+import { V1_END, PUSH, PUSH_SHUTTER_PORT, pushK, pushLead, windowPushPose } from './v1-window.ts';
 import { Mind, Orb, REGIONS } from './v2-mind.ts';
 import { Dust } from '../../../dust.ts';
 
@@ -50,6 +50,23 @@ const MIND_SLIP_HOLD = 0.6;
  *  the brightest thing on screen, its words jumping from black to white). The kit's window: a line leaves 0.7 s after its end,
  *  the next comes 0.4 s before its first word; this is midway. */
 const mindLookAt = (T: { l1End: number; every: number }) => (T.l1End + 0.7 + T.every - 0.4) / 2;
+/**
+ * B-D: THE MIND AS A SHEET (sweep 10, round 3). The mind was a glowing screen with no paper round it: the longest stretch
+ * of the film that was not a print. Now it is one more view in the series, printed black with the picture left as light:
+ * the night frame (margin, key border, the footer's marks), its own cartouche (copy.ts B_V2.cartouche) and seal, and the
+ * sheet's paper under the lamp inside it (wd-print `DARK_SHEET`, `darkSheetPaper`). `in`: the frame comes up over this
+ * long after the cut (under the cut's flash); `capInset`: how far the captions keep off the cartouche's column (design px);
+ * `bloom`, `halation`, `vignette`: the picture's glow, lower than a screen's (the old 0.55, 0.22, 0.38): ink does not
+ * glow, and the lamp's falloff does the vignette's work. `?wdmind=0` shows the screen as it was.
+ */
+const MIND_SHEET = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdmind') === '0'),
+  in: 0.45,
+  capInset: 104,
+  bloom: 0.42,
+  halation: 0.14,
+  vignette: 0.22,
+};
 /** A: the window lights this long before "Three" */
 const WINDOW_LEAD = 0.35;
 /** A: the print's frame fades out over the last part of the push (fractions of the push) */
@@ -187,10 +204,10 @@ function rewriteAt(T: V2Times, t: number) {
 function mindGrade(cin: Cinema, flash = 0) {
   const g = cin.grade;
   g.exposure = 1.0;
-  g.bloom = 0.55;
+  g.bloom = MIND_SHEET.on ? MIND_SHEET.bloom : 0.55;
   g.bloomRadius = 0.7;
-  g.halation = 0.22;
-  g.vignette = 0.38;
+  g.halation = MIND_SHEET.on ? MIND_SHEET.halation : 0.22;
+  g.vignette = MIND_SHEET.on ? MIND_SHEET.vignette : 0.38;
   g.aberration = 0.0018;
   g.grain = 0.035;
   g.contrast = 1.06;
@@ -425,7 +442,13 @@ const section: CinemaSection = {
       tag(sk.clone().add(new THREE.Vector3(0, 2.2, 0)), B_V2.its, as, 'world/v2/its', 0, pr ? -170 : -200);
       return;
     }
-    // ── B–D: No. 03's HUD (Martian Mono instruments)
+    // ── B–D: the mind's sheet (MIND_SHEET): the night frame, its cartouche and seal, the paper under the lamp; then
+    // No. 03's HUD (Martian Mono instruments) on it
+    if (MIND_SHEET.on) {
+      const fa = smooth(seg(t, T.ai, T.ai + MIND_SHEET.in));
+      darkSheetPaper(cin, { alpha: fa });
+      frame(cin, { night: true, title: B_V2.cartouche, alpha: fa });
+    }
     const m = meter(T, t);
     const morph = smooth(seg(t, T.understood, T.understood + MORPH_DUR));
     const rw = rewriteAt(T, t);
@@ -452,7 +475,9 @@ const section: CinemaSection = {
     }
     // captions (top right in 16:9, under the readout in 9:16)
     // captions: top right (16:9, beside the mind, above the PREFERENCES callout) or under the readout (9:16)
-    const capBox = pr ? { x: safe, y: 300, w: W - 2 * safe, h: 150 } : { x: Math.round(W * 0.645), y: safe + 4, w: Math.round(W * 0.355) - safe, h: 190 };
+    // (MIND_SHEET: both keep off the cartouche's column at the top right)
+    const capIn = MIND_SHEET.on ? MIND_SHEET.capInset : 0;
+    const capBox = pr ? { x: safe, y: 300, w: W - 2 * safe - capIn, h: 150 } : { x: Math.round(W * 0.645) - capIn, y: safe + 4, w: Math.round(W * 0.355) - safe, h: 190 };
     const cap = (text: string, a: number, id: string) => {
       if (a <= 0.01) return;
       c.save();
@@ -540,7 +565,7 @@ const section: CinemaSection = {
 
   shutter: (ctx: SectionCtx, t: number) => {
     const s = shotAt(v2Times(ctx), t);
-    return s === 'A' ? SHUTTER.A : s === 'D' ? SHUTTER.D : SHUTTER.other;
+    return s === 'A' ? (ctx.cin.portrait ? PUSH_SHUTTER_PORT : SHUTTER.A) : s === 'D' ? SHUTTER.D : SHUTTER.other;
   },
 
   lyrics: (ctx: SectionCtx, t: number) => {

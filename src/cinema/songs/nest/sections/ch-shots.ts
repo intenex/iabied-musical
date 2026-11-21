@@ -330,6 +330,20 @@ const NEEDLE_SWAY_KICK = 0.3;
 export function kickAt(T: ChorusTimes, t: number) {
   return hit(t, T.steer + 0.12, 0.12) + hit(t, T.not2 + 0.12, 0.12) + hit(t, T.where2 + 0.12, 0.12) + hit(t, T.steer2 + 0.12, 0.12);
 }
+/** ch3's light-built instrument: a click lights its whole body, which fills the frame (+9% frame brightness in one
+ *  frame, about 4 frames after its word: sweep 10 r3 critic #8). There the click rises over `rise` s from the word's
+ *  onset and lands at `gain` of the brass's. `?cngrownkick=0` = as before */
+const GROWN_KICK = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cngrownkick') === '0'), gain: 0.5, rise: 0.1, tau: 0.14 };
+function softHit(t: number, at: number) {
+  if (t < at) return 0;
+  const u = (t - at) / GROWN_KICK.rise;
+  return u < 1 ? u * u * (3 - 2 * u) : Math.exp(-(t - at - GROWN_KICK.rise) / GROWN_KICK.tau);
+}
+/** the kick for chorus `v` (ch3's grown instrument takes GROWN_KICK's soft one) */
+function kickFor(T: ChorusTimes, t: number, v: number) {
+  if (v !== 2 || !GROWN_KICK.on) return kickAt(T, t);
+  return GROWN_KICK.gain * (softHit(t, T.steer) + softHit(t, T.not2) + softHit(t, T.where2) + softHit(t, T.steer2));
+}
 
 // ---------------------------------------------------------------- helpers
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -441,7 +455,7 @@ export function poseShot(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t:
       const H = heroOf(W, v, 'steer');
       place(H, O);
       const smart = smartAt(T, t);
-      const kick = kickAt(T, t);
+      const kick = kickFor(T, t, v);
       H.update(t, { smart, wantsAt: V3(0, 0.5, 0).addScaledVector(HEAD, 100), sway: 0.25 + 0.6 * smart, kick: kick * INST_KICK, glow: v === 2 ? 0.85 + 0.3 * smart : 1 });
       rig(W, V3(0, 0.5, 0));
       const arc = P ? TRAIL_ARC.port : TRAIL_ARC.land;
@@ -458,7 +472,7 @@ export function poseShot(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t:
       const H = heroOf(W, v, 'needle');
       place(H, O);
       const smart = smartAt(T, t);
-      const kick = kickAt(T, t);
+      const kick = kickFor(T, t, v);
       const tgt = V3(0, 0.5, 0).addScaledVector(HEAD, 100);
       H.update(t, { smart, wantsAt: tgt, mark: v === 1 ? H.bearingTo(tgt) : 0, sway: 0.5 + NEEDLE_SWAY_KICK * kick, kick: kick * INST_KICK });
       rig(W, V3(0, 0.5, 0));
