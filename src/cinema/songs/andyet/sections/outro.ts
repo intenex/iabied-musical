@@ -135,7 +135,7 @@ const BLOOM_PEER = 0.6;
  * board's light from below models the faces. All ease in over `in` s from the orbit's start and hold.
  * aimUp: the orbit aims this much higher (m, 16:9 / 9:16) so the leaning masks stand in the frame, not cut by its top.
  */
-const PEER_LOOK = { board: 1.6, moon: 0.8, fill: 0.15, in: 2.5, aimUp: [0.14, 0.1] as const };
+const PEER_LOOK = { board: 1.6, moon: 0.8, fill: 0.42, in: 2.5, aimUp: [0.14, 0.1] as const };
 /**
  * the glow we peer into (sweep 7, fourth pass): the human masks are lit from below and in front by the AI's cube, the
  * one bright thing on the table, the way a face is lit by a screen in a dark room: under the chin and the cheeks, a
@@ -143,7 +143,7 @@ const PEER_LOOK = { board: 1.6, moon: 0.8, fill: 0.15, in: 2.5, aimUp: [0.14, 0.
  * PEER_LOOK.in); `y` = the source's height over the cube's foot (m): below the board, as the cube and the lit board
  * under it light them together, so the light comes up under the chin and the brows, not flat from the front. Only the outro sets it (ch3's swap shares the masks and keeps its candlelight).
  */
-const PEER_SRC = { col: new THREE.Color(0.2, 0.36, 0.72), k: 1.5, y: -0.9 };
+const PEER_SRC = { col: new THREE.Color(0.2, 0.36, 0.72), k: 1.1, y: -0.9 };
 /**
  * the peer's lens (the mirror of the intro's peer): the focus racks out to the human masks as they lean in, the two
  * pieces soft in the foreground, and back to the pieces as the masks peer down at them. `ap` aperture; the rack out

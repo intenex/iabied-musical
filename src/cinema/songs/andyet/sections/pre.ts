@@ -63,6 +63,14 @@ const SLEEVE = 3.5;
  * The pile shot (P5) and chorus 1 show every card lit again (it's a cut).
  */
 const OLD_CARD_DIM = 0.85;
+/**
+ * 9:16 only (round 3, second builder): in the redwood's card shot (the third card, 62.06-65.48) the lens
+ * slides this far (m) toward the ape-god's edge of the table, aim and all (a pure slide: the card keeps its size), so the
+ * cards dealt earlier ride up the frame and its foot, where the read-along lies, falls on the bare tiles and the ape's base instead of on
+ * their words (critic3 defect 3, 62.2-65.9). 0 = the old picture. Not in the bacteria's shot: there the line already
+ * sat on the bare tiles, and the slide brought the scorpion card up to its end.
+ */
+const CARD_SLIDE_TALL = 0.07;
 const GRADE = { bloom: 0.42, bloomRadius: 0.85, halation: 0.32, vignette: 0.45, grain: 0.06, contrast: 1.07 };
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -155,7 +163,8 @@ function cardCam(i: number, P: boolean, push: number, sealPush: number): Cam {
   const seal = W.cards[i].facePoint(0.78, 0.18);
   const tgt = c.clone().lerp(seal, 0.55 * sealPush);
   const near = pos.clone().lerp(seal.clone().add(V(0, 0.22, 0)).addScaledVector(o, 0.2), 0.45 * sealPush);
-  return { pos: near, tgt, fov: P ? 56 : 40, ap: 0.005, focus: near.distanceTo(tgt) };
+  const slide = P && i === 2 ? o.clone().multiplyScalar(CARD_SLIDE_TALL) : V(0, 0, 0);
+  return { pos: near.add(slide), tgt: tgt.add(slide), fov: P ? 56 : 40, ap: 0.005, focus: near.distanceTo(tgt) };
 }
 
 function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
