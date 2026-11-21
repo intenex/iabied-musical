@@ -49,7 +49,7 @@ const HALL_DUST = 0.5;
  *  even fill is down to `fill` and the pools under the fixtures up to `pools` (they land on the desk and the panel);
  *  the ceiling round the fixtures glows `ceiling` of what it did (a darker ceiling); `exposure` × the shot's, so the
  *  board is as bright as before. The lit mimic diagram on the far wall is the thing lit at depth */
-const HALL_WIDE = { on: flag10('wide10'), pools: 2.6, fill: 0.3, ceiling: 0.4, back: 0.3, exposure: 1.12 };
+const HALL_WIDE = { on: flag10('wide10'), pools: 2.2, fill: 0.4, ceiling: 0.35, back: 0.45, exposure: 1.34 };
 /** S4: the pencil beside the log (m right of the sheet's centre, m down the desk's slope; its turn in rad). Sweep 7:
  *  at 0.165 its back end lay over the board, 1.5 mm above the desk (through the board's 6 mm edge); now it lies on
  *  the desk clear of the board, its facet on the desk's face (PENCIL_SINK: the sheet's height above the desk) */
