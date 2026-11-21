@@ -183,17 +183,22 @@ const CROWD_GRADE = { grain: 0.055, halation: 0.3, bloom: 0.38, vignette: 0.42, 
  *  them: 16:9 low on the left (the badge, then the phone, at the right); 9:16 at the top, the first row clear of the
  *  frame's 64-px safe margin (it was ~20 px from the top). (16:9 CHIP sat mid-left and TOOL low in the middle: the line
  *  faded in as a smear under the orb and jumped on the cut.) */
+/** the echo "(mini)" stays under its own line, "SABLE-MINI", which holds dimmed until the echo ends (the lyric kit's
+ *  opt-in `echoWithLead`, sweep 10 round 3): it used to drop under the NEXT line, so the screen read "IN YOUR POCKET /
+ *  mini" and "I'M JUST A TOOL / mini" (52.9, 60.0, 112.4, 119.6). The kit says not to combine it with `clearFirst`, which
+ *  this hook set before. `?mnecho=0` on the URL shows the old placement */
+const ECHO_WITH_LEAD = !(typeof location !== 'undefined' && location.search.includes('mnecho=0'));
 const TOOL_CHIP_SPOT = { l: 0.86, p: 0.118, x: LYRIC_X, width: 0.42 };
 const LYRIC_PLACE: Record<Shot, { l: number; p: number; x?: number; width?: number }> = {
   // 16:9 low left, beside the phone (sweep 7: centred, "SABLE-MINI" and the "mini" echo lay on the phone's lower bezel
   // as the camera pulled out, 52.3 / 111.0); 9:16 under the phone
   ORB: { l: 0.86, p: 0.82, x: LYRIC_X, width: 0.42 },
   // low on the plain denim below the pocket (at the top, the stacked lines ran off the frame)
-  POCKET: { l: 0.86, p: 0.84 },
+  POCKET: ECHO_WITH_LEAD ? { l: 0.86, p: 0.84, x: LYRIC_X, width: 0.42 } : { l: 0.86, p: 0.84 },
   // (the city shots at the pocket's height: "in your pocket" and "(pocket)" are still on screen at the cut to CITY and
   // jumped on it)
-  CITY: { l: 0.86, p: 0.84 },
-  CITY2: { l: 0.86, p: 0.84 },
+  CITY: ECHO_WITH_LEAD ? { l: 0.86, p: 0.84, x: LYRIC_X, width: 0.42 } : { l: 0.86, p: 0.84 },
+  CITY2: ECHO_WITH_LEAD ? { l: 0.86, p: 0.84, x: LYRIC_X, width: 0.42 } : { l: 0.86, p: 0.84 },
   TOOL: TOOL_CHIP_SPOT,
   CHIP: TOOL_CHIP_SPOT,
   RIPPLE: { l: 0.86, p: 0.84 },
@@ -721,7 +726,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       const shot = shotAt(st.T, cfg, spotTime(ctx.clock.lines, t, Object.values(bounds(st.T, cfg))));
       const lp = LYRIC_PLACE[shot];
       // clearFirst: a line and its echo overlap in the song; the next line waits for the last to rise clear (they crossed as ghosts, 52.5, 59.7)
-      return { ...CHORUS, clearFirst: true, place: P ? lp.p : lp.l, pulse: 0.45, x: !P && lp.x !== undefined ? lp.x : 0.5, width: !P ? lp.width : undefined };
+      return { ...CHORUS, ...(ECHO_WITH_LEAD ? { echoWithLead: true } : { clearFirst: true }), place: P ? lp.p : lp.l, pulse: 0.45, x: !P && lp.x !== undefined ? lp.x : 0.5, width: !P ? lp.width : undefined };
     },
   };
 }
