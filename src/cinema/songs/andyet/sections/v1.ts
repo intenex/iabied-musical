@@ -160,6 +160,12 @@ const HAND_SCALE = 0.19;
 /** the grade */
 const GRADE = { bloom: 0.42, bloomRadius: 0.85, halation: 0.32, vignette: 0.45, grain: 0.06, contrast: 1.07 };
 
+/**
+ * the smallpox footnote ("* artistic license: ...") types on this long after the line "Smallpox-god laughing..." starts
+ * (round 3 second builder: it started 0.2 s after "laughing", finished typing across the cut at ~54.0 and was gone by
+ * 54.6, too fast to read: critic3 defect 11). Now it is whole by ~52.4 and holds about two seconds.
+ */
+const FOOTNOTE_AFTER = 0.35;
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const out = (g: GodId | 'ape') => {
@@ -645,7 +651,7 @@ const section: CinemaSection = {
     // shot G/H: the footnote on smallpox
     if ((s === 'G' || s === 'H') && t < T.forW) {
       const a = 1 - seg(t, T.forW - 0.3, T.forW);
-      footnote(cin, t, P ? 64 : cin.W - 64, P ? cin.H * 0.7 : cin.H * 0.74, V1.smallpox.footnote, T.laughing + 0.2, a, P ? 1.45 : 1.6, P ? 'left' : 'right');
+      footnote(cin, t, P ? 64 : cin.W - 64, P ? cin.H * 0.7 : cin.H * 0.74, V1.smallpox.footnote, T.line[6] + FOOTNOTE_AFTER, a, P ? 1.45 : 1.6, P ? 'left' : 'right');
     }
   },
 
@@ -653,7 +659,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
     // the rap sits low in night serif; in E it keeps the narrower left-of-centre look it had beside the (cut) checklist
-    if (s === 'E' && t > T.apes) return { theme: 'night', place: P ? 0.86 : 'low', x: P ? 0.5 : 0.4, width: P ? 0.86 : 0.6 };
+    // (round 3 second builder: from the shot's start, not from "apes": the line broke one row before the lens swung in and
+    // two after, mid-line at 47.27, critic3 defect 13)
+    if (s === 'E') return { theme: 'night', place: P ? 0.86 : 'low', x: P ? 0.5 : 0.4, width: P ? 0.86 : 0.6 };
     return { theme: 'night', place: P ? 0.86 : 'low' };
   },
 };
