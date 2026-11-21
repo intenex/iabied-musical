@@ -72,6 +72,7 @@ All 19 critics reported by 05:12 UTC (`out/review/mv10/critic3/NN.md`, frames be
 - 08:56, No. 16 `f7157be30` (third builder, gated `4341b5418` + record and EDIT.md) -> main `a360f9f06`: the cloth (wool, satin and the dinner shirt read as cloth, `PEOPLE_CLOTH`, `?alcloth=0`; folds on the arms' piece only, none breaks a sleeve's outline). Looked at: the crooner pair at 197.0 (16:9). Its `en` line released in place (line 377). Every builder's port is now closed; no line is held.
 - 08:57-09:44: the daemon released No. 18 en (`shut-it-down` r15) and No. 17 en (`ladder-in-the-dark` r15); no gate notes, no FAIL.
 - 10:03, No. 02 `7e1fc8530` (a graphics builder from 09:40, gated `a34221018` + record; its `en` line was held 09:46-10:03) -> main `1e5d250a2`: the human piece as cast metal of the gods' set (`CAST` in pieces-human.ts, `?cast=0`), the moon mist stands behind the tiger too (`MIST.tiger`, 35.6-37.16, `?tmist=0`). Looked at: the board and cast-human frames (16:9). Its `en` line released in place (line 391).
+- 10:17, No. 03 `083adf88e` (round 3b builder, 08:55-10:16; the record gates the commit carrying it) -> main `258b06759`: the code hangs on a slab of the film's smoked glass (`CODE_GLASS`, `?codeglass=0`), the typewriter's 'Stop.' page in macro (`STOP_MACRO`, `?stopmacro=0`); textfit 190/0. Looked at: the code-card clip strip (16:9). Its `en` line (390) was unstarted and moved to `258b06759`.
 
 ### Round 3, held
 
