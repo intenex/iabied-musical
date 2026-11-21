@@ -88,6 +88,42 @@ export const HUMAN_LOOK: Record<Region, Look> = {
   sole: { color: 0x0c0907, rough: 0.5, coat: 0.25, cavity: 0x000000, cavityAmt: 0.3, glow: 0.25 },
 };
 
+/**
+ * THE CAST LOOK (sweep 10, round 3): the human as a cast-metal game piece of the same set as the gods' gold pieces (the
+ * tiger, the ape's base), not a painted doll. One alloy all over, patinated darker where the cloth and the hair are, a
+ * dark patina in every recess, soft worn highlights; the face plain: no painted eye, lash, lip or blush, only a small
+ * inlaid dot for each eye. `?cast=0` on the URL shows the painted figure (HUMAN_LOOK and the face paint below) as before.
+ *   metal / rough   each region's alloy (sRGB) and how polished it is (lower = brighter, tighter highlights): gold skin,
+ *                   a silver shirt (one gold all over read as a bare chest), dark bronze trousers, hair and shoes
+ *   metalK          how metallic (1 = bare polished metal, all reflection: the face went dark and red in the hall's
+ *                   candlelight; lower leaves a soft body colour, like gilt gone satin with handling)
+ *   patina          the dark in the recesses (folds, seams, the hair's grooves: the set's own bronze patina) and how much
+ *                   of it; `patinaSkin` on the face and hands (more than ~0.35 hollows the eyes)
+ *   coat            the polish left on the metal (the soft worn highlight on the brow, nose and cheekbones)
+ *   eyeDot          the inlaid eye: its colour, how dark (0 = a blank cast eye), its radius (x the iris)
+ *   brow, lash      how much of the brow's and the lid's line stays, as a tooled line in the patina's colour (0 = none)
+ *   env             the hall's reflections on the metal (x the piece material's own)
+ */
+export const CAST = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('cast') !== '0',
+  metal: { skin: 0xe8c880, shirt: 0xdcd8cc, trousers: 0x4a3c30, hair: 0x3c2a16, shoe: 0x2c2014, belt: 0x5e4018, gold: 0xf0c860, sole: 0x241a0e } as Record<Region, number>,
+  rough: { skin: 0.45, shirt: 0.5, trousers: 0.5, hair: 0.62, shoe: 0.36, belt: 0.42, gold: 0.22, sole: 0.6 } as Record<Region, number>,
+  metalK: 0.55,
+  patina: 0x1c2618,
+  patinaAmt: 0.5,
+  patinaSkin: 0.3,
+  coat: 0.14,
+  eyeDot: { color: 0x22150a, amt: 0.6, r: 0.55 },
+  brow: 0.3,
+  lash: 0.0,
+  env: 1.15,
+};
+/** each region's finish as the shader takes it: the cast metal, or the painted figure with `?cast=0` */
+const lookOf = (r: Region): Look =>
+  CAST.on
+    ? { color: CAST.metal[r], rough: CAST.rough[r], metal: CAST.metalK, coat: CAST.coat, sheen: 0, cavity: CAST.patina, cavityAmt: r === 'skin' ? CAST.patinaSkin : CAST.patinaAmt, ink: CAST.patina, inkAmt: HUMAN_LOOK[r].inkAmt ? 0.55 : 0, depth: HUMAN_LOOK[r].depth, glow: HUMAN_LOOK[r].glow }
+    : HUMAN_LOOK[r];
+
 // ====================================================================== the rig
 
 /** the joints in figure space (soles at y = 0, +Z the front, +X the figure's left) */
@@ -768,7 +804,11 @@ function humanMaterial() {
   m.u.uBrain.value.set(BRAIN_C[0], BRAIN_C[1], BRAIN_C[2], 0.0185);
   m.u.uBrainScale.value = 0.016;
   m.u.uBrainCol.value.set(...BRAIN_GLOW.col);
-  const L = REGIONS.map((r) => HUMAN_LOOK[r]);
+  const L = REGIONS.map(lookOf);
+  // the face paint (the painted figure's) against the cast face's plain marks
+  const C = CAST.on;
+  const P = C ? 0 : 1;
+  if (C) m.envMapIntensity = CAST.env;
   const arr = (f: (l: Look) => string) => L.map(f).join(', ');
   const pars = /* glsl */ `
 attribute vec4 regA;
@@ -818,8 +858,8 @@ void humanRegions(){
     float d = min(min(browSeg(q, ${BROW.map(v3c).slice(0, 2).join(', ')}), browSeg(q, ${BROW.map(v3c).slice(1, 3).join(', ')})), browSeg(q, ${BROW.map(v3c).slice(2, 4).join(', ')}));
     float aa = max(fwidth(d), 1e-6);
     float brow = (1.0 - smoothstep(-aa, aa + 0.00012, d)) * smoothstep(0.014, 0.017, vObj.z) * hw[0];
-    hCol = mix(hCol, ${v3(lin(BROW_LOOK.color))}, ${f1(BROW_LOOK.amt)} * brow);
-    hCoat = mix(hCoat, 0.1, brow);
+    hCol = mix(hCol, ${v3(lin(C ? CAST.patina : BROW_LOOK.color))}, ${f1(C ? CAST.brow : BROW_LOOK.amt)} * brow);
+    hCoat = mix(hCoat, 0.1, brow * ${f1(P)});
   }
   // the eyes: the white of the eye a shade paler than the skin, a warm brown iris inlaid on it, a darker pupil
   for (int k = 0; k < 2; k++) {
@@ -829,11 +869,16 @@ void humanRegions(){
     float ir = length(vObj.xy - c.xy);
     float iris = (1.0 - smoothstep(${f1(EYE.iris * 0.85)}, ${f1(EYE.iris)}, ir)) * onBall * hw[0];
     float pupil = (1.0 - smoothstep(${f1(EYE.iris * 0.38)}, ${f1(EYE.iris * 0.5)}, ir)) * onBall * hw[0];
-    hCol = mix(hCol, ${v3(lin(EYE_LOOK.white))}, ball);
-    hCol = mix(hCol, mix(${v3(lin(EYE_LOOK.iris))}, ${v3(lin(EYE_LOOK.ring))}, smoothstep(${f1(EYE.iris * 0.55)}, ${f1(EYE.iris * 0.92)}, ir)), iris);
-    hCol = mix(hCol, ${v3(lin(EYE_LOOK.pupil))}, pupil);
+    hCol = mix(hCol, ${v3(lin(EYE_LOOK.white))}, ball * ${f1(P)});
+    hCol = mix(hCol, mix(${v3(lin(EYE_LOOK.iris))}, ${v3(lin(EYE_LOOK.ring))}, smoothstep(${f1(EYE.iris * 0.55)}, ${f1(EYE.iris * 0.92)}, ir)), iris * ${f1(P)});
+    hCol = mix(hCol, ${v3(lin(EYE_LOOK.pupil))}, pupil * ${f1(P)});
+    // the cast face: one small inlaid dot (CAST.eyeDot)
+    float dot_ = (1.0 - smoothstep(${f1(EYE.iris * CAST.eyeDot.r * 0.8)}, ${f1(EYE.iris * CAST.eyeDot.r)}, ir)) * onBall * hw[0] * ${f1(C ? CAST.eyeDot.amt : 0)};
+    hCol = mix(hCol, ${v3(lin(CAST.eyeDot.color))}, dot_);
+    hRough = mix(hRough, 0.3, dot_);
+    iris *= ${f1(P)};
     float cl = length(vObj.xy - c.xy - vec2(${f1(CATCH.dx)}, ${f1(CATCH.dy)}));
-    hCatch = max(hCatch, (1.0 - smoothstep(${f1(CATCH.r * 0.6)}, ${f1(CATCH.r)}, cl)) * onBall * hw[0]);
+    hCatch = max(hCatch, (1.0 - smoothstep(${f1(CATCH.r * 0.6)}, ${f1(CATCH.r)}, cl)) * onBall * hw[0] * ${f1(P)});
     hCavA *= 1.0 - 0.8 * ball;
     hCoat = mix(hCoat, 1.0, max(ball, iris));
     hRough = mix(hRough, 0.12, max(ball, iris));
@@ -843,7 +888,7 @@ void humanRegions(){
     float ld = abs(vObj.y - rim) - ${f1(LASH.half)} * (1.0 - 0.6 * dx * dx);
     float la = max(fwidth(ld), 1e-6);
     float lash = (1.0 - smoothstep(-la, la, ld)) * (1.0 - smoothstep(0.85, 1.0, abs(dx))) * smoothstep(${f1(EYE.z + EYE.r * 0.2)}, ${f1(EYE.z + EYE.r * 0.45)}, vObj.z) * hw[0];
-    hCol = mix(hCol, ${v3(lin(LASH.color))}, ${f1(LASH.amt)} * lash);
+    hCol = mix(hCol, ${v3(lin(C ? CAST.patina : LASH.color))}, ${f1(C ? CAST.lash : LASH.amt)} * lash);
   }
   // the face, painted like a fine porcelain figure: lips (a bowed upper lip, a fuller lower one) and a little warmth in the cheeks
   {
@@ -855,11 +900,11 @@ void humanRegions(){
     float up = smoothstep(-aa, aa, yy) * (1.0 - smoothstep(bow - aa, bow + aa, yy));
     float dn = (1.0 - smoothstep(-aa, aa, yy)) * smoothstep(-low - aa, -low + aa, yy);
     float lip = max(up, dn) * step(x, 1.0) * smoothstep(0.017, 0.02, vObj.z) * hw[0];
-    hCol = mix(hCol, ${v3(lin(LIPS.color))}, lip * mix(${f1(LIPS.amtLower)}, ${f1(LIPS.amtUpper)}, up));
-    hCoat = mix(hCoat, 0.5, lip);
+    hCol = mix(hCol, ${v3(lin(LIPS.color))}, lip * mix(${f1(LIPS.amtLower)}, ${f1(LIPS.amtUpper)}, up) * ${f1(P)});
+    hCoat = mix(hCoat, 0.5, lip * ${f1(P)});
     vec2 cq = (vec2(abs(vObj.x), vObj.y) - ${`vec2(${f1(BLUSH.c[0])}, ${f1(BLUSH.c[1])})`}) / ${f1(BLUSH.r)};
     float blush = exp(-dot(cq, cq)) * smoothstep(0.008, 0.014, vObj.z) * hw[0];
-    hCol = mix(hCol, ${v3(lin(BLUSH.color))}, ${f1(BLUSH.amt)} * blush);
+    hCol = mix(hCol, ${v3(lin(BLUSH.color))}, ${f1(BLUSH.amt)} * blush * ${f1(P)});
     // a soft sheen where the face catches light: forehead, the bridge of the nose, the cheekbones
     float tz = 0.45 * exp(-pow((vObj.y - 0.4455) / 0.004, 2.0) - pow(vObj.x / 0.009, 2.0))
       + exp(-pow((vObj.y - 0.431) / 0.0065, 2.0) - pow(vObj.x / 0.0026, 2.0))
@@ -933,7 +978,7 @@ vec2 humanPattern(vec3 p){
       sh.fragmentShader,
       'totalEmissiveRadiance += uGlowCol * uGlow * (fres * 1.5 + 0.02);',
       `totalEmissiveRadiance += uGlowCol * uGlow * (fres * 1.5 + 0.02) * hGlow;
-          totalEmissiveRadiance += ${v3c(SKIN_MODEL.rim)} * fres * hw[0];
+          totalEmissiveRadiance += ${v3c(SKIN_MODEL.rim)} * fres * hw[0] * ${f1(P)};
           totalEmissiveRadiance += vec3(${f1(CATCH.amt)}) * hCatch;`,
     );
     sh.fragmentShader = need(sh.fragmentShader, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = hRough;');
