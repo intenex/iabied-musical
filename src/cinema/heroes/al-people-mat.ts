@@ -44,8 +44,9 @@ export const PEOPLE_CLOTH = {
   wool: { matte: 0.04, sheen: 1 },
   /** satin facings and ties: roughness times `rough`, sheen times `sheen`, long soft streaks down the facing (`streak`, depth of tone) */
   satin: { rough: 0.78, sheen: 1.5, streak: 0.14 },
-  /** the starched dinner shirt (the pleated one): roughness times `rough`, a faint gloss (`coat`, clear coat added) */
-  starch: { rough: 0.85, coat: 0.05 },
+  /** the starched dinner shirt (the pleated one): roughness times `rough`; `coat` (clear coat added) is 0: any of it
+   *  put a round hot spot on the shirt front under the parlour's key (65.5) */
+  starch: { rough: 0.9, coat: 0 },
   /** where two pieces of a garment meet (lapel, collar, cuff, hem): a rolled edge `w` m wide and `h` m proud that
    *  catches the key (`lift`: its crown this much lighter) over a seam this much darker (`seam`) */
   edge: { w: 0.008, h: 0.0006, lift: 0.16, seam: 0.12 },
@@ -55,6 +56,12 @@ export const PEOPLE_CLOTH = {
    *  the sleeve between `y[0]` (the cuff) and `y[1]` (the sleeve head). On the body: `skirt`, `n` soft flutes round
    *  the coat below the waist (`y`: none at the top value, whole at the lower), ending at `hem` */
   fold: {
+    /** the sleeve's folds grow from the first |x| to the second (rest pose): none on the side that lies against the body,
+     *  where they ended in a hard line at the jacket (the desk, 122.8) */
+    outer: [0.15, 0.19],
+    /** the relief fades where the cloth turns edge-on to the lens (the cosine of the angle: none under the first, whole
+     *  over the second), or a fold breaks the sleeve's outline into dashes */
+    graze: [0.14, 0.5],
     elbow: { y: 1.165, spread: 0.07, h: 0.0014, wave: 0.03, dark: 0.07 },
     sleeve: { y: [0.92, 1.42], h: 0.0014, wave: 0.085 },
     skirt: { y: [1.12, 0.98], hem: [0.84, 0.9], h: 0.0015, n: 13 },
@@ -147,8 +154,10 @@ const cache = new Map<string, THREE.MeshPhysicalMaterial>();
 
 export function peopleMaterial(o: PeopleMatOpts): THREE.MeshPhysicalMaterial {
   const C = PEOPLE_CLOTH.on ? PEOPLE_CLOTH : null;
-  const key = JSON.stringify([o.regions, o.mode, o.part ?? 0, o.pleats ?? 0, o.envI ?? 0, !!o.env]) + (o.jaw ? `-jaw${JSON.stringify({ ...o.jaw, angle: 0 })}` : '') + (C ? `-cloth${JSON.stringify(C)}${o.arms ? '-arms' : ''}` : '');
-  const hit = o.jaw ? undefined : cache.get(key);
+  const key = JSON.stringify([o.regions, o.mode, o.part ?? 0, o.pleats ?? 0, o.envI ?? 0, !!o.env]) + (o.jaw ? `-jaw${JSON.stringify({ ...o.jaw, angle: 0 })}` : '') + (C ? `-cloth${JSON.stringify(C)}` : '');
+  // (the cloth) the arms' material is its own object with the body's program: one uniform apart (uArm), nothing more to compile
+  const mkey = key + (C && o.arms ? '-arms' : '');
+  const hit = o.jaw ? undefined : cache.get(mkey);
   if (hit) return hit;
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.18, sheen: 1, sheenColor: 0xffffff, sheenRoughness: 0.45 });
   if (o.env) {
@@ -188,6 +197,7 @@ const int RMED[8] = int[8](${arr((l) => String(MEDIA.indexOf(l.medium)))});
 vec3 pCol; float pRough; float pMetal; float pCoat; float pSheen; float pH; float pCavA; float pHair;
 ${C ? `// (the cloth) a second relief in metres, and what a medium does to its region's sheen and clear coat
 float pHm; float mH; float mSheenK; float mCoatAdd;
+uniform float uArm; // 1 on the arms' piece, 0 on the body
 // a bump from a height in metres: the true surface gradient, so a fold keeps its depth at any zoom (bumpN's scales with the pixel)
 vec3 bumpM(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection){
   vec3 sx = dFdx(surf_pos.xyz);
@@ -242,7 +252,8 @@ float medium(int med, int i, vec3 p, vec3 n){
       h += ${f1(C.twill[2])} * tw2;
       mH = ${C.nap[2].toFixed(6)} * 2.0 * napM;
       // the folds (relief the key rakes): the inner elbow's creases, long soft ones down the sleeve, flutes round the skirt
-      float arm = ${o.arms ? '1.0' : '0.0'};
+      float arm = uArm * smoothstep(${f1(C.fold.outer[0])}, ${f1(C.fold.outer[1])}, abs(p.x));
+      float body = 1.0 - uArm;
       float wob = vnoise(p * 9.0);
       float de = (p.y - ${f1(C.fold.elbow.y)}) / ${f1(C.fold.elbow.spread)};
       float pool = exp(-de * de) * smoothstep(-0.035, 0.02, p.z) * arm;
@@ -250,7 +261,7 @@ float medium(int med, int i, vec3 p, vec3 n){
       pCol *= 1.0 - ${f1(C.fold.elbow.dark)} * pool;
       float sl = arm * smoothstep(${f1(C.fold.sleeve.y[0])}, ${f1(C.fold.sleeve.y[0] + 0.07)}, p.y) * smoothstep(${f1(C.fold.sleeve.y[1])}, ${f1(C.fold.sleeve.y[1] - 0.1)}, p.y);
       mH += ${C.fold.sleeve.h.toFixed(6)} * sl * sin((p.y + 0.7 * p.z * sign(p.x)) * ${f1((Math.PI * 2) / C.fold.sleeve.wave)} + 6.0 * wob) * fade3(p, ${f1(1 / C.fold.sleeve.wave)});
-      float sk = (1.0 - arm) * smoothstep(${f1(C.fold.skirt.y[0])}, ${f1(C.fold.skirt.y[1])}, p.y) * smoothstep(${f1(C.fold.skirt.hem[0])}, ${f1(C.fold.skirt.hem[1])}, p.y);
+      float sk = body * smoothstep(${f1(C.fold.skirt.y[0])}, ${f1(C.fold.skirt.y[1])}, p.y) * smoothstep(${f1(C.fold.skirt.hem[0])}, ${f1(C.fold.skirt.hem[1])}, p.y);
       mH += ${C.fold.skirt.h.toFixed(6)} * sk * sin(atan(p.x, p.z) * ${f1(C.fold.skirt.n)} + 5.0 * wob);
     }` : ''}
     if (med == 2) {
@@ -367,6 +378,7 @@ void peopleRegions(){
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${vpars}${jaw ? jawGlsl(jaw) : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRegA = regA; vRegB = regB; vAO = ao; vRest = position; vRestN = normal;${jaw ? '\ntransformed = jawTurn(transformed, uJaw * jawWeight(position), true);' : ''}`);
+    if (C) sh.uniforms.uArm = { value: o.arms ? 1 : 0 };
     if (jaw) {
       sh.uniforms.uJaw = jaw.angle;
       sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = jawTurn(objectNormal, uJaw * jawWeight(position), false);');
@@ -376,13 +388,13 @@ void peopleRegions(){
       .replace('#include <color_fragment>', '#include <color_fragment>\npeopleRegions();\ndiffuseColor.rgb = pCol * mix(1.0, vAO, pCavA * 0.6);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = pRough;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = pMetal;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec2 dH = vec2(dFdx(pH), dFdy(pH)) * 0.0011; normal = bumpN(-vViewPosition, normal, dH, faceDirection); }' + (C ? '\n{ vec2 dM = vec2(dFdx(pHm), dFdy(pHm)); if (dM.x != 0.0 || dM.y != 0.0) normal = bumpM(-vViewPosition, normal, dM, faceDirection); }' : ''))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec2 dH = vec2(dFdx(pH), dFdy(pH)) * 0.0011; normal = bumpN(-vViewPosition, normal, dH, faceDirection); }' + (C ? `\n{ vec2 dM = vec2(dFdx(pHm), dFdy(pHm)); if (dM.x != 0.0 || dM.y != 0.0) normal = bumpM(-vViewPosition, normal, dM * smoothstep(${f1(C.fold.graze[0])}, ${f1(C.fold.graze[1])}, abs(dot(normal, normalize(vViewPosition)))), faceDirection); }` : ''))
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= pCoat;\n#endif\n#ifdef USE_SHEEN\nmaterial.sheenColor *= pSheen;\n#endif')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float a = mix(1.0, vAO, 0.85); reflectedLight.indirectDiffuse *= a; reflectedLight.directDiffuse *= mix(1.0, a, 0.45); reflectedLight.indirectSpecular *= a; }');
   };
   m.customProgramCacheKey = () => `al-people-${key}`;
   m.name = 'al-people-regions';
-  if (!jaw) cache.set(key, m);
+  if (!jaw) cache.set(mkey, m);
   return m;
 }
 
