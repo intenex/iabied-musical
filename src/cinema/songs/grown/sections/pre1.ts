@@ -8,6 +8,10 @@ import { lockToShot } from './cutlock.ts';
 import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { PRE1 } from '../copy.ts';
 
+/** READ BY A HUMAN over the 0 / 1,000,000,000,000 counter, px: it was 12, about 10 px tall, and it is the label that says
+ *  what the counter counts (critic 3, sweep 10); about half the counter's height */
+const NUMBERS_KEY_PX = 17;
+
 /**
  * PRE-CHORUS 1: THE LOSS LANDSCAPE. One terrain, seven shots:
  *  needles (every weight a little bigger / smaller) -> the nudge (chase the
@@ -513,9 +517,9 @@ const section: CinemaSection = {
     mono(c, 11);
     c.fillStyle = HUD.faint;
     if (shot !== 'then') c.fillText(PRE1.slate, L, 62);
-    const label = (k: string, v: string, a: number, big = 34) => {
+    const label = (k: string, v: string, a: number, big = 34, keyPx = 12) => {
       c.globalAlpha = a;
-      mono(c, 12, 500);
+      mono(c, keyPx, 500);
       c.fillStyle = HUD.blue;
       c.fillText(k, L, B - big - 10);
       mono(c, big, 300);
@@ -533,7 +537,7 @@ const section: CinemaSection = {
     }
     if (shot === 'numbers') {
       const a = smooth(seg(t, T.nob1[0], T.nob1[0] + 0.3)) * (1 - seg(t, T.nob2[2] - 0.2, T.nob2[2]));
-      label(PRE1.numbers.label, PRE1.numbers.value, a, 30);
+      label(PRE1.numbers.label, PRE1.numbers.value, a, 30, NUMBERS_KEY_PX);
     }
   },
 };
