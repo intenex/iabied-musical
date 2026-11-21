@@ -64,6 +64,10 @@ const STACK_LOOK = { ao: 0, contact: 0 };
 /** lyric line width (fraction of the frame) and size in landscape: most verse-3 lines fit on one line */
 const LYRIC_W = 0.9;
 const LYRIC_SCALE = 0.9;
+/** sweep 10 r3, 16:9: H's line ("Winners guard the queen...") stands in the dark between A FACT ABOUT THE GAME and the
+ *  board's far edge (fraction of the frame from the top). Low, it lay on the white squares and the white king, and its
+ *  unsung words nearly vanished; 9:16 keeps 'low' */
+const H_PLACE = 0.36;
 /** sub-frames and shutter per shot */
 const SAMPLES = 8;
 const SAMPLES_FAST = 12;
@@ -374,6 +378,10 @@ const QUEEN_APERTURE = 0.009;
 /** stack key light */
 const STACK_KEY = { pos: new THREE.Vector3(-3.5, 7.5, 3.0), power: 16, angle: 0.55 };
 const STACK_APERTURE = 0.008;
+/** sweep 10 r3, 9:16: the pawn's own map starts to unfold this long after "now" (s). It unfolded from the pawn's head
+ *  as BILLIONS began to lift, so for its first frames it sat on the title's "LI" as a small blue tag; 16:9's title
+ *  stands to the side and keeps 0 */
+const MAP_DELAY_P = 0.16;
 
 function shotD(ctx: SectionCtx, t: number) {
   const T = W.T;
@@ -382,7 +390,8 @@ function shotD(ctx: SectionCtx, t: number) {
   poseStack(S, t);
   const top = stackTop(S, Math.max(t, T.w.now));
   const show = t >= T.w.now - 0.05;
-  const map = seg(t, T.w.now, T.w.now + 0.45);
+  const md = ctx.cin.portrait ? MAP_DELAY_P : 0;
+  const map = seg(t, T.w.now + md, T.w.now + md + 0.45);
   W.pawn.pose({ x: 0.0, y: top, z: 0.0, yaw: 0.35, scale: 0.42, glow: PAWN_GLOW, flash: hit(t, T.w.now, 0.25), gold: 0.4 * hit(t, T.w.now, 0.6), map, mapGlow: hit(t, T.w.geared, 0.5), visible: show, t }, ctx.cin.camera);
   const cam = cameraStack(S, T, t, ctx.cin.portrait);
   // (a small aperture: the racing counter stands well off the focus plane)
@@ -530,7 +539,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = W ? shotAt(W.T, t) : 'A';
     // shot A: the pawn stands low in the room, so the words sit just under it
-    const place = s === 'A' && !P ? 0.9 : 'low';
+    const place = s === 'A' && !P ? 0.9 : s === 'H' && !P ? H_PLACE : 'low';
     return { place, theme: 'night', width: P ? 0.88 : LYRIC_W, scale: P ? 1 : LYRIC_SCALE };
   },
 };
