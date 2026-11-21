@@ -37,6 +37,10 @@ export interface WorldSpec {
   tilt?: number;
   /** spin (radians per second) */
   spin?: number;
+  /** a gas giant lit as a photographed one (v2's ring world; GIANT_LOOK in v2-aliens.ts): `sunTurn` turns its sun about
+   *  the vertical (rad) so a terminator shows, `limb` darkens toward the edge, `thin` the halo's thickness (radii; the
+   *  default shell is 0.06), `rim` a thin lit limb, `belts` the bands' contrast, `festoon` turbulence at the band edges */
+  giant?: { sunTurn: number; limb: number; thin: number; halo: number; rim: number; belts: number; festoon: number };
 }
 
 const KIND: Record<WorldKind, number> = { gas: 0, ocean: 1, ice: 2, desert: 3, teal: 4 };
@@ -55,6 +59,7 @@ const FRAG = /* glsl */ `
   ${NOISE}
   uniform vec3 uSun, uA, uB, uAtmo, uSunCol;
   uniform float uKind, uSeed, uCity, uClouds, uTime, uAmt, uHasAtmo, uCityWarm;
+  uniform float uGiant, uLimb, uRim, uBelts, uFestoon;
   varying vec3 vN, vW, vObj;
   float ridge(vec3 p){ return 1.0 - abs(vnoise(p) * 2.0 - 1.0); }
   float fbm5(vec3 p){ float a = 0.5, s = 0.0; for(int i=0;i<5;i++){ s += a*vnoise(p); p = p*2.07 + 11.3; a *= 0.5; } return s; }
@@ -72,9 +77,26 @@ const FRAG = /* glsl */ `
       float turb = fbm5(sp * vec3(2.0, 7.0, 2.0)) - 0.5;
       float wob = fbm5(sp * vec3(6.0, 22.0, 6.0)) - 0.5;
       float band = sin(lat * 15.0 + turb * 2.6 + sin(lat * 4.0 + uSeed) * 1.2);
+      if (uGiant > 0.5) {
+        // festoons: the band edges curl, at two scales, strongest where a belt meets a zone
+        float edgeK = 1.0 - abs(band);
+        float f1 = fbm5(sp * vec3(5.0, 16.0, 5.0) + vec3(uTime * 0.004, 0.0, 0.0)) - 0.5;
+        float f2 = fbm5(sp * vec3(14.0, 40.0, 14.0) + 5.0) - 0.5;
+        band = sin(lat * 15.0 + turb * 2.6 + sin(lat * 4.0 + uSeed) * 1.2 + (f1 * 3.2 + f2 * 1.4) * uFestoon * (0.35 + edgeK));
+      }
       float fine = sin(lat * 70.0 + turb * 8.0 + wob * 6.0) * 0.5 + 0.5;
       vec3 mid = mix(uA, uB, 0.5) * vec3(1.04, 1.0, 0.95);
       alb = mix(mix(uB, mid, 0.6), mix(uA, mid, 0.25), smoothstep(-0.7, 0.7, band));
+      if (uGiant > 0.5) {
+        // belts darker and a little warmer, zones paler: the bands read as layers of cloud, not paint
+        vec3 belt = mix(uB, mid, 0.35) * vec3(0.86, 0.8, 0.82);
+        vec3 zone = mix(uA, vec3(0.97, 0.95, 0.93), 0.25);
+        alb = mix(alb, mix(belt, zone, smoothstep(-0.45, 0.45, band)), uBelts);
+        // depth inside the bands: fine streaks and eddies at two more scales, each band shaded toward its edges
+        float st = sin(lat * 140.0 + turb * 14.0 + wob * 10.0) * 0.5 + 0.5;
+        float ed = fbm5(sp * vec3(22.0, 60.0, 22.0)) - 0.5;
+        alb *= (0.9 + 0.1 * abs(band)) * (0.94 + 0.1 * st + 0.16 * ed);
+      }
       alb *= 0.92 + 0.12 * fine + 0.1 * wob;
       vec2 sc = vec2(atan(p.z, p.x) - 1.1 - uSeed, (lat - 0.3) * 2.6);
       float storm = smoothstep(0.16, 0.0, length(sc));
@@ -128,6 +150,11 @@ const FRAG = /* glsl */ `
     }
     // light: a soft terminator, a little wrap, an ocean glint
     float diff = smoothstep(-0.06, 0.32, ndl) * (0.25 + 0.75 * max(ndl, 0.0)) + 0.06 * smoothstep(-0.2, 0.1, ndl);
+    if (uGiant > 0.5) {
+      // a photographed giant: Lambert with a short soft terminator and limb darkening, a faint earthshine-free night
+      float muL = max(dot(N, normalize(cameraPosition - vW)), 0.0);
+      diff = smoothstep(-0.03, 0.1, ndl) * pow(max(ndl, 0.0), 0.9) * mix(1.0, pow(muL, 0.4), uLimb) + 0.012;
+    }
     vec3 H = normalize(L + V);
     float gl = pow(max(dot(N, H), 0.0), 120.0) * 3.5 + pow(max(dot(N, H), 0.0), 18.0) * 0.18;
     vec3 col = alb * diff * uSunCol + uSunCol * spec * gl * smoothstep(0.0, 0.2, ndl);
@@ -135,8 +162,13 @@ const FRAG = /* glsl */ `
     float mu = max(dot(N, V), 0.0);
     float fres = pow(max(1.0 - mu, 0.0), 3.0);
     float lit = smoothstep(-0.25, 0.4, ndl);
-    col += uAtmo * uHasAtmo * (fres * 1.6 + 0.08) * lit;
-    col = mix(col, col + uAtmo * 0.15 * uHasAtmo, (1.0 - mu) * lit);
+    if (uGiant > 0.5) {
+      // no pale veil: only a thin lit limb of atmosphere on the day side
+      col += uAtmo * uHasAtmo * pow(max(1.0 - mu, 0.0), 7.0) * uRim * smoothstep(-0.05, 0.35, ndl);
+    } else {
+      col += uAtmo * uHasAtmo * (fres * 1.6 + 0.08) * lit;
+      col = mix(col, col + uAtmo * 0.15 * uHasAtmo, (1.0 - mu) * lit);
+    }
     // the night side: minds live here
     float night = 1.0 - smoothstep(-0.12, 0.08, ndl);
     vec3 cityC = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.78, 0.48), uCityWarm);
@@ -145,7 +177,7 @@ const FRAG = /* glsl */ `
   }`;
 
 const ATMO_FRAG = /* glsl */ `
-  uniform vec3 uSun, uAtmo; uniform float uAmt, uR;
+  uniform vec3 uSun, uAtmo; uniform float uAmt, uR, uThin, uHalo;
   varying vec3 vN, vW, vObj;
   uniform vec3 uCenter;
   void main(){
@@ -154,13 +186,13 @@ const ATMO_FRAG = /* glsl */ `
     vec3 oc = uCenter - cameraPosition;
     float tca = dot(oc, V);
     float d = sqrt(max(dot(oc, oc) - tca * tca, 0.0)) / uR;
-    float h = (d - 1.0) / 0.06;
+    float h = (d - 1.0) / uThin;
     if (h < 0.0) discard;
     float a = exp(-h * 2.2);
     vec3 P = cameraPosition + V * tca;
     vec3 n = normalize(P - uCenter);
     float lit = smoothstep(-0.35, 0.5, dot(n, normalize(uSun)));
-    gl_FragColor = vec4(uAtmo * a * lit * 1.4 * uAmt, 1.0);
+    gl_FragColor = vec4(uAtmo * a * lit * uHalo * uAmt, 1.0);
   }`;
 
 const RING_VERT = /* glsl */ `
@@ -220,6 +252,11 @@ export class World {
         uClouds: { value: spec.clouds ?? 0 },
         uTime: { value: 0 },
         uAmt: { value: 1 },
+        uGiant: { value: spec.giant ? 1 : 0 },
+        uLimb: { value: spec.giant?.limb ?? 0 },
+        uRim: { value: spec.giant?.rim ?? 0 },
+        uBelts: { value: spec.giant?.belts ?? 0 },
+        uFestoon: { value: spec.giant?.festoon ?? 0 },
       },
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -229,7 +266,7 @@ export class World {
     this.body.rotation.z = spec.tilt ?? 0;
     if (spec.atmo) {
       this.atmoMat = new THREE.ShaderMaterial({
-        uniforms: { uSun: this.mat.uniforms.uSun, uAtmo: { value: new THREE.Color(spec.atmo) }, uAmt: { value: 1 }, uR: { value: R }, uCenter: { value: new THREE.Vector3() } },
+        uniforms: { uSun: this.mat.uniforms.uSun, uAtmo: { value: new THREE.Color(spec.atmo) }, uAmt: { value: 1 }, uR: { value: R }, uCenter: { value: new THREE.Vector3() }, uThin: { value: spec.giant?.thin ?? 0.06 }, uHalo: { value: spec.giant?.halo ?? 1.4 } },
         vertexShader: VERT,
         fragmentShader: ATMO_FRAG,
         side: THREE.BackSide,
@@ -274,6 +311,7 @@ export class World {
   update(t: number, o: { sun: THREE.Vector3; amt?: number; cityWarm?: number; sunCol?: THREE.Color }) {
     const u = this.mat.uniforms;
     u.uSun.value.copy(o.sun).normalize();
+    if (this.spec.giant?.sunTurn) u.uSun.value.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.spec.giant.sunTurn);
     u.uTime.value = t;
     u.uAmt.value = o.amt ?? 1;
     if (o.cityWarm !== undefined) u.uCityWarm.value = o.cityWarm;

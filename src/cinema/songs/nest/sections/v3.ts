@@ -14,7 +14,7 @@ import { boulderGeometry, BOULDER_CROWN, stoneMaterial, V, h1 } from './v3-set.t
 import { FlockLedge, ledgeTopAt } from './v3-ledge.ts';
 import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { Festival, GRID, NEST_X, SLAB_TOP, GRID_AT } from './v3-fest.ts';
-import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, PART_DIR, DEST_AHEAD, flightPos, flightDir, coursePoints, type Who } from './v3-flight.ts';
+import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, PART_DIR, PART_OPEN, DEST_AHEAD, flightPos, flightDir, coursePoints, type Who } from './v3-flight.ts';
 
 /**
  * VERSE 3 · 100.6–144.3 · "Wisdom sharpens the answer" (builder D).
@@ -174,6 +174,8 @@ const E_UP: [number, number] = [0.25, 0.55];
 const E_LOOK = 4;
 /** E: the two birds split this long after "One" */
 const SPLIT_LAG = 0.05;
+/** D: how far (of the turn's bank) each bird banks toward its own side as the courses open on "part" (PART_OPEN) */
+const PART_BANK = 0.45;
 /** D: lift-off starts this long before "and" */
 const LIFT_LEAD = 0.15;
 /** D/E: each bird's flight: [start of the shared climb, split, arrival] keyed to words below */
@@ -194,6 +196,10 @@ const FLOCK_COMPASS_FWD = 0.2;
 const FLOCK_GAP = 0.46;
 const FLOCK_ROW = V(1, 0, 0);
 const FLOCK_FACE = -Math.PI / 2;
+/** F: each bird on the ledge its own stance (sweep 10 r3 critic #12: three birds in the same pose), fixed per bird
+ *  (hashed from its index, so every frame agrees): its head turned up to `head` rad and tipped up to `tilt` rad, its
+ *  body leaning up to `lean` rad forward or back, its idle clip `phase` s apart. `?cnflockvary=0` = before */
+const FLOCK_VARY = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnflockvary') === '0') ? { head: 0, tilt: 0, lean: 0, phase: 0 } : { head: 0.3, tilt: 0.22, lean: 0.09, phase: 2.3 };
 /** F: each compass stands in front of its bird (toward -x) and a little toward the camera (m) */
 const FLOCK_COMPASS_AT = V(-0.2, 0, 0.13);
 /** F: the compasses' size (m tall) */
@@ -215,8 +221,11 @@ const G_SAMPLES = 20;
 const G_INST = V(0.5, 0, 0.42);
 /** G in 9:16: the instrument, on the stone (at z 0.66 its foot stood off the plinth, over the dark) */
 const G_INST_P = V(0.34, 0, 0.44);
-/** G in 9:16: where the camera aims (from the grid's centre) */
-const G_AIM_P = V(0.22, 0.14, 0.3);
+/** G in 9:16: where the camera aims (from the grid's centre). Sweep 10 r3 critic #6: aimed at y 0.14 the stone's
+ *  dark front and the ground under it filled the frame's lower 40% with black (138.7-144.3); y `G_AIM_P_Y` aims higher,
+ *  so the stone sits low and the meadow fills the top. Look-dev `?cnv3gaim=0.14` = before */
+const G_AIM_P_Y = 0.25;
+const G_AIM_P = V(0.22, (() => { const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv3gaim') : null; return q ? Number(q) : G_AIM_P_Y; })(), 0.3);
 /** G: the throttle climbs over "Wisdom"; the focus racks to the grid on "sharpens", back on "heart" */
 const RACK = 0.45;
 /** the wide shots push the dense grass this far ahead of the set, so the meadow runs further toward the ridges (m) */
@@ -685,7 +694,9 @@ const section: CinemaSection = {
         const clipT = 1.32 + 0.2 * tEnd + (t - tEnd) * FLAP + (who === 'him' ? 0 : 0.21);
         const d = flightDir(who, Math.min(uu, 0.97));
         const bank = who === 'her' ? -0.35 : 0.35;
-        const turning = smooth(seg(t, T.one1, T.one1 + 0.6)) * (1 - smooth(seg(t, T.one1 + 0.6, T.one1 + 1.6)));
+        // each banks a little toward its own side as the courses open on "part" (PART_OPEN), then the turn at "One"
+        const opening = PART_OPEN.split > 0 ? PART_BANK * smooth(seg(t, T.part - 0.15, T.part + 0.45)) * (1 - smooth(seg(t, T.one1, T.one1 + 0.5))) : 0;
+        const turning = Math.max(opening, smooth(seg(t, T.one1, T.one1 + 0.6)) * (1 - smooth(seg(t, T.one1 + 0.6, T.one1 + 1.6))));
         const flying: BirdPose = { t, pos: p, yaw: Math.atan2(d.x, d.z), pitch: Math.asin(Math.max(-0.5, Math.min(0.5, d.y))) * 0.5, roll: bank * turning, action: 'fly', clipT };
         const landU = seg(t, arrive - 0.35, arrive + 0.1);
         const landing: BirdPose = { t, pos: p, yaw: Math.atan2(d.x, d.z), action: 'land', u: landU, clipT: landU < 0.65 ? clipT : undefined };
@@ -711,7 +722,17 @@ const section: CinemaSection = {
       W.flockBirds.update(t, (i): BirdPose => {
         const p = flockSpot(i);
         const up = smooth(seg(t, T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER, T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER + 0.4));
-        return { t: t + i * 0.53, pos: p, yaw: FLOCK_FACE + (h1(i * 2.2) - 0.5) * 0.35, action: 'idle', look: up > 0.05 ? starLook(p) : null, scale: 0.95 + 0.1 * h1(i) };
+        const V_ = FLOCK_VARY;
+        return {
+          t: t + i * 0.53 + V_.phase * h1(i * 5.3),
+          pos: p,
+          yaw: FLOCK_FACE + (h1(i * 2.2) - 0.5) * 0.35,
+          action: 'idle',
+          look: up > 0.05 ? starLook(p) : null,
+          head: { yaw: (h1(i * 6.1) - 0.5) * 2 * V_.head * (1 - 0.5 * up), tilt: (h1(i * 7.7) - 0.5) * 2 * V_.tilt },
+          pitch: (h1(i * 8.9) - 0.5) * 2 * V_.lean,
+          scale: 0.95 + 0.1 * h1(i),
+        };
       });
       const pools: { at: THREE.Vector3; k: number }[] = [];
       for (let i = 0; i < FLOCK_N; i++) {

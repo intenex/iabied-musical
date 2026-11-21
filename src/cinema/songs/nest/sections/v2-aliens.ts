@@ -23,8 +23,19 @@ import { World, type WorldSpec } from './v1-worlds.ts';
 
 export type AlienKind = 'ring' | 'spiral' | 'lattice';
 
+/** the ring world's gas giant as a photographed one (sweep 10 r3 critic AAA #1: a pastel ball lit from the front with a
+ *  wide fuzzy halo): its sun turned `sunTurn` rad so a terminator crosses it, limb darkening `limb`, the halo thinned
+ *  to `thin` radii at `halo`, a thin lit limb `rim`, belts with contrast `belts` and festooned edges `festoon`
+ *  (World's `giant`, v1-worlds.ts). The other two alien worlds take the same turned sun (AlienWorld.update). Look-dev `?cngiant=sunTurn=0.9;thin=0.02` (numbers), `?cngiant=0` = before */
+const GIANT_LOOK: Record<string, number> = { sunTurn: -0.65, limb: 0.8, thin: 0.018, halo: 0.9, rim: 0.9, belts: 0.5, festoon: 0.7 };
+const GIANT_ON = (() => {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cngiant') : null;
+  if (q === '0') return false;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in GIANT_LOOK) GIANT_LOOK[k] = Number(v); }
+  return true;
+})();
 const SPECS: Record<AlienKind, WorldSpec> = {
-  ring: { kind: 'gas', radius: 1, seed: 11, a: '#e0d4ea', b: '#5a5c8c', atmo: '#b4b8ff', tilt: 0.38, spin: 0.03 },
+  ring: { kind: 'gas', radius: 1, seed: 11, a: '#e0d4ea', b: '#5a5c8c', atmo: '#b4b8ff', tilt: 0.38, spin: 0.03, ...(GIANT_ON ? { giant: GIANT_LOOK as WorldSpec['giant'] } : {}) },
   spiral: { kind: 'teal', radius: 1, seed: 13, a: '#0b5e66', b: '#6f8a7a', atmo: '#7ff0e6', city: 0.6, clouds: 0.55, tilt: -0.25, spin: 0.025 },
   lattice: { kind: 'ice', radius: 1, seed: 17, a: '#dfe6f5', b: '#8e9ac4', atmo: '#c8d0ff', city: 0.3, spin: 0.015 },
 };
@@ -171,7 +182,9 @@ export class AlienWorld {
   }
 
   update(t: number, o: { sun: THREE.Vector3; built?: number; lights?: number; amt?: number }) {
-    this.world.update(t, { sun: o.sun, amt: o.amt });
+    // one sun for the three worlds: the giant's turn (GIANT_LOOK.sunTurn) turns it for all of them, so their terminators agree
+    const sun = GIANT_ON && this.kind !== 'ring' ? o.sun.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), GIANT_LOOK.sunTurn) : o.sun;
+    this.world.update(t, { sun, amt: o.amt });
     const built = o.built ?? 1;
     const lights = o.lights ?? 1;
     // the structure turns slowly with its world

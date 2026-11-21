@@ -28,6 +28,32 @@ const GROWN_INK = '#8FB4FF';
 const VERDICT_AFTER = 0.1;
 /** ch3: the verdict chip's height (fraction of the frame), clear of the blue trail across the sky */
 const VERDICT_Y = { land: 0.3, port: 0.34 };
+/** NEEDLE's burned-in foot (sweep 10 r3 critic #10): over the glass the lyric row sat on the bowl's bright brass and
+ *  cream, where the unsung words of "It's not where you steer to" read mid-grey (82.9, 148.5, 209.5). The bottom of
+ *  the frame is burned down like a print: a full-width falloff (no edge, no oval) from `from` of the frame's height
+ *  (per aspect) to `full`, holding `k` to the bottom edge, in the night's deep `rgb`. The dial and needle above it
+ *  are untouched. `?cnneedleburn=k=0` = before */
+const NEEDLE_BURN: Record<string, number> = { k: 0.5, fromL: 0.66, fullL: 0.84, fromP: 0.62, fullP: 0.82, r: 3, g: 5, b: 10 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnneedleburn') : null;
+  if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in NEEDLE_BURN) NEEDLE_BURN[kk] = Number(vv); }
+}
+function needleBurn(c: CanvasRenderingContext2D, w: number, h: number, P: boolean) {
+  const B = NEEDLE_BURN;
+  if (B.k <= 0) return;
+  const y0 = h * (P ? B.fromP : B.fromL);
+  const y1 = h * (P ? B.fullP : B.fullL);
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  const col = (a: number) => `rgba(${B.r},${B.g},${B.b},${a})`;
+  // a smooth (ease-in-out) ramp, sampled, so the falloff has no visible start or end line
+  for (let i = 0; i <= 8; i++) { const u = i / 8; g.addColorStop(u, col(B.k * u * u * (3 - 2 * u))); }
+  c.save();
+  c.fillStyle = g;
+  c.fillRect(0, y0, w, y1 - y0);
+  c.fillStyle = col(B.k);
+  c.fillRect(0, y1, w, h - y1);
+  c.restore();
+}
 /** ARROWS: SAME SMART · DIFFERENT WANTS, its height (fraction of the frame): 16:9 at the top (it sat at 0.78, over the
  *  instruments' bases once they stand whole in the lower third), 9:16 between the fork and the instruments. Both moved
  *  up with the landing frame (ch-shots ARROWS_LIFT; it was l 0.12, p 0.665): 16:9 level with the HUD title, clear of
@@ -151,6 +177,8 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
       break;
     }
     case 'needle': {
+      // the frame's foot burned down under the lyric row (NEEDLE_BURN)
+      needleBurn(c, cin.W, cin.H, P);
       // the heading: a hairline along the needle, out past the bowl; it never moves
       const A = heroOf(W, v, 'needle');
       const piv = cin.project(A.anchor('needle'));
