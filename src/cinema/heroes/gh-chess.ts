@@ -463,7 +463,7 @@ export const VENEER = {
 const VENEER_MAPLE = { light: 0xc79a62, dark: 0x3d2616, light2: 0xb5864f, dark2: 0x2c1a0f };
 /** a look switch on the URL: `&name=0` shows the before (default on) */
 export const lookFlag = (name: string) => !(typeof location !== 'undefined' && new RegExp('[?&]' + name + '=0(&|$)').test(location.search));
-const lookNum = (name: string, d: number) => {
+export const lookNum = (name: string, d: number) => {
   const m = typeof location !== 'undefined' ? new RegExp('[?&]' + name + '=([-\\d.]+)').exec(location.search) : null;
   return m ? Number(m[1]) : d;
 };
@@ -836,6 +836,8 @@ export interface ChessBoardOpts {
   frame?: boolean;
   plinth?: boolean;
   labels?: boolean;
+  /** 'leather': a stitched leather border with gilt letters (LEATHER); the default is the cream printed frame */
+  border?: 'paper' | 'leather';
 }
 
 function frameTexture(): THREE.CanvasTexture {
@@ -887,6 +889,136 @@ function frameTexture(): THREE.CanvasTexture {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
+}
+
+/**
+ * LOOK (sweep 10 round 3): the chorus board's border as leather with a stitched edge and gilt letters
+ * (ChessBoard `border: 'leather'`; `&ghrail=0` on the URL shows the cream printed frame again).
+ */
+export const LEATHER = {
+  /** the hide, the thread, the gilt of the letters and the rule round the squares */
+  hide: '#2c1711',
+  thread: '#e4d6b2',
+  gilt: '#c8a45a',
+  /** a stitch's length and the gap to the next (board units), and how far the row sits in from the outer edge */
+  stitch: 0.105,
+  gap: 0.06,
+  inset: 0.075,
+  /** how far the pebble grain and the stitches stand up (the bump's scale), and the leather's gloss */
+  bump: 2.2,
+  roughness: 0.58,
+};
+function leatherTextures(labels: boolean): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const W = 2048;
+  const mk = () => {
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = W;
+    return cv;
+  };
+  const cv = mk();
+  const bv = mk();
+  const c = cv.getContext('2d')!;
+  const b = bv.getContext('2d')!;
+  c.fillStyle = LEATHER.hide;
+  c.fillRect(0, 0, W, W);
+  b.fillStyle = '#808080';
+  b.fillRect(0, 0, W, W);
+  const half = BOARD.half + BOARD.frame;
+  const px = (u: number) => ((u + half) / (2 * half)) * W;
+  const k = W / (2 * half);
+  // pebble grain (only where the border shows)
+  for (let i = 0; i < 90000; i++) {
+    const x = hash(i * 1.7) * W;
+    const y = hash(i * 3.1 + 7) * W;
+    if (Math.max(Math.abs(x / W - 0.5), Math.abs(y / W - 0.5)) * 2 * half < BOARD.half - 0.03) continue;
+    const r = 2.2 + hash(i * 5.3) * 3.8;
+    c.fillStyle = hash(i * 7.7) > 0.55 ? 'rgba(255,214,190,0.04)' : 'rgba(0,0,0,0.12)';
+    c.beginPath();
+    c.arc(x, y, r, 0, 6.3);
+    c.fill();
+    b.fillStyle = hash(i * 2.3) > 0.4 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)';
+    b.beginPath();
+    b.arc(x, y, r * 0.85, 0, 6.3);
+    b.fill();
+  }
+  // the gilt rule round the squares, pressed in
+  const ri = BOARD.half + 0.1;
+  for (const [ctx, col, lw] of [[c, LEATHER.gilt, 6], [b, '#404040', 9]] as [CanvasRenderingContext2D, string, number][]) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.strokeRect(px(-ri), px(-ri), px(ri) - px(-ri), px(ri) - px(-ri));
+  }
+  // the stitched edge: a pressed channel, then the stitches over it, each a hair aslant between two awl holes
+  const ro = half - LEATHER.inset;
+  b.strokeStyle = '#3c3c3c';
+  b.lineWidth = 11;
+  b.strokeRect(px(-ro), px(-ro), px(ro) - px(-ro), px(ro) - px(-ro));
+  c.strokeStyle = 'rgba(0,0,0,0.35)';
+  c.lineWidth = 11;
+  c.strokeRect(px(-ro), px(-ro), px(ro) - px(-ro), px(ro) - px(-ro));
+  const step = LEATHER.stitch + LEATHER.gap;
+  const n = Math.floor((2 * ro - 0.1) / step);
+  const s0 = -(n * step - LEATHER.gap) / 2;
+  for (let side = 0; side < 4; side++) {
+    for (const ctx of [c, b]) {
+      ctx.save();
+      ctx.translate(W / 2, W / 2);
+      ctx.rotate((side * Math.PI) / 2);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < n; i++) {
+        const x0 = (s0 + i * step) * k;
+        const x1 = x0 + LEATHER.stitch * k;
+        const y = ro * k;
+        if (ctx === c) {
+          ctx.fillStyle = 'rgba(0,0,0,0.7)';
+          for (const xx of [x0, x1]) {
+            ctx.beginPath();
+            ctx.arc(xx, y, 4.2, 0, 6.3);
+            ctx.fill();
+          }
+        }
+        ctx.strokeStyle = ctx === c ? LEATHER.thread : '#f4f4f4';
+        ctx.lineWidth = ctx === c ? 5 : 6;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 1, y - 1.6);
+        ctx.lineTo(x1 - 1, y + 1.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  if (labels) {
+    c.fillStyle = LEATHER.gilt;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = `800 ${Math.round(W * 0.027)}px "Big Shoulders Display"`;
+    const files = CHESS.files;
+    const ranks = CHESS.ranks;
+    const at = BOARD.half + BOARD.frame * 0.44;
+    for (let i = 0; i < 8; i++) {
+      const x = px(i - 3.5);
+      c.fillText(files[i].toUpperCase(), x, px(at));
+      c.save();
+      c.translate(x, px(-at));
+      c.rotate(Math.PI);
+      c.fillText(files[i].toUpperCase(), 0, 0);
+      c.restore();
+      const z = px(3.5 - i);
+      c.fillText(ranks[i], px(-at), z);
+      c.save();
+      c.translate(px(at), z);
+      c.rotate(Math.PI);
+      c.fillText(ranks[i], 0, 0);
+      c.restore();
+    }
+  }
+  const map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const bump = new THREE.CanvasTexture(bv);
+  bump.anisotropy = 8;
+  return { map, bump };
 }
 
 export class ChessBoard {
@@ -1043,7 +1175,11 @@ export class ChessBoard {
       // the cream frame (printed files and ranks), a hair below the tiles
       const fg = new THREE.BoxGeometry(half * 2, 0.08, half * 2);
       fg.translate(0, -BOARD.tileH - 0.04 + 0.004, 0);
-      this.frameMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: o.labels === false ? null : frameTexture(), roughness: 0.7, clearcoat: 0.15, envMapIntensity: 0.03 });
+      if (o.border === 'leather' && lookFlag('ghrail')) {
+        const lt = leatherTextures(o.labels !== false);
+        this.frameMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: lt.map, bumpMap: lt.bump, bumpScale: LEATHER.bump, roughness: LEATHER.roughness, envMapIntensity: 0.03 });
+      } else
+        this.frameMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: o.labels === false ? null : frameTexture(), roughness: 0.7, clearcoat: 0.15, envMapIntensity: 0.03 });
       patch(this.frameMat, { card: STUDIO.frame, soft: STUDIO.softBoard });
       const fm = new THREE.Mesh(fg, [this.frameMat, this.frameMat, this.frameMat, this.frameMat, this.frameMat, this.frameMat]);
       fm.receiveShadow = true;

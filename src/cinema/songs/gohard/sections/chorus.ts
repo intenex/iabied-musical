@@ -199,6 +199,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   root.name = 'chorus-world';
   const stage = new Stage();
   const lights = new ChessLights(ctx.cin.renderer, { sweeps: 2 });
+  stage.setStudio(lights.studio); // the key's spill on the table top (ch-stage.ts ROOM.spill)
   const beam = new SpotBeam();
   const card = new DictCard();
   card.group.scale.setScalar(CARD_SCALE);
@@ -245,7 +246,7 @@ function buildState(ctx: SectionCtx): State {
     white: 'ink',
     black: 'cream',
     styles: v > 0 ? { ...glass } : undefined,
-    board: { squares: 'wood' }, // padauk and ebony veneer (gh-chess.ts VENEER; `&ghwood=0` = the plain red and black tiles)
+    board: { squares: 'wood', border: 'leather' }, // padauk and ebony veneer (gh-chess.ts VENEER; `&ghwood=0` = the plain red and black tiles)
     env: ctx.cin.envMap,
     moves,
     topples: [{ sq: 'g8', t: T.game + TOPPLE_AFTER_GAME, dir: 0 }],

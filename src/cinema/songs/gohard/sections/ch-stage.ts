@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BOARD, GH } from '../../../heroes/gh-chess.ts';
+import { BOARD, GH, lookFlag, lookNum, type Studio } from '../../../heroes/gh-chess.ts';
 import { text3d, setText, type Text3D } from '../../../kit/text3d.ts';
 import { CHORUS } from '../copy.ts';
 
@@ -43,8 +43,113 @@ function paperMat(color: THREE.Color, o: Partial<THREE.MeshStandardMaterialParam
 }
 
 // ---------------------------------------------------------------- table + backdrop
+/**
+ * LOOK (sweep 10 round 3): the room behind the board is lit, not empty (`&ghroom=0` on the URL shows the black table
+ * and the flat red wall again).
+ */
+export const ROOM = {
+  /**
+   * the table top: dark walnut boards under a thin lacquer, so the key's pool and the board's shadow lie on something.
+   * color; plank: a board's width (m); grain: the rings' depth; seam: how dark the joints are; tone: board to board
+   */
+  table: { color: 0x2a1a11, plank: 1.7, grain: 0.5, seam: 0.65, tone: 0.3 },
+  /**
+   * the key's spill on the table: the lamp's soft light outside its beam, so the boards show round the set and fall
+   * away into the dark. level (0 = only the beam lights the table); wide: the spill's half angle (radians); flag: the
+   * spill is cut to a pool behind the set (centre x, z; radius, m), so the table toward the lens, where the read-along
+   * lies in the card and slam shots, stays as dark as it was
+   */
+  spill: { level: 0.22, wide: 1.25, flag: { at: [-3, -6] as [number, number], radius: 12 } },
+  /**
+   * the far wall as a hung curtain: folds (per metre) and their depth, and the pool of light on it: its centre (x, y,
+   * m), its radius, the level at its centre and far from it (1 = the flat wall's level)
+   */
+  wall: { folds: 0.42, depth: 0.55, pool: { at: [-5, 6.5] as [number, number], radius: 15, peak: 1.5, floor: 0.2 } },
+};
+const ROOM_ON = lookFlag('ghroom');
+const NOISE2 = /* glsl */ `
+  float sph(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+  float spn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+    return mix(mix(sph(i), sph(i+vec2(1,0)), f.x), mix(sph(i+vec2(0,1)), sph(i+vec2(1,1)), f.x), f.y); }`;
+const WP_VERT = (sh: { vertexShader: string }) =>
+  sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+/** the table top: walnut boards that run across the frame, each with its own place in the grain */
+function tableMat(u: Record<string, THREE.IUniform>) {
+  const T = ROOM.table;
+  // the lacquer is the black table's own (so the rim lamp's pool toward the lens is unchanged); only the wood under it is new
+  const m = new THREE.MeshPhysicalMaterial({ color: T.color, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.0 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = WP_VERT(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp; uniform vec3 uKP, uKN, uKC; float tMask;${NOISE2}`).replace(
+      '#include <color_fragment>',
+      /* glsl */ `#include <color_fragment>
+      float tb = vWp.z / ${T.plank.toFixed(3)} + 0.37;
+      float th = sph(vec2(floor(tb), 3.7));
+      vec2 tp = vec2(vWp.z, vWp.x + th * 40.0);
+      float tw = (spn(tp * vec2(1.0, 0.11) + th * 9.0) - 0.5) * 2.0 + (spn(tp * vec2(3.1, 0.5)) - 0.5) * 0.6;
+      float tr = (tp.x + tw * 0.32) * 6.5;
+      float tfr = fract(tr);
+      float tRing = smoothstep(0.0, 0.8, tfr) * (1.0 - smoothstep(0.88, 1.0, tfr));
+      tRing = mix(tRing, 0.42, smoothstep(0.3, 0.8, fwidth(tr)));
+      float tFib = mix(spn(tp * vec2(60.0, 2.2)), 0.5, smoothstep(0.5, 1.4, fwidth(tp.x * 60.0)));
+      float tsd = min(fract(tb), 1.0 - fract(tb)) * ${T.plank.toFixed(3)};
+      float tSeam = (1.0 - smoothstep(0.004, 0.016 + fwidth(vWp.z), tsd)) * (1.0 - smoothstep(0.25, 0.9, fwidth(tb)));
+      tMask = 1.0 - smoothstep(0.45, 1.0, length(vWp.xz - vec2(${ROOM.spill.flag.at[0].toFixed(2)}, ${ROOM.spill.flag.at[1].toFixed(2)})) / ${ROOM.spill.flag.radius.toFixed(2)});
+      diffuseColor.rgb *= max(0.0, 1.0 - ${T.grain.toFixed(3)} * (tRing - 0.42) - 0.25 * (tFib - 0.5)) * (1.0 - ${(T.tone / 2).toFixed(3)} + ${T.tone.toFixed(3)} * th) * (1.0 - ${T.seam.toFixed(3)} * tSeam);
+      // outside the pool the table is the black lacquer it was
+      diffuseColor.rgb = mix(vec3(0.00182, 0.00182, 0.00212), diffuseColor.rgb, tMask);`,
+    ).replace(
+      '#include <emissivemap_fragment>',
+      /* glsl */ `#include <emissivemap_fragment>
+      {
+        vec3 tL = uKP - vWp;
+        float tr2 = dot(tL, tL);
+        tL *= inversesqrt(tr2);
+        float tCone = smoothstep(${Math.cos(ROOM.spill.wide).toFixed(4)}, 0.88, dot(-tL, uKN));
+        tCone *= tMask;
+        totalEmissiveRadiance += diffuseColor.rgb * uKC * (max(tL.y, 0.0) * tCone * dot(uKP, uKP) / tr2 * ${(ROOM.spill.level * lookNum('ghspill', 1)).toFixed(4)});
+      }`,
+    );
+  };
+  m.customProgramCacheKey = () => 'gh-ch-table-v1';
+  return m;
+}
+/** the far wall: the red paper hung as a curtain, lit in one pool that falls off */
+function curtainMat(color: THREE.Color, o: Partial<THREE.MeshStandardMaterialParameters> = {}) {
+  const Wl = ROOM.wall;
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.9, envMapIntensity: 0.02, ...o });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = WP_VERT(sh);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWp;${NOISE2}\nfloat ghPool;`)
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `#include <color_fragment>
+        float pf = spn(vWp.xy * vec2(9.0, 40.0)) * 0.5 + spn(vWp.xy * 3.0 + vWp.z) * 0.5; diffuseColor.rgb *= 0.9 + 0.2 * pf;
+        // folds: uneven pleats that hang straight, a little wider toward the hem
+        float cx = vWp.x * ${Wl.folds.toFixed(3)} + (spn(vec2(vWp.x * 0.23, 1.7)) - 0.5) * 2.2 + (spn(vec2(vWp.x * 0.9, vWp.y * 0.05 + 4.0)) - 0.5) * 0.35;
+        float cf = 0.5 + 0.5 * sin(cx * 6.2832);
+        cf = cf * cf * (3.0 - 2.0 * cf);
+        float cFold = 1.0 - ${Wl.depth.toFixed(3)} * (1.0 - cf);
+        float cd = length((vWp.xy - vec2(${Wl.pool.at[0].toFixed(2)}, ${Wl.pool.at[1].toFixed(2)})) / ${Wl.pool.radius.toFixed(2)});
+        ghPool = (${Wl.pool.floor.toFixed(3)} + ${(Wl.pool.peak - Wl.pool.floor).toFixed(3)} * exp(-cd * cd * 1.6)) * cFold;
+        diffuseColor.rgb *= ghPool;`,
+      )
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= ghPool;');
+  };
+  m.customProgramCacheKey = () => 'gh-ch-curtain-v1';
+  return m;
+}
 export class Stage {
   readonly group = new THREE.Group();
+  private tableU: Record<string, THREE.IUniform> = { uKP: { value: new THREE.Vector3(-6, 8, 6) }, uKN: { value: new THREE.Vector3(0.5, -0.7, -0.5).normalize() }, uKC: { value: new THREE.Color(0, 0, 0) } };
+  /** the table's spill follows a light rig's key (ChessLights.studio) */
+  setStudio(S: Studio) {
+    this.tableU.uKP.value = S.keyP;
+    this.tableU.uKN.value = S.keyN;
+    this.tableU.uKC.value = S.keyC;
+  }
   readonly table: THREE.Mesh;
   readonly wall: THREE.Mesh;
   private wallMat: THREE.MeshStandardMaterial;
@@ -53,11 +158,11 @@ export class Stage {
   constructor() {
     this.table = new THREE.Mesh(
       new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2),
-      new THREE.MeshPhysicalMaterial({ color: 0x060607, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.0 }),
+      ROOM_ON ? tableMat(this.tableU) : new THREE.MeshPhysicalMaterial({ color: 0x060607, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.0 }),
     );
     this.table.position.y = TABLE_Y;
     this.table.receiveShadow = true;
-    this.wallMat = paperMat(GH.red.clone(), { emissive: GH.red.clone(), emissiveIntensity: 0.0 });
+    this.wallMat = (ROOM_ON ? curtainMat : paperMat)(GH.red.clone(), { emissive: GH.red.clone(), emissiveIntensity: 0.0 });
     this.wall = new THREE.Mesh(new THREE.PlaneGeometry(90, 40), this.wallMat);
     this.wall.position.set(0, 12, -24);
     this.wall.receiveShadow = true;
