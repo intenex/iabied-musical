@@ -308,6 +308,21 @@ export interface TownFold {
   set: (raise: number) => void;
 }
 
+/**
+ * the flap's own meadow (sweep 10 round 3, critic #11): what is printed on its face beside the river, the two trees
+ * and the first flock. pathX: the footpath's x from the flap's centre (cm); hedgeY: the hedge's height above the flap's
+ * foot, hedgeStep: a bush every this many cm; flock: more sheep (from the flap's centre); tufts: how many grass tufts.
+ * `?flap=0` on the studio URL: the flap's face as before
+ */
+const FLAP_MEADOW = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('flap') === '0'),
+  pathX: 0.9,
+  hedgeY: 1.05,
+  hedgeStep: 0.62,
+  flock: [[-6.2, -1.2], [-5.6, -0.7], [2.0, -0.6], [2.7, -1.0]],
+  tufts: 46,
+};
+
 export class TownPlate {
   readonly folds: TownFold[] = [];
   flap: { group: THREE.Group; set: (open: number) => void; glow: (front: number, back: number) => void } | null = null;
@@ -401,6 +416,34 @@ export class TownPlate {
             for (let k = 0; k < 3; k++) burin(c, FS, [[x + k * 0.07, by], [x + k * 0.07 + 0.05 * (k - 1), by + 0.28 + 0.1 * k]], 0.016, { taper: 0.5 });
           }
           for (const [sx, sy] of [[F.X - 1.6, F.Y - 1.1], [F.X - 0.9, F.Y - 1.5], [F.X - 0.2, F.Y - 1.0], [F.X + 5.4, F.Y - 2.2], [F.X + 6.0, F.Y - 1.8]] as P[]) sheep(c, FS, sx, sy, 0.28);
+          // (sweep 10 round 3, critic #11) the meadow is printed like the plate round it, so the flap lying flat is
+          // a piece of the picture, not a blank patch: a footpath down from the bank to the flap's foot, a hedge of
+          // bushes along its lower third, a second flock, the grass's tufts (FLAP_MEADOW)
+          if (FLAP_MEADOW.on) {
+            const M = FLAP_MEADOW;
+            const x0 = F.X - F.w / 2, x1 = F.X + F.w / 2, yb = F.Y - F.h / 2;
+            // the path: two fine wavering lines, dashed where the grass has grown over it
+            for (const side of [-1, 1]) {
+              for (let k = 0; k < 14; k++) {
+                if (k % 4 === 3) continue;
+                const u0 = k / 14, u1 = (k + 0.8) / 14;
+                const at = (u: number): P => [F.X + M.pathX + 1.1 * Math.sin(u * 4.2 + 0.6) + side * 0.11, riverY(F.X + M.pathX) - 1.0 + (yb + 0.25 - (riverY(F.X + M.pathX) - 1.0)) * u];
+                burin(c, FS, [at(u0), at(u1)], 0.03, { taper: 0.3 });
+              }
+            }
+            // the hedge: small bushes along a gently bowed line, a gap where the path goes through
+            for (let x = x0 + 0.7; x < x1 - 0.5; x += M.hedgeStep) {
+              const u = (x - x0) / F.w;
+              if (Math.abs(x - (F.X + M.pathX + 0.5)) < 0.75) continue;
+              tree(c, FS, x, yb + M.hedgeY + 0.25 * Math.sin(u * 5.1), 0.2 + 0.05 * Math.sin(x * 7.3), 60 + Math.round(x * 3));
+            }
+            for (const [sx, sy] of M.flock as P[]) sheep(c, FS, F.X + sx, F.Y + sy, 0.26);
+            // tufts: short strokes in threes, scattered by a fixed rule
+            for (let i = 0; i < M.tufts; i++) {
+              const tx = x0 + 0.4 + (F.w - 0.8) * ((i * 0.618034) % 1), ty = yb + 0.35 + (riverY(F.X) - 1.3 - yb - 0.35) * ((i * 0.381966 + 0.13) % 1);
+              for (let k = -1; k <= 1; k++) burin(c, FS, [[tx + k * 0.06, ty], [tx + k * 0.11, ty + 0.2]], 0.022, { taper: 0.6 });
+            }
+          }
           c.restore();
           // the flap's cut edge
           c.strokeStyle = INKC.black;
@@ -414,6 +457,15 @@ export class TownPlate {
           for (let X = F.X + F.w / 2 + 1; X >= F.X - F.w / 2 - 1; X -= 0.5) band.push([X, riverY(X) - 0.75]);
           washPath(c, FS, band, PIG.water, { alpha: 0.55, stray: 0.1, seed: 77 });
           washPath(c, FS, rectPts(F.X - F.w / 2, F.Y - F.h / 2, F.X + F.w / 2, riverY(F.X) - 0.8), PIG.greenLight, { alpha: 0.25 });
+          if (FLAP_MEADOW.on) {
+            const M = FLAP_MEADOW;
+            const x0 = F.X - F.w / 2, x1 = F.X + F.w / 2, yb = F.Y - F.h / 2;
+            for (let x = x0 + 0.7; x < x1 - 0.5; x += M.hedgeStep) {
+              if (Math.abs(x - (F.X + M.pathX + 0.5)) < 0.75) continue;
+              const u = (x - x0) / F.w, hy = yb + M.hedgeY + 0.25 * Math.sin(u * 5.1);
+              washPath(c, FS, ellipsePts(x, hy, 0.2, 0.17, 12), PIG.green, { alpha: 0.7, seed: 60 + Math.round(x * 3) });
+            }
+          }
           for (const [tx, ty, tr, sd] of [[F.X + 3.2, F.Y - 1.4, 0.55, 31], [F.X - 4.6, F.Y - 2.0, 0.5, 32]]) {
             for (const [dx, dy, rr] of [[0, 0.1, 0.62], [-0.45, -0.2, 0.48], [0.45, -0.18, 0.5], [-0.2, 0.5, 0.45], [0.28, 0.45, 0.42], [0.0, -0.45, 0.42]]) washPath(c, FS, ellipsePts(tx + dx * tr, ty + dy * tr, rr * tr, rr * tr * 0.9, 16), PIG.green, { alpha: 0.75, seed: sd });
           }

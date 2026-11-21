@@ -69,6 +69,8 @@ const ELDER_BACK = 2;
 const ELDER_THROUGH = 0.45;
 /** the chest stands up (a pop-up box) this long after the leaf into the council lands, over this long (s) */
 const CHEST_RISE = [-0.05, 0.5];
+/** `?chest=0` on the studio URL: the chest as before (seen from 2% of its rise, in the wide's last two frames) */
+const CHEST_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('chest') === '0';
 /** pop-ups fold flat before their page turns over them, and rise after a leaf lands (s) */
 const FOLD_BEFORE = 0.3;
 const RISE_AFTER = 0.05;
@@ -384,7 +386,9 @@ const section: CinemaSection = {
       book.light.ambient.intensity *= ROW_LIGHT.fill;
     }
     for (const f of figs) f.update(t);
-    chest.update(t);
+    // (sweep 10 round 3, critic #12) the chest is first seen on the cut into the council, already rising: it showed from
+    // 2% of its rise, two frames before the cut (71.97, 72.00), a grey ghost on the page in the wide
+    chest.update(t, CHEST_OLD || sub.frameT >= TURN_IN.at + TURN_IN.dur + TURN_WIDE_AFTER);
     balance.update(t);
     card.update(t);
     // (sweep 8) the card's shadow sweeps across the sister in two frames as it passes square to the candle, a flicker on her dress

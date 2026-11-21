@@ -86,6 +86,25 @@ The fold-out lies 45 to 90 cm beyond the candle's reach, so the map that explain
 - **The plate's droop** (`sections/e-fold.ts` `PLATE_REST` 0.15 cm): the open plate's far edge rests this far above the desk, solved on the page's own slope at the fore-edge. Before, its last 5 cm went under the desk and the ring was cut by a ragged edge (hidden while the desk was black). `&droop=0` shows the old droop.
 - **9:16's cutaway** (`sections/e-cam.ts` `O2_P_UP` 4 cm): the frame's centre this far up the plate from the cutaway, so the ring fills the upper half and the desk under the plate's foot is a fifth of the frame, not a third.
 
+## Look (sweep 10 round 3): light through standing card
+A `book.fold()` piece standing between the lens and a light was flat grey on the side we see. `src/cinema/heroes/gd-book.ts` **`CARD_THRU`**: each face of a standing fold glows with a share of the light falling on its other face (the candle, the morning's shaft, the window), through the paper shader's warm `uGdGlow`, set per fold every frame in `GdBook.poseThru()`.
+
+| field | what it does | to change |
+|---|---|---|
+| `k` 0.22 | the share of the far face's light that comes through | 0 = off; at 0.3 the keynote's red curtains (141) glowed hot |
+| `gobo` 0.5 | the share of the window's shaft a card takes on average through the leads | |
+
+- The before: `&thru=0`. Seen most in the morning (123-173: the keynote's wings, the rocket's fins); by candle, on a fold at the page's foot.
+- This light is not shadowed (a card's own shadow can't be told from another's in the shadow maps: wrapping three's `RE_Direct`, as `gd-figures.ts` does for cards with a modelled thickness, gave nothing on a one-plane fold). A fold deep in another piece's shadow still glows a little.
+- Only `fold()` pieces: flaps, the cover and the fold-out's panels keep their tuned glows (`FLAP_GLOW`, `COVER_GLOW`, `PANEL_GLOW`).
+
+## Small fixes (sweep 10 round 3, the critic's list)
+| what | where | how |
+|---|---|---|
+| the engineer's stamp is as wide as its print (162.4-163.8) | `sections/rocket-spread.ts` `RS.stamp.w` 18.3 | the printed row is 17.8 x 2.35 cm (`rocket-art.ts` `stampImpression`); at 9.6 cm the print showed to both sides of the block while it was pressed. If the row's print changes width, change `w` with it. `&stamp=0`: the old block |
+| the potions chest is first seen on the cut into the council (72.03) | `sections/v2.ts` (`chest.update(t, show)`), `c-props.ts` `Chest.update` | it showed from 2% of its rise, in the wide's last two frames (71.97, 72.00), a grey ghost on the page. Now it is not drawn before the shot that cuts in (`TURN_IN.at + TURN_IN.dur + TURN_WIDE_AFTER`). `&chest=0`: as before |
+| the town's flap is printed like the plate round it (13.7-17.0, and near 37) | `sections/a-town.ts` `FLAP_MEADOW` | a footpath, a hedge of bushes with a gap for the path, a second flock, grass tufts on the flap's face (`pathX`, `hedgeY`, `hedgeStep`, `flock`, `tufts`). `&flap=0`: the face as before |
+
 ## Lyric hand-offs across a move of the scroll (sweep 10 round 3)
 The rule stays: a scroll changes place only between lines. How to write it so the kit hands the two lines on cleanly (`look.ts`):
 
