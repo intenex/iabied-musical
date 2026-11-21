@@ -46,7 +46,8 @@ const BPM = 128.27;
 /** a chop lockup: one entry per sung word (scale, block-material mode, x/y in the lockup) */
 const CHOP_LAYOUT = [
   { size: 2.3, mode: 2, y: 1.35, x: 0 },
-  { size: 0.85, mode: 3, y: -0.35, x: -1.9 },
+  // NOT: a lit face like its neighbours (it was mode 3, a dark hollow outline, the least visible word of the title)
+  { size: 0.85, mode: 0, y: -0.35, x: -1.9 },
   { size: 1.25, mode: 0, y: -1.45, x: 0.55 },
 ];
 /** the walls part to glimpse the creature: [bar into the drop, beat, side (-1 left, 1 right)] */
