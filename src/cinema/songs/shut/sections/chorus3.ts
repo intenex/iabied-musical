@@ -11,7 +11,7 @@ import { eTimes, type ETimes } from './e-time.ts';
 import { chorusShot, chorusShotStart, CUT, type ChorusShot } from './e-shots.ts';
 import { EWorld, type FieldCard } from './e-world.ts';
 import { INK, CARD_GRADE, type CardFrame, type Layer, type Picture, type Region, type Wave } from '../../../heroes/sd-cards.ts';
-import { setPool } from '../../../heroes/sd-stadium-light.ts';
+import { setPool, type ExtraLight } from '../../../heroes/sd-stadium-light.ts';
 import { countTimes, mapLayer } from '../../../heroes/sd-map.ts';
 import { FAR, FAR_U, FAR_PIC, REST, sealInk, fieldEarth, globeLon, GLOBE, GLOBE_TURN } from './e-pics.ts';
 import { chantPic, pausePic, promisePic, releasePic, laidOut, layoutOf, seatInks } from './b-pics.ts';
@@ -81,6 +81,55 @@ export const AIR = { min: 1.2, max: 7.5, beats: 8 };
 const AERIAL_AIR = { beams: 0.2, wet: 0.08 };
 /** E9: the banks trained on the Earth, the white stands falling off round it */
 const BREATHE_POOL = { y: 0, inner: 0.42, outer: 1.3, floor: 0.1 };
+/**
+ * E9 FROM ABOVE AS A NIGHT STADIUM (sweep 10 round 3; the critic: "about 70% of the frame is flat grey ribbed stands in
+ * even light"). The banks stay trained on the Earth, and the bowl round it is lit the way a ground is at night seen
+ * from the air: each pylon throws a pool on the corner of the stands under it, and between the pools the tiers fall
+ * to near dark, so the Earth is the brightest thing in a dark bowl.
+ *   pool    the frame's own falloff in this shot (as BREATHE_POOL; a lower `floor` and a nearer `outer`: darker tiers),
+ *           `poolP` 9:16's
+ *   irr     a pylon pool's irradiance at its middle (× the banks' level); 0 = no pools
+ *   cone    its half-angle (rad) and `soft`, the share of the cone that is penumbra (high: no edge, a wash)
+ *   v, up   where up the stand it is aimed (0 the front row, 1 the back) and the height of the aim over the seats (m)
+ *   reach   the pool's light dies out by this many times the lamp's distance to its aim (so it stays on the stand
+ *           and does not wash the track and the pitch beyond it)
+ *   color   the lamps' own white
+ *   rise    s for the pools and the darker tiers to come up from the shot's start (eased; no pop at the waves' cut)
+ * `&sdnight=0`: the shot as before
+ */
+const NIGHT_BOWL = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdnight') !== '0',
+  pool: { y: 0, inner: 0.36, outer: 1.0, floor: 0.04, wide: 1 },
+  /** 9:16: the pool as wide as the tall frame (`wide`: its width as a share of its height; the field stands on end there) */
+  poolP: { y: 0, inner: 0.36, outer: 1.0, floor: 0.04, wide: 0.52 },
+  irr: 1.4,
+  cone: 0.26,
+  soft: 0.8,
+  v: 0.5,
+  up: 1,
+  reach: 1.5,
+  color: '#FFE6C4',
+  rise: 2.4,
+};
+/** the four pylon pools (NIGHT_BOWL): from each pylon's head to the stand nearest it */
+let nightPools: { from: THREE.Vector3; dir: THREE.Vector3; dist: number }[] | null = null;
+function nightLights(k: number): ExtraLight[] {
+  if (!NIGHT_BOWL.on || k <= 0 || NIGHT_BOWL.irr <= 0) return [];
+  nightPools ??= PYLONS.map((P) => {
+    const from = P.head.clone();
+    let best = bowlPoint(0, NIGHT_BOWL.v, NIGHT_BOWL.up);
+    let bd = 1e9;
+    for (let i = 0; i < 360; i++) {
+      const q = bowlPoint(i / 360, NIGHT_BOWL.v, NIGHT_BOWL.up);
+      const d = Math.hypot(q.x - from.x, q.z - from.z);
+      if (d < bd) (bd = d), (best = q);
+    }
+    return { from, dir: best.clone().sub(from).normalize(), dist: from.distanceTo(best) };
+  });
+  // (sd-stadium-light: an extra lamp's light at distance r is power / (1 + (r / range)² / 0.04), gone by its range)
+  const gain = 1 + 1 / (NIGHT_BOWL.reach * NIGHT_BOWL.reach * 0.04);
+  return nightPools.map((P) => ({ pos: P.from, dir: P.dir, angle: NIGHT_BOWL.cone, penumbra: NIGHT_BOWL.soft, color: NIGHT_BOWL.color, power: NIGHT_BOWL.irr * gain * k, range: P.dist * NIGHT_BOWL.reach }));
+}
 /** the night round the globe on the field: the share of marchers who are stars, the share of those who change, and how often (s) */
 export const SPACE = { stars: 0.045, twinkle: 0.15, twinkleS: 0.9 };
 /** the grade: a cappella (cool, dim) and with the band (hot) */
@@ -402,7 +451,10 @@ const section: CinemaSection = {
     const pos = c.p.clone();
     cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(c.tg), aperture: c.ap });
 
+    // E9's night bowl (NIGHT_BOWL): up over `rise` s from the shot's start
+    const night = id === 'breathe' && NIGHT_BOWL.on ? smooth(seg(t, chorusShotStart(T, 'breathe'), chorusShotStart(T, 'breathe') + NIGHT_BOWL.rise)) : 0;
     W.update(cin, ctx, sub, {
+      extra: nightLights(night),
       banks: () => bank(t),
       stadium: { near: c.near ?? 0.2, ...(id === 'waves' || id === 'breathe' ? AERIAL_AIR : {}) },
       cards: frameCards(ft, P),
@@ -410,7 +462,10 @@ const section: CinemaSection = {
       fieldKey: `${ft}/${id}`,
       board: { level: 1 },
     });
-    if (id === 'breathe') setPool(BREATHE_POOL);
+    if (id === 'breathe') {
+      const a = BREATHE_POOL, b = P ? NIGHT_BOWL.poolP : NIGHT_BOWL.pool;
+      setPool({ y: a.y + (b.y - a.y) * night, inner: a.inner + (b.inner - a.inner) * night, outer: a.outer + (b.outer - a.outer) * night, floor: a.floor + (b.floor - a.floor) * night, wide: 1 + (b.wide - 1) * night });
+    }
 
     const g = cin.grade;
     Object.assign(g, ft < T.band ? GRADE.acapella : GRADE.band);

@@ -5,6 +5,7 @@ import { seatLine } from './a-font.ts';
 import { markSplits } from './a-font.ts';
 import { layoutOf as aLayoutOf } from './a-pics.ts';
 import { layoutOf as bLayoutOf, standLine } from './b-pics.ts';
+import type { StuntSpacing } from './a-pics.ts';
 
 /**
  * THE BRIDGE'S AND THE QUARTER'S CARD PICTURES (builder D), painted with B's stunt helpers (heroes/sd-cards.ts).
@@ -91,15 +92,32 @@ export const SIDE = { a: INK.orange, b: INK.violet };
 export const SIDE_WORD = { a: INK.black, b: INK.white };
 /** how much the bridge's lines favour bigger letters over one more aisle at a syllable (b-pics › standLine; the distance and the dark need size) */
 const BRIDGE_LETTER = { size: 7, width: 4 };
+/** the robot war's lines (sweep 10 round 3): the chorus stunts' gaps (b-pics › STAND_LINE) are cells of the north end's
+ *  fine pictures; on this stand a cell is about a seat, and a three-cell letter gap and a ten-cell word gap cost a
+ *  line its letters' size. These lines take their own, so SEND ROBOTS, / NOT PEOPLE fill their bands */
+const ROBOT_LINE: Partial<StuntSpacing> = { gap: 2, word: 5, wordGaps: 2.2 };
+/** `&sdbridge=0`: the robot war's cards as before sweep 10 round 3 (the violet upper tier, the chorus gaps; the copy's new second line stays) */
+const BRIDGE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbridge') !== '0';
+/**
+ * THE ROBOT WAR'S SIDES (sweep 10 round 3): the upper tier was violet with NO KILLER ROBOTS in white, sixteen letters
+ * in the stand's shallowest band: thin white threads on violet, the half of the pair that explains "robot war", and
+ * the critic could not read it. Thin DARK strokes hold up (the cards' gaps close them), thin bright ones break into
+ * dots. So the upper tier is the orange side with black words, and the violet side, whose words are white, takes the
+ * lower tier's two deep bands (and a shorter line, copy.ts › SHARED.disagree.robots, so they are big). It also
+ * matches "jobs": orange worries, violet expects good of it. [upper, lower]: the stock and the words' ink
+ */
+const ROBOT_SIDES = BRIDGE_ON
+  ? { top: [SIDE.a, SIDE_WORD.a] as [Ink, Ink], bot: [SIDE.b, SIDE_WORD.b] as [Ink, Ink] }
+  : { top: [SIDE.b, SIDE_WORD.b] as [Ink, Ink], bot: [SIDE.a, SIDE_WORD.a] as [Ink, Ink] };
 /** 16:9's split pictures, one line of a band: the stunt designer's line (a-pics › bandWords, letters): every letter's box
  *  on cards only, the aisles in the word gaps (sweep 8: words stretched over a run of sections let aisles through them) */
-function lettered(p: Picture, cards: CardSection, R: Region, band: number, str: string, ink: Ink, id: string) {
+function lettered(p: Picture, cards: CardSection, R: Region, band: number, str: string, ink: Ink, id: string, sp: Partial<StuntSpacing> = {}) {
   const L = aLayoutOf(cards, R);
   const y0 = L.band[band][0] / L.aspect + 1;
   const y1 = L.band[band][1] / L.aspect - 1;
   const x0 = L.bx[band][0] + 2;
   const x1 = L.bx[band][1] - 2;
-  if (!standLine(p, bLayoutOf(cards.regionMap(R), false), band as 0 | 1 | 2, markSplits(str, D_BRIDGE.splits), { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, BRIDGE_LETTER.size, BRIDGE_LETTER.width)) bandWords(p, cards, R, band, str, ink, id);
+  if (!standLine(p, bLayoutOf(cards.regionMap(R), false), band as 0 | 1 | 2, markSplits(str, D_BRIDGE.splits), { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, BRIDGE_LETTER.size, BRIDGE_LETTER.width, sp)) bandWords(p, cards, R, band, str, ink, id);
 }
 
 /** a picture's rows (cells, y down) holding a band's seats */
@@ -417,18 +435,19 @@ function robotLines(): [string, string, string] {
 /** 9:16's robot tiers: [upper, lower] seat inks (V's WEST_TOP / WEST_BOT) */
 export function robotsInks(cards: CardSection, V: WestRegions): [Uint8Array, Uint8Array] {
   const [a, b1, b2] = robotLines();
-  return [seatPicture(cards, V.WEST_TOP, cards.picture(V.WEST_TOP).fill(SIDE.b), [[2, a]], SIDE_WORD.b), seatPicture(cards, V.WEST_BOT, cards.picture(V.WEST_BOT).fill(SIDE.a), [[1, b1], [0, b2]], SIDE_WORD.a)];
+  return [seatPicture(cards, V.WEST_TOP, cards.picture(V.WEST_TOP).fill(ROBOT_SIDES.top[0]), [[2, a]], ROBOT_SIDES.top[1]), seatPicture(cards, V.WEST_BOT, cards.picture(V.WEST_BOT).fill(ROBOT_SIDES.bot[0]), [[1, b1], [0, b2]], ROBOT_SIDES.bot[1])];
 }
 
 /** the robot-war pictures (16:9): [upper tier, lower tier] */
 export function robotsPictures(cards: CardSection): [Picture, Picture] {
   const { WEST_TOP, WEST_BOT } = westRegions(false);
   const [a, b1, b2] = robotLines();
-  const top = cards.picture(WEST_TOP).fill(SIDE.b);
-  lettered(top, cards, WEST_TOP, 2, a, SIDE_WORD.b, 'bridge/robots-top');
-  const bot = cards.picture(WEST_BOT).fill(SIDE.a);
-  lettered(bot, cards, WEST_BOT, 1, b1, SIDE_WORD.a, 'bridge/robots-bot-1');
-  lettered(bot, cards, WEST_BOT, 0, b2, SIDE_WORD.a, 'bridge/robots-bot-2');
+  const top = cards.picture(WEST_TOP).fill(ROBOT_SIDES.top[0]);
+  const sp = BRIDGE_ON ? ROBOT_LINE : {};
+  lettered(top, cards, WEST_TOP, 2, a, ROBOT_SIDES.top[1], 'bridge/robots-top', sp);
+  const bot = cards.picture(WEST_BOT).fill(ROBOT_SIDES.bot[0]);
+  lettered(bot, cards, WEST_BOT, 1, b1, ROBOT_SIDES.bot[1], 'bridge/robots-bot-1', sp);
+  lettered(bot, cards, WEST_BOT, 0, b2, ROBOT_SIDES.bot[1], 'bridge/robots-bot-2', sp);
   return [top, bot];
 }
 

@@ -47,6 +47,19 @@ export const CARD = { w: 0.4, h: 0.3, t: 0.0035, bow: -0.002 };
 /** the slip: its size and where its tape hinge sits on the card's back (card coords: x across, y up) */
 /** the slip hangs below the stencil (and, flipped up, still ends below it: both read whole in either state) */
 export const SLIP = { w: 0.2, h: 0.098, hingeY: -0.014, t: 0.0004 };
+/**
+ * THE SLIP'S PRINT (sweep 10 round 3). "And that means you" lands on the slip's SEAT 9 · YOU, and YOU was the seat
+ * line's size, about 12 px tall in the point-of-view shot: never read. Now the seat line and the flip schedule keep
+ * to a left column (`col` of the print's width) and YOU fills the right one in print red, about three times the
+ * height. The masking tape was one strip along the slip's top edge: on cream stock over cream stock it read as a
+ * blank yellow label; now two short tabs across the top corners (`tab`: m wide and tall, `inset` m in from the
+ * corner, `tilt` rad). `&sdslip=0`: the slip as before
+ */
+export const SLIP_PRINT = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdslip') !== '0',
+  col: 0.6,
+  tab: { w: 0.034, h: 0.013, inset: 0.004, tilt: 0.62 },
+};
 /** the hero seat */
 const SEAT = { w: 0.45, d: 0.405, t: 0.066, backH: 0.39, backT: 0.046, backTilt: 0.12, dish: 0.004 };
 
@@ -215,8 +228,12 @@ function slipFaces(w: SeatCardWords, id: string) {
   const c = fc.getContext('2d')!;
   stock(c, W, H, SD.stock, R, 0.6);
   const m = W * 0.05;
-  // the masking tape covers the top of the slip (its hinge): the print starts below it (fractions of H)
-  const L = { head: [0.18, 0.1], seat: [0.3, 0.16], rule1: 0.475, flips: [0.49, 0.066], rule2: 0.762, no: [0.775, 0.085], small: [0.875, 0.06] };
+  // the masking tape's tabs cover the slip's top corners (its hinge): the print starts below them (fractions of H)
+  const L = SLIP_PRINT.on
+    ? { head: [0.14, 0.1], seat: [0.265, 0.13], rule1: 0.415, flips: [0.435, 0.075], rule2: 0.762, no: [0.775, 0.085], small: [0.875, 0.06] }
+    : { head: [0.18, 0.1], seat: [0.3, 0.16], rule1: 0.475, flips: [0.49, 0.066], rule2: 0.762, no: [0.775, 0.085], small: [0.875, 0.06] };
+  // the left column's width (the seat line and the flip schedule); YOU fills the right one
+  const colW = SLIP_PRINT.on ? (W - 2 * m) * SLIP_PRINT.col : W - 2 * m;
   const Y = (f: number) => H * f;
   // the header bar
   c.fillStyle = SD.ink;
@@ -227,15 +244,20 @@ function slipFaces(w: SeatCardWords, id: string) {
   c.fillStyle = SD.ink;
   const sy = Y(L.seat[0]);
   const sh = Y(L.seat[1]);
-  const r1 = fit(c, w.seatLine, { x: m, y: sy, w: (W - 2 * m) * 0.8, h: sh }, { id: `${id}/slip-seat`, family: SANS, weight: 800, maxSize: sh * 0.85, tracking: 0.01 });
+  const r1 = fit(c, w.seatLine, { x: m, y: sy, w: SLIP_PRINT.on ? colW * 0.94 : (W - 2 * m) * 0.8, h: sh }, { id: `${id}/slip-seat`, family: SANS, weight: 800, maxSize: sh * 0.85, tracking: 0.01 });
   const endX = Math.max(...r1.lines.map((l) => l.x + l.w));
   c.fillStyle = SD.printRed;
-  fit(c, `· ${w.you}`, { x: endX + W * 0.012, y: sy, w: W - m - endX - W * 0.012, h: sh }, { id: `${id}/slip-you`, family: SANS, weight: 800, maxSize: r1.size, tracking: 0.01 });
+  if (SLIP_PRINT.on) {
+    // SEAT 9 · YOU: the dot closes the seat line, and YOU fills the right column in print red (SLIP_PRINT)
+    fit(c, '·', { x: endX + W * 0.008, y: sy, w: W * 0.03, h: sh }, { id: `${id}/slip-dot`, family: SANS, weight: 800, maxSize: r1.size });
+    const x0 = m + colW + W * 0.012;
+    fit(c, w.you, { x: x0, y: Y(L.seat[0]), w: W - m - x0, h: Y(L.rule2 - 0.02 - L.seat[0]) }, { id: `${id}/slip-you`, family: SANS, weight: 800, maxSize: Y(L.rule2 - L.seat[0]) * 0.92, tracking: 0.01, align: 'center' });
+  } else fit(c, `· ${w.you}`, { x: endX + W * 0.012, y: sy, w: W - m - endX - W * 0.012, h: sh }, { id: `${id}/slip-you`, family: SANS, weight: 800, maxSize: r1.size, tracking: 0.01 });
   // a rule, then the flip schedule in mono
   c.fillStyle = SD.ink;
-  c.fillRect(m, Y(L.rule1), W - 2 * m, 3);
+  c.fillRect(m, Y(L.rule1), colW, 3);
   w.flips.forEach((f, i) => {
-    fit(c, f, { x: m, y: Y(L.flips[0] + i * L.flips[1]), w: W - 2 * m, h: Y(L.flips[1]) }, { id: `${id}/slip-flip${i}`, family: MONO, weight: 500, maxSize: Y(L.flips[1]) * 0.8 });
+    fit(c, f, { x: m, y: Y(L.flips[0] + i * L.flips[1]), w: colW, h: Y(L.flips[1]) }, { id: `${id}/slip-flip${i}`, family: MONO, weight: 500, maxSize: Y(L.flips[1]) * 0.8 });
   });
   c.fillRect(m, Y(L.rule2), W - 2 * m, 3);
   c.fillStyle = SD.printRed;
@@ -568,7 +590,7 @@ export class SeatCard {
   private unders: THREE.Mesh[] = [];
   private under: { x0: number; x1: number; y: number }[] = [];
   private frontMat!: THREE.MeshStandardMaterial;
-  private tape?: THREE.Mesh;
+  private tape?: THREE.Object3D;
   private camEye = new THREE.Vector3(-0.0, 0.78, -0.04);
 
   constructor(o: SeatCardOpts) {
@@ -658,9 +680,24 @@ export class SeatCard {
     this.slipHinge.add(slipMesh);
     this.slip.add(this.slipHinge);
     this.card.add(this.slip);
-    const tg = new THREE.PlaneGeometry(0.11, 0.022, 12, 1);
-    tg.rotateY(Math.PI);
-    const tape = new THREE.Mesh(tg, envd(new THREE.MeshStandardMaterial({ map: tapeTexture(), transparent: true, roughness: 0.75 })));
+    const tapeMat = envd(new THREE.MeshStandardMaterial({ map: tapeTexture(), transparent: true, roughness: 0.75 }));
+    let tape: THREE.Object3D;
+    if (SLIP_PRINT.on) {
+      // two short tabs across the slip's top corners (SLIP_PRINT.tab): one strip along the top edge read as a blank label
+      tape = new THREE.Group();
+      for (const sx of [-1, 1]) {
+        const tg = new THREE.PlaneGeometry(SLIP_PRINT.tab.w, SLIP_PRINT.tab.h, 6, 1);
+        tg.rotateY(Math.PI);
+        const tab = new THREE.Mesh(tg, tapeMat);
+        tab.position.set(sx * (SLIP.w / 2 - SLIP_PRINT.tab.inset), 0.004 - SLIP_PRINT.tab.inset, 0);
+        tab.rotation.z = sx * SLIP_PRINT.tab.tilt;
+        tape.add(tab);
+      }
+    } else {
+      const tg = new THREE.PlaneGeometry(0.11, 0.022, 12, 1);
+      tg.rotateY(Math.PI);
+      tape = new THREE.Mesh(tg, tapeMat);
+    }
     tape.position.set(0, SLIP.hingeY - 0.004, -CARD.t / 2 - SLIP.t + CARD.bow - 0.0008);
     this.card.add(tape);
     this.tape = tape;

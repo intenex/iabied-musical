@@ -122,7 +122,9 @@ const BEHIND = seatIndex(37, 13, 9);
  *  that whipped the lens up 60° in half a second (the polish pass), then one 51° tilt in 0.88 s (52 / 58 px a
  *  frame); round 3: 48° (9:16 41°) in 1.18 s, the card on the seat still whole in the first frame */
 const POV = { liftLand: 0.72, handsIn: 0.22, pick: [-0.05, 0.55], lift: [-0.25, 0.3], fov: 66, pfov: 84, look: [0.0, 0.62], pitch0: -46, ppitch0: -44, pitch1: 2, ppitch1: -3 };
-const POV_TAIL = 0.72;
+/** (sweep 10 round 3: it was 0.72: the card came to rest 0.42 s before the cut and the head 0.1 s, so the slip's
+ *  SEAT 9 · YOU, the line's payoff, was never still long enough to read. The card now rests about 0.75 s) */
+const POV_TAIL = 1.05;
 /** C9: YOUR card flips up this long after the cut (s); the slow crane up and back (m) */
 const LAST_CARD = 0.06;
 const PULL = { back: 10, up: 7, lift: 4.5 };

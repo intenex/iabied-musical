@@ -112,8 +112,16 @@ export const SHARED = {
     steps: [24, 12, 3, 0],
     /** the rings' caption */
     observers: 'COUNTED BY WATCHERS FROM MANY NATIONS',
-    /** chorus 2: a hidden datacenter spotted by its power draw (src: Ch. 13: a "somberly written letter" from several nuclear powers) */
-    power: 'UNEXPLAINED POWER DRAW',
+    /** chorus 2: a hidden datacenter spotted by its power draw (src: Ch. 13: "a huge unexplained draw of electrical
+     *  power that could correspond to a hidden datacenter"; then a "somberly written letter" from several nuclear
+     *  powers). Sweep 10 round 3: it was UNEXPLAINED POWER DRAW on both the board and the stand: jargon to a
+     *  newcomer, and nothing said why a power dial belongs to a treaty. The board says how the hidden chips are
+     *  found; the stand under the dial says what the needle means in one word, a syllable to a section so
+     *  its strokes can be two cards wide (`powerLabel`: HID|DEN; a longer line there is one-card strokes. 9:16's
+     *  slice has the room for two words, `powerLabelP`); the dial's lightning bolt says power (b-pics › METER_LABEL) */
+    power: 'HIDDEN AI CHIPS CAN’T HIDE THEIR POWER BILL',
+    powerLabel: 'HIDDEN',
+    powerLabelP: 'HIDDEN AI',
     letter: 'A SOMBERLY WRITTEN LETTER',
   },
   /** "Every nation, sign it, mean it" (src: Ch. 13: a treaty, holdouts offered equal terms; endnote 2: the nuclear Non-Proliferation Treaty as precedent) */
@@ -179,7 +187,9 @@ export const SHARED = {
     jobs: ['AI TAKES OUR JOBS', 'AI MAKES US RICHER'],
     /** the beat after "jobs": each half calls the other wrong, across the aisle ([band 2, band 1] per half) */
     bicker: [['YOU’RE', 'WRONG'], ['NO, YOU’RE', 'WRONG']],
-    robots: ['NO KILLER ROBOTS', 'ROBOTS, NOT PEOPLE, ON THE FRONT LINE'],
+    /** (sweep 10 round 3: the second side was ROBOTS, NOT PEOPLE, ON THE FRONT LINE: 19 and 17 letters a band, too
+     *  small in white on violet; the same stance in two short lines. d-pics › ROBOT_SIDES) */
+    robots: ['NO KILLER ROBOTS', 'SEND ROBOTS, NOT PEOPLE'],
     /** "anything": harmless everyday disputes, one per section */
     anything: ['CATS', 'DOGS', 'PINEAPPLE ON PIZZA: YES', 'PINEAPPLE ON PIZZA: NO', 'TEA', 'COFFEE', 'EARLY BIRD', 'NIGHT OWL'],
     /** the one thing nearly everyone agrees on (src: Ch. 13: humanity shouldn't go extinct; keep the coalition broad, bundled with nothing) */
@@ -366,9 +376,9 @@ export const B_CHORUS = {
    *  else inside a word costs more (sweep 2026-10-31 #48) */
   /** chorus 2: the gauge's label on the north end under it (sweep 9: the gauge read as a speedometer, the label only on
    *  the board's bottom row); 9:16's narrow slice letters the first word */
-  meterLabel: SHARED.count.power,
-  meterLabelP: 'UNEXPLAINED',
-  splits: ['TREA|TY', 'PROM|ISE', 'CARE|FUL', 'IM|ME|DI|ATE', 'RE|LEASE', 'SOM|BER|LY', 'WRIT|TEN', 'LET|TER', 'PAU|SED'],
+  meterLabel: SHARED.count.powerLabel,
+  meterLabelP: SHARED.count.powerLabelP,
+  splits: ['TREA|TY', 'PROM|ISE', 'CARE|FUL', 'IM|ME|DI|ATE', 'RE|LEASE', 'SOM|BER|LY', 'WRIT|TEN', 'LET|TER', 'PAU|SED', 'HID|DEN'],
 };
 
 

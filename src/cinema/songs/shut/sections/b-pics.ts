@@ -191,7 +191,7 @@ const SEAT_WORDS = new WeakMap<Picture, SeatWord[]>();
 
 /** one line of a stunt's words in a band (box in cells): lettered round the aisles (see STAND_LETTERS), else the
  *  typeface as before (`o` as Picture.text's) */
-function standWords(p: Picture, band: 0 | 1 | 2, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, id: string, o: { stretch?: number; weight?: number; maxLines?: number } = {}, span?: [number, number]) {
+function standWords(p: Picture, band: 0 | 1 | 2, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, id: string, o: { stretch?: number; weight?: number; maxLines?: number; size?: number; sp?: Partial<StuntSpacing> } = {}, span?: [number, number]) {
   const L = layOf(p);
   const t = markSplits(text, B_CHORUS.splits);
   if (STAND_LETTERS && L.seat) {
@@ -200,14 +200,15 @@ function standWords(p: Picture, band: 0 | 1 | 2, text: string, box: { x: number;
     list.push({ band, text: t, ink, span });
     return;
   }
-  if (STAND_LETTERS && L.cells && !L.narrow && standLine(p, L, band, t, box, ink)) return;
-  p.text(text, box, ink, { id, ...o });
+  if (STAND_LETTERS && L.cells && !L.narrow && standLine(p, L, band, t, box, ink, o.size ?? STAND_ROWS.size, STAND_ROWS.width, o.sp)) return;
+  const { size: _size, sp: _sp, ...to } = o;
+  p.text(text, box, ink, { id, ...to });
 }
 
 /** 16:9: the line set letter by letter (a-pics › stuntPlan) in the layout STAND_ROWS scores best: the fewest aisles
  *  inside its words for the biggest letters (the span centred on the box before the band's whole sections). False if
  *  nothing fits */
-export function standLine(p: Picture, L: Layout, band: 0 | 1 | 2, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, sizeWeight = STAND_ROWS.size, widthWeight = STAND_ROWS.width) {
+export function standLine(p: Picture, L: Layout, band: 0 | 1 | 2, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, sizeWeight = STAND_ROWS.size, widthWeight = STAND_ROWS.width, sp: Partial<StuntSpacing> = {}) {
   const S = L.secs?.[band];
   const c = box.x + box.w / 2;
   const spans: [number, number][] = [];
@@ -239,7 +240,7 @@ export function standLine(p: Picture, L: Layout, band: 0 | 1 | 2, text: string, 
       for (const mid of mids)
         for (const [x0, x1] of spans) {
           const y = Math.max(box.y, Math.min(box.y + box.h - rows, mid - rows / 2));
-          const plan = stuntPlan(p, { cells: L.cells! }, text, { x: x0, y, w: x1 - x0, h: rows }, ink, { ...STAND_LINE, stretch: [sx, sx, 1] });
+          const plan = stuntPlan(p, { cells: L.cells! }, text, { x: x0, y, w: x1 - x0, h: rows }, ink, { ...STAND_LINE, ...sp, stretch: [sx, sx, 1] });
           if (!plan) continue;
           // the aisles inside words (one away from a split counts more), less the letters' size, plus the layout's price
           const parts = plan.kinds.reduce((n, k, i) => n + (plan.f[i] > 0 ? (k === 'letter' ? STAND_ROWS.nonSplit : k === 'split' ? 1 : 0) : 0), 0);
@@ -709,10 +710,16 @@ export function letterPic(p: Picture, nations = NATIONS_SPREAD(5, 2)) {
  * black needle on a hub
  */
 /** the gauge's label in band 0 under the dial, black on the paper (16:9 lettered into the picture round the aisles;
- *  9:16 a seat-lettered word: draw it on a CLEAR picture and lay its seats over the meter) */
+ *  9:16 a seat-lettered word: draw it on a CLEAR picture and lay its seats over the meter). Sweep 10 round 3: it was
+ *  UNEXPLAINED POWER DRAW, 20 letters squeezed three cards wide each into three sections, which the critic read as
+ *  UNEXPLAINEL POWER URPW (and jargon once read). Now one plain word (copy.ts › SHARED.count.powerLabel: HID|DEN, a syllable to a
+ *  section either side of the middle aisle), as big as the band's whole rows (`size`: how much a taller letter is worth against one more aisle at a
+ *  syllable, b-pics › STAND_ROWS.size; `sp`: its own tighter gaps, cells, so the letters take the room), and the dial carries a lightning bolt so it reads as a POWER meter without
+ *  the word (`bolt`: its height in dial radii, its centre from the hub in dial radii, x and up) */
+export const METER_LABEL = { size: 7, sp: { gap: 2, word: 6, wordGaps: 2.5 } as Partial<StuntSpacing>, bolt: { h: 0.36, x: -0.33, up: 0.25 } };
 export function meterLabel(p: Picture) {
   const narrow = layOf(p).narrow || !!layOf(p).seat;
-  standWords(p, 0, narrow ? B_CHORUS.meterLabelP : B_CHORUS.meterLabel, bandBox(p, 0, narrow ? 1 : 6, 1.5, 0.05, 0.95), INK.black, 'b/meter/label', { stretch: 1.6 });
+  standWords(p, 0, narrow ? B_CHORUS.meterLabelP : B_CHORUS.meterLabel, bandBox(p, 0, narrow ? 1 : 6, 1.5, 0.05, 0.95), INK.black, 'b/meter/label', { stretch: 1.6, size: METER_LABEL.size, sp: METER_LABEL.sp });
   return p;
 }
 export function meterPic(p: Picture, k: number, onPaper = false) {
@@ -731,6 +738,19 @@ export function meterPic(p: Picture, k: number, onPaper = false) {
   for (let i = 0; i <= 10; i++) {
     const a = Math.PI + (Math.PI * i) / 10;
     p.line(cx + Math.cos(a) * R * 0.66, cy + (Math.sin(a) * R * 0.66) / p.aspect, cx + Math.cos(a) * R * 0.84, cy + (Math.sin(a) * R * 0.84) / p.aspect, 1.0, INK.black);
+  }
+  // a lightning bolt inside the dial, left of the hub (the needle crosses it once on its way up): a POWER meter
+  {
+    const s = R * METER_LABEL.bolt.h;
+    const bx = cx + R * METER_LABEL.bolt.x - s * 0.3;
+    const by = cy - (R * METER_LABEL.bolt.up + s / 2) / p.aspect;
+    const pts: [number, number][] = [[0.36, 0], [0, 0.56], [0.27, 0.56], [0.14, 1], [0.6, 0.4], [0.33, 0.4], [0.52, 0]];
+    p.shape((c, _W, _H, kx, ky) => {
+      c.beginPath();
+      pts.forEach(([x, y], i) => (i ? c.lineTo((bx + x * s) * kx, (by + (y * s) / p.aspect) * ky) : c.moveTo((bx + x * s) * kx, (by + (y * s) / p.aspect) * ky)));
+      c.closePath();
+      c.fill();
+    }, INK.black);
   }
   // the needle and its hub
   const ang = Math.PI + Math.PI * Math.min(1, Math.max(0, k));

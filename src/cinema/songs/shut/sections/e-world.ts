@@ -3,6 +3,7 @@ import type { SectionCtx } from '../../../song.ts';
 import type { Cinema, SubFrame } from '../../../cinema.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { Stadium, boardFrame, TRACK, type BankState, type PoseOpts } from '../../../heroes/sd-stadium.ts';
+import { setExtraLights, type ExtraLight } from '../../../heroes/sd-stadium-light.ts';
 import { CardSection, type CardFrame } from '../../../heroes/sd-cards.ts';
 import { CARD_HEX, type CardKey } from './e-inks.ts';
 import { SdCrowd, type Marcher } from '../../../heroes/sd-people.ts';
@@ -36,6 +37,9 @@ export interface WorldState {
   banks: (pylon: number, bank: number) => BankState;
   /** the stadium's other knobs (haze, beams, sky, near) */
   stadium?: Omit<PoseOpts, 'banks'>;
+  /** this sub-frame's extra lamps (sd-stadium-light › setExtraLights; none: every extra lamp off, so nothing an
+   *  earlier frame set lingers) */
+  extra?: ExtraLight[];
   /** B's card section this frame (layers, waves, cards up, lights) */
   cards: CardFrame;
   /** the field marcher i at (x, z): fill its card (front/back keys, up, sky, flip) */
@@ -94,6 +98,7 @@ export class EWorld {
     const t = sub.t;
     this.stadium.attach(ctx.group);
     this.stadium.pose(cin, t, { ...s.stadium, banks: s.banks });
+    setExtraLights(s.extra ?? []);
     this.cards.attach(ctx.group);
     this.cards.update(cin, sub, s.cards);
     const f = this.fc;
