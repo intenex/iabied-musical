@@ -489,5 +489,7 @@ Each fix has a flag that shows the before: `&r3<name>=0` on the studio URL (`--q
 | `laugh` | 65.2-66.3 | 16:9 | "A stick!" in the sky left of his head | `sections/pre.ts` · `P9_SKY` |
 | `chess` | 137.5-140 | 9:16 | the B line inked dark on the lit square (paper theme), no pad | `sections/ch2.ts` · `B_INK_ON` |
 | `bowl` | 212.2-214.4 | 9:16 | the C line on the sand below the brazier | `sections/final.ts` · `C_SAND_P` |
+| `laughv` | 65.2-66.2 | 9:16 | "A stick!" in the sky above the ship and his head, off his thigh | `sections/pre.ts` · `P9_SKY_V` |
+| `preroll` | 66.2-66.85 | both | ch1 S0 keeps P9's framing, so "Point a" (and its dim pre-roll) sits where "A stick!" did, in the sky; S1's hard cut takes it to its own place | `sections/ch1.ts` · `S0_SKY_ON` (reads `P9_SKY`, `P9_SKY_V` from `pre.ts`) |
 
 Recipes: make the end darker or lighter: `DUSK.back` (the sand) and `DUSK.front` (the figures); more or less ember: `DUSK.ember` (0.05-0.1; above about 0.18 flames return). The truck at "let" too fast: raise `E23_MOVE[0]` toward 0 (it starts sooner); check `tools/mvqa/campath.mts` over 102-107 (peak under 25 px a frame).

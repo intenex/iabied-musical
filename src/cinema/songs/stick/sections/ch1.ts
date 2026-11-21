@@ -11,6 +11,7 @@ import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
 import { laughAt } from './laugh.ts';
+import { P9_SKY, P9_SKY_V } from './pre.ts';
 import { curve, minJerk } from '../../../kit/motion.ts';
 import { dip, type Dip } from './kick.ts';
 
@@ -71,6 +72,9 @@ const TIP_DUR = 0.5;
 const FALL_TURN = 0.95;
 const FALL_TURN_SPAN = 0.7;
 const FALL_TURN_ON = r3On('fall');
+/** S0 keeps P9's framing (the skeptic still laughing), so "Point a" and its dim pre-roll sit where "A stick!" did:
+ *  in the sky by his head, not on his hip (P9_SKY / P9_SKY_V in pre.ts); S1's hard cut takes the line to its own place */
+const S0_SKY_ON = r3On('preroll');
 const TIP_SHUTTER = 0.3;
 /** unInk over [a, b]: the erase and the drain (0 → 0.75) until TIP_DUR before b, then the topple (0.75 → 1) */
 const unInkTip = (t: number, a: number, b: number) => {
@@ -457,7 +461,10 @@ const section: CinemaSection = {
     const quiet = sp.shot === 'S4' && t > S.T.how1 - 0.1 && t < S.T.allowedQ2End + 0.3;
     // the choir's answers "(and you fall)" / "(and you're gone)" are the payoff: big enough for a phone
     const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
-    return { ...VOICES, voices, place: ctx.cin.portrait ? p : l, mode: quiet ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12), repeatInPlace: true };
+    const sky = sp.shot === 'S0' && S0_SKY_ON;
+    const place = sky ? (ctx.cin.portrait ? P9_SKY_V : P9_SKY.place) : ctx.cin.portrait ? p : l;
+    const x = sky && !ctx.cin.portrait ? P9_SKY.x : undefined;
+    return { ...VOICES, voices, place, ...(x === undefined ? {} : { x }), mode: quiet ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12), repeatInPlace: true };
   },
   samples: SAMPLES,
 };
