@@ -80,8 +80,18 @@ const MONO_BLANKS: [number, number[], number, number][] = [
   [2, [8], 4, 0.15],
   [3, [4, 5, 6, 7, 8], 5, 0.25],
 ];
-/** the pre-chorus's whiteout carries over the cut into call1, then decays: peak, decay time per chorus (ch1, ch2, ch3), and ch2's lower level */
-const WHITE = { peak: 0.75, tau: [0.26, 0.1, 0.12], ch2: 0.6 };
+/**
+ * the pre-chorus's whiteout carries over the cut into call1, then decays: peak, decay time per chorus (ch1, ch2, ch3),
+ * ch2's lower level, and ch3's: ch3 comes out of the break's dark melt, not a whiteout, so at full peak its first frame
+ * was a milky veil over the board (mean level 23 -> 145 in one frame, 181.5; critic3 #11, sweep 10 round 3); at a third
+ * it reads as haze clearing. ch3: 1 = before; `&ch3veil=1` on the studio URL shows it
+ */
+const WHITE = {
+  peak: 0.75,
+  tau: [0.26, 0.1, 0.12],
+  ch2: 0.6,
+  ch3: typeof location !== 'undefined' && new URLSearchParams(location.search).get('ch3veil') === '1' ? 1 : 0.33,
+};
 /**
  * the echo shots' backing line ("Easy, easy call") reads this much larger than a normal echo. It pre-rolls under
  * the call shot before the cut, so the call shots size the backing voice the same; lead lines keep their normal
@@ -298,7 +308,7 @@ function timesFor(ctx: SectionCtx): CT {
 function whiteAt(T: CT, t: number) {
   if (t < T.start) return T.v === 0 ? 1 : 0;
   const v = T.v;
-  return WHITE.peak * Math.exp(-Math.max(0, t - T.start) / WHITE.tau[v]) * (v === 1 ? WHITE.ch2 : 1);
+  return WHITE.peak * Math.exp(-Math.max(0, t - T.start) / WHITE.tau[v]) * (v === 1 ? WHITE.ch2 : v === 2 ? WHITE.ch3 : 1);
 }
 
 function spanAt(T: CT, t: number): Span {
