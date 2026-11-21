@@ -56,6 +56,18 @@ Every piece of the book cut to an outline (the houses, the cards, the stage, the
 - The before of any shot: add `&card=0` to the studio URL (or `--q '&card=0'` to `render/frames.ts`): no wall, and the figures' old tan edge.
 - The cut outline is read with `textureLod` inside the wall's branch: with `texture2D` the wall drew in beads along slanted edges (38.3, the roofs).
 
+## Lyric hand-offs across a move of the scroll (sweep 10 round 3)
+The rule stays: a scroll changes place only between lines. How to write it so the kit hands the two lines on cleanly (`look.ts`):
+
+| what | where | how |
+|---|---|---|
+| the change comes a hair after the line's last word | `look.ts` `AFTER_LINE` (0.02 s) | `if (t < lineEnd + AFTER_LINE) return <the place it was sung in>`. On the word's own last instant the kit took the line for one sung across the move and drew its last frames in the new place |
+| two lines in one voice with a move between them | `look.ts` `moveAt(t, change)`, `MOVE_SPAN` (0.6 s) | spread `...moveAt(t, lineEnd + AFTER_LINE)` into the looks on both sides: it switches the kit's swap-on-one-scroll (`BOOK.clearFirst`) off round the change, so the older line leaves where it was sung and the newer comes in at its own place. Used in `ch1.ts` (51.72 "Somebody worse…" to the dream's scroll, 55.06 to the pack's) and `ch2.ts` (16:9, 106.65) |
+| a move must be more than 0.03 of the frame | `v1.ts` `WONT_PLACE_P` (0.145) | 9:16's "I won't fail!" sits at 0.145, the town's scroll after it at 0.1: at 0.09 the kit saw no move, and the scroll swelled for the next line under "fail!" and shrank back |
+| a scroll that moves on a camera cut | `rocket.ts` `lyrics()` | key it to the cut's own time (`t < T.tell`, the dur-0 camera key), never a lead before it: 0.05 s early the scroll jumped a frame ahead of the cut (149.80) |
+
+Check a hand-off: frames every 1/30 s across it in both aspects (`out/mv915/bin/tstrip.sh`), no line in two places, no two lines on one scroll.
+
 ## Polish pass (2026-10-23, mv-15): the camera's rules, the talking figures, and every new constant
 The user's rule for every camera here: **hold still within a shot, or make one slow, eased move; cut between framings, never whip; no handheld drift.** Every former whip is now a hard cut on a word (chosen by `sub.frameT`, so a cut frame never averages two shots), each held shot creeps in a few per cent, and every page turn is watched in a still wide of the spread. Check any camera edit with the probe (no edits while it runs: each reloads its page):
 ```bash

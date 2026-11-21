@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { BOOK } from '../look.ts';
+import { AFTER_LINE, BOOK, moveAt } from '../look.ts';
 import { GdBook, bookGrade, type GdPage } from '../../../heroes/gd-book.ts';
 import { GdFigure, POSES } from '../../../heroes/gd-figures.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
@@ -323,12 +323,16 @@ const section: CinemaSection = {
     // (each placement changes the moment the line before has been sung, before the next line's first word, so a
     // scroll never moves while its words are being sung)
     const T = st.T;
-    if (t < T.willEnd) return { ...BOOK, place: P ? 0.1 : 0.1, x: P ? 0.5 : 0.64 };
-    if (t < T.skillEnd) return { ...BOOK, place: P ? 0.12 : 'high' };
+    if (t < T.willEnd + AFTER_LINE) return { ...BOOK, place: P ? 0.1 : 0.1, x: P ? 0.5 : 0.64 };
+    // (a hair after each line's last word, look.ts `AFTER_LINE`: on the word's last instant the line drew its last
+    // frames in the next place, 51.73 "Somebody worse…" at the bottom left, 55.07 "With the gold…" at the top; sweep 10
+    // round 3, critic #4)
+    const mv = moveAt(t, T.skillEnd + AFTER_LINE, T.illEnd + AFTER_LINE);
+    if (t < T.skillEnd + AFTER_LINE) return { ...BOOK, place: P ? 0.12 : 'high', ...mv };
     // the dream: low on the left, over the empty foot of the left page (the motto and the emblem stay clear)
-    if (t < T.illEnd) return { ...BOOK, place: P ? 0.88 : 'low', x: P ? 0.5 : 0.21, width: P ? undefined : 0.36 };
+    if (t < T.illEnd + AFTER_LINE) return { ...BOOK, place: P ? 0.88 : 'low', x: P ? 0.5 : 0.21, width: P ? undefined : 0.36, ...mv };
     // (sweep 8) the pack: 16:9 over the page's head, not over A YELLOW SHEEN at the dial's top
-    return { ...BOOK, place: P ? 0.1 : 0.085 };
+    return { ...BOOK, place: P ? 0.1 : 0.085, ...mv };
   },
 };
 export default section;

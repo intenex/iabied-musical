@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { BOOK } from '../look.ts';
+import { AFTER_LINE, BOOK, moveAt } from '../look.ts';
 import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
 import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
@@ -193,8 +193,11 @@ const section: CinemaSection = {
     // walker's head on the road; on the right it covers THE KINGS CITIE's label); M4's over the map's roads at the top,
     // clear of the dial's title and the PROTONS slip's caption
     if (!P && t < st.m3) return { ...BOOK, place: 0.925, x: 0.2, width: 0.27 };
-    if (!P && t >= st.T.illEnd) return { ...BOOK, place: 0.09, x: 0.27, width: 0.46 };
-    return { ...BOOK, place: P ? 0.86 : 'low' };
+    // (a hair after "With the gold…"'s last word, look.ts `AFTER_LINE`: on its last instant the line jumped to the top
+    // for its last frames, its top row cut by the frame, 106.67; sweep 10 round 3, critic #4)
+    const mv = P ? {} : moveAt(t, st.T.illEnd + AFTER_LINE);
+    if (!P && t >= st.T.illEnd + AFTER_LINE) return { ...BOOK, place: 0.09, x: 0.27, width: 0.46, ...mv };
+    return { ...BOOK, place: P ? 0.86 : 'low', ...mv };
   },
 };
 export default section;
