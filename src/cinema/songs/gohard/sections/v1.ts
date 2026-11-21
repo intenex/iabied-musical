@@ -10,7 +10,7 @@ import { Atmosphere } from '../../../atmosphere.ts';
 import { Pawns, hopGait, turnTo, study, pawnSeed, type PawnState } from '../../../heroes/gh-pawns.ts';
 import { Vault, applyEnv } from '../../../heroes/gh-vault.ts';
 import { OpenWeb } from '../../../heroes/gh-web.ts';
-import { ChessLights, ChessPiece, SpotBeam, attachStudio } from '../../../heroes/gh-chess.ts';
+import { ChessLights, ChessPiece, SpotBeam, attachStudio, lookFlag } from '../../../heroes/gh-chess.ts';
 import { LabSet } from './v1-lab.ts';
 import { Placard, slate, chip, lyricBand, conditionsPlate as condPlate, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
 import { hudWrap } from './hud-type.ts';
@@ -173,6 +173,11 @@ const COND_HOLD = 1.6;
 const COND_DOCK = 0.38;
 /** the soft dark band under the lyric line over the pawn field (0..1 opacity) */
 const LYRIC_BAND = 0.55;
+/** 9:16 (sweep 10 round 3): the same band, x LYRIC_BAND, where the read-along lies on the pawn crowd: shot C ("Sealed in
+ *  a sandbox...", 45.3-48.1; it had none) and shot E ("Some of the puzzles looked impossible...", 51.0-53.8; it had 0.7).
+ *  `&ghband=0` on the URL shows the before */
+const LYRIC_BAND_P = { C: 1.25, E: 1.35 };
+const BAND_P_ON = lookFlag('ghband');
 /** shot F: the agents dim to a soft background row so the ordinary cream pawn is the brightest thing */
 const F_AGENTS = 0.42;
 /** shot F keeps the lens clear: agents in the first rows right of (blank safe x - F_CLEAR_X) are hidden */
@@ -1004,7 +1009,9 @@ const section: CinemaSection = {
       chip(c, 64, top, V1.receipt.tag, [V1.receipt.src], a, { k: P ? 1.25 : 1, wrap });
     }
     // the soft dark band under the lyric line wherever the glowing pawn field fills the bottom of frame
-    if (s === 'G' || s === 'E' || s === 'B') lyricBand(c, cin.W, cin.H, P, LYRIC_BAND * (s === 'G' ? 1 : 0.7));
+    const bandP = P && BAND_P_ON;
+    const bandK = s === 'G' ? 1 : s === 'E' ? (bandP ? LYRIC_BAND_P.E : 0.7) : s === 'B' ? 0.7 : s === 'C' && bandP ? LYRIC_BAND_P.C : 0;
+    if (bandK > 0) lyricBand(c, cin.W, cin.H, P, LYRIC_BAND * bandK);
     // the conditions: a big plate on "win", then it docks to the corner chip for the rest of the verse
     if (t >= T.win - 0.05) {
       const dock = smooth(seg(t, T.win + COND_HOLD, T.win + COND_HOLD + COND_DOCK));
