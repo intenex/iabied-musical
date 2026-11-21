@@ -72,10 +72,18 @@ The film's two pictures made of light on black were glowing screens with no pape
 - A lifted black shows a little more of the film's own grain than a pure black did (measured on a two-second clip of the mind: a dark corner's frame-to-frame difference 1.8 against 1.1). Lower `DARK_SHEET.lift` and `tooth` if it ever reads as noise.
 - If you add a HUD block near the top right of the mind, keep it left of the cartouche's column (`capInset`).
 
+## Look (sweep 10, round 3, second pass): the key block's impression, the sheet's edge on the bench (2026-11-21)
+| to change | where |
+|---|---|
+| see the flat key line | `?wdkey=0` |
+| the pressed line: the rim that takes the squeezed ink, the starved middle of a wide line, the ridge the lamp catches | `KEY_PRESS` in `heroes/wd-print.ts` (above `KEY_VERT`): `rim`, `starve`, `lip`, `wide` (design px across from which a line is wide enough to show them: hairlines and far lines are untouched, and no line gets wider) |
+| see the sheet's edge on the bench as it was (0-30, the end card) | `?wdedge=0` |
+| the tight contact shadow under the sheet's edge, the deckle's lit lip on the lamp's side | `SHEET_EDGE` in `heroes/wd-print.ts` (above `bench()`): `contact` (blur, dx, dy, a), `lip` (w, a) |
+
 ### Sweep 10, round 3: the critic's defects fixed (2026-11-21)
 - **The way out of the mind (81.2-81.9) goes through the paper, not through white:** `PAPER_CUT` in `sections/v2.ts` (`out`: the mind dissolves to the blank sheet's cream before the cut on "It"; `in`: the print comes up out of it). `E_FLASH` is now only what covers the read-along and the frame after the cut (cream, as before in amount). The colour is the sheet's (`WD.washi`); never raise it to white.
 - **The chimney smoke ends in a wisp** (it ended in a ruler-cut edge, plain in the heat views, 190-201): `SMOKE_TAIL` in `heroes/wd-view.ts` (the share of each band's length over which it thins to a rounded point; 0 = the old flat end).
-- **The heat view's cards across the cut on "Solar" (201.4):** the thermometer and THE SEA BECOMES ITS COOLANT. vanished in the cut's one frame, and the pole and the sun they covered popped in. They now go with the sheet as it starts to shrink: `CARDS_OUT` in `sections/br.ts` (seconds after the cut; drawn in `hudE` on sheet 1's rectangle).
+- **The heat view's cards across the cut on "Solar" (201.4):** the thermometer and THE SEA BECOMES ITS COOLANT. vanished in the cut's one frame, and the pole and the sun they covered popped in. They now fade where they stood as the sheet starts to shrink: `CARDS_OUT` in `sections/br.ts` (seconds after the cut; drawn in `hudE` at the heat view's own boxes).
 - **The swarm's last doublings print in place (142.0-142.5):** `SWARM_IN_PLACE` in `sections/v3.ts` (the doubling from which copies grow in their own slots instead of sliding from a parent; they crossed the plate as white smears).
 - **The push to the window in 9:16 (58-63.8) runs on a short shutter:** `PUSH_SHUTTER_PORT` in `sections/v1-window.ts` (v1's tail and v2's shot A both read it), so the swallows and the wire the lens closes past stay the print's own sharp shapes.
 - **The atlas in 9:16 (228-241): the read-along sits on the table under the book**, not on the page's chequered border and cream margin: `LYRIC_PLACE_PORT` (0.915) and `B2_PORT_Y` (how far up the page 9:16's second pose looks: lower lifts the book in the frame) in `sections/bd.ts`. If you move either, check 230, 234.5 and 239 in 9:16: both lyric rows must be below the page's foot.
