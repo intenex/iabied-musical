@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, hash, clamp01 } from '../../../kit/anim.ts';
 import { callout } from '../../../hud.ts';
-import { VOICES, layFilmLook } from '../look.ts';
+import { VOICES, layFilmLook, VOICES_ON_PAPER, r3On } from '../look.ts';
 import { CH2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { ch2Times, type ChorusTimes } from './ch2-time.ts';
@@ -190,6 +190,7 @@ const APERTURE = 0.01;
 const LYRIC: Record<Shot, [number, number]> = { A: [0.14, 0.12], B: [0.88, 0.86], C: [0.86, 0.84], D: [0.9, 0.88], E: [0.13, 0.12], F: [0.86, 0.84] };
 /** the backing answers' size (the kit's echo is 0.66 of a lead line; this brings it to phone size, as ch1) */
 const BACKING_SCALE = 1.8;
+const B_INK_ON = r3On('chess');
 /** grade: the boards' noir (as v2b) */
 const GRADE = { exposure: 0.95, bloom: 0.24, vignette: 0.55, contrast: 1.12 };
 /** the haze in each pool's beam (builder C's beam, 0..1): low, so the boards keep their blacks */
@@ -512,7 +513,12 @@ const section: CinemaSection = {
     const s = shotAt(t);
     const [l, p] = LYRIC[s];
     // the choir's answers "(and you fall)" / "(and you're gone)" are the payoff: phone size (as ch1)
-    const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
+    // 9:16 B: the words lie on a lit cream square, so they're inked on it in dark (paper) with no dark pad (round 3,
+    // `&r3chess=0` shows the before: a soft grey oval round light type read as a stain on the board)
+    const inked = P && s === 'B' && B_INK_ON;
+    const voices = inked
+      ? { ...VOICES_ON_PAPER.voices, backing: { font: 'serif' as const, theme: 'paper' as const, scale: BACKING_SCALE } }
+      : { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
     return { ...VOICES, voices, place: P ? p : l, mode: s === 'D' ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12), repeatInPlace: true };
   },
 };
