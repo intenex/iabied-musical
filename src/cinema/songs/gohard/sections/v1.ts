@@ -178,6 +178,11 @@ const LYRIC_BAND = 0.55;
  *  `&ghband=0` on the URL shows the before */
 const LYRIC_BAND_P = { C: 1.25, E: 1.35 };
 const BAND_P_ON = lookFlag('ghband');
+/** 16:9 (sweep 10 round 3): the AI AGENTS plate folds shut (a flap closing on its middle) before shot B's push carries
+ *  it into the frame's top edge; it stood half cut there for half a second (44.7-45.3). `before`: how long before the
+ *  cut to shot C it has closed (s); `dur`: the fold's length. `&ghplate=0` on the URL shows the before */
+const COUNTER_SHUT = { before: 0.62, dur: 0.26 };
+const COUNTER_SHUT_ON = lookFlag('ghplate');
 /** shot F: the agents dim to a soft background row so the ordinary cream pawn is the brightest thing */
 const F_AGENTS = 0.42;
 /** shot F keeps the lens clear: agents in the first rows right of (blank safe x - F_CLEAR_X) are hidden */
@@ -975,7 +980,12 @@ const section: CinemaSection = {
     W.noWay.group.visible = W.noWay.group.visible && s === 'E';
     // shot F: the next safe along would be a dark blur at the right edge of the profile
     W.vault.safes.children[BLANK + 1].visible = s !== 'F';
-    W.counter.group.visible = s === 'B';
+    {
+      const cutC = T.sealed + SLAM_CUT;
+      const shut = !ctx.cin.portrait && COUNTER_SHUT_ON ? easeInOutCubic(seg(t, cutC - COUNTER_SHUT.before - COUNTER_SHUT.dur, cutC - COUNTER_SHUT.before)) : 0;
+      W.counter.group.scale.y = Math.max(0.001, 1 - shut);
+      W.counter.group.visible = s === 'B' && shut < 0.999;
+    }
     W.zero.set(t, T.human - ZERO_LEAD, { from: 2.2, spin: -0.18 });
     light(s, sub);
     camera(ctx, s, t, sub.frameT);
