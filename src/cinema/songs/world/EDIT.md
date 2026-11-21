@@ -40,6 +40,10 @@ The two other media inside the film take their own lamps' light on a real surfac
 - Both are functions of the sheet's own coordinates (plate units; the page's canvas px) and never of time. The plate's relief is added inside `lgLamp`, so every mark on the plate takes it; the atlas's is a bump on the page's normal before `lampLight`.
 - Both fade where the sheet is small on screen (`fwidth`): the laid lines first, so they never beat against the pixel grid in the pull-back.
 
+### Sweep 10, round 3: the critic's defects fixed (2026-11-21)
+- **The way out of the mind (81.2-81.9) goes through the paper, not through white:** `PAPER_CUT` in `sections/v2.ts` (`out`: the mind dissolves to the blank sheet's cream before the cut on "It"; `in`: the print comes up out of it). `E_FLASH` is now only what covers the read-along and the frame after the cut (cream, as before in amount). The colour is the sheet's (`WD.washi`); never raise it to white.
+- **The atlas in 9:16 (228-241): the read-along sits on the table under the book**, not on the page's chequered border and cream margin: `LYRIC_PLACE_PORT` (0.915) and `B2_PORT_Y` (how far up the page 9:16's second pose looks: lower lifts the book in the frame) in `sections/bd.ts`. If you move either, check 230, 234.5 and 239 in 9:16: both lyric rows must be below the page's foot.
+
 ## Sweep 9: where the changes live (2026-11-09)
 - **The road folk** (the user's note: "super weird and walk weird ... way too simplistic"): the android, the people's walk, the last shift's schedule and the column's gaps are in the A block below (`buildAndroid`, `ANDROID_HEAD`, `ANDROID_GAIT`, `COLUMN`, `PEOPLE`, `HAND`, `baseGait`); `folk-check.mts` and `folk-where.mts` are the checks.
 - **v2 B, the mind's first line** keeps the day's cream slip to its end; the night look starts midway in the gap before the next line (`mindLookAt` in `sections/v2.ts`; it switched mid line at 64.3).
