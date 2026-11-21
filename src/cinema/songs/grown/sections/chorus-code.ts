@@ -254,7 +254,9 @@ export class GlyphLine extends THREE.Group {
       this.advance = str.length > 1 ? cp[4] - cp[0] : 0;
       for (let i = 0; i < str.length; i++) {
         if (str[i] === ' ') continue;
-        const g = text3d(str[i], { ...o, anchorX: 'left', anchorY: 'baseline' }) as Text3D & { home: THREE.Vector3 };
+        // each letter keeps the whole line's face (kit text3d `run`): in ja/zh the line lays out in the CJK face, and a
+        // Latin letter drawn alone in the mono face is wider than its slot ("function" overlapped itself)
+        const g = text3d(str[i], { ...o, anchorX: 'left', anchorY: 'baseline', run: { face: (probe as unknown as { font: string }).font } }) as Text3D & { home: THREE.Vector3 };
         g.home = new THREE.Vector3(cp[i * 4] - x0, 0, 0);
         g.position.copy(g.home);
         this.glyphs.push(g);
