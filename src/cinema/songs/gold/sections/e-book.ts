@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import { GdBook, candleOut, mkCanvas, mkTexture } from '../../../heroes/gd-book.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
@@ -52,6 +53,21 @@ export const CANDLE = { final: 0.72, plate: 1.0, late: 0.72 };
  *  leaf's last `land` s, so it is gone as that stiff leaf lands (it held full glow to the landing and popped dark there, 210.07-210.13: a fourth
  *  flash a second in the 16:9 top-left) */
 export const RIFFLE_THIN = { through: 0.8, shadow: 0.45, ramp: 0.3, land: 0.3 };
+/**
+ * THE PLATE'S LAMP (sweep 10 round 3): the Great Ring folds out over the desk, 45 to 90 cm beyond the candle's reach,
+ * so the map that explains the line lay in the muddiest band of the frame while the page beside it was lit. While the
+ * plate lies open the lamp's pool lies on it (a second warm flame held over the map, out of frame): the ring is the
+ * brightest thing in the shot, the pool falls off to the plate's corners and onto the oak round it. `?lamp=0` on the
+ * studio URL shows the shot without it.
+ *  - intensity: the lamp's strength (0 = off; the candle's is 7200 from 70 cm at a low angle);
+ *  - from: where it hangs from the ring's centre (world cm: x toward the fore-edge, y up, z toward the reader);
+ *  - aim: where its pool is centred, from the ring's centre (x, z);
+ *  - angle, penumbra: the pool's half-angle (rad) and how much of it is soft edge (1 = soft from its centre out);
+ *  - p2: the share of the lamp that comes up with the first panel (the rest with the second): it rises as the plate
+ *    opens (197.2-199.4) and falls as it folds back (205.3-206.0), never a step.
+ */
+export const PLATE_LAMP = { intensity: 1250, color: 0xffcf9a, from: [4, 50, -24] as [number, number, number], aim: [6, 0] as [number, number], angle: 0.56, penumbra: 0.85, decay: 1.6, p2: 0.35 };
+const LAMP_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lamp') === '0';
 
 export interface Turns {
   land: number;
@@ -69,6 +85,7 @@ export class EBook {
   fold!: Fold;
   riffle!: Riffle;
   dials!: Dials;
+  private lamp: THREE.SpotLight | null = null;
 
   private constructor(
     readonly book: GdBook,
@@ -120,6 +137,17 @@ export class EBook {
     const sh = book.light.shaft;
     sh.map = softWindow();
     sh.target.position.x += SHAFT_SHIFT;
+    // the plate's lamp (always in the scene, at 0 outside the fold-out, so no shader is rebuilt when it comes up)
+    if (!LAMP_OFF && PLATE_LAMP.intensity > 0) {
+      const L = PLATE_LAMP;
+      const lamp = (this.lamp = new THREE.SpotLight(L.color, 0, 0, L.angle, L.penumbra, L.decay));
+      book.group.updateMatrixWorld(true);
+      const ring = book.group.worldToLocal(this.fold.at('ring'));
+      lamp.position.copy(ring).add(new THREE.Vector3(...L.from));
+      lamp.target.position.copy(ring).add(new THREE.Vector3(L.aim[0], 0, L.aim[1]));
+      lamp.castShadow = false;
+      book.group.add(lamp, lamp.target);
+    }
     book.update(0);
   }
 
@@ -154,6 +182,10 @@ export class EBook {
     const thin = thinIn * (1 - smooth(seg(t, r1, r1 + R)));
     this.book.update(t, { candle: k, morning: MOON * (1 - candleOut(t, this.turns.candleOut)), through: RIFFLE_THIN.through * glow });
     this.book.light.candle.shadow.intensity = 1 - (1 - RIFFLE_THIN.shadow) * thin;
+    if (this.lamp) {
+      const o = this.fold.open(t);
+      this.lamp.intensity = PLATE_LAMP.intensity * (PLATE_LAMP.p2 * o.p2 + (1 - PLATE_LAMP.p2) * o.p3);
+    }
     this.split.update(t);
     this.fold.update(t);
     this.dials.update(t);

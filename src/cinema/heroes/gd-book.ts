@@ -1109,6 +1109,34 @@ export const LIGHT = {
 export const GROUND_LOOK: Partial<Cinema['grade']> = { ao: 0.6, aoTint: [0.3, 0.2, 0.14], contact: 0.6, film: 0.6 };
 const GROUND_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ground') === '0';
 
+/**
+ * Sweep 10 round 3, the book has a place: black is never empty. In the low wides the book was a lit band in pure
+ * black (the oak's print is very dark, and the far wall was the bare background colour). `?room=0` on the studio URL
+ * shows the film without it.
+ *  - desk: how many times more of the lamp the oak gives back at the pool's centre (1 = the oak as before). It scales
+ *    the wood's own colour, so every cast and contact shadow on the desk stays as dark as it was against the wood;
+ *  - reach: the pool's radius (cm): at `reach` the lift is a third of `desk`, at twice `reach` a thirteenth;
+ *  - far: the share of the lift that reaches the whole desk (a wide, weak second pool: the oak between the book and the
+ *    far wall is not a black gap);
+ *  - at: the pool's centre on the desk (world x, z): between the flame and the book;
+ *  - even: how far the grain's contrast is evened out at the pool's centre (0..1): lifted as it was, the oak's figure
+ *    read as hard stripes at a low angle;
+ *  - day: the share of the lift kept in the morning (the window's shaft already shows the wood);
+ *  - bounce: the desk's light back up onto the text block's edges (the tail edge faces the lens in the low wides and
+ *    stood in the flame's own plane: a black band under the pages). Emissive, x the candle's level; 0 = off;
+ *  - wall: the far wall's level by candle (linear, at the flame's height): an oak dado under plaster, far out of
+ *    focus, the candle's glow falling off along it. 0 = no wall (the bare background);
+ *  - wallSeen: the share of that level the wall shows the lens directly (its foot is a strip along the top edge of
+ *    the lowest shots; at 1 the strip is brighter than the sheen under it and reads as a band);
+ *  - wallDay: the wall's level in full morning, as a multiple of `wall`;
+ *  - wallZ: where the wall stands (world z; the desk's far edge is at -160);
+ *  - rail: the dado rail's height above the desk top (cm);
+ *  - sheen: the wall's glow mirrored in the oiled oak at a low view angle (x the oak's own Fresnel; 0 = off): seen
+ *    from low down, the desk beyond the book is the wall's soft glow, not black. sheenSoft: its blur (mip levels).
+ */
+export const ROOM = { desk: 3.4, reach: 58, far: 0.22, at: [-14, 2] as [number, number], even: 0.45, day: 0.35, bounce: 0.06, wall: 0.4, wallSeen: 0.55, wallDay: 2.2, wallZ: -164, rail: 26, sheen: 0.8, sheenSoft: 4 };
+const ROOM_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('room') === '0';
+
 /** the warm book grade (k = 1 full) */
 export function bookGrade(g: Cinema['grade'], k = 1) {
   g.exposure *= 1 + 0.05 * k;
@@ -1184,6 +1212,12 @@ export class GdBook {
   private coverU = 1;
   private glowing: THREE.MeshStandardMaterial[] = [];
   private shownSpread: Spread | null = null;
+  /** ROOM: the desk's lift at the pool's centre (the desk shader's uniform) and the far wall's material */
+  private deskCatch = { value: ROOM.desk - 1 };
+  private wallMat: THREE.MeshBasicMaterial | null = null;
+  private blockEdge: THREE.MeshStandardMaterial | null = null;
+  /** the far wall's level and colour this frame (the wall's material and its mirror in the desk) */
+  private wallLevel = { value: new THREE.Color(0, 0, 0) };
 
   private constructor(
     readonly cin: Cinema,
@@ -1475,6 +1509,13 @@ export class GdBook {
   private buildBlock() {
     const edge = edgeTexture();
     const mat = this.envMat(new THREE.MeshStandardMaterial({ map: edge, bumpMap: edge, bumpScale: 0.35, roughness: 0.95, side: THREE.DoubleSide }), 0.03);
+    // ROOM: the desk's bounce on the block's edges (its level follows the candle in poseLight)
+    if (!ROOM_OFF && ROOM.bounce > 0) {
+      mat.emissive = new THREE.Color(1.0, 0.78, 0.52);
+      mat.emissiveMap = edge;
+      mat.emissiveIntensity = 0;
+      this.blockEdge = mat;
+    }
     const bt = BOOK_SIZE.boardT;
     for (const side of [-1, 1] as const) {
       const P = side < 0 ? this.profL : this.profR;
@@ -1719,6 +1760,50 @@ export class GdBook {
     desk.rotation.x = -Math.PI / 2;
     desk.receiveShadow = true;
     this.group.add(desk);
+    if (ROOM_OFF) return;
+    // ROOM: the oak catches the lamp in a soft pool round the book (the wood's colour is lifted there, so the light's
+    // own falloff and every shadow on the desk keep their shape)
+    const dm = desk.material;
+    const wallOn = ROOM.wall > 0;
+    dm.onBeforeCompile = (sh) => {
+      sh.uniforms.uGdDeskCatch = this.deskCatch;
+      sh.uniforms.uGdWall = this.wallLevel;
+      sh.uniforms.tGdWall = { value: wallOn ? wallTexture() : null };
+      sh.vertexShader = 'varying vec3 vGdDesk;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vGdDesk = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'uniform float uGdDeskCatch;\nuniform vec3 uGdWall;\nuniform sampler2D tGdWall;\nvarying vec3 vGdDesk;\n' + sh.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+  { vec2 gdD = (vGdDesk.xz - vec2(${ROOM.at[0].toFixed(2)}, ${ROOM.at[1].toFixed(2)})) / ${ROOM.reach.toFixed(2)};
+    float gdPool = ${(1 - ROOM.far).toFixed(3)} / (1.0 + 2.0 * dot(gdD, gdD) + 0.25 * dot(gdD, gdD) * dot(gdD, gdD)) + ${ROOM.far.toFixed(3)} / (1.0 + 0.15 * dot(gdD, gdD));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.028, 0.0158, 0.0089), ${ROOM.even.toFixed(3)} * gdPool * step(0.0001, uGdDeskCatch)) * (1.0 + uGdDeskCatch * gdPool); }`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          wallOn
+            ? `#include <emissivemap_fragment>
+  { // the far wall's glow mirrored in the oiled oak, by the view's angle (Schlick): the desk's far reach is a soft sheen
+    vec3 gdV = normalize(vGdDesk - cameraPosition);
+    vec3 gdR = vec3(gdV.x, -gdV.y, gdV.z);
+    if (gdR.z < -0.001) {
+      float gdS = (${ROOM.wallZ.toFixed(1)} - vGdDesk.z) / gdR.z;
+      vec2 gdUv = vec2((vGdDesk.x + gdR.x * gdS) / ${WALL_SIZE.w.toFixed(1)} + 0.5, (vGdDesk.y + gdR.y * gdS + ${WALL_SIZE.below.toFixed(1)}) / ${WALL_SIZE.h.toFixed(1)});
+      float gdIn = step(0.0, gdUv.y) * step(gdUv.y, 1.0) * step(0.0, gdUv.x) * step(gdUv.x, 1.0);
+      float gdF = 0.04 + 0.96 * pow(1.0 - clamp(-gdV.y, 0.0, 1.0), 5.0);
+      totalEmissiveRadiance += uGdWall * texture2D(tGdWall, gdUv, ${ROOM.sheenSoft.toFixed(1)}).rgb * (gdF * gdIn * ${ROOM.sheen.toFixed(3)});
+    } }`
+            : '#include <emissivemap_fragment>',
+        );
+    };
+    dm.customProgramCacheKey = () => 'gd-desk-room';
+    // the far wall: an oak dado under plaster, painted as the candle lights it (unlit: its level follows the candle
+    // and the morning in poseLight), far beyond the lens's focus
+    if (ROOM.wall > 0) {
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(WALL_SIZE.w, WALL_SIZE.h), new THREE.MeshBasicMaterial({ map: wallTexture(), color: 0x000000 }));
+      wall.position.set(0, WALL_SIZE.h / 2 - WALL_SIZE.below, ROOM.wallZ);
+      this.group.add(wall);
+      this.wallMat = wall.material;
+    }
   }
 
   private buildLight() {
@@ -2027,6 +2112,14 @@ export class GdBook {
     L.shaft.visible = mo > 0.001;
     L.shaft.intensity = LIGHT.shaftIntensity * mo;
     L.ambient.intensity = LIGHT.ambient * (1 + LIGHT.morningFill * 2 * mo);
+    // ROOM: the oak's lift eases down in the morning; the far wall follows the candle and the morning
+    this.deskCatch.value = (ROOM.desk - 1) * (1 - (1 - ROOM.day) * mo);
+    if (this.blockEdge) this.blockEdge.emissiveIntensity = ROOM.bounce * lev;
+    if (this.wallMat) {
+      const w = ROOM.wall * (lev + ROOM.wallDay * mo);
+      this.wallLevel.value.setRGB(w * (1 - 0.12 * mo), w * (1 - 0.04 * mo), w * (1 + 0.5 * mo));
+      this.wallMat.color.copy(this.wallLevel.value).multiplyScalar(ROOM.wallSeen);
+    }
     for (const m of this.envMats) m.envMapIntensity = (m.userData.envBase ??= m.envMapIntensity) * (1 + LIGHT.morningFill * mo);
   }
 
@@ -2337,6 +2430,76 @@ function woodTextures() {
   b.putImageData(bimg, 0, 0);
   woodT = { map: mkTexture(cv, true, true), bump: mkTexture(bv, false, true) };
   return woodT;
+}
+
+/** ROOM's far wall (cm): its width and height, and how far it runs below the desk top */
+const WALL_SIZE = { w: 1100, h: 330, below: 30 };
+/** the wall's own softness (texture px, 1.6 px a cm) */
+const WALL_SOFT = 5;
+/** the candle's glow falls off this many times faster up the wall than along it */
+const WALL_UP = 2.2;
+let wallT: THREE.CanvasTexture | null = null;
+/**
+ * the far wall as the candle lights it (white = ROOM.wall): an oak dado to its rail (ROOM.rail above the desk
+ * top), limewashed plaster over it, the flame's glow falling off from its own side (LIGHT.candleAt), the rail's top
+ * edge catching it. Drawn soft: the lens never focuses here
+ */
+function wallTexture() {
+  if (wallT) return wallT;
+  const PX = 1.6; // px per cm
+  const Wd = WALL_SIZE.w, Hd = WALL_SIZE.h;
+  const [cv, c] = mkCanvas(Math.round(Wd * PX), Math.round(Hd * PX));
+  const X = (x: number) => (x + Wd / 2) * PX, Y = (y: number) => (Hd - WALL_SIZE.below - y) * PX;
+  const rail = ROOM.rail;
+  // plaster over the rail, oak under it (greyed: the film's warm grade reddens any dim brown)
+  c.fillStyle = '#aaa091';
+  c.fillRect(0, 0, cv.width, Y(rail));
+  c.fillStyle = '#a3968a';
+  c.fillRect(0, Y(rail), cv.width, cv.height - Y(rail));
+  // the rail: a dark underside, its top edge lit
+  c.fillStyle = '#3a2f25';
+  c.fillRect(0, Y(rail), cv.width, 3.2 * PX);
+  c.fillStyle = '#b9a58c';
+  c.fillRect(0, Y(rail + 1.2), cv.width, 1.2 * PX);
+  // the plaster's and the oak's unevenness (soft blotches; no panel stiles: out of focus they read as blocks)
+  for (let i = 0; i < 320; i++) {
+    const x = vnoise2(i * 1.7, 3.1, 41) * cv.width, y = vnoise2(i * 2.3, 7.7, 42) * cv.height, r = (18 + 60 * vnoise2(i * 0.9, 1.3, 43)) * PX;
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    const d = vnoise2(i * 3.1, 9.9, 44) > 0.5;
+    g.addColorStop(0, d ? 'rgba(0,0,0,0.10)' : 'rgba(255,240,215,0.07)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  // the candle's glow: brightest level with the flame, falling off along the wall and up it
+  // (it falls off WALL_UP times faster up the wall than along it: the foot of the wall, which a low lens sees mirrored
+  // in the far desk, keeps the glow; the plaster higher up, mirrored from a steeper lens, is dimmer)
+  const cx = X(LIGHT.candleAt.x), cy = Y(LIGHT.candleAt.y);
+  c.globalCompositeOperation = 'multiply';
+  c.save();
+  c.translate(0, cy);
+  c.scale(1, 1 / WALL_UP);
+  c.translate(0, -cy);
+  const g = c.createRadialGradient(cx, cy, 0, cx, cy, 560 * PX);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.16, '#cdbfae');
+  g.addColorStop(0.36, '#77695a');
+  g.addColorStop(0.62, '#352c25');
+  g.addColorStop(1, '#14100d');
+  c.fillStyle = g;
+  c.fillRect(0, -cv.height * WALL_UP, cv.width, cv.height * WALL_UP * 3);
+  c.restore();
+  // warm: the tallow flame's colour (held toward yellow: the film's grade turns a dim orange red)
+  c.fillStyle = '#eed9b0';
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.globalCompositeOperation = 'source-over';
+  // soft, whatever the lens does: nothing on the wall has an edge
+  const [sv, sc] = mkCanvas(cv.width, cv.height);
+  sc.filter = `blur(${WALL_SOFT}px)`;
+  sc.drawImage(cv, 0, 0);
+  sc.filter = 'none';
+  wallT = mkTexture(sv, true);
+  return wallT;
 }
 
 let leatherT: { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } | null = null;
