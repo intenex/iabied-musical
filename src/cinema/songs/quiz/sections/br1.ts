@@ -122,7 +122,7 @@ const LYRIC_PLACE: Record<'O' | 'M' | 'page' | 'P' | 'B' | 'H' | 'sub' | 'lab', 
 /** C ("Far too hard for any computer, however clever!"), 16:9: a feathered band of blank newsprint behind the read-along
  *  (centre y, half-width, half-height as fractions of the frame; a its cover at the centre; paper its colour, the lit
  *  page's tone). The line lay on the INSIDE box's own lines and the photo's caption (sweep 10 r3 critic item 4). a 0 for none. */
-const C_GUTTER = { l: { y: 0.84, rx: 0.36, ry: 0.06, a: 0.86 }, p: { y: 0.86, rx: 0.5, ry: 0.05, a: 0 }, paper: [206, 201, 189] as const };
+const C_GUTTER = { l: { y: 0.835, rx: 0.37, ry: 0.078, a: 0.95 }, p: { y: 0.86, rx: 0.5, ry: 0.05, a: 0 }, paper: [206, 201, 189] as const };
 /** grade: 2008 is desaturated and warm */
 const GRADE = { exposure: 1.0, saturation: 0.32, vignette: 0.55, bloom: 0.22, grain: 0.085 };
 
