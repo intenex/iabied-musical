@@ -137,6 +137,12 @@ const POSTER_L = { place: 0.93, whole: 1.72, aim: -0.1005 };
  *  the cut to the poster). Round 3: it ran 1.85 s (0.5 / 0.3) and peaked at 32 px a frame in 9:16, 26 in 16:9. */
 const CARD_PUSH_LEAD = 1.0;
 const CARD_PUSH_END = 0.75;
+/** The guard's ear (its brass horn) follows the pen nearest the bell, EASED: its aim is the weighted mean of where the
+ *  nearest pen was over the last `window` s (`taps` samples, the newest heaviest; a time with no pen counts as the
+ *  horn's rest, straight out from the bell). Sweep 10 round 3: it aimed at the nearest pen of that instant, so when one
+ *  line ended and the next was elsewhere the horn jumped in one frame (16:9 at 123.73: the horn, a soft brass shape in
+ *  the top-left corner, vanished 8 frames before the cut). window 0 = the old snap */
+const EAR_EASE = { window: 0.6, taps: 19, rest: 1.5 };
 /** C: the beacon sweeps this many passes over this long from "yesterday" */
 const BEACON = { passes: 2, dur: 1.1 };
 /** D: the chart spreads over this long, starting this far before "language" */
@@ -493,7 +499,20 @@ const section: CinemaSection = {
 
     // ---- the guard: still, its lamp green; the ear follows the nearest pen
     const g0 = bellGong();
-    const pen = S.stream.nearestPen(t, g0);
+    let pen: THREE.Vector3 | null = S.stream.nearestPen(t, g0);
+    if (EAR_EASE.window > 0) {
+      // a pure function of t: the same aim whatever order the frames render in
+      const rest = g0.clone().add(V(0, 0, EAR_EASE.rest).applyQuaternion(S.bell.group.getWorldQuaternion(new THREE.Quaternion())));
+      const acc = V(0, 0, 0);
+      let w = 0;
+      for (let i = 0; i < EAR_EASE.taps; i++) {
+        const k = i / (EAR_EASE.taps - 1);
+        const wi = 1 - k * 0.9;
+        acc.addScaledVector(S.stream.nearestPen(t - k * EAR_EASE.window, g0) ?? rest, wi);
+        w += wi;
+      }
+      pen = acc.multiplyScalar(1 / w);
+    }
     S.bell.update({ t, listen: shot === 'B' ? smooth(seg(t, T.listen - 0.3, T.listen + 0.2)) * 0.9 + 0.1 : 0.7, lamp: guardShot ? 1 : 0.35, earAt: pen ?? undefined });
 
     // ---- the hall, the log, the stream

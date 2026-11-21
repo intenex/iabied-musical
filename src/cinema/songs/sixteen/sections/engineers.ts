@@ -27,6 +27,17 @@ export const WALK = { stride: 1.28, stance: 0.62, knee: 1.05, stanceKnee: 0.07, 
 /** the mug: where it rides (m, in the person's frame: side, height over the floor at 1.78 m stature, forward), its size */
 export const MUG = { side: 0.14, y: 1.13, fwd: 0.27, r: 0.04, h: 0.095 };
 
+/**
+ * THE LIGHT ON THE ENGINEERS (sweep 10 round 3; the critic: "an unlit grey room and figures like untextured game
+ * characters, seen from behind with no separation from the background"). Each section that shows them reads its own
+ * constants (outro.ts O2_PEOPLE, v1.ts S1_KEY's `decay`); `&eng10=0` on the studio URL (or `&look10=0`) shows both
+ * shots as they were.
+ */
+export function engLightOn() {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  return !(q && (q.get('eng10') === '0' || q.get('look10') === '0'));
+}
+
 export interface Dress {
   role: 'student' | 'mom' | 'dad';
   variant: number;

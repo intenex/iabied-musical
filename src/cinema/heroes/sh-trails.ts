@@ -110,6 +110,10 @@ export interface TrailsOpts {
 }
 
 export interface TrailsUpdate {
+  /** 0 = the ribbon's profile as ever (a broad pale core in a coloured band); 1 = an open-shutter plate's line: a thin
+   *  white-hot filament in a soft, saturated falloff that reaches the ribbon's edge at nothing (sweep 10 round 3; pass
+   *  a `width` above 1 with it, so the falloff has room and the filament stays thin) */
+  hot?: number;
   exposure?: number;
   open?: number;
   close?: number;
@@ -185,7 +189,7 @@ const TRAIL_VERT = (glsl: string | undefined) => /* glsl */ `
   }`;
 
 const TRAIL_FRAG = /* glsl */ `
-  uniform float uGain, uTail; uniform vec3 uTint; uniform vec4 uShift;
+  uniform float uGain, uTail, uHot; uniform vec3 uTint; uniform vec4 uShift;
   varying vec2 vUV; varying float vB; varying float vS; varying vec3 vCol; varying vec3 vCore;
   varying float vDash; varying float vDuty; varying float vHead; varying float vU0;
   void main(){
@@ -194,6 +198,13 @@ const TRAIL_FRAG = /* glsl */ `
     float glow = exp(-v * v * 3.2) * (1.0 - smoothstep(0.82, 1.0, abs(v)));
     vec3 edge = mix(vCol, uShift.rgb, uShift.a);
     vec3 c = edge * glow * 0.75 + vCore * core * 1.35;
+    if (uHot > 0.0) {
+      // an open-shutter line: a thin hot filament, and the colour as a soft falloff out to the ribbon's edge
+      float fil = exp(-v * v * 110.0);
+      float fall = exp(-v * v * 7.0) * (1.0 - smoothstep(0.6, 1.0, abs(v)));
+      vec3 h = edge * fall * 0.62 + mix(edge, vCore, 0.75) * fil * 2.3;
+      c = mix(c, h, uHot);
+    }
     float b = vB;
     // 100 Hz dashes (anti-aliased in time)
     if (vDash > 0.0) {
@@ -279,6 +290,7 @@ export class Trails {
         uBaked: { value: this.baked ? 1 : 0 },
         uData: { value: blank },
         uGain: { value: 1 },
+        uHot: { value: 0 },
         uTail: { value: 0.35 },
         uTint: { value: new THREE.Vector3(1, 1, 1) },
         uShift: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -361,6 +373,7 @@ export class Trails {
     u.uOpen.value = o.open ?? -1e6;
     u.uClose.value = o.close ?? 1e6;
     u.uGain.value = o.gain ?? 1;
+    u.uHot.value = o.hot ?? 0;
     u.uWidth.value = o.width ?? 1;
     u.uTail.value = o.tailFade ?? 0.35;
     u.uMinPx.value = o.minPx ?? 1.4;
