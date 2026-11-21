@@ -485,5 +485,9 @@ Each fix has a flag that shows the before: `&r3<name>=0` on the studio URL (`--q
 | `skull` | 175.6-181.3 | 9:16 | the skull line in the sky over the mind's box, off his neck, chest and spine | `sections/br1.ts` · `C_LYRIC_P` |
 | `hand` | 107.6-113 | both | the smith's frosted hand: frost a lace (cover `HAND_FROST_AMT`), fingers relaxed together | `heroes/ps-forge.ts` · `HAND_FROST_AMT`, `OPEN_FINGERS_R3` |
 | `beam` | 66.8-67.4 | both | chorus 1's first line cuts in `S1_LEAD` before "stick" and lands on the word in `S1_TRAVEL` | `sections/ch1.ts` · `S1_LEAD`, `S1_TRAVEL` |
+| `forge` | 91.5-113 | both | the hearth as the forge's key: its fill reaches further and higher (planks and the upper wall glow near the fire, fall off away from it; 9:16's top third is wall, not black), the camera-side bounce cut to 0.45 so the smith is lit from the hearth's side | `heroes/ps-forge.ts` · `FORGE_FALLOFF` (`fill`, `reach`, `fillY`, `bounce`) |
+| `laugh` | 65.2-66.3 | 16:9 | "A stick!" in the sky left of his head | `sections/pre.ts` · `P9_SKY` |
+| `chess` | 137.5-140 | 9:16 | the B line inked dark on the lit square (paper theme), no pad | `sections/ch2.ts` · `B_INK_ON` |
+| `bowl` | 212.2-214.4 | 9:16 | the C line on the sand below the brazier | `sections/final.ts` · `C_SAND_P` |
 
 Recipes: make the end darker or lighter: `DUSK.back` (the sand) and `DUSK.front` (the figures); more or less ember: `DUSK.ember` (0.05-0.1; above about 0.18 flames return). The truck at "let" too fast: raise `E23_MOVE[0]` toward 0 (it starts sooner); check `tools/mvqa/campath.mts` over 102-107 (peak under 25 px a frame).

@@ -67,6 +67,11 @@ const KEY_POS = V3(2.9, 1.75, 1.7);
 const BOUNCE_COL = '#FFC890';
 const KEY_POWER = 62;
 const BOUNCE_POWER = 1.6;
+/** round 3 (`&r3forge=0` shows the before): the hearth is the forge's key. Its soft fill reaches further and higher
+ *  (`fill` power, `reach` m, `fillY` m), so the planks and the upper wall glow near the fire and fall off away from
+ *  it; the even camera-side bounce is cut to `bounce` of itself, so the smith is lit from the hearth's side */
+const FORGE_FALLOFF = { fill: 6.5, reach: 9, fillY: 1.9, bounce: 0.45 };
+const R3_FORGE = typeof location === 'undefined' || !/[?&](r3|r3forge)=0(&|$)/.test(location.search);
 
 /** his frost on the hand that touched the machine (radius from the hand, m): the hand and the forearm */
 const HAND_FROST = { hand: 0.15, arm: 0.17 };
@@ -1941,8 +1946,11 @@ export class Forge {
     }
     this.coalsMat.emissiveIntensity = 2.4 * (0.35 + 0.65 * hearth) * fl;
     this.hearthSpot.intensity = KEY_POWER * hearth * fl * ls;
-    this.hearthFill.intensity = 2.0 * hearth * fl * ls;
-    this.bounce.intensity = BOUNCE_POWER * hearth * ls * (p.bounce ?? 1);
+    const fk = R3_FORGE ? FORGE_FALLOFF : { fill: 2.0, reach: 5, fillY: 1.25, bounce: 1 };
+    this.hearthFill.intensity = fk.fill * hearth * fl * ls;
+    this.hearthFill.distance = fk.reach;
+    this.hearthFill.position.y = fk.fillY;
+    this.bounce.intensity = BOUNCE_POWER * fk.bounce * hearth * ls * (p.bounce ?? 1);
     this.titleSpot.intensity = 11 * clamp01(p.title ?? 0) * hearth * ls;
     this.emberMat.uniforms.uTime.value = t;
     this.emberMat.uniforms.uA.value = hearth;
