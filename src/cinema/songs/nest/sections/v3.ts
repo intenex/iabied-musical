@@ -215,8 +215,11 @@ const G_SAMPLES = 20;
 const G_INST = V(0.5, 0, 0.42);
 /** G in 9:16: the instrument, on the stone (at z 0.66 its foot stood off the plinth, over the dark) */
 const G_INST_P = V(0.34, 0, 0.44);
-/** G in 9:16: where the camera aims (from the grid's centre) */
-const G_AIM_P = V(0.22, 0.14, 0.3);
+/** G in 9:16: where the camera aims (from the grid's centre). Sweep 10 r3 critic #6: aimed at y 0.14 the stone's
+ *  dark front and the ground under it filled the frame's lower 40% with black (138.7-144.3); y `G_AIM_P_Y` aims higher,
+ *  so the stone sits low and the meadow fills the top. Look-dev `?cnv3gaim=0.14` = before */
+const G_AIM_P_Y = 0.25;
+const G_AIM_P = V(0.22, (() => { const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv3gaim') : null; return q ? Number(q) : G_AIM_P_Y; })(), 0.3);
 /** G: the throttle climbs over "Wisdom"; the focus racks to the grid on "sharpens", back on "heart" */
 const RACK = 0.45;
 /** the wide shots push the dense grass this far ahead of the set, so the meadow runs further toward the ridges (m) */
