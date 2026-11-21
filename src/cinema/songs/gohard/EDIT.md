@@ -79,6 +79,14 @@ Each is a named constant; set it back to switch the fix off.
 - **Ch3's book card (from 184.84):** `CODA_AFTER_TEST` (`sections/chorus.ts`, s after "test"): 1.0 (was 1.65), so the sentence has about 4 s to be read before the outro, not 3.
 - **The bridge's gold lines (150.3-153.4):** `MID_DETOUR_X` (`sections/bridge-minds.ts`): the middle board's line swings out this far to the champion's side on its way up, so it no longer runs through his head and body. 0 = straight up.
 
+## Sweep 10 round 3, second pass (2026-11-21): Look (a real chess table in a vault)
+
+Each lift has a switch on the URL that shows the before (`&name=0`), and named constants. Check a change at 17.2, 25.5, 34.5 (ch1), 80.26 (ch2), 172, 186.5 (ch3) in both aspects with the lyric on screen, and measure the lyric's ground (the squares under the line must not get brighter).
+
+- **The squares are wood (`&ghwood=0` = the plain red and black tiles):** `VENEER` (`heroes/gh-chess.ts`); the chorus board asks for it with `board: { squares: 'wood' }` (`sections/chorus.ts`). `light`, `dark`: the two woods (padauk, the film's red as a wood, and ebony); `light2`, `dark2`: the second tone each square leans toward (fixed per square). `rings`, `wander`: growth rings per square and how far they stray. `ringDepth`, `fibre`, `pores` (each `[light, dark]`), `streak`, `tone`: the figure's depth. `skew`: how far a veneer's grain sits off true. Every square's grain is fixed (it hangs on the square's number), light squares run one way, dark the other.
+  - **Why not maple and walnut:** `&ghwood=2` shows that pair. Maple is about three times as bright as the red under the same key, and the white read-along lies on those squares. To try another pair, change `light`/`dark` and measure the lyric's ground again.
+- **The lacquer's one long soft highlight (the moves and vault shots):** `SHEEN_AT` (`sections/chorus.ts`), per shot: `gain` (0 or no entry = none) and `rise` (degrees: the height of the lit strip behind the table that the squares mirror; lower sends the band to the far squares, higher brings it toward the lens and the read-along). Its shape: `VENEER.sheen` (`level`, `tall`, `soft`, `wide`, and `pieces`: how dark each piece's own soft reflection stands in the band; it uses the same list of feet as the contact shadows). It takes the key's colour and level. The open shot has none on purpose (low lens: the band would lie under CALL IT). Try a strength with `&ghsheen=2`.
+
 Shared kit used everywhere: the read-along (`src/cinema/kit/lyrics.ts`, each section's `lyrics()` look), `hud.ts` callouts, the receipts chip (`SHARED` in `copy.ts`).
 
 ## Re-render a single moment
