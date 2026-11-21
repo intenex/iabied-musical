@@ -103,8 +103,13 @@ export const CROWD_SHADE = { lap: 0.45, y0: 0.2, y1: 0.58, card: 0.32, from: 9, 
  *   pitch  its tip toward or away from the field, ± this much (rad) on top of the hold's own ±0.085: with the varnish
  *          (STOCK.coat) it gives each card its own share of the sheen
  * `&sdheld=0`: the old even hold
+ * The words stay whole (round 3, third builder): at dy 0.045 and pitch 0.06 a card that sat low showed its holder's
+ * head over it and one that sat high the jacket under it, dark dashes between the rows that nicked the letters in the
+ * middle distance (the bridge's US RICHER, 126.9). The height and the tip are what open the rows, so they are small;
+ * the lean, which opens nothing, carries the unevenness. Raise `dy` or `pitch` again only with the lettered pictures
+ * open beside the even hold.
  */
-export const HELD = { dy: 0.045, roll: 0.05, pitch: 0.06, from: 14, to: 30 };
+export const HELD = { dy: 0.018, roll: 0.05, pitch: 0.03, from: 14, to: 30 };
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdheld') === '0') Object.assign(HELD, { dy: 0, roll: 0, pitch: 0 });
 // `?sdwide=0`: the film before round 2's wides (WIDE_LOOK in sd-stadium-light.ts)
 if (!WIDE_LOOK) Object.assign(CROWD_SHADE, { lap: 1, card: 1 });
