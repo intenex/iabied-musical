@@ -117,6 +117,11 @@ The zine's shots (ch1 and ch2's S2 and S5, the final's F2 and F6: wherever a sec
 - A darker room: lower `intensity` or `deskTint`. The desk lit further right: move `aim` to +x. The sheet must stay the brightest thing in the shot.
 - **Before frame:** add `&zineroom=0` to the studio URL, or `--q '&zineroom=0'` to `render/frames.ts` (the black desk).
 
+### Look: the piles of copies (sweep 10, round 3; `heroes/ft-chorus.ts`)
+A pile (`CopyPile`: the left copier's pile and the towers round it) is plain paper sheets, each a slightly different tone, with the copy's print on the top sheet only. (With the print on every sheet, each sheet that stuck out showed a sliver of the dark copier border: black-and-white blocks along the piles' edges.)
+- `PILE_LOOK` above `CopyPile` in `ft-chorus.ts`: `paper` (the plain sheets' colour), `tone` (how far the tone varies sheet to sheet; 0 = one white block). The stack's mess (how far sheets stick out, their turn) is `mess` and the `0.25` turn in `CopyPile.update`.
+- **Before frame:** `&pilepaper=0`.
+
 ### Cuts: no shot under half a second (sweep 10, round 3; critic 3's defects 4 and 7)
 - **v2's patch closes** (`v2.ts`): a row's close on its mission patch runs from the line's start to just before its card flips. `PATCH_MIN` (0.4 s): a close shorter than that is dropped and the row opens on its wide (Viking's lasted 8 frames, 69.97-70.23). Every use goes through `patchEnd(T, i)` (the camera, the macro's aperture, the lyric band's theme).
 - **The final's rewind pages** (`final.ts`): `REWIND_FIRST_ON_CUT`: the first page (the lock page) lies on the stack when F3 cuts in (it slapped down three frames after the cut: an empty desk at 152.70-152.80). The later pages land on their beats (`REWIND_EVERY`).
