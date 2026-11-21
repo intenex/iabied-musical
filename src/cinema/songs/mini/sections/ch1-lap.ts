@@ -51,6 +51,33 @@ export const LAP = {
   threadGain: 3.5,
   /** the plate's own lens: aperture radius (world units) */
   aperture: 0.06,
+  /** THE BED AROUND THE THIGHS (sweep 10: they lay in a black void). You sit up in bed, so the thighs lie on the duvet:
+   *  - `duvet`: its colour (sRGB; dark bedding, so the lyric and the phone keep their contrast), how brightly the
+   *    window's light shows on it (x the thighs' key), its folds: long soft ridges (how many across a unit, how
+   *    many along one, the angle they run at from the legs' line in radians, how steep) and how far the light wraps
+   *    round a fold (`wrap`: 0 = a fold's far slope goes dark, 1 = barely shaded: soft cloth in a soft light);
+   *  - `pool`: the window's light lies on the bed toward your knees and fades toward your waist (the bottom of the
+   *    frame, where the read-along sits): full from y = `to` up, down to `floor` of it at y = `from`;
+   *  - `press`: the thighs sink into it: the crease's level right beside a thigh and how far it reaches (units), the
+   *    cloth bunched up along them (`bunch`: how deep its light and dark go, `bunchReach`: how far from the thigh,
+   *    `bunchFreq`: wrinkles per unit along the leg), and the thighs' shadow thrown away from the window: its offset
+   *    on the duvet (units, toward the light), its softness (units) and its depth;
+   *  - `edge`: the bed's edge on your right: its x at the plate's origin, its lean (x per unit of y), how much the
+   *    duvet's roll over the edge catches the light and how wide the roll is (units);
+   *  - `floor`: the boards beside the bed: colour (sRGB), their level in the night's cool light, a board's width
+   *    (units), how much softer the floor is than the lap (it lies half a metre lower);
+   *  - `street`: the streetlight through the side window, as on the bedroom wall (one-window.ts): a slanted patch of
+   *    sodium light across the boards: colour (linear) and level, where it crosses the edge (y), its slant (y per
+   *    unit of x), its half width, and the window bar's shadow in it (offset from its centre, depth).
+   *  `?mnlap=0` on the URL shows the old void, to compare. */
+  ground: {
+    duvet: { color: '#6b5f58', amt: 0.6, folds: [1.1, 0.16] as [number, number], run: 0.5, steep: 3.4, wrap: 0.6 },
+    pool: { from: -2.2, to: 0.6, floor: 0.2 },
+    press: { crease: 0.25, reach: 0.45, bunch: 0.7, bunchReach: 0.7, bunchFreq: 1.7, offset: [-0.3, 0.6] as [number, number], soft: 0.3, depth: 0.6 },
+    edge: { x: 2.8, lean: -0.18, roll: 0.35, width: 0.18 },
+    floor: { color: '#5a4a3c', amb: 0.3, board: 0.9, soft: 1.8 },
+    street: { color: [1.0, 0.72, 0.45] as [number, number, number], amt: 0.55, y: 0.5, slant: 0.7, half: 0.7, bar: [0.15, 0.6] as [number, number] },
+  },
 };
 
 export class Lap {
@@ -61,6 +88,7 @@ export class Lap {
   constructor(private cin: Cinema) {
     const T = LAP.thighs;
     const M = LAP.mouth;
+    const G = LAP.ground;
     const kd = new THREE.Vector3(...LAP.key.dir).normalize();
     this.mat = new THREE.ShaderMaterial({
       uniforms: {
@@ -75,6 +103,10 @@ export class Lap {
         uWeft: { value: new THREE.Color(LAP.weft) },
         uThread: { value: new THREE.Color(LAP.thread) },
         uBed: { value: new THREE.Vector3(...LAP.bed) },
+        uGround: { value: typeof location !== 'undefined' && location.search.includes('mnlap=0') ? 0 : 1 },
+        uDuvet: { value: new THREE.Color(LAP.ground.duvet.color).multiplyScalar(LAP.ground.duvet.amt) },
+        uBoards: { value: new THREE.Color(LAP.ground.floor.color) },
+        uStreet: { value: new THREE.Vector3(...LAP.ground.street.color).multiplyScalar(LAP.ground.street.amt) },
         uKeyDir: { value: kd },
         uKeyCol: { value: new THREE.Vector3(...LAP.key.color).multiplyScalar(LAP.key.amt) },
       },
@@ -82,8 +114,8 @@ export class Lap {
         uniform mat4 uBaseView, uBaseProj; varying vec3 vW;
         void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = uBaseProj * uBaseView * w; }`,
       fragmentShader: /* glsl */ `
-        uniform float uFocus, uAp, uAmt;
-        uniform vec3 uWc, uWX, uWY, uCam, uIndigo, uWeft, uThread, uBed, uKeyDir, uKeyCol;
+        uniform float uFocus, uAp, uAmt, uGround;
+        uniform vec3 uWc, uWX, uWY, uCam, uIndigo, uWeft, uThread, uBed, uKeyDir, uKeyCol, uDuvet, uBoards, uStreet;
         varying vec3 vW;
         float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
@@ -106,6 +138,48 @@ export class Lap {
         float mouthY(float x){
           float u = clamp((x - ${M.a[0].toFixed(3)}) / ${(M.b[0] - M.a[0]).toFixed(3)}, 0.0, 1.0);
           return ${M.a[1].toFixed(3)} + ${(M.b[1] - M.a[1]).toFixed(3)} * pow(u, ${M.bend.toFixed(3)});
+        }
+        // the duvet's folds: a soft height field of long ridges (a = across them, l = along them), gently bent
+        float duvet(vec2 p){
+          float a = p.x * ${Math.cos(G.duvet.run).toFixed(4)} - p.y * ${Math.sin(G.duvet.run).toFixed(4)};
+          float l = p.x * ${Math.sin(G.duvet.run).toFixed(4)} + p.y * ${Math.cos(G.duvet.run).toFixed(4)};
+          return fbm(vec2(a * ${G.duvet.folds[0].toFixed(3)} + 0.6 * vn(vec2(l * 0.5, a * 0.3)), l * ${G.duvet.folds[1].toFixed(3)}) + 7.3);
+        }
+        // the bed around the thighs (LAP.ground): the duvet with the thighs pressed into it, the bed's edge, the floor
+        vec3 ground(vec2 p, float b, float sL, float sR, float r){
+          float e = 0.3 + 0.5*b;
+          vec3 N = normalize(vec3(-${G.duvet.steep.toFixed(3)} * (duvet(p + vec2(e, 0.0)) - duvet(p - vec2(e, 0.0))) / (2.0*e), -${G.duvet.steep.toFixed(3)} * (duvet(p + vec2(0.0, e)) - duvet(p - vec2(0.0, e))) / (2.0*e), 1.0));
+          float lit = ${LAP.key.floor.toFixed(3)} + (1.0 - ${LAP.key.floor.toFixed(3)}) * max(0.0, (dot(N, uKeyDir) + ${G.duvet.wrap.toFixed(3)}) / ${(1 + G.duvet.wrap).toFixed(3)});
+          lit *= max(0.3, 1.0 + ${LAP.key.toward.toFixed(3)} * p.y);
+          lit *= mix(${G.pool.floor.toFixed(3)}, 1.0, smoothstep(${G.pool.from.toFixed(3)}, ${G.pool.to.toFixed(3)}, p.y));
+          // the thighs sink into it (a dark crease beside each, the cloth bunched up along them) and throw their
+          // shadow away from the window
+          float dEdge = min(abs(sL) - 1.0, abs(sR) - 1.0) * r;
+          float side = abs(sL) < abs(sR) ? 0.0 : 5.0;
+          lit *= 1.0 + ${G.press.bunch.toFixed(3)} * (vn(vec2(p.y * ${G.press.bunchFreq.toFixed(3)} + 0.35 * dEdge + side, side + 2.0)) - 0.5) * exp(-max(dEdge, 0.0) / ${G.press.bunchReach.toFixed(3)});
+          lit *= mix(${G.press.crease.toFixed(3)}, 1.0, smoothstep(0.0, ${G.press.reach.toFixed(3)} + b, dEdge));
+          vec2 q = p + vec2(${G.press.offset[0].toFixed(3)}, ${G.press.offset[1].toFixed(3)});
+          float rq = ${T.half.toFixed(3)} - ${T.taper.toFixed(3)} * q.y;
+          float bs = b + ${G.press.soft.toFixed(3)};
+          float sh = max(thigh(q, ${T.left.toFixed(3)} + ${T.lean.toFixed(3)} * q.y, rq, bs).x, thigh(q, ${T.right.toFixed(3)} - ${T.lean.toFixed(3)} * q.y, rq, bs).x);
+          lit *= 1.0 - ${G.press.depth.toFixed(3)} * sh;
+          // the bed's edge: the duvet rolls over it and catches the light, then the floor, half a metre lower
+          float de = p.x - (${G.edge.x.toFixed(3)} + ${G.edge.lean.toFixed(3)} * p.y);
+          float rw = ${G.edge.width.toFixed(3)} + 0.5*b;
+          lit *= 1.0 + ${G.edge.roll.toFixed(3)} * exp(-((de + rw) * (de + rw)) / (rw * rw));
+          vec3 col = uDuvet * uKeyCol * lit;
+          float bf = b * ${G.floor.soft.toFixed(3)};
+          float bx = abs(fract(p.x / ${G.floor.board.toFixed(3)} + 0.37) - 0.5) * ${G.floor.board.toFixed(3)};
+          float seam = 1.0 - 0.5 * line(bx, 0.012, bf);
+          float tone = 0.8 + 0.4 * h21(vec2(floor(p.x / ${G.floor.board.toFixed(3)} + 0.87), 3.0));
+          float v = (p.y - ${G.street.y.toFixed(3)}) - ${G.street.slant.toFixed(3)} * de;
+          float sw = 0.12 + 0.5*bf;
+          float pool = smoothstep(-${G.street.half.toFixed(3)} - sw, -${G.street.half.toFixed(3)} + sw, v) * (1.0 - smoothstep(${G.street.half.toFixed(3)} - sw, ${G.street.half.toFixed(3)} + sw, v));
+          pool *= 1.0 - ${G.street.bar[1].toFixed(3)} * line(v - ${G.street.bar[0].toFixed(3)}, 0.07, bf);
+          // the bed's own shadow lies on the boards right beside it
+          float bedSh = 1.0 - 0.7 * exp(-max(de, 0.0) / 0.5);
+          vec3 fl = uBoards * seam * tone * (uKeyCol * ${G.floor.amb.toFixed(3)} * bedSh + uStreet * pool * mix(0.4, 1.0, bedSh));
+          return mix(col, fl, smoothstep(-0.5*b, 0.5*b, de));
         }
         void main(){
           vec3 dd = vW - uWc;
@@ -146,7 +220,7 @@ export class Lap {
           vec3 key = uKeyCol * lit;
           vec3 col = alb * key;
           col += uThread * stitch * onR * key * ${LAP.threadGain.toFixed(2)};
-          col = mix(uBed, col, cover);
+          col = mix(mix(uBed, ground(p, b, L.z, R.z, r), uGround), col, cover);
           gl_FragColor = vec4(col * uAmt, 1.0);
         }`,
       depthWrite: true,
