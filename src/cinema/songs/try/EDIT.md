@@ -105,6 +105,18 @@ From "Every rule we give the AI" to "the crack" (110.6-117) the AI's blue glow h
 - More blue on the trays: raise `ai.intensity`. Blue reaching the login tray on the left: raise `ai.range` toward 35. A darker room for the AI: lower `dim`.
 - **Before frame:** add `&v3warm=0` to the studio URL, or `--q '&v3warm=0'` to `render/frames.ts`.
 
+### Look: the room behind the zine (sweep 10, round 3; `sections/ch1-set.ts`)
+The zine's shots (ch1 and ch2's S2 and S5, the final's F2 and F6: wherever a section calls `S.lampAt(true)`) light the sheet with the copier-white pool. The room's warm desk lamp stays on behind it as a dim wash, so the walnut desk, the pad and the right copier read in the dark and the black poster copy has an edge.
+- `ZINE_ROOM` at the top of `ch1-set.ts`: `intensity` (the wash; the desk's own shots run the lamp at 6), `pos` and `aim` (m; it hangs where `LAMP_DESK` does), `angle`, `penumbra`, `color`, `deskTint` (x the walnut's print in these shots: above 1 lifts the grain, more blue than red keeps it brown, not red).
+- A darker room: lower `intensity` or `deskTint`. The desk lit further right: move `aim` to +x. The sheet must stay the brightest thing in the shot.
+- **Before frame:** add `&zineroom=0` to the studio URL, or `--q '&zineroom=0'` to `render/frames.ts` (the black desk).
+
+### Look: the flood's wet ink (sweep 10, round 3; `sections/br-flood.ts`)
+The red that floods the page at the bridge's end (141.9-144.2) is wet: the lamp lays a soft sheen across it that breaks up along the paper's fibre, strongest just behind the front.
+- `FLOOD_WET` at the top of `br-flood.ts`: `rough` (the wet ink's roughness; lower = a tighter, brighter glint; the paper's is 0.85), `base` (how wet the ink stays far behind the front, 0..1), `zone` (cm behind the front that is fully wet), `fibre` (the fibres' relief under the sheen; 0 = a smooth film).
+- The last frames match the poster's red (the final's first shot): if the sheen makes the cut jump, raise `rough` or lower `base`.
+- **Before frame:** add `&floodwet=0` to the studio URL, or `--q '&floodwet=0'` to `render/frames.ts` (flat ink).
+
 ### Shared hero: THE COUNTERS AND THE HAND (`heroes/ft-gap.ts`)
 - `const gap = await FtGap.create(cin, { hand? })` (no section of this film uses the hand since sweep 7 window 8); `gap.placeOn(page)` (sits them at `PAGE.counterL/R` and puts their faces on `page.art`, tag `'counters'`); `gap.update(t)`.
 - `gap.left` / `gap.right` are `FtCounter`s: `click(t, value?)`, `spin(t0, t1, from, to, ease?)`, `relabel(t, text)`, `value(t)`, `anchor('window'|'plate'|'plunger'|'top')`, `drawFace(c, cx, cy, wPx, t)` (2D, for prints). Local frame cm, +y up, +z the window side. Right counter: red plate, 4 wheels, no reset knob (`NO RESET`).

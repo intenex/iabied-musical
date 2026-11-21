@@ -30,6 +30,25 @@ const CAM = {
   p: { a: { cx: 0, cy: -1.5, w: 24, h: 40, tilt: 0.3 }, b: { cx: 0, cy: -6.5, w: 13, h: 23, tilt: 0.12 } },
 };
 
+/**
+ * Sweep 10, round 3 (the look's row 6; the brief's class 7): the red frame at the flood's end was flat red with the
+ * grid through it, nothing to look at for half a second. The ink is wet: where the flood has reached, the paper's
+ * roughness drops (most just behind the front, where it has not dried) and the fibres stand up a little, so the
+ * lamp lays a soft sheen across the red that breaks up along the fibre and follows the page's cockle.
+ * Before frame: `&floodwet=0`.
+ */
+export const FLOOD_WET = {
+  /** false = flat ink (`&floodwet=0`) */
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('floodwet') === '0'),
+  /** the wet ink's roughness (the paper's is 0.85); lower = a tighter, brighter glint */
+  rough: 0.38,
+  /** how wet the ink stays far behind the front (0..1 of `rough`'s drop), and how far behind the front it is fully wet (cm) */
+  base: 0.55,
+  zone: 9,
+  /** the fibres' relief under the sheen (0 = a smooth film) */
+  fibre: 0.3,
+};
+
 export class BrFlood {
   group = new THREE.Group();
   page!: FtPage;
@@ -63,7 +82,16 @@ export class BrFlood {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nuniform float uFront, uTime; uniform vec3 uRed, uWet;\n${NOISE}`)
+        .replace(
+          '#include <common>',
+          `#include <common>\nuniform float uFront, uTime; uniform vec3 uRed, uWet;\nfloat floodWet = 0.0; float floodH = 0.0;\n${NOISE}
+          vec3 floodBump(vec3 pos, vec3 n, vec2 dH, float face) {
+            vec3 sx = normalize(dFdx(pos)), sy = normalize(dFdy(pos));
+            vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+            float det = dot(sx, r1) * face;
+            return normalize(abs(det) * n - sign(det) * (dH.x * r1 + dH.y * r2));
+          }`,
+        )
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
@@ -84,7 +112,15 @@ export class BrFlood {
             ink *= 0.92 + 0.16 * vnoise(vec3(pc.x * 9.0, pc.y * 1.3, 2.0));
             diffuseColor.rgb *= mix(vec3(1.0), ink * 1.08, m);
             diffuseColor.a = m;
+            // wet ink (FLOOD_WET): wettest just behind the front, the fibres standing up under the film
+            floodWet = ${FLOOD_WET.on ? '1.0' : '0.0'} * m * mix(${FLOOD_WET.base.toFixed(2)}, 1.0, smoothstep(reach - ${FLOOD_WET.zone.toFixed(1)}, reach - 0.1, d));
+            floodH = vnoise(vec3(pc.x * 5.0, pc.y * 0.9, 6.0)) + 0.5 * vnoise(vec3(pc * 2.2, 3.0));
           }`,
+        )
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, ${FLOOD_WET.rough.toFixed(2)}, floodWet);`)
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>\nnormal = floodBump(-vViewPosition, normal, vec2(dFdx(floodH), dFdy(floodH)) * ${(FLOOD_WET.fibre * 0.5).toFixed(3)} * floodWet, faceDirection);`,
         );
     };
     F.mat = mat;
