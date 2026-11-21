@@ -251,6 +251,7 @@ Each spot keeps a one-line comment in its section file and in copy.ts, so nobody
 
 **Change a colour or grade for a shot.** Each section's base grade is `GRADE` at the top of the file. Shot-specific tweaks are set in `update()` right after it:
 - `intro.ts`: the flash on "you"
+- 9:16 ch3, the fall and the call after it: `CLEAR_FIRST_P` / `CLEAR_FIRST_SHOTS` (chorus.ts `lyrics()`) set the kit's `clearFirst`, so the next line waits until the current one starts to leave instead of pre-rolling under it (189.3-189.6). `&clearfirst=0` = before. The echo's backing line at 191.4-191.8 still pre-rolls under IT'S AN EASY CALL (backing lines are the kit's).
 - `chorus.ts`: `WHITE`, the echoes' bloom, and the know shot's vignette and lift
 - `pre.ts`: the dive's whiteout (`WHITEOUT`: its timing, the paper tone it peaks at, the lyric's switch to ink)
 - `v2.ts`: the build's flash on "does"

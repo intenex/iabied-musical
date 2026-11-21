@@ -81,6 +81,14 @@ const MONO_BLANKS: [number, number[], number, number][] = [
   [3, [4, 5, 6, 7, 8], 5, 0.25],
 ];
 /**
+ * 9:16, ch3's fall and the call after it: a line that arrives while the one before is still up waits the kit's
+ * CLEAR_FIRST (0.2 s) before it draws, so it no longer pre-rolls straight under the current line (three rows of caps
+ * over the shatter at 189.3-189.6, a blurred "Easy, easy call" under IT'S AN EASY CALL at 191.4-191.8; critic3 #13).
+ * `&clearfirst=0` on the studio URL shows it as before
+ */
+const CLEAR_FIRST_P = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('clearfirst') === '0');
+const CLEAR_FIRST_SHOTS: readonly string[] = ['call2', 'echo2'];
+/**
  * the pre-chorus's whiteout carries over the cut into call1, then decays: peak, decay time per chorus (ch1, ch2, ch3),
  * ch2's lower level, and ch3's: ch3 comes out of the break's dark melt, not a whiteout, so at full peak its first frame
  * was a milky veil over the board (mean level 23 -> 145 in one frame, 181.5; critic3 #11, sweep 10 round 3); at a third
@@ -1254,7 +1262,12 @@ const section: CinemaSection = {
   // a copy under the new one (kit/lyrics.ts; mv7-01, 2026-11-02). Set on every look, so it never flips mid-repeat.
   lyrics(ctx, t) {
     const look = chorusLook(ctx, t);
-    return look ? { ...look, repeatInPlace: true } : look;
+    if (!look) return look;
+    // (9:16, ch3's fall and the call after it: CLEAR_FIRST_P)
+    const S = states.get(ctx.id);
+    const sp = S ? spanAt(S.T, t) : undefined;
+    const clear = CLEAR_FIRST_P && ctx.cin.portrait && S?.T.v === 2 && !!sp && (sp.owner === 'fall' || CLEAR_FIRST_SHOTS.includes(sp.shot));
+    return clear ? { ...look, repeatInPlace: true, clearFirst: true } : { ...look, repeatInPlace: true };
   },
 };
 export default section;
