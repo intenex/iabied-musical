@@ -88,6 +88,8 @@ const E_CAM = {
 const SKETCH_AT = { land: new THREE.Vector3(35.5, 7.6, -81), port: new THREE.Vector3(23.5, 17.6, -81) };
 /** E: what is laid over the read-along and the frame on the cut back to the print (it was a white flash) */
 const E_FLASH = { amt: 0.55, dur: 0.25 };
+/** D: the caption that explains the name tag's dissolving letters comes in this long after "Smarter" (the third) */
+const CAPTION3_LEAD = 0.15;
 /**
  * The way out of the mind goes THROUGH THE PAPER, never through white (sweep 10's critic: the dark screen ramped to
  * pure white in four frames, brighter than the sheet ever is). The mind dissolves to the blank sheet's cream over
@@ -461,7 +463,9 @@ const section: CinemaSection = {
     };
     cap(B_V2.caption1, smooth(seg(t, T.reads, T.reads + 0.5)) * (1 - smooth(seg(t, T.understood - 0.4, T.understood))), 'world/v2/caption1');
     cap(B_V2.caption2, smooth(seg(t, T.understood + 0.8, T.understood + 1.3)) * (1 - smooth(seg(t, T.smarter3 - 0.4, T.smarter3))), 'world/v2/caption2');
-    cap(B_V2.caption3, smooth(seg(t, T.again2 + 0.15, T.again2 + 0.6)) * (1 - smooth(seg(t, T.it4 - 0.35, T.it4))), 'world/v2/caption3');
+    // (sweep 10: it came in on the second "again", 3.7 s after the name began to turn to marks, and until then the tag
+    // read as a broken font; now it arrives with "Smarter", as the first letters go: CAPTION3_LEAD)
+    cap(B_V2.caption3, smooth(seg(t, T.smarter3 + CAPTION3_LEAD, T.smarter3 + CAPTION3_LEAD + 0.45)) * (1 - smooth(seg(t, T.it4 - 0.35, T.it4))), 'world/v2/caption3');
 
     // region callouts: the names (B; read, they turn blue); STRONGER / SAME under them after "writes" (C); gone in D
     const regA = smooth(seg(t, T.reads - 0.2, T.reads + 0.4)) * (1 - smooth(seg(t, T.smarter3 - 0.3, T.smarter3)));
