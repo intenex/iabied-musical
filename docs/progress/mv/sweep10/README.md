@@ -2,7 +2,30 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-11-11 03:30 UTC, round 2 on a second account (RESUME HERE)
+## 2026-11-21 04:10 UTC, round 3 (RESUME HERE)
+
+The user, 04:00 UTC: use the whole Fable allotment before the plan resets (2026-11-21 16:00 UTC), on the highest-value work, every music video "as flawless and as triple AAA high quality as possible", later films first, tokens used efficiently. The round's rules: [round3.md](round3.md).
+
+**Usage:** the plan is Ultra now: no 5-hour window, only the week. At 04:02 UTC: all models 24%, Fable 0%. At 04:10, six minutes after 20 agents started: all models 27%, Fable 7%. So the Fable week lasts about two hours with 20 agents, not twelve: spend it on design only, and give gating, merging and releases to Opus agents.
+
+**State found at 04:02:** main `8ebb733e0` (code as `09d43e597` plus release commits). Round 2's window E never merged: branches ahead of main were 01 (4 commits), 04 (8), 06 (2), 09 (1), 11 (4), 14 (4), 16 (7), 17 (4), 18 (10), 19 (3), `mv10-look` (3), some with uncommitted edits in their worktrees. The release daemon was down since a reboot (queue: 104 lines, 134 done, 0 failed; 18 zh-Hans was mid-job; ja/zh of 16, 17, 08, 01, 09, 12 unstarted, all at `09d43e597`). The render browser's cache (`~/Library/Caches/ms-playwright`) was gone; a builder reinstalled it at 04:09 with the repo's documented step (`npx playwright-core install --no-shell chromium`).
+
+**Running since 04:06 UTC, all Fable 5.2:**
+- Builders `mv10r3-NN` for 19, 18, 17, 16, 15, 14, 13, 12, 11, 10: land the branch, then lifts from the record, about 150 tool calls each. Each prompt names the land job and the first lifts.
+- The look lead `mv10r3-look`: land its 3 commits, then `kit/env.ts` (a per-film environment for reflections), the hollow out-of-focus tubes, a coating on `addGlass`, halation and grain judged.
+- Critics `crit3-NN` for 19 to 11 (read-only, the newest English masters, both aspects): `out/review/mv10/critic3/NN.md`, two lists (defects, the AAA gap).
+
+**Next, as slots free:** a critic for 10; Opus landers for the branch work on 01, 04, 06, 09; second Fable builders on the later films from each critic's list; first lifts this round for 09 to 01 as the Fable week allows.
+
+**Releases:** the daemon stays down while ten builders share the GPU. When the builders thin out: move every merged film's `en` line ahead of the ja/zh block, then `GATE=warn LANES=2 WORKERS=3 bash tools/mvqa/rolling.sh start` and `bash tools/mvqa/watch-queue.sh` in the background. Renders cost no usage and run on after the Fable week ends.
+
+**If this session stops (the Fable week ends and a Fable director cannot switch model):** an Opus session reads each branch's record (`git show origin/mv9-NN:docs/progress/mv/sweep10/NN.md`, the `Gated head` line), merges every gated head newer than main with `bash out/queue/merge.sh <sha> "<msg>" NN`, looks at one pair per head in `out/review/mv10/NN/`, starts the daemon as above, then trailer r10, tiles, `python3 tools/offline/review-kit.py`.
+
+### Round 3, landed
+
+(none yet)
+
+## 2026-11-11 03:30 UTC, round 2 on a second account
 
 The user switched accounts at about 03:10 UTC ("Great limits have been hit please continue"), so the Fable budget is back. **Usage at 03:25 UTC:** 5-hour window 3% (resets 08:10 UTC), weekly all models 0%, weekly Fable 1% (both reset 2026-11-15 07:00 UTC). At 03:32, six minutes after ten builders started: window 22%, weekly 3%, Fable 6%.
 
