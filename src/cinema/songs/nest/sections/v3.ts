@@ -196,6 +196,10 @@ const FLOCK_COMPASS_FWD = 0.2;
 const FLOCK_GAP = 0.46;
 const FLOCK_ROW = V(1, 0, 0);
 const FLOCK_FACE = -Math.PI / 2;
+/** F: each bird on the ledge its own stance (sweep 10 r3 critic #12: three birds in the same pose), fixed per bird
+ *  (hashed from its index, so every frame agrees): its head turned up to `head` rad and tipped up to `tilt` rad, its
+ *  body leaning up to `lean` rad forward or back, its idle clip `phase` s apart. `?cnflockvary=0` = before */
+const FLOCK_VARY = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnflockvary') === '0') ? { head: 0, tilt: 0, lean: 0, phase: 0 } : { head: 0.3, tilt: 0.22, lean: 0.09, phase: 2.3 };
 /** F: each compass stands in front of its bird (toward -x) and a little toward the camera (m) */
 const FLOCK_COMPASS_AT = V(-0.2, 0, 0.13);
 /** F: the compasses' size (m tall) */
@@ -718,7 +722,17 @@ const section: CinemaSection = {
       W.flockBirds.update(t, (i): BirdPose => {
         const p = flockSpot(i);
         const up = smooth(seg(t, T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER, T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER + 0.4));
-        return { t: t + i * 0.53, pos: p, yaw: FLOCK_FACE + (h1(i * 2.2) - 0.5) * 0.35, action: 'idle', look: up > 0.05 ? starLook(p) : null, scale: 0.95 + 0.1 * h1(i) };
+        const V_ = FLOCK_VARY;
+        return {
+          t: t + i * 0.53 + V_.phase * h1(i * 5.3),
+          pos: p,
+          yaw: FLOCK_FACE + (h1(i * 2.2) - 0.5) * 0.35,
+          action: 'idle',
+          look: up > 0.05 ? starLook(p) : null,
+          head: { yaw: (h1(i * 6.1) - 0.5) * 2 * V_.head * (1 - 0.5 * up), tilt: (h1(i * 7.7) - 0.5) * 2 * V_.tilt },
+          pitch: (h1(i * 8.9) - 0.5) * 2 * V_.lean,
+          scale: 0.95 + 0.1 * h1(i),
+        };
       });
       const pools: { at: THREE.Vector3; k: number }[] = [];
       for (let i = 0; i < FLOCK_N; i++) {
