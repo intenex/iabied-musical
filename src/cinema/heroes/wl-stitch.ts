@@ -431,12 +431,18 @@ export class ClothSurface {
  *   `coarse`: runs per metre of the broad relief that still reads in wide shots (the fine one is the tone streaks'
  *     own 380 a metre, so a lighter streak is also the raised one); `coarseK`: its share of `relief`;
  *   `fade`: [a, b] in runs per pixel: each relief is whole below a, gone above b (no detail finer than the pixels:
- *     nothing to shimmer in a move).
- * Shading only: the cloth's shape, the stitches and their shadows don't move. A/B without editing: `?wllinen=0`.
+ *     nothing to shimmer in a move);
+ *   `swing`: the most the relief may brighten or darken the cloth's light, as a share (0.05 = five percent), with a
+ *     soft knee. A light that rakes along the cloth (the low sun on "And win", 115 s) would otherwise draw the warp
+ *     runs as hard stripes, where the lamps from above draw them gently (0.08 still read as corduroy there);
+ *     0 = no cap.
+ * Shading only: the cloth's shape, the stitches and their shadows don't move. A/B without editing: `?wllinen=0`
+ * (try a strength with `&wllinenk=0.3`, a cap with `&wllinens=0.1`).
  */
-export const LINEN_LOOK = { relief: 0.22, coarse: 130, coarseK: 0.5, fade: [0.22, 0.5] as [number, number] };
+export const LINEN_LOOK = { relief: 0.22, coarse: 130, coarseK: 0.5, fade: [0.22, 0.5] as [number, number], swing: 0.05 };
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wllinen') === '0') LINEN_LOOK.relief = 0;
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('wllinenk')) LINEN_LOOK.relief = Number(new URLSearchParams(location.search).get('wllinenk'));
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('wllinens')) LINEN_LOOK.swing = Number(new URLSearchParams(location.search).get('wllinens'));
 const LLK = { on: LINEN_LOOK.relief > 0, f: (v: number) => v.toFixed(4) };
 const LINEN_VERT = /* glsl */ `
 ${CLOTH_GLSL}
@@ -510,6 +516,7 @@ ${
   LLK.on
     ? `  // LINEN_LOOK: the runs of thick threads as relief (the fine runs are the streaks above, the broad ones their own),
   // each faded by its own size in pixels; the tilt is the height's step over half a run, toward the lower side
+  vec3 nFlat = n;
   {
     vec2 mpp = vec2(fwidth(vQ.x), fwidth(vQ.y));
     vec2 k1 = 1.0 - smoothstep(${LLK.f(LINEN_LOOK.fade[0])}, ${LLK.f(LINEN_LOOK.fade[1])}, mpp * 380.0);
@@ -540,7 +547,17 @@ ${
   if (!front) col = mix(col, uLining, 0.35);
   // light: wrapped diffuse (linen scatters), a little warp sheen, and light through the cloth
   vec3 irr = hallIrrSoft(vW, n, 0.25);
-  vec3 c = col * irr;
+${
+  LLK.on && LINEN_LOOK.swing > 0
+    ? `  // LINEN_LOOK.swing: the relief's share of the light, soft-capped (a raking light can't draw hard stripes)
+  {
+    vec3 irr0 = hallIrrSoft(vW, nFlat, 0.25);
+    float d = dot(irr, vec3(0.2126, 0.7152, 0.0722)) / max(dot(irr0, vec3(0.2126, 0.7152, 0.0722)), 1e-4) - 1.0;
+    irr = irr0 + (irr - irr0) * inversesqrt(1.0 + d * d / ${LLK.f(LINEN_LOOK.swing * LINEN_LOOK.swing)});
+  }
+`
+    : ''
+}  vec3 c = col * irr;
   vec3 hv = normalize(V + uSunDir);
   float an = pow(max(0.0, 1.0 - abs(dot(mix(Y, X, 1.0 - warpTop), hv))), 18.0) * (1.0 - lod) * 0.25;
   c += uSunCol * sunMask(vW) * an * 0.12;
