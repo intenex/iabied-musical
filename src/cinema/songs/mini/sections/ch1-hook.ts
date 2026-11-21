@@ -105,6 +105,10 @@ const POCKET_PROUD = 0.2;
 /** POCKET's fall (sweep 9: the falling screen showed its status bar and the orb's name 3-4 times over, 8 sharp copies a
  *  frame): more sub-frame samples and a shorter shutter until this long after "pocket", so the blur is one smooth smear */
 const POCKET_BLUR = { samples: 32, shutter: 0.3, after: 0.15 };
+/** POCKET's lens fill (sweep 10, Grade.dofFill): once the phone has landed the shot is back on 8 lens samples, and the
+ *  out-of-focus topstitching at the frame's left showed as two or three sharp copies of each thread; with the fill each
+ *  melts into one soft line. 1 = on (1.3 to 1.5 is creamier), 0 = off. Only what is far out of focus changes */
+const POCKET_FILL = 1;
 const POCKET_CAM = { l: { pos: V(2.3, -0.4, 6.6), look: V(0.0, 0.35, 0), fov: 28 }, p: { pos: V(1.6, -0.6, 8.6), look: V(0.0, 0.2, 0), fov: 46 } };
 /** CITY: the camera (crowd coords); the lit share grows from cfg.lit0 to cfg.lit */
 /** CITY: across the rooftops from just above them, the towers against the city's hazy sky (a slow push) */
@@ -674,6 +678,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       const G = cin.grade;
       if (inCity) Object.assign(G, CROWD_GRADE);
       else Object.assign(G, ROOM_GRADE);
+      if (shot === 'POCKET') G.dofFill = POCKET_FILL;
       if (shot === 'RIPPLE') G.bloom += 0.15 * c.cue.tap;
       G.bloom += 0.1 * kick;
     },
