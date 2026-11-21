@@ -68,6 +68,7 @@ Record: `docs/progress/mv/sweep8/02.md`. The constants a later editor will want:
 - **The ape's brain and brow:** `BRAIN_PEAK` (v1.ts), `uBrainSoft` in `buildApe` and the brow's cones (pieces.ts; they belong to the cranium's fur, bone 6, and blend into the forehead).
 - **The small captions:** `CHIP_K`, `CHIP_GAP` (v1.ts: the whale's and bacteria's chips), `CLOCK_LABEL` (ch-one.ts: the clock's title, steps, EACH STEP FASTER), `EINSTEIN_NOTE` (bridge.ts: bone type, up from "Einstein", it shrinks to fit another language).
 - **Lyric places:** 9:16's Moon shot `MOON_LYRIC_P` (ch-one.ts), 9:16's cards `CARDS_LYRIC_P` (ch-three.ts): each on the dark board, off the pale near tiles.
+- **16:9 Moon shot's foot shade:** `MOON_FOOT` (ch-one.ts: `from`/`to` as fractions of the frame's height, `k` the black at the foot; k 0 = the old picture). A soft graduated shade over the lit board under the read-along for the whole shot (77.6-79.6), so the unsung grey "IN THEIR BLOOD" reads while the lens is still on the board. Drawn on the HUD under the lyric; it cuts in and out with the shot.
 
 ## Sweep 10 round 3 (2026-11-21: the critic's defects)
 Record: `docs/progress/mv/sweep10/02.md`. Each fix is one named constant:
