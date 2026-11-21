@@ -20,6 +20,7 @@ import {
   type FogU,
 } from '../../../heroes/terrain.ts';
 import { SHARED, E_OUTRO } from '../copy.ts';
+import { frame, darkSheetPaper } from '../../../heroes/wd-print.ts';
 import type { OutroTimes } from './bd-time.ts';
 
 /**
@@ -96,6 +97,18 @@ const CAM = {
 };
 /** the grade (the house look: bloom on the light, a soft vignette, a little grain) */
 const GRADE = { bloom: 0.45, bloomRadius: 0.85, vignette: 0.5, contrast: 1.12, grain: 0.05, halation: 0.3 };
+/**
+ * THE CODA ON VIEW 7'S BLACK SHEET (sweep 10, round 3). The Coda was a glowing screen with no paper; the shot before it
+ * is View 7, the sheet inked black. Now the Coda's light is engraved on that same sheet: View 7's night frame stays
+ * (16:9 keeps its cartouche and seal; 9:16 drops them, where the Coda's lines run the frame's full width), and the
+ * sheet's paper lies under the lamp inside it (wd-print `DARK_SHEET`). `vignette`, `halation`: the picture's, lower
+ * than a screen's (the lamp's falloff does the vignette's work). `?wdcoda=0` shows the screen as it was.
+ */
+const CODA_SHEET = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdcoda') === '0'),
+  vignette: 0.3,
+  halation: 0.2,
+};
 const LIFT: [number, number, number] = [0.0008, 0.001, 0.0018];
 /** the Coda's type: bone caps, the heading a little smaller; box as fractions of the frame (l 16:9, p 9:16) */
 const TYPE = { l: { x: 0.12, y: 0.07, w: 0.76, h: 0.3 }, p: { x: 0.08, y: 0.07, w: 0.84, h: 0.34 } };
@@ -381,10 +394,10 @@ export class Coda {
     const G = cin.grade;
     G.bloom = GRADE.bloom;
     G.bloomRadius = GRADE.bloomRadius;
-    G.vignette = GRADE.vignette;
+    G.vignette = CODA_SHEET.on ? CODA_SHEET.vignette : GRADE.vignette;
     G.contrast = GRADE.contrast;
     G.grain = GRADE.grain;
-    G.halation = GRADE.halation;
+    G.halation = CODA_SHEET.on ? CODA_SHEET.halation : GRADE.halation;
     G.lift = LIFT;
     G.flash = 0.05 * Math.exp(-Math.max(0, t - C.swell) / 0.12) * (t >= C.swell ? 1 : 0);
     G.flashColor = [0.7, 0.8, 1.0];
@@ -398,6 +411,11 @@ export class Coda {
     const c = cin.hud;
     const out = 1 - smooth(seg(t, C.drop - 0.2, C.drop + 1.0));
     if (out <= 0) return;
+    // CODA_SHEET: View 7's black sheet stays under the Coda (the frame and the paper first, the words over them)
+    if (CODA_SHEET.on) {
+      darkSheetPaper(cin, { alpha: out });
+      frame(cin, { view: 7, night: true, alpha: out, parts: cin.portrait ? { cartouche: false, seal: false } : {} });
+    }
     const B = cin.portrait ? TYPE.p : TYPE.l;
     const box = { x: B.x * cin.W, y: B.y * cin.H, w: B.w * cin.W, h: B.h * cin.H };
     // the heading: CODA between two rules
