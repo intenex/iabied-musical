@@ -91,8 +91,9 @@ const ARRIVE_SHUTTER = 0.3;
 const CH3_BREACH_AFTER_TEST = 0.55;
 /** ch3: the stamp lands this long after "want" in "Call it what you want, it's the same" */
 const STAMP_AFTER_WANT = 0.06;
-/** ch3: the quiet card fades in this long after "test" (it needs ~3.5 s to read before the outro) */
-const CODA_AFTER_TEST = 1.65;
+/** ch3: the quiet card fades in this long after "test" (it needs ~3.5 s to read before the outro; sweep 10 r3: 1.65 left
+ *  it about 3 s, shared with the sung line and the promotion, so it now lands 0.65 s sooner, as the breach's debris settles) */
+const CODA_AFTER_TEST = 1.0;
 /**
  * the slam's light accent (round 3). r2 lit every letter's landing with a full-frame flash (0.18 of white, the red
  * wall +0.5, the key +60 %), so the frame blinked at up to 15 Hz through IT WENT HARD (review-c, No. 04 item 1: a
@@ -107,10 +108,15 @@ const SLAM_GLOW = { wall: 0.12, key: 0.16, face: 0.15, bloom: 0.04, tau: 0.55, a
  *  and the red strobed: 4 red flashes a second at 177.4 in ch3) */
 const SLAM_BARS_IN = 0;
 const BREACH_GLOW = { exposure: 0.05, bloom: 0.08, promoExposure: 0.08, promoBloom: 0.12, tau: 0.45, attack: 0.1 };
+/** sweep 10 r3, ch3's vault shot (the promotion): pixels brighter than this feed the bloom as if they were this bright
+ *  (the base's Grade.bloomCap; the picture itself is untouched). The breach light's pool beside the pawn bloomed into a
+ *  featureless white blob over the far squares and behind IT WENT HARD (184.6-187.0); capped, the lit squares show
+ *  through it. undefined switches it off */
+const PROMO_BLOOM_CAP: number | undefined = 1.0;
 /** the shared look in all three choruses (sweep 10; the options: docs/progress/mv/sweep10/look.md). ao: the dark where a
  *  piece meets the board and in the vault's corners; contact: the short shadow at each foot, cast from the key; film:
  *  the filmic curve (deeper blacks, cleaner reds, whites that hold). 0 switches one off */
-const LOOK = { ao: 0.7, contact: 0.6, film: 1 };
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
 /** the base grade (shots add their light accents on top) */
 const GRADE ={ exposure: 1.0, bloom: 0.32, halation: 0.2, vignette: 0.42, grain: 0.05, saturation: 1.08, contrast: 1.08 };
 /** light levels (illuminance at each spot's target): key on the board, key on paper, rim, ambient fill */
@@ -132,6 +138,10 @@ const SLAM_GAP = 0.55;
 const CARD_FLEX = 0.8;
 /** the dictionary card's size in the world (CARD_SIZE × this) */
 const CARD_SCALE = 0.8;
+/** ch3's flat card: how far its centre rises per unit of its tilted half-width (1 = the low edge just on the table) */
+const CARD_REST_K = 1.04;
+/** 16:9: the vault shot's read-along centre (0..1 of the frame's width; the kit's default is 0.5) */
+const VAULT_LYRIC_X = 0.46;
 
 type Shot = 'open' | 'card' | 'moves' | 'same' | 'slam' | 'vault';
 interface Span {
@@ -650,7 +660,11 @@ const section: CinemaSection = {
       if (sp.shot === 'same') {
         // the card lies on the table in front of the board; the stamp comes straight down onto it
         const at = STAMP_AT(P);
-        W.card.group.position.copy(at).add(V3(0, f3.lift * 0.25 + (1 - easeOutExpo(seg(t, sp.t0, sp.t0 + 0.3))) * 1.6, 0));
+        // sweep 10 r3: once the flip has landed, the card turns about its long axis in its settle, so a tilted card's low edge rests on the table instead of
+        // sinking into it (the flip's settle tilts it ~9 degrees after it lands: its left half went under the table for
+        // three frames, 175.27-175.33, a hard black edge across the headword)
+        const tilt = t < T.call4 + 0.18 ? 0 : Math.abs(Math.sin(Math.PI * clamp01(f3.flip))) * (CARD_SIZE.w / 2) * CARD_SCALE * CARD_REST_K;
+        W.card.group.position.copy(at).add(V3(0, Math.max(tilt, f3.lift * 0.25 + (1 - easeOutExpo(seg(t, sp.t0, sp.t0 + 0.3))) * 1.6), 0));
         W.card.group.rotation.set(-Math.PI / 2, 0, P ? 0 : 0.05);
         W.card.block.visible = st.visible;
         // the block comes down where the ink lands (STAMP_ON_CARD, the card's lower right), turned with it
@@ -869,6 +883,7 @@ const section: CinemaSection = {
     G.contrast = GRADE.contrast;
     G.flash = 0;
     G.ao = LOOK.ao;
+    G.aoAngle = LOOK.aoAngle;
     G.contact = LOOK.contact;
     G.film = LOOK.film;
     G.contactLight = world?.lights.key;
@@ -880,6 +895,7 @@ const section: CinemaSection = {
       const pr = v === 2 ? kick(t, T.hard6 + 0.12, BREACH_GLOW.tau, BREACH_GLOW.attack) : 0;
       G.exposure = GRADE.exposure + BREACH_GLOW.exposure * br + BREACH_GLOW.promoExposure * pr;
       G.bloom = GRADE.bloom + BREACH_GLOW.bloom * br + BREACH_GLOW.promoBloom * pr;
+      if (v === 2) G.bloomCap = PROMO_BLOOM_CAP;
     }
   },
   hud(ctx, t) {
@@ -935,6 +951,10 @@ const section: CinemaSection = {
       case 'open':
         // ch2's first word overlaps verse 1's last line: the lyric kit lifts the outgoing line out of the way
         return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+      case 'vault':
+        // sweep 10 r3, 16:9: a touch left of centre, so the line's end stays on the squares (it ran onto the rail and
+        // over its rank numeral at 36 s)
+        return { place: P ? 0.86 : 'low', x: P ? 0.5 : VAULT_LYRIC_X, theme: 'night', pulse };
       default:
         return { place: P ? 0.86 : 'low', theme: 'night', pulse };
     }

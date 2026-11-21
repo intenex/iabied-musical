@@ -1816,8 +1816,25 @@ export class CassetteDeck {
 }
 
 // ================================================================ the pile
+const pileTone = new THREE.Color();
+/**
+ * Sweep 10, round 3 (critic 3's defect 5): every sheet in a pile carried the copy's print with its dark copier border,
+ * so wherever a lower sheet stuck out, a black sliver showed: the piles' edges read as ragged black-and-white blocks
+ * (43.8-45.6, 90.2-92.0, the final's desk). Now only the TOP sheet shows the print; the sheets under it show plain
+ * paper where they stick out, each a slightly different tone, so the fan reads as separate sheets.
+ * Before frame: `&pilepaper=0`.
+ */
+export const PILE_LOOK = {
+  /** false = the print on every sheet (`&pilepaper=0`) */
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('pilepaper') === '0'),
+  /** the plain sheets' paper, and how far their tone varies sheet to sheet (0 = all the same) */
+  paper: '#EFEDE6',
+  tone: 0.16,
+};
 export class CopyPile {
   group = new THREE.Group();
+  /** the top sheet's print (PILE_LOOK) */
+  private topSheet: THREE.Mesh | null = null;
   private inst!: THREE.InstancedMesh;
   private flying!: THREE.Mesh;
   private max = 200;
@@ -1835,12 +1852,17 @@ export class CopyPile {
     const map = o.art ? tex(o.art) : null;
     const geo = new THREE.BoxGeometry(p.w, 0.0005, p.h);
     const side = stdMat(cin, { color: '#E9E7E0', roughness: 0.95 });
-    const top = stdMat(cin, { color: '#FFFFFF', map: map ?? undefined, roughness: 0.9 });
+    const top = PILE_LOOK.on ? stdMat(cin, { color: PILE_LOOK.paper, roughness: 0.92 }) : stdMat(cin, { color: '#FFFFFF', map: map ?? undefined, roughness: 0.9 });
     p.inst = new THREE.InstancedMesh(geo, [side, side, top, side, side, side], p.max);
     p.inst.count = 0;
     p.group.add(p.inst);
     const fg = new THREE.PlaneGeometry(p.w, p.h);
     fg.rotateX(-Math.PI / 2);
+    if (PILE_LOOK.on) {
+      p.topSheet = new THREE.Mesh(fg, stdMat(cin, { color: '#FFFFFF', map: map ?? undefined, roughness: 0.9 }));
+      p.topSheet.visible = false;
+      p.group.add(p.topSheet);
+    }
     p.flying = new THREE.Mesh(fg, stdMat(cin, { color: '#FFFFFF', map: map ?? undefined, roughness: 0.9, side: THREE.DoubleSide }));
     p.group.add(p.flying);
     p.shadow = contactShadow(p.w, p.h, 0.5);
@@ -1863,6 +1885,18 @@ export class CopyPile {
       q.setFromEuler(e);
       m.compose(pos, q, one);
       this.inst.setMatrixAt(i, m);
+      if (this.topSheet) {
+        // each plain sheet its own tone; the print lies on the top one
+        this.inst.setColorAt(i, pileTone.setScalar(1 - PILE_LOOK.tone * hash(this.seed * 5.3 + i * 0.91)));
+        if (i === n - 1) {
+          this.topSheet.position.set(pos.x, pos.y + 0.0003, pos.z);
+          this.topSheet.quaternion.copy(q);
+        }
+      }
+    }
+    if (this.topSheet) {
+      this.topSheet.visible = n > 0;
+      if (this.inst.instanceColor) this.inst.instanceColor.needsUpdate = true;
     }
     this.inst.count = n;
     this.inst.instanceMatrix.needsUpdate = true;
