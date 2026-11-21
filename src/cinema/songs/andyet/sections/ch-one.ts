@@ -104,9 +104,15 @@ const RECOIL_AFTER_ECHO1 = 0.25;
 /** the echo shot (the second echo stamp) cuts in this long before the second "yet" */
 const ECHO_LEAD = 0.34;
 /** slam3's insert: distance from the card (m) and how far the aim sits toward the camera (lifts the card in frame, clear of the lyric) */
-const INSERT = { d: 0.56, dP: 0.52, elev: 1.12, lift: 0.035, liftP: 0.04 };
+const INSERT = { d: 0.66, dP: 0.52, elev: 1.12, lift: 0.075, liftP: 0.04 };
 /** the bootprint macro cuts in this long before "blood" */
 const BOOT_LEAD = 0.1;
+/**
+ * the bootprint macro on the Moon card (sweep 10 round 3: off). It held only 79.60-79.83, seven frames between the Moon
+ * shot and the slam3 insert: a stutter in which the card couldn't be read, and the Moon line lay over the card's own
+ * "THE MOON". Off, the Moon shot holds to the slam3 cut. true brings the insert back (it cuts in BOOT_LEAD before "blood").
+ */
+const BOOT_INSERT = false;
 /** the Saturn V lifts off over this long from "rocket" (B's rise 0..1) */
 const LIFTOFF = 1.0;
 /** where the Moon shot's tilt aims (the Moon lowers over the table centre, A's layers.moon) */
@@ -152,7 +158,7 @@ export function setup1(ctx: SectionCtx, rig: ChorusRig): Ch1 {
     S('slam2', T.ay2 - 0.52),
     S('run', T.tamed - CUT_LEAD),
     S('moon', T.walked - CUT_LEAD),
-    S('boot', T.blood - BOOT_LEAD),
+    ...(BOOT_INSERT ? [S('boot', T.blood - BOOT_LEAD)] : []),
     S('slam3', T.ay3 - CUT_LEAD - 0.1),
     S('recoil', T.echo1 + RECOIL_AFTER_ECHO1),
     S('echo', T.echo2 - ECHO_LEAD),

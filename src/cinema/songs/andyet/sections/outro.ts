@@ -194,6 +194,13 @@ const ORBIT_LEAD = 0.45;
  * 194.5); FB.close / FB.crane are those times, used only if the score has no outro.
  */
 const CLOSE_BAR = 6;
+/**
+ * the close on one human mask (sweep 7, fifth pass) is OFF since sweep 10 round 3: a pale mask with lidded, hollow eyes
+ * filled the frame for 5.3 s under the cube's light from below and read as eerie and unexplained (critic3 defect 4; the
+ * user has turned down scary faces before). Off, the low orbit holds on to the crane (it already ran its course to
+ * `T.crane`, so nothing else moves). true brings the close back (CLOSE, CLOSE_LIGHT, MIRROR still tune it).
+ */
+const CLOSE_SHOT = false;
 const CLOSE_LEAD = 0.09;
 const CRANE_BAR = 8;
 const CRANE_LAG = 0.09;
@@ -203,7 +210,14 @@ const END_CARD_AT = 201.5;
  *  the bottom centre, so the card sits in the dark to its left (centred, it ran into the figure's head) */
 const END_CARD_X = { L: 0.28, P: 0.27 };
 /** the nameplate lights and the ember dies from "(Said" ; the frame fades to black over [end - a, end - b] */
-const FADE = [1.4, 0.1] as const;
+const FADE = [0.55, 0.05] as const;
+/**
+ * "(Said the AI)", the song's twist (sweep 10 round 3): its size (the kit's scale; it was 1.0, the smallest lyric in the
+ * film: a whisper's echo is drawn at two thirds) and its place (fraction of the frame height, 16:9 / 9:16). With FADE at
+ * [0.55, 0.05] the picture holds whole until 209.26, so "AI" (208.14) is lit a full second before the fade (it began at
+ * 208.41, 0.3 s after "AI", and was black by 209.4).
+ */
+const SAID_LYRIC = { scale: 2.0, place: 0.6, placeP: 0.58 };
 /** E's bridge leaves these: the player's scale, the pieces' scale and their spots beside NOW */
 const PLAYER_SCALE = 1.93;
 const PIECE_SCALE = 0.55;
@@ -265,7 +279,7 @@ function shotAt(T: T, t: number): Shot {
   if (t < T.moves + BAG_CUT_AFTER) return 'move';
   if (t < T.bag + ORBIT_LEAD) return 'bag';
   if (t < T.close) return 'peer';
-  if (t < T.crane) return 'close';
+  if (t < T.crane) return CLOSE_SHOT ? 'close' : 'peer';
   return 'crane';
 }
 
@@ -635,7 +649,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!T) return { font: 'mono', theme: 'blue' };
     // the AI: robot mono in Cherenkov blue; "(Said the AI)": a red whisper above the end card
-    if (t > T.said - 1.0) return { font: 'mono', theme: 'red', place: P ? 0.6 : 0.62, scale: 1.0 };
+    if (t > T.said - 1.0) return { font: 'mono', theme: 'red', place: P ? SAID_LYRIC.placeP : SAID_LYRIC.place, scale: SAID_LYRIC.scale };
     // the move plays out on the board (the route and the plan for the next squares): landscape puts the line high,
     // portrait at the foot of the frame (the player is at the top)
     if (shotAt(T, t) === 'move') return { font: 'mono', theme: 'blue', place: P ? 0.9 : 'high', scale: 1.08, width: P ? 0.9 : 0.8 };

@@ -56,6 +56,13 @@ const PILE_AFTER = 0.2;
 /** god hands: metres per hand unit (a hand is ~1.7 units, wrist to elbow included); their sleeves run this far up the arm (hand units) */
 const HAND_SCALE = 0.21;
 const SLEEVE = 3.5;
+/**
+ * 9:16 only (sweep 10 round 3): in each card's shot the cards already dealt (and their seals) sit this much darker, as
+ * if out of the candle's pool, so their big words ("CLAWS FANGS SNACK") don't compete with the read-along that lies
+ * across them at the frame's foot (62.2-65.9). 0 = the old picture. 16:9 keeps them lit (the lyric clears them there).
+ * The pile shot (P5) and chorus 1 show every card lit again (it's a cut).
+ */
+const OLD_CARD_DIM = 0.85;
 const GRADE = { bloom: 0.42, bloomRadius: 0.85, halation: 0.32, vignette: 0.45, grain: 0.06, contrast: 1.07 };
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -261,8 +268,10 @@ const section: CinemaSection = {
       // the god's hand deals it: the card rides the grip, is let go, slaps down on the word, skids into its PILE rest
       const d = dealMotion(t, { rest: PILE[i], tLand: tl, from: outOf(g), cardScale: CARD_SCALE, handScale: HAND_SCALE, groupScaled: false, ...DEAL });
       card.group.visible = d.cardVisible;
-      card.set({ ...d.card, scale: CARD_SCALE, flip: 0, dim: 0 });
-      W.seals[i].set(sealMotion(t, T.seal[i]));
+      // (9:16: a card dealt in an earlier shot steps back into the dark: OLD_CARD_DIM)
+      const dim = cin.portrait && s < 4 && i < s ? OLD_CARD_DIM : 0;
+      card.set({ ...d.card, scale: CARD_SCALE, flip: 0, dim });
+      W.seals[i].set({ ...sealMotion(t, T.seal[i]), dim });
       const hand = W.hands[i];
       hand.group.visible = d.handVisible;
       if (d.handVisible) {
@@ -293,7 +302,10 @@ const section: CinemaSection = {
   lyrics(ctx, _t): LyricLook {
     const P = ctx.cin.portrait;
     // the taunts are the gods' choir: display caps, low over the near table; the attributions echo under
-    return { theme: 'night', font: 'display', place: P ? 0.84 : 'low', scale: P ? 0.9 : 0.95 };
+    // (echoWithLead, sweep 10 round 3: each "(Said the ...-god)" is sung over the start of the next god's taunt; it stays
+    // under its OWN taunt, which holds dimmed until the tag ends, and the pair rises as the next taunt takes the anchor.
+    // Before, the tag sat under the next taunt and credited the wrong god: critic3 defect 1)
+    return { theme: 'night', font: 'display', place: P ? 0.84 : 'low', scale: P ? 0.9 : 0.95, echoWithLead: true };
   },
 };
 export default section;
