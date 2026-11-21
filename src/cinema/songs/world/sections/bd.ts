@@ -66,6 +66,16 @@ const SWAP_FADE = 0.15;
  * after "mean". Longer moves are calmer: keep each one's peak under ~25 px a frame (tools/mvqa/camana.py).
  */
 const MOVE_IN = { rise: 0.0, wallFrom: -0.6, wall: 1.7, terraFrom: 1.75, terra: 0.9 };
+/**
+ * 9:16's read-along row (the block's foot, as a share of the frame's height; the kit's 'low' is 0.83). In the tall frame
+ * the book's lower border and cream margin lie across 0.78-0.86 for the first two lines, and the white line sat on
+ * them (sweep 10's critic: grey words on cream, the chequer through "stars"); at 0.915 every line is on the dark
+ * table under the book for the whole section.
+ */
+const LYRIC_PLACE_PORT = 0.915;
+/** 9:16's B2 pose looks this far up the page (0 = its foot, 1 = its head; it was 0.42): lower lifts the book in the
+ * tall frame, so the page's foot and its MERIDIES margin clear the read-along's row */
+const B2_PORT_Y = 0.335;
 /** 9:16's opening pose: this much further back than B1's landing (sweep 9) */
 const B1_PORT_BACK = 1.07;
 /**
@@ -123,7 +133,7 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
     { t0: T.start + 0.15, t1: T.ai + MOVE_IN.rise, tgt: P ? a(0.325, 0.35) : a(0.38, 0.55), off: P ? v(-0.21, 7.95, 4.94) : v(-0.5, 7.4, 4.6), f: 1 },
     // B2: across the gutter to the right page, landing on "wall"; held while the ink spreads, the letters
     // engrave, the treaty draws and the seals stamp
-    { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: a(P ? 1.16 : 1.18, 0.42), off: P ? v(-0.3, 8.6, 6.4) : v(-0.9, 9.6, 7.1), f: 1 },
+    { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: P ? a(1.16, B2_PORT_Y) : a(1.18, 0.42), off: P ? v(-0.3, 8.6, 6.4) : v(-0.9, 9.6, 7.1), f: 1 },
     // B3: to the whole treaty (both seals, TERRA, the young worlds' ink), landing on "mean"; held through B4 as
     // the young worlds surface
     { t0: T.night + MOVE_IN.terraFrom, t1: T.mean + MOVE_IN.terra, tgt: a(H.tgt[0], H.tgt[1]), off: v(H.off[0], H.off[1], H.off[2]), f: 1 },
@@ -202,7 +212,7 @@ const section: CinemaSection = {
       slip(c, box, s.text, { id: `world/bd/${s.id}`, reveal: a, alpha: a, voice: 'caption', sub: s.sub, size: P ? 50 : 56, maxLines: 2 });
     }
   },
-  lyrics: () => ({ ...NIGHT, place: 'low' }),
+  lyrics: (ctx) => ({ ...NIGHT, place: ctx.cin.portrait ? LYRIC_PLACE_PORT : 'low' }),
 };
 export default section;
 

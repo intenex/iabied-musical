@@ -8,6 +8,7 @@ import { SHARED } from '../songs/sixteen/copy.ts';
 import { filmLook } from '../songs/sixteen/look.ts';
 import { Trails } from './sh-trails.ts';
 import { TripodCam } from './sh-hall-tripod.ts';
+import { HALL_NIGHT, NIGHT_GLSL, NightFittings, nightOn, nightUniforms, type NightState } from './sh-hall-night.ts';
 
 /**
  * THE HALL: Galvanic's GPU hall at night, the main set of No. 10 "Sixteen
@@ -82,6 +83,10 @@ import { TripodCam } from './sh-hall-tripod.ts';
  *                                          //   release's plunger; flash 0..1 a white pop at the lens
  *     darkroom?: { lamp?: number },        // the red IN USE lamp over the darkroom door (1)
  *     floor?: { reflect?: number },        // mirror strength (0.55)
+ *     night?: { work?, green?, sky?, dust?, dustKey? },  // THE HALL'S NIGHT FITTINGS (sh-hall-night.ts HALL_NIGHT):
+ *                                          //   the work light at the first cross aisle (1), the green window's light
+ *                                          //   on the hall (1), the skylight on the racks (1), dust in the warm key's
+ *                                          //   beam (0; pass 1 on the shots where the key is on the plate camera)
  *   });
  *   hall.anchor(name) -> world point for HUD callouts / look-at targets: 'tripod' | 'lens' | 'timer' | 'glass' |
  *     'printer' | 'panel' | 'door' | 'skylight' | 'pole' | 'darkroom' | 'task' | 'horizon'
@@ -95,6 +100,7 @@ import { TripodCam } from './sh-hall-tripod.ts';
  *   hallCam(cin, name, o?) shoot a named framing (HALL.cams; aspect-aware). o: { dolly?, lift?, fov?, aperture?, focus? }
  *   gradeExposure(cin, o?)  THE EXPOSURE's grade (real grain, red halation around every light, teal shadows,
  *                           warm highlights: colour film pushed through a long exposure)
+ *                           o.toe: the film curve's toe lift (HALL_NIGHT.toe; pass 0 for deep blacks)
  *   gradeLog(cin, o?)       THE LOG's grade (cleaner, cooler, flatter)
  *
  *   Your own GPU colouring: fieldGlsl defines
@@ -243,6 +249,8 @@ export interface HallState {
   room?: { light?: number; green?: number; door?: number; fill?: number };
   tripod?: { release?: boolean; wind?: number; shutter?: number; timer?: string; limit?: number; hand?: number; press?: number; flash?: number; visible?: boolean };
   darkroom?: { lamp?: number };
+  /** the hall's night fittings (sh-hall-night.ts): per-shot multipliers, and dust in the key's beam */
+  night?: NightState;
   floor?: { reflect?: number };
   /** THE STREAMS: Sable's thinking as light trails through the racks (see HallStreams) */
   streams?: HallStreams;
@@ -306,6 +314,7 @@ const HALL_GLSL = /* glsl */ `
     float w = 0.25 + below * 0.42;
     return exp(-dxa * dxa / (w * w)) * (1.2 / (1.0 + below * 0.45));
   }
+  ${NIGHT_GLSL}
 `;
 
 const hallUniforms = () => ({
@@ -315,6 +324,7 @@ const hallUniforms = () => ({
   uSpill: { value: 0 },
   uSpillCol: { value: lin(SH.cherenkov) },
   uT: { value: 0 },
+  ...nightUniforms(),
 });
 type HallUniforms = ReturnType<typeof hallUniforms>;
 
@@ -407,7 +417,9 @@ const RACK_FRAG = /* glsl */ `
     vec3 dawn = mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.82, 0.62), uDawn) * uDawn * (0.25 + 0.75 * mainAisle) * (0.4 + 0.6 * smoothstep(0.0, 2.4, y)) * (0.3 + 0.9 * top) * 0.8;
     vec3 H = normalize(V + vec3(0.0, 1.0, 0.0));
     float sp = pow(max(dot(Nw, H), 0.0), 40.0) * bank * 0.25;
-    vec3 c = col * (fluor + spill + dawn + vec3(0.006, 0.012, 0.016)) + sp * vec3(0.8, 0.9, 1.0) + emisC;
+    // the hall's night fittings (sh-hall-night.ts): the work light, the green window, the skylight on tops and upper doors
+    vec3 nightE = nightLight(vW, Nw, ${HALL_NIGHT.work.racks.toFixed(2)}, ${HALL_NIGHT.green.racks.toFixed(2)}) + uSkyAmb * vec3(0.55, 0.68, 0.9) * 0.5 * (0.2 + 0.8 * top) * (0.35 + 0.65 * mainAisle) * smoothstep(0.4, 2.4, y);
+    vec3 c = col * (fluor + spill + dawn + nightE + vec3(0.006, 0.012, 0.016)) + sp * vec3(0.8, 0.9, 1.0) + emisC;
     c = applyHaze(c, vW);
     gl_FragColor = vec4(c, 1.0);
   }`;
@@ -515,6 +527,7 @@ const FLOOR_SHADER = {
       vec3 lit = vec3(0.85, 0.93, 1.0) * bank * 2.6 + uSpillCol * uSpill * pool * 0.45;
       float mainAisle = 1.0 - smoothstep(2.5, 6.0, abs(vW.x));
       lit += mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.82, 0.62), uDawn) * uDawn * mainAisle * 0.9;
+      lit += nightLight(vW, vec3(0.0, 1.0, 0.0), ${HALL_NIGHT.work.floor.toFixed(2)}, ${HALL_NIGHT.green.floor.toFixed(2)}); // the work light's pool, the green window's pool
       vec3 col = base * (lit + vec3(0.01, 0.014, 0.018));
       // the reflection: a half mirror (anti-static vinyl), blurred by its sheen, broken by seams and holes
       if (uHasRefl > 0.5) {
@@ -834,6 +847,7 @@ export class ShHall {
   private lampMat: THREE.MeshBasicMaterial;
   private tripod: TripodCam;
   private hazeMat: THREE.ShaderMaterial;
+  private night: NightFittings;
   /** THE STREAMS (a Trails with the hall's GLSL path family); drive it with update({ streams }) */
   readonly streams: Trails | null = null;
   private A!: Assets;
@@ -1261,6 +1275,9 @@ export class ShHall {
     this.tripod.group.position.copy(HALL.slots.tripod);
     this.tripod.group.rotation.y = HALL.slots.tripodYaw;
     this.group.add(this.tripod.group);
+    // ---- the night fittings: the work light at the first cross aisle, the green window's light, dust in the key
+    this.night = new NightFittings(cin, HALL.slots.lens);
+    this.group.add(this.night.group);
   }
 
   update(cin: Cinema, s: HallState) {
@@ -1325,6 +1342,11 @@ export class ShHall {
     this.roomGreen.intensity = 2.5 * (rm.green ?? 1);
     this.door.rotation.y = -(rm.door ?? 0) * 1.6;
     this.lampMat.color.setRGB(4 * (s.darkroom?.lamp ?? 1), 0.5 * (s.darkroom?.lamp ?? 1), 0.15 * (s.darkroom?.lamp ?? 1));
+    // the night fittings (they fade under the banks and the dawn)
+    const nf = this.night.update(s.t, s.night, rm.green ?? 1, meanBank + (s.dawn ?? 0), U.uSpill.value, U.uSpillCol.value);
+    U.uWork.value.w = nf.work;
+    U.uGreenWin.value.set(HALL_NIGHT.green.color).multiplyScalar(nf.green);
+    U.uSkyAmb.value = nf.sky;
     // floor
     this.floorMat.uniforms.uRefl.value = s.floor?.reflect ?? 0.55;
     // tripod
@@ -1402,8 +1424,10 @@ export function hallCam(cin: Cinema, name: HallCamName, o: { dolly?: number; lif
 }
 
 /** THE EXPOSURE's grade: colour film through a long exposure (grain, red halation, teal shadows, warm lamps) */
-export function gradeExposure(cin: Cinema, o: { exposure?: number; grain?: number; halation?: number; bloom?: number } = {}) {
+export function gradeExposure(cin: Cinema, o: { exposure?: number; grain?: number; halation?: number; bloom?: number; toe?: number } = {}) {
   const g = cin.grade;
+  // the toe lift (sweep 10 round 3): the hall's steel sits just above black on the exposure shots; `toe: 0` = deep blacks
+  g.filmToe = nightOn() ? (o.toe ?? HALL_NIGHT.toe) : 0;
   g.exposure = o.exposure ?? 1.0;
   g.grain = o.grain ?? 0.11;
   g.halation = o.halation ?? 0.7;

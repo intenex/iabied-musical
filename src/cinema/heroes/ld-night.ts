@@ -954,6 +954,21 @@ function skyMesh() {
 }
 
 // ================================================================ the set roof (a real mirror) and its props
+/**
+ * THE WET ROOF'S LOOK (sweep 10, lift 2: the roof mirrors the signs as wet tar does). The page param `?roofwet=0`
+ * shows the roof as it was. Recipes: songs/ladder/EDIT.md "Look (sweep 10)".
+ *   streak  how far the rough tar drags a sign's reflection up and down the frame, in mirror texels (the mirror is half
+ *           the frame's size, so 64 = 128 px at 1080p each way; most of the light stays in the first third of that). The old smear was 9 copies 9 texels apart, so a thin
+ *           tube read as a ladder of faint ghosts; now it is one unbroken streak (each pixel takes its taps at its own
+ *           phase, a fixed pattern on the frame: nothing boils)
+ *   skew    0 = the streak reaches as far up the frame as down; 0.6 = 1.6 times as far toward the lens and 0.4
+ *           times away from it, as on a real wet road
+ *   tar     the rough tar's share of the mirror (was 0.6; puddles are 1)
+ *   damp    0..1 the roof is wet in patches: toward a puddle the film of water is thicker, so the tar there mirrors
+ *           more and smears less (0 = the same tar everywhere)
+ */
+export const ROOF_LOOK = { streak: 64, skew: 0.6, tar: 1.0, damp: 0.6 };
+const roofLookOn = () => !(typeof location !== 'undefined' && location.search.includes('roofwet=0'));
 const ROOF_SHADER = {
   name: 'LdRoof',
   uniforms: {
@@ -961,6 +976,8 @@ const ROOF_SHADER = {
     tDiffuse: { value: null as THREE.Texture | null },
     textureMatrix: { value: new THREE.Matrix4() },
     uTexel: { value: new THREE.Vector2(1 / 960, 1 / 540) },
+    /** ROOF_LOOK: x = streak (0 = the look before sweep 10), y = skew, z = tar, w = damp */
+    uRoofLook: { value: new THREE.Vector4(0, 0, 0.6, 0) },
   },
   vertexShader: /* glsl */ `
     uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;
@@ -968,7 +985,7 @@ const ROOF_SHADER = {
   fragmentShader: /* glsl */ `
     ${LD_GLSL}
     ${NOISE}
-    uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uWet, uFrameT;
+    uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uWet, uFrameT; uniform vec4 uRoofLook;
     varying vec4 vUv; varying vec3 vW;
     // rain rings in a puddle: a few drops per cell per second, each ring expanding and fading
     vec2 ripples(vec2 q, float t){
@@ -992,7 +1009,8 @@ const ROOF_SHADER = {
       vec2 q = vW.xz;
       // roll roofing with seams, gravel grit, puddles where the roof sags
       float seam = 1.0 - smoothstep(0.0, 0.025, abs(fract(q.y / 0.91) - 0.5) * 0.91 - 0.43);
-      float pud = smoothstep(0.44, 0.52, fbm3(vec3(q * 0.16, 1.7)) + 0.08 * vnoise(vec3(q * 1.6, 2.0)));
+      float sag = fbm3(vec3(q * 0.16, 1.7)) + 0.08 * vnoise(vec3(q * 1.6, 2.0));
+      float pud = smoothstep(0.44, 0.52, sag);
       float grit = vnoise(vec3(q * 40.0, 0.0));
       vec2 rip = ripples(q, uFrameT) * pud;
       // the tar's grain as a smooth bump: the gradient of two octaves of noise (raw noise values read as blocks)
@@ -1012,16 +1030,36 @@ const ROOF_SHADER = {
       float sm = mix(9.0, 0.6, pud) + 2.5 / max(dcam, 0.5);
       vec3 r = vec3(0.0); float ws = 0.0;
       float smx = 2.0 / max(dcam, 0.5);
-      for(int k = -4; k <= 4; k++){
-        float w = exp(-float(k * k) * 0.14);
-        vec2 o = vec2((mod(float(k), 2.0) - 0.5) * uTexel.x * smx, float(k) * uTexel.y * sm) * pu.w;
-        r += texture2DProj(tDiffuse, vec4(pu.xy + o, pu.z, pu.w)).rgb * w;
-        ws += w;
+      float tarK = uRoofLook.z;
+      if(uRoofLook.x < 0.5){
+        // the look before sweep 10 (?roofwet=0): 9 copies, 9 texels apart on the tar
+        for(int k = -4; k <= 4; k++){
+          float w = exp(-float(k * k) * 0.14);
+          vec2 o = vec2((mod(float(k), 2.0) - 0.5) * uTexel.x * smx, float(k) * uTexel.y * sm) * pu.w;
+          r += texture2DProj(tDiffuse, vec4(pu.xy + o, pu.z, pu.w)).rgb * w;
+          ws += w;
+        }
+      } else {
+        // ROOF_LOOK: one unbroken streak, longer toward the lens; shorter and brighter where the roof is wetter
+        float damp = smoothstep(0.26, 0.44, sag) * uRoofLook.w;
+        float reach = mix(uRoofLook.x * (1.0 - 0.5 * damp), 2.4, pud) + 10.0 / max(dcam, 0.5);
+        tarK *= 1.0 + 0.3 * damp;
+        // each pixel's taps sit at its own phase (a fixed pattern on the frame), so the taps never line up as copies
+        float ph = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        for(int k = 0; k < 21; k++){
+          float sk = (float(k) + ph) / 21.0 * 2.0 - 1.0;
+          // a bright core at the mirror image and a long tail: the sign stays readable in the roof, its light runs on
+          float w = exp(-abs(sk) * 3.2);
+          float dy = sk * (1.0 + (sk > 0.0 ? uRoofLook.y : -uRoofLook.y)) * reach;
+          vec2 o = vec2((mod(float(k), 2.0) - 0.5) * uTexel.x * smx, dy * uTexel.y) * pu.w;
+          r += texture2DProj(tDiffuse, vec4(pu.xy + o, pu.z, pu.w)).rgb * w;
+          ws += w;
+        }
       }
       r /= ws;
       float nv = clamp(dot(N, V), 0.0, 1.0);
       float F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0);
-      vec3 col = alb * dif * 0.318 * (1.0 - pud * 0.8) + spec * F * 0.6 + r * mix(0.6, 1.0, pud) * mix(0.35, 1.0, F) * uWet;
+      vec3 col = alb * dif * 0.318 * (1.0 - pud * 0.8) + spec * F * 0.6 + r * mix(tarK, 1.0, pud) * mix(0.35, 1.0, F) * uWet;
       gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
     }`,
 };
@@ -1230,6 +1268,7 @@ export class Night {
         for (const k of Object.keys(LD_U)) u[k] = (LD_U as Record<string, THREE.IUniform>)[k];
         for (const k of Object.keys(NU)) u[k] = (NU as Record<string, THREE.IUniform>)[k];
         u.uTexel.value.set(1 / tw, 1 / th);
+        if (roofLookOn()) u.uRoofLook.value.set(ROOF_LOOK.streak, ROOF_LOOK.skew, ROOF_LOOK.tar, ROOF_LOOK.damp);
         // the mirror render gathers lights for its own camera; restore the lens's set afterwards
         const inner = r.onBeforeRender;
         r.onBeforeRender = function (this: Reflector, ...args: Parameters<THREE.Object3D['onBeforeRender']>) {

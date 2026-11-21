@@ -151,6 +151,36 @@ void main(){
   gl_Position = clip;
 }`;
 
+/**
+ * THE ATLAS PAGE AS A PHOTOGRAPHED SHEET (sweep 10, round 3). The page had a lamp and a gutter shade but no surface:
+ * the plate read as a picture on a card. ATLAS_PHOTO gives it what a lamp finds on an old atlas leaf:
+ *   - RELIEF: the laid paper's ribs (fine lines across the page) and chain lines (wide-spaced, down it), its tooth and
+ *     fibres, as a bump the lamp rakes (lit on the lamp's side, shaded on the other), under the ink as on the margin;
+ *   - SHEEN: the aquatint's oily ink catches the lamp softly where the page mirrors it toward the lens, broken by the
+ *     rosin's grain; the reserved paper (stars, lines, letters, margins) stays matt, so the marks sit IN the ink.
+ * Everything is a function of the page's own px and the lamp and lens positions, never of time: the sheen travels
+ * only as the camera does. The relief fades where the page is small on screen (it would alias). `?wdatlas=0` shows
+ * the page as it was.
+ */
+export const ATLAS_PHOTO = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdatlas') === '0'),
+  /** the bump's strength (0 = a flat sheet) */
+  relief: 2.4,
+  /** laid lines: their spacing in plate px (4096 across the spread) and height; chain lines: spacing and height */
+  laid: 7.5,
+  laidH: 0.02,
+  chain: 172,
+  chainH: 0.03,
+  /** the tooth's height and the fibres' */
+  tooth: 0.05,
+  fibre: 0.1,
+  /** the ink's sheen: its strength (HDR units at the mirror point) and how tight it is (higher = a smaller pool) */
+  sheen: 0.0032,
+  sheenPow: 9,
+  /** how strongly the bump breaks the sheen (0 = an even pool of light) */
+  sheenBreak: 8,
+};
+
 const LIGHT_GLSL = /* glsl */ `
 uniform vec3 uLamp, uLampCol, uAmbCol;
 uniform float uLampI;
@@ -177,6 +207,16 @@ uniform vec3 uInk, uInkWet, uPale, uRose, uGold, uCher, uEarth;
 varying vec2 vUv;
 varying vec3 vWorld, vN;
 varying vec4 vClip;
+${ATLAS_PHOTO.on ? `// ATLAS_PHOTO: the laid leaf's height at plate px q (ribs across, chain lines down, tooth, fibres); laidK fades the ribs
+float atlasH(vec2 q, float laidK){
+  float wob = (wdNoise(q * 0.011) - 0.5) * 2.4;
+  float laid = sin((q.y + wob) * ${(2 * Math.PI / ATLAS_PHOTO.laid).toFixed(4)}) * ${ATLAS_PHOTO.laidH.toFixed(4)} * laidK;
+  float cx = abs(fract(q.x / ${ATLAS_PHOTO.chain.toFixed(1)} + 0.31) - 0.5) * ${ATLAS_PHOTO.chain.toFixed(1)};
+  float chain = (1.0 - smoothstep(0.0, 4.0, cx)) * ${ATLAS_PHOTO.chainH.toFixed(4)};
+  float tooth = ((wdNoise(q * 0.42) - 0.5) + (wdNoise(q * 1.1 + 4.2) - 0.5) * 0.5) * ${ATLAS_PHOTO.tooth.toFixed(4)};
+  float fib = (texture2D(uPaperTex, q * 1.6 / 1024.0).r - 0.5) * ${ATLAS_PHOTO.fibre.toFixed(4)};
+  return laid + chain + tooth + fib;
+}` : ''}
 float wallR(float th){ return uWallR * (1.0 + 0.1 * sin(2.0 * th + 1.0) + 0.05 * sin(5.0 * th + 2.0) + 0.025 * sin(11.0 * th + 0.5)); }
 void main(){
   vec2 P = vec2(vUv.x * ${PW.toFixed(2)}, vUv.y);
@@ -239,16 +279,38 @@ void main(){
   col = mix(col, uPale, a2.g * drawn);
   // ---- the lamp
   vec3 n = normalize(vN);
-  vec3 lit = lampLight(vWorld, n);
+  vec3 l = normalize(uLamp - vWorld);
+  vec3 v = normalize(cameraPosition - vWorld);
+${ATLAS_PHOTO.on ? `  // ATLAS_PHOTO: the leaf's surface as a bump (the page's own axes in the world come from the derivatives of its px)
+  vec3 nb = n;
+  {
+    vec3 wx = dFdx(vWorld), wy = dFdy(vWorld);
+    vec2 ux = dFdx(px), uy = dFdy(px);
+    float det = ux.x * uy.y - ux.y * uy.x;
+    float fw = length(fwidth(px));
+    float fine = 1.0 - smoothstep(1.3, 2.6, fw);
+    if(abs(det) > 1e-9 && fine > 0.0){
+      vec3 T = normalize((wx * uy.y - wy * ux.y) / det);
+      vec3 B = normalize((wy * ux.x - wx * uy.x) / det);
+      float laidK = 1.0 - smoothstep(0.7, 1.4, fw);
+      float h0 = atlasH(px, laidK), hx = atlasH(px + vec2(1.5, 0.0), laidK), hy = atlasH(px + vec2(0.0, 1.5), laidK);
+      nb = normalize(n - (T * (hx - h0) + B * (hy - h0)) * fine * ${ATLAS_PHOTO.relief.toFixed(2)});
+    }
+  }
+  vec3 lit = lampLight(vWorld, nb);` : `  vec3 nb = n;
+  vec3 lit = lampLight(vWorld, n);`}
   // gutter shade: the page curls into the shadow of the binding
   float g = abs(vUv.x - 0.5) * 16.0;
   lit *= 0.45 + 0.55 * smoothstep(0.0, 1.4, g);
   vec3 outc = wdToHDR(clamp(col * lit, 0.0, 1.0));
   // wet ink catches the lamp
-  vec3 l = normalize(uLamp - vWorld);
-  vec3 v = normalize(cameraPosition - vWorld);
   float spec = pow(max(dot(reflect(-l, n), v), 0.0), 60.0);
   outc += uLampCol * spec * inked * 0.05 * uLampI;
+${ATLAS_PHOTO.on ? `  // ATLAS_PHOTO: the bitten tone's oily ink mirrors the lamp softly, broken by the rosin's grain; bare paper stays matt
+  float inkA = max(dark * (1.0 - smoothstep(0.3, 0.55, dot(col, vec3(0.299, 0.587, 0.114)))), inked * 0.8);
+  float sheen = pow(max(dot(reflect(-l, nb), v), 0.0), ${ATLAS_PHOTO.sheenPow.toFixed(1)});
+  outc += uLampCol * sheen * inkA * ${ATLAS_PHOTO.sheen.toFixed(4)} * uLampI * (0.55 + 0.9 * aq) * smoothstep(0.0, 1.4, g)
+    * clamp(1.0 + ${ATLAS_PHOTO.sheenBreak.toFixed(1)} * (dot(nb, l) - dot(n, l)), 0.3, 1.8);` : ''}
   // machine light: each star flares blue as the ink reaches it, then goes out under it
   float flare = smoothstep(aw - uFlareW, aw, uFront) * exp(-max(0.0, uFront - aw) / 0.04) * (1.0 - smoothstep(1.08, 1.16, uFront));
   float halo = texture2D(uAux1, auv, 5.0).r;

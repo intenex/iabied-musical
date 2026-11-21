@@ -42,6 +42,36 @@ One control for the whole film, at the top of `src/cinema/heroes/gd-book.ts` bes
 - More options (the lens fill `dofFill`, `aoRadius`, `contactLength`): `docs/progress/mv/sweep10/look.md`, the recipe at its top.
 - Proof pairs: `out/review/mv10/15/`. Record: `docs/progress/mv/sweep10/15.md`.
 
+## Look (sweep 10): cut card has a thickness
+Every piece of the book cut to an outline (the houses, the cards, the stage, the flaps with a `cut`) shows its wall where the lens looks past the outline at a slant: the card's pale core, bright toward the flame, dim away from it. One control, at the top of `src/cinema/heroes/gd-book.ts`: **`CARD`** (drawn in the paper shader, `PAPER_FRAG_MAP`; no new geometry).
+
+| field | what it does | to change |
+|---|---|---|
+| `thick` 0.08 | the card's thickness in cm | 0 switches the wall off; 0.04 is thin paper, 0.12 greyboard |
+| `graze` 0.3 | the widest the wall is ever drawn, at a glancing view (thick / graze) | raise toward 0.5 if a wall reads fat on a card seen edge-on |
+| `core` [0.9, 0.86, 0.76] | the core's colour (linear): paler and less yellow than the aged face | the paper figures' modelled edges take it too (`gd-figures.ts` `edgeMat`, through `cardCore()`) |
+| `turn` 0.7 | how far the wall's light turns from the face's toward a square-cut wall's | lower for a calmer edge (0 = lit as the face) |
+| `slope` 0.12 | the reach (cm) the outline's direction is read over | wider is smoother on slanted edges |
+
+- The before of any shot: add `&card=0` to the studio URL (or `--q '&card=0'` to `render/frames.ts`): no wall, and the figures' old tan edge.
+- The cut outline is read with `textureLod` inside the wall's branch: with `texture2D` the wall drew in beads along slanted edges (38.3, the roofs).
+
+## Lyric hand-offs across a move of the scroll (sweep 10 round 3)
+The rule stays: a scroll changes place only between lines. How to write it so the kit hands the two lines on cleanly (`look.ts`):
+
+| what | where | how |
+|---|---|---|
+| the change comes a hair after the line's last word | `look.ts` `AFTER_LINE` (0.02 s) | `if (t < lineEnd + AFTER_LINE) return <the place it was sung in>`. On the word's own last instant the kit took the line for one sung across the move and drew its last frames in the new place |
+| two lines in one voice with a move between them | `look.ts` `moveAt(t, change)`, `MOVE_SPAN` (0.6 s) | spread `...moveAt(t, lineEnd + AFTER_LINE)` into the looks on both sides: it switches the kit's swap-on-one-scroll (`BOOK.clearFirst`) off round the change, so the older line leaves where it was sung and the newer comes in at its own place. Used in `ch1.ts` (51.72 "Somebody worse…" to the dream's scroll, 55.06 to the pack's) and `ch2.ts` (16:9, 106.65) |
+| a move must be more than 0.03 of the frame | `v1.ts` `WONT_PLACE_P` (0.145) | 9:16's "I won't fail!" sits at 0.145, the town's scroll after it at 0.1: at 0.09 the kit saw no move, and the scroll swelled for the next line under "fail!" and shrank back |
+| a scroll that moves on a camera cut | `rocket.ts` `lyrics()` | key it to the cut's own time (`t < T.tell`, the dur-0 camera key), never a lead before it: 0.05 s early the scroll jumped a frame ahead of the cut (149.80) |
+
+| the engineer's stamp in 9:16 | `rocket-spread.ts` `STAMP_HOVER` (z 18, zP 30, yP 12) | where the stamp comes down from and lifts away to. 9:16's tall frame held the 16:9 hover (18 cm over its row): the stamp appeared whole in one frame, sat three frames, then travelled, and parked again on its way out (162.43, 163.7). In 9:16 it starts `zP` cm up and `yP` cm up the page, out of frame, so it enters and leaves moving. If a new 9:16 framing of the row shows it parked again, raise `yP` |
+
+| a leaf's landing or lift that pops the spread's light | `v1.ts` `TURN_THIN`, `v2.ts` `TURN_IN_THIN` (through 0.8, shadow 0.25, ramp 0.25; ch1's `TURN_THIN` is the model) | a leaf standing between the candle and the spread shadows the far page and is dark on its own far face, and both cleared in one frame as it landed (18.83, 71.90) or dropped in one frame as it lifted (9:16, 34.20). While the leaf turns the candle shines `through` it and the candle's shadows lift to `shadow`, eased over `ramp` s (out over `ramp` after the landing: the standing folds' shadows come back over those frames). A turn that starts in the section before eases in over its own last half second. The leaf's light cap (`LEAF_CAP`) is off while `through` is on: if a leaf burns white under a banner, lower `through` |
+
+Check a hand-off: frames every 1/30 s across it in both aspects (`out/mv915/bin/tstrip.sh`), no line in two places, no two lines on one scroll.
+
 ## Polish pass (2026-10-23, mv-15): the camera's rules, the talking figures, and every new constant
 The user's rule for every camera here: **hold still within a shot, or make one slow, eased move; cut between framings, never whip; no handheld drift.** Every former whip is now a hard cut on a word (chosen by `sub.frameT`, so a cut frame never averages two shots), each held shot creeps in a few per cent, and every page turn is watched in a still wide of the spread. Check any camera edit with the probe (no edits while it runs: each reloads its page):
 ```bash

@@ -207,7 +207,9 @@ const section: CinemaSection = {
       return b;
     };
     if (t < T.rocket - RCUT.word) return P ? low : { ...BOOK, place: 0.86, x: 0.36, align: 'center', width: 0.5 };
-    if (t < T.tell - 0.05) return low;
+    // (on the camera's own cut frame, the dur-0 key at T.tell: 0.05 s before it the scroll jumped to the mother's
+    // place a frame ahead of the cut, 149.80; sweep 10 round 3, critic #4)
+    if (t < T.tell) return low;
     void fixed;
     if (t < T.relax - RCUT.word) return { ...BOOK, ...(P ? BAND_TELL.p : BAND_TELL.l) };
     if (t < T.rockets - RCUT.word) return { ...BOOK, ...(P ? BAND_RELAX.p : BAND_RELAX.l) };

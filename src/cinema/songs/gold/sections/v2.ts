@@ -4,7 +4,7 @@ import { BOOK } from '../look.ts';
 import { GdBook, GdPage, bookGrade } from '../../../heroes/gd-book.ts';
 import { GdFigure, bandLook, preloadRoles } from '../../../heroes/gd-figures.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { seg } from '../../../kit/anim.ts';
+import { seg, smooth } from '../../../kit/anim.ts';
 import { burin, type P } from '../../../heroes/gd-print.ts';
 import { GD_V2 } from '../copy.ts';
 import { v2Times, type V2T } from './c-time.ts';
@@ -29,6 +29,13 @@ import { Chest, Balance, PrinciplesCard, BALANCE } from './c-props.ts';
 // ---------------------------------------------------------------- tweakables (cm, s, rad)
 /** the page turns (start, duration): into v2 (mid-turn as the section opens), to the scales, to the principles */
 const TURN_IN = { at: 71.2, dur: 0.75 };
+/**
+ * the first turn's landing (sweep 10 round 3, critic #5; as ch1's and v1's TURN_THIN): the landing leaf, dark on the
+ * face turned from the flame, lit up in one frame as it lay down (71.90-71.93: the alchemists on the left page went
+ * from black silhouettes to full colour between two frames). Over the turn's last half second the candle shines
+ * `through` the leaf and its shadows lift to `shadow`, eased in over `ramp` s and out over `ramp` s after the landing
+ */
+const TURN_IN_THIN = { through: 0.8, shadow: 0.25, ramp: 0.25 };
 const TURN_SCALES = { at: 79.5, dur: 0.75 };
 const TURN_PRIN = { at: 84.33, dur: 0.66 };
 /**
@@ -365,7 +372,12 @@ const section: CinemaSection = {
 
   update(ctx, sub) {
     const t = sub.t;
-    book.update(t);
+    {
+      const R = TURN_IN_THIN.ramp, land = TURN_IN.at + TURN_IN.dur;
+      const thin = smooth(seg(t, land - 2 * R, land - R)) * (1 - smooth(seg(t, land, land + R)));
+      book.update(t, { through: TURN_IN_THIN.through * thin });
+      book.light.candle.shadow.intensity = 1 + (TURN_IN_THIN.shadow - 1) * thin;
+    }
     // the row's set-up: the room's fill held down so the candle rakes (ROW_LIGHT)
     if (shotAt(sub.frameT).id === 'row') {
       book.light.window.intensity *= ROW_LIGHT.fill;

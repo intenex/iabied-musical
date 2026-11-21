@@ -110,6 +110,14 @@ let echoClimber: Figure;
 
 type Cam = { p: [number, number, number]; tg: [number, number, number]; fov: number; ap: number; focus?: number };
 
+/** 9:16 'list' ("Climb (climb), two-fifty billion", sweep 10, critic 3 #1): from x -4.9 at 10.6 m the frame's right edge
+ *  cut the climber in half while "Climb" was sung. In 9:16 it is now the 'step' shot carried on, with no cut: the same
+ *  frontal lens, from where 'step' ends (x -2.4, 11.6 m back, 2.1 m up), easing back to `d` m and up by `rise`, so the
+ *  whole $250 billion plate AND the ladder with the whole climber are in frame (x -5.7 .. +0.9 m at the ladder). Keep
+ *  `x` and `d0` equal to the end of 'step' (a different angle this close to it would read as a jump cut: the first try
+ *  jumped 97 px in one frame). Climber or plate cut: raise `d` */
+const LIST_P = { x: -2.4, d0: 11.6, d: 12.1, rise: 0.3 };
+
 /** S1..S9 by frame time */
 function shotId(ft: number) {
   if (ft < T.fifty - FIFTY_LEAD) return 'echo';
@@ -149,7 +157,7 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
     case 'list': {
       const e = smooth(seg(t, T.climb[1], T.climb[2]));
       return portrait
-        ? { p: [-4.9 + 0.4 * e, 2.3 + 0.3 * e, 10.6 - 0.5 * e], tg: [-3.0, 3.3, 0], fov: 52, ap: AP.mid }
+        ? { p: [LIST_P.x, 2.1 + LIST_P.rise * e, LIST_P.d0 + (LIST_P.d - LIST_P.d0) * e], tg: [LIST_P.x, 3.3, 0], fov: 52, ap: AP.wide }
         : { p: [-7.6 + 0.6 * e, 2.3 + 0.3 * e, 6.2 - 0.5 * e], tg: [-2.4, LIST_AIM, 0], fov: 36, ap: AP.mid };
     }
     case 'trillion': {

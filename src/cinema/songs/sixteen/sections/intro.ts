@@ -3,9 +3,10 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit, clamp01 } from '../../../kit/anim.ts';
-import { HAND_LOOK, VOICES } from '../look.ts';
+import { handLook, VOICES } from '../look.ts';
 import { SHARED, INTRO } from '../copy.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
+import { HALL_NIGHT } from '../../../heroes/sh-hall-night.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
 import { TimerHand } from './intro-hand.ts';
 import { TIMER } from '../../../heroes/sh-hall-tripod.ts';
@@ -569,14 +570,14 @@ const section: CinemaSection = {
     // ---- grade: the log's world is clean and cool; the exposure gets grain and red halation
     const logWorld = shot === 'I1' || shot === 'I2a' || shot === 'I2' || shot === 'I3' || shot === 'I5';
     if (logWorld) gradeLog(cin, { exposure: shot === 'I1' ? 0.9 : shot === 'I5' ? 0.9 : 0.58 });
-    else gradeExposure(cin, { exposure: shot === 'I4' ? 1.1 : 1.0 });
+    else gradeExposure(cin, { exposure: shot === 'I4' ? 1.1 : 1.0, toe: shot === 'I7' ? HALL_NIGHT.toeClose : undefined }); // I7: the close shot keeps its blacks
     if (shot === 'I8') {
       cin.grade.grain = 0.06;
       cin.grade.halation = 0.35;
     }
     if (shot === 'I4') cin.grade.halation = 0.45;
-    // I7: the hand in close-up takes no screen-space grounding (HAND_LOOK, look.ts)
-    if (shot === 'I7') Object.assign(cin.grade, HAND_LOOK);
+    // I7: the hand in close-up: its own overrides of the film's look (HAND_LOOK, look.ts; `&hand10=0` = before)
+    if (shot === 'I7') Object.assign(cin.grade, handLook());
     cin.grade.flash = flash * 0.85;
   },
 
