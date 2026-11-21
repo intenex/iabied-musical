@@ -107,6 +107,18 @@ const WORKS_CAP = { px: 26, pxP: 32, y: 150, yP: 0.2, pad: 14, slip: 'rgba(243,2
  * read-along (the line lay across the car for the whole shot) and the light stays in frame; the line sits `x`, `place`.
  */
 const TOWN_LYRIC = { drop: 0.05, fov: 40, x: 0.47, place: 0.865 };
+/**
+ * 9:16 town (round 3, second builder): the chase's aim sits this far (m) further toward the bubble's side of the lane, so
+ * the car's PREDICTION bubble stands whole inside the frame's left edge (it was cut by it for the whole shot, 102.8-105.2:
+ * critic3 defect 12). About 9% of the frame's width. 0 = the old picture.
+ */
+const TOWN_AIM_P = 0.03;
+/**
+ * the routes shot (105.14-107.12, round 3 second builder): the Steer line sits high on the bare map paper above the
+ * street grid (16:9 / 9:16, fractions of the frame's height), not low across the red streets and the blue route, where its
+ * unsung second row was grey on cream under red lines (critic3 defect 6). 'low' / 0.86 = the old places.
+ */
+const ROUTES_LYRIC = { place: 0.135, placeP: 0.26 };
 /** the slate's paper slip slides in this long after the section starts (as the pull-out reveals the bright board) */
 const SLIP_IN = 0.55;
 /** balance: the push through the brain lasts this long from the section start */
@@ -598,7 +610,7 @@ function poseTown(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const car = L(st.carX, 0, LANE_Z);
   // predict: a chase from behind the car, the bubble over it, the light ahead
   const chaseP = car.clone().add(P ? V(-0.5, 0.32, 0.14) : V(-0.46, 0.22, 0.27));
-  const chaseQ = L(lerp(st.carX, LIGHT_AT.x, P ? 0.4 : 0.62), P ? 0.12 : 0.1 - TOWN_LYRIC.drop, LANE_Z - (P ? 0.07 : 0.02));
+  const chaseQ = L(lerp(st.carX, LIGHT_AT.x, P ? 0.4 : 0.62), P ? 0.12 : 0.1 - TOWN_LYRIC.drop, LANE_Z - (P ? 0.07 + TOWN_AIM_P : 0.02));
   let p = chaseP, q = chaseQ, fov = P ? 52 : TOWN_LYRIC.fov, focus = chaseP.distanceTo(car.clone().add(V(0.12, 0.08, 0))), ap = 0.004;
   if (FT >= T.cut.routes) {
     // steer: a cut on "Steer" to the map from above, then a slow push (sweep 8: the crane up and the dive back into the car
@@ -951,7 +963,7 @@ const section: CinemaSection = {
       return { theme: 'paper', place: RIVER_LYRIC.place, x: RIVER_LYRIC.x, width: RIVER_LYRIC.w, scale: RIVER_LYRIC.scale };
     }
     if (!P && s === 'town') return { theme: 'paper', place: TOWN_LYRIC.place, x: TOWN_LYRIC.x, width: STEER_LYRIC_W };
-    if (!P && s === 'routes') return { theme: 'paper', place: 'low', width: STEER_LYRIC_W };
+    if (s === 'routes') return { theme: 'paper', place: P ? ROUTES_LYRIC.placeP : ROUTES_LYRIC.place, width: P ? undefined : STEER_LYRIC_W };
     return { theme: 'paper', place: P ? 0.86 : 'low' };
   },
 };
