@@ -355,6 +355,26 @@ const NARROW_W = 110;
 /** the banner's one line (16:9), lettered round the aisles: tight letters, the aisles at the word gaps */
 const BANNER_INSET = 0.1;
 const BANNER_LINE: StuntSpacing = { ...LINE, gap: 2, even: 0, word: 6, wordGaps: 2.5, stretch: [2.0, 0.8, 0.05], size: 2 };
+/**
+ * THE BANNER'S PLATE (sweep 10 round 3; 16:9): SMARTER THAN US was white on the chip blue in one-card strokes, and
+ * thin bright strokes break up into dots between the cards: the critic read pale blue on blue, the weakest words in
+ * the frame, and the banner is the race picture's point. Now a white plate inside the blue (the blue stays as the
+ * banner's frame: `trim` rows of it above and below, `side` cells at each end) with the words in black, as a finish
+ * gantry's panel: thin DARK strokes close up between the cards instead. `&sdbanner=0`: white on blue, as before.
+ * 9:16's one seat-lettered word (SMARTER) is big enough and stays white on blue.
+ */
+export const BANNER_PLATE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbanner') !== '0', trim: 2.6, side: 3, ink: INK.black };
+/** the banner: its blue field over the balcony band from x0 to x1 (cells), 16:9's plate, its words */
+export function banner(p: Picture, L: Layout, text: string, id: string, x0: number, x1: number, wx0: number, wx1: number) {
+  const y = L.band[2][0] + 0.6 * L.aspect;
+  const h = bandH(L, 2) - 1.2 * L.aspect;
+  ap(p, INK.chip, (c) => c.fillRect(x0, y, x1 - x0, h));
+  // (a narrow picture's banner words are lettered in seat space by the section: a-font › seatWords)
+  if (narrow(p)) return;
+  const plate = BANNER_PLATE.on;
+  if (plate) ap(p, INK.white, (c) => c.fillRect(x0 + BANNER_PLATE.side, y + BANNER_PLATE.trim * L.aspect, x1 - x0 - 2 * BANNER_PLATE.side, h - 2 * BANNER_PLATE.trim * L.aspect));
+  bannerWords(p, L, text, plate ? BANNER_PLATE.ink : INK.white, id, wx0, wx1);
+}
 export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: string, x0: number, x1: number) {
   x0 = Math.max(x0, L.bx[2][0] + 2);
   x1 = Math.min(x1, L.bx[2][1] - 2);
@@ -489,9 +509,7 @@ export function race(p: Picture, L: Layout, o: RaceOpts) {
   // the finish banner in the balcony band: chip blue (where the race is going: a mind smarter than every human)
   if (o.banner) {
     const [b0, b1] = L.bx[2];
-    ap(p, INK.chip, (c) => c.fillRect(b0 + 1, L.band[2][0] + 0.6 * L.aspect, b1 - b0 - 2, bandH(L, 2) - 1.2 * L.aspect));
-    // (a narrow picture's banner words are lettered in seat space by the section: a-font › seatWords)
-    if (!narrow(p)) bannerWords(p, L, o.bannerText, INK.white, 'intro/finish', b0 + 3, b1 - 3);
+    banner(p, L, o.bannerText, 'intro/finish', b0 + 1, b1 - 1, b0 + 3, b1 - 3);
   }
 }
 
@@ -658,8 +676,7 @@ export function ramp(p: Picture, L: Layout, o: RampOpts) {
   // the summit: the same banner they all race for
   const [bb0, bb1] = L.bx[2];
   const inset = narrow(p) ? 0.02 : 0.1;
-  ap(p, INK.chip, (c) => c.fillRect(bb0 + (bb1 - bb0) * inset, L.band[2][0] + 0.6 * L.aspect, (bb1 - bb0) * (1 - 2 * inset), bandH(L, 2) - 1.2 * L.aspect));
-  if (!narrow(p)) bannerWords(p, L, o.bannerText, INK.white, 'v1/ramp-finish', bb0 + (bb1 - bb0) * (inset + 0.03), bb1 - (bb1 - bb0) * (inset + 0.03));
+  banner(p, L, o.bannerText, 'v1/ramp-finish', bb0 + (bb1 - bb0) * inset, bb1 - (bb1 - bb0) * inset, bb0 + (bb1 - bb0) * (inset + 0.03), bb1 - (bb1 - bb0) * (inset + 0.03));
   // the climbers: two up each slope (one when narrow, bigger), a stride per beat (never reaching it in the shot)
   const nc = narrow(p) ? 1 : 2;
   const s = Math.min(bandH(L, 1) * 0.92, W * (narrow(p) ? 0.27 : 0.2));
