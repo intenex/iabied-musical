@@ -181,6 +181,25 @@ export function rowPower(m: number) {
   return 0;
 }
 const ROW_AXIS = new THREE.Vector3(0, ROW.aimY - ROW.y, HANGING_OFF_FOR_AIM - ROW.z).normalize();
+/**
+ * THE LAMPS' POOL ON THE CLOTH (sweep 10 round 3, look row 4): each picture lamp throws a pool down the cloth, so the
+ * hanging reads as a lit object in a room and not as an evenly lit strip. It shapes the lamps' light only (the hall's
+ * cool fill is untouched, so the falloff goes cooler as it goes darker), and only in the shaders: the exposure meter
+ * (`rowE`) reads the even row as before, so no shot's exposure moves.
+ *   `between` how far the light dips midway between two lamps at the cloth's top edge (0 = even);
+ *   `merge`   the share of that dip left at the hem (the pools spread and run together on the way down);
+ *   `hem`     how far the light dips from the top edge to the hem (0 = even);
+ *   `heart`   x the light under a lamp at the top edge (set so the picture's band, mid-cloth, keeps its mean: with
+ *             these numbers 1.01 x the even row; the lamps are about a third of the cloth's light, so a pixel moves by 5-10%);
+ *   `y`       world y the falloff runs between (just under the hem, just over the top edge);
+ *   `reach`   the pool applies this near the north wall (m off it: whole, gone).
+ * A/B without editing: `--q "&wlpool=0"` is the even row (the before); `&wlpool=2` doubles the falloff.
+ */
+export const ROW_POOL = {
+  between: 0.55, merge: 0.4, hem: 0.48, heart: 1.65,
+  y: [1.24, 1.84] as [number, number], reach: [0.3, 0.7] as [number, number],
+};
+const ROW_POOL_QP = typeof location !== 'undefined' && new URLSearchParams(location.search).has('wlpool') ? Number(new URLSearchParams(location.search).get('wlpool')) : 1;
 /** the row's light on a surface at p facing n, per unit power */
 export function rowE(p: THREE.Vector3Like, n: THREE.Vector3Like) {
   let e = 0;
@@ -526,6 +545,13 @@ vec3 wlLampIrr(vec3 p, vec3 n, float wrap){
 bool wlRowOn(){ return uRowCol.r + uRowCol.g + uRowCol.b > 1e-5; }
 float wlRowLive(float x){ return (x >= ${f(ROW.spans[0][0])} && x <= ${f(ROW.spans[0][1])}) || (x >= ${f(ROW.spans[1][0])} && x <= ${f(ROW.spans[1][1])}) ? 1.0 : 0.0; }
 const vec3 WL_ROW_AXIS = vec3(0.0, ${f(ROW_AXIS.y)}, ${f(ROW_AXIS.z)});
+// the lamps' pool on the cloth (see ROW_POOL): 1 where the row stays even
+float wlRowPool(vec3 p){
+  float c = 0.5 + 0.5 * cos(6.2831853 * (p.x - ${f(ROW.x0)}) / ${f(ROW.pitch)});
+  float v = smoothstep(${f(ROW_POOL.y[0])}, ${f(ROW_POOL.y[1])}, p.y);
+  float g = ${f(1 + (ROW_POOL.heart - 1) * ROW_POOL_QP)} * (1.0 - ${f(ROW_POOL.hem * ROW_POOL_QP)} * (1.0 - v)) * (1.0 - ${f(ROW_POOL.between * ROW_POOL_QP)} * (1.0 - c) * mix(${f(ROW_POOL.merge)}, 1.0, v));
+  return mix(g, 1.0, smoothstep(${f(ROW_POOL.reach[0])}, ${f(ROW_POOL.reach[1])}, p.z));
+}
 float wlRowE(vec3 p, vec3 n, float wrap, out vec3 nearL){
   float e = 0.0; float best = 1e9; nearL = vec3(0.0, 1.0, 0.0);
   float i0 = floor((p.x - ${f(ROW.x0)}) / ${f(ROW.pitch)});
@@ -539,6 +565,7 @@ float wlRowE(vec3 p, vec3 n, float wrap, out vec3 nearL){
     e += max(ndl, 0.0) * cone / (r2 + 0.02);
     if (r2 < best) { best = r2; nearL = L; }
   }
+  ${ROW_POOL_QP > 0 ? 'e *= wlRowPool(p);' : ''}
   return e;
 }
 vec3 wlRowIrr(vec3 p, vec3 n, float wrap){

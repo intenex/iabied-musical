@@ -453,6 +453,17 @@ export const MACRO_LOOK = {
   steelEnv: 0.9, steelSpec: 0.8, steelCloth: 0.75, ground: 0.8,
 };
 const MACRO_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlmacro') === '0');
+/**
+ * A LAID THREAD STAYS ONE THREAD UNDER LATER FILLS (sweep 10 round 3, the macro's leftover): a laid or satin thread is
+ * cut into pieces where later fills cross it (each piece hides while its fill is stitched). A piece shorter than
+ * `min` x the thread's width was dropped as too short to stitch, so where two later fills come that close to each
+ * other the linen showed through the fill as a small hole (the hill under the needle macro, 236.4-240.1: about ten).
+ * `join`: a short piece that continues a neighbouring piece of the same thread is kept (it is the same thread, with
+ * no end of its own); a short piece on its own (a sliver at the shape's edge) is still dropped.
+ * A/B without editing: `--q "&wlmend=0"`.
+ */
+export const LAID_MEND = { join: true, min: 0.5 };
+const LAID_MEND_ON = LAID_MEND.join && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlmend') === '0');
 const MLK = (v: number) => v.toFixed(4);
 
 // ---------------------------------------------------------------- THE LINEN
@@ -1690,10 +1701,14 @@ export class StitchWork {
           const pieces: [number, number, number][] = cutPolys.length ? splitIv(segs, cutsAt(y)) : segs.map(([a2, b2]) => [a2, b2, -1]);
           for (let pi = 0; pi < pieces.length; pi++) {
             const [xa, xb, hide] = pieces[pi];
-            if (xb - xa < w * 0.5) continue;
             // a laid thread crossing under a later fill is one thread: it only dives at the shape's own edges
             const prev = pieces[pi - 1];
             const next = pieces[pi + 1];
+            if (xb - xa < w * LAID_MEND.min) {
+              // too short to stitch on its own; LAID_MEND: kept where it continues a neighbouring piece
+              const joins = (prev && Math.abs(prev[1] - xa) < 1e-9) || (next && Math.abs(next[0] - xb) < 1e-9);
+              if (!LAID_MEND_ON || !joins || xb - xa < w * 0.02) continue;
+            }
             const dive = (prev && Math.abs(prev[1] - xa) < 1e-9 ? 0 : 1) + (next && Math.abs(next[0] - xb) < 1e-9 ? 0 : 2);
             this.thread(item, back([xa, y]), back([xb, y]), tw, it.kind === 'satin' ? w * 0.18 : 0, metal ? metalAlb(it.color) : col, metal ? KIND.gilt : it.kind === 'satin' ? KIND.wool : KIND.laid, { hide, dive });
           }
