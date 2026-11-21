@@ -153,6 +153,16 @@ function patchEnd(T: St['T'], i: number) {
 }
 /** S8's cut back out to the whole page lands this long before "knows"; its held framings creep by `creep` */
 const END_CUT = { all: 0.3, creep: 0.04 };
+/** S8's last framing (the whole page on "knows"), 16:9: the share of the frame kept for the read-along (`low`) and the
+ *  page width framed. (Sweep 10 round 3, critic 3's defect 8: at low 0.2 the card's top edge cut the bolt drawing's
+ *  dimension and the red Earth pin, scraps of both poking out above it.) `on` false = the old framing (`&s8frame=0`) */
+const S8_ALL_L = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('s8frame') === '0'),
+  low: 0.3,
+  w: 29.5,
+  /** the close beside the meter before it (from "AI is grown"): its read-along share (it was the section's 0.26) */
+  lowClose: 0.36,
+};
 /** S1: the camera's turn after the probe starts this long into the shot and ends on "wrench" (one slow move) */
 const S1_PAN_DELAY = 0.2;
 /** portrait: the camera rides the twine with the update from "battery" + [0] (or the cut in on the report, if later)
@@ -562,8 +572,9 @@ function endCam(ctx: SectionCtx, s: St, t: number, ft: number, shot: ShotId): Vi
   if (shot === 'S7') return blend(endCam(ctx, s, T.g2 - 0.05, T.g2 - 0.05, 'S6'), push2, t, T.g2, T.fell + 0.05);
   // S8: a cut down low beside the meter, the tangle growing over the AFTER side behind the line; a cut back out to see
   // it all as the meter reads 0 on "knows"
-  const low = frame(page, cin, -2.5, -4.0, P ? 20 : 26, 18, { ...o, tilt: P ? 0.8 : 0.95, yaw: -0.18, z: 1.5 });
-  const all = frame(page, cin, -0.5, -4.4, P ? 26.5 : 28.5, 25, { ...o, tilt: P ? 0.32 : 0.55, yaw: -0.04, low: 0.2 });
+  const low = frame(page, cin, -2.5, -4.0, P ? 20 : 26, 18, { ...o, tilt: P ? 0.8 : 0.95, yaw: -0.18, z: 1.5, ...(!P && S8_ALL_L.on ? { low: S8_ALL_L.lowClose } : {}) });
+  const allL = !P && S8_ALL_L.on;
+  const all = frame(page, cin, -0.5, -4.4, P ? 26.5 : allL ? S8_ALL_L.w : 28.5, 25, { ...o, tilt: P ? 0.32 : 0.55, yaw: -0.04, low: allL ? S8_ALL_L.low : 0.2 });
   const cutAll = T.knows - END_CUT.all;
   if (ft < cutAll) return push(low, t, T.l7 - 0.06, cutAll, END_CUT.creep);
   return push(all, t, cutAll, T.l7End + 0.6, END_CUT.creep);

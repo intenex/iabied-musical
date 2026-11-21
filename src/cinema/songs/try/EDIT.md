@@ -127,6 +127,10 @@ A pile (`CopyPile`: the left copier's pile and the towers round it) is plain pap
 - **The final's rewind pages** (`final.ts`): `REWIND_FIRST_ON_CUT`: the first page (the lock page) lies on the stack when F3 cuts in (it slapped down three frames after the cut: an empty desk at 152.70-152.80). The later pages land on their beats (`REWIND_EVERY`).
 - **Before frame:** `&cuts=0` (both).
 
+### Cuts and framings, round 3's second builder (sweep 10; critic 3's defects 4 and 8)
+- **v1, the TRIES close on "floor"** (`FLOOR_HOLD` in v1.ts): it holds `hold` s (0.6) after its cut, and S3 cuts in at least `beforeLearn` s before the book's slap on "learn" (it was 8 frames). Before: `&floorhold=0`.
+- **v2, S8's framings in 16:9** (`S8_ALL_L` in v2.ts): the whole page on "knows" keeps `low` (0.3) of the frame for the card and frames `w` cm; the close before it keeps `lowClose` (0.36). At 0.2 the card's top edge cut the bolt's dimension and the Earth pin. Before: `&s8frame=0`. Check 79.0 and 80.5 and campath 77.8-82.4.
+
 ### Framing: 9:16's CRASH shot (sweep 10, round 3; `sections/v3.ts`; critic 3's defect 3)
 - From "never" to the end of "you'll never stumble on it blind" (105.47-107.1) 9:16 frames the page alone (`S3_CRASH_P`: `a` → `b` the page area and its creep, `dir`, `fov`): the 16:9 wide cut the odometer's plaque at the tall frame's edge. 16:9 keeps its wide. Before: `&odds916=0`. A change: campath + camana 104-108.5 at `--w 216 --h 384`.
 
