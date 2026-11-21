@@ -225,6 +225,7 @@ const section: CinemaSection = {
     frame.update(t, {
       // the gold I couched in time-lapse as the thread is drawn taut, whole on the hit (E's final starts from FRAME.ifSplit)
       stitch: { if: shot === 'P5' ? FRAME.ifSplit * seg(ft, T.nothing + I_FROM_PULL * (T.hit - T.nothing), T.hit) : 0 },
+      macro: shot === 'P5' ? 1 : 0,
       needle: shot === 'P5' ? { mode: 'pierce', pierce: PIERCE_MAX * ss(T.notS, T.notS + PIERCE_DUR, t), pull: easeInOutCubic(clamp01((t - T.nothing) / Math.max(0.2, T.hit - T.nothing))) } : { mode: 'parked' },
     });
     // the time-lapse: years of sun and dust (pure functions of the frame time)
