@@ -134,6 +134,8 @@ const CARD_FLEX = 0.8;
 const CARD_SCALE = 0.8;
 /** ch3's flat card: how far its centre rises per unit of its tilted half-width (1 = the low edge just on the table) */
 const CARD_REST_K = 1.04;
+/** 16:9: the vault shot's read-along centre (0..1 of the frame's width; the kit's default is 0.5) */
+const VAULT_LYRIC_X = 0.46;
 
 type Shot = 'open' | 'card' | 'moves' | 'same' | 'slam' | 'vault';
 interface Span {
@@ -942,6 +944,10 @@ const section: CinemaSection = {
       case 'open':
         // ch2's first word overlaps verse 1's last line: the lyric kit lifts the outgoing line out of the way
         return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+      case 'vault':
+        // sweep 10 r3, 16:9: a touch left of centre, so the line's end stays on the squares (it ran onto the rail and
+        // over its rank numeral at 36 s)
+        return { place: P ? 0.86 : 'low', x: P ? 0.5 : VAULT_LYRIC_X, theme: 'night', pulse };
       default:
         return { place: P ? 0.86 : 'low', theme: 'night', pulse };
     }
