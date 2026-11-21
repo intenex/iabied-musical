@@ -53,6 +53,10 @@ const D_LIFT_P = 0.04;
 const CUT_LEAD = 0.1;
 /** A2 starts this long before "cats" (the curtain rises over it, up on "cats") */
 const A2_LEAD = 0.55;
+/** A2: the curtain starts rising this long after the cut and takes `dur` s (round 3, the critic's row 12: 0.08 and 0.5,
+ *  a fast-start rise: this low framing sees only the curtain's foot, so the stage was open in four frames and read as a
+ *  red flash; now an eased rise that starts slowly) */
+const A2_CURTAIN = { delay: 0.0, dur: 0.8 };
 /** A: the letter leaves the tube this long after the section starts */
 const A_SHOOT = 0.0;
 /** A: open on the tube's mouth as the letter fires (v2 A's framing). Off (round 3, the critic's row 1): v3 starts as
@@ -395,7 +399,7 @@ const section: CinemaSection = {
 
     // ---- the theatre
     const inTheatre = shot === 'A2' || shot === 'B' || shot === 'C' || shot === 'D';
-    const curtain = shot === 'A2' ? curtainCurve(t, C.A2 + 0.08, Infinity, 0.5) : 1;
+    const curtain = shot === 'A2' ? smooth(seg(t, C.A2 + A2_CURTAIN.delay, C.A2 + A2_CURTAIN.delay + A2_CURTAIN.dur)) : 1;
     // the wolf is lit cold while it prowls; warm again for the dog
     const cold = shot === 'B' ? smooth(seg(t, C.B - 0.1, C.B + 0.2)) * (1 - smooth(seg(t, T.dog - 0.05, T.dog + 0.2))) : 0;
     const keyTint = new THREE.Color(HC.lampHot).lerp(new THREE.Color('#9fb6dc'), cold);
