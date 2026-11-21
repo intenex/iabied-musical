@@ -190,12 +190,12 @@ export class LetterRun {
   }
 
   /** A: close on the tube's mouth; the camera follows the letter down onto the blotter and settles over the card */
-  cameraA(cin: Cinema, t: number, office: HcOffice, f: { pos: THREE.Vector3 }, shoot: number, tEnd: number, cam: [THREE.Vector3, THREE.Vector3], fov: number, shk: THREE.Vector3, frameT = t) {
+  cameraA(cin: Cinema, t: number, office: HcOffice, f: { pos: THREE.Vector3 }, shoot: number, tEnd: number, cam: [THREE.Vector3, THREE.Vector3], fov: number, shk: THREE.Vector3, frameT = t, mouthShot = true) {
     // 16:9: settle a little in front of the card, so it sits high in frame above the read-along
     const ahead = cin.portrait ? -0.01 : 0.035;
     const cutAt = shoot + ACTION_CUT;
     const card = SET.cardAt.clone().add(new THREE.Vector3(0, 0, ahead));
-    if (frameT < cutAt) {
+    if (mouthShot && frameT < cutAt) {
       // on the tube's mouth: the flap kicks open and the letter shoots out
       const mouth = office.tubeMouth().pos;
       const p = cam[0].clone().add(shk);

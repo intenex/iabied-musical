@@ -55,6 +55,10 @@ const CUT_LEAD = 0.1;
 const A2_LEAD = 0.55;
 /** A: the letter leaves the tube this long after the section starts */
 const A_SHOOT = 0.0;
+/** A: open on the tube's mouth as the letter fires (v2 A's framing). Off (round 3, the critic's row 1): v3 starts as
+ *  the letter fires, so that framing lasted ACTION_CUT (3 frames) between the PREMISE NOT MET card and the blotter and
+ *  read as a flash, with the next line wiping in across it; now v3 opens on the blotter and the letter flies in */
+const A_TUBE_SHOT = false;
 const A_CAM = { l: [new THREE.Vector3(0.5, 0.25, 0.3), new THREE.Vector3(0.38, 0.27, 0.42)], p: [new THREE.Vector3(0.56, 0.42, 0.44), new THREE.Vector3(0.4, 0.44, 0.5)] };
 const A_FOV = { l: 34, p: 50 };
 /** stage props (stage-local, theatre units: the stage is ±0.25 wide, z = +0.11 is downstage) */
@@ -487,7 +491,7 @@ const section: CinemaSection = {
     // (the camera pass: one eased dip on the stamp's slam, kick.ts; the letter's landing no longer kicks)
     const shk = kickDip(kickEnv(sl.after), SLAM_DIP);
     if (shot === 'A') {
-      s.letter.cameraA(cin, t, office, f, tShoot, C.A2, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk, sub.frameT);
+      s.letter.cameraA(cin, t, office, f, tShoot, C.A2, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk, sub.frameT, A_TUBE_SHOT);
     } else if (shot === 'A2') {
       // the curtain's roller rises across a close two-shot of the cushion: the cat, curled, on "cats"
       const u = easeInOutCubic(seg(t, C.A2, C.B + 0.4));
