@@ -87,7 +87,11 @@ const C_END = 0.45;
 /** E starts this long before "To" */
 const E_LEAD = 0.45;
 /** A: the one star fades in over these seconds; the rest of the sky over [once, once + SKY_IN] */
-const ONE_IN: [number, number] = [0.7, 2.6];
+const ONE_IN: [number, number] = [0.15, 1.4];
+/** A, the opening (sweep 10 r3 critic #4: 6.5 s that read as black, the star one dim pixel): the faraway star carries a
+ *  soft halo `glow` times its own (back to 1 as the sky comes up), and the faintest field of stars, `field` of the
+ *  night's, fades in behind it over `fieldIn` s, before "Once". `?cnopen=0` = the opening before */
+const ONE_LOOK = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnopen') === '0'), glow: 6, field: 0.4, fieldIn: [1.6, 4.4] as [number, number] };
 const SKY_IN = 3.6;
 /** A: how dark the night sky is (× its exposure) while only the one star shows */
 const A_BLACK = 0.3;
@@ -568,7 +572,7 @@ const section: CinemaSection = {
       }
       if (s === 'E') for (const dx of [-0.45, 0.45]) clear.push({ x: dx, z: P ? TITLE_Z_P : TITLE_Z, r: 0.55, press: 0.75 });
     }
-    const oneK = A ? smooth(seg(t, ONE_IN[0], ONE_IN[1])) : 1;
+    const oneK = A ? smooth(seg(t, ONE_LOOK.on ? ONE_IN[0] : 0.7, ONE_LOOK.on ? ONE_IN[1] : 2.6)) : 1;
     const skyK = A ? smooth(seg(t, T.once, T.once + SKY_IN)) : 1;
     const moonK = A ? smooth(seg(t, T.faraway + 0.4, shotEnd('A'))) : 1;
     W.w.update(cin, {
@@ -581,8 +585,10 @@ const section: CinemaSection = {
       shadowAt,
       shadowSize,
       sky: {
-        one: A ? 1 - skyK : 0,
-        stars: skyK,
+        // ONE_LOOK: the faintest field behind the one star (field = stars x (1 - one) in the sky's shader)
+        one: A ? 1 - (ONE_LOOK.on ? Math.max(skyK, ONE_LOOK.field * smooth(seg(t, ONE_LOOK.fieldIn[0], ONE_LOOK.fieldIn[1]))) : skyK) : 0,
+        stars: A && ONE_LOOK.on ? 1 : skyK,
+        oneGlow: A && ONE_LOOK.on ? lerp(ONE_LOOK.glow, 1, skyK) : 1,
         milky: A ? smooth(seg(t, T.once + 1.0, T.once + SKY_IN + 0.6)) : 1,
         moons: moonK,
         glow: moonK,

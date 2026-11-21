@@ -61,6 +61,7 @@ import { riverStoneGeometries, wetStoneMaterial } from './cn-nest.ts';
  *     cloud?: 0..1,         // thin moonlit cloud (0)
  *     sol?: 0..1,           // the little yellow star's emphasis (0.35; 1 = it twinkles and glows: outro/bridge)
  *     one?: 0..1,           // 1 = only the single "faraway star" (SKY.one) shows (intro's first frames)
+ *     oneGlow?: number,     // the faraway star's soft halo, times (1)
  *     defocus?: 0..1,       // how much the sky follows the lens blur (0.25; 0 = always crisp)
  *     exposure?: number,    // sky brightness (1)
  *     cool?: 0..1,          // v2's colder sky: less warm in the band, bluer (0)
@@ -182,6 +183,7 @@ export const STAR_LOOK = {
 };
 // ---------------------------------------------------------------- the sky
 export interface SkyState {
+  oneGlow?: number;
   stars?: number;
   milky?: number;
   moons?: number;
@@ -210,6 +212,7 @@ const SKY_VS = /* glsl */ `
 `;
 
 const SKY_FS = /* glsl */ `
+  uniform float uOneGlow;
   uniform float uT, uStars, uMilky, uMoons, uGlow, uCloud, uSol, uOne, uExp, uCool, uPix, uBlur, uSpace;
   uniform vec3 uMoonA, uMoonB, uSun, uPole, uCore, uSolDir, uOneDir;
   uniform float uMoonAR, uMoonBR;
@@ -388,7 +391,7 @@ const SKY_FS = /* glsl */ `
     float oneA = acos(clamp(dot(d, uOneDir), -1.0, 1.0));
     float oneSig = max(uPix*0.7, uBlur);
     vec3 oneStar = vec3(1.0, 0.94, 0.86) * 9.0 * exp(-0.5*oneA*oneA/(oneSig*oneSig)) * (uPix*uPix*0.49)/(oneSig*oneSig);
-    oneStar += vec3(1.0, 0.9, 0.78) * (0.05 * exp(-oneA/(uPix*6.0)) + 0.012 * exp(-oneA/(uPix*30.0))) * uOne;
+    oneStar += vec3(1.0, 0.9, 0.78) * (0.05 * exp(-oneA/(uPix*6.0)) + 0.012 * exp(-oneA/(uPix*30.0))) * uOne * uOneGlow;
     oneStar *= 1.0 + 0.25*sin(uT*2.3) * sin(uT*3.7 + 1.0);
     // the little yellow star (our Sun): a steady warm point, a soft glow when emphasised
     float solA = acos(clamp(dot(d, uSolDir), -1.0, 1.0));
@@ -481,6 +484,7 @@ export class CnSky {
         uCloud: { value: 0 },
         uSol: { value: 0.35 },
         uOne: { value: 0 },
+        uOneGlow: { value: 1 },
         uExp: { value: 1 },
         uCool: { value: 0 },
         uSpace: { value: 0 },
@@ -520,6 +524,7 @@ export class CnSky {
     u.uCloud.value = s.cloud ?? 0;
     u.uSol.value = s.sol ?? 0.35;
     u.uOne.value = s.one ?? 0;
+    u.uOneGlow.value = s.oneGlow ?? 1;
     u.uExp.value = s.exposure ?? 1;
     u.uCool.value = s.cool ?? 0;
     u.uSpace.value = s.space ?? 0;
