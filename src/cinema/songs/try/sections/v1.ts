@@ -202,11 +202,21 @@ function keyAt(T: V1Times, ft: number, portrait = false): { pos: number[]; aim: 
   if (sh === 'S3b') return ROW_KEY.counter;
   return { pos: ROW3_KEY.pos, aim: ROW3_KEY.aimS4 };
 }
+/** how long (s) S2's TRIES close holds after its cut on "floor", so the click to 4 can be read; S3 then cuts in, at
+ *  least `beforeLearn` s before the LESSONS book slaps down on "learn". (Sweep 10 round 3, critic 3's defect 4: S3 cut
+ *  in on "That's", 8 frames after the close began, and the counter flickered past unread.) `on` false = the old cut
+ *  (`&floorhold=0`) */
+const FLOOR_HOLD = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('floorhold') === '0'),
+  hold: 0.6,
+  beforeLearn: 0.3,
+};
 function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
+  const s3 = FLOOR_HOLD.on ? Math.max(T.l3 - 0.06, Math.min(T.floor - CUT_LEAD + FLOOR_HOLD.hold, T.learn - FLOOR_HOLD.beforeLearn)) : T.l3 - 0.06;
   const cuts: [ShotId, number][] = [
     ['S1', T.l1 - 0.35],
     ['S2', T.l2 - 0.1],
-    ['S3', T.l3 - 0.06],
+    ['S3', s3],
     ['S3b', T.try + 0.3],
     ['S4', T.l4 + 0.38],
   ];
