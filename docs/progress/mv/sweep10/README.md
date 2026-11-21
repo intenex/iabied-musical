@@ -61,6 +61,7 @@ All 19 critics reported by 05:12 UTC (`out/review/mv10/critic3/NN.md`, frames be
 - 07:09, No. 09 `42be385cd` (second builder, gated `2d9988b40` + record) -> main `df673e0b5`: the punchline's sheeted prizes lit as the stage's secret, the bell jar's lights-down as one spot, small 9:16 asides moved into the dark (the wink, the sign-off). Looked at: the aside pair at 175.0 (9:16).
 - 07:14, No. 05 `55f4ebeb1` (second builder, gated `3675fd42f` + record) -> main `47e6374a7`: the frost on the freezer door glass as real frost (`ICE` in `ic-aisle.ts`, fern crystals), the letters' contrast measured. Looked at: the ice pair at 87.7 (9:16).
 - 07:15, No. 07 `5c58580f5` (second builder, gated `eb84c496a` + record) -> main `400adcb38`: chorus C's rack to the glass (`RACK_C_AP`), intro E's 'The hopes!' over the dark desk (`HOPES_P`), the patter's NO printed on the letters (`NO_ON_LETTERS`), v3 B's board whole in 9:16 (`BOARD_X_P`), v4 A's orrery arrives in focus (`A_LOW_FOCUS`). Looked at: the orrery pair at 68.4 (9:16).
+- 07:17, No. 08 `0cf0703e5` (second builder, gated `9bf585e60` + record) -> main `ba6cc8f1a`: 'A stick!' in the sky in 9:16 too (`&r3laughv=0`), ch1's pre-roll, critic rows 10-12 (the temple folds flat instead of vanishing `&r3temple=0`, the banner), br2 F's chatbot card inside the 9:16 frame. Looked at: the temple pair (16:9).
 
 ### Round 3, held
 
