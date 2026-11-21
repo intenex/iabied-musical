@@ -123,6 +123,18 @@ const LYRIC_PLACE: Record<'O' | 'M' | 'page' | 'P' | 'B' | 'H' | 'sub' | 'lab', 
  *  (centre y, half-width, half-height as fractions of the frame; a its cover at the centre; paper its colour, the lit
  *  page's tone). The line lay on the INSIDE box's own lines and the photo's caption (sweep 10 r3 critic item 4). a 0 for none. */
 const C_GUTTER = { l: { y: 0.835, rx: 0.37, ry: 0.078, a: 0.95 }, p: { y: 0.86, rx: 0.5, ry: 0.05, a: 0 }, paper: [206, 201, 189] as const };
+/**
+ * O ("Back in two thousand eight", the bell jar): lights down as ONE spotlight, not a grey dim (sweep 10 r3, the critic's
+ * AAA gap 2). The spot's cone widens to `angle` so its warm pool takes her and the floor round the plinth; the marquee's
+ * bulbs glow as embers (`bulbs`, no chase) so the black has a set in it; the grade keeps the pool's warmth (`saturation`
+ * in place of GRADE's + 0.15). `&qzdown=0` shows the old look.
+ */
+export const O_POOL = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzdown') !== '0',
+  angle: 0.2,
+  bulbs: 0.1,
+  saturation: 0.72,
+};
 /** grade: 2008 is desaturated and warm */
 const GRADE = { exposure: 1.0, saturation: 0.32, vignette: 0.55, bloom: 0.22, grain: 0.085 };
 
@@ -312,11 +324,12 @@ const section: CinemaSection = {
       visible: s === 'O',
     });
     // the studio, dark but for the one spot (A's special lamp)
-    W.light(cin, t, { spot: on, dome: 1 - smooth(seg(t, T.t0 + DOME_OUT[0], T.t0 + DOME_OUT[1])), haze: 1 });
+    const pool = O_POOL.on && s === 'O';
+    W.light(cin, t, { spot: on, dome: 1 - smooth(seg(t, T.t0 + DOME_OUT[0], T.t0 + DOME_OUT[1])), haze: 1, ...(pool ? { spotAngle: O_POOL.angle, bulbs: O_POOL.bulbs * on, chase: 0 } : {}) });
     // grade (after A's studio grade): 2008 is desaturated and warm
     const G = cin.grade;
     G.exposure = GRADE.exposure;
-    G.saturation = s === 'O' ? GRADE.saturation + 0.15 : GRADE.saturation;
+    G.saturation = s === 'O' ? (pool ? O_POOL.saturation : GRADE.saturation + 0.15) : GRADE.saturation;
     G.vignette = GRADE.vignette;
     G.bloom = GRADE.bloom;
     G.grain = GRADE.grain;

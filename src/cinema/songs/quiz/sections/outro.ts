@@ -13,7 +13,7 @@ import { Booth, voiceLevel, BOOTH } from './outro-booth.ts';
 import { armsAt } from '../../../heroes/qz-puppets.ts';
 import { RuleCard } from './intro-rule.ts';
 import { EStage } from './ch2-stage.ts';
-import { DarkStudio } from './outro-plinths.ts';
+import { DarkStudio, SECRET } from './outro-plinths.ts';
 import { Crowd } from '../../../heroes/qz-crowd.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
 import { crtOff, squeezeCamera, restoreCamera, gradeCrt, drawCrt } from './outro-tv.ts';
@@ -73,6 +73,9 @@ const B_CARD = {
 /** B (16:9): the read-along's band, high and left of her (x, width as fractions of the frame), clear of her head now
  *  that the track is nearer and on a longer lens (CAM.b) */
 const B_LYRIC = { x: 0.31, w: 0.44 };
+/** 9:16 B: the sign-off's second row lay on the gold rail of the truss; the block sits this much higher (the frame's
+ *  centre y of the block, in place of 'high'; sweep 10 r3 critic item 12) */
+const B_LYRIC_P = 0.12;
 /** A (the booth, "And remember, folks:"): the read-along on the dark of the house through the window, left of the mic */
 const A_LYRIC = { l: { place: 0.3, x: 0.5 }, p: { place: 0.9, x: 0.5 } };
 /** B (down the rail): the lens's aperture and the frame's samples (nearer on the longer lens, plaque 1 in the foreground
@@ -350,7 +353,7 @@ const section: CinemaSection = {
         shot === 'a'
           ? { pos: A_LAMP.pos, target: A_LAMP.target, color: A_LAMP.color, power: A_LAMP.power, angle: A_LAMP.angle }
           : t < T.next + 0.3
-          ? { pos: WORK_LIGHT.pos, target: WORK_LIGHT.target, color: WORK_LIGHT.color, power: WORK_LIGHT.power * wl, angle: WORK_LIGHT.angle }
+          ? { pos: WORK_LIGHT.pos, target: WORK_LIGHT.target, color: WORK_LIGHT.color, power: WORK_LIGHT.power * wl * (SECRET.on ? SECRET.spill : 1), angle: WORK_LIGHT.angle }
           : t < T.all
             ? { pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: PODIUM_SPOT.color, power: PODIUM_SPOT.power * smooth(seg(t, T.next + 0.3, T.next + 0.6)), angle: PODIUM_SPOT.angle }
             : { pos: AUDIENCE_SPOT.pos, target: AUDIENCE_SPOT.target, color: AUDIENCE_SPOT.color, power: AUDIENCE_SPOT.power * audience, angle: AUDIENCE_SPOT.angle },
@@ -396,7 +399,7 @@ const section: CinemaSection = {
     if (s === 'a' && !ctx.cin.portrait) return { voices: ANNOUNCER_VOICES, ...A_LYRIC.l };
     // (16:9 B: the band sits left of her, clear of her beehive at the right, B_LYRIC)
     if (!ctx.cin.portrait) return { voices: ANNOUNCER_VOICES, place, ...(s === 'b' ? { x: B_LYRIC.x, width: B_LYRIC.w } : {}) };
-    return { voices: { ...ANNOUNCER_VOICES, lead: { ...ANNOUNCER_VOICES.lead, scale: PHONE_SIGNOFF_SCALE * (VOICES.voices!.spoken?.scale ?? 1) } }, place, ...(s === 'a' ? A_LYRIC.p : {}) };
+    return { voices: { ...ANNOUNCER_VOICES, lead: { ...ANNOUNCER_VOICES.lead, scale: PHONE_SIGNOFF_SCALE * (VOICES.voices!.spoken?.scale ?? 1) } }, place: s === 'b' ? B_LYRIC_P : place, ...(s === 'a' ? A_LYRIC.p : {}) };
   },
 };
 export default section;

@@ -61,6 +61,25 @@ const FLOOR = { albedo: [0.05, 0.046, 0.042], joint: 3.05, ao: 0.82, aoNear: 0.0
  * (`angle` from straight down, `penumbra`), and it casts the sheets' shadows (`shadow` map size, `soft` PCF radius)
  */
 const BULB = { pos: new THREE.Vector3(1.75, 2.45, 1.3), power: 30, decay: 2, angle: 1.32, penumbra: 0.4, shadow: 2048, soft: 4 };
+/**
+ * THE STAGE'S SECRET (sweep 10 round 3, the critic's AAA gap 1: the punchline's prizes sat under flat grey storeroom
+ * light): one warm theatre spot from high above the near rows (group-local `pos` → `target`, a narrow cone `angle` with
+ * a wide soft edge `penumbra`), so the nearest sheets and their `?` tags sit in a pool that falls off into the dark and
+ * the folds catch it from above. It takes over the shadows; the bare bulb stays as a dim practical (`bulb`: its own
+ * short warm glow, no shadows), and the set's cold spill drops to `spill` of its level (outro.ts `WORK_LIGHT`).
+ * `&qzsecret=0` on the studio URL shows the old wide bulb light.
+ */
+export const SECRET = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzsecret') !== '0',
+  pos: new THREE.Vector3(2.7, 7.4, 2.2),
+  target: new THREE.Vector3(2.45, 0.8, -0.2),
+  color: 0xffd6a0,
+  power: 620,
+  angle: 0.21,
+  penumbra: 0.85,
+  bulb: { power: 0.8, distance: 2.6 },
+  spill: 0.12,
+};
 /** faded spike marks taped on the floor where a plinth once stood: [instance, corner x, corner z (drape-local, ×hx/hz), yaw, colour 0 yellow / 1 white] */
 const SPIKES: [number, number, number, number, number][] = [
   [0, -1.25, 1.3, 0.1, 0],
@@ -463,6 +482,7 @@ export class DarkStudio {
   private fade = { uLight: { value: 1 }, uReveal: { value: 1 }, uNear: { value: new THREE.Vector3() }, uSpan: { value: 20 } };
   private nearTag = new THREE.Object3D();
   private lamp!: THREE.SpotLight;
+  private glow: THREE.PointLight | null = null;
   private bulbMat!: THREE.MeshBasicMaterial;
   private shadeIn!: THREE.MeshStandardMaterial;
   private floor!: THREE.Mesh;
@@ -578,7 +598,8 @@ export class DarkStudio {
         const drop = 0.07;
         tag.position.set(0, -drop - TAG.h / 2 + 0.03, 0.008);
         // (it takes the bulb's shadows like its sheet: unshadowed, a tag glowed on a sheet standing in the dark)
-        tag.castShadow = true;
+        // (under the high spot a tag's shadow fell as a long grey streak down the sheet, read as a stain)
+        tag.castShadow = !SECRET.on;
         tag.receiveShadow = true;
         const tilt = (h1(n * 9.1) - 0.5) * 0.22;
         const pivot = new THREE.Group();
@@ -602,9 +623,18 @@ export class DarkStudio {
     // makes it a cone, it throws the sheets' shadows on the floor
     cin.renderer.shadowMap.enabled = true;
     const B = BULB.pos;
-    this.lamp = new THREE.SpotLight(0xffe0b0, 0, 30, BULB.angle, BULB.penumbra, BULB.decay);
-    this.lamp.position.copy(B);
-    this.lamp.target.position.set(B.x, 0, B.z);
+    this.lamp = SECRET.on
+      ? new THREE.SpotLight(SECRET.color, 0, 40, SECRET.angle, SECRET.penumbra, BULB.decay)
+      : new THREE.SpotLight(0xffe0b0, 0, 30, BULB.angle, BULB.penumbra, BULB.decay);
+    this.lamp.position.copy(SECRET.on ? SECRET.pos : B);
+    if (SECRET.on) this.lamp.target.position.copy(SECRET.target);
+    else this.lamp.target.position.set(B.x, 0, B.z);
+    if (SECRET.on) {
+      // the bare bulb, now only a practical: a short warm glow on the shade and the sheets' tops right under it
+      this.glow = new THREE.PointLight(0xffe0b0, 0, SECRET.bulb.distance, 2);
+      this.glow.position.set(B.x, B.y - 0.06, B.z);
+      this.group.add(this.glow);
+    }
     this.lamp.castShadow = true;
     this.lamp.shadow.mapSize.set(BULB.shadow, BULB.shadow);
     this.lamp.shadow.camera.near = 0.15;
@@ -694,10 +724,15 @@ export class DarkStudio {
   update(t: number, o: { light?: number; reveal?: number; lamp?: number } = {}) {
     // the bare bulb: a tired filament with a faint flicker
     const lamp = (o.lamp ?? 0) * (0.92 + 0.08 * Math.sin(t * 23.0) * Math.sin(t * 7.1));
-    this.lamp.intensity = BULB.power * lamp;
+    // (the theatre spot is steady; only the bare bulb flickers)
+    this.lamp.intensity = SECRET.on ? SECRET.power * (o.lamp ?? 0) : BULB.power * lamp;
     // the light, its shadow pass and the floor exist only while the storeroom is on screen
     const on = (o.light ?? 1) > 0.001;
     this.lamp.visible = on && lamp > 0.001;
+    if (this.glow) {
+      this.glow.intensity = SECRET.bulb.power * lamp;
+      this.glow.visible = this.lamp.visible;
+    }
     this.floor.visible = on;
     this.bulbMat.color.setRGB(1, 0.88, 0.69).multiplyScalar(0.05 + 6 * lamp);
     this.shadeIn.emissiveIntensity = 0.35 * lamp;

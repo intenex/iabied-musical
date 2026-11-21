@@ -61,6 +61,9 @@ const WINK = { lag: 0.02, hold: 0.32 };
 const G1_AIM = { l: new THREE.Vector3(0, -0.25, 0), p: new THREE.Vector3(0.3, 0.6, 0) };
 /** ch2 A (9:16): the hook's place (fraction of the frame height), under the logo on the dark curtain */
 const A_LYRIC_P = 0.44;
+/** 9:16 G2 (the wink, "(Don't ask why!)"): the aside sat on her gold bodice; it goes down and left onto the dark of the
+ *  curtain's foot beside her (sweep 10 r3 critic item 12) */
+const G2_LYRIC_P = { place: 0.9, x: 0.27 };
 /** ch2 C: how far (m) the crane swings out sideways over the house on its way down */
 const C_SWING = 0.5;
 /** the shutter (fraction of a frame): shorter for the crane and the cuts */
@@ -248,6 +251,7 @@ const section: CinemaSection = {
     const craneHigh = s === 'c' && ctx.cin.portrait && seg(t, a, b) < 0.75;
     // (9:16 pit: 'high' laid the hook on the logo's own bulb letters; it sits on the dark curtain under the logo, review round 2)
     const place: LyricLook['place'] = s === 'a' && ctx.cin.portrait ? A_LYRIC_P : s === 'g1' || s === 'g2' || craneHigh ? 'low' : 'high';
+    if (s === 'g2' && ctx.cin.portrait) return { ...CHORUS, ...G2_LYRIC_P, pulse: ctx.clock.audio.kickP(t) };
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
   },
 };

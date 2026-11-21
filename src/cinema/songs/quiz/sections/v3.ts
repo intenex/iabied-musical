@@ -135,6 +135,10 @@ const D1_FOLLOW = 0.42;
  *  first frame (at x 0.27, width 0.4 "too small to see," and "few hours!" ran onto the cell's dots until the push-in
  *  moved it; sweep 10 r3 critic item 7) */
 const E_LYRIC_L = { place: 0.8, x: 0.125, width: 0.21 };
+/** E (16:9): the plate's labels start writing this long after "cell" (s): the out-of-focus SOLAR PANELS label came up
+ *  under the read-along's row ends at 100.3 while the camera was still close; by about 100.7 the pull-back has carried
+ *  it clear (sweep 10 r3) */
+const E_LABEL_LAG = 0.45;
 const LYRIC_PLACE = {
   B1: { l: { place: 0.86, x: 0.65, width: 0.36 }, p: { place: 0.84, x: 0.65, width: 0.48 } },
   // 16:9 C1: the skeptic's "Self-copying machines? A fantasy!…" on the dark green wainscot right of him (sweep 7: at
@@ -265,7 +269,7 @@ const section: CinemaSection = {
     if (shot === 'E') {
       S.plate.draw({
         divide: clamp01((t - T.copy + 0.05) / DIVIDE_DUR),
-        labels: clamp01((t - T.cell) / (T.see - T.cell + 0.2)),
+        labels: clamp01((t - T.cell - (ctx.cin.portrait ? 0 : E_LABEL_LAG)) / (T.see - T.cell + 0.2 - (ctx.cin.portrait ? 0 : E_LABEL_LAG))),
         scale: clamp01((t - T.small) / 0.4),
         copy: clamp01((t - T.hours + 0.05) / 0.35),
         t,
