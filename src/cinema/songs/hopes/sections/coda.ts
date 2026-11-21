@@ -26,6 +26,9 @@ import { Locket, PaperHand, Pencil, PencilNote } from './coda-props.ts';
 import { Burn } from './coda-burn.ts';
 import { slamShutter } from './slam-shutter.ts';
 
+/** A/B, 9:16: the young man's question sits this high (fraction of the frame): on the desk's dark front above the drawer
+ *  handles (round 3, sweep 8's 9:16 note: at 0.86 "But would" and "death?" ran across the two handles, 148-150) */
+const AB_LYRIC_P = 0.78;
 /**
  * CODA · 146.9–184.0 · "A meaningful death?" (builder E). Storyboard: docs/storyboard-07.md (CODA).
  * Book: Ch. 5's last section ("Would it all at least be a meaningful death…? No."). Sober: one
@@ -851,7 +854,7 @@ const section: CinemaSection = {
     const s = shotAt(t);
     const P = ctx.cin.portrait;
     // the young man's question: small, uncertain, low
-    if (s === 'A' || s === 'B') return { ...VOICES, voices: { ...VOICES.voices, spoken: { font: 'serif', theme: 'night', scale: 0.78 } }, place: P ? 0.86 : 0.88 };
+    if (s === 'A' || s === 'B') return { ...VOICES, voices: { ...VOICES.voices, spoken: { font: 'serif', theme: 'night', scale: 0.78 } }, place: P ? AB_LYRIC_P : 0.88 };
     // (sweep 8, 16:9: low: at the top it ran across THE MACHINE on the door behind it)
     if (s === 'C' || s === 'D') return { ...VOICES, place: P ? 0.14 : 'low' };
     // on the specification: dark ink on the paper, in the blank Fig. 1, one place for the whole line (both aspects)
