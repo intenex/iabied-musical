@@ -69,6 +69,15 @@ Record: `docs/progress/mv/sweep8/02.md`. The constants a later editor will want:
 - **The small captions:** `CHIP_K`, `CHIP_GAP` (v1.ts: the whale's and bacteria's chips), `CLOCK_LABEL` (ch-one.ts: the clock's title, steps, EACH STEP FASTER), `EINSTEIN_NOTE` (bridge.ts: bone type, up from "Einstein", it shrinks to fit another language).
 - **Lyric places:** 9:16's Moon shot `MOON_LYRIC_P` (ch-one.ts), 9:16's cards `CARDS_LYRIC_P` (ch-three.ts): each on the dark board, off the pale near tiles.
 
+## Sweep 10 round 3 (2026-11-21: the critic's defects)
+Record: `docs/progress/mv/sweep10/02.md`. Each fix is one named constant:
+- **9:16 pre-chorus, older cards dimmed:** `OLD_CARD_DIM` (pre.ts; 0 = the old picture). In each card's shot the cards dealt earlier and their seals sit darker, so "CLAWS FANGS SNACK" doesn't compete with the read-along across the frame's foot (62.2-65.9). 16:9 untouched.
+- **Chorus 1's bootprint insert:** `BOOT_INSERT` (ch-one.ts; false). It was seven frames (79.60-79.83); off, the Moon shot holds to the slam3 cut.
+- **Chorus 1's slam3 insert framing (16:9):** `INSERT.d` 0.66 and `INSERT.lift` 0.075 (were 0.56 / 0.035): the cards ride higher, so "Walked on the moon..." and "AND YET!" sit on the board below them, not across RECORD: UNBEATEN. 9:16 (`dP`, `liftP`) unchanged.
+- **The outro's mask close:** `CLOSE_SHOT` (outro.ts; false). The low orbit holds to the crane instead of the 5.3 s close on a human mask's face (189.2-194.5). true brings it back.
+- **The human masks' tone:** `HUMAN_TONE` (table-masks.ts): warm ivory porcelain and a candle-warm key (were cool grey under a blue key: pale-blue heads in the AI's colour). ch3 (154-174) and the outro.
+- **"(Said the AI)":** `SAID_LYRIC` (outro.ts: scale 2.0, place) and `FADE` (outro.ts: [0.55, 0.05], was [1.4, 0.1]): the twist at twice its old size, and the picture holds whole until 209.26, so "AI" is lit a full second.
+
 ## Re-render a single moment
 ```bash
 npx tsx render/frames.ts --video andyet-3d --at 69.8,80.1 --out /tmp/ay
