@@ -2,7 +2,30 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-11-11 03:30 UTC, round 2 on a second account (RESUME HERE)
+## 2026-11-21 04:10 UTC, round 3 (RESUME HERE)
+
+The user, 04:00 UTC: use the whole Fable allotment before the plan resets (2026-11-21 16:00 UTC), on the highest-value work, every music video "as flawless and as triple AAA high quality as possible", later films first, tokens used efficiently. The round's rules: [round3.md](round3.md).
+
+**Usage:** the plan is Ultra now: no 5-hour window, only the week. At 04:02 UTC: all models 24%, Fable 0%. At 04:10, six minutes after 20 agents started: all models 27%, Fable 7%. So the Fable week lasts about two hours with 20 agents, not twelve: spend it on design only, and give gating, merging and releases to Opus agents.
+
+**State found at 04:02:** main `8ebb733e0` (code as `09d43e597` plus release commits). Round 2's window E never merged: branches ahead of main were 01 (4 commits), 04 (8), 06 (2), 09 (1), 11 (4), 14 (4), 16 (7), 17 (4), 18 (10), 19 (3), `mv10-look` (3), some with uncommitted edits in their worktrees. The release daemon was down since a reboot (queue: 104 lines, 134 done, 0 failed; 18 zh-Hans was mid-job; ja/zh of 16, 17, 08, 01, 09, 12 unstarted, all at `09d43e597`). The render browser's cache (`~/Library/Caches/ms-playwright`) was gone; a builder reinstalled it at 04:09 with the repo's documented step (`npx playwright-core install --no-shell chromium`).
+
+**Running since 04:06 UTC, all Fable 5.2:**
+- Builders `mv10r3-NN` for 19, 18, 17, 16, 15, 14, 13, 12, 11, 10: land the branch, then lifts from the record, about 150 tool calls each. Each prompt names the land job and the first lifts.
+- The look lead `mv10r3-look`: land its 3 commits, then `kit/env.ts` (a per-film environment for reflections), the hollow out-of-focus tubes, a coating on `addGlass`, halation and grain judged.
+- Critics `crit3-NN` for 19 to 11 (read-only, the newest English masters, both aspects): `out/review/mv10/critic3/NN.md`, two lists (defects, the AAA gap).
+
+**Next, as slots free:** a critic for 10; Opus landers for the branch work on 01, 04, 06, 09; second Fable builders on the later films from each critic's list; first lifts this round for 09 to 01 as the Fable week allows.
+
+**Releases:** the daemon stays down while ten builders share the GPU. When the builders thin out: move every merged film's `en` line ahead of the ja/zh block, then `GATE=warn LANES=2 WORKERS=3 bash tools/mvqa/rolling.sh start` and `bash tools/mvqa/watch-queue.sh` in the background. Renders cost no usage and run on after the Fable week ends.
+
+**If this session stops (the Fable week ends and a Fable director cannot switch model):** an Opus session reads each branch's record (`git show origin/mv9-NN:docs/progress/mv/sweep10/NN.md`, the `Gated head` line), merges every gated head newer than main with `bash out/queue/merge.sh <sha> "<msg>" NN`, looks at one pair per head in `out/review/mv10/NN/`, starts the daemon as above, then trailer r10, tiles, `python3 tools/offline/review-kit.py`.
+
+### Round 3, landed
+
+(none yet)
+
+## 2026-11-11 03:30 UTC, round 2 on a second account
 
 The user switched accounts at about 03:10 UTC ("Great limits have been hit please continue"), so the Fable budget is back. **Usage at 03:25 UTC:** 5-hour window 3% (resets 08:10 UTC), weekly all models 0%, weekly Fable 1% (both reset 2026-11-15 07:00 UTC). At 03:32, six minutes after ten builders started: window 22%, weekly 3%, Fable 6%.
 
@@ -25,6 +48,10 @@ The user switched accounts at about 03:10 UTC ("Great limits have been hit pleas
 **When the Fable week is used up again:** Opus only gates, merges and releases (gate gaps on merged lifts: ja/zh text audits, collide, lyric contrast), then trailer r10 (`tools/trailer/edit5.json`: No. 10's five shots, No. 12, No. 02's `c-fire`, any 01/08/17 shots), tiles, the review kit, the ja/zh strings in 15, 18, 10, 11.
 
 **The director's part:** look at one pair per gated head at small size, `merge.sh <sha> "<msg>" NN`, move the film's `en` line ahead of the ja/zh block, log it under "Landed (round 2)" here. Queue at 03:30: No. 16 en r14 live, No. 10 en rendering, then 17, 08, 01 en, then ja/zh for 17 films. Backstop `iabied-mv9-backstop-w1` armed for 08:22 UTC.
+- **23:20 UTC, window E open (reset 23:10 UTC; the usage meter can't be read from this session: "no current sign-in", so the limit notice is the only signal).** Fresh builders from the records instead of resumes (names `mv10c-NN`, Fable 5.2, one lift each, small contexts): 18 (the crowd under the scoreboard), 06 (the star field, then brass with `capLight`), 16 (shadows: no shadow across a face in a close), 11 (the pocket fill), 04, 14, 17, 19 (gate the commits ahead of main). Next as they report: 01, 09, 15, 05, the look lead, then next lifts for 02, 03, 13, 10, 07, 08, 12. Backstop 04:28 UTC; waiter 04:11:30 UTC.
+- **18:25 UTC, window D hit its limit about ten minutes after it opened.** All 20 resumed agents (contexts of 100-160k tokens, cold cache) were cut off before any reported; nothing new was gated. Some pushed small steps first (04 `dc5804f57`, look `bcfdbd9a6`, base merges). **Lesson: don't resume big-context agents after a reset: start fresh builders from the records, about eight at a time.** Releases: No. 10 en went live (r14, 19:51 UTC). No. 19 ja rendered twice (jobs 316 and 336, r2 and r3): the queue move at 18:15 re-appended a line the daemon had already started. **The move must skip any line the log shows as started.**
+- **18:15 UTC, window D open** (reset 18:10 UTC; usage at 18:13: window 7%, weekly 1%, weekly Fable 2%: the week's counters are near zero again). Resumed by message, all Fable 5.2: look, 04, 14, 17, 19, 11, 18, 05, 16, 01, 06, 15, 09 (cut off mid-lift), then next lifts for 02, 03, 13, 10, 07, 08, 12. Backstop 23:22 UTC, waiter 23:11:30 UTC.
+- **18:15 UTC, No. 10** `2f7a21aa8` (tip `76b37759e`) -> main `09d43e597`: the lens fill film-wide (`FILM_LOOK.dofFill: 1`, `&fill10=0`): the light trails behind the plate camera (224-229) are soft bands, no longer eight thin copies; the timer hand grounded (`HAND_LOOK = { aoAngle: 0.4 }`, `&hand10=0`, 19.5-22.6); changed all; trailer shots `r-hours` and `hours` change; not run: rendered text audit, ja/zh, collide; left: the black hall behind the tripod (`filmToe: 0.5` helped in a probe), the other hands at full size.
 - **13:48 UTC, window C at its limit (RESUME HERE at the 18:10 UTC reset).** Still at work or cut off: look (No. 09's `ao` reach on macros, then No. 01's navy lacquer), 04, 14, 10, 17, 19, 11, 18 (the crowd fix), 05, 16, 01, 06, 15, 09. Finished: 02, 03, 13. At the reset: resume each by message; tell 06 (brass, `aniso` 0.2-0.3 with cap 1.2) and 02 (big type) about `capLight` (not sent yet); 03 and 13 owe their ungated checks (9:16 clip, textaudit, collide, ja/zh).
 - **13:48 UTC, No. 13** `2b687e303` -> main `1b23a816c`: v3's rules wides keep the lamp's warm paper under the AI's glow (`RULES_LIGHT` in `sections/v3.ts`, `&v3warm=0`); changed 110.3-117.3; builder-gated; not run: textfit, textaudit, collide, ja/zh; left: `filmToe` and `aoWidth` on the verses, pressed stamps, the choruses' black desk.
 - **13:48 UTC, No. 03** `3f27b033a` -> main `1945120b9`: the "not crafted" plaque is thick smoked glass, etched letters, edges that catch the light (`PLAQUE` in `sections/chorus-grown.ts`, `?plaque=0`); changed 44.78-48.33, 59.82-62.90, 116.04-119.49, 130.97-134.05, 175.50-178.93, 190.24-193.20; not run: a 9:16 clip, textaudit, collide; the film curve tried on the chorus and not kept; left: wet strands, the write shot and theatre.

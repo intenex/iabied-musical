@@ -88,6 +88,31 @@ export const PLATE_LAMP = {
   warm: [1.0, 0.84, 0.64] as const,
 };
 
+/**
+ * THE PLATE AS A PHOTOGRAPHED SHEET (sweep 10, round 3). The lamp above lit a flat graphic: a pool and a sheen, no
+ * surface. PLATE_PHOTO gives the sheet the heavy plate paper's tooth and felt marks in relief under that same lamp
+ * (lit on the lamp's side, shaded on the other), on the margin, under the colour stones and, as breaks in the oily
+ * sheen, on the black stone. Every mark passes through `lgLamp`, so the whole plate gains it at once. Fixed to the
+ * plate (a function of the plate point only, never of time or the camera): it cannot boil or swim, and it fades
+ * where the plate is so small on screen that the tooth would alias. `?wdplate=0` shows the plate as it was.
+ */
+export const PLATE_PHOTO = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdplate') === '0'),
+  /** relief of the paper's fibres and felt marks (0 = none) */
+  fibre: 0.2,
+  /** relief of the tooth (0 = none) and its size (cycles per paper px, 140 px a plate unit; 0.3 = about 3 px) */
+  tooth: 0.085,
+  toothF: 0.3,
+  /** the felt's coarser marks, as a share of the tooth: what is left of the surface when the whole plate is in frame */
+  felt: 1.1,
+  /** the most the relief may lighten or darken a mark (so no speck reads as a spot) */
+  max: 0.055,
+  /** how strongly the relief breaks the lamp's sheen on dark ink (0 = an even sheen) */
+  sheen: 7,
+  /** the relief on dark ink away from the lamp, in display units per unit of relief (the black is never a flat field) */
+  ink: 0.28,
+};
+
 /** the lamp's shared uniforms (every litho material reads the same): (cx, cy, height, on), (far, lift, sheen, tooth) */
 export const LAMP = {
   u: { value: new THREE.Vector4(0, 0, 10, 0) },
@@ -226,17 +251,40 @@ float lgPool(vec2 p){
 }
 // a mark of display colour c at plate point p under the lamp: the pool's light, and a warm sheen where the ink
 // is dark, carried mostly by the crayon's tooth
+${PLATE_PHOTO.on ? `
+// PLATE_PHOTO: the sheet's surface at plate point p (fibres and felt marks, the tooth between them), and its relief
+// under the lamp: the height's fall toward the lamp, fading where the paper's px are finer than the screen's
+float lgHeight(vec2 q, float fineK){
+  float f = texture2D(uPaperTex, q / 1024.0).r - 0.5;
+  // the tooth: a fine grain (gone where it would be finer than the screen) over the felt's coarser marks
+  float t = ((wdNoise(q * ${PLATE_PHOTO.toothF.toFixed(3)}) - 0.5) + (wdNoise(q * ${(PLATE_PHOTO.toothF * 2.6).toFixed(3)} + 4.2) - 0.5) * 0.5) * fineK
+    + (wdNoise(q * ${(PLATE_PHOTO.toothF * 0.4).toFixed(3)} + 9.1) - 0.5) * ${PLATE_PHOTO.felt.toFixed(2)};
+  return f * ${PLATE_PHOTO.fibre.toFixed(3)} + t * ${PLATE_PHOTO.tooth.toFixed(3)};
+}
+float lgRelief(vec2 p){
+  vec2 q = p * 140.0;
+  vec2 L = normalize(uLamp.xy - p);
+  float fw = length(fwidth(q));
+  float all = 1.0 - smoothstep(2.4, 4.2, fw);
+  if(all <= 0.0) return 0.0;
+  float fineK = 1.0 - smoothstep(0.8, 1.7, fw);
+  float d = max(1.6, fw * 0.9);
+  return clamp((lgHeight(q, fineK) - lgHeight(q + L * d, fineK)) * all, -${PLATE_PHOTO.max.toFixed(3)}, ${PLATE_PHOTO.max.toFixed(3)});
+}` : 'float lgRelief(vec2 p){ return 0.0; }'}
 vec3 lgLamp(vec3 c, vec2 p){
   if(uLamp.w <= 0.0) return c;
   float e = lgPool(p);
-  float lit = mix(1.0 - uLampK.x, 1.0 + uLampK.y, e);
+  float rl = lgRelief(p);
+  float lit = mix(1.0 - uLampK.x, 1.0 + uLampK.y, e) * (1.0 + rl);
   float dark = 1.0 - smoothstep(0.1, 0.42, dot(c, vec3(0.299, 0.587, 0.114)));
   // the tooth: a grain finer than the stone's mottle, fading to its mean where it would be finer than ~2 px
   vec2 q = p * uGrainK * 1.1 + 3.1;
   float tooth = smoothstep(0.3, 0.8, lgGrain(q));
   tooth = mix(tooth, 0.5, smoothstep(0.45, 1.1, length(fwidth(q))));
-  float sh = uLampK.z * e * e * e * dark * mix(1.0, tooth * 1.6, uLampK.w);
-  return mix(c, c * lit + sh * uLampWarm, uLamp.w);
+  float sh = uLampK.z * e * e * e * dark * mix(1.0, tooth * 1.6, uLampK.w) * clamp(1.0 + rl * ${PLATE_PHOTO.sheen.toFixed(2)}, 0.0, 2.0);
+  // the oily black is a surface too: away from the pool the relief still lifts and shades it a little
+  vec3 ink = dark * rl * ${PLATE_PHOTO.ink.toFixed(3)} * uLampWarm * mix(0.55, 1.0, e);
+  return mix(c, max(c * lit + sh * uLampWarm + ink, 0.0), uLamp.w);
 }
 `;
 
