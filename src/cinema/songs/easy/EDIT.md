@@ -488,6 +488,18 @@ Every flap on the board (intro, the three choruses, the outro) is patched at run
 - Constants: `FLAP_LOOK` at the top of `ec-flapreal.ts`. `amount` (0 = off), `key`/`keyCol` (the side key), `fall` (falloff across the board; keep `near` about 1 so flaps under a lyric never brighten), `sheen`/`glint` (per-flap highlight), `tilt`/`bow`, `shadow`/`recess`/`step`/`pen`/`leafShadow` (the wall, lip, split and falling-leaf shadows), `edgeW`/`rub`/`scratch`/`tone` (wear), `notch` (hinge notches).
 - Per shot: `setFlapLook(amount)` scales the whole look.
 
+## Sweep 10, round 3 (2026-11-21): the board's light and the hall behind it
+
+The board used to be evenly dim in a black void (critic 3, AAA gap 2). Now one key from the upper left falls off across it, and the stone behind the boards is lit a little. Everything is in the `BOARD_KEY` block at the top of `src/cinema/heroes/ec-flapreal.ts`; the wall's part is applied in `poseHall()` in `sections/ch-world.ts` (so it covers the intro, the three choruses and the outro).
+
+- The before: add `?boardkey=0` to the URL (or `--q '&boardkey=0'` to `render/frames.ts` and `render/render.ts`). The shader is the same, the uniforms go to 0, so the picture is the old one exactly.
+- The key's falloff: `near` (the gain at the key's corner, the top left of the monument) and `far` (the far lower corner). It scales the light the cells reflect (flaps, printed ink, bezels) and never what glows by itself (the red EVERYONE DIES ink, the split's blue leak, a click's flash). Stronger shape: lower `far`. Keep the gain along the bottom edge under 1: the read-along sits there.
+- Where the key sits: `from` (x, y across the board's face; `[-0.42, 0.9]` = up and to the left). `span` is the lit face in world units (the departure board and the monument).
+- The cool fill on the far side: `fill` (HDR, times the flap's own colour).
+- The hall behind: `hall.halo` (the glow on the stone behind the boards), `hall.wash` (the washers' scallops down the wall), `hall.stone` (the stone's own tone: leave at 1, it also brightens the stone under a read-along). Keep it dim: halo 12 turned the stone beside the board tan at 6 s and 122 s; halo 4 showed nothing in the wides. Where a shot dims the wall under its read-along (`WALL_UNDER_LYRIC` in chorus.ts, `wallUp`), these gains dim with it.
+- Per shot: `setBoardKey(amount)` (ec-flapreal.ts) scales the key on the cells; nothing calls it yet.
+- Check after a change: off/on pairs at 6, 12.2, 122, 209.5 (the wall beside the board must stay a dim stone, never a tan panel), 133 (the red ink's glow must be unchanged), and the homepage's lights-out take 126.29-129.78 must be pixel-identical (the board is not in it).
+
 ## Sweep 10, round 2 (2026-11-11): the lacquer mirrors the hall (parked, off)
 
 `src/cinema/heroes/ec-lacquer.ts` can make the board's black lacquer (body, frame, rails, pylons, bezels) mirror the hall's lamps and floor. **It is off by default: the film renders exactly as before.** It was not clearly better at full size (the findings are at the top of the file and in `docs/progress/mv/sweep10/01.md`).

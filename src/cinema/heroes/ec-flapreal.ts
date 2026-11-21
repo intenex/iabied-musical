@@ -74,8 +74,11 @@ export const BOARD_KEY = {
   far: 0.52,
   /** the cool fill on the far side (HDR, times the flap's own colour): about a quarter of the hoods' light */
   fill: [0.03, 0.042, 0.07] as [number, number, number],
-  /** the hall behind the boards: gains on the wall's washers, the halo behind the boards and the stone's tone */
-  hall: { wash: 4, halo: 12, stone: 1 },
+  /** the hall behind the boards: gains on the wall's washers, the halo behind the boards and the stone's tone.
+   * Keep it dim: a wall close to the lens takes far more of it than a wall in a wide (halo 12 turned the stone
+   * beside the board tan at 6 s and 122 s). Where a shot dims the wall under its read-along (`wallUp` in
+   * poseHall), these gains dim with it */
+  hall: { wash: 3, halo: 7, stone: 1 },
 };
 
 /** `?boardkey=0` shows the board without its key (the before of every pair) */
