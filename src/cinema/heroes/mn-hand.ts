@@ -56,8 +56,31 @@ export const GRIP = {
   upward: { from: 0.75, to: 0.9, left: 0.006 },
   /** the natural twist at the thumb's first far joint (rad): only a little (the MCP is a hinge; the roll comes from the metacarpal) */
   twist0: -0.5,
-  /** the brightest the skin may get (linear), before bloom: a lit thumb never outshines the screen's mid-greys */
-  skinMax: 0.26,
+  /** THE HAND'S LIGHT (sweep 10: the skin lit by this room, not evenly; `?mnhandlight=0` shows the old even light).
+   *  Three sources, as a phone in a dark bedroom has them:
+   *    key    the screen is the key: skin turned toward the glass takes the screen's colour (`tint` pushes it to the
+   *           film's lilac), `k` × the screen's brightness. `wrap` is how far it comes round toward the side that
+   *           faces you (0 = only skin facing the glass, 1 = all the way to the top of the thumb), `fall` the height
+   *           over the glass at which it has halved (world units, 10 cm), `reach` the same beyond the screen's edge,
+   *           `own` how much of the light's own colour the skin keeps (0 = all of it takes the skin's colour)
+   *    rim    the window's streetlight from behind the phone, on the skin's far edges: its colour and its strength
+   *           `k` (night only: it fades out by day); `reach` is how far from the phone it has halved (world units),
+   *           so the wrist and the forearm stay in the dark (lit, they read as a strap behind the phone: 177 s). It is
+   *           drawn in the skin's shader, on top of the cool rim lamp (GRIP.rimLight), which also lights the phone's
+   *           band and so stays as it was
+   *    fill   what is left of the even light: `room` × GRIP.room's colour. Lower = deeper shadow between the key and
+   *           the rim. (GRIP.face's bounce also lights the phone's band: it stays as it was)
+   *  and the skin's shoulder: above `knee` (linear) the skin's light rolls off toward GRIP.skinMax instead of clipping
+   *  flat at it (the clip was why the lit half of the thumb read as one flat tone) */
+  light: {
+    key: { k: 14, tint: [0.84, 0.78, 1.0] as [number, number, number], wrap: 0.65, fall: 0.6, reach: 0.35, own: 0.35 },
+    rim: { night: [1.0, 0.6, 0.32] as [number, number, number], k: 0.5, reach: 0.3 },
+    fill: { room: 0.45 },
+    knee: 0.13,
+  },
+  /** the brightest the skin may get (linear), before bloom: a lit thumb never outshines the screen's mid-greys.
+   *  (Sweep 10: 0.26 as a hard clip -> 0.3 as the top of a soft shoulder that starts at GRIP.light.knee) */
+  skinMax: 0.3,
   /** how far forward the fingertips may come round the left edge (phone z, m): mid-band keeps them off the glass and out of front views */
   tipStop: 0.002,
   /** the skin relief's strength (creases, nail folds, knuckle wrinkles, pores): 1 = as authored */
@@ -414,7 +437,17 @@ export class MnHand {
     uScreenGlow: { value: new THREE.Vector3() },
     uGlowFall: { value: GRIP.glow.fall },
     uGlowRim: { value: GRIP.glow.rim },
+    /** the screen as the key (GRIP.light.key): its colour × strength; its shape (wrap, fall, reach, own) */
+    uScreenKey: { value: new THREE.Vector3() },
+    uKeyShape: { value: new THREE.Vector4(GRIP.light.key.wrap, GRIP.light.key.fall, GRIP.light.key.reach, GRIP.light.key.own) },
+    /** the window's rim (GRIP.light.rim): the way to the light (world), its colour × strength, its reach from the phone */
+    uRimDir: { value: new THREE.Vector3(0, 0, -1) },
+    uRimCol: { value: new THREE.Vector3() },
+    uRimReach: { value: GRIP.light.rim.reach },
   };
+  /** GRIP.light on (?mnhandlight=0: the even light as it was before sweep 10) */
+  private readonly newLight = !(typeof location !== 'undefined' && location.search.includes('mnhandlight=0'));
+  private day = 0;
   /** the last solve's residual (m) and pad facing (1 = flat on the glass), for QA */
   lastErr = 0;
   lastFacing = 1;
@@ -428,7 +461,7 @@ export class MnHand {
 
   private constructor(cin: Cinema) {
     this.pose = gripPose();
-    this.real = RealHand.make({ look: { skin: GRIP.skin, veins: 0.5, env: 0.03 }, env: cin.envMap, thumb: GRIP.thumb });
+    this.real = RealHand.make({ look: { skin: GRIP.skin, veins: 0.5, env: 0.03 }, env: cin.envMap, thumb: GRIP.thumb, skin: true });
     this.mat = this.real.mat;
     // the skin shader places the nail by the section's width: tell it this thumb's
     {
@@ -441,10 +474,12 @@ export class MnHand {
     // clamp the skin's brightness before bloom (a defocused thumb in front of the glass must never glow)
     const inner = this.mat.onBeforeCompile;
     const lit = typeof location !== 'undefined' && location.search.includes('mnhandlit');
-    const skinMax = { value: lit ? 10 : GRIP.skinMax };
+    const skinMax = { value: lit ? 10 : this.newLight ? GRIP.skinMax : 0.26 };
+    const skinKnee = { value: this.newLight ? GRIP.light.knee : 1e3 };
     this.mat.onBeforeCompile = (sh, r) => {
       inner.call(this.mat, sh, r);
       sh.uniforms.uSkinMax = skinMax;
+      sh.uniforms.uSkinKnee = skinKnee;
       sh.uniforms.uSkinSat = { value: GRIP.skinSat };
       sh.uniforms.uBumpK = { value: GRIP.bump };
       sh.uniforms.uBackTint = { value: new THREE.Vector3(...GRIP.backTint) };
@@ -483,12 +518,12 @@ export class MnHand {
         .replace('float wl = smoothstep(0.45, 1.0, wr);', 'float wl = smoothstep(0.05, 1.0, wr);')
         .replace('gH -= 0.0003 * wl * env * (1.0 - 0.5 * uSqueeze);', `gH -= ${(0.0003 * GRIP.wrinkle.depth).toFixed(6)} * wl * env * (1.0 - 0.5 * uSqueeze);`)
         .replace('gTint *= mix(vec3(1.0), vec3(0.8, 0.66, 0.64), wl * env * 0.5);', `gTint *= mix(vec3(1.0), vec3(0.8, 0.7, 0.68), wl * env * ${GRIP.wrinkle.tint.toFixed(3)});`)
-        .replace('#include <common>', '#include <common>\nuniform float uSkinMax, uSkinSat, uBumpK, uGlowFall, uGlowRim;\nuniform vec3 uBackTint, uWrapW, uShade, uGlassP, uGlassN, uGlassX, uGlassY, uScreenGlow;\nuniform vec2 uGlassHalf;\nvarying vec3 vMnWorld;')
+        .replace('#include <common>', '#include <common>\nuniform float uSkinMax, uSkinKnee, uSkinSat, uBumpK, uGlowFall, uGlowRim, uRimReach;\nuniform vec3 uBackTint, uWrapW, uShade, uGlassP, uGlassN, uGlassX, uGlassY, uScreenGlow, uScreenKey, uRimDir, uRimCol;\nuniform vec4 uKeyShape;\nuniform vec2 uGlassHalf;\nvarying vec3 vMnWorld;')
         // (the glow through the thumb: skin in front of the glass, over the screen, near it; strongest at the rim)
-        .replace('#include <opaque_fragment>', `{ float zp = dot(vMnWorld - uGlassP, uGlassN) / 10.0 + 0.004; outgoingLight *= mix(uShade.z, 1.0, smoothstep(uShade.x, uShade.y, zp)); }\n{ vec3 dW = vMnWorld - uGlassP; float hg = dot(dW, uGlassN); vec2 lat = vec2(dot(dW, uGlassX), dot(dW, uGlassY)); float over = smoothstep(0.03, -0.03, max(abs(lat.x) - uGlassHalf.x, abs(lat.y) - uGlassHalf.y)); float prox = exp(-max(hg, 0.0) / uGlowFall) * smoothstep(-0.004, 0.004, hg) * over; float rimG = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), uGlowRim); outgoingLight += uScreenGlow * prox * rimG; outgoingLight += uScreenGlow * gFree * ${GRIP.nail.edgeGlow.toFixed(3)} * exp(-max(hg, 0.0) / (uGlowFall * 2.0)) * over; }\n{ outgoingLight *= mix(1.0, ${GRIP.nail.plate.toFixed(3)}, gNail * float(int(vPart + 0.5) == ${boneOf(4, 2)})); }\n{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= min(1.0, uSkinMax / max(lm, 1e-5)); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat); }\n#include <opaque_fragment>`);
+        .replace('#include <opaque_fragment>', `{ float zp = dot(vMnWorld - uGlassP, uGlassN) / 10.0 + 0.004; outgoingLight *= mix(uShade.z, 1.0, smoothstep(uShade.x, uShade.y, zp)); }\n{ vec3 dW = vMnWorld - uGlassP; float hg = dot(dW, uGlassN); vec2 lat = vec2(dot(dW, uGlassX), dot(dW, uGlassY)); float over = smoothstep(0.03, -0.03, max(abs(lat.x) - uGlassHalf.x, abs(lat.y) - uGlassHalf.y)); float prox = exp(-max(hg, 0.0) / uGlowFall) * smoothstep(-0.004, 0.004, hg) * over; float rimG = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), uGlowRim); outgoingLight += uScreenGlow * prox * rimG; outgoingLight += uScreenGlow * gFree * ${GRIP.nail.edgeGlow.toFixed(3)} * exp(-max(hg, 0.0) / (uGlowFall * 2.0)) * over; }\n{ vec3 dW = vMnWorld - uGlassP; float hg = dot(dW, uGlassN); vec2 dOut = max(abs(vec2(dot(dW, uGlassX), dot(dW, uGlassY))) - uGlassHalf, 0.0); float out2 = dot(dOut, dOut); vec3 nV = normalize(normal); float wr = clamp((dot(nV, -normalize((viewMatrix * vec4(uGlassN, 0.0)).xyz)) + uKeyShape.x) / (1.0 + uKeyShape.x), 0.0, 1.0); float hh = max(hg, 0.0) / uKeyShape.y; vec3 alb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), uKeyShape.w); outgoingLight += alb * uScreenKey * wr * smoothstep(-0.02, 0.03, hg) / ((1.0 + hh * hh) * (1.0 + out2 / (uKeyShape.z * uKeyShape.z))); outgoingLight += diffuseColor.rgb * uRimCol * max(dot(nV, normalize((viewMatrix * vec4(uRimDir, 0.0)).xyz)), 0.0) / (1.0 + out2 / (uRimReach * uRimReach)); }\n{ outgoingLight *= mix(1.0, ${GRIP.nail.plate.toFixed(3)}, gNail * float(int(vPart + 0.5) == ${boneOf(4, 2)})); }\n{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); float span = max(uSkinMax - uSkinKnee, 1e-4); float lo = lm <= uSkinKnee ? lm : uSkinKnee + span * (1.0 - exp(-(lm - uSkinKnee) / span)); outgoingLight *= min(lo, uSkinMax) / max(lm, 1e-5); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat); }\n#include <opaque_fragment>`);
     };
     const key = this.mat.customProgramCacheKey?.bind(this.mat);
-    this.mat.customProgramCacheKey = () => `${key?.() ?? ''}-mn9`;
+    this.mat.customProgramCacheKey = () => `${key?.() ?? ''}-mn11`;
     // the press's flattening works in the world: the mesh's inverse, as it is drawn
     const w2l = this.w2lU.value;
     this.mesh.onBeforeRender = () => {
@@ -531,6 +566,7 @@ export class MnHand {
   /** daylight in the room (0..1): it reaches the fingers behind the phone too, which the screen's light doesn't (GRIP.screenShade) */
   setDay(k: number) {
     this.shadeU.value.z = GRIP.screenShade.floor + (GRIP.screenShade.dayFloor - GRIP.screenShade.floor) * k;
+    this.day = k;
   }
 
   /** pose the hand on the phone (world), the thumb at `thumb` (UI points, lift mm; null = GRIP.rest or `rest`) */
@@ -578,7 +614,8 @@ export class MnHand {
       const R = GRIP.room;
       const right0 = new THREE.Vector3().crossVectors(up, n).normalize();
       const dir = new THREE.Vector3().addScaledVector(right0, R.dir[0]).addScaledVector(up, R.dir[1]).addScaledVector(n, R.dir[2]);
-      this.real.light(0, dir, R.col[0] * presence, R.col[1] * presence, R.col[2] * presence);
+      const k = presence * (this.newLight ? GRIP.light.fill.room : 1);
+      this.real.light(0, dir, R.col[0] * k, R.col[1] * k, R.col[2] * k);
     }
     // your face, lit by the screen, bounces a little of it back onto the hand (GRIP.face)
     const FB = GRIP.face;
@@ -595,11 +632,19 @@ export class MnHand {
     this.glowU.uGlassX.value.copy(right);
     this.glowU.uGlassY.value.copy(up);
     this.glowU.uScreenGlow.value.set((light.r / peak) * G.tint[0], (light.g / peak) * G.tint[1], (light.b / peak) * G.tint[2]).multiplyScalar(G.k * lum * L);
+    // the screen as the key (GRIP.light.key): the screen's colour toward lilac, by its brightness
+    const K = GRIP.light.key;
+    this.glowU.uScreenKey.value.set((light.r / peak) * K.tint[0], (light.g / peak) * K.tint[1], (light.b / peak) * K.tint[2]).multiplyScalar(this.newLight ? K.k * lum * L * presence : 0);
     // the rim: from behind the phone and above it (in the phone's frame), grazing the hand's edges
     const c = phone.screenPoint(0.5, 0.5);
     this.rim.target.position.copy(c);
     this.rim.position.copy(c).addScaledVector(n, -3.0).addScaledVector(up, 1.1).add(new THREE.Vector3(1.0, 0, 0));
     this.rim.intensity = GRIP.rimLight * presence * (typeof location !== 'undefined' && location.search.includes('mnhandlit') ? 6 : 1);
+    // (sweep 10, GRIP.light.rim: by night the window's warm streetlight on the same edges, drawn in the skin's shader
+    // with a reach, so the forearm stays dark and the phone's band keeps its light)
+    const RL = GRIP.light.rim;
+    this.glowU.uRimDir.value.copy(this.rim.position).sub(c).normalize();
+    this.glowU.uRimCol.value.set(RL.night[0], RL.night[1], RL.night[2]).multiplyScalar(this.newLight ? RL.k * (1 - this.day) * presence : 0);
   }
 }
 

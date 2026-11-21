@@ -117,7 +117,9 @@ export const SCREEN_SPILL = 1.8;
  *   ambient   what the metal sees where there is no card
  *   dark      how much of the reflections stays when a shot switches the room off (PhoneState.room = 0)
  *   band      the aluminium band: colour, `blast` the bead-blasted flat's roughness, `polish` the chamfer's, `env` gain,
- *             `glint` the brightest a lamp's own glint on the polished metal may get (1 = white; see capGlint)
+ *             `glint` the brightest a lamp's own glint on the polished metal may get (1 = white; see capGlint). Keep it
+ *             low: at 1.2 the teal window light's glint on the corner's chamfer drew 3 to 5 px cyan dashes, one per
+ *             sub-frame of the opening's buzz (0-1.9 s). The bezel's bright lines are the cards, not this
  *   back      the frosted back glass: `rough` and `coat` (the clear coat's roughness), `env` gain
  *   bump      the camera plateau (glossy glass, a polished rim): `rough`, `env`
  *   lens      the lens glass: `env` gain, `coat` the coating's thickness in nm (its colour: 300 green, 420 magenta), `dome` its radius of curvature
@@ -136,7 +138,7 @@ export const PHONE_LOOK = {
   ] as { id: string; dir: [number, number, number]; half: [number, number]; soft: number; col: [number, number, number]; gain: number }[],
   ambient: [0.014, 0.013, 0.02] as [number, number, number],
   dark: 0.25,
-  band: { color: '#8C8794', blast: 0.4, polish: 0.14, env: 1.0, glint: 1.2 },
+  band: { color: '#8C8794', blast: 0.4, polish: 0.14, env: 1.0, glint: 0.15 },
   back: { color: '#2B2733', rough: 0.5, coat: 0.3, env: 0.3 },
   bump: { color: '#1F1C28', rough: 0.14, env: 0.35 },
   lens: { env: 1.2, coat: 330, dome: 0.085 },

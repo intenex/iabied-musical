@@ -12,6 +12,7 @@ import { boundsBox, contactCheck, handForPoint, planeBox, type Box } from '../..
 import { v1Times, type V1Times } from './v1-time.ts';
 import { buildCast, poseCast, spotOf, candleClear, frameSpan, treeFrame, treeLight, GODS6, type Cast } from './v1-stage.ts';
 import { TruckGhost, Lens } from './v1-props.ts';
+import { MoonMist, MOONMIST } from '../../../heroes/ay-moonmist.ts';
 import { chip, ringCallout, footnote } from './v1-hud.ts';
 import { V1 } from '../copy.ts';
 
@@ -68,6 +69,17 @@ const RW_D1 = 2.15;
 const RW_SWING = 0.42;
 /** the redwood grows over this long from "height" (spring overshoot) */
 const GROW_DUR = 0.34;
+/**
+ * the moon mist behind the redwood (sweep 10, lift 2; heroes/ay-moonmist.ts holds its colour, height and break-up): low mist
+ * out in the hall, lit by the moon from behind, so the tree doesn't stand in a black void and its cold rim light has a source.
+ * `amount` = how bright in the redwood's shot (0 = none; `?mist=0` on the URL shows the film without it). `side` = where its
+ * brightest part sits: radians round the hall to the side of straight behind the tree as the camera sees it (+ = camera
+ * right, the side the rim light comes from). It is fixed for the whole shot: nothing in it moves.
+ * `clear` / `clearTall` (16:9 / 9:16) = [from, to], heights in the frame from its top (0..1): the mist is absent below `from`
+ * and whole above `to`, so nothing new is lit behind the lyric line (it sits between 0.74 and 0.88 in this shot).
+ * `height` / `heightTall` = how fast it thins upward (m to fall to about a third): the tall frame looks further up the hall.
+ */
+const MIST = { amount: 2.6, side: 0.32, clear: [0.7, 0.46] as const, clearTall: [0.7, 0.46] as const, height: 4.2, heightTall: 8 };
 /** shot B: the close frame slides this far (m) toward the scorpion's head so the chelae are in */
 const SCORPION_SHIFT = 0.06;
 /** the scorpion coils this long before "poison" and snaps on it */
@@ -166,6 +178,7 @@ interface World {
   lens: Lens;
   card: ObjectionCard;
   hand: Hand;
+  mist: MoonMist;
 }
 let W: World;
 let T: V1Times;
@@ -348,7 +361,24 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
   const P0 = cam.pos.clone().add(shake(t, 0.002 + 0.012 * kick, 11));
   ctx.cin.shot(P0, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus, roll });
   // the redwood's own raking key and rim while it's on screen (v1-stage.ts TREE_LIGHT)
-  treeLight(W.cast, cam.pos, s === 'A' && sub.frameT >= T.redwood - WHIP_LEAD ? 1 : 0);
+  const tree = s === 'A' && sub.frameT >= T.redwood - WHIP_LEAD;
+  treeLight(W.cast, cam.pos, tree ? 1 : 0);
+  // the moon mist behind the tree (MIST): on with the cut, the same all through the shot
+  W.mist.set(tree ? MIST.amount : 0, behindAz(cam.pos, spotOf('redwood').pos) - MIST.side, P ? MIST.clearTall : MIST.clear, P ? MIST.heightTall : MIST.height);
+}
+
+/**
+ * where round the hall (atan2(x, z) from the table's centre) the mist's wall stands straight behind `subject` as a camera
+ * at `from` sees it. (The redwood's camera moves on a line through the tree, so this stays the same for the whole shot.)
+ */
+function behindAz(from: THREE.Vector3, subject: THREE.Vector3) {
+  const l = Math.hypot(subject.x - from.x, subject.z - from.z) || 1;
+  const dx = (subject.x - from.x) / l;
+  const dz = (subject.z - from.z) / l;
+  const b = subject.x * dx + subject.z * dz;
+  const c = subject.x * subject.x + subject.z * subject.z - MOONMIST.radius * MOONMIST.radius;
+  const k = -b + Math.sqrt(Math.max(0, b * b - c));
+  return Math.atan2(subject.x + dx * k, subject.z + dz * k);
 }
 
 // ---------------------------------------------------------------- the masks
@@ -432,8 +462,9 @@ async function build(ctx: SectionCtx) {
   const inv = V1.inventory;
   const card = new ObjectionCard({ god: 'ape', title: inv.title, lines: [], rows: inv.rows, foot: inv.foot } as CardFront, { art: 'blank', label: '' } as CardBack);
   const hand = new Hand('ape');
-  ctx.group.add(truck.group, lens.group, card.group, hand.group);
-  W = { gt, cast, truck, lens, card, hand };
+  const mist = new MoonMist();
+  ctx.group.add(truck.group, lens.group, card.group, hand.group, mist.mesh);
+  W = { gt, cast, truck, lens, card, hand, mist };
   // warm-up: pose everything once and compile every program now, so the first rendered
   // frame matches every later one (a first-frame skinning/compile ghost otherwise)
   attachGodTable(gt, ctx);
