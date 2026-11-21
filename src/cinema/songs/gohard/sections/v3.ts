@@ -53,9 +53,21 @@ const CUT_LEAD = 0.08;
  * flicker, faster than the 3-a-second flash limit; now two slow sines) */
 const PROJECTOR_FLICKER = { amp: 0.025, hz: 0.9 };
 const GRADE = { bloom: 0.22, bloomRadius: 0.75, halation: 0.14, vignette: 0.5, grain: 0.07, contrast: 1.1, saturation: 1.05 };
+/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+ *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
+ *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
+ *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).
+ *  STACK_LOOK: the stack of boards (shot D, "billions") takes the film response alone; the corner shading turned
+ *  the boards dark and streaky under the lyric (135 s: 63.6 before, 58.1 with ao 0.7, 64.8 film only). */
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
+const STACK_LOOK = { ao: 0, contact: 0 };
 /** lyric line width (fraction of the frame) and size in landscape: most verse-3 lines fit on one line */
 const LYRIC_W = 0.9;
 const LYRIC_SCALE = 0.9;
+/** sweep 10 r3, 16:9: H's line ("Winners guard the queen...") stands in the dark between A FACT ABOUT THE GAME and the
+ *  board's far edge (fraction of the frame from the top). Low, it lay on the white squares and the white king, and its
+ *  unsung words nearly vanished; 9:16 keeps 'low' */
+const H_PLACE = 0.36;
 /** sub-frames and shutter per shot */
 const SAMPLES = 8;
 const SAMPLES_FAST = 12;
@@ -111,6 +123,7 @@ function shotAt(T: V3Times, t: number): Shot {
 function grade(ctx: SectionCtx) {
   const G = ctx.cin.grade;
   Object.assign(G, { bloom: GRADE.bloom, bloomRadius: GRADE.bloomRadius, halation: GRADE.halation, vignette: GRADE.vignette, grain: GRADE.grain, contrast: GRADE.contrast, saturation: GRADE.saturation });
+  Object.assign(G, LOOK);
 }
 
 /** the pawn's inner light in the city shots */
@@ -365,6 +378,10 @@ const QUEEN_APERTURE = 0.009;
 /** stack key light */
 const STACK_KEY = { pos: new THREE.Vector3(-3.5, 7.5, 3.0), power: 16, angle: 0.55 };
 const STACK_APERTURE = 0.008;
+/** sweep 10 r3, 9:16: the pawn's own map starts to unfold this long after "now" (s). It unfolded from the pawn's head
+ *  as BILLIONS began to lift, so for its first frames it sat on the title's "LI" as a small blue tag; 16:9's title
+ *  stands to the side and keeps 0 */
+const MAP_DELAY_P = 0.16;
 
 function shotD(ctx: SectionCtx, t: number) {
   const T = W.T;
@@ -373,7 +390,8 @@ function shotD(ctx: SectionCtx, t: number) {
   poseStack(S, t);
   const top = stackTop(S, Math.max(t, T.w.now));
   const show = t >= T.w.now - 0.05;
-  const map = seg(t, T.w.now, T.w.now + 0.45);
+  const md = ctx.cin.portrait ? MAP_DELAY_P : 0;
+  const map = seg(t, T.w.now + md, T.w.now + md + 0.45);
   W.pawn.pose({ x: 0.0, y: top, z: 0.0, yaw: 0.35, scale: 0.42, glow: PAWN_GLOW, flash: hit(t, T.w.now, 0.25), gold: 0.4 * hit(t, T.w.now, 0.6), map, mapGlow: hit(t, T.w.geared, 0.5), visible: show, t }, ctx.cin.camera);
   const cam = cameraStack(S, T, t, ctx.cin.portrait);
   // (a small aperture: the racing counter stands well off the focus plane)
@@ -496,7 +514,10 @@ const section: CinemaSection = {
     if (s === 'A') shotA(ctx, t, sub);
     else if (s === 'B') shotB(ctx, t);
     else if (s === 'C') shotC(ctx, t);
-    else if (s === 'D') shotD(ctx, t);
+    else if (s === 'D') {
+      shotD(ctx, t);
+      Object.assign(ctx.cin.grade, STACK_LOOK);
+    }
     else if (s === 'E') shotE(ctx, t);
     else if (s === 'F') shotF(ctx, t);
     else if (s === 'G') shotG(ctx, t);
@@ -518,7 +539,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = W ? shotAt(W.T, t) : 'A';
     // shot A: the pawn stands low in the room, so the words sit just under it
-    const place = s === 'A' && !P ? 0.9 : 'low';
+    const place = s === 'A' && !P ? 0.9 : s === 'H' && !P ? H_PLACE : 'low';
     return { place, theme: 'night', width: P ? 0.88 : LYRIC_W, scale: P ? 1 : LYRIC_SCALE };
   },
 };
