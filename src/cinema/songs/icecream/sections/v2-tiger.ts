@@ -195,6 +195,10 @@ function furMaterial(env: THREE.Texture, shells: number, u: { uRim: { value: THR
   return m;
 }
 
+/** the eye's read (sweep 10 round 3: in the close-up, 60.2-62.0, a small grey-green pupil in a pale ring read as a
+ *  mask's eye): `pupil` the pupil's radius (of the iris; 0.275 before), `shine` how much of the tapetum's glow reaches the
+ *  pupil (1 before: it greyed the pupil), `collar` the colour round the pupil (green-gold before) */
+const EYE_LOOK = { pupil: 0.36, shine: 0.15, collar: [0.86, 0.6, 0.12] as [number, number, number] };
 /** the eyeball: a concave iris behind a clear cornea, the lids, the meniscus, a catchlight */
 function eyeMaterial(side: number, u: { uOpen: { value: number }; uGlow: { value: number }; uLook: { value: THREE.Vector2 }; uKey: { value: THREE.Vector3 } }) {
   return new THREE.ShaderMaterial({
@@ -242,13 +246,13 @@ function eyeMaterial(side: number, u: { uOpen: { value: number }; uGlow: { value
         float a = atan(r2.y, r2.x);
         float fib = 0.62 + 0.38 * sin(a * 46.0 + hh(vec2(floor(a * 14.0), 1.0)) * 6.0 + vn(vec2(a * 9.0, r * 6.0)) * 3.0);
         fib *= 0.8 + 0.4 * vn(vec2(a * 22.0, r * 14.0));
-        vec3 inner = vec3(0.62, 0.56, 0.14);         // a green-gold collarette round the pupil
+        vec3 inner = vec3(${EYE_LOOK.collar.map((v) => v.toFixed(3)).join(', ')});   // the collarette round the pupil (EYE_LOOK)
         vec3 mid = vec3(0.95, 0.6, 0.12);            // amber
         vec3 outer = vec3(0.6, 0.3, 0.05);
-        vec3 iris = mix(inner, mid, smoothstep(0.28, 0.55, r));
+        vec3 iris = mix(inner, mid, smoothstep(${(EYE_LOOK.pupil + 0.01).toFixed(3)}, 0.6, r));
         iris = mix(iris, outer, smoothstep(0.6, 0.95, r)) * fib;
         iris = mix(iris, vec3(0.12, 0.06, 0.02), smoothstep(0.88, 1.0, r));   // the limbal ring
-        float pupil = 1.0 - smoothstep(0.26, 0.29, r);
+        float pupil = 1.0 - smoothstep(${(EYE_LOOK.pupil - 0.015).toFixed(3)}, ${(EYE_LOOK.pupil + 0.015).toFixed(3)}, r);
         vec3 col = mix(iris, vec3(0.006), pupil);
         col = mix(col, vec3(0.3, 0.22, 0.12), step(1.0, r));                // the corners (no white in a cat's eye)
         // the iris is lit from the sun side, the upper lid shades the top, the lower lid's rim is dark
@@ -257,7 +261,7 @@ function eyeMaterial(side: number, u: { uOpen: { value: number }; uGlow: { value
         float botShade = smoothstep(0.0, 0.07, y + hw);
         col *= lit * mix(0.25, 1.0, topShade) * mix(0.5, 1.0, botShade);
         // eyeshine: the tapetum's faint gold-green in the pupil and through the iris
-        col += vec3(0.1, 0.11, 0.03) * uGlow * mix(0.4, 1.0, pupil);
+        col += vec3(0.1, 0.11, 0.03) * uGlow * mix(0.4, ${EYE_LOOK.shine.toFixed(3)}, pupil);
         // wet: the meniscus along the lower lid, the sky's sheen, the sun's catchlight on the cornea
         col += vec3(0.5, 0.48, 0.42) * exp(-pow((y + hw - 0.035) / 0.018, 2.0)) * 0.35;
         vec3 R = reflect(-vVO, vN);
