@@ -40,6 +40,22 @@ The two other media inside the film take their own lamps' light on a real surfac
 - Both are functions of the sheet's own coordinates (plate units; the page's canvas px) and never of time. The plate's relief is added inside `lgLamp`, so every mark on the plate takes it; the atlas's is a bump on the page's normal before `lampLight`.
 - Both fade where the sheet is small on screen (`fwidth`): the laid lines first, so they never beat against the pixel grid in the pull-back.
 
+## Look (sweep 10, round 3, second pass): the works as a print seen close (2026-11-21)
+When the camera goes into the sheet (the door shot, 49.7-53.2; the push to the window, 58-63.8) the works are drawn as a block cutter would draw them close up; all of the fine work fades to the old flat tone at a distance, so the locked view keeps its calm (there, only the eaves' shadow shows).
+
+| to change | where |
+|---|---|
+| see the works as they were | `?wdworks=0` |
+| the boards' cut lines (how they swell, where the knife skips, the butt joints, each board's tone, their weight close up) | `WORKS_PRINT.boards` in `heroes/wd-view.ts` (above `HALL_FRAG`): `swell`, `skip`, `length`, `end`, `tone`, `weight` (rows per unit and the far weight are still `HALL_WINDOW.boards`) |
+| the block's wood grain in the wall's ink | `WORKS_PRINT.grain`: `amt`, `rings` |
+| the roof's shadow under the saw-teeth (a second, flat block), the thin shadow under each sill | `WORKS_PRINT.eave`: `depth`, `lean`, `rag` (the hand-cut edge), `tone` (what the wall's ink is multiplied by), `sill` |
+| the chimneys' brick courses | `WORKS_PRINT.courses` |
+| the wear on the court and the road (short cut marks) | `WORKS_PRINT.court`: `cell`, `len`, `deep`, `share`, `amt` (they show only where the ground is seen steeply enough to hold them: the door shot) |
+| the walkers' bolder key line close up, their colour a hair off the key | `FIG_PRINT` in `heroes/wd-folk.ts`: `key` (world units; far off the line stays `KEY_LINE.min`), `keyMax`, `slip` (design px) |
+
+- The halls' walls are their own shader (`HALL_FRAG`, one material a hall through `hallWallOf`): it takes `fillMaterial`'s uniforms, so passes, heat and the black overprint reach it as they reach any fill. A new hall shape must pass its width, wall height and teeth (`uHall`), or the shadow will not follow its roofline.
+- Everything is a function of the wall's or the ground's own coordinates: never add `uTime` or a screen coordinate there.
+
 ### Sweep 10, round 3: the critic's defects fixed (2026-11-21)
 - **The way out of the mind (81.2-81.9) goes through the paper, not through white:** `PAPER_CUT` in `sections/v2.ts` (`out`: the mind dissolves to the blank sheet's cream before the cut on "It"; `in`: the print comes up out of it). `E_FLASH` is now only what covers the read-along and the frame after the cut (cream, as before in amount). The colour is the sheet's (`WD.washi`); never raise it to white.
 - **The chimney smoke ends in a wisp** (it ended in a ruler-cut edge, plain in the heat views, 190-201): `SMOKE_TAIL` in `heroes/wd-view.ts` (the share of each band's length over which it thins to a rounded point; 0 = the old flat end).
