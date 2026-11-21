@@ -77,6 +77,33 @@ const LIFT_NIGHT: [number, number, number] = [0.0008, 0.001, 0.0018];
  * (mv-01, 2026-10-23: in 9:16 NEW ARCHITECTURE / OPEN WEIGHTS were cut by the frame edge)
  */
 const TAG_EDGE_FADE = 60;
+/**
+ * the route tags keep clear of the sea's title block (SUPERINTELLIGENCE and its sub-line, EVERY ROUTE ENDS HERE): a tag
+ * whose box comes within this margin of the block (px at 1080) fades out while it crosses it and back in once clear
+ * (moving it above or below made it jump mid-shot). SCALING sat on "RY RO" at 102.6-104.8 (critic3 #4, sweep 10 round 3).
+ * `&tagclear=0` on the studio URL shows it as before
+ */
+const TAG_CLEAR_TITLE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tagclear') === '0' ? -1 : 8;
+const _box = new THREE.Box3();
+const _corner = new THREE.Vector3();
+/** the screen rect (x0, y0, x1, y1) of the sea's title block, or null when it is off or not on screen */
+function titleRect(cin: SectionCtx['cin'], W: World): [number, number, number, number] | null {
+  const lab = W.basinLabel;
+  const sub = W.basinSub;
+  if (!lab || !sub || !lab.visible || ((lab as any).fillOpacity ?? 1) < 0.05) return null;
+  lab.updateMatrixWorld(true);
+  sub.updateMatrixWorld(true);
+  _box.makeEmpty().expandByObject(lab).expandByObject(sub);
+  if (_box.isEmpty()) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let k = 0; k < 8; k++) {
+    _corner.set(k & 1 ? _box.max.x : _box.min.x, k & 2 ? _box.max.y : _box.min.y, k & 4 ? _box.max.z : _box.min.z);
+    const q = cin.project(_corner);
+    if (!q.visible) return null;
+    x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y);
+  }
+  return [x0, y0, x1, y1];
+}
 /** the dive glides on into the whiteout after "know" at DIVE_GLIDE m/s, easing down to it from the dive's own speed
  * over DIVE_BRAKE s (mv-01, 2026-10-23: it used to drop to that speed in one frame as the whiteout began) */
 const DIVE_GLIDE = 12;
@@ -1117,6 +1144,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       const end = r.len - 9 - (i % 3) * 3.5;
       return lerp(end - 26, end, Math.pow(k, 0.8));
     };
+    const title = TAG_CLEAR_TITLE >= 0 ? titleRect(cin, W) : null;
     W.routes.forEach((r, i) => {
       const s = progress(r, i);
       const p2 = pathAt(r.p, r.s, s);
@@ -1141,6 +1169,20 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       const ly = q.y - 22;
       // the box sits beside the point, clamped inside the frame; the leader runs to its near edge
       const bx = Math.min(Math.max(left ? q.x - 18 - tw - 12 : q.x + 18, M), cin.W - M - tw - 12);
+      // ... and never on the sea's title block (TAG_CLEAR_TITLE): a tag riding across it fades out as it comes within
+      // the margin and back in once it is clear (moving it above or below made it jump mid-shot)
+      if (title) {
+        const g = TAG_CLEAR_TITLE * (Math.min(cin.W, cin.H) / 1080);
+        const [x0, y0, x1, y1] = title;
+        const sepX = Math.max(x0 - (bx + tw + 12), bx - x1);
+        const sepY = Math.max(y0 - (ly + 7), ly - 10 - y1);
+        const clear = smooth(seg(Math.max(sepX, sepY), 0, g + 6));
+        if (clear <= 0.01) {
+          c.restore();
+          return;
+        }
+        c.globalAlpha *= clear;
+      }
       const lx = left ? bx + tw + 12 : bx;
       c.beginPath();
       c.moveTo(q.x, q.y);
