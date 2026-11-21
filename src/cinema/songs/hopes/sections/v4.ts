@@ -179,7 +179,9 @@ const D_WIDE_CUT = 0.04;
 const VERDICT_CUT = 0.16;
 const MACRO_TRAIL = 1.1;
 /** D: the stamp's hold on the boards and lift (quick, so the print reads before the cut) */
-const D_SLAM = { hover: 0.42, hold: 0.12, lift: 0.18 };
+/** (round 3, the critic's row 7: `drop` 0.07 -> 0.14: the press came down from the flies in one frame, whole on his stage;
+ *  now it falls through four frames, still landing on "-grees") */
+const D_SLAM = { hover: 0.42, drop: 0.14, hold: 0.12, lift: 0.18 };
 /** D: where the tossed letter lands, relative to the verdict print (beside it, so the words stay clear) */
 const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
 /** D: the camera's dip on the stamp's slam after "agrees" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a
@@ -192,7 +194,8 @@ const SLAM_DIP = 0.004;
 const C_LYRIC_P = 0.16;
 /** the line before D has gone this long before "To" (s) */
 const LINE_GONE_LEAD = 0.1;
-const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.2, 0.16] } as const;
+/** (round 3, the critic's row 13: C 16:9 0.9 -> 0.95, on the stage's apron under the footlights, off his legs and desk) */
+const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.95, 0.88], D: [0.2, 0.16] } as const;
 /** samples per shot (macro shots get more) */
 const SAMPLES = { A: 10, B: 10, C: 9, D: 10 } as const;
 

@@ -98,6 +98,10 @@ const G2_AT = 0.85;
 const G3_AT = 1.65;
 /** G3: where the tally shot looks (offset from the tally's slot: its number wheels, letters landing behind) */
 const G3_AIM = new THREE.Vector3(0.0, 0.0, -0.03);
+/** G3: do the flood's letters cast the lamp's shadow in the tally insert? Off (round 3, the critic's row 2): letters
+ *  flying between the lamp and the tally threw a shadow over the whole frame for a frame at a time, about seven
+ *  blackouts in 0.7 s (a photosensitivity fault); without it the insert is one steady picture */
+const G3_FLOOD_SHADOW = false;
 /** G: the stamp pumps this many times a second over the pile: every other beat (the take's 143.6 bpm), one slam a shot, so
  *  letters can land under it while it's up (sweep 8; it was every beat, and they flew through it). (Round 3, a
  *  photosensitivity fix: at 7 a second its frame and the lamp's glint on it strobed the middle of the frame at
@@ -719,6 +723,7 @@ const section: CinemaSection = {
     // ---- the flood
     const flooding = sIdx >= ORDER.indexOf('G1') && sIdx <= ORDER.indexOf('K');
     W.pile.mesh.visible = flooding;
+    W.pile.mesh.castShadow = s !== 'G3' || G3_FLOOD_SHADOW;
     if (flooding) {
       const plan = floodLandings(mouth);
       for (let i = 0; i < FLOOD.n; i++) {

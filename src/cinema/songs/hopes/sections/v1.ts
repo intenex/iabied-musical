@@ -105,6 +105,18 @@ const WINGS_OUT: [number, number][] = [
 const HITCH_GAP = 0.01;
 /** B: walking speed (clip seconds per stage metre; the walk cycle's stride at miniature scale) */
 const WALK_RATE = 9.5;
+/** B: the team walks on at a steady pace and halts over its last TEAM_HALT s (round 3, the critic's row 6: a quadratic
+ *  ease-out over the whole walk on left it creeping for most of a second, legs still stepping, as if on the spot) */
+const TEAM_HALT = 0.45;
+/** the walk on's fraction at u (0..1): a steady pace, then a linear slow-down over the last `h` of it */
+function arrive(u: number, h: number) {
+  const hh = Math.min(0.9, Math.max(0.01, h));
+  const v = 1 / (1 - hh / 2);
+  const u0 = 1 - hh;
+  if (u <= u0) return v * u;
+  const s = Math.min(1, (u - u0) / hh);
+  return v * u0 + v * (hh / 2) * (1 - (1 - s) * (1 - s));
+}
 /** B: the head toss on "Not a chance" (seconds either side) */
 const TOSS_DUR = 0.55;
 /** B: the motorcar putters on from offstage left on "motorcar" and parks here (stage x), taking CAR_DUR s */
@@ -352,7 +364,7 @@ const section: CinemaSection = {
     const uIn = clamp01((t - tWalk0) / inDur);
     const tOff = T.horse + 0.05;
     const uOff = clamp01((t - tOff) / (T.glueEnd + 0.4 - tOff));
-    const teamX = lerp(TEAM_FROM, TEAM_STOP, 1 - Math.pow(1 - uIn, 2)) + (TEAM_EXIT - TEAM_STOP) * uOff;
+    const teamX = lerp(TEAM_FROM, TEAM_STOP, arrive(uIn, TEAM_HALT / inDur)) + (TEAM_EXIT - TEAM_STOP) * uOff;
     // walk-cycle time follows the distance covered (no moonwalking)
     const walk = (Math.abs(teamX - TEAM_FROM) / MINI) * (WALK_RATE * MINI) * 1.0;
     const toss = Math.sin(clamp01((t - T.not + 0.05) / TOSS_DUR) * Math.PI);
