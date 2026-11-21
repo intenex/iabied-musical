@@ -3,7 +3,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Cinema } from '../cinema.ts';
-import { fitText, drawFitted, withoutTextAudit, type FitOptions } from '../kit/fit.ts';
+import { fitText, drawFitted, withoutTextAudit, type FitOptions, type FitResult } from '../kit/fit.ts';
 import { loadFonts } from '../../motion/fonts.ts';
 import { PC } from '../songs/pc/palette.ts';
 import { hash } from '../kit/anim.ts';
@@ -422,16 +422,92 @@ export function roomFontsReady() {
   return fontsP;
 }
 
-/** an engraved label plate: white core lettering cut through black phenolic (or red, for warnings) */
-function plateCanvas(text: string, wPx: number, hPx: number, o: { id: string; bg?: string; fg?: string; maxLines?: number; screws?: boolean; weight?: number } ) {
+/**
+ * Look: THE LABEL PLATES (sweep 10 round 3). Every plate `plateMesh` builds is engraver's laminate (traffolyte): a satin
+ * black (or warning red) skin over a pale core. Its edge is chamfered through the skin, so the core shows as a pale line
+ * all round; the letters are cut through to the core and filled with matt paint, so each stroke's upper wall is in shade
+ * and its lower wall catches the lamp; the skin keeps its gloss and the engraver's faint rub marks, the paint and the
+ * core have none; a plate with screws carries two real slotted heads (SCREW's) over the painted ones, which stay as
+ * their contact shadows. Before, a plate was a flat print with a painted grey disc for a screw.
+ *   bevel, chamfer   the chamfer's width (a share of the plate's height) and its slope (1 = 45 degrees; 0 = a flat edge)
+ *   core, coreAmt    the core's colour on the chamfer and how strongly it is drawn (0 = no pale edge)
+ *   depth, wall      the cut's depth and its wall's width, shares of the letter size (depth 0 = flat letters)
+ *   shade            the baked shade under the cut's upper edge (0..1)
+ *   face, fill, rub  the skin's roughness, the paint's, and the rub marks' share of the skin's
+ *   screw            the real head's radius, a share of the plate's height (0 = the painted screws as before)
+ * `&plate10=0` on the studio URL (or `--q '&plate10=0'` on render/frames.ts) shows the plates as they were.
+ */
+export const PLATE = { bevel: 0.05, chamfer: 0.8, core: '#CFC7B2', coreAmt: 0.6, depth: 0.038, wall: 0.028, shade: 0.4, face: 0.36, fill: 0.85, rub: 0.12, screw: 0.11 };
+const PLATE_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('plate10') === '0');
+interface PlateRelief {
+  normal?: HTMLCanvasElement;
+  /** R = the clearcoat's share (the skin only), G = roughness */
+  orm?: HTMLCanvasElement;
+}
+/** PLATE's relief for a laid-out plate: the chamfer and the cut letters as a normal map, and the gloss as a map */
+function plateRelief(wPx: number, hPx: number, r: FitResult, out: PlateRelief) {
+  const W = Math.max(2, Math.round(wPx)), H = Math.max(2, Math.round(hPx));
+  // the letters as a soft mask: the blur is the cut's sloped wall
+  const [mc, m] = mkCanvas(W, H);
+  m.fillStyle = '#fff';
+  m.fillRect(0, 0, W, H);
+  m.filter = `blur(${Math.max(0.6, r.size * PLATE.wall).toFixed(2)}px)`;
+  m.fillStyle = '#000';
+  withoutTextAudit(() => drawFitted(m, r));
+  m.filter = 'none';
+  const src = m.getImageData(0, 0, W, H).data;
+  const B = Math.max(2, H * PLATE.bevel), depth = r.size * PLATE.depth;
+  const cut = new Float32Array(W * H), hgt = new Float32Array(W * H), edge = new Float32Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      cut[i] = 1 - src[i * 4] / 255;
+      edge[i] = Math.min(x + 0.5, y + 0.5, W - x - 0.5, H - y - 0.5);
+      hgt[i] = Math.min(edge[i], B) * PLATE.chamfer - cut[i] * depth; // px
+    }
+  const [nc, n] = mkCanvas(W, H);
+  const [oc, o] = mkCanvas(W, H);
+  const ni = n.createImageData(W, H), oi = o.createImageData(W, H);
+  const at = (x: number, y: number) => hgt[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
+  for (let y = 0; y < H; y++) {
+    const rub = 1 + PLATE.rub * (h2(y, W, 7) - 0.5) * 2;
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const nx = -(at(x + 1, y) - at(x - 1, y)) / 2, ny = (at(x, y + 1) - at(x, y - 1)) / 2; // canvas y runs down, v up
+      const l = Math.hypot(nx, ny, 1);
+      ni.data[i * 4] = Math.round(255 * (0.5 + (0.5 * nx) / l));
+      ni.data[i * 4 + 1] = Math.round(255 * (0.5 + (0.5 * ny) / l));
+      ni.data[i * 4 + 2] = Math.round(255 * (0.5 + 0.5 / l));
+      ni.data[i * 4 + 3] = 255;
+      const skin = (edge[i] >= B ? 1 : 0) * (1 - Math.min(1, Math.max(0, (cut[i] - 0.15) / 0.35)));
+      const rough = PLATE.fill + (Math.min(1, PLATE.face * rub) - PLATE.fill) * skin;
+      oi.data[i * 4] = Math.round(255 * skin);
+      oi.data[i * 4 + 1] = Math.round(255 * rough);
+      oi.data[i * 4 + 2] = 0;
+      oi.data[i * 4 + 3] = 255;
+    }
+  }
+  n.putImageData(ni, 0, 0);
+  o.putImageData(oi, 0, 0);
+  void mc;
+  out.normal = nc;
+  out.orm = oc;
+}
+
+/** an engraved label plate: white core lettering cut through black phenolic (or red, for warnings). With `relief`
+ *  (plateMesh) it is drawn for PLATE's laminate and fills `relief` with its normal and gloss maps */
+function plateCanvas(text: string, wPx: number, hPx: number, o: { id: string; bg?: string; fg?: string; maxLines?: number; screws?: boolean; weight?: number; relief?: PlateRelief } ) {
   const [cv, c] = mkCanvas(wPx, hPx);
+  const lam = !!o.relief && PLATE_ON;
   const bg = o.bg ?? '#141210';
   c.fillStyle = bg;
   c.fillRect(0, 0, wPx, hPx);
   // a bevelled edge and faint machining
-  c.strokeStyle = 'rgba(255,255,255,0.10)';
-  c.lineWidth = Math.max(2, hPx * 0.04);
-  c.strokeRect(c.lineWidth / 2, c.lineWidth / 2, wPx - c.lineWidth, hPx - c.lineWidth);
+  if (!lam) {
+    c.strokeStyle = 'rgba(255,255,255,0.10)';
+    c.lineWidth = Math.max(2, hPx * 0.04);
+    c.strokeRect(c.lineWidth / 2, c.lineWidth / 2, wPx - c.lineWidth, hPx - c.lineWidth);
+  }
   for (let k = 0; k < 60; k++) {
     c.fillStyle = `rgba(255,255,255,${0.012 + 0.02 * h2(k, wPx, 3)})`;
     c.fillRect(0, h2(k, hPx, 4) * hPx, wPx, 1);
@@ -452,14 +528,37 @@ function plateCanvas(text: string, wPx: number, hPx: number, o: { id: string; bg
   };
   const r = fitText(c, text, { x: padX, y: hPx * 0.08, w: wPx - padX * 2, h: hPx * 0.84 }, fo);
   // the engraving: a dark cut shadow under the white core
-  c.fillStyle = 'rgba(0,0,0,0.85)';
+  c.fillStyle = lam ? `rgba(0,0,0,${PLATE.shade})` : 'rgba(0,0,0,0.85)';
   c.save();
-  c.translate(0, Math.max(1, r.size * 0.04));
+  c.translate(0, Math.max(1, r.size * (lam ? 0.022 : 0.04)));
   drawFitted(c, r);
   c.restore();
   c.fillStyle = o.fg ?? PC.label;
   drawFitted(c, r);
-  if (o.screws) {
+  if (lam) {
+    // the chamfer through the skin: the pale core all round
+    const B = Math.max(2, hPx * PLATE.bevel);
+    c.save();
+    c.globalAlpha = PLATE.coreAmt;
+    c.strokeStyle = PLATE.core;
+    c.lineWidth = B;
+    c.strokeRect(B / 2, B / 2, cv.width - B, cv.height - B);
+    c.restore();
+    plateRelief(cv.width, cv.height, r, o.relief!);
+  }
+  if (o.screws && lam && PLATE.screw > 0) {
+    // real heads stand here (plateMesh): the painted screw is their contact shadow
+    for (const sx of [hPx * 0.35, wPx - hPx * 0.35]) {
+      const R = hPx * PLATE.screw;
+      const g = c.createRadialGradient(sx, hPx / 2 + R * 0.12, R * 0.7, sx, hPx / 2 + R * 0.12, R * 1.45);
+      g.addColorStop(0, 'rgba(0,0,0,0.75)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(sx, hPx / 2 + R * 0.12, R * 1.45, 0, Math.PI * 2);
+      c.fill();
+    }
+  } else if (o.screws) {
     for (const sx of [hPx * 0.35, wPx - hPx * 0.35]) {
       const g = c.createRadialGradient(sx - 2, hPx / 2 - 2, 1, sx, hPx / 2, hPx * 0.13);
       g.addColorStop(0, '#d8dadc');
@@ -1351,9 +1450,29 @@ export class PcRoom {
 
   private plateMesh(text: string, w: number, h: number, id: string, o: { bg?: string; fg?: string; screws?: boolean; maxLines?: number } = {}) {
     const ppm = 900;
-    const cv = plateCanvas(text, w * ppm, h * ppm, { id, ...o });
+    const relief: PlateRelief = {};
+    const cv = plateCanvas(text, w * ppm, h * ppm, { id, ...o, relief });
     const mat = new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.6 });
+    const lam = !!relief.normal && !!relief.orm;
+    if (lam) {
+      // PLATE: the chamfer and the cut letters in relief; gloss on the skin only
+      const orm = mkTexture(relief.orm!, false);
+      mat.normalMap = mkTexture(relief.normal!, false);
+      mat.roughnessMap = orm;
+      mat.roughness = 1;
+      mat.clearcoatMap = orm;
+    }
     const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.004, 2, 0.0015), [mat, mat, mat, mat, mat, mat].map((x, k) => (k === 4 ? mat : this.mats.bakelite)));
+    if (lam && o.screws && PLATE.screw > 0) {
+      const k = (h * PLATE.screw) / SCREW.r;
+      for (const sx of [-1, 1]) {
+        const hd = new THREE.Mesh(screwGeo(), screwMat());
+        hd.scale.set(k, k, Math.min(k, 2.2));
+        hd.position.set(sx * (w / 2 - h * 0.35), 0, 0.002);
+        hd.rotation.z = h2(sx + 2, Math.round(w * 1000), 9) * Math.PI;
+        m.add(hd);
+      }
+    }
     return m;
   }
 

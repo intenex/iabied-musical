@@ -244,6 +244,11 @@ const CURE_CAM = {
 /** each label's feed starts this long before its word (find, choose, gets, them-end) and takes `dur` s; `start` = how far the first is out at the cut */
 const CURE_FEED = { dur: 0.36, lead: [0.12, 0.1, 0.05, -0.05], start: 0.55 };
 const CURE_GRADE = { sat: 0.8, exposure: 1.0 };
+/** CURE's grounding (sweep 10 round 3; the shared look's ambient occlusion and contact shadows, this shot only): the
+ *  printer, the tray of vials and the label lay on the counter without a shadow and read as floating. `ao` 0..1.5 (the
+ *  soft shade in creases and where a thing meets the counter), `contact` 0..1 (the short shadow at its foot).
+ *  0 and 0 = off; `?mncure=0` on the URL shows the shot without them */
+const CURE_GROUND = typeof location !== 'undefined' && location.search.includes('mncure=0') ? { ao: 0, contact: 0 } : { ao: 0.7, contact: 0.6 };
 /** the aperture as a fraction of the camera distance (shallow phone-camera focus); in the macro pushes it stops down */
 const APERTURE = 0.006;
 const APERTURE_MACRO = 0.0022;
@@ -581,6 +586,8 @@ const section: CinemaSection = {
       gradeRoom(ctx, CURE_GRADE.sat, CURE_GRADE.exposure);
       cin.grade.grain = 0.07;
       cin.grade.vignette = 0.45;
+      cin.grade.ao = CURE_GROUND.ao;
+      cin.grade.contact = CURE_GROUND.contact;
     }
   },
 

@@ -266,14 +266,17 @@ function layout(o: Required<Pick<CrowdOpts, 'seed' | 'blocks' | 'pitch'>> & { cl
  *             a timber water tank on `tankShare` of the mid-rises (shorter than `crownH`); a setback crown on the
  *             towers over `crownH`; a mast with a red aviation light on the `masts` tallest
  *   AVIATION  the red lights: colour, `period` (s), `on` (the lit share of each period), `strength`
- *   CLOUDS    the low overcast, lit from below by the city: `strength`, `scale` (bigger = smaller clouds), `cover`
+ *   CLOUDS    the low overcast, lit from below by the city: `strength`, `scale` (bigger = smaller clouds), `cover`;
+ *             `overhead` (sweep 10 round 3): how much of the city's glow the cloud bases keep high in the sky (0 =
+ *             as before: lit only near the horizon, so a shot that looks up between the blocks had a flat black
+ *             sky; `?mncity=0` shows that)
  */
 export const CITY = {
   WALL: { sky: [0.072, 0.072, 0.108] as [number, number, number], upper: 70, street: 0.17, streetFall: 15, spill: 0.07 },
   RELIEF: { recess: 0.16, ledge: 1, sill: 1, coping: 0.55, arris: 0.4 },
   ROOF: { plantMax: 3, acMax: 4, tankShare: 0.4, crownH: 58, masts: 9 },
   AVIATION: { color: '#ff2a1c', period: 2.4, on: 0.32, strength: 1.4 },
-  CLOUDS: { strength: 1, scale: 1.6, cover: 0.52 },
+  CLOUDS: { strength: 1, scale: 1.6, cover: 0.52, overhead: typeof location !== 'undefined' && location.search.includes('mncity=0') ? 0 : 1 },
   /** the air (sweep 8: it was one flat grey): `low` the sodium smog over the streets and along the horizon, `high` the
    *  city-lit violet above it (hex, gain); `zenith` the sky straight up (linear) */
   HAZE: { low: ['#5e4450', 0.17] as [string, number], high: ['#2a2a55', 0.36] as [string, number], zenith: [0.002, 0.0024, 0.0075] as [number, number, number] },
@@ -862,7 +865,7 @@ void main(){
   if (y > 0.0){
     float cl = clouds(d);
     float lift = smoothstep(0.7, 0.03, y);
-    vec3 base = c * 1.55 + uAmber * 0.006 * lift + uHazeLow * 0.4 * lift;
+    vec3 base = c * 1.55 + uAmber * 0.006 * lift + uHazeLow * 0.4 * lift + (uHazeLow * 1.6 + uHaze * 0.5) * ${g5(CITY.CLOUDS.overhead)} * (1.0 - lift);
     c = mix(c, mix(c * 0.62, base, cl), ${g5(CITY.CLOUDS.strength)} * smoothstep(0.0, 0.035, y));
   }
   // the far city: a dark band of rooftops with tiny lit windows along the horizon

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { ROOM as ROOM_LOOK } from '../look.ts';
+import { ROOM as ROOM_LOOK, layFilmLook } from '../look.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
 import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
@@ -36,6 +36,7 @@ let kit: ShotKit;
 
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     set = await buildSet(ctx);
     kit = gaugeShots(ctx, set, 'hook');
   },

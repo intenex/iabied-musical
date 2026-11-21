@@ -11,7 +11,7 @@ import { Crowd, aviationPulse } from '../../../heroes/mn-chorus.ts';
 import { NightWindow } from './one-window.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { V1Rack } from './v1-rack.ts';
-import { IT_CPS, drawVideos, drawRoutes, drawITNote, itLayout, drawDash, dashLayout, drawDistill, drawLate, LATE_BANNER, drawHard, HARD } from './v1-screens.ts';
+import { IT_CPS, drawVideos, drawRoutes, drawITNote, itLayout, drawDash, dashLayout, drawDistill, drawLate, LATE_BANNER, LATE_OLD, lateBannerH, drawHard, HARD } from './v1-screens.ts';
 import { statusBar, appFrame } from '../../../heroes/mn-ui.ts';
 
 /**
@@ -50,6 +50,15 @@ const THUMB_APPROACH = 0.32;
 /** LATE: where across the banner the thumb taps it (share of the screen's width): on its right half, so the hand slides up
  *  the phone to reach it, not off its left edge (sweep 9) */
 const LATE_TAP_X = 0.74;
+/** ... and how far down the banner (share of its height): on its second line's level, right of the words, so the
+ *  thumb doesn't land on the first line's last word */
+const LATE_TAP_Y = 0.78;
+/** LATE in 9:16 (sweep 10 round 3, D14: the phone was half the frame's width and the banner's words about 17 px tall):
+ *  the lens (`fov`, degrees), the camera's distance from the phone at the shot's start (`far`) and how much closer it
+ *  is at its end (`push`), and where it aims along the phone's height (`aim`, units up from the screen's centre:
+ *  lower = the phone sits higher in the frame, clear of the read-along's two rows under it). The window behind is
+ *  framed in the shot's end camera, so it follows. 16:9 is unchanged (fov 30, far 3.6, push 0.6, aim 0.1) */
+const LATE_CAM_P = LATE_OLD ? { fov: 42, far: 3.6, push: 0.6, aim: 0.1 } : { fov: 33, far: 3.6, push: 0.4, aim: -0.1 };
 /** the phone's pose in the phone shots */
 const POSE: PoseName = 'lying';
 /** soft city bokeh behind the phone (phone backdrop) */
@@ -293,7 +302,7 @@ const section: CinemaSection = {
         thumb = phone.tapAt(t, [...typedKeys(SHARED.alibis.gpus.typed, st.typeDash, SUGGEST_CPS, L.keys), { x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapDash, approach: THUMB_APPROACH, hold: 0.1 }]);
         taps.push(st.tapDash);
       } else if (shot === 'LATE') {
-        thumb = phone.tapAt(t, [{ x: UI.w * LATE_TAP_X, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.12 }]);
+        thumb = phone.tapAt(t, [{ x: UI.w * LATE_TAP_X, y: LATE_BANNER.y + (LATE_OLD ? 46 : lateBannerH() * LATE_TAP_Y), t: T.alone, hold: 0.12 }]);
         taps.push(T.alone);
       }
       const winShot = (V1_WINDOW_SHOTS as readonly Shot[]).includes(shot);
@@ -316,10 +325,10 @@ const section: CinemaSection = {
         // your room: the phone up in front of you, the window behind, very dark
         const F = frameOf(phone);
         const lateCam = (kk: number) => {
-          const d = 3.6 - 0.6 * kk;
+          const d = P ? LATE_CAM_P.far - LATE_CAM_P.push * kk : 3.6 - 0.6 * kk;
           const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, -0.45).addScaledVector(F.right, P ? -0.3 : -0.2);
-          const target = F.c.clone().addScaledVector(F.up, 0.1).addScaledVector(F.right, P ? 0 : SHIFT * 0.712 * 1.1);
-          return { pos, target, fov: P ? 42 : 30 };
+          const target = F.c.clone().addScaledVector(F.up, P ? LATE_CAM_P.aim : 0.1).addScaledVector(F.right, P ? 0 : SHIFT * 0.712 * 1.1);
+          return { pos, target, fov: P ? LATE_CAM_P.fov : 30 };
         };
         const { pos, target, fov } = lateCam(k);
         cin.shot(pos, target, { fov, aperture: 0.06, focus: pos.distanceTo(F.c) });

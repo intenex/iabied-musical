@@ -133,6 +133,8 @@ export const LIVED_SHOT = { x: [2.8, 2.99] as [number, number], y: [0.215, 0.2] 
 /** exposure per shot (× the metered one) and the final's contrast floor */
 export const EXPOSURE: Partial<Record<string, number>> = { if: 0.78, rise: 0.46, thesis: 0.8, win: 0.8, lived: 0.9, ink: 0.82 };
 export const GRADE = { contrast: 1.16, saturation: 1.12 };
+/** look-dev only: `&wlrisesun=<n>` tries a RISE_SUN without editing (0.22 = the sweep 3 value, the before) */
+const Q_RISE_SUN = typeof location !== 'undefined' && new URLSearchParams(location.search).has('wlrisesun') ? Number(new URLSearchParams(location.search).get('wlrisesun')) : undefined;
 /** the hall's sunlit air per shot (hall.air; A's default 0.014): low wherever the IF or the thesis is read */
 export const AIR: Record<string, number> = { default: 0.014, if: 0.002, thesis: 0.003, rise: 0.0015, win: 0.003, lived: 0.004, ink: 0.004 };
 /** the sun's bloom in the grade on "Rise" (hallGrade's bloom option): the gold and the sun through the cloth flare */
@@ -141,7 +143,7 @@ export const RISE_BLOOM = 0.5;
 export const RISE_BACK = 0.4;
 /** the sun's disc seen through the cloth behind the gold IF on "Rise" (wl-frame's bloom, × FRAME.bloom.k): a warm
  *  glow between the I and the F, not a white hot spot (mv-sweep-3: at 1 it burned white there, large in 9:16, 263-271) */
-export const RISE_SUN = 0.22;
+export const RISE_SUN = Q_RISE_SUN ?? 0.04;
 /** the morning through the whole cloth on "Rise" (wl-frame's `vast`, × the sun's colour): `from` as the shot opens, `to` at the end of the held "humanity", swelling with the note */
 /** the gold's glint as "humanity" lands (kept low: over the glowing linen more of it only pales the gold) */
 export const RISE_GLINT = 0.35;

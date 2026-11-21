@@ -126,6 +126,27 @@ export const BOOK_SIZE = {
 const W = BOOK_SIZE.pageW;
 const H = BOOK_SIZE.pageH;
 
+/**
+ * Sweep 10, cut card has a thickness. Where the eye looks past a cut-out's outline at a slant it sees the card's wall:
+ * the pale core under the printed face, lit from its own side (a bright hairline toward the flame, a dim one away from
+ * it). Drawn in the paper shader for every piece with a `cut` outline, with no new geometry: the eye's ray is followed
+ * `thick` cm into the card. `?card=0` on the studio URL shows the film without it.
+ *  - thick: the card's thickness in cm (0 = off; a sturdy pop-up's board);
+ *  - graze: the smallest cosine of the view angle the wall is drawn for (at a glancing view the wall is never wider
+ *    than thick / graze);
+ *  - core: the core's colour: paler and less yellow than the aged, printed face.
+ *  - turn: how far the wall's light turns from the face's to a square-cut wall's (1 = square cut: white toward the
+ *    flame, near black away from it; lower is calmer, 0 = lit as the face);
+ *  - slope: the reach (cm) over which the outline's direction is read for the wall's light (wider = smoother along a
+ *    slanted or curved edge).
+ */
+export const CARD = { thick: 0.08, graze: 0.3, core: [0.9, 0.86, 0.76], turn: 0.7, slope: 0.12 };
+const CARD_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('card') === '0';
+/** the cut edge's colour for a piece with a modelled edge (gd-figures' cards): CARD.core, or `before` under ?card=0 */
+export function cardCore(before: THREE.ColorRepresentation) {
+  return CARD_OFF ? new THREE.Color(before) : new THREE.Color().setRGB(CARD.core[0], CARD.core[1], CARD.core[2]);
+}
+
 /** ink channels for page.draw: R = warm black ink, G = rubric red, B = gold leaf (composited 'lighter') */
 export const INKC = { black: '#ff0000', red: '#00ff00', gold: '#0000ff', all: '#ffffff' };
 
@@ -326,6 +347,7 @@ const PAPER_FRAG_PARS = /* glsl */ `
   uniform float uGdHasInk;
   uniform float uGdHasWash;
   uniform float uGdHasCut;
+  uniform float uGdCardT;
   uniform float uGdWashK;
   uniform float uGdInkK;
   varying vec2 vGdP;
@@ -353,7 +375,39 @@ const PAPER_FRAG_MAP = /* glsl */ `
     float dk = uGdDeckle * (0.35 + 0.65 * fbm3(vec3(gdP.y * 1.7, uGdSeed, 1.0)));
     if (gdP.x * uGdFore > gdHs.x - dk) discard;
   }
-  if (uGdHasCut > 0.5 && texture2D(tGdCut, vGdUvRaw).a < 0.5) discard;
+  // the cut outline; past it the eye may still meet the card's wall (CARD): its ray, followed uGdCardT cm into the card
+  float gdWall = 0.0;
+  vec3 gdWallN = vec3(0.0, 0.0, 1.0);
+  vec3 gdVp = -vViewPosition;
+  vec3 gdDp1 = dFdx(gdVp), gdDp2 = dFdy(gdVp);
+  vec2 gdDu1 = dFdx(vGdUvRaw), gdDu2 = dFdy(vGdUvRaw);
+  if (uGdHasCut > 0.5 && texture2D(tGdCut, vGdUvRaw).a < 0.5) {
+    if (uGdCardT <= 0.0) discard;
+    vec3 gdNg = normalize(cross(gdDp1, gdDp2));
+    vec3 gdP2 = cross(gdDp2, gdNg), gdP1 = cross(gdNg, gdDp1);
+    float gdDet = dot(gdDp1, gdP2);
+    if (abs(gdDet) < 1e-12) discard;
+    // the view-space gradients of u and v on the card, and the eye's ray
+    vec3 gdGu = (gdP2 * gdDu1.x + gdP1 * gdDu2.x) / gdDet;
+    vec3 gdGv = (gdP2 * gdDu1.y + gdP1 * gdDu2.y) / gdDet;
+    vec3 gdRay = normalize(gdVp);
+    vec2 gdOff = vec2(dot(gdGu, gdRay), dot(gdGv, gdRay)) * (uGdCardT / max(abs(dot(gdNg, gdRay)), ${CARD.graze.toFixed(3)}));
+    // (read at a named level: inside this branch the lens's own choice of level is undefined at the outline, and a
+    // coarse one draws the wall in beads)
+    if (max(textureLod(tGdCut, vGdUvRaw + gdOff, 0.0).a, textureLod(tGdCut, vGdUvRaw + 0.5 * gdOff, 0.0).a) < 0.5) discard;
+    gdWall = 1.0;
+    // the wall faces down the outline's slope (out of the card); where the slope is too faint, back along the ray
+    vec2 gdQ = vGdUvRaw + 0.5 * gdOff;
+    // (a wide, blurred slope: read at the outline's own texels, a slanted edge's stair steps turn the wall's light
+    // on and off along it, a beaded line)
+    vec2 gdE = ${CARD.slope.toFixed(3)} / uGdSize;
+    float gdAu = textureLod(tGdCut, gdQ + vec2(gdE.x, 0.0), 2.5).a - textureLod(tGdCut, gdQ - vec2(gdE.x, 0.0), 2.5).a;
+    float gdAv = textureLod(tGdCut, gdQ + vec2(0.0, gdE.y), 2.5).a - textureLod(tGdCut, gdQ - vec2(0.0, gdE.y), 2.5).a;
+    vec3 gdSlope = gdGu * (gdAu / gdE.x) + gdGv * (gdAv / gdE.y);
+    vec3 gdBack = -(gdRay - gdNg * dot(gdNg, gdRay));
+    vec3 gdFace = dot(gdNg, gdRay) < 0.0 ? gdNg : -gdNg;
+    gdWallN = normalize(mix(gdFace, normalize(dot(gdSlope, gdSlope) > 1e-8 ? -gdSlope : gdBack), ${CARD.turn.toFixed(3)}));
+  }
   vec3 gdCol = gdPaperAlbedo(gdP, gdAA);
   // hand-colour washes: transparent pigment, pooled at the edges, granulated, straying a hair
   float gdWashA = 0.0;
@@ -407,6 +461,12 @@ const PAPER_FRAG_MAP = /* glsl */ `
       gdInkAmt = max(gdInkAmt, k * 0.7);
     }
   }
+  // the card's wall: the pale core, no print
+  if (gdWall > 0.5) {
+    gdCol = vec3(${CARD.core.map((v) => v.toFixed(3)).join(', ')}) * (0.93 + 0.1 * vnoise(vec3(gdP * 60.0, uGdSeed + 9.0)));
+    gdGold = 0.0;
+    gdInkAmt = 0.0;
+  }
   diffuseColor.rgb = gdCol;
 `;
 
@@ -439,6 +499,7 @@ const PAPER_FRAG_NORMAL = /* glsl */ `
     vec2 gdG = vec2(gdHeight(gdP + vec2(e, 0.0), gdAA) - h0, gdHeight(gdP + vec2(0.0, e), gdAA) - h0) / e;
     normal = gdPerturb(normal, -vViewPosition, gdP, gdG);
   }
+  if (gdWall > 0.5) normal = gdWallN;
 `;
 
 export interface PaperOpts {
@@ -482,6 +543,8 @@ export function gdPaperMaterial(o: PaperOpts) {
     uGdHasInk: { value: o.ink ? 1 : 0 },
     uGdHasWash: { value: o.wash ? 1 : 0 },
     uGdHasCut: { value: o.cut ? 1 : 0 },
+    /** the card's thickness in cm (CARD.thick): the wall seen past a cut outline; 0 = a card with no thickness */
+    uGdCardT: { value: o.cut && !CARD_OFF ? CARD.thick : 0 },
     uGdWashK: { value: 1 },
     uGdInkK: { value: 1 },
     /** light passing through the leaf (a page held up to the candle glows from behind); the book sets it on a turning leaf */

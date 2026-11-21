@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { REEL } from '../look.ts';
 import { D_V3 } from '../copy.ts';
+import { AL_FACES } from '../faces.ts';
 import { seg, clamp01, lerp } from '../../../kit/anim.ts';
 import { springKick, minJerk } from '../../../kit/motion.ts';
 import { FilmStock, Intertitle, loadFilmFonts, type FilmLook } from '../../../heroes/al-film.ts';
@@ -43,6 +44,9 @@ const WED_LEAD = 0.14;
 const WED_FALL = { lead: 0.6, full: 0.2, settled: 6 };
 /** (sweep 9) the desk shot's halation (the film stock's default 0.6 bloomed the lit meter into a halo) */
 const DESK_HALATION = 0.22;
+/** (sweep 10, critic round 3 #1: "a scratch line runs straight down his face") the print's scratches in the desk shot, as a
+ *  fraction of the film's wear (1 = as the other shots; the dust and grain stay). `?alface=0` = 1 */
+const DESK_SCRATCHES = AL_FACES ? 0.25 : 1;
 /** cut to the desk this long before "Who" */
 const DESK_LEAD = 0.16;
 /** cut to REEL 4 this long after "aside" ends */
@@ -61,7 +65,10 @@ const DIAL_PUSH = { lead: 1.55, after: 0.3 };
 /** the respect title from this long before "others" */
 const RESPECT_LEAD = 0.18;
 /** the quartet's iris inset on the aside: opens this long before "He", closes after "less"; its corner per aspect */
-const INSET = { lead: 0.3, open: 0.28, after: 0.25, close: 0.3, corner: { land: 'bl', port: 'bl' } as const, size: 0.34 };
+// (sweep 10, critic round 3 #4) the circle sits wholly in the black band UNDER the card (shootCard fills 0.8 of the frame from
+// the top): at `size` 0.34 with a 0.05 margin it cut through the card's corner rule (16:9) and its bottom border (9:16).
+// `size` = the circle's diameter as a fraction of the frame's short side per aspect, `margin` its gap to the frame's edges
+const INSET = { lead: 0.3, open: 0.28, after: 0.25, close: 0.3, corner: { land: 'bl', port: 'bl' } as const, size: { land: 0.18, port: 0.3 }, margin: 0.02 };
 /** (r3c) the aside's line on the TO HIS CREDIT card ('respect'): its place (fraction of the height) and, in 9:16, its
  *  width (fraction of the frame's): in 9:16 the quartet's inset sits in the bottom-left corner and r3's line at 0.9
  *  ran through the singers' faces; now it sits in the card's empty lower half, narrow enough to stay inside the
@@ -120,7 +127,7 @@ const section: CinemaSection = {
     studio = new Studio(ctx.cin);
     radio = new Radio(ctx.cin);
     g.add(town.group, wed.group, desk.group, studio.group, radio.group);
-    inset = new QuartetInset(ctx.cin, g, { mode: 'film', corner: 'bl', size: INSET.size });
+    inset = new QuartetInset(ctx.cin, g, { mode: 'film', corner: 'bl', size: INSET.size.land, margin: INSET.margin });
     await Promise.all([wed.ready, desk.ready, radio.ready, inset.ready]);
     inset.quartet.asides(ctx.clock.linesIn('v3').filter((l) => l.voice === 'backing'));
     desk.setTimeline({ start: T.who - 0.2, pinAt: T.radiation });
@@ -209,6 +216,7 @@ const section: CinemaSection = {
         look.tint = TINT.desk;
         // (sweep 9) less halation: the dose meter under the lamp bloomed into a halo over its needle and HIGHLY EMOTIONAL
         look.halation = DESK_HALATION;
+        look.scratches = DESK_SCRATCHES;
         look.cueAt = T.asideEnd + REEL4_AFTER_ASIDE;
         break;
       }
@@ -239,7 +247,7 @@ const section: CinemaSection = {
     }
     // the quartet sings the aside in an iris inset (over the radio's dial and the respect title)
     const io = seg(t, T.he5 - INSET.lead, T.he5 - INSET.lead + INSET.open) * (1 - seg(t, T.lessEnd + INSET.after, T.lessEnd + INSET.after + INSET.close));
-    inset.update(cin, sub, { open: io, pose: { pop: 1 }, corner: cin.portrait ? INSET.corner.port : INSET.corner.land, look: 'three-quarter' });
+    inset.update(cin, sub, { open: io, pose: { pop: 1 }, corner: cin.portrait ? INSET.corner.port : INSET.corner.land, size: cin.portrait ? INSET.size.port : INSET.size.land, look: 'three-quarter' });
     film.look(cin, sub, look);
   },
 
