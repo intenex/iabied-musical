@@ -398,6 +398,15 @@ function shotE2(ctx: SectionCtx, t: number) {
  * the one who's speaking. `az` is the bearing round from straight ahead (-z) toward +x; `dist` in m.
  */
 const E1_CAM = { az: 1.0, dist: 1.4, distP: 1.6, up: 0.07, upP: 0.09, height: -0.01, fov: 26, fovP: 40, aperture: 0.014, push: 0.06 };
+/** G's sky (sweep 10 r3 critic #3, as the outro's C_SKY): facing the pair the camera looks into the horizon glow and
+ *  haze, a teal sky on which the lyric's soft dark ground read as an oval smudge behind "Can't they teach it?"
+ *  (198.4-199.9). G's sky is the deeper night: the horizon `glow` and the sky's `exposure` (1, 1 = before).
+ *  Look-dev `?cngsky=glow=1;exposure=1` = before */
+const G_SKY: Record<string, number> = { glow: 0.35, exposure: 0.7 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cngsky') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in G_SKY) G_SKY[k] = Number(v); }
+}
 const G_CAM = { az: 0.82, dist: 1.35, distP: 1.55, up: 0.035, upP: 0.08, height: -0.035, fov: 26, fovP: 40, aperture: 0.014, push: 0.06 };
 /** where between the two birds the frame centres (0 = him, 1 = her); each shot's `up` / `upP` is how far above their heads it aims (fraction of dist) */
 const TWO_MIX = 0.5;
@@ -460,9 +469,10 @@ function shotG(ctx: SectionCtx, t: number, sub: SubFrame) {
   show('hill');
   // his upturned, hopeful look; focus on him
   const hope = smooth(seg(t, T.cant - 0.1, T.teach + 0.2));
-  hill.pose(cin, sub, { shot: 'G', t, hope });
+  const sky = { glow: G_SKY.glow, exposure: G_SKY.exposure };
+  hill.pose(cin, sub, { shot: 'G', t, hope, sky });
   const { pos, clears } = twoShot(ctx, G_CAM, seg(t, starts().G, starts().H), 'him');
-  hill.pose(cin, sub, { shot: 'G', t, hope, camAt: pos, clears });
+  hill.pose(cin, sub, { shot: 'G', t, hope, camAt: pos, clears, sky });
   hillGrade(ctx);
 }
 
