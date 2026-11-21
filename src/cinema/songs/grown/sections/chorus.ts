@@ -91,6 +91,9 @@ const GROWN_PORTRAIT_PULL = { first: [1.3, 1.6], second: [1.45, 1.45] } as const
  *  numbers' first digit at the left edge and set the brace on the right edge (critic 3, sweep 10): the whole block, 001 to
  *  the brace, now sits inside the caption's margins */
 const CODE_PORTRAIT_PULL = 1.8;
+/** ch1's reveal: the creature's rim light is this many times its silhouette rim while it hatches, easing back as it
+ *  grows (at 1 it was near-black mud on black for its first second; critic 3, sweep 10). No light on the background */
+const REVEAL_HATCH_RIM = 8;
 /** 9:16 only: where the write shot's aim ends along the code (x from the code's origin). It was -2.0, and the aim's
  *  drift right carried the line numbers off the left edge as the code crumbled */
 const CODE_PORTRAIT_AIM_END = -3.2;
@@ -722,6 +725,8 @@ function shotReveal(ctx: SectionCtx, W: World, T: Times, t: number) {
   const beats = gapBeats(T);
   W.shog.update(t, { grow: 0.2 + 0.8 * grow, agitation: 0.45 + 0.3 * v, pulse: ctx.clock.audio.kickP(t) * 0.8, eyesOpen: 1, gaze: cin.camera.position, mask: 0, glow: (v === 0 ? 0.25 : 1) * (0.3 + 0.7 * grow), pos: sp, scale: sc * (0.4 + 0.6 * grow), yaw: 0.15 });
   shogLight(W, v);
+  // ch1's hatch: the form rises dark out of a dimming nest, so its thin rim is lifted until it has grown (REVEAL_HATCH_RIM)
+  if (v === 0) W.shog.mat.uniforms.uRimCol.value.multiplyScalar(lerp(REVEAL_HATCH_RIM, 1, grow));
   const order = v === 0 ? [0, 2] : v === 1 ? [0, 2, 1, 3, 5, 4] : [0, 2, 1, 3, 5, 4, 6, 7, 8, 9, 10];
   shogEyes(W, (i) => {
     const k = order.indexOf(i);
