@@ -408,6 +408,9 @@ const TWO_HEIGHT_P = 0.035;
 const TWO_LYRIC_PLACE = 0.2;
 /** F: the sky shot. Camera low behind the birds' heads; the constellation hangs in the sky ahead */
 const F_CAM = { pos: new THREE.Vector3(0.0, 0.2, 0.62), tgt: new THREE.Vector3(-0.05, 1.05, -1.5) };
+/** F in 9:16: the aim raised this far (m) so the two birds' heads leave the bottom edge instead of being cut by it
+ *  (sweep 10 r3 critic #7). `?cnfaim=0` = before */
+const F_AIM_P = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnfaim') === '0' ? 0 : 0.38;
 /** the constellation: its direction from the hill (up toward the -z sky), distance, and width (fraction of the frame) */
 const CITY_DIR = new THREE.Vector3(0.12, 0.42, -0.9).normalize();
 const CITY_DIR_P = new THREE.Vector3(0.0, 0.42, -0.91).normalize();
@@ -471,6 +474,7 @@ function shotF(ctx: SectionCtx, t: number, sub: SubFrame) {
   const pos = F_CAM.pos.clone().add(new THREE.Vector3(0, 0.03 * u, -0.05 * u));
   pos.y += HILL.him.y;
   const tgt = F_CAM.tgt.clone();
+  if (cin.portrait) tgt.y += F_AIM_P;
   tgt.y += HILL.him.y;
   const fov = cin.portrait ? 72 : 50;
   cin.shot(pos, tgt, { fov, aperture: 0.004, focus: 200 });
@@ -633,7 +637,7 @@ const section: CinemaSection = {
       }
     }
     if (sh === 'E2') {
-      // the needle's heading, out to the frame edge, ending in an empty box
+      // the needle's heading, out to the frame edge, ending in a box that holds only "?" (BRIDGE.heading: unknown)
       const a = seg(t, T.hoping2 + 0.6, T.hoping2 + 1.2);
       if (a > 0) {
         const piv = proj(inst2.anchor('needle'));
@@ -650,7 +654,9 @@ const section: CinemaSection = {
         const ex = tip.x + ux * run;
         const ey = tip.y + uy * run;
         leader(c, tip.x, tip.y, ex, ey, a, '#A9C3FF', 2.2, [10, 8]);
-        emptyBox(c, ex, ey, 130 * k, 44 * k, seg(t, T.hoping2 + 1.0, T.hoping2 + 1.4), '#A9C3FF');
+        const ba = seg(t, T.hoping2 + 1.0, T.hoping2 + 1.4);
+        emptyBox(c, ex, ey, 130 * k, 44 * k, ba, '#A9C3FF');
+        note(c, ex, ey + 11 * k, BRIDGE.heading, seg(t, T.hoping2 + 1.2, T.hoping2 + 1.6), { size: 30 * k, color: '#A9C3FF', align: 'center', weight: 500 });
       }
       // the tag, top: HOPING IT'LL CARE / ≈ HOPING IT'LL COUNT STONES (and the nest the birds would count)
       const x = P ? W / 2 : EDGE;
