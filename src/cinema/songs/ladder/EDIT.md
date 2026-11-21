@@ -39,6 +39,7 @@ Every move in the film is ONE slow, eased, motivated move, or a still frame (the
 
 ## Look (sweep 10)
 - **The rain as a lens sees it** (`src/cinema/heroes/ld-night.ts` › `RAIN_LOOK`, every shot): `lens` (1 = a streak away from the plane of focus is as wide, as soft and as much dimmer as the lens's blur disc there, drawn once from the lens's centre; 0 = every streak sharp), `taper` (the share of a streak's length over which each end fades), `count` (drops in the 36 x 26 x 36 m box round the lens), `sign` and `forward` (how brightly a drop catches a sign's light, and how much more when the sign is behind it), `sky` (the grey every drop takes from the overcast), `minPx` (a far streak's half-width on screen). Less rain away from the signs: lower `sky`. Calmer rain: lower `count`. The rain as it was before sweep 10: the page param `&rainlens=0` (`render/frames.ts … --q '&rainlens=0'`). A section still sets the amount with `night.update({ rain })`.
+- **The wet roof mirrors the signs as wet tar does** (`src/cinema/heroes/ld-night.ts` › `ROOF_LOOK`, wherever the set roof is in frame: the intro's roofline, the row shots, the bridge): `streak` (how far the rough tar drags a sign's reflection up and down the frame, in mirror texels; the mirror is half the frame's size, so 64 is 128 px at 1080p each way, with most of the light in the first third), `skew` (0 = as far up as down; more = longer toward the lens), `tar` (the rough tar's share of the mirror; puddles are always 1), `damp` (0..1 how patchy the wet is: toward a puddle the tar mirrors more and smears less). Shorter, tighter reflections: lower `streak`. A darker roof: lower `tar`. The roof as it was before sweep 10 (9 faint copies of each tube): the page param `&roofwet=0` (`render/frames.ts … --q '&roofwet=0'`). A section still sets the mirror's strength with `night.update({ wet })`.
 
 ## A · INTRO + V1 (builder A)
 
@@ -91,6 +92,7 @@ The breaker's flash on the stomp is `STOMP_FLASH` (a breath: 0.12 read as a grey
 | F5 up | "One" − 0.1 → 68.66 | rebuilt (sweep 8: from beside the column, a black wall of unlit plates under a brown lid, the read-along over the climber). From out in front and low: the climber on rung 4, his lit plates under him, the dark rungs going on up with their embers; on "Which" a `??` strikes beside each rung, up into the rolling cloud, and reddens it; one slow push and tilt | `UP` (`cam`, `aim`, `p…`, `push`, `tilt`), `QSTEP`, `F5_STANDBY`, `F5_FINE`, `F5_SHUTTER`, `LID.f5`, `LID_LIGHT.f5`, `CLOUD.f5` |
 
 ### Recipes
+- **9:16, F5's lyric card ("One step's the last step", 65.5-68.7)** is in the top slot like the lines before it (`v1.ts` › `lyrics()`: only 16:9 puts shot 5's card low; sweep 10, critic 3 #2: low, it lay across the climber's legs and his rung). Low again in 9:16: drop the `!ctx.cin.portrait` test.
 - **A hit lands early or late:** the named leads at the top of `intro.ts` / `v1.ts`; words are found by text in `a-time.ts`.
 - **Change the transformer's stencil, the DANGER plate or a company name:** `copy.ts` › SHARED (director); `A_INTRO` / `A_V1` say which shot uses which. Built at load (reload).
 - **Every neon sign too bright/dim, halos too big:** ld-neon (see above); per section, `cin.grade.exposure`.
@@ -145,6 +147,7 @@ Full API in the file header (stable; it only grows).
 | R10 qrow | → 112.83 | the lights back; dolly along the row of TOP RUNG? signs, every one `??` | `camera('qrow')` |
 
 ### Recipes
+- **9:16, the climber must be in frame while "Climb (climb)" is sung** (sweep 10, critic 3 #1: the 9:16 cameras that hold each payout number whole left the ladder off the right edge, the climber cut in half in hook 1's 'list' and missing for ten seconds of hook 2). Each 9:16 camera now stands back far enough for its whole number AND the ladder: hook 1 `LIST_P` ('list', 34.9-37.9: in 9:16 it is the 'step' shot carried on with no cut, the same frontal lens easing back from `d0` to `d`; keep `x` and `d0` at the end of 'step', since another angle this close to it reads as a jump cut); hook 2 `FIFTY_P` ('fifty'), `PAIR_P` ('pair'), `FILE_P` ('file'), `PAST_P` ('past'), 89.6-99.7. In hook 2, `x`, `d`/`z` = the lens in the ladder's local metres, `aimX` = where it looks. **A climber cut by the right edge:** raise `d`. **A number cut at the left:** lower `aimX` and `x` together. Check with `render/frames.ts --at 35.2,36.4,37.7,90.4,92.6,95.6,98.6 --w 1080 --h 1920`. 16:9 is untouched.
 - **A hit lands early or late:** the leads are in `b-hook.ts` (`TOP_LAG`, `TAG_LAG`, `DOLLAR_LAG`, `KEEP_LAG`) and each hook's `plan()` (which word strikes which PAYOUT). Words are found by text in `b-time.ts`, so a re-aligned take moves every hit.
 - **Change a plate's words or a payout:** `copy.ts` › SHARED (director) or `LADDER_COPY` (B); the plates are built at load (reload).
 - **Move a shot:** each shot is one `case` in `camera()` (ladder-local metres: x right, y up the ladder, z out of its face); the focus subject is `focusPoint()`. The camera rule (never look down) is enforced after.
@@ -195,6 +198,7 @@ Files: `sections/boss.ts`, `sections/v2.ts`, helpers `sections/c-time.ts` (word 
 | "Is"–end 124.80 | W4 (close) | DANGER ABOVE [Nixies] AI CHIPS?: they roll and show 257,000 on "two-fifty-seven"; 100,000 on "Nobody", 99,999, 8 on "can", ? in every tube on "do"; the scientist (head and shoulders, 16:9) points, then shrugs on "Nobody"; 9:16 the stack large and central, the lyric under it, the scientist hidden (sweep 9: only his pointing arm reached in from the edge, a bright squiggle over DANGER) | `V2.tries` | `NIXIES`, `TRY_99999` |
 
 ### Recipes
+- **W3 opens already lit** (`v2.ts` › `W3_PRELIT`, 0.45 s): the calculator's sign and the scientist strike that long before the cut on "No", while they are still hidden, so the shot's first frames never blink (sweep 10, critic 3 #3: struck on the cut, the figure went dark for a frame two frames in and the sign on the frames either side). 0 = the sign strikes on the cut again.
 - **Change a word:** `copy.ts` › `BOSS` / `V2` (the badge faces and the Nixie plates are split from `SHARED` there).
 - **Move a hit:** every hit is a word in `c-time.ts` (`bossTimes`, `v2Times`); the per-shot leads are named constants at the top of `boss.ts` / `v2.ts` (`HALF_BEAT`, `BACK_SPUTTER`, `TRY_99999`, `TURN.stagger`, `SWAP_GAP`).
 - **Reframe a shot:** each shot is a `case` in `update()`'s camera switch (16:9 and 9:16 positions side by side).
@@ -251,6 +255,7 @@ Built on A's neon kit and THE NIGHT's light model. Call `NIGHT.hook(ctx.group)` 
 - Strikes and flickers keyed on `sub.frameT`, motion (spins) on `sub.t`; multiply the blackout into `level`.
 
 ### Recipes
+- **How `Rich!` comes on** (`loop.ts` › `RICH_ON`): `'chase'` = over "gets" only the border's bulbs run round (one in three lit, travelling), the script strikes once on "rich" and holds; `'blink'` = the old look, the whole sign on and off at `RICH_BLINK_HZ` (sweep 10, critic 3 #5: four flashes two frames long read as a strobe). The wind-up's length is still `RICH_BLINKS / RICH_BLINK_HZ` seconds before "rich".
 - **A number, a plate's words, a sign's words:** copy.ts (SHARED or `D_COPY`). Enamel and neon lettering refit to their boxes on reload.
 - **The jackpot lands earlier/later:** PAYOUT 5 strikes on "fine" (`heroState`), `Rich!` lit for good on "rich" after `RICH_BLINKS` blinks at `RICH_BLINK_HZ`, the coins on "rich" (`COIN_LAG`, `COIN_POUR`).
 - **The cycles' move:** `CRANE_IN` / `CRANE_LAND` (when the one-rung crane starts and lands), `CYCLE_EYE` / `CYCLE_AIM` (height and tilt), `CYCLE_RIGHT(_P)` (how much right of the ladder is in frame; the left edge is PAYOUT 9's end).

@@ -65,8 +65,10 @@ const PREMISE_OUT = 0.24;
 const TINY = { lead: 0.06, out: 0.36 };
 /** the pad's leaves: the last lands on "ones." (offset s); the others land STEP s apart before it */
 const PAD_LAND = { off: 0.0, step: 0.26 };
-/** the reel cards flash for this many film frames on "history's" and "full" */
-const FLASH_FRAMES = 4;
+/** the reel cards flash for this many film frames on "history's" and "full". (sweep 10, critic round 3 #3) 0 = no
+ *  flash: at 4 two dark cards cut into the bright calendar flip for five frames each, too short to read: a flicker.
+ *  The calendar now runs unbroken to 1921 */
+const FLASH_FRAMES = 0;
 /** "Maestro!": the cut comes this long before the word; the snap lands this long after it (s); (r3) the band's hit
  *  dips the camera this far (m) once and it settles (r2 shook it: a 10 Hz decaying sine, 0.012 m) */
 const MAESTRO = { lead: 0.16, snap: 0.12, dip: 0.007 };

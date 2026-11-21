@@ -140,6 +140,16 @@ const PATCH_CAM = { tilt: 0.98, tilt2: 0.92, dy: 0.6, aperture: 0.5, apertureP: 
  *  0.77 s), and every held framing creeps in by `creep` of its distance; Viking's cut back for the gang's line lands
  *  `home` s before "round" */
 const ROW_CUT = { wide: 0.18, back: 0.85, creep: 0.05, home: 0.06 };
+/** a patch close shorter than this (s) is dropped and its row opens on the wide (critic 3, sweep 10: Viking's close
+ *  lasted 8 frames, 69.97-70.23, "Viking" to just before "got", then cut wide on the same patch: a jump).
+ *  Before frame: `&cuts=0` */
+const PATCH_MIN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cuts') === '0' ? 0 : 0.4;
+/** row i's patch close runs from its line's start to here: the cut out wide, or the line's start when it is dropped */
+function patchEnd(T: St['T'], i: number) {
+  const a0 = [T.l2, T.l3, T.l4, T.l5][i] - 0.06;
+  const cut = flipT(T)[i] - ROW_CUT.wide;
+  return cut - a0 < PATCH_MIN ? a0 : cut;
+}
 /** S8's cut back out to the whole page lands this long before "knows"; its held framings creep by `creep` */
 const END_CUT = { all: 0.3, creep: 0.04 };
 /** S1: the camera's turn after the probe starts this long into the shot and ends on "wrench" (one slow move) */
@@ -478,7 +488,7 @@ function poseEnd(s: St, t: number) {
 function patchAt(s: St, ft: number) {
   const sh = shotAt(s.T, ft).s;
   const i = ['S2', 'S3', 'S4', 'S5'].indexOf(sh);
-  return i >= 0 && ft < flipT(s.T)[i] - ROW_CUT.wide;
+  return i >= 0 && ft < patchEnd(s.T, i);
 }
 /** the row shots whose lyric band lies on the dark desk below the page (see the lyrics hook) */
 function darkBand(s: St, ft: number, portrait: boolean) {
@@ -487,8 +497,8 @@ function darkBand(s: St, ft: number, portrait: boolean) {
   const i = ['S2', 'S3', 'S4', 'S5'].indexOf(sh);
   if (i < 0) return false;
   const f = flipT(T)[i];
-  if (i === 3 && ft >= f - ROW_CUT.wide) return true;
-  return portrait && i >= 2 && ft >= f - ROW_CUT.wide && ft < f + ROW_CUT.back;
+  if (i === 3 && ft >= patchEnd(T, i)) return true;
+  return portrait && i >= 2 && ft >= patchEnd(T, i) && ft < f + ROW_CUT.back;
 }
 
 /** S2–S5: close on the patch (left, drifting slowly); a cut out wide as the card goes over the line (held while it
@@ -511,7 +521,8 @@ function rowCam(ctx: SectionCtx, s: St, t: number, ft: number, i: number): View 
   const wide = frame(page, cin, 0.5, y + 0.6 + py, P ? 22 : 30, 11, { ...o, tilt: 0.72, yaw: 0.4 });
   const cutWide = f - ROW_CUT.wide, cutBack = f + ROW_CUT.back;
   // (a patch shot too short for a drift just holds)
-  if (ft < cutWide) return cutWide - a0 < 0.6 ? push(patch2, t, a0, cutWide, ROW_CUT.creep) : blend(patch, patch2, t, a0, cutWide);
+  if (ft < patchEnd(T, i)) return cutWide - a0 < 0.6 ? push(patch2, t, a0, cutWide, ROW_CUT.creep) : blend(patch, patch2, t, a0, cutWide);
+  // (a dropped close: the wide holds from the line's start and its creep starts at the old cut, so later frames are the same)
   if (ft < cutBack) return push(wide, t, cutWide, cutBack, ROW_CUT.creep);
   if (i === 3) {
     // Viking: landscape: both halves (Earth, the line, the antenna). Portrait: Earth and the tag, then pan with the

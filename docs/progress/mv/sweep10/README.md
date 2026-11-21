@@ -23,7 +23,23 @@ The user, 04:00 UTC: use the whole Fable allotment before the plan resets (2026-
 
 ### Round 3, landed
 
-(none yet)
+All 19 critics reported by 05:12 UTC (`out/review/mv10/critic3/NN.md`, frames beside each). Fable at 05:19: 55% (all models 52%). The director looked at one or two pairs per head before each merge.
+
+- 04:49, No. 12 `12ddf73a8` -> main `24e1523be`: the lithograph plate and the atlas as photographed sheets (`?wdplate=0`, `?wdatlas=0`), hand-wiped bokashi (`?wdbok=0`), critic defects 1 to 4 (the 9:16 atlas lyric on the table, the white flash at 81.4 as a dissolve, the smoke's wisp, the name-tag caption with "Smarter"). changed 0-64, 75-271, 295-303.2. Not run: `--live` textfit, ja/zh frames of the moved 9:16 row, collide. Second builder `mv10r3-12b`: the factory set, verse 2 and the coda, defects 5-10.
+- 05:04, No. 10 `83c2bbce8` -> main `9cdce9c11`: the hall at night (`&hall10=0`), the locks reframed, the readout in focus as its tag lands, the dial clear of the plate. changed all. Trailer: `r-chips`, `r-hours`, `r-tunnel`, `hours` changed. Left: the engineers and the control room's light, hands, critic rows b, e, f (the 16-word caption under a second at 150.8, the 0.3% readout covered at 241.2, the horn vanishing at 123.73).
+- 05:11, No. 18 `60c68ce57` -> main `9bbd5a7d2`: the wides' key and falloff with the crowd under the scoreboard at 27 and 23 of 255 (`&sdwide=0`), fans as people (`&sdfolk=0`; the director looked at 145.5 and kept them), the first close-up without comb edges (`&sdclose=0`, about 4x dearer on 13.1-16.5). changed all. Second builder `mv10r3-18b`: the card messages that don't read, held cards, the finale's light, haze.
+- 05:12, No. 17 `7e014c2a3` -> main `6c41fd8bf`: the wet roof (`&roofwet=0`), critic defects 1, 2, 3, 5 (the 9:16 hook cameras keep the climber, v1's last card off his legs, the scientist lit before the cut, Rich! strikes once). Second builder `mv10r3-17b`: the tubes (`out/review/mv10/17/tube-look-patch.py`, never applied), the ring reveal, defects 4, 6, 7.
+- 05:15, No. 15 `982e37019` -> main `8413de919`: cut card with thickness (`?card=0`), critic defects 1 to 5, the zh-Hans principles card. changed all. Second builder `mv10r3-15b`: the Great Ring map, the book in black, light through leaves.
+- 05:16, No. 19 `75f181958` -> main `0e02b7198`: the linen's relief (`&wllinen=0`), critic defects 1 to 4 (no white disc on the gold IF, the farm's exit, the 9:16 band, colour kept in far figures; #4 partial in 9:16). Trailer: `c-rest`. Second builder `mv10r3-19b`: the needle macro, the verse closes' raking light, defects 4 (9:16), 5, 6.
+- 05:18, No. 11 `941aec99a` -> main `e65669f14`: the pocket fill, the lap shot's bed (`?mnlap=0`), the late banner (`?mnlate=0`), an overcast sky behind the towers (`?mncity=0`), the cure shot grounded (`?mncure=0`). The builder saw only the critic's first pass. Second builder `mv10r3-11b`: the critic's final top five ("I made it", the 0.6 s card, the thumb's touch, "877 phones tapped", the echo "mini").
+- 05:23, No. 16 `e40f89048` -> main `256078da9`: real shadows as the default with none on a face (`?alshadow=0`), the official's and the millionaire's faces lit (`?alface=0`), critic defects 1, 2, 3, 4, 6, 7 (a content edit: the hand-wash holds, the newspaper insert is out, `PAGE.show`). The director's note: the lit office wall at 120.5-124.3 ends in hard edges. Second builder `mv10r3-16b`: the finale fire, the Titanic at night, the wall, defect 5, cloth.
+- 05:24, No. 14 `365ee1616` -> main `2a0d284a8`: the grounding steered per shot, label plates as engraved metal with real screws (`&plate10=0`), the film curve on the nixie closes, critic rows 1 and 5. Trailer: 243.4. Open: qa-contact at 53.74. Second builder `mv10r3-14b`: the white-out caption at 79.6, the elbowless arm at 234, the clipped nixie digits, the explosion, the wides' light.
+
+**Still on their first run at 05:25:** No. 13 (Fable), the look lead (Fable, `kit/env.ts`), and Opus builders with their critics' defect lists on 01 (plus its lacquer), 02, 03, 04 (plus round 2's eight commits), 05, 06 (plus the star field), 07, 08, 09; an Opus kit builder (`mv9-kit`: an opt-in `echoWithLead` so No. 02's "said the tiger-god" tags and No. 11's echo "mini" sit with their own lines). Wanted next on Fable if the week allows: 13b, 10b.
+
+**Kit wishes from builders (not started):** No. 15: the scroll opaque on the cut frame, drop the wipe hairline, end-of-line moves in the kit. No. 14: the empty lyric strip after a cut (53.2). No. 11: textfit against the soft scrim (the 112.3 row).
+
+**Releases are held** so each film renders once: its `en` line sits at the end of `out/queue/rolling.txt` and moves to each new merge. Start the daemon when the second builders have landed.
 
 ## 2026-11-11 03:30 UTC, round 2 on a second account
 

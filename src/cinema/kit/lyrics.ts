@@ -118,6 +118,15 @@ export interface LyricLook {
    */
   repeatInPlace?: boolean;
   /**
+   * a backing echo sits under the lead line it follows (the latest lead line that starts before the echo does), not
+   * under the newest. That lead holds, dimmed to ECHO_LEAD.dim, until the echo's last word ends (it doesn't fade out at
+   * its usual time), and the two rise together as the next lead takes the anchor. For a tag sung over the start of the
+   * next line (No. 02's "(Said the tiger-god)" over "No sting? ...": under the newest lead it named the wrong god).
+   * Word timing is untouched. Not with clearFirst (that look's older line leaves first; the echo then sits as usual).
+   * Opt-in; off by default.
+   */
+  echoWithLead?: boolean;
+  /**
    * the least room (px at 1080: design units, like the grounds' paddings) a panel keeps from the frame's top and sides.
    * Opt-in, for a film whose panels crowd the frame (No. 17: 64). A line wraps narrower if its panel, with the
    * panel's own side padding (groundSide), would come closer than this to the frame's sides (the default width, 0.86
@@ -235,6 +244,12 @@ const REPEAT_XFADE = 0.25;
  * try!)" at 38.6, 85.0, 152.4)
  */
 const ECHO_BRIDGE = 1.2;
+/**
+ * `echoWithLead`: the lead an echo sits under dims to `dim` of its strength over `ease` (s), from when the next lead
+ * arrives (or when it would have started to leave, if sooner; never before its own last word ends), and leaves `exit`
+ * (s) after the echo's last word ends, with the echo
+ */
+const ECHO_LEAD = { dim: 0.45, ease: 0.3, exit: 0.28 };
 /** `repeatInPlace`: how long the older copy's last word shows lit before its cross-fade may start (s), so it's seen lighting */
 const REPEAT_HOLD = 0.08;
 
@@ -411,7 +426,7 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine; inFor?: number; held?: boolean };
+type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine; inFor?: number; held?: boolean; dimFrom?: number };
 /**
  * when a line is on screen. `next` is the next line of the same kind (leads
  * among leads, backing among backing); `songLast` marks the last line of the
@@ -662,6 +677,19 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       }
       if (repeats(arr[i - 1], arr[i])) w.replaces = arr[i - 1];
     }
+    // echoWithLead: a lead holds, dimmed, until its own echoes' last words end, and leaves with them (ECHO_LEAD)
+    if (look.echoWithLead && arr === leads) {
+      let to = -Infinity;
+      for (const k of echoesOf(arr[i])) {
+        const ew = echoWin(k);
+        to = Math.max(to, ew.vanish, ew.end + ECHO_LEAD.exit);
+      }
+      if (to > w.vanish) {
+        const n = arr[i + 1];
+        w.dimFrom = Math.max(w.end, Math.min(exitFrom(w), n ? windowOf(n, undefined).appear : Infinity));
+        w.vanish = to;
+      }
+    }
     // clearFirst: a line whose successor (drawn by this call) will wait for it leaves soon after its last word, so
     // it's gone CLEAR.overlap after that successor starts to draw (CLEAR; the successor's wait is below). (Handing over
     // to a different look from a panel, crossIn: it's gone by the time the successor would start to draw, CLEAR_FIRST.)
@@ -708,6 +736,15 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     if (nextLead && startOf(nextLead) < w.vanish) w.vanish = Math.min(w.vanish, Math.max(w.end + BACK_YIELD, startOf(nextLead)));
     return w;
   };
+  // echoWithLead: the lead each echo follows (the latest lead that starts before it, both styled by this call), and an
+  // echo's window as it's drawn
+  const ownerOf = (bk: TimedLine) => {
+    let o: TimedLine | undefined;
+    for (const m of leads) if (startOf(m) < startOf(bk)) o = m;
+    return o && (!only || (only(o) && only(bk))) ? o : undefined;
+  };
+  const echoesOf = (l: TimedLine) => backs.flatMap((bk, k) => (ownerOf(bk) === l ? [k] : []));
+  const echoWin = (k: number) => yieldBack(backs[k], only ? handed(backs, k) : win(backs, k));
   // clearFirst on a panel (mv7-kit5): a swap is decided from the two lines' windows: lead i swaps lead i - 1 when both
   // are styled by this call on the same panel and lead i's window opens before lead i - 1 has gone, a hand-off
   const swapIn = (i: number) => {
@@ -867,15 +904,38 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // (mv7-kit5: a swap is decided from the two lines' windows: `swapIn`, above)
   const swaps = (j: number) => swapIn(leads.indexOf(all2[j].l));
   const crosses = (j: number) => crossIn(leads.indexOf(all2[j].l));
+  const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: look.backFont ?? 'serif' }, true), w }));
+  // echoWithLead: an echo whose lead is stacked under a newer line sits under its lead, between the two (its lead rises
+  // by the echoes' room too, as the newer line arrives: `lift`). An echo whose lead is the newest sits as usual.
+  const pairs = new Map<number, { j: number; lift: number; dy: number }>();
+  const echoRoom = new Map<number, number>();
+  if (look.echoWithLead)
+    for (let j = 0; j < all2.length - 1; j++) {
+      const nx = all2[j + 1];
+      if (inPlace(j + 1) || swaps(j + 1) || crosses(j + 1)) continue;
+      const own = backLays.map((b, i) => i).filter((i) => ownerOf(back[i].l) === all2[j].l);
+      if (!own.length) continue;
+      const lift = easeOut(seg(t, nx.w.appear - STACK_LEAD, nx.w.appear - STACK_LEAD + 0.3));
+      let dy = 0;
+      for (const i of own) {
+        pairs.set(i, { j, lift, dy });
+        dy += blockH(backLays[i].lay) + 6;
+      }
+      const s0 = backLays[own[0]].lay.size;
+      // (the echoes' block, and the gap under it to the newer line: a lead's own line gap, 12, plus its row)
+      echoRoom.set(j, look.place === 'high' ? 18 + nx.lay.size + dy - 6 - s0 : dy - 6 + 12);
+    }
   let push = 0;
   for (let j = all2.length - 1; j >= 0; j--) {
     if (look.place === 'high') {
       // hanging from the anchor: the newest takes it and each older line rises by its OWN height as
       // its successor arrives (by the successor's, a two-row line hung over a one-row successor: No. 17 at 143)
       const nxt = all2[j + 1];
-      if (nxt && !inPlace(j + 1) && !swaps(j + 1) && !crosses(j + 1)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear - STACK_LEAD, nxt.w.appear - STACK_LEAD + 0.3));
+      if (nxt && !inPlace(j + 1) && !swaps(j + 1) && !crosses(j + 1)) push += (blockH(all2[j].lay) + 12 + (echoRoom.get(j) ?? 0)) * easeOut(seg(t, nxt.w.appear - STACK_LEAD, nxt.w.appear - STACK_LEAD + 0.3));
       all2[j].off = push;
     } else {
+      const er = echoRoom.get(j);
+      if (er !== undefined) push += er * easeOut(seg(t, all2[j + 1].w.appear - STACK_LEAD, all2[j + 1].w.appear - STACK_LEAD + 0.3));
       all2[j].off = push;
       if (!inPlace(j) && !swaps(j) && !crosses(j)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear - STACK_LEAD, all2[j].w.appear - STACK_LEAD + 0.3));
     }
@@ -936,7 +996,12 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       qaWins.push({ line: d.l.words.map((w) => w.text).join(' '), section: d.l.section, appear: d.w.appear, vanish: d.w.vanish, first: d.w.first, end: d.w.end, clearFirst: !!look.clearFirst });
   // bottom-anchored: the block's last row sits on the anchor; 'high' hangs from it
   const place = (d: (typeof all2)[number]) => (look.place === 'high' ? anchorY - d.off : anchorY - d.off - blockH(d.lay) + d.lay.size);
-  const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: look.backFont ?? 'serif' }, true), w }));
+  // echoWithLead: where a paired echo sits, under its own lead (as echoY puts one under the lead it's under)
+  const pairedY = (i: number) => {
+    const p = pairs.get(i)!;
+    const d = all2[p.j];
+    return (look.place === 'high' ? place(d) + blockH(d.lay) + 18 : place(d) + blockH(d.lay) - d.lay.size + 12 + backLays[i].lay.size) + p.dy;
+  };
   // scrim behind everything, sized to the text
   const newest = drawn[drawn.length - 1];
   // (the newest line that has arrived holds the ground: a line still waiting to draw on a panel, or in its STACK_LEAD
@@ -1013,10 +1078,16 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     for (const d of set) lay1(d.lay, place(d));
     const by = echoY(top ?? newest);
     let byk = by;
-    for (const b of backLays) {
+    backLays.forEach((b, i) => {
+      // (echoWithLead: a paired echo with its own lead, where that lead is in this set)
+      const p = pairs.get(i);
+      if (p && set.includes(all2[p.j])) {
+        lay1(b.lay, pairedY(i));
+        return;
+      }
       lay1(b.lay, byk);
       byk += blockH(b.lay) + 6;
-    }
+    });
     return { w, span, rise, topH: top ? blockH(top.lay) : 0, opt: opt as FitBox | null, optL: optL as FitBox | null, inkTop, inkBot, by };
   };
   // clearFirst on a panel: through a swap the panel eases out to hold both lines while the older words are on it, and to
@@ -1113,10 +1184,11 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     }
   }
   let backH = 0;
-  for (const b of backLays) {
+  backLays.forEach((b, i) => {
     maxWidth = Math.max(maxWidth, ...b.lay.rows.map((r) => r.width));
-    backH += blockH(b.lay) + 10;
-  }
+    // (echoWithLead: a paired echo lifted into the stack is in its lead's rise already, not below the anchor)
+    backH += (blockH(b.lay) + 10) * (1 - (pairs.get(i)?.lift ?? 0));
+  });
   // does this call's next lead line arrive before d leaves? then d's fade-out doesn't dim the ground
   const holdsFor = (d: (typeof all2)[number]) => {
     const i = leads.indexOf(d.l);
@@ -1263,6 +1335,11 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     let by = roomAt.by;
     backLays.forEach((b, i) => {
       const f = fireOfBack(i);
+      // (echoWithLead: a paired echo is drawn under its own lead)
+      if (pairs.has(i)) {
+        if (pick(f)) drawLine(cin, t, b.lay, b.w, anchorX, pairedY(i) + drop, align, 0, f);
+        return;
+      }
       if (pick(f)) drawLine(cin, t, b.lay, b.w, anchorX, by + drop, align, 0, f);
       by += blockH(b.lay) + 6;
     });
@@ -2078,6 +2155,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const outFrom = win.outFrom ?? exitFrom(win);
   const outP = seg(t, fire?.handsAt !== undefined ? Math.min(Math.max(outFrom, fire.handsAt), win.vanish - FIRED_HANDOFF) : outFrom, win.vanish);
   if (inP <= 0 || outP >= 1) return;
+  // (echoWithLead: a lead holding for its echo dims from `dimFrom`: ECHO_LEAD)
+  const dimK = win.dimFrom === undefined ? 1 : 1 - (1 - ECHO_LEAD.dim) * easeOut(seg(t, win.dimFrom, win.dimFrom + ECHO_LEAD.ease));
   const words = line.words;
   // which word is being sung (the last one that has started)
   let cur = -1;
@@ -2128,7 +2207,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const qa: FitRow[] | null = fitting() ? [] : null;
   // (QA, mv7-kit6: these words' strength and ink box on the panel being drawn: qaPanel)
   if (qaPanel) {
-    const a = fire ? fireA : easeOut(seg(t, win.appear, win.appear + 0.3)) * (1 - outP);
+    const a = (fire ? fireA : easeOut(seg(t, win.appear, win.appear + 0.3)) * (1 - outP)) * dimK;
     const under = !quiet && pal !== PAL.singalong && !tubeInk(pal) && pal !== PAL.enamel && pal !== PAL.traffolyte ? size * 0.25 : 0;
     let box: FitBox | null = null;
     for (const r of rows) {
@@ -2141,7 +2220,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   // (QA: each line as drawn, for a page that defines window.__lyricDrawn: tools/mvqa/lyricswaps.mts)
   const qaDrawn = (globalThis as { __lyricDrawn?: unknown[] }).__lyricDrawn;
   if (qaDrawn) {
-    const a = fire ? fireA : easeOut(seg(t, win.appear, win.appear + 0.3)) * (1 - outP);
+    const a = (fire ? fireA : easeOut(seg(t, win.appear, win.appear + 0.3)) * (1 - outP)) * dimK;
     let box: FitBox | null = null;
     for (const r of rows) {
       const rx = align === 'center' ? ax - r.width / 2 : align === 'left' ? ax : ax - r.width;
@@ -2163,7 +2242,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       const w = words[rw.i];
       const x = rx + rw.x;
       const stagger = fire ? fireIn : inPlace ? seg(t, win.appear, win.appear + REPEAT_XFADE) : seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
-      const alphaIn = fire ? fireA : easeOut(stagger) * (1 - outP);
+      const alphaIn = (fire ? fireA : easeOut(stagger) * (1 - outP)) * dimK;
       if (alphaIn <= 0) return;
       // a neon sign's word: glass until it's sung, then it strikes (no fill, no blur, no pop)
       if (tubeInk(pal)) {

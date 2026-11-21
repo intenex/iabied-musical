@@ -85,6 +85,77 @@ Every option is off by default: a film that sets nothing renders exactly the fra
 - Proof: `out/review/mv10/look/caplight-nest-82.5-base-aniso0.5-cap2-cap1.2.jpg` (base | `aniso: 0.5` / with cap 2 | with cap 1.2).
 - Try it: No. 06 (the brass, so the rings can take anisotropy and a brighter window card), No. 02's big type material if `bloomCap` on the whole shot takes too much from the rest, any film with a small lamp or polished edge that veils the lyric.
 
+**Gated (round 2, step 7, `a786a6e69` on `mv10-look`): a contact line on a macro, not a band (`aoReach`)**
+
+- Line: `cin.grade.aoReach = 0.02` in the macro shot's frame code (with `ao` on), or `aoReach: 0.03` in `cin.filmLook` for a film that is all table-top. Look-dev: `&lookdev=ao:0.5,aoReach:0.02`. Unset, frames are identical.
+- What it is: the grounding's reach as a share of the focus distance, when `aoRadius` is unset. The default is 0.06. Because the reach follows the focus distance, it is the same share of the frame in every shot (about a ninth of the frame height at the focus plane). That suits a room; on a macro it is several widths of a thin thing (a cable, a stem, a wire), so the surface behind it takes a wide dark band.
+- Values, from No. 09 at 40.0 with `ao: 0.5` (the cable beside the phone): 0.06 (unset) a band about three cable widths wide and a dark halo round the plug; 0.03 a band about one cable width; 0.015 a contact line. So 0.015 to 0.03 on macros; leave wides alone.
+- `aoRadius` (world units) still wins when set: use it to pin the reach through a focus pull. `aoReach` is the one to put in a film-wide look, because it travels from shot to shot.
+- Cost: none (one uniform's value).
+- Proof: `out/review/mv10/look/aoreach-quiz-40.0-none-ao0.5-reach0.03-reach0.015.jpg` (1:1 crops: none | `ao: 0.5` / with `aoReach: 0.03` | with `aoReach: 0.015`).
+- Try it: No. 09 (40.0 and its other close shots of the phone and cable), No. 05's macros, No. 06's close instrument shots, any film where `ao` draws a band behind a thin thing near a surface.
+
+**Gated (round 3, step 2, `kit/env.ts`): a room for metal, lacquer and glass to reflect**
+
+- What it is: a procedural room (a floor, walls, a ceiling and up to 8 soft light cards: a window with glazing bars, a warm bounce, a lamp, a strip) drawn by one shader and prefiltered once into an environment map. No assets, the same on every run, about 15 ms once per room (cached), nothing added to a frame. Nothing calls it by default.
+- Try it without editing a film: `&envdev=desk` on the studio URL, then any of `,k:1.2` (strength) `,fill:0.2` `,turn:40` (degrees) `,blur:0.01` `,up:z` `,all:1`. Without `all:1` only shiny materials take it (metal, roughness 0.35 or less, a clearcoat, glass); with it the whole set is lit by the room too.
+- The calls (in a film's setup, after its meshes exist):
+  - `import { envRoom, useEnv, shiny } from '../../kit/env.ts'` (the path from your file)
+  - `const use = useEnv(root, envRoom(cin, 'desk', { turn: 30 }), 1, { only: shiny });` Every shiny material under `root` reflects the room. `use.set(0.6)` per shot; `use.turn(radians)` to slide the window over the metal with a move.
+  - **`fill`** (`envRoom(cin, 'console', { fill: 0.15 })`, 0..1.5, default 1) scales the room's walls and its broad front card. 1 keeps flat metal plates lit. On glass, gloss paint and dark sets that fill is a milky veil: use 0.1 to 0.25 there, and only streaks and glints are left.
+  - `filmEnv(cin, 'studio', 1)` makes a room the film's default environment (fill light included) for materials without a map of their own.
+  - Your own room: `envRoom(cin, { ...ROOMS.desk, cards: [...ROOMS.desk.cards, { at: [150, 20], size: [8, 60], color: 0xffffff, power: 5 }] })`. A card is `at: [turn, rise]` degrees from the subject (turn 0 = +z, where the camera usually stands; 90 = +x; rise 90 = overhead), `size` in degrees, `power` in scene light (1 = lit paper; a window 4 to 8), `soft`, `round`, `bars`.
+- The rooms and who should try them:
+
+| room | what is in it | try it on |
+|---|---|---|
+| `desk` | a tall cool window high left (2 x 3 panes), a warm bounce low right, a lamp behind, a lamp-warm front card | No. 13 (odometer, wrench, rule, binding), No. 07 |
+| `console` | two fluorescent strips overhead, green-grey walls, amber glow from below, a cool doorway behind | No. 14 (gauge and nixie glass, chrome frames and screws) |
+| `evening` | a dusk-blue window left (2 x 2 panes), a warm shaded lamp right, its glow on the ceiling | No. 02 (the lens, the balance, the stand), No. 11, No. 16 |
+| `night` | a small moon high left, a cool line behind, one warm practical | No. 06, No. 10, No. 17 (not judged on a film yet) |
+| `arcade` | a magenta tube left, a cyan tube right, a warm marquee of panels overhead | No. 09, No. 02's pinball metal (not judged on a film yet) |
+| `studio` | a big softbox overhead, a cool and a warm rim strip behind, a table bounce | No. 04's lacquer, No. 05, anything neutral (not judged on a film yet) |
+
+- Three things to know before judging it:
+  1. **A flat plate shows one patch of the room**: what lies in its mirror direction. Polished curves (a lens, a tube, a knob, a rounded edge) show the cards; a flat brushed plate shows a gradient at most. If a plate goes dark, the room is turned wrong for that shot: `turn` it. A film whose up isn't +y passes `up` and `front` to `envRoom`.
+  2. **An environment is also the fill light.** That is why `only: shiny` is there. Without it, matte paper and walls take the room's (dimmer, shaped) fill.
+  3. **`envMapIntensity` starts to count.** three ignores it on a material with no map of its own (it took the default room at 1). After `useEnv` it multiplies. A material built with 0.3 gets 0.3.
+- Cost: none per frame (every Standard material already reads an environment map).
+- What the proofs show (full size, before | after, `out/review/mv10/look/`; each made with `&envdev=`, no film edited):
+  - **No. 14 at 100.0**, `console,fill:0.15,k:0.6` (`env-pc-100-console-before-after.jpg`, `-916-`): the nixie tubes' glass takes the ceiling tubes as thin streaks over each dome and a line down each side, and stays clear; in 9:16 the GONE lamp's bezel becomes a chrome ring and the screws catch light. The gloss paint is shiny too and lifts a little (the deep green shadows go paler): **give the room to the glass and chrome roots only**, not the panel. At `fill: 1` the glass went milky: keep it at 0.1 to 0.25 in this film.
+  - **No. 02 at 48.0**, `evening,fill:0.25` (`env-andyet-48-evening-before-after.jpg`, `-916-`): the lens's brass rim reads as a round bar lit all the way round instead of two thin highlights, the handle as a tube; the glass stays dark and clear. A modest, clean gain. At `fill: 1` the lens took a grey veil.
+  - **No. 13 at 104.8**, `desk` (`env-try-104.8-desk-before-after.jpg`, `-916-`): the brushed odometer is almost the same (a slightly stronger gradient on the plate, the plinth and the GUESS plate a touch darker). Brushed brass is too rough to show cards: **no clear gain on this shot**. The room should earn its place on the film's polished parts (the wrench, the rule's edge, the binding), which were not in a shot I found; a first, darker version of the room with no front card turned the plate black, which is why every room has one.
+- Not judged on a film: `night`, `arcade`, `studio` (the same code; their values are first guesses). `use.turn()` follows three's `envMapRotation.y`; its sense against the baked `turn` was not checked. No clip: the map is fixed, nothing in it changes with time.
+- Default path: quiz 34.49, world 54.58, ladder 120.18 hash the same with the kit and the `envdev` hook in.
+
+**Round 3, step 3: No. 17's "hollow" out-of-focus tubes at 142.5: not a renderer fault at release size; nothing changed**
+
+- What was reported (17.md): with `dofFill: 1` a thin bright tube far out of focus draws as two parallel lines.
+- What the frame shows at release size, with `dofFill: 1` and without: in 16:9 (1920x1080) the tubes behind the NOTICE plate (the raised fists above its top edge, the letters above the lyric plate) are single solid soft strokes at 1:1 and at 3x. In 9:16 (1080x1920) the figures stand clear of the plate: every tube is one solid line; the pairs of parallel lines there are the figures themselves (each limb is drawn as an outline, two tubes).
+- Where the two lines do show: in a 960x540 probe of the 16:9 frame the same far strokes come out as a two-lobed band (`thin-ladder-142.5-probe540-vs-1080-fill1-fill0.png`: top the probe at 4x, then 1080p with the fill, then without). The tubes' minimum width in pixels and their halo don't shrink with the frame while the lens's blur does. **Judge this shot at 1920x1080, not at probe size.**
+- Tried and reverted: `dofFar` (the fill treating what wrote no depth as standing at a given distance, with a nearer-only spread and no leak of a blurred background over an in-focus edge). A real gap in the fill (it leaves the empty background alone, and its 12-point look-around misses anything a few pixels wide), but at 142.5 it changed almost nothing (mean difference 0.06% in 16:9, 0.08% in 9:16) and it blurred the near rain as if it were far (`thin-ladder-142.5-916-fill1-vs-far.jpg`). Not clearly better, so it is not in the code. If a film shows a thin out-of-focus thing against a background with no depth staying as separate copies at full size, that is the fix to rebuild: a second fill shader where no-depth pixels take `min(uCoc * abs(1/far - 1/focus), uMaxR)`, a tap behind the centre reaches only as far as the centre's own radius, and sprites that defocus themselves are left out.
+
+**Gated (round 3, step 4, `heroes/ic-saucer.ts`): a coating on `addGlass`**
+
+- Call: `addGlass({ envK: 1.3, coat: 0.3 })`, or `coat: { k: 0.3, tint: 0xdfe8ff, far: 0x7bffc0, edge: 0.8 }`. Glass built without `coat` is the material it always was (no shader patch, the same program). Try it first with `&glasscoat=0.3` on the studio URL (k : tint hex : far hex : edge): it coats every `addGlass` that has no coat of its own.
+- What it is: `addGlass` is glass that only adds its reflections. Bare, it mirrors 4% of the room square-on, so a face turned to the lens (a gauge, a dome, a phone) is nearly invisible. `k` raises that floor (0.3: 13%; 1: 34%), the clearcoat's own Fresnel still takes it to full at a glancing angle; `tint` and `far` colour the reflections square-on and at the rim (a coated lens: violet `0xa88bff` to green `0x7bffc0`); `edge` (default 0.5) brightens the glancing rim, the bright line round a dome or a bevel.
+- Values: **0.2 to 0.3, white**, for gauge glass, a dome over a dial, a watch crystal, phone glass (add `tint: 0xdfe8ff, edge: 1` for a phone's cool bevel line). A coloured coat at 0.3 or less. The reflection lies over whatever is behind the glass, as on real glass: at `k: 0.5` with the violet coat No. 06's dome put a violet veil on the black needle and its word. Where a word sits behind the glass keep `k` at 0.3 or under, or lower `envK`.
+- It reflects what the material's environment holds: pair it with a room from `kit/env.ts` at `fill: 0.15` (streaks, no veil).
+- Cost: none measurable (three sums per fragment of glass).
+- Who: No. 14 (gauge faces and the meter wall, if their glass moves to `addGlass`; today they are film-local materials), No. 11 (the phone's front glass, the same), No. 05 (the saucer's canopy and the bubble: `coat: 0.2`), No. 06 uses its own `domeGlass()` and needs nothing.
+- Proof: `out/review/mv10/look/coat-nest-82.5-bare-violet0.5-0.3.jpg` (No. 06 at 82.5 with `?cnglass=0`, so the dome is plain `addGlass`; 1:1 from a 960x540 frame: bare | `0.5` violet to green with `edge: 0.8` | `coat: 0.3`) and `coat-nest-82.5-before-after.jpg` (full size: bare | `coat: 0.3`). One film, 16:9 only.
+
+**Judged (round 3, step 5): halation and stable grain. Both stay off by default; a recipe for the films that want them**
+
+- **Grain, the calm setting: `cin.filmLook = { grainRate: 6, grainSize: 1.6, grainSoft: 1 }`** (look-dev `&lookdev=grainRate:6,grainSize:1.6,grainSoft:1`). The default swaps a one-pixel pattern 12 times a second; this crossfades a 1.6 px pattern 6 times a second. Measured on a two-second clip of No. 05 (32 to 34 s, 1280x720, the release's `grain=0.6`), frame-to-frame change of the fine detail in three flat regions (0..255): default 2.34 / 1.57 / 2.31; this 1.75 / 1.04 / 1.85, a quarter to a third calmer, and the clip is 36% smaller at the same quality (2.95 MB against 4.64 MB at crf 16), so a master at a fixed bitrate keeps more bits for the picture. `grainSize: 1.6, grainSoft: 1, grainMids: 1` at the default rate is only 5 to 9% calmer and puts more grain on pale walls: not recommended for high-key films. `grainRate: 0` (one still pattern: paper tooth) was not run.
+  - **Not judged by eye in motion** (I can measure a clip, not watch it): a slow crossfade can read as grain that swims. Watch `out/review/mv10/look/grain-icecream-32-2s-rate6-size1.6-soft1.mp4` beside `grain-icecream-32-2s-default.mp4` before a film takes it. Stills at 2x: `grain-icecream-33-default-size1.6mids-rate6.png`.
+  - Who should try it: the films with large flat dark or pale fields where the encode crawls (Nos. 02, 10, 11, 17; No. 05's walls). The paper films (12, 13, 15, 19) have their own tooth and should leave it.
+- **Halation: off unless the film's medium is film stock or neon (Nos. 16, 17). There: `{ halo: 0.4, haloRadius: 0.6, halation: 0 }`**, and never above 0.4.
+  - At `halo: 0.8` every hot white takes an orange-pink fringe: No. 09's phone screen icon at 34.49 and No. 17's white tube figure at 120.18 go pink, and the read-along's sung words pick up a warm edge (the lyric's own glow feeds the same blur). At `0.4` with `haloRadius: 0.6` the frame is close to the default's built-in tint (`halation: 0.25`) with a slightly tighter warm ring.
+  - It adds no flicker: the two-second clip with `halo: 0.4` measures 2.39 / 1.59 / 2.33 against the default's 2.34 / 1.57 / 2.31.
+  - Proofs: `halo-quiz-34.49-base-0.8-0.4r0.6.jpg` (1:1 from a 960x540 frame), `halo-ladder-120.18-base-0.8.jpg`, `halo-icecream-32-2s-halo0.4-radius0.6.mp4`. 16:9 only; no full-size pair; the lyric's white under `halo` was looked at on No. 09 and No. 17 at probe size only.
+- Still not judged: `cin.softLight`, `bloomThreshold` / `bloomKnee` / `bloomFalloff`, `grainMids` on a dark film.
+
 **Which films gain from what** (counted in each film's own folder; shared heroes are not counted, so check with `groundView:true`: if the view shows your objects in grey with dark creases, grounding works on that shot)
 
 | No. | id | class | use |
@@ -115,39 +186,48 @@ Every option is off by default: a film that sets nothing renders exactly the fra
 - On a dark prop whose only detail is a faint rim light in a recess (quiz's speaker ring), the occlusion sits right on that rim and the detail goes: use `ao: 0.4` to `0.5`, or `aoTint: [0.3, 0.3, 0.3]`.
 - On a dark set (gohard's vault) `film: 1` takes near-black walls down to black: start at `film: 0.6`, or keep 1 with `filmContrast: 1.2`.
 - After switching `film` on, check the film's own `exposure` and `contrast`: a film that pushed `contrast` to fight the old curve's flatness should come back toward 1.
+- A hero's own rim light (a Fresnel term such as `uRimCol * pow(1.0 - max(dot(N, V), 0.0), 4.0)`; `flapboard.ts` has nine, `sd-cards-glsl.ts` too) must read the flat normal. If a bevel, wave or rounded edge bends `N`, keep `vec3 N0 = N;` before the bend and use `N0` in the rim; and keep the rounded edge off a face thinner than about 4 x the bevel width, or the whole face bends. Found by No. 01 (the parked lacquer turned a thin rail flat navy at 45.2); its fix is `089e57eaa` on `mv9-01` (`heroes/ec-lacquer.ts`: `ecN0`, and the `smoothstep` on `vEcHalf`). Nothing in the renderer takes part in this: no look option bends a normal.
 - Judge every change at full size in 16:9 and 9:16; the lyric must read as before.
 
-**Not gated yet: do not use** (in the code, run without errors, not judged): `cin.softLight(light, radius)`, `bloomThreshold`/`bloomKnee`/`bloomFalloff`, `halo`/`haloTint`/`haloRadius`, `grainRate`/`grainSize`/`grainSoft`/`grainMids`. Still to come: a per-material bloom cap with halation and grain judged, a per-film environment with light cards, a glass option.
+**Not gated yet: do not use** (in the code, run without errors, not judged): `cin.softLight(light, radius)`, `bloomThreshold`/`bloomKnee`/`bloomFalloff`, `grainMids`. Halation and the grain options were judged in round 3 (above): off by default, one recipe each.
 
 Proofs (full size, before | after) in `out/review/mv10/look/`: `ground-gohard-80.26-before-after.jpg`, `ground-hopes-69.82-before-after.jpg`, `film-hopes-69.82-before-after.jpg`, `ground-film-gohard-80.26-916-before-after.jpg` (9:16, all three on).
 
 ## RESUME HERE
 
-Branch `mv10-look` (level with `origin/mv9-base` at `fdaba06a5`, then round 2's commits), worktree `out/wt-mv10-look`, dev server 5590 (`bash tools/dev/filmtree.sh mv10-look 5590`; if the bash hangs, kill that bash, the server stays up). Files: `src/cinema/cinema.ts` (the renderer), `src/cinema/look.glsl.ts` (every sweep 10 shader, so `post.glsl.ts` and the default path stay untouched). Don't edit either file while a test render runs: the dev server reloads the page under it.
+Branch `mv10-look` (on `origin/mv9-base` of 2026-11-21, merge `84f068ddd`), worktree `out/wt-mv10-look`, dev server 5590 (`bash tools/dev/filmtree.sh mv10-look 5590`; if the bash hangs, kill that bash, the server stays up; it was stopped at the end of round 3). Files: `src/cinema/cinema.ts` (the renderer), `src/cinema/look.glsl.ts` (every sweep 10 shader, so `post.glsl.ts` and the default path stay untouched), `src/cinema/kit/env.ts` (the rooms), `src/cinema/heroes/ic-saucer.ts` (`addGlass`'s `coat` only). Don't edit any of them while a test render runs: the dev server reloads the page under it.
 
-Round 2's jobs from the director, one gated commit each, each reported at once (`SendMessage` to `main`: the sha, the option, the recipe line, the films to try it). At the 08:10 UTC reset the coordinator put the films' wishes first: **(a)** `ao` skips narrow designed creases: **done**, `bf823cbc0` (`aoWidth`); **(b)** a toe lift in `film` for warm mid-darks: **done**, `2381e25ef` (`filmToe`); **(c)** a bloom cap: per shot **done**, `14eaf978b` (`bloomCap`); per material **done**, `0d9312c99` (`capLight(material, cap)`, an exported helper in `cinema.ts`; its proof used a scratch hook in `cn-compass.ts`, reverted). At the 13:10 UTC reset the director added, after the cap: **(d)** No. 09's wish (an `ao` reach that shrinks with the focus distance on macros) and **(e)** No. 01's note (the hall's blue rim light colours any bent lacquer face navy). Then jobs 3 and 4 below. `origin/mv9-base` was merged in as `cc5c080e2` (the films' looks; no change to the two look files, and the hash table still holds).
+Two traps from round 3:
+- **The session scratchpad is shared by every agent of the session.** Another builder overwrote my `fr.sh` mid-run and three of my frames landed in its worktree (removed). Keep helpers and frames in a folder with your own name, never at the scratchpad's top level.
+- `render/render.ts` needs `--audio public/audio/<song>.m4a` for a film whose id isn't the audio's name (`icecream-3d` is `ice-cream.m4a`); without it the clip dies at once.
 
-1. **Grounding faults: done.** Near the lens: `5716386e9`. A hand in focus: `f6ba3c44b` (`aoAngle`, default 0.3). A bounce lift (`aoBounce`, creases filling with the surface's lit colour) was built and tried at 1.5 and 3 on No. 10's hand: a weak gain next to the angle, so it was dropped, not parked.
-2. **A bloom cap**, per shot or per material, so bright type and glints stop blooming into the lyric row (No. 02 at 140 with `film:1`; No. 05's macro glints, e.g. 32.3). Design: `grade.bloomCap` in scene light (a pixel hotter than the cap feeds the bloom as if it were the cap; pixels below are untouched; the lyric's own glow at 2.5 stays whole with a cap of 2.5 or more). In `bloomDownFrag2()` add `uCap` to the uniforms and, after `float br = max(col.r, max(col.g, col.b));`, `if (br > uCap) { col *= uCap / br; br = uCap; }`; in `post()` count `G.bloomCap !== undefined` into `bloom2` and set `uCap` (`G.bloomCap ?? 1e9`). Per material, only if needed: a `capLight(material, cap)` helper that clamps the material's radiance in `onBeforeCompile` (it also dims that material's bokeh discs).
-3. **Halation and grain** judged with pairs and a two-second clip (the grain must not boil): recommend values, or say they stay off. The options exist, not gated: `halo`/`haloTint`/`haloRadius`, `grainRate`/`grainSize`/`grainSoft`/`grainMids`.
-4. **A coating option on `addGlass`** (`src/cinema/heroes/ic-saucer.ts`, a shared hero: one added, opt-in field on its parameter object, the default material unchanged). No. 06's own `domeGlass()` and `GLASS_LOOK` on `mv9-06` are the reference (coat 0.7, a violet near tint, a green far tint, an inner reflection).
+Round 3's five jobs: **1 landed** (`84f068ddd`). **2 `kit/env.ts` gated** (`6a039c330`). **3 answered, nothing changed** (No. 17's tubes are solid at release size; `dofFar` tried and reverted). **4 the coat on `addGlass` gated** (`46cd2ed0b`). **5 halation and grain judged** (off by default, a recipe each; the grain recipe is measured, not watched).
 
-Owed from earlier rounds (after the four jobs): the lens fill's 9:16 clip and a shot with glass in front of a blurred background; a two-second grounding clip for shimmer; the timed cost of `ao`/`contact`; `cin.softLight` on a shot with a hard shadow edge; `kit/env.ts` (a per-film environment with light cards).
+Next, in the order of what films gain:
+1. **The rooms on the films that asked**, with their builders: No. 14's glass and chrome roots (`console`, `fill: 0.15`), No. 02's lens, balance and stand (`evening`, `fill: 0.25`), No. 13's polished parts (the wrench, the rule's edge, the binding: find the shot; the brushed odometer gains nothing). Judge `night` on No. 06 or No. 10, `arcade` on No. 09, `studio` on No. 04: their values are first guesses. Check `use.turn()`'s sense against the baked `turn`.
+2. **The coat on a second film**: No. 05's saucer canopy and bubble (`coat: 0.2`; find the shot in `icecream/EDIT.md`), and a 9:16 pair on No. 06. No. 14 and No. 11 would have to move their glass to `addGlass` first.
+3. **Someone with eyes on motion watches the two grain clips** and says whether `grainRate: 6, grainSize: 1.6, grainSoft: 1` swims.
+4. Round 2's kit wishes, still open: (f) No. 02, a helper that gives a section the lyric block's screen rows; (g) No. 03, a scene-colour copy so glass can refract; (h) No. 13, pressed-ink and graphite surfaces in `kit/surface.ts`.
+5. Owed from earlier rounds: the lens fill's 9:16 clip and a shot with glass in front of a blurred background; a two-second grounding clip; the timed cost of `ao` / `contact`; `cin.softLight` on a shot with a hard shadow edge.
 
 Default hash after every change: render these frames at 1920x1080 with `render/frames.ts` and compare `shasum` (first 12 hex) to this table. (gohard 80.26 and hopes 69.82 left the table: both films switch look options on now, so they no longer prove the default path. Ladder's frame changed with the film, not with the renderer.)
 
-| frame | sha |
-|---|---|
-| quiz-3d 34.49 | 5f7b9e062cdd |
-| world-3d 54.58 | 65481ec66c1e |
-| ladder-3d 120.18 | a1d4c973a5a4 |
+| frame | sha at `84f068ddd` (round 3) | before (round 2) |
+|---|---|---|
+| quiz-3d 34.49 | 47d9afbf55b9 | 5f7b9e062cdd (the film changed: the crowd) |
+| world-3d 54.58 | fe58f6128a2a | 65481ec66c1e (the film changed) |
+| ladder-3d 120.18 | a1d4c973a5a4 | a1d4c973a5a4 |
 
 ## Gated head
 
-`0d9312c99` (round 2, step 6: `capLight`). Before it: `14eaf978b` (round 2, step 5: `bloomCap`), `2381e25ef` (round 2, step 4: `filmToe`), `bf823cbc0` (round 2, step 3: `aoWidth`), `f6ba3c44b` (round 2, step 2: `aoAngle`), `5716386e9` (round 2, step 1: grounding holds near the lens), `25a7effd3` (the lens fill, `grade.dofFill`) and batch 1 (`20a7f08f8`: grounding and the film curve), the last two on main.
+`46cd2ed0b` (round 3, step 4: the coat on `addGlass`), on `6a039c330` (round 3, step 2: `kit/env.ts`). Each was followed by the three default frames hashing the same as the table (quiz 34.49, world 54.58, ladder 120.18), and No. 05 at 32.3 with `ao: 0.5` hashing the same before and after both (`f1d01faf8d49` at 960x540). `npx tsc --noEmit -p .` clean at both. Not run this round: any film's text audits (no film file changed), a 9:16 pair for the coat, a clip for the rooms (nothing in them moves).
+
+Before them: `84f068ddd` (round 3, step 1: round 2's three commits landed on `origin/mv9-base` of 2026-11-21). The look files are byte-identical to `a786a6e69` (`git diff a786a6e69 84f068ddd` on `cinema.ts`, `look.glsl.ts`, `post.glsl.ts`, `atmosphere.ts`, `dust.ts`, `glsl/`, `kit/` is empty); ladder 120.18 still hashes `a1d4c973a5a4`; quiz and world changed with their films, so the table above holds the new shas. `aoReach` pairs on two films: No. 09 at 40.0 (round 2) and No. 05 at 32.3 (`aoreach-icecream-32.3-ao0.5-reach0.02.jpg`: the wide dark flank on the scoops goes, the crease between them stays).
+
+Before it: `a786a6e69` (round 2, step 7: `aoReach`). Before it: `0d9312c99` (round 2, step 6: `capLight`), `14eaf978b` (round 2, step 5: `bloomCap`), `2381e25ef` (round 2, step 4: `filmToe`), `bf823cbc0` (round 2, step 3: `aoWidth`), `f6ba3c44b` (round 2, step 2: `aoAngle`), `5716386e9` (round 2, step 1: grounding holds near the lens), `25a7effd3` (the lens fill, `grade.dofFill`) and batch 1 (`20a7f08f8`: grounding and the film curve), the last two on main.
 
 - `npx tsc --noEmit -p .` clean.
-- Default path byte-identical: quiz 34.49, world 54.58 and ladder 120.18 hash the same before `5716386e9`, after it, and after `f6ba3c44b`; quiz and world again after the merge `cc5c080e2`, after `bf823cbc0`, after `2381e25ef` and after `14eaf978b`; all three after `0d9312c99`.
+- Default path byte-identical: quiz 34.49, world 54.58 and ladder 120.18 hash the same before `5716386e9`, after it, and after `f6ba3c44b`; quiz and world again after the merge `cc5c080e2`, after `bf823cbc0`, after `2381e25ef` and after `14eaf978b`; all three after `0d9312c99`; quiz and world after `a786a6e69`.
 - Films with `ao` on: No. 10 at 3.4, 20.9, 235 and No. 07 at 69.82, 30, before and after each step: never darker; after `aoAngle` the same to the eye apart from the hand.
 - Not done: 9:16 pairs for these two steps, a clip, the timed cost.
 
@@ -187,3 +267,6 @@ One frame = 8 sub-frames (shutter time + thin-lens aperture on a golden-angle sp
 - Round 2, window 3, later: `filmToe` gated (`2381e25ef`). Measured on No. 05's cone: the toe returns the darks (54 back to 58, 59 without `film`); the saturation the curve adds above mid grey needs `filmContrast: 1.15`.
 - Round 2, window 3, later still: `bloomCap` gated (`14eaf978b`). No. 02 at 140: 1.6 pulls the big type's glow in tight; 3 does almost nothing, because that type is wide and only a little over the threshold, not hot.
 - Round 2, window 4: `capLight` gated (`0d9312c99`). No. 06 at 82.5 with the brass at `aniso: 0.5`: the veil in the dark sky goes from 91 to 10 with a cap of 1.2 (11 at base).
+- Round 2, window 5: `aoReach` gated (`a786a6e69`). No. 09 at 40.0: the band behind the cable is the reach (0.06 x the focus distance is the same share of the frame in every shot); 0.03 leaves about one cable width, 0.015 a contact line. No. 01's navy rail: the hero's own rim term on a bent normal, fixed in its own file; the rule went into What to watch for.
+
+- Round 3 (2026-11-21, one sitting): landed round 2 on the new base (`84f068ddd`). `kit/env.ts` (`6a039c330`): six rooms of light cards; the first, dark version turned No. 13's odometer black (a flat plate mirrors one patch of the room), so every room got lit walls and a front card; that fill then lay on No. 14's nixie glass and No. 02's lens as a milky veil, so `fill` scales it (0.15 to 0.25 on glass and dark sets). No. 17's hollow tubes: solid at 1920x1080 and 1080x1920, two-lobed only in a 960x540 probe; `dofFar` tried, changed 0.06%, reverted. The coat on `addGlass` (`46cd2ed0b`): at 0.3 No. 06's dome reads as glass over the dial, at 0.5 violet it veils the needle. Halation at 0.8 turns whites pink and fringes the lyric; grain at rate 6, size 1.6, soft 1 measures a quarter to a third calmer and encodes 36% smaller.

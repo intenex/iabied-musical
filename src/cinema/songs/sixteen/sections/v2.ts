@@ -168,12 +168,15 @@ const CAM = {
   // portrait (sweep 7): back and square enough to the rack that all six locks and their tags stand in the tall frame
   // ("Half the clever locks" needs the whole row: off-axis, the receding row lost HONEYPOTS and cut FAKE EXITS), the
   // row centred at both ends of the drift
-  Fa: { l: { pos: V(-1.3, 1.4, -7.42), tgt: V(-1.99, 1.28, -7.6), fov: 34 }, p: { pos: V(-0.43, 1.5, -6.96), tgt: V(-1.96, 1.24, -7.63), fov: 48 } },
+  // sweep 10 round 3. 16:9: fov 34 -> 40, the same place: the row of six was wider than the frame (the first lock and
+  // NO-ESCAPE RULE's tag were cut by its edges). 9:16: the locks hang as two rows of three (v2-locks.ts LOCK_ROWS_P),
+  // shot nearly square-on from 1.3 m (aimed a little right of the hasp: the tags hang to the right of their strings), a slow 4% push: every tag whole from the first frame to the last
+  Fa: { l: { pos: V(-1.3, 1.4, -7.42), tgt: V(-1.99, 1.28, -7.6), fov: 40 }, p: { pos: V(-0.69, 1.25, -7.575), tgt: V(-1.99, 1.216, -7.655), fov: 48 } },
   /** 9:16 (sweep 7, sixth pass): the end of one eased push from Fa's six locks onto the three that break (THE GUARD,
    *  SUBMISSION TRAINING, NO-ESCAPE RULE) and TRAPS beside them, which holds; 1.6x, along Fa's line of sight; one slow
    *  glide from the shot's start lands on "broke"'s end (`F_PUSH_P`): the whole row sat small in a dark field */
   // 16:9 (sweep 9): held on Fa (its drift pushed HONEYPOTS out of the frame as the three broke)
-  Fb: { l: { pos: V(-1.3, 1.4, -7.42), tgt: V(-1.99, 1.28, -7.6), fov: 34 }, p: { pos: V(-1.014, 1.413, -7.347), tgt: V(-1.97, 1.25, -7.765), fov: 48 } },
+  Fb: { l: { pos: V(-1.3, 1.4, -7.42), tgt: V(-1.99, 1.28, -7.6), fov: 40 }, p: { pos: V(-0.74, 1.249, -7.578), tgt: V(-1.99, 1.216, -7.655), fov: 48 } },
   // three-quarter along the hero cable, a touch below it: the cuffs recede (0 near, slips on "chains"; 1 holds;
   // 2 far, slips on "hold"), the cable running diagonally through the frame
   Ga: { l: { pos: V(0.95, 2.62, -9.75), tgt: V(0.05, 2.95, -10.95), fov: 44 }, p: { pos: V(0.85, 2.58, -9.6), tgt: V(0.05, 2.95, -10.95), fov: 56 } },
@@ -350,6 +353,7 @@ const section: CinemaSection = {
     }
     S.poster.group.visible = shot === 'C';
     S.locks.group.visible = shot === 'F' || shot === 'G';
+    S.locks.layout(P); // 9:16: two rows of three (LOCK_ROWS_P); 16:9: one row of six
     S.cables.group.visible = shot === 'G';
     S.stormSet.visible = inStorm;
     cin.scene.background = new THREE.Color(0x020306);
