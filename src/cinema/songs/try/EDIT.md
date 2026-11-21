@@ -99,6 +99,12 @@ Every lamp-lit shot (intro, v1, pre, v2, v3, the bridge's flood) takes these; th
 - **Grounding and the film curve** are `DESK_LOOK` (`ao`, `contact`, `film`, `aoTint`), laid by `deskGrade()`. 0 switches one off. Values and what each does: `docs/progress/mv/sweep10/look.md`.
 - **Before frame:** add `&lamp=0` to the studio URL, or `--q '&lamp=0'` to `render/frames.ts` (the sweep 9 lamp and grade).
 
+### Look: the desk in front of the pad, 9:16 (sweep 10, round 3; `heroes/ft-page.ts`)
+In 9:16 the whole-page wides leave the desk showing below the pad's foot (v2 70-81.5, v3's odometer shots, the flood). A dim warm fill lies on the walnut there, so the read-along card sits on wood, not in black. 16:9 doesn't take it (its frames are the same); the chorus set switches it off (`apron: false` in `ch1-set.ts`; it has `ZINE_ROOM`).
+- `DESK_APRON` at the top of `ft-page.ts`: `gain` (x the walnut's own colour), `color`, `z0`/`z1` (cm toward the lens from the page's centre where it rises; the pad's foot is at 19, so it leaves a soft dark under the foot), `x0`/`x1` (where it falls off to the sides). It follows the lamp's level (off before the lamp snaps on, dim when a section dims the lamp).
+- A page that should not take it: `FtPage.create(cin, { apron: false })`.
+- **Before frame:** add `&apron=0` to the studio URL, or `--q '&apron=0'` to `render/frames.ts`.
+
 ### Look: v3's rules wides stay warm under the AI's glow (sweep 10, lift 2; `sections/v3.ts`)
 From "Every rule we give the AI" to "the crack" (110.6-117) the AI's blue glow hangs over the four rule trays. The paper stays the lamp's warm cream and the blue is a pool on the trays under the glow.
 - `RULES_LIGHT` at the top of `v3.ts`: `dim` (how far the lamp and the raking key dim under the glow; 1 = not at all, 0.62 = the old blue-grey room), `ai.intensity` (the blue on the trays), `ai.range` (cm: how far the blue reaches across the page; 0 = no limit, the old wash), `ai.decay`.

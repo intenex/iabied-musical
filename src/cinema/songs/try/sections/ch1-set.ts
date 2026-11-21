@@ -146,7 +146,7 @@ export class ChorusSet {
     const R = S.root;
     // A's desk and pad (heroes/ft-page.ts, cm → m): the walnut desk, a fresh page on the pad between the copiers
     // (the page we copy was torn off it). Its lamp body would stand inside the left copier: hidden; we light the set
-    S.page = await FtPage.create(cin, { lampBody: false, props: false });
+    S.page = await FtPage.create(cin, { lampBody: false, props: false, apron: false });
     S.page.group.scale.setScalar(CM);
     R.add(S.page.group);
     // THE GAP continued off the pad across the desk (a strip of red), BEFORE / AFTER at its far end
