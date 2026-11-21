@@ -34,6 +34,12 @@ export const GRADE = { exposure: 0.85, bloom: 0.2, halation: 0.1 };
 export const SHUTTER_FAST = 0.25;
 /** where the intertitle sits: low by default; over the end card it isn't needed (no lines then) */
 export const LYRIC = { land: 'low' as const, port: 'low' as const };
+/** (sweep 10, critic round 3 #5) 9:16, from the outro's first line to the cut on "Imagine that!" (O0 to O2): the crooner
+ *  stands small at the cartouche's foot while he speaks, and the intertitle at 'low' sat on him, only his hat above it.
+ *  For those three lines it sits at this fraction of the frame's height, over the footlights' gauges under him: he
+ *  shows from his hat to his waist. The change of place falls on the cuts where a new line starts (the outro's first
+ *  frame, the cut to O3), never inside a line. 'low' here = as before */
+export const LYRIC_UNDER_HIM: number | 'low' = 0.905;
 
 interface St {
   st: EStage;
@@ -73,6 +79,10 @@ const section: CinemaSection = {
     if (t > T.banning - 0.2 && t < T.one + 0.4) return SHUTTER_FAST;
     return 0.5;
   },
-  lyrics: (ctx): LyricLook => ({ ...REEL, place: ctx.cin.portrait ? LYRIC.port : LYRIC.land }),
+  lyrics: (ctx, t): LyricLook => {
+    const s = ST.get(ctx);
+    if (ctx.cin.portrait && s && t < s.st.T.imagine - 0.3) return { ...REEL, place: LYRIC_UNDER_HIM };
+    return { ...REEL, place: ctx.cin.portrait ? LYRIC.port : LYRIC.land };
+  },
 };
 export default section;

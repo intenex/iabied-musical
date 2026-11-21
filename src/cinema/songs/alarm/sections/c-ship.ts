@@ -37,6 +37,32 @@ export const GLOW = { windows: 2.6, lamps: 2.6 };
  *  out, as steeper ripples are rarer). r3's sea was a still black glaze: her lights hung over a dead sea */
 export const REFLECT = { stretch: 1.6, gain: 0.8, open: 0.85, bands: 16, along: 40, drift: 1.2, fade: 0.05 };
 
+/**
+ * (sweep 10, round 3) A SHIP UNDER THE LIGHTS. The wide read as a hovering grid of dots: the black hull stood on a black
+ * sky and a black sea, and her reflection was a second grid of dots. Now (`?alship=0` on the studio URL, or
+ * `--q '&alship=0'` on a render, is the film before):
+ * Tones are silver tones (0..1 as the print shows them; the light is tone ^ 2.2).
+ *   sky      the night sky's glow at the horizon (silver tone) and how fast it falls with elevation (per radian): the
+ *            hull, the funnels and the masts stand dark against it
+ *   seaFar   the far water's share of that glow (it fades over `seaFall` rad below the horizon): a horizon line
+ *   streaks  her lights laid on the water as broken streaks that run from her side toward the lens: `gain` their
+ *            brightness under the hull (silver tone), `pool` the soft unbroken glow under them, `reach` how far below
+ *            her waterline they run (rad of the camera's depression: 0.03 is about 65 px at 1080p in the 16:9 lens),
+ *            `every` one streak about every so many metres of her length, `x` the lit length (bow to stern, ship metres),
+ *            `side` the hull's side (m off her centre line), `breaks` how many ripple breaks along a streak, `drift`
+ *            how fast the breaks roll toward the lens (calm: under 1)
+ *   boat     the lifeboat already afloat: where it lies (ship metres; nearer the liner than before, so the lens holds
+ *            it as a boat with a lantern, dark against her light on the water) and its heading
+ */
+export const AL_SHIP = typeof location === 'undefined' || !/[?&]alship=0(&|$)/.test(location.search);
+export const NIGHT = {
+  sky: { horizon: 0.42, fall: 9 },
+  seaFar: 0.36,
+  seaFall: 0.012,
+  streaks: { gain: 0.62, pool: 0.3, reach: 0.03, every: 3.5, x: [-112, 104] as [number, number], side: 14, breaks: 14, drift: 0.6 },
+  boat: { pos: [-34, 1.0, 235] as [number, number, number], yaw: -0.3 },
+};
+
 /** a hash for deterministic lit/unlit windows */
 const h1 = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -459,10 +485,18 @@ export class Ship {
     const seaMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: true,
-      uniforms: { uTime: { value: 0 }, uTone: { value: silver(TONES.sea).r }, uOpen: { value: REFLECT.open }, uBands: { value: REFLECT.bands }, uAlong: { value: REFLECT.along } },
+      uniforms: {
+        uTime: { value: 0 }, uTone: { value: silver(TONES.sea).r }, uOpen: { value: REFLECT.open }, uBands: { value: REFLECT.bands }, uAlong: { value: REFLECT.along },
+        // (sweep 10, round 3) NIGHT: the far water's glow and her lights' streaks; uInv takes the world into the ship's metres
+        uNight: { value: AL_SHIP ? 1 : 0 }, uInv: { value: new THREE.Matrix4() }, uLights: { value: 1 },
+        uFar: { value: new THREE.Vector2(silver(NIGHT.seaFar).r, NIGHT.seaFall) },
+        uStreak: { value: new THREE.Vector4(silver(NIGHT.streaks.gain).r, silver(NIGHT.streaks.pool).r, NIGHT.streaks.reach, 1 / NIGHT.streaks.every) },
+        uLit: { value: new THREE.Vector4(NIGHT.streaks.x[0], NIGHT.streaks.x[1], NIGHT.streaks.side, NIGHT.streaks.breaks) },
+      },
       vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `
         uniform float uTime; uniform float uTone; uniform float uOpen; uniform float uBands; uniform float uAlong; varying vec3 vW;
+        uniform float uNight, uLights; uniform mat4 uInv; uniform vec2 uFar; uniform vec4 uStreak, uLit;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -473,7 +507,32 @@ export class Ship {
           vec2 q = vec2(atan(d.x, -d.y) * uAlong, log(below) * uBands + uTime * ${REFLECT.drift.toFixed(3)});
           float n = vn(q) * 0.6 + vn(q * vec2(2.7, 2.2) + 7.1) * 0.4;
           float open = smoothstep(0.5, 0.82, n) * uOpen * exp(-below / ${REFLECT.fade.toFixed(3)});
-          gl_FragColor = vec4(vec3(uTone), 1.0 - open);
+          float tone = uTone;
+          if (uNight > 0.5) {
+            // the far water takes the sky's glow: a horizon
+            tone += uFar.x * exp(-below / uFar.y);
+            // her lights on the water. In the ship's metres: the lens c, this point p; the sight line from the lens
+            // through p meets her lit side at x = hit, so a streak runs from each light's foot straight toward the lens
+            vec3 c = (uInv * vec4(cameraPosition, 1.0)).xyz;
+            vec3 p = (uInv * vec4(vW, 1.0)).xyz;
+            float off = p.z - uLit.z;
+            float span = c.z - uLit.z;
+            if (off > -1.0 && span > 1.0 && c.z - p.z > 0.5) {
+              float k = span / max(c.z - p.z, 0.5);
+              float hit = c.x + (p.x - c.x) * k;
+              float along = smoothstep(uLit.x - 10.0, uLit.x + 6.0, hit) * (1.0 - smoothstep(uLit.y - 6.0, uLit.y + 10.0, hit));
+              // the camera's depression at this point and at her waterline on the same sight line
+              float bw = max(c.y, 0.1) / (length(vec2(hit - c.x, span)));
+              float bp = max(c.y, 0.1) / max(length(p.xz - c.xz), 1e-3);
+              float down = max(bp - bw, 0.0);
+              float fall = exp(-down / uStreak.z) * smoothstep(-1.0, 0.5, off);
+              float col = vn(vec2(hit * uStreak.w, 3.0)) * 0.6 + vn(vec2(hit * uStreak.w * 2.9, 9.0)) * 0.4;
+              float brk = vn(vec2(hit * uStreak.w * 0.8, log(max(bp, 1e-4)) * uLit.w + uTime * ${NIGHT.streaks.drift.toFixed(3)}));
+              float streak = smoothstep(0.25, 0.8, col) * (0.25 + 0.75 * smoothstep(0.3, 0.68, brk));
+              tone += uLights * along * fall * (uStreak.y + uStreak.x * streak);
+            }
+          }
+          gl_FragColor = vec4(vec3(tone), 1.0 - open);
         }`,
     });
     this.seaMat = seaMat;
@@ -513,7 +572,7 @@ export class Ship {
       const pos = dome.getAttribute('position');
       for (let i = 0; i < pos.count; i++) {
         const el = Math.asin(Math.max(-1, Math.min(1, pos.getY(i) / 1040)));
-        const v = el >= 0 ? 0.004 + 0.05 * Math.exp(-el * 9) : 0.004;
+        const v = el >= 0 ? (AL_SHIP ? 0.004 + silver(NIGHT.sky.horizon).r * Math.exp(-el * NIGHT.sky.fall) : 0.004 + 0.05 * Math.exp(-el * 9)) : 0.004;
         col.set([v, v, v], i * 3);
       }
       dome.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -541,6 +600,10 @@ export class Ship {
       near.add(oar);
       near.position.set(-50, 1.0, 362);
       near.rotation.y = -0.5;
+      if (AL_SHIP) {
+        near.position.set(...NIGHT.boat.pos);
+        near.rotation.y = NIGHT.boat.yaw;
+      }
       this.floes.add(near);
       for (const [x, z] of [
         [70, 150],
@@ -573,6 +636,9 @@ export class Ship {
     for (const m of this.refGlow) m.color.setScalar(GLOW.windows * REFLECT.gain * li);
     this.lamps.color.setScalar(GLOW.lamps * li);
     this.seaMat.uniforms.uTime.value = o.t ?? 0;
+    this.seaMat.uniforms.uLights.value = li;
+    this.group.updateWorldMatrix(true, false);
+    (this.seaMat.uniforms.uInv.value as THREE.Matrix4).copy(this.group.matrixWorld).invert();
   }
 }
 

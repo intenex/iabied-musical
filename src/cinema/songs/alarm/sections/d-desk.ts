@@ -104,7 +104,15 @@ const FACE_KEY = { i: 4.2, at: new THREE.Vector3(-0.55, 0.02, 0.7), angle: 0.4, 
  *  `washAngle` its spread: the corners still fall to black), and it is dressed: a panelled dado to `dado` m with a rail,
  *  a stile every `stile` m. Nothing hangs on it: a framed chart was tried and was cut by the frame's edge in both
  *  aspects. `tone` is the plaster's silver tone, `wood` the panelling's */
-const WALL = { tone: 0.3, wood: 0.2, dado: 1.02, stile: 0.52, wash: 9, washFrom: new THREE.Vector3(-0.6, 1.25, -0.62), washAt: new THREE.Vector3(0.3, 1.25, -1.6), washAngle: 0.62 };
+const WALL_RAKE = { wash: 9, washFrom: new THREE.Vector3(-0.6, 1.25, -0.62), washAt: new THREE.Vector3(0.3, 1.25, -1.6), washAngle: 0.62 };
+/** (sweep 10, round 3: the director's note, "the lit wall ends in hard straight edges, like two rectangles of light") THE
+ *  POOL IS A LAMP'S. The wash stood 1 m from the wall and raked it from the left, so the cone's near edge drew a hard
+ *  vertical line down the plaster and the dado, and the light ran level to the frame's top: a panel. Now it stands
+ *  beside him on the lamp's side, behind the desk's line, square to the wall (`washFrom`, `washAt`): the pool is
+ *  round, its heart between the lamp and him at the dado rail's height, and it falls off on every side by distance
+ *  alone, long before the cone's edge (`washAngle`): past his head to the right, and toward the frame's top. `wash` its power. `?alwall=0` (or `--q '&alwall=0'`) is the raking wash (WALL_RAKE) */
+const WALL_POOL = typeof location === 'undefined' || !/[?&]alwall=0(&|$)/.test(location.search);
+const WALL = { tone: 0.3, wood: 0.2, dado: 1.02, stile: 0.52, ...(WALL_POOL ? { wash: 3.8, washFrom: new THREE.Vector3(-0.45, 1.0, -0.7), washAt: new THREE.Vector3(-0.45, 1.0, -1.6), washAngle: 1.0 } : WALL_RAKE) };
 
 export const DESK_CAM = {
   // (mv7 w8) pulled back and lower with the official seated (was pos (0.06, 1.42, 0.62), look (0, 0.84, -0.14), fov 36):

@@ -85,6 +85,12 @@ export interface AlFireOpts {
   intensity?: number;
   /** the smoke's colour (default a dark smoke; a lit haze against a dark ground wants a lighter grey) */
   smokeColor?: string;
+  /** (live sheet, sweep 10) 'tongues' draws the sheet as LIVE_TONGUES' fire (rows of tongues with a hot core and soft edges);
+   *  default: the mv7/sweep 8 heat field, unchanged */
+  look?: 'tongues';
+  /** (sweep 10) the sparks' size and brightness (× the default embers'; default 1) and how long each lives (s; default 2.4) */
+  sparks?: number;
+  sparkLife?: number;
   /** (live sheet, mv7 w11) how patchy the band below the front burns: 0 a solid wall, 1 soft islands over the char (default LIVE_SHEET.patch) */
   patch?: number;
   /** (mv7 w11) the smoke's drift over a puff's life (m, the group's frame): e.g. [0, 0, 1.5] rolls it out toward the house */
@@ -111,6 +117,53 @@ let fireCount = 0;
  * peak opacity (alpha), how much of the fire's light it carries all through (lit) and on its low underside (under),
  * how much it thins over its life (thin: 0.6 = to 40% by the time it fades)
  */
+/**
+ * (sweep 10, round 3) LIVE TONGUES: the live sheet fire as a camera photographs it (opts.look 'tongues'; without it a
+ * sheet is the heat field above, pixel for pixel). The sweep 8 field was contrast-stretched noise veined with ridges: it
+ * read as a soft streaky texture on a flat plane. Here the cloth burns as ROWS OF TONGUES: each tongue is broad and
+ * white-yellow at its root, narrows as it rises (the bar the rising noise must clear climbs with height), tears into
+ * licks at its tip, and fades out through orange to deep red at a soft edge; between tongues the dark shows.
+ *   w        a tongue's width and height in the noise (× 1 / tongue height: bigger = narrower, shorter shapes)
+ *   rise     how fast the big shapes [0] and the licks inside them [1] climb (noise units a second). CALM: these move
+ *            the picture; a tongue crosses its own height in about w[1] / rise[0] ÷ 2 s
+ *   contrast the noise's stretch (more = harder gaps between tongues)
+ *   gap      the bar at a tongue's root (0 a solid wall of flame along the root, 0.5 separate tongues with dark between)
+ *   taper    how the bar climbs to the tip (1 a straight cone, below 1 tongues narrow early, above 1 they stay broad)
+ *   span     the noise margin from a tongue's edge (heat 0: nothing, then deep red) to its white-hot core (heat 1): one
+ *            smooth slope, so a tongue shades from its rim to its heart and cools toward its tip (the bar climbs)
+ *   gamma    that slope's curve (below 1 = more of the tongue is hot)
+ *   wisp     a third, fine scale on the edges (0 = none; it never veins the body)
+ *   sway     how far the slow draught and the faster curl lean the tongues (tongue heights; both grow with height)
+ *   reach    the front row's reach above the burning front (× LIVE_SHEET.lick's)
+ *   row      through the band below the front a row of tongues roots every `row` tongue heights, each `rowReach` of the
+ *            front row's reach, its root line ragged by `rowRag` (× row); `rowGap` is those rows' bar at the root (higher
+ *            than `gap`: separate tongues on the cloth, never a flat-footed wall) and `rowFoot` how far up a tongue they
+ *            fade in from the cloth (0.12 = the front row's crisp foot)
+ *   ramp     the heats where the colour turns: red rim in by [0], orange by [1], yellow by [2], white-hot from [3]
+ */
+export const LIVE_TONGUES = {
+  w: [1.4, 0.4] as [number, number],
+  rise: [0.8, 1.7] as [number, number],
+  contrast: 2.5,
+  gap: 0.12,
+  taper: 1.4,
+  span: 0.72,
+  gamma: 1.0,
+  wisp: 0.1,
+  sway: [0.5, 0.2] as [number, number],
+  reach: 1.25,
+  row: 0.85,
+  rowReach: 0.95,
+  rowRag: 0.9,
+  rowGap: 0.24,
+  rowFoot: 0.5,
+  ramp: [0.12, 0.38, 0.76, 0.93] as [number, number, number, number],
+  /** the ramp's colours (linear HDR): the rim, the body, the yellow, the white-hot core */
+  edge: ['#B02A12', 1.2] as [string, number],
+  mid: ['#F28C28', 1.5] as [string, number],
+  yellow: ['#FFC24A', 2.3] as [string, number],
+  hot: ['#FFE2A0', 3.0] as [string, number],
+};
 export const LIVE_SMOKE = { size: 1.8, alpha: 0.42, lit: 0.2, under: 0.55, thin: 0.6 };
 export const LIVE_SHEET = { lick: [0.8, 0.7] as [number, number], rise: [0.9, 2.0] as [number, number], patch: 0.85, patchLick: 0.9, yellow: 2.2 };
 
@@ -231,7 +284,7 @@ const SHEET_VERT = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
 const SHEET_FRAG = /* glsl */ `
-  uniform float uTime, uLevel, uFront, uH, uBand, uTongue, uFilm, uI, uStep, uPatch;
+  uniform float uTime, uLevel, uFront, uH, uBand, uTongue, uFilm, uI, uStep, uPatch, uTongues;
   uniform vec3 uHot, uMid, uEdge, uDye, uYel;
   // (live) how far the licks reach above the front, in tongues: x + y × level; how fast the big shapes and the fine
   // flicker rise (tongue heights a second)
@@ -325,8 +378,81 @@ const SHEET_FRAG = /* glsl */ `
     prof *= step(0.0015, uFront) * smoothstep(-0.02, 0.06, p.y + 0.02);
     return clamp(n + prof - 1.0, 0.0, 1.0) * smoothstep(0.0, 0.15, lv);
   }
+  // ---- (sweep 10, round 3) LIVE TONGUES (see LIVE_TONGUES above)
+  const vec2 TG_W = vec2(${LIVE_TONGUES.w[0].toFixed(3)}, ${LIVE_TONGUES.w[1].toFixed(3)});
+  const vec2 TG_RISE = vec2(${LIVE_TONGUES.rise[0].toFixed(3)}, ${LIVE_TONGUES.rise[1].toFixed(3)});
+  const vec2 TG_SWAY = vec2(${LIVE_TONGUES.sway[0].toFixed(3)}, ${LIVE_TONGUES.sway[1].toFixed(3)});
+  const vec4 TG_RAMP = vec4(${LIVE_TONGUES.ramp.map((v) => v.toFixed(3)).join(', ')});
+  const float TG_CONTRAST = ${LIVE_TONGUES.contrast.toFixed(3)};
+  const float TG_GAP = ${LIVE_TONGUES.gap.toFixed(3)};
+  const float TG_TAPER = ${LIVE_TONGUES.taper.toFixed(3)};
+  const float TG_SPAN = ${LIVE_TONGUES.span.toFixed(3)};
+  const float TG_GAMMA = ${LIVE_TONGUES.gamma.toFixed(3)};
+  const float TG_WISP = ${LIVE_TONGUES.wisp.toFixed(3)};
+  const float TG_REACH = ${LIVE_TONGUES.reach.toFixed(3)};
+  const float TG_ROW = ${LIVE_TONGUES.row.toFixed(3)};
+  const float TG_ROWREACH = ${LIVE_TONGUES.rowReach.toFixed(3)};
+  const float TG_ROWRAG = ${LIVE_TONGUES.rowRag.toFixed(3)};
+  const float TG_ROWGAP = ${LIVE_TONGUES.rowGap.toFixed(3)};
+  const float TG_ROWFOOT = ${LIVE_TONGUES.rowFoot.toFixed(3)};
+  vec3 rampTongues(float h){
+    vec3 c = uEdge * smoothstep(0.0, TG_RAMP.x, h);
+    c = mix(c, uMid, smoothstep(TG_RAMP.x * 0.6, TG_RAMP.y, h));
+    c = mix(c, uYel, smoothstep(TG_RAMP.y, TG_RAMP.z, h));
+    return mix(c, uHot, smoothstep(TG_RAMP.w, 1.0, h));
+  }
+  // one row of tongues rooted on a line: q = p in tongue heights, rq = height above the root, L = the row's reach,
+  // sway = the draught's lean at p (grows with height here), k = the row's seed. Returns the heat 0..1
+  float tongueRow(vec2 q, float rq, float L, float sway, float t, float k, float gap, float foot){
+    float up = rq / L;
+    if (up < -0.1 || up > 1.0) return 0.0;
+    float u = clamp(up, 0.0, 1.0);
+    q.x += sway * (0.3 + u);
+    float n1 = fbm3(vec3(q.x * TG_W.x + k * 7.3, q.y * TG_W.y - t * TG_RISE.x, t * 0.12 + k * 3.1));
+    float n2 = fbm3(vec3(q.x * TG_W.x * 2.4 + 3.1 + k * 5.1, q.y * TG_W.y * 2.2 - t * TG_RISE.y, t * 0.25 + 2.0 + k));
+    float n = (n1 * 0.72 + n2 * 0.28 - 0.5) * TG_CONTRAST + 0.5;
+    n += (vnoise(vec3(q.x * 8.5 + k, q.y * 3.0 - t * TG_RISE.y * 2.1, t * 0.5 + 4.0)) - 0.5) * TG_WISP * (0.25 + 0.75 * u);
+    n = clamp(n, 0.0, 1.0);
+    // a tongue narrows as it rises: the bar the noise must clear climbs from the root's to 1 at the tip
+    float v = n - mix(gap, 1.0, pow(u, TG_TAPER));
+    return pow(clamp(v / TG_SPAN, 0.0, 1.0), TG_GAMMA) * smoothstep(-0.1, foot, up);
+  }
+  float heatTongues(vec2 p, float t){
+    float lv = clamp(uLevel, 0.0, 1.5);
+    float L = (LIVE_LICK.x + LIVE_LICK.y * lv) * TG_REACH;
+    float front = uFront * uH + ${RAG('p.x', 't', 'uH')};
+    vec2 q = p / uTongue;
+    float fq = front / uTongue;
+    float w1 = fbm3(vec3(q.x * 0.5, q.y * 0.32 - t * 0.45, t * 0.1 + 9.0)) - 0.5;
+    float w2 = fbm3(vec3(q.x * 1.5 + 4.0, q.y * 0.85 - t * 1.1, t * 0.2 + 3.0)) - 0.5;
+    float sway = w1 * TG_SWAY.x * 2.0 + w2 * TG_SWAY.y * 2.0;
+    // the front's own row
+    float h = tongueRow(q, q.y - fq, L, sway, t, 0.0, TG_GAP, 0.12);
+    // the rows through the band below it: the cloth burns on in tongues rooted every TG_ROW, where the patch map burns
+    float bandQ = uBand / uTongue;
+    float Lr = L * TG_ROWREACH;
+    float k0 = floor(q.y / TG_ROW + 0.5);
+    for (int i = 0; i < 3; i++) {
+      float k = k0 - float(i);
+      float root = (k + (vnoise(vec3(q.x * 0.7, k * 3.7, 1.0)) - 0.5) * TG_ROWRAG) * TG_ROW;
+      // a row burns if its root is under the front, inside the band and on the cloth
+      float on = smoothstep(0.0, 0.25, fq - root) * (1.0 - smoothstep(0.75, 1.0, (fq - root) / max(bandQ, 1e-3))) * step(-0.3, root);
+      if (on < 0.004) continue;
+      float pm = smoothstep(0.34, 0.64, fbm3(vec3(q.x * 0.8, root * 0.42 - t * 0.08, 5.0 + k)));
+      on *= mix(1.0, pm, uPatch);
+      h = max(h, tongueRow(q, q.y - root, Lr, sway, t, k + 1.0, TG_ROWGAP, TG_ROWFOOT) * on);
+    }
+    h *= step(0.0015, uFront) * smoothstep(-0.02, 0.06, p.y + 0.02);
+    return clamp(h, 0.0, 1.0) * smoothstep(0.0, 0.15, lv);
+  }
   void main(){
     float t = uTime;
+    if (uFilm < 0.5 && uTongues > 0.5) {
+      float h = heatTongues(vP, t);
+      if (h < 0.004) discard;
+      gl_FragColor = vec4(rampTongues(h) * uI, 1.0);
+      return;
+    }
     if (uFilm < 0.5) {
       float h = heatLive(vP, t);
       if (h < 0.004) discard;
@@ -436,7 +562,7 @@ const SMOKE_FRAG = /* glsl */ `
 /** embers: sparks that rise on the draught, wander and wink out (defocus themselves) */
 const EMBER_VERT = /* glsl */ `
   attribute vec4 aE; // birth offset, seed, x along region, speed
-  uniform float uTime, uLevel, uLife, uRise; uniform vec3 uA, uB; uniform float uSheet, uFrontY;
+  uniform float uTime, uLevel, uLife, uRise, uSpark; uniform vec3 uA, uB; uniform float uSheet, uFrontY;
   uniform float uFocus, uCoC, uPxH; uniform mat4 uBaseView, uBaseProj;
   varying float vA; varying float vSoft; varying float vHeat;
   float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
@@ -451,7 +577,7 @@ const EMBER_VERT = /* glsl */ `
     vec4 mv = uBaseView * modelMatrix * vec4(p, 1.0);
     gl_Position = uBaseProj * mv;
     float z = max(0.05, -mv.z);
-    float core = (1.0 + 1.2 * h1(s * 3.0)) * uPxH * 0.0012 / z;
+    float core = (1.0 + 1.2 * h1(s * 3.0)) * uPxH * 0.0012 * uSpark / z;
     float coc = uCoC * abs(1.0 / z - 1.0 / uFocus);
     float size = max(core, coc);
     gl_PointSize = clamp(size, 1.0, 120.0);
@@ -609,6 +735,13 @@ export class AlFire {
             uHot: { value: new THREE.Color(AL.fireWhite).multiplyScalar(3.2) }, uMid: { value: new THREE.Color(AL.flame).multiplyScalar(2.0) }, uEdge: { value: new THREE.Color('#A8281A').multiplyScalar(1.1) },
             uYel: { value: new THREE.Color(AL.fireWhite).multiply(new THREE.Color(AL.flame)).lerp(new THREE.Color(AL.fireWhite), 0.35).multiplyScalar(LIVE_SHEET.yellow) },
             uPatch: { value: o.patch ?? LIVE_SHEET.patch },
+            uTongues: { value: !film && o.look === 'tongues' ? 1 : 0 },
+            ...(!film && o.look === 'tongues'
+              ? {
+                  uHot: { value: new THREE.Color(LIVE_TONGUES.hot[0]).multiplyScalar(LIVE_TONGUES.hot[1]) }, uMid: { value: new THREE.Color(LIVE_TONGUES.mid[0]).multiplyScalar(LIVE_TONGUES.mid[1]) },
+                  uEdge: { value: new THREE.Color(LIVE_TONGUES.edge[0]).multiplyScalar(LIVE_TONGUES.edge[1]) }, uYel: { value: new THREE.Color(LIVE_TONGUES.yellow[0]).multiplyScalar(LIVE_TONGUES.yellow[1]) },
+                }
+              : {}),
             uDye: { value: dye },
           },
           vertexShader: SHEET_VERT,
@@ -670,7 +803,7 @@ export class AlFire {
       new THREE.ShaderMaterial({
         uniforms: {
           ...cin.lensUniforms,
-          uTime: { value: 0 }, uLevel: { value: 0 }, uLife: { value: 2.4 }, uRise: { value: Math.max(0.8, h * 3.5) },
+          uTime: { value: 0 }, uLevel: { value: 0 }, uLife: { value: o.sparkLife ?? 2.4 }, uRise: { value: Math.max(0.8, h * 3.5) }, uSpark: { value: o.sparks ?? 1 },
           uA: { value: a.clone().setY(a.y + tongueH * 0.3) }, uB: { value: b.clone().setY(b.y + tongueH * 0.3) }, uSheet: { value: sheet ? 1 : 0 }, uFrontY: { value: 0 },
           uFilm: { value: film ? 1 : 0 }, uDye: { value: dye },
         },
