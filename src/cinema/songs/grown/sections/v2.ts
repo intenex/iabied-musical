@@ -68,6 +68,10 @@ const WILL_PULL_TO = 1.7;
  *  its dark backing: the paper has swept out from under the line by then. It was 0.35, and the dark ink sat on its pale
  *  backing over black for about ten frames (critic 3, sweep 10) */
 const PAPER_LYRIC_HOLD = 0.12;
+/** the child's close-up (D'): a soft dark pool under the read-along, so "Still learn nothing in the end" doesn't sit on
+ *  the bright contour lines of the chest (critic 3, sweep 10). `y` and the radii are fractions of the frame (16:9 / 9:16);
+ *  `a` is the darkness at the centre; `fade` (s) in and out. 0 turns it off */
+const FACE_LYRIC_SHADE = { a: 0.7, y: 0.84, rx: 0.36, rxP: 0.55, ry: 0.13, fade: 0.25 };
 /** sub-frames per frame */
 const SAMPLES = 12;
 /** shot F's verdict: the PARAMETERS VISIBLE 100.000 % line over UNDERSTOOD 0.000%, its size (px, 16:9 / 9:16), colour
@@ -543,6 +547,25 @@ const section: CinemaSection = {
     const Wd = cin.W, Hd = cin.H;
     frameMarks(c, Wd, Hd, 0.7);
     const P = cin.portrait;
+    {
+      const S = FACE_LYRIC_SHADE;
+      const tFace = TT.db[5];
+      const tE = wt(6, 0, FB.you);
+      const sa = S.a * smooth(seg(t, tFace - S.fade * 0.5, tFace + S.fade * 0.5)) * (1 - smooth(seg(t, tE - S.fade, tE)));
+      if (sa > 0.001) {
+        const rx = Wd * (P ? S.rxP : S.rx);
+        c.save();
+        c.translate(Wd / 2, Hd * S.y);
+        c.scale(1, (Hd * S.ry) / rx);
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+        g.addColorStop(0, `rgba(3,5,10,${sa})`);
+        g.addColorStop(0.55, `rgba(3,5,10,${sa * 0.6})`);
+        g.addColorStop(1, 'rgba(3,5,10,0)');
+        c.fillStyle = g;
+        c.fillRect(-rx, -rx, 2 * rx, 2 * rx);
+        c.restore();
+      }
+    }
     const mx = P ? 48 : 64;
     const tF = wt(7, 0, FB.doesnt);
     // F: the verdict
