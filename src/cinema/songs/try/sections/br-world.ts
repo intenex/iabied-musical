@@ -101,7 +101,7 @@ const EARTH_LAND = { seed: 3.1, share: 0.34, lift: 0.2 };
 
 // ---------------------------------------------------------------- geometry helpers
 /** a sphere shell of radius r keeping only the triangles where a slow 3D noise says land (about `share` of it) */
-function landShell(r: number, seed: number, share: number) {
+export function landShell(r: number, seed: number, share: number) {
   const g = new THREE.SphereGeometry(r, 128, 96).toNonIndexed();
   const p = g.getAttribute('position') as THREE.BufferAttribute;
   const n = (x: number, y: number, z: number) =>

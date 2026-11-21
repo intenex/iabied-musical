@@ -15,7 +15,8 @@ import { CARD, cardFront, cardBack, lostArt, type ReportWords } from './v2-art.t
 import { ProbeCard, cardStamp, buildStampTool, HINGE_GAP } from './v2-card.ts';
 import { patchArt, DESIGNS, PATCH_R } from './v2-patch.ts';
 import { probeSketches, VIKING_DISH, type ProbeKey } from './v2-sketch.ts';
-import { SpaceSet } from './v2-space.ts';
+import { SpaceSet, SPACE_WOOD } from './v2-space.ts';
+import { printMargin } from './br-hud.ts';
 import { LineHome, PaperDish } from './v2-cord.ts';
 import { UnderstoodMeter } from './v2-meter.ts';
 import { buildTangle, type Tangle } from './v2-grown.ts';
@@ -333,13 +334,19 @@ const section: CinemaSection = {
     }
   },
 
+  // the space shot is a woodcut print (SPACE_WOOD): its paper margin
+  hud(ctx, t) {
+    const s = ST.get(ctx);
+    if (s && SPACE_WOOD.on && shotAt(s.T, t).s === 'S1') printMargin(ctx.cin, 1, SPACE_WOOD.margin);
+  },
+
   lyrics: (ctx, t) => {
     const s = ST.get(ctx);
     const sh = s ? shotAt(s.T, t).s : 'S1';
     // light type where the band lies on the dark desk: space, Viking's row (row 4 is the foot of the page), and in
     // 9:16 the wide over the flip for rows 3 and 4
     // (the narrator on its slip, VERSE / VERSE_DARK, except out in space, where it's light type over the stars)
-    if (sh === 'S1') return { ...SPACE, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
+    if (sh === 'S1') return { ...(SPACE_WOOD.on ? VERSE : SPACE), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
     // (the gang's two shouts print on the same slip, so each hand-off swaps in place: GANG_SLIP in look.ts)
     const dark = !!s && darkBand(s, t, ctx.cin.portrait);
     return { ...gangOnSlip(dark ? VERSE_DARK : VERSE), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
@@ -589,11 +596,11 @@ function spaceShot(ctx: SectionCtx, s: St, t: number, a0: number) {
     .addScaledVector(up, (WP.from.sy + (WP.to.sy - WP.from.sy) * w) * hh);
   // it spins in its own plane and rocks its flat face toward the light (so the chrome reads)
   const rot = new THREE.Euler(0.35 + 0.3 * Math.sin(t * WRENCH.spin.x), 0.25 * Math.sin(t * 0.5) + WRENCH.spin.y * t, WRENCH.spin.z * t + 1.1);
-  space.update(t, { probe: u, wrench: { pos: wpos, rot, show: t > T.nobodys - 0.4 } });
+  space.update(t, { probe: u, wrench: { pos: wpos, rot, show: t > T.nobodys - 0.4 }, ...(SPACE_WOOD.on ? { local: t - a0, cam: pos } : {}) });
   // focus: the probe and the line far off, then pulled to the wrench as it passes
   const fw = seg(t, T.nobodys - 0.1, T.nobodys + 0.5);
   const focus = (1 - fw) * pos.distanceTo(space.probe.position) + fw * pos.distanceTo(wpos);
-  cin.shot(pos, tgt, { fov: C.fov, focus, aperture: S1_APERTURE });
+  cin.shot(pos, tgt, { fov: C.fov, focus, aperture: SPACE_WOOD.on ? SPACE_WOOD.aperture : S1_APERTURE });
   const G = cin.grade;
   G.exposure = 1;
   G.lift = [0, 0, 0];
@@ -607,4 +614,11 @@ function spaceShot(ctx: SectionCtx, s: St, t: number, a0: number) {
   G.grain = 0.045;
   G.contrast = 1.08;
   G.saturation = 1;
+  // the woodcut's print grade (the bridge's WOOD_GRADE): no lens bloom, halation or fringe on a print
+  if (SPACE_WOOD.on) {
+    cin.scene.background = new THREE.Color('#0B0A09');
+    Object.assign(G, { exposure: 1, contrast: 1.12, saturation: 0.95, grain: 0.09, vignette: 0.42, bloom: 0.3, halation: 0, aberration: 0 });
+    G.lift = [0.004, 0.003, 0.002];
+    G.gain = [1.02, 1.0, 0.97];
+  }
 }

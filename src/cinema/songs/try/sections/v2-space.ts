@@ -4,6 +4,8 @@ import { ftRedLine, mkCanvas, mkTexture, h2, vnoise2 } from '../../../heroes/ft-
 import { buildWrench } from '../../../heroes/ft-gap.ts';
 import { NOISE } from '../../../glsl/common.glsl.ts';
 import { FT } from '../palette.ts';
+import { woodMat, woodLight, woodSky, syncWood, type WoodLight, type WoodOpts } from './br-wood.ts';
+import { landShell } from './br-world.ts';
 
 /**
  * OUT OF REACH (builder C, v2 S1): space. Clean and black, a field of crisp
@@ -34,6 +36,41 @@ export const SPACE_SET = {
   /** the sun's direction (toward the sun) */
   sun: new THREE.Vector3(-0.8, 0.45, 0.4).normalize(),
 };
+
+/**
+ * SPACE AS A WOODCUT (sweep 10 round 3, critic 3's defect 2): the space shot was the film's one stock-3D image (a
+ * photoreal Earth, a gold-foil probe, a chrome wrench, light type on black). Now it is printed in the bridge's
+ * medium (br-wood.ts, the same subject as the bridge's probe at 126 s): the sky is the key block's uncut black with
+ * the stars cut as nicks, Earth, the probe and the wrench are cut as white lines whose width is the tone, the print
+ * has its paper margin (v2.ts `hud`) and the narrator is on his slip. `on` false = the photoreal set (`&spacewood=0`).
+ *  `key`/`rim`/`fill`: the woodcut's light (the sun's direction is SPACE_SET.sun); `earth`: the globe's cut spacing
+ *  (`freq` per metre, `px` on screen) and its land (`seed`, `share` of the globe, `lift` = the land's tone over the sea);
+ *  `probe`/`wrench`: their cut spacing and tone lift; `margin`: the print's paper margin (px); `aperture`: the lens.
+ */
+export const SPACE_WOOD = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('spacewood') === '0'),
+  keyAmt: 0.95,
+  rimAmt: 0.5,
+  fill: 0.04,
+  earth: { freq: 1.6, px: 5, landFreq: 2.4, landPx: 3.5, seed: 3.1, share: 0.34, lift: 0.2 },
+  probe: { freq: 4, px: 4, lift: 0.08 },
+  wrench: { freq: 3, px: 4, lift: 0.12 },
+  margin: 22,
+  /** the lens on the print (the bridge's 0.006): the sky's cut stars stay nicks, not discs, when focus pulls to the wrench */
+  aperture: 0.006,
+};
+
+/** every mesh under root printed as a woodcut: the cut pattern follows the part's shape (rods and drums cut along
+ *  their length, dishes and rings in rings, boxes and the rest on each face's diagonal) */
+function woodify(root: THREE.Object3D, L: WoodLight, o: WoodOpts) {
+  root.traverse((n) => {
+    const m = n as THREE.Mesh;
+    if (!m.isMesh) return;
+    const g = m.geometry;
+    const mode: WoodOpts['mode'] = g instanceof THREE.CylinderGeometry ? 'around' : g instanceof THREE.LatheGeometry || g instanceof THREE.TorusGeometry ? 'radial' : 'tri';
+    m.material = woodMat(L, { ...o, mode, side: THREE.DoubleSide });
+  });
+}
 
 // ---------------------------------------------------------------- stars
 class Stars {
@@ -466,6 +503,10 @@ export interface SpaceState {
   wrench: { pos: THREE.Vector3; rot: THREE.Euler; show: boolean };
   /** stars' brightness */
   stars?: number;
+  /** seconds into the shot (the probe's slow turn; it was the song's time, so by 56 s it had turned its wings on end) */
+  local?: number;
+  /** the camera's place (the woodcut sky rides with it) */
+  cam?: THREE.Vector3;
 }
 
 export class SpaceSet {
@@ -479,6 +520,8 @@ export class SpaceSet {
   private stars: Stars;
   private milky: MilkyWay;
   private earthMat: THREE.ShaderMaterial;
+  private L: WoodLight = woodLight();
+  private sky: THREE.Mesh | null = null;
 
   private constructor(cin: Cinema) {
     this.env = spaceEnv(cin);
@@ -518,6 +561,26 @@ export class SpaceSet {
     const fill = new THREE.HemisphereLight(0x223355, 0x000000, 0.04);
     this.group.add(fill);
     void FT;
+    if (SPACE_WOOD.on) this.printWood(atm);
+  }
+
+  /** SPACE_WOOD: swap every part for its woodcut */
+  private printWood(atm: THREE.Mesh) {
+    const W = SPACE_WOOD, L = this.L;
+    L.key.copy(SPACE_SET.sun);
+    L.keyAmt = W.keyAmt;
+    L.rimAmt = W.rimAmt;
+    L.fill = W.fill;
+    this.stars.points.visible = false;
+    this.milky.mesh.visible = false;
+    atm.visible = false;
+    this.sky = woodSky({ radius: 300 });
+    this.group.add(this.sky);
+    const ax = new THREE.Vector3(0.2, 1, 0.1);
+    this.earth.material = woodMat(L, { mode: 'world', axis: ax, freq: W.earth.freq, px: W.earth.px });
+    this.earth.add(new THREE.Mesh(landShell(SPACE_SET.earthR * 1.012, W.earth.seed, W.earth.share), woodMat(L, { mode: 'world', axis: ax, freq: W.earth.landFreq, px: W.earth.landPx, lift: W.earth.lift })));
+    woodify(this.probe, L, { freq: W.probe.freq, px: W.probe.px, lift: W.probe.lift });
+    woodify(this.wrench, L, { freq: W.wrench.freq, px: W.wrench.px, lift: W.wrench.lift });
   }
 
   static async create(cin: Cinema) {
@@ -539,7 +602,8 @@ export class SpaceSet {
     const p = this.probeAt(s.probe);
     this.probe.position.copy(p);
     // the probe turns its solar wing to the sun (and to us)
-    this.probe.rotation.set(1.25 + 0.05 * Math.sin(t * 0.4), -0.35 + t * 0.03, 0.15);
+    const lt = s.local ?? t;
+    this.probe.rotation.set(1.25 + 0.05 * Math.sin(lt * 0.4), -0.35 + lt * 0.03, 0.15);
     this.probe.visible = s.probe < 0.999;
     // the high-gain dish stays pointed home
     this.probe.updateMatrixWorld(true);
@@ -549,5 +613,7 @@ export class SpaceSet {
     this.wrench.rotation.copy(s.wrench.rot);
     (this.stars.points.material as THREE.ShaderMaterial).uniforms.uAmt.value = s.stars ?? 1;
     (this.milky.mesh.material as THREE.ShaderMaterial).uniforms.uAmt.value = s.stars ?? 1;
+    if (this.sky && s.cam) this.sky.position.copy(s.cam);
+    if (SPACE_WOOD.on) syncWood(this.group, this.L, t);
   }
 }
