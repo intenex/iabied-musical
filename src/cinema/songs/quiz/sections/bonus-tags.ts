@@ -27,7 +27,7 @@ export interface ShowTag {
   leader(cin: Cinema, subject: THREE.Vector3, a: number): void;
 }
 
-export function showTag(cin: Cinema, o: { name: string; sub?: string; w: number; h: number; tone?: 'cream' | 'brass'; id: string }): ShowTag {
+export function showTag(cin: Cinema, o: { name: string; sub?: string; w: number; h: number; tone?: 'cream' | 'brass'; id: string; /** the name's most rows (2) */ lines?: number }): ShowTag {
   const M = showMats(cin);
   const brass = o.tone === 'brass';
   const card = new Card(cin, {
@@ -64,7 +64,7 @@ export function showTag(cin: Cinema, o: { name: string; sub?: string; w: number;
       const ink = brass ? '#20160A' : '#16120E';
       c.fillStyle = ink;
       const titleH = o.sub ? H * 0.52 : H * 0.8;
-      drawFitted(c, fitText(c, o.name, { x: pad, y: pad * 0.9, w: W - 2 * pad, h: titleH - pad * 0.4 }, { minSize: 8, id: `${o.id}-name`, family: 'Big Shoulders Display', weight: 900, maxSize: 600, upper: true, tracking: 0.04, maxLines: 2 }));
+      drawFitted(c, fitText(c, o.name, { x: pad, y: pad * 0.9, w: W - 2 * pad, h: titleH - pad * 0.4 }, { minSize: 8, id: `${o.id}-name`, family: 'Big Shoulders Display', weight: 900, maxSize: 600, upper: true, tracking: 0.04, maxLines: o.lines ?? 2 }));
       if (o.sub) {
         c.fillStyle = brass ? '#3A2810' : '#3B3128';
         drawFitted(c, fitText(c, o.sub, { x: pad, y: titleH + pad * 0.2, w: W - 2 * pad, h: H - titleH - pad * 1.1 }, { minSize: 8, id: `${o.id}-sub`, family: 'Fraunces', italic: true, weight: 500, maxSize: 300, maxLines: 2 }));

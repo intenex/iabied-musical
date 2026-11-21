@@ -72,6 +72,18 @@ Each is named at the top of its file with the reason in its comment; the progres
 | `LYRIC_PLACE.P` | `sections/br1.ts` | br1 P in 9:16: the line in gold on the dark above the page (at 0.86 it lay on the story's body text) | |
 | `B8_LYRIC_P` | `sections/bonus.ts` | B8 in 9:16: the line under THE FLOOR's lit sign (at 0.86 its first row ran into the letters) | |
 | `B1_LYRIC` | `sections/bonus.ts` | "Bonus round!" on the dark left of the board (16:9), at the foot (9:16) | v3's "Ooooh!" is still going out at v3's place above the panel until ~106.9 |
+| `S12_CAPTION` | `sections/v1.ts` | S12's SO A SUPERINTELLIGENCE COULD DO IT TOO chip: 16:9 top right over the curtain (centred, it lay across the hostess's face on "already known!"; sweep 10 r3) | check 54.6-54.95 in 16:9 |
+| `S12_KEY` | `sections/v1.ts` | S12's follow spot aimed halfway from plaque 1 to the hostess's chest, pool radius 1.35 m: it lights both (on the plaque alone she read as a dark bronze doll; sweep 10 r3) | `toHer` 0 for the plaque only |
+| `HOSTESS_KEY` | `sections/bonus.ts` | the follow spot on the hostess in B1, B5 and B8 (level 0.9, aim height, pool radius), her soft warm key as in v1 and ch1 (sweep 10 r3) | `level` 0 for none; add a shot to `shots` |
+| `NOTE_TAG`, `B6_TAGS` | `sections/bonus.ts` | B7's brass note and B6's molecule tags per aspect (card size, offset beside the leaf/slice in the camera's frame, pull to the lens, scale): 9:16 has a narrower two-row note and the tags inside the tall frame, off the leaf and the near branch (sweep 10 r3) | check 117.5-119.8 in 9:16 |
+| `LYRIC_POOL` | `sections/bonus.ts` | B6-B7: a soft warm shade behind "It spins the air to wood, a factory run on sun!" (it sat on the white floor glare) | `a` 0 for none |
+| `C_GUTTER` | `sections/br1.ts` | br1 C, 16:9: a feathered band of blank newsprint behind "Far too hard for any computer, however clever!" (the INSIDE box's lines and the photo caption showed through) | `a` 0 for none; `paper` is the lit page's tone |
+| `E_LYRIC_L` | `sections/v3.ts` | v3 E, 16:9: "One algae cell, too small to see…" in three or four narrow rows on the left page's margin, clear of the halftone cell from the first frame | check 99.7, 100.3 and 102.0 |
+| `HELLO_EDGE_P`, `HELLO_TOP_P` | `sections/v2.ts` | 9:16: HELLO? stays inside the tall frame (it left at the right edge) and below THE AI'S MIND label (its last bonk sat on it) | check 61.9-63.0 in 9:16 |
+| `YEAR_DONE` | `sections/br2.ts` | the medal's 2024 finishes engraving this long after "twenty-four" starts, so it reads whole before the cut (it read for four frames) | check 143.5-143.8 |
+| `showTag({ lines })` | `sections/bonus-tags.ts` | a tag's name may wrap to this many rows (2); the 9:16 note uses 3 | |
+| `M_CAM_P`, `LYRIC_PLACE.M` | `sections/br1.ts` | br1 M in 9:16: the drift over the whole masthead and both ears (closer, they were cut at both edges over blank paper), and the line on the blank paper under it, left of the empty photo box and above the column | check 123.4, 124.0 and 124.8 in 9:16 |
+| (B5's ✕) | `sections/bonus.ts` `hud()` | the skeptic's red ✕ is drawn only off B5: it carried over the cut onto the hostess singing "It's the air!" | |
 | `STUDIO.slots.signs.onAir`, `hangOnAir()`, `ON_AIR_Y` | `heroes/qz-studio.ts`, `sections/intro.ts` | the ON AIR box hangs higher (y 5.6): at 4.3 it hid APPLAUSE and the logo's first letters in every wide from the back of the house. The intro hangs it at 4.3 (`ON_AIR_Y`): I2 opens looking up at it and at 5.6 that pan ran at 50 px a frame | check 2.3 and the wides at 74.5, 186.5 |
 
 ## A · INTRO + CH1 (builder A)

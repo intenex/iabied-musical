@@ -118,6 +118,13 @@ const S9A_CAM = { l: { pos: new THREE.Vector3(-0.42, 1.3, 2.05), fov: 30 }, p: {
 /** S12: low on the apron, plaque 1 (offset from its face: right, up, out) */
 const S12_OFF = { l: new THREE.Vector3(0.32, -0.06, 2.15), p: new THREE.Vector3(0.22, -0.02, 2.95) };
 const S12_FOV = { l: 30, p: 46 };
+/** S12's caption chip (V1.ai), the band's centre x, y and width (fractions of the frame). 16:9 sets it top right, over the
+ *  curtain: centred at the top it lay across the hostess's face as she sang "already known!" (sweep 10 r3 critic item 1).
+ *  9:16 keeps the centred top band, which clears her. */
+/** S12's follow spot: aimed this far from plaque 1 toward the hostess's chest behind it, with this pool radius (m), so it
+ *  lights both. On the plaque alone (0, 1.0) she had no key and read as a dark bronze doll (sweep 10 r3 critic item 2). */
+const S12_KEY = { toHer: 0.5, radius: 1.35 };
+const S12_CAPTION = { l: { x: 0.755, y: 0.1, w: 0.44 }, p: { x: 0.5, y: 0.12, w: 0.9 } };
 /** S9b: the proof chip REAL RESEARCHERS DID THIS (copy.ts V1.researchers), in from the shot's start (`in` s after it,
  *  fading in over `fade` s) and held to the cut, where the music allows a whole read (sweep 7: it faded in 0.4 s
  *  before the cut, over CH 1's trace). 16:9: in the screen's empty lower grid, under the bits trace and over the
@@ -593,7 +600,7 @@ const section: CinemaSection = {
       t,
       ...studioBeat(ctx.clock, t),
       lights: { ...lights, follow: herShot || hisShot || s === 'S12' ? 0.9 : 0 },
-      follow: { target: s === 'S12' ? st.row.anchor(0) : herShot ? hHead.clone().add(new THREE.Vector3(0, -0.18, 0)) : sHead.clone().add(new THREE.Vector3(0, -0.3, 0)), radius: s === 'S12' ? 1.0 : herShot ? 0.6 : 0.8 },
+      follow: { target: s === 'S12' ? st.row.anchor(0).lerp(hHead.clone().add(new THREE.Vector3(0, -0.18, 0)), S12_KEY.toHer) : herShot ? hHead.clone().add(new THREE.Vector3(0, -0.18, 0)) : sHead.clone().add(new THREE.Vector3(0, -0.3, 0)), radius: s === 'S12' ? S12_KEY.radius : herShot ? 0.6 : 0.8 },
       plinth: { rise, turn: 0, dome, glow: 0.4 },
       // the WOULD IT? panel shows its front again in v1 (one answer on the board at a time)
       board: { would: 0 },
@@ -628,7 +635,7 @@ const section: CinemaSection = {
       const a0 = shotAt(T, t).a + rc.in;
       superCard(cin, V1.researchers, { id: 'quiz/v1/researchers', y: pl.y, x: pl.x, w: pl.w, size: pl.size, a: smooth(seg(t, a0, a0 + rc.fade)) });
     }
-    if (s === 'S12') superCard(cin, V1.ai, { id: 'quiz/v1/ai', y: 0.12, a: fade(st.plaque1 + 0.12), w: P9 ? 0.9 : 0.66 });
+    if (s === 'S12') { const sc = P9 ? S12_CAPTION.p : S12_CAPTION.l; superCard(cin, V1.ai, { id: 'quiz/v1/ai', x: sc.x, y: sc.y, a: fade(st.plaque1 + 0.12), w: sc.w }); }
     drawVerdict(cin, t, T.buzz, 'buzz');
   },
 

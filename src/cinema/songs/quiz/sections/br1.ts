@@ -84,6 +84,11 @@ const S_LAB = {
   l: { a: { x: 0.5, y: 0.71, up: 0.235, back: 0.2 }, b: { x: 0.5, y: 0.71, up: 0.22, back: 0.2 } },
   p: { a: { x: 0.47, y: 0.722, up: 0.38, back: 0.35 }, b: { x: 0.475, y: 0.72, up: 0.35, back: 0.32 } },
 };
+/** M in 9:16 ("Back in two thousand eight, the experts swore,"): the drift over the masthead, start (a) and end (b): the
+ *  page point, the camera's height and setback over it, its sideways offset (overPage). Far enough back that the
+ *  masthead and the OUTLOOK ear are whole, as in 16:9 (closer, at (0.42, 0.3) up 0.62, it was cut at both edges over a
+ *  frame of blank paper; sweep 10 r3 critic item 13) */
+const M_CAM_P = { a: { x: 0.5, y: 0.2, up: 0.95, back: 0.62, dx: -0.02 }, b: { x: 0.49, y: 0.22, up: 1.0, back: 0.66, dx: -0.02 } };
 /** the lab photo's drum counter rolls from 0000 to 0001 (YEAR ONE OF A THOUSAND) over "work": lead before the word, roll (s) */
 const LAB_CLICK = { lead: 0.04, roll: 0.24 };
 /** C: the pull back to the whole front page takes this long from "however" (s) */
@@ -102,7 +107,9 @@ const AP_OPEN = 0.01;
  *  over the panellists' heads); S's lab half (from the cut on "lab", the page filling the frame) on
  *  the panel photo's empty floor under the desk, between the panellists and the caption (at 0.86 it lay on the story's
  *  last column). Each changes only on the cuts */
-const LYRIC_PLACE: Record<'O' | 'page' | 'P' | 'B' | 'H' | 'sub' | 'lab', { l: LyricLook; p: LyricLook }> = {
+const LYRIC_PLACE: Record<'O' | 'M' | 'page' | 'P' | 'B' | 'H' | 'sub' | 'lab', { l: LyricLook; p: LyricLook }> = {
+  // (M in 9:16: on the blank paper under the whole masthead, left of the empty photo box, above the column; M_CAM_P)
+  M: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.74, x: 0.37, width: 0.56 } },
   O: { l: { ...VOICES, place: 'low' }, p: { ...VOICES, place: 0.84 } },
   page: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.86 } },
   // (P in 9:16: the hostess's gold on the dark above the page; at 0.86 the line lay on the story's body text)
@@ -112,6 +119,10 @@ const LYRIC_PLACE: Record<'O' | 'page' | 'P' | 'B' | 'H' | 'sub' | 'lab', { l: L
   sub: { l: { ...VOICES_ON_PAPER, place: 0.86, x: 0.52, width: 0.3 }, p: { ...VOICES, place: 0.1 } },
   lab: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.22, width: 0.8 } },
 };
+/** C ("Far too hard for any computer, however clever!"), 16:9: a feathered band of blank newsprint behind the read-along
+ *  (centre y, half-width, half-height as fractions of the frame; a its cover at the centre; paper its colour, the lit
+ *  page's tone). The line lay on the INSIDE box's own lines and the photo's caption (sweep 10 r3 critic item 4). a 0 for none. */
+const C_GUTTER = { l: { y: 0.84, rx: 0.36, ry: 0.06, a: 0.86 }, p: { y: 0.86, rx: 0.5, ry: 0.05, a: 0 }, paper: [206, 201, 189] as const };
 /** grade: 2008 is desaturated and warm */
 const GRADE = { exposure: 1.0, saturation: 0.32, vignette: 0.55, bloom: 0.22, grain: 0.085 };
 
@@ -189,8 +200,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   }
   if (s === 'M') {
     const u = smooth(seg(t, T.back + 0.9, T.experts - 0.35));
-    const a = overPage(0.42, P ? 0.3 : 0.075, P ? 0.62 : 0.2, P ? 0.48 : 0.22, -0.04);
-    const b = overPage(P ? 0.62 : 0.7, P ? 0.32 : 0.11, P ? 0.58 : 0.19, P ? 0.46 : 0.2, 0.02);
+    const a = P ? overPage(M_CAM_P.a.x, M_CAM_P.a.y, M_CAM_P.a.up, M_CAM_P.a.back, M_CAM_P.a.dx) : overPage(0.42, 0.075, 0.2, 0.22, -0.04);
+    const b = P ? overPage(M_CAM_P.b.x, M_CAM_P.b.y, M_CAM_P.b.up, M_CAM_P.b.back, M_CAM_P.b.dx) : overPage(0.7, 0.11, 0.19, 0.2, 0.02);
     const pos = a.pos.lerp(b.pos, u);
     const tgt = a.tgt.lerp(b.tgt, u);
     return { pos, tgt, fov: P ? 52 : 38, ap: AP_PAGE };
@@ -317,11 +328,32 @@ const section: CinemaSection = {
 
   shutter: (ctx, t) => (shotAt(t) === 'H' && t > T.never - 0.05 && t < T.never + 0.25 ? 0.25 : 0.5),
 
+  hud(ctx, t) {
+    // C (16:9): a feathered band of blank newsprint under the read-along, so the page's own small type (the INSIDE box,
+    // the photo's caption) doesn't show through the sung line (C_GUTTER)
+    const cin = ctx.cin;
+    const g0 = cin.portrait ? C_GUTTER.p : C_GUTTER.l;
+    if (shotAt(t) !== 'C' || g0.a <= 0) return;
+    const k = g0.a * smooth(seg(t, T.far - 0.3, T.far - 0.05));
+    const c = cin.hud;
+    c.save();
+    c.translate(cin.W * 0.5, cin.H * g0.y);
+    c.scale(cin.W * g0.rx, cin.H * g0.ry);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    const [r, gg, b] = C_GUTTER.paper;
+    g.addColorStop(0, `rgba(${r},${gg},${b},${k})`);
+    g.addColorStop(0.6, `rgba(${r},${gg},${b},${k * 0.85})`);
+    g.addColorStop(1, `rgba(${r},${gg},${b},0)`);
+    c.fillStyle = g;
+    c.fillRect(-1, -1, 2, 2);
+    c.restore();
+  },
+
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
     // the opening is the dark studio: the hostess's gold; over the page, ink on paper (LYRIC_PLACE)
-    const L = LYRIC_PLACE[s === 'S' ? (t < T.lab - S_CUT ? 'sub' : 'lab') : s === 'O' || s === 'P' || s === 'B' || s === 'H' ? s : 'page'];
+    const L = LYRIC_PLACE[s === 'S' ? (t < T.lab - S_CUT ? 'sub' : 'lab') : s === 'O' || s === 'M' || s === 'P' || s === 'B' || s === 'H' ? s : 'page'];
     return { ...(P ? L.p : L.l) };
   },
 };
