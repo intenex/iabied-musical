@@ -495,5 +495,6 @@ Each fix has a flag that shows the before: `&r3<name>=0` on the studio URL (`--q
 | `banner` | 91.5-95 | both | A THOUSAND YEARS AGO fits inside the banner's lit face (the fit counts the letter spacing; the first A sat on the forked tail) | `heroes/ps-forge.ts` · `BANNER_FIT` |
 | `scroll` | 93.8-94.9 | both | the blueprint falls straight down out of the rip, then swings to the anvil, so it passes right of the banner, not through AGO | `heroes/ps-forge.ts` · `SCROLL_DROP_STRAIGHT` (fraction of the fall spent straight down) |
 | `cage` | 123.4-128.6 | 16:9 | the chess shot's foot darkens under the read-along (`lyricScrim`), so the unsung half reads on the lit squares | `sections/v2b.ts` · `C_SCRIM` (`from`, `alpha`) |
+| `card` | 194.7-197.3 | 9:16 | F's high view trucks east so the chatbot card's right border stays inside the frame through the push | `sections/br2.ts` · `F_P_TRUCK` (m) |
 
 Recipes: make the end darker or lighter: `DUSK.back` (the sand) and `DUSK.front` (the figures); more or less ember: `DUSK.ember` (0.05-0.1; above about 0.18 flames return). The truck at "let" too fast: raise `E23_MOVE[0]` toward 0 (it starts sooner); check `tools/mvqa/campath.mts` over 102-107 (peak under 25 px a frame).

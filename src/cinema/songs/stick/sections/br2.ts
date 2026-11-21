@@ -13,7 +13,7 @@ import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { slam, InkPrint, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
 import { artReady } from '../../../heroes/hc-art.ts';
-import { VOICES, layFilmLook } from '../look.ts';
+import { VOICES, layFilmLook, r3On } from '../look.ts';
 import { BR1, BR2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { br2Times, type Br2Times } from './br2-time.ts';
@@ -168,6 +168,10 @@ const REACH = { width: 0.75, intensity: 1.0, lift0: 0.06, lift: 0.1, at: 0.22, d
 /** F's wide in 16:9: the whole world in frame, so every line lands on a hand you can see (the map's centre + `cam`,
  *  looking at the map's centre + `aim`, m; `fov` deg); 9:16 keeps its closer view toward the post */
 const F_WIDE = { cam: [0.0, 2.3, 2.9], aim: [0.02, 0, -0.15], fov: 40 };
+/** F's high view in 9:16: the camera and its aim truck this far east (m), so the chatbot card's right border sits
+ *  inside the frame through the push (round 3: it sat on the edge at 196.4; `&r3card=0` shows the before) */
+const F_P_TRUCK = 0.17;
+const F_P_TRUCK_ON = r3On('card');
 /** F's wide: the lamp over the chart opens to the whole world (a soft pool, so the dark map reads as paper): its
  *  intensity, cone angle (rad), where it hangs and what it points at (the map's centre + `at` / `aim`, m; aimed a
  *  little south so the bare beach past the map's far edge falls into the penumbra) */
@@ -475,8 +479,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     const centre = V(M.x + 0.25, W.st.ground(M.x, M.z), M.z - 0.05);
     if (ft < T.and - F_CUT_LEAD) {
       const mc = V(M.x, W.st.ground(M.x, M.z), M.z);
-      const high = P ? centre.clone().add(V(-0.6, 1.9, 2.6)) : mc.clone().add(V(F_WIDE.cam[0], F_WIDE.cam[1], F_WIDE.cam[2]));
-      const tgt = P ? centre.clone().add(V(0.5, 0, -0.35)) : mc.clone().add(V(F_WIDE.aim[0], F_WIDE.aim[1], F_WIDE.aim[2]));
+      const tx = P && F_P_TRUCK_ON ? F_P_TRUCK : 0;
+      const high = P ? centre.clone().add(V(-0.6 + tx, 1.9, 2.6)) : mc.clone().add(V(F_WIDE.cam[0], F_WIDE.cam[1], F_WIDE.cam[2]));
+      const tgt = P ? centre.clone().add(V(0.5 + tx, 0, -0.35)) : mc.clone().add(V(F_WIDE.aim[0], F_WIDE.aim[1], F_WIDE.aim[2]));
       const pos = high.clone().lerp(tgt, F_PUSH * minJerk(seg(t, T.hands - 0.3, T.and)));
       return { pos, tgt, fov: P ? 52 : F_WIDE.fov, ap: 0.003 };
     }
