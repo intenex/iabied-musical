@@ -91,7 +91,10 @@ const BUTTON_DIP = 0.0025;
  *  shelf above out of the frame's top (it was 0.98 m off at 44°, the plinth a small thing at the foot of a frame of
  *  flat velvet under the upper shelf's glare) */
 const B_CAM = { aimH: 0.035, off: new THREE.Vector3(0.06, 0.13, 0.62), fov: 30 };
-const B_CAM_P = { aimH: 0.1, off: new THREE.Vector3(0.04, 0.05, 0.78), fov: 40 };
+/** (round 3, the critic's row 5: 9:16 pulled back to 1.2 m at 54°, as chorus D, so the crystal and the moon globe stand
+ *  whole either side of the empty plinth; at 0.78 m and 40° the favourites were off the frame for five seconds).
+ *  The aim is low (aimH) so the plinth row sits high and the lit brass edge of the shelf above stays out of the lyric. */
+const B_CAM_P = { aimH: -0.14, off: new THREE.Vector3(0.0, 0.28, 1.42), fov: 54 };
 const B_PUSH = new THREE.Vector3(-0.015, -0.03, -0.12);
 /** B: the pale spot on the empty plinth (× builder C's empty) */
 const EMPTY_SPOT = 0.14;
