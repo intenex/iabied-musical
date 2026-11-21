@@ -3,7 +3,8 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
-import { VOICES, layFilmLook } from '../look.ts';
+import { VOICES, layFilmLook, r3On } from '../look.ts';
+import { lyricScrim } from './scrim.ts';
 import { V2B } from '../copy.ts';
 import { Ladder, LADDER, boardsReady, type MoveSpec } from '../../../heroes/ps-boards.ts';
 import { Forge, FORGE, forgeReady } from '../../../heroes/ps-forge.ts';
@@ -147,6 +148,10 @@ const NOW_EXPOSURE = { l: 0.42, p: 0.34 };
  *  it landed on "understand" after 2.1 s, 51 px/frame 9:16, 36 16:9; now it lands as "the cage" is sung, while the
  *  cage's rule-lines glow). 9:16 (tenth pass): from "lose" as the king topples to 0.3 s after "cage", just before
  *  the cut on "Hide" (a negative C2_LAND lands after "cage"), so the push has 4.2 s) */
+/** C (16:9): the frame's foot darkens under the read-along, so the chess line's unsung half reads on the lit squares
+ *  (round 3; `&r3cage=0` shows the before). `from` = where the dark starts (fraction of the height), `alpha` at the edge */
+const C_SCRIM = { from: 0.7, alpha: 0.8 };
+const C_SCRIM_ON = r3On('cage');
 const C2_FROM = { l: 0.1, p: 0.5 };
 const C2_LAND = { l: 0.1, p: -0.3 };
 /** C: the move down to the king runs on pullBack() (its distance shrinks geometrically, the aim slides in step, the
@@ -408,6 +413,7 @@ const section: CinemaSection = {
     const R = S.ladder.rungs;
     const P = cin.portrait;
     const at = (v: THREE.Vector3) => cin.project(v);
+    if (shot === 'C' && !P && C_SCRIM_ON) lyricScrim(cin.hud, cin.W, cin.H, C_SCRIM.from, C_SCRIM.alpha);
     if (shot === 'L') {
       S.forge.glow(cin, 0.8);
       const m = at(S.forge.anchor('rip'));

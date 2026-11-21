@@ -491,5 +491,9 @@ Each fix has a flag that shows the before: `&r3<name>=0` on the studio URL (`--q
 | `bowl` | 212.2-214.4 | 9:16 | the C line on the sand below the brazier | `sections/final.ts` · `C_SAND_P` |
 | `laughv` | 65.2-66.2 | 9:16 | "A stick!" in the sky above the ship and his head, off his thigh | `sections/pre.ts` · `P9_SKY_V` |
 | `preroll` | 66.2-66.85 | both | ch1 S0 keeps P9's framing, so "Point a" (and its dim pre-roll) sits where "A stick!" did, in the sky; S1's hard cut takes it to its own place | `sections/ch1.ts` · `S0_SKY_ON` (reads `P9_SKY`, `P9_SKY_V` from `pre.ts`) |
+| `temple` | 28.9-29.2 | both | the temple card folds flat over the last 0.3 s of S2 instead of vanishing in one frame | `sections/v1.ts` · `TEMPLE_FOLD` |
+| `banner` | 91.5-95 | both | A THOUSAND YEARS AGO fits inside the banner's lit face (the fit counts the letter spacing; the first A sat on the forked tail) | `heroes/ps-forge.ts` · `BANNER_FIT` |
+| `scroll` | 93.8-94.9 | both | the blueprint falls straight down out of the rip, then swings to the anvil, so it passes right of the banner, not through AGO | `heroes/ps-forge.ts` · `SCROLL_DROP_STRAIGHT` (fraction of the fall spent straight down) |
+| `cage` | 123.4-128.6 | 16:9 | the chess shot's foot darkens under the read-along (`lyricScrim`), so the unsung half reads on the lit squares | `sections/v2b.ts` · `C_SCRIM` (`from`, `alpha`) |
 
 Recipes: make the end darker or lighter: `DUSK.back` (the sand) and `DUSK.front` (the figures); more or less ember: `DUSK.ember` (0.05-0.1; above about 0.18 flames return). The truck at "let" too fast: raise `E23_MOVE[0]` toward 0 (it starts sooner); check `tools/mvqa/campath.mts` over 102-107 (peak under 25 px a frame).
