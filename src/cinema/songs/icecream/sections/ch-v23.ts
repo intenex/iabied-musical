@@ -119,6 +119,8 @@ const AI_TAG_DROP_L = 0.03;
 const AI_GLOW = { ai: 0.12, fog: 0.3, wipe: 0.28 };
 /** portrait: the AI tag's pivot, this far from its door's centre (landscape: ch-set.ts aiTagPivot) */
 const AI_TAG_Z_P = 0.19;
+/** ch3 AI / FOG, 16:9: the read-along's row (fraction of the frame's height), below the plinth's plaque ('low' covered its "????") */
+const AI_LYRIC_PLACE_L = 0.935;
 /** the AI scoop's cone keeps a faint warm self-light (golden waffle, not chrome, under the blue) */
 const AI_CONE_WARM = 1;
 /** a warm fill on the AI's cone (AI, fading out across FOG as the glass mists): power, cone (rad) */
@@ -796,7 +798,9 @@ export function lyrics23(ctx: SectionCtx, T: ChorusTimes, sp: Span23, t: number)
   const P = ctx.cin.portrait;
   const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
   if (sp.shot === 'frost2' || sp.shot === 'wipe') return { mode: 'quiet', place: 0.9, theme: 'night', pulse };
-  if (T.v === 2 && (sp.shot === 'ai' || sp.shot === 'fog' || sp.shot === 'end')) return { place: P ? 0.86 : 'low', theme: 'blue', pulse };
+  // 16:9 AI / FOG: the line sits under the plinth's brass plaque (its "????" is the shot's punchline), on the walnut
+  if (T.v === 2 && (sp.shot === 'ai' || sp.shot === 'fog')) return { place: P ? 0.86 : AI_LYRIC_PLACE_L, theme: 'blue', pulse };
+  if (T.v === 2 && sp.shot === 'end') return { place: P ? 0.86 : 'low', theme: 'blue', pulse };
   return { place: P ? 0.86 : 'low', theme: 'night', pulse };
 }
 

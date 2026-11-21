@@ -474,3 +474,7 @@ Check 43.8, 44.0, 90.9 (16:9) and 167.4, 168.8 in both aspects.
 
 ## The bear fat on its plate (v1, 22.4-27.4; sweep 10 round 3)
 `FAT_SEAT` in `heroes/ic-saucer.ts`: the contact shadow on the plate's glaze (`rx`, `rz`, `soft`, `dark`) and the shade on the fat's underside where it meets the plate (`base`, `band`). `&fatseat=0` shows the old (hovering) look. Check 22.8, 24.6, 26.6.
+
+## Lyrics clear of the punchlines (16:9; sweep 10 round 3)
+- v2 shot D, the packets' flat lay (55.14 to "zero"): `FLATLAY_SHIFT_L` and `FLATLAY_HIGH_L` at the top of `sections/v2.ts` slide and lift the 16:9 view so the pile sits in the upper two thirds and the read-along runs on the magenta counter. 9:16 is unchanged.
+- ch3 AI / FOG (158.0-161.8): `AI_LYRIC_PLACE_L` in `sections/ch-v23.ts` puts the 16:9 line under the plinth's brass plaque (its "????" stays clear). 9:16 keeps 0.86.
