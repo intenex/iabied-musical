@@ -91,8 +91,9 @@ const ARRIVE_SHUTTER = 0.3;
 const CH3_BREACH_AFTER_TEST = 0.55;
 /** ch3: the stamp lands this long after "want" in "Call it what you want, it's the same" */
 const STAMP_AFTER_WANT = 0.06;
-/** ch3: the quiet card fades in this long after "test" (it needs ~3.5 s to read before the outro) */
-const CODA_AFTER_TEST = 1.65;
+/** ch3: the quiet card fades in this long after "test" (it needs ~3.5 s to read before the outro; sweep 10 r3: 1.65 left
+ *  it about 3 s, shared with the sung line and the promotion, so it now lands 0.65 s sooner, as the breach's debris settles) */
+const CODA_AFTER_TEST = 1.0;
 /**
  * the slam's light accent (round 3). r2 lit every letter's landing with a full-frame flash (0.18 of white, the red
  * wall +0.5, the key +60 %), so the frame blinked at up to 15 Hz through IT WENT HARD (review-c, No. 04 item 1: a
