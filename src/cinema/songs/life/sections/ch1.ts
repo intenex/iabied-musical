@@ -49,6 +49,12 @@ const MISSILES_OUT_DUR = 1.8; // from "We"
 const FIRE_OUT_DUR = 1.6;
 const DEAD_OUT_DUR = 1.1; // from "If"
 const FALLOUT_OUT_DUR = 1.4; // from "If"
+/** the farm in the fallout comes out row by row, from "voice" - `lead` to "voice" - `end` (sweep 10 round 3, critic 19 #2:
+ * as one of the fallout's many items its share of FALLOUT_OUT_DUR was a single frame, so it popped out at 99.10) */
+const FARM_OUT = { lead: 0.8, end: 0.1 };
+/** 9:16 only: the walnut band under the gold caption is laid before the cut to its framing, from "voice" + `from` to
+ * "voice" + `to` (critic 19 #3: laid in view it crossed the tall frame in two frames, a black slab slapped on at 100.4) */
+const BAND_P = { from: -0.5, to: 0.2 };
 /** stitching windows */
 const UNWRITE_DUR = 1.6; // the un-write caption, from "un-write"
 const TALK_AT = 0.7, TALK_DUR = 2.5; // the table and its negotiators, from "We" + TALK_AT
@@ -246,6 +252,7 @@ const section: CinemaSection = {
     w2.unpick('war.dead', T.if, T.if + DEAD_OUT_DUR);
     w2.unpick('war.tag.dead', T.if, T.if + 0.6);
     w2.unpick('war.fallout', T.if + 0.1, T.if + 0.1 + FALLOUT_OUT_DUR);
+    w2.unpick('war.fallout.farm', T.voice - FARM_OUT.lead, T.voice - FARM_OUT.end);
     w2.unpick('war.tag.fallout', T.where2 - 0.4, T.where2 + 0.3);
     // THE WORK, stitched in its place
     w2k.schedule('work.cap.unwrite', T.unwrite, T.unwrite + UNWRITE_DUR);
@@ -255,7 +262,8 @@ const section: CinemaSection = {
     w2k.schedule('work.voices', T.voice - VOICES_LEAD, T.voice);
     stitchInOrder(w2k, T.where2 + SIGN_AT, T.where2 + SIGN_AT + SIGN_DUR, SIGN_ORDER);
     w2k.schedule('work.count', T.where2 + COUNT_AT, T.where2 + COUNT_AT + COUNT_DUR);
-    w2k.schedule('work.goldband', T.where2 + BAND_AT, T.where2 + AFTER_AT - 0.04);
+    if (ctx.cin.portrait) w2k.schedule('work.goldband', T.voice + BAND_P.from, T.voice + BAND_P.to);
+    else w2k.schedule('work.goldband', T.where2 + BAND_AT, T.where2 + AFTER_AT - 0.04);
     w2k.schedule('work.after', T.where2 + AFTER_AT, T.where2 + AFTER_AT + AFTER_DUR);
     // the town's people come out as the "win" is held
     w2f.schedule('work.folk', T.win + FOLK_AT.lead, T.winEnd + FOLK_AT.past);

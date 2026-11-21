@@ -700,9 +700,18 @@ export const BACKGLOW = { soft: 0.06, k: 0.35 };
  *   `throw`: under the big soft window key a stitch's shadow on the linen fell wholly under the stitch itself. Its throw
  *     is now at least `throw` × the thread's width, and its blur is capped at `soft` (hallKey's softness), so each
  *     stitch has a fine soft shadow on the side away from the windows. The sun's own shadows are untouched.
- * A/B without editing: `?wlthread=0` (all three off, the frames as before sweep 10).
+ *   `far`: [a, b], pixels across a thread's width on screen, measured along the pixel's long side on the cloth:
+ *     `proud` and the dark half of `lustre` are whole at b pixels a thread or more and gone at a or fewer. Down the
+ *     gallery (the wides at 0-7, 132-135, 184-190, 242-245 s) the eye sees only each thread's near flank, and with the
+ *     light beyond it that flank is all "the side away": every stitched figure went near-black, a print, where the
+ *     close-ups show blue, ochre and red wool (sweep 10 round 3, critic 19 #4). [0, 0] = no fade (as before round 3).
+ *   `flat`: 0..1, how much the far view's wool is lit as the cloth it lies on (the cloth's normal for the thread's
+ *     own, and an even occlusion), so far figures are colour blocks on linen, not their threads' dark flanks.
+ * A/B without editing: `?wlthread=0` (all off, the frames as before sweep 10), `&wlfar=0` (the far fade off).
  */
-export const THREAD_LOOK = { lustre: 0.6, bias: 0.34, power: 7, white: 0.05, proud: 0.55, throw: 0.55, soft: 0.3 };
+export const THREAD_LOOK = { lustre: 0.6, bias: 0.34, power: 7, white: 0.05, proud: 0.55, throw: 0.55, soft: 0.3, far: [0.7, 2.2] as [number, number], flat: 0.7 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlfar') === '0') THREAD_LOOK.far = [0, 0];
+if (typeof location !== 'undefined' && (new URLSearchParams(location.search).get('wlfar') ?? '').includes(':')) THREAD_LOOK.far = new URLSearchParams(location.search).get('wlfar')!.split(':').map(Number) as [number, number];
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlthread') === '0') Object.assign(THREAD_LOOK, { lustre: 0, proud: 0, throw: 0, soft: 9 });
 const TLK = { on: THREAD_LOOK.lustre > 0 || THREAD_LOOK.proud > 0, f: (v: number) => v.toFixed(4) };
 const RAKE_GLSL = /* glsl */ `
@@ -824,9 +833,19 @@ void main(){
     float gl = dot(col, vec3(0.3, 0.55, 0.15));
     col = max(mix(vec3(gl), col, 1.3), 0.0);
   } else {
+    vec3 ncl = normalize(vNc);
+${
+  TLK.on && THREAD_LOOK.far[1] > 0
+    ? `    // THREAD_LOOK.far: a thread about a pixel wide (down the gallery) shows only its near flank: no relief there,
+    // and (flat) it takes the light as the cloth it lies on
+    float near = smoothstep(${TLK.f(THREAD_LOOK.far[0])}, ${TLK.f(THREAD_LOOK.far[1])}, vWid / max(max(length(dFdx(vW)), length(dFdy(vW))), 1e-7));
+    float flatK = (1.0 - near) * ${TLK.f(THREAD_LOOK.flat)};
+    n = normalize(mix(n, ncl, flatK));
+    ao = mix(ao, 0.85, flatK);`
+    : `    float near = 1.0;`
+}
     vec3 irr = hallIrrSoft(vW, n, silk ? 0.15 : 0.4);
     // the raking sun (RAKE): where it grazes the cloth, steeper across each thread round the flat-facing value
-    vec3 ncl = normalize(vNc);
     float rk = ${RAKE.gain.toFixed(3)} * rakeW(ncl);
     if (rk > 0.0) {
       float wr = silk ? 0.15 : 0.4;
@@ -841,8 +860,9 @@ void main(){
       vec3 K = hallKey(vW, ncl, kf, ksoft);
       float tl = dot(T, K); float tv = dot(T, V);
       float kk = pow(max(sqrt(max(1.0 - tl * tl, 0.0)) * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), ${TLK.f(THREAD_LOOK.power)});
-      col += (base + ${TLK.f(THREAD_LOOK.white)}) * irr * kf * ${TLK.f(THREAD_LOOK.lustre)} * (kk - ${TLK.f(THREAD_LOOK.bias)}) * ao;
-      float pr = ${TLK.f(THREAD_LOOK.proud)} * kf * (dot(n, K) - dot(ncl, K)) * (ksoft < 0.02 ? 1.0 - rakeW(ncl) : 1.0);
+      float lus = kk - ${TLK.f(THREAD_LOOK.bias)}; lus = lus < 0.0 ? lus * near : lus;
+      col += (base + ${TLK.f(THREAD_LOOK.white)}) * irr * kf * ${TLK.f(THREAD_LOOK.lustre)} * lus * ao;
+      float pr = ${TLK.f(THREAD_LOOK.proud)} * kf * (dot(n, K) - dot(ncl, K)) * (ksoft < 0.02 ? 1.0 - rakeW(ncl) : 1.0) * near;
       col *= clamp(1.0 + pr, 0.45, 1.6);
       col = max(col, 0.0);
     }
