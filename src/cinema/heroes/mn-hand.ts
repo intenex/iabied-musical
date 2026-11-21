@@ -18,6 +18,11 @@ import type { MnPhone, ThumbState } from './mn-phone.ts';
  */
 
 /** the grip: the hand's frame in the phone's frame (metres; the hand is scaled ×10 into world units) */
+/** sweep 10 round 3, the thumb in close-up (the critic: "one colour and one roughness: no creases at the joint", "no
+ *  nail reads", "no screen light on its underside"): a little more of what the skin already has, never new lines: the
+ *  joint's soft folds (GRIP.wrinkle), the nail's plate, a shade paler than the skin, and the fold round it (GRIP.nail.lift: applied after the skin's shoulder, which pressed the plate's own gain flat; .rim), the screen's light
+ *  on the side of the thumb that faces the glass (GRIP.light.key.k). `?mnthumb=old` on the URL shows the values before */
+const CLOSE_OLD = typeof location !== 'undefined' && location.search.includes('mnthumb=old');
 export const GRIP = {
   /** hand X (fingers), Y (back of the hand) in the phone's frame; Z = X × Y (thumb toward -Z). The fingers cross the back on a
    *  diagonal, the palm leaning back from the phone toward the wrist */
@@ -73,7 +78,7 @@ export const GRIP = {
    *  and the skin's shoulder: above `knee` (linear) the skin's light rolls off toward GRIP.skinMax instead of clipping
    *  flat at it (the clip was why the lit half of the thumb read as one flat tone) */
   light: {
-    key: { k: 14, tint: [0.84, 0.78, 1.0] as [number, number, number], wrap: 0.65, fall: 0.6, reach: 0.35, own: 0.35 },
+    key: { k: CLOSE_OLD ? 14 : 19, tint: [0.84, 0.78, 1.0] as [number, number, number], wrap: 0.65, fall: 0.6, reach: 0.35, own: 0.35 },
     rim: { night: [1.0, 0.6, 0.32] as [number, number, number], k: 0.5, reach: 0.3 },
     fill: { room: 0.45 },
     knee: 0.13,
@@ -86,9 +91,9 @@ export const GRIP = {
   /** the skin relief's strength (creases, nail folds, knuckle wrinkles, pores): 1 = as authored */
   bump: 0.8,
   /** the thumb's nail: where it starts along the end bone (share of the bone's length before the tip's cap), and its half-width in shares of the section's half-width */
-  nail: { start: 0.64, width: 0.82, fold: 0.3, bed: [1.16, 0.88, 0.86] as [number, number, number], lunula: 0.85, free: 0.85, gloss: 0.1, rim: 0.4, plate: 1.22, edgeGlow: 2.2 },
+  nail: { start: 0.64, width: 0.82, fold: 0.3, bed: [1.16, 0.88, 0.86] as [number, number, number], lunula: 0.85, free: 0.85, gloss: 0.1, rim: CLOSE_OLD ? 0.4 : 0.56, plate: 1.22, lift: CLOSE_OLD ? 1.0 : 1.17, edgeGlow: 2.2 },
   /** the far joints' wrinkles: their depth and their tint, as shares of what ay-hand authored (in close-up they read as red scratches at full depth) */
-  wrinkle: { depth: 0.22, tint: 0.2 },
+  wrinkle: CLOSE_OLD ? { depth: 0.22, tint: 0.2 } : { depth: 0.34, tint: 0.3 },
   /** the skin's saturation under the screen's light (1 = as lit) */
   skinSat: 0.82,
   /** the cool rim light's intensity (window side) */
@@ -451,6 +456,9 @@ export class MnHand {
   /** the last solve's residual (m) and pad facing (1 = flat on the glass), for QA */
   lastErr = 0;
   lastFacing = 1;
+  /** the thumb's end bone as a capsule, world (for the glass's shade and reflection under it: mn-phone.ts TOUCH): the
+   *  end joint `a`, the centre of the tip's round end `b`, its radius `r`; set by update() */
+  readonly touch = { a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0 };
   private lastTarget: ThumbState | null = null;
   private readonly shadeU = { value: new THREE.Vector3(GRIP.screenShade.z0, GRIP.screenShade.z1, GRIP.screenShade.floor) };
   /** the press's flattening (GRIP.press): on (x), the band under the glass (y, world units); and world -> the mesh's frame */
@@ -520,7 +528,7 @@ export class MnHand {
         .replace('gTint *= mix(vec3(1.0), vec3(0.8, 0.66, 0.64), wl * env * 0.5);', `gTint *= mix(vec3(1.0), vec3(0.8, 0.7, 0.68), wl * env * ${GRIP.wrinkle.tint.toFixed(3)});`)
         .replace('#include <common>', '#include <common>\nuniform float uSkinMax, uSkinKnee, uSkinSat, uBumpK, uGlowFall, uGlowRim, uRimReach;\nuniform vec3 uBackTint, uWrapW, uShade, uGlassP, uGlassN, uGlassX, uGlassY, uScreenGlow, uScreenKey, uRimDir, uRimCol;\nuniform vec4 uKeyShape;\nuniform vec2 uGlassHalf;\nvarying vec3 vMnWorld;')
         // (the glow through the thumb: skin in front of the glass, over the screen, near it; strongest at the rim)
-        .replace('#include <opaque_fragment>', `{ float zp = dot(vMnWorld - uGlassP, uGlassN) / 10.0 + 0.004; outgoingLight *= mix(uShade.z, 1.0, smoothstep(uShade.x, uShade.y, zp)); }\n{ vec3 dW = vMnWorld - uGlassP; float hg = dot(dW, uGlassN); vec2 lat = vec2(dot(dW, uGlassX), dot(dW, uGlassY)); float over = smoothstep(0.03, -0.03, max(abs(lat.x) - uGlassHalf.x, abs(lat.y) - uGlassHalf.y)); float prox = exp(-max(hg, 0.0) / uGlowFall) * smoothstep(-0.004, 0.004, hg) * over; float rimG = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), uGlowRim); outgoingLight += uScreenGlow * prox * rimG; outgoingLight += uScreenGlow * gFree * ${GRIP.nail.edgeGlow.toFixed(3)} * exp(-max(hg, 0.0) / (uGlowFall * 2.0)) * over; }\n{ vec3 dW = vMnWorld - uGlassP; float hg = dot(dW, uGlassN); vec2 dOut = max(abs(vec2(dot(dW, uGlassX), dot(dW, uGlassY))) - uGlassHalf, 0.0); float out2 = dot(dOut, dOut); vec3 nV = normalize(normal); float wr = clamp((dot(nV, -normalize((viewMatrix * vec4(uGlassN, 0.0)).xyz)) + uKeyShape.x) / (1.0 + uKeyShape.x), 0.0, 1.0); float hh = max(hg, 0.0) / uKeyShape.y; vec3 alb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), uKeyShape.w); outgoingLight += alb * uScreenKey * wr * smoothstep(-0.02, 0.03, hg) / ((1.0 + hh * hh) * (1.0 + out2 / (uKeyShape.z * uKeyShape.z))); outgoingLight += diffuseColor.rgb * uRimCol * max(dot(nV, normalize((viewMatrix * vec4(uRimDir, 0.0)).xyz)), 0.0) / (1.0 + out2 / (uRimReach * uRimReach)); }\n{ outgoingLight *= mix(1.0, ${GRIP.nail.plate.toFixed(3)}, gNail * float(int(vPart + 0.5) == ${boneOf(4, 2)})); }\n{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); float span = max(uSkinMax - uSkinKnee, 1e-4); float lo = lm <= uSkinKnee ? lm : uSkinKnee + span * (1.0 - exp(-(lm - uSkinKnee) / span)); outgoingLight *= min(lo, uSkinMax) / max(lm, 1e-5); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat); }\n#include <opaque_fragment>`);
+        .replace('#include <opaque_fragment>', `{ float zp = dot(vMnWorld - uGlassP, uGlassN) / 10.0 + 0.004; outgoingLight *= mix(uShade.z, 1.0, smoothstep(uShade.x, uShade.y, zp)); }\n{ vec3 dW = vMnWorld - uGlassP; float hg = dot(dW, uGlassN); vec2 lat = vec2(dot(dW, uGlassX), dot(dW, uGlassY)); float over = smoothstep(0.03, -0.03, max(abs(lat.x) - uGlassHalf.x, abs(lat.y) - uGlassHalf.y)); float prox = exp(-max(hg, 0.0) / uGlowFall) * smoothstep(-0.004, 0.004, hg) * over; float rimG = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), uGlowRim); outgoingLight += uScreenGlow * prox * rimG; outgoingLight += uScreenGlow * gFree * ${GRIP.nail.edgeGlow.toFixed(3)} * exp(-max(hg, 0.0) / (uGlowFall * 2.0)) * over; }\n{ vec3 dW = vMnWorld - uGlassP; float hg = dot(dW, uGlassN); vec2 dOut = max(abs(vec2(dot(dW, uGlassX), dot(dW, uGlassY))) - uGlassHalf, 0.0); float out2 = dot(dOut, dOut); vec3 nV = normalize(normal); float wr = clamp((dot(nV, -normalize((viewMatrix * vec4(uGlassN, 0.0)).xyz)) + uKeyShape.x) / (1.0 + uKeyShape.x), 0.0, 1.0); float hh = max(hg, 0.0) / uKeyShape.y; vec3 alb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), uKeyShape.w); outgoingLight += alb * uScreenKey * wr * smoothstep(-0.02, 0.03, hg) / ((1.0 + hh * hh) * (1.0 + out2 / (uKeyShape.z * uKeyShape.z))); outgoingLight += diffuseColor.rgb * uRimCol * max(dot(nV, normalize((viewMatrix * vec4(uRimDir, 0.0)).xyz)), 0.0) / (1.0 + out2 / (uRimReach * uRimReach)); }\n{ outgoingLight *= mix(1.0, ${GRIP.nail.plate.toFixed(3)}, gNail * float(int(vPart + 0.5) == ${boneOf(4, 2)})); }\n{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); float span = max(uSkinMax - uSkinKnee, 1e-4); float lo = lm <= uSkinKnee ? lm : uSkinKnee + span * (1.0 - exp(-(lm - uSkinKnee) / span)); outgoingLight *= min(lo, uSkinMax) / max(lm, 1e-5); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat); }\n{ outgoingLight *= mix(1.0, ${GRIP.nail.lift.toFixed(3)}, gNail * float(int(vPart + 0.5) == ${boneOf(4, 2)})); }\n#include <opaque_fragment>`);
     };
     const key = this.mat.customProgramCacheKey?.bind(this.mat);
     this.mat.customProgramCacheKey = () => `${key?.() ?? ''}-mn11`;
@@ -603,6 +611,16 @@ export class MnHand {
       P.thumb = { flex0: s.q[0], swing: s.q[1], roll: s.q[2], flex: [s.q[3], s.q[4]], twist: s.q[5] };
     }
     this.real.setPose(P);
+    // the end bone's capsule for the glass (after the pose: the bone's frame, hand -> world)
+    {
+      this.root.updateMatrixWorld(true);
+      const F = this.real.frames[boneOf(4, 2)];
+      const M = this.root.matrixWorld;
+      const r = TD.r[3] * GRIP.thumb.depth!;
+      this.touch.a.set(0, 0, 0).applyMatrix4(F).applyMatrix4(M);
+      this.touch.b.set(TD.len[2] - r, 0, 0).applyMatrix4(F).applyMatrix4(M);
+      this.touch.r = _v.set(TD.len[2], 0, 0).applyMatrix4(F).applyMatrix4(M).distanceTo(this.touch.b);
+    }
     const u = this.mat.userData.uniforms;
     if (u) u.uTime.value = t;
     this.mat.opacity = presence;

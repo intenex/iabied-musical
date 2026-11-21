@@ -148,6 +148,22 @@ export const PHONE_LOOK = {
 /** the glass's fingerprints: ridge frequency (radians per uv: ~0.5 mm pitch on the 147 mm glass), how deep the
  *  ridges modulate the smudge, and how much display light the smudges scatter */
 const SMUDGE = { ridgeFreq: 2000, ridgeDepth: 0.45, scatter: 0.4 };
+/** THE TOUCH (sweep 10 round 3; the critic: "the typing thumb never touches the phone: no shadow or darkening on the
+ *  keys under it, no reflection in the glass"). Drawn by the glass's own shader from the thumb's end bone (a capsule,
+ *  MnHand.touch), so it costs no pass and follows the thumb exactly:
+ *    shade    the screen under and round the pad darkens where the skin is within `reach` (world units, 1 = 10 cm) of
+ *             the glass, by up to `amt`: broad and faint while the thumb hovers, tight and dark as the pad lands
+ *    mirror   the thumb's underside, lit by the screen, reflected in the glass: it meets the thumb where the pad
+ *             touches and parts from it as the thumb lifts. `amt` multiplies the glass's own Fresnel reflection (1 =
+ *             physical: faint from above, clear at a low angle), `lit` the lit skin's level, `fall` the height over the
+ *             glass at which the screen's light on it has halved, `soft` and `blur` the edge's softness (at the glass,
+ *             and more per unit of distance: the smudged glass is no mirror)
+ *  `?mntouch=0` on the URL shows the glass without them */
+export const TOUCH = {
+  on: !(typeof location !== 'undefined' && location.search.includes('mntouch=0')),
+  shade: { amt: 0.46, reach: 0.055 },
+  mirror: { amt: 2.2, lit: 0.55, fall: 0.1, soft: 0.01, blur: 0.3 },
+};
 
 /** the thumb's taps (MnPhone.tapAt): the travel's ease (leave = power out of the start, land = into the end: quick
  *  departure, long soft arrival), how far the path bows (share of the distance), the hover and the extra rise
@@ -446,8 +462,20 @@ uniform float uDispR, uGlassR;
 uniform float uOn, uBright, uTime, uGain;
 uniform vec3 uWin, uWin2, uRoomTint;
 uniform float uSmudge, uRoom;
+uniform vec3 uCapA, uCapB, uTouchSkin;   // TOUCH: the thumb's end bone (world), the lit skin's colour
+uniform float uCapR, uTouch;             // its radius; 0 = no thumb
 varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
 ${NOISE}
+// closest points of the ray P + t*D (t >= 0) and the segment A-B: (t, s along the segment 0..1)
+vec2 raySeg(vec3 P, vec3 D, vec3 A, vec3 B){
+  vec3 u = B - A; vec3 w = P - A;
+  float a = dot(D, D), b = dot(D, u), c = dot(u, u), d = dot(D, w), e = dot(u, w);
+  float den = a*c - b*b;
+  float s = den > 1e-9 ? clamp((a*e - b*d) / den, 0.0, 1.0) : 0.0;
+  float t = max((b*s - d) / a, 0.0);
+  s = clamp((e + b*t) / c, 0.0, 1.0);
+  return vec2(t, s);
+}
 
 float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 ${CARDS_GLSL}
@@ -575,15 +603,35 @@ void main(){
   // smudge and dust catch light: the display's own glow and the room's
   float lum = dot(col, vec3(0.3, 0.5, 0.2)) * uBright * uOn;
   vec3 scatter = (vec3(0.02, 0.018, 0.026)*uRoom + col * 0.08 * uOn) * (sm * ${SMUDGE.scatter.toFixed(3)} + dust * 1.5 + scratch * 0.8);
-  vec3 refl = env * F * (1.0 - 0.5*sm) + hi + scatter;
+  // THE TOUCH: the thumb's shade on the screen and its reflection in the glass
+  float tShade = 0.0, tMir = 0.0; vec3 tCol = vec3(0.0);
+  if(uTouch > 0.0){
+    vec3 ax = uCapB - uCapA;
+    float sg = clamp(dot(vWorld - uCapA, ax) / dot(ax, ax), 0.0, 1.0);
+    float gap = length(vWorld - (uCapA + ax*sg)) - uCapR;   // from this point of the glass to the skin
+    tShade = uTouch * ${TOUCH.shade.amt.toFixed(3)} * (1.0 - smoothstep(0.0, ${TOUCH.shade.reach.toFixed(4)}, gap));
+    vec3 Rf = reflect(-V, N);
+    vec2 ts = raySeg(vWorld, Rf, uCapA, uCapB);
+    vec3 onAx = mix(uCapA, uCapB, ts.y);
+    float dr = length(vWorld + Rf*ts.x - onAx);
+    float soft = ${TOUCH.mirror.soft.toFixed(4)} + ts.x * ${TOUCH.mirror.blur.toFixed(3)};
+    float hgt = max(dot(onAx - vWorld, N) - uCapR, 0.0);     // the skin's height over the glass there
+    float lit = 1.0 / (1.0 + pow(hgt / ${TOUCH.mirror.fall.toFixed(4)}, 2.0));
+    tMir = uTouch * (1.0 - smoothstep(uCapR - soft, uCapR + soft, dr)) * step(0.0, dot(onAx - vWorld, N));
+    tCol = uTouchSkin * lit * ${TOUCH.mirror.amt.toFixed(3)};
+  }
+  vec3 refl = mix(env, tCol, tMir) * F * (1.0 - 0.5*sm) + hi + scatter * (1.0 - tShade);
   // outside the display: the black border under the glass
-  vec3 o = disp + refl;
+  vec3 o = disp * (1.0 - tShade) + refl;
   // outside the glass shape: transparent (the body shows)
   float inGlass = clamp(0.5 - dGlass / max(fwidth(dGlass), 1e-6), 0.0, 1.0);
   if(inGlass <= 0.0) discard;
   gl_FragColor = vec4(o, 1.0);
 }
 `;
+
+/** the skin's colour in the glass's reflection (linear; the hand's own, GRIP.skin) */
+const TOUCH_SKIN = new THREE.Color(0xc99a82);
 
 // ------------------------------------------------------------------ the room
 const SHEET_VERT = /* glsl */ `
@@ -701,6 +749,11 @@ export class MnPhone {
         uRoomTint: { value: lin(MN.lilac) },
         uSmudge: { value: 1 },
         uRoom: { value: 1 },
+        uCapA: { value: new THREE.Vector3() },
+        uCapB: { value: new THREE.Vector3(0, 1, 0) },
+        uCapR: { value: 0.08 },
+        uTouch: { value: 0 },
+        uTouchSkin: { value: new THREE.Color(0, 0, 0) },
       },
       extensions: { derivatives: true } as never,
     });
@@ -1188,7 +1241,18 @@ export class MnPhone {
     if (this.hand) {
       this.hand.group.visible = S.hand > 0.001;
       if (this.hand.group.visible) this.hand.update(t, this, S.thumb, S.hand, glow, lum, st.rest);
-    }
+      // THE TOUCH: the thumb's end bone for the glass's shade and reflection
+      const on = TOUCH.on && this.hand.group.visible;
+      u.uTouch.value = on ? S.hand : 0;
+      if (on) {
+        u.uCapA.value.copy(this.hand.touch.a);
+        u.uCapB.value.copy(this.hand.touch.b);
+        u.uCapR.value = this.hand.touch.r;
+        const pk = Math.max(1e-4, glow.r, glow.g, glow.b);
+        const sk = TOUCH_SKIN;
+        (u.uTouchSkin.value as THREE.Color).setRGB((sk.r * glow.r) / pk, (sk.g * glow.g) / pk, (sk.b * glow.b) / pk).multiplyScalar(TOUCH.mirror.lit * lum);
+      }
+    } else u.uTouch.value = 0;
   }
 
   // ------------------------------------------------------------------ anchors
