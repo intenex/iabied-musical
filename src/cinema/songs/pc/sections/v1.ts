@@ -109,6 +109,10 @@ const FILL = 0.42;
  *  a little above the tube so the desk fills the foot of the frame */
 const P_LIFT = 0.06;
 const P_LYRIC = 0.775;
+/** 16:9 S2d DEEP: how far above centre the push's last frame holds the tube (a fraction of the frame). At 0.08 the
+ *  CRT's own caption (9 MILLIONTHS OF A SECOND) slid half under the lyric's label from 52.3 (sweep 10 round 3, critic
+ *  row 1); at 0.11 it ends a clear gap above it */
+const DEEP_LIFT_L = 0.11;
 /** 16:9 MACRO: the lyric's place, low enough that the engraved label's strip clears the readout band's words */
 const MACRO_LYRIC_L = 0.915;
 const P_DIR = new THREE.Vector3(0, 0.14, 1);
@@ -293,7 +297,7 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
       // pushing into the tube as the tree fills it; still for the last half second (9:16: on from STEPS' last frame)
       const fov = 34;
       const a = portrait ? stepsEnd(fov, aspect) : frameScreen(FULL, { fov, aspect, margin: 0.2, lift: 0.08 });
-      const b = frameScreen({ x0: 60, y0: 40, x1: 964, y1: 728 }, { fov, aspect, margin: portrait ? 0.0 : 0.04, lift: portrait ? P_LIFT : 0.08, dir: portrait ? P_DIR : undefined });
+      const b = frameScreen({ x0: 60, y0: 40, x1: 964, y1: 728 }, { fov, aspect, margin: portrait ? 0.0 : 0.04, lift: portrait ? P_LIFT : DEEP_LIFT_L, dir: portrait ? P_DIR : undefined });
       const c = lerpCam(a, b, ease(t, shot.t0, Math.max(0.5, shot.t1 - shot.t0 - 0.5)));
       return { ...c, fov, aperture: 0.03, focus: c.pos.distanceTo(room.anchor('crt')) };
     }
