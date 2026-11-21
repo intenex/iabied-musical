@@ -97,8 +97,8 @@ export const SONGS: Song[] = [
     genre: 'Funk hip-hop + gospel choir', engines: ['INK', 'GLOW'], minutes: 3.5,
     claims: ['C1'], dependsOn: ['easy-call'], video: 'andyet-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/and-yet/r17/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/and-yet/r17/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/and-yet/r18/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/and-yet/r18/portrait/master.m3u8',
       fallback: { landscape: '/films/and-yet-720p.mp4', portrait: '/films/and-yet-720x1280.mp4' },
       score: 'andyet-3d',
     },
