@@ -22,6 +22,13 @@ export function layFilmLook(cin: Cinema) {
   cin.filmLook = off ? {} : { ...FILM_LOOK };
 }
 
+/** a film-local switch on the studio URL: true unless `&<name>=0` (so `--q '&fix10=0'` on render/frames.ts shows the
+ *  before). Sweep 10 round 3's: `fix10` (the critic's defects), `boom10` (the drop's light and smoke), `wide10` (the
+ *  hall's wides) */
+export function flag10(name: string): boolean {
+  return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get(name) === '0');
+}
+
 /** how long the empty label or strip takes to grow for a longer line (s): one line swaps for the next nearly in place, with
  *  no blank strip on screen for a beat (the kit's default 0.2 s read as a glitch at every long line; sweep 8) */
 export const SWAP_EASE = 0.1;

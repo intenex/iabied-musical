@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { SUNG as LOOK, MANUAL, layFilmLook } from '../look.ts';
+import { SUNG as LOOK, MANUAL, layFilmLook, flag10 } from '../look.ts';
 import { PcRoom, ROOM, softStrike, mkCanvas, type RoomState } from '../../../heroes/pc-room.ts';
 import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { v1Times, type V1Times } from './a-time.ts';
@@ -99,6 +99,10 @@ const WATCH_LEAD = 0.12;
 const PUSH = 1.1;
 /** S7: the room's flash as the CRT whites out on "blink" */
 const BLINK_FLASH = 0.55;
+/** S7: the line stays on the engraved label through the whiteout (sweep 10 round 3: it turned into MANUAL's plain
+ *  sentence-case sans with a blue underlined "blink." for 13 near-white frames, a type that is nowhere else in the film
+ *  and read as a fallback caption). false, or `&fix10=0`, = the ink on the white as before */
+const BLINK_KEEPS_LABEL = flag10('fix10');
 /** cut leads before each shot's first word (s) */
 const CUT_LEAD = 0.3;
 /** the CRT canvas is drawn at this multiple of the screen's 1024 × 768 (sharp in the macro and the close shots) */
@@ -597,8 +601,8 @@ const section: CinemaSection = {
       case 'watch':
         return { ...LOOK, clearFirst: true, place: portrait ? 0.84 : 'low' };
       case 'blink':
-        // the whiteout: ink on the white
-        return { ...(t > V.blink - 0.05 ? MANUAL : LOOK), clearFirst: true, place: portrait ? P_LYRIC : 'low' };
+        // the whiteout: the label stays (BLINK_KEEPS_LABEL); before, ink on the white
+        return { ...(t > V.blink - 0.05 && !BLINK_KEEPS_LABEL ? MANUAL : LOOK), clearFirst: true, place: portrait ? P_LYRIC : 'low' };
       default:
         // under the tube (it sits high in frame), on the bezel and the panel
         return { ...LOOK, clearFirst: true, place: portrait ? P_LYRIC : 'low' };

@@ -5,7 +5,8 @@ import { seg, clamp01, hash } from '../../../kit/anim.ts';
 import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { PcRoom, ROOM as RM, flickerOn, softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
-import { SUNG as ROOM, layFilmLook } from '../look.ts';
+import { SUNG as ROOM, layFilmLook, flag10 } from '../look.ts';
+import { ARM } from '../../../heroes/pc-hand.ts';
 import { V3 } from '../copy.ts';
 import { PC } from '../palette.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -166,8 +167,11 @@ const S7A_CAM = {
 /** S7b is one held frame, low on the operator's left: the OFF lever and its plate in the lower middle, the hand coming
  *  in from the operator (bottom right), the AI twin's lamps, WORSE tiles and CAN tiles above, the REACTOR's CAN'T
  *  tiles at the left (they stay lit), the lyric on the dark desk front below the plate */
+/** (sweep 10 round 3: 16:9 stands a quarter closer, so the hand and the handle are bigger and the anchored arm, ARM_B_IK,
+ *  leaves by the right edge an upper arm's length past its elbow; `S7B_CAM_WIDE_L` is the frame before, shown by `&fix10=0`) */
+const S7B_CAM_WIDE_L = { pos: V(-0.52, -0.02, 0.92), aim: V(0.28, 0.1, -0.04), fov: 48 };
 const S7B_CAM = {
-  l: { pos: V(-0.52, -0.02, 0.92), aim: V(0.28, 0.1, -0.04), fov: 48 },
+  l: { pos: V(-0.4, -0.02, 0.72), aim: V(0.22, 0.08, -0.04), fov: 48 },
   p: { pos: V(-0.68, -0.05, 0.66), aim: V(0.3, 0.15, -0.04), fov: 50 },
 };
 /** S7b: focus on the lever's pivot (the hand, the handle and the plate sharp; the panels soft), at this aperture */
@@ -189,6 +193,18 @@ const SHOULDER_A = V(0.02, 0.28, 0.08);
 /** S7b's low camera sees the forearm come from the lower right toward the lens: its elbow is off the frame (a straight
  *  sleeve; an upper arm rose into the AI twin's panel there) */
 const SHOULDER_B = null;
+/** S7b (sweep 10 round 3): the arm is a real one and it is anchored. The shoulder stands still in the world, off the
+ *  frame's right (`at`: m from where the wrist is when the hand is seated on the handle before the throw); every frame the
+ *  elbow is solved between it and the wrist (forearm = pc-hand ARM.forearm, upper arm `upper` m) and hangs toward `pole`.
+ *  So the forearm is one forearm long, there is an elbow with its folds, and on the throw the elbow drops as the hand
+ *  comes back to him while the arm's root stays where it is. Before, the sleeve ran on straight for 0.85 m to the
+ *  frame's edge (ten hand-lengths of tube) and its root swung from the right edge to the bottom in the throw.
+ *  He sits and leans in: the shoulder is about level with the handle, and the elbow flares out to his side (`pole`), which
+ *  keeps the sleeve off the desk when the throw folds the arm. The upper arm is drawn `drawn` m long, on past the
+ *  shoulder's point, so its end is never in the frame.
+ *  `ARM_B` and `ARM_FOLLOW` then only steer the way in. `&fix10=0` = the straight sleeve and the old frame */
+const ARM_B_IK = { at: V(0.16, -0.19, 0.435), upper: 0.3, drawn: 0.62, pole: V(1, -0.25, 0.3) };
+const ARM_B_ANCHORED = flag10('fix10');
 /** S7b: the hand comes in along the arm from this far out (m) */
 const HOOK_FROM = 0.5;
 /** S7a: the hand's own fill (so skin reads as skin under the amber lamps): colour, level, offset from the knob */
@@ -445,8 +461,22 @@ function poseHand(st: St, t: number, sh: ShotId) {
   const armB = ARM_B.clone().normalize();
   // the forearm: from the operator, following the lever's tilt by ARM_FOLLOW (the wrist bends for the rest)
   const back = V(-1, 0, 0).transformDirection(M);
-  const arm = armB.clone().lerp(back, ARM_FOLLOW * offP).normalize();
+  let arm = armB.clone().lerp(back, ARM_FOLLOW * offP).normalize();
   hand.arm.shoulder = SHOULDER_B;
+  if (ARM_B_ANCHORED) {
+    // the anchored arm (ARM_B_IK): shoulder fixed, the elbow solved between it and the wrist, hanging toward the pole
+    const seat0 = leverMatrix(deskPt, n, 0).multiply(new THREE.Matrix4().makeTranslation(st.hook.x, st.hook.y, st.hook.z)).multiply(HOOK_BASIS);
+    const S = new THREE.Vector3().setFromMatrixPosition(seat0).add(ARM_B_IK.at);
+    const W = new THREE.Vector3().setFromMatrixPosition(M);
+    const ws = S.clone().sub(W);
+    const F = ARM.forearm, U = ARM_B_IK.upper;
+    const d = Math.min(F + U - 0.004, Math.max(Math.abs(F - U) + 0.004, ws.length()));
+    ws.normalize();
+    const cosA = Math.min(1, Math.max(-1, (F * F + d * d - U * U) / (2 * F * d)));
+    const pole = ARM_B_IK.pole.clone().addScaledVector(ws, -ARM_B_IK.pole.dot(ws)).normalize();
+    arm = ws.clone().multiplyScalar(cosA).addScaledVector(pole, Math.sqrt(1 - cosA * cosA)).normalize();
+    hand.arm.shoulder = S.clone().sub(W.clone().addScaledVector(arm, F)).normalize().multiplyScalar(ARM_B_IK.drawn);
+  }
   hand.pose(P, M, arm);
   hand.fill(deskPt.clone().add(FILL_B.at), FILL_B.colour, FILL_B.level);
   st.handleObj.matrix.copy(L);
@@ -617,7 +647,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
     case 'S7b': {
       // one held frame (S7B_CAM): the hand comes in, hooks OFF, throws it on "Shut"; the AI goes dark on "down"
       const off = room.anchor('offAxis');
-      const D = camTrial(S7B_CAM[P ? 'p' : 'l']);
+      const D = camTrial(P ? S7B_CAM.p : ARM_B_ANCHORED ? S7B_CAM.l : S7B_CAM_WIDE_L);
       const pos = off.clone().add(D.pos);
       return { pos, target: off.clone().add(D.aim), fov: D.fov, aperture: AP_OFF, focus: pos.distanceTo(off) };
     }
