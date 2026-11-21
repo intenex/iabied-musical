@@ -48,6 +48,10 @@ const PATH_EVERY = 0.075;
 const CUT = { P2: 0.1, P3: 0.12, P4: 0.08 };
 /** the ? is written from "what" over MARK.dur; the goal box swells from "more" to "what" */
 const MARK = { lead: 0, dur: 0.6 };
+/** the goal caption (16 words, the song's main idea): in on the "I" of "I get more of what I want", held across the
+ *  cut to the box and through "If I get loose, if I get loose", out just before the section ends. Sweep 10 round 3:
+ *  it came in on "what" and went with the cut, under a second on screen */
+const GOAL_CAP = { fadeIn: 0.3, fadeOut: 0.3 };
 /** the tape thins this much on each beat of "If I get loose, if I get loose" */
 const THIN_STEP = 0.18;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -303,7 +307,10 @@ const section: CinemaSection = {
       caption(cin, PRE2.caption, { id: 'sixteen/pre2/cap-fact', y: P ? 0.13 : 0.12, a: seg(t, T.fact, T.fact + 0.3), frame: 22 });
       tag(cin, PRE2.legend, cin.W * 0.5, cin.H * (P ? 0.24 : P2_LEGEND_Y), { id: 'sixteen/pre2/tag-legend', a: seg(t, T.its2 + 0.1, T.its2 + 0.4), size: P ? 26 : 22, color: '#D9C9FF' });
     }
-    if (shot === 'P3') caption(cin, PRE2.goalCaption, { id: 'sixteen/pre2/cap-goal', y: P ? 0.13 : 0.12, a: seg(t, T.what, T.what + 0.3), frame: 23 });
+    if (shot === 'P3' || shot === 'P4') {
+      const a = seg(t, T.i, T.i + GOAL_CAP.fadeIn) * (1 - seg(t, T.t1 - GOAL_CAP.fadeOut, T.t1));
+      caption(cin, PRE2.goalCaption, { id: 'sixteen/pre2/cap-goal', y: P ? 0.13 : 0.12, a, frame: 23 });
+    }
   },
 
   lyrics(ctx, t): LyricLook {

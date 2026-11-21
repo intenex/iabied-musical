@@ -165,7 +165,10 @@ const CAM = {
   O4: { l: { off: V3(0.02, 0.16, 0.07), fov: 30, pan: 0 }, p: { off: V3(0.02, 0.2, 0.03), fov: 44, pan: -0.008 } },
   /** O4b: the readout (offset from it; the panel faces −z). The lens sits a little above the readout so the room light's
    *  reflection in the panel glass falls above its INTERPRETED label, not on it */
-  O4b: { l: { off: V3(-0.5, 0.22, -1.9), fov: 26 }, p: { off: V3(-0.35, 0.2, -2.3), fov: 40 } },
+  /** `aim`: where the lens points, from the readout. 16:9 aims 7 cm under it and is a little wider (26 -> 29), so the
+   *  whole "0.3%" stands above the log's line: the line's card lay across the digits' lower half and hid the decimal
+   *  point, so it read "07%" (sweep 10 round 3). 9:16 has the line at the top and aims at the readout */
+  O4b: { l: { off: V3(-0.5, 0.22, -1.9), aim: V3(0, -0.07, 0), fov: 29 }, p: { off: V3(-0.35, 0.2, -2.3), aim: V3(0, 0, 0), fov: 40 } },
   O5: { l: { a: V3(0.06, 0.06, 0.4), b: V3(0.03, 0.085, 0.32), up: 0.05, fov: 30 }, p: { a: V3(0.05, 0.075, 0.5), b: V3(0.02, 0.1, 0.42), up: 0.075, fov: 44 } },
   O7: { l: { a: V3(1.3, 0.55, -6.4), b: V3(1.0, 0.6, -7.6), tgt: V3(0, 3.2, -40), fov: 44 }, p: { a: V3(1.1, 0.55, -6.2), b: V3(0.8, 0.6, -7.4), tgt: V3(0, 4.0, -40), fov: 66 } },
   /** O9: from inside an office, the calendar on the sill, the tower across the street */
@@ -467,7 +470,7 @@ const section: CinemaSection = {
       const c = CAM.O4b[k];
       const rd = log.panel.anchor('readout');
       pos = rd.clone().add(c.off).add(V3(0, 0, 0.08 * u));
-      tgt = rd.clone();
+      tgt = rd.clone().add(c.aim);
       fov = c.fov;
       aperture = 0.008;
     } else if (shot === 'O5') {
