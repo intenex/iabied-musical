@@ -272,7 +272,7 @@ build() {
 }
 if [ ! -f $S/windows-edit.done ]; then
   start_server
-  nice -n 5 $PY -u tools/trailer/windows.py edit --edit $EDIT --base $BASEURL --baseline $ARP --fixes $S/fixes.json --log $L >> $S/build-en.log 2>&1 || stop "windows edit ($S/build-en.log)"
+  nice -n 5 $PY -u tools/trailer/windows.py edit --edit $EDIT --base $BASEURL --baseline $ARP --fixes $S/fixes.json --log $L --pages $PAGES >> $S/build-en.log 2>&1 || stop "windows edit ($S/build-en.log)"
   touch $S/windows-edit.done
 fi
 for Lg in $LANGS; do
