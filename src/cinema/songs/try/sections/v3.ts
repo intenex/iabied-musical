@@ -69,6 +69,18 @@ const ODO_P_SIDE = -0.6;
 const S8_LOW_P = 0.42;
 /** …and where its lyric block's baseline sits (share of the frame height from the top; 'low' is 0.83) */
 const S8_LYRIC_P = 0.72;
+/** 9:16, S3's second framing (from "never": the page where each guess CRASHes): the page area framed (centre cm, width,
+ *  height; `a` → `b` a slow creep) and the view direction. (Sweep 10 round 3, critic 3's defect 3: it was the 16:9 wide,
+ *  which in the tall frame cut the odometer's plaque at the left edge, dim brown on brown, under "one in eighteen
+ *  billion billion"; the plaque reads whole in the shot before. Now the page alone: NEXT re-rolling, the CRASH column
+ *  under it, the odometer out of frame.) `on` false = the old framing (`&odds916=0`) */
+const S3_CRASH_P = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('odds916') === '0'),
+  a: { c: [-8.8, -9.9, 0.6] as [number, number, number], w: 12.5, h: 12.5 },
+  b: { c: [-8.6, -10.0, 0.6] as [number, number, number], w: 11.6, h: 11.6 },
+  dir: [0.2, -0.8, 0.62] as [number, number, number],
+  fov: 46,
+};
 /** the brass odometer on the desk, left of the pad (its window faces the reader) */
 const ODO_AT = { x: -25.4, y: -6.4 };
 /** the odometer's front face (y) and the heights of its window and of its middle (page cm; the desk is z = -PAGE.padT) */
@@ -728,6 +740,12 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   if (sh === 'S3') {
     // the whole odometer, its plaque reading the odds as they're sung; then the page beside it, where each guess crashes
     if (ft < T.never - 0.14) return { v: drift(odoWhole(0), odoWhole(1), T.l3, T.never), ap: 0.07 };
+    if (P && S3_CRASH_P.on) {
+      const C = S3_CRASH_P;
+      const a = frame(cin, C.a.c, C.a.w, C.a.h, C.dir, { fovP: C.fov, low: L });
+      const b = frame(cin, C.b.c, C.b.w, C.b.h, C.dir, { fovP: C.fov, low: L });
+      return { v: drift(a, b, T.never - 0.14, T.l4), ap: 0.07 };
+    }
     const a = frame(cin, [-17.5, -7.8, 0.8], 24, 10, [0.25, -0.82, 0.62], { fovL: 32, fovP: 50, low: L });
     const b = frame(cin, [-16.5, -7.9, 0.8], 22, 9.2, [0.22, -0.82, 0.64], { fovL: 32, fovP: 50, low: L });
     return { v: drift(a, b, T.never - 0.14, T.l4), ap: 0.07 };
