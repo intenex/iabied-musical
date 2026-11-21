@@ -6,7 +6,7 @@ import { StickSet, AllowedCards, stickArrival, type StickSpec } from '../../../h
 import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
-import { VOICES, layFilmLook } from '../look.ts';
+import { VOICES, layFilmLook, r3On } from '../look.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
@@ -59,6 +59,12 @@ const UNINK_END_LEAD = 0.06;
  *  lands in shot a beat before the cut (sweep 7: it tipped in 0.27 s into a motion-blurred smear); the shots' shutter
  *  is TIP_SHUTTER of a frame (the film's 0.5 smeared the fall) */
 const TIP_DUR = 0.5;
+/** S1b: as the blank topples it turns on its feet by FALL_TURN rad (sign = which way across the frame), over the
+ *  first FALL_TURN_SPAN of the topple, so it falls across the lens, not straight away from it (round 3,
+ *  `&r3fall=0` shows the before) */
+const FALL_TURN = 0.95;
+const FALL_TURN_SPAN = 0.7;
+const FALL_TURN_ON = r3On('fall');
 const TIP_SHUTTER = 0.3;
 /** unInk over [a, b]: the erase and the drain (0 → 0.75) until TIP_DUR before b, then the topple (0.75 → 1) */
 const unInkTip = (t: number, a: number, b: number) => {
@@ -299,7 +305,15 @@ const section: CinemaSection = {
         cam = C.pos.clone().add(C.push.clone().multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
         cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.012, focus: cam.distanceTo(W_AT.w1) });
       }
-      for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: k === 'w1' ? un1 : 0, ...(k === 'w5' ? FIGURE_POSES.scan : {}) });
+      // S1b: the blank turns a little on its feet as it goes over, so the fall reads across the frame (round 3: it
+      // faced the lens square and fell straight away from it, so it only shortened, a telescope, not a fall)
+      const turn1 = sp.shot === 'S1b' && FALL_TURN_ON ? FALL_TURN * smooth(seg(un1, 0.75, 0.75 + 0.25 * FALL_TURN_SPAN)) : 0;
+      for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const)
+        fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), {
+          unInk: k === 'w1' ? un1 : 0,
+          ...(k === 'w5' ? FIGURE_POSES.scan : {}),
+          ...(k === 'w1' && turn1 ? { yaw: turnTo(W_AT.w1, cam, sea(W_AT.w1)).yaw + turn1 } : {}),
+        });
       fig(S.skeptic, PLACES.skeptic, cam, sea(PLACES.skeptic), { ...FIGURE_POSES.ready });
       fig(S.lookout, LOOKOUT_S1, cam, sea(LOOKOUT_S1), { ...FIGURE_POSES.point });
       specs.push(strike1);
