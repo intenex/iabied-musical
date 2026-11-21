@@ -56,6 +56,22 @@ When the camera goes into the sheet (the door shot, 49.7-53.2; the push to the w
 - The halls' walls are their own shader (`HALL_FRAG`, one material a hall through `hallWallOf`): it takes `fillMaterial`'s uniforms, so passes, heat and the black overprint reach it as they reach any fill. A new hall shape must pass its width, wall height and teeth (`uHall`), or the shadow will not follow its roofline.
 - Everything is a function of the wall's or the ground's own coordinates: never add `uTime` or a screen coordinate there.
 
+## Look (sweep 10, round 3, second pass): the mind and the Coda as sheets (2026-11-21)
+The film's two pictures made of light on black were glowing screens with no paper. Now each is a sheet in the series, printed black, the picture left as light: the night frame round it (margin, key border, the footer's marks, as View 7 has), the sheet's paper under the bench lamp inside it.
+
+| to change | where |
+|---|---|
+| see the mind as the screen it was (v2 B-D, 63.8-81.3) | `?wdmind=0` |
+| the mind's frame, how fast it comes up after the cut, how far the captions keep off the cartouche, the picture's glow | `MIND_SHEET` in `sections/v2.ts`: `in`, `capInset`, `bloom`, `halation`, `vignette` |
+| the mind sheet's title | `copy.ts` > `B_V2.cartouche` ([series, title]; Japanese and Chinese in `public/i18n/films/<lang>/the-world-doesnt-end-when-you-die.json`) |
+| see the Coda as the screen it was (270.2-296) | `?wdcoda=0` |
+| the Coda's frame (View 7's: the Coda is engraved on the black sheet of the shot before it) and its glow | `CODA_SHEET` in `sections/outro-coda.ts`; 9:16 drops the cartouche and seal (the Coda's lines run the frame's full width there) |
+| the paper inside a night frame: the washi's tone under the ink, the tooth the lamp catches, the lamp's sheen | `DARK_SHEET` in `heroes/wd-print.ts`: `lift`, `tooth`, `sheen`, `reach` (the lamp is `PHOTO.lamp`) |
+
+- `darkSheetPaper(cin, { alpha })` goes in `hud()` after nothing and before every word (it is drawn first, then `frame(cin, { night: true, ... })`, then the words), so no word is veiled. It is canvas, fixed to the frame, with no time term.
+- A lifted black shows a little more of the film's own grain than a pure black did (measured on a two-second clip of the mind: a dark corner's frame-to-frame difference 1.8 against 1.1). Lower `DARK_SHEET.lift` and `tooth` if it ever reads as noise.
+- If you add a HUD block near the top right of the mind, keep it left of the cartouche's column (`capInset`).
+
 ### Sweep 10, round 3: the critic's defects fixed (2026-11-21)
 - **The way out of the mind (81.2-81.9) goes through the paper, not through white:** `PAPER_CUT` in `sections/v2.ts` (`out`: the mind dissolves to the blank sheet's cream before the cut on "It"; `in`: the print comes up out of it). `E_FLASH` is now only what covers the read-along and the frame after the cut (cream, as before in amount). The colour is the sheet's (`WD.washi`); never raise it to white.
 - **The chimney smoke ends in a wisp** (it ended in a ruler-cut edge, plain in the heat views, 190-201): `SMOKE_TAIL` in `heroes/wd-view.ts` (the share of each band's length over which it thins to a rounded point; 0 = the old flat end).

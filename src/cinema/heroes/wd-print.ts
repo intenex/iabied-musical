@@ -1459,6 +1459,41 @@ function reliefTiles() {
   return RELIEF2D;
 }
 
+/**
+ * A DARK SHEET'S PAPER (sweep 10, round 3). The film's two pictures made of light on black (the mind, v2 B-D; the Coda)
+ * were a glowing screen: no paper, no lamp. Inside a night frame (`frame(cin, { night: true })`) this lays the sheet
+ * back under them, as View 7's black has it (INK_TONE): a breath of the washi's own tone under the ink (`lift`), the
+ * tooth where the bench lamp catches it (`tooth`: PHOTO's relief, the lit half) and the lamp's soft sheen on the ink,
+ * from up left (`sheen` at the lamp, gone `reach` frame diagonals away; the lamp is PHOTO.lamp). Canvas only, fixed to
+ * the frame, no time term. Call it in hud() after frame() and BEFORE any words, so no word is veiled.
+ */
+export const DARK_SHEET = { lift: 0.016, tooth: 0.7, sheen: 0.06, reach: 0.95 };
+export function darkSheetPaper(cin: Cinema, o: { alpha?: number; margin?: number } = {}) {
+  const a = o.alpha ?? 1;
+  if (a <= 0) return;
+  const c = cin.hud;
+  const r = frameInset(cin, o);
+  c.save();
+  c.beginPath();
+  c.rect(r.x, r.y, r.w, r.h);
+  c.clip();
+  c.globalAlpha = a * DARK_SHEET.lift;
+  c.fillStyle = paperPattern(c, WD.washi);
+  c.fillRect(r.x, r.y, r.w, r.h);
+  c.globalAlpha = a * DARK_SHEET.tooth;
+  c.fillStyle = c.createPattern(reliefTiles().lit, 'repeat')!;
+  c.fillRect(r.x, r.y, r.w, r.h);
+  const D = Math.hypot(cin.W, cin.H);
+  const lx = cin.W * PHOTO.lamp[0];
+  const ly = cin.H * PHOTO.lamp[1];
+  const g = c.createRadialGradient(lx, ly, 0, lx, ly, D * DARK_SHEET.reach);
+  for (const [t, k] of [[0, 1], [0.25, 0.72], [0.5, 0.36], [0.75, 0.1], [1, 0]]) g.addColorStop(t, `rgba(255,236,205,${(DARK_SHEET.sheen * k).toFixed(4)})`);
+  c.globalAlpha = a;
+  c.fillStyle = g;
+  c.fillRect(r.x, r.y, r.w, r.h);
+  c.restore();
+}
+
 /** the red seal: a square hanko with an original mark (a wire with one bird), stamped unevenly */
 export function seal(c: CanvasRenderingContext2D, x: number, y: number, size: number, o: { reveal?: number; alpha?: number; ink?: string; seed?: number } = {}) {
   const rv = o.reveal ?? 1;
