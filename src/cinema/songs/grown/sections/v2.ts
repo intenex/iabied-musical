@@ -64,6 +64,10 @@ const WILL_AIM_TO = 1.7;
  *  (it was a cubic, whose fastest frame is twice the sine's) */
 const WILL_PULL_FROM = 0.45;
 const WILL_PULL_TO = 1.7;
+/** "C-A-T-T-C-A, will my baby" wears the paper's dark ink until this long after "will", then the night's light ink with
+ *  its dark backing: the paper has swept out from under the line by then. It was 0.35, and the dark ink sat on its pale
+ *  backing over black for about ten frames (critic 3, sweep 10) */
+const PAPER_LYRIC_HOLD = 0.12;
 /** sub-frames per frame */
 const SAMPLES = 12;
 /** shot F's verdict: the PARAMETERS VISIBLE 100.000 % line over UNDERSTOOD 0.000%, its size (px, 16:9 / 9:16), colour
@@ -527,7 +531,7 @@ const section: CinemaSection = {
     // the coil: in the dark below the loops
     if (t < tB) return { theme: 'night', place: 'low', pulse };
     // C-A-T-T-C-A close-up: on the paper, under the lifting letters
-    if (t < tC + 0.35) return { theme: 'paper', place: 'low', pulse };
+    if (t < tC + PAPER_LYRIC_HOLD) return { theme: 'paper', place: 'low', pulse };
     // the child assembling: in the dark above the helix, beside the fetus
     if (t < tD) return P ? { theme: 'blue', place: 'low', pulse } : { theme: 'blue', place: 'high', x: 0.4, width: 0.56, pulse };
     return { theme: t < TT.db[5] ? 'night' : 'blue', place: 'low', pulse };
