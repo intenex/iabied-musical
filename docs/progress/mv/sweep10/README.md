@@ -68,6 +68,7 @@ All 19 critics reported by 05:12 UTC (`out/review/mv10/critic3/NN.md`, frames be
 - 07:29, No. 17: record only (round 3's gate finished) -> main `4eb4527a0`.
 - 07:29: **the release daemon started** (`GATE=warn LANES=2 WORKERS=3`, pid in `out/queue/rolling.pid`), with `site-defer` and `siteflush.sh` (pid 67742) so a site deploy carries several jobs; films site 14,864 files (the jobs archive superseded revs as they go). Queue: every unstarted line commented `# moved 07:29` and re-appended, English first 19 to 01 at `4eb4527a0`, then ja/zh-Hans of 17, 16, 12, 09, 08, 01; 18 zh-Hans (line 348, from `09d43e59`) resumed in place. Held for builders still up: 19, 16, 14 (`# held 07:29`). The Mac's sleep assertions are held (PreventSystemSleep 1).
 - 08:11, No. 19 `b1f94b55b` (third builder, gated `464991242` + record) -> main `0c2846f2a`: the picture lamps throw a pool down the cloth before sunrise (`ROW_POOL` in wl-light), no holes where laid fills nearly meet (`LAID_MEND` in wl-stitch). Looked at: the pool pair at 243.0 (16:9, in the builder's worktree). Its `en` line released in place (line 374) at `0c2846f2a`.
+- 08:45, No. 14 `b4f4fd20d` (third builder, gated `591f218bd` + record) -> main `e40a999fc`: v2's opening wide as a night room from its first frame (`ROOM_WIDE`, `&wide10=0`), the curse lamps pool their warm light on the panel (`ROOM_WIDE.spill`); a D4 try not kept. Looked at: the reactor pair at 119.0 (16:9, in the builder's worktree). Its `en` line released in place (line 379).
 
 ### Round 3, held
 
