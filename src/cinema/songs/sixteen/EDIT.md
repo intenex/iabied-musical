@@ -33,6 +33,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
   - The hall's steel sits too grey or too black on the exposure shots: `toe` (the wides; `gradeExposure` lays it on every exposure shot) and `toeClose` (the hand on the timer I7 and the plate camera O0/O1, which pass it themselves). The darkroom, the dawn, the exterior and the office pass `toe: 0`.
   - Dust in a key's beam is built and off (on the plate camera at 226 the key is a wide soft spot, so the motes read as stray specks). To try it on a shot with a narrow key: `night: { dust: 1, dustKey: { pos, aim, angle } }` in that section's `hall.update`; `dust.gain`, `dust.size`, `dust.count`, `dust.drift`.
   - Check 20.9, 33, 104.5, 226 in both aspects, and the wides 38 and 208.
+- The timer's dial (20.9, 101-103): the hours with no numeral are `DIAL_NO_NUMERAL` in `heroes/sh-hall-tripod.ts` (6 and 10: the digital readout's plate sits over them, and half of each used to show beside it). Move the readout or change its size and this list changes with it.
 - See the film as it was before: add `&look10=0` to the studio URL, or `--q '&look10=0'` to `render/frames.ts`.
 - Check 3.4, 20.9, 49, 104.5, 141, 187.5, 235, 246.6, 260.5, 266 in both aspects (the printer, the hand on the timer, the hall, the tripod, the locks, the darkroom, the desk, the printout close, the dawn exterior, the office).
 
