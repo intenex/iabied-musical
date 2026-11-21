@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../cinema.ts';
 import { PEOPLE_SHADOWS } from '../../heroes/al-people-parts.ts';
+import { GAUGE_SHADOW } from '../../heroes/al-gauge.ts';
 
 /**
  * (sweep 10) REAL SHADOWS for No. 16. Until this file the film never switched the renderer's shadow maps on, so no lamp in
@@ -18,10 +19,18 @@ export const AL_SHADOWS = typeof location === 'undefined' || !/[?&]alshadow=0(&|
  * face then needs its own fill (the crooner's brim covers his eyes in the knob shot).
  */
 export const FACE_SHADOWS = false;
+/**
+ * Whether THE GAUGE takes shadows (every gauge in the film: the lab's, the parlour's, the desks'). false: the arm that
+ * reaches for the ALARM knob and the man who stands beside it never dim the dial (the clarity rule: the gauge is the
+ * idea of every shot it is in; with shadows on it the lab's and the parlour's gauge closes lost a third of the dial
+ * to his sleeve's shadow). The gauge still throws its own shadow on the wall or the desk behind it.
+ */
+export const GAUGE_TAKES_SHADOWS = false;
 
 export function alShadows(cin: Cinema) {
   if (!AL_SHADOWS) return;
   cin.renderer.shadowMap.enabled = true;
   cin.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   PEOPLE_SHADOWS.face = FACE_SHADOWS;
+  GAUGE_SHADOW.receive = GAUGE_TAKES_SHADOWS;
 }
