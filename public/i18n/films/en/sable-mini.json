@@ -2330,7 +2330,7 @@
   },
   {
    "s": "AIs are just tools · {s}",
-   "example": "AIs are just tools · {n} phones tapped",
+   "example": "AIs are just tools · {n} people tapped this",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -7626,7 +7626,7 @@
    "lyric": true
   },
   {
-   "s": "{n} phones tapped",
+   "s": "{n} people tapped this",
    "copy": "CHORUS_KIT.tally()",
    "drawn": false
   },

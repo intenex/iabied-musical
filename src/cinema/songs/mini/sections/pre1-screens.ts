@@ -26,7 +26,15 @@ export const KBD_TOP = 470;
 const OFFER_IN = 0.35;
 /** the tap on the second "(I know)" lands this long after it */
 export const TAP_AFTER = 0.02;
-/** P3: the card shrinks over this long from "are"; tiles per row at the end */
+/** P3 "Got a file on who you are", the beats (sweep 10 round 3: your file filled in on "file", "who", "you" and only on
+ *  "are" shrank into the wall of everyone's files, so the wall and its caption were up for about 0.6 s and nobody could
+ *  read them). Now your file is open by "Got" (`open`: the sheet's slide, s around the line's start), its three lines
+ *  type in on "Got", "file" and "on" (`lines`: each this long after its word; `type` = how long one takes), and the
+ *  card starts shrinking on "you" (`shrinkLead` before it, over `shrink` s), so the wall is on screen for a second.
+ *  `?mnfile=0` on the URL shows the old beats (and pre1.ts's old caption) */
+export const FILE_OLD = typeof location !== 'undefined' && location.search.includes('mnfile=0');
+export const FILE_BEATS = { open: [-0.12, 0.2] as [number, number], lines: [0.1, 0.05, 0], type: 0.38, shrinkLead: 0.05, shrink: 0.8 };
+/** P3: the card shrinks over this long from "are" (the old beats); tiles per row at the end */
 const SHRINK = 0.62;
 const TILES = 13;
 
@@ -157,7 +165,7 @@ function silhouette(c: CanvasRenderingContext2D, x: number, y: number, r: number
 
 /** the full card (UI points, in its own 390 × 844 frame) */
 function fileCard(c: CanvasRenderingContext2D, t: number, T: Pre1Times) {
-  const open = easeOutBack(seg(t, T.file0 - 0.12, T.file + 0.1), 1.3);
+  const open = easeOutBack(FILE_OLD ? seg(t, T.file0 - 0.12, T.file + 0.1) : seg(t, T.file0 + FILE_BEATS.open[0], T.file0 + FILE_BEATS.open[1]), 1.3);
   const k = clamp01(open);
   c.save();
   c.globalAlpha *= clamp01(k * 2);
@@ -179,11 +187,11 @@ function fileCard(c: CanvasRenderingContext2D, t: number, T: Pre1Times) {
   // the silhouette and the name
   silhouette(c, UI.w / 2, 232, 70);
   uiText(c, PRE1.file.name, { x: 40, y: 312, w: UI.w - 80, h: 50 }, UI.ink, { id: 'mini/pre1/file-name', maxSize: 46, weight: 800, align: 'center', upper: true, tracking: 0.04 });
-  // three lines type in on "file", "who", "you"
-  const at = [T.file + 0.05, T.who, T.you];
+  // three lines type in on "Got", "file", "on" (they were on "file", "who", "you")
+  const at = FILE_OLD ? [T.file + 0.05, T.who, T.you] : [T.file0 + FILE_BEATS.lines[0], T.file + FILE_BEATS.lines[1], T.on + FILE_BEATS.lines[2]];
   PRE1.file.lines.forEach((ln, i) => {
     const y = 404 + i * 70;
-    const u = seg(t, at[i], at[i] + 0.38);
+    const u = seg(t, at[i], at[i] + FILE_BEATS.type);
     if (u <= 0) {
       rrect(c, 34, y, UI.w - 68, 54, 16);
       c.fillStyle = 'rgba(255,255,255,0.03)';
@@ -236,8 +244,8 @@ function tile(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 export function fileScreen(c: CanvasRenderingContext2D, t: number, T: Pre1Times) {
   wallpaper(c, { x: 0, y: 0, w: UI.w, h: UI.h }, t, { glow: 0.3, dim: 0.7 });
   statusBar(c, UI.w, {});
-  // on "are" the card shrinks into one tile of a wall of everyone's files
-  const s = smooth(seg(t, T.are - 0.05, T.are - 0.05 + SHRINK));
+  // on "you" the card shrinks into one tile of a wall of everyone's files (it was on "are")
+  const s = FILE_OLD ? smooth(seg(t, T.are - 0.05, T.are - 0.05 + SHRINK)) : smooth(seg(t, T.you - FILE_BEATS.shrinkLead, T.you - FILE_BEATS.shrinkLead + FILE_BEATS.shrink));
   const scale = Math.pow(1 / TILES, s);
   if (s > 0) {
     const tw = UI.w * scale;

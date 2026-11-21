@@ -12,7 +12,7 @@ import { caption } from '../../../heroes/mn-ui.ts';
 import { VOICES } from '../look.ts';
 import { PRE1 } from '../copy.ts';
 import { pre1Times, type Pre1Times } from './pre1-time.ts';
-import { chatScreen, fileScreen, chipCentre, chatTaps } from './pre1-screens.ts';
+import { chatScreen, fileScreen, chipCentre, chatTaps, FILE_OLD } from './pre1-screens.ts';
 import { Deck, DECK_SHAPE, type DeckShape } from './pre1-deck.ts';
 
 /**
@@ -68,8 +68,9 @@ const DECK_LEAD = 0.08;
  *  streamed off the left edge and up under the caption, 47.6-48.6); in 9:16 the cards lean less and each later card
  *  flies a little nearer (`lean`, `stagger`): in the narrow fan two cards cut through each other (48.1-48.6) */
 const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.18, grow: 0.4, lean: 0.16, stagger: 0.03, fan: 1.0, upright: true }, p: { ...DECK_SHAPE, spread: 0.7, rise: 0.7, grow: 0.1, lean: 0.12, stagger: 0.03, fan: 1.5, upright: true } };
-/** P3: the screen framing and the push toward the card's lines */
-const P3_CAM = { l: { fill: 1.0, v: 0.5, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: 0.43, shift: 0, fov: 30 } };
+/** P3: the screen framing and the push toward the card's lines (9:16 `v` 0.38: the phone sits about 70 px lower than it
+ *  did at 0.43, so its top stays under the caption through the push) */
+const P3_CAM = { l: { fill: 1.0, v: 0.5, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: FILE_OLD ? 0.43 : 0.38, shift: 0, fov: 30 } };
 const P3_PUSH = 0.16;
 /** P3: the same kind of arc, the other way (degrees, over the push in and the ease back) */
 const P3_ARC = 4;
@@ -81,6 +82,11 @@ const PRE1_SPOT = { l: 0.86, p: 0.088 };
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = { P1: PRE1_SPOT, P2: PRE1_SPOT, P3: PRE1_SPOT };
 /** captions (HUD design units): top band, under the read-along in 9:16; size factor for A's caption() */
 const CAPTION = { l: { y: 64, w: 760, h: 92, k: 2.0, x: 0.5 }, p: { y: 236, w: 900, h: 140, k: 2.4, x: 0.5 } };
+/** P3's caption, "NOW IT KEEPS A SMALL FILE ON EVERY PERSON ON EARTH" (sweep 10 round 3): it comes in on "file" (`lead` s
+ *  before the word, over `fade` s; it came on "are" and was up for 0.6 s), and it has a clear place: 16:9 on the room left
+ *  of the phone (`x` = its centre, fraction of the frame's width; centred, its right end lay on the phone's top), 9:16 in
+ *  the gap between the read-along and the phone's top (at CAPTION's y it lay across the status bar) */
+const EVERYONE_CAP = { lead: 0.1, fade: 0.4, l: { ...CAPTION.l, x: 0.355 }, p: { ...CAPTION.p, y: 186, h: 124 } };
 /** 16:9: the read-along's x (the phone sits right of centre in P1 and P3, the words on the left) */
 const LYRIC_X = 0.27;
 /** the screen's brightness in these close shots (a white bubble at full brightness blooms out) */
@@ -214,7 +220,9 @@ const section: CinemaSection = {
       const F = phone.framing('screen', { fill: C.fill, v: C.v, fov: C.fov });
       const d = F.pos.distanceTo(F.target);
       // push in toward the lines as they type, then ease back out as the card joins the wall on "are"
-      const push = P3_PUSH * smooth(seg(t, b.p3, T.are)) * (1 - 0.8 * smooth(seg(t, T.are, T.end)));
+      // the push turns back as the card starts to shrink (on "you"; it was "are")
+      const turn = FILE_OLD ? T.are : T.you;
+      const push = P3_PUSH * smooth(seg(t, b.p3, turn)) * (1 - 0.8 * smooth(seg(t, turn, T.end)));
       const sh = right.clone().multiplyScalar(-C.shift * d * Math.tan(THREE.MathUtils.degToRad(C.fov / 2)) * (cin.W / cin.H));
       tgt = F.target.clone().add(sh);
       pos = arc(F.pos.clone().addScaledVector(n, -d * push).add(sh), tgt, P3_ARC * (smooth(seg(t, b.p3, T.end)) - 0.5));
@@ -237,7 +245,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const P = cin.portrait;
     const shot = shotAt(T, t);
-    const C = CAPTION[P ? 'p' : 'l'];
+    const C = shot === 'P3' && !FILE_OLD ? EVERYONE_CAP[P ? 'p' : 'l'] : CAPTION[P ? 'p' : 'l'];
     const draw = (text: string, k: number, id: string) => {
       if (k <= 0) return;
       const c = cin.hud;
@@ -245,12 +253,12 @@ const section: CinemaSection = {
       c.scale(C.k, C.k);
       const w = C.w / C.k;
       const h = C.h / C.k;
-      caption(c, { x: (cin.W / 2 - C.w / 2) / C.k, y: C.y / C.k, w, h }, text, { k, id });
+      caption(c, { x: (cin.W * C.x - C.w / 2) / C.k, y: C.y / C.k, w, h }, text, { k, id });
       c.restore();
       void h;
     };
     if (shot === 'P2') draw(PRE1.trained, smooth(seg(t, T.read0, T.read0 + 0.45)), 'mini/pre1/trained');
-    if (shot === 'P3') draw(PRE1.everyone, smooth(seg(t, T.are - 0.1, T.are + 0.35)), 'mini/pre1/everyone');
+    if (shot === 'P3') draw(PRE1.everyone, FILE_OLD ? smooth(seg(t, T.are - 0.1, T.are + 0.35)) : smooth(seg(t, T.file - EVERYONE_CAP.lead, T.file - EVERYONE_CAP.lead + EVERYONE_CAP.fade)), 'mini/pre1/everyone');
   },
 
   shutter: (ctx, t) => {

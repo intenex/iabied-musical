@@ -191,14 +191,29 @@ const JOBS_CAP = { in: 0.45, boxL: { x: 64, y: 56, w: 520, h: 176, k: 1.8 } };
 /** 16:9: where "Barely" sits in the cut-in: on the dark room under the caption, left of the phone (it sat on the
  *  Bus driver row) */
 const BARELY_LYRIC_L = { place: 0.56, x: 0.165, width: 0.27 };
-/** REPORT: the orb on "I made it" */
-const REPORT_PUSH = { lead: 0.06, dur: 1.0, size: { l: [430, 390], p: [700, 660] } };
+/** REPORT: the orb on "I made it", the song's twist (sweep 10 round 3: the whisper was the smallest line in the film and
+ *  lay on the phone: across its left bezel in 16:9, under "The new hire" in 9:16). The cut-in comes `lead` s before "I"
+ *  (0.14: the line is in by the time it is sung), then one slow push from size a to b. 16:9: the phone at the frame's right
+ *  (`offL`: where the spot left of the orb sits, fractions of the half-frame), so the dark room at the left is the line's
+ *  own place (`MADE_LYRIC_L`) under the caption (`REPORT_CAP`). 9:16: the phone's top about a fifth down the frame
+ *  (`offP`; it filled the frame and left the line no room), the line above it under the caption (`MADE_LYRIC_P`,
+ *  `REPORT_CAP_P`). The line holds its spot to the cut to HEALTH (`pin` in `brLook`). `?mnmade=0` on the URL shows the
+ *  old cut-in, caption and whisper */
+const MADE_OLD = typeof location !== 'undefined' && location.search.includes('mnmade=0');
+const REPORT_PUSH = MADE_OLD
+  ? { lead: 0.06, dur: 1.0, size: { l: [430, 390], p: [700, 660] }, offL: null, offP: null }
+  : { lead: 0.14, dur: 1.0, size: { l: [430, 390], p: [770, 730] }, offL: [0.66, 0.01] as [number, number], offP: [0, -0.18] as [number, number] };
+/** "I made it" on screen: where it stands and how large (`scale` multiplies the whisper's italic; the lead voice is 1) */
+const MADE_LYRIC_L = { place: 0.56, x: 0.215, width: 0.4, scale: 1.7 };
+const MADE_LYRIC_P = { place: 0.15, x: 0.5, width: 0.84, scale: 2.0 };
 /** 9:16: where the jobs line sits (beside the count, over the screen's black, above the first listing) */
 const JOBS_LYRIC_P = { place: 0.395, x: 0.665, width: 0.54 };
 /** 9:16: where "Barely" sits from its word (beside the "0 open" count, clear of the Night nurse row) */
 const BARELY_LYRIC_P = { place: 0.39, x: 0.68, width: 0.4 };
 /** 9:16: where the whisper sits during that cut-in (fraction of the frame height) */
 const REPORT_LYRIC_P = 0.775;
+/** the bridge's voices with the whisper at the twist line's size */
+const madeVoices = (scale: number): LyricLook => ({ voices: { ...VOICES.voices, whisper: { ...VOICES.voices!.whisper, scale } } });
 /** a cut-in's camera: 0 before its cut (on the frame's time), then the slow push's progress 0..1 (as `k + 1`) */
 function cutIn(frameT: number, t: number, word: number, push: { lead: number; dur: number }) {
   if (frameT < word - push.lead) return { on: false, k: 0 };
@@ -247,8 +262,21 @@ const CURE_GRADE = { sat: 0.8, exposure: 1.0 };
 /** CURE's grounding (sweep 10 round 3; the shared look's ambient occlusion and contact shadows, this shot only): the
  *  printer, the tray of vials and the label lay on the counter without a shadow and read as floating. `ao` 0..1.5 (the
  *  soft shade in creases and where a thing meets the counter), `contact` 0..1 (the short shadow at its foot).
- *  0 and 0 = off; `?mncure=0` on the URL shows the shot without them */
-const CURE_GROUND = typeof location !== 'undefined' && location.search.includes('mncure=0') ? { ao: 0, contact: 0 } : { ao: 0.7, contact: 0.6 };
+ *  0 and 0 = off; `?mncure=0` on the URL shows the shot without them. `aoL` is the occlusion in 16:9: 0, because there
+ *  the orb hangs over open counter and the occlusion drew a dark bar on the counter under it (the orb is a flat card
+ *  to the depth pass; found in round 3's second pass); 9:16 hides the orb's foot behind the printer and keeps `ao` */
+const CURE_GROUND = typeof location !== 'undefined' && location.search.includes('mncure=0') ? { ao: 0, aoL: 0, contact: 0 } : { ao: 0.7, aoL: 0, contact: 0.6 };
+/** CURE's light (sweep 10 round 3; the critic: "a flat grey table and unlit plastic", the one evenly lit frame in a night
+ *  film). The orb is the key now: its lilac light from the right (`orb` = its level at rest, `flare` what "choose" adds,
+ *  `reach` its distance) shapes the printer's top and side and pools on the counter under it; the pharmacy's ceiling panel
+ *  is a narrower, dimmer pool on the printer and the label (`overhead` = its level, `cone` its half angle in radians,
+ *  `soft` its edge), so the counter falls off into the dark behind and at the sides (`vignette`); `fill` is the soft front
+ *  light; `shell` is how much of the room the printer's plastic reflects (its env level). The label stays the brightest,
+ *  sharpest thing in the shot. `?mncurelight=0` on the URL shows the old even light */
+const CURE_LIGHT =
+  typeof location !== 'undefined' && location.search.includes('mncurelight=0')
+    ? { orb: 0.9, flare: 2.2, reach: 12, overhead: 9, cone: 0.5, soft: 0.85, fill: 0.35, vignette: 0.45, shell: [0.12, 0.15] }
+    : { orb: 4.2, flare: 2.6, reach: 9, overhead: 6.2, cone: 0.34, soft: 1.0, fill: 0.22, vignette: 0.6, shell: [0.2, 0.22] };
 /** the aperture as a fraction of the camera distance (shallow phone-camera focus); in the macro pushes it stops down */
 const APERTURE = 0.006;
 const APERTURE_MACRO = 0.0022;
@@ -271,8 +299,9 @@ const ROUTES_CAP = {
   l: { x: 1056, y: 56, w: 800, h: 126, k: 2 },
   p: { x: 64, y: 96, w: 952, h: 156, k: 2.15 },
 };
-/** REPORT's caption in 16:9: the push fills the left of the frame with the phone, so it sits to the phone's right */
-const REPORT_CAP = { x: 1500, y: 96, w: 380, h: 220, k: 1.7 };
+/** REPORT's caption in 16:9: on the dark room at the top left, over the twist line, in the wide and in the cut-in (a
+ *  narrower box than the other captions': the cut-in's phone starts at about 0.43 of the frame's width) */
+const REPORT_CAP = MADE_OLD ? { x: 1500, y: 96, w: 380, h: 220, k: 1.7 } : { x: 64, y: 56, w: 700, h: 126, k: 2 };
 /** ...and in 9:16 above the phone (at the usual spot it covered the status bar) */
 const REPORT_CAP_P = { x: 64, y: 28, w: 952, h: 122, k: 2.15 };
 /** ...as CHAIN's and CONTACTS' in 9:16: the whole phone below it, nothing under the plate */
@@ -533,7 +562,7 @@ const section: CinemaSection = {
         const oa = screenAnchor('report.orb', KIT.h);
         const sz = REPORT_PUSH.size[P ? 'p' : 'l'];
         // 16:9 centres just left of the orb; 9:16 keeps the screen's whole width (the slip-ups and the orb together)
-        cam = { ...cam, u: P ? 0.5 : oa.u - 0.12, v: oa.v + (P ? 0.17 : 0.08), size: lerp(sz[0], sz[1], ci.k), tilt: c[1].tilt };
+        cam = { ...cam, u: P ? 0.5 : oa.u - 0.12, v: oa.v + (P ? 0.17 : 0.08), size: lerp(sz[0], sz[1], ci.k), off: (P ? REPORT_PUSH.offP : REPORT_PUSH.offL) ?? cam.off, tilt: c[1].tilt };
       }
       phoneShot(ctx, phone, cam, macro);
       st.win.update({ t, amt: BR_WINDOW_AMT, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: BR_WINDOW_LENS });
@@ -575,7 +604,13 @@ const section: CinemaSection = {
       const flare = seg(t, T.choose - 0.05, T.choose + 0.2) * (1 - seg(t, T.them, T.themEnd + 0.4));
       st.orb.update({ center: oc, radius: CURE_ORB.r, t, breath: orbBreath(ctx.clock, t), core: CURE_ORB.core + CURE_ORB.coreFlare * flare, glow: CURE_ORB.glow, spin: t * 0.2 });
       st.orbLight.position.copy(oc).add(V(-0.3, 0.25, 0.2));
-      st.orbLight.intensity = 0.9 + 2.2 * flare;
+      st.orbLight.intensity = CURE_LIGHT.orb + CURE_LIGHT.flare * flare;
+      st.orbLight.distance = CURE_LIGHT.reach;
+      st.cure.overhead.intensity = CURE_LIGHT.overhead;
+      st.cure.overhead.angle = CURE_LIGHT.cone;
+      st.cure.overhead.penumbra = CURE_LIGHT.soft;
+      st.cure.fill.intensity = CURE_LIGHT.fill;
+      st.cure.shell.forEach((m, i) => (m.envMapIntensity = CURE_LIGHT.shell[i]));
       const c = P ? CURE_CAM.p : CURE_CAM.l;
       const slot = st.cure.slot;
       const pos = slot.clone().add(c.a.clone().lerp(c.b, minJerk(u)));
@@ -585,8 +620,8 @@ const section: CinemaSection = {
       cin.shot(pos, look, { fov: c.fov, focus: pos.distanceTo(lp), aperture: CURE_CAM.aperture });
       gradeRoom(ctx, CURE_GRADE.sat, CURE_GRADE.exposure);
       cin.grade.grain = 0.07;
-      cin.grade.vignette = 0.45;
-      cin.grade.ao = CURE_GROUND.ao;
+      cin.grade.vignette = CURE_LIGHT.vignette;
+      cin.grade.ao = P ? CURE_GROUND.ao : CURE_GROUND.aoL;
       cin.grade.contact = CURE_GROUND.contact;
     }
   },
@@ -657,11 +692,17 @@ function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: numbe
     // switch on fixed leads, up to 0.4 s early, moving a line that was still fully on screen)
     const at = { report: T.i - REPORT_PUSH.lead, scan: T.it - SCAN_PUSH.lead, jobs: T.barely - JOBS_PUSH.lead };
     const ts = spotTime(ctx.clock.lines, t, [...cutList(T).map((c) => c[1]), at.report, at.scan, at.jobs]);
-    const shot = shotAt(T, ts).id;
+    // REPORT holds its own spots on the picture's time, not the incoming line's (sweep 10 round 3): the twist line comes in
+    // with its cut-in and stays to the cut to HEALTH, and "Just a sore throat" waits for that cut (the spot used to move
+    // 3 or 4 frames early, so each line ghosted in over the shot before its own)
+    const pin = !MADE_OLD && shotAt(T, t).id === 'report';
+    const shot = pin ? 'report' : shotAt(T, ts).id;
+    const madeOn = pin ? t >= at.report : ts >= at.report;
     // 9:16 "Barely": in the empty space beside "0 open" (low, it covered a listing)
     if (P && shot === 'jobs' && ts >= at.jobs) return { ...VOICES, clearFirst: true, ...BARELY_LYRIC_P, pulse: 0.3 };
     // 9:16 "I made it": the phone fills the frame; the whisper sits in the gap above the comment card
-    if (P && shot === 'report' && ts >= at.report) return { ...VOICES, clearFirst: true, place: REPORT_LYRIC_P, pulse: 0.3 };
+    if (P && shot === 'report' && madeOn)
+      return MADE_OLD ? { ...VOICES, clearFirst: true, place: REPORT_LYRIC_P, pulse: 0.3 } : { ...madeVoices(MADE_LYRIC_P.scale), clearFirst: true, place: MADE_LYRIC_P.place, x: MADE_LYRIC_P.x, width: MADE_LYRIC_P.width, pulse: 0.3 };
     // 9:16 JOBS: the screen runs off the frame's foot, so "The androids…" sits beside the count, where "Barely" comes
     // (at the foot it lay on the listings)
     if (P && shot === 'jobs') return { ...VOICES, clearFirst: true, ...JOBS_LYRIC_P, pulse: 0.3 };
@@ -672,7 +713,8 @@ function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: numbe
     // 16:9: in the macro push on the footnote, the words drop below it
     if (!P && shot === 'scan' && ts >= at.scan) return { ...VOICES, clearFirst: true, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
     // 16:9: in the push to the orb on "I made it", the whisper sits low, under the cards
-    if (!P && shot === 'report' && ts >= at.report) return { ...VOICES, clearFirst: true, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 };
+    if (!P && shot === 'report' && madeOn)
+      return MADE_OLD ? { ...VOICES, clearFirst: true, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 } : { ...madeVoices(MADE_LYRIC_L.scale), clearFirst: true, place: MADE_LYRIC_L.place, x: MADE_LYRIC_L.x, width: MADE_LYRIC_L.width, pulse: 0.3 };
     // 16:9 HEALTH: the phone comes closest here: the words stay clear of its edge
     if (!P && shot === 'health') return { ...VOICES, clearFirst: true, place: 0.62, x: 0.22, width: 0.32, pulse: 0.3 };
     // 16:9: the phone sits right of centre and the words sit on the dark room at the left
