@@ -71,6 +71,7 @@ Record: `docs/progress/mv/sweep8/02.md`. The constants a later editor will want:
 
 ## Sweep 10 round 3 (2026-11-21: the critic's defects)
 Record: `docs/progress/mv/sweep10/02.md`. Each fix is one named constant:
+- **The pre-chorus tags stay with their own taunts:** `echoWithLead: true` in pre.ts `lyrics()` (the kit's option, docs/09-lyrics.md). Each "(Said the ...-god)" is sung over the start of the next taunt; it sits under its own taunt, which holds dimmed until the tag ends. Remove the flag and the tag sits under the next god's taunt.
 - **9:16 pre-chorus, older cards dimmed:** `OLD_CARD_DIM` (pre.ts; 0 = the old picture). In each card's shot the cards dealt earlier and their seals sit darker, so "CLAWS FANGS SNACK" doesn't compete with the read-along across the frame's foot (62.2-65.9). 16:9 untouched.
 - **Chorus 1's bootprint insert:** `BOOT_INSERT` (ch-one.ts; false). It was seven frames (79.60-79.83); off, the Moon shot holds to the slam3 cut.
 - **Chorus 1's slam3 insert framing (16:9):** `INSERT.d` 0.66 and `INSERT.lift` 0.075 (were 0.56 / 0.035): the cards ride higher, so "Walked on the moon..." and "AND YET!" sit on the board below them, not across RECORD: UNBEATEN. 9:16 (`dP`, `liftP`) unchanged.

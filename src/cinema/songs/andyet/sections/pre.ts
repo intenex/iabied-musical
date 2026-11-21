@@ -302,7 +302,10 @@ const section: CinemaSection = {
   lyrics(ctx, _t): LyricLook {
     const P = ctx.cin.portrait;
     // the taunts are the gods' choir: display caps, low over the near table; the attributions echo under
-    return { theme: 'night', font: 'display', place: P ? 0.84 : 'low', scale: P ? 0.9 : 0.95 };
+    // (echoWithLead, sweep 10 round 3: each "(Said the ...-god)" is sung over the start of the next god's taunt; it stays
+    // under its OWN taunt, which holds dimmed until the tag ends, and the pair rises as the next taunt takes the anchor.
+    // Before, the tag sat under the next taunt and credited the wrong god: critic3 defect 1)
+    return { theme: 'night', font: 'display', place: P ? 0.84 : 'low', scale: P ? 0.9 : 0.95, echoWithLead: true };
   },
 };
 export default section;
