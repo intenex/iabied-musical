@@ -190,6 +190,8 @@ export class HcStamp {
 export class InkPrint {
   readonly mesh: THREE.Mesh;
   private u: { uAmt: { value: number }; uSpread: { value: number } };
+  /** the impression's textures, colours and size, for laying it onto other things (LetterPile.inkDecal) */
+  readonly ink: { crisp: THREE.Texture; soft: THREE.Texture; color: THREE.Color; deep: THREE.Color; size: [number, number] };
   constructor(readonly cin: Cinema, words: string | string[], o: { w?: number; h?: number; border?: boolean; seed?: number; color?: THREE.ColorRepresentation } = {}) {
     const W = o.w ?? STAMP.dieL;
     const H = o.h ?? STAMP.dieW;
@@ -271,6 +273,7 @@ export class InkPrint {
         );
     };
     this.u = u;
+    this.ink = { crisp, soft, color: new THREE.Color(o.color ?? INK_RED), deep: new THREE.Color(HC.stampDeep), size: [W, H] };
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
     this.mesh.receiveShadow = true;
     this.mesh.renderOrder = 2;

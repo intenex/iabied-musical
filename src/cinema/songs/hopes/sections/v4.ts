@@ -91,6 +91,14 @@ const A_CUT_LEAD = 0.08;
 /** A: the rack focus to the orrery starts this long before "space" and takes RACK_DUR */
 const RACK_LEAD = 0.25;
 const RACK_DUR = 0.45;
+/** A, the low view: where the focus sits before the rack (share of the way to the orrery's Sun; round 3, the critic's AAA gap
+ *  1: at 0.8 the orrery arrived soft and stayed soft until "space") and the lens's aperture (was 0.006) */
+const A_LOW_FOCUS = 1.0;
+const A_LOW_AP = 0.0045;
+/** A, the low view: a warm practical behind the orrery, off frame left (offset from its foot, m), so its brass arms take a
+ *  rim and the desk behind it is lit, not black (round 3, the critic's AAA gap 1); colour, power, range. power 0 = off */
+const A_RIM = { at: [-0.3, 0.17, -0.16] as const, color: 0xffb070, power: [0.2, 0.08], range: 0.9 };
+/* (power: [16:9, 9:16]; in 9:16 the pool it lays on the desk reaches the read-along's band: keep that ground no lighter) */
 /** B: the planets resize over this long from "point-two" (a spring) */
 const RESIZE_FREQ = 1.1;
 /** B: the camera's arc round the orrery (angle from the front, radius, height; start → end) */
@@ -274,8 +282,8 @@ function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   }
   const rack = smooth(seg(t, T.space - RACK_LEAD, T.space - RACK_LEAD + RACK_DUR));
   // (the low view: focus settles on the orrery's Sun as "space" is sung)
-  const focus = lowView ? lerp(pos.distanceTo(tOrr) * 0.8, pos.distanceTo(tOrr), rack) : pos.distanceTo(tCard);
-  return { pos, tgt, fov: lowView ? A_LOW.fov[P ? 1 : 0] : P ? 44 : 34, focus, ap: lowView ? 0.006 : 0.004 };
+  const focus = lowView ? lerp(pos.distanceTo(tOrr) * A_LOW_FOCUS, pos.distanceTo(tOrr), rack) : pos.distanceTo(tCard);
+  return { pos, tgt, fov: lowView ? A_LOW.fov[P ? 1 : 0] : P ? 44 : 34, focus, ap: lowView ? A_LOW_AP : 0.004 };
 }
 
 function shotB(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
@@ -404,6 +412,7 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
 }
 
 // ---------------------------------------------------------------- section
+let RIM: THREE.PointLight | null = null;
 const section: CinemaSection = {
   async setup(ctx) {
     W = await getWorld(ctx);
@@ -416,6 +425,9 @@ const section: CinemaSection = {
       { t0: L[3] - CUT_LEAD, shot: 'D' },
     ];
     S = { T, spans: cuts.map((c, i) => ({ shot: c.shot, t0: c.t0, t1: cuts[i + 1]?.t0 ?? T.end })) };
+    RIM = new THREE.PointLight(A_RIM.color, 0, A_RIM.range, 2);
+    RIM.position.copy(PLACE.orrery).add(V(A_RIM.at[0], A_RIM.at[1], A_RIM.at[2]));
+    ctx.group.add(RIM);
   },
   samples: (_ctx, t) => (S ? SAMPLES[spanAt(t).shot] : 8),
   shutter: (_ctx, t) => {
@@ -438,6 +450,7 @@ const section: CinemaSection = {
     const sp = spanAt(sub.frameT);
     hideProps(w);
     w.orrery.group.visible = true;
+    if (RIM) RIM.intensity = 0;
     // the office: lamplit; props a shot doesn't want are hidden
     const stamping = sp.shot === 'D' ? slam(t, T.agrees + STAMP_LAG, D_SLAM).jolt : 0;
     // the tube's flap blows wide as A's card leaves and holds while its roll is in the mouth, then bounces shut
@@ -447,6 +460,7 @@ const section: CinemaSection = {
       case 'A':
         stageParams(t, T, sp, 'C');
         cam = shotA(ctx, t, T, sp, sub.frameT);
+        if (RIM) RIM.intensity = sub.frameT >= T.earth - A_CUT_LEAD ? A_RIM.power[cin.portrait ? 1 : 0] : 0;
         gradeOffice(cin, { exposure: A_EXPOSURE });
         break;
       case 'B':

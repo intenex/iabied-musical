@@ -87,6 +87,9 @@ const HOUND_FROM = 0.45;
 const HOUND_AT = 0.12;
 /** B: the caption board (stage-local x, y, z; sweep 8: low enough that the slate isn't printed across it as the camera drifts) */
 const BOARD_AT = new THREE.Vector3(-0.15, 0.155, -0.04);
+/** B, 9:16: the board sits this share of BOARD_AT.x from the middle (round 3, sweep 8's 9:16 note: at 0.6 its left edge
+ *  and the "w" of wolf ran past the frame at 58.9-59.4) */
+const BOARD_X_P = 0.5;
 /** C: the couch, the dog's walk along its seat ("muddy" → "couch"), the hound beside it, the shop card */
 const COUCH_X = -0.07;
 /** C: the muddy prints: how many on the seat and up the arm, and their size (m; a dog's paw is ~0.012 at this
@@ -477,7 +480,7 @@ const section: CinemaSection = {
     s.sold.update(t, T.breed);
     s.sold.group.visible = shot === 'C';
     // the flown cards (a little nearer the middle in 9:16)
-    s.board.group.position.set(P ? BOARD_AT.x * 0.6 : BOARD_AT.x, BOARD_AT.y, BOARD_AT.z);
+    s.board.group.position.set(P ? BOARD_AT.x * BOARD_X_P : BOARD_AT.x, BOARD_AT.y, BOARD_AT.z);
     s.shop.group.position.set(SHOP_AT.x, SHOP_AT.y, SHOP_AT.z);
     s.board.update(t, shot === 'B' ? easeInOutCubic(seg(t, T.not - 0.15, T.wolf + 0.1)) : 0);
     s.shop.update(t, shot === 'C' ? easeInOutCubic(seg(t, C.C + 0.05, C.C + 0.5)) : 0);

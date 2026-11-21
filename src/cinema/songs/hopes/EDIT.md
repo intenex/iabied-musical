@@ -58,6 +58,12 @@ Progress and defect list: `docs/progress/mv/07.md`. Rules this pass added (keep 
   | v4 C, 16:9 (72.9-74.8) | the line across his legs and desk | on the apron (0.95) | `LYRIC.C` (v4.ts) |
   | final B (145.6) | a one-frame veil at 0.18 on the button chord | 0.08, risen and fallen over 0.4 s | `BUTTON_VEIL` (final.ts) |
   | 9:16 final A (138.2-141.6) | the line across the cabinet's lower shelf, then a jump to B's top place mid-line | at B's place (0.16) throughout | `LYRIC_A_P` (final.ts) |
+  | intro E, 16:9 (12.3-13.8) | "The hopes!" at 0.9 straddled the broadside's edge and the leather, its shade a smudge on the paper | at the top (0.09) over the dark desk and the tray's front; low again from 0.3 s before "And" | `HOPES_P`, `HOPES_X_LEAD` (intro.ts) |
+  | patter I/J (115.8-116.4) | the giant NO was one translucent layer floating over the letters, the blotter and the bare desk | printed on the letters themselves (the pile's shader, `LetterPile` `decal` + `inkDecal`, from the `InkPrint`'s textures), broken at each letter's edge, nothing on the leather; `?noink=0` shows the layer | `NO_ON_LETTERS` (patter.ts) |
+  | 9:16 v3 B (58.9-59.4) | the wolf → dog board's left edge past the frame | nearer the middle | `BOARD_X_P` (v3.ts) |
+  | 9:16 coda A/B (147-150) | "But would" and "death?" across the drawer handles | on the desk's dark front above them (0.78) | `AB_LYRIC_P` (coda.ts) |
+  | v4 A, the low view (67.7-69.2) | the orrery arrived soft and stayed soft until "space", alone in black | in focus from the cut, stopped down a little; a warm practical behind it off frame left gives the brass arms a rim and lays a pool on the desk (weaker in 9:16, where the pool reaches the read-along's band). A try with the shared desk reflection room (`envRoom(cin, 'desk')` on the orrery's shiny parts) dulled the warm brass and was reverted | `A_LOW_FOCUS`, `A_LOW_AP`, `A_RIM` (v4.ts; `A_RIM.power` 0 = off) |
+  | chorus C (88.2-90.2) | the rack to the glass left its hope soft and half behind the near card | the lens stops down and focuses just short of the glass; the glass rises with the rack so its hope reads whole | `RACK_C_AP`, `RACK_C_NEAR`, `RACK_C_LIFT` (chorus.ts) |
 
 ## Song order
 | time | section | builder | file |
