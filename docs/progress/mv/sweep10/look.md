@@ -147,15 +147,17 @@ Owed from earlier rounds (after the four jobs): the lens fill's 9:16 clip and a 
 
 Default hash after every change: render these frames at 1920x1080 with `render/frames.ts` and compare `shasum` (first 12 hex) to this table. (gohard 80.26 and hopes 69.82 left the table: both films switch look options on now, so they no longer prove the default path. Ladder's frame changed with the film, not with the renderer.)
 
-| frame | sha |
-|---|---|
-| quiz-3d 34.49 | 5f7b9e062cdd |
-| world-3d 54.58 | 65481ec66c1e |
-| ladder-3d 120.18 | a1d4c973a5a4 |
+| frame | sha at `84f068ddd` (round 3) | before (round 2) |
+|---|---|---|
+| quiz-3d 34.49 | 47d9afbf55b9 | 5f7b9e062cdd (the film changed: the crowd) |
+| world-3d 54.58 | fe58f6128a2a | 65481ec66c1e (the film changed) |
+| ladder-3d 120.18 | a1d4c973a5a4 | a1d4c973a5a4 |
 
 ## Gated head
 
-`a786a6e69` (round 2, step 7: `aoReach`). Before it: `0d9312c99` (round 2, step 6: `capLight`), `14eaf978b` (round 2, step 5: `bloomCap`), `2381e25ef` (round 2, step 4: `filmToe`), `bf823cbc0` (round 2, step 3: `aoWidth`), `f6ba3c44b` (round 2, step 2: `aoAngle`), `5716386e9` (round 2, step 1: grounding holds near the lens), `25a7effd3` (the lens fill, `grade.dofFill`) and batch 1 (`20a7f08f8`: grounding and the film curve), the last two on main.
+`84f068ddd` (round 3, step 1: round 2's three commits landed on `origin/mv9-base` of 2026-11-21). The look files are byte-identical to `a786a6e69` (`git diff a786a6e69 84f068ddd` on `cinema.ts`, `look.glsl.ts`, `post.glsl.ts`, `atmosphere.ts`, `dust.ts`, `glsl/`, `kit/` is empty); ladder 120.18 still hashes `a1d4c973a5a4`; quiz and world changed with their films, so the table above holds the new shas. `aoReach` pairs on two films: No. 09 at 40.0 (round 2) and No. 05 at 32.3 (`aoreach-icecream-32.3-ao0.5-reach0.02.jpg`: the wide dark flank on the scoops goes, the crease between them stays).
+
+Before it: `a786a6e69` (round 2, step 7: `aoReach`). Before it: `0d9312c99` (round 2, step 6: `capLight`), `14eaf978b` (round 2, step 5: `bloomCap`), `2381e25ef` (round 2, step 4: `filmToe`), `bf823cbc0` (round 2, step 3: `aoWidth`), `f6ba3c44b` (round 2, step 2: `aoAngle`), `5716386e9` (round 2, step 1: grounding holds near the lens), `25a7effd3` (the lens fill, `grade.dofFill`) and batch 1 (`20a7f08f8`: grounding and the film curve), the last two on main.
 
 - `npx tsc --noEmit -p .` clean.
 - Default path byte-identical: quiz 34.49, world 54.58 and ladder 120.18 hash the same before `5716386e9`, after it, and after `f6ba3c44b`; quiz and world again after the merge `cc5c080e2`, after `bf823cbc0`, after `2381e25ef` and after `14eaf978b`; all three after `0d9312c99`; quiz and world after `a786a6e69`.
