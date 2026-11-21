@@ -74,7 +74,7 @@ const PAPER_LYRIC_HOLD = 0.12;
 const FACE_LYRIC_SHADE = { a: 0.7, y: 0.84, rx: 0.36, rxP: 0.55, ry: 0.13, fade: 0.25 };
 /** sub-frames per frame */
 const SAMPLES = 12;
-/** shot F's verdict: the PARAMETERS VISIBLE 100.000 % line over UNDERSTOOD 0.000%, its size (px, 16:9 / 9:16), colour
+/** shot F's verdict: the NUMBERS VISIBLE 100.000 % line over UNDERSTOOD 0.000%, its size (px, 16:9 / 9:16), colour
  *  and height above the big line: legible, a step quieter than UNDERSTOOD (it was 14 px in the dim grey, tiny and
  *  faint, 92.0-94.3; mv-sweep-3) */
 const VERDICT_VISIBLE = { size: 30, sizeP: 30, color: HUD.bone, up: 80 };
