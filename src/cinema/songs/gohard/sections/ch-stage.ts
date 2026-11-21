@@ -196,6 +196,123 @@ export class Stage {
 }
 
 // ---------------------------------------------------------------- the vault
+/**
+ * LOOK (sweep 10 round 3): the vault as brushed steel plate with seams and bolts, its door a lathe-turned face with a
+ * painted wheel that has seen use (`&ghvault=0` on the URL shows the plain grey panels and the plain red ring again).
+ */
+export const STEEL = {
+  /** the plate: its colour; how deep the brushing shows in tone and in gloss; the tone step from plate to plate */
+  color: 0x2b2e35,
+  brush: 0.4,
+  gloss: 0.5,
+  tone: 0.26,
+  /** the seam round each plate: its width (m) and how dark; the catch-light on a plate's upper edge; the bolts' lift */
+  seam: 0.05,
+  seamDark: 0.75,
+  bevel: 0.9,
+  bolt: 1.7,
+  /** the key's long streak across the brushing (0 = none) and how tight it is (higher = narrower) */
+  streak: 0.01,
+  streakTight: 55,
+  /** the board's red bounced into the low plates (0 = none), up to this height (m) */
+  bounce: 0.5,
+  bounceH: 1.4,
+  /** the wheel's and ring's paint: how much is chipped and rubbed to the steel (0 = new paint), and the grime in it */
+  wear: 0.55,
+  grime: 0.35,
+  /** the door's face: the depth of its lathe rings */
+  lathe: 0.3,
+};
+const VAULT_ON = lookFlag('ghvault');
+const OBJ_VERT = (sh: { vertexShader: string }, extra = '', extraMain = '') =>
+  sh.vertexShader
+    .replace('#include <common>', `#include <common>\nvarying vec3 vPp; varying vec3 vWp; ${extra}`)
+    .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>\nvPp = position; vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; ${extraMain}`);
+/** a wall plate: brushed along its length, a dark seam round it, a catch-light on its upper edge, bright bolt heads */
+function plateMat(pw: number, ph: number, u: Record<string, THREE.IUniform>) {
+  const m = new THREE.MeshPhysicalMaterial({ color: STEEL.color, roughness: 0.42, metalness: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.3, envMapIntensity: 0.25 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = OBJ_VERT(sh, 'attribute float aPl; varying float vPl; varying vec3 vT;', 'vPl = aPl; vT = (modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPp; varying vec3 vWp; varying float vPl; varying vec3 vT; uniform vec3 uKP, uKC; float ghBrush; float ghFace;${NOISE2}`)
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `#include <color_fragment>
+        float sy = vPp.y * 150.0;
+        ghBrush = mix(spn(vec2(vPp.x * 1.1 + vPl * 7.3, sy)) * 0.6 + spn(vec2(vPp.x * 4.0 + vPl * 3.1, sy * 2.7)) * 0.4, 0.5, smoothstep(0.35, 1.1, fwidth(sy)));
+        float sBroad = spn(vPp.xy * vec2(1.6, 2.4) + vPl * 11.0);
+        float sTone = sph(vec2(vPl, 1.3));
+        float sFace = step(abs(vPp.z), ${(WALL_T / 2 + 0.001).toFixed(4)});
+        ghFace = sFace;
+        float sEdge = min(${(pw / 2).toFixed(4)} - abs(vPp.x), ${(ph / 2).toFixed(4)} - abs(vPp.y));
+        float sSeam = (1.0 - smoothstep(0.0, ${STEEL.seam.toFixed(4)}, sEdge)) * sFace;
+        float sBev = (1.0 - smoothstep(0.004, 0.02, ${(ph / 2).toFixed(4)} - vPp.y)) * sFace;
+        diffuseColor.rgb *= (1.0 - ${STEEL.brush.toFixed(3)} * (ghBrush - 0.5) - 0.3 * (sBroad - 0.5)) * (1.0 - ${(STEEL.tone / 2).toFixed(3)} + ${STEEL.tone.toFixed(3)} * sTone)
+          * (1.0 - ${STEEL.seamDark.toFixed(3)} * sSeam * sSeam) * (1.0 + ${STEEL.bevel.toFixed(3)} * sBev) * mix(${STEEL.bolt.toFixed(3)}, 1.0, sFace);
+        // the board's red comes back up off the lacquer into the low plates
+        float sB = ${STEEL.bounce.toFixed(3)} * (1.0 - smoothstep(0.0, ${STEEL.bounceH.toFixed(3)}, vWp.y - ${TABLE_Y.toFixed(4)}));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(2.3, 0.7, 0.62), sB);`,
+      )
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (1.0 + ${STEEL.gloss.toFixed(3)} * (ghBrush - 0.5) * 2.0), 0.05, 1.0);`)
+      .replace(
+        '#include <opaque_fragment>',
+        /* glsl */ `{
+          // the key's highlight drawn out across the brushing: one long soft streak down each lit wall
+          vec3 sL = normalize(uKP - vWp);
+          vec3 sV = normalize(cameraPosition - vWp);
+          vec3 sN = normalize(inverseTransformDirection(normal, viewMatrix));
+          float sTH = dot(normalize(vT), normalize(sL + sV));
+          float sK = pow(max(0.0, 1.0 - sTH * sTH), ${STEEL.streakTight.toFixed(1)}) * max(dot(sN, sL), 0.0) * sqrt(max(dot(sN, sV), 0.0));
+          outgoingLight += uKC * (sK * ${(STEEL.streak * lookNum('ghstreak', 1)).toFixed(5)} * (0.5 + ghBrush) * ghFace * smoothstep(0.0, 0.9, vWp.y - ${TABLE_Y.toFixed(4)}));
+        }
+        #include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => 'gh-ch-plate-v1';
+  return m;
+}
+/** the wheel's and ring's red paint, chipped to the steel where hands and years have been at it */
+function paintMat() {
+  const m = new THREE.MeshPhysicalMaterial({ color: GH.red.clone(), roughness: 0.3, clearcoat: 1, envMapIntensity: 0.1 });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = OBJ_VERT(sh);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPp; varying vec3 vWp; float ghChip;${NOISE2}`)
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `#include <color_fragment>
+        float pc = spn(vPp.xy * 23.0 + vPp.z * 31.0) * 0.55 + spn(vPp.xy * 61.0 + vPp.z * 17.0) * 0.45;
+        ghChip = smoothstep(${(1 - STEEL.wear * 0.5).toFixed(3)}, ${(1 - STEEL.wear * 0.5 + 0.05).toFixed(3)}, pc);
+        float pg = spn(vPp.xy * 5.0 + 2.0);
+        diffuseColor.rgb *= 1.0 - ${STEEL.grime.toFixed(3)} * pg * pg;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.21, 0.23), ghChip);`,
+      )
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.55, ghChip);')
+      .replace('#include <lights_fragment_begin>', 'material.clearcoat *= 1.0 - ghChip;\n#include <lights_fragment_begin>');
+  };
+  m.customProgramCacheKey = () => 'gh-ch-paint-v1';
+  return m;
+}
+/** the door's face: turned on a lathe, so fine rings run round its centre */
+function latheMat() {
+  const m = new THREE.MeshPhysicalMaterial({ color: 0x33363c, roughness: 0.34, metalness: 0.8, clearcoat: 0.3, envMapIntensity: 0.35 });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = OBJ_VERT(sh);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPp; varying vec3 vWp; float ghRing;${NOISE2}`)
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `#include <color_fragment>
+        float lr = length(vPp.xy) * 120.0;
+        ghRing = mix(spn(vec2(lr, 0.5)) * 0.65 + spn(vec2(lr * 3.1, 4.5)) * 0.35, 0.5, smoothstep(0.35, 1.1, fwidth(lr)));
+        diffuseColor.rgb *= 1.0 - ${STEEL.lathe.toFixed(3)} * (ghRing - 0.5) * 2.0;`,
+      )
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (0.75 + 0.5 * ghRing), 0.05, 1.0);');
+  };
+  m.customProgramCacheKey = () => 'gh-ch-lathe-v1';
+  return m;
+}
 const WALL_H = 2.9;
 const WALL_T = 0.22;
 /** the breach's burst (ch2, ch3; sweep 7 pass 3): a panel flies out at BURST_OUT[0] + BURST_OUT[1] x (1 - its distance
@@ -241,6 +358,12 @@ interface Panel {
 }
 export class Vault {
   readonly group = new THREE.Group();
+  private keyU: Record<string, THREE.IUniform> = { uKP: { value: new THREE.Vector3(-5, 10, 5) }, uKC: { value: new THREE.Color(0, 0, 0) } };
+  /** the plates' streak follows a light rig's key (ChessLights.studio) */
+  setStudio(S: Studio) {
+    this.keyU.uKP.value = S.keyP;
+    this.keyU.uKC.value = S.keyC;
+  }
   readonly panels: Panel[] = [];
   private mat: THREE.MeshPhysicalMaterial;
   private rimMat: THREE.MeshPhysicalMaterial;
@@ -252,11 +375,13 @@ export class Vault {
   readonly door = new THREE.Group();
   private wheel = new THREE.Group();
   constructor() {
-    this.mat = new THREE.MeshPhysicalMaterial({ color: 0x1c1d21, roughness: 0.38, metalness: 0.55, clearcoat: 0.6, envMapIntensity: 0.25 });
-    this.rimMat = new THREE.MeshPhysicalMaterial({ color: GH.red.clone(), roughness: 0.3, clearcoat: 1, envMapIntensity: 0.1 });
     const half = this.inner + WALL_T / 2;
     const cols = 6;
     const rows = 3;
+    const plateW = (2 * (half + WALL_T / 2)) / cols - 0.03;
+    const plateH = WALL_H / rows - 0.03;
+    this.mat = VAULT_ON ? plateMat(plateW, plateH, this.keyU) : new THREE.MeshPhysicalMaterial({ color: 0x1c1d21, roughness: 0.38, metalness: 0.55, clearcoat: 0.6, envMapIntensity: 0.25 });
+    this.rimMat = VAULT_ON ? paintMat() : new THREE.MeshPhysicalMaterial({ color: GH.red.clone(), roughness: 0.3, clearcoat: 1, envMapIntensity: 0.1 });
     for (let w = 0; w < 4; w++) {
       const yaw = (w * Math.PI) / 2; // 0 far (-z), 1 right (+x), 2 near (+z), 3 left (-x)
       const len = 2 * (half + WALL_T / 2);
@@ -264,7 +389,12 @@ export class Vault {
         for (let r = 0; r < rows; r++) {
           const pw = len / cols - 0.03;
           const ph = WALL_H / rows - 0.03;
-          const g = panelGeo(pw, ph);
+          let g = panelGeo(pw, ph);
+          if (VAULT_ON) {
+            // its own copy, so each plate can carry its number (its tone and its place in the brushing stay with it as it flies)
+            g = g.clone();
+            g.setAttribute('aPl', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(w * 100 + c * 10 + r), 1));
+          }
           const m = new THREE.Mesh(g, this.mat);
           m.castShadow = true;
           m.receiveShadow = true;
@@ -280,7 +410,7 @@ export class Vault {
       // the red lip along the top of each wall
     }
     {
-      const steel = new THREE.MeshPhysicalMaterial({ color: 0x2a2c31, roughness: 0.3, metalness: 0.8, clearcoat: 0.5, envMapIntensity: 0.35 });
+      const steel = VAULT_ON ? latheMat() : new THREE.MeshPhysicalMaterial({ color: 0x2a2c31, roughness: 0.3, metalness: 0.8, clearcoat: 0.5, envMapIntensity: 0.35 });
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.1, 64).rotateX(Math.PI / 2), steel);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.055, 12, 64), this.rimMat);
       ring.position.z = 0.05;
@@ -303,6 +433,19 @@ export class Vault {
         this.wheel.add(sp);
       }
       this.door.add(disc, ring, this.wheel, ...bolts);
+      if (VAULT_ON) {
+        // the gap the door sits in, and the two hinge barrels it swings on
+        const gap = new THREE.Mesh(new THREE.TorusGeometry(1.085, 0.022, 8, 64), new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.9, envMapIntensity: 0 }));
+        gap.position.z = 0.0;
+        this.door.add(gap);
+        for (const sy of [-0.5, 0.5]) {
+          const hb = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 20), steel);
+          hb.position.set(-1.14, sy, 0.07);
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.035), steel);
+          leaf.position.set(-0.98, sy, 0.065);
+          this.door.add(hb, leaf);
+        }
+      }
       this.door.traverse((o) => ((o as THREE.Mesh).castShadow = true));
       this.group.add(this.door);
     }

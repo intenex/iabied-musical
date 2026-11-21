@@ -207,6 +207,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const plates = new Plates();
   const slam = await SlamType.create(CHORUS.slam.top, CHORUS.slam.big);
   const vault = new Vault();
+  vault.setStudio(lights.studio); // the key's streak on the brushed plates (ch-stage.ts STEEL.streak)
   const threat = new ChessArrow(GH.redHot.clone(), { width: 0.14, glow: 1.4 });
   const trapA = new ChessArrow(GH.blue.clone(), { width: 0.1, glow: 1.6 });
   const trapB = new ChessArrow(GH.blue.clone(), { width: 0.1, glow: 1.6 });
