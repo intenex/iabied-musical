@@ -530,6 +530,8 @@ export interface FrameState {
   vast?: number;
   glint?: number;
   lod?: number;
+  /** 0..1: the panel under a macro lens (wl-stitch MACRO_LOOK: the work, its linen, the needle and its thread); default 0 */
+  macro?: number;
 }
 
 type AnchorName = 'panel' | 'it' | 'itLabel' | 'if' | 'ifStart' | 'sun' | 'thesis' | 'caption' | 'race' | 'lead' | 'needle' | 'rest' | 'tools' | 'label' | 'roll' | 'top';
@@ -1072,7 +1074,20 @@ export class WlFrame {
     this.bloomMat.uniforms.uBloom.value = (s.bloom ?? 1) * FRAME.bloom.k;
     this.bloomMat.uniforms.uVast.value = s.vast ?? 0;
     for (const m of this.goldMats) m.uniforms.uGlint.value = s.glint ?? 0;
+    // under a macro lens (MACRO_LOOK): the work's fibres, the linen's weave, mirror steel, plied gilt, and the needle's
+    // and its thread's soft shade on the linen
+    const macro = s.macro ?? 0;
+    this.work.macro = macro;
+    this.linen.macro = macro;
+    this.needle.setMacro(macro, macro > 0 ? this.normal() : undefined);
     this.poseNeedle(s.needle ?? { mode: 'parked' }, t);
+    const nd = this.needle;
+    if (macro > 0 && nd.group.visible) {
+      const caps = [{ a: nd.body.position.clone(), b: nd.eye(), r: nd.r }];
+      const th = nd.tail.mesh.visible ? nd.tail.samples(4) : [];
+      for (let k = 0; k + 1 < th.length; k++) caps.push({ a: th[k], b: th[k + 1], r: nd.tail.width * 0.5 });
+      this.linen.ground(caps);
+    } else this.linen.ground([]);
     if (this.debugHide.has('needle')) this.needle.group.visible = false;
     if (this.debugHide.has('bite')) this.bite.mesh.visible = false;
   }

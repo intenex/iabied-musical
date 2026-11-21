@@ -64,6 +64,9 @@ const LEAN = 0.8;
 const PUSH = 0.05;
 /** how long a vignette's caption takes to stitch from its word (s) */
 const CAP_DUR = 0.42;
+/** AND THEN THEY LIVE WELL in gold: couched from `lead` s before "Live" to `end` s after "well!" (sweep 10 round 3:
+ * it was 0 and 0.4, and the walk had left before it could be read) */
+const WELL_CAP = { lead: 0.15, end: 0.3 };
 /** sweep 7, the contact lens (stitch-order.ts): what holds a figure up is stitched before the figure. The bath: the
  *  father kneeling, the tub, the children in it, the jug in his hand (shares of the bath's window around "Bathe") */
 const BATHE_ORDER: StitchGroup[] = [['life.bathe.dad', 1], ['life.bathe.tub', 0.7], ['life.bathe.child', 1], ['life.bathe.jug', 0.3]];
@@ -191,7 +194,7 @@ const section: CinemaSection = {
     for (const id of ['life.speak.letter', 'life.speak.pillar', 'life.speak.voter', 'life.speak.ballot']) work.schedule(id, T.up, T.done);
     work.schedule('life.speak.vote.cap', T.up + 0.05, T.done + 0.35);
     work.schedule('life.well', T.live - 0.35, T.live + 0.25);
-    work.schedule('life.well.cap', T.live, T.well + 0.4);
+    work.schedule('life.well.cap', T.live - WELL_CAP.lead, T.well + WELL_CAP.end);
     // each vignette: its figures stitched around the word, its caption with the word (so it reads while the shot holds)
     const vig = (id: string, w: number, a = 0.3, b = 0.8) => {
       work.schedule(`life.${id}`, w - a, w + b);

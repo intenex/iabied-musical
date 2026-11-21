@@ -92,10 +92,13 @@ export interface StitchBase {
   color: string;
   id?: string;
   seq?: number;
+  /** m: a stem, split, running or stem-lettered item lies this much higher, over a laid ground's couching rows (they
+   * cut through it otherwise: v3's tag on the submarine's room). Default 0 */
+  raise?: number;
 }
 export type Stitch =
   | (StitchBase & { kind: 'stem' | 'split' | 'running' | 'gilt'; path: P2[]; closed?: boolean; width?: number; rows?: number })
-  | (StitchBase & { kind: 'laid' | 'satin'; poly: P2[]; holes?: P2[][]; angle?: number; couch?: string; width?: number; spacing?: number; metal?: boolean })
+  | (StitchBase & { kind: 'laid' | 'satin'; poly: P2[]; holes?: P2[][]; angle?: number; couch?: string; width?: number; spacing?: number; metal?: boolean; /** false: a laid ground with no couching rows (lettering couched over it holds it down; rows would cut the letters) */ couched?: boolean })
   | (StitchBase & { kind: 'knot'; at: P2[]; size?: number })
   | (StitchBase & { kind: 'cross'; cells: P2[]; cell?: number })
   | (StitchBase & { kind: 'ink'; path: P2[]; width?: number; opacity?: number })
@@ -420,6 +423,38 @@ export class ClothSurface {
   }
 }
 
+// ---------------------------------------------------------------- THE MACRO LOOK (the kit's shaders below read it)
+/**
+ * THE NEEDLEWORK UNDER A MACRO LENS (sweep 10 round 3, critic 19 AAA gap 1; EDIT.md › Look). One shot puts the medium
+ * a hand's width from the lens (the prayer's P5, 236.4-240.1: the needle at the IF's first stitch), and there the kit's
+ * threads were smooth moulded tubes, the gold a glowing orange hose, the needle a white streak. A work, its linen, a
+ * needle and its thread each take a `macro` level (0..1; 0 = the frames as before, and every other shot leaves it 0):
+ *   wool: `fibre` the fibres' streaks along each ply (tone and a little relief), `crease` how far the two plies read as
+ *     two round strands with a sharp crease between them (not a soft wave), `stray` loose light fibres, `halo` how far
+ *     the fuzz stands off the thread (× its radius, added to the shell);
+ *   stitch shadows: under the lens the cloth's front is lit by the room, a big soft source, so a stitch sinks into a
+ *     small soft shadow: its reach is at most `throw` × the thread's width, its blur at least `soft`, and `shadow`
+ *     scales its darkness (linen shows in the gaps between threads, not black);
+ *   linen: `weave` × the weave's relief, `gapDark` how much darker the gaps between its threads fall;
+ *   the gold thread on the needle: two plies of gilt strip wound on silk (`lobe` the plies' relief in the thread's
+ *     outline, `wraps` turns of the strip per twist), lit as metal: the room mirrored, small glints on the crowns, no
+ *     glow. `goldBody` and `goldPeak` are its body's and its brightest glint's level against the linen beside it (a
+ *     soft shoulder between them: gold never outshines the cloth by more than `goldPeak`), `goldGain` the level in;
+ *   the needle: polished steel (`steelEnv` the room in it, `steelSpec` the lights' own line down the shaft, `steelCloth`
+ *     how much of the linen its far flanks mirror), and `ground` its and its thread's soft shadow on the linen
+ *     (occlusion where they near the cloth).
+ * A/B without editing: `?wlmacro=0` (off: the frames as before round 3's second builder).
+ */
+export const MACRO_LOOK = {
+  fibre: 0.34, crease: 0.85, stray: 0.5, halo: 0.45,
+  throw: 0.5, soft: 0.75, shadow: 0.6,
+  weave: 2.2, gapDark: 0.2,
+  lobe: 0.2, wraps: 5, goldBody: 0.62, goldPeak: 1.45, goldGain: 0.5,
+  steelEnv: 0.9, steelSpec: 0.8, steelCloth: 0.75, ground: 0.8,
+};
+const MACRO_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlmacro') === '0');
+const MLK = (v: number) => v.toFixed(4);
+
 // ---------------------------------------------------------------- THE LINEN
 /**
  * LINEN WITH RELIEF FROM A STEP BACK (sweep 10, lift 2; EDIT.md › Look). The weave's bump fades below about a pixel a
@@ -461,6 +496,7 @@ const LINEN_FRAG = /* glsl */ `
 ${HALL_GLSL}
 uniform vec3 uLinen; uniform vec3 uLinenB; uniform vec3 uLining; uniform float uAge; uniform float uPitch; uniform float uLod;
 uniform vec4 uRect; uniform float uSeams[12]; uniform float uNSeams; uniform float uHem; uniform float uBack;
+uniform float uMacro; uniform vec3 uCapA[4]; uniform vec3 uCapB[4]; uniform float uCapR[4]; uniform float uCapN;
 varying vec2 vQ; varying vec3 vW; varying vec3 vN; varying vec3 vX;
 float h11(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
 // plain weave height field (g in thread units): warp runs along y, weft along x; each goes over, then under
@@ -496,13 +532,19 @@ void main(){
   float Hy = weave(g + vec2(0.0, e), wt2, tn2);
   vec3 X = normalize(vX); vec3 Y = normalize(cross(N, X)) * (front ? 1.0 : -1.0);
   X = normalize(cross(Y, N));
-  float bump = 0.55 * (1.0 - lod);
+  // (MACRO_LOOK.weave: under the macro lens the weave stands in relief)
+  float bump = 0.55 * (1.0 - lod) * (1.0 + (${MLK(MACRO_LOOK.weave)} - 1.0) * uMacro);
   vec3 n = normalize(N - (X * (Hx - H) + Y * (Hy - H) * (front ? 1.0 : -1.0)) / e * bump);
   // colour: unbleached flax, each thread its own tone, gaps dark, shives, age mottle
   float thr = mix(tone.y, tone.x, warpTop);
   vec3 col = mix(uLinenB, uLinen, 0.55 + 0.45 * thr);
   float gap = 1.0 - smoothstep(0.02, 0.32, H);
   col *= mix(1.0, mix(0.42, 0.88, lod), gap);
+  if (uMacro > 0.0) {
+    // MACRO_LOOK: each linen thread's own fibres (streaks along it), its flanks falling into the gaps
+    float fl = mix(vnoise(vec3(g.x * 0.8, g.y * 7.0, 3.0)), vnoise(vec3(g.x * 7.0, g.y * 0.8, 6.0)), warpTop);
+    col *= 1.0 + ((fl - 0.5) * 0.3 - ${MLK(MACRO_LOOK.gapDark)} * (1.0 - smoothstep(0.1, 0.75, H))) * uMacro * (1.0 - lod);
+  }
   float sh = step(0.985, vnoise(vec3(vQ.x * 260.0, vQ.y * 34.0, 9.0))) * step(0.5, vnoise(vec3(vQ * 900.0, 2.0)));
   col = mix(col, uLining * 0.45, sh * (1.0 - lod) * 0.8);
   float mott = fbm3(vec3(vQ * 2.2, 4.0));
@@ -557,12 +599,38 @@ ${
   }
 `
     : ''
-}  vec3 c = col * irr;
+}  float capK = 1.0;
+  if (uCapN > 0.5) {
+    // MACRO_LOOK.ground: the needle and its thread over the cloth: a soft shade where they near it (the room's
+    // light they block), and their shadow from the key where the key lights this side
+    float kf; float ks; vec3 K = hallKey(vW, N, kf, ks);
+    float kd = dot(K, N); float keep = 1.0; float shd = 0.0;
+    for (int i = 0; i < 4; i++) {
+      if (float(i) >= uCapN) break;
+      vec3 a = uCapA[i]; vec3 u = uCapB[i] - a; float r = uCapR[i]; float A = max(dot(u, u), 1e-10);
+      vec3 pa = vW - a;
+      float d = length(pa - u * clamp(dot(pa, u) / A, 0.0, 1.0));
+      keep *= 1.0 - 0.8 * clamp(1.6 * r / max(d, 1.6 * r), 0.0, 1.0) * smoothstep(14.0 * r, 2.0 * r, d);
+      if (kd > 0.02) {
+        float Bq = dot(u, K); float Dq = dot(u, -pa); float Eq = dot(K, -pa);
+        float den = A - Bq * Bq;
+        float sq = den > 1e-12 ? clamp((Bq * Eq - Dq) / den, 0.0, 1.0) : 0.0;
+        float tr = max(dot(a + u * sq - vW, K), 0.0);
+        sq = clamp(dot(vW + K * tr - a, u) / A, 0.0, 1.0);
+        float dr = length(a + u * sq - (vW + K * tr));
+        float bl = r * 0.35 + tr * (0.03 + ks * 0.5);
+        shd = max(shd, (1.0 - smoothstep(r - bl, r + bl, dr)) * smoothstep(0.02, 0.2, kd));
+      }
+    }
+    capK = mix(1.0, keep * (1.0 - shd * kf * 0.85), ${MLK(MACRO_LOOK.ground)});
+    irr *= capK;
+  }
+  vec3 c = col * irr;
   vec3 hv = normalize(V + uSunDir);
   float an = pow(max(0.0, 1.0 - abs(dot(mix(Y, X, 1.0 - warpTop), hv))), 18.0) * (1.0 - lod) * 0.25;
   c += uSunCol * sunMask(vW) * an * 0.12;
   float tr = mix(0.18, 0.62, gap) * mix(1.0, 0.32, lod) + 0.12 * lod;
-  c += col * vec3(1.0, 0.86, 0.62) * hallTrans(vW, N) * tr * uBack;
+  c += col * vec3(1.0, 0.86, 0.62) * hallTrans(vW, N) * tr * uBack * mix(1.0, capK, 0.6);
   gl_FragColor = vec4(wlSafe(hallFog(c, vW)), 1.0);
 }`;
 
@@ -611,6 +679,11 @@ export class Linen {
         uNSeams: { value: Math.min(12, o.seams?.length ?? 0) },
         uHem: { value: o.hem === false ? 0 : 1 },
         uBack: { value: 1 },
+        uMacro: { value: 0 },
+        uCapA: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) },
+        uCapB: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) },
+        uCapR: { value: [0, 0, 0, 0] },
+        uCapN: { value: 0 },
       },
       vertexShader: LINEN_VERT,
       fragmentShader: LINEN_FRAG,
@@ -626,6 +699,24 @@ export class Linen {
   /** how much light comes through this linen from behind (1 = physical; ramp it for a reveal) */
   set backlit(v: number) {
     this.mat.uniforms.uBack.value = v;
+  }
+  /** 0..1: the linen under a macro lens (MACRO_LOOK: the weave in relief, each thread's fibres); 0 = as ever */
+  set macro(k: number) {
+    this.mat.uniforms.uMacro.value = MACRO_ON ? k : 0;
+  }
+  /**
+   * Things lying over this linen that shade it (MACRO_LOOK.ground): up to four capsules in world space (a needle's
+   * shaft, pieces of its thread). Pass [] for none (the default; the frames as ever).
+   */
+  ground(caps: { a: THREE.Vector3Like; b: THREE.Vector3Like; r: number }[]) {
+    const u = this.mat.uniforms;
+    const n = MACRO_ON ? Math.min(4, caps.length) : 0;
+    for (let i = 0; i < n; i++) {
+      (u.uCapA.value[i] as THREE.Vector3).copy(caps[i].a as THREE.Vector3);
+      (u.uCapB.value[i] as THREE.Vector3).copy(caps[i].b as THREE.Vector3);
+      u.uCapR.value[i] = caps[i].r;
+    }
+    u.uCapN.value = n;
   }
 }
 
@@ -707,13 +798,41 @@ export const BACKGLOW = { soft: 0.06, k: 0.35 };
  *     close-ups show blue, ochre and red wool (sweep 10 round 3, critic 19 #4). [0, 0] = no fade (as before round 3).
  *   `flat`: 0..1, how much the far view's wool is lit as the cloth it lies on (the cloth's normal for the thread's
  *     own, and an even occlusion), so far figures are colour blocks on linen, not their threads' dark flanks.
+ *   `clear`: [a, b]: a stitch's shadow and needle holes are a decal on the linen, pulled toward the lens by a polygon
+ *     offset that grows with the cloth's slope to the eye (it keeps the decal off the linen's own facets). Down the
+ *     gallery that pull is centimetres, far more than a thread's height, so the SHADOWS DREW OVER THE THREADS that
+ *     cast them: the stitched people at 186.5 and 243 were black cut-outs in both aspects, whatever the threads'
+ *     own shading did (sweep 10 round 3, critic 19 #4; `far` and `flat` above only lit what was under that black).
+ *     Now a shadow fades as the pull (the offset's factor, 2, × the eye-distance's step over one pixel) nears its
+ *     thread's height over the linen along the eye's ray: whole where that height is b × the pull or more, gone at
+ *     a ×. Close shots are untouched at 1080p (the pull there is a fraction of a thread); a half-size probe has
+ *     pixels twice as big, so it fades sooner than the film does. [0, 0] = off. A/B: `&wlclear=0`.
  * A/B without editing: `?wlthread=0` (all off, the frames as before sweep 10), `&wlfar=0` (the far fade off).
  */
-export const THREAD_LOOK = { lustre: 0.6, bias: 0.34, power: 7, white: 0.05, proud: 0.55, throw: 0.55, soft: 0.3, far: [0.7, 2.2] as [number, number], flat: 0.7 };
+export const THREAD_LOOK = { lustre: 0.6, bias: 0.34, power: 7, white: 0.05, proud: 0.55, throw: 0.55, soft: 0.3, far: [0.7, 2.2] as [number, number], flat: 0.7, clear: [1.0, 1.5] as [number, number] };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlclear') === '0') THREAD_LOOK.clear = [0, 0];
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlfar') === '0') THREAD_LOOK.far = [0, 0];
 if (typeof location !== 'undefined' && (new URLSearchParams(location.search).get('wlfar') ?? '').includes(':')) THREAD_LOOK.far = new URLSearchParams(location.search).get('wlfar')!.split(':').map(Number) as [number, number];
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlthread') === '0') Object.assign(THREAD_LOOK, { lustre: 0, proud: 0, throw: 0, soft: 9 });
 const TLK = { on: THREAD_LOOK.lustre > 0 || THREAD_LOOK.proud > 0, f: (v: number) => v.toFixed(4) };
+/**
+ * THE PICTURE LAMPS RAKE THE WORK (sweep 10 round 3, critic 19 AAA gap 2; EDIT.md › Look). Before the sun the key is
+ * the row of lamps over the hanging (wl-light ROW), and they stand out in the room: their light meets the cloth at
+ * about 45 degrees, nearly frontal, so in the verses' close-ups (16.7-71.7) a fill's shadow hid under its own outline
+ * and each laid thread was lit alike on both sides: a pattern printed on the cloth. For the RELIEF ONLY (the stitches'
+ * shadows on the linen, each thread's lit and shaded flank, the lustre) the lamps are taken as hung close over the
+ * cloth: their light's share along the cloth is kept and its share into it divided by `gain`, so a stitch's shadow
+ * reaches `gain` × as far down the linen and a thread's upper flank lifts as its lower one falls. The cloth's own
+ * light, its exposure and its colours are untouched. `soft`: the least blur of those longer shadows (a picture
+ * lamp's hood is a small soft source: the shadow must read as a shadow, not as a thicker outline). `proud`: × the
+ * THREAD_LOOK.proud flank under these lamps. `rows`: how far each thread's flanks fall into the valley between it
+ * and its neighbours (so a laid fill reads as rows of thread, not as its plies' chevrons), whole where a thread is
+ * `px[1]` pixels wide or more, gone at `px[0]`. gain 1 = all off (the frames as before). A/B: `?wlrowrake=1`.
+ */
+export const ROW_RAKE = { gain: 2.6, soft: 0.5, proud: 2.2, rows: 0.4, px: [3, 6] as [number, number] };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('wlrowrake')) ROW_RAKE.gain = Number(new URLSearchParams(location.search).get('wlrowrake'));
+const ROW_RAKE_GLSL = (K: string, N: string, soft: string) =>
+  ROW_RAKE.gain !== 1 ? `if (abs(${soft} - 0.10) < 0.005) ${K} = normalize(${K} - ${N} * dot(${K}, ${N}) * ${(1 - 1 / ROW_RAKE.gain).toFixed(4)});` : '';
 const RAKE_GLSL = /* glsl */ `
 float sunMaskSoft(vec3 p){
   vec3 a = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)));
@@ -777,7 +896,7 @@ void main(){
 const THREAD_FRAG = /* glsl */ `
 ${HALL_GLSL}
 ${RAKE_GLSL}
-uniform float uLod; uniform float uFuzz; uniform float uShell; uniform float uFade; uniform vec3 uFadeCol;
+uniform float uLod; uniform float uMacro; uniform float uFuzz; uniform float uShell; uniform float uFade; uniform vec3 uFadeCol;
 varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vU; varying float vTh; varying vec3 vCol;
 varying vec4 vMeta; varying float vE; varying float vWid; varying float vUnder; varying vec3 vNc;
 void main(){
@@ -796,6 +915,24 @@ void main(){
   float ply = 0.5 + 0.5 * cos(ph);
   float fib = vnoise(vec3(vU / pitch * 7.0 - vTh * 4.0, vTh * 3.0 + vMeta.x * 17.0, vU * 900.0));
   float slope = -sin(ph) * (1.0 - lod);
+  // MACRO_LOOK: under the macro lens the two plies are two round strands with a sharp crease between them, and each
+  // ply shows its fibres: streaks along it (a little against the twist), in tone and in relief
+  float micro = uMacro * (1.0 - lod);
+  float fibT = 0.0; float strayF = 0.0;
+  if (micro > 0.0) {
+    float hp = 0.5 * ph;
+    float crown = abs(cos(hp));
+    ply = mix(ply, crown, micro * ${MLK(MACRO_LOOK.crease)});
+    slope = mix(slope, -sin(hp) * sign(cos(hp)) * 1.3, micro * ${MLK(MACRO_LOOK.crease)});
+    float ac = vTh * 7.0 + vU / pitch * 2.2 + vMeta.x * 40.0;
+    float al = vU / pitch * 3.1 - vTh * 0.6;
+    float f1 = vnoise(vec3(ac, al, vMeta.x * 13.0));
+    float f2 = vnoise(vec3(ac * 2.3 + 5.0, al * 1.7, vMeta.x * 29.0));
+    float f1b = vnoise(vec3(ac + 0.6, al, vMeta.x * 13.0));
+    fibT = (f1 * 0.62 + f2 * 0.38 - 0.5) * micro;
+    n = normalize(n + B * (f1b - f1) * 0.9 * micro * ${MLK(MACRO_LOOK.fibre)} / 0.34);
+    strayF = smoothstep(0.80, 0.93, vnoise(vec3(ac * 1.4 + 11.0, al * 0.45, vMeta.x * 53.0))) * micro * ${MLK(MACRO_LOOK.stray)};
+  }
   n = normalize(n + (T * 0.55 + B * 0.2) * slope * (gilt ? 0.8 : 0.6));
   // abrash: hand-dyed lots streak a little inside a fill; each thread its own tone
   vec3 base = vCol * (0.9 + 0.13 * vnoise(vec3(vW * 22.0 + vMeta.x * 3.0)) + 0.1 * (fract(vMeta.x * 91.7) - 0.5));
@@ -809,7 +946,14 @@ void main(){
   }
   float detail = mix(0.58 + 0.42 * ply, 0.8, lod);
   detail *= mix(0.88 + 0.24 * fib, 1.0, lod);
+  if (micro > 0.0) {
+    // the crease between the plies is a narrow dark line (not half the thread in shade), the fibres streak the dye
+    detail = mix(detail, mix(0.42, 1.0, pow(ply, 0.6)) * (0.9 + 0.2 * fib), micro * ${MLK(MACRO_LOOK.crease)});
+    detail *= 1.0 + fibT * 2.0 * ${MLK(MACRO_LOOK.fibre)};
+  }
   float ao = mix(0.5, 1.0, vE) * mix(0.72, 1.0, smoothstep(-0.6, 0.4, vUnder));
+  // (MACRO_LOOK: each row is round: its flanks fall into the valley between it and its neighbours)
+  if (micro > 0.0) ao *= mix(1.0, mix(1.0, 0.46, smoothstep(0.25, 0.74, abs(cos(vTh)))), micro);
   vec3 col;
   if (gilt) {
     // a metal strip wound on a yellow silk core: bright wraps, darker gaps
@@ -858,17 +1002,31 @@ ${
       // THREAD_LOOK: the lustre along the thread and the proud flank, both from the key
       float kf; float ksoft;
       vec3 K = hallKey(vW, ncl, kf, ksoft);
+      ${ROW_RAKE_GLSL('K', 'ncl', 'ksoft')}
       float tl = dot(T, K); float tv = dot(T, V);
       float kk = pow(max(sqrt(max(1.0 - tl * tl, 0.0)) * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), ${TLK.f(THREAD_LOOK.power)});
       float lus = kk - ${TLK.f(THREAD_LOOK.bias)}; lus = lus < 0.0 ? lus * near : lus;
       col += (base + ${TLK.f(THREAD_LOOK.white)}) * irr * kf * ${TLK.f(THREAD_LOOK.lustre)} * lus * ao;
       float pr = ${TLK.f(THREAD_LOOK.proud)} * kf * (dot(n, K) - dot(ncl, K)) * (ksoft < 0.02 ? 1.0 - rakeW(ncl) : 1.0) * near;
+${
+  ROW_RAKE.gain !== 1
+    ? `      if (abs(ksoft - 0.10) < 0.005) {
+        // ROW_RAKE: under the picture lamps the flank lifts and falls more, and each thread's sides sink into the
+        // valley beside it, where a thread is wide enough on screen to show them
+        float wide = smoothstep(${TLK.f(ROW_RAKE.px[0])}, ${TLK.f(ROW_RAKE.px[1])}, vWid / max(max(length(dFdx(vW)), length(dFdy(vW))), 1e-7));
+        pr *= mix(1.0, ${TLK.f(ROW_RAKE.proud)}, wide);
+        col *= 1.0 - ${TLK.f(ROW_RAKE.rows)} * wide * (1.0 - uMacro) * smoothstep(0.3, 0.74, abs(cos(vTh)));
+      }`
+    : ''
+}
       col *= clamp(1.0 + pr, 0.45, 1.6);
       col = max(col, 0.0);
     }
     // sheen: fibres catching the light at grazing angles (silk is glossier)
     float rim = pow(max(0.0, 1.0 - abs(dot(n, V))), silk ? 2.0 : 3.0);
     col += base * irr * rim * (silk ? 0.45 : 0.22);
+    // MACRO_LOOK.stray: loose fibres lying on the thread catch the light
+    col += (base * 0.6 + 0.12) * irr * strayF * ao + (base * 0.7 + 0.05) * irr * max(fibT, 0.0) * 1.1 * ao;
     if (silk) col += hallSpec(vW, n, V, 0.35) * 0.06 * ply;
     // backlit fibres glow (forward scattering), under the window's bars' soft shadows (BACKGLOW)
     float fwd = pow(max(dot(-V, uSunDir), 0.0), 5.0);
@@ -878,6 +1036,12 @@ ${
     // the fuzz halo: loose fibres standing off the thread
     float hair = vnoise(vec3(vU / pitch * 16.0 + vTh * 2.0, vTh * 11.0, vMeta.x * 31.0 + vU * 1500.0));
     float sil = pow(max(0.0, 1.0 - abs(dot(normalize(vN), V))), 2.0);
+    if (micro > 0.0) {
+      // under the macro lens the halo is single hairs, long and thin, lying a little across the thread
+      float hm = vnoise(vec3(vU / pitch * 7.0 + vTh * 10.0, vTh * 26.0 - vU / pitch * 34.0, vMeta.x * 31.0));
+      hair = mix(hair, 0.62 + (hm - 0.5) * 1.5, micro);
+      sil = mix(sil, sqrt(sil), micro * 0.6);
+    }
     float a = smoothstep(0.62, 0.9, hair) * sil * uFuzz * (1.0 - lod) * (gilt ? 0.0 : 1.0) * vE;
     if (a < 0.01) discard;
     gl_FragColor = vec4(wlSafe(col * 1.35), clamp(a * 0.45, 0.0, 1.0));
@@ -893,7 +1057,7 @@ ${SCHED_GLSL}
 ${HALL_GLSL}
 ${RAKE_GLSL}
 attribute vec4 iAB; attribute vec4 iDim; attribute vec4 iMeta; attribute float iHide;
-uniform vec2 uOrigin; uniform float uRelief; uniform float uBack;
+uniform vec2 uOrigin; uniform float uRelief; uniform float uBack; uniform float uMacro;
 varying vec2 vQ; varying vec4 vAB; varying vec4 vDim; varying vec4 vMeta; varying vec3 vW; varying vec2 vOffS; varying vec2 vOffK;
 varying float vFrac; varying float vSoft; varying float vState; varying float vInk; varying float vTrans;
 void main(){
@@ -919,6 +1083,8 @@ void main(){
   vec3 X = clothAxisX(); vec3 Y = clothAxisY();
   float frac; float soft;
   vec3 K = hallKey(Pm, N, frac, soft);
+  bool rowKey = abs(soft - 0.10) < 0.005;
+  ${ROW_RAKE_GLSL('K', 'N', 'soft')}
   if (${RAKE.shadow ? 'true' : 'false'} && soft < 0.02) {
     // the sun is the key (RAKE): at a graze its shadow takes away the sun the linen gets (Linen wraps it, 0.25)
     vec3 LU = vec3(0.3, 0.55, 0.15);
@@ -937,6 +1103,13 @@ void main(){
     if (l > 1e-7 && l < want) vOffS *= want / l;
     soft = min(soft, ${TLK.f(THREAD_LOOK.soft)});
   }
+  if (rowKey && ${ROW_RAKE.gain !== 1 ? 'true' : 'false'}) soft = max(soft, ${ROW_RAKE.soft.toFixed(3)});
+  if (uMacro > 0.0 && kind < 0.5) {
+    // MACRO_LOOK: under the macro lens a stitch sinks into a small soft shadow (the room lights the cloth's front)
+    float hk = iDim.y * uRelief; float l = length(vOffS) * hk; float want = ${MLK(MACRO_LOOK.throw)} * iDim.x;
+    if (l > want) vOffS *= mix(1.0, want / l, uMacro);
+    soft = mix(soft, max(soft, ${MLK(MACRO_LOOK.soft)}), uMacro);
+  }
   vFrac = frac; vSoft = soft;
   // a back thread shows through the linen as a shadow, as much as the light comes from behind
   vec3 Nf = clothNormal(mid);
@@ -954,7 +1127,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * vec4(W, 1.0);
 }`;
 const DECAL_FRAG = /* glsl */ `
-uniform vec3 uInkTint; uniform float uRelief; uniform float uInkLod; uniform float uInkOp;
+uniform vec3 uInkTint; uniform float uRelief; uniform float uInkLod; uniform float uInkOp; uniform float uMacro;
 varying vec2 vQ; varying vec4 vAB; varying vec4 vDim; varying vec4 vMeta; varying vec3 vW; varying vec2 vOffS; varying vec2 vOffK;
 varying float vFrac; varying float vSoft; varying float vState; varying float vInk; varying float vTrans;
 float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -1008,6 +1181,7 @@ void main(){
     float dk = min(capsule(vQ, a, mk, w * 0.5), capsule(vQ, mk, b, w * 0.5));
     float ao = 1.0 - smoothstep(-0.0002, 0.0005, dk);
     dark = sun * vFrac * 0.85 + ao * 0.16 * (1.0 - vFrac * 0.6);
+    dark *= mix(1.0, ${MLK(MACRO_LOOK.shadow)}, uMacro);
   }
   // the needle holes at both ends (the linen dimples; after unpicking, dark pinholes with the fibres pushed aside)
   float rH = w * (vState > 1.5 ? 0.24 : 0.3);
@@ -1016,6 +1190,17 @@ void main(){
   float ring = (1.0 - smoothstep(0.0, 0.00035, min(ha, hb))) - hole;
   if (vState > 1.5) dark = max(dark, hole * 0.72 - ring * 0.0) ;
   else dark = max(dark, hole * 0.35);
+${
+  THREAD_LOOK.clear[1] > 0
+    ? `  if (vState < 1.5) {
+    // THREAD_LOOK.clear: never draw a stitch's shadow over the stitch (the polygon offset's pull against its height)
+    vec3 Vd = vW - cameraPosition; float Dd = length(Vd);
+    float cosT = max(abs(dot(normalize(cross(dFdx(vW), dFdy(vW))), Vd / Dd)), 0.02);
+    float pull = 2.0 * max(abs(dFdx(Dd)), abs(dFdy(Dd)));
+    dark *= smoothstep(${TLK.f(THREAD_LOOK.clear[0])}, ${TLK.f(THREAD_LOOK.clear[1])}, max(h, 0.0005) / cosT / max(pull, 1e-7));
+  }`
+    : ''
+}
   float lift = vState > 1.5 ? ring * 0.06 : 0.0;
   float mm = 1.0 - dark + lift;
   gl_FragColor = vec4(vec3(isnan(mm) ? 1.0 : clamp(mm, 0.0, 1.2)), 1.0);
@@ -1161,6 +1346,7 @@ export class StitchWork {
       uOrigin: { value: at },
       uRelief: { value: o.relief ?? 1 },
       uLod: { value: 0 },
+      uMacro: { value: 0 },
     };
     this.common = common;
     // threads (instanced tubes) and decals (instanced quads on the linen): see upload()
@@ -1315,6 +1501,12 @@ export class StitchWork {
     this.tMat.uniforms.uFade.value = k;
     this.fMat.uniforms.uFade.value = k;
   }
+  /** 0..1: the work under a macro lens (MACRO_LOOK: fibres, creased plies, small soft stitch shadows); 0 = as ever */
+  set macro(k: number) {
+    const m = MACRO_ON ? k : 0;
+    this.common.uMacro.value = m;
+    this.fMat.uniforms.uInflate.value = 0.35 + MACRO_LOOK.halo * m;
+  }
   /** how strongly the back's threads show through the linen when the light comes from behind (1 = physical) */
   set backlit(k: number) {
     this.dMat.uniforms.uBack.value = k;
@@ -1381,7 +1573,7 @@ export class StitchWork {
   private compile(it: Stitch, seq: number) {
     if (it.kind === 'text') {
       const L = layoutText(it.text, it.box, { style: it.style, align: it.align, valign: it.valign, maxCap: it.maxCap, minCap: it.minCap, id: it.id ?? 'stitch/text', width: it.width, dots: it.dots });
-      L.items.forEach((sub, k) => this.compile({ ...sub, color: it.color, id: `${it.id ?? 'text'}.${k}` } as Stitch, seq + k * 1e-4));
+      L.items.forEach((sub, k) => this.compile({ ...sub, color: it.color, id: `${it.id ?? 'text'}.${k}`, ...(it.raise ? { raise: it.raise } : {}) } as Stitch, seq + k * 1e-4));
       return;
     }
     const fromT = this.T.length;
@@ -1419,7 +1611,7 @@ export class StitchWork {
             const wob = hj(3) * w * 0.16;
             const a: P2 = [A.p[0] + nA[0] * (ro - sl + wob), A.p[1] + nA[1] * (ro - sl + wob)];
             const b: P2 = [B.p[0] + nB[0] * (ro + sl + wob), B.p[1] + nB[1] * (ro + sl + wob)];
-            const lift = it.kind === 'stem' ? (k % 2) * w * 0.12 : 0;
+            const lift = (it.kind === 'stem' ? (k % 2) * w * 0.12 : 0) + (it.raise ?? 0);
             const hide = this.covers.length ? this.coverAt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) : -1;
             this.thread(item, a, b, w * (1 + hj(4) * 0.14), lift, col, KIND.wool, { hide });
           }
@@ -1506,7 +1698,7 @@ export class StitchWork {
             this.thread(item, back([xa, y]), back([xb, y]), tw, it.kind === 'satin' ? w * 0.18 : 0, metal ? metalAlb(it.color) : col, metal ? KIND.gilt : it.kind === 'satin' ? KIND.wool : KIND.laid, { hide, dive });
           }
         }
-        if (it.kind === 'laid') {
+        if (it.kind === 'laid' && it.couched !== false) {
           // couching threads across them, each tacked down by tiny stitches
           const cc = alb(it.couch ?? it.color);
           const sp = it.spacing ?? STITCH.couch;
@@ -2047,12 +2239,33 @@ export function crossCells(cells: [number, number][], pitch = STITCH.cell, origi
 // ---------------------------------------------------------------- THE NEEDLE and free threads
 const STEEL_FRAG = /* glsl */ `
 ${HALL_GLSL}
+uniform float uMacro; uniform vec3 uClothN; uniform vec3 uClothCol; uniform vec3 uAxis;
 varying vec3 vW; varying vec3 vN; varying vec2 vUv2;
 void main(){
   vec3 V = normalize(cameraPosition - vW);
   vec3 n = normalize(vN);
   vec3 spec = hallSpec(vW, n, V, 0.16);
   vec3 col = vec3(0.32, 0.33, 0.35) * hallIrr(vW, n) * 0.25 + spec * vec3(0.62, 0.63, 0.66);
+  if (uMacro > 0.0) {
+    // MACRO_LOOK: polished steel is a mirror. Down the shaft it shows the dim room behind the lens (a dark grey), the
+    // key's own image as a hard line with a soft foot, and on its far flanks the bright linen it lies over; drawn wire
+    // has faint streaks along it. Levels are set against the linen beside it (ref), so it reads at any exposure
+    vec3 LU = vec3(0.3, 0.55, 0.15);
+    float ref = max(dot(hallIrrSoft(vW, V, 0.25), LU) * 0.75, 1e-5);
+    vec3 ax = normalize(uAxis);
+    float kf; float ks; vec3 K = hallKey(vW, V, kf, ks);
+    vec3 h = normalize(K + V); vec3 hp = normalize(h - ax * dot(h, ax) + n * 1e-4);
+    float streak = vnoise(vec3(vUv2.x * 70.0, vUv2.y * 5.0, 3.0));
+    float nh = max(dot(normalize(n + cross(n, ax) * (streak - 0.5) * 0.08), hp), 0.0);
+    float line = pow(nh, 140.0); float foot = pow(nh, 9.0);
+    float s = max(dot(n, V), 0.0);
+    float flank = smoothstep(0.7, 0.2, s) * step(0.5, dot(uClothN, uClothN));
+    vec3 tint = hallIrrSoft(vW, V, 0.25) / max(dot(hallIrrSoft(vW, V, 0.25), LU), 1e-5);
+    vec3 m = vec3(0.80, 0.83, 0.88) * tint * ref * (0.26 * ${MLK(MACRO_LOOK.steelEnv)} + (0.3 * foot + 1.5 * line) * ${MLK(MACRO_LOOK.steelSpec)});
+    m += uClothCol / max(dot(uClothCol, LU), 1e-5) * tint * ref * flank * 0.8 * ${MLK(MACRO_LOOK.steelCloth)};
+    m *= 0.92 + 0.16 * streak;
+    col = mix(col, m, uMacro);
+  }
   gl_FragColor = vec4(wlSafe(col), 1.0);
 }`;
 const SIMPLE_VERT = /* glsl */ `
@@ -2065,10 +2278,13 @@ export class Needle {
   readonly body: THREE.Mesh;
   readonly tail: Strand;
   readonly len: number;
+  readonly r: number;
+  private readonly mat: THREE.ShaderMaterial;
   constructor(o: { thread?: string; gilt?: boolean; len?: number; r?: number } = {}) {
     this.len = o.len ?? 0.045;
     const L = this.len;
     const r = o.r ?? 0.00045;
+    this.r = r;
     // profile along +y: the point at y = 0, the eye near y = L
     const prof: THREE.Vector2[] = [];
     const N = 28;
@@ -2083,8 +2299,12 @@ export class Needle {
     }
     const g = new THREE.LatheGeometry(prof, 14);
     g.computeVertexNormals();
-    const mat = new THREE.ShaderMaterial({ uniforms: { ...HALL_U }, vertexShader: SIMPLE_VERT, fragmentShader: STEEL_FRAG });
-    this.body = new THREE.Mesh(g, mat);
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { ...HALL_U, uMacro: { value: 0 }, uClothN: { value: new THREE.Vector3() }, uClothCol: { value: alb(WL.linen) }, uAxis: { value: new THREE.Vector3(0, 1, 0) } },
+      vertexShader: SIMPLE_VERT,
+      fragmentShader: STEEL_FRAG,
+    });
+    this.body = new THREE.Mesh(g, this.mat);
     this.body.frustumCulled = false;
     // the eye: a dark slot through the head
     const eye = new THREE.Mesh(new THREE.BoxGeometry(r * 0.7, L * 0.07, r * 2.6), new THREE.MeshBasicMaterial({ color: 0x050403 }));
@@ -2094,12 +2314,24 @@ export class Needle {
     this.tail = new Strand({ color: o.thread ?? (o.gilt ? WL.gold : WL.madder), gilt: o.gilt, width: o.gilt ? STITCH.gilt * 1.4 : STITCH.wool });
     this.group.add(this.tail.mesh);
   }
+  /**
+   * 0..1: the needle and its thread under a macro lens (MACRO_LOOK: mirror steel, a plied gilt thread); 0 = as ever.
+   * `clothN`: the normal of the cloth it works over (its far flanks mirror the linen).
+   */
+  setMacro(k: number, clothN?: THREE.Vector3Like) {
+    const m = MACRO_ON ? k : 0;
+    this.mat.uniforms.uMacro.value = m;
+    if (clothN) (this.mat.uniforms.uClothN.value as THREE.Vector3).copy(clothN as THREE.Vector3);
+    else (this.mat.uniforms.uClothN.value as THREE.Vector3).set(0, 0, 0);
+    this.tail.macro = m;
+  }
   /** tip: where the point is (world); eyeDir: from the tip toward the eye; threadTo: the tail's path from the eye */
   pose(o: { tip: THREE.Vector3Like; eyeDir: THREE.Vector3Like; threadTo?: THREE.Vector3[]; visible?: boolean }) {
     this.group.visible = o.visible ?? true;
     const d = new THREE.Vector3().copy(o.eyeDir as THREE.Vector3).normalize();
     this.body.position.copy(o.tip as THREE.Vector3);
     this.body.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+    (this.mat.uniforms.uAxis.value as THREE.Vector3).copy(d);
     if (o.threadTo && o.threadTo.length) {
       const eye = new THREE.Vector3().copy(o.tip as THREE.Vector3).addScaledVector(d, this.len * 0.93);
       this.tail.set([eye, ...o.threadTo]);
@@ -2119,7 +2351,7 @@ export class Needle {
 
 const STRAND_FRAG = /* glsl */ `
 ${HALL_GLSL}
-uniform vec3 uCol; uniform float uGilt; uniform float uW;
+uniform vec3 uCol; uniform float uGilt; uniform float uW; uniform float uMacro;
 varying vec3 vW; varying vec3 vN; varying vec2 vUv2;
 void main(){
   vec3 V = normalize(cameraPosition - vW);
@@ -2129,6 +2361,38 @@ void main(){
   vec3 col;
   if (uGilt > 0.5) col = uCol * (hallSpec(vW, n, V, 0.25) * 1.5 + hallIrr(vW, n) * 0.18) * (0.6 + 0.4 * ply);
   else col = uCol * hallIrrSoft(vW, n, 0.4) * (0.62 + 0.38 * ply) + uCol * hallIrr(vW, n) * pow(max(0.0, 1.0 - abs(dot(n, V))), 3.0) * 0.25;
+  if (uMacro > 0.0 && uGilt > 0.5) {
+    // MACRO_LOOK: two plies of gilt strip wound on yellow silk. Each ply is a round strand (a sharp crease between
+    // them), the strip's turns run across it with the silk showing in their joins; it is lit as metal: the room
+    // mirrored, small glints where a crown faces a light, and no light of its own
+    vec3 dpx = dFdx(vW); vec3 dpy = dFdy(vW); vec2 dux = dFdx(vUv2); vec2 duy = dFdy(vUv2);
+    vec3 T = dpx * duy.y - dpy * dux.y;
+    T = normalize(T - n * dot(T, n) + n * 1e-6);
+    vec3 B = normalize(cross(n, T));
+    float hp = 0.5 * ph;
+    float crown = abs(cos(hp));
+    float wph = (vUv2.x * ${MLK(MACRO_LOOK.wraps)} + vUv2.y * 2.0) * 6.2831853;
+    float join = smoothstep(0.80, 0.97, 0.5 + 0.5 * cos(wph));
+    vec3 n2 = normalize(n + (T * 0.6 + B * 0.25) * (-sin(hp) * sign(cos(hp))) * 1.1 + (T * 0.8 - B * 0.3) * (-sin(wph)) * 0.16);
+    vec3 gold = uCol * vec3(1.0, 0.93, 0.74);
+    vec3 irr = hallIrr(vW, n2);
+    vec3 metal = gold * (hallSpec(vW, n2, V, 0.2) * 1.2 + wlEnvR(vW, reflect(-V, n2), 0.3) * 0.7 + irr * 0.22);
+    // a satin sheen along the twist: each crown brightest where it turns to the lens and the key
+    float kf; float ks; vec3 K = hallKey(vW, V, kf, ks);
+    float sheen = pow(max(dot(n2, normalize(K + V)), 0.0), 6.0);
+    metal *= 0.55 + 1.6 * sheen;
+    metal *= mix(0.3, 1.0, smoothstep(0.0, 0.5, crown));
+    vec3 core = vec3(0.50, 0.33, 0.09) * irr * 0.6 * mix(0.5, 1.0, crown);
+    vec3 m = mix(metal, core, join * 0.75) * ${MLK(MACRO_LOOK.goldGain)};
+    // gold never outshines the cloth beside it by more than goldPeak: a soft shoulder from its body's level up
+    vec3 LU = vec3(0.3, 0.55, 0.15);
+    float ref = max(dot(hallIrrSoft(vW, V, 0.25), LU) * 0.75, 1e-5);
+    float lo = ${MLK(MACRO_LOOK.goldBody)} * ref; float span = (${MLK(MACRO_LOOK.goldPeak)} - ${MLK(MACRO_LOOK.goldBody)}) * ref;
+    float lm = max(dot(m, LU), 1e-6);
+    float lc = lm < lo ? lm : lo + span * (1.0 - exp(-(lm - lo) / span));
+    m *= lc / lm;
+    col = mix(col, m, uMacro);
+  }
   gl_FragColor = vec4(wlSafe(col), 1.0);
 }`;
 
@@ -2136,14 +2400,34 @@ void main(){
 export class Strand {
   readonly mesh: THREE.Mesh;
   private readonly mat: THREE.ShaderMaterial;
+  /** the path last laid (world): a few points along it, for whoever shades the cloth under it */
+  private path: THREE.Vector3[] = [];
   constructor(private o: { color: string; gilt?: boolean; width?: number; segments?: number }) {
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { ...HALL_U, uCol: { value: alb(o.color) }, uGilt: { value: o.gilt ? 1 : 0 }, uW: { value: o.width ?? STITCH.wool } },
+      uniforms: { ...HALL_U, uCol: { value: alb(o.color) }, uGilt: { value: o.gilt ? 1 : 0 }, uW: { value: o.width ?? STITCH.wool }, uMacro: { value: 0 } },
       vertexShader: SIMPLE_VERT,
       fragmentShader: STRAND_FRAG,
     });
+    this.mat.extensions = { ...(this.mat.extensions ?? {}), derivatives: true } as never;
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat);
     this.mesh.frustumCulled = false;
+  }
+  /** 0..1: the thread under a macro lens (MACRO_LOOK: plied, its outline lobed, metal that mirrors); 0 = as ever */
+  set macro(k: number) {
+    this.mat.uniforms.uMacro.value = k;
+  }
+  get macro() {
+    return this.mat.uniforms.uMacro.value as number;
+  }
+  /** the thread's width (m) */
+  get width() {
+    return this.o.width ?? STITCH.wool;
+  }
+  /** `n` points evenly along the path last laid (world) */
+  samples(n: number): THREE.Vector3[] {
+    if (this.path.length < 2) return [];
+    const curve = new THREE.CatmullRomCurve3(this.path, false, 'centripetal');
+    return Array.from({ length: n }, (_, i) => curve.getPointAt(i / (n - 1)));
   }
   /** a new colour, kind and width (no-op when unchanged) */
   style(color: string, gilt: boolean, width: number) {
@@ -2158,14 +2442,29 @@ export class Strand {
       this.mesh.visible = false;
       return;
     }
+    this.path = points.map((p) => p.clone());
     const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
     const L = curve.getLength();
-    const segs = Math.max(8, Math.min(160, Math.round(L / 0.0015)));
-    const r = (this.o.width ?? STITCH.wool) * 0.5;
-    const g = new THREE.TubeGeometry(curve, segs, r, 6, false);
+    const fine = this.macro > 0;
+    const segs = fine ? Math.max(8, Math.min(520, Math.round(L / 0.00022))) : Math.max(8, Math.min(160, Math.round(L / 0.0015)));
+    const w = this.o.width ?? STITCH.wool;
+    const r = w * 0.5;
+    const g = new THREE.TubeGeometry(curve, segs, r, fine ? 14 : 6, false);
     // uv.x along in "twists" so the ply pattern keeps its scale
     const uv = g.getAttribute('uv') as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) * L) / ((this.o.width ?? STITCH.wool) * 1.75));
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) * L) / (w * 1.75));
+    if (fine) {
+      // MACRO_LOOK.lobe: the two plies stand in the thread's outline (round strands, a crease between), as the shader
+      // shades them: the same phase
+      const pos = g.getAttribute('position') as THREE.BufferAttribute;
+      const nor = g.getAttribute('normal') as THREE.BufferAttribute;
+      const k = MACRO_LOOK.lobe * this.macro;
+      for (let i = 0; i < pos.count; i++) {
+        const hp = 0.5 * (uv.getX(i) * Math.PI * 2 - uv.getY(i) * Math.PI * 4);
+        const d = r * k * (Math.abs(Math.cos(hp)) - 1);
+        pos.setXYZ(i, pos.getX(i) + nor.getX(i) * d, pos.getY(i) + nor.getY(i) * d, pos.getZ(i) + nor.getZ(i) * d);
+      }
+    }
     this.mesh.geometry.dispose();
     this.mesh.geometry = g;
   }
