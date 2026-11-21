@@ -95,6 +95,39 @@ Every option is off by default: a film that sets nothing renders exactly the fra
 - Proof: `out/review/mv10/look/aoreach-quiz-40.0-none-ao0.5-reach0.03-reach0.015.jpg` (1:1 crops: none | `ao: 0.5` / with `aoReach: 0.03` | with `aoReach: 0.015`).
 - Try it: No. 09 (40.0 and its other close shots of the phone and cable), No. 05's macros, No. 06's close instrument shots, any film where `ao` draws a band behind a thin thing near a surface.
 
+**Gated (round 3, step 2, `kit/env.ts`): a room for metal, lacquer and glass to reflect**
+
+- What it is: a procedural room (a floor, walls, a ceiling and up to 8 soft light cards: a window with glazing bars, a warm bounce, a lamp, a strip) drawn by one shader and prefiltered once into an environment map. No assets, the same on every run, about 15 ms once per room (cached), nothing added to a frame. Nothing calls it by default.
+- Try it without editing a film: `&envdev=desk` on the studio URL, then any of `,k:1.2` (strength) `,fill:0.2` `,turn:40` (degrees) `,blur:0.01` `,up:z` `,all:1`. Without `all:1` only shiny materials take it (metal, roughness 0.35 or less, a clearcoat, glass); with it the whole set is lit by the room too.
+- The calls (in a film's setup, after its meshes exist):
+  - `import { envRoom, useEnv, shiny } from '../../kit/env.ts'` (the path from your file)
+  - `const use = useEnv(root, envRoom(cin, 'desk', { turn: 30 }), 1, { only: shiny });` Every shiny material under `root` reflects the room. `use.set(0.6)` per shot; `use.turn(radians)` to slide the window over the metal with a move.
+  - **`fill`** (`envRoom(cin, 'console', { fill: 0.15 })`, 0..1.5, default 1) scales the room's walls and its broad front card. 1 keeps flat metal plates lit. On glass, gloss paint and dark sets that fill is a milky veil: use 0.1 to 0.25 there, and only streaks and glints are left.
+  - `filmEnv(cin, 'studio', 1)` makes a room the film's default environment (fill light included) for materials without a map of their own.
+  - Your own room: `envRoom(cin, { ...ROOMS.desk, cards: [...ROOMS.desk.cards, { at: [150, 20], size: [8, 60], color: 0xffffff, power: 5 }] })`. A card is `at: [turn, rise]` degrees from the subject (turn 0 = +z, where the camera usually stands; 90 = +x; rise 90 = overhead), `size` in degrees, `power` in scene light (1 = lit paper; a window 4 to 8), `soft`, `round`, `bars`.
+- The rooms and who should try them:
+
+| room | what is in it | try it on |
+|---|---|---|
+| `desk` | a tall cool window high left (2 x 3 panes), a warm bounce low right, a lamp behind, a lamp-warm front card | No. 13 (odometer, wrench, rule, binding), No. 07 |
+| `console` | two fluorescent strips overhead, green-grey walls, amber glow from below, a cool doorway behind | No. 14 (gauge and nixie glass, chrome frames and screws) |
+| `evening` | a dusk-blue window left (2 x 2 panes), a warm shaded lamp right, its glow on the ceiling | No. 02 (the lens, the balance, the stand), No. 11, No. 16 |
+| `night` | a small moon high left, a cool line behind, one warm practical | No. 06, No. 10, No. 17 (not judged on a film yet) |
+| `arcade` | a magenta tube left, a cyan tube right, a warm marquee of panels overhead | No. 09, No. 02's pinball metal (not judged on a film yet) |
+| `studio` | a big softbox overhead, a cool and a warm rim strip behind, a table bounce | No. 04's lacquer, No. 05, anything neutral (not judged on a film yet) |
+
+- Three things to know before judging it:
+  1. **A flat plate shows one patch of the room**: what lies in its mirror direction. Polished curves (a lens, a tube, a knob, a rounded edge) show the cards; a flat brushed plate shows a gradient at most. If a plate goes dark, the room is turned wrong for that shot: `turn` it. A film whose up isn't +y passes `up` and `front` to `envRoom`.
+  2. **An environment is also the fill light.** That is why `only: shiny` is there. Without it, matte paper and walls take the room's (dimmer, shaped) fill.
+  3. **`envMapIntensity` starts to count.** three ignores it on a material with no map of its own (it took the default room at 1). After `useEnv` it multiplies. A material built with 0.3 gets 0.3.
+- Cost: none per frame (every Standard material already reads an environment map).
+- What the proofs show (full size, before | after, `out/review/mv10/look/`; each made with `&envdev=`, no film edited):
+  - **No. 14 at 100.0**, `console,fill:0.15,k:0.6` (`env-pc-100-console-before-after.jpg`, `-916-`): the nixie tubes' glass takes the ceiling tubes as thin streaks over each dome and a line down each side, and stays clear; in 9:16 the GONE lamp's bezel becomes a chrome ring and the screws catch light. The gloss paint is shiny too and lifts a little (the deep green shadows go paler): **give the room to the glass and chrome roots only**, not the panel. At `fill: 1` the glass went milky: keep it at 0.1 to 0.25 in this film.
+  - **No. 02 at 48.0**, `evening,fill:0.25` (`env-andyet-48-evening-before-after.jpg`, `-916-`): the lens's brass rim reads as a round bar lit all the way round instead of two thin highlights, the handle as a tube; the glass stays dark and clear. A modest, clean gain. At `fill: 1` the lens took a grey veil.
+  - **No. 13 at 104.8**, `desk` (`env-try-104.8-desk-before-after.jpg`, `-916-`): the brushed odometer is almost the same (a slightly stronger gradient on the plate, the plinth and the GUESS plate a touch darker). Brushed brass is too rough to show cards: **no clear gain on this shot**. The room should earn its place on the film's polished parts (the wrench, the rule's edge, the binding), which were not in a shot I found; a first, darker version of the room with no front card turned the plate black, which is why every room has one.
+- Not judged on a film: `night`, `arcade`, `studio` (the same code; their values are first guesses). `use.turn()` follows three's `envMapRotation.y`; its sense against the baked `turn` was not checked. No clip: the map is fixed, nothing in it changes with time.
+- Default path: quiz 34.49, world 54.58, ladder 120.18 hash the same with the kit and the `envdev` hook in.
+
 **Which films gain from what** (counted in each film's own folder; shared heroes are not counted, so check with `groundView:true`: if the view shows your objects in grey with dark creases, grounding works on that shot)
 
 | No. | id | class | use |
@@ -128,7 +161,7 @@ Every option is off by default: a film that sets nothing renders exactly the fra
 - A hero's own rim light (a Fresnel term such as `uRimCol * pow(1.0 - max(dot(N, V), 0.0), 4.0)`; `flapboard.ts` has nine, `sd-cards-glsl.ts` too) must read the flat normal. If a bevel, wave or rounded edge bends `N`, keep `vec3 N0 = N;` before the bend and use `N0` in the rim; and keep the rounded edge off a face thinner than about 4 x the bevel width, or the whole face bends. Found by No. 01 (the parked lacquer turned a thin rail flat navy at 45.2); its fix is `089e57eaa` on `mv9-01` (`heroes/ec-lacquer.ts`: `ecN0`, and the `smoothstep` on `vEcHalf`). Nothing in the renderer takes part in this: no look option bends a normal.
 - Judge every change at full size in 16:9 and 9:16; the lyric must read as before.
 
-**Not gated yet: do not use** (in the code, run without errors, not judged): `cin.softLight(light, radius)`, `bloomThreshold`/`bloomKnee`/`bloomFalloff`, `halo`/`haloTint`/`haloRadius`, `grainRate`/`grainSize`/`grainSoft`/`grainMids`. Still to come: a per-material bloom cap with halation and grain judged, a per-film environment with light cards, a glass option.
+**Not gated yet: do not use** (in the code, run without errors, not judged): `cin.softLight(light, radius)`, `bloomThreshold`/`bloomKnee`/`bloomFalloff`, `halo`/`haloTint`/`haloRadius`, `grainRate`/`grainSize`/`grainSoft`/`grainMids`.
 
 Proofs (full size, before | after) in `out/review/mv10/look/`: `ground-gohard-80.26-before-after.jpg`, `ground-hopes-69.82-before-after.jpg`, `film-hopes-69.82-before-after.jpg`, `ground-film-gohard-80.26-916-before-after.jpg` (9:16, all three on).
 
