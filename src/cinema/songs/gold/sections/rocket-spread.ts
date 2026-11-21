@@ -201,6 +201,13 @@ export interface RocketSpread {
   update(t: number): void;
 }
 
+/**
+ * the stamp's hover: where it comes down from and lifts away to, out of frame (cm above its row, along the page's
+ * normal). 16:9 `z`. 9:16's frame is tall and held that hover, so there it starts higher (`zP`) and up the page
+ * (`yP` cm toward the page's head, the frame's top): it only ever enters and leaves moving
+ */
+export const STAMP_HOVER = { z: 18, zP: 30, yP: 12 };
+
 export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSpread {
   drawRocketLeft(left);
   drawRocketGround(right);
@@ -598,9 +605,14 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       const c0 = stampContact(T);
       const down = minJerk(seg(t, c0 - 0.5, c0));
       const lift = minJerk(seg(t, c0 + 0.28, c0 + 0.75));
-      const zz = 18 * (1 - down) + 18 * lift;
+      // (9:16's tall frame held the stamp's hover: it appeared whole in one frame, sat three frames over the mother and
+      // her questions, then travelled, and parked there again on its way out, 162.43 and 163.7; STAMP_HOVER; sweep 10
+      // round 3, critic #3)
+      const far = (1 - down) + lift;
+      const portrait = book.cin.portrait;
+      const zz = (portrait ? STAMP_HOVER.zP : STAMP_HOVER.z) * far;
       const squash = t > c0 && t < c0 + 0.28 ? 0.05 * Math.sin(((t - c0) / 0.28) * Math.PI) : 0;
-      stamp.position.set(0, 0, zz - squash);
+      stamp.position.set(0, portrait ? STAMP_HOVER.yP * far : 0, zz - squash);
       stamp.visible = t > c0 - 0.55 && t < c0 + 0.8;
       // the fool's cap drops on "crazy", bounces once and settles on the note, a little askew
       const tc = T.crazy + 0.05;

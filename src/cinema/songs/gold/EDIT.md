@@ -66,6 +66,8 @@ The rule stays: a scroll changes place only between lines. How to write it so th
 | a move must be more than 0.03 of the frame | `v1.ts` `WONT_PLACE_P` (0.145) | 9:16's "I won't fail!" sits at 0.145, the town's scroll after it at 0.1: at 0.09 the kit saw no move, and the scroll swelled for the next line under "fail!" and shrank back |
 | a scroll that moves on a camera cut | `rocket.ts` `lyrics()` | key it to the cut's own time (`t < T.tell`, the dur-0 camera key), never a lead before it: 0.05 s early the scroll jumped a frame ahead of the cut (149.80) |
 
+| the engineer's stamp in 9:16 | `rocket-spread.ts` `STAMP_HOVER` (z 18, zP 30, yP 12) | where the stamp comes down from and lifts away to. 9:16's tall frame held the 16:9 hover (18 cm over its row): the stamp appeared whole in one frame, sat three frames, then travelled, and parked again on its way out (162.43, 163.7). In 9:16 it starts `zP` cm up and `yP` cm up the page, out of frame, so it enters and leaves moving. If a new 9:16 framing of the row shows it parked again, raise `yP` |
+
 Check a hand-off: frames every 1/30 s across it in both aspects (`out/mv915/bin/tstrip.sh`), no line in two places, no two lines on one scroll.
 
 ## Polish pass (2026-10-23, mv-15): the camera's rules, the talking figures, and every new constant
