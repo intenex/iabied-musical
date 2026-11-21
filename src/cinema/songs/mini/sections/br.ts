@@ -262,8 +262,21 @@ const CURE_GRADE = { sat: 0.8, exposure: 1.0 };
 /** CURE's grounding (sweep 10 round 3; the shared look's ambient occlusion and contact shadows, this shot only): the
  *  printer, the tray of vials and the label lay on the counter without a shadow and read as floating. `ao` 0..1.5 (the
  *  soft shade in creases and where a thing meets the counter), `contact` 0..1 (the short shadow at its foot).
- *  0 and 0 = off; `?mncure=0` on the URL shows the shot without them */
-const CURE_GROUND = typeof location !== 'undefined' && location.search.includes('mncure=0') ? { ao: 0, contact: 0 } : { ao: 0.7, contact: 0.6 };
+ *  0 and 0 = off; `?mncure=0` on the URL shows the shot without them. `aoL` is the occlusion in 16:9: 0, because there
+ *  the orb hangs over open counter and the occlusion drew a dark bar on the counter under it (the orb is a flat card
+ *  to the depth pass; found in round 3's second pass); 9:16 hides the orb's foot behind the printer and keeps `ao` */
+const CURE_GROUND = typeof location !== 'undefined' && location.search.includes('mncure=0') ? { ao: 0, aoL: 0, contact: 0 } : { ao: 0.7, aoL: 0, contact: 0.6 };
+/** CURE's light (sweep 10 round 3; the critic: "a flat grey table and unlit plastic", the one evenly lit frame in a night
+ *  film). The orb is the key now: its lilac light from the right (`orb` = its level at rest, `flare` what "choose" adds,
+ *  `reach` its distance) shapes the printer's top and side and pools on the counter under it; the pharmacy's ceiling panel
+ *  is a narrower, dimmer pool on the printer and the label (`overhead` = its level, `cone` its half angle in radians,
+ *  `soft` its edge), so the counter falls off into the dark behind and at the sides (`vignette`); `fill` is the soft front
+ *  light; `shell` is how much of the room the printer's plastic reflects (its env level). The label stays the brightest,
+ *  sharpest thing in the shot. `?mncurelight=0` on the URL shows the old even light */
+const CURE_LIGHT =
+  typeof location !== 'undefined' && location.search.includes('mncurelight=0')
+    ? { orb: 0.9, flare: 2.2, reach: 12, overhead: 9, cone: 0.5, soft: 0.85, fill: 0.35, vignette: 0.45, shell: [0.12, 0.15] }
+    : { orb: 4.2, flare: 2.6, reach: 9, overhead: 6.2, cone: 0.34, soft: 1.0, fill: 0.22, vignette: 0.6, shell: [0.2, 0.22] };
 /** the aperture as a fraction of the camera distance (shallow phone-camera focus); in the macro pushes it stops down */
 const APERTURE = 0.006;
 const APERTURE_MACRO = 0.0022;
@@ -591,7 +604,13 @@ const section: CinemaSection = {
       const flare = seg(t, T.choose - 0.05, T.choose + 0.2) * (1 - seg(t, T.them, T.themEnd + 0.4));
       st.orb.update({ center: oc, radius: CURE_ORB.r, t, breath: orbBreath(ctx.clock, t), core: CURE_ORB.core + CURE_ORB.coreFlare * flare, glow: CURE_ORB.glow, spin: t * 0.2 });
       st.orbLight.position.copy(oc).add(V(-0.3, 0.25, 0.2));
-      st.orbLight.intensity = 0.9 + 2.2 * flare;
+      st.orbLight.intensity = CURE_LIGHT.orb + CURE_LIGHT.flare * flare;
+      st.orbLight.distance = CURE_LIGHT.reach;
+      st.cure.overhead.intensity = CURE_LIGHT.overhead;
+      st.cure.overhead.angle = CURE_LIGHT.cone;
+      st.cure.overhead.penumbra = CURE_LIGHT.soft;
+      st.cure.fill.intensity = CURE_LIGHT.fill;
+      st.cure.shell.forEach((m, i) => (m.envMapIntensity = CURE_LIGHT.shell[i]));
       const c = P ? CURE_CAM.p : CURE_CAM.l;
       const slot = st.cure.slot;
       const pos = slot.clone().add(c.a.clone().lerp(c.b, minJerk(u)));
@@ -601,8 +620,8 @@ const section: CinemaSection = {
       cin.shot(pos, look, { fov: c.fov, focus: pos.distanceTo(lp), aperture: CURE_CAM.aperture });
       gradeRoom(ctx, CURE_GRADE.sat, CURE_GRADE.exposure);
       cin.grade.grain = 0.07;
-      cin.grade.vignette = 0.45;
-      cin.grade.ao = CURE_GROUND.ao;
+      cin.grade.vignette = CURE_LIGHT.vignette;
+      cin.grade.ao = P ? CURE_GROUND.ao : CURE_GROUND.aoL;
       cin.grade.contact = CURE_GROUND.contact;
     }
   },

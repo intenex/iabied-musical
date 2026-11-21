@@ -216,7 +216,15 @@ export class LabelPrinter {
     const fill = new THREE.PointLight(0xc8d8e8, 0.35, 12, 2);
     fill.position.set(-1.5, 1.6, 3.5);
     this.group.add(key, key.target, fill);
+    this.overhead = key;
+    this.fill = fill;
+    this.shell = [plastic, lid.material as THREE.MeshPhysicalMaterial];
   }
+
+  /** the set's own lights and the printer's shell, for the shot to set (br.ts CURE_LIGHT) */
+  readonly overhead: THREE.SpotLight;
+  readonly fill: THREE.PointLight;
+  readonly shell: THREE.MeshPhysicalMaterial[];
 
   /** the slot's world point */
   get slot() {

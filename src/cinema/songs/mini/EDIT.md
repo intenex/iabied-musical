@@ -230,7 +230,8 @@ On screen: the bridge's downbeat ≈127.21 → "Barely" + 0.25 / the final's fir
 - **Captions** (`hud`): one per shot through A's `caption()`, top-left (16:9) or top (9:16), in after its word (`cap(...)` calls).
 
 ### Recipes
-- *Look: CURE's grounding* (sweep 10): `br.ts` `CURE_GROUND` (`ao`, `contact`: the shared look's ambient occlusion and contact shadows, set on this shot only, so the printer, the tray and the label sit on the counter; 0 and 0 = off, compare with `--q '&mncure=0'`). Check 154.5 and 156 in 16:9 and 155 in 9:16 after a change.
+- *Look: CURE's grounding* (sweep 10): `br.ts` `CURE_GROUND` (`ao`, `contact`: the shared look's ambient occlusion and contact shadows, set on this shot only, so the printer, the tray and the label sit on the counter; 0 and 0 = off, compare with `--q '&mncure=0'`; `aoL` is the occlusion in 16:9 and stays 0: there it drew a dark bar on the counter under the orb). Check 154.5 and 156 in 16:9 and 155 in 9:16 after a change.
+- *Look: CURE's light* (sweep 10 round 3): `br.ts` `CURE_LIGHT`: the orb is the key (`orb` its level, `flare` what "choose" adds, `reach`), the ceiling panel a narrower, dimmer pool on the printer and the label (`overhead`, `cone`, `soft`), `fill`, `vignette`, and `shell` (how much the printer's plastic reflects). Keep the label the brightest thing in the shot; compare with `--q '&mncurelight=0'`.
 - *A hit is early or late*: the word it keys to is in `br-time.ts` (`brTimes`); leads are named in the shot's code (`reportTap`, `labDimT`, `jobFillT`, `CURE_FEED.lead`, `routeWaves`).
 - *Change a word on screen*: `copy.ts` › `BR_*` (D block). The globe's labs, the airports and the contacts' names are data in `br-ui.ts` / `br-route.ts` / `copy.ts`.
 - *Who gets a cure*: `BR_CURE.queue` (null = a blank label). *Who fades*: `BR_CONTACTS.gone` (keep it one in ten of `names`).
