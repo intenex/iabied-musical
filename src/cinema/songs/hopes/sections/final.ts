@@ -83,6 +83,11 @@ const GLIDE_CLEAR = { plinth: 0.052, gap: 0.041, first: 0.135, step: 0.085 };
 /** B: the button chord lands this long after "things!"² ends; the cabinet sinks to dark over the tail */
 const BUTTON_LAG = 0.12;
 const SINK = 0.9;
+/** A, 9:16: the read-along's place (fraction of the frame height) */
+const LYRIC_A_P = 0.16;
+/** B: the whole frame's glow on the button chord: `amount` at its peak, rising over `rise` s up to the chord and
+ *  falling over `fall` s after it (round 3: it was 0.18 on the chord's frame alone, a one-frame veil) */
+const BUTTON_VEIL = { amount: 0.08, rise: 0.07, fall: 0.35 };
 /** B: the camera's dip on the button chord (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a 3 mm shake
  *  at full on the chord's frame) */
 const BUTTON_DIP = 0.0025;
@@ -460,7 +465,10 @@ const section: CinemaSection = {
     }
     // ---- grade: the finale's glow; the button's flash; sinking toward the coda's dark
     gradeOffice(cin, GRADE);
-    cin.grade.flash = 0.18 * button;
+    // (round 3, the critic's row 14: 0.18 x the one-frame hit read as a milky veil lifting the whole frame on one frame;
+    // now the cabinet's own flash carries the chord and the frame warms with it over BUTTON_VEIL's rise and fall)
+    const veil = smooth(seg(t, bT - BUTTON_VEIL.rise, bT)) * (1 - smooth(seg(t, bT, bT + BUTTON_VEIL.fall)));
+    cin.grade.flash = BUTTON_VEIL.amount * veil;
     cin.grade.flashColor = [0.55, 0.7, 1.0];
     // the footlit stage close-up sits lower; the exposure opens as the crane reaches the blue doorway
     const open = s === 'A' ? craneK(sub.frameT) : 1;
@@ -475,7 +483,9 @@ const section: CinemaSection = {
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
-    if (shotAt(t) === 'A') return { ...VOICES, place: P ? 0.84 : 'low', pulse: 0.6 };
+    // (round 3, the critic's row 10: 9:16 at 0.84 printed the line across the cabinet's lower shelf, and jumped to B's 0.16 at
+    // the cut in the middle of the line; LYRIC_A_P is B's place, over the dark wall above the cabinet)
+    if (shotAt(t) === 'A') return { ...VOICES, place: P ? LYRIC_A_P : 'low', pulse: 0.6 };
     // B: above the plinth (its label stays clear below)
     return { ...VOICES, place: P ? 0.16 : 'high', pulse: 0.4 };
   },
