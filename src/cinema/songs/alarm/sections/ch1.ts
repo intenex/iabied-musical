@@ -43,6 +43,12 @@ import { contactCheck, boxOf } from '../../../kit/contact.ts';
 const TINT_SET = 0.85;
 const TINT_SLIDE = 0.35;
 const TINT_CARD = 0.5;
+/** (sweep 10, critic round 3, the lay viewer's note) the tiny-type card "(the house is on fire)": at the card's own size the
+ *  words are about 215 px wide in a 1920 frame, a joke on a monitor and a blank card for three seconds on a phone. The
+ *  camera now eases in on the type from the cut to "words" + `end` s, to `to` times the size (`toP` in 9:16): one slow
+ *  move, even in log-zoom and eased at both ends, so the joke starts tiny and can be read by the last word. 1 = held as
+ *  before (the old 3% drift) */
+const CALM_GROW = { to: 1.8, toP: 1.8, end: 0.2 };
 /** where the barometer's hands rest at the top of the chorus (fractions: TEENY 0.25, WORRYING 0.5) */
 const RED_START = 0.38;
 const BLACK_START = 0.38;
@@ -373,7 +379,8 @@ const section: CinemaSection = {
         tint = 'amber';
         tintAmt = TINT_CARD;
         K.card.mesh.visible = true;
-        K.card.shoot(cin, { zoom: 1 + 0.03 * seg(t, shot.t0, shot.t1 - 5) });
+        const zTo = cin.portrait ? CALM_GROW.toP : CALM_GROW.to;
+        K.card.shoot(cin, { zoom: zTo > 1 ? Math.exp(Math.log(zTo) * minJerk(seg(t, shot.t0, T.words + CALM_GROW.end))) : 1 + 0.03 * seg(t, shot.t0, shot.t1 - 5) });
         break;
       }
     }
