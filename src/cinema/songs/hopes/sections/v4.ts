@@ -192,7 +192,8 @@ const SLAM_DIP = 0.004;
 const C_LYRIC_P = 0.16;
 /** the line before D has gone this long before "To" (s) */
 const LINE_GONE_LEAD = 0.1;
-const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.2, 0.16] } as const;
+/** (round 3, the critic's row 13: C 16:9 0.9 -> 0.95, on the stage's apron under the footlights, off his legs and desk) */
+const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.95, 0.88], D: [0.2, 0.16] } as const;
 /** samples per shot (macro shots get more) */
 const SAMPLES = { A: 10, B: 10, C: 9, D: 10 } as const;
 
