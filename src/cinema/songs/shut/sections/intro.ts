@@ -89,6 +89,14 @@ const S5 = { u: 0.232, drift: 0.004, out: -1.5, eyeY: 2.45, lookU: 0.012, lookRo
 const S5_KEY = { pylon: 2, gain: WIDE_LOOK ? 1.4 : 1 };
 /** S5's sub-frames (the near cards are far out of focus: more samples so their blur is smooth, not stepped) */
 const S5_SAMPLES = 14;
+/** S5's lens, round 3 (the critic's first defect: "every card's right edge carries three or four thin ghost lines ...
+ *  everything is soft"). The lens is a handful of views across the aperture, and a card's bright edge far out of focus
+ *  showed as that many copies, a comb. Now each view is blurred by the gap between them (`fill`: the renderer's
+ *  `grade.dofFill`, 0 = off, 1 = the gaps exactly filled), with more views (`samples`) and a smaller aperture
+ *  (`aperture`, 0.03 before) so the holders in the second and third rows are sharper. `&sdclose=0` on the page's
+ *  address shows the old lens (S5.aperture, S5_SAMPLES, no fill) */
+const S5_LENS = { fill: 1.5, samples: 40, aperture: 0.02 };
+const S5_LENS_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdclose') === '0');
 /** S6 starts this long before the second "Shut" (the cut out of the stand) */
 const S6_LEAD = 0.42;
 /** S6: high over the near (west) stand looking east across the bowl; the crane down (height, tilt, distance) */
@@ -233,7 +241,7 @@ const section: CinemaSection = {
       const pos = new THREE.Vector3(p0.x, S5.eyeY, p0.z);
       const look = bowlPoint(u + S5.lookU, S5.lookRow / 84, 0.8);
       const focus = pos.distanceTo(bowlPoint(u, S5.focusRow / 84, 0.8));
-      cin.shot(pos, look, { fov: portrait ? S5.pfov : S5.fov, aperture: S5.aperture, focus });
+      cin.shot(pos, look, { fov: portrait ? S5.pfov : S5.fov, aperture: S5_LENS_ON ? S5_LENS.aperture : S5.aperture, focus });
       exposure = 1.0;
     } else {
       // S6: the whole bowl from high over the near stand; a slow crane down
@@ -253,6 +261,8 @@ const section: CinemaSection = {
     st.pose(cin, t, { banks: banks(t), near: shot === 5 ? 0.05 : 0.2 });
     // S5's own key: after the pose, which sets every pylon's light afresh each sub-frame
     if (shot === 5) SDL_U.sdlC.value[S5_KEY.pylon].multiplyScalar(S5_KEY.gain);
+    // S5's lens: the out-of-focus copies of each card's edge melt into one soft disc (the grade is reset every frame)
+    if (shot === 5 && S5_LENS_ON) cin.grade.dofFill = S5_LENS.fill;
 
     cards.update(cin, sub, { base: DOWN, layers: stunt(portrait).layers });
 
@@ -266,7 +276,7 @@ const section: CinemaSection = {
 
   },
 
-  samples: (_ctx: SectionCtx, t: number) => (shotAt(t) === 5 ? S5_SAMPLES : 8),
+  samples: (_ctx: SectionCtx, t: number) => (shotAt(t) === 5 ? (S5_LENS_ON ? S5_LENS.samples : S5_SAMPLES) : 8),
 
   lyrics(ctx: SectionCtx, t: number) {
     const s = shotAt(t);

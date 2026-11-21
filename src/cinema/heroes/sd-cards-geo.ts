@@ -287,8 +287,8 @@ export function nearGeometry() {
   mouth.rotateZ(Math.PI / 2);
   mouth.translate(0, 0.752, 0.0925);
   parts.push(tag(mouth, P.face));
-  if (FOLK.on) {
-    // ears and a small nose, in the head's own skin (FOLK_GEO): without them a head was an egg from every side
+  if (FOLK.on && FOLK_GEO.ear.r > 0 && FOLK_GEO.nose.r > 0) {
+    // ears and a small nose (set either radius to 0 in FOLK_GEO for the plain heads, with the shading kept), in the head's own skin (FOLK_GEO): without them a head was an egg from every side
     for (const sx of [-1, 1]) {
       const ear = new THREE.SphereGeometry(FOLK_GEO.ear.r, 10, 8);
       ear.scale(0.45, 1.0, 0.72);
