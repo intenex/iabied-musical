@@ -46,7 +46,7 @@ const MOVE_DUR = 0.34;
 const FUSE_AT = new THREE.Vector3(0, 1.98, -0.35);
 /** sweep 10 r3: the middle board's gold line swings out this far to the champion's side (world x) on its way up to
  *  FUSE_AT; straight up, it ran down through his head and body (150.3-153.4). 0 = straight */
-const MID_DETOUR_X = 0.55;
+const MID_DETOUR_X: number = 0.55;
 const FUSE_T = 0.55;
 /** spotlight power, and the flicker as each one snaps on */
 const SPOT_POWER = 30;
