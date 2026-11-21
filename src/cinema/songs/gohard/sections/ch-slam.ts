@@ -37,6 +37,10 @@ export interface SlamLayout {
 }
 
 const ECHO_COLS = [GH.red, GH.mustard, GH.teal, GH.blue];
+/** sweep 10 r3: an echo appears on its "(hard)" already this far along its step (0..1), so it peeks out from behind
+ *  HARD at once. It used to appear 0.02 s early at step 0, in HARD's own place (or in front of it, as the spring
+ *  started backwards): for one frame the whole word looked flat red (29.40, 74.73, 178.67), then mustard */
+const ECHO_START = 0.35;
 const DEPTH = 0.22;
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const seg = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
@@ -173,11 +177,11 @@ export class SlamType {
     const step = L.echoStep ?? new THREE.Vector3(0.11, 0.1, -0.22);
     this.echoes.forEach((e, k) => {
       const te = T.echoes[k];
-      const on = te !== undefined && t >= te - 0.02;
+      const on = te !== undefined && t >= te;
       e.group.visible = on && exitK < 1;
       if (!e.group.visible) return;
       const u = t - te;
-      const sp = 1 - Math.exp(-u * 16) * Math.cos(u * 30);
+      const sp = Math.max(ECHO_START, 1 - Math.exp(-u * 16) * Math.cos(u * 30));
       const off = step.clone().multiplyScalar((k + 1) * sp);
       e.group.position.copy(L.big.pos).add(off.applyAxisAngle(new THREE.Vector3(0, 1, 0), L.big.yaw ?? 0).multiplyScalar(L.big.cap));
       e.group.rotation.set(0, L.big.yaw ?? 0, 0);

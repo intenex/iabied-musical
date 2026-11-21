@@ -135,6 +135,9 @@ export const B_V2 = {
   /** A (61.31–63.7, "Three years loose"): the printed label pointing at the factory window that glows */
   // two balanced lines (r1 wrapped LAB alone onto the second)
   window: 'IN THERE: THE AI\nTHAT ESCAPED ITS LAB',
+  /** B–D (63.7–81.4): the mind's sheet is one more view in the series: its cartouche, [series, title] (no number; the
+   *  camera has just gone in through the factory's lit window) */
+  cartouche: ['VIEWS OF THE SAME WIRE', 'BEHIND THE WINDOW'] as [string, string],
   /** B–D (63.7–81.4): No. 03's readout, climbing to 100.000 % on "understood" (callback: No. 03's UNDERSTOOD 0.000 %) */
   understood: 'UNDERSTOOD',
   pct: (v: string) => `${v} %`,

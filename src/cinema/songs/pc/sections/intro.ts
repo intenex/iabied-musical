@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { ROOM as LOOK, phonePrintout } from '../look.ts';
+import { ROOM as LOOK, phonePrintout, layFilmLook } from '../look.ts';
 import { PcRoom, ROOM, flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
@@ -197,6 +197,7 @@ function subject(id: Shot['id']): THREE.Vector3 {
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
+    layFilmLook(ctx.cin);
     T = introTimes(ctx);
     room = await PcRoom.create(ctx.cin);
     ctx.group.add(room.group);

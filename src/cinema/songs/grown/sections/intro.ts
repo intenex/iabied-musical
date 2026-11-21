@@ -39,6 +39,8 @@ const FB_B = 2.124;
 const FB_END = 9.677;
 /** shot C: the crane-up starts */
 const T_C = 4.5;
+/** shot B's lens (degrees, 16:9 / 9:16); the crane (C) starts from it */
+const FOV_B = { wide: 30, portrait: 40 };
 /** shot C: the crane ends (shot D's glide takes over) */
 const T_C1 = 7.55;
 /** the crane (C) is averaged over this long (Gaussian sigma, s) so its path's segment joins don't lurch (a 28 -> 57
@@ -185,7 +187,8 @@ function camC(t: number, P0x: THREE.Vector3, portrait: boolean): Cam {
     [b.tgt, P.clone().add(new THREE.Vector3(1.2, 0.6, -2)), P.clone().add(new THREE.Vector3(2, 1, -22)), P.clone().add(new THREE.Vector3(3, 2, -70))],
     u,
   );
-  const fov = lerp(30, portrait ? 50 : 36, smooth(u));
+  // the crane starts at B's own fov (FOV_B): in 9:16 it started at 30 against B's 40, a jump inside the shot at T_C
+  const fov = lerp(portrait ? FOV_B.portrait : FOV_B.wide, portrait ? 50 : 36, smooth(u));
   const d = pos.distanceTo(P);
   return { pos, tgt, fov, aperture: 0.05 * Math.pow(Math.max(1, d / 5.2), 0.45), focus: lerp(pos.distanceTo(tgt) * 0.8, d, 1 - smooth(seg(u, 0.4, 1))) };
 }
@@ -401,7 +404,7 @@ const section: CinemaSection = {
       let j = 0;
       for (const s of strikes) if (!s.ghost && s.bar >= 0 && t > s.t) j += Math.exp(-(t - s.t) * 40);
       const pos = b.pos.clone().add(shake(t * 3, 0.008 + 0.01 * Math.min(1, j), 3));
-      const fov = portrait ? 40 : 30;
+      const fov = portrait ? FOV_B.portrait : FOV_B.wide;
       const mHold = smooth(seg(t, tM - 0.1, tM + 0.3));
       cam = { pos, tgt: b.tgt, fov, aperture: lerp(0.05, 0.032, mHold), focus: pos.distanceTo(P) };
     } else if (t < T_C1 || !camCEnd) {

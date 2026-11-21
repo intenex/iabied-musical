@@ -339,7 +339,20 @@ function pawnsIn(w: World, root: THREE.Group, key: THREE.Vector3) {
   L.rings = 1;
 }
 
-function grade(ctx: SectionCtx, o: Partial<{ exposure: number; bloom: number; vignette: number; contrast: number; grain: number; halation: number; saturation: number; aberration: number }>) {
+/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+ *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
+ *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
+ *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).
+ *  FILM_ONLY: the lab behind the racks (the cork board, the rip, the note: one camera move, so one look) takes
+ *  the film response alone; the corner shading greyed the board's paper under the lyric (100.5 s: 51.1 before,
+ *  46.5 with ao 0.7, 48.9 with 0.35, 53.5 film only).
+ *  NO_LOOK: the map keeps the master's look; the film response lifted its bright paper under the lyric (97.5 s:
+ *  41.4 before, 40.9 with the look, 40.3 film only). */
+const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)
+const FILM_ONLY = { ao: 0, contact: 0 };
+const NO_LOOK = { ao: 0, contact: 0, film: 0 };
+
+function grade(ctx: SectionCtx, o: Partial<{ exposure: number; bloom: number; vignette: number; contrast: number; grain: number; halation: number; saturation: number; aberration: number; ao: number; contact: number; film: number }>) {
   const g = ctx.cin.grade;
   g.exposure = o.exposure ?? 1;
   g.bloom = o.bloom ?? 0.38;
@@ -349,6 +362,10 @@ function grade(ctx: SectionCtx, o: Partial<{ exposure: number; bloom: number; vi
   g.halation = o.halation ?? 0.3;
   g.saturation = o.saturation ?? 1.05;
   g.aberration = o.aberration ?? 0.5;
+  g.ao = o.ao ?? LOOK.ao;
+  g.aoAngle = LOOK.aoAngle;
+  g.contact = o.contact ?? LOOK.contact;
+  g.film = o.film ?? LOOK.film;
   g.lift = [0.006, 0.008, 0.01];
 }
 
@@ -864,7 +881,7 @@ function poseMapShot(ctx: SectionCtx, w: World, T: Times, t: number) {
   if (cin.portrait) pos.add(v3(0, 1.8 * (1 - push), 2.6 * (1 - push)));
   cin.shot(pos, tgt, { fov: cin.portrait ? 50 : 38, aperture: lerp(0.03, 0.012, push) });
   cin.scene.background = new THREE.Color(0x050403);
-  grade(ctx, { contrast: 1.1, vignette: 0.55 });
+  grade(ctx, { contrast: 1.1, vignette: 0.55, ...NO_LOOK });
 }
 
 // ---------------------------------------------------------------- THE LAB (racks, board, rip, note)
@@ -1117,7 +1134,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
   }
   cin.shot(pos, tgt, { fov, aperture: ap, focus });
   cin.scene.background = new THREE.Color(0x040606);
-  grade(ctx, { contrast: 1.12, vignette: 0.55 + 0.25 * noteFocus });
+  grade(ctx, { contrast: 1.12, vignette: 0.55 + 0.25 * noteFocus, ...FILM_ONLY });
   void hit;
 }
 
