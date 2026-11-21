@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { BOOK } from '../look.ts';
+import { AFTER_LINE, BOOK } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { GdBook, bookGrade, type GdPage } from '../../../heroes/gd-book.ts';
 import { GdFigure, bandLook, preloadRoles } from '../../../heroes/gd-figures.ts';
 import { GdCrucible } from '../../../heroes/gd-crucible.ts';
-import { clamp01 } from '../../../kit/anim.ts';
+import { clamp01, seg, smooth } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v1Times, findLine, V1_LINES, introTimes, type V1Times } from './a-time.ts';
 import { TownPlate, townFolk, townNote, TOWN_FLAP } from './a-town.ts';
@@ -34,6 +34,15 @@ import { WS, drawRoom, paintRoom, drawWallDecree, drawFurnaceWall, paintFurnaceW
 /** the turn into the workshop starts on v1's downbeat; the turn back to the town this long before "If" (34.12) */
 const TURN_W = { dur: 0.82 };
 const TURN_T = { lead: 0.0, dur: 0.86 };
+/**
+ * the two leaf turns' light (sweep 10 round 3, critic #5; as ch1's TURN_THIN): a leaf standing between the candle and
+ * the spread shadows the whole far page and is itself dark on the face turned from the flame, and both clear in one
+ * frame as it lands (18.83-18.87: the furnace page and the workshop went from dim to lit between two frames) or drop
+ * in one frame as it lifts (9:16, 34.20-34.23). While a leaf turns the candle shines `through` it and the candle's
+ * shadows lift to `shadow`, eased over `ramp` s: in before the turn back to the town starts, in over the first turn's
+ * last half second (its start belongs to the intro), out after each landing
+ */
+const TURN_THIN = { through: 0.8, shadow: 0.25, ramp: 0.25 };
 /** as the page closes over them the workshop's figures fold flat (the sister as her leaf lifts, the brother as it lands) */
 const FOLD_FIGS = { sister: -0.02, brother: 0.38, dur: 0.3 };
 /** the town's folds and people fold flat as the leaf lifts (s) */
@@ -93,6 +102,9 @@ const LINE1_PLACE = 0.09;
 /** 16:9, "I won't fail!" in the wide of both singers: the brother's scroll is centred over his cap, its foot this far
  * (0..1 of the frame) above the cap's top (beside his mouth, clamped in from the frame's middle, it sat over his head) */
 const BAND_OVER_CAP = 0.035;
+/** 9:16: the scroll's place (of the frame's height) over his close on "I won't fail!": more than 0.03 from the town's
+ *  scroll after it (0.1), so the kit hands the two lines on as a move, each on its own scroll */
+const WONT_PLACE_P = 0.145;
 const PEOPLE_GLIDE = 3.6;
 /** the workshop's grade on top of bookGrade (the close shots sit in the candle's pool) */
 const WORKSHOP_GRADE = { exposure: 0.9, contrast: 1.06, bloom: 0.5 };
@@ -315,7 +327,15 @@ const section: CinemaSection = {
 
   update(ctx, sub) {
     const t = sub.t;
-    book.update(t);
+    {
+      const R = TURN_THIN.ramp, land1 = v1Start + TURN_W.dur, lift2 = V.ifYou - TURN_T.lead, land2 = lift2 + TURN_T.dur;
+      const thin = Math.max(
+        smooth(seg(t, land1 - 2 * R, land1 - R)) * (1 - smooth(seg(t, land1, land1 + R))),
+        smooth(seg(t, lift2 - R, lift2)) * (1 - smooth(seg(t, land2, land2 + R))),
+      );
+      book.update(t, { through: TURN_THIN.through * thin });
+      book.light.candle.shadow.intensity = 1 + (TURN_THIN.shadow - 1) * thin;
+    }
     rig.update(t);
     {
       const m = rig.at('fire');
@@ -375,14 +395,20 @@ const section: CinemaSection = {
     if (t < tWont) return band(sister);
     // 9:16, his close: the scroll above his cap, never on it
     // 16:9, the wide of both: above his cap too (beside his mouth it was clamped in over his head)
-    if (t < V.ifYou - 0.3) {
-      if (pt) return { ...BOOK, scale: 0.9, place: 0.09 };
+    // (to the end of "I won't fail!", never mid-line: changed 0.3 s before "If you fail…" the scroll swelled to the
+    // next line's while "fail!" was still sung, and the two lines lay one over the other, 33.83-34.10; critic3 #1, #2)
+    // "I won't fail!" has its own scroll (16:9 over his cap; 9:16 WONT_PLACE_P) until its last word has ended
+    // (look.ts `AFTER_LINE`); the next line's scroll then comes in at the top. The kit takes a move of the scroll for a change of
+    // place only past 0.03 of the frame: 9:16's 0.09 against the town's 0.1 was none, so the scroll swelled for the
+    // next line under "fail!", shrank back, and the next line's came in late and see-through (critic3 #2).
+    if (t < V.wontEnd + AFTER_LINE) {
+      if (pt) return { ...BOOK, scale: 0.9, place: WONT_PLACE_P };
       const top = ctx.cin.project(brother.world('top'));
       return { ...BOOK, scale: 0.8, place: Math.max(0.12, top.y / ctx.cin.H - BAND_OVER_CAP), x: top.x / ctx.cin.W, align: 'center' as const, width: 0.42 };
     }
     // in the town: high over the sky until she stands under the flap, then beside her
     // the town, and the people under the flap: the scroll rides high, over the roofs, never over their faces
-    return { ...BOOK, scale: pt ? 0.9 : 0.8, place: pt ? 0.1 : 0.1 };
+    return { ...BOOK, scale: pt ? 0.9 : 0.8, place: 0.1 };
   },
 };
 export default section;

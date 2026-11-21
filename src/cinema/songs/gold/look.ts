@@ -37,6 +37,28 @@ export const BOOK: LyricLook = {
  * 33.0); `exit`: the older line's fade after its last word (s).
  */
 export const HANDOFF = { gap: 0.75, straight: 0.25, exit: 0.1 };
+
+/**
+ * A scroll that changes place when a line ends (the film's rule: never mid-line) changes `AFTER_LINE` s after the line's
+ * last word, never on the word's own last instant: `if (t < lineEnd + AFTER_LINE) return <the place it was sung in>`.
+ * The kit holds a line to the place it was sung in, and brings the next line in at the new place, only when the change
+ * falls after the last word has ended; on the very instant the word ends it took the line for one sung across the move
+ * and drew its last frames in the new place (51.73, 55.07, 106.67) or over the next line (33.83-34.10; sweep 10 round 3,
+ * critic #1, #2, #4).
+ */
+export const AFTER_LINE = 0.02;
+
+/**
+ * Two lines in one voice with a change of place between them: the kit's swap on one scroll (`clearFirst`, above) is for
+ * lines that share a place. Across a move it carried the older line into the new place for its last frames ("Somebody
+ * worse…" at the bottom left, 51.73; "With the gold…" at the top, 55.07 and 106.67, its top row cut by the frame;
+ * critic #4). `...moveAt(t, change)` in the looks on both sides switches the swap off within `MOVE_SPAN` s of the change,
+ * so the older line leaves in the place it was sung in and the newer comes in at its own.
+ */
+export const MOVE_SPAN = 0.6;
+export function moveAt(t: number, ...changes: number[]): Pick<LyricLook, 'clearFirst'> {
+  return changes.some((c) => Math.abs(t - c) < MOVE_SPAN) ? { clearFirst: false } : {};
+}
 const LINE_ENDS = new WeakMap<object, { first: number; end: number; next: number }[]>();
 export function handoffLook(ctx: SectionCtx, t: number, look: LyricLook): Pick<LyricLook, 'goneBy'> {
   const high = look.place === 'high' || (typeof look.place === 'number' && look.place < 0.26);

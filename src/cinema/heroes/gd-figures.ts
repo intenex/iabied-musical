@@ -3,7 +3,7 @@ import type { Cinema } from '../cinema.ts';
 import type { LyricLook } from '../kit/lyrics.ts';
 import { clamp01, seg } from '../kit/anim.ts';
 import { minJerk, wobble } from '../kit/motion.ts';
-import { GD_PAPER_GLSL } from './gd-book.ts';
+import { GD_PAPER_GLSL, cardCore } from './gd-book.ts';
 import { buildRole, ROLES, type Role, type RoleArt, type PartName } from './gd-figures-costume.ts';
 import type { PartBuild, Pt } from './gd-figures-art.ts';
 
@@ -408,8 +408,9 @@ function figMaterial(pb: PartBuild, cm: number, seed: number, back: boolean, thr
   return m;
 }
 
-/** the cut edge of the card: the paper's core */
-const edgeMat = () => new THREE.MeshStandardMaterial({ color: 0xcfc2a2, roughness: 0.95, metalness: 0 });
+/** the cut edge of the card: the paper's pale core (gd-book's CARD.core, shared with every cut piece of the book;
+ *  ?card=0 shows the old tan edge) */
+const edgeMat = () => new THREE.MeshStandardMaterial({ color: cardCore(0xcfc2a2), roughness: 0.95, metalness: 0 });
 /** brass split pins */
 let BRASS: THREE.MeshStandardMaterial | null = null;
 const brass = () => (BRASS ??= new THREE.MeshStandardMaterial({ color: 0xb08a4a, metalness: 1, roughness: 0.32 }));
