@@ -11,6 +11,13 @@ import { BRIDGE, SHARED } from '../copy.ts';
 
 // ---------------------------------------------------------------- tuning
 /** the grade: a product shot (the crack on "friend" adds aberration and glitch in update) */
+/**
+ * 16:9: a soft dark pool laid over the picture under the read-along (low, centred), from "Train" on, so the creature's
+ * striped limbs don't swallow the line's not-yet-sung words (critic 3, sweep 10). `y` and the radii are fractions of
+ * the frame; `a` is the darkness at the centre; `fade` (s) is how long it takes to come up. 0 turns it off.
+ */
+const MASK_LYRIC_SHADE = { a: 0.72, y: 0.8, rx: 0.4, ry: 0.15, fade: 0.4 };
+
 const GRADE = {
   exposure: 1.05,
   bloom: 0.3,
@@ -145,6 +152,23 @@ export class MaskShot {
     const { cin } = ctx;
     const c = cin.hud;
     frameMarks(c, cin.W, cin.H, 0.5);
+    if (!cin.portrait && MASK_LYRIC_SHADE.a > 0) {
+      const S = MASK_LYRIC_SHADE;
+      const sa = S.a * smooth(clamp01((t - this.tTrain + S.fade) / S.fade));
+      if (sa > 0.001) {
+        const rx = cin.W * S.rx;
+        c.save();
+        c.translate(cin.W / 2, cin.H * S.y);
+        c.scale(1, (cin.H * S.ry) / rx);
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+        g.addColorStop(0, `rgba(3,5,10,${sa})`);
+        g.addColorStop(0.55, `rgba(3,5,10,${sa * 0.6})`);
+        g.addColorStop(1, 'rgba(3,5,10,0)');
+        c.fillStyle = g;
+        c.fillRect(-rx, -rx, 2 * rx, 2 * rx);
+        c.restore();
+      }
+    }
     const M = this.shog.last?.mask;
     if (!M) return;
     // the persona readout, product-label style, glitching to red on "friend"
