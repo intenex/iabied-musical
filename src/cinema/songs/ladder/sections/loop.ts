@@ -7,7 +7,7 @@ import { SHARED } from '../copy.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { Ladder, darkShot, framings, DARK_CLOUD, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
-import { NeonSign, neonFrame, unstrike, ldSurface } from '../../../heroes/ld-neon.ts';
+import { NeonSign, neonFrame, strike, unstrike, ldSurface } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, ChaserBorder, signShopReady } from '../../../heroes/ld-signs.ts';
 import { hit, seg, easeInOutCubic, hash } from '../../../kit/anim.ts';
 import { TOP_LAG, TAG_LAG, DOLLAR_LAG } from './b-hook.ts';
@@ -54,6 +54,10 @@ const STEP6_LEAD = 0.0;
  *  (sweep 9, critic #7: it blinked on from "somebody", 0.7 s before "rich", the sign saying the punchline early) */
 const RICH_BLINKS = 3;
 const RICH_BLINK_HZ = 7;
+/** how `Rich!` comes on (sweep 10, critic 3 #5: the whole sign, script and bulbs, blinked on and off at 7 Hz over
+ *  "gets", four flashes two frames long). 'chase' = over "gets" only the border's bulbs run round (one bulb in three
+ *  lit, travelling), the script strikes once on "rich" and holds; 'blink' = the old blinks */
+const RICH_ON = 'chase' as 'chase' | 'blink';
 /** `Rich!` hangs this far above the climber's head and out in front of the cage hoops (m), and its size */
 const RICH_ABOVE = 0.75;
 const RICH_OUT = 1.25;
@@ -304,14 +308,16 @@ const section: CinemaSection = {
     if (ft >= richOn && ft < T.then) {
       const x = ft - richOn;
       const blink = x < RICH_BLINKS / RICH_BLINK_HZ ? (Math.floor(x * RICH_BLINK_HZ * 2) % 2 === 0 ? 1 : 0) : 1;
-      rl = blink * unstrike(ft, T.then - 0.05, 5);
+      rl = (RICH_ON === 'chase' ? strike(ft, T.rich, 77, { flashes: 1 }) : blink) * unstrike(ft, T.then - 0.05, 5);
     }
+    // the border's bulbs: with 'chase' they run from the start of the wind-up, whatever the script does
+    const richBulbs = RICH_ON === 'chase' ? (ft >= richOn && ft < T.then - 0.05 ? 1 : 0) : rl > 0 ? 1 : 0;
     rich.set(richIds, rl);
     rich.update(cin, { master: 1 });
     // (the dark sign and its hangers are there from the shot's start: it used to appear out of the air 0.5 s before
     //  it lit, sweep 7)
     richGroup.visible = ft < T.then;
-    richBorder.update(ft, { rate: ft > T.rich ? 24 : 9, level: rl > 0 ? 1 : 0, mode: ft < T.rich ? 'blink' : 'chase' });
+    richBorder.update(ft, { rate: ft > T.rich ? 24 : 9, level: richBulbs, mode: ft < T.rich && RICH_ON === 'blink' ? 'blink' : 'chase' });
 
     // ---- the coins: a payout pours past the lens on "rich" (pure function of time: each coin's own fall)
     const m = new THREE.Matrix4();
