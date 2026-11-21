@@ -1536,6 +1536,85 @@ export class Copier {
 }
 
 // ================================================================ the cassette deck
+/**
+ * THE DECK'S KEYS (sweep 10 round 3, critic 3's AAA gap 2: five untextured white boxes). Moulded cream plastic: a
+ * rounded bevel (`bevel` m), a shallow finger dish in the top (`dish`: its depth as a share of the bump, and how dark
+ * its floor reads), grime in the edges and a fine mould speckle (`grime`, `speck`), the sides in the same plastic a
+ * shade darker (`side`), the printed legends with a soft shade at the foot of the face (no trim strip: the deck's top
+ * rounds off 1 cm in front of the keys, so a strip there would float). `on` false = the plain boxes (`&deckkeys=0`).
+ */
+export const KEY_LOOK = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('deckkeys') === '0'),
+  bevel: 0.0016,
+  top: '#C8C0AE',
+  side: '#AFA796',
+  rough: 0.42,
+  dish: { bump: 0.0009, shade: 0.12 },
+  grime: 0.16,
+  speck: 0.08,
+};
+
+/** a key's top: cream plastic, the dish's floor a touch darker toward the front, grime in the edges, speckle (and a
+ *  second canvas: the bump, the dish as a hollow) */
+function keyTopCanvases(i: number) {
+  const W = 128, H = 176;
+  const c = mkCanvas(W, H), b = mkCanvas(W, H);
+  const g = c.getContext('2d')!, gb = b.getContext('2d')!;
+  g.fillStyle = KEY_LOOK.top;
+  g.fillRect(0, 0, W, H);
+  // the dish: an ellipse a little toward the front (canvas y down = toward the front of the key)
+  const dg = g.createRadialGradient(W / 2, H * 0.56, 4, W / 2, H * 0.56, W * 0.48);
+  dg.addColorStop(0, `rgba(60,50,40,${KEY_LOOK.dish.shade})`);
+  dg.addColorStop(1, 'rgba(60,50,40,0)');
+  g.fillStyle = dg;
+  g.fillRect(0, 0, W, H);
+  // grime in the edges (fingers never reach them)
+  const edge = (x0: number, y0: number, x1: number, y1: number) => {
+    const eg = g.createLinearGradient(x0, y0, x1, y1);
+    eg.addColorStop(0, `rgba(70,58,44,${KEY_LOOK.grime})`);
+    eg.addColorStop(1, 'rgba(70,58,44,0)');
+    g.fillStyle = eg;
+    g.fillRect(0, 0, W, H);
+  };
+  edge(0, 0, 10, 0);
+  edge(W, 0, W - 10, 0);
+  edge(0, 0, 0, 12);
+  edge(0, H, 0, H - 8);
+  // mould speckle
+  for (let k = 0; k < 900; k++) {
+    const x = hash(i * 7919 + k * 3.1) * W, y = hash(i * 104729 + k * 5.7) * H, a = KEY_LOOK.speck * hash(k * 1.37 + i);
+    g.fillStyle = hash(k * 2.9 + i) > 0.5 ? `rgba(255,255,255,${a})` : `rgba(40,32,24,${a})`;
+    g.fillRect(x, y, 1, 1);
+  }
+  // the bump: flat grey, the dish lower (darker) in its middle
+  gb.fillStyle = '#808080';
+  gb.fillRect(0, 0, W, H);
+  const bg = gb.createRadialGradient(W / 2, H * 0.56, 2, W / 2, H * 0.56, W * 0.46);
+  bg.addColorStop(0, '#3A3A3A');
+  bg.addColorStop(1, '#808080');
+  gb.fillStyle = bg;
+  gb.fillRect(0, 0, W, H);
+  return { c, b };
+}
+
+/** the legend face with a soft shade at its foot (where it meets the deck) and a lighter lip at its top edge */
+function keyFaceCanvas(label: string, i: number) {
+  const c = keyIcon(label, i);
+  const g = c.getContext('2d')!;
+  const W = c.width, H = c.height;
+  const lip = g.createLinearGradient(0, 0, 0, 10);
+  lip.addColorStop(0, 'rgba(255,255,255,0.22)');
+  lip.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = lip;
+  g.fillRect(0, 0, W, 10);
+  const foot = g.createLinearGradient(0, H, 0, H - 18);
+  foot.addColorStop(0, 'rgba(50,40,30,0.28)');
+  foot.addColorStop(1, 'rgba(50,40,30,0)');
+  g.fillStyle = foot;
+  g.fillRect(0, H - 18, W, 18);
+  return c;
+}
+
 function keyIcon(label: string, i: number) {
   const c = mkCanvas(128, 160);
   const g = c.getContext('2d')!;
@@ -1732,9 +1811,17 @@ export class CassetteDeck {
     const keys = CHORUS_KIT.cassette.keys;
     const kw = 0.036;
     const kx0 = W * 0.08 - ((keys.length - 1) * (kw + 0.004)) / 2;
+    const KL = KEY_LOOK;
+    const keySide = KL.on ? stdMat(cin, { color: KL.side, roughness: KL.rough + 0.08, env: 0.25 }) : body;
     keys.forEach((lab, i) => {
-      const mats = [body, body, stdMat(cin, { color: '#C9C6BE', roughness: 0.4, env: 0.3 }), body, stdMat(cin, { map: tex(keyIcon(lab, i)), roughness: 0.45, env: 0.25 }), body];
-      const key = new THREE.Mesh(new THREE.BoxGeometry(kw, 0.014, 0.05), mats);
+      let mats: THREE.Material[];
+      if (KL.on) {
+        const tc = keyTopCanvases(i);
+        const top = stdMat(cin, { map: tex(tc.c), bumpMap: tex(tc.b, false), bumpScale: KL.dish.bump * 1000, roughness: KL.rough, env: 0.35 });
+        mats = [keySide, keySide, top, keySide, stdMat(cin, { map: tex(keyFaceCanvas(lab, i)), roughness: KL.rough + 0.03, env: 0.25 }), keySide];
+      } else mats = [body, body, stdMat(cin, { color: '#C9C6BE', roughness: 0.4, env: 0.3 }), body, stdMat(cin, { map: tex(keyIcon(lab, i)), roughness: 0.45, env: 0.25 }), body];
+      const key = new THREE.Mesh(KL.on ? new RoundedBoxGeometry(kw, 0.014, 0.05, 3, KL.bevel) : new THREE.BoxGeometry(kw, 0.014, 0.05), mats);
+      key.castShadow = key.receiveShadow = KL.on;
       key.position.set(kx0 + i * (kw + 0.004), H + 0.007, D / 2 - 0.03);
       k.group.add(key);
       k.keys.push(key);

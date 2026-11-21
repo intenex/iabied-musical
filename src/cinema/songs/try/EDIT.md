@@ -117,6 +117,9 @@ The zine's shots (ch1 and ch2's S2 and S5, the final's F2 and F6: wherever a sec
 - A darker room: lower `intensity` or `deskTint`. The desk lit further right: move `aim` to +x. The sheet must stay the brightest thing in the shot.
 - **Before frame:** add `&zineroom=0` to the studio URL, or `--q '&zineroom=0'` to `render/frames.ts` (the black desk).
 
+### Look: the tape deck's keys (sweep 10, round 3; `heroes/ft-chorus.ts`)
+- `KEY_LOOK`: `bevel` (m), `top`/`side` (the plastic's colours), `rough`, `dish` (`bump` depth, `shade` its darkness), `grime`, `speck`. The top's art is `keyTopCanvases`, the legend face `keyFaceCanvas` (over `keyIcon`). Before: `&deckkeys=0`. Check 41.0 and 87.5 in both aspects.
+
 ### Look: the piles of copies (sweep 10, round 3; `heroes/ft-chorus.ts`)
 A pile (`CopyPile`: the left copier's pile and the towers round it) is plain paper sheets, each a slightly different tone, with the copy's print on the top sheet only. (With the print on every sheet, each sheet that stuck out showed a sliver of the dark copier border: black-and-white blocks along the piles' edges.)
 - `PILE_LOOK` above `CopyPile` in `ft-chorus.ts`: `paper` (the plain sheets' colour), `tone` (how far the tone varies sheet to sheet; 0 = one white block). The stack's mess (how far sheets stick out, their turn) is `mess` and the `0.25` turn in `CopyPile.update`.
