@@ -67,6 +67,7 @@ All 19 critics reported by 05:12 UTC (`out/review/mv10/critic3/NN.md`, frames be
 - 07:27, No. 18 `db705ecf9` (third builder, gated `6a2f64dc5` + record) -> main `4bcb275d9`: the 9:16 bridge's jobs shot holds one half at a time (`HALVES_P`, `&sdhalf=0`), the words stay whole under the uneven hold (`HELD.dy`, `HELD.pitch`), the bicker's reply reads (NO, YOU / ARE! in two-card strips, ja and zh too). Looked at: the bicker sheet (9:16, three languages).
 - 07:29, No. 17: record only (round 3's gate finished) -> main `4eb4527a0`.
 - 07:29: **the release daemon started** (`GATE=warn LANES=2 WORKERS=3`, pid in `out/queue/rolling.pid`), with `site-defer` and `siteflush.sh` (pid 67742) so a site deploy carries several jobs; films site 14,864 files (the jobs archive superseded revs as they go). Queue: every unstarted line commented `# moved 07:29` and re-appended, English first 19 to 01 at `4eb4527a0`, then ja/zh-Hans of 17, 16, 12, 09, 08, 01; 18 zh-Hans (line 348, from `09d43e59`) resumed in place. Held for builders still up: 19, 16, 14 (`# held 07:29`). The Mac's sleep assertions are held (PreventSystemSleep 1).
+- 08:11, No. 19 `b1f94b55b` (third builder, gated `464991242` + record) -> main `0c2846f2a`: the picture lamps throw a pool down the cloth before sunrise (`ROW_POOL` in wl-light), no holes where laid fills nearly meet (`LAID_MEND` in wl-stitch). Looked at: the pool pair at 243.0 (16:9, in the builder's worktree). Its `en` line released in place (line 374) at `0c2846f2a`.
 
 ### Round 3, held
 
