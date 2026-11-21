@@ -461,6 +461,33 @@ const COMMON_UNIFORMS = () => ({
   uPaperCol: { value: disp(WD.washi) },
 });
 
+/**
+ * BOKASHI THAT LOOKS HAND-WIPED (sweep 10, round 3). The sky's Prussian band and the sea's deep far edge were smooth
+ * ramps: an airbrush, not a wiped block. A printer wets the block with a cloth and brushes the pigment along the
+ * band, so the gradation shows the brush: fine streaks ALONG the wipe (thin across it, long along it; most where
+ * the pigment thins), a fade front that wanders (the wet line is never straight), and soft bands, one per stroke.
+ * `wdWipe(t, s, seed)` turns a ramp's coordinate t (0..1 across the fade) into the wiped one; s runs along the wipe
+ * in the same units. It is a function of the block's own place in the picture (world units), so it moves with the
+ * picture and never with time: nothing can boil. `?wdbok=0` shows the smooth ramps.
+ */
+export const BOKASHI = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdbok') === '0'),
+  /** the fade front's wander: how far (in fades) and how often along the wipe (cycles per fade length) */
+  rag: 0.16,
+  ragF: 1.3,
+  /** the brush's streaks: how far they carry the pigment (in fades), how many across one fade, how long (cycles along) */
+  streak: 0.13,
+  streakN: 46,
+  streakL: 0.55,
+  /** the strokes' soft bands: how many across one fade and how deep (0 = none, under 1 keeps the ramp monotonic) */
+  bands: 4,
+  band: 0.5,
+  /** per block: the sky's top band and the sea's far edge (a share of the above; 0 = that block stays smooth) */
+  sky: 1,
+  sea: 0.8,
+};
+const bkf = (v: number) => v.toFixed(4);
+
 const COMMON_FRAG_HEAD = /* glsl */ `
 uniform float uPass, uWet, uKeyPass, uHeat, uInkOver, uTime;
 uniform vec3 uPaperCol;
@@ -469,6 +496,23 @@ varying vec3 vWorld;
 varying vec4 vClip;
 varying vec2 vUv;
 ${PRINT_GLSL}
+${BOKASHI.on ? `// BOKASHI: a ramp's coordinate t (0..1 across the fade) as a hand wipes it. q = the block's own place, in fade
+// lengths: x along the wipe, y across it (fixed to the picture, so the brush marks never slide); k scales it
+// (0 = the smooth ramp). The streaks fade where they would be finer than the screen.
+float wdWipe(float t, vec2 q, float seed, float k){
+  float rag = (wdFbm(vec2(q.x * ${bkf(BOKASHI.ragF)} + seed, seed * 1.7)) - 0.5) * ${bkf(BOKASHI.rag)};
+  float fq = ${bkf(BOKASHI.streakN)};
+  float fw = fwidth(q.y) * fq;
+  float fine = 1.0 - smoothstep(0.22, 0.5, fw);
+  float fine2 = 1.0 - smoothstep(0.08, 0.2, fw);
+  float st = (wdNoise(vec2(q.x * ${bkf(BOKASHI.streakL)} + seed, q.y * fq)) - 0.5) + (wdNoise(vec2(q.x * ${bkf(BOKASHI.streakL * 2.3)} + seed + 7.0, q.y * fq * 2.7)) - 0.5) * 0.5 * fine2;
+  // the hairs show most where the pigment thins
+  float thin = 1.0 - smoothstep(0.1, 0.95, t);
+  float tt = t + (rag + st * ${bkf(BOKASHI.streak)} * (0.35 + 0.65 * thin) * fine) * k;
+  float bn = 6.2832 * ${bkf(BOKASHI.bands)};
+  tt += k * ${bkf(BOKASHI.band)} * sin(bn * tt + 3.0 * wdNoise(vec2(q.x * 0.6 + seed, 3.3))) / bn;
+  return tt;
+}` : 'float wdWipe(float t, vec2 q, float seed, float k){ return t; }'}
 // finish: the sheet under everything, the pass (baren), heat, black ink over all
 vec3 wdFinishH(vec3 col, vec3 sheet, vec2 px, float seed, float heatK){
   float cover = wdBaren(px, uPass, seed);
@@ -515,7 +559,9 @@ void main(){
   // dawn at the horizon, pale sky, then the Prussian band wiped down from the top (ichimonji bokashi)
   vec3 col = mix(uHorizon, uLow, smoothstep(0.0, 0.12, e + wob * 0.5));
   col = mix(col, uMid, smoothstep(0.08, 0.5, e + wob));
-  col = mix(col, uTop, smoothstep(0.55, 0.98, e + wob * 1.4));
+  // (BOKASHI: the band as a hand wipes it; the streaks run along the sky)
+  float tTop = wdWipe((e + wob * 1.4 - 0.55) / 0.43, vec2(vWorld.x / (uTopY - uHorizonY), e) / 0.43, 11.0, ${bkf(BOKASHI.sky)});
+  col = mix(col, uTop, smoothstep(0.0, 1.0, tTop));
   // the block's grain, faint, horizontal
   float g = wdGrain(vWorld.xy * vec2(0.02, 0.05), 1.0, 0.02);
   col = wdLay(sheet, col, wdTake(px, paper, g, 0.9));
@@ -764,7 +810,9 @@ void main(){
   float wfw = fwidth(wl);
   float waves = 1.0 - smoothstep(0.1 - wfw, 0.1 + wfw, abs(fract(wl) - 0.5));
   waves *= 1.0 - smoothstep(0.3, 0.6, wfw);
-  vec3 sea = mix(uSea, uSeaDeep, smoothstep(40.0, 330.0, dist));
+  // (BOKASHI: the deep far edge wiped along the horizon; the streaks run along the shore's far line)
+  float tSea = wdWipe((dist - 40.0) / 290.0, vec2(w.x, -w.y) / 290.0, 23.0, ${bkf(BOKASHI.sea)});
+  vec3 sea = mix(uSea, uSeaDeep, smoothstep(0.0, 1.0, tSea));
   sea = mix(sea, mix(uSea, vec3(0.92, 0.9, 0.84), 0.55), waves * 0.6);
   col = mix(col, sea, onSea);
   float shoreKey = wdKeyAA(seaD, 2.2) * step(w.y, uShoreZ + 30.0);

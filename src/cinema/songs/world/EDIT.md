@@ -21,8 +21,8 @@ Every print shot is paper under the bench lamp: the washi's fibres and tooth in 
 - Other media keep their own light: v3's lithograph and the atlas call `wdPaperRaw()` (the paper with no lamp or relief). Use `wdPaperRaw` in any shader that lights its own sheet.
 - Lyric slips are not shaded (HUD paper, drawn over the print), so their contrast is as before.
 
-## Look (sweep 10, round 3): the plate and the atlas as photographed sheets (2026-11-21)
-The two other media inside the film take their own lamps' light on a real surface, as the print does.
+## Look (sweep 10, round 3): the plate and the atlas as photographed sheets, the wiped bokashi (2026-11-21)
+The two other media inside the film take their own lamps' light on a real surface, as the print does; the print's gradations show the brush.
 
 | to change | where |
 |---|---|
@@ -33,6 +33,10 @@ The two other media inside the film take their own lamps' light on a real surfac
 | the atlas leaf's laid lines, chain lines, tooth (bd, the close shots from 229) | `ATLAS_PHOTO` in `sections/bd-atlas.ts`: `relief` (all of it), `laid`/`laidH`, `chain`/`chainH`, `tooth`, `fibre` |
 | the aquatint ink's soft sheen | `ATLAS_PHOTO.sheen` (above about 0.006 the navy washes to grey in the close shot), `sheenPow`, `sheenBreak` |
 
+| see the smooth sky and sea ramps | `?wdbok=0` |
+| the hand-wiped bokashi (the sky's Prussian band in every view, the sea's deep far edge) | `BOKASHI` in `heroes/wd-view.ts` (above `COMMON_FRAG_HEAD`): `rag`/`ragF` (the fade front's wander), `streak`/`streakN`/`streakL` (the brush's streaks along the wipe), `bands`/`band` (one soft band a stroke; keep `band` under 1), `sky`, `sea` (each block's share; 0 = smooth) |
+
+- **Wipe another block by hand:** in its shader, `float t = wdWipe(<the ramp's 0..1 coordinate>, vec2(<along the wipe>, <across it>) / <the fade's length>, <a seed>, <strength>)`, then use `smoothstep(0.0, 1.0, t)`. The second argument must be fixed to the picture (world or local units), never the camera's distance or the screen, or the brush marks slide when the camera moves.
 - Both are functions of the sheet's own coordinates (plate units; the page's canvas px) and never of time. The plate's relief is added inside `lgLamp`, so every mark on the plate takes it; the atlas's is a bump on the page's normal before `lampLight`.
 - Both fade where the sheet is small on screen (`fwidth`): the laid lines first, so they never beat against the pixel grid in the pull-back.
 
