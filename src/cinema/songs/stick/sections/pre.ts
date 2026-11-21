@@ -5,7 +5,7 @@ import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, sheetCard, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { CodexStrip, STRIP, GLYPH } from './pre-diagram.ts';
-import { VOICES, layFilmLook } from '../look.ts';
+import { VOICES, layFilmLook, r3On } from '../look.ts';
 import { PS } from '../palette.ts';
 import { preTimes, findLine, type PreTimes } from './pre-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
@@ -194,6 +194,9 @@ const P1_LYRIC_X = 0.505;
 const P1_LYRIC_SCALE = 0.9;
 /** read-along placement per shot: [landscape, portrait] (fraction of the frame height) */
 const LYRIC: Record<Shot, [number, number]> = { P1: [0.25, 0.13], P3: [0.86, 0.84], P4: [0.17, 0.15], P5: [0.13, 0.12], P6: [0.86, 0.84], P7: [0.13, 0.12], P8: [0.13, 0.12], P9: [0.84, 0.8] };
+/** P9 in 16:9: the read-along's place in the free sky left of his head (fractions of the frame) */
+const P9_SKY = { place: 0.2, x: 0.3 };
+const P9_SKY_ON = r3On('laugh');
 /** exposure per shot */
 const EXPOSURE: Record<Shot, number> = { P1: 1.05, P3: 1.05, P4: 1.05, P5: 1.05, P6: 1.05, P7: 1.05, P8: 1.0, P9: 1.05 };
 /** P4: the camera's one soft dip as he slams the sheet down (m, lead and rise s; kick.ts dip(), was a shake()) */
@@ -608,6 +611,8 @@ const section: CinemaSection = {
       const strip = t < S.T.what - P1_CUT_LEAD;
       return { ...VOICES, place: strip ? P1_LYRIC.strip : P1_LYRIC.cell, width: P1_LYRIC_W, x: P1_LYRIC_X, scale: P1_LYRIC_SCALE, goneBy };
     }
+    // 16:9 P9: "A stick!" in the sky left of his head, off his hip and shield (round 3, `&r3laugh=0` shows the before)
+    if (sp.shot === 'P9' && !ctx.cin.portrait && P9_SKY_ON) return { ...VOICES, place: P9_SKY.place, x: P9_SKY.x, goneBy };
     return { ...VOICES, place: ctx.cin.portrait ? p : l, goneBy };
   },
   samples: SAMPLES,
