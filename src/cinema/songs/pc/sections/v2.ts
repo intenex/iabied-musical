@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { clamp01, seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { SUNG as ROOM_LOOK, layFilmLook } from '../look.ts';
+import { SUNG as ROOM_LOOK, layFilmLook, flag10 } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { PcRoom, softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { PcCore, CORE, CORE_AT, type CoreState } from '../../../heroes/pc-core.ts';
@@ -170,6 +170,26 @@ const S2_VIEW = { face: 24, near: 22, back: 18 };
  *  rods' red tips parked in the top of the core sit in the cone's soft edge (aimed at the centre, their lacquer's
  *  gleam blew out) */
 const S2_KEY = { lux: 6, aim: -20, from: [-130, 70, 60] as const };
+/**
+ * S2's opening wide, the case in the room (sweep 10 round 3; `&wide10=0` = before): it stood in the hall's full even
+ * light, a pale box, and the hall dimmed during the push. Now it is a night shift's room from the first frame: the
+ * hall's tubes at `lights` and the even fill at `fill` (they were 1 and eased down to CORE_KEY's by the face; first
+ * tries that dimmed them and lifted the exposure to match gave the same flat picture), the row of tubes over the floor
+ * at `back` of the board's row, the pools under the fixtures at `pools` (they land on the desk and the floor by the
+ * chair), the ceiling round the fixtures at `ceiling` of its glow; the museum's warm spot is on the exhibit at `key`
+ * of its level from the first frame (it rose from nothing), so the model is the lit thing in a dim room; `rim`: a cool
+ * light from behind the case, high over the board (`from`, core cm from the case's centre: x right, y up, z out
+ * toward the room; aimed `at`), `lux` along the desk's edge and the chair's back; `exposure` × the shot's (1: the
+ * practicals and the model keep their level); `spill`: the curse lamps as a practical, their warm light pooled on the
+ * painted steel round them (the card shots' CurseSpill at lamp `spillLamp`, × CURSE_CARD.spill; 0 = off). pools,
+ * back, ceiling, the rim and the spill ease out with the push: by the face
+ * ("water" + FACE_LAND) the shot is exactly as it was.
+ */
+const ROOM_WIDE = {
+  on: flag10('wide10'), lights: 0.5, back: 0.35, pools: 1.4, fill: 0.3, ceiling: 0.3, key: 1, exposure: 1.0,
+  spill: 0.9, spillLamp: 1,
+  rim: { lux: 5, color: '#a9c8ff', from: [-70, 190, -150] as const, at: [-45, -20, 0] as const, angle: 0.62, penumbra: 1 },
+};
 const SLAM_VIEW = { yaw: [28, 18], pitch: [9, 4] };
 
 /** the tags on the core come up in TAG_IN s, starting TAG_LEAD s before their word, so they're there as it's sung (sweep 8:
@@ -206,6 +226,8 @@ interface St {
   manual: Manual;
   /** the core's key (CORE_KEY) */
   key: ShotLight;
+  /** the opening wide's cool rim (ROOM_WIDE.rim) */
+  rim: ShotLight;
   spill: CurseSpill;
   /** when v2 takes the screen (the hook's last line holds it a little past v2's downbeat: video.ts sectionAt) */
   onScreen: number;
@@ -381,8 +403,10 @@ const section: CinemaSection = {
     const onScreen = Math.max(bar, Math.min(hookLast ? hookLast.t1 + 0.25 : bar, v2First ? v2First.t0 - 0.12 : bar));
     const key = new ShotLight(ctx.group);
     key.light.color.set(CORE_KEY.color);
+    const rim = new ShotLight(ctx.group);
+    rim.light.color.set(ROOM_WIDE.rim.color);
     const spill = new CurseSpill(ctx.group);
-    ST.set(ctx, { T: v2Times(ctx), beat: (t) => ctx.clock.map.timeToBeat(t), room, core, manual, key, spill, onScreen });
+    ST.set(ctx, { T: v2Times(ctx), beat: (t) => ctx.clock.map.timeToBeat(t), room, core, manual, key, rim, spill, onScreen });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx)!;
@@ -400,23 +424,44 @@ const section: CinemaSection = {
     // S2: the key rises (and the fill eases down) over the first move, the case in the room → the face (S2_VIEW)
     const keyK = coreShot ? 1 : sh.s === 'S2' ? minJerk(seg(t, sh.a, T.water + FACE_LAND)) : 0;
     const card = sh.s === 'S1' || sh.s === 'S4';
-    room.update(t, { ...roomState(T, t), ...(card ? { lights: CURSE_CARD.lights, fill: CURSE_CARD.fill, gaugeLight: CURSE_CARD.gaugeLight } : { lights: 1 - (1 - CORE_KEY.hall) * keyK, fill: 1 - (1 - CORE_KEY.fill) * keyK }) });
+    // the opening wide's share of S2 (ROOM_WIDE): 1 in the first frame, 0 by the face
+    const wideK = ROOM_WIDE.on && sh.s === 'S2' ? 1 - keyK : 0;
+    const wideOn = ROOM_WIDE.on && sh.s === 'S2';
+    const hallLight: RoomState = wideOn
+      ? {
+          lights: ROOM_WIDE.lights + (CORE_KEY.hall - ROOM_WIDE.lights) * keyK,
+          fill: ROOM_WIDE.fill + (CORE_KEY.fill - ROOM_WIDE.fill) * keyK,
+          pools: ROOM_WIDE.pools * wideK,
+          ceilingGlow: CEILING_GLOW * (1 - (1 - ROOM_WIDE.ceiling) * wideK),
+          tubes: (_i, tb) => (tb.row === 1 ? 1 - (1 - ROOM_WIDE.back) * wideK : 1),
+        }
+      : { lights: 1 - (1 - CORE_KEY.hall) * keyK, fill: 1 - (1 - CORE_KEY.fill) * keyK };
+    room.update(t, { ...roomState(T, t), ...(card ? { lights: CURSE_CARD.lights, fill: CURSE_CARD.fill, gaugeLight: CURSE_CARD.gaugeLight } : hallLight) });
+    cin.grade.exposure *= 1 + (ROOM_WIDE.exposure - 1) * wideK;
     if (card) st.spill.set(room, sh.s === 'S1' ? 2 : 3, softStrike(t, sh.s === 'S1' ? T.feeds : T.complications, CURSE_CARD.strike));
+    else if (wideK > 0 && ROOM_WIDE.spill > 0) st.spill.set(room, ROOM_WIDE.spillLamp, ROOM_WIDE.spill * wideK);
     else st.spill.off();
     // the case's glass: on in the wide, faded for the close shots (its reflections of the tubes would veil the face)
     const glass = sh.s === 'S2' ? 1 - (1 - CLOSE_GLASS) * minJerk(seg(t, sh.a, T.water)) : CLOSE_GLASS;
     core.pose(t, { ...coreState(T, sh.s, t), glass });
     core.group.visible = sh.s === 'S2' || sh.s === 'S5' || sh.s === 'S6' || sh.s === 'S8';
     // the core's key in the rods shots (CORE_KEY)
-    if (keyK > 0) {
+    const keyLv = wideOn ? ROOM_WIDE.key + (1 - ROOM_WIDE.key) * keyK : keyK;
+    if (keyLv > 0) {
       core.group.updateMatrixWorld(true);
       const c = core.anchor('center');
       const s2 = sh.s === 'S2';
       const lf = s2 ? S2_KEY.from : CORE_KEY.from;
       const from = core.group.localToWorld(c.clone().add(V(lf[0], lf[1], lf[2])));
       const at = core.group.localToWorld(c.clone().add(V(0, s2 ? S2_KEY.aim : 0, 0)));
-      st.key.set(at, (s2 ? S2_KEY.lux : CORE_KEY.lux) * keyK, { from, angle: CORE_KEY.angle, penumbra: CORE_KEY.penumbra });
+      st.key.set(at, (s2 ? S2_KEY.lux : CORE_KEY.lux) * keyLv, { from, angle: CORE_KEY.angle, penumbra: CORE_KEY.penumbra });
     } else st.key.off();
+    // the wide's cool rim from behind the case (ROOM_WIDE.rim)
+    if (wideK > 0) {
+      const R = ROOM_WIDE.rim;
+      const c = core.anchor('case');
+      st.rim.set(core.group.localToWorld(c.clone().add(V(R.at[0], R.at[1], R.at[2]))), R.lux * wideK, { from: core.group.localToWorld(c.clone().add(V(R.from[0], R.from[1], R.from[2]))), angle: R.angle, penumbra: R.penumbra });
+    } else st.rim.off();
     const { f, ap, focus } = camera(st, sh, t, cin.camera.aspect);
     cin.shot(f.pos, f.target, { fov: f.fov, aperture: ap, focus });
   },
