@@ -39,6 +39,8 @@ import { shotsFor, camAt, type Shot } from './e-cam.ts';
 export const GRADE = { exposure: 0.82, bloom: 0.22, halation: 0.12 };
 /** the shutter for fast moves (the easel's flips, the row's slide), as a fraction of the frame */
 export const SHUTTER_FAST = 0.25;
+/** (sweep 10) whether the row of five gauges along the footlights shows in the first colour shot (F0) */
+const ROW_IN_F0 = false;
 /** where the sing-along sits per shot: 'low' by default; these shots move it (16:9 / 9:16 fractions of the height) */
 export const LYRIC = {
   /** over the numbers card (F5) and the tiny card (F8a) the slide sits below the card; F4 too, since F4 -> F5 is one
@@ -73,6 +75,10 @@ const section: CinemaSection = {
     s.st.attach(ctx);
     const cam = camAt(shotsOf(s, ctx.cin.portrait), sub.t, sub.frameT);
     s.st.update(sub.t, sub.frameT, { haze: cam.haze, sub });
+    // (sweep 10, critic round 3 #6) the footlights' row of gauges stays out of the first colour shot: the frame's foot cut the
+    // five faces in half and the sing-along sat on the middle two (ROW_IN_F0 true = as before)
+    const rowG = s.st.row.group.parent;
+    if (rowG) rowG.visible = ROW_IN_F0 || !cam.id.startsWith('F0');
     ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     houseGrade(ctx.cin, { exposure: GRADE.exposure * cam.exposure, bloom: GRADE.bloom * cam.glow });
     ctx.cin.grade.halation = GRADE.halation * cam.glow;

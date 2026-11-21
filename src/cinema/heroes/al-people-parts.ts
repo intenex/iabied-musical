@@ -93,6 +93,8 @@ export const WARDROBE = {
   hairBlack: L(0x120e0b, 0.05, 0.22, 'hair', { coat: 1, sheen: 0.5 }),
   hairBrown: L(0x3e2818, 0.12, 0.32, 'hair', { coat: 0.6, sheen: 0.4 }),
   hairGrey: L(0x9a948a, 0.58, 0.42, 'hair', { coat: 0.3, sheen: 0.3 }),
+  /** (sweep 10, lift 3) iron grey: the official's. hairGrey is his skin's own tone on film (0.58), so his combed hair read as a bald dome */
+  hairIron: L(0x5c574f, 0.24, 0.4, 'hair', { coat: 0.45, sheen: 0.35 }),
   hairFair: L(0xb89458, 0.42, 0.38, 'hair', { coat: 0.4, sheen: 0.4 }),
   dinner: L(0x0c0c10, 0.07, 0.78, 'wool', { sheen: 0.18 }),
   satin: L(0x060608, 0.05, 0.24, 'satin', { coat: 0.35, sheen: 0.6 }),
@@ -189,7 +191,7 @@ export function lookFor(role: Role, variant: number): Look {
     case 'technician':
       return base(['skin', 'labcoat', 'labcoat', 'shirt', 'tieDark', 'suitGrey', 'boot', 'button'], { hat: 'cap' });
     case 'official':
-      return base(['skinOld', 'suitDark', 'suitDark', 'shirt', 'tieDark', 'suitDark', 'patent', 'button'], { skin: 'skinOld', hair: 'hairGrey' });
+      return base(['skinOld', 'suitDark', 'suitDark', 'shirt', 'tieDark', 'suitDark', 'patent', 'button'], { skin: 'skinOld', hair: PEOPLE_FACES.officialHair });
   }
 }
 
@@ -314,6 +316,11 @@ interface PageCache {
   hand?: Promise<THREE.BufferGeometry>;
 }
 const PAGE: PageCache = ((globalThis as unknown as { __alPeople2?: PageCache }).__alPeople2 ??= { piece: new Map() });
+/** (sweep 10) whether a figure's face (head, mouths, hair, brows, lids) takes shadows when a film has shadow maps on. A
+ *  film sets it before it builds its people (No. 16: songs/alarm/shadows.ts); true = as ever */
+export const PEOPLE_SHADOWS = { face: true };
+/** (sweep 10, lift 3) the official's hair: a film sets it before it builds its people (No. 16: songs/alarm/shadows.ts > alShadows; 'hairGrey' = as ever) */
+export const PEOPLE_FACES: { officialHair: SurfName } = { officialHair: 'hairGrey' };
 /** one sculpted piece (meshed once per page; shared by every figure that uses it) */
 const HASH = sourceHash([srcSculpt, srcMesh, srcPieces]);
 const HASH2 = sourceHash([srcSculpt2, srcMesh, srcPieces]);
@@ -813,7 +820,7 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   const rigid = (g: THREE.BufferGeometry, m: THREE.Material) => {
     const o = new THREE.Mesh(g, m);
     o.castShadow = true;
-    o.receiveShadow = true;
+    o.receiveShadow = PEOPLE_SHADOWS.face;
     return o;
   };
   headG.add(rigid(geo.head, headMat));
