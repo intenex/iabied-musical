@@ -131,6 +131,10 @@ const D1_FOLLOW = 0.42;
  * pillar); 9:16: four rows on the lectern's flat front, between its black top and the teal panel. place = the last
  * row's baseline (fraction of the frame height), x its centre, width the band's width (fractions of the frame width).
  */
+/** E (16:9): the read-along on the left page's white margin, narrow (three rows) so it clears the halftone cell from the
+ *  first frame (at x 0.27, width 0.4 "too small to see," and "few hours!" ran onto the cell's dots until the push-in
+ *  moved it; sweep 10 r3 critic item 7) */
+const E_LYRIC_L = { place: 0.8, x: 0.125, width: 0.21 };
 const LYRIC_PLACE = {
   B1: { l: { place: 0.86, x: 0.65, width: 0.36 }, p: { place: 0.84, x: 0.65, width: 0.48 } },
   // 16:9 C1: the skeptic's "Self-copying machines? A fantasy!…" on the dark green wainscot right of him (sweep 7: at
@@ -489,7 +493,7 @@ const section: CinemaSection = {
     const shot = S ? shotAt(S, t) : 'A';
     const P = ctx.cin.portrait;
     // on the plate: landscape over the empty lower half of the left-hand page; portrait on the grass below the page
-    if (shot === 'E') return P ? { ...VOICES, place: 0.95 } : { ...VOICES_ON_PAPER, place: 0.8, x: 0.27, width: 0.4 };
+    if (shot === 'E') return P ? { ...VOICES, place: 0.95 } : { ...VOICES_ON_PAPER, ...E_LYRIC_L };
     if (shot === 'F') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.2 } }, place: P ? 0.2 : 'high' };
     if (shot === 'F2') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: P ? 0.62 : 0.66, x: P ? 0.5 : 0.62 };
     // B2: the board fills the left, the line sits beside it over the dark stage (never across the WOULD IT? panel)
