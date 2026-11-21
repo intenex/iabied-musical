@@ -105,6 +105,16 @@ const P2_CALLOUTS = { plantsUntil: 152.4, plantsOut: 152.1 };
 const P3_CALLOUTS = { farmsUntil: 160.5, farmsOut: 160.2 };
 /** the blank page (page 4) is up: the lyric moves to the top of frame */
 const BLANK_PAGE_AT = 161.3;
+/**
+ * pages 1-3 (from the cover's open to the blank page): the read-along is printed on a cream laid-paper slip with
+ * printer's rules (the kit's 'print' ground), laid on the page like a caption strip. Bare on the page it lay on the
+ * striped pop-up hills (138.3-142.2), on the grey engraved stone (146.3-150.1) and, in 16:9, on the page's own printed
+ * verse and year (141.8-144.5, 149.8-152.4, 157.7-160.4): words over words (critic3 #1, #2, #7). The slip comes in
+ * at the hard cut on "air" (the cover's open keeps the bare ink, so nothing pops mid-shot). 'paper' = before;
+ * `&bslip=0` on the studio URL shows it
+ */
+const PAGE_LYRIC_THEME: 'print' | 'paper' =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('bslip') === '0' ? 'paper' : 'print';
 /** 9:16: page 3's read-along (from the end of turn 2 to the blank page) sits this high (0..1 of the frame), on the
  *  barley above the page's blurred print; at 'low' (0.83) its lower half touched the print in the pull back (159.3-160.0;
  *  mv7-01, 2026-11-04) */
@@ -565,11 +575,17 @@ class Bridge {
     const T2 = this.T;
     const wide = (t > T2.and1 + 0.6 && t < TURN1.fastFrom) || (t > T2.and2 + 0.9 && t < TURN2.fastFrom);
     const offPage = (t > T2.and1 + P_OFF_PAGE.p1 && t < TURN1.fastFrom + P_OFF_PAGE.back1) || (t > T2.and2 + P_OFF_PAGE.p2 && t < TURN2.fastFrom + P_OFF_PAGE.back2);
-    if (P && offPage) return { theme: 'night', place: 'low' };
-    if (P && t > TURN2.fastTo) return { theme: 'paper', place: P3_LYRIC_P };
+    // (the slip is its own ground: it stays on through the 9:16 pull backs, where bare words went white on the desk)
+    const slip = PAGE_LYRIC_THEME === 'print' && t >= T.air - 0.06;
+    if (P && offPage && !slip) return { theme: 'night', place: 'low' };
+    if (!slip) {
+      if (!P && wide) return { theme: 'paper', place: 'low', x: 0.4 };
+      return { theme: 'paper', place: 'low' };
+    }
+    if (P && t > TURN2.fastTo) return { theme: PAGE_LYRIC_THEME, place: P3_LYRIC_P };
     // the lock: keep the page's stamp (right of the text) clear
-    if (!P && wide) return { theme: 'paper', place: 'low', x: 0.4 };
-    return { theme: 'paper', place: 'low' };
+    if (!P && wide) return { theme: PAGE_LYRIC_THEME, place: 'low', x: 0.4 };
+    return { theme: PAGE_LYRIC_THEME, place: 'low' };
   }
 }
 
