@@ -59,6 +59,8 @@ All 19 critics reported by 05:12 UTC (`out/review/mv10/critic3/NN.md`, frames be
 - 07:06, No. 15 `0016d616d` (second builder `mv10r3-15b`, gated `8112ba5dc` + record) -> main `186ee4900`: the book has a room and the Great Ring is lit as the page it is (`ROOM`), standing folds let light through (`CARD_THRU`, `?thru=0`), the critic's small defects (the engineer's stamp as wide as its print); the flash meter's worst is 2.0 a second. Looked at: the keynote pair at 134.0 (9:16).
 - 07:06, No. 04 `e828c73b7` (gated `412948dd7` + record; the builder's port closed) -> main `2aa708a67`: the AI AGENTS plate folds shut before the push cuts it (16:9). Looked at: the plate strip (16:9). Its `en` line is released at `2aa708a67`; No. 06's was released at `8f50bd62c` when its port closed at 06:57.
 - 07:09, No. 09 `42be385cd` (second builder, gated `2d9988b40` + record) -> main `df673e0b5`: the punchline's sheeted prizes lit as the stage's secret, the bell jar's lights-down as one spot, small 9:16 asides moved into the dark (the wink, the sign-off). Looked at: the aside pair at 175.0 (9:16).
+- 07:14, No. 05 `55f4ebeb1` (second builder, gated `3675fd42f` + record) -> main `47e6374a7`: the frost on the freezer door glass as real frost (`ICE` in `ic-aisle.ts`, fern crystals), the letters' contrast measured. Looked at: the ice pair at 87.7 (9:16).
+- 07:15, No. 07 `5c58580f5` (second builder, gated `eb84c496a` + record) -> main `400adcb38`: chorus C's rack to the glass (`RACK_C_AP`), intro E's 'The hopes!' over the dark desk (`HOPES_P`), the patter's NO printed on the letters (`NO_ON_LETTERS`), v3 B's board whole in 9:16 (`BOARD_X_P`), v4 A's orrery arrives in focus (`A_LOW_FOCUS`). Looked at: the orrery pair at 68.4 (9:16).
 
 ### Round 3, held
 
