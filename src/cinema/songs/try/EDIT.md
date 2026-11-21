@@ -117,6 +117,11 @@ The zine's shots (ch1 and ch2's S2 and S5, the final's F2 and F6: wherever a sec
 - A darker room: lower `intensity` or `deskTint`. The desk lit further right: move `aim` to +x. The sheet must stay the brightest thing in the shot.
 - **Before frame:** add `&zineroom=0` to the studio URL, or `--q '&zineroom=0'` to `render/frames.ts` (the black desk).
 
+### Cuts: no shot under half a second (sweep 10, round 3; critic 3's defects 4 and 7)
+- **v2's patch closes** (`v2.ts`): a row's close on its mission patch runs from the line's start to just before its card flips. `PATCH_MIN` (0.4 s): a close shorter than that is dropped and the row opens on its wide (Viking's lasted 8 frames, 69.97-70.23). Every use goes through `patchEnd(T, i)` (the camera, the macro's aperture, the lyric band's theme).
+- **The final's rewind pages** (`final.ts`): `REWIND_FIRST_ON_CUT`: the first page (the lock page) lies on the stack when F3 cuts in (it slapped down three frames after the cut: an empty desk at 152.70-152.80). The later pages land on their beats (`REWIND_EVERY`).
+- **Before frame:** `&cuts=0` (both).
+
 ### Look: the flood's wet ink (sweep 10, round 3; `sections/br-flood.ts`)
 The red that floods the page at the bridge's end (141.9-144.2) is wet: the lamp lays a soft sheen across it that breaks up along the paper's fibre, strongest just behind the front.
 - `FLOOD_WET` at the top of `br-flood.ts`: `rough` (the wet ink's roughness; lower = a tighter, brighter glint; the paper's is 0.85), `base` (how wet the ink stays far behind the front, 0..1), `zone` (cm behind the front that is fully wet), `fibre` (the fibres' relief under the sheen; 0 = a smooth film).
