@@ -180,11 +180,14 @@ const S2_KEY = { lux: 6, aim: -20, from: [-130, 70, 60] as const };
  * of its level from the first frame (it rose from nothing), so the model is the lit thing in a dim room; `rim`: a cool
  * light from behind the case, high over the board (`from`, core cm from the case's centre: x right, y up, z out
  * toward the room; aimed `at`), `lux` along the desk's edge and the chair's back; `exposure` × the shot's (1: the
- * practicals and the model keep their level). pools, back, ceiling and the rim ease out with the push: by the face
+ * practicals and the model keep their level); `spill`: the curse lamps as a practical, their warm light pooled on the
+ * painted steel round them (the card shots' CurseSpill at lamp `spillLamp`, × CURSE_CARD.spill; 0 = off). pools,
+ * back, ceiling, the rim and the spill ease out with the push: by the face
  * ("water" + FACE_LAND) the shot is exactly as it was.
  */
 const ROOM_WIDE = {
   on: flag10('wide10'), lights: 0.5, back: 0.35, pools: 1.4, fill: 0.3, ceiling: 0.3, key: 1, exposure: 1.0,
+  spill: 0.9, spillLamp: 1,
   rim: { lux: 5, color: '#a9c8ff', from: [-70, 190, -150] as const, at: [-45, -20, 0] as const, angle: 0.62, penumbra: 1 },
 };
 const SLAM_VIEW = { yaw: [28, 18], pitch: [9, 4] };
@@ -436,6 +439,7 @@ const section: CinemaSection = {
     room.update(t, { ...roomState(T, t), ...(card ? { lights: CURSE_CARD.lights, fill: CURSE_CARD.fill, gaugeLight: CURSE_CARD.gaugeLight } : hallLight) });
     cin.grade.exposure *= 1 + (ROOM_WIDE.exposure - 1) * wideK;
     if (card) st.spill.set(room, sh.s === 'S1' ? 2 : 3, softStrike(t, sh.s === 'S1' ? T.feeds : T.complications, CURSE_CARD.strike));
+    else if (wideK > 0 && ROOM_WIDE.spill > 0) st.spill.set(room, ROOM_WIDE.spillLamp, ROOM_WIDE.spill * wideK);
     else st.spill.off();
     // the case's glass: on in the wide, faded for the close shots (its reflections of the tubes would veil the face)
     const glass = sh.s === 'S2' ? 1 - (1 - CLOSE_GLASS) * minJerk(seg(t, sh.a, T.water)) : CLOSE_GLASS;
