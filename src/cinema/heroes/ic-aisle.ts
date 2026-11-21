@@ -181,6 +181,10 @@ export function frostWriting(lines: string[], o: { size?: number; font?: string;
 /** wiped letters (ch3 WIPE / END): the wet rim the finger leaves: how far outside the stroke the pushed fog piles
  *  (m on the pane), how much denser than the fog it is, how bright its beads are, how much inside light it scatters */
 export const WIPE_EDGE = { reach: 0.006, dense: 1.35, beads: 0.9, rimGlow: 0.35 };
+/** wiped letters: the stroke shows the case's dark interior, not the lit cone and pedestal behind it, so every
+ *  letter reads in one deep tone (ch3's last line). `veil` 0 = clear glass (the old look, or `&wipeveil=0`), 1 = solid */
+export const WIPE_VEIL = { order: 9, veil: 0.985, color: [0.05, 0.075, 0.18] as [number, number, number] };
+const VEIL_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('wipeveil') !== '0';
 const GLASS_PARS = /* glsl */ `
   uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed;
   uniform vec3 uGlowCol;
@@ -305,6 +309,11 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         diffuseColor.rgb = mix(vec3(0.85, 0.93, 1.0), vec3(0.97, 0.99, 1.0), white);
         // clear glass is barely there; fog and frost are near opaque
         diffuseColor.a = mix(0.06, 0.9, white) + speck * 0.4;
+        // WIPE_VEIL: the wiped stroke looks into the dark of the case (one tone per letter)
+        // while the words mist back over (uWriteOn < 1) the stroke turns to fog, never to clear glass
+        float veil = uWipe * smoothstep(0.05, 0.6, wt.a * rev) * ${(VEIL_ON ? WIPE_VEIL.veil : 0).toFixed(3)};
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${WIPE_VEIL.color.map((x) => x.toFixed(3)).join(', ')}), veil * uWriteOn);
+        diffuseColor.a = max(diffuseColor.a, veil);
         float glassWhite = white; float glassLetters = letters; float glassSpeck = speck; float glassRim = rim;`,
       )
       .replace(
@@ -975,6 +984,7 @@ export class Aisle {
     for (let k = 0; k < this.n * 4; k++) this.dividers.setMatrixAt(k, Zm);
     for (const d of [...this.doorsL, ...this.doorsR]) {
       this.poseLeaf(d, 0);
+      d.glass.renderOrder = 2;
       const u = d.gmat.userData.u;
       u.uFog.value = 0.06 + 0.12 * night;
       u.uFrost.value = 0.12;
@@ -1004,6 +1014,9 @@ export class Aisle {
         u.uWrite.value = ds.write.map;
         u.uReveal.value = ds.write.reveal;
         u.uWipe.value = ds.write.wipe ? 1 : 0;
+        // a wiped pane draws after the lit exhibit behind it (its vitrine's plaque, beams and scoop are late
+        // transparent passes), so WIPE_VEIL's dark strokes cover them
+        if (ds.write.wipe && VEIL_ON) d.glass.renderOrder = WIPE_VEIL.order;
       }
       if (ds.tint !== undefined) {
         const tc = new THREE.Color(ds.tint);

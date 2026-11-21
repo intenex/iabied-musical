@@ -461,3 +461,13 @@ Throughout: the slate `SHARED.slate` + `CHORUS.chapter[0..2]`.
 - Builder B's v1 borrows this world for its last ~1.8 s (`poseOpening`); anything new you add to the world must be hidden there too (add it to `poseOpening`'s hide list).
 - RectAreaLights need `initAreaLights()` once (ic-scoop.ts); the world calls it. The renderer's shadow map is on film-wide (builder D enables it); none of the chorus lights cast shadows.
 <!-- end builder A -->
+
+## The frost slogan ("YOU DON'T GET / WHAT YOU / TRAIN FOR", all three choruses; sweep 10 round 3)
+
+| to change | edit |
+|---|---|
+| how fast each word writes, how early "FOR" starts (it must be whole before the cut) | `FROST_WRITE` (`lead`, `max`, `lastLead`) at the top of `sections/ch-v23.ts`; `frostReveal()` serves chorus 1 (`chorus.ts`) too |
+| when choruses 1 and 2 cut off the lettered door | `FROST_WRITE.cutOn` (`'get'`: on line 8's "get", the finished slogan holds about 0.3 s; `'you'`: the old cut) |
+| ch3's wiped letters: their tone, how much of the lit cone and pedestal shows through them | `WIPE_VEIL` in `heroes/ic-aisle.ts` (`veil` 0 = clear glass, the old look; `color`; `order`, the pane's draw order while wiped). `&wipeveil=0` shows the old look |
+
+Check 43.8, 44.0, 90.9 (16:9) and 167.4, 168.8 in both aspects.

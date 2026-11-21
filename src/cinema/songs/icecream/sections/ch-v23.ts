@@ -51,6 +51,13 @@ import { CHORUS } from '../copy.ts';
 
 // ---------------------------------------------------------------- tuning
 const CUT_LEAD = 0.06;
+/**
+ * The frost slogan ("YOU DON'T GET / WHAT YOU / TRAIN FOR", all three choruses) writes word by word:
+ * each word starts `lead` s before it's sung and is whole within `max` s; the last word ("FOR") starts
+ * `lastLead` s early so it is whole before the cut. Chorus 1 and 2 cut away from the door on line 8's
+ * `cutOn` word ("You get…": 'get' holds the finished slogan about 0.3 s; 'you' was the old cut).
+ */
+export const FROST_WRITE = { lead: 0.04, max: 0.1, lastLead: 0.1, cutOn: 'get' as 'you' | 'get' };
 /** ch2 FROST is written on this door (between the pill and the NEXT AISLE door) */
 const FROST2_DOOR = 10;
 /** ch2 ROWFROST: frost grows over the cases from "frozen" for this long, to this amount */
@@ -175,7 +182,7 @@ export function spans23(T: ChorusTimes): Span23[] {
           { t0: T.no[2] - CUT_LEAD, shot: 'rail', ins: 2 },
           { t0: T.you6 - CUT_LEAD, shot: 'tower2' },
           { t0: T.you7 - CUT_LEAD, shot: 'frost2' },
-          { t0: T.you8 - CUT_LEAD, shot: 'next' },
+          { t0: frostCut(T), shot: 'next' },
         ]
       : [
           { t0: T.start, shot: 'slam' },
@@ -409,15 +416,21 @@ function aiPlateArt(c: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 /** the frost-writing reveal for a line's words (0..1 across the whole text) */
-function reveal(W: World, T: ChorusTimes, t: number) {
-  const ws = W.frost.words;
+/** how much of the frost slogan is written at t (FROST_WRITE); shared by chorus 1's FROST shot */
+export function frostReveal(ws: { g0: number; g1: number }[], T: ChorusTimes, t: number) {
   let rev = 0;
   for (let k = 0; k < ws.length; k++) {
-    const [a, b] = T.words7[k] ?? [T.you7, T.l7end];
-    const f = clamp01((t - a + 0.04) / Math.max(0.12, (b - a) * 0.8));
-    if (t >= a - 0.04) rev = lerp(ws[k].g0, ws[k].g1, f) + 0.0005;
+    const [a0, b] = T.words7[k] ?? [T.you7, T.l7end];
+    const a = a0 - (k === ws.length - 1 ? FROST_WRITE.lastLead : FROST_WRITE.lead);
+    const f = clamp01((t - a) / Math.max(0.04, Math.min(FROST_WRITE.max, (b - a0) * 0.8)));
+    if (t >= a) rev = lerp(ws[k].g0, ws[k].g1, f) + 0.0005;
   }
   return rev;
+}
+/** line 8's cut (choruses 1 and 2): off the frost door on FROST_WRITE.cutOn */
+export const frostCut = (T: ChorusTimes) => (FROST_WRITE.cutOn === 'get' && T.get8 > T.you8 ? T.get8 : T.you8) - CUT_LEAD;
+function reveal(W: World, T: ChorusTimes, t: number) {
+  return frostReveal(W.frost.words, T, t);
 }
 
 export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorState[] {
