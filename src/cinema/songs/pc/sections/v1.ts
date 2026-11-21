@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { SUNG as LOOK, MANUAL } from '../look.ts';
+import { SUNG as LOOK, MANUAL, layFilmLook } from '../look.ts';
 import { PcRoom, ROOM, softStrike, mkCanvas, type RoomState } from '../../../heroes/pc-room.ts';
 import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { v1Times, type V1Times } from './a-time.ts';
@@ -46,6 +46,10 @@ const SPEED_LAG = 0.02;
 const PANELS_PUSH = { lead: 4.1, dur: 3.9, distL: 0.9, wP: 0.66 };
 /** S1b: the cut to the curse's card lands this long before "Curse" (s); the card itself: a-cam.ts CURSE_CARD */
 const NAME_LEAD = 0.45;
+/** S3 STEER: the crease shade (`ao`) of the film's grounding (look.ts FILM_LOOK) on the close shot of the hand. At the
+ *  film's 0.45 the folds between the fingers and at the thumb's web went to dark drawn lines; the levers' feet keep their
+ *  contact shadow either way */
+const STEER_AO = 0.2;
 /** S3 STEER (sweep 9: the user, twice, "super weird looking"; the critic: a hand hovering frozen 11 cm over a lever it never
  *  takes, its thumb a sausage under the palm). The operator's own hand STEERS: it comes in from his side (out of the frame's
  *  right, the same cuff and work jacket as the e-stop and v3), settles onto brake-rod lever `lever`'s knob (0-7, left to
@@ -105,6 +109,10 @@ const FILL = 0.42;
  *  a little above the tube so the desk fills the foot of the frame */
 const P_LIFT = 0.06;
 const P_LYRIC = 0.775;
+/** 16:9 S2d DEEP: how far above centre the push's last frame holds the tube (a fraction of the frame). At 0.08 the
+ *  CRT's own caption (9 MILLIONTHS OF A SECOND) slid half under the lyric's label from 52.3 (sweep 10 round 3, critic
+ *  row 1); at 0.11 it ends a clear gap above it */
+const DEEP_LIFT_L = 0.11;
 /** 16:9 MACRO: the lyric's place, low enough that the engraved label's strip clears the readout band's words */
 const MACRO_LYRIC_L = 0.915;
 const P_DIR = new THREE.Vector3(0, 0.14, 1);
@@ -289,7 +297,7 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
       // pushing into the tube as the tree fills it; still for the last half second (9:16: on from STEPS' last frame)
       const fov = 34;
       const a = portrait ? stepsEnd(fov, aspect) : frameScreen(FULL, { fov, aspect, margin: 0.2, lift: 0.08 });
-      const b = frameScreen({ x0: 60, y0: 40, x1: 964, y1: 728 }, { fov, aspect, margin: portrait ? 0.0 : 0.04, lift: portrait ? P_LIFT : 0.08, dir: portrait ? P_DIR : undefined });
+      const b = frameScreen({ x0: 60, y0: 40, x1: 964, y1: 728 }, { fov, aspect, margin: portrait ? 0.0 : 0.04, lift: portrait ? P_LIFT : DEEP_LIFT_L, dir: portrait ? P_DIR : undefined });
       const c = lerpCam(a, b, ease(t, shot.t0, Math.max(0.5, shot.t1 - shot.t0 - 0.5)));
       return { ...c, fov, aperture: 0.03, focus: c.pos.distanceTo(room.anchor('crt')) };
     }
@@ -472,6 +480,7 @@ function subject(id: ShotId): THREE.Vector3 {
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
+    layFilmLook(ctx.cin);
     V = v1Times(ctx);
     room = await PcRoom.create(ctx.cin);
     ctx.group.add(room.group);
@@ -548,6 +557,7 @@ const section: CinemaSection = {
     g.saturation = 0.9;
     g.contrast = 1.18;
     g.exposure = 0.95;
+    if (shot.id === 'steer') g.ao = Math.min(g.ao ?? 0, STEER_AO);
     if (shot.id === 'blink' && t > V.blink) {
       const fl = Math.exp(-(t - V.blink) * 2.2) * Math.min(1, (t - V.blink) / 0.06);
       g.flash = BLINK_FLASH * fl;

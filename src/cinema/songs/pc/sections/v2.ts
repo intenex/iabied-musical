@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { clamp01, seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { SUNG as ROOM_LOOK } from '../look.ts';
+import { SUNG as ROOM_LOOK, layFilmLook } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { PcRoom, softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { PcCore, CORE, CORE_AT, type CoreState } from '../../../heroes/pc-core.ts';
@@ -356,6 +356,7 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
 
 const section: CinemaSection = {
   async setup(ctx) {
+    layFilmLook(ctx.cin);
     const room = await PcRoom.create(ctx.cin);
     ctx.group.add(room.group);
     const core = await PcCore.create(ctx.cin, { stand: CORE_AT.stand });
