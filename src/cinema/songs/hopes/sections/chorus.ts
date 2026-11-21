@@ -95,6 +95,12 @@ let SPREAD: LetterPose[] | null = null;
 /** C: rack focus from him to the glass starts this long before "you're" and takes RACK_C */
 const RACK_C_LEAD = 0.1;
 const RACK_C = 0.35;
+/** C, after the rack (round 3, the critic's row 9: the glass's hope and the card under it stayed soft): the lens stops
+ *  down from 0.0022 to RACK_C_AP and focuses this share of the way to the glass, between the glass and the nearer card */
+const RACK_C_AP = 0.0012;
+const RACK_C_NEAR = 0.92;
+/** C: the glass rises this much (m) with the rack, so its hope clears the near card's edge (it cut the lower row) */
+const RACK_C_LIFT = 0.016;
 /** D: the door swings open over DOOR_OPEN s from "We"; the cabinet's shelves light from LIT_LAG after */
 const DOOR_OPEN = 0.75;
 const LIT_LAG = 0.35;
@@ -320,11 +326,12 @@ function shotC(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const at = (n: number) => [Math.sin(n * 2.7) * 0.03, Math.cos(n * 1.9) * 0.018] as const;
   const [ax, az] = at(hop);
   const [bx, bz] = at(hop + 1);
+  const rack = smooth(seg(t, T.youre - RACK_C_LEAD, T.youre - RACK_C_LEAD + RACK_C));
   const gpos = spread
     .clone()
     .addScaledVector(left, lerp(ax, bx, hu))
     .addScaledVector(fwd, lerp(az, bz, hu))
-    .add(V(0, cc.glass[2] + Math.sin(hu * Math.PI) * 0.008, 0));
+    .add(V(0, cc.glass[2] + RACK_C_LIFT * rack + Math.sin(hu * Math.PI) * 0.008, 0));
   const view = (hop + (hu > 0.5 ? 1 : 0)) % 5;
   const yawToCam = Math.atan2(camPos.x - gpos.x, camPos.z - gpos.z);
   const elev = Math.atan2(camPos.y - gpos.y, Math.hypot(camPos.x - gpos.x, camPos.z - gpos.z));
@@ -333,9 +340,8 @@ function shotC(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   // (the polish pass: the aim holds on the middle of the spread; the glass hops inside a still frame instead
   // of dragging the camera after it)
   const tgt = man.clone().lerp(spread.clone().setY(spread.y + cc.glass[2]), cc.aim);
-  const rack = smooth(seg(t, T.youre - RACK_C_LEAD, T.youre - RACK_C_LEAD + RACK_C));
-  const focus = lerp(camPos.distanceTo(man), camPos.distanceTo(gpos), rack);
-  return { pos: camPos, tgt, fov: cc.fov, focus, ap: 0.0022 };
+  const focus = lerp(camPos.distanceTo(man), camPos.distanceTo(gpos) * RACK_C_NEAR, rack);
+  return { pos: camPos, tgt, fov: cc.fov, focus, ap: lerp(0.0022, RACK_C_AP, rack) };
 }
 
 function shotD(ctx: SectionCtx, t: number, T: ChTimes, sp: Span, frameT = t): Cam {
