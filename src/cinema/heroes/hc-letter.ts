@@ -1003,6 +1003,21 @@ export interface PileOpts {
   big?: boolean;
   /** each letter takes its own light (`tint`) */
   tint?: boolean;
+  /** an ink print can be laid onto the letters themselves (`inkDecal`): a giant stamp's impression that breaks at each
+   *  letter's edge and prints nothing on the leather between (No. 07's patter NO, round 3) */
+  decal?: boolean;
+}
+/** an InkPrint's impression laid on a pile (see LetterPile.inkDecal) */
+export interface PileDecal {
+  crisp: THREE.Texture;
+  soft: THREE.Texture;
+  color: THREE.Color;
+  deep: THREE.Color;
+  /** the print's plane: its world matrix, and its width and height (m) */
+  matrixWorld: THREE.Matrix4;
+  size: [number, number];
+  amount: number;
+  spread: number;
 }
 export interface LetterPose {
   pos: THREE.Vector3Like;
@@ -1113,11 +1128,60 @@ export class LetterPile {
     }
     geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 2));
     const mat = officeMat(cin, { map, color: paperTone(), roughness: 0.85, side: THREE.DoubleSide, env: 0.05 });
+    const dec = o.decal
+      ? {
+          uDecInv: { value: new THREE.Matrix4() },
+          uDecSize: { value: new THREE.Vector2(1, 1) },
+          uDecAmt: { value: 0 },
+          uDecSpread: { value: 0 },
+          uDecCrisp: { value: null as THREE.Texture | null },
+          uDecSoft: { value: null as THREE.Texture | null },
+          uDecColor: { value: new THREE.Color() },
+          uDecDeep: { value: new THREE.Color() },
+        }
+      : null;
+    this.dec = dec;
     mat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec2 aCell;')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = vMapUv * 0.25 + aCell;\n#endif');
       curlable(sh, H);
+      if (dec) {
+        Object.assign(sh.uniforms, dec);
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vDecW;')
+          .replace(
+            '#include <project_vertex>',
+            `#include <project_vertex>
+            {
+              vec4 dw = vec4(transformed, 1.0);
+              #ifdef USE_INSTANCING
+              dw = instanceMatrix * dw;
+              #endif
+              vDecW = (modelMatrix * dw).xyz;
+            }`,
+          );
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vDecW; uniform mat4 uDecInv; uniform vec2 uDecSize; uniform float uDecAmt, uDecSpread; uniform sampler2D uDecCrisp, uDecSoft; uniform vec3 uDecColor, uDecDeep;')
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+            if (uDecAmt > 0.0) {
+              // the print's plane, straight down onto each letter (a letter lower in the heap takes it a little off
+              // where it shows past the one above: the stamp's face met both)
+              vec3 l = (uDecInv * vec4(vDecW, 1.0)).xyz;
+              vec2 duv = l.xy / uDecSize + 0.5;
+              if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) {
+                float cr = texture2D(uDecCrisp, duv).r;
+                float so = texture2D(uDecSoft, duv).r;
+                float bleed = smoothstep(0.05, 0.6, so) * uDecSpread * 0.45;
+                float a = clamp(max(cr * uDecAmt, bleed * uDecAmt) * 1.15, 0.0, 1.0);
+                vec3 ink = mix(uDecColor, uDecDeep, 0.1 + 0.3 * uDecSpread);
+                diffuseColor.rgb = mix(diffuseColor.rgb, ink, a);
+              }
+            }`,
+          );
+      }
     };
     this.mesh = new THREE.InstancedMesh(geo, mat, o.count);
     // the shadows roll with the letters
@@ -1133,6 +1197,20 @@ export class LetterPile {
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < o.count; i++) this.mesh.setMatrixAt(i, hidden);
     if (o.tint) this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.count * 3).fill(1), 3);
+  }
+  private dec: Record<string, { value: unknown }> | null = null;
+  /** lay an ink print on the letters (needs `decal`); amount 0 takes it off */
+  inkDecal(d: PileDecal) {
+    const u = this.dec as unknown as Record<string, { value: any }> | null;
+    if (!u) return;
+    u.uDecInv.value.copy(d.matrixWorld).invert();
+    u.uDecSize.value.set(d.size[0], d.size[1]);
+    u.uDecAmt.value = clamp01(d.amount);
+    u.uDecSpread.value = clamp01(d.spread);
+    u.uDecCrisp.value = d.crisp;
+    u.uDecSoft.value = d.soft;
+    u.uDecColor.value.copy(d.color);
+    u.uDecDeep.value.copy(d.deep);
   }
   /** letter i's light, multiplied over its paper (needs `tint`) */
   tint(i: number, r: number, g: number, b: number) {

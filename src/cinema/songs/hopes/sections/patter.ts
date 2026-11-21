@@ -135,6 +135,10 @@ const NO_SINK: [number, number] = [0.13, 0.06];
 const NO_SCALE = 8.5;
 /** I/J: the NO print floats this far over the pile's nominal top (tilted letters poke up) */
 const NO_FLOAT = 0.022;
+/** I/J: the giant NO prints on the letters themselves, broken at each letter's edge, nothing on the leather between
+ *  (round 3, the critic's row 15: it was one translucent layer over cards, blotter and bare desk); `?noink=0` shows the
+ *  floating layer */
+const NO_ON_LETTERS = typeof location === 'undefined' || new URLSearchParams(location.search).get('noink') !== '0';
 /** I/J: the NO's angle on the desk (rad; 0 reads straight to the camera) */
 const NO_ROT = 0.07;
 /** B: after the slam the camera pushes in on the verdict (s after the word: start, end) to this offset from it */
@@ -664,7 +668,7 @@ const section: CinemaSection = {
     printF.mesh.position.set(PRINT_F.x, PRINT_F.y, 0.0006);
     printF.mesh.rotation.z = PRINT_F.rot;
     deed.faceAnchor.add(printF.mesh);
-    const pile = new LetterPile(cin, { count: FLOOD.n, kind: 'envelope', copes: PATTER.flood });
+    const pile = new LetterPile(cin, { count: FLOOD.n, kind: 'envelope', copes: PATTER.flood, decal: NO_ON_LETTERS });
     ctx.group.add(pile.mesh);
     const last = new Envelope(cin, { number: PATTER.last.number });
     ctx.group.add(last.group);
@@ -763,10 +767,16 @@ const section: CinemaSection = {
       if (noStampOn) W.noStamp.set({ pos: V3(PILE.centre.x - 0.02, top, PILE.centre.z), yaw: Math.PI / 2 - NO_ROT, scale: NO_SCALE, ...si });
       else W.noStamp.set({ show: 0 });
       W.printNo.mesh.position.set(PILE.centre.x - 0.02, top, PILE.centre.z);
-      W.printNo.set(inkMotion(t, T.hit));
+      const ink = inkMotion(t, T.hit);
+      if (NO_ON_LETTERS) {
+        W.printNo.set({ amount: 0 });
+        W.printNo.mesh.updateWorldMatrix(true, false);
+        W.pile.inkDecal({ ...W.printNo.ink, matrixWorld: W.printNo.mesh.matrixWorld, ...ink });
+      } else W.printNo.set(ink);
     } else {
       W.noStamp.set({ show: 0 });
       W.printNo.set({ amount: 0 });
+      W.pile.inkDecal({ ...W.printNo.ink, matrixWorld: W.printNo.mesh.matrixWorld, amount: 0, spread: 0 });
     }
     // ---- the instrument: the lever climbs in steps as "grows more wise" is sung; the needle never moves
     const climb = smooth(seg(t, T.grows, T.wiseEnd));
