@@ -1041,6 +1041,18 @@ const COVERED_HIDE = 0.97;
 
 /** how much candle light passes through a turning leaf at its upright moment */
 const LEAF_GLOW = 0.32;
+/**
+ * Sweep 10 round 3, light through standing card (LEAF_GLOW's idea, for the pop-up's standing folds): a fold() piece
+ * that stands between the lens and a light (the morning's window shaft behind the stage and the rocket, 123-173; the
+ * candle behind a fold at the page's foot) was a flat grey on the side we see. Paper lets light through: each face
+ * now glows with `k` of the light falling on the other face (the candle, the shaft, the window; the paper shader's
+ * warm uGdGlow, set per fold every frame in poseThru). The card's own shadow can't be told from another's in the
+ * shadow maps, so this light is unshadowed: `gobo` is the share of the shaft a card takes on average through the
+ * window's leads. A fold lying on the page takes none (its far face is on the paper). `?thru=0` on the studio URL
+ * shows the film without it.
+ */
+export const CARD_THRU = { k: 0.22, gobo: 0.5 };
+const THRU_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('thru') === '0';
 // (update's `through`, opt-in, e.g. a fast riffle; mv-flash 2026-10-26: paper's real translucency on a turning leaf.
 // The face turned away from the candle glows with the light passing through it, `through` x how squarely the other
 // face meets the candle (x the candle's level), so a leaf standing between the lens and the page is warm paper, never
@@ -1215,6 +1227,8 @@ export class GdBook {
   /** ROOM: the desk's lift at the pool's centre (the desk shader's uniform) and the far wall's material */
   private deskCatch = { value: ROOM.desk - 1 };
   private wallMat: THREE.MeshBasicMaterial | null = null;
+  /** CARD_THRU: the standing folds and their two faces */
+  private thruFolds: { root: THREE.Object3D; hinge: THREE.Object3D; h: number; front: THREE.MeshStandardMaterial; back: THREE.MeshStandardMaterial }[] = [];
   private blockEdge: THREE.MeshStandardMaterial | null = null;
   /** the far wall's level and colour this frame (the wall's material and its mirror in the desk) */
   private wallLevel = { value: new THREE.Color(0, 0, 0) };
@@ -2031,6 +2045,46 @@ export class GdBook {
       sp.right.updateNotes(t);
     }
     this.poseLight(t, o);
+    this.poseThru();
+  }
+
+  /** CARD_THRU: each standing fold's faces glow with the light on their other face (call after poseLight) */
+  private poseThru() {
+    if (!this.thruFolds.length) return;
+    const L = this.light;
+    const P = new THREE.Vector3(), n = new THREE.Vector3(), v = new THREE.Vector3(), q = new THREE.Quaternion();
+    const cPos = L.candle.getWorldPosition(new THREE.Vector3());
+    const sPos = L.shaft.getWorldPosition(new THREE.Vector3());
+    const sDir = L.shaft.target.getWorldPosition(new THREE.Vector3()).sub(sPos).normalize();
+    const sOn = L.shaft.visible && L.shaft.intensity > 0;
+    const c0 = Math.cos(L.shaft.angle), c1 = Math.cos(L.shaft.angle * (1 - L.shaft.penumbra));
+    const wDir = L.window.getWorldPosition(new THREE.Vector3()).sub(L.window.target.getWorldPosition(new THREE.Vector3())).normalize();
+    for (const f of this.thruFolds) {
+      let front = 0, back = 0;
+      if (f.root.visible) {
+        f.hinge.updateWorldMatrix(true, false);
+        P.set(0, f.h / 2, 0).applyMatrix4(f.hinge.matrixWorld);
+        n.set(0, 0, 1).applyQuaternion(f.hinge.getWorldQuaternion(q));
+        const add = (e: number, nl: number) => {
+          if (nl > 0) front += e * nl;
+          else back -= e * nl;
+        };
+        v.copy(cPos).sub(P);
+        let d = v.length();
+        add(L.candle.intensity / Math.max(0.01, Math.pow(d, L.candle.decay)), n.dot(v) / d);
+        if (sOn) {
+          v.copy(sPos).sub(P);
+          d = v.length();
+          const ca = -v.dot(sDir) / d;
+          const spot = Math.min(1, Math.max(0, (ca - c0) / Math.max(1e-4, c1 - c0)));
+          add((L.shaft.intensity / (d * d)) * spot * spot * (3 - 2 * spot) * CARD_THRU.gobo, n.dot(v) / d);
+        }
+        add(L.window.intensity, n.dot(wDir));
+      }
+      // (the face we see glows with the light on the other one; Lambert's 1/pi, as the lit paper)
+      (f.front.userData.gd as { uGdGlow: { value: number } }).uGdGlow.value = (CARD_THRU.k * back) / Math.PI;
+      (f.back.userData.gd as { uGdGlow: { value: number } }).uGdGlow.value = (CARD_THRU.k * front) / Math.PI;
+    }
   }
 
   private placeMounts() {
@@ -2373,6 +2427,8 @@ export class GdBook {
     geo.translate(0, o.h / 2, 0);
     const f = new THREE.Mesh(geo, p.front);
     const b = new THREE.Mesh(geo, p.back);
+    // light through the standing card (CARD_THRU): its two faces' glows are set every frame in poseThru
+    if (!THRU_OFF && CARD_THRU.k > 0) this.thruFolds.push({ root, hinge, h: o.h, front: p.front, back: p.back });
     for (const m of [f, b]) {
       m.castShadow = m.receiveShadow = true;
       if (p.cutT) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: p.cutT, alphaTest: 0.5 });
