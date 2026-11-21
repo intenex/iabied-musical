@@ -75,6 +75,7 @@ Each is a named constant; set it back to switch the fix off.
 - **9:16, the stack (135.28-135.9):** `MAP_DELAY_P` (`sections/v3.ts`): the pawn's own map starts to unfold this long after "now", once BILLIONS has lifted (it sat on the title's "LI" as a small blue tag).
 - **16:9, the queen (144.8-147.6):** `H_PLACE` (`sections/v3.ts`) puts "Winners guard the queen..." in the dark above the board (it lay on the white squares and the white king); `TITLE_LIFT_W` (`sections/v3-queen.ts`) raises A FACT ABOUT THE GAME and NOT ABOUT THE PLAYER to make room under them. Move one, check the other: the line must sit under NOT ABOUT THE PLAYER and above the king's cross.
 - **16:9, the vault shot's read-along (all three choruses):** `VAULT_LYRIC_X` (`sections/chorus.ts`, 0..1, the kit's default 0.5): a touch left, so "LOCKED INSIDE A TEST, IT WENT HARD" ends on the squares, not on the rail's rank numeral.
+- **Ch3's promotion glow (184.5-189.1):** `PROMO_BLOOM_CAP` (`sections/chorus.ts`; the base's `Grade.bloomCap`): in ch3's vault shot no pixel feeds the bloom brighter than this, so the breach light's pool beside the pawn is lit squares, not a white blob. `undefined` switches it off; higher lets more glow back. Try others with `&lookdev=bloomCap:1.2` on the studio URL.
 
 Shared kit used everywhere: the read-along (`src/cinema/kit/lyrics.ts`, each section's `lyrics()` look), `hud.ts` callouts, the receipts chip (`SHARED` in `copy.ts`).
 

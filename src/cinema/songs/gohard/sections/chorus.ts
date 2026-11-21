@@ -107,6 +107,11 @@ const SLAM_GLOW = { wall: 0.12, key: 0.16, face: 0.15, bloom: 0.04, tau: 0.55, a
  *  and the red strobed: 4 red flashes a second at 177.4 in ch3) */
 const SLAM_BARS_IN = 0;
 const BREACH_GLOW = { exposure: 0.05, bloom: 0.08, promoExposure: 0.08, promoBloom: 0.12, tau: 0.45, attack: 0.1 };
+/** sweep 10 r3, ch3's vault shot (the promotion): pixels brighter than this feed the bloom as if they were this bright
+ *  (the base's Grade.bloomCap; the picture itself is untouched). The breach light's pool beside the pawn bloomed into a
+ *  featureless white blob over the far squares and behind IT WENT HARD (184.6-187.0); capped, the lit squares show
+ *  through it. undefined switches it off */
+const PROMO_BLOOM_CAP: number | undefined = 1.0;
 /** the shared look in all three choruses (sweep 10; the options: docs/progress/mv/sweep10/look.md). ao: the dark where a
  *  piece meets the board and in the vault's corners; contact: the short shadow at each foot, cast from the key; film:
  *  the filmic curve (deeper blacks, cleaner reds, whites that hold). 0 switches one off */
@@ -889,6 +894,7 @@ const section: CinemaSection = {
       const pr = v === 2 ? kick(t, T.hard6 + 0.12, BREACH_GLOW.tau, BREACH_GLOW.attack) : 0;
       G.exposure = GRADE.exposure + BREACH_GLOW.exposure * br + BREACH_GLOW.promoExposure * pr;
       G.bloom = GRADE.bloom + BREACH_GLOW.bloom * br + BREACH_GLOW.promoBloom * pr;
+      if (v === 2) G.bloomCap = PROMO_BLOOM_CAP;
     }
   },
   hud(ctx, t) {
