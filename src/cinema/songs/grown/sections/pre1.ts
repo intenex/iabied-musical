@@ -11,6 +11,8 @@ import { PRE1 } from '../copy.ts';
 /** READ BY A HUMAN over the 0 / 1,000,000,000,000 counter, px: it was 12, about 10 px tall, and it is the label that says
  *  what the counter counts (critic 3, sweep 10); about half the counter's height */
 const NUMBERS_KEY_PX = 17;
+/** the readouts' soft dark shadow (colour, blur px) */
+const LABEL_SHADOW = { color: 'rgba(0,0,0,0.9)', blur: 10 };
 
 /**
  * PRE-CHORUS 1: THE LOSS LANDSCAPE. One terrain, seven shots:
@@ -518,6 +520,10 @@ const section: CinemaSection = {
     c.fillStyle = HUD.faint;
     if (shot !== 'then') c.fillText(PRE1.slate, L, 62);
     const label = (k: string, v: string, a: number, big = 34, keyPx = 12) => {
+      c.save();
+      // a soft dark shadow, so the readout holds over the pale numbers skimming past under it (LABEL_SHADOW)
+      c.shadowColor = LABEL_SHADOW.color;
+      c.shadowBlur = LABEL_SHADOW.blur;
       c.globalAlpha = a;
       mono(c, keyPx, 500);
       c.fillStyle = HUD.blue;
@@ -525,7 +531,7 @@ const section: CinemaSection = {
       mono(c, big, 300);
       c.fillStyle = HUD.bone;
       c.fillText(v, L, B);
-      c.globalAlpha = 1;
+      c.restore();
     };
     if (shot === 'nudge') {
       const a = smooth(seg(t, T.nudge[0], T.nudge[0] + 0.25));
