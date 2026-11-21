@@ -78,6 +78,14 @@ const LIFT_NIGHT: [number, number, number] = [0.0008, 0.001, 0.0018];
  */
 const TAG_EDGE_FADE = 60;
 /**
+ * pre1 (dawn), 9:16: the read-along takes the dark ink (the 'paper' theme) on the map shot too, where it sits on the
+ * pale dawn sky above the mountains: white words there needed the kit's dark pad, which showed as a grey oval smudge on
+ * the sky (36.4-38.6; critic3 #5). The ink changes at the cut into the map. Not on the crane (either aspect) nor 16:9's
+ * map: the crane tilts up until the dark mountain band is behind the line, and 16:9's map line sits on that band.
+ * `&paleink=0` on the studio URL shows it as before
+ */
+const PALE_INK = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('paleink') === '0');
+/**
  * the route tags keep clear of the sea's title block (SUPERINTELLIGENCE and its sub-line, EVERY ROUTE ENDS HERE): a tag
  * whose box comes within this margin of the block (px at 1080) fades out while it crosses it and back in once clear
  * (moving it above or below made it jump mid-shot). SCALING sat on "RY RO" at 102.6-104.8 (critic3 #4, sweep 10 round 3).
@@ -1236,7 +1244,9 @@ const section: CinemaSection = {
     const s = shotAt(T, t);
     const white = s === 'dive' ? whiteK(T, t) : 0;
     // dawn (pre1): dark ink on the pale mist of the ridge and the dive; night theme over the mountain band
-    const pale = !worlds.get(ctx.id)?.night && (s === 'ridge' || s === 'dive');
+    // (PALE_INK: also where the line sits on pale dawn sky or dune instead of the mountains)
+    const dawn = !worlds.get(ctx.id)?.night;
+    const pale = dawn && (s === 'ridge' || s === 'dive' || (PALE_INK && portrait && s === 'map'));
     return {
       place: portrait ? 0.15 : 0.14,
       theme: white > WHITEOUT.inkAt || pale ? 'paper' : 'night',
