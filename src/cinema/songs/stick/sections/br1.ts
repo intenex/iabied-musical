@@ -70,8 +70,9 @@ const SCOFF_X = 0.52;
 const C_LYRIC = { place: 0.94, x: 0.7 };
 /** C in 9:16: the skull line sits in the sky over the mind's box, clear of him (round 3: at 0.86 it was printed across
  *  his neck, chest and x-ray spine, the drawing the line is about); `&r3skull=0` shows the before */
-const C_LYRIC_P = 0.085;
+const C_LYRIC_P = 0.075;
 const C_LYRIC_P_ON = r3On('skull');
+const C_LYRIC_P_GONE = 0.3;
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
 const STAND_DUR = 0.75;
@@ -471,12 +472,16 @@ const section: CinemaSection = {
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
-    const s = shotAt(t);
-    if (s === 'C') return { ...VOICES, place: P ? (C_LYRIC_P_ON ? C_LYRIC_P : 0.86) : C_LYRIC.place, x: P ? 0.5 : C_LYRIC.x, width: P ? undefined : 0.5 };
-    // his whole scoff in the sky band (16:9 too: low, it ran over the brazier's phone and across his own legs);
-    // 9:16: the tall frame's lower half is the bright paper sea; the words sit in the dark sky band instead
-    if (s === 'K') return { ...VOICES, place: P ? PORTRAIT_SKY : SCOFF_SKY, x: P ? 0.5 : SCOFF_X };
-    return { ...VOICES, place: P ? PORTRAIT_SKY : 'low' };
+    // 9:16: the scoff has gone before the skull line takes the sky (it rose off the top of the frame as it left)
+    const gone = P && C_LYRIC_P_ON ? { goneBy: T.are - C_LYRIC_P_GONE } : {};
+    return { ...lyricLook(P, shotAt(t)), ...gone };
   },
 };
+function lyricLook(P: boolean, s: ReturnType<typeof shotAt>): LyricLook {
+  if (s === 'C') return { ...VOICES, place: P ? (C_LYRIC_P_ON ? C_LYRIC_P : 0.86) : C_LYRIC.place, x: P ? 0.5 : C_LYRIC.x, width: P ? undefined : 0.5 };
+  // his whole scoff in the sky band (16:9 too: low, it ran over the brazier's phone and across his own legs);
+  // 9:16: the tall frame's lower half is the bright paper sea; the words sit in the dark sky band instead
+  if (s === 'K') return { ...VOICES, place: P ? PORTRAIT_SKY : SCOFF_SKY, x: P ? 0.5 : SCOFF_X };
+  return { ...VOICES, place: P ? PORTRAIT_SKY : 'low' };
+}
 export default section;
