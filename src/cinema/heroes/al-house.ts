@@ -494,6 +494,7 @@ export class House {
     const stageMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#3a2a1e'), roughness: 0.55, envMap: cin.envMap, envMapIntensity: 0.06 });
     const stage = new THREE.Mesh(new THREE.BoxGeometry(H.pros.w + 1.4, 0.3, H.apronZ - H.screen.z + 2.0), stageMat);
     stage.position.set(0, H.stageY - 0.15, (H.apronZ + H.screen.z - 2.0) / 2);
+    stage.name = 'al-house-stage';
     G.add(stage);
     const apronFace = new THREE.Mesh(new THREE.BoxGeometry(H.pros.w + 1.4, H.stageY - H.pit.y, 0.1), velvet(cin, '#3c0a0e', { sheen: 0.5 }));
     apronFace.position.set(0, (H.stageY + H.pit.y) / 2, H.apronZ + 0.05);
