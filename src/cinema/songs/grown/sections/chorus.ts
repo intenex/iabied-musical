@@ -7,7 +7,7 @@ import { Shoggoth } from '../../../heroes/shoggoth.ts';
 import { colonize, scatter, pruneTree, pathTree, GrowthMesh, GrowthPoints, hashN } from '../../../heroes/growth.ts';
 import { SlabType, rasterMask, maskAttractors } from './chorus-type.ts';
 import { buildGrown, fitGhost, type GrownSet } from './chorus-grown.ts';
-import { buildCode, placeCursor, type CodeSet } from './chorus-code.ts';
+import { buildCode, placeCursor, updatePane, type CodeSet } from './chorus-code.ts';
 import { buildPanel, type PanelSet } from './chorus-panel.ts';
 import { lockToShot } from './cutlock.ts';
 import { Deep, type DeepLook } from './deep.ts';
@@ -786,6 +786,7 @@ function shotWrite(ctx: SectionCtx, W: World, T: Times, t: number) {
   placeCursor(C);
   C.cursor.visible = t < dis0 + 0.3;
   (C.cursor.material as THREE.MeshBasicMaterial).opacity = on * blink * (1 + 2 * hl);
+  updatePane(C, t, on, C.cursor.visible ? on * blink * (1 + 2 * hl) : 0);
   const F = growFront(t, dis0 + 0.1, C.tree.tree.maxS * 1.05, 0.45, 0.3);
   const gp = hit(t, T.grew2, 0.3);
   setGrowth(C.tree, C.pts, t, F, { tipHeat: 9, growR: 0.5, tips: 9, act: 0.3 + 1.2 * gp, signal: 0.6 + 1.2 * gp, emit: 0.05 + 0.2 * gp, sway: 0.4, fog: 0.012 });
