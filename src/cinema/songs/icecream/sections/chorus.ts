@@ -56,6 +56,8 @@ import { layFilmLook } from '../look.ts';
  *  two bubbles stay apart in both aspects (they used to overlap on screen and read as one bubble passing through the other) */
 const MISS_AT = { jet: [0.15, 1.42], fat: [-0.72, 0.92] };
 const CUT_LEAD = 0.06;
+/** the corner slate's backing card (all three choruses): its fill, padding and corner radius (design px) */
+const SLATE_BACK = { color: 'rgba(8,6,12,0.42)', pad: 8, radius: 4 };
 /** OPEN: the doors open in a cascade from "Ice", this long apart, nearest first */
 const OPEN_STAGGER = 0.04;
 /** the doors start swinging this long before "Ice" (anticipation) and take OPEN_DUR to open */
@@ -602,6 +604,15 @@ const section: CinemaSection = {
     frameMarks(c, cin.W, cin.H, 0.4);
     mono(c, 11, 500);
     c.save();
+    // SLATE_BACK: a thin dark card under the corner slate (on the freezer's white haze it was a faint smudge)
+    {
+      const wd = Math.max(c.measureText(SHARED.slate).width, c.measureText(CHORUS.chapter[T.v]).width);
+      const p = SLATE_BACK.pad;
+      c.fillStyle = SLATE_BACK.color;
+      c.beginPath();
+      c.roundRect(64 - p, 66 - 11 - p * 0.6, wd + 2 * p, 18 + 11 + p * 1.2, SLATE_BACK.radius);
+      c.fill();
+    }
     c.shadowColor = 'rgba(10,6,12,0.6)';
     c.shadowBlur = 6;
     c.fillStyle = 'rgba(246,238,242,0.62)';
