@@ -160,6 +160,18 @@ const HAND_SCALE = 0.19;
 /** the grade */
 const GRADE = { bloom: 0.42, bloomRadius: 0.85, halation: 0.32, vignette: 0.45, grain: 0.06, contrast: 1.07 };
 
+/**
+ * the smallpox footnote ("* artistic license: ...") types on this long after the line "Smallpox-god laughing..." starts
+ * (round 3 second builder: it started 0.2 s after "laughing", finished typing across the cut at ~54.0 and was gone by
+ * 54.6, too fast to read: critic3 defect 11). Now it is whole by ~52.4 and holds about two seconds.
+ */
+const FOOTNOTE_AFTER = 0.35;
+/**
+ * 16:9 tiger wide (35.6 to the push on "claws"): where the tiger-god's face sits (fraction of the frame from the top; the
+ * lens solves the field of view to hold the piece's base at 0.86). At 0.2 the mask's brow and ears were cut by the frame's
+ * top (critic3 defect 14). 0.2 = the old picture.
+ */
+const TIGER_MASK_Y = 0.3;
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const out = (g: GodId | 'ape') => {
@@ -255,7 +267,7 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
   let roll = 0;
   if (s === 'A') {
     // tiger: wide under the mask → push to the paws by "claws"; cut to the redwood; rise with its growth
-    const tw = godFrame('tiger', P ? 1.1 : 0.95, 0.16, 0.1, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
+    const tw = godFrame('tiger', P ? 1.1 : 0.95, 0.16, 0.1, P ? 0.82 : 0.86, P ? 0.24 : TIGER_MASK_Y);
     const tc = underMask('tiger', P, 0.6, 0.05, 0.55, P ? 46 : 32);
     // the redwood: the whole tree from the centre side, its candles small at its foot; it grows
     // into the empty frame above it and the camera rises and pulls back to land the silhouette
@@ -645,7 +657,7 @@ const section: CinemaSection = {
     // shot G/H: the footnote on smallpox
     if ((s === 'G' || s === 'H') && t < T.forW) {
       const a = 1 - seg(t, T.forW - 0.3, T.forW);
-      footnote(cin, t, P ? 64 : cin.W - 64, P ? cin.H * 0.7 : cin.H * 0.74, V1.smallpox.footnote, T.laughing + 0.2, a, P ? 1.45 : 1.6, P ? 'left' : 'right');
+      footnote(cin, t, P ? 64 : cin.W - 64, P ? cin.H * 0.7 : cin.H * 0.74, V1.smallpox.footnote, T.line[6] + FOOTNOTE_AFTER, a, P ? 1.45 : 1.6, P ? 'left' : 'right');
     }
   },
 
@@ -653,7 +665,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
     // the rap sits low in night serif; in E it keeps the narrower left-of-centre look it had beside the (cut) checklist
-    if (s === 'E' && t > T.apes) return { theme: 'night', place: P ? 0.86 : 'low', x: P ? 0.5 : 0.4, width: P ? 0.86 : 0.6 };
+    // (round 3 second builder: from the shot's start, not from "apes": the line broke one row before the lens swung in and
+    // two after, mid-line at 47.27, critic3 defect 13)
+    if (s === 'E') return { theme: 'night', place: P ? 0.86 : 'low', x: P ? 0.5 : 0.4, width: P ? 0.86 : 0.6 };
     return { theme: 'night', place: P ? 0.86 : 'low' };
   },
 };

@@ -56,6 +56,14 @@ const RUN_CLEAR = { from: 'done', to: 'moon' } as const;
 const CLOCK_LABEL = { px: 18, row: 25 };
 /** 9:16's Moon shot: the line sits this high (fraction of the frame), on the dark board above the near tile (white on the pale tile read at 2:1) */
 const MOON_LYRIC_P = 0.655;
+/**
+ * 16:9's Moon shot (77.6-79.6, round 3 second builder): a soft graduated shade over the frame's foot, the way a
+ * cinematographer lays a grad filter on a hot foreground, from `from` (none) down to `to` (`k` black) and held to the
+ * bottom. The read-along lies low over the lit board there, and while the lens is still on the board (to ~79.0) "IN
+ * THEIR BLOOD", not yet sung and grey, sat on the brightest, most smeared ground of the film (critic3 defects 2 and 9).
+ * Constant for the whole shot (it cuts in and out with it, nothing animates). k 0 = the old picture.
+ */
+const MOON_FOOT = { from: 0.5, to: 0.8, k: 0.55 };
 /** a card starts flipping this long before its word (so it's face-over on the word) */
 const FLIP_LEAD = 0.1;
 /** the scorpion card pops over this long after the second slam */
@@ -472,6 +480,16 @@ export function hud1(ctx: SectionCtx, C: Ch1, t: number) {
   const T = C.T;
   const c = ctx.cin.hud;
   const sp = spanAt(C, t);
+  if (sp.id === 'moon' && !ctx.cin.portrait && MOON_FOOT.k > 0) {
+    const H = ctx.cin.H;
+    const g = c.createLinearGradient(0, H * MOON_FOOT.from, 0, H * MOON_FOOT.to);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, `rgba(0,0,0,${MOON_FOOT.k})`);
+    c.save();
+    c.fillStyle = g;
+    c.fillRect(0, H * MOON_FOOT.from, ctx.cin.W, H * (1 - MOON_FOOT.from));
+    c.restore();
+  }
   // evolution's clock readout during the run (top right, clear of the lyrics)
   if (sp.id === 'run' || (sp.id === 'moon' && t < T.moon + 0.5)) {
     const run = runAt(T, t, C.i0);
