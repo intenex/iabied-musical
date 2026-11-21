@@ -230,8 +230,8 @@ export const SONGS: Song[] = [
     genre: '1960s game-show swing', engines: ['POSTER', 'SIGNAL'], minutes: 3.2,
     claims: ['C8'], dependsOn: ['point-a-stick'], video: 'quiz-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/could-a-superintelligence-do-that/r12/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/could-a-superintelligence-do-that/r12/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/could-a-superintelligence-do-that/r13/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/could-a-superintelligence-do-that/r13/portrait/master.m3u8',
       fallback: { landscape: '/films/could-a-superintelligence-do-that-720p.mp4', portrait: '/films/could-a-superintelligence-do-that-720x1280.mp4' },
       score: 'quiz-3d',
     },
