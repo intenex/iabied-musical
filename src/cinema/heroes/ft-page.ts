@@ -171,6 +171,27 @@ export const LAMP_KEY = {
  */
 export const DESK_LOOK = { ao: 0.5, contact: 0.6, film: 0.6, aoTint: [0.3, 0.2, 0.14] as [number, number, number] };
 
+/**
+ * Sweep 10, round 3 (critic 3's defect 1): in 9:16 the pad stops part way down the frame in the whole-page wides
+ * (v2 70-81.5, v3's odometer shots 103.9-110) and the desk below it was black: the read-along card hung alone in a void.
+ * The room now lays a dim warm fill on the desk in front of the pad (the lens's side), on the walnut only: its grain
+ * runs to the frame's foot under the card. It follows the lamp's level (off with the lamp, dim when a section dims it).
+ * 9:16 only: 16:9 keeps its frames. Before frame: `&apron=0`.
+ */
+export const DESK_APRON = {
+  /** false = the black desk (`&apron=0`) */
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('apron') === '0'),
+  /** how bright (x the walnut's own colour) and what colour */
+  gain: 1.5,
+  color: [1.0, 0.92, 0.8] as const,
+  /** where it rises: from z0 to z1 (cm toward the lens from the page's centre; the pad's foot is at 19), and where it
+   *  falls off to the sides (|x| from x0 to x1 cm) */
+  z0: 12,
+  z1: 34,
+  x0: 30,
+  x1: 75,
+};
+
 export type Strokes = [number, number][][];
 type InkColor = 'ink' | 'red' | 'blue' | 'pencil' | string;
 const INK_HEX: Record<string, string> = { ink: '#0B0C10', red: FT.gapDeep, blue: '#1F3E8C', pencil: FT.pencil };
@@ -1064,6 +1085,8 @@ export interface PageOpts {
   props?: boolean;
   /** a dimmer on the lamp (0..1 at song time t), e.g. to let a glow read */
   dim?: (t: number) => number;
+  /** the 9:16 fill on the desk in front of the pad (DESK_APRON; default true) */
+  apron?: boolean;
 }
 
 // ---------------------------------------------------------------- the page as an image (art)
@@ -1240,6 +1263,23 @@ export class FtPage {
     desk.rotation.x = -Math.PI / 2;
     this.group.add(desk);
     this.desk = desk;
+    if (DESK_APRON.on && this.opts.apron !== false) {
+      // the fill on the desk in front of the pad (9:16; update() sets its level): on this material only
+      const A = DESK_APRON;
+      const uApron = this.uApron;
+      desk.material.onBeforeCompile = (sh) => {
+        sh.uniforms.uApron = uApron;
+        sh.vertexShader = 'varying vec2 vDeskP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDeskP = vec2(position.x, -position.y);');
+        sh.fragmentShader =
+          'uniform float uApron;\nvarying vec2 vDeskP;\n' +
+          sh.fragmentShader.replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+            totalEmissiveRadiance += diffuseColor.rgb * vec3(${A.color[0].toFixed(3)}, ${A.color[1].toFixed(3)}, ${A.color[2].toFixed(3)}) * uApron * smoothstep(${A.z0.toFixed(1)}, ${A.z1.toFixed(1)}, vDeskP.y) * (1.0 - smoothstep(${A.x0.toFixed(1)}, ${A.x1.toFixed(1)}, abs(vDeskP.x)));`,
+          );
+      };
+      desk.material.customProgramCacheKey = () => 'ft-desk-apron';
+    }
 
     // the pad: edges (stacked sheets), the sheet beneath, the top sheet
     const edgeMat = this.envMat(new THREE.MeshStandardMaterial({ map: S.edge, roughness: 0.95 }));
@@ -1782,6 +1822,8 @@ export class FtPage {
     });
   }
   private adopted = false;
+  /** the desk fill's level (DESK_APRON) */
+  private uApron = { value: 0 };
 
   update(t: number) {
     if (!this.adopted) {
@@ -1795,6 +1837,7 @@ export class FtPage {
     const env = 0.25 + 0.75 * L;
     for (const m of this.envMats) m.envMapIntensity = (m.userData.envBase ?? 0.1) * env;
     this.ambient.intensity = ROOM_AMBIENT * (0.4 + 0.6 * L);
+    this.uApron.value = this.cin.portrait ? DESK_APRON.gain * L : 0;
     for (const it of this.timed) {
       if (it.fn) it.fn(t);
       else it.obj.visible = (it.t === undefined || t >= it.t) && (it.until === undefined || t < it.until);
