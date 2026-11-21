@@ -237,7 +237,14 @@ const XE_ABSORB = 0.9;
  *  angle): `z` the depths of its soft layers (cm; behind the face they fill the channels round the rods, in front
  *  they veil the face, so the rods sit IN it, as in a gas), each layer's opacity at full xenon, the feathering of its
  *  sides and top (share of the plane), and how strongly its billows take the case light from the upper left */
-const XE_BODY = { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.46, side: 0.06, top: 0.08, relief: 9 };
+const XE_FIX10 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fix10') === '0');
+/** (sweep 10 round 3: `foot` is how far below its edge the haze thins out, a share of the plane, and `billow` how far that
+ *  edge wanders; at 0.14 / 0.12 with alpha 0.46 it read as a flat grey slab with a ruled lower edge, a compositing
+ *  error. Now it thins out downward over twice the distance, hangs unevenly, and the rods show through it.
+ *  `&fix10=0` = the slab) */
+const XE_BODY = XE_FIX10
+  ? { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.37, side: 0.06, top: 0.08, relief: 9, foot: 0.27, billow: 0.22 }
+  : { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.46, side: 0.06, top: 0.08, relief: 9, foot: 0.14, billow: 0.12 };
 /** sparks: slots, and the fraction of slots alive at reaction 1 */
 const SPARKS_N = 900;
 const SPARK_DENSITY = 0.32;
@@ -260,6 +267,15 @@ const STEAM_LIGHT = 1.75;
 const STEAM_REACH = 36;
 const STEAM_MS = 0.3;
 const STEAM_AMB = 0.07;
+/** (sweep 10 round 3; `&boom10=0` = before) the drop's cloud read as cotton: one beige brightness from its underside to
+ *  its top. Now the core's light on it falls off sooner (`reach` cm, was STEAM_REACH), less of it diffuses through the
+ *  thick of the cloud (`ms`, was STEAM_MS), so the underside is hot and the body above it is in its own shade, and the
+ *  top takes a dim cool grey from the room (`cool`, linear RGB at full steam) instead of going to nothing. `thick` × the
+ *  cloud's extinction: with the board lit behind it (build.ts BOOM.room) a thin cloud was lost; a thicker one hides the
+ *  board behind it, as smoke does */
+const STEAM10 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('boom10') === '0')
+  ? { reach: 30, ms: 0.22, cool: [0.06, 0.058, 0.062], thick: 1.45 }
+  : { reach: STEAM_REACH, ms: STEAM_MS, cool: [0, 0, 0], thick: 1 };
 /** the white-hot core's light on the steam (linear RGB × brightness; PC.heatWhite's warm white) */
 const STEAM_WHITE = [3.6, 2.35, 1.3];
 
@@ -829,7 +845,7 @@ const XENON_VERT = /* glsl */ `
   varying vec2 vUv;
   void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const XENON_FRAG = /* glsl */ `
-  uniform float uAmt, uT, uLit, uEdge, uSeed, uAlpha, uSide, uTop, uRelief;
+  uniform float uAmt, uT, uLit, uEdge, uSeed, uAlpha, uSide, uTop, uRelief, uFoot, uBillow;
   varying vec2 vUv;
   float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
@@ -838,8 +854,8 @@ const XENON_FRAG = /* glsl */ `
   void main(){
     vec2 o = vec2(uSeed * 3.17, uSeed * 1.31);
     // the lower edge (uEdge of the plane up from its bottom) billows slowly; above it the layer is thick
-    float e = uEdge + 0.12 * (fbm(vec2(vUv.x * 5.0 + o.x, uT * 0.07)) - 0.5) + 0.04 * sin(vUv.x * 9.0 + uT * 0.4 + uSeed);
-    float cov = smoothstep(e - 0.14, e + 0.1, vUv.y);
+    float e = uEdge + uBillow * (fbm(vec2(vUv.x * 5.0 + o.x, uT * 0.07)) - 0.5) + 0.04 * sin(vUv.x * 9.0 + uT * 0.4 + uSeed);
+    float cov = smoothstep(e - uFoot, e + 0.1, vUv.y);
     // feathered sides and top: a haze filling the core's top, never a cut card
     float side = smoothstep(0.0, uSide, vUv.x) * smoothstep(1.0, 1.0 - uSide, vUv.x);
     float top = smoothstep(1.0, 1.0 - uTop, vUv.y);
@@ -1266,6 +1282,7 @@ export class PcCore {
           uniforms: {
             uAmt: { value: 0 }, uT: { value: 0 }, uLit: { value: 1 }, uEdge: { value: 1 - 1 / 1.4 }, uSeed: { value: k * 1.7 },
             uAlpha: { value: XE_BODY.alpha }, uSide: { value: XE_BODY.side }, uTop: { value: XE_BODY.top }, uRelief: { value: XE_BODY.relief },
+            uFoot: { value: XE_BODY.foot }, uBillow: { value: XE_BODY.billow },
           },
           transparent: true,
           depthWrite: false,
@@ -1497,9 +1514,9 @@ export class PcCore {
         uAmt: { value: 0 },
         uTop: { value: STEAM_TOP[0] },
         uRise: { value: STEAM_RISE[0] },
-        uSigma: { value: STEAM_SIGMA },
-        uLR: { value: STEAM_REACH },
-        uMS: { value: STEAM_MS },
+        uSigma: { value: STEAM_SIGMA * STEAM10.thick },
+        uLR: { value: STEAM10.reach },
+        uMS: { value: STEAM10.ms },
         uClipK: { value: 1 },
         uClip: { value: new THREE.Vector4(cx0, cx1, pz - CORE.plinthD / 2 + 3, pz + CORE.plinthD / 2 - 3) },
         uClipTop: { value: CORE.caseTop },
@@ -1559,6 +1576,10 @@ export class PcCore {
         if (hl.isHemisphereLight) amb.add(new THREE.Vector3(hl.color.r + hl.groundColor.r, hl.color.g + hl.groundColor.g, hl.color.b + hl.groundColor.b).multiplyScalar(0.5 * k));
         else amb.add(new THREE.Vector3(l.color.r, l.color.g, l.color.b).multiplyScalar(k));
       }
+      // the room's dim cool fill on the cloud's top (STEAM10.cool)
+      amb.x += STEAM10.cool[0];
+      amb.y += STEAM10.cool[1];
+      amb.z += STEAM10.cool[2];
     };
     this.model.add(vol);
   }

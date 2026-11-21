@@ -352,6 +352,8 @@ export const BUILD = {
   stall: {
     xenon: 'XENON: A LEFTOVER THAT SWALLOWS SPARKS',
     bottom: 'STILL BURNING DOWN HERE',
+    /** the one placard the shot shows now (sweep 10 round 3: two small ones in a 1.9 s shot were not read, and "xenon" is jargon) */
+    clogged: 'CLOGGED UP TOP: LEFTOVERS SWALLOW THE SPARKS',
   },
   /** S4–S6 ROD BOARD ("So they pull out brake rods…" → "They leave eight."): the key under the dials and the warning lamp that lights below the rule (the counter and the rule are SHARED.night.rodsIn / rule / left) */
   rods: {

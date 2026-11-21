@@ -33,6 +33,15 @@ export const AP_NIXIE = 0.0032;
  *  (lens, aim): far enough that all five tubes fit the tall frame (at 0.92 with 0.4 / 0.12 of the drift the row was
  *  wider than the frame and the 6 the line lands on was half off the right edge, 95.6-96.9 and 238.8-240.4) */
 export const NIXIE_P = { dist: 1.12, drift: 0.2, aimDrift: 0.06 };
+/** 16:9: how far the lens stands from the tubes (m) on NIXIES / F-NIXIES (`dist`) and where the pushes of RUN and F-RUN
+ *  come to rest (`run`, `fRun`: the lens's offset from the middle tube; z is the distance). Sweep 10 round 3: at 0.33 the
+ *  frame was 31 cm wide and the row of five envelopes is 34, so the push ended with the "1" cut in half by the left edge
+ *  and the "5" by the right as "sixty-five" landed (the film's key number read 0 0 6 5); at 0.4 all five envelopes stand
+ *  inside the frame with a little red felt each side. `&fix10=0` = the old rests */
+const FIX10 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fix10') === '0');
+export const NIXIE_L = FIX10
+  ? { dist: 0.39, run: [0.012, -0.03, 0.4], runAim: 0.004, fRun: [-0.008, 0.06, 0.4] }
+  : { dist: 0.36, run: [0.03, -0.03, 0.33], runAim: 0.01, fRun: [-0.02, 0.06, 0.34] };
 export const AP_DIAL = 0.0026;
 /** the room's even fill in the hook (as intro and v1, the room at night: the gauge's own lamp and tubes make the picture) */
 export const HOOK_FILL = 0.45;
@@ -234,7 +243,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
   };
   /** the nixie row in macro (portrait: the row low in frame, plain panel above it for the lyric) */
   const nixieCam = (p: boolean, dx: number, dy: number, o: Cam) => {
-    o.pos.set(NIX.x + dx * (p ? NIXIE_P.drift : 1), NIX.y - 0.035 + dy, NIX.z + (p ? NIXIE_P.dist : 0.36));
+    o.pos.set(NIX.x + dx * (p ? NIXIE_P.drift : 1), NIX.y - 0.035 + dy, NIX.z + (p ? NIXIE_P.dist : NIXIE_L.dist));
     o.target.set(NIX.x + dx * (p ? NIXIE_P.aimDrift : 0.25), NIX.y + (p ? 0.075 : -0.004), NIX.z);
     o.fov = p ? 34 : 30;
     o.aperture = AP_NIXIE;
@@ -288,9 +297,9 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
           o.aperture = 0.004;
         } else {
           const f = wholeGauge(false);
-          const b = V(NIX.x + 0.03, NIX.y - 0.03, NIX.z + 0.33);
+          const b = V(NIX.x + NIXIE_L.run[0], NIX.y + NIXIE_L.run[1], NIX.z + NIXIE_L.run[2]);
           o.pos.lerpVectors(f.pos, b, k);
-          o.target.lerpVectors(f.target, V(NIX.x + 0.01, NIX.y - 0.005, NIX.z), k);
+          o.target.lerpVectors(f.target, V(NIX.x + NIXIE_L.runAim, NIX.y - 0.005, NIX.z), k);
           o.fov = 30;
           o.aperture = lerp(0.004, AP_NIXIE, k);
         }
@@ -363,7 +372,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
           o.fov = f.fov;
           o.aperture = 0.004;
         } else {
-          o.pos.set(NIX.x - 0.02, NIX.y - lerp(0.25, 0.06, k), NIX.z + lerp(0.75, 0.34, k));
+          o.pos.set(NIX.x + NIXIE_L.fRun[0], NIX.y - lerp(0.25, NIXIE_L.fRun[1], k), NIX.z + lerp(0.75, NIXIE_L.fRun[2], k));
           o.target.set(NIX.x, NIX.y - lerp(0.05, 0.004, k), NIX.z);
           o.fov = 30;
           o.aperture = AP_NIXIE;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { ROOM as LOOK, phonePrintout, layFilmLook } from '../look.ts';
+import { ROOM as LOOK, phonePrintout, layFilmLook, flag10 } from '../look.ts';
 import { PcRoom, ROOM, flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
@@ -43,6 +43,13 @@ const HALL_POOLS = 1.8;
 const HALL_FILL = 0.55;
 const HALL_CONTRAST = 1.26;
 const HALL_DUST = 0.5;
+/** S1 HALL, the wide (sweep 10 round 3; `&wide10=0` = before): it was an evenly lit box. Now the light has a side: the
+ *  row of tubes over the board burns full and the row over the floor runs at `back` of it (a night shift's half
+ *  lighting), so the board and the desk stand in the light and the floor and the near wall fall away from them; the
+ *  even fill is down to `fill` and the pools under the fixtures up to `pools` (they land on the desk and the panel);
+ *  the ceiling round the fixtures glows `ceiling` of what it did (a darker ceiling); `exposure` × the shot's, so the
+ *  board is as bright as before. The lit mimic diagram on the far wall is the thing lit at depth */
+const HALL_WIDE = { on: flag10('wide10'), pools: 2.2, fill: 0.4, ceiling: 0.35, back: 0.45, exposure: 1.34 };
 /** S4: the pencil beside the log (m right of the sheet's centre, m down the desk's slope; its turn in rad). Sweep 7:
  *  at 0.165 its back end lay over the board, 1.5 mm above the desk (through the board's 6 mm edge); now it lies on
  *  the desk clear of the board, its facet on the desk's face (PENCIL_SINK: the sheet's height above the desk) */
@@ -71,6 +78,13 @@ const NEEDLE_FALL = 0.28;
 /** S6: the crane up to the sign starts this long before "Four things" and takes this long (s; 9:16 cranes and widens
  *  further, so takes longer: it peaked at 37 px a frame in 2.2 s) */
 const CURSE_CRANE = { lead: 0.3, dur: 2.2, durP: 3.2 };
+/** S6 (sweep 10 round 3; `&fix10=0` = before): the sign FOUR THINGS … strikes `after` s after the line has been sung, the
+ *  tape is gone by then (`tapeGone` s after the line's last word ends), and the crane lands on the sign as it strikes.
+ *  Before, the sign lit on "Four things" and stood right over the tape with the same words for the whole line, and in
+ *  9:16 the lit sign was cut by the frame's edge for the first two seconds of its crane */
+const SIGN_AFTER_LINE = { on: flag10('fix10'), after: 0.14, tapeGone: 0.06 };
+/** when the sign strikes (s) */
+const signAt = (T: { things4: number; controlEnd: number }) => (SIGN_AFTER_LINE.on ? T.controlEnd + SIGN_AFTER_LINE.after : T.things4);
 /** S6: lamp-test step between the four lamps (s) */
 const LAMP_TEST_STEP = 0.16;
 /** S6: how bright each lamp flashes in the test (1 = lit; more blows out to white) */
@@ -151,17 +165,18 @@ function state(t: number): RoomState {
   const stamp = t < T.worse ? 0 : Math.min(1, (t - T.worse) / 0.12);
   const tubesFn = tubes(t);
   const hall = t < T.april - CUT_LEAD;
+  const wide = hall && HALL_WIDE.on;
   return {
-    pools: hall ? HALL_POOLS : 0,
-    fill: SHOT_LIGHT[shotAt(t).id].fill,
-    ceilingGlow: CEILING_GLOW,
+    pools: hall ? (wide ? HALL_WIDE.pools : HALL_POOLS) : 0,
+    fill: wide ? HALL_WIDE.fill : SHOT_LIGHT[shotAt(t).id].fill,
+    ceilingGlow: wide ? HALL_WIDE.ceiling : CEILING_GLOW,
     roomEnv: true,
-    tubes: (i, tb) => tubesFn(i, tb) * dip,
+    tubes: (i, tb) => tubesFn(i, tb) * dip * (wide && tb.row === 1 ? HALL_WIDE.back : 1),
     needleGain: boardOn * (1 - minJerk(drop)),
     lampGain: t < T.blew ? 0.3 + 0.7 * boardOn : 0.15 * (1 - drop),
     reactor: { lamps: [0, 1, 2, 3].map(testK), power: t < T.blew ? 1 : 0.5 },
     ai: { slide, stamp },
-    curseSign: t > T.things4 ? Math.min(1, (t - T.things4) / 0.18) * (0.92 + 0.08 * Math.sin(t * 90)) : 0,
+    curseSign: t > signAt(T) ? Math.min(1, (t - signAt(T)) / 0.18) * (0.92 + 0.08 * Math.sin(t * 90)) : 0,
     crt: { power: 0.6 + 0.4 * boardOn },
     // THE GAUGE is bolted in unpowered until the def: its lamp off too (no hot spot on the enamel under UNIT 4)
     gaugeLight: 0,
@@ -271,7 +286,7 @@ const section: CinemaSection = {
         fov = portrait ? 64 : 46;
         aperture = 0.015;
         const dark = 1 - Math.min(1, Math.max(0, (t - TUBE_START) / 3));
-        g.exposure = 1.0 + 0.4 * dark;
+        g.exposure = (1.0 + 0.4 * dark) * (HALL_WIDE.on ? HALL_WIDE.exposure : 1);
         g.contrast = HALL_CONTRAST;
         break;
       }
@@ -326,7 +341,9 @@ const section: CinemaSection = {
       case 'curses': {
         // straight on to the REACTOR panel, then up to take in the sign as it lights
         const cp = room.anchor('curses');
-        const up = minJerk(Math.min(1, Math.max(0, (t - T.things4 + CURSE_CRANE.lead) / (portrait ? CURSE_CRANE.durP : CURSE_CRANE.dur))));
+        const craneDur = portrait ? CURSE_CRANE.durP : CURSE_CRANE.dur;
+        const craneFrom = SIGN_AFTER_LINE.on ? signAt(T) - craneDur : T.things4 - CURSE_CRANE.lead;
+        const up = minJerk(Math.min(1, Math.max(0, (t - craneFrom) / craneDur)));
         const t1 = cp.clone().add(new THREE.Vector3(portrait ? 0 : 0.42, portrait ? -0.25 : 0, 0));
         const p1 = t1.clone().add(new THREE.Vector3(0, 0.02, portrait ? 2.6 : 1.85));
         const mid = new THREE.Vector3().lerpVectors(cp, room.anchor('curseSign'), 0.45);
@@ -382,7 +399,7 @@ const section: CinemaSection = {
         return portrait ? { ...LOOK, place: 0.86 } : { ...LOOK, place: 0.5, x: 0.76, width: 0.36 };
       case 'curses':
         // portrait: under the OFF lever's base, on the kick panel
-        return portrait ? { ...LOOK, place: 0.875 } : { ...LOOK, place: 0.52, x: 0.73, width: 0.4 };
+        return { ...(portrait ? { ...LOOK, place: 0.875 } : { ...LOOK, place: 0.52, x: 0.73, width: 0.4 }), ...(SIGN_AFTER_LINE.on ? { goneBy: T.controlEnd + SIGN_AFTER_LINE.tapeGone } : {}) };
       case 'ai':
         return { ...LOOK, place: portrait ? 0.84 : 0.9 };
       case 'worse':
