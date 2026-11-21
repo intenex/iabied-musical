@@ -10,7 +10,7 @@ import { SH } from '../palette.ts';
 import { nightHour, runClock, nightAnchors } from '../night.ts';
 import { HALL, gradeExposure, gradeLog, type ShHall } from '../../../heroes/sh-hall.ts';
 import { Trails } from '../../../heroes/sh-trails.ts';
-import { CAST, Engineer, followPath } from './engineers.ts';
+import { CAST, Engineer, engLightOn, followPath } from './engineers.ts';
 import type { ShLog } from '../../../heroes/sh-log.ts';
 import { buildWorld } from './v1-world.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
@@ -83,6 +83,12 @@ const S1_APERTURE = 0.016;
 const S1_KEY = { color: '#eef4ff', power: 70, pos: new THREE.Vector3(0.35, 3.1, 3.3), aim: new THREE.Vector3(-1.4, 0, 4.4), angle: 0.85, penumbra: 0.9, fill: 0.3, env: 0.25, map: 1024, soft: 6 };
 /** S1 in 9:16 only: the key's power and the troffer's even light (the nearer lens sees the room's back wall and ceiling) */
 const S1_KEY_P = { power: 110, fill: 0.65 };
+/** S1: the key falls off as a wide panel's light does, not a bare bulb's (sweep 10 round 3; the critic's row 9: the
+ *  first engineer walked under it, 1.4 m from the point, and the camel coat and the face clipped to a flat glowing
+ *  yellow, worst in 9:16 where the three are the picture). `decay` 1 = with distance, not its square; `floor` m is the
+ *  distance at which the light is as bright as it was (the key's pool on the floor), so the floor and the room hold
+ *  their level and a head near the troffer takes about 1.2 stops less. `&eng10=0` = the square law as before */
+const S1_FALLOFF = { decay: 1, floor: 3.3 };
 /** S1 in 9:16 only: the troffer's light bounced off the floor onto the ceiling (sweep 7, eleventh pass: the nearer
  *  lens sees the ceiling over the panel and the door, and it was a black band over the frame's top third, as the
  *  troffer is a downlight). A soft uplight over the key's pool on the floor, above the engineers' heads (`pos`), aimed
@@ -256,7 +262,7 @@ const section: CinemaSection = {
     const banks = Array.from({ length: 10 }, (_, i) => T.set + ((T.light - T.set) * i) / 9);
     // S1's troffer key: one shadow-casting spot (the renderer's shadow map is on for the film, intro.ts); the printer
     // and its stand cast
-    const key = new THREE.SpotLight(S1_KEY.color, 0, 0, S1_KEY.angle, S1_KEY.penumbra, 2);
+    const key = new THREE.SpotLight(S1_KEY.color, 0, 0, S1_KEY.angle, S1_KEY.penumbra, engLightOn() ? S1_FALLOFF.decay : 2);
     key.position.copy(S1_KEY.pos);
     key.target.position.copy(S1_KEY.aim);
     key.castShadow = true;
@@ -395,7 +401,7 @@ const section: CinemaSection = {
 
     // ---- the hall
     st.key.visible = s === 'S1';
-    st.key.intensity = cin.portrait ? S1_KEY_P.power : S1_KEY.power;
+    st.key.intensity = (cin.portrait ? S1_KEY_P.power : S1_KEY.power) / (engLightOn() ? Math.pow(S1_FALLOFF.floor, 2 - S1_FALLOFF.decay) : 1);
     st.bounce.visible = s === 'S1' && cin.portrait && S1_BOUNCE_P.power > 0;
     st.bounce.intensity = S1_BOUNCE_P.power;
     for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (s === 'S1' ? S1_KEY.env : 1);

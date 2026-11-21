@@ -10,7 +10,7 @@ import { SH } from '../palette.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { HALL_NIGHT } from '../../../heroes/sh-hall-night.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
-import { CAST, Engineer, followPath } from './engineers.ts';
+import { CAST, Engineer, engLightOn, followPath } from './engineers.ts';
 import { Darkroom } from '../../../heroes/sh-darkroom.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 import { nightHour, runClock } from '../night.ts';
@@ -133,6 +133,31 @@ const DESK_DAWN = 0.3;
  *  printer's env reflections to `env`, and the hall's dawn under the ceiling to `dawn`. The desk on the bench at the
  *  left (outro-sheet.ts: the contact sheet under its lamp, LAMP/LAMP_BODY) shows as the room's warm practical */
 const O2_KEY = { color: '#eef4ff', power: 30, pos: V3(0.35, 3.1, 3.3), aim: V3(0, 0.1, 0), angle: 0.42, penumbra: 0.9, fill: 0.12, env: 0.2, dawn: 0.4, map: 2048, soft: 7 };
+/**
+ * O2: THE LIGHT ON THE TWO ENGINEERS (sweep 10 round 3; the critic: "an unlit grey room and figures like untextured game
+ * characters, seen from behind with no separation from the background": they stand at the edge of the troffer key's
+ * cone, so only the dim fill reached them). Three lights that come up with the room's (positions in the world, m).
+ * They are seen from behind, so every light comes from the far side of them: the lens sees the shadow side of a back
+ * with its edges lit, which is what gives a back its shape.
+ *   key     the troffer's light on the people: a soft warm-white spot from above, on the printer's side of them and
+ *           to the left, so the lens sees lit shoulders, hair and the near side of a face
+ *   rim     the hall's cool light through the glass, from beyond them on the lens's right, aimed LOW (`aim`: hip
+ *           height) and narrow: an edge on the sleeves, hands and trouser legs. The heads are outside its cone
+ *   bounce  the lit page, warm, on hands, chests, the mug and softly on the faces that read it: a spot from the print
+ *           line toward the two (`off` from the print line, `reach` m), so it never lights the paper or the printer
+ *           itself (a point light there burnt the page white)
+ * Tried and dropped: the rim aimed at chest height (it lit the faces pale blue in profile; and aimed past the printer
+ * it burnt a streak on its lid); a key over the printer (the page clipped); a key from the lens's side (flat: it shows
+ * the jackets as smooth plastic). `map` px > 0 gives the key its own shadow map (0: the troffer key's shadows and the
+ * grade's contact shadow ground the shoes).
+ * `aim` is where the two stand. power 0 switches a light off; `&eng10=0` shows the shot as it was.
+ */
+const O2_PEOPLE = {
+  aim: V3(1.56, 1.25, 3.05),
+  key: { color: '#fff1dc', power: 19, pos: V3(0.55, 3.05, 2.45), angle: 0.4, penumbra: 1, decay: 1, map: 0, soft: 5 },
+  rim: { color: '#9db4ff', power: 26, pos: V3(3.6, 2.2, -0.6), aim: V3(1.6, 0.8, 3.05), angle: 0.2, penumbra: 1, decay: 1 },
+  bounce: { color: '#ffe9cf', power: 2.4, off: V3(0, 0.1, 0.3), angle: 0.75, reach: 2.6 },
+};
 /** O5: the same troffer key on the NORMAL FOR NEW MODELS close (sweep 7: the close was milky and low-contrast, the
  *  printer lit evenly by the hall's dawn and its env reflections): the key's power here, the printer's env, the hall's
  *  dawn under the ceiling and the troffer's even point light (as O2_KEY's) */
@@ -237,6 +262,8 @@ interface State {
   /** O2's troffer key (O2_KEY) and the printer's standard materials (their env reflections dim in O2) */
   key: THREE.SpotLight;
   camKey: THREE.SpotLight;
+  /** O2's lights on the engineers: key, rim, bounce (O2_PEOPLE) */
+  peopleLights: THREE.Light[];
   envMats: THREE.MeshStandardMaterial[];
 }
 const ST = new WeakMap<SectionCtx, State>();
@@ -308,6 +335,29 @@ const section: CinemaSection = {
     const camKey = new THREE.SpotLight(CAM_KEY.color, CAM_KEY.power, 0, CAM_KEY.angle, CAM_KEY.penumbra, 2);
     camKey.visible = false;
     ctx.group.add(camKey, camKey.target);
+    // O2's lights on the engineers (O2_PEOPLE)
+    const pk = O2_PEOPLE.key, pr = O2_PEOPLE.rim, pb = O2_PEOPLE.bounce;
+    const pKey = new THREE.SpotLight(pk.color, 0, 0, pk.angle, pk.penumbra, pk.decay);
+    pKey.position.copy(pk.pos);
+    pKey.target.position.copy(O2_PEOPLE.aim);
+    if (pk.map > 0) {
+      pKey.castShadow = true;
+      pKey.shadow.mapSize.set(pk.map, pk.map);
+      pKey.shadow.radius = pk.soft;
+      pKey.shadow.bias = -0.0004;
+      pKey.shadow.normalBias = 0.012;
+      pKey.shadow.camera.near = 0.6;
+      pKey.shadow.camera.far = 6;
+    }
+    const pRim = new THREE.SpotLight(pr.color, 0, 0, pr.angle, pr.penumbra, pr.decay);
+    pRim.position.copy(pr.pos);
+    pRim.target.position.copy(pr.aim);
+    const pBounce = new THREE.SpotLight(pb.color, 0, pb.reach, pb.angle, 1, 1);
+    pBounce.position.copy(log.anchor('print')).add(pb.off);
+    pBounce.target.position.copy(O2_PEOPLE.aim);
+    const peopleLights = [pKey, pRim, pBounce];
+    for (const l of peopleLights) l.visible = false;
+    ctx.group.add(pKey, pKey.target, pRim, pRim.target, pBounce, pBounce.target);
     const envMats: THREE.MeshStandardMaterial[] = [];
     log.group.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -322,7 +372,7 @@ const section: CinemaSection = {
         }
       }
     });
-    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, people, normal, T, key, camKey, envMats });
+    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, people, normal, T, key, camKey, peopleLights, envMats });
   },
 
   prepare(ctx, t) {
@@ -356,6 +406,11 @@ const section: CinemaSection = {
     const roomLight = smooth(seg(t, T.results - 2.2, T.results - 1.6));
     st.key.visible = shot === 'O2' || shot === 'O5';
     st.key.intensity = shot === 'O5' ? O5_KEY.power : O2_KEY.power * roomLight;
+    const pOn = shot === 'O2' && engLightOn();
+    [O2_PEOPLE.key.power, O2_PEOPLE.rim.power, O2_PEOPLE.bounce.power].forEach((pw, i) => {
+      st.peopleLights[i].visible = pOn && pw > 0;
+      st.peopleLights[i].intensity = pw * roomLight;
+    });
     // O0/O1: a soft warm spot on the field camera, so its mahogany and brass read (it was a flat black box)
     st.camKey.visible = shot === 'O1';
     st.camKey.position.copy(HALL.slots.lens).add(CAM_KEY.pos);
