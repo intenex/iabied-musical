@@ -64,6 +64,7 @@ All 19 critics reported by 05:12 UTC (`out/review/mv10/critic3/NN.md`, frames be
 - 07:17, No. 08 `0cf0703e5` (second builder, gated `9bf585e60` + record) -> main `ba6cc8f1a`: 'A stick!' in the sky in 9:16 too (`&r3laughv=0`), ch1's pre-roll, critic rows 10-12 (the temple folds flat instead of vanishing `&r3temple=0`, the banner), br2 F's chatbot card inside the 9:16 frame. Looked at: the temple pair (16:9).
 - 07:19, No. 02 `79a030ab8` (second builder, gated `f016905a6` + record) -> main `e74e05d98`: critic defects 2/9, 3, 6, 11-14 (the outro's human masks warm as they peer in, a graduated shade under 16:9's Moon lyric, the Steer line high on the bare map paper, the smallpox footnote types with its line and holds, 16:9's tiger wide holds the whole mask). Looked at: the tiger pair at 36.3 (16:9).
 - 07:24, No. 01 `80e3b43c8` (second builder, gated `9cfd41d63` + record) -> main `3c7493308`: the board's light (`BOARD_KEY`, `&boardkey=0`; key 1.25 to 0.52, the hall's halo and washers dimmed) and the mechanism in the flap close-ups (`FLAP_MECH`, `&flapmech=0`). Looked at: the flap close-up at 45.2 (16:9).
+- 07:27, No. 18 `db705ecf9` (third builder, gated `6a2f64dc5` + record) -> main `4bcb275d9`: the 9:16 bridge's jobs shot holds one half at a time (`HALVES_P`, `&sdhalf=0`), the words stay whole under the uneven hold (`HELD.dy`, `HELD.pitch`), the bicker's reply reads (NO, YOU / ARE! in two-card strips, ja and zh too). Looked at: the bicker sheet (9:16, three languages).
 
 ### Round 3, held
 
