@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { FOLK } from './sd-cards-glsl.ts';
 
 /**
  * The card section's geometry (builder B; internal to heroes/sd-cards.ts). One merged mesh per level of detail
@@ -22,6 +23,19 @@ export const CARD_W = 0.4;
  * rise 0.35–0.55 m; a 30 cm card left half of every row's height to the crowd behind it) */
 export const CARD_H = 0.34;
 export const CARD_T = 0.0035;
+
+/**
+ * THE FANS AS PEOPLE, in the mesh (sweep 10, round 3; shading and the `?sdfolk=0` switch: FOLK in sd-cards-glsl.ts).
+ *   ear    near fans' ears: radius (m), how far out from the head's centre line, height, how far back
+ *   nose   near fans' nose: radius (m), height, how far forward (a small button: the face gets a middle and a profile)
+ *   mid    the fans from 18 m out: the torso is a trunk with sloping shoulders instead of a six-sided drum, and the
+ *          head and hair have this many sides and rings (they were 7 and 5: a heptagon at 20 px across)
+ */
+export const FOLK_GEO = {
+  ear: { r: 0.021, x: 0.089, y: 0.786, z: -0.004 },
+  nose: { r: 0.0125, y: 0.789, z: 0.1035 },
+  mid: { sides: 10, rings: 7, trunk: 8 },
+};
 
 /** piece ids (aPart); the shader switches on them */
 export const P = {
@@ -273,6 +287,20 @@ export function nearGeometry() {
   mouth.rotateZ(Math.PI / 2);
   mouth.translate(0, 0.752, 0.0925);
   parts.push(tag(mouth, P.face));
+  if (FOLK.on) {
+    // ears and a small nose, in the head's own skin (FOLK_GEO): without them a head was an egg from every side
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.SphereGeometry(FOLK_GEO.ear.r, 10, 8);
+      ear.scale(0.45, 1.0, 0.72);
+      ear.rotateY(sx * -0.3);
+      ear.translate(sx * FOLK_GEO.ear.x, FOLK_GEO.ear.y, FOLK_GEO.ear.z);
+      parts.push(tag(ear, P.head));
+    }
+    const nose = new THREE.SphereGeometry(FOLK_GEO.nose.r, 10, 8);
+    nose.scale(0.85, 1.1, 0.9);
+    nose.translate(0, FOLK_GEO.nose.y, FOLK_GEO.nose.z);
+    parts.push(tag(nose, P.head));
+  }
   // short hair: a cap over the crown and the back of the head
   const hair = new THREE.SphereGeometry(0.103, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.58);
   hair.scale(0.92, 1.08, 1.02);
@@ -361,16 +389,25 @@ export function farGeometry(level: 'mid' | 'far' = 'mid') {
   const parts: THREE.BufferGeometry[] = [];
   const mid = level === 'mid';
   parts.push(...cardFaces(mid ? 3 : 2, 1, false));
-  const torso = new THREE.CylinderGeometry(0.2, 0.2, 0.5, mid ? 6 : 5, 1, !mid);
-  torso.scale(1, 1, 0.65);
-  torso.translate(0, 0.33, 0);
+  const folk = mid && FOLK.on;
+  let torso: THREE.BufferGeometry;
+  if (folk) {
+    // a trunk with sloping shoulders up to the neck (the near fans' profile in five points)
+    const prof: [number, number][] = [[0.185, 0.08], [0.19, 0.3], [0.208, 0.5], [0.2, 0.575], [0.09, 0.64], [0.0, 0.648]];
+    torso = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), FOLK_GEO.mid.trunk);
+    torso.scale(1, 1, 0.65);
+  } else {
+    torso = new THREE.CylinderGeometry(0.2, 0.2, 0.5, mid ? 6 : 5, 1, !mid);
+    torso.scale(1, 1, 0.65);
+    torso.translate(0, 0.33, 0);
+  }
   parts.push(tag(torso, P.torso));
-  const head = new THREE.SphereGeometry(0.105, mid ? 7 : 5, mid ? 5 : 3);
+  const head = new THREE.SphereGeometry(0.105, folk ? FOLK_GEO.mid.sides : mid ? 7 : 5, folk ? FOLK_GEO.mid.rings : mid ? 5 : 3);
   head.scale(0.9, 1.05, 1);
   head.translate(0, 0.8, 0.008);
   parts.push(tag(head, P.head));
   if (mid) {
-    const hair = new THREE.SphereGeometry(0.112, 7, 2, 0, Math.PI * 2, 0, Math.PI * 0.55);
+    const hair = new THREE.SphereGeometry(0.112, folk ? FOLK_GEO.mid.sides : 7, folk ? 3 : 2, 0, Math.PI * 2, 0, Math.PI * 0.55);
     hair.translate(0, 0.815, -0.004);
     parts.push(tag(hair, P.hair));
     parts.push(tag(bone(0.055, 0.045, 4), P.upperL));

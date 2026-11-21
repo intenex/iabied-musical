@@ -44,6 +44,25 @@ After a change: `npx tsc --noEmit -p .`, then frames at 4 (the crowd at rest), 1
 
 The look before sweep 10, exactly: `STOCK.coat` 0, `STOCK.thru` 0, `STOCK.tone` 0.05, `LIGHT_SHAPE.share` `[1, 1, 1, 1]` with both tints `[1, 1, 1]`, `fallTop` 1, `reach` 0, `HAZE_GLOW.gain` 0, `SKY_HALO.gain` 0, `CROWD_SHADE.lap` 1 and `card` 1, `BOARD_LIGHT.fill` 0.55 (`sd-board.ts`).
 
+## Look (sweep 10, round 3): the fans as people
+
+The card section's fans (every seat in the stands; not D's people on the track and in the aisles, who are `sd-people.ts`). Before, a fan was one flat colour a part under hard lamps: skin like painted wood, hair a helmet, every jacket the same shell, a head an egg from every side. `&sdfolk=0` on the page's address shows that picture (with `render/frames.ts`: `--q '&sdfolk=0'`).
+
+| To change | File | Constant | Notes |
+|---|---|---|---|
+| The shade under chins, brims, arms and thighs | `src/cinema/heroes/sd-cards-glsl.ts` | `FOLK.under` (the light left on a surface facing straight down; 1 = none) | Holds at every distance |
+| Skin's warm edge | same | `FOLK.skinWrap` (how far the lamps' light wraps past the shadow's edge), `skinGain`, `skinTint` | 0 gain = the old hard edge |
+| The fringe's or a hat's shade on the forehead, warmer cheeks | same | `FOLK.brow`, `FOLK.blush` | Near fans' faces (the quarter's seat POV, 144.9-146.4). At blush 0.5 the palest faces read made-up |
+| Hair's sheen | same | `FOLK.hairSheen` (0 = matte), `hairTight` (the band's width), `hairShift` (how far a strand moves it) | Keep it broad and low: a tight band with a big shift was a white zigzag on dark hair under the intro's key |
+| What jackets are made of | same | `FOLK.puffer` (the share quilted), `baffle` (m between seams), `quilt` (the seams' shade), `bulge` (how far the down tips the trunk's surface), `shell` (the nylon's gloss); `FOLK.knit` (the share in ribbed knit or fleece) | Seams stop at the shoulder line, and sleeves take the seams' shade only (rings tipped on a raised forearm lit up as a chain of white under the key, 13.5). At bulge 0.36 and shell 0.24 a jacket read as a striped shirt |
+| Cloth's soft edge | same | `FOLK.fuzz` | Knit, fleece, scarves, hoods and beanies brighten toward their outline |
+| A jacket's zip | same | `FOLK.zip` | |
+| Where the fine detail stops | same | `FOLK.detailFrom`, `detailTo` (m from the lens) | Seams, ribs and the zip fade out so far stands stay calm; the soft shading stays |
+| Ears and a nose on near fans | `src/cinema/heroes/sd-cards-geo.ts` | `FOLK_GEO.ear` (r, x, y, z), `FOLK_GEO.nose` (r, y, z) | In the head's own skin. Small on purpose: a button nose and plain ears; bigger reads as a caricature |
+| The fans from 18 m out | same | `FOLK_GEO.mid` (`sides`, `rings` of the head and hair, `trunk` sides) | A trunk with sloping shoulders instead of a six-sided drum, a rounder head |
+
+After a change: frames at 145.5 (faces, both aspects), 13.5 (the intro's close: look at the foot of the frame for white marks on sleeves and hair) and 22 (a wide: it must not move), and a two-second clip of 145-147.
+
 ## Song order
 | time | section | builder | file |
 |---|---|---|---|

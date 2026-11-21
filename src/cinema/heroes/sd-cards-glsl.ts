@@ -19,6 +19,49 @@ export const FAN_NEAR_DARK = { from: 7, to: 12, keep: 0.09 };
  *  pylon took two to four times its old light and one orange beanie glowed at the foot of chorus 1's map (56 s). The
  *  light left on those fans is this now (0.09 with `?sdwide=0`), so they are dark shapes again */
 const NEAR_DARK_KEEP_WIDE = 0.035;
+/**
+ * THE FANS AS PEOPLE (sweep 10, round 3). Every fan took one flat colour a part under hard lamps: skin like painted
+ * wood, hair a helmet, every jacket the same smooth shell, nothing shading anything. Now, at every distance:
+ *   under      the light left on a surface facing straight down (under a chin, a brim, an arm, a thigh): the body and
+ *              the row in front block the bounce (1 = the old even body)
+ *   skinWrap   skin carries the lamps' light past the shadow's edge, warm (how far it wraps, 0 = a hard edge);
+ *   skinGain   its strength; skinTint its colour (light that has been through skin is red)
+ *   brow       the shade of a fringe or a hat's cuff on the forehead (0 = none); blush: warmer cheeks (0 = none)
+ *   hairSheen  the band of light across combed strands (0 = the old matte cap); hairTight: how narrow the band is;
+ *              hairShift: how far each strand moves it (at 0.5 and a tight band it was a white zigzag on dark hair)
+ *   puffer     the share of jackets that are quilted (stitched seams every `baffle` m, the down bulging between: `quilt`
+ *              the seams' depth, `bulge` how far the down tips the surface between them, `shell`
+ *              the nylon's gloss: at 0.36 and 0.24 a jacket under the key read as a black-and-white striped shirt); knit: the share in ribbed knit or
+ *              fleece; the rest keep the plain shell
+ *   fuzz       cloth brightens toward its edges (fibres catch the light at a glancing angle; 0 = a hard shell)
+ *   zip        a jacket's front zip (its darkness, 0 = none)
+ *   detailFrom / detailTo   the fine detail (seams, ribs, the zip) fades out between these distances from the lens (m),
+ *              so a far stand stays calm; the soft shading (under, skin, hair) holds at every distance
+ * `?sdfolk=0` on the page's address shows the fans as they were (and sd-cards-geo.ts leaves out the ears, the nose and
+ * the mid fans' shoulders).
+ */
+export const FOLK = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdfolk') === '0'),
+  under: 0.55,
+  skinWrap: 0.5,
+  skinGain: 0.55,
+  skinTint: [1.0, 0.45, 0.3] as [number, number, number],
+  brow: 0.28,
+  blush: 0.38,
+  hairSheen: 0.32,
+  hairTight: 9,
+  hairShift: 0.12,
+  puffer: 0.38,
+  baffle: 0.07,
+  quilt: 0.24,
+  bulge: 0.2,
+  shell: 0.09,
+  knit: 0.27,
+  fuzz: 0.35,
+  zip: 0.4,
+  detailFrom: 9,
+  detailTo: 32,
+};
 /** Sweep 9: a close in front of the crowd (CardFrame.chestNear, the quarter's POV): a raised card held at the chest, so the
  *  face shows over it (m above the pan and forward of it, the card's tilt back). At the face's height (`HOLD`) the near
  *  fans' cards hid their faces, and the shot that shows people seeing each other had two faceless fans at its middle */
@@ -389,6 +432,7 @@ void main() {
 
 export const CARDS_FRAG = /* glsl */ `
 precision highp float;
+${FOLK.on ? '#define FOLK 1' : ''}
 uniform vec3 uInk[12];
 uniform vec3 uTorchPos[24];
 uniform vec3 uTorchCol[24];
@@ -478,6 +522,10 @@ void main() {
   vec3 alb = vAlb;
   float spec = vSpec;
   float specPow = 10.0;
+  // (FOLK) a hair's strand value, a cloth's fuzz, the fine detail's share at this distance
+  float strand = 0.5;
+  float fuzz = 0.0;
+  float fDet = 1.0 - smoothstep(${f4(FOLK.detailFrom)}, ${f4(FOLK.detailTo)}, length(cameraPosition - vW));
   if (part < 1.5) {
     bool front = part < 0.5;
     bool field = front == (vFrontField > 0.5);
@@ -503,16 +551,28 @@ void main() {
     // the fans' materials (they matter in close shots from behind: hair, knit, cloth, plastic)
     vec3 q = vLocal;
     float a = atan(q.x, q.z);
+#ifdef FOLK
+    if (part == 4.0) {
+      // (FOLK) a face has shade and warmth: the fringe's or the cuff's shadow on the forehead, warmer cheeks
+      vec3 hh = q - vec3(0.0, 0.8, 0.008);
+      float fore = smoothstep(0.036, 0.085, hh.y) * smoothstep(-0.02, 0.05, hh.z);
+      alb *= 1.0 - ${f4(FOLK.brow)} * fore;
+      float cheek = (1.0 - smoothstep(0.0, 0.036, length(vec2(abs(hh.x) - 0.046, hh.y + 0.024)))) * step(0.03, hh.z);
+      alb = mix(alb, alb * vec3(1.14, 0.9, 0.86), ${f4(FOLK.blush)} * cheek);
+    }
+#endif
     if (part == 5.0 || part == 20.0 || part == 28.0) {
       // hair: strands combed back and down, darker at the roots, a sheen along them
       float st = vn(vec2(a * 34.0, q.y * 7.0)) * 0.55 + vn(vec2(a * 95.0, q.y * 16.0)) * 0.45;
       alb *= 0.55 + 0.75 * st;
+      strand = st;
       spec *= 0.6 + 1.6 * st;
       specPow = 22.0;
     } else if (part == 21.0 || part == 22.0) {
       // knit: ribs round the beanie, a pom's fluff
       float rib = 0.5 + 0.5 * sin(a * 26.0);
       alb *= 0.78 + 0.3 * rib + 0.12 * vn(q.xy * 400.0);
+      fuzz = 1.0;
     } else if (part == 26.0) {
       // a rain poncho: thin plastic, creased, glossy
       alb *= 0.85 + 0.25 * vn(vec2(a * 6.0, q.y * 18.0));
@@ -534,6 +594,39 @@ void main() {
       // cloth: soft folds and a weave
       float f = vn(q.xy * 13.0 + q.z * 7.0) * 0.55 + vn(vec2(q.y * 31.0, a * 4.0)) * 0.45;
       alb *= 0.8 + 0.34 * f + 0.08 * vn(q.xy * 520.0);
+#ifdef FOLK
+      // (FOLK) what the jacket is made of, a fan's own: quilted down, ribbed knit or fleece, or the plain shell
+      bool sleeve = part > 5.5 && part < 9.5;
+      if (part == 3.0 || sleeve) {
+        float gt = fract(sin(vCode.w * 12.9898 + 4.1) * 43758.5453);
+        // metres along the garment (a sleeve's bone is a unit long in its own space: about 0.3 m)
+        float along = sleeve ? q.y * 0.3 : q.y;
+        if (gt < ${f4(FOLK.puffer)}) {
+          // (the seams stop at the shoulder line: on the shoulders' flat top and the collar one seam is a ring round
+          // the neck, and under the key it read as a white zigzag at the foot of the intro's close)
+          float qk = fDet * (sleeve ? 1.0 : 1.0 - smoothstep(0.52, 0.575, q.y));
+          float ph = along / ${f4(FOLK.baffle)};
+          float sd = abs(fract(ph) - 0.5) * 2.0;
+          alb *= 1.0 - ${f4(FOLK.quilt)} * qk * smoothstep(0.72, 1.0, sd);
+          // the down bulges between the seams: the surface tips up over a seam and down under it
+          // (the trunk only: a sleeve's seams are rings round a bone that points anywhere, and tipped the same way
+          // they lit up as a chain of white rings on the forearms under the key; a sleeve keeps its seams' shade)
+          if (!sleeve) {
+            N = normalize(N + vec3(0.0, -${f4(FOLK.bulge)} * qk * sin(fract(ph) * 6.2832), 0.0));
+            spec = mix(spec, ${f4(FOLK.shell)}, 0.7 * qk);
+            specPow = 16.0;
+          }
+        } else if (gt < ${f4(FOLK.puffer + FOLK.knit)}) {
+          float rib = 0.5 + 0.5 * sin(a * (sleeve ? 9.0 : 46.0));
+          alb *= 1.0 - 0.17 * fDet * rib;
+          fuzz = 1.0;
+        } else fuzz = 0.45;
+        if (part == 3.0) {
+          float zip = (1.0 - smoothstep(0.004, 0.0095, abs(q.x))) * step(0.0, q.z) * smoothstep(0.1, 0.17, q.y);
+          alb *= 1.0 - ${f4(FOLK.zip)} * fDet * zip;
+        }
+      } else if (part == 27.0 || part == 25.0) fuzz = 1.0;
+#endif
     }
   }
   // the stadium's floodlights (A's shared light: the banks, the extra lamps), the paper matte with a faint sheen
@@ -558,12 +651,33 @@ void main() {
     if (isCard) col *= mix(1.0, mix(${f4(CROWD_SHADE.card)}, 1.0, vRaise), cs);
     else col *= mix(1.0, mix(${f4(CROWD_SHADE.lap)}, 1.0, smoothstep(${f4(CROWD_SHADE.y0)}, ${f4(CROWD_SHADE.y1)}, vSeatY)), cs);
   }
+#ifdef FOLK
+  if (!isCard) {
+    // (FOLK) what faces down is in the body's own shade; cloth's fibres catch the light toward its edges
+    col *= mix(${f4(FOLK.under)}, 1.0, smoothstep(-0.9, 0.25, N.y));
+    col *= 1.0 + ${f4(FOLK.fuzz)} * fuzz * pow(1.0 - max(dot(N, V), 0.0), 2.5);
+  }
+#endif
   if (!isCard) {
     // cloth and hair catch the floodlight round their edges (silhouettes against the lamps)
     for (int i = 0; i < SDL_PYL; i++) {
       vec3 L; vec3 E = sdlE(i, vW, L);
       float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(-V, L), 0.0);
       col += E * alb * rim * 0.22 * uLight * vVis[i];
+#ifdef FOLK
+      float nlF = dot(N, L);
+      if (part == 4.0 || part == 13.0) {
+        // (FOLK) skin: the lamp's light carried past the shadow's edge, warm
+        float wr = max((nlF + ${f4(FOLK.skinWrap)}) / ${f4(1 + FOLK.skinWrap)}, 0.0) - max(nlF, 0.0);
+        col += E * alb * vec3(${FOLK.skinTint.map(f4).join(', ')}) * (wr * ${f4(FOLK.skinGain / Math.PI)}) * uLight * vVis[i];
+      } else if (part == 5.0 || part == 20.0 || part == 28.0) {
+        // (FOLK) hair: a band of light across the strands, which run down over the head (shifted strand by strand)
+        vec3 T = normalize(cross(N, cross(vec3(0.0, 1.0, 0.0), N)) + N * ((strand - 0.5) * ${f4(FOLK.hairShift)}));
+        float th = dot(T, normalize(L + V));
+        float band = pow(max(1.0 - th * th, 0.0), ${f4(FOLK.hairTight)}) * smoothstep(-0.3, 0.4, nlF);
+        col += E * mix(alb, vec3(0.6), 0.2) * (band * ${f4(FOLK.hairSheen * 0.16)}) * (0.5 + strand) * uLight * vVis[i];
+      }
+#endif
     }
   }
   // phone torches close by (D's quarter; up to 24 more than the stadium's extra lights)
