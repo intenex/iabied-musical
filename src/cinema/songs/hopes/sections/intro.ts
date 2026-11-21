@@ -121,6 +121,11 @@ const TRAY_SEED = 20;
 const C_DRIFT = 0.05;
 /** C → D: the cut to the overhead view comes this long after "around" ends (the broadside lands on "The") */
 const D_LAG = 0.15;
+/** E, 16:9: "The hopes!" hangs this high (fraction of the frame), over the dark desk and the tray's front (round 3, the
+ *  critic's row 8: at 0.9 it straddled the broadside's edge and the leather, its shade a grey smudge on the paper, and the
+ *  envelope fills the frame's lower right); from HOPES_X_LEAD s before "And" the lines sit low again (it has gone by then) */
+const HOPES_P = 0.09;
+const HOPES_X_LEAD = 0.3;
 /** E: the broadside's place on the blotter (sweep 8, the user's note: at (0.235, 0.085) its top right corner came to rest
  *  2.5 cm under the tray's front left corner; it now keeps ~2.5 cm clear of the tray's front wall, the letter's 1 cm clear
  *  of its right edge) and the camera above it (start → end: a slow pull back) */
@@ -440,6 +445,7 @@ const section: CinemaSection = {
     // D/E: the words print on the broadside too, but the read-along stays full size (phone legibility)
     // (sweep 9, 9:16: 0.86 to 0.92, on the desk's dark front: the chorus's card slides in on "And" on the row above it,
     // and sat on the line's row at 0.86 while the pull back began)
+    if (s === 'E' && !P && t < S.T.and - HOPES_X_LEAD) return { ...VOICES, place: HOPES_P };
     if (s === 'E' || s === 'D') return { ...VOICES, place: P ? 0.92 : 0.9 };
     if (s === 'C') return { ...VOICES, place: P ? 0.84 : 0.9, width: P ? 0.86 : 0.94 };
     // A2: the top of the frame is the dark wall (the theatre's header sits low)

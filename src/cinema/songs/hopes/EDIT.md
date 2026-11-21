@@ -58,6 +58,7 @@ Progress and defect list: `docs/progress/mv/07.md`. Rules this pass added (keep 
   | v4 C, 16:9 (72.9-74.8) | the line across his legs and desk | on the apron (0.95) | `LYRIC.C` (v4.ts) |
   | final B (145.6) | a one-frame veil at 0.18 on the button chord | 0.08, risen and fallen over 0.4 s | `BUTTON_VEIL` (final.ts) |
   | 9:16 final A (138.2-141.6) | the line across the cabinet's lower shelf, then a jump to B's top place mid-line | at B's place (0.16) throughout | `LYRIC_A_P` (final.ts) |
+  | intro E, 16:9 (12.3-13.8) | "The hopes!" at 0.9 straddled the broadside's edge and the leather, its shade a smudge on the paper | at the top (0.09) over the dark desk and the tray's front; low again from 0.3 s before "And" | `HOPES_P`, `HOPES_X_LEAD` (intro.ts) |
   | chorus C (88.2-90.2) | the rack to the glass left its hope soft and half behind the near card | the lens stops down and focuses just short of the glass; the glass rises with the rack so its hope reads whole | `RACK_C_AP`, `RACK_C_NEAR`, `RACK_C_LIFT` (chorus.ts) |
 
 ## Song order
