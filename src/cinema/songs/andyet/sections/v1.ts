@@ -166,6 +166,12 @@ const GRADE = { bloom: 0.42, bloomRadius: 0.85, halation: 0.32, vignette: 0.45, 
  * 54.6, too fast to read: critic3 defect 11). Now it is whole by ~52.4 and holds about two seconds.
  */
 const FOOTNOTE_AFTER = 0.35;
+/**
+ * 16:9 tiger wide (35.6 to the push on "claws"): where the tiger-god's face sits (fraction of the frame from the top; the
+ * lens solves the field of view to hold the piece's base at 0.86). At 0.2 the mask's brow and ears were cut by the frame's
+ * top (critic3 defect 14). 0.2 = the old picture.
+ */
+const TIGER_MASK_Y = 0.3;
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const out = (g: GodId | 'ape') => {
@@ -261,7 +267,7 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
   let roll = 0;
   if (s === 'A') {
     // tiger: wide under the mask → push to the paws by "claws"; cut to the redwood; rise with its growth
-    const tw = godFrame('tiger', P ? 1.1 : 0.95, 0.16, 0.1, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
+    const tw = godFrame('tiger', P ? 1.1 : 0.95, 0.16, 0.1, P ? 0.82 : 0.86, P ? 0.24 : TIGER_MASK_Y);
     const tc = underMask('tiger', P, 0.6, 0.05, 0.55, P ? 46 : 32);
     // the redwood: the whole tree from the centre side, its candles small at its foot; it grows
     // into the empty frame above it and the camera rises and pulls back to land the silhouette
