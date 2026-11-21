@@ -201,7 +201,7 @@ const camLerp = (a: THREE.Vector3, b: THREE.Vector3, u: number) => a.clone().ler
 
 /** the darkroom's grade: warm, deep blacks, strong halation round the safelight, real grain */
 function gradeDarkroom(cin: SectionCtx['cin']) {
-  gradeExposure(cin, { exposure: 1.15, halation: 0.75, grain: 0.1, bloom: 0.45 });
+  gradeExposure(cin, { exposure: 1.15, halation: 0.75, grain: 0.1, bloom: 0.45, toe: 0 }); // toe 0: the darkroom keeps its deep blacks
   const g = cin.grade;
   g.lift = [0.004, 0.0, 0.0];
   g.gamma = [1.0, 1.02, 1.04];
