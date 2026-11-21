@@ -49,7 +49,13 @@ import { dip, type Dip } from './kick.ts';
 /** each shot cuts this long before its first word */
 const CUT_LEAD = 0.1;
 /** S1 cuts this long before "stick" (the downbeat) */
-const S1_LEAD = 0.02;
+const S1_LEAD_R2 = 0.02;
+/** round 3 (`&r3beam=0` shows the before): S1 cuts S1_LEAD before "stick" and its line leaves on the cut and crosses
+ *  in S1_TRAVEL, so it lands on the word (it left on "stick" and took 0.34 s: it landed ten frames late, where
+ *  choruses 2 and 3 land on the word) */
+const BEAM_ON = r3On('beam');
+const S1_LEAD = BEAM_ON ? 0.1 : S1_LEAD_R2;
+const S1_TRAVEL = 0.18;
 /** S1/S2: the line leaves on "stick" and takes this long to cross (s) */
 const LINE_TRAVEL = 0.34;
 /** S1/S2: the struck warrior holds his full ink (the line touching him) until "(and", then un-draws
@@ -274,7 +280,9 @@ const section: CinemaSection = {
     const sea = (p: THREE.Vector3) => p.clone().add(new THREE.Vector3(0, 0, -20));
 
     // the strikes of S1 / S2 (their blanks stay down for the rest of the chorus)
-    const strike1: StickSpec = { from: S.ship.anchor('gunport', 2), to: W_AT.w1.clone().add(new THREE.Vector3(0, 1.2, 0)), t0: T.stick1, dur: LINE_TRAVEL, hold: 1.2, fade: 0.4, ticks: 2.4 };
+    const strike1: StickSpec = BEAM_ON
+      ? { from: S.ship.anchor('gunport', 2), to: W_AT.w1.clone().add(new THREE.Vector3(0, 1.2, 0)), t0: T.stick1 - S1_LEAD, dur: S1_TRAVEL, hold: 1.2 + LINE_TRAVEL - S1_TRAVEL + S1_LEAD, fade: 0.4, ticks: 2.4 }
+      : { from: S.ship.anchor('gunport', 2), to: W_AT.w1.clone().add(new THREE.Vector3(0, 1.2, 0)), t0: T.stick1, dur: LINE_TRAVEL, hold: 1.2, fade: 0.4, ticks: 2.4 };
     const strike2: StickSpec = { from: S2_FROM, to: W_AT.w2.clone().add(new THREE.Vector3(0, 1.2, 0)), t0: T.stick2, dur: LINE_TRAVEL, hold: 1.2, fade: 0.4, ticks: 1.6 };
     const un1 = unInkTip(t, T.and1, T.point2 - CUT_LEAD - UNINK_END_LEAD);
     const un2 = unInkTip(t, T.and2, T.you1 - CUT_LEAD - UNINK_END_LEAD);

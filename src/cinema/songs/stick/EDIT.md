@@ -472,3 +472,18 @@ npx tsx render/frames.ts --video stick-3d --at 67.4,164.5 --w 1080 --h 1920 --ou
 - More or less of the film curve: `film` (0 = the old curve; 1 burns the firelit sand orange), `filmContrast` (1.2 here; the kit's 1.35 is harder).
 - One shot only: in that section's `update`, set the field on the grade every frame the shot runs, for example `cin.grade.ao = 0` (the grade is reset every frame). To try values without editing: `&lookdev=ao:0.3,film:0.8` on the URL.
 - Known look: the flags on the tally cloth (36 s) take a narrow warm shade all round, as glued paper does. If it reads as an outline, set `cin.grade.ao = 0.2` in `sections/v1.ts`'s `update` while the tally sheet is up.
+
+## Sweep 10 round 3 (2026-11-20): the critic's defects
+
+Each fix has a flag that shows the before: `&r3<name>=0` on the studio URL (`--q '&r3dusk=0'` on `render/frames.ts`), or `&r3=0` for all of them (`r3On()` in `look.ts`).
+
+| flag | time | aspect | what changed | file · constants |
+|---|---|---|---|---|
+| `dusk` | 238.1-242 | both | the fire's death: embers stay (the fire never quite reaches 0), the figures' front moon and self-light fall, a cool moon from the sea rakes the sand and throws long shadows, so the last image is one lit picture | `sections/outro.ts` · `DUSK` (`ember`, `front`, `lift`, `back`, `backDir`, `backBox`) |
+| `fall` | 68.6-69.0 | both | "and you fall": the blank turns on its feet as it topples, so it falls across the lens, not straight away from it | `sections/ch1.ts` · `FALL_TURN` (rad; sign = which way), `FALL_TURN_SPAN` |
+| `coil` | 103.5-105.45 | both | "cool it, let it out": one held shot trucking from the trough (E2) to the valve (E3), no cut on "let"; the WATER sign holds to just before "and it runs" | `sections/v2a.ts` · `E23_MOVE` (start after the cut on "and", land before the next cut), `WATER_HOLD` |
+| `skull` | 175.6-181.3 | 9:16 | the skull line in the sky over the mind's box, off his neck, chest and spine | `sections/br1.ts` · `C_LYRIC_P` |
+| `hand` | 107.6-113 | both | the smith's frosted hand: frost a lace (cover `HAND_FROST_AMT`), fingers relaxed together | `heroes/ps-forge.ts` · `HAND_FROST_AMT`, `OPEN_FINGERS_R3` |
+| `beam` | 66.8-67.4 | both | chorus 1's first line cuts in `S1_LEAD` before "stick" and lands on the word in `S1_TRAVEL` | `sections/ch1.ts` · `S1_LEAD`, `S1_TRAVEL` |
+
+Recipes: make the end darker or lighter: `DUSK.back` (the sand) and `DUSK.front` (the figures); more or less ember: `DUSK.ember` (0.05-0.1; above about 0.18 flames return). The truck at "let" too fast: raise `E23_MOVE[0]` toward 0 (it starts sooner); check `tools/mvqa/campath.mts` over 102-107 (peak under 25 px a frame).
