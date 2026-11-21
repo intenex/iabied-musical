@@ -41,21 +41,20 @@ export const PEOPLE_CLOTH = {
   /** wool: a serge twill that still resolves in a medium shot: [ribs per metre, depth of tone, relief] */
   twill: [250, 0.07, 0.55],
   /** wool: a matte body (roughness added) with a soft wool sheen (the region's sheen times this) */
-  wool: { matte: 0.1, sheen: 1.5 },
+  wool: { matte: 0.04, sheen: 1 },
   /** satin facings and ties: roughness times `rough`, sheen times `sheen`, long soft streaks down the facing (`streak`, depth of tone) */
   satin: { rough: 0.78, sheen: 1.5, streak: 0.14 },
   /** the starched dinner shirt (the pleated one): roughness times `rough`, a faint gloss (`coat`, clear coat added) */
-  starch: { rough: 0.8, coat: 0.16 },
+  starch: { rough: 0.85, coat: 0.05 },
   /** where two pieces of a garment meet (lapel, collar, cuff, hem): a rolled edge `w` m wide and `h` m proud that
    *  catches the key (`lift`: its crown this much lighter) over a seam this much darker (`seam`) */
   edge: { w: 0.008, h: 0.0006, lift: 0.16, seam: 0.12 },
-  /** the folds, as relief in metres that the key rakes (no tone is painted, but the elbow's soft pool). Rest pose: the
-   *  arms hang beyond `armX` from the middle. `elbow`: the inner elbow's creases, at `y`, over `spread` m, `h` deep,
-   *  `wave` m apart, the pool `dark` of the tone at its deepest. `sleeve`: long soft folds down the sleeve between
-   *  `y[0]` (the cuff) and `y[1]` (the sleeve head). `skirt`: `n` soft flutes round the coat below the waist
-   *  (`y`: none at the top value, whole at the lower), ending at `hem` */
+  /** the folds, as relief in metres that the key rakes (no tone is painted, but the elbow's soft pool), in the rest
+   *  pose (the arms hang). On the arms' piece (`PeopleMatOpts.arms`): `elbow`, the inner elbow's creases, at `y`, over
+   *  `spread` m, `h` deep, `wave` m apart, the pool `dark` of the tone at its deepest; `sleeve`, long soft folds down
+   *  the sleeve between `y[0]` (the cuff) and `y[1]` (the sleeve head). On the body: `skirt`, `n` soft flutes round
+   *  the coat below the waist (`y`: none at the top value, whole at the lower), ending at `hem` */
   fold: {
-    armX: [0.13, 0.155],
     elbow: { y: 1.165, spread: 0.07, h: 0.0014, wave: 0.03, dark: 0.07 },
     sleeve: { y: [0.92, 1.42], h: 0.0014, wave: 0.085 },
     skirt: { y: [1.12, 0.98], hem: [0.84, 0.9], h: 0.0015, n: 13 },
@@ -98,6 +97,8 @@ export interface PeopleMatOpts {
   part?: number;
   /** the shirt's pleated front (dinner shirt): half width of the pleated panel (m), 0 = none */
   pleats?: number;
+  /** (the cloth) this material dresses the arms' piece: it gets the sleeves' folds, the body's gets the skirt's (PEOPLE_CLOTH.fold) */
+  arms?: boolean;
   /** (r3) a hinged jaw for the head and its replacement mouths (see JawSkin); the material is then the figure's own */
   jaw?: JawSkin;
 }
@@ -146,7 +147,7 @@ const cache = new Map<string, THREE.MeshPhysicalMaterial>();
 
 export function peopleMaterial(o: PeopleMatOpts): THREE.MeshPhysicalMaterial {
   const C = PEOPLE_CLOTH.on ? PEOPLE_CLOTH : null;
-  const key = JSON.stringify([o.regions, o.mode, o.part ?? 0, o.pleats ?? 0, o.envI ?? 0, !!o.env]) + (o.jaw ? `-jaw${JSON.stringify({ ...o.jaw, angle: 0 })}` : '') + (C ? `-cloth${JSON.stringify(C)}` : '');
+  const key = JSON.stringify([o.regions, o.mode, o.part ?? 0, o.pleats ?? 0, o.envI ?? 0, !!o.env]) + (o.jaw ? `-jaw${JSON.stringify({ ...o.jaw, angle: 0 })}` : '') + (C ? `-cloth${JSON.stringify(C)}${o.arms ? '-arms' : ''}` : '');
   const hit = o.jaw ? undefined : cache.get(key);
   if (hit) return hit;
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.18, sheen: 1, sheenColor: 0xffffff, sheenRoughness: 0.45 });
@@ -237,11 +238,11 @@ float medium(int med, int i, vec3 p, vec3 n){
       float tw2 = (ridge((u + p.y) * ${f1(C.twill[0])}, 0.5) - 0.5) * fineFade((u + p.y) * ${f1(C.twill[0])});
       pCol *= 1.0 + ${f1(C.nap[1] * 2)} * napM + ${f1(C.twill[1] * 2)} * tw2;
       pRough = min(1.0, pRough + ${f1(C.wool.matte)});
-      mSheenK = ${f1(C.wool.sheen)} * (1.0 + 0.8 * nA);
+      mSheenK = ${f1(C.wool.sheen)} * (1.0 + 0.4 * nA);
       h += ${f1(C.twill[2])} * tw2;
       mH = ${C.nap[2].toFixed(6)} * 2.0 * napM;
       // the folds (relief the key rakes): the inner elbow's creases, long soft ones down the sleeve, flutes round the skirt
-      float arm = smoothstep(${f1(C.fold.armX[0])}, ${f1(C.fold.armX[1])}, abs(p.x));
+      float arm = ${o.arms ? '1.0' : '0.0'};
       float wob = vnoise(p * 9.0);
       float de = (p.y - ${f1(C.fold.elbow.y)}) / ${f1(C.fold.elbow.spread)};
       float pool = exp(-de * de) * smoothstep(-0.035, 0.02, p.z) * arm;

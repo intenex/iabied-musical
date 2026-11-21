@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { boneFrames, restPose, ANATOMY, NBONES, boneOf, type HandPose } from './ay-hand.ts';
 import { BIND_POSE } from './hand-real.ts';
 import { BONES, J, FACE, shoulderX, specFor, PIECES, SCULPT_KEY, MOUTH_SHAPES, pieceVariant, type Role, type MouthName, type GeoData, type Spec, type Detail } from './al-people-sculpt.ts';
-import { peopleMaterial, plainMaterial, type RegionLook, type Medium } from './al-people-mat.ts';
+import { peopleMaterial, plainMaterial, PEOPLE_CLOTH, type RegionLook, type Medium } from './al-people-mat.ts';
 import { sourceHash, cacheFile, decodeGeo, CACHE_DIR } from './al-people-cache.ts';
 import { specFor as specFor2, PIECES as PIECES2, pieceVariant as pieceVariant2 } from './al-people-sculpt2.ts';
 import srcSculpt from './al-people-sculpt.ts?raw';
@@ -787,6 +787,8 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   const blz = (look as Look & { blazer?: { live2: number; film2: number } }).blazer;
   const bodyRegions: RegionLook[] = look.body.map((n, i) => (blz && (i === 1 || i === 2) ? { ...WARDROBE[n], ...blz } : WARDROBE[n]));
   const bodyMat = peopleMaterial({ regions: bodyRegions, mode, env, pleats: look.pleats ?? 0 });
+  // (sweep 10, the cloth) the sleeves' folds live on the arms' piece only (PEOPLE_CLOTH.fold); with the cloth off it is the body's material, as before
+  const armsMat = PEOPLE_CLOTH.on ? peopleMaterial({ regions: bodyRegions, mode, env, pleats: look.pleats ?? 0, arms: true }) : bodyMat;
   const skinL = WARDROBE[look.skin];
   const crease: RegionLook = { ...skinL, film: skinL.film * 0.8, live: new THREE.Color().setHex(skinL.live).multiplyScalar(0.78).getHex(), cav: 0.6 };
   const jaw = JAW_RIG.roles.includes(role) ? { value: 0 } : undefined;
@@ -806,7 +808,7 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(skelBones);
   for (const name of ['body', 'arms']) {
-    const m = new THREE.SkinnedMesh(geo[name], bodyMat);
+    const m = new THREE.SkinnedMesh(geo[name], name === 'arms' ? armsMat : bodyMat);
     m.frustumCulled = false;
     m.castShadow = true;
     m.receiveShadow = true;
