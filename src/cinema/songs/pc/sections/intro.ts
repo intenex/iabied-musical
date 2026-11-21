@@ -43,6 +43,13 @@ const HALL_POOLS = 1.8;
 const HALL_FILL = 0.55;
 const HALL_CONTRAST = 1.26;
 const HALL_DUST = 0.5;
+/** S1 HALL, the wide (sweep 10 round 3; `&wide10=0` = before): it was an evenly lit box. Now the light has a side: the
+ *  row of tubes over the board burns full and the row over the floor runs at `back` of it (a night shift's half
+ *  lighting), so the board and the desk stand in the light and the floor and the near wall fall away from them; the
+ *  even fill is down to `fill` and the pools under the fixtures up to `pools` (they land on the desk and the panel);
+ *  the ceiling round the fixtures glows `ceiling` of what it did (a darker ceiling); `exposure` × the shot's, so the
+ *  board is as bright as before. The lit mimic diagram on the far wall is the thing lit at depth */
+const HALL_WIDE = { on: flag10('wide10'), pools: 2.6, fill: 0.3, ceiling: 0.4, back: 0.3, exposure: 1.12 };
 /** S4: the pencil beside the log (m right of the sheet's centre, m down the desk's slope; its turn in rad). Sweep 7:
  *  at 0.165 its back end lay over the board, 1.5 mm above the desk (through the board's 6 mm edge); now it lies on
  *  the desk clear of the board, its facet on the desk's face (PENCIL_SINK: the sheet's height above the desk) */
@@ -158,12 +165,13 @@ function state(t: number): RoomState {
   const stamp = t < T.worse ? 0 : Math.min(1, (t - T.worse) / 0.12);
   const tubesFn = tubes(t);
   const hall = t < T.april - CUT_LEAD;
+  const wide = hall && HALL_WIDE.on;
   return {
-    pools: hall ? HALL_POOLS : 0,
-    fill: SHOT_LIGHT[shotAt(t).id].fill,
-    ceilingGlow: CEILING_GLOW,
+    pools: hall ? (wide ? HALL_WIDE.pools : HALL_POOLS) : 0,
+    fill: wide ? HALL_WIDE.fill : SHOT_LIGHT[shotAt(t).id].fill,
+    ceilingGlow: wide ? HALL_WIDE.ceiling : CEILING_GLOW,
     roomEnv: true,
-    tubes: (i, tb) => tubesFn(i, tb) * dip,
+    tubes: (i, tb) => tubesFn(i, tb) * dip * (wide && tb.row === 1 ? HALL_WIDE.back : 1),
     needleGain: boardOn * (1 - minJerk(drop)),
     lampGain: t < T.blew ? 0.3 + 0.7 * boardOn : 0.15 * (1 - drop),
     reactor: { lamps: [0, 1, 2, 3].map(testK), power: t < T.blew ? 1 : 0.5 },
@@ -278,7 +286,7 @@ const section: CinemaSection = {
         fov = portrait ? 64 : 46;
         aperture = 0.015;
         const dark = 1 - Math.min(1, Math.max(0, (t - TUBE_START) / 3));
-        g.exposure = 1.0 + 0.4 * dark;
+        g.exposure = (1.0 + 0.4 * dark) * (HALL_WIDE.on ? HALL_WIDE.exposure : 1);
         g.contrast = HALL_CONTRAST;
         break;
       }

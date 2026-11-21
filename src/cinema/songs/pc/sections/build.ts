@@ -167,6 +167,28 @@ const HALL_GLOW = {
  *  stall the tips sit in the xenon at the top, and the warm bottom should be the only warm thing) */
 const STALL_GLOW = 1.6;
 const STALL_FLARE = 0.3;
+/**
+ * THE DROP AS AN EVENT IN A ROOM (sweep 10 round 3; `&boom10=0` = before, with pc-core's STEAM10).
+ * It was the model with a beige cloud on it in a black void. Now:
+ *   - `room`: the white-hot core lights the room behind it. A warm lamp (a spot, no shadows) at the model's top rear
+ *     rim, shining back and a little up over the board's face, its top row and the ceiling, so the board stands behind
+ *     the model in falling orange light and the thrown lid has a lit edge. `cd` how bright (candela), `from` / `aim`
+ *     m from the core's centre (x along the hall, y up, z out of the cut face; the board is at −z), `angle` /
+ *     `penumbra` its cone (the model's own face stays outside it: the core's key and the uplight still light the
+ *     model), `reach` m, `rise` s after the hit over which it comes up, `white` how far it goes from the heat's orange
+ *     toward white-hot, `breath` / `breathHz` a slow ember swell (never the kick's throb: nothing here flashes).
+ *     It ends with the cut to the hall, where HALL_GLOW takes over.
+ *   - `dust`: fine ash thrown up with the lid that hangs in the core's light and settles: `n` motes born from `from` to
+ *     `to` s after the hit, thrown `up` m (they lose their speed in the air), spreading `spread` m, sinking `fall` m/s
+ *     for `life` s; `size` px at 1 m (at 1080), `gain` how bright right at the core, `reach` m over which the core's
+ *     light on them falls off. A pure function of the time since the hit.
+ */
+const BOOM = {
+  on: flag10('boom10'),
+  room: { cd: 3.8, from: [0, 0.75, -0.45] as V3T, aim: [0, 0.9, -3] as V3T, angle: 1.3, penumbra: 0.8, reach: 10, rise: [0.5, 1.6], white: 0.25, breath: 0.05, breathHz: 0.6 },
+  dust: { n: 240, from: 0.3, to: 4.6, up: [0.45, 1.25], spread: 0.6, fall: [0.05, 0.13], life: [5, 9], size: [2.0, 4.6], gain: 0.8, reach: 0.9 },
+};
+type V3T = [number, number, number];
 /** the hall's supply sagging after the drop hits (the master level it settles to; it dips on every kick) */
 const LIGHTS_DROP = 0.08;
 /** …and in the hall shot (D4) before the tubes fail one by one */
@@ -332,6 +354,8 @@ interface St {
   chips: DropChips;
   upLight: THREE.PointLight;
   hallGlow: THREE.SpotLight;
+  boomLight: THREE.SpotLight;
+  dust: DropDust;
   hand: OperatorHand;
   key: ShotLight;
   plates: Record<string, HTMLCanvasElement>;
@@ -441,6 +465,82 @@ class DropChips {
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
     this.mesh.visible = any;
+  }
+}
+
+/** BOOM.dust: ash in the air over the core after the hit (world m; one draw call; a pure function of the time since the hit) */
+class DropDust {
+  readonly points: THREE.Points;
+  private mat: THREE.ShaderMaterial;
+  constructor(parent: THREE.Object3D) {
+    const D = BOOM.dust;
+    const seed = new Float32Array(D.n * 4);
+    const rnd = (i: number, k: number) => {
+      const v = Math.sin(i * 12.9898 + k * 78.233 + 3.1) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    for (let i = 0; i < D.n; i++) for (let k = 0; k < 4; k++) seed[i * 4 + k] = rnd(i, k);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+    const f = (x: number) => x.toFixed(4);
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: -1 }, uTop: { value: new THREE.Vector3() }, uGain: { value: 0 }, uPx: { value: 1 }, uCol: { value: new THREE.Color(PC.heat).lerp(new THREE.Color(PC.heatWhite), 0.35) } },
+      vertexShader: /* glsl */ `
+        attribute vec4 aSeed;
+        uniform float uT, uGain, uPx;
+        uniform vec3 uTop;
+        varying float vA;
+        void main(){
+          float born = mix(${f(D.from)}, ${f(D.to)}, pow(aSeed.x, 1.3));
+          float life = mix(${f(D.life[0])}, ${f(D.life[1])}, aSeed.y);
+          float a = uT - born;
+          float u = a / life;
+          vA = 0.0;
+          gl_PointSize = 1.0;
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          if (u <= 0.0 || u >= 1.0 || uGain <= 0.0) return;
+          float ang = aSeed.w * 6.2832;
+          float rad = ${f(D.spread)} * sqrt(fract(aSeed.x * 7.13 + aSeed.y * 3.71)) * (1.0 - exp(-a * 1.4));
+          float up = mix(${f(D.up[0])}, ${f(D.up[1])}, aSeed.z) * (1.0 - exp(-a * 2.2));
+          float fall = mix(${f(D.fall[0])}, ${f(D.fall[1])}, fract(aSeed.z * 5.3 + 0.17)) * a;
+          vec3 p = uTop + vec3(cos(ang) * rad, up - fall, sin(ang) * rad * 0.8 + 0.12 * (1.0 - exp(-a)));
+          p.x += 0.03 * sin(a * 0.9 + aSeed.w * 20.0);
+          p.z += 0.03 * cos(a * 0.7 + aSeed.x * 20.0);
+          float d = distance(p, uTop);
+          vA = uGain * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.7, 1.0, u)) / (1.0 + d * d / ${f(D.reach * D.reach)});
+          vec4 mv = viewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = uPx * mix(${f(D.size[0])}, ${f(D.size[1])}, fract(aSeed.w * 9.1 + 0.3)) / max(0.3, -mv.z);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uCol;
+        varying float vA;
+        void main(){
+          vec2 q = gl_PointCoord - 0.5;
+          float r = dot(q, q) * 4.0;
+          if (r > 1.0) discard;
+          gl_FragColor = vec4(uCol * vA * (1.0 - r) * (1.0 - r), 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.points = new THREE.Points(geo, this.mat);
+    this.points.frustumCulled = false;
+    this.points.visible = false;
+    parent.add(this.points);
+  }
+  /** `since` s after the hit, the core's top (world), `gain` 0..1, the frame's height in px */
+  update(since: number, top: THREE.Vector3, gain: number, H: number) {
+    const on = BOOM.on && gain > 0 && since > BOOM.dust.from;
+    this.points.visible = on;
+    if (!on) return;
+    const U = this.mat.uniforms;
+    U.uT.value = since;
+    (U.uTop.value as THREE.Vector3).copy(top);
+    U.uGain.value = gain * BOOM.dust.gain;
+    U.uPx.value = H / 1080;
   }
 }
 
@@ -594,6 +694,10 @@ const section: CinemaSection = {
     hallGlow.shadow.normalBias = 0.01;
     hallGlow.shadow.radius = 4;
     ctx.group.add(hallGlow, hallGlow.target);
+    // BOOM.room: the core's light on the room behind it (no shadows: the model's own lights are the key and the uplight)
+    const boomLight = new THREE.SpotLight(PC.heat, 0, BOOM.room.reach, BOOM.room.angle, BOOM.room.penumbra, 2);
+    ctx.group.add(boomLight, boomLight.target);
+    const dust = new DropDust(ctx.group);
     // the operator's hand for the emergency stop
     const hand = await OperatorHand.create(cin);
     ctx.group.add(hand.group);
@@ -653,7 +757,7 @@ const section: CinemaSection = {
     });
     const key = new ShotLight(ctx.group);
     const chips = new DropChips(core.group);
-    ST.set(ctx, { T, set, core, timer, sheet, plate, plateCv, plateTex, page, coreLight, upLight, hallGlow, hand, key, plates, rodIn, rodOrder, rodOutT, chips, lastSheet: '' });
+    ST.set(ctx, { T, set, core, timer, sheet, plate, plateCv, plateTex, page, coreLight, upLight, hallGlow, boomLight, dust, hand, key, plates, rodIn, rodOrder, rodOutT, chips, lastSheet: '' });
   },
 
   prepare(ctx, t) {
@@ -841,6 +945,20 @@ const section: CinemaSection = {
     const ul = st.upLight;
     ul.position.copy(core.group.localToWorld(core.anchor('plate').clone())).add(V(0, 0.02, 0.08));
     ul.intensity = fade * UP_KEY * hot * seg(t, D1 - 0.3, D1 + 0.5) * (1 + 0.3 * kickP);
+    // BOOM: the core lights the room behind it (D0's hit to the cut to the hall), and ash hangs in its light and settles
+    {
+      const R = BOOM.room;
+      const cw = core.group.localToWorld(core.anchor('center').clone());
+      const bl = st.boomLight;
+      bl.position.copy(cw).add(V(...R.from));
+      bl.target.position.copy(cw).add(V(...R.aim));
+      bl.target.updateMatrixWorld();
+      bl.color.set(PC.heat).lerp(new THREE.Color(PC.heatWhite), R.white * hot);
+      const up = easeIO(seg(t, D0 + R.rise[0], D0 + R.rise[1]), 1.4, 1.4);
+      bl.intensity = BOOM.on && t < D3 ? R.cd * hot * up * (1 - R.breath * (0.5 + 0.5 * noise1(t * R.breathHz * 2, 11))) : 0;
+      const topW = core.group.localToWorld(core.anchor('top').clone());
+      st.dust.update(t - D0, topW, t >= D5 ? 0 : fade * (0.35 + 0.65 * hot), ctx.cin.H);
+    }
     // D4: the burning core lights the hall round it (HALL_GLOW), rising as it cools; dark with everything at D5
     const glow = t >= D3 && t < D5 ? cool * (1 - HALL_GLOW.breath * (0.5 + 0.5 * noise1(t * HALL_GLOW.breathHz * 2, 7))) : 0;
     const cc = core.group.localToWorld(core.anchor('center').clone());

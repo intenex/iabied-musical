@@ -267,6 +267,15 @@ const STEAM_LIGHT = 1.75;
 const STEAM_REACH = 36;
 const STEAM_MS = 0.3;
 const STEAM_AMB = 0.07;
+/** (sweep 10 round 3; `&boom10=0` = before) the drop's cloud read as cotton: one beige brightness from its underside to
+ *  its top. Now the core's light on it falls off sooner (`reach` cm, was STEAM_REACH), less of it diffuses through the
+ *  thick of the cloud (`ms`, was STEAM_MS), so the underside is hot and the body above it is in its own shade, and the
+ *  top takes a dim cool grey from the room (`cool`, linear RGB at full steam) instead of going to nothing. `thick` × the
+ *  cloud's extinction: with the board lit behind it (build.ts BOOM.room) a thin cloud was lost; a thicker one hides the
+ *  board behind it, as smoke does */
+const STEAM10 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('boom10') === '0')
+  ? { reach: 30, ms: 0.22, cool: [0.06, 0.058, 0.062], thick: 1.45 }
+  : { reach: STEAM_REACH, ms: STEAM_MS, cool: [0, 0, 0], thick: 1 };
 /** the white-hot core's light on the steam (linear RGB × brightness; PC.heatWhite's warm white) */
 const STEAM_WHITE = [3.6, 2.35, 1.3];
 
@@ -1505,9 +1514,9 @@ export class PcCore {
         uAmt: { value: 0 },
         uTop: { value: STEAM_TOP[0] },
         uRise: { value: STEAM_RISE[0] },
-        uSigma: { value: STEAM_SIGMA },
-        uLR: { value: STEAM_REACH },
-        uMS: { value: STEAM_MS },
+        uSigma: { value: STEAM_SIGMA * STEAM10.thick },
+        uLR: { value: STEAM10.reach },
+        uMS: { value: STEAM10.ms },
         uClipK: { value: 1 },
         uClip: { value: new THREE.Vector4(cx0, cx1, pz - CORE.plinthD / 2 + 3, pz + CORE.plinthD / 2 - 3) },
         uClipTop: { value: CORE.caseTop },
@@ -1567,6 +1576,10 @@ export class PcCore {
         if (hl.isHemisphereLight) amb.add(new THREE.Vector3(hl.color.r + hl.groundColor.r, hl.color.g + hl.groundColor.g, hl.color.b + hl.groundColor.b).multiplyScalar(0.5 * k));
         else amb.add(new THREE.Vector3(l.color.r, l.color.g, l.color.b).multiplyScalar(k));
       }
+      // the room's dim cool fill on the cloud's top (STEAM10.cool)
+      amb.x += STEAM10.cool[0];
+      amb.y += STEAM10.cool[1];
+      amb.z += STEAM10.cool[2];
     };
     this.model.add(vol);
   }
