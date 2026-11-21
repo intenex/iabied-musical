@@ -202,6 +202,7 @@ Same world as ch1 (`config()` in ch2.ts): ERA 0.95 (the new violet script), VIOL
 | C8 SMART | line 8 → end | the pull back down the main aisle, under the rack tops: one small green window at the end of a corridor of violet light (sweep 8: a crane over the rack tops showed big flat grey slabs) | — | C8_CAM |
 
 ### Recipes
+- The panel's readout is soft while its tag ("= HOW MUCH OF SABLE'S THINKING THEY CAN STILL READ") is up (ch1 S2, 84.7-87): `S2_RACK` in `ch1.ts` (`after`: seconds after "language" begins that the focus leaves the writing for the readout; `dur`: how long the pull takes). The tag comes in on "language" (`tIn: T.language` in `hud`), so keep `after + dur` under about 0.8. Ch2's C2 has no tag and keeps its pull on "read".
 - Move a cut: edit `bounds()` in ch1.ts / ch2.ts (each boundary is a word time ± a named lead).
 - Change what a bell's card says: CHORUS_KIT.bellCard (copy.ts). It's drawn at setup: reload.
 - The pen stops too far / too close to the box: `chorusState` → `pen.stop` (0.985 default) in heroes/sh-chorus.ts, or pass your own `stop` to `CriticalLine.update`.
