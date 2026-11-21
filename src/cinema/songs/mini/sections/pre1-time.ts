@@ -33,6 +33,8 @@ export interface Pre1Times {
   /** "Got a file on who you are" */
   file0: number;
   file: number;
+  /** "on" (the file's third line types in on it) */
+  on: number;
   who: number;
   you: number;
   are: number;
@@ -47,7 +49,7 @@ const FB = {
   need0: 43.36, needWhat: 43.84, need: 44.26, need1: 44.56, know1: 44.58,
   want0: 45.32, wantWhat: 45.82, want: 46.36, want1: 46.66, know2: 46.78,
   read0: 47.1, everything: 47.48, written: 48.24, read1: 48.7,
-  file0: 48.8, file: 49.24, who: 49.8, you: 50.06, are: 50.42, file1: 50.88,
+  file0: 48.8, file: 49.24, on: 49.62, who: 49.8, you: 50.06, are: 50.42, file1: 50.88,
 };
 
 export function pre1Times(ctx: SectionCtx): Pre1Times {
@@ -81,6 +83,7 @@ export function pre1Times(ctx: SectionCtx): Pre1Times {
     read1: L3?.t1 ?? F('read1'),
     file0: L4?.t0 ?? F('file0'),
     file: w(L4, 'file', 'file'),
+    on: w(L4, 'on', 'on'),
     who: w(L4, 'who', 'who'),
     you: w(L4, 'you', 'you'),
     are: w(L4, 'are', 'are'),
