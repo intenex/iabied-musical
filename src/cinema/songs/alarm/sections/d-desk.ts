@@ -1,3 +1,4 @@
+import { AL_FACES } from '../faces.ts';
 import './people-gen.ts';
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
@@ -90,7 +91,20 @@ const BOUNCE = { i: 0.12, up: 0.03, angle: 0.5, dist: 1.6, aim: 0.6 };
 /** (sweep 9) a soft fill on his face from the camera's side and a little above (no shadow): the bounce alone lit him from
  *  below and left a dark bronze mask under a helmet of hair while the report shone (critic 16 #5). `at` is where it
  *  stands from his head (m, desk axes: toward the camera, up), `i` its power */
-const FACE_FILL = { i: 0.55, at: new THREE.Vector3(0.1, 0.35, 1.1), angle: 0.32, dist: 3 };
+const FACE_FILL = AL_FACES ? { i: 1.1, at: new THREE.Vector3(0.3, 0.08, 1.1), angle: 0.32, dist: 3 } : { i: 0.55, at: new THREE.Vector3(0.1, 0.35, 1.1), angle: 0.32, dist: 3 };
+/** (sweep 10, lift 3: critic round 3 #1, "a dark bronze head lit only on the top of its dome ... reads as a mask") THE
+ *  DESK LAMP REACHES HIS FACE: a soft key from the lamp's side, level with his face (never from below: that is a ghost
+ *  story's light), no shadow of its own. `at` is where it stands from his head (m, desk axes: x toward the lamp at the
+ *  left, y up, z toward the camera), `i` its power; FACE_FILL above is then the fill from the lens at about a quarter.
+ *  `rim` is the light from behind on his head and shoulders (it was 3 and lit only his crown). `?alface=0` = before */
+const FACE_KEY = { i: 4.2, at: new THREE.Vector3(-0.55, 0.02, 0.7), angle: 0.4, dist: 3, rim: AL_FACES ? 2.2 : 3 };
+/** (sweep 10, lift 3) THE OFFICE WALL behind him (the same critic row: "in a black void"): the wall was there and unlit.
+ *  Now a soft pool from the lamp's side falls on it (`wash` its power, `washFrom` where that light stands: behind the
+ *  desk's line, so it rakes the wall and not him; `washAt` where the pool's middle is on the wall,
+ *  `washAngle` its spread: the corners still fall to black), and it is dressed: a panelled dado to `dado` m with a rail,
+ *  a stile every `stile` m. Nothing hangs on it: a framed chart was tried and was cut by the frame's edge in both
+ *  aspects. `tone` is the plaster's silver tone, `wood` the panelling's */
+const WALL = { tone: 0.3, wood: 0.2, dado: 1.02, stile: 0.52, wash: 9, washFrom: new THREE.Vector3(-0.6, 1.25, -0.62), washAt: new THREE.Vector3(0.3, 1.25, -1.6), washAngle: 0.62 };
 
 export const DESK_CAM = {
   // (mv7 w8) pulled back and lower with the official seated (was pos (0.06, 1.42, 0.62), look (0, 0.84, -0.14), fov 36):
@@ -115,6 +129,7 @@ export class Desk {
   private stamp = new THREE.Group();
   private lamp: THREE.SpotLight;
   private faceFill!: THREE.SpotLight;
+  private faceKey!: THREE.SpotLight;
   private bounce: THREE.SpotLight;
   private top!: THREE.Mesh;
   private chair = new THREE.Group();
@@ -124,9 +139,28 @@ export class Desk {
     g.position.copy(DESK_AT);
     const env = 0.03;
     // the room: a dark panelled wall, the floor
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), silverMat(cin, 0.09, { rough: 0.9, env: 0.005 }));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), silverMat(cin, AL_FACES ? WALL.tone : 0.09, { rough: 0.9, env: 0.005 }));
     wall.position.set(0, 2, -1.6);
     g.add(wall);
+    if (AL_FACES) {
+      // (sweep 10, lift 3) the office: a panelled dado with its rail, and the lamp's pool on the plaster (WALL)
+      const panel = silverMat(cin, WALL.wood, { rough: 0.5, env: 0.03, clearcoat: 0.3 });
+      const dado = new THREE.Mesh(new THREE.BoxGeometry(8, WALL.dado, 0.02), panel);
+      dado.position.set(0, WALL.dado / 2, -1.59);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(8, 0.045, 0.035), panel);
+      rail.position.set(0, WALL.dado, -1.575);
+      g.add(dado, rail);
+      for (let x = -3.9; x <= 3.9; x += WALL.stile) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.05, WALL.dado - 0.06, 0.012), panel);
+        st.position.set(x, WALL.dado / 2, -1.575);
+        g.add(st);
+      }
+      const wash = new THREE.SpotLight(0xffffff, WALL.wash, 5, WALL.washAngle, 1, 1.6);
+      wash.position.copy(WALL.washFrom);
+      wash.target.position.copy(WALL.washAt);
+      wash.castShadow = false;
+      g.add(wash, wash.target);
+    }
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), silverMat(cin, 0.08, { rough: 0.9, env }));
     floor.rotation.x = -Math.PI / 2;
     g.add(floor);
@@ -165,7 +199,7 @@ export class Desk {
     const fill = new THREE.PointLight(0xffffff, 0.12, 6, 2);
     fill.position.set(0.8, 1.8, 1.4);
     g.add(fill);
-    const rim = new THREE.SpotLight(0xffffff, 3, 5, 0.5, 0.6, 1.5);
+    const rim = new THREE.SpotLight(0xffffff, FACE_KEY.rim, 5, 0.5, 0.6, 1.5);
     rim.position.set(0.9, 2.1, -1.2);
     rim.target.position.set(0, TOP + 0.1, 0);
     g.add(rim, rim.target);
@@ -176,6 +210,10 @@ export class Desk {
     this.faceFill = new THREE.SpotLight(0xffffff, FACE_FILL.i, FACE_FILL.dist, FACE_FILL.angle, 1, 2);
     this.faceFill.castShadow = false;
     g.add(this.faceFill, this.faceFill.target);
+    this.faceKey = new THREE.SpotLight(0xffffff, AL_FACES ? FACE_KEY.i : 0, FACE_KEY.dist, FACE_KEY.angle, 1, 2);
+    this.faceKey.castShadow = false;
+    this.faceKey.visible = AL_FACES;
+    g.add(this.faceKey, this.faceKey.target);
     // the rubber stamp: a turned wooden knob and handle on a block, rubber letters underneath
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), silverMat(cin, 0.3, { rough: 0.35, clearcoat: 0.6, env: 0.1 }));
     knob.position.y = 0.105;
@@ -354,6 +392,8 @@ export class Desk {
     const headL = g.worldToLocal(this.official.anchor('head'));
     this.faceFill.position.copy(headL).add(FACE_FILL.at);
     this.faceFill.target.position.copy(headL);
+    this.faceKey.position.copy(headL).add(FACE_KEY.at);
+    this.faceKey.target.position.copy(headL);
     // ---- the report: under the palm while it's down on it (it moves only if the palm really touches it), then
     // sliding on by itself from the hand's release speed, tipping off the desk's left edge
     let pushed = 0;
