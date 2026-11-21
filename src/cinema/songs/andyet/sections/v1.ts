@@ -78,8 +78,15 @@ const GROW_DUR = 0.34;
  * `clear` / `clearTall` (16:9 / 9:16) = [from, to], heights in the frame from its top (0..1): the mist is absent below `from`
  * and whole above `to`, so nothing new is lit behind the lyric line (it sits between 0.74 and 0.88 in this shot).
  * `height` / `heightTall` = how fast it thins upward (m to fall to about a third): the tall frame looks further up the hall.
+ * THE TIGER'S PART of the shot (sweep 10, round 3: 35.6 to the cut to the redwood; the small gold tiger and its god's mask
+ * stood in an empty black frame): the same bank, straight behind the tiger and its god as the camera looks out from the
+ * table, so the mask and the hall's columns stand against a dim moonlit haze. `tiger` = how bright there (lower than the
+ * redwood's: the candle-lit piece and the mask must stay the brightest things; 0 = none, and `?tmist=0` on the URL shows
+ * the film without it), `tigerSide` = as `side`, `tigerHeight` / `tigerHeightTall` = as `height` (this camera looks up at
+ * the mask, so the bank must reach higher). It stands still for the whole part: its place comes from the tiger's square.
  */
-const MIST = { amount: 2.6, side: 0.32, clear: [0.7, 0.46] as const, clearTall: [0.7, 0.46] as const, height: 4.2, heightTall: 8 };
+const MIST = { amount: 2.6, side: 0.32, clear: [0.7, 0.46] as const, clearTall: [0.7, 0.46] as const, height: 4.2, heightTall: 8, tiger: 1.3, tigerSide: 0.22, tigerHeight: 6.5, tigerHeightTall: 9 };
+const TIGER_MIST_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('tmist') !== '0';
 /** shot B: the close frame slides this far (m) toward the scorpion's head so the chelae are in */
 const SCORPION_SHIFT = 0.06;
 /** the scorpion coils this long before "poison" and snaps on it */
@@ -376,7 +383,11 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
   const tree = s === 'A' && sub.frameT >= T.redwood - WHIP_LEAD;
   treeLight(W.cast, cam.pos, tree ? 1 : 0);
   // the moon mist behind the tree (MIST): on with the cut, the same all through the shot
-  W.mist.set(tree ? MIST.amount : 0, behindAz(cam.pos, spotOf('redwood').pos) - MIST.side, P ? MIST.clearTall : MIST.clear, P ? MIST.heightTall : MIST.height);
+  if (s === 'A' && !tree && TIGER_MIST_ON) {
+    // the tiger's part (MIST.tiger): straight out from the table through the tiger's square, the same for every frame
+    const tp = spotOf('tiger').pos;
+    W.mist.set(MIST.tiger, Math.atan2(tp.x, tp.z) - MIST.tigerSide, P ? MIST.clearTall : MIST.clear, P ? MIST.tigerHeightTall : MIST.tigerHeight);
+  } else W.mist.set(tree ? MIST.amount : 0, behindAz(cam.pos, spotOf('redwood').pos) - MIST.side, P ? MIST.clearTall : MIST.clear, P ? MIST.heightTall : MIST.height);
 }
 
 /**
