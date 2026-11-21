@@ -425,6 +425,50 @@ export const CONTACT = {
 };
 /** the board's lacquer: ripple in the reflection, each inlaid square a hair off level */
 export const LACQUER = { wave: 0.012, tilt: 0.007 };
+/**
+ * LOOK (sweep 10 round 3): the chorus board's squares as veneer under the lacquer
+ * (ChessBoard squares: 'wood'). `&ghwood=0` on the URL shows the plain red and black
+ * tiles again; `&ghwood=2` shows the maple and walnut pair (too bright under the
+ * read-along: kept only to look at).
+ */
+export const VENEER = {
+  /** the two woods: the light squares (padauk, the film's red as a wood) and the dark (ebony) */
+  light: 0xa83616,
+  dark: 0x38241a,
+  /** each square leans this far toward a second tone of its wood (0 = one colour for all) */
+  light2: 0x8e2a14,
+  dark2: 0x1e140e,
+  /** growth rings across one square, and how far they wander */
+  rings: 5.5,
+  wander: 0.42,
+  /** depth of the rings, of the fine fibre, of the pores, and the tone step from square to square */
+  ringDepth: [0.5, 0.6] as [number, number],
+  fibre: [0.22, 0.3] as [number, number],
+  pores: [0.25, 0.3] as [number, number],
+  /** broad light and dark streaks along the grain */
+  streak: 0.3,
+  tone: 0.16,
+  /** how far a veneer's grain may sit off true (radians) */
+  skew: 0.14,
+  /**
+   * the lacquer coat's one long soft highlight: a strip of the key's light bounced off the wall behind the table,
+   * mirrored in the squares. A shot switches it on with `board.set({ sheen: { gain, rise } })` (gain 0 = none;
+   * rise = how high the strip stands, degrees: the band lies where the lens looks down at that angle). `tall` and
+   * `soft`: the band's half height and its edge (degrees); `wide`: how far round it reaches to each side of straight
+   * behind (degrees); `level`: its brightness per unit of the key; `pieces`: how dark a piece's own soft reflection
+   * cuts into it (0 = the band runs through). Try a gain with `&ghsheen=2`.
+   */
+  sheen: { level: 0.1, tall: 2.5, soft: 4, wide: 75, pieces: 0.75 },
+};
+const VENEER_MAPLE = { light: 0xc79a62, dark: 0x3d2616, light2: 0xb5864f, dark2: 0x2c1a0f };
+/** a look switch on the URL: `&name=0` shows the before (default on) */
+export const lookFlag = (name: string) => !(typeof location !== 'undefined' && new RegExp('[?&]' + name + '=0(&|$)').test(location.search));
+export const lookNum = (name: string, d: number) => {
+  const m = typeof location !== 'undefined' ? new RegExp('[?&]' + name + '=([-\\d.]+)').exec(location.search) : null;
+  return m ? Number(m[1]) : d;
+};
+const RAD = Math.PI / 180;
+const lookIs = (name: string, v: string) => typeof location !== 'undefined' && new RegExp('[?&]' + name + '=' + v + '(&|$)').test(location.search);
 
 const CARD_AXIS = new THREE.Vector3(0.5, 1, 0).normalize();
 export class Studio {
@@ -787,10 +831,13 @@ export class ChessPiece {
 
 // ---------------------------------------------------------------- the board
 export interface ChessBoardOpts {
-  squares?: 'redblack' | 'creamblack' | 'creamred';
+  /** 'wood': padauk and ebony veneer under lacquer (VENEER); falls back to 'redblack' with `&ghwood=0` */
+  squares?: 'redblack' | 'creamblack' | 'creamred' | 'wood';
   frame?: boolean;
   plinth?: boolean;
   labels?: boolean;
+  /** 'leather': a stitched leather border with gilt letters (LEATHER); the default is the cream printed frame */
+  border?: 'paper' | 'leather';
 }
 
 function frameTexture(): THREE.CanvasTexture {
@@ -844,6 +891,136 @@ function frameTexture(): THREE.CanvasTexture {
   return t;
 }
 
+/**
+ * LOOK (sweep 10 round 3): the chorus board's border as leather with a stitched edge and gilt letters
+ * (ChessBoard `border: 'leather'`; `&ghrail=0` on the URL shows the cream printed frame again).
+ */
+export const LEATHER = {
+  /** the hide, the thread, the gilt of the letters and the rule round the squares */
+  hide: '#2c1711',
+  thread: '#e4d6b2',
+  gilt: '#c8a45a',
+  /** a stitch's length and the gap to the next (board units), and how far the row sits in from the outer edge */
+  stitch: 0.105,
+  gap: 0.06,
+  inset: 0.075,
+  /** how far the pebble grain and the stitches stand up (the bump's scale), and the leather's gloss */
+  bump: 2.2,
+  roughness: 0.58,
+};
+function leatherTextures(labels: boolean): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const W = 2048;
+  const mk = () => {
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = W;
+    return cv;
+  };
+  const cv = mk();
+  const bv = mk();
+  const c = cv.getContext('2d')!;
+  const b = bv.getContext('2d')!;
+  c.fillStyle = LEATHER.hide;
+  c.fillRect(0, 0, W, W);
+  b.fillStyle = '#808080';
+  b.fillRect(0, 0, W, W);
+  const half = BOARD.half + BOARD.frame;
+  const px = (u: number) => ((u + half) / (2 * half)) * W;
+  const k = W / (2 * half);
+  // pebble grain (only where the border shows)
+  for (let i = 0; i < 90000; i++) {
+    const x = hash(i * 1.7) * W;
+    const y = hash(i * 3.1 + 7) * W;
+    if (Math.max(Math.abs(x / W - 0.5), Math.abs(y / W - 0.5)) * 2 * half < BOARD.half - 0.03) continue;
+    const r = 2.2 + hash(i * 5.3) * 3.8;
+    c.fillStyle = hash(i * 7.7) > 0.55 ? 'rgba(255,214,190,0.04)' : 'rgba(0,0,0,0.12)';
+    c.beginPath();
+    c.arc(x, y, r, 0, 6.3);
+    c.fill();
+    b.fillStyle = hash(i * 2.3) > 0.4 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)';
+    b.beginPath();
+    b.arc(x, y, r * 0.85, 0, 6.3);
+    b.fill();
+  }
+  // the gilt rule round the squares, pressed in
+  const ri = BOARD.half + 0.1;
+  for (const [ctx, col, lw] of [[c, LEATHER.gilt, 6], [b, '#404040', 9]] as [CanvasRenderingContext2D, string, number][]) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.strokeRect(px(-ri), px(-ri), px(ri) - px(-ri), px(ri) - px(-ri));
+  }
+  // the stitched edge: a pressed channel, then the stitches over it, each a hair aslant between two awl holes
+  const ro = half - LEATHER.inset;
+  b.strokeStyle = '#3c3c3c';
+  b.lineWidth = 11;
+  b.strokeRect(px(-ro), px(-ro), px(ro) - px(-ro), px(ro) - px(-ro));
+  c.strokeStyle = 'rgba(0,0,0,0.35)';
+  c.lineWidth = 11;
+  c.strokeRect(px(-ro), px(-ro), px(ro) - px(-ro), px(ro) - px(-ro));
+  const step = LEATHER.stitch + LEATHER.gap;
+  const n = Math.floor((2 * ro - 0.1) / step);
+  const s0 = -(n * step - LEATHER.gap) / 2;
+  for (let side = 0; side < 4; side++) {
+    for (const ctx of [c, b]) {
+      ctx.save();
+      ctx.translate(W / 2, W / 2);
+      ctx.rotate((side * Math.PI) / 2);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < n; i++) {
+        const x0 = (s0 + i * step) * k;
+        const x1 = x0 + LEATHER.stitch * k;
+        const y = ro * k;
+        if (ctx === c) {
+          ctx.fillStyle = 'rgba(0,0,0,0.7)';
+          for (const xx of [x0, x1]) {
+            ctx.beginPath();
+            ctx.arc(xx, y, 4.2, 0, 6.3);
+            ctx.fill();
+          }
+        }
+        ctx.strokeStyle = ctx === c ? LEATHER.thread : '#f4f4f4';
+        ctx.lineWidth = ctx === c ? 5 : 6;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 1, y - 1.6);
+        ctx.lineTo(x1 - 1, y + 1.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  if (labels) {
+    c.fillStyle = LEATHER.gilt;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = `800 ${Math.round(W * 0.027)}px "Big Shoulders Display"`;
+    const files = CHESS.files;
+    const ranks = CHESS.ranks;
+    const at = BOARD.half + BOARD.frame * 0.44;
+    for (let i = 0; i < 8; i++) {
+      const x = px(i - 3.5);
+      c.fillText(files[i].toUpperCase(), x, px(at));
+      c.save();
+      c.translate(x, px(-at));
+      c.rotate(Math.PI);
+      c.fillText(files[i].toUpperCase(), 0, 0);
+      c.restore();
+      const z = px(3.5 - i);
+      c.fillText(ranks[i], px(-at), z);
+      c.save();
+      c.translate(px(at), z);
+      c.rotate(Math.PI);
+      c.fillText(ranks[i], 0, 0);
+      c.restore();
+    }
+  }
+  const map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const bump = new THREE.CanvasTexture(bv);
+  bump.anisotropy = 8;
+  return { map, bump };
+}
+
 export class ChessBoard {
   readonly group = new THREE.Group();
   readonly tiles: THREE.Mesh;
@@ -855,9 +1032,12 @@ export class ChessBoard {
   private frameMat?: THREE.MeshPhysicalMaterial;
   private plinthMat?: THREE.MeshPhysicalMaterial;
   constructor(o: ChessBoardOpts = {}) {
-    const pal = o.squares ?? 'redblack';
-    const [light, dark] =
-      pal === 'creamblack' ? [GH.cream, GH.black] : pal === 'creamred' ? [GH.cream, GH.red] : [GH.red, GH.black];
+    const veneer = o.squares === 'wood' && lookFlag('ghwood');
+    const pal = o.squares === 'wood' ? 'redblack' : (o.squares ?? 'redblack');
+    const vp = lookIs('ghwood', '2') ? VENEER_MAPLE : VENEER;
+    const [light, dark] = veneer
+      ? [C(vp.light), C(vp.dark)]
+      : pal === 'creamblack' ? [GH.cream, GH.black] : pal === 'creamred' ? [GH.cream, GH.red] : [GH.red, GH.black];
     // ---- 64 hand-cut tiles, one merged mesh, a tile index per vertex
     const parts: THREE.BufferGeometry[] = [];
     for (let f = 0; f < 8; f++)
@@ -877,7 +1057,8 @@ export class ChessBoard {
         const c = sq(sqName(f, r));
         g.translate(c.x, -BOARD.tileH, c.z);
         const n = g.getAttribute('position').count;
-        const col = (f + r) % 2 === 0 ? dark : light;
+        const isDark = (f + r) % 2 === 0;
+        const col = veneer ? (isDark ? dark : light).clone().lerp(C(isDark ? vp.dark2 : vp.light2), hash(idx * 4.3 + 1.7)) : isDark ? dark : light;
         const cols = new Float32Array(n * 3);
         const tint = 0.94 + 0.08 * hash(idx * 2.9);
         for (let i = 0; i < n; i++) cols.set([col.r * tint, col.g * tint, col.b * tint], i * 3);
@@ -892,6 +1073,7 @@ export class ChessBoard {
     this.markU = { value: Array.from({ length: 64 }, () => new THREE.Vector3()) };
     this.occU = { value: Array.from({ length: 32 }, () => new THREE.Vector4(0, 0, 1, 0)) };
     const tu: U = { uMark: this.markU, uOcc: this.occU, ...studioUniforms(STUDIO.tile, STUDIO.softBoard) };
+    tu.uSheen = { value: new THREE.Vector2(0, 0.6) };
     tu.uCardRim.value = STUDIO.tileRim;
     this.tileU = tu;
     this.tileMat.userData.u = tu;
@@ -905,7 +1087,7 @@ export class ChessBoard {
           '#include <common>',
           `#include <common>
           varying vec3 vMark; varying vec3 vObjP; varying float vTile;
-          uniform vec4 uOcc[32];
+          uniform vec4 uOcc[32]; uniform vec2 uSheen;
           ${STUDIO_PARS}
           float gth(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
           float gtn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
@@ -916,11 +1098,31 @@ export class ChessBoard {
           `#include <color_fragment>
           float gTi = floor(vTile + 0.5);
           float gTh = gth(vec2(gTi, 7.3));
-          vec2 gp = mod(floor(gTi / 8.0) + mod(gTi, 8.0), 2.0) > 0.5 ? vObjP.xz : vObjP.zx;
+          float gLt = step(0.5, mod(floor(gTi / 8.0) + mod(gTi, 8.0), 2.0));
+          vec2 gp = gLt > 0.5 ? vObjP.xz : vObjP.zx;
+          ${veneer ? /* glsl */ `
+          // a veneer cut from its own part of the plank: its own place in the grain, a few degrees off true
+          float gA = (gTh - 0.5) * ${(VENEER.skew * 2).toFixed(4)};
+          gp = mat2(cos(gA), -sin(gA), sin(gA), cos(gA)) * gp + vec2(gTh * 31.0, fract(gTh * 13.7) * 17.0);
+          float gfw = fwidth(gp.x * 70.0);
+          // growth rings: bands across the grain that wander slowly along it; the late wood is a thin dark line
+          float gW = (gtn(gp * vec2(1.1, 0.2)) - 0.5) * 2.0 + (gtn(gp * vec2(3.6, 0.65)) - 0.5) * 0.6;
+          float gR = (gp.x + gW * ${VENEER.wander.toFixed(4)}) * ${VENEER.rings.toFixed(4)};
+          float gFr = fract(gR);
+          float gRing = smoothstep(0.0, 0.82, gFr) * (1.0 - smoothstep(0.88, 1.0, gFr));
+          gRing = mix(gRing, 0.42, smoothstep(0.3, 0.8, fwidth(gR)));
+          float gFib = mix(gtn(gp * vec2(70.0, 2.6)), 0.5, smoothstep(0.6, 1.6, gfw)) * 0.6 + mix(gtn(gp * vec2(230.0, 8.0)), 0.5, smoothstep(0.18, 0.5, gfw)) * 0.4;
+          float gPor = smoothstep(0.7, 0.84, gtn(gp * vec2(120.0, 5.5) + 9.0)) * (1.0 - smoothstep(0.35, 0.9, gfw));
+          float gSt = (gtn(gp * vec2(2.4, 0.3) + 3.0) - 0.5) * ${(VENEER.streak * 2).toFixed(4)};
+          float gWd = 1.0 + gSt - mix(${VENEER.ringDepth[1].toFixed(3)}, ${VENEER.ringDepth[0].toFixed(3)}, gLt) * (gRing - 0.42)
+            - mix(${VENEER.fibre[1].toFixed(3)}, ${VENEER.fibre[0].toFixed(3)}, gLt) * (gFib - 0.5) * 2.0
+            - mix(${VENEER.pores[1].toFixed(3)}, ${VENEER.pores[0].toFixed(3)}, gLt) * gPor;
+          // the late wood is redder as well as darker
+          diffuseColor.rgb *= max(vec3(0.0), gWd * mix(vec3(1.0), vec3(1.0, 0.8, 0.62), gRing * 0.7)) * (1.0 - ${(VENEER.tone / 2).toFixed(4)} + ${VENEER.tone.toFixed(4)} * fract(gTh * 5.77));` : /* glsl */ `
           gp += gTh * 31.0;
           float gfw = fwidth(gp.x * 70.0);
           float fb = mix(gtn(gp * vec2(70.0, 5.0)), 0.5, smoothstep(0.6, 1.6, gfw)) * 0.6 + mix(gtn(gp * vec2(230.0, 18.0)), 0.5, smoothstep(0.18, 0.5, gfw)) * 0.4;
-          diffuseColor.rgb *= (0.9 + 0.2 * fb) * (0.96 + 0.08 * gTh);
+          diffuseColor.rgb *= (0.9 + 0.2 * fb) * (0.96 + 0.08 * gTh);`}
           // contact: the board darkens at every foot
           float gOcc = 1.0;
           for(int i = 0; i < 32; i++){
@@ -935,12 +1137,36 @@ export class ChessBoard {
           `{
             vec3 gN = inverseTransformDirection(normal, viewMatrix);
             gN.xz += (vec2(gtn(vObjP.xz * 2.3 + gTh * 17.0), gtn(vObjP.xz * 2.3 + 31.0 + gTh * 5.0)) - 0.5) * ${(LACQUER.wave * 2).toFixed(4)} + (vec2(gTh, fract(gTh * 7.31)) - 0.5) * ${(LACQUER.tilt * 2).toFixed(4)};
-            outgoingLight += ghStudio(normalize(gN)) * gOcc;
+            gN = normalize(gN);
+            outgoingLight += ghStudio(gN) * gOcc;
+            ${veneer ? /* glsl */ `
+            if(uSheen.x > 0.0){
+              vec3 gV = normalize(cameraPosition - vWP);
+              vec3 gR = reflect(-gV, gN);
+              float gEl = asin(clamp(gR.y, -1.0, 1.0));
+              float gB = (1.0 - smoothstep(${((VENEER.sheen.tall - VENEER.sheen.soft / 2) * RAD).toFixed(4)}, ${((VENEER.sheen.tall + VENEER.sheen.soft / 2) * RAD).toFixed(4)}, abs(gEl - uSheen.y)))
+                * (1.0 - smoothstep(${((VENEER.sheen.wide - 15) * RAD).toFixed(4)}, ${((VENEER.sheen.wide + 15) * RAD).toFixed(4)}, abs(atan(gR.x, -gR.z))));
+              // the pieces' own soft reflections stand in the band
+              vec2 gD = normalize(gR.xz + vec2(1e-5));
+              float gTan = gR.y / max(1e-3, length(gR.xz));
+              float gCut = 1.0;
+              for(int i = 0; i < 32; i++){
+                vec4 oc = uOcc[i];
+                if(oc.w > 0.0){
+                  vec2 gq = oc.xy - vObjP.xz;
+                  float gt = dot(gq, gD);
+                  float gl = length(gq - gD * gt);
+                  gCut *= 1.0 - ${VENEER.sheen.pieces.toFixed(3)} * step(0.0, gt) * (1.0 - smoothstep(oc.z * 0.55, oc.z * 1.25, gl)) * (1.0 - smoothstep(oc.z * 2.6, oc.z * 4.2, gt * gTan));
+                }
+              }
+              float gFr = min(0.04 + 0.96 * pow(1.0 - clamp(dot(gN, gV), 0.0, 1.0), 5.0), ${STUDIO.maxF.toFixed(3)});
+              outgoingLight += uCkC * (gB * gCut * gFr * uSheen.x * ${(VENEER.sheen.level * lookNum('ghsheen', 1)).toFixed(4)}) * gOcc;
+            }` : ''}
           }
           #include <opaque_fragment>`,
         );
     };
-    this.tileMat.customProgramCacheKey = () => 'gh-chess-tiles-v2';
+    this.tileMat.customProgramCacheKey = () => (veneer ? 'gh-chess-tiles-v3-wood' : 'gh-chess-tiles-v2');
     this.tiles = new THREE.Mesh(tg, this.tileMat);
     this.tiles.receiveShadow = true;
     this.group.add(this.tiles);
@@ -949,7 +1175,11 @@ export class ChessBoard {
       // the cream frame (printed files and ranks), a hair below the tiles
       const fg = new THREE.BoxGeometry(half * 2, 0.08, half * 2);
       fg.translate(0, -BOARD.tileH - 0.04 + 0.004, 0);
-      this.frameMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: o.labels === false ? null : frameTexture(), roughness: 0.7, clearcoat: 0.15, envMapIntensity: 0.03 });
+      if (o.border === 'leather' && lookFlag('ghrail')) {
+        const lt = leatherTextures(o.labels !== false);
+        this.frameMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: lt.map, bumpMap: lt.bump, bumpScale: LEATHER.bump, roughness: LEATHER.roughness, envMapIntensity: 0.03 });
+      } else
+        this.frameMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: o.labels === false ? null : frameTexture(), roughness: 0.7, clearcoat: 0.15, envMapIntensity: 0.03 });
       patch(this.frameMat, { card: STUDIO.frame, soft: STUDIO.softBoard });
       const fm = new THREE.Mesh(fg, [this.frameMat, this.frameMat, this.frameMat, this.frameMat, this.frameMat, this.frameMat]);
       fm.receiveShadow = true;
@@ -995,11 +1225,12 @@ export class ChessBoard {
     this.marks.fill(0);
   }
   /** every sub-frame (after marks): uploads marks, sets dim */
-  set(p: { dim?: number; time?: number } = {}) {
+  set(p: { dim?: number; time?: number; sheen?: { gain: number; rise: number } } = {}) {
     for (let i = 0; i < 64; i++) this.markU.value[i].set(this.marks[i * 3], this.marks[i * 3 + 1], this.marks[i * 3 + 2]);
     const d = 1 - (p.dim ?? 0);
     this.tileMat.color.setScalar(d);
     this.tileU.uCard.value = STUDIO.tile * d;
+    (this.tileU.uSheen.value as THREE.Vector2).set((p.sheen?.gain ?? 0) * d, (p.sheen?.rise ?? 35) * RAD);
     if (this.frameMat) (this.frameMat.userData.u as U).uCard.value = STUDIO.frame * d;
     if (this.plinthMat) (this.plinthMat.userData.u as U).uCard.value = STUDIO.plinth * d;
     this.frameMat?.color.setScalar(d);

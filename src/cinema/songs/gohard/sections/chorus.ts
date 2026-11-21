@@ -130,6 +130,16 @@ const KEY_AT = {
   moves: { pos: [-6.5, 7.5, 5.5], lift: 1.3 },
   vault: { pos: [-4.5, 10.5, 5.0], lift: 1.15 },
 } as const;
+/**
+ * LOOK: the lacquer's one long soft highlight, per shot (gh-chess.ts VENEER.sheen): `gain` (0 = none) and `rise`, the
+ * height in degrees of the lit strip behind the table that the squares mirror. The band lies on the squares the lens
+ * sees at that angle: a higher rise brings it toward the lens (and the read-along), a lower one sends it to the far
+ * squares. The open shot has none: its lens is low and the band would lie under CALL IT.
+ */
+const SHEEN_AT: Record<string, { gain: number; rise: number }> = {
+  moves: { gain: 1, rise: 26.5 },
+  vault: { gain: 1, rise: 27 },
+};
 const LIGHT = { key: 2.6, keyPaper: 2.0, rim: 1.6, fill: 0.08 };
 /** IT WENT HARD: cap heights (landscape top/big, portrait top/big) and the gap between the words */
 const SLAM_CAP = { top: 1.25, big: 2.35, pTop: 1.15, pBig: 1.9 };
@@ -189,6 +199,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   root.name = 'chorus-world';
   const stage = new Stage();
   const lights = new ChessLights(ctx.cin.renderer, { sweeps: 2 });
+  stage.setStudio(lights.studio); // the key's spill on the table top (ch-stage.ts ROOM.spill)
   const beam = new SpotBeam();
   const card = new DictCard();
   card.group.scale.setScalar(CARD_SCALE);
@@ -196,6 +207,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const plates = new Plates();
   const slam = await SlamType.create(CHORUS.slam.top, CHORUS.slam.big);
   const vault = new Vault();
+  vault.setStudio(lights.studio); // the key's streak on the brushed plates (ch-stage.ts STEEL.streak)
   const threat = new ChessArrow(GH.redHot.clone(), { width: 0.14, glow: 1.4 });
   const trapA = new ChessArrow(GH.blue.clone(), { width: 0.1, glow: 1.6 });
   const trapB = new ChessArrow(GH.blue.clone(), { width: 0.1, glow: 1.6 });
@@ -235,7 +247,7 @@ function buildState(ctx: SectionCtx): State {
     white: 'ink',
     black: 'cream',
     styles: v > 0 ? { ...glass } : undefined,
-    board: { squares: 'redblack' },
+    board: { squares: 'wood', border: 'leather' }, // padauk and ebony veneer (gh-chess.ts VENEER; `&ghwood=0` = the plain red and black tiles)
     env: ctx.cin.envMap,
     moves,
     topples: [{ sq: 'g8', t: T.game + TOPPLE_AFTER_GAME, dir: 0 }],
@@ -634,7 +646,7 @@ const section: CinemaSection = {
     W.gapArrow.set({ from: 'd1', to: 'd7', grow: easeOutExpo(seg(t, T.finds, T.gap)) * (1 - gapOff), alpha: 0.9 });
     // mate: the king's square flares
     if (t > T.game) board.mark('g8', red, 2.4 * hit(t, T.game + TOPPLE_AFTER_GAME, 0.5) + 0.35 * seg(t, T.game, T.game + 0.5));
-    board.set({ dim: sp.shot === 'slam' ? 0.35 : 0 });
+    board.set({ dim: sp.shot === 'slam' ? 0.35 : 0, sheen: SHEEN_AT[sp.shot] });
 
     const cam = camFor(ctx, S, sp, t);
 
