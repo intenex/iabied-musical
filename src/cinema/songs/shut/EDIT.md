@@ -78,6 +78,8 @@ The film's idea is carried by words spelled in cards, and four of them could not
 ## Look (sweep 10, round 4): the critic's defects
 - **9:16's DIES!** (v1, 35.30-36.20; `sections/v1.ts › DIES_TIER_P`, `DIES_WORD.pInset`, `pStretch`). 9:16 fits the word inside the middle tier alone (`pInset` rows clear of its top and bottom, widened up to `pStretch` to the slice). Fitted to the whole slice it was a row or two taller than the tier and lost its top row to the walkway, which has no seats: the D read as a U. `&sddies=0` shows that fit. 16:9 letters it across all three tiers as before.
 
+- **The quarter you can count** (quarter, shot D, 140.3–143.0; `sections/quarter.ts › QUARTER_GRID`). In the dark one card goes up in every block of `rows` × `cols` seats (2 × 2 = a quarter), every one red; `cards` is the raised cards' light (times the moon's), `fans` the light left on the people between them (lower = the grid alone); 9:16 closes in by `zoomP` from "If" and lifts its aim `aimP` m so the stand fills the phone under the lyric. `&sdquarter=0` shows the old random scatter in the chant's red and white. Only shot D takes the grid; the lone woman's shots and the reveal keep the scatter. To use a grid elsewhere pass thresholds to `cards.holdersUp(…, thr)` (`sd-cards.ts › Ramp.thr`); to dim the people but not the cards in any shot set `lights.fans` (`CardLights.fans`). After a change: frames at 141.6 and 142.9 in both aspects and `tools/mvqa/campath.mts --from 140 --to 143.2 --w 216 --h 384` (9:16's zoom must stay under 25 px a frame).
+
 ## Song order
 | time | section | builder | file |
 |---|---|---|---|

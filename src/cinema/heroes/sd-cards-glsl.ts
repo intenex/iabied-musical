@@ -462,6 +462,7 @@ uniform vec3 uTorchCol[24];
 uniform int uTorchN;
 uniform float uLight;
 uniform float uShadeK;       // a close's scale on the held card's shadow on its holder (CardLights.shade, 1 = as the wides)
+uniform float uFanK;         // the light left on the fans alone (CardLights.fans, 1 = all of it)
 uniform float uFill;         // a close's soft fill on the fans from the pitch side (CardLights.fill, 0 = as the wides)
 uniform vec2 uCard;
 uniform sampler2D uGlyphs;
@@ -703,6 +704,7 @@ void main() {
 #endif
     }
   }
+  if (!isCard) col *= uFanK;
   // phone torches close by (D's quarter; up to 24 more than the stadium's extra lights)
   for (int i = 0; i < 24; i++) {
     if (i >= uTorchN) break;
