@@ -24,7 +24,7 @@ import { bridgeStage, type BridgeStage } from './br1-stage.ts';
  * glassware, the beige computer).
  *
  * Shots (frame time; every hit keyed to a sung word, br1-time.ts):
- *   O  → "Back" + 0.9    the dark studio: the spot bangs on (SPOT_AT after the section starts);
+ *   O  → "Back" + 0.9    the dark studio under one spot, on from the cut (SPOT_HELD; the old bang: SPOT_AT);
  *                        the hostess beside the plinth sings; the masthead prints on "Back"
  *                                                                "Back in two thousand"
  *   M  → "experts" −0.35 down onto the masthead; the year box prints 2008 on "eight"
@@ -48,6 +48,10 @@ import { bridgeStage, type BridgeStage } from './br1-stage.ts';
 // ---------------------------------------------------------------- tweakables
 /** the spot bangs on this long after the section starts (the bonus set has just blacked out) */
 const SPOT_AT = 0.14;
+/** O (sweep 10 r4 critic row 4): the spot is already on at the cut from the tree. With the bang (SPOT_AT after the
+ *  cut, a one-frame switch with a flare) she stood dark for four frames and the light snapped on: a stutter in the
+ *  cut, not a cue. The cut itself is the lights-down. `&qzspot=0` on the studio URL shows the old bang. */
+const SPOT_HELD = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzspot') !== '0';
 /** where the hostess stands beside the plinth (and faces) in the opening (the spot: br1-stage.ts BRIDGE_SPOT) */
 const HOSTESS_AT = new THREE.Vector3(-0.95, 0, 1.2);
 const HOSTESS_YAW = 0.5;
@@ -306,8 +310,8 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const s = shotAt(sub.frameT);
     W.page.update(t, { rev: revAt(t) });
-    // the spot: a hard switch with a filament flare
-    const on = t < T.t0 + SPOT_AT ? 0 : clamp01((t - T.t0 - SPOT_AT) / 0.04) * (1 + 0.3 * Math.exp(-(t - T.t0 - SPOT_AT) / 0.1));
+    // the spot: on from the cut (SPOT_HELD); the old cue was a hard switch with a filament flare
+    const on = SPOT_HELD ? 1 : t < T.t0 + SPOT_AT ? 0 : clamp01((t - T.t0 - SPOT_AT) / 0.04) * (1 + 0.3 * Math.exp(-(t - T.t0 - SPOT_AT) / 0.1));
     // the camera (round 3: the shake() kicks on the headline's slam and the year's stamp are gone: cam-kick.ts)
     const cam = camFor(ctx, s, t, sub.frameT);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
