@@ -115,6 +115,8 @@ const REFOG_TO = END_FROST_ON ? 0.3 : 0.6;
  *  ends at `to` (0..1; ICE.dense in ic-aisle.ts is what 1 looks like); the glow's radius (m) and strength.
  *  `&endfrost=0` = the old ending (no thickening, the letters misting back to 0.6) */
 export const END_FROST = { after: 0.25, dur: 1.35, to: END_FROST_ON ? 1 : 0, halo: { r: 0.085, amt: 0.55, lift: 0.03 } };
+/** ch3 EASY: the AN AI ring is centred on the AI's scoop, not on its door's pane (`&airing=0` = the pane) */
+const EASY_RING_ON_SCOOP = typeof location === 'undefined' || new URLSearchParams(location.search).get('airing') !== '0';
 /** ch3 WIPE / END: two beads of melt run down from the wiped letters' last line (where: `ICE_DRIP` in ic-aisle.ts):
  *  they start this long after line 7's "train" and take this long to run their length, slowing as they go */
 const DRIP_RUN = { after: 0.25, dur: 3.6 };
@@ -127,8 +129,17 @@ const AI_TAG_DROP_L = 0.03;
 /** ch3: the soft Cherenkov glow on the AI case's back wall, per shot (WIPE / END: low, so the wiped letters show the
  *  case itself, not a blue card) */
 const AI_GLOW = { ai: 0.12, fog: 0.3, wipe: 0.28 };
+/** ch3 FOG / EASY: the AI's tag stays a tag you can read. Its own frost stops at `frost` (0..1; 0.85 covered the
+ *  whole card: a blank pale slab from 160.2), creeping in from its edges while the glass fogs; and it is out of
+ *  the two-door shot (`inEasy`), where it hung behind the fogged glass as a grey slab beside the cone (the callout
+ *  there says what it said). 9:16: `zP` is the tag's pivot (m from its door's centre), `driftP` where the camera's
+ *  drift in ends (x, m) and `aimP` how far from the scoop toward the tag it aims (0..1): 0.19, 0.64 and 0.52
+ *  pushed the card's end out of the frame by 161.
+ *  `&aitag=0` = the old look */
+const AI_TAG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('aitag') !== '0';
+const AI_TAG_LOOK = AI_TAG_ON ? { frost: 0.16, inEasy: false, zP: 0.185, driftP: 0.58, aimP: 0.62 } : { frost: 0.85, inEasy: true, zP: 0.19, driftP: 0.64, aimP: 0.52 };
 /** portrait: the AI tag's pivot, this far from its door's centre (landscape: ch-set.ts aiTagPivot) */
-const AI_TAG_Z_P = 0.19;
+const AI_TAG_Z_P = AI_TAG_LOOK.zP;
 /** ch3 AI / FOG, 16:9: the read-along's row (fraction of the frame's height), below the plinth's plaque ('low' covered its "????") */
 const AI_LYRIC_PLACE_L = 0.935;
 /** the AI scoop's cone keeps a faint warm self-light (golden waffle, not chrome, under the blue) */
@@ -373,10 +384,10 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       // cut onto the AI's door on "The": the blue scoop behind glass, its tag beside it; one slow drift in across
       // both lines (AI and FOG are one camera move, so the glass fogs in the same unbroken shot)
       const g = aiGlass();
-      const mid = mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W, P), 0.52).add(V3(0, -(P ? AI_AIM_DROP.p : AI_AIM_DROP.l), 0));
+      const mid = mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W, P), P ? AI_TAG_LOOK.aimP : 0.52).add(V3(0, -(P ? AI_AIM_DROP.p : AI_AIM_DROP.l), 0));
       // (portrait stands further back so the scoop and its tag both fit the narrow frame)
       const from = P ? V3(0.55, 1.15, g.z + 0.12) : V3(0.82, 1.14, g.z + 0.16);
-      const to = P ? V3(0.64, 1.15, g.z + 0.11) : V3(0.94, 1.14, g.z + 0.08);
+      const to = P ? V3(AI_TAG_LOOK.driftP, 1.15, g.z + 0.11) : V3(0.94, 1.14, g.z + 0.08);
       const k = minJerk(clamp01((t - (T.the3 - CUT_LEAD)) / Math.max(0.1, T.you5 - T.the3)));
       const pos = mix3(from, to, k);
       const c: Cam = { pos, tgt: mid, fov: P ? 42 : 29, ap: 0.004 };
@@ -605,7 +616,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     W.aiScoop.set({ pos: W.aiAt.clone().add(V3(0, -0.05 * TOWER_S, 0)), scale: TOWER_S, rotY: 0.8, glow: 1 + 0.4 * pulse, drip: 0.7, rimDir: rim, time: t });
     const fogK = sp.shot === 'ai' ? 0 : smooth(seg(t, T.wont - FOG_FROM, T.coming4 + 0.35));
     // (hidden once the words are wiped: a fogged card would cut through the letters)
-    W.aiTag.pose({ pos: aiTagPivot(W, ctx.cin.portrait), scale: 0.2, yaw: -Math.PI / 2, swing: 0.02 * Math.sin(t * 1.1), fog: 0.85 * fogK, visible: sp.shot !== 'wipe' && sp.shot !== 'end' });
+    W.aiTag.pose({ pos: aiTagPivot(W, ctx.cin.portrait), scale: 0.2, yaw: -Math.PI / 2, swing: 0.02 * Math.sin(t * 1.1), fog: AI_TAG_LOOK.frost * fogK, visible: sp.shot !== 'wipe' && sp.shot !== 'end' && (AI_TAG_LOOK.inEasy || sp.shot !== 'easy') });
   }
   // light
   lightsOff(W);
@@ -812,7 +823,9 @@ export function hud23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
   if (T.v === 2 && sp.shot === 'easy') {
     // name the two doors: ours and the AI's
     const tw = cin.project(towerPt(W, 0.1));
-    const ag = cin.project(aiGlass());
+    // the AI's ring goes round its scoop as the lens sees it through the glass (the pane's own centre put the 16:9
+    // ring beside the scoop, across its edge; EASY_RING_ON_SCOOP false = the old anchor)
+    const ag = cin.project(EASY_RING_ON_SCOOP ? W.aiAt.clone().add(V3(0, END_FROST.halo.lift, 0)) : aiGlass());
     const a = seg(t, T.you5 + 0.15, T.you5 + 0.35);
     // portrait: ours labelled above-left, the AI's below-right (they never stack)
     if (tw.visible) safeCallout(cin, tw.x, tw.y, P ? 60 : 50, tw.x + (P ? 40 : -120), tw.y + (P ? -330 : 210), CHORUS.easyNames.ours, CHORUS.easyNames.oursSub, a, IC.pinkDeep, k);
