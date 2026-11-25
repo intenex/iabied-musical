@@ -6,6 +6,7 @@ import { Theatre, STAGE, type MaskPose } from '../../../heroes/theatre.ts';
 import { clamp01, easeInOutCubic, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks } from '../../../hud.ts';
 import { BRIDGE } from '../copy.ts';
+import { tagK } from './tags.ts';
 
 /**
  * "An actor who plays every drunk in the bar / Still drives home sober, he
@@ -75,6 +76,16 @@ const RACK_916 = { fov: 41, push: 0.1, lookX: 0.03, lead: 12 };
  * leader. At 36 its label crossed the safe edge, flipped left and printed over THE VILLAIN's (their notes garbled).
  */
 const RACK_LABELS = { up: 185, upP: 150, down: 100, smileyLead: 4 };
+/**
+ * The rack's tags at the film's tag size (tags.ts; sweep 10 round 4). At that size six two-line callouts no longer fit
+ * side by side, so:
+ * - `noteAll`: whether every mask repeats the "a role, not a self" note (16:9) or only the first of each row (9:16)
+ * - the smiley's callout takes a row of its own under the bottom row, `smileyRow` label heights down, and opens to the
+ *   left from a leader `smileyLead` px right of the mask's centre (it never fits to the right of the last mask, so the
+ *   kit flips it; the leader then drops clear of THE VILLAIN's tag)
+ * `?tags=0` = the old size and the old layout.
+ */
+const RACK_TAGS = { noteAll: { wide: true, portrait: false }, smileyRow: 2.7, smileyLead: 12 };
 
 /** dust motes that only show inside the spotlight cone (and defocus like Dust) */
 class ConeDust {
@@ -450,8 +461,12 @@ export class TheatreShot {
         if (!sp.visible) return;
         const k = clamp01((t - this.tWho[Math.min(2, Math.floor(i / 2))] + 0.08) / 0.12);
         const up = i % 2 === 0;
-        const lead = cin.portrait ? RACK_916.lead : i === 5 ? RACK_LABELS.smileyLead : 36;
-        callout(c, sp.x, sp.y, 26, sp.x + lead, sp.y + (up ? -(cin.portrait ? RACK_LABELS.upP : RACK_LABELS.up) : RACK_LABELS.down), m.label, i === 5 ? BRIDGE.theatre.friendlyNote : BRIDGE.theatre.maskNote, k, i === 5 ? HUD.blue : HUD.bone);
+        const tk = tagK(cin.portrait);
+        const big = tk > 1;
+        const lead = big && i === 5 ? RACK_TAGS.smileyLead : cin.portrait ? RACK_916.lead : i === 5 ? RACK_LABELS.smileyLead : 36;
+        const ly = sp.y + (up ? -(cin.portrait ? RACK_LABELS.upP : RACK_LABELS.up) : RACK_LABELS.down) + (big && i === 5 ? RACK_TAGS.smileyRow * 19 * tk : 0);
+        const noted = !big || i < 2 || (cin.portrait ? RACK_TAGS.noteAll.portrait : RACK_TAGS.noteAll.wide);
+        callout(c, sp.x, sp.y, 26, sp.x + lead, ly, m.label, i === 5 ? BRIDGE.theatre.friendlyNote : noted ? BRIDGE.theatre.maskNote : '', k, i === 5 ? HUD.blue : HUD.bone, tk);
       });
     }
     c.restore();

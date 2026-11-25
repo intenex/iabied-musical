@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
 import { CHORUS } from '../copy.ts';
+import { TAGS_ON } from './tags.ts';
 
 /**
  * "We know how to make it": a clean, cold instrument panel in the space: the
@@ -44,10 +45,19 @@ export interface PanelSet {
   checks: THREE.Group[];
   title: Text3D;
   footer: Text3D;
+  /** the punchline in its lit colour (FOOTER); null with `?tags=0` */
+  footerLit: Text3D | null;
   stamp: Text3D;
   w: number;
   h: number;
 }
+
+/**
+ * The punchline row, WHAT IT LEARNED: NOT IN RECIPE (sweep 10 round 4). It was small print (0.73 of a list row, dim grey),
+ * smaller and dimmer than the rows above it. Now it is set at `size` x a list row's size and turns to `lit` (the rows'
+ * bone) `litAfter` seconds after the last box ticks, over `litOver` seconds. `?tags=0` = the old small print.
+ */
+export const FOOTER = { size: 1.0, lit: 0xece6d8, litAfter: 0.0, litOver: 0.25 };
 
 export function buildPanel(w = 6.4, h = 4.3, ts = 0.165, gap = 0.62): PanelSet {
   const group = new THREE.Group();
@@ -109,10 +119,18 @@ export function buildPanel(w = 6.4, h = 4.3, ts = 0.165, gap = 0.62): PanelSet {
     boxes.push(b);
     checks.push(ck);
   });
-  const footer = text3d(CHORUS.panel.footer, { font: 'mono', size: 0.12 * k, color: new THREE.Color(0.5, 0.54, 0.6), anchorX: 'left', anchorY: 'middle' });
+  const footSize = TAGS_ON ? ts * FOOTER.size : 0.12 * k;
+  const footer = text3d(CHORUS.panel.footer, { font: 'mono', size: footSize, color: new THREE.Color(0.5, 0.54, 0.6), anchorX: 'left', anchorY: 'middle' });
   footer.position.set(-w / 2 + 0.32 * k, -h / 2 + 0.32 * k, 0.01);
+  let footerLit: Text3D | null = null;
+  if (TAGS_ON) {
+    footerLit = text3d(CHORUS.panel.footer, { font: 'mono', size: footSize, color: new THREE.Color(FOOTER.lit), anchorX: 'left', anchorY: 'middle' });
+    footerLit.position.copy(footer.position);
+    footerLit.fillOpacity = 0;
+    group.add(footerLit);
+  }
   const stamp = text3d(CHORUS.panel.stamp, { font: 'monoMed', size: 0.16 * k, color: new THREE.Color(0.35, 0.6, 1.4).multiplyScalar(2), anchorX: 'right', anchorY: 'middle', letterSpacing: 0.3 });
   stamp.position.set(w / 2 - 0.3 * k, -h / 2 + 0.32 * k + (w < 5 ? 0.3 : 0), 0.01);
   group.add(footer, stamp);
-  return { group, glass, rows, nums, boxes, checks, title, footer, stamp, w, h };
+  return { group, glass, rows, nums, boxes, checks, title, footer, footerLit, stamp, w, h };
 }

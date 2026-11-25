@@ -161,6 +161,14 @@ Bridge cuts are set in `bridge.ts` from line onsets:
 3. If the group is marked **SETUP**, reload the studio page; texture and geometry text is built once.
 4. Check the **FIXED WIDTH** notes and the gotchas below, then re-render the moment (section 4).
 
+**The explanatory tags' size** (the creature's GOAL: ???, the masks' "a role, not a self", NOT IN RECIPE, "nobody wrote this sentence"). They share one size, set in [`sections/tags.ts`](sections/tags.ts):
+- `TAG_SCALE`: the callout kit's label scale for 16:9 (`wide`) and 9:16 (`portrait`); 1 = a 13 px label. It sizes the creature's eye tags (`chorus.ts` `hud`, `bridge-mask.ts`, `drop-tower.ts`) and the mask rack's (`bridge-theatre.ts`)
+- the mask rack's layout at that size, `RACK_TAGS` in `bridge-theatre.ts`: `noteAll` (every mask repeats the note, or only the first of each row), `smileyRow` (how far down THE ASSISTANT's own row sits, in label heights), `smileyLead`
+- NOT IN RECIPE, `FOOTER` in `chorus-panel.ts`: `size` (x a list row's size), `lit` (the colour it turns), `litAfter` / `litOver` (when, after the last box ticks)
+- "nobody wrote this sentence", `NOTE_PX` in `pre2.ts` (`wide`, `portrait`); in 16:9 it takes two rows when it is longer than the margin beside the window (a string with no space is set smaller to fit instead)
+- `eyeTag` in `tags.ts`: a creature tag is the kit's side callout while its chip fits beside the eye; when it does not (a long tag by an eye near the frame's edge, mostly 9:16) the chip is set over the eye's ring instead of flipping across the face (`OVER.gap`: how far off the ring)
+- to see every tag at its old size and layout: add `&tags=0` to the studio URL, or `--q '&tags=0'` to `render/frames.ts`
+
 ### 3.2 Retime a hit
 Hits key off word onsets, so first decide whether the *word* is wrong (3.7) or the *offset* is.
 1. Find the shot in the table above. Its function holds expressions like `seg(t, Wt.wrong, Wt.wrong + 0.15)` or `hit(t, T.build + 0.05, 0.12)`. The number after the word is the lag in seconds (negative means "before the word").

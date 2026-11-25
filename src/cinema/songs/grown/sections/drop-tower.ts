@@ -9,6 +9,7 @@ import { blockFont, blockMaterial, type BlockFont, type BlockMaterial } from '..
 import { clamp01, easeInOutCubic, easeOutExpo, hash, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks } from '../../../hud.ts';
 import { SHARED, TOWER } from '../copy.ts';
+import { eyeTag, tagK } from './tags.ts';
 
 /**
  * drop3: THE TOWER. "We don't know what we made", chanted once a bar, builds
@@ -569,7 +570,7 @@ export class Tower {
       const a = clamp01((t - T.words[0] - 0.1) / 0.2) * clamp01(1 - (t - T.words[0] - 1.5) / 0.4);
       const right = E.x > cin.cx;
       // labels stay out of the lyric zone at the top
-      callout(c, E.x, E.y, 14 + E.r * 12, E.x + (right ? 140 : -140), Math.max(E.y - 60, cin.H * 0.34), lab, '', a * (1 - tail), ei === 0 ? HUD.red : HUD.blue);
+      eyeTag(c, cin.W, cin.H, E.x, E.y, 14 + E.r * 12, E.x + (right ? 140 : -140), Math.max(E.y - 60, cin.H * 0.34), lab, a * (1 - tail), ei === 0 ? HUD.red : HUD.blue, tagK(cin.portrait), cin.H * 0.3);
     });
   }
 }

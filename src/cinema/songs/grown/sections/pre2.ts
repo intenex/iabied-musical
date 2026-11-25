@@ -14,10 +14,12 @@ import { Canyon } from './pre2-canyon.ts';
 import { numberAtlas } from './v2-lattice.ts';
 import { chip, label, line } from './v2-hud.ts';
 import { PRE2 } from '../copy.ts';
+import { TAGS_ON } from './tags.ts';
 
 /** the note on the decoded reply ("nobody wrote this sentence"), px: it was 11, the smallest type in the film (critic 3,
  *  sweep 10); now the size of the film's other tags */
-const NOTE_PX = 16;
+const NOTE_PX = { wide: 22, portrait: 27, before: 16 };
+const notePx = (portrait: boolean) => (TAGS_ON ? (portrait ? NOTE_PX.portrait : NOTE_PX.wide) : NOTE_PX.before);
 /** the AN ACTUAL CHATBOT MESSAGE · 2023 chip's type, px (16:9 / 9:16): it was 14 in both, about 12 px tall on a phone,
  *  and the line's claim that the threat is real rests on it */
 const THREAT_CHIP_PX = { wide: 16, portrait: 21 };
@@ -914,11 +916,27 @@ const section: CinemaSection = {
           const lx = Math.max(mx, pb.x);
           const ly = pb.y + 70;
           line(c, lx, ly - 22, lx, b.y + 60, ab * 0.6, HUD.blue, 1);
-          label(c, lx + 8, ly, PRE2.chatHud.decodedNote, ab * 0.8, HUD.dim, NOTE_PX, 400, 'left');
+          label(c, lx + 8, ly, PRE2.chatHud.decodedNote, ab * 0.8, HUD.dim, notePx(true), 400, 'left');
         } else {
           line(c, b.x, b.y, b.x - 40, b.y - 50, ab, HUD.blue, 1.2);
           line(c, b.x - 40, b.y - 50, b.x - 90, b.y - 50, ab, HUD.blue, 1.2);
-          label(c, b.x - 96, b.y - 40, PRE2.chatHud.decodedNote, ab * 0.8, HUD.dim, NOTE_PX, 400, 'right');
+          // the note sits in the margin left of the window; when it is too long for the margin at its size it takes two
+          // rows (split at the space nearest its middle), and a string with no space (ja, zh-Hans) is set smaller to fit
+          const note = PRE2.chatHud.decodedNote;
+          let px = notePx(false);
+          mono(c, px, 400);
+          const avail = b.x - 96 - mx;
+          const nw = c.measureText(note).width;
+          const spaces = [...note].map((ch, i) => (ch === ' ' ? i : -1)).filter((i) => i > 0);
+          if (!TAGS_ON || nw <= avail) label(c, b.x - 96, b.y - 40, note, ab * 0.8, HUD.dim, px, 400, 'right');
+          else if (spaces.length) {
+            const cut = spaces.reduce((best, i) => (Math.abs(i - note.length / 2) < Math.abs(best - note.length / 2) ? i : best), spaces[0]);
+            label(c, b.x - 96, b.y - 50 - px * 0.25, note.slice(0, cut), ab * 0.8, HUD.dim, px, 400, 'right');
+            label(c, b.x - 96, b.y - 50 + px * 1.05, note.slice(cut + 1), ab * 0.8, HUD.dim, px, 400, 'right');
+          } else {
+            px = Math.max(NOTE_PX.before, Math.floor((px * avail) / nw));
+            label(c, b.x - 96, b.y - 40, note, ab * 0.8, HUD.dim, px, 400, 'right');
+          }
         }
       }
     }
