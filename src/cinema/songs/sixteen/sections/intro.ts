@@ -58,8 +58,21 @@ import { SH } from '../palette.ts';
 /** I1: the single panel tile that flickers on in the dark (a key of SHARED.panel), and when (s; before any word) */
 const FIRST_TILE = 'status' as const;
 const FIRST_TILE_AT = 0.9;
-/** I2: the room's ceiling light stutters on this long after "A" */
+/** I2: the room's ceiling light stutters on this long after "A" (only with OPEN_CUT.strike false) */
 const ROOM_ON_LAG = 0.1;
+/**
+ * THE FIRST CUT (sweep 10 round 4; the critic: in the first three seconds the wide cut to a dim close-up at 2.83 and
+ * 12 frames later the ceiling tube stuttered on, which read as a second cut: a stutter). One event now: the wide holds
+ * to "A" and cuts `lead` s before it to the close-up with the room's light already on and steady. `strike: false` (or
+ * `&open10=0` on the studio URL) = as it was: the cut 0.3 s before "A", the tube stuttering on ROOM_ON_LAG after it.
+ */
+const OPEN_CUT = { strike: true, lead: 0.04 };
+function openCut() {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  return OPEN_CUT.strike && !(q && (q.get('open10') === '0' || q.get('look10') === '0'));
+}
+/** when I2a starts */
+const i2aAt = (T: IntroTimes) => T.a - (openCut() ? OPEN_CUT.lead : 0.3);
 /** I2a → I2: cut in close on the banner this long after "story." ends (once its first block rows exist) */
 const I2_CUT = 1.1;
 /** I5 (9:16): the panel's first column alone (SABLE LOADED, ALARMS 0, RIEMANN: IN PROGRESS), the next column just
@@ -230,7 +243,7 @@ const ST = new WeakMap<SectionCtx, State>();
 
 type Shot = 'I1' | 'I2a' | 'I2' | 'I3' | 'I4' | 'I5' | 'I6' | 'I7' | 'I7b' | 'I8' | 'I9' | 'I10a' | 'I10b' | 'I10c';
 function shotAt(T: IntroTimes, t: number): Shot {
-  if (t < T.a - 0.3) return 'I1';
+  if (t < i2aAt(T)) return 'I1';
   if (t < T.storyEnd + I2_CUT) return 'I2a';
   if (t < T.one - 0.35) return 'I2';
   if (t < T.galvanic - 0.3) return 'I3';
@@ -248,7 +261,7 @@ function shotAt(T: IntroTimes, t: number): Shot {
 function shotStart(T: IntroTimes, s: Shot) {
   const m: Record<Shot, number> = {
     I1: 0,
-    I2a: T.a - 0.3,
+    I2a: i2aAt(T),
     I2: T.storyEnd + I2_CUT,
     I3: T.one - 0.35,
     I4: T.galvanic - 0.3,
@@ -384,7 +397,8 @@ const section: CinemaSection = {
     const begun = t >= T.begin;
     const sinceBegin = t - T.begin;
     const wave = begun ? sinceBegin * WAVE_SPEED : 0;
-    const roomLight = tubeOn(t, T.a + ROOM_ON_LAG, 0.35);
+    // (the shot is chosen by the frame's time, so with OPEN_CUT the light switches with the cut, never inside a frame)
+    const roomLight = openCut() ? (shot === 'I1' ? 0 : 1) : tubeOn(t, T.a + ROOM_ON_LAG, 0.35);
     const banks = (i: number) => tubeOn(t, T.two + ((T.chipsEnd - T.two) * i) / 9);
     // the timer: set by the hand during I7, then the run clock
     const setU = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH + FINGER_LAG, T.overnightEnd - 0.1));

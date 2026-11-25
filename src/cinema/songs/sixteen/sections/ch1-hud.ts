@@ -71,3 +71,25 @@ export function logTag(cin: Cinema, text: string, x: number, y: number, o: TagO)
 
 /** THE LOG's tag colours (green on near-black) */
 export const LOG_TAG = { ink: SH.logGreen, base: 'rgba(3,10,6,0.82)' };
+
+/**
+ * A graduated filter over the FOOT of the frame (a cinematographer's grad ND), for a shot where something bright runs
+ * down through the read-along: clear above `from` (a share of the frame's height), easing to `alpha` dark at `full`,
+ * then `alpha` to the bottom edge. Draw it first in hud(). `&nd10=0` on the studio URL (or `&look10=0`) = none.
+ */
+export function footND(cin: Cinema, o: { from: number; full: number; alpha: number }) {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  if (o.alpha <= 0 || (q && (q.get('nd10') === '0' || q.get('look10') === '0'))) return;
+  const c = cin.hud;
+  const y0 = cin.H * o.from;
+  const g = c.createLinearGradient(0, y0, 0, cin.H);
+  const k = (o.full - o.from) / (1 - o.from);
+  const ease = (x: number) => x * x * (3 - 2 * x);
+  // (an eased ramp: no visible edge where the filter starts)
+  for (let i = 0; i <= 6; i++) g.addColorStop((k * i) / 6, `rgba(3,3,6,${(o.alpha * ease(i / 6)).toFixed(3)})`);
+  g.addColorStop(1, `rgba(3,3,6,${o.alpha})`);
+  c.save();
+  c.fillStyle = g;
+  c.fillRect(0, y0, cin.W, cin.H - y0);
+  c.restore();
+}

@@ -52,7 +52,8 @@ import { drawCaption, bySentence } from '../../../heroes/sh-caption.ts';
  *                                                                 "And then they'll do what they always do"
  *   S8 PLUG      → +0.55      a network switch by a night window: the plug slides home, its link light goes green,
  *                             every port wakes                    "Connect me to the world"
- *   S8b ONLINE   → end        the panel's NETWORK: OFFLINE tile flips to NETWORK: CONNECTED   + caption
+ *   S8b ONLINE   → end        (off since sweep 10 round 4, S8_HOLD: S8 holds to the end) the panel's NETWORK: OFFLINE
+ *                             tile flips to NETWORK: CONNECTED   + caption
  * Words: copy.ts BR (and SHARED.hourLabel, SHARED.darkroomDoor). Edit map: ../EDIT.md (E block).
  */
 
@@ -121,6 +122,20 @@ const S8 = { l: { near: V(-0.11, 0.065, 0.17), far: V(-0.3, 0.2, 0.85), fov: 32 
  *  "world" ended and get cut off mid-move at 60 px a frame). 9:16's way is longer: its share is smaller, so the pull
  *  peaks near 16:9's speed (it was 39 px/f; round 3) */
 const S8_PULL = { l: 0.25, p: 0.17 };
+/**
+ * S8b IS FOLDED INTO S8 (sweep 10 round 4; the critic: a 0.8 s insert of the bright green tile, three times the level
+ * of the shots on either side, flipping OFFLINE to CONNECTED under "IT WAITS TO BE SHIPPED": a flash, and it read as
+ * Sable connecting itself). The plug shot now holds to the bridge's end: the plug goes home on "world", the ports wake
+ * as the word ends, the city comes up outside the window, and the pull back runs the whole way to the chorus cut.
+ * `insert: true` (or `&net10=0` on the studio URL) = the tile insert as it was. The pull covers the same way as before
+ * (S8_PULL) over the longer run, so it is slower and ends on the frame the insert used to cut from (a longer way in
+ * 16:9 brings the switch's own label SWITCH 24 half into the left edge).
+ */
+const S8_HOLD = { insert: false };
+function tileInsert() {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  return S8_HOLD.insert || !!(q && (q.get('net10') === '0' || q.get('look10') === '0'));
+}
 /** S8b: the panel's NETWORK tile flipping to CONNECTED (camera offset from the tile: the panel faces −z), cut this long after "world" ends */
 const S8B = { after: 0.72, flip: 0.25, l: { a: V(0.25, -0.05, -1.25), b: V(0.18, -0.03, -1.0), fov: 30 }, p: { a: V(0.02, -0.1, -1.9), b: V(0.0, -0.08, -1.6), fov: 46 } };
 /** the darkroom sits behind A's door (its own door at the hall's slot, turned to face the hall) */
@@ -190,7 +205,7 @@ function shotAt(T: BrTimes, ft: number): { id: Shot; t0: number; t1: number } {
     ['s6', T.the - LEAD.s6],
     ['s7', T.and2 - LEAD.s7],
     ['s8', T.connect - LEAD.s8],
-    ['s8b', T.worldEnd + S8B.after],
+    ...(tileInsert() ? ([['s8b', T.worldEnd + S8B.after]] as [Shot, number][]) : []),
   ];
   let k = 0;
   for (let i = 0; i < cuts.length; i++) if (ft >= cuts[i][1]) k = i;
@@ -369,7 +384,7 @@ const section: CinemaSection = {
       gradeLog(cin, { exposure: 0.95 });
     } else {
       const c = P ? S8.p : S8.l;
-      const pull = (P ? S8_PULL.p : S8_PULL.l) * minJerk(seg(t, T.world, T.worldEnd + S8B.after));
+      const pull = (P ? S8_PULL.p : S8_PULL.l) * minJerk(seg(t, T.world, tileInsert() ? T.worldEnd + S8B.after : shot.t1));
       const port = Uplink.PORT.clone().add(UPLINK_AT);
       const pos = port.clone().add(c.near.clone().lerp(c.far, pull));
       const tgt = port.clone().add(V(0, 0.02 * pull, -0.6 * pull));

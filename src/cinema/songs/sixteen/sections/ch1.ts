@@ -11,7 +11,7 @@ import { CHORUS_KIT, CH1 } from '../copy.ts';
 import { SH } from '../palette.ts';
 import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
-import { logTag } from './ch1-hud.ts';
+import { logTag, footND } from './ch1-hud.ts';
 import { drawCaption, drawTag, bySentence } from '../../../heroes/sh-caption.ts';
 import { gradND } from './v2-hud.ts';
 import { lineWidth } from './lyric-width.ts';
@@ -85,6 +85,21 @@ const S2_RACK = { after: 0.15, dur: 0.6 };
 /** S6: the (IN THIS STORY…) caption's height (a share of the frame's): under the gap, over the line's lower part, above
  *  the read-along (sweep 9: Q.E.D. is whole at the top of S6 now, where the caption used to sit) */
 const UNSOLVED_Y = { l: 0.67, p: 0.64 };
+/**
+ * THE (IN THIS STORY…) CARD STARTS WITH S6b's CUT, AT THE TOP ONLY (sweep 10 round 4; the critic's defect 5: it faded
+ * in mid-frame on the line, touching the read-along, for half a second of S6 and jumped to the top at the cut). It
+ * fades in over `fade` s from the cut and holds over S6b and S7 until just before S8a. `atCut: false`, or `&card10=0`
+ * on the studio URL, = as it was (in on "won't" at UNSOLVED_Y, then the top).
+ */
+const UNSOLVED_IN = { atCut: true, fade: 0.25 };
+function cardAtCut() {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  return UNSOLVED_IN.atCut && !(q && (q.get('card10') === '0' || q.get('look10') === '0'));
+}
+/** S6b: the folding rule ends above the read-along (round 4; as ch2's C6B_ND: in 9:16 the rule ran down through both
+ *  rows of "LET THEM THINK I'M / JUST A LITTLE SMART", 97.1-98.1; in 16:9 through the one row's middle, a word gap in
+ *  English and a glyph in Japanese and Chinese). `alpha: 0`, or `&nd10=0`, = as it was */
+const S6B_ND = { l: { from: 0.62, full: 0.79, alpha: 0.9 }, p: { from: 0.6, full: 0.775, alpha: 0.9 } };
 /** S4: the first bell in profile (offset from its gong, a → b drift); the script streams past its ear */
 const S4_CAM = { l: { a: V(-1.05, -0.38, -1.12), b: V(-0.92, -0.34, -1.02), look: V(0.75, 0.08, 0.05), fov: 40 }, p: { a: V(-0.85, -0.42, -1.3), b: V(-0.75, -0.38, -1.2), look: V(0.35, 0.12, 0.05), fov: 58 } };
 /** S4: the script streams down the bell aisle past the ears (heights, z offsets from the aisle's centre toward the
@@ -141,7 +156,10 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   S1: { l: 0.86, p: 0.8 },
   S2: { l: 0.9, p: 0.86 },
   S3: { l: 0.88, p: 0.84 },
-  S4: { l: 0.16, p: 0.14 },
+  // S4 (round 4): low, as S3 before it: in 9:16 under the log's tag on the rack door, in 16:9 on the dark doors left of
+  // the tag. At the top (l 0.16, p 0.14) "THAT I DON'T NEED" lay on the glyph light-writing in both aspects, letters
+  // on letters (the critic's defect 7)
+  S4: { l: 0.88, p: 0.87 },
   S5: { l: 0.86, p: 0.84 },
   S6: { l: 0.86, p: 0.84 },
   S6b: { l: 0.86, p: 0.84 },
@@ -430,6 +448,7 @@ const section: CinemaSection = {
     const shot = shotAt(T, t);
     const c = chorusState(T, t);
     if (shot === 'S7' || shot === 'S8a') gradND(cin, { from: 0.6, alpha: 0.82 });
+    if (shot === 'S6b') footND(cin, P ? S6B_ND.p : S6B_ND.l);
     if (shot === 'S2') {
       const r = cin.project(W.log.panel.anchor('readout'));
       // (sweep 8: it sat on the panel's bottom row of tiles, words over words; now on the dark wall under the panel)
@@ -448,7 +467,9 @@ const section: CinemaSection = {
     }
     // (S6: between the Q.E.D. box's letters and the gold bar, it lay over the letters; it's gone by S8a's cut, it faded over
     // the paper in ghost letters; sweep 8)
-    if (shot === 'S6' || shot === 'S6b' || shot === 'S7') drawCaption(cin, bySentence(CHORUS_KIT.unsolved), { id: 'sixteen/ch1/unsolved', y: shot === 'S6' ? (P ? UNSOLVED_Y.p : UNSOLVED_Y.l) : P ? 0.13 : 0.12, a: c.caption * (1 - smooth(seg(t, T.l8 - 0.42, T.l8 - 0.12))), frame: 33, w: P ? 0.86 : 0.5 });
+    const atCut = cardAtCut();
+    const cardIn = atCut ? smooth(seg(t, bounds(T).s6b, bounds(T).s6b + UNSOLVED_IN.fade)) : c.caption;
+    if ((shot === 'S6' && !atCut) || shot === 'S6b' || shot === 'S7') drawCaption(cin, bySentence(CHORUS_KIT.unsolved), { id: 'sixteen/ch1/unsolved', y: shot === 'S6' ? (P ? UNSOLVED_Y.p : UNSOLVED_Y.l) : P ? 0.13 : 0.12, a: cardIn * (1 - smooth(seg(t, T.l8 - 0.42, T.l8 - 0.12))), frame: 33, w: P ? 0.86 : 0.5 });
   },
 
   shutter: 0.5,

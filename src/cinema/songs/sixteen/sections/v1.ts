@@ -95,6 +95,20 @@ const S1_FALLOFF = { decay: 1, floor: 3.3 };
  *  straight up: a broad, dim glow on the ceiling and the back wall's top that falls off toward the corners; no
  *  shadows, nothing below it lit; `range` m keeps it in the room; `power` 0 turns it off */
 const S1_BOUNCE_P = { color: '#c9d6e4', power: 11, pos: new THREE.Vector3(-3.0, 1.95, 4.2), angle: 1.35, penumbra: 1, decay: 1.0, range: 6.5 };
+/**
+ * S2a: THE PRINTER KEYED BY THE ROOM'S TROFFER (sweep 10 round 4; the critic's defect 2: the first sung line's "lights
+ * on" lay white on the white paper tail under the stand, in both aspects, and the room was flat grey under even light).
+ * The same light as the intro's I2a-I3 (intro.ts TROFFER_KEY) and S1 here: the troffer's soft downlight with real
+ * shadows, aimed `aim` from the print line. The stand's top now shades the paper that falls behind it, so the tail is
+ * a dim grey under the read-along and every word reads; the printer keeps the light. `power` the key; `fill` the
+ * troffer's even point light (1 = the flat room as before); `env` the printer's and paper's reflections of the room
+ * (1 = as before); `exposure` the shot's (0.72 before). `on: false`, or `&tail10=0` on the studio URL, = as it was.
+ */
+const S2A_KEY = { on: true, power: 40, aim: new THREE.Vector3(0, 0.1, 0), angle: 0.5, penumbra: 0.9, fill: 0.1, env: 0.15, exposure: 0.8 };
+function s2aKeyOn() {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  return S2A_KEY.on && !(q && (q.get('tail10') === '0' || q.get('look10') === '0'));
+}
 /** S2a: the printer from its front (cut on "lights"); S2b: the STAFF tile (cut this long after "on") */
 const S2A_CAM = {
   l: { pos: new THREE.Vector3(1.0, 0.98, 3.1), look: new THREE.Vector3(0.05, 0.06, 0), fov: 32 },
@@ -166,6 +180,7 @@ interface St {
   key: THREE.SpotLight;
   bounce: THREE.SpotLight;
   envMats: THREE.MeshStandardMaterial[];
+  logMeshes: THREE.Mesh[];
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -281,10 +296,12 @@ const section: CinemaSection = {
     bounce.visible = false;
     ctx.group.add(bounce, bounce.target);
     const envMats: THREE.MeshStandardMaterial[] = [];
+    const logMeshes: THREE.Mesh[] = [];
     log.group.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
       m.castShadow = true;
+      logMeshes.push(m);
       for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
         const sm = mat as THREE.MeshStandardMaterial;
         if (sm.isMeshStandardMaterial && !envMats.includes(sm)) {
@@ -309,6 +326,7 @@ const section: CinemaSection = {
       key,
       bounce,
       envMats,
+      logMeshes,
     });
   },
 
@@ -385,7 +403,7 @@ const section: CinemaSection = {
     }
 
     // ---- grade
-    if (s === 'S2a' || s === 'S2b' || s === 'S6') gradeLog(cin, { exposure: s === 'S2b' ? 1.0 : s === 'S2a' ? 0.72 : 0.85 });
+    if (s === 'S2a' || s === 'S2b' || s === 'S6') gradeLog(cin, { exposure: s === 'S2b' ? 1.0 : s === 'S2a' ? (s2aKeyOn() ? S2A_KEY.exposure : 0.72) : 0.85 });
     else gradeExposure(cin);
 
     // ---- the engineers and the door
@@ -400,11 +418,26 @@ const section: CinemaSection = {
     st.walkTrails.mesh.visible = s === 'S1';
 
     // ---- the hall
-    st.key.visible = s === 'S1';
-    st.key.intensity = (cin.portrait ? S1_KEY_P.power : S1_KEY.power) / (engLightOn() ? Math.pow(S1_FALLOFF.floor, 2 - S1_FALLOFF.decay) : 1);
+    const s2aKey = s === 'S2a' && s2aKeyOn();
+    st.key.visible = s === 'S1' || s2aKey;
+    // S2a: the printer, its stand and the paper take each other's shadows (the stand's top shades the tail behind it)
+    for (const m of st.logMeshes) m.receiveShadow = s2aKey;
+    if (s2aKey) {
+      st.key.target.position.copy(log.anchor('print')).add(S2A_KEY.aim);
+      st.key.angle = S2A_KEY.angle;
+      st.key.penumbra = S2A_KEY.penumbra;
+      st.key.decay = 2;
+      st.key.intensity = S2A_KEY.power;
+    } else {
+      st.key.target.position.copy(S1_KEY.aim);
+      st.key.angle = S1_KEY.angle;
+      st.key.penumbra = S1_KEY.penumbra;
+      st.key.decay = engLightOn() ? S1_FALLOFF.decay : 2;
+      st.key.intensity = (cin.portrait ? S1_KEY_P.power : S1_KEY.power) / (engLightOn() ? Math.pow(S1_FALLOFF.floor, 2 - S1_FALLOFF.decay) : 1);
+    }
     st.bounce.visible = s === 'S1' && cin.portrait && S1_BOUNCE_P.power > 0;
     st.bounce.intensity = S1_BOUNCE_P.power;
-    for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (s === 'S1' ? S1_KEY.env : 1);
+    for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (s === 'S1' ? S1_KEY.env : s2aKey ? S2A_KEY.env : 1);
     const bankLv = (i: number) => (t < st.banks[i] ? 1 : Math.max(0, 1 - (t - st.banks[i]) / 0.06) * (0.3 + 0.7 * Math.abs(Math.sin((t - st.banks[i]) * 90))));
     const dark = smooth(seg(t, T.set, T.lightEnd + 0.3));
     hall.update(cin, {
@@ -413,7 +446,7 @@ const section: CinemaSection = {
       banks: (i: number) => bankLv(i),
       haze: 1,
       stars: { hour: nightHour(ctx.clock, t) },
-      room: { light: 1, green: 1, door, fill: s === 'S1' ? (cin.portrait ? S1_KEY_P.fill : S1_KEY.fill) : 1 },
+      room: { light: 1, green: 1, door, fill: s === 'S1' ? (cin.portrait ? S1_KEY_P.fill : S1_KEY.fill) : s2aKey ? S2A_KEY.fill : 1 },
       tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
     });
 

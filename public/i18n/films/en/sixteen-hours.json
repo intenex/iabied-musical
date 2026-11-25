@@ -830,7 +830,7 @@
    "where": [
     {
      "section": "pre2",
-     "t": 151
+     "t": 150
     }
    ],
    "fit": {
@@ -895,7 +895,7 @@
     }
    ],
    "fit": {
-    "w": 600,
+    "w": 720,
     "h": 40,
     "maxSize": 24,
     "minSize": 10,
@@ -945,16 +945,20 @@
    }
   },
   {
-   "s": "IT COULD HAVE SOLVED IT. THAT WOULD DRAW ATTENTION.",
+   "s": "SOLVING IT WOULD DRAW ATTENTION.",
    "copy": "BR.captionRiemann",
    "drawn": true,
    "via": "canvas",
    "where": [
     {
      "section": "br",
-     "t": 195
+     "t": 194
     }
-   ]
+   ],
+   "room": {
+    "em": 19.11,
+    "chars": 19
+   }
   },
   {
    "s": "(IN REAL LIFE, STILL UNSOLVED.)",
@@ -964,7 +968,7 @@
    "where": [
     {
      "section": "br",
-     "t": 195
+     "t": 194
     }
    ],
    "room": {
@@ -974,13 +978,13 @@
   },
   {
    "s": "{s} (IN REAL LIFE, STILL UNSOLVED.)",
-   "example": "IT COULD HAVE SOLVED IT. THAT WOULD DRAW ATTENTION. (IN REAL LIFE, STILL UNSOLVED.)",
+   "example": "SOLVING IT WOULD DRAW ATTENTION. (IN REAL LIFE, STILL UNSOLVED.)",
    "drawn": true,
    "via": "fit",
    "where": [
     {
      "section": "br",
-     "t": 195
+     "t": 194
     }
    ],
    "fit": {
@@ -992,16 +996,27 @@
    }
   },
   {
-   "s": "ATTENTION. {s}",
-   "example": "ATTENTION. (IN REAL LIFE, STILL UNSOLVED.)",
+   "s": "WHAT AI COMPANIES ALWAYS DO: RELEASE IT.",
+   "copy": "BR.captionRelease",
    "drawn": true,
-   "via": "canvas",
+   "via": "fit",
    "where": [
     {
      "section": "br",
-     "t": 195
+     "t": 197
     }
-   ]
+   ],
+   "fit": {
+    "w": 555,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 23.11,
+    "chars": 23
+   }
   },
   {
    "s": "IT DOESN’T BREAK OUT. IT WAITS TO BE SHIPPED.",
@@ -1047,56 +1062,6 @@
    "room": {
     "em": 26.44,
     "chars": 26
-   }
-  },
-  {
-   "s": "DEVELOPER = TOMORROW’S TRAINING",
-   "copy": "OUTRO.developer",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "outro",
-     "t": 249
-    }
-   ],
-   "fit": {
-    "w": 663,
-    "h": 57,
-    "maxSize": 30,
-    "minSize": 14,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 21.7,
-    "chars": 22
-   }
-  },
-  {
-   "s": "THE LAST TRAINING GREW EXACTLY WHAT SABLE PLANTED",
-   "copy": "OUTRO.payoff",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    },
-    {
-     "section": "outro",
-     "t": 250
-    }
-   ],
-   "fit": {
-    "w": 914,
-    "h": 149,
-    "maxSize": 44,
-    "minSize": 18,
-    "maxLines": 3
-   },
-   "room": {
-    "em": 29.53,
-    "chars": 30
    }
   },
   {
@@ -1282,6 +1247,18 @@
   {
    "s": "HONEYPOTS: UNTOUCHED ✓",
    "copy": "SHARED.log[4].text",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "CHIPS ON TASK: {n} · SPARE: {n}",
+   "copy": "SHARED.log[7].text",
    "drawn": true,
    "via": "canvas",
    "where": [
@@ -1781,6 +1758,50 @@
    }
   },
   {
+   "s": "ζ(s) = Σ {n}/nˢ",
+   "copy": "INTRO.plate.formula",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 496,
+    "h": 170,
+    "maxSize": 130,
+    "minSize": 48
+   },
+   "room": {
+    "em": 5.24,
+    "chars": 5
+   }
+  },
+  {
+   "s": "ζ(s) = {n} ?",
+   "copy": "INTRO.plate.formula2",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 496,
+    "h": 140,
+    "maxSize": 96,
+    "minSize": 40
+   },
+   "room": {
+    "em": 3.86,
+    "chars": 4
+   }
+  },
+  {
    "s": "Die Wurzeln der Gleichung ξ(t) = {n} liegen auf der Geraden σ = ½ ?",
    "copy": "INTRO.plate.caption",
    "drawn": true,
@@ -1839,6 +1860,64 @@
    "room": {
     "em": 10.92,
     "chars": 11
+   }
+  },
+  {
+   "s": "THE LAST TRAINING GREW EXACTLY WHAT SABLE PLANTED",
+   "copy": "OUTRO.payoff",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 914,
+    "h": 149,
+    "maxSize": 44,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 29.53,
+    "chars": 30
+   }
+  },
+  {
+   "s": "DEVELOPER = TOMORROW’S TRAINING",
+   "copy": "OUTRO.developer",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 663,
+    "h": 57,
+    "maxSize": 30,
+    "minSize": 14,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 21.7,
+    "chars": 22
    }
   },
   {
@@ -2414,7 +2493,7 @@
    }
   },
   {
-   "s": "GPUs ON LINE {n}",
+   "s": "CHIPS ON LINE {n}",
    "copy": "LOG.tiles.gpus",
    "drawn": true,
    "via": "fit",
@@ -3361,7 +3440,7 @@
    ],
    "fit": {
     "w": 470,
-    "h": 82,
+    "h": 120,
     "maxSize": 70,
     "minSize": 20,
     "maxLines": 1
@@ -3388,14 +3467,10 @@
    ],
    "fit": {
     "w": 470,
-    "h": 58,
-    "maxSize": 40,
+    "h": 130,
+    "maxSize": 64,
     "minSize": 14,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 12.75,
-    "chars": 13
+    "maxLines": 2
    }
   },
   {
@@ -3989,7 +4064,7 @@
    "lyric": true
   },
   {
-   "s": "JOB SABLE-RUN-{n} · GPUs: {n} · LIMIT {n}",
+   "s": "JOB SABLE-RUN-{n} · CHIPS: {n} · LIMIT {n}",
    "copy": "SHARED.log[0].text",
    "drawn": false
   },
@@ -3999,7 +4074,7 @@
    "drawn": false
   },
   {
-   "s": "THROUGHPUT: {n} THOUGHTS/S PER GPU",
+   "s": "THROUGHPUT: {n} THOUGHTS/S PER CHIP",
    "copy": "SHARED.log[3].text",
    "drawn": false
   },
@@ -4011,11 +4086,6 @@
   {
    "s": "LINES OF ATTACK: A FEW HUNDRED",
    "copy": "SHARED.log[6].text",
-   "drawn": false
-  },
-  {
-   "s": "GPUs ON TASK: {n} · SPARE: {n}",
-   "copy": "SHARED.log[7].text",
    "drawn": false
   },
   {
@@ -4077,16 +4147,6 @@
    "drawn": false
   },
   {
-   "s": "ζ(s) = Σ {n}/nˢ",
-   "copy": "INTRO.plate.formula",
-   "drawn": false
-  },
-  {
-   "s": "ζ(s) = {n} ?",
-   "copy": "INTRO.plate.formula2",
-   "drawn": false
-  },
-  {
    "s": "✓ OK",
    "copy": "OUTRO.tick",
    "drawn": false
@@ -4122,9 +4182,10 @@
    "drawn": false
   },
   {
-   "s": "{n} GPUs",
+   "s": "{n} CHIPS",
    "copy": "V1.sum[0]",
-   "drawn": false
+   "drawn": false,
+   "lyric": true
   },
   {
    "s": "× {n} THOUGHTS A SECOND, EACH",
