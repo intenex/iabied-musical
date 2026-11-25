@@ -11,6 +11,7 @@ import { CH2 } from '../copy.ts';
 import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch2Times, type Ch2Times } from './ch2-time.ts';
 import { lineWidth } from './lyric-width.ts';
+import { footND } from './ch1-hud.ts';
 
 /**
  * CH2 · ≈154.2 (pre2's last line ends) → ≈178.6 (its own last line ends) · THE
@@ -116,6 +117,15 @@ const C6_HOLD = 1.1;
  *  C6B_BACK m), so the fold reads as a rule folding away (from above the box it was a flash, then an empty frame) */
 const C6B_AFTER = 0.05;
 const C6B_BACK = 0.35;
+/**
+ * C6b: THE FOLDING RULE ENDS ABOVE THE READ-ALONG (sweep 10 round 4; the critic's defect 4: the bright gold
+ * rule ran down through both rows of "LET THEM THINK I'M / JUST A LITTLE SMART", 173.9-174.8). A cinematographer's
+ * graduated filter over the foot of the tall frame: clear above `from` (a share of the frame's height), `alpha` dark
+ * from `full` down, so the rule sinks into the dark floor above the line and the two rows stand on it, whatever their
+ * width in any language. `alpha: 0`, or `&nd10=0` on the studio URL, = as it was. 16:9 takes the same filter: the rule
+ * ran through the middle of its one row (a word gap in English, a glyph in Japanese and Chinese).
+ */
+const C6B_ND = { l: { from: 0.62, full: 0.79, alpha: 0.9 }, p: { from: 0.6, full: 0.775, alpha: 0.9 } };
 const C6_GLOW = 0.6;
 /** C7: from the hall at the glass: the room, the printer and its stack (a → b push) */
 /** C7: how far the control room's troffer comes up (it was 0.2: a green panel in a black frame; the printer, its stand and
@@ -362,6 +372,13 @@ const section: CinemaSection = {
     gradeExposure(cin, {});
     cin.grade.bloom += 0.15 * c.cue.i + 0.1 * c.cue.hook;
     void gradeLog;
+  },
+
+  hud(ctx, t) {
+    const st = ST.get(ctx);
+    const cin = ctx.cin;
+    if (!st || shotAt(st.T, t) !== 'C6b') return;
+    footND(cin, cin.portrait ? C6B_ND.p : C6B_ND.l);
   },
 
   shutter: 0.5,
