@@ -297,7 +297,7 @@ Files: `sections/br.ts` (shots, cameras, captions, lyric places), `br-time.ts` (
 | `captionProofs` | "and" (… be proud) | "Not" | S5, S6's start | ≈ 2.4 s |
 | `captionRiemann` + `captionReal` (9:16: one sentence a row, the aside on its own row; balanced, it broke "(IN" off row 2) | "The" | "And" (then) | S6 | ≈ 2.8 s |
 | `captionRelease` (sweep 9: S7 had the Riemann caption over SPRINGTIME) | "And" (then) | "Connect" | S7 | ≈ 2.7 s |
-| `captionShip` | "Connect" | the end | S8, S8b | ≈ 3.2 s |
+| `captionShip` | "Connect" | the end | S8 | ≈ 3.2 s |
 To retime one: change its `at` (a `BrTimes` key: a word found by its line's text). To reword one: keep it short enough for its window (≈ 0.25 s a word + 0.5 s). The read-along keeps the low band throughout (S2 has a grad ND under it, `S2_ND`; S7 lifts it to 0.86).
 
 | shot | starts | what | file / constants |
@@ -310,7 +310,7 @@ To retime one: change its `at` (a `BrTimes` key: a word found by its line's text
 | S6 NOT NOW | "The" − 0.12 | C's critical line climbs, stops at `LINE.stop` on "Not", fades on "now"; caption `BR.captionRiemann` + `captionReal` (from "The") | `LINE`, `S6` |
 | S7 CALENDAR | "And"(2) − 0.12 | desk calendar flips to SPRINGTIME MONDAY, red marker ring on "do"; caption `BR.captionRelease` (16:9 wider, so the read-along lies under the page, not on it; sweep 9: fov 43, aimed a little higher, so SPRINGTIME is whole under the caption); it stands on A's slate bench, a soft light from above and behind it laying a sheen on the bench round its foot (sweep 7: it seemed to hang in a dark void) | `CAL_AT`, `S7` (9:16's `tgt` low enough that the stand and the bench show), `CAL_RAKE` (the page), `CAL_POOL` (the bench; from behind so the page stays the rake's); `br-props.ts` DeskCalendar |
 | S8 PLUG | "Connect" − 0.12 | the uplink plug slides home on "world", link light, ports wake; a short pull back inside the shot (9:16's share smaller: its way is longer, round 3); thirteenth pass: port columns 4-6 stay bare, so the read-along lies on bare ports and the dark shelf in both aspects, not on the defocused yellow and green boots and their cables | `UPLINK_AT`, `S8`, `S8_PULL` (per aspect); `br-props.ts` Uplink, `UPLINK_BARE_COLS` |
-| S8b ONLINE | "world" end + 0.55 | the panel's NETWORK tile flips to `BR.network`; caption `BR.captionShip` | `S8B` |
+| S8b ONLINE (off since sweep 10 round 4) | "world" end + `S8B.after` | the panel's NETWORK tile flips to `BR.network`: a 0.8 s insert of the bright green tile under "IT WAITS TO BE SHIPPED", which read as a flash and as Sable connecting itself. S8 now holds to the bridge's end (the ports wake as "world" ends, the city comes up outside the window, the pull back runs to the chorus cut and ends at rest). Bring the insert back: `S8_HOLD.insert` true, or `&net10=0` on the studio URL to see it | `S8_HOLD.insert`; the pull's way is `S8_PULL` (per aspect; a longer way in 16:9 brings the switch's label SWITCH 24 half into the left edge), `S8B` |
 
 ### FINAL · ≈202.36–223.6 (`sections/final.ts`; times `final-time.ts`; words copy.ts `FINAL`, `CHORUS_KIT`, `SHARED.morning`)
 C's ChorusWorld (`ch1-world.ts`) with `config()` here; amber seeds `final-seeds.ts` (SeedThreads on the racks, SeedRiver down the bell aisle).
