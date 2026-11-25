@@ -2,7 +2,51 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-11-21 04:10 UTC, round 3 (RESUME HERE)
+## 2026-11-25 21:30 UTC, round 4 (RESUME HERE)
+
+The user, 2026-11-25: keep hill climbing, "as flawless and perfect and triple AAA film quality in every single way", the whole Fable week on the highest-value work. Rules: [round4.md](round4.md). The week (all models and Fable) resets 2026-11-28 16:00 UTC.
+
+**Usage:** 21:20 UTC all models 43%, Fable 7%. After 16 of the 19 critics (22:40): all models 56%, Fable 31%. So a critic costs about 1.4% of the Fable week, and 1% of Fable still costs about 0.54% of all models: the all-models bucket has room for the Fable week only if Opus work stays small.
+
+**State found:** round 3 live in en, ja and zh-Hans for all 19 (queue 192 done, 0 failed); the daemon down; trailer r10 packaged, not released (released by this session at 21:33: `out/queue/queue14-trailer.log`); 78 GB free disk (186 superseded masters and the old `fallback/` and `prev-films/` copies removed: 97 GB; the newest master of every film, language and aspect kept).
+
+**What the critics found** (`out/review/mv10/critic4/NN.md`; each starts with a regression check of round 3's fixes):
+
+| No. | verdict /10 | runs | the change that would lift it most |
+|---|---|---|---|
+| 01 | 7 | 2 | the last shot: the Earth's lights as points through the push, hold on the lit night side |
+| 02 | 6.5 | 2 | the floating faces as carved masks of one material, a lit room for the 25 s last shot |
+| 03 | 8 | 1 | the actor's stage (166.0-169.7) in the film's contour-line material |
+| 04 | 6.5 | 2 | a 9:16 read-along pass that puts every line on dark; the chorus echo set apart |
+| 05 | 6 | 2 | grade the white cone close-ups down to the aisle's exposure |
+| 06 | 7 | 1 | light the bridge's Earth side (175-193) as the photographed miniature the hill is |
+| 07 | 7 | 1 | light the billionaire's library from its own window |
+| 08 | 6.5 | 2 | the forge as a lit room, 92-116, whole in 9:16 |
+| 09 | 7 | 1 | the hostess's first close-up (16.3-18.6) in her own set, the rule card whole in 9:16 |
+| 10 | 6.5 | 2 | "but I won't" as a refusal you can see in all three choruses |
+| 11 | 7 | 2 | 9:16: every lyric and label off the phone's bezel, the Jobs header and the slip |
+| 12 | 7 | 1 | chorus 1's aerial (94.9-103.9) printed with the main sheet's ink work |
+| 13 | 7 | 1 | the lyric card's hand-offs round the chorus; the lamp on low through 103.9-110.3 |
+| 14 | 7 | 2 | the cutaway model up close as a real museum miniature |
+| 15 | 7 | 1 | every page turn a real one (no black page at 18.2-18.5, the shade easing off) |
+| 16 | 6 | 1 | re-render the faulted spans; then the white veil off the crooner in the finale |
+| 17 | 4 | 2 | **stop-ship:** verse 1 shipped frozen under a red error line (en and ja) |
+| 18 | 6 | 2 | the crowd as people from the stands' distance |
+| 19 | 7 | 1 | re-render the faulted frames; the unclaimed rows 7-12 |
+
+**A new class of defect: faults in the released masters that no gate caught.** No. 17 en and ja: verse 1 (57.47-68.67, both aspects) is a frozen picture under "section v1: Array buffer allocation failed" (the page ran out of memory mid-render and drew its error card). No. 16 en: the picture freezes at 23.30-25.93 and 178.87-180.50 (16:9), black frames at 95.30 (9:16). No. 19 en: two black frames at 279.23 (16:9), green blocks at 180.40 (9:16), single-frame exposure flicks. Three answers, all running:
+- **Hotfix:** job 419, `17 e8273fb7 en ja` with `out/queue/ranges/17-e8273fb7.txt` = `57.0-69.0`, daemon up with `GATE=warn LANES=1 WORKERS=2`. Look at 58, 62 and 67 s in both aspects of the new masters before trusting it.
+- **`r4-faults` (Opus):** `tools/mvqa/faultscan.py` (black, flick, green, frozen), a scan of all 114 newest masters into `out/review/mv10/faults/README.md`, per-master fault lists that the next patch job re-renders, and the scan as a step of every release.
+- **`r4-strict` (Opus, worktree `out/wt-r4-strict`):** a section error at any time fails a strict render and retries on a fresh page, so an error card can never ship; a real missing material patch too.
+- Builder 17's first item is the cause: `NeonSign.build` through `Figure.bend` allocating per frame.
+
+**Builders (Fable, names `mv10r4-NN`, about 150-170 tool calls, the critic's list in order, then its lift):** started 21:55-22:50: 07, 12, 10, 14, 05, 19, 01, 04, 16, 18, 17. Waiting for a slot (at most 11 at once: load 190, 50 GB in the compressor): 08, 02, 11, 15, 13, 09, 06, 03. Films with "2 runs": the first builder takes the defect list; when it reports, send it the lift by message at once (its cache is warm) unless its context is spent, then start a fresh one from its record.
+
+**Language text gates that failed in round 3's releases, given to the film's builder:** 10 zh-Hans (two drawn strings without a translation), 05 ja/zh (an English string, aside 123), 04 ja/zh (the source line at v1 56), 02 ja/zh (two words cross a drawn border in `v2-paper.ts:149`).
+
+**If this session stops:** each record's RESUME HERE and `Gated head` line say where a builder stopped. An Opus session merges every gated head newer than main (`bash out/queue/merge.sh <sha> "<msg>" NN`), waits for `r4-faults` and `r4-strict` to be on main, then queues every film `NN <main> en` first and `ja zh-Hans` after (`GATE=warn LANES=2 WORKERS=3 bash tools/mvqa/rolling.sh start`), then trailer r11, tiles, `python3 tools/offline/review-kit.py`.
+
+## 2026-11-21 04:10 UTC, round 3
 
 **State at 14:50 UTC (the lander's wrap):** main `38fa84bc5` and later. Every film's round 3 work is merged: 01, 02, 04-19 with second passes (third on 14, 16, 18, 19; a graphics pass on 02; 3b on 03); no gated head is waiting, no merge was held, no builder port is up. **English is live on the films site for all 19** at the round's last heads (daemon jobs 374-392, 07:29-14:46, none failed, no gate notes): 01 easy-call r15, 02 and-yet r18, 03 grown-not-crafted r13, 04 go-hard r11, 05 ice-cream r15, 06 correct-nest r14, 07 hopes-and-copes r15, 08 point-a-stick r16, 09 could-a-superintelligence-do-that r13, 10 sixteen-hours r15, 11 sable-mini r15, 12 the-world-doesnt-end-when-you-die r15, 13 first-try r16, 14 prompt-critical r15, 15 lead-into-gold r14, 16 i-dont-want-to-be-alarmist r15, 17 ladder-in-the-dark r15, 18 shut-it-down r15, 19 where-theres-life r15. The catalog for each is on main; the site was last deployed at 13:39 from `7c0fe9043` (through No. 07/08), so 06, 05, 04, 03, 02, 01 reach the site on `siteflush.sh`'s next deploy (at most every 3 h; it keeps running while the ja/zh jobs do). **Queued now (daemon up, `GATE=warn LANES=2`):** ja and zh-Hans of 17, 16, 12, 09, 08, 01 (lines 393-398, at `4eb4527a0`, which predates some later merges of 16, 09, 08, 01: re-queue those six at the newest main if their language text must match the English). Every other film's ja/zh is still at its older rev: queue `NN <main> ja zh-Hans` lines when wanted. **What each record says is left:** the `RESUME HERE` / "Next" block of `NN.md` (01: c8, c9, c5, c12 then the critic's AAA list; 02: a warm key on the cast human; 04: "Left, ranked"; 06: "Next (ranked)"; 07: AAA gap 2, the library; 08: AAA 2, the codex pieces' falloff from the fire; 09: final G's aside over the logo, the hostess's first close-up; 17: "Next (a fresh builder starts here)"; the others' RESUME HERE). Offline review kit refreshed at the wrap. Storage at the wrap: 80 superseded English masters (35.2 GB in 40 `out/release/mv/patch-*` folders that nothing in git names; the newest master of every film and aspect kept, and every folder a record cites kept) and 340 uncited critic3 scratch frames (69 MB) removed; `out` 291 GB to 258 GB, free disk 208 to 241 GiB.
 
