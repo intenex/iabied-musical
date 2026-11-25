@@ -463,6 +463,9 @@ const COMMON_UNIFORMS = () => ({
   uPaperCol: { value: disp(WD.washi) },
 });
 
+/** the foreground grass on a print-on pass (the triptych's sheets, 201-206): true = rubbed on where the baren has been,
+ *  with the field's block; false = each blade grows from its root from the pass's first frame (stubs before the baren) */
+const GRASS_RUB = true;
 /** the chimney smoke's tail: the share of each band's length over which it thins to a rounded wisp (0 = the old flat end) */
 const SMOKE_TAIL = 0.42;
 
@@ -2282,6 +2285,8 @@ export class View {
     // ── the foreground: tufts of grass along the bank we stand on
     const grassKey = colourLine('field', { ink: '#3B5A2C', rough: 0.25, voids: 0.12 });
     this.grassMat = grassKey;
+    // the grass is rubbed on with the field's block on a zigzag pass (wd-print KEY_FRAG uRub; 0 = it grows from its roots)
+    grassKey.uniforms.uRub.value = GRASS_RUB ? 1 : 0;
     // (near enough that in 16:9 only their tops rise past the frame's lower edge; in 9:16 they fringe the bottom)
     for (let k = 0; k < 30; k++) {
       const tf = buildTuft(1.0 + R() * 0.55, k, grassKey);

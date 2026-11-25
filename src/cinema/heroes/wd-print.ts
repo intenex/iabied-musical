@@ -1023,7 +1023,7 @@ void main(){
 
 const KEY_FRAG = /* glsl */ `
 uniform vec3 uInk, uPaperCol;
-uniform float uRough, uVoids, uPass, uAlpha, uSeed, uHeat;
+uniform float uRough, uVoids, uPass, uAlpha, uSeed, uHeat, uRub;
 uniform vec4 uOver;
 varying float vU;
 varying float vV;
@@ -1043,6 +1043,10 @@ void main(){
   // its root as the stroke's front passes over it
   float grow = uPass * 1.02;
   if(uStrokeP.w > 0.5 && uPass > 0.001 && uPass < 0.999) grow = clamp(wdStroke(px, uPass, uSeed).x / 110.0, 0.0, 1.0) * 1.02;
+  // uRub (a colour line that belongs to a block: the grass): on the zigzag pass it is rubbed on where the baren has
+  // been, as the fills are, instead of growing from its root from the pass's first frame (sheet 3's grass showed as a
+  // row of olive stubs at the sheet's foot while the baren was still at its top, 204.93)
+  else if(uRub > 0.5 && uPass > 0.001 && uPass < 0.999){ grow = 1.02; a *= wdBaren(px, uPass, uSeed); }
   a *= smoothstep(vU - 0.02, vU, grow);
   if(a < 0.01) discard;
   vec3 paper = wdPaper(px);
@@ -1090,6 +1094,7 @@ export function keyMaterial(o: KeyOpts = {}): PrintMaterial {
       uAlpha: { value: o.alpha ?? 1 },
       uSeed: { value: (o.seed ?? 3) * 0.731 },
       uHeat: { value: 0 },
+      uRub: { value: 0 },
       uOver: { value: new THREE.Vector4(0, 0, 0, 0) },
     },
     side: o.side ?? THREE.DoubleSide,
