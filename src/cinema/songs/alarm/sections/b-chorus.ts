@@ -366,7 +366,7 @@ export const SCREEN_CLOTH = {
   reach: 0.5,
   room: 0.002,
   tone: [1.0, 0.94, 0.84] as [number, number, number],
-  weave: { pitch: 0.0075, depth: 0.45, onPicture: 0.07 },
+  weave: { pitch: 0.0075, depth: 0.3, onPicture: 0.06 },
   folds: { across: 9, depth: 0.22 },
   mottle: 0.25,
 };
@@ -382,13 +382,14 @@ const CLOTH_FS = /* glsl */ `
     return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
   float sdRound(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   void main(){
-    // the linen: a plain weave (one soft bump a crossing, uneven from crossing to crossing), long uneven threads; all of
+    // the linen: a plain weave (one soft bump a crossing, very uneven from crossing to crossing: an even one read as a
+    // dot screen), long uneven threads; all of
     // it fades before it is finer than the pixel, so nothing crawls
     vec2 w = vP / uPitch;
     float fine = 1.0 - smoothstep(0.2, 0.42, max(fwidth(w.x), fwidth(w.y)));
-    float bump = abs(sin(w.x * 3.14159265) * sin(w.y * 3.14159265)) * (0.75 + 0.5 * h21(floor(w)));
+    float bump = abs(sin(w.x * 3.14159265) * sin(w.y * 3.14159265)) * (0.5 + h21(floor(w)));
     float thread = (vn(vec2(vP.x * 130.0, vP.y * 1.7)) + vn(vec2(vP.x * 1.7 + 11.0, vP.y * 130.0))) - 1.0;
-    float t = (bump / 0.405 - 1.0 + 0.5 * thread) * fine;
+    float t = (bump / 0.405 - 1.0 + thread) * fine;
     if (uMul > 0.5) { gl_FragColor = vec4(vec3(1.0 + uWeave * t), 1.0); return; }
     // the hung sheet's folds (soft vertical bands that wander a little) and its uneven tone
     float fold = vn(vec2(vP.x * uFolds / 6.0 + 3.0 + 0.25 * vn(vec2(vP.y * 0.8, 5.0)), vP.y * 0.22)) - 0.5;

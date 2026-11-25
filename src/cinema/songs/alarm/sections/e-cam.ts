@@ -93,12 +93,12 @@ export const LENS = { spot: 0.012, box: 0.012, boxLow: 0.014, easel: 0.016, numb
  * screen's tone and the fire's room lights each leave it.) Those shots (F0, F2, F6a's second half, F6c, F7's close start)
  * now take `glow` of the section's bloom and halation (it was 0.3; 0.2 at F7's start) and, in its place, the film's
  * tight halation (`halo`, `haloRadius`: a warm edge that hugs the flame cores, the spot on his shirt and the brass; the
- * shared look's recipe for film stock), which final.ts fades out as a shot's glow rises to `until` (the pull back, F7,
+ * shared look's recipe for film stock is 0.4, and at 0.4 his boater in the spot wore a peach aura), which final.ts fades out as a shot's glow rises to `until` (the pull back, F7,
  * and the wides keep their full bloom; the showcards, at 0.25, are untouched).
  * `?alveil=0` (or `--q '&alveil=0'`) = the film before.
  */
 export const AL_LIT = typeof location === 'undefined' || !/[?&]alveil=0(&|$)/.test(location.search);
-export const LIT = { glow: 0.05, halo: 0.4, haloRadius: 0.6, until: 0.2 };
+export const LIT = { glow: 0.05, halo: 0.25, haloRadius: 0.6, until: 0.2 };
 export const FACE_GLOW = AL_LIT ? LIT.glow : 0.3;
 export const F7_PULL = { close: { haze: 0.08, glow: AL_LIT ? LIT.glow : 0.2, ap: 0.012 }, wide: { haze: 0.35, glow: 1 } };
 /** the easel's showcards are exposed this much under the rest (the cream board in firelight otherwise blooms) */
