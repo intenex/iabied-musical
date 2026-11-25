@@ -49,6 +49,14 @@ import { EndCard } from './outro-endcard.ts';
 
 // ---------------------------------------------------------------- tweakables
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** 9:16 O1's SEAT (sweep 10 round 4; `?mnseat=0` on the URL shows the old one): THE LOG's two printout strips sat at the
+ *  frame's foot, where this take's pushes put the phone itself: "ANOTHER YEAR PASSES." straddled the bottom bezel and
+ *  "YOUR AI DOCTOR WILL SEE YOU NOW." lay on the screen under the Join button as the thumb came in. Now the phone sits
+ *  lower in the frame through O1 (each 9:16 framing's v in `O1.p`: the phone's top edge about 0.12-0.14 of the frame
+ *  down) and the strips take the room above it (`LYRIC.O0/O1.p`). O3 starts where O1 rests (`O3.p.a`), so the doctor's
+ *  two lines keep their spot on the screen (`LYRIC.O3.p`, 0.28 -> 0.425 of the frame) and the push to the keyboard's
+ *  empty strip ends where it always did (`O3.p.b`) */
+const SEAT_OLD = typeof location !== 'undefined' && location.search.includes('mnseat=0');
 /** O1 starts this long before "Another" (s); the phone wakes over WAKE s from then */
 const O1_LEAD = 0.15;
 const WAKE = 0.35;
@@ -75,11 +83,11 @@ const JOIN_LAG = 0.35;
  */
 const O1 = {
   l: { whole: [900, 0.5], stack: [470, 0.39], card: [580, 0.45], right: 0.15 },
-  p: { whole: [1040, 0.55], stack: [740, 0.4], card: [770, 0.45], right: 0 },
+  p: SEAT_OLD ? { whole: [1040, 0.55], stack: [740, 0.4], card: [770, 0.45], right: 0 } : { whole: [1040, 0.457], stack: [740, 0.305], card: [770, 0.318], right: 0 },
 };
 const O1_MOVES = { stack: { lead: 0.35, dur: 1.55 }, card: { lead: 0.1, dur: 1.1 } };
 /** O3: the chat (size, v): the header to the field at first → after "cancer." the bubbles and the empty strip */
-const O3 = { l: { a: [580, 0.45], b: [400, 0.56], right: 0.15 }, p: { a: [770, 0.45], b: [720, 0.52], right: 0 } };
+const O3 = { l: { a: [580, 0.45], b: [400, 0.56], right: 0.15 }, p: { a: O1.p.card, b: [720, 0.52], right: 0 } };
 /** O3: where the thumb comes to hover after "cancer." (UI points from the empty strip's centre, lift mm): beside
  *  the words, never over them */
 const O3_THUMB = { dx: 168, dy: 40, lift: 6 };
@@ -126,11 +134,12 @@ const PAYOFF = { l: 1.7, p: 1.4 };
 const LYRIC: Record<Shot, { l: LyricLook; p: LyricLook }> = {
   // (O0 carries THE LOG's first line in from the city: the same place as O1, so it doesn't jump on the cut)
   // (16:9 O0–O4: under the window by day, on the dark wall: place 0.64; it was 0.5 on black)
-  O0: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
-  O1: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
+  // (9:16 O0-O1, sweep 10 round 4: above the phone, `SEAT_OLD`'s note)
+  O0: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: SEAT_OLD ? 0.93 : 0.07 } },
+  O1: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: SEAT_OLD ? 0.93 : 0.07 } },
   // (O3: full size, not 'quiet', and the doctor's lines PAYOFF times larger; 9:16 at O4's height, so the whisper read
   // ahead into O3 doesn't jump or change size on the cut)
-  O3: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: 0.28 } },
+  O3: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: SEAT_OLD ? 0.28 : 0.425 } },
   O4: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: 0.28 } },
   O5: { l: { place: 0.82 }, p: { place: 0.8 } },
   O6: { l: { place: 0.86 }, p: { place: 0.84 } },
@@ -271,7 +280,9 @@ const section: CinemaSection = {
       const thumb = { x: lerp(340, sc.x + O3_THUMB.dx, come), y: lerp(760, sc.y + O3_THUMB.dy, come), lift: lerp(10, O3_THUMB.lift, come) + (0.5 * Math.sin(t * 1.3) + 0.3 * Math.sin(t * 2.7 + 1.1)) * come };
       phone.update(t, { pose: OUT_POSE, thumb, bright: CHAT_BRIGHT, roomWindow: false, backdrop: 0 });
       const C = O3[k];
-      const u = easeInOutCubic(seg(t, T.cancerEnd, T.cancerEnd + O3_PUSH));
+      // (9:16 since sweep 10 round 4: the push is longer on screen, from the lower phone to the keyboard's strip, so it takes
+      // the even minimum-jerk ease: peak 15 px a frame; the cubic's middle ran at 24)
+      const u = (cin.portrait && !SEAT_OLD ? minJerk : easeInOutCubic)(seg(t, T.cancerEnd, T.cancerEnd + O3_PUSH));
       phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: ALIGN, t });
       lit('O3');
     } else if (shot === 'O4') {

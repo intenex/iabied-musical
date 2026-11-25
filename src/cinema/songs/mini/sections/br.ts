@@ -66,6 +66,16 @@ const LEAD = 0.12;
 const DRAIN = { from: 'cant' as const, to: 'rivalEnd' as const, roomSat: 0.55 };
 /** how grey each screen is after the drain (the alert keeps a little of its red) */
 const GRAY: Partial<Record<ScreenId, number>> = { alert: 0.62 };
+/** 9:16 SEATS (sweep 10 round 4; the critic: half a dozen lines and labels in the phone cut landed in an app's header or
+ *  across the prescription slip). `?mnseat=0` on the URL shows the old seats (JOBS and CURE here; v1.ts HARD and outro.ts
+ *  O1 read the same flag). JOBS: the read-along sat inside the Jobs app's header beside the "3 open" chips and read as the
+ *  app's own text; now the caption goes to the top of the frame (`TOP_CAP_P`), the phone sits a little lower (`off`: where
+ *  the framed spot sits, fractions of the half-frame, + is up; it was 0.04) and the line has the room between them
+ *  (`lyric`; "Barely" takes the same spot: `barely`) */
+const SEAT_OLD = typeof location !== 'undefined' && location.search.includes('mnseat=0');
+const JOBS_SEAT_P = SEAT_OLD
+  ? { off: 0.04, lyric: { place: 0.395, x: 0.665, width: 0.54 }, barely: { place: 0.39, x: 0.68, width: 0.4 } }
+  : { off: -0.03, lyric: { place: 0.148, x: 0.5, width: 0.86 }, barely: { place: 0.148, x: 0.5, width: 0.86 } };
 /** the held phone's camera framings, per shot (u, v = the spot on the screen; size = visible height in UI points;
  *  off = where that spot sits in frame (fractions of the half-frame, +x right, +y up); tilt = off-axis (rad, toward the
  *  screen's right / top); a → b over the shot) */
@@ -160,9 +170,10 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
     ],
     // 9:16: one take on the top of the screen, the header under the caption (the rows fill from below the frame up
     // to the Night nurse slot); it held lower and the caption covered the last slot to fill
+    // (sweep 10 round 4: `JOBS_SEAT_P.off` lowers the phone a little, so the read-along has its own band above it)
     p: [
-      { u: 0.5, v: 0.27, size: 860, off: [0, 0.04], tilt: [-0.08, 0.18], fov: 40 },
-      { u: 0.5, v: 0.25, size: 800, off: [0, 0.04], tilt: [-0.06, 0.16], fov: 40 },
+      { u: 0.5, v: 0.27, size: 860, off: [0, JOBS_SEAT_P.off], tilt: [-0.08, 0.18], fov: 40 },
+      { u: 0.5, v: 0.25, size: 800, off: [0, JOBS_SEAT_P.off], tilt: [-0.06, 0.16], fov: 40 },
     ],
   },
 };
@@ -206,10 +217,11 @@ const REPORT_PUSH = MADE_OLD
 /** "I made it" on screen: where it stands and how large (`scale` multiplies the whisper's italic; the lead voice is 1) */
 const MADE_LYRIC_L = { place: 0.56, x: 0.215, width: 0.4, scale: 1.7 };
 const MADE_LYRIC_P = { place: 0.15, x: 0.5, width: 0.84, scale: 2.0 };
-/** 9:16: where the jobs line sits (beside the count, over the screen's black, above the first listing) */
-const JOBS_LYRIC_P = { place: 0.395, x: 0.665, width: 0.54 };
-/** 9:16: where "Barely" sits from its word (beside the "0 open" count, clear of the Night nurse row) */
-const BARELY_LYRIC_P = { place: 0.39, x: 0.68, width: 0.4 };
+/** 9:16: where the jobs line sits: on the room between the caption and the phone's top (`JOBS_SEAT_P`; it sat in the
+ *  app's header beside the count) */
+const JOBS_LYRIC_P = JOBS_SEAT_P.lyric;
+/** 9:16: where "Barely" sits from its word: the same spot (it sat beside the "0 open" count) */
+const BARELY_LYRIC_P = JOBS_SEAT_P.barely;
 /** 9:16: where the whisper sits during that cut-in (fraction of the frame height) */
 const REPORT_LYRIC_P = 0.775;
 /** the bridge's voices with the whisper at the twist line's size */
@@ -253,9 +265,14 @@ const CURE_ORB = { off: { l: V(1.9, 0.62, 0.5), p: V(0.55, 0.86, -0.85) }, r: 0.
 const CURE_CAM = {
   l: { a: V(-0.15, 1.45, 2.7), b: V(-0.05, 1.3, 2.4), look: V(0.55, 0.05, 0.75), fov: 36 },
   // (9:16: centred on the printer and its labels; they sat cut at the frame's left edge)
-  p: { a: V(-0.12, 1.9, 3.3), b: V(-0.08, 1.75, 3.0), look: V(0.18, 0.15, 0.55), fov: 48 },
+  // (sweep 10 round 4, `?mnseat=0` for the old one: the camera stands a little to the right and looks a little right of
+  // the strip, so the labels run down the frame's left and the counter at the lower right is bare for the read-along,
+  // `CURE_LYRIC_P`: the line lay across the labels as ink on a pale fog oval, the barcode sliding through behind it)
+  p: SEAT_OLD ? { a: V(-0.12, 1.9, 3.3), b: V(-0.08, 1.75, 3.0), look: V(0.18, 0.15, 0.55), fov: 48 } : { a: V(0.15, 1.9, 3.3), b: V(0.19, 1.75, 3.0), look: V(0.35, 0.15, 0.55), fov: 48 },
   aperture: 0.012,
 };
+/** 9:16 CURE: where the read-along sits (the bare counter right of the labels, in the film's own pearl type) */
+const CURE_LYRIC_P = { place: 0.82, x: 0.745, width: 0.44 };
 /** each label's feed starts this long before its word (find, choose, gets, them-end) and takes `dur` s; `start` = how far the first is out at the cut */
 const CURE_FEED = { dur: 0.36, lead: [0.12, 0.1, 0.05, -0.05], start: 0.55 };
 const CURE_GRADE = { sat: 0.8, exposure: 1.0 };
@@ -637,7 +654,7 @@ const section: CinemaSection = {
     const cap = (text: string, tIn: number, id: string) => {
       const k = seg(t, tIn, tIn + 0.45) * out;
       if (k <= 0) return;
-      const B = shot.id === 'jobs' && !P ? JOBS_CAP.boxL : shot.id === 'routes' ? ROUTES_CAP[P ? 'p' : 'l'] : shot.id === 'report' ? (P ? REPORT_CAP_P : REPORT_CAP) : P && (shot.id === 'chain' || shot.id === 'contacts') ? TOP_CAP_P : CAP_BOX[P ? 'p' : 'l'];
+      const B = shot.id === 'jobs' && !P ? JOBS_CAP.boxL : shot.id === 'routes' ? ROUTES_CAP[P ? 'p' : 'l'] : shot.id === 'report' ? (P ? REPORT_CAP_P : REPORT_CAP) : P && (shot.id === 'chain' || shot.id === 'contacts' || (shot.id === 'jobs' && !SEAT_OLD)) ? TOP_CAP_P : CAP_BOX[P ? 'p' : 'l'];
       c.save();
       c.scale(B.k, B.k);
       uiCaption(c, { x: B.x / B.k, y: B.y / B.k, w: B.w / B.k, h: B.h / B.k }, text, { k, id: `mini/br/${id}` });
@@ -661,7 +678,7 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return look;
     const real = shotAt(st.T, t).id;
-    const paperNow = real === 'routes' || (ctx.cin.portrait && real === 'cure');
+    const paperNow = real === 'routes' || (SEAT_OLD && ctx.cin.portrait && real === 'cure');
     const paperLook = look.voices?.lead?.theme === 'paper';
     if (paperNow === paperLook) return look;
     return paperNow ? { ...look, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } } } : { ...look, ...VOICES };
@@ -720,6 +737,8 @@ function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: numbe
     // 16:9: the phone sits right of centre and the words sit on the dark room at the left
     if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, clearFirst: true, place: 0.62, x: 0.27, width: 0.36, pulse: 0.3 };
     // 9:16 the cure: the line crosses the pale label and the counter: ink, with the theme's pale ground under it
+    // (sweep 10 round 4: no more; the line has bare counter right of the labels, `CURE_LYRIC_P`)
+    if (P && shot === 'cure' && !SEAT_OLD) return { ...VOICES, clearFirst: true, ...CURE_LYRIC_P, pulse: 0.3 };
     if (P && shot === 'cure') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: 'low', pulse: 0.3 };
     // the magazine: the words are printed in ink on the page, no dark smudge under them on the paper
     if (shot === 'routes') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: P ? 0.86 : 0.885, pulse: 0.3 };

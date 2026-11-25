@@ -392,6 +392,17 @@ Check the same frames as the skin (29.5, 46.75, 62.7, 177 s in 16:9; 46.75 s in 
 ffmpeg -v info -i before.png -i after.png -lavfi "blend=all_mode=difference,format=gray,bbox=min_val=6" -f null - 2>&1 | grep -o "x1:.*"
 ```
 
+## 9:16 seats: the read-along off the phone's furniture (sweep 10 round 4)
+
+In the phone cut, four shots had a line or a label on the phone's bezel, in an app's header or across the printed labels. Each has its own clear band now. `--q '&mnseat=0'` shows the old seats in all four (9:16 only; 16:9 is untouched).
+
+| shot | time | what moved | constants |
+|---|---|---|---|
+| v1 HARD | 41.0-43.5 | the whisper "It's just not that hard." sits on the chat's own black, under the orb's name (the push carried the phone's foot down through the band under it, so the line lay on the bezel and the home bar) | `v1.ts` `LYRIC_HARD_P` (0.755 of the frame's height: above the home bar as the shot opens, below "here for you" as it ends; check 41.2, 41.9, 42.9) |
+| br CURE | 153.4-156.3 | the camera stands a little to the right and looks right of the strip, so the labels run down the frame's left and the line is pearl type on the bare counter at the lower right, in three rows (it was ink on a pale fog oval across the labels) | `br.ts` `CURE_CAM.p` (`a`, `b` the camera, `look`), `CURE_LYRIC_P`. Further right and the labels' small print leaves the frame's left edge: check 155 and 156.0 at full size |
+| br JOBS | 161.5-166.1 | the caption at the frame's top (`TOP_CAP_P`), the phone a little lower, the line and then "Barely" on the room between them (they sat in the Jobs app's header beside the count) | `br.ts` `JOBS_SEAT_P` (`off`: where the framed spot sits, + is up; `lyric`, `barely`) |
+| outro O1 (and O3's start) | 183.4-196.7 | the phone sits lower through O1 and THE LOG's two strips have the room above it (they lay on the bottom bezel and under the Join button); O3 starts from the same framing, the doctor's two lines keep their spot on the screen, and the push to the keyboard's empty strip (a longer way now) takes the even minimum-jerk ease | `outro.ts` `O1.p` (each framing's v), `LYRIC.O0/O1.p` (0.07), `LYRIC.O3.p` (0.425), `O3.p.a` = `O1.p.card`. Check 183.7, 186.5, 188.3, 192 and the camera path 183.2-197.2 (peak 24 px a frame in O1's first push, as before; 12.5 in O3's) |
+
 ## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
 The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
 - **Frame the phone's rest pose** (`phone.restPoint/restNormal/restUp`; `phone.framing()` and `final-lens.ts` `phoneShot` already do), so the hand's drift and the haptic buzz move the phone inside a still frame.

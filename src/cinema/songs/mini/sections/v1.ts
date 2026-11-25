@@ -133,6 +133,12 @@ const LYRIC_OPEN_P = { place: 0.9 };
 /** 9:16 DISTILL, LATE and HARD: the read-along's height, under the phone's foot (at 0.9 the bezel ran through its first row) */
 const LYRIC_LOW_P = 0.935;
 const LYRIC_LOW_P_SHOTS = ['DISTILL', 'LATE', 'HARD'];
+/** 9:16 HARD (sweep 10 round 4; `?mnseat=0` on the URL shows the old seat): the push to the orb carries the phone's foot
+ *  down through the band under it, so the whisper "It's just not that hard." lay on the bezel and the home bar from
+ *  about 41.5. It sits on the chat's own black now, under the orb's name: the phone speaking. This height is clear for
+ *  the whole push: above the home bar as the shot opens (0.82 of the frame) and below "here for you" as it ends (0.69) */
+const SEAT_OLD = typeof location !== 'undefined' && location.search.includes('mnseat=0');
+const LYRIC_HARD_P = 0.755;
 /** 9:16, LYRIC_OPEN_SHOTS: the phone's bottom edge stays at or above this fraction of the frame height (the band
  *  below is line 5's): the camera aims lower on the screen as it fills in (`floorV`), so the push grows upward. Keep
  *  VIDEOS's and ROUTES's `fP` at or under ~0.84, or the status bar and the screens' titles leave the top */
@@ -464,6 +470,7 @@ const section: CinemaSection = {
       if (LYRIC_OPEN_SHOTS.includes(shot)) return { ...VOICES, ...LYRIC_OPEN_P, ...gone };
       // the room's shots: a touch lower than the band's middle, so the phone's foot and home bar stay clear of the words
       // (sweep 9: "in every pocket" and "not that hard" lay across the bezel)
+      if (shot === 'HARD' && !SEAT_OLD) return { ...VOICES, place: LYRIC_HARD_P, ...gone };
       if (LYRIC_LOW_P_SHOTS.includes(shot)) return { ...VOICES, place: LYRIC_LOW_P, ...gone };
       return { ...VOICES, place: 0.9, ...gone };
     }
