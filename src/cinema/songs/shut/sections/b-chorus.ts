@@ -47,6 +47,11 @@ export const ECHO_ROUND = 0.62;
 export const SEALS_ROUND = 0.9;
 /** the echo waves: laps per second (half a lap each way from the far stand), how long a fan is up (s) */
 export const ECHO_WAVE = { speed: 0.8, width: 0.22, amp: 0.85, band: 0.035 };
+/** chorus 1's second echo (57.2): how far past each end of the far stand its wave starts (u, a share of the way round
+ *  the bowl; a section is about 0.03). From the far stand's ends it crossed the two blocks at the right edge of the
+ *  rings shot's long lens in its last six frames: red, white, dark, pink, then the cut: a strobe (round 4). Those
+ *  blocks now hold their red to the cut; the rest of the bowl gets the wave at the same times as before. 0 = before */
+export const ECHO2_CLEAR = 0.09;
 /** the breath: one slow lap from "world" (laps/s), its pale band (u) and how long a fan is up (s) */
 export const BREATH = { speed: 0.26, width: 0.55, amp: 1, band: 0.09 };
 /** the red flips off for the Earth on "And", round the bowl (s) */
@@ -240,11 +245,16 @@ export function chorusLayers(R: ChorusRegions, P: ChorusPictures, C: ChorusTimes
   // the echoes leave the far stand from its two ends and run round the bowl to meet opposite it (the far stand keeps
   // its picture)
   const echo = (t0: number, dir: 1 | -1): Wave => ({ t0, speed: ECHO_WAVE.speed, startU: dir > 0 ? FAR_U[1] : FAR_U[0], laps: 1, amp: ECHO_WAVE.amp, width: ECHO_WAVE.width, dir, span: 0.5 - (FAR_U[1] - FAR_U[0]) / 2, ink: INK.white, band: ECHO_WAVE.band });
+  // chorus 1's second echo starts ECHO2_CLEAR past each end of the far stand, at the time it would have got there
+  const echoClear = (t0: number, dir: 1 | -1): Wave => {
+    const e = echo(t0, dir);
+    return { ...e, t0: t0 + ECHO2_CLEAR / e.speed, startU: (((e.startU + dir * ECHO2_CLEAR) % 1) + 1) % 1, span: e.span - ECHO2_CLEAR };
+  };
   const waves = (t: number): Wave[] => {
     if (t >= C.world - 0.5) return [{ t0: C.world, speed: BREATH.speed, startU: FAR_C, laps: 1, amp: BREATH.amp, width: BREATH.width, dir: 1, span: 1, ink: INK.white, band: BREATH.band }];
     if (t >= C.shut3[2] - 0.2) return [echo(C.shut3[1], 1), echo(C.shut3[1], -1), echo(C.shut3[2], 1), echo(C.shut3[2], -1)];
     if (t >= C.shut3[1] - 0.2) return [echo(C.shut3[1], 1), echo(C.shut3[1], -1)];
-    if (t >= C.echo2 - 0.2 && t < C.nationEvery) return [echo(C.echo2, 1), echo(C.echo2, -1)];
+    if (t >= C.echo2 - 0.2 && t < C.nationEvery) return [echoClear(C.echo2, 1), echoClear(C.echo2, -1)];
     return [];
   };
   return { layers, waves };
