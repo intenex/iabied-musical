@@ -72,10 +72,21 @@ const MOVE_IN = { rise: 0.0, wallFrom: -0.6, wall: 1.7, terraFrom: 1.75, terra: 
  * them (sweep 10's critic: grey words on cream, the chequer through "stars"); at 0.915 every line is on the dark
  * table under the book for the whole section.
  */
-const LYRIC_PLACE_PORT = 0.915;
+const LYRIC_PLACE_PORT = 0.925;
+/** 9:16, the last line ("But they'll wish we'd never been at all"): the row just under the book's edge in B5's pose
+ * (WIDE.p), from this long after the line before it ends (the row changes while no line is up) */
+const LYRIC_PLACE_PORT_WIDE = 0.795;
+const LYRIC_WIDE_FROM = 0.9;
 /** 9:16's B2 pose looks this far up the page (0 = its foot, 1 = its head; it was 0.42): lower lifts the book in the
  * tall frame, so the page's foot and its MERIDIES margin clear the read-along's row */
 const B2_PORT_Y = 0.335;
+/**
+ * 9:16's B1 pose, the plate and the Keeper: the page point it looks at and the offset from it (the landing; the opening
+ * is B1_PORT_BACK further back). Sweep 10, round 4: 8% further back and looking lower down the page (it was
+ * [0.325, 0.35] and [-0.21, 7.95, 4.94]), so the page's head stays under the slip and its foot ends above the
+ * read-along: the first row ("Somewhere far,") lay on the page's lit fore-edge, the second on the table.
+ */
+const B1_PORT = { tgt: [0.325, 0.312], off: [-0.227, 8.59, 5.34] } as const;
 /** 9:16's opening pose: this much further back than B1's landing (sweep 9) */
 const B1_PORT_BACK = 1.07;
 /**
@@ -94,6 +105,21 @@ const COVER_MOVE = { l: { word: 'all2End', from: 0.6, land: 0.3 }, p: { word: 'b
  * than a tall frame), so the treaty line runs gently up to Earth.
  */
 const TREATY_HOLD = { l: { tgt: [1.235, 0.29], off: [-0.9, 6.9, 5.4] }, p: { tgt: [1.21, 0.3], off: [-1.9, 11.6, 7.0] } } as const;
+/**
+ * B5's pose for the last line, "But they'll wish we'd never been at all": target (world) and the offset from it.
+ * 16:9 (sweep 10, round 4): the whole book, stood back and framed high, so the book's foot ends above the read-along's
+ * row and the line lies on the dark table (it lay on the page's chequered border and the grey fore-edge: "at all" was
+ * grey on grey). 9:16: not the whole spread (a landscape book in a tall frame was a band across the middle third with
+ * dark wood over 60% of the frame): the Keeper, the wall and TERRA, the spread wider than the frame, with the line
+ * just under the book's edge (LYRIC_PLACE_PORT_WIDE).
+ */
+const WIDE = { l: { tgt: [0, 0.6, 1.6], off: [0, 18.45, 11.9] }, p: { tgt: [1.25, 0.6, 0.4], off: [0, 22.0, 8.9] } } as const;
+/**
+ * B5's pull back: it starts `from` (a word key + s) and lands `land`. It used to land on "been" (253.5), two seconds into
+ * the line, so the page's border travelled up through the words as they were sung; now it has all but landed when "But"
+ * starts and holds until the book closes on "been". Keep its peak under ~25 px a frame (camana).
+ */
+const WIDE_MOVE = { l: { from: ['allEnd', 0.5], land: ['but', 0.5] }, p: { from: ['allEnd', 0.5], land: ['but', 0.5] } } as const;
 /** 16:9: the ALIENS slip sits right of the Keeper, on open sky (top left it covered the plate's title cartouche
  * COELUM ALTERUM while the camera holds on the Keeper); fractions of the frame */
 const SLIP_ALIENS_L = { x: 0.66, y: 0.44, w: 0.3, h: 0.15 };
@@ -123,14 +149,16 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
   const P = portrait;
   const H = P ? TREATY_HOLD.p : TREATY_HOLD.l;
   const CM = P ? COVER_MOVE.p : COVER_MOVE.l;
+  const WD5 = P ? WIDE.p : WIDE.l;
+  const WM = P ? WIDE_MOVE.p : WIDE_MOVE.l;
   return [
     // B1: close on their sky (a match on br's night) ... (9:16, sweep 9: the rise off the sky carried the MAGNITUDINES legend and the
     // Keeper's caption up through the lyric's row while "some aliens" was sung; 9:16 opens on the plate instead, a little further back
     // than where it lands (`B1_PORT_BACK`), so the slow push keeps every word of the plate above the lyric from the first frame)
-    P ? { t0: T.start, t1: T.start, tgt: a(0.325, 0.35), off: v(-0.21, 7.95, 4.94).multiplyScalar(B1_PORT_BACK), f: 1 } : { t0: T.start, t1: T.start, tgt: a(0.25, 0.44), off: v(0, 3.9, 0.7), f: 1 },
+    P ? { t0: T.start, t1: T.start, tgt: a(B1_PORT.tgt[0], B1_PORT.tgt[1]), off: v(B1_PORT.off[0], B1_PORT.off[1], B1_PORT.off[2]).multiplyScalar(B1_PORT_BACK), f: 1 } : { t0: T.start, t1: T.start, tgt: a(0.25, 0.44), off: v(0, 3.9, 0.7), f: 1 },
     // ... one slow rise off the page to the plate and the Keeper, landing as CUSTOS floods gold on "AI" (9:16, sweep 8: far enough
     // back and left that the MAGNITUDINES legend is whole and clear of the lyric)
-    { t0: T.start + 0.15, t1: T.ai + MOVE_IN.rise, tgt: P ? a(0.325, 0.35) : a(0.38, 0.55), off: P ? v(-0.21, 7.95, 4.94) : v(-0.5, 7.4, 4.6), f: 1 },
+    { t0: T.start + 0.15, t1: T.ai + MOVE_IN.rise, tgt: P ? a(B1_PORT.tgt[0], B1_PORT.tgt[1]) : a(0.38, 0.55), off: P ? v(B1_PORT.off[0], B1_PORT.off[1], B1_PORT.off[2]) : v(-0.5, 7.4, 4.6), f: 1 },
     // B2: across the gutter to the right page, landing on "wall"; held while the ink spreads, the letters
     // engrave, the treaty draws and the seals stamp
     { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: P ? a(1.16, B2_PORT_Y) : a(1.18, 0.42), off: P ? v(-0.3, 8.6, 6.4) : v(-0.9, 9.6, 7.1), f: 1 },
@@ -138,7 +166,7 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
     // the young worlds surface
     { t0: T.night + MOVE_IN.terraFrom, t1: T.mean + MOVE_IN.terra, tgt: a(H.tgt[0], H.tgt[1]), off: v(H.off[0], H.off[1], H.off[2]), f: 1 },
     // B5: back to the whole book, landing on "been" (it closes there; 16:9 holds it) ...
-    { t0: T.allEnd + 1.4, t1: T.been, tgt: v(0, 0.6, 0.2), off: v(0, P ? 26 : 15.5, P ? 13 : 10), f: 1 },
+    { t0: T[WM.from[0]] + WM.from[1], t1: T[WM.land[0]] + WM.land[1], tgt: v(WD5.tgt[0], WD5.tgt[1], WD5.tgt[2]), off: v(WD5.off[0], WD5.off[1], WD5.off[2]), f: 1 },
     // ... then down onto its closed cover as the lamp goes out (9:16: following the cover as it swings over, COVER_MOVE)
     { t0: T[CM.word] + CM.from, t1: T.end - CM.land, tgt: P ? v(-4.5, 1.2, 1.0) : v(-4.1, 1.2, 0.3), off: v(0, P ? 17 : 11, P ? 8 : 6.5), f: 1 },
   ];
@@ -212,7 +240,8 @@ const section: CinemaSection = {
       slip(c, box, s.text, { id: `world/bd/${s.id}`, reveal: a, alpha: a, voice: 'caption', sub: s.sub, size: P ? 50 : 56, maxLines: 2 });
     }
   },
-  lyrics: (ctx) => ({ ...NIGHT, place: ctx.cin.portrait ? LYRIC_PLACE_PORT : 'low' }),
+  // 9:16: the last line sits just under the book's edge in B5's pose (the place changes in the gap before it: PLACE_HOLD)
+  lyrics: (ctx, t) => ({ ...NIGHT, place: !ctx.cin.portrait ? 'low' : t >= T.allEnd + LYRIC_WIDE_FROM ? LYRIC_PLACE_PORT_WIDE : LYRIC_PLACE_PORT }),
 };
 export default section;
 
