@@ -122,7 +122,9 @@ const CHART_FAR_DY = 0.09;
  *  A LITTLE SMARTI, 208.8-210.0), and low enough that the pens' legend over the rail stays out of the top edge */
 const PENS_P = { w: 0.46, dx: -0.002, dy: -0.014 };
 /** …in 9:16 the pull-back stops closer, on the AI marks (width share of the paper, offsets): they read bigger */
-const CHART_FAR_P = { w: 0.8, dx: 0.012, dy: 0.12 };
+/** (sweep 10 round 4: at dx 0.012 the red pen's WHAT THEY CAN DO tab and its knob touched the frame's right edge,
+ *  214.3-216.8; the frame sits a little further right, over paper that was empty on the left. `&fix11=0` = before) */
+const CHART_FAR_P = { w: 0.8, dx: flag10('fix11') ? 0.03 : 0.012, dy: 0.12 };
 /** depth of field: aperture radius (m) for macros and for the room */
 const AP_MACRO = 0.0022;
 const AP_ROOM = 0.006;
