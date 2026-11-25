@@ -127,6 +127,14 @@ export interface LyricLook {
    */
   echoWithLead?: boolean;
   /**
+   * keep the brackets the score writes round an echo inside a lead line ("Call it what you want (it wants)", "It went
+   * hard (hard)"): the echo prints as the lyric sheet has it, set apart, where the bare words read as a typing mistake
+   * in caps ("IT WENT HARD HARD"). Word timing, wrapping rules and every other look are untouched. Opt-in (No. 04's
+   * choruses, sweep 10 round 4); off by default, and then nothing changes. A translated line carries its own brackets
+   * in its lyric file (full-width ones are never stripped).
+   */
+  parens?: boolean;
+  /**
    * the least room (px at 1080: design units, like the grounds' paddings) a panel keeps from the frame's top and sides.
    * Opt-in, for a film whose panels crowd the frame (No. 17: 64). A line wraps narrower if its panel, with the
    * panel's own side padding (groundSide), would come closer than this to the frame's sides (the default width, 0.86
@@ -450,8 +458,8 @@ function isBacking(l: TimedLine) {
   return l.voice === 'backing';
 }
 
-function displayText(w: string, upper: boolean) {
-  const s = w.replace(/^\(|\)$/g, '').replace(/[()]/g, '');
+function displayText(w: string, upper: boolean, parens = false) {
+  const s = parens ? w : w.replace(/^\(|\)$/g, '').replace(/[()]/g, '');
   return upper ? s.toUpperCase() : s;
 }
 
@@ -582,7 +590,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const space = c.measureText(' ').width + f.track * size + (fontKey === 'card' ? FLIP.gap * size : 0);
   // the rows: the fewest at maxW, broken evenly at phrase ends (WRAP)
   const items = line.words.map((w, i) => {
-    const text = displayText(w.text, f.upper);
+    const text = displayText(w.text, f.upper, look.parens);
     const m = c.measureText(text);
     return { i, text, w: m.width, l: m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent };
   });
