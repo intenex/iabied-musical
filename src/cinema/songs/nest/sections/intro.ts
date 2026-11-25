@@ -92,7 +92,15 @@ const ONE_IN: [number, number] = [0.15, 1.4];
  *  soft halo `glow` times its own (back to 1 as the sky comes up), and the faintest field of stars, `field` of the
  *  night's, fades in behind it over `fieldIn` s, before "Once". `?cnopen=0` = the opening before */
 const ONE_LOOK = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnopen') === '0'), glow: 6, field: 0.4, fieldIn: [1.6, 4.4] as [number, number] };
+/** A, the opening again (sweep 10 r4 critic #2: still black to 4.3 s, one faint dot from 1 s; a stranger thinks the
+ *  player has not loaded): the one star is there, whole, by `starIn[1]` s (its own point held at the night's full
+ *  strength under the still-dim sky: `core`), and the sky's slow fade-up (SKY_IN s, unchanged) starts `skyLead` s
+ *  before "Once" instead of on it, so the stars and the Milky Way are up when the first word is sung.
+ *  `?cnopen4=0` = round 3's opening (the sky on "Once") */
+const OPEN_EARLY = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnopen4') === '0'), starIn: [0, 0.4] as [number, number], core: 1, skyLead: 4.0 };
 const SKY_IN = 3.6;
+/** when A's sky starts to fade up */
+const skyFrom = (once: number) => (ONE_LOOK.on && OPEN_EARLY.on ? Math.max(0.3, once - OPEN_EARLY.skyLead) : once);
 /** A: how dark the night sky is (× its exposure) while only the one star shows */
 const A_BLACK = 0.3;
 /** A: the camera starts its slow tilt down from the star this long BEFORE "faraway" */
@@ -572,8 +580,11 @@ const section: CinemaSection = {
       }
       if (s === 'E') for (const dx of [-0.45, 0.45]) clear.push({ x: dx, z: P ? TITLE_Z_P : TITLE_Z, r: 0.55, press: 0.75 });
     }
-    const oneK = A ? smooth(seg(t, ONE_LOOK.on ? ONE_IN[0] : 0.7, ONE_LOOK.on ? ONE_IN[1] : 2.6)) : 1;
-    const skyK = A ? smooth(seg(t, T.once, T.once + SKY_IN)) : 1;
+    const early = ONE_LOOK.on && OPEN_EARLY.on;
+    const oneIn = early ? OPEN_EARLY.starIn : ONE_IN;
+    const oneK = A ? smooth(seg(t, ONE_LOOK.on ? oneIn[0] : 0.7, ONE_LOOK.on ? oneIn[1] : 2.6)) : 1;
+    const sky0 = skyFrom(T.once);
+    const skyK = A ? smooth(seg(t, sky0, sky0 + SKY_IN)) : 1;
     const moonK = A ? smooth(seg(t, T.faraway + 0.4, shotEnd('A'))) : 1;
     W.w.update(cin, {
       t,
@@ -589,7 +600,9 @@ const section: CinemaSection = {
         one: A ? 1 - (ONE_LOOK.on ? Math.max(skyK, ONE_LOOK.field * smooth(seg(t, ONE_LOOK.fieldIn[0], ONE_LOOK.fieldIn[1]))) : skyK) : 0,
         stars: A && ONE_LOOK.on ? 1 : skyK,
         oneGlow: A && ONE_LOOK.on ? lerp(ONE_LOOK.glow, 1, skyK) : 1,
-        milky: A ? smooth(seg(t, T.once + 1.0, T.once + SKY_IN + 0.6)) : 1,
+        // OPEN_EARLY: the star's own point at the night's strength while the sky's exposure is still A_BLACK
+        oneCore: A && early ? lerp(OPEN_EARLY.core / A_BLACK, 1, skyK) : 1,
+        milky: A ? smooth(seg(t, sky0 + 1.0, sky0 + SKY_IN + 0.6)) : 1,
         moons: moonK,
         glow: moonK,
         cloud: A ? 0.75 * Math.sin(Math.PI * seg(t, T.faraway + 0.2, shotEnd('A') + 0.4)) : 0,
@@ -698,7 +711,7 @@ const section: CinemaSection = {
     if (A) {
       Gd.vignette = 0.55;
       Gd.bloom = 0.42;
-      const k0 = smooth(seg(sub.frameT, T.once, T.once + SKY_IN));
+      const k0 = smooth(seg(sub.frameT, skyFrom(T.once), skyFrom(T.once) + SKY_IN));
       Gd.lift = [0.006 * k0, 0.008 * k0, 0.014 * k0];
     }
     if (s === 'B') {
