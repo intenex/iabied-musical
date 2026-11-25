@@ -1,0 +1,1 @@
+# Designed moments tools/mvqa/faultscan.py must not call faults: slug, start s, end s, type (or *), why. Times are the scan's (first and last frame).
