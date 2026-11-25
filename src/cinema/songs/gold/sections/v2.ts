@@ -378,7 +378,6 @@ const section: CinemaSection = {
       const R = TURN_IN_THIN.ramp, land = TURN_IN.at + TURN_IN.dur;
       const thin = smooth(seg(t, land - 2 * R, land - R)) * (1 - smooth(seg(t, land, land + R)));
       book.update(t, { through: TURN_IN_THIN.through * thin });
-      book.light.candle.shadow.intensity = 1 + (TURN_IN_THIN.shadow - 1) * thin;
     }
     // the row's set-up: the room's fill held down so the candle rakes (ROW_LIGHT)
     if (shotAt(sub.frameT).id === 'row') {
@@ -393,7 +392,9 @@ const section: CinemaSection = {
     card.update(t);
     // (sweep 8) the card's shadow sweeps across the sister in two frames as it passes square to the candle, a flicker on her dress
     // (92.2-92.3): held soft through the turn
-    book.light.candle.shadow.intensity = 1 - (1 - CARD_TURN_SHADOW) * Math.sin(Math.PI * seg(t, T.wont - CARD_TURN, T.wont));
+    // (sweep 10 round 4) round every leaf turn the book's own shade (gd-book TURN_SHADE) stands in for this level: the
+    // line above set it for the first turn only and this one overwrote it (71.90: the right page lit in one frame)
+    book.light.candle.shadow.intensity = book.shade(t, 1 - (1 - CARD_TURN_SHADOW) * Math.sin(Math.PI * seg(t, T.wont - CARD_TURN, T.wont)));
     // the chamber rises with the page as it lands, then the table, then the elders one by one
     const foldS = 1 - minJerk(seg(t, TURN_SCALES.at - FOLD_BEFORE, TURN_SCALES.at));
     wall.set(minJerk(seg(t, TURN_IN.at + TURN_IN.dur - 0.2, TURN_IN.at + TURN_IN.dur + 0.5)) * foldS);

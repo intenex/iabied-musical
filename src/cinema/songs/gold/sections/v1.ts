@@ -334,7 +334,8 @@ const section: CinemaSection = {
         smooth(seg(t, lift2 - R, lift2)) * (1 - smooth(seg(t, land2, land2 + R))),
       );
       book.update(t, { through: TURN_THIN.through * thin });
-      book.light.candle.shadow.intensity = 1 + (TURN_THIN.shadow - 1) * thin;
+      // the shadows' strength round each turn is the book's (gd-book TURN_SHADE); at rest the workshop's are full
+      book.light.candle.shadow.intensity = book.shade(t, 1);
     }
     rig.update(t);
     {

@@ -253,8 +253,9 @@ const section: CinemaSection = {
     const thin = Math.max(around(st.turn1), around(st.turn2));
     book.update(t, { through: TURN_THIN.through * thin });
     // (sweep 8) the town's shadows soft (TOWN_SHADOW): at full strength the standing folds' long shadows lay as black smears across the roofs
-    const shade = t < st.turn1 ? TOWN_SHADOW : 1;
-    book.light.candle.shadow.intensity = shade + (TURN_THIN.shadow - shade) * thin;
+    // (sweep 10 round 4) the level at rest changes under the first turn's own shade (gd-book TURN_SHADE), mid-turn
+    const shade = t < st.turn1 + TURN_D * 0.5 ? TOWN_SHADOW : 1;
+    book.light.candle.shadow.intensity = book.shade(t, shade);
     // a pop-up book folds flat as its leaf turns: the town's folds and figures go down before the leaf lands on them
     const fold = 1 - minJerk(seg(t, st.turn1 - TOWN_FOLD.from, st.turn1 + TOWN_FOLD.to));
     st.town.update(t, { raise: fold });
