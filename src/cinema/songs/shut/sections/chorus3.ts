@@ -184,6 +184,10 @@ export const GRADE_CARDS_HALF = { exposure: 1.0 };
  *  frame: the polish pass.) No camera kick on the slam, the waves or the 0's hang either (a handheld wobble; the
  *  floods, the waves and the plate carry those hits) */
 export const ECHO_CAM = { from: new THREE.Vector3(-52, 61, 93), to: new THREE.Vector3(-57, 67.3, 100), look: new THREE.Vector3(10, 6, -20) };
+/** E2 in 9:16 (round 4): the look turns `k` of the way from ECHO_CAM.look to the far stand's centre, at height `y` m.
+ *  Aimed at the field the narrow frame held only a red wedge of the lettered stand at its right edge (158.7-160.0).
+ *  0 = before. The same drift, the same length */
+const ECHO_AIM_P = { k: 0.72, y: 10 };
 /**
  * E8 waves + E9 breathe are ONE aerial move (a cut between two near-identical aerials read as a jump, the polish
  * pass): from the waves' cut over the south-west (`wave`: height m, tilt deg, yaw deg) to the breathe's steep end
@@ -222,7 +226,9 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
     case 'echo': {
       // high over the marchers, drifting up and back: the red runs round the whole bowl
       const e = minJerk(seg(t, t0, T.every1));
-      return { p: ECHO_CAM.from.clone().lerp(ECHO_CAM.to, e), tg: ECHO_CAM.look, fov: P ? 62 : 50, ap: 0.01 };
+      // 9:16: the look turns toward the far stand so its chant is whole in the narrow frame (ECHO_AIM_P)
+      const tg = P ? ECHO_CAM.look.clone().lerp(far, ECHO_AIM_P.k).setY(ECHO_AIM_P.y) : ECHO_CAM.look;
+      return { p: ECHO_CAM.from.clone().lerp(ECHO_CAM.to, e), tg, fov: P ? 62 : 50, ap: 0.01 };
     }
     case 'map':
     case 'gestures':
