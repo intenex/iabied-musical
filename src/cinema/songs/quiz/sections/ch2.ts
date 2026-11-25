@@ -64,6 +64,10 @@ const A_LYRIC_P = 0.44;
 /** 9:16 G2 (the wink, "(Don't ask why!)"): the aside sat on her gold bodice; it goes down and left onto the dark of the
  *  curtain's foot beside her (sweep 10 r3 critic item 12) */
 const G2_LYRIC_P = { place: 0.9, x: 0.27 };
+/** 16:9 G2: the aside was printed across her gold dress and glove ('low'); it sits on the curtain at her left, level
+ *  with her shoulder, as in chorus 1 (sweep 10 r4 critic row 2). `&qzaside=0` on the studio URL shows the old place. */
+const G2_LYRIC_L = { place: 0.6, x: 0.27, width: 0.3 };
+const ASIDE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzaside') !== '0';
 /** ch2 C: how far (m) the crane swings out sideways over the house on its way down */
 const C_SWING = 0.5;
 /** the shutter (fraction of a frame): shorter for the crane and the cuts */
@@ -252,6 +256,7 @@ const section: CinemaSection = {
     // (9:16 pit: 'high' laid the hook on the logo's own bulb letters; it sits on the dark curtain under the logo, review round 2)
     const place: LyricLook['place'] = s === 'a' && ctx.cin.portrait ? A_LYRIC_P : s === 'g1' || s === 'g2' || craneHigh ? 'low' : 'high';
     if (s === 'g2' && ctx.cin.portrait) return { ...CHORUS, ...G2_LYRIC_P, pulse: ctx.clock.audio.kickP(t) };
+    if (s === 'g2' && ASIDE_ON) return { ...CHORUS, ...G2_LYRIC_L, pulse: ctx.clock.audio.kickP(t) };
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
   },
 };
