@@ -136,6 +136,12 @@ A pile (`CopyPile`: the left copier's pile and the towers round it) is plain pap
 
 - **v3, HIJACKED** (`HIJACK_TOOL` in v3.ts): the wooden stamp presses it from FOUND's height (`FOUND_HOVER`). Before: `&hijacktool=0`.
 
+### Cuts: the chorus's card goes with its shot (sweep 10, round 4; `handoff.ts`, `video.ts`, `sections/ch1-shots.ts`; critic 4's defect 2)
+- **`HANDOFF`** (`handoff.ts`; before: `&handoff=0`). Each chorus ends on "Nobody gets a second TRY!" with no gap before the verse's first word. The cut into the verse used to fall 0.12 s before that first word, inside the last "try!", so the chorus's card rode the cut (9:16, 56.47-56.8: light words with no card over the space woodcut; 96.87-97.1: the card over the trays, sliding off the top).
+- Now, for the sections in `HANDOFF.hold` (`ch1`, `ch2`), the cut waits for the chorus's last word to end (`pullIn`: never past the verse's first word): ch1 → v2 at 56.57 (was 56.46), ch2 → v3 at 96.95 (was 96.84). Once the verse has the screen, the chorus's `lyrics()` hook places its read-along off the frame (`HANDOFF.off`), so nothing of it is drawn over the verse.
+- To hold another section's cut the same way, add its id to `HANDOFF.hold` and give its `lyrics()` hook the same off-frame return. `HANDOFF.lead` is the pull-in for every other cut (as before).
+- Known, the kit's: the chorus's card starts to rise 0.1 s before the verse's line may arrive, so in ch1's last two frames (56.53, 56.57) the card drifts up, and in 16:9 its top edge is past the frame for the last one.
+
 ### Framing: 9:16's CRASH shot (sweep 10, round 3; `sections/v3.ts`; critic 3's defect 3)
 - From "never" to the end of "you'll never stumble on it blind" (105.47-107.1) 9:16 frames the page alone (`S3_CRASH_P`: `a` → `b` the page area and its creep, `dir`, `fov`): the 16:9 wide cut the odometer's plaque at the tall frame's edge. 16:9 keeps its wide. Before: `&odds916=0`. A change: campath + camana 104-108.5 at `--w 216 --h 384`.
 
