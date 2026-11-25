@@ -156,7 +156,10 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   S1: { l: 0.86, p: 0.8 },
   S2: { l: 0.9, p: 0.86 },
   S3: { l: 0.88, p: 0.84 },
-  S4: { l: 0.16, p: 0.14 },
+  // S4 (round 4): low, as S3 before it: in 9:16 under the log's tag on the rack door, in 16:9 on the dark doors left of
+  // the tag. At the top (l 0.16, p 0.14) "THAT I DON'T NEED" lay on the glyph light-writing in both aspects, letters
+  // on letters (the critic's defect 7)
+  S4: { l: 0.88, p: 0.87 },
   S5: { l: 0.86, p: 0.84 },
   S6: { l: 0.86, p: 0.84 },
   S6b: { l: 0.86, p: 0.84 },
