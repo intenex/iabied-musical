@@ -6,7 +6,7 @@ import { V2, BOSS } from '../copy.ts';
 import { Figure, climbAt, poseAt, type PoseName } from '../../../heroes/ld-figures.ts';
 import { Pennant } from './e-world.ts';
 import { Night, levelShot } from '../../../heroes/ld-night.ts';
-import { NeonSign, ldSurface, neonFrame, strike, unstrike } from '../../../heroes/ld-neon.ts';
+import { NeonSign, ldSurface, neonFrame, neonRealize, strike, unstrike } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, NeonFlag, NixieRow, SignMount, CompanySign, WorkLamp, spin, lampOn, signShopReady, FLAGS } from '../../../heroes/ld-signs.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { seg } from '../../../kit/anim.ts';
@@ -314,6 +314,7 @@ const section: CinemaSection = {
       flag.group.position.y = MOUNT_H / 2;
       // the flag on the can's back, not inside it (sweep 9, critic #5: at the spindle the company sign's can stood in
       // front of the turned flag's tubes, a dark band across its design: an empty green frame with a smear)
+      neonRealize(sign.group); // (measured below: its glass must be bent now, not when it is first drawn; ld-neon MEM)
       flag.group.position.z = -new THREE.Box3().setFromObject(sign.group).min.z + FLAG_OFF;
       back.add(flag.group);
       m.setFaces(front, back);

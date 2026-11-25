@@ -898,6 +898,82 @@ export const TUBE_LOOK = { closePx: 30, closeMin: 2.6, wall: 0.86, skirt: 0.8, s
  */
 export const POOL = { gain: 0.16, reach: 2.6, maxReach: 0.16, gloss: 0.3, post: 0.7, beads: 0.6, mottle: 0.3, lift: 0.002 };
 export const tubeLookOn = () => !(typeof location !== 'undefined' && location.search.includes('tubeglow=0'));
+
+// ================================================================ MEM: when a sign's vertex arrays exist
+/**
+ * MEM (sweep 10, round 4). Every section builds its signs at load, and a sign's vertex arrays are big (100 bytes a
+ * tube vertex): the page held 12.4 GB of array buffers before its first frame, and Chrome gives a page about 12.6.
+ * A figure in the middle of a move is re-bent on every frame it moves (ld-figures `inBetween`: up to 64 climbers at
+ * once in v1's forest), so the first verse that did that ran out: "Array buffer allocation failed" from build(), and
+ * the released English and Japanese masters showed verse 1 as a frozen picture under that line. So:
+ *   lazy         build() makes the sign's meshes EMPTY; its glass is bent (`realize()`) right before the first render
+ *                pass that would draw it. Needs `neonLazy(cin.scene)` once (Night.create calls it); without it, or
+ *                when a caller must measure a sign before it is drawn (`neonRealize(root)`), signs are bent at once
+ *   release      once an array is on the GPU the page's copy is dropped (bounding sphere and box are worked out first)
+ *   evictPasses  a sign no render pass has drawn for this many passes (a frame is 8 to 16) gives its GPU buffers back
+ *                and is bent again when next drawn; 0 = never. `sweep`: how often (in passes) that is looked at
+ *   poolMB, minBytes  an in-between figure's sign (`transient`) lives a frame or two: its arrays are views of pooled
+ *                buffers (powers of two from minBytes), handed back by dispose(), at most poolMB kept
+ * The hardware (sleeves, collars, standoffs) is one INDEXED mesh (mergeIndexed). The picture is the same either way:
+ * the same numbers, in the same order, in the same meshes. `?ldmem=0` is the old way (everything bent at load and
+ * kept). LD_MEM counts what happened (the page's `__ldMem`; EDIT.md "Memory" has the probe).
+ */
+export const MEM = { lazy: true, release: true, evictPasses: 9600, sweep: 256, poolMB: 256, minBytes: 1024 };
+/** counts since the page loaded; `…B` are bytes: `liveB` in the page's arrays now, `gpuB` in bent signs' buffers now,
+ *  `tubesB`…`stateB` every array made so far by kind, `partsB` the loose hardware parts (freed after each bend),
+ *  `freshB` new pooled buffers, `pooledB` waiting for reuse */
+export const LD_MEM = { built: 0, bent: 0, evicted: 0, disposed: 0, freshBufs: 0, freshB: 0, reusedBufs: 0, pooledB: 0, liveB: 0, gpuB: 0, tubesB: 0, halosB: 0, poolB: 0, hardwareB: 0, stateB: 0, partsB: 0 };
+type MemKind = 'tubesB' | 'halosB' | 'poolB' | 'hardwareB' | 'stateB';
+if (typeof globalThis !== 'undefined') (globalThis as unknown as { __ldMem?: typeof LD_MEM }).__ldMem = LD_MEM;
+const memOn = () => !(typeof location !== 'undefined' && location.search.includes('ldmem=0'));
+const FREE_BUFS = new Map<number, ArrayBuffer[]>();
+function takeBuffer(bytes: number): ArrayBuffer {
+  let cap = MEM.minBytes;
+  while (cap < bytes) cap *= 2;
+  const hit = FREE_BUFS.get(cap)?.pop();
+  if (hit) {
+    LD_MEM.pooledB -= cap;
+    LD_MEM.reusedBufs++;
+    return hit;
+  }
+  LD_MEM.freshBufs++;
+  LD_MEM.freshB += cap;
+  return new ArrayBuffer(cap);
+}
+function giveBuffer(b: ArrayBuffer) {
+  if (LD_MEM.pooledB + b.byteLength > MEM.poolMB * 1048576) return;
+  let list = FREE_BUFS.get(b.byteLength);
+  if (!list) FREE_BUFS.set(b.byteLength, (list = []));
+  list.push(b);
+  LD_MEM.pooledB += b.byteLength;
+}
+/** what an unbent sign's meshes hold */
+const EMPTY_GEO = new THREE.BufferGeometry();
+/** the scene whose render passes bend the signs they are about to draw (neonLazy) */
+let lazyScene: THREE.Scene | null = null;
+const lazyOn = () => MEM.lazy && lazyScene !== null && memOn();
+/** MEM.evictPasses, or `?ldevict=<passes>` (a test: a small number makes a short run evict and bend again) */
+const EVICT_AFTER = (() => {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('ldevict') : null;
+  return q !== null && q !== '' ? Number(q) : MEM.evictPasses;
+})();
+/**
+ * Call once with the film's scene (Night.create does): from then on a sign's glass is bent right before the first
+ * render pass that draws it, not in build(). Every pass of that scene (the roof's mirror too) looks first.
+ */
+export function neonLazy(scene: THREE.Scene) {
+  if (lazyScene || !MEM.lazy || !memOn()) return;
+  lazyScene = scene;
+  const inner = scene.onBeforeRender;
+  scene.onBeforeRender = function (this: THREE.Scene, ...args: Parameters<THREE.Scene['onBeforeRender']>) {
+    NeonSign.beforePass();
+    inner.apply(this, args);
+  } as THREE.Scene['onBeforeRender'];
+}
+/** bend every sign under `root` now: for a caller that measures a sign's meshes (a Box3) before it is ever drawn */
+export function neonRealize(root: THREE.Object3D) {
+  NeonSign.realizeUnder(root);
+}
 /** x = skirt, y = skirtR, z = sat, w = wall */
 const LOOK_A = { value: new THREE.Vector4() };
 /** x = 1 with the look on, y = closePx, z = px0, w = px1 */
@@ -1175,17 +1251,37 @@ export class NeonSign {
   private clear: THREE.BufferGeometry[] = [];
   private boxes: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
   private state: THREE.DataTexture | null = null;
-  private stateBuf = new Float32Array(4);
+  private stateBuf: Float32Array = new Float32Array(4);
   private levels: number[] = [];
   private warms: number[] = [];
   private glows: number[] = [];
   private master = 1;
   private built = false;
   private src: LightSource;
+  private blank: THREE.DataTexture;
+  /** the pooled buffers a transient sign's arrays are views of (MEM); dispose() hands them back */
+  private bufs: ArrayBuffer[] = [];
+  /** bytes of this sign's arrays in the page now, and in its bent meshes */
+  private held = 0;
+  private made = 0;
+  private kind: MemKind = 'tubesB';
+  private gone = false;
+  /** bent: its meshes hold their glass (MEM lazy) */
+  private real = false;
+  /** the last render pass that found it drawable (MEM evictPasses) */
+  private stamp = 0;
+  private readonly transient: boolean;
+  private own: THREE.Mesh[] = [];
+  private static pending = new Set<NeonSign>();
+  private static bentSigns = new Set<NeonSign>();
+  private static pass = 0;
 
-  constructor(o: { minPx?: number; halo?: number; haloGain?: number } = {}) {
+  /** `transient`: a sign that lives a frame or two (a figure's in-between): its arrays come from the pool (MEM) */
+  constructor(o: { minPx?: number; halo?: number; haloGain?: number; transient?: boolean } = {}) {
+    this.transient = !!o.transient;
     const blank = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
     blank.needsUpdate = true;
+    this.blank = blank;
     tubeLookUniforms();
     this.tubeMat = new THREE.ShaderMaterial({
       uniforms: { ...LD_U, uState: { value: blank }, uMinPx: { value: o.minPx ?? 1.2 }, uPxH: { value: 1080 }, uGain: { value: 1 }, uLookA: LOOK_A, uLookB: LOOK_B },
@@ -1612,9 +1708,217 @@ export class NeonSign {
     this.lights.push({ ids: list, p0: vec(o.p0), p1: vec(o.p1 ?? o.p0), color: lin(o.color ?? gas.halo), power: o.power });
   }
 
+  // -------------------------------------------------------------- memory (MEM)
+  /** a render pass of the lazy scene is about to start: bend what it will draw, give back what none has drawn lately */
+  static beforePass() {
+    const pass = ++NeonSign.pass;
+    for (const s of NeonSign.pending) if (s.drawable()) s.realize();
+    if (EVICT_AFTER > 0 && pass % MEM.sweep === 0) {
+      for (const s of NeonSign.bentSigns) {
+        if (s.transient) continue;
+        if (s.drawable()) s.stamp = pass;
+        else if (pass - s.stamp > EVICT_AFTER) {
+          s.unrealize();
+          NeonSign.pending.add(s);
+          LD_MEM.evicted++;
+        }
+      }
+    }
+  }
+  static realizeUnder(root: THREE.Object3D) {
+    for (const s of NeonSign.pending) {
+      for (let o: THREE.Object3D | null = s.group; o; o = o.parent) {
+        if (o === root) {
+          s.realize();
+          break;
+        }
+      }
+    }
+  }
+  /** would a pass of the lazy scene draw it: visible, every parent visible, and in that scene */
+  private drawable() {
+    let o: THREE.Object3D = this.group;
+    for (;;) {
+      if (!o.visible) return false;
+      if (!o.parent) return o === lazyScene;
+      o = o.parent;
+    }
+  }
+  /** a typed array of `n` elements for this sign: fresh, or for a transient sign a view of a pooled buffer */
+  private take<A extends Float32Array | Uint16Array | Uint32Array>(Type: { new (n: number): A; new (b: ArrayBuffer, o: number, n: number): A; BYTES_PER_ELEMENT: number }, n: number): A {
+    const bytes = n * Type.BYTES_PER_ELEMENT;
+    this.held += bytes;
+    this.made += bytes;
+    LD_MEM.liveB += bytes;
+    LD_MEM.gpuB += bytes;
+    LD_MEM[this.kind] += bytes;
+    if (!this.transient || !memOn()) return new Type(n);
+    const b = takeBuffer(bytes);
+    this.bufs.push(b);
+    return new Type(b, 0, n);
+  }
+  /** a bent geometry goes on its mesh. The bounding sphere and box three would work out from the positions when it
+   *  first sorts, culls or measures the mesh are worked out now, because with `release` each array is dropped as soon
+   *  as it is on the GPU. */
+  private show(m: THREE.Mesh, g: THREE.BufferGeometry) {
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    g.computeBoundingBox();
+    if (MEM.release && memOn() && !this.transient) {
+      const sign = this;
+      const drop = (a: THREE.BufferAttribute) => {
+        const bytes = (a.array as Float32Array).byteLength;
+        a.onUpload(function (this: THREE.BufferAttribute) {
+          (this as unknown as { array: unknown }).array = null;
+          if (!sign.real) return;
+          sign.held -= bytes;
+          LD_MEM.liveB -= bytes;
+        });
+      };
+      for (const k in g.attributes) drop(g.attributes[k] as THREE.BufferAttribute);
+      if (g.index) drop(g.index);
+    }
+    m.geometry = g;
+    m.visible = true;
+  }
+  /** an unbent sign again: its GPU buffers freed, its pooled arrays handed back */
+  private unrealize() {
+    for (const m of this.own) {
+      if (m.geometry !== EMPTY_GEO) m.geometry.dispose();
+      m.geometry = EMPTY_GEO;
+      m.visible = false;
+    }
+    for (const b of this.bufs) giveBuffer(b);
+    this.bufs.length = 0;
+    LD_MEM.liveB -= this.held;
+    LD_MEM.gpuB -= this.made;
+    this.held = 0;
+    this.made = 0;
+    this.real = false;
+    NeonSign.bentSigns.delete(this);
+  }
+  /** `n` zeroed floats */
+  private zeros(n: number): Float32Array {
+    return this.take(Float32Array, n).fill(0);
+  }
+  /** a vertex attribute holding `src` (what `new THREE.Float32BufferAttribute(src, size)` holds) */
+  private attr(src: number[], size: number): THREE.BufferAttribute {
+    const a = this.take(Float32Array, src.length);
+    a.set(src);
+    return new THREE.BufferAttribute(a, size);
+  }
+  /** an index holding `src`: 16-bit unless an index needs 32 (the choice BufferGeometry.setIndex(number[]) makes) */
+  private index(src: number[]): THREE.BufferAttribute {
+    let big = false;
+    for (let i = src.length - 1; i >= 0; --i) {
+      if (src[i] >= 65535) {
+        big = true;
+        break;
+      }
+    }
+    const a = big ? this.take(Uint32Array, src.length) : this.take(Uint16Array, src.length);
+    a.set(src);
+    return new THREE.BufferAttribute(a, 1);
+  }
+  /** The hardware as ONE INDEXED mesh: the triangles `toNonIndexed()` + `mergeAll()` gave, in the same order, with
+   *  each part's vertices stored once (an electrode collar's 168 triangles were 504 vertices; they are 105). The
+   *  hardware was half of every sign's memory. */
+  private mergeIndexed(parts: THREE.BufferGeometry[]) {
+    let nv = 0;
+    let ni = 0;
+    for (const p of parts) {
+      const c = p.getAttribute('position').count;
+      nv += c;
+      ni += p.index ? p.index.count : c;
+    }
+    const pos = this.take(Float32Array, nv * 3);
+    const nrm = this.take(Float32Array, nv * 3);
+    const idx = nv > 65535 ? this.take(Uint32Array, ni) : this.take(Uint16Array, ni);
+    let vo = 0;
+    let io = 0;
+    for (const p of parts) {
+      const a = p.getAttribute('position');
+      const b = p.getAttribute('normal');
+      for (let i = 0; i < a.count; i++) {
+        pos[(vo + i) * 3] = a.getX(i);
+        pos[(vo + i) * 3 + 1] = a.getY(i);
+        pos[(vo + i) * 3 + 2] = a.getZ(i);
+        nrm[(vo + i) * 3] = b ? b.getX(i) : 0;
+        nrm[(vo + i) * 3 + 1] = b ? b.getY(i) : 1;
+        nrm[(vo + i) * 3 + 2] = b ? b.getZ(i) : 0;
+      }
+      if (p.index) for (let i = 0; i < p.index.count; i++) idx[io++] = vo + p.index.getX(i);
+      else for (let i = 0; i < a.count; i++) idx[io++] = vo + i;
+      vo += a.count;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    return g;
+  }
+
   // -------------------------------------------------------------- build
+  /** The sign is finished: its state, its light and its meshes exist from here on. The meshes are EMPTY until the
+   *  glass is bent (`realize()`): at once, or with MEM `lazy` right before the first render pass that draws the sign.
+   *  They are made here, all five, in the order they always had, so every object keeps its id (the renderer's
+   *  tie-break when it sorts) and its place in the group whenever the glass is bent. */
   build() {
     if (this.built) return this;
+    LD_MEM.built++;
+    const n = this.defs.length;
+    const H = Math.max(1, Math.ceil(n / 256));
+    this.stateBuf = new Float32Array(256 * H * 4);
+    LD_MEM.stateB += this.stateBuf.byteLength;
+    this.state = new THREE.DataTexture(this.stateBuf, 256, H, THREE.RGBAFormat, THREE.FloatType);
+    this.state.minFilter = this.state.magFilter = THREE.NearestFilter;
+    this.state.needsUpdate = true;
+    this.levels = new Array(n).fill(0);
+    this.warms = new Array(n).fill(1);
+    this.glows = new Array(n).fill(0);
+    this.tubeMat.uniforms.uState.value = this.state;
+    this.haloMat.uniforms.uState.value = this.state;
+    this.poolMat.uniforms.uState.value = this.state;
+    const mesh = (name: string, mat: THREE.Material, order = 0, cull = true) => {
+      const m = new THREE.Mesh(EMPTY_GEO, mat);
+      m.name = name;
+      m.visible = false;
+      m.frustumCulled = cull;
+      m.renderOrder = order;
+      this.group.add(m);
+      this.own.push(m);
+      return m;
+    };
+    mesh('neon-tubes', this.tubeMat, 0, false);
+    mesh('neon-halos', this.haloMat, 20, false);
+    mesh('neon-pool', this.poolMat, 12, false);
+    mesh('neon-hardware', this.hwMat);
+    mesh('neon-standoffs', this.clearMat);
+    for (const b of this.boxes) {
+      const m = new THREE.Mesh(b.geo, b.mat);
+      m.name = 'neon-backer';
+      this.group.add(m);
+    }
+    this.built = true;
+    NIGHT.add(this.src);
+    if (lazyOn()) NeonSign.pending.add(this);
+    else this.realize();
+    return this;
+  }
+
+  /** Bend the glass: the tubes, their halos, their light on the backing and the hardware, onto the sign's meshes.
+   *  build() calls it, or with MEM `lazy` the first render pass that draws the sign (or `neonRealize`). The same
+   *  numbers in the same order every time, so a sign bent late, or bent again after it was evicted, draws the same. */
+  realize() {
+    if (this.real || !this.built || this.gone) return this;
+    this.real = true;
+    NeonSign.pending.delete(this);
+    NeonSign.bentSigns.add(this);
+    this.stamp = NeonSign.pass;
+    LD_MEM.bent++;
+    const [mTubes, mHalos, mPool, mHw, mClear] = this.own;
+    // the loose hardware parts of this bend (the wires were authored; sleeves, collars and standoffs come below)
+    const hwParts = this.hw.slice();
+    const clearParts: THREE.BufferGeometry[] = this.clear.slice();
     const pos: number[] = [];
     const nrm: number[] = [];
     const axis: number[] = [];
@@ -1681,11 +1985,11 @@ export class NeonSign {
             const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.frame.normal.clone().negate());
             g.applyQuaternion(q);
             g.translate(L.x, L.y, L.z);
-            this.hw.push(g);
+            hwParts.push(g);
             const collar = new THREE.TorusGeometry(d.radius * 1.9, d.radius * 0.6, 6, 14);
             collar.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.frame.normal));
             collar.translate(L.x + d.frame.normal.x * 0.004, L.y + d.frame.normal.y * 0.004, L.z + d.frame.normal.z * 0.004);
-            this.hw.push(collar);
+            hwParts.push(collar);
           }
         }
       }
@@ -1834,12 +2138,12 @@ export class NeonSign {
           rod.translate(0, -len / 2 - d.radius, 0);
           rod.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nb.clone().negate()));
           rod.translate(p.x, p.y, p.z);
-          this.clear.push(rod);
+          clearParts.push(rod);
           const clip = new THREE.TorusGeometry(d.radius * 1.15, d.radius * 0.18, 5, 10, Math.PI * 1.3);
           const tq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), T[i]);
           clip.applyQuaternion(tq);
           clip.translate(p.x, p.y, p.z);
-          this.clear.push(clip);
+          clearParts.push(clip);
         }
       }
       // the pool: this tube's light on the sheet just behind it (POOL), a ribbon along each lit run
@@ -1921,94 +2225,64 @@ export class NeonSign {
       }
     });
 
-    const n = this.defs.length;
-    const H = Math.max(1, Math.ceil(n / 256));
-    this.stateBuf = new Float32Array(256 * H * 4);
-    this.state = new THREE.DataTexture(this.stateBuf, 256, H, THREE.RGBAFormat, THREE.FloatType);
-    this.state.minFilter = this.state.magFilter = THREE.NearestFilter;
-    this.state.needsUpdate = true;
-    this.levels = new Array(n).fill(0);
-    this.warms = new Array(n).fill(1);
-    this.glows = new Array(n).fill(0);
-    this.tubeMat.uniforms.uState.value = this.state;
-    this.haloMat.uniforms.uState.value = this.state;
-    this.poolMat.uniforms.uState.value = this.state;
-
     if (pos.length) {
+      this.kind = 'tubesB';
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-      g.setAttribute('aAxis', new THREE.Float32BufferAttribute(axis, 3));
-      g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 4));
-      g.setAttribute('aEnd', new THREE.Float32BufferAttribute(ends, 1));
-      g.setAttribute('aHalo', new THREE.Float32BufferAttribute(halo, 3));
-      g.setAttribute('aCore', new THREE.Float32BufferAttribute(core, 3));
-      g.setAttribute('aUnlit', new THREE.Float32BufferAttribute(unlit, 3));
-      g.setAttribute('aGas', new THREE.Float32BufferAttribute(gas, 2));
-      g.setIndex(idx);
+      g.setAttribute('position', this.attr(pos, 3));
+      g.setAttribute('normal', this.attr(nrm, 3));
+      g.setAttribute('aAxis', this.attr(axis, 3));
+      g.setAttribute('aInfo', this.attr(info, 4));
+      g.setAttribute('aEnd', this.attr(ends, 1));
+      g.setAttribute('aHalo', this.attr(halo, 3));
+      g.setAttribute('aCore', this.attr(core, 3));
+      g.setAttribute('aUnlit', this.attr(unlit, 3));
+      g.setAttribute('aGas', this.attr(gas, 2));
+      g.setIndex(this.index(idx));
       g.computeBoundingSphere();
       if (g.boundingSphere) g.boundingSphere.radius += 0.5;
-      const m = new THREE.Mesh(g, this.tubeMat);
-      m.name = 'neon-tubes';
-      m.frustumCulled = false;
-      this.group.add(m);
+      this.show(mTubes, g);
+      this.kind = 'halosB';
       const hg = new THREE.BufferGeometry();
-      hg.setAttribute('position', new THREE.Float32BufferAttribute(hAxis, 3));
-      hg.setAttribute('aAxis', new THREE.Float32BufferAttribute(hAxis, 3));
-      hg.setAttribute('normal', new THREE.Float32BufferAttribute(hTan, 3));
-      hg.setAttribute('aInfo', new THREE.Float32BufferAttribute(hInfo, 4));
-      hg.setAttribute('aHalo', new THREE.Float32BufferAttribute(hCol, 3));
-      hg.setAttribute('aGas', new THREE.Float32BufferAttribute(hGas, 2));
-      hg.setIndex(hIdx);
-      const hm = new THREE.Mesh(hg, this.haloMat);
-      hm.name = 'neon-halos';
-      hm.frustumCulled = false;
-      hm.renderOrder = 20;
-      this.group.add(hm);
+      hg.setAttribute('position', this.attr(hAxis, 3));
+      hg.setAttribute('aAxis', this.attr(hAxis, 3));
+      hg.setAttribute('normal', this.attr(hTan, 3));
+      hg.setAttribute('aInfo', this.attr(hInfo, 4));
+      hg.setAttribute('aHalo', this.attr(hCol, 3));
+      hg.setAttribute('aGas', this.attr(hGas, 2));
+      hg.setIndex(this.index(hIdx));
+      this.show(mHalos, hg);
     }
     if (pIdx.length) {
+      this.kind = 'poolB';
       const pg = new THREE.BufferGeometry();
-      pg.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
-      pg.setAttribute('normal', new THREE.Float32BufferAttribute(pNrm, 3));
-      pg.setAttribute('aInfo', new THREE.Float32BufferAttribute(pInfo, 4));
-      pg.setAttribute('aPool', new THREE.Float32BufferAttribute(pPool, 4));
-      pg.setAttribute('aTan', new THREE.Float32BufferAttribute(pTan, 3));
-      pg.setAttribute('aHalo', new THREE.Float32BufferAttribute(pCol, 3));
-      pg.setAttribute('aGas', new THREE.Float32BufferAttribute(pGas, 2));
-      pg.setAttribute('aPl', new THREE.Float32BufferAttribute(pPl, 2));
-      pg.setAttribute('aIn', new THREE.Float32BufferAttribute(pIn, 1));
-      pg.setIndex(pIdx);
-      const pm = new THREE.Mesh(pg, this.poolMat);
-      pm.name = 'neon-pool';
-      pm.frustumCulled = false;
-      pm.renderOrder = 12;
-      this.group.add(pm);
+      pg.setAttribute('position', this.attr(pPos, 3));
+      pg.setAttribute('normal', this.attr(pNrm, 3));
+      pg.setAttribute('aInfo', this.attr(pInfo, 4));
+      pg.setAttribute('aPool', this.attr(pPool, 4));
+      pg.setAttribute('aTan', this.attr(pTan, 3));
+      pg.setAttribute('aHalo', this.attr(pCol, 3));
+      pg.setAttribute('aGas', this.attr(pGas, 2));
+      pg.setAttribute('aPl', this.attr(pPl, 2));
+      pg.setAttribute('aIn', this.attr(pIn, 1));
+      pg.setIndex(this.index(pIdx));
+      this.show(mPool, pg);
     }
     const merge = (list: THREE.BufferGeometry[]) => {
+      this.kind = 'hardwareB';
+      for (const g of list) {
+        for (const k in g.attributes) LD_MEM.partsB += (g.attributes[k].array as Float32Array).byteLength;
+        if (g.index) LD_MEM.partsB += (g.index.array as Uint16Array).byteLength;
+      }
+      if (memOn()) return this.mergeIndexed(list);
       const parts = list.map((g) => {
         const x = g.index ? g.toNonIndexed() : g;
         x.deleteAttribute('uv');
         return x;
       });
-      return mergeAll(parts);
+      return mergeAll(parts, (n) => this.zeros(n));
     };
-    if (this.hw.length) {
-      const m = new THREE.Mesh(merge(this.hw), this.hwMat);
-      m.name = 'neon-hardware';
-      this.group.add(m);
-    }
-    if (this.clear.length) {
-      const m = new THREE.Mesh(merge(this.clear), this.clearMat);
-      m.name = 'neon-standoffs';
-      this.group.add(m);
-    }
-    for (const b of this.boxes) {
-      const m = new THREE.Mesh(b.geo, b.mat);
-      m.name = 'neon-backer';
-      this.group.add(m);
-    }
-    this.built = true;
-    NIGHT.add(this.src);
+    if (hwParts.length) this.show(mHw, merge(hwParts));
+    if (clearParts.length) this.show(mClear, merge(clearParts));
     return this;
   }
 
@@ -2049,17 +2323,39 @@ export class NeonSign {
     this.tubeMat.uniforms.uPxH.value = cin.pxH;
     this.haloMat.uniforms.uPxH.value = cin.pxH;
   }
+  /** Frees all the sign made: its light, its meshes (a transient sign's arrays go back to the pool, MEM), its state
+   *  texture and its materials. Its group is left empty of them; the owner takes the group out of the scene. Nothing
+   *  of a disposed sign may be drawn again. */
   dispose() {
     NIGHT.remove(this.src);
+    if (this.gone) return;
+    this.gone = true;
+    NeonSign.pending.delete(this);
+    this.unrealize();
+    for (const m of this.own) this.group.remove(m);
+    for (const c of [...this.group.children]) {
+      if (c.name !== 'neon-backer') continue;
+      (c as THREE.Mesh).geometry.dispose();
+      this.group.remove(c);
+    }
+    this.state?.dispose();
+    this.blank.dispose();
+    this.tubeMat.dispose();
+    this.haloMat.dispose();
+    this.poolMat.dispose();
+    this.hwMat.dispose();
+    this.clearMat.dispose();
+    for (const b of this.boxes) b.mat.dispose();
+    LD_MEM.disposed++;
   }
 }
 
 /** merge non-indexed geometries that share position + normal */
-function mergeAll(parts: THREE.BufferGeometry[]) {
+function mergeAll(parts: THREE.BufferGeometry[], floats: (n: number) => Float32Array = (n) => new Float32Array(n)) {
   let n = 0;
   for (const p of parts) n += p.getAttribute('position').count;
-  const pos = new Float32Array(n * 3);
-  const nrm = new Float32Array(n * 3);
+  const pos = floats(n * 3);
+  const nrm = floats(n * 3);
   let o = 0;
   for (const p of parts) {
     const a = p.getAttribute('position');
