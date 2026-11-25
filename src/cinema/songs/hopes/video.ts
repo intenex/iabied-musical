@@ -10,6 +10,12 @@ import score from '../../../videos/hopes-and-copes/score.ts';
  * Builders: A intro + v1 (office, letter, stamp heroes) · B v2 + v3 (theatre,
  * silhouettes) · C v4 + ch (cabinet) · D patter + interlude · E final + coda.
  */
+/** Round 4: v1's tally insert (HOPES & COPES RECEIVED 000 -> 001, the counter's first close-up) keeps the screen this long
+ *  after v2's downbeat (s). It ran 11 frames, too short to read two rows; now 22. The time comes out of v2's wait on
+ *  the tube's mouth (the tube fires just before v2's first word, a second later). `?tallyhold=0` shows the before */
+const V1_TALLY_HOLD = 0.37;
+const TALLY_HOLDS = typeof location === 'undefined' || new URLSearchParams(location.search).get('tallyhold') !== '0';
+
 const video: CinemaVideoDef = {
   kind: 'cinema',
   id: 'hopes-3d',
@@ -38,6 +44,8 @@ const video: CinemaVideoDef = {
     const LEAD = 0.12;
     const secs = clock.score.sections;
     const i = secs.indexOf(clock.section);
+    // v1's tally insert holds into v2's first bars (V1_TALLY_HOLD)
+    if (TALLY_HOLDS && clock.section.id === 'v2' && clock.t < clock.T(clock.section.bar) + V1_TALLY_HOLD) return 'v1';
     // the announcement keeps the screen through the bars before the chorus's
     // first proposition; v1 takes over just ahead of its first word
     if (clock.section.id === 'v1') {
