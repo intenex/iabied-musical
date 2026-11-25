@@ -70,6 +70,10 @@ Progress and defect list: `docs/progress/mv/07.md`. Rules this pass added (keep 
   |---|---|---|---|
   | coda I/J (181.7-183.1) | the burn's bolt crossed the stamped card ten frames after the stamp, before the button chord; "NO!" stayed over the end card | the burn catches ON the button chord (182.39): the stamped card holds 22 frames in the candlelight; the "NO!" line leaves with the shot | `BURN_LAG_CHORD`, `goneBy` (coda.ts); `?nohold=0` |
   | 9:16 v1 B (23.1-26.4) | the second framing aimed between the car and the team and the pasture pan began before it landed: the motorcar was a wheel and a strip of bonnet at the left edge | the camera turns left on "chance" to meet the car as it drives on (canopy, lamp, wheel in frame from 24.2 to 25.3), then follows the horse right to the PASTURE sign; both pans sine-eased, peak 25.6 px a frame | `CAR_PAN_P` (`at`, `lead`, `dur`, `pasture`, `back`; v1.ts); `?carpan=0` |
+  | coda A (146.9-150.3) | the young man a dark strip on the dark door; in 9:16 the candle left the frame as the camera pushed in | the candle's wash on the door's lower panels behind him and the lit blotter's bounce on his front (his bronzing catches it); 9:16's two-shot from further right, looking left: candle, him, his card | `A_SEP` (`wash`, `washAim`, `fill`, `from`, `cone`, `two`; coda.ts); `?youthlight=0` |
+  | v1 E into v2 (30.5-31.3) | the tally's first close-up ran 11 frames | 22: v1 keeps the screen 0.37 s into v2's bars (out of v2's wait on the tube's mouth) | `V1_TALLY_HOLD` (video.ts `sectionAt`); `?tallyhold=0` |
+  | 9:16 patter H (114.67-115.3) | "WON'T IT..." pale on the last letter's cream paper, in a grey oval of shade | dark ink on the paper, as on the film's other lit sheets | `H_INK_P` (patter.ts `lyrics()`); `?wontink=0` |
+  | the library, v4 C/D and chorus B/C (72.7-90.2) | the flies' key lit the wall, the boards and the gentleman evenly; the painted window glowed and lit nothing | the window is the key: a gobo'd warm spot from behind it lays a trapezoid crossed by the glazing bars on the boards, he and his furniture throw shadows toward the lens, the flies' key drops so the bookcases and wings fall into shade | `WINDOW_KEY` (`from`, `aim`, `angle`, `power`, `color`, `soft`, `stageKey`; v4-study.ts), `studyStageKey()` passed by v4.ts and chorus.ts; `?winkey=0` |
 
 ## Song order
 | time | section | builder | file |
@@ -413,6 +417,10 @@ All of them are named at the top of `heroes/hc-office.ts` and reach every shot t
 | a handwritten line running off its paper in a translation | `maxW` on the `handwrite()` call, `HAND_EDGE`, `HAND_SPREAD` (`sections/coda-art.ts`) | English fits and is written at full size |
 
 Check with frames at 8.0, 16.5, 40.3, 110.0, 141.0 (16:9) and 16.6, 40.6 (9:16).
+
+### The library's window light (round 4)
+
+`WINDOW_KEY` at the top of `sections/v4-study.ts`. Brighter or dimmer patch: `power`. A longer shadow toward the lens: lower `from.y` or push `aim.z` downstage (keep the lamp `near` m behind the backdrop, or the theatre's back wall starts to shade it). A bigger or smaller patch: `angle`. Softer bars: `soft`. How dark the bookcases sit: `stageKey` (1 = the old even light). `?winkey=0` renders the library as it was.
 
 ## Common edits (song-wide)
 - **Change any on-screen word:** edit `copy.ts`. Each builder block above names the group for every shot.
