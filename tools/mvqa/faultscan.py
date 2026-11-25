@@ -21,10 +21,10 @@ import gzip, json, os, re, subprocess, sys, tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 # --- thresholds (luma 0-255 on the thumbnail) ---
-BLACK_MAX = 12        # a black frame's mean is under this ...
+BLACK_MAX = 20        # a black frame's mean is under this (video black is 16; the faults seen were 2) ...
 BLACK_REL = 0.35      # ... and under this share of the darker neighbour
 BLACK_DEEP = 0.15     # this deep a drop is sure even when the neighbours only nearly match
-LIT_MIN = 20          # the neighbours of a black run are lit
+LIT_MIN = 28          # the neighbours of a black run are lit
 ALIKE_SURE = 10       # mean abs difference of the two neighbours: the same shot, sure
 ALIKE_MAYBE = 22      # up to this: maybe the same shot (a fast move)
 FLICK_FULL = 8.0      # whole-frame jump that is a flick (sure); from FLICK_FULL_MAYBE it is a maybe
@@ -56,7 +56,7 @@ def decode(path, cache):
     fc = (f'[0:v]scale={qw}:{qh}:flags=neighbor,split=4[a][b][c][d];'
           f'[a]scale={tw}:{th}:flags=area,format=gray[tho];[b]{key("0x00a010", g)}[bo];[c]{key("0xe000e0", mg)}[co];'
           f'[d]freezedetect=n={FREEZE_N}:d={FREEZE_D},metadata=print:file={esc(fz)}[do]')
-    cmd = ['nice', '-n', '10', 'ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', path, '-filter_complex', fc,
+    cmd = ['nice', '-n', '10', 'ffmpeg', '-nostdin', '-v', 'error', '-y', '-hwaccel', 'videotoolbox', '-i', path, '-filter_complex', fc,
            '-map', '[tho]', '-f', 'rawvideo', tn, '-map', '[bo]', '-f', 'null', '-', '-map', '[co]', '-f', 'null', '-',
            '-map', '[do]', '-f', 'null', '-']
     subprocess.run(cmd, check=True)

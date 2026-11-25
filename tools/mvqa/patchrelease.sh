@@ -35,6 +35,13 @@
 #  6. Deploys the site's folder (wrangler, never --force; deploy-staged.py when the network drops uploads), waits for 200s.
 #  7. Fallbacks into public/films, then from a clean worktree (out/wt-rolling-commit): the catalog, tsc, commit, push with
 #     retries, site deploy (render/show-release.sh site).
+# Render faults (tools/mvqa/faultscan.py: black frames, flicks, green blocks, freezes the render or encoder left behind):
+#   - out/queue/faults/<slug>-<lang>-<WxH>.txt (lang en, ja, zh-Hans) lists the sure faults of that film's newest master as
+#     padded ranges. A patch of that film, language and aspect adds them to its ranges (step 2), so a fault found by a
+#     critic or the all-masters scan goes with the next release of the film. FAULTS_DIR=<folder> moves it.
+#   - every master this run makes is scanned while the server is up; a sure fault is re-rendered once and scanned again
+#     (tools/mvqa/faultfix.sh). One still there is a "FAIL ... faults" line in step 3 and goes back into the fault list;
+#     the run stops there unless GATE=warn, which releases it anyway. NO_FAULTSCAN=1 skips all of this.
 #  8. Checks the live bundle names the batch's new folders. Lines start "ok", "note", "FAIL", "CHECK", "DRY", "STOP" or "done".
 set -u
 HERE=${PATCHREL_HERE:-$(cd "$(dirname "$0")/../.." && pwd)}
@@ -62,6 +69,7 @@ else
   SITE=$R/out/films-site; PROJECT=iabied-films; TABLE=src/content/catalog.ts
 fi
 [ -n "$DRY" ] && SITE=$OUT/site
+FAULTS=${FAULTS_DIR:-$R/out/queue/faults}; LANGKEY=${LANG_CUT:-en}
 mkdir -p "$OUT/logs" "$OUT/fallback" "$OUT/prev-films" "$OUT/ranges" "$SITE"
 log() {
   echo "$(date -u +%H:%M:%S) $*" | tee -a "$OUT/release.log"
@@ -150,9 +158,15 @@ one() { # nn id vid wh
   [ -s "$f" ] && [ -s "$f.patch.json" ] && return 0
   local dr=(); case "$DRIFT" in auto) dr=(--auto);; check) dr=(--drift);; esac
   log "start $nn $id $wh on $(base_of "$id" $wh | sed "s#$R/##")"
+  # the base's known render faults (out/queue/faults) ride along with this patch: this aspect's ranges = the film's + them
+  local rf=$OUT/ranges/$nn.txt ff=$FAULTS/$id-$LANGKEY-$wh.txt
+  if [ -z "${NO_FAULTSCAN:-}" ] && [ -s "$ff" ]; then
+    rf=$OUT/ranges/$nn-$wh.txt; { cat "$OUT/ranges/$nn.txt"; echo; cat "$ff"; } > "$rf"  # (echo: a last line without its newline)
+    log "note $nn $id $wh: re-renders the base's faults too ($(grep -cvE '^(#|$)' "$ff") ranges from ${ff#$R/})"
+  fi
   # a window of its own for the drift check and the render; rerun = resume from its work folder
   if (cd "$HERE" && python3 tools/mvqa/patchfilm.py --video "$vid" --master "$(base_of "$id" $wh)" --w "${wh%x*}" --h "${wh#*x}" --base "http://127.0.0.1:$PORT" \
-       --q "$(EXTRA_Q "$id")" --ranges-file "$OUT/ranges/$nn.txt" ${dr[@]+"${dr[@]}"} --workers "$WORKERS" --audio "$W/public/audio/$id.m4a" --out "$f" < /dev/null > "$OUT/logs/$nn-$wh.log" 2>&1); then
+       --q "$(EXTRA_Q "$id")" --ranges-file "$rf" ${dr[@]+"${dr[@]}"} --workers "$WORKERS" --audio "$W/public/audio/$id.m4a" --out "$f" < /dev/null > "$OUT/logs/$nn-$wh.log" 2>&1); then
     # no ranges given, and the drift check found nothing: this aspect stays as it is
     if [ ! -s "$f" ]; then cp -c "$(base_of "$id" $wh)" "$f" 2>/dev/null || cp "$(base_of "$id" $wh)" "$f"; log "note $nn $id $wh: nothing to patch"; return 0; fi
     log "done  $nn $id $wh: $(python3 -c "import json,sys;j=json.load(open(sys.argv[1]));print(f\"{j['patched_frames']} of {j['frames']} frames, packets {j['packets_identical_outside']} identical, {j['seconds']['total']} s\")" "$f.patch.json")"
@@ -172,8 +186,18 @@ for k,v in (j.get('changed_outside_ranges') or {}).items(): print('OUTSIDE',k,v)
     log "FAIL  $nn $id $wh: $(grep -m1 FAIL "$OUT/logs/$nn-$wh.log" | cut -c10-200) (logs/$nn-$wh.log)"
   fi
 }
+faultpass() { # nn id vid wh: scan the master just made; re-render its sure faults once (tools/mvqa/faultfix.sh)
+  local nn=$1 id=$2 vid=$3 wh=$4 f; f=$(out_of "$nn" "$id" "$wh")
+  [ -z "${NO_FAULTSCAN:-}" ] && [ -s "$f" ] && [ ! -f "$f.faults" ] || return 0
+  # the base the patch was built on (a full render has none): faultfix.sh names it in the fix's patch json
+  local fb=; [ "$(awk -F'\t' -v n="$nn" '$1==n{print $4}' "$OUT/films.tsv")" = full ] || fb=$(base_of "$id" "$wh")
+  FAULT_BASE=$fb bash "$HERE/tools/mvqa/faultfix.sh" "$f" "$id" -- --video "$vid" --w "${wh%x*}" --h "${wh#*x}" --base "http://127.0.0.1:$PORT" \
+    --q "$(EXTRA_Q "$id")" --workers "$WORKERS" --audio "$W/public/audio/$id.m4a" < /dev/null 2>> "$OUT/logs/$nn-$wh-faults.log" |
+    while read -r line; do log "${line%% *} $nn $id $wh: ${line#* }"; done
+}
+made() { [ -s "$1" ] && { [ -n "${NO_FAULTSCAN:-}" ] || [ -f "$1.faults" ]; }; }  # rendered, and scanned for faults
 todo=0
-while IFS=$'\t' read -r nn id vid aspect; do for wh in 1920x1080 1080x1920; do wants "$aspect" $wh && { f=$(out_of "$nn" "$id" $wh); [ -s "$f" ] || todo=$((todo + 1)); }; done; done < "$OUT/films.tsv"
+while IFS=$'\t' read -r nn id vid aspect; do for wh in 1920x1080 1080x1920; do wants "$aspect" $wh && { f=$(out_of "$nn" "$id" $wh); made "$f" || todo=$((todo + 1)); }; done; done < "$OUT/films.tsv"
 if [ "$todo" -gt 0 ]; then
   if [ ! -d "$W" ]; then git worktree add --detach "$W" "$SHA" >/dev/null; else git -C "$W" checkout -q --detach "$SHA"; fi
   [ -e "$W/node_modules" ] || ln -s "$R/node_modules" "$W/node_modules"
@@ -191,10 +215,10 @@ if [ "$todo" -gt 0 ]; then
   for wh in 1920x1080 1080x1920; do
     while IFS=$'\t' read -r nn id vid aspect; do
       wants "$aspect" $wh || continue
-      f=$(out_of "$nn" "$id" $wh); [ -s "$f" ] && continue
+      f=$(out_of "$nn" "$id" $wh); made "$f" && continue
       while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 3; done
-      if [ "$aspect" = full ]; then full_one "$nn" "$id" "$vid" $wh < /dev/null &
-      else one "$nn" "$id" "$vid" $wh < /dev/null &
+      if [ "$aspect" = full ]; then { full_one "$nn" "$id" "$vid" $wh; faultpass "$nn" "$id" "$vid" $wh; } < /dev/null &
+      else { one "$nn" "$id" "$vid" $wh; faultpass "$nn" "$id" "$vid" $wh; } < /dev/null &
       fi
     done < "$OUT/films.tsv"
   done
@@ -228,6 +252,19 @@ while IFS=$'\t' read -r nn id vid aspect; do
     if [ -z "${ALLOW_BLANK:-}" ]; then
       if ! hits=$(python3 "$HERE/tools/mvqa/blankscan.py" "$f" 2>>"$OUT/logs/blankscan.log"); then
         log "FAIL $nn $id $wh: blank frames at $(printf '%s\n' "$hits" | awk -F'\t' '$2=="BLANK"{printf "%s ", $4}')(add them to the ranges and rerun; a full render: remove the master to redo it)"; bad=1
+      fi
+    fi
+    # render faults left after one re-render (faultpass): FAIL, and back into the fault list for the next patch
+    if [ -z "${NO_FAULTSCAN:-}" ] && [ -f "$f.faults" ]; then
+      left=$(awk -F'\t' '$5=="sure"{printf "%s-%s %s, ", $1, $2, $4}' "$f.faults" | sed 's/, $//')
+      if [ -z "$DRY" ]; then
+        mkdir -p "$FAULTS"
+        if [ -n "$left" ]; then python3 "$HERE/tools/mvqa/faultscan.py" --ranges "$f.faults" > "$FAULTS/$id-$LANGKEY-$wh.txt"
+        else rm -f "$FAULTS/$id-$LANGKEY-$wh.txt"; fi
+      fi
+      if [ -n "$left" ]; then
+        if [ "${GATE:-}" = warn ]; then log "FAIL $nn $id $wh: faults left after a re-render: $left (GATE=warn: released anyway; listed for the next patch)"
+        else log "FAIL $nn $id $wh: faults left after a re-render: $left (listed for the next patch; GATE=warn releases it)"; bad=1; fi
       fi
     fi
   done
