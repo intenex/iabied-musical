@@ -91,7 +91,10 @@ const HOSTESS_TO = new THREE.Vector3(0, 0, -1.6);
 const STEP_LAG = 0.15;
 const STEP_DUR = 0.9;
 /** I6: close on the card (offset from her head, camera side) */
-const I6_CAM = { l: { off: new THREE.Vector3(0.1, -0.02, 1.35), fov: 30 }, p: { off: new THREE.Vector3(0.0, -0.1, 2.1), fov: 44 } };
+const I6_CAM = { l: { off: new THREE.Vector3(0.1, -0.02, 1.35), fov: 30 }, p: { off: new THREE.Vector3(0.0, -0.1, 2.35), fov: 44 } };
+/** I6: how far the close pushes in over the shot (m). 9:16 (sweep 10 r4): from 2.1 m with a 0.25 m push the rule card
+ *  slid off the right edge after a second ("ONLY TRICKS HUMA"); from 2.35 m with a small push it stays whole, with a margin */
+const I6_PUSH = { l: 0.25, p: 0.08 };
 /** I6: the point the close frames, between her head and the card's middle, as a fixed world point (round 3: the camera
  *  rode the live head and card anchors, so it fidgeted 2-6 px a frame as the card settled, 16.3-16.6; this is where they
  *  settle, from the camera probe) */
@@ -317,7 +320,7 @@ const section: CinemaSection = {
       const card = st.hostess.grip('L').pos.clone().add(new THREE.Vector3(0.15, 0.12, 0));
       const mid = I6_MID.clone();
       const u = easeInOutCubic(seg(t, RULE_AT, SKEP_AT));
-      pos = mid.clone().add(c.off).add(new THREE.Vector3(0, 0, -0.25 * u));
+      pos = mid.clone().add(c.off).add(new THREE.Vector3(0, 0, -I6_PUSH[k] * u));
       tgt = mid;
       fov = c.fov;
       aperture = 0.012;

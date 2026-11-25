@@ -32,6 +32,7 @@ Each is named at the top of its file with the reason in its comment; the progres
 | `VERDICT.kick/attack/tau` | `heroes/qz-podium.ts` | the camera's small flinch on the ✕ / ✓ | `kick` 0 for none |
 | `YES_KICK` | `sections/intro.ts` | I4's dip as YES bangs on (12.0) | `amount` 0 for none; a forward part stalls the pull-back |
 | `I6_MID` | `sections/intro.ts` | the fixed point I6's close (the rule card) frames, where her head and card settle | move it if the pose changes |
+| `I6_CAM`, `I6_PUSH` | `sections/intro.ts` | I6's close on her and the rule card: the camera's offset from `I6_MID` and lens per aspect, and how far it pushes in over the shot. 9:16 (sweep 10 r4): 2.35 m back with a 0.08 m push, so the card stays whole to the cut (from 2.1 m with 0.25 m it slid off the right edge: "ONLY TRICKS HUMA") | check 16.4 and 18.55 in 9:16: the card's right keyline inside the frame |
 | `SUPER_AFTER` | `sections/intro.ts` | THE HOSTESS super comes in this long after "hostess" ends (after the read-along line has left) | keep ≥ 0.7 |
 | `C4_CAM.p.fov` | `sections/ch1.ts` | the 9:16 DING close (lamp and bell both in frame) | |
 | `creep()` | `sections/v3.ts` | v3's slow creeps, eased in and out (they were linear: kinks at the cuts) | |
