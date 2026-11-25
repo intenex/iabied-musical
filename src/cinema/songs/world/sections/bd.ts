@@ -54,11 +54,13 @@ const YOUNG = 1.6;
 /** the book closes from "been" + a to the last "all"'s end + b; the lamp goes out from that end + c to the section end − d */
 const CLOSE = [0.0, 0.7] as const;
 const LAMP = [0.9, 0.25] as const;
-/** the slips: [from, to] as word keys + offsets (see slips()); each fades in and out over SLIP_FADE (short: a pale
- * slip fading over the dark atlas reads as a blank grey bar until it's nearly opaque), and where one slip takes over
- * another's box (THE WALL -> THEIR AI AND OURS) the new one is laid over the old, which stays until it's covered */
-const SLIP_FADE = 0.18;
-const SWAP_FADE = 0.15;
+/** the slips: [from, to] as word keys + offsets (see slips()). Each is LAID ON, not faded (sweep 10, round 4): it is
+ * uncovered left to right over SLIP_IN, whole and opaque where it shows, and leaves the same way over SLIP_OUT. A cream
+ * slip fading up over the dark atlas showed as an empty grey bar for a frame or two before its dark words could be
+ * seen (232.8, 237.9, 245.1, 246.2): it read as a blink. Where one slip takes over another's box (THE WALL -> THEIR
+ * AI AND OURS) the new one is laid over the old, which stays whole until it is covered and is then gone. */
+const SLIP_IN = 0.3;
+const SLIP_OUT = 0.26;
 /**
  * The camera's moves (camPlan), in seconds relative to their words: the rise to the Keeper lands `rise` after "AI";
  * the move across the gutter starts `wallFrom` after "right" ends and lands `wall` after "wall"; the move to the
@@ -234,10 +236,16 @@ const section: CinemaSection = {
     for (const s of slips()) {
       const B = !P && s.id === 'slip-aliens' ? SLIP_ALIENS_L : null;
       const box = B ? { x: cin.W * B.x, y: cin.H * B.y, w: cin.W * B.w, h: cin.H * B.h } : box0;
-      const fin = s.swapIn ? SWAP_FADE : SLIP_FADE;
-      const a = smooth(seg(t, s.from, s.from + fin)) * (1 - smooth(seg(t, s.to - SLIP_FADE, s.to)));
-      if (a <= 0) continue;
-      slip(c, box, s.text, { id: `world/bd/${s.id}`, reveal: a, alpha: a, voice: 'caption', sub: s.sub, size: P ? 50 : 56, maxLines: 2 });
+      // laid on from the left, taken off from the left (a slip that is covered by the next just stops: `covered`)
+      const kin = minJerk(seg(t, s.from, s.from + SLIP_IN));
+      const kout = s.covered ? (t >= s.to ? 1 : 0) : minJerk(seg(t, s.to - SLIP_OUT, s.to));
+      if (kin <= 0 || kout >= 1) continue;
+      c.save();
+      c.beginPath();
+      c.rect(box.x + box.w * kout - 1, box.y - 2, box.w * (kin - kout) + 2, box.h + 4);
+      c.clip();
+      slip(c, box, s.text, { id: `world/bd/${s.id}`, voice: 'caption', sub: s.sub, size: P ? 50 : 56, maxLines: 2 });
+      c.restore();
     }
   },
   // 9:16: the last line sits just under the book's edge in B5's pose (the place changes in the gap before it: PLACE_HOLD)
@@ -246,12 +254,12 @@ const section: CinemaSection = {
 export default section;
 
 /** the caption slips, each keyed to the words it explains */
-function slips(): { id: string; text: string; sub: string; from: number; to: number; swapIn?: boolean }[] {
+function slips(): { id: string; text: string; sub: string; from: number; to: number; covered?: boolean }[] {
   return [
     { id: 'slip-aliens', text: E_BD.slipAliens, sub: E_BD.slipAliensSub, from: T.ai, to: T.will + 0.2 },
     // THE WALL stays whole under THEIR AI AND OURS until it is covered (they share the box)
-    { id: 'slip-wall', text: E_BD.slipWall, sub: E_BD.slipWallSub, from: T.eaten, to: T.night + 0.9 + SWAP_FADE + SLIP_FADE },
-    { id: 'slip-peace', text: E_BD.slipPeace, sub: E_BD.slipPeaceSub, from: T.night + 0.9, to: T.that - 0.1, swapIn: true },
+    { id: 'slip-wall', text: E_BD.slipWall, sub: E_BD.slipWallSub, from: T.eaten, to: T.night + 0.9 + SLIP_IN, covered: true },
+    { id: 'slip-peace', text: E_BD.slipPeace, sub: E_BD.slipPeaceSub, from: T.night + 0.9, to: T.that - 0.1 },
     { id: 'slip-young', text: E_BD.slipYoung, sub: E_BD.slipYoungSub, from: T.never + 0.4, to: T.but - 0.2 },
   ];
 }
