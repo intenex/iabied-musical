@@ -82,12 +82,14 @@ const section: CinemaSection = {
     const vn = FROM_VIEW + (2 - FROM_VIEW) * (1 - Math.pow(1 - u, 2.2));
     // the farms hold until the sheds come for them: the estate is what "fewer farms" means now; View 2's field by the end of the flood
     const field = FARMS.from + (viewState(2).field - FARMS.from) * seg(t, T.then4, T.l4End);
-    view.update(chorusView(s, viewState(vn, { field, estate: estateFrontCh1(T, s), estateLit: estateLit(T, t, T.l4End) })), t);
     // the shot is picked on the frame's time, the move runs on the sub-frame's
     const E = ctx.cin.portrait ? ESTATE_SHOT.p : ESTATE_SHOT.l;
     const up = T.machines - ESTATE_SHOT.lead;
     const down = T.l5 - ESTATE_SHOT.lead;
-    if (sub.frameT >= up && sub.frameT < down) highCam(ctx.cin, poseOf(E.from), poseOf(E.to), seg(t, up + ESTATE_SHOT.moveIn, down - ESTATE_SHOT.moveOut));
+    const high = sub.frameT >= up && sub.frameT < down;
+    // from above the valley is printed as the main sheet is (wd-estate AERIAL_PRINT; `?wdaerial=0` is the flat map it was)
+    view.update(chorusView(s, viewState(vn, { field, estate: estateFrontCh1(T, s), estateLit: estateLit(T, t, T.l4End), aerial: high ? 1 : 0 })), t);
+    if (high) highCam(ctx.cin, poseOf(E.from), poseOf(E.to), seg(t, up + ESTATE_SHOT.moveIn, down - ESTATE_SHOT.moveOut));
     else chorusCam(ctx.cin, s, t);
     printGrade(ctx.cin);
     ctx.cin.scene.background = hdr(WD.washi);
