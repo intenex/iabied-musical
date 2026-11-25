@@ -60,7 +60,7 @@ const MAN_TONE = 0.3;
 export const WINDOW_KEY = {
   from: new THREE.Vector3(-0.02, 0.52, -0.66),
   aim: new THREE.Vector3(0.07, 0, -0.03),
-  angle: 0.15,
+  angle: 0.135,
   power: 3.0,
   color: new THREE.Color(1, 0.8, 0.52),
   soft: 5,
