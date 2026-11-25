@@ -31,10 +31,11 @@ export const CALLOUT_MIN_K = 2.2;
  * (pale steps, the cork board, white squares, paper, the pawn crowd): the lamp's pool ends above the line. `knee` is how
  * far down the fall-off it reaches `kneeA` of its strength (the lyric's first row stands about there). Each section names
  * its shots' strengths (0..1) in its own `GROUND_P` table; 16:9 has its own fixes and takes none of this.
- * `&ghground=0` on the URL shows the film without it.
+ * `&ghground=0` on the URL shows the film without it. A clean plate (`?lyrics=0`: the trailer's and the hero loops'
+ * shots) has no read-along, so it takes no ground either.
  */
 export const GROUND = { top: 0.7, knee: 0.34, kneeA: 0.86, rgb: '3,3,5' };
-export const GROUND_ON = !(typeof location !== 'undefined' && /[?&]ghground=0(&|$)/.test(location.search));
+export const GROUND_ON = !(typeof location !== 'undefined' && /[?&](ghground|lyrics)=0(&|$)/.test(location.search));
 /** draw the 9:16 lyric ground at strength `a` (0..1); `top` overrides GROUND.top for a line that stands higher or lower */
 export function lyricGround(c: CanvasRenderingContext2D, W: number, H: number, a: number, top = GROUND.top) {
   if (!GROUND_ON || a <= 0.01) return;
