@@ -163,6 +163,10 @@ const GROUND_P: Record<Span['shot'], [number, number, number]> = {
   vault: [0.3, 0.45, 0.7],
 };
 const GROUND_TOP_P = 0.74;
+/** sweep 10 round 4, both aspects: the captions keep the score's brackets round the echo ("CALL IT WHAT YOU WANT (IT WANTS)",
+ *  "IT WENT HARD (HARD), IT WENT HARD (HARD)"): as plain words it read as a typing mistake. The lyric kit's opt-in
+ *  `parens`; ja and zh-Hans carry full-width brackets in public/lyrics/<lang>/go-hard.json. false = the before */
+const ECHO_PARENS = lookFlag('ghparens');
 const SLAM_GAP = 0.55;
 /** how far the card's wings flex as it turns on its stand (x flipMotion's bend) */
 const CARD_FLEX = 0.8;
@@ -983,18 +987,18 @@ const section: CinemaSection = {
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
     switch (sp.shot) {
       case 'slam':
-        return { mode: 'quiet', place: P ? 0.92 : 0.92, theme: 'night', pulse };
+        return { mode: 'quiet', place: P ? 0.92 : 0.92, theme: 'night', pulse, parens: ECHO_PARENS };
       case 'card':
-        return { place: P ? 0.9 : 0.9, theme: 'night', pulse };
+        return { place: P ? 0.9 : 0.9, theme: 'night', pulse, parens: ECHO_PARENS };
       case 'open':
         // ch2's first word overlaps verse 1's last line: the lyric kit lifts the outgoing line out of the way
-        return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+        return { place: P ? 0.86 : 'low', theme: 'night', pulse, parens: ECHO_PARENS };
       case 'vault':
         // sweep 10 r3, 16:9: a touch left of centre, so the line's end stays on the squares (it ran onto the rail and
         // over its rank numeral at 36 s)
-        return { place: P ? 0.86 : 'low', x: P ? 0.5 : VAULT_LYRIC_X, theme: 'night', pulse };
+        return { place: P ? 0.86 : 'low', x: P ? 0.5 : VAULT_LYRIC_X, theme: 'night', pulse, parens: ECHO_PARENS };
       default:
-        return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+        return { place: P ? 0.86 : 'low', theme: 'night', pulse, parens: ECHO_PARENS };
     }
   },
 };
