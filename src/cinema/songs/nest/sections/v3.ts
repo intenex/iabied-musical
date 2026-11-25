@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, clamp01, shake, hit, path } from '../../../kit/anim.ts';
+import { easeIO } from '../../../kit/motion.ts';
 import { CnWorld, groundY, SKY, NIGHT_GRADE, type Clearing } from '../../../heroes/cn-world.ts';
 import { Nest, drawNote } from '../../../heroes/cn-nest.ts';
 import { MindInstrument, CompassFlock, compassReady, moonEnv, MindTrail, WarmStar, BIRD_STAR } from '../../../heroes/cn-compass.ts';
@@ -14,7 +15,7 @@ import { boulderGeometry, BOULDER_CROWN, stoneMaterial, V, h1 } from './v3-set.t
 import { FlockLedge, ledgeTopAt } from './v3-ledge.ts';
 import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { Festival, GRID, NEST_X, SLAB_TOP, GRID_AT } from './v3-fest.ts';
-import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, PART_DIR, PART_OPEN, DEST_AHEAD, flightPos, flightDir, coursePoints, type Who } from './v3-flight.ts';
+import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, PART_DIR, PART_OPEN, DEST_AHEAD, flightPos, flightDir, coursePoints, partSide, type Who } from './v3-flight.ts';
 
 /**
  * VERSE 3 · 100.6–144.3 · "Wisdom sharpens the answer" (builder D).
@@ -176,6 +177,15 @@ const E_LOOK = 4;
 const SPLIT_LAG = 0.05;
 /** D: how far (of the turn's bank) each bird banks toward its own side as the courses open on "part" (PART_OPEN) */
 const PART_BANK = 0.45;
+/**
+ * D, "and still they part" again (sweep 10 r4 critic #5: PART_OPEN did not read; seen from behind, the two flew off
+ * side by side all the way to the cut). In D only, each bird's course also swings out to its own side, square to the
+ * climb (her left, him right): `side` m (`sideP` in 9:16) by the cut to E, starting `from` s before "still", a quick
+ * start and a long soft arrival (`ease`), its heading turned along the swing and its bank raised to `bank` of the
+ * turn's. E's courses, trails and first frame are untouched (another camera: the cut hides the hand-over).
+ * `?cnpartd=0` = before.
+ */
+const PART_D = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnpartd') === '0'), side: 0.6, sideP: 0.13, from: 0.1, ease: [1.5, 2.4] as [number, number], bank: 0.8 };
 /** D: lift-off starts this long before "and" */
 const LIFT_LEAD = 0.15;
 /** D/E: each bird's flight: [start of the shared climb, split, arrival] keyed to words below */
@@ -680,6 +690,10 @@ const section: CinemaSection = {
         const b = who === 'him' ? W.him : W.her;
         const uu = flightU(who, t);
         const p = flightPos(who, uu);
+        // PART_D: in D each swings out to its own side from "still" (posD: the course plus the swing, for the heading)
+        const partK = (tt: number) => (s === 'D' && PART_D.on ? (cin.portrait ? PART_D.sideP : PART_D.side) * easeIO(seg(tt, T.still - PART_D.from, shotEnd('D')), PART_D.ease[0], PART_D.ease[1]) : 0);
+        const posD = (tt: number) => flightPos(who, Math.min(flightU(who, tt), 0.97)).addScaledVector(partSide(who), partK(tt));
+        p.addScaledVector(partSide(who), partK(t));
         const lift = T.and - LIFT_LEAD;
         const arrive = who === 'her' ? T.river + 0.45 : T.home + 0.45;
         // both stand in profile facing into the wind (beaks toward -x)
@@ -692,10 +706,12 @@ const section: CinemaSection = {
         const liftAt = (u: number): BirdPose => ({ t, pos: p, yaw: into, action: 'liftoff', u });
         // the wingbeat clip carries on from where the lift-off left it (no pop at the hand-over)
         const clipT = 1.32 + 0.2 * tEnd + (t - tEnd) * FLAP + (who === 'him' ? 0 : 0.21);
-        const d = flightDir(who, Math.min(uu, 0.97));
+        const d = partK(t) > 0 ? posD(t + 0.03).sub(posD(t - 0.03)).normalize() : flightDir(who, Math.min(uu, 0.97));
         const bank = who === 'her' ? -0.35 : 0.35;
         // each banks a little toward its own side as the courses open on "part" (PART_OPEN), then the turn at "One"
-        const opening = PART_OPEN.split > 0 ? PART_BANK * smooth(seg(t, T.part - 0.15, T.part + 0.45)) * (1 - smooth(seg(t, T.one1, T.one1 + 0.5))) : 0;
+        const opening0 = PART_OPEN.split > 0 ? PART_BANK * smooth(seg(t, T.part - 0.15, T.part + 0.45)) * (1 - smooth(seg(t, T.one1, T.one1 + 0.5))) : 0;
+        // PART_D: the bank comes with the swing, from "still"
+        const opening = s === 'D' && PART_D.on ? Math.max(opening0, PART_D.bank * smooth(seg(t, T.still - PART_D.from, T.still + 0.35))) : opening0;
         const turning = Math.max(opening, smooth(seg(t, T.one1, T.one1 + 0.6)) * (1 - smooth(seg(t, T.one1 + 0.6, T.one1 + 1.6))));
         const flying: BirdPose = { t, pos: p, yaw: Math.atan2(d.x, d.z), pitch: Math.asin(Math.max(-0.5, Math.min(0.5, d.y))) * 0.5, roll: bank * turning, action: 'fly', clipT };
         const landU = seg(t, arrive - 0.35, arrive + 0.1);
