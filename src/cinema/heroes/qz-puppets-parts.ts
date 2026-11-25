@@ -169,7 +169,7 @@ export interface PuppetParts {
   bones: Record<'hips' | 'spine' | 'chest' | 'neck' | 'head' | 'upperL' | 'foreL' | 'handL' | 'upperR' | 'foreR' | 'handR' | 'thighL' | 'shinL' | 'thighR' | 'shinR', THREE.Bone>;
   anchors: Record<'head' | 'eyes' | 'mouth' | 'chest' | 'top' | 'handL' | 'handR' | 'card' | 'mic' | 'feet' | 'gripL' | 'gripR', THREE.Object3D>;
   face(f: FaceState): void;
-  props(p: { card: number; cardText?: string; cardOut?: number; mic: boolean; t: number }): void;
+  props(p: { card: number; cardText?: string; cardOut?: number; cardFill?: number; mic: boolean; t: number }): void;
   /** finger shape; wrist = the hand bone's local rotation (keeps the hand's forearm stub along the forearm) */
   setHand(side: Side, h: HandShape, wrist?: THREE.Quaternion): void;
   spheres(): Sphere[];
@@ -500,6 +500,10 @@ function buildHandRig(geo: THREE.BufferGeometry, mat: THREE.Material, side: Side
 // ---------------------------------------------------------------- the question card
 const cardTex = new Map<string, THREE.Texture>();
 export const CARD = { w: 0.2, h: 0.27, t: 0.003 };
+/** the card's shadow side (pose.cardFill, 0..1; default 0 = none): card stock passes and bounces light, so a face
+ *  turned from every lamp still reads as the cream card, not as a black slab. `tint` is the bounce's colour (the gold
+ *  curtain and floor), multiplied by the card's own print at the pose's level. */
+export const CARD_FILL = { tint: '#FFDCA8' };
 
 /** the question card's face for `text` ('QUESTION' over the big number, or 'HEAD\nBIG'), cached per page */
 export async function cardTexture(text: string) {
@@ -704,6 +708,10 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
   const cardMat = physical(env, { color: lin(QZ.cream), roughness: 0.7, envI: 0.12 });
   const faceMat = physical(env, { color: 0xffffff, roughness: 0.62, sheen: 0.2, envI: 0.12 });
   const backMat = physical(env, { color: lin(QZ.turquoise), roughness: 0.6, envI: 0.12 });
+  faceMat.emissive = lin(CARD_FILL.tint);
+  backMat.emissive = lin(QZ.turquoise).multiply(lin(CARD_FILL.tint));
+  cardMat.emissive = lin(QZ.cream).multiply(lin(CARD_FILL.tint));
+  faceMat.emissiveIntensity = backMat.emissiveIntensity = cardMat.emissiveIntensity = 0;
   // the card in the frame of its held edge: +Y its face normal, +Z up the card from the held edge
   const card = new THREE.Group();
   const cardBody = new THREE.Mesh(new THREE.BoxGeometry(CARD.w, CARD.t, CARD.h), [cardMat, cardMat, faceMat, backMat, cardMat, cardMat]);
@@ -828,9 +836,15 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
           if (tx) {
             cardShown = text;
             faceMat.map = tx;
+            faceMat.emissiveMap = tx;
             faceMat.needsUpdate = true;
           } else void cardTexture(text);
         }
+        // the shadow side's bounce (CARD_FILL): the card's own print and colours, dim and warm
+        const fill = Math.max(0, p.cardFill ?? 0);
+        faceMat.emissiveIntensity = fill;
+        backMat.emissiveIntensity = fill;
+        cardMat.emissiveIntensity = fill;
       }
       // ---- the mic: through the right fist, the grille out of the thumb side
       const hr = hands.R;

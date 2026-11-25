@@ -123,6 +123,17 @@ const APERTURE = { wide: 0.016, close: 0.006, macro: 0.0012 };
  * level multiplies the follow lamp (heroes/qz-studio.ts LAMPS.follow); y is the pool's aim height (m), radius its size.
  */
 const B1_FOLLOW = { level: 0.55, y: 1.45, radius: 0.75 };
+/**
+ * A and B1 (sweep 10 r4): the question-three card. The lens is at her right and sees the card's underside, which no
+ * lamp reaches: it rendered as a solid black slab. Now she reads it (`face` 'her': the printed side toward her and the
+ * lens) and the shadow side takes the set's bounce (`fill`, heroes/qz-puppets-parts.ts CARD_FILL): the same cream card
+ * with its red 3, dim. `&qzcard3=0` on the studio URL shows the old slab.
+ */
+const CARD3 = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzcard3') !== '0',
+  face: 'her' as const,
+  fill: 0.42,
+};
 /** D1 "Look outside!": the follow's level on her with the banks down for the daylight: without it she was a grey shape against the sun as she sang (sweep 8) */
 const D1_FOLLOW = 0.42;
 /**
@@ -411,6 +422,7 @@ const section: CinemaSection = {
         [T.blade + 0.6, 'present'],
       ]),
       card: lift >= 1 ? 3 : 0,
+      ...(CARD3.on && (shot === 'A' || shot === 'B1') ? { cardFace: CARD3.face, cardFill: CARD3.fill } : {}),
       // (to the door: the eyes lead the turn and the head follows eased; a switched look snapped her head at turn 0.3)
       ...(shot === 'A' || shot === 'B1' ? { look: c.pos } : { lookKeys: [[0, new THREE.Vector3(3.6, 1.5, 1.1)], [T.look - TURN_LEAD + 0.1 * TURN, toDoor]] as [number, THREE.Vector3][] }),
       smile: shot === 'D1' ? 1 : 0.6,
