@@ -47,6 +47,12 @@ const LAYOUT = {
 };
 /** the official's x from the report in the current aspect (LAYOUT.port.dx in 9:16, OFFICIAL.dx in 16:9) */
 let OFF_DX = 0.02;
+/** (sweep 10, round 4, critic #9) where his LEFT palm rests in 9:16 (x from the report, m; 16:9 keeps REST.palm.x). At
+ *  REST.palm.x (0.24) the tall frame's right edge cut the hand at the knuckles: four fingers came in from the edge with no
+ *  arm, one of them dark, for the whole shot. Here it rests wholly outside the tall frame, in front of his left shoulder,
+ *  and comes in over the report only for the sweep on "Brushed aside" (0.24 = before) */
+const REST_PALM_X_PORT = 0.36;
+let REST_PALM_X = 0.24;
 let REPORT_AT = LAYOUT.land.report.clone();
 let STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
 /** the stamp: how high it hovers before the blow, its turn (matches the impression's), the knob's top above its face */
@@ -306,6 +312,7 @@ export class Desk {
     const L = portrait ? LAYOUT.port : LAYOUT.land;
     REPORT_AT = L.report.clone();
     OFF_DX = portrait ? LAYOUT.port.dx : OFFICIAL.dx;
+    REST_PALM_X = portrait ? REST_PALM_X_PORT : REST.palm.x;
     STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
     const s = this.gauge.size;
     this.gauge.group.position.set(L.gauge.x, TOP + s.h / 2 + 0.01, L.gauge.z - s.d);
@@ -347,7 +354,7 @@ export class Desk {
     const rise = minJerk(seg(t, tR, tR + SWEEP.follow + 0.15));
     const palmY = TOP + 0.006 + PALM.above;
     const edgePlan = new THREE.Vector3(REPORT_AT.x + 0.105 - PALM.inset - handX, palmY + REST.settle * Math.sin(Math.PI * rise), REPORT_AT.z + 0.02 + 0.06 * clamp01(handX / SWEEP.push));
-    const restL = new THREE.Vector3(REPORT_AT.x + REST.palm.x, palmY, REPORT_AT.z + REST.palm.z);
+    const restL = new THREE.Vector3(REPORT_AT.x + REST_PALM_X, palmY, REPORT_AT.z + REST.palm.z);
     if (reach < 1) {
       edgePlan.copy(restL.lerp(edgePlan, reach));
       edgePlan.y += REST.hop * Math.sin(Math.PI * reach);

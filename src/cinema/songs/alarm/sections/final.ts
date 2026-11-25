@@ -3,7 +3,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { houseGrade } from '../../../heroes/al-house.ts';
 import { REEL } from '../look.ts';
 import { getStage, type EStage } from './e-stage.ts';
-import { shotsFor, camAt, type Shot } from './e-cam.ts';
+import { shotsFor, camAt, AL_LIT, LIT, type Shot } from './e-cam.ts';
 
 /**
  * FINAL · 173.98–207.50 · LIVE: THE HOUSE IS ON FIRE (builder E). Storyboard: docs/storyboard-16.md › FINAL.
@@ -48,6 +48,9 @@ export const LYRIC = {
   card: { land: 0.885, port: 0.86 },
   /** the knob shot (F2): his hand and the gauge are low in the frame; the slide sits high */
   knob: { land: 0.13, port: 0.12 },
+  /** (sweep 10, round 4, critic #7) the first colour shot (F0): he is the only thing on the stage and the slide lay across
+   *  his thighs. It sits high, on the plain cloth of the screen above the burn hole; `null` = low, as before */
+  first: { land: 0.13, port: 0.12 } as { land: number; port: number } | null,
 };
 
 interface St {
@@ -82,6 +85,13 @@ const section: CinemaSection = {
     ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     houseGrade(ctx.cin, { exposure: GRADE.exposure * cam.exposure, bloom: GRADE.bloom * cam.glow });
     ctx.cin.grade.halation = GRADE.halation * cam.glow;
+    // (sweep 10, round 4) the shots that hold his face before the fire: the film's tight halation in place of the wide
+    // glow that veiled him (e-cam.ts LIT); it fades out as a shot's glow rises (F7's pull back)
+    const lit = AL_LIT ? Math.min(1, Math.max(0, (LIT.until - cam.glow) / (LIT.until - LIT.glow))) : 0;
+    if (lit > 0) {
+      ctx.cin.grade.halo = LIT.halo * lit;
+      ctx.cin.grade.haloRadius = LIT.haloRadius;
+    }
   },
   shutter: (ctx, t) => {
     const s = ST.get(ctx);
@@ -98,6 +108,7 @@ const section: CinemaSection = {
     const id = camAt(shotsOf(s, P), t, t).id;
     if (id.startsWith('F4') || id.startsWith('F5') || id.startsWith('F8a')) return { ...REEL, place: P ? LYRIC.card.port : LYRIC.card.land };
     if (id.startsWith('F2')) return { ...REEL, place: P ? LYRIC.knob.port : LYRIC.knob.land };
+    if (id.startsWith('F0') && LYRIC.first) return { ...REEL, place: P ? LYRIC.first.port : LYRIC.first.land };
     return { ...REEL, place: 'low' };
   },
 };
