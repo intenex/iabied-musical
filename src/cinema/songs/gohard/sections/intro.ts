@@ -72,6 +72,13 @@ const KIT_VANISH_AFTER = 0.7;
 const KIT_VANISH_BEFORE = 0.3;
 const KIT_APPEAR_LEAD = 0.4;
 const S4A_LOOK_GAP = 0.02;
+/** sweep 10 round 4, 16:9: "Nah. Watch it." keeps S4a's place and white type, up in the dark at the top left, through
+ *  the cut to the board (S4b). It used to drop onto the chequered board in dark ink: "Nah." on a white square, "Watch"
+ *  navy on a navy one. 9:16 keeps its line on the dark table edge under the board. `&ghnah=0` shows the before */
+const NAH_STAYS_UP_L = !(typeof location !== 'undefined' && /[?&]ghnah=0(&|$)/.test(location.search));
+/** ...and where it stands across the frame there (0..1; it was 0.3): a touch left, so the lamp's brass arm, which swings
+ *  past at 13.6-13.9, stays clear of the line's last word */
+const NAH_X_L = NAH_STAYS_UP_L ? 0.23 : 0.3;
 /** the machine's move on "solves problems": lands this long after "problems" */
 const MOVE1_AFTER = 0.3;
 /** the Student's knight lands this long after "Nah." (pushed by his finger over KNIGHT_DUR) */
@@ -620,10 +627,10 @@ const section: CinemaSection = {
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
-    if (T && t >= T.s4b) return { font: 'sans', place: P ? 0.86 : 0.88, theme: 'paper', scale: 1.15 };
-    // S4a: up in the dark curtain at the top left, clear of the board, the knight and the Student
+    if (T && t >= T.s4b && (P || !NAH_STAYS_UP_L)) return { font: 'sans', place: P ? 0.86 : 0.88, theme: 'paper', scale: 1.15 };
+    // S4a (and, in 16:9, S4b: NAH_STAYS_UP_L): up in the dark curtain at the top left, clear of the board, the knight and the Student
     const up = T ? Math.min(Math.min(T.allEnd + KIT_VANISH_AFTER, T.nah - KIT_VANISH_BEFORE) + S4A_LOOK_GAP, T.nah - KIT_APPEAR_LEAD) : 0;
-    if (T && t >= up) return { font: 'sans', place: P ? 0.2 : 'high', x: P ? 0.5 : 0.3, theme: 'night', scale: 1.15 };
+    if (T && t >= up) return { font: 'sans', place: P ? 0.2 : 'high', x: P ? 0.5 : NAH_X_L, theme: 'night', scale: 1.15 };
     return { font: 'serif', place: P ? 0.84 : 0.86, theme: 'night', scale: 1.08 };
   },
 };
