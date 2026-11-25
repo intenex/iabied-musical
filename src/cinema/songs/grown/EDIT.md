@@ -133,7 +133,7 @@ Bridge cuts are set in `bridge.ts` from line onsets:
 | time (s) | section / shot | on screen | lyric | file · function | copy | key constants |
 |---|---|---|---|---|---|---|
 | 172.53–198.31 | ch3 | the chorus at maximum: no "It talks"; colossal creature, all eleven eyes | as chorus 1 (no "It talks") | `chorus.ts` (variant `v = 2`) | as chorus 1 | `IT_LEAD_NO_PICKUP` |
-| 198.31–215.00 | drop3 tower | the chant stacks into a tower: one ring of WE DON'T KNOW WHAT WE MADE per repetition, word by word; rings turn against each other; the shoggoth rises behind, one eye per chant (an eye's callout shows only while the rings aren't in front of it: `behindRings`) | We don't know what we made ×9 (tier 0 slams in on the downbeat; then 198.55, 200.39, 202.23, 204.07, 205.91, 207.75, 210.50, 212.32) | `drop-tower.ts` · `Tower.setup/update/hud` | `TOWER.phrase`, `SHARED.eyeLabels` | `TOWER_REPEAT_IN_PLACE` (in `drop.ts`: each repeat of the chant replaces the read-along line in place, one row, instead of stacking a second identical row), `EYE_ORDER`, `GRADE`, `FALL_TIP` / `FALL_ROLL` (how a letter falls in: it tips back about its own baseline and barely rolls, so it never swings through its neighbours), `LAND_REBOUND` (lands on the ring below and rebounds up, never sinks into it) |
+| 198.31–215.00 | drop3 tower | the chant stacks into a tower: one ring of WE DON'T KNOW WHAT WE MADE per repetition, word by word; rings turn against each other; the shoggoth rises behind, one eye per chant (an eye's callout shows only while the rings aren't in front of it: `behindRings`) | We don't know what we made ×9 (tier 0 slams in on the downbeat; then 198.55, 200.39, 202.23, 204.07, 205.91, 207.75, 210.50, 212.32) | `drop-tower.ts` · `Tower.setup/update/hud` | `TOWER.phrase`, `SHARED.eyeLabels` | `TOWER_REPEAT_IN_PLACE` (in `drop.ts`: each repeat of the chant replaces the read-along line in place, one row, instead of stacking a second identical row), `EYE_ORDER`, `GRADE`, `FALL_TIP` / `FALL_ROLL` (how a letter falls in: it tips back about its own baseline and barely rolls, so it never swings through its neighbours), `LAND_REBOUND` (lands on the ring below and rebounds up, never sinks into it); `CAPTION_KEEPOUT` (9:16: a letter in the air stays in the dark until it has fallen clear of the read-along row; `?towerkeep=0` = before) |
 | 215.00–218.53 | drop3 tail | letters shake loose, turn into DNA (A C G T) and fall like sparks; fade | (backing chant) | `drop-tower.ts` · `update` (`dt > 0` branch) | `TOWER.dna` | `SPILL_NOT_BEFORE`, `SPILL_AFTER_FULL`, `SPILL_POP` / `SPILL_OUT` (each letter pops up and out first, so it clears the ring below before falling past it) |
 | 218.53–221.32 | outro | the typewriter and lamp, tiny in the dark; "Nobody knows" types itself, no hands | Nobody knows | `outro.ts` · `buildStrikes`, `update` | `OUTRO.hud` | `FB_RET`, `RETURN_AFTER`, `GRADE` |
 | 221.32–225.42 | outro | carriage return; the second "Nobody knows"; the camera settles on the m's column; end card from 224.52 | Nobody knows | `outro.ts` · `carriageX`, `hud` | `OUTRO.endCard` | `FB_L2`, `DESCENT_SMOOTH`, `DESCENT_SMOOTH_EASE` |
@@ -245,6 +245,13 @@ Lines take the look of the section that owns them, so a pickup pre-rolling under
 | intro, outro | on the paper |
 
 Change the returned object for the shot (it branches on the same shot times as the table). Don't move a line mid-shot: consecutive lines overlap in time.
+
+**Keep falling things out of the read-along row (drop 3's tower).** `CAPTION_KEEPOUT` at the top of `sections/drop-tower.ts`:
+- `bottom`: how far down the frame the keep-out reaches (a fraction of the height; the 9:16 row sits at 0.14). A letter in the air is not drawn while its top is above this line
+- `soft`: the stretch of frame under that line over which the letter comes out of the dark
+- `landBy`: the last part of the fall that is always fully drawn, so no letter can land unseen (keep the rings below `bottom`)
+- `portrait` / `wide`: which aspects use it (16:9's row is narrower and the letters pass beside it, so it is off there)
+- to see the fall as it was: add `&towerkeep=0` to the studio URL, or `--q '&towerkeep=0'` to `render/frames.ts`
 
 ### 3.6 Change samples or shutter
 `samples` (sub-frames per frame) and `shutter` (fraction of a frame, default 0.5) are per section. Several grown sections set `section.samples` in `prepare` per shot:

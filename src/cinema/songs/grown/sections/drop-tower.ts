@@ -48,6 +48,17 @@ const LAND_REBOUND = 0.25; // the spring's overshoot, kept only above the rest l
 /** the tail: a letter shakes along its own radius, pops up and out, tips outward as it falls */
 const SPILL_POP = [0.9, 1.2]; // upward speed (min, + hash x range)
 const SPILL_OUT = [2.0, 2.5]; // outward speed (min, + hash x range)
+/** `?towerkeep=0` on the studio URL (or `--q '&towerkeep=0'` on a render) shows the fall as it was: letters drop through the read-along row */
+const CAPTION_KEEPOUT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('towerkeep') !== '0';
+/**
+ * The read-along row's keep-out (sweep 10 round 4). A letter falls into its ring from far above, and in the tall frame the
+ * camera looks up from the floor, so that fall crossed the caption row: a blurred "DE" sat on the row's "WE" (199.9), blocks
+ * touched "MADE" (200.45, 207.2). Now a falling letter stays in the dark while any of it is above `bottom` (a fraction of the
+ * frame's height, just under the row) and comes out of the dark over the next `soft` of the frame as it falls clear. Landed
+ * letters are never touched, and the last `landBy` of the fall is always fully drawn, so nothing can land unseen.
+ * `portrait` / `wide` switch it per aspect (16:9's row is narrower and the letters pass beside it: off).
+ */
+const CAPTION_KEEPOUT = { portrait: true, wide: false, bottom: 0.175, soft: 0.07, landBy: 0.2, radius: 0.75 };
 /** which shoggoth eye opens on each chant, in order (eye 0, the big one, last) */
 const EYE_ORDER = [1, 2, 4, 3, 5, 6, 7, 8, 0];
 /** the storm grade; kick, snare and the entrance hit ride on it in update */
@@ -328,6 +339,8 @@ export class Tower {
     const tierRot = (T: Tier) => this.rotAt(T, t);
     // ---- letters
     let landingFlash = 0;
+    /** letters still in the air this sub-frame (for the caption row's keep-out, applied once the camera is set) */
+    const falling: { L: TLetter; c: THREE.Vector3; rad: number; fall: number }[] = [];
     for (const L of this.letters) {
       const T = this.tiers[L.tier];
       const s = T.h;
@@ -380,6 +393,7 @@ export class Tower {
       q.setFromEuler(e.set(tip, Math.PI / 2 - phi, roll, 'YXZ'));
       // letter origin is its left baseline: shift so the centre sits on the ring
       const center = new THREE.Vector3(px, py, pz);
+      if (t < a) falling.push({ L, c: new THREE.Vector3(px, py + 0.5 * sc, pz), rad: CAPTION_KEEPOUT.radius * sc * Math.max(1, L.w), fall });
       v.set(-L.w * sc * 0.5, 0, 0).applyQuaternion(q);
       m.compose(center.add(v), q, new THREE.Vector3(sc, sc, sc));
       L.mesh.matrix.copy(m);
@@ -483,6 +497,23 @@ export class Tower {
     const look = new THREE.Vector3(0, lookY, 0);
     const roll = noise1(t * 0.35, 7) * 0.04 + (1 - entry) * 0.15;
     cin.shot(pos, look, { fov: (portrait ? 60 : 44) + 4 * kick + 10 * (1 - entry), focus: pos.distanceTo(new THREE.Vector3(0, lookY, 0)) - 2, aperture: lerp(0.06, 0.1, full), roll });
+    // ---- the caption row's keep-out: a letter in the air is unseen until it has fallen clear of the read-along row
+    if (CAPTION_KEEPOUT_ON && (portrait ? CAPTION_KEEPOUT.portrait : CAPTION_KEEPOUT.wide)) {
+      const K = CAPTION_KEEPOUT;
+      const tanHalf = Math.tan((cin.lens.fov * Math.PI) / 360);
+      for (const F of falling) {
+        const P = cin.project(F.c);
+        if (!P.visible) continue;
+        const radPx = (F.rad / (Math.max(0.5, cin.camera.position.distanceTo(F.c)) * tanHalf)) * cin.H * 0.5;
+        const top = (P.y - radPx) / cin.H;
+        const clear = smooth(seg(top, K.bottom, K.bottom + K.soft));
+        const op = Math.max(clear, smooth(seg(F.fall, 1 - K.landBy, 1)));
+        F.L.mat.uniforms.uOpacity.value = op;
+        F.L.mat.transparent = op < 1;
+        F.L.mat.depthWrite = !F.L.mat.transparent;
+        F.L.mesh.visible = op > 0.002;
+      }
+    }
     ;(this.core.material as THREE.ShaderMaterial).uniforms.uH.value = by;
     ;(this.core.material as THREE.ShaderMaterial).uniforms.uAmt.value = (0.6 + 0.9 * kick + 0.5 * full) * (1 - tail);
     ;(this.core.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
