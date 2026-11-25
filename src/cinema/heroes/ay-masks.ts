@@ -567,7 +567,15 @@ export interface MaskLook {
   under?: number;
   /** a soft bounce light from below, as a fraction of the key (shows the underside's form) */
   belly?: number;
+  /** the human mask carved as one of the set (sweep 10 round 4): closed lids with a drawn lash line (LASH), no blank eye */
+  carved?: number;
 }
+/**
+ * the carved human mask's lash line (look.carved): one fine incised arc under each closed lid. `y` = how far under the
+ * eye's centre (m), `bow` = how far its ends turn up (1/m: a quiet, content curve), `w` = half width (m), `len` = half
+ * length (m), `dark` = what is left of the lacquer in the line (0 = black).
+ */
+export const LASH = { y: 0.026, bow: 4.5, w: 0.0034, len: 0.056, dark: 0.2 };
 export interface MaskEye {
   /** the right eye's centre (the left mirrors it) and radius */
   x: number;
@@ -915,7 +923,10 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
       float sw = max(sdl * (1.0 - uSrcW) + uSrcW, 0.0);
       col += alb * uSrcC * sw * sw * mix(0.4, 1.0, vAO) * (1.0 - 0.6 * wEye);
       // (the glaze's point highlight; where the glaze mirrors the cube itself (uMirC, below) that image is the highlight)
+      // (a carved, lacquered mask has a satin polish, no glaze: no point highlight)
+    #if CARVED == 0
       if(uMirC.r + uMirC.g + uMirC.b <= 0.0) col += uSrcC * pow(max(dot(n, normalize(sl + v)), 0.0), 160.0) * 1.6 * mix(0.25, 1.0, vAO) * (1.0 - wMouth);
+    #endif
       col += uSrcC * pow(1.0 - nv, 3.0) * max(sdl, 0.0) * 0.6 * (1.0 - wMouth);
       // the oculus above silvers the crown's edge, so the head stands off the dark
       col += uSrcC * 0.5 * pow(1.0 - nv, 2.5) * smoothstep(0.1, 0.8, n.y);
@@ -994,6 +1005,14 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float ld = abs(vL.y - (-0.37 + 0.032 * lx * lx));
     float lip = (1.0 - smoothstep(0.0028, 0.0048 + 1.5 * fwidth(vL.y), ld)) * (1.0 - smoothstep(0.86, 0.96, lx)) * smoothstep(0.36, 0.42, vL.z) * (1.0 - wMouth);
     col = mix(col, col * 0.12, lip);
+  #if CARVED == 1
+    // ---- the closed lids' lash line (LASH): a fine incised arc under each lid, its ends turned up a little
+    vec2 lq = vec2(abs(vL.x) - uEye.x, vL.y - (uEye.y - ${LASH.y.toFixed(4)}));
+    float lyy = lq.y - ${LASH.bow.toFixed(3)} * lq.x * lq.x;
+    float lash = (1.0 - smoothstep(${LASH.w.toFixed(4)}, ${LASH.w.toFixed(4)} + 0.002 + 1.5 * fwidth(vL.y), abs(lyy)))
+               * (1.0 - smoothstep(${(LASH.len * 0.8).toFixed(4)}, ${LASH.len.toFixed(4)}, abs(lq.x))) * smoothstep(0.3, 0.36, vL.z);
+    col = mix(col, col * ${LASH.dark.toFixed(3)}, lash);
+  #endif
     // ---- the glaze mirrors a lit box (the outro's close: the AI's cube, seen in our porcelain face). The reflected view
     //      ray's closest approach to the box (world centre uMirP, half extents uMirH) gives the box's image in the glaze,
     //      its edges softened by the glaze's slight blur (an angle x the distance, so the mesh's facets never show in it):
@@ -1056,7 +1075,7 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
   const C = (h: number) => new THREE.Color(h).convertSRGBToLinear();
   const k = L.key ?? KEY_DIR;
   return new THREE.ShaderMaterial({
-    defines: { KIND: L.kind, CLAY: CLAY_DEV },
+    defines: { KIND: L.kind, CLAY: CLAY_DEV, CARVED: L.carved ? 1 : 0 },
     uniforms: {
       ...o.rig,
       uCol: { value: o.col.clone() },

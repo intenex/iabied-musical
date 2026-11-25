@@ -19,8 +19,8 @@ Each builder's section below has the full per-shot table (time, file, copy group
 | 89.26–113.2 | v2: the balance, beaver vs human, the works, PREDICT + STEER, the yellow light, routes, the zillion hands, the special power | [Verse 2 (builder D)](#verse-2-builder-d) |
 | 113.2–124.0 | ch2: ERADICATED, IT'S THE WIRING, the board lights, last AND YET gutters the candles | [Choruses (builder C)](#choruses-builder-c) |
 | 124.0–154.04 | bridge: the new player, the mirror card, 10,000× faster, statues, Einstein copies, memory, self-rewrite, six-finger hands, the chips | [Bridge (builder E)](#bridge-builder-e) |
-| 154.04–173.85 | ch3: human masks in the gods' seats, the player, the skeptics' cards flipped, the forecasts, the held blue AND YET | [Choruses (builder C)](#choruses-builder-c) |
-| 173.85–209.81 | outro: the ember, the AI's move, "bag", we peer at the board, the crane, "Said the AI" | [Intro / Outro (builder A)](#intro--outro-and-the-gods-table-builder-a) |
+| 154.04–173.85 | ch3: the carved human masks (gold on oval boards, on brass chains) in the gods' seats, the player, the skeptics' cards flipped, the forecasts, the held blue AND YET | [Choruses (builder C)](#choruses-builder-c) |
+| 173.85–209.81 | outro: the ember, the AI's move, "bag", we peer at the board (the masks named once: THE HUMAN-GODS), the crane as the masks are hoisted out, "Said the AI" | [Intro / Outro (builder A)](#intro--outro-and-the-gods-table-builder-a) |
 
 Shared kit used everywhere: the read-along (`src/cinema/kit/lyrics.ts`, each section's `lyrics()` look), `hud.ts` callouts, `kit/verdict.ts` chips (bridge S10).
 
@@ -42,6 +42,16 @@ Shared kit used everywhere: the read-along (`src/cinema/kit/lyrics.ts`, each sec
 
   The sculpt re-meshes at page load (~4 s, console `[pieces] modern human meshed`).
 - **Stepped copies in a shallow-focus shot** (a far candle shows as 8–12 separate flames): raise that section's `samples` through the shot (e.g. `TAIL_SAMPLES` in chorus.ts) or narrow the aperture. Release renders use `--q '&spp=3'` (see docs/07-cinema.md).
+
+## Sweep 10, round 4 (2026-11-25): the human-gods' masks as carved things, the last shot's room
+- **Look: the carved human masks (`?hmask=0` on the URL shows the before).** `HUMAN_CARVED` and the constants under it in `sections/table-masks.ts`: each human mask is one more mask of the gods' set (carved wood, a gold-ochre lacquer over red bole, gold leaf on the high points), built as an oscillum: the face in relief on an oval board with a gilt bead, hung from two brass straps. They were bare porcelain faces (flesh at 155, silver at 187, cream at 204).
+  - the board: `HUMAN_PLAQUE` (`rx`, `ry` half sizes, `bead` the rim's radius, `thick`). Wider `rx`/`ry` shows more black ground round the face (raise the sculpt's `min`/`max` bounds with it).
+  - the straps and chains: `HUMAN_STRAP` (table-masks.ts), `HUMAN_CHAIN` (heroes/godtable.ts: radius, brass colour, brightness `k`, link length, how high they fade into the dark).
+  - the closed lids: `HUMAN_LIDS` (table-masks.ts) and the drawn lash line `LASH` (heroes/ay-masks.ts: `y` under the eye's centre, `bow` the upturn of its ends, `w`, `len`, `dark`). To open the eyes again a sculpt change is needed (the old shell's lids are in `sdf` under `!HUMAN_CARVED`).
+  - the material: `HUMAN_CARVED_LOOK` (`base` the lacquer, `under` the bole that shows where it is rubbed, `wear`, `giltHi`, `tool`, `gloss`, `keyCol`, `keyK`). Warmer or redder: `base`; brighter: `keyK`; the fill in the dark: `HUMAN_FILL`.
+  - chorus 3's swap (154.07-155.57, 16:9): `SWAP_FOV_WHOLE` (ch-three.ts) holds all three masks whole; a smaller number crops the outer two.
+- **Look: the last shot's room (184.1-209.8; the same `?hmask=0` shows the before).** `ROOM` at the top of `sections/outro.ts`: `hall` and `moon` (the rotunda and the oculus beam behind the table), `fill` and `src` (the masks' own warm key held through the peer; the cube's blue only a faint edge), `ember` (the warm rim on the human piece from the ape-god's wick: `power`, `range`, `up`, `out`), `hoist` (the masks are lifted back into the dark as the crane rises: `after` s past the crane's start, `step` between masks, `dur` each; set `dur` very large to keep them down).
+- **The masks' name tag (16:9 185.4-190.6, 9:16 187.1-191.5):** `NAME_TAG` (outro.ts: `after` and `hold` per aspect, which mask by its screen `x`, colour, size); the words are `OUTRO.humanGods` in `copy.ts` (ja and zh-Hans in `public/i18n/films/<lang>/and-yet.json`).
 
 ## The 2026-10-23 polish pass (mv-02, conservative)
 - The end card's x: `END_CARD_X` (outro.ts; fraction of the frame width, 16:9 / 9:16).

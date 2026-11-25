@@ -10,6 +10,7 @@ import { easeIO, knocks, minJerk } from '../../../kit/motion.ts';
 import { boundsBox, contactCheck, handBasis, handForPoint, planeBox, slabSpheres } from '../../../kit/contact.ts';
 import { HUD } from '../../../hud.ts';
 import { CHORUS } from '../copy.ts';
+import { HUMAN_CARVED } from './table-masks.ts';
 import { ChorusRig, SCALE, type CardKey } from './ch-rig.ts';
 import { times3, type T3 } from './ch-times.ts';
 import { RuledLight, tethers } from '../../../heroes/ay-aimove.ts';
@@ -140,9 +141,11 @@ const HUMANS_IN = 0.9;
  * the new porcelain masks catch a little more fill while they arrive (SWAP_FILL); the candles light the throne backs
  * (THRONE_GLOW).
  */
+/** 16:9: the swap's lens with the carved human masks (round 4), wide enough to hold all three whole (at 49 the outer two were cut by the frame's sides) */
+const SWAP_FOV_WHOLE = 54;
 const SWAP_CAM = {
   az: Math.PI,
-  l: { back: 1.7, push: 1.35, y: [0.46, 0.5], aimD: 6.0, aimY: [2.25, 2.4], fov: 49, aimX: 0 },
+  l: { back: 1.7, push: 1.35, y: [0.46, 0.5], aimD: 6.0, aimY: [2.25, 2.4], fov: HUMAN_CARVED ? SWAP_FOV_WHOLE : 49, aimX: 0 },
   p: { back: 1.95, push: 1.6, y: [0.42, 0.46], aimD: 6.0, aimY: [2.05, 2.2], fov: 41, aimX: 0.9 },
 };
 const LAUGH_FLARE = 0.45;

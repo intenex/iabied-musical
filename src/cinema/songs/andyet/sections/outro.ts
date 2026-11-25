@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
-import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { easeInOutCubic, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
 import {
   CANDLES,
@@ -25,7 +25,8 @@ import {
 import { Piece } from '../../../heroes/pieces.ts';
 import { LightPlayer } from '../../../heroes/lightplayer.ts';
 import { AI_BOX, RuledLight, boxAt, brackets, flashAt, groundLine, pickPlace, pieceBox, reticle, strike, tethers } from '../../../heroes/ay-aimove.ts';
-import { SHARED } from '../copy.ts';
+import { OUTRO, SHARED } from '../copy.ts';
+import { HUMAN_CARVED } from './table-masks.ts';
 
 /**
  * OUTRO (173.85–209.81) · "Said the AI". The exact mirror of the intro.
@@ -144,6 +145,35 @@ const PEER_LOOK = { board: 1.6, moon: 0.8, fill: 0.42, in: 2.5, aimUp: [0.14, 0.
  * under it light them together, so the light comes up under the chin and the brows, not flat from the front. Only the outro sets it (ch3's swap shares the masks and keeps its candlelight).
  */
 const PEER_SRC = { col: new THREE.Color(0.2, 0.36, 0.72), k: 1.1, y: -0.9 };
+/**
+ * THE LAST SHOT'S ROOM (sweep 10 round 4; critic4 defect 3 and AAA gap 1: 25 s of a dim blue floor, the cube, a tiny piece
+ * and two faces in black). It goes with the carved human masks (table-masks.ts HUMAN_CARVED): `?hmask=0` on the URL shows
+ * the before (the porcelain faces under the cube's light from below, the hall near black, the masks in the top-down end).
+ *   hall, moon   the rotunda behind the table in the oculus's cold light (its floor, columns and plinths: depth behind
+ *                the masks) and the beam with its dust; eased in with PEER_LOOK.in (were 0.55 and PEER_LOOK.moon)
+ *   fill         the masks keep their own warm key through the peer (was PEER_LOOK.fill): one material in every shot
+ *   src          the cube's blue on them is a faint cool edge, never a light from below (was PEER_SRC.k)
+ *   ember        the ape-god's wick is the last warm light: a small warm rim on the human piece from its side
+ *                (`power`, `range` m, `up` m over the board, `out` m from the piece toward the wick); it dies with the ember
+ *   hoist        the masks are hoisted back up into the dark on their chains as the crane lifts, so the last frames hold the
+ *                board, the AI and its line, and no mask is seen from above or cut by the frame: from `after` s past the
+ *                crane's start, one every `step` s in LEAN_ORDER, each over `dur` s (godtable lifts a mask 6 m at show 0)
+ */
+const ROOM = {
+  hall: 1.4,
+  moon: 1.0,
+  fill: 0.95,
+  src: 0.22,
+  ember: { col: new THREE.Color(1.0, 0.56, 0.24), power: 0.4, range: 0.5, up: 0.16, out: 0.24 },
+  hoist: { after: 0.4, step: 0.22, dur: 5.6 },
+};
+/**
+ * the masks' name, once (critic4 defect 3: "nothing names them"): a callout on one human mask in the peer, as THE APE-GOD
+ * names the hand in the intro (copy.ts OUTRO.humanGods). `after` s past the orbit's start, held `hold` s (16:9 / 9:16:
+ * the narrow frame waits until its mask has swung whole into view); the mask is the one nearest `x` (fraction of the
+ * frame width) at the tag's middle, chosen once from the camera's path.
+ */
+const NAME_TAG = { after: { L: 1.3, P: 3.0 }, hold: { L: 4.6, P: 3.8 }, x: { L: 0.36, P: 0.4 }, col: '#E8B860', k: 1.5 };
 /**
  * the peer's lens (the mirror of the intro's peer): the focus racks out to the human masks as they lean in, the two
  * pieces soft in the foreground, and back to the pieces as the masks peer down at them. `ap` aperture; the rack out
@@ -349,7 +379,7 @@ function squareLit(T: T, t: number, k: number) {
 function humanPoses(T: T, t: number, look = 0, close = 0) {
   const out: Partial<Record<GodId, MaskPose & { show?: number }>> = {};
   const src = aiPos(T, t).add(new THREE.Vector3(0, close ? CLOSE_LIGHT.y : PEER_SRC.y, 0));
-  const srcCol = PEER_SRC.col.clone().multiplyScalar(PEER_SRC.k * look * (close ? CLOSE_LIGHT.src : 1));
+  const srcCol = PEER_SRC.col.clone().multiplyScalar((HUMAN_CARVED ? ROOM.src : PEER_SRC.k) * look * (close ? CLOSE_LIGHT.src : 1));
   // the cube in the glaze (MIRROR, the close only): the AI piece's box, world centre and half extents
   let mirror: MaskPose['mirror'];
   if (close && look > 0 && ai) {
@@ -360,14 +390,50 @@ function humanPoses(T: T, t: number, look = 0, close = 0) {
   GODS.forEach((g, k) => {
     const li = LEAN_ORDER.indexOf(g);
     // the final chorus lowered them in ("Now we're the gods who laugh"): they're already there
-    const show = 1;
+    // (round 4: then hoisted back out as the crane lifts, ROOM.hoist)
+    const h0 = T.crane + ROOM.hoist.after + Math.max(0, li) * ROOM.hoist.step;
+    const show = HUMAN_CARVED ? 1 - easeInOutCubic(seg(t, h0, h0 + ROOM.hoist.dur)) : 1;
     void k;
     const lean = easeInOutCubic(seg(t, LEAN_FROM + li * LEAN_STEP, LEAN_FROM + li * LEAN_STEP + 1.6));
     const peer = smooth(seg(t, PEER_AT + li * 0.12, PEER_AT + li * 0.12 + 1.4));
-    const fill = close ? CLOSE_LIGHT.fill : lerp(1, PEER_LOOK.fill, look);
+    const fill = close ? CLOSE_LIGHT.fill : lerp(1, HUMAN_CARVED ? ROOM.fill : PEER_LOOK.fill, look);
     out[g] = { show, lean, peer, light: (1 + 0.5 * lean) * fill, turnTo: square2Pos(1), turn: 0.7 * lean, src, srcCol, mirror, srcWrap: close ? CLOSE_LIGHT.wrap : 0.25, craze: CLOSE_LIGHT.craze * look, aoLift: close ? CLOSE_LIGHT.aoLift : 0 };
   });
   return out;
+}
+
+/** the ember's warm rim on the human piece (ROOM.ember): a small light on the ape-god's side of it, alive while the ember is */
+function emberRim(T: T, t: number, look: number) {
+  const piece = NOW.clone().add(APE_AT);
+  const wick = CANDLES.find((c) => c.kind === 'ape')!.pos;
+  const dir = new THREE.Vector3(wick.x - piece.x, 0, wick.z - piece.z).normalize();
+  const E = ROOM.ember;
+  return { pos: piece.addScaledVector(dir, E.out).setY(GT.tileY + E.up), color: E.col, power: E.power * look * (1 - smooth(seg(t, T.said, T.said + 1.2))), range: E.range };
+}
+let tagPick: { P: boolean; id: GodId } | null = null;
+/** the human mask the name tag points at (NAME_TAG): the one nearest NAME_TAG.x at the tag's middle, from the orbit's own path */
+function tagMask(T: T, P: boolean, aspect: number): GodId {
+  if (tagPick && tagPick.P === P) return tagPick.id;
+  const tm = T.bag + ORBIT_LEAD + (P ? NAME_TAG.after.P : NAME_TAG.after.L) + (P ? NAME_TAG.hold.P : NAME_TAG.hold.L) / 2;
+  const c = orbitCam(T, tm, P);
+  const cam = new THREE.PerspectiveCamera(c.fov, aspect, 0.1, 100);
+  cam.position.copy(c.pos);
+  cam.lookAt(c.tgt);
+  cam.updateMatrixWorld();
+  let best: GodId = GODS[0];
+  let bd = 1e9;
+  for (const g of GODS) {
+    const n = humanRest(g).pos.clone().project(cam);
+    // (its rest pose: a mask hangs higher before it leans in, so only its side-to-side place is tested)
+    if (n.z > 1 || Math.abs(n.x) > 0.8) continue;
+    const d = Math.abs((n.x + 1) / 2 - (P ? NAME_TAG.x.P : NAME_TAG.x.L));
+    if (d < bd) {
+      bd = d;
+      best = g;
+    }
+  }
+  tagPick = { P, id: best };
+  return best;
 }
 
 // ---------------------------------------------------------------- camera
@@ -412,6 +478,23 @@ function closeCam(T: T, t: number, P: boolean): CamPose {
   return pose(pos, tgt, P ? CLOSE.fov.P : CLOSE.fov.L, CLOSE.ap, pos.distanceTo(face));
 }
 
+/** the peer's low orbit round the two pieces (also read by the name tag's pick) */
+function orbitCam(T: T, tt: number, P: boolean): CamPose {
+  const pair = square2Pos(1).add(NOW.clone().add(APE_AT)).multiplyScalar(0.5);
+  {
+    const u = smooth(seg(tt, T.bag + ORBIT_LEAD, T.crane));
+    const az = lerp(PEER_AZ[0], PEER_AZ[1], u);
+    const R = P ? 1.75 : 1.95;
+    const pos = pair.clone().add(V(Math.sin(az) * R, P ? lerp(0.34, 0.42, u) : lerp(0.46, 0.52, u), Math.cos(az) * R));
+    const tgt = pair.clone().add(V(-Math.sin(az) * 3.5, (P ? lerp(1.0, 1.15, u) : lerp(0.72, 0.82, u)) + PEER_LOOK.aimUp[P ? 1 : 0], -Math.cos(az) * 3.5));
+    // focus racks out to the leaning masks and back to the pieces as they peer (PEER_LENS)
+    const o0 = T.bag + ORBIT_LEAD;
+    const toMask = smooth(seg(tt, o0 + PEER_LENS.out[0], o0 + PEER_LENS.out[1])) * (1 - smooth(seg(tt, PEER_AT + PEER_LENS.back[0], PEER_AT + PEER_LENS.back[1])));
+    const focus = toMask > 0 ? lerp(R + 0.05, maskDepth(pos, tgt, P ? 58 : 50), toMask) : R + 0.05;
+    return pose(pos, tgt, P ? 58 : 50, PEER_LENS.ap, focus);
+  }
+}
+
 function camera(T: T, t: number, P: boolean): CamPose {
   const sh = shotAt(T, FT);
   const wick = CANDLES.find((c) => c.kind === 'ape')!.pos.clone();
@@ -453,19 +536,7 @@ function camera(T: T, t: number, P: boolean): CamPose {
   }
   // the confused silence, ours: a low orbit round the two pieces side by side (the AI piece on the bright
   // spiral, the small human left on NOW), the human masks leaning in behind them; both pieces stay in focus
-  const pair = square2Pos(1).add(NOW.clone().add(APE_AT)).multiplyScalar(0.5);
-  const orbit = (tt: number) => {
-    const u = smooth(seg(tt, T.bag + ORBIT_LEAD, T.crane));
-    const az = lerp(PEER_AZ[0], PEER_AZ[1], u);
-    const R = P ? 1.75 : 1.95;
-    const pos = pair.clone().add(V(Math.sin(az) * R, P ? lerp(0.34, 0.42, u) : lerp(0.46, 0.52, u), Math.cos(az) * R));
-    const tgt = pair.clone().add(V(-Math.sin(az) * 3.5, (P ? lerp(1.0, 1.15, u) : lerp(0.72, 0.82, u)) + PEER_LOOK.aimUp[P ? 1 : 0], -Math.cos(az) * 3.5));
-    // focus racks out to the leaning masks and back to the pieces as they peer (PEER_LENS)
-    const o0 = T.bag + ORBIT_LEAD;
-    const toMask = smooth(seg(tt, o0 + PEER_LENS.out[0], o0 + PEER_LENS.out[1])) * (1 - smooth(seg(tt, PEER_AT + PEER_LENS.back[0], PEER_AT + PEER_LENS.back[1])));
-    const focus = toMask > 0 ? lerp(R + 0.05, maskDepth(pos, tgt, P ? 58 : 50), toMask) : R + 0.05;
-    return pose(pos, tgt, P ? 58 : 50, PEER_LENS.ap, focus);
-  };
+  const orbit = (tt: number) => orbitCam(T, tt, P);
   if (sh === 'peer') return orbit(t);
   if (sh === 'close') return closeCam(T, t, P);
   // crane up and away behind the new player's seat (the mirror of the intro's wide behind the ape-god's):
@@ -544,8 +615,8 @@ const section: CinemaSection = {
     const look = smooth(seg(t, T.bag + ORBIT_LEAD, T.bag + ORBIT_LEAD + PEER_LOOK.in));
     gt.update({
       t,
-      hall: 0.55,
-      moonShaft: lerp(0.35, PEER_LOOK.moon, look),
+      hall: HUMAN_CARVED ? lerp(0.55, ROOM.hall, look) : 0.55,
+      moonShaft: lerp(0.35, HUMAN_CARVED ? ROOM.moon : PEER_LOOK.moon, look),
       candles: 0,
       gutter: 1,
       smoke: 1 - 0.6 * smooth(seg(t, T.start, T.said)),
@@ -565,6 +636,7 @@ const section: CinemaSection = {
       lights: [
         { pos: head.clone().add(new THREE.Vector3(0, 0.1, 0)), color: CHER, power: 0.7 + 0.3 * said, range: 2.4 },
         { pos: aiPos(T, t).add(new THREE.Vector3(0, 0.35, 0)), color: CHER, power: (0.35 + 0.5 * hit(t, T.moves, 0.5)) * aiK, range: 1.4 },
+        ...(HUMAN_CARVED ? [emberRim(T, t, look)] : []),
       ],
       shadows: [
         { x: NOW.x + APE_AT.x, z: NOW.z + APE_AT.z, r: 0.13, k: 0.4 },
@@ -597,6 +669,19 @@ const section: CinemaSection = {
     const pad = 64;
     const fadeOut = 1 - seg(t, T.end - FADE[0], T.end - FADE[1]);
     frameMarks(c, cin.W, cin.H, 0.4 * fadeOut);
+    // the human masks' name, once, in the peer (NAME_TAG)
+    if (HUMAN_CARVED) {
+      const n0 = T.bag + ORBIT_LEAD + (P ? NAME_TAG.after.P : NAME_TAG.after.L);
+      const nh = P ? NAME_TAG.hold.P : NAME_TAG.hold.L;
+      const na = smooth(seg(t, n0, n0 + 0.5)) * (1 - smooth(seg(t, n0 + nh, n0 + nh + 0.6)));
+      if (na > 0.01) {
+        const m = gt.human(tagMask(T, P, cin.W / cin.H));
+        // the board's lower edge, under the chin
+        const p = cin.project(m.pos.clone().add(new THREE.Vector3(0, -0.62, 0)));
+        const right = p.x < cin.W * 0.5;
+        callout(c, p.x, p.y, 10, p.x + (right ? 120 : -120), p.y + (P ? 110 : 90), OUTRO.humanGods, '', na, NAME_TAG.col, NAME_TAG.k);
+      }
+    }
     // the ruled light's soft halo (so the AI's lines read on a phone)
     rl?.drawGlow(cin, 0.9 * fadeOut);
     // the end card

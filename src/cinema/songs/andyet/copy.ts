@@ -401,3 +401,12 @@ export const CHORUS = {
   /** ch3 163.0–165.3 · the source of the shrinking forecasts, small, top right of the push-in · src: ch12 */
   forecastSrc: 'SOURCE: IF ANYONE BUILDS IT, EVERYONE DIES · CH. 12',
 };
+
+// ===== OUTRO (sweep 10 round 4)
+/**
+ * OUTRO · 173.85–209.81 (sections/outro.ts). HUD words (live).
+ */
+export const OUTRO = {
+  /** the peer (from ~185.4, 4.6 s), a callout on one carved human mask: who these masks are, named once, as THE APE-GOD names the hand in the intro · src: Ch. 1's parable of the gods at their table; the song's chorus 3 "Now we're the gods who laugh" */
+  humanGods: 'THE HUMAN-GODS',
+};
