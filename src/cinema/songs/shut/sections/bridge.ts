@@ -85,7 +85,7 @@ const ROBOT_CAM = { u0: 0.33, u1: 0.312, fov: 27 };
 /** the aerial's rise over the shot (m): the bowl stays big enough to read WE'D RATHER LIVE (sweep 8: at +140 it shrank to half the frame on a brown disc) */
 const AERIAL_RISE = 70;
 /** the disputes' scatter flip (s; sweep 8: at 0.9 it was noise most of the way to "anything") */
-const ANY_FLIP = 0.5;
+const ANY_FLIP = 0.32;
 /** the board shot starts this long after "live" (s); it holds to MARCH_CUT before "for" (sweep 9: from "live" + 0.78
  *  to "marching" − 0.12, ONE ASK. NOTHING ELSE BUNDLED., the bridge's one explanatory line, read for 0.36 s) */
 const BOARD_LAG = 0.66;

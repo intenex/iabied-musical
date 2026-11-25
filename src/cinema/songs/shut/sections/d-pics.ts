@@ -1,7 +1,7 @@
 import { CardSection, INK, CLEAR, cardsEye, type Region, type Picture, type Ink } from '../../../heroes/sd-cards.ts';
 import { SEATS, SECTIONS, BOWL, AISLES, bowlPoint } from '../../../heroes/sd-stadium.ts';
 import { SHARED, D_BRIDGE } from '../copy.ts';
-import { seatLine } from './a-font.ts';
+import { seatLine, seatLineFit, SEAT_LINE } from './a-font.ts';
 import { markSplits } from './a-font.ts';
 import { layoutOf as aLayoutOf } from './a-pics.ts';
 import { layoutOf as bLayoutOf, standLine } from './b-pics.ts';
@@ -408,13 +408,21 @@ export function bickerInks(cards: CardSection, V: WestRegions): [Uint8Array, Uin
  * (a-font › seatLine, spaced round the aisles, as 9:16's thesis), over the pictures' grounds and figures. The trailing
  * commas are dropped (the lyric carries them).
  */
-function seatPicture(cards: CardSection, R: Region, p: Picture, lines: [number, string][], ink: Ink = INK.white): Uint8Array {
+/** 9:16's seat lines that don't fit at the film's spacing try these before the letters are run together (round 4: NO
+ *  KILLER ROBOTS, 14 letters on a tier three sections wide, read NOKILLERROBOTS): tighter gaps, then the narrow cut
+ *  of the capitals too. A word gap stays at least `word` seats */
+const SEAT_TIGHT = [{ ...SEAT_LINE, gap: 1, word: 4 }, { ...SEAT_LINE, gap: 1, word: 3 }];
+function seatPicture(cards: CardSection, R: Region, p: Picture, lines: [number, string][], ink: Ink = INK.white, tight = false): Uint8Array {
   const inks = new Uint8Array(SEATS.count).fill(CLEAR);
   const m = cards.regionMap(R);
   for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
   for (const [band, str] of lines) {
     const seats = Array.from(m.idx).filter((x) => SEATS.band[x] === band);
-    const w = seatLine(seats, str.replace(/[,.]$/, ''), ink, { rowOf: (x) => Math.round(SEATS.v[x] * 84), uOf: (x) => SEATS.u[x], secOf: (x) => SEATS.sec[x] });
+    const acc = { rowOf: (x: number) => Math.round(SEATS.v[x] * 84), uOf: (x: number) => SEATS.u[x], secOf: (x: number) => SEATS.sec[x] };
+    const t = str.replace(/[,.]$/, '');
+    let w = tight ? seatLineFit(seats, t, ink, acc) : seatLine(seats, t, ink, acc);
+    if (!w) for (const sp of SEAT_TIGHT) if ((w = seatLineFit(seats, t, ink, acc, sp) ?? seatLineFit(seats, t, ink, acc, sp, { narrow: true }))) break;
+    w ??= seatLine(seats, t, ink, acc);
     for (const [seat, k] of w) inks[seat] = k;
   }
   return inks;
@@ -435,7 +443,7 @@ function robotLines(): [string, string, string] {
 /** 9:16's robot tiers: [upper, lower] seat inks (V's WEST_TOP / WEST_BOT) */
 export function robotsInks(cards: CardSection, V: WestRegions): [Uint8Array, Uint8Array] {
   const [a, b1, b2] = robotLines();
-  return [seatPicture(cards, V.WEST_TOP, cards.picture(V.WEST_TOP).fill(ROBOT_SIDES.top[0]), [[2, a]], ROBOT_SIDES.top[1]), seatPicture(cards, V.WEST_BOT, cards.picture(V.WEST_BOT).fill(ROBOT_SIDES.bot[0]), [[1, b1], [0, b2]], ROBOT_SIDES.bot[1])];
+  return [seatPicture(cards, V.WEST_TOP, cards.picture(V.WEST_TOP).fill(ROBOT_SIDES.top[0]), [[2, a]], ROBOT_SIDES.top[1], BRIDGE_ON), seatPicture(cards, V.WEST_BOT, cards.picture(V.WEST_BOT).fill(ROBOT_SIDES.bot[0]), [[1, b1], [0, b2]], ROBOT_SIDES.bot[1])];
 }
 
 /** the robot-war pictures (16:9): [upper tier, lower tier] */
