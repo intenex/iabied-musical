@@ -138,6 +138,31 @@ const RISE_PACE = { p: 2.5, b: 0.3, end: 0.3, on: { landscape: false, portrait: 
  */
 const RISE_SHOT: 'along' | 'hall' = 'along';
 const RISE_ALONG = { x0: 3.52, x1: 3.86, y: [0.03, 0.045] as [number, number], out: 0.32, ahead: 0.36, ly: [0.04, 0.055] as [number, number], py: [0.06, 0.07] as [number, number], ply: [0.105, 0.115] as [number, number], fov: [32, 50] as [number, number], ap: 0.003 };
+/**
+ * 16:9 (sweep 10 round 4, critic 4 #7): the treaty table ran along the frame's top edge with both signers cut off at
+ * the shoulders for the whole shot (9:16 framed them whole). The 16:9 lens is a little wider and looks higher, so the
+ * signers sit whole over the crowd and the hem still clears the read-along: `fov`, the look-at height `ly` (from, to),
+ * the eye's height `y`, `out` off the cloth, `ahead`. The wider frame's lower left corner reached the wall card under
+ * the hem (LABEL_X), so in this shot the card hangs under the dado rail, out of frame (a cut in and out).
+ * `on: false` (or `&wlrise=0`) = RISE_ALONG's own 16:9 framing.
+ * A/B: `&wlrise=<fov>,<ly0>,<ly1>,<y0>,<y1>,<out>,<ahead>`.
+ */
+const RISE_WHOLE16 = { on: true, fov: 46, ly: [0.078, 0.093] as [number, number], y: [0.03, 0.045] as [number, number], out: 0.32, ahead: 0.36 };
+if (typeof location !== 'undefined') {
+  const q = new URLSearchParams(location.search).get('wlrise');
+  if (q === '0') RISE_WHOLE16.on = false;
+  else if (q) {
+    const k = q.split(',').map(Number);
+    const R = RISE_WHOLE16;
+    if (Number.isFinite(k[0])) R.fov = k[0];
+    if (Number.isFinite(k[1])) R.ly[0] = k[1];
+    if (Number.isFinite(k[2])) R.ly[1] = k[2];
+    if (Number.isFinite(k[3])) R.y[0] = k[3];
+    if (Number.isFinite(k[4])) R.y[1] = k[4];
+    if (Number.isFinite(k[5])) R.out = k[5];
+    if (Number.isFinite(k[6])) R.ahead = k[6];
+  }
+}
 /** the macro on the needle holes: a missile's arc at its top, sun raking */
 /** (centred on the unpicked fire round city B, set in setup) */
 let R_HOLES: Region = { panel: 'p2', x: 1.62, y: 0.3, w: 0.26, h: 0.1 };
@@ -308,6 +333,8 @@ const section: CinemaSection = {
     // 9:16 (window 12): the card under the hem from its own shot (k 5) on, so the Rise move after it finds it there
     // (108.5, 111.0); under the dado rail before; 16:9 under the hem all section (no other shot of ch1 reaches it)
     if (cin.portrait) hall.hangLabel(lab, 'p2', LABEL_X + (k === 5 && LABEL_HEM9.on ? LABEL_HEM9.dx : 0), hemSillIf(true, k >= 5, LABEL_HEM9.on));
+    // 16:9: under the hem, but under the dado rail in the Rise shot's wider frame (RISE_WHOLE16: it cut the card's corner)
+    else hall.hangLabel(lab, 'p2', LABEL_X, hemSillIf(false, !(k === 6 && RISE_SHOT === 'along' && RISE_WHOLE16.on)));
     let riseAir = AIR.base, riseEx = 1;
     if (k === 0) {
       // close on WAR (L1_WAR): one slow push
@@ -381,10 +408,12 @@ const section: CinemaSection = {
       const u = minJerk(Math.min(1, Math.max(0, (t - T.rise) / (T.and - T.rise - RISE_PACE.end))));
       const x = R.x0 + (R.x1 - R.x0) * u;
       const f = panelFrame('p2');
-      const ey = cin.portrait ? R.py : R.y, ly = cin.portrait ? R.ply : R.ly;
-      const pos = panelPoint('p2', x, ey[0] + (ey[1] - ey[0]) * u).addScaledVector(f.normal, R.out);
-      const target = panelPoint('p2', x + R.ahead, ly[0] + (ly[1] - ly[0]) * u);
-      cin.shot(pos, target, { fov: cin.portrait ? R.fov[1] : R.fov[0], focus: pos.distanceTo(target), aperture: R.ap });
+      // 16:9: the signers whole over the crowd (RISE_WHOLE16)
+      const W16 = !cin.portrait && RISE_WHOLE16.on ? RISE_WHOLE16 : null;
+      const ey = cin.portrait ? R.py : W16 ? W16.y : R.y, ly = cin.portrait ? R.ply : W16 ? W16.ly : R.ly;
+      const pos = panelPoint('p2', x, ey[0] + (ey[1] - ey[0]) * u).addScaledVector(f.normal, W16 ? W16.out : R.out);
+      const target = panelPoint('p2', x + (W16 ? W16.ahead : R.ahead), ly[0] + (ly[1] - ly[0]) * u);
+      cin.shot(pos, target, { fov: cin.portrait ? R.fov[1] : W16 ? W16.fov : R.fov[0], focus: pos.distanceTo(target), aperture: R.ap });
       METER.p.copy(target);
       METER.n.copy(f.normal);
     } else if (k === 6) {
