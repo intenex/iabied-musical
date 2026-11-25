@@ -26,6 +26,10 @@ declare global {
     /** Cinema films: the read-along's looks at t (tools/i18n/looks.ts exports them for lyrics drawn live) */
     __looks?: (t: number) => Promise<{ id: string; looks: [string, unknown][] }>;
     /** Cinema films: what the lyric layer reads besides the looks (the timed lines, section kinds, section modules) */
+    /** Cinema films: every section error raised while frames rendered, with its time (src/cinema/song.ts) */
+    __sectionErrors?: { t: number; id: string; phase: string; message: string }[];
+    /** Cinema films: the error card the last frame drew, or null; a strict render refuses a frame with one (render/browser.ts) */
+    __frameError?: () => string | null;
     __lyricData?: () => { lines: unknown[]; sections: { id: string; kind: string }[]; mods: string[]; W: number; H: number; portrait: boolean };
   }
 }
@@ -101,6 +105,8 @@ async function bootCinema(def: import('../src/cinema/song.ts').CinemaVideoDef) {
   cin.resize(w, h);
   const lv = await loadCinemaVideo(def, cin);
   window.__looks = (t: number) => lv.looks(t);
+  window.__sectionErrors = lv.sectionErrors;
+  window.__frameError = lv.frameError;
   window.__lyricData = () => ({
     lines: lv.clock.lines,
     sections: def.score.sections.map((s) => ({ id: s.id, kind: s.kind })),

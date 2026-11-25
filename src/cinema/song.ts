@@ -15,6 +15,12 @@ const LYRICS_OFF = typeof location !== 'undefined' && new URLSearchParams(locati
  * for backgrounds like the homepage's hero loop. Release renders never pass it. */
 const HUD_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hud') === '0';
 import type { TimedLine } from '../score/timemap.ts';
+/**
+ * Test-only (render/render.ts RENDER_FAKE_SECTION_ERROR, docs/13-handoff.md): `?testfail=<t>` throws in the on-screen
+ * section's update at frame time t (within half a frame at 30 fps), as an allocation failure under memory pressure did in
+ * No. 17's verse 1; `?testfail=patch` logs a missing material patch at load. Release renders never pass it.
+ */
+const TEST_FAIL = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('testfail') : null;
 
 /**
  * A music video on the Cinema renderer: a score, its audio, and one module
@@ -94,7 +100,20 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
   if (lyricFile) setFilmLines(lyricClock.lines);
   const shared: Record<string, any> = {};
   await def.shared?.(cin, shared);
+  if (TEST_FAIL === 'patch') console.error('testfail: patch test-hook not found');
   const mods = new Map<string, { sec: CinemaSection; ctx: SectionCtx; error?: string }>();
+  /**
+   * Every section error raised while frames render (after setup), with its frame time: a section that throws in prepare or
+   * update draws the red error card and freezes until the page reloads. A strict render (render/browser.ts grab) reads
+   * `frameError()` after every frame and refuses the frame; stills and dev pages keep the card and the console warning.
+   */
+  const sectionErrors: { t: number; id: string; phase: string; message: string }[] = [];
+  let lastFrameError: string | null = null;
+  const raise = (id: string, phase: string, t: number, e: unknown) => {
+    const message = String((e as Error)?.message ?? e);
+    if (sectionErrors.length < 200) sectionErrors.push({ t, id, phase, message });
+    return message;
+  };
   const byLoader = new Map<() => Promise<{ default: CinemaSection }>, CinemaSection | string>();
   // load every section's code at once, then run setups one at a time: setups
   // that run together starve each other (and share the timeout's wall clock)
@@ -181,7 +200,8 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
       try {
         await m.sec.prepare(m.ctx, t);
       } catch (e) {
-        m.error = String((e as Error)?.message ?? e);
+        m.error = raise(id, 'prepare', t, e);
+        console.error(`section ${id} prepare failed:`, e);
       }
     }
     await flushText();
@@ -197,9 +217,10 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
         clock.at(sub.t);
         if (m && !m.error) {
           try {
+            if (TEST_FAIL && TEST_FAIL !== 'patch' && Math.abs(sub.frameT - Number(TEST_FAIL)) < 0.5 / 30) throw new RangeError('Array buffer allocation failed (testfail)');
             m.sec.update(m.ctx, sub);
           } catch (e) {
-            m.error = String((e as Error)?.message ?? e);
+            m.error = raise(id, 'update', t, e);
             console.error(`section ${id} update failed:`, e);
           }
         }
@@ -216,6 +237,7 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
         }
       },
     );
+    lastFrameError = m?.error ? `section ${id}: ${m.error}` : m ? null : `section ${id}: missing (no module)`;
   };
   /**
    * The read-along's styling at t without rendering, for lyrics drawn live over a clean film (tools/i18n/looks.ts,
@@ -239,5 +261,7 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
     // (the looks as data: the live lyrics give `at` from their own table, src/i18n/overlay.ts)
     return { id, looks: lyricLooks(t, id, m).map(([sid, { at: _at, ...look }]) => [sid, look] as [string, LyricLook]) };
   };
-  return { clock, duration, frame, mods, looks };
+  /** the error card the last frame drew (null: none) */
+  const frameError = () => lastFrameError;
+  return { clock, duration, frame, mods, looks, sectionErrors, frameError };
 }
