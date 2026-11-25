@@ -34,6 +34,7 @@ FLICK_CELL_MAYBE = 18.0
 RETURN = 0.3          # after the run the light is back within this share of the jump
 GREEN_MIN = 0.0008    # share of keyed pixels in a green frame
 GREEN_REL = 0.2       # its neighbours have under this share of it
+GREEN_PURE_MIN = 40   # and the full frame has this many decode-pure pixels (every 4th pixel counted; No. 19 had 1215)
 FREEZE_N, FREEZE_D = 0.0005, 0.13
 
 
@@ -52,9 +53,9 @@ def decode(path, cache):
     os.makedirs(cache, exist_ok=True)
     g, mg, fz, tn = (os.path.join(cache, n) for n in ('green.txt', 'magenta.txt', 'freeze.txt', 'thumbs.raw'))
     esc = lambda p: p.replace('\\', '\\\\').replace(':', '\\:').replace("'", "\\'")
-    key = lambda c, f: f'format=rgba,colorkey=color={c}:similarity=0.2:blend=0,alphaextract,negate,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file={esc(f)}'
+    key = lambda c, f: f'format=rgba,colorkey=color={c}:similarity=0.12:blend=0,alphaextract,negate,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file={esc(f)}'
     fc = (f'[0:v]scale={qw}:{qh}:flags=neighbor,split=4[a][b][c][d];'
-          f'[a]scale={tw}:{th}:flags=area,format=gray[tho];[b]{key("0x00a010", g)}[bo];[c]{key("0xe000e0", mg)}[co];'
+          f'[a]scale={tw}:{th}:flags=area,format=gray[tho];[b]{key("0x00a010", g)}[bo];[c]{key("0xff00ff", mg)}[co];'
           f'[d]freezedetect=n={FREEZE_N}:d={FREEZE_D},metadata=print:file={esc(fz)}[do]')
     cmd = ['nice', '-n', '10', 'ffmpeg', '-nostdin', '-v', 'error', '-y', '-hwaccel', 'videotoolbox', '-i', path, '-filter_complex', fc,
            '-map', '[tho]', '-f', 'rawvideo', tn, '-map', '[bo]', '-f', 'null', '-', '-map', '[co]', '-f', 'null', '-',
@@ -64,6 +65,18 @@ def decode(path, cache):
         o.write(f.read())
     os.remove(tn)
     json.dump(dict(path=os.path.abspath(path), size=[W, H], fps=fps, thumb=[tw, th]), open(os.path.join(cache, 'meta.json'), 'w'))
+
+
+def pure_pixels(path, frame, fps, name):
+    """Pixels (every 4th) of one full-size frame in the colour of a corrupt H.264 block: green (0,~140,0) or magenta."""
+    raw = subprocess.run(['nice', '-n', '10', 'ffmpeg', '-nostdin', '-v', 'error', '-ss', f'{(frame - 0.5) / fps:.4f}', '-i', path,
+                          '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+    n = 0
+    for i in range(0, len(raw) - 2, 12):
+        r, g, b = raw[i], raw[i + 1], raw[i + 2]
+        if (name == 'green' and g > 110 and r < 32 and b < 32) or (name == 'magenta' and r > 200 and b > 200 and g < 40):
+            n += 1
+    return n
 
 
 def yavg(fn):
@@ -168,7 +181,11 @@ def analyse(cache, words, designed=()):
                 while j + 1 < len(sig) and sig[j + 1] > GREEN_MIN and sig[j + 1] > sig[i - 1] / GREEN_REL:
                     j += 1
                 if j - i < 6 and j + 1 < len(sig) and sig[j + 1] < GREEN_REL * max(sig[i:j + 1]):
-                    add(i, j, 'green', True, f'{name} blocks on {100 * max(sig[i:j+1]):.2f}% of the frame')
+                    # the key is loose: confirm on the full frame that the pixels are decode-block pure (R and B near 0)
+                    k = max(range(i, j + 1), key=lambda x: sig[x])
+                    pure = pure_pixels(meta['path'], k, fps, name)
+                    if pure >= GREEN_PURE_MIN:
+                        add(i, j, 'green', True, f'{name} blocks on {100 * max(sig[i:j+1]):.2f}% of the frame ({pure} pure px)')
                 i = j
             i += 1
     # frozen: freezedetect holds; sure if a word starts inside
