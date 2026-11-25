@@ -13,6 +13,7 @@ import { OpenWeb } from '../../../heroes/gh-web.ts';
 import { ChessLights, ChessPiece, SpotBeam, attachStudio, lookFlag } from '../../../heroes/gh-chess.ts';
 import { LabSet } from './v1-lab.ts';
 import { Placard, slate, chip, lyricBand, conditionsPlate as condPlate, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
+import { lyricGround, GROUND_ON } from './hud-type.ts';
 import { hudWrap } from './hud-type.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { SHARED, V1 } from '../copy.ts';
@@ -178,6 +179,11 @@ const LYRIC_BAND = 0.55;
  *  `&ghband=0` on the URL shows the before */
 const LYRIC_BAND_P = { C: 1.25, E: 1.35 };
 const BAND_P_ON = lookFlag('ghband');
+/** 9:16 (sweep 10 round 4): the read-along's ground (hud-type.ts `lyricGround`, 0..1) where the line still lay on sharp,
+ *  lit pawns: shot C ("Sealed in a sandbox...": it replaces round 3's band there, whose top was too thin for the
+ *  line's first row and its unsung "at all") and shot D ("Just one little pipe...", 48.2-50.9; it had none).
+ *  `&ghground=0` shows the before */
+const GROUND_P = { C: 0.74, D: 0.7 };
 /** 16:9 (sweep 10 round 3): the AI AGENTS plate folds shut (a flap closing on its middle) before shot B's push carries
  *  it into the frame's top edge; it stood half cut there for half a second (44.7-45.3). `before`: how long before the
  *  cut to shot C it has closed (s); `dur`: the fold's length. `&ghplate=0` on the URL shows the before */
@@ -1020,8 +1026,10 @@ const section: CinemaSection = {
     }
     // the soft dark band under the lyric line wherever the glowing pawn field fills the bottom of frame
     const bandP = P && BAND_P_ON;
-    const bandK = s === 'G' ? 1 : s === 'E' ? (bandP ? LYRIC_BAND_P.E : 0.7) : s === 'B' ? 0.7 : s === 'C' && bandP ? LYRIC_BAND_P.C : 0;
+    const groundP = P && GROUND_ON && (s === 'C' || s === 'D') ? GROUND_P[s] : 0;
+    const bandK = groundP > 0 ? 0 : s === 'G' ? 1 : s === 'E' ? (bandP ? LYRIC_BAND_P.E : 0.7) : s === 'B' ? 0.7 : s === 'C' && bandP ? LYRIC_BAND_P.C : 0;
     if (bandK > 0) lyricBand(c, cin.W, cin.H, P, LYRIC_BAND * bandK);
+    lyricGround(c, cin.W, cin.H, groundP);
     // the conditions: a big plate on "win", then it docks to the corner chip for the rest of the verse
     if (t >= T.win - 0.05) {
       const dock = smooth(seg(t, T.win + COND_HOLD, T.win + COND_HOLD + COND_DOCK));

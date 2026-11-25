@@ -12,7 +12,7 @@ import { buildMap, MAP, type MapSet } from './v2-map.ts';
 import { buildLab, setTimes, LAB, type LabSet } from './v2-lab.ts';
 import { Panel } from './v2-split.ts';
 import { SHARED, V2 } from '../copy.ts';
-import { HUD_TYPE, hudWrap, wrapHud, hudBacking } from './hud-type.ts';
+import { HUD_TYPE, hudWrap, wrapHud, hudBacking, lyricGround } from './hud-type.ts';
 import { lyricBand } from './v1-hud.ts';
 
 /**
@@ -82,6 +82,11 @@ const FACADE_MID = { pos: [1.5, 4.7, 13.4], tgt: [1.5, 6.55, 0] };
 const FACADE_MID_P = { pos: [0.9, 4.8, 18.6], tgt: [0.8, 5.8, 0] };
 /** how dark the band under the read-along is over the map (shot 'map') */
 const MAP_LYRIC_BAND = 0.62;
+/** 9:16 (sweep 10 round 4): the read-along's ground per shot (hud-type.ts `lyricGround`, 0..1; 0 = none). The facade's
+ *  line lay on the pale steps, the back room's on the belt's bright rollers, the map's on its pale floor (over
+ *  MAP_LYRIC_BAND, which stays), the message board's on the row of glowing pawns and the note's on the cork board
+ *  itself. The facade's ends at the cut to the alley. `&ghground=0` shows the before */
+const GROUND_P: Record<Shot, number> = { split: 0, facade: 0.92, back: 0.6, clock: 0.4, map: 0.8, racks: 0.5, board: 0.9, rip: 0, note: 0.94 };
 /** the facade's first framing looks up this far so the name starts under the HUD band too (16:9 / 9:16) */
 const FACADE_START_TGT_Y = { l: 4.75, p: 3.9 };
 /** ...then a cut, CORNER_CUT s after "Face", to the side alley: the lit side wall, the swarm pouring round the corner
@@ -1219,6 +1224,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
   c.fillRect(0, 0, cin.W, band);
   // the read-along over the map's pale paper (sweep 8: the unsung words read grey on tan, 2:1)
   if (shot === 'map') lyricBand(c, cin.W, cin.H, P, MAP_LYRIC_BAND);
+  if (P && !(shot === 'facade' && t >= T.w('figured', 'face') + CORNER_CUT)) lyricGround(c, cin.W, cin.H, GROUND_P[shot]);
   frameMarks(c, cin.W, cin.H, 0.45);
   // slate + chapter, top left, at the HUD's phone sizes (hud-type.ts)
   const slateY = P ? 110 : 66;

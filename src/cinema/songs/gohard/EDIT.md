@@ -96,6 +96,20 @@ Each lift has a switch on the URL that shows the before (`&name=0`), and named c
 
 Shared kit used everywhere: the read-along (`src/cinema/kit/lyrics.ts`, each section's `lyrics()` look), `hud.ts` callouts, the receipts chip (`SHARED` in `copy.ts`).
 
+## Sweep 10 round 4 (2026-11-25): the read-along on dark in 9:16
+
+Every read-along line in 9:16 now stands on a dark, calm ground. 16:9 is untouched by all of this (its frames are byte-identical).
+
+- **The ground itself:** `GROUND` and `lyricGround()` in `sections/hud-type.ts`: a soft fall-off to near-black from `top` (fraction of the frame's height, 0.7) to the frame's foot, drawn in the HUD under the lyric. `knee` / `kneeA` shape it (how soon it reaches most of its strength; the line's first row stands about there), `rgb` is its colour. `&ghground=0` on the URL shows the film without it.
+- **How strong, per shot (0..1, 0 = none):** a `GROUND_P` table at the top of each section:
+  - `sections/v1.ts`: `C` ("Sealed in a sandbox...", in place of round 3's band there) and `D` ("Just one little pipe...").
+  - `sections/chorus.ts`: one row per shot (`open`, `card`, `moves`, `same`, `slam`, `vault`), three numbers for ch1, ch2, ch3; `GROUND_TOP_P` (0.74) is where it starts (the captions stand lower than the verses' lines).
+  - `sections/v2.ts`: per shot (`facade` the pale steps, `back`, `clock`, `map` over `MAP_LYRIC_BAND`, `racks`, `board` the row of pawns, `note` the cork board). The facade's ends at the cut to the alley.
+  - `sections/v3.ts`: per shot (`A` the pawn's floor, `B` and `C` the practice city, `D` the paper stack, `H` the white squares under "Winners guard the queen...").
+  - `sections/outro.ts`: `door`, `dial`, `two` (after the loupe); `GROUND_OUT` is when it leaves after "chat" ends.
+- **To change one:** edit the number, reload, and look at the line's middle in 9:16 (`npx tsx render/frames.ts --video gohard-3d --base http://127.0.0.1:5504 --at <t> --w 1080 --h 1920 --out <dir>`): 46.8, 49.6 (v1); 69.4, 72.0, 179.6, 185.0 (choruses); 86.5, 92.0, 97.8, 100.6, 106.4 (v2); 129.0, 134.9, 146.3 (v3); 198.3, 201.7 (outro). The unsung grey words are the test: they must read at once.
+- **Ch2's IT WENT in 9:16 (73.6-78.9):** `SLAM_LANE_P` (`sections/chorus.ts`): while the slam shot is up, no agent stands from `back` behind the word's baseline to `front` before it, `side` past its ends (board units), so the letters stand clear of the crowd. `Swarm.pose`'s `lane` option (`sections/ch-swarm.ts`) does it; it switches with the shot's cuts, never inside a shot. `&ghlane=0` shows the before.
+
 ## Re-render a single moment
 ```bash
 npx tsx render/frames.ts --video gohard-3d --at 56.7,109.4 --out /tmp/gh
