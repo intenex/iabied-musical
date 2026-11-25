@@ -3,7 +3,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import type { Cinema } from '../cinema.ts';
 import { LD } from '../songs/ladder/palette.ts';
 import { NOISE } from '../glsl/common.glsl.ts';
-import { LD_U, LD_GLSL, NIGHT, ldSurface, type NightLight } from './ld-neon.ts';
+import { LD_U, LD_GLSL, NIGHT, ldSurface, neonLazy, type NightLight } from './ld-neon.ts';
 
 /**
  * THE NIGHT (No. 17 "Ladder in the Dark"; builder A owns it, every section stands in it). The flat rooftops of a
@@ -1205,6 +1205,8 @@ export class Night {
     n.group.name = 'night';
     n.group.add(n.sky);
     NIGHT.hook(n.group);
+    // from here on a sign's glass is bent when it is first drawn, not when it is built (ld-neon MEM)
+    neonLazy(cin.scene);
     NIGHT.add({ root: n.group, collect: (out) => n.collectLamps(out) });
 
     // ---- tower placements (world: the roof under the ladder face's centre)

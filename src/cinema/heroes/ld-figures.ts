@@ -282,7 +282,7 @@ export class Figure {
   }
 
   /** a drawing → tubes, plate lettering, the figure's light and its sheet-steel cut-out */
-  private bend(draw: PoseDrawing): BuiltPose {
+  private bend(draw: PoseDrawing, transient = false): BuiltPose {
     const o = this.o;
     const H = this.H;
     const gas = o.gas ?? 'climber';
@@ -290,7 +290,8 @@ export class Figure {
     const mount = o.mount ?? 0.035;
     // the sign's plane is z = 0; its legs go back `mount` toward the ladder
     const frame = neonFrame({ x: 0, y: 0, z: -mount });
-    const sign = new NeonSign({ minPx: 1.2 });
+    // (an in-between lives a frame or two: its vertex arrays come from ld-neon's pool and go back to it, MEM)
+    const sign = new NeonSign({ minPx: 1.2, transient });
     const ids: number[] = [];
     draw.strokes.forEach((st, k) => {
       const r = st.kind === 'outline' || st.kind === 'head' ? tube : tube * 0.75;
@@ -343,7 +344,7 @@ export class Figure {
     if (hit) return hit;
     const draw = drawMotion(m, this.role, this.units, { pointAngle: this.o.pointAngle, plate: this.o.plate ?? !!this.o.name, look: this.look });
     this.dropTweens();
-    const b = this.bend(draw);
+    const b = this.bend(draw, true);
     this.tween.set(key, b);
     return b;
   }
@@ -353,18 +354,14 @@ export class Figure {
     this.tween.clear();
   }
 
+  /** a frame's in-between is done with: out of the scene, its cut-outs freed, and the sign frees its own tubes,
+   *  state texture and materials and hands its vertex arrays back for the next in-between (ld-neon MEM) */
   private discard(b: BuiltPose) {
-    b.sign.dispose();
     this.group.remove(b.sign.group);
     b.sign.group.traverse((c) => {
-      const g = (c as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
-      if (g) g.dispose();
+      if (c.name === 'figure-cutout') (c as THREE.Mesh).geometry.dispose();
     });
-    b.sign.tubeMat.dispose();
-    b.sign.haloMat.dispose();
-    b.sign.poolMat.dispose();
-    b.sign.hwMat.dispose();
-    b.sign.clearMat.dispose();
+    b.sign.dispose();
   }
 
   private place(u: FigureUpdate) {
