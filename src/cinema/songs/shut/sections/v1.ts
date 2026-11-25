@@ -78,7 +78,11 @@ const CAM = {
  *  dark-grey bowl with a small chip over it was the film's punchline thrown away) */
 const DIES_PUSH = 0.018;
 /** the word's side margins (a share of the stand's width), and the banks narrowed onto it, the bowl round it dark */
-const DIES_WORD = { x: 0.03 };
+const DIES_WORD = { x: 0.03, pInset: 1, pStretch: 3 };
+/** 9:16 letters DIES! inside the middle tier alone (`pInset` rows clear of its top and bottom, widened up to `pStretch`
+ *  to the slice's width). Fitted to the whole slice the word was a row or two taller than the tier, and the walkway
+ *  over it has no seats: the D lost its top bar and read UIES! (round 4). `&sddies=0` shows that fit */
+const DIES_TIER_P = typeof location === 'undefined' || new URLSearchParams(location.search).get('sddies') !== '0';
 const DIES_POOL = { inner: 0.55, outer: 1.3, floor: 0.08 };
 /**
  * the board's questions (S2, S5, S8, S13): where on the face the camera aims (board metres, y up from the face's
@@ -152,7 +156,12 @@ function stunt(portrait: boolean): Stunt {
     return p;
   };
   const noPic = cards.picture(FAR, (p) => p.fill(INK.red).text(A_V1.no, { x: p.w * 0.12, y: 0, w: p.w * 0.76, h: p.h }, INK.white, { id: 'v1/no' }));
-  const diesPic = cards.picture(NEAR, (p) => p.fill(INK.black).text(A_V1.diesBig, { x: p.w * DIES_WORD.x, y: 0, w: p.w * (1 - 2 * DIES_WORD.x), h: p.h }, INK.red, { id: 'v1/dies', block: false }));
+  const diesPic = cards.picture(NEAR, (p) => {
+    const tier = portrait && DIES_TIER_P;
+    const y0 = tier ? layNear.band[1][0] / layNear.aspect + DIES_WORD.pInset : 0;
+    const y1 = tier ? layNear.band[1][1] / layNear.aspect - DIES_WORD.pInset : p.h;
+    return p.fill(INK.black).text(A_V1.diesBig, { x: p.w * DIES_WORD.x, y: y0, w: p.w * (1 - 2 * DIES_WORD.x), h: y1 - y0 }, INK.red, { id: 'v1/dies', block: false, ...(tier ? { stretch: DIES_WORD.pStretch } : {}) });
+  });
   // the thesis, one band per phrase ("IF ANYONE," / "ANYWHERE," / "BUILDS IT,"; "EVERYONE," / "EVERYWHERE,"), set
   // letter by letter round the aisles (a-pics › stuntLine; the aisles go to the word gaps and A_V1.thesisSplits first)
   // (the trailing commas dropped when set letter by letter: the lyric carries the punctuation, and their cards are
