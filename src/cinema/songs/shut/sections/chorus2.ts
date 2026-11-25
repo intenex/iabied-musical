@@ -163,6 +163,15 @@ function mapPoint(R: ChorusRegions, portrait: boolean, lon: number, lat: number)
 }
 const islandPoint = (R: ChorusRegions, portrait: boolean) => mapPoint(R, portrait, CLUSTERS[HIDDEN].lon, CLUSTERS[HIDDEN].lat);
 
+/**
+ * S2 echo in 16:9 (round 4; `&sdecho2=0` shows the before): from the north-east pylon the far stand, which holds SHUT
+ * / IT / DOWN!, sat edge-on at the frame's left and the echo's loudest words played over a grey bowl (105.07-106.43,
+ * the film's weakest cut). 16:9 now takes chorus 1's echo angle: the north-west pylon (`pylon`), its look (`target`,
+ * world m) and its small drift (`drift`, m over the shot), so the lettered stand faces the lens as the red runs round
+ * from it. 9:16 keeps the north-east pylon (its narrow frame reads from there).
+ */
+const ECHO_FACE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdecho2') !== '0', pylon: 3, target: { x: 22, y: 4, z: 18 }, drift: [6, -3, 4] as [number, number, number] };
+
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     st = await Stadium.get(ctx.cin);
@@ -194,6 +203,12 @@ const section: CinemaSection = {
       }
       case 'echo': {
         // from the north-east pylon, looking down the bowl to the south: the echo's red runs away round both sides
+        // 16:9 (ECHO_FACE): chorus 1's echo angle, from the north-west pylon, so the far stand's chant faces the lens
+        if (!por && ECHO_FACE.on) {
+          const w = VIEWS.pylon(ECHO_FACE.pylon, { target: ECHO_FACE.target, portrait: false });
+          cin.shot(lerp3(w.pos, w.pos.clone().add(new THREE.Vector3(...ECHO_FACE.drift)), ease(u)), w.target, { fov: w.fov, aperture: 0 });
+          break;
+        }
         const v = VIEWS.pylon(0, { target: { x: -10, y: 8, z: 40 }, portrait: por, fov: por ? 70 : 52 });
         cin.shot(v.pos, lerp3(v.target, v.target.clone().add(new THREE.Vector3(-8, 0, 10)), ease(u)), { fov: v.fov, aperture: 0 });
         break;
