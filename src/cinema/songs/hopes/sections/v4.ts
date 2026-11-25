@@ -12,7 +12,7 @@ import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { V4, SHARED } from '../copy.ts';
 import { v4Times, type V4Times } from './v4-time.ts';
 import { getWorld, hideProps, PLACE, verdictCam, VERDICT_GRADE, STAGE_SOAK, type World } from './v4-set.ts';
-import { STUDY } from './v4-study.ts';
+import { STUDY, studyStageKey } from './v4-study.ts';
 import { B_ORBIT_AT } from './v4-orrery.ts';
 import { follow } from '../../../kit/motion.ts';
 import { paperTag, hairline, EDGE, TALLY_TAG } from './v4-hud.ts';
@@ -321,7 +321,7 @@ function shotB(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
 function stageParams(t: number, T: V4Times, sp: Span, shot: Shot) {
   const w = W!;
   const curtain = shot === 'C' ? curtainCurve(t, sp.t0 + CURTAIN_LAG, Infinity, 0.75) : 1;
-  w.theatre.update({ t, curtain, drops: [1], footlights: STAGE_LIGHT.foot, glow: STAGE_LIGHT.glow });
+  w.theatre.update({ t, curtain, drops: [1], footlights: STAGE_LIGHT.foot, glow: STAGE_LIGHT.glow, stageKey: studyStageKey() });
   const march = shot === 'D' ? clamp01((t - T.build + MARCH_LEAD) / MARCH_DUR) : 0;
   const laugh = shot === 'D' ? smooth(seg(t, T.ants + LAUGH_LAG, T.ants + LAUGH_LAG + 0.2)) : 0;
   const toss = shot === 'D' ? seg(t, T.he - 0.15, T.he - 0.15 + TOSS_DUR) : 0;

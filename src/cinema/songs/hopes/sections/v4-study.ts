@@ -40,6 +40,74 @@ const ANT_IDLE = [4.5, 11];
 /** how dark the gentleman's cloth and face read (a backlit figure, never a portrait) */
 const MAN_TONE = 0.3;
 
+/**
+ * THE WINDOW IS THE KEY (round 4; `?winkey=0` shows the library as it was: the flies' key at full, an even wall).
+ * A warm spot stands behind the painted window, outside the theatre's box, and shines down through it toward the
+ * footlights: its gobo is the window (an arch, a centre bar, three transoms), so a warm trapezoid crossed by the
+ * glazing bars' shadows lies on the boards, and the gentleman, his desk, the basket and the hat stand throw long
+ * shadows toward the lens. The flies' key drops to `stageKey`, so the bookcases and the wings fall into shade.
+ *   from / aim   the lamp and where its axis meets the floor (stage-local m). The lamp must stay at least `near` m
+ *                (world) behind the backdrop: nothing nearer than that throws a shadow, so the theatre's back wall,
+ *                roof and backdrop don't block it
+ *   angle        the cone's half angle (rad): the window fills the gobo, so this sizes the patch of light
+ *   power        candela; warm `color`
+ *   soft         the gobo's blur (px of 512): how soft the bars' shadows are
+ *   stageKey     the theatre's hidden key in the flies under it (1 = as before)
+ *   rim          the gain on the narrow rim that the window puts on his hat and shoulders (1 = as before): he stands
+ *                against a darker wall now
+ * The patch ends short of the footlights on purpose: the read-along sits on the apron there (chorus B, 16:9).
+ */
+export const WINDOW_KEY = {
+  from: new THREE.Vector3(-0.02, 0.52, -0.66),
+  aim: new THREE.Vector3(0.07, 0, -0.03),
+  angle: 0.15,
+  power: 3.0,
+  color: new THREE.Color(1, 0.8, 0.52),
+  soft: 5,
+  near: 0.5,
+  stageKey: 0.45,
+  rim: 1.5,
+};
+const WINDOW_KEY_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('winkey') !== '0';
+/** what the sections pass as the theatre's `stageKey` in the library shots */
+export const studyStageKey = () => (WINDOW_KEY_ON ? WINDOW_KEY.stageKey : 1);
+
+/** the window as a gobo: white glass, black bars and surround (the arch lands downstage) */
+function windowGobo(): THREE.CanvasTexture {
+  const [cv, c] = canvas(512, 512);
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, 512, 512);
+  const cx = 256;
+  const w = 250;
+  const y0 = 36;
+  const y1 = 476;
+  c.filter = `blur(${WINDOW_KEY.soft}px)`;
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.moveTo(cx - w / 2, y1);
+  c.lineTo(cx - w / 2, y0 + w / 2);
+  c.arc(cx, y0 + w / 2, w / 2, Math.PI, 0);
+  c.lineTo(cx + w / 2, y1);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = '#000';
+  c.lineWidth = 15;
+  c.beginPath();
+  c.moveTo(cx, y0);
+  c.lineTo(cx, y1);
+  for (let k = 1; k < 4; k++) {
+    const y = y0 + w / 2 + (k * (y1 - y0 - w / 2)) / 4;
+    c.moveTo(cx - w / 2, y);
+    c.lineTo(cx + w / 2, y);
+  }
+  c.stroke();
+  c.filter = 'none';
+  const t = texture(cv, true);
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  return t;
+}
+
 /** stage-local places (theatre.stage space, metres) */
 export const STUDY = {
   /** the gentleman stands behind his desk, a little right of centre */
@@ -509,6 +577,7 @@ export class Study {
   private paper: THREE.Group;
   private backLight: THREE.PointLight;
   private rimLight: THREE.SpotLight;
+  private windowKey: THREE.SpotLight;
   private hatStand = new THREE.Group();
 
   static async create(cin: Cinema): Promise<Study> {
@@ -608,6 +677,20 @@ export class Study {
     this.rimLight.shadow.mapSize.set(1024, 1024);
     this.rimLight.shadow.bias = -0.0005;
     this.group.add(this.rimLight, this.rimLight.target);
+    // the window as the key (WINDOW_KEY): a gobo'd spot from behind the painted window
+    this.windowKey = new THREE.SpotLight(WINDOW_KEY.color, 0, 0, WINDOW_KEY.angle, 0.15, 2);
+    this.windowKey.position.copy(WINDOW_KEY.from);
+    this.windowKey.target.position.copy(WINDOW_KEY.aim);
+    this.windowKey.castShadow = true;
+    this.windowKey.map = windowGobo();
+    this.windowKey.shadow.mapSize.set(2048, 2048);
+    this.windowKey.shadow.camera.near = WINDOW_KEY.near;
+    this.windowKey.shadow.camera.far = 4;
+    this.windowKey.shadow.bias = -0.0004;
+    this.windowKey.shadow.normalBias = 0.002;
+    this.windowKey.shadow.radius = 3;
+    this.windowKey.visible = WINDOW_KEY_ON;
+    this.group.add(this.windowKey, this.windowKey.target);
     this.antCurve = new THREE.CatmullRomCurve3(STUDY.antPath, false, 'centripetal');
   }
 
@@ -717,7 +800,8 @@ export class Study {
     const t = p.t;
     const back = p.back ?? 1;
     this.backLight.intensity = 0.03 * back;
-    this.rimLight.intensity = 0.9 * back;
+    this.rimLight.intensity = 0.9 * back * (WINDOW_KEY_ON ? WINDOW_KEY.rim : 1);
+    this.windowKey.intensity = WINDOW_KEY.power * back;
     this.manU.uLaugh.value = clamp01(p.laugh ?? 0);
     {
       // the laugh: thrown back as it breaks out, the "ha"s heave his shoulders (smooth pulses, a little

@@ -12,7 +12,7 @@ import { VOICES } from '../look.ts';
 import { CHORUS, SHARED, V4 } from '../copy.ts';
 import { chTimes, type ChTimes } from './ch-time.ts';
 import { getWorld, hideProps, PLACE, verdictCam, VERDICT_GRADE, STAGE_SOAK, type World } from './v4-set.ts';
-import { STUDY } from './v4-study.ts';
+import { STUDY, studyStageKey } from './v4-study.ts';
 import { paperTag, EDGE, TALLY_TAG } from './v4-hud.ts';
 import { slamShutter } from './slam-shutter.ts';
 
@@ -199,7 +199,7 @@ interface Cam {
 // ---------------------------------------------------------------- the stage, as each shot wants it
 function stage(t: number, o: { rain?: number; toB?: number; basket?: number; yaw?: number; paper?: number; toss?: number; letter?: number; foot?: number; laugh?: number }) {
   const w = W!;
-  w.theatre.update({ t, curtain: 1, drops: [1], footlights: o.foot ?? 0.3, glow: 0.22 });
+  w.theatre.update({ t, curtain: 1, drops: [1], footlights: o.foot ?? 0.3, glow: 0.22, stageKey: studyStageKey() });
   w.study.update({
     t,
     back: 1,
