@@ -45,7 +45,7 @@ def stop(signum, frame):
     if proc is not None and proc.poll() is None:
         try:
             os.killpg(proc.pid, signal.SIGTERM)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):
             pass
     say('STOP killed by hand')
     sys.exit(143)
@@ -69,12 +69,16 @@ for p in range(1, a.passes + 1):
         elif time.time() - last_change > a.stale_min * 60:
             stalled = True
             say(f'note pass {p}: nothing changed for {a.stale_min:.0f} min; stopping the pass')
-            try:
-                os.killpg(proc.pid, signal.SIGTERM)
-                time.sleep(20)
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            # (macOS answers EPERM, not ESRCH, when the group is gone but its leader isn't reaped yet: the 17 ja job of
+            # 2026-11-21 died on that traceback instead of starting its next pass)
+            for sig, wait in ((signal.SIGTERM, 20), (signal.SIGKILL, 0)):
+                try:
+                    os.killpg(proc.pid, sig)
+                except (ProcessLookupError, PermissionError):
+                    break
+                time.sleep(wait)
+            if proc.poll() is None:
+                proc.kill()
             proc.wait()
             break
     code = proc.returncode
