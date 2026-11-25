@@ -77,6 +77,14 @@ const PAN_P = 1.4;
 /** B (9:16): the pan to the pasture sign starts PAN_LEAD before "horse" and lands PAN_TAIL before the cut to the glue */
 const PAN_LEAD = 0.4;
 const PAN_TAIL = 0.08;
+/** B (9:16), round 4: the motorcar arrives IN the frame. The second framing used to aim between the car and the team, and
+ *  the pan to the pasture began before it landed: on a phone the car was a wheel and a strip of bonnet at the left edge
+ *  behind the carriage. Now the camera turns left to meet the car (`at`: the stage x it lands on: the car whole, the
+ *  carriage, the horse's quarters), starting `lead` s before "motorcar" and taking `dur` s, then follows the horse right
+ *  to the sign (`pasture`: the stage x it ends on, `back`: starts this long before "horse"). Both pans sine-eased, peaks
+ *  under 25 px a frame. `?carpan=0` shows the old pans */
+const CAR_PAN_P = { at: -0.14, lead: 0.88, dur: 1.47, pasture: 0.15, back: 0.7 };
+const CAR_PAN_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('carpan') !== '0';
 const A_APERTURE = 0.0018;
 /** B: the curtain rises this long before "It'll"; the theatre's front shot (fill of the frame) and its slow push */
 const CURTAIN_LEAD = 0.25;
@@ -403,11 +411,15 @@ const section: CinemaSection = {
         // (the polish pass: three held framings joined by eased pans, keyed to the words; it used to chase the
         // walking team through clamps, which kinked and popped)
         const fA = TEAM_STOP - 0.04;
-        const fB = (CAR_PARK + TEAM_STOP) / 2;
-        const fC = 0.2;
+        const fB = CAR_PAN_ON ? CAR_PAN_P.at : (CAR_PARK + TEAM_STOP) / 2;
+        const fC = CAR_PAN_ON ? CAR_PAN_P.pasture : 0.2;
         // (sine-eased pans peak at 1.6× their average speed, a cubic at 3×: review r2, the pasture pan peaked ~48 px/f)
         const sine = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * u);
-        const focusX = lerp(lerp(fA, fB, sine(seg(t, T.motorcar, T.motorcar + PAN_P))), fC, sine(seg(t, T.horse - PAN_LEAD, T.or - C_LEAD - PAN_TAIL)));
+        const pan1 = CAR_PAN_ON ? T.motorcar - CAR_PAN_P.lead : T.motorcar;
+        const pan1End = pan1 + (CAR_PAN_ON ? CAR_PAN_P.dur : PAN_P);
+        // (the pan back never starts before the pan to the car has landed)
+        const pan2 = CAR_PAN_ON ? Math.max(pan1End, T.horse - CAR_PAN_P.back) : T.horse - PAN_LEAD;
+        const focusX = lerp(lerp(fA, fB, sine(seg(t, pan1, pan1End))), fC, sine(seg(t, pan2, T.or - C_LEAD - PAN_TAIL)));
         void teamX;
         void carX;
         const off = th.stageWorld(new THREE.Vector3(focusX * B_FOLLOW_P, 0, 0)).sub(th.stageWorld(new THREE.Vector3(0, 0, 0)));

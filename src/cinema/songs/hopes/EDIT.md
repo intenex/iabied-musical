@@ -69,6 +69,7 @@ Progress and defect list: `docs/progress/mv/07.md`. Rules this pass added (keep 
   | where | was | now | constant, flag |
   |---|---|---|---|
   | coda I/J (181.7-183.1) | the burn's bolt crossed the stamped card ten frames after the stamp, before the button chord; "NO!" stayed over the end card | the burn catches ON the button chord (182.39): the stamped card holds 22 frames in the candlelight; the "NO!" line leaves with the shot | `BURN_LAG_CHORD`, `goneBy` (coda.ts); `?nohold=0` |
+  | 9:16 v1 B (23.1-26.4) | the second framing aimed between the car and the team and the pasture pan began before it landed: the motorcar was a wheel and a strip of bonnet at the left edge | the camera turns left on "chance" to meet the car as it drives on (canopy, lamp, wheel in frame from 24.2 to 25.3), then follows the horse right to the PASTURE sign; both pans sine-eased, peak 25.6 px a frame | `CAR_PAN_P` (`at`, `lead`, `dur`, `pasture`, `back`; v1.ts); `?carpan=0` |
 
 ## Song order
 | time | section | builder | file |
