@@ -439,6 +439,16 @@ export function roomFontsReady() {
  */
 export const PLATE = { bevel: 0.05, chamfer: 0.8, core: '#CFC7B2', coreAmt: 0.6, depth: 0.038, wall: 0.028, shade: 0.4, face: 0.36, fill: 0.85, rub: 0.12, screw: 0.11 };
 const PLATE_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('plate10') === '0');
+/** sweep 10 round 4's defect fixes in this hero; `&fix11=0` on the studio URL shows the before */
+const FIX11 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fix11') === '0');
+/**
+ * THE RED "WORSE" STAMP on the AI curse panel (intro S8, v1's first shot), in the panel's own metres from its top
+ * centre: `x`, `y` the stamp's centre, `w`, `h` its size, `rot` its tilt (rad). It lands on bare enamel below the
+ * right of the AI name plate: clear of the panel's pilot lamp (at x 0.30, y -0.08: the dark dome sat in the last
+ * letter, so the stamp read "WORSC") and of the name plate's right screw (x 0.12, y -0.08). Its low left corner laps
+ * the blank end of the first curse label, short of its word. `&fix11=0` = where it was.
+ */
+export const AI_STAMP = FIX11 ? { x: 0.14, y: -0.138, w: 0.255, h: 0.098, rot: 0.12 } : { x: 0.19, y: -0.1, w: 0.3, h: 0.115, rot: 0.12 };
 interface PlateRelief {
   normal?: HTMLCanvasElement;
   /** R = the clearcoat's share (the skin only), G = roughness */
@@ -2927,8 +2937,8 @@ export class PcRoom {
         c.fillRect(h2(k, 42) * 420, h2(k, 43) * 160, 1 + 4 * h2(k, 44), 1 + 3 * h2(k, 45));
       }
       const sm = new THREE.MeshStandardMaterial({ map: mkTexture(sc), transparent: true, opacity: 0, roughness: 0.7, depthWrite: false, emissive: PC.red, emissiveMap: mkTexture(sc), emissiveIntensity: 0.15 });
-      stamp = this.addMesh(new THREE.PlaneGeometry(0.3, 0.115), sm, root, 0.19, -0.1, D + 0.008);
-      stamp.rotation.z = 0.12;
+      stamp = this.addMesh(new THREE.PlaneGeometry(AI_STAMP.w, AI_STAMP.h), sm, root, AI_STAMP.x, AI_STAMP.y, D + 0.008);
+      stamp.rotation.z = AI_STAMP.rot;
     }
     return { root, lamps, worse, extra, pilot, back, stamp, lampLocal, worseLocal, extraLocal, plateLocal };
   }

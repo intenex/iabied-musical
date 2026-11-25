@@ -197,8 +197,12 @@ const SLAM_VIEW = { yaw: [28, 18], pitch: [9, 4] };
 const TAG_IN = 0.22;
 const TAG_LEAD = 0.1;
 /** the cut out of a curse's card (S1, S4) leads the next line's first word by this much (s): the kit's read-ahead (0.4 s)
- *  would start lifting the card's big words out of the way a few frames before the cut */
-const CARD_CUT_LEAD = 0.42;
+ *  would start lifting the card's big words out of the way a few frames before the cut. Sweep 10 round 4: at 0.42 the
+ *  lift still began three frames before the cut (the big words jumped up about 30 px, then 50 more, at 118.17-118.27
+ *  and 129.30-129.37; the kit starts making room about 0.52 s before the next line). 0.56 cuts before it starts;
+ *  `&fix11=0` = 0.42 */
+const CARD_CUT_LEAD_R4 = 0.56;
+const CARD_CUT_LEAD = flag10('fix11') ? CARD_CUT_LEAD_R4 : 0.42;
 
 type ShotId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8';
 function shotAt(T: V2Times, ft: number): { s: ShotId; a: number; b: number } {

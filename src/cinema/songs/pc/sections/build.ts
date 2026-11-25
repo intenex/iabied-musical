@@ -607,10 +607,16 @@ function rodsAt(T: BuildTimes, t: number, i: number) {
   return u;
 }
 /** RODS IN on the rod board's counter: rolls down through 15 on "fifteen" and stops at 8 on "eight" */
+/** "They leave eight.": the RODS IN counter came to rest on 8 about ten frames before the word (the one ease from 15
+ *  ran out at "leave"). Now it runs down to 9 by `nine` s after "leave" and turns onto 8 on "eight": the last turn
+ *  starts `lead` s before the word and lands `land` s after it starts (sweep 10 round 4; `&fix11=0` = before) */
+const EIGHT_ON_EIGHT = { on: flag10('fix11'), nine: 0.1, lead: 0.05, land: 0.13 };
 function countAt(T: BuildTimes, t: number) {
   if (t < T.pull) return RODS_FROM;
   if (t < T.fifteen) return RODS_FROM + (15 - RODS_FROM) * easeIO(seg(t, T.pull, T.fifteen), 1.6, 1.2);
-  return 15 - 7 * easeIO(seg(t, T.fifteen, T.eight), 1.2, 2.2);
+  if (!EIGHT_ON_EIGHT.on) return 15 - 7 * easeIO(seg(t, T.fifteen, T.eight), 1.2, 2.2);
+  // EIGHT_ON_EIGHT: down to 9 by "leave", and the last wheel turn onto 8 on the word "eight"
+  return 15 - 6 * easeIO(seg(t, T.fifteen, T.leave + EIGHT_ON_EIGHT.nine), 1.2, 2.2) - easeIO(seg(t, T.eight - EIGHT_ON_EIGHT.lead, T.eight + EIGHT_ON_EIGHT.land), 1.6, 1.6);
 }
 
 /** the upper plate through the drop (pc-core `plate`, cm and rad), on the downbeats: it lifts on the LIFT shot (dA →
