@@ -153,7 +153,8 @@ const PEER_SRC = { col: new THREE.Color(0.2, 0.36, 0.72), k: 1.1, y: -0.9 };
  *                the masks) and the beam with its dust; eased in with PEER_LOOK.in (were 0.55 and PEER_LOOK.moon)
  *   fill         the masks keep their own warm key through the peer (was PEER_LOOK.fill): one material in every shot
  *   src          the cube's blue on them is a faint cool edge, never a light from below (was PEER_SRC.k)
- *   ember        the ape-god's wick is the last warm light: a small warm rim on the human piece from its side
+ *   ember        the ape-god's wick is the last warm light: a small warm rim on the human piece from its side (keep
+ *                `power` low: at 0.4 the lacquer mirrored it as a hot orange spot at the pieces' feet in 9:16)
  *                (`power`, `range` m, `up` m over the board, `out` m from the piece toward the wick); it dies with the ember
  *   hoist        the masks are hoisted back up into the dark on their chains as the crane lifts, so the last frames hold the
  *                board, the AI and its line, and no mask is seen from above or cut by the frame: from `after` s past the
@@ -164,7 +165,7 @@ const ROOM = {
   moon: 1.0,
   fill: 0.95,
   src: 0.22,
-  ember: { col: new THREE.Color(1.0, 0.56, 0.24), power: 0.4, range: 0.5, up: 0.16, out: 0.24 },
+  ember: { col: new THREE.Color(1.0, 0.56, 0.24), power: 0.16, range: 0.45, up: 0.26, out: 0.22 },
   hoist: { after: 0.4, step: 0.22, dur: 5.6 },
 };
 /**
@@ -376,7 +377,7 @@ function squareLit(T: T, t: number, k: number) {
 }
 
 // ---------------------------------------------------------------- masks
-function humanPoses(T: T, t: number, look = 0, close = 0) {
+function humanPoses(T: T, t: number, look = 0, close = 0, hide: GodId[] = []) {
   const out: Partial<Record<GodId, MaskPose & { show?: number }>> = {};
   const src = aiPos(T, t).add(new THREE.Vector3(0, close ? CLOSE_LIGHT.y : PEER_SRC.y, 0));
   const srcCol = PEER_SRC.col.clone().multiplyScalar((HUMAN_CARVED ? ROOM.src : PEER_SRC.k) * look * (close ? CLOSE_LIGHT.src : 1));
@@ -392,7 +393,7 @@ function humanPoses(T: T, t: number, look = 0, close = 0) {
     // the final chorus lowered them in ("Now we're the gods who laugh"): they're already there
     // (round 4: then hoisted back out as the crane lifts, ROOM.hoist)
     const h0 = T.crane + ROOM.hoist.after + Math.max(0, li) * ROOM.hoist.step;
-    const show = HUMAN_CARVED ? 1 - easeInOutCubic(seg(t, h0, h0 + ROOM.hoist.dur)) : 1;
+    const show = hide.includes(g) ? 0 : HUMAN_CARVED ? 1 - easeInOutCubic(seg(t, h0, h0 + ROOM.hoist.dur)) : 1;
     void k;
     const lean = easeInOutCubic(seg(t, LEAN_FROM + li * LEAN_STEP, LEAN_FROM + li * LEAN_STEP + 1.6));
     const peer = smooth(seg(t, PEER_AT + li * 0.12, PEER_AT + li * 0.12 + 1.4));
@@ -410,6 +411,32 @@ function emberRim(T: T, t: number, look: number) {
   const E = ROOM.ember;
   return { pos: piece.addScaledVector(dir, E.out).setY(GT.tileY + E.up), color: E.col, power: E.power * look * (1 - smooth(seg(t, T.said, T.said + 1.2))), range: E.range };
 }
+/**
+ * 9:16, the peer: a human mask that hangs half in at the frame's RIGHT side as the orbit begins (the narrow frame cut one
+ * in two there, 184.1-187, and the orbit then carried it out) is left out of this take: any mask whose rest place is in
+ * this band of the frame's half width to the right of centre (0 = centre, 1 = the right edge) in the orbit's first 3 s.
+ * The mask on the left, which leans whole into the frame and takes the name tag, is untouched.
+ */
+const PEER_EDGE_P = [0.7, 1.4] as const;
+let edgeHide: GodId[] | null = null;
+function peerEdgeMasks(T: T, aspect: number): GodId[] {
+  if (edgeHide) return edgeHide;
+  const out: GodId[] = [];
+  const t0 = T.bag + ORBIT_LEAD;
+  for (const tt of [t0, t0 + 1.5, t0 + 3]) {
+    const c = orbitCam(T, tt, true);
+    const cam = new THREE.PerspectiveCamera(c.fov, aspect, 0.1, 100);
+    cam.position.copy(c.pos);
+    cam.lookAt(c.tgt);
+    cam.updateMatrixWorld();
+    for (const g of GODS) {
+      const n = humanRest(g).pos.clone().project(cam);
+      if (n.z < 1 && n.x > PEER_EDGE_P[0] && n.x < PEER_EDGE_P[1] && !out.includes(g)) out.push(g);
+    }
+  }
+  edgeHide = out;
+  return out;
+}
 let tagPick: { P: boolean; id: GodId } | null = null;
 /** the human mask the name tag points at (NAME_TAG): the one nearest NAME_TAG.x at the tag's middle, from the orbit's own path */
 function tagMask(T: T, P: boolean, aspect: number): GodId {
@@ -425,7 +452,7 @@ function tagMask(T: T, P: boolean, aspect: number): GodId {
   for (const g of GODS) {
     const n = humanRest(g).pos.clone().project(cam);
     // (its rest pose: a mask hangs higher before it leans in, so only its side-to-side place is tested)
-    if (n.z > 1 || Math.abs(n.x) > 0.8) continue;
+    if (n.z > 1 || Math.abs(n.x) > 0.8 || (P && peerEdgeMasks(T, aspect).includes(g))) continue;
     const d = Math.abs((n.x + 1) / 2 - (P ? NAME_TAG.x.P : NAME_TAG.x.L));
     if (d < bd) {
       bd = d;
@@ -629,7 +656,7 @@ const section: CinemaSection = {
       track2: 1,
       track2Light: (i) => (i === 1 ? 0.9 * hit(t, T.moves, 0.6) + 0.35 * smooth(seg(t, T.moves, T.moves + 0.3)) + 0.5 * hit(t, T.bag, 0.4) : GHOST_SQ.includes(i) ? 0.6 * squareLit(T, t, GHOST_SQ.indexOf(i)) * (1 - seg(t, T.crane, T.crane + 2.5)) : 0),
       masks,
-      humans: humanPoses(T, t, look, sh === 'close' ? 1 : 0),
+      humans: humanPoses(T, t, look, sh === 'close' ? 1 : 0, HUMAN_CARVED && P && (sh === 'peer' || sh === 'crane') ? peerEdgeMasks(T, cin.W / cin.H) : []),
       plates: { new: said },
       newChair: 1,
       newChairGlow: 0.6 + 0.4 * said,

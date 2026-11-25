@@ -3204,6 +3204,11 @@
    "drawn": false
   },
   {
+   "s": "THE HUMAN-GODS",
+   "copy": "OUTRO.humanGods",
+   "drawn": false
+  },
+  {
    "s": "tiger",
    "copy": "PRE.cards.tiger.front.god",
    "drawn": false,
