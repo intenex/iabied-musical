@@ -177,6 +177,9 @@ export interface Ramp {
   to: number;
   t0: number;
   dur: number;
+  /** each seat's own threshold in 0..1 (a seat is up while the ramp is past it); default a hash of the seat, so a
+   *  fraction is a random scatter. The quarter's grid (quarter.ts › QUARTER_GRID) passes its own */
+  thr?: ArrayLike<number>;
 }
 
 /**
@@ -204,6 +207,9 @@ export interface CardLights {
    * and hands in the gaps between the cards show their colours instead of black under one bank. Wides keep 0
    */
   fill?: number;
+  /** the light left on the fans alone, the cards keeping theirs (default 1): the quarter's dark (quarter.ts ›
+   *  QUARTER_GRID.fans), where the raised cards are the picture and the crowd between them must not read as speckle */
+  fans?: number;
 }
 
 export interface CardFrame {
@@ -389,6 +395,7 @@ export class CardSection {
       uNearDark: { value: 0 },
       uChest: { value: new THREE.Vector2(0, 1) },
       uShadeK: { value: 1 },
+      uFanK: { value: 1 },
       uFill: { value: 0 },
       uGlyphs: { value: glyphAtlas() },
       uStencilInk: { value: (() => { const c = lin(SD.cardBackInk); return new THREE.Vector3(c.r, c.g, c.b); })() },
@@ -657,8 +664,8 @@ export class CardSection {
     return { t0, speed, startU: o.startU ?? 0, laps: o.laps ?? 1, amp: o.amp ?? 1, width: o.width ?? 0.45, dir: o.dir ?? 1, span: o.span ?? 1, ink: o.ink, band: o.band ?? 0.03 };
   }
   /** a fraction of the seats holding their cards up (the rest down on their laps), ramping from `from` to it */
-  holdersUp(fraction: number, t0 = -1e9, dur = 0.001, from = fraction): Ramp {
-    return { from, to: fraction, t0, dur };
+  holdersUp(fraction: number, t0 = -1e9, dur = 0.001, from = fraction, thr?: ArrayLike<number>): Ramp {
+    return { from, to: fraction, t0, dur, thr };
   }
   /** a fraction of the fans on their feet */
   standing(fraction: number, t0 = -1e9, dur = 0.001, from = fraction): Ramp {
@@ -678,6 +685,7 @@ export class CardSection {
     u.uLight.value = L.level ?? 1;
     u.uCloth.value = L.cloth ?? 0;
     u.uShadeK.value = L.shade ?? 1;
+    u.uFanK.value = L.fans ?? 1;
     u.uFill.value = L.fill ?? 0;
   }
 
@@ -789,7 +797,7 @@ export class CardSection {
       const now = r.from + (r.to - r.from) * Math.min(1, Math.max(0, (t - r.t0) / Math.max(1e-6, r.dur)));
       for (let i = 0; i < n; i++) {
         if (cur[i] === DOWN) continue;
-        const thr = hs(i, 71);
+        const thr = r.thr ? r.thr[i] : hs(i, 71);
         const upNow = thr < now,
           upBefore = thr < r.from;
         // the moment this seat's threshold was crossed (if the ramp crossed it)

@@ -11,7 +11,7 @@ import { paintWorld, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './a-time.ts';
-import { layoutOf, labs, ramp, horse, bandWords, wallWind, type Layout } from './a-pics.ts';
+import { layoutOf, labs, ramp, horse, bandWords, wallWind, BANNER_BOLD, bannerText, bannerInkP, type Layout } from './a-pics.ts';
 import { seatWords, seatLine, bandSeatWords, markSplits } from './a-font.ts';
 import { boardArc } from './b-cam.ts';
 
@@ -78,7 +78,11 @@ const CAM = {
  *  dark-grey bowl with a small chip over it was the film's punchline thrown away) */
 const DIES_PUSH = 0.018;
 /** the word's side margins (a share of the stand's width), and the banks narrowed onto it, the bowl round it dark */
-const DIES_WORD = { x: 0.03 };
+const DIES_WORD = { x: 0.03, pInset: 1, pStretch: 3 };
+/** 9:16 letters DIES! inside the middle tier alone (`pInset` rows clear of its top and bottom, widened up to `pStretch`
+ *  to the slice's width). Fitted to the whole slice the word was a row or two taller than the tier, and the walkway
+ *  over it has no seats: the D lost its top bar and read UIES! (round 4). `&sddies=0` shows that fit */
+const DIES_TIER_P = typeof location === 'undefined' || new URLSearchParams(location.search).get('sddies') !== '0';
 const DIES_POOL = { inner: 0.55, outer: 1.3, floor: 0.08 };
 /**
  * the board's questions (S2, S5, S8, S13): where on the face the camera aims (board metres, y up from the face's
@@ -115,6 +119,11 @@ const THESIS_LETTERS = true;
  *  ("THEN EVERYONE, EVERYWHERE...") covered the top of the balcony's words (IF ANYONE, EVERYONE) while they flipped in;
  *  this sits the stand under both rows */
 const THESIS_TOP = 0.42;
+/** S4 (the ramp) in 16:9: the same for its two-row line, whose second row ("NOT GOOD GUYS VERSUS BAD") sat on the
+ *  banner's top edge at FRAME.top (round 4) */
+const RAMP_TOP = 0.4;
+/** 9:16's (a-cams FRAME.ptop is 0.56: the line's second row touched the banner's frame) */
+const RAMP_TOP_P = 0.5;
 /** the map's window of the world per aspect (9:16 shows the old world round the walled country, at true shape) */
 const MAP_WIN: { l: WorldOpts; p: WorldOpts } = { l: {}, p: { lon0: -15, lon1: 125, lat0: 70, lat1: -38 } };
 
@@ -152,7 +161,12 @@ function stunt(portrait: boolean): Stunt {
     return p;
   };
   const noPic = cards.picture(FAR, (p) => p.fill(INK.red).text(A_V1.no, { x: p.w * 0.12, y: 0, w: p.w * 0.76, h: p.h }, INK.white, { id: 'v1/no' }));
-  const diesPic = cards.picture(NEAR, (p) => p.fill(INK.black).text(A_V1.diesBig, { x: p.w * DIES_WORD.x, y: 0, w: p.w * (1 - 2 * DIES_WORD.x), h: p.h }, INK.red, { id: 'v1/dies', block: false }));
+  const diesPic = cards.picture(NEAR, (p) => {
+    const tier = portrait && DIES_TIER_P;
+    const y0 = tier ? layNear.band[1][0] / layNear.aspect + DIES_WORD.pInset : 0;
+    const y1 = tier ? layNear.band[1][1] / layNear.aspect - DIES_WORD.pInset : p.h;
+    return p.fill(INK.black).text(A_V1.diesBig, { x: p.w * DIES_WORD.x, y: y0, w: p.w * (1 - 2 * DIES_WORD.x), h: y1 - y0 }, INK.red, { id: 'v1/dies', block: false, ...(tier ? { stretch: DIES_WORD.pStretch } : {}) });
+  });
   // the thesis, one band per phrase ("IF ANYONE," / "ANYWHERE," / "BUILDS IT,"; "EVERYONE," / "EVERYWHERE,"), set
   // letter by letter round the aisles (a-pics › stuntLine; the aisles go to the word gaps and A_V1.thesisSplits first)
   // (the trailing commas dropped when set letter by letter: the lyric carries the punctuation, and their cards are
@@ -189,7 +203,7 @@ function stunt(portrait: boolean): Stunt {
   const rampPic = (t: number) => {
     const k = count(T.beats(T.it2, 10), t);
     const flash = t >= T.good && t < T.versus ? 'white' : t >= T.bad && t < T.bad + 0.5 ? 'black' : undefined;
-    return cached(`ramp|${k}|${flash}`, () => cards.picture(FAR, (p) => ramp(p, lay, { k, bannerText: portrait ? A_V1.finishShort : A_V1.finish, flash })));
+    return cached(`ramp|${k}|${flash}`, () => cards.picture(FAR, (p) => ramp(p, lay, { k, bannerText: bannerText(A_V1.finish, A_V1.finishShort, portrait), flash })));
   };
   const horsePic = (t: number) => {
     // two gallop frames a beat
@@ -218,7 +232,7 @@ function stunt(portrait: boolean): Stunt {
     // S4: the ramp; the rest of the bowl lowers its cards
     { t0: T.it2 - RAMP_LEAD, region: FAR, picture: rampPic, flip: { kind: 'ripple', at: [0.5, 0.15], dur: 0.4 }, clean: true },
     // 9:16: the summit banner's word lettered in seat space on the balcony
-    ...(portrait ? [{ t0: T.it2 - RAMP_LEAD, region: FAR, fn: bandSeatWords(cards.regionMap(FAR).idx, 2, A_V1.finishShort, INK.white, SEATS, 3), flip: { kind: 'ripple' as const, at: [0.5, 0.15] as [number, number], dur: 0.4 }, clean: true }] : []),
+    ...(portrait ? [{ t0: T.it2 - RAMP_LEAD, region: FAR, fn: bandSeatWords(cards.regionMap(FAR).idx, 2, A_V1.finishShort, bannerInkP(A_V1.finishShort), SEATS, 3), flip: { kind: 'ripple' as const, at: [0.5, 0.15] as [number, number], dur: 0.4 }, clean: true }] : []),
     { t0: T.it2, fn: (i) => (inFar(i) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: 0.6 } },
     // S6: NO again
     { t0: T.noGood, region: FAR, picture: noPic, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.3 }, clean: true },
@@ -331,7 +345,7 @@ const section: CinemaSection = {
       case 3:
       case 4:
         // NO, then the ramp: one camera, one push from the board cut to the end of the ramp
-        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.lab + Q1_OUT, T.versus + Q2_SLIP)), CAM.ramp);
+        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.lab + Q1_OUT, T.versus + Q2_SLIP)), CAM.ramp, 0.25, !BANNER_BOLD.on ? undefined : portrait ? RAMP_TOP_P : RAMP_TOP);
         break;
       case 6:
       case 7:

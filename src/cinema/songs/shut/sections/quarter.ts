@@ -83,6 +83,18 @@ const DARK_LIT = { lit: 0.95, open: [0.7, 1.3], haze: 1.4, beams: 1.7 };
 const QUARTER_UP = 0.55;
 /** the fraction of the cards held up in the dark */
 const QUARTER = 0.25;
+/**
+ * D, round 4: THE QUARTER YOU CAN COUNT (the wide in the dark, 140.3–143.0; `&sdquarter=0` shows the before). The
+ * quarter was a random scatter of the chant's own red and white cards under a dim moon: a speckle with a white smear
+ * where the letters are, and no way to see "one in four". Now one card is up in every block of `rows` × `cols` seats
+ * (2 × 2 = a quarter), every one of them red (the chant's white comes with everyone else, on "else"), the raised
+ * cards take `cards` times the moon's light and the fans between them keep `fans` of theirs, so the grid is the
+ * picture. `zoomP`: 9:16's DARK_ZOOM (the stand was a band a third of the phone's height; closer, the grid fills it),
+ * and `aimP` m its aim rises as it closes in, so the stand's top stays under the lyric's two rows; 9:16's zoom starts
+ * on "If" (16:9's on "believed"), which keeps the picture's speed under 25 px a frame.
+ * Only this shot: the lone woman's rows (L, P) and the reveal (W) keep the scatter they had
+ */
+const QUARTER_GRID = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdquarter') !== '0', rows: 2, cols: 2, cards: 1.8, fans: 0.3, zoomP: 0.6, aimP: 7 };
 /** from "right" the whole bowl turns white round the bowl over this long (chorus 3 starts from white) */
 const WHITE_DUR = 1.6;
 /** cuts (s relative to their words) */
@@ -283,6 +295,9 @@ let rowRim: THREE.SpotLight;
 let walkRim: THREE.SpotLight;
 /** the card program (built once: the shared card section recomputes when the array changes) */
 let LAYERS: Layer[] = [];
+/** D's layers and thresholds with the grid (QUARTER_GRID) */
+let LAYERS_GRID: Layer[] = [];
+let gridThr: Float32Array;
 /** every seat's chant ink (the west stand's picture, red elsewhere), and the dark: only the raised quarter's */
 let fullInks: Uint8Array;
 let quarterInks: Uint8Array;
@@ -323,9 +338,10 @@ function darkOpen(t: number) {
 }
 
 /** how many cards are up (fraction, ramped): all (the bridge's) → none on "If" → a quarter → all */
-function upRamp(t: number) {
+function upRamp(t: number, grid = false) {
   if (t < T.believed) return cards.holdersUp(0, T.if, DOWN_DUR, 1);
-  if (t < T.else) return cards.holdersUp(QUARTER, T.believed, QUARTER_UP, 0);
+  // D's grid: the one seat in each block goes up (QUARTER_GRID); every card is down when the thresholds change
+  if (t < T.else) return cards.holdersUp(QUARTER, T.believed, QUARTER_UP, 0, grid ? gridThr : undefined);
   return cards.holdersUp(1, T.else, Math.max(0.3, T.too - T.else), QUARTER);
 }
 function standRamp(t: number) {
@@ -338,12 +354,12 @@ function standRamp(t: number) {
  * that stay down are given the dark (black) side: only the quarter held up shows SHUT IT DOWN! (B's holdersUp picks
  * the raised seats by hs(i, 71) < fraction, the same test as here). On "else" everyone's card takes the chant.
  */
-function layers(): Layer[] {
+function layers(quarter: Uint8Array = quarterInks): Layer[] {
   return [
     // the bridge's last picture, still up as the quarter starts
     { t0: T.quarterOn - 5, fn: (i) => live[i], flip: { kind: 'cut' }, clean: true },
     // in the dark, as the cards come down: the chant only on the cards of the quarter that will go up
-    { t0: T.if + 0.3, fn: (i) => quarterInks[i], flip: { kind: 'cut' }, clean: true },
+    { t0: T.if + 0.3, fn: (i) => quarter[i], flip: { kind: 'cut' }, clean: true },
     // "else": every card takes the chant as it rises
     { t0: T.else - 0.05, fn: (i) => fullInks[i], flip: { kind: 'cut' }, clean: true },
     // the drum build: every card in the bowl turns to its white side, a wave round the bowl (chorus 3 flips it red)
@@ -437,6 +453,16 @@ const section: CinemaSection = {
     quarterInks = new Uint8Array(SEATS.count);
     for (let i = 0; i < SEATS.count; i++) quarterInks[i] = hs(i, 71) < QUARTER ? fullInks[i] : INK.black;
     LAYERS = layers();
+    // the grid: one seat up in every block (its threshold under QUARTER, in a hashed order so they rise like people,
+    // not like a blind), red; the rest down and black
+    gridThr = new Float32Array(SEATS.count);
+    const gridInks = new Uint8Array(SEATS.count);
+    for (let i = 0; i < SEATS.count; i++) {
+      const inGrid = SEATS.row[i] % QUARTER_GRID.rows === 0 && SEATS.col[i] % QUARTER_GRID.cols === 0;
+      gridThr[i] = inGrid ? hs(i, 71) * QUARTER : QUARTER + hs(i, 71) * (1 - QUARTER);
+      gridInks[i] = inGrid ? INK.red : INK.black;
+    }
+    LAYERS_GRID = layers(gridInks);
     // the board: CARDS UP 25% on "quarter", 100% on "too"; the caption on "everyone"
     board = new Scoreboard({ id: 'shut/quarter', env });
     await board.ready();
@@ -526,8 +552,12 @@ const section: CinemaSection = {
         const v = VIEWS.opposite({ u: DARK_CAM.aim.u, v: DARK_CAM.aim.v, portrait, fov: portrait ? DARK_CAM.fovP : DARK_CAM.fov, from: DARK_CAM.from });
         const pos = v.pos.clone().lerp(v.target, smooth(u) * DARK_CAM.push);
         // as the quarter rise, the lens closes in on the letters (a longer focal length, the far stand fuller)
-        const fov = v.fov * (1 - DARK_ZOOM * smooth(seg(t, T.believed, T.quarter + CUT.board25)));
-        cin.shot(pos, v.target, { fov, focus: pos.distanceTo(v.target), aperture: 0 });
+        const gridP = portrait && QUARTER_GRID.on;
+        // (9:16's longer zoom starts on "If", as the banks die, so it is no faster on screen than 16:9's)
+        const zk = smooth(seg(t, gridP ? T.if : T.believed, T.quarter + CUT.board25));
+        const fov = v.fov * (1 - (gridP ? QUARTER_GRID.zoomP : DARK_ZOOM) * zk);
+        const target = gridP ? v.target.clone().setY(v.target.y + QUARTER_GRID.aimP * zk) : v.target;
+        cin.shot(pos, target, { fov, focus: pos.distanceTo(v.target), aperture: 0 });
         // lit, then the iris opens on the dark (DARK_LIT): a log blend, so the eye reads it as one even change
         exposure = DARK_LIT.lit * Math.pow(EXPOSURE.dark / DARK_LIT.lit, darkOpen(t));
         break;
@@ -682,16 +712,19 @@ const section: CinemaSection = {
     setExtraLights([{ pos: MOON.pos, color: MOON.color, power: MOON.power, range: MOON.range }, ...lit.slice(0, 10).map((l) => ({ pos: l.pos, color: new THREE.Color(SD.torch), power: 0.6 * l.on, range: 6 }))]);
     // ---- the cards
     const missing = [aloneSeat, ...row.map((r) => r.seat), ...(s.id === 'R' ? behindRow : []), ...(s.id === 'L' || s.id === 'P' ? behindHer : [])];
+    // D's grid (QUARTER_GRID): its light comes in as the iris opens on the dark
+    const grid = s.id === 'D' && QUARTER_GRID.on;
+    const gk = grid ? darkOpen(t) : 0;
     cards.update(cin, sub, {
       base: INK.red,
-      layers: LAYERS,
-      up: upRamp(sub.frameT),
+      layers: grid ? LAYERS_GRID : LAYERS,
+      up: upRamp(sub.frameT, grid),
       stand: standRamp(sub.frameT),
       missing,
       down: s.id === 'P' ? povDown : undefined,
       chestNear: s.id === 'P' ? POV_CAM.chest : undefined,
       // L: the neighbours close by are dark shapes (sweep 8: at her shot's exposure they were big bright eggs that hid her)
-      lights: { torches: s.id === 'L' ? [] : TL, level: back ? back.cards : s.id === 'L' ? ALONE_NEAR_LEVEL : 1 },
+      lights: { torches: s.id === 'L' ? [] : TL, level: back ? back.cards : s.id === 'L' ? ALONE_NEAR_LEVEL : 1 + (QUARTER_GRID.cards - 1) * gk, fans: 1 + (QUARTER_GRID.fans / QUARTER_GRID.cards - 1) * gk },
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
     // ---- the lone woman: up with the quarter; one glance to her left (eased, held: GLANCE) and back; turns round on

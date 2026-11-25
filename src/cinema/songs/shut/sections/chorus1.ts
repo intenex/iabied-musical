@@ -58,6 +58,10 @@ const BOARD_CAM = {
   face: { y: 6.6, fov: 32, fovP: 32, land: { yaw: 22, swing: 2.5, dist: 52, push: 2, below: 6 }, port: { yaw: 18, swing: 2, dist: 100, push: 3, below: 8 } },
   hang: { y: 4.2, fov: 28, fovP: 28, land: { yaw: 18, swing: 3, dist: 40, push: 2, below: 4 }, port: { yaw: 15, swing: 2.5, dist: 106, push: 4, below: 7 } },
 };
+/** S2 echo, 9:16 (round 4): the look from the north-west pylon turns `k` of the way from 16:9's point on the pitch to
+ *  the far stand's centre, at height `y` m. Aimed at the pitch the narrow frame cut SHUT / IT / DOWN! at its left
+ *  edge (HUT / T / OWN, 53.2-54.5). 0 = before. The same move, the same length */
+const ECHO_AIM_P = { k: 0.75, y: 6 };
 /** the rings shot starts this long before "see" and ends when the rings have closed (≈ "see" + 1.05) */
 const RINGS_LEAD = 0.12;
 const RINGS_END = (C: ChorusTimes) => C.see + 1.2;
@@ -169,7 +173,10 @@ const section: CinemaSection = {
         break;
       }
       case 'echo': {
-        const v = VIEWS.pylon(3, { target: { x: 22, y: 4, z: 18 }, portrait: por });
+        // 9:16: the look turns toward the far stand's centre so its words are whole in the narrow frame (ECHO_AIM_P)
+        const fc = cards.regionCentre(R.far);
+        const tg = por ? { x: 22 + (fc.x - 22) * ECHO_AIM_P.k, y: ECHO_AIM_P.y, z: 18 + (fc.z - 18) * ECHO_AIM_P.k } : { x: 22, y: 4, z: 18 };
+        const v = VIEWS.pylon(3, { target: tg, portrait: por });
         cin.shot(lerp3(v.pos, v.pos.clone().add(new THREE.Vector3(6, -3, 4)), ease(u)), v.target, { fov: v.fov, aperture: 0 });
         break;
       }
