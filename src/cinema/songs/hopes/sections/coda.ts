@@ -75,8 +75,14 @@ const F_LEAD = 0.3;
 const G_LEAD = 0.55;
 const H_LEAD = 0.45;
 const I_LEAD = 0.45;
-/** the burn catches this long after "NO!" lands (the NO reads for that first beat) and sweeps the frame in BURN_DUR s */
-const BURN_LAG = 0.35;
+/** the burn catches this long after "NO!" lands and sweeps the frame in BURN_DUR s. Round 4: 0.73 puts it ON the take's
+ *  button chord (182.39 in the audio; "NO!" is sung 181.66-182.27), so the stamped card holds 22 frames with only the
+ *  candle moving; it was 0.35, a bolt across the card ten frames after the stamp and before the chord
+ *  (`?nohold=0` shows that) */
+const BURN_LAG_WAS = 0.35;
+const BURN_LAG_CHORD = 0.73;
+const NO_HOLDS = typeof location === 'undefined' || new URLSearchParams(location.search).get('nohold') !== '0';
+const BURN_LAG = NO_HOLDS ? BURN_LAG_CHORD : BURN_LAG_WAS;
 const BURN_DUR = 0.6;
 /** the corner it catches (uv, y up) */
 const BURN_ORIGIN = { x: 0.04, y: 0.06 };
@@ -862,8 +868,9 @@ const section: CinemaSection = {
     // (sweep 8: dark ink on its own paper: pale words on the pale pages barely read, 169-172)
     if (s === 'F') return { ...VOICES_ON_PAPER, place: P ? 0.14 : 'high' };
     if (s === 'G' || s === 'H') return { ...VOICES, place: P ? 0.86 : 'low' };
-    // NO!: the last line, held a little; high over the stamp and the end card
-    return { ...VOICES, place: P ? 0.2 : 0.2, scale: 1.25 };
+    // NO!: the last line, high over the stamp; it leaves with the shot, as the burn catches (goneBy), so it never
+    // sits over the end card as if it were part of the title
+    return { ...VOICES, place: P ? 0.2 : 0.2, scale: 1.25, ...(NO_HOLDS ? { goneBy: burnAt() } : {}) };
   },
 };
 export default section;
