@@ -4,19 +4,19 @@ import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { llDir } from '../../../heroes/planet.ts';
 import { UP, nightLights, orbit, planetRig } from './ch-planet-rig.ts';
-import { COLLAPSE_AT, COLLAPSE_HOLD, NIGHT_AIR } from './ch-planet.ts';
+import { COLLAPSE_AT, COLLAPSE_HOLD, END_HOLD, NIGHT_AIR } from './ch-planet.ts';
 import { OUTRO, SHARED } from '../copy.ts';
 
 /**
  * OUTRO (217.98–227.21) · "Where there's life… there's hope."
  *
- * It opens on the exact frame the final chorus ends on: one Cherenkov point,
- * centred, on the dimmed night Earth (the point every light collapsed into;
- * the planet at ch-planet.ts's COLLAPSE_HOLD, its limb and engraving faint).
- * It holds, then drifts as the camera pulls back: the point is
- * one light on the night side of the Earth, and the rest come on around it,
- * spreading out over every continent, until the whole world is lit. Nobody
+ * It opens on the exact frame the final chorus ends on: the lit night side of
+ * the Earth, one warm light on the Nile brighter than the rest (ch-planet.ts's
+ * END_HOLD). It holds, then drifts as the camera pulls back, and the light
+ * settles into one city light among billions: the whole world is lit. Nobody
  * has built it. On "Where there's life…" the lights breathe and the air glows.
+ * (With `&endhold=0`, the old opening: one Cherenkov point on the dimmed Earth,
+ * COLLAPSE_HOLD, and the rest of the lights come on around it.)
  * On "…there's hope." the sun creeps up behind the limb and a thin line of
  * dawn crests it, barely warm (the finale's dawn, foreshadowed, faint). The
  * end card sits in the HUD; fade.
@@ -39,6 +39,16 @@ const STATUS_OUT: [number, number] = [0.4, 1.0];
 const CARD_IN: [number, number] = [0.55, 1.25];
 /** the whole frame fades to black over [end - a, end - b] */
 const FADE: [number, number] = [0.9, 0.05];
+
+/**
+ * what the final chorus hands over (ch-planet.ts): END_HOLD, the lit night side with one warm light; with `&endhold=0`
+ * the old COLLAPSE_HOLD (a dimmed planet, one blue point, the lights off until they spread from it)
+ */
+const HOLD = END_HOLD.on
+  ? { vis: END_HOLD.vis, moon: END_HOLD.moon, pool: END_HOLD.pool, i: END_HOLD.i, core: END_HOLD.core, halo: END_HOLD.halo, streak: END_HOLD.streak, streakTo: END_HOLD.streak, col: END_HOLD.col }
+  : { vis: COLLAPSE_HOLD.vis, moon: COLLAPSE_HOLD.moon, pool: COLLAPSE_HOLD.pool, i: 1, core: 6, halo: COLLAPSE_HOLD.halo, streak: COLLAPSE_HOLD.streak, streakTo: 30, col: CHER };
+/** the one light settles to this share of its hold brightness as the lens pulls back: one city light among billions */
+const POINT_SETTLE = 0.12;
 
 let T0 = FB.start;
 let T1 = FB.end;
@@ -111,8 +121,9 @@ const section: CinemaSection = {
     const tgt = tp.clone().lerp(cam.tgt, smooth(seg(t, T0 + 0.7, T0 + 3.2)));
     // ---- the world comes back around the point, from the collapse's hold (COLLAPSE_HOLD: faint, not black)
     const hold = 1 - smooth(seg(t, T0 + 0.9, T0 + 3.4));
-    const vis = lerp(1, COLLAPSE_HOLD.vis, hold);
-    const onTheta = t < T0 + 1.0 ? 0 : 0.02 + 3.4 * Math.pow(seg(t, T0 + 1.0, tLife - 0.2), 1.6);
+    const vis = lerp(1, HOLD.vis, hold);
+    // (END_HOLD: the lights never went out, so none come back on)
+    const onTheta = END_HOLD.on ? 4 : t < T0 + 1.0 ? 0 : 0.02 + 3.4 * Math.pow(seg(t, T0 + 1.0, tLife - 0.2), 1.6);
     // the sun: well behind the planet, then creeping to just behind the limb on "hope"
     const fwd = cam.camDir.clone().negate();
     const right = new THREE.Vector3().crossVectors(fwd, UP).normalize();
@@ -129,7 +140,7 @@ const section: CinemaSection = {
     const angSpeed = Math.acos(Math.min(1, ca.camDir.dot(cb.camDir))) / 0.04;
     const starVis = 1 / (1 + angSpeed * 14);
     const life = seg(t, tLife - 0.05, tLife + 0.6);
-    const pI = (1 + 0.03 * Math.sin(t * 2.1)) * (1 - 0.88 * smooth(seg(t, T0 + 1.4, T0 + 3.6)));
+    const pI = HOLD.i * (1 + 0.03 * Math.sin(t * 2.1)) * (1 - (1 - POINT_SETTLE) * smooth(seg(t, T0 + 1.4, T0 + 3.6)));
     // (the sun, air and moon open on the chorus's (NIGHT_AIR, COLLAPSE_HOLD) and ease to the outro's as the world comes back)
     P.update({
       t,
@@ -138,7 +149,7 @@ const section: CinemaSection = {
       dawnWarm: lerp(lerp(0.25, 0.75, dawn), NIGHT_AIR.dawnWarm, hold),
       mie: lerp(lerp(0.006, 0.022, dawn), NIGHT_AIR.mie, hold),
       moon: nl.moon,
-      moonI: lerp(1, COLLAPSE_HOLD.moon, hold),
+      moonI: lerp(1, HOLD.moon, hold),
       lights: 1.25 + 0.3 * life,
       surfLights: 1,
       vis,
@@ -156,7 +167,7 @@ const section: CinemaSection = {
       relight: [0, 0, 0, 0, 0, 0, 0, 0],
       // the point's light on the ground around it, as the chorus left it, fading with the hold
       coreDir: pointDir,
-      coreI: COLLAPSE_HOLD.pool * pI * hold,
+      coreI: HOLD.pool * pI * hold,
       ringI: 0,
       shimmer: 0.7 * life * (1 - 0.5 * seg(t, tHope + 0.5, T1)),
       shimDir: right.clone().multiplyScalar(-1),
@@ -171,7 +182,7 @@ const section: CinemaSection = {
     const pos = cam.pos.clone().add(shake(t, 0.004, 31));
     cin.shot(pos, tgt, { fov: cam.fov, aperture: 0.004, focus: pos.distanceTo(tgt) * 0.98 });
     // the point: exactly the chorus's last frame, then it settles into one city light among billions (pI, above)
-    rig.point.update(cin.camera, cam.fov, tp, { core: 6, halo: COLLAPSE_HOLD.halo, streak: lerp(COLLAPSE_HOLD.streak, 30, smooth(seg(t, T0 + 1.2, T0 + 3.4))), i: pI, col: CHER, hUnits: cin.H });
+    rig.point.update(cin.camera, cam.fov, tp, { core: HOLD.core, halo: HOLD.halo, streak: lerp(HOLD.streak, HOLD.streakTo, smooth(seg(t, T0 + 1.2, T0 + 3.4))), i: pI, col: HOLD.col, hUnits: cin.H });
     // the bead of dawn where the sun is about to break the limb (tiny, pale)
     const limbPt = P.P.center.clone().addScaledVector(toward, P.P.radius * 1.012);
     const bead = smooth(seg(t, tHope + 0.15, tHope + 1.4));

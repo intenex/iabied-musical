@@ -189,13 +189,13 @@ The camera and ice are posed in `update()`, the HUD in `hud()`. The melt is one 
 | 201.88–203.90 | **notYet** | the lights come back continent by continent; PROJECTION struck; NOT BUILT chip on "built" (202.47) | "But nobody's built it yet (not yet)" | `ch-planet.ts` 'notYet' | `PLANET.projection`, `notBuiltChip` | none |
 | 203.90–209.32 | decide | STATUS flips to NOT BUILT on "still" (204.64); DECISION: STILL OURS on "decide" (205.22); its DEPARTS lands NOW on "(decide)" (206.25). 9:16 (mv-sweep-3): the STATUS close holds the whole row, EVERYONE DIES \| NOT BUILT, and the echo's whip lands on NOW \| DECISION: whole (they read "ES" and "DE…") | "We can still decide (decide)" | `buildProgs()` (v === 2), `camFor()` 'decide', `hud()` | `CHORUS.notBuilt`, `decision`, `stillOurs`, `now`, `subCh3`, `monoIf`, `decideChip` | `FB_START.we`, `FB_NEXT.still/decide/decideEcho`, 9:16 `STATUS_P`, `NOW_P` |
 | 209.32–214.23 | call3 | every cell riffles and lands; the decision's EASY CALL lands on "call" (211.46); the widest pull-back. 9:16: the near framing holds DESTINATION and STATUS whole (it cut "VERYONE DIES", "EASY CAL") | "It's an easy call" | `camFor()` 'call3' | `CHORUS.everyoneDies`, `monoRows` | `FB_NEXT.its3Ch3/call3Ch3`, `LOOK_AHEAD` (the next line pre-rolls in the Earth's look), 9:16 `CALL3_P` |
-| 214.23–217.98 | **collapse** | every light flows over the globe into one point, centred; the Earth dims around it but stays faintly there (its night limb lit from behind, the clouds and coast around the point lit by it): the one light left on the planet | "And I thought you should know" | `ch-planet.ts` 'collapse' | none | `COLLAPSE_AT`; `COLLAPSE_HOLD` (`vis`: how much of the planet stays; `moon`; the point's `streak` and `halo`; `pool`: its light on the ground around it; the outro opens on these); `NIGHT_AIR` (the planet shots' sun and air); `chorus.ts` `COLLAPSE_CUT_LEAD` (the cut comes 0.45 s before "And", so the line's pre-roll arrives on the Earth, not the hall floor) |
+| 214.23–217.98 | **collapse** (the film's last shot) | a slow push in on the lit night side of the Earth: the city lights stay where they are, as points, and one light on the Nile warms; it holds there into the outro (`&endhold=0` shows the shot as it was: every light flew into one point as streaks and the planet dimmed to a dark disc around a blue glow) | "And I thought you should know" | `ch-planet.ts` 'collapse' | none | `END_HOLD` (`push`: the push's length; `warm`: the one light's rise after "And"; `i`, `core`, `halo`, `streak`, `col`: the light; `vis`, `moon`, `lights`: the planet at the hold; outro.ts opens on these), `COLLAPSE_AT` (where the light is); `NIGHT_AIR` (the planet shots' sun and air); `chorus.ts` `COLLAPSE_CUT_LEAD` (the cut comes 0.45 s before "And", so the line's pre-roll arrives on the Earth, not the hall floor); `COLLAPSE_HOLD` is the old look's hold, used only with `&endhold=0` |
 
 ### Outro · where there's life (`outro.ts`)
 
 | time | shot | on screen | lyric | copy.ts | key constants |
 |---|---|---|---|---|---|
-| 217.98–222.72 | pull back | the point holds on the dimmed Earth, then drifts: it's one light on the night Earth, and the rest come on; STATUS · NOT BUILT | (music) | `SHARED.slate`, `OUTRO.status` | `FB`, `STATUS_IN`; it opens on `ch-planet.ts` `COLLAPSE_HOLD` and `NIGHT_AIR` (`hold` eases the planet, sun, air, moon and the point's pool to the outro's own over T0+0.9..T0+3.4) |
+| 217.98–222.72 | pull back | the warm light holds on the lit night Earth, then the lens pulls back and it settles into one city light among the rest; STATUS · NOT BUILT | (music) | `SHARED.slate`, `OUTRO.status` | `FB`, `STATUS_IN`, `POINT_SETTLE` (how far the one light settles); it opens on `ch-planet.ts` `END_HOLD` and `NIGHT_AIR` through `HOLD` (`hold` eases the sun and air to the outro's own over T0+0.9..T0+3.4) |
 | 222.72–224.70 | (same) | the lights breathe, the air glows; the line sits ~20 px under the globe's rim (16:9) | "Where there's life…" | none | `camAt()`, `OUTRO_LYRIC_PLACE` (the closing line's height per aspect: 16:9 0.81, at 0.79 its ascenders touched the rim; keep the end card clear below) |
 | 224.70–227.21 | (same) | a thin pale dawn on the limb; the end card; fade | "…there's hope." | `OUTRO.endCard` | `STATUS_OUT`, `CARD_IN`, `FADE` |
 
@@ -218,6 +218,12 @@ Edit, save (the dev server hot-reloads), then re-render the moment at both aspec
 - the dive's ELEVATION counter (invented numbers) and GRADIENT ↓ DOWNHILL readout (pre.ts), and pre2's FLOW RULE · GRADIENT DESCENT formula (pre.ts).
 
 Each spot keeps a one-line comment in its section file and in copy.ts, so nobody adds it back by accident. Everything else on screen passed the review; the list with reasons is in docs/progress/easy-call-fix.md.
+
+**Change the film's last shot (the Earth on "And I thought you should know", into the outro).** `ch-planet.ts` `END_HOLD` (sweep 10 round 4; `&endhold=0` on the studio URL shows the old shot).
+- The push in: `push` (seconds from the cut; shorter is faster). Its start and end framings are `views()`'s default case (`a`, `b`); the outro's `camAt()` `A` must match `b`.
+- The one light: `warm` (when it starts and is full, seconds after "And"), `i` (brightness), `core` / `halo` / `streak` (size, design px), `col` (its glow). It sits at `COLLAPSE_AT` (lon, lat). `pool` lights the ground around it, but the planet draws that pool blue, so it is 0 with a warm light.
+- The planet at the hold: `vis`, `moon`, `lights` (1, 1, 1.25 = fully there). The outro reads the same values through its `HOLD`, so the cut between the two files stays invisible; `outro.ts` `POINT_SETTLE` is how far the light settles as the lens pulls back.
+- After a change, look at 215.2, 217.9 (the last frame before the outro), 218.1 and 219.6 in both aspects, and a clip across 217.98.
 
 **Change the glass breaking (ch3's fall).** The user's note of 2026-10-29: "The glass should shatter in the end as it falls". The first two falls stop an inch from the floor and cut away (you don't need to see it land); the third lands on "fall" and breaks.
 - When: `IMPACT_AFTER_FALL` (ch-fall.ts) is how long after "fall" starts it lands. The fall itself is never eased to get there: its start is solved (see "Change the fall's physics").
@@ -369,7 +375,7 @@ One worked moment per section. Pass these times to `--at` (comma-separated is fi
 | ch2 | `107.2,112.0,119.4,121.6,127.5` | the builder rows; the top-down fall; WHEN; SAME DESTINATION; the lights out over Asia |
 | bridge | `139.0,141.5,143.98,149.3,157.2,163.0,169.5,170.3` | the cover; the shore and O₂; stamp ①; the green wave; the barley; the blank page; the mind outgrowing the city; UNFINISHED |
 | break | `175.2,177.0,180.2,181.3` | NORMALITY: ALWAYS ENDS; the town, unlabelled; WHAT COMES NEXT; the town bare, lights on |
-| ch3 | `183.0,198.9,202.6,204.7,205.3,206.3,211.5,215.0` | the push; the spell-out; NOT BUILT on the planet; STATUS → NOT BUILT; STILL OURS; NOW; the widest board; the collapse |
+| ch3 | `183.0,198.9,202.6,204.7,205.3,206.3,211.5,215.0` | the push; the spell-out; NOT BUILT on the planet; STATUS → NOT BUILT; STILL OURS; NOW; the widest board; the last shot's push |
 | outro | `221.0,223.0,225.5,226.6` | the lit Earth; the shimmer; the end card; the fade |
 
 To check a hit's timing, render a strip around the word at 12 fps and contact-sheet it, for example the stamp on "this" (31.38):
