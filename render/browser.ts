@@ -40,10 +40,30 @@ export async function launch(): Promise<Browser> {
   });
 }
 
+/** ALLOW_SECTION_ERRORS=1: a strict render warns about section errors and missing patches instead of refusing them */
+const ALLOW = () => process.env.ALLOW_SECTION_ERRORS === '1';
+/**
+ * A material's shader patch whose hook isn't in the shader (heroes log "<name>: patch <x> not found", "shader patch: '<x>'
+ * not found", "shader chunks not found"): the material renders without its look. tools/mvqa/textaudit-page.ts dry-runs
+ * onBeforeCompile hooks on an empty dummy shader and logs bursts of these during a text audit; that audit opens its own
+ * page (not this one) and isn't strict, so it never trips this.
+ */
+const PATCH_MISS = /\bpatch\b.*\bnot found\b|shader chunks not found/i;
+
+/** a section drew its red error card on a strict page (usually transient: an allocation failure under memory pressure) */
+export class SectionError extends Error {}
+/** a material patch was missing on a strict page (deterministic: a fresh page won't fix it) */
+export class PatchMissing extends Error {}
+
+const strictPages = new WeakMap<Page, { misses: string[]; name: string }>();
+
 export async function openRenderPage(browser: Browser, base: string, video: string, w: number, h: number, extra = '', strict = false): Promise<{ page: Page; duration: number }> {
   const page = await browser.newPage({ viewport: { width: Math.ceil(w / 2), height: Math.ceil(h / 2) }, deviceScaleFactor: 2 });
+  const st = { misses: [] as string[], name: `${video} ${w}x${h}` };
+  if (strict) strictPages.set(page, st);
   page.on('console', (m) => {
     if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.type(), m.text());
+    if (strict && (m.type() === 'error' || m.type() === 'warning') && PATCH_MISS.test(m.text())) st.misses.push(m.text());
   });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   await page.goto(`${base}/studio/?mode=render&video=${video}&w=${w}&h=${h}${extra}`);
@@ -57,16 +77,40 @@ export async function openRenderPage(browser: Browser, base: string, video: stri
     await page.close();
     throw new Error(`sections failed on ${video} (${w}x${h}):\n  ${errors.join('\n  ')}\n(set ALLOW_SECTION_ERRORS=1 to render anyway)`);
   }
+  if (strict) checkPatches(page, `${st.name} at load`);
   return { page, duration };
 }
 
+function checkPatches(page: Page, where: string) {
+  const st = strictPages.get(page);
+  if (!st?.misses.length) return;
+  const misses = st.misses.splice(0);
+  if (ALLOW()) return console.log(`[patch missing, ALLOW_SECTION_ERRORS=1] ${where}: ${misses.join(' | ')}`);
+  throw new PatchMissing(`a material patch is missing on ${where}:\n  ${misses.join('\n  ')}\n(set ALLOW_SECTION_ERRORS=1 to render anyway)`);
+}
+
+/**
+ * Render frame t and read it back. On a strict page (openRenderPage(..., strict)) a frame that drew a section's red error
+ * card throws SectionError, and a material patch reported missing throws PatchMissing, unless ALLOW_SECTION_ERRORS=1; the
+ * caller (render/render.ts) retries a SectionError on a fresh page. Other pages keep the card and the console warning.
+ */
 export async function grab(page: Page, t: number, type = 'image/png', quality = 0.95): Promise<Buffer> {
-  const b64 = await page.evaluate(
+  const [b64, err] = await page.evaluate(
     async ([tt, ty, q]) => {
       await window.__render(tt as number);
-      return window.__grab(ty as string, q as number);
+      const e = window.__frameError?.() ?? null;
+      return [await window.__grab(ty as string, q as number), e] as const;
     },
     [t, type, quality] as const,
   );
+  const st = strictPages.get(page);
+  if (st) {
+    const where = `${st.name} at t=${t.toFixed(3)} s`;
+    if (err) {
+      if (ALLOW()) console.log(`[section error, ALLOW_SECTION_ERRORS=1] ${where}: ${err}`);
+      else throw new SectionError(`${where}: ${err}`);
+    }
+    checkPatches(page, where);
+  }
   return Buffer.from(b64, 'base64');
 }
