@@ -12,7 +12,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
 import { eye, aislePos, framed, farSpan, aimUnder } from './a-cams.ts';
 import { boardArc } from './b-cam.ts';
-import { layoutOf, race, type Layout } from './a-pics.ts';
+import { layoutOf, race, BANNER_BOLD, bannerText, bannerInkP, type Layout } from './a-pics.ts';
 import { chantPic, laidOut, layoutOf as bandLayoutOf } from './b-pics.ts';
 import { bandSeatWords } from './a-font.ts';
 
@@ -41,6 +41,9 @@ import { bandSeatWords } from './a-font.ts';
  * Words: A_INTRO (copy.ts). Times: a-time.ts › introTimes. Pictures: a-pics.ts (race) and B's card section.
  */
 
+/** S2 (the race, 16:9): where the stand's top sits in the frame (a-cams FRAME.top is 0.5): the spoken line's slip is
+ *  two rows tall and its foot covered the top of the finish banner's plate (round 4) */
+const S2_TOP = 0.44;
 // ---------------------------------------------------------------- tweakables
 /** the pylons in the order they clank on (SW beside the rising camera, then NW, NE, SE), and the gap between a
  *  head's four banks (s) */
@@ -136,7 +139,7 @@ function stunt(portrait: boolean): Stunt {
     const banner = t >= T.smarter;
     const key = `${k}|${visors}|${banner}`;
     let p = raceCache.get(key);
-    if (!p) raceCache.set(key, (p = cards.picture(FAR, (pp) => race(pp, lay, { k, visors, banner, bannerText: portrait ? A_INTRO.finishShort : A_INTRO.finish }))));
+    if (!p) raceCache.set(key, (p = cards.picture(FAR, (pp) => race(pp, lay, { k, visors, banner, bannerText: bannerText(A_INTRO.finish, A_INTRO.finishShort, portrait) }))));
     return p;
   };
   const inFar = (i: number) => SEATS.u[i] >= span[0] && SEATS.u[i] <= span[1];
@@ -144,7 +147,7 @@ function stunt(portrait: boolean): Stunt {
     // S2: the race flips in from the left, then advances a frame per beat
     { t0: T.the, region: FAR, picture: racePicture, flip: { kind: 'wipe', dir: 'right', dur: 0.55 }, clean: true },
     // 9:16: the finish banner's word lettered in seat space on the balcony, with the banner on "smarter"
-    ...(portrait ? [{ t0: T.smarter, region: FAR, fn: bandSeatWords(cards.regionMap(FAR).idx, 2, A_INTRO.finishShort, INK.white, SEATS, 3), flip: { kind: 'ripple' as const, at: [0.5, 0.5] as [number, number], dur: 0.2 }, clean: true }] : []),
+    ...(portrait ? [{ t0: T.smarter, region: FAR, fn: bandSeatWords(cards.regionMap(FAR).idx, 2, A_INTRO.finishShort, bannerInkP(A_INTRO.finishShort), SEATS, 3), flip: { kind: 'ripple' as const, at: [0.5, 0.5] as [number, number], dur: 0.2 }, clean: true }] : []),
     // S4: "Shut": red from the centre out, SHUT IT / DOWN! by "down!"
     { t0: T.shut1, region: FAR, picture: chant, flip: { kind: 'ripple', at: [0.5, 0.5], dur: T.down1 - T.shut1 }, clean: true },
     // S6: the rest of the bowl answers, round from the far side both ways
@@ -218,7 +221,7 @@ const section: CinemaSection = {
     } else if (shot === 2) {
       const k = easeInOutCubic(seg(t, T.the, T.than));
       const pos = portrait ? aislePos(0.25) : VIEWS.opposite({ u: 0.25 }).pos;
-      const v = framed(pos, farSpan(portrait), cin.aspect, { push: k, aperture: portrait ? 0.05 : 0 });
+      const v = framed(pos, farSpan(portrait), cin.aspect, { push: k, aperture: portrait ? 0.05 : 0, top: portrait || !BANNER_BOLD.on ? undefined : S2_TOP });
       cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
     } else if (shot === 3) {
       const k = easeInOutCubic(seg(t, T.than, T.roar));

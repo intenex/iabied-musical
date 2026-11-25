@@ -1,6 +1,6 @@
 import { INK, CLEAR, Picture, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
 import { project, type WorldOpts } from '../../../heroes/sd-map.ts';
-import { blockTextAvoid, lineGlyphs, placeLetters, type GapKind, type Spacing } from './a-font.ts';
+import { blockTextAvoid, lineGlyphs, placeLetters, typeScript, type GapKind, type Spacing } from './a-font.ts';
 import { BLOCK_GLYPHS, BLOCK_ROWS, BLOCK_W, blockLine, drawBlockGlyph } from '../../../heroes/sd-block-alphabet.ts';
 import { SEATS } from '../../../heroes/sd-stadium.ts';
 
@@ -364,15 +364,46 @@ const BANNER_LINE: StuntSpacing = { ...LINE, gap: 2, even: 0, word: 6, wordGaps:
  * 9:16's one seat-lettered word (SMARTER) is big enough and stays white on blue.
  */
 export const BANNER_PLATE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbanner') !== '0', trim: 2.6, side: 3, ink: INK.black };
+/**
+ * THE BANNER IN BOLD (round 4; `&sdbold=0` shows the before). Three words on the balcony came out in strokes one card
+ * wide, about 5 px at 1080p, with the aisles parting T|HAN and U|S: the critic read SMAR TER T HAN U S. The balcony's
+ * span holds about a hundred cards, which is 13 letters at one card a stroke or 7 at two. So 16:9 now letters the one
+ * word 9:16 always has (`finishShort`, SMARTER) in two-card strokes (`line`: its spacing; the letter gap follows the
+ * aisles so an aisle inside the word reads as a gap), black on the white plate, with a thinner blue frame (`trim`,
+ * `side`) so the letters get the rows. The board and the lyric carry "than every human alive". 9:16's seat-lettered
+ * word, pale blue on blue before, is black on a white plate too (`trimP`, `sideP`).
+ */
+export const BANNER_BOLD = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbold') !== '0',
+  trim: 1.4,
+  side: 2,
+  trimP: 1.6,
+  sideP: 1,
+  line: { ...LINE, gap: 2, even: 1, stretch: [3.6, 1.6, 0.1], size: 6 } as StuntSpacing,
+};
+/** the banner's words for a picture: the one word in 9:16 always, and in 16:9 with BANNER_BOLD (in the block capitals:
+ *  a Japanese or Chinese banner keeps its sentence) */
+export const bannerText = (full: string, short: string, portrait: boolean) => (portrait || (BANNER_BOLD.on && BANNER_PLATE.on && !typeScript(full)) ? short : full);
+/** 9:16's seat-lettered word: black on BANNER_BOLD's plate, white on the blue without it */
+export const bannerInkP = (short: string): Ink => (BANNER_BOLD.on && BANNER_PLATE.on && !typeScript(short) ? BANNER_PLATE.ink : INK.white);
 /** the banner: its blue field over the balcony band from x0 to x1 (cells), 16:9's plate, its words */
 export function banner(p: Picture, L: Layout, text: string, id: string, x0: number, x1: number, wx0: number, wx1: number) {
   const y = L.band[2][0] + 0.6 * L.aspect;
   const h = bandH(L, 2) - 1.2 * L.aspect;
   ap(p, INK.chip, (c) => c.fillRect(x0, y, x1 - x0, h));
-  // (a narrow picture's banner words are lettered in seat space by the section: a-font › seatWords)
-  if (narrow(p)) return;
   const plate = BANNER_PLATE.on;
-  if (plate) ap(p, INK.white, (c) => c.fillRect(x0 + BANNER_PLATE.side, y + BANNER_PLATE.trim * L.aspect, x1 - x0 - 2 * BANNER_PLATE.side, h - 2 * BANNER_PLATE.trim * L.aspect));
+  // (a Japanese or Chinese banner keeps round 3's: its characters are set in the typeface, where two-card strokes
+  // mean nothing and black on white closes a dense character up)
+  const bold = plate && BANNER_BOLD.on && !typeScript(text);
+  // (a narrow picture's banner words are lettered in seat space by the section: a-font › seatWords; BANNER_BOLD gives
+  // them the white plate)
+  if (narrow(p)) {
+    if (bold) ap(p, INK.white, (c) => c.fillRect(x0 + BANNER_BOLD.sideP, y + BANNER_BOLD.trimP * L.aspect, x1 - x0 - 2 * BANNER_BOLD.sideP, h - 2 * BANNER_BOLD.trimP * L.aspect));
+    return;
+  }
+  const trim = bold ? BANNER_BOLD.trim : BANNER_PLATE.trim;
+  const side = bold ? BANNER_BOLD.side : BANNER_PLATE.side;
+  if (plate) ap(p, INK.white, (c) => c.fillRect(x0 + side, y + trim * L.aspect, x1 - x0 - 2 * side, h - 2 * trim * L.aspect));
   bannerWords(p, L, text, plate ? BANNER_PLATE.ink : INK.white, id, wx0, wx1);
 }
 export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: string, x0: number, x1: number) {
@@ -381,9 +412,14 @@ export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: s
   const w = text.split(' ');
   const top = L.band[2][0] / L.aspect + 1.2;
   const bot = L.band[2][1] / L.aspect - 1.2;
-  // one word: the whole band (9:16's short banner)
+  // one word: the whole band (BANNER_BOLD: two-card strokes, letter by letter round the aisles)
   if (w.length === 1) {
-    aisleSafeText(p, L, 2, text, { x: x0, y: top, w: x1 - x0, h: bot - top }, ink, `${id}-1`);
+    const box = { x: x0, y: top, w: x1 - x0, h: bot - top };
+    if (BANNER_BOLD.on && !narrow(p) && !typeScript(text)) {
+      const h = Math.min(bot - top - 2 * BANNER_BOLD.trim + 1.6, BLOCK_ROWS);
+      if (stuntLine(p, L, text, { x: x0 + BANNER_BOLD.side + 1, y: top + (bot - top - h) / 2, w: x1 - x0 - 2 * BANNER_BOLD.side - 2, h }, ink, BANNER_BOLD.line)) return;
+    }
+    aisleSafeText(p, L, 2, text, box, ink, `${id}-1`);
     return;
   }
   // a wide stand: one line across the band in the block capitals (sweep 8: two thin lines of type read as a blur)

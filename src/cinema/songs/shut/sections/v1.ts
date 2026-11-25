@@ -11,7 +11,7 @@ import { paintWorld, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './a-time.ts';
-import { layoutOf, labs, ramp, horse, bandWords, wallWind, type Layout } from './a-pics.ts';
+import { layoutOf, labs, ramp, horse, bandWords, wallWind, BANNER_BOLD, bannerText, bannerInkP, type Layout } from './a-pics.ts';
 import { seatWords, seatLine, bandSeatWords, markSplits } from './a-font.ts';
 import { boardArc } from './b-cam.ts';
 
@@ -119,6 +119,11 @@ const THESIS_LETTERS = true;
  *  ("THEN EVERYONE, EVERYWHERE...") covered the top of the balcony's words (IF ANYONE, EVERYONE) while they flipped in;
  *  this sits the stand under both rows */
 const THESIS_TOP = 0.42;
+/** S4 (the ramp) in 16:9: the same for its two-row line, whose second row ("NOT GOOD GUYS VERSUS BAD") sat on the
+ *  banner's top edge at FRAME.top (round 4) */
+const RAMP_TOP = 0.4;
+/** 9:16's (a-cams FRAME.ptop is 0.56: the line's second row touched the banner's frame) */
+const RAMP_TOP_P = 0.5;
 /** the map's window of the world per aspect (9:16 shows the old world round the walled country, at true shape) */
 const MAP_WIN: { l: WorldOpts; p: WorldOpts } = { l: {}, p: { lon0: -15, lon1: 125, lat0: 70, lat1: -38 } };
 
@@ -198,7 +203,7 @@ function stunt(portrait: boolean): Stunt {
   const rampPic = (t: number) => {
     const k = count(T.beats(T.it2, 10), t);
     const flash = t >= T.good && t < T.versus ? 'white' : t >= T.bad && t < T.bad + 0.5 ? 'black' : undefined;
-    return cached(`ramp|${k}|${flash}`, () => cards.picture(FAR, (p) => ramp(p, lay, { k, bannerText: portrait ? A_V1.finishShort : A_V1.finish, flash })));
+    return cached(`ramp|${k}|${flash}`, () => cards.picture(FAR, (p) => ramp(p, lay, { k, bannerText: bannerText(A_V1.finish, A_V1.finishShort, portrait), flash })));
   };
   const horsePic = (t: number) => {
     // two gallop frames a beat
@@ -227,7 +232,7 @@ function stunt(portrait: boolean): Stunt {
     // S4: the ramp; the rest of the bowl lowers its cards
     { t0: T.it2 - RAMP_LEAD, region: FAR, picture: rampPic, flip: { kind: 'ripple', at: [0.5, 0.15], dur: 0.4 }, clean: true },
     // 9:16: the summit banner's word lettered in seat space on the balcony
-    ...(portrait ? [{ t0: T.it2 - RAMP_LEAD, region: FAR, fn: bandSeatWords(cards.regionMap(FAR).idx, 2, A_V1.finishShort, INK.white, SEATS, 3), flip: { kind: 'ripple' as const, at: [0.5, 0.15] as [number, number], dur: 0.4 }, clean: true }] : []),
+    ...(portrait ? [{ t0: T.it2 - RAMP_LEAD, region: FAR, fn: bandSeatWords(cards.regionMap(FAR).idx, 2, A_V1.finishShort, bannerInkP(A_V1.finishShort), SEATS, 3), flip: { kind: 'ripple' as const, at: [0.5, 0.15] as [number, number], dur: 0.4 }, clean: true }] : []),
     { t0: T.it2, fn: (i) => (inFar(i) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: 0.6 } },
     // S6: NO again
     { t0: T.noGood, region: FAR, picture: noPic, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.3 }, clean: true },
@@ -340,7 +345,7 @@ const section: CinemaSection = {
       case 3:
       case 4:
         // NO, then the ramp: one camera, one push from the board cut to the end of the ramp
-        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.lab + Q1_OUT, T.versus + Q2_SLIP)), CAM.ramp);
+        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.lab + Q1_OUT, T.versus + Q2_SLIP)), CAM.ramp, 0.25, !BANNER_BOLD.on ? undefined : portrait ? RAMP_TOP_P : RAMP_TOP);
         break;
       case 6:
       case 7:
