@@ -79,6 +79,9 @@ const TUNNEL_LEAD = 0.35;
 const KEEP_GAIN = 2.2;
 /** the cut from the wide row to the close PAYOUT 2 comes this long before "fifty" */
 const FIFTY_LEAD = 0.14;
+/** 16:9: where hook 2's first line hangs (0..1 of the frame's width; 0.5 = centred, as every other line of the hook):
+ *  left of the climber on the ladder, who stands at about 0.68 in 'fifty' (round 4) */
+const FIFTY_LYRIC_X = 0.36;
 /** the eight `??`s in the black start sputtering this far apart, left to right (s) */
 const REDLINE_STEP = 0.22;
 /** R9 in 16:9 (sweep 8: the plates' own `??`s are 33 cm tall, so past the second tower they were red specks, turned edge-on
@@ -454,6 +457,10 @@ const section: CinemaSection = {
     // in the black the line sits mid in 16:9, high in 9:16 (clear of the red line of `??`s), until "Nobody knows…"
     // arrives: it comes in high, where the next shot keeps it
     const centred = id === 'redline' && !_ctx.cin.portrait && !(T && t >= T.nobody2 - NOBODY_ARRIVE);
+    // 16:9, "Climb (climb), fifty billion" (87.84-90.94, 'row' then 'fifty'): the card to the left of centre for the
+    // whole line (FIFTY_LYRIC_X), over the board's dark top row: centred, its right end lay on the climber's head and
+    // raised arms in 'fifty' (sweep 10, round 4)
+    if (!_ctx.cin.portrait && (id === 'row' || id === 'fifty')) return { ...CLIMB, place: 'high', x: FIFTY_LYRIC_X };
     return { ...CLIMB, place: centred ? 'mid' : 'high' };
   },
 };
