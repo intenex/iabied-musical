@@ -10,7 +10,7 @@ import type { DoorState } from '../../../heroes/ic-aisle.ts';
 import { AISLE_W } from '../../../heroes/ic-aisle.ts';
 import { chorusTimes, type ChorusTimes } from './ch-time.ts';
 import { frostCut, frostReveal, spans23, cam23, update23, hud23, lyrics23, panSide, TOWER_PAN, type Span23 } from './ch-v23.ts';
-import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, HERO_LOOK, CH1_GRADE, CASE_PASTELS, HERO, FROZEN_DOOR, FROST_DOOR, FROST_PLACE, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
+import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, CONE_COLD, heroCase, coldTower, CH1_GRADE, CASE_PASTELS, HERO, FROZEN_DOOR, FROST_DOOR, FROST_PLACE, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
 import { IC } from '../palette.ts';
 import { CHORUS, SHARED } from '../copy.ts';
 import { layFilmLook } from '../look.ts';
@@ -102,14 +102,9 @@ const STAMP_AFTER = 0.02;
 const AISLE_STAGGER = 0.035;
 /** the base grade (the bright candy-chrome ad) */
 const GRADE = CH1_GRADE;
-/** the hero cabinet's backdrop glow (a mint wash behind the strawberry), and the frozen cabinet's (cold) */
-const HERO_GLOW = HERO_LOOK.glow;
-/** the freezer behind the tower dims in the macro shots (the product must be the brightest thing) */
-const HERO_GLOW_CLOSE = HERO_LOOK.glowClose;
-const HERO_TINT = HERO_LOOK.glowColor;
-/** R3's inside colour: a muted mint, so the white shelves don't out-shine the scoops (ch-set.ts HERO_LOOK) */
-const HERO_CASE = HERO_LOOK.caseTint;
-/** how much cold fog rolls out of R3 behind the tower in the macro shots */
+// (R3, the freezer behind the tower: its paint and light are HERO_LOOK in the wide shots and CONE_COLD in the tower
+// close-ups, both in ch-set.ts: `heroCase`)
+/** how much cold fog rolls out of R3 behind the tower in the macro shots (the before of CONE_COLD.fog: `&coldcone=0`) */
 const HERO_FOG_CLOSE = 0.45;
 /** the cold backlight inside R3 (the tower's rim) */
 const BACKLIGHT = 14;
@@ -312,9 +307,10 @@ function doorsFor(S: State, sp: Span, t: number, P = false): DoorState[] {
   // the hero door stands open from "Ice" on; its cabinet is bare (the plinth and tower live there)
   const heroOpen = t < T.ice1 - OPEN_EARLY ? 0 : clamp01(easeOutBack(seg(t, T.ice1 - OPEN_EARLY, T.ice1 - OPEN_EARLY + OPEN_DUR), 1.2));
   // a stocked freezer standing open behind the tower: its shelves, LEDs and cold fog are the tower's backdrop
-  const fogK = sp.shot === 'open' || sp.shot === 'aisle' ? 1 : sp.shot === 'beauty' || sp.shot === 'stack' ? HERO_FOG_CLOSE : 0.5;
-  const heroGlow = sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' || sp.shot === 'cherry' ? HERO_GLOW_CLOSE : HERO_GLOW;
-  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, glow: heroGlow, glowColor: HERO_TINT, tint: HERO_CASE, fogOut: heroOpen * fogK });
+  // (the tower close-ups: the freezer behind the tower is CONE_COLD's dark teal case, with less fog over its shelves)
+  const towerClose = sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' || sp.shot === 'cherry';
+  const fogK = sp.shot === 'open' || sp.shot === 'aisle' ? 1 : towerClose && CONE_COLD.on ? CONE_COLD.fog : sp.shot === 'beauty' || sp.shot === 'stack' ? HERO_FOG_CLOSE : 0.5;
+  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, ...heroCase(towerClose), fogOut: heroOpen * fogK });
   // the frozen-scoop cabinet: bare, frost grows on "frozen"
   const frost = sp.shot === 'frozen' || sp.shot === 'tag' || sp.shot === 'cherry' || sp.shot === 'frost' || sp.shot === 'aisle' ? FROST_TO * smooth(seg(t, T.frozen - 0.05, T.frozen - 0.05 + FROST_GROW)) : 0;
   // (FROZEN: a stocked freezer behind the bowls, its tubs soft behind misted glass: FROZEN_SHELVES; 9:16 looks down
@@ -455,7 +451,8 @@ const section: CinemaSection = {
     // ---- the aisle
     const close = sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' || sp.shot === 'cherry' || sp.shot === 'frost';
     const macro = sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' || sp.shot === 'cherry' || sp.shot === 'frozen';
-    W.aisle.update({ t, mode: 0, light: macro ? MACRO_SET_LIGHT : 1, reflect: !close, doors: doorsFor(S, sp, t, ctx.cin.portrait) });
+    const towerClose = sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' || sp.shot === 'cherry';
+    W.aisle.update({ t, mode: 0, light: towerClose && CONE_COLD.on ? CONE_COLD.setLight : macro ? MACRO_SET_LIGHT : 1, reflect: !close, doors: doorsFor(S, sp, t, ctx.cin.portrait) });
 
     // ---- the tower
     const rim = V3(1, 0.35, 0.15);
@@ -532,6 +529,9 @@ const section: CinemaSection = {
     const hero = (tgt: THREE.Vector3, k = 1, rk = 1) => {
       aimArea(W.key, tgt.clone().add(V3(-0.55, 0.42, -0.4)), tgt);
       W.key.intensity = LIGHT.key * k;
+      // (the gels' colours are set here every frame: ch2 and ch3 change them on the same rig)
+      W.rimA.color.set(IC.pink);
+      W.rimB.color.set(IC.mint);
       aimSpot(W.rimA, tgt.clone().add(V3(0.4, 0.3, 0.32)), tgt, LIGHT.rim * rk, 0.45);
       aimSpot(W.rimB, tgt.clone().add(V3(0.4, 0.25, -0.34)), tgt, LIGHT.rim * rk, 0.45);
       W.fill.color.set('#FFE9F2');
@@ -550,13 +550,17 @@ const section: CinemaSection = {
       case 'stack':
         hero(towerPt(W, 0.1), sp.shot === 'stack' ? 0.6 : 0.85);
         macroKey(towerPt(W, 0.1));
+        W.back.color.set(IC.freezer);
         W.back.intensity = BACKLIGHT;
+        coldTower(W);
         break;
       case 'tag':
       case 'cherry':
         hero(mix3(tagCentre(W), towerPt(W, 0.12), 0.5));
         macroKey(mix3(tagCentre(W), towerPt(W, 0.12), 0.5));
+        W.back.color.set(IC.freezer);
         W.back.intensity = BACKLIGHT * 0.7;
+        coldTower(W, 0.7);
         break;
       case 'frozen':
         // white ceramic: half the key
@@ -594,6 +598,10 @@ const section: CinemaSection = {
       G.bloom = PRODUCT_GRADE.bloom;
       G.saturation = PRODUCT_GRADE.saturation;
       G.contrast = PRODUCT_GRADE.contrast;
+    }
+    if (towerClose && CONE_COLD.on) {
+      G.bloom = CONE_COLD.bloom;
+      G.exposure = GRADE.exposure * CONE_COLD.exposure;
     }
   },
   hud(ctx, t) {
