@@ -515,6 +515,13 @@ When the user sends a take and says "here's the next song, please continue", do 
     - Unlink the worktree's symlinks before `git worktree remove`.
 11. **Send the phone cuts** (`out/<id>_final_*_540p.mp4`) with SendUserFile, and summarise for the user: what the film shows, section by section, plus anything the take changed.
 
+### Render faults: the scan (added 2026-11-25)
+
+The release gates checked frames against the code, never the master against itself, so faults the render or the encoder left behind (the Mac short of memory) shipped: two black frames inside a pull-back (No. 19 16:9 279.23), green decode blocks (19 9:16 180.40), single bloomed or dark frames, and 2.6 s freezes while the song went on (16 16:9 23.30). `tools/mvqa/faultscan.py <master.mp4>` finds them in one quarter-size decode (about 2 minutes on a quiet Mac, 10 under load): a TSV of `start end frames type verdict detail`, types `black`, `flick`, `green`, `frozen`, verdict `sure` or `maybe`. A freeze is sure only when a sung word starts inside it (the song's `timing.json`), so held title and end cards pass. Designed moments it would flag go in `tools/mvqa/faults-designed.tsv`.
+- **In every release:** `patchrelease.sh` (so `rolling.sh` jobs too) scans each master it makes while the render server is up (`tools/mvqa/faultfix.sh`): a sure fault is re-rendered once as a patch on that master and scanned again. One still there logs `FAIL NN slug WxH: faults left after a re-render: ...`; the job stops unless `GATE=warn`, which releases it anyway. `NO_FAULTSCAN=1` skips it.
+- **The fault list:** `out/queue/faults/<slug>-<lang>-<WxH>.txt` (lang `en`, `ja`, `zh-Hans`) holds the newest master's sure faults as ranges padded by 0.5 s. The next patch of that film, language and aspect adds them to its ranges (`note ... re-renders the base's faults too`), and the job rewrites or removes the file after its own scan. To get the listed faults fixed with nothing else: an empty `out/queue/ranges/<NN>-<sha8>.txt` and a job line in `out/queue/rolling.txt` (a patch job with no ranges of its own still patches them; without the ranges file the job is a full render).
+- **The all-masters scan** of 2026-11-25 (every film, en/ja/zh-Hans, both aspects): `out/review/mv10/faults/README.md`, with a crop sheet per fault. To scan one master by hand: `python3 tools/mvqa/faultscan.py "$(python3 tools/mvqa/masters.py <slug> 1920x1080 [--lang ja])"`. At most three at a time on a shared Mac.
+
 ## Gotchas learned the hard way
 
 - **No. 03's catalog `video:` is the old 2D version (2026-10-25).** The film we render and release is each entry's `score:` id (the Cinema video: `grown-3d` for No. 03). Any tool listing films must use `score:` (`tools/mvqa/films.py` does since bef2a964).
