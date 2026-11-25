@@ -244,12 +244,14 @@ function rectsAt(cin: Cinema, t: number): Rect[] {
 }
 /** a sheet's camera: blends from the main framing (when it fills the frame) to the sheet framing */
 function sheetLens(cin: Cinema, rect: Rect): Pose {
-  const a = viewPose(cin);
-  const b = sheetPose(cin);
+  return blendPose(viewPose(cin), sheetPose(cin), lensK(cin, rect));
+}
+/** how far a sheet's lens has gone from the main framing (0) to the sheet framing (1), eased */
+function lensK(cin: Cinema, rect: Rect): number {
   const R = sheetRects(cin)[0];
   // how far this rect is from the full frame toward a sheet (by width in 16:9, by height in 9:16)
   const k = cin.portrait ? (cin.H - rect.h) / (cin.H - R.h) : (cin.W - rect.w) / (cin.W - R.w);
-  return blendPose(a, b, minJerk(Math.min(1, Math.max(0, k))));
+  return minJerk(Math.min(1, Math.max(0, k)));
 }
 
 // ───────────────────────────────────────────────────────────── update
@@ -300,7 +302,10 @@ function poseE(ctx: SectionCtx, sub: SubFrame) {
     { a: T.until + S3_PRINT[0], b: T.until + S3_PRINT[1] },
   ];
   show({ view: true });
-  steam.group.position.x = 0;
+  // 9:16: the wave leaves the heat view's place (WAVE_SHIFT_P) for the wide sheet's with the lens, as sheet 1 shrinks
+  // (sweep 10, round 4: it was 0 from the cut's first frame, so the wave and its steam hopped right by 16 units,
+  // about a tenth of the frame, in one frame at "Solar" while the cards and the rest of the print held)
+  steam.group.position.x = cin.portrait ? WAVE_SHIFT_P * (1 - lensK(cin, rects[0])) : 0;
   cin.scene.background = hdr(WD.washi);
   const px = cin.scale;
   sheets.forEach((sh, i) => {

@@ -67,6 +67,14 @@ const CAP_DUR = 0.42;
 /** AND THEN THEY LIVE WELL in gold: couched from `lead` s before "Live" to `end` s after "well!" (sweep 10 round 3:
  * it was 0 and 0.4, and the walk had left before it could be read) */
 const WELL_CAP = { lead: 0.15, end: 0.3 };
+/**
+ * AND THEN THEY LIVE WELL's walnut band (sweep 10 round 4, critic 4 #6): it took its turn among the vignette's forty
+ * items and slapped on behind the gold letters after they had begun (195.07-195.10). Now it is laid in the `lay` s
+ * before the cut to the vignette ("Live" - CUT), so the shot opens with the band in place and the gold is couched onto
+ * it. `on: false` (or `&wlbands=0`) = as before.
+ */
+const WELL_BAND = { on: true, lay: 0.002 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlbands') === '0') WELL_BAND.on = false;
 /** sweep 7, the contact lens (stitch-order.ts): what holds a figure up is stitched before the figure. The bath: the
  *  father kneeling, the tub, the children in it, the jug in his hand (shares of the bath's window around "Bathe") */
 const BATHE_ORDER: StitchGroup[] = [['life.bathe.dad', 1], ['life.bathe.tub', 0.7], ['life.bathe.child', 1], ['life.bathe.jug', 0.3]];
@@ -195,6 +203,8 @@ const section: CinemaSection = {
     work.schedule('life.speak.vote.cap', T.up + 0.05, T.done + 0.35);
     work.schedule('life.well', T.live - 0.35, T.live + 0.25);
     work.schedule('life.well.cap', T.live - WELL_CAP.lead, T.well + WELL_CAP.end);
+    // the caption's walnut band is whole on the cut's first frame (WELL_BAND)
+    if (WELL_BAND.on) work.schedule('life.well.band', T.live - CUT - WELL_BAND.lay, T.live - CUT);
     // each vignette: its figures stitched around the word, its caption with the word (so it reads while the shot holds)
     const vig = (id: string, w: number, a = 0.3, b = 0.8) => {
       work.schedule(`life.${id}`, w - a, w + b);

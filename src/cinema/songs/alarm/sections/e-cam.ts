@@ -76,7 +76,7 @@ export const F2_KNOB = { ap: 0.014, focus: 0.45, haze: 0.06 };
  * form. Now the lens is stopped down: the tongues keep their shape, soft but legible, behind the sharp subject.
  */
 /** (sweep 8) F0's haze and bloom: at 0.2 and full glow the fire behind him bleached him to a ghost */
-export const F0_LOOK = { haze: 0.07, glow: 0.3 };
+export const F0_LOOK = { haze: 0.07, glow: () => (AL_LIT ? LIT.glow : 0.3) };
 export const LENS = { spot: 0.012, box: 0.012, boxLow: 0.014, easel: 0.016, numbers: 0.014, row: 0.014, parlour: 0.02, pull: 0.012, tiny: 0.014 };
 /** F7, "So I'll whisper that the house is on fire": its close start on his face (to "house") stands in the spot's
  *  beam with the burning screen behind him; r3's one haze for the whole pull back (0.35, set for the wide) and the
@@ -85,8 +85,22 @@ export const LENS = { spot: 0.012, box: 0.012, boxLow: 0.014, easel: 0.016, numb
 /** (r3c) bloom and halation (× the section's GRADE) in the final's shots that hold his face in front of the burning
  *  stage: F2 (the knob) and F6c (the parlour's rack to his smile). At the full glow the flames filling the frame
  *  behind him spread a milky orange veil over his face and suit (the same fault as F7's close start, F7_PULL) */
-export const FACE_GLOW = 0.3;
-export const F7_PULL = { close: { haze: 0.08, glow: 0.2, ap: 0.012 }, wide: { haze: 0.35, glow: 1 } };
+/**
+ * (sweep 10, round 4: the critic's AAA 1, "a white veil sits over the whole frame") THE CROONER LIT, NOT FOGGED. In the
+ * final's shots that hold him in front of the burning stage the veil was the lens's wide bloom and halation: every flame
+ * in the frame spread over the whole picture, so his black jacket went grey-brown, his face flat and the megaphone white.
+ * (Probed one at a time: with bloom and halation off the veil is gone; the smoke, the follow-spot and footlights, the
+ * screen's tone and the fire's room lights each leave it.) Those shots (F0, F2, F6a's second half, F6c, F7's close start)
+ * now take `glow` of the section's bloom and halation (it was 0.3; 0.2 at F7's start) and, in its place, the film's
+ * tight halation (`halo`, `haloRadius`: a warm edge that hugs the flame cores, the spot on his shirt and the brass; the
+ * shared look's recipe for film stock is 0.4, and at 0.4 his boater in the spot wore a peach aura), which final.ts fades out as a shot's glow rises to `until` (the pull back, F7,
+ * and the wides keep their full bloom; the showcards, at 0.25, are untouched).
+ * `?alveil=0` (or `--q '&alveil=0'`) = the film before.
+ */
+export const AL_LIT = typeof location === 'undefined' || !/[?&]alveil=0(&|$)/.test(location.search);
+export const LIT = { glow: 0.05, halo: 0.25, haloRadius: 0.6, until: 0.2 };
+export const FACE_GLOW = AL_LIT ? LIT.glow : 0.3;
+export const F7_PULL = { close: { haze: 0.08, glow: AL_LIT ? LIT.glow : 0.2, ap: 0.012 }, wide: { haze: 0.35, glow: 1 } };
 /** the easel's showcards are exposed this much under the rest (the cream board in firelight otherwise blooms) */
 export const CARD_EXPOSURE = 0.92;
 /** …and their bloom and halation (× the section's GRADE): the flames behind would veil the ink */
@@ -157,7 +171,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     // low, from the front stalls: the burned screen's hole frames his head like a halo, the fire beyond it
     const a = P ? { pos: V(0.75, 2.05, 4.6), tgt: V(0.8, 3.2, -1.0), fov: 44 } : { pos: V(0.62, 2.04, 5.1), tgt: V(0.78, 2.95, -1.0), fov: 31 };
     const b = P ? { pos: V(0.78, 2.15, 3.6), tgt: V(0.8, 3.15, -1.0), fov: 43 } : { pos: V(0.7, 2.12, 4.0), tgt: V(0.78, 2.98, -1.0), fov: 30 };
-    S({ id: 'F0 spot', from: T.finalStart - 0.3, ap: LENS.spot, haze: F0_LOOK.haze, glow: F0_LOOK.glow, keys: [{ t: t0, ...a, focus: head }, { t: t1, ...b, focus: head }] });
+    S({ id: 'F0 spot', from: T.finalStart - 0.3, ap: LENS.spot, haze: F0_LOOK.haze, glow: F0_LOOK.glow(), keys: [{ t: t0, ...a, focus: head }, { t: t1, ...b, focus: head }] });
   }
   // F1 "(no, no)": the quartet pops up in the box
   {

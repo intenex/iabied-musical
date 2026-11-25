@@ -8,9 +8,10 @@
 # upload, so no request nears the timeout), never past 0.8x the smallest chunk that failed; it halves after a failure. A half-staged new folder is served by no page until the catalog points at it.
 # The last stage is SRC's full snapshot, so a plain deploy of SRC afterwards has nothing left to upload.
 # usage: python3 tools/mvqa/deploy-staged.py SRC PROJECT LOG CHUNK_MB new/folder [new/folder ...]   (exit 0 = all landed)
-import os, sys, shutil, subprocess, time, pathlib
+import os, re, sys, shutil, subprocess, time, pathlib
 src, project, log = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 MB = 2 ** 20
+upload_s = None
 budget, ceiling = float(sys.argv[4]) * MB, 110 * MB
 new = [pathlib.Path(p).parts for p in sys.argv[5:]]
 st = pathlib.Path(f'out/stage-{project}')
@@ -24,6 +25,11 @@ def deploy():
                        shell=True, capture_output=True, text=True)
     out = r.stdout + r.stderr
     with open(log + '.wrangler', 'w') as f: f.write(out)
+    # wrangler's own figure for the upload ("Uploaded 1 files (14134 already uploaded) (3.28 sec)"): the chunk is sized
+    # from it, never from the whole deploy's time, which is mostly wrangler hashing 14,000 files and the Mac's load
+    m = re.search(r'Uploaded \d+ files.*\(([\d.]+) sec\)', out)
+    global upload_s
+    upload_s = float(m.group(1)) if m else None
     return 'Deployment complete' in out
 shutil.rmtree(st, ignore_errors=True)
 pending = []
@@ -49,7 +55,10 @@ while True:
         # 2026-11-10: the ceiling heals as stages land. One bad minute used to cap the chunk for the whole deploy
         # (an 8 MB stage that died in 33 s held No. 16 at 6 MB a stage: 490 files took hours).
         ceiling = min(110 * MB, ceiling * 1.25)
-        budget = max(4 * MB, min(ceiling, size / max(1, time.time() - t0 - 30) * 240))
+        # 2026-11-25: sized from the upload alone. With the Mac at load 300 a stage took 800 s, of which the upload was
+        # 3 s, and the old measure (the whole stage's time) shrank the chunk to one file: 871 files would have taken days.
+        took_up = upload_s if upload_s is not None else max(1, time.time() - t0 - 30)
+        budget = max(4 * MB, min(ceiling, size / max(1, took_up) * 240))
         continue
     fails += 1
     took = time.time() - t0

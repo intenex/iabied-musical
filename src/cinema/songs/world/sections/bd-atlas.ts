@@ -53,7 +53,7 @@ export const TREATY_TH: [number, number] = [Math.PI * 0.52, Math.PI * 1.47];
 
 export const AT = {
   custos: { x: 0.44, y: 0.47, s: 0.17 },
-  nautilus: { x: 0.21, y: 0.37, s: 0.09 },
+  nautilus: { x: 0.2, y: 0.52, s: 0.09 }, // sweep 10, round 4: up the page (it was at y 0.37, under "far, some" in 16:9's opening, 228-232)
   germen: { x: 0.63, y: 0.2, s: 0.09 },
   pons: { x: 0.6, y: 0.7, s: 0.1 },
   campana: { x: 0.93, y: 0.45, s: 0.09 }, // sweep 9: up off the "theirs" seal and the lyric's row (it was at y 0.23)

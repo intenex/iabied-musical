@@ -346,6 +346,95 @@ function slideScreen(parent: THREE.Object3D) {
   return m;
 }
 
+/** `?alscreen=0` (or `--q '&alscreen=0'`): the slides on black, as before round 4 */
+export const AL_SCREEN = typeof location === 'undefined' || !/[?&]alscreen=0(&|$)/.test(location.search);
+/**
+ * (sweep 10, round 4: the critic's AAA 2 and defect 8) THE LANTERN'S SCREEN. The slides hung in a black void: on a phone
+ * the picture filled a quarter of the frame and the rest was pure black. They are now thrown on a hung linen sheet in a
+ * dark room. Two thin layers lie just in front of the picture (so the slides' own shader and frames are untouched):
+ *   the light   the lantern's stray light on the cloth round the picture: `spill` its level at the picture's edge (the
+ *               picture's white is about 1.4), `reach` how far it carries (m, to 1/e), `room` the dark room's own level
+ *               beyond that; `tone` the lamp's colour on linen. Nothing is added inside the picture's window
+ *   the cloth   `weave`: the linen's threads (`pitch` m; `depth` their contrast in the stray light; `onPicture` how much
+ *               they show in the picture itself, low so the type stays clean); `folds`: the sheet's hanging folds
+ *               (`across` how many in the sheet's width, `depth` their shading); `mottle` the cloth's uneven tone
+ * `size` is the sheet's side (m; the picture is SLIDE.aspect x 1). No time term: nothing here moves.
+ */
+export const SCREEN_CLOTH = {
+  size: 6,
+  spill: 0.04,
+  reach: 0.5,
+  room: 0.002,
+  tone: [1.0, 0.94, 0.84] as [number, number, number],
+  weave: { pitch: 0.0075, depth: 0.3, onPicture: 0.06 },
+  folds: { across: 9, depth: 0.22 },
+  mottle: 0.25,
+};
+const CLOTH_VS = /* glsl */ `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const CLOTH_FS = /* glsl */ `
+  precision highp float;
+  varying vec2 vP;                       // metres from the picture's centre
+  uniform vec2 uWin; uniform float uRad; // the picture's window: half size and corner radius (m)
+  uniform float uSpill, uReach, uRoom, uPitch, uWeave, uFolds, uFoldDepth, uMottle, uMul;
+  uniform vec3 uTone;
+  float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+  float sdRound(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+  void main(){
+    // the linen: a plain weave (one soft bump a crossing, very uneven from crossing to crossing: an even one read as a
+    // dot screen), long uneven threads; all of
+    // it fades before it is finer than the pixel, so nothing crawls
+    vec2 w = vP / uPitch;
+    float fine = 1.0 - smoothstep(0.2, 0.42, max(fwidth(w.x), fwidth(w.y)));
+    float bump = abs(sin(w.x * 3.14159265) * sin(w.y * 3.14159265)) * (0.5 + h21(floor(w)));
+    float thread = (vn(vec2(vP.x * 130.0, vP.y * 1.7)) + vn(vec2(vP.x * 1.7 + 11.0, vP.y * 130.0))) - 1.0;
+    float t = (bump / 0.405 - 1.0 + thread) * fine;
+    if (uMul > 0.5) { gl_FragColor = vec4(vec3(1.0 + uWeave * t), 1.0); return; }
+    // the hung sheet's folds (soft vertical bands that wander a little) and its uneven tone
+    float fold = vn(vec2(vP.x * uFolds / 6.0 + 3.0 + 0.25 * vn(vec2(vP.y * 0.8, 5.0)), vP.y * 0.22)) - 0.5;
+    float tone = (1.0 + uWeave * t) * (1.0 + 2.0 * uFoldDepth * fold) * (1.0 + uMottle * (vn(vP * 1.3 + 9.0) - 0.5));
+    // the lantern's stray light: from the picture's edge outward, nothing inside the window
+    float d = sdRound(vP, uWin, uRad);
+    float light = uSpill * exp(-max(d, 0.0) / uReach) * smoothstep(-0.004, 0.02, d) + uRoom;
+    gl_FragColor = vec4(uTone * tone * light, 1.0);
+  }`;
+/** the linen sheet's two layers in front of a projected picture at `at` (see SCREEN_CLOTH); nothing when `?alscreen=0` */
+export function lanternCloth(parent: THREE.Object3D, at: THREE.Vector3) {
+  if (!AL_SCREEN) return null;
+  const C = SCREEN_CLOTH;
+  const g = new THREE.Group();
+  g.name = 'al-lantern-cloth';
+  const geo = new THREE.PlaneGeometry(C.size, C.size);
+  const mk = (mul: boolean) => {
+    const m = new THREE.ShaderMaterial({
+      vertexShader: CLOTH_VS,
+      fragmentShader: CLOTH_FS,
+      uniforms: {
+        // (the window every slide shares: al-press slideWindow's margins, 8.5% and 10%, and the round window's corner)
+        uWin: { value: new THREE.Vector2(SLIDE.aspect * 0.415, 0.4) }, uRad: { value: 0.09 },
+        uSpill: { value: C.spill }, uReach: { value: C.reach }, uRoom: { value: C.room }, uPitch: { value: C.weave.pitch },
+        uWeave: { value: mul ? C.weave.onPicture : C.weave.depth }, uFolds: { value: C.folds.across }, uFoldDepth: { value: C.folds.depth },
+        uMottle: { value: C.mottle }, uMul: { value: mul ? 1 : 0 }, uTone: { value: new THREE.Vector3(...C.tone) },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      // the threads darken and lighten what is under them (dst x src); the stray light adds (dst + src)
+      blendSrc: mul ? THREE.ZeroFactor : THREE.OneFactor,
+      blendDst: mul ? THREE.SrcColorFactor : THREE.OneFactor,
+    });
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.renderOrder = mul ? 20 : 21;
+    return mesh;
+  };
+  g.add(mk(true), mk(false));
+  g.position.copy(at).add(new THREE.Vector3(0, 0, 0.012));
+  parent.add(g);
+  return g;
+}
+
 /**
  * Shoot the projected slides: the camera square on the lantern's screen, the slide filling `fill` of the
  * frame height (16:9) or width (9:16) and lifted by `lift` (frame fractions) so the sing-along sits clear below.
@@ -382,6 +471,7 @@ export async function buildChorus(ctx: SectionCtx, T: ChorusTimes, id: 'ch1' | '
   const card = new TinyCard(group);
   const slides = await chorusSlides(cin, id);
   slideScreen(group);
+  lanternCloth(group, SLIDE_STAGE);
   for (const s of Object.values(slides)) {
     s.projected.position.copy(SLIDE_STAGE);
     group.add(s.projected);

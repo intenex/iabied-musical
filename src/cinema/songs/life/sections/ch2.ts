@@ -71,6 +71,12 @@ const LABEL_TAPE = 0.3;
  * under the dado rail, the lower part of the tall frame bare wall, 178.0): the card at most `fill` of the width, the
  * read-along's share `tape` under it */
 const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.28, dx: -0.138 };
+/**
+ * 9:16 (sweep 10 round 4, critic 4 #11): under the dado rail the wall card showed at the foot of the walkers' tall
+ * frame, a bright blurred corner cut by the frame under the read-along (166.6-170.2). The card is hidden in these
+ * shots (ids of `shots`); `&wlcard9=0` shows it everywhere, as before.
+ */
+const CARD_OUT9: string[] = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlcard9') === '0' ? [] : ['forms'];
 /** `dx` (window 13): in its own 9:16 read the card (and so the frame centred on it) hangs this far along the panel from
  * LABEL_X (m, west), about one bar-pitch of the lower border: the tall frame then holds one whole cell centred, the dog
  * between its two bars (the next cells' plants ~2 cm off each edge), instead of the plant's cell with the dog's snout cut at the left edge and a bird halved at the right (178.0).
@@ -219,6 +225,8 @@ const section: CinemaSection = {
     // in every other (raised, it showed at the foot of the procession's wides under the read-along, 170.0)
     const own9 = ctx.cin.portrait && LABEL_HEM9.on && sh.id === 'label';
     stage.hall.hangLabel(label, 'p6', LABEL_X + (own9 ? LABEL_HEM9.dx : 0), hemSillIf(ctx.cin.portrait, sh.id === 'label', LABEL_HEM9.on));
+    // 9:16: the card is out of the close shots whose foot it poked into under the read-along (CARD_OUT9)
+    label.group.visible = !(ctx.cin.portrait && CARD_OUT9.includes(sh.id));
     const pose = camera(ctx, sh, sub.t);
     // meter the exposure on what the shot looks at (the cloth, or the label)
     // the label is printed card: metered on its face it reads as paper, not as a lamp

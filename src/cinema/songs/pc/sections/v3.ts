@@ -122,7 +122,9 @@ const CHART_FAR_DY = 0.09;
  *  A LITTLE SMARTI, 208.8-210.0), and low enough that the pens' legend over the rail stays out of the top edge */
 const PENS_P = { w: 0.46, dx: -0.002, dy: -0.014 };
 /** …in 9:16 the pull-back stops closer, on the AI marks (width share of the paper, offsets): they read bigger */
-const CHART_FAR_P = { w: 0.8, dx: 0.012, dy: 0.12 };
+/** (sweep 10 round 4: at dx 0.012 the red pen's WHAT THEY CAN DO tab and its knob touched the frame's right edge,
+ *  214.3-216.8; the frame sits a little further right, over paper that was empty on the left. `&fix11=0` = before) */
+const CHART_FAR_P = { w: 0.8, dx: flag10('fix11') ? 0.03 : 0.012, dy: 0.12 };
 /** depth of field: aperture radius (m) for macros and for the room */
 const AP_MACRO = 0.0022;
 const AP_ROOM = 0.006;
@@ -223,6 +225,11 @@ const HOOK_IN_FROM = -0.1;
 const HOOK_IN_EASE = [1.5, 2.8];
 /** the organism surges to full over this after "grown" */
 const GROW_DUR = 0.95;
+/** S1 in 9:16, the frame on the REACTOR panel's two lower rows where the slips land: `x` its centre right of the
+ *  panel's (m), `w` its width (m). Sweep 10 round 4: at 0.17 and 0.6 the left edge cut the curses' names ("EEDS
+ *  ITSELF", "MPLICATIONS", "ROW MARGINS"); a little wider and further left, the names are whole and the slips still
+ *  fit on the right. `&fix11=0` = before */
+const S1_ROWS_P = flag10('fix11') ? { x: 0.115, w: 0.68 } : { x: 0.17, w: 0.6 };
 /** the AI lamp close-ups (S3a, S4a, S5a, S6a): the camera's offset from the lamp (m), where it aims along the row
  *  (0 = the lamp, 1 = the WORSE tile), how far below the row it aims (room for the lyric), and the lens; per aspect */
 const LAMP_SHOT = {
@@ -539,7 +546,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const c = room.anchor('curses');
       const r2 = room.anchor('curseLamp2'), r3 = room.anchor('curseLamp3');
       const whole = frameAt(cin, c.clone().add(V(0.0, P ? 0.02 : -0.04, 0)), P ? 0.92 : 1.05, P ? 1.05 : 1.18, V(-0.14, 0.05, 1), P ? 40 : 30, P ? 0.14 : 0.17);
-      const rows = frameAt(cin, V(c.x + (P ? 0.17 : 0.08), (r2.y + r3.y) / 2 + 0.035, 0.12), P ? 0.6 : 0.86, 0.36, V(0.1, 0.03, 1), P ? 40 : 30, 0.2);
+      const rows = frameAt(cin, V(c.x + (P ? S1_ROWS_P.x : 0.08), (r2.y + r3.y) / 2 + 0.035, 0.12), P ? S1_ROWS_P.w : 0.86, 0.36, V(0.1, 0.03, 1), P ? 40 : 30, 0.2);
       // held on the whole panel, then ONE slow move in to the rows, then held (mv-14: linear creeps before and after
       // the move and a handheld wobble throughout)
       return mixV(whole, rows, minJerk(seg(t, T.l1End - S1_MOVE[0], T.l2 + S1_MOVE[1])));

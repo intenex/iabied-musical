@@ -6,6 +6,7 @@ import { MACHINE } from '../../../heroes/gh-machine.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
 import { SET, mountSet, stageSet, type StageSet } from './stage-set.ts';
 import { tag, receipt, lyricBand } from './stage-hud.ts';
+import { lyricGround } from './hud-type.ts';
 import { kick, mixPose, wordAt } from './stage-anim.ts';
 import { VoiceTrack, laughAt } from '../../../heroes/gh-voice.ts';
 import { OUTRO, SHARED } from '../copy.ts';
@@ -72,6 +73,12 @@ const PEER_AT = new THREE.Vector3(0.36, 0, -0.18);
 const BAND_TOP = 0.66;
 const BAND_TOP_P = 0.7;
 const BAND_LANDSCAPE = 0.75;
+/** 9:16 (sweep 10 round 4): the read-along's ground (hud-type.ts `lyricGround`, 0..1) after the loupe, where the line's
+ *  third row ("and started a group chat.") lay on the cabinet's brass rail (the dial's close-up) and on the glare of
+ *  the machine's brass base (the two-shot): `door` from the doorway, `dial` on the dial, `two` from the two-shot until
+ *  the line has gone (GROUND_OUT s after "chat" ends). `&ghground=0` shows the before */
+const GROUND_P = { door: 0.4, dial: 0.7, two: 0.85 };
+const GROUND_OUT = { from: 0.5, to: 0.95 };
 /**
  * "started": the press flashbulb in the house is the accent, a local glint (gh-professor's flash mesh). Round 3 dropped
  * the full-frame flash that came with it (0.25 of white in one frame) for this small eased lift of the exposure.
@@ -536,6 +543,10 @@ const section: CinemaSection = {
     // (the loupe shot has its own black surround)
     const band = (t < T.loupe ? 1 : 0) * smooth(seg(t, T.start, T.start + 0.25)) * (1 - smooth(seg(t, T.loupe - 0.1, T.loupe)));
     lyricBand(cin, P ? BAND_TOP_P : BAND_TOP, band * (P ? 1 : BAND_LANDSCAPE));
+    if (P && t >= T.door) {
+      const k = t < T.dial ? GROUND_P.door : t < T.twoShot ? GROUND_P.dial : GROUND_P.two;
+      lyricGround(c, cin.W, cin.H, k * (1 - smooth(seg(t, T.chatEnd + GROUND_OUT.from, T.chatEnd + GROUND_OUT.to))));
+    }
     // O1b: the loupe's circle: black outside, a brass ring, the labels and the verdict inside
     if (t >= T.loupe && t < T.door) {
       const a = smooth(seg(t, T.loupe, T.loupe + 0.15)) * (1 - smooth(seg(t, T.door - 0.12, T.door)));

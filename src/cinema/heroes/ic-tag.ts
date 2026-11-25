@@ -33,6 +33,7 @@ import { IC } from '../songs/icecream/palette.ts';
  *     flip?,          // 0..1 turns the tag over to show the back (0.5 = edge-on)
  *     fill?,          // 0..1 left-to-right reveal of the hand-filled row (fillRow)
  *     fog?,           // 0..1 frost / condensation over the face (the final chorus fogs it over)
+ *     string?,        // the string's length for this frame (tag widths; default: the built stringLen)
  *     glow?,          // 0..1 the print lifts a little (a light kiss when it lands)
  *     visible?,
  *   });
@@ -437,6 +438,8 @@ export interface TagPose {
   flip?: number;
   fill?: number;
   fog?: number;
+  /** the string's length for this frame (tag widths; default: the built `stringLen`) */
+  string?: number;
   glow?: number;
   visible?: boolean;
   time?: number;
@@ -465,6 +468,8 @@ export class ShelfTag {
   readonly paper: TagPaper;
   readonly fillRow: number;
   private front: THREE.Mesh;
+  private cord: THREE.Mesh | null = null;
+  private knot: THREE.Mesh | null = null;
 
   constructor(o: TagOpts) {
     this.paper = o.paper ?? 'pink';
@@ -526,6 +531,8 @@ export class ShelfTag {
       knot.position.y = -L;
       this.pendulum.add(knot);
       this.card.position.y = -L;
+      this.cord = cord;
+      this.knot = knot;
     } else if (this.hang === 'clip') {
       // a clear acrylic clip pinching the top edge
       const clipMat = new THREE.MeshPhysicalMaterial({ color: '#EAF6FF', roughness: 0.08, metalness: 0, transmission: 0, transparent: true, opacity: 0.55, clearcoat: 1, envMap: o.env ?? null, envMapIntensity: 1 });
@@ -566,6 +573,13 @@ export class ShelfTag {
     g.scale.setScalar(p.scale ?? 1);
     g.rotation.set(p.pitch ?? 0, p.yaw ?? 0, p.roll ?? 0, 'YXZ');
     this.pendulum.rotation.set(0, 0, p.swing ?? 0);
+    if (this.cord && this.knot) {
+      const L = Math.max(0.02, p.string ?? this.stringLen);
+      this.cord.scale.y = L / this.stringLen;
+      this.cord.position.y = -L / 2;
+      this.knot.position.y = -L;
+      this.card.position.y = -L;
+    }
     this.card.rotation.set(0, (p.twist ?? 0) + Math.PI * (p.flip ?? 0), 0);
     for (const m of [this.frontMat, this.backMat]) {
       const u = m.userData.u;

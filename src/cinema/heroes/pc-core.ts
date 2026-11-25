@@ -276,6 +276,12 @@ const STEAM_AMB = 0.07;
 const STEAM10 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('boom10') === '0')
   ? { reach: 30, ms: 0.22, cool: [0.06, 0.058, 0.062], thick: 1.45 }
   : { reach: STEAM_REACH, ms: STEAM_MS, cool: [0, 0, 0], thick: 1 };
+/** the cloud's pattern rises at ONE speed (cm/s; sweep 10 round 4, `&fix11=0` = before). The speed was
+ *  STEAM_RISE[0] + STEAM_RISE[1] × steam, multiplied by the film's time in the shader: whenever the amount of steam
+ *  changed, the whole pattern slid by (time × the change), 56 cm in one frame at 183.8 s, so through every ramp of the
+ *  drop each frame drew a different cloud (at 183.80-183.87 a thin one: the smoke vanished for two frames and came
+ *  back whole). At a steady speed the amount only changes the cloud's height and thickness */
+const STEAM_RISE_STEADY = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fix11') === '0') ? 27 : 0;
 /** the white-hot core's light on the steam (linear RGB × brightness; PC.heatWhite's warm white) */
 const STEAM_WHITE = [3.6, 2.35, 1.3];
 
@@ -1591,7 +1597,7 @@ export class PcCore {
     U.uT.value = t;
     U.uAmt.value = amt;
     U.uTop.value = STEAM_TOP[0] + (STEAM_TOP[1] - STEAM_TOP[0]) * Math.pow(amt, 0.75);
-    U.uRise.value = STEAM_RISE[0] + STEAM_RISE[1] * amt;
+    U.uRise.value = STEAM_RISE_STEADY > 0 ? STEAM_RISE_STEADY : STEAM_RISE[0] + STEAM_RISE[1] * amt;
     U.uClipK.value = s.glass > 0.5 ? 1 : 0;
     // the core's light: its heat map's colour where the steam is (the top band weighted over the whole face)
     let top = 0, all = 0, nt = 0, na = 0;

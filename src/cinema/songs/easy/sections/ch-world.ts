@@ -257,12 +257,18 @@ export function setStrike(W: World, row: number, amt: number, glow = 1) {
  * the monument's two floods (lamps 3-4): the height they aim at and their cone (outer, inner half angles, radians).
  * Aimed at 19.5 with a 0.42 cone, the pool of light stopped above the fourth row, so DIES, the thesis's last word, was
  * the dimmest on the board (critic3 #3, sweep 10 round 3). A wider cone takes it in and leaves the rows above as lit.
- * Before: { aimY: 19.5, outer: 0.42, inner: 0.16 }; `&flood=0` on the studio URL shows it
+ * Before: { aimY: 19.5, outer: 0.42, inner: 0.16 }; `&flood=0` on the studio URL shows it.
+ * Round 4 (critic4 #4): at outer 0.62 the D of DIES, the row's first cell, straight above the left flood and 38 degrees
+ * off its axis, was still outside both cones, so the title's last word read "_IES" three times. `outer` 0.8 takes the
+ * cell in (the cone's falloff is a smoothstep between the two cosines); `&floodwide=0` shows 0.62.
  */
+const _floodQ = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
 const MONO_FLOOD =
-  typeof location !== 'undefined' && new URLSearchParams(location.search).get('flood') === '0'
+  _floodQ?.get('flood') === '0'
     ? { aimY: 19.5, outer: 0.42, inner: 0.16 }
-    : { aimY: 17.6, outer: 0.62, inner: 0.26 };
+    : _floodQ?.get('floodwide') === '0'
+      ? { aimY: 17.6, outer: 0.62, inner: 0.26 }
+      : { aimY: 17.6, outer: 0.8, inner: 0.26 };
 function baseLamps(): Lamp[] {
   const warm = new THREE.Color(1.0, 0.86, 0.68);
   const mk = (pos: THREE.Vector3, target: THREE.Vector3, outer: number, inner: number, range: number, color = warm): Lamp => ({ pos, target, color: color.clone(), power: 0, outer, inner, range });

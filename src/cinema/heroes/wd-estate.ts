@@ -15,6 +15,42 @@ import { disp } from './wd-print.ts';
  * `update` is a pure function of t, kept by the caller (estateFront in wd-chorus).
  */
 
+/**
+ * THE VALLEY AS A PRINT SEEN FROM ABOVE (sweep 10, round 4). Chorus 1's aerial (94.9-103.9, "Machines doubling every
+ * day") left the woodblock for flat tan and green polygons with hairline seams and box sheds: a map, not a print. With
+ * `aerial` on (a ViewParams field; ch1 sets it for that shot), the ground is cut and printed as the main sheet is:
+ * furrows cut by hand in every bare field (a line that swells, wavers and skips), the crop rows heavier, the dikes as
+ * real key lines of uneven weight, a wiped bokashi that takes the far fields into the paper, and the sheds with a
+ * bolder key and their shadow as a second block, slipped a little off register. Everything is a function of the
+ * ground's own coordinates (and the camera's height for the far band's reach): nothing moves with time.
+ * `?wdaerial=0` shows the valley as it was. Recipes: songs/world/EDIT.md › Look (sweep 10, round 4).
+ */
+export const AERIAL_PRINT = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdaerial') === '0'),
+  /** the furrows in bare earth: lines per world unit, the ink's tone (x the earth) and share, a line's half weight (in
+   *  furrow widths), how much it swells along its length, how far it wavers, the share the knife skips, a cut's length */
+  furrow: { per: 4.2, tone: 0.6, amt: 0.85, weight: 0.1, swell: 0.6, waver: 0.22, skip: 0.22, len: 2.2 },
+  /** the crop rows from above: extra ink on the rows (the locked view's stays as it is) and its tone (x the leaf) */
+  rows: { amt: 0.5, tone: 0.66 },
+  /** the dikes' key line: its width from..to (screen px; the locked view's is 1.6) and how often its weight changes */
+  dike: { w: [2.3, 4.2], every: 0.45 },
+  /** the paved lots by the works: the court's short cut marks (wd-view WORKS_PRINT.court) spread over them, this strong */
+  lots: 0.75,
+  /** the far band: where the wipe starts and ends (distance over the camera's height), how much of the far fields it
+   *  takes into the paper, and the wipe's streak length (world units) */
+  far: { from: 4.2, to: 9.5, amt: 0.8, reach: 70 },
+  /** the sheds: the key's cap (screen px; 1.5 elsewhere), the shadow block's depth (world; 0.41 elsewhere), its slip
+   *  off register (world x) and its ragged edge */
+  shed: { key: 2.6, shade: 0.62, slip: 0.1, rag: 0.05 },
+};
+/** 0..1: the aerial print's share, one value for the ground and the sheds (View.update sets it from ViewParams.aerial) */
+export const AERIAL_U = { value: 0 };
+const af = (v: number) => v.toFixed(4);
+/** the far band (0..1) at a fragment: needs `dist`, `vWorld` and the head's wdWipe */
+export const AERIAL_FAR_GLSL = AERIAL_PRINT.on
+  ? `smoothstep(0.0, 1.0, wdWipe(clamp((dist / max(cameraPosition.y, 1.0) - ${af(AERIAL_PRINT.far.from)}) / ${af(AERIAL_PRINT.far.to - AERIAL_PRINT.far.from)}, 0.0, 1.0), vec2(vWorld.x, -vWorld.z) / ${af(AERIAL_PRINT.far.reach)}, 31.0, 1.0)) * uAerial * ${af(AERIAL_PRINT.far.amt)}`
+  : '0.0';
+
 export const ESTATE = {
   /** one shed: width (three teeth), depth, wall height, tooth height */
   shed: { w: 2.5, d: 2.0, h: 0.82, tooth: 0.46, teeth: 3 },
@@ -243,7 +279,7 @@ function frag(head: string) {
   const S = ESTATE.shed;
   return /* glsl */ `
 uniform vec3 uWall, uWallFoot, uSide, uSlope, uSlopeHi, uGlass, uGlassBar, uWin, uLit, uYard, uYardShade, uKey, uFarTone;
-uniform float uLitAmt;
+uniform float uLitAmt, uAerial;
 varying vec3 vBary;
 varying float vFace;
 varying float vAge;
@@ -310,23 +346,28 @@ void main(){
   } else {
     // the yard: packed earth, the shed's flat shadow toward the camera (the sun stands behind the works)
     float z = vLocal.z - ${(S.d / 2).toFixed(3)};
-    float sh = smoothstep(0.42, 0.40, z) * smoothstep(-0.02, 0.0, z) * step(abs(vLocal.x + 0.05), ${(S.w / 2 + 0.12).toFixed(3)});
+    // (AERIAL_PRINT.shed: from above the shadow is a second block, deeper, slipped off register, its edge cut by hand)
+    float shD = 0.41 + ${af(AERIAL_PRINT.shed.shade - 0.41)} * uAerial + (wdNoise(vWorld.xz * 5.0) - 0.5) * ${af(AERIAL_PRINT.shed.rag)} * uAerial;
+    float sh = smoothstep(shD + 0.01, shD - 0.01, z) * smoothstep(-0.02, 0.0, z) * step(abs(vLocal.x + 0.05 + ${af(AERIAL_PRINT.shed.slip)} * uAerial), ${(S.w / 2 + 0.12).toFixed(3)});
     col = mix(uYard, uYardShade, sh * 0.9);
   }
   // the block's grain, the far fade (the ground's own haze)
   float g = wdGrain(vWorld.xz * vec2(0.14, 0.09), 1.0, 0.0);
   col = mix(col, uFarTone, smoothstep(0.28, 0.75, far) * 0.75);
   col = mix(col, uPaperCol, far * 0.3);
+  // AERIAL_PRINT.far: the far sheds go into the paper with the fields under them
+  float aFar = ${AERIAL_FAR_GLSL};
+  col = mix(col, mix(uFarTone, uPaperCol, 0.6), aFar);
   col = wdLay(sheet, col, wdTake(px, paper, g, 0.72));
   vec3 outc = face < 0.5 || face > 2.5 ? mix(wdFinish(col, sheet, px, 11.0), wdFinishH(col, sheet, px, 11.0, 0.2), lit) : wdFinish(col, sheet, px, 11.0);
   // the key: every real edge, constant on screen, thinning with distance; gone when a shed is a few pixels
   vec3 fw = fwidth(vBary) + 1e-5;
   vec3 ed = vBary / fw;
   float d = min(min(ed.x, ed.y), ed.z);
-  float lw = clamp(0.042 * ppu, 0.0, 1.5);
+  float lw = clamp(0.042 * ppu, 0.0, 1.5 + ${af(AERIAL_PRINT.shed.key - 1.5)} * uAerial);
   float line = (1.0 - smoothstep(lw - 0.5, lw + 0.5, d)) * smoothstep(0.25, 0.7, lw) * step(0.001, uKeyPass);
   if(face > 3.5) line = 0.0;
-  outc = mix(outc, mix(uKey, vec3(0.2, 0.18, 0.16), uInkOver), line * (1.0 - far * 0.5));
+  outc = mix(outc, mix(uKey, vec3(0.2, 0.18, 0.16), uInkOver), line * (1.0 - far * 0.5) * (1.0 - aFar * 0.7));
   gl_FragColor = vec4(wdToHDR(outc), 1.0);
 }`;
 }
@@ -440,6 +481,7 @@ export class Estate {
         uYardShade: { value: disp(I.yardShade) },
         uKey: { value: disp(I.key) },
         uFarTone: { value: disp(I.far) },
+        uAerial: AERIAL_U,
       },
       side: THREE.FrontSide,
       polygonOffset: true,

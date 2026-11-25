@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { ROOM, LABEL_ROOM, SWAP_EASE } from '../look.ts';
+import { ROOM, LABEL_ROOM, SWAP_EASE, flag10 } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { HUD } from '../../../hud.ts';
@@ -24,6 +24,10 @@ import type { HookT } from './hook-time.ts';
 /** whiteout on "Gone.": this many output frames at full white, then it falls off over GONE_FLASH_FALL */
 export const GONE_FLASH_FRAMES = 2;
 export const GONE_FLASH_FALL = 0.35;
+/** the whiteout never wipes its own word (sweep 10 round 4): it is composited UNDER the lyric plate, so "GONE." is on
+ *  screen from the frame it is sung, and it stops at `peak` of full white, so the dial and the red lamp stay faintly
+ *  there instead of four blank cream frames. `&fix11=0` = full white over everything, as before */
+export const GONE_FLASH = { under: flag10('fix11'), peak: 0.86 };
 /** GONE's slow push over the shot (fraction of the distance; mv-14: the handheld shake on "Gone." is gone, the whiteout
  *  and the needle's kick carry the hit) */
 export const GONE_PUSH = 0.05;
@@ -643,7 +647,9 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       // "Gone.": two frames of white, then it falls away
       const fg = sub.frameT - T.gone;
       if (fg >= 0 && fg < GONE_FLASH_FRAMES / 30 + GONE_FLASH_FALL) {
-        cin.grade.flash = fg < GONE_FLASH_FRAMES / 30 ? 1 : 1 - smooth(seg(fg, GONE_FLASH_FRAMES / 30, GONE_FLASH_FRAMES / 30 + GONE_FLASH_FALL));
+        const fl = fg < GONE_FLASH_FRAMES / 30 ? 1 : 1 - smooth(seg(fg, GONE_FLASH_FRAMES / 30, GONE_FLASH_FRAMES / 30 + GONE_FLASH_FALL));
+        if (GONE_FLASH.under) cin.grade.flashUnder = GONE_FLASH.peak * fl;
+        else cin.grade.flash = fl;
         cin.grade.flashColor = [1, 0.96, 0.9];
       }
       cin.grade.bloom = s.id === 'HAIR' || s.id === 'MATH' || s.id === 'LINE' ? 0.24 : 0.4;

@@ -25,6 +25,31 @@ export const HUD_TYPE = {
  */
 export const CALLOUT_MIN_K = 2.2;
 
+/**
+ * Sweep 10 round 4: the read-along's ground in 9:16. A soft fall-off to near-black from `top` (a fraction of the frame's
+ * height) to the frame's foot, drawn in the HUD under the lyric, for the shots whose foot is bright or busy on a phone
+ * (pale steps, the cork board, white squares, paper, the pawn crowd): the lamp's pool ends above the line. `knee` is how
+ * far down the fall-off it reaches `kneeA` of its strength (the lyric's first row stands about there). Each section names
+ * its shots' strengths (0..1) in its own `GROUND_P` table; 16:9 has its own fixes and takes none of this.
+ * `&ghground=0` on the URL shows the film without it. A clean plate (`?lyrics=0`: the trailer's and the hero loops'
+ * shots) has no read-along, so it takes no ground either.
+ */
+export const GROUND = { top: 0.7, knee: 0.34, kneeA: 0.86, rgb: '3,3,5' };
+export const GROUND_ON = !(typeof location !== 'undefined' && /[?&](ghground|lyrics)=0(&|$)/.test(location.search));
+/** draw the 9:16 lyric ground at strength `a` (0..1); `top` overrides GROUND.top for a line that stands higher or lower */
+export function lyricGround(c: CanvasRenderingContext2D, W: number, H: number, a: number, top = GROUND.top) {
+  if (!GROUND_ON || a <= 0.01) return;
+  const y0 = H * top;
+  const g = c.createLinearGradient(0, y0, 0, H);
+  g.addColorStop(0, `rgba(${GROUND.rgb},0)`);
+  g.addColorStop(GROUND.knee, `rgba(${GROUND.rgb},${(GROUND.kneeA * Math.min(1, a)).toFixed(3)})`);
+  g.addColorStop(1, `rgba(${GROUND.rgb},${Math.min(1, a).toFixed(3)})`);
+  c.save();
+  c.fillStyle = g;
+  c.fillRect(0, y0, W, H - y0);
+  c.restore();
+}
+
 /** the soft dark card behind a HUD block over a bright set (the typewriter's paper, the clock face): its fill, how far it
  *  reaches past the type (design px), and its feathered edge */
 export const HUD_BACKING = { fill: 'rgba(5,6,8,0.6)', pad: 16, feather: 26 };

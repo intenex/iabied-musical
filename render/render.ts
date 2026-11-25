@@ -23,7 +23,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
-import { grab, launch, openRenderPage } from './browser.ts';
+import { grab, launch, openRenderPage, PatchMissing, SectionError } from './browser.ts';
 
 const args = new Map<string, string>();
 for (let i = 2; i < process.argv.length; i++) {
@@ -49,6 +49,19 @@ const extra = `&grain=${args.get('grain') ?? '0.6'}` + (args.get('q') ?? '');
 const maxrate = args.get('maxrate');
 const frameTimeout = Number(args.get('frame-timeout') ?? process.env.RENDER_FRAME_TIMEOUT ?? 300) * 1000;
 const RESTARTS = 4;
+// A section that throws while the film renders draws a red error card and freezes until its page reloads (No. 17's released
+// en/ja masters showed verse 1 frozen under "section v1: Array buffer allocation failed", 2026-11). The page reports the
+// card (render/browser.ts grab); the frame is rendered again on a fresh browser, at most SECTION_TRIES times, then the job
+// stops with the film, aspect, time and message, writing nothing. A missing material patch stops it at once.
+// ALLOW_SECTION_ERRORS=1 renders through both. Test: RENDER_FAKE_SECTION_ERROR=<t>:<n> makes the first n pages opened
+// throw in the section on screen at frame time t (n large: the job must stop; n = 1: the frame must come out clean);
+// RENDER_FAKE_SECTION_ERROR=patch:<n> makes them log a missing patch.
+const SECTION_TRIES = 3;
+const fakeSection = (() => {
+  const [ft, fn] = (process.env.RENDER_FAKE_SECTION_ERROR ?? '').split(':');
+  return ft ? { t: ft, n: Number(fn ?? 1) } : null;
+})();
+const pageQ = () => (fakeSection && fakeSection.n-- > 0 ? `${extra}&testfail=${fakeSection.t}` : extra);
 // how much smaller than the last frame a frame must be to be a blank suspect, and how many fresh browsers it then gets
 const BLANK_RATIO = 0.05;
 const BLANK_TRIES = 3;
@@ -96,7 +109,7 @@ class Lane {
 
   private async open() {
     this.browser = await within(launch(), 60_000, 'launch');
-    this.page = (await within(openRenderPage(this.browser, base, video, w, h, extra, true), 600_000, 'film load')).page;
+    this.page = (await within(openRenderPage(this.browser, base, video, w, h, pageQ(), true), 600_000, 'film load')).page;
     this.black ||= await within(
       this.page.evaluate(
         ([ww, hh]) => {
@@ -149,12 +162,17 @@ class Lane {
   }
 
   async frame(t: number): Promise<Buffer> {
+    let sectionFails = 0;
     for (let restarts = 0; ; restarts++) {
       try {
         if (!this.page) {
           await this.open();
-          // a freshly loaded page can hand back one blank frame before it's warm: render this one twice
-          if (restarts > 0) await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `warm-up ${t.toFixed(3)}`);
+          // a freshly loaded page can hand back one blank frame before it's warm: render this one twice (after the frames
+          // just before it, for sections that read state their last frame left)
+          if (restarts > 0) {
+            for (let k = Math.min(warm, Math.round(t * fps)); k > 0; k--) await within(grab(this.page!, t - k / fps, 'image/jpeg', 0.95), frameTimeout, `warm-up ${t.toFixed(3)}`);
+            await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `warm-up ${t.toFixed(3)}`);
+          }
         }
         let jpg = await this.shot(t, 'frame');
         for (let tries = 0; this.blank(jpg, this.last); ) {
@@ -179,6 +197,16 @@ class Lane {
         this.last = jpg.length;
         return jpg;
       } catch (e) {
+        if (e instanceof PatchMissing) throw new Error(`FAIL ${e.message}`);
+        if (e instanceof SectionError) {
+          sectionFails++;
+          if (sectionFails > SECTION_TRIES)
+            throw new Error(`FAIL section error in ${video} ${w}x${h} at t=${t.toFixed(3)} s (frame ${Math.round(t * fps)}), on ${sectionFails} pages in a row: ${e.message.replace(/^.* s: /, '')}; nothing written (ALLOW_SECTION_ERRORS=1 renders through it)`);
+          console.log(`\n[worker ${this.k}] ${e.message}: rendering it again on a fresh browser (${sectionFails}/${SECTION_TRIES})`);
+          await this.close();
+          restarts--;  // a section error has its own count
+          continue;
+        }
         if (e instanceof BlankFrame || restarts >= RESTARTS) throw e;
         console.log(`\n[worker ${this.k}] ${(e as Error).message.split('\n')[0]}; restarting its browser (${restarts + 1}/${RESTARTS})`);
         await this.close();
@@ -197,7 +225,7 @@ for (let tries = 1; ; tries++) {
   } catch (e) {
     // a dev server under load can reload a page as it starts; a section error stays fatal
     await browser.close().catch(() => {});
-    if (tries >= 4 || (e as Error).message.startsWith('sections failed')) throw e;
+    if (tries >= 4 || (e as Error).message.startsWith('sections failed') || e instanceof PatchMissing) throw e;
     console.log(`[probe] ${(e as Error).message.split('\n')[0]}; trying again (${tries})`);
   }
 }

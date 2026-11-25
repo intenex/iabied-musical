@@ -4,14 +4,14 @@ import type { SubFrame } from '../../../cinema.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
 import { kick, swell } from './stage-anim.ts';
-import { ChessArrow, ChessGame, ChessLights, GH, SpotBeam, applyEnv, chessReady, sq, type Move, type PiecePose } from '../../../heroes/gh-chess.ts';
+import { ChessArrow, ChessGame, ChessLights, GH, SpotBeam, applyEnv, chessReady, lookFlag, sq, type Move, type PiecePose } from '../../../heroes/gh-chess.ts';
 import { CARD_SIZE, DictCard, STAMP_ON_CARD, STAND, dictionaryReady, flipMotion, stampMotion } from '../../../heroes/gh-dictionary.ts';
 import { timesFor, type CT } from './ch-times.ts';
 import { SlamType, type SlamLayout, type SlamTimes } from './ch-slam.ts';
 import { Laser, Placard, Plates, Stage, TABLE_Y, Vault } from './ch-stage.ts';
 import { ARRIVE_FALL, BREACH_X, Swarm } from './ch-swarm.ts';
 import { CHORUS, SHARED } from '../copy.ts';
-import { HUD_TYPE, CALLOUT_MIN_K, hudBacking, noteCallout } from './hud-type.ts';
+import { HUD_TYPE, CALLOUT_MIN_K, hudBacking, noteCallout, lyricGround } from './hud-type.ts';
 /** the quiet card's source line (design px; was 11): fits the card's foot (hud-type.ts sets the HUD's other sizes) */
 const CODA_SRC_PX = 20;
 /** ch3, 9:16: how far above the new queen's head the CHESS RULE tag stands (px at 1080 wide) */
@@ -143,6 +143,30 @@ const SHEEN_AT: Record<string, { gain: number; rise: number }> = {
 const LIGHT = { key: 2.6, keyPaper: 2.0, rim: 1.6, fill: 0.08 };
 /** IT WENT HARD: cap heights (landscape top/big, portrait top/big) and the gap between the words */
 const SLAM_CAP = { top: 1.25, big: 2.35, pTop: 1.15, pBig: 1.9 };
+/** 9:16, ch2 (sweep 10 round 4): IT WENT stands on the board, and in ch2 the agents' crowd stands there too: pawn heads
+ *  crossed the letters and IT hid behind them (73.7-78.1). While the slam shot is up the crowd leaves a lane for the
+ *  word: no agent stands from `back` behind its baseline to `front` before it (toward the lens), `side` past its ends
+ *  (board units). It switches with the shot's cuts. `&ghlane=0` shows the before */
+const SLAM_LANE_P = { back: 0.35, front: 1.0, side: 0.3 };
+const SLAM_LANE_ON = lookFlag('ghlane');
+/** 9:16 (sweep 10 round 4): the read-along's ground per chorus shot (hud-type.ts `lyricGround`, 0..1; 0 = none), for
+ *  ch1, ch2 and ch3 in turn. Ch2 and ch3 have the agents' glowing crowd under the caption (the moves, the same shot,
+ *  ch3's small line under IT WENT HARD), and ch3's promotion lights the squares under LOCKED INSIDE A TEST.
+ *  `top`: where the fall-off starts (fraction of the frame's height; the captions stand at 0.86). `&ghground=0` shows
+ *  the before */
+const GROUND_P: Record<Span['shot'], [number, number, number]> = {
+  open: [0, 0.45, 0.45],
+  card: [0, 0, 0],
+  moves: [0.3, 0.6, 0.6],
+  same: [0.3, 0.6, 0.3],
+  slam: [0, 0, 0.75],
+  vault: [0.3, 0.45, 0.7],
+};
+const GROUND_TOP_P = 0.74;
+/** sweep 10 round 4, both aspects: the captions keep the score's brackets round the echo ("CALL IT WHAT YOU WANT (IT WANTS)",
+ *  "IT WENT HARD (HARD), IT WENT HARD (HARD)"): as plain words it read as a typing mistake. The lyric kit's opt-in
+ *  `parens`; ja and zh-Hans carry full-width brackets in public/lyrics/<lang>/go-hard.json. false = the before */
+const ECHO_PARENS = lookFlag('ghparens');
 const SLAM_GAP = 0.55;
 /** how far the card's wings flex as it turns on its stand (x flipMotion's bend) */
 const CARD_FLEX = 0.8;
@@ -618,7 +642,11 @@ const section: CinemaSection = {
     // the agents
     if (S.swarm) {
       const jolts = [T.hard5, T.echo5, T.hard5b, T.echo5b];
-      S.swarm.pose(t, T, game, { rush: v === 2 ? T.locked + 0.3 : T.test + RUSH_AFTER_TEST, breach: breachAt(T), jolts, arrive: { t0: T.start + ARRIVE_AFTER_START, dur: ARRIVE_SPREAD, eye: arrivalEye(ctx, S) } });
+      // 9:16, ch2: the crowd leaves a lane where IT WENT stands on the board (SLAM_LANE_P)
+      const top = slamLayout(W, P, v).top;
+      const hw = (W.slam.topWidth * top.cap) / 2 + SLAM_LANE_P.side;
+      const lane = P && v === 1 && SLAM_LANE_ON && sp.shot === 'slam' ? { x0: top.pos.x - hw, x1: top.pos.x + hw, z0: top.pos.z - SLAM_LANE_P.back, z1: top.pos.z + SLAM_LANE_P.front } : undefined;
+      S.swarm.pose(t, T, game, { rush: v === 2 ? T.locked + 0.3 : T.test + RUSH_AFTER_TEST, breach: breachAt(T), jolts, arrive: { t0: T.start + ARRIVE_AFTER_START, dur: ARRIVE_SPREAD, eye: arrivalEye(ctx, S) }, lane });
     }
 
     // ---- marks and arrows
@@ -917,6 +945,8 @@ const section: CinemaSection = {
     const sp = spanAt(S, t);
     const cin = ctx.cin;
     const c = cin.hud;
+    // 9:16: the read-along's ground, under every other HUD mark
+    if (cin.portrait) lyricGround(c, cin.W, cin.H, GROUND_P[sp.shot][T.v], GROUND_TOP_P);
     frameMarks(c, cin.W, cin.H, 0.45);
     // the slate at the HUD's phone size (hud-type.ts; was 11 px, faint)
     mono(c, HUD_TYPE.fine, 500);
@@ -957,18 +987,18 @@ const section: CinemaSection = {
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
     switch (sp.shot) {
       case 'slam':
-        return { mode: 'quiet', place: P ? 0.92 : 0.92, theme: 'night', pulse };
+        return { mode: 'quiet', place: P ? 0.92 : 0.92, theme: 'night', pulse, parens: ECHO_PARENS };
       case 'card':
-        return { place: P ? 0.9 : 0.9, theme: 'night', pulse };
+        return { place: P ? 0.9 : 0.9, theme: 'night', pulse, parens: ECHO_PARENS };
       case 'open':
         // ch2's first word overlaps verse 1's last line: the lyric kit lifts the outgoing line out of the way
-        return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+        return { place: P ? 0.86 : 'low', theme: 'night', pulse, parens: ECHO_PARENS };
       case 'vault':
         // sweep 10 r3, 16:9: a touch left of centre, so the line's end stays on the squares (it ran onto the rail and
         // over its rank numeral at 36 s)
-        return { place: P ? 0.86 : 'low', x: P ? 0.5 : VAULT_LYRIC_X, theme: 'night', pulse };
+        return { place: P ? 0.86 : 'low', x: P ? 0.5 : VAULT_LYRIC_X, theme: 'night', pulse, parens: ECHO_PARENS };
       default:
-        return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+        return { place: P ? 0.86 : 'low', theme: 'night', pulse, parens: ECHO_PARENS };
     }
   },
 };

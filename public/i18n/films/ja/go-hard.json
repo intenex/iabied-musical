@@ -22,6 +22,7 @@
   "SAFEGUARDS WERE SWITCHED OFF": "安全装置は 切られていた",
   "ON PURPOSE FOR THIS TEST": "テスト用に 意図的に",
   "src: OpenAI & Hugging Face statement, Jul {n} · METR, Aug {n}": "出典：OpenAIとHugging Faceの声明（{n}年7月）・METR（{n}年8月）",
+  "src: OpenAI & Hugging Face statement, Jul {n}": "出典：OpenAIとHugging Faceの声明（{n}年7月）",
   "THE CONDITIONS": "条件",
   "some tasks really were impossible": "本当に解けない課題もあった",
   "safeguards were deliberately switched off for this test": "安全装置は このテストのため 意図的に切られていた",

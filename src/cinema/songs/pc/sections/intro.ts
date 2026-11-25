@@ -28,8 +28,13 @@ import { fitDist, mountDarkGauge, rodsBefore, ShotLight } from './a-cam.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** the film's first seconds (sweep 10 round 4; `&fix11=0` = before): the first tubes to strike are behind the camera,
+ *  so the frame was near-black for three seconds and the hall still dim at five. The strike now starts `by` s sooner:
+ *  the first tube in frame flickers on a third of a second in, the desk and the floor's pool are there by one second
+ *  and the hall is lit by five; the board comes alive at BOARD_ON as before */
+const OPEN_SOONER = { on: flag10('fix11'), by: 3.0 };
 /** S1: when the first tube strikes, and the gap between tubes down the hall (s) */
-const TUBE_START = 1.2;
+const TUBE_START = 1.2 - (OPEN_SOONER.on ? OPEN_SOONER.by : 0);
 const TUBE_STEP = 0.62;
 /** S1: when the board's needles rise from zero to their readings (s, and how long it takes) */
 const BOARD_ON = 6.2;

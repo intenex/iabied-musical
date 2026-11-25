@@ -5,6 +5,7 @@ import { ROOM as RM } from '../../../heroes/pc-room.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { V3 } from '../copy.ts';
 import { PC } from '../palette.ts';
+import { flag10 } from '../look.ts';
 import { mkCanvas, mkTexture, h2, vnoise2, handCanvas, revealHand } from './e-art.ts';
 import type { V3Times } from './v3-time.ts';
 
@@ -487,6 +488,10 @@ export const MARKS_LAYOUT = { labelTop: 0.345, tickTop: 0.352, tickBottom: 0.446
  *  come in on "Nobody" (share of their ink taken away). Sweep 7: at 0.55 they faded to faint grey ghosts nobody could
  *  read under WHERE?; now they stay at full strength but for a hair */
 export const MARKS_DIM = 0.15;
+/** the width (canvas px) of the note TAKES OFF ON ITS OWN, written right of the upper mark: at 226 its last line ran
+ *  up against the red pen's trace (9:16, 214.3-216.8: "ITS OWN" touched it); 204 leaves a gap (sweep 10 round 4;
+ *  `&fix11=0` = 226) */
+const TAKES_W = flag10('fix11') ? 204 : 226;
 export const MARKS = {
   /** canvas px (covers A's glass: 0.44 × 0.58 m) */
   W: 1408,
@@ -529,7 +534,7 @@ export class ChartMarks {
       this.notes = {
         ai: handCanvas(`${C.ai}:`, { id: 'pc/v3/marks-ai', w: 140, h: 100, maxSize: 84, seed: 3, ...k }),
         helper: handCanvas(C.helper, { id: 'pc/v3/marks-helper', w: 260, h: 170, maxSize: 72, maxLines: 2, align: 'right', seed: 4, ...k }),
-        takes: handCanvas(C.takesOff, { id: 'pc/v3/marks-takes', w: 226, h: 190, maxSize: 52, maxLines: 3, align: 'left', seed: 6, ...k }),
+        takes: handCanvas(C.takesOff, { id: 'pc/v3/marks-takes', w: TAKES_W, h: 190, maxSize: 52, maxLines: 3, align: 'left', seed: 6, ...k }),
         step: handCanvas(C.step, { id: 'pc/v3/marks-step', w: 380, h: 140, maxSize: 62, maxLines: 2, align: 'center', seed: 8, ...k }),
         where: handCanvas(C.where, { id: 'pc/v3/marks-where', w: 360, h: 120, maxSize: 100, align: 'right', seed: 12, ...k }),
         // one line (sweep 7: two lines ran the block down into 16:9's read-along)

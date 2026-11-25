@@ -85,6 +85,11 @@ const STEER = {
   /** the low-pass over the whole path (s each side) */
   smooth: 0.05,
 };
+/** S3 STEER, 9:16: the engraved label sat across the desk's own engraved strip and cut it into "BRAKE RO" and
+ *  "AISE / LOWER" (the strip is what names the levers). Now it is a narrower block on the bare desk left of the strip:
+ *  `place` its height in the frame, `x` its centre, `width` its widest line (shares of the frame). `&fix11=0` = the
+ *  full-width label at 0.86 as before */
+const STEER_LYRIC_P = flag10('fix11') ? { place: 0.86, x: 0.3, width: 0.42 } : { place: 0.86 };
 /** S6b SIX: the lens (the push ends close and from the side: at 0.025 the far count and WITHOUT were double-edged smears) and how
  *  high the counts ride in 16:9 (IT DIES OUT clear of the label) */
 const SIX_APERTURE = 0.008;
@@ -594,7 +599,7 @@ const section: CinemaSection = {
         // the curse's card: the plates' big caps beside the lamp (kept off the verses' engraved label)
         return curseCardLook(LOOK, 'lead', portrait);
       case 'steer':
-        return { ...LOOK, clearFirst: true, place: portrait ? 0.86 : 'low' };
+        return portrait ? { ...LOOK, clearFirst: true, ...STEER_LYRIC_P } : { ...LOOK, clearFirst: true, place: 'low' };
       case 'macro':
         // under the black readout band's 65 IN 10,000 ARE SLOW (16:9: the engraved label's strip at 0.85 covered
         // "IN 10,000 ARE"; MACRO_LYRIC_L keeps its top under the band's words)

@@ -13,7 +13,7 @@ import { HcStamp, InkPrint, STAMP, slam, inkMotion, type SlamState } from '../..
 import { MindInstrument, compassReady } from '../../../heroes/cn-compass.ts';
 import { Theatre } from '../../../heroes/hc-theatre.ts';
 import { hatch, inkText, font } from '../../../heroes/hc-art.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { PATTER } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { Valentine, Deed, SolidPrint, flutter, VAL, DEED } from './patter-props.ts';
@@ -122,6 +122,8 @@ const LAST_OUT = 0.66;
 const LAST_ROLL = { r: 0.021, lambda: 0.45, spiral: 0.4 };
 /** H: the tube's flap, pushed up by the last letter (0 shut .. 1 wide) */
 const LAST_FLAP = 1;
+/** H, 9:16: "WON'T IT..." in dark ink on the last letter's paper (`?wontink=0`: pale with its shade, as it was) */
+const H_INK_P = typeof location === 'undefined' || new URLSearchParams(location.search).get('wontink') !== '0';
 /** H: the shot before the hit begins this long before "Won't" (4) */
 const I_LEAD = 0.32;
 /** J: the cut from the slam (I, side on) to the NO seen from above, after the hit (s) */
@@ -870,6 +872,9 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
+    // (H, 9:16, round 4: the last letter's cream paper fills the frame's foot, and the pale line stood on it in a grey
+    // oval of shade; there it is inked on the paper, as on every other lit sheet. `?wontink=0` shows the before)
+    if (s === 'H' && P && H_INK_P) return { ...VOICES_ON_PAPER, place: 0.8, scale: 1.1 };
     if (s === 'I' || s === 'J' || s === 'H') return { ...VOICES, place: P ? 0.8 : 'low', scale: 1.1 };
     return { ...VOICES, place: P ? 0.84 : 'low' };
   },

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Aisle, aisleReady, frostWriting, AISLE_W, CAB_D, DOOR_H, DOOR_Y, DOOR_W } from '../../../heroes/ic-aisle.ts';
+import { Aisle, aisleReady, frostWriting, shelfLights, AISLE_W, CAB_D, DOOR_H, DOOR_Y, DOOR_W } from '../../../heroes/ic-aisle.ts';
 import { Cone, MeltBowl, Scoop, Tower, initAreaLights, scoopReady } from '../../../heroes/ic-scoop.ts';
 import { ShelfTag, Stamp, tagReady, TAG_H } from '../../../heroes/ic-tag.ts';
 import { PredictionBubble } from '../../../heroes/ic-saucer.ts';
@@ -10,6 +10,17 @@ import { CHORUS } from '../copy.ts';
 import { Exhibits } from './ch-exhibits.ts';
 import { MUSEUM_PLINTH, Vitrine, type Occluder } from './ch-vitrine.ts';
 
+const PLACE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('frostplace') !== '0';
+/** the frost slogan on the R5 door (choruses 1 and 2): the rows' pitch (1 = the type size), and the shelf lights
+ *  behind the glass that no row may stand on: the block moves up or down, the least it can, until each light runs
+ *  between two rows or clear of the block by `clear` m, and tall type (Japanese, Chinese) gets smaller until the block's
+ *  ink is no taller than `maxH` m (`eye`: the lens's height and its distance from the glass,
+ *  for where the lights appear on the pane). `follow`: how much of that move the shot's camera makes with it
+ *  (16:9, 9:16), and `drop` how far below the block's middle it then aims (m), so the taller block's last row
+ *  stays clear of the read-along. `&frostplace=0` = the old placement. */
+export const FROST_PLACE = PLACE_ON
+  ? { lead: 1.1, clear: 0.017, maxH: 0.4, eye: { y: 1.12, d: 1.2 }, follow: { L: 1, P: 0 }, drop: { L: 0.03, P: 0 } }
+  : { lead: 1.02, clear: 0, maxH: 0, eye: { y: 1.12, d: 1.2 }, follow: { L: 0, P: 0 }, drop: { L: 0, P: 0 } };
 /** ch1's NO! ×3 on the shelf tag: their size (the tag's width is 1) and where they land (face u, v; 0, 0 is bottom left) */
 const NO_STAMPS = { size: 0.2, u: [0.56, 0.78, 0.66], v: [0.36, 0.33, 0.6] };
 /**
@@ -239,8 +250,10 @@ export interface World {
   tagPivot: THREE.Vector3;
   /** the three wag-stamps on "no, no, no" */
   noStamps: Stamp[];
-  /** the frost writing on R5 */
+  /** the frost writing on R5 (choruses 1 and 2: laid clear of the shelf lights) */
   frost: ReturnType<typeof frostWriting>;
+  /** the same words as ch3 wipes them through the fogged AI door (centred on the pane) */
+  wipe: ReturnType<typeof frostWriting>;
   /** the aliens' guesses (builder B's bubbles) */
   jet: PredictionBubble;
   fat: PredictionBubble;
@@ -326,7 +339,8 @@ async function build(cin: Cinema): Promise<World> {
   });
 
   // --- the frost writing (R5)
-  const frost = frostWriting(CHORUS.frost);
+  const frost = frostWriting(CHORUS.frost, PLACE_ON ? { lead: FROST_PLACE.lead, clear: FROST_PLACE.clear, maxH: FROST_PLACE.maxH, avoid: shelfLights(FROST_PLACE.eye.y, FROST_PLACE.eye.d) } : {});
+  const wipe = frostWriting(CHORUS.frost);
 
   // --- the aliens' guesses (builder B's prediction bubbles)
   const jet = new PredictionBubble('jetfuel', { canLabel: CHORUS.miss.canLabel });
@@ -394,7 +408,7 @@ async function build(cin: Cinema): Promise<World> {
 
   const bokeh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.001), new THREE.MeshBasicMaterial(), 0);
 
-  return { root, bokeh, table: table.group, aisle, tower, towerAt, heroPlinth, bowl, bowlAt, frozenBowl, frozenAt, tag, tagPivot, noStamps, frost, jet, fat, aiCone, aiScoop, aiPlinth, aiCase, aiAt, aiTag, aiTagPivot, jetRim, fatRim, key, rimA, rimB, fill, aiLight, back, keySpot, ex };
+  return { root, bokeh, table: table.group, aisle, tower, towerAt, heroPlinth, bowl, bowlAt, frozenBowl, frozenAt, tag, tagPivot, noStamps, frost, wipe, jet, fat, aiCone, aiScoop, aiPlinth, aiCase, aiAt, aiTag, aiTagPivot, jetRim, fatRim, key, rimA, rimB, fill, aiLight, back, keySpot, ex };
 }
 
 /** the product key: a soft box above-left (aisle side) of the target, pink and mint gel rims from inside the case, a dab of fill */

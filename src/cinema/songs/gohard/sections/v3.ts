@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { frameMarks, mono, HUD } from '../../../hud.ts';
 import { SHARED, V3 } from '../copy.ts';
-import { HUD_TYPE, hudWrap, wrapHud, hudBacking, CALLOUT_MIN_K, noteCallout } from './hud-type.ts';
+import { HUD_TYPE, hudWrap, wrapHud, hudBacking, CALLOUT_MIN_K, noteCallout, lyricGround } from './hud-type.ts';
 import { seg, smooth, easeInOutCubic, hit, lerp } from '../../../kit/anim.ts';
 import { crane, kick } from './stage-anim.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -68,6 +68,11 @@ const LYRIC_SCALE = 0.9;
  *  board's far edge (fraction of the frame from the top). Low, it lay on the white squares and the white king, and its
  *  unsung words nearly vanished; 9:16 keeps 'low' */
 const H_PLACE = 0.36;
+/** 9:16 (sweep 10 round 4): the read-along's ground per shot (hud-type.ts `lyricGround`, 0..1; 0 = none). The line lay on
+ *  the practice city's pale tiles (B, C), on the paper stack (D, "billions") and, worst, on the white squares and the
+ *  white king of the fact board (H, "Winners guard the queen..."). A is the pawn's pale floor. `&ghground=0` shows the
+ *  before */
+const GROUND_P: Record<'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H', number> = { A: 0.4, B: 0.6, C: 0.6, D: 0.85, E: 0, F: 0, G: 0, H: 0.94 };
 /** sub-frames and shutter per shot */
 const SAMPLES = 8;
 const SAMPLES_FAST = 12;
@@ -525,9 +530,11 @@ const section: CinemaSection = {
     else blank(ctx);
   },
   hud(ctx, t) {
+    const s = shotAt(W.T, t);
+    // 9:16: the read-along's ground, under every other HUD mark
+    if (ctx.cin.portrait) lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, GROUND_P[s]);
     frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.5);
     slate(ctx);
-    const s = shotAt(W.T, t);
     if (s === 'B' || s === 'C') hudCity(ctx, t, s);
     if (s === 'D') hudStack(ctx, t);
     if (s === 'F') hudCave(ctx, t);

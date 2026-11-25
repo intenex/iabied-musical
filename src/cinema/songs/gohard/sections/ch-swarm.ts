@@ -138,8 +138,10 @@ export class Swarm {
    * arrive: the agents come in from the open web (verse 1 ends with them out
    * there as comets): each drops onto the board as a streak of light and lands
    * on its square, staggered over [t0, t0 + dur].
+   * lane: no agent stands inside this rectangle of the board (x0..x1, z0..z1): the crowd leaves room for type that
+   * stands among it (chorus.ts SLAM_LANE_P). Switch it with a cut, never inside a shot.
    */
-  pose(t: number, T: CT, game: ChessGame, o: { breach: number; rush: number; jolts: number[]; hide?: number; arrive?: { t0: number; dur: number; eye?: THREE.Vector3 } }) {
+  pose(t: number, T: CT, game: ChessGame, o: { breach: number; rush: number; jolts: number[]; hide?: number; arrive?: { t0: number; dur: number; eye?: THREE.Vector3 }; lane?: { x0: number; x1: number; z0: number; z1: number } }) {
     const queenNow = (tt: number) => xz(game.posOf('d4', tt));
     const kingPos = xz(sq('g8'));
     const farZ = -4.5;
@@ -241,6 +243,7 @@ export class Swarm {
           p = d > 1e-4 ? V2(cx + dx * k, cz + dz * k) : V2(cx - uz * clear, cz + ux * clear);
         }
       }
+      if (o.lane && p.x > o.lane.x0 && p.x < o.lane.x1 && p.y > o.lane.z0 && p.y < o.lane.z1) return false;
       s.x = p.x;
       s.z = p.y;
       s.y = 0;

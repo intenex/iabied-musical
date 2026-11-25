@@ -27,10 +27,11 @@ import { PLANET, SHARED } from '../copy.ts';
  *            EVERYWHERE. Only the atmosphere's rim is left. Sober.
  *  notYet    (ch3) the wave reverses: the lights come back continent by
  *            continent; PROJECTION is struck through; STATUS: NOT BUILT.
- *  collapse  (ch3, "And I thought you should know") every light flows over the
- *            globe into one point, which holds, centred, on the dimmed night
- *            Earth (its limb and engraving faint: COLLAPSE_HOLD): one light
- *            left on the planet, the outro's first image.
+ *  collapse  (ch3, "And I thought you should know") the film's last shot: a
+ *            slow push in on the lit night side; the city lights stay where
+ *            they are and one light on the Nile warms (END_HOLD), the outro's
+ *            first image. (Until sweep 10 round 4 every light flew into that
+ *            point and the planet dimmed around it, COLLAPSE_HOLD: `&endhold=0`.)
  *
  * Each chorus is built somewhere else (ch1 Europe, ch2 East Asia, ch3 the
  * Americas): the point is that it doesn't matter who.
@@ -78,6 +79,34 @@ export const NIGHT_AIR = { sunI: 0.5, dawnWarm: 0.15, mie: 0.01 };
  * stands on. outro.ts opens on exactly these values, then eases to its own.
  */
 export const COLLAPSE_HOLD = { vis: 0.26, moon: 0.6, streak: 36, halo: 40, pool: 1.2 };
+/**
+ * the film's last shot as it is now (sweep 10 round 4, 2026-11-25): on "And I thought you should know" the lens pushes
+ * slowly in on the lit night side, the city lights stay where they are as points, and one light on the Nile warms. It
+ * holds there into the outro. (Before: every light flew to that point as streaks, which read as a blast on the Earth,
+ * then the planet dimmed to COLLAPSE_HOLD: a dark disc with a blue glow for four seconds. `&endhold=0` shows that.)
+ * - `push`: how long the push-in lasts from the cut, seconds (the old one took 1.65).
+ * - `warm`: the one light's rise, seconds after "And" [start, full]. Slow: it warms, it never flashes.
+ * - `i`, `core`, `halo`, `streak`: the light's brightness and its size in design px. `col`: its glow (a lamp's warm
+ *   white, the colour of the lights around it; the blue of the builders' core would say "it is being built").
+ * - `pool`: its light on the ground around it (the planet draws that pool in the core's blue, so it stays 0).
+ * - `vis`, `moon`: how much of the planet and its moonlight the hold keeps (1 = all of it).
+ * - `lights`: the city lights' level at the hold; outro.ts opens on it.
+ * outro.ts opens on exactly these values (its `HOLD`), then eases to its own.
+ */
+export const END_HOLD = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('endhold') === '0'),
+  push: 3.5,
+  warm: [0.1, 2.3] as [number, number],
+  i: 0.8,
+  core: 5,
+  halo: 30,
+  streak: 0,
+  col: new THREE.Color(1.0, 0.66, 0.36),
+  pool: 0,
+  vis: 1,
+  moon: 1,
+  lights: 1.25,
+};
 
 const TAGS = PLANET.tags;
 /** how far ANY LAB, ANY COUNTRY... fall once the core ignites on "builds" (they're what "anyone" means; at 0.5 their dark words on the dimmed plates read 1.7:1) */
@@ -168,7 +197,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
   function camAt(s: ShotSpan, t: number, portrait: boolean) {
     const { a, b } = views(s, portrait);
     let u: number;
-    if (s.mode === 'collapse') u = easeInOutCubic(seg(t, s.t0 + 0.05, s.t0 + 1.7));
+    if (s.mode === 'collapse') u = easeInOutCubic(seg(t, s.t0 + 0.05, s.t0 + (END_HOLD.on ? END_HOLD.push : 1.7)));
     else if (s.mode === 'lightsOut' && s.id === 'ch1') u = easeInOutCubic(seg(t, s.t0 + 0.4, s.t1 - 0.2));
     else if (s.mode === 'notYet') u = smooth(seg(t, s.t0 - 0.3, s.t1 + 0.3));
     else if (s.mode === 'lightsOut' && s.id === 'ch3') u = easeInOutCubic(seg(t, s.t0 + 0.1, s.t1 + 0.3)) * 0.92 + 0.08 * seg(t, s.t0, s.t1);
@@ -304,6 +333,19 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         pp.lights = 1.3;
         pp.engrave = lerp(0.55, 1, smooth(seg(t, tBut, tYet)));
         pp.shimmer = 0.6 * hit(t, tYet2, 0.5) + 0.4 * hit(t, tNot, 0.4);
+      } else if (s.mode === 'collapse' && END_HOLD.on) {
+        // the lit night side, one light warming (END_HOLD): no swarm, nothing dims, nothing flies
+        const tAnd = wordT(s, 'and', 0, s.t0 + 0.08);
+        const target = llDir(...COLLAPSE_AT);
+        const warm = smooth(seg(t, tAnd + END_HOLD.warm[0], tAnd + END_HOLD.warm[1]));
+        pp.vis = lerp(1, END_HOLD.vis, warm);
+        pp.moonI = lerp(1, END_HOLD.moon, warm);
+        pp.lights = lerp(1, END_HOLD.lights, warm);
+        pointI = END_HOLD.i * warm * (1 + 0.03 * Math.sin(t * 2.1));
+        pp.coreDir = target;
+        pp.coreI = END_HOLD.pool * pointI;
+        const tp = P.world(target, 0.0015);
+        cam.tgt.lerp(tp, smooth(seg(t, s.t0, s.t0 + END_HOLD.push)));
       } else if (s.mode === 'collapse') {
         const tAnd = wordT(s, 'and', 0, s.t0 + 0.08);
         const tKnow = wordT(s, 'know', 0, tAnd + 0.96);
@@ -323,7 +365,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         cam.tgt.lerp(tp, smooth(seg(t, tAnd, tKnow)));
       }
       P.update(pp);
-      if (s.mode !== 'collapse') rig.swarm.update(P, { k: 0, target: cd });
+      if (s.mode !== 'collapse' || END_HOLD.on) rig.swarm.update(P, { k: 0, target: cd });
       rig.sites.update(P, { t: siteT, i: siteI, size: portrait ? 0.8 : 1, off: siteOff });
       rig.motes.update(t);
       // ice motes fixed in space along the shot's path (real parallax as the camera moves through them)
@@ -336,7 +378,8 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
       // flares (sized in design units; they face the shot's camera)
       rig.core.update(cin.camera, cam.fov, corePos, { core: 5, halo: 46, spikes: 1, i: coreF * 0.75, col: CHER, hUnits: cin.H });
       const pt = P.world(llDir(...COLLAPSE_AT), 0.0015);
-      rig.point.update(cin.camera, cam.fov, pt, { core: 6, halo: COLLAPSE_HOLD.halo, streak: COLLAPSE_HOLD.streak, i: pointI, col: CHER, hUnits: cin.H });
+      if (END_HOLD.on) rig.point.update(cin.camera, cam.fov, pt, { core: END_HOLD.core, halo: END_HOLD.halo, streak: END_HOLD.streak, i: pointI, col: END_HOLD.col, hUnits: cin.H });
+      else rig.point.update(cin.camera, cam.fov, pt, { core: 6, halo: COLLAPSE_HOLD.halo, streak: COLLAPSE_HOLD.streak, i: pointI, col: CHER, hUnits: cin.H });
       camState.pos.copy(pos);
       camState.tgt.copy(cam.tgt);
       camState.fov = cam.fov;

@@ -93,6 +93,19 @@ export const DIAL_GLASS = { spec: 0, coat: 0.25, coatRough: 0.22 };
 /** the red line's length, as a share of the dial's radius, in from the rim */
 export const PAINT_LEN = 0.24;
 
+/** sweep 10 round 4's defect fixes in this hero; `&fix11=0` on the studio URL shows the before */
+const FIX11 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fix11') === '0');
+/**
+ * THE DIAL'S BIG "10,000" stays whole under the needle. The numeral was centred under its tick, so the needle at rest
+ * on the red line (10,065, 8.8° right of the tick) lay across its last zero and the dial read "10,00" in every close
+ * shot of the hooks; at rest on SAFE's 10,006 it ran through the first of the three zeros. Now the numeral is printed
+ * with `right` of its digits standing right of the needle's line at `rest` sparks (1: only the last zero): the needle
+ * at `rest` passes between two digits, and on the red line it stands clear of the last. The numeral is never nearer
+ * than `clear` (a share of the face's radius) to the needle's left edge at `at` sparks; `needle` is the blade's half
+ * width there. `on: false`, or `&fix11=0`, = centred under the tick as before.
+ */
+export const DIAL_TOP_NUMERAL = { on: FIX11, right: 1, rest: 10006, at: 10065, clear: 0.03, needle: 0.007 };
+
 /** the scale to mount THE GAUGE in A's room (world metres per cm): 0.48 × 0.81 m on room.slots.gauge's 0.62 × 0.86 plate */
 export const ROOM_SCALE = 0.015;
 
@@ -466,6 +479,17 @@ function dialTexture(ai: boolean) {
     const [x, y] = P(v, R * 0.68);
     const big = v === 10000;
     c.font = `800 ${big ? 104 : 84}px "Big Shoulders Display"`;
+    if (big && DIAL_TOP_NUMERAL.on) {
+      // DIAL_TOP_NUMERAL: `right` digits right of the needle's line at `rest`, and the right edge short of the needle resting at
+      // the red line (taken at the numeral's foot, where the leaning blade comes nearest)
+      const foot = R * 0.68 - 104 * 0.36;
+      const limit = cx + Math.sin(ang(DIAL_TOP_NUMERAL.at)) * foot - (DIAL_TOP_NUMERAL.needle + DIAL_TOP_NUMERAL.clear) * R;
+      const edge = Math.min(limit, cx + Math.sin(ang(DIAL_TOP_NUMERAL.rest)) * R * 0.68 + DIAL_TOP_NUMERAL.right * c.measureText('0').width);
+      c.textAlign = 'right';
+      c.fillText(fmt(v), Math.min(edge, x + c.measureText(fmt(v)).width / 2), y);
+      c.textAlign = 'center';
+      continue;
+    }
     c.fillText(fmt(v), x, y);
   }
   // the two halves of the scale, small caps along the arc

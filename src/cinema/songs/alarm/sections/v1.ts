@@ -17,6 +17,7 @@ import { v1Times, type V1Times } from './a-time.ts';
 import { Lab, LAB, Smoke } from './v1-lab.ts';
 import { pressCamera, posePressCamera, checkPressCamera } from './press-cam.ts';
 import { ethylInk, ethylDye, stuntPhoto } from './v1-art.ts';
+import { lanternCloth } from './b-chorus.ts';
 
 /**
  * V1 (19.95 → 41.69; builder A): TEENY-TONE NEWS · REEL 1 · 1921 · A LITTLE LEAD IN GASOLINE. Sepia toning
@@ -146,6 +147,7 @@ const WASH = { rate: 1.2, stroke: 0.04, sway: 0.018, lift: 0.015, show: [0.15, 0
 let smokes: Smoke[] = [];
 let gauge: AlGauge;
 let slide: LanternSlide;
+let slideCloth: THREE.Group | null = null;
 let page: Newspaper;
 let leaf1: PrintedCard;
 let leaf2: PrintedCard;
@@ -225,6 +227,8 @@ const section: CinemaSection = {
     slide = await LanternSlide.create(cin, { id: 'alarm/v1/ethyl', ink: ethylInk, dye: ethylDye, window: 'round' });
     slide.projected.position.copy(SLIDE_AT);
     ctx.group.add(slide.projected);
+    // (sweep 10, round 4) the linen sheet the slide is thrown on (b-chorus.ts SCREEN_CLOTH; `?alscreen=0` = on black)
+    slideCloth = lanternCloth(ctx.group, SLIDE_AT);
     page = await Newspaper.create(cin, { id: 'alarm/v1/page', date: A_V1.page.date, headline: A_V1.page.headline, deck: A_V1.page.deck, caption: A_V1.page.caption, photo: stuntPhoto, seed: 3 }, { mode: 'film' });
     page.group.position.copy(PAGE_AT);
     ctx.group.add(page.group);
@@ -266,6 +270,7 @@ const section: CinemaSection = {
     reel.mesh.visible = s === 'reel';
     toll.mesh.visible = s === 'toll';
     slide.projected.visible = s === 'slide';
+    if (slideCloth) slideCloth.visible = s === 'slide';
     page.group.visible = s === 'page';
     leaf1.group.visible = leaf2.group.visible = calLights.visible = s === 'cal';
     cin.scene.background = new THREE.Color(0x020202);

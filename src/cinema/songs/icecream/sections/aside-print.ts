@@ -1,4 +1,5 @@
 import { ASIDE } from '../copy.ts';
+import { withoutI18n } from '../../../kit/i18n.ts';
 
 /**
  * THE ASIDE'S PRINTED AND ON-SCREEN WORDS (builder D): the research summary
@@ -280,8 +281,14 @@ export function drawEditor(c: Ctx, n: number, t: number) {
     const shown = ln.slice(0, Math.max(0, Math.min(ln.length, left)));
     left -= ln.length + 1;
     c.fillStyle = ln.trim().startsWith('#') ? '#7D8794' : '#D8DCE2';
-    c.fillText(shown, x0, y);
-    lastX = x0 + c.measureText(shown).width;
+    // a half-typed line is the start of a line that is already in the film's language (copy.ts): it is drawn as
+    // it stands, so its cut-off words ("        retu") are not looked up or counted as English left on screen
+    // (tools/i18n/film-audit.mts); a whole line goes through the table as before
+    const put = () => {
+      c.fillText(shown, x0, y);
+      return c.measureText(shown).width;
+    };
+    lastX = x0 + (shown.length === ln.length ? put() : withoutI18n(put));
     lastY = y;
   });
   // the cursor (blinks)
