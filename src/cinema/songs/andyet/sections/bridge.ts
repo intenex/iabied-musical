@@ -133,6 +133,15 @@ const SKULL_OPEN = 0;
 const EASEL_R = 2.2;
 const EASEL_SIDE = 0.62;
 /** S9b: the masks in the "you laughed" insert, and the warm local key that reads their laugh */
+/**
+ * S9b is OFF since sweep 10 round 4 (critic4 defect 5): the 12-frame cut-away to the laughing masks on "you laughed"
+ * (150.57-151.0) was too short to read, a blink of near-black dome shapes in the middle of the six-finger gag. Off, the
+ * easel shot holds through the line and eases back (EASEL_BACK) to the wider framing the cut used to jump to, in time for
+ * the sign on "felt". `?laughcut=1` on the URL brings the insert back (INSERT_MASKS, INSERT_KEY still tune it).
+ */
+const LAUGH_INSERT = typeof location !== 'undefined' && new URLSearchParams(location.search).get('laughcut') === '1';
+/** S9 without the insert: the ease back to the wide framing runs from this long before "laughed" to this long after "felt" (s) */
+const EASEL_BACK = [0.3, 0.3] as const;
 const INSERT_MASKS: GodId[] = ['whale', 'scorpion'];
 const INSERT_KEY = { dist: 1.5, lift: -0.25, color: new THREE.Color(1.0, 0.7, 0.42), power: 4.5, range: 5.5 };
 /** S9b: the insert's slow push (0.2 m) is this far along when it cuts in (round 3). From 0 its first frames sat inside
@@ -161,6 +170,15 @@ const CHAIR_GLOW = 0.22;
  */
 const GRADE = { exposure: 1.0, bloom: 0.3, bloomRadius: 0.75, halation: 0.16, vignette: 0.55, aberration: 0.4, grain: 0.06, saturation: 0.8, contrast: 1.12, lift: [0.0, 0.002, 0.006] as [number, number, number], film: 0 };
 
+/**
+ * 16:9, the sum's wide (139.5-141.9): the read-along's row under "= 10,000x FASTER" (sweep 10 round 4, critic4 defect 2:
+ * at the kit's 'low', 0.86, the row sat inside the answer's glow and its unsung words were grey in the haze). `place` =
+ * the row's height (fraction of the frame), `scale` = its size. The answer's own brightness: SUM_HOLD in bridge-speed.ts.
+ */
+const SUM_LYRIC = { place: 0.93, scale: 0.92 };
+/** 9:16, the head shot that follows (140.6-141.9): the row's height, in the dark above the head (at 0.86 it lay across the
+ *  figure's bright chest wires, "To a mind like that" grey-gold on blue-white: the 9:16 half of critic4 defect 2) */
+const HEAD_LYRIC_P = 0.13;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 interface Cam {
   pos: THREE.Vector3;
@@ -652,8 +670,13 @@ class Bridge {
     const mTgt = P ? maskRest(INSERT_MASKS[0]).pos.clone().add(V(0, -0.1, 0)) : far.clone().add(V(0, -0.35, 0));
     const cM: Cam = { pos: mpos, tgt: mTgt, fov: P ? 44 : 38, ap: 0.006, focus: mpos.distanceTo(mTgt) * 0.85 };
     let cam = c0;
-    if (this.ft > T.laughed - CUT_LEAD && this.ft < T.felt - CUT_LEAD) cam = mixCam(cM, { ...cM, pos: cM.pos.clone().addScaledVector(away, 0.2), fov: cM.fov - 3 }, lerp(INSERT_PUSH_FROM, 1, smooth(seg(t, T.laughed, T.felt))));
-    else if (this.ft >= T.felt - CUT_LEAD) cam = mixCam({ ...c0, pos: c0.pos.clone().addScaledVector(away, 0.25), fov: c0.fov + 4 }, { ...c0, pos: c0.pos.clone().addScaledVector(away, 0.12).add(V(0, 0.02, 0)) }, easeInOutCubic(seg(t, T.felt, T.dumb)));
+    if (LAUGH_INSERT && this.ft > T.laughed - CUT_LEAD && this.ft < T.felt - CUT_LEAD) cam = mixCam(cM, { ...cM, pos: cM.pos.clone().addScaledVector(away, 0.2), fov: cM.fov - 3 }, lerp(INSERT_PUSH_FROM, 1, smooth(seg(t, T.laughed, T.felt))));
+    else if (LAUGH_INSERT && this.ft >= T.felt - CUT_LEAD) cam = mixCam({ ...c0, pos: c0.pos.clone().addScaledVector(away, 0.25), fov: c0.fov + 4 }, { ...c0, pos: c0.pos.clone().addScaledVector(away, 0.12).add(V(0, 0.02, 0)) }, easeInOutCubic(seg(t, T.felt, T.dumb)));
+    else if (!LAUGH_INSERT) {
+      // one take: ease back to the wide framing over "you laughed", then the old slow settle in to "dumb"
+      const wide = mixCam({ ...c0, pos: c0.pos.clone().addScaledVector(away, 0.25), fov: c0.fov + 4 }, { ...c0, pos: c0.pos.clone().addScaledVector(away, 0.12).add(V(0, 0.02, 0)) }, easeInOutCubic(seg(t, T.felt, T.dumb)));
+      cam = mixCam(c0, wide, smooth(seg(t, T.laughed - EASEL_BACK[0], T.felt + EASEL_BACK[1])));
+    }
     return cam;
   }
 
@@ -688,7 +711,7 @@ class Bridge {
     if (sub.k === Math.floor(sub.n / 2)) this.hudState.shot = shot;
     // the table first (it seats the player), then the shot poses everything
     // the masks insert ("you laughed,"): a warm local key on the laughing pair so their open mouths read
-    const insert = shot === 's9' && this.ft > T.laughed - CUT_LEAD && this.ft < T.felt - CUT_LEAD;
+    const insert = LAUGH_INSERT && shot === 's9' && this.ft > T.laughed - CUT_LEAD && this.ft < T.felt - CUT_LEAD;
     this.table(
       t,
       {
@@ -790,6 +813,10 @@ class Bridge {
     if (shot === 's2') return { theme: 'night', place: 'high' };
     if (shot === 's6') return { theme: 'night', place: P ? 0.9 : 0.93, scale: 0.92 };
     if (shot === 's8') return { theme: 'night', place: 'high' };
+    // (round 4: under "= 10,000x FASTER" the 16:9 row sits lower, on the dark board clear of the answer's glow: SUM_LYRIC)
+    // (9:16, the head shot after the sum, "To a mind like that": the row goes to the dark over the head, HEAD_LYRIC_P)
+    if (shot === 's3' && P && t >= this.T.to - CUT_LEAD) return { theme: 'night', place: HEAD_LYRIC_P };
+    if (shot === 's3' && !P) return { theme: 'night', place: SUM_LYRIC.place, scale: SUM_LYRIC.scale };
     return { theme: 'night', place: P ? 0.86 : 'low' };
   }
 }
