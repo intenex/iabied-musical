@@ -88,6 +88,23 @@ The film's two pictures made of light on black were glowing screens with no pape
 - **The push to the window in 9:16 (58-63.8) runs on a short shutter:** `PUSH_SHUTTER_PORT` in `sections/v1-window.ts` (v1's tail and v2's shot A both read it), so the swallows and the wire the lens closes past stay the print's own sharp shapes.
 - **The atlas in 9:16 (228-241): the read-along sits on the table under the book**, not on the page's chequered border and cream margin: `LYRIC_PLACE_PORT` (0.915) and `B2_PORT_Y` (how far up the page 9:16's second pose looks: lower lifts the book in the frame) in `sections/bd.ts`. If you move either, check 230, 234.5 and 239 in 9:16: both lyric rows must be below the page's foot.
 
+## Look (sweep 10, round 4): the valley as a print seen from above (2026-11-25)
+Chorus 1's aerial (94.9-103.9, "Machines doubling every day ... Then doubling every hour") was flat tan and green polygons with hairline seams: a map. It is now cut and printed as the main sheet is. One place: `AERIAL_PRINT` at the top of `src/cinema/heroes/wd-estate.ts`; a shot switches it on with `aerial: 1` in its `viewState(...)` (ch1 does, for the high shot only; the locked view and ch2's aerial are as they were).
+
+| to change | constant |
+|---|---|
+| see the flat map it was | `?wdaerial=0` |
+| the furrows cut in bare fields (how many, their ink, a line's weight, swell, waver, the knife's skips) | `AERIAL_PRINT.furrow`: `per`, `tone`, `amt`, `weight`, `swell`, `waver`, `skip`, `len` |
+| the crop rows' extra ink from above | `AERIAL_PRINT.rows`: `amt`, `tone` |
+| the dikes as key lines of uneven weight | `AERIAL_PRINT.dike`: `w` (from..to, screen px), `every` |
+| the short cut marks on the paved lots by the works | `AERIAL_PRINT.lots` (their shape is `WORKS_PRINT.court`'s) |
+| the wiped bokashi that takes the far fields and sheds into the paper | `AERIAL_PRINT.far`: `from`, `to` (distance over the camera's height: lower = the band comes nearer), `amt`, `reach` |
+| the sheds: the key's weight, the shadow block's depth, its slip off register, its cut edge | `AERIAL_PRINT.shed`: `key`, `shade`, `slip`, `rag` |
+
+- The ground's part is in `GROUND_FRAG` (`heroes/wd-view.ts`), the sheds' in `wd-estate.ts`'s `frag()`; both read one uniform, `AERIAL_U`, which `View.update` sets from `ViewParams.aerial`.
+- Everything is a function of the ground's own coordinates (the far band also of the camera's height): never add `uTime` or a screen coordinate. The furrows and marks fade before they would be finer than the screen (`fwidth`), so the pull-back never shimmers.
+- To give another high shot the look, pass `aerial: 1` (or an eased 0..1) in that shot's `viewState`; check its far band at the frame's top in both aspects.
+
 ### Sweep 10, round 4: the critic's defects fixed (2026-11-25)
 - **The atlas's last line, "But they'll wish we'd never been at all" (251.4-255.6), lies on the dark table in both aspects.** `WIDE` in `sections/bd.ts` is B5's pose (target and offset, `l` 16:9, `p` 9:16) and `WIDE_MOVE` its timing (it now lands as "But" starts, not on "been"). 16:9: the whole book, further back and framed high, its foot above the read-along's row. 9:16: the Keeper, the wall and TERRA, the spread wider than the frame, and the line just under the book's edge: `LYRIC_PLACE_PORT_WIDE` (the row; room for the two rows of the Japanese line) from `LYRIC_WIDE_FROM` after the line before ends. If you move `WIDE`, check 251.3, 252.5 and 255.4 in both aspects (and `&lang=ja` in 9:16), then `campath` + `camana` over 227-259.5: the peak is 22 px a frame.
 - **The atlas's first line in 9:16 (228-234) has both rows on the table:** `B1_PORT` (the pose: 8% further back, looking lower down the page) and `LYRIC_PLACE_PORT` 0.925 in `sections/bd.ts`. The page's head must stay under the ALIENS slip without the slip touching the COELUM ALTERUM cartouche: check 233.5.

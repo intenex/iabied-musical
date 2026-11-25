@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Estate, ESTATE, FRONT_FLOOD_END, FRONT_NEAR_END } from './wd-estate.ts';
+import { Estate, ESTATE, FRONT_FLOOD_END, FRONT_NEAR_END, AERIAL_PRINT, AERIAL_U, AERIAL_FAR_GLSL } from './wd-estate.ts';
 import type { Cinema } from '../cinema.ts';
 import { WD } from '../songs/world/palette.ts';
 import { DOOR, FORECOURT, ROAD_MAIN, ROAD_NEAR, ROAD_W, Lane } from './wd-gait.ts';
@@ -307,6 +307,8 @@ export interface ViewParams {
   estate?: number;
   /** 0..1 machine light in the newest sheds, while it grows */
   estateLit?: number;
+  /** 0..1 the valley printed for a view from above (wd-estate AERIAL_PRINT): furrows, heavier dikes, the far bokashi */
+  aerial?: number;
 }
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea). 4–6 are the bridge's triptych in lyric order (the three routes to black, not one sequence) */
@@ -825,9 +827,10 @@ const ROAD_POINTS: [number, number, number, number][] = (() => {
 /** the road's key line, design px */
 const ROAD_KEY_PX = '1.6';
 
+const avf = (v: number) => v.toFixed(4);
 const GROUND_FRAG = /* glsl */ `
 uniform vec3 uLeaf, uLeafPale, uEarth, uRoad, uSea, uSeaDeep, uKey, uGlass, uGlassPale, uLot;
-uniform float uField, uGlassAmt, uShoreX, uShoreZ, uShoreK, uFactZ, uFactX;
+uniform float uField, uGlassAmt, uShoreX, uShoreZ, uShoreK, uFactZ, uFactX, uAerial;
 uniform vec4 uRoadPts[${ROAD_POINTS.length}];
 ${COMMON_FRAG_HEAD}
 float hash2(vec2 c){ return wdHash(c * 0.731 + 11.3); }
@@ -879,6 +882,21 @@ void main(){
   float fur = 1.0 - smoothstep(0.08, 0.08 + fwidth(w.x * 0.7) * 1.5, abs(fract(w.x * 0.7 + h) - 0.5));
   fur *= 1.0 - smoothstep(0.3, 0.6, fwidth(w.x * 0.7));
   earth = mix(earth, earth * 0.88, fur * 0.6);
+  ${AERIAL_PRINT.on ? `// AERIAL_PRINT: from above, every bare field is furrowed by hand and the crop rows take more ink
+  {
+    vec2 fwW = vec2(fwidth(w.x), fwidth(w.y));
+    float fo = along > 0.5 ? w.y : w.x;
+    float fc0 = (along > 0.5 ? w.x : w.y) * ${avf(AERIAL_PRINT.furrow.per)} + h * 3.0;
+    float ffw0 = (along > 0.5 ? fwW.x : fwW.y) * ${avf(AERIAL_PRINT.furrow.per)};
+    float fid = floor(fc0);
+    // each furrow wavers on its own, its weight swells and thins, and the knife lifts now and then
+    float fcr = fract(fc0) - 0.5 + (wdNoise(vec2(fo * 0.3 + fid * 3.7, fid * 1.9 + h * 8.0)) - 0.5) * ${avf(AERIAL_PRINT.furrow.waver)};
+    float fwt = ${avf(AERIAL_PRINT.furrow.weight)} * (1.0 + ${avf(AERIAL_PRINT.furrow.swell)} * (wdNoise(vec2(fo * 0.55 + fid * 5.1, fid * 0.7)) - 0.5) * 2.0);
+    float fcut = smoothstep(${avf(AERIAL_PRINT.furrow.skip)}, ${avf(AERIAL_PRINT.furrow.skip + 0.06)}, wdNoise(vec2(fo / ${avf(AERIAL_PRINT.furrow.len)} + fid * 7.3, fid * 2.3 + h * 5.0)));
+    float fline = (1.0 - smoothstep(fwt - ffw0, fwt + ffw0, abs(fcr))) * fcut * (1.0 - smoothstep(0.3, 0.6, ffw0));
+    earth = mix(earth, earth * ${avf(AERIAL_PRINT.furrow.tone)}, fline * ${avf(AERIAL_PRINT.furrow.amt)} * uAerial);
+    farm = mix(farm, uLeaf * ${avf(AERIAL_PRINT.rows.tone)}, rows * ${avf(AERIAL_PRINT.rows.amt)} * uAerial);
+  }` : ''}
   // near the factory: paved lots
   earth = mix(earth, uLot, smoothstep(70.0, 30.0, toFact) * 0.8);
   // solar glass: panels in a grid, a pale glint
@@ -900,7 +918,9 @@ void main(){
   // dikes between parcels (keylines, thin, fading with distance)
   vec2 ef = min(f, 1.0 - f) * cellSize;
   float ed = min(ef.x, ef.y);
-  float dike = wdKeyAA(ed, 1.6) * (1.0 - smoothstep(0.1, 0.45, far)) * step(0.001, uKeyPass);
+  // (AERIAL_PRINT.dike: from above the dikes are real key lines, their weight uneven along the cut)
+  float dikeW = 1.6${AERIAL_PRINT.on ? ` + uAerial * (${avf(AERIAL_PRINT.dike.w[0] - 1.6)} + ${avf(AERIAL_PRINT.dike.w[1] - AERIAL_PRINT.dike.w[0])} * wdNoise(vec2((ef.x < ef.y ? w.y : w.x) * ${avf(AERIAL_PRINT.dike.every)}, cell.x * 3.7 + cell.y * 9.1)))` : ''};
+  float dike = wdKeyAA(ed, dikeW) * (1.0 - smoothstep(0.1, 0.45, far)) * step(0.001, uKeyPass);
   // road
   vec3 road = uRoad * (1.0 + paper.y * 0.05);
   float onRoad = 1.0 - smoothstep(-fwidth(roadD), fwidth(roadD), roadD);
@@ -935,7 +955,9 @@ void main(){
     float mfw = max(fwidth(w.y), 1e-5);
     float mark = (1.0 - smoothstep(-mfw, mfw, md)) * step(abs(mq.x), len) * step(mh, ${wkf(WORKS_PRINT.court.share)});
     mark *= smoothstep(0.45, 1.1, deep / mfw);
-    col = mix(col, col * 0.7, mark * ${wkf(WORKS_PRINT.court.amt)} * max(onCourt, onRoad));
+    // (AERIAL_PRINT.lots: from above the paved lots by the works take the same marks)
+    float lotA = smoothstep(70.0, 30.0, toFact) * (1.0 - isFarm) * (1.0 - isGlass) * step(seaD, 0.0) * uAerial * ${avf(AERIAL_PRINT.on ? AERIAL_PRINT.lots : 0)};
+    col = mix(col, col * 0.7, mark * max(${wkf(WORKS_PRINT.court.amt)} * max(onCourt, onRoad), lotA));
   }` : ''}
   // the halls' own shadow on the stones: the sun is behind them (a flat block with a hand-cut edge)
   float hallShade = smoothstep(0.03, -0.03, w.y + 72.75 + (wdNoise(w * vec2(0.9, 0.1)) - 0.5) * 0.3) * step(3.3, w.x) * step(w.x, 21.2) * step(-74.2, w.y);
@@ -956,12 +978,15 @@ void main(){
   vec3 flatFar = mix(mix(uLeaf, uEarth, 0.45 + 0.25 * (1.0 - uField)), uPaperCol, 0.25);
   col = mix(col, flatFar, smoothstep(0.25, 0.7, far) * (1.0 - onSea) * (1.0 - onRoad));
   col = mix(col, mix(col, uPaperCol, 0.35), far * (1.0 - onSea * 0.6));
+  // AERIAL_PRINT.far: a wiped bokashi takes the far fields into the paper (the sea keeps its own)
+  float aFar = (${AERIAL_FAR_GLSL}) * (1.0 - onSea);
+  col = mix(col, mix(flatFar, uPaperCol, 0.6), aFar);
   float g = wdGrain(w * vec2(0.12, 0.08), 1.0, 0.0);
   col = wdLay(sheet, col, wdTake(px, paper, g, 0.7));
   // the heat bleaches the land and sea, but the glass keeps its blue (it is the new thing)
   vec3 outc = mix(wdFinish(col, sheet, px, 7.0), wdFinishH(col, sheet, px, 7.0, 0.25), isGlass * (1.0 - onRoad) * (1.0 - onSea));
   float key = max(max(max(dike * (1.0 - onRoad) * (1.0 - onCourt) * (1.0 - onSea), roadKey), shoreKey), courtKey) * step(0.001, uKeyPass);
-  outc = mix(outc, mix(uKey, vec3(0.2, 0.18, 0.16), uInkOver), key * (1.0 - far * 0.4));
+  outc = mix(outc, mix(uKey, vec3(0.2, 0.18, 0.16), uInkOver), key * (1.0 - far * 0.4) * (1.0 - aFar * 0.7));
   gl_FragColor = vec4(wdToHDR(outc), 1.0);
 }`;
 
@@ -1562,6 +1587,7 @@ export class View {
         uShoreK: { value: SHORE.k },
         uFactZ: { value: FACTORY.z },
         uFactX: { value: FACTORY.x },
+        uAerial: AERIAL_U,
       }),
     );
     const groundM = new THREE.Mesh(new THREE.PlaneGeometry(1200, SKY_Z * -1 + 30, 1, 1), this.ground);
@@ -2401,6 +2427,7 @@ export class View {
     for (const b of this.hallBodies) b.visible = (p.estate ?? 0) > 0;
     // ground
     this.ground.uniforms.uField.value = p.field;
+    AERIAL_U.value = AERIAL_PRINT.on ? (p.aerial ?? 0) : 0;
     this.ground.uniforms.uGlassAmt.value = p.glass;
     // clouds drift
     const cloudK = Math.max(0, Math.min(1, p.clouds ?? 1));
