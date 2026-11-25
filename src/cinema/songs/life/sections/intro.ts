@@ -42,6 +42,25 @@ const ease = (a: number, b: number, t: number) => smooth(seg(t, a, b));
  * north wall at the hem's height, so the chronicle recedes from the near left to the east window's hairline of dawn,
  * the oak rail and the tapes catching the window light; the floor's sheen below */
 const S1 = { from: new THREE.Vector3(1.3, 1.5, 1.0), to: new THREE.Vector3(2.3, 1.52, 0.95), target: new THREE.Vector3(17.0, 1.66, 0.3), pfrom: new THREE.Vector3(1.3, 1.5, 0.72), pto: new THREE.Vector3(2.3, 1.52, 0.68), ptarget: new THREE.Vector3(17.0, 1.62, 0.42), fov: 32, pfov: 46, aperture: 0.004, focus: 8, exposure: 0.62 };
+/**
+ * S1 in 9:16 (sweep 10 round 4, critic 4's film craft and AAA 1): looking straight down the hall, about four fifths of
+ * the tall frame was near black and the lit cloth a thin band at the left: a dark screen on a phone for the first seven
+ * seconds. The 9:16 lens is turned toward the cloth: it aims at `z` (m from the north wall at S1.ptarget's x; negative
+ * = behind the wall, so the hanging runs across most of the frame's width) from `camz` m off the wall, with the east
+ * window's dawn still whole in the frame's right to the end of the push (a little wider lens, `fov`, keeps it in).
+ * `on: false` (or `&wlopen9=0`) = S1.ptarget, S1.pfrom/pto and S1.pfov as before. A/B: `&wlopen9=<z>,<camz>,<fov>`.
+ */
+const OPEN9 = { on: true, z: -0.6, camz: 0.7, fov: 50 };
+if (typeof location !== 'undefined') {
+  const q = new URLSearchParams(location.search).get('wlopen9');
+  if (q === '0') OPEN9.on = false;
+  else if (q) {
+    const k = q.split(',').map(Number);
+    if (Number.isFinite(k[0])) OPEN9.z = k[0];
+    if (Number.isFinite(k[1])) OPEN9.camz = k[1];
+    if (Number.isFinite(k[2])) OPEN9.fov = k[2];
+  }
+}
 /** S1: the needle's glint (screen-space star on the glow layer): when it twinkles, for how long, how bright, how big */
 const NEEDLE_GLINT = { t: [1.6, 4.4], dur: 1.1, gain: 1.4, size: 26 };
 /** S2: the title board framing: how much of the frame it fills, the rise (m below / back from its final eye), lens;
@@ -138,7 +157,10 @@ const intro: CinemaSection = {
     if (shot === 1) {
       const k = ease(0, T.swell, t);
       const pos = (P ? S1.pfrom : S1.from).clone().lerp(P ? S1.pto : S1.to, k);
-      cin.shot(pos, P ? S1.ptarget : S1.target, { fov: P ? S1.pfov : S1.fov, aperture: S1.aperture, focus: S1.focus });
+      // 9:16: turned toward the cloth (OPEN9)
+      const tgt = P && OPEN9.on ? S1.ptarget.clone().setZ(OPEN9.z) : P ? S1.ptarget : S1.target;
+      if (P && OPEN9.on) pos.z += OPEN9.camz - S1.pfrom.z;
+      cin.shot(pos, tgt, { fov: P ? (OPEN9.on ? OPEN9.fov : S1.pfov) : S1.fov, aperture: S1.aperture, focus: S1.focus });
       hall.lod(cin.camera.position);
       hall.motes(new THREE.Box3(new THREE.Vector3(1.5, 0.2, 0.3), new THREE.Vector3(14, 3.0, 5.0)));
       hallGrade(cin, t, { exposure: S1.exposure, vignette: 0.46 });
