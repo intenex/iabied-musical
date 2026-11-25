@@ -8,7 +8,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { AISLE_W, DOOR_H, DOOR_W, type DoorState } from '../../../heroes/ic-aisle.ts';
 import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { ChorusTimes } from './ch-time.ts';
-import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, HERO_LOOK, TOWER_S, TINT, type World } from './ch-set.ts';
+import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, FROST_PLACE, HERO_LOOK, TOWER_S, TINT, type World } from './ch-set.ts';
 import { EXHIBIT_DOORS, EXHIBIT_ORDER, EXHIBIT_TINT, EX_TAG, NEXT_DOOR, NEXT_STICKER, Sticker, exhibitTagPivot, type ExhibitKey } from './ch-exhibits.ts';
 import { IC } from '../palette.ts';
 import { CHORUS } from '../copy.ts';
@@ -339,6 +339,10 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       const zf = doorZ(FROST2_DOOR);
       const pos = mix3(P ? V3(0.0, 1.14, zf + 0.04) : V3(0.15, 1.12, zf + 0.12), P ? V3(0.12, 1.14, zf + 0.03) : V3(0.27, 1.12, zf + 0.1), e);
       const tgt = V3(AISLE_W / 2 + 0.02, 1.12, zf);
+      // the block was moved clear of the shelf lights (FROST_PLACE): the camera goes with it
+      const up = W.frost.shift * (P ? FROST_PLACE.follow.P : FROST_PLACE.follow.L) - (P ? FROST_PLACE.drop.P : FROST_PLACE.drop.L);
+      pos.y += up;
+      tgt.y += up;
       return { pos, tgt, fov: P ? 62 : 36, ap: 0.006, focus: pos.distanceTo(tgt) };
     }
     case 'next': {
@@ -483,7 +487,7 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
     const pulse = T.no.reduce((a, x) => a + hit(t, x, 0.18), 0);
     const ds: DoorState = { side: 'R', i: AI_DOOR, shelves: false, tint: AI_CASE.tint, glow: 0.45 + 0.35 * pulse, glowColor: IC.cherenkov, fog: lerp(FOG_START, 1.0, fogK), frost: 0.12 + 0.2 * fogK };
     // WIPE: the words wiped clear through the fog; END: they mist back over, evenly
-    if (sp.shot === 'wipe' || sp.shot === 'end') ds.write = { map: W.frost.map, reveal: reveal(W, T, t), wipe: true, strength: 1 - refog, drip: 1 - (1 - seg(t, T.train7 + DRIP_RUN.after, T.train7 + DRIP_RUN.after + DRIP_RUN.dur)) ** 2 };
+    if (sp.shot === 'wipe' || sp.shot === 'end') ds.write = { map: W.wipe.map, reveal: reveal(W, T, t), wipe: true, strength: 1 - refog, drip: 1 - (1 - seg(t, T.train7 + DRIP_RUN.after, T.train7 + DRIP_RUN.after + DRIP_RUN.dur)) ** 2 };
     D.push(ds);
   }
   return D;
