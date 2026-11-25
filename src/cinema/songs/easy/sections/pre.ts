@@ -86,6 +86,14 @@ const TAG_EDGE_FADE = 60;
  */
 const PALE_INK = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('paleink') === '0');
 /**
+ * pre1 (dawn), both aspects: the crane's line ("But I know where the paths all go") and 16:9's map line ("You don't need
+ * a map") are dark ink too, so all four lines of the pre-chorus read the same way on the pale dawn sky. They were white on
+ * the kit's dark pad, a grey oval smudge on the sky, between two dark-ink lines (critic4 #3, sweep 10 round 4). Where the
+ * far mountains pass behind the line, the ink's own pale ground shows as a patch of the same mist. `&dawnink=0` on the
+ * studio URL shows it as before
+ */
+const DAWN_INK = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('dawnink') === '0');
+/**
  * the route tags keep clear of the sea's title block (SUPERINTELLIGENCE and its sub-line, EVERY ROUTE ENDS HERE): a tag
  * whose box comes within this margin of the block (px at 1080) fades out while it crosses it and back in once clear
  * (moving it above or below made it jump mid-shot). SCALING sat on "RY RO" at 102.6-104.8 (critic3 #4, sweep 10 round 3).
@@ -1246,7 +1254,7 @@ const section: CinemaSection = {
     // dawn (pre1): dark ink on the pale mist of the ridge and the dive; night theme over the mountain band
     // (PALE_INK: also where the line sits on pale dawn sky or dune instead of the mountains)
     const dawn = !worlds.get(ctx.id)?.night;
-    const pale = dawn && (s === 'ridge' || s === 'dive' || (PALE_INK && portrait && s === 'map'));
+    const pale = dawn && (s === 'ridge' || s === 'dive' || (PALE_INK && portrait && s === 'map') || (DAWN_INK && (s === 'crane' || s === 'map')));
     return {
       place: portrait ? 0.15 : 0.14,
       theme: white > WHITEOUT.inkAt || pale ? 'paper' : 'night',
