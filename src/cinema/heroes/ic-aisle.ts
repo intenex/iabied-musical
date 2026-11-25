@@ -49,6 +49,7 @@ import { FLAVOUR_COLOR, initAreaLights, tubAtlas, type Flavour } from './ic-scoo
  *                 walls?: boolean,            // close the cabinet off with side walls (on with tint; also for bare doors)
  *                 write?: { map: THREE.Texture, reveal: 0..1, wipe?: boolean, strength?: 0..1, drip?: 0..1 } }  // frost writing on the glass (frostWriting());
  *                                             //   drip: how far the beads of melt have run from the wiped strokes (ICE_DRIP)
+ *                                             //   dense: the frost thickens and hides what is behind it; halo: a lit thing's soft glow in it
  *                                             //   wipe: the letters are wiped CLEAR through the fog instead (finger on a misted pane)
  *   A.doorZ(i)                                // z of door i's centre
  *   A.doorCenter(side, i)                     // world point at the closed glass centre
@@ -116,6 +117,11 @@ export interface DoorState {
   tint?: THREE.ColorRepresentation;
   walls?: boolean;
   write?: { map: THREE.Texture; reveal: number; wipe?: boolean; strength?: number; drip?: number };
+  /** 0..1: the frost on a fogged pane thickens until nothing behind the glass shows through it (ICE.dense) */
+  dense?: number;
+  /** a soft glow in the frost where something lit stands behind it: where on the pane (aisle y, z; m), its radius (m),
+   *  how strong, its colour */
+  halo?: { y: number; z: number; r: number; amt: number; color?: THREE.ColorRepresentation };
 }
 export interface AisleState {
   t: number;
@@ -276,6 +282,7 @@ export const WIPE_EDGE = { reach: 0.006, dense: 1.35, beads: 0.9, rimGlow: 0.35 
  *  letter reads in one deep tone (ch3's last line). `veil` 0 = clear glass (the old look, or `&wipeveil=0`), 1 = solid */
 export const WIPE_VEIL = { order: 9, veil: 0.985, color: [0.05, 0.075, 0.18] as [number, number, number] };
 const VEIL_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('wipeveil') !== '0';
+const BAND_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('lyricband') !== '0';
 /** ICE (sweep 10 round 3): the frost on every door's glass as real frost on cold glass, photographed: fern crystals
  *  growing in from the frame and the bottom seal, a bank of rime low on the pane, crystal grain at two sizes, sparkle
  *  points fixed to the glass (no time term), the shop reflected in the pane, and on a wiped pane a lit wet edge
@@ -312,14 +319,19 @@ export const ICE = {
   calm: { wipe: 0.6, crystal: 0.6, mist: 0.1 },
   /** the read-along's rows (fractions of the frame's height: centre, half height, soft edge): on every door the
    *  crystals there keep only this share of their body and scatter no light, and nothing is mirrored, so the
-   *  sung line never stands on a brighter or busier ground than the old haze gave it */
-  lyric: { row: 0.875, half: 0.065, soft: 0.035, keep: 0.3 },
+   *  sung line never stands on a brighter or busier ground than the old haze gave it. `softFog`: the soft edge on
+   *  a pane fogged right over (fog above 0.7: there `soft` drew a straight seam across the door at four fifths
+   *  of the frame; `&lyricband=0` shows it) */
+  lyric: { row: 0.875, half: 0.065, soft: 0.035, softFog: BAND_ON ? 0.18 : 0.035, keep: 0.3 },
   /** crystal letters: the case behind them is this much dimmer (the dark cold interior the words stand on) */
   letterCase: 0.65,
   /** the written letters' body (crystal letters, and what a wiped stroke leaves): its mean density, soft clouds
    *  of thicker and thinner frost (their swing, how many to a metre), and the crystal grain's swing at the frost's
    *  own two sizes. `&frostfill=0` = the old fill (square blocks of value noise, about 6 mm) */
   letter: { body: 0.9, cloud: 0.1, cloudFreq: 31, grain: [0.07, 0.1] },
+  /** a pane frosted right over (DoorState.dense = 1): the mist between its feathers, how opaque it gets (the plain
+   *  fog stops at 0.92 and still shows hard shapes behind it), and its tint (the cold of the case inside) */
+  dense: { mist: 0.97, alpha: 0.992, tint: [0.8, 0.88, 1.0] as [number, number, number] },
 };
 /** the beads of melt that run down from the wiped letters (the last chorus): under which strokes (fractions of the
  *  pane's width; the nearest upright stroke of the text's last line is found in the drawn letters, so it holds in
@@ -329,7 +341,9 @@ const ICE_ON = typeof location === 'undefined' || new URLSearchParams(location.s
 const FILL_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('frostfill') !== '0';
 const f4 = (x: number) => x.toFixed(4);
 const GLASS_PARS = /* glsl */ `
-  uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed, uShop, uDripT;
+  uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed, uShop, uDripT, uDense;
+  uniform vec4 uHalo;
+  uniform vec3 uHaloCol;
   uniform vec3 uGlowCol;
   uniform vec4 uDrip[2];
   uniform vec2 uBand;
@@ -471,7 +485,8 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         float cover = smoothstep(-0.004, 0.045, front);
         float haze = cover * (${f4(ICE.haze[0])} + ${f4(ICE.haze[1])} * smoothstep(0.0, 0.18, front)) * grain;
         // the read-along's rows of the frame (0 outside, 1 inside)
-        float lyr = smoothstep(${f4(ICE.lyric.half + ICE.lyric.soft)}, ${f4(ICE.lyric.half)}, abs(0.5 - 0.5 * vGClip.y / vGClip.w - ${f4(ICE.lyric.row)}));
+        float lyrSoft = mix(${f4(ICE.lyric.soft)}, ${f4(ICE.lyric.softFog)}, smoothstep(0.7, 0.95, uFog));
+        float lyr = smoothstep(${f4(ICE.lyric.half)} + lyrSoft, ${f4(ICE.lyric.half)}, abs(0.5 - 0.5 * vGClip.y / vGClip.w - ${f4(ICE.lyric.row)}));
         float lyrK = 1.0 - ${f4(1 - ICE.lyric.keep)} * lyr;
         // behind the written words the frost is calmer
         float calmB = uWriteOn * smoothstep(uBand.x - 0.03, uBand.x + 0.01, q.y) * smoothstep(uBand.y + 0.03, uBand.y - 0.01, q.y);
@@ -491,6 +506,8 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         // a fogged pane: mist between feathers that cover it
         float heavy = smoothstep(0.3, 0.8, uFog);
         float mist = fogF * mix(1.0, (${f4(ICE.mist)} + ${f4(ICE.calm.mist)} * calmB) * mix(grain, 1.0, 0.5 * calmB), heavy);
+        // frosted right over (uDense): the mist closes between the feathers
+        mist = mix(mist, max(mist, fogF * ${f4(ICE.dense.mist)} * (0.94 + 0.06 * grain)), uDense);
         float innerRaw = uFog > 0.45 ? innerFerns(qp, smoothstep(0.45, 0.95, uFog), uSeed, px) * (1.0 - calm) * lyrK : 0.0;
         float inner = innerRaw * ${f4(ICE.inner)} * fogF;
         float thick = max(max(mist * (1.0 - bead * 0.8), frost), inner);
@@ -572,8 +589,9 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         white *= 1.0 - max(wiped, drip) * 0.97;
         // thin frost is a cold blue-white, thick crystals are white
         diffuseColor.rgb = mix(vec3(0.85, 0.93, 1.0), mix(vec3(0.9, 0.95, 1.0), vec3(1.0), smoothstep(0.5, 0.95, white)), white);
-        // clear glass is barely there; frost is near opaque
-        diffuseColor.a = mix(0.06, 0.92, white) + speck * 0.4;
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(${ICE.dense.tint.map(f4).join(', ')}), uDense * white);
+        // clear glass is barely there; frost is near opaque (and opaque when frosted right over)
+        diffuseColor.a = mix(0.06, mix(0.92, ${f4(ICE.dense.alpha)}, uDense), white) + speck * 0.4;
         // WIPE_VEIL: the wiped stroke (and the melt's track) looks into the dark of the case (one tone per letter);
         // while the words mist back over (uWriteOn < 1) the stroke turns to frost, never to clear glass
         float veil = uWipe * max(smoothstep(0.05, 0.6, wt.a * rev), drip) * ${(VEIL_ON ? WIPE_VEIL.veil : 0).toFixed(3)};
@@ -590,6 +608,9 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         glassIce *= 1.0 - lyr;
         glassSpark *= 1.0 - lyr;
         glassHl *= uWriteOn;
+        // a lit thing behind the frost: its soft glow, scattered in the frost (never in a wiped stroke)
+        vec2 hd = (vGAisle.yz - uHalo.xy) / max(uHalo.z, 1e-3);
+        float glassHalo = uHalo.w * exp(-dot(hd, hd)) * white * (1.0 - veil * uWriteOn) * (1.0 - lyr);
         float glassWhite = white; float glassLetters = letters; float glassSpeck = speck; float glassRim = rim;`;
 
 function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THREE.Texture, aisleInv: { value: THREE.Matrix4 }) {
@@ -608,6 +629,9 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
   if (env) m.envMap = env;
   const u = {
     uFog: { value: 0.15 },
+    uDense: { value: 0 },
+    uHalo: { value: new THREE.Vector4(0, 0, 1, 0) },
+    uHaloCol: { value: new THREE.Color(1, 1, 1) },
     uFrost: { value: 0.1 },
     uGlowAmt: { value: 1 },
     uGlowCol: { value: new THREE.Color(IC.freezer) },
@@ -728,7 +752,7 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         totalEmissiveRadiance += uGlowCol * uGlowAmt * (glassWhite * 0.25 + glassSpeck * 0.5);
         totalEmissiveRadiance += vec3(1.0) * glassLetters * (0.9 + 0.6 * uGlowAmt) * (1.0 - uWipe);
         totalEmissiveRadiance += uGlowCol * uGlowAmt * glassRim * ${WIPE_EDGE.rimGlow.toFixed(3)};
-        ${ICE_ON ? `totalEmissiveRadiance += vec3(0.9, 0.96, 1.0) * (glassSpark + glassHl + (glassIce * ${f4(ICE.lit)} + glassMist * ${f4(ICE.litMist)}) * uShop) + glassRefl;` : ''}`,
+        ${ICE_ON ? `totalEmissiveRadiance += vec3(0.9, 0.96, 1.0) * (glassSpark + glassHl + (glassIce * ${f4(ICE.lit)} + glassMist * ${f4(ICE.litMist)}) * uShop) + glassRefl + uHaloCol * glassHalo;` : ''}`,
       );
   };
   return m;
@@ -1403,6 +1427,8 @@ export class Aisle {
       u.uTime.value = t;
       u.uShop.value = defG * light;
       u.uDripT.value = 0;
+      u.uDense.value = 0;
+      u.uHalo.value.set(0, 0, 1, 0);
     }
     for (const f of this.fog) f.mat.uniforms.uAmt.value = 0;
     let fogK = 0;
@@ -1413,6 +1439,11 @@ export class Aisle {
       const u = d.gmat.userData.u;
       if (ds.fog !== undefined) u.uFog.value = ds.fog;
       if (ds.frost !== undefined) u.uFrost.value = ds.frost;
+      if (ds.dense !== undefined) u.uDense.value = clamp01(ds.dense);
+      if (ds.halo) {
+        u.uHalo.value.set(ds.halo.y, ds.halo.z, ds.halo.r, ds.halo.amt);
+        u.uHaloCol.value.set(ds.halo.color ?? '#ffffff');
+      }
       const col = ds.glowColor !== undefined ? new THREE.Color(ds.glowColor) : dayGlow;
       const g = (ds.glow ?? defG) * light;
       // crystal letters stand on a dimmer case (the glass's own glow, which lights the letters, stays)
