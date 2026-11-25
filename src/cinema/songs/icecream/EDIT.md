@@ -535,3 +535,13 @@ Check 43.4, 43.8, 44.0, 90.2, 90.9 in both aspects (and 43.7 with `--q '&lang=ja
 ## Lyrics clear of the punchlines (16:9; sweep 10 round 3)
 - v2 shot D, the packets' flat lay (55.14 to "zero"): `FLATLAY_SHIFT_L` and `FLATLAY_HIGH_L` at the top of `sections/v2.ts` slide and lift the 16:9 view so the pile sits in the upper two thirds and the read-along runs on the magenta counter. 9:16 is unchanged.
 - ch3 AI / FOG (158.0-161.8): `AI_LYRIC_PLACE_L` in `sections/ch-v23.ts` puts the 16:9 line under the plinth's brass plaque (its "????" stays clear). 9:16 keeps 0.86.
+
+## The AI's tag and ring (ch3, 160.2-164.4; sweep 10 round 4)
+- **The tag stays a tag you can read** (`AI_TAG_LOOK` at the top of `sections/ch-v23.ts`; `&aitag=0` = the old look). `frost`: how far its own frost goes while the glass fogs (0.16: a rim of frost, DELIGHT and ???? clear; 0.85 covered the whole card, a blank pale slab). `inEasy`: whether it hangs in the two-door shot (false: there it was a grey slab behind the fogged glass; the AN AI callout says what it said). 9:16: `zP` (the tag's pivot, m from the door's centre) and `driftP` (where the camera's drift in ends) keep the whole card in the frame to the cut. Check 160.6, 161.6, 163.6 in both aspects.
+- **The AN AI ring** is centred on the AI's scoop as the lens sees it through the glass (`EASY_RING_ON_SCOOP` in `hud23`; `&airing=0` = the pane's centre, which put the 16:9 ring beside the scoop). Check 163.6.
+
+## The intro's tag (shot A, 0-1.6; sweep 10 round 4)
+`TAG_A` at the top of `sections/intro.ts`: in the key macro the tag is `size` times larger and hangs on a `string` this short (tag widths), 16:9 / 9:16, so the whole card sits under the key's bow, above the read-along's row, and reads in its second and a half. From shot B on it is its real size on its real string (`TAG_SIZE`, `TAG_STRING`). `&taga=0` = the old shot A; `&taga=1.33,0.16` tries a size and a string. The string's length is a pose value now: `ShelfTag.pose({ string })` in `heroes/ic-tag.ts`. Check 0.8, 1.3 in both aspects.
+
+## The aside's editor (122.1-124.1) in other languages
+`drawEditor()` in `sections/aside-print.ts` types lines that are already in the film's language (`ASIDE.editor.lines`; the code lines are in each table's `keep`, `return "CHEATING"` is translated). A half-typed line is drawn inside `withoutI18n()`: its cut-off words are not English left on screen, which the language audit (`tools/i18n/film-audit.mts`) used to fail on.

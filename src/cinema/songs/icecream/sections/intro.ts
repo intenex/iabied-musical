@@ -88,6 +88,17 @@ const TITLE_POS = new THREE.Vector3(0.05, 2.46, -0.55);
 const TAG_SIZE = 0.3;
 const TAG_YAW = Math.PI / 4;
 const TAG_STRING = 0.9;
+/** shot A (the key macro, 0-1.6): the tag as the gag's set-up, read in the second the key holds still. It is `size`
+ *  times larger on a `string` this short (tag widths), 16:9 / 9:16; it lies flat to the key (`yaw`) and `out` m
+ *  in front of the bow, so no lobe covers its print when the key has turned; and the 16:9 lens stands `cam.back`
+ *  times further off and aims `cam.drop` m lower, so the whole card hangs in the frame under the bow, above the
+ *  read-along's row. (While the bow's hole is at the bottom, 1.1 to 1.33, the 16:9 card hangs out of the frame;
+ *  a shorter string keeps it in but lays it over the key's TRAIN for the first second.)
+ *  Before: at its real size on its real string the card hung in the read-along's row, under the first sung line,
+ *  half out of the 16:9 frame, and was about 95 px wide in 9:16. From shot B on it is its real size and string.
+ *  `&taga=0` = the old shot A; `&taga=size,string,yaw (degrees),out` tries values */
+const TAG_A = { size: { l: 1.33, p: 1.5 }, string: { l: 0.45, p: 0.5 }, yaw: Math.PI / 2, out: 0.045, cam: { back: 1.25, drop: 0.05 } };
+const TAG_A_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('taga');
 /** where the string threads the bow (key-local: the front lobe's hole, its top edge) */
 const TAG_HOLE = new THREE.Vector3(0.161, 0.05, 0.25);
 /** shot C: the fraction of the shot spent on the comb before the cut to the stage */
@@ -189,6 +200,11 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
     const u = minJerk(seg(t, 0, shotStart('B')));
     const pos = P ? V3(lerp(2.95, 2.72, u), 0.58, lerp(0.86, 0.72, u)) : V3(lerp(2.62, 2.4, u), lerp(0.62, 0.6, u), lerp(0.78, 0.66, u));
     const tgt = V3(1.1, P ? 0.46 : 0.5, 0.06);
+    if (!P && TAG_A_Q !== '0') {
+      // TAG_A.cam: further off and aimed lower, so the key and its tag are both whole above the read-along
+      pos.sub(tgt).multiplyScalar(TAG_A.cam.back).add(tgt);
+      tgt.y -= TAG_A.cam.drop;
+    }
     cin.shot(pos, tgt, { fov: fovP(ctx, 27, 50), focus: pos.distanceTo(keyFace) - 0.02, aperture: 0.011 });
     return;
   }
@@ -329,7 +345,13 @@ const section: CinemaSection = {
     // the tag on the key's collar, swinging on each click; GOT writes in at shot E
     B.group.updateMatrixWorld(true);
     const pivot = B.keyPivot.localToWorld(TAG_HOLE.clone());
-    W.tag.pose({ pos: pivot, scale: TAG_SIZE, yaw: TAG_YAW, swing: tagSwing(t), fill: smooth(seg(t, shotStart('E') + FILL_LAG, shotStart('E') + FILL_LAG + FILL_DUR)), time: t });
+    const tagA = s === 'A' && TAG_A_Q !== '0';
+    const tagQ = TAG_A_Q && TAG_A_Q !== '0' ? TAG_A_Q.split(',').map(Number) : null;
+    const tagK = tagA ? (tagQ?.[0] ?? (cin.portrait ? TAG_A.size.p : TAG_A.size.l)) : 1;
+    const tagString = tagA ? (tagQ?.[1] ?? (cin.portrait ? TAG_A.string.p : TAG_A.string.l)) : undefined;
+    const tagYaw = tagA ? (tagQ?.[2] !== undefined ? (tagQ[2] * Math.PI) / 180 : TAG_A.yaw) : TAG_YAW;
+    if (tagA) pivot.x += tagQ?.[3] ?? TAG_A.out;
+    W.tag.pose({ pos: pivot, scale: TAG_SIZE * tagK, string: tagString, yaw: tagYaw, swing: tagSwing(t), fill: smooth(seg(t, shotStart('E') + FILL_LAG, shotStart('E') + FILL_LAG + FILL_DUR)), time: t });
     // the title over the lid, facing the wide camera
     const P = cin.portrait;
     const cap = P ? TITLE_CAP.p : TITLE_CAP.l;
