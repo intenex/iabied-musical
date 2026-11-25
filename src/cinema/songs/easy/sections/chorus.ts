@@ -91,6 +91,14 @@ const MONO_BLANKS: [number, number[], number, number][] = [
  * holds DESTINATION and STATUS together (centred between DESTINATION's left edge and STATUS's right edge).
  * `&whenp=0` on the studio URL shows it as before (DESTINATION alone, z 8.8)
  */
+/**
+ * 9:16, the 'when' shot before the whip (DEPARTS riffling under "I can't tell you when"): the frame's right edge fell two
+ * letters into FROM, so every row ended in a cut word, "HE / TH / SU / BU" (critic4 #12, sweep 10 round 4). The lens now
+ * aims `dx` from the middle of DEPARTS at distance `z`, so the right edge lies in the gap between DEPARTS and FROM for
+ * the whole of its drift. `&whenp1=0` on the studio URL shows it as before
+ */
+const WHEN_P_DEPARTS =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('whenp1') === '0' ? { dx: 0.1, z: 8.6 } : { dx: -0.56, z: 8.0 };
 const WHEN_P_VERDICT = {
   on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('whenp') === '0'),
   z: 15.6,
@@ -233,6 +241,17 @@ const STATUS_P = { x: 6.7, z: 16.4, push: 0.92, off: 1.0 };
 const NOT_P = { x: -3.65, y: 3.5, z: 16.2, push: 0.985 };
 const NOW_P = { x: -7.6, d: 12.5 };
 const CALL3_P = { scale: 1.18, dx: 0.05 };
+/**
+ * 9:16, ch3's "It's an easy call" (the push from the nave, 181.5-183.9): where the push ends. The lens sat at x 8.6
+ * looking at 8.4 from 13.2 m, so the frame's left edge fell four cells into DESTINATION: MELTED / LOSES / BUILT read
+ * "TED / ES / T" beside EASY CALL, with spare wall right of STATUS (critic4 #2, sweep 10 round 4). Now it ends square on
+ * the middle of DESTINATION + STATUS (x 2.81-10.48), far enough back to hold both whole. `posX` / `tgtX`: the lens's
+ * and the aim's x at the end; `z`: the lens's distance from the board. `&call1p=0` on the studio URL shows it as before
+ */
+const CALL1_CH3_P =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('call1p') === '0'
+    ? { posX: 8.6, tgtX: 8.4, z: 13.2 }
+    : { posX: 6.65, tgtX: 6.65, z: 14.0 };
 /** the board's base grade (shots tweak bloom, flash, vignette on top) */
 const GRADE = { exposure: 1.0, bloom: 0.38, halation: 0.25, vignette: 0.45, grain: 0.06, lift: [0.002, 0.003, 0.006] as [number, number, number], contrast: 1.08 };
 
@@ -655,8 +674,9 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
       const k = easeOutExpo(u);
       const c: Cam = { pos: mix3(V3(-1.5, 3.2, 40), V3(6.4, 5.6, 9.2), k), tgt: mix3(V3(0, 9, 0), V3(6.8, 7.4, 0), k), fov: lerp(30, 40, k), ap: 0.03, roll: 0.06 * (1 - k) };
       if (P) {
-        c.pos.add(V3(2.2 * k, 0, 4 * k));
-        c.tgt.add(V3(1.6 * k, 0, 0));
+        // (CALL1_CH3_P: the push ends on DESTINATION + STATUS, both whole)
+        c.pos.add(V3((CALL1_CH3_P.posX - 6.4) * k, 0, (CALL1_CH3_P.z - 9.2) * k));
+        c.tgt.add(V3((CALL1_CH3_P.tgtX - 6.8) * k, 0, 0));
         c.fov += 18;
       }
       c.focus = c.pos.distanceTo(fieldPos(SI, 'status'));
@@ -760,9 +780,9 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         // (WHEN_P_VERDICT; it aimed at DESTINATION alone and STATUS was out of frame: critic3 #6, sweep 10 round 3)
         const vx = WHEN_P_VERDICT.on ? lerp(fieldPos(row, 'dest', 0).x, fieldPos(row, 'status', 1).x, 0.5) + WHEN_P_VERDICT.dx : dst.x + 0.3;
         const vz = WHEN_P_VERDICT.on ? WHEN_P_VERDICT.z : 8.8;
-        a = V3(dep.x + 0.1 + 0.2 * pre, 4.1, 8.6 - 0.4 * pre);
+        a = V3(dep.x + WHEN_P_DEPARTS.dx + 0.2 * pre, 4.1, WHEN_P_DEPARTS.z - 0.4 * pre);
         b = V3(vx + 0.2 * settle, 4.1, vz - 0.4 * settle);
-        ta = V3(dep.x + 0.1, 4.4, 0);
+        ta = V3(dep.x + WHEN_P_DEPARTS.dx, 4.4, 0);
         tb = V3(vx, 4.4, 0);
         fov = 50;
       } else if (v === 1) {
