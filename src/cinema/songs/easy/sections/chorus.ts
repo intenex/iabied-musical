@@ -91,6 +91,14 @@ const MONO_BLANKS: [number, number[], number, number][] = [
  * holds DESTINATION and STATUS together (centred between DESTINATION's left edge and STATUS's right edge).
  * `&whenp=0` on the studio URL shows it as before (DESTINATION alone, z 8.8)
  */
+/**
+ * 9:16, the 'when' shot before the whip (DEPARTS riffling under "I can't tell you when"): the frame's right edge fell two
+ * letters into FROM, so every row ended in a cut word, "HE / TH / SU / BU" (critic4 #12, sweep 10 round 4). The lens now
+ * aims `dx` from the middle of DEPARTS at distance `z`, so the right edge lies in the gap between DEPARTS and FROM for
+ * the whole of its drift. `&whenp1=0` on the studio URL shows it as before
+ */
+const WHEN_P_DEPARTS =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('whenp1') === '0' ? { dx: 0.1, z: 8.6 } : { dx: -0.56, z: 8.0 };
 const WHEN_P_VERDICT = {
   on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('whenp') === '0'),
   z: 15.6,
@@ -772,9 +780,9 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         // (WHEN_P_VERDICT; it aimed at DESTINATION alone and STATUS was out of frame: critic3 #6, sweep 10 round 3)
         const vx = WHEN_P_VERDICT.on ? lerp(fieldPos(row, 'dest', 0).x, fieldPos(row, 'status', 1).x, 0.5) + WHEN_P_VERDICT.dx : dst.x + 0.3;
         const vz = WHEN_P_VERDICT.on ? WHEN_P_VERDICT.z : 8.8;
-        a = V3(dep.x + 0.1 + 0.2 * pre, 4.1, 8.6 - 0.4 * pre);
+        a = V3(dep.x + WHEN_P_DEPARTS.dx + 0.2 * pre, 4.1, WHEN_P_DEPARTS.z - 0.4 * pre);
         b = V3(vx + 0.2 * settle, 4.1, vz - 0.4 * settle);
-        ta = V3(dep.x + 0.1, 4.4, 0);
+        ta = V3(dep.x + WHEN_P_DEPARTS.dx, 4.4, 0);
         tb = V3(vx, 4.4, 0);
         fov = 50;
       } else if (v === 1) {
