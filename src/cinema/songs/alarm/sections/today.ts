@@ -45,6 +45,10 @@ const CAL_SHOT = { y: 0.1, land: 0.52, port: 0.66 };
 const CAL_SHUTTER = 0.22;
 /** how much of the frame the page's region fills */
 const PAGE_FILL = 0.94;
+/** (sweep 10, round 4: the critic's film craft note) the newspaper's dye bath. It was untinted ('none'): four seconds of
+ *  neutral grey between the amber calendar and the amber tea table, as if from another film stock. `amt` the dye's
+ *  strength (the newsprint stays the brightest thing in the shot); `tint: 'none'` = before */
+const PAPER_TINT: { tint: 'amber' | 'sepia' | 'none'; amt: number } = { tint: 'amber', amt: 0.8 };
 
 type Shot = 'respect' | 'calendar' | 'paper' | 'tea';
 
@@ -138,6 +142,8 @@ const section: CinemaSection = {
         const at = new THREE.Vector3(rx, ry - slide, 0).add(PAPER_AT);
         const pos = at.clone().add(new THREE.Vector3(0, 0, d * (1 - 0.02 * u)));
         cin.shot(pos, at, { fov, focus: d, aperture: 0.0015 });
+        look.tint = PAPER_TINT.tint;
+        if (PAPER_TINT.tint !== 'none') look.tintAmt = PAPER_TINT.amt;
         break;
       }
       case 'tea': {

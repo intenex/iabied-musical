@@ -57,6 +57,11 @@ const DRIFT = { z0: 11.5, z0P: 10.7, endP: 10.5 };
 const SHORT_LEAD = 0.5;
 /** the film's grain and weave fade in over the push's last stretch (s before the cut to the short) */
 const FILM_IN = 0.75;
+/** (sweep 10, round 4, critic #10) THE PROGRAMME CARD'S GLOW. The house's bloom (0.5) and halation (0.35) suit the wide
+ *  of the gilt room; as the push fills the frame with the lit card they spread every letter into a white haze and only
+ *  THE TRANQUIL could be read in the card's 1.5 s. Both ease down with the push: `wide` the bloom from the back rows,
+ *  `card` the bloom once the card fills the frame, `halation` the halation there (`card: 0.5, halation: 0.35` = before) */
+const TITLE_GLOW = { wide: 0.5, card: 0.14, halation: 0.08 };
 /** the house lights: up at the start, down (dim) as the projector strikes */
 const HOUSE_LIGHTS = { up: 0.32, dim: 0.05 };
 /** the premise card holds from "the" until this long before "Oh," (s) */
@@ -223,7 +228,10 @@ const section: CinemaSection = {
         const tgt = tg0.clone().lerp(tg1, minJerk(u));
         cin.shot(pos, tgt, { fov, aperture: 0.035 * (1 - e), focus: pos.distanceTo(tg1) });
       }
-      houseGrade(cin, { exposure: 1.05, bloom: 0.5 });
+      // (the programme card's glow eases down as the card comes to fill the frame: TITLE_GLOW)
+      const cardK = ft < WIDE.cut ? 0 : minJerk(clamp01((t - WIDE.cut) / Math.max(0.01, (T.folks - SHORT_LEAD - WIDE.cut) * 0.6)));
+      houseGrade(cin, { exposure: 1.05, bloom: TITLE_GLOW.wide + (TITLE_GLOW.card - TITLE_GLOW.wide) * cardK });
+      cin.grade.halation = 0.35 + (TITLE_GLOW.halation - 0.35) * cardK;
       // the film takes over as the screen fills the frame
       const kf = seg(ft, T.folks - SHORT_LEAD - FILM_IN, T.folks - SHORT_LEAD);
       if (kf > 0) film.look(cin, sub, { grade: false, grain: kf, wear: kf, weave: kf, flicker: kf, gate: kf, hotspot: kf * 0.7, splices: false });
