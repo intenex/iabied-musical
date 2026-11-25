@@ -69,6 +69,12 @@ export function layFilmLook(cin: Cinema) {
  * Sweep 10 round 3's fixes each carry a URL flag that shows the before: `&r3<name>=0` (e.g. `&r3dusk=0`), or
  * `&r3=0` for all of them at once. Pass it to render/frames.ts as `--q '&r3dusk=0'`. Names: ./EDIT.md "Round 3".
  */
+/** Round 4's fixes, the same way: `&r4<name>=0`, or `&r4=0` for all. Names: ./EDIT.md "Round 4" */
+export function r4On(name: string) {
+  if (typeof location === 'undefined') return true;
+  const q = new URLSearchParams(location.search);
+  return q.get('r4') !== '0' && q.get('r4' + name) !== '0';
+}
 export function r3On(name: string) {
   if (typeof location === 'undefined') return true;
   const q = new URLSearchParams(location.search);

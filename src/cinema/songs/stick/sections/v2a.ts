@@ -9,7 +9,7 @@ import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-for
 import { readout } from './v2b-hud.ts';
 import { PS } from '../palette.ts';
 import { v2aTimes, type V2aTimes } from './v2a-time.ts';
-import { L_START, forgePull, pullClock, type PullClock } from './v2-pull.ts';
+import { L_START, G_CARD_P, R4_FRAME, forgePull, pullClock, type PullClock } from './v2-pull.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { easeIO } from '../../../kit/motion.ts';
 
@@ -316,6 +316,7 @@ const section: CinemaSection = {
         : {},
       handFrost: shot === 'F' || shot === 'G' ? 1 : 0,
       card: 1,
+      cardAt: P && R4_FRAME && shot === 'G' ? G_CARD_P : undefined,
       cardLight: shot === 'G' ? CARD_LIGHT * smooth(seg(t, T.and4, T.cant)) : 0,
       barGlow: shot === 'C' ? 1 : 0,
       bench: 1,

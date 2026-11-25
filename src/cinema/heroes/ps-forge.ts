@@ -72,6 +72,29 @@ const BOUNCE_POWER = 1.6;
  *  it; the even camera-side bounce is cut to `bounce` of itself, so the smith is lit from the hearth's side */
 const FORGE_FALLOFF = { fill: 6.5, reach: 9, fillY: 1.9, bounce: 0.45 };
 const R3_FORGE = typeof location === 'undefined' || !/[?&](r3|r3forge)=0(&|$)/.test(location.search);
+/** round 4 (`&r4room=0` shows the before): the forge is a lit room, on a phone too.
+ *  - The plank wall is a two-block print (a chiaroscuro woodcut): a warm wood tone (`wood`, one board differing from
+ *    the next by `vary`) under the black key block, its grain cut in a lighter tone (`grain` × the wood), paper only
+ *    on each board's lit edge. It was white cuts on black, so the hearth lit nothing but the cuts.
+ *  - `wash`: the hearth's light bounced round the room, a soft warm light with no shadow hanging at `washAt`
+ *    (power, reach m), so the wall and floor far from the fire stay a dim warm room, not a void.
+ *  - `set`: the diorama on the velvet (v2b L, `room: 'set'`) keeps its wall and floor as a stage set: a flat
+ *    (`wall` [x0, x1, top] m, `thick`) on a floor slab (`floor` [x0, x1, z0, z1] m), the same planks in the same
+ *    place as v2a's room, so the match cut holds and the pull-back finds the set's cut edges */
+const FORGE_ROOM = {
+  wood: '#6E5638',
+  vary: 0.14,
+  /** each board's shade at its right seam (× its tone; 1 = flat, lower = rounder boards; at 0.5 the wall read as a pleated curtain) */
+  seam: 0.74,
+  grain: 1.45,
+  wash: 2.4,
+  washReach: 12,
+  washAt: V3(-0.6, 2.6, 1.4),
+  set: { wall: [-6.2, 3.55, 5] as [number, number, number], thick: 0.05, floor: [-6.4, 3.75, -2.55, 3.1] as [number, number, number, number] },
+  /** v2a's room wall, x0 to x1 (m): past the frame's edge in G's wide (it was 10 m: its end stood in the frame) */
+  wide: [-9, 6] as [number, number],
+};
+const R4_ROOM = typeof location === 'undefined' || !/[?&](r4|r4room)=0(&|$)/.test(location.search);
 /** round 3: the banner's words fit inside its lit face (the fit now counts the letter spacing, so the first "A" no
  *  longer sits on the forked tail); BANNER_FIT = the words' width as a fraction of the ribbon's (the face is 0.1-0.9).
  *  `&r3banner=0` shows the before */
@@ -715,14 +738,27 @@ function drawStones(c: CanvasRenderingContext2D, x0: number, y0: number, w: numb
   }
 }
 /** woodcut timber: vertical boards in black, each cut with flowing white grain and a knot or two */
-function drawPlanks(c: CanvasRenderingContext2D, W: number, H: number, n: number, seed: number, paper = '#E8D8B6', ground = '#17100A') {
+function drawPlanks(c: CanvasRenderingContext2D, W: number, H: number, n: number, seed: number, paper = '#E8D8B6', ground = '#17100A', tone?: { wood: string; vary: number; grain: number; seam: number }) {
   c.fillStyle = ground;
   c.fillRect(0, 0, W, H);
   const bw = W / n;
   c.lineCap = 'round';
+  const hex = (k: THREE.Color) => '#' + k.getHexString();
   for (let i = 0; i < n; i++) {
     const x0 = i * bw;
     const id = i * 17.1 + seed;
+    // the tone block (round 4): each board its own wood tone, falling into shade toward its right seam
+    let cut = paper;
+    if (tone) {
+      const lit = new THREE.Color(tone.wood).multiplyScalar(1 + tone.vary * (hash(id * 1.9 + 4.4) * 2 - 1));
+      const g = c.createLinearGradient(x0, 0, x0 + bw, 0);
+      g.addColorStop(0, hex(lit));
+      g.addColorStop(0.62, hex(lit));
+      g.addColorStop(1, hex(lit.clone().multiplyScalar(tone.seam)));
+      c.fillStyle = g;
+      c.fillRect(x0 + bw * 0.03, 0, bw * 0.945, H);
+      cut = hex(lit.clone().multiplyScalar(tone.grain));
+    }
     // the board's lit left edge: a fat cut; the seam on its right: a thin one
     c.fillStyle = paper;
     gougePx(c, [[x0 + bw * 0.06, 0], [x0 + bw * 0.05, H * 0.5], [x0 + bw * 0.07, H]], bw * 0.07);
@@ -732,7 +768,7 @@ function drawPlanks(c: CanvasRenderingContext2D, W: number, H: number, n: number
     const nk = 1 + Math.floor(hash(id) * 2.2);
     for (let k = 0; k < nk; k++) knots.push([x0 + bw * (0.35 + 0.35 * hash(id + k * 3.1)), H * (0.12 + 0.76 * hash(id + k * 5.7)), bw * (0.08 + 0.07 * hash(id + k))]);
     for (const [kx, ky, kr] of knots) {
-      c.strokeStyle = paper;
+      c.strokeStyle = tone ? ground : paper;
       c.lineWidth = bw * 0.018;
       for (let r = 1; r <= 3; r++) {
         c.beginPath();
@@ -741,6 +777,7 @@ function drawPlanks(c: CanvasRenderingContext2D, W: number, H: number, n: number
       }
     }
     // grain: long wavering cuts that swerve round the knots, thinner toward the board's shadowed right
+    // (on the tone block: every other one a lighter cut of the wood, the rest the key block's black)
     const lines = 6;
     for (let g = 0; g < lines; g++) {
       const u = (g + 0.5) / lines;
@@ -758,7 +795,8 @@ function drawPlanks(c: CanvasRenderingContext2D, W: number, H: number, n: number
       while (start < pts.length - 2) {
         const len = 6 + Math.floor(hash(id + g * 7 + start) * 22);
         const piece = pts.slice(start, Math.min(pts.length, start + len));
-        if (piece.length > 1) gouge(c, piece, bw * (0.034 - 0.022 * u), 0.9);
+        if (tone) c.fillStyle = g % 2 === 0 ? cut : ground;
+        if (piece.length > 1) gouge(c, piece, bw * (0.034 - 0.022 * u) * (tone && g % 2 ? 0.7 : 1), 0.9);
         start += len + 1 + Math.floor(hash(id + g + start * 0.3) * 3);
       }
     }
@@ -1526,6 +1564,10 @@ export interface ForgePose {
   barGlow?: number;
   /** the soft front bounce light 0..1 (off for a diorama in the dark) */
   bounce?: number;
+  /** round 4: the missing-rule card's foot (forge-local m; default FORGE.card), so a 9:16 shot can stand it beside him */
+  cardAt?: THREE.Vector3;
+  /** round 4: the room's wash × this (v2b's diorama runs a lower hearth: it keeps the wall as bright as v2a left it) */
+  wash?: number;
 }
 
 export class Forge {
@@ -1542,6 +1584,8 @@ export class Forge {
   private hearthSpot: THREE.SpotLight;
   private hearthFill: THREE.PointLight;
   private bounce!: THREE.PointLight;
+  private wash!: THREE.PointLight;
+  private floorM!: WoodcutMaterial;
   private titleSpot!: THREE.SpotLight;
   private ripLight: THREE.PointLight;
   private cardSpot: THREE.SpotLight;
@@ -1559,25 +1603,58 @@ export class Forge {
    * the tools and the rule sheet: the forge as a diorama standing on whatever floor you give it
    * (v2b stands it on the boards' black velvet).
    */
-  constructor(cin: Cinema, o: { hits: number[]; room?: boolean }) {
+  constructor(cin: Cinema, o: { hits: number[]; room?: boolean | 'set' }) {
     const env = cin.envMap;
     const r = cin.renderer;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
-    const room = o.room !== false;
+    const room = o.room !== false && o.room !== 'set';
+    // round 4: the diorama keeps its wall and floor as a stage set (FORGE_ROOM.set)
+    const roomSet = o.room === 'set' && R4_ROOM;
     // ---- the floor: packed earth printed in diagonal cuts
     const floorM = woodcutMaterial({ color: '#5E4630', mode: 'world', freq: 12, env, envAmt: 0.005, ref: 0.6, roughness: 0.95, fibre: 0.3, line: 0.55 });
+    this.floorM = floorM;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 9).rotateX(-Math.PI / 2), floorM);
     floor.position.set(0, 0, -0.3);
     floor.receiveShadow = true;
     if (room) this.group.add(floor);
+    const setEdge = woodcutMaterial({ color: '#B9A47E', line: 0, env, envAmt: 0.01, mode: 'world' });
+    if (roomSet) {
+      // the set's floor: a slab of the same packed earth, its top just over the velvet
+      const [x0, x1, z0, z1] = FORGE_ROOM.set.floor;
+      // (its own print, outside allMats: the frost stays on the machine, it doesn't pool white on the set's floor)
+      const slabM = woodcutMaterial({ color: '#5E4630', mode: 'world', freq: 12, env, envAmt: 0.005, ref: 0.6, roughness: 0.95, fibre: 0.3, line: 0.55 });
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.03, z1 - z0), [setEdge, setEdge, slabM, setEdge, setEdge, setEdge]);
+      slab.position.set((x0 + x1) / 2, 0.005, (z0 + z1) / 2);
+      slab.receiveShadow = true;
+      this.group.add(slab);
+    }
     // ---- the back wall: woodcut timber
-    if (room) {
+    if (room || roomSet) {
       const { cv, c } = canvasOf(2400, 1200);
-      drawPlanks(c, 2400, 1200, 26, 5);
+      if (R4_ROOM) drawPlanks(c, 2400, 1200, 26, 5, '#E8D8B6', '#17100A', FORGE_ROOM);
+      else drawPlanks(c, 2400, 1200, 26, 5);
       const m = woodcutMaterial({ color: 0xffffff, map: texOf(cv), line: 0, env, envAmt: 0.01, mode: 'world', fibre: 0.1 });
-      const wall = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), m);
-      wall.position.set(0, 2.5, FORGE.wallZ);
+      let wall: THREE.Mesh;
+      if (roomSet) {
+        // a flat with a cut edge: the room wall's own planks, cropped (its place on the 10 × 5 m wall kept)
+        const [x0, x1, top] = FORGE_ROOM.set.wall;
+        const g = new THREE.BoxGeometry(x1 - x0, top, FORGE_ROOM.set.thick);
+        const uv = g.getAttribute('uv');
+        for (let i = 16; i < 20; i++) uv.setXY(i, (lerp(x0, x1, uv.getX(i)) + 5) / 10, (uv.getY(i) * top) / 5);
+        m.map!.wrapS = THREE.RepeatWrapping;
+        wall = new THREE.Mesh(g, [setEdge, setEdge, setEdge, setEdge, m, setEdge]);
+        wall.position.set((x0 + x1) / 2, top / 2, FORGE.wallZ - FORGE_ROOM.set.thick / 2);
+        wall.castShadow = true;
+      } else {
+        const [x0, x1] = R4_ROOM ? FORGE_ROOM.wide : [-5, 5];
+        const g = new THREE.PlaneGeometry(x1 - x0, 5);
+        const uv = g.getAttribute('uv');
+        for (let i = 0; i < uv.count; i++) uv.setX(i, (lerp(x0, x1, uv.getX(i)) + 5) / 10);
+        m.map!.wrapS = THREE.RepeatWrapping;
+        wall = new THREE.Mesh(g, m);
+        wall.position.set((x0 + x1) / 2, 2.5, FORGE.wallZ);
+      }
       wall.receiveShadow = true;
       this.group.add(wall);
       this.allMats.push(m);
@@ -1678,6 +1755,10 @@ export class Forge {
       this.bounce = new THREE.PointLight(BOUNCE_COL, 0, 6.5, 2);
       this.bounce.position.set(0.0, 1.8, 2.8);
       this.group.add(this.hearthSpot, this.hearthSpot.target, this.hearthFill, this.bounce);
+      // round 4: the hearth's light bounced round the room (no shadow)
+      this.wash = new THREE.PointLight(KEY_COL, 0, FORGE_ROOM.washReach, 1.4);
+      this.wash.position.copy(FORGE_ROOM.washAt);
+      if (R4_ROOM && (room || roomSet)) this.group.add(this.wash);
       // bellows beside the hearth (a woodcut cut-out)
       const bel = new PaperCard(0.75, 0.5, 900, (c, W, H) => {
         c.clearRect(0, 0, W, H);
@@ -1735,7 +1816,7 @@ export class Forge {
         hang(W * 0.86, H * 0.6, 1);
       }, env);
       tools.group.position.set(0.35, 1.75, FORGE.wallZ + 0.03);
-      if (room) this.group.add(tools.group);
+      if (room || roomSet) this.group.add(tools.group);
       this.allMats.push(tools.mat);
     }
     // ---- the anvil on its stump
@@ -1897,7 +1978,7 @@ export class Forge {
     }, env, { torn: 'bottom' });
     this.ruleSheet.group.position.copy(FORGE.sheet);
     this.ruleSheet.group.rotation.z = 0.04;
-    if (room) this.group.add(this.ruleSheet.group);
+    if (room || roomSet) this.group.add(this.ruleSheet.group);
     this.card = new PaperCard(0.86, 0.66, 1200, (c, W, H) => {
       printLabel(c, W, H, [], { border: false });
       c.fillStyle = INK;
@@ -1963,6 +2044,8 @@ export class Forge {
     this.hearthFill.distance = fk.reach;
     this.hearthFill.position.y = fk.fillY;
     this.bounce.intensity = BOUNCE_POWER * fk.bounce * hearth * ls * (p.bounce ?? 1);
+    this.wash.intensity = FORGE_ROOM.wash * hearth * (0.94 + 0.06 * fl) * ls * (p.wash ?? 1);
+    this.wash.distance = FORGE_ROOM.washReach * ws;
     this.titleSpot.intensity = 11 * clamp01(p.title ?? 0) * hearth * ls;
     this.emberMat.uniforms.uTime.value = t;
     this.emberMat.uniforms.uA.value = hearth;
@@ -2057,6 +2140,8 @@ export class Forge {
       u.uFrostR.value = fr * ws;
       u.uFrostAmt.value = fa;
     }
+    // (round 4: the frost stays on the machine: on the lit floor it pooled white under the bench, and popped at the cut to v2b)
+    if (R4_ROOM) this.floorM.userData.u.uFrostAmt.value = 0;
     // his own frost: the hand that touched the machine keeps it
     const hf = clamp01(p.handFrost ?? 0);
     const hand = this.smith.world('handF', 37, 112);
@@ -2075,6 +2160,10 @@ export class Forge {
     this.cardSpot.intensity = 9 * (p.cardLight ?? 0) * ls;
     if (this.card.matte) this.card.matte.color.setRGB(0.03 + 0.59 * (p.cardLight ?? 0), 0.035 + 0.625 * (p.cardLight ?? 0), 0.045 + 0.685 * (p.cardLight ?? 0));
     this.card.group.visible = card > 0.001;
+    const cardFoot = p.cardAt ?? FORGE.card;
+    this.card.group.position.copy(cardFoot).add(V3(0, 0.34, 0));
+    this.cardSpot.position.copy(cardFoot).add(V3(0.9, 2.6, 2.0));
+    this.cardSpot.target.position.copy(cardFoot).add(V3(0, 0.26, 0));
     const tg = p.tags ?? {};
     const showTag = (pc: PaperCard, v: number | undefined) => {
       const s = clamp01(v ?? 0);

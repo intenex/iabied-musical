@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
-import { VOICES, layFilmLook, r3On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On } from '../look.ts';
 import { lyricScrim } from './scrim.ts';
 import { V2B } from '../copy.ts';
 import { Ladder, LADDER, boardsReady, type MoveSpec } from '../../../heroes/ps-boards.ts';
@@ -14,7 +14,7 @@ import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { NightBoard } from './final-board.ts';
 import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
 import { v2bTimes, type V2bTimes } from './v2b-time.ts';
-import { pullBack, forgePull, pullClock, L_WIDE_LEAD, type PullClock } from './v2-pull.ts';
+import { pullBack, forgePull, pullClock, L_WIDE_LEAD, G_CARD_P, R4_FRAME, type PullClock } from './v2-pull.ts';
 import { voiceWords } from './talk.ts';
 import { easeIO, minJerk } from '../../../kit/motion.ts';
 
@@ -52,6 +52,7 @@ import { easeIO, minJerk } from '../../../kit/motion.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+const R4_ROOM = r4On('room');
 /** L: the pools switch on, one per word, on "knows", "more", "rules", "than" */
 const POOL_ON = 0.12;
 /** L: the forge diorama on the velvet, before rung 1 (world), its scale */
@@ -61,6 +62,12 @@ const FORGE_SCALE = 0.42;
  *  L_WIDE_LEAD live in ./v2-pull.ts (one move on one clock across the match cut v2a G → v2b L) */
 /** L: the diorama's hearth (a little lower than in v2a: from out here its flames bloom) */
 const L_HEARTH = 0.7;
+/** L (round 4): the set's wall and floor keep v2a's brightness across the match cut though the hearth runs lower (× the room's wash) */
+const L_WASH = 1.3;
+/** L (round 4, `&r4room=0` = before): the match cut keeps v2a's light: the diorama's hearth and its front bounce open
+ *  at v2a's levels (`cut`) and ease to L_HEARTH and the diorama's bounce over `ease` s of the pull-back; the
+ *  blueprint stays pinned on the set's wall where v2a left it */
+const L_MATCH = { hearth: 0.92, bounce: 1, ease: 1.6 };
 const L_END = { l: { pos: new THREE.Vector3(0.4, 9.6, 16.4), tgt: new THREE.Vector3(7.2, -0.8, -4.4), fov: 37 }, p: { pos: new THREE.Vector3(-7.5, 14, 15), tgt: new THREE.Vector3(6.5, 0.3, -4.2), fov: 60 } };
 /** L: then a cut, L_WIDE_LEAD (./v2-pull.ts) before "more" (the first pool lights on "knows", its cone behind the
  *  forge), to the wide of the whole line of boards (the rip's readout cuts out with the forge), which pulls back slowly
@@ -218,7 +225,8 @@ const section: CinemaSection = {
       fog: { moves: fogMoves },
     });
     ctx.group.add(ladder.group);
-    const forge = new Forge(ctx.cin, { hits: [], room: false });
+    // (round 4: the diorama keeps its wall and floor as a stage set; `&r4room=0` = the bare diorama)
+    const forge = new Forge(ctx.cin, { hits: [], room: 'set' });
     forge.group.position.copy(FORGE_AT);
     forge.group.scale.setScalar(FORGE_SCALE);
     ctx.group.add(forge.group);
@@ -303,20 +311,27 @@ const section: CinemaSection = {
       sm.armF = [...F.smith.reachF(look, 0.9, -1), 0.9] as [number, number, number];
       const handRest = sm.pos.clone().add(new THREE.Vector3(0.08, 0.78, 0)).multiplyScalar(FORGE_SCALE).add(FORGE_AT);
       sm.armB = [...F.smith.reachB(handRest, 0, 1), 0] as [number, number, number];
+      const matchU = smooth(seg(t, T.t0, T.t0 + L_MATCH.ease));
       F.set(cin, {
         t,
         sub,
-        hearth: L_HEARTH,
+        hearth: R4_ROOM ? lerp(L_MATCH.hearth, L_HEARTH, matchU) : L_HEARTH,
         rip: 0.4 + 0.6 * smooth(seg(t, T.mind - 0.3, T.mind + 0.2)),
-        drop: 0,
+        drop: R4_ROOM ? 1 : 0,
+        pinned: R4_ROOM ? 1 : 0,
+        unroll: 1,
+        draw: 1,
+        bpGlow: 1,
         smith: sm,
         press: 1,
         frost: 1.25,
         frostAmt: 1,
         handFrost: 1,
         card: 1,
+        cardAt: P && R4_FRAME ? G_CARD_P : undefined,
         cardLight: 1,
-        bounce: 0.5,
+        bounce: R4_ROOM ? lerp(L_MATCH.bounce, 0.5, matchU) : 0.5,
+        wash: lerp(1, L_WASH, matchU),
       });
     }
 
