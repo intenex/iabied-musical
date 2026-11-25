@@ -87,6 +87,13 @@ const ZOOM_OUT = 3.6;
 const PUPPET_PUSH = { w: 1.75, fov: 33, fovP: 46, du: 0.08, v: 1.32, vP: 1.13 };
 /** shot E: the push to read the hero token */
 const TOKEN_PUSH = { w: 1.2, v: 1.18, fov: 30, fovP: 50 };
+/** shot E in 9:16: a framing of its own. The lens stands `w` m out from the glass (1.2 ran the wrapper edge to edge,
+ *  its twisted ends on the frame's edges) and looks `lookV` m up the wall, so the whole sweet hangs in the upper
+ *  half; its caption is a plate of its own, centred under the sweet at `capY` of the frame's height, as large as
+ *  fits `capW` of the width (at most `capK` times the callout's size: it was about 13 px tall on a phone).
+ *  `&tokenp=0` = the old 9:16 shot */
+const TOKEN_P_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('tokenp') !== '0';
+const TOKEN_P = { w: 1.72, lookV: 0.98, capY: 0.5, capW: 0.88, capK: 2.5 };
 /** 16:9: the hero token's label never sits lower than this (× the frame's height), so it stays above the read-along
  *  once the shot cuts back to the wide on "tastes" (it landed on the lyric line there) */
 const TOKEN_LABEL_FLOOR = 0.69;
@@ -213,8 +220,9 @@ function walkCam(T: BridgeTimes, S: NightSet, t: number, ft: number, P: boolean)
     // pair 2: the sweetener | the glitch-word candies; cut in to read the hero token on "Solid", back out on "tastes"
     const close = ft >= T.solid - TOKEN_CUT_LEAD && ft < T.tastes - CUT_LEAD;
     if (close) {
-      const tp = wallPt(S.doorU(2, 'R'), TOKEN_PUSH.v, TOKEN_PUSH.w);
-      const tl = wallPt(S.doorU(2, 'R'), 1.13, -0.2);
+      const own = P && TOKEN_P_ON;
+      const tp = wallPt(S.doorU(2, 'R'), TOKEN_PUSH.v, own ? TOKEN_P.w : TOKEN_PUSH.w);
+      const tl = wallPt(S.doorU(2, 'R'), own ? TOKEN_P.lookV : 1.13, -0.2);
       pos = creep(tp, tl, T.solid - TOKEN_CUT_LEAD, T.tastes - CUT_LEAD);
       look = tl;
       fov = P ? TOKEN_PUSH.fovP : TOKEN_PUSH.fov;
@@ -745,6 +753,43 @@ function tokenCallout(ctx: SectionCtx, t: number) {
   const g = W.set.content(2, 'R');
   const p = cin.project(g.localToWorld(V3(0.12, 1.12, -0.18)));
   if (!p.visible) return;
+  if (P && TOKEN_P_ON) {
+    // 9:16 (TOKEN_P): the two lines as a centred plate under the sweet, as large as the frame's width takes
+    const c = cin.hud;
+    c.save();
+    c.globalAlpha = a;
+    mono(c, 13, 500);
+    const tw1 = c.measureText(BRIDGE.tokenFoot).width;
+    mono(c, 11, 400);
+    const vw1 = c.measureText(BRIDGE.tokenSub).width;
+    const k = Math.min(TOKEN_P.capK, (cin.W * TOKEN_P.capW) / (Math.max(tw1, vw1) + 16));
+    const pd = 8 * k;
+    const y = cin.H * TOKEN_P.capY;
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    // a thin leader from the ring down to the plate
+    c.strokeStyle = HUD.blue;
+    c.lineWidth = 1.2 * Math.max(1, k * 0.8);
+    c.beginPath();
+    c.arc(p.x, p.y, 16, 0, Math.PI * 2);
+    c.moveTo(p.x, p.y + 16);
+    c.lineTo(p.x, y - 11 * k);
+    c.stroke();
+    mono(c, Math.round(13 * k), 500);
+    const tw = c.measureText(BRIDGE.tokenFoot).width;
+    c.fillStyle = HUD.blue;
+    c.fillRect(cin.W / 2 - tw / 2 - pd, y - 11 * k, tw + pd * 2, 19 * k);
+    c.fillStyle = '#05070b';
+    c.fillText(BRIDGE.tokenFoot, cin.W / 2 - tw / 2, y + 3.5 * k);
+    mono(c, Math.round(11 * k), 400);
+    const vw = c.measureText(BRIDGE.tokenSub).width;
+    c.fillStyle = 'rgba(8,10,16,0.82)';
+    c.fillRect(cin.W / 2 - vw / 2 - pd, y + 8 * k, vw + pd * 2, 19 * k);
+    c.fillStyle = HUD.sub;
+    c.fillText(BRIDGE.tokenSub, cin.W / 2 - vw / 2, y + 21.5 * k);
+    c.restore();
+    return;
+  }
   // the label sits below-left of the token, clear of the lyric zone and the frame edge
   const lx = P ? Math.max(cin.W * 0.5, p.x - 40) : p.x - 60;
   const ly = P ? p.y + 170 : Math.min(p.y + 175, cin.H * TOKEN_LABEL_FLOOR);
