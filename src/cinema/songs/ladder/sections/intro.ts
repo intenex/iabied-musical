@@ -105,10 +105,14 @@ const LID_LIGHT = { s1: 0.5, s2: 0.5, s3: 0.5, s4: 0, s5: 0.75, s6: 0.5 };
 /** S1's key light (sweep 7): the electrician's caged work lamp (ld-signs WorkLamp) on a galvanised conduit post beside
  *  the transformer, on the house circuit, so it burns before the breaker throws: a low sodium key raking down across
  *  the transformer's stencilled face, its conduit, the puddle and the right end of AI CORP.'s can. `at` = the bulb
- *  (tower-local), the arm runs `+x` to the post; 9:16 `pat`: just off the narrow frame's right edge (at `at` its bulb
- *  was cut in half by the edge), so its light rakes in from the right; `scale` the lamp's size; `power` its light. Lit
- *  through the intro and pinned (it never drops out of the night's light set when the signs strike) */
-const WORK_LAMP = { at: new THREE.Vector3(2.45, 1.1, 1.45), pat: new THREE.Vector3(3.3, 1.1, 1.9), scale: 1.2, power: 1.3 };
+ *  (tower-local), the arm runs `+x` to the post; 9:16 `pat` (sweep 10, round 4): INSIDE the narrow frame, under the
+ *  arrow's tip and to the right of the transformer, so the phone's opening has its key in the picture as 16:9 does
+ *  (it stood just off the frame's right edge, `patOff`, and the phone opened on a near-black frame with one red dot;
+ *  at `at` the bulb is cut in half by the edge as the push ends). `&lampin=0` puts it back off the frame. `scale` the
+ *  lamp's size; `power` its light. Lit through the intro and pinned (it never drops out of the night's light set when
+ *  the signs strike) */
+const WORK_LAMP = { at: new THREE.Vector3(2.45, 1.1, 1.45), pat: new THREE.Vector3(2.0, 0.92, 1.45), patOff: new THREE.Vector3(3.3, 1.1, 1.9), scale: 1.2, power: 1.3 };
+const lampInFrame = () => !(typeof location !== 'undefined' && location.search.includes('lampin=0'));
 /** the skyline behind the row (ld-night `skyline`, sweep 7 #23): the far blocks right of the tower in S1 and behind
  *  the row in S2/S3 were flat grey boxes (the parts of them standing in the low cloud). With it on they fade upward
  *  into a thinner cloud, their windows lit in irregular rows and glowing through it, water tanks, bulkheads and masts
@@ -342,7 +346,7 @@ const section: CinemaSection = {
     const lid = s3b ? LID.s3b : [1, LID.s1, LID.s2, LID.s3, 1, LID.s5, LID.s6][shot];
     const lidLight = [0, LID_LIGHT.s1, LID_LIGHT.s2, LID_LIGHT.s3, LID_LIGHT.s4, LID_LIGHT.s5, LID_LIGHT.s6][shot];
     night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: cloud, glow: [0, GLOW.s1, GLOW.s2, GLOW.s3, GLOW.s4, GLOW.s5, GLOW.s6][shot], cloudLit: lid, lidLight, skyline: SKYLINE, cloudFine: s3b ? FINE : 0 });
-    const la = ctx.cin.portrait ? WORK_LAMP.pat : WORK_LAMP.at;
+    const la = ctx.cin.portrait ? (lampInFrame() ? WORK_LAMP.pat : WORK_LAMP.patOff) : WORK_LAMP.at;
     lampRig.position.copy(la);
     lampPost.scale.y = la.y + postTop;
     lampPost.position.y = postTop - (la.y + postTop) / 2;
