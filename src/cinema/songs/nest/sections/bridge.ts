@@ -76,6 +76,18 @@ const A_CAM = {
 };
 /** A2: the cut from his wing to the star comes this long before "little" ([1] unused since the whip-pan became a cut) */
 const A_PAN: [number, number] = [0.02, 0.1];
+/**
+ * ONE_CUT (sweep 10 round 4): from his pointing wing ONE cut, on "little", straight to the little yellow star in space,
+ * and one eased approach from there until it is the Sun on "The". It was two cuts 0.7 s apart (the wing -> the star in
+ * the hill's sky -> the star in space on "star?"), in the fastest-cut stretch of the film. `line`: the first line
+ * ("See that little yellow star? The blue world, number three?") keeps A's place high in the sky through the approach
+ * and the wide of the system, until the cut to the blue world; it used to jump from the top of the frame to the foot
+ * between "yellow" and "star?". `?cnonecut=0` = before (both).
+ */
+const ONE_CUT = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('cnonecut') !== '0',
+  line: true,
+};
 /** A: the sight-line starts this far (m) out from his chest along the aim (about the wingtip) */
 const A_TIP = 0.2;
 /** A2's shutter (fraction of a frame): the whip-pan is fast */
@@ -207,7 +219,7 @@ const sets: Record<string, THREE.Group> = {};
 function starts(): Record<Shot, number> {
   return {
     A: T.t0,
-    B: T.star - CUT_LEAD,
+    B: ONE_CUT.on ? T.little - A_PAN[0] : T.star - CUT_LEAD,
     C: T.growing - CUT_LEAD - 0.04,
     D: T.and - CUT_LEAD - 0.1,
     E1: T.oh - CUT_LEAD - 0.1,
@@ -270,7 +282,7 @@ function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
 function shotB(ctx: SectionCtx, t: number, frameT = t) {
   const cin = ctx.cin;
   show('space');
-  flight.pose(t, T, cin, frameT);
+  flight.pose(t, T, cin, frameT, ONE_CUT.on ? T.little - A_PAN[0] : undefined);
   cin.grade.exposure = 1.0;
   cin.grade.bloom = 0.4;
   cin.grade.saturation = 1.2;
@@ -704,7 +716,9 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const cin = ctx.cin;
     const sh = shotAt(t);
-    if (sh === 'A') return { place: cin.portrait ? A_LYRIC_PLACE + 0.08 : A_LYRIC_PLACE, theme: 'night' };
+    // ONE_CUT.line: the first line stays where A put it until the cut to the blue world (it ends on "three?")
+    const firstLine = ONE_CUT.on && ONE_CUT.line && sh === 'B' && t < flight.earthCut(T);
+    if (sh === 'A' || firstLine) return { place: cin.portrait ? A_LYRIC_PLACE + 0.08 : A_LYRIC_PLACE, theme: 'night' };
     if (sh === 'F') return { place: 'low', theme: 'night' };
     if (sh === 'E2') {
       if (cin.portrait) return { place: E2_LYRIC.pplace || 'low', theme: 'night' };
@@ -718,7 +732,7 @@ const section: CinemaSection = {
   },
   shutter(_ctx, t) {
     // the whip-pan up to the star (A2) and the flight (B) are fast: short shutters so stars don't streak
-    if (t > T.little - A_PAN[0] - 0.05 && t < T.yellow + A_PAN[1] + 0.05) return A_PAN_SHUTTER;
+    if (!ONE_CUT.on && t > T.little - A_PAN[0] - 0.05 && t < T.yellow + A_PAN[1] + 0.05) return A_PAN_SHUTTER;
     return t > T.little - 0.1 && t < T.growing ? FLIGHT_SHUTTER : 0.5;
   },
   update(ctx, sub0) {

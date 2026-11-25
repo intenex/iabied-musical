@@ -48,6 +48,9 @@ const ORBITS_DIM = 0;
 const PUSH_ALT = 0.75;
 /** the approach's ease (in, out powers): out of rest at the cut, a long soft arrival beside the sun */
 const APPROACH_EASE: [number, number] = [1.3, 2.6];
+/** B1 with bridge.ts ONE_CUT (the read-along stays high through the approach): the aim sits this far (m) above the
+ *  sun's centre in 16:9, so the grown Sun and its prominences stay clear under the line (0 = centred, as before) */
+const B1_AIM_UP = 2.4;
 /** B2: the cut to the wide of the inner system comes this long before "The"; the wide's camera (a slow drift
  *  from → to), its aim and fov, landscape / portrait */
 const SYS_CUT_LEAD = 0.08;
@@ -188,12 +191,13 @@ export class Flight {
    * a slow push to the datacenter's pinpoint, landing at rest on "growing". (It was one flight that whipped its
    * look to each planet on its word: up to 351 px/frame, then 83-118 after a first calming.)
    */
-  pose(t: number, T: BridgeTimes, cin: { shot: (p: THREE.Vector3Like, tg: THREE.Vector3Like, o: object) => void; camera: THREE.PerspectiveCamera; portrait: boolean }, frameT = t) {
+  pose(t: number, T: BridgeTimes, cin: { shot: (p: THREE.Vector3Like, tg: THREE.Vector3Like, o: object) => void; camera: THREE.PerspectiveCamera; portrait: boolean }, frameT = t, from?: number) {
     const P = cin.portrait;
     let pos: THREE.Vector3;
     let tgt: THREE.Vector3;
     let fov = P ? 62 : 40;
-    const tA0 = T.star - 0.05;
+    // (`from`: bridge.ts ONE_CUT starts the approach at its cut on "little" instead of on "star?")
+    const tA0 = from ?? T.star - 0.05;
     const tA1 = T.the - SYS_CUT_LEAD;
     const tG1 = T.threeEnd + PUSH_CUT;
     const tP1 = T.growing;
@@ -202,7 +206,7 @@ export class Flight {
       // out of rest, a long soft arrival beside the sun, looking at it
       const e = easeIO(u, APPROACH_EASE[0], APPROACH_EASE[1]);
       pos = (P ? FLY_FROM_P : FLY_FROM).clone().lerp(FLY_SUN, e);
-      tgt = new THREE.Vector3(0, 0, 0);
+      tgt = new THREE.Vector3(0, from !== undefined && !P ? B1_AIM_UP : 0, 0);
       this.sunScale = SUN_START + (1 - SUN_START) * smooth(u * 1.15);
       fov += (1 - e) * (P ? 6 : 4);
     } else if (frameT < tG1) {
@@ -242,6 +246,11 @@ export class Flight {
     const warm3 = inB2 ? smooth(seg(t, T.three + RING3.at, T.three + RING3.at + RING3.rise)) : 0;
     this.poseBodies(t, cam, { dc: seg(t, T.threeEnd - 0.2, T.threeEnd + 0.4), orbits: orbitsOn, orbitsDim: dim * (1 - seg(t, T.threeEnd, T.threeEnd + 0.6)), warm3 });
     return { pos, tgt };
+  }
+
+  /** when B cuts from the wide of the system to the blue world (B3) */
+  earthCut(T: BridgeTimes) {
+    return T.threeEnd + PUSH_CUT;
   }
 
   /** shot H: the little blue world alone in the dark */
