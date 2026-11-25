@@ -10,7 +10,7 @@ import type { DoorState } from '../../../heroes/ic-aisle.ts';
 import { AISLE_W } from '../../../heroes/ic-aisle.ts';
 import { chorusTimes, type ChorusTimes } from './ch-time.ts';
 import { frostCut, frostReveal, spans23, cam23, update23, hud23, lyrics23, panSide, TOWER_PAN, type Span23 } from './ch-v23.ts';
-import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, HERO_LOOK, CH1_GRADE, CASE_PASTELS, HERO, FROZEN_DOOR, FROST_DOOR, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
+import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, HERO_LOOK, CH1_GRADE, CASE_PASTELS, HERO, FROZEN_DOOR, FROST_DOOR, FROST_PLACE, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
 import { IC } from '../palette.ts';
 import { CHORUS, SHARED } from '../copy.ts';
 import { layFilmLook } from '../look.ts';
@@ -272,6 +272,10 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const zf = doorZ(FROST_DOOR);
       const pos = mix3(P ? V3(0.0, 1.14, zf + 0.04) : V3(0.15, 1.12, zf + 0.12), P ? V3(0.12, 1.14, zf + 0.03) : V3(0.27, 1.12, zf + 0.1), e);
       const tgt = V3(AISLE_W / 2 + 0.02, 1.12, zf);
+      // the block was moved clear of the shelf lights (FROST_PLACE): the camera goes with it
+      const up = W.frost.shift * (P ? FROST_PLACE.follow.P : FROST_PLACE.follow.L) - (P ? FROST_PLACE.drop.P : FROST_PLACE.drop.L);
+      pos.y += up;
+      tgt.y += up;
       const c: Cam = { pos, tgt, fov: P ? 62 : 36, ap: 0.006 };
       c.focus = pos.distanceTo(tgt);
       return c;

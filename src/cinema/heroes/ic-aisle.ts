@@ -75,6 +75,8 @@ const FRAME = 0.05;
 const SHELVES = 5;
 const SHELF_Y0 = 0.36;
 const SHELF_DY = 0.33;
+/** how far behind the door's plane each shelf's light strip hangs (m) */
+const SHELF_LED_IN = 0.06;
 const TUBS_ACROSS = 6;
 /** pint tub size (m) */
 const TUB_R = 0.047;
@@ -127,7 +129,22 @@ export interface AisleState {
 }
 
 // ---------------------------------------------------------------- frost writing
-export function frostWriting(lines: string[], o: { size?: number; font?: string; aspect?: number } = {}) {
+/** the shelf lights' heights on a door's pane (m above the pane's bottom edge) as an eye at height `eyeY`, `eyeD`
+ *  metres in front of the glass, sees them (they hang SHELF_LED_IN behind it); for `frostWriting`'s `avoid` */
+export function shelfLights(eyeY: number, eyeD: number) {
+  const out: number[] = [];
+  for (let k = 0; k < SHELVES; k++) {
+    const y = DOOR_Y + SHELF_Y0 - 0.2 + k * SHELF_DY + 0.012 + SHELF_DY - 0.03;
+    out.push(eyeY + ((y - eyeY) * eyeD) / (eyeD + SHELF_LED_IN) - (DOOR_Y + FRAME));
+  }
+  return out;
+}
+/** frost writing on a door's pane. `lead`: the rows' pitch (1 = the type size). `avoid`: heights on the pane (m above
+ *  its bottom edge) of bright lines behind the glass (the shelf lights): the block is moved up or down, the least
+ *  it can, until every one of them falls between two rows or outside the block, at least `clear` m from any ink
+ *  (found from the drawn rows' own ink, so it holds for any text and language); if the rows are too tall for that
+ *  within `maxH` (the ink block's greatest height, m) the type gets smaller. `shift` (m, up) is how far it moved. */
+export function frostWriting(lines: string[], o: { size?: number; font?: string; aspect?: number; lead?: number; avoid?: number[]; clear?: number; maxH?: number } = {}) {
   // the canvas has the pane's proportions (so letters aren't stretched on the tall glass)
   const aspect = o.aspect ?? (DOOR_W - 2 * FRAME) / (DOOR_H - 2 * FRAME);
   const W = 1024;
@@ -145,17 +162,59 @@ export function frostWriting(lines: string[], o: { size?: number; font?: string;
     return Math.max(...lines.map((l) => c.measureText(l).width));
   };
   while (fit() > W * 0.88 && size > 30) size -= 4;
-  const lh = size * 1.02;
-  const total = lines.length * lh;
+  c.textBaseline = 'middle';
+  const lead0 = o.lead ?? 1.02;
+  let lh = size * lead0;
+  let total = lines.length * lh;
+  // keep the rows clear of the bright lines behind the glass (o.avoid): the largest type, then the tightest rows,
+  // then the smallest move that does it, with the block's ink no taller than o.maxH
+  let shiftPx = 0;
+  if (o.avoid?.length) {
+    const pxm = W / (DOOR_W - 2 * FRAME);
+    const clear = (o.clear ?? 0.015) * pxm;
+    const bars = o.avoid.map((a) => H - a * pxm);
+    const reach = Math.round(0.2 * pxm);
+    const size0 = size;
+    search: for (; size >= size0 * 0.6; size -= 4) {
+      c.font = `900 ${size}px "${fam}"`;
+      const ink = lines.map((l) => {
+        const m = c.measureText(l);
+        return [m.actualBoundingBoxAscent, m.actualBoundingBoxDescent];
+      });
+      for (let grow = 0; grow <= 8; grow++) {
+        lh = size * (lead0 + 0.02 * grow);
+        total = lines.length * lh;
+        if (o.maxH && (lines.length - 1) * lh + ink[0][0] + ink[lines.length - 1][1] > o.maxH * pxm) break;
+        const ok = (sh: number) =>
+          lines.every((_, li) => {
+            const y = H / 2 - total / 2 + lh * (li + 0.5) + sh;
+            return bars.every((b) => b < y - ink[li][0] - clear || b > y + ink[li][1] + clear);
+          });
+        for (let k = 0; k <= reach; k++)
+          for (const sh of k ? [k, -k] : [0])
+            if (ok(sh)) {
+              shiftPx = sh;
+              break search;
+            }
+      }
+    }
+    if (size < size0 * 0.6) {
+      // no place at all: the plain centred block
+      size = size0;
+      lh = size * lead0;
+      total = lines.length * lh;
+    }
+    c.font = `900 ${size}px "${fam}"`;
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('frostlog')) console.warn(`[ic frost] size ${size0} -> ${size}, lead ${(lh / size).toFixed(2)}, shift ${(-shiftPx / pxm).toFixed(3)} m`);
+  }
   const words: { text: string; line: number; g0: number; g1: number }[] = [];
   const all = lines.map((l) => l.split(' ').filter(Boolean));
   const nChars = all.reduce((a, ws) => a + ws.reduce((b, w) => b + w.length, 0), 0);
   let done = 0;
-  c.textBaseline = 'middle';
   all.forEach((ws, li) => {
     const lw = c.measureText(lines[li]).width;
     let x = W / 2 - lw / 2;
-    const y = H / 2 - total / 2 + lh * (li + 0.5);
+    const y = H / 2 - total / 2 + lh * (li + 0.5) + shiftPx;
     const space = c.measureText(' ').width;
     for (const w of ws) {
       const ww = c.measureText(w).width;
@@ -178,8 +237,8 @@ export function frostWriting(lines: string[], o: { size?: number; font?: string;
   // where a bead of melt can start (ICE_DRIP): under the tallest upright stroke of the last line near each asked
   // column, read from the drawn letters (so it holds for any text and language); [u, v] on the pane
   const drips: [number, number][] = [];
-  const y0 = Math.max(0, Math.floor(H / 2 + total / 2 - lh * 1.2));
-  const hh = Math.min(H, Math.ceil(H / 2 + total / 2 + lh * 0.3)) - y0;
+  const y0 = Math.max(0, Math.floor(H / 2 + shiftPx + total / 2 - lh * 1.2));
+  const hh = Math.min(H, Math.ceil(H / 2 + shiftPx + total / 2 + lh * 0.3)) - y0;
   const px = c.getImageData(0, y0, W, hh).data;
   const ink = (x: number, y: number) => px[(y * W + x) * 4 + 3] >= 128;
   for (const fx of ICE_DRIP.at) {
@@ -205,8 +264,8 @@ export function frostWriting(lines: string[], o: { size?: number; font?: string;
   }
   map.userData.drips = drips;
   // the rows the text covers on the pane (v from, to): the frost is calmer behind the words (ICE.calm)
-  map.userData.band = [0.5 - total / 2 / H, 0.5 + total / 2 / H];
-  return { map, words };
+  map.userData.band = [0.5 - shiftPx / H - total / 2 / H, 0.5 - shiftPx / H + total / 2 / H];
+  return { map, words, shift: (-shiftPx / W) * (DOOR_W - 2 * FRAME) };
 }
 
 // ---------------------------------------------------------------- glass
@@ -257,12 +316,17 @@ export const ICE = {
   lyric: { row: 0.875, half: 0.065, soft: 0.035, keep: 0.3 },
   /** crystal letters: the case behind them is this much dimmer (the dark cold interior the words stand on) */
   letterCase: 0.65,
+  /** the written letters' body (crystal letters, and what a wiped stroke leaves): its mean density, soft clouds
+   *  of thicker and thinner frost (their swing, how many to a metre), and the crystal grain's swing at the frost's
+   *  own two sizes. `&frostfill=0` = the old fill (square blocks of value noise, about 6 mm) */
+  letter: { body: 0.9, cloud: 0.1, cloudFreq: 31, grain: [0.07, 0.1] },
 };
 /** the beads of melt that run down from the wiped letters (the last chorus): under which strokes (fractions of the
  *  pane's width; the nearest upright stroke of the text's last line is found in the drawn letters, so it holds in
  *  every language), how far each runs (m), the track's half width and the bead's half size (m) */
 export const ICE_DRIP = { at: [0.3, 0.7], len: [0.085, 0.05], halfW: 0.0015, head: [0.0034, 0.005] };
 const ICE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('ice') !== '0';
+const FILL_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('frostfill') !== '0';
 const f4 = (x: number) => x.toFixed(4);
 const GLASS_PARS = /* glsl */ `
   uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed, uShop, uDripT;
@@ -442,7 +506,16 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         vec4 wt = texture2D(uWrite, q);
         float wm = wt.a * uWriteOn;
         float rev = smoothstep(uReveal + 0.006, uReveal - 0.006, wt.g) * step(0.0005, uReveal);
-        float letters = wm * rev * (0.8 + 0.2 * vnoise(vec3(qp * 160.0, 2.0)));
+        ${
+          FILL_ON
+            ? `// the letters' body: frost at the frost's own grain (soft clouds turned off the pane's axes, platelets,
+        // grains; each faded before it is finer than a pixel), never a lattice of squares
+        vec2 lq = mat2(0.8, -0.6, 0.6, 0.8) * qp;
+        float lcloud = (fbm3(vec3(lq * ${f4(ICE.letter.cloudFreq)}, 2.4)) - 0.47) * smoothstep(0.02, 0.006, px);
+        float lgrain = smoothstep(0.012, 0.004, px) * (gA.y - 0.5) * ${f4(ICE.letter.grain[0])} + smoothstep(0.0034, 0.0012, px) * (gB.y - 0.5) * ${f4(ICE.letter.grain[1])};
+        float letters = wm * rev * clamp(${f4(ICE.letter.body)} + ${f4(ICE.letter.cloud)} * 2.0 * lcloud + lgrain, 0.0, 1.0);`
+            : 'float letters = wm * rev * (0.8 + 0.2 * vnoise(vec3(qp * 160.0, 2.0)));'
+        }
         // eight taps round the point: how near a stroke's edge it is, and which way that edge faces
         float lb = 0.0;
         vec2 lg = vec2(0.0);
@@ -1000,7 +1073,7 @@ export class Aisle {
         const shelf = new THREE.Mesh(new THREE.BoxGeometry(CAB_D * 0.92, 0.012, L), shelfM);
         shelf.position.set(xw + side * CAB_D * 0.5, y, -L / 2);
         const led = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, L), ledM);
-        led.position.set(xw + side * 0.06, y + 0.012 + SHELF_DY - 0.03, -L / 2);
+        led.position.set(xw + side * SHELF_LED_IN, y + 0.012 + SHELF_DY - 0.03, -L / 2);
         this.group.add(shelf, led);
       }
     }

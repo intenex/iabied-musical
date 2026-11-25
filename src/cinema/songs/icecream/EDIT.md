@@ -144,6 +144,7 @@ Check 172.0 (the lyric is up), 174.0 and 175.8, in both aspects.
 | how much fainter the frost is behind the written words (the words must read at least as well as on the old haze: measure, see below) | `calm.wipe`, `calm.crystal`, `calm.mist` |
 | the rows of the frame kept calm for the read-along (the crystals there keep `keep` of their body, scatter no light, mirror nothing) | `lyric.row`, `lyric.half`, `lyric.soft`, `lyric.keep` |
 | how much dimmer the case behind the crystal letters is (choruses 1 and 2) | `letterCase` |
+| the written letters' body (choruses 1 and 2's crystal letters, and what a wiped stroke leaves): its mean density, the soft clouds of thicker and thinner frost (swing, how many to a metre), the grain's swing at the frost's two sizes. `&frostfill=0` shows the old fill (square blocks, about 6 mm) | `letter.body`, `letter.cloud`, `letter.cloudFreq`, `letter.grain` |
 | the beads of melt: under which strokes (fractions of the pane's width; the nearest upright stroke of the last line is found in the drawn text, so it holds in every language), how far each runs, their size | `ICE_DRIP.at`, `.len`, `.halfW`, `.head` |
 | when the beads start and how long they run | `DRIP_RUN` at the top of `sections/ch-v23.ts` (after line 7's "train") |
 
@@ -519,9 +520,10 @@ Throughout: the slate `SHARED.slate` + `CHORUS.chapter[0..2]`.
 |---|---|
 | how fast each word writes, how early "FOR" starts (it must be whole before the cut) | `FROST_WRITE` (`lead`, `max`, `lastLead`) at the top of `sections/ch-v23.ts`; `frostReveal()` serves chorus 1 (`chorus.ts`) too |
 | when choruses 1 and 2 cut off the lettered door | `FROST_WRITE.cutOn` (`'get'`: on line 8's "get", the finished slogan holds about 0.3 s; `'you'`: the old cut) |
+| where the slogan stands on the R5 door in choruses 1 and 2. No row may stand on a shelf light behind the glass: the block moves up or down, the least it can, until each light runs between two rows or clear of the block (it finds the place from the drawn rows' ink, so it holds in every language; tall Japanese and Chinese type gets smaller until the block fits). `lead`: the rows' pitch; `clear`: the least distance from ink to a light (m); `maxH`: the block's greatest height (m); `follow`: how much of the move the camera makes with it (16:9, 9:16); `drop`: how far under the block's middle the camera aims, so the last row stays clear of the read-along. `&frostplace=0` shows the old placement; `&frostlog=1` prints the size, pitch and move it chose | `FROST_PLACE` at the top of `sections/ch-set.ts` (the layout itself: `frostWriting()`'s `avoid`, `shelfLights()` in `heroes/ic-aisle.ts`). Chorus 3's wiped slogan is its own map (`W.wipe`), centred on the pane |
 | ch3's wiped letters: their tone, how much of the lit cone and pedestal shows through them | `WIPE_VEIL` in `heroes/ic-aisle.ts` (`veil` 0 = clear glass, the old look; `color`; `order`, the pane's draw order while wiped). `&wipeveil=0` shows the old look |
 
-Check 43.8, 44.0, 90.9 (16:9) and 167.4, 168.8 in both aspects.
+Check 43.4, 43.8, 44.0, 90.2, 90.9 in both aspects (and 43.7 with `--q '&lang=ja'` and `'&lang=zh-Hans'`: no light through a row, the last row clear of the read-along) and 167.4, 168.8 in both aspects.
 
 ## The bear fat on its plate (v1, 22.4-27.4; sweep 10 round 3)
 `FAT_SEAT` in `heroes/ic-saucer.ts`: the contact shadow on the plate's glaze (`rx`, `rz`, `soft`, `dark`) and the shade on the fat's underside where it meets the plate (`base`, `band`). `&fatseat=0` shows the old (hovering) look. Check 22.8, 24.6, 26.6.
