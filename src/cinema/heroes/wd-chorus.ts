@@ -13,6 +13,13 @@ import { minJerk } from '../kit/motion.ts';
 const LIMIT_NOTE = { x0: 0.1, x1: 0.72, h: 2.7, size: 1.05 };
 /** the paper slip under that note */
 const PAPER_NOTE = '#F1E9D6';
+/**
+ * The view's share of a counter's hit (chorusView's heat kick: the whole print warms a little when a counter reaches
+ * HEAT LIMIT). It rises over `attack` s and decays over `tau` (sweep 10, round 4: it arrived whole in one frame, so
+ * the whole print's tone stepped mid-line on "longer", 113.13, and read as a hop of the picture). The inset's own
+ * flash (the line, the head) still lands on the frame.
+ */
+const VIEW_KICK = { attack: 0.2, tau: 0.35 };
 
 /**
  * THE DOUBLING COUNTERS AND THE CHORUS KIT (No. 12 "The World Doesn't End
@@ -161,6 +168,7 @@ const smooth = (x: number) => {
   return u * u * (3 - 2 * u);
 };
 const hit = (t: number, t0: number, tau = 0.2) => (t < t0 ? 0 : Math.exp(-(t - t0) / tau));
+const kickAt = (t: number, t0: number) => (t < t0 ? 0 : smooth((t - t0) / VIEW_KICK.attack) * Math.exp(-(t - t0) / VIEW_KICK.tau));
 
 export interface CounterState {
   /** doublings so far (float, 0..steps); the printed head hops a whole step at a time */
@@ -192,6 +200,8 @@ export interface ChorusState {
   hour: CounterState;
   caption: number;
   flash: number;
+  /** the view's share of the hits: `flash` with a short rise (VIEW_KICK) */
+  kick: number;
   push: number;
   cue: { machines: number; then: number; hourHit: number; dayHit: number; world5: number; longer: number };
 }
@@ -222,6 +232,7 @@ export function chorusState(T: ChorusTimes, t: number, o: ChorusOpts = {}): Chor
     hour,
     caption: smooth(seg(t, capAt, capAt + 0.5)) * hide,
     flash: Math.max(day.hit, hour.hit),
+    kick: Math.max(kickAt(t, dA), kickAt(t, hA)),
     push,
     cue: {
       machines: hit(t, T.machines, 0.25),
@@ -243,7 +254,7 @@ export function chorusView(s: ChorusState, base: ViewParams, o: { grow?: number;
     machines: Math.min(1, base.machines + g * grow),
     factory: Math.min(2, base.factory + g * grow * 1.2),
     field: Math.max(0, base.field - g * (o.fieldLoss ?? 0.12)),
-    heat: Math.min(1, base.heat + s.flash * (o.heatKick ?? 0.12)),
+    heat: Math.min(1, base.heat + s.kick * (o.heatKick ?? 0.12)),
     singing: Math.max(base.singing, 1),
   };
 }
