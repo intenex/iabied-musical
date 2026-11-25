@@ -75,8 +75,14 @@ const F_LEAD = 0.3;
 const G_LEAD = 0.55;
 const H_LEAD = 0.45;
 const I_LEAD = 0.45;
-/** the burn catches this long after "NO!" lands (the NO reads for that first beat) and sweeps the frame in BURN_DUR s */
-const BURN_LAG = 0.35;
+/** the burn catches this long after "NO!" lands and sweeps the frame in BURN_DUR s. Round 4: 0.73 puts it ON the take's
+ *  button chord (182.39 in the audio; "NO!" is sung 181.66-182.27), so the stamped card holds 22 frames with only the
+ *  candle moving; it was 0.35, a bolt across the card ten frames after the stamp and before the chord
+ *  (`?nohold=0` shows that) */
+const BURN_LAG_WAS = 0.35;
+const BURN_LAG_CHORD = 0.73;
+const NO_HOLDS = typeof location === 'undefined' || new URLSearchParams(location.search).get('nohold') !== '0';
+const BURN_LAG = NO_HOLDS ? BURN_LAG_CHORD : BURN_LAG_WAS;
 const BURN_DUR = 0.6;
 /** the corner it catches (uv, y up) */
 const BURN_ORIGIN = { x: 0.04, y: 0.06 };
@@ -188,6 +194,24 @@ const A_TWO = {
   l: { pos: V(0.2, 0.27, 0.54), tgt: V(0.235, 0.09, -0.01), fov: 30 },
   p: { pos: V(0.24, 0.33, 0.66), tgt: V(0.25, 0.1, -0.01), fov: 46 },
 };
+/** A, round 4 (`?youthlight=0` shows the before): the young man read as a dark strip on the dark door, and in 9:16 the
+ *  candle that lights the shot left the frame as the camera pushed in.
+ *  - `wash`: the candle's warm wash on the door's lower panels behind him (the light rig's wall wash, 0..1), aimed
+ *    `washAim` (x from the door's hinge edge for 16:9 / 9:16, y; m: the wood behind him in each frame), so his black
+ *    paper stands against lit wood;
+ *  - `fill`: the lit blotter's bounce on his front (a shadowless warm spot from `from`, an offset from where he
+ *    stands, `cone` rad wide), so the bronzing on his paper (hair, collar, buttons, cuffs, creases) catches the candle;
+ *  - `two`: 9:16's two-shot from further right and a little wider, looking left: the candle inside the left third,
+ *    him in the middle, his card whole on the right */
+const A_SEP = {
+  wash: 0.75,
+  washAim: { l: 0.6, p: 0.3, y: -0.12 },
+  fill: 0.65,
+  from: V(-0.3, -0.02, 0.36),
+  cone: 0.42,
+  two: { pos: V(0.39, 0.33, 0.68), tgt: V(0.194, 0.1, -0.02), fov: 46 },
+};
+const A_LIT = typeof location === 'undefined' || new URLSearchParams(location.search).get('youthlight') !== '0';
 /** I/J: the NO, from in front of him: the young man whole on his block (head to shoes), his card at his feet, the stamp
  *  coming down beside him (offsets from CARD_REST; l / p; sweep 7: it was close above the card and cut him at the knees);
  *  focus sits between him and the card */
@@ -308,6 +332,8 @@ interface World {
   /** each portrait's frame and card materials (they fade after its silhouette) */
   frames: THREE.Material[][];
   burn: Burn;
+  /** A: the blotter's bounce on the young man (A_SEP.fill) */
+  bounce: THREE.SpotLight;
 }
 let W: World;
 let T: CodaTimes;
@@ -415,7 +441,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       // pushing in until the handwriting reads; focus racks from the flame to the card on "But"
       // (the polish pass: he says the line, so the push ends on a two-shot that keeps his head and his card, A_TWO)
       const k = minJerk(seg(t, T.but - 0.25, T.deathEnd + 0.1));
-      const two = A_TWO[P ? 'p' : 'l'];
+      const two = P && A_LIT ? A_SEP.two : A_TWO[P ? 'p' : 'l'];
       const pos = (P ? rel(BLOT, -0.18, 0.3, 0.83) : rel(BLOT, -0.22, 0.2, 0.66)).lerp(YOUTH.clone().add(two.pos), k);
       const tgt = rel(BLOT, -0.13, 0.09, 0.03).lerp(YOUTH.clone().add(two.tgt), k);
       const flame = W.light.flamePos();
@@ -563,6 +589,8 @@ const section: CinemaSection = {
     ctx.group.add(theatre.root);
     const youth = new PaperPuppet({ kind: 'youth', height: 0.2, env: cin.envMap, seed: 7, legs: 'stout' });
     ctx.group.add(youth.root);
+    const bounce = new THREE.SpotLight(0xffb070, 0, 1.2, A_SEP.cone, 1, 2);
+    ctx.group.add(bounce, bounce.target);
     const card = new PaperCard(cin, { w: 0.105, h: 0.068, front: psCard() });
     ctx.group.add(card.group);
     const print = new InkPrint(cin, [CODA.stamp], NO_PRINT);
@@ -620,7 +648,7 @@ const section: CinemaSection = {
     ctx.group.add(burn.mesh);
     const youthTalk = lineTalk(ctx, 'coda', CODA_LINES.death);
     const dameTalk = lineTalk(ctx, 'coda', CODA_LINES.so);
-    W = { office, light, lattice, theatre, youth, youthTalk, dameTalk, card, print, stamp, held, grip, pinch, locket, spec, note, pencil, book, wall, frames, burn };
+    W = { office, light, lattice, theatre, youth, youthTalk, dameTalk, card, print, stamp, held, grip, pinch, locket, spec, note, pencil, book, wall, frames, burn, bounce };
   },
 
   update(ctx, sub: SubFrame) {
@@ -659,7 +687,7 @@ const section: CinemaSection = {
     const inLight = s === 'C' || s === 'D';
     // (B, 16:9: the low view toward the door, before the cut into the room: B_LOW)
     const bLow = s === 'B' && !P && sub.frameT < T.something - B_CUT_LEAD;
-    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : inLight ? CRACK_CD : bLow ? B_LOW.crack : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L + WALL_AIM.x, WALL_AIM.y, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? (1 - smooth(seg(t, T.replaced + 0.6, T.something))) * (bLow ? B_LOW.beam : 1) : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
+    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : inLight ? CRACK_CD : bLow ? B_LOW.crack : 1, wall: s === 'G' ? WALL_WASH : s === 'A' && A_LIT ? A_SEP.wash : 0, wallAim: s === 'A' ? V(DOOR_L + (P ? A_SEP.washAim.p : A_SEP.washAim.l), A_SEP.washAim.y, OFFICE.wallZ) : V(DOOR_L + WALL_AIM.x, WALL_AIM.y, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? (1 - smooth(seg(t, T.replaced + 0.6, T.something))) * (bLow ? B_LOW.beam : 1) : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
     W.lattice.update(t, { glow: LATTICE_GLOW * (0.6 + 0.4 * crackOn), signal: 1 });
     W.theatre.update({ t, curtain: 0, footlights: 0, glow: 0, stageKey: 0, face: s === 'H' || s === 'I' ? lerp(1, THEATRE_FACE_H, dame) : 1 });
     // ---- the young man and his card
@@ -670,6 +698,11 @@ const section: CinemaSection = {
     W.youth.root.position.copy(yp);
     W.youth.root.rotation.y = YOUTH_YAW;
     W.youth.set(youthPose(t));
+    // (A: the blotter's bounce on his front, from the candle's side, low)
+    W.bounce.visible = s === 'A' && A_LIT;
+    W.bounce.intensity = A_SEP.fill * candleK;
+    W.bounce.position.copy(yp).add(A_SEP.from);
+    W.bounce.target.position.copy(yp).add(V(0, 0.11, 0));
     const cp = cardPos(t);
     W.card.set({ pos: cp, yaw: CARD_YAW - 0.05, bend: 0.0015, show: away ? 0 : 1 });
     W.card.group.updateMatrixWorld(true);
@@ -862,8 +895,9 @@ const section: CinemaSection = {
     // (sweep 8: dark ink on its own paper: pale words on the pale pages barely read, 169-172)
     if (s === 'F') return { ...VOICES_ON_PAPER, place: P ? 0.14 : 'high' };
     if (s === 'G' || s === 'H') return { ...VOICES, place: P ? 0.86 : 'low' };
-    // NO!: the last line, held a little; high over the stamp and the end card
-    return { ...VOICES, place: P ? 0.2 : 0.2, scale: 1.25 };
+    // NO!: the last line, high over the stamp; it leaves with the shot, as the burn catches (goneBy), so it never
+    // sits over the end card as if it were part of the title
+    return { ...VOICES, place: P ? 0.2 : 0.2, scale: 1.25, ...(NO_HOLDS ? { goneBy: burnAt() } : {}) };
   },
 };
 export default section;
