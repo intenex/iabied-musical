@@ -137,6 +137,32 @@ const AI_NOTE = {
   second: 0.7,
   write2: 0.6,
 };
+/**
+ * C_ROWS (sweep 10 round 4, critic #3: "as smart as minds can be" ran across the cells' numerals, grey on pale blue):
+ * a clean place for the read-along in the aisle's close and wide (C2, C3). `box` (l / p): the rows' place on screen
+ * ([x0, y0, x1, y1], fractions of the frame, y from the top); the lattice draws no numerals there (`blank` 0..1), so a
+ * cell behind the words is plain dark glass. `foot`: the frame's foot burned down under the rows like a print, as the
+ * chorus's dial rows have (a smooth full-width falloff from `from` to `full` of the height, `foot` of the night's deep
+ * at the bottom edge). `?cncrows=blank=0;foot=0` = before.
+ */
+const C_ROWS: Record<string, number> = { blank: 1, foot: 0.5, x0: 0.1, x1: 0.9, y0L: 0.735, y1L: 0.9, y0P: 0.7, y1P: 0.89, fromL: 0.6, fullL: 0.82, fromP: 0.58, fullP: 0.8 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cncrows') : null;
+  if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in C_ROWS) C_ROWS[kk] = Number(vv); }
+}
+/** C2 / C3: the foot of the frame burned down under the read-along (C_ROWS.foot) */
+function cFoot(c: CanvasRenderingContext2D, w: number, h: number, P: boolean) {
+  if (C_ROWS.foot <= 0) return;
+  const y0 = h * (P ? C_ROWS.fromP : C_ROWS.fromL);
+  const y1 = h * (P ? C_ROWS.fullP : C_ROWS.fullL);
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  // a smooth (ease-in-out) ramp, sampled, so the falloff has no visible start or end line
+  for (let i = 0; i <= 8; i++) { const u = i / 8; g.addColorStop(u, `rgba(3,5,10,${C_ROWS.foot * u * u * (3 - 2 * u)})`); }
+  c.save();
+  c.fillStyle = g;
+  c.fillRect(0, y0, w, h - y0);
+  c.restore();
+}
 /** C3: after the push lands on "be" the camera settles back to C_CAM.inst.pos2, eased, at rest by the cut to D (the
  *  camera pass, 2026-10-26: it was a linear creep from "be" to "and": a corner at "be" and still moving at the cut) */
 const C3_SETTLE_EASE = smooth;
@@ -339,7 +365,9 @@ function shotC(ctx: SectionCtx, t: number) {
   const inC3 = cs === 3;
   const focus = inC3 ? pos.distanceTo(inst.anchor('dial')) * seg(t, T.as, T.smart) + pos.distanceTo(tgt) * (1 - seg(t, T.as, T.smart)) : pos.distanceTo(tgt);
   cin.shot(pos, tgt, { fov: P ? 58 : inC3 ? 44 : 38, aperture: ap, focus });
-  lattice.update({ t, front, glow: 0.7 + 0.3 * seg(t, T.as, T.be), signal: 0.6 + 0.6 * seg(t, T.as, T.be) });
+  // C_ROWS: no numerals behind the read-along's rows (C2 and C3)
+  const rows = cs >= 2 && C_ROWS.blank > 0 ? { box: [C_ROWS.x0, P ? C_ROWS.y0P : C_ROWS.y0L, C_ROWS.x1, P ? C_ROWS.y1P : C_ROWS.y1L] as [number, number, number, number], k: C_ROWS.blank, pxW: cin.pxW, pxH: cin.pxH } : undefined;
+  lattice.update({ t, front, glow: 0.7 + 0.3 * seg(t, T.as, T.be), signal: 0.6 + 0.6 * seg(t, T.as, T.be), rows });
   const instOn = smooth(seg(t, T.as - 0.4, T.smart));
   inst.group.visible = instOn > 0.01;
   inst.group.position.copy(DC_HEART);
@@ -628,6 +656,8 @@ const section: CinemaSection = {
       }
     }
     if (sh === 'C') {
+      // the foot burned down under the read-along (C_ROWS; drawn first, under the notes)
+      if (cShotAt(t) >= 2) cFoot(c, W, H, P);
       // the count of numbers the mind is made of, rolling up as it grows
       const an = seg(t, T.numbers - 0.1, T.numbers + 0.2);
       const roll = BRIDGE.numbers * Math.pow(seg(t, T.numbers, T.be), 2.2);
