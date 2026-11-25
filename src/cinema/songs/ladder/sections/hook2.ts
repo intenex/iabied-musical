@@ -87,6 +87,9 @@ const qrowNear = () => !(typeof location !== 'undefined' && location.search.incl
 /** 16:9: where hook 2's first line hangs (0..1 of the frame's width; 0.5 = centred, as every other line of the hook):
  *  left of the climber on the ladder, who stands at about 0.68 in 'fifty' (round 4) */
 const FIFTY_LYRIC_X = 0.36;
+/** 16:9 'race' (103.9-106.3): the card's centre and its widest text, as fractions of the frame's width: over the
+ *  ladder's rungs, right of the payout board's numbers and of the x5 chevrons (round 4) */
+const RACE_LYRIC_L = { x: 0.8, width: 0.3 };
 /** the eight `??`s in the black start sputtering this far apart, left to right (s) */
 const REDLINE_STEP = 0.22;
 /** R9 in 16:9 (sweep 8: the plates' own `??`s are 33 cm tall, so past the second tower they were red specks, turned edge-on
@@ -470,6 +473,9 @@ const section: CinemaSection = {
     // whole line (FIFTY_LYRIC_X), over the board's dark top row: centred, its right end lay on the climber's head and
     // raised arms in 'fifty' (sweep 10, round 4)
     if (!_ctx.cin.portrait && (id === 'row' || id === 'fifty')) return { ...CLIMB, place: 'high', x: FIFTY_LYRIC_X };
+    // 16:9 'race', "Every rung pays five times more": over the ladder at the right, two rows (RACE_LYRIC_L): centred, the
+    // card covered the middle of the $6,250,000,000,000 row, a number the line is about (round 4, critic 4 #10)
+    if (!_ctx.cin.portrait && id === 'race') return { ...CLIMB, place: 'high', ...RACE_LYRIC_L };
     return { ...CLIMB, place: centred ? 'mid' : 'high' };
   },
 };
