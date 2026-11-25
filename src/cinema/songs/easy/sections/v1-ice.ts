@@ -101,6 +101,13 @@ export function camD(t: number, P: boolean, T: V1Times) {
   return { cam, tgt, fov, e };
 }
 
+/**
+ * 9:16, shot D: the THERMAL VIEW card stops at this share of the frame's height, and the read-along sits under it at
+ * `WARM_LYRIC_P` (v1.ts). The card is the glass's own screen box and ran down to 0.97, so "I can tell you it gets warm"
+ * lay across its magenta and yellow (critic3 #8, critic4 #5). Below the card's foot the glass's base shows as the naked
+ * eye sees it. `&warmp=0` on the studio URL shows it as before (1 = no stop)
+ */
+export const THERM_FOOT_P = typeof location !== 'undefined' && new URLSearchParams(location.search).get('warmp') === '0' ? 1 : 0.885;
 /** the THERMAL VIEW frame: the glass's screen box (design units), from the current camera */
 export function thermRectDesign(cin: SectionCtx['cin']) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -114,7 +121,8 @@ export function thermRectDesign(cin: SectionCtx['cin']) {
         y1 = Math.max(y1, p.y);
       }
   const pad = 26;
-  return { x0: Math.max(64, x0 - pad), y0: Math.max(64, y0 - pad), x1: Math.min(cin.W - 64, x1 + pad), y1: Math.min(cin.H - 64, y1 + pad) };
+  const foot = cin.portrait ? cin.H * THERM_FOOT_P : cin.H;
+  return { x0: Math.max(64, x0 - pad), y0: Math.max(64, y0 - pad), x1: Math.min(cin.W - 64, x1 + pad), y1: Math.min(cin.H - 64, y1 + pad, foot) };
 }
 /** thermal camera on, and the scan bar's position as a fraction of the frame width */
 export function thermState(t: number, T: V1Times) {

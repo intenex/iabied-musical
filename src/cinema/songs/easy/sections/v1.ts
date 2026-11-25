@@ -6,7 +6,7 @@ import { IceScene } from '../../../heroes/ice.ts';
 import { frameMarks } from '../../../hud.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
-import { poseIce, hudDrop, hudMelt, hudThermFrame } from './v1-ice.ts';
+import { poseIce, hudDrop, hudMelt, hudThermFrame, THERM_FOOT_P } from './v1-ice.ts';
 import { LotterySet, poseLottery, hudLottery, plate } from './v1-lottery.ts';
 import { Molecules, heroPath, predictions, poseMolecules, hudMolecules, type HeroPath, type Prediction } from './v1-molecules.ts';
 import { V1 } from '../copy.ts';
@@ -38,6 +38,8 @@ const F_LYRIC = { place: 0.58, x: 0.81, width: 0.3 };
  * through the frame (mv7-01, 2026-11-04). place as in LyricLook.
  */
 const F_LYRIC_P = { place: 0.12 };
+/** 9:16, shot D ("I can tell you it gets warm"): the line's height, under the THERMAL VIEW card's foot (v1-ice.ts `THERM_FOOT_P`); at 'low' it lay across the card */
+const WARM_LYRIC_P = 0.935;
 /**
  * shot G (16:9): the lyric sits on the dark backdrop left of the globe (framed right of centre, it fills the height),
  * under the 69 BALLS counter, where shot H's lines sit next; 'low' put "Couldn't tell you what the balls will say" over
@@ -164,6 +166,8 @@ const section: CinemaSection = {
     if (s === 'G' && !P) return { theme: 'night', ...G_LYRIC };
     // D: the glass and its THERMAL VIEW fill the left; the words sit on the dark right, under the instruments
     if (s === 'D' && !P) return { theme: 'night', place: 0.8, x: 0.74, width: 0.4 };
+    // 9:16: under the THERMAL VIEW card's foot (v1-ice.ts THERM_FOOT_P), on the dark base of the glass
+    if (s === 'D' && THERM_FOOT_P < 1) return { theme: 'night', place: WARM_LYRIC_P };
     return { theme: 'night', place: 'low' };
   },
 };
