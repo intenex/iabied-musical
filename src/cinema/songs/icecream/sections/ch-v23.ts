@@ -107,7 +107,14 @@ const EASY_AFTER = 0.04;
 /** ch3 END: the wiped letters fog back over across this long, this far (1 = gone; less: the last frames still
  *  show the scoop through the faded letters) */
 const REFOG = 1.6;
-const REFOG_TO = 0.6;
+const END_FROST_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('endfrost') !== '0';
+const REFOG_TO = END_FROST_ON ? 0.3 : 0.6;
+/** ch3 WIPE / END: once the last word is wiped the frost between the letters thickens until the cone, the plinth
+ *  and the case's edges behind the glass are gone (they showed hard-edged through the fog as the line left), and
+ *  the AI's scoop stays as a soft blue glow in the frost. Starts this long after line 7's "for", takes `dur` s,
+ *  ends at `to` (0..1; ICE.dense in ic-aisle.ts is what 1 looks like); the glow's radius (m) and strength.
+ *  `&endfrost=0` = the old ending (no thickening, the letters misting back to 0.6) */
+export const END_FROST = { after: 0.25, dur: 1.35, to: END_FROST_ON ? 1 : 0, halo: { r: 0.085, amt: 0.55, lift: 0.03 } };
 /** ch3 WIPE / END: two beads of melt run down from the wiped letters' last line (where: `ICE_DRIP` in ic-aisle.ts):
  *  they start this long after line 7's "train" and take this long to run their length, slowing as they go */
 const DRIP_RUN = { after: 0.25, dur: 3.6 };
@@ -487,7 +494,10 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
     const pulse = T.no.reduce((a, x) => a + hit(t, x, 0.18), 0);
     const ds: DoorState = { side: 'R', i: AI_DOOR, shelves: false, tint: AI_CASE.tint, glow: 0.45 + 0.35 * pulse, glowColor: IC.cherenkov, fog: lerp(FOG_START, 1.0, fogK), frost: 0.12 + 0.2 * fogK };
     // WIPE: the words wiped clear through the fog; END: they mist back over, evenly
-    if (sp.shot === 'wipe' || sp.shot === 'end') ds.write = { map: W.wipe.map, reveal: reveal(W, T, t), wipe: true, strength: 1 - refog, drip: 1 - (1 - seg(t, T.train7 + DRIP_RUN.after, T.train7 + DRIP_RUN.after + DRIP_RUN.dur)) ** 2 };
+    if (sp.shot === 'wipe' || sp.shot === 'end') {
+      ds.write = { map: W.wipe.map, reveal: reveal(W, T, t), wipe: true, strength: 1 - refog, drip: 1 - (1 - seg(t, T.train7 + DRIP_RUN.after, T.train7 + DRIP_RUN.after + DRIP_RUN.dur)) ** 2 };
+      ds.dense = END_FROST.to * smooth(seg(t, T.for7 + END_FROST.after, T.for7 + END_FROST.after + END_FROST.dur));
+    }
     D.push(ds);
   }
   return D;
@@ -514,7 +524,16 @@ function caseLight(W: World, k: ExhibitKey, P: boolean) {
 export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: number) {
   const night = T.v === 2 ? (t < T.ice1 - SLAM_EARLY ? 1 : 0) : 0;
   const close = sp.shot !== 'open' && sp.shot !== 'slam' && sp.shot !== 'rowfrost' && sp.shot !== 'easy' && sp.shot !== 'next';
-  W.aisle.update({ t, mode: night, light: T.v === 2 ? 1 + 0.35 * hit(t, T.ice1, 0.6) : 1, nightTube: 2, flicker: 0.8, reflect: !close, doors: doors23(W, T, sp, t) });
+  const doors = doors23(W, T, sp, t);
+  // END_FROST: the AI's scoop as a soft glow in the thickened frost, where the lens sees it through the pane
+  const fd = doors.find((d) => d.dense !== undefined && d.dense > 0);
+  if (fd) {
+    const eye = cam23(ctx, W, T, sp, t).pos;
+    const s = W.aiAt.clone().add(V3(0, END_FROST.halo.lift, 0));
+    const k = (AISLE_W / 2 + 0.02 - eye.x) / (s.x - eye.x);
+    fd.halo = { y: lerp(eye.y, s.y, k), z: lerp(eye.z, s.z, k), r: END_FROST.halo.r, amt: END_FROST.halo.amt * fd.dense!, color: IC.cherenkov };
+  }
+  W.aisle.update({ t, mode: night, light: T.v === 2 ? 1 + 0.35 * hit(t, T.ice1, 0.6) : 1, nightTube: 2, flicker: 0.8, reflect: !close, doors });
   const rim = V3(1, 0.35, 0.15);
   // our tower: finished; in ch2 the cherry lands on "cream"
   const cherryAt = T.v === 1 ? T.cream6 + LAND_AFTER : -10;
