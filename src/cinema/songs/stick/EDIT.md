@@ -498,3 +498,18 @@ Each fix has a flag that shows the before: `&r3<name>=0` on the studio URL (`--q
 | `card` | 194.7-197.3 | 9:16 | F's high view trucks east so the chatbot card's right border stays inside the frame through the push | `sections/br2.ts` · `F_P_TRUCK` (m) |
 
 Recipes: make the end darker or lighter: `DUSK.back` (the sand) and `DUSK.front` (the figures); more or less ember: `DUSK.ember` (0.05-0.1; above about 0.18 flames return). The truck at "let" too fast: raise `E23_MOVE[0]` toward 0 (it starts sooner); check `tools/mvqa/campath.mts` over 102-107 (peak under 25 px a frame).
+
+## Sweep 10 round 4 (2026-11-25): the phone frame and the dark stretches
+
+Each change has a flag that shows the before: `&r4<name>=0` on the studio URL (`--q '&r4room=0'` on `render/frames.ts`), or `&r4=0` for all of them (`r4On()` in `look.ts`; the forge hero and `v2-pull.ts` read the same flags).
+
+| flag | time | aspect | what changed | file · constants |
+|---|---|---|---|---|
+| `room` | 91.4-116 | both | the forge is a lit room: the plank wall is a two-block print (a wood tone under the black key block) that the hearth lights, bright near the fire and falling away; a soft shadowless wash keeps the far wall and floor a dim warm room; v2a's wall runs past the frame's edge; the diorama in v2b L keeps the wall, floor, tools and rule sheet as a stage set, so the match cut holds; the frost stays on the machine (no white pool on the floor); v2b opens at v2a's light and eases down | `heroes/ps-forge.ts` · `FORGE_ROOM` (`wood`, `vary`, `seam`, `grain`, `wash`, `washReach`, `washAt`, `set`, `wide`); `sections/v2b.ts` · `L_WASH`, `L_MATCH` |
+| `frame` | 110.2-115.9 | 9:16 | the smith and THE MISSING RULE card both whole in the phone frame: the card stands beside him, G frames the two, the pull-back lands on the whole set with the hearth and the card inside. 16:9: the unlit card is hidden in A's wide, where it stood half outside the left edge | `sections/v2-pull.ts` · `G_CARD_P`, `L_START.p`, `L_MID.p`; `sections/v2a.ts` (the `card` and `cardAt` lines) |
+
+Recipes (round 4):
+- **The forge darker or lighter away from the fire:** `FORGE_ROOM.wash` (0 = only the hearth's own light; above about 4 the wall goes evenly bright and the smith stops being the brightest thing). The wall's colour: `wood`; rounder or flatter boards: `seam`.
+- **The card's place on a phone:** `G_CARD_P` (its foot, forge-local metres; the smith stands at x -0.85). If you move it, check 110.5, 112.9 and 115.7 in 9:16: the card's left edge and the hearth must both stay inside.
+- **The diorama's set:** `FORGE_ROOM.set` (`wall` [x0, x1, top], `floor` [x0, x1, z0, z1]); `wall`'s top is v2a's 5 m so the cut shows no edge in 9:16.
+

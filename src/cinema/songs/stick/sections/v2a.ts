@@ -315,7 +315,8 @@ const section: CinemaSection = {
           }
         : {},
       handFrost: shot === 'F' || shot === 'G' ? 1 : 0,
-      card: 1,
+      // (round 4, 16:9: not in A, whose wide had the unlit card half outside the frame's left edge, now that the room is lit)
+      card: R4_FRAME && !P && shot === 'A' ? 0 : 1,
       cardAt: P && R4_FRAME && shot === 'G' ? G_CARD_P : undefined,
       cardLight: shot === 'G' ? CARD_LIGHT * smooth(seg(t, T.and4, T.cant)) : 0,
       barGlow: shot === 'C' ? 1 : 0,
