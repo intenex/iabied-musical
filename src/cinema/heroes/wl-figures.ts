@@ -1261,20 +1261,34 @@ export function airliner(o: AirlinerOpts = {}): StitchPlan {
   return merge(place(pre(tail), {}), place(pre(front), {}));
 }
 
-/** the cabin section that fell (nose lost, torn front and back, threads trailing); origin at its centre */
-export function fuselage(o: { len?: number; id?: string; body?: string; line?: string; seed?: number } = {}): StitchPlan {
+/** the cabin section that fell (nose lost, torn front and back, threads trailing); origin at its centre.
+ *  `tall`: its height as a share of its length (0.22). `panes`: its windows as a row of small glazed panes (pale woad
+ *  satin, outlined) instead of knots, so it reads as a piece of an airliner at a step back (sweep 10 round 4) */
+export function fuselage(o: { len?: number; id?: string; body?: string; line?: string; seed?: number; tall?: number; panes?: boolean } = {}): StitchPlan {
   const L = o.len ?? 0.26;
   const id = o.id ?? 'fuselage';
   const body = o.body ?? W.buff, line = o.line ?? W.walnut;
-  const hh = L * 0.22;
+  const hh = L * (o.tall ?? 0.22);
   const a = torn([L / 2, hh / 2], [L / 2, -hh / 2], 6, L * 0.02, (o.seed ?? 0) + 3);
   const b = torn([-L / 2, -hh / 2], [-L / 2, hh / 2], 6, L * 0.02, (o.seed ?? 0) + 4);
   const poly = [[-L / 2, hh / 2] as P2, ...a, ...b.slice(0, -1)];
   const items: Stitch[] = [...shape(`${id}.body`, poly, body, line, 0)];
-  const win: P2[] = [];
-  for (let x = -L / 2 + L * 0.08; x < L / 2 - L * 0.05; x += L * 0.07) win.push([x, hh * 0.15]);
-  items.push({ kind: 'stem', color: W.woad, id: `${id}.cheat`, path: [[-L / 2 + 0.004, -hh * 0.12], [L / 2 - 0.004, -hh * 0.12]] });
-  items.push({ kind: 'knot', color: W.walnut, id: `${id}.windows`, at: win, size: 0.003 });
+  if (o.panes) {
+    // a row of cabin windows over the cheat line
+    const n = 5, pw = L * 0.068, ph = hh * 0.3, y0 = hh * 0.02;
+    for (let i = 0; i < n; i++) {
+      const x = -L * 0.36 + (L * 0.72 * i) / (n - 1);
+      const pane: P2[] = [[x - pw / 2, y0], [x + pw / 2, y0], [x + pw / 2, y0 + ph], [x - pw / 2, y0 + ph]];
+      items.push({ kind: 'satin', color: W.woadPale, id: `${id}.pane.fill`, poly: pane, angle: Math.PI / 2 });
+      items.push({ kind: 'split', color: line, id: `${id}.pane.line`, path: pane, closed: true });
+    }
+    items.push({ kind: 'stem', color: W.madder, id: `${id}.cheat`, path: [[-L / 2 + 0.004, -hh * 0.2], [L / 2 - 0.004, -hh * 0.2]] });
+  } else {
+    const win: P2[] = [];
+    for (let x = -L / 2 + L * 0.08; x < L / 2 - L * 0.05; x += L * 0.07) win.push([x, hh * 0.15]);
+    items.push({ kind: 'stem', color: W.woad, id: `${id}.cheat`, path: [[-L / 2 + 0.004, -hh * 0.12], [L / 2 - 0.004, -hh * 0.12]] });
+    items.push({ kind: 'knot', color: W.walnut, id: `${id}.windows`, at: win, size: 0.003 });
+  }
   items.push(...looseEnds(a, [1, 0], L * 0.07, 3, line, `${id}.threads`, 11));
   items.push(...looseEnds(b, [-1, 0], L * 0.08, 4, line, `${id}.threads`, 13));
   return { items };

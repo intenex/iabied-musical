@@ -98,6 +98,30 @@ const LAPSE_SUN: [number, number, number] = [1.15, 0.92, 0.66];
 const LAPSE_SWELL = 2;
 /** the time-lapse's exposure (× the meter's: it meters the shade, the patches pass over it) */
 const LAPSE_EXPOSURE = 0.85;
+/**
+ * The lapse's sun as light in the room (sweep 10 round 4, critic 4 #4): the patch came up over the sampler and the
+ * wall in four frames on "forgotten" and dropped again within a second (luma 108 -> 132 in 0.1 s): a flash in the
+ * calmest bar of the song. Now the sun comes round over the whole locked-off shot: from `lead` s after the cut on
+ * "Fade" to the lapse's end, `peak` x LAPSE_SUN at its height, the window's bars sliding across the sampler from
+ * `az[0]` to `az[1]` (deg; the sampler stays inside the east window's patch all the way, so no edge of the patch
+ * sweeps the frame), swelling and going as sin(pi * phase)^`swell`. The fading and the dust still run from
+ * "forgotten" (the lapse's own clock). `on: false` (or `&wllapse=0`) = the pulse as before.
+ */
+const LAPSE_LIGHT = { on: true, lead: 0.0, peak: 0.4, swell: 2, az: [-33, -23] as [number, number] };
+if (typeof location !== 'undefined') {
+  const q = new URLSearchParams(location.search);
+  if (q.get('wllapse') === '0') LAPSE_LIGHT.on = false;
+  // A/B: &wllapsek=peak,az0,az1,lead
+  const k = (q.get('wllapsek') ?? '').split(',').map(Number);
+  if (k.length >= 1 && q.get('wllapsek')) {
+    if (Number.isFinite(k[0])) LAPSE_LIGHT.peak = k[0];
+    if (Number.isFinite(k[1])) LAPSE_LIGHT.az[0] = k[1];
+    if (Number.isFinite(k[2])) LAPSE_LIGHT.az[1] = k[2];
+    if (Number.isFinite(k[3])) LAPSE_LIGHT.lead = k[3];
+  }
+}
+/** probe only: &wllph=<phase 0..1> freezes the lapse's sun at that phase at full `peak` (to see where the patch lies) */
+const LAPSE_PROBE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wllph') ? Number(new URLSearchParams(location.search).get('wllph')) : -1;
 /** P3 → P4: when the camera moves to the sampler's label (s before the spoken "But") */
 const LABEL_LEAD = 2.75;
 /** 9:16 (window 12): in P4 only (a cut in and out; beside the frame it is off the tall frames of P1-P3, and hung under
@@ -259,7 +283,19 @@ const section: CinemaSection = {
     // (LAST_LINE.fadeLapse: part of the fading in the lapse, the rest across the last line as it is stitched)
     const fadeK = FADE_END * (LAST_LINE.on ? LAST_LINE.fadeLapse * ss(0.05, 0.95, L.k) + (1 - LAST_LINE.fadeLapse) * ss(T.andM, T.ever, ft) : ss(0.05, 0.95, L.k));
     sampler.set({ dust: DUST_END * ss(0.0, 1.0, L.k), fade: fadeK });
-    if (shot === 'P2' && L.k > 0 && L.k < 1) {
+    if (shot === 'P2' && LAPSE_LIGHT.on) {
+      // the sun comes round over the whole locked-off shot (LAPSE_LIGHT): the window's bars slide across the sampler
+      // while the light swells and goes, slowly
+      const a = T.fade + LAPSE_LIGHT.lead;
+      const ph = LAPSE_PROBE >= 0 ? LAPSE_PROBE : clamp01((ft - a) / (L.b - a));
+      if (ph > 0 && ph < 1) {
+        const az = THREE.MathUtils.degToRad(LAPSE_LIGHT.az[0] + (LAPSE_LIGHT.az[1] - LAPSE_LIGHT.az[0]) * ph);
+        const alt = THREE.MathUtils.degToRad(LAPSE_ALT);
+        HALL_U.uSunDir.value.set(Math.cos(alt) * Math.cos(az), Math.sin(alt), Math.cos(alt) * Math.sin(az)).normalize();
+        const up = LAPSE_PROBE >= 0 ? 1 : Math.pow(Math.sin(Math.PI * ph), LAPSE_LIGHT.swell);
+        HALL_U.uSunCol.value.setRGB(LAPSE_SUN[0], LAPSE_SUN[1], LAPSE_SUN[2]).multiplyScalar(up * LAPSE_LIGHT.peak);
+      }
+    } else if (shot === 'P2' && L.k > 0 && L.k < 1) {
       // a day: the sun comes round, its patch through the east window slides west across the sampler, then goes
       const days = Math.max(1, Math.min(DAYS, Math.floor((L.b - L.a) / DAY_MIN)));
       const day = L.k * days;

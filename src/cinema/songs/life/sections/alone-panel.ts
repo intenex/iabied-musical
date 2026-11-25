@@ -213,6 +213,15 @@ export function panel5(): StitchPlan {
 /** the signing curve: signature n of N is signed at tA + (tB − tA)·(n/N)^(1/SIGN_POW): faster and faster */
 export const SIGN_POW = 2.6;
 
+/**
+ * THEY WERE NOT ALONE's walnut ground (sweep 10 round 4, critic 4 #6): it went on in the reveal's first three frames
+ * (161.03-161.13), a dark rectangle slapping on as the shot began. Now it is laid before the cut to the reveal (the
+ * shot before is the card on its lectern, so nobody sees it go on): from `from` to `to` s around "You're" (the cut is
+ * alone.ts CUT_LEAD before the word). `on: false` (or `&wlbands=0`) = as before.
+ */
+export const GROUND_LAID = { on: true, from: -0.7, to: -0.2 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlbands') === '0') GROUND_LAID.on = false;
+
 /** when Panel 5's parts are worked (song seconds, keyed to the sung words): [id prefix, t0, t1] */
 export function panel5Sched(T: AloneTimes): Sched {
   const s: Sched = [];
@@ -224,8 +233,10 @@ export function panel5Sched(T: AloneTimes): Sched {
   }
   // the gold on "alone!" (the choir's): couched in a sweep from "not" to the end of "alone!"
   s.push(['p5.reveal.gold', T.alone2 - 0.1, T.alone2 + 0.55]);
-  // its walnut ground laid just before, on "You're not", its gold edge with it
-  s.push(['p5.reveal.ground', T.youre - 0.05, T.alone2 - 0.15]);
+  // its walnut ground and gold edge (GROUND_LAID: in place before the cut to the reveal; `on: false` = laid on "You're
+  // not", as before)
+  if (GROUND_LAID.on) s.push(['p5.reveal.ground', T.youre + GROUND_LAID.from, T.youre + GROUND_LAID.to]);
+  else s.push(['p5.reveal.ground', T.youre - 0.05, T.alone2 - 0.15]);
   // the letter is worked on "Twenty twenty-six" (its head first), then the signatures, faster and faster
   s.push(['p5.letter', T.twenty - 0.1, T.twenty + 0.55]);
   const tA = T.twenty + 0.45, tB = T.names;
