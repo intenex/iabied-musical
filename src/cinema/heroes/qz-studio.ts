@@ -204,6 +204,8 @@ export type CamName = keyof typeof STUDIO.cams;
 // ---------------------------------------------------------------- state
 export interface StudioLights {
   foh?: number;
+  /** the right front-of-house bank alone, as a share of `foh` (default 1): lower it for a key with a shadow side */
+  fohR?: number;
   down?: number;
   mid?: number;
   up?: number;
@@ -1307,7 +1309,7 @@ export class QzStudio {
     const lt = s.lights ?? {};
     const lev: Record<LampName, number> = {
       fohL: lt.foh ?? 1,
-      fohR: lt.foh ?? 1,
+      fohR: (lt.foh ?? 1) * (lt.fohR ?? 1),
       down: lt.down ?? 1,
       mid: lt.mid ?? 1,
       up: lt.up ?? 1,

@@ -108,6 +108,18 @@ const G_END = { pos: new THREE.Vector3(0.0, 54.4, 22.5), posP: new THREE.Vector3
  * crane back from the rail at ~4 m out to ~27 m peaked at ~71 px/frame, 167.2-168.6; the brief's calm bar is ~45)
  */
 const G_PACE = { log: 1 };
+/**
+ * G, 16:9 (sweep 10 r4 critic row 2): "(Don't ask why!)" rides with the crane on the curtain over the hostess's
+ * beehive, `up` m above her hair's top, so the marquee's DO THAT? sign passes over the frame without crossing it
+ * (at a fixed 'high' the sign slid under the words at 167). `min`/`max` clamp its height in the frame. It is the only
+ * line in G. `&qzaside=0` on the studio URL shows the old fixed place.
+ */
+const G_ASIDE = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzaside') !== '0',
+  up: 0.75,
+  min: 0.14,
+  max: 0.9,
+};
 /** the shaft's bulbs (final-shaft.ts): their level through the chorus (0 before the rise, blazing by "Could"² ) */
 const SHAFT_LEVEL = { from: 0.15, to: 1.0 };
 /** the hostess winks again on "why" (s after it, peak) and holds */
@@ -379,6 +391,12 @@ const section: CinemaSection = {
     const rocket = t >= T.try + E_CLIMB.lag ? 1 : 0;
     const place: LyricLook['place'] =
       s === 'g' ? (ctx.cin.portrait ? (u < 0.15 ? 0.36 : 'low') : u > 0.35 ? 0.4 : 'high') : s === 'e' ? (rocket > 0.5 ? 'low' : 'high') : s === 'f2' || s === 'a' || s === 'c' ? 'low' : 'high';
+    if (s === 'g' && !ctx.cin.portrait && G_ASIDE.on) {
+      // the aside rides the curtain over her head (G_ASIDE); the camera and the stage are posed for this frame
+      const q = ctx.cin.project(S.hostess.anchor('top').add(new THREE.Vector3(0, G_ASIDE.up, 0)));
+      const fy = Math.min(G_ASIDE.max, Math.max(G_ASIDE.min, q.y / ctx.cin.H));
+      return { ...CHORUS, place: fy, x: Math.min(0.8, Math.max(0.2, q.x / ctx.cin.W)), pulse: ctx.clock.audio.kickP(t) };
+    }
     // (F1: the "(Yes!)" echo sits right over the flaring sign: the small cream italic was lost in its glare, so it's set larger, in gold)
     if (s === 'f1') return { ...CHORUS, voices: { ...CHORUS.voices, backing: { theme: 'gold', scale: F1_ECHO } }, place, pulse: ctx.clock.audio.kickP(t) };
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };

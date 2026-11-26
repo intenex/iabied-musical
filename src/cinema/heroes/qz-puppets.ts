@@ -64,6 +64,8 @@ export { syllables, LIPSYNC, ACTING } from './qz-perform.ts';
  *     perform                         0..1 how much the singing performance moves head and body (default 1)
  *     card                            hostess: question card number in her LEFT glove (0 = none)
  *     cardText                        override the card's face text (default PUPPETS.card(n))
+ *     cardFill                        0..1 the card's shadow-side bounce (default 0): a face turned from every
+ *                                     lamp reads as the cream card, dim and warm, not as a black slab
  *     cardFace                        'camera' (the printed face turned away from her, to the audience) |
  *                                     'her' (she reads it) | 0..1 (the turn between). Default: follows the
  *                                     gesture: held up (cardUp, present, point) it turns face-out; at rest
@@ -164,6 +166,8 @@ export interface PuppetPose {
   card?: number;
   cardText?: string;
   cardFace?: 'camera' | 'her' | number;
+  /** 0..1 the card's shadow-side bounce (qz-puppets-parts.ts CARD_FILL); default 0 */
+  cardFill?: number;
   mic?: boolean;
   breathe?: number;
   visible?: boolean;
@@ -580,7 +584,7 @@ export class Puppet {
       const x = Math.min(1, Math.max(0, (u - 0.3) / 0.4));
       out = x * x * (3 - 2 * x);
     }
-    P.props({ card: pose.card ?? 0, cardText: pose.cardText, cardOut: out, mic: pose.mic ?? this.kind === 'hostess', t });
+    P.props({ card: pose.card ?? 0, cardText: pose.cardText, cardOut: out, cardFill: pose.cardFill, mic: pose.mic ?? this.kind === 'hostess', t });
   }
 
   private solveArm(def: ArmDef, side: Side): ArmSolve {
