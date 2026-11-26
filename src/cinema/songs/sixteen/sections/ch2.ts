@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { softFollow, glide, softMax } from './cam.ts';
-import { chorusState, type AlarmBell } from '../../../heroes/sh-chorus.ts';
+import { chorusState, refuseOn, refuseShot, REFUSE, REFUSE_CAM, type AlarmBell } from '../../../heroes/sh-chorus.ts';
 import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
 import { CH2 } from '../copy.ts';
@@ -91,7 +91,10 @@ const C4_LINES = { y: [2.08, 2.26, 2.44, 2.16, 2.34, 2.52], dz: [0.5, 0.44, 0.54
 /** the bell aisle's centre (cross aisle 0) */
 const AISLE_Z = -25.2;
 /** the critical line: longer than ch1's (ten zeros), over the task cluster */
-const LINE = { pos: V(0, 0.55, -19.6), height: 7.4, zeros: 10, yaw: Math.PI };
+// (round 4, the refusal: 6.4 m, as ch1's and the final's, so the sign's top (7.8 m) stands clear under the roof's
+// trusses (8.3 m; one crosses 0.2 m in front of the line here) and the skylight; at 7.4 m only the sign's foot showed
+// from in front. `&refuse10=0` = 7.4 m as it was)
+const LINE = { pos: V(refuseOn() ? -REFUSE.aside : 0, 0.55, -19.6), height: refuseOn() ? 6.4 : 7.4, zeros: 10, yaw: Math.PI };
 /** C5: from behind the line looking back up the aisle toward the glass (a → b crane with the pen; the aim follows the
  *  pen softly, C5_FOLLOW s each side, since the pen climbs bead by bead) */
 const C5_FOLLOW = 0.45;
@@ -252,7 +255,7 @@ const section: CinemaSection = {
     const k3 = LINE.height / 3;
     const penAt = (tt: number) => {
       const cc = chorusState(T, tt);
-      return LINE.pos.y + k3 * W.line.penY(cc.pen.progress, cc.pen.stop);
+      return LINE.pos.y + k3 * W.line.penY(cc.pen.progress, cc.pen.stop, cc.pen.refuse);
     };
     const boxY = LINE.pos.y + LINE.height;
     if (shot === 'B0') {
@@ -310,7 +313,14 @@ const section: CinemaSection = {
       fov = C.fov;
       focus = pos.distanceTo(pen);
       aperture = 0.02;
+    } else if (shot === 'C6' && refuseOn()) {
+      // the refusal's frame, as ch1's S6 (heroes/sh-chorus.ts REFUSE_CAM): the whole sign, unlit, the pen gliding up
+      // under it; on "won't" it backs down and the sign goes dark. (From above the box the sign's words were out of
+      // frame and each bead the pen passed was a one-frame step: the critic's defect 8)
+      const R = refuseShot(LINE, k === 'p', glide(seg(t, b.c6, b.c6b)));
+      ({ pos, tgt, fov, focus, aperture } = R);
     } else if (shot === 'C6') {
+      // (as it was, `&refuse10=0`)
       const C = C6_CAM[k];
       const box = V(LINE.pos.x, boxY, LINE.pos.z);
       const u = glide(seg(t, b.c6, b.c6b));
@@ -358,7 +368,7 @@ const section: CinemaSection = {
       hookGain: shot === 'C1' ? 1 : 0,
       listenAt: V(-0.2, 2.2, W.aisleZ),
       lineShow: shot === 'C5' || shot === 'C6' || shot === 'C6b' ? 1 : 0.0001,
-      lineGlow: shot === 'C6' ? C6_GLOW : 1,
+      lineGlow: shot === 'C6' ? (refuseOn() ? REFUSE_CAM.glow : C6_GLOW) : 1,
       roomLight: shot === 'C7' ? C7_ROOM : 0.2,
       haze: shot === 'C3' || shot === 'C4' ? 1.25 : 1.05,
       fills: shot === 'C3' || shot === 'C4' ? [1, 1] : [0, 0],

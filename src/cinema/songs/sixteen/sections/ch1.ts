@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, clamp01 } from '../../../kit/anim.ts';
 import { steadyOn, aim, glide } from './cam.ts';
-import { chorusState } from '../../../heroes/sh-chorus.ts';
+import { chorusState, refuseOn, refuseShot, REFUSE, REFUSE_CAM } from '../../../heroes/sh-chorus.ts';
 import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
 import { CHORUS_KIT, CH1 } from '../copy.ts';
@@ -108,7 +108,7 @@ const S4_LINES = { y: [2.02, 2.26, 2.5, 2.14, 2.38, 2.08, 2.32], dz: [0.5, 0.42,
 /** the bell aisle's centre line (cross aisle 0, between blocks 0 and 1; ch1-world.ts computes the same from rackAt) */
 const AISLE_Z = -25.2;
 /** the critical line: its foot (over the task cluster), height to the Q.E.D. box, zeros drawn */
-const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
+const LINE = { pos: V(refuseOn() ? REFUSE.aside : 0, 0.55, -19.6), height: 6.4, zeros: 6 };
 /** S5: low and wide, the whole line from its foot to the empty Q.E.D. box (a → b crane up as the pen climbs) */
 const S5_CAM = { l: { a: V(1.55, 0.8, -12.4), b: V(1.3, 2.2, -13.2), aim: [0.42, 0.62], fov: 50 }, p: { a: V(1.3, 0.8, -12.0), b: V(1.1, 2.1, -12.8), aim: [0.45, 0.6], fov: 72 } };
 /** S6: on the gap under the box, level with it, a still frame (offset from the gap; a → b: a creep over the shot). The
@@ -335,8 +335,14 @@ const section: CinemaSection = {
       fov = C.fov;
       focus = pos.distanceTo(tgt);
       aperture = 0.02;
+    } else if (shot === 'S6' && refuseOn()) {
+      // the refusal's frame (heroes/sh-chorus.ts REFUSE_CAM, the same in all three choruses): the whole sign, unlit,
+      // the pen gliding up under it; on "won't" it backs down and the sign goes dark
+      const R = refuseShot(LINE, k === 'p', glide(seg(t, b.s6, b.s6b)));
+      ({ pos, tgt, fov, focus, aperture } = R);
     } else if (shot === 'S6') {
-      // level with the gap under the box, a still frame: the pen climbs into it and stops a hair short on "won't"
+      // (as it was, `&refuse10=0`) level with the gap under the box, a still frame: the pen climbs into it and stops a
+      // hair short on "won't"
       const C = S6_CAM[k];
       const gap = V(LINE.pos.x, lineTop - 0.06, LINE.pos.z);
       const u = glide(seg(t, b.s6, b.s6b));
@@ -422,7 +428,7 @@ const section: CinemaSection = {
       hookGain: shot === 'S1' ? 1 : 0,
       listenAt: V(0.2, 2.2, W.aisleZ),
       lineShow: shot === 'S5' || shot === 'S6' || shot === 'S6b' || shot === 'S7' ? 1 : 0.0001,
-      lineGlow: shot === 'S6' ? S6_GLOW : 1,
+      lineGlow: shot === 'S6' ? (refuseOn() ? REFUSE_CAM.glow : S6_GLOW) : 1,
       bellShine: shot === 'S3' || shot === 'S4' ? BELL_SHINE : 1,
       streams: undefined,
       roomLight: inRoom ? 0.35 : 0.2,
