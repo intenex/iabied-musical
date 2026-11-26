@@ -256,7 +256,9 @@ def main():
     args = sys.argv[1:]
     opt = lambda k, d=None: args[args.index(k) + 1] if k in args else d
     if '--ranges' in args:
-        print('\n'.join(to_ranges(opt('--ranges'), float(opt('--pad', '0.5')))))
+        # no sure row prints nothing at all (not an empty line), so the caller's [ -s ranges ] reads it as no faults
+        for r in to_ranges(opt('--ranges'), float(opt('--pad', '0.5'))):
+            print(r)
         return
     path = args[0]
     cache = opt('--cache')

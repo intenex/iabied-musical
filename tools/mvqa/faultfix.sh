@@ -17,7 +17,8 @@ scan() { python3 "$HERE/tools/mvqa/faultscan.py" "$M" --slug "$SLUG" --out "$1" 
 sure() { awk -F'\t' '$5=="sure"{printf "%s-%s %s, ", $1, $2, $4}' "$1" | sed 's/, $//'; }
 [ -f "$M.faults" ] && { echo "ok faults already scanned"; exit 0; }
 scan "$M.faults.1" || { echo "note faultscan failed on $(basename "$M") ($M.faultscan.log): not checked"; exit 0; }
-python3 "$HERE/tools/mvqa/faultscan.py" --ranges "$M.faults.1" --pad "${PAD:-0.5}" > "$M.faults.ranges"
+# only real range lines count: a scan whose rows are all maybe (or designed, so dropped) leaves the file empty
+python3 "$HERE/tools/mvqa/faultscan.py" --ranges "$M.faults.1" --pad "${PAD:-0.5}" | grep -E '^[0-9.]+-[0-9.]+$' > "$M.faults.ranges"
 if [ ! -s "$M.faults.ranges" ] || [ -n "${NO_FIX:-}" ]; then
   [ -s "$M.faults.ranges" ] && echo "note faults: $(sure "$M.faults.1") (NO_FIX: not re-rendered)" || echo "ok no faults"
   mv "$M.faults.1" "$M.faults"; rm -f "$M.faults.ranges"; exit 0
