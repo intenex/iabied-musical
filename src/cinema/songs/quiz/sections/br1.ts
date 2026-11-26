@@ -126,6 +126,16 @@ const LYRIC_PLACE: Record<'O' | 'M' | 'page' | 'P' | 'B' | 'H' | 'sub' | 'lab', 
 /** C ("Far too hard for any computer, however clever!"), 16:9: a feathered band of blank newsprint behind the read-along
  *  (centre y, half-width, half-height as fractions of the frame; a its cover at the centre; paper its colour, the lit
  *  page's tone). The line lay on the INSIDE box's own lines and the photo's caption (sweep 10 r3 critic item 4). a 0 for none. */
+/** C in 9:16 (sweep 10 r4 critic row 7): "Far too hard for any computer, however clever!" in the hostess's gold on the
+ *  dark floor under the page. In the page's ink at 0.86 it left the paper after half a second and sat on black, grey on
+ *  the kit's grey ground. `&qzfar=0` on the studio URL shows the old ink. */
+const C_LYRIC_P: LyricLook & { on: boolean } = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzfar') !== '0',
+  ...VOICES,
+  // (right of centre and low: the page's lower left corner dips to 0.93 of the frame for the line's first frames)
+  place: 0.96,
+  x: 0.58,
+};
 const C_GUTTER = { l: { y: 0.835, rx: 0.37, ry: 0.078, a: 0.95 }, p: { y: 0.86, rx: 0.5, ry: 0.05, a: 0 }, paper: [206, 201, 189] as const };
 /**
  * O ("Back in two thousand eight", the bell jar): lights down as ONE spotlight, not a grey dim (sweep 10 r3, the critic's
@@ -371,6 +381,10 @@ const section: CinemaSection = {
     const s = shotAt(t);
     // the opening is the dark studio: the hostess's gold; over the page, ink on paper (LYRIC_PLACE)
     const L = LYRIC_PLACE[s === 'S' ? (t < T.lab - S_CUT ? 'sub' : 'lab') : s === 'O' || s === 'M' || s === 'P' || s === 'B' || s === 'H' ? s : 'page'];
+    if (s === 'C' && P && C_LYRIC_P.on) {
+      const { on: _on, ...look } = C_LYRIC_P;
+      return look;
+    }
     return { ...(P ? L.p : L.l) };
   },
 };
