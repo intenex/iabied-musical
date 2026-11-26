@@ -97,6 +97,17 @@ export const MATH_CUT_LEAD = 0.45;
 export const MATH_PUSH = 0.03;
 /** LINE: after the brush (from "line" + 0.3) the camera creeps in this much (m: 16:9, 9:16), at rest by "But" */
 export const LINE_CREEP = { land: 0.025, port: 0.04 };
+/** 9:16, LINE and AI-MIND (the hook) and F-DIAL and F-PULL's start (the final) (sweep 10 round 4; `&line11=0` = before):
+ *  the frame stood so high that the counter's tubes over the dial peeked into its top, cut by the edge and by the
+ *  frame's left side, and read "0 0 0 6". The frame now stands `drop` m lower, so its top lies between the digits and
+ *  the dial's bezel: no digit in frame, and the two lamps under the dial with their SAFE / GONE plates come in whole
+ *  at the foot. The lyric keeps its place on the instrument (over the dial's foot), which is now `place` of the
+ *  frame's height (it was 0.83, the kit's 'low'); AI-MIND and F-PULL start their lyric's move from the same value.
+ *  Don't drop further: the CALCULATED IN ADVANCE chip stands over the red line's tip and needs the room above the
+ *  bezel. The final's F-DIAL takes the hook's frame whole (0.36 m wide; its own was 0.31 m, too narrow for the two
+ *  plates: SAFE was cut by the left edge). */
+export const LINE_P11 = { on: flag10('line11'), drop: 0.105, place: 0.64 };
+const LINE_DROP = LINE_P11.on ? LINE_P11.drop : 0;
 /** the final's F-LINE (the red stroke in close-up) cuts to F-DIAL (the whole dial) this long before "where" */
 export const F_LINE_CUT_LEAD = 0.1;
 /** RUN / F-RUN: the move onto the tubes lands this long after "sixty-five" (so the count reads still) */
@@ -462,7 +473,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         if (p) {
           const h = 0.36 / ctx.cin.camera.aspect;
           const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-          o.target.set(DIAL.x + 0.035, DIAL.y + 0.02, DIAL.z);
+          o.target.set(DIAL.x + 0.035, DIAL.y + 0.02 - LINE_DROP, DIAL.z);
           o.pos.set(o.target.x + 0.05, o.target.y - 0.02, DIAL.z + dist);
         } else {
           const f = dialHigh();
@@ -475,7 +486,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         o.roll = 0;
       },
       look: { place: DIAL_HIGH_PLACE, width: DIAL_HIGH_WIDTH },
-      lookP: { place: 'low' },
+      lookP: { place: LINE_P11.on ? LINE_P11.place : 'low' },
     });
     /** where AI-MIND lands on the twin, its plate high in frame (AIM_*) */
     const twinWhole = (p: boolean) => {
@@ -511,7 +522,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       // the lyric starts where LINE has it (9:16 'low' is 0.83: no hop at the cut) and eases under the twin's housing with the pull
       lookAt: (t, p) => {
         const k = minJerk(seg(t, T.h8Knows + AIM_PULL_FROM, T.h8AI - AIM_PULL_LAND));
-        return p ? { place: lerp(0.83, AIM_UNDER_P, k) } : { place: lerp(DIAL_HIGH_PLACE, AIM_UNDER, k), width: DIAL_HIGH_WIDTH };
+        return p ? { place: lerp(LINE_P11.on ? LINE_P11.place : 0.83, AIM_UNDER_P, k) } : { place: lerp(DIAL_HIGH_PLACE, AIM_UNDER, k), width: DIAL_HIGH_WIDTH };
       },
     });
   } else {
@@ -546,6 +557,14 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       look: { place: DIAL_HIGH_PLACE, width: DIAL_HIGH_WIDTH },
       lookP: { place: 'low' },
     });
+    /** 9:16: where F-DIAL holds and F-PULL starts (LINE_P11: the hook's LINE frame, lens 34) */
+    const fDialP = () => {
+      if (!LINE_P11.on) return { pos: V(DIAL.x + 0.08, DIAL.y + 0.02, DIAL.z + 0.9), target: V(DIAL.x + 0.03, DIAL.y + 0.04, DIAL.z) };
+      const h = 0.36 / ctx.cin.camera.aspect;
+      const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(17));
+      const target = V(DIAL.x + 0.035, DIAL.y + 0.02 - LINE_P11.drop, DIAL.z);
+      return { pos: V(target.x + 0.05, target.y - 0.02, DIAL.z + dist), target };
+    };
     add({
       id: 'F-DIAL',
       t0: T.h7Where - F_LINE_CUT_LEAD,
@@ -555,8 +574,9 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         // face; 9:16 the whole dial. F-PULL starts from exactly here
         const p = portrait();
         if (p) {
-          o.target.set(DIAL.x + 0.03, DIAL.y + 0.04, DIAL.z);
-          o.pos.set(DIAL.x + 0.08, DIAL.y + 0.02, DIAL.z + 0.9);
+          const f = fDialP();
+          o.target.copy(f.target);
+          o.pos.copy(f.pos);
           o.fov = 34;
         } else {
           const f = dialHigh();
@@ -568,7 +588,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         o.roll = 0;
       },
       look: { place: DIAL_HIGH_PLACE, width: DIAL_HIGH_WIDTH },
-      lookP: { place: 'low' },
+      lookP: { place: LINE_P11.on ? LINE_P11.place : 'low' },
     });
     add({
       id: 'F-PULL',
@@ -582,8 +602,8 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         const k1 = minJerk(seg(t, T.h8 + PULL_LEAD, T.h8AI - PULL_LAND));
         // from where F-DIAL holds (16:9: the dial framed high; 9:16: the whole dial)
         const d = dialHigh();
-        const a = p ? V(DIAL.x + 0.08, DIAL.y + 0.02, DIAL.z + 0.9) : d.pos;
-        const ta = p ? V(DIAL.x + 0.03, DIAL.y + 0.04, DIAL.z) : d.target;
+        const a = p ? fDialP().pos : d.pos;
+        const ta = p ? fDialP().target : d.target;
         const f = holdFrame(p);
         o.pos.lerpVectors(a, f.pos, k1);
         // the lens widens with the move from F-DIAL's (no jump in scale at the handoff)
@@ -597,7 +617,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       },
       // the lyric eases down with the pull-back: 9:16 from over the dial to the dark desk front under the pair (clear
       // of the EMERGENCY STOP), 16:9 under the housings
-      lookAt: (t, p) => ({ place: p ? lerp(0.83, PULL_PLACE_P, minJerk(seg(t, T.h8 + PULL_LEAD, T.h8AI - PULL_LAND))) : DIAL_HIGH_PLACE }),
+      lookAt: (t, p) => ({ place: p ? lerp(LINE_P11.on ? LINE_P11.place : 0.83, PULL_PLACE_P, minJerk(seg(t, T.h8 + PULL_LEAD, T.h8AI - PULL_LAND))) : DIAL_HIGH_PLACE }),
     });
   }
   const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[shots.length - 1];

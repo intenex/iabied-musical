@@ -157,6 +157,14 @@ const APERTURE = { core: 0.0035, close: 0.0028, page: 0.0009, room: 0.002 };
  * light against a dimmer hall instead of the even fill flattening it.
  */
 const CORE_KEY = { lux: 7, from: [-130, 35, 60] as const, angle: 0.42, penumbra: 0.9, color: '#fff0dc', fill: 0.34, hall: 0.5 };
+/**
+ * S5/S6/S8 (sweep 10 round 4; `&model11=0` = before): the exhibit's rim, a cool kicker low on the RIGHT and almost in
+ * the plane of the cut face, opposite the warm key. The rods' shadow sides and the blocks' right chamfers take a thin
+ * cool edge; the face itself takes about a tenth of it (it rakes the mill marks). `lux` on a surface that faces it;
+ * `from`: the lamp, core cm from the face's centre (x right, y up, z out: keep z small or it becomes a second key).
+ * S2 keeps its own light (it opens on the wide, whose rim this lamp is).
+ */
+const CORE_RIM = { on: flag10('model11'), lux: 2, from: [150, 26, 16] as const, angle: 0.4, penumbra: 1 };
 /** S5 RODS / S8 SLAM: three-quarters from the right (yaw °, + from the right; pitch ° above), opening at [0] and
  *  easing to [1] in the shot's one slow move (they were square-on, -20 → -8 and 16 → 8: flat bars) */
 const RODS_VIEW = { yaw: [30, 22], pitch: [8, 5] };
@@ -465,6 +473,9 @@ const section: CinemaSection = {
       const R = ROOM_WIDE.rim;
       const c = core.anchor('case');
       st.rim.set(core.group.localToWorld(c.clone().add(V(R.at[0], R.at[1], R.at[2]))), R.lux * wideK, { from: core.group.localToWorld(c.clone().add(V(R.from[0], R.from[1], R.from[2]))), angle: R.angle, penumbra: R.penumbra });
+    } else if (CORE_RIM.on && keyK > 0 && (sh.s === 'S5' || sh.s === 'S6' || sh.s === 'S8')) {
+      const c = core.anchor('center');
+      st.rim.set(core.group.localToWorld(c.clone()), CORE_RIM.lux * keyK, { from: core.group.localToWorld(c.clone().add(V(CORE_RIM.from[0], CORE_RIM.from[1], CORE_RIM.from[2]))), angle: CORE_RIM.angle, penumbra: CORE_RIM.penumbra });
     } else st.rim.off();
     const { f, ap, focus } = camera(st, sh, t, cin.camera.aspect);
     cin.shot(f.pos, f.target, { fov: f.fov, aperture: ap, focus });
