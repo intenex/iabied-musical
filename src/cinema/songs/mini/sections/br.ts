@@ -272,7 +272,7 @@ const CURE_CAM = {
   aperture: 0.012,
 };
 /** 9:16 CURE: where the read-along sits (the bare counter right of the labels, in the film's own pearl type) */
-const CURE_LYRIC_P = { place: 0.82, x: 0.745, width: 0.44 };
+const CURE_LYRIC_P = { place: 0.82, x: 0.75, width: 0.4 };
 /** each label's feed starts this long before its word (find, choose, gets, them-end) and takes `dur` s; `start` = how far the first is out at the cut */
 const CURE_FEED = { dur: 0.36, lead: [0.12, 0.1, 0.05, -0.05], start: 0.55 };
 const CURE_GRADE = { sat: 0.8, exposure: 1.0 };

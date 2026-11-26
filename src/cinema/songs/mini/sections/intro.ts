@@ -48,7 +48,14 @@ const I1_CAM = { pos: new THREE.Vector3(1.15, 0.42, 1.7), pos2: new THREE.Vector
 /** I2/I3/I6 cameras, in the phone's frame: n = out of the screen, up, right (world units: 10 cm) */
 const I2_CAM = { d: 3.9, d2: 3.3, up: -0.42, right: -0.62, fov: 30, fovP: 36, aperture: 0.05 };
 const I3_CAM = { d: 2.6, d2: 2.15, up: -0.12, right: -0.25, fov: 30, fovP: 36, aperture: 0.03 };
-const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.8, toP: 0.86 };
+/** 9:16 SEATS (sweep 10 round 4; `?mnseat=0` on the URL shows the old ones). THE LOG's three opening strips: the first
+ *  two were drawn 'quiet' (0.72 of the size), the smallest type in the film for its first words, and the second and
+ *  third touched the phone's bottom bezel (6.9, 12-14). Now all three are full size in 9:16, I3's strip sits lower
+ *  (`framing`), and I4's push ends a little wider (`fillTo`: the phone's foot stops at 0.845 of the frame, it reached
+ *  0.86) with its three rows a little lower (`montage`) */
+const SEAT_OLD = typeof location !== 'undefined' && location.search.includes('mnseat=0');
+const SEAT_P = SEAT_OLD ? { quiet: true, framing: 0.9, montage: 0.9, fillTo: 0.86 } : { quiet: false, framing: 0.945, montage: 0.918, fillTo: 0.83 };
+const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.8, toP: SEAT_P.fillTo };
 const I5_FILL = { from: 0.92, to: 1.02, fromP: 0.8, toP: 0.86 };
 /** I6: the ease back ends this long before "you." ends, so the camera rests before the cut to v1 (s) */
 const HERE_SETTLE = 0.05;
@@ -259,7 +266,8 @@ const section: CinemaSection = {
     const quiet = shot === 'LOCK' || shot === 'FRAMING';
     // "I'm here for you." is gone as v1's first line comes up (in 9:16 they lay on each other for a moment, 18.3-18.5)
     const gone = st ? { goneBy: st.T.youEnd + LINE_GONE_AFTER } : {};
-    if (P) return { ...VOICES, ...gone, place: shot === 'HI' || shot === 'HERE' ? LYRIC_PLACE_P_CLOSE : LYRIC_PLACE_P, mode: quiet ? 'quiet' : 'full' };
+    // (9:16, sweep 10 round 4: THE LOG's strips at full size, each clear of the phone's foot: SEAT_P)
+    if (P) return { ...VOICES, ...gone, place: shot === 'HI' || shot === 'HERE' ? LYRIC_PLACE_P_CLOSE : shot === 'LOCK' ? LYRIC_PLACE_P : shot === 'FRAMING' ? SEAT_P.framing : SEAT_P.montage, mode: quiet && SEAT_P.quiet ? 'quiet' : 'full' };
     if (shot === 'HERE') return { ...VOICES, ...gone, ...LYRIC_HERE };
     return { ...VOICES, ...gone, place: LYRIC_PLACE, x: LYRIC_X, width: 0.36, mode: quiet ? 'quiet' : 'full' };
   },
