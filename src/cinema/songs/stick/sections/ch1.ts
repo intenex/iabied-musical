@@ -196,7 +196,11 @@ const S4_DIP: Dip = { amt: 0.008, lead: 0.02, rise: 0.12 };
 /** exposure per shot */
 const EXPOSURE: Record<Shot, number> = { S0: 1.05, S1: 1.05, S1b: 1.05, S2: 1.05, S3: 1.05, S4: 1.0, S5: 1.05, S6: 1.1 };
 /** read-along placement per shot: [landscape, portrait] (fraction of frame height) */
-const LYRIC: Record<Shot, [number, number]> = { S0: [0.84, 0.8], S1: [0.84, 0.82], S1b: [0.17, 0.14], S2: [0.17, 0.14], S3: [0.86, 0.84], S4: [0.9, 0.9], S5: [0.84, 0.82], S6: [0.88, 0.88] };
+/** round 4 (`&r4moon=0` shows the before), 9:16: "(and you fall)" sits under the moon in open sky (S1B_SKY_P); at 0.14
+ *  it was printed across the moon, its pad dimming the disc. S2's line keeps the same place, so the hand-over on the
+ *  cut stays in place (with S2 left at 0.14 the next "Point a stick" blurred in a few frames late) */
+const S1B_SKY_P = r4On('moon') ? 0.215 : 0.14;
+const LYRIC: Record<Shot, [number, number]> = { S0: [0.84, 0.8], S1: [0.84, 0.82], S1b: [0.17, S1B_SKY_P], S2: [0.17, S1B_SKY_P], S3: [0.86, 0.84], S4: [0.9, 0.9], S5: [0.84, 0.82], S6: [0.88, 0.88] };
 /** the backing answers' size (the kit's echo is 0.66 of a lead line; this brings it up to phone size) */
 const BACKING_SCALE = 1.8;
 /** samples per sub-frame */
