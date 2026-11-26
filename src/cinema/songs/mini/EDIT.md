@@ -392,6 +392,17 @@ Check the same frames as the skin (29.5, 46.75, 62.7, 177 s in 16:9; 46.75 s in 
 ffmpeg -v info -i before.png -i after.png -lavfi "blend=all_mode=difference,format=gray,bbox=min_val=6" -f null - 2>&1 | grep -o "x1:.*"
 ```
 
+## Look: the pocket's cloth (sweep 10 round 4)
+
+`sections/ch1-pocket.ts` `CLOTH` (ch1 and ch2 POCKET, 52.8-54.0 and 112.4-113.6, both aspects). The pocket was a flat sheet with an even screen of white dots; `--q '&mnpocket=0'` shows it.
+
+- **The weave, at two scales.** `yarn`: `relief` (each thread round: the window's key catches one flank), `wander`, `slub`, `dye` (no two threads alike), `fleck` (how unevenly the white weft surfaces; 0 = the old dot screen), `indigo` and `sat` (the warp's own blue: the old cloth got its colour from the dots, its indigo was near black; `indigo` is also the cloth's level), `weft`, `soft`, `fuzz`. `grain`: `streak` (denim's light and dark runs down the leg; above about 0.2 it reads as corduroy), `cross` (faint bars across; above about 0.08 with the streaks it reads as a check), `wale` (the twill's diagonal rib).
+- **Folds.** `fold`: `broad` (a slow undulation and finer crumples), `mouth` (the shallow fold that follows the pocket's mouth: `at`, `w`, `h`), `whisker` (the creases from the hip), `amt` (how much shade a slope takes), `ao` (the shade in the valleys).
+- **The seam.** `seam`: the hem stands proud down to `edge` by `h`; `shadow` the thin shade on its low side; `pucker` the cloth gathered at each stitch; `thread` the shade under each stitch.
+- **The glow.** `glow`: a bloom spread by the cloth, with round corners (`round`), a wide faint share (`halo`), `in` / `out` its falloff, `flat` and `weave` its level, `uneven`, `tint`.
+
+Everything is fixed in the cloth's own coordinates (nothing animates), so only the camera's drift moves it. After a change look at 53.0, 53.6 and 113.2 in both aspects at full size and watch a two-second clip (52.6-54.6) for crawl in the weave. The read-along sits low on the cloth: keep the cloth under it no brighter than the old one (the band's mean was 43 of 255 in 16:9 and 27 in 9:16 with the line on it).
+
 ## 9:16 seats: the read-along off the phone's furniture (sweep 10 round 4)
 
 In the phone cut, five shots had a line or a label on the phone's bezel, in an app's header or across the printed labels. Each has its own clear band now. `--q '&mnseat=0'` shows the old seats in all five (9:16 only; 16:9 is untouched).

@@ -37,6 +37,38 @@ const PY = [-4.6, 4.8];
  *  the room's light the shirt takes (it sits in the same dim window light as the denim) */
 const WAIST = { top: 2.42, shirt: '#3b3b46', light: 5, loopX: 2.25, loopW: 0.06, loopY: [1.5, 2.52] as [number, number] };
 
+/**
+ * THE CLOTH (sweep 10 round 4; the critic: "a flat sheet of printed dots ... carbon fibre, not cloth"). `?mnpocket=0` on
+ * the URL shows the old flat twill. Four things make it denim: the weave at two scales (`yarn`: each thread round, uneven
+ * and a little astray; `grain`: runs of lighter and darker warp down the leg, faint bars across, the twill's diagonal
+ * rib), soft folds that take the window's light (`fold`), the mouth's hem as a raised seam with a thin shade on its low
+ * side (`seam`), and the phone's glow as a bloom spread by the cloth, no lit rectangle (`glow`). All of it is fixed in
+ * the cloth (a pure function of the cloth's own coordinates): nothing moves but the camera.
+ */
+const CLOTH_OLD = typeof location !== 'undefined' && location.search.includes('mnpocket=0');
+export const CLOTH = {
+  /** the yarns: `relief` how round each thread stands (the key light catches one flank), `wander` how far a thread strays
+   *  from its line (pitches), `slub` thick and thin along a warp thread, `dye` how unevenly the threads took the indigo,
+   *  `fleck` how unevenly the white weft surfaces (0 = every pick a dot: the old dot screen), `fuzz` fine fibre, `indigo`
+   *  the warp's own blue (the old cloth got its colour from the white dots: its indigo was near black), `sat` how blue (1 = the palette's indigo, lower is greyer), `weft` how
+   *  bright a surfacing pick is, `soft` the share of the weave that is always blended away (softer than a dot screen) */
+  yarn: { relief: 0.4, wander: 0.5, slub: 0.3, dye: 0.3, fleck: 0.8, fuzz: 0.1, indigo: 5.6, sat: 0.66, weft: 0.6, soft: 0.2 },
+  /** the larger scale: `streak` denim's grain down the leg (runs of lighter and darker warp), `cross` faint bars across,
+   *  `wale` the twill's diagonal rib as relief */
+  grain: { streak: 0.13, cross: 0.04, wale: 0.14 },
+  /** soft folds (heights in units of 10 cm): `amt` how much shade a slope takes, `broad` the slow undulation and its
+   *  finer crumples, `mouth` the shallow fold that follows the pocket's mouth (`at` and `w` below the hem, `h` its
+   *  height), `whisker` the creases from the hip, `ao` the shade in the valleys */
+  fold: { amt: 1.0, broad: 0.4, mouth: { at: 0.5, w: 0.22, h: 0.1 }, whisker: 0.06, ao: 0.3 },
+  /** the seam at the mouth: the folded hem stands proud down to `edge` (units below the mouth) by `h`; `shadow` the thin
+   *  shade on its low side; `pucker` the cloth gathered at each stitch; `thread` the shade under each stitch */
+  seam: { edge: 0.195, h: 0.03, shadow: 0.4, pucker: 0.2, thread: 0.4 },
+  /** the phone's glow through the cloth: `in` / `out` its falloff inside and past the screen's edge (units), `round` how
+   *  round its corners, `halo` the share that spreads wide and faint past them, `flat` the diffused share, `weave` the share through the gaps, `uneven` how much the cloth's
+   *  thickness breaks it up, `tint` how much the indigo colours it */
+  glow: { in: 0.5, out: 0.5, round: 0.34, halo: 0.3, flat: 0.04, weave: 0.05, uneven: 0.35, tint: 0.45 },
+};
+
 export class Pocket {
   readonly group = new THREE.Group();
   readonly front: THREE.Mesh;
@@ -105,6 +137,40 @@ const float GLOW_IN = ${GLOW.in.toFixed(3)};
 const float GLOW_OUT = ${GLOW.out.toFixed(3)};
 const float GLOW_FLAT = ${GLOW.flat.toFixed(4)};
 const float GLOW_WEAVE = ${GLOW.weave.toFixed(4)};
+#define CLOTH ${CLOTH_OLD ? 0 : 1}
+const float Y_RELIEF = ${CLOTH.yarn.relief.toFixed(3)};
+const float Y_WANDER = ${CLOTH.yarn.wander.toFixed(3)};
+const float Y_SLUB = ${CLOTH.yarn.slub.toFixed(3)};
+const float Y_DYE = ${CLOTH.yarn.dye.toFixed(3)};
+const float Y_FLECK = ${CLOTH.yarn.fleck.toFixed(3)};
+const float Y_FUZZ = ${CLOTH.yarn.fuzz.toFixed(3)};
+const float Y_INDIGO = ${CLOTH.yarn.indigo.toFixed(3)};
+const float Y_WEFT = ${CLOTH.yarn.weft.toFixed(3)};
+const float Y_SOFT = ${CLOTH.yarn.soft.toFixed(3)};
+const float Y_SAT = ${CLOTH.yarn.sat.toFixed(3)};
+const float G_STREAK = ${CLOTH.grain.streak.toFixed(3)};
+const float G_CROSS = ${CLOTH.grain.cross.toFixed(3)};
+const float G_WALE = ${CLOTH.grain.wale.toFixed(3)};
+const float F_AMT = ${CLOTH.fold.amt.toFixed(3)};
+const float F_BROAD = ${CLOTH.fold.broad.toFixed(3)};
+const float F_MOUTH_AT = ${CLOTH.fold.mouth.at.toFixed(3)};
+const float F_MOUTH_W = ${CLOTH.fold.mouth.w.toFixed(3)};
+const float F_MOUTH_H = ${CLOTH.fold.mouth.h.toFixed(3)};
+const float F_WHISK = ${CLOTH.fold.whisker.toFixed(3)};
+const float F_AO = ${CLOTH.fold.ao.toFixed(3)};
+const float S_EDGE = ${CLOTH.seam.edge.toFixed(3)};
+const float S_H = ${CLOTH.seam.h.toFixed(3)};
+const float S_SHADOW = ${CLOTH.seam.shadow.toFixed(3)};
+const float S_PUCKER = ${CLOTH.seam.pucker.toFixed(3)};
+const float S_THREAD = ${CLOTH.seam.thread.toFixed(3)};
+const float B_IN = ${CLOTH.glow.in.toFixed(3)};
+const float B_OUT = ${CLOTH.glow.out.toFixed(3)};
+const float B_ROUND = ${CLOTH.glow.round.toFixed(3)};
+const float B_HALO = ${CLOTH.glow.halo.toFixed(3)};
+const float B_FLAT = ${CLOTH.glow.flat.toFixed(4)};
+const float B_WEAVE = ${CLOTH.glow.weave.toFixed(4)};
+const float B_UNEVEN = ${CLOTH.glow.uneven.toFixed(3)};
+const float B_TINT = ${CLOTH.glow.tint.toFixed(3)};
 uniform vec3 uPhone; uniform vec3 uLight; uniform float uLum, uAmb, uLayer, uPhoneW, uPhoneH;
 uniform vec3 uIndigo, uWeft, uThread, uCopper, uShirt;
 const float WAIST_TOP = ${WAIST.top.toFixed(3)};
@@ -176,6 +242,70 @@ vec3 twill(vec2 uv, out float gap, float wear){
   return mix(c, avg, smoothstep(0.25, 0.6, px));
 }
 
+#if CLOTH
+// the cloth's colour at uv: the same 3/1 twill, made of yarn. Out: gap (the light that passes between the threads),
+// slope (the thread's surface slope in the cloth's plane, for the key light), tone (the grain's light and dark runs)
+vec3 cloth(vec2 uv, out float gap, out vec2 slope, out float tone, float wear){
+  vec2 g0 = uv / ${PITCH.toFixed(4)};
+  float px = length(fwidth(g0));
+  // the threads stray a little from their lines, together (a smooth bend: no thread tears)
+  vec2 g = g0 + Y_WANDER * (vec2(vn(g0 * vec2(0.31, 0.11) + 3.1), vn(g0 * vec2(0.11, 0.31) + 9.7)) - 0.5);
+  vec2 cell = floor(g), f = fract(g);
+  float d = mod(cell.x - cell.y, 4.0);
+  bool warpUp = d > 0.5;
+  // each warp thread: thick and thin along its length, its own take of the dye
+  float id = h21(vec2(cell.x, 7.0));
+  float wid = 1.0 - Y_SLUB * (0.5 - vn(vec2(cell.x * 1.93, g.y * 0.045)));
+  float fx = clamp((f.x - 0.5) / wid + 0.5, 0.0, 1.0);
+  float aw = sin(fx * 3.14159);
+  float ae = sin(f.y * 3.14159);
+  float slub = 0.78 + 0.32 * vn(vec2(cell.x * 0.37, uv.y * 9.0));
+  // the grain: runs of lighter and darker warp down the leg, faint bars across
+  tone = (1.0 + G_STREAK * (2.0 * (vn(vec2(g0.x * 0.23, g0.y * 0.012) + 1.3) - 0.5) + 1.4 * (vn(vec2(g0.x * 0.71, g0.y * 0.031) + 8.2) - 0.5))) * (1.0 + G_CROSS * 2.0 * (vn(vec2(g0.x * 0.017, g0.y * 0.4) + 6.1) - 0.5));
+  // (the dyed yarn is a muted blue: a share of its own grey)
+  vec3 dyed = mix(vec3(dot(uIndigo, vec3(0.2126, 0.7152, 0.0722))), uIndigo, Y_SAT) * Y_INDIGO;
+  vec3 ind = dyed * slub * tone * (1.0 + Y_DYE * 2.0 * (id - 0.5));
+  // ring-dyed yarn: abrasion lifts the indigo off the top of the floats
+  ind = mix(ind, uWeft * 0.62 * Y_WEFT, wear * (0.35 + 0.65 * aw));
+  // the white weft surfaces between the floats, unevenly: some picks barely show
+  float show = 1.0 - Y_FLECK * smoothstep(0.2, 0.85, h21(cell + 13.0));
+  vec3 c = warpUp ? ind * (0.55 + 0.45 * aw) : mix(ind * 0.5, uWeft * 0.78 * Y_WEFT, show) * (0.55 + 0.45 * ae);
+  // fine fibre
+  c *= 1.0 + Y_FUZZ * (vn(uv * 140.0) + vn(uv * 61.0 + 5.0) - 1.0);
+  // each thread is round, and the floats line up into the twill's diagonal rib
+  slope = (warpUp ? vec2(cos(fx * 3.14159), 0.0) : vec2(0.0, 0.7 * cos(f.y * 3.14159))) * Y_RELIEF;
+  slope += G_WALE * -sin((g.x - g.y - 2.5) * 1.5708) * vec2(0.707, -0.707);
+  gap = 1.0 - aw * ae;
+  // fade to the average where the threads are below a few pixels (no moire)
+  float fade = smoothstep(0.25, 0.65, px);
+  vec3 avg = mix(dyed * 0.78, uWeft * 0.7 * Y_WEFT, 0.1 + 0.45 * wear) * tone;
+  slope *= 1.0 - fade;
+  gap = mix(gap, 0.6, fade);
+  return mix(c, avg, max(fade, Y_SOFT));
+}
+// the cloth's soft relief at p (units of 10 cm): slow undulation with finer crumples, the creases from the hip, and on the
+// front panel the shallow fold along the mouth and the hem's double layer
+float foldH(vec2 p, bool front){
+  float h = F_BROAD * (fbm(p * 0.42 + 2.0) - 0.5);
+  for (int i = 0; i < 3; i++){
+    float fi = float(i);
+    float yy = -1.6 - fi * 0.35 + 0.25 * p.x;
+    h += F_WHISK * exp(-pow((p.y - yy) / 0.11, 2.0)) * smoothstep(1.6, -0.6, p.x) * (0.6 + 0.4 * vn(p * 4.0 + fi));
+  }
+  if (front){
+    float ed = mouthY(p.x) - p.y;
+    h += F_MOUTH_H * exp(-pow((ed - F_MOUTH_AT) / F_MOUTH_W, 2.0));
+    h += S_H * smoothstep(S_EDGE + 0.03, S_EDGE - 0.03, ed);
+  }
+  return h;
+}
+// the phone's outline with round corners (for the glow)
+float phoneRound(vec2 p){
+  vec2 d = abs(p - uPhone.xy) - (vec2(uPhoneW, uPhoneH) * 0.5 - B_ROUND);
+  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - B_ROUND;
+}
+#endif
+
 void main(){
   vec2 p = vP.xy;
   float my = mouthY(p.x);
@@ -194,7 +324,12 @@ void main(){
   }
   float wear = clamp(0.25 * mott + whisk + (front ? 0.55 * exp(-edgeD / 0.09) : 0.0), 0.0, 1.0);
   float gap;
+#if CLOTH
+  vec2 slope; float tone;
+  vec3 alb = cloth(p, gap, slope, tone, wear);
+#else
   vec3 alb = twill(vec2(p.x + vP.z * 0.0, p.y), gap, wear);
+#endif
   // the waistband on the facing: a separate band with its own seams
   float wb = smoothstep(1.62, 1.6, p.y) * smoothstep(2.38, 2.4, p.y);
   if (!front && p.y > 1.55){ alb *= 0.9; }
@@ -214,8 +349,25 @@ void main(){
   // ---------------- light
   // the room: almost nothing (a cool window fill from the left, a warmer bounce from below)
   vec3 Nn = normalize(vN);
+#if CLOTH
+  // the folds and the threads turn the surface: the key rakes across them
+  float H = foldH(p, front);
+  vec2 gH = vec2(foldH(p + vec2(0.03, 0.0), front) - H, foldH(p + vec2(0.0, 0.03), front) - H) / 0.03;
+  vec3 Nf = normalize(vec3(Nn.x - F_AMT * gH.x - slope.x, -F_AMT * gH.y - slope.y, Nn.z));
+  float valley = 1.0 - F_AO * smoothstep(0.02, -0.1, H);
+  // a cool window key from the upper left, a faint warm bounce from below
+  float key = 0.32 * uAmb * (0.26 + 0.74 * max(0.0, dot(Nf, normalize(vec3(-0.7, 0.45, 0.55))))) * valley;
+  if (front){
+    // the seam: the cloth gathers at each stitch; the hem throws a thin shade on its low side; each stitch has its own
+    float inHem = smoothstep(S_EDGE, S_EDGE - 0.03, edgeD);
+    float hole = 0.5 + 0.5 * cos(6.28318 * (p.x * 0.8 + p.y * 0.6) / 0.055);
+    key *= 1.0 - S_PUCKER * inHem * hole;
+    key *= 1.0 - S_SHADOW * exp(-pow((edgeD - S_EDGE - 0.022) / 0.024, 2.0));
+  }
+#else
   // a cool window key from the upper left (it rakes across the twill), a faint warm bounce from below
   float key = 0.32 * uAmb * (0.3 + 0.7 * max(0.0, dot(Nn, normalize(vec3(-0.7, 0.45, 0.55)))));
+#endif
   vec3 amb = vec3(0.42, 0.55, 0.9) * key + vec3(0.06, 0.04, 0.05) * 0.04 * uAmb;
   // the phone's screen faces +z: below the mouth it lights the front panel from inside, so the light comes
   // THROUGH the weave (more where the threads part)
@@ -227,9 +379,21 @@ void main(){
     float under = step(p.y, my);
     // the screen sits a centimetre behind the panel, so its light arrives diffused: brightest over the middle of
     // the screen, falling off softly past its edges (no hard-edged card), and mostly through the gaps in the weave
+#if CLOTH
+    // (the cloth spreads it: a bloom with round corners, a little uneven where the cloth is thicker, tinted by the indigo)
+    float dR = phoneRound(p);
+    float soft = smoothstep(B_OUT, -B_IN, dR);
+    soft = soft * soft * (3.0 - 2.0 * soft);
+    float halo = smoothstep(B_OUT * 2.0, -B_IN, dR);
+    soft = mix(soft, halo * halo, B_HALO);
+    float thick = 1.0 + B_UNEVEN * 2.0 * (fbm(p * 5.0 + 1.7) - 0.5);
+    vec3 through = mix(vec3(1.0), uIndigo / max(uIndigo.b, 0.001) * 1.6, B_TINT);
+    trans = L * through * soft * under * (B_FLAT + B_WEAVE * gap) * thick * tone * (0.6 + 0.4 * (1.0 - wear));
+#else
     float soft = smoothstep(GLOW_OUT, -GLOW_IN, box);
     soft *= soft;
     trans = L * soft * under * (GLOW_FLAT + GLOW_WEAVE * gap * gap) * (0.6 + 0.4 * (1.0 - wear));
+#endif
     trans *= mix(1.0, 1.0, inPocket);
   }
   // the light that escapes the mouth: onto the hem and the facing just above it, near the phone
@@ -240,6 +404,13 @@ void main(){
   else spill = exp(-max(above, 0.0) / 0.32) * nearX * 0.22 * step(-0.2, above);
   spill *= 0.35 + 0.65 * phoneTopBelowMouth;
   col = alb * (amb + L * spill * 0.6) + trans;
+#if CLOTH
+  // each stitch lies on the cloth: a thin shade under it
+  float stSh = front
+    ? (exp(-pow((edgeD - 0.083) / 0.009, 2.0)) + exp(-pow((edgeD - 0.153) / 0.009, 2.0))) * dash
+    : (exp(-pow((p.y - 1.647) / 0.009, 2.0)) + exp(-pow((p.y - 2.327) / 0.009, 2.0))) * dash;
+  col *= 1.0 - S_THREAD * stSh;
+#endif
   col += uThread * stitch * (amb * 2.5 + L * (spill * 0.9 + 0.02));
   col += alb * hem * (amb * 1.5 + L * spill * 0.5) * 0.6;
   // above the waistband: your shirt, a dark knit in soft folds, a shadow under the band's rolled top edge
