@@ -90,13 +90,81 @@ export function poseOpening(W: World, cin: Cinema, t: number) {
 
 /** R3, the stocked freezer behind the tower: its inside colour (muted mint), its light, and the dimmer level for macro shots */
 export const HERO_LOOK = { caseTint: '#8FCDB9', glowColor: '#EAF6FF', glow: 1.1, glowClose: 0.55, backlight: 14, macroKey: { area: 0.35, spot: 2.2 } };
+/**
+ * THE TOWER CLOSE-UPS' COLD (sweep 10 round 4; `&coldcone=0` on the studio URL shows the before).
+ * Every close-up of the cone tower (ch1 BEAUTY, STACK, TAG, GOT; ch2 TOWER; ch3 both TOWERs) was two stops over the
+ * aisle shots on either side of it, so each chorus flashed white on the cut in and black on the cut out, and the
+ * scoops went chalky. The white was one light: the 0.6 x 1.2 m soft panel inside the freezer (`W.back`), at 14, meant
+ * as the tower's rim, flooding the shelves, the tubs and the open door's glass. Now the freezer behind the tower is
+ * the aisle's dark teal, lit by its own shelf strips; the key still comes from the upper left of the lens; the rim
+ * is two tight spots from inside the freezer in one cold colour, which reach the tower and nothing else. Light and
+ * set only: no tint is laid over the frame.
+ *   caseTint   R3's paint behind the tower (before: HERO_LOOK.caseTint, a pale mint)
+ *   glow       the freezer's own light in the close-ups: back panel, shelves, shelf strips, tubs (before: glowClose)
+ *   glowColor  its colour (the cold of a freezer tube)
+ *   setLight   the aisle's own light in the close-ups, all three choruses (before: 0.55 in ch1, 1 in ch2 and ch3)
+ *   fog        cold fog out of the open door behind the tower (before: 0.45)
+ *   key        x the shot's key (the soft box and the tight spot together)
+ *   rim        the two rim spots from inside the freezer: their one cold colour (before: a pink and a mint gel) and
+ *              x their power. ch3's second TOWER keeps its own gels and their power (pink, and the AI's blue on its
+ *              far side)
+ *   wash       the soft panel inside the freezer (before: 14, the white veil). Above about 3 the shelves go pale again
+ *   bloom      the lens's bloom in the close-ups (before: 0.18)
+ *   exposure   x the chorus's exposure in the close-ups (1 = the aisle's own: keep it there)
+ * Look-dev: `&coldcone=wash:4,rimK:2,caseTint:1E5A60` tries values in one probe without an edit.
+ */
+const COLD_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('coldcone');
+export const CONE_COLD = {
+  on: COLD_Q !== '0',
+  caseTint: '#1E5A60',
+  glow: 0.32,
+  glowColor: '#D2EEFF',
+  setLight: 0.5,
+  fog: 0.15,
+  key: 1,
+  rim: { color: '#C4E8FF', k: 1.8 },
+  wash: 0.5,
+  bloom: 0.12,
+  exposure: 1,
+};
+if (COLD_Q && COLD_Q.includes(':'))
+  for (const kv of COLD_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    const C = CONE_COLD as unknown as Record<string, unknown>;
+    if (k === 'rimK') CONE_COLD.rim.k = Number(v);
+    else if (k === 'rimColor') CONE_COLD.rim.color = '#' + v;
+    else if (typeof C[k] === 'number') C[k] = Number(v);
+    else if (typeof C[k] === 'string') C[k] = '#' + v;
+  }
+/** R3's door state in a tower close-up (`close`) or a wider shot */
+export function heroCase(close: boolean): { glow: number; glowColor: THREE.ColorRepresentation; tint: THREE.ColorRepresentation } {
+  if (close && CONE_COLD.on) return { glow: CONE_COLD.glow, glowColor: CONE_COLD.glowColor, tint: CONE_COLD.caseTint };
+  return { glow: close ? HERO_LOOK.glowClose : HERO_LOOK.glow, glowColor: HERO_LOOK.glowColor, tint: HERO_LOOK.caseTint };
+}
+/** the tower close-ups' share of CONE_COLD on a rig that is already lit (call it last): the key, the cold rim spots
+ *  (`ownGels`: the shot keeps its own rim colours), the freezer's soft panel (`washK`: x its power) */
+export function coldTower(W: World, washK = 1, ownGels = false) {
+  if (!CONE_COLD.on) return;
+  W.key.intensity *= CONE_COLD.key;
+  W.keySpot.intensity *= CONE_COLD.key;
+  if (!ownGels) {
+    W.rimA.color.set(CONE_COLD.rim.color);
+    W.rimB.color.set(CONE_COLD.rim.color);
+    W.rimA.intensity *= CONE_COLD.rim.k;
+    W.rimB.intensity *= CONE_COLD.rim.k;
+  }
+  W.back.color.set(CONE_COLD.rim.color);
+  W.back.intensity = CONE_COLD.wash * washK;
+}
 /** the product key for a tower macro: the soft box (area) dimmed, a tight spot on the product, the cold backlight from R3 */
 export function lightTower(W: World, tgt: THREE.Vector3, k = 1, rimCol?: [THREE.ColorRepresentation, THREE.ColorRepresentation]) {
   lightProduct(W, tgt, k, rimCol);
   W.key.intensity *= HERO_LOOK.macroKey.area;
   W.keySpot.color.set('#FFF6EE');
   aimSpot(W.keySpot, W.key.position, tgt, HERO_LOOK.macroKey.spot * k, 0.16);
+  W.back.color.set(IC.freezer);
   W.back.intensity = HERO_LOOK.backlight;
+  coldTower(W, 1, rimCol !== undefined);
 }
 /** tower scale: a scoop of radius 1 → metres (a generous 4.2 cm scoop) */
 export const TOWER_S = 0.042;

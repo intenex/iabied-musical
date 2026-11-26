@@ -8,7 +8,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { AISLE_W, DOOR_H, DOOR_W, type DoorState } from '../../../heroes/ic-aisle.ts';
 import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { ChorusTimes } from './ch-time.ts';
-import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, FROST_PLACE, HERO_LOOK, TOWER_S, TINT, type World } from './ch-set.ts';
+import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, heroCase, CONE_COLD, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, FROST_PLACE, TOWER_S, TINT, type World } from './ch-set.ts';
 import { EXHIBIT_DOORS, EXHIBIT_ORDER, EXHIBIT_TINT, EX_TAG, NEXT_DOOR, NEXT_STICKER, Sticker, exhibitTagPivot, type ExhibitKey } from './ch-exhibits.ts';
 import { IC } from '../palette.ts';
 import { CHORUS } from '../copy.ts';
@@ -468,7 +468,8 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
   const heroOpen = T.v === 2 ? HERO_OPEN3 : opened(T.ice1 - 0.05);
   const wide = sp.shot === 'open' || sp.shot === 'slam' || sp.shot === 'rowfrost';
   const towerShot = sp.shot === 'tower2' || sp.shot === 'tower3' || sp.shot === 'towerAi';
-  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, glow: towerShot ? HERO_LOOK.glowClose : HERO_LOOK.glow, glowColor: HERO_LOOK.glowColor, tint: HERO_LOOK.caseTint, fogOut: heroOpen * (wide ? 1 : 0.45) });
+  // (the tower close-ups: CONE_COLD's dark teal case behind the tower, less fog over its shelves; ch-set.ts)
+  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, ...heroCase(towerShot), fogOut: heroOpen * (wide ? 1 : towerShot && CONE_COLD.on ? CONE_COLD.fog : 0.45) });
   if (sp.shot === 'open' || sp.shot === 'slam') {
     for (let k = 0; k < 5; k++)
       for (const side of ['R', 'L'] as const) {
@@ -544,7 +545,9 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     const k = (AISLE_W / 2 + 0.02 - eye.x) / (s.x - eye.x);
     fd.halo = { y: lerp(eye.y, s.y, k), z: lerp(eye.z, s.z, k), r: END_FROST.halo.r, amt: END_FROST.halo.amt * fd.dense!, color: IC.cherenkov };
   }
-  W.aisle.update({ t, mode: night, light: T.v === 2 ? 1 + 0.35 * hit(t, T.ice1, 0.6) : 1, nightTube: 2, flicker: 0.8, reflect: !close, doors });
+  // (the tower close-ups: the aisle's own light is CONE_COLD's, as in ch1)
+  const towerClose = (sp.shot === 'tower2' || sp.shot === 'tower3' || sp.shot === 'towerAi') && CONE_COLD.on;
+  W.aisle.update({ t, mode: night, light: towerClose ? CONE_COLD.setLight : T.v === 2 ? 1 + 0.35 * hit(t, T.ice1, 0.6) : 1, nightTube: 2, flicker: 0.8, reflect: !close, doors });
   const rim = V3(1, 0.35, 0.15);
   // our tower: finished; in ch2 the cherry lands on "cream"
   const cherryAt = T.v === 1 ? T.cream6 + LAND_AFTER : -10;
@@ -686,9 +689,10 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
   if (sp.shot === 'tower2' || sp.shot === 'tower3' || sp.shot === 'towerAi') {
     G.aberration = 0.2;
     G.halation = 0.08;
-    G.bloom = 0.18;
+    G.bloom = CONE_COLD.on ? CONE_COLD.bloom : 0.18;
     G.saturation = 1.12;
     G.contrast = 1.12;
+    if (CONE_COLD.on) G.exposure = g.exposure * CONE_COLD.exposure;
   }
   if (sp.shot === 'rail' && ctx.cin.portrait) G.exposure = g.exposure * RAIL_INS.exposure[sp.ins ?? 0];
   if (sp.shot === 'next') {
