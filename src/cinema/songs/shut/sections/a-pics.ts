@@ -189,6 +189,10 @@ export const LINE: StuntSpacing = {
   threshold: 0.42,
 };
 let measurer: CanvasRenderingContext2D | null = null;
+/** kana, CJK ideographs and full-width punctuation: a line with any keeps its ink inside the picture (stuntPlan) */
+const CJK_LINE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/;
+/** rows a Japanese or Chinese line's ink stays clear of the picture's top and bottom */
+const CJK_CLEAR = 0.25;
 export function stuntLine(p: Picture, L: Pick<Layout, 'cells'>, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, S: StuntSpacing = LINE): boolean {
   const plan = stuntPlan(p, L, text, box, ink, S);
   plan?.draw();
@@ -207,8 +211,31 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
   const font = (px: number) => `${S.weight} ${px}px "Big Shoulders Display"`;
   measurer.font = font(REF);
   const cap = measurer.measureText('H').actualBoundingBoxAscent / REF;
+  // a Japanese or Chinese line (round 5): its glyphs stand taller than a capital and hang under the baseline, so at
+  // the caps' size they inked past the picture's top and bottom in 16:9 ("が", "造" of the thesis). Such a line keeps
+  // the caps' size and baseline while its ink stays inside the picture (a quarter row clear); otherwise it moves up or
+  // down, and if it is still too tall it shrinks to the picture's height. Latin lines are untouched.
+  let span = cap,
+    base = y1;
+  if (CJK_LINE.test(text)) {
+    let asc = 0,
+      desc = 0;
+    for (const g of gl) {
+      const m = measurer.measureText(g.ch);
+      asc = Math.max(asc, m.actualBoundingBoxAscent / REF);
+      desc = Math.max(desc, m.actualBoundingBoxDescent / REF);
+    }
+    const lo = CJK_CLEAR,
+      hi = p.h - CJK_CLEAR;
+    const top = y1 - (asc * rows) / cap,
+      bot = y1 + (desc * rows) / cap;
+    if (bot - top > hi - lo) {
+      span = ((asc + desc) * rows) / (hi - lo);
+      base = hi - (desc * rows) / span;
+    } else base = y1 + Math.max(0, lo - top) - Math.max(0, bot - hi);
+  }
   // metrics at REF px → rows down / cells across at the size whose caps fill the box's rows (stretch 1)
-  const toRows = rows / (cap * REF),
+  const toRows = rows / (span * REF),
     toCols = toRows * p.aspect;
   // short letters take the stunt's block capitals (sd-block-alphabet): each pixel on whole cells, the counters open
   const block = rows <= BLOCK_ROWS && blockLine(text);
@@ -219,8 +246,8 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
     }
     const m = measurer!.measureText(g.ch);
     // the rows the glyph inks (a comma's tail may hang a row under the box; past that it is just cut)
-    const r0 = Math.max(y0, Math.floor(y1 - m.actualBoundingBoxAscent * toRows + 0.4));
-    const r1 = Math.max(r0 + 1, Math.min(y1 + 1, Math.ceil(y1 + m.actualBoundingBoxDescent * toRows - 0.4)));
+    const r0 = Math.max(y0, Math.floor(base - m.actualBoundingBoxAscent * toRows + 0.4));
+    const r1 = Math.max(r0 + 1, Math.min(y1 + 1, Math.ceil(base + m.actualBoundingBoxDescent * toRows - 0.4)));
     return { l: m.actualBoundingBoxLeft * toCols, w: (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * toCols, r0, r1 };
   });
   const X0 = Math.max(0, Math.ceil(box.x)),
@@ -298,11 +325,11 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
           gl.forEach((g, i) => drawBlockGlyph(c, g.ch, xs[i], y0, best!.w[i], rows, kx, ky));
           return;
         }
-        c.font = font((rows * ky) / cap);
+        c.font = font((rows * ky) / span);
         c.textBaseline = 'alphabetic';
         gl.forEach((g, i) => {
           c.setTransform(sx, 0, 0, 1, (xs[i] + sx * met[i].l) * kx, 0);
-          c.fillText(g.ch, 0, y1 * ky);
+          c.fillText(g.ch, 0, base * ky);
         });
         c.setTransform(1, 0, 0, 1, 0, 0);
       },
