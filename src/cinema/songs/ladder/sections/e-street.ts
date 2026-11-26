@@ -31,6 +31,15 @@ export const STREET = {
 
 /** the hero block across the street (index 0 of side A): the building the world tower stands on, 10 storeys over a
  *  tall ground floor, 7 bays (28 m: ld-night's centre building, x −14…14), its roof at world y = 3.0 */
+/**
+ * THE WET WALL UNDER THE SIX LIT ROOMS (sweep 10, round 4; critic 4's second gap: lit windows on a wall with no
+ * wetness). `gain` = how brightly the wet streaks under a hero window's sill carry the room's light (x lamplight),
+ * `fall` = how fast that dies down the wall (per metre; each streak's own length varies round it), `perM` = streaks a
+ * metre of wall. Only the six hero cells; every other window's wall is as it was. `?winlook=0` = none.
+ */
+export const WALL_WET = { gain: 0.034, fall: 1.3, perM: 17 };
+const wallWetOn = () => !(typeof location !== 'undefined' && location.search.includes('winlook=0'));
+
 export const HERO = {
   x: 0,
   bays: 7,
@@ -176,6 +185,7 @@ precision highp float;
 precision highp int;
 uniform float uTime, uLit, uExposure, uFog, uStreet, uSky;
 uniform vec3 uLamp, uHaze, uSodium, uCool;
+uniform float uWallWet; // WALL_WET.gain (0 = the wall as it was)
 uniform vec4 uHero[8];  // hero cells on building 0: (floor index from 0, bay, -, active)
 uniform float uHeroDoor; // 1: the hero block's door bay is 3D (leave the wall plain there)
 uniform vec4 uLantern;   // the hero door's lantern (street coords xyz, power): a warm pool on the wall
@@ -410,6 +420,16 @@ void main(){
           // wet brick glints in the window's light
           float gl = smoothstep(0.82, 0.97, vhash(floor(vec2(u, v) * vec2(36.0, 52.0))));
           col += uLamp * 0.05 * gl * spill * spill;
+          if (heroCell && uWallWet > 0.0){
+            // WALL_WET: under a lit room the water off the sill runs down the brick in streaks that carry its light
+            float sx = u * ${WALL_WET.perM.toFixed(1)}; float si = floor(sx); float sf = fract(sx); sf = sf * sf * (3.0 - 2.0 * sf);
+            float streak = smoothstep(0.55, 0.98, mix(vhash(vec2(si, 3.0)), vhash(vec2(si + 1.0, 3.0)), sf));
+            float len = 0.6 + 2.2 * mix(vhash(vec2(si, 8.0)), vhash(vec2(si + 1.0, 8.0)), sf); // each run dies at its own height
+            float inx = smoothstep(-0.3, 0.1, wx) * smoothstep(winW + 0.3, winW - 0.1, wx);
+            float down = wy < -0.1 ? exp((wy + 0.1) * ${WALL_WET.fall.toFixed(2)} * len) * smoothstep(-0.1, -0.22, wy) * smoothstep(-sill, -sill + 0.45, wy) : 0.0; // gone by the cell's foot
+            float mortar = 0.7 + 0.3 * vhash(floor(vec2(u * 9.0, v * 13.5)));
+            col += uLamp * uWallWet * (streak * 0.8 + 0.2) * inx * down * mortar;
+          }
         }
       }
     }
@@ -563,7 +583,7 @@ export class Street {
     this.bmat = new THREE.ShaderMaterial({
       vertexShader: BLDG_VERT,
       fragmentShader: BLDG_FRAG,
-      uniforms: { ...common(), uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) } },
+      uniforms: { ...common(), uWallWet: { value: wallWetOn() ? WALL_WET.gain : 0 }, uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) } },
     });
     const mesh = new THREE.InstancedMesh(geo, this.bmat, n);
     const m = new THREE.Matrix4();
