@@ -139,6 +139,37 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number; lx?: number; lw?: number
 const GRADE = { exposure: 1.0 };
 /** I6's grade: the close on her and the rule card under the follow spot, all cream: with the show's bloom it was a halo and the card's ink washed out (sweep 8) */
 const I6_GRADE = { exposure: 0.74, bloom: 0.14, halation: 0.05 };
+/**
+ * I6 (sweep 10 r4, the critic's first lift): the hostess's first close-up is photographed in her own set. It was on
+ * black: the parted curtain stayed open behind her (backstage), under the flat front follow spot.
+ *   closeAt / closeDur   the strand curtain falls closed behind her this long after "hostess" (she is 0.6 m clear of
+ *                        it by then), so the close has the gold strands behind her, out of focus, and the set is
+ *                        whole again for I7 and chorus 1
+ *   follow               the follow spot's level in I6 (was 1.5: flat and frontal)
+ *   fill                 the right front-of-house bank's share: the left bank is the key (from camera left), the
+ *                        right side of her face falls into a soft shade
+ *   rim                  a warm back light from upstage right, high (stage-local `pos`, aimed `aimY` m up her):
+ *                        it edges the beehive, her shoulder and the card's top
+ *   exposure             I6's exposure (of the show's grade) with these lights
+ *   up, mid, aperture    the curtain a stop under her and out of focus
+ * `&qzclose=0` on the studio URL shows the old close on black.
+ */
+const I6_SET = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzclose') !== '0',
+  closeAt: 0.65,
+  closeDur: 0.6,
+  follow: 0.8,
+  fill: 0.3,
+  rim: { pos: new THREE.Vector3(2.0, 3.9, -2.85), aimY: 1.7, color: '#FFE4BE', power: 3.6, angle: 0.3 },
+  exposure: 0.86,
+  /** the upstage and midstage banks' share in I6: the curtain behind her sits a stop under her */
+  up: 0.38,
+  mid: 0.6,
+  /** I6's lens opening (was 0.012): the strands and the pennants' bulbs go soft behind her; the card stays in focus */
+  aperture: 0.022,
+  /** the focus sits this share of the way from the card to her eyes (0: on the card, as before) */
+  focusToEyes: 0.45,
+};
 
 // ---------------------------------------------------------------- state
 interface State {
@@ -236,7 +267,9 @@ const section: CinemaSection = {
     const yesFlare = hit(t, T.yes, 0.35) * YES_FLARE;
     // the follow spot on the curtain from "Please", then on the hostess; the curtain parts on "hostess!"
     const followOn = smooth(seg(t, T.please - 0.15, T.please + 0.1));
-    const cu = (x: number) => smooth(seg(x, T.hostess - 0.05, T.hostess + CURTAIN_DUR));
+    // (I6_SET: the strands fall closed again once she is through)
+    const cu = (x: number) =>
+      smooth(seg(x, T.hostess - 0.05, T.hostess + CURTAIN_DUR)) * (I6_SET.on ? 1 - smooth(seg(x, T.hostess + I6_SET.closeAt, T.hostess + I6_SET.closeAt + I6_SET.closeDur)) : 1);
     const curtain = cu(t);
     const curtainV = (cu(t + 0.02) - cu(t - 0.02)) / 0.04;
     const applause = t >= T.hostess ? (Math.sin((t - T.hostess) * Math.PI * 2 * APPLAUSE_HZ) > -0.2 ? 1 : 0.15) : 0;
@@ -323,8 +356,8 @@ const section: CinemaSection = {
       pos = mid.clone().add(c.off).add(new THREE.Vector3(0, 0, -I6_PUSH[k] * u));
       tgt = mid;
       fov = c.fov;
-      aperture = 0.012;
-      focus = pos.distanceTo(card);
+      aperture = I6_SET.on ? I6_SET.aperture : 0.012;
+      focus = I6_SET.on ? lerp(pos.distanceTo(card), pos.distanceTo(st.hostess.anchor('eyes')), I6_SET.focusToEyes) : pos.distanceTo(card);
     } else {
       const u = easeInOutCubic(seg(t, SKEP_AT, T.end));
       const c = I7_CAM[k];
@@ -338,10 +371,12 @@ const section: CinemaSection = {
     st.rule.update(st.hostess.grip('L'), shot === 'I6', pos.clone(), 1);
 
     // ---- the studio
+    const i6set = I6_SET.on && shot === 'I6';
     S.update(cin, {
       t,
       ...studioBeat(ctx.clock, t),
-      lights: { ...lights, follow: followOn * (t > T.hostess + 0.3 ? 1.5 : 1) },
+      lights: { ...lights, follow: followOn * (i6set ? I6_SET.follow : t > T.hostess + 0.3 ? 1.5 : 1), ...(i6set ? { fohR: I6_SET.fill, up: lights.up * I6_SET.up, mid: lights.mid * I6_SET.mid } : {}) },
+      ...(i6set ? { special: { pos: I6_SET.rim.pos, target: hpos.clone().setY(I6_SET.rim.aimY), color: I6_SET.rim.color, power: I6_SET.rim.power, angle: I6_SET.rim.angle } } : {}),
       follow: { target: t < T.hostess + 0.3 ? new THREE.Vector3(0, 1.4, STUDIO.slots.curtain.z) : hpos.clone().setY(1.0), radius: t < T.hostess + 0.3 ? 1.3 : 1.0 },
       bulbs: t < T.its ? 0 : 1,
       chase: t < T.yes ? 0.2 : 0.85,
@@ -358,7 +393,7 @@ const section: CinemaSection = {
     });
     gradeStudio(cin, GRADE);
     if (shot === 'I1') cin.grade.vignette = 0.55;
-    if (shot === 'I6') Object.assign(cin.grade, { exposure: cin.grade.exposure * I6_GRADE.exposure, bloom: I6_GRADE.bloom, halation: I6_GRADE.halation });
+    if (shot === 'I6') Object.assign(cin.grade, { exposure: cin.grade.exposure * (I6_SET.on ? I6_SET.exposure : I6_GRADE.exposure), bloom: I6_GRADE.bloom, halation: I6_GRADE.halation });
     cin.grade.bloom += hit(t, T.yes, 0.4) * 0.3;
   },
 
