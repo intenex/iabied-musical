@@ -70,7 +70,7 @@ The fans past the near rows, as an aerial or a shot across the pitch sees them (
 
 | To change | Constant | Notes |
 |---|---|---|
-| The lap that covers the tread | `FAR_FOLK.lap` (`w` across both thighs, `h` thick, `len` forward from the hips, m; `r` the mid fans' thigh) | Far fans: one slab; mid fans: two thighs. It stands up with the fan (the wave). It takes `CROWD_SHADE.lap`'s shade: laps darker than heads |
+| The lap that covers the tread | `FAR_FOLK.lap` (`w` across both thighs, `h` thick, `len` forward from the hips, m) | One slab of ten vertices on the far and the mid fans (two sculpted thighs on the mid fans cost 1.4 to 1.7 times the frame in a wide). It stands up with the fan (the wave). It takes `CROWD_SHADE.lap`'s shade: laps darker than heads |
 | A far fan's shoulders | `FAR_FOLK.trunk` (sides) | The trunk is closed over sloping shoulders, so the key from above has a top to land on |
 | Hair on far heads | `FAR_FOLK.hair` (`y` m above the head's centre where the hairline sits at the sides, `back` how far it drops behind, `front` how far the fringe rises) | Painted on the head; the mid fans' hair cap sits over it. Near fans keep their sculpted hair |
 | How narrow the clothes' palette is | `FAR_FOLK.narrow` (0 = near black to near white, 1 = one tone), `tone` (the linear reflectance they gather round) | At 0.6 the range is about ten to one (it was 170 to one). Raise `tone` and the resting crowd gets lighter: check the first picture's lyric-free frames and the wide at 22 |

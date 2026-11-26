@@ -117,8 +117,8 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
  * showed between every two rows (the stripes), nothing had shoulders to catch the key, and jackets from near black to
  * near white sat side by side at a pixel each (the dither). Now a far fan is a head with hair over shoulders with a
  * top, sitting with a lap that covers the tread, in clothes from a narrow palette:
- *   lap        the thighs: `w` across both, `h` thick, `len` forward from the hips (m); far fans one slab, mid fans two
- *              thighs of `r` (the near fans have had legs since sweep 9). In the lap's shade (CROWD_SHADE.lap)
+ *   lap        the thighs as one slab: `w` across both, `h` thick, `len` forward from the hips (m), on the far and the
+ *              mid fans (the near fans have had legs since sweep 9). In the lap's shade (CROWD_SHADE.lap)
  *   trunk      a far fan's torso: this many sides, closed over sloping shoulders (it was an open five-sided tube)
  *   hair       a head past the near rows has hair: over the crown from `y` m above the head's centre, further down
  *              at the back (`back`: m of hairline per m behind the centre) and a fringe in front (`front`)
@@ -138,7 +138,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
  */
 export const FAR_FOLK = {
   on: FOLK.on && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdfar') === '0'),
-  lap: { w: 0.36, h: 0.13, len: 0.47, r: 0.078 },
+  lap: { w: 0.36, h: 0.13, len: 0.47 },
   trunk: 5,
   hair: { y: 0.04, back: 1.2, front: 0.3 },
   narrow: 0.6,
