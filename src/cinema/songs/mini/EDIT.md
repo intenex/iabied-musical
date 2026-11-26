@@ -421,6 +421,10 @@ In the phone cut, five shots had a line or a label on the phone's bezel, in an a
 - **The cut to "Hi." (14.1):** THE LOG's strip is gone by the cut and "Hi." comes up in its own shot's spot (the strip hung seven frames into the shot and "Hi." ghosted in under it, then jumped). `intro.ts` `lyrics()`: `hiCut`, the `goneBy` it returns until "Hi." is sung, and the spot's shot from the cut on. Check 14.07, 14.13, 14.2, 14.4 in both aspects.
 - **16:9, the cure line (153.7-156.3):** `br.ts` `CURE_LYRIC_L`: lower and further right, on the counter's dark corner (under the orb it lay in the pool of the orb's light and its unsung half was grey on pale grey). Check 154.0 and 154.6.
 
+## The big orb and the kick (sweep 10 round 4)
+
+`ch1-hook.ts` `KICK_RAMP` (7 frames): in ORB and TOOL (ch1 and ch2) the orb's glow, its breath and the bloom take each kick over that many frames. The kick's attack is one frame, and with the orb filling the frame the whole picture stepped about 12% brighter in one frame (59.27, 110.10, 118.80). `--q '&mnkick=0'` shows the old step. Measure the frame's mean level over 59.2-59.5 after a change (the largest step was 16 of 255 a frame; it is 2.3 now).
+
 ## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
 The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
 - **Frame the phone's rest pose** (`phone.restPoint/restNormal/restUp`; `phone.framing()` and `final-lens.ts` `phoneShot` already do), so the hand's drift and the haptic buzz move the phone inside a still frame.

@@ -109,6 +109,9 @@ const POCKET_BLUR = { samples: 32, shutter: 0.3, after: 0.15 };
  *  out-of-focus topstitching at the frame's left showed as two or three sharp copies of each thread; with the fill each
  *  melts into one soft line. 1 = on (1.3 to 1.5 is creamier), 0 = off. Only what is far out of focus changes */
 const POCKET_FILL = 1;
+/** ORB and TOOL: the big orb's glow takes the kick over this many frames (sweep 10 round 4: the kick's one-frame attack
+ *  stepped the whole frame about 12% brighter in one frame; 1 = the old step, `?mnkick=0` on the URL) */
+const KICK_RAMP = typeof location !== 'undefined' && location.search.includes('mnkick=0') ? 1 : 7;
 const POCKET_CAM = { l: { pos: V(2.3, -0.4, 6.6), look: V(0.0, 0.35, 0), fov: 28 }, p: { pos: V(1.6, -0.6, 8.6), look: V(0.0, 0.2, 0), fov: 46 } };
 /** CITY: the camera (crowd coords); the lit share grows from cfg.lit0 to cfg.lit */
 /** CITY: across the rooftops from just above them, the towers against the city's hazy sky (a slow push) */
@@ -448,6 +451,19 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       const c = chorusState(T, t);
       const breath = orbBreath(ctx.clock, t);
       const kick = ctx.clock.audio.kickP(t, 0.16);
+      // (the kick's attack is one frame: with the big orb filling the frame that was a step of the whole frame's level,
+      // 59.27, 110.10, 118.80; in ORB and TOOL the orb's glow and the bloom take it over KICK_RAMP frames)
+      // (and the orb's breath, which rides the same kick: orbBreath's own attack is instant too)
+      let kickSoft = kick;
+      let breathSoft = breath;
+      if (KICK_RAMP > 1 && (shot === 'ORB' || shot === 'TOOL')) {
+        kickSoft = 0;
+        breathSoft = 0;
+        for (let i = 0; i < KICK_RAMP; i++) {
+          kickSoft += ctx.clock.audio.kickP(t - i / 30, 0.16) / KICK_RAMP;
+          breathSoft += orbBreath(ctx.clock, t - i / 30) / KICK_RAMP;
+        }
+      }
       const inRoom = ROOM_SHOTS.includes(shot);
       const inCity = CITY_SHOTS.includes(shot);
       phone.group.visible = inRoom;
@@ -488,7 +504,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const kk = lerp(ORB_BIG.k, rSmall * 0.3, s);
         const C = S.clone().addScaledVector(n, kk);
         orb.backdropPhone(phone);
-        orb.update({ center: C, radius: R, t, breath, spin: t * 0.25, opacity: 1 - smooth(seg(s, 0.86, 1)), glow: 1 + 0.25 * kick });
+        orb.update({ center: C, radius: R, t, breath: breathSoft, spin: t * 0.25, opacity: 1 - smooth(seg(s, 0.86, 1)), glow: 1 + 0.25 * kickSoft });
         // camera: along the screen's normal, looking down at the orb; a slow push, then out as it shrinks
         const D = ORB_CAM[k] * (shot === 'ORB' ? SHRINK.end : 0.96 - 0.04 * smooth(seg(t, b.tool, b.chip)));
         const behind = C.clone().sub(ORB_BEHIND).normalize();
@@ -685,7 +701,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       else Object.assign(G, ROOM_GRADE);
       if (shot === 'POCKET') G.dofFill = POCKET_FILL;
       if (shot === 'RIPPLE') G.bloom += 0.15 * c.cue.tap;
-      G.bloom += 0.1 * kick;
+      G.bloom += 0.1 * kickSoft;
     },
 
     hud(ctx, t) {
