@@ -725,6 +725,9 @@ export interface KeyboardOpts {
   check?: number;
   /** a key to show pressed (a letter) */
   key?: string;
+  /** predicted words in the strip's slots while typing (PREDICT): `slot` 0..2, or -1 for the wide middle; `k` 0..1 how
+   *  far it has come in; `press` 0..1 the tap on it; `dim` the word after next */
+  words?: { text: string; slot: number; k: number; press?: number; dim?: boolean }[];
   /** the chip's label tint */
   chipInk?: string;
   id?: string;
@@ -759,6 +762,21 @@ export function keyboard(c: CanvasRenderingContext2D, r: Rect, t: number, o: Key
   c.moveTo(L.strip.x + third * 2, L.strip.y + 12);
   c.lineTo(L.strip.x + third * 2, L.strip.y + L.strip.h - 12);
   c.stroke();
+  // the predicted words (while typing; they leave as the completion chip is offered)
+  for (const w of o.words ?? []) {
+    const a = clamp01(w.k) * (1 - clamp01((o.offer ?? 0) * 2.5));
+    if (a <= 0 || !w.text) continue;
+    const sr = slotRect(L.strip, w.slot);
+    c.save();
+    c.globalAlpha *= a;
+    if (w.press) {
+      rrect(c, sr.x + 3, sr.y + 5, sr.w - 6, sr.h - 10, 9);
+      c.fillStyle = `rgba(120,112,140,${0.75 * w.press})`;
+      c.fill();
+    }
+    uiText(c, w.text, { x: sr.x + 8, y: sr.y + 10, w: sr.w - 16, h: sr.h - 20 }, w.dim ? UI.inkDim : UI.ink, { id: `${id}/word`, maxSize: 16, align: 'center', weight: w.dim ? 450 : 550 });
+    c.restore();
+  }
   if (s1) chipDraw(c, L.chip, s1, t, o, id);
   // keys
   c.font = `500 20px "${UI.font}"`;
@@ -934,6 +952,26 @@ export interface SuggestOpts {
   id?: string;
 }
 
+/** PREDICTIVE TYPING (sweep 10 round 4; the critic: "the thumb glides over letter keys and whole words appear"). Each
+ *  word is offered in the suggestion strip before the thumb lands on it, and lands in the field on that tap, as on a
+ *  phone that predicts the next word: the tap and the word are one event now. `slots` = which slot each word in turn is
+ *  offered in (0 left, 1 middle, 2 right; the cycle repeats), `show` = how long before its tap a word is up at least
+ *  (s), `fade` = its fade-in (s), `lit` = how long the slot stays pressed (s). `?mntype=0` on the URL shows the old
+ *  taps on the words' first letter keys */
+export const PREDICT = { on: !(typeof location !== 'undefined' && location.search.includes('mntype=0')), slots: [1, 2, 1, 0], show: 0.3, fade: 0.1, lit: 0.12 };
+/** a strip slot's rect: 0..2 the thirds, -1 the wide middle (a phrase with no spaces: one tap) */
+function slotRect(strip: Rect, slot: number): Rect {
+  const third = strip.w / 3;
+  return slot < 0 ? { x: strip.x + third * 0.18, y: strip.y, w: third * 2.64, h: strip.h } : { x: strip.x + third * slot, y: strip.y, w: third, h: strip.h };
+}
+/** the strip, from a keyboard's keys (suggestLayout's geometry: the top row spans the keyboard less 3 pt a side, the
+ *  strip sits 6 pt above it, 46 pt high, 6 pt in from the keyboard's sides); null for a list without positions */
+function stripOf(keys: SuggestLayout['keys']): Rect | null {
+  const q = keys.find((k) => k.label === 'Q');
+  const pk = keys.find((k) => k.label === 'P');
+  if (!q || !pk || pk.x <= q.x) return null;
+  return { x: q.x + 3, y: q.y - 52, w: pk.x + pk.w - q.x - 6, h: 46 };
+}
 /** the pace the field fills at (characters a second): the words land on the thumb's taps over the time the letters would take */
 export const SUGGEST_CPS = 15;
 /** a thumb's quickest hop between taps (s): a run of short words spreads to this */
@@ -950,6 +988,9 @@ export interface TypingHit {
   t: number;
   /** how many characters of `typed` are in the field from this hit on */
   n: number;
+  /** PREDICT: the word this tap lands and the strip slot it is offered in (-1 = the wide middle) */
+  word?: string;
+  slot?: number;
 }
 /**
  * The keys a thumb hits as `typed` goes in, predictive-text style (sweep 9: letters poured out at 15-22 a second while the
@@ -964,8 +1005,16 @@ export function typingHits(typed: string, tType: number, cps: number, keys: Sugg
   if (!words.length) return [];
   const span = Math.max(THUMB_HOP * (words.length - 1), (typed.length / cps) * (words.length - 1) / words.length);
   const out: TypingHit[] = [];
+  const strip = PREDICT.on ? stripOf(keys) : null;
   words.forEach((w, i) => {
     const t = tType + (words.length > 1 ? (span * i) / (words.length - 1) : 0);
+    if (PREDICT.on) {
+      // the word is offered in a strip slot and lands on the tap there
+      const slot = words.length === 1 ? -1 : PREDICT.slots[i % PREDICT.slots.length];
+      const sr = strip ? slotRect(strip, slot) : { x: 0, y: 0, w: 0, h: 0 };
+      out.push({ label: '', x: sr.x + sr.w / 2, y: sr.y + sr.h / 2, t, n: w.end, word: typed.slice(w.at, w.end).trim(), slot });
+      return;
+    }
     let k: SuggestLayout['keys'][number] | undefined;
     for (let j = w.at; j < w.end && !k; j++) k = keys.find((q) => q.label === typed[j].toUpperCase());
     // a word with no key of its own (a number, a sign) still lands on a tap: the space bar's middle
@@ -1061,8 +1110,21 @@ export function suggest(c: CanvasRenderingContext2D, r: Rect, alibi: Alibi, tTap
   if (o.keyboard !== false) {
     const sides = o.sides ?? ['the', 'a'];
     // the key lit is the one the thumb is on (typingHits; a phone never lights a key by itself)
-    const hit = typingHits(alibi.typed, tType, cps, L.keys).find((h) => h.t < tTap - HIT_CLEAR && t >= h.t - 1 / 60 && t < h.t + KEY_LIT);
-    keyboard(c, L.kbd, t, { suggestions: [sides[0], alibi.chip, sides[1]], offer, press, check, key: hit?.label, id: `${id}/kbd` });
+    const hits = typingHits(alibi.typed, tType, cps, L.keys).filter((h) => h.t < tTap - HIT_CLEAR);
+    const hit = PREDICT.on ? undefined : hits.find((h) => t >= h.t - 1 / 60 && t < h.t + KEY_LIT);
+    // PREDICT: the next word is up in its slot before the thumb lands on it (and the one after it, dim, in its own)
+    const words: KeyboardOpts['words'] = [];
+    if (PREDICT.on) {
+      const ni = hits.findIndex((h) => t < h.t + PREDICT.lit);
+      for (let j = ni; j >= 0 && j < Math.min(hits.length, ni + 2); j++) {
+        const h = hits[j];
+        // a word comes up as the one before it lands (the first one: `show` before its tap)
+        const from = j === ni ? Math.min(h.t - PREDICT.show, j > 0 ? hits[j - 1].t + PREDICT.lit : h.t - PREDICT.show) : hits[j - 1].t + PREDICT.lit;
+        if (j > ni && hits[j].slot === hits[ni].slot) continue;
+        words.push({ text: h.word ?? '', slot: h.slot ?? 1, k: seg(t, from, from + PREDICT.fade), press: j === ni ? seg(t, h.t - 0.03, h.t) * (1 - seg(t, h.t + PREDICT.lit * 0.5, h.t + PREDICT.lit)) : 0, dim: j > ni });
+      }
+    }
+    keyboard(c, L.kbd, t, { suggestions: [sides[0], alibi.chip, sides[1]], offer, press, check, key: hit?.label, words, id: `${id}/kbd` });
     tapRipple(c, L.chip.x + L.chip.w / 2, L.chip.y + L.chip.h / 2, t, tTap);
   }
   return L;
