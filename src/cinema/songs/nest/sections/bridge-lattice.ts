@@ -92,6 +92,9 @@ const CELL_FRAG = /* glsl */ `
   uniform sampler2D uAtlas;
   uniform float uTime, uGlow, uSignal, uFrontLen;
   uniform vec3 uCher, uHot, uBone, uKeyDir;
+  // the read-along's rows on screen (x0, y0, x1, y1 as fractions of the frame, y from the top), their soft edge, strength
+  uniform vec4 uRows;
+  uniform vec3 uRowsK;
   varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vAge; varying float vSeed; varying float vNum; varying vec3 vL;
   varying vec3 vBest;
   void main(){
@@ -109,6 +112,14 @@ const CELL_FRAG = /* glsl */ `
     vec3 face = an.z >= an.x && an.z >= an.y ? vec3(0.0, 0.0, sign(vL.z)) : an.x >= an.y ? vec3(sign(vL.x), 0.0, 0.0) : vec3(0.0, sign(vL.y), 0.0);
     float onFace = step(0.5, dot(face, vBest));
     float glyph = texture2D(uAtlas, vec2(auv.x, auv.y)).r * onFace;
+    // no numerals behind the read-along's rows: a cell passing there is plain dark glass (words never sit on glyphs)
+    if(uRowsK.x > 0.0){
+      vec2 sp = vec2(gl_FragCoord.x / uRowsK.y, 1.0 - gl_FragCoord.y / uRowsK.z);
+      float sf = uRows.w - uRows.y > 0.0 ? 0.035 : 0.0;
+      float inY = smoothstep(uRows.y - sf, uRows.y, sp.y) * (1.0 - smoothstep(uRows.w, uRows.w + sf, sp.y));
+      float inX = smoothstep(uRows.x - sf, uRows.x, sp.x) * (1.0 - smoothstep(uRows.z, uRows.z + sf, sp.x));
+      glyph *= 1.0 - uRowsK.x * inX * inY;
+    }
     // edges: brighter toward the cube's edges (a glass rim)
     vec3 a = abs(vL) * 2.0;
     float e = max(max(min(a.x, a.y), min(a.y, a.z)), min(a.x, a.z));
@@ -134,6 +145,9 @@ export interface LatticeParams {
   front: number;
   glow?: number;
   signal?: number;
+  /** the read-along's rows on screen: no numerals are drawn behind them. `box` = [x0, y0, x1, y1] as fractions of the
+   *  frame (y from the top), `k` 0..1 how far the numerals fade there, `pxW`/`pxH` the render's size */
+  rows?: { box: [number, number, number, number]; k: number; pxW: number; pxH: number };
 }
 
 export class Lattice {
@@ -219,6 +233,8 @@ export class Lattice {
         uHot: { value: new THREE.Color(0.85, 0.93, 1.0) },
         uBone: { value: new THREE.Color(0.86, 0.9, 1.0) },
         uKeyDir: { value: new THREE.Vector3(0.2, 1, 0.3).normalize() },
+        uRows: { value: new THREE.Vector4(0, 0, 1, 1) },
+        uRowsK: { value: new THREE.Vector3(0, 1920, 1080) },
       },
     });
     this.cells = new THREE.Mesh(g, this.cellMat);
@@ -283,6 +299,10 @@ export class Lattice {
     u.uTime.value = P.t;
     u.uGlow.value = P.glow ?? 1;
     u.uSignal.value = P.signal ?? 1;
+    if (P.rows) {
+      u.uRows.value.set(P.rows.box[0], P.rows.box[1], P.rows.box[2], P.rows.box[3]);
+      u.uRowsK.value.set(P.rows.k, P.rows.pxW, P.rows.pxH);
+    } else u.uRowsK.value.x = 0;
     const bu = this.branches.u;
     bu.uFront.value = f * this.tree.maxS;
     bu.uTime.value = P.t;

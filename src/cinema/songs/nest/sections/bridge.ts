@@ -10,7 +10,7 @@ import { Hill, HILL, SKY, NIGHT_GRADE } from './bridge-hill.ts';
 import { groundY } from '../../../heroes/cn-world.ts';
 import { Datacenter } from './bridge-dc.ts';
 import { Lattice } from './bridge-lattice.ts';
-import { Town, TOWN } from './bridge-town.ts';
+import { Town, TOWN, TOWN_KEY } from './bridge-town.ts';
 import { bridgeTimes, type BridgeTimes } from './bridge-time.ts';
 import { note, ring, leader, emptyBox, nestSketch, tag, grouped, neq, EDGE, NOTE, BLUE, WARM } from './bridge-hud.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
@@ -76,6 +76,18 @@ const A_CAM = {
 };
 /** A2: the cut from his wing to the star comes this long before "little" ([1] unused since the whip-pan became a cut) */
 const A_PAN: [number, number] = [0.02, 0.1];
+/**
+ * ONE_CUT (sweep 10 round 4): from his pointing wing ONE cut, on "little", straight to the little yellow star in space,
+ * and one eased approach from there until it is the Sun on "The". It was two cuts 0.7 s apart (the wing -> the star in
+ * the hill's sky -> the star in space on "star?"), in the fastest-cut stretch of the film. `line`: the first line
+ * ("See that little yellow star? The blue world, number three?") keeps A's place high in the sky through the approach
+ * and the wide of the system, until the cut to the blue world; it used to jump from the top of the frame to the foot
+ * between "yellow" and "star?". `?cnonecut=0` = before (both).
+ */
+const ONE_CUT = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('cnonecut') !== '0',
+  line: true,
+};
 /** A: the sight-line starts this far (m) out from his chest along the aim (about the wingtip) */
 const A_TIP = 0.2;
 /** A2's shutter (fraction of a frame): the whip-pan is fast */
@@ -125,6 +137,45 @@ const AI_NOTE = {
   second: 0.7,
   write2: 0.6,
 };
+/**
+ * C_ROWS (sweep 10 round 4, critic #3: "as smart as minds can be" ran across the cells' numerals, grey on pale blue):
+ * a clean place for the read-along in the aisle's close and wide (C2, C3). `box` (l / p): the rows' place on screen
+ * ([x0, y0, x1, y1], fractions of the frame, y from the top); the lattice draws no numerals there (`blank` 0..1), so a
+ * cell behind the words is plain dark glass. `foot`: the frame's foot burned down under the rows like a print, as the
+ * chorus's dial rows have (a smooth full-width falloff from `from` to `full` of the height, `foot` of the night's deep
+ * at the bottom edge). `?cncrows=blank=0;foot=0` = before.
+ */
+const C_ROWS: Record<string, number> = { blank: 1, foot: 0.5, x0: 0.1, x1: 0.9, y0L: 0.735, y1L: 0.9, y0P: 0.7, y1P: 0.89, fromL: 0.6, fullL: 0.82, fromP: 0.58, fullP: 0.8 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cncrows') : null;
+  if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in C_ROWS) C_ROWS[kk] = Number(vv); }
+}
+/**
+ * C_ROOM (sweep 10 round 4, the critic's AAA gap 2: once the cells arrived the aisle turned pale milky blue, and the
+ * cells floated in front of nothing): the racks, walls and floor take only `room` of the grown mind's diffuse light, so
+ * the room stays the dark aisle of its first second (black racks, green status lights, a wet floor) and the cells and
+ * their reflection carry the blue; and the ceiling's strip lights go down to `lights` over the aisle's first shot, from
+ * "growing" to the cut to the cells, as the mind's own light comes up (seen head-on from a metre, the lit rack doors
+ * were the pale wall behind the cells). `?cnaisle=room=1;lights=1` = before.
+ */
+const C_ROOM: Record<string, number> = { room: 0.3, lights: 0.4 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnaisle') : null;
+  if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in C_ROOM) C_ROOM[kk] = Number(vv); }
+}
+/** C2 / C3: the foot of the frame burned down under the read-along (C_ROWS.foot) */
+function cFoot(c: CanvasRenderingContext2D, w: number, h: number, P: boolean) {
+  if (C_ROWS.foot <= 0) return;
+  const y0 = h * (P ? C_ROWS.fromP : C_ROWS.fromL);
+  const y1 = h * (P ? C_ROWS.fullP : C_ROWS.fullL);
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  // a smooth (ease-in-out) ramp, sampled, so the falloff has no visible start or end line
+  for (let i = 0; i <= 8; i++) { const u = i / 8; g.addColorStop(u, `rgba(3,5,10,${C_ROWS.foot * u * u * (3 - 2 * u)})`); }
+  c.save();
+  c.fillStyle = g;
+  c.fillRect(0, y0, w, h - y0);
+  c.restore();
+}
 /** C3: after the push lands on "be" the camera settles back to C_CAM.inst.pos2, eased, at rest by the cut to D (the
  *  camera pass, 2026-10-26: it was a linear creep from "be" to "and": a corner at "be" and still moving at the cut) */
 const C3_SETTLE_EASE = smooth;
@@ -207,7 +258,7 @@ const sets: Record<string, THREE.Group> = {};
 function starts(): Record<Shot, number> {
   return {
     A: T.t0,
-    B: T.star - CUT_LEAD,
+    B: ONE_CUT.on ? T.little - A_PAN[0] : T.star - CUT_LEAD,
     C: T.growing - CUT_LEAD - 0.04,
     D: T.and - CUT_LEAD - 0.1,
     E1: T.oh - CUT_LEAD - 0.1,
@@ -270,7 +321,7 @@ function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
 function shotB(ctx: SectionCtx, t: number, frameT = t) {
   const cin = ctx.cin;
   show('space');
-  flight.pose(t, T, cin, frameT);
+  flight.pose(t, T, cin, frameT, ONE_CUT.on ? T.little - A_PAN[0] : undefined);
   cin.grade.exposure = 1.0;
   cin.grade.bloom = 0.4;
   cin.grade.saturation = 1.2;
@@ -327,7 +378,9 @@ function shotC(ctx: SectionCtx, t: number) {
   const inC3 = cs === 3;
   const focus = inC3 ? pos.distanceTo(inst.anchor('dial')) * seg(t, T.as, T.smart) + pos.distanceTo(tgt) * (1 - seg(t, T.as, T.smart)) : pos.distanceTo(tgt);
   cin.shot(pos, tgt, { fov: P ? 58 : inC3 ? 44 : 38, aperture: ap, focus });
-  lattice.update({ t, front, glow: 0.7 + 0.3 * seg(t, T.as, T.be), signal: 0.6 + 0.6 * seg(t, T.as, T.be) });
+  // C_ROWS: no numerals behind the read-along's rows (C2 and C3)
+  const rows = cs >= 2 && C_ROWS.blank > 0 ? { box: [C_ROWS.x0, P ? C_ROWS.y0P : C_ROWS.y0L, C_ROWS.x1, P ? C_ROWS.y1P : C_ROWS.y1L] as [number, number, number, number], k: C_ROWS.blank, pxW: cin.pxW, pxH: cin.pxH } : undefined;
+  lattice.update({ t, front, glow: 0.7 + 0.3 * seg(t, T.as, T.be), signal: 0.6 + 0.6 * seg(t, T.as, T.be), rows });
   const instOn = smooth(seg(t, T.as - 0.4, T.smart));
   inst.group.visible = instOn > 0.01;
   inst.group.position.copy(DC_HEART);
@@ -335,7 +388,7 @@ function shotC(ctx: SectionCtx, t: number) {
   // face the camera: the dial's front toward it, the SMART throttle on its right
   inst.group.rotation.y = Math.atan2(pos.x - DC_HEART.x, pos.z - DC_HEART.z) - 0.35;
   inst.update(t, { smart: smooth(seg(t, T.smart, T.be + 0.1)), wants: 0.4, glow: instOn, sway: 0.2, kick: t > T.be ? Math.exp(-(t - T.be) / 0.15) : 0 });
-  dc.update({ t, glow: lattice.heart, glowI: 0.15 + 2.6 * clamp01(front * 1.2) });
+  dc.update({ t, glow: lattice.heart, glowI: 0.15 + 2.6 * clamp01(front * 1.2), room: C_ROOM.room, lights: lerp(1, C_ROOM.lights, smooth(seg(t, T.growing + 0.15, T.numbers - C_NUM_LEAD))) });
   Object.assign(cin.grade, DC_GRADE);
 }
 
@@ -615,7 +668,11 @@ const section: CinemaSection = {
         note(c, lx + 10, ly + 24 * k, BRIDGE.dcSub, a, { size: 18 * k, color: NOTE, write: seg(t, T.threeEnd + 0.25, T.threeEnd + 0.7) });
       }
     }
+    // D: with the town's moon key (TOWN_KEY) the near roofs are lit: the foot burned down under the read-along, as in C
+    if (sh === 'D' && TOWN_KEY.on > 0) cFoot(c, W, H, P);
     if (sh === 'C') {
+      // the foot burned down under the read-along (C_ROWS; drawn first, under the notes)
+      if (cShotAt(t) >= 2) cFoot(c, W, H, P);
       // the count of numbers the mind is made of, rolling up as it grows
       const an = seg(t, T.numbers - 0.1, T.numbers + 0.2);
       const roll = BRIDGE.numbers * Math.pow(seg(t, T.numbers, T.be), 2.2);
@@ -704,7 +761,9 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const cin = ctx.cin;
     const sh = shotAt(t);
-    if (sh === 'A') return { place: cin.portrait ? A_LYRIC_PLACE + 0.08 : A_LYRIC_PLACE, theme: 'night' };
+    // ONE_CUT.line: the first line stays where A put it until the cut to the blue world (it ends on "three?")
+    const firstLine = ONE_CUT.on && ONE_CUT.line && sh === 'B' && t < flight.earthCut(T);
+    if (sh === 'A' || firstLine) return { place: cin.portrait ? A_LYRIC_PLACE + 0.08 : A_LYRIC_PLACE, theme: 'night' };
     if (sh === 'F') return { place: 'low', theme: 'night' };
     if (sh === 'E2') {
       if (cin.portrait) return { place: E2_LYRIC.pplace || 'low', theme: 'night' };
@@ -718,7 +777,7 @@ const section: CinemaSection = {
   },
   shutter(_ctx, t) {
     // the whip-pan up to the star (A2) and the flight (B) are fast: short shutters so stars don't streak
-    if (t > T.little - A_PAN[0] - 0.05 && t < T.yellow + A_PAN[1] + 0.05) return A_PAN_SHUTTER;
+    if (!ONE_CUT.on && t > T.little - A_PAN[0] - 0.05 && t < T.yellow + A_PAN[1] + 0.05) return A_PAN_SHUTTER;
     return t > T.little - 0.1 && t < T.growing ? FLIGHT_SHUTTER : 0.5;
   },
   update(ctx, sub0) {

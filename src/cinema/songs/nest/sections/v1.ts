@@ -177,6 +177,11 @@ const D_PORTRAIT_BACK = 1.45;
 const D_LINES_AT = 'up';
 const D_FOV = { l: [30, 40], p: [46, 58] };
 /** grade (starts from builder A's NIGHT_GRADE) */
+/** D's first frames (sweep 10 r4 critic #4: the cut to the star in its nest took the frame from 18 to 126 of 255 in one
+ *  frame, a flash on a phone at night): the shot opens at `from` of its exposure and reaches the whole over `dur` s,
+ *  in even stops (geometric: the star is far brighter than white, so a straight ramp from 0.2 still jumped to 85),
+ *  like an iris opening on the star. `?cnv1dopen=0` = before */
+const D_OPEN = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnv1dopen') === '0'), dur: 0.43, from: 0.035 };
 const GRADE_SPACE = { bloom: 0.36, halation: 0.2, vignette: 0.44, saturation: 0.98, contrast: 1.06 };
 /** the A -> B match cut: B's sky and grade start as the hill's last frame (its horizon glow, NIGHT_GRADE) and settle
  *  into deep space over `dur` s, so the cut doesn't blink darker in one frame (sweep 10 r3 critic #1: 48.6 -> 39.6).
@@ -510,6 +515,7 @@ const section: CinemaSection = {
       W.embers.forEach((l) => (l.visible = inC));
       for (const [k, v] of Object.entries(GRADE_SPACE)) (G as unknown as Record<string, number>)[k] = lerp((NIGHT_GRADE as unknown as Record<string, number>)[k] ?? v, v, mk);
       if (s === 'D') G.bloom = 0.42;
+      if (s === 'D' && D_OPEN.on) G.exposure = (G.exposure ?? 1) * Math.pow(D_OPEN.from, 1 - smooth(seg(t, shotStart('D'), shotStart('D') + D_OPEN.dur)));
     }
     if (s === 'C') {
       const nt = nestTimes();

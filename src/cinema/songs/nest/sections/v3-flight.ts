@@ -190,6 +190,8 @@ export const PART_OPEN = (typeof location !== 'undefined' && new URLSearchParams
 const CLIMB = SPLIT.clone().sub(PERCH);
 const CLIMB_RIGHT = V(-CLIMB.z, 0, CLIMB.x).normalize();
 const sideOf = (who: Who) => (who === 'her' ? -1 : 1);
+/** the unit vector to a bird's own side, square to the climb (her left, to the river; him right, to home) */
+export const partSide = (who: Who) => CLIMB_RIGHT.clone().multiplyScalar(sideOf(who));
 /** where a bird's course meets the split (its own side of SPLIT) */
 const splitOf = (who: Who) => SPLIT.clone().add(V(PERCH_SPOT[who].x * 1.2, 0, PERCH_SPOT[who].z * 2)).addScaledVector(CLIMB_RIGHT, sideOf(who) * PART_OPEN.split);
 /** the lift-off, then each bird's own way (control points): a gentle arc from the split down to its place */

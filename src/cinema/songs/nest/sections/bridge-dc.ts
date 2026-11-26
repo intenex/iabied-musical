@@ -41,7 +41,7 @@ export const AISLE = {
 export const AISLE_LEN = AISLE.n * AISLE.rw;
 
 const COMMON = /* glsl */ `
-  uniform float uTime, uGlowI, uLights, uHaze;
+  uniform float uTime, uGlowI, uLights, uHaze, uRoom;
   uniform vec3 uGlow, uGlowCol;
   vec3 stripLight(vec3 p, vec3 n){
     // the LED strip runs along the aisle's centre line at the ceiling: nearest point on it
@@ -52,7 +52,8 @@ const COMMON = /* glsl */ `
   }
   vec3 glowLight(vec3 p, vec3 n){
     vec3 d = uGlow - p; float r = length(d); vec3 L = d / max(r, 1e-3);
-    return uGlowCol * uGlowI * (0.25 + 0.75 * max(dot(n, L), 0.0)) / (0.3 + r * r * 0.35);
+    // (uRoom: how much of the mind's light the room's surfaces take; bridge.ts C_ROOM)
+    return uGlowCol * uGlowI * uRoom * (0.25 + 0.75 * max(dot(n, L), 0.0)) / (0.3 + r * r * 0.35);
   }
   vec3 haze(vec3 col, vec3 p){
     float dist = length(cameraPosition - p);
@@ -245,6 +246,9 @@ export interface DcParams {
   lights?: number;
   /** depth haze (1) */
   haze?: number;
+  /** how much of the mind's light the racks, walls and floor take as diffuse light (1); its glints and its
+   *  reflection in the floor are untouched */
+  room?: number;
 }
 
 export class Datacenter {
@@ -254,6 +258,7 @@ export class Datacenter {
     uGlowI: { value: 0 },
     uLights: { value: 1 },
     uHaze: { value: 1 },
+    uRoom: { value: 1 },
     uGlow: { value: new THREE.Vector3(0, 1.2, -6) },
     uGlowCol: { value: new THREE.Color(0.24, 0.48, 1.0) },
   };
@@ -326,5 +331,6 @@ export class Datacenter {
     U.uGlowI.value = P.glowI;
     U.uLights.value = P.lights ?? 1;
     U.uHaze.value = P.haze ?? 1;
+    U.uRoom.value = P.room ?? 1;
   }
 }
