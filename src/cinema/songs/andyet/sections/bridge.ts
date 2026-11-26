@@ -171,7 +171,7 @@ const CHAIR_GLOW = 0.22;
 const GRADE = { exposure: 1.0, bloom: 0.3, bloomRadius: 0.75, halation: 0.16, vignette: 0.55, aberration: 0.4, grain: 0.06, saturation: 0.8, contrast: 1.12, lift: [0.0, 0.002, 0.006] as [number, number, number], film: 0 };
 
 /**
- * 16:9, the sum's wide (139.5-141.9): the read-along's row under "= 10,000x FASTER" (sweep 10 round 4, critic4 defect 2:
+ * 16:9, the sum's wide (137.9-140.6, from "Lowball" to the head shot): the read-along's row under "= 10,000x FASTER" (sweep 10 round 4, critic4 defect 2:
  * at the kit's 'low', 0.86, the row sat inside the answer's glow and its unsung words were grey in the haze). `place` =
  * the row's height (fraction of the frame), `scale` = its size. The answer's own brightness: SUM_HOLD in bridge-speed.ts.
  */
@@ -816,7 +816,8 @@ class Bridge {
     // (round 4: under "= 10,000x FASTER" the 16:9 row sits lower, on the dark board clear of the answer's glow: SUM_LYRIC)
     // (9:16, the head shot after the sum, "To a mind like that": the row goes to the dark over the head, HEAD_LYRIC_P)
     if (shot === 's3' && P && t >= this.T.to - CUT_LEAD) return { theme: 'night', place: HEAD_LYRIC_P };
-    if (shot === 's3' && !P) return { theme: 'night', place: SUM_LYRIC.place, scale: SUM_LYRIC.scale };
+    // (the wide only: 16:9's head shot after it keeps the row where it was)
+    if (shot === 's3' && !P && t < this.T.to - CUT_LEAD) return { theme: 'night', place: SUM_LYRIC.place, scale: SUM_LYRIC.scale };
     return { theme: 'night', place: P ? 0.86 : 'low' };
   }
 }
