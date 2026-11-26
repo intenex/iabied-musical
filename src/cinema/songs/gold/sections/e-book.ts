@@ -181,7 +181,12 @@ export class EBook {
     const glow = thinIn * (1 - smooth(seg(t, r1 - RIFFLE_THIN.land, r1)));
     const thin = thinIn * (1 - smooth(seg(t, r1, r1 + R)));
     this.book.update(t, { candle: k, morning: MOON * (1 - candleOut(t, this.turns.candleOut)), through: RIFFLE_THIN.through * glow });
-    this.book.light.candle.shadow.intensity = 1 - (1 - RIFFLE_THIN.shadow) * thin;
+    // the riffle holds one steady level (a leaf every 0.55 s: the book's per-turn shade would pulse); the other turns
+    // take the book's own (gd-book TURN_SHADE)
+    {
+      const own = this.book.shade(t, 1);
+      this.book.light.candle.shadow.intensity = own + (RIFFLE_THIN.shadow - own) * thin;
+    }
     if (this.lamp) {
       const o = this.fold.open(t);
       this.lamp.intensity = PLATE_LAMP.intensity * (PLATE_LAMP.p2 * o.p2 + (1 - PLATE_LAMP.p2) * o.p3);

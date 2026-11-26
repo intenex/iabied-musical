@@ -33,9 +33,11 @@ import { scrollIn } from './e-scroll.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the lyric scroll: low on the page in most shots; high while the bill and the slip fill the lower frame */
-const BAND = { low: 0.87, high: 0.165, foot: 0.925, bill: 0.925, billP: 0.9, thought: 0.95, thoughtP: 0.93, lowP: 0.88, highP: 0.11 };
+const BAND = { low: 0.87, high: 0.165, foot: 0.925, bill: 0.925, billP: 0.9, thought: 0.95, thoughtP: 0.93, thoughtTopP: 0.045, lowP: 0.88, highP: 0.11 };
+const THOUGHT_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('thought') === '0';
 /** a sung line shows this long before its first word (s) */
 const LINE_IN = 0.45;
+const CUTAWAY_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cutaway') === '0';
 /** the riffle's shutter (the leaves are fast) */
 const SHUTTER_RIFFLE = 0.3;
 
@@ -86,7 +88,9 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     const onSlip = t >= F.click0 - CUT.click && t < F.noteEnd - CUT.bill;
     // (sweep 8) 16:9's wide plate: under the book's foot, on the desk (high it was printed over THE GREAT RING's title and
     // the running head, 197-200.8)
-    if (!P && t > T.lead - LINE_IN && t < cutawayAt(T)) return { ...BOOK, place: BAND.foot };
+    // (sweep 10 round 4) and it stays at the foot through the cutaway, on the blank margin under THE TUNNEL, CUT OPEN
+    // (high, its top edge ran through the map's "a whole towne, for scale", 200.5-201.7). `&cutaway=0`: high, as before
+    if (!P && t > T.lead - LINE_IN && t < (CUTAWAY_OLD ? cutawayAt(T) : F.click0 - CUT.click)) return { ...BOOK, place: BAND.foot };
     // (sweep 8) the bill: the scroll under the red total, on the blank foot of the page (e-cam aims the bill high); it lay
     // over the PROTONS slip and the plate's title
     if (t >= F.noteEnd - CUT.bill && t < T.worthEnd + 0.4) return { ...BOOK, place: P ? BAND.billP : BAND.bill };
@@ -94,7 +98,9 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     // gold it made (201.25-203); 16:9's slip shot has the blank page's foot under it
     if (t > T.lead - LINE_IN && t < T.worthEnd + 0.4 && (P || !onSlip)) return { ...BOOK, place: P ? BAND.highP : BAND.high };
     // "You only thought you were": on the frame's foot, under the dial's title as the camera moves in
-    if (t >= T.thought - 0.6 && t < T.thought + 3) return { ...BOOK, place: P ? BAND.thoughtP : BAND.thought };
+    // (sweep 10 round 4) 9:16: in the dark above the page's head (BAND.thoughtTopP): at the foot the big 82 of the PROTONS
+    // slip passed under it as the camera moved in (213.9-215.4). `&thought=0`: at the foot, as before
+    if (t >= T.thought - 0.6 && t < T.thought + 3) return { ...BOOK, place: P ? (THOUGHT_OLD ? BAND.thoughtP : BAND.thoughtTopP) : BAND.thought };
     return low;
   }
 }

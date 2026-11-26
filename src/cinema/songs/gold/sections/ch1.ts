@@ -8,7 +8,7 @@ import { seg, smooth } from '../../../kit/anim.ts';
 import { pathCm, rectPts, outline, burin, type P } from '../../../heroes/gd-print.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { CH1 } from '../copy.ts';
-import { TownPlate } from './a-town.ts';
+import { TownPlate, townShade } from './a-town.ts';
 import { FIRE_LIGHT } from './v1.ts';
 import { chorusTimes, deathTimes, beatAt, findLine, LINES, type ChorusTimes } from './b-time.ts';
 import { pageShot, mixShot, type Shot } from './b-cam.ts';
@@ -103,7 +103,7 @@ const LIE_PRESS = { at: 0.45, dur: 0.12, depth: 0.8 };
  *  3.5 flashes a second in the frame's centre, 51.7-52.7) */
 const TURN_THIN = { through: 0.8, shadow: 0.25, ramp: 0.25 };
 /** the candle's shadow strength over the rivals' town */
-const TOWN_SHADOW = 0.62;
+const TOWN_SHADOW = townShade(0.62);
 /** the dream's washes bloom over this long from "feed" and "cure" */
 const BLOOM = 0.9;
 /** the camera (page cm; w = cm across the frame's width, wP in 9:16) */
@@ -253,8 +253,9 @@ const section: CinemaSection = {
     const thin = Math.max(around(st.turn1), around(st.turn2));
     book.update(t, { through: TURN_THIN.through * thin });
     // (sweep 8) the town's shadows soft (TOWN_SHADOW): at full strength the standing folds' long shadows lay as black smears across the roofs
-    const shade = t < st.turn1 ? TOWN_SHADOW : 1;
-    book.light.candle.shadow.intensity = shade + (TURN_THIN.shadow - shade) * thin;
+    // (sweep 10 round 4) the level at rest changes under the first turn's own shade (gd-book TURN_SHADE), mid-turn
+    const shade = t < st.turn1 + TURN_D * 0.5 ? TOWN_SHADOW : 1;
+    book.light.candle.shadow.intensity = book.shade(t, shade);
     // a pop-up book folds flat as its leaf turns: the town's folds and figures go down before the leaf lands on them
     const fold = 1 - minJerk(seg(t, st.turn1 - TOWN_FOLD.from, st.turn1 + TOWN_FOLD.to));
     st.town.update(t, { raise: fold });
