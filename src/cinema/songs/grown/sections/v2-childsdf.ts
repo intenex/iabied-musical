@@ -69,17 +69,46 @@ function limbs(side: number): Prim[] {
   ];
 }
 
+/** `?childface=0` on the studio URL (or `--q '&childface=0'` on a render) shows the child's face as it was (FACE_BEFORE) */
+const CHILD_FACE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('childface') !== '0';
+/**
+ * The child's face, the features the close-up (88.7-89.9) reads (sweep 10 round 4). Sliced into level lines, the old face
+ * (FACE_BEFORE) read stern: a heavy straight brow bar and a high nose bridge pulled the lines into a V over deep sockets,
+ * and small cheeks left a down-turned fold by the mouth. A sleeping newborn has almost no brow ridge, a low bridge, shallow
+ * wide-set eyes under full lids, and round cheeks. Every value is a centre or radius in the child's own units (the head is
+ * about 1.2 across):
+ * - `brow`: the ridge over the eyes (centre, radii); `bridge`: the nose's bridge (top, bottom, radius at each)
+ * - `eye`: where the eyes sit (x either side, y, z), the socket's radius, the closed lid's radii and how far it sits back
+ * - `cheek`: the cheeks (x either side, y, z, radius); `lip`: the closed mouth (centre, radii)
+ */
+const FACE_CALM = {
+  brow: { c: [0, 1.2, 0.86], r: [0.26, 0.04, 0.05] },
+  bridge: { a: [0, 1.11, 0.905], b: [0, 1.01, 0.97], ra: 0.018, rb: 0.042 },
+  eye: { x: 0.165, y: 1.085, z: 0.93, socket: 0.06, lid: [0.066, 0.046, 0.052], lidBack: 0.028 },
+  cheek: { x: 0.185, y: 0.94, z: 0.815, r: 0.14 },
+  lip: { c: [0, 0.878, 0.922], r: [0.058, 0.024, 0.033] },
+};
+const FACE_BEFORE: typeof FACE_CALM = {
+  brow: { c: [0, 1.2, 0.9], r: [0.3, 0.05, 0.07] },
+  bridge: { a: [0, 1.13, 0.93], b: [0, 1.01, 0.975], ra: 0.03, rb: 0.045 },
+  eye: { x: 0.16, y: 1.1, z: 0.935, socket: 0.078, lid: [0.062, 0.04, 0.045], lidBack: 0.035 },
+  cheek: { x: 0.17, y: 0.95, z: 0.83, r: 0.12 },
+  lip: { c: [0, 0.875, 0.925], r: [0.075, 0.026, 0.035] },
+};
+const FACE = CHILD_FACE_ON ? FACE_CALM : FACE_BEFORE;
+const f3 = (a: number[]) => v3(a[0], a[1], a[2]);
+
 const PRIMS: Prim[] = [
   // head, tucked forward; brow and a hint of nose, no readable features
   { part: PART.head, d: (p) => sdEll(p, v3(0, 1.26, 0.3), v3(0.6, 0.64, 0.64)) },
   { part: PART.head, d: (p) => sdEll(p, v3(0, 0.96, 0.68), v3(0.34, 0.3, 0.26)) },
   { part: PART.head, d: (p) => sdSphere(p, v3(0, 1.0, 0.95), 0.058) },
-  { part: PART.head, d: (p) => sdCone(p, v3(0, 1.13, 0.93), v3(0, 1.01, 0.975), 0.03, 0.045) },
-  { part: PART.head, d: (p) => sdEll(p, v3(0, 1.2, 0.9), v3(0.3, 0.05, 0.07)) },
-  { part: PART.head, d: (p) => sdEll(p, v3(0, 0.875, 0.925), v3(0.075, 0.026, 0.035)) },
+  { part: PART.head, d: (p) => sdCone(p, f3(FACE.bridge.a), f3(FACE.bridge.b), FACE.bridge.ra, FACE.bridge.rb) },
+  { part: PART.head, d: (p) => sdEll(p, f3(FACE.brow.c), f3(FACE.brow.r)) },
+  { part: PART.head, d: (p) => sdEll(p, f3(FACE.lip.c), f3(FACE.lip.r)) },
   { part: PART.head, d: (p) => sdSphere(p, v3(0, 0.8, 0.86), 0.08) },
-  { part: PART.head, d: (p) => sdSphere(p, v3(-0.17, 0.95, 0.83), 0.12) },
-  { part: PART.head, d: (p) => sdSphere(p, v3(0.17, 0.95, 0.83), 0.12) },
+  { part: PART.head, d: (p) => sdSphere(p, v3(-FACE.cheek.x, FACE.cheek.y, FACE.cheek.z), FACE.cheek.r) },
+  { part: PART.head, d: (p) => sdSphere(p, v3(FACE.cheek.x, FACE.cheek.y, FACE.cheek.z), FACE.cheek.r) },
   // neck, chest, belly, rump along a curved spine
   { part: PART.torso, d: (p) => sdCone(p, v3(0, 0.95, 0.12), v3(0, 0.6, -0.02), 0.28, 0.4) },
   { part: PART.torso, d: (p) => sdEll(p, v3(0, 0.36, -0.04), v3(0.48, 0.46, 0.44)) },
@@ -104,15 +133,15 @@ export function childSDF(p: V) {
   return { d: faceCarve(p, d), part: best };
 }
 
-const EYES = [v3(-0.16, 1.1, 0.935), v3(0.16, 1.1, 0.935)];
+const EYES = [v3(-FACE.eye.x, FACE.eye.y, FACE.eye.z), v3(FACE.eye.x, FACE.eye.y, FACE.eye.z)];
 function faceCarve(p: V, d: number) {
   for (const e of EYES) {
-    const socket = sdSphere(p, e, 0.078);
+    const socket = sdSphere(p, e, FACE.eye.socket);
     const k = 0.04;
     const h = Math.max(k - Math.abs(-socket - d), 0) / k;
     d = Math.max(d, -socket) + h * h * k * 0.25;
     // closed lids, a seam across each
-    const lid = sdEll(p, v3(e.x, e.y - 0.005, e.z - 0.035), v3(0.062, 0.04, 0.045));
+    const lid = sdEll(p, v3(e.x, e.y - 0.005, e.z - FACE.eye.lidBack), f3(FACE.eye.lid));
     d = smin(d, lid, 0.02);
   }
   return d;

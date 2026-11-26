@@ -72,6 +72,19 @@ const PAPER_LYRIC_HOLD = 0.12;
  *  the bright contour lines of the chest (critic 3, sweep 10). `y` and the radii are fractions of the frame (16:9 / 9:16);
  *  `a` is the darkness at the centre; `fade` (s) in and out. 0 turns it off */
 const FACE_LYRIC_SHADE = { a: 0.7, y: 0.84, rx: 0.36, rxP: 0.55, ry: 0.13, fade: 0.25 };
+/** `?numshade=0` on the studio URL (or `--q '&numshade=0'` on a render): the face's pool ends with the close-up, as it did */
+const NUMBER_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('numshade') !== '0';
+/** 16:9 only: the face's pool (FACE_LYRIC_SHADE) stays under the read-along through the next shot (E, the child dissolving
+ *  into numbers), where "You can see every number, baby" ran across the helix and the cloud of number dots (critic 4,
+ *  sweep 10); it leaves just before "Doesn't". 9:16's row sits below both, so its pool still ends with the close-up */
+const NUMBER_LYRIC_SHADE_WIDE = true;
+/** `?coilshade=0` on the studio URL (or `--q '&coilshade=0'` on a render) shows the helix groove's line as it was: no pool */
+const COIL_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('coilshade') !== '0';
+/** down the helix groove (D), 9:16 only: the same soft dark pool under "Read it for a hundred years". In the tall frame the
+ *  row sat on the groove's brightest band, pale words on pale lines (critic 4, sweep 10); 16:9's row is on finer lines and
+ *  reads. It comes with the cut into the shot and hands over to the face's pool at the next cut. `a` 0 turns it off;
+ *  `y`, `rx`, `ry` are fractions of the frame */
+const COIL_LYRIC_SHADE = { a: 0.8, y: 0.81, rx: 0.62, ry: 0.1 };
 /** sub-frames per frame */
 const SAMPLES = 12;
 /** shot F's verdict: the NUMBERS VISIBLE 100.000 % line over UNDERSTOOD 0.000%, its size (px, 16:9 / 9:16), colour
@@ -551,12 +564,13 @@ const section: CinemaSection = {
       const S = FACE_LYRIC_SHADE;
       const tFace = TT.db[5];
       const tE = wt(6, 0, FB.you);
-      const sa = S.a * smooth(seg(t, tFace - S.fade * 0.5, tFace + S.fade * 0.5)) * (1 - smooth(seg(t, tE - S.fade, tE)));
-      if (sa > 0.001) {
-        const rx = Wd * (P ? S.rxP : S.rx);
+      const faceIn = smooth(seg(t, tFace - S.fade * 0.5, tFace + S.fade * 0.5));
+      const pool = (sa: number, y: number, rxF: number, ryF: number) => {
+        if (sa <= 0.001) return;
+        const rx = Wd * rxF;
         c.save();
-        c.translate(Wd / 2, Hd * S.y);
-        c.scale(1, (Hd * S.ry) / rx);
+        c.translate(Wd / 2, Hd * y);
+        c.scale(1, (Hd * ryF) / rx);
         const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
         g.addColorStop(0, `rgba(3,5,10,${sa})`);
         g.addColorStop(0.55, `rgba(3,5,10,${sa * 0.6})`);
@@ -564,7 +578,12 @@ const section: CinemaSection = {
         c.fillStyle = g;
         c.fillRect(-rx, -rx, 2 * rx, 2 * rx);
         c.restore();
-      }
+      };
+      // the groove (D), 9:16: under the row from the cut in, handing over to the face's pool
+      const C = COIL_LYRIC_SHADE;
+      if (P && COIL_SHADE_ON && t >= TT.db[4] && t < tFace) pool(C.a * (1 - faceIn), C.y, C.rx, C.ry);
+      const tOut = !P && NUMBER_LYRIC_SHADE_WIDE && NUMBER_SHADE_ON ? wt(7, 0, FB.doesnt) : tE;
+      pool(S.a * faceIn * (1 - smooth(seg(t, tOut - S.fade, tOut))), S.y, P ? S.rxP : S.rx, S.ry);
     }
     const mx = P ? 48 : 64;
     const tF = wt(7, 0, FB.doesnt);

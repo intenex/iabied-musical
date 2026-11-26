@@ -8,6 +8,7 @@ import { Dust } from '../../../dust.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, noise1, seg, smooth } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { BRIDGE, SHARED } from '../copy.ts';
+import { eyeTag, tagK } from './tags.ts';
 
 // ---------------------------------------------------------------- tuning
 /** the grade: a product shot (the crack on "friend" adds aberration and glitch in update) */
@@ -199,20 +200,21 @@ export class MaskShot {
     if (eyesA > 0) {
       const eyes = this.shog.eyesOnScreen(cin);
       // label rows per side, pushed apart so chips never overlap
+      const tk = tagK(cin.portrait);
       const items = eyes
         .map((e, i) => ({ e, i }))
         .filter(({ e, i }) => i < 6 && SHARED.eyeLabels[i] && e.visible)
         .map(({ e, i }) => ({ e, i, right: e.x > cin.cx, ly: e.y - 40 }));
       for (const side of [false, true]) {
         const col = items.filter((it) => it.right === side).sort((a, b) => a.ly - b.ly);
-        for (let k = 1; k < col.length; k++) col[k].ly = Math.max(col[k].ly, col[k - 1].ly + 46);
+        for (let k = 1; k < col.length; k++) col[k].ly = Math.max(col[k].ly, col[k - 1].ly + 46 * tk);
         // keep the whole column above the lyric zone
         const over = (col[col.length - 1]?.ly ?? 0) - cin.H * 0.66;
         if (over > 0) col.forEach((it) => (it.ly -= over));
       }
       items.forEach(({ e, i, right, ly }) => {
         const lx = right ? Math.max(e.x + 90, cin.W * 0.7) : Math.min(e.x - 90, cin.W * 0.3);
-        callout(c, e.x, e.y, 16 + e.r * 60, lx, ly, SHARED.eyeLabels[i]!, '', eyesA * clamp01((t - this.tDoesnt - 0.25 - i * 0.07) / 0.1), i === 0 ? HUD.red : HUD.blue);
+        eyeTag(c, cin.W, cin.H, e.x, e.y, 16 + e.r * 60, lx, ly, SHARED.eyeLabels[i]!, eyesA * clamp01((t - this.tDoesnt - 0.25 - i * 0.07) / 0.1), i === 0 ? HUD.red : HUD.blue, tk, cin.H * 0.12);
       });
     }
     c.restore();

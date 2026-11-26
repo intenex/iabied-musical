@@ -78,6 +78,13 @@ uniform vec4 uMP[${NM}]; uniform vec4 uMQ[${NM}]; uniform vec4 uME[${NM}]; unifo
 uniform vec3 uRackA, uRackB, uSpotPos, uSpotDir;
 uniform float uSpotCos, uSpot, uHaze, uFill, uTime;
 uniform vec3 uS2Pos, uS2Dir; uniform float uS2Cos, uS2;
+#ifdef STAGE_R4
+// the stage in the film's contour-line material (StageLook): x = lines per unit of height, y / z = line weight unlit / lit
+uniform vec3 uFig; uniform float uFigRim;
+// velvet: x = the pile's sheen, y = the soft body of light on a fold's lit flank, z = the wash behind the actor
+uniform vec3 uVelvet;
+uniform float uHazeGain, uBoards, uGlaze;
+#endif
 varying vec2 vUv;
 ${NOISE}
 ${SDF}
@@ -326,6 +333,15 @@ void main(){
       float Ln = lines(f, lit, 0.04, 0.22);
       float depthFade = mat < 1.5 ? 0.6 : 1.0;
       col = vec3(0.004, 0.004, 0.006) + bone * Ln * (0.006 + 0.35*vl + 0.07*spill + house) * foldLit * foldLit * depthFade;
+#ifdef STAGE_R4
+      // lit velvet: a soft body of light on each fold's lit flank under the engraved lines, and the pile's sheen where
+      // a fold turns away from the lens (velvet is brightest at a glancing angle)
+      float pile = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.0);
+      // only round the actor: the light is the spot's spill, so the drape falls back to the dark toward the wings
+      float nearActor = exp(-pow(P.x/2.2, 2.0));
+      col += bone * uVelvet.y * (vl + spill*0.5) * foldLit * depthFade * nearActor;
+      col += (bone*0.8 + cher*0.2) * uVelvet.x * pile * (vl + spill*0.6) * depthFade * nearActor;
+#endif
       if(mat > 7.5){
         
         // lit edges: the inner vertical edge of each leg and the bottom of each border
@@ -338,9 +354,37 @@ void main(){
 
       }
       // the back curtain: a soft oval wash behind the actor
+#ifdef STAGE_R4
+      // the wash falls on cloth: brighter on each fold's lit flank, so the drape behind the actor has folds, not streaks
+      if(mat < 1.5) col += bone * 0.035 * uVelvet.z * uFill * exp(-pow(P.x/2.6, 2.0) - pow((P.y - 2.2)/2.0, 2.0)) * (0.5 + 0.5*Ln) * (0.45 + 0.55*foldLit);
+#else
       if(mat < 1.5) col += bone * 0.035 * uFill * exp(-pow(P.x/2.6, 2.0) - pow((P.y - 2.2)/2.0, 2.0)) * (0.5 + 0.5*Ln);
+#endif
       col += cher * rim * 0.08 * uFill;
     } else if(mat < 2.5){
+#ifdef STAGE_R4
+      // the film's contour-line skin (the child's, the creature's): level lines that carry the light, bold where the
+      // spot falls and fine in the shade, a dark blue body between them, and a cold rim that lifts the head and the
+      // shoulders off the drape
+      // the lines are drawn in each part's own frame (legs: the stage's; torso and arms: the lean about the hips; head: its
+      // own turn), blended across the waist and the neck, so they stay on the body as he sways and never crawl over it
+      vec3 ub = qinv(uBodyQ, P - HIPS) + HIPS;
+      float wU = smoothstep(0.9, 1.04, P.y);
+      float yb = mix(P.y, ub.y, wU);
+      yb = mix(yb, qinv(uHeadQ, P - uHead).y + 1.585, smoothstep(1.47, 1.53, ub.y));
+      vec3 q = vec3(mix(P.x, ub.x, wU), yb, mix(P.z, ub.z, wU));
+      float f = (yb + 0.012*fbm3(q*6.0)) * uFig.x;
+      float lit = clamp(pow(wrap, 2.0)*light*0.9 + 0.15*spill*wrap, 0.0, 1.0);
+      float Ln = lines(f, lit, uFig.y, uFig.z);
+      float occ = clamp(0.35 + 0.65*smoothstep(0.0, 1.2, P.y), 0.0, 1.0);
+      vec3 body = vec3(0.004, 0.006, 0.012) + cher * 0.014 * uFill * (0.35 + 0.65*wrap);
+      col = mix(body, bone * (0.05*uFill + 1.45*lit) * occ, Ln);
+      vec3 h = normalize(L + v);
+      col += bone * pow(clamp(dot(n, h), 0.0, 1.0), 40.0) * 0.5 * light * Ln;
+      float top = clamp(n.y*0.6 + 0.5, 0.0, 1.0);
+      col += (cher*0.7 + bone*0.3) * fres * top * uFigRim * (0.3*uFill + 0.5*uSpot);
+      col += cher * rim * 0.4 * uFill + bone * rim * spill * 0.15;
+#else
       // obsidian figure engraved with contour rings that follow the body
       vec3 q = P;
       float f = (q.y + 0.03*fbm3(q*9.0)) * 115.0;
@@ -351,6 +395,7 @@ void main(){
       vec3 h = normalize(L + v);
       col += bone * pow(clamp(dot(n, h), 0.0, 1.0), 60.0) * 0.4 * light;
       col += cher * rim * 0.4 * uFill + bone * rim * spill * 0.15;
+#endif
     } else if(mat < 3.5){
       col = vec3(0.02) + bone * 0.4 * pow(clamp(dot(reflect(-L, n), v), 0.0, 1.0), 20.0) * light + cher*rim*0.2*uFill;
     } else if(mat < 4.5){
@@ -364,6 +409,11 @@ void main(){
       vec3 h = normalize(L + v);
       base += vec3(1.0) * pow(clamp(dot(n, h), 0.0, 1.0), 110.0) * 1.4 * light;
       base += vec3(0.8, 0.85, 1.0) * fres * 0.08 * (light + 0.2*uFill);
+#ifdef STAGE_R4
+      // glaze: a broad soft highlight under the tight one, and the room on the glaze's edge
+      base += vec3(1.0) * pow(clamp(dot(n, h), 0.0, 1.0), 22.0) * uGlaze * light;
+      base += vec3(0.85, 0.9, 1.0) * fres * uGlaze * 0.5 * (light + 0.35*uFill);
+#endif
       vec2 q = vec2(abs(lp.x) - 0.043, lp.y - 0.03);
       float eyeD = abs(length(q / vec2(0.028, 0.02)) - 1.0);
       float paint = (1.0 - smoothstep(0.0, 0.12, eyeD)) * 0.7;
@@ -389,6 +439,12 @@ void main(){
       col += bone * 0.05 * spill * (1.0 - seam) * far;
       col *= 1.0 - 0.8*max(seam, ends*0.6);
       col += bone * (0.004 + 0.03*grain) * uFill * far * (1.0 - seam);
+#ifdef STAGE_R4
+      // worn varnish: the spot's soft highlight along the planks toward the lens, and the pool's bounce on the boards round it
+      vec3 hb = normalize(L + v);
+      col += bone * uBoards * pow(clamp(dot(n, hb), 0.0, 1.0), 26.0) * light * (1.0 - seam) * (0.35 + 0.65*grain) * far;
+      col += bone * uBoards * 0.08 * spill * (1.0 - seam) * far;
+#endif
     } else if(mat < 6.5){
       col = vec3(0.001);      // the pit
     } else {
@@ -432,7 +488,11 @@ void main(){
         float shv = shadow(q, normalize(uSpotPos - q), length(uSpotPos - q), 6);
         acc += a * dens * shv * dt;
       }
+#ifdef STAGE_R4
+      col += bone * acc * 0.05 * uHazeGain;
+#else
       col += bone * acc * 0.05;
+#endif
     }
   }
   gl_FragColor = vec4(col, 1.0);
@@ -463,10 +523,33 @@ const FRAG_FINAL = FRAG;
 
 const VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
+/**
+ * The stage in the film's own contour-line material (sweep 10 round 4). Passing one to `new Theatre(look)` compiles the
+ * shader's STAGE_R4 branches; with none the shader is exactly the earlier one.
+ */
+export interface StageLook {
+  /** the figure's level lines per unit of height (he is about 1.9 tall), and their weight (0..1 of the spacing) unlit / lit */
+  figLines: number;
+  figThin: number;
+  figBold: number;
+  /** the cold rim on the figure's head and shoulders */
+  figRim: number;
+  /** velvet: the pile's sheen at a glancing angle, the soft body of light on a fold's lit flank, the wash behind the actor (x the old) */
+  velvetSheen: number;
+  velvetBody: number;
+  velvetWash: number;
+  /** the beam's haze (x the old) */
+  hazeGain: number;
+  /** the boards' varnish highlight and the pool's bounce on them */
+  boards: number;
+  /** the masks' glaze */
+  glaze: number;
+}
+
 export class Theatre {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
-  constructor() {
+  constructor(look: StageLook | null = null) {
     const v4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
@@ -499,6 +582,17 @@ export class Theatre {
       depthTest: true,
       depthWrite: true,
     });
+    if (look) {
+      this.mat.defines = { STAGE_R4: '' };
+      Object.assign(this.mat.uniforms, {
+        uFig: { value: new THREE.Vector3(look.figLines, look.figThin, look.figBold) },
+        uFigRim: { value: look.figRim },
+        uVelvet: { value: new THREE.Vector3(look.velvetSheen, look.velvetBody, look.velvetWash) },
+        uHazeGain: { value: look.hazeGain },
+        uBoards: { value: look.boards },
+        uGlaze: { value: look.glaze },
+      });
+    }
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = -2;

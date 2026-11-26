@@ -8,7 +8,8 @@ import { colonize, scatter, pruneTree, pathTree, GrowthMesh, GrowthPoints, hashN
 import { SlabType, rasterMask, maskAttractors } from './chorus-type.ts';
 import { buildGrown, fitGhost, type GrownSet } from './chorus-grown.ts';
 import { buildCode, placeCursor, updatePane, type CodeSet } from './chorus-code.ts';
-import { buildPanel, type PanelSet } from './chorus-panel.ts';
+import { buildPanel, FOOTER, type PanelSet } from './chorus-panel.ts';
+import { eyeTag, tagK } from './tags.ts';
 import { lockToShot } from './cutlock.ts';
 import { Deep, type DeepLook } from './deep.ts';
 import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
@@ -94,6 +95,15 @@ const CODE_PORTRAIT_PULL = 1.8;
 /** ch1's reveal: the creature's rim light is this many times its silhouette rim while it hatches, easing back as it
  *  grows (at 1 it was near-black mud on black for its first second; critic 3, sweep 10). No light on the background */
 const REVEAL_HATCH_RIM = 8;
+/** `?hatchclose=0` on the studio URL (or `--q '&hatchclose=0'` on a render) shows chorus 1's hatch in 9:16 as it was */
+const HATCH_CLOSE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('hatchclose') !== '0';
+/**
+ * Chorus 1's hatch in 9:16 (sweep 10 round 4). The tall frame stands 0.45 of the camera's distance farther back than 16:9
+ * (`grown`), which fits the grown creature but left the hatching, when it is a third of that size, a small dim shape in a
+ * black phone frame for two seconds. Now the 9:16 camera starts `hatch` of its distance back and eases out to `grown` as
+ * the creature grows, so the nest and the lump fill the middle of the frame from the first second. No light is added.
+ */
+const REVEAL_PORTRAIT_BACK = { hatch: -0.22, grown: 0.45 };
 /** 9:16 only: where the write shot's aim ends along the code (x from the code's origin). It was -2.0, and the aim's
  *  drift right carried the line numbers off the left edge as the code crumbled */
 const CODE_PORTRAIT_AIM_END = -3.2;
@@ -749,7 +759,8 @@ function shotReveal(ctx: SectionCtx, W: World, T: Times, t: number) {
     pos = new THREE.Vector3(4.8, 5, 6.5).lerp(new THREE.Vector3(0.9, 0.7, 7.2 - v * 0.6), k).add(new THREE.Vector3(-0.3 * k2, 0, -0.9 * k2));
     tgt = new THREE.Vector3(0, 0.6, 0).lerp(sp, k);
   }
-  if (portrait) pos.add(pos.clone().sub(tgt).multiplyScalar(v === 2 ? -0.35 * k : 0.45));
+  const back = v === 0 && HATCH_CLOSE_ON ? lerp(REVEAL_PORTRAIT_BACK.hatch, REVEAL_PORTRAIT_BACK.grown, grow) : REVEAL_PORTRAIT_BACK.grown;
+  if (portrait) pos.add(pos.clone().sub(tgt).multiplyScalar(v === 2 ? -0.35 * k : back));
   pos.add(shake(t, 0.006 + 0.012 * ctx.clock.audio.kickP(t), 9));
   cin.shot(pos, tgt, { fov, focus: pos.distanceTo(sp) - sc * 0.6, aperture: 0.05, roll: 0.02 * Math.sin(t * 0.4) });
   const G = baseGrade(ctx);
@@ -829,7 +840,11 @@ function shotPanel(ctx: SectionCtx, W: World, T: Times, t: number) {
     P.checks[i].visible = f > 0.01;
     P.checks[i].scale.setScalar(easeOutExpo(f) * (1 + 0.4 * hit(t, ticks[i], 0.1)));
   });
-  for (const x of [P.title, P.footer]) x.fillOpacity = on;
+  P.title.fillOpacity = on;
+  // the punchline lights as the last box ticks (chorus-panel.ts FOOTER); with ?tags=0 it stays the dim small print
+  const lit = P.footerLit ? smooth(seg(t, ticks[4] + FOOTER.litAfter, ticks[4] + FOOTER.litAfter + FOOTER.litOver)) : 0;
+  P.footer.fillOpacity = on * (1 - lit);
+  if (P.footerLit) P.footerLit.fillOpacity = on * lit;
   P.stamp.fillOpacity = smooth(seg(t, T.wk[5] - 0.02, T.wk[5] + 0.15));
   P.stamp.scale.setScalar(1 + 0.3 * hit(t, T.wk[5], 0.12));
   // the thing waits behind the glass, out of focus
@@ -1006,15 +1021,20 @@ const section: CinemaSection = {
         const lab = SHARED.eyeLabels[i];
         if (!lab || i > 8 || e.open < 0.2 || !e.visible) return;
         const right = e.x > cin.cx;
+        // the tags' size (tags.ts); the chip's width and the rows' stagger grow with it
+        const tk = tagK(cin.portrait);
         // keep each label chip inside the frame, in both aspects
-        mono(c, 13, 500);
-        const tw = Math.max(c.measureText(lab).width + 16, 190);
-        const lx = right ? Math.min(Math.max(e.x + 90, cin.W * 0.7), cin.W - 40 - 28 - tw) : Math.max(Math.min(e.x - 90, cin.W * 0.3), 40 + 28 + tw);
-        const ly = Math.max(cin.H * (cin.portrait ? 0.22 : 0.27) + (i % 3) * 20, e.y - 40 - (i % 3) * 22);
+        mono(c, Math.round(13 * tk), 500);
+        const tw = Math.max(c.measureText(lab).width + 16 * tk, 190);
+        // at the tags' size a chip that has no room on its eye's side is set over the eye's ring (eyeTag), never across the face
+        const lx = tk > 1
+          ? right ? Math.max(e.x + 90, cin.W * 0.7) : Math.min(e.x - 90, cin.W * 0.3)
+          : right ? Math.min(Math.max(e.x + 90, cin.W * 0.7), cin.W - 40 - 28 - tw) : Math.max(Math.min(e.x - 90, cin.W * 0.3), 40 + 28 + tw);
+        const ly = Math.max(cin.H * (cin.portrait ? 0.22 : 0.27) + (i % 3) * 20 * tk, e.y - 40 - (i % 3) * 22 * tk);
         const dist = Math.max(0.5, cin.camera.position.distanceTo(W.shog.last.eyes[i].c));
         const px = (e.r * cin.H) / dist / Math.tan(THREE.MathUtils.degToRad(cin.lens.fov) / 2) / 2;
         const gate = s === 'made' ? smooth(seg(t, T.wd[0] + 0.25, T.wd[0] + 0.55)) : 1;
-        callout(c, e.x, e.y, Math.max(10, px * 1.1), lx, ly, lab, '', clamp01((e.open - 0.2) * 3) * gate, HUD.blue);
+        eyeTag(c, cin.W, cin.H, e.x, e.y, Math.max(10, px * 1.1), lx, ly, lab, clamp01((e.open - 0.2) * 3) * gate, HUD.blue, tk, cin.H * (cin.portrait ? 0.2 : 0.25));
       });
     }
   },
