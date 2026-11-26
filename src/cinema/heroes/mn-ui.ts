@@ -1048,7 +1048,9 @@ export function suggest(c: CanvasRenderingContext2D, r: Rect, alibi: Alibi, tTap
   const L = suggestLayout(r, { kbdH: o.kbdH, fieldH: o.fieldH });
   const cps = o.cps ?? SUGGEST_CPS;
   const tType = o.tType ?? tTap - 1.9;
-  const typedN = typedCount(alibi.typed, tType, cps, t);
+  // (PREDICT: a word whose tap would come within HIT_CLEAR of the chip's tap has no tap of its own, the thumb is on its
+  // way to the chip: it lands with the completion on the chip's tap, not by itself)
+  const typedN = PREDICT.on ? typingHits(alibi.typed, tType, cps, TYPE_KEYS).reduce((n, h) => (t >= h.t && h.t < tTap - HIT_CLEAR ? h.n : n), 0) : typedCount(alibi.typed, tType, cps, t);
   const tTyped = tType + alibi.typed.length / cps;
   const offer = easeOut(seg(t, Math.min(tTyped - 0.05, tTap - 0.5), Math.min(tTyped + 0.3, tTap - 0.1)));
   const press = seg(t, tTap - 0.06, tTap) * (1 - seg(t, tTap + 0.12, tTap + 0.3));
@@ -1071,7 +1073,16 @@ export function suggest(c: CanvasRenderingContext2D, r: Rect, alibi: Alibi, tTap
   let idx = 0;
   let caretX = box.x;
   let caretY = fr.lines[0]?.y ?? box.y + 16;
+  let linePos = 0;
   for (const ln of fr.lines) {
+    // each row starts at its own place in the text: a wrap swallows the space at the break, so a running count slipped
+    // by one a row, and when the break fell between the typed words and the completion, the completion's first letter
+    // sat on the boundary and was never drawn ("because of / ormal ups and downs", 30.0-30.5, sweep 10 round 4)
+    const at = full.indexOf(ln.text, linePos);
+    if (at >= 0) {
+      idx = at;
+      linePos = at + ln.text.length;
+    }
     let x = ln.x;
     const words = ln.text.split(' ');
     for (let wi = 0; wi < words.length; wi++) {
@@ -1085,7 +1096,7 @@ export function suggest(c: CanvasRenderingContext2D, r: Rect, alibi: Alibi, tTap
           c.fillText(ch, x, ln.y);
           caretX = x + w;
           caretY = ln.y;
-        } else if (inChip && done) {
+        } else if ((inChip || (PREDICT.on && inTyped)) && done) {
           c.globalAlpha = flyK;
           c.fillStyle = flyK < 1 ? '#E3D3FF' : UI.ink;
           c.fillText(ch, x, ln.y + (1 - flyK) * 18);
