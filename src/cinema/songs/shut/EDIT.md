@@ -64,6 +64,24 @@ The card section's fans (every seat in the stands; not D's people on the track a
 
 After a change: frames at 145.5 (faces, both aspects), 13.5 (the intro's close: look at the foot of the frame for white marks on sleeves and hair) and 22 (a wide: it must not move), and a two-second clip of 145-147.
 
+## Look (sweep 10, round 4): the crowd from the stands' distance
+
+The fans past the near rows, as an aerial or a shot across the pitch sees them (the first picture, 1.1-3.6, and every stand with its cards down). Before, a far fan was a card, an open tube and a bald skin-coloured ball; the lit concrete tread showed between every two rows (grey stripes), and jackets from near black to near white sat a pixel apart (a black-and-white dither). `&sdfar=0` on the page's address shows that picture (with `render/frames.ts`: `--q '&sdfar=0'`; `&sdfolk=0` switches it off too). All in `src/cinema/heroes/sd-cards-glsl.ts › FAR_FOLK`; the mesh is built from it in `sd-cards-geo.ts › farGeometry`, the tread's shade is read by `sd-stadium.ts › CONCRETE_FRAG`.
+
+| To change | Constant | Notes |
+|---|---|---|
+| The lap that covers the tread | `FAR_FOLK.lap` (`w` across both thighs, `h` thick, `len` forward from the hips, m; `r` the mid fans' thigh) | Far fans: one slab; mid fans: two thighs. It stands up with the fan (the wave). It takes `CROWD_SHADE.lap`'s shade: laps darker than heads |
+| A far fan's shoulders | `FAR_FOLK.trunk` (sides) | The trunk is closed over sloping shoulders, so the key from above has a top to land on |
+| Hair on far heads | `FAR_FOLK.hair` (`y` m above the head's centre where the hairline sits at the sides, `back` how far it drops behind, `front` how far the fringe rises) | Painted on the head; the mid fans' hair cap sits over it. Near fans keep their sculpted hair |
+| How narrow the clothes' palette is | `FAR_FOLK.narrow` (0 = near black to near white, 1 = one tone), `tone` (the linear reflectance they gather round) | At 0.6 the range is about ten to one (it was 170 to one). Raise `tone` and the resting crowd gets lighter: check the first picture's lyric-free frames and the wide at 22 |
+| Each block's own tone | `FAR_FOLK.block` (± share, by section) | 0 = every section the same |
+| Faces at a distance | `FAR_FOLK.skinSat`, `skinDim` | Warm dots over cool shoulders. Hands keep `FAN_RECEDE` (they sit at the cards' edges) |
+| The card on the knees | `FAR_FOLK.lapCard` (on top of `CROWD_SHADE.card`) | A raised card is never dimmed |
+| The tread between two rows | `FAR_FOLK.tread` (1 = the lit stripes), `treadFrom`, `treadTo` (m from the lens) | Aisles and walkways keep their light |
+| Where the palette and the lap card change | `FAR_FOLK.from`, `to` (m from the lens) | The same distances as `FAN_RECEDE` |
+
+After a change: frames at 3.0 and 121 (aerials) and 22 and 59.5 (card pictures: they must not move), both aspects at 1080p (the far and mid meshes switch by pixel size, so a half-size probe shows a different mesh), and two-second clips of 1.4-3.4 and 21.5-23.5 watched for crawl. A full card picture seen across the pitch does not change: the rows are a card's height apart, so a raised card covers its holder and the row in front covers the rest. Showing heads there means lowering the hold (`uHold`), which nicks the letters (see HELD above).
+
 ## Look (sweep 10, round 3): the card messages that didn't read
 The film's idea is carried by words spelled in cards, and four of them could not be read. What was learned: a stand's letter is drawn on a grid of cells finer than its seats, so a line squeezed to fit whole words between two aisles comes out in strokes ONE card wide or less, and those break up (worst as bright letters on a dark stock: the gaps between cards cut them into dots; dark strokes on light stock close up instead). A line reads when its strokes are two cards wide, which this bowl gives at about three letters to a section, or when thin strokes are dark on light.
 - **The power meter's label** (chorus 2, 110.4–113.2; `b-pics.ts › METER_LABEL`, `meterLabel`, `meterPic`; `copy.ts › SHARED.count.power`, `powerLabel`, `powerLabelP`). The stand says HID|DEN under the dial, a syllable to a section either side of the middle aisle (`METER_LABEL.size`: how much taller letters are worth; `sp`: the label's own gaps in cells). The dial carries a lightning bolt, so it reads as a power meter without the word (`METER_LABEL.bolt`: height in dial radii, centre from the hub). The board's caption says the rest: HIDDEN AI CHIPS CAN'T HIDE THEIR POWER BILL. 9:16's slice letters `powerLabelP` (HIDDEN AI) on its seats. A longer stand label goes back to one-card strokes: keep it to two chunks of three letters, and add a syllable hint to `B_CHORUS.splits`.
