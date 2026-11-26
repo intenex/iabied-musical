@@ -7,7 +7,7 @@ import { fit3d, text3d, whenSynced, type Text3D } from '../kit/text3d.ts';
 import { Dust } from '../dust.ts';
 import type { Cinema } from '../cinema.ts';
 import { TABLE } from '../songs/andyet/copy.ts';
-import { MASK3D } from '../songs/andyet/sections/table-masks.ts';
+import { MASK3D, HUMAN_CARVED, HUMAN_FILL } from '../songs/andyet/sections/table-masks.ts';
 import { buildMaskGeometry as buildMask3D, maskMaterial3D, MASK_DEV, devMatrix } from './ay-masks.ts';
 import { MIRROR_GLSL, PlaneMirror } from './ay-lacquer.ts';
 
@@ -1246,6 +1246,28 @@ export function maskRest(id: GodId): MaskState {
   return { pos, quat, fwd, eyes: [e(-1), e(1)] };
 }
 
+/**
+ * the carved human masks' chains (sweep 10 round 4): brass, so each mask reads as a thing hung over the table and not a
+ * face afloat. `r` = radius (m), `col` = the brass, `k` = brightness at the mask's light 1, `link` = one link's length (m;
+ * alternate links read brighter, as a chain's do), `fade` = the height over the mask at which it has sunk into the dark (m).
+ */
+const HUMAN_CHAIN = { r: 0.022, col: new THREE.Color(0.62, 0.43, 0.17), k: 0.5, link: 0.11, fade: 3.4 };
+function humanChainMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uK: { value: 0 }, uCol: { value: HUMAN_CHAIN.col.clone() } },
+    vertexShader: /* glsl */ `varying vec3 vP; varying vec3 vN; void main(){ vP = position; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK; uniform vec3 uCol; varying vec3 vP; varying vec3 vN;
+      void main(){
+        // (the cylinder is 9 m long, centred: its foot is at local y = -4.5)
+        float h = vP.y + 4.5;
+        float link = 0.55 + 0.45 * smoothstep(0.3, 0.7, abs(fract(h / ${HUMAN_CHAIN.link.toFixed(3)}) - 0.5) * 2.0);
+        float round = 0.35 + 0.65 * max(normalize(vN).z, 0.0);
+        float fade = 1.0 - smoothstep(0.0, ${HUMAN_CHAIN.fade.toFixed(2)}, h);
+        gl_FragColor = vec4(uCol * uK * link * round * fade * fade, 1.0);
+      }`,
+  });
+}
 /** the human masks hang beside each god's mask (a little round the table from it), lower and smaller */
 const HUMAN_DA = 0.42;
 const HUMAN_S = 0.82;
@@ -1275,6 +1297,8 @@ interface MaskObj {
   state: MaskState;
   chains: THREE.Group;
   scale: number;
+  /** a carved human mask's brass chains (their light follows the mask's) */
+  chainMat?: THREE.ShaderMaterial;
 }
 
 // =============================================================== the hero
@@ -1633,17 +1657,20 @@ export class GodTable {
       };
     }
     // chains up into the dark (they hang straight up from the anchor whatever the mask does)
-    const chainMat = surfaceMaterial({ mode: 'iron', base: 0x120d08, line: 0xb08850, shin: 50, specK: 1.5, freq: 60 });
+    // (a carved human mask hangs on brass chains that show in the dark: HUMAN_CHAIN)
+    const brass = human && HUMAN_CARVED ? humanChainMaterial() : undefined;
+    const chainMat = brass ?? surfaceMaterial({ mode: 'iron', base: 0x120d08, line: 0xb08850, shin: 50, specK: 1.5, freq: 60 });
+    const chainR = brass ? HUMAN_CHAIN.r : 0.018;
     const chains = new THREE.Group();
     for (const sx of [-1, 1]) {
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 9, 6), chainMat);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(chainR, chainR, 9, 6), chainMat);
       c.position.set(sx * info.chainX * k, 4.5, -0.05);
       chains.add(c);
     }
     this.root.add(chains);
     this.root.add(pivot);
     if (MASK_DEV) chains.visible = false;
-    return { id, pivot, mesh, mat, def: info, state: human ? humanRest(id) : maskRest(id), chains, scale: k };
+    return { id, pivot, mesh, mat, def: info, state: human ? humanRest(id) : maskRest(id), chains, scale: k, chainMat: brass };
   }
 
   private buildSmoke() {
@@ -2071,7 +2098,9 @@ export class GodTable {
       const light = hp?.light ?? 1;
       u.uLight.value = 0;
       u.uEyeGlow.value = hp?.glow ?? 0;
-      u.uFill.value.set(0.11, 0.16, 0.3).multiplyScalar(light);
+      u.uFill.value.set(HUMAN_FILL[0], HUMAN_FILL[1], HUMAN_FILL[2]).multiplyScalar(light);
+      // their brass chains catch the same light (HUMAN_CHAIN)
+      if (M.chainMat) M.chainMat.uniforms.uK.value = HUMAN_CHAIN.k * Math.min(1.5, light) * Math.min(1, show);
       if (hp?.src && hp.srcCol) {
         u.uSrcL.value.set(hp.src.x, hp.src.y, hp.src.z).sub(M.state.pos).normalize();
         u.uSrcC.value.set(hp.srcCol.r, hp.srcCol.g, hp.srcCol.b);

@@ -119,6 +119,12 @@ export function tagTexture(name: string, kg: string) {
   });
 }
 
+/**
+ * the flip plate's big word: the band its ink must stay in (canvas px of 284: `top` clears the kicker's row, `bottom` is
+ * the baseline English capitals sit on, 7 px over the inner border's line at 255), and `sink` = how far ink may dip under
+ * that baseline before the word is raised (a round capital's overshoot)
+ */
+const PLATE_BIG = { top: 124, bottom: 248, sink: 3 };
 /** the flip plate: small kicker over a big word (back side drawn rotated, it is seen after a half turn) */
 export function plateTexture(p: { top: string; big: string }, back: boolean) {
   return canvasTex(1024, 284, (c) => {
@@ -139,8 +145,12 @@ export function plateTexture(p: { top: string; big: string }, back: boolean) {
     c.textAlign = 'center';
     c.fillText(p.top, 512, 104);
     c.fillStyle = back ? C.pencil : C.ink;
-    fitText(c, p.big, 'display', 150, 900);
-    c.fillText(p.big, 512, 248);
+    // the big word's ink stays inside the inner border in every language (PLATE_BIG): a face with ink under its
+    // baseline (Japanese, Chinese) is set smaller and higher; English capitals land where they always did
+    let px = fitText(c, p.big, 'display', 150, 900);
+    const ink = () => c.measureText(p.big);
+    while (ink().actualBoundingBoxAscent + Math.max(0, ink().actualBoundingBoxDescent - PLATE_BIG.sink) > PLATE_BIG.bottom - PLATE_BIG.top && px > 8) px = fitText(c, p.big, 'display', px - 4, 900);
+    c.fillText(p.big, 512, PLATE_BIG.bottom - Math.max(0, ink().actualBoundingBoxDescent - PLATE_BIG.sink));
   });
 }
 

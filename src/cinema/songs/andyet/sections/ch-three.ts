@@ -10,6 +10,7 @@ import { easeIO, knocks, minJerk } from '../../../kit/motion.ts';
 import { boundsBox, contactCheck, handBasis, handForPoint, planeBox, slabSpheres } from '../../../kit/contact.ts';
 import { HUD } from '../../../hud.ts';
 import { CHORUS } from '../copy.ts';
+import { HUMAN_CARVED } from './table-masks.ts';
 import { ChorusRig, SCALE, type CardKey } from './ch-rig.ts';
 import { times3, type T3 } from './ch-times.ts';
 import { RuledLight, tethers } from '../../../heroes/ay-aimove.ts';
@@ -140,11 +141,22 @@ const HUMANS_IN = 0.9;
  * the new porcelain masks catch a little more fill while they arrive (SWAP_FILL); the candles light the throne backs
  * (THRONE_GLOW).
  */
+/** 16:9: the swap's lens with the carved human masks (round 4), wide enough to hold all three whole (at 49 the outer two were cut by the frame's sides) */
+const SWAP_FOV_WHOLE = 54;
 const SWAP_CAM = {
   az: Math.PI,
-  l: { back: 1.7, push: 1.35, y: [0.46, 0.5], aimD: 6.0, aimY: [2.25, 2.4], fov: 49, aimX: 0 },
+  l: { back: 1.7, push: 1.35, y: [0.46, 0.5], aimD: 6.0, aimY: [2.25, 2.4], fov: HUMAN_CARVED ? SWAP_FOV_WHOLE : 49, aimX: 0 },
   p: { back: 1.95, push: 1.6, y: [0.42, 0.46], aimD: 6.0, aimY: [2.05, 2.2], fov: 41, aimX: 0.9 },
 };
+/**
+ * 16:9, the player shot (155.57-156.73, "and the comeback's the machine's"). Sweep 10 round 4, critic4 defect 1: the turn
+ * of the song lay across the figure of light's glowing torso, the unsung "the machine's" grey-gold on blue-white wire.
+ * The seated figure reaches the frame's foot from any stand here (the table between is seen edge on), so the line goes
+ * to the black OVER its head (lyrics3: 'high' in this shot) and the frame makes room for it: the camera stands `back` m
+ * further and `y` m high (9:16's own stand), lens `fov`, and looks `rise` m above the old aim, which sets the head a
+ * third of the way down. 9:16 keeps its block on the table under the figure.
+ */
+const PLAYER_FRAME_L = { fov: 34, rise: 0.28, back: 0.4, y: 0.62 };
 const LAUGH_FLARE = 0.45;
 /** the human masks' porcelain fill through the swap (godtable humans[].light; 1 elsewhere) */
 const SWAP_FILL = 1.35;
@@ -427,7 +439,9 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     const u = smooth(seg(t, sp.t0, sp.t1));
     const head = seat.pos.clone().add(V(0, 0.95 * PLAYER_SCALE * 0.75, 0));
     const pos = C.now.clone().addScaledVector(toP, lerp(1.1, 1.45, u)).addScaledVector(sideP, -0.35).setY(lerp(0.42, 0.5, u));
-    cam(ctx, P ? pos.addScaledVector(toP, -0.4).setY(0.6) : pos, head.lerp(seat.pos.clone().setY(0.3), 0.35), P ? 46 : 32, 0.02, 0, t);
+    const aim = head.lerp(seat.pos.clone().setY(0.3), 0.35);
+    if (!P) aim.y += PLAYER_FRAME_L.rise;
+    cam(ctx, P ? pos.addScaledVector(toP, -0.4).setY(0.6) : pos.addScaledVector(toP, -PLAYER_FRAME_L.back).setY(PLAYER_FRAME_L.y), aim, P ? 46 : PLAYER_FRAME_L.fov, 0.02, 0, t);
   } else if (id === 'cards' || id === 'forecast') {
     // one shot over our three cards, from the player's side, high: each is slapped down by a human
     // hand from across the table and flipped by the blue light stamp; the flipped backs stay in view
@@ -559,6 +573,8 @@ export function lyrics3(ctx: SectionCtx, C: Ch3, t: number): LyricLook {
   const width = ctx.cin.portrait ? undefined : LYRIC_W_L;
   const voices = { lead: LEAD_LOOK, choir: CHOIR_LOOK };
   // the bridge's last line is held into the swap: the first line here waits for it to rise clear (in 9:16 both wrap to two lines)
+  // (16:9's player shot: the line sits in the black over the figure's head, PLAYER_FRAME_L)
+  if (sp.id === 'player' && !ctx.cin.portrait) return { place: 'high', ...LEAD_LOOK, voices, clearFirst: true, width };
   if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', ...LEAD_LOOK, voices, clearFirst: true, width };
   const cardsPlace = ctx.cin.portrait ? CARDS_LYRIC_P : 'low';
   if (sp.id === 'cards' && t < C.T[CARDS_CLEAR_TO]) return { place: cardsPlace, ...CHOIR_LOOK, voices, clearFirst: true, width };

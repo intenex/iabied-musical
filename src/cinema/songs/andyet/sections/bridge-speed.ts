@@ -25,6 +25,12 @@ import { BRIDGE } from '../copy.ts';
 
 // ---------------------------------------------------------------- a typed line of 3D type
 /** a text line revealed character by character (clipRect, no re-layout) with a hot cursor */
+/**
+ * "= 10,000x FASTER": how bright the answer is held after its slam (`main` the white "= 10,000x", `sub` the blue
+ * "FASTER"; they were 1.35 and 1.8, and their bloom washed the read-along's row under them: critic4 defect 2), and the
+ * slam's flash on top (`flash`, x a 0.3 s hit).
+ */
+const SUM_HOLD = { main: 1.05, sub: 1.35, flash: 2.6 };
 export class TypeLine extends THREE.Group {
   readonly text: Text3D;
   readonly cursor: THREE.Mesh;
@@ -401,8 +407,8 @@ export class Speed {
     this.result.scale.multiplyScalar(Math.max(0.001, s) * (1 + 0.6 * (1 - r)));
     this.resultSub.scale.multiplyScalar(Math.max(0.001, s) * (1 + 0.6 * (1 - r)));
     const fl = hit(t, T.ten, 0.3);
-    (this.result as Text3D & { color: THREE.Color }).color = new THREE.Color(0.85, 0.93, 1.0).multiplyScalar(1.35 + 3.5 * fl);
-    (this.resultSub as Text3D & { color: THREE.Color }).color = new THREE.Color(0.35, 0.6, 1.0).multiplyScalar(1.8 + 3.5 * fl);
+    (this.result as Text3D & { color: THREE.Color }).color = new THREE.Color(0.85, 0.93, 1.0).multiplyScalar(SUM_HOLD.main + SUM_HOLD.flash * fl);
+    (this.resultSub as Text3D & { color: THREE.Color }).color = new THREE.Color(0.35, 0.6, 1.0).multiplyScalar(SUM_HOLD.sub + SUM_HOLD.flash * fl);
     // once the answer lands, the working above it dims
     const dimW = 1 - 0.6 * smooth(seg(t, T.ten, T.ten + 0.35));
     this.eq1.text.fillOpacity = dimW;

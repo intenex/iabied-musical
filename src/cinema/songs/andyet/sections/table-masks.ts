@@ -1357,6 +1357,30 @@ export const smallpox3: Mask3D = {
  * still lights them from below in the outro (outro.ts PEER_SRC), so they still read as lit by the AI's move.
  */
 const HUMAN_TONE = { base: 0xdccdb2, keyCol: 0xe6c9a0 };
+/**
+ * THE HUMAN-GODS' MASKS AS CARVED THINGS (sweep 10 round 4; critic4 defect 3: bare floating faces with no edge, no back
+ * and no name, flesh at 155, silver at 187, cream at 204, skulls from above in 9:16). `?hmask=0` on the URL shows the
+ * porcelain shell as it was. On, each is one more mask of the gods' own set (carved wood, lacquer, gold leaf), built as
+ * an oscillum: the face carved in relief on an oval board, hung from two brass straps.
+ *   HUMAN_PLAQUE  the board behind the face: half width `rx`, half height `ry`, centre height `cy`, its plane `z` and
+ *                 half thickness `thick` (m, mask units), the gilt bead round its edge (`bead` = its radius). The board
+ *                 closes the back (no hollow shell from behind or above); its ground is black lacquer.
+ *   HUMAN_STRAP   the two brass straps up to the chains: `x` (the chains' x: keep it = human3.chainX), radius `r`, from
+ *                 the board's top edge up to `top` (keep it >= human3.top so they reach the chains).
+ *   HUMAN_LIDS    the eyes are closed lids, carved (no socket to shade black, no blank eyeball, no pupil): `swell` = how
+ *                 far the lid stands off the eyeball (m), `socket` = the socket's depth (1 = the porcelain mask's).
+ *                 The lash line is drawn in the shader (heroes/ay-masks.ts, LASH).
+ *   HUMAN_CARVED_LOOK  the one material, in every shot: a gold-ochre lacquer over red bole, gold leaf on the high points
+ *                 (`giltHi`), rubbed on the ridges (`wear`), gouge marks (`tool`), a soft polish (`gloss`), and its own
+ *                 warm key (`keyCol`, `keyK`). The fill that shows it in the dark is HUMAN_FILL (warm, was a cold blue).
+ */
+export const HUMAN_CARVED = typeof location === 'undefined' || new URLSearchParams(location.search).get('hmask') !== '0';
+const HUMAN_PLAQUE = { rx: 0.55, ry: 0.83, cy: -0.06, z: -0.03, thick: 0.03, bead: 0.036 };
+const HUMAN_STRAP = { x: 0.3, r: 0.02, top: 0.93 };
+const HUMAN_LIDS = { swell: 0.016, socket: 0.55 };
+const HUMAN_CARVED_LOOK = { base: 0xc8ab6a, under: 0x6a3a1c, gild: 0xe2bd6c, inlay: 0x0b0806, keyCol: 0xffeccc, keyK: 1.25, gloss: 0.32, shin: 38, wear: 0.14, giltHi: 0.3, tool: 0.45, belly: 0.35, rigK: 0.3 };
+/** the fill that shows a human mask in the dark, x its `light` (godtable.ts): warm and neutral for the carved masks */
+export const HUMAN_FILL: V3 = HUMAN_CARVED ? [0.16, 0.145, 0.12] : [0.11, 0.16, 0.3];
 const HUMAN_EYE: MaskEye = { x: 0.185, y: 0.08, z: 0.325, r: 0.062, yaw: 0.2, tilt: -0.04, aspect: 0.26, pupil: 3 };
 /** the human mask's nose bridge: its rounding (mask units; sweep 7: it was a knife edge) */
 const NOSE_ROUND = 0.014;
@@ -1375,7 +1399,10 @@ function humanSculpt(): MaskSculpt {
     d = smin3(d, ell3(ax, y, z, 0.19, -0.2, 0.24, 0.14, 0.17, 0.13), 0.14);
     d = smin3(d, ell3(ax, y, z, 0.17, -0.42, 0.16, 0.125, 0.15, 0.16), 0.12);
     // eye sockets
-    d = smax3(d, -ell3(ax, y, z, E.x, E.y + 0.005, 0.45, 0.13, 0.075, 0.12), 0.07);
+    {
+      const k = HUMAN_CARVED ? HUMAN_LIDS.socket : 1;
+      d = smax3(d, -ell3(ax, y, z, E.x, E.y + 0.005, 0.45, 0.13, 0.075 * (0.6 + 0.4 * k), 0.12 * k), 0.07);
+    }
     // the Greek nose: one straight line from the brow, a narrow bridge, the tip and wings
     {
       const t = sat3((0.26 - y) / 0.4);
@@ -1403,7 +1430,29 @@ function humanSculpt(): MaskSculpt {
     return len2(f + 0.03, z + 0.02) - 0.042;
   };
   const slotD = (ax: number, y: number, z: number) => Math.min(ell3(ax, y - mouthY(ax), z, 0, 0, 0.46, 0.105, 0.0015, 0.1), ell3(ax, y, z, 0, -0.38, 0.33, 0.1, 0.05, 0.1));
+  const PL = HUMAN_PLAQUE;
+  /** metres outside the board's oval edge (negative inside; an under-estimate along the long axis, which is safe) */
+  const ovalD = (ax: number, y: number) => (Math.hypot(ax / PL.rx, (y - PL.cy) / PL.ry) - 1) * PL.rx;
+  /** the board: a flat oval slab */
+  const slabD = (ax: number, y: number, z: number) => Math.max(ovalD(ax, y), Math.abs(z - PL.z) - PL.thick);
+  /** the gilt bead round the board's edge */
+  const beadD = (ax: number, y: number, z: number) => len2(ovalD(ax, y) + PL.bead * 0.6, z - PL.z - PL.thick * 0.4) - PL.bead;
+  /** the two straps from the board's top edge up to the chains */
+  const strapY0 = PL.cy + PL.ry * Math.sqrt(Math.max(0, 1 - (HUMAN_STRAP.x / PL.rx) ** 2)) - 0.08;
+  const strapD = (ax: number, y: number, z: number) => cap(ax, y, z, HUMAN_STRAP.x, strapY0, PL.z, HUMAN_STRAP.x, HUMAN_STRAP.top, PL.z, HUMAN_STRAP.r, HUMAN_STRAP.r);
+  const carved = (x: number, y: number, z: number) => {
+    const ax = Math.abs(x);
+    // the face, solid, carved in relief on the board
+    let d = smax3(face(ax, y, z), -(z - PL.z), 0.02);
+    d = smax3(d, -slotD(ax, y, z), 0.008);
+    // closed lids: one smooth swell over each eye (the lash line is drawn in the shader)
+    d = smin3(d, sph(ax, y, z, E.x, E.y - 0.004, E.z - 0.012, E.r + HUMAN_LIDS.swell), 0.03);
+    d = smin3(d, slabD(ax, y, z), 0.012);
+    d = smin3(d, beadD(ax, y, z), 0.012);
+    return Math.min(d, strapD(ax, y, z));
+  };
   const sdf = (x: number, y: number, z: number) => {
+    if (HUMAN_CARVED) return carved(x, y, z);
     const ax = Math.abs(x);
     let d = face(ax, y, z);
     // hollow it into a shell open at the back, with a rolled rim
@@ -1420,11 +1469,24 @@ function humanSculpt(): MaskSculpt {
   };
   return {
     sdf,
-    min: [-0.55, -0.82, -0.12],
-    max: [0.55, 0.82, 0.66],
+    min: HUMAN_CARVED ? [-0.64, -0.95, -0.12] : [-0.55, -0.82, -0.12],
+    max: HUMAN_CARVED ? [0.64, 0.98, 0.66] : [0.55, 0.82, 0.66],
     cell: 0.0085,
     paint(x, y, z, _nx, _ny, nz, o) {
       const ax = Math.abs(x);
+      if (HUMAN_CARVED) {
+        // the board's ground and back: black lacquer; its bead and the straps: gold leaf; the face: the look's lacquer
+        const fd = face(ax, y, z);
+        const onFace = fd < 0.02 && z > PL.z + PL.thick * 0.5;
+        const bead = beadD(ax, y, z) < 0.01 || strapD(ax, y, z) < 0.01 ? 1 : 0;
+        o[P_GILT] = bead * 0.8;
+        o[P_INLAY] = !bead && !onFace ? 1 : 0;
+        o[P_MOUTH] = Math.abs(slotD(ax, y, z)) < 0.006 && z < 0.4 && y < -0.32 && y > -0.44 ? ss3(0.4, 0.34, z) : 0;
+        o[P_FLOW1] = y * 0.9 + 0.25 * x * x + z * 0.2;
+        // (the jaw swings the chin only: the board behind it stays still)
+        o[P_JAW] = onFace ? ss3(mouthY(ax) - 0.002, mouthY(ax) - 0.025, y) * ss3(0.32, 0.2, ax) * ss3(0.03, 0.12, z) : 0;
+        return;
+      }
       const ed = sph(ax, y, z, E.x, E.y, E.z, E.r);
       o[P_EYE] = inside(ed - 0.004, 0.008) * (y < E.y + 0.02 ? 1 : 0);
       o[P_MOUTH] = Math.abs(slotD(ax, y, z)) < 0.006 && z < 0.4 && y < -0.32 && y > -0.44 ? ss3(0.4, 0.34, z) : 0;
@@ -1445,7 +1507,9 @@ export const human3: Mask3D = {
   mouth: { y: -0.37, z: 0.45, glow: 0.6 },
   top: 0.9,
   chainX: 0.3,
-  look: { kind: 6, key: [-0.5, 0.45, 0.74], keyCol: HUMAN_TONE.keyCol, base: HUMAN_TONE.base, base2: HUMAN_TONE.base, inlay: 0x0c0d10, gild: 0xc8a050, ink2: 0x4a4a52, freq: 70, lineK: 0.0, lineW: 0.3, gloss: 0.22, shin: 30, rimK: 0.0, crevK: 0.0, bump: 0, rigK: 0.3, keyK: 0.75, wear: 0.0, giltHi: 0.0, tool: 0.3, belly: 0.3, under: 0x8a6a48 },
+  look: HUMAN_CARVED
+    ? { kind: 6, carved: 1, key: [-0.5, 0.45, 0.74], keyCol: HUMAN_CARVED_LOOK.keyCol, base: HUMAN_CARVED_LOOK.base, base2: HUMAN_CARVED_LOOK.base, inlay: HUMAN_CARVED_LOOK.inlay, gild: HUMAN_CARVED_LOOK.gild, ink2: 0x2a1608, freq: 70, lineK: 0.0, lineW: 0.3, gloss: HUMAN_CARVED_LOOK.gloss, shin: HUMAN_CARVED_LOOK.shin, rimK: 0.0, crevK: 0.0, bump: 0, rigK: HUMAN_CARVED_LOOK.rigK, keyK: HUMAN_CARVED_LOOK.keyK, wear: HUMAN_CARVED_LOOK.wear, giltHi: HUMAN_CARVED_LOOK.giltHi, tool: HUMAN_CARVED_LOOK.tool, belly: HUMAN_CARVED_LOOK.belly, under: HUMAN_CARVED_LOOK.under }
+    : { kind: 6, key: [-0.5, 0.45, 0.74], keyCol: HUMAN_TONE.keyCol, base: HUMAN_TONE.base, base2: HUMAN_TONE.base, inlay: 0x0c0d10, gild: 0xc8a050, ink2: 0x4a4a52, freq: 70, lineK: 0.0, lineW: 0.3, gloss: 0.22, shin: 30, rimK: 0.0, crevK: 0.0, bump: 0, rigK: 0.3, keyK: 0.75, wear: 0.0, giltHi: 0.0, tool: 0.3, belly: 0.3, under: 0x8a6a48 },
 };
 
 /** every head by id (the god table builds its masks from this) */
