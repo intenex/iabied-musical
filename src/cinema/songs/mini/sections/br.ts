@@ -271,6 +271,10 @@ const CURE_CAM = {
   p: SEAT_OLD ? { a: V(-0.12, 1.9, 3.3), b: V(-0.08, 1.75, 3.0), look: V(0.18, 0.15, 0.55), fov: 48 } : { a: V(0.15, 1.9, 3.3), b: V(0.19, 1.75, 3.0), look: V(0.35, 0.15, 0.55), fov: 48 },
   aperture: 0.012,
 };
+/** 16:9 CURE: where the read-along sits (sweep 10 round 4; `?mnline=0` shows the old spot: under the orb, in the pool of
+ *  its light on the counter, where the unsung half of the line was grey on pale grey): lower and further right, on the
+ *  counter's dark corner */
+const CURE_LYRIC_L = typeof location !== 'undefined' && location.search.includes('mnline=0') ? { place: 0.86, x: 0.7, width: 0.5 } : { place: 0.9, x: 0.775, width: 0.4 };
 /** 9:16 CURE: where the read-along sits (the bare counter right of the labels, in the film's own pearl type) */
 const CURE_LYRIC_P = { place: 0.82, x: 0.75, width: 0.4 };
 /** each label's feed starts this long before its word (find, choose, gets, them-end) and takes `dur` s; `start` = how far the first is out at the cut */
@@ -743,7 +747,7 @@ function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: numbe
     // the magazine: the words are printed in ink on the page, no dark smudge under them on the paper
     if (shot === 'routes') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: P ? 0.86 : 0.885, pulse: 0.3 };
     // the cure: the words sit under the orb, right of the labels
-    if (!P && shot === 'cure') return { ...VOICES, clearFirst: true, place: 0.86, x: 0.7, width: 0.5, pulse: 0.3 };
+    if (!P && shot === 'cure') return { ...VOICES, clearFirst: true, ...CURE_LYRIC_L, pulse: 0.3 };
     return { ...VOICES, clearFirst: true, place: 'low', pulse: 0.3 };
 }
 

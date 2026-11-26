@@ -416,6 +416,11 @@ In the phone cut, five shots had a line or a label on the phone's bezel, in an a
 | br JOBS | 161.5-166.1 | the caption at the frame's top (`TOP_CAP_P`), the phone a little lower, the line and then "Barely" on the room between them (they sat in the Jobs app's header beside the count) | `br.ts` `JOBS_SEAT_P` (`off`: where the framed spot sits, + is up; `lyric`, `barely`) |
 | outro O1 (and O3's start) | 183.4-196.7 | the phone sits lower through O1 and THE LOG's two strips have the room above it (they lay on the bottom bezel and under the Join button); O3 starts from the same framing, the doctor's two lines keep their spot on the screen, and the push to the keyboard's empty strip (a longer way now) takes the even minimum-jerk ease | `outro.ts` `O1.p` (each framing's v), `LYRIC.O0/O1.p` (0.07), `LYRIC.O3.p` (0.425), `O3.p.a` = `O1.p.card`. Check 183.7, 186.5, 188.3, 192 and the camera path 183.2-197.2 (peak 24 px a frame in O1's first push, as before; 12.5 in O3's) |
 
+## Two line fixes (sweep 10 round 4; `--q '&mnline=0'` shows both as they were)
+
+- **The cut to "Hi." (14.1):** THE LOG's strip is gone by the cut and "Hi." comes up in its own shot's spot (the strip hung seven frames into the shot and "Hi." ghosted in under it, then jumped). `intro.ts` `lyrics()`: `hiCut`, the `goneBy` it returns until "Hi." is sung, and the spot's shot from the cut on. Check 14.07, 14.13, 14.2, 14.4 in both aspects.
+- **16:9, the cure line (153.7-156.3):** `br.ts` `CURE_LYRIC_L`: lower and further right, on the counter's dark corner (under the orb it lay in the pool of the orb's light and its unsung half was grey on pale grey). Check 154.0 and 154.6.
+
 ## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
 The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
 - **Frame the phone's rest pose** (`phone.restPoint/restNormal/restUp`; `phone.framing()` and `final-lens.ts` `phoneShot` already do), so the hand's drift and the haptic buzz move the phone inside a still frame.

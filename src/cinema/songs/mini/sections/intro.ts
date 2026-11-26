@@ -54,6 +54,10 @@ const I3_CAM = { d: 2.6, d2: 2.15, up: -0.12, right: -0.25, fov: 30, fovP: 36, a
  *  (`framing`), and I4's push ends a little wider (`fillTo`: the phone's foot stops at 0.845 of the frame, it reached
  *  0.86) with its three rows a little lower (`montage`) */
 const SEAT_OLD = typeof location !== 'undefined' && location.search.includes('mnseat=0');
+/** THE CUT TO "Hi." (sweep 10 round 4; `?mnline=0` on the URL shows the old one): THE LOG's strip is gone by the cut (it
+ *  hung seven frames into the "Hi." shot, then dropped), and "Hi." comes up in its own shot's spot (it ghosted in under
+ *  the strip and jumped to its place at 14.34) */
+const LINE_OLD = typeof location !== 'undefined' && location.search.includes('mnline=0');
 const SEAT_P = SEAT_OLD ? { quiet: true, framing: 0.9, montage: 0.9, fillTo: 0.86 } : { quiet: false, framing: 0.945, montage: 0.918, fillTo: 0.83 };
 const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.8, toP: SEAT_P.fillTo };
 const I5_FILL = { from: 0.92, to: 1.02, fromP: 0.8, toP: 0.86 };
@@ -260,12 +264,17 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // the shot the newest line is sung in, once the older line has all but faded (lyric-spot.ts): a line read ahead
     // across a cut already has that shot's size ('quiet' or full)
-    const shot = st ? shotAt(st.T, spotTime(ctx.clock.lines, t, [st.T.the - CUT, st.T.one - CUT, st.T.galvanic - CUT, st.T.hi - 0.45, st.T.im - CUT])) : 'LOCK';
+    const shot0 = st ? shotAt(st.T, spotTime(ctx.clock.lines, t, [st.T.the - CUT, st.T.one - CUT, st.T.galvanic - CUT, st.T.hi - 0.45, st.T.im - CUT])) : 'LOCK';
+    // from the cut to "Hi." the spot is that shot's own: the montage's strip has gone by then (`goneBy` below)
+    const hiCut = st ? st.T.hi - 0.45 : 0;
+    const shot = st && !LINE_OLD && t >= hiCut && t < st.T.im - CUT ? 'HI' : shot0;
     // the banners and bubbles already show these words: the read-along stays, calmer
     // (not Hi. and I'm here for you.: the film's first sung words, they were so small they read as a watermark)
     const quiet = shot === 'LOCK' || shot === 'FRAMING';
     // "I'm here for you." is gone as v1's first line comes up (in 9:16 they lay on each other for a moment, 18.3-18.5)
-    const gone = st ? { goneBy: st.T.youEnd + LINE_GONE_AFTER } : {};
+    // (and THE LOG's strip is gone by the cut to "Hi.": until "Hi." is sung the same call asks for that; the strip has
+    // long left by the time the value changes, so nothing comes back)
+    const gone = st ? { goneBy: !LINE_OLD && t < st.T.hi ? hiCut : st.T.youEnd + LINE_GONE_AFTER } : {};
     // (9:16, sweep 10 round 4: THE LOG's strips at full size, each clear of the phone's foot: SEAT_P)
     if (P) return { ...VOICES, ...gone, place: shot === 'HI' || shot === 'HERE' ? LYRIC_PLACE_P_CLOSE : shot === 'LOCK' ? LYRIC_PLACE_P : shot === 'FRAMING' ? SEAT_P.framing : SEAT_P.montage, mode: quiet && SEAT_P.quiet ? 'quiet' : 'full' };
     if (shot === 'HERE') return { ...VOICES, ...gone, ...LYRIC_HERE };
