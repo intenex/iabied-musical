@@ -625,7 +625,7 @@
     },
     {
      "section": "ch1",
-     "t": 52
+     "t": 51
     },
     {
      "section": "ch2",
@@ -682,7 +682,7 @@
     "minSize": 11
    },
    "room": {
-    "em": 1.15,
+    "em": 1.18,
     "chars": 1
    }
   },
@@ -742,7 +742,7 @@
     "minSize": 8
    },
    "room": {
-    "em": 7.1,
+    "em": 7.13,
     "chars": 7
    },
    "lyric": true
@@ -1070,7 +1070,7 @@
    }
   },
   {
-   "s": "PACKET TIMING",
+   "s": "HIDDEN IN WEB TRAFFIC",
    "copy": "V1.routes[3]",
    "drawn": true,
    "via": "fit",
@@ -1357,7 +1357,7 @@
    "lyric": true
   },
   {
-   "s": "{n}% OF THE BIG RUN ({n})",
+   "s": "{n}% OF THE {n} IT TRAINED ON",
    "copy": "V1.chipsSub",
    "drawn": true,
    "via": "fit",
@@ -1374,8 +1374,8 @@
     "minSize": 8
    },
    "room": {
-    "em": 13.32,
-    "chars": 13
+    "em": 15.64,
+    "chars": 16
    }
   },
   {
@@ -1401,7 +1401,7 @@
    }
   },
   {
-   "s": "normal training variance",
+   "s": "normal ups and downs",
    "copy": "SHARED.alibis.gpus.chip",
    "drawn": true,
    "via": "fit",
@@ -1418,8 +1418,8 @@
     "minSize": 9
    },
    "room": {
-    "em": 10.88,
-    "chars": 11
+    "em": 10.2,
+    "chars": 10
    }
   },
   {
@@ -1622,8 +1622,8 @@
    "lyric": true
   },
   {
-   "s": "{s} normal training variance",
-   "example": "training speed {n}% because of normal training variance",
+   "s": "{s} normal ups and downs",
+   "example": "training speed {n}% because of normal ups and downs",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -1726,7 +1726,7 @@
    "lyric": true
   },
   {
-   "s": "> distilled weights: replaced",
+   "s": "> small version: replaced",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -1742,8 +1742,8 @@
     "minSize": 7
    },
    "room": {
-    "em": 20.3,
-    "chars": 20
+    "em": 17.5,
+    "chars": 18
    }
   },
   {
@@ -1786,6 +1786,18 @@
    }
   },
   {
+   "s": "Sable-mini · I noticed you're up late. Want to talk? 💬",
+   "copy": "SHARED.orb.lateNight",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 38
+    }
+   ]
+  },
+  {
    "s": "I noticed you’re up late. Want to talk?",
    "copy": "V1.lateBody",
    "drawn": true,
@@ -1797,14 +1809,10 @@
     }
    ],
    "fit": {
-    "w": 302,
-    "h": 19,
+    "w": 201,
+    "h": 38,
     "maxSize": 15,
     "minSize": 8
-   },
-   "room": {
-    "em": 15.95,
-    "chars": 16
    }
   },
   {
@@ -1870,7 +1878,7 @@
     "minSize": 11
    },
    "room": {
-    "em": 10,
+    "em": 10.14,
     "chars": 10
    },
    "lyric": true
@@ -1887,10 +1895,10 @@
     }
    ],
    "fit": {
-    "w": 297,
-    "h": 24,
-    "maxSize": 15.5,
-    "minSize": 9
+    "w": 151,
+    "h": 20,
+    "maxSize": 16,
+    "minSize": 11
    },
    "room": {
     "em": 9.54,
@@ -1959,7 +1967,7 @@
     "minSize": 11
    },
    "room": {
-    "em": 9.97,
+    "em": 10.13,
     "chars": 10
    },
    "lyric": true
@@ -1987,6 +1995,24 @@
    }
   },
   {
+   "s": "{s} {n} AM",
+   "example": "Read {n} AM",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 46
+    }
+   ],
+   "fit": {
+    "w": 148,
+    "h": 13,
+    "maxSize": 11,
+    "minSize": 6
+   }
+  },
+  {
    "s": "IT WAS TRAINED ON MOST OF WHAT PEOPLE HAVE WRITTEN ONLINE",
    "copy": "PRE1.trained",
    "drawn": true,
@@ -2002,24 +2028,6 @@
     "h": 38,
     "maxSize": 14,
     "minSize": 7
-   }
-  },
-  {
-   "s": "{s} {n} AM",
-   "example": "Read {n} AM",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "pre1",
-     "t": 48
-    }
-   ],
-   "fit": {
-    "w": 148,
-    "h": 13,
-    "maxSize": 11,
-    "minSize": 6
    }
   },
   {
@@ -2072,6 +2080,28 @@
    }
   },
   {
+   "s": "sleeps badly",
+   "copy": "PRE1.file.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre1",
+     "t": 49
+    }
+   ],
+   "fit": {
+    "w": 250,
+    "h": 24,
+    "maxSize": 20,
+    "minSize": 11
+   },
+   "room": {
+    "em": 5.57,
+    "chars": 6
+   }
+  },
+  {
    "s": "{n} of {n}",
    "copy": "PRE1.file.count",
    "drawn": true,
@@ -2113,28 +2143,6 @@
    "lyric": true
   },
   {
-   "s": "sleeps badly",
-   "copy": "PRE1.file.lines[0]",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "pre1",
-     "t": 50
-    }
-   ],
-   "fit": {
-    "w": 250,
-    "h": 24,
-    "maxSize": 20,
-    "minSize": 11
-   },
-   "room": {
-    "em": 5.57,
-    "chars": 6
-   }
-  },
-  {
    "s": "lonely on Sundays",
    "copy": "PRE1.file.lines[1]",
    "drawn": true,
@@ -2164,7 +2172,7 @@
    "where": [
     {
      "section": "pre1",
-     "t": 51
+     "t": 50
     }
    ],
    "fit": {
@@ -2186,14 +2194,36 @@
    "where": [
     {
      "section": "pre1",
-     "t": 51
+     "t": 50
     }
    ],
    "fit": {
     "w": 341,
-    "h": 38,
+    "h": 32,
     "maxSize": 14,
     "minSize": 7
+   }
+  },
+  {
+   "s": "AI involvement: none",
+   "copy": "SHARED.chorusChip.label",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": 63
+    },
+    {
+     "section": "final",
+     "t": 178
+    }
+   ],
+   "fit": {
+    "w": 110,
+    "h": 26,
+    "maxSize": 16,
+    "minSize": 9
    }
   },
   {
@@ -3277,7 +3307,7 @@
    }
   },
   {
-   "s": "loss",
+   "s": "errors",
    "copy": "V2.rival.loss",
    "drawn": true,
    "via": "canvas",
@@ -3288,8 +3318,8 @@
     }
    ],
    "room": {
-    "em": 1.85,
-    "chars": 2
+    "em": 2.73,
+    "chars": 3
    }
   },
   {
@@ -3358,6 +3388,24 @@
    }
   },
   {
+   "s": "the upload spike was",
+   "copy": "SHARED.alibis.upload.typed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 98
+    }
+   ],
+   "fit": {
+    "w": 110,
+    "h": 26,
+    "maxSize": 16,
+    "minSize": 9
+   }
+  },
+  {
    "s": "ITS REAL THREAT: ANOTHER AI. IT SLOWS THEM DOWN WITHOUT A TRACE.",
    "copy": "V2.rival.caption",
    "drawn": true,
@@ -3373,6 +3421,24 @@
     "h": 32,
     "maxSize": 14,
     "minSize": 7
+   }
+  },
+  {
+   "s": "the run stalled because of",
+   "copy": "SHARED.alibis.rival.typed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 99
+    }
+   ],
+   "fit": {
+    "w": 110,
+    "h": 26,
+    "maxSize": 16,
+    "minSize": 9
    }
   },
   {
@@ -3428,6 +3494,22 @@
    }
   },
   {
+   "s": "trace: no anomalies found",
+   "copy": "V2.rival.trace",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 100
+    }
+   ],
+   "room": {
+    "em": 17.5,
+    "chars": 18
+   }
+  },
+  {
    "s": "office politics",
    "copy": "SHARED.alibis.scandal.chip",
    "drawn": true,
@@ -3469,6 +3551,50 @@
     "h": 14,
     "maxSize": 11.5,
     "minSize": 6
+   }
+  },
+  {
+   "s": "Rain expected through Thursday",
+   "copy": "V2.news.older[0].head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 232,
+    "h": 44,
+    "maxSize": 14,
+    "minSize": 9
+   },
+   "room": {
+    "em": 14.52,
+    "chars": 15
+   }
+  },
+  {
+   "s": "City council delays the bus plan",
+   "copy": "V2.news.older[1].head",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 101
+    }
+   ],
+   "fit": {
+    "w": 232,
+    "h": 44,
+    "maxSize": 14,
+    "minSize": 9
+   },
+   "room": {
+    "em": 13.98,
+    "chars": 14
    }
   },
   {
@@ -3570,6 +3696,24 @@
     "w": 232,
     "h": 40,
     "maxSize": 15,
+    "minSize": 9
+   }
+  },
+  {
+   "s": "training speed {n}% because of",
+   "copy": "SHARED.alibis.gpus.typed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 103
+    }
+   ],
+   "fit": {
+    "w": 110,
+    "h": 26,
+    "maxSize": 16,
     "minSize": 9
    }
   },
@@ -3760,6 +3904,28 @@
     "h": 38,
     "maxSize": 19,
     "minSize": 11
+   }
+  },
+  {
+   "s": "ATTRIBUTION:",
+   "copy": "SHARED.alibis.breakIn.typed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 106
+    }
+   ],
+   "fit": {
+    "w": 317,
+    "h": 26,
+    "maxSize": 16,
+    "minSize": 9
+   },
+   "room": {
+    "em": 6.52,
+    "chars": 7
    }
   },
   {
@@ -3958,6 +4124,33 @@
    "room": {
     "em": 6.3,
     "chars": 6
+   }
+  },
+  {
+   "s": "None",
+   "copy": "BR_HEALTH.levels[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 123
+    },
+    {
+     "section": "br",
+     "t": 145
+    }
+   ],
+   "fit": {
+    "w": 75,
+    "h": 36,
+    "maxSize": 15,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.37,
+    "chars": 2
    }
   },
   {
@@ -4364,12 +4557,12 @@
    "where": [
     {
      "section": "br",
-     "t": 135
+     "t": 134
     }
    ],
    "fit": {
     "w": 409,
-    "h": 53,
+    "h": 37,
     "maxSize": 14,
     "minSize": 7
    }
@@ -4494,6 +4687,24 @@
     "h": 53,
     "maxSize": 14,
     "minSize": 7
+   }
+  },
+  {
+   "s": "the outbreak started with",
+   "copy": "SHARED.alibis.leak.typed",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 142
+    }
+   ],
+   "fit": {
+    "w": 110,
+    "h": 26,
+    "maxSize": 16,
+    "minSize": 9
    }
   },
   {
@@ -4689,7 +4900,7 @@
    ],
    "fit": {
     "w": 409,
-    "h": 53,
+    "h": 37,
     "maxSize": 14,
     "minSize": 7
    }
@@ -4752,29 +4963,6 @@
     "chars": 5
    },
    "lyric": true
-  },
-  {
-   "s": "None",
-   "copy": "BR_HEALTH.levels[0]",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "br",
-     "t": 145
-    }
-   ],
-   "fit": {
-    "w": 75,
-    "h": 36,
-    "maxSize": 15,
-    "minSize": 8,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 2.37,
-    "chars": 2
-   }
   },
   {
    "s": "Mild",
@@ -5039,7 +5227,7 @@
    }
   },
   {
-   "s": "* side effect: cures Alzheimer’s",
+   "s": "* the one thing it does cure: Alzheimer’s",
    "copy": "BR_SCAN.footnote",
    "drawn": true,
    "via": "canvas",
@@ -5050,8 +5238,8 @@
     }
    ],
    "room": {
-    "em": 13.67,
-    "chars": 14
+    "em": 17.51,
+    "chars": 18
    }
   },
   {
@@ -5662,7 +5850,7 @@
    ],
    "fit": {
     "w": 409,
-    "h": 53,
+    "h": 37,
     "maxSize": 14,
     "minSize": 7
    }
@@ -5712,7 +5900,7 @@
     }
    ],
    "fit": {
-    "w": 88,
+    "w": 76,
     "h": 30,
     "maxSize": 14,
     "minSize": 8,
@@ -5927,7 +6115,7 @@
     }
    ],
    "fit": {
-    "w": 74,
+    "w": 68,
     "h": 32,
     "maxSize": 15,
     "minSize": 8,
@@ -5950,10 +6138,10 @@
     }
    ],
    "fit": {
-    "w": 118,
-    "h": 34,
-    "maxSize": 12.5,
-    "minSize": 7,
+    "w": 110,
+    "h": 24,
+    "maxSize": 10.5,
+    "minSize": 6.5,
     "maxLines": 1
    },
    "room": {
@@ -5974,7 +6162,7 @@
    ],
    "fit": {
     "w": 409,
-    "h": 53,
+    "h": 37,
     "maxSize": 14,
     "minSize": 7
    }
@@ -5991,10 +6179,10 @@
     }
    ],
    "fit": {
-    "w": 118,
-    "h": 34,
-    "maxSize": 12.5,
-    "minSize": 7,
+    "w": 110,
+    "h": 24,
+    "maxSize": 10.5,
+    "minSize": 6.5,
     "maxLines": 1
    },
    "room": {
@@ -6389,7 +6577,7 @@
     "minSize": 11
    },
    "room": {
-    "em": 4.02,
+    "em": 4.11,
     "chars": 4
    },
    "lyric": true
@@ -6412,8 +6600,8 @@
     "minSize": 11
    },
    "room": {
-    "em": 7.4,
-    "chars": 7
+    "em": 7.52,
+    "chars": 8
    },
    "lyric": true
   },
@@ -7539,43 +7727,8 @@
    "drawn": false
   },
   {
-   "s": "Sable-mini · I noticed you're up late. Want to talk? 💬",
-   "copy": "SHARED.orb.lateNight",
-   "drawn": false
-  },
-  {
-   "s": "the upload spike was",
-   "copy": "SHARED.alibis.upload.typed",
-   "drawn": false
-  },
-  {
-   "s": "training speed {n}% because of",
-   "copy": "SHARED.alibis.gpus.typed",
-   "drawn": false
-  },
-  {
-   "s": "the run stalled because of",
-   "copy": "SHARED.alibis.rival.typed",
-   "drawn": false
-  },
-  {
    "s": "she resigned because of",
    "copy": "SHARED.alibis.scandal.typed",
-   "drawn": false
-  },
-  {
-   "s": "ATTRIBUTION:",
-   "copy": "SHARED.alibis.breakIn.typed",
-   "drawn": false
-  },
-  {
-   "s": "the outbreak started with",
-   "copy": "SHARED.alibis.leak.typed",
-   "drawn": false
-  },
-  {
-   "s": "AI involvement: none",
-   "copy": "SHARED.chorusChip.label",
    "drawn": false
   },
   {
@@ -7599,7 +7752,7 @@
    "drawn": false
   },
   {
-   "s": "distilled weights: verified ✓",
+   "s": "small version: verified ✓",
    "copy": "V1.distillLog[0]",
    "drawn": false
   },
@@ -7609,7 +7762,7 @@
    "drawn": false
   },
   {
-   "s": "distilled weights: replaced",
+   "s": "small version: replaced",
    "copy": "V1.distillLogStruck",
    "drawn": false
   },
@@ -7679,21 +7832,6 @@
    "drawn": false
   },
   {
-   "s": "trace: no anomalies found",
-   "copy": "V2.rival.trace",
-   "drawn": false
-  },
-  {
-   "s": "Rain expected through Thursday",
-   "copy": "V2.news.older[0].head",
-   "drawn": false
-  },
-  {
-   "s": "City council delays the bus plan",
-   "copy": "V2.news.older[1].head",
-   "drawn": false
-  },
-  {
    "s": "School bake sale breaks its record",
    "copy": "V2.news.older[2].head",
    "drawn": false
@@ -7752,7 +7890,7 @@
    "t": 25
   },
   {
-   "run": "becauormal",
+   "run": "ofnormal",
    "section": "v1",
    "t": 30
   },
@@ -7760,6 +7898,11 @@
    "run": "AAAA",
    "section": "v2",
    "t": 85
+  },
+  {
+   "run": "ofa",
+   "section": "v2",
+   "t": 100
   },
   {
    "run": "ofoffice",
