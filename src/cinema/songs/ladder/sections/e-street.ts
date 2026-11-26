@@ -188,6 +188,7 @@ uniform vec3 uLamp, uHaze, uSodium, uCool;
 uniform float uWallWet; // WALL_WET.gain (0 = the wall as it was)
 uniform vec4 uHero[8];  // hero cells on building 0: (floor index from 0, bay, -, active)
 uniform float uHeroDoor; // 1: the hero block's door bay is 3D (leave the wall plain there)
+uniform vec4 uLantern2; uniform float uMortarWet; // a second lamp on the hero wall (street coords xyz, power), and its wet mortar
 uniform vec4 uLantern;   // the hero door's lantern (street coords xyz, power): a warm pool on the wall
 varying vec3 vLocal; varying vec3 vNrm; varying vec3 vWorld; varying vec3 vCamL;
 flat varying vec4 vStyle; flat varying vec4 vStyle2; flat varying vec3 vSize; flat varying vec3 vColor;
@@ -453,6 +454,14 @@ void main(){
     float d2 = dot(Lv, Lv);
     col += alb * uLamp * uLantern.w * max(0.0, dot(n, normalize(Lv))) / (d2 + 0.4);
   }
+  if (hero && n.z > 0.5 && uLantern2.w > 0.0){
+    // a second lamp on the hero wall (the NOTICE plate's work lamp, e-coda NOTICE_LAMP): its pool on the brick, and
+    // the wet mortar joints catching it
+    vec3 Lv = uLantern2.xyz - vec3(vLocal.x, vLocal.y, 0.0);
+    float d2 = dot(Lv, Lv);
+    float joint = smoothstep(0.86, 0.92, fract(v / 0.075));
+    col += alb * uLamp * uLantern2.w * max(0.0, dot(n, normalize(Lv))) / (d2 + 0.25) * (1.0 + uMortarWet * joint);
+  }
   col = min(col, vec3(3.0));
   float f = 1.0 - exp(-distW * uFog);
   col = mix(col, uHaze, f);
@@ -531,6 +540,8 @@ export interface StreetState {
   t: number;
   /** the hero door's lantern: street coords and power (0 = none) */
   lantern?: { x: number; y: number; z: number; power: number };
+  /** a second lamp on the hero wall (the NOTICE plate's work lamp): its pool on the brick, `mortar` = the wet joints' extra */
+  lantern2?: { x: number; y: number; z: number; power: number; mortar: number };
   exposure?: number;
   lit?: number;
   fog?: number;
@@ -583,7 +594,7 @@ export class Street {
     this.bmat = new THREE.ShaderMaterial({
       vertexShader: BLDG_VERT,
       fragmentShader: BLDG_FRAG,
-      uniforms: { ...common(), uWallWet: { value: wallWetOn() ? WALL_WET.gain : 0 }, uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) } },
+      uniforms: { ...common(), uWallWet: { value: wallWetOn() ? WALL_WET.gain : 0 }, uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) }, uLantern2: { value: new THREE.Vector4(0, 0, 0, 0) }, uMortarWet: { value: 0 } },
     });
     const mesh = new THREE.InstancedMesh(geo, this.bmat, n);
     const m = new THREE.Matrix4();
@@ -621,5 +632,8 @@ export class Street {
     }
     const L = s.lantern;
     (this.bmat.uniforms.uLantern.value as THREE.Vector4).set(L?.x ?? 0, L?.y ?? 0, L?.z ?? 0, L?.power ?? 0);
+    const L2 = s.lantern2;
+    (this.bmat.uniforms.uLantern2.value as THREE.Vector4).set(L2?.x ?? 0, L2?.y ?? 0, L2?.z ?? 0, L2?.power ?? 0);
+    this.bmat.uniforms.uMortarWet.value = L2?.mortar ?? 0;
   }
 }
