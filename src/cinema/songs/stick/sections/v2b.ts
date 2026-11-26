@@ -68,6 +68,10 @@ const L_WASH = 1.3;
  *  at v2a's levels (`cut`) and ease to L_HEARTH and the diorama's bounce over `ease` s of the pull-back; the
  *  blueprint stays pinned on the set's wall where v2a left it */
 const L_MATCH = { hearth: 0.92, bounce: 1, ease: 1.6 };
+/** L (round 4, `&r4mitt=0` = before): no frost on the smith's hand in the diorama. At the diorama's scale the frost's
+ *  lace closed into a solid white, and his raised hand was a white mitten, the brightest thing on him; without it the
+ *  hand is the same cream card as his sleeve */
+const L_HAND_FROST = r4On('mitt') ? 0 : 1;
 const L_END = { l: { pos: new THREE.Vector3(0.4, 9.6, 16.4), tgt: new THREE.Vector3(7.2, -0.8, -4.4), fov: 37 }, p: { pos: new THREE.Vector3(-7.5, 14, 15), tgt: new THREE.Vector3(6.5, 0.3, -4.2), fov: 60 } };
 /** L: then a cut, L_WIDE_LEAD (./v2-pull.ts) before "more" (the first pool lights on "knows", its cone behind the
  *  forge), to the wide of the whole line of boards (the rip's readout cuts out with the forge), which pulls back slowly
@@ -326,7 +330,7 @@ const section: CinemaSection = {
         press: 1,
         frost: 1.25,
         frostAmt: 1,
-        handFrost: 1,
+        handFrost: L_HAND_FROST,
         card: 1,
         cardAt: P && R4_FRAME ? G_CARD_P : undefined,
         cardLight: 1,

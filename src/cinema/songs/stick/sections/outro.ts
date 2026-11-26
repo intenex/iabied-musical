@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, layFilmLook, r3On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
@@ -132,6 +132,11 @@ const AP_B = 0.012;
  *   - `backDir`   where it comes from (unit-ish, world: -z is the sea); `backBox` its shadow frustum's half-size (m) */
 const DUSK = { ember: 0.07, front: 0.42, lift: 0.3, back: 0.62, backDir: new THREE.Vector3(-0.35, 0.34, -1), backBox: 7 };
 const DUSK_ON = r3On('dusk');
+/** round 4 (`&r4ground=0` shows the before): the last shot's ground. Once the fire is out the moon from the sea is
+ *  `back` strong (round 3's 0.62 left the sand near black: the shield and the bowl stood on nothing), so the sand's
+ *  creases and the long shadows under each base carry to the end */
+const GROUND = { back: 1.7 };
+const GROUND_ON = r4On('ground');
 /** grade (builder A's night grade, a touch darker once the fire is out) */
 const GRADE = { exposure: 1.02, vignette: 0.55 };
 
@@ -244,7 +249,7 @@ const section: CinemaSection = {
     const cam = camFor(ctx, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     W.shore.update(cin, { t, fire: fireAt(t), gutter: GUTTER, ship: W.mind.lightInfo(), sparks: 0.5 * (1 - fireOutK(t)), smoke: 0.6 + fireOutK(t), glade: GLADE, moon: lerp(1, DUSK.front, dusk) });
-    W.moonBack.intensity = DUSK.back * dusk;
+    W.moonBack.intensity = (GROUND_ON ? GROUND.back : DUSK.back) * dusk;
     // out of black (exposure, not the grade's fade, so the read-along is never dimmed)
     const up = 1 - Math.pow(1 - seg(t, T.t0, T.t0 + FADE_IN), FADE_POW);
     gradeShore(cin, { exposure: GRADE.exposure * (1 - 0.15 * fireOutK(t)) * up, vignette: GRADE.vignette, warm: 1 - 0.7 * fireOutK(t) });
