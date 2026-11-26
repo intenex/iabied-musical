@@ -72,6 +72,12 @@ const PAPER_LYRIC_HOLD = 0.12;
  *  the bright contour lines of the chest (critic 3, sweep 10). `y` and the radii are fractions of the frame (16:9 / 9:16);
  *  `a` is the darkness at the centre; `fade` (s) in and out. 0 turns it off */
 const FACE_LYRIC_SHADE = { a: 0.7, y: 0.84, rx: 0.36, rxP: 0.55, ry: 0.13, fade: 0.25 };
+/** `?numshade=0` on the studio URL (or `--q '&numshade=0'` on a render): the face's pool ends with the close-up, as it did */
+const NUMBER_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('numshade') !== '0';
+/** 16:9 only: the face's pool (FACE_LYRIC_SHADE) stays under the read-along through the next shot (E, the child dissolving
+ *  into numbers), where "You can see every number, baby" ran across the helix and the cloud of number dots (critic 4,
+ *  sweep 10); it leaves just before "Doesn't". 9:16's row sits below both, so its pool still ends with the close-up */
+const NUMBER_LYRIC_SHADE_WIDE = true;
 /** `?coilshade=0` on the studio URL (or `--q '&coilshade=0'` on a render) shows the helix groove's line as it was: no pool */
 const COIL_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('coilshade') !== '0';
 /** down the helix groove (D), 9:16 only: the same soft dark pool under "Read it for a hundred years". In the tall frame the
@@ -576,7 +582,8 @@ const section: CinemaSection = {
       // the groove (D), 9:16: under the row from the cut in, handing over to the face's pool
       const C = COIL_LYRIC_SHADE;
       if (P && COIL_SHADE_ON && t >= TT.db[4] && t < tFace) pool(C.a * (1 - faceIn), C.y, C.rx, C.ry);
-      pool(S.a * faceIn * (1 - smooth(seg(t, tE - S.fade, tE))), S.y, P ? S.rxP : S.rx, S.ry);
+      const tOut = !P && NUMBER_LYRIC_SHADE_WIDE && NUMBER_SHADE_ON ? wt(7, 0, FB.doesnt) : tE;
+      pool(S.a * faceIn * (1 - smooth(seg(t, tOut - S.fade, tOut))), S.y, P ? S.rxP : S.rx, S.ry);
     }
     const mx = P ? 48 : 64;
     const tF = wt(7, 0, FB.doesnt);
