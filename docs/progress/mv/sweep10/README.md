@@ -16,6 +16,30 @@ Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10
 **Open:** items 2-6 of round 4's list below; item 1 is closed (No. 17's neon was never random).
 
 ## 2026-11-25 21:30 UTC, round 4
+## 2026-11-26, round 5, language text (r5-i18n)
+
+The 13 failing language gates of the last releases (`rolling.log`, "released anyway (GATE=warn)"; reports `out/i18n/audit/<lang>/<video>/report.json`), each named and sorted. Reruns of the gate on the branch (`--cheap`, both aspects) are in `out/i18n/audit-r5/`.
+
+| Film | Lang | The failing item | Fixed or left | Why |
+|---|---|---|---|---|
+| 18 shut-it-down | ja | 16:9 thesis (v1 ≈32-34 s): が, 造, れ, ば inked 4-7 px past the card picture's top and bottom (`a-pics.ts › stuntPlan`); plus ろ！ past a card's canvas (`heroes/sd-cards-picture.ts:252`) | thesis fixed; ろ！ left | the thesis was sized by a capital H; a CJK line now moves or shrinks only when its ink would leave the picture. ろ！ is handoff item 8 (the user's call) |
+| 18 shut-it-down | zh-Hans | the same thesis: 造, 出, 它; plus 它！ (`sd-cards-picture.ts:252`) | thesis fixed; 它！ left | as ja |
+| 13 first-try | zh-Hans | ！ past its canvas by ~31 px (`heroes/ft-chorus.ts:1054`) | left | handoff item 8 (the user's call) |
+| 11 sable-mini | ja, zh-Hans | five strings "with no translation" (PACKET TIMING, {n}% OF THE BIG RUN ({n}), normal training variance, loss, * side effect: cures Alzheimer’s) | fixed (list) | stale English list: those strings left the film in round 4 and their replacements are translated; rescanned (`film-strings --scan --rescan`), `--missing` 0, gate passes |
+| 10 sixteen-hours | ja, zh-Hans | two strings "with no translation" (IT COULD HAVE SOLVED IT…, GPUs ON LINE {n}) | already fixed on main | round 4's 884624719 rescanned the list; the gate passes |
+| 05 ice-cream | ja, zh-Hans | "re" / "retu" left in English (aside 123) | left | false alarm: the code panel caught mid-typing; code stays English on purpose (item 8) |
+| 04 go-hard | ja, zh-Hans | the source line "src: OpenAI & Hugging Face statement, Jul 2026" in English (v1 56) | left | item 8: whether a source line stays English is the user's call |
+| 02 and-yet | ja, zh-Hans | 大きさ / 設計, 大小 / 构造 cross a drawn border by 7-8 px (`andyet/sections/v2-paper.ts:149`) | left | item 8 (the user's call) |
+
+No. 02's round 4 shots: the English list rescanned (THE HUMAN-GODS now seen drawn, outro 186 s), `--missing` 0 in both languages. The mask label (人間の神々, 人类之神) sits whole inside its tag with room to spare in both aspects (quarter-size frames at 186.5 in 16:9 and 188 in 9:16); the wording still wants a native reader. The gate's full rerun of No. 02 on the branch was still playing at landing time (load 100-200, about 45 min an aspect at 480x270): read `out/i18n/audit-r5/<lang>/andyet-3d/report.json` when it lands; anything besides the v2-paper item is new.
+
+Checked on screen: No. 18's thesis at 33.2 and 33.9 s in 16:9 (誰かが / どこかで / 造れば and 若有人 / 不论在哪 / 造出它 whole, no stroke cut at the picture's edges) and at 33.2 in 9:16 (unchanged: 9:16 letters the thesis in seat space). Seen in passing: zh-Hans 哪 in the thesis's middle band reads as a solid blob at card resolution (too many strokes for the seats); not a gate item, left.
+
+Landed as aa0c0a20c (merge.sh with no film numbers: it appends an `en` line per number, and no English output changed). requeue moved the unstarted ja/zh-Hans lines 441 (18), 448 (11), 457 (02) and 449 (10) to aa0c0a20c; No. 18 has no ranges file (renders in full), and Nos. 02 and 11 changed only translator lists, which the films don't draw, so no ranges were added. No. 18's ja and zh-Hans gates will still list the known ろ！ / 它！ item.
+
+No rewording: no ja or zh-Hans string changed. Left for the user: the item 8 list (ろ！/它！, first-try ！, go-hard's source line, and-yet's labels), and a native reader for No. 02's mask label.
+
+## 2026-11-25 21:30 UTC, round 4 (RESUME HERE)
 
 **State at 01:25 UTC 2026-11-26 (the lander):** all 15 builders' heads (and the second heads of 05, 10, 14, 17, 18) merged; with the director's 01, 04, 12, 19 every film's round 4 is on main `44129d8b6`; none held. Queued lines 421-458: every film en (19 to 01), then ja and zh-Hans, patches from `out/queue/ranges/NN-44129d8b.txt`, full renders for 14, 18, 19; the daemon is up with two lanes (pid 36899). Job 420 (No. 17 en and ja) is released. Check with `bash tools/mvqa/rolling.sh status` and the `FAIL` / `note gate` lines of `out/queue/rolling.log`; then trailer r11, the tiles and the review kit, never beside the queue.
 
