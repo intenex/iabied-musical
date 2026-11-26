@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { FOLK } from './sd-cards-glsl.ts';
+import { FAR_FOLK, FOLK } from './sd-cards-glsl.ts';
 
 /**
  * The card section's geometry (builder B; internal to heroes/sd-cards.ts). One merged mesh per level of detail
@@ -396,12 +396,37 @@ export function farGeometry(level: 'mid' | 'far' = 'mid') {
     const prof: [number, number][] = [[0.185, 0.08], [0.19, 0.3], [0.208, 0.5], [0.2, 0.575], [0.09, 0.64], [0.0, 0.648]];
     torso = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), FOLK_GEO.mid.trunk);
     torso.scale(1, 1, 0.65);
+  } else if (FAR_FOLK.on && !mid) {
+    // (FAR_FOLK) a far fan has shoulders: the trunk closed over them, so there is a top to catch the key
+    const prof: [number, number][] = [[0.19, 0.08], [0.205, 0.5], [0.1, 0.625], [0.0, 0.64]];
+    torso = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), FAR_FOLK.trunk);
+    torso.scale(1, 1, 0.65);
   } else {
     torso = new THREE.CylinderGeometry(0.2, 0.2, 0.5, mid ? 6 : 5, 1, !mid);
     torso.scale(1, 1, 0.65);
     torso.translate(0, 0.33, 0);
   }
   parts.push(tag(torso, P.torso));
+  if (FAR_FOLK.on) {
+    // (FAR_FOLK) a lap: the thighs forward from the hips, over the tread (the shader stands them up with the fan).
+    // Far: one slab across both; mid: two thighs. Open at the knee: the row in front hides it
+    const L = FAR_FOLK.lap;
+    if (mid) {
+      for (const sx of [-1, 1]) {
+        const th = new THREE.CylinderGeometry(L.r, L.r * 0.92, L.len, 6, 1, true);
+        th.rotateX(Math.PI / 2);
+        th.translate(sx * 0.1, 0.07, L.len / 2);
+        parts.push(tag(th, P.legs));
+      }
+    } else {
+      const slab = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2, L.len, 4, 1, true);
+      slab.rotateY(Math.PI / 4);
+      slab.scale(L.w, 1, L.h);
+      slab.rotateX(Math.PI / 2);
+      slab.translate(0, 0.07, L.len / 2);
+      parts.push(tag(slab, P.legs));
+    }
+  }
   const head = new THREE.SphereGeometry(0.105, folk ? FOLK_GEO.mid.sides : mid ? 7 : 5, folk ? FOLK_GEO.mid.rings : mid ? 5 : 3);
   head.scale(0.9, 1.05, 1);
   head.translate(0, 0.8, 0.008);
