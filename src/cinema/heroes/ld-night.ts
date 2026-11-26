@@ -1189,6 +1189,25 @@ export function makeTower(index = 0): Tower {
 }
 
 // ================================================================ the night
+/**
+ * PURE FRAMES (sweep 10, round 4): the lyric panels' pen is the same on every frame. The kit's sung neon word
+ * (kit/lyrics.ts `tubeWord`) sets the HUD context's lineCap and lineJoin to 'round' BEFORE its save(), so the context
+ * keeps them for the rest of the page's life; the black backer under those words (`neonBacker`) strokes its top rim
+ * with whatever pen the context holds. So the rim's two ends were butt-capped on every frame a render page drew
+ * before its first sung neon word, and round-capped on every frame after: the same film time gave a different frame
+ * by where its page had started (measured at 1920x1080: 4 to 6 pixels at the backer's two top corners, at most 10
+ * levels; 60.0 s as a page's first frame against its second, 120.0 s reached from 95.7 s against from 143.3 s).
+ * Every section calls Night.update on every frame before the lyrics are drawn, so the pen is set here to the state
+ * a running render settles into ('round'): each frame is then the same however the page reached it. Take this out
+ * when the kit's `tubeWord` sets its pen inside its own save()/restore().
+ */
+function pinHudPen(cin: Cinema) {
+  const hud = cin.hud as CanvasRenderingContext2D | undefined;
+  if (!hud) return;
+  if (hud.lineCap !== 'round') hud.lineCap = 'round';
+  if (hud.lineJoin !== 'round') hud.lineJoin = 'round';
+}
+
 export class Night {
   readonly group = new THREE.Group();
   readonly towers: Tower[] = [];
@@ -1355,6 +1374,7 @@ export class Night {
 
   /** once per sub-frame, after cin.shot() */
   update(cin: Cinema, t: number, o: NightUpdate = {}) {
+    pinHudPen(cin);
     const ft = o.frameT ?? t;
     const black = o.blackout ?? 0;
     this.k.black = black;
