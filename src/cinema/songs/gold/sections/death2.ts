@@ -54,6 +54,10 @@ const N2_CREEP = 0.05;
 const LINE_IN = 0.42;
 /** the slow move in from the turn's wide to the line (at least this long, s), from the section's first frame */
 const IN_MOVE = 2.0;
+/** 9:16: the first line's scroll, of the frame's height: on the desk under the book's foot, clear of the plate's title
+ *  and its caption through the whole move in (above the page it was clear at 111.7 and over the title again by 112.6) */
+const LINE1_P = 0.95;
+const LINE1_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('line1') === '0';
 const FOV = 24;
 const APERTURE = 0.035;
 /** by night the woodcut is darker: a touch more exposure; the facing page is lit as before */
@@ -152,7 +156,9 @@ const section: CinemaSection = {
     // (sweep 8) 16:9: low at the right, under the PROTONS slip: high it was printed over the dial's names
     if (t >= st.n2) return P ? { ...BOOK, place: 0.86 } : { ...BOOK, place: 0.9, x: 0.72, width: 0.44 };
     // (sweep 8) 16:9: over the wide's page heads, above the book (high it was printed over CAP. VII and the plate's title)
-    return { ...BOOK, place: P ? 0.16 : 0.068 };
+    // (sweep 10 round 4) 9:16: at the frame's foot, under the plate (LINE1_P); at 0.16 it lay across the plate's title,
+    // THE DAUNCE OF DEATH (110.7-112.7). `&line1=0`: as before
+    return { ...BOOK, place: P ? (LINE1_OLD ? 0.16 : LINE1_P) : 0.068 };
   },
 };
 export default section;

@@ -31,7 +31,8 @@ import { scrollIn } from './e-scroll.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the lyric scroll: beside the singer (16:9: x for the brother's page, the sister's, both), how high (0..1 of the frame) */
-const BAND = { xB: 0.32, xS: 0.64, xC: 0.5, xF6: 0.31, high: 0.11, high2: 0.165, long: 38, low: 0.88, highP: 0.1, lowP: 0.88 };
+const BAND = { xB: 0.32, xS: 0.64, xC: 0.5, xF6: 0.31, high: 0.11, high2: 0.165, long: 38, low: 0.88, highP: 0.1, lowP: 0.88, vision: { place: 0.07, x: 0.5, width: 0.74 } };
+const VISION_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('vision') === '0';
 /** with the candle out, how much the exposure opens up for the window's light */
 const MOON_EXPOSURE = 0.08;
 /** the ending's grade (after the riffle): contrast gained, vignette added */
@@ -116,7 +117,9 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     if (t >= T.you && t < T.there3 - CUT.word) return { ...BOOK, ...gone, place: BAND.high, x: BAND.xF6, width: 0.5 };
     // the last line, both voices (the wide): centred
     if (who === 'C' || t >= T.illEnd) return { ...BOOK, place: high, x: BAND.xC, width: 0.5 };
-    if (onVision) return { ...BOOK, ...gone, place: BAND.low, x: 0.4, width: 0.5 };
+    // (sweep 10 round 4) 16:9: one row across the dark above the cards (BAND.vision); low it lay across the brother's
+    // feet, his stand and the page's red caption (186.9-190.0). `&vision=0`: low, as before
+    if (onVision) return VISION_OLD ? { ...BOOK, ...gone, place: BAND.low, x: 0.4, width: 0.5 } : { ...BOOK, ...gone, ...BAND.vision };
     // the sister's close shot (F2) puts her left of centre, Death right: her scroll over the moon, clear of him
     const tf = holdForCut ? T.death2End - 0.05 : t;
     const f2 = tf >= (T.willEnd + T.there1) / 2 && tf < (T.death1End + T.somebody) / 2;

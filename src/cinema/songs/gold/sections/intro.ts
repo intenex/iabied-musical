@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { BOOK } from '../look.ts';
+import { BOOK, AFTER_LINE } from '../look.ts';
 import { SHARED } from '../copy.ts';
-import { GdBook, bookGrade, contactShadow, type GdPage } from '../../../heroes/gd-book.ts';
+import { GdBook, bookGrade, contactShadow, CANDLE_SHADE, type GdPage } from '../../../heroes/gd-book.ts';
 import { GdFigure, preloadRoles } from '../../../heroes/gd-figures.ts';
 import { clamp01 } from '../../../kit/anim.ts';
 import { minJerk, curveV3 } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
-import { TownPlate, townFolk, townNote, TOWN_NOTE } from './a-town.ts';
+import { TownPlate, townFolk, townNote, townShade, TOWN_NOTE } from './a-town.ts';
 import { drawTitlePage, paintTitlePage, TITLE_KING, TITLE_PLATE, drawTextPage, drawGatePlate, paintGatePlate, GATE_PLATE, drawBroadside, paintBroadside, BROADSIDE, RULE_BOX, SEAL_AT, WaxSeal, drawPurse, paintPurse, cutPurse, paintMarbled, drawMarbledVeins } from './intro-art.ts';
 
 /**
@@ -63,6 +63,15 @@ const NOTE = { after: 0.2, dur: 1.1, move: 0.45, hold: 0.15 };
  *   pushes: the fraction of the way to the target a shot creeps in over its length (0 = still)
  *   cuts: s before the word they land on
  */
+/** 9:16: the decree's three cards (0..1 of the frame's height): the first `top`, above the page, gone `gone` s after its
+ *  last word (the page's running head rises under it as the camera glides down); the second at the `foot`, on the gate's
+ *  planks; the third on the `planks` a little higher, clear of the plate's caption when the camera has pulled back. Each
+ *  change of place comes `before` s ahead of the next card's first word. `&slip2=0`: all at 0.9, as before */
+const DECREE_SLIP_P = { top: 0.05, foot: 0.9, planks: 0.83, before: 0.42, gone: 0.3 };
+const DECREE_SLIP_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('slip2') === '0';
+/** 16:9: the first card's place in the title page's close shot (0..1 of the frame; `&slip1=0`: at the foot, as before) */
+const TITLE_SLIP = { place: 0.5, x: 0.86, width: 0.24 };
+const TITLE_SLIP_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('slip1') === '0';
 const CAM = { townCutP: 0.05, deskPush: 0.06, titlePush: 0.08, kingPush: 0.05, titleCut: 0.06, kingCut: 0.12, notePush: 0.05, ruleHoldUntil: 0.3, fullBack: 1.4, noteCut: 0.02 };
 /** the lyric slip's size (the director: ~0.7 of the default) */
 const SLIP_SCALE = 0.7;
@@ -267,6 +276,8 @@ const section: CinemaSection = {
     const cu = clamp01((t - COVER.t0) / (COVER.t1 - COVER.t0));
     const coverK = cu < 0.5 ? 2 * cu * cu : 1 - Math.pow(-2 * cu + 2, 2.4) / 2;
     book.update(t, { cover: coverK });
+    // the town's shadows are soft while it stands (a-town TOWN_SHADE), from the middle of its leaf's turn
+    book.light.candle.shadow.intensity = book.shade(t, t > T.whole - TURN2.lead + TURN2.dur * 0.5 ? townShade(CANDLE_SHADE) : CANDLE_SHADE);
     king.update(t);
     if (purse) {
       const hnd = king.anchor('handN');
@@ -305,8 +316,20 @@ const section: CinemaSection = {
     const pt = ctx.cin.portrait;
     // the spoken slip sits clear of the plates: on the desk below the book in the wide shots; beside the broadside
     // in its close shots (16:9: on the page margin to its right), below it in 9:16
+    // (sweep 10 round 4) 16:9, the title page's close: on the dark desk right of the page (at the foot it lay over the
+    // plinths' LEAD and GOLD and the imprint, 1.2-2.57); it goes to the foot on the cut to the King
+    if (!pt && !TITLE_SLIP_OLD && t < T.king - CAM.kingCut) return { ...BOOK, scale: SLIP_SCALE, ...TITLE_SLIP };
     if (t < T.whoever - TURN1.lead) return { ...BOOK, scale: SLIP_SCALE, place: 0.9 };
-    if (t < T.whole - TURN2.lead) return pt ? { ...BOOK, scale: SLIP_SCALE * 1.05, place: 0.9 } : { ...BOOK, scale: SLIP_SCALE, place: 0.5, x: 0.8, width: 0.34 };
+    // (sweep 10 round 4) 9:16: the first card of the decree in the dark above the page while the camera looks at the
+    // broadside's head (at the foot it covered the bottom row of portraits, 5.1-7.0); the third on the gate's planks a
+    // little higher than the second (its lower edge cut the plate's caption as the camera pulled back, 12-13.67)
+    if (t < T.whole - TURN2.lead && pt) {
+      if (DECREE_SLIP_OLD) return { ...BOOK, scale: SLIP_SCALE * 1.05, place: 0.9 };
+      const D = DECREE_SLIP_P;
+      const place = t < Math.max(T.fortuneEnd + AFTER_LINE, T.but - D.before) ? D.top : t < Math.max(T.fraudsEnd + AFTER_LINE, T.whoever2 - D.before) ? D.foot : D.planks;
+      return { ...BOOK, scale: SLIP_SCALE * 1.05, place, goneBy: T.fortuneEnd + D.gone };
+    }
+    if (t < T.whole - TURN2.lead) return { ...BOOK, scale: SLIP_SCALE, place: 0.5, x: 0.8, width: 0.34 };
     // the town: on the desk below the book (16:9), above the page in 9:16
     return pt ? { ...BOOK, scale: SLIP_SCALE * 1.05, place: 0.08 } : { ...BOOK, scale: SLIP_SCALE, place: 0.93 };
   },
