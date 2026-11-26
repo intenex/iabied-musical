@@ -4,6 +4,8 @@ Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10
 
 ## 2026-11-25 21:30 UTC, round 4 (RESUME HERE)
 
+**State at 01:25 UTC 2026-11-26 (the lander):** all 15 builders' heads (and the second heads of 05, 10, 14, 17, 18) merged; with the director's 01, 04, 12, 19 every film's round 4 is on main `44129d8b6`; none held. Queued lines 421-458: every film en (19 to 01), then ja and zh-Hans, patches from `out/queue/ranges/NN-44129d8b.txt`, full renders for 14, 18, 19; the daemon is up with two lanes (pid 36899). Job 420 (No. 17 en and ja) is released. Check with `bash tools/mvqa/rolling.sh status` and the `FAIL` / `note gate` lines of `out/queue/rolling.log`; then trailer r11, the tiles and the review kit, never beside the queue.
+
 The user, 2026-11-25: keep hill climbing, "as flawless and perfect and triple AAA film quality in every single way", the whole Fable week on the highest-value work. Rules: [round4.md](round4.md). The week (all models and Fable) resets 2026-11-28 16:00 UTC.
 
 **Usage:** 21:20 UTC all models 43%, Fable 7%. After 16 of the 19 critics (21:40): all models 56%, Fable 31%. At 22:55, with eleven builders an hour in: 67% and 52%. At 23:25, four builders landed: 73% and 64%. A builder run (150-175 tool calls, about 370k tokens) costs about 3.2% of the Fable week, so the week holds one run for each of the 19 films and no second runs. So a critic costs about 1.4% of the Fable week, and 1% of Fable still costs about 0.54% of all models: the all-models bucket has room for the Fable week only if Opus work stays small.
