@@ -208,8 +208,9 @@ function behind(p: THREE.Vector3, yaw: number) {
 }
 
 /** 9:16: HELLO?'s centre stays within this fraction of the half-width from the frame's centre (the slots it bonks on the
- *  case's right lie outside the tall frame: it left at the right edge, sweep 10 r3 critic item 8) */
-const HELLO_EDGE_P = 0.66;
+ *  case's right lie outside the tall frame: it left at the right edge, sweep 10 r3 critic item 8; r4: 0.66 still put the
+ *  "?" on the frame's edge at its widest bonk, 0.42 keeps the word a letter's width inside) */
+const HELLO_EDGE_P = 0.42;
 /** 9:16: and no higher than this (NDC y): its last bonk sat on THE AI'S MIND label at the case's top */
 const HELLO_TOP_P = 0.42;
 
