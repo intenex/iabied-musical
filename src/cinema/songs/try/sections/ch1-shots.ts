@@ -6,6 +6,7 @@ import { seg, smooth, lerp, hit } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes, type ZineMarks } from '../../../heroes/ft-chorus.ts';
 import { CHORUS, chorusLyricW } from '../look.ts';
+import { HANDOFF, pullIn } from '../handoff.ts';
 import { SHARED } from '../copy.ts';
 import { ChorusSet, PLACE } from './ch1-set.ts';
 import type { ZineLayout } from '../../../heroes/ft-chorus.ts';
@@ -339,6 +340,14 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
     const nextFirst = cfg.next ? ctx.clock.linesIn(cfg.next)[0] : undefined;
     // one width through the chorus (look.ts CHORUS_LYRIC_W: the 9:16 hook breaks after "DO-OVERS,", not before REWIND!)
     const width = chorusLyricW(ctx.cin.portrait);
+    // the chorus's card goes with its shot (handoff.ts HANDOFF): once the verse has the screen, nothing of it is drawn
+    if (HANDOFF.on) {
+      const secs = ctx.clock.score.sections;
+      const after = secs[secs.findIndex((s) => s.id === cfg.id) + 1];
+      const cut = after ? pullIn(ctx.clock, cfg.id, after.id) : undefined;
+      if (cut !== undefined && t >= cut) return { ...CHORUS, place: HANDOFF.off, width };
+      return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12), width };
+    }
     if (nextFirst && t >= nextFirst.t0 - HANDOFF_LEAD) return { ...CHORUS, voices: { ...CHORUS.voices, lead: { font: 'display', theme: 'night' }, backing: { theme: 'night' } }, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12), width };
     return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12), width };
   }

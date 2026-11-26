@@ -111,6 +111,13 @@ From "Every rule we give the AI" to "the crack" (110.6-117) the AI's blue glow h
 - More blue on the trays: raise `ai.intensity`. Blue reaching the login tray on the left: raise `ai.range` toward 35. A darker room for the AI: lower `dim`.
 - **Before frame:** add `&v3warm=0` to the studio URL, or `--q '&v3warm=0'` to `render/frames.ts`.
 
+### Look: 9:16, the odds and the search keep a room (sweep 10, round 4; `sections/v3.ts`, `heroes/ft-page.ts`; critic 4's defects 1 and 6)
+From "One in eighteen billion billion" to FOUND (103.9-110.6), 9:16 only. The phone frame was 60-70% black: the odometer a lit bar on a black desk, the room down to 0.3 while the searcher crosses, the plate cut to "616" at 108.4-108.8.
+- `SEARCH_ROOM_P` at the top of `v3.ts`: `dim` (how far the room lamp falls while the searcher crosses, 9:16; 16:9 keeps `DIM_SEARCH` 0.3), `pool` (the lamp's spill on the walnut all round the pad, x the desk apron's level; its reach is `DESK_APRON.pool` `r0`/`r1` in `ft-page.ts`), `odo` (the whole-odometer framing: `dirZ` = how high the camera looks from, `low` = where the instrument sits in the frame (negative = lower), `w` = cm across).
+- In 9:16 the search has one cut, on "searching" (108.37), to the whole odometer: the light comes to it across the page (108.7) and the wheels lock under it. The 13-frame shot from behind the odometer is 16:9's only now (`cameraAt`, S4).
+- A darker search: lower `dim` (under about 0.5 the pad goes grey round the blue point). A brighter or darker desk: `pool` (1.0 was looked at; a far-desk fill tried at 1.6 came out as bright bands of grain at the top of the frame). Any other section can ask for the pool: `FtPage.create(cin, { deskPool: (t) => level })`.
+- **Before frame:** `&searchroom=0`. Check 104.6, 107.6, 108.6, 109.4 in 9:16 and a 2 s clip (107.6-109.6). 16:9 never reads it.
+
 ### Look: the room behind the zine (sweep 10, round 3; `sections/ch1-set.ts`)
 The zine's shots (ch1 and ch2's S2 and S5, the final's F2 and F6: wherever a section calls `S.lampAt(true)`) light the sheet with the copier-white pool. The room's warm desk lamp stays on behind it as a dim wash, so the walnut desk, the pad and the right copier read in the dark and the black poster copy has an edge.
 - `ZINE_ROOM` at the top of `ch1-set.ts`: `intensity` (the wash; the desk's own shots run the lamp at 6), `pos` and `aim` (m; it hangs where `LAMP_DESK` does), `angle`, `penumbra`, `color`, `deskTint` (x the walnut's print in these shots: above 1 lifts the grain, more blue than red keeps it brown, not red).
@@ -135,6 +142,17 @@ A pile (`CopyPile`: the left copier's pile and the towers round it) is plain pap
 - **v2, S8's framings in 16:9** (`S8_ALL_L` in v2.ts): the whole page on "knows" keeps `low` (0.3) of the frame for the card and frames `w` cm; the close before it keeps `lowClose` (0.36). At 0.2 the card's top edge cut the bolt's dimension and the Earth pin. Before: `&s8frame=0`. Check 79.0 and 80.5 and campath 77.8-82.4.
 
 - **v3, HIJACKED** (`HIJACK_TOOL` in v3.ts): the wooden stamp presses it from FOUND's height (`FOUND_HOVER`). Before: `&hijacktool=0`.
+
+### Cuts: the chorus's card goes with its shot (sweep 10, round 4; `handoff.ts`, `video.ts`, `sections/ch1-shots.ts`; critic 4's defect 2)
+- **`HANDOFF`** (`handoff.ts`; before: `&handoff=0`). Each chorus ends on "Nobody gets a second TRY!" with no gap before the verse's first word. The cut into the verse used to fall 0.12 s before that first word, inside the last "try!", so the chorus's card rode the cut (9:16, 56.47-56.8: light words with no card over the space woodcut; 96.87-97.1: the card over the trays, sliding off the top).
+- Now, for the sections in `HANDOFF.hold` (`ch1`, `ch2`), the cut waits for the chorus's last word to end (`pullIn`: never past the verse's first word): ch1 → v2 at 56.57 (was 56.46), ch2 → v3 at 96.95 (was 96.84). Once the verse has the screen, the chorus's `lyrics()` hook places its read-along off the frame (`HANDOFF.off`), so nothing of it is drawn over the verse.
+- To hold another section's cut the same way, add its id to `HANDOFF.hold` and give its `lyrics()` hook the same off-frame return. `HANDOFF.lead` is the pull-in for every other cut (as before).
+- Known, the kit's: the chorus's card starts to rise 0.1 s before the verse's line may arrive, so in ch1's last two frames (56.53, 56.57) the card drifts up, and in 16:9 its top edge is past the frame for the last one.
+
+### Framing: v2's last three shots keep a clean place for the card, 16:9 (sweep 10, round 4; `sections/v2.ts`; critic 4's defect 4)
+- **`END_CARD_L`** (before: `&v2card=0`). From "Crafted by the best" to "a single bolt" (74.5-81.3) the 16:9 card lay on the page's lower drawings (the Earth pin, the bolt, EARTH and the LINE HOME tag). Each framing in `endCam` now keeps more of the frame's height for the card (`low`): S6's opening (`near`: its `low`, the page y it centres on, the cm it frames), S6's whole page and S7's push (`wide`, `push`), S8's whole page and its low close (`all`, `close`, which replace `S8_ALL_L`'s `low` / `lowClose`).
+- The card still on a drawing: raise that framing's `low` by 0.02 at a time (the page gets smaller in the frame). 9:16 never reads it.
+- After a change: 74.6, 75.5, 76.6, 77.5, 79.0, 80.6 in 16:9, then `campath` + `camana` 73.5-82.5.
 
 ### Framing: 9:16's CRASH shot (sweep 10, round 3; `sections/v3.ts`; critic 3's defect 3)
 - From "never" to the end of "you'll never stumble on it blind" (105.47-107.1) 9:16 frames the page alone (`S3_CRASH_P`: `a` → `b` the page area and its creep, `dir`, `fov`): the 16:9 wide cut the odometer's plaque at the tall frame's edge. 16:9 keeps its wide. Before: `&odds916=0`. A change: campath + camana 104-108.5 at `--w 216 --h 384`.

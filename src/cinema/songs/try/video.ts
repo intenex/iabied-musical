@@ -1,5 +1,6 @@
 import type { CinemaVideoDef } from '../../song.ts';
 import score from '../../../videos/first-try/score.ts';
+import { HANDOFF, pullIn } from './handoff.ts';
 
 /**
  * "First Try" (No. 13) on the Cinema renderer: one red line sorts the song.
@@ -40,14 +41,16 @@ const video: CinemaVideoDef = {
   //  - hold-back: when a section's last line runs past the next section's
   //    downbeat, the earlier section keeps the screen until that line ends
   //    (+0.25 s), never past the next section's first word.
+  //  - the choruses' last word holds the cut (handoff.ts HANDOFF: the chorus's card used to ride the cut into the verse).
   sectionAt(clock) {
-    const LEAD = 0.12;
+    const LEAD = HANDOFF.lead;
     const secs = clock.score.sections;
     const i = secs.indexOf(clock.section);
     const next = secs[i + 1];
     if (next) {
       const first = clock.linesIn(next.id)[0];
-      if (first && first.t0 < clock.T(next.bar) && clock.t >= first.t0 - LEAD) return next.id;
+      const at = pullIn(clock, clock.section.id, next.id) ?? Infinity;
+      if (first && first.t0 < clock.T(next.bar) && clock.t >= at) return next.id;
     }
     const prev = secs[i - 1];
     if (prev) {
@@ -55,7 +58,7 @@ const video: CinemaVideoDef = {
       const prevLines = clock.linesIn(prev.id);
       const prevLast = prevLines[prevLines.length - 1];
       const start = clock.T(clock.section.bar);
-      const holdUntil = Math.min(prevLast ? prevLast.t1 + 0.25 : 0, myFirst ? myFirst.t0 - LEAD : 0);
+      const holdUntil = Math.min(prevLast ? prevLast.t1 + 0.25 : 0, myFirst ? (pullIn(clock, prev.id, clock.section.id) ?? myFirst.t0 - LEAD) : 0);
       if (myFirst && prevLast && prevLast.t1 > start && clock.t < holdUntil) return prev.id;
     }
     return clock.section.id;

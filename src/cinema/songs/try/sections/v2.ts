@@ -163,6 +163,25 @@ const S8_ALL_L = {
   /** the close beside the meter before it (from "AI is grown"): its read-along share (it was the section's 0.26) */
   lowClose: 0.36,
 };
+/**
+ * S6-S8, 16:9: the read-along card gets a clean place (sweep 10 round 4, critic 4's defect 4). From "Crafted by the
+ * best" to "a single bolt" (74.5-81.3) the card lay on the page's lower drawings: the red Earth pin half under its top
+ * edge, the bolt drawing's lower half under it with EARTH / (THE SECOND CHANCE) poking out below, the LINE HOME tag
+ * touching it. Each framing now keeps more of the frame for the card (`low` = the share of the frame's height), so the
+ * page's lower drawings sit above it and the card lies on the page's foot and the desk:
+ *   - `near`: S6's opening framing (its `low`, the page y it centres on, the page cm it frames top to bottom)
+ *   - `wide`, `push`: S6's whole page and S7's push (their `low`)
+ *   - `all`, `close`: S8's whole page and its low close beside the meter (they replace S8_ALL_L's `low` / `lowClose`)
+ * `on` false = the framings before (`&v2card=0`). 9:16 never reads it (its card lies on the walnut under the pad).
+ */
+const END_CARD_L = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v2card') === '0'),
+  near: { low: 0.37, y: -4.0, h: 22 },
+  wide: 0.34,
+  push: 0.34,
+  all: 0.34,
+  close: 0.46,
+};
 /** S1: the camera's turn after the probe starts this long into the shot and ends on "wrench" (one slow move) */
 const S1_PAN_DELAY = 0.2;
 /** portrait: the camera rides the twine with the update from "battery" + [0] (or the cut in on the report, if later)
@@ -561,20 +580,24 @@ function endCam(ctx: SectionCtx, s: St, t: number, ft: number, shot: ShotId): Vi
   const { page, T } = s;
   const P = cin.portrait;
   const o = { fovL: 34, fovP: 52, low: 0.26 };
+  // (16:9: END_CARD_L keeps more of the frame for the card in every framing)
+  const E = !P && END_CARD_L.on ? END_CARD_L : null;
   const wide = frame(page, cin, 0, -4.8, P ? 27 : 31, 27, { ...o, tilt: P ? 0.3 : 0.5 });
   if (shot === 'S6') {
-    const near = frame(page, cin, -2.5, -2.5, P ? 24 : 24, 19, { ...o, tilt: P ? 0.45 : 0.62, yaw: 0.08 });
-    const wideS6 = frame(page, cin, 0, -4.6, P ? 26.5 : 28.5, 26, { ...o, tilt: P ? 0.3 : 0.52, low: 0.2 });
+    const near = E
+      ? frame(page, cin, -2.5, E.near.y, 24, E.near.h, { ...o, tilt: 0.62, yaw: 0.08, low: E.near.low })
+      : frame(page, cin, -2.5, -2.5, P ? 24 : 24, 19, { ...o, tilt: P ? 0.45 : 0.62, yaw: 0.08 });
+    const wideS6 = frame(page, cin, 0, -4.6, P ? 26.5 : 28.5, 26, { ...o, tilt: P ? 0.3 : 0.52, low: E ? E.wide : 0.2 });
     return blend(near, wideS6, t, T.l6, T.bolt6 + 0.2);
   }
-  const push2 = frame(page, cin, 0, -4.4, P ? 25.5 : 29, 25, { ...o, tilt: P ? 0.32 : 0.52 });
+  const push2 = frame(page, cin, 0, -4.4, P ? 25.5 : 29, 25, { ...o, tilt: P ? 0.32 : 0.52, ...(E ? { low: E.push } : {}) });
   // (S7 carries on from S6's last framing, so the cut between them is no jump)
   if (shot === 'S7') return blend(endCam(ctx, s, T.g2 - 0.05, T.g2 - 0.05, 'S6'), push2, t, T.g2, T.fell + 0.05);
   // S8: a cut down low beside the meter, the tangle growing over the AFTER side behind the line; a cut back out to see
   // it all as the meter reads 0 on "knows"
-  const low = frame(page, cin, -2.5, -4.0, P ? 20 : 26, 18, { ...o, tilt: P ? 0.8 : 0.95, yaw: -0.18, z: 1.5, ...(!P && S8_ALL_L.on ? { low: S8_ALL_L.lowClose } : {}) });
+  const low = frame(page, cin, -2.5, -4.0, P ? 20 : 26, 18, { ...o, tilt: P ? 0.8 : 0.95, yaw: -0.18, z: 1.5, ...(!P && S8_ALL_L.on ? { low: E ? E.close : S8_ALL_L.lowClose } : {}) });
   const allL = !P && S8_ALL_L.on;
-  const all = frame(page, cin, -0.5, -4.4, P ? 26.5 : allL ? S8_ALL_L.w : 28.5, 25, { ...o, tilt: P ? 0.32 : 0.55, yaw: -0.04, low: allL ? S8_ALL_L.low : 0.2 });
+  const all = frame(page, cin, -0.5, -4.4, P ? 26.5 : allL ? S8_ALL_L.w : 28.5, 25, { ...o, tilt: P ? 0.32 : 0.55, yaw: -0.04, low: allL ? (E ? E.all : S8_ALL_L.low) : 0.2 });
   const cutAll = T.knows - END_CUT.all;
   if (ft < cutAll) return push(low, t, T.l7 - 0.06, cutAll, END_CUT.creep);
   return push(all, t, cutAll, T.l7End + 0.6, END_CUT.creep);

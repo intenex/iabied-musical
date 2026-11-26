@@ -246,6 +246,28 @@ const RULES_LIGHT = {
   haze: 0.5,
 };
 const DIM_RULES = RULES_LIGHT.on ? RULES_LIGHT.dim : 0.62;
+/**
+ * Sweep 10, round 4 (critic 4's defect 1): 9:16, 103.9-110.6, "One in eighteen billion billion" to FOUND. On a phone
+ * these two lines sat in a frame 60-70% black: the odometer a small lit bar on a dark desk, the room down to 0.3 while
+ * the searcher crosses, the plate cut to "616" by the frame's left edge at 108.4-108.8. Now, in 9:16 only:
+ *   - `dim`: the room lamp stays on low while the searcher crosses (16:9 and before: DIM_SEARCH), so the pad and the
+ *     desk round the blue point stay a picture;
+ *   - `pool`: the lamp's spill on the walnut all round the pad through the stretch (x the page's DESK_APRON level;
+ *     `DESK_APRON.pool` in ft-page.ts is its reach): the odometer stands on the desk beside the pad, where the desk
+ *     read black above and below it;
+ *   - `odo`: the whole-odometer framing (S3's first half and S4's lock) looks from higher (`dirZ`: the lit page
+ *     fills the frame behind the instrument, not the dark beyond the pad) and sets the instrument lower in the frame
+ *     (`low`: just above the read-along card), `w` cm across;
+ *   - the 13-frame shot from behind the odometer (108.4-108.8, the plate cut to "616") is gone in 9:16: one cut on
+ *     "searching" to the whole odometer; the light comes to it across the page and the wheels lock under it.
+ * Before frame: `&searchroom=0`.
+ */
+const SEARCH_ROOM_P = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('searchroom') === '0'),
+  dim: 0.7,
+  pool: 1.0,
+  odo: { dirZ: 0.62, low: -0.08, w: 16.6 },
+};
 /** the searcher: where it rises (right of the line) */
 const SEARCH_FROM = new THREE.Vector3(6.2, -9.2, 2.0);
 /** S4d: the page region framed on "find" (cm: its centre x, its width), from the wheels to the stamp */
@@ -399,13 +421,18 @@ const section: CinemaSection = {
   async setup(ctx) {
     const T = v3Times(ctx);
     // the room darkens while the smarter searcher crosses (S4) and a little while the AI's glow hangs over the rules
+    const srP = ctx.cin.portrait && SEARCH_ROOM_P.on;
+    const dimSearch = srP ? SEARCH_ROOM_P.dim : DIM_SEARCH;
     const dim = (t: number) =>
       LAMP_DIM *
-      (1 - (1 - DIM_SEARCH) * seg(t, T.l4 - 0.1, T.l4 + 0.35) * (1 - seg(t, T.find + 0.3, T.l5 + 0.2))) *
+      (1 - (1 - dimSearch) * seg(t, T.l4 - 0.1, T.l4 + 0.35) * (1 - seg(t, T.find + 0.3, T.l5 + 0.2))) *
       (1 - (1 - DIM_RULES) * seg(t, T.l5, T.rule + 0.3) * (1 - seg(t, T.l7 - 0.1, T.l7 + 0.2)));
     // (no lamp body: the odometer's low cameras caught its black shade and struts hanging in the top of the frame, 104-107 s;
     // its light stays; sweep 9)
-    const page = await FtPage.create(ctx.cin, { dim, lampBody: false });
+    // (9:16: the lamp's pool on the desk round the pad from "One in eighteen" to FOUND, S3 and S4, both ends hard cuts:
+    // SEARCH_ROOM_P)
+    const deskPool = srP ? (t: number) => (t >= T.l3 - 0.06 && t < T.l5 - 0.06 ? SEARCH_ROOM_P.pool : 0) : undefined;
+    const page = await FtPage.create(ctx.cin, { dim, lampBody: false, deskPool });
     page.writeHeader(-20, -10);
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
@@ -705,7 +732,9 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   const odoWhole = (k = 0) =>
     P
       ? // 9:16: from the front-left, so the lit notebook page fills the frame behind the instrument
-        frame(cin, [ODO_AT.x - 0.5 + 0.3 * k, ODO_FACE_Y + 0.4, ODO_MID_Z - 0.3], 16.6 - 0.6 * k, 9, [ODO_P_SIDE + 0.04 * k, -1, 0.55], { fovP: 44, low: 0.06 })
+        SEARCH_ROOM_P.on
+        ? frame(cin, [ODO_AT.x - 0.5 + 0.3 * k, ODO_FACE_Y + 0.4, ODO_MID_Z - 0.3], SEARCH_ROOM_P.odo.w - 0.6 * k, 9, [ODO_P_SIDE + 0.04 * k, -1, SEARCH_ROOM_P.odo.dirZ], { fovP: 44, low: SEARCH_ROOM_P.odo.low })
+        : frame(cin, [ODO_AT.x - 0.5 + 0.3 * k, ODO_FACE_Y + 0.4, ODO_MID_Z - 0.3], 16.6 - 0.6 * k, 9, [ODO_P_SIDE + 0.04 * k, -1, 0.55], { fovP: 44, low: 0.06 })
       : frame(cin, [ODO_AT.x + 0.4 * k, ODO_FACE_Y, ODO_MID_Z - 0.2 * k], 19.5 - 1.6 * k, 7.2 - 0.6 * k, [0.05 - 0.04 * k, -1, 0.4 - 0.05 * k], { fovL: 30, low: L });
   if (sh === 'S1') {
     if (ft < T.twoEighty - 0.04) {
@@ -762,6 +791,9 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
       const b = P ? frame(cin, [6.0, -10.8, 1.3], 15.4, 11.4, [-0.28, -0.8, 0.53], { fovP: 48, low: L }) : frame(cin, [S4A_L.cx, S4A_L.cy + 0.2, 1.5], S4A_L.w - 1.4, S4A_L.h - 0.7, S4A_L.dir, { fovL: 32, low: L });
       return { v: drift(a, b, T.l4, T.searching), ap: 0.07 };
     }
+    // (9:16, SEARCH_ROOM_P: one cut, to the whole odometer with the lit page behind it: the light comes to it across
+    // the page and the wheels lock under it. The 13-frame shot from behind the odometer cut its plate to "616")
+    if (P && SEARCH_ROOM_P.on && ft < T.find - 0.04) return { v: drift(odoWhole(0), odoWhole(1), T.searching, T.find), ap: 0.07 };
     if (ft < T.then - 0.04) {
       // cut wide and high: it goes straight across the line, over the page, to the odometer
       // (9:16: from behind the odometer, low along its path: the light comes at it from beyond the line)
