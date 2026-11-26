@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Find the red section-error line a failed section draws (src/cinema/song.ts: '#FF3B2F', 500 22px Martian Mono, at 60,80 on
+the HUD) in a master. The fault scan (faultscan.py) looks for flicks, black frames and holds, not for this line, and the
+drift check of a patch job only compares samples outside its ranges against the old master: a full render's own error, or one
+inside a newly rendered range, reaches the release unseen (No. 17's ja master of 2026-11-22: 'section hook2: Array buffer
+allocation failed' at 100, 120 and 160 s).
+  python3 tools/mvqa/errscan.py <master.mp4> [--step 2] [--pad 0.5]   prints 'start-end' ranges (padded) where the line shows
+  python3 tools/mvqa/errscan.py <master.mp4> --rows        the same as faultscan.py TSV rows (type 'error', verdict 'sure'),
+                                                           unpadded; tools/mvqa/faultfix.sh appends them to each scan
+  python3 tools/mvqa/errscan.py <master.mp4> --at 100                  prints the red count of one frame (for tuning)
+Samples one frame every --step s (crop before anything else, so the decode is the only cost). Exit 0 always."""
+import subprocess, sys
+
+X0, Y0, BW, BH = 40, 56, 960, 36      # the line's band (the text's baseline is y 80, cap height about 16 px)
+UNDER = 40                            # a band of the same size right below: red there too means a red picture, not the line
+MIN_RED = 120                         # red text pixels in the band, counted on every other row and column; the 2026-11-22 line has about 700
+
+def red_mask_counts(buf, w, h):
+    band = under = 0
+    for y in range(0, h, 2):  # every other row and pixel: a 22 px line still has hundreds
+        row = buf[y * w * 3:(y + 1) * w * 3]
+        n = 0
+        for i in range(0, len(row), 6):
+            r, g, b = row[i], row[i + 1], row[i + 2]
+            if r > 180 and g < 120 and b < 110 and r - g > 110: n += 1
+        if y < BH: band += n
+        else: under += n
+    return band, under
+
+def frames(path, step, at=None):
+    w = int(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width', '-of', 'csv=p=0', path],
+                           capture_output=True, text=True).stdout.strip().split(',')[0] or 0)
+    bw = min(BW, w - X0 - 20); h = BH + UNDER
+    crop = f'crop={bw}:{h}:{X0}:{Y0}'
+    if at is not None:
+        cmd = ['ffmpeg', '-v', 'error', '-ss', str(at), '-i', path, '-frames:v', '1', '-vf', crop, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
+    else:
+        sel = f"select='not(mod(n\\,{max(1, round(step * 30))}))'"
+        cmd = ['ffmpeg', '-v', 'error', '-threads', '2', '-i', path, '-vf', f'{sel},{crop}', '-fps_mode', 'passthrough',
+               '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+    size = bw * h * 3; k = 0
+    while True:
+        buf = p.stdout.read(size)
+        if len(buf) < size: break
+        yield (at if at is not None else k * step), red_mask_counts(buf, bw, h)
+        k += 1
+    p.wait()
+
+def main():
+    a = sys.argv[1:]
+    opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
+    path = a[0]
+    if '--at' in a:
+        for t, (band, under) in frames(path, 0, float(opt('--at'))): print(f'{t}: band {band}, under {under}')
+        return
+    step, pad = float(opt('--step', '2')), float(opt('--pad', '0.5'))
+    hits = [t for t, (band, under) in frames(path, step) if band >= MIN_RED and under < band * 0.2]
+    if '--rows' in a:  # start end frames type verdict detail, one row per run of hit samples (the step either side)
+        runs = []
+        for t in hits:
+            lo, hi = max(0.0, t - step), t + step
+            if runs and lo <= runs[-1][1]: runs[-1][1] = hi
+            else: runs.append([lo, hi])
+        for lo, hi in runs:
+            print(f'{lo:.3f}\t{hi:.3f}\t{round(lo * 30)}-{round(hi * 30)}\terror\tsure\tthe red section-error line (errscan.py)')
+        return
+    out = []
+    for t in hits:  # a sample marks the step either side of it (the line may start or end anywhere between samples)
+        lo, hi = max(0.0, t - step - pad), t + step + pad
+        if out and lo <= out[-1][1]: out[-1][1] = hi
+        else: out.append([lo, hi])
+    for lo, hi in out: print(f'{lo:.2f}-{hi:.2f}')
+
+if __name__ == '__main__':
+    main()
