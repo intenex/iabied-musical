@@ -10,6 +10,7 @@ import { readout } from './v2b-hud.ts';
 import { PS } from '../palette.ts';
 import { v2aTimes, type V2aTimes } from './v2a-time.ts';
 import { L_START, G_CARD_P, R4_FRAME, forgePull, pullClock, type PullClock } from './v2-pull.ts';
+import { lyricScrim } from './scrim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { easeIO } from '../../../kit/motion.ts';
 
@@ -104,6 +105,11 @@ const WATER_HOLD = 0.35;
  *  the truck stops `e3x` m short of E3's 9:16 place */
 const WATER_SIGN_P = { at: new THREE.Vector3(0.215, 0.42, -0.05), scale: 0.62, e3x: -0.1 };
 const R4_SIGN = r4On('sign');
+/** round 4 (`&r4frost=0` shows the before), 9:16: in the frost insert and F the read-along lay on white frost, its
+ *  unsung words grey on grey-white ("cold", the punchline, among them). The film's `lyricScrim` darkens the frame's
+ *  foot under it (`from` = where it starts, as a fraction of the height; `alpha` at the bottom edge) */
+const FROST_SCRIM_P = { from: 0.72, alpha: 0.82 };
+const R4_FROST = r4On('frost');
 /** E5: the frost insert cuts in this long before "runs" */
 const INSERT_LEAD = 0.08;
 /** B: the read-along's place in 16:9, above the blueprint */
@@ -443,6 +449,9 @@ const section: CinemaSection = {
     const shot = shotAt(T, t);
     const P = cin.portrait;
     forge.glow(cin, 0.9);
+    // round 4, 9:16: the frame's foot darkens under the read-along while the frost fills it (the insert and F; on and
+    // off on cuts only)
+    if (P && R4_FROST && ((shot === 'E' && t >= T.runs - INSERT_LEAD) || shot === 'F')) lyricScrim(cin.hud, cin.W, cin.H, FROST_SCRIM_P.from, FROST_SCRIM_P.alpha);
     if (shot === 'B') {
       // the ring on the blueprint's empty title block
       const a = smooth(seg(t, T.forge - 0.2, T.forge + 0.1));

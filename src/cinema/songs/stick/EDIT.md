@@ -515,6 +515,7 @@ Each change has a flag that shows the before: `&r4<name>=0` on the studio URL (`
 | `ground` | 238.1-242 | both | the last shot's ground: once the fire is out the moon from the sea is strong enough that the sand's creases and the long shadows under the figures, the shield and the bowl carry to the last frame | `sections/outro.ts` · `GROUND.back` (replaces `DUSK.back` while the flag is on) |
 | `mitt` | 112.9-118.3 | both | the smith's raised hand in the forge wide is the same cream card as his sleeve: no frost on it in the diorama, where the lace closed into a solid white | `sections/v2b.ts` · `L_HAND_FROST` |
 | `moon` | 67.8-71.8 | 9:16 | "(and you fall)" sits under the moon in open sky, not across it; S2's lines keep the same place so the hand-over on the cut stays in place | `sections/ch1.ts` · `S1B_SKY_P` (in `LYRIC.S1b` and `LYRIC.S2`) |
+| `frost` | 106.4-110.1 | 9:16 | the frame's foot darkens under the read-along while white frost fills it (the frost insert and F), so the unsung words read; it switches on and off on cuts only | `sections/v2a.ts` · `FROST_SCRIM_P` (`from`, `alpha`), drawn in `hud()` with `sections/scrim.ts` |
 
 Recipes (round 4):
 - **The pull-back higher or lower:** `S6_R4.*.to` (the crane's end) with `aim[1]`: the horizon must stay under the top edge by the ship's height, and the fire above the read-along at 0.88. The far sea's colour: `FAR_SEA.near` (at the last wave row) to `FAR_SEA.far` (at the horizon).
