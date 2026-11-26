@@ -71,6 +71,21 @@ const FOLDS: { name: string; X: number; Y: number; f: FacadeOpts }[] = [
  * hinge height off the page (cm): it lies over v1's people, pressed flat under it (v1 › PEOPLE.press), so it sits
  * just proud of their stack and nothing pokes through it as it lifts.
  */
+/**
+ * THE TOWN'S SHADOWS (sweep 10 round 4, critic #4: "soft dark forked bands across the town that don't read as a shadow").
+ * The candle stands low and far to the left, so each standing house throws a shadow five or six times its own height:
+ * the church's and the left page's houses' lay as black bars across the gutter and over the right page's roofs, and
+ * the right page's ran off the book onto the desk (15.7-18.2 at the candle's 0.72; 34.9-45.6 at verse 1's full 1).
+ * While the town stands the candle's shadows are `TOWN_SHADE` strong at rest (intro, v1, ch1 through `townShade()`),
+ * and the standing folds cast none of their own when `TOWN_CAST` is false: the grounding (gd-book GROUND_LOOK) keeps
+ * the short dark at each house's foot. `&bands=0` on the studio URL: as before.
+ */
+const TQ = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+const TOWN_BANDS_OFF = TQ?.get('bands') === '0';
+export const TOWN_SHADE = TQ?.get('townshade') ? Number(TQ.get('townshade')) : 0.45;
+export const TOWN_CAST = TOWN_BANDS_OFF || TQ?.get('towncast') === '1';
+/** the candle's shadow strength at rest while the town stands, for a section whose own level is `rest` */
+export const townShade = (rest: number) => (TOWN_BANDS_OFF ? rest : Math.min(rest, TOWN_SHADE));
 export const TOWN_FLAP = { X: 11.2, Y: -9.0, w: 14.4, h: 5.6, z: 0.1 };
 /**
  * the reader's note under the town (SHARED.decree.note, right page cm, its box's top-left): written in the intro,
@@ -374,6 +389,9 @@ export class TownPlate {
         },
       });
       // the fold piece is drawn centred; the fold geometry stands from its base: shift so the base is the hinge
+      if (!TOWN_CAST) fold.group.traverse((m) => {
+        m.castShadow = false;
+      });
       t.folds.push({ name: f.name, side, x, y: f.Y, w: f.f.w, h: f.f.h, group: fold.group, set: fold.set });
     }
     if (o.flap) {

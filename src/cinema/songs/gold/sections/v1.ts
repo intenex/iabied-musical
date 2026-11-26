@@ -9,7 +9,7 @@ import { GdCrucible } from '../../../heroes/gd-crucible.ts';
 import { clamp01, seg, smooth } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v1Times, findLine, V1_LINES, introTimes, type V1Times } from './a-time.ts';
-import { TownPlate, townFolk, townNote, TOWN_FLAP } from './a-town.ts';
+import { TownPlate, townFolk, townNote, townShade, TOWN_FLAP } from './a-town.ts';
 import { view, lerpCam, introEndCam, type Cam } from './intro.ts';
 import { WS, drawRoom, paintRoom, drawWallDecree, drawFurnaceWall, paintFurnaceWall } from './v1-art.ts';
 
@@ -333,9 +333,12 @@ const section: CinemaSection = {
         smooth(seg(t, land1 - 2 * R, land1 - R)) * (1 - smooth(seg(t, land1, land1 + R))),
         smooth(seg(t, lift2 - R, lift2)) * (1 - smooth(seg(t, land2, land2 + R))),
       );
-      book.update(t, { through: TURN_THIN.through * thin });
-      // the shadows' strength round each turn is the book's (gd-book TURN_SHADE); at rest the workshop's are full
-      book.light.candle.shadow.intensity = book.shade(t, 1);
+      // (the turn back to the town keeps the leaf's light cap: its leaf lands face-on to the flame)
+      book.update(t, { through: TURN_THIN.through * thin, cap: t > lift2 - R });
+      // the shadows' strength round each turn is the book's (gd-book TURN_SHADE); at rest the workshop's are full and
+      // the town's soft (a-town TOWN_SHADE), each from the middle of its leaf's turn
+      const townOn = t < v1Start + TURN_W.dur * 0.5 || t > lift2 + TURN_T.dur * 0.5;
+      book.light.candle.shadow.intensity = book.shade(t, townOn ? townShade(1) : 1);
     }
     rig.update(t);
     {

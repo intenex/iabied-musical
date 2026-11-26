@@ -1033,6 +1033,20 @@ function leafW(u: number, s: number, y: number, curl = 1) {
   return w * w * (3 - 2 * w);
 }
 
+/** the last pose u (0 lying right … 1 lying left) at which a leaf's free edge is still short of `tip` of its swing
+ *  (leafW at the fore-edge, mid-height): from there on its shadow leaves the far page (TURN_SHADE) */
+const TIP_CLEAR = new Map<string, number>();
+function tipClear(curl: number, tip: number) {
+  const key = `${curl}:${tip}`;
+  let u = TIP_CLEAR.get(key);
+  if (u === undefined) {
+    u = 1;
+    while (u > 0.5 && leafW(u - 0.005, W, 0, curl) >= tip) u -= 0.005;
+    TIP_CLEAR.set(key, u);
+  }
+  return u;
+}
+
 /** how far a turning leaf's free edge leads as it lifts and lags as it lands (of the swing; a turn's `curl` scales it:
  * a page bearing pop-up folds is stiff card and turns with `curl` near 0, so a fold glued across it stays on the paper) */
 const LEAF_CURL = 0.42;
@@ -1083,14 +1097,18 @@ const LEAF_CAP_EASE = 0.3;
  *  - floor: the strength as the free edge crosses the flame's line (what is left to switch in that one frame);
  *  - in: a forward turn reaches `depth` this long (s) after the leaf starts to lift (the page it uncovers is dim
  *    from the first frame it shows);
- *  - ease: the shade thins from `depth` to `floor` over this long (s; 7 frames) before the leaf's last `clear` s, and
- *    a backward turn's deepens over as long after its first `clear` s (its leaf lifts on the candle's side);
+ *  - ease: the shade thins from `depth` to `floor` over this long (s; 7 frames), ending as the leaf's free edge comes
+ *    down past `tip` of its swing (0 lying right … 1 lying left; 0.75 is 45 degrees over the candle's page, where its
+ *    shadow starts to leave the far page). The time of that is worked out from the turn's own curl: a curled leaf's
+ *    edge trails to within three frames of the landing, a stiff one (curl 0) crosses two thirds of the way through.
+ *    A backward turn's shade deepens over as long once its edge has risen past `tip`, and thins again over `ease`
+ *    before its last `land` s;
  *  - pre: a backward turn's shadows thin to `floor` over this long (s) before the leaf lifts;
  *  - back: the standing pieces' shadows come back over this long (s) after the leaf has landed.
  * Deeper shade under the leaf: raise `depth` (above 0.7 the page under it goes muddy). A softer landing: lower `floor`
  * or lengthen `ease`.
  */
-export const TURN_SHADE = { depth: 0.55, floor: 0.12, in: 0.08, ease: 0.23, clear: 0.07, pre: 0.25, back: 0.3 };
+export const TURN_SHADE = { depth: 0.55, floor: 0.12, in: 0.08, ease: 0.23, tip: 0.75, land: 0.07, pre: 0.25, back: 0.3 };
 const TURN_SHADE_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('turn') === '0';
 /** the candle's shadow strength at rest: a flame is a broad source, its shadows are soft and never black */
 export const CANDLE_SHADE = 0.72;
@@ -2016,16 +2034,26 @@ export class GdBook {
       const from = this.spreads.get(st[i - 1].show), to = this.spreads.get(st[i].show);
       if (!from || !to || from === to) continue;
       const fwd = to.index >= from.index;
+      // when the free edge passes `tip` for the last time on its way to the candle's side (of the pose, 0..1)
+      const uc = tipClear(st[i].curl ?? 1, S.tip);
       // k: how far the turn's own level stands in for the level at rest; g: 1 = depth, 0 = floor
-      const k = (fwd ? sm(t0, t0 + S.in) : sm(t0 - S.pre, t0)) * (1 - sm(t1, t1 + S.back));
-      const g = Math.min(fwd ? 1 : sm(t0 + S.clear, t0 + S.clear + S.ease), 1 - sm(t1 - S.clear - S.ease, t1 - S.clear));
+      let k: number, g: number;
+      if (fwd) {
+        const tc = t0 + uc * dur;
+        k = sm(t0, t0 + S.in) * (1 - sm(t1, t1 + S.back));
+        g = 1 - sm(tc - S.ease, tc);
+      } else {
+        const tc = t0 + (1 - uc) * dur;
+        k = sm(t0 - S.pre, t0) * (1 - sm(t1, t1 + S.back));
+        g = Math.min(sm(tc, tc + S.ease), 1 - sm(t1 - S.land - S.ease, t1 - S.land));
+      }
       lvl = Math.min(lvl, base + (floor + (depth - floor) * g - base) * k);
     }
     return lvl;
   }
 
   // -------------------------------------------------------------- per sub-frame
-  update(t: number, o: { morning?: number; candle?: number; flicker?: number; cover?: number; through?: number } = {}) {
+  update(t: number, o: { morning?: number; candle?: number; flicker?: number; cover?: number; through?: number; cap?: boolean } = {}) {
     if (this.coverOut) this.poseCover(o.cover ?? 1);
     this.group.updateMatrixWorld(true);
     const sh = this.shown(t);
@@ -2072,7 +2100,9 @@ export class GdBook {
       // the light cap (LEAF_CAP): the candle's and the open page's world positions for the paper shader
       // (off on a leaf lit through, `through` > 0: the riffle's and ch1's fast turns are balanced against the lit spread
       // for photosensitivity, and darkening their near face made the riffle strobe more, 9:16 2.5 -> 3.0 a second)
-      const capOn = (o.through ?? 0) > 0 ? 0 : LEAF_CAP;
+      // (`cap: true` keeps it on a leaf lit through: a single slow turn whose leaf lands face-on to the flame, v1's turn
+      // back to the town, burned pale for four frames and dropped as it landed, 9:16 34.83-34.97)
+      const capOn = (o.through ?? 0) > 0 && !o.cap ? 0 : LEAF_CAP;
       const capK = Math.min(1, Math.sin(Math.PI * sh.u) / LEAF_CAP_EASE);
       const candleW = this.light.candle.getWorldPosition(new THREE.Vector3());
       const pageY = this.group.localToWorld(new THREE.Vector3(0, BOOK_SIZE.boardT + sampleProf(this.profR, W / 2).y, 0)).y;

@@ -8,7 +8,7 @@ import { seg, smooth } from '../../../kit/anim.ts';
 import { pathCm, rectPts, outline, burin, type P } from '../../../heroes/gd-print.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { CH1 } from '../copy.ts';
-import { TownPlate } from './a-town.ts';
+import { TownPlate, townShade } from './a-town.ts';
 import { FIRE_LIGHT } from './v1.ts';
 import { chorusTimes, deathTimes, beatAt, findLine, LINES, type ChorusTimes } from './b-time.ts';
 import { pageShot, mixShot, type Shot } from './b-cam.ts';
@@ -103,7 +103,7 @@ const LIE_PRESS = { at: 0.45, dur: 0.12, depth: 0.8 };
  *  3.5 flashes a second in the frame's centre, 51.7-52.7) */
 const TURN_THIN = { through: 0.8, shadow: 0.25, ramp: 0.25 };
 /** the candle's shadow strength over the rivals' town */
-const TOWN_SHADOW = 0.62;
+const TOWN_SHADOW = townShade(0.62);
 /** the dream's washes bloom over this long from "feed" and "cure" */
 const BLOOM = 0.9;
 /** the camera (page cm; w = cm across the frame's width, wP in 9:16) */
