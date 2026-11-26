@@ -146,6 +146,22 @@ const D1_FOLLOW = 0.42;
  *  first frame (at x 0.27, width 0.4 "too small to see," and "few hours!" ran onto the cell's dots until the push-in
  *  moved it; sweep 10 r3 critic item 7) */
 const E_LYRIC_L = { place: 0.8, x: 0.125, width: 0.21 };
+/**
+ * E (9:16, sweep 10 r4 critic row 5): the algae line starts while the white page still fills the frame, cream type on
+ * the kit's grey shade: its unsung words nearly vanished until the pull-back brought the green baize under it (101).
+ * A band of the same baize sits under the line from the cut (`top`: its edge, a fraction of the frame height; `feather`:
+ * the edge's softness; `rgb`: the baize as it renders under the line; `a`: its opacity) and dissolves into the real
+ * baize as the pull-back brings it in (`out`: the pull-back's progress, start and end of the dissolve).
+ * `&qzband=0` on the studio URL shows the line on the page.
+ */
+const E_BAND_P = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzband') !== '0',
+  top: 0.872,
+  feather: 0.022,
+  rgb: [40, 86, 25],
+  a: 0.97,
+  out: [0.6, 0.8],
+};
 /** E (16:9): the plate's labels start writing this long after "cell" (s): the out-of-focus SOLAR PANELS label came up
  *  under the read-along's row ends at 100.3 while the camera was still close; by about 100.7 the pull-back has carried
  *  it clear (sweep 10 r3) */
@@ -494,6 +510,26 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const P = cin.portrait;
     const shot = shotAt(S, t);
+    if (shot === 'E' && P && E_BAND_P.on) {
+      // the baize under the algae line before the pull-back brings the real one in (E_BAND_P)
+      const u = seg(t, T.algae - 0.05, T.see + E_PULL_END);
+      const a = E_BAND_P.a * (1 - smooth(seg(u, E_BAND_P.out[0], E_BAND_P.out[1])));
+      if (a > 0.002) {
+        const c = cin.hud;
+        const y0 = cin.H * (E_BAND_P.top - E_BAND_P.feather);
+        const y1 = cin.H * E_BAND_P.top;
+        const [r, g, b] = E_BAND_P.rgb;
+        const grad = c.createLinearGradient(0, y0, 0, y1);
+        grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},${a})`);
+        c.save();
+        c.fillStyle = grad;
+        c.fillRect(0, y0, cin.W, y1 - y0);
+        c.fillStyle = `rgba(${r},${g},${b},${a})`;
+        c.fillRect(0, y1, cin.W, cin.H - y1);
+        c.restore();
+      }
+    }
     if (shot === 'D2') {
       const a = clamp01((t - T.blade) / 0.2) * (1 - seg(t, T.algae - 0.3, T.algae - 0.05));
       caption(cin, V3.grassTag, { id: 'quiz/v3/grass', y: P ? 0.2 : 0.14, a, glow: 1 });
