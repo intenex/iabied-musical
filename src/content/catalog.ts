@@ -344,8 +344,8 @@ export const SONGS: Song[] = [
     genre: 'Broadway duet', engines: ['INK'], minutes: 3.8,
     claims: ['C12'], dependsOn: ['prompt-critical'], video: 'gold-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/lead-into-gold/r14/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/lead-into-gold/r14/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/lead-into-gold/r15/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/lead-into-gold/r15/portrait/master.m3u8',
       fallback: { landscape: '/films/lead-into-gold-720p.mp4', portrait: '/films/lead-into-gold-720x1280.mp4' },
       score: 'gold-3d',
     },
