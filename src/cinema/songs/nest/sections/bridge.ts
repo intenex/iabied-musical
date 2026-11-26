@@ -150,6 +150,19 @@ const C_ROWS: Record<string, number> = { blank: 1, foot: 0.5, x0: 0.1, x1: 0.9, 
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cncrows') : null;
   if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in C_ROWS) C_ROWS[kk] = Number(vv); }
 }
+/**
+ * C_ROOM (sweep 10 round 4, the critic's AAA gap 2: once the cells arrived the aisle turned pale milky blue, and the
+ * cells floated in front of nothing): the racks, walls and floor take only `room` of the grown mind's diffuse light, so
+ * the room stays the dark aisle of its first second (black racks, green status lights, a wet floor) and the cells and
+ * their reflection carry the blue; and the ceiling's strip lights go down to `lights` over the aisle's first shot, from
+ * "growing" to the cut to the cells, as the mind's own light comes up (seen head-on from a metre, the lit rack doors
+ * were the pale wall behind the cells). `?cnaisle=room=1;lights=1` = before.
+ */
+const C_ROOM: Record<string, number> = { room: 0.3, lights: 0.4 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnaisle') : null;
+  if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in C_ROOM) C_ROOM[kk] = Number(vv); }
+}
 /** C2 / C3: the foot of the frame burned down under the read-along (C_ROWS.foot) */
 function cFoot(c: CanvasRenderingContext2D, w: number, h: number, P: boolean) {
   if (C_ROWS.foot <= 0) return;
@@ -375,7 +388,7 @@ function shotC(ctx: SectionCtx, t: number) {
   // face the camera: the dial's front toward it, the SMART throttle on its right
   inst.group.rotation.y = Math.atan2(pos.x - DC_HEART.x, pos.z - DC_HEART.z) - 0.35;
   inst.update(t, { smart: smooth(seg(t, T.smart, T.be + 0.1)), wants: 0.4, glow: instOn, sway: 0.2, kick: t > T.be ? Math.exp(-(t - T.be) / 0.15) : 0 });
-  dc.update({ t, glow: lattice.heart, glowI: 0.15 + 2.6 * clamp01(front * 1.2) });
+  dc.update({ t, glow: lattice.heart, glowI: 0.15 + 2.6 * clamp01(front * 1.2), room: C_ROOM.room, lights: lerp(1, C_ROOM.lights, smooth(seg(t, T.growing + 0.15, T.numbers - C_NUM_LEAD))) });
   Object.assign(cin.grade, DC_GRADE);
 }
 
