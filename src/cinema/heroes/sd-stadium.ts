@@ -39,6 +39,7 @@ import {
 } from './sd-stadium-light.ts';
 
 import { buildAisles, buildVoms, buildRails, buildBanners, buildFacade, buildLadders, buildGates, aisleMaskTexture, visibility } from './sd-stadium-parts.ts';
+import { FAR_FOLK } from './sd-cards-glsl.ts';
 
 export * from './sd-stadium-map.ts';
 export * from './sd-stadium-light.ts';
@@ -357,6 +358,8 @@ const CONCRETE_FRAG = /* glsl */ `
       // the tread's front 6 cm, or the riser's top 6 cm (its lip)
       float edge = kind == 0 ? step(f, 0.075) : step(B.w - 0.06, mod(vW.y - B.z, B.w));
       alb = mix(alb, uNosing * (0.75 + 0.35 * vnoise(vW * 4.0)), clamp(inAisle * edge, 0.0, 1.0) * 0.92);
+      // (FAR_FOLK, sd-cards-glsl.ts) the tread between two rows of seated people is in their shade, away from the lens
+      if (kind == 0) alb *= mix(1.0, ${FAR_FOLK.on ? FAR_FOLK.tread.toFixed(3) : '1.0'}, (1.0 - clamp(inAisle, 0.0, 1.0)) * smoothstep(${FAR_FOLK.treadFrom.toFixed(1)}, ${FAR_FOLK.treadTo.toFixed(1)}, length(cameraPosition - vW)));
     }
     vec3 dif, spec;
     sdlShadeV(vW, n, v, mix(8.0, 900.0, wet), vVis, dif, spec);

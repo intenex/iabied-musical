@@ -111,6 +111,48 @@ export const CROWD_SHADE = { lap: 0.45, y0: 0.2, y1: 0.58, card: 0.32, from: 9, 
  */
 export const HELD = { dy: 0.018, roll: 0.05, pitch: 0.03, from: 14, to: 30 };
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdheld') === '0') Object.assign(HELD, { dy: 0, roll: 0, pitch: 0 });
+/**
+ * THE CROWD FROM THE STANDS' DISTANCE (sweep 10, round 4: the critic: "a black-and-white dither", "striped seat
+ * rows"). A fan past the near rows was a card, an open tube and a bald skin ball: from an aerial the lit concrete tread
+ * showed between every two rows (the stripes), nothing had shoulders to catch the key, and jackets from near black to
+ * near white sat side by side at a pixel each (the dither). Now a far fan is a head with hair over shoulders with a
+ * top, sitting with a lap that covers the tread, in clothes from a narrow palette:
+ *   lap        the thighs as one slab: `w` across both, `h` thick, `len` forward from the hips (m), on the far and the
+ *              mid fans (the near fans have had legs since sweep 9). In the lap's shade (CROWD_SHADE.lap)
+ *   trunk      a far fan's torso: this many sides, closed over sloping shoulders (it was an open five-sided tube)
+ *   hair       a head past the near rows has hair: over the crown from `y` m above the head's centre, further down
+ *              at the back (`back`: m of hairline per m behind the centre) and a fringe in front (`front`)
+ *   narrow     how far clothes' brightness is pulled toward `tone` by `to` m (0 = the whole palette, near black to
+ *              near white; 1 = one tone); `tone` is the linear reflectance they gather round
+ *   block      each section's own share of that tone, ± this (supporters sit together; 0 = every block the same)
+ *   skinSat / skinDim   a far face keeps this much of its colour and light (FAN_RECEDE takes clothes to `sat` and
+ *              `dim`): warm dots over cool shoulders are what says "people" at four pixels a head
+ *   tread      the light left on the concrete tread between two rows of seated people, out of the aisles (they sit
+ *              in each other's shade; sd-stadium.ts reads it; 1 = the lit grey stripes between the rows), fading in
+ *              between `treadFrom` and `treadTo` m from the lens (CROWD_SHADE's distances: a close keeps its floor)
+ *   lapCard    the light left on a card resting on a lap, on top of CROWD_SHADE.card (1 = as before: the brightest
+ *              thing in every seat was the card on the knees)
+ *   from / to  the palette and the lap card change over these distances from the lens (m); the mesh is the far and
+ *              mid fans' at every distance
+ * `&sdfar=0` on the page's address shows the crowd as it was (so does `&sdfolk=0`).
+ */
+export const FAR_FOLK = {
+  on: FOLK.on && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdfar') === '0'),
+  lap: { w: 0.36, h: 0.13, len: 0.47 },
+  trunk: 5,
+  hair: { y: 0.04, back: 1.2, front: 0.3 },
+  narrow: 0.6,
+  tone: 0.065,
+  block: 0.22,
+  skinSat: 0.9,
+  skinDim: 0.95,
+  tread: 0.42,
+  treadFrom: 9,
+  treadTo: 30,
+  lapCard: 0.55,
+  from: 22,
+  to: 60,
+};
 // `?sdwide=0`: the film before round 2's wides (WIDE_LOOK in sd-stadium-light.ts)
 if (!WIDE_LOOK) Object.assign(CROWD_SHADE, { lap: 1, card: 1 });
 else FAN_NEAR_DARK.keep = NEAR_DARK_KEEP_WIDE;
@@ -163,6 +205,8 @@ flat varying vec3 vFwd;
 flat varying float vGlint;
 varying float vSeatY;
 flat varying float vRaise;
+flat varying vec3 vHair;
+flat varying float vFarK;
 
 const float PI = 3.14159265;
 const float DOWN = 254.0;
@@ -439,15 +483,41 @@ void main() {
   vW = w;
   // far fans are a dark, quiet crowd (FAN_RECEDE): the stunt's cards are what reads from across the field; up close they
   // keep their colours
+  vHair = vec3(0.0);
+  vFarK = 0.0;
   if (part >= 2.5) {
     float far = smoothstep(${f4(FAN_RECEDE.from)}, ${f4(FAN_RECEDE.to)}, length(cameraPosition - w));
-    vAlb = mix(vAlb, mix(vec3(dot(vAlb, vec3(0.2126, 0.7152, 0.0722))), vAlb, ${f4(FAN_RECEDE.sat)}) * ${f4(FAN_RECEDE.dim)}, far);
+    vec3 farAlb = mix(vec3(dot(vAlb, vec3(0.2126, 0.7152, 0.0722))), vAlb, ${f4(FAN_RECEDE.sat)}) * ${f4(FAN_RECEDE.dim)};
+${FAR_FOLK.on ? `
+    // (FAR_FOLK) the crowd from the stands' distance: clothes gather round one tone (a block's own), faces stay warm
+    float farF = smoothstep(${f4(FAR_FOLK.from)}, ${f4(FAR_FOLK.to)}, length(cameraPosition - w));
+    bool hands = part > 9.5 && part < 11.5;
+    bool hairy = part == 5.0 || part == 20.0 || part == 28.0;
+    if (part == 4.0 || part == 13.0) {
+      farAlb = mix(farAlb, mix(vec3(dot(vAlb, vec3(0.2126, 0.7152, 0.0722))), vAlb, ${f4(FAR_FOLK.skinSat)}) * ${f4(FAR_FOLK.skinDim)}, farF);
+    } else if (!hands && !hairy) {
+      float fl = max(dot(farAlb, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+      float tone = ${f4(FAR_FOLK.tone)} * (1.0 + ${f4(FAR_FOLK.block)} * (2.0 * hs(floor(aInfo.w / 10000.0), 61.0) - 1.0));
+      // legs are darker cloth than jackets: they gather round a lower tone
+      if (part == 12.0 || part == 30.0) tone *= 0.5;
+      farAlb *= mix(1.0, tone * pow(fl / tone, ${f4(1 - FAR_FOLK.narrow)}) / fl, farF);
+    }
+    // the hair a head past the near rows wears (painted on the head in the fragment shader), receding as hair does
+    if (part == 4.0) {
+      vec3 hl = srgb(hs(id, 38.0) < 0.06 && !hat ? skin : hairC);
+      hl = mix(vec3(dot(hl, vec3(0.2126, 0.7152, 0.0722))), hl, 0.78) * (0.85 + 0.3 * hs(id, 53.0));
+      vHair = mix(hl, mix(vec3(dot(hl, vec3(0.2126, 0.7152, 0.0722))), hl, ${f4(FAN_RECEDE.sat)}) * ${f4(FAN_RECEDE.dim)}, far);
+    }
+    vFarK = farF;
+` : ''}
+    vAlb = mix(vAlb, farAlb, far);
     if (uNearDark > 0.0) {
       float keep = mix(${f4(FAN_NEAR_DARK.keep)}, 1.0, 1.0 - uNearDark * (1.0 - smoothstep(${f4(FAN_NEAR_DARK.from)}, ${f4(FAN_NEAR_DARK.to)}, length(cameraPosition - w))));
       vAlb *= keep;
+      vHair *= keep;
       vSpec *= keep * keep;
     }
-  }
+  } else vFarK = ${FAR_FOLK.on ? `smoothstep(${f4(FAR_FOLK.from)}, ${f4(FAR_FOLK.to)}, length(cameraPosition - w))` : '0.0'};
   vN = normalize(Ry * Nn);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }
@@ -456,6 +526,7 @@ void main() {
 export const CARDS_FRAG = /* glsl */ `
 precision highp float;
 ${FOLK.on ? '#define FOLK 1' : ''}
+${FAR_FOLK.on ? '#define FAR_FOLK 1' : ''}
 uniform vec3 uInk[12];
 uniform vec3 uTorchPos[24];
 uniform vec3 uTorchCol[24];
@@ -486,6 +557,8 @@ flat varying vec3 vFwd;
 flat varying float vGlint;
 varying float vSeatY;
 flat varying float vRaise;
+flat varying vec3 vHair;
+flat varying float vFarK;
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
@@ -575,6 +648,16 @@ void main() {
     // the fans' materials (they matter in close shots from behind: hair, knit, cloth, plastic)
     vec3 q = vLocal;
     float a = atan(q.x, q.z);
+#ifdef FAR_FOLK
+#ifndef NEAR
+    if (part == 4.0) {
+      // (FAR_FOLK) a head past the near rows has hair: the crown, the back, a fringe (the mid fans' cap sits over it)
+      vec3 hh = q - vec3(0.0, 0.8, 0.008);
+      float line = ${f4(FAR_FOLK.hair.y)} - ${f4(FAR_FOLK.hair.back)} * max(-hh.z, 0.0) + ${f4(FAR_FOLK.hair.front)} * max(hh.z, 0.0);
+      alb = mix(alb, vHair, smoothstep(-0.012, 0.012, hh.y - line));
+    }
+#endif
+#endif
 #ifdef FOLK
     if (part == 4.0) {
       // (FOLK) a face has shade and warmth: the fringe's or the cuff's shadow on the forehead, warmer cheeks
@@ -672,7 +755,7 @@ void main() {
   // the crowd's own shade (CROWD_SHADE): the lap and legs in the shade of the row in front, a resting card with them
   {
     float cs = smoothstep(${f4(CROWD_SHADE.from)}, ${f4(CROWD_SHADE.to)}, length(cameraPosition - vW));
-    if (isCard) col *= mix(1.0, mix(${f4(CROWD_SHADE.card)}, 1.0, vRaise), cs);
+    if (isCard) col *= mix(1.0, mix(${f4(CROWD_SHADE.card)} * mix(1.0, ${f4(FAR_FOLK.on ? FAR_FOLK.lapCard : 1)}, vFarK), 1.0, vRaise), cs);
     else col *= mix(1.0, mix(${f4(CROWD_SHADE.lap)}, 1.0, smoothstep(${f4(CROWD_SHADE.y0)}, ${f4(CROWD_SHADE.y1)}, vSeatY)), cs);
   }
 #ifdef FOLK
