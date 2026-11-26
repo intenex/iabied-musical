@@ -105,6 +105,8 @@ const R3_BANNER = typeof location === 'undefined' || !/[?&](r3|r3banner)=0(&|$)/
 const SCROLL_DROP_STRAIGHT = 0.4;
 const R3_SCROLL = typeof location === 'undefined' || !/[?&](r3|r3scroll)=0(&|$)/.test(location.search);
 
+/** the WATER CARRIES THE HEAT AWAY tag's default place (bench-local) */
+const WATER_TAG_AT = V3(0.05, 0.42, -0.05);
 /** his frost on the hand that touched the machine (radius from the hand, m): the hand and the forearm */
 const HAND_FROST = { hand: 0.15, arm: 0.17 };
 /** how much of the skin the frost covers on his hand and forearm (round 3: 1 turned the hand a stark white glove; a
@@ -1555,7 +1557,7 @@ export interface ForgePose {
   frost?: number;
   frostAmt?: number;
   /** paper tags 0..1 (scale: their size, 1 = for close-ups; coldAt: move the cold tag, bench-local) */
-  tags?: { squeeze?: number; water?: number; cold?: number; scale?: number; coldAt?: THREE.Vector3; coldYaw?: number; squeezeAt?: THREE.Vector3 };
+  tags?: { squeeze?: number; water?: number; cold?: number; scale?: number; coldAt?: THREE.Vector3; coldYaw?: number; squeezeAt?: THREE.Vector3; waterAt?: THREE.Vector3; waterScale?: number };
   /** frost on his front hand and forearm (0..1): it stays with him when he walks away from the machine */
   handFrost?: number;
   /** the missing-rule card 0..1 */
@@ -2015,7 +2017,7 @@ export class Forge {
       this.allMats.push(t.mat);
     }
     this.tags.squeeze.group.position.copy(SQUEEZE_TAG_AT);
-    this.tags.water.group.position.set(0.05, 0.42, -0.05);
+    this.tags.water.group.position.copy(WATER_TAG_AT);
     this.tags.cold.group.position.copy(COLD_TAG_AT);
     this.moon = new THREE.HemisphereLight(PS.moon, 0x050302, 0.02);
     this.group.add(this.moon);
@@ -2174,7 +2176,9 @@ export class Forge {
     this.tags.cold.group.position.copy(tg.coldAt ?? COLD_TAG_AT);
     this.tags.squeeze.group.position.copy(tg.squeezeAt ?? SQUEEZE_TAG_AT);
     showTag(this.tags.squeeze, tg.squeeze);
+    this.tags.water.group.position.copy(tg.waterAt ?? WATER_TAG_AT);
     showTag(this.tags.water, tg.water);
+    if (tg.waterScale !== undefined) this.tags.water.group.scale.multiplyScalar(tg.waterScale / (tg.scale ?? 1));
     showTag(this.tags.cold, tg.cold);
     if (tg.coldYaw !== undefined) this.tags.cold.group.rotation.y = tg.coldYaw;
     void cin;

@@ -6,7 +6,7 @@ import { StickSet, AllowedCards, stickArrival, type StickSpec } from '../../../h
 import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
-import { VOICES, layFilmLook, r3On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On } from '../look.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
@@ -93,10 +93,14 @@ const W_AT = {
 const W_AT_S2 = { ...W_AT, w4: new THREE.Vector3(0.6, 0, -2.4), w5: new THREE.Vector3(5.8, 0, 1.6) };
 /** S1/S2: the lookout stands back on the land side of the fire while the warriors face the sea */
 const LOOKOUT_S1 = new THREE.Vector3(-0.9, 0, 1.3);
+/** round 4 (`&r4hit=0` shows the before), 9:16: chorus 1's first hit inside the phone frame. S1's wide stands 2.4 m
+ *  further back and wider (`S1_CAM.port`; fov 66 keeps the moon whole at the left too), so the struck warrior (w1, with his flash) and the whole ship are
+ *  both in: he stood on the left edge, the ship was cut in half by the right one */
+const R4_HIT = r4On('hit');
 /** S1: the wide camera [pos, target] (landscape / portrait), and where it ends after closing on w1 */
 const S1_CAM = {
   land: { pos: new THREE.Vector3(4.6, 3.1, 8.6), tgt: new THREE.Vector3(1.6, 1.3, -6), fov: 38 },
-  port: { pos: new THREE.Vector3(3.4, 3.6, 9.6), tgt: new THREE.Vector3(0.8, 2.6, -6), fov: 56 },
+  port: R4_HIT ? { pos: new THREE.Vector3(3.0, 3.8, 12.0), tgt: new THREE.Vector3(1.1, 2.75, -6), fov: 66 } : { pos: new THREE.Vector3(3.4, 3.6, 9.6), tgt: new THREE.Vector3(0.8, 2.6, -6), fov: 56 },
 };
 /** S1b: "(and you fall)": closer on the struck warrior from the land side, the sea and the line behind him; a slow push */
 const S1B_CAM = {
@@ -125,10 +129,16 @@ const BOARD_GLOW = 1.5;
 /** S4: how far the 16:9 camera pushes in over the shot (m; sweep 8: at -0.5 the row of cards ran up to both edges of the
  *  frame by the last "allowed", the ? against the edge) */
 const CARDS_PUSH_L = -0.16;
+/** round 4 (`&r4cards=0` shows the before), 9:16: the same for the phone: the camera pushes in CARDS_PUSH_P m (it was
+ *  -0.5: by 79.3 THAT had lost its left border and ALLOWED? its right one) */
+const CARDS_PUSH_P = r4On('cards') ? -0.1 : -0.5;
+/** round 4, 9:16: and it stands 0.9 m further back along its own view, so the two rows keep a margin at both edges
+ *  from the first card to the last (at 2.75, 3.3, 2.3 THAT and ALLOWED? touched the edges before the push began) */
+const CARDS_CAM_P = r4On('cards') ? new THREE.Vector3(2.74, 3.8, 3.0) : new THREE.Vector3(2.75, 3.3, 2.3);
 /** S4: the cards' paper colour, unlit (sweep 8: lit by the fire they washed out toward the left, HOW near the flames a
  *  pale orange on pale paper; the words must stay black ink) */
 const CARDS_FLAT: [number, number, number] = [0.86, 0.76, 0.6];
-const CARDS = { centre: new THREE.Vector3(2.8, 0, -1.6), size: 0.9, sizeP: 0.6, yaw: -0.12, cam: { land: new THREE.Vector3(2.4, 1.05, 3.4), port: new THREE.Vector3(2.75, 3.3, 2.3) } };
+const CARDS = { centre: new THREE.Vector3(2.8, 0, -1.6), size: 0.9, sizeP: 0.6, yaw: -0.12, cam: { land: new THREE.Vector3(2.4, 1.05, 3.4), port: CARDS_CAM_P } };
 /** S4: each card starts standing up this long before its word on the quick line (it's upright by the word) */
 const CARD_RISE_LEAD = 0.34;
 /** S5: the leaper's place, his leap (m), where the line comes from */
@@ -364,7 +374,7 @@ const section: CinemaSection = {
     } else if (sp.shot === 'S4') {
       // HOW WAS THAT ALLOWED? on the cards beside the fire
       const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
-      cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, P ? -0.5 : CARDS_PUSH_L).multiplyScalar(u));
+      cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, P ? CARDS_PUSH_P : CARDS_PUSH_L).multiplyScalar(u));
       cam.add(dip(t, T.allowedQ2, S4_DIP));
       const look = CARDS.centre.clone().add(new THREE.Vector3(0, P ? 0.15 : 0.55, P ? -0.55 : 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.025 });
