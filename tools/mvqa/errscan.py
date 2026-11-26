@@ -14,7 +14,7 @@ import subprocess, sys
 
 X0, Y0, BW, BH = 40, 56, 960, 36      # the line's band (the text's baseline is y 80, cap height about 16 px)
 UNDER = 40                            # a band of the same size right below: red there too means a red picture, not the line
-MAX_FILL = 0.5                        # red pixels over their box: the line's text about 0.25, a filled label 0.7 and up
+MAX_FILL = 0.35                       # red pixels over their box: the line's text about 0.25, a filled label 0.7 and up
 MIN_RED = 120                         # red text pixels in the band, counted on every other row and column; the 2026-11-22 line has about 700
 
 def red_mask_counts(buf, w, h):
@@ -31,6 +31,8 @@ def red_mask_counts(buf, w, h):
         else: under += n
     # text on the picture fills little of its box; a designed red label (No. 03's 'AN ACTUAL CHATBOT MESSAGE') fills most of it
     fill = band / max(1, ((x1 - x0) // 6 + 1) * ((y1 - y0) // 2 + 1)) if band else 0.0
+    # the line starts at x 60 (20 into the band); red that starts further right is the picture's (No. 09's ON AIR sign)
+    if band and x0 // 3 > 60: fill = max(fill, 1.0)
     return band, under, fill
 
 def keytimes(path):
