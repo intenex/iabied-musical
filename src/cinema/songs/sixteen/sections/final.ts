@@ -5,7 +5,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { softFollow, steadyOn, glide, softMax, softMin } from './cam.ts';
-import { chorusState } from '../../../heroes/sh-chorus.ts';
+import { chorusState, refuseOn, refuseShot, REFUSE, REFUSE_CAM } from '../../../heroes/sh-chorus.ts';
 import { gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
 import { SHARED, FINAL, BR } from '../copy.ts';
@@ -74,7 +74,7 @@ const AISLE_LINES = { y: [2.0, 2.24, 2.48, 2.12, 2.36, 2.6, 2.06, 2.3], dz: [0.4
 /** F4: close on the bell nearest this point (x on the +x side, the near block's back face), offset from its gong */
 const F4 = { near: 7.5, l: { a: V(0.78, -0.26, -1.12), b: V(0.68, -0.23, -1.02), look: V(-0.7, 0.04, -0.22), fov: 40 }, p: { a: V(0.5, -0.3, -1.4), b: V(0.44, -0.27, -1.3), look: V(-0.12, 0.08, -0.1), fov: 58 } };
 /** the critical line (C's place) */
-const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
+const LINE = { pos: V(refuseOn() ? REFUSE.aside : 0, 0.55, -19.6), height: 6.4, zeros: 6 };
 /** F5: from the floor under the line, looking up (the aim follows the pen softly, F5_FOLLOW s each side: the pen
  *  climbs bead by bead and a hard follow jerked the frame on every bead) */
 const F5_FOLLOW = 0.45;
@@ -271,7 +271,7 @@ const section: CinemaSection = {
     let aperture = 0.02;
     const penAt = (tt: number) => {
       const cc = chorusState(T, tt);
-      return LINE.pos.y + (LINE.height / 3) * W.line.penY(cc.pen.progress, cc.pen.stop);
+      return LINE.pos.y + (LINE.height / 3) * W.line.penY(cc.pen.progress, cc.pen.stop, cc.pen.refuse);
     };
     const boxY = LINE.pos.y + LINE.height;
     if (shot === 'F1') {
@@ -319,7 +319,14 @@ const section: CinemaSection = {
       fov = C.fov;
       focus = pos.distanceTo(pen);
       aperture = 0.02;
+    } else if (shot === 'F6' && refuseOn()) {
+      // the refusal's frame, as ch1's S6 and ch2's C6 (heroes/sh-chorus.ts REFUSE_CAM): the whole sign, unlit, the pen
+      // gliding up under it; on "won't" it backs down and the sign goes dark. (From above the box, drifting, Q.E.D.
+      // slid off the top of 16:9 with its letters half cut for 1.5 s: the critic's defect 8)
+      const R = refuseShot(LINE, k === 'p', glide(seg(t, b.f6, b.f6b)));
+      ({ pos, tgt, fov, focus, aperture } = R);
     } else if (shot === 'F6') {
+      // (as it was, `&refuse10=0`)
       const C = F6[k];
       const u = glide(seg(t, b.f6 + F6_MOVE_AT, b.f6b));
       pos = C.a.clone().lerp(C.b, u);
@@ -383,6 +390,7 @@ const section: CinemaSection = {
       hookGain: shot === 'F1' ? 1 : 0,
       listenAt: V(0.2, 2.2, W.aisleZ),
       lineShow: shot === 'F5' || shot === 'F6' || shot === 'F6b' ? 1 : 0.0001,
+      lineGlow: shot === 'F6' && refuseOn() ? REFUSE_CAM.glow : 1,
       roomLight: shot === 'F7' ? 0.14 : inRoom ? 0.3 : 0.18,
       haze: shot === 'F3' || shot === 'F4' ? 1.25 : 1.05,
       fills: shot === 'F3' || shot === 'F4' ? [1, 1] : [0, 0],

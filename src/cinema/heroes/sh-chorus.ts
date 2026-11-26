@@ -1228,6 +1228,88 @@ export function glyphColor(era: number, out = new THREE.Color()) {
 /** the first non-trivial zeros of ζ (imaginary parts; all on Re(s) = ½) */
 export const ZEROS = [14.1347, 21.022, 25.0109, 30.4249, 32.9351, 37.5862, 40.9187, 43.3271, 48.0052, 49.7738, 52.9703, 56.4462];
 
+/**
+ * "BUT I WON'T" IS A REFUSAL YOU CAN SEE (sweep 10 round 4; the critic's defect 8 and its verdict: the sign was lit
+ * from the first frame, the pen was at rest 0.6 s before the word, and nothing happened on "won't"). The same picture
+ * in all three choruses:
+ *   - the Q.E.D. sign is unlit glass (`dark`) while the pen climbs on "I could solve it";
+ *   - on "Sixteen hours, but I" the pen glides up the last span and comes to rest `arrive` s before "won't", a clear
+ *     gap under the sign (`stop`), and the sign warms as it nears (from `near` under the stop, up to `warm`): the
+ *     proof is plainly within reach;
+ *   - on "won't" the pen backs down the line (`back`, over `backDur` s) and the sign goes dark (`outDur`): it chose
+ *     not to: back to the last step it took. Then the rule folds away, as before.
+ * Every time is keyed to the lyric's words (`chorusState`: T.wont). `on: false`, or `&refuse10=0` (or `&look10=0`) on
+ * the studio URL, shows the three choruses as they were (the sign lit throughout, the stop at 0.975, the old cameras).
+ */
+export const REFUSE = {
+  on: true,
+  /** where the pen stops: a share of the line's height (the sign's foot is 1) */
+  stop: 0.955,
+  /** the pen is at rest this long (s) before "won't" */
+  arrive: 0.4,
+  /** the sign starts to warm when the pen is this far under its stop (a share of the height; 0.062 = as it leaves
+   *  the last bead, so the sign warms with the last glide and no sooner) */
+  near: 0.065,
+  /** how lit the sign is with the pen at its stop (1 = the sign as it used to be all the time) */
+  warm: 0.85,
+  /** the unlit sign: the level of its glass tubes (plainly off, still there to read) */
+  dark: 0.26,
+  /** the last bead's flare as the pen comes back to rest on it (1 = as bright and big as when the pen first passed
+   *  it; lower = calmer, it sits just above the read-along in 16:9) */
+  rest: 0.3,
+  /** on "won't" the pen backs down this share of the way to the last bead (1 = it comes to rest on the bead: back to
+   *  the last step it took), over `backDur` s; the sign is out in `outDur` s */
+  back: 1,
+  backDur: 0.6,
+  outDur: 0.5,
+  /** the unlit glass's colour */
+  glass: '#8E8674',
+  /** the line stands this far (m) to the lens's side of the main aisle's centre line. A lamp housing hangs along the
+   *  centre line at 6.4 m (sh-hall.ts, the overhead fixtures; here z -20.85 … -17.55), and at 0 the line ran through
+   *  it between the last bead and the pen's stop: from above, the housing hid that stretch of the lit rod and cut the
+   *  bead to a quarter disc. Each chorus's `LINE.pos` adds it (ch2 subtracts: its line is turned round) */
+  aside: 0.25,
+};
+/**
+ * THE REFUSAL'S FRAME, the same in all three choruses (ch1's S6, ch2's C6, the final's F6), so the line reads as a
+ * refrain: facing the sign from a little to one side and a little above (so the dark hall is behind it, never the
+ * skylight's star trails, which grow brighter than the sign as the night goes on), still (a creep of `push`, a share
+ * of the distance, over the shot). The whole sign sits at the top of the frame in both aspects; under it the gap, the
+ * pen's stop and its way back down, all above the read-along. Lengths are metres for a line 6.4 m tall (ch1's and the
+ * final's) and scale with the line's height (ch2's is 7.4 m); the lens turns with the line's `yaw`.
+ *   off  = the lens, from the sign's foot (x to the side, y up, z out in front of the sign's face)
+ *   look = where it aims: this far above the sign's foot (negative = under it)
+ * Sign bigger: a shorter `off` z (keep the whole frame of the sign inside the picture; in 9:16 its width is the limit).
+ * Sign higher in the picture: a lower `look`. In 9:16 `off` x is this far to the side so that ch2's far green window
+ * (the control room, straight down the aisle behind the sign) is off the frame's edge, not inside the sign's frame.
+ */
+export const REFUSE_CAM = {
+  l: { off: [2.1, 1.6, 4.9], look: -0.3, fov: 30, push: 0.035 },
+  p: { off: [1.5, 1.3, 4.6], look: -0.77, fov: 46, push: 0.035 },
+  aperture: 0.012,
+  /** the gold dims this close (the sign's frame and the pen would bloom out) */
+  glow: 0.5,
+};
+/** the refusal's camera for a line (its foot, height and yaw), at `u` (0 → 1 over the shot) */
+export function refuseShot(line: { pos: THREE.Vector3; height: number; yaw?: number }, portrait: boolean, u: number) {
+  const C = portrait ? REFUSE_CAM.p : REFUSE_CAM.l;
+  const k = line.height / 6.4;
+  const foot = new THREE.Vector3(line.pos.x, line.pos.y + line.height, line.pos.z);
+  const off = new THREE.Vector3(C.off[0], C.off[1], C.off[2]).multiplyScalar(k * (1 - C.push * u)).applyAxisAngle(new THREE.Vector3(0, 1, 0), line.yaw ?? 0);
+  const pos = foot.clone().add(off);
+  const tgt = foot.clone().add(new THREE.Vector3(0, C.look * k, 0));
+  return { pos, tgt, fov: C.fov, focus: pos.distanceTo(foot), aperture: REFUSE_CAM.aperture, glow: REFUSE_CAM.glow };
+}
+let refuseQ: boolean | undefined;
+/** is the refusal on? (off with `&refuse10=0` or `&look10=0`: the choruses as they were) */
+export function refuseOn() {
+  if (refuseQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    refuseQ = !(q && (q.get('refuse10') === '0' || q.get('look10') === '0'));
+  }
+  return REFUSE.on && refuseQ;
+}
+
 export interface LineOpts {
   /** the line's height to the Q.E.D. box (m) */
   height?: number;
@@ -1244,6 +1326,10 @@ export interface LineState {
   fold?: number;
   show?: number;
   glow?: number;
+  /** the refusal (REFUSE): on at all; how far the pen has backed down (0 → 1); how far the sign has gone out (0 → 1) */
+  refuse?: boolean;
+  back?: number;
+  out?: number;
 }
 
 const lineVert = /* glsl */ `
@@ -1385,8 +1471,9 @@ export class CriticalLine {
     this.ready = Promise.all(waits).then(() => undefined);
   }
 
-  /** the pen's height for a climb progress (dwells at each bead) */
-  penY(progress: number, stop = 0.985) {
+  /** the pen's height for a climb progress (dwells at each bead); `settle` (the choruses' refusal, `pen.refuse`): the
+   *  last span is one glide that comes to rest at the stop */
+  penY(progress: number, stop = 0.985, settle = false) {
     const n = this.spans.length;
     const p = clamp01(progress) * n;
     const i = Math.min(n - 1, Math.floor(p));
@@ -1394,6 +1481,8 @@ export class CriticalLine {
     // move in the first 70% of each step (ease out), dwell on the bead for the rest
     const m = smooth(clamp01(u / 0.7));
     const base = this.ys[i] ?? 0;
+    // the refusal: the last span is a glide that comes to rest at the stop (it ran into the stop at speed)
+    if (settle && i === n - 1) return base + Math.max(0, this.boxY * stop - base) * smooth(clamp01(u));
     const y = base + this.spans[i] * m;
     return Math.min(y, this.boxY * stop);
   }
@@ -1403,7 +1492,14 @@ export class CriticalLine {
     const fold = clamp01(s.fold ?? 0);
     const glow = s.glow ?? 1;
     this.group.visible = show > 0.002;
-    const py = this.penY(s.progress, s.stop ?? 0.985);
+    const stop = s.stop ?? 0.985;
+    const refuse = s.refuse ?? false;
+    const top = this.penY(s.progress, stop, refuse);
+    // the refusal: the pen backs down the line; the sign is as lit as the pen is near, and goes out on the word
+    const lastBead = this.ys[this.ys.length - 1];
+    const py = top - (refuse ? Math.max(0, top - lastBead) * REFUSE.back * clamp01(s.back ?? 0) : 0);
+    const near = refuse ? smooth(seg(top / this.boxY, stop - REFUSE.near, stop)) * (1 - clamp01(s.out ?? 0)) : 1;
+    const lit = refuse ? REFUSE.warm * near : 1;
     // the chain: rods lit up to the pen; the fold swings each joint alternately (a carpenter's rule)
     for (let i = 0; i < this.joints.length; i++) {
       const y0 = i === 0 ? 0 : this.ys[i];
@@ -1421,7 +1517,7 @@ export class CriticalLine {
       const y = this.ys[i + 1];
       const passed = py >= y - 0.005;
       const tPass = passed ? 1 : 0;
-      const flash = passed ? Math.exp(-Math.max(0, py - y) * 8) : 0;
+      const flash = (passed ? Math.exp(-Math.max(0, py - y) * 8) : 0) * (refuse ? lerp(1, REFUSE.rest, clamp01(s.back ?? 0)) : 1);
       this.beadMats[i].color.set(SH.gold).multiplyScalar((passed ? 2.4 + 6 * flash : 0.35) * glow * show);
       this.beads[i].scale.setScalar(1 + 0.6 * flash * tPass);
     }
@@ -1435,8 +1531,15 @@ export class CriticalLine {
     this.penMat.color.set('#FFF4D6').multiplyScalar(7 * show * Math.min(1, glow * glow * 1.4) * (1 - lift) * (s.progress > 0 ? 1 : 0.2));
     this.penHaloMat.color.set(SH.gold).multiplyScalar(0.7 * show * glow * (1 - lift));
     this.pen.visible = show * (1 - lift) > 0.01;
-    this.boxMat.color.set(SH.gold).multiplyScalar(2.2 * show * glow * (1 - 0.5 * gone));
+    this.boxMat.color.set(SH.gold).multiplyScalar(2.2 * show * glow * (1 - 0.5 * gone) * lit);
+    if (refuse) {
+      // unlit glass under the light: the tubes are there to read before anything reaches them
+      const glass = this.glass.set(REFUSE.glass).multiplyScalar(REFUSE.dark * show * (1 - lit));
+      this.boxMat.color.add(glass);
+      if (this.qedText) (this.qedText as unknown as { strokeColor: THREE.Color }).strokeColor.set(SH.gold).multiplyScalar(lit).add(glass.multiplyScalar(1.6));
+    }
   }
+  private glass = new THREE.Color();
 
   penWorld(out = new THREE.Vector3()) {
     this.pen.updateWorldMatrix(true, false);
@@ -1610,12 +1713,18 @@ export function chorusState(T: ChorusTimes, t: number, o: ChorusStateOpts = {}) 
     pass: seg(t, T.l4 - 0.2, T.l4End + 0.4),
   };
   // the pen climbs from the first "Sixteen" of line 5 to "won't", easing into its stop
-  const climb = seg(t, T.l5 - 0.1, T.wont);
+  // (the refusal, REFUSE: it comes to rest just before "won't", a clear gap short; on the word it backs down and the
+  // sign goes dark)
+  const R = refuseOn();
+  const climb = seg(t, T.l5 - 0.1, R ? T.wont - REFUSE.arrive : T.wont);
   const pen = {
     show: smooth(seg(t, T.l5 - 0.6, T.l5)),
     progress: 1 - Math.pow(1 - climb, 1.35),
-    stop: 0.975,
+    stop: R ? REFUSE.stop : 0.975,
     fold: smooth(seg(t, T.l6End + 0.15, T.l7 + 1.1)),
+    refuse: R,
+    back: R ? smooth(seg(t, T.wont, T.wont + REFUSE.backDur)) : 0,
+    out: R ? smooth(seg(t, T.wont, T.wont + REFUSE.outDur)) : 0,
   };
   const caption = smooth(seg(t, T.wont + 0.1, T.wont + 0.5)) * (1 - smooth(seg(t, T.l7End + 0.3, T.l7End + 0.8)));
   const print = {
