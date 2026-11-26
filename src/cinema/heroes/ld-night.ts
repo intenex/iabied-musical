@@ -274,7 +274,7 @@ const CITY_ATMOS = /* glsl */ `
       cl += ldLC[i] / (dot(dc, dc) + 9.0);
     }
     float Th = exp(-odH), Tc = exp(-odC);
-    vec3 cloudCol = ldCloudC + cl * 0.2 * ldGainInv;
+    vec3 cloudCol = ldLid(d.y) + cl * 0.2 * ldGainInv * (1.0 - ldCloudDim);
     vec3 r = col * Th * Tc + ins * ldScatter * ldHaze * 4.0 * Th * ldGainInv + ldHazeC * (1.0 - Th) + cloudCol * (1.0 - Tc) * Th;
     float far = 1.0 + ${(SKY.bright - 1).toFixed(2)} * smoothstep(${SKY.brightFrom[0].toFixed(1)}, ${SKY.brightFrom[1].toFixed(1)}, tm);
     return r + em * Th * mix(Tc, exp(-odC * ${SKY.glow.toFixed(3)}) * far, uSkyline);
@@ -905,6 +905,21 @@ function rainMesh(lens: Record<string, THREE.IUniform>) {
 }
 
 // ================================================================ the sky: the low cloud lit from below
+/**
+ * ONE NIGHT (sweep 10, round 4; critic 4's first gap: the wides stood under a mid-bright sepia overcast while the close
+ * shots were navy black, day-for-night, and the grade flipped at a dozen cuts). A lid a section lifts (`cloudLit` > 1)
+ * keeps its sodium only as a low band on the horizon; overhead it is the blue-black of the close shots, and the fog a
+ * tower's top fades into follows it (ld-neon `ldLid`). A lid at 1 is untouched. `?onenight=0` = the lid as it was.
+ *  - zenith: the lid's colour overhead (linear; about the luminance of an unlifted lid, blue instead of brown)
+ *  - keep:   the share of a section's lift that still reaches overhead (0 = every lifted lid is the same dark overhead)
+ *  - band:   how fast the sodium falls with elevation (it is down to 1/e where the view ray climbs 1/band per metre:
+ *            4.5 is about 13 degrees up)
+ *  - under:  the share of the signs' glow on the lid's underside that is kept (looking straight up from among lit
+ *            boards the low cloud was one flat mauve: hook 2's 'tunnel' and 'tops', 99.7-100.7, 106.3-107.3)
+ *  - ease:   a lid lifted by less than this takes the band in proportion (so a lid easing up from 1 never steps)
+ */
+export const NIGHT_SKY = { zenith: [0.005, 0.0064, 0.0098], keep: 0.1, band: 4.5, under: 0.35, ease: 0.3 };
+export const oneNightOn = () => !(typeof location !== 'undefined' && location.search.includes('onenight=0'));
 const SKY_FRAG = /* glsl */ `
   ${LD_GLSL}
   ${NOISE}
@@ -934,7 +949,7 @@ const SKY_FRAG = /* glsl */ `
         vec3 q = ldSeg(ldL0[i], ldL1[i], pc); vec3 dc = pc - q;
         cl += ldLC[i] / (dot(dc, dc) + 16.0);
       }
-      vec3 cloud = ldCloudC * (0.45 + 1.1 * bill) + cl * (0.12 + 0.25 * bill) * ldGainInv;
+      vec3 cloud = ldLid(d.y) * (0.45 + 1.1 * bill) + cl * (0.12 + 0.25 * bill) * ldGainInv * (1.0 - ldCloudDim);
       float fade = exp(-s * 0.004);
       col = mix(col + ldHazeC, cloud, mix((1.0 - exp(-s * 0.02)) * fade + (1.0 - fade) * 0.4, 0.92, uCloudFine));
     } else if(o.y >= ldCloudBase){
@@ -1357,6 +1372,12 @@ export class Night {
     const warm = Math.min(1, Math.max(0, lit - 1) * 0.6);
     U.ldEnvLift.value = 1 + Math.max(0, lit - 1) * 3;
     U.ldCloudC.value.set(0.0085 + 0.0015 * warm, 0.0068 - 0.0012 * warm, 0.006 - 0.0024 * warm).multiplyScalar((0.15 + 0.85 * glow) * lit);
+    // ONE NIGHT (NIGHT_SKY): a lifted lid keeps its sodium low on the horizon and is blue-black overhead
+    const one = oneNightOn() && lit > 1;
+    if (one) U.ldCloudZ.value.set(NIGHT_SKY.zenith[0], NIGHT_SKY.zenith[1], NIGHT_SKY.zenith[2]).multiplyScalar((0.15 + 0.85 * glow) * (1 + NIGHT_SKY.keep * (lit - 1)));
+    else U.ldCloudZ.value.set(0, 0, 0);
+    U.ldCloudBand.value = one ? NIGHT_SKY.band * Math.min(1, (lit - 1) / NIGHT_SKY.ease) : 0;
+    U.ldCloudDim.value = one ? (1 - NIGHT_SKY.under) * Math.min(1, (lit - 1) / NIGHT_SKY.ease) : 0;
     // the lid's light on surfaces: π × its radiance is a full overcast's irradiance on a face that looks up
     U.ldLidC.value.copy(U.ldCloudC.value).multiplyScalar(Math.PI * Math.max(0, o.lidLight ?? 0));
     U.ldHazeC.value.set(0.0017, 0.0016, 0.0018).multiplyScalar(0.2 + 0.8 * glow);

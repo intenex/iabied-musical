@@ -276,6 +276,13 @@ export const LD_U = {
   ldCloudSoft: { value: 8 },
   ldCloudD: { value: 0.12 },
   ldCloudC: { value: new THREE.Vector3(0.0062, 0.005, 0.0044) },
+  /** ONE NIGHT (ld-night `NIGHT_SKY`, sweep 10 round 4): the lid's colour overhead, and how fast the lid's own colour
+   *  (ldCloudC: the city's sodium under a lifted lid) falls to it with the view ray's elevation (`ldLid`). Band 0 =
+   *  one colour at every elevation, the night as it was */
+  ldCloudZ: { value: new THREE.Vector3(0, 0, 0) },
+  ldCloudBand: { value: 0 },
+  /** ONE NIGHT: how much of the signs' glow on the lid's underside is taken away (0 = none, the night as it was) */
+  ldCloudDim: { value: 0 },
   ldTime: { value: 0 },
   /** 1 / NIGHT.gain: the haze glow stays as tuned when the neon's light on surfaces is calibrated */
   ldGainInv: { value: 0.25 },
@@ -289,6 +296,9 @@ export const LD_GLSL = /* glsl */ `
   uniform vec3 ldL0[LDN]; uniform vec3 ldL1[LDN]; uniform vec3 ldLC[LDN]; uniform int ldN;
   uniform vec3 ldAmb, ldBelow, ldSky, ldHazeC, ldCloudC, ldLidC; uniform float ldEnvLift;
   uniform float ldHaze, ldScatter, ldCloudBase, ldCloudSoft, ldCloudD, ldTime, ldGainInv, ldSkyAir;
+  uniform vec3 ldCloudZ; uniform float ldCloudBand, ldCloudDim;
+  // the lid's colour along a view ray that climbs dy per metre: its own colour low on the horizon, ldCloudZ overhead
+  vec3 ldLid(float dy){ return mix(ldCloudZ, ldCloudC, exp(-max(dy, 0.0) * ldCloudBand)); }
   vec3 ldSeg(vec3 a, vec3 b, vec3 p){ vec3 ab = b - a; float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); return a + ab * t; }
   // the point of segment ab closest to the line o + d s (|d| = 1)
   vec3 ldSegRay(vec3 a, vec3 b, vec3 o, vec3 d){
@@ -357,7 +367,7 @@ export const LD_GLSL = /* glsl */ `
       cl += ldLC[i] / (dot(dc, dc) + 9.0);
     }
     float Th = exp(-odH), Tc = exp(-odC);
-    vec3 cloudCol = ldCloudC + cl * 0.2 * ldGainInv;
+    vec3 cloudCol = ldLid(d.y) + cl * 0.2 * ldGainInv * (1.0 - ldCloudDim);
     return col * Th * Tc + ins * ldScatter * ldHaze * 4.0 * Th * ldGainInv + ldHazeC * (1.0 - Th) + cloudCol * (1.0 - Tc) * Th;
   }
 `;

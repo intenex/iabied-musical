@@ -41,6 +41,20 @@ export const NURSE_LAMP = { x: 0.78, dz: -0.55 };
 /** the lit sheers over the windows where people are closest: glow (× lamplight) and opacity */
 export const SHEERS = { glow: 0.55, opacity: 0.32 };
 
+/**
+ * THE WINDOW GLASS (sweep 10, round 4; critic 4's second gap: rooms of even flat colour behind panes with no glass).
+ * Seen from across the street a pane shows rain as beads and runs that carry the room's lamp, the room falling off
+ * into its corners, and a faint cool sheen of the night. `?winlook=0` = the glass as it was (and the wall, e-street).
+ *  - bead:   how brightly a bead holds the lamp's image (x lamplight); `body` = how much a bead darkens what is behind
+ *  - dens:   the share of the bead grid's cells that hold a bead (three sizes: 18, 11 and 7 mm across at most)
+ *  - run:    how brightly a run's wet track carries the lamp; `runs` = tracks a pane; `speed` = [slowest, range] m/s
+ *  - corner: how dark the pane's far corners go (0..1); it starts `r0` of the pane away from the room's lamp and is
+ *            full at `r1` (the lamp's place on the pane comes from each room's first lamp)
+ *  - cool:   the night in the glass (linear RGB), strongest in one soft diagonal band that slides as the lens descends
+ */
+export const WINDOW_LOOK = { bead: 0.5, body: 0.3, dens: 0.17, run: 0.2, runs: 7, speed: [0.07, 0.12], corner: 0.62, r0: 0.3, r1: 1.05, cool: [0.012, 0.019, 0.036] };
+export const winLookOn = () => !(typeof location !== 'undefined' && location.search.includes('winlook=0'));
+
 export const LAMPS = {
   colour: LD.lamplight,
   oldman: { power: 4.5, reach: 5.5 },
@@ -476,7 +490,77 @@ void main(){
   float a = clamp(F * 0.9 + wet * 0.16 + 0.015, 0.0, 0.9);
   gl_FragColor = vec4(col / max(a, 1e-3), a);
 }`;
+const f3 = (x: number) => x.toFixed(4);
+const GLASS_FRAG2 = /* glsl */ `
+uniform float uTime, uSeed, uLamp; uniform vec2 uSize, uPool; uniform vec3 uWarm, uHaze;
+varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  vec2 p = vUv * uSize;  // metres on the pane
+  float px = max(fwidth(p.x), 1e-4);  // metres a pixel
+  vec3 vd = normalize(vWorld - cameraPosition);
+  float cosT = clamp(-dot(vd, vN), 0.0, 1.0);
+  float F = 0.04 + 0.96 * pow(max(1.0 - cosT, 0.0), 5.0);
+  vec3 r = reflect(vd, vN);
+  vec3 refl = mix(uHaze * 1.6, vec3(0.002, 0.0025, 0.004), smoothstep(-0.1, 0.5, r.y));
+  // beads, three sizes: a dark lens with the lamp's image as a bright crescent low in it; one under a pixel fades out
+  float body = 0.0, glint = 0.0;
+  for (int L = 0; L < 3; L++){
+    float sc = L == 0 ? 0.06 : (L == 1 ? 0.036 : 0.022);
+    vec2 g = p / sc;
+    vec2 id = floor(g);
+    vec2 f = fract(g) - 0.5;
+    float hh = h(id + uSeed + float(L) * 7.0);
+    if (hh < ${f3(WINDOW_LOOK.dens)}){
+      vec2 o = vec2(h(id + 3.1) - 0.5, h(id + 5.7) - 0.5) * 0.5;
+      float rr = 0.1 + 0.2 * h(id + 9.3);
+      vec2 q = (f - o) * vec2(1.0, 0.8);
+      float aa = max(px / sc, 0.02);
+      float drop = smoothstep(rr + aa, rr - aa, length(q)) * smoothstep(0.5, 1.5, rr * sc / px);
+      body = max(body, drop);
+      glint = max(glint, drop * smoothstep(rr * 0.6, rr * 0.1, length(q - vec2(0.0, -rr * 0.42))));
+    }
+  }
+  // runs: a wet track down the pane behind each slow head
+  float run = 0.0, head = 0.0;
+  for (int k = 0; k < ${WINDOW_LOOK.runs}; k++){
+    float fk = float(k);
+    float x0 = (0.05 + 0.9 * h(vec2(fk, uSeed))) * uSize.x;
+    float sp = ${f3(WINDOW_LOOK.speed[0])} + ${f3(WINDOW_LOOK.speed[1])} * h(vec2(fk, uSeed + 1.0));
+    float y = uSize.y - mod(uTime * sp + h(vec2(fk, uSeed + 2.0)) * 9.0, uSize.y + 1.6);
+    float wob = x0 + 0.012 * sin(p.y * 9.0 + fk * 1.7) + 0.005 * sin(p.y * 23.0 + fk);
+    float w = max(0.0035, px * 0.9);
+    float trail = smoothstep(w, w * 0.3, abs(p.x - wob)) * step(y, p.y) * exp(-(p.y - y) * 1.1);
+    float hd = smoothstep(0.011 + px, 0.004, length((p - vec2(wob, y)) * vec2(1.0, 0.7)));
+    run = max(run, trail);
+    head = max(head, hd);
+  }
+  // the room falls off away from its lamp
+  float corner = ${f3(WINDOW_LOOK.corner)} * smoothstep(${f3(WINDOW_LOOK.r0)}, ${f3(WINDOW_LOOK.r1)}, length((p - uPool) / uSize));
+  // the night in the glass: one soft band that slides as the lens passes
+  float band = exp(-pow((p.x * 0.75 + p.y * 0.4 - 0.55 * uSize.x - (cameraPosition.y - vWorld.y) * 0.12) / 0.2, 2.0));
+  vec3 cool = vec3(${WINDOW_LOOK.cool.map(f3).join(', ')}) * (0.3 + 0.7 * band);
+  vec3 col = refl * F * 1.4 + cool + uWarm * uLamp * (max(glint, head) * ${f3(WINDOW_LOOK.bead)} + run * ${f3(WINDOW_LOOK.run)});
+  float a = clamp(F * 0.9 + corner + max(body, head) * ${f3(WINDOW_LOOK.body)} + run * 0.08 + 0.015, 0.0, 0.92);
+  gl_FragColor = vec4(col / max(a, 1e-3), a);
+}`;
 function glassMat(seed: number) {
+  if (winLookOn())
+    return new THREE.ShaderMaterial({
+      vertexShader: GLASS_VERT,
+      fragmentShader: GLASS_FRAG2,
+      uniforms: {
+        uTime: { value: 0 },
+        uSeed: { value: seed },
+        uLamp: { value: 1 },
+        uSize: { value: new THREE.Vector2(HERO.winW, HERO.winH) },
+        uPool: { value: new THREE.Vector2(HERO.winW / 2, HERO.winH / 2) },
+        uWarm: { value: new THREE.Color(LD.lamplight) },
+        uHaze: { value: new THREE.Color('#1a1612').multiplyScalar(0.35) },
+      },
+      transparent: true,
+      depthWrite: false,
+    });
   return new THREE.ShaderMaterial({
     vertexShader: GLASS_VERT,
     fragmentShader: GLASS_FRAG,
@@ -1055,6 +1139,15 @@ export class HeroRooms {
       shadowsOn(r);
       this.group.add(r.group);
     }
+    // WINDOW_LOOK: where each room's lamp stands on its pane (metres from the pane's lower left corner)
+    this.rooms.forEach((r, i) => {
+      const u = this.glasses[i].uniforms.uPool;
+      const L = r.lamps[0]?.light;
+      if (!u || !L) return;
+      r.group.updateMatrixWorld(true);
+      const q = r.group.worldToLocal(L.getWorldPosition(new THREE.Vector3()));
+      u.value.set(Math.max(0, Math.min(HERO.winW, q.x + HERO.winW / 2)), Math.max(0, Math.min(HERO.winH, q.y - HERO.sill)));
+    });
   }
 
   room(id: RoomId) {

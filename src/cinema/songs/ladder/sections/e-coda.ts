@@ -44,6 +44,19 @@ export const DOOR = {
   rider: { y: 0.98, w: 1.25, h: 0.46 },
 };
 
+/**
+ * THE NOTICE'S OWN LAMP (sweep 10, round 4; critic 4's third gap: the last image of the film was an enamel plate lit
+ * evenly from nowhere on dry brick). The plate's caged work lamp (ld-signs `WorkLamp`, the one every other plate in
+ * the film has) hangs over it and is its key: a pool that falls off down the enamel, the lamp's glint in the glass
+ * skin, a pool on the brick behind it with the wet mortar joints catching it. `?noticelamp=0` = as it was.
+ *  - power:   the lamp's light on the enamel (THE NIGHT's scale); `scale` = its body's size
+ *  - lantern: the share of the door lantern's light the plates keep (it was their only light: now the fill from the left)
+ *  - wall:    the lamp's pool on the brick (e-street `lantern2`); `mortar` = how much more a wet mortar joint takes
+ *  - coat:    the enamel's sharp reflections under the lamp (ld-signs `coat`; the plates' own default is 0.3; lower if the glint sits on the words)
+ */
+export const NOTICE_LAMP = { power: 1.8, scale: 0.85, lantern: 0.5, wall: 0.22, mortar: 1.4, coat: 0.7 };
+const noticeLampOn = () => !(typeof location !== 'undefined' && location.search.includes('noticelamp=0'));
+
 export class Coda {
   readonly group = new THREE.Group();
   readonly street: Street;
@@ -134,7 +147,7 @@ export class Coda {
       collect(out) {
         if (self.lanternLevel <= 0.001) return;
         const p = lantern.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -0.05, 0.12));
-        out.push({ p0: p, p1: p.clone(), c: new THREE.Color(LD.lamplight).multiplyScalar(DOOR.lantern * self.lanternLevel) });
+        out.push({ p0: p, p1: p.clone(), c: new THREE.Color(LD.lamplight).multiplyScalar(DOOR.lantern * (noticeLampOn() ? NOTICE_LAMP.lantern : 1) * self.lanternLevel) });
       },
     });
 
@@ -153,7 +166,10 @@ export class Coda {
       seed: 17,
       wear: DOOR.wear,
       maxLines: 2,
-      lamp: false,
+      lamp: noticeLampOn(),
+      lampPower: NOTICE_LAMP.power,
+      lampScale: NOTICE_LAMP.scale,
+      coat: noticeLampOn() ? NOTICE_LAMP.coat : undefined,
       env: this.cin.envMap,
     });
     this.plate.group.position.set(DOOR.plate.x, DOOR.plate.y, 0.03);
@@ -176,12 +192,13 @@ export class Coda {
 
   update(t: number, o: { exposure?: number; lamps?: number; lit?: number } = {}) {
     const lv = o.lamps ?? 1;
-    this.street.update({ t, exposure: o.exposure ?? 1, lit: o.lit ?? 0.72, lantern: { x: DOOR.x, y: 0.3 + DOOR.h + 0.95, z: 0.35, power: 1.6 * lv } });
+    const NL = this.plate?.lamp ? this.plate.lamp.group.position.clone().add(this.plate.group.position) : null;
+    this.street.update({ t, exposure: o.exposure ?? 1, lit: o.lit ?? 0.72, lantern: { x: DOOR.x, y: 0.3 + DOOR.h + 0.95, z: 0.35, power: 1.6 * lv }, lantern2: NL ? { x: NL.x, y: NL.y, z: NL.z, power: NOTICE_LAMP.wall * lv, mortar: NOTICE_LAMP.mortar } : undefined });
     this.rooms.update(t, { lamp: lv });
     this.doorLamp.intensity = 6 * lv;
     this.lanternLevel = lv;
     this.doorGlow.emissiveIntensity = 1.6 * lv;
-    this.plate?.update(t, { lamp: 0, level: 1 });
+    this.plate?.update(t, { lamp: this.plate.lamp ? lv : 0, level: 1 });
     this.rider?.update(t, { lamp: 0, level: 1 });
   }
 }
