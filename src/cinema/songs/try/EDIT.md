@@ -111,6 +111,13 @@ From "Every rule we give the AI" to "the crack" (110.6-117) the AI's blue glow h
 - More blue on the trays: raise `ai.intensity`. Blue reaching the login tray on the left: raise `ai.range` toward 35. A darker room for the AI: lower `dim`.
 - **Before frame:** add `&v3warm=0` to the studio URL, or `--q '&v3warm=0'` to `render/frames.ts`.
 
+### Look: 9:16, the odds and the search keep a room (sweep 10, round 4; `sections/v3.ts`, `heroes/ft-page.ts`; critic 4's defects 1 and 6)
+From "One in eighteen billion billion" to FOUND (103.9-110.6), 9:16 only. The phone frame was 60-70% black: the odometer a lit bar on a black desk, the room down to 0.3 while the searcher crosses, the plate cut to "616" at 108.4-108.8.
+- `SEARCH_ROOM_P` at the top of `v3.ts`: `dim` (how far the room lamp falls while the searcher crosses, 9:16; 16:9 keeps `DIM_SEARCH` 0.3), `pool` (the lamp's spill on the walnut all round the pad, x the desk apron's level; its reach is `DESK_APRON.pool` `r0`/`r1` in `ft-page.ts`), `odo` (the whole-odometer framing: `dirZ` = how high the camera looks from, `low` = where the instrument sits in the frame (negative = lower), `w` = cm across).
+- In 9:16 the search has one cut, on "searching" (108.37), to the whole odometer: the light comes to it across the page (108.7) and the wheels lock under it. The 13-frame shot from behind the odometer is 16:9's only now (`cameraAt`, S4).
+- A darker search: lower `dim` (under about 0.5 the pad goes grey round the blue point). A brighter or darker desk: `pool` (above about 1.4 the walnut goes red). Any other section can ask for the pool: `FtPage.create(cin, { deskPool: (t) => level })`.
+- **Before frame:** `&searchroom=0`. Check 104.6, 107.6, 108.6, 109.4 in 9:16 and a 2 s clip (107.6-109.6). 16:9 never reads it.
+
 ### Look: the room behind the zine (sweep 10, round 3; `sections/ch1-set.ts`)
 The zine's shots (ch1 and ch2's S2 and S5, the final's F2 and F6: wherever a section calls `S.lampAt(true)`) light the sheet with the copier-white pool. The room's warm desk lamp stays on behind it as a dim wash, so the walnut desk, the pad and the right copier read in the dark and the black poster copy has an edge.
 - `ZINE_ROOM` at the top of `ch1-set.ts`: `intensity` (the wash; the desk's own shots run the lamp at 6), `pos` and `aim` (m; it hangs where `LAMP_DESK` does), `angle`, `penumbra`, `color`, `deskTint` (x the walnut's print in these shots: above 1 lifts the grain, more blue than red keeps it brown, not red).

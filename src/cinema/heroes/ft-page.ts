@@ -190,6 +190,9 @@ export const DESK_APRON = {
   z1: 34,
   x0: 30,
   x1: 75,
+  /** the same fill as a pool on the desk all round the pad, for a section that asks for it (`deskPool`; off by
+   *  default): whole within `r0` cm of the page's centre, gone by `r1` (the lamp's spill on the walnut) */
+  pool: { r0: 30, r1: 110 },
 };
 
 export type Strokes = [number, number][][];
@@ -1087,6 +1090,9 @@ export interface PageOpts {
   dim?: (t: number) => number;
   /** the 9:16 fill on the desk in front of the pad (DESK_APRON; default true) */
   apron?: boolean;
+  /** the 9:16 fill as a pool on the desk all round the pad at time t, x the apron's own level (default: none;
+   *  DESK_APRON.pool): for a shot that looks across the desk beside or beyond the pad (v3's SEARCH_ROOM_P) */
+  deskPool?: (t: number) => number;
 }
 
 // ---------------------------------------------------------------- the page as an image (art)
@@ -1267,15 +1273,18 @@ export class FtPage {
       // the fill on the desk in front of the pad (9:16; update() sets its level): on this material only
       const A = DESK_APRON;
       const uApron = this.uApron;
+      const uPool = this.uPool;
       desk.material.onBeforeCompile = (sh) => {
         sh.uniforms.uApron = uApron;
+        sh.uniforms.uDeskPool = uPool;
         sh.vertexShader = 'varying vec2 vDeskP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDeskP = vec2(position.x, -position.y);');
         sh.fragmentShader =
-          'uniform float uApron;\nvarying vec2 vDeskP;\n' +
+          'uniform float uApron;\nuniform float uDeskPool;\nvarying vec2 vDeskP;\n' +
           sh.fragmentShader.replace(
             '#include <emissivemap_fragment>',
             `#include <emissivemap_fragment>
-            totalEmissiveRadiance += diffuseColor.rgb * vec3(${A.color[0].toFixed(3)}, ${A.color[1].toFixed(3)}, ${A.color[2].toFixed(3)}) * uApron * smoothstep(${A.z0.toFixed(1)}, ${A.z1.toFixed(1)}, vDeskP.y) * (1.0 - smoothstep(${A.x0.toFixed(1)}, ${A.x1.toFixed(1)}, abs(vDeskP.x)));`,
+            totalEmissiveRadiance += diffuseColor.rgb * vec3(${A.color[0].toFixed(3)}, ${A.color[1].toFixed(3)}, ${A.color[2].toFixed(3)}) * uApron * smoothstep(${A.z0.toFixed(1)}, ${A.z1.toFixed(1)}, vDeskP.y) * (1.0 - smoothstep(${A.x0.toFixed(1)}, ${A.x1.toFixed(1)}, abs(vDeskP.x)));
+            totalEmissiveRadiance += diffuseColor.rgb * vec3(${A.color[0].toFixed(3)}, ${A.color[1].toFixed(3)}, ${A.color[2].toFixed(3)}) * uDeskPool * (1.0 - smoothstep(${A.pool.r0.toFixed(1)}, ${A.pool.r1.toFixed(1)}, length(vDeskP)));`,
           );
       };
       desk.material.customProgramCacheKey = () => 'ft-desk-apron';
@@ -1824,6 +1833,7 @@ export class FtPage {
   private adopted = false;
   /** the desk fill's level (DESK_APRON) */
   private uApron = { value: 0 };
+  private uPool = { value: 0 };
 
   update(t: number) {
     if (!this.adopted) {
@@ -1838,6 +1848,7 @@ export class FtPage {
     for (const m of this.envMats) m.envMapIntensity = (m.userData.envBase ?? 0.1) * env;
     this.ambient.intensity = ROOM_AMBIENT * (0.4 + 0.6 * L);
     this.uApron.value = this.cin.portrait ? DESK_APRON.gain * L : 0;
+    this.uPool.value = this.cin.portrait && this.opts.deskPool ? DESK_APRON.gain * L * this.opts.deskPool(t) : 0;
     for (const it of this.timed) {
       if (it.fn) it.fn(t);
       else it.obj.visible = (it.t === undefined || t >= it.t) && (it.until === undefined || t < it.until);
