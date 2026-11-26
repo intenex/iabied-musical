@@ -94,7 +94,7 @@ def designed_of(slug):
     for line in open(fn) if os.path.exists(fn) else []:
         p = line.rstrip('\n').split('\t')
         if len(p) >= 4 and not p[0].startswith('#') and p[0] == slug:
-            out.append((float(p[1]), float(p[2]), p[3]))
+            out.append((float(p[1]) if p[1] != '*' else None, float(p[2]) if p[2] != '*' else None, p[3]))
     return out
 
 
@@ -234,8 +234,12 @@ def analyse(cache, words, designed=()):
         else:
             merged.append(list(r))
     # designed moments the review settled (tools/mvqa/faults-designed.tsv: slug, start, end, type, why) are not faults
-    rows = [r for r in merged if not any(abs(r[0] / fps - a) < 0.1 + 2 / fps and abs(r[1] / fps - b) < 0.1 + 2 / fps
-                                          and k in (r[2], '*') for a, b, k in designed)]
+    # (start and end '*': the whole film; type 'flick-cell': local flicks only, e.g. neon that flickers at random each render)
+    def is_designed(r, a, b, k):
+        when = a is None or (abs(r[0] / fps - a) < 0.1 + 2 / fps and abs(r[1] / fps - b) < 0.1 + 2 / fps)
+        kind = k in (r[2], '*') or (k == 'flick-cell' and r[2] == 'flick' and r[4].startswith('cell'))
+        return when and kind
+    rows = [r for r in merged if not any(is_designed(r, a, b, k) for a, b, k in designed)]
     return [(f'{t(a):.3f}', f'{t(b):.3f}', f'{a}-{b}', k, v, d) for a, b, k, v, d in rows], n
 
 
