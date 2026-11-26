@@ -35,10 +35,10 @@ export const TOWN = {
  * on faces turned from it; and every house, tree and the hall throws a long soft shadow across the lawns and streets
  * (baked once, top-down, into `map` px over `span` m; crisp near its foot, soft at its far end: `soft` m; `shadow` = how
  * dark; `lit` = the moonlit ground's gain), with a darker line where a wall meets the ground (`contact`). On the hall's
- * roof each chiller throws its own shadow on the membrane (`roof` = how dark), so the units stand on it.
+ * roof each chiller throws its own shadow on the membrane (`roof` = how dark; 0.5 was lost under the roof's blue haze at full size), so the units stand on it.
  * `?cntownkey=0` = before; `?cntownkey=moon=2;shadow=0.5` for look-dev.
  */
-export const TOWN_KEY: Record<string, number> = { on: 1, moon: 2.2, fill: 0.6, shadow: 0.62, lit: 1.3, soft: 0.8, contact: 0.3, roof: 0.5, map: 1024, span: 330 };
+export const TOWN_KEY: Record<string, number> = { on: 1, moon: 2.2, fill: 0.6, shadow: 0.62, lit: 1.3, soft: 0.8, contact: 0.3, roof: 0.85, map: 1024, span: 330 };
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cntownkey') : null;
   if (q === '0') TOWN_KEY.on = 0;
