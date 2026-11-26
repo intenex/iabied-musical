@@ -28,6 +28,89 @@ export const TOWN = {
   half: 6,
 };
 
+/**
+ * TOWN_KEY (sweep 10 round 4, the critic's first lift: beside the hill the town read as a mobile game): the town lit as
+ * the photographed miniature the hill is. The low moon in the west (MOON_DIR; the houses always had it, faintly) is now
+ * a KEY with a direction: `moon` x its strength on houses, trees and the hall's walls; the sky's fill held down to `fill`
+ * on faces turned from it; and every house, tree and the hall throws a long soft shadow across the lawns and streets
+ * (baked once, top-down, into `map` px over `span` m; crisp near its foot, soft at its far end: `soft` m; `shadow` = how
+ * dark; `lit` = the moonlit ground's gain), with a darker line where a wall meets the ground (`contact`). On the hall's
+ * roof each chiller throws its own shadow on the membrane (`roof` = how dark), so the units stand on it.
+ * `?cntownkey=0` = before; `?cntownkey=moon=2;shadow=0.5` for look-dev.
+ */
+export const TOWN_KEY: Record<string, number> = { on: 1, moon: 2.2, fill: 0.6, shadow: 0.62, lit: 1.3, soft: 0.8, contact: 0.3, roof: 0.5, map: 1024, span: 330 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cntownkey') : null;
+  if (q === '0') TOWN_KEY.on = 0;
+  else if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in TOWN_KEY) TOWN_KEY[kk] = Number(vv); }
+}
+/** the moon's direction over the town (toward the light), as the shaders' MOON */
+const MOON_DIR = new THREE.Vector3(-0.78, 0.36, -0.5).normalize();
+const keyOn = () => TOWN_KEY.on > 0;
+/** houses, trees, hall: (the moon's gain, the fill on faces turned from it, the contact line) */
+const keyUniform = () => new THREE.Vector3(keyOn() ? TOWN_KEY.moon : 1, keyOn() ? TOWN_KEY.fill : 1, keyOn() ? TOWN_KEY.contact : 0);
+type Caster = { corners: [number, number][]; h: number } | { tree: [number, number, number, boolean] };
+/** the town's cast shadows, top-down (white = in shadow): each caster's footprint swept away from the moon by its height */
+function bakeShadows(casters: Caster[]): THREE.Texture {
+  const N = TOWN_KEY.map;
+  const S = TOWN_KEY.span;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, N, N);
+  const sc = N / S;
+  const X = (x: number) => (x / S + 0.5) * N;
+  const hx = Math.hypot(MOON_DIR.x, MOON_DIR.z);
+  const ax = -MOON_DIR.x / hx;
+  const az = -MOON_DIR.z / hx;
+  const tanEl = MOON_DIR.y / hx;
+  const poly = (pts: [number, number][]) => {
+    c.beginPath();
+    pts.forEach(([x, z], i) => (i ? c.lineTo(X(x), X(z)) : c.moveTo(X(x), X(z))));
+    c.closePath();
+    c.fill();
+  };
+  const sweep = (corners: [number, number][], len: number) => {
+    const mv = (q: [number, number]): [number, number] => [q[0] + ax * len, q[1] + az * len];
+    poly(corners);
+    poly(corners.map(mv));
+    corners.forEach((a, i) => {
+      const b = corners[(i + 1) % corners.length];
+      poly([a, b, mv(b), mv(a)]);
+    });
+  };
+  c.fillStyle = '#fff';
+  c.globalCompositeOperation = 'lighten';
+  // two passes: the whole shadow soft, then its near part crisp (a penumbra that widens with distance)
+  for (const [part, blur] of [[1, 2.6], [0.4, 1]] as [number, number][]) {
+    c.filter = `blur(${(TOWN_KEY.soft * blur * sc).toFixed(2)}px)`;
+    for (const k of casters) {
+      if ('corners' in k) sweep(k.corners, (k.h / tanEl) * part);
+      else {
+        const [x, z, r, conifer] = k.tree;
+        if (conifer) {
+          // a cone: a long triangle from its foot
+          const L = ((0.6 + 2.47 * r) / tanEl) * part;
+          poly([[x - az * 0.8 * r, z + ax * 0.8 * r], [x + az * 0.8 * r, z - ax * 0.8 * r], [x + ax * L, z + az * L]]);
+        } else {
+          // a round crown on a trunk: the trunk's line, then the crown's long oval
+          const L0 = (0.5 * r) / tanEl;
+          const L1 = ((2.6 * r) / tanEl) * part + L0 * (1 - part);
+          poly([[x - az * 0.14 * r, z + ax * 0.14 * r], [x + az * 0.14 * r, z - ax * 0.14 * r], [x + az * 0.14 * r + ax * L0, z - ax * 0.14 * r + az * L0], [x - az * 0.14 * r + ax * L0, z + ax * 0.14 * r + az * L0]]);
+          c.beginPath();
+          c.ellipse(X(x + ax * (L0 + L1) * 0.5), X(z + az * (L0 + L1) * 0.5), ((L1 - L0) * 0.5 + r * 0.5) * sc, r * 0.95 * sc, Math.atan2(az, ax), 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 /** wishes from "near" houses: south of z and west of x (the side the shot looks from) */
 const NEAR_WISH = { z: -4, x: 18 };
 const hashJS = (n: number) => {
@@ -68,6 +151,7 @@ const SKY_FRAG = /* glsl */ `
 const GROUND_FRAG = /* glsl */ `
   varying vec3 vW;
   uniform float uDusk; uniform vec3 uDcGlowPos; uniform float uDcGlow;
+  uniform sampler2D uShadow; uniform vec4 uKey; // TOWN_KEY: shadow, lit, span, on
   ${NOISE}
   void main(){
     vec2 p = vW.xz;
@@ -92,6 +176,12 @@ const GROUND_FRAG = /* glsl */ `
     col += vec3(0.12) * kerb * 0.5 + vec3(0.25, 0.24, 0.2) * dash * 0.4;
     // the dusk light on the ground
     col *= vec3(0.6, 0.7, 1.0) * 0.55;
+    // TOWN_KEY: the moon's key on open ground, and the long shadows of the houses, the trees and the hall across it
+    if(uKey.w > 0.5){
+      vec2 suv = vec2(p.x / uKey.z + 0.5, 0.5 - p.y / uKey.z);
+      float sh = texture2D(uShadow, suv).r * step(abs(suv.x - 0.5), 0.5) * step(abs(suv.y - 0.5), 0.5);
+      col *= mix(uKey.y, 1.0 - uKey.x, sh);
+    }
     // lamp pools along the roads: warm
     vec2 lp = fract(p / P + 0.5) - 0.5;
     float pool = max(road, pave) * exp(-dot(lp, lp) * 18.0);
@@ -162,12 +252,14 @@ const HOUSE_FRAG = /* glsl */ `
   varying vec3 vL; varying vec3 vN; varying vec3 vW; varying float vSeed; varying vec3 vSize;
   uniform float uDusk, uTime, uKind;
   uniform vec3 uWarm;
+  uniform vec3 uKey; // TOWN_KEY: the moon's gain, the fill on faces turned from it, the contact line
   ${NOISE}
   const vec3 MOON = vec3(-0.78, 0.36, -0.5);
   vec3 lightAt(vec3 n){
-    // the dusk sky from above, a cool low moon from the west, a faint warm bounce from the street lamps
-    vec3 sky = vec3(0.05, 0.075, 0.14) * (0.45 + 0.55 * max(n.y, 0.0));
-    vec3 moon = vec3(0.16, 0.18, 0.24) * max(dot(n, normalize(MOON)), 0.0);
+    // the dusk sky from above, a cool low moon from the west (the key), a faint warm bounce from the street lamps
+    float md = dot(n, normalize(MOON));
+    vec3 sky = vec3(0.05, 0.075, 0.14) * (0.45 + 0.55 * max(n.y, 0.0)) * mix(uKey.y, 1.0, smoothstep(-0.25, 0.3, md));
+    vec3 moon = vec3(0.16, 0.18, 0.24) * uKey.x * max(md, 0.0);
     vec3 bounce = vec3(0.06, 0.035, 0.015) * max(-n.y + 0.3, 0.0);
     return sky + moon + bounce;
   }
@@ -276,6 +368,8 @@ const HOUSE_FRAG = /* glsl */ `
         col += uWarm * (lamp * 9.0 + wash * 0.35) * porchOn;
       }
     }
+    // TOWN_KEY: a darker line where the wall meets the ground
+    col *= 1.0 - uKey.z * (1.0 - smoothstep(0.0, 0.8, vW.y));
     float far = length(vW - cameraPosition);
     col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045));
     gl_FragColor = vec4(col * uDusk, 1.0);
@@ -289,6 +383,8 @@ const POOL_FRAG = /* glsl */ `
 const DC_FRAG = /* glsl */ `
   varying vec3 vW; varying vec3 vN;
   uniform float uDusk, uGlow, uTime; uniform vec3 uC, uSize;
+  uniform vec3 uKey; // TOWN_KEY: the moon's gain, the fill on faces turned from it, the contact line
+  uniform float uRoofSh; // TOWN_KEY.roof: the chillers' shadows on the roof
   ${NOISE}
   void main(){
     vec3 n = normalize(vN);
@@ -297,6 +393,11 @@ const DC_FRAG = /* glsl */ `
     // corrugated cladding
     float rib = 0.5 + 0.5 * sin((abs(n.x) > 0.5 ? vW.z : vW.x) * 9.0);
     if(abs(n.y) < 0.5) col *= 0.75 + 0.25 * rib;
+    // TOWN_KEY: the walls toward the moon lit, the others in shade, a darker line at the ground (the roof is as it was)
+    if(abs(n.y) < 0.5){
+      col *= mix(uKey.y, 1.0 + 0.45 * (uKey.x - 1.0), smoothstep(-0.25, 0.6, dot(n, normalize(vec3(-0.78, 0.36, -0.5)))));
+      col *= 1.0 - uKey.z * (1.0 - smoothstep(0.0, 0.8, vW.y));
+    }
     // cold security lights along the top of the walls
     if(abs(n.y) < 0.5){
       float along = abs(n.x) > 0.5 ? vW.z : vW.x;
@@ -322,6 +423,23 @@ const DC_FRAG = /* glsl */ `
       vec2 sf = abs(fract(sheet) - 0.5);
       col *= 1.0 - 0.3 * smoothstep(0.482, 0.495, max(sf.x, sf.y));
       // each vent has a raised metal curb round its slats
+      // TOWN_KEY: each rooftop chiller's shadow on the membrane, away from the moon (two rows of eight, as placed below)
+      if(uRoofSh > 0.0){
+        vec2 aw = normalize(vec2(0.78, 0.5));
+        float len = 1.6 / 0.3886;
+        float shd = 0.0;
+        for(int row = 0; row < 2; row++){
+          float cz = uC.z + (row == 0 ? -5.5 : 5.5);
+          for(int nb = 0; nb < 2; nb++){
+            float ix = clamp(floor((rp.x - (uC.x - 18.0) + 2.6) / 5.2) - float(nb), 0.0, 7.0);
+            vec2 q = rp - vec2(uC.x - 18.0 + ix * 5.2, cz);
+            float d = 1e3;
+            for(int k = 0; k < 5; k++){ vec2 qq = abs(q - aw * len * float(k) / 4.0) - vec2(1.6, 1.1); d = min(d, max(qq.x, qq.y)); }
+            shd = max(shd, 1.0 - smoothstep(-0.15, 0.4, d));
+          }
+        }
+        col *= 1.0 - uRoofSh * shd;
+      }
       float curb = step(abs(f.x), 0.31) * step(abs(f.y), 0.2) * step(0.2, h);
       col = mix(col, vec3(0.11, 0.12, 0.14), curb);
       float slat = smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(rp.x * 20.0));
@@ -421,7 +539,7 @@ export class Town {
     this.groundMat = new THREE.ShaderMaterial({
       vertexShader: SIMPLE_VERT,
       fragmentShader: GROUND_FRAG,
-      uniforms: { uDusk: { value: 1 }, uDcGlowPos: { value: TOWN.dc.clone() }, uDcGlow: { value: 1 } },
+      uniforms: { uDusk: { value: 1 }, uDcGlowPos: { value: TOWN.dc.clone() }, uDcGlow: { value: 1 }, uShadow: { value: null }, uKey: { value: new THREE.Vector4(TOWN_KEY.shadow, TOWN_KEY.lit, TOWN_KEY.span, 0) } },
     });
     this.group.add(new THREE.Mesh(new THREE.PlaneGeometry(800, 800).rotateX(-Math.PI / 2), this.groundMat));
     // houses: instanced bodies + roofs on a jittered grid, avoiding the hall
@@ -445,10 +563,16 @@ export class Town {
         }
       }
     const n = H.length / 4;
+    // TOWN_KEY: what throws a shadow (the houses with their roofs, the hall; the trees join below)
+    const casters: Caster[] = [];
+    const rect = (x: number, z: number, yaw: number, w: number, d: number): [number, number][] =>
+      ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as [number, number][]).map(([u, v]) => [x + Math.cos(yaw) * u * w + Math.sin(yaw) * v * d, z - Math.sin(yaw) * u * w + Math.cos(yaw) * v * d]);
     for (let k = 0; k < n; k++) {
       this.houseXZ.push(H[k * 4], H[k * 4 + 1]);
       this.houseH.push(S[k * 3 + 1]);
+      casters.push({ corners: rect(H[k * 4], H[k * 4 + 1], H[k * 4 + 2], S[k * 3], S[k * 3 + 2]), h: S[k * 3 + 1] * 1.3 });
     }
+    casters.push({ corners: rect(TOWN.dc.x, TOWN.dc.z, 0, TOWN.dcSize.x, TOWN.dcSize.z), h: TOWN.dcSize.y });
     const mkInst = (geo: THREE.BufferGeometry, roof: number) => {
       const g = new THREE.InstancedBufferGeometry();
       g.index = geo.index;
@@ -460,7 +584,7 @@ export class Town {
       const m = new THREE.ShaderMaterial({
         vertexShader: HOUSE_VERT,
         fragmentShader: HOUSE_FRAG,
-        uniforms: { uDusk: { value: 1 }, uTime: { value: 0 }, uKind: { value: roof }, uWarm: { value: new THREE.Color(CN.ember) } },
+        uniforms: { uDusk: { value: 1 }, uTime: { value: 0 }, uKind: { value: roof }, uWarm: { value: new THREE.Color(CN.ember) }, uKey: { value: keyUniform() } },
       });
       this.houseMats.push(m);
       const mesh = new THREE.Mesh(g, m);
@@ -532,7 +656,7 @@ export class Town {
     this.dcMat = new THREE.ShaderMaterial({
       vertexShader: SIMPLE_VERT,
       fragmentShader: DC_FRAG,
-      uniforms: { uDusk: { value: 1 }, uGlow: { value: 1 }, uTime: { value: 0 }, uC: { value: TOWN.dc.clone().setY(TOWN.dcSize.y / 2) }, uSize: { value: TOWN.dcSize.clone().multiplyScalar(0.5) } },
+      uniforms: { uDusk: { value: 1 }, uGlow: { value: 1 }, uTime: { value: 0 }, uC: { value: TOWN.dc.clone().setY(TOWN.dcSize.y / 2) }, uSize: { value: TOWN.dcSize.clone().multiplyScalar(0.5) }, uKey: { value: keyUniform() }, uRoofSh: { value: keyOn() ? TOWN_KEY.roof : 0 } },
     });
     const hall = new THREE.Mesh(new THREE.BoxGeometry(TOWN.dcSize.x, TOWN.dcSize.y, TOWN.dcSize.z), this.dcMat);
     hall.position.copy(TOWN.dc).setY(TOWN.dcSize.y / 2);
@@ -574,15 +698,16 @@ export class Town {
             vec3 p = position * vec3(n, ${conifer ? '1.0' : 'n'}, n);
             vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
             gl_Position = projectionMatrix * viewMatrix * w; }`,
-        fragmentShader: /* glsl */ `varying vec3 vW; varying vec3 vN; uniform float uDusk; ${NOISE}
+        fragmentShader: /* glsl */ `varying vec3 vW; varying vec3 vN; uniform float uDusk; uniform vec3 uKey; ${NOISE}
           void main(){
             vec3 n = normalize(vN);
             float leaf = 0.55 + 0.45 * vnoise(vW * ${conifer ? '5.0' : '3.2'}) * (0.7 + 0.3 * vnoise(vW * 11.0));
             vec3 alb = ${conifer ? 'vec3(0.03, 0.06, 0.05)' : 'vec3(0.07, 0.12, 0.07)'} * leaf;
-            vec3 light = vec3(0.05, 0.075, 0.14) * (0.4 + 0.6 * max(n.y, 0.0)) + vec3(0.16, 0.18, 0.24) * max(dot(n, normalize(vec3(-0.78, 0.36, -0.5))), 0.0);
+            float md = dot(n, normalize(vec3(-0.78, 0.36, -0.5)));
+            vec3 light = vec3(0.05, 0.075, 0.14) * (0.4 + 0.6 * max(n.y, 0.0)) * mix(uKey.y, 1.0, smoothstep(-0.25, 0.3, md)) + vec3(0.16, 0.18, 0.24) * uKey.x * max(md, 0.0);
             vec3 col = alb * light * 2.2;
             float far = length(vW - cameraPosition); col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045)); gl_FragColor = vec4(col * uDusk, 1.0); }`,
-        uniforms: { uDusk: { value: 1 } },
+        uniforms: { uDusk: { value: 1 }, uKey: { value: keyUniform() } },
       });
     this.trees = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 4), treeMat(false), nT);
     this.conifers = new THREE.InstancedMesh(new THREE.ConeGeometry(0.8, 2.6, 10, 4).translate(0, 1.3, 0), treeMat(true), nT);
@@ -606,6 +731,7 @@ export class Town {
         if (Math.min(gx, gz) > 4.2) continue;
         const sc = 1.6 + hashJS(i * 5.5) * 2.2;
         const conifer = hashJS(i * 8.1 + 0.4) < 0.18;
+        casters.push({ tree: [x, z, sc, conifer] });
         if (conifer) {
           m4.compose(new THREE.Vector3(x, 0.6, z), new THREE.Quaternion(), new THREE.Vector3(sc * 1.0, sc * 0.95, sc * 1.0));
           this.conifers.setMatrixAt(kc++, m4);
@@ -622,6 +748,10 @@ export class Town {
       trunks.count = kt;
     }
     this.group.add(this.trees, this.conifers, trunks);
+    if (keyOn()) {
+      this.groundMat.uniforms.uShadow.value = bakeShadows(casters);
+      this.groundMat.uniforms.uKey.value.w = 1;
+    }
     // street lamps (warm points on the road grid)
     const lp: number[] = [];
     const li: number[] = [];

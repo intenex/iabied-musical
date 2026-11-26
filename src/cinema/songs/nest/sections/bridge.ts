@@ -10,7 +10,7 @@ import { Hill, HILL, SKY, NIGHT_GRADE } from './bridge-hill.ts';
 import { groundY } from '../../../heroes/cn-world.ts';
 import { Datacenter } from './bridge-dc.ts';
 import { Lattice } from './bridge-lattice.ts';
-import { Town, TOWN } from './bridge-town.ts';
+import { Town, TOWN, TOWN_KEY } from './bridge-town.ts';
 import { bridgeTimes, type BridgeTimes } from './bridge-time.ts';
 import { note, ring, leader, emptyBox, nestSketch, tag, grouped, neq, EDGE, NOTE, BLUE, WARM } from './bridge-hud.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
@@ -655,6 +655,8 @@ const section: CinemaSection = {
         note(c, lx + 10, ly + 24 * k, BRIDGE.dcSub, a, { size: 18 * k, color: NOTE, write: seg(t, T.threeEnd + 0.25, T.threeEnd + 0.7) });
       }
     }
+    // D: with the town's moon key (TOWN_KEY) the near roofs are lit: the foot burned down under the read-along, as in C
+    if (sh === 'D' && TOWN_KEY.on > 0) cFoot(c, W, H, P);
     if (sh === 'C') {
       // the foot burned down under the read-along (C_ROWS; drawn first, under the notes)
       if (cShotAt(t) >= 2) cFoot(c, W, H, P);
