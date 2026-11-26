@@ -15,7 +15,7 @@ Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10
 
 **Open:** items 2-6 of round 4's list below; item 1 is closed (No. 17's neon was never random).
 
-## 2026-11-25 21:30 UTC, round 4
+
 ## 2026-11-26, round 5, language text (r5-i18n)
 
 The 13 failing language gates of the last releases (`rolling.log`, "released anyway (GATE=warn)"; reports `out/i18n/audit/<lang>/<video>/report.json`), each named and sorted. Reruns of the gate on the branch (`--cheap`, both aspects) are in `out/i18n/audit-r5/`.
@@ -39,7 +39,7 @@ Landed as aa0c0a20c (merge.sh with no film numbers: it appends an `en` line per 
 
 No rewording: no ja or zh-Hans string changed. Left for the user: the item 8 list (ろ！/它！, first-try ！, go-hard's source line, and-yet's labels), and a native reader for No. 02's mask label.
 
-## 2026-11-25 21:30 UTC, round 4 (RESUME HERE)
+## 2026-11-25 21:30 UTC, round 4
 
 **State at 01:25 UTC 2026-11-26 (the lander):** all 15 builders' heads (and the second heads of 05, 10, 14, 17, 18) merged; with the director's 01, 04, 12, 19 every film's round 4 is on main `44129d8b6`; none held. Queued lines 421-458: every film en (19 to 01), then ja and zh-Hans, patches from `out/queue/ranges/NN-44129d8b.txt`, full renders for 14, 18, 19; the daemon is up with two lanes (pid 36899). Job 420 (No. 17 en and ja) is released. Check with `bash tools/mvqa/rolling.sh status` and the `FAIL` / `note gate` lines of `out/queue/rolling.log`; then trailer r11, the tiles and the review kit, never beside the queue.
 
