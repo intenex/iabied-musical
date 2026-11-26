@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, lerp, hit, clamp01 } from '../../../kit/anim.ts';
-import { VOICES, VOICES_ON_PAPER, layFilmLook } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER, layFilmLook, r4On } from '../look.ts';
 import { INTRO } from '../copy.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, reedCard, mapStrip, type FigureKind } from '../../../heroes/ps-codex.ts';
@@ -75,6 +75,13 @@ const I1_AP = 0.014;
 /** I1: moonlight before the fire (the paper sea just visible) and the faint sky fill on the figures before it */
 const MOON_DARK = 0.8;
 const FILL_DARK = 0.12;
+/** round 4 (`&r4open=0` shows the before): the film opens on a moonlit beach, not a near-black frame. Before the fire
+ *  the moon is the key (`moon` × the shore's moon: the sand's creases, the sea, the bowl's glaze), the night sky's
+ *  fill reaches the bowl's paint and the waiting warriors (`fill`), and the frame is no longer held a stop down
+ *  (`exposure`, was 0.8). All three ease to the fire's own levels as the circle opens (CIRCLE_OPEN), like an eye
+ *  adapting to the flame */
+const OPEN_NIGHT = { moon: 4.2, fill: 1.3, exposure: 1.0 };
+const R4_OPEN = r4On('open');
 /** I2: the date card stands here (on the sea side of the fire, so the fire lights its face); it springs up
  *  REED_LEAD before "Fifteen" and inks itself over REED_INK s */
 const REED_AT = new THREE.Vector3(0.62, 0, -1.2);
@@ -307,15 +314,15 @@ const section: CinemaSection = {
       t,
       fire,
       radius: lerp(0.9, SHORE.radius, open),
-      moon: lerp(MOON_DARK, 1, open),
-      fill: lerp(FILL_DARK, 1, open),
+      moon: lerp(R4_OPEN ? OPEN_NIGHT.moon : MOON_DARK, 1, open),
+      fill: lerp(R4_OPEN ? OPEN_NIGHT.fill : FILL_DARK, 1, open),
       sparks: smooth(seg(t, CATCH, CATCH + 1)),
       smoke: smooth(seg(t, CATCH + 0.5, CATCH + 3)),
       ship: draw > 0 ? S.ship.lightInfo() : null,
     });
     gradeShore(cin, GRADE);
     // before the fire there is only the moon: a darker, cooler frame; the catch flares the bloom
-    cin.grade.exposure *= lerp(0.8, 1, smooth(seg(t, CATCH - 0.1, CATCH + 1.2)));
+    cin.grade.exposure *= lerp(R4_OPEN ? OPEN_NIGHT.exposure : 0.8, 1, smooth(seg(t, CATCH - 0.1, CATCH + 1.2)));
     cin.grade.bloom += hit(t, CATCH, 0.4) * 0.35;
     if (shot === 'I5' || shot === 'I6') cin.grade.bloom += 0.06;
     // I4 passes close to the flame: hold the bloom down so the paper beside it stays paper

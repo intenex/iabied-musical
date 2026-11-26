@@ -17,10 +17,23 @@ import { v2bTimes } from './v2b-time.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** round 4 (`&r4frame=0` shows the before), 9:16: the smith and THE MISSING RULE card both whole in the phone frame
+ *  from G through the pull-back. The card stands beside and a little in front of him (`G_CARD_P`, its foot,
+ *  forge-local; in 16:9 it stays at FORGE.card), G frames the two (`L_START.p`), and the pull-back lands on the whole
+ *  set, hearth and card inside the frame (`L_MID.p`). It was: the card alone on a black wall, him out of frame, then
+ *  the card cut by the left edge */
+export const R4_FRAME = typeof location === 'undefined' || !/[?&](r4|r4frame)=0(&|$)/.test(location.search);
+export const G_CARD_P = new THREE.Vector3(-1.82, 0, 0.9);
 /** G's framing = the move's start (forge-local; 16:9 `l`, 9:16 `p`). v2a's CAM.G is this object */
-export const L_START = { l: { pos: new THREE.Vector3(-1.75, 1.05, 2.55), tgt: new THREE.Vector3(-1.95, 0.78, -0.5), fov: 44 }, p: { pos: new THREE.Vector3(-2.3, 1.05, 2.6), tgt: new THREE.Vector3(-2.35, 0.8, -0.6), fov: 60 } };
+export const L_START = {
+  l: { pos: new THREE.Vector3(-1.75, 1.05, 2.55), tgt: new THREE.Vector3(-1.95, 0.78, -0.5), fov: 44 },
+  p: R4_FRAME ? { pos: new THREE.Vector3(-1.33, 1.25, 4.25), tgt: new THREE.Vector3(-1.33, 0.95, 0), fov: 60 } : { pos: new THREE.Vector3(-2.3, 1.05, 2.6), tgt: new THREE.Vector3(-2.35, 0.8, -0.6), fov: 60 },
+};
 /** L, through "mind": the whole forge diorama with its rip glowing above it (forge-local) */
-export const L_MID = { l: { pos: new THREE.Vector3(0.6, 2.2, 6.2), tgt: new THREE.Vector3(0.1, 1.15, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(0.2, 2.4, 8.4), tgt: new THREE.Vector3(0.0, 1.35, -0.6), fov: 58 } };
+export const L_MID = {
+  l: { pos: new THREE.Vector3(0.6, 2.2, 6.2), tgt: new THREE.Vector3(0.1, 1.15, -0.6), fov: 42 },
+  p: R4_FRAME ? { pos: new THREE.Vector3(0.3, 2.5, 10.0), tgt: new THREE.Vector3(0.27, 1.35, -0.6), fov: 58 } : { pos: new THREE.Vector3(0.2, 2.4, 8.4), tgt: new THREE.Vector3(0.0, 1.35, -0.6), fov: 58 },
+};
 /** the move starts this long after v2a's "how" (G holds still before it) */
 export const L_PULL_AFTER = 0;
 /** it lands on L_MID this long before the cut to the wide */

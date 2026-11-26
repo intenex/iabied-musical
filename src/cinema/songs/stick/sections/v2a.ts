@@ -3,13 +3,14 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
-import { VOICES, layFilmLook, r3On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On } from '../look.ts';
 import { V2A } from '../copy.ts';
 import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-forge.ts';
 import { readout } from './v2b-hud.ts';
 import { PS } from '../palette.ts';
 import { v2aTimes, type V2aTimes } from './v2a-time.ts';
-import { L_START, forgePull, pullClock, type PullClock } from './v2-pull.ts';
+import { L_START, G_CARD_P, R4_FRAME, forgePull, pullClock, type PullClock } from './v2-pull.ts';
+import { lyricScrim } from './scrim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { easeIO } from '../../../kit/motion.ts';
 
@@ -98,6 +99,17 @@ const E23_MOVE = [0.35, 0.1] as const;
 /** the WATER CARRIES THE HEAT AWAY sign holds until this long before the cut on "and" (runs) (round 3: it left
  *  0.3 s after "let", up about a second) */
 const WATER_HOLD = 0.35;
+/** round 4 (`&r4sign=0` shows the before), 9:16: WATER CARRIES THE HEAT AWAY stays whole through the truck from the
+ *  trough to the valve (it read "ARRIES THE HEAT AWAY" as the frame's left edge crossed it). The sign hangs where
+ *  both ends of the truck see it (`at`, bench-local m), a little smaller (`scale`; the other tags keep 0.72), and
+ *  the truck stops `e3x` m short of E3's 9:16 place */
+const WATER_SIGN_P = { at: new THREE.Vector3(0.215, 0.42, -0.05), scale: 0.62, e3x: -0.1 };
+const R4_SIGN = r4On('sign');
+/** round 4 (`&r4frost=0` shows the before), 9:16: in the frost insert and F the read-along lay on white frost, its
+ *  unsung words grey on grey-white ("cold", the punchline, among them). The film's `lyricScrim` darkens the frame's
+ *  foot under it (`from` = where it starts, as a fraction of the height; `alpha` at the bottom edge) */
+const FROST_SCRIM_P = { from: 0.72, alpha: 0.82 };
+const R4_FROST = r4On('frost');
 /** E5: the frost insert cuts in this long before "runs" */
 const INSERT_LEAD = 0.08;
 /** B: the read-along's place in 16:9, above the blueprint */
@@ -310,12 +322,16 @@ const section: CinemaSection = {
             cold: smooth(seg(t, T.cold - 0.12, T.cold + 0.12)),
             scale: insert ? INSERT_TAG[k].scale : P ? 0.72 : 1,
             squeezeAt: P ? undefined : SQUEEZE_TAG_L,
+            waterAt: P && R4_SIGN ? WATER_SIGN_P.at : undefined,
+            waterScale: P && R4_SIGN && !insert ? WATER_SIGN_P.scale : undefined,
             coldAt: insert ? INSERT_TAG[k].at : undefined,
             coldYaw: insert ? INSERT_TAG[k].yaw : undefined,
           }
         : {},
       handFrost: shot === 'F' || shot === 'G' ? 1 : 0,
-      card: 1,
+      // (round 4, 16:9: not in A, whose wide had the unlit card half outside the frame's left edge, now that the room is lit)
+      card: R4_FRAME && !P && shot === 'A' ? 0 : 1,
+      cardAt: P && R4_FRAME && shot === 'G' ? G_CARD_P : undefined,
       cardLight: shot === 'G' ? CARD_LIGHT * smooth(seg(t, T.and4, T.cant)) : 0,
       barGlow: shot === 'C' ? 1 : 0,
       bench: 1,
@@ -380,6 +396,10 @@ const section: CinemaSection = {
         // no cut on "let" (round 3: two near-identical framings cut there, and the sign hopped across the cut)
         const u = minJerk(seg(t, cuts[0] + E23_MOVE[0], cuts[2] - E23_MOVE[1]));
         blend(CAM.E2[k], CAM.E3[k], u);
+        if (P && R4_SIGN) {
+          pos.x += WATER_SIGN_P.e3x * u;
+          tgt.x += WATER_SIGN_P.e3x * u;
+        }
       } else {
         blend(e, e, 0);
         pos.lerp(tgt, E_PUSH * minJerk(seg(t, from, to)));
@@ -429,6 +449,9 @@ const section: CinemaSection = {
     const shot = shotAt(T, t);
     const P = cin.portrait;
     forge.glow(cin, 0.9);
+    // round 4, 9:16: the frame's foot darkens under the read-along while the frost fills it (the insert and F; on and
+    // off on cuts only)
+    if (P && R4_FROST && ((shot === 'E' && t >= T.runs - INSERT_LEAD) || shot === 'F')) lyricScrim(cin.hud, cin.W, cin.H, FROST_SCRIM_P.from, FROST_SCRIM_P.alpha);
     if (shot === 'B') {
       // the ring on the blueprint's empty title block
       const a = smooth(seg(t, T.forge - 0.2, T.forge + 0.1));

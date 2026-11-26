@@ -6,7 +6,7 @@ import { StickSet, AllowedCards, stickArrival, type StickSpec } from '../../../h
 import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
-import { VOICES, layFilmLook, r3On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On } from '../look.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
@@ -93,10 +93,14 @@ const W_AT = {
 const W_AT_S2 = { ...W_AT, w4: new THREE.Vector3(0.6, 0, -2.4), w5: new THREE.Vector3(5.8, 0, 1.6) };
 /** S1/S2: the lookout stands back on the land side of the fire while the warriors face the sea */
 const LOOKOUT_S1 = new THREE.Vector3(-0.9, 0, 1.3);
+/** round 4 (`&r4hit=0` shows the before), 9:16: chorus 1's first hit inside the phone frame. S1's wide stands 2.4 m
+ *  further back and wider (`S1_CAM.port`; fov 66 keeps the moon whole at the left too), so the struck warrior (w1, with his flash) and the whole ship are
+ *  both in: he stood on the left edge, the ship was cut in half by the right one */
+const R4_HIT = r4On('hit');
 /** S1: the wide camera [pos, target] (landscape / portrait), and where it ends after closing on w1 */
 const S1_CAM = {
   land: { pos: new THREE.Vector3(4.6, 3.1, 8.6), tgt: new THREE.Vector3(1.6, 1.3, -6), fov: 38 },
-  port: { pos: new THREE.Vector3(3.4, 3.6, 9.6), tgt: new THREE.Vector3(0.8, 2.6, -6), fov: 56 },
+  port: R4_HIT ? { pos: new THREE.Vector3(3.0, 3.8, 12.0), tgt: new THREE.Vector3(1.1, 2.75, -6), fov: 66 } : { pos: new THREE.Vector3(3.4, 3.6, 9.6), tgt: new THREE.Vector3(0.8, 2.6, -6), fov: 56 },
 };
 /** S1b: "(and you fall)": closer on the struck warrior from the land side, the sea and the line behind him; a slow push */
 const S1B_CAM = {
@@ -125,10 +129,16 @@ const BOARD_GLOW = 1.5;
 /** S4: how far the 16:9 camera pushes in over the shot (m; sweep 8: at -0.5 the row of cards ran up to both edges of the
  *  frame by the last "allowed", the ? against the edge) */
 const CARDS_PUSH_L = -0.16;
+/** round 4 (`&r4cards=0` shows the before), 9:16: the same for the phone: the camera pushes in CARDS_PUSH_P m (it was
+ *  -0.5: by 79.3 THAT had lost its left border and ALLOWED? its right one) */
+const CARDS_PUSH_P = r4On('cards') ? -0.1 : -0.5;
+/** round 4, 9:16: and it stands 0.9 m further back along its own view, so the two rows keep a margin at both edges
+ *  from the first card to the last (at 2.75, 3.3, 2.3 THAT and ALLOWED? touched the edges before the push began) */
+const CARDS_CAM_P = r4On('cards') ? new THREE.Vector3(2.74, 3.8, 3.0) : new THREE.Vector3(2.75, 3.3, 2.3);
 /** S4: the cards' paper colour, unlit (sweep 8: lit by the fire they washed out toward the left, HOW near the flames a
  *  pale orange on pale paper; the words must stay black ink) */
 const CARDS_FLAT: [number, number, number] = [0.86, 0.76, 0.6];
-const CARDS = { centre: new THREE.Vector3(2.8, 0, -1.6), size: 0.9, sizeP: 0.6, yaw: -0.12, cam: { land: new THREE.Vector3(2.4, 1.05, 3.4), port: new THREE.Vector3(2.75, 3.3, 2.3) } };
+const CARDS = { centre: new THREE.Vector3(2.8, 0, -1.6), size: 0.9, sizeP: 0.6, yaw: -0.12, cam: { land: new THREE.Vector3(2.4, 1.05, 3.4), port: CARDS_CAM_P } };
 /** S4: each card starts standing up this long before its word on the quick line (it's upright by the word) */
 const CARD_RISE_LEAD = 0.34;
 /** S5: the leaper's place, his leap (m), where the line comes from */
@@ -160,6 +170,20 @@ const S5_LINE_OUT = 0.05;
 const S5_LINE_FADE = 0.35;
 /** S6: the gutter by the end, and the crane [from, to] */
 const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(3, 8.5, 10.5), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(2.5, 10, 12), fov: 54 } };
+/** round 4 (`&r4pull=0` shows the before): the pull-back keeps the ship. The crane rises less and pulls back as it
+ *  rises (`from`, `to`), its aim (`aim` [from, to], on the sand) holds the horizon inside the frame's top with the whole
+ *  ship under it and the fire above the read-along; in 9:16 the aim sits between the fire and the ship. It rose
+ *  straight up looking down: the ship left by the top edge (16:9) or showed one corner (9:16).
+ *  `FAR_SEA`: a wash of sea from the last paper row out to the horizon (`z0` to `z1`, `near` to `far` colour, rising
+ *  `lift` m so it never fights the sea floor), so the sea meets the sky: from the crane's height the unlit sea floor
+ *  past the last row lay as a black bar under the sky. It shows in S6 only */
+const R4_PULL = r4On('pull');
+const S6_R4 = {
+  land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(3, 6.5, 16), aim: [new THREE.Vector3(-0.5, 0, -7), new THREE.Vector3(-0.5, 0, -11)], fov: 40 },
+  // (9:16 starts 3 m further back at fov 58: at 12 m and 54 the lookout stood cut by the left edge for the first two seconds)
+  port: { from: new THREE.Vector3(3, 5, 15), to: new THREE.Vector3(2.5, 8.5, 17), aim: [new THREE.Vector3(1.6, 0, -5), new THREE.Vector3(1.8, 0, -9.2)], fov: 58 },
+};
+const FAR_SEA = { z0: -118, z1: -1560, near: '#0B1430', far: '#16265A', lift: 3, width: 3200 };
 /** S6: which way each fallen blank lies on the sand (world xz, the way its head points from its feet). Across the
  *  crane's view, so from above they read as bodies lying where they fell, at a few angles, clear of each other, the
  *  lookout and the waterline (sweep 7: they tipped away from the camera, so from the crane, high above, a blank lying
@@ -172,7 +196,11 @@ const S4_DIP: Dip = { amt: 0.008, lead: 0.02, rise: 0.12 };
 /** exposure per shot */
 const EXPOSURE: Record<Shot, number> = { S0: 1.05, S1: 1.05, S1b: 1.05, S2: 1.05, S3: 1.05, S4: 1.0, S5: 1.05, S6: 1.1 };
 /** read-along placement per shot: [landscape, portrait] (fraction of frame height) */
-const LYRIC: Record<Shot, [number, number]> = { S0: [0.84, 0.8], S1: [0.84, 0.82], S1b: [0.17, 0.14], S2: [0.17, 0.14], S3: [0.86, 0.84], S4: [0.9, 0.9], S5: [0.84, 0.82], S6: [0.88, 0.88] };
+/** round 4 (`&r4moon=0` shows the before), 9:16: "(and you fall)" sits under the moon in open sky (S1B_SKY_P); at 0.14
+ *  it was printed across the moon, its pad dimming the disc. S2's line keeps the same place, so the hand-over on the
+ *  cut stays in place (with S2 left at 0.14 the next "Point a stick" blurred in a few frames late) */
+const S1B_SKY_P = r4On('moon') ? 0.215 : 0.14;
+const LYRIC: Record<Shot, [number, number]> = { S0: [0.84, 0.8], S1: [0.84, 0.82], S1b: [0.17, S1B_SKY_P], S2: [0.17, S1B_SKY_P], S3: [0.86, 0.84], S4: [0.9, 0.9], S5: [0.84, 0.82], S6: [0.88, 0.88] };
 /** the backing answers' size (the kit's echo is 0.66 of a lead line; this brings it up to phone size) */
 const BACKING_SCALE = 1.8;
 /** samples per sub-frame */
@@ -197,6 +225,7 @@ interface State {
   lookout: CodexFigure;
   warriors: Record<string, CodexFigure>;
   specs: StickSpec[];
+  farSea: THREE.Mesh;
 }
 let S: State;
 /** the laugh started in pre on "stick" of "A stick!" (laugh.ts); the take's time if the aligner loses it */
@@ -255,7 +284,27 @@ const section: CinemaSection = {
     skeptic.speak(T.t0 - 0.9, T.t0 + 0.3, { kind: 'laugh' });
     ctx.group.add(W.group, ship.group, sticks.group, cards.group, board.mesh, skeptic.root, lookout.root);
     for (const w of Object.values(warriors)) ctx.group.add(w.root);
-    S = { T, spans: spans(T), W, ship, sticks, cards, board, skeptic, lookout, warriors, specs: [] };
+    // round 4: the sea's wash from the last paper row to the horizon (S6 only; FAR_SEA)
+    const fsG = new THREE.PlaneGeometry(FAR_SEA.width, FAR_SEA.z0 - FAR_SEA.z1, 1, 12).rotateX(-Math.PI / 2);
+    {
+      const pos = fsG.getAttribute('position');
+      const col = new Float32Array(pos.count * 3);
+      const cN = new THREE.Color(FAR_SEA.near);
+      const cF = new THREE.Color(FAR_SEA.far);
+      const half = (FAR_SEA.z0 - FAR_SEA.z1) / 2;
+      for (let i = 0; i < pos.count; i++) {
+        const v = (half - pos.getZ(i)) / (2 * half); // 0 at the near edge, 1 at the horizon
+        pos.setY(i, FAR_SEA.lift * v);
+        const c = cN.clone().lerp(cF, Math.sqrt(v));
+        col.set([c.r, c.g, c.b], i * 3);
+      }
+      fsG.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    const farSea = new THREE.Mesh(fsG, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    farSea.position.set(0, -0.05, (FAR_SEA.z0 + FAR_SEA.z1) / 2);
+    farSea.visible = false;
+    ctx.group.add(farSea);
+    S = { T, spans: spans(T), W, ship, sticks, cards, board, skeptic, lookout, warriors, specs: [], farSea };
   },
 
   update(ctx, sub) {
@@ -364,7 +413,7 @@ const section: CinemaSection = {
     } else if (sp.shot === 'S4') {
       // HOW WAS THAT ALLOWED? on the cards beside the fire
       const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
-      cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, P ? -0.5 : CARDS_PUSH_L).multiplyScalar(u));
+      cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, P ? CARDS_PUSH_P : CARDS_PUSH_L).multiplyScalar(u));
       cam.add(dip(t, T.allowedQ2, S4_DIP));
       const look = CARDS.centre.clone().add(new THREE.Vector3(0, P ? 0.15 : 0.55, P ? -0.55 : 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.025 });
@@ -427,10 +476,16 @@ const section: CinemaSection = {
       for (const k of ['w1', 'w2'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1 });
     } else {
       // S6: crane up; the circle shrinks and the fire gutters
-      const C = P ? S6.port : S6.land;
       const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
-      cam = C.from.clone().lerp(C.to, u);
-      cin.shot(cam, new THREE.Vector3(-0.5, 0, lerp(-3, -8, u)), { fov: C.fov, aperture: 0.008 });
+      if (R4_PULL) {
+        const C = P ? S6_R4.port : S6_R4.land;
+        cam = C.from.clone().lerp(C.to, u);
+        cin.shot(cam, C.aim[0].clone().lerp(C.aim[1], u), { fov: C.fov, aperture: 0.008 });
+      } else {
+        const C = P ? S6.port : S6.land;
+        cam = C.from.clone().lerp(C.to, u);
+        cin.shot(cam, new THREE.Vector3(-0.5, 0, lerp(-3, -8, u)), { fov: C.fov, aperture: 0.008 });
+      }
       gutter = smooth(seg(t, T.how3, T.allowedQ3End + 1.2));
       fire = lerp(1, 0.55, smooth(seg(t, T.allowedQ3End, T.t1)));
       fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready });
@@ -438,6 +493,7 @@ const section: CinemaSection = {
       // the fallen lie across the view (S6_FALL): the figure tips backward, so its front faces against the fall
       for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1, yaw: Math.atan2(-S6_FALL[k][0], -S6_FALL[k][1]), tipDir: 1 });
     }
+    S.farSea.visible = R4_PULL && sp.shot === 'S6';
     S.W.update(cin, { t, fire, gutter, ship: S.ship.lightInfo() });
     S.specs = specs;
     S.sticks.update(t, specs);
