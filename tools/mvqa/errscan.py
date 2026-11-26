@@ -15,10 +15,11 @@ import subprocess, sys
 X0, Y0, BW, BH = 40, 56, 960, 36      # the line's band (the text's baseline is y 80, cap height about 16 px)
 UNDER = 40                            # a band of the same size right below: red there too means a red picture, not the line
 MAX_FILL = 0.35                       # red pixels over their box: the line's text about 0.25, a filled label 0.7 and up
+LEFT = 300                            # px of the band (from x 40) the fill is measured on
 MIN_RED = 120                         # red text pixels in the band, counted on every other row and column; the 2026-11-22 line has about 700
 
 def red_mask_counts(buf, w, h):
-    band = under = 0; x0 = y0 = 10 ** 6; x1 = y1 = -1
+    band = under = left = 0; x0 = y0 = 10 ** 6; x1 = y1 = -1
     for y in range(0, h, 2):  # every other row and pixel: a 22 px line still has hundreds
         row = buf[y * w * 3:(y + 1) * w * 3]
         n = 0
@@ -26,13 +27,14 @@ def red_mask_counts(buf, w, h):
             r, g, b = row[i], row[i + 1], row[i + 2]
             if r > 180 and g < 120 and b < 110 and r - g > 110:
                 n += 1
-                if y < BH: x0, x1, y0, y1 = min(x0, i), max(x1, i), min(y0, y), max(y1, y)
+                if y < BH and i < LEFT * 3: x0, x1, y0, y1 = min(x0, i), max(x1, i), min(y0, y), max(y1, y); left += 1
         if y < BH: band += n
         else: under += n
     # text on the picture fills little of its box; a designed red label (No. 03's 'AN ACTUAL CHATBOT MESSAGE') fills most of it
-    fill = band / max(1, ((x1 - x0) // 6 + 1) * ((y1 - y0) // 2 + 1)) if band else 0.0
+    # the fill is measured on the band's left part only (the line's first words), so red elsewhere in the picture can't dilute it
+    fill = left / max(1, ((x1 - x0) // 6 + 1) * ((y1 - y0) // 2 + 1)) if left else 1.0
     # the line starts at x 60 (20 into the band); red that starts further right is the picture's (No. 09's ON AIR sign)
-    if band and x0 // 3 > 60: fill = max(fill, 1.0)
+    if band and x1 >= 0 and x0 // 3 > 60: fill = 1.0
     return band, under, fill
 
 def keytimes(path):
