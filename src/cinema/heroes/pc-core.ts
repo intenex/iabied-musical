@@ -285,6 +285,48 @@ const STEAM_RISE_STEADY = !(typeof location !== 'undefined' && new URLSearchPara
 /** the white-hot core's light on the steam (linear RGB × brightness; PC.heatWhite's warm white) */
 const STEAM_WHITE = [3.6, 2.35, 1.3];
 
+// ---------------------------------------------------------------- the model as a museum miniature (sweep 10 round 4)
+/** `&model11=0` shows the model as it was before this pass (the close shots 120-146, 149.8-151.8, 172-176, and
+ *  wherever the model is in frame) */
+const MODEL11 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('model11') === '0');
+/** machined graphite on the cut face. Each block was faced on a mill: the cutter's passes sweep across it as arcs
+ *  round a centre off to one side (`arc` cm away, its side and height different per block), `pitch` cm apart, with
+ *  the feed's fine lines `fine` cm apart between them (each fades out before it is finer than a pixel, so nothing
+ *  crawls in a push). The marks tilt the surface (`bump`, rad per unit of slope) and change its polish (`roughMark`),
+ *  so the key rakes across them as a soft sheen. `rough`: the face's polish, ± `roughBlock` from block to block;
+ *  `tone`: ± its grey from block to block; `mark`: how much the marks show in the grey; `gain` × the face's grey;
+ *  `fineK`: the fine lines' depth against the passes'; `metal`: graphite's pencil-lead lustre (it was 0.3 with a
+ *  tight gloss that never showed). First try (gain 1.2, metal 0.5, rough 0.5, mark 0.16, bump 0.025): the face went
+ *  pale warm grey with a grain like canvas; the blocks must stay dark. `rough` sets how far the key's sheen spreads
+ *  over the face: at 0.58 the rods shots (130, 142) were still a stop paler than before, 0.42 keeps it to a soft
+ *  gradient (the old gloss, 0.3, never showed at these angles). */
+const GRAPHITE11 = { gain: 0.92, metal: 0.38, rough: 0.42, roughBlock: 0.06, roughMark: 0.1, tone: 0.1, mark: 0.07, pitch: 0.45, fine: 0.16, fineK: 0.35, arc: [13, 24] as const, bump: 0.016 };
+/** water in glass. `bore`: how dark the water goes toward the tube's walls (the darkening a round column of water
+ *  shows at its edges); `glow` × the water's own blue light (1 = the lit blue paint it was); `lines`: the glass
+ *  tube's bright lines across each channel, [place 0..1 from the left wall, width, brightness]: the wall's outer
+ *  and inner edge on each side, the key's long glint off-centre with its soft skirt, a fainter second glint;
+ *  `glint` × them all. The meniscus: `menH` cm tall, the water climbing `menRise` of that up the walls, `menDark`
+ *  the dark band under the surface. */
+const GLASS11 = {
+  bore: 0.9, glow: 0.62, glint: 0.8, menH: 1.3, menRise: 0.3, menDark: 0.62,
+  lines: [[0.014, 0.006, 0.5], [0.075, 0.004, 0.22], [0.29, 0.008, 0.6], [0.29, 0.04, 0.09], [0.82, 0.006, 0.18], [0.925, 0.004, 0.14], [0.986, 0.006, 0.28]] as const,
+};
+/** sparks as small hot points. `core`: how tight the point is (22 was the soft dot) and `gain` × its heat; `glow`
+ *  and `glowFall`: the short glow round it, tinted `glowTint` on the white sparks (the blue ones keep their blue);
+ *  `pool` and `poolFall`: the faint light a spark lays on the graphite beside it, out to `quad` × the old dot;
+ *  `stretch`: how much longer than wide a flying spark is drawn along its flight (0 = round); `sizeVar`: ± size
+ *  from spark to spark. Every term is a pure function of the film's time. First try (glow 0.2, an orange tint,
+ *  stretch 0.9): at the boil (123.5) the face was a swarm of orange dashes. */
+const SPARK11 = { quad: 3.4, core: 30, gain: 1.5, glow: 0.12, glowFall: 3.4, glowTint: [1, 0.76, 0.48] as const, pool: 0.02, poolFall: 0.36, stretch: 0.4, sizeVar: 0.3 };
+/** the glass case's brass posts (and the gantry's two posts, for the finish and the cap): round (`r` cm) with a collar
+ *  at the foot and the head ([radius, height] cm), brushed
+ *  along their length, aged (`tone` × the brass), satin (`rough`), and never brighter than `cap` (scene light; the
+ *  sparks' points are about 3.6): they were square, polished and blown to a white streak by the key. */
+const POST11 = { r: 0.5, tone: 0.6, rough: 0.5, env: 0.45, cap: 0.6, collar: [0.85, 1.6] as const };
+/** the model's contact shadow on the plinth: `dark` under the core's footprint, `foot` under each pipe and leg,
+ *  `blur` its softness (of the shadow's width) */
+const GROUND11 = { dark: 0.68, foot: 0.85, blur: 0.07 };
+
 // ---------------------------------------------------------------- deterministic helpers
 const h1 = (n: number) => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -337,6 +379,7 @@ export function rodY(u: number) {
 /** the water in a channel, as a model maker paints clear resin: deeper blue below, lighter toward the surface, with
  *  faint wavering caustic lines (tiled vertically; scrolled slowly so it shimmers) */
 function waterTex() {
+  if (MODEL11) return waterTex11();
   const W = 64, H = 512;
   const [cv, c] = mkCanvas(W, H);
   c.fillStyle = '#5d95c6';
@@ -372,6 +415,108 @@ function waterTex() {
     c.stroke();
   }
   return mkTexture(cv, true, true);
+}
+
+/** (MODEL11) the water as it shows in a glass tube: dark toward the walls, clear in the middle, faint threads of
+ *  light running up (tiled vertically, scrolled slowly) */
+function waterTex11() {
+  const W = 128, H = 512;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = '#5490c2';
+  c.fillRect(0, 0, W, H);
+  const g = c.createLinearGradient(0, 0, W, 0);
+  const b = GLASS11.bore;
+  g.addColorStop(0, `rgba(4,14,34,${b})`);
+  g.addColorStop(0.1, `rgba(5,18,42,${b * 0.78})`);
+  g.addColorStop(0.24, `rgba(8,28,58,${b * 0.2})`);
+  g.addColorStop(0.36, 'rgba(255,255,255,0.03)');
+  g.addColorStop(0.46, 'rgba(255,255,255,0.07)');
+  g.addColorStop(0.6, 'rgba(0,0,0,0)');
+  g.addColorStop(0.78, `rgba(8,28,58,${b * 0.24})`);
+  g.addColorStop(0.92, `rgba(5,18,42,${b * 0.8})`);
+  g.addColorStop(1, `rgba(4,14,34,${b})`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  c.lineWidth = 1.6;
+  for (let k = 0; k < 7; k++) {
+    c.strokeStyle = `rgba(220,240,255,${0.05 + 0.08 * h2(k, 71)})`;
+    c.beginPath();
+    const x0 = 30 + h2(k, 72) * (W - 60);
+    for (let y = 0; y <= H; y += 8) {
+      const x = x0 + Math.sin((y / H) * Math.PI * 2 * (2 + Math.floor(h2(k, 73) * 3)) + k) * (5 + 6 * h2(k, 74));
+      if (y === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+  return mkTexture(cv, true, true);
+}
+
+/** (MODEL11) a channel's glass tube: its walls' edges and the key's glints as bright lines down its length (added on
+ *  top of whatever is in the channel: water below, steam above) */
+function tubeGlassTex() {
+  const W = 256, H = 4;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'lighter';
+  for (const [u, sg, a] of GLASS11.lines) {
+    const x0 = (u - 3 * sg) * W, x1 = (u + 3 * sg) * W;
+    const g = c.createLinearGradient(x0, 0, x1, 0);
+    for (let k = 0; k <= 12; k++) {
+      const q = (k / 12) * 6 - 3;
+      g.addColorStop(k / 12, `rgba(226,240,255,${(a * Math.exp(-0.5 * q * q)).toFixed(4)})`);
+    }
+    c.fillStyle = g;
+    c.fillRect(x0, 0, x1 - x0, H);
+  }
+  return mkTexture(cv, true, false);
+}
+
+/** (MODEL11) the meniscus: the water's surface climbing the glass at both walls, its lit edge, the dark band under it */
+function meniscusTex() {
+  const W = 128, H = 48;
+  const [cv, c] = mkCanvas(W, H);
+  c.clearRect(0, 0, W, H);
+  for (let x = 0; x < W; x++) {
+    const u = ((x + 0.5) / W) * 2 - 1;
+    const yc = H * 0.5 - GLASS11.menRise * H * Math.abs(u) ** 3;
+    const g = c.createLinearGradient(0, yc, 0, yc + H * 0.42);
+    g.addColorStop(0, `rgba(3,12,28,${GLASS11.menDark})`);
+    g.addColorStop(1, 'rgba(3,12,28,0)');
+    c.fillStyle = g;
+    c.fillRect(x, yc, 1, H * 0.42);
+    c.fillStyle = 'rgba(170,205,238,0.32)';
+    c.fillRect(x, yc - 4.4, 1, 3);
+    c.fillStyle = 'rgba(228,242,255,0.95)';
+    c.fillRect(x, yc - 1.6, 1, 2.4);
+  }
+  return mkTexture(cv, true, false);
+}
+
+/** (MODEL11) the model's shadow on the plinth's lacquer, seen from above: the core's half-round footprint, the pipes
+ *  under each channel and the four legs (gw × gd cm, the cut face's line `front` cm in front of its middle) */
+function groundTex(gw: number, gd: number, front: number) {
+  const W = 256, H = Math.round((256 * gd) / gw), k = W / gw;
+  const [cv, c] = mkCanvas(W, H);
+  c.clearRect(0, 0, W, H);
+  const cx = W / 2, zf = H / 2 + front * k;
+  c.filter = `blur(${(GROUND11.blur * W).toFixed(1)}px)`;
+  c.fillStyle = `rgba(0,0,0,${GROUND11.dark})`;
+  c.beginPath();
+  c.arc(cx, zf, CORE.R * k, Math.PI, 2 * Math.PI);
+  c.closePath();
+  c.fill();
+  c.filter = `blur(${(GROUND11.blur * W * 0.3).toFixed(1)}px)`;
+  c.fillStyle = `rgba(0,0,0,${GROUND11.foot})`;
+  for (const x of CORE.x) {
+    c.beginPath();
+    c.arc(cx + x * k, zf - CORE.rc * 0.6 * k, 1.4 * k, 0, 2 * Math.PI);
+    c.fill();
+  }
+  for (const x of [-CORE.R * 0.75, -CORE.R * 0.25, CORE.R * 0.25, CORE.R * 0.75]) c.fillRect(cx + (x - 1.9) * k, zf - (CORE.R * 0.45 + 1.9) * k, 3.8 * k, 3.8 * k);
+  c.filter = 'none';
+  return mkTexture(cv, true, false);
 }
 
 /** machined graphite: fine horizontal tool marks, faint mottling (albedo + roughness) */
@@ -483,7 +628,7 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
     s.uniforms.uHt = { value: CORE.H };
     s.uniforms.uR = { value: CORE.R };
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vHeatUV; varying vec3 vObjN; varying vec2 vShell;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vHeatUV; varying vec3 vObjN; varying vec2 vShell; varying vec3 vTx; varying vec3 vTy;')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -493,6 +638,7 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
         #endif
         vHeatUV = vec2((hp.x + ${CORE.R.toFixed(2)}) / ${(2 * CORE.R).toFixed(2)}, (hp.y - ${CORE.y0.toFixed(2)}) / ${CORE.H.toFixed(2)});
         vObjN = normal;
+        vTx = normalize(normalMatrix * vec3(1.0, 0.0, 0.0)); vTy = normalize(normalMatrix * vec3(0.0, 1.0, 0.0));
         // the shell: cm round the curve from its right edge, and cm up from the core's bottom
         float ph = atan(hp.x, hp.z);
         if (ph < 0.0) ph += 6.2831853;
@@ -502,7 +648,7 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
       .replace(
         '#include <common>',
         `#include <common>
-        uniform sampler2D uHeat; uniform float uGlow, uEmber; varying vec2 vHeatUV; varying vec3 vObjN; varying vec2 vShell;
+        uniform sampler2D uHeat; uniform float uGlow, uEmber; varying vec2 vHeatUV; varying vec3 vObjN; varying vec2 vShell; varying vec3 vTx; varying vec3 vTy;
         float pcH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float pcN(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
           return mix(mix(pcH(i), pcH(i+vec2(1,0)), u.x), mix(pcH(i+vec2(0,1)), pcH(i+vec2(1,1)), u.x), u.y); }
@@ -512,7 +658,42 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
           for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y));
             vec2 o = vec2(pcH(i + g), pcH(i + g + 17.3)); float d = length(g + o - f);
             if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
-          return d2 - d1; }`,
+          return d2 - d1; }
+        // (MODEL11) the mill's marks at radius q (cm) from the cutter's centre: the passes (kC) and the feed's fine lines (kF)
+        float pcTM(float q, float kC, float kF, float sC, float sF){
+          return kC * pcN(vec2(q / ${GRAPHITE11.pitch.toFixed(3)} + sC, sC)) + ${GRAPHITE11.fineK.toFixed(3)} * kF * pcN(vec2(q / ${GRAPHITE11.fine.toFixed(3)} + sF, sF)); }`,
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `#include <metalnessmap_fragment>
+        vec2 pcTool = vec2(0.0);
+        #ifdef PC_M11
+        if (abs(normalize(vObjN).z) > 0.9) {
+          vec2 fcm = vHeatUV * vec2(${(2 * CORE.R).toFixed(2)}, ${CORE.H.toFixed(2)});
+          vec2 bsz = vec2(${PITCH.toFixed(4)}, ${CORE.block.toFixed(2)});
+          vec2 bid = floor(fcm / bsz);
+          float b1 = pcH(bid + 3.1), b2 = pcH(bid + 11.7);
+          vec2 cc = (bid + 0.5) * bsz + vec2((b1 < 0.5 ? -1.0 : 1.0) * mix(${GRAPHITE11.arc[0].toFixed(1)}, ${GRAPHITE11.arc[1].toFixed(1)}, b2), (pcH(bid + 5.9) - 0.5) * 14.0);
+          vec2 dv = fcm - cc;
+          float rr = length(dv);
+          float px = max(fwidth(fcm.x), fwidth(fcm.y));
+          float kC = 1.0 - smoothstep(0.22, 0.55, px / ${GRAPHITE11.pitch.toFixed(3)}), kF = 1.0 - smoothstep(0.22, 0.55, px / ${GRAPHITE11.fine.toFixed(3)});
+          float sC = b1 * 31.0, sF = b2 * 17.0, e = ${(0.25 * GRAPHITE11.fine).toFixed(4)};
+          float tm = pcTM(rr, kC, kF, sC, sF) - 0.5 * kC - ${(GRAPHITE11.fineK / 2).toFixed(3)} * kF;
+          float dtm = (pcTM(rr + e, kC, kF, sC, sF) - pcTM(rr - e, kC, kF, sC, sF)) / (2.0 * e);
+          diffuseColor.rgb *= ${GRAPHITE11.gain.toFixed(3)} * (1.0 + ${(2 * GRAPHITE11.tone).toFixed(3)} * (b2 - 0.5)) * (1.0 + ${GRAPHITE11.mark.toFixed(3)} * tm);
+          metalnessFactor = ${GRAPHITE11.metal.toFixed(3)};
+          roughnessFactor = clamp(${GRAPHITE11.rough.toFixed(3)} + ${(2 * GRAPHITE11.roughBlock).toFixed(3)} * (b1 - 0.5) + ${GRAPHITE11.roughMark.toFixed(3)} * tm, 0.2, 0.95);
+          pcTool = (dv / rr) * dtm;
+        }
+        #endif`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        #ifdef PC_M11
+        normal = normalize(normal - ${GRAPHITE11.bump.toFixed(4)} * (vTx * pcTool.x + vTy * pcTool.y));
+        #endif`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -573,8 +754,9 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
         }`,
       );
     if (shell) s.fragmentShader = '#define PC_SHELL\n' + s.fragmentShader;
+    else if (MODEL11) s.fragmentShader = '#define PC_M11\n' + s.fragmentShader;
   };
-  mat.customProgramCacheKey = () => (shell ? 'pc-core-heat-shell' : 'pc-core-heat');
+  mat.customProgramCacheKey = () => (shell ? 'pc-core-heat-shell' : MODEL11 ? 'pc-core-heat-m11' : 'pc-core-heat');
 }
 
 // ---------------------------------------------------------------- spark sprites (camera-facing, additive)
@@ -600,12 +782,43 @@ const SPARK_FRAG = /* glsl */ `
     gl_FragColor = vec4(vCol * (core + halo) * (1.0 - smoothstep(0.75, 1.0, r)), 1.0);
   }`;
 
+/** (MODEL11, SPARK11) a spark as a small hot point: a tight core, a short warm glow, a faint pool of light on what
+ *  lies beside it, drawn a little long along its flight */
+const SPARK_VERT11 = /* glsl */ `
+  attribute vec3 iPos; attribute vec3 iCol; attribute float iSize; attribute vec3 iDir; attribute vec2 corner;
+  uniform float uPxH, uWorldPx;
+  varying vec3 vCol; varying vec2 vC;
+  void main(){
+    vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
+    float s = iSize * (-mv.z) * uWorldPx * ${SPARK11.quad.toFixed(2)};
+    vec2 a = (modelViewMatrix * vec4(iDir.xy, 0.0, 0.0)).xy;
+    float al = length(a);
+    float st = al > 1e-5 ? iDir.z : 0.0;
+    a = al > 1e-5 ? a / al : vec2(1.0, 0.0);
+    vec2 c = corner * vec2(1.0 + st, 1.0);
+    mv.xy += (a * c.x + vec2(-a.y, a.x) * c.y) * s;
+    vCol = iCol; vC = corner * ${SPARK11.quad.toFixed(2)};
+    gl_Position = projectionMatrix * mv;
+  }`;
+const SPARK_FRAG11 = /* glsl */ `
+  varying vec3 vCol; varying vec2 vC;
+  void main(){
+    float r2 = dot(vC, vC), q2 = ${(SPARK11.quad * SPARK11.quad).toFixed(3)};
+    if (r2 > q2) discard;
+    float core = exp(-r2 * ${SPARK11.core.toFixed(2)}) * ${SPARK11.gain.toFixed(3)};
+    float glow = exp(-r2 * ${SPARK11.glowFall.toFixed(3)}) * ${SPARK11.glow.toFixed(3)};
+    float pool = exp(-r2 * ${SPARK11.poolFall.toFixed(3)}) * ${SPARK11.pool.toFixed(4)};
+    vec3 tint = mix(vec3(1.0), vec3(${SPARK11.glowTint.map((v) => v.toFixed(3)).join(', ')}), step(vCol.b, vCol.r));
+    gl_FragColor = vec4((vCol * core + vCol * tint * (glow + pool)) * (1.0 - smoothstep(0.5 * q2, q2, r2)), 1.0);
+  }`;
+
 class SparkSprites {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
   private pos: THREE.InstancedBufferAttribute;
   private col: THREE.InstancedBufferAttribute;
   private size: THREE.InstancedBufferAttribute;
+  private dir: THREE.InstancedBufferAttribute;
   constructor(readonly n: number) {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
@@ -615,13 +828,15 @@ class SparkSprites {
     this.pos = mk(3);
     this.col = mk(3);
     this.size = mk(1);
+    this.dir = mk(3);
     g.setAttribute('iPos', this.pos);
     g.setAttribute('iCol', this.col);
     g.setAttribute('iSize', this.size);
+    g.setAttribute('iDir', this.dir);
     g.instanceCount = n;
     this.mat = new THREE.ShaderMaterial({
-      vertexShader: SPARK_VERT,
-      fragmentShader: SPARK_FRAG,
+      vertexShader: MODEL11 ? SPARK_VERT11 : SPARK_VERT,
+      fragmentShader: MODEL11 ? SPARK_FRAG11 : SPARK_FRAG,
       uniforms: { uPxH: { value: 1080 }, uWorldPx: { value: 0.001 } },
       transparent: true,
       depthWrite: false,
@@ -636,13 +851,15 @@ class SparkSprites {
       this.mat.uniforms.uWorldPx.value = Math.tan(THREE.MathUtils.degToRad(pc.fov) / 2) / 540;
     };
   }
-  set(i: number, x: number, y: number, z: number, r: number, g: number, b: number, size: number) {
+  /** `dx, dy`: the spark's flight direction in the model's plane, `st`: how much longer than wide it is drawn along it (MODEL11) */
+  set(i: number, x: number, y: number, z: number, r: number, g: number, b: number, size: number, dx = 0, dy = 0, st = 0) {
+    this.dir.setXYZ(i, dx, dy, st);
     this.pos.setXYZ(i, x, y, z);
     this.col.setXYZ(i, r, g, b);
     this.size.setX(i, size);
   }
   commit() {
-    this.pos.needsUpdate = this.col.needsUpdate = this.size.needsUpdate = true;
+    this.pos.needsUpdate = this.col.needsUpdate = this.size.needsUpdate = this.dir.needsUpdate = true;
   }
 }
 
@@ -908,6 +1125,8 @@ export class PcCore {
   private steamAmbScene: THREE.Light[] | null = null;
   private tubes: THREE.Object3D[] = [];
   private glassMats: THREE.Material[] = [];
+  private menMat11: THREE.MeshBasicMaterial | null = null;
+  private tubeMat11: THREE.MeshBasicMaterial | null = null;
   private gantry!: THREE.Group;
   private labelMat!: THREE.MeshStandardMaterial;
   /** the museum case light (its intensity at lit = 1; scaled by the group's world scale at pose time) */
@@ -994,6 +1213,27 @@ export class PcCore {
     darkSteel.userData.env = 0.45;
     const brass = new THREE.MeshStandardMaterial({ color: PC.brass, metalness: 0.9, roughness: 0.32 });
     brass.userData.env = 0.7;
+    // (MODEL11, POST11) the brass of the case's posts and the gantry's: brushed along its length, aged and satin, and
+    // capped so the key and the case light can't blow it out (the case's posts are also round, with collars)
+    let caseBrass = brass;
+    if (MODEL11) {
+      const [bv, bc] = mkCanvas(64, 4);
+      for (let x = 0; x < 64; x++) {
+        const v = Math.round(255 * (0.62 + 0.38 * h2(x, 5, 91)));
+        bc.fillStyle = `rgb(${v},${v},${v})`;
+        bc.fillRect(x, 0, 1, 4);
+      }
+      const brush = mkTexture(bv, false, true);
+      caseBrass = new THREE.MeshStandardMaterial({ color: new THREE.Color(PC.brass).multiplyScalar(POST11.tone), metalness: 0.9, roughness: POST11.rough, roughnessMap: brush, userData: { env: POST11.env } });
+      caseBrass.onBeforeCompile = (s) => {
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `{ float pl = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= ${POST11.cap.toFixed(3)} * (1.0 - exp(-pl / ${POST11.cap.toFixed(3)})) / max(pl, 1e-4); }
+          #include <opaque_fragment>`,
+        );
+      };
+      caseBrass.customProgramCacheKey = () => 'pc-core-post11';
+    }
     const hatch = new THREE.MeshStandardMaterial({ map: hatchTex(), metalness: 0.6, roughness: 0.45 });
     hatch.userData.env = 0.35;
     (hatch.map as THREE.Texture).repeat.set(0.12, 0.12);
@@ -1069,6 +1309,11 @@ export class PcCore {
     const wTex = waterTex();
     const menGeo = new THREE.PlaneGeometry(rc * 1.9, 0.32);
     const menMat = new THREE.MeshBasicMaterial({ color: '#d8ecff', transparent: true, opacity: 0.85, depthWrite: false });
+    // (MODEL11, GLASS11) water in glass: the meniscus as a curved lit edge over its dark band, and each channel's glass tube
+    const menGeo11 = new THREE.PlaneGeometry(rc * 1.9, GLASS11.menH);
+    const menMat11 = (this.menMat11 = MODEL11 ? new THREE.MeshBasicMaterial({ map: meniscusTex(), transparent: true, depthWrite: false }) : null);
+    const tubeGeo11 = new THREE.PlaneGeometry(rc * 1.9, H);
+    const tubeMat11 = (this.tubeMat11 = MODEL11 ? new THREE.MeshBasicMaterial({ map: tubeGlassTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }) : null);
     for (const i of CORE.fuel) {
       const x = CORE.x[i];
       const f = new THREE.Mesh(fuelGeo, fuelMat);
@@ -1078,16 +1323,26 @@ export class PcCore {
       const wt = wTex.clone();
       wt.needsUpdate = true;
       const faceMat = new THREE.MeshStandardMaterial({ color: '#9ec2e6', map: wt, vertexColors: true, emissive: '#1d4f82', emissiveIntensity: 0.3, transparent: true, opacity: 0.82, roughness: 0.14, metalness: 0.05, depthWrite: false, userData: { env: 0.6 } });
+      if (MODEL11) {
+        mat.emissive.multiplyScalar(GLASS11.glow);
+        faceMat.emissive.multiplyScalar(GLASS11.glow);
+      }
       const body = new THREE.Mesh(waterBodyGeo, mat);
       const face = new THREE.Mesh(waterFaceGeo, faceMat);
       body.position.set(x, y0, 0);
       face.position.set(x, y0, 0.02);
       body.renderOrder = face.renderOrder = 2;
       // the meniscus: a thin bright line where the water meets the steam
-      const men = new THREE.Mesh(menGeo, menMat);
+      const men = new THREE.Mesh(menMat11 ? menGeo11 : menGeo, menMat11 ?? menMat);
       men.position.set(x, y0 + H, 0.05);
       men.renderOrder = 3;
       this.model.add(body, face, men);
+      if (tubeMat11) {
+        const tg = new THREE.Mesh(tubeGeo11, tubeMat11);
+        tg.position.set(x, y0 + H / 2, 0.07);
+        tg.renderOrder = 3;
+        this.model.add(tg);
+      }
       this.water.push({ body, face, mat, faceMat, men, tex: wt });
       const sm = new THREE.ShaderMaterial({
         vertexShader: STEAM_VERT,
@@ -1237,7 +1492,7 @@ export class PcCore {
     rail.position.set(0, CORE.gantry + 1.2, -rc * 0.12);
     gantry.add(rail);
     for (const x of [-R - 1.5, R + 1.5]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, CORE.gantry - (y1 + CORE.plateT), 12), brass);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, CORE.gantry - (y1 + CORE.plateT), 12), caseBrass);
       post.position.set(x, (CORE.gantry + y1 + CORE.plateT) / 2, -rc * 0.12);
       gantry.add(post);
     }
@@ -1260,6 +1515,15 @@ export class PcCore {
     const edge = new THREE.Mesh(new THREE.BoxGeometry(CORE.plinthW + 0.4, 0.6, CORE.plinthD + 0.4), brass);
     edge.position.set(0, CORE.plinthH - 0.3, plinth.position.z);
     this.lift.add(edge);
+    if (MODEL11) {
+      // (GROUND11) the model stands on the lacquer: a soft shadow under the core's footprint, darker under the pipes and legs
+      const gw = 2 * R + 28, gd = R + 30, front = R / 2 - 1;
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), new THREE.MeshBasicMaterial({ map: groundTex(gw, gd, front), transparent: true, depthWrite: false }));
+      sh.rotation.x = -Math.PI / 2;
+      sh.position.set(0, CORE.plinthH + 0.08, -front);
+      sh.renderOrder = 1;
+      this.lift.add(sh);
+    }
     this.labelMat = new THREE.MeshStandardMaterial({ map: plateLabelTex(), metalness: 0.75, roughness: 0.35, userData: { env: 0.6 } });
     const label = new THREE.Mesh(new THREE.PlaneGeometry(56, 8.75), this.labelMat);
     const la = this.anchor('label');
@@ -1342,17 +1606,23 @@ export class PcCore {
     this.glassCase.add(topPane);
     for (const x of [cx0, cx1])
       for (const z of [cz0, cz1]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.9, ch, 0.9), brass);
+        const post = new THREE.Mesh(MODEL11 ? new THREE.CylinderGeometry(POST11.r, POST11.r, ch, 20) : new THREE.BoxGeometry(0.9, ch, 0.9), caseBrass);
         post.position.set(x, cy, z);
         this.glassCase.add(post);
+        if (MODEL11)
+          for (const yc of [CORE.plinthH + POST11.collar[1] / 2, CORE.caseTop - 0.45 - POST11.collar[1] / 2]) {
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(POST11.collar[0], POST11.collar[0], POST11.collar[1], 20), caseBrass);
+            collar.position.set(x, yc, z);
+            this.glassCase.add(collar);
+          }
       }
     for (const z of [cz0, cz1]) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(cx1 - cx0, 0.9, 0.9), brass);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(cx1 - cx0, 0.9, 0.9), caseBrass);
       bar.position.set((cx0 + cx1) / 2, CORE.caseTop, z);
       this.glassCase.add(bar);
     }
     for (const x of [cx0, cx1]) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, cz1 - cz0), brass);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, cz1 - cz0), caseBrass);
       bar.position.set(x, CORE.caseTop, (cz0 + cz1) / 2);
       this.glassCase.add(bar);
     }
@@ -1810,7 +2080,8 @@ export class PcCore {
       const env = smoothstep(0, 0.12, u) * smoothstep(1, 0.7, u);
       const swallow = smoothstep(0.08, 0.45, aHere / Math.max(0.05, s.power));
       const br = env * swallow * Math.min(2.2, 0.8 + 0.25 * aHere);
-      if (slow) this.sparks.set(i, x, y, 0.35, 0.37 * 2.4 * br, 0.66 * 2.4 * br, 1.0 * 2.4 * br, 9 * (1 + 0.15 * Math.sin(t * 7 + i)));
+      if (slow) this.sparks.set(i, x, y, 0.35, 0.37 * 2.4 * br, 0.66 * 2.4 * br, 1.0 * 2.4 * br, 9 * (1 + 0.15 * Math.sin(t * 7 + i)), ca, sa, SPARK11.stretch * 0.6 * clamp01(fly * 6));
+      else if (MODEL11) this.sparks.set(i, x, y, 0.35, 2.6 * br, 2.45 * br, 2.1 * br, 6.5 * (1 - SPARK11.sizeVar / 2 + SPARK11.sizeVar * h1(i * 5.3)), ca, sa, SPARK11.stretch * Math.min(1.2, Math.max(0.3, dist / P / 20)));
       else this.sparks.set(i, x, y, 0.35, 2.6 * br, 2.45 * br, 2.1 * br, 6.5);
     }
     this.sparks.commit();
@@ -1834,6 +2105,8 @@ export class PcCore {
     }
     for (const tb of this.tubes) tb.visible = s.frame > 0.5;
     this.labelMat.color.setScalar(0.25 + 0.75 * clamp01(s.lit));
+    if (this.tubeMat11) this.tubeMat11.color.setScalar(GLASS11.glint * (0.25 + 0.75 * clamp01(s.lit)));
+    if (this.menMat11) this.menMat11.color.setScalar(0.3 + 0.7 * clamp01(s.lit));
     // the case light: CASE_LIGHT candela at lit 1; physically based falloff, so scale for the model's world size
     const ws = this.group.getWorldScale(this.tmpV).x || 1;
     this.caseLight.intensity = CASE_LIGHT * clamp01(s.lit) * ws * ws * 1e4;
