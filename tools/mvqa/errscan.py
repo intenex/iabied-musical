@@ -8,7 +8,8 @@ allocation failed' at 100, 120 and 160 s).
   python3 tools/mvqa/errscan.py <master.mp4> --rows        the same as faultscan.py TSV rows (type 'error', verdict 'sure'),
                                                            unpadded; tools/mvqa/faultfix.sh appends them to each scan
   python3 tools/mvqa/errscan.py <master.mp4> --at 100                  prints the red count of one frame (for tuning)
-Samples one frame every --step s (crop before anything else, so the decode is the only cost). Exit 0 always."""
+Samples one frame every --step s (crop before anything else, so the decode is the only cost); --step 0 reads the keyframes
+only (one every 1-5 s in a master, no full decode: about 30 times cheaper), which still lands in any failed section. Exit 0 always."""
 import subprocess, sys
 
 X0, Y0, BW, BH = 40, 56, 960, 36      # the line's band (the text's baseline is y 80, cap height about 16 px)
@@ -27,6 +28,11 @@ def red_mask_counts(buf, w, h):
         else: under += n
     return band, under
 
+def keytimes(path):
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', path],
+                       capture_output=True, text=True).stdout.split()
+    return sorted(float(x.split(',')[0]) for x in r if ',K' in x and x.split(',')[0] not in ('', 'N/A'))
+
 def frames(path, step, at=None):
     w = int(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width', '-of', 'csv=p=0', path],
                            capture_output=True, text=True).stdout.strip().split(',')[0] or 0)
@@ -34,6 +40,10 @@ def frames(path, step, at=None):
     crop = f'crop={bw}:{h}:{X0}:{Y0}'
     if at is not None:
         cmd = ['ffmpeg', '-v', 'error', '-ss', str(at), '-i', path, '-frames:v', '1', '-vf', crop, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
+    elif step <= 0:  # keyframes only (no full decode): the master's GOP puts one every 1-5 s; times from the packets
+        times = keytimes(path)
+        cmd = ['ffmpeg', '-v', 'error', '-skip_frame', 'nokey', '-i', path, '-vf', crop, '-fps_mode', 'passthrough',
+               '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
     else:
         sel = f"select='not(mod(n\\,{max(1, round(step * 30))}))'"
         cmd = ['ffmpeg', '-v', 'error', '-threads', '2', '-i', path, '-vf', f'{sel},{crop}', '-fps_mode', 'passthrough',
@@ -43,7 +53,8 @@ def frames(path, step, at=None):
     while True:
         buf = p.stdout.read(size)
         if len(buf) < size: break
-        yield (at if at is not None else k * step), red_mask_counts(buf, bw, h)
+        t = at if at is not None else (times[k] if step <= 0 and k < len(times) else k * step)
+        yield t, red_mask_counts(buf, bw, h)
         k += 1
     p.wait()
 
@@ -55,11 +66,16 @@ def main():
         for t, (band, under) in frames(path, 0, float(opt('--at'))): print(f'{t}: band {band}, under {under}')
         return
     step, pad = float(opt('--step', '2')), float(opt('--pad', '0.5'))
-    hits = [t for t, (band, under) in frames(path, step) if band >= MIN_RED and under < band * 0.2]
+    samples = list(frames(path, step))
+    hits = [t for t, (band, under) in samples if band >= MIN_RED and under < band * 0.2]
+    ts = [t for t, _ in samples]
+    def span(t):  # a hit marks the frames back to the sample before it and on to the sample after it
+        i = ts.index(t)
+        return (ts[i - 1] if i > 0 else max(0.0, t - step)), (ts[i + 1] if i + 1 < len(ts) else t + max(step, 2.0))
     if '--rows' in a:  # start end frames type verdict detail, one row per run of hit samples (the step either side)
         runs = []
         for t in hits:
-            lo, hi = max(0.0, t - step), t + step
+            lo, hi = span(t)
             if runs and lo <= runs[-1][1]: runs[-1][1] = hi
             else: runs.append([lo, hi])
         for lo, hi in runs:
@@ -67,7 +83,7 @@ def main():
         return
     out = []
     for t in hits:  # a sample marks the step either side of it (the line may start or end anywhere between samples)
-        lo, hi = max(0.0, t - step - pad), t + step + pad
+        lo, hi = span(t); lo, hi = max(0.0, lo - pad), hi + pad
         if out and lo <= out[-1][1]: out[-1][1] = hi
         else: out.append([lo, hi])
     for lo, hi in out: print(f'{lo:.2f}-{hi:.2f}')

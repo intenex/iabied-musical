@@ -15,7 +15,7 @@ HERE=$(cd "$(dirname "$0")/../.." && pwd)
 PATCHFILM=${PATCHFILM:-python3 $HERE/tools/mvqa/patchfilm.py}
 # a scan is faultscan.py's rows plus errscan.py's (the red section-error line a failed section draws; NO_ERRSCAN=1 skips it)
 scan() { python3 "$HERE/tools/mvqa/faultscan.py" "$M" --slug "$SLUG" --out "$1" 2>> "$M.faultscan.log" || return 1
-  [ -n "${NO_ERRSCAN:-}" ] || nice -n 10 python3 "$HERE/tools/mvqa/errscan.py" "$M" --rows >> "$1" 2>> "$M.faultscan.log"; return 0; }
+  [ -n "${NO_ERRSCAN:-}" ] || nice -n 10 python3 "$HERE/tools/mvqa/errscan.py" "$M" --step 0 --rows >> "$1" 2>> "$M.faultscan.log"; return 0; }
 sure() { awk -F'\t' '$5=="sure"{printf "%s-%s %s, ", $1, $2, $4}' "$1" | sed 's/, $//'; }
 [ -f "$M.faults" ] && { echo "ok faults already scanned"; exit 0; }
 scan "$M.faults.1" || { echo "note faultscan failed on $(basename "$M") ($M.faultscan.log): not checked"; exit 0; }
