@@ -24,9 +24,10 @@ import { layFilmLook } from '../look.ts';
  *                                 on "cream"; the tag on the key now reads GOT: ????     "Ice cream"
  *   C  → "Ice" (2nd) - C_LEAD    a slow push into the blue scoop and its reflection in the mirror; the
  *                                 figurine slows to a stop, the comb plucks on the box's last notes
- *   D  → "cream" ends (177.05)  wide on the box: the lid swings shut, landing on "cream"; the spot
- *                                 goes out; black                                             "Ice cream"
- *   E  → 177.93                  the end card (SHARED.endCard) on black
+ *   D  → "cream" ends (177.05)  wide on the box: the lid swings shut over the last "Ice cream", landing on
+ *                                 "cream"; the spot sinks to a low glow (END_HOLD)             "Ice cream"
+ *   E  → 177.93                  the same shot holds: the end card (SHARED.endCard) on the black above the
+ *                                 closed box (`&endhold=0`: the old cut to black, the card on a black frame)
  * Words: copy.ts OUTRO (+ SHARED.endCard). Word times: outro-time.ts. Edit map: ../EDIT.md (Outro).
  */
 
@@ -43,6 +44,31 @@ const LID_CLOSE = 0.55;
  * between the lit box and the black (176.933) and read as a blended cut (docs/progress/mv/cuts-audit.md)
  */
 const SPOT_CUT = 0.07;
+/**
+ * THE LAST SHOT HOLDS (sweep 10 round 4; `&endhold=0` shows the before). The lid fell as u^2 over LID_CLOSE, so all
+ * of its travel was in the last five frames; the picture cut to black three frames after it landed, while the last
+ * "cream" was still sung, and the end card stood on black. Now the lid comes down over the whole of the last
+ * "Ice cream" and lands on "cream" as before; the spot does not go out: it sinks to a low glow on the closed box, and
+ * the end card rises over that one held image to the last frame. No cut to black.
+ *   lidEase   the lid's fall is u^lidEase (2 = the before: a snap at the end; 1 = an even swing)
+ *   dimTo     the light and exposure left on the closed box under the end card (0 = black, the before)
+ *   dimOver   how long the spot takes to sink there after the lid lands (s)
+ *   cardLag   the end card starts rising this long after the lid lands (s; the before: CARD_LAG)
+ *   cardRise  how long it takes (s; the before: 0.3)
+ *   cardY     where the card's middle stands, as a share of the frame's height (l: 16:9, p: 9:16): on the black above
+ *             the closed box, never on it (pink type on the pink lid did not read). The before: the frame's middle
+ */
+const HOLD_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('endhold');
+const END_HOLD = { on: HOLD_Q !== '0', lidEase: 1.35, dimTo: 0.32, dimOver: 0.4, cardLag: 0.06, cardRise: 0.3, cardY: { l: 0.205, p: 0.255 } };
+// look-dev: `&endhold=dimTo:0.3,lidEase:1.2`
+if (HOLD_Q && HOLD_Q.includes(':'))
+  for (const kv of HOLD_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    const C = END_HOLD as unknown as Record<string, unknown>;
+    if (typeof C[k] === 'number') C[k] = Number(v);
+  }
+/** the light left on the box at t: 1 until the lid has landed, then sinking to END_HOLD.dimTo (the before: a cut to 0) */
+const holdLight = (t: number) => 1 - (1 - END_HOLD.dimTo) * smooth(seg(t, T.cream2 + SPOT_CUT, T.cream2 + SPOT_CUT + END_HOLD.dimOver));
 /** the figurine's spin: turns/s at the start, stopping at the second "Ice" */
 const SPIN0 = 0.42;
 /** the cylinder's speed (turns/s): at the start, and its floor as it winds down */
@@ -135,7 +161,7 @@ function lidAt(t: number) {
   const a = T.cream2 - LID_CLOSE;
   const u = seg(t, a, T.cream2);
   // accelerates shut, a small bounce as it lands
-  const shut = u * u;
+  const shut = END_HOLD.on ? Math.pow(u, END_HOLD.lidEase) : u * u;
   const bounce = t > T.cream2 ? 0.035 * Math.exp(-(t - T.cream2) / 0.05) * Math.abs(Math.sin((t - T.cream2) * 40)) : 0;
   return 1 - shut + bounce;
 }
@@ -221,7 +247,9 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const s = shotAt(sub.frameT);
     // the spot is out (the lid has landed): picked on the frame's time, like the shot
-    const dark = (s === 'D' || s === 'E') && sub.frameT >= T.cream2 + SPOT_CUT;
+    // (END_HOLD: the spot never goes out: the closed box stays, dim, under the end card)
+    const dark = !END_HOLD.on && (s === 'D' || s === 'E') && sub.frameT >= T.cream2 + SPOT_CUT;
+    const held = END_HOLD.on && (s === 'D' || s === 'E');
     cin.scene.background = new THREE.Color(0x010102);
     const B = W.box;
     W.set.update(t, sub, look(s, dark));
@@ -251,25 +279,28 @@ const section: CinemaSection = {
     W.tag.pose({ pos: B.keyPivot.localToWorld(V3(0.161, 0.05, 0.25)), scale: 0.3, yaw: Math.PI / 4, swing: 0.02 * Math.sin(t * 1.3), time: t });
     W.glint.update(t, T.cream1, B.anchor('scoopTop'), 0.35, s === 'B' || s === 'C' ? 1 : 0, 0.8);
     W.bokeh.update(t, (dark ? 0 : 1) * 0.7, s === 'A' || s === 'D' ? 22 : 0);
-    W.box.group.visible = s !== 'E';
-    W.set.group.visible = s !== 'E';
-    W.tag.group.visible = s !== 'E';
+    W.box.group.visible = held || s !== 'E';
+    W.set.group.visible = held || s !== 'E';
+    W.tag.group.visible = held || s !== 'E';
     camera(ctx, s, t);
     const G = cin.grade;
     Object.assign(G, GRADE);
     // the blue's arrival: a cool flash on "Ice"
     if (t > T.ice1) G.bloom = GRADE.bloom + 0.15 * Math.exp(-(t - T.ice1) / 0.3);
     if (dark) G.exposure = 0;
+    // the spot sinks on the frame's time (every sub-frame of a frame gets one level)
+    if (held) G.exposure = GRADE.exposure * holdLight(sub.frameT);
   },
 
   hud(ctx, t) {
     const cin = ctx.cin;
     const c = cin.hud;
     const P = cin.portrait;
-    const card0 = T.cream2 + CARD_LAG;
+    const card0 = T.cream2 + (END_HOLD.on ? END_HOLD.cardLag : CARD_LAG);
     if (t < card0 - 0.02) return;
     // the end card: title and sub, centred, rising in (no credits: they go on the separate credit screen)
-    const a = smooth(seg(t, card0, card0 + 0.3));
+    const cy = END_HOLD.on ? cin.H * (P ? END_HOLD.cardY.p : END_HOLD.cardY.l) : cin.cy;
+    const a = smooth(seg(t, card0, card0 + (END_HOLD.on ? END_HOLD.cardRise : 0.3)));
     const lift = (1 - a) * 18;
     c.save();
     c.globalAlpha = a;
@@ -279,7 +310,7 @@ const section: CinemaSection = {
     c.font = `900 ${ts}px "Big Shoulders Display"`;
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.04}px`;
     c.fillStyle = IC.pink;
-    c.fillText(SHARED.endCard.title, cin.cx, cin.cy - (P ? 40 : 30) + lift);
+    c.fillText(SHARED.endCard.title, cin.cx, cy - (P ? 40 : 30) + lift);
     const g = cin.glow;
     g.save();
     g.globalAlpha = a * 0.5;
@@ -288,7 +319,7 @@ const section: CinemaSection = {
     g.font = c.font;
     (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.04}px`;
     g.fillStyle = IC.pinkDeep;
-    g.fillText(SHARED.endCard.title, cin.cx, cin.cy - (P ? 40 : 30) + lift);
+    g.fillText(SHARED.endCard.title, cin.cx, cy - (P ? 40 : 30) + lift);
     g.restore();
     const ss = P ? 25 : 22;
     c.font = `500 ${ss}px "Martian Mono"`;
@@ -297,9 +328,9 @@ const section: CinemaSection = {
     const sub = SHARED.endCard.sub;
     if (P) {
       const [l1, l2] = sub.split(' · ');
-      c.fillText(l1, cin.cx, cin.cy + 50 + lift);
-      c.fillText(l2 ?? '', cin.cx, cin.cy + 86 + lift);
-    } else c.fillText(sub, cin.cx, cin.cy + 50 + lift);
+      c.fillText(l1, cin.cx, cy + 50 + lift);
+      c.fillText(l2 ?? '', cin.cx, cy + 86 + lift);
+    } else c.fillText(sub, cin.cx, cy + 50 + lift);
     c.restore();
   },
 
