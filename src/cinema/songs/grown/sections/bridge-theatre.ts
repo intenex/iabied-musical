@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { Theatre, STAGE, type MaskPose } from '../../../heroes/theatre.ts';
+import { Theatre, STAGE, type MaskPose, type StageLook } from '../../../heroes/theatre.ts';
 import { clamp01, easeInOutCubic, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks } from '../../../hud.ts';
 import { BRIDGE } from '../copy.ts';
@@ -232,9 +232,22 @@ function seats() {
   return im;
 }
 
+/** `?stage=0` on the studio URL (or `--q '&stage=0'` on a render) shows the stage as it was (the hero's earlier shader, exactly) */
+const STAGE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('stage') !== '0';
+/**
+ * The stage in the film's own material (sweep 10 round 4; the hero's `StageLook`). The actor was a plain grey lay figure
+ * (his level lines too fine to see), the drapes flat streaks. Now:
+ * - the figure wears the child's and the creature's skin: `figLines` level lines per unit of height, `figThin` / `figBold`
+ *   their weight in the shade and in the spot, `figRim` the cold rim on the head and shoulders
+ * - the velvet is lit cloth: `velvetBody` the soft light on each fold's lit flank, `velvetSheen` the pile's sheen where a
+ *   fold turns from the lens, `velvetWash` the wash behind the actor (x the old)
+ * - `hazeGain` the beam's haze (x the old), `boards` the varnish highlight and the pool's bounce, `glaze` the masks' glaze
+ */
+const STAGE_LOOK: StageLook = { figLines: 46, figThin: 0.1, figBold: 0.5, figRim: 0.8, velvetSheen: 0.1, velvetBody: 0.06, velvetWash: 1.4, hazeGain: 1.1, boards: 0.12, glaze: 0.22 };
+
 export class TheatreShot {
   readonly group = new THREE.Group();
-  th = new Theatre();
+  th = new Theatre(STAGE_ON ? STAGE_LOOK : null);
   dust!: ConeDust;
   glints: THREE.Mesh[] = [];
   rows!: THREE.InstancedMesh;
