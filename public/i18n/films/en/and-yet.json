@@ -409,7 +409,7 @@
    "where": [
     {
      "section": "v1",
-     "t": 53
+     "t": 52
     }
    ],
    "room": {
@@ -1084,23 +1084,6 @@
    ]
   },
   {
-   "s": "moon",
-   "copy": "PRE.cards.redwood.back.art",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "ch1",
-     "t": -1
-    },
-    {
-     "section": "pre1",
-     "t": 57
-    }
-   ],
-   "lyric": true
-  },
-  {
    "s": "AND YET · WHAT HAPPENED NEXT",
    "copy": "CHORUS.chapter.ch1",
    "drawn": true,
@@ -1421,6 +1404,22 @@
    "room": {
     "em": 35.7,
     "chars": 36
+   }
+  },
+  {
+   "s": "THE HUMAN-GODS",
+   "copy": "OUTRO.humanGods",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "outro",
+     "t": 186
+    }
+   ],
+   "room": {
+    "em": 9.8,
+    "chars": 10
    }
   },
   {
@@ -1876,7 +1875,7 @@
     }
    ],
    "room": {
-    "em": 9,
+    "em": 8.92,
     "chars": 9
    }
   },
@@ -1892,7 +1891,7 @@
     }
    ],
    "room": {
-    "em": 6.97,
+    "em": 6.91,
     "chars": 7
    }
   },
@@ -1925,7 +1924,7 @@
     }
    ],
    "room": {
-    "em": 11.63,
+    "em": 11.52,
     "chars": 12
    }
   },
@@ -1941,7 +1940,7 @@
     }
    ],
    "room": {
-    "em": 9.27,
+    "em": 9.19,
     "chars": 9
    }
   },
@@ -3074,31 +3073,6 @@
    ]
   },
   {
-   "s": "maze",
-   "copy": "V2.power.domains[4].icon",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    }
-   ]
-  },
-  {
-   "s": "power",
-   "copy": "V2.power.domains[5].icon",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    }
-   ],
-   "lyric": true
-  },
-  {
    "s": "yellow, soon",
    "drawn": true,
    "via": "canvas",
@@ -3201,142 +3175,6 @@
   {
    "s": "SPEARS · AXES · BLADES",
    "copy": "CARDS.claws.back.sub",
-   "drawn": false
-  },
-  {
-   "s": "THE HUMAN-GODS",
-   "copy": "OUTRO.humanGods",
-   "drawn": false
-  },
-  {
-   "s": "tiger",
-   "copy": "PRE.cards.tiger.front.god",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "tools",
-   "copy": "PRE.cards.tiger.back.art",
-   "drawn": false
-  },
-  {
-   "s": "scorpion",
-   "copy": "PRE.cards.scorpion.front.god",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "stamp",
-   "copy": "PRE.cards.scorpion.back.art",
-   "drawn": false
-  },
-  {
-   "s": "redwood",
-   "copy": "PRE.cards.redwood.front.god",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "bacteria",
-   "copy": "PRE.cards.bacteria.front.god",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "cascade",
-   "copy": "PRE.cards.bacteria.back.art",
-   "drawn": false
-  },
-  {
-   "s": "flask",
-   "copy": "V2.power.domains[0].icon",
-   "drawn": false
-  },
-  {
-   "s": "atom",
-   "copy": "V2.power.domains[1].icon",
-   "drawn": false
-  },
-  {
-   "s": "medicine",
-   "copy": "V2.power.domains[2].icon",
-   "drawn": false
-  },
-  {
-   "s": "rocket",
-   "copy": "V2.power.domains[3].icon",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "wheat",
-   "copy": "V2.power.domains[6].icon",
-   "drawn": false
-  },
-  {
-   "s": "wheel",
-   "copy": "V2.power.domains[7].icon",
-   "drawn": false
-  },
-  {
-   "s": "dam",
-   "copy": "V2.power.animals[0].icon",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "hive",
-   "copy": "V2.power.animals[1].icon",
-   "drawn": false
-  },
-  {
-   "s": "houses",
-   "copy": "CARDS.shell.back.art",
-   "drawn": false
-  },
-  {
-   "s": "smallpox",
-   "copy": "CARDS.smallpox.front.god",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "eradicated",
-   "copy": "CARDS.smallpox.back.art",
-   "drawn": false
-  },
-  {
-   "s": "whale",
-   "copy": "CARDS.whale.front.god",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "wiring",
-   "copy": "CARDS.whale.back.art",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "human",
-   "copy": "CARDS.chatbot.front.god",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "growth",
-   "copy": "CARDS.chatbot.back.art",
-   "drawn": false
-  },
-  {
-   "s": "hand",
-   "copy": "CARDS.hands.back.art",
-   "drawn": false,
-   "lyric": true
-  },
-  {
-   "s": "forecasts",
-   "copy": "CARDS.decades.back.art",
    "drawn": false
   }
  ],
