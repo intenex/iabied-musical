@@ -674,8 +674,12 @@ export function chatThread(c: CanvasRenderingContext2D, r: Rect, msgs: Msg[], t:
     const typingNow = m.from === 'sable' && t < m.t0;
     const h = typingNow ? 36 : L.h;
     const grow = typingNow ? easeOut(seg(t, m.t0 - (m.typing ?? 0.9), m.t0 - (m.typing ?? 0.9) + 0.3)) : 1;
-    const receipt = m.from === 'you' && m.read !== undefined && t >= m.read ? 16 : 0;
-    return { m, h: h * grow + receipt, typingNow, receipt };
+    // (sweep 10 round 4: a message you send takes CHAT_ARRIVE s to open its row, and its "Read" line the same, so the
+    // thread slides up; it jumped a whole row in one frame, 46.77)
+    const arrive = m.from === 'you' && CHAT_ARRIVE > 0 ? easeOut(seg(t, m.t0, m.t0 + CHAT_ARRIVE)) : 1;
+    const receiptK = m.from === 'you' && m.read !== undefined ? (CHAT_ARRIVE > 0 ? easeOut(seg(t, m.read, m.read + CHAT_ARRIVE)) : t >= m.read ? 1 : 0) : 0;
+    const receipt = receiptK > 0 ? 16 : 0;
+    return { m, h: h * grow * arrive + 16 * receiptK, typingNow, receipt, arrive };
   });
   let y = bottom;
   for (let i = items.length - 1; i >= 0; i--) {
@@ -693,7 +697,7 @@ export function chatThread(c: CanvasRenderingContext2D, r: Rect, msgs: Msg[], t:
       bubble(c, r.x + r.w - 12, top, maxW - 34, it.m, t, { id: `${id}/bubble`, rightEdge: true });
       if (it.receipt) uiText(c, `${SHARED.status.read} ${SHARED.status.night}`, { x: r.x + r.w - 160, y: top + it.h - 14, w: 148, h: 13 }, UI.inkFaint, { id: `${id}/read`, maxSize: 11, align: 'right', weight: 500 });
     }
-    y -= gap;
+    y -= gap * it.arrive;
   }
   c.restore();
   if (header) {
@@ -972,6 +976,8 @@ function stripOf(keys: SuggestLayout['keys']): Rect | null {
   if (!q || !pk || pk.x <= q.x) return null;
   return { x: q.x + 3, y: q.y - 52, w: pk.x + pk.w - q.x - 6, h: 46 };
 }
+/** a sent message opens its row in the thread over this long (s; 0 = at once, the old jump: `?mnchat=0` on the URL) */
+const CHAT_ARRIVE = typeof location !== 'undefined' && location.search.includes('mnchat=0') ? 0 : 0.2;
 /** the pace the field fills at (characters a second): the words land on the thumb's taps over the time the letters would take */
 export const SUGGEST_CPS = 15;
 /** a thumb's quickest hop between taps (s): a run of short words spreads to this */

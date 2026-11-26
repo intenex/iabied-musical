@@ -425,6 +425,10 @@ In the phone cut, five shots had a line or a label on the phone's bezel, in an a
 
 `ch1-hook.ts` `KICK_RAMP` (7 frames): in ORB and TOOL (ch1 and ch2) the orb's glow, its breath and the bloom take each kick over that many frames. The kick's attack is one frame, and with the orb filling the frame the whole picture stepped about 12% brighter in one frame (59.27, 110.10, 118.80). `--q '&mnkick=0'` shows the old step. Measure the frame's mean level over 59.2-59.5 after a change (the largest step was 16 of 255 a frame; it is 2.3 now).
 
+## A sent message slides the thread up (sweep 10 round 4)
+
+`heroes/mn-ui.ts` `CHAT_ARRIVE` (0.2 s): in `chatThread`, a message you send opens its row over that long, and so does its "Read" line, so the bubbles above slide up (they jumped a whole row in one frame: pre1, 44.9 and 46.77). `--q '&mnchat=0'` shows the jump. Sable's own messages already grew in with their typing dots.
+
 ## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
 The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
 - **Frame the phone's rest pose** (`phone.restPoint/restNormal/restUp`; `phone.framing()` and `final-lens.ts` `phoneShot` already do), so the hand's drift and the haptic buzz move the phone inside a still frame.
