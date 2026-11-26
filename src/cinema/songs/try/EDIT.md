@@ -149,6 +149,11 @@ A pile (`CopyPile`: the left copier's pile and the towers round it) is plain pap
 - To hold another section's cut the same way, add its id to `HANDOFF.hold` and give its `lyrics()` hook the same off-frame return. `HANDOFF.lead` is the pull-in for every other cut (as before).
 - Known, the kit's: the chorus's card starts to rise 0.1 s before the verse's line may arrive, so in ch1's last two frames (56.53, 56.57) the card drifts up, and in 16:9 its top edge is past the frame for the last one.
 
+### Framing: v2's last three shots keep a clean place for the card, 16:9 (sweep 10, round 4; `sections/v2.ts`; critic 4's defect 4)
+- **`END_CARD_L`** (before: `&v2card=0`). From "Crafted by the best" to "a single bolt" (74.5-81.3) the 16:9 card lay on the page's lower drawings (the Earth pin, the bolt, EARTH and the LINE HOME tag). Each framing in `endCam` now keeps more of the frame's height for the card (`low`): S6's opening (`near`: its `low`, the page y it centres on, the cm it frames), S6's whole page and S7's push (`wide`, `push`), S8's whole page and its low close (`all`, `close`, which replace `S8_ALL_L`'s `low` / `lowClose`).
+- The card still on a drawing: raise that framing's `low` by 0.02 at a time (the page gets smaller in the frame). 9:16 never reads it.
+- After a change: 74.6, 75.5, 76.6, 77.5, 79.0, 80.6 in 16:9, then `campath` + `camana` 73.5-82.5.
+
 ### Framing: 9:16's CRASH shot (sweep 10, round 3; `sections/v3.ts`; critic 3's defect 3)
 - From "never" to the end of "you'll never stumble on it blind" (105.47-107.1) 9:16 frames the page alone (`S3_CRASH_P`: `a` → `b` the page area and its creep, `dir`, `fov`): the 16:9 wide cut the odometer's plaque at the tall frame's edge. 16:9 keeps its wide. Before: `&odds916=0`. A change: campath + camana 104-108.5 at `--w 216 --h 384`.
 
