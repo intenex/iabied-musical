@@ -20,7 +20,7 @@ import { hookLine } from '../src/site/kit/hook.ts';
 import { launch } from '../render/browser.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const POSTERS = 'https://iabied-films.pages.dev/trailer/r9/previews';
+const POSTERS = 'https://iabied-films.pages.dev/trailer/r10/previews';
 const W = 1200, H = 630;
 /** a poster that needs reframing for the card: how much to enlarge it (1 = cover the card exactly) and how far to
  * move it (CSS translate, after the zoom), so its subject clears the words on the left */

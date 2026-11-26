@@ -697,7 +697,10 @@
    "in": 110.26,
    "bars": 1,
    "speed": 0.74,
-   "hud": true
+   "hud": true,
+   "landscape": {
+    "in": 110.16666666666667
+   }
   },
   {
    "id": "e-log2",
