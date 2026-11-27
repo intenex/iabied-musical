@@ -4,11 +4,11 @@
  * .env.development.local to test against a local copy (e.g. tools/trailer/serve.py 8790 -> http://127.0.0.1:8790/<rev>).
  * Made by tools/trailer (see tools/trailer/README.md).
  */
-export const TRAILER_REV = 'r10';
+export const TRAILER_REV = 'r11';
 /** the trailer's running time, shown on the play button (change it with the rev) */
 export const TRAILER_LENGTH = '2:30';
 /** the hero loop's own rev (its HLS, poster and MP4 fallbacks), so a new hero can ship ahead of the next trailer */
-export const HERO_REV = 'r10';
+export const HERO_REV = 'r11';
 const FILMS = 'https://iabied-films.pages.dev/trailer';
 export const TRAILER_BASE: string = (import.meta.env?.VITE_TRAILER_BASE as string | undefined) ?? `${FILMS}/${TRAILER_REV}`; // ?.: scripts/share-pages.ts reads this in Node
 export const HERO_BASE: string = (import.meta.env?.VITE_HERO_BASE as string | undefined) ?? `${FILMS}/${HERO_REV}`;
@@ -24,7 +24,7 @@ export const trailer = {
 
 /** The languages the trailer is also cut in (tools/trailer build2.py --lang): the same picture and sound, its captions
  * and cards translated, under <rev>/<lang>/ beside the English. List only languages TRAILER_REV has (r4 had none;
- * r5 to r10 have 'ja' and 'zh-Hans'): the player offers exactly these. */
+ * r5 to r11 have 'ja' and 'zh-Hans'): the player offers exactly these. */
 export const TRAILER_LANGS: string[] = ['ja', 'zh-Hans'];
 
 /** the trailer's streams, fallbacks and stills in a language (English unless it's one of TRAILER_LANGS) */

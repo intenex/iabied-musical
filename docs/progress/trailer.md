@@ -19,7 +19,7 @@ Next, in order:
 4. Rollback after it: `TRAILER_REV = 'r9'`, `HERO_REV = 'r9'` in `src/site/home/media.ts` and a site deploy (r9 stays on the films site).
 
 <!-- q13 -->
-**Live: trailer r10 and hero r10, since 2026-11-26 00:41 UTC** (queue14, from bc0d996de; log `out/queue/queue14-trailer.log`, findings `out/queue/queue14-trailer/qa/`). Rollback: `TRAILER_REV = 'r9'`, `HERO_REV = 'r9'` in `src/site/home/media.ts` and a site deploy. Windows moved by `tools/trailer/windows.py`: edit e-log1 landscape 110.26 -> 110.16666666666667; edit e-log1 landscape 110.16666666666667 -> 110.3; edit e-log1 landscape 110.3 -> 110.16666666666667. Phone cuts: `out/trailer/site/r10/trailer-1280x720.mp4` and `-720x1280.mp4`, the same under `ja/` and `zh-Hans/`.
+**Live: trailer r11 and hero r11, since 2026-11-27 04:53 UTC** (queue15, from 7ef562b45; log `out/queue/queue15-trailer.log`, findings `out/queue/queue15-trailer/qa/`). Rollback: `TRAILER_REV = 'r10'`, `HERO_REV = 'r10'` in `src/site/home/media.ts` and a site deploy. Windows moved by `tools/trailer/windows.py`: edit e-log1 landscape 110.26 -> 110.16666666666667; edit e-log1 landscape 110.16666666666667 -> 110.3; edit e-log1 landscape 110.3 -> 110.16666666666667. Phone cuts: `out/trailer/site/r11/trailer-1280x720.mp4` and `-720x1280.mp4`, the same under `ja/` and `zh-Hans/`.
 <!-- /q13 -->
 
 - **Live:** trailer **r8** and hero **r8**, both since 2026-11-04 20:25 UTC (queue11, site a8c5ea6f0).
