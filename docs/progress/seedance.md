@@ -1,0 +1,136 @@
+# Seedance scenes: June and Felix's book films made with Seedance 2.5
+
+**Status (2026-12-05):** plan written, waiting on the user's answers (bottom of this file). First target: **book-01, the Prologue**, which plays right before No. 01 Easy Call. Nothing has been generated yet.
+
+**The ask (the user, 2026-12-05):** replace the June and Felix conversations between the songs with videos made by Seedance 2.5 on the user's Faceloom subscription (unlimited Seedance 2.5 generations). Reports say accounts get banned for generating too much too fast, so start sparingly. Drive the user's real Chrome with the Claude in Chrome extension, on the Faceloom page they already have open. Test at 10 s, 480p, 16:9. Before every click, check that the button reads "Generate · Unlimited", so no credits are spent. Automate the loop (generate, wait, review, next) and stitch the 10 s clips into one seamless scene, then make higher-quality versions once the prompts are reliable. Also rewrite the script to be more engaging and convincing, in the format of the user's cut. Talk to the user in Japanese.
+
+## The reference: the user's cut
+
+`scene01-anim-full-phone.mp4` (93.5 s, 1280x720, 30 fps; not in the repo, uploaded to the cloud session of 2026-12-05). Its look is the target: stylised feature-animation CG.
+- **June:** dark hair in a loose bun, oatmeal knit cardigan, charcoal tee, brown eyes; carries a cardboard box with a succulent and a laptop.
+- **Felix:** dark wavy hair, stubble, chambray shirt over a mustard tee; at the table with the offer letter, an orange mug and a water glass.
+- **Kitchen at night:** sage-green cabinets, terracotta front door, coat hooks with olive and mustard coats, teal kettle on the stove, a fridge with a child's drawings, a pendant lamp over a pale wood table, herringbone floor, a big window on a night city.
+
+Its script is newer than `show/book/01-prologue.md`. ElevenLabs transcript (start times in s; speakers inferred from the lines):
+
+```
+  1.7 JUNE  Don't sign that.            41.1 FELIX Right about what?
+  3.3 FELIX June, it's midnight.        42.4 JUNE  If anyone builds a mind smarter than every one of us
+  5.2       Ada's asleep.                          at everything, the way we build AI now, everyone dies.
+  6.6 JUNE  You texted me 11 exclamation 52.6 FELIX Everyone?
+            marks.                       53.8 JUNE  Everyone.
+ 10.0 ?     He can't stop grinning.      56.1 FELIX That letter is how I take care of her.
+ 11.9 FELIX Galvanic wants me.           58.6       I'm signing it at 9:00.
+ 13.8       I'd be building the computers 60.4 JUNE Then give me till 9:00.
+            for the smartest AI on Earth. 63.0 FELIX Fine.
+ 17.8       There's a fleece vest.       64.5       One, they're not idiots over there.
+ 19.6 JUNE  Everybody gets the vest.     67.1       If it were that dangerous, they'd stop.
+ 21.6       I have three.                69.5 JUNE  Ask them the odds.
+ 23.7 FELIX Is that your desk?           71.1 FELIX And?
+ 25.4 JUNE  I quit today.                72.2 JUNE  One in 10, one in five.
+ 28.7       I walked away from four      75.0       Then they go back to their desks.
+            years of stock.              78.0 FELIX Okay, but you say it like it's certain.
+ 31.6 FELIX You did what?                80.9       You can't even tell me when.
+ 35.1       Why would you do that?       82.9 JUNE  No.
+ 36.7 JUNE  Because if I'm right,        83.9 FELIX Ha!  84.6 So you don't know.
+            it's worth nothing.          86.4 JUNE  Your ice cube, will it melt?
+ 39.8       So is yours.                 89.3 FELIX Obviously.   90.6 What?
+```
+
+Problems found in it: "He can't stop grinning." is a stage direction that got voiced; the cut stops at "Obviously." so the ice cube never pays off and there's no handoff line into the song; "four years" contradicts the side question `book-01~why-quit` ("I tried. Three years."); "One, they're not idiots" reads like a numbering slip.
+
+## Constraints
+
+- **Where it runs.** Faceloom is open in the user's own Chrome on the Mac. Only a Claude Code session on the Mac with Claude in Chrome can drive it. A cloud session can't: on 2026-12-05 the Mac (`Bens-MacBook-Pro-5`) offered no folder to cloud sessions, and cloud sessions have no Chrome extension tools. The cloud session can write the script, voice it (ElevenLabs is connected there), build the tools and the shot list, and push them.
+- **No credits, ever.** Click only when the button reads "Generate · Unlimited" (with Seedance 2.5, 10 s, the intended resolution and 16:9 set). Any other label: don't click, stop, report.
+- **Pacing (the ban reports).** One generation at a time, never in parallel. After each one finishes, review it, then wait at least 3 minutes. At most 8 generations an hour and 20 a day for the first three days; raise slowly only if nothing odd happened. Stop and report on any warning, captcha, rate-limit or "unusual activity" message, a failed or very slow generation, or a changed page layout. Never retry blindly. Read Faceloom's terms on automation and fair use before the first run.
+- **Look.** Every scene uses the look of the user's cut. No real living people. No credits inside films.
+
+## The method
+
+1. **The voice track is the master clock.** Dialogue stays our ElevenLabs track (`public/show/audio/book-NN.m4a`, Sarah and Roger from `show/cast.json`; word times in `public/show/timing/book-NN.json`). Voices stay identical across all 22 scenes, and every cut point comes from word times. Seedance's own audio is muted (or kept only for foley).
+2. **Lip-sync.** First choice: give Seedance the 10 s audio slice of the voice track as an audio reference (if Faceloom's Seedance 2.5 accepts audio input). Fallback: the line in the prompt, then the clip conformed to our track. Last resort: cover long lines with the listener's reaction or an over-the-shoulder shot. The pilot decides which.
+3. **Shoot coverage, like a real film.** The scene is split into windows of about 10 s on line boundaries. Each generation is one camera setup over one window: a wide, June's single, Felix's single, an over-the-shoulder or an insert. Because every clip sits on the same audio clock, the edit can cut between any two on a line boundary, which is what makes the stitch seamless. A dialogue scene cuts; it doesn't need one endless take. Where a continuous move must cross two windows, the next generation starts from the last frame of the one before.
+4. **The bible.** Reference stills (June close-up and full figure, Felix close-up and full figure, the kitchen wide, the props) cut from the user's cut, plus one fixed style block and one negative block, used in every prompt. Saved in `show/seedance/bible/`.
+5. **The prompt template.** `[setup and lens] + [who is where, prop state at this moment] + [action, by second: 0–3 s …, 3–7 s …] + [who speaks, who listens] + [camera move] + [style block] + [negatives]`. Change one thing per retry and log why.
+6. **Review every take.** A 1 fps contact sheet plus frames at each line start: identity (face, hair, wardrobe), hands and fingers, props and set continuity, eye-lines and the 180° rule, lip-sync, warping, watermarks. Verdict: keep, keep part (with in/out), or retry with a named change. Every take goes in the ledger.
+7. **Stitch.** An edit list (`shots.json`: window, setup, chosen take, in/out on the timeline) → ffmpeg: conform to 30 fps, match colour shot to shot, cut on line boundaries (J and L cuts), master audio from the voice track, the next song's vamp under the end. Dissolves only where the camera is continuous.
+8. **The handoffs.** The start comes out of book-00 (the title is the fine print on the offer letter, so 01 opens on a close-up of the letter and the pen). The end is an extreme close-up of the ice cube in the glass on "That's the thing about the future, Felix.", cutting on the downbeat into Easy Call's black and Cherenkov opening.
+9. **Release.** Final takes at the best resolution Faceloom offers for Seedance 2.5. 16:9 master, then 9:16 (a reframe of the 16:9 per shot, with separate 9:16 generations only for two-shots that don't survive the crop). `render/hls.sh` → `out/films-site/book-01/r10` → `SCENE_FILMS['book-01'] = 'r10'` in `src/show/scene-films.ts`, then deploy films and the site. If the script changed, the new timing JSON ships with it (the site reads it). Phone cut under 30 MB, sent to the user.
+
+## Files (built to be edited)
+
+- `show/seedance/bible/`: reference stills and the style and negative blocks.
+- `show/seedance/01/shots.json`: each window and setup, its prompt, refs, the chosen take and its in/out.
+- `show/seedance/01/takes.jsonl`: the ledger (time, setting, prompt hash, button label seen, result, verdict, why).
+- `show/seedance/01/EDIT.md`: how to redo one shot, re-stitch, and release.
+- `tools/seedance/`: `shots.ts` (window skeleton from the timing JSON), `prompt.ts` (bible + shot → prompt), `qa.py` (contact sheets, line-start frames, checks), `stitch.py` (edit list → master), `phone.sh`.
+- Raw takes in `out/seedance/01/takes/` (never committed).
+
+## Phases
+
+| | phase | where | done when |
+|---|---|---|---|
+| 0 | Faceloom check: model, 10 s, 480p, 16:9, which inputs exist (reference images, first/last frame, audio), the button label, downloads, watermark, terms | Mac | the UI is written down here, one test generation made |
+| 1 | Script v3 agreed with the user, voiced, timed | cloud or Mac | `show/book/01-prologue.md` and its timing JSON on main |
+| 2 | Bible and shot list | cloud | `show/seedance/bible/`, `shots.json` |
+| 3 | Pilot: 3 setups of one window (a single with a long line, a wide, an insert), about 6–10 generations | Mac | a lip-sync method and a prompt pattern that works 2 times in 3 |
+| 4 | Every window at 480p, stitched, reviewed at full size, iterated | Mac | the whole scene plays with no visible seam; the user's notes taken |
+| 5 | Final takes at full quality, 16:9 and 9:16, HLS, release | Mac | live on `#/show` as book-01 r10 |
+| 6 | The other 21 scenes, one at a time | both | |
+
+Estimate for book-01: about 10 windows; 25–50 test generations at 480p (2–3 days at the starting cap), then 20–30 final generations.
+
+## Open questions for the user (2026-12-05)
+
+1. OK to run phases 0, 3, 4 and 5 in a Claude Code session on the Mac (`~/code/iabied-musical`) with Claude in Chrome?
+2. Keep the ElevenLabs voices as the master track (recommended), or use Seedance's own voices?
+3. How was the shared cut made (which tool; was audio given as a reference)? Is its script the newest, and where is its source?
+4. Is script v3 (below) the right direction?
+5. Is 9:16 needed at launch, or 16:9 first?
+
+## Script v3 (draft, 2026-12-05; for the user's review)
+
+Built on the user's cut, which is already better than the repo version: a cold open on the goal ("Don't sign that."), real stakes on both sides (her stock, his daughter), and the builders' own odds. v3 fixes its problems and puts the ending back. The odds line sets up scene 16's "Ten percent, remember?". To check against the book before voicing: the odds the labs give, and "three years" for June's time at the lab. Target 85–95 s.
+
+```
+(11:52 p.m. Close on the offer letter: FELIX's pen over the signature line. A key in the door.)
+JUNE:  [from the doorway] Don't sign that.
+FELIX: [hushed] June. It's midnight. Ada's asleep.
+JUNE:  You texted me eleven exclamation marks.
+FELIX: [can't stop grinning] Galvanic wants me. I'd be building the computers for the smartest AI on Earth.
+       [holds up the letter] And there's a fleece vest.
+(JUNE drops her box on the table. A fleece vest sits on top.)
+JUNE:  Everybody gets the vest. I have three.
+FELIX: ...Is that your desk?
+JUNE:  The contents. The desk stayed. It has a bright future.
+JUNE:  I quit today. Walked away from three years of stock.
+FELIX: You did *what*?
+JUNE:  If I'm right, it's worth nothing anyway. [nods at his letter] So is yours.
+FELIX: Right about *what*?
+JUNE:  If anyone builds a mind smarter than every one of us, at everything, built the way we build AI now:
+       everyone dies.
+FELIX: Everyone.
+JUNE:  Everyone. Including the people who built it.
+FELIX: [quiet, a hand on the letter] This is how I take care of her. I sign at nine.
+JUNE:  Then give me till nine.
+FELIX: ...Fine. Till nine. But they're not idiots over there. If it were that dangerous, they'd stop.
+JUNE:  Ask them the odds.
+FELIX: And?
+JUNE:  One in ten. Some say one in five. [beat] Then they go back to their desks.
+FELIX: Okay, but you say it like it's *certain*. You can't even tell me when.
+JUNE:  No.
+FELIX: Ha! So you don't know!
+JUNE:  [nods at his glass] Your ice cube. Will it melt?
+FELIX: ...Obviously.
+JUNE:  Which corner goes first? What second is it gone?
+FELIX: Nobody could tell you that.
+JUNE:  But you know how it ends.
+(Extreme close-up: the ice cube, turning in the glass.)
+JUNE:  [soft] That's the thing about the future, Felix.
+-> No. 01 Easy Call: "Some things about the future, you can't know..."
+```
+
+## Paste-ready prompt for the Mac session
+
+"Continue the IABIED musical from ~/code/iabied-musical. Read CLAUDE.md and docs/progress/seedance.md (fetch branch claude/blissful-galileo-46vgj7 if it isn't on main). Use Claude in Chrome on the Faceloom tab I already have open. Do phase 0 only, and talk to me in Japanese: write down what the Seedance 2.5 page offers, make one 10 s, 480p, 16:9 test generation, and click Generate only if the button reads 'Generate · Unlimited'. Follow the pacing rules in that file exactly."
