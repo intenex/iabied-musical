@@ -8,6 +8,7 @@ from pathlib import Path
 
 FPS = 30
 RATE = 48000
+EDGE_FADE = 0.01  # seconds of fade at each cut's audio edges, so hard cuts don't click
 
 
 def probe(path):
@@ -51,7 +52,8 @@ def render(edit, output, master_audio):
                 f"[{index}:a:0]aresample={RATE},aformat=channel_layouts=stereo,"
                 f"asetpts=PTS-STARTPTS,atrim=start_sample={start*(RATE//FPS)}:"
                 f"end_sample={end*(RATE//FPS)},asetpts=PTS-STARTPTS,"
-                f"apad,atrim=end_sample={(end-start)*(RATE//FPS)}[a{index}]"
+                f"apad,atrim=end_sample={(end-start)*(RATE//FPS)},"
+                f"afade=t=in:d={EDGE_FADE},afade=t=out:st={(end-start)/FPS-EDGE_FADE:.4f}:d={EDGE_FADE}[a{index}]"
             )
             labels.append(f"[a{index}]")
         total += end - start
