@@ -1,5 +1,5 @@
 {
-  "_doc": "book-01 (the Prologue) as Seedance shots. One shot = one camera setup over one ~10 s window of the script. Edit a shot's text here, then `python3 tools/seedance/card.py 01 <shot>` makes its card. Fields: refs = bible refs in upload order; cast and set = bible blocks to include; props = what is on set at this moment; beats = the action by second; camera = the setup and move; order = the batch's run order (1-14 pass 1, one shot per window plus the inserts; 15-26 pass 2, coverage); voices = who speaks, on or off screen; settings = per-shot overrides of `test` (5 s shots); status = planned | card | shot | kept; takes = filled from takes.jsonl.",
+  "_doc": "book-01 (the Prologue) as Seedance shots. One shot = one camera setup over one ~10 s window of the script. Edit a shot's text here, then `python3 tools/seedance/card.py 01 <shot>` makes its card. Fields: refs = bible refs in upload order; cast and set = bible blocks to include; props = what is on set at this moment; beats = the action by second; camera = the setup and move; order = the batch's run order (1-14 pass 1, one shot per window plus the inserts; 15-26 pass 2, coverage); voices = who speaks, on or off screen; settings = per-shot overrides of `test`; status = planned | card | shot | kept; takes = filled from takes.jsonl.",
   "scene": "book-01",
   "test": {
     "model": "Seedance 2.5",
@@ -170,12 +170,10 @@
       "camera": "Over-the-shoulder: June's shoulder and bun blurred in the left foreground; Felix seated across the table facing her, the night window behind him. Locked-off.",
       "beats": [
         "0-2 s: June nods at his letter. Quiet: \"So is yours.\"",
-        "2-5 s: Felix looks down at the letter, then back up, half a laugh: \"Right about what?\""
+        "2-5 s: Felix looks down at the letter, then back up, half a laugh: \"Right about what?\"",
+        "5-10 s: Felix waits for June to answer. Hold his eyeline. Silence."
       ],
-      "status": "card",
-      "settings": {
-        "seconds": 5
-      }
+      "status": "card"
     },
     {
       "id": "w06-a",
@@ -456,12 +454,10 @@
       "camera": "Extreme close-up insert, top-down at a slight angle, the letter under the warm pendant light. Very slow push-in.",
       "beats": [
         "0-2 s: The pen tip hovers, about to touch the paper. A sliver of light sweeps across the page as a door opens off-screen.",
-        "2-5 s: A woman's voice, off-screen, firm: \"Don't sign that.\" The pen stops and lifts."
+        "2-5 s: A woman's voice, off-screen, firm: \"Don't sign that.\" The pen stops and lifts.",
+        "5-10 s: Hold on the pen suspended above the paper. Silence."
       ],
-      "status": "card",
-      "settings": {
-        "seconds": 5
-      }
+      "status": "card"
     },
     {
       "id": "w01-b",

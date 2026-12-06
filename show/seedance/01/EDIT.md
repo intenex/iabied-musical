@@ -34,7 +34,7 @@ Pass 1 (1-14) is one shot per window plus the two inserts, enough to cut the who
 | w02 | Galvanic wants me ... fleece vest | w02-a Felix | w02-b two-shot, the box lands |
 | w03 | the vest / your desk / bright future | w03-a two-shot | w03-b June |
 | w04 | I quit / You did what / worth nothing | w04-a June | w04-b Felix |
-| w05 | So is yours / Right about what (5 s) | w05-a over June onto Felix | |
+| w05 | So is yours / Right about what (5 s of dialogue, then a reaction hold) | w05-a over June onto Felix | |
 | w06 | the thesis | w06-a June close-up | w06-b Felix listening |
 | w07 | Everyone / the builders / I sign at nine | w07-a two-shot | w07-b Felix |
 | w08 | Give me till nine / they'd stop | w08-a over June onto Felix | w08-b June |
@@ -49,3 +49,16 @@ Pass 1 (1-14) is one shot per window plus the two inserts, enough to cut the who
 - **Retry one shot with a change:** edit that shot's `camera`, `props` or `beats` in `shots.json`; `card.py` numbers the take itself.
 - **Change a line:** the lines are in the shot's `beats` (quoted) and its `lines` list; the master script is `show/book/01-prologue.md`.
 - **Keep the prompt under 2,000 characters** (`card.py` prints `prompt_chars`); Faceloom's field limit is not documented.
+
+## Render the 480p test cut
+
+Save an ordered JSON array in `out/seedance/01/edit.json` after reviewing the takes.
+Each row names a file relative to the edit and a half-open frame range on a 30 fps timeline.
+For example, `{"file":"takes/w01-a-t01.mp4","in_frame":12,"out_frame":96}` uses frames 12 through 95.
+Cut the insert and alternate angles into their dialogue windows so lines play once.
+Use the tail of the ice-cube shot to set the cut into Easy Call.
+
+Run `python3 tools/seedance/stitch.py out/seedance/01/edit.json out/seedance/01/prologue-test.mp4`.
+The default uses each take’s audio. For a voice-led edit, add `--master-audio path/to/aligned-dialogue.wav`
+once the track matches the script and the selected frame ranges. The renderer checks the final frame
+count and audio duration before replacing the output. Review the rendered joins and song downbeat by ear and eye.
