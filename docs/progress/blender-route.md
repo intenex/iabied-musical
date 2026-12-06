@@ -33,7 +33,7 @@ Reference frames for comparison: the cut at 74 s; `show/seedance/bible/june-face
 
 - Face reads younger and rounder than the reference; cheekbones, nose bridge and lip shapes need work.
 - Hair is sculpted-solid; the reference has softer, finer strand groups and a looser bun.
-- Neckline collar reads as a thin ring; the reference crew neck is a wider soft rib.
+- The cardigan is a stiff shell; the reference drapes and folds (cloth sim or sculpted folds).
 - Mouth shapes: no F/V lip tuck yet; corners could pull more on "ee".
 
 ## Timings (M1 Max)
