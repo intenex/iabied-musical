@@ -1,6 +1,6 @@
 # Seedance scenes: June and Felix's book films made with Seedance 2.5
 
-**Status (2026-12-05, Mac session):** **blocked on a decision by the user.** Phase 0 found that Faceloom's Acceptable Use Policy forbids exactly the plan's method: an AI agent or agent-driven browser submitting generations (see "Phase 0 findings" below). Nothing was generated, nothing was clicked inside the studio. The user picks a route (A, B or C below) before any generation. First target is still **book-01, the Prologue**, which plays right before No. 01 Easy Call.
+**Status (2026-12-05, Mac session):** the user chose **route A** (they press Generate in Faceloom; everything else is scripted). The bible, the shot list and the loop tools are built (`show/seedance/`, `tools/seedance/`, edit map `show/seedance/01/EDIT.md`). **Card 1 is out:** pilot shot `w01-a` (the wide master of the cold open, three lines), take 1, 10 s, 480p, 16:9. **Next step:** the user generates and downloads it; `watch.py` files it as `out/seedance/01/takes/w01-a-t01.mp4`; run `qa.py` on it, judge it (identity, set, hands, lip-sync, did Seedance speak the three lines in 10 s), log the verdict in `takes.jsonl`, then make the next card (a retry of `w01-a` with one named change, or `w01-b`).
 
 ## Phase 0 findings (2026-12-05, Mac session)
 
