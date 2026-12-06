@@ -24,7 +24,8 @@ Reference frames for comparison: the cut at 74 s; `show/seedance/bible/june-face
       Felix angles)
 - [x] Shot `june_mcu`: lip-sync from Whisper word times, acting curves, camera at the reference angle,
       character lights linked to June only
-- [ ] Full render of june_mcu and side-by-side with the reference (`blender/shots/finish.sh`)
+- [x] Full render of june_mcu (v2, 2026-12-05) and side-by-side with the reference (`blender/shots/finish.sh`);
+      outputs in `out/blender/shots/june_mcu/` (`june_mcu.mp4`, `june_mcu_vs_ref.mp4`; v1 in `v1/`)
 - [ ] Felix (same method: warm brown skin, dark wavy hair, stubble, chambray shirt over mustard tee)
 - [ ] The other shots of scene 1, then the cut
 
@@ -37,4 +38,5 @@ Reference frames for comparison: the cut at 74 s; `show/seedance/bible/june-face
 
 ## Timings (M1 Max)
 
-Build June ~40 s (head, hair, body, rig). One 1280x720 frame at 32 samples with the set: ~25-30 s.
+Build June ~40 s (head, hair, body, rig). The shot, 127 frames at 1280x720, 32 samples, motion blur: 29 min
+(~14 s a frame).
