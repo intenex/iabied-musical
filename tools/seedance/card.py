@@ -34,15 +34,15 @@ def load(scene):
 def build_prompt(bible, shot):
     refs = shot.get("refs", [])
     parts = []
-    if refs:  # "Reference images: 1 and 2 = June; 3 = Felix; 4 = the kitchen."
+    if refs:  # "References: @1 and @2 = June; @3 = Felix; @4 = the kitchen." (Faceloom tags uploads @1, @2, ...)
         groups = []
         for i, r in enumerate(refs, 1):
             label = bible["refs"][r]["label"]
             if groups and groups[-1][1] == label:
-                groups[-1][0].append(str(i))
+                groups[-1][0].append(f"@{i}")
             else:
-                groups.append(([str(i)], label))
-        parts.append("Reference images: " + "; ".join(
+                groups.append(([f"@{i}"], label))
+        parts.append("References: " + "; ".join(
             f"{' and '.join(n)} = {label}" for n, label in groups) + ".")
     parts += [bible["characters"][c] for c in shot.get("cast", [])]
     if shot.get("set"):
