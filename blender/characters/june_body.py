@@ -15,17 +15,17 @@ BOUNDS = ((-0.25, -0.14, -0.56), (0.25, 0.17, -0.085))
 
 BODY = dict(
     chest=((0, 0.030, -0.330), (0.110, 0.080, 0.165)),
-    shoulders=((-0.098, 0.034, -0.252), (0.098, 0.034, -0.252), 0.042),
-    delt=((0.130, 0.034, -0.276), 0.045),
-    arm=((0.140, 0.038, -0.275), (0.152, 0.048, -0.540), 0.041, 0.035),
-    neck_base=((0, 0.020, -0.142), (0, 0.030, -0.270), 0.0405, 0.092),
+    shoulders=((-0.100, 0.034, -0.226), (0.100, 0.034, -0.226), 0.043),
+    delt=((0.132, 0.034, -0.250), 0.046),
+    arm=((0.142, 0.038, -0.262), (0.154, 0.048, -0.540), 0.042, 0.036),
+    neck_base=((0, 0.020, -0.140), (0, 0.030, -0.262), 0.0410, 0.098),
     bust=((0.044, -0.028, -0.340), (0.040, 0.030, 0.038)),
 )
 NECKLINE = dict(front_z=-0.166, back_z=-0.138, collar_r=0.0036)   # tee crew neck
 CARD = dict(
     inner=0.004, outer=0.016,            # shell over the body (chunky knit)
     band_w=0.026, band_extra=0.004,      # front band width and extra thickness
-    top_z=-0.146,                        # back collar height
+    top_z=-0.118,                        # back collar height
     # half-width of the front opening by height: (z, half-width)
     opening=((-0.10, 0.046), (-0.15, 0.050), (-0.22, 0.064), (-0.32, 0.084), (-0.56, 0.100)),
 )
@@ -73,9 +73,11 @@ def build(col, parent=None):
     tee = np.minimum(tee, d - 0.0015)
     tee = np.maximum(tee, _neckline_plane(P))
     fz, bz = NECKLINE["front_z"], NECKLINE["back_z"]
-    collar = S.torus((0, 0.0194, (fz + bz) / 2), 0.0424, NECKLINE["collar_r"],
-                     euler=(-np.degrees(np.arctan2(bz - fz, 0.07)), 0, 0))
-    tee = S._smin(tee, collar(P), 0.003)
+    # crew-neck rib: a band hugging the neck just above the neckline
+    rn = np.sqrt(P[..., 0] ** 2 + (P[..., 1] - 0.0194) ** 2)
+    hb = _neckline_plane(P)
+    band = np.maximum(np.abs(rn - 0.0405) - NECKLINE["collar_r"], np.abs(hb - 0.003) - 0.0055)
+    tee = np.minimum(tee, band)
     tee_obj = S._mesh_from_array(tee, lo, VOXEL, "june_tee", 3, col)
     M.assign(tee_obj, M.fabric("june_tee", COL["tee"], rough=0.8, sheen=0.35, scale=900.0, bump=0.12))
     # cardigan: a chunky shell, open at the front, the band a little thicker
