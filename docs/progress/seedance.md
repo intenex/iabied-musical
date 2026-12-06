@@ -1,6 +1,21 @@
 # Seedance scenes: June and Felix's book films made with Seedance 2.5
 
-**Status (2026-12-05):** plan written, waiting on the user's answers (bottom of this file). First target: **book-01, the Prologue**, which plays right before No. 01 Easy Call. Nothing has been generated yet.
+**Status (2026-12-05, Mac session):** **blocked on a decision by the user.** Phase 0 found that Faceloom's Acceptable Use Policy forbids exactly the plan's method: an AI agent or agent-driven browser submitting generations (see "Phase 0 findings" below). Nothing was generated, nothing was clicked inside the studio. The user picks a route (A, B or C below) before any generation. First target is still **book-01, the Prologue**, which plays right before No. 01 Easy Call.
+
+## Phase 0 findings (2026-12-05, Mac session)
+
+Read on https://faceloom.com/legal/acceptable-use (the Mac session opened only the public site and this page, never the studio or the account):
+
+- **Automation is prohibited.** The policy bans driving the studio or its API with scripts, bots, browser automation or headless browsers, and names AI agents and agent-controlled browsers (including a desktop AI app's own browser) operating the account or submitting generations. Generations must be started by the person, in Faceloom's own interface.
+- **Enforcement:** suspension and closure of the account, with no refund of anything, a lifetime payment included. So the Claude in Chrome loop in this plan would put the user's lifetime seat at risk, and is off the table on Faceloom.
+- **Unlimited Seedance limits:** unlimited covers Seedance up to **720p and 10 s per clip**; anything larger spends credits. **One covered video at a time** per account, and no queueing ahead. A monthly fair-use budget (by provider cost) sits behind "unlimited"; after it, covered videos slow down rather than cost credits. At busy times a 720p clip may come through Faceloom's own upscale path.
+- So the final quality on Faceloom is 720p (not 1080p) unless credits are spent.
+
+## Routes (for the user to pick)
+
+- **A. The user clicks, Claude does everything else (recommended for Faceloom).** Claude writes each shot's prompt and reference stills into a "next shot" card; the user pastes it into the studio and presses Generate themselves, then saves the clip into a watched folder (`out/seedance/01/inbox/`). Claude picks it up at once: QA (contact sheet, line-start frames, identity, hands, lip-sync), ledger, keep or retry with a named change, the next card, and the stitch. The user's part is about 30 s per clip. Keeps the account within the policy.
+- **B. Seedance 2.5 through a paid API (fully automatic).** BytePlus ModelArk or an aggregator (Atlas Cloud, CometAPI, Segmind and others list it; availability and rates must be checked first). Third-party estimates put it near $0.09–0.12 per second at 480p and $0.21–0.23 per second at 720p, i.e. about $1 per 10 s test and $2–2.3 per 10 s final. book-01 at the plan's estimate (25–50 tests, 20–30 finals) would be roughly $70–120; all 22 scenes perhaps $1.5k–2.6k. Claude can run the whole loop unattended with no account risk.
+- **C. Mix:** prompts are found cheaply on the API at 480p (B), and the final 720p takes are made by the user on Faceloom with the cards (A).
 
 **The ask (the user, 2026-12-05):** replace the June and Felix conversations between the songs with videos made by Seedance 2.5 on the user's Faceloom subscription (unlimited Seedance 2.5 generations). Reports say accounts get banned for generating too much too fast, so start sparingly. Drive the user's real Chrome with the Claude in Chrome extension, on the Faceloom page they already have open. Test at 10 s, 480p, 16:9. Before every click, check that the button reads "Generate · Unlimited", so no credits are spent. Automate the loop (generate, wait, review, next) and stitch the 10 s clips into one seamless scene, then make higher-quality versions once the prompts are reliable. Also rewrite the script to be more engaging and convincing, in the format of the user's cut. Talk to the user in Japanese.
 
