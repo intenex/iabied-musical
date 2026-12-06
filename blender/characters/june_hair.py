@@ -64,6 +64,16 @@ LOCKS = {
                  (-0.010, 0.028, 0.136)], [0.004, 0.008, 0.009, 0.008, 0.006], 0.4, 0.0010),
 }
 LOCK_K = 0.0032
+# split a big lock into strands that fan toward the tip: name -> (strands, fan at the tip (m), thinning,
+# length jitter (fraction cut off the end), seed). Strands melt together less (STRAND_K) so they separate.
+SPLIT = {
+    "fringe_a": (6, 0.022, 0.48, 0.25, 1),
+    "fringe_b": (5, 0.018, 0.50, 0.30, 2),
+    "fringe_c": (4, 0.014, 0.55, 0.30, 3),
+    "frame_r": (3, 0.010, 0.60, 0.20, 4),
+    "frame_l1": (3, 0.008, 0.62, 0.25, 5),
+}
+STRAND_K = 0.0016
 FLYAWAYS = dict(n=70, seed=11, radius=0.00020, length=(0.012, 0.045), lift=0.7)   # loose single hairs          # how much neighbouring locks melt together (smaller = deeper grooves)
 
 COL = dict(base=(0.014, 0.0085, 0.006), light=(0.042, 0.026, 0.017), sheen=(0.6, 0.65, 0.75))
@@ -114,6 +124,29 @@ def lock_path(name, surface):
     return path, rr, nrm, flat
 
 
+def split_lock(name, path, rr, nrm, flat, surface):
+    """One lock -> several strands side by side across it, fanning apart toward the tip, some shorter."""
+    n, fan, thin, jitter, seed = SPLIT[name]
+    rng = np.random.default_rng(seed)
+    T, N = _frames(path, nrm)
+    B = np.cross(T, N)
+    t = np.linspace(0, 1, len(path))[:, None]
+    out = []
+    for k in range(n):
+        u = (k - (n - 1) / 2) / max(n - 1, 1)                  # -0.5 .. 0.5 across the lock
+        across = rr[:, None] * 0.9 * u * 2 * (1 - t) + fan * u * 2 * t
+        wob = rng.normal(scale=0.0015) * np.sin(t * np.pi * rng.uniform(1, 2.5) + rng.uniform(0, 6))
+        p = path + B * (across + wob)
+        cut = int(len(p) * (1 - rng.uniform(0, jitter)))
+        p = p[:max(cut, 4)]
+        r = rr[:len(p)] * thin * rng.uniform(0.85, 1.15)
+        r = r * np.minimum(1.0, (len(p) - 1 - np.arange(len(p))) / 6 + 0.25)   # taper the cut end
+        gap = r * flat + 0.0012 + 0.0008 * abs(u)
+        p = S.snap(surface, p, gap, iters=6)
+        out.append((f"{name}_s{k}", p.astype(np.float32), r.astype(np.float32), S.gradient(surface, p), flat * 1.15))
+    return out
+
+
 def bun_loops():
     rng = np.random.default_rng(BUN["seed"])
     c = np.asarray(BUN["centre"], dtype=np.float32)
@@ -156,10 +189,13 @@ def build(col, head_obj, head_sdf):
     chains = []
     for name in LOCKS:
         path, rr, nrm, flat = lock_path(name, surface)
-        chains.append((name, path, rr, nrm, flat))
+        if name in SPLIT:
+            chains += split_lock(name, path, rr, nrm, flat, surface)
+        else:
+            chains.append((name, path, rr, nrm, flat))
     chains += bun_loops()
     for name, path, rr, nrm, flat in chains:
-        g.add_chain(_chain(path, rr, nrm, flat), k=LOCK_K)
+        g.add_chain(_chain(path, rr, nrm, flat), k=STRAND_K if "_s" in name else LOCK_K)
     obj = g.mesh("june_hair", smooth_iters=3, collection=col)
     _flow_attributes(obj, cap, chains)
     obj.data.materials.append(hair_material())

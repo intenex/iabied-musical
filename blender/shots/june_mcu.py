@@ -82,7 +82,7 @@ CAM_HEIGHT = 0.02                         # above her eyes
 CAM_AIM = (0.0, 0.0, -0.045)              # aim point relative to her eyes (world)
 CAM_SHIFT = (0.07, -0.015)                  # lens shift: puts her a little left of centre, as in the reference
 EXPOSURE = -1.1
-ROOM_LIGHT_SCALE = 0.18                   # the kitchen's own lights, dimmed for this shot (night, she is the subject)
+ROOM_LIGHT_SCALE = 1.0                   # the kitchen's own lights, dimmed for this shot (night, she is the subject)
 LOOK = "AgX - Medium High Contrast"
 # character lights (on top of the kitchen's practicals): offset from her eyes in her frame
 # (forward = toward Felix, left = her left, up), power W, size m, colour
@@ -137,7 +137,8 @@ def stage():
     # character lights
     for name, (off, power, size, colr) in CHAR_LIGHTS.items():
         loc = eye + fwd * off[0] + left * off[1] + up * off[2]
-        SC.area_light("C_" + name, tuple(loc), tuple(eye), power, size=size, color=colr)
+        lo = SC.area_light("C_" + name, tuple(loc), tuple(eye), power, size=size, color=colr)
+        lo.light_linking.receiver_collection = col      # light June only, never the set behind her
     for o in bpy.data.objects:
         if o.type == "LIGHT" and not o.name.startswith("C_"):
             o.data.energy *= ROOM_LIGHT_SCALE
@@ -145,6 +146,14 @@ def stage():
         for n in sc.world.node_tree.nodes:
             if n.type == "BACKGROUND":
                 n.inputs[1].default_value *= ROOM_LIGHT_SCALE
+    for m in bpy.data.materials:                      # glowing strips, bulbs, city windows
+        if m.name.startswith("june") or not m.node_tree:
+            continue
+        for n in m.node_tree.nodes:
+            if n.type == "EMISSION":
+                n.inputs["Strength"].default_value *= ROOM_LIGHT_SCALE
+            elif n.type == "BSDF_PRINCIPLED" and n.inputs["Emission Strength"].default_value > 0:
+                n.inputs["Emission Strength"].default_value *= ROOM_LIGHT_SCALE
     # Felix's chair would poke into frame edge; the reference has no chair there
     for o in bpy.data.objects:
         if o.name.startswith("chair_felix"):

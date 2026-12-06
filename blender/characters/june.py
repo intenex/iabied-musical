@@ -16,11 +16,11 @@ from lib import sdf as S, mat as M
 P = dict(
     voxel=0.0008,                      # meshing resolution (0.0006 for finals)
     cranium=((0, 0.010, 0.026), (0.079, 0.088, 0.090)),
-    face=((0, -0.022, -0.020), (0.062, 0.056, 0.058)),
-    jaw=((0, -0.028, -0.046), (0.045, 0.046, 0.034)),
-    chin=((0, -0.057, -0.065), (0.0155, 0.017, 0.0125)),
+    face=((0, -0.022, -0.020), (0.059, 0.056, 0.058)),
+    jaw=((0, -0.028, -0.046), (0.041, 0.046, 0.034)),
+    chin=((0, -0.058, -0.066), (0.0140, 0.017, 0.0125)),
     cheek=((0.046, -0.046, -0.012), (0.025, 0.022, 0.021)),
-    cheek_low=((0.030, -0.053, -0.038), (0.019, 0.019, 0.017)),
+    cheek_low=((0.027, -0.054, -0.036), (0.016, 0.018, 0.015)),
     brow_ridge=((0.025, -0.063, 0.024), (0.023, 0.012, 0.009)),
     temple_cut=None,
     # eyes
@@ -31,7 +31,7 @@ P = dict(
     open_top=0.0104,                   # flesh cut above the eye centre (the blink lid covers below this)
     open_bot=-0.0088,                  # lower lid line below the eye centre
     open_inner_shift=0.0018,           # upper arc peak shifted toward the nose
-    lid_h=0.0090,                      # visible upper lid line height at the centre (rest)
+    lid_h=0.0083,                      # visible upper lid line height at the centre (rest)
     canthal_deg=5.0,                   # outer corner raised
     iris_frac=0.57,                    # iris radius / eye radius (front view)
     pupil_frac=0.38,                   # pupil radius / iris radius
@@ -349,7 +349,8 @@ def lash_sdf(side):
 def brow_sdf(head):
     """Brows: the front-view stroke cut out of a thin layer over the head's skin."""
     b = P["brow"]
-    stroke = S.mirror_x(S.stroke([(x, z) for x, z, _ in b], [w for _, _, w in b]))
+    pts = S.catmull([(x, z, w) for x, z, w in b], 5)                  # smooth arch, no corners
+    stroke = S.mirror_x(S.stroke(pts[:, :2], pts[:, 2]))
     layer = S.shell(head, -0.0006, P["brow_thick"])
     front = lambda Pt: Pt[..., 1] + 0.035
     return S.intersect(S.intersect(stroke, layer), front)
