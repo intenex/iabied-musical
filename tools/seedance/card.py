@@ -13,8 +13,9 @@ docs/progress/seedance.md). This script does everything around that click:
   * copies the shot's reference stills, numbered in upload order, plus prompt.txt
     into ~/Downloads/seedance/next/ (the folder is emptied first; it holds nothing else);
   * puts the prompt on the macOS clipboard;
-  * writes a self-contained HTML card to out/seedance/NN/cards/<shot>-tNN.html;
-  * records the pending take in out/seedance/NN/pending.json for tools/seedance/watch.py.
+  * writes a self-contained HTML card to out/seedance/NN/cards/<shot>-tNN.html.
+For the whole scene at once use tools/seedance/batch.py. Downloads come in through
+tools/seedance/watch.py and are filed as takes with tools/seedance/take.py.
 """
 import base64, hashlib, html, json, os, shutil, subprocess, sys, time
 from pathlib import Path
@@ -50,7 +51,8 @@ def build_prompt(bible, shot):
         parts.append(shot["props"])
     parts.append("Shot: " + shot["camera"])
     parts += shot["beats"]
-    parts += [bible["sound"], bible["style"], bible["avoid"]]
+    voices = " ".join(bible["voices"][v] for v in shot.get("voices", []))
+    parts += [(voices + " " if voices else "") + bible["sound"], bible["style"], bible["avoid"]]
     return "\n\n".join(parts)
 
 
@@ -143,17 +145,10 @@ def main():
     (out / "cards").mkdir(parents=True, exist_ok=True)
     card = out / "cards" / f"{shot_id}-t{take:02d}.html"
     card.write_text(card_html(scene, shot, take, prompt, settings, ref_files))
-    pending = {
-        "scene": scene, "shot": shot_id, "take": take, "issued_at": time.time(),
-        "settings": settings, "refs": shot.get("refs", []),
-        "prompt_sha": hashlib.sha1(prompt.encode()).hexdigest()[:10], "prompt": prompt,
-        "card": str(card),
-    }
-    (out / "pending.json").write_text(json.dumps(pending, indent=2, ensure_ascii=False))
     if "--no-copy" not in sys.argv:
         subprocess.run(["pbcopy"], input=prompt.encode(), check=True)
     print(json.dumps({"card": str(card), "take": take, "prompt_chars": len(prompt),
-                      "prompt_sha": pending["prompt_sha"], "refs_dir": str(NEXT_DIR)}, ensure_ascii=False))
+                      "prompt_sha": hashlib.sha1(prompt.encode()).hexdigest()[:10], "refs_dir": str(NEXT_DIR)}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

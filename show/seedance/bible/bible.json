@@ -35,5 +35,9 @@
   },
   "style": "Look: a high-end 3D animated feature film; soft sculpted faces, expressive eyes, tactile knit and wood. Warm amber pendant light, cool blue city glow from the window, soft shadows, shallow depth of field, light film grain.",
   "sound": "Only the quoted lines are spoken, in English, with natural lip-sync. Quiet room tone, no music.",
-  "avoid": "Avoid: on-screen text, subtitles, watermarks, logos; extra people; extra fingers; faces, hair or clothes changing; flicker; morphing props; camera shake."
+  "avoid": "Avoid: captions, subtitles, text overlays, watermarks, logos; extra people; extra fingers; faces, hair or clothes changing; flicker; morphing props; camera shake.",
+  "voices": {
+    "june": "June's voice: warm, low, dry, tired.",
+    "felix": "Felix's voice: bright, quick, playful."
+  }
 }

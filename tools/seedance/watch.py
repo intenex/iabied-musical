@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Wait for the user's download of the pending Seedance take, then file it.
+"""Wait for the user's next downloaded Seedance clip and bring it in.
 
     python3 tools/seedance/watch.py 01 [--timeout 10800]
 
-Reads out/seedance/NN/pending.json (written by card.py). Polls ~/Downloads (top level)
-and out/seedance/NN/inbox/ for a new video (.mp4 .mov .webm) made after the card was
-issued and no longer growing. Copies it (the download stays where it is) to
-out/seedance/NN/takes/<shot>-tNN.<ext>, appends the take to show/seedance/NN/takes.jsonl
-with verdict "pending", keeps its prompt as show/seedance/NN/prompts/<sha>.txt, clears pending.json and prints the take's path.
-Exit 0 when a take was filed, 2 on timeout, 1 when no card is pending.
+Polls ~/Downloads (top level) and out/seedance/NN/inbox/ for a video (.mp4 .mov .webm) made
+after the marker out/seedance/NN/.since (created on the first run, at that moment) and no
+longer growing. Takes the oldest such file, copies it (the download stays where it is) to
+out/seedance/NN/incoming/<time>-<name>, moves the marker to that file's time and prints the
+copy's path. One file per run: run it again for the next. Which shot a clip is gets decided
+by looking at it, then `tools/seedance/take.py` files it as a take.
+Exit 0 when a clip came in, 2 on timeout.
 """
-import json, shutil, sys, time
+import shutil, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,48 +23,32 @@ def made_at(p):
     return max(st.st_mtime, getattr(st, "st_birthtime", 0))
 
 
-def candidates(dirs, since):
-    for d in dirs:
-        if not d.is_dir():
-            continue
-        for p in d.iterdir():
-            if p.is_file() and p.suffix.lower() in EXTS and made_at(p) > since:
-                yield p
-
-
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     scene = args[0] if args else "01"
-    timeout = 10800
-    if "--timeout" in sys.argv:
-        timeout = float(sys.argv[sys.argv.index("--timeout") + 1])
+    timeout = float(sys.argv[sys.argv.index("--timeout") + 1]) if "--timeout" in sys.argv else 10800
     out = ROOT / f"out/seedance/{scene}"
-    pend_path = out / "pending.json"
-    if not pend_path.exists():
-        print("no pending card"); sys.exit(1)
-    pend = json.loads(pend_path.read_text())
+    out.mkdir(parents=True, exist_ok=True)
+    marker = out / ".since"
+    if not marker.exists():
+        marker.write_text(str(time.time()))
+    since = float(marker.read_text())
     dirs = [Path.home() / "Downloads", out / "inbox"]
-    seen_sizes = {}
+    sizes = {}
     t_end = time.time() + timeout
     while time.time() < t_end:
-        for p in candidates(dirs, pend["issued_at"]):
+        found = sorted((p for d in dirs if d.is_dir() for p in d.iterdir()
+                        if p.is_file() and p.suffix.lower() in EXTS and made_at(p) > since), key=made_at)
+        for p in found:
             size = p.stat().st_size
-            if size > 0 and seen_sizes.get(p) == size:
-                dst_dir = out / "takes"; dst_dir.mkdir(parents=True, exist_ok=True)
-                dst = dst_dir / f"{pend['shot']}-t{pend['take']:02d}{p.suffix.lower()}"
+            if size > 0 and sizes.get(p) == size:
+                dst_dir = out / "incoming"; dst_dir.mkdir(exist_ok=True)
+                dst = dst_dir / f"{time.strftime('%Y%m%d-%H%M%S', time.localtime(made_at(p)))}-{p.name}"
                 shutil.copy2(p, dst)
-                entry = {k: pend[k] for k in ("shot", "take", "settings", "refs", "prompt_sha")}
-                entry.update(issued=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(pend["issued_at"])),
-                             filed=time.strftime("%Y-%m-%dT%H:%M:%S"), source=p.name,
-                             file=str(dst.relative_to(ROOT)), verdict="pending")
-                ledger = ROOT / f"show/seedance/{scene}/takes.jsonl"
-                with ledger.open("a") as f:
-                    f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-                prompts = ROOT / f"show/seedance/{scene}/prompts"; prompts.mkdir(exist_ok=True)
-                (prompts / f"{pend['prompt_sha']}.txt").write_text(pend["prompt"] + "\n")
-                pend_path.unlink()
+                marker.write_text(str(made_at(p)))
                 print(dst); sys.exit(0)
-            seen_sizes[p] = size
+            sizes[p] = size
+            break  # oldest first: wait for it to settle before looking at newer ones
         time.sleep(4)
     print("timeout"); sys.exit(2)
 
