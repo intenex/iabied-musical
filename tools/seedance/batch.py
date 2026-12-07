@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Every shot of a Seedance scene as one batch, to run by hand back to back.
 
-    python3 tools/seedance/batch.py 01
+    python3 tools/seedance/batch.py 04
 
 Writes:
-  ~/Downloads/seedance/batch/NN-<shot>/   numbered reference stills + prompt.txt, one folder per
-                                          shot in run order (the batch folder is emptied first)
+  ~/Downloads/seedance/book-NN/NN-<shot>/ numbered reference stills + prompt.txt, one folder per
+                                          shot in run order (that scene's folder is emptied first;
+                                          book-01 keeps its original folder, ~/Downloads/seedance/batch/)
   out/seedance/NN/batch.html              the run sheet: settings, refs, prompt with a copy button,
                                           and how many takes each shot has in takes.jsonl
 Prompts come from the same builder as card.py (bible.json + shots.json), so a fix to either
@@ -17,7 +18,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from card import BIBLE_DIR, ROOT, build_prompt, data_uri, load  # noqa: E402
 
-BATCH_DIR = Path.home() / "Downloads/seedance/batch"
+BATCH_ROOT = Path.home() / "Downloads/seedance"
+BATCH_DIR = BATCH_ROOT / "batch"  # book-01's folder
+
+
+def batch_dir(scene):
+    """Each scene has its own folder, so rebuilding one scene never empties another's."""
+    return BATCH_DIR if scene == "01" else BATCH_ROOT / f"book-{scene}"
+
+
+def scene_title(scene):
+    for f in sorted((ROOT / "show/book").glob(f"{scene}-*.md")):
+        for line in f.read_text().splitlines()[1:12]:
+            if line.startswith("title:"):
+                return line.split(":", 1)[1].strip()
+    return ""
 
 
 def main():
@@ -31,9 +46,10 @@ def main():
             if line.strip():
                 t = json.loads(line); takes.setdefault(t["shot"], []).append(t)
 
-    if BATCH_DIR.exists():
-        shutil.rmtree(BATCH_DIR)
-    BATCH_DIR.mkdir(parents=True)
+    out_dir = batch_dir(scene)
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
     e = html.escape
     css_refs = "".join(
         f".r-{k}{{background-image:url({data_uri(BIBLE_DIR / v['file'])})}}" for k, v in bible["refs"].items())
@@ -41,7 +57,7 @@ def main():
     for s in runnable:
         settings = {**shots["test"], **s.get("settings", {})}
         prompt = build_prompt(bible, s)
-        folder = BATCH_DIR / f"{s.get('order', 0):02d}-{s['id']}"
+        folder = out_dir / f"{s.get('order', 0):02d}-{s['id']}"
         folder.mkdir()
         for i, r in enumerate(s.get("refs", []), 1):
             src = BIBLE_DIR / bible["refs"][r]["file"]
@@ -70,10 +86,10 @@ section{{background:#1d2026;border:1px solid #2c3038;border-radius:10px;padding:
 summary{{cursor:pointer;color:#b8bec6}} button{{font:inherit;font-size:13px;background:#e2b46b;color:#14161a;border:0;border-radius:6px;padding:2px 12px;cursor:pointer}}
 .box{{background:#2a2418;border:1px solid #e2b46b;border-radius:10px;padding:12px 16px}} code{{background:#0f1114;padding:1px 5px;border-radius:4px}}
 {css_refs}</style></head><body>
-<h1>book-{e(scene)} プロローグ · 全 {len(runnable)} ショット</h1>
+<h1>book-{e(scene)} {e(scene_title(scene))} · 全 {len(runnable)} ショット</h1>
 <div class="box"><b>回し方</b><ol>
-<li>番号順に回します。1〜14 が1周目（各区間に1本ずつ＋インサート。これだけで場面が通ります）、15〜26 が2周目（編集で切り替えるための別アングル）。</li>
-<li>各ショット: Seedance 2.5 · 表示の秒数 · 480p · 16:9。参考画像は <code>~/Downloads/seedance/batch/番号-ショット名/</code> の画像を番号順に。プロンプトは同じフォルダの prompt.txt か、下のコピーボタン。</li>
+<li>番号順に回します。{e(shots.get('run_note', '1〜14 が1周目（各区間に1本ずつ＋インサート。これだけで場面が通ります）、15〜26 が2周目（編集で切り替えるための別アングル）。'))}</li>
+<li>各ショット: {e(shots['test']['model'])} · 表示の秒数 · {e(shots['test']['resolution'])} · {e(shots['test']['aspect'])}。参考画像は <code>~/Downloads/seedance/{e(out_dir.name)}/番号-ショット名/</code> の画像を番号順に。プロンプトは同じフォルダの prompt.txt か、下のコピーボタン。</li>
 <li>生成ボタンが <b>「Generate · Unlimited」</b> のときだけ押す。クレジット表示なら押さずに教えてください。</li>
 <li>できたらダウンロードするだけ。どのショットかは私が中身で判別して記録します。</li></ol></div>
 {''.join(rows)}

@@ -6,7 +6,7 @@
 Copies the clip to out/seedance/NN/takes/<shot>-tNN.<ext> (NN = the shot's next take number),
 keeps the prompt it was made from as show/seedance/NN/prompts/<sha>.txt and appends the take
 to show/seedance/NN/takes.jsonl with verdict "pending". The prompt is, in order: --prompt-file,
-the shot's prompt.txt in ~/Downloads/seedance/batch/, or the prompt shots.json builds now.
+the shot's prompt.txt in the scene's batch folder (tools/seedance/batch.py), or the prompt shots.json builds now.
 Prints the take's path.
 """
 import hashlib, json, shutil, sys, time
@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from card import ROOT, build_prompt, load, take_number  # noqa: E402
-from batch import BATCH_DIR  # noqa: E402
+from batch import batch_dir  # noqa: E402
 
 
 def main():
@@ -27,7 +27,8 @@ def main():
     if "--prompt-file" in sys.argv:
         prompt = Path(sys.argv[sys.argv.index("--prompt-file") + 1]).read_text().strip()
     else:
-        batch = [p for p in BATCH_DIR.glob(f"*-{shot_id}/prompt.txt")] if BATCH_DIR.exists() else []
+        bd = batch_dir(scene)
+        batch = [p for p in bd.glob(f"*-{shot_id}/prompt.txt")] if bd.exists() else []
         prompt = batch[0].read_text().strip() if batch else build_prompt(bible, shot)
     sha = hashlib.sha1(prompt.encode()).hexdigest()[:10]
     take = take_number(scene, shot_id)
