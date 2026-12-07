@@ -8,7 +8,8 @@ Route A (the user's choice, 2026-12-05): the user presses Generate in Faceloom's
 |---|---|
 | Look, characters, set, sound and avoid blocks; reference stills | `show/seedance/bible/bible.json`, `show/seedance/bible/*.jpg` |
 | Every shot: lines, setup, refs, props, camera, beats by second | `show/seedance/01/shots.json` |
-| Every take: settings, prompt hash, source file, verdict | `show/seedance/01/takes.jsonl` (one JSON line per take) |
+| Every take: settings, prompt hash, source file, verdict, the seconds used | `show/seedance/01/takes.jsonl` (one JSON line per take) |
+| The cut: which take, which frames, in order | `show/seedance/01/edit.json` (24 fps frame numbers) |
 | The exact prompt of each take | `show/seedance/01/prompts/<prompt_sha>.txt` |
 | Cards, raw takes, review sheets (not committed) | `out/seedance/01/cards/`, `out/seedance/01/takes/`, `<take>-qa/` |
 
@@ -18,6 +19,8 @@ Route A (the user's choice, 2026-12-05): the user presses Generate in Faceloom's
 python3 tools/seedance/batch.py 01           # every shot, in run order: ~/Downloads/seedance/batch/NN-<shot>/ (refs + prompt.txt) and out/seedance/01/batch.html
 python3 tools/seedance/card.py 01 w01-a      # or one shot's card (refs + prompt.txt in ~/Downloads/seedance/next/, prompt on the clipboard)
 python3 tools/seedance/watch.py 01           # waits for the user's next download in ~/Downloads, copies it to out/seedance/01/incoming/
+python3 tools/seedance/watch.py 01 --all     # or a whole batch: waits until downloads stop for 5 minutes, brings them all in
+~/.venvs/iabied-align/bin/python tools/seedance/hear.py 01 <clips...>   # Whisper: which window each clip is, word times (<clip>.hear.json)
 python3 tools/seedance/qa.py <clip>          # sheet.png (1 fps), beats.png (each beat start), audio.wav, probe.json
 python3 tools/seedance/take.py 01 <clip> w03-a   # files it as out/seedance/01/takes/w03-a-tNN.mp4 + a takes.jsonl line
 ```
@@ -50,15 +53,22 @@ Pass 1 (1-14) is one shot per window plus the two inserts, enough to cut the who
 - **Change a line:** the lines are in the shot's `beats` (quoted) and its `lines` list; the master script is `show/book/01-prologue.md`.
 - **Keep the prompt under 2,000 characters** (`card.py` prints `prompt_chars`); Faceloom's field limit is not documented.
 
-## Render the 480p test cut
+## Render the test cut
 
-Save an ordered JSON array in `out/seedance/01/edit.json` after reviewing the takes.
-Each row names a file relative to the edit and a half-open frame range on a 30 fps timeline.
-For example, `{"file":"takes/w01-a-t01.mp4","in_frame":12,"out_frame":96}` uses frames 12 through 95.
+The cut is `show/seedance/01/edit.json`, an ordered JSON array. Each row names a take (from the repo root) and a half-open frame range on a 24 fps timeline, the rate Seedance delivers; `what` says what plays there.
+For example, `{"file":"out/seedance/01/takes/w01-a-t01.mp4","in_frame":36,"out_frame":86}` uses frames 36 through 85 (1.5 s to 3.58 s).
+To find a cut point, read the take's word times in `out/seedance/01/incoming/<clip>.hear.json` and cut in a pause. Whisper puts the first word of a clip at 0.0 s, so use `ffmpeg -i <take> -af silencedetect=noise=-38dB:d=0.3 -f null -` for where speech really starts.
+Some takes contain the model's own camera cuts (w01-a-t02 at 6.75 s, w01-d at 6.25 s, w05-a at 5.04 s and 6.88 s); `ffmpeg -i <take> -vf scdet=threshold=12 -f null -` lists them.
 Cut the insert and alternate angles into their dialogue windows so lines play once.
 Use the tail of the ice-cube shot to set the cut into Easy Call.
 
-Run `python3 tools/seedance/stitch.py out/seedance/01/edit.json out/seedance/01/prologue-test.mp4`.
+Run `python3 tools/seedance/stitch.py show/seedance/01/edit.json out/seedance/01/prologue-test.mp4` (1280x720, 24 fps; each take is scaled to cover the frame and centre-cropped; `--fps` and `--size` change that).
 The default uses each take’s audio. For a voice-led edit, add `--master-audio path/to/aligned-dialogue.wav`
 once the track matches the script and the selected frame ranges. The renderer checks the final frame
 count and audio duration before replacing the output. Review the rendered joins and song downbeat by ear and eye.
+
+## Test cut 1 (2026-12-06)
+
+20 takes, all Seedance 2 at 720p (1256x720, 24 fps) except w01-a-t01 (864x496), made by the user's FaceLoom agent. The cut is 115.4 s, uses 19 of them (w01-a-t02 is unused) and plays every line of script v3 once, in order:
+pen insert, wide, Felix, June (w01); Felix, then the two-shot where the box lands (w02); two-shot, June (w03); June, Felix, June (w04); then one take per window from w05 to w11; June, then the ice cube melting to an empty glass for the last line (w12).
+Known problems: each take has its own voices, so June and Felix sound a little different from cut to cut; the sets behind the singles and the wides don't match; June walks in twice (w01 and w02-b, so only the box landing of w02-b is used); Felix's "Everyone." and June's echo run together (w07-a); there is a 3 s pause in w07-a before "This is how I take care of her".

@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
-"""Render a 16:9 dialogue edit from local takes. See show/seedance/01/EDIT.md."""
+"""Render a 16:9 dialogue edit from local takes. See show/seedance/01/EDIT.md.
+
+Frames in the edit count on the --fps timeline (default 24, the rate Seedance delivers, so no
+frame is duplicated or dropped). Each take is scaled to cover --size (default 1280x720) and
+centre-cropped, so takes of slightly different shapes (1256x720, 864x496) fill the frame.
+"""
 import argparse
 import json
 import subprocess
 import tempfile
 from pathlib import Path
 
-FPS = 30
+ROOT = Path(__file__).resolve().parents[2]
+FPS = 24
+SIZE = "1280x720"
 RATE = 48000
 EDGE_FADE = 0.01  # seconds of fade at each cut's audio edges, so hard cuts don't click
 
@@ -19,19 +26,26 @@ def probe(path):
     return json.loads(result.stdout)["streams"]
 
 
-def render(edit, output, master_audio):
+def render(edit, output, master_audio, fps=FPS, size=SIZE):
+    FPS = fps
+    width, height = (int(n) for n in size.lower().split("x"))
+    if RATE % FPS:
+        raise ValueError(f"{RATE} Hz audio needs a frame rate that divides it, not {FPS}")
     cuts = json.loads(edit.read_text())
     if not isinstance(cuts, list) or not cuts:
         raise ValueError("The edit needs at least one cut")
     inputs, filters, labels = [], [], []
     total = 0
     for index, cut in enumerate(cuts):
-        path = (edit.parent / cut["file"]).resolve(strict=True)
+        path = edit.parent / cut["file"]
+        if not path.exists():  # paths like out/seedance/01/takes/... are relative to the repo
+            path = ROOT / cut["file"]
+        path = path.resolve(strict=True)
         if path == output or master_audio == output:
             raise ValueError("Output must be separate from the source media")
         start, end = cut["in_frame"], cut["out_frame"]
         if type(start) is not int or type(end) is not int or not 0 <= start < end:
-            raise ValueError(f"Invalid 30 fps cut range for {path.name}")
+            raise ValueError(f"Invalid {FPS} fps cut range for {path.name}")
         streams = probe(path)
         video = next((s for s in streams if s["codec_type"] == "video"), None)
         if not video:
@@ -41,8 +55,8 @@ def render(edit, output, master_audio):
         inputs.extend(["-i", str(path)])
         filters.append(
             f"[{index}:v:0]setpts=PTS-STARTPTS,fps={FPS},trim=start_frame={start}:end_frame={end},"
-            f"setpts=PTS-STARTPTS,scale=854:480:force_original_aspect_ratio=decrease:"
-            f"force_divisible_by=2,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v{index}]"
+            f"setpts=PTS-STARTPTS,scale={width}:{height}:force_original_aspect_ratio=increase:"
+            f"flags=lanczos,crop={width}:{height},setsar=1,format=yuv420p[v{index}]"
         )
         labels.append(f"[v{index}]")
         if master_audio is None:
@@ -84,6 +98,8 @@ if __name__ == "__main__":
     parser.add_argument("edit", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--master-audio", type=Path)
+    parser.add_argument("--fps", type=int, default=FPS, help="timeline frame rate of the edit's frame numbers")
+    parser.add_argument("--size", default=SIZE, help="output WIDTHxHEIGHT")
     args = parser.parse_args()
     render(args.edit.resolve(strict=True), args.output.resolve(),
-           args.master_audio.resolve(strict=True) if args.master_audio else None)
+           args.master_audio.resolve(strict=True) if args.master_audio else None, args.fps, args.size)
