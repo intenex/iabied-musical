@@ -1,0 +1,539 @@
+{
+ "_doc": "book-04 (Going Hard) as Seedance shots, script v2 (see EDIT.md). Same fields as show/seedance/01/shots.json. Order 1-9 is pass 1 (one shot per window plus the opening insert: enough to cut the whole scene), 10-17 pass 2 (coverage). Every beat list ends with a silent second so lines don't run into the clip's end, and every camera says 'no cuts' (book-01's test cut found the model cutting inside clips).",
+ "scene": "book-04",
+ "title": "Going Hard",
+ "run_note": "1〜9 が1周目（各区間に1本ずつ＋冒頭のインサート。これだけで場面が通ります）、10〜17 が2周目（編集で切り替えるための別アングル）。",
+ "test": {
+  "model": "Seedance 2.5",
+  "seconds": 10,
+  "resolution": "480p",
+  "aspect": "16:9"
+ },
+ "shots": [
+  {
+   "id": "w01-d",
+   "window": "w01",
+   "order": 1,
+   "setup": "insert, the ice cube and the sandwich",
+   "lines": [],
+   "why": "Pass 1: the cold open. 45 minutes later: the ice cube from the Prologue is smaller, and Felix is back with a sandwich.",
+   "refs": [
+    "kitchen"
+   ],
+   "cast": [],
+   "voices": [],
+   "set": "kitchen",
+   "props": "A glass of water with a small half-melted ice cube on a pale wood table; the corner of an 'Offer of Employment' letter.",
+   "camera": "Extreme close-up on the table top at glass height, macro, the whole 10 s stays on this close-up. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: The glass of water in warm lamp light; the small half-melted ice cube turns slowly. Quiet room tone, a fridge hum.",
+    "4-7 s: A plate with a towering, messy sandwich lands beside the glass with a soft clunk; the water ripples.",
+    "7-10 s: A man's hand settles the plate; the cube bobs. Hold. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-a",
+   "window": "w01",
+   "order": 2,
+   "setup": "two-shot, Felix sits back down",
+   "lines": [
+    "FELIX: Okay. So it's grown. But it doesn't want anything. A calculator doesn't want to calculate."
+   ],
+   "why": "Pass 1: both seated for the rest of the scene; Felix's objection, said like it settles things.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the terracotta door and coats behind them. Both seated. Very slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix drops back into his chair with his sandwich; June, seated across, hands around a mug, watches him.",
+    "3-6 s: Felix, settling in, reasonable: \"Okay. So it's grown. But it doesn't want anything.\"",
+    "6-9 s: Amused, waving half the sandwich: \"A calculator doesn't want to calculate.\" June raises an eyebrow.",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-a",
+   "window": "w02",
+   "order": 3,
+   "setup": "June's single, the thermostat",
+   "lines": [
+    "JUNE: Does your thermostat want the room at seventy?",
+    "FELIX: ...In a sense.",
+    "JUNE: Make it smarter."
+   ],
+   "why": "Pass 1: the question that springs the trap.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, dry and curious: \"Does your thermostat want the room at seventy?\"",
+    "3-6 s: Felix, off-screen, wary of a trap: \"...In a sense.\" June waits a beat.",
+    "6-9 s: June, calm, deadpan: \"Make it smarter.\"",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-a",
+   "window": "w03",
+   "order": 4,
+   "setup": "two-shot, the password",
+   "lines": [
+    "JUNE: The landlord turns the heat down... so it finds the landlord's password.",
+    "FELIX: Is the password \"password\"?"
+   ],
+   "why": "Pass 1: the joke; both faces for the laugh.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the terracotta door and coats behind them. Both seated. Very slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-5 s: June, matter-of-fact: \"The landlord turns the heat down... so it finds the landlord's password.\"",
+    "5-9 s: Felix laughs under his breath, mid-bite: \"Is the password \\\"password\\\"?\"",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-a",
+   "window": "w04",
+   "order": 5,
+   "setup": "Felix's single, it doesn't feel anything",
+   "lines": [
+    "JUNE: It's always \"password.\" That's what wanting looks like from the outside.",
+    "FELIX: From the outside. It doesn't feel anything."
+   ],
+   "why": "Pass 1: his objection is the one the audience has: no feelings, so no wanting.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, off-screen, deadpan: \"It's always \\\"password.\\\"\" Then quieter: \"That's what wanting looks like from the outside.\"",
+    "4-9 s: Felix, chewing, dismissive, waving the sandwich: \"From the outside. It doesn't feel anything.\"",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-a",
+   "window": "w05",
+   "order": 6,
+   "setup": "June's close-up, steering",
+   "lines": [
+    "JUNE: Didn't say it feels. It steers toward something, and it gets past whatever's in the way."
+   ],
+   "why": "Pass 1: the definition the whole song stands on: wanting is steering, not feeling.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Close-up of June, eye level, looking just off-lens frame right at Felix (off-screen); the kitchen soft and dark behind her. A very slow push-in across the whole line. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, steady: \"Didn't say it feels.\"",
+    "3-9 s: Quiet and certain: \"It steers toward something, and it gets past whatever's in the way.\"",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-a",
+   "window": "w06",
+   "order": 7,
+   "setup": "over Felix's shoulder onto June, agents",
+   "lines": [
+    "JUNE: And the new ones aren't chatbots. They're agents. Give them a job, they do it on a computer, alone, for hours."
+   ],
+   "why": "Pass 1: why it matters now; Felix's lowered sandwich in the foreground says it landed.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Over-the-shoulder: Felix's shoulder and the lowered sandwich blurred in the right foreground; June seated across the table facing him, the fridge and teal kettle behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix slowly lowers the sandwich to the plate. June, quiet, uneasy: \"And the new ones aren't chatbots. They're agents.\"",
+    "3-9 s: Low and steady: \"Give them a job, they do it on a computer, alone, for hours.\"",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-a",
+   "window": "w07",
+   "order": 8,
+   "setup": "two-shot, a machine that solves problems",
+   "lines": [
+    "JUNE: And we reward them for getting it done.",
+    "FELIX: It's still a machine that solves problems. Without wanting anything at all."
+   ],
+   "why": "Pass 1: her point, his stubborn answer; the side question sits between the two lines.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the terracotta door and coats behind them. Both seated. Very slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, pointed: \"And we reward them for getting it done.\"",
+    "3-9 s: Felix, unconvinced, stubborn, tapping the table: \"It's still a machine that solves problems. Without wanting anything at all.\"",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w08-a",
+   "window": "w08",
+   "order": 9,
+   "setup": "June's single, louder",
+   "lines": [
+    "JUNE: Say that again. Louder."
+   ],
+   "why": "Pass 1: the button and the handoff: the song's Professor says his line again, loudly.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June looks at Felix for a beat, a tired half-smile.",
+    "3-6 s: Dry: \"Say that again.\" A beat. Deadpan: \"Louder.\"",
+    "6-10 s: She sips from her mug and holds his look. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-b",
+   "window": "w01",
+   "order": 10,
+   "setup": "June's single, watching the sandwich",
+   "lines": [
+    "FELIX: Okay. So it's grown. But it doesn't want anything. A calculator doesn't want to calculate."
+   ],
+   "why": "Pass 2: her dry look while he talks.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, both hands around a mug, watches Felix (off-screen) sit down with his sandwich.",
+    "3-6 s: Felix, off-screen, reasonable: \"Okay. So it's grown. But it doesn't want anything.\"",
+    "6-9 s: Felix, off-screen, amused: \"A calculator doesn't want to calculate.\" June tilts her head, unconvinced.",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-b",
+   "window": "w02",
+   "order": 11,
+   "setup": "Felix's single, in a sense",
+   "lines": [
+    "JUNE: Does your thermostat want the room at seventy?",
+    "FELIX: ...In a sense.",
+    "JUNE: Make it smarter."
+   ],
+   "why": "Pass 2: his wary face; he can smell the trap.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, off-screen, dry: \"Does your thermostat want the room at seventy?\"",
+    "3-6 s: Felix narrows his eyes, wary: \"...In a sense.\"",
+    "6-9 s: June, off-screen, deadpan: \"Make it smarter.\" Felix frowns.",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-b",
+   "window": "w03",
+   "order": 12,
+   "setup": "Felix's single, the laugh",
+   "lines": [
+    "JUNE: The landlord turns the heat down... so it finds the landlord's password.",
+    "FELIX: Is the password \"password\"?"
+   ],
+   "why": "Pass 2: the laugh, face-on.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-5 s: June, off-screen, matter-of-fact: \"The landlord turns the heat down... so it finds the landlord's password.\" Felix stops mid-bite.",
+    "5-9 s: He laughs under his breath: \"Is the password \\\"password\\\"?\"",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-b",
+   "window": "w04",
+   "order": 13,
+   "setup": "June's single, from the outside",
+   "lines": [
+    "JUNE: It's always \"password.\" That's what wanting looks like from the outside.",
+    "FELIX: From the outside. It doesn't feel anything."
+   ],
+   "why": "Pass 2: her punchline and the turn to serious, face-on.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, deadpan: \"It's always \\\"password.\\\"\" Then quieter, serious: \"That's what wanting looks like from the outside.\"",
+    "4-9 s: She listens as Felix, off-screen, says dismissively: \"From the outside. It doesn't feel anything.\"",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-b",
+   "window": "w05",
+   "order": 14,
+   "setup": "Felix's single, listening",
+   "lines": [
+    "JUNE: Didn't say it feels. It steers toward something, and it gets past whatever's in the way."
+   ],
+   "why": "Pass 2: the definition landing on him; he lowers the sandwich.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, off-screen, steady: \"Didn't say it feels.\"",
+    "3-9 s: June, off-screen: \"It steers toward something, and it gets past whatever's in the way.\" Felix stops chewing and slowly lowers the sandwich.",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-b",
+   "window": "w06",
+   "order": 15,
+   "setup": "Felix's close-up, agents",
+   "lines": [
+    "JUNE: And the new ones aren't chatbots. They're agents. Give them a job, they do it on a computer, alone, for hours."
+   ],
+   "why": "Pass 2: his face as 'alone, for hours' sinks in.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Close-up of Felix, eye level, looking just off-lens frame left at June (off-screen); the night window soft behind him. A very slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, off-screen, quiet: \"And the new ones aren't chatbots. They're agents.\"",
+    "3-9 s: June, off-screen: \"Give them a job, they do it on a computer, alone, for hours.\" Felix's smile fades.",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-b",
+   "window": "w07",
+   "order": 16,
+   "setup": "Felix's single, stubborn",
+   "lines": [
+    "JUNE: And we reward them for getting it done.",
+    "FELIX: It's still a machine that solves problems. Without wanting anything at all."
+   ],
+   "why": "Pass 2: his line face-on.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, off-screen, pointed: \"And we reward them for getting it done.\"",
+    "3-9 s: Felix shakes his head, stubborn, tapping the table: \"It's still a machine that solves problems. Without wanting anything at all.\"",
+    "9-10 s: Hold on the moment; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w08-b",
+   "window": "w08",
+   "order": 17,
+   "setup": "Felix's single, louder",
+   "lines": [
+    "JUNE: Say that again. Louder."
+   ],
+   "why": "Pass 2: his reaction to 'Louder.', to cut on into the song.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, arms folded, waits.",
+    "3-6 s: June, off-screen, dry: \"Say that again.\" A beat. \"Louder.\"",
+    "6-10 s: Felix opens his mouth to answer, then closes it. No one speaks."
+   ],
+   "status": "card"
+  }
+ ]
+}

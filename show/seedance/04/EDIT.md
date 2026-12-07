@@ -1,0 +1,81 @@
+# book-04 (Going Hard) in Seedance: edit map
+
+Same route and tools as book-01 ([show/seedance/01/EDIT.md](../01/EDIT.md)): the user presses Generate in Faceloom's Video Studio, and everything else is scripted here. Faceloom's acceptable-use policy forbids agents and browser automation, so no tool here touches Faceloom. Book-04's batch is in its own folder, `~/Downloads/seedance/book-04/`, not in `~/Downloads/seedance/batch/`.
+
+## Where things live
+
+| what | file |
+|---|---|
+| Look, characters, set, sound and avoid blocks; reference stills (shared with book-01) | `show/seedance/bible/bible.json`, `show/seedance/bible/*.jpg` |
+| Every shot: lines, setup, refs, props, camera, beats by second | `show/seedance/04/shots.json` |
+| Every take: settings, prompt hash, source file, verdict, the seconds used | `show/seedance/04/takes.jsonl` (made by `take.py`) |
+| The exact prompt of each take | `show/seedance/04/prompts/<prompt_sha>.txt` |
+| The cut: which take, which frames, in order | `show/seedance/04/edit.json` (24 fps frame numbers) |
+| Run sheet, raw takes, review sheets (not committed) | `out/seedance/04/batch.html`, `out/seedance/04/takes/`, `<take>-qa/` |
+
+## The loop
+
+```bash
+python3 tools/seedance/batch.py 04           # every shot in run order: ~/Downloads/seedance/book-04/04-<order>-<shot>/ (refs + prompt.txt) and out/seedance/04/batch.html
+python3 tools/seedance/card.py 04 w05-a      # or one shot's card (refs + prompt.txt in ~/Downloads/seedance/next/, prompt on the clipboard)
+python3 tools/seedance/watch.py 04 --all     # waits until downloads stop for 5 minutes, brings them into out/seedance/04/incoming/
+~/.venvs/iabied-align/bin/python tools/seedance/hear.py 04 <clips...>   # Whisper: which window each clip is, word times
+python3 tools/seedance/qa.py <take>          # sheet.png (1 fps), beats.png, audio.wav, probe.json
+python3 tools/seedance/take.py 04 <clip> w03-a   # files it as out/seedance/04/takes/w03-a-tNN.mp4 + a takes.jsonl line
+python3 tools/seedance/stitch.py show/seedance/04/edit.json out/seedance/04/going-hard-test.mp4
+```
+
+Which shot a clip is gets decided by its words (`hear.py`) and by looking at it (`qa.py`). Cut in pauses: Whisper puts a clip's first word at 0.0 s, so take real speech starts from `ffmpeg -i <take> -af silencedetect=noise=-38dB:d=0.3 -f null -`, and list the model's own camera cuts with `ffmpeg -i <take> -vf scdet=threshold=12 -f null -`.
+
+## Script v2 (draft, 2026-12-06; for the user's review)
+
+Built on `show/book/04-going-hard.md` (the voiced version, 51 s) and Chapter 3, "Learning to Want". It keeps everything that works: the thermostat that finds the landlord's password, "it's always password", the agents, the side question, and "Say that again. Louder." handing off to the song's Professor. Three changes:
+
+1. **A cold open with no words.** The ice cube from the Prologue, smaller now, and Felix's sandwich landing beside it: 45 minutes have passed and nobody has gone to bed.
+2. **Felix says the audience's objection out loud:** "It doesn't *feel* anything." The book is explicit that "want" here means outward behavior, steering to win, and says nothing either way about feelings ("between you and your dictionary"). In the voiced version that distinction was only implied by "from the outside".
+3. **June's definition becomes her answer to that objection:** "Didn't say it feels. It steers toward something, and it gets past whatever's in the way." It's the same idea as the song's "wanting is just what succeeding looks like from the outside".
+
+```
+(12:37 a.m. Close on the glass: the ice cube is smaller now. A plate with a towering sandwich lands beside it.
+ FELIX drops back into his chair. JUNE sits across from him with a mug.)
+FELIX: [settling in, reasonable] Okay. So it's grown. [confident] But it doesn't *want* anything.
+       [amused] A calculator doesn't want to calculate.
+JUNE:  [dry, curious] Does your thermostat want the room at seventy?
+FELIX: [wary of a trap] ...In a sense.
+JUNE:  [deadpan] Make it smarter. The landlord turns the heat down... so it finds the landlord's password.
+FELIX: [laughing under his breath] Is the password "password"?
+JUNE:  It's always "password." [quieter] That's what wanting looks like from the outside.
+FELIX: [chewing, dismissive] From the outside. It doesn't *feel* anything.
+JUNE:  Didn't say it feels. It steers toward something, and it gets past whatever's in the way.
+(FELIX lowers the sandwich.)
+JUNE:  [quiet, uneasy] And the new ones aren't chatbots. They're agents.
+       [low, steady] Give them a job, they do it on a computer, alone, for hours.
+JUNE:  [pointed] And we reward them for getting it done.
+   ? side real-case "Has that actually happened?"   (the side film, unchanged)
+FELIX: [unconvinced, stubborn] It's still a machine that solves problems. Without wanting anything at all.
+JUNE:  [a tired half-smile] Say that again. [deadpan] Louder.
+-> No. 04 Go Hard: the Professor, "Behold!..."
+```
+
+About 150 words, so about 60 s. If the user agrees, `show/book/04-going-hard.md` gets the two new lines and is re-voiced and re-timed (phase 1 of `docs/progress/seedance.md`).
+
+## Shots (run order)
+
+Pass 1 (1-9) is one shot per window plus the opening insert, enough to cut the whole scene once. Pass 2 (10-17) is coverage to cut between. June sits screen left looking right, Felix screen right looking left, as in book-01. Every camera says "no cuts" and every beat list ends with a silent second, because book-01's test cut found the model cutting inside clips and running lines into the clip's last frame.
+
+| window | lines | pass 1 | pass 2 |
+|---|---|---|---|
+| w01 | (insert) / So it's grown / a calculator | w01-d insert: ice cube, the sandwich lands; w01-a two-shot, Felix sits | w01-b June |
+| w02 | the thermostat / In a sense / Make it smarter | w02-a June | w02-b Felix |
+| w03 | the landlord's password / Is the password "password"? | w03-a two-shot | w03-b Felix, the laugh |
+| w04 | It's always "password" / from the outside / It doesn't feel anything | w04-a Felix | w04-b June |
+| w05 | Didn't say it feels / it steers toward something | w05-a June close-up | w05-b Felix, lowers the sandwich |
+| w06 | agents / alone, for hours | w06-a over Felix's shoulder onto June | w06-b Felix close-up |
+| w07 | we reward them / a machine that solves problems | w07-a two-shot | w07-b Felix |
+| w08 | Say that again. Louder. | w08-a June | w08-b Felix |
+
+## Recipes
+
+- **Retry one shot with a change:** edit that shot's `camera`, `props` or `beats` in `shots.json`, then `python3 tools/seedance/batch.py 04` (or `card.py 04 <shot>`).
+- **Change a line:** the shot's quoted `beats` and its `lines`; every shot in the window has the same lines.
+- **Keep each prompt under 2,000 characters** (`batch.py` flags anything longer). The shared table line in `props` is the easiest thing to shorten.
