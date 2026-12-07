@@ -1,0 +1,496 @@
+{
+ "_doc": "book-02 (So Far) as Seedance shots, the same shape as show/seedance/01/shots.json: one shot = one camera setup over one ~10 s window of the script (show/book/02-a-fable.md, lines kept word for word; '2015' is written out so it is spoken as 'twenty fifteen'). order = the batch's run order (1-9 pass 1, one shot per window plus the two inserts; 10-16 pass 2, coverage). June is seated the whole scene, so her full-figure still (holding the box) is left out of the refs.",
+ "scene": "book-02",
+ "title": "So Far",
+ "run_note": "1〜9 が1周目（各区間に1本ずつ＋インサート2本。これだけで場面が通ります）、10〜16 が2周目（編集で切り替えるための別アングル）。",
+ "test": {
+  "model": "Seedance 2",
+  "seconds": 10,
+  "resolution": "720p",
+  "aspect": "16:9"
+ },
+ "shots": [
+  {
+   "id": "w01-a",
+   "window": "w01",
+   "order": 1,
+   "setup": "two-shot, the chatbot",
+   "lines": [
+    "FELIX: I asked my chatbot who invented the sandwich. Abraham Lincoln. It cited a source."
+   ],
+   "why": "Pass 1: the establishing two-shot; twelve minutes after the Prologue, both seated, the joke on the phone.",
+   "refs": [
+    "june-face",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top); Felix holds his smartphone.",
+   "camera": "Side-on two-shot across the table at eye level: June seated on the left facing right, Felix seated on the right facing left, the glass with the ice cube between them, the terracotta door and coats behind. Both stay seated the whole time. Very slow push-in.",
+   "beats": [
+    "0-4 s: Felix, amused, scrolling his phone: \"I asked my chatbot who invented the sandwich.\" June sits slumped, chin on her hand, exhausted.",
+    "4-7 s: He stifles a laugh and turns the phone toward her: \"Abraham Lincoln.\"",
+    "7-10 s: Delighted: \"It cited a source.\" June doesn't laugh. She just looks at him."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-a",
+   "window": "w02",
+   "order": 2,
+   "setup": "June's single, write it in pencil",
+   "lines": [
+    "JUNE: Every year, the list of things it can't do gets shorter. Write that list in pencil.",
+    "FELIX: Pencil. Noted. But it's decades away."
+   ],
+   "why": "Pass 1: her dry answer, face-on.",
+   "refs": [
+    "june-face",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top); Felix holds his smartphone.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge with the child's drawings and the teal kettle soft behind her. Locked-off.",
+   "beats": [
+    "0-4 s: June, dry and tired, chin on her hand: \"Every year, the list of things it can't do gets shorter.\"",
+    "4-6 s: A beat. Deadpan: \"Write that list in pencil.\"",
+    "6-10 s: Felix, off-screen, playful: \"Pencil. Noted.\" Then breezy: \"But it's decades away.\" June raises an eyebrow."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-a",
+   "window": "w03",
+   "order": 3,
+   "setup": "over Felix's shoulder onto June, the timelines",
+   "lines": [
+    "JUNE: In twenty fifteen, the skeptics said centuries. Now the people building it say a few years.",
+    "FELIX: They're selling something."
+   ],
+   "why": "Pass 1: the turn from jokes to stakes; she lifts her head.",
+   "refs": [
+    "june-face",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top), and Felix's smartphone lying face-down.",
+   "camera": "Over-the-shoulder from behind Felix: his shoulder and the back of his head soft in the right foreground; June faces camera, looking at him; the fridge and the teal kettle behind her. Locked-off.",
+   "beats": [
+    "0-3 s: June lifts her chin from her hand. Calm, matter-of-fact: \"In twenty fifteen, the skeptics said centuries.\"",
+    "3-7 s: Quieter, uneasy: \"Now the people building it say a few years.\"",
+    "7-10 s: Felix's shoulder shifts as he waves it off with a scoff: \"They're selling something.\" June holds his look."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-a",
+   "window": "w04",
+   "order": 4,
+   "setup": "Felix's single, the smartest thing there is",
+   "lines": [
+    "JUNE: Maybe. Split the difference. You'd still start worrying tonight.",
+    "FELIX: And smarter than us? We're the smartest thing there is."
+   ],
+   "why": "Pass 1: his cocky comeback, face-on.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top), and Felix's smartphone lying face-down.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the big night window soft behind him. Locked-off.",
+   "beats": [
+    "0-5 s: June, off-screen, a tired shrug in her voice: \"Maybe. Split the difference. You'd still start worrying tonight.\" Felix's grin tightens.",
+    "5-7 s: Felix, incredulous, grinning: \"And smarter than us?\"",
+    "7-10 s: Cocky, leaning back with his arms spread: \"We're the smartest thing there is.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-a",
+   "window": "w05",
+   "order": 5,
+   "setup": "June's single, just a brain",
+   "lines": [
+    "JUNE: A hundred thousand years ago, would you have bet on us? No claws. No venom. Just a brain.",
+    "FELIX: And the brain won."
+   ],
+   "why": "Pass 1: the claws-and-venom line on her face; Felix's reply off-screen.",
+   "refs": [
+    "june-face",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top), and Felix's smartphone lying face-down.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge with the child's drawings and the teal kettle soft behind her. Locked-off.",
+   "beats": [
+    "0-4 s: June, thoughtful, unhurried: \"A hundred thousand years ago, would you have bet on us?\"",
+    "4-8 s: Dry: \"No claws. No venom.\" Softly, pointed, she taps her temple: \"Just a brain.\"",
+    "8-10 s: Felix, off-screen, a little smug: \"And the brain won.\" June holds his look."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-a",
+   "window": "w06",
+   "order": 6,
+   "setup": "June's close-up, predict and steer",
+   "lines": [
+    "JUNE: That's all intelligence is. See what's coming. Find the move that gets you where you want to go. Predict. Steer."
+   ],
+   "why": "Pass 1: the definition of intelligence, close, slow.",
+   "refs": [
+    "june-face",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top), and Felix's smartphone lying face-down.",
+   "camera": "Close-up of June at eye level, the teal kettle soft behind her. Slow push-in to a tight close-up as she leans in.",
+   "beats": [
+    "0-3 s: June leans in, quiet and clear: \"That's all intelligence is.\"",
+    "3-7 s: \"See what's coming. Find the move that gets you where you want to go.\"",
+    "7-10 s: Firm, slow, a pause between the words: \"Predict. Steer.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-a",
+   "window": "w07",
+   "order": 7,
+   "setup": "Felix's single, so far",
+   "lines": [
+    "FELIX: And nobody does it better than us.",
+    "JUNE: So far."
+   ],
+   "why": "Pass 1: his smile meets her last two words.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top), and Felix's smartphone lying face-down.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the big night window soft behind him. Locked-off.",
+   "beats": [
+    "0-4 s: Felix, pleased, settling back in his chair: \"And nobody does it better than us.\"",
+    "4-6 s: June, off-screen, softly, with quiet dread: \"So far.\"",
+    "6-10 s: Felix's smile fades. He looks down at the glass on the table. Silence; only the fridge hum."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-d",
+   "window": "w01",
+   "order": 8,
+   "setup": "insert, the phone",
+   "lines": [
+    "FELIX: I asked my chatbot who invented the sandwich. Abraham Lincoln. It cited a source."
+   ],
+   "why": "Pass 1: what he is laughing at, to cut into w01.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "Felix's hands in blue chambray cuffs hold a smartphone over the pale wood table; the screen shows a chat app with message bubbles, the text too small to read.",
+   "camera": "Close-up insert over Felix's shoulder onto the phone in his hands, shallow focus, warm pendant light. Locked-off.",
+   "beats": [
+    "0-4 s: His thumb scrolls the chat. Felix, off-screen, amused: \"I asked my chatbot who invented the sandwich.\"",
+    "4-7 s: The thumb stops; he stifles a laugh: \"Abraham Lincoln.\"",
+    "7-10 s: His thumb taps a tiny link under the reply. Delighted: \"It cited a source.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-b",
+   "window": "w07",
+   "order": 9,
+   "setup": "extreme close-up, the ice cube",
+   "lines": [
+    "JUNE: So far."
+   ],
+   "why": "Pass 1: the last image before No. 02 And Yet; the Prologue's ice cube, smaller now.",
+   "refs": [
+    "kitchen"
+   ],
+   "cast": [],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "A glass of water on the pale wood table with one small, half-melted ice cube floating in it.",
+   "camera": "Extreme close-up of the glass at table height, the ice cube in sharp focus, the night window's city lights a soft blur behind. Very slow push-in.",
+   "beats": [
+    "0-4 s: The small ice cube turns slowly in the water; a bead of condensation runs down the glass.",
+    "4-6 s: A woman's voice, off-screen, soft, with quiet dread: \"So far.\"",
+    "6-10 s: Hold on the ice cube. Silence; only a faint refrigerator hum."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-b",
+   "window": "w01",
+   "order": 10,
+   "setup": "June's single, not laughing",
+   "lines": [
+    "FELIX: I asked my chatbot who invented the sandwich. Abraham Lincoln. It cited a source."
+   ],
+   "why": "Pass 2: her deadpan for the chatbot joke.",
+   "refs": [
+    "june-face",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top); Felix holds his smartphone.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge with the child's drawings and the teal kettle soft behind her. Locked-off.",
+   "beats": [
+    "0-4 s: June sits slumped, chin on her hand, exhausted. Felix, off-screen, amused: \"I asked my chatbot who invented the sandwich.\"",
+    "4-7 s: Felix, off-screen, stifling a laugh: \"Abraham Lincoln.\" June's eyes slide toward him.",
+    "7-10 s: Felix, off-screen, delighted: \"It cited a source.\" June slowly blinks. She does not laugh."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-b",
+   "window": "w02",
+   "order": 11,
+   "setup": "Felix's single, the phone goes down",
+   "lines": [
+    "JUNE: Every year, the list of things it can't do gets shorter. Write that list in pencil.",
+    "FELIX: Pencil. Noted. But it's decades away."
+   ],
+   "why": "Pass 2: his \"Pencil. Noted.\" and the phone going face-down.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top); Felix holds his smartphone.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the big night window soft behind him. Locked-off.",
+   "beats": [
+    "0-6 s: Felix scrolls his phone, grinning, while June, off-screen, dry and tired, says: \"Every year, the list of things it can't do gets shorter. Write that list in pencil.\"",
+    "6-8 s: He sets the phone face-down on the table, playful: \"Pencil. Noted.\"",
+    "8-10 s: Breezy, confident: \"But it's decades away.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-b",
+   "window": "w03",
+   "order": 12,
+   "setup": "Felix's single, selling something",
+   "lines": [
+    "JUNE: In twenty fifteen, the skeptics said centuries. Now the people building it say a few years.",
+    "FELIX: They're selling something."
+   ],
+   "why": "Pass 2: his scoff, face-on.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top), and Felix's smartphone lying face-down.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the big night window soft behind him. Locked-off.",
+   "beats": [
+    "0-7 s: Felix listens, half-smiling, as June, off-screen, calm, says: \"In twenty fifteen, the skeptics said centuries. Now the people building it say a few years.\"",
+    "7-10 s: He scoffs and waves it off: \"They're selling something.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-b",
+   "window": "w04",
+   "order": 13,
+   "setup": "June's single, worrying tonight",
+   "lines": [
+    "JUNE: Maybe. Split the difference. You'd still start worrying tonight.",
+    "FELIX: And smarter than us? We're the smartest thing there is."
+   ],
+   "why": "Pass 2: her shrug, face-on.",
+   "refs": [
+    "june-face",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top), and Felix's smartphone lying face-down.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge with the child's drawings and the teal kettle soft behind her. Locked-off.",
+   "beats": [
+    "0-5 s: June shrugs, tired: \"Maybe. Split the difference.\" Dry, pointed: \"You'd still start worrying tonight.\"",
+    "5-10 s: She listens as Felix, off-screen, incredulous and grinning, says: \"And smarter than us? We're the smartest thing there is.\" She almost smiles."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-b",
+   "window": "w05",
+   "order": 14,
+   "setup": "Felix's single, the brain won",
+   "lines": [
+    "JUNE: A hundred thousand years ago, would you have bet on us? No claws. No venom. Just a brain.",
+    "FELIX: And the brain won."
+   ],
+   "why": "Pass 2: his smug reply, face-on.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top), and Felix's smartphone lying face-down.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the big night window soft behind him. Locked-off.",
+   "beats": [
+    "0-8 s: Felix listens, amused, as June, off-screen, thoughtful, says: \"A hundred thousand years ago, would you have bet on us? No claws. No venom. Just a brain.\"",
+    "8-10 s: Felix spreads his hands, a little smug: \"And the brain won.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-b",
+   "window": "w06",
+   "order": 15,
+   "setup": "Felix's close-up, listening",
+   "lines": [
+    "JUNE: That's all intelligence is. See what's coming. Find the move that gets you where you want to go. Predict. Steer."
+   ],
+   "why": "Pass 2: a reaction to cut into her long line.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top), and Felix's smartphone lying face-down.",
+   "camera": "Close-up of Felix at eye level, looking frame left toward June (off-screen), the night window soft behind him. Locked-off.",
+   "beats": [
+    "0-3 s: Felix listens, still, as June, off-screen, quiet and clear, says: \"That's all intelligence is.\"",
+    "3-7 s: June, off-screen: \"See what's coming. Find the move that gets you where you want to go.\" He tilts his head.",
+    "7-10 s: June, off-screen, firm and slow: \"Predict. Steer.\" His grin fades a little."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-c",
+   "window": "w07",
+   "order": 16,
+   "setup": "two-shot, so far",
+   "lines": [
+    "FELIX: And nobody does it better than us.",
+    "JUNE: So far."
+   ],
+   "why": "Pass 2: both of them for the last beat.",
+   "refs": [
+    "june-face",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's 'Offer of Employment' letter and a pen, a terracotta mug, a glass of water with one small half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top), and Felix's smartphone lying face-down.",
+   "camera": "Side-on two-shot across the table at eye level: June seated on the left facing right, Felix seated on the right facing left, the glass with the ice cube between them, the terracotta door and coats behind. Both stay seated the whole time. Locked-off.",
+   "beats": [
+    "0-4 s: Felix settles back in his chair, pleased: \"And nobody does it better than us.\"",
+    "4-6 s: June looks at the glass between them. Softly, with quiet dread: \"So far.\"",
+    "6-10 s: Felix's smile fades. Neither of them moves. Silence; only the fridge hum."
+   ],
+   "status": "card"
+  }
+ ]
+}
