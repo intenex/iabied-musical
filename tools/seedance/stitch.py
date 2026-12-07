@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Render a 16:9 dialogue edit from local takes. See show/seedance/01/EDIT.md.
 
+A cut may take its sound from another take: "audio_file" and "audio_in_frame" (same length as the
+picture). Use it for cutaways, so a sentence keeps one voice while the picture shows the listener.
+
 Frames in the edit count on the --fps timeline (default 24, the rate Seedance delivers, so no
 frame is duplicated or dropped). Each take is scaled to cover --size (default 1280x720) and
 centre-cropped, so takes of slightly different shapes (1256x720, 864x496) fill the frame.
@@ -26,6 +29,13 @@ def probe(path):
     return json.loads(result.stdout)["streams"]
 
 
+def find(edit, name):
+    path = edit.parent / name
+    if not path.exists():  # paths like out/seedance/01/takes/... are relative to the repo
+        path = ROOT / name
+    return path.resolve(strict=True)
+
+
 def render(edit, output, master_audio, fps=FPS, size=SIZE):
     FPS = fps
     width, height = (int(n) for n in size.lower().split("x"))
@@ -37,10 +47,7 @@ def render(edit, output, master_audio, fps=FPS, size=SIZE):
     inputs, filters, labels = [], [], []
     total = 0
     for index, cut in enumerate(cuts):
-        path = edit.parent / cut["file"]
-        if not path.exists():  # paths like out/seedance/01/takes/... are relative to the repo
-            path = ROOT / cut["file"]
-        path = path.resolve(strict=True)
+        path = find(edit, cut["file"])
         if path == output or master_audio == output:
             raise ValueError("Output must be separate from the source media")
         start, end = cut["in_frame"], cut["out_frame"]
@@ -52,20 +59,28 @@ def render(edit, output, master_audio, fps=FPS, size=SIZE):
             raise ValueError(f"Missing video in {path.name}")
         if video.get("duration") and end > round(float(video["duration"]) * FPS):
             raise ValueError(f"Cut extends beyond {path.name}")
+        v_in = len(inputs) // 2
         inputs.extend(["-i", str(path)])
         filters.append(
-            f"[{index}:v:0]setpts=PTS-STARTPTS,fps={FPS},trim=start_frame={start}:end_frame={end},"
+            f"[{v_in}:v:0]setpts=PTS-STARTPTS,fps={FPS},trim=start_frame={start}:end_frame={end},"
             f"setpts=PTS-STARTPTS,scale={width}:{height}:force_original_aspect_ratio=increase:"
             f"flags=lanczos,crop={width}:{height},setsar=1,format=yuv420p[v{index}]"
         )
         labels.append(f"[v{index}]")
         if master_audio is None:
+            # a cutaway can carry another take's sound (audio_file, audio_in_frame), so a line keeps one voice
+            a_path, a_start, a_in = path, start, v_in
+            if cut.get("audio_file"):
+                a_path, a_start = find(edit, cut["audio_file"]), cut["audio_in_frame"]
+                a_in = len(inputs) // 2
+                inputs.extend(["-i", str(a_path)])
+                streams = probe(a_path)
             if not any(s["codec_type"] == "audio" for s in streams):
-                raise ValueError(f"{path.name} needs dialogue audio or --master-audio")
+                raise ValueError(f"{a_path.name} needs dialogue audio or --master-audio")
             filters.append(
-                f"[{index}:a:0]aresample={RATE},aformat=channel_layouts=stereo,"
-                f"asetpts=PTS-STARTPTS,atrim=start_sample={start*(RATE//FPS)}:"
-                f"end_sample={end*(RATE//FPS)},asetpts=PTS-STARTPTS,"
+                f"[{a_in}:a:0]aresample={RATE},aformat=channel_layouts=stereo,"
+                f"asetpts=PTS-STARTPTS,atrim=start_sample={a_start*(RATE//FPS)}:"
+                f"end_sample={(a_start+end-start)*(RATE//FPS)},asetpts=PTS-STARTPTS,"
                 f"apad,atrim=end_sample={(end-start)*(RATE//FPS)},"
                 f"afade=t=in:d={EDGE_FADE},afade=t=out:st={(end-start)/FPS-EDGE_FADE:.4f}:d={EDGE_FADE}[a{index}]"
             )
@@ -75,7 +90,7 @@ def render(edit, output, master_audio, fps=FPS, size=SIZE):
                    + ("[video][audio]" if master_audio is None else "[video]"))
     if master_audio is not None:
         inputs.extend(["-i", str(master_audio)])
-        filters.append(f"[{len(cuts)}:a:0]aresample={RATE},atrim=end_sample={total*(RATE//FPS)},"
+        filters.append(f"[{len(inputs)//2 - 1}:a:0]aresample={RATE},atrim=end_sample={total*(RATE//FPS)},"
                        "asetpts=PTS-STARTPTS[audio]")
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as directory:

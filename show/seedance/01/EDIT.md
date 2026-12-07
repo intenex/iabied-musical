@@ -21,6 +21,8 @@ python3 tools/seedance/card.py 01 w01-a      # or one shot's card (refs + prompt
 python3 tools/seedance/watch.py 01           # waits for the user's next download in ~/Downloads, copies it to out/seedance/01/incoming/
 python3 tools/seedance/watch.py 01 --all     # or a whole batch: waits until downloads stop for 5 minutes, brings them all in
 ~/.venvs/iabied-align/bin/python tools/seedance/hear.py 01 <clips...>   # Whisper: which window each clip is, word times (<clip>.hear.json)
+python3 tools/seedance/intake.py 01         # the hourly check: every new clip in ~/Downloads/seedance/videos (by content), heard, filed with its own prompt, QA'd
+python3 tools/seedance/retake.py 01 w11-a w01-b --why "..."   # a retake set with today's prompts: ~/Downloads/seedance/retakes/book-01/rt-NN-<shot>/ + out/seedance/01/retakes.html
 python3 tools/seedance/qa.py <clip>          # sheet.png (1 fps), beats.png (each beat start), audio.wav, probe.json
 python3 tools/seedance/take.py 01 <clip> w03-a   # files it as out/seedance/01/takes/w03-a-tNN.mp4 + a takes.jsonl line
 ```
@@ -58,6 +60,7 @@ Pass 1 (1-14) is one shot per window plus the two inserts, enough to cut the who
 The cut is `show/seedance/01/edit.json`, an ordered JSON array. Each row names a take (from the repo root) and a half-open frame range on a 24 fps timeline, the rate Seedance delivers; `what` says what plays there.
 For example, `{"file":"out/seedance/01/takes/w01-a-t01.mp4","in_frame":36,"out_frame":86}` uses frames 36 through 85 (1.5 s to 3.58 s).
 To find a cut point, read the take's word times in `out/seedance/01/incoming/<clip>.hear.json` and cut in a pause. Whisper puts the first word of a clip at 0.0 s, so use `ffmpeg -i <take> -af silencedetect=noise=-38dB:d=0.3 -f null -` for where speech really starts.
+A cutaway can carry another take's sound: add `"audio_file"` and `"audio_in_frame"` to the row, so a sentence keeps one voice while the picture shows the listener (w06: Felix's face under June's "everyone dies").
 Some takes contain the model's own camera cuts (w01-a-t02 at 6.75 s, w01-d at 6.25 s, w05-a at 5.04 s and 6.88 s); `ffmpeg -i <take> -vf scdet=threshold=12 -f null -` lists them.
 Cut the insert and alternate angles into their dialogue windows so lines play once.
 Use the tail of the ice-cube shot to set the cut into Easy Call.
@@ -72,3 +75,12 @@ count and audio duration before replacing the output. Review the rendered joins 
 20 takes, all Seedance 2 at 720p (1256x720, 24 fps) except w01-a-t01 (864x496), made by the user's FaceLoom agent. The cut is 115.4 s, uses 19 of them (w01-a-t02 is unused) and plays every line of script v3 once, in order:
 pen insert, wide, Felix, June (w01); Felix, then the two-shot where the box lands (w02); two-shot, June (w03); June, Felix, June (w04); then one take per window from w05 to w11; June, then the ice cube melting to an empty glass for the last line (w12).
 Known problems: each take has its own voices, so June and Felix sound a little different from cut to cut; the sets behind the singles and the wides don't match; June walks in twice (w01 and w02-b, so only the box landing of w02-b is used); Felix's "Everyone." and June's echo run together (w07-a); there is a 3 s pause in w07-a before "This is how I take care of her".
+
+## Props that must hold in every shot (2026-12-07)
+
+The model left out the vest and the ice cube although the prompts named them (June's box held binders in w01-a, w01-b and w02-b; no glass before w10 had ice; w11-a, the ice-cube shot, had none). Every book-01 shot's `props` now says it in plain words: June's box always shows her folded charcoal fleece vest on top, one sleeve over the edge; Felix's tall clear glass always has one big ice cube floating in it (half-melted from w11 on). Retakes for the shots in the cut that break this: `python3 tools/seedance/retake.py 01 w11-a w01-b w01-a w02-b w05-a w07-a w08-a`, with the settings of the takes already in the cut (`retake_settings` in shots.json: Seedance 2, 720p).
+Never write the retake set into ~/Downloads/seedance/batch: the user's FaceLoom agent reads that folder.
+
+## Test cut 2 (2026-12-07)
+
+The seven pass-2 takes (w06-b to w12-c) are in: Felix's face for "everyone dies" (June's sound runs on from w06-a), a silent Felix beat in place of most of w07's 3 s pause, June's single for "Then give me till nine", the two-shot for "Then they go back to their desks" and for June's "No.", the whole ice-cube exchange on the w11-b insert (the only glass with a visible cube), and Felix's own "Nobody could tell you that" and no-answer before the cube melts. 29 cuts, 114.0 s; every line once, in order (checked with hear.py on the render).
