@@ -7,6 +7,11 @@
     "resolution": "480p",
     "aspect": "16:9"
   },
+  "retake_settings": {
+    "model": "Seedance 2",
+    "resolution": "720p",
+    "_why": "match the takes already in the cut (the FaceLoom agent made them with Seedance 2 at 720p)"
+  },
   "shots": [
     {
       "id": "w01-a",
@@ -29,12 +34,12 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: an 'Offer of Employment' letter, a pen, a terracotta mug, a glass of water with an ice cube.",
-      "camera": "One continuous wide shot, no cuts, framed like @4: from behind Felix's right shoulder, the front door in the background left. Locked-off, slow push-in.",
+      "props": "On the table: an 'Offer of Employment' letter, a pen, a terracotta mug, Felix's tall clear glass of water with one big ice cube floating in it, in plain view.",
+      "camera": "One continuous wide shot, no cuts, like @4: from behind Felix's right shoulder, the front door in the background left. Locked-off, slow push-in.",
       "beats": [
-        "0-3 s: Felix's pen hovers over the signature line. The front door opens; June steps in hugging a cardboard box (a succulent pokes out). June, firm, breathless: \"Don't sign that.\"",
-        "3-6 s: Felix freezes, lowers the pen and whispers, glancing down the hallway: \"June. It's midnight. Ada's asleep.\"",
-        "6-10 s: June nudges the door shut with her heel and steps toward the table. Deadpan: \"You texted me eleven exclamation marks.\" Felix breaks into a sheepish grin."
+        "0-3 s: Felix's pen hovers over the signature line. The front door opens; June steps in hugging her cardboard box, the charcoal fleece vest folded on top. June, firm, breathless: \"Don't sign that.\"",
+        "3-6 s: Felix freezes, lowers the pen, glances down the hallway and whispers: \"June. It's midnight. Ada's asleep.\"",
+        "6-10 s: June heels the door shut and steps to the table. Deadpan: \"You texted me eleven exclamation marks.\" Felix breaks into a sheepish grin."
       ],
       "status": "card",
       "order": 1,
@@ -63,7 +68,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "Felix holds the 'Offer of Employment' letter; on the table: a terracotta mug, a glass of water with an ice cube.",
+      "props": "Felix holds the 'Offer of Employment' letter; on the table: a terracotta mug, Felix's tall clear glass of water with one big ice cube floating in it, in plain view.",
       "camera": "Medium close-up of Felix at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Slow push-in.",
       "beats": [
         "0-4 s: Felix can't stop grinning. Excited, keeping his voice down: \"Galvanic wants me.\"",
@@ -98,8 +103,8 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
-      "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the terracotta door and coats behind them. June standing at the left end of the table, Felix seated. Locked-off.",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
+      "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the terracotta door and coats behind them. June standing, Felix seated. Locked-off.",
       "beats": [
         "0-3 s: June pats the vest on her box. Dry: \"Everybody gets the vest. I have three.\"",
         "3-5 s: Felix's grin falls; he looks at the box. Quietly: \"...Is that your desk?\"",
@@ -131,7 +136,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Medium close-up of June at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Locked-off.",
       "beats": [
         "0-2 s: June pulls out the chair and sits, exhausted.",
@@ -166,7 +171,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Over-the-shoulder: June's shoulder and bun blurred in the left foreground; Felix seated across the table facing her, the night window behind him. Locked-off.",
       "beats": [
         "0-2 s: June nods at his letter. Quiet: \"So is yours.\"",
@@ -196,7 +201,7 @@
         "june"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Close-up of June, eye level, looking just off-lens frame right at Felix (off-screen); the kitchen soft and dark behind her. A very slow push-in across the whole line.",
       "beats": [
         "0-10 s: Steady, quiet, deadly serious, every word placed: \"If anyone builds a mind smarter than every one of us, at everything, built the way we build AI now: everyone dies.\" She doesn't look away at the end."
@@ -229,7 +234,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the terracotta door and coats behind them. Both seated. Very slow push-in.",
       "beats": [
         "0-2 s: Felix, in flat disbelief: \"Everyone.\"",
@@ -263,7 +268,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Over-the-shoulder: June's shoulder and bun blurred in the left foreground; Felix seated across the table facing her, the night window behind him. Locked-off.",
       "beats": [
         "0-2 s: June, back to camera in the foreground, urgent: \"Then give me till nine.\"",
@@ -296,7 +301,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Medium close-up of June at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Very slow push-in.",
       "beats": [
         "0-2 s: Calm: \"Ask them the odds.\"",
@@ -329,7 +334,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Medium close-up of Felix at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off.",
       "beats": [
         "0-5 s: Felix leans in, pointing at her, confident: \"Okay, but you say it like it's certain. You can't even tell me when.\"",
@@ -364,10 +369,10 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small, half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
-      "camera": "Side-on two-shot across the table from a slightly low angle, the glass of water in the centre foreground between them; June on the left, Felix on the right. Locked-off.",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one half-melted ice cube still floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
+      "camera": "Side-on two-shot across the table from a slightly low angle, Felix's glass in the centre foreground between them, its ice cube in plain view; June on the left, Felix on the right. Locked-off.",
       "beats": [
-        "0-3 s: June nods at the glass in front of Felix. Calm: \"Your ice cube. Will it melt?\"",
+        "0-3 s: June nods at the ice cube in Felix's glass. Calm: \"Your ice cube. Will it melt?\"",
         "3-5 s: Felix glances at it and scoffs: \"...Obviously.\"",
         "5-10 s: June, quick and intense: \"Which corner goes first? What second is it gone?\" Felix opens his mouth and finds nothing."
       ],
@@ -397,7 +402,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small, half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one half-melted ice cube still floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Medium close-up of June at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Very slow push-in.",
       "beats": [
         "0-3 s: Felix, off-screen, faltering: \"Nobody could tell you that.\"",
@@ -483,7 +488,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "June hugs a cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "June hugs her cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Medium close-up of June just inside the front door, eye level, looking frame right toward Felix (off-screen); the terracotta door and coats soft behind her. Locked-off.",
       "beats": [
         "0-3 s: June, a little breathless, firm: \"Don't sign that.\"",
@@ -515,7 +520,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: an 'Offer of Employment' letter, a pen, a terracotta mug, a glass of water with an ice cube.",
+      "props": "On the table: an 'Offer of Employment' letter, a pen, a terracotta mug, Felix's tall clear glass of water with one big ice cube floating in it, in plain view.",
       "camera": "Medium close-up of Felix at the table, eye level, three-quarter view looking frame left toward the door (off-screen); the night window soft behind him. Locked-off.",
       "beats": [
         "0-3 s: Felix, pen over the letter, about to sign. June, off-screen, says firmly: \"Don't sign that.\" He freezes.",
@@ -548,7 +553,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: a terracotta mug, a glass of water with an ice cube. June carries a cardboard box: a succulent, a laptop, and a folded charcoal fleece vest on top.",
+      "props": "On the table: a terracotta mug, Felix's tall clear glass of water with one big ice cube floating in it, in plain view. June carries her cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Wide two-shot at eye level: June on the left walking from the door toward the table, Felix seated on the right with the letter. Locked-off.",
       "beats": [
         "0-8 s: Felix, grinning, holds up the letter: \"Galvanic wants me. I'd be building the computers for the smartest AI on Earth. And there's a fleece vest.\" June crosses to the table with her box, unimpressed.",
@@ -580,7 +585,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Medium close-up of June standing at the table, eye level, looking down frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Locked-off.",
       "beats": [
         "0-3 s: June pats the folded vest on her box. Dry: \"Everybody gets the vest. I have three.\"",
@@ -612,7 +617,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Medium close-up of Felix at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Slow push-in.",
       "beats": [
         "0-5 s: June, off-screen, flat: \"I quit today. Walked away from three years of stock.\" Felix's smile drains away; he sets the letter down.",
@@ -641,7 +646,7 @@
         "june"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Close-up of Felix, eye level, looking just off-lens frame left at June (off-screen); the night window soft behind him. A very slow push-in.",
       "beats": [
         "0-10 s: Felix listens in silence, lips closed, while June, off-screen, says slowly: \"If anyone builds a mind smarter than every one of us, at everything, built the way we build AI now: everyone dies.\" His half-smile fades; he swallows."
@@ -671,7 +676,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Medium close-up of Felix at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off.",
       "beats": [
         "0-2 s: In flat disbelief: \"Everyone.\"",
@@ -703,7 +708,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Medium close-up of June at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Locked-off.",
       "beats": [
         "0-2 s: Urgent, leaning in: \"Then give me till nine.\"",
@@ -737,7 +742,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the terracotta door and coats behind them. Both seated. Locked-off.",
       "beats": [
         "0-2 s: June, calm: \"Ask them the odds.\"",
@@ -773,7 +778,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with an ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one big ice cube floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the terracotta door and coats behind them. Both seated. Locked-off.",
       "beats": [
         "0-5 s: Felix leans in, pointing at her: \"Okay, but you say it like it's certain. You can't even tell me when.\"",
@@ -834,7 +839,7 @@
         "felix"
       ],
       "set": "kitchen",
-      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small, half-melted ice cube, and June's cardboard box (a succulent and a folded charcoal fleece vest on top).",
+      "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, his tall clear glass of water with one half-melted ice cube still floating in it, in plain view, and June's cardboard box (a succulent and, on top in plain view, her folded charcoal fleece vest, one sleeve over the edge).",
       "camera": "Medium close-up of Felix at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Very slow push-in.",
       "beats": [
         "0-3 s: Defensive, faltering: \"Nobody could tell you that.\"",
