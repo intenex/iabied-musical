@@ -1,0 +1,553 @@
+{
+ "_doc": "book-03 (The Greenhouse) as Seedance shots, script v2 (show/seedance/03/SCRIPT.md). One shot = one camera setup over one ~10 s window. Same fields as show/seedance/01/shots.json: refs = bible refs in upload order; cast and set = bible blocks; props = what is on set at this moment; beats = the action by second; camera = the setup and move; order = the batch's run order (1-9 pass 1: one shot per window plus two inserts; 10-17 pass 2: coverage); voices = who speaks, on or off screen; settings = per-shot overrides of `test`.",
+ "scene": "book-03",
+ "test": {
+  "model": "Seedance 2.5",
+  "seconds": 10,
+  "resolution": "480p",
+  "aspect": "16:9"
+ },
+ "run_note": "1〜9 が1周目（各区間に1本ずつ＋インサート2本。これだけで場面が通ります）、10〜17 が2周目（編集で切り替えるための別アングル）。",
+ "shots": [
+  {
+   "id": "w01-a",
+   "window": "w01",
+   "order": 1,
+   "setup": "wide master, 12:19 a.m.",
+   "lines": [
+    "FELIX: Say it gets smart. It's still a program. Somebody wrote it. It does something weird, they open the code and fix the line."
+   ],
+   "why": "Pass 1: the whole kitchen, both of them; his objection while he builds a sandwich.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the counter: open jars of peanut butter and grape jelly, a plate, a butter knife. On the table: June's cardboard box (a small potted succulent, a folded fleece vest), the offer letter, a terracotta mug, a glass of water with a small half-melted ice cube.",
+   "camera": "One continuous wide shot, no cuts, the whole kitchen framed like @4: June at the table in the foreground right, Felix at the counter in the background left. Locked-off, very slow push-in.",
+   "beats": [
+    "0-4 s: Felix slaps peanut butter on a slice of bread, mouth full, casual: \"Say it gets smart. It's still a program.\"",
+    "4-7 s: He points the butter knife at June, confident: \"Somebody wrote it.\" June watches, chin on her hand.",
+    "7-10 s: He spreads jelly with a flourish: \"It does something weird, they open the code and fix the line.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-a",
+   "window": "w02",
+   "order": 2,
+   "setup": "two-shot, June at the table, Felix at the counter",
+   "lines": [
+    "JUNE: What line?",
+    "FELIX: The line that's doing the weird thing.",
+    "JUNE: There isn't one. Nobody wrote it."
+   ],
+   "why": "Pass 1: the first push-back; both faces in one frame.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the counter: open jars of peanut butter and grape jelly, a plate, a butter knife. On the table: June's cardboard box (a small potted succulent, a folded fleece vest), the offer letter, a terracotta mug, a glass of water with a small half-melted ice cube.",
+   "camera": "Medium two-shot from beside the table: June seated in the foreground left, in profile; Felix at the counter in the background right, facing her, knife in hand. Locked-off.",
+   "beats": [
+    "0-3 s: June, dry and patient: \"What line?\"",
+    "3-6 s: Felix shrugs, like it's obvious: \"The line that's doing the weird thing.\"",
+    "6-10 s: June shakes her head, tired: \"There isn't one.\" Then quiet and serious: \"Nobody wrote it.\" Felix stops spreading."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-a",
+   "window": "w03",
+   "order": 3,
+   "setup": "two-shot over June, the plant",
+   "lines": [
+    "FELIX: I build the computers it runs on. Somebody wrote it.",
+    "JUNE: You build the greenhouse. Nobody builds the plant."
+   ],
+   "why": "Pass 1: the chapter's thesis as a picture: she turns the succulent toward him.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the counter: open jars of peanut butter and grape jelly, a plate, a butter knife. On the table: June's cardboard box (a small potted succulent, a folded fleece vest), the offer letter, a terracotta mug, a glass of water with a small half-melted ice cube.",
+   "camera": "Medium two-shot from behind June's left shoulder toward Felix at the counter; the succulent in its pot on the table in the foreground. Slow push-in.",
+   "beats": [
+    "0-4 s: Felix, a bit defensive, gestures with his sandwich: \"I build the computers it runs on. Somebody wrote it.\"",
+    "4-10 s: June lifts the little succulent from her box and turns the pot toward him. Gently, pointed: \"You build the greenhouse. Nobody builds the plant.\" Felix looks at the plant."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-a",
+   "window": "w04",
+   "order": 4,
+   "setup": "June's single, it starts as random numbers",
+   "lines": [
+    "FELIX: Go on.",
+    "JUNE: It starts as billions of random numbers. Show it some text, \"peanut butter and...\", and it guesses the next word."
+   ],
+   "why": "Pass 1: her explanation, face-on; Felix's \"Go on.\" off-screen.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: June's cardboard box (a small potted succulent, a folded fleece vest), the offer letter, a terracotta mug, a glass of water with a small half-melted ice cube.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame left toward Felix (off-screen); the big night window soft behind her. Slow push-in.",
+   "beats": [
+    "0-2 s: Felix's voice, off-screen, chewing, intrigued: \"Go on.\"",
+    "2-6 s: June, calm, keeping her voice down: \"It starts as billions of random numbers.\"",
+    "6-10 s: She nods toward his sandwich (off-screen): \"Show it some text, 'peanut butter and', and it guesses the next word.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-a",
+   "window": "w05",
+   "order": 5,
+   "setup": "two-shot across the table, the giraffe",
+   "lines": [
+    "JUNE: First guess: \"giraffe.\"",
+    "JUNE: So a program nudges every number a hair toward \"jelly.\" Do that for trillions of words. That's training."
+   ],
+   "why": "Pass 1: training as a joke you can see: the wrong guess, then the nudge toward 'jelly'.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix has his peanut-butter-and-jelly sandwich on a plate in front of him. On the table: June's cardboard box (a small potted succulent, a folded fleece vest), the offer letter, a terracotta mug, a glass of water with a small half-melted ice cube.",
+   "camera": "Medium two-shot across the table, both seated facing each other in profile, June frame left, Felix frame right; the pendant lamp glowing above, the night window behind. Locked-off.",
+   "beats": [
+    "0-3 s: June, deadpan: \"First guess: 'giraffe'.\" Felix snorts mid-bite.",
+    "3-7 s: June, patient: \"So a program nudges every number a hair toward 'jelly'.\" Felix lifts his sandwich and looks at it.",
+    "7-10 s: June: \"Do that for trillions of words. That's training.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-a",
+   "window": "w06",
+   "order": 6,
+   "setup": "June's close-up, it talks",
+   "lines": [
+    "FELIX: And?",
+    "JUNE: And it talks. Nobody wrote that. And nobody can read those numbers and tell you why."
+   ],
+   "why": "Pass 1: the scene's serious turn, close (the master script's @shot close JUNE).",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: June's cardboard box (a small potted succulent, a folded fleece vest), the offer letter, a terracotta mug, a glass of water with a small half-melted ice cube.",
+   "camera": "Close-up of June's face, eye level, looking just off-lens toward Felix; the night window dark and soft behind her. Very slow push-in.",
+   "beats": [
+    "0-2 s: Felix's voice, off-screen, impatient, mouth full: \"And?\"",
+    "2-5 s: June, quiet, a little eerie: \"And it talks.\" Hushed: \"Nobody wrote that.\"",
+    "5-10 s: Serious and slow, holding his eyes: \"And nobody can read those numbers and tell you why.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-a",
+   "window": "w07",
+   "order": 7,
+   "setup": "two-shot across the table, the chatbot",
+   "lines": [
+    "FELIX: It's still just predicting the next word.",
+    "JUNE: Once upon a...",
+    "FELIX: Time.",
+    "JUNE: Congratulations. You're a chatbot."
+   ],
+   "why": "Pass 1: the button, and the handoff into song 03's 'Once upon a ti—'.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix has his peanut-butter-and-jelly sandwich on a plate in front of him. On the table: June's cardboard box (a small potted succulent, a folded fleece vest), the offer letter, a terracotta mug, a glass of water with a small half-melted ice cube.",
+   "camera": "Medium two-shot across the table, both seated in profile, June frame left, Felix frame right; the pendant lamp above. Locked-off, a slow push-in on the last line.",
+   "beats": [
+    "0-3 s: Felix, skeptical, chewing, unimpressed: \"It's still just predicting the next word.\"",
+    "3-5 s: June, deadpan, baiting him: \"Once upon a...\" Felix, quick, automatic: \"Time.\"",
+    "5-7 s: A beat. Felix freezes mid-chew as he realises.",
+    "7-10 s: June, bone-dry: \"Congratulations. You're a chatbot.\" Felix stares at his sandwich."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-d",
+   "window": "w01",
+   "order": 8,
+   "setup": "insert, the sandwich",
+   "lines": [
+    "FELIX: Say it gets smart. It's still a program."
+   ],
+   "why": "Pass 1: the scene's first image, like book-01's pen.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the counter: a plate with a slice of bread, open jars of peanut butter and grape jelly, a butter knife; a man's hand in a rolled-up blue chambray sleeve.",
+   "camera": "Close insert, top-down at a slight angle, on the counter under warm light. Locked-off.",
+   "beats": [
+    "0-4 s: The knife scoops peanut butter and spreads it across the bread in one big swoop.",
+    "4-7 s: A man's voice, off-screen, mouth full, casual: \"Say it gets smart. It's still a program.\"",
+    "7-10 s: The knife dips into the jelly jar. Hold."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-d",
+   "window": "w03",
+   "order": 9,
+   "setup": "insert, the succulent",
+   "lines": [
+    "JUNE: You build the greenhouse. Nobody builds the plant."
+   ],
+   "why": "Pass 1: the greenhouse line on the plant itself.",
+   "refs": [
+    "june-face",
+    "kitchen"
+   ],
+   "cast": [],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the pale wood table: a small succulent in a terracotta pot beside a cardboard box; a woman's hand in an oatmeal knit cardigan sleeve.",
+   "camera": "Close insert at table height, the succulent sharp, the kitchen soft and warm behind it. Very slow push-in.",
+   "beats": [
+    "0-3 s: A woman's hand lifts the little succulent out of the box and sets it on the table.",
+    "3-7 s: She turns the pot slowly toward camera. Her voice, off-screen, gentle and pointed: \"You build the greenhouse.\"",
+    "7-10 s: \"Nobody builds the plant.\" Hold on the plant, a leaf catching the lamp light."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-b",
+   "window": "w01",
+   "order": 10,
+   "setup": "Felix's single at the counter",
+   "lines": [
+    "FELIX: Say it gets smart. It's still a program. Somebody wrote it. It does something weird, they open the code and fix the line."
+   ],
+   "why": "Pass 2: his objection face-on.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the counter: open jars of peanut butter and grape jelly, a plate, a butter knife.",
+   "camera": "Medium shot of Felix at the counter, eye level, three-quarter view, looking frame right toward June (off-screen); sage cabinets, white tiles and the teal kettle soft behind him. Slow push-in.",
+   "beats": [
+    "0-4 s: Felix slaps peanut butter on bread, mouth full, casual: \"Say it gets smart. It's still a program.\"",
+    "4-7 s: He points the butter knife toward June (off-screen), confident: \"Somebody wrote it.\"",
+    "7-10 s: He spreads jelly with a flourish: \"It does something weird, they open the code and fix the line.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-b",
+   "window": "w02",
+   "order": 11,
+   "setup": "June's single at the table",
+   "lines": [
+    "JUNE: What line?",
+    "FELIX: The line that's doing the weird thing.",
+    "JUNE: There isn't one. Nobody wrote it."
+   ],
+   "why": "Pass 2: her side of the push-back.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: June's cardboard box (a small potted succulent, a folded fleece vest), the offer letter, a terracotta mug, a glass of water with a small half-melted ice cube.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame left toward Felix (off-screen); the big night window soft behind her. Locked-off.",
+   "beats": [
+    "0-3 s: June, dry and patient: \"What line?\"",
+    "3-6 s: Felix's voice, off-screen, like it's obvious: \"The line that's doing the weird thing.\" June looks at him, unimpressed.",
+    "6-10 s: June: \"There isn't one.\" Quiet and serious: \"Nobody wrote it.\""
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-b",
+   "window": "w03",
+   "order": 12,
+   "setup": "Felix's single, defensive",
+   "lines": [
+    "FELIX: I build the computers it runs on. Somebody wrote it.",
+    "JUNE: You build the greenhouse. Nobody builds the plant."
+   ],
+   "why": "Pass 2: his defence, and his face when the greenhouse line lands.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the counter: open jars of peanut butter and grape jelly, a plate, a butter knife.",
+   "camera": "Medium shot of Felix at the counter, eye level, three-quarter view, looking frame right toward June (off-screen); sage cabinets, white tiles and the teal kettle soft behind him. Slow push-in.",
+   "beats": [
+    "0-4 s: Felix, a bit defensive, sandwich in hand: \"I build the computers it runs on. Somebody wrote it.\"",
+    "4-10 s: June's voice, off-screen, gentle and pointed: \"You build the greenhouse. Nobody builds the plant.\" Felix opens his mouth to answer, doesn't, and glances down toward the plant (off-screen)."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-b",
+   "window": "w04",
+   "order": 13,
+   "setup": "Felix's single at the table, listening",
+   "lines": [
+    "FELIX: Go on.",
+    "JUNE: It starts as billions of random numbers. Show it some text, \"peanut butter and...\", and it guesses the next word."
+   ],
+   "why": "Pass 2: him listening, to cut into her explanation.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix has his peanut-butter-and-jelly sandwich on a plate in front of him.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame right toward June (off-screen); the counter and sage cabinets soft behind him. Locked-off.",
+   "beats": [
+    "0-2 s: Felix sits down with his sandwich, chewing, intrigued despite himself: \"Go on.\"",
+    "2-10 s: June's voice, off-screen, calm: \"It starts as billions of random numbers. Show it some text, 'peanut butter and', and it guesses the next word.\" Felix stops chewing and looks at his sandwich."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-b",
+   "window": "w05",
+   "order": 14,
+   "setup": "Felix's single, the giraffe",
+   "lines": [
+    "JUNE: First guess: \"giraffe.\"",
+    "JUNE: So a program nudges every number a hair toward \"jelly.\" Do that for trillions of words. That's training."
+   ],
+   "why": "Pass 2: his snort, close.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix has his peanut-butter-and-jelly sandwich on a plate in front of him.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame right toward June (off-screen); the counter and sage cabinets soft behind him. Locked-off.",
+   "beats": [
+    "0-3 s: June's voice, off-screen, deadpan: \"First guess: 'giraffe'.\" Felix snorts mid-bite and covers his mouth.",
+    "3-7 s: June's voice: \"So a program nudges every number a hair toward 'jelly'.\" Felix holds up the sandwich, considering it.",
+    "7-10 s: June's voice: \"Do that for trillions of words. That's training.\" Felix nods slowly, chewing."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-b",
+   "window": "w06",
+   "order": 15,
+   "setup": "Felix's single, it lands",
+   "lines": [
+    "FELIX: And?",
+    "JUNE: And it talks. Nobody wrote that. And nobody can read those numbers and tell you why."
+   ],
+   "why": "Pass 2: the joke going out of his face.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix has his peanut-butter-and-jelly sandwich on a plate in front of him.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame right toward June (off-screen); the counter and sage cabinets soft behind him. Very slow push-in.",
+   "beats": [
+    "0-2 s: Felix, impatient, mouth full: \"And?\"",
+    "2-5 s: June's voice, off-screen, quiet: \"And it talks. Nobody wrote that.\" Felix stops chewing.",
+    "5-10 s: June's voice, slow: \"And nobody can read those numbers and tell you why.\" Felix swallows; the grin is gone."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-b",
+   "window": "w07",
+   "order": 16,
+   "setup": "Felix's single, 'Time.'",
+   "lines": [
+    "FELIX: It's still just predicting the next word.",
+    "JUNE: Once upon a...",
+    "FELIX: Time.",
+    "JUNE: Congratulations. You're a chatbot."
+   ],
+   "why": "Pass 2: his autocomplete and the freeze, close.",
+   "refs": [
+    "felix",
+    "kitchen"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix has his peanut-butter-and-jelly sandwich on a plate in front of him.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame right toward June (off-screen); the counter and sage cabinets soft behind him. Locked-off.",
+   "beats": [
+    "0-3 s: Felix, skeptical, chewing: \"It's still just predicting the next word.\"",
+    "3-5 s: June's voice, off-screen, deadpan: \"Once upon a...\" Felix, instantly: \"Time.\"",
+    "5-7 s: He freezes mid-chew, realising.",
+    "7-10 s: June's voice: \"Congratulations. You're a chatbot.\" Felix slowly lowers his sandwich."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-c",
+   "window": "w07",
+   "order": 17,
+   "setup": "June's single, deadpan",
+   "lines": [
+    "FELIX: It's still just predicting the next word.",
+    "JUNE: Once upon a...",
+    "FELIX: Time.",
+    "JUNE: Congratulations. You're a chatbot."
+   ],
+   "why": "Pass 2: her timing on the button.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: June's cardboard box (a small potted succulent, a folded fleece vest), the offer letter, a terracotta mug, a glass of water with a small half-melted ice cube.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame left toward Felix (off-screen); the big night window soft behind her. Locked-off.",
+   "beats": [
+    "0-3 s: Felix's voice, off-screen: \"It's still just predicting the next word.\" June, deadpan, one eyebrow up.",
+    "3-5 s: June, baiting: \"Once upon a...\" Felix's voice, instantly: \"Time.\"",
+    "5-7 s: June lets a beat pass, perfectly still.",
+    "7-10 s: Bone-dry: \"Congratulations. You're a chatbot.\" The smallest smile."
+   ],
+   "status": "card"
+  }
+ ]
+}
