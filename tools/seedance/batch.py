@@ -4,9 +4,11 @@
     python3 tools/seedance/batch.py 04
 
 Writes:
-  ~/Downloads/seedance/book-NN/NN-<shot>/ numbered reference stills + prompt.txt, one folder per
+  ~/Downloads/seedance/book-NN/NN-<order>-<shot>/  numbered reference stills + prompt.txt, one folder per
                                           shot in run order (that scene's folder is emptied first;
-                                          book-01 keeps its original folder, ~/Downloads/seedance/batch/)
+                                          book-01 keeps its original folder and names,
+                                          ~/Downloads/seedance/batch/<order>-<shot>/; other scenes' folder
+                                          names start with the scene, so no two scenes share a job name)
   out/seedance/NN/batch.html              the run sheet: settings, refs, prompt with a copy button,
                                           and how many takes each shot has in takes.jsonl
 Prompts come from the same builder as card.py (bible.json + shots.json), so a fix to either
@@ -25,6 +27,13 @@ BATCH_DIR = BATCH_ROOT / "batch"  # book-01's folder
 def batch_dir(scene):
     """Each scene has its own folder, so rebuilding one scene never empties another's."""
     return BATCH_DIR if scene == "01" else BATCH_ROOT / f"book-{scene}"
+
+
+def job_name(scene, shot):
+    """A shot's folder name. Outside book-01 it starts with the scene number, so a download named
+    after its folder (03-01-w01-a.mp4) can never collide with another scene's (01-w01-a.mp4)."""
+    n = f"{shot.get('order', 0):02d}-{shot['id']}"
+    return n if scene == "01" else f"{scene}-{n}"
 
 
 def scene_title(scene):
@@ -57,7 +66,7 @@ def main():
     for s in runnable:
         settings = {**shots["test"], **s.get("settings", {})}
         prompt = build_prompt(bible, s)
-        folder = out_dir / f"{s.get('order', 0):02d}-{s['id']}"
+        folder = out_dir / job_name(scene, s)
         folder.mkdir()
         for i, r in enumerate(s.get("refs", []), 1):
             src = BIBLE_DIR / bible["refs"][r]["file"]
@@ -89,7 +98,7 @@ summary{{cursor:pointer;color:#b8bec6}} button{{font:inherit;font-size:13px;back
 <h1>book-{e(scene)} {e(scene_title(scene))} · 全 {len(runnable)} ショット</h1>
 <div class="box"><b>回し方</b><ol>
 <li>番号順に回します。{e(shots.get('run_note', '1〜14 が1周目（各区間に1本ずつ＋インサート。これだけで場面が通ります）、15〜26 が2周目（編集で切り替えるための別アングル）。'))}</li>
-<li>各ショット: {e(shots['test']['model'])} · 表示の秒数 · {e(shots['test']['resolution'])} · {e(shots['test']['aspect'])}。参考画像は <code>~/Downloads/seedance/{e(out_dir.name)}/番号-ショット名/</code> の画像を番号順に。プロンプトは同じフォルダの prompt.txt か、下のコピーボタン。</li>
+<li>各ショット: {e(shots['test']['model'])} · 表示の秒数 · {e(shots['test']['resolution'])} · {e(shots['test']['aspect'])}。参考画像は <code>~/Downloads/seedance/{e(out_dir.name)}/{'' if scene == '01' else e(scene) + '-'}番号-ショット名/</code> の画像を番号順に。プロンプトは同じフォルダの prompt.txt か、下のコピーボタン。</li>
 <li>生成ボタンが <b>「Generate · Unlimited」</b> のときだけ押す。クレジット表示なら押さずに教えてください。</li>
 <li>できたらダウンロードするだけ。どのショットかは私が中身で判別して記録します。</li></ol></div>
 {''.join(rows)}
