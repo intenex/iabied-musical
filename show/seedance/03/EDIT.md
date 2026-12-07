@@ -26,7 +26,7 @@ python3 tools/seedance/take.py 03 <clip> w03-a     # files it as out/seedance/03
 python3 tools/seedance/qa.py out/seedance/03/takes/w03-a-t01.mp4   # sheet.png (1 fps), beats.png, audio.wav
 ```
 
-Clips saved into `~/Downloads/seedance/videos/` instead of `~/Downloads` are named after their folder (`03-05-w05-a.mp4`), so the shot is in the name; copy them with `cp ~/Downloads/seedance/videos/03-*.mp4 out/seedance/03/incoming/`. Check each one's window with `hear.py` anyway.
+Clips saved into `~/Downloads/seedance/videos/` instead of `~/Downloads` are named after their folder (`03-05-w05-a.mp4`), so the shot is in the name; copy them with `cp ~/Downloads/seedance/videos/03-*.mp4 out/seedance/03/incoming/`. Check each one's window with `hear.py` anyway. book-02 and book-04 are generated in the same weeks and land in the same `~/Downloads`, and `watch.py` brings in any new video, so file a clip as book-03 only when `hear.py` matches it to a book-03 shot with high recall.
 Then set each take's `verdict` in `takes.jsonl` (keep, keep part with the seconds used, or unused) with a one-line why. Change one thing in `shots.json` (or `bible.json` if it applies to every scene) and rebuild the batch.
 
 ## Shots (run order)
