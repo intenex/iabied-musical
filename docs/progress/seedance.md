@@ -149,3 +149,5 @@ JUNE:  [soft] That's the thing about the future, Felix.
 ## Paste-ready prompt for the Mac session
 
 "Continue the IABIED musical from ~/code/iabied-musical. Read CLAUDE.md and docs/progress/seedance.md (fetch branch claude/blissful-galileo-46vgj7 if it isn't on main). Use Claude in Chrome on the Faceloom tab I already have open. Do phase 0 only, and talk to me in Japanese: write down what the Seedance 2.5 page offers, make one 10 s, 480p, 16:9 test generation, and click Generate only if the button reads 'Generate · Unlimited'. Follow the pacing rules in that file exactly."
+
+**book-02 (So Far), 2026-12-06:** 16 shots over 7 windows written (`show/seedance/02/shots.json`, edit map `show/seedance/02/EDIT.md`), lines kept word for word from `show/book/02-a-fable.md`; batch in `~/Downloads/seedance/book-02/`, run sheet `out/seedance/02/batch.html`. Next: when the takes are downloaded, the same intake, review and stitch as book-01.
