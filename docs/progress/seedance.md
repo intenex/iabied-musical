@@ -163,3 +163,10 @@ JUNE:  [soft] That's the thing about the future, Felix.
 - Felix's guess "Happy users, right?" gets "Happy users are the fruit. Mink wants its own ice cream."
 
 20 shots over 9 windows (`show/seedance/05/shots.json`, edit map `show/seedance/05/EDIT.md`): Felix at the open freezer screen right until w06, then seated. Every prompt names the pint, the ice cube and the vest, and the freezer shots with Felix leave out `kitchen-tonight`. Batch in `~/Downloads/seedance/book-05/`, run sheet `out/seedance/05/batch.html`. Next: when the takes are downloaded, the same intake, review and stitch as book-01.
+
+**book-06 (Ninety-One), 2026-12-07:** script v2 for the user's review (`show/seedance/06/SCRIPT.md`). Three changes:
+- Felix's "Anything that smart" becomes "An AI that smart".
+- Primes get a picture: "numbers that won't make neat rows. Six makes two rows of three. Seven won't."
+- June maps it to AI as a joke: "A mind that smart will know exactly what we call right. And care about it the way you care about ninety-one." (ch. 5's girl-bird: they'd know in an instant, and not care).
+
+June holds Ada's homework at the open window instead of nodding at the fridge. 16 shots over 7 windows (`show/seedance/06/shots.json`, edit map `show/seedance/06/EDIT.md`): both stand at the window, no kitchen still in the refs, and every prompt names the homework, the ice cube and the vest. Batch in `~/Downloads/seedance/book-06/`, run sheet `out/seedance/06/batch.html`. Next: when the takes are downloaded, the same intake, review and stitch as book-01.

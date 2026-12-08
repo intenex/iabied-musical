@@ -1,0 +1,491 @@
+{
+ "_doc": "book-06 (Ninety-One) as Seedance shots, script v2 (show/seedance/06/SCRIPT.md). One shot = one camera setup over one ~10 s window. Same fields as show/seedance/01/shots.json. Order 1-9 is pass 1 (one shot per window plus two inserts, the homework and the star: enough to cut the whole scene), 10-16 pass 2 (coverage). Geography: both stand at the open kitchen window the whole scene, June screen left, Felix screen right, as in every scene. No kitchen still is used: both of them show the pair seated or June in the doorway, and here they stand at the window. Every props line names Ada's homework in June's hands, the ice cube in Felix's glass and June's box with the vest on the table behind them. Every beat list ends with a silent second and every camera says 'no cuts'.",
+ "scene": "book-06",
+ "title": "Ninety-One",
+ "run_note": "1〜9 が1周目（各区間に1本ずつ＋インサート2本。これだけで場面が通ります）、10〜16 が2周目（編集で切り替えるための別アングル）。",
+ "test": {
+  "model": "Seedance 2",
+  "seconds": 10,
+  "resolution": "720p",
+  "aspect": "16:9"
+ },
+ "shots": [
+  {
+   "id": "w01-a",
+   "window": "w01",
+   "order": 1,
+   "setup": "two-shot at the open window, Felix joins her",
+   "lines": [
+    "FELIX: An AI that smart would figure out what's right. Smarter means wiser. Wiser means kinder."
+   ],
+   "why": "Pass 1: sets the scene (1:21 a.m., the open window, the one star) and Felix's hope.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Two-shot from just outside the open window, eye level: June on the left, Felix on the right, standing at the sill, the warm kitchen behind them, cool city light on their faces. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June looks up at the star; Felix steps in beside her with his glass.",
+    "3-6 s: Felix, hopeful: \"An AI that smart would figure out what's right.\"",
+    "6-9 s: Earnest: \"Smarter means wiser. Wiser means kinder.\" June turns to him.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-a",
+   "window": "w02",
+   "order": 2,
+   "setup": "June's single, Ada's homework",
+   "lines": [
+    "JUNE: Ada's homework. Primes: numbers that won't make neat rows. Six makes two rows of three. Seven won't."
+   ],
+   "why": "Pass 1: primes in plain words, with six and seven as the picture.",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Medium close-up of June standing at the open window, eye level, three-quarter view looking frame right toward Felix (off-screen); cool blue city light on her face, the warm kitchen soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June holds up the homework sheet; quietly, fond: \"Ada's homework.\"",
+    "3-6 s: Explaining: \"Primes: numbers that won't make neat rows.\"",
+    "6-9 s: Tapping the sheet: \"Six makes two rows of three. Seven won't.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-d",
+   "window": "w02",
+   "order": 3,
+   "setup": "insert, the homework sheet",
+   "lines": [],
+   "why": "Pass 1: Ada's sheet up close, to cut under June's explanation.",
+   "refs": [],
+   "cast": [],
+   "voices": [],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots, an oatmeal knit cardigan sleeve at her wrist. The window is open; one bright star above the city, out of focus.",
+   "camera": "Macro close-up of the homework sheet in a woman's hands at the open window, filling the frame; behind it only soft blue city bokeh. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: A child's homework sheet: 'PRIME NUMBERS' in wobbly crayon letters, under it rows of crayon dots and a few circled numbers.",
+    "4-8 s: A cardigan-sleeved finger taps a neat block of dots in two rows; the paper flutters a little in the night air.",
+    "8-10 s: Hold. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-a",
+   "window": "w03",
+   "order": 4,
+   "setup": "two-shot, ninety-one",
+   "lines": [
+    "JUNE: Is ninety-one prime?",
+    "FELIX: ...Yes.",
+    "JUNE: Seven rows of thirteen.",
+    "FELIX: Okay. Ow."
+   ],
+   "why": "Pass 1: the trap and the wince need both faces.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Two-shot from just outside the open window, eye level: June on the left, Felix on the right, standing at the sill, the warm kitchen behind them, cool city light on their faces. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: June, testing him: \"Is ninety-one prime?\"",
+    "2-4 s: Felix thinks, then, confident: \"...Yes.\"",
+    "4-6 s: June, deadpan: \"Seven rows of thirteen.\"",
+    "6-9 s: Felix winces with a small laugh: \"Okay. Ow.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-a",
+   "window": "w04",
+   "order": 5,
+   "setup": "June's single, prime bricks",
+   "lines": [
+    "JUNE: Now you know. Do you care? Do you want to build your house out of a prime number of bricks?",
+    "FELIX: Why would I want that?"
+   ],
+   "why": "Pass 1: the question that splits knowing from caring.",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Medium close-up of June standing at the open window, eye level, three-quarter view looking frame right toward Felix (off-screen); cool blue city light on her face, the warm kitchen soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, gently: \"Now you know.\" Pointed: \"Do you care?\"",
+    "3-7 s: Dry: \"Do you want to build your house out of a prime number of bricks?\"",
+    "7-9 s: Felix, off-screen, baffled: \"Why would I want that?\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-a",
+   "window": "w05",
+   "order": 6,
+   "setup": "June's close-up, knowing isn't caring",
+   "lines": [
+    "JUNE: Exactly. Knowing isn't caring. A mind that smart will know exactly what we call right."
+   ],
+   "why": "Pass 1: the thesis, then the turn back to AI.",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Close-up of June at the open window, eye level, looking just off-lens frame right at Felix (off-screen); cool city light on one cheek, warm lamp light on the other. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, quiet, serious: \"Exactly. Knowing isn't caring.\"",
+    "4-8 s: She nods out at the city: \"A mind that smart will know exactly what we call right.\"",
+    "8-10 s: She holds his look. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-a",
+   "window": "w06",
+   "order": 7,
+   "setup": "two-shot, the way you care about ninety-one",
+   "lines": [
+    "JUNE: And care about it the way you care about ninety-one.",
+    "FELIX: Nobody cares about prime numbers."
+   ],
+   "why": "Pass 1: the joke that maps it to AI, and Felix agreeing without noticing.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Two-shot from just outside the open window, eye level: June on the left, Felix on the right, standing at the sill, the warm kitchen behind them, cool city light on their faces. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, dry: \"And care about it the way you care about ninety-one.\"",
+    "4-7 s: Felix, dismissive, light, sipping his water: \"Nobody cares about prime numbers.\"",
+    "7-9 s: June turns back to the window.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-a",
+   "window": "w07",
+   "order": 8,
+   "setup": "June's close-up, somebody might",
+   "lines": [
+    "JUNE: Somebody might. Somewhere."
+   ],
+   "why": "Pass 1: the handoff into the birds of song 06.",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Close-up of June at the open window in profile, looking frame right and up at the star (off-screen); cool city light on her face. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June looks up at the one bright star over the city.",
+    "3-5 s: Softly, wistful: \"Somebody might.\"",
+    "5-7 s: Faraway, uneasy: \"Somewhere.\"",
+    "7-10 s: She keeps looking at the star; the curtain stirs. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-d",
+   "window": "w07",
+   "order": 9,
+   "setup": "insert, the star over the city",
+   "lines": [],
+   "why": "Pass 1: the last image, held into song 06 ('Once, around a faraway star...').",
+   "refs": [],
+   "cast": [],
+   "voices": [],
+   "set": "kitchen",
+   "props": "On the windowsill: Felix's tall glass of water with one small ice cube still floating in it. The window is open; one bright star above the city.",
+   "camera": "Wide shot through the open kitchen window from inside: the window frame, a stirring curtain, the night city's lights below and one bright star in the dark blue sky; no people. Very slow push-in toward the star. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: The open window, the curtain stirring in the night air, the city lights below.",
+    "4-8 s: The slow push-in settles on the one bright star, which twinkles.",
+    "8-10 s: Hold. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-b",
+   "window": "w01",
+   "order": 10,
+   "setup": "June's single, listening",
+   "lines": [
+    "FELIX: An AI that smart would figure out what's right. Smarter means wiser. Wiser means kinder."
+   ],
+   "why": "Pass 2: her face while he hopes out loud.",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Medium close-up of June standing at the open window, eye level, three-quarter view looking frame right toward Felix (off-screen); cool blue city light on her face, the warm kitchen soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June looks up at the star, the homework sheet in her hands.",
+    "3-6 s: Felix, off-screen, quiet, hopeful: \"An AI that smart would figure out what's right.\"",
+    "6-9 s: Felix, off-screen, earnest: \"Smarter means wiser. Wiser means kinder.\" June turns her head to him, fond and sad.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-b",
+   "window": "w02",
+   "order": 11,
+   "setup": "Felix's single, the homework",
+   "lines": [
+    "JUNE: Ada's homework. Primes: numbers that won't make neat rows. Six makes two rows of three. Seven won't."
+   ],
+   "why": "Pass 2: Felix looking at his daughter's sheet.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Medium close-up of Felix standing at the open window, eye level, three-quarter view looking frame left toward June (off-screen); cool blue city light on his face, the warm kitchen soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix looks down at the sheet in June's hands. June, off-screen, fond: \"Ada's homework.\"",
+    "3-6 s: June, off-screen: \"Primes: numbers that won't make neat rows.\" Felix smiles, proud of Ada.",
+    "6-9 s: June, off-screen: \"Six makes two rows of three. Seven won't.\" He nods.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-b",
+   "window": "w03",
+   "order": 12,
+   "setup": "Felix's single, Yes. / Okay. Ow.",
+   "lines": [
+    "JUNE: Is ninety-one prime?",
+    "FELIX: ...Yes.",
+    "JUNE: Seven rows of thirteen.",
+    "FELIX: Okay. Ow."
+   ],
+   "why": "Pass 2: his wrong answer and his wince, close.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Medium close-up of Felix standing at the open window, eye level, three-quarter view looking frame left toward June (off-screen); cool blue city light on his face, the warm kitchen soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: June, off-screen, testing him: \"Is ninety-one prime?\"",
+    "2-4 s: Felix thinks hard, then, confident: \"...Yes.\"",
+    "4-6 s: June, off-screen, deadpan: \"Seven rows of thirteen.\"",
+    "6-9 s: Felix winces with a small laugh: \"Okay. Ow.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-b",
+   "window": "w04",
+   "order": 13,
+   "setup": "Felix's single, why would I want that",
+   "lines": [
+    "JUNE: Now you know. Do you care? Do you want to build your house out of a prime number of bricks?",
+    "FELIX: Why would I want that?"
+   ],
+   "why": "Pass 2: the baffled answer that proves her point.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Medium close-up of Felix standing at the open window, eye level, three-quarter view looking frame left toward June (off-screen); cool blue city light on his face, the warm kitchen soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, off-screen, gently: \"Now you know.\" Pointed: \"Do you care?\"",
+    "3-7 s: June, off-screen, dry: \"Do you want to build your house out of a prime number of bricks?\" Felix frowns.",
+    "7-9 s: Felix, baffled: \"Why would I want that?\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-b",
+   "window": "w05",
+   "order": 14,
+   "setup": "Felix's single, it lands",
+   "lines": [
+    "JUNE: Exactly. Knowing isn't caring. A mind that smart will know exactly what we call right."
+   ],
+   "why": "Pass 2: Felix hearing his own argument turned around; he looks out at the city.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Medium close-up of Felix standing at the open window, eye level, three-quarter view looking frame left toward June (off-screen); cool blue city light on his face, the warm kitchen soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, off-screen, quiet: \"Exactly. Knowing isn't caring.\" Felix's smile fades.",
+    "4-8 s: June, off-screen: \"A mind that smart will know exactly what we call right.\" He looks out at the city.",
+    "8-10 s: He turns the glass in his hand. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-b",
+   "window": "w06",
+   "order": 15,
+   "setup": "June's single, the way you care about ninety-one",
+   "lines": [
+    "JUNE: And care about it the way you care about ninety-one.",
+    "FELIX: Nobody cares about prime numbers."
+   ],
+   "why": "Pass 2: June's dry line, close.",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Medium close-up of June standing at the open window, eye level, three-quarter view looking frame right toward Felix (off-screen); cool blue city light on her face, the warm kitchen soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, dry: \"And care about it the way you care about ninety-one.\"",
+    "4-7 s: Felix, off-screen, dismissive, light: \"Nobody cares about prime numbers.\"",
+    "7-9 s: June looks away from him, back out of the window.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-b",
+   "window": "w07",
+   "order": 16,
+   "setup": "Felix's single, he looks up too",
+   "lines": [
+    "JUNE: Somebody might. Somewhere."
+   ],
+   "why": "Pass 2: Felix watching her watch the star; cut on into the song.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
+   "camera": "Medium close-up of Felix standing at the open window, eye level, three-quarter view looking frame left toward June (off-screen); cool blue city light on his face, the warm kitchen soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix watches June (off-screen) look up at the sky.",
+    "3-5 s: June, off-screen, softly: \"Somebody might.\"",
+    "5-7 s: June, off-screen, faraway: \"Somewhere.\"",
+    "7-10 s: Felix sets his glass on the sill and follows her gaze up to the star. No one speaks."
+   ],
+   "status": "card"
+  }
+ ]
+}
