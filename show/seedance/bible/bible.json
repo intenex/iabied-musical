@@ -31,6 +31,20 @@
       "what": "the kitchen after midnight: June and Felix seated across the table, her mug, his sandwich, her box; nobody at the door",
       "label": "the kitchen tonight",
       "why": "kitchen.jpg is the Prologue's first frame (June in the doorway with her box); with it, a book-04 Felix single dissolved into that frame (w04-a-t01 at 2.2 s) and the insert put June back in the doorway. Use this one for scenes where both are already seated."
+    },
+    "prologue-table": {
+      "file": "prologue-table.jpg",
+      "from": "book-01 take w03-a-t01 at 0.4 s (out/seedance/01/takes/)",
+      "what": "book-01 after June comes in: June standing at the table, her hand on the charcoal fleece vest folded on her box; Felix seated with the offer letter and pen; the front door shut",
+      "label": "the kitchen",
+      "why": "For book-01 shots after the entrance (w02-w04) instead of kitchen.jpg, which is the doorway frame a take can fall back to mid-shot; this still also shows the vest on the box."
+    },
+    "prologue-seated": {
+      "file": "prologue-seated.jpg",
+      "from": "book-01 take w07-a-t01 at 1.0 s (out/seedance/01/takes/)",
+      "what": "book-01 once June sits: both seated across the table, her box on it with the succulent and the folded vest, her orange mug, his glass, the letter and pen; the front door shut",
+      "label": "the kitchen",
+      "why": "For book-01 shots from w04 on, where both are seated (same reason as prologue-table). Its glass shows no ice cube at this size, so the ice cube stays named in every prompt."
     }
   },
   "characters": {

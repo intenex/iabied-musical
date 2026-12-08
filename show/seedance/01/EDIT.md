@@ -81,6 +81,14 @@ Known problems: each take has its own voices, so June and Felix sound a little d
 The model left out the vest and the ice cube although the prompts named them (June's box held binders in w01-a, w01-b and w02-b; no glass before w10 had ice; w11-a, the ice-cube shot, had none). Every book-01 shot's `props` now says it in plain words: June's box always shows her folded charcoal fleece vest on top, one sleeve over the edge; Felix's tall clear glass always has one big ice cube floating in it (half-melted from w11 on). Retakes for the shots in the cut that break this: `python3 tools/seedance/retake.py 01 w11-a w01-b w01-a w02-b w05-a w07-a w08-a`, with the settings of the takes already in the cut (`retake_settings` in shots.json: Seedance 2, 720p).
 Never write the retake set into ~/Downloads/seedance/batch: the user's FaceLoom agent reads that folder.
 
+**The room reference (2026-12-07).** `kitchen.jpg` is this scene's first frame (June in the doorway with her box). Other scenes' takes using it as the room reference cut or dissolved back to that frame mid-shot: book-04 (w04-a at 2.2 s) and book-02 (w04-a at 8.54 s, w07-a at 2.71 s).
+- Only the w01 shots keep it, because there the doorway is right.
+- w02-a, w02-b, w03-a, w03-b and w04-a use `prologue-table`: June standing at the table, her hand on the vest on her box.
+- Every shot from w04-b on uses `prologue-seated`: both seated, the box with the vest on the table.
+- Both stills are frames of this scene's own takes, with the door shut.
+- Test cut 2 has no fallback frame: scored against `kitchen.jpg`, only the opening wide (3.0–4.8 s) is close.
+- The retake folders written on 2026-12-06 still carry `kitchen.jpg`. Rebuild them with the retake.py line above before they are generated.
+
 ## Test cut 2 (2026-12-07)
 
 The seven pass-2 takes (w06-b to w12-c) are in: Felix's face for "everyone dies" (June's sound runs on from w06-a), a silent Felix beat in place of most of w07's 3 s pause, June's single for "Then give me till nine", the two-shot for "Then they go back to their desks" and for June's "No.", the whole ice-cube exchange on the w11-b insert (the only glass with a visible cube), and Felix's own "Nobody could tell you that" and no-answer before the cube melts. 29 cuts, 114.0 s; every line once, in order (checked with hear.py on the render).
