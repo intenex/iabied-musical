@@ -155,3 +155,11 @@ JUNE:  [soft] That's the thing about the future, Felix.
 **book-04 (Going Hard), 2026-12-06:** script v2 drafted for the user (a wordless cold open on the ice cube and the sandwich; Felix's "It doesn't *feel* anything." and June's answer that wanting is steering, not feeling, from Ch. 3), 17 shots over 8 windows (`show/seedance/04/shots.json`, edit map with the script `show/seedance/04/EDIT.md`); batch in `~/Downloads/seedance/book-04/`, run sheet `out/seedance/04/batch.html`. Next: when the takes are downloaded, the same intake, review and stitch as book-01.
 
 **book-03 (The Greenhouse), 2026-12-06:** script v2 for the user's review (`show/seedance/03/SCRIPT.md`): Felix's sandwich becomes the training example ("peanut butter and…": the untrained first guess is "giraffe", and a program nudges every number toward "jelly", from Ch. 2's recipe), and June turns her succulent toward him on "You build the greenhouse. Nobody builds the plant." The button ("Once upon a…" / "Time." / "You're a chatbot.") is unchanged. 17 shots over 7 windows (`show/seedance/03/shots.json`, edit map `show/seedance/03/EDIT.md`); batch in `~/Downloads/seedance/book-03/`, run sheet `out/seedance/03/batch.html`. Next: when the takes are downloaded, the same intake, review and stitch as book-01.
+
+**book-05 (The Freezer), 2026-12-07:** script v2 for the user's review (`show/seedance/05/SCRIPT.md`). Four lines change so a first-time viewer can follow it:
+- "Mine says please" names the chatbot.
+- "comes out sideways" becomes "Nobody watching cavemen pick berries would have guessed ice cream." (ch. 4's hard call).
+- Galvanic is introduced as Felix's new company.
+- Felix's guess "Happy users, right?" gets "Happy users are the fruit. Mink wants its own ice cream."
+
+20 shots over 9 windows (`show/seedance/05/shots.json`, edit map `show/seedance/05/EDIT.md`): Felix at the open freezer screen right until w06, then seated. Every prompt names the pint, the ice cube and the vest, and the freezer shots with Felix leave out `kitchen-tonight`. Batch in `~/Downloads/seedance/book-05/`, run sheet `out/seedance/05/batch.html`. Next: when the takes are downloaded, the same intake, review and stitch as book-01.

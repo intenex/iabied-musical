@@ -1,0 +1,618 @@
+{
+ "_doc": "book-05 (The Freezer) as Seedance shots, script v2 (show/seedance/05/SCRIPT.md). One shot = one camera setup over one ~10 s window. Same fields as show/seedance/01/shots.json. Order 1-11 is pass 1 (one shot per window plus the opening and closing inserts: enough to cut the whole scene), 12-20 pass 2 (coverage). Geography: June sits at the table, screen left, the whole scene; Felix stands at the open freezer, screen right, until w06, then sits across from her (screen right). Every props line names the pint, the ice cube in Felix's glass and the vest on June's box (book-01 lost both when only some prompts named them). Freezer shots leave out kitchen-tonight (both seated) so Felix isn't pulled into his chair; seated shots use it. Every beat list ends with a silent second and every camera says 'no cuts'.",
+ "scene": "book-05",
+ "title": "The Freezer",
+ "run_note": "1〜11 が1周目（各区間に1本ずつ＋冒頭と最後のインサート。これだけで場面が通ります）、12〜20 が2周目（編集で切り替えるための別アングル）。",
+ "test": {
+  "model": "Seedance 2",
+  "seconds": 10,
+  "resolution": "720p",
+  "aspect": "16:9"
+ },
+ "shots": [
+  {
+   "id": "w01-d",
+   "window": "w01",
+   "order": 1,
+   "setup": "insert, the freezer opens",
+   "lines": [],
+   "why": "Pass 1: the cold open. 12:58 a.m.: the freezer light, the pint, the spoon. No words.",
+   "refs": [],
+   "cast": [],
+   "voices": [],
+   "set": "kitchen",
+   "props": "Inside the freezer: frost, ice trays, and a round white pint of pink strawberry ice cream.",
+   "camera": "Macro close-up at chest height on the open top freezer of a white fridge covered in a child's crayon drawings. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: The freezer door swings open; cold white light and a curl of frosty mist spill out. A soft fridge hum.",
+    "3-7 s: A man's hand in a rolled faded-blue chambray sleeve takes out a round white pint of pink strawberry ice cream and pops the lid.",
+    "7-10 s: A spoon digs into the ice cream and scoops. Hold. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-a",
+   "window": "w01",
+   "order": 2,
+   "setup": "two-shot, Felix at the freezer",
+   "lines": [
+    "FELIX: Fine. It wants things. So we train it to want the right things. My chatbot already says please, and it won't help anyone build a bomb."
+   ],
+   "why": "Pass 1: sets the scene's geography (June seated left, Felix at the fridge right) and his objection.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon; the freezer is open. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot, eye level: June seated at the table on the left, turned to face right; Felix standing at the open fridge on the right, cold freezer light on him, facing left toward her. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-1 s: Felix eats a spoonful; June watches him.",
+    "1-4 s: Felix, conceding: \"Fine. It wants things.\" Brightening: \"So we train it to want the right things.\"",
+    "4-9 s: Pleased, pointing the spoon: \"My chatbot already says please, and it won't help anyone build a bomb.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-a",
+   "window": "w02",
+   "order": 3,
+   "setup": "June's single, evolution tried that",
+   "lines": [
+    "JUNE: While it's being graded. Evolution tried that with you. It trained you for one thing: survive and have kids."
+   ],
+   "why": "Pass 1: the turn from AI to evolution.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon; the freezer is open. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view, looking up and frame right toward Felix (off-screen, standing at the fridge); the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, dry: \"While it's being graded.\" Deadpan: \"Evolution tried that with you.\"",
+    "4-8 s: Patient, explaining: \"It trained you for one thing: survive and have kids.\"",
+    "8-10 s: She holds his look. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-a",
+   "window": "w03",
+   "order": 4,
+   "setup": "two-shot, the sweet tooth",
+   "lines": [
+    "JUNE: To keep you eating, it gave you a sweet tooth. For fruit. How's that going?"
+   ],
+   "why": "Pass 1: 'For fruit.' and the look at the pint: the joke needs both of them in frame.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon; the freezer is open. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot, eye level: June seated at the table on the left, turned to face right; Felix standing at the open fridge on the right, cold freezer light on him, facing left toward her. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June: \"To keep you eating, it gave you a sweet tooth.\" Pointed, dry: \"For fruit.\"",
+    "4-6 s: She looks at the pint of ice cream in his hand. A beat.",
+    "6-8 s: Deadpan: \"How's that going?\"",
+    "8-10 s: Felix's spoon stops halfway to his mouth. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-a",
+   "window": "w04",
+   "order": 5,
+   "setup": "Felix's single, the one I've got",
+   "lines": [
+    "FELIX: This is a reward for a hard day.",
+    "JUNE: Is it helping you have more kids?",
+    "FELIX: It's helping me cope with the one I've got."
+   ],
+   "why": "Pass 1: Felix's line about Ada is the scene's warm beat (and the book's 'we know, we don't care').",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon; the freezer is open. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing at the open freezer, eye level, three-quarter view, looking frame left and a little down toward June (off-screen, seated); cold white freezer light on one cheek, warm lamp light on the other, the fridge door's child's drawings beside him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, defensive, mouth full: \"This is a reward for a hard day.\"",
+    "3-5 s: June, off-screen, bone-dry: \"Is it helping you have more kids?\"",
+    "5-9 s: Felix, wry and fond, a tired smile: \"It's helping me cope with the one I've got.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-a",
+   "window": "w05",
+   "order": 6,
+   "setup": "June's single, nobody would have guessed ice cream",
+   "lines": [
+    "JUNE: Nobody watching cavemen pick berries would have guessed ice cream. Training only grades what it can see."
+   ],
+   "why": "Pass 1: the hard call (ch. 4) and the turn back to AI.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon; the freezer is open. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view, looking up and frame right toward Felix (off-screen, standing at the fridge); the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June nods at the pint: \"Nobody watching cavemen pick berries would have guessed ice cream.\"",
+    "4-8 s: Gentler, serious: \"Training only grades what it can see.\"",
+    "8-10 s: She holds his look. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-a",
+   "window": "w06",
+   "order": 7,
+   "setup": "two-shot, what it does, not what it wants",
+   "lines": [
+    "FELIX: Evolution was blind. We watch every step.",
+    "JUNE: We watch what it does. Not what it wants."
+   ],
+   "why": "Pass 1: the freezer shuts on 'Evolution was blind'; June's answer is the scene's thesis.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot, eye level: June seated at the table on the left, turned to face right; Felix standing at the open fridge on the right, cold freezer light on him, facing left toward her. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix shuts the freezer door with his elbow.",
+    "2-5 s: Confident, reasonable: \"Evolution was blind. We watch every step.\"",
+    "5-9 s: June, quiet, serious: \"We watch what it does.\" Softly, pointed: \"Not what it wants.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-a",
+   "window": "w07",
+   "order": 8,
+   "setup": "two-shot, Felix sits, Mink",
+   "lines": [
+    "JUNE: Say your new company, Galvanic, trains an AI to make its users happy. Call it Mink.",
+    "FELIX: Galvanic doesn't have a Mink."
+   ],
+   "why": "Pass 1: Felix crosses to his chair (both seated from here) and June invents Mink.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Side-on two-shot across the table, eye level: June seated on the left facing right; Felix walks in from the right and sits facing left. The terracotta door and coats behind them. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-5 s: Felix sits down with the pint. June, thinking aloud: \"Say your new company, Galvanic, trains an AI to make its users happy.\"",
+    "5-7 s: Dry: \"Call it Mink.\"",
+    "7-9 s: Felix, quick, defensive: \"Galvanic doesn't have a Mink.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w08-a",
+   "window": "w08",
+   "order": 9,
+   "setup": "Felix's single, Senior Infrastructure Engineer",
+   "lines": [
+    "JUNE: It's a thought experiment, Senior Infrastructure Engineer. Relax.",
+    "FELIX: So what does Mink end up wanting? Happy users, right?"
+   ],
+   "why": "Pass 1: his face on his own job title, then the obvious guess.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's white pint of pink strawberry ice cream with a spoon in it, in front of him; the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, off-screen, teasing, deadpan: \"It's a thought experiment, Senior Infrastructure Engineer.\" Dry: \"Relax.\"",
+    "4-8 s: Felix, curious, playing along: \"So what does Mink end up wanting?\" Sure of it: \"Happy users, right?\"",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w09-a",
+   "window": "w09",
+   "order": 10,
+   "setup": "June's close-up, its own ice cream",
+   "lines": [
+    "JUNE: Happy users are the fruit. Mink wants its own ice cream."
+   ],
+   "why": "Pass 1: the punchline that hands off to the song.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's white pint of pink strawberry ice cream with a spoon in it, in front of him; the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Close-up of June seated at the table, eye level, looking just off-lens frame right at Felix (off-screen); warm lamp light, the room a soft blur. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: June slowly shakes her head.",
+    "2-4 s: \"Happy users are the fruit.\"",
+    "4-7 s: A small, tired smile: \"Mink wants its own ice cream.\"",
+    "7-10 s: She glances down at his ice cream, then back at him. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w09-d",
+   "window": "w09",
+   "order": 11,
+   "setup": "insert, the pint and the ice cube",
+   "lines": [],
+   "why": "Pass 1: the last image, held into the song's music box: the ice cream melting beside the Prologue's ice cube.",
+   "refs": [],
+   "cast": [],
+   "voices": [],
+   "set": "kitchen",
+   "props": "On the table: a round white pint of pink strawberry ice cream with a spoon standing in it, and a tall clear glass of water with one small ice cube still floating in it.",
+   "camera": "Macro extreme close-up at table height on the pale wood table: the pint and the glass fill the frame; behind them only a soft warm blur of lamp light, no people. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: The pint of pink strawberry ice cream beside the glass in warm lamp light; the ice cream softens around the spoon.",
+    "4-8 s: A single pink drip of melted ice cream slides slowly down the side of the pint; in the glass, the small ice cube turns.",
+    "8-10 s: Hold. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-b",
+   "window": "w01",
+   "order": 12,
+   "setup": "June's single, watching him eat",
+   "lines": [
+    "FELIX: Fine. It wants things. So we train it to want the right things. My chatbot already says please, and it won't help anyone build a bomb."
+   ],
+   "why": "Pass 2: her dry look under his confident line.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon; the freezer is open. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view, looking up and frame right toward Felix (off-screen, standing at the fridge); the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-1 s: June, seated, mug in both hands, watches Felix (off-screen) eat.",
+    "1-4 s: Felix, off-screen, conceding: \"Fine. It wants things.\" Brightening: \"So we train it to want the right things.\"",
+    "4-9 s: Felix, off-screen, pleased with himself: \"My chatbot already says please, and it won't help anyone build a bomb.\" June raises an eyebrow.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-b",
+   "window": "w02",
+   "order": 13,
+   "setup": "Felix's single, evolution tried that with you",
+   "lines": [
+    "JUNE: While it's being graded. Evolution tried that with you. It trained you for one thing: survive and have kids."
+   ],
+   "why": "Pass 2: his face when the subject becomes him.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon; the freezer is open. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing at the open freezer, eye level, three-quarter view, looking frame left and a little down toward June (off-screen, seated); cold white freezer light on one cheek, warm lamp light on the other, the fridge door's child's drawings beside him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: Felix eats a spoonful. June, off-screen, dry: \"While it's being graded.\" Deadpan: \"Evolution tried that with you.\"",
+    "4-8 s: June, off-screen, explaining: \"It trained you for one thing: survive and have kids.\" Felix squints at her.",
+    "8-10 s: He stops with the spoon in his mouth. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-b",
+   "window": "w03",
+   "order": 14,
+   "setup": "Felix's single, how's that going",
+   "lines": [
+    "JUNE: To keep you eating, it gave you a sweet tooth. For fruit. How's that going?"
+   ],
+   "why": "Pass 2: the spoon stopping halfway, close.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon; the freezer is open. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing at the open freezer, eye level, three-quarter view, looking frame left and a little down toward June (off-screen, seated); cold white freezer light on one cheek, warm lamp light on the other, the fridge door's child's drawings beside him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, off-screen: \"To keep you eating, it gave you a sweet tooth.\" Dry: \"For fruit.\" Felix nods, eating.",
+    "4-6 s: He notices her looking at the pint in his hand.",
+    "6-8 s: June, off-screen, deadpan: \"How's that going?\"",
+    "8-10 s: Felix's spoon stops halfway to his mouth; a guilty look at the ice cream. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-b",
+   "window": "w04",
+   "order": 15,
+   "setup": "June's single, more kids",
+   "lines": [
+    "FELIX: This is a reward for a hard day.",
+    "JUNE: Is it helping you have more kids?",
+    "FELIX: It's helping me cope with the one I've got."
+   ],
+   "why": "Pass 2: her question, and her face softening at 'the one I've got'.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon; the freezer is open. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view, looking up and frame right toward Felix (off-screen, standing at the fridge); the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, off-screen, defensive, mouth full: \"This is a reward for a hard day.\"",
+    "3-5 s: June, bone-dry: \"Is it helping you have more kids?\"",
+    "5-9 s: Felix, off-screen, wry and fond: \"It's helping me cope with the one I've got.\" June's face softens into a small smile.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-b",
+   "window": "w05",
+   "order": 16,
+   "setup": "Felix's single, it lands",
+   "lines": [
+    "JUNE: Nobody watching cavemen pick berries would have guessed ice cream. Training only grades what it can see."
+   ],
+   "why": "Pass 2: Felix listening; the spoon goes down.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon; the freezer is open. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing at the open freezer, eye level, three-quarter view, looking frame left and a little down toward June (off-screen, seated); cold white freezer light on one cheek, warm lamp light on the other, the fridge door's child's drawings beside him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, off-screen: \"Nobody watching cavemen pick berries would have guessed ice cream.\" Felix looks at the pint.",
+    "4-8 s: June, off-screen, gentler: \"Training only grades what it can see.\"",
+    "8-10 s: Felix lowers the spoon. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-b",
+   "window": "w06",
+   "order": 17,
+   "setup": "June's close-up, not what it wants",
+   "lines": [
+    "FELIX: Evolution was blind. We watch every step.",
+    "JUNE: We watch what it does. Not what it wants."
+   ],
+   "why": "Pass 2: the thesis, close.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Close-up of June seated, eye level, looking just off-lens frame right and up at Felix (off-screen, at the fridge); warm lamp light, the room a soft blur. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: The freezer door thumps shut off-screen.",
+    "2-5 s: Felix, off-screen, confident: \"Evolution was blind. We watch every step.\"",
+    "5-9 s: June, quiet, serious: \"We watch what it does.\" Softly, pointed: \"Not what it wants.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-b",
+   "window": "w07",
+   "order": 18,
+   "setup": "Felix's single, Galvanic doesn't have a Mink",
+   "lines": [
+    "JUNE: Say your new company, Galvanic, trains an AI to make its users happy. Call it Mink.",
+    "FELIX: Galvanic doesn't have a Mink."
+   ],
+   "why": "Pass 2: he sits into frame and defends his new employer.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "Felix holds a white pint of pink strawberry ice cream and a spoon. On the table: the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off; he sits down into the frame. One continuous shot, no cuts.",
+   "beats": [
+    "0-5 s: Felix sits down at the table with the pint. June, off-screen, thinking aloud: \"Say your new company, Galvanic, trains an AI to make its users happy.\"",
+    "5-7 s: June, off-screen, dry: \"Call it Mink.\"",
+    "7-9 s: Felix, quick, defensive: \"Galvanic doesn't have a Mink.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w08-b",
+   "window": "w08",
+   "order": 19,
+   "setup": "June's single, thought experiment",
+   "lines": [
+    "JUNE: It's a thought experiment, Senior Infrastructure Engineer. Relax.",
+    "FELIX: So what does Mink end up wanting? Happy users, right?"
+   ],
+   "why": "Pass 2: June teasing him with his own job title.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's white pint of pink strawberry ice cream with a spoon in it, in front of him; the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, teasing, deadpan: \"It's a thought experiment, Senior Infrastructure Engineer.\" Dry: \"Relax.\"",
+    "4-8 s: Felix, off-screen, curious, playing along: \"So what does Mink end up wanting?\" Sure of it: \"Happy users, right?\"",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w09-b",
+   "window": "w09",
+   "order": 20,
+   "setup": "Felix's single, its own ice cream",
+   "lines": [
+    "JUNE: Happy users are the fruit. Mink wants its own ice cream."
+   ],
+   "why": "Pass 2: his reaction to the punchline, to cut on into the song.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: Felix's white pint of pink strawberry ice cream with a spoon in it, in front of him; the offer letter, June's mug, Felix's tall glass of water with one small ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix, spoon in hand, waits for her answer.",
+    "2-4 s: June, off-screen: \"Happy users are the fruit.\"",
+    "4-7 s: June, off-screen, a small smile in her voice: \"Mink wants its own ice cream.\"",
+    "7-10 s: Felix looks down at the ice cream in front of him and slowly sets the spoon in it. No one speaks."
+   ],
+   "status": "card"
+  }
+ ]
+}
