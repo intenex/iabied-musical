@@ -1,0 +1,19 @@
+[
+ {"file": "out/seedance/03/takes/w01-d-t01.mp4", "in_frame": 5, "out_frame": 70, "what": "insert: the knife spreads peanut butter (first image)"},
+ {"file": "out/seedance/03/takes/w01-b-t01.mp4", "in_frame": 0, "out_frame": 103, "what": "Felix: Say it gets smart. It's still a program. Somebody wrote it."},
+ {"file": "out/seedance/03/takes/w01-d-t01.mp4", "in_frame": 103, "out_frame": 137, "what": "insert, cutaway: still spreading (hides the take's repeated 'Somebody wrote it.')"},
+ {"file": "out/seedance/03/takes/w01-b-t01.mp4", "in_frame": 149, "out_frame": 241, "what": "Felix: It does something weird, they open the code and fix the line."},
+ {"file": "out/seedance/03/takes/w02-b-t01.mp4", "in_frame": 6, "out_frame": 98, "what": "June: What line? / Felix (off): The line that's doing the weird thing."},
+ {"file": "out/seedance/03/takes/w03-b-t01.mp4", "in_frame": 146, "out_frame": 170, "what": "Felix, cutaway: waiting (shortens the take's 4 s pause)"},
+ {"file": "out/seedance/03/takes/w02-b-t01.mp4", "in_frame": 169, "out_frame": 239, "what": "June: There isn't one. Nobody wrote it."},
+ {"file": "out/seedance/03/takes/w03-b-t01.mp4", "in_frame": 0, "out_frame": 73, "what": "Felix: I build the computers it runs on. Somebody wrote it."},
+ {"file": "out/seedance/03/takes/w03-d-t01.mp4", "in_frame": 38, "out_frame": 120, "what": "insert: June's hand brings the succulent / June (off): You build the greenhouse."},
+ {"file": "out/seedance/03/takes/w03-b-t01.mp4", "in_frame": 182, "out_frame": 206, "what": "Felix, cutaway: doubtful"},
+ {"file": "out/seedance/03/takes/w03-d-t01.mp4", "in_frame": 158, "out_frame": 223, "what": "insert: the pot turns toward him / Nobody builds the plant."},
+ {"file": "out/seedance/03/takes/w04-b-t01.mp4", "in_frame": 0, "out_frame": 241, "what": "Felix: Go on. / June (off): random numbers... 'peanut butter and'..."},
+ {"file": "out/seedance/03/takes/w05-b-t01.mp4", "in_frame": 0, "out_frame": 238, "what": "Felix: June (off): 'giraffe' / nudges toward 'jelly' / That's training."},
+ {"file": "out/seedance/03/takes/w06-b-t01.mp4", "in_frame": 8, "out_frame": 239, "what": "Felix: And? / June (off): And it talks... nobody can read those numbers"},
+ {"file": "out/seedance/03/takes/w07-a-t01.mp4", "in_frame": 0, "out_frame": 110, "what": "two-shot: just predicting the next word / Once upon a... / Time. + the freeze"},
+ {"file": "out/seedance/03/takes/w07-c-t01.mp4", "in_frame": 160, "out_frame": 236, "what": "June: Congratulations. You're a chatbot."},
+ {"file": "out/seedance/03/takes/w07-b-t01.mp4", "in_frame": 179, "out_frame": 241, "what": "Felix, frozen, lowers his sandwich (out into No. 03)"}
+]

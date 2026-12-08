@@ -55,3 +55,10 @@ Pass 1 (1-9) is one shot per window plus two inserts, enough to cut the whole sc
 Write `show/seedance/03/edit.json` as for book-01: an ordered JSON array of `{"file": "out/seedance/03/takes/<take>.mp4", "in_frame": N, "out_frame": M, "what": "..."}`, half-open ranges on a 24 fps timeline. Cut each line once; cut inserts and alternate angles into their window in the pauses. Find speech with the take's `.hear.json` and `ffmpeg -i <take> -af silencedetect=noise=-38dB:d=0.3 -f null -`; find the model's own camera cuts with `ffmpeg -i <take> -vf scdet=threshold=12 -f null -`.
 
 Run `python3 tools/seedance/stitch.py show/seedance/03/edit.json out/seedance/03/greenhouse-test.mp4` (1280x720, 24 fps).
+
+## Test cut 1 (2026-12-07)
+
+11 of the 17 shots came back (all of pass 2 plus w07-a and the two inserts), Seedance 2 at 720p (1256x720, 24 fps), made by the user's FaceLoom agent. Pass 1's w01-a, w02-a, w03-a, w04-a, w05-a and w06-a are not in yet.
+The cut (`show/seedance/03/edit.json`, 70.1 s) uses all 11 and plays every line of script v2 once, in order:
+sandwich insert, Felix, insert, Felix (w01, the insert hides w01-b's repeated "Somebody wrote it."); June, a Felix cutaway, June (w02, the take's 4 s pause cut to about 2 s); Felix, the succulent insert, a Felix cutaway, the insert (w03); Felix's singles for w04 to w06; two-shot, June, Felix frozen (w07).
+Known problems: w04 to w06 are 30 s of Felix's face with June off-screen for her explanation and "And it talks", until w04-a, w05-a and w06-a arrive; each take has its own voices; Felix makes the sandwich at the table, not the counter, and the open jelly toast of w01 to w03 is a whole sandwich from w04.
