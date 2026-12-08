@@ -45,3 +45,11 @@ The facts were checked against the book: the 2015 skeptics' "hundreds of years" 
 
 - **Retry one shot with a change:** edit its `camera`, `props` or `beats` in `shots.json`, then `batch.py 02`. Keep each prompt under 2,000 characters; `batch.py` flags any that are longer.
 - **The ending:** cut from "So far." on Felix (w07-a) to the ice cube (w07-b) and hold it into And Yet. Use w07-b's tail after its own "So far." so the line plays once.
+
+## Test cut 1 (2026-12-07)
+
+15 of the 16 takes came in (all Seedance 2 at 720p, 1256x720, 24 fps, made by the user's FaceLoom agent); **w01-a, the opening two-shot, is missing**. The cut is 70.7 s, `out/seedance/02/so-far-test.mp4`, and plays every line once, in order:
+w01 opens on the phone insert (w01-d), with June's deadpan (w01-b) laid over the middle of Felix's line. Then June, Felix (w02); over Felix's shoulder onto June for the whole of w03; June, Felix (w04); June (w05); June's push-in with a cutaway to Felix listening (w06); the two-shot for both last lines and the ice cube held silent into And Yet (w07).
+Two cutaways keep one voice through a line by taking their sound from another take (`audio_file` in `edit.json`): June over Felix's chatbot line, and Felix over June's "Find the move...".
+Unused: w03-b (garbled line, last word cut off), w05-b (June's lines missing, Felix writes on the letter, "won" cut off), w07-a (the model cuts in the middle of "us").
+To fix next: when w01-a comes in, open on it in place of the phone insert. The ice cube in w07-b is still a full cube, not the half-melted one the script wants. The kitchen behind June changes between w02-a (door and coats) and her other singles (fridge and kettle).
