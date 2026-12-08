@@ -48,6 +48,7 @@ Pass 1 (1-9) is one shot per window plus two inserts, enough to cut the whole sc
 - **Change a line:** the lines are in the shot's `beats` (quoted) and its `lines` list; every shot of that window carries them. The script is `SCRIPT.md`; the master script is `show/book/03-the-greenhouse.md`.
 - **Retry one shot with a change:** edit that shot's `camera`, `props` or `beats` in `shots.json`, then `python3 tools/seedance/batch.py 03` (or `card.py 03 <shot>`); take numbers come from the ledger.
 - **Keep every prompt under 2,000 characters** (`batch.py` flags longer ones). The table props text is shared by most shots, so trimming it trims them all.
+- **If a take dissolves into June in the doorway:** the `kitchen` ref is the Prologue's first frame (June at the door with her box). Swap it for `kitchen-tonight` (both seated, nobody at the door; added by book-04) in that shot's `refs`. Test cut 1's 11 takes don't show it (every frame's SSIM against kitchen.jpg is 0.22 or less).
 - **The end:** cut out on June's "You're a chatbot." and Felix's frozen face, into No. 03's typewriter ("Once upon a ti—").
 
 ## Render the test cut
