@@ -24,6 +24,13 @@
       "from": "the user's cut at 0.5 s",
       "what": "the kitchen wide: front door, coats, fridge, stove, table",
       "label": "the kitchen"
+    },
+    "kitchen-tonight": {
+      "file": "kitchen-tonight.jpg",
+      "from": "book-04 take w01-a-t01 at 5.0 s (out/seedance/04/takes/)",
+      "what": "the kitchen after midnight: June and Felix seated across the table, her mug, his sandwich, her box; nobody at the door",
+      "label": "the kitchen tonight",
+      "why": "kitchen.jpg is the Prologue's first frame (June in the doorway with her box); with it, a book-04 Felix single dissolved into that frame (w04-a-t01 at 2.2 s) and the insert put June back in the doorway. Use this one for scenes where both are already seated."
     }
   },
   "characters": {

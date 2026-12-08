@@ -17,14 +17,12 @@
    "setup": "insert, the ice cube and the sandwich",
    "lines": [],
    "why": "Pass 1: the cold open. 45 minutes later: the ice cube from the Prologue is smaller, and Felix is back with a sandwich.",
-   "refs": [
-    "kitchen"
-   ],
+   "refs": [],
    "cast": [],
    "voices": [],
    "set": "kitchen",
    "props": "A glass of water with a small half-melted ice cube on a pale wood table; the corner of an 'Offer of Employment' letter.",
-   "camera": "Extreme close-up on the table top at glass height, macro, the whole 10 s stays on this close-up. Locked-off. One continuous shot, no cuts.",
+   "camera": "Macro extreme close-up at table height: the glass of water fills most of the frame for the whole 10 s; behind it only a soft warm blur of lamp light, no room, no people. Locked-off. One continuous shot, no cuts.",
    "beats": [
     "0-4 s: The glass of water in warm lamp light; the small half-melted ice cube turns slowly. Quiet room tone, a fridge hum.",
     "4-7 s: A plate with a towering, messy sandwich lands beside the glass with a soft clunk; the water ripples.",
@@ -45,7 +43,7 @@
     "june-face",
     "june-full",
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "june",
@@ -59,7 +57,7 @@
    "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the terracotta door and coats behind them. Both seated. Very slow push-in. One continuous shot, no cuts.",
    "beats": [
     "0-3 s: Felix drops back into his chair with his sandwich; June, seated across, hands around a mug, watches him.",
-    "3-6 s: Felix, settling in, reasonable: \"Okay. So it's grown. But it doesn't want anything.\"",
+    "3-6 s: Felix, reasonable: \"Okay. So it's grown. But it doesn't want anything.\"",
     "6-9 s: Amused, waving half the sandwich: \"A calculator doesn't want to calculate.\" June raises an eyebrow.",
     "9-10 s: Hold on the moment; no one speaks."
    ],
@@ -79,7 +77,7 @@
    "refs": [
     "june-face",
     "june-full",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "june"
@@ -113,7 +111,7 @@
     "june-face",
     "june-full",
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "june",
@@ -145,7 +143,7 @@
    "why": "Pass 1: his objection is the one the audience has: no feelings, so no wanting.",
    "refs": [
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "felix"
@@ -176,7 +174,7 @@
    "refs": [
     "june-face",
     "june-full",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "june"
@@ -207,7 +205,7 @@
     "june-face",
     "june-full",
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "june",
@@ -240,7 +238,7 @@
     "june-face",
     "june-full",
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "june",
@@ -272,7 +270,7 @@
    "refs": [
     "june-face",
     "june-full",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "june"
@@ -302,7 +300,7 @@
    "refs": [
     "june-face",
     "june-full",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "june"
@@ -334,7 +332,7 @@
    "why": "Pass 2: his wary face; he can smell the trap.",
    "refs": [
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "felix"
@@ -366,7 +364,7 @@
    "why": "Pass 2: the laugh, face-on.",
    "refs": [
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "felix"
@@ -398,7 +396,7 @@
    "refs": [
     "june-face",
     "june-full",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "june"
@@ -428,7 +426,7 @@
    "why": "Pass 2: the definition landing on him; he lowers the sandwich.",
    "refs": [
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "felix"
@@ -457,7 +455,7 @@
    "why": "Pass 2: his face as 'alone, for hours' sinks in.",
    "refs": [
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "felix"
@@ -487,7 +485,7 @@
    "why": "Pass 2: his line face-on.",
    "refs": [
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "felix"
@@ -517,7 +515,7 @@
    "why": "Pass 2: his reaction to 'Louder.', to cut on into the song.",
    "refs": [
     "felix",
-    "kitchen"
+    "kitchen-tonight"
    ],
    "cast": [
     "felix"
@@ -535,5 +533,10 @@
    ],
    "status": "card"
   }
- ]
+ ],
+ "retake_settings": {
+  "model": "Seedance 2",
+  "resolution": "720p",
+  "_why": "match the takes already filed (the FaceLoom agent made them with Seedance 2 at 720p)"
+ }
 }

@@ -79,3 +79,11 @@ Pass 1 (1-9) is one shot per window plus the opening insert, enough to cut the w
 - **Retry one shot with a change:** edit that shot's `camera`, `props` or `beats` in `shots.json`, then `python3 tools/seedance/batch.py 04` (or `card.py 04 <shot>`).
 - **Change a line:** the shot's quoted `beats` and its `lines`; every shot in the window has the same lines.
 - **Keep each prompt under 2,000 characters** (`batch.py` flags anything longer). The shared table line in `props` is the easiest thing to shorten.
+
+## Takes so far (2026-12-07)
+
+Six pass-1 takes in (w01-d to w05-a), all Seedance 2 at 1256x720, 24 fps, made by the user's FaceLoom agent; verdicts and the seconds to use are in `takes.jsonl`. Every line is spoken in its window, and no take cuts inside itself (the "no cuts" line works). w01-a, w02-a, w03-a and w05-a are good. The insert (w01-d) is usable from 4.0 s, but it came out medium, not macro, with June standing in the doorway behind.
+**w04-a needs a retake:** Felix's single dissolves at 2.2 s into the Prologue's first frame. That frame is the bible's `kitchen.jpg` (June in the doorway with her box). Singles with only two references (Felix plus the kitchen) lean on it hardest.
+
+The fix, made in `shots.json` for every book-04 shot: the kitchen reference is now `kitchen-tonight` (`show/seedance/bible/kitchen-tonight.jpg`, a frame of w01-a-t01 with both seated and nobody at the door), and the insert has no reference and a macro framing.
+The agent had already queued shots 8-17 from `~/Downloads/seedance/book-04/` with the old reference, and that folder is one of its inboxes, so it is left as it is. The fixed versions of w04-a and of the six Felix singles still to come (w02-b, w03-b, w05-b, w06-b, w07-b, w08-b) are a retake set: `python3 tools/seedance/retake.py 04 w04-a w02-b w03-b w05-b w06-b w07-b w08-b` writes `~/Downloads/seedance/retakes/book-04/rt-NN-<shot>/` and `out/seedance/04/retakes.html`.
