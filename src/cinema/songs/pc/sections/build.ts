@@ -129,6 +129,9 @@ const STALL_VIEW = { yaw: [24, 20] };
  *  small ones came up 0.4 and 0.8 s into a 1.9 s shot and were not read), and the case's spot `lux` × TIPS_KEY's on this
  *  shot (it was the muddiest frame in the film: the red tips and the blue water barely read) */
 const STALL_ONE = { on: flag10('fix10'), w: 1.85, wP: 1.6, lead: 0.02, lux: 2 };
+/** S2 STALL (sweep 10 round 6; `&haze12=0` = before): the grade's exposure on this shot, x the section's (the frame was
+ *  the muddiest in the film; the haze itself is pc-core's XE_GAS) */
+const STALL_EXPOSURE = flag10('haze12') ? 1.22 : 1;
 /** S6 LAMPS, the second "Climbing." (sweep 10 round 6; `&climb12=0` = before). It was a 0.6 s shot whose five-word tag
  *  (ALL FOUR CURSES AT ONCE) faded in over its second third, beside four names too dim to read next to blown lamps. Now
  *  the panel has its own pool like the other inserts (`lux` at the panel, the cone's half-`angle`), the grade's bloom
@@ -1297,6 +1300,7 @@ const section: CinemaSection = {
       g.bloom += (TIPS_GRADE.bloom - g.bloom) * k;
       g.halation += (TIPS_GRADE.halation - g.halation) * k;
     }
+    if (sh.s === 'S2') g.exposure *= STALL_EXPOSURE;
     if (sh.s === 'S6' && CLIMB_ONE.on) {
       g.bloom = CLIMB_ONE.bloom;
       g.halation = CLIMB_ONE.halation;

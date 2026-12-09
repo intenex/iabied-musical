@@ -245,6 +245,16 @@ const XE_FIX10 = !(typeof location !== 'undefined' && new URLSearchParams(locati
 const XE_BODY = XE_FIX10
   ? { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.37, side: 0.06, top: 0.08, relief: 9, foot: 0.27, billow: 0.22 }
   : { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.46, side: 0.06, top: 0.08, relief: 9, foot: 0.14, billow: 0.12 };
+/** THE HAZE AS A GAS (sweep 10 round 6; `&haze12=0` = before). In the stall's close shot (149.8-151.8) the leftovers
+ *  were an even grey veil over the model's top half: a band. Now the same layers pool: `puff` is how far the veil thins
+ *  between its clumps (0 = even, 1 = down to `thin` of its weight), `wisp` how far fine tendrils hang off its lower edge
+ *  (share of the plane), `front` the weight of the layers in front of the cut face against those behind it (the rods
+ *  and the blue channels stay readable through it), `top` how much more of the case light its upper side takes than its
+ *  underside (1 = even), and `warm` the ember glow from the hot bottom on its underside (linear RGB at full haze). */
+const XE_GAS12 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('haze12') === '0');
+const XE_GAS = XE_GAS12
+  ? { puff: 0.8, thin: 0.42, wisp: 0.12, front: 0.74, top: 1.5, warm: [0.085, 0.026, 0.012] as const }
+  : { puff: 0, thin: 1, wisp: 0, front: 1, top: 1, warm: [0, 0, 0] as const };
 /** sparks: slots, and the fraction of slots alive at reaction 1 */
 const SPARKS_N = 900;
 const SPARK_DENSITY = 0.32;
@@ -1069,6 +1079,8 @@ const XENON_VERT = /* glsl */ `
   void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const XENON_FRAG = /* glsl */ `
   uniform float uAmt, uT, uLit, uEdge, uSeed, uAlpha, uSide, uTop, uRelief, uFoot, uBillow;
+  uniform float uPuff, uThin, uWisp, uTopLit;
+  uniform vec3 uWarm;
   varying vec2 vUv;
   float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
@@ -1078,6 +1090,8 @@ const XENON_FRAG = /* glsl */ `
     vec2 o = vec2(uSeed * 3.17, uSeed * 1.31);
     // the lower edge (uEdge of the plane up from its bottom) billows slowly; above it the layer is thick
     float e = uEdge + uBillow * (fbm(vec2(vUv.x * 5.0 + o.x, uT * 0.07)) - 0.5) + 0.04 * sin(vUv.x * 9.0 + uT * 0.4 + uSeed);
+    // XE_GAS: fine tendrils hang off the lower edge
+    e += uWisp * (fbm(vec2(vUv.x * 7.5 + o.y, vUv.y * 2.6 - uT * 0.045 + o.x)) - 0.5);
     float cov = smoothstep(e - uFoot, e + 0.1, vUv.y);
     // feathered sides and top: a haze filling the core's top, never a cut card
     float side = smoothstep(0.0, uSide, vUv.x) * smoothstep(1.0, 1.0 - uSide, vUv.x);
@@ -1089,7 +1103,12 @@ const XENON_FRAG = /* glsl */ `
     float lit = clamp(0.82 + (-gx + gy) * uRelief, 0.45, 1.25);
     // a heavy gas, cold and dark (sweep 8: a fine fibre noise and a pale grey read as a strip of felt)
     vec3 col = vec3(0.115, 0.12, 0.15) * (0.7 + 0.6 * n) * lit * uLit;
-    float a = uAmt * uAlpha * cov * side * top * (0.45 + 0.8 * n);
+    // XE_GAS: its upper side takes the case light, its underside the glow of the hot bottom; it pools in clumps
+    float hgt = clamp((vUv.y - uEdge + uFoot) / (1.0 - uEdge + uFoot), 0.0, 1.0);
+    col *= mix(2.0 - uTopLit, uTopLit, hgt);
+    col += uWarm * (1.0 - hgt) * (1.0 - hgt) * (0.6 + 0.8 * n);
+    float puff = smoothstep(0.3, 0.72, fbm(vec2(vUv.x * 2.3 + o.x * 0.61, vUv.y * 1.25 + o.y * 0.83 + uT * 0.018)));
+    float a = uAmt * uAlpha * cov * side * top * (0.45 + 0.8 * n) * mix(1.0, uThin + (1.25 - uThin) * puff, uPuff);
     gl_FragColor = vec4(col, clamp(a, 0.0, 0.94));
   }`;
 
@@ -1551,8 +1570,10 @@ export class PcCore {
           fragmentShader: XENON_FRAG,
           uniforms: {
             uAmt: { value: 0 }, uT: { value: 0 }, uLit: { value: 1 }, uEdge: { value: 1 - 1 / 1.4 }, uSeed: { value: k * 1.7 },
-            uAlpha: { value: XE_BODY.alpha }, uSide: { value: XE_BODY.side }, uTop: { value: XE_BODY.top }, uRelief: { value: XE_BODY.relief },
+            uAlpha: { value: XE_BODY.alpha * (z > 0 ? XE_GAS.front : 1) }, uSide: { value: XE_BODY.side }, uTop: { value: XE_BODY.top }, uRelief: { value: XE_BODY.relief },
             uFoot: { value: XE_BODY.foot }, uBillow: { value: XE_BODY.billow },
+            uPuff: { value: XE_GAS.puff }, uThin: { value: XE_GAS.thin }, uWisp: { value: XE_GAS.wisp }, uTopLit: { value: XE_GAS.top },
+            uWarm: { value: new THREE.Vector3(...XE_GAS.warm) },
           },
           transparent: true,
           depthWrite: false,
