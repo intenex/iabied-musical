@@ -420,6 +420,14 @@ const INK = {
   grid: 'rgba(31,58,104,0.22)',
 };
 
+/**
+ * How the inset comes on, as shares of `s.chart` (0..1 over 0.7 s): the sheet, its key (border, title, axes, words)
+ * and the colour. Sweep 10, round 6: the key started after the sheet (0.15 to 0.8), so for two or three frames an
+ * empty cream plate stood over the print before its words (94.57, plainest in 9:16). The sheet and the key now come
+ * up together; the colour follows as before.
+ */
+export const CHART_IN = { sheet: [0, 0.5] as const, key: [0, 0.5] as const, col: [0.45, 1] as const };
+
 /** THE DOUBLING COUNTERS: the printed inset (call in hud()) */
 export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alpha?: number; words?: Partial<CounterWords>; heat?: number } = {}) {
   const heat = Math.min(1, Math.max(0, o.heat ?? 0));
@@ -432,10 +440,10 @@ export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alp
   const S = Math.min(w, h);
   const pr = cin.portrait;
   c.save();
-  // the inset prints on: the sheet first, then the key, then the colour (each a pass)
-  const pSheet = smooth(seg(s.chart, 0, 0.45));
-  const pKey = smooth(seg(s.chart, 0.15, 0.8));
-  const pCol = smooth(seg(s.chart, 0.45, 1));
+  // the inset prints on: the sheet and its key together, then the colour (CHART_IN)
+  const pSheet = smooth(seg(s.chart, CHART_IN.sheet[0], CHART_IN.sheet[1]));
+  const pKey = smooth(seg(s.chart, CHART_IN.key[0], CHART_IN.key[1]));
+  const pCol = smooth(seg(s.chart, CHART_IN.col[0], CHART_IN.col[1]));
   c.globalAlpha = (o.alpha ?? 1) * pSheet;
   // ── the sheet: washi, an ichimonji band of Prussian wiped down from the top
   c.fillStyle = INK.sheet;

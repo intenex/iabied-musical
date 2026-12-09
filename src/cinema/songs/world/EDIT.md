@@ -147,6 +147,8 @@ Verse 3's plate (118.2-150.1) hung on a flat blue-black field wherever the frame
 ### Sweep 10, round 6: the first five seconds (2026-12-08)
 - **The print starts on the piano's first note.** The sheet is in registration by 0.7 s (`LAY`), the wire draws from 0.76 s, the border and the title strip print with it (`CART_AT`: the strip is whole by 2.4 s; the border starts 0.6 s before it), the pole and the swallows follow on the next beats and the land's key lines draw from 4.3 s to 9.3 s (`KEY_T`, `sections/intro-print.ts`; each start snaps to the recording's beat). Before, the sheet lay blank for two seconds and the title strip came at 8.4 s. `?wdintro=0` shows the old timing. If you move these, look at 0.5, 1.5, 2.5 and 5 in 9:16: a stranger must see a print begin, not an empty page.
 
+- **The doubling chart's plate and its words come up together** (`CHART_IN` in `heroes/wd-chorus.ts`: the sheet, the key and the colour as shares of the 0.7 s print-on). The key started after the sheet, so an empty cream plate stood over the print for two or three frames (94.57, plainest in 9:16; the same in chorus 2).
+
 ## Sweep 9: where the changes live (2026-11-09)
 - **The road folk** (the user's note: "super weird and walk weird ... way too simplistic"): the android, the people's walk, the last shift's schedule and the column's gaps are in the A block below (`buildAndroid`, `ANDROID_HEAD`, `ANDROID_GAIT`, `COLUMN`, `PEOPLE`, `HAND`, `baseGait`); `folk-check.mts` and `folk-where.mts` are the checks.
 - **v2 B, the mind's first line** keeps the day's cream slip to its end; the night look starts midway in the gap before the next line (`mindLookAt` in `sections/v2.ts`; it switched mid line at 64.3).
