@@ -490,8 +490,11 @@ export const SHEET = { panel: 0.92, rivet: 0.16, runs: 0.55, mottle: 0.35, seed:
  *   bead   0..1 single beads' glints (fades out before a bead is under about 4 px)
  *   graze  0..1 how much of the film is the glancing mirror (it brightens toward a grazing view, as wet paint does)
  *   soft   m^2 added to the squared distance (no hot line where a tube nearly touches the sheet)
+ *   sky    x more of the night's own reflection in the film (ldEnv: the lid lit by the city, seen at a glancing
+ *          angle; it was there at 1x and under what a lens holds): a dark can far from any lit one shows its runs,
+ *          seams and rivets as a wet sheen instead of nothing. 0 = the reflection as it was
  */
-export const CAN_FILM = { gain: 0.003, knee: 0.014, runs: 1.6, rivet: 2.0, mottle: 0.55, bead: 0.8, graze: 0.5, soft: 0.15 };
+export const CAN_FILM = { gain: 0.003, knee: 0.014, runs: 1.6, rivet: 2.0, mottle: 0.55, bead: 0.8, graze: 0.5, soft: 0.15, sky: 2 };
 export const canFilmOn = () => !(typeof location !== 'undefined' && location.search.includes('canfilm=0'));
 export function ldSurface(o: SurfaceOpts = {}) {
   const sh = o.sheet ? { ...SHEET, ...o.sheet } : null;
@@ -515,6 +518,7 @@ export function ldSurface(o: SurfaceOpts = {}) {
       uSheetSeed: { value: sh?.seed ?? 0 },
       uFilm: { value: new THREE.Vector4(CAN_FILM.gain, CAN_FILM.knee, CAN_FILM.runs, CAN_FILM.rivet) },
       uFilm2: { value: new THREE.Vector4(CAN_FILM.mottle, CAN_FILM.bead, CAN_FILM.graze, CAN_FILM.soft) },
+      uFilmSky: { value: CAN_FILM.sky },
     },
     defines,
     vertexColors: !!o.vertexColors,
@@ -558,7 +562,7 @@ export function ldSurface(o: SurfaceOpts = {}) {
       uniform vec3 uColor, uEmissive; uniform float uRough, uF0, uWet, uMetal, uEnvK, uGrit;
       uniform sampler2D uMap;
       uniform vec4 uSheet; uniform float uSheetSeed;
-      uniform vec4 uFilm, uFilm2;
+      uniform vec4 uFilm, uFilm2; uniform float uFilmSky;
       varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying vec2 vUv;
       #ifdef LD_SHEET
         varying vec2 vSP; varying vec3 vTa; varying vec3 vTb;
@@ -660,6 +664,8 @@ export function ldSurface(o: SurfaceOpts = {}) {
           vec3 fx = nb * (uFilm.x * pat * gz);
           float fl = max(max(fx.r, fx.g), fx.b);
           col += fx * (uFilm.y * (1.0 - exp(-fl / uFilm.y)) / max(fl, 1e-6));
+          // the night's own reflection in the film, more of it (sky)
+          col += F * ldEnv(reflect(-V, N)) * uEnvK * (0.25 + 0.75 * wet) * uFilmSky;
         }
         #endif
         gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
