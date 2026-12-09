@@ -106,6 +106,16 @@ const BAND_OVER_CAP = 0.035;
  *  scroll after it (0.1), so the kit hands the two lines on as a move, each on its own scroll */
 const WONT_PLACE_P = 0.145;
 const PEOPLE_GLIDE = 3.6;
+/**
+ * THE ROOM REACHES THE TWO-SHOT (sweep 10 round 6; critic 4, AAA 2): "And if you fail?" / "I won't fail!" is the one
+ * low shot that looks across the desk's dark side, away from the candle: the top third of 16:9 and the top half of
+ * 9:16 were pure black. `room`: the far wall's level in these shots, as a multiple of gd-book's ROOM.wall (the wall's
+ * glow mirrored in the oiled oak beyond the book: a soft warm horizon, brightest at the frame's top); `roomP` is
+ * 9:16's (its two close shots see more of the desk and the wall's foot). `?pairroom=0` shows the before. Brighter: raise
+ * them (at 10 the desk reads as a lit olive floor, not a mirror; 2.5 is barely there).
+ */
+const PAIR_ROOM = { room: 4, roomP: 3 };
+const PAIR_ROOM_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('pairroom') === '0';
 /** the workshop's grade on top of bookGrade (the close shots sit in the candle's pool) */
 const WORKSHOP_GRADE = { exposure: 0.9, contrast: 1.06, bloom: 0.5 };
 
@@ -334,7 +344,9 @@ const section: CinemaSection = {
         smooth(seg(t, lift2 - R, lift2)) * (1 - smooth(seg(t, land2, land2 + R))),
       );
       // (the turn back to the town keeps the leaf's light cap: its leaf lands face-on to the flame)
-      book.update(t, { through: TURN_THIN.through * thin, cap: t > lift2 - R });
+      // the low two-shot (cut to cut) has the room's glow in the desk beyond the book (PAIR_ROOM)
+      const inPair = !PAIR_ROOM_OFF && sub.frameT >= V.ifYouFail - CUT.pair && sub.frameT < lift2;
+      book.update(t, { through: TURN_THIN.through * thin, cap: t > lift2 - R, room: inPair ? (ctx.cin.portrait ? PAIR_ROOM.roomP : PAIR_ROOM.room) : 1 });
       // the shadows' strength round each turn is the book's (gd-book TURN_SHADE); at rest the workshop's are full and
       // the town's soft (a-town TOWN_SHADE), each from the middle of its leaf's turn
       const townOn = t < v1Start + TURN_W.dur * 0.5 || t > lift2 + TURN_T.dur * 0.5;
