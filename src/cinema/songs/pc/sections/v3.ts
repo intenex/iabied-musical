@@ -10,7 +10,7 @@ import { ARM } from '../../../heroes/pc-hand.ts';
 import { V3 } from '../copy.ts';
 import { PC } from '../palette.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
-import { Chart, ChartMarks, CHART } from './v3-chart.ts';
+import { Chart, ChartMarks, CHART, NOTE_CLEAR } from './v3-chart.ts';
 import { drawRace } from './v3-race.ts';
 import { fontsReady } from './e-art.ts';
 import { Specimen } from './v3-grown.ts';
@@ -531,6 +531,22 @@ function frameAt(cin: Cinema, c: THREE.Vector3, w: number, h: number, dir: THREE
   return { pos: target.clone().addScaledVector(D, d), target, fov, aperture: ap };
 }
 
+/** S4b: where a row of the chart's canvas stands in the frame at t (0 the frame's top, 1 its foot), through the shot's
+ *  own camera: the chart fades its notes out as they near the read-along's plate (v3-chart.ts NOTE_CLEAR) */
+function chartScreenY(ctx: SectionCtx, st: St, t: number): (canvasY: number) => number {
+  const v = camera(ctx, st, { t, frameT: t } as SubFrame);
+  const c = st.room.anchor('chart');
+  const C = RM.chart;
+  const fwd = v.target.clone().sub(v.pos).normalize();
+  const right = fwd.clone().cross(V(0, 1, 0)).normalize();
+  const up = right.clone().cross(fwd);
+  const tv = Math.tan((v.fov * Math.PI) / 360);
+  return (canvasY) => {
+    const d = V(c.x, c.y + C.h / 2 - (canvasY / CHART.H) * C.h, c.z).sub(v.pos);
+    return 0.5 - (0.5 * d.dot(up)) / (d.dot(fwd) * tv);
+  };
+}
+
 function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
   const { cin } = ctx;
   const { room, T } = st;
@@ -718,6 +734,7 @@ const section: CinemaSection = {
     if (sh === 'S5b') st.plans.draw(t, T);
     if (sh === 'S4b') {
       st.chart.portrait = ctx.cin.portrait;
+      st.chart.screenY = NOTE_CLEAR.on ? chartScreenY(ctx, st, t) : null;
       st.chart.draw(t, T);
       room.chart.refresh();
       st.marks.draw(t, T);
