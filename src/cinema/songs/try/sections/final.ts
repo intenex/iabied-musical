@@ -386,6 +386,7 @@ const section: CinemaSection = {
       const pos = FPLACE.stack.clone().add(C.off).lerp(tgt, F3_CREEP * seg(t, T.l2 - CUT_LEAD, T.l3));
       cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.002 });
     } else if (shot === 'F4') {
+      S.wallIn169();
       // one slow move from high over the BEFORE side, down and across THE GAP to the AFTER side, while the AI's light
       // travels through the frame and crosses the line on "other"
       const A = F4_WIDE[P], B = F4_END[P];
@@ -417,6 +418,7 @@ const section: CinemaSection = {
       G.flashColor = [1, 0.2, 0.15];
       S.lampAt(true);
     } else if (shot === 'F7') {
+      S.wallIn169();
       const C = F7_CAM[P];
       const u = smooth(seg(t, T.tags[0].t1, T.tags[1]?.t0 ?? T.end));
       const pos = C.a.clone().lerp(C.b, u);

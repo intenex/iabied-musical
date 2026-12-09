@@ -79,9 +79,23 @@ export const SPACE: LyricLook = {
 /**
  * The choruses: the poster caps on the narrator's pasted slip (sweep 8: dark ink on the `paper` theme's soft scrim, a grey
  * fog on the dark desk, the words dark on dark at its edges). `clearFirst` as in the verses: the slips swap in place.
+ * `parens` (sweep 10 round 6; before: `&echoparens=0`): the sung echo keeps the lyric sheet's brackets, "(First try!)",
+ * so the small italic under a line reads as the backing voices' aside and not as a stray caption (ECHO_PARENS).
  */
+export const ECHO_PARENS = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('echoparens') === '0'),
+};
 export const CHORUS: LyricLook = {
   clearFirst: true,
+  parens: ECHO_PARENS.on,
+  // the kit's opt-ins (sweep 10 round 6; before: delete the line). holdToCut: the card at the top holds still to the last
+  // frame of its shot when the next line arrives somewhere else after a cut (it drifted up and off the frame at 56.50-56.57
+  // and 96.87-96.93). Not on the verse looks: at 23.10-23.17 the slip stays at the foot across the cut, and holding it
+  // turned a smooth lift into a 120 px jump on the cut frame.
+  holdToCut: true,
+  // echoHoldsSwap: a line keeps its place over its own sung echo "(First try!)" until the echo's last word has lit, then
+  // swaps to the next line (38.43-39.17, 47.80-48.20, 84.83-85.60, 94.17-94.60, 152.13-152.87)
+  echoHoldsSwap: true,
   voices: {
     lead: { font: 'display', theme: 'print' },
     choir: { font: 'display', theme: 'print' },

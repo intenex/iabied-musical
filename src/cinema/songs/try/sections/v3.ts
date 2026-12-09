@@ -272,6 +272,25 @@ const SEARCH_ROOM_P = {
 const SEARCH_FROM = new THREE.Vector3(6.2, -9.2, 2.0);
 /** S4d: the page region framed on "find" (cm: its centre x, its width), from the wheels to the stamp */
 const S4D = { cx: -12.4, w: 25.5 };
+/**
+ * Sweep 10, round 6 (critic 4's defect 6): 16:9, "something smarter searching" has one cut. The line had three cuts in
+ * 0.9 s: the light rising behind our login screen, a 13-frame wide of the crossing (108.37-108.80: dark, between two
+ * dark shots, it flickered past unread), then the odometer. Now the first shot holds while the light gathers, crosses
+ * the BEFORE | AFTER line and leaves the frame's left, and the film cuts once, on "Then", to the odometer it is going
+ * to. 9:16 has had its own single cut since round 4 (SEARCH_ROOM_P). Before: `&searchcut=0`.
+ */
+const SEARCH_CUT_L = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('searchcut') === '0'),
+  /** where in the light's crossing ("searching" to the first wheel's lock, 0..1) the cut falls: as it leaves the first
+   *  shot's left edge, so it enters the odometer's frame from the right on the cut (0.45 = 108.65; later and the first
+   *  shot holds on a page with no light, earlier and the light jumps back to the right) */
+  at: 0.45,
+};
+/** when S4's first shot ends (ft): just before "searching", or (16:9, SEARCH_CUT_L) part-way through the crossing */
+const s4aCut = (T: V3Times, portrait: boolean) =>
+  !portrait && SEARCH_CUT_L.on ? T.searching + SEARCH_CUT_L.at * (T.then + SEARCH_LOCK_LEAD - T.searching) : T.searching - 0.04;
+/** the first wheel locks this long after "Then" (the searcher reaches the odometer's left end) */
+const SEARCH_LOCK_LEAD = 0.12;
 /** S4a in 16:9: the page region framed and the lens's direction: from low on the page across the line */
 const S4A_L = { cx: 3.6, cy: -7.6, w: 27, h: 12.5, dir: [-0.26, -0.78, 0.56] as [number, number, number] };
 /** while it rises (S4a) the searcher is this much bigger than the point it gathers into, and its light this strong */
@@ -535,7 +554,7 @@ const section: CinemaSection = {
     odo.group.position.set(ODO_AT.x, ODO_AT.y, -PAGE.padT);
     sheet.add(odo.group);
     // the searcher locks the wheels left to right through "Then it's the first thing it'll find"
-    const lockT = Array.from({ length: ODO.n }, (_, i) => T.then + 0.12 + (i * (T.find - 0.08 - (T.then + 0.12))) / (ODO.n - 1));
+    const lockT = Array.from({ length: ODO.n }, (_, i) => T.then + SEARCH_LOCK_LEAD + (i * (T.find - 0.08 - (T.then + SEARCH_LOCK_LEAD))) / (ODO.n - 1));
 
     // ------------------------------------------------ the rule trays (AFTER side) and the AI's sorts
     const rules = RULES.map((r, i) => {
@@ -783,14 +802,17 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
     return { v: drift(a, b, T.never - 0.14, T.l4), ap: 0.07 };
   }
   if (sh === 'S4') {
-    if (ft < T.searching - 0.04) {
+    if (ft < s4aCut(T, P)) {
       // from behind our login screen, across the line: the light rises on the far side (the slip lands)
+      // (16:9, SEARCH_CUT_L: it holds while the light crosses the line and leaves the frame's left)
       // (from low on the page, so the line runs up the frame and the slips' type reads level; sweep 8: 16:9 looked across
       // from behind the tray, both slips running diagonally up the frame and the read-along over the CRASH stamps)
       const a = P ? frame(cin, [6.0, -11.0, 1.2], 16, 12, [-0.3, -0.8, 0.52], { fovP: 48, low: L }) : frame(cin, [S4A_L.cx, S4A_L.cy, 1.4], S4A_L.w, S4A_L.h, S4A_L.dir, { fovL: 32, low: L });
       const b = P ? frame(cin, [6.0, -10.8, 1.3], 15.4, 11.4, [-0.28, -0.8, 0.53], { fovP: 48, low: L }) : frame(cin, [S4A_L.cx, S4A_L.cy + 0.2, 1.5], S4A_L.w - 1.4, S4A_L.h - 0.7, S4A_L.dir, { fovL: 32, low: L });
-      return { v: drift(a, b, T.l4, T.searching), ap: 0.07 };
+      return { v: drift(a, b, T.l4, !P && SEARCH_CUT_L.on ? s4aCut(T, P) : T.searching), ap: 0.07 };
     }
+    // (16:9, SEARCH_CUT_L: straight to the whole odometer, the light coming in from its right; one move from the cut)
+    if (!P && SEARCH_CUT_L.on && ft < T.find - 0.04) return { v: drift(odoWhole(0.2), odoWhole(1), s4aCut(T, P), T.find), ap: 0.07 };
     // (9:16, SEARCH_ROOM_P: one cut, to the whole odometer with the lit page behind it: the light comes to it across
     // the page and the wheels lock under it. The 13-frame shot from behind the odometer cut its plate to "616")
     if (P && SEARCH_ROOM_P.on && ft < T.find - 0.04) return { v: drift(odoWhole(0), odoWhole(1), T.searching, T.find), ap: 0.07 };
@@ -869,7 +891,7 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
 function darkAt(T: V3Times, ft: number, portrait = false) {
   const sh = shotAt(T, ft).s;
   if (sh === 'S3' || sh === 'S7') return true; // (S7: the clipping sits at the page's foot, so its line lies on the desk)
-  if (sh === 'S4') return portrait || ft >= T.searching - 0.04;
+  if (sh === 'S4') return portrait || ft >= s4aCut(T, portrait);
   return false;
 }
 
