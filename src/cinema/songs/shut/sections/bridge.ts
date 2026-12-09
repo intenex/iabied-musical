@@ -65,6 +65,19 @@ const HALVES_P = {
   pad: 0.003,
 };
 /**
+ * 9:16's BICKER ON ONE HALF (sweep 10, round 6, second run; `&sdbicker=0` shows the before: the slice whole for the
+ * bicker's 1.2 s, both halves' words a band a fifth of a phone frame over a black pitch, YOU'RE / WRONG in thin
+ * strokes). The lens goes back to the `half` that accuses (the left: YOU'RE / WRONG and its arrow at the other side)
+ * as it flips, twice the size; the reply on the other half is 16:9's. With the robot war a half at a time (d-pics ›
+ * ROBOT_HALVES_P) that war opens on the same frame with no cut, and its first message wipes down over the accusation:
+ * the left half no longer goes back to the jobs words first. A Japanese or Chinese robot war (the slice whole) cuts
+ * out to it as before.
+ */
+const BICKER_HALF_P = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbicker') !== '0',
+  half: 'l' as 'l' | 'r',
+};
+/**
  * 9:16's SPILL (sweep 10 round 3, with HALVES_P; `&sdhalf=0` switches it off too): under the stand a 9:16 frame is
  * all pitch, and with the floods down it was black. Each half's raised cards now throw their colour on the track
  * and the grass at their foot: a wide soft lamp at the middle of the half's cards (`from`: v up the stand, m over the
@@ -257,7 +270,9 @@ function layers(portrait: boolean): Layer[] {
     { t0: seamTime(), ...split(V.WEST_L, bicker[0], bickerSeat?.[0]), flip: { kind: 'wipe', dir: 'right', dur: 0.32 } },
     { t0: seamTime() + BICKER_REPLY, ...split(V.WEST_R, bicker[1], bickerSeat?.[1]), flip: { kind: 'wipe', dir: 'left', dur: 0.32 } },
     // the robot war's quadrants flip over the jobs' words: the bicker's words go back first
-    { t0: T.you2 - 0.12, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'cut', jitter: 0.08 } },
+    // (9:16 with the bicker and the robot war both on the left half: the accusation stays up until the war's first
+    // message wipes down over it, BICKER_HALF_P)
+    ...(portrait && robotsHalf && HALVES_P.on && BICKER_HALF_P.on && BICKER_HALF_P.half === 'l' ? [] : ([{ t0: T.you2 - 0.12, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'cut', jitter: 0.08 } }] as Layer[])),
     { t0: T.you2 - 0.12, ...split(V.WEST_R, jobs[1], jobsSeat?.[1]), flip: { kind: 'cut', jitter: 0.08 } },
     // 9:16 with the robot war a half at a time: the orange side on the left half from the cut, the violet side on the
     // right half under "robot" (the lens is on the left half until ROBOT_HALVES_P.cut after it)
@@ -406,7 +421,8 @@ const section: CinemaSection = {
         if (portrait) {
           // J: one half at a time (HALVES_P; the cut on the frame's own time, so no sub-frame straddles it); S: the
           // slice whole, from the platform, easing in to the exact fit
-          const half = HALVES_P.on && s.id === 'J' ? (sub.frameT < T.jobs + HALVES_P.cut ? 'l' : 'r') : null;
+          // (S with BICKER_HALF_P: the accusing half alone)
+          const half = !HALVES_P.on ? null : s.id === 'J' ? (sub.frameT < T.jobs + HALVES_P.cut ? 'l' : 'r') : BICKER_HALF_P.on ? BICKER_HALF_P.half : null;
           const span: [number, number] =
             half === 'l'
               ? [SPLIT_P.u0 - HALVES_P.pad, SEAM_AISLE.u + HALVES_P.pad]
