@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fillMaterial, keyMaterial, keyLine, curl, cloudBand, steamPuff, setAlpha, setHeat, type PrintMaterial } from '../../../heroes/wd-print.ts';
+import { fillMaterial, keyMaterial, keyLine, curl, cloudBand, steamPuff, setAlpha, setHeat, setOver, type PrintMaterial } from '../../../heroes/wd-print.ts';
 
 /**
  * THE GREAT WAVE OF STEAM (builder D, br shot D and the triptych's first sheet: "The oceans boil away to cool
@@ -61,6 +61,8 @@ export const WAVE_PRINT = {
   wisp: 0,
   /** the steam comes in over this part of the rise (0..1) */
   steamIn: [0.5, 0.9] as [number, number],
+  /** the black the ink flood lays over the wave while it fades (the triptych's "the sky goes dark") */
+  inkOver: '#0E0C0A',
 };
 
 /** the steam off the big wave: where each puff sits (unit height: x right, y up), its half-size, its lobes, which way its curl turns */
@@ -408,6 +410,8 @@ export class SteamWave {
       for (const m of w.mats) setHeat(m, heat * 0.1);
       for (const m of [...w.mats, ...w.keys, ...w.curls]) setAlpha(m, Math.min(1, e * 3) * (1 - ink));
       for (const m of w.curls) m.uniforms.uPass.value = Math.min(1, Math.max(0, (e - 0.35) / 0.55));
+      // the black flood darkens the printed wave as it takes it (WAVE_PRINT.inkOver): a deep blue wave only faded stayed bright on a sheet already dark
+      if (WAVE_PRINT.on) for (const m of [...w.mats, ...w.keys, ...w.curls, ...w.steamFills, ...w.steamKeys]) setOver(m, WAVE_PRINT.inkOver, ink);
       // the steam leaves the crest once the wave is most of the way up
       const st = Math.min(1, Math.max(0, (e - WAVE_PRINT.steamIn[0]) / (WAVE_PRINT.steamIn[1] - WAVE_PRINT.steamIn[0])));
       for (const m of w.steamFills) {
