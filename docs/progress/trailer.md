@@ -22,6 +22,8 @@ Next, in order:
 **Live: trailer r11 and hero r11, since 2026-11-27 04:53 UTC** (queue15, from 7ef562b45; log `out/queue/queue15-trailer.log`, findings `out/queue/queue15-trailer/qa/`). Rollback: `TRAILER_REV = 'r10'`, `HERO_REV = 'r10'` in `src/site/home/media.ts` and a site deploy. Windows moved by `tools/trailer/windows.py`: edit e-log1 landscape 110.26 -> 110.16666666666667; edit e-log1 landscape 110.16666666666667 -> 110.3; edit e-log1 landscape 110.3 -> 110.16666666666667. Phone cuts: `out/trailer/site/r11/trailer-1280x720.mp4` and `-720x1280.mp4`, the same under `ja/` and `zh-Hans/`.
 <!-- /q13 -->
 
+**The next trailer build (r12, after the next release queue) must make the sable-mini tile.** r11 kept r10's: its window (76.8 s, 3.4 s, rendered 4.0 s with the 0.6 s loop fade) ran past the shot cut at 80.367 s, so `flash.py` saw a cut (`out/queue/queue15-after.log`). `tools/trailer/previews.json` now picks 70.5 s for 3.8 s (70.5-74.9 rendered): the "I'm here for you" windows, inside the shot 70.167-76.133 s, no cut in the en, ja and zh-Hans masters (2026-12-09).
+
 - **Live:** trailer **r8** and hero **r8**, both since 2026-11-04 20:25 UTC (queue11, site a8c5ea6f0).
   - The trailer runs 2:30 in English, Japanese and Chinese, cut from the films as released at 9b67c96d (sweep 7), from films site `trailer/r8`. Its edit is unchanged (`tools/trailer/edit5.json`); only the film plates were re-rendered.
   - The hero is the 82.5 s loop at 1080p from the same films, served from `trailer/r8`.
