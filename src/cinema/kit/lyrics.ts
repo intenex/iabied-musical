@@ -2706,11 +2706,12 @@ function tubeWord(
   const tw = size * TUBE.w;
   const L = (age < TUBE.stutter[0][0] ? 0 : stepLevel(TUBE.stutter, age, 0.8 + 0.4 * hash(seed))) * (outP > 0 ? stepLevel(TUBE.cutout, outP) : 1);
   const surge = 1 + 1.4 * Math.exp(-Math.max(0, age - 0.14) / TUBE.surge);
-  for (const ctx of [c, g]) {
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-  }
+  // (the tube's round pen is set inside each context's own save(): it was set before it, so the HUD and the glow layer
+  // kept round caps and joins for the page's life, and a later stroke that set no pen of its own, the backer's rim,
+  // was drawn by where its page had started. Every stroke of the neon and enamel grounds now sets its own: `rimPen`)
   c.save();
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
   c.globalAlpha = a;
   // the glass, lit or not: a round tube with a glint along its top (unlit: UNSUNG's ink)
   c.strokeStyle = unsung(pal).ink;
@@ -2738,6 +2739,8 @@ function tubeWord(
     c.fillText(text, x, y);
     // the halo, bloomed by the renderer
     g.save();
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
     g.globalAlpha = Math.min(1, a * L * TUBE.haloA * surge * (quiet ? 0.5 : 1)) * gk;
     g.strokeStyle = pal.glow;
     g.lineWidth = tw * TUBE.halo;
@@ -2745,6 +2748,19 @@ function tubeWord(
     g.restore();
   }
   c.restore();
+}
+
+/**
+ * The pen No. 17's grounds (the neon backer, the enamel plate) stroke their rims with, set by each ground inside its own
+ * save(): round caps and joins on the HUD; butt and miter on a fading panel's own layer, as `firedLayer` hands it over.
+ * These are the pens those strokes had in every frame of a running render (the tube's pen used to leak onto the HUD and
+ * No. 17 pinned it there, `pinHudPen` in heroes/ld-night.ts; the layer is reset for each frame), so no frame changes, and
+ * none depends any longer on what its page drew before it.
+ */
+function rimPen(cin: Cinema, c: CanvasRenderingContext2D) {
+  const onHud = c === cin.hud;
+  c.lineCap = onHud ? 'round' : 'butt';
+  c.lineJoin = onHud ? 'round' : 'miter';
 }
 
 /**
@@ -2842,6 +2858,7 @@ function neonBacker(cin: Cinema, x: number, align: string, cy: number, textW: nu
   }
   c.restore();
   // the rim: a light catch along the top edge, the bottom edge in shadow
+  rimPen(cin, c);
   c.lineWidth = 1.2 * k;
   c.strokeStyle = 'rgba(190,205,230,0.16)';
   c.beginPath();
@@ -2959,6 +2976,7 @@ function enamelPlate(cin: Cinema, x: number, align: string, cy: number, textW: n
   c.restore();
   // the keyline
   const ki = PLATE.keyline * k;
+  rimPen(cin, c);
   c.strokeStyle = PLATE.ink;
   c.lineWidth = PLATE.keyW * k;
   c.beginPath();
