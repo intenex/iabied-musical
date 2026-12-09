@@ -1,6 +1,6 @@
 import { INK, CLEAR, Picture, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
 import { project, type WorldOpts } from '../../../heroes/sd-map.ts';
-import { blockTextAvoid, lineGlyphs, placeLetters, typeScript, typeStep, TYPE_WEIGHT, type GapKind, type Spacing } from './a-font.ts';
+import { blockTextAvoid, lineGlyphs, placeLetters, typeEach, typeScript, typeStep, TYPE_WEIGHT, type GapKind, type Spacing } from './a-font.ts';
 import { BLOCK_GLYPHS, BLOCK_ROWS, BLOCK_W, blockLine, drawBlockGlyph } from '../../../heroes/sd-block-alphabet.ts';
 import { SEATS } from '../../../heroes/sd-stadium.ts';
 
@@ -214,7 +214,10 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
   // a Japanese or Chinese line takes the weight its rows can carry (a-font › TYPE_WEIGHT); the caps' size is measured
   // at the stunt's own weight either way
   const tw = typeStep(text, rows, p.aspect * TYPE_WEIGHT.wide);
+  // and each of its characters the heaviest step it can carry (a-font › TYPE_EACH): measured and drawn at its own
+  const tws = gl.map((g) => typeEach(g.ch, tw, rows, p.aspect * TYPE_WEIGHT.wide));
   const font = (px: number, weight = tw?.weight ?? S.weight) => `${weight} ${px}px "Big Shoulders Display"`;
+  const fontOf = (px: number, i: number) => font(px, tws[i]?.weight ?? S.weight);
   measurer.font = font(REF, S.weight);
   const cap = measurer.measureText('H').actualBoundingBoxAscent / REF;
   measurer.font = font(REF);
@@ -227,7 +230,8 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
   if (CJK_LINE.test(text)) {
     let asc = 0,
       desc = 0;
-    for (const g of gl) {
+    for (const [i, g] of gl.entries()) {
+      measurer.font = fontOf(REF, i);
       const m = measurer.measureText(g.ch);
       asc = Math.max(asc, m.actualBoundingBoxAscent / REF);
       desc = Math.max(desc, m.actualBoundingBoxDescent / REF);
@@ -246,11 +250,12 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
     toCols = toRows * p.aspect;
   // short letters take the stunt's block capitals (sd-block-alphabet): each pixel on whole cells, the counters open
   const block = rows <= BLOCK_ROWS && blockLine(text);
-  const met = gl.map((g) => {
+  const met = gl.map((g, i) => {
     if (block) {
       const cols = BLOCK_GLYPHS[g.ch].length ? BLOCK_GLYPHS[g.ch][0].length : 5;
       return { l: 0, w: (cols / 7) * rows * p.aspect * BLOCK_W, r0: y0, r1: y1 };
     }
+    measurer!.font = fontOf(REF, i);
     const m = measurer!.measureText(g.ch);
     // the rows the glyph inks (a comma's tail may hang a row under the box; past that it is just cut)
     const r0 = Math.max(y0, Math.floor(base - m.actualBoundingBoxAscent * toRows + 0.4));
@@ -325,24 +330,30 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
   }
   if (!best) return null;
   const { xs, sx } = best;
-  const draw = () =>
-    p.shape(
-      (c, _W, _H, kx, ky) => {
-        if (block) {
-          gl.forEach((g, i) => drawBlockGlyph(c, g.ch, xs[i], y0, best!.w[i], rows, kx, ky));
-          return;
-        }
-        c.font = font((rows * ky) / span);
-        c.textBaseline = 'alphabetic';
-        gl.forEach((g, i) => {
-          c.setTransform(sx, 0, 0, 1, (xs[i] + sx * met[i].l) * kx, 0);
-          c.fillText(g.ch, 0, base * ky);
-        });
-        c.setTransform(1, 0, 0, 1, 0, 0);
-      },
-      ink,
-      tw?.threshold ?? S.threshold,
-    );
+  // one pass per weight the line holds (a threshold goes with each ladder step); a Latin line is one pass
+  const stepOf = (i: number) => tws[i]?.step ?? -1;
+  const passes = block ? [-1] : [...new Set(gl.map((_, i) => stepOf(i)))];
+  const draw = () => {
+    for (const pass of passes)
+      p.shape(
+        (c, _W, _H, kx, ky) => {
+          if (block) {
+            gl.forEach((g, i) => drawBlockGlyph(c, g.ch, xs[i], y0, best!.w[i], rows, kx, ky));
+            return;
+          }
+          c.textBaseline = 'alphabetic';
+          gl.forEach((g, i) => {
+            if (stepOf(i) !== pass) return;
+            c.font = fontOf((rows * ky) / span, i);
+            c.setTransform(sx, 0, 0, 1, (xs[i] + sx * met[i].l) * kx, 0);
+            c.fillText(g.ch, 0, base * ky);
+          });
+          c.setTransform(1, 0, 0, 1, 0, 0);
+        },
+        ink,
+        pass < 0 ? S.threshold : TYPE_WEIGHT.ladder[pass][1],
+      );
+  };
   // the aisle's width inside each gap (0 before the first glyph)
   const f = xs.map((x, i) => (i ? gapOf(xs[i - 1] + best!.w[i - 1], x).f : 0));
   return { cost: best.cost, draw, xs, w: best.w, kinds, f };
