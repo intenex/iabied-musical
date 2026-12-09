@@ -525,3 +525,15 @@ Recipes (round 4):
 - **The card's place on a phone:** `G_CARD_P` (its foot, forge-local metres; the smith stands at x -0.85). If you move it, check 110.5, 112.9 and 115.7 in 9:16: the card's left edge and the hearth must both stay inside.
 - **The diorama's set:** `FORGE_ROOM.set` (`wall` [x0, x1, top], `floor` [x0, x1, z0, z1]); `wall`'s top is v2a's 5 m so the cut shows no edge in 9:16.
 
+
+## Sweep 10 round 6 (2026-12-09): the black frames that were left
+
+Each change has a flag that shows the before: `&r6<name>=0` on the studio URL (`--q '&r6sand=0'` on `render/frames.ts`), or `&r6=0` for all of them (`r6On()` in `look.ts`).
+
+| flag | time | aspect | what changed | file · constants |
+|---|---|---|---|---|
+| `sand` | 86.3-91.4 | both | the chorus pull-back's beach is moonlit: a cool moon from the sea rakes the sand's creases and throws the two standing figures' long shadows toward the lens, rising a little as the fire gutters, so the warm circle shrinks on a cold beach, not into black (over half of the 9:16 frame was black) | `sections/ch1.ts` · `S6_MOON` (`k` [at the cut, at the end], `dir`, `at`, `box`) |
+| `cut` | 91.4-92.1 | both | the cut into the forge lands on a lit room: the hearth already burns at 0.55 on the first frame and swells to full (from 0 the first frames were black: a dip to black between two lit shots) | `sections/v2a.ts` · `HEARTH_FROM` (with `HEARTH_UP`) |
+
+Recipes (round 6):
+- **The pull-back's beach brighter or darker:** `S6_MOON.k` (above about 1.8 at the end the read-along's ground gets too pale; at 0 the beach is black). Longer or shorter shadows: the y of `S6_MOON.dir` (lower = longer). If the crane's framing grows, grow `box` so no shadow leaves the map.

@@ -6,7 +6,8 @@ import { StickSet, AllowedCards, stickArrival, type StickSpec } from '../../../h
 import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
-import { VOICES, layFilmLook, r3On, r4On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On } from '../look.ts';
+import { PS } from '../palette.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
@@ -183,6 +184,13 @@ const S6_R4 = {
   // (9:16 starts 3 m further back at fov 58: at 12 m and 54 the lookout stood cut by the left edge for the first two seconds)
   port: { from: new THREE.Vector3(3, 5, 15), to: new THREE.Vector3(2.5, 8.5, 17), aim: [new THREE.Vector3(1.6, 0, -5), new THREE.Vector3(1.8, 0, -9.2)], fov: 58 },
 };
+/** round 6 (`&r6sand=0` shows the before): the pull-back's sand. Outside the fire's pool the beach was black (over half
+ *  of the 9:16 frame), so the shrinking circle shrank into nothing. A cool moon from the sea (`dir`, world: -z is the
+ *  sea; low, so it rakes the creases and throws each fallen blank's and each figure's shadow toward the lens) lights
+ *  the sand from `k[0]` at the cut to `k[1]` at the end of the crane: the warm pool shrinks, the cold beach stays.
+ *  `box`: its shadow frustum's half-size (m), centred on `at`. On in S6 only */
+const R6_SAND = r6On('sand');
+const S6_MOON = { k: [0.85, 1.35], dir: new THREE.Vector3(-0.42, 0.3, -1), at: new THREE.Vector3(0, 0, 2), box: 14 };
 const FAR_SEA = { z0: -118, z1: -1560, near: '#0B1430', far: '#16265A', lift: 3, width: 3200 };
 /** S6: which way each fallen blank lies on the sand (world xz, the way its head points from its feet). Across the
  *  crane's view, so from above they read as bodies lying where they fell, at a few angles, clear of each other, the
@@ -226,6 +234,7 @@ interface State {
   warriors: Record<string, CodexFigure>;
   specs: StickSpec[];
   farSea: THREE.Mesh;
+  moonBack: THREE.DirectionalLight;
 }
 let S: State;
 /** the laugh started in pre on "stick" of "A stick!" (laugh.ts); the take's time if the aligner loses it */
@@ -304,7 +313,24 @@ const section: CinemaSection = {
     farSea.position.set(0, -0.05, (FAR_SEA.z0 + FAR_SEA.z1) / 2);
     farSea.visible = false;
     ctx.group.add(farSea);
-    S = { T, spans: spans(T), W, ship, sticks, cards, board, skeptic, lookout, warriors, specs: [], farSea };
+    // round 6: the moon from the sea on the pull-back's sand (S6 only; S6_MOON)
+    const moonBack = new THREE.DirectionalLight(new THREE.Color(PS.moon), 0);
+    moonBack.position.copy(S6_MOON.dir).normalize().multiplyScalar(40).add(S6_MOON.at);
+    moonBack.target.position.copy(S6_MOON.at);
+    moonBack.castShadow = true;
+    moonBack.shadow.mapSize.set(2048, 2048);
+    {
+      const sc = moonBack.shadow.camera;
+      sc.left = sc.bottom = -S6_MOON.box;
+      sc.right = sc.top = S6_MOON.box;
+      sc.near = 5;
+      sc.far = 90;
+    }
+    moonBack.shadow.bias = -0.0008;
+    moonBack.shadow.radius = 3;
+    moonBack.visible = false;
+    ctx.group.add(moonBack, moonBack.target);
+    S = { T, spans: spans(T), W, ship, sticks, cards, board, skeptic, lookout, warriors, specs: [], farSea, moonBack };
   },
 
   update(ctx, sub) {
@@ -494,6 +520,8 @@ const section: CinemaSection = {
       for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1, yaw: Math.atan2(-S6_FALL[k][0], -S6_FALL[k][1]), tipDir: 1 });
     }
     S.farSea.visible = R4_PULL && sp.shot === 'S6';
+    S.moonBack.visible = R6_SAND && sp.shot === 'S6';
+    S.moonBack.intensity = lerp(S6_MOON.k[0], S6_MOON.k[1], easeInOutCubic(seg(t, sp.t0, sp.t1)));
     S.W.update(cin, { t, fire, gutter, ship: S.ship.lightInfo() });
     S.specs = specs;
     S.sticks.update(t, specs);

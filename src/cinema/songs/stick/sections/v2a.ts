@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
-import { VOICES, layFilmLook, r3On, r4On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On } from '../look.ts';
 import { V2A } from '../copy.ts';
 import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-forge.ts';
 import { readout } from './v2b-hud.ts';
@@ -53,6 +53,10 @@ import { easeIO } from '../../../kit/motion.ts';
 // ---------------------------------------------------------------- tweakables
 /** A: the hearth flares up over this long from the section's start */
 const HEARTH_UP = 0.7;
+/** round 6 (`&r6cut=0` shows the before): the hearth already burns at this share on the section's first frame and
+ *  swells to full over HEARTH_UP. From 0 the cut out of the chorus landed on a black frame and faded up: a dip to
+ *  black between two lit shots */
+const HEARTH_FROM = r6On('cut') ? 0.55 : 0;
 /** A: the banderole unfurls from the start and leaves this long after "back" */
 const TITLE_IN = 0.6;
 const TITLE_OUT = 0.6;
@@ -293,7 +297,7 @@ const section: CinemaSection = {
     forge.set(cin, {
       t,
       sub,
-      hearth: smooth(seg(t, T.t0, T.t0 + HEARTH_UP)) * (0.92 + 0.08 * hit(t, T.fridge, 0.4)),
+      hearth: lerp(HEARTH_FROM, 1, smooth(seg(t, T.t0, T.t0 + HEARTH_UP))) * (0.92 + 0.08 * hit(t, T.fridge, 0.4)),
       title: smooth(seg(t, T.t0 + 0.05, T.t0 + 0.05 + TITLE_IN)) * (1 - smooth(seg(t, T.back + TITLE_OUT, T.back + TITLE_OUT + 0.4))),
       rip: seg(t, T.fridge - RIP_LEAD, T.fridge - RIP_LEAD + RIP_OPEN) * (1 - smooth(seg(t, T.forge, T.forge + 0.6))),
       drop: seg(t, T.back - DROP_LEAD, T.blueprints - 0.05),
