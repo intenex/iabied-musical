@@ -55,8 +55,8 @@
   "set": {
     "kitchen": "The small kitchen at night: sage-green cabinets, white tiles, a fridge covered in a child's drawings, a teal kettle, a terracotta-red front door, olive and mustard coats on hooks, a herringbone floor, a pale wood table under a warm pendant lamp, a big window on a night city.",
     "kitchen-night": "The same small kitchen at 3 a.m. with the pendant lamp switched off: sage-green cabinets, a fridge covered in a child's drawings, a teal kettle, a terracotta-red front door, olive and mustard coats on hooks, a herringbone floor, a pale wood table under the dark lamp, a big window on a night city.",
-    "kitchen-grey": "The same small kitchen in the grey hour before sunrise: sage-green cabinets, white tiles, a fridge covered in a child's drawings, a teal kettle, a terracotta-red front door, olive and mustard coats on hooks, a herringbone floor, a pale wood table under the pendant lamp, a big window on a pale grey sky over the city, the streetlights still on.",
-    "kitchen-dawn": "The same small kitchen at sunrise: sage-green cabinets, white tiles, a fridge covered in a child's drawings, a teal kettle, a terracotta-red front door, olive and mustard coats on hooks, a herringbone floor, a pale wood table, the pendant lamp switched off, a big window on the city with the sun just rising over the rooftops."
+    "kitchen-grey": "The same small kitchen just before sunrise: sage-green cabinets, a fridge covered in a child's drawings, a teal kettle, a terracotta-red front door, coats on hooks, a pale wood table under the pendant lamp, a big window on a pale grey sky over the city.",
+    "kitchen-dawn": "The same small kitchen at sunrise: sage-green cabinets, a fridge covered in a child's drawings, a teal kettle, a terracotta-red front door, coats on hooks, a pale wood table, the pendant lamp off, a big window on the city as the sun comes up."
   },
   "style": "Look: a high-end 3D animated feature film; soft sculpted faces, expressive eyes, tactile knit and wood. Warm amber pendant light, cool blue city glow from the window, soft shadows, shallow depth of field, light film grain.",
   "sound": "Only the quoted lines are spoken, in English, with natural lip-sync. Quiet room tone, no music.",
@@ -68,7 +68,7 @@
   },
   "set_style": {
     "kitchen-night": "Look: a high-end 3D animated feature film; soft sculpted faces, expressive eyes, tactile knit and wood. The lamp is off: the only light is the cool blue glow of an open laptop screen on the table, lighting faces from below, and faint blue city light from the window; deep soft shadows, faces still clearly readable, shallow depth of field, light film grain.",
-    "kitchen-grey": "Look: a high-end 3D animated feature film; soft sculpted faces, expressive eyes, tactile knit and wood. Just before sunrise: soft, cool grey-blue daylight from the big window fills the room evenly, low contrast, quiet tired colours; the pendant lamp still glows small and warm over the table but no longer rules the room; soft shadows, shallow depth of field, light film grain.",
-    "kitchen-dawn": "Look: a high-end 3D animated feature film; soft sculpted faces, expressive eyes, tactile knit and wood. Sunrise: low, warm golden sunlight streams through the big window across the table and faces, long soft shadows, a pale peach and blue morning sky; the pendant lamp is off; hopeful, clear colours, shallow depth of field, light film grain."
+    "kitchen-grey": "Look: a high-end 3D animated feature film; soft sculpted faces, expressive eyes, tactile knit and wood. Soft, cool grey-blue light before sunrise from the big window, low contrast; the pendant lamp a small warm glow; soft shadows, shallow depth of field, light film grain.",
+    "kitchen-dawn": "Look: a high-end 3D animated feature film; soft sculpted faces, expressive eyes, tactile knit and wood. Low, warm golden sunrise light through the big window across the table and faces, long soft shadows, a pale peach morning sky; shallow depth of field, light film grain."
   }
 }
