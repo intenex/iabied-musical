@@ -99,7 +99,7 @@ Estimate for book-01: about 10 windows; 25–50 test generations at 480p (2–3 
 ## Open questions for the user (2026-12-05)
 
 1. OK to run phases 0, 3, 4 and 5 in a Claude Code session on the Mac (`~/code/iabied-musical`) with Claude in Chrome?
-2. Keep the ElevenLabs voices as the master track (recommended), or use Seedance's own voices?
+2. Keep the ElevenLabs voices as the master track (recommended), or use Seedance's own voices? **Answered (the user, 2026-12-09): Seedance's own voices, for now.** The cuts keep each take's sound; `voices.py` catches a line that comes out in the wrong voice. Converting every line into Sarah and Roger (speech-to-speech) stays an option for later; it needs `.env.local` with the ElevenLabs key on this Mac, which the `~/Documents/iabied-musical` checkout doesn't have yet.
 3. How was the shared cut made (which tool; was audio given as a reference)? Is its script the newest, and where is its source?
 4. Is script v3 (below) the right direction?
 5. Is 9:16 needed at launch, or 16:9 first?
@@ -155,7 +155,7 @@ JUNE:  [soft] That's the thing about the future, Felix.
 **The user's review of book-02, book-03 and book-04, 2026-12-09.** Fixed now:
 - 02: no ice-cube insert at the end; the scene ends on the two-shot.
 - 04: Felix's "...In a sense." takes its sound from w02-a, so it no longer comes out in another voice.
-- New check, `tools/seedance/voices.py NN <cut>`: run it on every cut before it goes out, and listen to each flagged line (see "One voice per character" in `show/seedance/01/EDIT.md`). The root cause stays: Seedance makes up the voices anew in every clip. Only one fixed voice per character would end it, for example each line converted into the cast's ElevenLabs voices (Sarah, Roger) with speech-to-speech, which keeps the mouth timing.
+- New check, `tools/seedance/voices.py NN <cut>`: run it on every cut before it goes out, and listen to each flagged line (see "One voice per character" in `show/seedance/01/EDIT.md`). The root cause stays: Seedance makes up the voices anew in every clip. Only one fixed voice per character would end it, for example each line converted into the cast's ElevenLabs voices (Sarah, Roger) with speech-to-speech, which keeps the mouth timing. The user's call for now: keep Seedance's voices (see open question 2).
 - 04's "Say that again. Louder." is unclear to a first-time viewer. The proposed line is in `show/seedance/04/EDIT.md`, waiting for the user.
 
 For later (the user: no change needed now; do it when a scene is next retaken or recut):
