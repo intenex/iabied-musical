@@ -317,18 +317,6 @@
    }
   },
   {
-   "s": "ICE CREAM, PREDICTED FROM CAVEMEN? NOBODY COULD",
-   "copy": "CHORUS.hard1.sub",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "ch1",
-     "t": 35
-    }
-   ]
-  },
-  {
    "s": "MELTED",
    "copy": "CHORUS.melted.label",
    "drawn": true,
@@ -1526,6 +1514,22 @@
    "room": {
     "em": 16.1,
     "chars": 16
+   }
+  },
+  {
+   "s": "TWIST = ITS WANTS DRIFT FROM ITS TRAINING",
+   "copy": "BRIDGE.ladder.what",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 28.7,
+    "chars": 29
    }
   },
   {
