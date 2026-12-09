@@ -2,7 +2,11 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-11-26 02:55 UTC, round 5: the lander (RESUME HERE)
+## 2026-12-09 04:54 UTC, round 6 (RESUME HERE)
+
+Rules and plan: `round6.md`. The user asked on 2026-12-08 to keep going until the week's usage is spent (all models 62% and Fable 2% at the start; the week ends 2026-12-12 16:00 UTC). Rounds 4 and 5 are released in all three languages; trailer, hero and tiles are at r11. Running from the start: Fable builders for Nos. 19, 18, 17, 16, 15, 14, 13 and the lyric kit (branches `mv9-NN`, `mv9-kit`), and the Opus agent `r6-hygiene` (the failed ja jobs 444 and 448, No. 04's green fault, the sable-mini tile, storage). Nothing of round 6 is merged until the lander's entry appears above this one. If the session died: read each record's RESUME HERE for a `Gated head` newer than main, and land with `out/queue/merge.sh`.
+
+## 2026-11-26 02:55 UTC, round 5: the lander (superseded)
 
 **State at 02:55 UTC 2026-11-26.** The director's model budget ran out; the Opus lander `r5-lander` closed these jobs:
 
