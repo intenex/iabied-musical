@@ -185,6 +185,11 @@ const AP_OFF = 0.0018;
 const HOOK_ARRIVE = 0.3;
 const THROW_LEAD = 0.12;
 const AI_DIE = 0.1;
+/** S7b, the throw as a pull (sweep 10 round 6; `&throw12=0` = before). It ran 0.44 s on a minimum-jerk curve, whose
+ *  middle is steep: the hand crossed most of the lever's arc in four or five frames, a snap on the film's last action.
+ *  Now it starts `lead` s before "Shut", is home `past` s after "down" (0.98 of the way on the word, where the AI dies)
+ *  and takes a sine ease, a third slower at its fastest */
+const THROW12 = { on: flag10('throw12'), lead: 0.17, past: 0.05 };
 /** S7: the forearm's world direction (wrist → elbow): from the operator standing in front (S7a), a little to the
  *  left of OFF (S7b); during the throw the arm follows the lever this much (the rest is the wrist bending) */
 const ARM_A = V(0.36, 0.02, 0.93);
@@ -364,7 +369,8 @@ function roomState(t: number, T: V3Times, ft: number): RoomState {
 }
 
 /** OFF's throw (0 up … 1 down): starts on "Shut", home just before "down" */
-const offThrow = (t: number, T: V3Times) => minJerk(seg(t, T.shut - THROW_LEAD, T.down - 0.02));
+const offThrow = (t: number, T: V3Times) =>
+  THROW12.on ? 0.5 - 0.5 * Math.cos(Math.PI * seg(t, T.shut - THROW12.lead, T.down + THROW12.past)) : minJerk(seg(t, T.shut - THROW_LEAD, T.down - 0.02));
 /** the AI's death (0 alive … 1 dark): on "down" */
 const aiDead = (t: number, T: V3Times) => seg(t, T.down - 0.02, T.down - 0.02 + AI_DIE);
 

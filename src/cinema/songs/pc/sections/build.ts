@@ -132,6 +132,11 @@ const STALL_ONE = { on: flag10('fix10'), w: 1.85, wP: 1.6, lead: 0.02, lux: 2 };
 /** S2 STALL (sweep 10 round 6; `&haze12=0` = before): the grade's exposure on this shot, x the section's (the frame was
  *  the muddiest in the film; the haze itself is pc-core's XE_GAS) */
 const STALL_EXPOSURE = flag10('haze12') ? 1.22 : 1;
+/** Sweep 10 round 6, two small ones (`&fix12=0` = before). `tapeP`: 9:16, S8, where the printout's last row sits (share
+ *  of the frame's height; the kit's 'low' is 0.83 there, and the tape's top touched the corner of the desk's red EMERGENCY
+ *  STOP plate, 164.7-166.5). `d1Flash`: the white the grade adds on the first frame of D1 (it was 0.25, decaying: on a
+ *  dark frame that is a grey veil over the whole picture on the cut, 179.43; the white-hot core is the hit) */
+const FIX12 = flag10('fix12') ? { tapeP: 0.852, d1Flash: 0 } : { tapeP: 0.83, d1Flash: 0.25 };
 /** S6 LAMPS, the second "Climbing." (sweep 10 round 6; `&climb12=0` = before). It was a 0.6 s shot whose five-word tag
  *  (ALL FOUR CURSES AT ONCE) faded in over its second third, beside four names too dim to read next to blown lamps. Now
  *  the panel has its own pool like the other inserts (`lux` at the panel, the cone's half-`angle`), the grade's bloom
@@ -1319,7 +1324,7 @@ const section: CinemaSection = {
       g.saturation = DROP_SATURATION;
       g.aberration = 0.9;
       g.contrast = 1.18;
-      if (sh.s === 'D1') g.flash = 0.25 * Math.exp(-Math.max(0, t - D0) / 0.12);
+      if (sh.s === 'D1') g.flash = FIX12.d1Flash * Math.exp(-Math.max(0, t - D0) / 0.12);
     }
     if (sh.s === 'D4') g.exposure = 0.95 + 0.15 * kickP * (1 - seg(t, D3, D5));
     if (sh.s === 'D5') g.fade = 1;
@@ -1407,7 +1412,7 @@ const section: CinemaSection = {
     // kept off the engineer's printout strip (the strip's paper spans every line in the stack: "STOP!" printed faint
     // on it for the last 0.3 s of S8, mv-14), so it arrives with the cut to the gauge that sings it
     if (sh === 'S8b') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: STOP_LOOK } };
-    if (sh === 'S8') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: { ...STOP_LOOK, scale: STOP_HIDDEN } } };
+    if (sh === 'S8') return { ...ROOM_LOOK, place: ctx.cin.portrait ? FIX12.tapeP : 'low', voices: { ...ROOM_LOOK.voices, duet: { ...STOP_LOOK, scale: STOP_HIDDEN } } };
     if (sh === 'S9' && !ctx.cin.portrait) return { ...ROOM_LOOK, place: 'low', width: RACE_SLIP_W };
     if (isDrop(sh)) return { ...ROOM_LOOK, place: 'low' };
     return { ...ROOM_LOOK, place: 'low' };
