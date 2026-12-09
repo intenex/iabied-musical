@@ -43,7 +43,7 @@ Pass 1 (1-11) is one shot per window plus the opening and closing inserts, enoug
 
 **References.**
 - **Freezer shots** (w01 to w06) with Felix in them leave out `kitchen-tonight`. That still has both of them seated, and book-04 showed singles leaning hard on a set still, so with it Felix would be pulled into his chair. Felix's freezer singles carry only `felix`. The freezer two-shots carry `june-face`, `june-full` and `felix`, and the room comes from the bible's set text.
-- **June's singles and the seated shots** (w07 to w09) use `kitchen-tonight`, which matches them.
+- **June's singles and the seated shots** (w07 to w09) use `kitchen-tonight`, which matches them. The w08 singles no longer do: in take 1 both came out as that still's wide, with the other person's chair empty (see Test cut 1).
 - **The two inserts** have no refs (book-04's insert worked that way).
 
 **Props that hold in every shot** (book-01 lost the vest and the ice cube when only some prompts named them):
@@ -78,11 +78,74 @@ The facts were checked against the book, ch. 4:
 - **Keep every prompt at 1,996 characters or less** (`batch.py` prints each length and flags anything over 2,000). The shared table props are the easiest thing to shorten. The longest prompts now are w01-a (1,993), w07-a (1,990) and w06-a (1,964).
 - **If Felix sits down during a freezer shot:** check that the shot has no `kitchen-tonight` ref. If it still happens, add "standing" to the first beat.
 - **If a take dissolves into June in the doorway:** that frame is the bible's `kitchen` still. No book-05 shot uses it, so the cause is elsewhere: note it in the take's verdict.
-- **The end:** cut from June's "Mink wants its own ice cream." (w09-a) to Felix setting the spoon down (w09-b), then to the drip on the pint (w09-d). Hold the insert into the song's music box ("You don't get what you train for / You get ice cream!").
+- **The end:** cut from June's "Mink wants its own ice cream." to Felix (w09-b): his face falls, he looks down at his ice cream and sets the spoon in it. Hold him into the song's music box ("You don't get what you train for / You get ice cream!"). No closing insert: the user's rule of 2026-12-09 (book-02's closing ice cube read as a mistake), so w09-d (the drip on the pint) is unused.
 - **The side question** (`? side retrain`) is its own film and is not shot here.
 
 ## Render the test cut
 
 Write `show/seedance/05/edit.json` as for book-01: an ordered JSON array of `{"file": "out/seedance/05/takes/<take>.mp4", "in_frame": N, "out_frame": M, "what": "..."}`, half-open ranges on a 24 fps timeline. Cut each line once; cut inserts and alternate angles into their window in the pauses. A cutaway can carry another take's sound with `"audio_file"` and `"audio_in_frame"`, so a sentence keeps one voice. Find speech with the take's `.hear.json` and `ffmpeg -i <take> -af silencedetect=noise=-38dB:d=0.3 -f null -`; find the model's own camera cuts with `ffmpeg -i <take> -vf scdet=threshold=12 -f null -`.
 
-Run `python3 tools/seedance/stitch.py show/seedance/05/edit.json out/seedance/05/freezer-test.mp4` (1280x720, 24 fps).
+Run `bash show/seedance/05/crops.sh` once (it makes the two reframed w08 takes the cut uses), then `python3 tools/seedance/stitch.py show/seedance/05/edit.json out/seedance/05/freezer-test.mp4` (1280x720, 24 fps).
+
+## Test cut 1 (2026-12-09)
+
+All 20 takes are in and judged (`takes.jsonl`): Seedance 2, 1256x720, 24 fps, made by the user's FaceLoom agent. Each clip speaks its own shot's lines (`hear.py`). None dissolves into the Prologue's doorway frame. Only w08-a cuts by itself (at 4.375 s).
+
+The cut is `edit.json`: 22 cuts, 71.2 s.
+- Every line plays once, in order (`hear.py` on the render), and `voices.py` flags no line.
+- Render: `bash show/seedance/05/crops.sh`, then `python3 tools/seedance/stitch.py show/seedance/05/edit.json out/seedance/05/freezer-test.mp4`.
+- Phone copy: `out/seedance/05/freezer-test-phone.mp4` (10.7 MB).
+- Joins: `out/seedance/05/review/joins.jpg`.
+
+**How it is built, window by window:**
+- **w01:** the cold open on the insert (0-4.3 s: the freezer opens, Felix's hand takes the pint; it is cut before the lid floats off and the spoon flies in with no hand), then the two-shot for Felix's whole line.
+- **w02:** June's single for "While it's being graded. Evolution tried that with you."; then Felix squints at her (w02-b) under the rest, in w02-a's sound.
+- **w03:** the two-shot for "...a sweet tooth."; Felix eating (w03-b) under "For fruit." in w03-a's sound, which cuts her 1.1 s pause to 0.6 s; then back to the two-shot for her look at the pint (the script's beat, 1.5 s) and "How's that going?".
+- **w04:** Felix, June, Felix, each in their own single with their own sound.
+- **w05:** June's single (Felix's hand and pint at the frame's edge), then Felix looking at the pint under "Training only grades what it can see." in w05-a's sound; her 1.8 s pause is cut to 0.6 s.
+- **w06:** the wide, Felix at the open freezer, with "Evolution was blind." in w06-b's sound; June's close-up (w06-b), frowning, under "We watch every step."; back to the wide as the camera pushes in for June's "We watch what it does. Not what it wants."
+- **w07:** the side-on two-shot as Felix sits, carrying w07-b's sound (w07-a says "Minf" twice; the two takes' timing agrees within 0.1 s); then Felix's single (w07-b) for "Call it Mink." and his reply.
+- **w08:** two reframed takes from `crops.sh`: June for her line (w08-b), then Felix with the offer letter for his question (w08-a after its own cut). The originals are wides with the other person's chair empty.
+- **w09:** June's close-up for "Happy users are the fruit."; then Felix's face falls under "Mink wants its own ice cream." in w09-a's sound, which cuts her 3.6 s pause to 0.7 s. He looks down at his ice cream and sets the spoon in it, and the cut ends on him (5.2 s with no words, into the song).
+- **The side question** `retrain` belongs at 46.9 s, the join from June's "Not what it wants." to w07-a.
+
+**One voice per sentence.** Six cuts carry another take's sound:
+
+| picture | sound | why |
+|---|---|---|
+| w02-b | w02-a | June's speech stays in one voice |
+| w03-b | w03-a | June's speech stays in one voice |
+| w05-b | w05-a | June's speech stays in one voice |
+| w06-a | w06-b | w06-a's Felix is pitched near 220 Hz; his other lines are 110-155 Hz. With w06-b's sound, every line scores higher on `voices.py` |
+| w07-a | w07-b | "Mink" and "Galvanic" are said right, and June's speech stays in one voice |
+| w09-b | w09-a | June's speech stays in one voice |
+
+**Lines to listen to** (times are in the cut):
+- **18.5 s, "To keep you eating... How's that going?"** (w03-a): June's weakest line on `voices.py` (own +0.03). The first render flagged it, probably because the line's span held long pauses of fridge hum. Its pitch is June's usual 150-200 Hz.
+- **39.2 s, "Evolution was blind."**: w06-b's sound on w06-a's wide. The sound runs about 0.3 s past his mouth.
+- **42.6 s, "We watch what it does. Not what it wants."**: a 1.2 s pause between the two sentences, inside one take. The script asks for "softly, pointed", not a beat.
+- **54.5 s, "It's a thought experiment, Senior Infrastructure Engineer."** (w08-b, own +0.06) and **58.3 s, "So what does Mink end up wanting? Happy users, right?"** (w08-a, own +0.07): both are on crops, enlarged 1.8x, so they look soft.
+
+Other pauses over 0.6 s: 0.7 s inside June's first speech (w02-a), 0.6 s after Felix's smile (w04), 0.7 s before "Happy users, right?", and 0.7 s before "Mink wants its own ice cream."
+
+**Continuity the cut lives with:**
+- June's singles mostly have the fridge with Ada's drawings behind her (w02-a, w04-b, w06-b, w09-a). In the wides, that is where Felix stands.
+- The ice cream is a plain white pint at the freezer and a pink cup with a strawberry on top from w07 on.
+- June's mug is grey in w06-a.
+- The vest isn't on the box in w07-a (the succulent and laptop are).
+
+**Retakes worth making, in order:**
+1. **w08-a** (Felix: "So what does Mink end up wanting? Happy users, right?"). Take 1 cuts at 4.375 s to the wide of the `kitchen-tonight` still, with June's chair empty. The change: no `kitchen-tonight` reference, only `felix`, as for his freezer singles, which all held their framing.
+2. **w08-b** (June: "It's a thought experiment, Senior Infrastructure Engineer. Relax."). Take 1 is the same wide, with Felix's chair empty. The change: references `june-face` and `june-full` only.
+3. Optional, only if the user hears June's 1.2 s pause in w06 as a glitch: **w06-b**, with "We watch what it does. Not what it wants." said in one breath. Check its June voice with `voices.py`.
+
+`python3 tools/seedance/retake.py 05 w08-a w08-b --why "..."` wrote the set for 1 and 2:
+- `~/Downloads/seedance/retakes/book-05/rt-01-w08-a` and `rt-02-w08-b`;
+- the run sheet `out/seedance/05/retakes.html` (Seedance 2, 720p, 10 s, 16:9, like the takes in the cut).
+
+When the retakes arrive:
+1. File them as `w08-a-t02` and `w08-b-t02`.
+2. In `edit.json`, put them in place of the two `-crop` rows.
+3. Re-render, and check the render with `hear.py` and `voices.py`.
+
+**Tool note** (not changed here): `stitch.py` has no crop field, so `crops.sh` makes reframed copies of the takes. A `crop` key on an `edit.json` row would keep the whole cut in one file.
