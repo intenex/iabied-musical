@@ -1206,12 +1206,21 @@ export function bookGrade(g: Cinema['grade'], k = 1) {
   g.gain = [1 + 0.03 * k, 1, 1 - 0.05 * k];
 }
 
-/** a candle snuffed at t0: 1 → 0 over ~0.7 s (the flame gutters first) */
+/**
+ * a candle snuffed at t0: 1 → 0 over SNUFF s in one clean fall (sweep 10 round 6, critic 4 #8: it guttered on a sine
+ * for 0.7 s and fell to as little as half its level on the first frame; with the window's light rising under it the
+ * end card fluttered +10, -5, -3, +6 of 255 and ended brighter than by the lamp). `?snuff=0`: the gutter, as before
+ */
+export const SNUFF = 0.3;
+export const SNUFF_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('snuff') === '0';
 export function candleOut(t: number, t0: number) {
   if (t < t0) return 1;
-  const u = (t - t0) / 0.7;
-  if (u >= 1) return 0;
-  return (1 - u) * (1 - u) * (0.75 + 0.25 * Math.sin(t * 40));
+  if (SNUFF_OFF) {
+    const u = (t - t0) / 0.7;
+    return u >= 1 ? 0 : (1 - u) * (1 - u) * (0.75 + 0.25 * Math.sin(t * 40));
+  }
+  const u = (t - t0) / SNUFF;
+  return u >= 1 ? 0 : (1 - u) * (1 - u);
 }
 
 // ---------------------------------------------------------------- the book

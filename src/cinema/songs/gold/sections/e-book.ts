@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
-import { GdBook, candleOut, mkCanvas, mkTexture } from '../../../heroes/gd-book.ts';
+import { GdBook, candleOut, mkCanvas, mkTexture, SNUFF_OFF } from '../../../heroes/gd-book.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
 import { eTimes, findLine, FINAL_LINES, type ETimes } from './e-time.ts';
 import { buildSplit, LAND, type Split } from './e-split.ts';
@@ -39,8 +39,14 @@ export const TURN_END = { after: 0.9, dur: 0.9, curl: 0 };
 // it bent through the disc at 209.9-210.1)
 /** the candle is snuffed this long after "they" ends (the end card then reads by the window's cool light) */
 export const CANDLE_OUT_AFTER = 1.7;
-/** with the candle out, the window's light rises a little (gd-book's `morning`, 0..1) so the last page stays legible */
+/**
+ * THE LAMP GOES OUT (sweep 10 round 6, critic 4 #8). With the candle out the window's light carries the last page
+ * (gd-book's `morning`, 0..1): MOON is its level. It comes up over MOON_RISE s from the click, fast at first (the eye
+ * opening to the dark), under the candle's one clean fall (gd-book `SNUFF`): the page dips, then settles a little
+ * under its lamp-lit level (final.ts `MOON_EXPOSURE` sets how far under). `?snuff=0`: the gutter and the level as before.
+ */
 export const MOON = 0.2;
+export const MOON_RISE = 1.2;
 /** the end's window shaft: shifted this far (cm, +x toward the fore-edge) from gd-book's aim, and how soft its panes are */
 export const SHAFT_SHIFT = 9;
 export const SHAFT_BLUR = 22;
@@ -161,6 +167,14 @@ export class EBook {
     return this.burn(t) * candleOut(t, this.turns.candleOut);
   }
 
+  /** the window's light after the snuff, 0 → 1 over MOON_RISE (fast at first) */
+  moon(t: number) {
+    const t0 = this.turns.candleOut;
+    if (SNUFF_OFF) return 1 - candleOut(t, t0);
+    const v = Math.min(1, Math.max(0, (t - t0) / MOON_RISE));
+    return 1 - (1 - v) * (1 - v);
+  }
+
   /** the candle's level before it is snuffed: a little low over the split spread (it rakes the red page), full for the
    *  fold-out, burning down through the dials (the story's light going out) */
   burn(t: number) {
@@ -180,7 +194,7 @@ export class EBook {
     const thinIn = smooth(seg(t, r0 - R, r0));
     const glow = thinIn * (1 - smooth(seg(t, r1 - RIFFLE_THIN.land, r1)));
     const thin = thinIn * (1 - smooth(seg(t, r1, r1 + R)));
-    this.book.update(t, { candle: k, morning: MOON * (1 - candleOut(t, this.turns.candleOut)), through: RIFFLE_THIN.through * glow });
+    this.book.update(t, { candle: k, morning: MOON * this.moon(t), through: RIFFLE_THIN.through * glow });
     // the riffle holds one steady level (a leaf every 0.55 s: the book's per-turn shade would pulse); the other turns
     // take the book's own (gd-book TURN_SHADE)
     {
