@@ -90,6 +90,13 @@ const QA_HAMMER = typeof location !== 'undefined' && location.search.includes('q
 const Q_LEAD = 0.25;
 /** E: the cutaway's timings (relative to the words) */
 const CUT_LEAD = 0.25;
+/** round 6 (`&r6rig=0` shows the before): the cut into E lands on the settled cutaway: the cylinder's casing and the
+ *  trough's lid are already lifted and the thermometer hung on E's first frame, so the first thing that moves is the
+ *  piston on "Squeeze". They opened from CUT_LEAD before the word to 0.2 s after it, across the cut: four unsettled
+ *  frames (a blurred lid sweeping up, the thermometer growing in, the brightness climbing). 9:16: the thermometer
+ *  stands outside the phone frame in E's first framing but for a strip of its edge, so it is hidden until the cut
+ *  to the trough */
+const R6_RIG = r6On('rig');
 const PRESS_DUR = 0.95;
 const FROST_R = 1.25;
 /** E: the cutaway cuts to its next framing this long before "and" (cool), "let", "and" (runs); each framing
@@ -308,14 +315,14 @@ const section: CinemaSection = {
       smith: sm,
       parts: shot === 'A' || shot === 'B' ? [0, 0, 0, 0, 0, 0] : parts,
       question: shot === 'D' ? smooth(seg(t, T.what - Q_LEAD, T.what + 0.3)) : 0,
-      cut: shot === 'E' || shot === 'F' ? smooth(seg(t, T.squeeze - CUT_LEAD, T.squeeze + 0.2)) * (shot === 'F' ? 0 : 1) : 0,
+      cut: shot === 'E' || shot === 'F' ? (R6_RIG ? 1 : smooth(seg(t, T.squeeze - CUT_LEAD, T.squeeze + 0.2))) * (shot === 'F' ? 0 : 1) : 0,
       press: shot === 'E' ? press : shot === 'F' || shot === 'G' ? 1 : 0,
       hot: shot === 'E' ? tempHot : 0,
       cool: coolU,
       open: shot === 'E' ? open : 0,
       jet: shot === 'E' ? jet : 0,
       temp: shot === 'E' || shot === 'F' ? temp : 0,
-      thermo: shot === 'E' ? smooth(seg(t, T.squeeze - 0.1, T.squeeze + 0.25)) : 0,
+      thermo: shot === 'E' ? (R6_RIG ? (P && sub.frameT < T.and2 - E_CUT_LEAD ? 0 : 1) : smooth(seg(t, T.squeeze - 0.1, T.squeeze + 0.25))) : 0,
       frost: t >= T.and3 ? frostR : 0,
       frostAmt: t >= T.and3 ? 1 : 0,
       // one tag at a time, beside what it names
