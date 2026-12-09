@@ -15,7 +15,7 @@ import { PrintedCard } from '../../../heroes/al-press.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
 import { seg, lerp } from '../../../kit/anim.ts';
 import { v2Times, type V2Times } from './c-time.ts';
-import { Ship } from './c-ship.ts';
+import { Ship, AL_LAMPS } from './c-ship.ts';
 import { BoatDeck, DECK, BOAT } from './c-deck.ts';
 import { NightSea, nightSky } from './c-sea.ts';
 
@@ -58,6 +58,14 @@ const DOWN_HOLD = 0.36;
 const SHIP_LIST: [number, number] = [0.6, 1.0];
 /** the wide shot's camera: a slow tripod pan from aft to the bow (the ship's frame, metres) */
 const SHIP_CAM = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(-36, -12, 0), to: new THREE.Vector3(36, -14, 0), fov: 28, fovP: 46, posP: new THREE.Vector3(-20, 6, 500), fromP: new THREE.Vector3(-55, 10, 0), toP: new THREE.Vector3(30, 8, 0) };
+/** (sweep 10, round 6, second builder; with c-ship.ts LAMPS, `?allamps=0` = SHIP_CAM) the wide, with the frame used.
+ *  16:9: a longer lens and a shorter drift along her (72 m in 1.6 s smeared every porthole into a dash), her waterline
+ *  just above the middle of the frame so the light columns run down toward the read-along (it was at 37%, over a black
+ *  lower half). 9:16: from 440 m (500 before), a drift of 56 m (85 before), her waterline a little above the middle.
+ *  Ship metres from her waterline amidships: +x to the bow, +y up, +z toward the lens. `hotspotP`: the projector lamp's
+ *  hot spot in 9:16 on this shot (1 elsewhere): at 1 its falloff cut the night sky's glow off in a rounded edge a third
+ *  of the way up the tall frame, like the top of a wide picture set in a black phone frame */
+const SHIP_WIDE = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(-16, 0, 0), to: new THREE.Vector3(16, -1, 0), fov: 25, fovP: 46, posP: new THREE.Vector3(-10, 6, 440), fromP: new THREE.Vector3(-28, -6, 0), toP: new THREE.Vector3(28, -8, 0), hotspotP: 0.35 };
 /** the ship is built at true size and filmed at this scale (the camera's far plane is 400 m) */
 const SHIP_SCALE = 0.25;
 /** the lowering shot: from outboard, below the deck, looking up at the ship's side (deck frame) */
@@ -653,8 +661,9 @@ const section: CinemaSection = {
         break;
       case 'ship': {
         const k = move(t, shot.t0 + CAM_SPAN.ship[0], shot.t1 + CAM_SPAN.ship[1]);
-        const at = P ? new THREE.Vector3().lerpVectors(SHIP_CAM.fromP, SHIP_CAM.toP, k) : new THREE.Vector3().lerpVectors(SHIP_CAM.from, SHIP_CAM.to, k);
-        cin.shot(ship.group.localToWorld((P ? SHIP_CAM.posP : SHIP_CAM.pos).clone()), ship.group.localToWorld(at), { fov: P ? SHIP_CAM.fovP : SHIP_CAM.fov, focus: 400 * SHIP_SCALE, aperture: 0.08 });
+        const C = AL_LAMPS ? SHIP_WIDE : SHIP_CAM;
+        const at = P ? new THREE.Vector3().lerpVectors(C.fromP, C.toP, k) : new THREE.Vector3().lerpVectors(C.from, C.to, k);
+        cin.shot(ship.group.localToWorld((P ? C.posP : C.pos).clone()), ship.group.localToWorld(at), { fov: P ? C.fovP : C.fov, focus: (AL_LAMPS ? (P ? C.posP : C.pos).distanceTo(at) : 400) * SHIP_SCALE, aperture: 0.08 });
         break;
       }
       case 'lower': {
@@ -770,7 +779,7 @@ const section: CinemaSection = {
     }
     if (inset) inset.update(cin, sub, { open: seg(t, 72.0, 72.6) - seg(t, 85.5, 86.2), look: 'front' });
     // the nitrate night: a deep night-blue dye, the ship's lights blooming in the halation
-    stock.look(cin, sub, { tint, cut: shot.t0, exposure: shot.id === 'ship' ? 1.1 : 1, halation: shot.id === 'ship' ? 1.4 : shot.id === 'lower' || shot.id === 'down' ? 1.0 : shot.id === 'pass' ? PASS_KEY.halation : 0.7, contrast: tint === 'night' ? 1.3 : undefined });
+    stock.look(cin, sub, { tint, cut: shot.t0, hotspot: shot.id === 'ship' && P && AL_LAMPS ? SHIP_WIDE.hotspotP : 1, exposure: shot.id === 'ship' ? 1.1 : 1, halation: shot.id === 'ship' ? 1.4 : shot.id === 'lower' || shot.id === 'down' ? 1.0 : shot.id === 'pass' ? PASS_KEY.halation : 0.7, contrast: tint === 'night' ? 1.3 : undefined });
   },
 
   lyrics: () => ({ ...REEL, place: 'low' }),
