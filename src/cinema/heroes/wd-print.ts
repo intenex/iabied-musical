@@ -1391,6 +1391,29 @@ export function cloudBand(w: number, h: number, o: { scallops?: number; seed?: n
   return pts;
 }
 
+/**
+ * A puff of printed steam (sweep 10, round 6): scallops round an ellipse, flatter underneath as a rising puff is. Each
+ * `seed` cuts its own puff (the lobes' depths and where the first one starts), so a column of them is not one shape
+ * copied. Centred on 0; rx × ry are its half-sizes.
+ */
+export function steamPuff(rx: number, ry: number, lobes: number, seed = 1) {
+  const h = (i: number) => {
+    const x = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const pts: THREE.Vector2[] = [];
+  const n = lobes * 14;
+  const turn = h(1) * Math.PI;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const k = Math.floor(((a + turn) / (Math.PI * 2)) * lobes);
+    const r = 0.8 + (0.2 + 0.07 * (h(k + 2) - 0.5)) * Math.pow(Math.abs(Math.sin(((a + turn) * lobes) / 2)), 0.6);
+    const sy = Math.sin(a) < 0 ? 0.72 : 1;
+    pts.push(new THREE.Vector2(Math.cos(a) * rx * r, Math.sin(a) * ry * r * sy));
+  }
+  return pts;
+}
+
 // ───────────────────────────────────────────────────────────── the frame (HUD)
 
 export interface FrameOpts {

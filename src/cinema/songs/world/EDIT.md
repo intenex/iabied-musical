@@ -114,6 +114,23 @@ Chorus 1's aerial (94.9-103.9, "Machines doubling every day ... Then doubling ev
 - **The foreground grass is rubbed on with the baren** on a zigzag print-on (the triptych's sheets 2 and 3, 202.8-205.6): `GRASS_RUB` in `heroes/wd-view.ts` (the shader's `uRub` in `wd-print.ts` > `KEY_FRAG`). It grew from its roots from the pass's first frame: a row of olive stubs at sheet 3's foot while the baren was still at its top (204.93).
 - **A counter's hit warms the print over a few frames, not in one** (`VIEW_KICK` in `heroes/wd-chorus.ts`: `attack`, `tau`): the whole print's tone stepped in one frame on "longer" (113.13) and at ch2's hits (170.5, 171.2). The inset's own flash still lands on the frame.
 
+## Look (sweep 10, round 6): the wave cut as the print it quotes (2026-12-08)
+"The oceans boil away to cool its machines" (197.0-201.4, and the triptych's HEAT sheet to 208): the wave was a pale arch, four thin lines and one spiral disc copied. It is now cut as the print it quotes is. Two places, one flag (`?wdwave=0` shows the before):
+
+| to change | constant |
+|---|---|
+| the wave's two blues, its pale foot, the foam's white and shade | `WAVE_PRINT.deep`, `base`, `band`, `reserve`, `foam`, `foamShade` (`sections/br-steam.ts`) |
+| the pale bands up the back (where they run between the hollow face, 0, and the back, 1; their width) | `WAVE_PRINT.bands`, `bandWidth` |
+| the foam cap (where it starts, how thick) and its hooked fingers (how many, how long, how wide, their lean and hook) | `WAVE_PRINT.capFrom`, `capThick`, `claws`, `clawLen`, `clawWidth`, `clawLean`, `clawHook` |
+| the spray dots off the tip | `WAVE_PRINT.spray` |
+| the puffs of steam over the crest (place, size, lobes), when they come in, how broken their outline is | `PLUMES`, `WAVE_PRINT.steamIn`, `puffVoids` |
+| the wave's silhouette | `BACK`, `UNDER`, `HOLLOW` (bezier points in unit height; the wave overhangs to the left) |
+| where the three waves stand and how tall they are (unchanged) | `WAVES` |
+| the steam columns off the sea in Views 4 to 6 (the puffs' cuts, the outline's breaks) | `STEAM_PUFFS` (`heroes/wd-view.ts`); the puff's shape is `steamPuff` (`heroes/wd-print.ts`) |
+
+- The wave is built once at load from a seed per wave (`hash`): no random numbers at run time, and nothing is a function of time except the breathing it always had. Reload to see a change.
+- The rise and its timing are br's (`WAVE`, `steamAt` in `sections/br.ts`). After a change look at 198.9 (mid-rise), 199.5 and 203.5 (the triptych) in both aspects.
+
 ## Sweep 9: where the changes live (2026-11-09)
 - **The road folk** (the user's note: "super weird and walk weird ... way too simplistic"): the android, the people's walk, the last shift's schedule and the column's gaps are in the A block below (`buildAndroid`, `ANDROID_HEAD`, `ANDROID_GAIT`, `COLUMN`, `PEOPLE`, `HAND`, `baseGait`); `folk-check.mts` and `folk-where.mts` are the checks.
 - **v2 B, the mind's first line** keeps the day's cream slip to its end; the night look starts midway in the gap before the next line (`mindLookAt` in `sections/v2.ts`; it switched mid line at 64.3).
