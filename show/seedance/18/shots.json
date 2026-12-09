@@ -1,0 +1,573 @@
+{
+ "_doc": "book-18 (The Plan) as Seedance shots, script v2 (show/seedance/18/SCRIPT.md). One shot = one camera setup over one ~10 s window. Same fields as show/seedance/05/shots.json. Order 1-9 is pass 1 (one shot per window: enough to cut the whole scene), 10-18 pass 2 (coverage, so the edit can show whoever is talking and cut in the pauses). Geography: June seated at the table, screen left, looking right and up; Felix stands at the big window, screen right, looking out with his back half to her, glances back over his shoulder for his retorts, and turns to face her at w08 ('And what am I supposed to do?'). June's singles have the terracotta door and coats behind her; Felix's have the pale grey sky. Light: set kitchen-grey (the bible's set and set_style), as book-17. No kitchen still: kitchen-tonight is a night frame with both seated, and would pull Felix into his chair and the light back to night. Every props line names the offer letter, Felix's glass (only water now: the ice cube melted in book-13), June's box with the vest and the two mugs of tea. Every beat list ends with a silent second and every camera ends 'Locked-off. One continuous shot, no cuts.'",
+ "scene": "book-18",
+ "title": "The Plan",
+ "run_note": "1〜9 が1周目（各区間に1本ずつ。これだけで場面が通ります）、10〜18 が2周目（話している人を映すための別アングル）。",
+ "test": {
+  "model": "Seedance 2",
+  "seconds": 10,
+  "resolution": "720p",
+  "aspect": "16:9"
+ },
+ "shots": [
+  {
+   "id": "w01-a",
+   "window": "w01",
+   "order": 1,
+   "setup": "wide two-shot, Felix at the window",
+   "lines": [
+    "FELIX: So what's the plan? You can't stop technology. You'd need every country on Earth to agree."
+   ],
+   "why": "Pass 1: sets the time (6:09 a.m., still grey, the first birds), Felix at the window with his back half to her, and his objection.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot, eye level: June seated at the table on the left, facing right; Felix standing at the big window on the right, half turned away from her toward the pale grey sky. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Birds chirp faintly outside. Felix stands at the window looking out; June sits at the table, watching him.",
+    "2-5 s: Felix, without turning, tired: \"So what's the plan? You can't stop technology.\"",
+    "5-8 s: Exasperated: \"You'd need every country on Earth to agree.\"",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-a",
+   "window": "w02",
+   "order": 2,
+   "setup": "June's single, not technology",
+   "lines": [
+    "JUNE: Not technology. Just the race to build smarter and smarter AI. And yes. Every country."
+   ],
+   "why": "Pass 1: what she wants stopped, in plain words: not technology, the race to build smarter AI (the book: no further escalation of AI capabilities).",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right and a little up toward Felix (off-screen, standing at the window); cool grey window light on her face, the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-1 s: June looks up at Felix, calm.",
+    "1-6 s: June, clear: \"Not technology. Just the race to build smarter and smarter AI.\"",
+    "6-9 s: Tired, steady: \"And yes. Every country.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-a",
+   "window": "w03",
+   "order": 3,
+   "setup": "two-shot, the ozone treaty",
+   "lines": [
+    "FELIX: That's impossible.",
+    "JUNE: We've done it before. Every country on Earth signed the treaty that fixed the ozone hole."
+   ],
+   "why": "Pass 1: 'impossible' answered with a treaty every country signed.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot, eye level: June seated at the table on the left, facing right; Felix standing at the big window on the right, half turned away from her toward the pale grey sky. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix, over his shoulder, flat: \"That's impossible.\"",
+    "2-4 s: June, steady, a little hope: \"We've done it before.\"",
+    "4-9 s: \"Every country on Earth signed the treaty that fixed the ozone hole.\" Felix turns his head to listen.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-a",
+   "window": "w04",
+   "order": 4,
+   "setup": "June's single, not perfect, good enough",
+   "lines": [
+    "JUNE: And almost every country signed the one that stopped nuclear weapons spreading. Not perfect. Good enough.",
+    "FELIX: You can hide a lab."
+   ],
+   "why": "Pass 1: the nuclear precedent, honestly hedged; Felix's 'You can hide a lab.' off-screen.",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right and a little up toward Felix (off-screen, standing at the window); cool grey window light on her face, the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-6 s: June, honest: \"And almost every country signed the one that stopped nuclear weapons spreading.\"",
+    "6-8 s: \"Not perfect. Good enough.\"",
+    "8-9 s: Felix, off-screen, quick: \"You can hide a lab.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-a",
+   "window": "w05",
+   "order": 5,
+   "setup": "June's close-up, a stadium full of chips",
+   "lines": [
+    "JUNE: You can't hide a stadium full of computer chips. It takes hundreds of thousands of them, from a handful of factories."
+   ],
+   "why": "Pass 1: why it can be checked: the chips are huge, countable and made in a few places.",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Close-up of June seated, eye level, looking just off-lens frame right and up at Felix (off-screen, at the window); cool grey window light on her face, the room a soft blur. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-1 s: June, a dry, tired half-smile.",
+    "1-4 s: June: \"You can't hide a stadium full of computer chips.\"",
+    "4-9 s: Explaining: \"It takes hundreds of thousands of them, from a handful of factories.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-a",
+   "window": "w06",
+   "order": 6,
+   "setup": "two-shot, count the chips / a cheaper recipe",
+   "lines": [
+    "JUNE: So you count the chips. Everybody watches everybody's.",
+    "FELIX: Every year there's a cheaper recipe for it. Soon it fits in a basement."
+   ],
+   "why": "Pass 1: the plan's first half, and Felix's best objection.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot, eye level: June seated at the table on the left, facing right; Felix standing at the big window on the right, half turned away from her toward the pale grey sky. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, simply: \"So you count the chips. Everybody watches everybody's.\"",
+    "4-9 s: Felix turns halfway from the window, worried, pressing: \"Every year there's a cheaper recipe for it. Soon it fits in a basement.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-a",
+   "window": "w07",
+   "order": 7,
+   "setup": "June's single, stop publishing",
+   "lines": [
+    "JUNE: So you stop publishing new recipes. And you count the chips while it's still a stadium."
+   ],
+   "why": "Pass 1: the plan's second half (ch. 13: no more publishing of more efficient AI techniques).",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right and a little up toward Felix (off-screen, standing at the window); cool grey window light on her face, the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-1 s: June nods, steady.",
+    "1-5 s: June: \"So you stop publishing new recipes.\"",
+    "5-9 s: \"And you count the chips while it's still a stadium.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w08-a",
+   "window": "w08",
+   "order": 8,
+   "setup": "two-shot, heavy-handed / he turns to her",
+   "lines": [
+    "JUNE: It's heavy-handed. I know. I like it better than extinction.",
+    "FELIX: And what am I supposed to do?"
+   ],
+   "why": "Pass 1: June's honesty, and Felix turning from the window for the first time.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot, eye level: June seated at the table on the left, facing right; Felix standing at the big window on the right, half turned away from her toward the pale grey sky. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: June, honest, uneasy: \"It's heavy-handed. I know.\"",
+    "2-5 s: Dry: \"I like it better than extinction.\"",
+    "5-9 s: Felix turns from the window to face her, lost: \"And what am I supposed to do?\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w09-a",
+   "window": "w09",
+   "order": 9,
+   "setup": "two-shot, one guy with a fleece vest",
+   "lines": [
+    "FELIX: I'm one guy with a fleece vest.",
+    "JUNE: So is everybody in a stadium."
+   ],
+   "why": "Pass 1: the joke and her answer, held into the song's chant.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot, eye level: June seated at the table on the left, facing right; Felix standing at the big window on the right, half turned away from her toward the pale grey sky. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, facing her, a tired, rueful joke: \"I'm one guy with a fleece vest.\"",
+    "3-6 s: June, warm, a small smile: \"So is everybody in a stadium.\"",
+    "6-10 s: Felix holds her look; a small, surprised smile. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-b",
+   "window": "w01",
+   "order": 10,
+   "setup": "Felix's single at the window",
+   "lines": [
+    "FELIX: So what's the plan? You can't stop technology. You'd need every country on Earth to agree."
+   ],
+   "why": "Pass 2: his opening on his face, in the grey light.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing at the big window, eye level, his face in three-quarter profile toward frame right as he looks out at the pale grey sky; June off-screen behind him on the left. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Birds chirp faintly outside. Felix looks out at the grey sky, tired.",
+    "2-5 s: Felix: \"So what's the plan? You can't stop technology.\"",
+    "5-8 s: Exasperated: \"You'd need every country on Earth to agree.\"",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-b",
+   "window": "w02",
+   "order": 11,
+   "setup": "Felix's single, listening",
+   "lines": [
+    "JUNE: Not technology. Just the race to build smarter and smarter AI. And yes. Every country."
+   ],
+   "why": "Pass 2: Felix reacting while June answers.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing at the big window, eye level, his face in three-quarter profile toward frame right as he looks out at the pale grey sky; June off-screen behind him on the left. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-1 s: Felix looks out at the grey sky.",
+    "1-6 s: June, off-screen, calm: \"Not technology. Just the race to build smarter and smarter AI.\" Felix's jaw tightens.",
+    "6-9 s: June, off-screen: \"And yes. Every country.\" He shakes his head slightly.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-b",
+   "window": "w03",
+   "order": 12,
+   "setup": "June's single, we've done it before",
+   "lines": [
+    "FELIX: That's impossible.",
+    "JUNE: We've done it before. Every country on Earth signed the treaty that fixed the ozone hole."
+   ],
+   "why": "Pass 2: her answer on her face.",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right and a little up toward Felix (off-screen, standing at the window); cool grey window light on her face, the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix, off-screen, flat: \"That's impossible.\"",
+    "2-4 s: June, steady, a little hope: \"We've done it before.\"",
+    "4-9 s: \"Every country on Earth signed the treaty that fixed the ozone hole.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-b",
+   "window": "w04",
+   "order": 13,
+   "setup": "Felix's single, you can hide a lab",
+   "lines": [
+    "JUNE: And almost every country signed the one that stopped nuclear weapons spreading. Not perfect. Good enough.",
+    "FELIX: You can hide a lab."
+   ],
+   "why": "Pass 2: Felix listening, then his retort over his shoulder.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing at the big window, eye level, his face in three-quarter profile toward frame right as he looks out at the pale grey sky; June off-screen behind him on the left. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-6 s: June, off-screen, honest: \"And almost every country signed the one that stopped nuclear weapons spreading.\" Felix listens, looking out.",
+    "6-8 s: June, off-screen: \"Not perfect. Good enough.\"",
+    "8-9 s: Felix glances back over his shoulder, quick, skeptical: \"You can hide a lab.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-b",
+   "window": "w06",
+   "order": 14,
+   "setup": "Felix's single, soon it fits in a basement",
+   "lines": [
+    "JUNE: So you count the chips. Everybody watches everybody's.",
+    "FELIX: Every year there's a cheaper recipe for it. Soon it fits in a basement."
+   ],
+   "why": "Pass 2: his objection on his face, turning toward her.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing at the big window, eye level, his face in three-quarter profile toward frame right as he looks out at the pale grey sky; June off-screen behind him on the left. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June, off-screen, simply: \"So you count the chips. Everybody watches everybody's.\"",
+    "4-9 s: Felix turns his head toward her, worried, pressing: \"Every year there's a cheaper recipe for it. Soon it fits in a basement.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-b",
+   "window": "w07",
+   "order": 15,
+   "setup": "Felix's single, it sinks in",
+   "lines": [
+    "JUNE: So you stop publishing new recipes. And you count the chips while it's still a stadium."
+   ],
+   "why": "Pass 2: a listener who visibly reacts, to cut under June's plan.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing at the big window, eye level, his face in three-quarter profile toward frame right as he looks out at the pale grey sky; June off-screen behind him on the left. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-1 s: Felix looks out at the city.",
+    "1-5 s: June, off-screen, steady: \"So you stop publishing new recipes.\"",
+    "5-9 s: June, off-screen: \"And you count the chips while it's still a stadium.\" Felix exhales and rubs the back of his neck.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w08-b",
+   "window": "w08",
+   "order": 16,
+   "setup": "Felix's single, he turns to her",
+   "lines": [
+    "JUNE: It's heavy-handed. I know. I like it better than extinction.",
+    "FELIX: And what am I supposed to do?"
+   ],
+   "why": "Pass 2: the turn from the window, close.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing at the big window, eye level, the pale grey sky behind him; he turns from the glass to face frame left toward June (off-screen, seated). Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-5 s: June, off-screen, uneasy: \"It's heavy-handed. I know.\" Dry: \"I like it better than extinction.\" Felix looks out at the grey sky.",
+    "5-9 s: Felix turns from the window to face her, lost: \"And what am I supposed to do?\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w09-b",
+   "window": "w09",
+   "order": 17,
+   "setup": "June's close-up, so is everybody in a stadium",
+   "lines": [
+    "FELIX: I'm one guy with a fleece vest.",
+    "JUNE: So is everybody in a stadium."
+   ],
+   "why": "Pass 2: the last line on June's face.",
+   "refs": [
+    "june-face",
+    "june-full"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Close-up of June seated, eye level, looking just off-lens frame right and up at Felix (off-screen, at the window); cool grey window light on her face, the room a soft blur. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, off-screen, a tired joke: \"I'm one guy with a fleece vest.\"",
+    "3-6 s: June, warm, a small smile: \"So is everybody in a stadium.\"",
+    "6-10 s: She holds his look, warm. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w09-c",
+   "window": "w09",
+   "order": 18,
+   "setup": "Felix's single, one guy",
+   "lines": [
+    "FELIX: I'm one guy with a fleece vest.",
+    "JUNE: So is everybody in a stadium."
+   ],
+   "why": "Pass 2: his joke on his face, and her answer landing on him; the cut into the song.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen-grey",
+   "props": "On the table: the offer letter, two mugs of tea, Felix's tall clear glass with only water left in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix standing with his back to the big window, eye level, three-quarter view looking frame left and down toward June (off-screen, seated); the pale grey sky behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, a tired, rueful joke: \"I'm one guy with a fleece vest.\"",
+    "3-6 s: June, off-screen, warm: \"So is everybody in a stadium.\"",
+    "6-10 s: Felix takes that in; a small smile, then he looks back out at the sky. No one speaks."
+   ],
+   "status": "card"
+  }
+ ]
+}
