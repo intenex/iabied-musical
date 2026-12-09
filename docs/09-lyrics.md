@@ -51,6 +51,8 @@ Style the layer for the shot at time `t`:
   - Built for No. 13 (`CHORUS` in `src/cinema/songs/try/look.ts`): the swap at 38.62 moves to 38.92, so the echoed line stays on the card while "(First try!)" is sung under it; the echo's last word then runs 0.2 s under the new line, as it is sung.
   - To see it without a film edit: `?echoholdsswap=1`.
 
+- `scrim: 0..1` (default 1): the soft scrim's strength, for a shot whose own ground already carries the words (dark ink on pale sand or sky), where the paper themes' pale pad reads as an oval; 0 drops it. Only the soft scrim: a panel is its theme's ground. Check the line at phone size before lowering it. `?lyricscrim=0.4` sets it for every look that sets none.
+
 - Which frames would an option change in a film? `bash tools/mvqa/kitflag.sh <port> holdtocut <video-id>` (or `wholebyfirst`) walks the film with and without the QA flag, no GL, and prints the time ranges whose lyric layer differs, in both aspects. Those ranges are the film's `changed:` lines when it turns the option on.
 
 ### The engraved label (`traffolyte` + `plate`, opt-in; built for No. 14)

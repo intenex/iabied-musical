@@ -177,6 +177,15 @@ export interface LyricLook {
    */
   echoHoldsSwap?: boolean;
   /**
+   * the soft scrim's strength, 0..1 (default 1): the pale pad the paper themes lay behind dark ink, the dark one the night
+   * themes lay behind light type. For a shot whose own ground already carries the words (dark ink on pale sand or sky:
+   * No. 08's "Fifteen-nineteen." at 8.0-9.3 in 9:16, No. 01's board lines), where the pad reads as a pale oval; 0 drops
+   * it. Only the soft scrim: a panel (slip, scroll, card, plate, backer, tape) is its theme's ground and is not
+   * affected. Check the line still reads at phone size before lowering it. (QA: `?lyricscrim=0.4` sets it for every
+   * look that sets none.)
+   */
+  scrim?: number;
+  /**
    * set by the song runtime (song.ts lyricLooks) and the site's live lyrics (src/i18n/overlay.ts), never by a section:
    * this call's look at another time. With it a line is drawn only while its look puts it where it's sung (PLACE_HOLD):
    * its read-ahead waits for the look's last change before its first word (a cut: No. 01's "Don't have to see it
@@ -282,6 +291,11 @@ const LATE = { under: 0.25, min: 2 / 30 };
 const WHOLE_BY_FIRST_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wholebyfirst') === '1';
 /** QA: `?echoholdsswap=1` turns `LyricLook.echoHoldsSwap` on for every look of the page */
 const ECHO_HOLDS_SWAP_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('echoholdsswap') === '1';
+/** QA: `?lyricscrim=0.4` is `LyricLook.scrim` for every look of the page that sets none (1, the kit's own, without it) */
+const SCRIM_ALL = (() => {
+  const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lyricscrim') : null;
+  return v === null || v === '' || !Number.isFinite(Number(v)) ? 1 : Math.min(1, Math.max(0, Number(v)));
+})();
 /** `repeatInPlace`: how long an identical repeat's cross-fade takes (s): the older copy fades out as the repeat fades in */
 const REPEAT_XFADE = 0.25;
 /**
@@ -1397,7 +1411,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, gx, 'center', gy, maxWidth, totalH, pa, pal0 === PAL.washiNight, pc);
     else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold || pal0 === PAL.bandBlue) banderole(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
     else if (pal0 === PAL.print) printSlip(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
-    else scrim(cin, gx, 'center', gy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
+    else scrim(cin, gx, 'center', gy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1) * Math.min(1, Math.max(0, look.scrim ?? SCRIM_ALL)));
   }
   // repeatInPlace: a repeat is drawn under the copy it replaces, which dissolves off it (its last word lights on top)
   const order = [...drawn];
