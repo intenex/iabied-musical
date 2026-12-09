@@ -9,7 +9,7 @@
 //   SIZE    a panel's width or height changing by more than --size px in one frame
 //   STACK   three or more lines drawn at once, or two lines over --over strength with their boxes overlapping (no panel)
 //   npx tsx tools/mvqa/lyricswaps.mts --base http://127.0.0.1:5520 --video life-3d [--w 1920 --h 1080] [--from s --to s] [--q '&lang=ja'] [--json out.json] [--max 40]
-//   --dump 1: each frame's panels and lines;  --callouts 1 --step 15: when each hud.ts callout second line is drawn (every 15th frame)
+//   --dump 1: each frame's panels and lines (--dump full: all of it as JSON, for tools/mvqa/kitdiff.sh);  --callouts 1 --step 15: when each hud.ts callout second line is drawn (every 15th frame)
 // Run it from the worktree whose dev server --base points at. It renders nothing, so it can run beside a render.
 const R = process.cwd() + '/';
 const { launch, openRenderPage } = await import(R + 'render/browser.ts');
@@ -79,7 +79,9 @@ if (args.get('callouts')) {
   for (const [v, [a, b]] of seen) console.log(`  CALLOUT ${a.toFixed(2)}-${b.toFixed(2)} "${v}"`);
 }
 // --dump: each frame's panels and lines, compactly (for a short --from/--to)
-if (args.get('dump'))
+// (--dump full: everything the kit reported, as JSON: each panel's outline and lines' boxes, each drawn line's place)
+if (args.get('dump') === 'full') for (const fr of frames) console.log((fr.f / fps).toFixed(3), JSON.stringify([fr.panels, fr.drawn]));
+else if (args.get('dump'))
   for (const fr of frames)
     console.log(
       (fr.f / fps).toFixed(3),

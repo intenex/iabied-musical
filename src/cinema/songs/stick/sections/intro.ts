@@ -88,6 +88,10 @@ const REED_AT = new THREE.Vector3(0.62, 0, -1.2);
 const REED_YAW = 0.06;
 const REED_LEAD = 0.25;
 const REED_INK = 0.9;
+/** I2: how strong the kit's pale pad under the dark read-along is on the lit sand (0 none .. 1 the kit's own; the kit's
+ * `LyricLook.scrim`). At 1 "Fifteen-nineteen." sat in a white oval on the sand (7.70-9.47, both aspects; sweep 10
+ * round 7); the dark ink reads on the sand itself, and at 0.3 the pad is only a faint lift under the unsung word */
+const I2_SCRIM = 0.3;
 const I2_CAM = { l: { pos: new THREE.Vector3(1.6, 0.74, 1.1), to: new THREE.Vector3(1.45, 0.72, 0.86), fov: 30 }, p: { pos: new THREE.Vector3(1.55, 0.78, 1.45), to: new THREE.Vector3(1.42, 0.76, 1.2), fov: 46 } };
 /** I3: the codex map, a long strip of amate on two stakes at the circle's edge, facing the fire; read left
  *  (the lake city) to right (the coast) */
@@ -367,7 +371,7 @@ const section: CinemaSection = {
     if (s === 'I5' || s === 'I6') return { ...VOICES, place: P ? 0.2 : 0.15 };
     if (s === 'I3') return { ...VOICES, place: P ? 0.2 : 0.14 };
     // I2: on lit sand: dark ink, as on the card (sweep 8: pale italic on pale sand, under 3:1)
-    if (s === 'I2') return { ...VOICES_ON_PAPER, place: P ? 0.82 : 0.86 };
+    if (s === 'I2') return { ...VOICES_ON_PAPER, place: P ? 0.82 : 0.86, scrim: I2_SCRIM };
     return { ...VOICES, place: P ? 0.82 : 0.86 };
   },
 };
