@@ -146,6 +146,16 @@ export interface LyricLook {
    */
   frameRoom?: number;
   /**
+   * a line doesn't start to rise for its successor (STACK_LEAD) while this look isn't yet the one that successor arrives
+   * in: before the cut to the successor's section, or a change of this look's place, that falls inside the lead-in. The
+   * older line keeps its place, and its panel its size, to the last frame of its own shot; from the cut on, every frame
+   * is as before (the rise is as far along as it was). For a line whose successor belongs to the next section and
+   * arrives on that section's cut (No. 17's "...Nobody can do that sum" under the loop's "Maybe the next rung's...":
+   * the plate rose and grew a row over the three frames before the cut, 124.70-124.77, and at 68.57-68.63). Word timing
+   * is untouched. Opt-in; off by default, and then nothing changes. (QA: `?holdtocut=1` turns it on for every look.)
+   */
+  holdToCut?: boolean;
+  /**
    * set by the song runtime (song.ts lyricLooks) and the site's live lyrics (src/i18n/overlay.ts), never by a section:
    * this call's look at another time. With it a line is drawn only while its look puts it where it's sung (PLACE_HOLD):
    * its read-ahead waits for the look's last change before its first word (a cut: No. 01's "Don't have to see it
@@ -243,6 +253,8 @@ const PLACE_HOLD = { tol: 0.03, step: 1 / 30, bisect: 5 };
  * When the newer line shows and when its words light are unchanged.
  */
 const STACK_LEAD = 0.1;
+/** QA: `?holdtocut=1` turns `LyricLook.holdToCut` on for every look of the page (a before/after without a film edit) */
+const HOLD_TO_CUT_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('holdtocut') === '1';
 /** `repeatInPlace`: how long an identical repeat's cross-fade takes (s): the older copy fades out as the repeat fades in */
 const REPEAT_XFADE = 0.25;
 /**
@@ -856,6 +868,10 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // STACK_LEAD only for a true stacked hand-off: the lead before is still up as this one's window opens (a line after a
   // gap gets no lead-in: the older card was widened and lifted as it faded, No. 16 at 108.17)
   const stacksOn = (i: number, w: Win) => i > 0 && t < w.appear && (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish > w.appear;
+  // holdToCut (opt-in): no lead-in while this call's look isn't yet the one the newer line arrives in (its section's cut,
+  // or a change of place, inside the lead-in): the older line holds still to the last frame of its shot. From the newer
+  // line's arrival on, nothing differs: the rise is timed from its window as before
+  const heldToCut = (l: TimedLine, w: Win) => (look.holdToCut || HOLD_TO_CUT_ALL) && !!look.at && t < w.appear && !sameAnchor(anchorAt(l, t), anchorAt(l, w.appear));
   const active = (arr: TimedLine[], mine: boolean) =>
     arr
       .map((l, i) => {
@@ -875,7 +891,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         placeHold(l, w, !(arr === leads && plan(i)), !(arr === leads && plan(i + 1)));
         return { l, w };
       })
-      .filter(({ l, w }, i) => t >= w.appear - (arr === leads && stacksOn(i, w) ? STACK_LEAD : 0) && t <= w.vanish && (!mine || !only || only(l)));
+      .filter(({ l, w }, i) => t >= w.appear - (arr === leads && stacksOn(i, w) && !heldToCut(l, w) ? STACK_LEAD : 0) && t <= w.vanish && (!mine || !only || only(l)));
   // every lead on screen (whoever draws it), so a line can make room for its successor
   const leadAll = active(leads, false);
   // this call's lead lines that faded within SLIP_SETTLE: they size the scrim's width (only) as it eases back
