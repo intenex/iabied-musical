@@ -188,6 +188,9 @@ export interface WordOpts {
   pad?: number;
   /** a second, smaller line under the word (e.g. a label) */
   maxLines?: number;
+  /** the tiers the word stands in (0 = the lower tier … 2 = the balcony; default all three): the word is fitted to
+   *  their rows and to the span they share, so a tier left out carries none of it */
+  bands?: number[];
 }
 /** one huge word across a whole stand: card-stunt capitals (B's text helper, kit/fit.ts inside) */
 export function wordPic(cards: CardSection, R: Region, text: string, o: WordOpts) {
@@ -197,8 +200,16 @@ export function wordPic(cards: CardSection, R: Region, text: string, o: WordOpts
     // the upper tier is farther from the lens, so it covers only the middle of the picture's width: keep the word's
     // ends inside that (TOP_INSET each side)
     const pad = o.pad ?? 2;
-    const [x0, x1] = spanCells(cards, R, p.w, [0, 1, 2], pad);
-    p.text(text, { x: x0, y: pad, w: x1 - x0, h: p.h - pad * 2 }, o.ink ?? INK.red, { id: o.id, maxLines: o.maxLines ?? 1, tracking: 0.06 });
+    const bands = o.bands ?? [0, 1, 2];
+    const [x0, x1] = spanCells(cards, R, p.w, bands, pad);
+    let y0 = 0,
+      y1 = p.h;
+    if (o.bands) {
+      const L = stuntLayoutOf(cards, R);
+      y0 = Math.min(...bands.map((b) => L.band[b][0])) / L.aspect;
+      y1 = Math.max(...bands.map((b) => L.band[b][1])) / L.aspect;
+    }
+    p.text(text, { x: x0, y: y0 + pad, w: x1 - x0, h: y1 - y0 - pad * 2 }, o.ink ?? INK.red, { id: o.id, maxLines: o.maxLines ?? 1, tracking: 0.06 });
   });
 }
 
@@ -485,21 +496,25 @@ const SEAL_SET = [INK.gold, INK.green, INK.orange, INK.violet];
 
 // ---------------------------------------------------------------- pre2: US, pointing at itself
 /** a word with a big arrow either side pointing down at the stand's own people */
-export function usPic(cards: CardSection, R: Region, text: string, o: { id: string; ink?: Ink; bg?: Ink; arrow?: Ink; words?: boolean }) {
+export function usPic(cards: CardSection, R: Region, text: string, o: { id: string; ink?: Ink; bg?: Ink; arrow?: Ink; words?: boolean; bands?: number[] }) {
   return cards.picture(R, (p) => {
     p.fill(o.bg ?? INK.red);
-    const H = p.h * p.aspect;
-    const [sx0, sx1] = spanCells(cards, R, p.w, [0, 1, 2], 2);
+    // `bands`: the tiers the word and its arrows stand in (as wordPic's; default all three)
+    const bands = o.bands ?? [0, 1, 2];
+    const L = o.bands ? stuntLayoutOf(cards, R) : null;
+    const Y = L ? Math.min(...bands.map((b) => L.band[b][0])) : 0;
+    const H = L ? Math.max(...bands.map((b) => L.band[b][1])) - Y : p.h * p.aspect;
+    const [sx0, sx1] = spanCells(cards, R, p.w, bands, 2);
     const sw = sx1 - sx0;
-    if (o.words !== false) apText(p, text, sx0 + sw * 0.27, H * 0.04, sw * 0.46, H * 0.9, o.ink ?? INK.white, `${o.id}/word`);
+    if (o.words !== false) apText(p, text, sx0 + sw * 0.27, Y + H * 0.04, sw * 0.46, H * 0.9, o.ink ?? INK.white, `${o.id}/word`);
     ap(p, o.arrow ?? INK.white, (c) => {
       for (const cx of [sx0 + sw * 0.11, sx0 + sw * 0.89]) {
         const w = p.w * 0.07;
-        c.fillRect(cx - w * 0.35, H * 0.08, w * 0.7, H * 0.5);
+        c.fillRect(cx - w * 0.35, Y + H * 0.08, w * 0.7, H * 0.5);
         c.beginPath();
-        c.moveTo(cx - w, H * 0.55);
-        c.lineTo(cx + w, H * 0.55);
-        c.lineTo(cx, H * 0.92);
+        c.moveTo(cx - w, Y + H * 0.55);
+        c.lineTo(cx + w, Y + H * 0.55);
+        c.lineTo(cx, Y + H * 0.92);
         c.closePath();
         c.fill();
       }

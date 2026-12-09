@@ -50,6 +50,14 @@ const PYLON = { p: 2, fov: 30, pfov: 48 };
 /** Q3–Q4: the money shot (fov deg, lift m) and its one slow push from "If" to "It" (`push`: the fov's fraction). Q3
  *  and Q4 are one camera: the 8% cut-in on US read as a jump (the polish pass) */
 const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 42, push: 0.1 };
+/**
+ * Q3, 16:9: the tiers WHO? stands in (0 = the lower tier, 1 = the middle, 2 = the balcony). Across all three the
+ * word was fitted to the balcony's narrow span, and only its caps reached the balcony and its feet the lower tier:
+ * the two walkways sliced fragments off the top and the bottom, and the W read as two V's (sweep 10, the critic's
+ * row 12). In the middle and lower tiers it is one walkway through the letters' waist, and US with its arrows lands
+ * in the same two tiers. 9:16 letters both in seat space and is untouched. `&sdwho=0`: all three.
+ */
+const WHO_TIERS = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdwho') === '0'), bands: [0, 1] };
 /** Q4: US lands this long after "who?" (s) */
 const US_AT = 0.06;
 /** Q5: up at the board from the track (world camera; aim on the board, deg) */
@@ -221,8 +229,8 @@ const section: CinemaSection = {
     FAR_H = ctx.cin.portrait ? { u0: 0.2, u1: 0.3, from: highEye(), name: 'c/far-from-high-p' } : { u0: FAR_U.u0, u1: FAR_U.u1, from: highEye(), name: 'c/far-from-high' };
     PIC = {
       when: wordPic(W.cards, NORTH_P, C_PRE2.when, { id: 'pre2/when', ink: INK.red, bg: INK.white }),
-      who: wordPic(W.cards, ST.FAR, C_PRE2.who, { id: 'pre2/who', ink: INK.white, bg: INK.black, words: !ctx.cin.portrait }),
-      us: usPic(W.cards, ST.FAR, C_PRE2.us, { id: 'pre2/us', words: !ctx.cin.portrait }),
+      who: wordPic(W.cards, ST.FAR, C_PRE2.who, { id: 'pre2/who', ink: INK.white, bg: INK.black, words: !ctx.cin.portrait, bands: WHO_TIERS.on && !ctx.cin.portrait ? WHO_TIERS.bands : undefined }),
+      us: usPic(W.cards, ST.FAR, C_PRE2.us, { id: 'pre2/us', words: !ctx.cin.portrait, bands: WHO_TIERS.on && !ctx.cin.portrait ? WHO_TIERS.bands : undefined }),
       earth: earthPic(W.cards, FAR_H, { lon0: EARTH.lon0, lat0: EARTH.lat0, r: EARTH.r }),
     };
     if (ctx.cin.portrait) {
