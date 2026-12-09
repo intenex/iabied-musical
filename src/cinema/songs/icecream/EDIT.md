@@ -244,9 +244,9 @@ One block, `KITCHEN` at the top of `sections/pre-kitchen.ts`; `&kitchen=0` shows
 
 Keep in mind: the read-along here is dark ink on a pale scrim (the kit's `paper` theme). The scrim shows as an oval on stone much darker than itself, so the counter under the line stays light (`counter.color`, `counter.front`); check 73.7 in 9:16 after any change to them. Everything in the set is a function of world position only: nothing moves, so nothing can shimmer except through the camera's own slow creep (clips `out/review/mv10/05/clips/r6-kitchen-*.mp4`).
 
-## Look: the jungle's dusk (58.0–60.2 and 62.0–63.2; sweep 10 round 6)
+## Look: the jungle's dusk (the peacock's shot and the pounce, inside 58.0–63.25; sweep 10 round 6)
 
-Behind the peacock and the pounce the backdrop was near-black with forty leaf cards in one dark green: flat cut-outs, and in 9:16 a black top third. `&jungledusk=0` on the studio URL shows that. Now the sky keeps a deep teal up high and a wider, warmer band of last light low down; the far leaves take the air's haze with distance and the near ones stay dark; each blade lets a little light through beside its midrib. Set and light only: nothing moves that did not. The tiger's close-up (60.2–62.0) has its own backdrop and is unchanged.
+Behind the peacock and the pounce the backdrop was near-black with forty leaf cards in one dark green: flat cut-outs, and in 9:16 a black top third. `&jungledusk=0` on the studio URL shows that. Now the sky keeps a deep teal up high and a wider, warmer band of last light low down; the far leaves take the air's haze with distance and the near ones stay dark; each blade lets a little light through beside its midrib. Set and light only: nothing moves that did not. The tiger's close-up between the two shots has its own backdrop and is unchanged.
 
 | To change | Edit (`JUNGLE_DUSK`, sections/v2-jungle.ts) |
 |---|---|

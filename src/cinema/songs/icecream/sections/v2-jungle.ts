@@ -37,7 +37,7 @@ export const JUNGLE = {
 // ---------------------------------------------------------------- grass
 /**
  * THE JUNGLE'S DUSK HAS DEPTH (sweep 10 round 6, second builder; `&jungledusk=0` on the studio URL shows the before).
- * Behind the peacock and the pounce (58.0-60.2, 62.0-63.2) the backdrop was near-black with forty leaf cards in one
+ * Behind the peacock and the pounce (shots F and F3, inside 58.0-63.25) the backdrop was near-black with forty leaf cards in one
  * dark green: flat cut-outs, and in 9:16 a black top third. Now the sky keeps a deep teal up high and a wider, warmer
  * band of last light low down; the far leaves take the air's haze with distance (the near ones stay dark), and each
  * blade lets a little of that light through beside its midrib. Set and light only; nothing moves that did not.
