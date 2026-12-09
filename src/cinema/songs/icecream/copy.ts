@@ -481,6 +481,10 @@ export const BRIDGE = {
    */
   ladder: {
     title: 'MINK’S LADDER OF TWISTS',
+    /** "twist" said in plain words, one line under the title (16:9) or under the rung (9:16), the whole bridge
+     *  (sweep 10 round 6: the lyric says "zero twists", "one twist", "twist on twist" and never says what one is) ·
+     *  src: book's "complications" (each is one way what Mink wants comes apart from what it was trained to want) */
+    what: 'TWIST = ITS WANTS DRIFT FROM ITS TRAINING',
     rungs: [
       ['0 TWISTS', 'THE FAIRYTALE'],
       ['1 SMALL TWIST', 'LIKE THE PILL'],

@@ -94,6 +94,10 @@ const TOKEN_PUSH = { w: 1.2, v: 1.18, fov: 30, fovP: 50 };
  *  `&tokenp=0` = the old 9:16 shot */
 const TOKEN_P_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('tokenp') !== '0';
 const TOKEN_P = { w: 1.72, lookV: 0.98, capY: 0.5, capW: 0.88, capK: 2.5 };
+/** "TWIST" IN PLAIN WORDS (sweep 10 round 6; `&twistsay=0` = the ladder without it). `BRIDGE.ladder.what` is drawn
+ *  under the ladder's title in 16:9 (`sizeL` px, the rungs move down `rowL`) and as a second line under the rung in
+ *  9:16 (`sizeP` px, `rowP` below it), fitted to `maxP` of the frame's width in any language */
+const TWIST_SAY = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('twistsay') !== '0', sizeL: 13, rowL: 22, sizeP: 15, rowP: 30, maxP: 0.9, ink: 'rgba(236,230,216,0.92)' };
 /** 16:9: the hero token's label never sits lower than this (× the frame's height), so it stays above the read-along
  *  once the shot cuts back to the wide on "tastes" (it landed on the lyric line there) */
 const TOKEN_LABEL_FLOOR = 0.69;
@@ -556,12 +560,23 @@ function ladder(ctx: SectionCtx, t: number, s: Shot) {
     widest = Math.max(widest, mw + 12 + c.measureText(sub).width);
     mono(c, Math.round(12 * k), 500);
   }
+  // what a twist is, in plain words, under the title (the box grows to hold it)
+  const say = TWIST_SAY.on ? BRIDGE.ladder.what : '';
+  const sayH = say ? TWIST_SAY.rowL : 0;
+  mono(c, TWIST_SAY.sizeL, 500);
+  const boxW = Math.max(28 * k + widest + 34, say ? c.measureText(say).width + 28 : 0);
+  mono(c, Math.round(12 * k), 500);
   c.fillStyle = 'rgba(6,8,12,0.72)';
-  c.fillRect(x - 14, y0 - 24, 28 * k + widest + 34, 14 * k + rowH * n + 34);
+  c.fillRect(x - 14, y0 - 24, boxW, 14 * k + rowH * n + 34 + sayH);
   c.fillStyle = HUD.dim;
   c.fillText(BRIDGE.ladder.title, x, y0);
+  if (say) {
+    mono(c, TWIST_SAY.sizeL, 500);
+    c.fillStyle = TWIST_SAY.ink;
+    c.fillText(say, x, y0 + sayH);
+  }
   // the rails
-  const top = y0 + 14 * k;
+  const top = y0 + 14 * k + sayH;
   const bot = top + rowH * n;
   c.strokeStyle = HUD.faint;
   c.lineWidth = 1.2;
@@ -639,6 +654,22 @@ function ladderCompact(ctx: SectionCtx, t: number, cur: number, since: number, a
     mono(c, 13, 500);
     c.fillStyle = HUD.blue;
     c.fillText(label[1], x, y + 6);
+  }
+  // what a twist is, in plain words: a second line, centred, on its own dark backing, fitted to the frame's width
+  if (TWIST_SAY.on) {
+    const say = BRIDGE.ladder.what;
+    let px = TWIST_SAY.sizeP;
+    mono(c, px, 500);
+    const w0 = c.measureText(say).width;
+    if (w0 > cin.W * TWIST_SAY.maxP - 28) mono(c, (px = Math.floor((px * (cin.W * TWIST_SAY.maxP - 28)) / w0)), 500);
+    const sw2 = c.measureText(say).width;
+    const y2 = y + TWIST_SAY.rowP;
+    c.fillStyle = 'rgba(6,8,12,0.72)';
+    c.fillRect(cin.W / 2 - sw2 / 2 - 14, y2 - 14, sw2 + 28, 28);
+    c.fillStyle = TWIST_SAY.ink;
+    c.textAlign = 'center';
+    c.fillText(say, cin.W / 2, y2 + 6);
+    c.textAlign = 'left';
   }
   c.restore();
 }

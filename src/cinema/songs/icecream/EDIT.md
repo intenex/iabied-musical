@@ -594,5 +594,9 @@ Check 43.4, 43.8, 44.0, 90.2, 90.9 in both aspects (and 43.7 with `--q '&lang=ja
 ## The glitch-word sweet in 9:16 (bridge shot E, 139.8-143.5; sweep 10 round 4)
 `TOKEN_P` at the top of `sections/bridge.ts`: 9:16 has a framing of its own. `w`: how far out from the glass the lens stands (1.2, the 16:9 value, ran the wrapper edge to edge); `lookV`: how high on the wall it looks (lower = the sweet higher in the frame); the caption is a centred plate under the sweet at `capY` of the frame's height, as large as fits `capW` of the width, at most `capK` times the callout's size (drawn in `tokenCallout`; 16:9 keeps the shared `callout`). `&tokenp=0` = the old 9:16 shot. Check 140.3, 141.6, 143.2 in 9:16, and 141.6 with `--q '&lang=ja'` and `'&lang=zh-Hans'` (the plate fits its text).
 
+## "Twist" in plain words (the bridge's ladder, 127.5-154.9; sweep 10 round 6)
+
+The lyric says "zero twists", "one twist", "twist on twist" and never says what a twist is. `BRIDGE.ladder.what` in `copy.ts` ("TWIST = ITS WANTS DRIFT FROM ITS TRAINING") is drawn under the ladder's title in 16:9 and as a second line under the current rung in 9:16, for as long as the ladder is up. Its size and spacing: `TWIST_SAY` at the top of `sections/bridge.ts` (`&twistsay=0` = the ladder without it); in 9:16 it shrinks to fit `maxP` of the width. Its Japanese and Chinese are in `public/i18n/films/ja/ice-cream.json` and `zh-Hans/ice-cream.json` under the same English key: change all three together.
+
 ## The aside's editor (122.1-124.1) in other languages
 `drawEditor()` in `sections/aside-print.ts` types lines that are already in the film's language (`ASIDE.editor.lines`; the code lines are in each table's `keep`, `return "CHEATING"` is translated). A half-typed line is drawn inside `withoutI18n()`: its cut-off words are not English left on screen, which the language audit (`tools/i18n/film-audit.mts`) used to fail on.
