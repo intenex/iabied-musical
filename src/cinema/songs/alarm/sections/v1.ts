@@ -83,6 +83,14 @@ const OFFICIAL = { x: 0.68, z: 0.24, yaw: -2.15, lean: 0.12 };
 /** S5 / S6b: the gauge framing (16:9: the gauge left of centre, the lyric card to its right) */
 /** (sweep 8) a long lens: the same size of gauge from twice as far (d 0.74, fov 34 before), so his sleeve, which comes
  *  toward the camera, is a sleeve and not a tube across a third of the frame */
+/** (sweep 10, round 6, second builder) the GAUGE shot's read-along in 16:9 ("Well, they knew that lead was poison"):
+ *  low and right of centre, under his sleeve and beside his hand (`x` its centre, 0..1 of the frame's width; `place`
+ *  its height, 0..1 of the frame's: 0.86 is where the other shots hold it, 0.9 clears the sleeve when the knob has
+ *  turned). It sat to the right of the gauge at mid height (place 0.6, x 0.775, three short lines), across his forearm:
+ *  the sleeve came out from under the card. `?algcard=0` on the studio URL (or `--q '&algcard=0'` on a render) is the
+ *  card before. 9:16 never moved it; the SAFE shot keeps the old place (a longer line: at x 0.7 it ran off the frame) */
+const GAUGE_CARD = { x: 0.7, place: 0.9 };
+const AL_GCARD = typeof location === 'undefined' || !/[?&]algcard=0(&|$)/.test(location.search);
 const GAUGE_CAM = { d: 1.5, dP: 1.6, x: 0.155, y: -0.04, fov: 17, fovP: 23.4, push: 0.09, side: [-0.16, 0.08] as [number, number] };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands"). (sweep 9)
  *  0.45 -> 0.25 and BASIN_AFTER 0.22 -> 0.5: the film's one hard fact about the harm had 2.0 s for 12 words; now 2.55 s */
@@ -557,7 +565,9 @@ const section: CinemaSection = {
   lyrics: (ctx, t) => {
     if (!T) return { ...REEL };
     const s = shotAt(t).id;
-    // the gauge shots in 16:9: the card sits to the right of the gauge, clear of its needles and its knob
+    // the gauge shots in 16:9: the card clear of the gauge's needles and its knob. GAUGE (GAUGE_CARD): low, under his
+    // sleeve. SAFE: still to the right of the gauge at mid height (its first line is too long to sit beside his hand)
+    if (s === 'gauge' && !ctx.cin.portrait && AL_GCARD) return { ...REEL, x: GAUGE_CARD.x, place: GAUGE_CARD.place };
     if ((s === 'gauge' || s === 'safe') && !ctx.cin.portrait) return { ...REEL, place: 0.6, x: 0.775, width: 0.39 };
     return { ...REEL };
   },

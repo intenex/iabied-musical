@@ -63,6 +63,41 @@ export const NIGHT = {
   boat: { pos: [-34, 1.0, 235] as [number, number, number], yaw: -0.3 },
 };
 
+/**
+ * (sweep 10, round 6, second builder) HER LIGHTS AS LAMPS. At full size the wide showed a regular grid of equal dashes
+ * over the same grid upside down in the sea. `?allamps=0` on the studio URL (or `--q '&allamps=0'` on a render) is the
+ * wide before. Levels are print tones (0..1; the light is tone ^ 2.2). Nothing here moves.
+ *   rooms   the windows burn unevenly, room by room: a room is `run` windows long (from, to) and is dark (`dark`, the
+ *           share of rooms), dim behind its curtain (`dim` the share, `dimTo` the level, from and to) or fully lit;
+ *           `out` is the share of single windows that are dark inside a lit room
+ *   ports   the portholes: `r` their radius (m; 0.42 before, which the pan smeared into dashes), `lit` the share that
+ *           burn (0.8 before), `lo` the dimmest one's level (each has its own, up to 1)
+ *   water   the mirrored lights under the sea's glaze: `stretch` how long a light is drawn down the water (1.6 before:
+ *           a second grid; a light on rippled water draws a long column), `gain` the mirrored windows' brightness and
+ *           `ports` the mirrored portholes' (they were as bright as the lamps themselves: hard dashes on the water),
+ *           `fade` the angle below the horizon (rad) over which the columns thin out (0.05 before), `reach` how far the
+ *           soft streaks under her side run (rad; NIGHT.streaks.reach 0.03 before), `ends` how softly the lit water
+ *           begins and ends off her bow and stern (m outside and inside the lit length; 10 and 6 before: at this size
+ *           two straight vertical edges in the sea), `pool` the unbroken glow under the streaks (a print tone;
+ *           NIGHT.streaks.pool 0.3 before: with the longer reach it lit a blue rectangle of sea), `ripple` the lines
+ *           that break the streaks: `breaks` per e-fold of the angle below the horizon (14 before) and `across` how
+ *           wide they run next to a streak's own width (0.8 before: square blocks; low = thin lines across several
+ *           streaks, as ripples lie). A line finer than a pixel fades to its mean, so the far water cannot shimmer
+ *   sky     the dome's rings from horizon to zenith (24 before: the horizon's glow fell off in three straight ramps),
+ *           and a long faint `tail` to the glow (its share at the horizon; it falls by `tailFall` per radian, the
+ *           rest by NIGHT.sky.fall): the glow ended a fifth of the tall frame above her, and its end read as the top
+ *           edge of a wide picture set in a black phone frame
+ * The lights stay the night print's own pale blue: the dye bath takes every white (a warm lamp would need another bath).
+ */
+export const AL_LAMPS = typeof location === 'undefined' || !/[?&]allamps=0(&|$)/.test(location.search);
+export const LAMPS = {
+  rooms: { run: [2, 7] as [number, number], dark: 0.07, dim: 0.3, dimTo: [0.5, 0.76] as [number, number], out: 0.04 },
+  ports: { r: 0.3, lit: 0.64, lo: 0.45 },
+  water: { stretch: 3.4, gain: 0.11, ports: 0.22, fade: 0.085, reach: 0.075, pool: 0.17, ends: [44, 30] as [number, number], ripple: { breaks: 24, across: 0.2 } },
+  sky: { rings: 120, tail: 0.3, tailFall: 3 },
+};
+const WATER = AL_LAMPS ? LAMPS.water : { ...REFLECT, ports: 1, reach: NIGHT.streaks.reach, pool: NIGHT.streaks.pool, ends: [10, 6] as [number, number] };
+
 /** a hash for deterministic lit/unlit windows */
 const h1 = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -155,14 +190,29 @@ function windowsTexture(rows: number, cols: number, seed: number, lit = 0.78) {
   const cw = W / cols;
   for (let r = 0; r < rows; r++) {
     const y = r * 64 + 10;
+    // (round 6, LAMPS.rooms) the room this window belongs to: how many windows are left in it, and its level
+    let left = 0;
+    let room = 1;
     for (let c = 0; c < cols; c++) {
       const w = Math.max(6, cw * 0.56);
       const x = (c + 0.5) * cw - w / 2;
-      const on = h1(seed * 31 + r * 977 + c) < lit;
+      let on = h1(seed * 31 + r * 977 + c) < lit;
+      let level = 0.78 + 0.22 * h1(c * 3.1 + r + seed);
+      if (AL_LAMPS) {
+        const R = LAMPS.rooms;
+        if (left <= 0) {
+          left = Math.round(R.run[0] + (R.run[1] - R.run[0]) * h1(seed * 17 + r * 131 + c * 5.3));
+          const u = h1(seed * 53 + r * 71 + c * 9.7);
+          room = u < R.dark ? 0 : u < R.dark + R.dim ? R.dimTo[0] + (R.dimTo[1] - R.dimTo[0]) * h1(seed * 3 + c * 1.9 + r) : 1;
+        }
+        left--;
+        on = room > 0 && h1(seed * 31 + r * 977 + c) >= R.out;
+        level = room * (0.82 + 0.18 * h1(c * 3.1 + r + seed));
+      }
       b.fillStyle = '#1a1a1c';
       b.fillRect(x - 1, y - 1, w + 2, 44);
       if (on) {
-        e.fillStyle = `rgba(255,255,255,${0.78 + 0.22 * h1(c * 3.1 + r + seed)})`;
+        e.fillStyle = `rgba(255,255,255,${level})`;
         e.fillRect(x, y, w, 42);
         // the sash bar across the middle
         e.fillStyle = '#000';
@@ -196,6 +246,8 @@ export class Ship {
   private lamps: THREE.MeshBasicMaterial;
   private sea: THREE.Mesh;
   private seaMat!: THREE.ShaderMaterial;
+  /** (round 6) the reflection's portholes (null with `?allamps=0`: they share the lamps' material) */
+  private refLamps: THREE.MeshBasicMaterial | null = null;
   /** (mv7) the reflection's window glow (MeshBasic copies of the emissive maps) */
   private refGlow: THREE.MeshBasicMaterial[] = [];
   readonly stars: THREE.Points;
@@ -231,7 +283,7 @@ export class Ship {
     }
     // ---- portholes: three rows down the hull side (both sides), mostly lit
     {
-      const geo = new THREE.CircleGeometry(0.42, 12);
+      const geo = new THREE.CircleGeometry(AL_LAMPS ? LAMPS.ports.r : 0.42, 12);
       const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(GLOW.lamps, GLOW.lamps, GLOW.lamps * 0.97) });
       this.lamps = m;
       const n = 3 * 2 * 88;
@@ -244,9 +296,14 @@ export class Ship {
           if (x > L - 18) continue;
           const y = 3.2 + row * 2.5 + sheer(x) * 0.6;
           for (const side of [1, -1]) {
-            const on = h1(row * 1000 + i * 7 + side) < 0.8;
+            const on = h1(row * 1000 + i * 7 + side) < (AL_LAMPS ? LAMPS.ports.lit : 0.8);
             const z = side * (halfBeam(x) + 0.05);
             M.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), side > 0 ? 0 : Math.PI), new THREE.Vector3(on ? 1 : 0.0001, on ? 1 : 0.0001, 1));
+            if (AL_LAMPS) {
+              // each porthole's own level (a print tone; the light is tone ^ 2.2)
+              const v = Math.pow(LAMPS.ports.lo + (1 - LAMPS.ports.lo) * h1(row * 311 + i * 13.7 + side * 5), 2.2);
+              inst.setColorAt(k, new THREE.Color(v, v, v));
+            }
             inst.setMatrixAt(k++, M);
           }
         }
@@ -465,18 +522,20 @@ export class Ship {
       const hidden = new THREE.MeshBasicMaterial({ visible: false });
       const glowFor = new Map<THREE.Material, THREE.MeshBasicMaterial>();
       for (const m of this.emissive) {
-        const b = new THREE.MeshBasicMaterial({ map: m.emissiveMap, color: new THREE.Color().setScalar(GLOW.windows * REFLECT.gain) });
+        const b = new THREE.MeshBasicMaterial({ map: m.emissiveMap, color: new THREE.Color().setScalar(GLOW.windows * WATER.gain) });
         glowFor.set(m, b);
         this.refGlow.push(b);
       }
-      const swap = (m: THREE.Material) => (m === this.lamps ? m : (glowFor.get(m) ?? hidden));
+      // (round 6, LAMPS.water.ports) the mirrored portholes and masthead lights, dimmer than the lamps themselves
+      if (AL_LAMPS) this.refLamps = new THREE.MeshBasicMaterial({ color: this.lamps.color.clone().multiplyScalar(WATER.ports) });
+      const swap = (m: THREE.Material) => (m === this.lamps ? (this.refLamps ?? m) : (glowFor.get(m) ?? hidden));
       this.refBody.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
         mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
       });
     }
-    this.reflect.scale.y = -REFLECT.stretch;
+    this.reflect.scale.y = -WATER.stretch;
     this.reflect.add(this.refBody);
     this.group.add(this.reflect);
     // ---- the sea: a black glaze over the reflection; (mv7) its ripple bands open and close on her light columns,
@@ -490,7 +549,7 @@ export class Ship {
         // (sweep 10, round 3) NIGHT: the far water's glow and her lights' streaks; uInv takes the world into the ship's metres
         uNight: { value: AL_SHIP ? 1 : 0 }, uInv: { value: new THREE.Matrix4() }, uLights: { value: 1 },
         uFar: { value: new THREE.Vector2(silver(NIGHT.seaFar).r, NIGHT.seaFall) },
-        uStreak: { value: new THREE.Vector4(silver(NIGHT.streaks.gain).r, silver(NIGHT.streaks.pool).r, NIGHT.streaks.reach, 1 / NIGHT.streaks.every) },
+        uStreak: { value: new THREE.Vector4(silver(NIGHT.streaks.gain).r, silver(WATER.pool).r, WATER.reach, 1 / NIGHT.streaks.every) },
         uLit: { value: new THREE.Vector4(NIGHT.streaks.x[0], NIGHT.streaks.x[1], NIGHT.streaks.side, NIGHT.streaks.breaks) },
       },
       vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
@@ -506,7 +565,7 @@ export class Ship {
           float below = max(cameraPosition.y - vW.y, 1e-4) / dist;
           vec2 q = vec2(atan(d.x, -d.y) * uAlong, log(below) * uBands + uTime * ${REFLECT.drift.toFixed(3)});
           float n = vn(q) * 0.6 + vn(q * vec2(2.7, 2.2) + 7.1) * 0.4;
-          float open = smoothstep(0.5, 0.82, n) * uOpen * exp(-below / ${REFLECT.fade.toFixed(3)});
+          float open = smoothstep(0.5, 0.82, n) * uOpen * exp(-below / ${WATER.fade.toFixed(3)});
           float tone = uTone;
           if (uNight > 0.5) {
             // the far water takes the sky's glow: a horizon
@@ -520,15 +579,24 @@ export class Ship {
             if (off > -1.0 && span > 1.0 && c.z - p.z > 0.5) {
               float k = span / max(c.z - p.z, 0.5);
               float hit = c.x + (p.x - c.x) * k;
-              float along = smoothstep(uLit.x - 10.0, uLit.x + 6.0, hit) * (1.0 - smoothstep(uLit.y - 6.0, uLit.y + 10.0, hit));
+              float along = smoothstep(uLit.x - ${WATER.ends[0].toFixed(1)}, uLit.x + ${WATER.ends[1].toFixed(1)}, hit) * (1.0 - smoothstep(uLit.y - ${WATER.ends[1].toFixed(1)}, uLit.y + ${WATER.ends[0].toFixed(1)}, hit));
               // the camera's depression at this point and at her waterline on the same sight line
               float bw = max(c.y, 0.1) / (length(vec2(hit - c.x, span)));
               float bp = max(c.y, 0.1) / max(length(p.xz - c.xz), 1e-3);
               float down = max(bp - bw, 0.0);
               float fall = exp(-down / uStreak.z) * smoothstep(-1.0, 0.5, off);
               float col = vn(vec2(hit * uStreak.w, 3.0)) * 0.6 + vn(vec2(hit * uStreak.w * 2.9, 9.0)) * 0.4;
+              ${
+                AL_LAMPS
+                  ? /* (round 6, LAMPS.water.ripple) wide, thin ripple lines across the columns; a line finer than the pixel fades to its mean */ `
+              float ph = log(max(bp, 1e-4)) * ${LAMPS.water.ripple.breaks.toFixed(1)} + uTime * ${NIGHT.streaks.drift.toFixed(3)};
+              float brk = vn(vec2(hit * uStreak.w * ${LAMPS.water.ripple.across.toFixed(3)}, ph)) * 0.65 + vn(vec2(hit * uStreak.w * ${(LAMPS.water.ripple.across * 2.3).toFixed(3)} + 5.0, ph * 2.1 + 3.0)) * 0.35;
+              float fineK = 1.0 - smoothstep(0.3, 0.7, fwidth(ph));
+              float streak = smoothstep(0.25, 0.8, col) * (0.25 + 0.75 * mix(0.5, smoothstep(0.36, 0.64, brk), fineK));`
+                  : `
               float brk = vn(vec2(hit * uStreak.w * 0.8, log(max(bp, 1e-4)) * uLit.w + uTime * ${NIGHT.streaks.drift.toFixed(3)}));
-              float streak = smoothstep(0.25, 0.8, col) * (0.25 + 0.75 * smoothstep(0.3, 0.68, brk));
+              float streak = smoothstep(0.25, 0.8, col) * (0.25 + 0.75 * smoothstep(0.3, 0.68, brk));`
+              }
               tone += uLights * along * fall * (uStreak.y + uStreak.x * streak);
             }
           }
@@ -567,12 +635,13 @@ export class Ship {
     }
     // ---- the night sky: black overhead, a faint glow along the horizon so her silhouette and the sea's edge read
     {
-      const dome = new THREE.SphereGeometry(1040, 48, 24);
+      const dome = new THREE.SphereGeometry(1040, 48, AL_LAMPS ? LAMPS.sky.rings : 24);
       const col = new Float32Array(dome.getAttribute('position').count * 3);
       const pos = dome.getAttribute('position');
       for (let i = 0; i < pos.count; i++) {
         const el = Math.asin(Math.max(-1, Math.min(1, pos.getY(i) / 1040)));
-        const v = el >= 0 ? (AL_SHIP ? 0.004 + silver(NIGHT.sky.horizon).r * Math.exp(-el * NIGHT.sky.fall) : 0.004 + 0.05 * Math.exp(-el * 9)) : 0.004;
+        const glow = AL_LAMPS ? (1 - LAMPS.sky.tail) * Math.exp(-el * NIGHT.sky.fall) + LAMPS.sky.tail * Math.exp(-el * LAMPS.sky.tailFall) : Math.exp(-el * NIGHT.sky.fall);
+        const v = el >= 0 ? (AL_SHIP ? 0.004 + silver(NIGHT.sky.horizon).r * glow : 0.004 + 0.05 * Math.exp(-el * 9)) : 0.004;
         col.set([v, v, v], i * 3);
       }
       dome.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -633,8 +702,9 @@ export class Ship {
     this.refBody.position.copy(this.body.position);
     const li = o.lights ?? 1;
     for (const m of this.emissive) m.emissiveIntensity = GLOW.windows * li;
-    for (const m of this.refGlow) m.color.setScalar(GLOW.windows * REFLECT.gain * li);
+    for (const m of this.refGlow) m.color.setScalar(GLOW.windows * WATER.gain * li);
     this.lamps.color.setScalar(GLOW.lamps * li);
+    this.refLamps?.color.setScalar(GLOW.lamps * li * WATER.ports);
     this.seaMat.uniforms.uTime.value = o.t ?? 0;
     this.seaMat.uniforms.uLights.value = li;
     this.group.updateWorldMatrix(true, false);

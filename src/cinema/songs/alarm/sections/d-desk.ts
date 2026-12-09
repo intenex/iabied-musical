@@ -120,6 +120,26 @@ const WALL_RAKE = { wash: 9, washFrom: new THREE.Vector3(-0.6, 1.25, -0.62), was
 const WALL_POOL = typeof location === 'undefined' || !/[?&]alwall=0(&|$)/.test(location.search);
 const WALL = { tone: 0.3, wood: 0.2, dado: 1.02, stile: 0.52, ...(WALL_POOL ? { wash: 3.8, washFrom: new THREE.Vector3(-0.45, 1.0, -0.7), washAt: new THREE.Vector3(-0.45, 1.0, -1.6), washAngle: 1.0 } : WALL_RAKE) };
 
+/** (sweep 10, round 6: the critic's AAA 5, "the plainest lit room in the film: the right 40% of the frame is black, the
+ *  gauge box glows brighter than the lamp beside it while the lamp's shade is dark") THE LAMP IS THE SOURCE, AND THE ROOM
+ *  GOES ON TO THE RIGHT. `?aloffice=0` (or `--q '&aloffice=0'`) is the office before.
+ *  - `shade`: the desk lamp's shade glows (lit from inside: brightest in a band at the bulb's height, falling off to
+ *    its rims; 0 = the dark shade it was);
+ *  - `lamp`: the lamp's falloff. Its `decay` was 1.8: the gauge's enamel case, 0.37 m from the bulb, took four times
+ *    the report's light and bloomed white, the brightest thing in the room. At 0.8, with the power `i` set so the report
+ *    keeps its level (7 before), the case takes half of that and the dial reads; the light also carries further along
+ *    the desk to the right;
+ *  - `window`: a window off frame to the right throws its panes on the wall behind him, at the right of the 16:9 frame
+ *    (night light from outside, where the town is): a spot with the panes as its mask. `i` its power, `from` where it
+ *    stands and `at` where it lands on the wall (desk axes, m), `angle` its cone (it must not reach him or the desk),
+ *    `cols` x `rows` panes, `bar` the glazing bars' width (of a pane), `soft` the panes' blur (px of a 512 px mask) */
+const AL_OFFICE = typeof location === 'undefined' || !/[?&]aloffice=0(&|$)/.test(location.search);
+const OFFICE = {
+  shade: 0.46,
+  lamp: { decay: 0.8, i: 9.1 },
+  window: { i: 19, from: new THREE.Vector3(2.7, 2.5, 0.5), at: new THREE.Vector3(1.48, 1.1, -1.6), angle: 0.29, cols: 2, rows: 3, bar: 0.1, soft: 10 },
+};
+
 export const DESK_CAM = {
   // (mv7 w8) pulled back and lower with the official seated (was pos (0.06, 1.42, 0.62), look (0, 0.84, -0.14), fov 36):
   // his head and shoulders in the top right over the report, the gauge at the left, the report above the lyric card
@@ -210,6 +230,49 @@ export class Desk {
     this.lamp.shadow.mapSize.set(1024, 1024);
     this.lamp.shadow.bias = -0.0005;
     g.add(this.lamp, this.lamp.target);
+    if (AL_OFFICE) {
+      // (r6, OFFICE) the lamp is the source: its shade glows, its light falls off gently; a window's panes on the wall
+      const sm = shade.material as THREE.MeshStandardMaterial;
+      sm.emissive = silver(1);
+      sm.emissiveIntensity = OFFICE.shade;
+      // the glow's fall from the bulb's height to the rims (the cylinder's v runs up the shade)
+      const gcv = document.createElement('canvas');
+      gcv.width = 4;
+      gcv.height = 64;
+      const gg = gcv.getContext('2d')!;
+      const gr = gg.createLinearGradient(0, 64, 0, 0);
+      gr.addColorStop(0, '#5a5a5a');
+      gr.addColorStop(0.45, '#ffffff');
+      gr.addColorStop(1, '#6e6e6e');
+      gg.fillStyle = gr;
+      gg.fillRect(0, 0, 4, 64);
+      sm.emissiveMap = new THREE.CanvasTexture(gcv);
+      sm.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      this.lamp.decay = OFFICE.lamp.decay;
+      this.lamp.intensity = OFFICE.lamp.i;
+      const Wn = OFFICE.window;
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 512;
+      const c2 = cv.getContext('2d')!;
+      c2.fillStyle = '#000';
+      c2.fillRect(0, 0, 512, 512);
+      c2.filter = `blur(${Wn.soft}px)`;
+      c2.fillStyle = '#fff';
+      // a tall sash window in the middle of the mask
+      const wx = 150, wy = 70, ww = 212, wh = 372;
+      const pw = ww / Wn.cols, ph = wh / Wn.rows, b = Wn.bar * pw;
+      for (let i = 0; i < Wn.cols; i++) for (let j = 0; j < Wn.rows; j++) c2.fillRect(wx + i * pw + b / 2, wy + j * ph + b / 2, pw - b, ph - b);
+      const mask = new THREE.CanvasTexture(cv);
+      mask.colorSpace = THREE.SRGBColorSpace;
+      const win = new THREE.SpotLight(0xffffff, Wn.i, 9, Wn.angle, 0.5, 1.2);
+      win.position.copy(Wn.from);
+      win.target.position.copy(Wn.at);
+      win.map = mask;
+      win.castShadow = true;
+      win.shadow.mapSize.set(1024, 1024);
+      win.shadow.bias = -0.0008;
+      g.add(win, win.target);
+    }
     const fill = new THREE.PointLight(0xffffff, 0.12, 6, 2);
     fill.position.set(0.8, 1.8, 1.4);
     g.add(fill);

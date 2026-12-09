@@ -49,6 +49,66 @@ export const CHALK = { halo: 0.45, spread: 1.0, dust: 0.25, tooth: 0.85, teeth: 
  *  lines' clumped tooth (the same grain and offset as theirs for this drawing) at `tooth` (0 = crisp type), and no
  *  halo. Each text is drawn on a scratch canvas, the tooth knocked out of it, then laid on the board */
 export const LETTER_CHALK = { tooth: 0.4 };
+/**
+ * (sweep 10, round 6) THE SLATE: the cartoon is photographed as chalk on a school slate under one lamp, not printed on
+ * a dead black (24 s of hairline on #000; in 9:16 the top and bottom thirds were empty). The chalk layer is as it
+ * was (white on black, with its knock-outs); it is ADDED over a board painted once per frame size:
+ *   - `tone`: the slate's grey at the light's centre (sRGB 0..255); `mottle`: how far its clouds move the tone
+ *     (0..1); `grain`: the stone's fine speckle;
+ *   - `smears` eraser swipes of chalk dust at strength `smear`, and `ghost`: rubbed-out drawings still faintly there
+ *     (a chalk cartoon is drawn, photographed, rubbed out and drawn again);
+ *   - `pool`: the lamp's pool, its centre (fractions of the frame, y down), its radii (× the frame's short side)
+ *     and how dark the far edge falls (`edge`, × the centre);
+ *   - `rail`: the wooden rails' thickness (× the frame's height); 16:9 sees all four at the frame's edge when the
+ *     camera is back; 9:16 sees a tall slice of the same board: its top and bottom rails at `port.y0` and
+ *     `port.y1` (fractions of the height), a chalk ledge under it (`port.ledge`) with a stick of chalk at
+ *     `port.chalkX`, the wall above and below, and the read-along on the wall under the board;
+ *   - `weight`: chalk lays a broader line than the pen did (× CHALK.weight).
+ * Nothing on the board moves. `?alslate=0` (or `--q '&alslate=0'`) is the cartoon on black, as before.
+ */
+export const SLATE = {
+  tone: 58, mottle: 0.11, grain: 0.1,
+  smears: 11, smear: 0.05, ghost: 0.065,
+  pool: { land: { x: 0.5, y: 0.43, rx: 1.5, ry: 1.15 }, port: { x: 0.5, y: 0.39, rx: 1.25, ry: 1.3 }, edge: 0.36 },
+  rail: { land: 0.022, port: 0.0135 }, wood: 128,
+  port: { y0: 0.043, y1: 0.735, ledge: 0.011, chalkX: 0.7 },
+  weight: 1.22,
+};
+export const AL_SLATE = typeof location === 'undefined' || !/[?&]alslate=0(&|$)/.test(location.search);
+/** the slate's bare surface on a canvas W × H (px): the chalk stops at its edge */
+function slateRect(W: number, H: number) {
+  if (H > W) return { x0: 0, x1: W, y0: Math.round(SLATE.port.y0 * H), y1: Math.round(SLATE.port.y1 * H), rail: Math.round(SLATE.rail.port * H), sides: false };
+  const r = Math.round(SLATE.rail.land * H);
+  return { x0: r, x1: W - r, y0: r, y1: H - r, rail: r, sides: true };
+}
+/** a hash in 0..1 (the board's grain, smears and wood are drawn from it: the same board every time) */
+function h01(x: number, y: number, s: number): number {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+/** a grey cloud canvas n × m of value noise on a lattice of `cell` px, mid grey ± amp (for 'overlay') */
+function cloud(n: number, m: number, cell: number, amp: number, seed: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = n;
+  cv.height = m;
+  const g = cv.getContext('2d')!;
+  const im = g.createImageData(n, m);
+  for (let y = 0; y < m; y++)
+    for (let x = 0; x < n; x++) {
+      const fx = x / cell, fy = y / cell;
+      const i = Math.floor(fx), j = Math.floor(fy);
+      const u = fx - i, v = fy - j;
+      const eu = u * u * (3 - 2 * u), ev = v * v * (3 - 2 * v);
+      const a = lerp(lerp(h01(i, j, seed), h01(i + 1, j, seed), eu), lerp(h01(i, j + 1, seed), h01(i + 1, j + 1, seed), eu), ev);
+      const q = Math.round(127.5 * (1 + (a * 2 - 1) * amp));
+      const o = (y * n + x) * 4;
+      im.data[o] = im.data[o + 1] = im.data[o + 2] = q;
+      im.data[o + 3] = 255;
+    }
+  g.putImageData(im, 0, 0);
+  return cv;
+}
 const LINE = AL.line;
 
 /** a 256 px tile of chalk grain (cached): 'dust' = loose specks of the line's colour (alpha varies per speck),
@@ -548,6 +608,10 @@ export class Cartoon {
   /** (mv7 w14) the lettering's scratch canvas (LETTER_CHALK) */
   private lc: CanvasRenderingContext2D | null = null;
   readonly at = CART_STAGE.clone();
+  /** (r6) the slate behind the chalk (SLATE): painted once per frame size, a child of the chalk's plane */
+  private boardCv: HTMLCanvasElement | null = null;
+  private boardTex: THREE.CanvasTexture | null = null;
+  private boardKey = '';
 
   constructor(parent: THREE.Object3D) {
     this.canvas.width = 1920;
@@ -557,6 +621,21 @@ export class Cartoon {
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.tex, color: new THREE.Color(1.15, 1.15, 1.15) }));
     this.mesh.position.copy(this.at);
     parent.add(this.mesh);
+    if (AL_SLATE) {
+      // the chalk is added over the board, so its black (and its knock-outs) lets the slate through
+      const m = this.mesh.material as THREE.MeshBasicMaterial;
+      m.blending = THREE.AdditiveBlending;
+      m.transparent = true;
+      m.depthWrite = false;
+      this.mesh.renderOrder = 2;
+      this.boardCv = document.createElement('canvas');
+      this.boardTex = new THREE.CanvasTexture(this.boardCv);
+      this.boardTex.colorSpace = THREE.SRGBColorSpace;
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.boardTex }));
+      board.position.z = -0.002;
+      board.renderOrder = 1;
+      this.mesh.add(board);
+    }
   }
 
   /** start a drawing for time t (prepare): clears to black and sets the boil's drawing index */
@@ -584,7 +663,15 @@ export class Cartoon {
       this.cy = H * 0.46;
     }
     this.k = Math.min(W, H) / 1080;
+    if (this.boardCv && this.boardKey !== `${W}x${H}`) {
+      this.boardKey = `${W}x${H}`;
+      this.paintBoard(W, H);
+      this.c = c;
+    }
     this.fi = Math.floor(t * BOIL_FPS + 1e-6);
+    // (r6) the lettering's scratch canvas starts each drawing empty (only each text's own box is copied to the board,
+    // so nothing showed; but lettering from seconds ago lay on it, and the text audit paired the title with "AI")
+    if (this.lc) this.lc.clearRect(0, 0, this.lc.canvas.width, this.lc.canvas.height);
     c.lineCap = 'round';
     c.lineJoin = 'round';
     c.strokeStyle = LINE;
@@ -638,7 +725,7 @@ export class Cartoon {
       let tot = 0;
       for (let i = 1; i < pts.length; i++) tot += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       const lim = tot * kk;
-      const base = 3.1 * CHALK.weight * this.k * (st.w ?? 1) * (o.w ?? 1) * (0.92 + 0.16 * ((this.fi * 7 + si * 13) % 5) / 5);
+      const base = 3.1 * CHALK.weight * (AL_SLATE ? SLATE.weight : 1) * this.k * (st.w ?? 1) * (o.w ?? 1) * (0.92 + 0.16 * ((this.fi * 7 + si * 13) % 5) / 5);
       c.lineWidth = base;
       const seed = (o.seed ?? 0) * 101 + si;
       // the drawn part, jittered (the boil), with how far along the whole stroke each point is (0..1)
@@ -836,7 +923,241 @@ export class Cartoon {
   }
   /** finish the drawing (upload) */
   end() {
+    if (this.boardCv) {
+      // (r6) the chalk stops at the slate's edge (the sea and the floor run to the frame's edges)
+      const c = this.c, W = this.canvas.width, H = this.canvas.height;
+      const R = slateRect(W, H);
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = '#000';
+      c.fillRect(0, 0, W, R.y0);
+      c.fillRect(0, R.y1, W, H - R.y1);
+      if (R.sides) {
+        c.fillRect(0, 0, R.x0, H);
+        c.fillRect(R.x1, 0, W - R.x1, H);
+      }
+      c.restore();
+    }
     this.tex.needsUpdate = true;
+  }
+  /** (r6) THE SLATE (see SLATE): the board under the chalk, painted once for a frame size. Uses this.stroke for the
+   *  ghosts, so begin() has set the units; leaves this.c on the board (begin() puts it back) */
+  private paintBoard(W: number, H: number) {
+    const cv = this.boardCv!;
+    cv.width = W;
+    cv.height = H;
+    const g = cv.getContext('2d')!;
+    const k = this.k;
+    const portrait = H > W;
+    const R = slateRect(W, H);
+    const grey = (v: number, a = 1) => `rgba(${Math.round(v)},${Math.round(v)},${Math.round(v)},${a})`;
+    // the wall behind the board (9:16 sees it above and below)
+    g.fillStyle = grey(16);
+    g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'overlay';
+    g.drawImage(cloud(Math.ceil(W / 8), Math.ceil(H / 8), 5, 0.5, 91), 0, 0, W, H);
+    g.globalCompositeOperation = 'source-over';
+    // ---- the slate: its tone, clouds at two scales, the stone's fine speckle
+    g.save();
+    g.beginPath();
+    g.rect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0);
+    g.clip();
+    g.fillStyle = grey(SLATE.tone);
+    g.fillRect(0, 0, W, H);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.globalCompositeOperation = 'overlay';
+    g.drawImage(cloud(Math.ceil(W / 16), Math.ceil(H / 16), 9, SLATE.mottle, 3), 0, 0, W, H);
+    g.drawImage(cloud(Math.ceil(W / 4), Math.ceil(H / 4), 6, SLATE.mottle * 0.6, 5), 0, 0, W, H);
+    const speck = g.createPattern(cloud(256, 256, 1, SLATE.grain * 2.2, 17), 'repeat');
+    if (speck) {
+      // two-pixel specks: single-pixel ones would crawl under the camera's slow push
+      speck.setTransform(new DOMMatrix().scale(2 * Math.max(1, k)));
+      g.fillStyle = speck;
+      g.fillRect(0, 0, W, H);
+    }
+    g.globalCompositeOperation = 'lighter';
+    // eraser swipes: bundles of soft streaks of chalk dust, painted small and enlarged (so they are soft)
+    const q = 8;
+    const sm = document.createElement('canvas');
+    sm.width = Math.ceil(W / q);
+    sm.height = Math.ceil(H / q);
+    const sg = sm.getContext('2d')!;
+    sg.lineCap = 'round';
+    for (let i = 0; i < SLATE.smears; i++) {
+      const x0 = (R.x0 + (R.x1 - R.x0) * (-0.1 + 1.0 * h01(i, 1, 41))) / q, y0 = (R.y0 + (R.y1 - R.y0) * h01(i, 2, 41)) / q;
+      const len = (0.28 + 0.5 * h01(i, 3, 41)) * Math.min(W, H) * 1.3 / q;
+      const ang = (h01(i, 4, 41) - 0.5) * 0.9 + (i % 4 === 3 ? 1.2 : 0);
+      const bend = (h01(i, 5, 41) - 0.5) * 0.5 * len;
+      const wide = (60 + 90 * h01(i, 6, 41)) * k / q;
+      const n = 9;
+      for (let j = 0; j < n; j++) {
+        const off = (j / (n - 1) - 0.5) * wide;
+        const nx = -Math.sin(ang) * off, ny = Math.cos(ang) * off;
+        const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len;
+        sg.strokeStyle = grey(255, SLATE.smear * (0.25 + 0.75 * h01(i, j, 43)) * (1 - Math.abs(j / (n - 1) - 0.5) * 1.2));
+        sg.lineWidth = Math.max(1, (wide / n) * (1.3 + 1.2 * h01(i, j, 47)));
+        sg.beginPath();
+        sg.moveTo(x0 + nx, y0 + ny);
+        sg.quadraticCurveTo((x0 + x1) / 2 + nx - Math.sin(ang) * bend, (y0 + y1) / 2 + ny + Math.cos(ang) * bend, x1 + nx, y1 + ny);
+        sg.stroke();
+      }
+    }
+    g.drawImage(sm, 0, 0, W, H);
+    // ghosts: drawings that were rubbed out (this cartoon's own figures, off to the sides), each smeared sideways
+    if (SLATE.ghost > 0) {
+      const gc = document.createElement('canvas');
+      gc.width = W;
+      gc.height = H;
+      const gx = gc.getContext('2d')!;
+      gx.lineCap = 'round';
+      gx.lineJoin = 'round';
+      gx.fillStyle = LINE;
+      this.c = gx;
+      const keepFi = this.fi;
+      this.fi = 5;
+      const E = { x0: -this.cx / this.S, x1: (W - this.cx) / this.S, y0: -(H - this.cy) / this.S, y1: this.cy / this.S };
+      // round things, small, clear of the captions' band at the top and of the read-along, so they read as leftovers
+      const G: Stroke[] = portrait
+        ? [...balloon(0.5, -0.95, 0.3, 0.17, 0.2, -1.2, 0.5), star(0.72, 0.6, 0.06, 1), star(-0.78, -0.86, 0.04, 2)]
+        : [...balloon(-1.45, 0.3, 0.3, 0.19, -1.75, 0.02, 0.5), star(1.55, 0.42, 0.07, 1), star(1.3, 0.2, 0.04, 3), ...sea(-0.05, 1.0, 1.8, 2.1)];
+      this.stroke(G, { boil: 0.004, seed: 77 });
+      this.fi = keepFi;
+      this.pat = null;
+      const rub = [-13, -8, -4, 0, 4, 8, 13];
+      g.globalAlpha = (SLATE.ghost * 2.2) / rub.length;
+      for (const dx of rub) g.drawImage(gc, dx * k, Math.abs(dx) * 0.12 * k);
+      g.globalAlpha = 1;
+    }
+    g.restore();
+    g.globalCompositeOperation = 'source-over';
+    // ---- the wooden rails (grain along each; lit from above: a top edge catches the light, an under edge is dark)
+    const rail = (x: number, y: number, w: number, h: number, along: 'x' | 'y', seed: number) => {
+      g.save();
+      g.beginPath();
+      g.rect(x, y, w, h);
+      g.clip();
+      g.fillStyle = grey(SLATE.wood);
+      g.fillRect(x, y, w, h);
+      const across = along === 'x' ? h : w, run = along === 'x' ? w : h;
+      const n = Math.max(6, Math.round(across / (1.6 * k)));
+      for (let i = 0; i < n; i++) {
+        const a = h01(i, seed, 61), o = (i + h01(i, seed, 63)) / n * across;
+        g.strokeStyle = a < 0.6 ? grey(0, 0.1 + 0.3 * h01(i, seed, 65)) : grey(255, 0.03 + 0.07 * h01(i, seed, 67));
+        g.lineWidth = Math.max(1, (0.6 + 1.6 * h01(i, seed, 69)) * k);
+        g.beginPath();
+        const wob = (h01(i, seed, 71) - 0.5) * across * 0.25;
+        if (along === 'x') {
+          g.moveTo(x, y + o);
+          g.bezierCurveTo(x + run * 0.3, y + o + wob, x + run * 0.7, y + o - wob, x + run, y + o);
+        } else {
+          g.moveTo(x + o, y);
+          g.bezierCurveTo(x + o + wob, y + run * 0.3, x + o - wob, y + run * 0.7, x + o, y + run);
+        }
+        g.stroke();
+      }
+      g.restore();
+    };
+    const r = R.rail;
+    rail(0, R.y0 - r, W, r, 'x', 1);
+    rail(0, R.y1, W, r, 'x', 2);
+    if (R.sides) {
+      for (const left of [true, false]) {
+        g.save();
+        g.beginPath();
+        if (left) {
+          g.moveTo(0, 0); g.lineTo(r, r); g.lineTo(r, H - r); g.lineTo(0, H);
+        } else {
+          g.moveTo(W, 0); g.lineTo(W - r, r); g.lineTo(W - r, H - r); g.lineTo(W, H);
+        }
+        g.closePath();
+        g.clip();
+        rail(left ? 0 : W - r, 0, r, H, 'y', left ? 3 : 4);
+        g.restore();
+      }
+      // the mitres
+      g.strokeStyle = grey(0, 0.7);
+      g.lineWidth = Math.max(1, 1.2 * k);
+      g.beginPath();
+      g.moveTo(0, 0); g.lineTo(r, r); g.moveTo(W, 0); g.lineTo(W - r, r);
+      g.moveTo(0, H); g.lineTo(r, H - r); g.moveTo(W, H); g.lineTo(W - r, H - r);
+      g.stroke();
+    }
+    // edges: the top rail's upper edge and the bottom rail's upper edge catch the lamp; under each rail it is dark
+    const edge = (y: number, v: number, a: number, wpx: number) => {
+      g.fillStyle = grey(v, a);
+      g.fillRect(R.sides ? r : 0, y, W - (R.sides ? 2 * r : 0), wpx);
+    };
+    const e = Math.max(1, Math.round(1.6 * k));
+    edge(R.y1, 255, 0.34, e);
+    edge(R.y0 - e, 0, 0.6, e);
+    if (!R.sides) edge(R.y0 - r, 255, 0.22, e);
+    // the top rail's shadow on the slate (the lamp is above), the side rails' thin ones
+    const sh = g.createLinearGradient(0, R.y0, 0, R.y0 + 22 * k);
+    sh.addColorStop(0, grey(0, 0.62));
+    sh.addColorStop(1, grey(0, 0));
+    g.fillStyle = sh;
+    g.fillRect(R.x0, R.y0, R.x1 - R.x0, 22 * k);
+    if (R.sides)
+      for (const left of [true, false]) {
+        const s2 = g.createLinearGradient(left ? R.x0 : R.x1, 0, left ? R.x0 + 9 * k : R.x1 - 9 * k, 0);
+        s2.addColorStop(0, grey(0, 0.45));
+        s2.addColorStop(1, grey(0, 0));
+        g.fillStyle = s2;
+        g.fillRect(left ? R.x0 : R.x1 - 9 * k, R.y0, 9 * k, R.y1 - R.y0);
+      }
+    // ---- 9:16: the chalk ledge under the board, a stick of chalk on it, the board's shadow on the wall
+    if (portrait) {
+      const ly = R.y1 + r, lh = Math.round(SLATE.port.ledge * H);
+      const top = g.createLinearGradient(0, ly, 0, ly + lh);
+      top.addColorStop(0, grey(SLATE.wood * 1.5));
+      top.addColorStop(1, grey(SLATE.wood * 1.85));
+      g.fillStyle = top;
+      g.fillRect(0, ly, W, lh);
+      // chalk dust lying on the ledge
+      for (let i = 0; i < 260; i++) {
+        g.fillStyle = grey(255, 0.05 + 0.2 * h01(i, 1, 83));
+        g.fillRect(h01(i, 2, 83) * W, ly + h01(i, 3, 83) * lh, (1 + 2.5 * h01(i, 4, 83)) * k, (1 + 1.2 * h01(i, 5, 83)) * k);
+      }
+      rail(0, ly + lh, W, Math.round(lh * 0.7), 'x', 5);
+      edge(ly + lh, 255, 0.3, e);
+      const wall = g.createLinearGradient(0, ly + lh * 1.7, 0, ly + lh * 1.7 + 70 * k);
+      wall.addColorStop(0, grey(0, 0.8));
+      wall.addColorStop(1, grey(0, 0));
+      g.fillStyle = wall;
+      g.fillRect(0, ly + lh * 1.7, W, 70 * k);
+      // the stick of chalk, lying along the ledge (a short cylinder: lit on top, a dark line under it)
+      const cw = 58 * k, ch = 0.62 * lh, cxp = SLATE.port.chalkX * W, cyp = ly + lh * 0.3;
+      g.fillStyle = grey(0, 0.5);
+      g.fillRect(cxp + 2 * k, cyp + ch * 0.75, cw, ch * 0.5);
+      const stick = g.createLinearGradient(0, cyp, 0, cyp + ch);
+      stick.addColorStop(0, grey(236));
+      stick.addColorStop(0.55, grey(205));
+      stick.addColorStop(1, grey(128));
+      g.fillStyle = stick;
+      g.beginPath();
+      g.roundRect(cxp, cyp, cw, ch, ch * 0.3);
+      g.fill();
+    }
+    // ---- the lamp's pool: everything falls off from it (multiply)
+    const P = portrait ? SLATE.pool.port : SLATE.pool.land;
+    const short = Math.min(W, H);
+    g.save();
+    g.globalCompositeOperation = 'multiply';
+    g.translate(P.x * W, P.y * H);
+    g.scale(P.rx * short, P.ry * short);
+    const pool = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    const E0 = SLATE.pool.edge * 255;
+    pool.addColorStop(0, grey(255));
+    pool.addColorStop(0.3, grey(lerp(E0, 255, 0.86)));
+    pool.addColorStop(0.62, grey(lerp(E0, 255, 0.42)));
+    pool.addColorStop(1, grey(E0));
+    g.fillStyle = pool;
+    g.fillRect(-P.x * W / (P.rx * short) - 1, -P.y * H / (P.ry * short) - 1, W / (P.rx * short) + 2, H / (P.ry * short) + 2);
+    g.restore();
+    this.boardTex!.needsUpdate = true;
   }
   /** the camera on the cartoon so it fills the frame */
   shoot(cin: Cinema, push = 0) {
