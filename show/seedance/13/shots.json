@@ -1,0 +1,691 @@
+{
+ "_doc": "book-13 (The Engineer) as Seedance shots, script v2 (show/seedance/13/SCRIPT.md). One shot = one camera setup over one ~10 s window. Same fields as show/seedance/05/shots.json. Order 1-10 is pass 1 (one shot per window: enough to cut the whole scene), 11-21 pass 2 (coverage). Geography: June seated screen left the whole scene; Felix stands at his side of the table, screen right, from w01 until he sits in w07; both seated from w08. The lamp is off for the first 2 s of w01 and w01-b only. Shots with Felix standing leave out kitchen-tonight (both seated in it), as book-05 did. Every props line names the offer letter, June's box with the vest, and Felix's glass of plain water: the ice cube has melted (master: @set icecube 0), which w10 pays off. Every beat list ends with a silent second and every camera says 'no cuts'. No inserts.",
+ "scene": "book-13",
+ "title": "The Engineer",
+ "run_note": "1〜10 が1周目（各区間に1本ずつ。これだけで場面が通ります）、11〜21 が2周目（編集で切り替えるための別アングル）。",
+ "test": {
+  "model": "Seedance 2",
+  "seconds": 10,
+  "resolution": "720p",
+  "aspect": "16:9"
+ },
+ "shots": [
+  {
+   "id": "w01-a",
+   "window": "w01",
+   "order": 1,
+   "setup": "wide, the lamp comes on, Felix stands",
+   "lines": [
+    "FELIX: No. I've listened to your scary stories all night. Now you listen to an engineer.",
+    "JUNE: Okay."
+   ],
+   "why": "Pass 1: 4:31 a.m., the lamp back on, Felix on his feet with an argument. Sets the geography.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot across the table, eye level: June seated on the left facing right; Felix on the right, seated, then standing, facing left toward her. The door and coats behind them. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Dark kitchen, only blue city glow. June, seated, tugs the pendant lamp's cord; warm light comes on.",
+    "2-4 s: Felix stands, both hands on the table; determined, hushed: \"No.\"",
+    "4-8 s: \"I've listened to your scary stories all night.\" Firm: \"Now you listen to an engineer.\"",
+    "8-9 s: June, surprised, sits back: \"Okay.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-a",
+   "window": "w02",
+   "order": 2,
+   "setup": "Felix's single, standing: that's engineering",
+   "lines": [
+    "FELIX: Every big technology was dangerous. Planes crashed. Bridges fell. And we learned. We tested. We fixed it. That's engineering."
+   ],
+   "why": "Pass 1: the engineer's case (test, learn, fix), in his own words.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium shot of Felix standing at his side of the table, leaning on it with both hands, eye level, three-quarter view looking frame left and down toward June (off-screen, seated); the night window behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: Felix, steady, building: \"Every big technology was dangerous. Planes crashed. Bridges fell.\"",
+    "4-8 s: Passionate, tapping the table: \"And we learned. We tested. We fixed it.\" Proud: \"That's engineering.\"",
+    "8-10 s: He straightens up, sure of himself. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-a",
+   "window": "w03",
+   "order": 3,
+   "setup": "two-shot: that's the problem",
+   "lines": [
+    "JUNE: You're right. That's exactly how engineering works.",
+    "FELIX: Thank you.",
+    "JUNE: That's the problem.",
+    "FELIX: How is that the problem?"
+   ],
+   "why": "Pass 1: June agrees, then turns his point around; both faces matter.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot across the table, eye level: June seated on the left facing right; Felix standing on the right, leaning on the table with both hands, facing left toward her. The terracotta door and coats behind them. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, sincere, gentle: \"You're right. That's exactly how engineering works.\"",
+    "3-4 s: Felix, relieved, a little triumphant: \"Thank you.\"",
+    "4-6 s: June, quiet, heavy: \"That's the problem.\"",
+    "6-8 s: Felix's smile drops; thrown: \"How is that the problem?\"",
+    "8-10 s: June holds his look. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-a",
+   "window": "w04",
+   "order": 4,
+   "setup": "June's single: that's before",
+   "lines": [
+    "JUNE: Every test you run on an AI, you run while it's too weak to hurt us. That's before."
+   ],
+   "why": "Pass 1: 'before' (ch. 10): every test happens while the AI is too weak to hurt us.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view, looking up and frame right toward Felix (off-screen, standing); the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-6 s: June, intense, quiet: \"Every test you run on an AI, you run while it's too weak to hurt us.\"",
+    "6-8 s: Pointed, holding up one hand flat, palm down, low: \"That's before.\"",
+    "8-10 s: She holds his look. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-a",
+   "window": "w05",
+   "order": 5,
+   "setup": "June's close-up: that's after",
+   "lines": [
+    "JUNE: You fix what you can see. Then one day it's smart enough to stop you. That's after. Whatever you missed, you missed."
+   ],
+   "why": "Pass 1: 'after' (ch. 10): once it can stop you fixing it, whatever you missed stays missed.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Close-up of June seated at the table, eye level, looking just off-lens frame right at Felix (off-screen); warm lamp light, the room a soft blur. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: June: \"You fix what you can see.\"",
+    "2-6 s: Slower, grim: \"Then one day it's smart enough to stop you. That's after.\"",
+    "6-8 s: Hushed, final: \"Whatever you missed, you missed.\"",
+    "8-10 s: She looks down at the table. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-a",
+   "window": "w06",
+   "order": 6,
+   "setup": "two-shot: we'll get warnings",
+   "lines": [
+    "FELIX: We'll get warnings. Small disasters, before the big one.",
+    "JUNE: Maybe. Honestly, I can't rule that out."
+   ],
+   "why": "Pass 1: Felix's best hope (warning shots) and June's honest concession.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot across the table, eye level: June seated on the left facing right; Felix standing on the right, leaning on the table with both hands, facing left toward her. The terracotta door and coats behind them. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: Felix, quick, hopeful, leaning in: \"We'll get warnings. Small disasters, before the big one.\"",
+    "4-5 s: June thinks about it.",
+    "5-8 s: June, honest, conceding: \"Maybe. Honestly, I can't rule that out.\" Felix nods, encouraged.",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-a",
+   "window": "w07",
+   "order": 7,
+   "setup": "two-shot: the first one smart enough not to warn you; Felix sits",
+   "lines": [
+    "JUNE: But the AI you really have to catch is the first one smart enough not to warn you.",
+    "FELIX: So it has to..."
+   ],
+   "why": "Pass 1: the smart one gives no warning (ch. 13); Felix sinks into his chair (seated from here).",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Wide two-shot across the table, eye level: June seated on the left facing right; Felix standing on the right, standing by his chair, facing left toward her. The terracotta door and coats behind them. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-5 s: June, quiet, uneasy: \"But the AI you really have to catch is the first one smart enough not to warn you.\"",
+    "5-6 s: Felix's hopeful look fades.",
+    "6-9 s: Slowing down, uneasy, he sinks into his chair: \"So it has to...\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w08-a",
+   "window": "w08",
+   "order": 8,
+   "setup": "June's close-up: work the first time",
+   "lines": [
+    "JUNE: Work the first time. Hard things only work the first time when somebody understands them all the way down."
+   ],
+   "why": "Pass 1: the thesis of the song that follows: it has to work the first time.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Close-up of June seated at the table, eye level, looking just off-lens frame right at Felix (off-screen); warm lamp light, the room a soft blur. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: June, quiet, steady: \"Work the first time.\"",
+    "2-8 s: \"Hard things only work the first time when somebody understands them all the way down.\"",
+    "8-10 s: She holds his look. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w09-a",
+   "window": "w09",
+   "order": 9,
+   "setup": "over Felix's shoulder onto June: nobody understands",
+   "lines": [
+    "JUNE: Nobody understands what's inside these AIs. Not even the people who build them."
+   ],
+   "why": "Pass 1: AIs are grown, not understood (ch. 10, ch. 2); the line lands on the man about to help build them.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Over Felix's right shoulder (soft, foreground right) onto June seated across the table, eye level, her face to camera, looking at him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, hushed, scared: \"Nobody understands what's inside these AIs.\"",
+    "3-6 s: Softer: \"Not even the people who build them.\"",
+    "6-9 s: In the foreground Felix's head turns down toward the offer letter, then to his glass.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w10-a",
+   "window": "w10",
+   "order": 10,
+   "setup": "two-shot over the glass: it melted, one try",
+   "lines": [
+    "FELIX: It melted.",
+    "JUNE: You knew it would. Easy call.",
+    "FELIX: One try.",
+    "JUNE: One."
+   ],
+   "why": "Pass 1: the Prologue's ice cube pays off (melted, as anyone could have said), and the count-in's 'One'.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Side-on two-shot across the table, eye level, Felix's glass of water sharp in the foreground: June seated on the left facing right, Felix seated on the right facing left. Slow push-in. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix picks up his glass and looks into it: just water, no ice left.",
+    "2-3 s: Quietly, almost to himself: \"It melted.\"",
+    "3-6 s: June, softly, sad: \"You knew it would. Easy call.\"",
+    "6-8 s: Felix sets the glass down; hushed, defeated: \"One try.\" June, barely a whisper: \"One.\"",
+    "8-10 s: They look at each other. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-b",
+   "window": "w01",
+   "order": 11,
+   "setup": "Felix's single: he stands into the light",
+   "lines": [
+    "FELIX: No. I've listened to your scary stories all night. Now you listen to an engineer.",
+    "JUNE: Okay."
+   ],
+   "why": "Pass 2: the speaker close for his opening line.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium shot of Felix at his side of the table, eye level, three-quarter view looking frame left and down toward June (off-screen, seated); the night window behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Dark kitchen, blue city glow; the pendant lamp comes on and warm light falls on Felix, seated.",
+    "2-4 s: He stands, both hands on the table, determined: \"No.\"",
+    "4-8 s: \"I've listened to your scary stories all night.\" Firm: \"Now you listen to an engineer.\"",
+    "8-9 s: June, off-screen: \"Okay.\" He nods once.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-b",
+   "window": "w02",
+   "order": 12,
+   "setup": "June's single: listening to the engineer",
+   "lines": [
+    "FELIX: Every big technology was dangerous. Planes crashed. Bridges fell. And we learned. We tested. We fixed it. That's engineering."
+   ],
+   "why": "Pass 2: June visibly agrees with him (nods), which sets up 'You're right.'",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view, looking up and frame right toward Felix (off-screen, standing); the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: June listens, mug in both hands. Felix, off-screen: \"Every big technology was dangerous. Planes crashed. Bridges fell.\"",
+    "4-8 s: Felix, off-screen, passionate: \"And we learned. We tested. We fixed it. That's engineering.\" June nods slowly, agreeing.",
+    "8-10 s: She sets the mug down. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-b",
+   "window": "w03",
+   "order": 13,
+   "setup": "June's single: that's the problem",
+   "lines": [
+    "JUNE: You're right. That's exactly how engineering works.",
+    "FELIX: Thank you.",
+    "JUNE: That's the problem.",
+    "FELIX: How is that the problem?"
+   ],
+   "why": "Pass 2: her face on the turn.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view, looking up and frame right toward Felix (off-screen, standing); the terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, sincere, gentle: \"You're right. That's exactly how engineering works.\"",
+    "3-4 s: Felix, off-screen, relieved: \"Thank you.\"",
+    "4-6 s: June, quiet, heavy: \"That's the problem.\"",
+    "6-8 s: Felix, off-screen, thrown: \"How is that the problem?\" June doesn't look away.",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-b",
+   "window": "w04",
+   "order": 14,
+   "setup": "Felix's single: listening to 'before'",
+   "lines": [
+    "JUNE: Every test you run on an AI, you run while it's too weak to hurt us. That's before."
+   ],
+   "why": "Pass 2: Felix takes it in; a frown on 'That's before.'",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium shot of Felix standing at his side of the table, leaning on it with both hands, eye level, three-quarter view looking frame left and down toward June (off-screen, seated); the night window behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-6 s: Felix listens, frowning. June, off-screen, intense, quiet: \"Every test you run on an AI, you run while it's too weak to hurt us.\"",
+    "6-8 s: June, off-screen, pointed: \"That's before.\" Felix glances at the offer letter.",
+    "8-10 s: He looks back at her. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-b",
+   "window": "w05",
+   "order": 15,
+   "setup": "Felix's single: whatever you missed",
+   "lines": [
+    "JUNE: You fix what you can see. Then one day it's smart enough to stop you. That's after. Whatever you missed, you missed."
+   ],
+   "why": "Pass 2: his face as 'after' lands.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium shot of Felix standing at his side of the table, leaning on it with both hands, eye level, three-quarter view looking frame left and down toward June (off-screen, seated); the night window behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: June, off-screen: \"You fix what you can see.\" Felix nods.",
+    "2-6 s: June, off-screen, slower: \"Then one day it's smart enough to stop you. That's after.\" His nod stops.",
+    "6-8 s: June, off-screen, hushed: \"Whatever you missed, you missed.\" His hands press flat on the table.",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-b",
+   "window": "w06",
+   "order": 16,
+   "setup": "Felix's single: we'll get warnings",
+   "lines": [
+    "FELIX: We'll get warnings. Small disasters, before the big one.",
+    "JUNE: Maybe. Honestly, I can't rule that out."
+   ],
+   "why": "Pass 2: the speaker close for his hope; he brightens at her 'Maybe'.",
+   "refs": [
+    "felix"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium shot of Felix standing at his side of the table, leaning on it with both hands, eye level, three-quarter view looking frame left and down toward June (off-screen, seated); the night window behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-4 s: Felix, quick, hopeful: \"We'll get warnings. Small disasters, before the big one.\"",
+    "4-8 s: June, off-screen, honest: \"Maybe. Honestly, I can't rule that out.\" Felix points at her: a small, hopeful smile.",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-b",
+   "window": "w07",
+   "order": 17,
+   "setup": "June's close-up: not to warn you",
+   "lines": [
+    "JUNE: But the AI you really have to catch is the first one smart enough not to warn you.",
+    "FELIX: So it has to..."
+   ],
+   "why": "Pass 2: her line close; she watches him sit.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Close-up of June seated at the table, eye level, looking just off-lens frame right at Felix (off-screen); warm lamp light, the room a soft blur. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-5 s: June, quiet, uneasy: \"But the AI you really have to catch is the first one smart enough not to warn you.\"",
+    "5-9 s: Her eyes follow Felix (off-screen) down as he sits. Felix, off-screen, slowing: \"So it has to...\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w08-b",
+   "window": "w08",
+   "order": 18,
+   "setup": "Felix's single, seated: listening to 'the first time'",
+   "lines": [
+    "JUNE: Work the first time. Hard things only work the first time when somebody understands them all the way down."
+   ],
+   "why": "Pass 2: his reaction under her thesis.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix, seated, listens. June, off-screen, steady: \"Work the first time.\"",
+    "2-8 s: June, off-screen: \"Hard things only work the first time when somebody understands them all the way down.\" He rubs his jaw, thinking.",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w09-b",
+   "window": "w09",
+   "order": 19,
+   "setup": "Felix's single, seated: not even the people who build them",
+   "lines": [
+    "JUNE: Nobody understands what's inside these AIs. Not even the people who build them."
+   ],
+   "why": "Pass 2: the line hits him; his look goes to the letter, then the glass (leads into w10).",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, off-screen, hushed: \"Nobody understands what's inside these AIs.\"",
+    "3-6 s: June, off-screen: \"Not even the people who build them.\" Felix looks down at the offer letter.",
+    "6-9 s: His eyes move to his glass of water.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w10-b",
+   "window": "w10",
+   "order": 20,
+   "setup": "Felix's close-up: it melted",
+   "lines": [
+    "FELIX: It melted.",
+    "JUNE: You knew it would. Easy call.",
+    "FELIX: One try.",
+    "JUNE: One."
+   ],
+   "why": "Pass 2: the glass and his face together, close.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Close-up of Felix seated at the table, eye level, holding his tall glass of plain water near his face, looking into it; then frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix turns the glass slowly: just water, no ice left.",
+    "2-3 s: Quietly: \"It melted.\"",
+    "3-6 s: June, off-screen, softly: \"You knew it would. Easy call.\" He almost smiles, sadly.",
+    "6-8 s: He lowers the glass; hushed: \"One try.\" June, off-screen, a whisper: \"One.\"",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w10-c",
+   "window": "w10",
+   "order": 21,
+   "setup": "June's close-up: easy call, one",
+   "lines": [
+    "FELIX: It melted.",
+    "JUNE: You knew it would. Easy call.",
+    "FELIX: One try.",
+    "JUNE: One."
+   ],
+   "why": "Pass 2: June's last two lines close; cut out on 'One.' into the count-in.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall clear glass of plain water (the ice cube has melted, no ice left), June's box with her folded charcoal fleece vest on top, one sleeve over the edge.",
+   "camera": "Close-up of June seated at the table, eye level, looking just off-lens frame right at Felix (off-screen); warm lamp light, the room a soft blur. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: June watches Felix (off-screen) look into his glass.",
+    "2-3 s: Felix, off-screen, quietly: \"It melted.\"",
+    "3-6 s: June, softly, sad: \"You knew it would. Easy call.\"",
+    "6-8 s: Felix, off-screen, hushed: \"One try.\" June, barely a whisper: \"One.\"",
+    "8-10 s: She holds his look. No one speaks."
+   ],
+   "status": "card"
+  }
+ ]
+}
