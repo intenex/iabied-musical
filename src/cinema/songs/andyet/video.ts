@@ -1,5 +1,7 @@
 import type { CinemaVideoDef } from '../../song.ts';
 import score from '../../../videos/and-yet/score.ts';
+import { fixGlyphAtlas } from './glyphs.ts';
+import { cpuCanvases } from './canvas.ts';
 
 /**
  * "And Yet" (No. 02) on the Cinema renderer.
@@ -15,6 +17,9 @@ const chorus = () => import('./sections/chorus.ts');
  * flames and the brass; 0 = the old picture). The pale map's grounding is per shot: GROUND in sections/v2.ts.
  */
 const FILM_LOOK = { film: 1 };
+const QUERY = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+const GLYPHS_OFF = QUERY?.get('glyphs') === '0';
+const CANVAS_GPU = QUERY?.get('canvas') === 'gpu';
 
 const video: CinemaVideoDef = {
   kind: 'cinema',
@@ -23,8 +28,13 @@ const video: CinemaVideoDef = {
   score,
   audio: { src: '/audio/and-yet.m4a', timing: '/timing/and-yet.json' },
   samples: 8,
-  shared(cin) {
+  async shared(cin) {
     cin.filmLook = { ...FILM_LOOK };
+    // the 3D type's glyphs take their atlas places in one fixed order before any section builds (glyphs.ts);
+    // ?glyphs=0 = the before (places in the order the fonts happened to load)
+    if (!GLYPHS_OFF) await fixGlyphAtlas();
+    // the film's canvas textures are drawn on the CPU, the same on every page load (canvas.ts); ?canvas=gpu = the before
+    if (!CANVAS_GPU) cpuCanvases();
   },
   sections: {
     intro: () => import('./sections/intro.ts'),
