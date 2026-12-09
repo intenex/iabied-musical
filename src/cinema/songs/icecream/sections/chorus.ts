@@ -434,6 +434,9 @@ const section: CinemaSection = {
     const t = sub.t;
     const T = S.T;
     if (W.root.parent !== ctx.group) ctx.group.add(W.root);
+    // (v1's dive hides the shared world while its camera is outside the store, 28.2-29.2: a page that came here
+    // straight from one of those frames drew every chorus black under its HUD. A frame owes nothing to the one before)
+    W.root.visible = true;
     ctx.cin.scene.background = new THREE.Color(0x0b0a0e);
     if (T.v > 0) {
       // ch2 / ch3 (ch-v23.ts); the shot is chosen by the FRAME's time
