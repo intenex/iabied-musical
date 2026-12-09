@@ -136,6 +136,30 @@ if (COLD_Q && COLD_Q.includes(':'))
     else if (typeof C[k] === 'number') C[k] = Number(v);
     else if (typeof C[k] === 'string') C[k] = '#' + v;
   }
+/**
+ * THE CONE, WET AND COLD (sweep 10 round 6, second builder; `&conewet=0` on the studio URL shows the before).
+ * The tower's close-ups (the same seven shots as CONE_COLD) get the two things a photographed scoop has: the key
+ * mirrored in the melt film (a soft sheen with a tight glint in it, broken into streaks by the spade's drag lines),
+ * and a thin veil of cold vapour that leaves the top scoop's shoulders and sinks down the outside of the stack. Both
+ * are functions of the film's time and the camera alone; nothing sparkles. Their shapes are `SCOOP_LOOK` (glint, box,
+ * wetBody) and `VAPOUR_LOOK` in `heroes/ic-scoop.ts`.
+ *   hi       the wet highlight's strength (0 = none)
+ *   vapour   the vapour's strength (0 = none)
+ *   keyFrom  where the key stands from the tower (m; `lightProduct` puts the soft box there): the highlight's light
+ * Look-dev: `&conewet=hi:1.5,vapour:0.5`.
+ */
+const WET_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('conewet');
+export const CONE_WET = { on: WET_Q !== '0', hi: 1, vapour: 1, keyFrom: new THREE.Vector3(-0.55, 0.42, -0.4) };
+if (WET_Q && WET_Q.includes(':'))
+  for (const kv of WET_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    if (k === 'hi') CONE_WET.hi = Number(v);
+    else if (k === 'vapour') CONE_WET.vapour = Number(v);
+  }
+/** what a tower close-up adds to the tower's pose (nothing in a wider shot) */
+export function wetTower(close: boolean): { wetHi?: number; keyDir?: THREE.Vector3; vapour?: number } {
+  return close && CONE_WET.on ? { wetHi: CONE_WET.hi, keyDir: CONE_WET.keyFrom, vapour: CONE_WET.vapour } : {};
+}
 /** R3's door state in a tower close-up (`close`) or a wider shot */
 export function heroCase(close: boolean): { glow: number; glowColor: THREE.ColorRepresentation; tint: THREE.ColorRepresentation } {
   if (close && CONE_COLD.on) return { glow: CONE_COLD.glow, glowColor: CONE_COLD.glowColor, tint: CONE_COLD.caseTint };
@@ -372,7 +396,7 @@ async function build(cin: Cinema): Promise<World> {
   const heroPlinth = new Plinth(env, { floor: true });
   heroPlinth.group.position.set(towerX, 0, doorZ(HERO));
   root.add(heroPlinth.group);
-  const tower = new Tower({ flavours: ['strawberry', 'mint', 'vanilla', 'chocolate'], cone: true, cherry: true, seed: 3, env });
+  const tower = new Tower({ flavours: ['strawberry', 'mint', 'vanilla', 'chocolate'], cone: true, cherry: true, seed: 3, env, vapour: true });
   const towerAt = new THREE.Vector3(towerX, PEDESTAL_Y + 0.016 + 2.6 * TOWER_S, doorZ(HERO));
   tower.group.position.copy(towerAt);
   tower.group.scale.setScalar(TOWER_S);
@@ -484,7 +508,7 @@ export const PRODUCT_LIGHT = { key: 14, rim: 3.5, fill: 0.05 };
 export function lightProduct(W: World, tgt: THREE.Vector3, k = 1, rimCol?: [THREE.ColorRepresentation, THREE.ColorRepresentation], inside = false) {
   // inside: the soft box sits inside the case, behind the glass (no reflection of it in the glass)
   // (inside: high in the cabinet's top corner, out of frame, grazing down onto the product)
-  const kp = inside ? new THREE.Vector3(AISLE_W / 2 + 0.12, DOOR_Y + DOOR_H - 0.06, tgt.z - 0.28) : tgt.clone().add(new THREE.Vector3(-0.55, 0.42, -0.4));
+  const kp = inside ? new THREE.Vector3(AISLE_W / 2 + 0.12, DOOR_Y + DOOR_H - 0.06, tgt.z - 0.28) : tgt.clone().add(CONE_WET.keyFrom);
   aimArea(W.key, kp, tgt);
   W.key.intensity = PRODUCT_LIGHT.key * k;
   W.rimA.color.set(rimCol?.[0] ?? IC.pink);

@@ -208,12 +208,18 @@ export const SCOOP_LOOK = {
   rime: 0.28, // pale frost on the ridge tops when a shot asks for no `frost` (0..1)
   occl: 0.2, // how much the grooves darken
   through: 1.35, // light passing through the thin edges (x the old rim)
+  // the wet highlight (sweep 10 round 6): the key mirrored in the melt film, when a shot passes `wetHi` and `keyDir`
+  wetBody: 0.4, // the thin glaze on the frosty body, against 1 on the melting skirt and the softened hollows (0 = skirt only)
+  glint: 6, // the tight glint's brightness...
+  glintPow: 220, // ...and how tight it is (higher = smaller)
+  box: 0.75, // the soft box's broad sheen round the glint...
+  boxPow: 34, // ...and how wide it is (lower = wider)
 };
 const glf = (x: number) => x.toFixed(4);
 const SCOOP_PARS = /* glsl */ `
-  uniform float uFlavour, uTime, uMelt, uGlow, uSeed, uSSSAmt, uBump, uFrost, uWet;
+  uniform float uFlavour, uTime, uMelt, uGlow, uSeed, uSSSAmt, uBump, uFrost, uWet, uWetHi;
   varying float vScl;
-  uniform vec3 uSSS, uRimDir;
+  uniform vec3 uSSS, uRimDir, uKeyDir;
   varying vec3 vObj;
   ${NOISE}
   // cellular: distance to nearest feature point, and its id
@@ -282,6 +288,8 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
     uFrost: { value: 0 },
     uWet: { value: 0 },
     uRimDir: { value: new THREE.Vector3(0.3, 0.5, -1).normalize() },
+    uWetHi: { value: 0 },
+    uKeyDir: { value: new THREE.Vector3(-0.55, 0.42, -0.4).normalize() },
   };
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
@@ -376,6 +384,16 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
           float edge = pow(1.0 - nv, 2.2);
           vec3 sss = uSSS * uSSSAmt * (0.035 + ${glf(SCOOP_LOOK.through)} * (edge * (0.12 + 0.9 * back) + 0.08 * back * (1.0 - nv)));
           totalEmissiveRadiance += sss * (1.0 - inclusion*0.8);
+          if (uWetHi > 0.0) {
+            // the wet highlight: the key mirrored in the melt film. Whole on the skirt and the softened hollows, a thin
+            // glaze on the body, none on rime; the relief breaks it into streaks along the drag lines, and where the
+            // relief is finer than a pixel the tight glint goes (no sparkle)
+            vec3 Kv = normalize((viewMatrix * vec4(uKeyDir, 0.0)).xyz);
+            float nh = clamp(dot(normal, normalize(Kv + V)), 0.0, 1.0);
+            float film = max(wet, ${glf(SCOOP_LOOK.wetBody)}) * (1.0 - rime);
+            float calm = smoothstep(0.9, 0.2, length(fwidth(normal)));
+            totalEmissiveRadiance += vec3(1.0, 0.985, 0.96) * uWetHi * film * (${glf(SCOOP_LOOK.glint)} * pow(nh, ${glf(SCOOP_LOOK.glintPow)}) * calm + ${glf(SCOOP_LOOK.box)} * pow(nh, ${glf(SCOOP_LOOK.boxPow)}));
+          }
           // frost glints: tiny crystals that catch the light
           float gl = step(0.985, hash13(floor(P * 140.0))) * smoothstep(0.52, 0.78, cN);
           totalEmissiveRadiance += vec3(1.0) * gl * uFrost * 1.4 * (0.4 + 0.6 * back + 0.5 * nv);
@@ -513,6 +531,9 @@ export interface ScoopPose {
   glow?: number;
   frost?: number;
   rimDir?: THREE.Vector3Like;
+  /** 0..1 the wet highlight on the melt film (SCOOP_LOOK.glint, box), from the key at `keyDir` (world, toward the light) */
+  wetHi?: number;
+  keyDir?: THREE.Vector3Like;
   time?: number;
   visible?: boolean;
 }
@@ -568,6 +589,8 @@ export class Scoop {
     u.uFrost.value = p.frost ?? 0;
     u.uTime.value = p.time ?? 0;
     if (p.rimDir) u.uRimDir.value.set(p.rimDir.x, p.rimDir.y, p.rimDir.z).normalize();
+    u.uWetHi.value = p.wetHi ?? 0;
+    if (p.keyDir) u.uKeyDir.value.set(p.keyDir.x, p.keyDir.y, p.keyDir.z).normalize();
     const d = p.drip ?? 0;
     for (const dr of this.drips) {
       const du = dr.mat.userData.u;
@@ -794,6 +817,8 @@ export interface TowerOpts {
   seed?: number;
   drips?: number;
   env?: THREE.Texture;
+  /** give the tower its veil of cold vapour (off until a pose passes `vapour`) */
+  vapour?: boolean;
 }
 export interface TowerPose {
   lands: number[];
@@ -811,6 +836,89 @@ export interface TowerPose {
   /** 0..1 rime and glints on every scoop's ridges */
   frost?: number;
   rimDir?: THREE.Vector3Like;
+  /** the wet highlight on every scoop (see ScoopPose) */
+  wetHi?: number;
+  keyDir?: THREE.Vector3Like;
+  /** 0..1 cold vapour off the top scoop (a tower built with `vapour: true`) */
+  vapour?: number;
+}
+
+/**
+ * COLD VAPOUR (sweep 10 round 6): a thin veil of mist that leaves the top scoop's shoulders and sinks down the outside
+ * of the stack, slowly. One tall card about the tower's axis that always faces the lens (the scoops hide its middle, so
+ * the mist shows only past their outline); its pattern is a function of the film's time alone.
+ *   color        the mist's colour (it adds to what is behind it)
+ *   density      its brightness at a pose's `vapour: 1`
+ *   speed        how fast the wisps sink (scoop radii a second: 0.2 is under 1 cm/s at the tower's size)
+ *   reach        how far down it lives (scoop radii to 1/e)
+ *   hug, spread  where the veil starts: this far from the axis (1 = the scoop's outline), drifting out by `spread` a
+ *                radius fallen
+ *   width, widen how far out from there it thins to 1/e at the shoulder, and what that gains a radius fallen
+ *   wisp         [lo, hi] of the noise that is mist (closer together = harder strands, lower = more of it)
+ *   curl         how far the noise bends itself (0 = straight streaks)
+ *   sideL, sideR x the mist left and right of the stack as the lens sees it (the key is on the left)
+ *   rise         seconds the veil takes to move up to a scoop that has just landed
+ */
+export const VAPOUR_LOOK = { color: '#CFE6FF', density: 1.15, speed: 0.2, reach: 1.7, hug: 1.0, spread: 0.04, width: 0.2, widen: 0.14, wisp: [0.3, 0.74] as [number, number], curl: 0.5, sideL: 1, sideR: 0.6, rise: 0.7 };
+/** the card: half width, how far above and below the top scoop's centre it runs (scoop radii) */
+const VAPOUR_CARD = { xw: 2.6, up: 1.1, down: 6.5 };
+/** a scoop's centre above its seat (scoop radii) */
+const SCOOP_MID = -SEAT_Y * SQUASH_Y;
+class ColdVapour {
+  readonly mesh: THREE.Mesh;
+  private u = { uTop: { value: 0 }, uTime: { value: 0 }, uAmt: { value: 0 }, uCol: { value: new THREE.Color(VAPOUR_LOOK.color) } };
+  constructor() {
+    const L = VAPOUR_LOOK;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.u,
+      vertexShader: /* glsl */ `
+        uniform float uTop;
+        varying vec2 vP; // x: radii from the axis, y: radii above the top scoop's centre
+        void main(){
+          float y = uTop + mix(${glf(-VAPOUR_CARD.down)}, ${glf(VAPOUR_CARD.up)}, uv.y);
+          float x = (uv.x - 0.5) * ${glf(2 * VAPOUR_CARD.xw)};
+          vP = vec2(x, y - uTop);
+          vec4 c = modelViewMatrix * vec4(0.0, y, 0.0, 1.0);
+          c.x += x * length(modelMatrix[0].xyz);
+          gl_Position = projectionMatrix * c;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform float uTime, uAmt; uniform vec3 uCol; varying vec2 vP;
+        float vh(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(vh(i), vh(i + vec2(1.0, 0.0)), f.x), mix(vh(i + vec2(0.0, 1.0)), vh(i + vec2(1.0, 1.0)), f.x), f.y); }
+        float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 3; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return s / 0.875; }
+        void main(){
+          float side = vP.x < 0.0 ? -1.0 : 1.0;
+          float ax = abs(vP.x), yr = vP.y, fall = max(-yr, 0.0);
+          // the top scoop's outline at this height (above its middle the veil slides down the dome)
+          float sil = sqrt(max(1.0 - pow(max(yr, 0.0) / ${glf(SQUASH_Y)}, 2.0), 0.0));
+          // slow wisps that bend: the pattern sinks with time
+          vec2 q = vec2(ax * 1.5 + side * 3.7 + 11.0, yr * 1.05 + uTime * ${glf(L.speed)});
+          vec2 warp = vec2(fbm(q * 0.8 + vec2(0.0, uTime * ${glf(L.speed * 0.3)})), fbm(q * 0.8 + vec2(5.2, 1.3))) - 0.5;
+          float wisp = smoothstep(${glf(L.wisp[0])}, ${glf(L.wisp[1])}, fbm(q + warp * ${glf(L.curl * 2)}));
+          float cx = sil * ${glf(L.hug)} + ${glf(L.spread)} * fall + warp.x * 0.12, w = ${glf(L.width)} + ${glf(L.widen)} * fall;
+          float band = smoothstep(cx - 0.1, cx + 0.04, ax) * exp(-max(ax - cx, 0.0) / w);
+          float life = smoothstep(0.9, 0.25, yr) * exp(-fall / ${glf(L.reach)});
+          float d = band * life * wisp * (side < 0.0 ? ${glf(L.sideL)} : ${glf(L.sideR)});
+          gl_FragColor = vec4(uCol * (d * uAmt * ${glf(L.density)}), 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 3;
+    this.mesh.visible = false;
+  }
+  /** top: the top scoop's centre (tower units) */
+  set(t: number, amt: number, top: number) {
+    this.u.uTime.value = t;
+    this.u.uAmt.value = amt;
+    this.u.uTop.value = top;
+    this.mesh.visible = amt > 0.001;
+  }
 }
 
 /** each scoop rests this much lower than a full stack (they nest into each other) */
@@ -821,8 +929,13 @@ export class Tower {
   readonly cone?: Cone;
   readonly scoops: Scoop[];
   readonly cherry?: Cherry;
+  private vapour?: ColdVapour;
   constructor(o: TowerOpts) {
     const seed = o.seed ?? 1;
+    if (o.vapour) {
+      this.vapour = new ColdVapour();
+      this.group.add(this.vapour.mesh);
+    }
     if (o.cone ?? true) {
       this.cone = new Cone({ env: o.env });
       this.group.add(this.cone.group);
@@ -885,9 +998,19 @@ export class Tower {
         glow: p.glow?.[k] ?? 0,
         frost: p.frost ?? 0,
         rimDir: p.rimDir,
+        wetHi: p.wetHi,
+        keyDir: p.keyDir,
         time: t,
       });
     });
+    if (this.vapour) {
+      // the veil leaves the highest scoop that has landed and moves up to each new one
+      let n = 0;
+      for (const tl of p.lands) n += seg(t, tl + 0.1, tl + 0.1 + VAPOUR_LOOK.rise);
+      const ease = (x: number) => x * x * (3 - 2 * x);
+      const top = this.seat(0).y + SCOOP_MID + (SCOOP_HEIGHT - NEST) * Math.max(0, Math.floor(n - 1e-6) + ease(n - Math.floor(n - 1e-6)) - 1);
+      this.vapour.set(t, (p.vapour ?? 0) * ease(Math.min(1, n)), top);
+    }
     if (this.cherry) {
       const tc = p.cherryAt ?? Infinity;
       const top = this.seat(this.scoops.length).add(new THREE.Vector3(0, NEST * 0.6 + yAcc, 0));

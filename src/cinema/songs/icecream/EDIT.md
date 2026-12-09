@@ -211,6 +211,22 @@ Every close-up of the tower (ch1 BEAUTY 31.6–32.9, STACK 35.1–36.5, TAG 38.3
 - The wide shots keep `HERO_LOOK` (`glow`, `caseTint`): `heroCase(close)` in `ch-set.ts` picks between the two.
 - Keep the frame's mean brightness near the shots on either side (about 80 to 130 of 255; the close-ups sit at 95 to 125): that is what stops the choruses pumping. Check 32.3, 36.0, 39.5, 41.5, 88.4, 157.2, 165.0 in both aspects, and a clip across 31.3–33.3.
 
+## Look: the cone, wet and cold (sweep 10 round 6)
+
+The same seven close-ups of the tower (ch1 BEAUTY, STACK, TAG, GOT; ch2 TOWER; ch3 both TOWERs) show the key mirrored in the melt film and a thin veil of cold vapour sinking off the top scoop. One switch, `CONE_WET` in `sections/ch-set.ts` (`&conewet=0` shows the before; look-dev `&conewet=hi:1.5,vapour:0.5`); the shapes are in `heroes/ic-scoop.ts`. Wider shots and every other cone in the film (the kitchen's pair, the music box's figurine) are untouched: a tower shows them only when its pose passes `wetHi`, `keyDir` and `vapour` (`wetTower(close)`).
+
+| to change | where |
+|---|---|
+| how strong the wet highlight is, how strong the vapour is, where the highlight's light stands from the tower (the soft box's own place: `lightProduct` reads it too) | `CONE_WET.hi`, `CONE_WET.vapour`, `CONE_WET.keyFrom` |
+| the highlight: the tight glint (brightness, how tight), the soft box's sheen round it (brightness, how wide), how much of it the frosty body takes against the melting skirt | `SCOOP_LOOK.glint`, `glintPow`, `box`, `boxPow`, `wetBody` |
+| the vapour: colour, brightness, how fast it sinks, how far down it lives | `VAPOUR_LOOK.color`, `density`, `speed`, `reach` |
+| where the veil runs and how thick it is (at the shoulder; what it gains as it falls) | `VAPOUR_LOOK.hug`, `spread`, `width`, `widen` |
+| soft billows or harder strands; how much the wisps bend | `VAPOUR_LOOK.wisp` ([lo, hi]: closer = harder), `curl` (above about 0.7 it draws thin vertical threads in the macro shots) |
+| the mist left and right of the stack (the key is on the left) | `VAPOUR_LOOK.sideL`, `sideR` |
+| how long the veil takes to move up to a scoop that has just landed (ch1's STACK) | `VAPOUR_LOOK.rise` |
+
+Both are functions of the film's time and the camera alone (no random numbers, nothing carried between frames). The vapour is one card about the tower's axis that turns to the lens; the scoops hide its middle. Keep it a wisp: at `vapour` above about 1.5 it reads as a column of smoke. Check 32.3, 36.3, 157.2 in both aspects and a clip of 31.3–33.3.
+
 ## Look: the pre-chorus kitchen (70.35–77.94; sweep 10 round 6)
 
 One block, `KITCHEN` at the top of `sections/pre-kitchen.ts`; `&kitchen=0` shows the before (a flat canvas of coloured squares in shade, a cream slab, plain cylinders, a bare light card); look-dev `&kitchen=amb:0.2,sun:0.3,gloss:0.2,top:0.3,counter:C8BAAA,front:0.5,chipMix:0.3,exposure:0.95` tries values in one probe.
