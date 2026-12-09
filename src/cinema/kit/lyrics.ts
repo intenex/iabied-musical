@@ -902,6 +902,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     // (the first time on the reference side: a held line arrives there; a leaving line has gone by there)
     return near;
   };
+  // a line's held leave, from its window: by its look's first change after its last word (undefined: its look keeps it)
+  const leaveOf = (l: TimedLine, w: Win) => {
+    let v = w.vanish > w.end ? changeAt(l, w.end, w.vanish, false) : undefined;
+    // (moved while it was sung: its section was cut away from, or its look moved it mid-line. It's no longer where it
+    // was read, so it goes straight after its last word: No. 13's verse slip at 23.29, its chorus slip at 96.95)
+    if (w.vanish > w.end + EXIT_MIN && !sameAnchor(anchorAt(l, w.first), anchorAt(l, w.end))) v = Math.min(v ?? Infinity, w.end + EXIT_MIN);
+    return v;
+  };
   const holds = new Map<TimedLine, { appear?: number; vanish?: number }>();
   // a line's held arrival and leave, from its window (cached for this frame)
   const holdOf = (l: TimedLine, w: Win) => {
@@ -909,10 +917,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     if (!h) {
       h = {};
       if (w.first > w.appear) h.appear = changeAt(l, w.appear, w.first, true);
-      if (w.vanish > w.end) h.vanish = changeAt(l, w.end, w.vanish, false);
-      // (moved while it was sung: its section was cut away from, or its look moved it mid-line. It's no longer where it
-      // was read, so it goes straight after its last word: No. 13's verse slip at 23.29, its chorus slip at 96.95)
-      if (w.vanish > w.end + EXIT_MIN && !sameAnchor(anchorAt(l, w.first), anchorAt(l, w.end))) h.vanish = Math.min(h.vanish ?? Infinity, w.end + EXIT_MIN);
+      h.vanish = leaveOf(l, w);
       holds.set(l, h);
     }
     return h;
@@ -923,6 +928,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const h = holdOf(l, w);
     if (arrive && h.appear !== undefined && h.appear > w.appear) Object.assign(w, { appear: h.appear, held: true });
     if (leave && h.vanish !== undefined && h.vanish < w.vanish) w.vanish = Math.max(w.end, h.vanish);
+  };
+  // when lead i has gone, as `active` times it (its window, a swap's schedule, PLACE_HOLD's leave), whatever t is
+  const goneAt = (i: number) => {
+    const out = plan(i + 1);
+    if (out) return out.gone;
+    const w = only ? handed(leads, i) : win(leads, i);
+    const v = look.at ? leaveOf(leads[i], w) : undefined;
+    return v !== undefined && v < w.vanish ? Math.max(w.end, v) : w.vanish;
   };
   // STACK_LEAD only for a true stacked hand-off: the lead before is still up as this one's window opens (a line after a
   // gap gets no lead-in: the older card was widened and lifted as it faded, No. 16 at 108.17)
@@ -1058,10 +1071,23 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     });
   // wholeByFirst (opt-in): a line arriving with less than the ground's fade left before its first word (held to a cut, or
   // kept waiting above) fades in over the time left, or is whole at once (LATE). Not a swap or an in-place repeat
+  // (round 7: never over the line before it. When that line is drawn by this call and doesn't rise out of the way (a
+  // hand-off in place to the other voice's ground, `crossIn`), the newer line waits until it has gone, as a line that
+  // isn't held does above. A line held to a change of place skips that wait: its look has moved, so the older line was
+  // taken to have stayed behind. But an older line still being sung across the move is carried into the new place for
+  // its last frames, and the newer one was printed whole over it: No. 15, "Stop every alchemist..." under "The elders
+  // never agree...", 9:16 77.63-77.77; 165.20-165.30; both aspects 31.67-31.77. From the two lines' windows, not
+  // from what is on screen at t, so the wait holds after the older line has gone)
   if (look.wholeByFirst || WHOLE_BY_FIRST_ALL)
     for (const d of all2) {
+      if (d.w.inFor !== undefined || d.w.replaces !== undefined) continue;
+      const i = leads.indexOf(d.l);
+      if (d.w.held && crossIn(i)) {
+        const gone = goneAt(i - 1);
+        if (gone > d.w.appear) d.w = { ...d.w, appear: gone };
+      }
       const left = d.w.first - d.w.appear;
-      if (d.w.inFor === undefined && d.w.replaces === undefined && left < LATE.under) d.w = { ...d.w, inLate: left < LATE.min ? 0 : left };
+      if (left < LATE.under) d.w = { ...d.w, inLate: left < LATE.min ? 0 : left };
     }
   const drawn = all2.filter(({ l }) => !only || only(l));
   // QA (tools/mvqa/kit3/wraps.mts): a page that defines window.__lyricRows gets each drawn line's rows
