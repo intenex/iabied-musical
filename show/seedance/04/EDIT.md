@@ -41,7 +41,7 @@ Built on `show/book/04-going-hard.md` (the voiced version, 51 s) and Chapter 3, 
 FELIX: [settling in, reasonable] Okay. So it's grown. [confident] But it doesn't *want* anything.
        [amused] A calculator doesn't want to calculate.
 JUNE:  [dry, curious] Does your thermostat want the room at seventy?
-FELIX: [wary of a trap] ...In a sense.
+FELIX: [an easy little shrug, natural] In a sense.
 JUNE:  [deadpan] Make it smarter. The landlord turns the heat down... so it finds the landlord's password.
 FELIX: [laughing under his breath] Is the password "password"?
 JUNE:  It's always "password." [quieter] That's what wanting looks like from the outside.
@@ -53,7 +53,8 @@ JUNE:  [quiet, uneasy] And the new ones aren't chatbots. They're agents.
 JUNE:  [pointed] And we reward them for getting it done.
    ? side real-case "Has that actually happened?"   (the side film, unchanged)
 FELIX: [unconvinced, stubborn] It's still a machine that solves problems. Without wanting anything at all.
-JUNE:  [a tired half-smile] Say that again. [deadpan] Louder.
+JUNE:  [a tired half-smile, gently] Felix. It won't stop until the problem's solved.
+       [quiet, certain] That's what wanting *is*.
 -> No. 04 Go Hard: the Professor, "Behold!..."
 ```
 
@@ -111,4 +112,9 @@ The fixed versions of w02-b, w03-b, w05-b, w07-b and w08-b in `~/Downloads/seeda
 
 - **"...In a sense." changed voice.** It was Felix's single (w02-b) with its own sound, between two of June's lines from w02-a, and the user heard a different voice. Both rough measures (timbre, and Whisper's encoder) put w02-b's version nearer June. The cut now keeps w02-b's picture but takes the sound from w02-a, after w02-a's extra "Oh," (`audio_in_frame` 78, so w02-a's "in" at 3.60 s lands on Felix's mouth at w02-b 4.22 s). Both measures put that version nearer Felix. The line is short, so `voices.py` can't judge it either way: listen to it. Still 65.4 s.
 - `voices.py 04` also flags June's "Didn't say it feels..." (w05-a): it is lower (about 147 Hz against her usual 160-190) and sounds nearer Felix than June on that measure. Listen to it.
-- **"Say that again. Louder." isn't clear.** It means "listen to yourself". A machine that won't stop until it solves the problem is what June has just called wanting. It is also a cue: the song's Professor opens by booming Felix's own sentence ("Behold! A machine that solves problems, without wanting anything at all."). A first-time viewer knows neither of those yet. The proposed replacement, waiting for the user's yes, then a w08-a and w08-b retake: JUNE: "Felix. It won't stop until the problem's solved. That's what wanting *is*."
+- **"Say that again. Louder." isn't clear.** It means "listen to yourself". A machine that won't stop until it solves the problem is what June has just called wanting. It is also a cue: the song's Professor opens by booming Felix's own sentence ("Behold! A machine that solves problems, without wanting anything at all."). A first-time viewer knows neither of those yet. The user chose the replacement (2026-12-09): JUNE: "Felix. It won't stop until the problem's solved. That's what wanting *is*." The song's Professor then booms Felix's claim, and the song takes it apart.
+
+**Retake set (2026-12-09).** `python3 tools/seedance/retake.py 04 w02-b w08-a w08-b` wrote `~/Downloads/seedance/retakes/book-04/rt-01-w02-b`, `rt-02-w08-a`, `rt-03-w08-b` and the run sheet `out/seedance/04/retakes.html` (Seedance 2, 720p, 10 s, 16:9, like the takes in the cut).
+- **w02-b**: Felix answers "In a sense." in his usual easy voice, with no hesitation before it (the "..." and "wary of a trap" are gone from the line and the beat), so it sounds like the rest of the scene. In the cut it replaces the borrowed w02-a sound; check it with `voices.py`.
+- **w08-a**: June's new last line. It takes the place of "Say that again." / "Louder." in the cut.
+- **w08-b**: Felix, arms folded, hears it, then his arms come down and he leans in, worried, into the song. Optional: the old w08-b's silent tail can carry the new line if this one fails.

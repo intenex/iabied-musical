@@ -70,7 +70,7 @@
    "setup": "June's single, the thermostat",
    "lines": [
     "JUNE: Does your thermostat want the room at seventy?",
-    "FELIX: ...In a sense.",
+    "FELIX: In a sense.",
     "JUNE: Make it smarter."
    ],
    "why": "Pass 1: the question that springs the trap.",
@@ -91,7 +91,7 @@
    "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Locked-off. One continuous shot, no cuts.",
    "beats": [
     "0-3 s: June, dry and curious: \"Does your thermostat want the room at seventy?\"",
-    "3-6 s: Felix, off-screen, wary of a trap: \"...In a sense.\" June waits a beat.",
+    "3-6 s: Felix, off-screen, with an easy little shrug in his voice, plain and natural: \"In a sense.\" June waits a beat.",
     "6-9 s: June, calm, deadpan: \"Make it smarter.\"",
     "9-10 s: Hold on the moment; no one speaks."
    ],
@@ -262,11 +262,11 @@
    "id": "w08-a",
    "window": "w08",
    "order": 9,
-   "setup": "June's single, louder",
+   "setup": "June's single, that's what wanting is",
    "lines": [
-    "JUNE: Say that again. Louder."
+    "JUNE: Felix. It won't stop until the problem's solved. That's what wanting is."
    ],
-   "why": "Pass 1: the button and the handoff: the song's Professor says his line again, loudly.",
+   "why": "Pass 1: June answers Felix's \"without wanting anything at all\" in plain words, then the song's Professor booms his line. Replaces \"Say that again. Louder.\" (the user, 2026-12-09: it wasn't clear).",
    "refs": [
     "june-face",
     "june-full",
@@ -282,9 +282,9 @@
    "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
    "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the fridge and teal kettle soft behind her. Locked-off. One continuous shot, no cuts.",
    "beats": [
-    "0-3 s: June looks at Felix for a beat, a tired half-smile.",
-    "3-6 s: Dry: \"Say that again.\" A beat. Deadpan: \"Louder.\"",
-    "6-10 s: She sips from her mug and holds his look. No one speaks."
+    "0-2 s: June looks at Felix for a beat, a tired half-smile.",
+    "2-7 s: Gently, plainly: \"Felix. It won't stop until the problem's solved.\" A beat. Quiet and certain, leaning on the last word: \"That's what wanting is.\"",
+    "7-10 s: She holds his look. No one speaks."
    ],
    "status": "card"
   },
@@ -326,10 +326,10 @@
    "setup": "Felix's single, in a sense",
    "lines": [
     "JUNE: Does your thermostat want the room at seventy?",
-    "FELIX: ...In a sense.",
+    "FELIX: In a sense.",
     "JUNE: Make it smarter."
    ],
-   "why": "Pass 2: his wary face; he can smell the trap.",
+   "why": "Pass 2: his face as he half-agrees. Retake (the user, 2026-12-09): t01's \"In a sense.\" came out in a different voice; this asks for his usual easy voice, with no hesitation before the line.",
    "refs": [
     "felix",
     "kitchen-tonight"
@@ -346,7 +346,7 @@
    "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
    "beats": [
     "0-3 s: June, off-screen, dry: \"Does your thermostat want the room at seventy?\"",
-    "3-6 s: Felix narrows his eyes, wary: \"...In a sense.\"",
+    "3-6 s: Felix tilts his head, a little cautious but relaxed, and answers in his usual easy voice, plain and natural, no pause before it: \"In a sense.\"",
     "6-9 s: June, off-screen, deadpan: \"Make it smarter.\" Felix frowns.",
     "9-10 s: Hold on the moment; no one speaks."
    ],
@@ -508,11 +508,11 @@
    "id": "w08-b",
    "window": "w08",
    "order": 17,
-   "setup": "Felix's single, louder",
+   "setup": "Felix's single, that's what wanting is",
    "lines": [
-    "JUNE: Say that again. Louder."
+    "JUNE: Felix. It won't stop until the problem's solved. That's what wanting is."
    ],
-   "why": "Pass 2: his reaction to 'Louder.', to cut on into the song.",
+   "why": "Pass 2: his reaction to June's answer, to cut on into the song.",
    "refs": [
     "felix",
     "kitchen-tonight"
@@ -527,9 +527,9 @@
    "props": "On the table: Felix's 'Offer of Employment' letter, a terracotta mug, a glass of water with a small half-melted ice cube, June's box (a succulent, a folded charcoal fleece vest) at the far end, Felix's sandwich on a plate.",
    "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
    "beats": [
-    "0-3 s: Felix, arms folded, waits.",
-    "3-6 s: June, off-screen, dry: \"Say that again.\" A beat. \"Louder.\"",
-    "6-10 s: Felix opens his mouth to answer, then closes it. No one speaks."
+    "0-2 s: Felix, arms folded, sure of himself, waits.",
+    "2-7 s: June, off-screen, gently and plainly: \"Felix. It won't stop until the problem's solved.\" A beat. \"That's what wanting is.\"",
+    "7-10 s: Felix's arms come down; he leans in, worried. No one speaks."
    ],
    "status": "card"
   }
