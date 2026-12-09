@@ -66,6 +66,38 @@ const P2_CAM = {
   l: { a: new THREE.Vector3(6, 34, -136), b: new THREE.Vector3(6.5, 37, -141), tgt: new THREE.Vector3(0, 0, -68), fov: 54 },
   p: { a: new THREE.Vector3(14, 58, -104), b: new THREE.Vector3(15, 62, -107), tgt: new THREE.Vector3(0, 0, -58), fov: 62 },
 };
+/**
+ * P2 FROM THE GANTRY, 16:9 (round 6; the critic's AAA row 3). The field alone from 34 m over the far end was an orange smudge
+ * and blue rails in black: nothing said "racks of chips", and the wake on "free" was a brighter smudge. Now the lens
+ * stands under the roof at the hall's far end, at gantry height, looking back down the hall: row on row of racks with
+ * their standby LEDs on the doors and in the floor, the 12,854 one warm block with its glow in the haze at the far
+ * end, and on "free" the wake runs up the rows toward the lens, rack by rack. Nothing is hidden (the lens is inside).
+ *   a → b   the lens's rise and pull back over the shot (m)      tgt, fov   its aim and lens
+ *   field   the LEDs' size and gain from here (hall.update's field)
+ *   spareAt where the 187,146 tag's leader lands (a rack top in the spare field)
+ *   foot    a graduated filter over the foot of the frame under the read-along (0 = none)
+ * `on: false`, or `&gantry10=0` on the studio URL, = the field alone from high over the far end (as it was).
+ * 9:16 keeps the field alone (`P2_CAM.p`): there it fills the tall frame, the gold cluster small in a vast dim field
+ * and the wake a ring round it; the gantry in 9:16 was tried and was not clearly better (a third of the frame roof).
+ */
+const P2_GANTRY = {
+  on: true,
+  a: new THREE.Vector3(7, 7.4, -107.2),
+  b: new THREE.Vector3(7.15, 7.75, -108.6),
+  tgt: new THREE.Vector3(0, 0, -70),
+  fov: 46,
+  field: { size: 3.2, gain: 2.6, spare: 4 },
+  spareAt: new THREE.Vector3(-9, 2.4, -78),
+  foot: { from: 0.62, alpha: 0.45 },
+};
+let gantryQ: boolean | undefined;
+function gantryOn(portrait: boolean) {
+  if (gantryQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    gantryQ = !(q && q.get('gantry10') === '0');
+  }
+  return P2_GANTRY.on && gantryQ && !portrait;
+}
 /** P2b: the printout (s mm up the paper, centre column, lens offset) */
 const P2B_CAM = {
   l: { s: 30, col: 25, off: new THREE.Vector3(0.0, 0.05, 0.24), fov: 24 },
@@ -156,7 +188,7 @@ const section: CinemaSection = {
       const pos = c.pos.clone().addScaledVector(dir, P1_PUSH * move(t, T.t0 - 0.3, b + 0.4, { pIn: 1.3, pOut: 1.5 }));
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.03, focus: pos.distanceTo(c.tgt) });
     } else if (s === 'P2') {
-      const c = P2_CAM[k];
+      const c = gantryOn(cin.portrait) ? P2_GANTRY : P2_CAM[k];
       const pos = c.a.clone().lerp(c.b, move(t, a - 0.2, b + 0.6, { pIn: 1.4, pOut: 1.2 }));
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.02, focus: pos.distanceTo(HALL.slots.task) });
     } else if (s === 'P2b') {
@@ -206,7 +238,7 @@ const section: CinemaSection = {
         taskGold: split,
         // P2: seen from high over the hall, every spare chip must still show: the vast field is the shot's point (sweep 8: a
         // dark floor with white dashes and black over its top half)
-        ...(s === 'P2' ? P2_FIELD : {}),
+        ...(s === 'P2' ? (gantryOn(cin.portrait) ? P2_GANTRY.field : P2_FIELD) : {}),
         breath: 0.3 + 0.4 * rise,
         kick: ctx.clock.audio.kickP(t),
         gain: 1 + 0.4 * rise,
@@ -218,14 +250,14 @@ const section: CinemaSection = {
       tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
     });
 
-    if (s === 'P2') {
+    if (s === 'P2' && !gantryOn(cin.portrait)) {
       for (const o of hall.group.children) {
         if ((o as THREE.Points).isPoints || !o.visible) continue;
         o.visible = false;
         st.p2Hidden.push(o);
       }
     }
-    log.group.visible = log.panel.group.visible = s !== 'P2';
+    log.group.visible = log.panel.group.visible = s !== 'P2' || gantryOn(cin.portrait);
 
     // ---- the light
     const open = st.begin;
@@ -246,6 +278,7 @@ const section: CinemaSection = {
     const { T } = st;
     const { s, b } = shotAt(T, t);
     if (s === 'P2b') gradND(cin, { from: 0.6, alpha: 0.82 });
+    if (s === 'P2' && gantryOn(P) && P2_GANTRY.foot.alpha > 0) gradND(cin, P2_GANTRY.foot);
     if (s === 'P1' || s === 'P2') {
       // (P1: on a gold rack face; the cluster's centre is the empty aisle: the leader ended in the black, sweep 8)
       const cl = cin.project(s === 'P1' ? P1_TAG_AT : HALL.slots.task.clone().add(V(0, 1.4, 0)));
@@ -253,7 +286,7 @@ const section: CinemaSection = {
       tag(cin, PRE1.task, cl.x + (P ? 0 : 220), cl.y - (P ? 260 : 190), { id: 'sixteen/pre1/task', a: aT, tx: cl.x, ty: cl.y, align: P ? 'center' : 'left' });
     }
     if (s === 'P2') {
-      const far = cin.project(P ? V(4, 1.2, -82) : V(-9, 1.2, -78));
+      const far = cin.project(gantryOn(P) ? P2_GANTRY.spareAt : P ? V(4, 1.2, -82) : V(-9, 1.2, -78));
       tag(cin, PRE1.spare, far.x, far.y - (P ? 230 : 160), { id: 'sixteen/pre1/spare', a: env(t, T.eighty, T.freeEnd + 0.15), tx: far.x, ty: far.y });
     }
     if (s === 'P3') caption(cin, PRE1.wonder, { id: 'sixteen/pre1/wonder', y: P ? 0.2 : 0.16, a: env(t, T.wonder, b - 0.1), frame: 17 });

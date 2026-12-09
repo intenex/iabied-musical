@@ -130,6 +130,32 @@ const S2B_CAM = {
   // STATU" over the column, the lyric on the pale tiles, 52-54; sweep 2026-10-31)
   p: { pos: new THREE.Vector3(0.9, 1.95, 4.6), fov: 40, down: 0.54, push: 0.08 },
 };
+/**
+ * ROUND 6, two 16:9 moments at the head of the verse (the critic's defects 17 and 18), each with its own switch:
+ *   S2B_LINE_L  the first sung line stayed low over the printer and jumped to the TOP of the frame for its last half
+ *               second, when the cut to the STAFF tile came (S2B_LYRIC_L: no dark band under the tile). It stays low
+ *               now, over a graduated filter on the foot of the frame (`nd`), which the cut-off MONITOR row sinks
+ *               into. The lens aims `down` m under the STAFF tile (−0.07: 7 cm over it; it was 11 cm over it, for the
+ *               wall at the top) and pushes in `push` m (it was 0.35), so the tile and its count stand clear above
+ *               the line through the shot (aimed lower, the whole MONITOR row comes into frame and the line lies on
+ *               its words; with the long push the count grows down into the filter). `on: false`, or `&line10=0` on
+ *               the studio URL, = as it was. 9:16 was low already
+ *   S3_LEAD     the cut to the lit hall came `was` s before "Set", and the first bank of lamps goes out ON "Set": the
+ *               lit hall was on for two frames, and with the second bank gone the frame was dark after eleven: a
+ *               blink. The cut comes `s` s before "Set" now (both aspects), so the lit hall stands for half a second
+ *               and then its lamps go out bank by bank on the line, as before. The STAFF tile's 0 still stands for
+ *               0.5 s before the cut. `on: false`, or `&banks10=0`, = as it was
+ */
+const S2B_LINE_L = { on: true, nd: { from: 0.72, alpha: 0.92 }, down: -0.07, push: 0.12 };
+const S3_LEAD = { on: true, s: 0.5, was: 0.06 };
+const r6Q: Record<string, boolean> = {};
+function r6On(flag: 'line10' | 'banks10') {
+  if (r6Q[flag] === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    r6Q[flag] = !(q && q.get(flag) === '0');
+  }
+  return (flag === 'line10' ? S2B_LINE_L.on : S3_LEAD.on) && r6Q[flag];
+}
 /** S3: the crane (start → end) */
 const S3_CAM = {
   l: { a: new THREE.Vector3(0.55, 1.75, -3.2), b: new THREE.Vector3(0.45, 2.5, -6.2), tgt: new THREE.Vector3(0, 3.4, -70), fov: 40 },
@@ -190,7 +216,7 @@ function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
     ['S1', -Infinity],
     ['S2a', T.lights - 0.04],
     ['S2b', T.on + S2B_AFTER_ON],
-    ['S3', T.set - 0.06],
+    ['S3', T.set - (r6On('banks10') ? S3_LEAD.s : S3_LEAD.was)],
     ['S4', T.a - 0.1],
     ['S5', T.times - 0.08],
     ['S6', T.fourteen - 0.12],
@@ -364,9 +390,10 @@ const section: CinemaSection = {
     } else if (s === 'S2b') {
       const c = S2B_CAM[k];
       const tgt = log.panel.anchor('staff');
-      tgt.y -= c.down;
+      const low = !cin.portrait && r6On('line10');
+      tgt.y -= low ? S2B_LINE_L.down : c.down;
       const dir = tgt.clone().sub(c.pos).normalize();
-      const pos = c.pos.clone().addScaledVector(dir, c.push * glide(seg(t, a, b)));
+      const pos = c.pos.clone().addScaledVector(dir, (low ? S2B_LINE_L.push : c.push) * glide(seg(t, a, b)));
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.01, focus: pos.distanceTo(tgt) });
     } else if (s === 'S3') {
       const c = S3_CAM[k];
@@ -465,6 +492,8 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     // S6: a grad ND over the printer's blurred front, so the sum on the paper and the read-along have the frame (sweep 8)
     if (shotAt(st.T, t).s === 'S6') gradND(cin, { from: 0.68, alpha: 0.86 });
+    // S2b in 16:9: the read-along stays low, over a grad ND on the foot of the frame (S2B_LINE_L)
+    if (shotAt(st.T, t).s === 'S2b' && !cin.portrait && r6On('line10')) gradND(cin, S2B_LINE_L.nd);
     const P = cin.portrait;
     const { T } = st;
     const { s } = shotAt(T, t);
@@ -485,7 +514,7 @@ const section: CinemaSection = {
     if (!st) return { ...VOICES };
     const { s } = shotAt(st.T, t);
     if (s === 'S6') return { ...VOICES, place: ctx.cin.portrait ? 0.78 : 0.86 };
-    if (s === 'S2b') return { ...VOICES, place: ctx.cin.portrait ? 'low' : S2B_LYRIC_L };
+    if (s === 'S2b') return { ...VOICES, place: ctx.cin.portrait || r6On('line10') ? 'low' : S2B_LYRIC_L };
     return { ...VOICES, place: 'low' };
   },
 };

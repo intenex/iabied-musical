@@ -1309,6 +1309,37 @@ export function refuseOn() {
   }
   return REFUSE.on && refuseQ;
 }
+/**
+ * THE SIGN'S GLOSS (round 6). "Q.E.D." is the mark a mathematician writes when a proof is finished, and the audience
+ * has never seen it: the sign says so itself, a small line of the film's label type inside the frame under the
+ * letters ("= PROVED", the film's own `=` idiom; the words are CHORUS_KIT.line.gloss in copy.ts). It is part of the
+ * sign: unlit glass with the letters, warm when the pen is near, out on "won't". It is drawn in the shot that faces
+ * the sign (the refusal's: each chorus passes `lineGloss: 1` there); in the wide shots, where it would be six pixels
+ * tall, it is left out. Lengths are shares of the frame's height. `on: false`, or `&qed10=0` on the studio URL, shows the sign as it was (Q.E.D. alone, centred).
+ */
+export const QED_GLOSS = {
+  on: true,
+  /** where "Q.E.D." sits with the gloss under it (0.5 = centred, as it was) and its size (0.5 as it was) */
+  qedY: 0.63,
+  qedSize: 0.46,
+  /** the gloss: its middle, its cap size, its tracking (em) */
+  y: 0.215,
+  size: 0.14,
+  tracking: 0.1,
+  /** its level beside the letters' tubes: lit (the sign warm) and unlit (glass). It is a filled face, the letters are
+   *  outlines, so it needs less than they do */
+  lit: 0.9,
+  dark: 0.5,
+};
+let glossQ: boolean | undefined;
+/** is the sign's gloss on? (off with `&qed10=0`: Q.E.D. alone) */
+export function glossOn() {
+  if (glossQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    glossQ = !(q && q.get('qed10') === '0');
+  }
+  return QED_GLOSS.on && glossQ;
+}
 
 export interface LineOpts {
   /** the line's height to the Q.E.D. box (m) */
@@ -1317,7 +1348,7 @@ export interface LineOpts {
   zeros?: number;
   /** the strip's width (Re 0 → 1), m */
   width?: number;
-  words?: Partial<{ qed: string }>;
+  words?: Partial<{ qed: string; gloss: string }>;
 }
 export interface LineState {
   t: number;
@@ -1330,6 +1361,9 @@ export interface LineState {
   refuse?: boolean;
   back?: number;
   out?: number;
+  /** the sign's gloss (QED_GLOSS) is drawn (> 0.5) or not. Off by default: it is for the shot that faces the sign
+   *  (the refusal's); in the wide shots it would be a few pixels tall, text nobody can read */
+  gloss?: number;
 }
 
 const lineVert = /* glsl */ `
@@ -1355,6 +1389,7 @@ export class CriticalLine {
   private strip: THREE.Group = new THREE.Group();
   private stripMat: THREE.ShaderMaterial;
   private qedText?: Text3D;
+  private glossText?: Text3D;
   private spans: number[] = [];
   private ys: number[] = [];
   readonly boxY: number;
@@ -1464,10 +1499,18 @@ export class CriticalLine {
     this.box.position.y = this.boxY;
     this.group.add(this.box);
     const waits: Promise<void>[] = [];
-    this.qedText = text3d(words.qed, { font: 'serifItalic', size: bh * 0.5, color: gold, intensity: 0.5, anchorX: 'center', anchorY: 'middle', fillOpacity: 0, strokeWidth: '2.5%', strokeColor: gold });
-    this.qedText.position.set(0, bh / 2, 0);
+    // (the gloss, QED_GLOSS: the letters sit a little higher and "= PROVED" is under them, inside the frame)
+    const G = glossOn() && words.gloss ? QED_GLOSS : null;
+    this.qedText = text3d(words.qed, { font: 'serifItalic', size: bh * (G ? G.qedSize : 0.5), color: gold, intensity: 0.5, anchorX: 'center', anchorY: 'middle', fillOpacity: 0, strokeWidth: '2.5%', strokeColor: gold });
+    this.qedText.position.set(0, bh * (G ? G.qedY : 0.5), 0);
     this.box.add(this.qedText);
     waits.push(whenSynced(this.qedText));
+    if (G) {
+      this.glossText = text3d(words.gloss, { font: 'monoMed', size: bh * G.size, color: gold, intensity: G.lit, anchorX: 'center', anchorY: 'middle', letterSpacing: G.tracking });
+      this.glossText.position.set(0, bh * G.y, 0);
+      this.box.add(this.glossText);
+      waits.push(whenSynced(this.glossText));
+    }
     this.ready = Promise.all(waits).then(() => undefined);
   }
 
@@ -1532,11 +1575,18 @@ export class CriticalLine {
     this.penHaloMat.color.set(SH.gold).multiplyScalar(0.7 * show * glow * (1 - lift));
     this.pen.visible = show * (1 - lift) > 0.01;
     this.boxMat.color.set(SH.gold).multiplyScalar(2.2 * show * glow * (1 - 0.5 * gone) * lit);
+    if (this.glossText) this.glossText.visible = (s.gloss ?? 0) > 0.5;
     if (refuse) {
       // unlit glass under the light: the tubes are there to read before anything reaches them
       const glass = this.glass.set(REFUSE.glass).multiplyScalar(REFUSE.dark * show * (1 - lit));
       this.boxMat.color.add(glass);
       if (this.qedText) (this.qedText as unknown as { strokeColor: THREE.Color }).strokeColor.set(SH.gold).multiplyScalar(lit).add(glass.multiplyScalar(1.6));
+      // the gloss is part of the sign: glass with the letters, warm with them, out with them
+      if (this.glossText) {
+        const c = this.glossText.color as THREE.Color;
+        c.set(REFUSE.glass).multiplyScalar(QED_GLOSS.dark * show * (1 - lit));
+        c.add(this.glass.set(SH.gold).multiplyScalar(lit * QED_GLOSS.lit));
+      }
     }
   }
   private glass = new THREE.Color();

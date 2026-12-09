@@ -158,6 +158,23 @@ const O2_PEOPLE = {
   rim: { color: '#9db4ff', power: 26, pos: V3(3.6, 2.2, -0.6), aim: V3(1.6, 0.8, 3.05), angle: 0.2, penumbra: 1, decay: 1 },
   bounce: { color: '#ffe9cf', power: 2.4, off: V3(0, 0.1, 0.3), angle: 0.75, reach: 2.6 },
 };
+/**
+ * O2 IN 9:16: BOTH ENGINEERS IN THE FRAME (round 6; the critic's defect 11: the one engineer in frame was sliced by the
+ * left edge with his back to us, the second was out of frame). From CAM.O2.p's end the two and the printer span 47° and
+ * the tall frame sees 35°. The pull-back ends further back and further round to their side, so the two stand inside the
+ * left two thirds, three-quarter from behind, and the printer is at the right past the first one's shoulder:
+ *   b, tgt, fov   where the 9:16 pull-back ends (CAM.O2.p's `a`, `ta` start it as before)
+ * `on: false`, or `&pair10=0` on the studio URL, = as it was.
+ */
+const O2_PAIR_P = { on: true, b: V3(3.85, 1.5, 4.9), tgt: V3(1.38, 0.95, 2.4), fov: 60 };
+let pairQ: boolean | undefined;
+function pairOn() {
+  if (pairQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    pairQ = !(q && q.get('pair10') === '0');
+  }
+  return O2_PAIR_P.on && pairQ;
+}
 /** O5: the same troffer key on the NORMAL FOR NEW MODELS close (sweep 7: the close was milky and low-contrast, the
  *  printer lit evenly by the hall's dawn and its env reflections): the key's power here, the printer's env, the hall's
  *  dawn under the ceiling and the troffer's even point light (as O2_KEY's) */
@@ -501,9 +518,10 @@ const section: CinemaSection = {
       focus = pos.distanceTo(hall.anchor('lens'));
     } else if (shot === 'O2') {
       const c = CAM.O2[k];
-      pos = c.a.clone().lerp(c.b, u);
-      tgt = c.ta.clone().lerp(c.tgt, u);
-      fov = c.fov;
+      const pair = cin.portrait && pairOn() ? O2_PAIR_P : null;
+      pos = c.a.clone().lerp(pair ? pair.b : c.b, u);
+      tgt = c.ta.clone().lerp(pair ? pair.tgt : c.tgt, u);
+      fov = pair ? c.fov + (pair.fov - c.fov) * u : c.fov;
       aperture = 0.012;
     } else if (shot === 'O3') {
       const c = CAM.O3[k];

@@ -4223,6 +4223,16 @@
    "drawn": false
   },
   {
+   "s": "{n} CHIPS ON THE MATH",
+   "copy": "PRE1.task",
+   "drawn": false
+  },
+  {
+   "s": "{n} CHIPS SPARE",
+   "copy": "PRE1.spare",
+   "drawn": false
+  },
+  {
    "s": "ζ(S) = {n}",
    "copy": "PRE1.maths[0]",
    "drawn": false
@@ -4235,6 +4245,11 @@
   {
    "s": "π(X)",
    "copy": "PRE1.maths[6]",
+   "drawn": false
+  },
+  {
+   "s": "= PROVED",
+   "copy": "CHORUS_KIT.line.gloss",
    "drawn": false
   },
   {
