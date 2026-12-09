@@ -594,6 +594,18 @@ Check 43.4, 43.8, 44.0, 90.2, 90.9 in both aspects (and 43.7 with `--q '&lang=ja
 ## The glitch-word sweet in 9:16 (bridge shot E, 139.8-143.5; sweep 10 round 4)
 `TOKEN_P` at the top of `sections/bridge.ts`: 9:16 has a framing of its own. `w`: how far out from the glass the lens stands (1.2, the 16:9 value, ran the wrapper edge to edge); `lookV`: how high on the wall it looks (lower = the sweet higher in the frame); the caption is a centred plate under the sweet at `capY` of the frame's height, as large as fits `capW` of the width, at most `capK` times the callout's size (drawn in `tokenCallout`; 16:9 keeps the shared `callout`). `&tokenp=0` = the old 9:16 shot. Check 140.3, 141.6, 143.2 in 9:16, and 141.6 with `--q '&lang=ja'` and `'&lang=zh-Hans'` (the plate fits its text).
 
+## Look: the aside's desk (113.68-119.9 and 122.08-124.08; sweep 10 round 6)
+
+One block, `DESK_LOOK` at the top of `sections/aside-set.ts`; `&desk=0` shows the before (a beige slab with faint lines, a near-black chair back, nothing dark where things stand); look-dev `&desk=contact:0.5,drop:0.4,chair:4A505A,wood:DDC6A2,coat:0.5`.
+
+| to change | where |
+|---|---|
+| the birch: its colour, the long grain's strength, the cathedral arcs, the lacquer's sheen | `DESK_LOOK.wood` (`base`, `grain`, `figure`, `rough`, `env`, `coat`); the drawing itself is `birchCanvas()` (every line placed by index, no random numbers) |
+| the empty chair's backrest: its cloth colour, how much light it takes along its top, how low it sits | `DESK_LOOK.chair` (`color`, `rough`, `sheen`, `drop`); its shape is still `CHAIR_BACK` |
+| the soft dark under the monitor's foot, the keyboard, the mouse, the mug and the pot | `DESK_LOOK.contact` (`a` = 0 for none, `spread`); the list of spots is beside the desk's material in `DeskSet` (move a spot when its prop moves) |
+
+The monitor close-ups (S2 119.9-122.08, S4 124.08-126.94) do not show the desk's top or the chair: they are unchanged.
+
 ## "Twist" in plain words (the bridge's ladder, 127.5-154.9; sweep 10 round 6)
 
 The lyric says "zero twists", "one twist", "twist on twist" and never says what a twist is. `BRIDGE.ladder.what` in `copy.ts` ("TWIST = ITS WANTS DRIFT FROM ITS TRAINING") is drawn under the ladder's title in 16:9 and as a second line under the current rung in 9:16, for as long as the ladder is up. Its size and spacing: `TWIST_SAY` at the top of `sections/bridge.ts` (`&twistsay=0` = the ladder without it); in 9:16 it shrinks to fit `maxP` of the width. Its Japanese and Chinese are in `public/i18n/films/ja/ice-cream.json` and `zh-Hans/ice-cream.json` under the same English key: change all three together.
