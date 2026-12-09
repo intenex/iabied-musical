@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, layFilmLook, r3On, r4On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
@@ -137,6 +137,10 @@ const DUSK_ON = r3On('dusk');
  *  creases and the long shadows under each base carry to the end */
 const GROUND = { back: 1.7 };
 const GROUND_ON = r4On('ground');
+/** round 6 (`&r6beach=0` shows the before), 16:9: A's read-along ("We'll beat them on the beach.") sits on the open
+ *  sand under the fire bowl's stones and right of his sandal (`x`: the block's centre, `place`: its height; at 0.5 /
+ *  0.86 it ran across the bowl's foot and stones) */
+const A_LYRIC = r6On('beach') ? { place: 0.925, x: 0.63 } : { place: 0.86, x: 0.5 };
 /** grade (builder A's night grade, a touch darker once the fire is out) */
 const GRADE = { exposure: 1.02, vignette: 0.55 };
 
@@ -333,7 +337,7 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     // A: his calm line, low, by the fire; B: her whisper, low under the horizon (the mind stays clear above)
-    if (t < T.this - 0.5) return { ...VOICES, place: P ? 0.84 : 0.86 };
+    if (t < T.this - 0.5) return { ...VOICES, place: P ? 0.84 : A_LYRIC.place, ...(P ? {} : { x: A_LYRIC.x }) };
     // her line high in the night sky in both aspects (the skeptic fills the bottom of the tall frame; low in 16:9 it ran
     // across his knee, the whetstone and then his shield)
     return { ...VOICES, place: P ? 0.1 : 0.14 };
