@@ -9,7 +9,7 @@ import { sheetRect, paperCanvas, seal, frame, benchLight } from '../../../heroes
  * THE END CARD (No. 12 outro, builder E): the series' colophon, the last sheet. A Japanese printed book ends
  * on an okuzuke, the colophon page: a ruled box giving the title, the publisher and the edition. Ours closes
  * the series as the intro opened it, with a sheet of washi on the printer's bench, now printed: the series
- * and END OF THE SERIES, the film's title, the musical, where the story goes next (SHARED.endCard.next), the
+ * and THE LAST PRINT, the film's title, the musical, where the story goes next (SHARED.endCard.next), the
  * red seal, and in the sheet's margin the publisher's mark and `ONE OF ONE · NO REPRINTS`. No credits.
  *
  *   drawColophon(cin, t, t0)    in hud(): fades up from black from t0, holds to the film's end

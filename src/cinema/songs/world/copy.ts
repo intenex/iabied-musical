@@ -418,6 +418,8 @@ export const E_OUTRO = {
   otherPaths: 'OTHER WAYS IT COULD GO',
   ending: 'THE ENDING',
   begin: 'NOT YET BEGUN',
-  /** O4: the colophon sheet's heading and its edition line (the end card's words are SHARED.endCard) */
-  colophon: 'END OF THE SERIES',
+  /** O4: the colophon sheet's heading and its edition line (the end card's words are SHARED.endCard). Sweep 10, round 6: it
+   * read END OF THE SERIES, directly above "continued in No. 13": a contradiction to anyone who does not know the series is
+   * the prints, not the musical. ja 最後の一枚, zh-Hans 最后一幅 (public/i18n/films). */
+  colophon: 'THE LAST PRINT',
 };

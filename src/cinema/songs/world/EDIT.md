@@ -114,6 +114,43 @@ Chorus 1's aerial (94.9-103.9, "Machines doubling every day ... Then doubling ev
 - **The foreground grass is rubbed on with the baren** on a zigzag print-on (the triptych's sheets 2 and 3, 202.8-205.6): `GRASS_RUB` in `heroes/wd-view.ts` (the shader's `uRub` in `wd-print.ts` > `KEY_FRAG`). It grew from its roots from the pass's first frame: a row of olive stubs at sheet 3's foot while the baren was still at its top (204.93).
 - **A counter's hit warms the print over a few frames, not in one** (`VIEW_KICK` in `heroes/wd-chorus.ts`: `attack`, `tau`): the whole print's tone stepped in one frame on "longer" (113.13) and at ch2's hits (170.5, 171.2). The inset's own flash still lands on the frame.
 
+## Look (sweep 10, round 6): the wave cut as the print it quotes (2026-12-08)
+"The oceans boil away to cool its machines" (197.0-201.4, and the triptych's HEAT sheet to 208): the wave was a pale arch, four thin lines and one spiral disc copied. It is now cut as the print it quotes is. Two places, one flag (`?wdwave=0` shows the before):
+
+| to change | constant |
+|---|---|
+| the wave's two blues, its pale foot, the foam's white and shade | `WAVE_PRINT.deep`, `base`, `band`, `reserve`, `foam`, `foamShade` (`sections/br-steam.ts`) |
+| the pale bands up the back (where they run between the hollow face, 0, and the back, 1; their width) | `WAVE_PRINT.bands`, `bandWidth` |
+| the foam cap (where it starts, how thick) and its hooked fingers (how many, how long, how wide, their lean and hook) | `WAVE_PRINT.capFrom`, `capThick`, `claws`, `clawLen`, `clawWidth`, `clawLean`, `clawHook` |
+| the spray dots off the tip | `WAVE_PRINT.spray` |
+| the puffs of steam over the crest (place, size, lobes), when they come in, how broken their outline is | `PLUMES`, `WAVE_PRINT.steamIn`, `puffVoids` |
+| the wave's silhouette | `BACK`, `UNDER`, `HOLLOW` (bezier points in unit height; the wave overhangs to the left) |
+| where the three waves stand and how tall they are (unchanged) | `WAVES` |
+| the steam columns off the sea in Views 4 to 6 (the puffs' cuts, the outline's breaks) | `STEAM_PUFFS` (`heroes/wd-view.ts`); the puff's shape is `steamPuff` (`heroes/wd-print.ts`) |
+
+- The wave is built once at load from a seed per wave (`hash`): no random numbers at run time, and nothing is a function of time except the breathing it always had. Reload to see a change.
+- The rise and its timing are br's (`WAVE`, `steamAt` in `sections/br.ts`). After a change look at 198.9 (mid-rise), 199.5 and 203.5 (the triptych) in both aspects.
+
+## Look (sweep 10, round 6): the plate lies on the bench (2026-12-08)
+Verse 3's plate (118.2-150.1) hung on a flat blue-black field wherever the frame showed past the sheet's edge: the wides (140.4-145.7, 148.3-150.1) and, in 9:16, the strips above the sheet's head and under its foot where the read-along sits. It now lies on the intro's cherry boards under the plate's own lamp, with the sheet's shadow on the wood. One place: `PLATE_BENCH` at the top of `sections/v3-plate.ts` (`?wdpbench=0` shows the flat field).
+
+| to change | constant |
+|---|---|
+| how dark the boards are away from the lamp, and under it; the pool's width | `PLATE_BENCH.dim`, `lit`, `pool` |
+| the boards' size (plate widths per tile of five boards) | `PLATE_BENCH.boards` |
+| the sheet's thrown shadow (how dark, how soft, how far) and the tight line under its edge | `PLATE_BENCH.shadow`, `contact` |
+| where the lamp is and how high (the sheet and the wood share it) | `PLATE_LAMP` (`sections/v3-litho.ts`) |
+
+- The read-along's white lines lie on this wood under the sheet: if you raise `dim`, look at 142.6 (16:9) and 149 (9:16) and check the lines still read.
+- The wood is the intro's own tile (`benchCanvas` in `heroes/wd-print.ts`), fixed to the bench: it never moves under the sheet.
+
+### Sweep 10, round 6: the first five seconds (2026-12-08)
+- **The print starts on the piano's first note.** The sheet is in registration by 0.7 s (`LAY`), the wire draws from 0.76 s, the border and the title strip print with it (`CART_AT`: the strip is whole by 2.4 s; the border starts 0.6 s before it), the pole and the swallows follow on the next beats and the land's key lines draw from 4.3 s to 9.3 s (`KEY_T`, `sections/intro-print.ts`; each start snaps to the recording's beat). Before, the sheet lay blank for two seconds and the title strip came at 8.4 s. `?wdintro=0` shows the old timing. If you move these, look at 0.5, 1.5, 2.5 and 5 in 9:16: a stranger must see a print begin, not an empty page.
+
+- **The doubling chart's plate and its words come up together** (`CHART_IN` in `heroes/wd-chorus.ts`: the sheet, the key and the colour as shares of the 0.7 s print-on). The key started after the sheet, so an empty cream plate stood over the print for two or three frames (94.57, plainest in 9:16; the same in chorus 2).
+
+- **The end card's heading reads VIEWS OF THE SAME WIRE · THE LAST PRINT** (`E_OUTRO.colophon` in `copy.ts`; ja 最後の一枚 and zh-Hans 最后一幅 in `public/i18n/films/`). It read END OF THE SERIES directly above "continued in No. 13": the series that ends is the prints, not the musical.
+
 ## Sweep 9: where the changes live (2026-11-09)
 - **The road folk** (the user's note: "super weird and walk weird ... way too simplistic"): the android, the people's walk, the last shift's schedule and the column's gaps are in the A block below (`buildAndroid`, `ANDROID_HEAD`, `ANDROID_GAIT`, `COLUMN`, `PEOPLE`, `HAND`, `baseGait`); `folk-check.mts` and `folk-where.mts` are the checks.
 - **v2 B, the mind's first line** keeps the day's cream slip to its end; the night look starts midway in the gap before the next line (`mindLookAt` in `sections/v2.ts`; it switched mid line at 64.3).
@@ -152,8 +189,8 @@ Files: `sections/intro.ts`, `sections/v1.ts`, `sections/intro-print.ts` (the int
 ### Shot table
 | time (word) | file | shot | copy | constants |
 |---|---|---|---|---|
-| 0 → 1.3 | intro-print.ts | blank washi laid on the bench, slides into the kento; the bench is old cherry boards (a seamless 2048 px tile: five planks, seams, cathedral grain, pigment smears) under a lamp up to the left: the boards fall off to the far corner, the sheet a little (sweep 7: the 1024 px tile printed a grid of round stains and no light); round the sheet, the printer's things (sweep 8, `heroes/wd-bench.ts`): the key block cut in reverse with its shavings, the sumi dish and brush, three knives, the seal stone and its vermilion; boards and things scale with the sheet as the camera moves in, and they are there again under the end card | — | `SHEET.start`, `LAY`; wd-print `BENCH_TILE`, `BENCH_BOARDS`, `BENCH_LAMP` (at, reach, dark, benchFar, sheetFar, sheen); wd-bench `PLACES` (what stands where, per aspect; design px from the frame's centre at `REF`), `keyBlock`, `inkDish`, `brush`, `knife`, `sealSet`, `shaving`; intro.ts calls `benchLight` once at the end of `hudIntro` (the sheet's share eases to 0 from `SHEET.passes` to full) |
-| 1.5 → 9.4 | intro-print.ts | the keyblock proof: wire, poles, two swallows, the rest; margin and cartouche | SHARED.cartouche, edition, A_PRINT.publisher | `KEY_T`, `CART_AT` |
+| 0 → 0.7 | intro-print.ts | blank washi laid on the bench, slides into the kento; the bench is old cherry boards (a seamless 2048 px tile: five planks, seams, cathedral grain, pigment smears) under a lamp up to the left: the boards fall off to the far corner, the sheet a little (sweep 7: the 1024 px tile printed a grid of round stains and no light); round the sheet, the printer's things (sweep 8, `heroes/wd-bench.ts`): the key block cut in reverse with its shavings, the sumi dish and brush, three knives, the seal stone and its vermilion; boards and things scale with the sheet as the camera moves in, and they are there again under the end card | — | `SHEET.start`, `LAY`; wd-print `BENCH_TILE`, `BENCH_BOARDS`, `BENCH_LAMP` (at, reach, dark, benchFar, sheetFar, sheen); wd-bench `PLACES` (what stands where, per aspect; design px from the frame's centre at `REF`), `keyBlock`, `inkDish`, `brush`, `knife`, `sealSet`, `shaving`; intro.ts calls `benchLight` once at the end of `hudIntro` (the sheet's share eases to 0 from `SHEET.passes` to full) |
+| 0.76 → 9.3 | intro-print.ts | the keyblock proof: wire, poles, two swallows, the rest; margin and cartouche | SHARED.cartouche, edition, A_PRINT.publisher | `KEY_T`, `CART_AT` |
 | "One" → "ending"+1.2 | intro-print.ts | the camera moves in over the sheet; the spoken line as a dedication (read-along) | — | `SHEET.passes`, intro.ts `LYRIC_PLACE` |
 | "prediction" end | intro-print.ts | the red seal stamped | — | `SEAL_LAG` |
 | "prediction" end + `PASS_LEAD` (≈16.8 → 29.9) | intro-print.ts | the baren comes in on the beat after the seal; five passes, each ONE slow eased stroke over where that colour goes, on the piano's beats: ground+sea+hills (R→L across the fields), factory+folk+poles (L→R along the horizon), sky+clouds (R→L), sun, swallows; it lifts and carries between strokes, then leaves the sheet | — | `PASSES` (blocks, beats, stroke per aspect), `BAREN` (radius, colour lag), `BAREN_IN`/`BAREN_OUT`, `TRANSFER`, `LIFT`, `STROKE_TAIL`, `TWIST`, `SOAK`; intro.ts `BAREN_BLUR`/`BAREN_SHUTTER` (the pad's light motion blur) |

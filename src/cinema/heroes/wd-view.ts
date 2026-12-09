@@ -19,6 +19,7 @@ import {
   outline,
   curl,
   cloudBand,
+  steamPuff,
   circle,
   ellipse,
   rect,
@@ -468,6 +469,25 @@ const COMMON_UNIFORMS = () => ({
 const GRASS_RUB = true;
 /** the chimney smoke's tail: the share of each band's length over which it thins to a rounded wisp (0 = the old flat end) */
 const SMOKE_TAIL = 0.42;
+
+/**
+ * THE STEAM'S PUFFS (sweep 10, round 6). The steam off the sea was fifty copies of one disc with one spiral in it.
+ * Now each puff is one of a few scalloped cuts (`cuts`: its lobes, how flat it is, its curl's size, turns and
+ * offset), mirrored on some, and its outline is a broken key line (`voids`) while the curl inside stays whole. The
+ * rise, the growing and the thinning away are as they were. `?wdwave=0` shows the discs (the flag it shares with the
+ * wave, `sections/br-steam.ts` > WAVE_PRINT).
+ */
+export const STEAM_PUFFS = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdwave') === '0'),
+  voids: 0.45,
+  cuts: [
+    { lobes: 6, ry: 0.92, curl: 0.5, turns: 1.15, off: 0.12 },
+    { lobes: 5, ry: 0.8, curl: 0.42, turns: 0.95, off: 0.2 },
+    { lobes: 7, ry: 1.0, curl: 0.56, turns: 1.3, off: 0.05 },
+    { lobes: 4, ry: 0.74, curl: 0.36, turns: 1.05, off: 0.24 },
+    { lobes: 6, ry: 0.86, curl: 0.46, turns: 0.85, off: 0.16 },
+  ],
+};
 
 /**
  * BOKASHI THAT LOOKS HAND-WIPED (sweep 10, round 3). The sky's Prussian band and the sea's deep far edge were smooth
@@ -2322,6 +2342,19 @@ export class View {
     this.keyParts.keyLand.push(steamKey);
     const disc = circle(1, 40);
     const discGeo = new THREE.ShapeGeometry(new THREE.Shape(disc), 4);
+    // the puffs' cuts (STEAM_PUFFS): a few scalloped shapes, so a column is not one disc copied
+    const cuts = STEAM_PUFFS.on
+      ? STEAM_PUFFS.cuts.map((c, ci) => {
+          const pts = steamPuff(1, c.ry, c.lobes, 640 + ci);
+          return { pts, geo: new THREE.ShapeGeometry(new THREE.Shape(pts), 4), ...c };
+        })
+      : [];
+    const puffKey = STEAM_PUFFS.on ? keyMaterial({ rough: 0.35, voids: STEAM_PUFFS.voids, seed: 611 }) : steamKey;
+    if (STEAM_PUFFS.on) {
+      this.all.push(puffKey);
+      this.keys.push(puffKey);
+      this.keyParts.keyLand.push(puffKey);
+    }
     for (let k = 0; k < 10; k++) {
       // two rows across the bay: near and far, spread from the shore toward the right edge
       const z = -46 - Math.floor(k / 5) * 46 - R() * 10;
@@ -2331,12 +2364,22 @@ export class View {
       const puffs: THREE.Group[] = [];
       for (let i = 0; i < 5; i++) {
         const pg = new THREE.Group();
-        const fm = new THREE.Mesh(discGeo, steamFill);
-        pg.add(fm);
-        pg.add(keyLine(disc.map((q) => new THREE.Vector3(q.x, q.y, 0.01)), { width: 0.07, taper: [0, 0], pressure: 0.35, closed: true, material: steamKey, seed: 620 + k * 5 + i }));
         const dir = (k + i) % 2 ? 1 : -1;
-        const sp = curl({ r: 0.62, turns: 1.15, dir, start: dir > 0 ? -Math.PI * 0.75 : -Math.PI * 0.25, tight: 0.75, n: 30 });
-        pg.add(keyLine(sp.map((q) => new THREE.Vector3(q.x, q.y + 0.05, 0.02)), { width: 0.075, taper: [0.05, 0.6], pressure: 0.3, material: steamKey, seed: 700 + k * 5 + i }));
+        if (STEAM_PUFFS.on) {
+          const c = cuts[(k * 3 + i * 2) % cuts.length];
+          pg.add(new THREE.Mesh(c.geo, steamFill));
+          pg.add(keyLine(c.pts.map((q) => new THREE.Vector3(q.x, q.y, 0.01)), { width: 0.062, taper: [0, 0], pressure: 0.45, closed: true, material: puffKey, seed: 620 + k * 5 + i }));
+          const sp = curl({ r: c.curl, turns: c.turns, dir, start: dir > 0 ? -Math.PI * 0.75 : -Math.PI * 0.25, tight: 0.75, n: 30 });
+          pg.add(keyLine(sp.map((q) => new THREE.Vector3(q.x + dir * c.off, q.y, 0.02)), { width: 0.062, taper: [0.05, 0.6], pressure: 0.3, material: steamKey, seed: 700 + k * 5 + i }));
+          // the puff is mirrored on every other one
+          pg.userData.flip = (k + i * 2) % 3 === 0 ? -1 : 1;
+        } else {
+          const fm = new THREE.Mesh(discGeo, steamFill);
+          pg.add(fm);
+          pg.add(keyLine(disc.map((q) => new THREE.Vector3(q.x, q.y, 0.01)), { width: 0.07, taper: [0, 0], pressure: 0.35, closed: true, material: steamKey, seed: 620 + k * 5 + i }));
+          const sp = curl({ r: 0.62, turns: 1.15, dir, start: dir > 0 ? -Math.PI * 0.75 : -Math.PI * 0.25, tight: 0.75, n: 30 });
+          pg.add(keyLine(sp.map((q) => new THREE.Vector3(q.x, q.y + 0.05, 0.02)), { width: 0.075, taper: [0.05, 0.6], pressure: 0.3, material: steamKey, seed: 700 + k * 5 + i }));
+        }
         pg.position.z = -i * 0.05;
         col.add(pg);
         puffs.push(pg);
@@ -2510,7 +2553,7 @@ export class View {
         const r = (1.4 + u * 3.4) * on * Math.min(1, u * 6) * (1 - ss((u - 0.72) / 0.28));
         pf.visible = r > 0.05;
         pf.position.set(Math.sin(u * 4 + sc.phase * 6 + t * 0.15) * 1.6 * u, u * H, -i * 0.05);
-        pf.scale.set(r, r * 0.86, 1);
+        pf.scale.set(r * ((pf.userData.flip as number | undefined) ?? 1), r * 0.86, 1);
       });
     });
     // birds
