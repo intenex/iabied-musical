@@ -142,7 +142,9 @@ full_one() { # nn id vid wh: the whole film, as releasesome.sh renders it (and l
        ${q:+--q "$q"} --tmp "$OUT/tmp-$nn-$wh" --audio "$R/public/audio/$id.m4a" --out "$f.tmp.mp4" < /dev/null > "$OUT/logs/$nn-$wh.log" 2>&1); then
     mv "$f.tmp.mp4" "$f"; rm -rf "$OUT/tmp-$nn-$wh"; log "done  $nn $id $wh"
   else
-    log "FAIL  $nn $id $wh: render failed (logs/$nn-$wh.log)"
+    # keep the failed pass's log: the next pass writes logs/$nn-$wh.log again (job 445's first failure was lost that way)
+    cp "$OUT/logs/$nn-$wh.log" "$OUT/logs/$nn-$wh.fail-$(date -u +%H%M%S).log" 2>/dev/null
+    log "FAIL  $nn $id $wh: render failed (logs/$nn-$wh.fail-*.log; $(grep -iE 'error|fail|stall|timeout' "$OUT/logs/$nn-$wh.log" 2>/dev/null | tail -1 | cut -c1-120))"
   fi
 }
 gate() { # id vid: a language's film must have no English left (tools/i18n/film-audit.mts); once per run
