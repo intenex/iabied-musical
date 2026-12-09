@@ -4,24 +4,27 @@ Film builders may not edit the kit, so their records hold wishes ("Shared wishes
 
 ## RESUME HERE
 
-- **Round 7 (2026-12-09), in order:** (1) `wholeByFirst` waits for an older line carried into the new place: DONE and gated, 7c8ee4939. (2) `holdToCut` across a cut that leaves the read-along in place: see "Round 7 log" for its state. (3) No. 08's `scrim` opt-in: only with 40 calls left.
+- **Round 7 (2026-12-09), in order:** (1) `wholeByFirst` waits for an older line carried into the new place: DONE and gated, 7c8ee4939. (2) `holdToCut` leaves a rise that runs through a cut in place: DONE and gated, 7f9d7556d; it changes no frame in any film today. (3) No. 08's `scrim` opt-in: see "Round 7 log" item 3 for its state.
 - **Land-ready:** the `Gated head:` line and the per-film `changed:` lines are under "Round 7: gated head and changed ranges", just below. They are rewritten after every gated item.
-- **How the ranges were measured:** `bash tools/mvqa/kitdiff.sh dump 5520 <dir> gold-3d try-3d ladder-3d` on the old kit and on the new (the kit's own per-frame record of every panel and line, no GL; en, ja, zh-Hans; 1920x1080 and 1080x1920), then `bash tools/mvqa/kitdiff.sh diff <old-dir> <new-dir>`. The dumps of this round are in `out/review/mv10/kit/r7/dump/` (`base`: the round's start, cb53d8a79; `i1`: after item 1).
-- **Exact next command** (after any kit edit, from this worktree with its dev server on 5520; about 2 to 4 minutes a dump while the release lanes run): `bash tools/mvqa/kitdiff.sh dump 5520 out/review/mv10/kit/r7/dump/<name> gold-3d try-3d ladder-3d && bash tools/mvqa/kitdiff.sh diff out/review/mv10/kit/r7/dump/base out/review/mv10/kit/r7/dump/<name>`
+- **How the ranges were measured:** `bash tools/mvqa/kitdiff.sh dump 5520 <dir> gold-3d try-3d ladder-3d` on the old kit and on the new (the kit's own per-frame record of every panel and line, no GL; en, ja, zh-Hans; 1920x1080 and 1080x1920), then `bash tools/mvqa/kitdiff.sh diff <old-dir> <new-dir>`. The dumps of this round are in `out/review/mv10/kit/r7/dump/` (`base`: the round's start, cb53d8a79; `i1`: after item 1; `i2`: after item 2; `i2flag`: No. 13 with `&holdtocut=1`).
+- **Not verified:** a release render of the changed ranges; flashmeter on them; an independent gater. No textfit run (no line's wrap, place or word timing changes outside the listed frames).
+- **Exact next command** (after any kit edit, from this worktree with its dev server on 5520; 2 to 4 minutes a dump while the release lanes run): `bash tools/mvqa/kitdiff.sh dump 5520 out/review/mv10/kit/r7/dump/<name> gold-3d try-3d ladder-3d && bash tools/mvqa/kitdiff.sh diff out/review/mv10/kit/r7/dump/i2 out/review/mv10/kit/r7/dump/<name>`
 
 ## Round 7: gated head and changed ranges
 
-Gated head: 7c8ee4939 (item 1). Gates: `npx tsc --noEmit -p .` clean; the lyric layer of Nos. 13, 15 and 17 dumped in en, ja and zh-Hans and both aspects (18 dumps) and of Nos. 14 and 19 in en (4 dumps), old kit against new; five 1920x1080 frames of Nos. 14 and 19 md5-identical (below). No independent gater has run; no textfit run (no line's layout, wrap or word timing changes: the dump's boxes are the same outside the ranges below).
+Gated head: 7f9d7556d (items 1 and 2). Gates, after each item: `npx tsc --noEmit -p .` clean; the lyric layer of Nos. 13, 15 and 17 dumped in en, ja and zh-Hans and both aspects (18 dumps) and of Nos. 14 and 19 in en (4 dumps), old kit against new; five 1920x1080 frames of Nos. 14 and 19 md5-identical to the round's start. No independent gater has run; no textfit run (no line's layout, wrap or word timing changes: the dump's boxes are the same outside the ranges below).
 
 ### No. 15 (`gold-3d`), from `wholeByFirst` in `BOOK`
 changed: 16:9, en, ja and zh-Hans (the same frames in each): 31.67-31.93
 changed: 9:16, en, ja and zh-Hans (the same frames in each): 31.67-31.93, 77.63-77.77, 165.20-165.30
 
 ### No. 13 (`try-3d`)
-changed: none, measured (en, ja, zh-Hans; both aspects; 5400 frames each, 0 differ)
+changed: none, measured after item 1 and again after item 2 (en, ja, zh-Hans; both aspects; 5400 frames each, 0 differ)
 
 ### No. 17 (`ladder-3d`)
-changed: none, measured (en, ja, zh-Hans; both aspects; 6217 frames each, 0 differ)
+changed: none, measured after item 1 and again after item 2 (en, ja, zh-Hans; both aspects; 6217 frames each, 0 differ)
+
+(No. 15's ranges above are item 1's; item 2 adds none to it: 0 of 6829 frames differ in each of its six dumps.)
 
 ## Opt-in lines for film files (not applied here)
 
@@ -49,6 +52,19 @@ Strips and frames: `out/review/mv10/kit/r7/` (each strip is eight frames, left t
 - **Every language and aspect, by the dump:** the frames that differ are the same in en, ja and zh-Hans (the three share line times; only the words differ). A count of frames in which two lines' ink boxes overlap with both over 0.25 strong (`over.py` in the session's scratchpad: a few lines of Python over the dump): before, 9:16 9 frames (31.70-31.73, 77.63-77.73, 165.20-165.27) and 16:9 2 frames (31.70-31.73) in each language; after, none in any of the six.
 - **Films without the option:** Nos. 13 and 17 dumped in three languages and both aspects, Nos. 14 and 19 (both `clearFirst` films, No. 19 with the same kind of hand-off between two looks' panels) in en and both aspects: 0 frames differ in all 22 dumps. md5 of the 1920x1080 PNG before and after: No. 14 `pc-3d` 92.900, 116.900; No. 19 `life-3d` 160.800, 162.867, 194.633: all five identical (`before/id.md5`, `after1/id.md5`).
 - **Left as it is, the film's own choice:** at 165.20-165.30 in 9:16 the older line still jumps from the foot to the top for its last four frames (as it did before round 6: the cut to the note shot falls 0.03 s before "percent?!" ends). The film can keep it at the foot: in `src/cinema/songs/gold/sections/rocket.ts`, `lyrics()`, the 9:16 note-shot line, `t >= T.crazy - RCUT.crazy` becomes `t >= Math.max(T.crazy - RCUT.crazy, T.percent2End + AFTER_LINE)`. Then the older line fades at the foot through the cut (one frame of it, about 30 % strong, on the note shot) and the newer one is whole at the top at 165.23, three frames sooner. Not tried.
+
+### 2. `holdToCut` leaves a rise that runs through a cut in place, 7f9d7556d
+
+- **In the picture first** (No. 13, 16:9, the dump with `&holdtocut=1` on the old kit, `dump/p23holdtocut.txt` against `dump/p23.txt`): as its record says. Without the hold the verse slip's words go 853, 824, 785, 755, then 733 on the cut frame (23.20), 718, 709; held, they stay at 853 to 23.167 and are at 733 on the cut frame, the slip 117 px taller in that one frame. The newer line ("Before, the AI's small...") is not there yet: it waits for the old one (the look is `clearFirst`) and arrives at 23.40.
+- **The rule, and why it is narrower than "the same place on both sides".** The first version let the rise run whenever the next section's look put the newer line in the place the older one sits in. Measured, that also changed No. 17: 56.43-56.50 (both aspects), 87.63-87.70 (16:9), 68.57-68.63 and 112.73-112.80 (9:16). Read in the dump and looked at, none of those was better:
+  - 87.63 and 112.73: the older line is fading and is gone on the cut. Its panel shifted up and grew (217 to 319 px) while it faded: there is no move on the other side of the cut for it to join.
+  - 56.43: the gold chant hands over to the white rap, two different panels. With the frame-room rule the older words went up 11 px and came back down 12 px in the three frames before the cut.
+  - 68.57-68.63 in 9:16 (`s17-68-916-held.jpg`, `s17-68-916-free.jpg`, 68.500-68.733): white rap to white rap in the same place, the older line still up after the cut. Free, the backer lifts and grows an empty row under the words in the last three frames of the tower shot; held, it stands still and is in its new shape on the cut frame, as the boss's shot and the boss's line arrive. The held one is the calmer: the jump is part of the cut. That is the same hand-off No. 17's builder fixed with the option in round 6 (seen then in 16:9).
+  - What differs in No. 13 is that nothing arrives on the cut: the newer line waits, so held, the slip jumps and stands with an empty row for six frames.
+- **So the rise is left alone only when all three hold:** the older line is still up after the cut (`goneAt` > the newer line's arrival + 0.1 s); the look it is sung in now and the look the newer line arrives in, each its own section's and each on screen at its time, give the two lines one ground in one place (`sameAnchor` on the older line's and the newer line's own styling: place, x, theme, font, scale); and the newer line's look is `clearFirst`. Everything else is held as in round 6. To let stacked hand-overs rise too (No. 17's 68.57 in 9:16), drop the `clearFirst` test in `sameAcrossCut`.
+- **A runtime change it needed:** one call knows only its own section's look, so `look.at` takes a second argument, `look.at(t, section)`: that section's look then, and whether it is on screen. `src/cinema/song.ts` and the site's live lyrics (`src/i18n/overlay.ts`) answer it; without the argument both behave as before.
+- **Measured:** 0 frames differ from item 1's dumps in all 22 (Nos. 13, 15, 17 in en, ja, zh-Hans and both aspects; Nos. 14, 19 in en and both aspects). The five identity frames of Nos. 14 and 19 are md5-identical (`after2/id.md5`).
+- **Could No. 13's `VERSE` take the option now? Yes, and it would change nothing.** No. 13 in en, both aspects, with `&holdtocut=1` (the option on `VERSE`, `VERSE_DARK` and `SPACE` as well as `CHORUS`) against the film as it is: 0 of 5400 frames differ in each. On the old kit the same flag changed 23.10-23.17, the one range those looks added. Not switched on: there is nothing for it to do there. `src/cinema/songs/try/EDIT.md` says so.
 
 ## Round 6 log (2026-12-09)
 
