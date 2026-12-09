@@ -25,7 +25,10 @@ python3 tools/seedance/intake.py 01         # the hourly check: every new clip i
 python3 tools/seedance/retake.py 01 w11-a w01-b --why "..."   # a retake set with today's prompts: ~/Downloads/seedance/retakes/book-01/rt-NN-<shot>/ + out/seedance/01/retakes.html
 python3 tools/seedance/qa.py <clip>          # sheet.png (1 fps), beats.png (each beat start), audio.wav, probe.json
 python3 tools/seedance/take.py 01 <clip> w03-a   # files it as out/seedance/01/takes/w03-a-tNN.mp4 + a takes.jsonl line
+~/.venvs/iabied-align/bin/python tools/seedance/voices.py 01 out/seedance/01/prologue-test.mp4   # before a cut goes out: flags any line whose voice isn't that character's
 ```
+
+**One voice per character.** Seedance makes up the voices anew in every clip, so a line cut in from another take can come out in someone else's voice (the user heard it on Felix's "...In a sense." in book-04, 2026-12-09). Run `voices.py` on every render before sending it, listen to each flagged line, and fix a real change by taking that line's sound from a take where the voice matches (`audio_file`, `audio_in_frame`, lined up with the mouth).
 
 Which shot a clip is gets decided by looking at it (the user may skip or reorder). Then set the take's `verdict` in `takes.jsonl` (keep, keep part with in/out, or retry) with a one-line why, change one thing in `shots.json` or `bible.json`, rebuild the batch, and run `watch.py` again.
 
