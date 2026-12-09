@@ -85,6 +85,10 @@ const MAP_LYRIC_BAND = 0.62;
 /** 16:9 (sweep 10 round 4): the same band, deeper: the line crossed the floor's red OUT OF SCOPE lettering and its unsung
  *  words ("their own lab's machines") lay grey on the pale floor (96.5-98.6). `&ghmap=0` shows the before */
 const MAP_LYRIC_BAND_L = /[?&]ghmap=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? MAP_LYRIC_BAND : 0.9;
+/** 16:9 (sweep 10 round 6): the message board's close looks this much lower (world units), so the board and its row of
+ *  pawns stand higher in the frame: the pawns' bases touched the ascenders of "Set up a secret message board..."
+ *  (99.1-101.5). It eases out with the pull back through the racks. `&ghcork=0` shows the before */
+const BOARD_TGT_DROP_L = /[?&]ghcork=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : 0.11;
 /** 9:16 (sweep 10 round 4): the read-along's ground per shot (hud-type.ts `lyricGround`, 0..1; 0 = none). The facade's
  *  line lay on the pale steps, the back room's on the belt's bright rollers, the map's on its pale floor (over
  *  MAP_LYRIC_BAND, which stays), the message board's on the row of glowing pawns and the note's on the cork board
@@ -1111,7 +1115,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     const out = easeInOutCubic(seg(t, behind - 0.25, scenes + 0.25));
     pos = lerpV(at(O, 0.35, 1.95, -1.55), at(O, 0.12, 1.98, -1.95), push);
     pos = lerpV(pos, OUTP, out);
-    tgt = lerpV(at(O, B.x + 0.1, B.y - 0.1, B.z), BOARD_C, out);
+    tgt = lerpV(at(O, B.x + 0.1, B.y - 0.1 - (cin.portrait ? 0 : BOARD_TGT_DROP_L), B.z), BOARD_C, out);
     fov = lerp(cin.portrait ? 62 : 44, cin.portrait ? 58 : 40, out);
     focus = pos.distanceTo(BOARD_C);
     ap = 0.025;
