@@ -87,3 +87,22 @@ Six pass-1 takes in (w01-d to w05-a), all Seedance 2 at 1256x720, 24 fps, made b
 
 The fix, made in `shots.json` for every book-04 shot: the kitchen reference is now `kitchen-tonight` (`show/seedance/bible/kitchen-tonight.jpg`, a frame of w01-a-t01 with both seated and nobody at the door), and the insert has no reference and a macro framing.
 The agent had already queued shots 8-17 from `~/Downloads/seedance/book-04/` with the old reference, and that folder is one of its inboxes, so it is left as it is. The fixed versions of w04-a and of the six Felix singles still to come (w02-b, w03-b, w05-b, w06-b, w07-b, w08-b) are a retake set: `python3 tools/seedance/retake.py 04 w04-a w02-b w03-b w05-b w06-b w07-b w08-b` writes `~/Downloads/seedance/retakes/book-04/rt-NN-<shot>/` and `out/seedance/04/retakes.html`.
+
+## Test cut 1 (2026-12-08)
+
+All 17 takes are in and judged (`takes.jsonl`), all made with the old `kitchen` reference. The cut is `edit.json`: 18 cuts, 65.4 s, every line once and in order (checked with `hear.py` on the cut), no frame of the Prologue's doorway. Render it with `python3 tools/seedance/stitch.py show/seedance/04/edit.json out/seedance/04/going-hard-test.mp4`; the joins are in `out/seedance/04/review/joins.jpg`.
+
+How it is put together:
+- **Pass 2 carries the reverses.** Each window opens on its pass-1 shot and cuts to the other character in a pause: w02 June / Felix / June, w03 two-shot then Felix's grin, w07 two-shot then Felix.
+- **Cutaways keep one voice per sentence.** Four cuts show the listener and take their sound from the speaker's take (`audio_file`): June over Felix's calculator line (w01-b with w01-a), Felix chewing (w05-b with w05-a), Felix losing his grin (w06-b with w06-a), and Felix on "Louder." (w08-b with w08-a).
+- **w04 is w04-b alone.** June's single holds both her lines and Felix's, since w04-a dissolves into the Prologue at 2.2 s.
+- **The side question `real-case`** belongs at 51.0 s of the cut: the w07-a to w07-b join, between June's "getting it done." and Felix's reply.
+
+What the Prologue frame did to this batch: it hit 2 of 17 takes (w04-a dissolves into it at 2.2 s; w06-b opens on it and cuts away at 2.83 s), and it shows small in the background of the insert (June in the far doorway). The other five Felix singles came out clean.
+
+Still worth a retake, in order:
+1. **w01-d**, the insert: June stands in the doorway behind the glass. `shots.json` already has the macro version with no reference. It is not in the retake folder.
+2. **w04-a** (optional): Felix's own single for w04, if the cut should show him on "It doesn't *feel* anything."
+3. **w06-b** (optional): the clean part already serves the cut.
+
+The fixed versions of w02-b, w03-b, w05-b, w07-b and w08-b in `~/Downloads/seedance/retakes/book-04/` are no longer needed.

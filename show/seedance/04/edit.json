@@ -1,0 +1,118 @@
+[
+ {
+  "file": "out/seedance/04/takes/w01-d-t01.mp4",
+  "in_frame": 86,
+  "out_frame": 168,
+  "what": "insert, cold open, no words: the glass with its half-melted ice cube; Felix's sandwich lands beside it (June in the far doorway is the old kitchen ref: retake w01-d)"
+ },
+ {
+  "file": "out/seedance/04/takes/w01-a-t01.mp4",
+  "in_frame": 12,
+  "out_frame": 170,
+  "what": "two-shot, Felix sits with his sandwich: Okay. So it's grown. But it doesn't want anything."
+ },
+ {
+  "file": "out/seedance/04/takes/w01-b-t01.mp4",
+  "in_frame": 170,
+  "out_frame": 238,
+  "audio_file": "out/seedance/04/takes/w01-a-t01.mp4",
+  "audio_in_frame": 170,
+  "what": "June listening, Felix's voice from w01-a: A calculator doesn't want to calculate."
+ },
+ {
+  "file": "out/seedance/04/takes/w02-a-t01.mp4",
+  "in_frame": 0,
+  "out_frame": 60,
+  "what": "June: Does your thermostat want the room at seventy? (cut before w02-a's extra 'Oh,')"
+ },
+ {
+  "file": "out/seedance/04/takes/w02-b-t01.mp4",
+  "in_frame": 77,
+  "out_frame": 134,
+  "what": "Felix with the offer letter: ...In a sense."
+ },
+ {
+  "file": "out/seedance/04/takes/w02-a-t01.mp4",
+  "in_frame": 173,
+  "out_frame": 214,
+  "what": "June: Make it smarter."
+ },
+ {
+  "file": "out/seedance/04/takes/w03-a-t01.mp4",
+  "in_frame": 2,
+  "out_frame": 127,
+  "what": "two-shot, June: The landlord turns the heat down... so it finds the landlord's password."
+ },
+ {
+  "file": "out/seedance/04/takes/w03-b-t01.mp4",
+  "in_frame": 113,
+  "out_frame": 173,
+  "what": "Felix, grinning: Is the password \"password\"?"
+ },
+ {
+  "file": "out/seedance/04/takes/w04-b-t01.mp4",
+  "in_frame": 2,
+  "out_frame": 182,
+  "what": "June: It's always \"password.\" That's what wanting looks like from the outside. / Felix, off: From the outside. It doesn't feel anything. (w04-a dissolves into the Prologue at 2.2 s)"
+ },
+ {
+  "file": "out/seedance/04/takes/w05-a-t01.mp4",
+  "in_frame": 0,
+  "out_frame": 98,
+  "what": "June close-up: Didn't say it feels. It steers toward something,"
+ },
+ {
+  "file": "out/seedance/04/takes/w05-b-t01.mp4",
+  "in_frame": 57,
+  "out_frame": 117,
+  "audio_file": "out/seedance/04/takes/w05-a-t01.mp4",
+  "audio_in_frame": 98,
+  "what": "Felix chewing, June's voice from w05-a: and it gets past whatever's in the way."
+ },
+ {
+  "file": "out/seedance/04/takes/w06-a-t01.mp4",
+  "in_frame": 10,
+  "out_frame": 91,
+  "what": "over Felix's shoulder onto June: And the new ones aren't chatbots. They're agents."
+ },
+ {
+  "file": "out/seedance/04/takes/w06-b-t01.mp4",
+  "in_frame": 84,
+  "out_frame": 178,
+  "audio_file": "out/seedance/04/takes/w06-a-t01.mp4",
+  "audio_in_frame": 91,
+  "what": "Felix close-up, his grin going, June's voice from w06-a: Give them a job, they do it on a computer, alone, for hours. (w06-b opens on the Prologue's doorway frame until 2.83 s)"
+ },
+ {
+  "file": "out/seedance/04/takes/w07-a-t01.mp4",
+  "in_frame": 0,
+  "out_frame": 60,
+  "what": "two-shot, June: And we reward them for getting it done. (the real-case side question sits here)"
+ },
+ {
+  "file": "out/seedance/04/takes/w07-b-t01.mp4",
+  "in_frame": 46,
+  "out_frame": 166,
+  "what": "Felix with the letter: It's still a machine that solves problems. Without wanting anything at all."
+ },
+ {
+  "file": "out/seedance/04/takes/w08-a-t01.mp4",
+  "in_frame": 53,
+  "out_frame": 113,
+  "what": "June: Say that again."
+ },
+ {
+  "file": "out/seedance/04/takes/w08-b-t01.mp4",
+  "in_frame": 57,
+  "out_frame": 119,
+  "audio_file": "out/seedance/04/takes/w08-a-t01.mp4",
+  "audio_in_frame": 113,
+  "what": "Felix, arms crossed, June's voice from w08-a: Louder."
+ },
+ {
+  "file": "out/seedance/04/takes/w08-b-t01.mp4",
+  "in_frame": 119,
+  "out_frame": 222,
+  "what": "Felix uncrosses his arms and leans in, worried; no one speaks. Into the song."
+ }
+]
