@@ -2,6 +2,10 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
+## 2026-12-09 19:25 UTC, round 7 (running)
+
+The user lifted the 95% cap to 100% of the week ("for whatever you need including more fixes I'm going to reset once you hit it"). Rules and plan: `round7.md`. Three Fable builders from 19:25 UTC: `r7-17` (No. 17's 9:16 hooks, branch `mv9-17`), `r7-16` (No. 16's lantern slides on a phone, `mv9-16`), `r7-kit` (the lyric kit's `wholeByFirst` and `holdToCut` refinements with No. 15's double print, `mv9-kit`). Nothing of round 7 is merged until a lander's entry appears above this one. If the session died: read `17.md`, `16.md` and `kit.md` for a `Gated head:` newer than main and land it with `out/queue/merge.sh` (the kit first), queue lines after 488. Round 6's releases (lines 461-488) and its after-queue script are still running; the entry below is their state.
+
 ## 2026-12-09 08:50 UTC, round 6, the lander (RESUME HERE)
 
 The Opus lander (from 08:18 UTC) landed round 6 with `out/queue/merge.sh` (tsc clean on each merge and on main after the last), queued every landed film and started the after-queue script.
