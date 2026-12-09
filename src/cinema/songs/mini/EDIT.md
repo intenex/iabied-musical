@@ -441,6 +441,12 @@ In the phone cut, five shots had a line or a label on the phone's bezel, in an a
 - **The last shot (O5), `outro.ts` `O5_BACK_P` (1.4):** 9:16 only, the camera stands that much further back along its own line, so the whole phone is in the frame. 1 is the old framing.
 - After a change look at 0.3, 1.2 and 1.85 (the label's read-ahead lies on the sheet at the right, clear of the phone) and 202 in both aspects, and watch a clip of 0-2.2 s: the window's bokeh must hold still.
 
+## Pre-chorus 1: the echo with its own lead, the fan under the caption (sweep 10 round 6)
+
+`--q '&mnpre=0'` shows the old ones. `pre1.ts`:
+- **The echoes "(I know)":** the `lyrics()` hook asks the kit for `echoWithLead` (it was `clearFirst`). Each echo stays under the line it answers, which holds dimmed until the echo ends; the pair rises clear as the next line takes the spot. With `clearFirst` the second echo (46.58-47.22) dropped under the NEXT line (47.1), so the screen read "I've read everything you've written / I know". Both aspects.
+- **The fan of cards in 9:16:** `DECK_SHAPE_P2.p` `rise` 0.54 and `fan` 0.72 (a card's climb is rise ± fan/2 of the default path: the highest 0.9, it was 1.45). The highest cards stop under the caption (they drifted up behind the caption and the read-along: three layers of words, 47.9-48.6). A higher fan: raise `rise`; check 48.0, 48.3 and 48.6 in 9:16, where the top card must stay under the caption's lower edge.
+
 ## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
 The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
 - **Frame the phone's rest pose** (`phone.restPoint/restNormal/restUp`; `phone.framing()` and `final-lens.ts` `phoneShot` already do), so the hand's drift and the haptic buzz move the phone inside a still frame.

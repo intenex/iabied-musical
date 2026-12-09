@@ -62,12 +62,19 @@ const P2_CAM = {
 };
 /** P2: cards launch from "I've" (minus this) at this spacing; how much of "I've read everything" they span */
 const DECK_LEAD = 0.08;
+/** P2, THE WORDS IN LAYERS (sweep 10 round 6; `?mnpre=0` on the URL shows the old ones). Two things stacked words on
+ *  words in 9:16 at 47.0-48.6: the echo "(I know)" dropped under the NEXT line, so the screen read "I've read everything
+ *  you've written / I know"; and the highest cards of the fan drifted up behind the caption and the read-along, three
+ *  layers of type. Now the echo stays under its own lead ("Tell me what you want" holds dimmed until the echo ends, the
+ *  lyric kit's `echoWithLead`, as ch1's "(mini)"), both aspects; and the 9:16 fan tops out under the caption (`rise` 0.54,
+ *  `fan` 0.72: a card's climb is rise ± fan/2, so the highest is 0.9 of the default path; it was 1.45) */
+const PRE_OLD = typeof location !== 'undefined' && location.search.includes('mnpre=0');
 /** P2: the fan's shape per aspect (pre1-deck.ts DeckShape): in 16:9 it sweeps wide across the frame from the phone at
  *  the right and the cards grow as they come (the default fan left the frame's left half empty: the r2 "half-empty
  *  shot" at 47-49 s); 9:16 a narrower, lower fan that stays inside the frame and under the caption (the default
  *  streamed off the left edge and up under the caption, 47.6-48.6); in 9:16 the cards lean less and each later card
  *  flies a little nearer (`lean`, `stagger`): in the narrow fan two cards cut through each other (48.1-48.6) */
-const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.18, grow: 0.4, lean: 0.16, stagger: 0.03, fan: 1.0, upright: true }, p: { ...DECK_SHAPE, spread: 0.7, rise: 0.7, grow: 0.1, lean: 0.12, stagger: 0.03, fan: 1.5, upright: true } };
+const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.18, grow: 0.4, lean: 0.16, stagger: 0.03, fan: 1.0, upright: true }, p: PRE_OLD ? { ...DECK_SHAPE, spread: 0.7, rise: 0.7, grow: 0.1, lean: 0.12, stagger: 0.03, fan: 1.5, upright: true } : { ...DECK_SHAPE, spread: 0.7, rise: 0.54, grow: 0.1, lean: 0.12, stagger: 0.03, fan: 0.72, upright: true } };
 /** P3: the screen framing and the push toward the card's lines (9:16 `v` 0.38: the phone sits about 70 px lower than it
  *  did at 0.43, so its top stays under the caption through the push) */
 const P3_CAM = { l: { fill: 1.0, v: 0.5, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: FILE_OLD ? 0.43 : 0.38, shift: 0, fov: 30 } };
@@ -273,8 +280,9 @@ const section: CinemaSection = {
     if (!st) return { ...VOICES };
     const shot = shotAt(st.T, t);
     const lp = LYRIC_PLACE[shot];
-    // clearFirst: lines and echoes overlap in the song; the next waits for the last to rise clear (they crossed as ghosts, 46.8)
-    return { ...VOICES, clearFirst: true, place: P ? lp.p : lp.l, x: P ? 0.5 : LYRIC_X, width: P ? undefined : 0.42 };
+    // lines and echoes overlap in the song: each echo stays under its own lead, and the pair rises clear as the next line
+    // takes the spot (PRE_OLD: clearFirst, where the echo dropped under the next line)
+    return { ...VOICES, ...(PRE_OLD ? { clearFirst: true } : { echoWithLead: true }), place: P ? lp.p : lp.l, x: P ? 0.5 : LYRIC_X, width: P ? undefined : 0.42 };
   },
 };
 export default section;
