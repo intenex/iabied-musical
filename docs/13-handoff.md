@@ -178,7 +178,7 @@ The weekly limit on this account runs out around 22:00-23:30 UTC on 2026-11-01. 
    - re-release 01 02 03 05 07 08 10 11 12 14 15 16 17 18 19 at 1080p from eda55fa3 (`out/release/mv/eda55fa3/release.log`, about 6 h of renders);
    - start a no-reload server on the released code (:5263) and re-export all 19 films' ja/zh lyric looks (`out/queue/looks5.log`);
    - re-cut the 15 clean cuts at CLEAN_LIVE + 1 (`out/queue/clean5.log`);
-   - move the clean revs below CLEAN_LIVE to the Dropbox `out/clean-archive` (it STOPs above 19,900 files) and deploy iabied-clean. The older clean revs were archived by hand at 21:50 JST, 9,594 files;
+   - move the clean revs below CLEAN_LIVE to `out/clean-archive` of the main checkout (it STOPs above 19,900 files) and deploy iabied-clean. The older clean revs were archived by hand at 21:50 JST, 9,594 files;
    - commit CLEAN_LIVE with `public/lyrics/looks`, push, and deploy the site.
 
    It ends with "done" or "STOP <why>".
@@ -215,7 +215,7 @@ The weekly limit on this account runs out around 22:00-23:30 UTC on 2026-11-01. 
 
 ## How to continue
 
-Work in `~/code/iabied-musical`. Never run git in the Dropbox copy; only `out/films-site`, `out/films-archive` and `out/clean-archive` live there, reached by path. Every step below is resumable: read its log before rerunning anything.
+Work in `~/code/iabied-musical`. Never run git in the Dropbox copy. `out/films-site` and the archives (`out/films-archive`, `out/lang-archive`, `out/clean-archive`) are reached through the main checkout's `out/` (links into the Dropbox copy until `tools/dev/retire-dropbox.sh --go` moves them). Every step below is resumable: read its log before rerunning anything.
 
 **0. Look first.**
 ```
@@ -253,7 +253,7 @@ The films whose pixels change are listed in the branch's section of the sweep no
 - Watch `out/release/mv/<sha8>/release.log`. The steps are the renders (each film and aspect about 35-40 min with 3 jobs), the checks, HLS and the 720p fallbacks, the films deploy (wrangler, never `--force`), every master answering 200, the catalog commit and push, the site deploy and the live-bundle check. It ends with "done: all N released"; rerun the same command to resume. A failed render's log is `logs/<NN>-<WxH>.log`.
 
 **4. Clean cuts** (the Japanese and Chinese read-along), for every re-released film, from the same code:
-- **Make room first.** Move the clean revs below CLEAN_LIVE from `out/i18n/films/<id>/<rev>` to `~/Dropbox/code/iabied-musical/out/clean-archive/<id>/<rev>` (move, never delete; the same 20,000 cap). This was done for queue5 at 21:50 JST on 2026-10-31: 27 revs and 9,594 files moved, leaving out/i18n/films at 6,795 files (about 11,465 after queue5's 13 cuts).
+- **Make room first.** Move the clean revs below CLEAN_LIVE from `out/i18n/films/<id>/<rev>` to `~/code/iabied-musical/out/clean-archive/<id>/<rev>` (move, never delete; the same 20,000 cap). This was done for queue5 at 21:50 JST on 2026-10-31: 27 revs and 9,594 files moved, leaving out/i18n/films at 6,795 files (about 11,465 after queue5's 13 cuts).
 - Start a server that never reloads: `nohup npx vite --config tools/i18n/vite.norld.config.ts --port 5263 --strictPort --host 127.0.0.1 > out/i18n/norld-5263.log 2>&1 &`.
 - For each film, move its old masters aside, because clean.sh reuses a master that exists: `mkdir -p out/i18n/masters/superseded; for wh in 1920x1080 1080x1920; do mv out/i18n/masters/<id>-$wh.mp4 out/i18n/masters/superseded/<id>-$wh.before-<rev>.mp4; done`. Then cut it: `REV=<CLEAN_LIVE rev + 1> SPP=<3 for and-yet, else empty> WORKERS=3 BASE=http://127.0.0.1:5263 bash tools/i18n/clean.sh <id>`.
 - Deploy with `npx wrangler pages deploy out/i18n/films --project-name iabied-clean --branch main --commit-dirty=true`. Check that both `https://iabied-clean.pages.dev/<id>/<rev>/{landscape,portrait}/master.m3u8` answer 200.
@@ -272,7 +272,7 @@ The films whose pixels change are listed in the branch's section of the sweep no
 
 **7. Standing rules** (the user's; every session and agent):
 - Render at 1080p (1920x1080 and 1080x1920) until the user calls the final 4K pass.
-- Never pass `--force` to wrangler. Never delete a release folder: move it to `out/films-archive` or `out/clean-archive` in the Dropbox folder.
+- Never pass `--force` to wrangler. Never delete a release folder: move it to `out/films-archive` or `out/clean-archive` of the main checkout.
 - Use `pgrep -f <pattern>` for pids only. Never `pgrep -fl` or `ps e`: they print command lines and environments with keys. Never print `.env.local`.
 - Never run `tools/voice/voice.ts scene NN`. Without the voice key it silently overwrites a scene's mix with scratch voices, and re-voicing waits on the user.
 - Use Chrome for Testing only (render/browser.ts; `bash tools/dev/cft.sh <tree>` after checking out an old commit), never the user's Chrome.
@@ -326,8 +326,8 @@ Each line is a finished step; the records are in the notes it names.
 ## The machine and the checkout
 
 - **The active checkout is `~/code/iabied-musical`,** a clone outside Dropbox, since 2026-10-19. The Dropbox copy (`~/Dropbox/code/iabied-musical`) is stale: never run git or commit there, and trust `origin/main`.
-  - The clone's large gitignored parts are links into the Dropbox copy: `out/films-site`, `assets/models`, `ref/book`, `ref/styles` and `.env.local`.
-  - The two archives live only there: `out/films-archive` and `out/clean-archive`.
+  - The clone's large gitignored parts are links into the Dropbox copy: `out/films-site`, `out/films-archive`, `out/lang-archive`, `out/clean-archive`, `assets/models`, `ref/book`, `ref/styles`, `songs/*/work/stems` and `.env.local`.
+  - Retiring the Dropbox copy: when the release queue is idle, `bash tools/dev/retire-dropbox.sh` (dry run), then `--go`; it moves all of these into the clone and prints READY. The audit is docs/progress/retire-dropbox.md.
 - Dropbox once turned three tracked tools into "conflicted copy" files: tools/toycam/finaldiff.sh, tools/toyqa/finalqa5.sh and tools/toyqa/regsweep.sh. Git has them (`git checkout -- <file>`); never commit their deletion.
 - A second Mac (Bens-MacBook-Pro) syncs the same Dropbox folder. Never run git there while this one works.
 - Deploy films only from a machine that has the full `out/films-site`: a Pages deploy is a full snapshot.
