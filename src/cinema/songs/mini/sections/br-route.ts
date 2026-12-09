@@ -30,6 +30,17 @@ import { minJerk } from '../../../kit/motion.ts';
 
 export const SPREAD = { w: 4.2, h: 2.7, px: 3072 };
 
+/** THE READING LIGHT (sweep 10 round 6; `?mnatlas=0` on the URL shows the old one, with the shot's old exposure in
+ *  br.ts). The magazine is read at night: a warm cone from above and off to one side, its pool on the hub and a soft
+ *  falloff to the page's edges (`angle` is the cone's half angle in radians, `penumbra` 1 = the falloff starts at the
+ *  pool's centre), so the macro has a lit side and a shaded side and the whole spread sits in a pool. The old cone
+ *  (0.55, penumbra 0.65) lit the whole spread evenly: a cream frame at 169 of 255 between night shots at 20, the
+ *  brightest four seconds of the film. `power` is the lamp, `fill` the cool bounce from the room */
+const ATLAS_OLD = typeof location !== 'undefined' && location.search.includes('mnatlas=0');
+export const READING_LIGHT = ATLAS_OLD
+  ? { color: 0xffe2b8, power: 60, angle: 0.55, penumbra: 0.65, pos: [-1.6, 6.0, -1.2] as [number, number, number], aim: [0.2, 0, 0.2] as [number, number, number], fill: 1.2, exposure: 1.05 }
+  : { color: 0xffe2b8, power: 50, angle: 0.36, penumbra: 1.0, pos: [-1.6, 6.0, -1.2] as [number, number, number], aim: [0.2, 0, 0.75] as [number, number, number], fill: 1.2, exposure: 0.9 };
+
 const PX_W = SPREAD.px;
 const PX_H = Math.round((SPREAD.px * SPREAD.h) / SPREAD.w);
 /** the map's frame on the spread (px): full bleed across, a band of latitude */
@@ -278,11 +289,12 @@ export class RouteMap {
       this.group.add(s);
     }
     // the reading light: a warm cone from above, off to one side
-    this.light = new THREE.SpotLight(0xffe2b8, 60, 30, 0.55, 0.65, 1.6);
-    this.light.position.set(-1.6, 6.0, -1.2);
-    this.light.target.position.set(0.2, 0, 0.2);
+    const RL = READING_LIGHT;
+    this.light = new THREE.SpotLight(RL.color, RL.power, 30, RL.angle, RL.penumbra, 1.6);
+    this.light.position.set(...RL.pos);
+    this.light.target.position.set(...RL.aim);
     this.group.add(this.light, this.light.target);
-    this.fill = new THREE.PointLight(0x8090c0, 1.2, 20, 2);
+    this.fill = new THREE.PointLight(0x8090c0, RL.fill, 20, 2);
     this.fill.position.set(3, 2.5, 4);
     this.group.add(this.fill);
   }

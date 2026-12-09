@@ -447,6 +447,14 @@ In the phone cut, five shots had a line or a label on the phone's bezel, in an a
 - **The echoes "(I know)":** the `lyrics()` hook asks the kit for `echoWithLead` (it was `clearFirst`). Each echo stays under the line it answers, which holds dimmed until the echo ends; the pair rises clear as the next line takes the spot. With `clearFirst` the second echo (46.58-47.22) dropped under the NEXT line (47.1), so the screen read "I've read everything you've written / I know". Both aspects.
 - **The fan of cards in 9:16:** `DECK_SHAPE_P2.p` `rise` 0.54 and `fan` 0.72 (a card's climb is rise ± fan/2 of the default path: the highest 0.9, it was 1.45). The highest cards stop under the caption (they drifted up behind the caption and the read-along: three layers of words, 47.9-48.6). A higher fan: raise `rise`; check 48.0, 48.3 and 48.6 in 9:16, where the top card must stay under the caption's lower edge.
 
+## The atlas under a reading light (sweep 10 round 6)
+
+`--q '&mnatlas=0'` shows the old light. `br-route.ts` `READING_LIGHT` (the lamp and the shot's exposure are one look, so the exposure lives there too; `br.ts` reads it):
+- `angle` 0.36 and `penumbra` 1: a pool that falls off from its centre, so the spread's far corners and the headline sit in shade. The old cone (0.55, 0.65) lit the whole spread evenly: a cream frame at 169 of 255 between night shots at 20.
+- `aim` [0.2, 0, 0.75]: the pool's centre is on the near half of the spread, where the read-along sits. Keep it there: the paper theme's pale ground under the ink shows as a smudge wherever the page under it is shaded (with the pool on the hub and a dimmer lamp the ground stood out at 139 and 140.5).
+- `power` 50, `exposure` 0.9: the macro's frame level is about 143 (it was 169), the whole spread about 90 (129). Darker still: lower `power`, then look at the read-along's ground at 139.0 and 140.5 in both aspects.
+- After a change look at 138.0, 139.9 and 140.8 in both aspects.
+
 ## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
 The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
 - **Frame the phone's rest pose** (`phone.restPoint/restNormal/restUp`; `phone.framing()` and `final-lens.ts` `phoneShot` already do), so the hand's drift and the haptic buzz move the phone inside a still frame.
