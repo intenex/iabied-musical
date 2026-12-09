@@ -278,6 +278,9 @@ export const CHORUS_KIT = {
   line: {
     /** the framed box at the top: the proof's end, which stays empty */
     qed: 'Q.E.D.',
+    /** what the sign means, in plain words, inside its frame under the letters (round 6; QED_GLOSS in
+     *  heroes/sh-chorus.ts). The audience has never seen "Q.E.D." (the mark at the end of a finished proof) */
+    gloss: '= PROVED',
   },
   /** the honest caption when the pen stops short (src: brief › pitfalls: unsolved in real life) */
   unsolved: "(IN THIS STORY. IN REAL LIFE IT'S STILL UNSOLVED.)",
