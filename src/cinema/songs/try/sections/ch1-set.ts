@@ -104,8 +104,124 @@ export const ZINE_ROOM = {
   /** the walnut under the wash (x its print): a little lifted, so the grain carries in the dark */
   deskTint: [1.9, 2.3, 2.8] as const,
 };
+/**
+ * Sweep 10, round 6 (critic 4's defect 5): the wall behind the desk, 9:16 only. In the chorus's desk shots on a phone
+ * (S4 43.8-46.7 and 90.2-93.1, the final's F4, F5 and F7 156.2-160.4 and 166-170.2) the lens sees over the desk's far
+ * edge (z = -1.5 m) and the top quarter to nearly half of the frame was flat black, ended by that straight edge, with a
+ * typed strip floating in it: a letterboxed band. The desk now stands against a wall of dark painted plaster: the
+ * lamp's own pool reaches its foot and falls off up it, the copier's cold fill and the rim graze it, and it has a
+ * trowel's relief at two scales (a print, so it holds still). The strip is taped to a wall. 16:9 is untouched (the wall
+ * is not built there). Before frame: `&backwall=0`.
+ */
+export const BACK_WALL = {
+  /** false = no wall (`&backwall=0`) */
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('backwall') === '0'),
+  /** where it stands (m): just past the desk's far edge; how wide and tall; how far below the desk top it starts */
+  z: -1.502,
+  w: 9,
+  h: 3.2,
+  below: 0.3,
+  /** the paint (x the print), how matte, and how much of the room's environment it takes (the lamp lights it, not
+   *  the sky: at 1 it came out an even grey) */
+  color: '#6C6864',
+  roughness: 0.94,
+  env: 0.05,
+  /** the print's relief as a bump (m) and its tile (how many times across the wall's width, height) */
+  bump: 0.004,
+  repeat: [6, 2.2] as const,
+  /** the corner where the desk meets the wall: how far up the wall the shade reaches (m) and how dark its foot is */
+  cornerH: 0.16,
+  corner: 0.55,
+  /** the lamp's light on the wall: the bounce off the lit desk and the copiers, as a light on this material alone
+   *  (the lamp's own cone ends short of the wall). Where the bounce leaves the desk (m), its colour, its level when
+   *  the lamp is at `lampRef` (it follows the lamp's level, shot by shot), and how fast it falls off with distance */
+  bounce: { from: new THREE.Vector3(-0.45, 0.05, -0.75), color: [1.0, 0.87, 0.8] as const, gain: 0.42, lampRef: 6, decay: 2 },
+};
 /** the zine lies nearly square to the lens in its shots, so its rows read level */
 export const ZINE_TURN = -0.015;
+
+/** BACK_WALL: dark painted plaster with a trowel's relief (a seeded print: the same pixels every load) and the corner's
+ *  shade where the desk meets it */
+function backWall(cin: Cinema, lampLevel: () => number) {
+  const W = BACK_WALL;
+  const N = 256;
+  let seed = 1309;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  // value noise at two scales, tiling: broad trowel passes and a fine tooth
+  const grid = (n: number) => Array.from({ length: n * n }, rnd);
+  const g8 = grid(8), g64 = grid(64);
+  const samp = (g: number[], n: number, u: number, v: number) => {
+    const x = u * n, y = v * n, x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = x - x0, fy = y - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const at = (i: number, j: number) => g[(((j % n) + n) % n) * n + (((i % n) + n) % n)];
+    return (at(x0, y0) * (1 - sx) + at(x0 + 1, y0) * sx) * (1 - sy) + (at(x0, y0 + 1) * (1 - sx) + at(x0 + 1, y0 + 1) * sx) * sy;
+  };
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d')!;
+  const img = g.createImageData(N, N);
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      // (the broad pass is stretched sideways: a trowel drawn along the wall)
+      const v = 0.62 * samp(g8, 8, i / N, j / N) + 0.38 * samp(g64, 64, i / N, j / N);
+      const k = Math.round(205 + 50 * v);
+      img.data.set([k, k, k, 255], (j * N + i) * 4);
+    }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(W.repeat[0], W.repeat[1]);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const bump = new THREE.CanvasTexture(c);
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(W.repeat[0], W.repeat[1]);
+  // the corner's shade: darker at the wall's foot (vertex colours up the wall)
+  const geo = new THREE.PlaneGeometry(W.w, W.h, 1, 24);
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) + W.h / 2 - W.below;
+    const k = 1 - W.corner * (1 - Math.min(1, Math.max(0, y / W.cornerH))) ** 2;
+    col.set([k, k, k], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const wall = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: W.color, map: tex, bumpMap: bump, bumpScale: W.bump, roughness: W.roughness, metalness: 0, vertexColors: true, envMapIntensity: W.env }));
+  // (its own environment map, so `env` scales it: the scene's environment ignores a material's envMapIntensity)
+  wall.material.envMap = cin.envMap;
+  // the bounce (BACK_WALL.bounce): a diffuse light from one point of the desk on this material only, at the lamp's level
+  const B = W.bounce;
+  const uFrom = { value: B.from.clone() };
+  const uGain = { value: 0 };
+  wall.material.onBeforeCompile = (sh) => {
+    sh.uniforms.uBounceFrom = uFrom;
+    sh.uniforms.uBounceGain = uGain;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWallW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWallW = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uBounceFrom;\nuniform float uBounceGain;\nvarying vec3 vWallW;')
+      .replace(
+        '#include <opaque_fragment>',
+        `{
+          vec3 toB = uBounceFrom - vWallW;
+          float dB = length(toB);
+          float nl = max(dot(inverseTransformDirection(normal, viewMatrix), toB / dB), 0.0);
+          outgoingLight += diffuseColor.rgb * vec3(${B.color[0].toFixed(3)}, ${B.color[1].toFixed(3)}, ${B.color[2].toFixed(3)}) * uBounceGain * nl * pow(dB, -${B.decay.toFixed(2)});
+        }
+        #include <opaque_fragment>`,
+      );
+  };
+  wall.material.customProgramCacheKey = () => 'try-back-wall';
+  // (frames render in any order: the level is read from the lamp as this frame's shot left it)
+  wall.onBeforeRender = () => {
+    uFrom.value.copy(B.from).applyMatrix4(wall.parent!.matrixWorld);
+    uGain.value = (B.gain * lampLevel()) / B.lampRef;
+  };
+  wall.position.set(0, W.h / 2 - W.below, W.z);
+  wall.name = 'try/back-wall';
+  return wall;
+}
 
 // ---------------------------------------------------------------- the set
 export class ChorusSet {
@@ -317,6 +433,7 @@ export class ChorusSet {
       S.room.target.position.copy(ZINE_ROOM.aim);
       R.add(S.room, S.room.target);
     }
+    if (BACK_WALL.on && cin.portrait) R.add(backWall(cin, () => S.lamp.intensity));
     S.copierFill = new THREE.PointLight('#CFFFE6', 0.8, 3, 1.6);
     S.copierFill.position.set(-0.4, 0.7, 0.3);
     R.add(S.copierFill);
