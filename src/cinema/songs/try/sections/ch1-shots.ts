@@ -270,6 +270,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.0015 });
       if (close) S.lamp.intensity = S3_CLOSE_LAMP;
     } else if (shot === 'S4') {
+      S.wallIn169();
       const C = S4_CAM[P];
       const ft = sub.frameT;
       const cutA = T.want - S4_CUT_LEAD, cutB = T.other - S4_CUT_LEAD;

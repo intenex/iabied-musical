@@ -110,12 +110,16 @@ export const ZINE_ROOM = {
  * edge (z = -1.5 m) and the top quarter to nearly half of the frame was flat black, ended by that straight edge, with a
  * typed strip floating in it: a letterboxed band. The desk now stands against a wall of dark painted plaster: the
  * lamp's own pool reaches its foot and falls off up it, the copier's cold fill and the rim graze it, and it has a
- * trowel's relief at two scales (a print, so it holds still). The strip is taped to a wall. 16:9 is untouched (the wall
- * is not built there). Before frame: `&backwall=0`.
+ * trowel's relief at two scales (a print, so it holds still). The strip is taped to a wall. 16:9 shows it only in the
+ * three shots with the same black band (S4's copier wide, the final's F4 and F7: `wide`, `wallIn169()`); every other
+ * 16:9 frame is as it was. Before frame: `&backwall=0`.
  */
 export const BACK_WALL = {
   /** false = no wall (`&backwall=0`) */
   on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('backwall') === '0'),
+  /** 16:9 sees it too, in the shots that ask with `wallIn169()` (S4, the final's F4 and F7: the copier wide and the
+   *  low shots of the counters, whose top band was the same black); false = 9:16 only */
+  wide: true,
   /** where it stands (m): just past the desk's far edge; how wide and tall; how far below the desk top it starts */
   z: -1.502,
   w: 9,
@@ -242,6 +246,9 @@ export class ChorusSet {
   counterL!: FtCounter;
   counterR!: FtCounter;
   page!: FtPage;
+  /** BACK_WALL (9:16 always; 16:9 where a shot calls wallIn169) */
+  wall?: THREE.Mesh;
+  private portrait = false;
   /** THE GAP continued off the pad across the desk (a glowing red strip) */
   deskLine!: THREE.Mesh;
   lamp!: THREE.SpotLight;
@@ -433,7 +440,11 @@ export class ChorusSet {
       S.room.target.position.copy(ZINE_ROOM.aim);
       R.add(S.room, S.room.target);
     }
-    if (BACK_WALL.on && cin.portrait) R.add(backWall(cin, () => S.lamp.intensity));
+    S.portrait = cin.portrait;
+    if (BACK_WALL.on && (cin.portrait || BACK_WALL.wide)) {
+      S.wall = backWall(cin, () => S.lamp.intensity);
+      R.add(S.wall);
+    }
     S.copierFill = new THREE.PointLight('#CFFFE6', 0.8, 3, 1.6);
     S.copierFill.position.set(-0.4, 0.7, 0.3);
     R.add(S.copierFill);
@@ -449,9 +460,16 @@ export class ChorusSet {
     this.page.update(t);
     // the room's wash is the zine shots' alone: off unless lampAt(true) turns it on this frame (frames render in any order)
     if (this.room) this.room.intensity = 0;
+    // the wall: 9:16 always; 16:9 only in a shot that asks this frame (wallIn169)
+    if (this.wall) this.wall.visible = this.portrait;
     this.page.lampLight.intensity *= Math.pow(CM, 1.8);
     this.counterL.update(t);
     this.counterR.update(t);
+  }
+
+  /** BACK_WALL in 16:9: this frame's shot looks over the desk's far edge (call after updateHeroes) */
+  wallIn169() {
+    if (this.wall) this.wall.visible = true;
   }
 
   /** the lamp over the desk or (the zine's shots) over the zine */
