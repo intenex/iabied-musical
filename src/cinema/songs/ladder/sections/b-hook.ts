@@ -22,6 +22,33 @@ export const DOLLAR_LAG = 0.35;
 /** the lone `??` in the black starts sputtering this long after "(boom)" ends (≈ when the choir note settles) */
 export const KEEP_LAG = 0.9;
 
+/**
+ * THE NIGHT BEHIND AND UNDER THE HOOKS' LADDER (sweep 10, round 6b; critic 4's "the lower quarter of the phone frame
+ * is black"). A hook's lens stands about 5 m over the roof and looks up a little, so the foot of a 9:16 frame lies
+ * under the horizon, past the foot platform: open air, and the city beyond it. The hooks drew neither: the far blocks
+ * were unlit boxes (the intro's skyline switched off at the cut into hook 1), and the lit boards had no glow in the
+ * wet air behind them (surfaces had it, the open sky did not). Two things of the night's own, per aspect (`p` = 9:16,
+ * `w` = 16:9):
+ *   skyline  ld-night `skyline` 0..1: the far blocks' windows lit in rows under the horizon, their roofs' tanks and
+ *            masts, the slow red beacons: the city the intro shows, now under the hooks too
+ *   air      ld-night `air`: the boards' and rungs' glow in the rain behind them, a soft skirt of their own colour
+ *            that dies away with distance and stands the far blocks in silhouette (the bridge's ring uses 7)
+ * `&hookfar=0` = the hooks as they were. QA: `&hookair=<n>` and `&hooksky=<0..1>` try a value without an edit.
+ */
+export const HOOK_FAR = { skyline: { p: 1, w: 1 }, air: { p: 16, w: 0 } };
+const hookFarQ = (key: string) => {
+  const sp = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  const q = sp ? sp.get(key) : null;
+  const v = q === null ? NaN : Number(q);
+  return { off: !!sp && sp.get('hookfar') === '0', v };
+};
+/** the hooks' `air` and `skyline` for night.update at this aspect */
+export function hookFar(portrait: boolean): { air: number; skyline: number } {
+  const a = hookFarQ('hookair'), k = hookFarQ('hooksky');
+  const base = a.off ? { air: 0, skyline: 0 } : { air: portrait ? HOOK_FAR.air.p : HOOK_FAR.air.w, skyline: portrait ? HOOK_FAR.skyline.p : HOOK_FAR.skyline.w };
+  return { air: isFinite(a.v) ? Math.max(0, a.v) : base.air, skyline: isFinite(k.v) ? Math.min(1, Math.max(0, k.v)) : base.skyline };
+}
+
 export interface HookPlan {
   /** the climber's first rung (before the first "Climb") */
   from: number;

@@ -8,7 +8,7 @@ import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { hit, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
-import { hookLadder, hookSteps, type HookPlan } from './b-hook.ts';
+import { hookLadder, hookSteps, hookFar, type HookPlan } from './b-hook.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { ease, dip, kickAt } from './cam.ts';
 
@@ -41,6 +41,10 @@ import { ease, dip, kickAt } from './cam.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** the shots that take b-hook's HOOK_FAR (the city's windows under the horizon, the boards' glow in the rain): the
+ *  frontal shots on the lit boards. The crane into the cloud, "In the dark", the tilt up, the black and the rack keep
+ *  their own night */
+const FAR_SHOTS = ['echo', 'step', 'list', 'trillion', 'x5'];
 /** the row tower this hook climbs (A's row: 0..7 left to right, 16 m apart) and the one that echoes "(climb)" */
 export const HERO_TOWER = 3;
 export const ECHO_TOWER = 4;
@@ -302,7 +306,7 @@ const section: CinemaSection = {
     if (id === 'dark') cloudLocal = dk.cloudLocal;
     else if (id === 'into') cloudLocal = INTO_CLOUD;
     else if (ft < T.climb[3]) cloudLocal = hero.topLit({ rungs: st.rungs }, ft) + 3.6;
-    night.update(cin, t, { frameT: ft, cloudBase: hero.local(0, cloudLocal, 0).y, blackout: 1 - boomAmbient(ft, T.boom, T.nobody2), haze: HAZE });
+    night.update(cin, t, { frameT: ft, cloudBase: hero.local(0, cloudLocal, 0).y, blackout: 1 - boomAmbient(ft, T.boom, T.nobody2), haze: HAZE, ...(FAR_SHOTS.includes(id) ? hookFar(cin.portrait) : {}) });
 
     const g = cin.grade;
     // in the black the eye opens up: only the sputtering `??` is there to see
