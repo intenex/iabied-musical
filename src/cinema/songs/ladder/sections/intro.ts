@@ -102,6 +102,23 @@ const LID = { s1: 1.7, s2: 1.7, s3: 2.2, s3b: 2.0, s5: 1.6, s6: 2.0 };
  *  under a glowing overcast; S5's lamp clicking on "blows" is still the reveal (several times brighter). S4 stays dark
  *  (the rungs strike out of the night) */
 const LID_LIGHT = { s1: 0.5, s2: 0.5, s3: 0.5, s4: 0, s5: 0.75, s6: 0.5 };
+/**
+ * S4 UNDER ITS NEIGHBOURS' NIGHT (sweep 10, round 6b; 13.6-21.2, both aspects). S4 was the one intro shot under a lid
+ * at 1 with no lid light and half the city's glow: three quarters of the frame was black round one blue rung box, the
+ * cans flat slabs, between S3b's lit lid and S5's. It now stands under the same overcast as the shots either side of
+ * it (S3b's lid, S1-S3's lid light, S5's glow): `lid` (ld-night `cloudLit`: the wet cans take the lid as a sheen with their seams, rivets and runs, the unlit
+ * glass numerals catch it, the lattice stands against a blue-black sky), `lidLight` (the lid's light on paint and
+ * steel) and `glow` (the city's sodium low on the horizon and in the far windows). The rungs still strike out of the
+ * dark: a struck tube is hundreds of times the lid. `&s4night=0` = S4 as it was (`LID` 1, `LID_LIGHT.s4`, `GLOW.s4`);
+ * QA: `&s4night=<lid>,<lidLight>,<glow>` tries other values without an edit.
+ */
+const S4_NIGHT = { lid: 2.0, lidLight: 0.5, glow: 3.6 };
+function s4Night(): { lid: number; lidLight: number; glow: number } {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('s4night') : null;
+  if (q === '0') return { lid: 1, lidLight: LID_LIGHT.s4, glow: GLOW.s4 };
+  const v = q ? q.split(',').map(Number) : [];
+  return v.length === 3 && v.every((x) => isFinite(x)) ? { lid: v[0], lidLight: v[1], glow: v[2] } : S4_NIGHT;
+}
 /** S1's key light (sweep 7): the electrician's caged work lamp (ld-signs WorkLamp) on a galvanised conduit post beside
  *  the transformer, on the house circuit, so it burns before the breaker throws: a low sodium key raking down across
  *  the transformer's stencilled face, its conduit, the puddle and the right end of AI CORP.'s can. `at` = the bulb
@@ -343,9 +360,10 @@ const section: CinemaSection = {
     camera(ctx, sub, shot);
     const s3b = shot === 3 && ft >= T.ladder - LADDER_SHOT.cut;
     const cloud = s3b ? CLOUD3B : [0, CLOUD.s1, CLOUD.s2, CLOUD.s3, CLOUD.s4, CLOUD.s5, CLOUD.s6][shot];
-    const lid = s3b ? LID.s3b : [1, LID.s1, LID.s2, LID.s3, 1, LID.s5, LID.s6][shot];
-    const lidLight = [0, LID_LIGHT.s1, LID_LIGHT.s2, LID_LIGHT.s3, LID_LIGHT.s4, LID_LIGHT.s5, LID_LIGHT.s6][shot];
-    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: cloud, glow: [0, GLOW.s1, GLOW.s2, GLOW.s3, GLOW.s4, GLOW.s5, GLOW.s6][shot], cloudLit: lid, lidLight, skyline: SKYLINE, cloudFine: s3b ? FINE : 0 });
+    const n4 = s4Night();
+    const lid = s3b ? LID.s3b : [1, LID.s1, LID.s2, LID.s3, n4.lid, LID.s5, LID.s6][shot];
+    const lidLight = [0, LID_LIGHT.s1, LID_LIGHT.s2, LID_LIGHT.s3, n4.lidLight, LID_LIGHT.s5, LID_LIGHT.s6][shot];
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: cloud, glow: [0, GLOW.s1, GLOW.s2, GLOW.s3, n4.glow, GLOW.s5, GLOW.s6][shot], cloudLit: lid, lidLight, skyline: SKYLINE, cloudFine: s3b ? FINE : 0 });
     const la = ctx.cin.portrait ? (lampInFrame() ? WORK_LAMP.pat : WORK_LAMP.patOff) : WORK_LAMP.at;
     lampRig.position.copy(la);
     lampPost.scale.y = la.y + postTop;
