@@ -1086,6 +1086,17 @@ const GRAZE_BAND = 0.35;
 const LEAF_CAP = 1.15;
 const LEAF_CAP_EASE = 0.3;
 /**
+ * THE CAPPED LEAF'S LANDING (sweep 10 round 6; round 4's owed 9:16 34.97): on a turn that passes `cap: true` (v1's
+ * turn back to the town, whose leaf lands face-on to the flame) the cap was eased off over the turn's last 2.5 frames
+ * (LEAF_CAP_EASE), just as the lagging free edge whips over square to the candle: the leaf went pale and the landed
+ * page was 10 of 255 darker one frame later in 9:16, where the leaf fills the frame. Such a leaf now keeps its cap to
+ * the landing, and the cap eases from LEAF_CAP down to `cap` x the open page's light between `from` and `to` of the
+ * turn (at 1.0 the leaf's last frame was 4 of 255 under the landed page). `?capland=0`: as before. Other turns (no
+ * `cap` option) are untouched
+ */
+const CAP_LAND = { from: 0.7, to: 0.95, cap: 1.06 };
+const CAP_LAND_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('capland') === '0';
+/**
  * A REAL PAGE TURN'S SHADE (sweep 10 round 4, the critic's defects 1 and 2; `?turn=0` on the studio URL is the before).
  * A lifted leaf stands between the candle and the far page for nearly the whole turn: its free edge trails the root
  * and whips over in the last two or three frames. With one hard shadow the page under the leaf was pure black
@@ -2111,8 +2122,13 @@ export class GdBook {
       // for photosensitivity, and darkening their near face made the riffle strobe more, 9:16 2.5 -> 3.0 a second)
       // (`cap: true` keeps it on a leaf lit through: a single slow turn whose leaf lands face-on to the flame, v1's turn
       // back to the town, burned pale for four frames and dropped as it landed, 9:16 34.83-34.97)
-      const capOn = (o.through ?? 0) > 0 && !o.cap ? 0 : LEAF_CAP;
-      const capK = Math.min(1, Math.sin(Math.PI * sh.u) / LEAF_CAP_EASE);
+      const landE = Math.min(1, Math.max(0, (sh.u - CAP_LAND.from) / (CAP_LAND.to - CAP_LAND.from)));
+      const landK = o.cap && !CAP_LAND_OFF ? landE * landE * (3 - 2 * landE) : 0;
+      const capOn = (o.through ?? 0) > 0 && !o.cap ? 0 : LEAF_CAP + (CAP_LAND.cap - LEAF_CAP) * landK;
+      // (CAP_LAND: a leaf that keeps its cap while lit through holds it to the landing and eases it down to the open
+      // page's own light, so the landed page is no darker than the leaf's last frame)
+      const hold = !!o.cap && !CAP_LAND_OFF && sh.u > 0.5;
+      const capK = hold ? 1 : Math.min(1, Math.sin(Math.PI * sh.u) / LEAF_CAP_EASE);
       const candleW = this.light.candle.getWorldPosition(new THREE.Vector3());
       const pageY = this.group.localToWorld(new THREE.Vector3(0, BOOK_SIZE.boardT + sampleProf(this.profR, W / 2).y, 0)).y;
       for (const m of [this.leafF.material, this.leafB.material] as THREE.MeshStandardMaterial[]) {
