@@ -104,6 +104,13 @@ const OFFICIAL = { x: 0.68, z: 0.24, yaw: -2.15, lean: 0.12 };
  *  card before. 9:16 never moved it; the SAFE shot keeps the old place (a longer line: at x 0.7 it ran off the frame) */
 const GAUGE_CARD = { x: 0.7, place: 0.9 };
 const AL_GCARD = typeof location === 'undefined' || !/[?&]algcard=0(&|$)/.test(location.search);
+/** (sweep 10, round 7) the SAFE shot's read-along in 16:9 ("So he washed his hands in gasoline for all the press,
+ *  "It's safe as can be!"", up for the shot's first second): low and right of centre like the GAUGE shot's, under his
+ *  sleeve and clear of his fist on the knob. `width` (of the frame's width) keeps it to two lines that end inside the
+ *  frame: at the kit's own width the first line ran off the right edge. It sat at mid height (place 0.6, x 0.775, three
+ *  short lines) across his forearm. `?alscard=0` (or `--q '&alscard=0'`) is the card before. 9:16 never moved it */
+const SAFE_CARD = { x: 0.69, place: 0.9, width: 0.5 };
+const AL_SCARD = typeof location === 'undefined' || !/[?&]alscard=0(&|$)/.test(location.search);
 const GAUGE_CAM = { d: 1.5, dP: 1.6, x: 0.155, y: -0.04, fov: 17, fovP: 23.4, push: 0.09, side: [-0.16, 0.08] as [number, number] };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands"). (sweep 9)
  *  0.45 -> 0.25 and BASIN_AFTER 0.22 -> 0.5: the film's one hard fact about the harm had 2.0 s for 12 words; now 2.55 s */
@@ -580,8 +587,9 @@ const section: CinemaSection = {
     if (!T) return { ...REEL };
     const s = shotAt(t).id;
     // the gauge shots in 16:9: the card clear of the gauge's needles and its knob. GAUGE (GAUGE_CARD): low, under his
-    // sleeve. SAFE: still to the right of the gauge at mid height (its first line is too long to sit beside his hand)
+    // sleeve. SAFE (SAFE_CARD): low too, held to two lines by its width
     if (s === 'gauge' && !ctx.cin.portrait && AL_GCARD) return { ...REEL, x: GAUGE_CARD.x, place: GAUGE_CARD.place };
+    if (s === 'safe' && !ctx.cin.portrait && AL_SCARD) return { ...REEL, x: SAFE_CARD.x, place: SAFE_CARD.place, width: SAFE_CARD.width };
     if ((s === 'gauge' || s === 'safe') && !ctx.cin.portrait) return { ...REEL, place: 0.6, x: 0.775, width: 0.39 };
     return { ...REEL };
   },
