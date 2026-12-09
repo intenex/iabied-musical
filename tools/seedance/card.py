@@ -52,7 +52,9 @@ def build_prompt(bible, shot):
     parts.append("Shot: " + shot["camera"])
     parts += shot["beats"]
     voices = " ".join(bible["voices"][v] for v in shot.get("voices", []))
-    parts += [(voices + " " if voices else "") + bible["sound"], bible["style"], bible["avoid"]]
+    # a set may bring its own light (bible["set_style"][<set>], e.g. the grey before dawn); otherwise the night look
+    style = bible.get("set_style", {}).get(shot.get("set"), bible["style"])
+    parts += [(voices + " " if voices else "") + bible["sound"], style, bible["avoid"]]
     return "\n\n".join(parts)
 
 
