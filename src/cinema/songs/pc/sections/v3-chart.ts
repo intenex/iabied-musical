@@ -82,6 +82,14 @@ export const CHART = {
 /** the tags riding on the pens' carriages, in the header band over the rail (canvas px: top of each pen's row, the chip's
  *  height, its type size): each pen says what it writes, and the viewer watches WHAT THEY CAN DO run away from HOW SMART */
 const TAG = { y: { blue: 316, red: 396 }, h: 68, size: 54 };
+/** NOTES CLEAR OF THE READ-ALONG (sweep 10 round 6; `&notes12=0` = before). The paper carries its own notes down the
+ *  window and under the lyric's plate: "2 MILLION YEARS AGO" stood half under it at 207.0, A LITTLE SMARTER on its top
+ *  edge and APES GET BY and the ape peeking out round it at 210.8. Now a pencilled note, the bracket and the doodles
+ *  fade out as the paper brings them down to the plate: gone when their foot is `l` (16:9) or `p` (9:16) of the frame's
+ *  height down from its top (just over the tallest plate of the shot), fading over the `soft` of the frame above that.
+ *  The two inked lines run on under the plate as before. v3.ts hands the chart the camera's view of the paper
+ *  (`Chart.screenY`) each frame. */
+export const NOTE_CLEAR = { on: flag10('notes12'), l: 0.725, p: 0.76, soft: 0.07 };
 const PX_PER_M = CHART.H / RM.chart.h;
 const PEN_ROW = RM.chart.penRows[0] * CHART.H;
 /** pen 1 (red) writes a few mm higher than pen 0 (A offsets the pens so they can pass) */
@@ -155,6 +163,8 @@ export class Chart {
   readonly c: CanvasRenderingContext2D;
   private notes: Note[] = [];
   private noteT: V3Times | null = null;
+  /** where a canvas row stands in the frame this frame (0 its top, 1 its foot); null = no fade (NOTE_CLEAR) */
+  screenY: ((canvasY: number) => number) | null = null;
   /** the aspect this frame is drawn for (set it before draw/feed): 9:16 takes CHART.fastFeedP */
   portrait = false;
 
@@ -306,10 +316,19 @@ export class Chart {
     trace((tt) => redPen(tt, T), CHART.inkRed, 1);
 
     // ---- the notes (they ride the paper)
+    // NOTE_CLEAR: how much of a mark whose foot is at canvas row `foot` is left as it nears the read-along's plate
+    const clear = this.portrait ? NOTE_CLEAR.p : NOTE_CLEAR.l;
+    const sy = NOTE_CLEAR.on ? this.screenY : null;
+    const left = (foot: number) => {
+      if (!sy) return 1;
+      const k = seg(sy(foot), clear - NOTE_CLEAR.soft, clear);
+      return 1 - k * k * (3 - 2 * k);
+    };
     for (const n of this.notes) {
       const y = this.yOf(n.at, t, n.pen) - n.img.canvas.height / 2;
       if (y > H || y + n.img.canvas.height < 0) continue;
-      revealHand(c, n.img, n.x, y, seg(t, n.t0, n.t0 + n.dur));
+      const a = left(y + n.img.canvas.height * 0.82);
+      if (a > 0.004) revealHand(c, n.img, n.x, y, seg(t, n.t0, n.t0 + n.dur), a);
     }
     // the bracket at the blue step (pen, on "little")
     {
@@ -318,7 +337,7 @@ export class Chart {
         const y = this.yOf(T.smarter9 + 0.35, t) + 34;
         const xa = vx(CHART.blue.x0) * W, xb = vx(CHART.blue.x0 + CHART.blue.step) * W;
         c.strokeStyle = CHART.inkBlue;
-        c.globalAlpha = 0.9;
+        c.globalAlpha = 0.9 * left(y);
         c.lineWidth = 3;
         c.beginPath();
         c.moveTo(xa, y - 14);
@@ -335,7 +354,10 @@ export class Chart {
       const K = CHART.type;
       const at = (tau: number, pen: number) => this.yOf(tau, t, pen);
       const u0 = seg(t, T.apes + 0.1, T.apes + 0.8);
-      if (u0 > 0) doodle(c, APE, vx(CHART.red.x0 + 0.1) * W, at(CHART.apesAt, 1) - K.doodle * 1.9, K.doodle * 1.05, u0, CHART.inkRed);
+      if (u0 > 0) {
+        const y = at(CHART.apesAt, 1) - K.doodle * 1.9;
+        doodle(c, APE, vx(CHART.red.x0 + 0.1) * W, y, K.doodle * 1.05, u0, CHART.inkRed, left(y + K.doodle * 0.9));
+      }
       const prev = [CHART.red.x0, ...CHART.red.climb];
       CLIMB_KEYS.forEach((k, i) => {
         const u = seg(t, T[k] + 0.12, T[k] + 0.62);
@@ -344,7 +366,7 @@ export class Chart {
         // SKIES' note takes that corner: its rocket flies above it
         const cx = i === 3 ? xb - W * 0.08 : (xa + xb) / 2;
         const cy = i === 3 ? at(T[k] + 0.32, 1) - K.doodle * 2.75 : at(T[k] + 0.03, 1) - K.doodle * 1.5;
-        doodle(c, CLIMB_DOODLES[i], cx, cy, K.doodle * (i === 3 ? 1.05 : 1), u, CHART.inkRed);
+        doodle(c, CLIMB_DOODLES[i], cx, cy, K.doodle * (i === 3 ? 1.05 : 1), u, CHART.inkRed, left(cy + K.doodle * 0.9));
       });
     }
 
@@ -455,7 +477,8 @@ const CLIMB_DOODLES: Stroke[][] = [
   ] as Stroke[]).map((p) => turn(p, 0.25)),
 ];
 /** draw a doodle's strokes centred on (x, y) at `s` px per unit, as far along as `u` (0..1): the pen takes them in turn */
-function doodle(c: CanvasRenderingContext2D, strokes: Stroke[], x: number, y: number, s: number, u: number, ink: string) {
+function doodle(c: CanvasRenderingContext2D, strokes: Stroke[], x: number, y: number, s: number, u: number, ink: string, alpha = 1) {
+  if (alpha <= 0.004) return;
   const len = (p: Stroke) => p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
   const total = strokes.reduce((a, p) => a + len(p), 0);
   let left = total * clamp01(u);
@@ -465,7 +488,7 @@ function doodle(c: CanvasRenderingContext2D, strokes: Stroke[], x: number, y: nu
   c.lineWidth = CHART.type.doodleLine;
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  c.globalAlpha = 0.94;
+  c.globalAlpha = 0.94 * alpha;
   for (const p of strokes) {
     if (left <= 0) break;
     c.beginPath();

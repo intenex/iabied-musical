@@ -10,7 +10,7 @@ import { ARM } from '../../../heroes/pc-hand.ts';
 import { V3 } from '../copy.ts';
 import { PC } from '../palette.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
-import { Chart, ChartMarks, CHART } from './v3-chart.ts';
+import { Chart, ChartMarks, CHART, NOTE_CLEAR } from './v3-chart.ts';
 import { drawRace } from './v3-race.ts';
 import { fontsReady } from './e-art.ts';
 import { Specimen } from './v3-grown.ts';
@@ -185,6 +185,11 @@ const AP_OFF = 0.0018;
 const HOOK_ARRIVE = 0.3;
 const THROW_LEAD = 0.12;
 const AI_DIE = 0.1;
+/** S7b, the throw as a pull (sweep 10 round 6; `&throw12=0` = before). It ran 0.44 s on a minimum-jerk curve, whose
+ *  middle is steep: the hand crossed most of the lever's arc in four or five frames, a snap on the film's last action.
+ *  Now it starts `lead` s before "Shut", is home `past` s after "down" (0.98 of the way on the word, where the AI dies)
+ *  and takes a sine ease, a third slower at its fastest */
+const THROW12 = { on: flag10('throw12'), lead: 0.17, past: 0.05 };
 /** S7: the forearm's world direction (wrist → elbow): from the operator standing in front (S7a), a little to the
  *  left of OFF (S7b); during the throw the arm follows the lever this much (the rest is the wrist bending) */
 const ARM_A = V(0.36, 0.02, 0.93);
@@ -364,7 +369,8 @@ function roomState(t: number, T: V3Times, ft: number): RoomState {
 }
 
 /** OFF's throw (0 up … 1 down): starts on "Shut", home just before "down" */
-const offThrow = (t: number, T: V3Times) => minJerk(seg(t, T.shut - THROW_LEAD, T.down - 0.02));
+const offThrow = (t: number, T: V3Times) =>
+  THROW12.on ? 0.5 - 0.5 * Math.cos(Math.PI * seg(t, T.shut - THROW12.lead, T.down + THROW12.past)) : minJerk(seg(t, T.shut - THROW_LEAD, T.down - 0.02));
 /** the AI's death (0 alive … 1 dark): on "down" */
 const aiDead = (t: number, T: V3Times) => seg(t, T.down - 0.02, T.down - 0.02 + AI_DIE);
 
@@ -529,6 +535,22 @@ function frameAt(cin: Cinema, c: THREE.Vector3, w: number, h: number, dir: THREE
   const D = dir.clone().normalize();
   const target = c.clone().add(V(0, -low * d * tv, 0));
   return { pos: target.clone().addScaledVector(D, d), target, fov, aperture: ap };
+}
+
+/** S4b: where a row of the chart's canvas stands in the frame at t (0 the frame's top, 1 its foot), through the shot's
+ *  own camera: the chart fades its notes out as they near the read-along's plate (v3-chart.ts NOTE_CLEAR) */
+function chartScreenY(ctx: SectionCtx, st: St, t: number): (canvasY: number) => number {
+  const v = camera(ctx, st, { t, frameT: t } as SubFrame);
+  const c = st.room.anchor('chart');
+  const C = RM.chart;
+  const fwd = v.target.clone().sub(v.pos).normalize();
+  const right = fwd.clone().cross(V(0, 1, 0)).normalize();
+  const up = right.clone().cross(fwd);
+  const tv = Math.tan((v.fov * Math.PI) / 360);
+  return (canvasY) => {
+    const d = V(c.x, c.y + C.h / 2 - (canvasY / CHART.H) * C.h, c.z).sub(v.pos);
+    return 0.5 - (0.5 * d.dot(up)) / (d.dot(fwd) * tv);
+  };
 }
 
 function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
@@ -718,6 +740,7 @@ const section: CinemaSection = {
     if (sh === 'S5b') st.plans.draw(t, T);
     if (sh === 'S4b') {
       st.chart.portrait = ctx.cin.portrait;
+      st.chart.screenY = NOTE_CLEAR.on ? chartScreenY(ctx, st, t) : null;
       st.chart.draw(t, T);
       room.chart.refresh();
       st.marks.draw(t, T);
