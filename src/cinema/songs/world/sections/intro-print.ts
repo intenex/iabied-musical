@@ -26,12 +26,23 @@ import type { IntroTimes } from './intro-time.ts';
 // ---------------------------------------------------------------- tweakables (seconds unless noted)
 /** the sheet's scale on screen: on the bench at the start, during the passes, and finished */
 export const SHEET = { start: 0.72, passes: 0.935, full: 1 };
+/**
+ * THE FIRST FIVE SECONDS (sweep 10, round 6). The sheet lay blank for two seconds, the wire was three hairlines by
+ * 2.5 s, and the title strip that tells a stranger this is a series of prints came at 8.4 s: in 9:16 an empty page.
+ * Now the sheet is in registration by 0.7 s, the wire starts on the piano's first note (0.76 s), the border and the
+ * title strip print with it (the strip is whole by 2.4 s), the poles and the swallows follow on the next beats, and
+ * the land's key lines draw slowly from 4.3 s to the spoken line. Nothing is added: the same parts, sooner.
+ * `?wdintro=0` shows the old timing (FIRST.old).
+ */
+const FIRST_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdintro') === '0';
 /** the sheet is laid down and slides into registration */
-export const LAY = [0.0, 1.3] as const;
-/** key-block parts: [start, end] (each start snaps to the nearest beat of the recording) */
-export const KEY_T = { keyWire: [1.5, 4.4], keyPoles: [4.2, 5.6], keyBirds: [5.6, 7.6], keyLand: [7.2, 9.4] } as const;
-/** the cartouche and margin print with the key block; the camera moves in from "one" to "ending" end */
-export const CART_AT = [8.4, 9.6] as const;
+export const LAY = FIRST_OLD ? ([0.0, 1.3] as const) : ([0.0, 0.7] as const);
+/** key-block parts: [start, end] (each start snaps to the nearest beat of the recording: 0.76, 1.65, 2.54, 3.43, 4.32 ...) */
+export const KEY_T = FIRST_OLD
+  ? ({ keyWire: [1.5, 4.4], keyPoles: [4.2, 5.6], keyBirds: [5.6, 7.6], keyLand: [7.2, 9.4] } as const)
+  : ({ keyWire: [0.76, 3.66], keyPoles: [2.54, 3.94], keyBirds: [3.43, 5.43], keyLand: [4.32, 9.3] } as const);
+/** the cartouche and margin print with the key block (the margin starts 0.6 s before the cartouche); the camera moves in from "one" to "ending" end */
+export const CART_AT = FIRST_OLD ? ([8.4, 9.6] as const) : ([1.2, 2.4] as const);
 /** the seal stamps this long after "prediction" ends */
 export const SEAL_LAG = 0.05;
 /** the baren comes in this long after the spoken line ends (snapped to the piano's beat; the seal stamps first) */
