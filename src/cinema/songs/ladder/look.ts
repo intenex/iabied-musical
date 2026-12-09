@@ -46,6 +46,9 @@ export const FRAME_ROOM = 64;
 
 export const CLIMB: LyricLook = {
   frameRoom: FRAME_ROOM,
+  // an older line and its panel hold still until the cut (the kit's `holdToCut`, docs/09-lyrics.md): without it the
+  // panel lifted and grew a row on the old shot for the 0.2 s before a section's cut (68.57-68.63, 124.73-124.77)
+  holdToCut: true,
   voices: {
     spoken: { font: 'display', theme: 'enamel' },
     lead: { font: 'tube', theme: 'neon' },
