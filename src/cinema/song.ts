@@ -175,11 +175,13 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
     // (`at`: the same section's look at another time, and whether that section is the one on screen then, so a line is
     // drawn only where it's sung: kit/lyrics.ts PLACE_HOLD. The clock moves to that time and back: sectionAt and the
     // hooks read it)
-    const at = (sid: string) => (tt: number): LyricLook => {
+    // (`of`: the look a line of that section wears then: its own section's, or the one on screen's when it has no module)
+    const at = (sid: string) => (tt: number, of?: string): LyricLook => {
       try {
         clock.at(tt);
         const on = def.sectionAt ? def.sectionAt(clock, tt) : clock.section.id;
-        return { ...lookOf(sid, tt), offScreen: on !== sid };
+        const s = of === undefined ? sid : mods.has(of) ? of : on;
+        return { ...lookOf(s, tt), offScreen: on !== s };
       } finally {
         clock.at(t);
       }

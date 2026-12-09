@@ -249,10 +249,13 @@ export class LiveLyrics {
       const owned = sid === id ? (l: TimedLine) => l.section === id || !this.mods.has(l.section) : (l: TimedLine) => l.section === sid;
       try {
         // (`at`: the section's look at another time, from the same table, as the films draw: kit/lyrics.ts PLACE_HOLD)
-        const at = (tt: number): LyricLook => {
+        // (`of`: the look a line of that section wears then, as song.ts has it)
+        const at = (tt: number, of?: string): LyricLook => {
           const ff = Math.max(0, Math.floor(tt * looks.fps + 1e-4));
           const kk = runAt(tr.onScreen as unknown as Run[], ff);
-          return { ...this.lookAt(sid, ff), offScreen: (kk !== undefined ? tr.onScreen[kk][1] : id) !== sid };
+          const on = kk !== undefined ? tr.onScreen[kk][1] : id;
+          const s = of === undefined ? sid : this.mods.has(of) ? of : on;
+          return { ...this.lookAt(s, ff), offScreen: on !== s };
         };
         drawLyrics(cin, clock, t, { ...this.lookAt(sid, f), at }, owned);
       } catch (e) {

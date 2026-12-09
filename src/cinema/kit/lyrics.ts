@@ -152,7 +152,11 @@ export interface LyricLook {
    * is as before (the rise is as far along as it was). For a line whose successor belongs to the next section and
    * arrives on that section's cut (No. 17's "...Nobody can do that sum" under the loop's "Maybe the next rung's...":
    * the plate rose and grew a row over the three frames before the cut, 124.70-124.77, and at 68.57-68.63). Word timing
-   * is untouched. Opt-in; off by default, and then nothing changes. (QA: `?holdtocut=1` turns it on for every look.)
+   * is untouched. Not across a section's cut that leaves the read-along where it is when nothing arrives on the cut (the
+   * older line is still up after it; the next section's look puts the newer line on the same ground in the same place:
+   * place, x, theme, font, scale; and that look is `clearFirst`, so the newer line waits for the older one): there the
+   * rise is one move that runs through the cut, and it is left alone (No. 13's verse slip at the foot, 23.10-23.20).
+   * Opt-in; off by default, and then nothing changes. (QA: `?holdtocut=1` turns it on for every look.)
    */
   holdToCut?: boolean;
   /**
@@ -191,8 +195,11 @@ export interface LyricLook {
    * its read-ahead waits for the look's last change before its first word (a cut: No. 01's "Don't have to see it
    * coming..." used to ghost in at the foot of the old shot over "(Easy, easy call)" and jump to the top at the cut,
    * 46.15), and it leaves by the look's first change after its last word, instead of jumping with it.
+   * `section`: the look a line of that section wears at t instead (its own section's; the one on screen's when its
+   * section has no module), and whether that look's section is on screen then: how `holdToCut` knows where a line of
+   * the next section will arrive.
    */
-  at?: (t: number) => LyricLook;
+  at?: (t: number, section?: string) => LyricLook;
   /** set on a look `at` returns, never by a section: this look's section isn't the one on screen then (a section's cut
    * counts as a change of place for PLACE_HOLD: a line goes with its own section's shot, and the next section's read-ahead
    * waits for that section's: No. 13's verse slip used to ride into the next shot over the incoming line, 23.27-23.55) */
@@ -943,7 +950,25 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // holdToCut (opt-in): no lead-in while this call's look isn't yet the one the newer line arrives in (its section's cut,
   // or a change of place, inside the lead-in): the older line holds still to the last frame of its shot. From the newer
   // line's arrival on, nothing differs: the rise is timed from its window as before
-  const heldToCut = (l: TimedLine, w: Win) => (look.holdToCut || HOLD_TO_CUT_ALL) && !!look.at && t < w.appear && !sameAnchor(anchorAt(l, t), anchorAt(l, w.appear));
+  // (round 7: but not across a section's cut that leaves the read-along where it is, when nothing arrives on that cut.
+  // That is: the older line is still up after the cut; the look it is sung in now and the look the newer line arrives in
+  // (each its own section's, each on screen at its time) give the two lines one ground in one place (place, x, theme,
+  // font, scale); and the newer line's look is `clearFirst`, so it comes in only once the older line has cleared. The
+  // rise is then one move that runs through the cut. Held, the line stood still to the cut and made 70 % of the rise in
+  // the cut's one frame, for a line that was not there yet: No. 13's verse slip at the foot, 23.10-23.20, the words
+  // 120 px up and the slip a row taller in one frame. Still held: a line that goes on the cut; a hand-over to another
+  // ground (No. 17's gold chant to its white rap, 56.43); and a stacked hand-over, where the newer line arrives on the
+  // cut itself and the jump is part of the cut (No. 17 in 9:16, 68.57-68.63: looked at both ways in round 7))
+  const sameAcrossCut = (i: number, w: Win) => {
+    const [o, n] = [leads[i - 1], leads[i]];
+    if (!o || o.section === n.section || goneAt(i - 1) <= w.appear + EXIT_MIN) return false;
+    const [lo, ln] = [look.at!(t, o.section), look.at!(w.appear, n.section)];
+    if (!ln.clearFirst) return false;
+    const [a, b] = [anchorOf(lo, o), anchorOf(ln, n)];
+    return !a.off && !b.off && sameAnchor(a, b);
+  };
+  const heldToCut = (i: number, l: TimedLine, w: Win) =>
+    (look.holdToCut || HOLD_TO_CUT_ALL) && !!look.at && t < w.appear && !sameAnchor(anchorAt(l, t), anchorAt(l, w.appear)) && !sameAcrossCut(i, w);
   const active = (arr: TimedLine[], mine: boolean) =>
     arr
       .map((l, i) => {
@@ -963,7 +988,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         placeHold(l, w, !(arr === leads && plan(i)), !(arr === leads && plan(i + 1)));
         return { l, w };
       })
-      .filter(({ l, w }, i) => t >= w.appear - (arr === leads && stacksOn(i, w) && !heldToCut(l, w) ? STACK_LEAD : 0) && t <= w.vanish && (!mine || !only || only(l)));
+      .filter(({ l, w }, i) => t >= w.appear - (arr === leads && stacksOn(i, w) && !heldToCut(i, l, w) ? STACK_LEAD : 0) && t <= w.vanish && (!mine || !only || only(l)));
   // every lead on screen (whoever draws it), so a line can make room for its successor
   const leadAll = active(leads, false);
   // this call's lead lines that faded within SLIP_SETTLE: they size the scrim's width (only) as it eases back
