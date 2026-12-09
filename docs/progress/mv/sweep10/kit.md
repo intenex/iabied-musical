@@ -4,10 +4,24 @@ Film builders may not edit the kit, so their records hold wishes ("Shared wishes
 
 ## RESUME HERE
 
-- **Done and gated (round 6):** four opt-in look options, all off by default (`holdToCut`, `wholeByFirst`, `echoHoldsSwap`, `scrim`: see the table and the log), and one bug fix that changes no frame (the neon tube's pen). No film file is touched: the opt-in lines below are for the films' own builders or the lander.
-- **Verified:** see each item's "proof" line. **Not verified:** any option in ja or zh-Hans (the code path is the same; line breaks differ, so a film that opts in reruns its language gates as for any lyric change); a release render; flashmeter on the changed ranges.
-- **Next, in order:** (1) apply the opt-in lines (table below) in the films' branches and render their `changed:` ranges; (2) once No. 17 has merged the kit, `pinHudPen` in `src/cinema/heroes/ld-night.ts` can go (see item 3 for the one check to run); (3) the wishes left, ranked at the end.
-- **Exact next command** (which frames an option changes in a film, both aspects, no GL, about 4 minutes): `bash tools/mvqa/kitflag.sh 5520 holdtocut <video-id>` from the worktree whose dev server is on 5520.
+- **Round 7 (2026-12-09), in order:** (1) `wholeByFirst` waits for an older line carried into the new place: DONE and gated, 7c8ee4939. (2) `holdToCut` across a cut that leaves the read-along in place: see "Round 7 log" for its state. (3) No. 08's `scrim` opt-in: only with 40 calls left.
+- **Land-ready:** the `Gated head:` line and the per-film `changed:` lines are under "Round 7: gated head and changed ranges", just below. They are rewritten after every gated item.
+- **How the ranges were measured:** `bash tools/mvqa/kitdiff.sh dump 5520 <dir> gold-3d try-3d ladder-3d` on the old kit and on the new (the kit's own per-frame record of every panel and line, no GL; en, ja, zh-Hans; 1920x1080 and 1080x1920), then `bash tools/mvqa/kitdiff.sh diff <old-dir> <new-dir>`. The dumps of this round are in `out/review/mv10/kit/r7/dump/` (`base`: the round's start, cb53d8a79; `i1`: after item 1).
+- **Exact next command** (after any kit edit, from this worktree with its dev server on 5520; about 2 to 4 minutes a dump while the release lanes run): `bash tools/mvqa/kitdiff.sh dump 5520 out/review/mv10/kit/r7/dump/<name> gold-3d try-3d ladder-3d && bash tools/mvqa/kitdiff.sh diff out/review/mv10/kit/r7/dump/base out/review/mv10/kit/r7/dump/<name>`
+
+## Round 7: gated head and changed ranges
+
+Gated head: 7c8ee4939 (item 1). Gates: `npx tsc --noEmit -p .` clean; the lyric layer of Nos. 13, 15 and 17 dumped in en, ja and zh-Hans and both aspects (18 dumps) and of Nos. 14 and 19 in en (4 dumps), old kit against new; five 1920x1080 frames of Nos. 14 and 19 md5-identical (below). No independent gater has run; no textfit run (no line's layout, wrap or word timing changes: the dump's boxes are the same outside the ranges below).
+
+### No. 15 (`gold-3d`), from `wholeByFirst` in `BOOK`
+changed: 16:9, en, ja and zh-Hans (the same frames in each): 31.67-31.93
+changed: 9:16, en, ja and zh-Hans (the same frames in each): 31.67-31.93, 77.63-77.77, 165.20-165.30
+
+### No. 13 (`try-3d`)
+changed: none, measured (en, ja, zh-Hans; both aspects; 5400 frames each, 0 differ)
+
+### No. 17 (`ladder-3d`)
+changed: none, measured (en, ja, zh-Hans; both aspects; 6217 frames each, 0 differ)
 
 ## Opt-in lines for film files (not applied here)
 
@@ -21,6 +35,20 @@ Film builders may not edit the kit, so their records hold wishes ("Shared wishes
 | No. 08 | `src/cinema/songs/stick/look.ts`, in `VOICES` and `VOICES_ON_PAPER` | `holdToCut: true,` | not walked (the walk was cut for time): run `kitflag.sh 5520 holdtocut stick-3d`; its record names 43.97 |
 
 Any other film: run `kitflag.sh` with the flag first; the ranges it prints are the film's `changed:` lines.
+
+## Round 7 log (2026-12-09)
+
+Strips and frames: `out/review/mv10/kit/r7/` (each strip is eight frames, left to right then down, a frame apart). Dumps: `out/review/mv10/kit/r7/dump/`. Tools: `tools/mvqa/kitdiff.sh` (new), `tools/mvqa/lyricswaps.mts --dump full` (new: the kit's whole per-frame record as JSON).
+
+### 1. `wholeByFirst` waits for an older line carried into the new place, 7c8ee4939
+
+- **In the picture first** (No. 15, 9:16, 540x960, and the dump): real, and in three places, not two. `g15-77-before.jpg` (77.600-77.833): from the cut at 77.63 "Stop every alchemist from trying, you included, tonight!" and "The elders never agree on a thing! And think of the cost!" lie on one scroll, both strong, for five frames. `g15-165-before-top.jpg` (165.133-165.367): "Ten or twenty percent?!" jumps from the foot to the top on the cut at 165.20 and "Only crazy people say it's more!" stands over it for four frames. And in BOTH aspects at 31.67-31.77 (`g15-31-before-169.jpg`, 31.633-31.900): "And if you fail?" is printed over the second row of "I'm close! I'm so close! I can feel it in my bones!", then stands alone on that line's two-row scroll for a frame. Round 6's list did not have this one: `wholeByFirst` does not change it, the overprint is older than the option.
+- **Why:** all three are the same hand-off. The look moves the scroll on a cut that falls just before the older line's last word ends (77.62 against 77.67; 165.18 against 165.21; 31.65), so the kit takes the older line for one sung across the move and carries it into the new place for its last frames (its last word's end + 0.1 s). The newer line is held to the same move (`PLACE_HOLD`), and a held line skips `clearFirst`'s wait, because the older line is taken to have stayed behind. The two voices' scrolls are different panels, so the hand-off is in place (`crossIn`: the older line does not rise). In 16:9 at 77.6 and 165.2 the scroll moves by less than `PLACE_HOLD.tol` or not at all, the newer line is not held, and it waits: that is why 16:9 was clean there.
+- **The fix** (in the option's own block, so only a look with `wholeByFirst` changes): a held line whose hand-off is in place (`crossIn`) waits until the line before it has gone (`goneAt`: that line's window as `active` times it, from the two lines' windows, never from what is on screen at t), then comes in whole, or over the time it has left before its first word. `leaveOf` is `holdOf`'s leave, moved into a function of its own so `goneAt` uses the same rule (no frame changes from the move: every dump outside the ranges is identical).
+- **After, looked at:** `g15-77-after.jpg`: the black scroll holds, fades with its words at 77.70-77.77, the red scroll is whole at 77.80 (now the same as 16:9). `g15-165-after-top.jpg`: "Ten or twenty percent?!" alone at the top, fading 165.20-165.30, "Only crazy people say it's more!" whole at 165.33. `g15-31-after-169.jpg` and `g15-31-after-916.jpg`: the red scroll fades alone 31.67-31.73, nothing at 31.77, "And if you fail?" fades in on its own scroll at 31.80-31.93 and is whole by "And" (31.94). Each is clearly better than its before.
+- **Every language and aspect, by the dump:** the frames that differ are the same in en, ja and zh-Hans (the three share line times; only the words differ). A count of frames in which two lines' ink boxes overlap with both over 0.25 strong (`over.py` in the session's scratchpad: a few lines of Python over the dump): before, 9:16 9 frames (31.70-31.73, 77.63-77.73, 165.20-165.27) and 16:9 2 frames (31.70-31.73) in each language; after, none in any of the six.
+- **Films without the option:** Nos. 13 and 17 dumped in three languages and both aspects, Nos. 14 and 19 (both `clearFirst` films, No. 19 with the same kind of hand-off between two looks' panels) in en and both aspects: 0 frames differ in all 22 dumps. md5 of the 1920x1080 PNG before and after: No. 14 `pc-3d` 92.900, 116.900; No. 19 `life-3d` 160.800, 162.867, 194.633: all five identical (`before/id.md5`, `after1/id.md5`).
+- **Left as it is, the film's own choice:** at 165.20-165.30 in 9:16 the older line still jumps from the foot to the top for its last four frames (as it did before round 6: the cut to the note shot falls 0.03 s before "percent?!" ends). The film can keep it at the foot: in `src/cinema/songs/gold/sections/rocket.ts`, `lyrics()`, the 9:16 note-shot line, `t >= T.crazy - RCUT.crazy` becomes `t >= Math.max(T.crazy - RCUT.crazy, T.percent2End + AFTER_LINE)`. Then the older line fades at the foot through the cut (one frame of it, about 30 % strong, on the note shot) and the newer one is whole at the top at 165.23, three frames sooner. Not tried.
 
 ## Round 6 log (2026-12-09)
 
@@ -90,6 +118,6 @@ One kit state gave both versions, No. 02 sets none of the new options, and with 
 7. **`holdToCut` as the kit's default.** Every film walked so far shows the rise before a cut (Nos. 13 and 17 here; Nos. 08 and 13's records). Turning it on for all would change those frames in all 19 films at once, so it stays opt-in until a full re-render.
 8. **`wholeByFirst` for a backing echo** (it covers lead lines only).
 
-Gated head: f4aab370b (kit code and docs; this record is the commit after it). Gates: `npx tsc --noEmit -p .` clean before each commit; the 8-frame set identical to the base on this head; No. 17's 13 frames identical across the pen fix. No independent gater has run.
+Round 6 gated head (landed in round 6, on `origin/mv9-base`): f4aab370b (kit code and docs; this record is the commit after it). Gates: `npx tsc --noEmit -p .` clean before each commit; the 8-frame set identical to the base on this head; No. 17's 13 frames identical across the pen fix. No independent gater has run.
 
-changed: nothing until a film turns an option on (all four options are off by default; the pen fix changes no frame). Once on, the English ranges are in "Opt-in lines for film files" above; ja and zh-Hans have the same shots at their own line times.
+Round 6, changed (landed): nothing until a film turns an option on (all four options are off by default; the pen fix changes no frame). Once on, the English ranges are in "Opt-in lines for film files" above; ja and zh-Hans have the same shots at their own line times.
