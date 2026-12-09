@@ -6,7 +6,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, lerp, clamp01 } from '../../../kit/anim.ts';
 import { accent } from '../../../heroes/ps-talk.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, layFilmLook, r3On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r6On } from '../look.ts';
 import { PS } from '../palette.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, canoeCard, templeCard, glyphCard, type FigureKind } from '../../../heroes/ps-codex.ts';
@@ -186,6 +186,12 @@ function shipToWorld(S: State, p: THREE.Vector3Like) {
   return new THREE.Vector3(p.x, p.y, p.z).applyMatrix4(S.ship.group.matrixWorld);
 }
 
+/** round 6 (`&r6shins=0` shows the before), 16:9: S5's read-along ("Count the warriors it could carry, / sister, we
+ *  have more upon the sand") stands on the open sand under the tally board, right of the front warrior's feet and left
+ *  of the board's stake (centred, it ran across his shins). `x`: the block's centre as a share of the frame's width;
+ *  `scale`: a little smaller, so it still fits between his foot and the stake at the end of the push (38.0) */
+const R6_SHINS = r6On('shins');
+const S5_LYRIC = { x: 0.635, scale: 0.92 };
 const section: CinemaSection = {
   async setup(ctx) {
     layFilmLook(ctx.cin); // the film's shared look (sweep 10): ../look.ts FILM_LOOK
@@ -393,7 +399,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!S) return { ...VOICES };
     const s = shotAt(S.T, t);
-    if (s === 'S5') return { ...VOICES, place: P ? 0.86 : 0.88, width: P ? 0.9 : 0.8 };
+    if (s === 'S5') return { ...VOICES, place: P ? 0.86 : 0.88, width: P ? 0.9 : 0.8, ...(P || !R6_SHINS ? {} : S5_LYRIC) };
     if (s === 'S6') return { ...VOICES, place: P ? 0.86 : 0.86 };
     return { ...VOICES, place: P ? 0.84 : 0.86 };
   },

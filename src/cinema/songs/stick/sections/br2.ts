@@ -13,7 +13,7 @@ import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { slam, InkPrint, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
 import { artReady } from '../../../heroes/hc-art.ts';
-import { VOICES, layFilmLook, r3On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r6On } from '../look.ts';
 import { BR1, BR2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { br2Times, type Br2Times } from './br2-time.ts';
@@ -180,6 +180,11 @@ const F_LAMP = { intensity: 10, angle: 0.8, at: [-0.4, 2.8, 1.8], aim: [0, 0, 0.
  *  light, free there), so the paper continents and their paint read while the key keeps the envelope / the ship the
  *  brightest thing (sweep 7: a black ocean with thin gold coasts) */
 const MAP_WASH = { intensity: 7, angle: 0.85, penumbra: 1 };
+/** round 6 (`&r6map=0` shows the before): the wash stays on over the chart in C, D, E and F, hung over the station the
+ *  camera looks at (B keeps it over the chart's centre), at this share of MAP_WASH per shot (0 = off, as it was: the
+ *  phone row, the wallet and the post stood on black, the lower 45% of the 9:16 frame empty). The cards stay the
+ *  brightest things (their paper has a knee); above about 2.5 the chart goes evenly brown and C's warm pool is lost */
+const MAP_WASH_K: Record<string, number> = r6On('map') ? { B: 1, C: 1.8, D: 1.8, E: 2.2, F: 1.5 } : { B: 1 };
 /** F: the fans round the post */
 const FAN_N = 26;
 /** G: the line from the mind arrives in the dark head on "hits" + LINE_LAG, travelling LINE_DUR */
@@ -355,9 +360,9 @@ interface Cam {
   focus?: number;
 }
 /** the chart's wash (MAP_WASH, hung at F_LAMP's place) on the body light, at k (0 = off) */
-function mapWash(st: DiagramStage, k: number) {
+function mapWash(st: DiagramStage, k: number, over?: THREE.Vector3) {
   const M = STAGE.map;
-  const mc = V(M.x, st.ground(M.x, M.z), M.z);
+  const mc = over ? V(over.x, st.ground(over.x, over.z), over.z) : V(M.x, st.ground(M.x, M.z), M.z);
   W.bodyLight.intensity = MAP_WASH.intensity * k;
   W.bodyLight.angle = MAP_WASH.angle;
   W.bodyLight.penumbra = MAP_WASH.penumbra;
@@ -870,8 +875,8 @@ const section: CinemaSection = {
       st.aimKey(st.at(1.4, 2.3, 2.4).lerp(ll(PLACE.veracruz, 1.6).add(V(-0.5, 0, 1.2)), u), st.at(0.1, 0.8, 0).lerp(ll(PLACE.veracruz, 0.05), u), lerp(20, 5, u), lerp(0.36, 0.42, u), 0.85);
     } else {
       // over the map: a warm pool on the station the camera looks at
-      mapWash(st, s === 'B' ? 1 : 0);
       const focus = camFor(ctx, s, t, sub.frameT).tgt;
+      mapWash(st, MAP_WASH_K[s] ?? 0, s === 'B' ? undefined : focus);
       if (s === 'F' && sub.frameT < T.and - F_CUT_LEAD) {
         // the wide over the world: the lamp opens to the whole chart
         const M = STAGE.map;

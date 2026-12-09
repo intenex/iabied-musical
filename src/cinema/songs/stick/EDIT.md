@@ -525,3 +525,21 @@ Recipes (round 4):
 - **The card's place on a phone:** `G_CARD_P` (its foot, forge-local metres; the smith stands at x -0.85). If you move it, check 110.5, 112.9 and 115.7 in 9:16: the card's left edge and the hearth must both stay inside.
 - **The diorama's set:** `FORGE_ROOM.set` (`wall` [x0, x1, top], `floor` [x0, x1, z0, z1]); `wall`'s top is v2a's 5 m so the cut shows no edge in 9:16.
 
+
+## Sweep 10 round 6 (2026-12-09): the black frames that were left
+
+Each change has a flag that shows the before: `&r6<name>=0` on the studio URL (`--q '&r6sand=0'` on `render/frames.ts`), or `&r6=0` for all of them (`r6On()` in `look.ts`).
+
+| flag | time | aspect | what changed | file · constants |
+|---|---|---|---|---|
+| `sand` | 86.3-91.4 | both | the chorus pull-back's beach is moonlit: a cool moon from the sea rakes the sand's creases and throws the two standing figures' long shadows toward the lens, rising a little as the fire gutters, so the warm circle shrinks on a cold beach, not into black (over half of the 9:16 frame was black) | `sections/ch1.ts` · `S6_MOON` (`k` [at the cut, at the end], `dir`, `at`, `box`) |
+| `cut` | 91.4-92.1 | both | the cut into the forge lands on a lit room: the hearth already burns at 0.55 on the first frame and swells to full (from 0 the first frames were black: a dip to black between two lit shots) | `sections/v2a.ts` · `HEARTH_FROM` (with `HEARTH_UP`) |
+| `map` | 184.1-199.8 | both | bridge 2's cards stand on a lit chart, not on black: the chart's warm wash (on in A and B only before) stays on in C, D, E and F, hung over the station the camera looks at, so the phone row, the post, the wallet and the DOCUMENTED card lie on dim painted paper with their shadows on it (9:16: the lower 45% of the frame was empty black) | `sections/br2.ts` · `MAP_WASH_K` (a share of `MAP_WASH.intensity` per shot), `mapWash(st, k, over)` |
+| `shins` | 33.7-38.3 | 16:9 | "Count the warriors it could carry, / sister, we have more upon the sand" stands on the open sand under the tally board, right of the front warrior's feet and left of the stake (it ran across his shins) | `sections/v1.ts` · `S5_LYRIC` (`x`, `scale`) |
+| `beach` | 229.4-230.7 | 16:9 | "We'll beat them on the beach." sits on the open sand under the fire bowl's stones, right of his sandal (it ran across the bowl's foot and stones) | `sections/outro.ts` · `A_LYRIC` (`place`, `x`) |
+| `rig` | 102.27-102.7 | both | the cut into the squeeze rig lands on the settled cutaway: the cylinder's casing and the trough's lid are already lifted and the thermometer hung on the first frame, so the first thing that moves is the piston on "Squeeze" (they opened across the cut: four unsettled frames). 9:16: the thermometer, outside the phone frame there but for a strip of its edge, is hidden until the cut to the trough | `sections/v2a.ts` · `R6_RIG` (in `forge.set`'s `cut` and `thermo`) |
+
+Recipes (round 6):
+- **The pull-back's beach brighter or darker:** `S6_MOON.k` (above about 1.8 at the end the read-along's ground gets too pale; at 0 the beach is black). Longer or shorter shadows: the y of `S6_MOON.dir` (lower = longer). If the crane's framing grows, grow `box` so no shadow leaves the map.
+- **Bridge 2's chart brighter or darker under the cards:** `MAP_WASH_K.C` to `.F` (0 = black, as before; above about 2.5 the chart goes evenly brown and C's warm pool under the phone line is lost). The wash hangs over each shot's camera target; B keeps it over the chart's centre.
+- **A 16:9 read-along beside a figure's feet:** give the shot's `lyrics()` an `x` (the block's centre) and, if the gap is narrow at the end of a camera move, a `scale` a little under 1; check the first and last frame of the shot (`S5_LYRIC` at 33.8 and 38.2, `A_LYRIC` at 229.5 and 230.6).
