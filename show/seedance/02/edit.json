@@ -1,7 +1,6 @@
 [
- {"file": "out/seedance/02/takes/w01-d-t01.mp4", "in_frame": 0, "out_frame": 79, "what": "insert, the phone: FELIX I asked my chatbot who invented the sandwich."},
- {"file": "out/seedance/02/takes/w01-b-t01.mp4", "in_frame": 79, "out_frame": 202, "what": "June, not laughing (cutaway; Felix's voice stays w01-d's): Abraham Lincoln.", "audio_file": "out/seedance/02/takes/w01-d-t01.mp4", "audio_in_frame": 79},
- {"file": "out/seedance/02/takes/w01-d-t01.mp4", "in_frame": 202, "out_frame": 241, "what": "insert, the phone: It cited a source."},
+ {"file": "out/seedance/02/takes/w01-d-t01.mp4", "in_frame": 0, "out_frame": 79, "what": "insert, the phone: FELIX I asked my chatbot who invented the sandwich. (w01-d's voice: w01-a's says 'chat beat')"},
+ {"file": "out/seedance/02/takes/w01-a-t01.mp4", "in_frame": 104, "out_frame": 241, "what": "two-shot, the room for the first time: he turns the phone to her: Abraham Lincoln. / It cited a source."},
  {"file": "out/seedance/02/takes/w02-a-t01.mp4", "in_frame": 0, "out_frame": 154, "what": "June: Every year, the list... Write that list in pencil."},
  {"file": "out/seedance/02/takes/w02-b-t01.mp4", "in_frame": 151, "out_frame": 241, "what": "Felix, the phone goes down: Pencil. Noted. But it's decades away."},
  {"file": "out/seedance/02/takes/w03-a-t01.mp4", "in_frame": 18, "out_frame": 241, "what": "over Felix onto June: twenty fifteen... a few years. / They're selling something."},
