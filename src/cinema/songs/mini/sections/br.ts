@@ -17,7 +17,7 @@ import { brTimes, type BrTimes } from './br-time.ts';
 import { drawBrScreen, screenAnchor, reportTap, reportChip, reportKeys, HEALTH, type ScreenId } from './br-ui.ts';
 import { spotTime } from './lyric-spot.ts';
 import { BR_HEALTH } from '../copy.ts';
-import { RouteMap, SPREAD } from './br-route.ts';
+import { RouteMap, SPREAD, READING_LIGHT } from './br-route.ts';
 import { NightEarth, type EarthView } from './br-earth.ts';
 import { LabelPrinter, LABEL } from './br-label.ts';
 import { MnOrb } from '../../../heroes/mn-orb.ts';
@@ -241,7 +241,8 @@ const ROUTES_CAM = {
   // portrait: the left page (the headline whole, the hub, the routes fanning west), since the spread can't fit legibly
   p: { a: { off: V(0.35, 0.5, 0.8), look: V(0.25, 0, -0.05), fov: 38 }, b: { off: V(-0.85, 5.3, 1.3), look: V(-0.85, 0, -0.32), fov: 40 } },
   aperture: 0.03,
-  grade: { sat: 0.72, exposure: 1.05 },
+  // (the exposure is br-route.ts READING_LIGHT.exposure since sweep 10 round 6: the lamp and the exposure are one look)
+  grade: { sat: 0.72 },
 };
 /** EARTH: from low over the eastern seaboard (a) out to the whole night disc (b); the lights turn blue from "Every"
  *  to the end of "you" (eased), the hoarded sites ignite from "chip" */
@@ -605,7 +606,7 @@ const section: CinemaSection = {
       const fov = lerp(c.a.fov, c.b.fov, k);
       cin.shot(pos, look, { fov, focus: pos.distanceTo(look), aperture: ROUTES_CAM.aperture * (1 - 0.7 * k) });
       st.routes.update(t);
-      gradeRoom(ctx, ROUTES_CAM.grade.sat, ROUTES_CAM.grade.exposure);
+      gradeRoom(ctx, ROUTES_CAM.grade.sat, READING_LIGHT.exposure);
       cin.grade.grain = 0.06;
       cin.grade.vignette = 0.45;
     } else if (shot.id === 'earth') {

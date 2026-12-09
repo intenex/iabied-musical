@@ -45,6 +45,24 @@ const BUZZ = [0.52, 0.74];
 const I1_SHEET = 0;
 /** I1 camera: low across the sheets */
 const I1_CAM = { pos: new THREE.Vector3(1.15, 0.42, 1.7), pos2: new THREE.Vector3(0.95, 0.5, 1.35), target: new THREE.Vector3(0, 0.1, 0), fov: 30, fovP: 46, aperture: 0.03 };
+/** I1's ROOM (sweep 10 round 6; `?mnopen=0` on the URL shows the old shot: the phone's back on pure black, both ends
+ *  cut by the frame in 9:16). The film's first image now says bed, night and city before any word:
+ *   - `leak`: once the screen wakes, its light pools on the sheet round the face-down body (a lilac point inside it, as
+ *     the outro's O5 has; the hero's own leak is a faint smudge at this exposure). `power` at full wake;
+ *   - `night`: the sheet before the wake: a dim cool light from the window's side (a point high beyond the phone), so
+ *     the first half second has a bed in it and the body has a rim;
+ *   - `window`: the bedroom window across the room (one-window.ts), framed in this shot's END camera per aspect (`at`:
+ *     the opening's centre, -1..1 of the half-frame), far out of focus (`lens`), dimmed (`amt`): the city's lights
+ *     over the bed;
+ *   - `camL`, `camP`: the camera per aspect. 9:16 stands back so the whole phone is in the frame */
+const I1_OLD = typeof location !== 'undefined' && location.search.includes('mnopen=0');
+const I1_ROOM = {
+  leak: { color: '#B79BFF', power: 6, dist: 7, y: 0.05 },
+  night: { color: '#7FA6C8', power: 60, dist: 60, pos: new THREE.Vector3(-3, 4.5, -9) },
+  window: { l: { behind: 38, at: [-0.42, 0.78] as [number, number] }, p: { behind: 38, at: [-0.22, 0.8] as [number, number] }, lens: 0.06, amt: 0.8 },
+  camL: { pos: new THREE.Vector3(1.2, 0.42, 1.78), pos2: new THREE.Vector3(1.03, 0.5, 1.5), target: new THREE.Vector3(0, 0.2, 0), fov: 32 },
+  camP: { pos: new THREE.Vector3(1.7, 0.62, 2.5), pos2: new THREE.Vector3(1.5, 0.68, 2.2), target: new THREE.Vector3(0, 0.1, 0), fov: 46 },
+};
 /** I2/I3/I6 cameras, in the phone's frame: n = out of the screen, up, right (world units: 10 cm) */
 const I2_CAM = { d: 3.9, d2: 3.3, up: -0.42, right: -0.62, fov: 30, fovP: 36, aperture: 0.05 };
 const I3_CAM = { d: 2.6, d2: 2.15, up: -0.12, right: -0.25, fov: 30, fovP: 36, aperture: 0.03 };
@@ -101,6 +119,9 @@ interface State {
   T: IntroTimes;
   phone: MnPhone;
   win: NightWindow;
+  /** I1's own lights (I1_ROOM): the screen's leak on the sheet, the night's light from the window's side */
+  leak: THREE.PointLight;
+  night: THREE.PointLight;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -162,7 +183,11 @@ const section: CinemaSection = {
     ctx.group.add(phone.group);
     const win = new NightWindow(ctx.cin);
     ctx.group.add(win.group);
-    ST.set(ctx, { T, phone, win });
+    const leak = new THREE.PointLight(I1_ROOM.leak.color, 0, I1_ROOM.leak.dist, 2);
+    const night = new THREE.PointLight(I1_ROOM.night.color, 0, I1_ROOM.night.dist, 2);
+    night.position.copy(I1_ROOM.night.pos);
+    ctx.group.add(leak, night);
+    ST.set(ctx, { T, phone, win, leak, night });
   },
 
   prepare(ctx, t) {
@@ -187,17 +212,32 @@ const section: CinemaSection = {
     cin.scene.background = new THREE.Color(0, 0, 0);
     Object.assign(cin.grade, ROOM_GRADE);
     win.group.visible = false;
+    st.leak.intensity = 0;
+    st.night.intensity = 0;
 
     if (shot === 'FACEDOWN') {
       // face-down on the sheets; it wakes and buzzes; the cut on "The" is the pick-up
       const base = phone.poseOf('sheets');
-      phone.update(t, { pose: { pos: base.pos, quat: base.quat }, flip: 1, on: smooth(seg(t, WAKE_T, WAKE_T + 0.25)), hand: 0, shake: 0, taps: BUZZ, sheet: I1_SHEET });
+      const on = smooth(seg(t, WAKE_T, WAKE_T + 0.25));
+      phone.update(t, { pose: { pos: base.pos, quat: base.quat }, flip: 1, on, hand: 0, shake: 0, taps: BUZZ, sheet: I1_SHEET, roomWindow: I1_OLD });
       // one slow push across the sheets, from the black to the cut
       const push = smooth(seg(t, 0, T.the));
-      const cam = I1_CAM.pos.clone().lerp(I1_CAM.pos2, push);
-      const tgt = I1_CAM.target.clone();
-      cin.shot(cam, tgt, { fov: P ? I1_CAM.fovP : I1_CAM.fov, aperture: I1_CAM.aperture, focus: cam.distanceTo(tgt) });
+      const C = I1_OLD ? { ...I1_CAM, fov: P ? I1_CAM.fovP : I1_CAM.fov } : P ? I1_ROOM.camP : I1_ROOM.camL;
+      const cam = C.pos.clone().lerp(C.pos2, push);
+      const tgt = C.target.clone();
+      cin.shot(cam, tgt, { fov: C.fov, aperture: I1_CAM.aperture, focus: cam.distanceTo(tgt) });
       cin.grade.exposure = 1.15;
+      if (!I1_OLD) {
+        // the room (I1_ROOM): the night's light on the sheet from the first frame, the screen's leak from the wake, the
+        // window across the room framed in the shot's end camera
+        st.night.intensity = I1_ROOM.night.power;
+        st.leak.position.copy(phone.screenPoint(0.5, 0.5)).setY(I1_ROOM.leak.y);
+        st.leak.intensity = I1_ROOM.leak.power * on;
+        const W = I1_ROOM.window;
+        win.place(C.pos2, C.target, C.fov, cin.W / cin.H, P, W[P ? 'p' : 'l']);
+        win.group.visible = true;
+        win.update({ t, amt: W.amt, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: W.lens });
+      }
       return;
     }
 

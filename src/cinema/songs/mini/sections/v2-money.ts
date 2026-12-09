@@ -25,8 +25,15 @@ import { rrect, label, statusBar, captionCard, setTrack, haptic, PT_W, PT_H, SAN
 // ---------------------------------------------------------------- tweakables
 /** a note's size (pt), the stack's top and the gap between notes */
 export const NOTE = { w: 358, h: 140, x: 16, top: 150, gap: 12 };
-/** each note lands this long before its word (s) */
-const LAND_LEAD = 0.12;
+/** HOW A NOTE ARRIVES (sweep 10 round 6; `?mnnote=0` on the URL shows the old one). `lead`: it lands this long before
+ *  its word (s); `dur`: its arrival takes this long; `from`: it starts this far above its slot (pt) and fades in over the
+ *  first half; `room`: 1 = the older notes start making room when the new one starts to arrive (0: only once it has
+ *  landed). Old: each note set off 0.42 s before its word from above the screen's top, slid down across the status bar
+ *  and the camera hole and landed 0.12 s early on top of the note below, which then slid out from under it. Now it
+ *  comes into its own slot from just above, under the status bar, on the word, and the stack makes room as it comes */
+const NOTE_OLD = typeof location !== 'undefined' && location.search.includes('mnnote=0');
+const NOTE_IN = NOTE_OLD ? { lead: 0.12, dur: 0.3, from: NOTE.h + 200, room: 0 } : { lead: 0.03, dur: 0.24, from: 64, room: 1 };
+const LAND_LEAD = NOTE_IN.lead;
 /** the inks: one per note (intaglio green, sepia, slate) */
 const INKS = ['#3F5E4A', '#6A4E36', '#3E4A62'];
 const ICONS: IconKind[] = ['wallet', 'calendar', 'payroll'];
@@ -230,7 +237,7 @@ function paintNote(i: number) {
 export function noteY(i: number, t: number, lands: number[]) {
   // how many notes have landed after this one (each pushes it down a slot)
   let y = NOTE.top;
-  for (let j = i + 1; j < lands.length; j++) y += (NOTE.h + NOTE.gap) * easeOutBack(clamp01((t - lands[j]) / 0.35), 1.1);
+  for (let j = i + 1; j < lands.length; j++) y += (NOTE.h + NOTE.gap) * easeOutBack(clamp01((t - (lands[j] - NOTE_IN.room * NOTE_IN.dur)) / 0.35), 1.1);
   return y;
 }
 
@@ -252,10 +259,10 @@ export function drawMoney(c: C2, t: number, T: V2Times) {
   statusBar(c);
   // oldest first: the newest lands ON TOP of the stack (drawn the other way, the older note covered it as it slid down)
   for (let i = 0; i < V2.money.notes.length; i++) {
-    const k = clamp01((t - (lands[i] - 0.3)) / 0.3);
+    const k = clamp01((t - (lands[i] - NOTE_IN.dur)) / NOTE_IN.dur);
     if (k <= 0) continue;
     const n = V2.money.notes[i];
-    const drop = (1 - easeOutBack(k, 1.15)) * -(NOTE.h + 200);
+    const drop = (1 - easeOutBack(k, 1.15)) * -NOTE_IN.from;
     const y = noteY(i, t, lands) + drop;
     const jolt = haptic(t, lands[i], 1.5);
     c.save();

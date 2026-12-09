@@ -109,6 +109,11 @@ const LEAK = 1.4;
  *  as released: the leak's light lies at the sheet's own level and rakes every fold hard (even at 0.25 they read as a
  *  melted, liquid surface in this close) */
 const O5_SHEET = 0;
+/** O5, 9:16 (sweep 10 round 6; `?mnopen=0` on the URL shows the old framing, with the film's first shot as it was): the
+ *  camera stands this much further back along its own line, so the whole phone is in the frame for the last image (both
+ *  ends were cut by the frame; 16:9 always showed it whole) */
+const O5_BACK_P = 1.4;
+const BOOKEND_OLD = typeof location !== 'undefined' && location.search.includes('mnopen=0');
 /** O5: the leak's light on the sheets (a lilac point inside the face-down body; no shadows, so it pools round the edges) */
 const LEAK_LIGHT = { color: '#B79BFF', power: 9, dist: 7, y: 0.05 };
 /** the afternoon behind the curtains, per shot (0 = A's night room): its light in the room (outro-day.ts) */
@@ -299,7 +304,8 @@ const section: CinemaSection = {
       st.leak.intensity = LEAK_LIGHT.power * (bright / LEAK);
       const f = phone.framing('faceDown');
       const u = easeInOutCubic(seg(t, b.o5, b.o6));
-      const pos = f.pos.clone().lerp(f.target, 0.12 * u);
+      const from = cin.portrait && !BOOKEND_OLD ? f.target.clone().add(f.pos.clone().sub(f.target).multiplyScalar(O5_BACK_P)) : f.pos;
+      const pos = from.clone().lerp(f.target, 0.12 * u);
       cin.shot(pos, f.target, { fov: f.fov, focus: pos.distanceTo(f.target), aperture: f.aperture });
       g.fade = smooth(seg(t, b.o6 - 0.5, b.o6));
     }
