@@ -268,7 +268,7 @@ function printWave(wi: number, rich: number) {
   g.add(keyLine(v3(skirt.slice(Math.round(skirt.length * 0.34), Math.round(skirt.length * 0.92)), z + 0.004), { width: 0.0075, taper: [0.15, 0.15], pressure: 0.4, material: skirtKey }));
   curls.push(skirtKey);
 
-  // the steam: thin wisps off the crest, each ending in a scalloped puff with its own curl
+  // the steam: scalloped puffs over the crest, each with its own curl (and a wisp under it if WAVE_PRINT.wisp > 0)
   up();
   const wispM = keyMaterial({ seed: seed + 9, rough: 0.35, voids: 0.5, ink: FLOW_INK });
   const puffM = fillMaterial({ ink: P.foam, ink2: '#D9D6CC', bokashi: { axis: 'y', from: 0.6, to: 1.25, wobble: 0.12 }, grain: 0.1, seed: seed + 10 });

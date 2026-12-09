@@ -1911,7 +1911,7 @@ const BENCH_BOARDS = 5;
  * cherry's small flecks; the seams are dark gaps with a lit edge; old pigment (indigo, vermilion, sumi) has soaked
  * in as long rubbed smears along the grain, as a printer's bench gets.
  */
-function benchCanvas() {
+export function benchCanvas() {
   if (BENCH) return BENCH;
   const W = BENCH_TILE;
   const cv = document.createElement('canvas');

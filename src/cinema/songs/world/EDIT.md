@@ -131,6 +131,19 @@ Chorus 1's aerial (94.9-103.9, "Machines doubling every day ... Then doubling ev
 - The wave is built once at load from a seed per wave (`hash`): no random numbers at run time, and nothing is a function of time except the breathing it always had. Reload to see a change.
 - The rise and its timing are br's (`WAVE`, `steamAt` in `sections/br.ts`). After a change look at 198.9 (mid-rise), 199.5 and 203.5 (the triptych) in both aspects.
 
+## Look (sweep 10, round 6): the plate lies on the bench (2026-12-08)
+Verse 3's plate (118.2-150.1) hung on a flat blue-black field wherever the frame showed past the sheet's edge: the wides (140.4-145.7, 148.3-150.1) and, in 9:16, the strips above the sheet's head and under its foot where the read-along sits. It now lies on the intro's cherry boards under the plate's own lamp, with the sheet's shadow on the wood. One place: `PLATE_BENCH` at the top of `sections/v3-plate.ts` (`?wdpbench=0` shows the flat field).
+
+| to change | constant |
+|---|---|
+| how dark the boards are away from the lamp, and under it; the pool's width | `PLATE_BENCH.dim`, `lit`, `pool` |
+| the boards' size (plate widths per tile of five boards) | `PLATE_BENCH.boards` |
+| the sheet's thrown shadow (how dark, how soft, how far) and the tight line under its edge | `PLATE_BENCH.shadow`, `contact` |
+| where the lamp is and how high (the sheet and the wood share it) | `PLATE_LAMP` (`sections/v3-litho.ts`) |
+
+- The read-along's white lines lie on this wood under the sheet: if you raise `dim`, look at 142.6 (16:9) and 149 (9:16) and check the lines still read.
+- The wood is the intro's own tile (`benchCanvas` in `heroes/wd-print.ts`), fixed to the bench: it never moves under the sheet.
+
 ## Sweep 9: where the changes live (2026-11-09)
 - **The road folk** (the user's note: "super weird and walk weird ... way too simplistic"): the android, the people's walk, the last shift's schedule and the column's gaps are in the A block below (`buildAndroid`, `ANDROID_HEAD`, `ANDROID_GAIT`, `COLUMN`, `PEOPLE`, `HAND`, `baseGait`); `folk-check.mts` and `folk-where.mts` are the checks.
 - **v2 B, the mind's first line** keeps the day's cream slip to its end; the night look starts midway in the gap before the next line (`mindLookAt` in `sections/v2.ts`; it switched mid line at 64.3).

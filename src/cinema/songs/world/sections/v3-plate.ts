@@ -2,6 +2,75 @@ import * as THREE from 'three';
 import { fitText, drawFitted, type FitBox } from '../../../kit/fit.ts';
 import { C_PLATE, C_FIGS, C_V3 } from '../copy.ts';
 import { LITHO, plateMaterial, labelMaterial, setLamp } from './v3-litho.ts';
+import { LAMP } from './v3-litho.ts';
+import { benchCanvas, paperTexture, PRINT_GLSL, PRINT_SHARED, PRINT_VERT } from '../../../heroes/wd-print.ts';
+
+/**
+ * THE PLATE ON THE BENCH (sweep 10, round 6). When the whole plate is in frame (140.4-145.7, 148.3-150.1, and in 9:16
+ * wherever a frame hangs off the sheet's foot) it hung on a flat blue-black field: a slide, between two stretches of
+ * warm lit paper. Now it lies on the film's own bench, the intro's cherry boards (wd-print `benchCanvas`), under the
+ * plate's own lamp (v3-litho `LAMP`: the same pool that lights the sheet), with the sheet's shadow on the wood: a
+ * tight dark line under its edge and a soft one thrown away from the lamp. `dim` is how dark the boards are away from
+ * the pool and `lit` under it (`pool`: its width) (the read-along's white lines lie on this wood below the sheet, so keep it dark),
+ * `boards` how many plate widths one tile of five boards spans, `shadow` = [how dark, how soft (plate units), how far
+ * it is thrown (plate units)], `contact` the tight line's darkness. A function of the bench point only: nothing moves.
+ * `?wdpbench=0` shows the flat field.
+ */
+export const PLATE_BENCH = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdpbench') === '0'),
+  dim: 0.27,
+  lit: 0.98,
+  /** the pool's width on the wood, as a share of its width on the sheet */
+  pool: 1.05,
+  boards: 1.15,
+  shadow: [0.62, 0.55, 0.16] as [number, number, number],
+  contact: 0.5,
+};
+
+function benchMaterial(W: number, H: number) {
+  const tex = new THREE.CanvasTexture(benchCanvas());
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  const B = PLATE_BENCH;
+  return new THREE.ShaderMaterial({
+    vertexShader: PRINT_VERT,
+    fragmentShader: /* glsl */ `
+uniform sampler2D uBench;
+uniform vec4 uLamp;
+uniform vec2 uHalf;
+uniform vec4 uB;
+uniform vec4 uShadow;
+varying vec3 vLocal;
+${PRINT_GLSL}
+float sdBox(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+void main(){
+  vec2 p = vLocal.xy;
+  vec3 col = texture2D(uBench, p / uB.z).rgb;
+  // the plate's lamp: its pool on the wood (the cosine-cubed law the sheet takes)
+  float r = length(p - uLamp.xy) / (uLamp.z * uB.w);
+  float e = pow(1.0 + r * r, -1.5);
+  col *= mix(uB.x, uB.y, e);
+  // the sheet's shadow, thrown away from the lamp, and the tight line under its edge
+  vec2 away = normalize(-uLamp.xy);
+  float soft = 1.0 - smoothstep(-uShadow.y * 0.35, uShadow.y, sdBox(p - away * uShadow.z, uHalf));
+  float tight = 1.0 - smoothstep(0.0, uShadow.y * 0.12, sdBox(p - away * uShadow.z * 0.12, uHalf));
+  col *= (1.0 - uShadow.x * soft) * (1.0 - uShadow.w * tight);
+  gl_FragColor = vec4(wdToHDR(col), 1.0);
+}`,
+    uniforms: {
+      uPaperTex: { value: paperTexture() },
+      uSheet: PRINT_SHARED.uSheet,
+      uStroke: PRINT_SHARED.uStroke,
+      uStrokeP: PRINT_SHARED.uStrokeP,
+      uSlip: { value: new THREE.Vector2(0, 0) },
+      uBench: { value: tex },
+      uLamp: LAMP.u,
+      uHalf: { value: new THREE.Vector2(W / 2, H / 2) },
+      uB: { value: new THREE.Vector4(B.dim, B.lit, W * B.boards, B.pool) },
+      uShadow: { value: new THREE.Vector4(B.shadow[0], B.shadow[1], B.shadow[2], B.contact) },
+    },
+  });
+}
 
 /**
  * V3's PLATE (builder C): the sheet of a natural-history book, PLATE XII of
@@ -334,6 +403,13 @@ export class Plate {
     this.sheetMat = plateMaterial(L.W, L.H, L.inset);
     this.sheet = new THREE.Mesh(new THREE.PlaneGeometry(L.W, L.H), this.sheetMat);
     this.group.add(this.sheet);
+    if (PLATE_BENCH.on) {
+      // the bench under the sheet (PLATE_BENCH): far wider than any frame of the plate
+      const bench = new THREE.Mesh(new THREE.PlaneGeometry(L.W * 9, L.H * 9), benchMaterial(L.W, L.H));
+      bench.position.z = -0.03;
+      bench.frustumCulled = false;
+      this.group.add(bench);
+    }
     this.furniture();
     this.figureLabels();
   }
