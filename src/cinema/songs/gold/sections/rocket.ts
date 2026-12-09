@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { bookGrade } from '../../../heroes/gd-book.ts';
-import { BOOK } from '../look.ts';
+import { BOOK, AFTER_LINE } from '../look.ts';
 import { getBridge, gradeBridge, type Bridge } from './d-bridge.ts';
 import { aim, key, cut, camAt, bandClear, type CamKey } from './d-cam.ts';
 import { alchKeys } from './alch.ts';
@@ -216,7 +216,10 @@ const section: CinemaSection = {
     if (t >= T.and - 0.45 && !P) return { ...BOOK, place: 0.5, x: 0.8, align: 'center', width: 0.3 };
     // 9:16's note shots: the scroll in the dark over the book, so the page and the whole table are clear of it (low it lay
     // half over the table's rows). It moves on the cuts in and out
-    if (P && ((t >= T.experts - RCUT.word && t < stampContact(rocket.times!) - RCUT.stamp) || (t >= T.crazy - RCUT.crazy && t < T.thats - RCUT.word))) return { ...BOOK, place: NOTE_P.band };
+    // (the fool's-cap cut falls 0.03 s before "...twenty percent?!" has been sung: the scroll moves once that line is
+    // over, the film's rule (look.ts, AFTER_LINE), so the line ends at the foot where it was sung. Moved on the cut, its
+    // last four frames jumped to the top, 165.20-165.30; sweep 10 round 7)
+    if (P && ((t >= T.experts - RCUT.word && t < stampContact(rocket.times!) - RCUT.stamp) || (t >= Math.max(T.crazy - RCUT.crazy, T.percent2End + AFTER_LINE) && t < T.thats - RCUT.word))) return { ...BOOK, place: NOTE_P.band };
     // 16:9's table rows: the scroll low on the frame's foot, under the third row (it lay half over its label)
     if (!P && t >= T.rockets - RCUT.word && t < T.show - RCUT.word) return { ...BOOK, place: 0.915 };
     return low;
