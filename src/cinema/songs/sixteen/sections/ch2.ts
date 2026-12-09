@@ -413,6 +413,7 @@ const section: CinemaSection = {
       listenAt: V(-0.2, 2.2, W.aisleZ),
       lineShow: shot === 'C5' || shot === 'C6' || shot === 'C6b' ? 1 : 0.0001,
       lineGlow: shot === 'C6' ? (refuseOn() ? REFUSE_CAM.glow : C6_GLOW) : 1,
+      lineGloss: shot === 'C6' ? 1 : 0,
       roomLight: shot === 'C7' ? (wallOn() ? C7_WALL.room : C7_ROOM) : 0.2,
       haze: shot === 'C3' || shot === 'C4' ? 1.25 : 1.05,
       fills: shot === 'C3' || shot === 'C4' ? [1, 1] : [0, 0],

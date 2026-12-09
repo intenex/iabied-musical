@@ -1313,8 +1313,9 @@ export function refuseOn() {
  * THE SIGN'S GLOSS (round 6). "Q.E.D." is the mark a mathematician writes when a proof is finished, and the audience
  * has never seen it: the sign says so itself, a small line of the film's label type inside the frame under the
  * letters ("= PROVED", the film's own `=` idiom; the words are CHORUS_KIT.line.gloss in copy.ts). It is part of the
- * sign: unlit glass with the letters, warm when the pen is near, out on "won't". Lengths are shares of the frame's
- * height. `on: false`, or `&qed10=0` on the studio URL, shows the sign as it was (Q.E.D. alone, centred).
+ * sign: unlit glass with the letters, warm when the pen is near, out on "won't". It is drawn in the shot that faces
+ * the sign (the refusal's: each chorus passes `lineGloss: 1` there); in the wide shots, where it would be six pixels
+ * tall, it is left out. Lengths are shares of the frame's height. `on: false`, or `&qed10=0` on the studio URL, shows the sign as it was (Q.E.D. alone, centred).
  */
 export const QED_GLOSS = {
   on: true,
@@ -1360,6 +1361,9 @@ export interface LineState {
   refuse?: boolean;
   back?: number;
   out?: number;
+  /** the sign's gloss (QED_GLOSS) is drawn (> 0.5) or not. Off by default: it is for the shot that faces the sign
+   *  (the refusal's); in the wide shots it would be a few pixels tall, text nobody can read */
+  gloss?: number;
 }
 
 const lineVert = /* glsl */ `
@@ -1571,6 +1575,7 @@ export class CriticalLine {
     this.penHaloMat.color.set(SH.gold).multiplyScalar(0.7 * show * glow * (1 - lift));
     this.pen.visible = show * (1 - lift) > 0.01;
     this.boxMat.color.set(SH.gold).multiplyScalar(2.2 * show * glow * (1 - 0.5 * gone) * lit);
+    if (this.glossText) this.glossText.visible = (s.gloss ?? 0) > 0.5;
     if (refuse) {
       // unlit glass under the light: the tubes are there to read before anything reaches them
       const glass = this.glass.set(REFUSE.glass).multiplyScalar(REFUSE.dark * show * (1 - lit));

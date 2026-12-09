@@ -194,6 +194,7 @@ One picture in all three choruses (ch1 S6 94.2-96.9, ch2 C6 171.0-173.75, final 
 - The words: `CHORUS_KIT.line.gloss` in `copy.ts` (ja and zh-Hans: the key `= PROVED` in `public/i18n/films/<lang>/sixteen-hours.json`; they gloss 証明終 and 证毕).
 - Bigger or smaller, higher or lower: `QED_GLOSS.size`, `.y` (shares of the frame's height); the letters' place and size above it: `.qedY`, `.qedSize`. Keep a clear band between the Q's tail and the gloss (in Japanese the three characters fill more of the frame: check `&lang=ja` at 96.1).
 - Easier or harder to read: `QED_GLOSS.lit` (the sign warm), `.dark` (unlit glass). No gloss at all: `QED_GLOSS.on = false`.
+- Where it is drawn: only in the shot that faces the sign (each chorus passes `lineGloss: 1` to `W.update` in S6, C6 and F6; `LineState.gloss`). In the wide shots (S5, S6b, C5, C6b, F5, F6b) it would be six pixels tall, so it is left out; a new shot close on the sign should pass `lineGloss: 1`.
 - Check after any change: 96.1 (warm) and 96.8 (unlit) in both aspects, and 173.6 in 9:16 (ch2's far green window is beside the sign).
 
 ### The chorus world (`sections/ch1-world.ts`; STABLE: E's final chorus imports it)
@@ -338,9 +339,9 @@ C's ChorusWorld (`ch1-world.ts`) with `config()` here; amber seeds `final-seeds.
 | F2 LANGUAGE | line 2 − 0.1 | the new script across the glass, rack focus to INTERPRETED on "read" | `F2`, `F2_LINES` |
 | F3 ALARMS | line 3 − 0.1 | the long bell aisle (cross 1, both walls), ears turn on "listening", script + seeds pour toward us | `BELLS`, `F3`, `AISLE_LINES` |
 | F4 PASS | line 4 − 0.1 | close on one bell (nearest `F4.near`), script and seeds stream past | `F4` |
-| F5 SOLVE | line 5 − 0.1 | under the critical line looking up; the aim follows the pen softly | `LINE`, `F5`, `F5_FOLLOW`, `AIM_ROUND` |
+| F5 SOLVE | line 5 − 0.1 | under the critical line looking up; the aim follows the pen softly. **The lens is exposed for the gold line** (round 6): by this hour the skylight's star trails are a white disc, and the read-along lay on it. `F5_SKY.gain` = the trails' level here and in F6b (1 = as it was); `F5_SKY.nd` = the graduated filter over the foot of F5 under the read-along (`from`, `full`, `alpha`; it is drawn on clean plates too, as the fold shots' is). `&sky10=0` = as it was. The trailer's `b-spiral` (212.4) is this shot | `LINE`, `F5`, `F5_FOLLOW`, `AIM_ROUND`, `F5_SKY` |
 | F6 WONT | line 6 − 0.1 | **the refusal**, the same picture as ch1's S6 and ch2's C6 (round 4): the whole unlit sign from a little above, the pen's glide, its rest, and on "won't" its way back down as the sign goes dark; printer NOT SOLVED on "won't". `&refuse10=0` = as it was (from above the box with a drift back and a tilt down the line, `F6`, `F6_TILT`, `F6_MOVE_AT`; Q.E.D. slid off the top of 16:9) | `REFUSE`, `REFUSE_CAM` in `heroes/sh-chorus.ts`; `reflect` in `update()` (check 214.9, 215.6, 216.22, 216.98 in both aspects) |
-| F6b FOLD | line 6 end + `F6B_AFTER` | the whole line from low three-quarter, still: it folds away | `F6B_AFTER`, `F6B`, `F6_HOLD` |
+| F6b FOLD | line 6 end + `F6B_AFTER` | the whole line from low three-quarter, still: it folds away (the skylight at `F5_SKY.gain`, as F5) | `F6B_AFTER`, `F6B`, `F6_HOLD`, `F5_SKY` |
 | F7 MODEST | line 6 end + `F6_HOLD` | the printer: THEOREM (MINOR) PROVEN ✓ ×3 on "smart" (a still frame where the line spends the shot) | `F7`, `PRINT_LEAD` |
 | F8a REPORT | line 8 − 0.1 | the panel: RESULTS: EXCELLENT, NORMAL FOR NEW MODELS relabel and flicker on; RELEASE warms; caption `FINAL.report` on the dark band under the tiles | `F8A`, `REPORT`, `RELEASE_WARM`, `REPORT_CAP_Y` |
 | F8b DAWN | line 8 end − 0.15 | behind the tripod: the first blue of dawn in the skylight (dawn → `DAWN.end` = 0.42 at 223.6) | `F8B`, `DAWN` |

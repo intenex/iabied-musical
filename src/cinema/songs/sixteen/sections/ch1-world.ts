@@ -223,6 +223,8 @@ export interface WorldUpdate {
   /** critical line overrides */
   lineShow?: number;
   lineGlow?: number;
+  /** the Q.E.D. sign's gloss (sh-chorus.ts QED_GLOSS): 1 in the shot that faces the sign, else 0 (the default) */
+  lineGloss?: number;
   /** hall extras */
   haze?: number;
   reflect?: number;
@@ -441,7 +443,7 @@ export class ChorusWorld {
     this.hooks.update(t, { exposure: 99, gain: o.hookGain ?? 1, tailFade: 0 }, pxH);
     // the bells: appear on "Every", ears turn on "listening", lamps stay green
     this.row.update({ t, show: o.c.bells.show, listen: o.c.bells.listen, listenAt: o.listenAt ?? new THREE.Vector3(14, 2.3, this.aisleZ), ring: 0, lamp: 1, flutter: o.c.bells.pass > 0 && o.c.bells.pass < 1 ? 1 : 0.15, shine: o.bellShine ?? 1 });
-    this.line.update({ t, ...o.c.pen, show: (o.lineShow ?? 1) * o.c.pen.show, glow: o.lineGlow ?? 1 });
+    this.line.update({ t, ...o.c.pen, show: (o.lineShow ?? 1) * o.c.pen.show, glow: o.lineGlow ?? 1, gloss: o.lineGloss ?? 0 });
     this.log.update(t);
     // light from the writing: the PEN_LIGHTS pens writing now (nearest first in the list order)
     let n = 0;

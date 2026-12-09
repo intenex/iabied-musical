@@ -429,6 +429,7 @@ const section: CinemaSection = {
       listenAt: V(0.2, 2.2, W.aisleZ),
       lineShow: shot === 'S5' || shot === 'S6' || shot === 'S6b' || shot === 'S7' ? 1 : 0.0001,
       lineGlow: shot === 'S6' ? (refuseOn() ? REFUSE_CAM.glow : S6_GLOW) : 1,
+      lineGloss: shot === 'S6' ? 1 : 0,
       bellShine: shot === 'S3' || shot === 'S4' ? BELL_SHINE : 1,
       streams: undefined,
       roomLight: inRoom ? 0.35 : 0.2,

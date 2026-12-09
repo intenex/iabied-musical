@@ -9,11 +9,12 @@ import { chorusState, refuseOn, refuseShot, REFUSE, REFUSE_CAM } from '../../../
 import { gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
 import { SHARED, FINAL, BR } from '../copy.ts';
-import { runClock } from '../night.ts';
+import { runClock, nightHour } from '../night.ts';
 import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { SeedThreads, SeedRiver } from './final-seeds.ts';
 import { caption, clockChip } from './br-hud.ts';
+import { footND } from './ch1-hud.ts';
 import { lineWidth } from './lyric-width.ts';
 
 /**
@@ -81,6 +82,29 @@ const F5_FOLLOW = 0.45;
 /** the aim's floor and ceiling are rounded by this much (m): a hard clamp kinks the tilt when it lets go */
 const AIM_ROUND = 0.8;
 const F5 = { l: { a: V(0.95, 0.22, -17.7), b: V(0.8, 0.3, -18.0), fov: 52 }, p: { a: V(0.8, 0.22, -17.4), b: V(0.7, 0.3, -17.7), fov: 74 } };
+/**
+ * F5 and F6b, round 6: the two shots that look up the line into the skylight. By the final chorus the star trails
+ * are fourteen hours long and the skylight is a white disc: "Sixteen hours, I could solve it" lay on it (the unsung
+ * half grey on white, the critic's defect 9) and the gold line and its pen, the subject, sank into it. The lens is
+ * exposed for the line here: the trails at `gain` of their level (1 = as it was), still arcs, no longer the
+ * brightest thing in the frame; and in F5 the foot of the frame is filtered under the read-along (`nd`).
+ * `&sky10=0` on the studio URL = as it was.
+ */
+const F5_SKY = {
+  on: true,
+  gain: 0.32,
+  /** F5 only: a graduated filter over the foot of the frame (footND, as the fold shots'), so the read-along's band
+   *  is dark whatever part of the skylight is behind it: clear above `from`, `alpha` dark from `full` down */
+  nd: { l: { from: 0.6, full: 0.8, alpha: 0.8 }, p: { from: 0.62, full: 0.79, alpha: 0.82 } },
+};
+let skyQ: boolean | undefined;
+function skyOn() {
+  if (skyQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    skyQ = !(q && q.get('sky10') === '0');
+  }
+  return F5_SKY.on && skyQ;
+}
 /** F6: from above the box, looking down the line; one slow drift back (a → b) and a tilt down the line by F6_TILT m
  *  as it folds (half the old move: it peaked at 52 px a frame); how long F6 holds past line 6's end */
 const F6 = { l: { a: V(1.05, 8.1, -17.3), b: V(1.3, 8.35, -16.8), fov: 38 }, p: { a: V(0.9, 8.2, -17.0), b: V(1.1, 8.5, -16.45), fov: 56 } };
@@ -391,6 +415,7 @@ const section: CinemaSection = {
       listenAt: V(0.2, 2.2, W.aisleZ),
       lineShow: shot === 'F5' || shot === 'F6' || shot === 'F6b' ? 1 : 0.0001,
       lineGlow: shot === 'F6' && refuseOn() ? REFUSE_CAM.glow : 1,
+      lineGloss: shot === 'F6' ? 1 : 0,
       roomLight: shot === 'F7' ? 0.14 : inRoom ? 0.3 : 0.18,
       haze: shot === 'F3' || shot === 'F4' ? 1.25 : 1.05,
       fills: shot === 'F3' || shot === 'F4' ? [1, 1] : [0, 0],
@@ -398,6 +423,8 @@ const section: CinemaSection = {
       reflect: shot === 'F6' ? 0.06 : undefined,
       bays: shot === 'F3' || shot === 'F4' ? 0.8 : 0,
       penLights: shot === 'F2' || shot === 'F4' ? 1 : 0,
+      // (F5_SKY: the lens exposed for the gold line where it looks up into the skylight)
+      hall: (shot === 'F5' || shot === 'F6b') && skyOn() ? { stars: { hour: nightHour(ctx.clock, t), open: true, gain: F5_SKY.gain } } : undefined,
     });
     // the seeds: amber threaded through the racks everywhere, and riding down the bell aisle in F3–F4
     st.threads.update(t, { gain: inRoom ? 0.5 : 1, exposure: 2.6 }, cin.pxH);
@@ -416,6 +443,7 @@ const section: CinemaSection = {
     const shot = shotAt(T, t);
     const inHall = shot !== 'F7' && shot !== 'F8a';
     if (inHall) clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/final/clock');
+    if (shot === 'F5' && skyOn()) footND(cin, cin.portrait ? F5_SKY.nd.p : F5_SKY.nd.l);
     if (shot === 'F7') gradND(cin, { from: 0.6, alpha: 0.82 });
     if (shot === 'F8a') caption(cin, FINAL.report, smooth(seg(t, T.l8 + 0.3, T.l8 + 0.6)), 'top', 'sixteen/final/report', { y: cin.portrait ? REPORT_CAP_Y.p : REPORT_CAP_Y.l });
   },
