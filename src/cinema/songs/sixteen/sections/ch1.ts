@@ -78,6 +78,19 @@ const BELL_SHINE = 2.6;
 /** S2: where the INTERPRETED tag sits: 16:9 at this share of the frame's height (the dark wall under the panel, above the
  *  read-along); 9:16 this many px under the readout */
 const S2_TAG = { l: 0.775, p: 215 };
+/** S2's tag in 16:9 (round 6; the critic's defect 10): the read-along rises toward the next shot's place over the
+ *  shot's last half second and its top row ran over the tag (86.4-86.9). The tag sits at this share of the height
+ *  instead: just under the panel's lower edge, above the read-along's highest place. `on: false`, or `&tag10=0` on
+ *  the studio URL, = S2_TAG.l (as it was) */
+const S2_TAG_UP = { on: true, l: 0.742 };
+let tagQ: boolean | undefined;
+function tagUp() {
+  if (tagQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    tagQ = !(q && q.get('tag10') === '0');
+  }
+  return S2_TAG_UP.on && tagQ;
+}
 /** S2's focus pull from the writing to the panel's readout: it starts this long (s) after "language" begins and takes
  *  `dur`. The tag that explains the readout comes in on "language", so the readout has to be sharp while the tag is read
  *  (sweep 10 round 3: the pull waited for "read", and the tag pointed at a green smear for two seconds) */
@@ -459,7 +472,7 @@ const section: CinemaSection = {
     if (shot === 'S2') {
       const r = cin.project(W.log.panel.anchor('readout'));
       // (sweep 8: it sat on the panel's bottom row of tiles, words over words; now on the dark wall under the panel)
-      drawTag(cin, CH1.interpreted, P ? r.x - 40 : cin.W * 0.5, P ? r.y + S2_TAG.p : cin.H * S2_TAG.l, { id: 'sixteen/ch1/interpreted', t, tIn: T.language, tx: r.x, ty: r.y + 62, size: P ? 26 : 22 });
+      drawTag(cin, CH1.interpreted, P ? r.x - 40 : cin.W * 0.5, P ? r.y + S2_TAG.p : cin.H * (tagUp() ? S2_TAG_UP.l : S2_TAG.l), { id: 'sixteen/ch1/interpreted', t, tIn: T.language, tx: r.x, ty: r.y + 62, size: P ? 26 : 22 });
     }
     if (shot === 'S3') drawCaption(cin, CH1.alarms, { id: 'sixteen/ch1/alarms', y: P ? 0.14 : 0.13, t, tIn: T.alarm, frame: 31 });
     if (shot === 'S4') {

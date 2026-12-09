@@ -205,7 +205,7 @@ One picture in all three choruses (ch1 S6 94.2-96.9, ch2 C6 171.0-173.75, final 
 | shot | from → to (word) | what | copy | constants |
 |---|---|---|---|---|
 | S1 HOOK | start → "Learned" −0.1 | behind the tripod down the aisle; SIXTEEN HOURS light-painted over it | CH1.hook | S1_CAM, S1_HOOK |
-| S2 LANGUAGE | "Learned" → "Every" | long lens through the glass at the panel's INTERPRETED; the script written above it; focus racks on "they can't read"; the tag on the dark wall under the panel | CH1.interpreted | S2_CAM, S2_LINES, S2_TAG |
+| S2 LANGUAGE | "Learned" → "Every" | long lens through the glass at the panel's INTERPRETED; the script written above it; focus racks on "they can't read"; the tag on the dark wall under the panel (16:9, round 6: the tag sits at `S2_TAG_UP.l` of the height, just under the panel and above the read-along's highest place; at `S2_TAG.l` the read-along's rise over the shot's last half second ran over it; `&tag10=0` = as it was) | CH1.interpreted | S2_CAM, S2_LINES, S2_TAG |
 | S3 ALARMS | "Every" → "That" | down the bell aisle (cross aisle 0), the lens near one wall: a corridor of bells on the row ends' lit bays (sweep 8: tiny bells floating in black), lighting up outward; on "listening" every ear trumpet swivels to camera | CH1.alarms | S3_CAM, BELL_SHINE, `BELL_BAY` (ch1-world.ts: panel size, pool colour and falloff, level; `bays` in WorldUpdate) |
 | S4 PASS | "That" → line 5 | the first bell close; the script streams past its ear; lamp green; ALARMS RUNG: 0 ✓ | CH1.rung | S4_CAM, S4_LINES |
 | S5 SOLVE | line 5 → line 6 | the gold critical line over the task cluster; the crane follows the pen | CH1.riemann | LINE, S5_CAM |
