@@ -47,6 +47,10 @@ Style the layer for the shot at time `t`:
   - Built for No. 15 (`BOOK` in `src/cinema/songs/gold/look.ts`): its red scroll under "The elders never agree..." was 4 % to 84 % strong while "The" was sung (77.80-78.03); with the option the older scroll fades out as before (77.70-77.77) and the new one is whole at 77.80.
   - To see it without a film edit: `?wholebyfirst=1`.
 
+- `echoHoldsSwap: true` (opt-in, off by default; with `clearFirst` on a panel): a swap waits for the older line's own backing echo. A lead with an echo sung after it ("It's gotta work on the first try!" ... "(First try!)") was swapped for the next lead at that lead's usual read-ahead, so the echo was sung under the NEXT line's words. With the option the swap starts once the echo's last word has lit (its start + 0.08 s), and at the latest four frames before the newer line's first word, so the newer words are still whole as their first word is sung (the two fades shrink as in any close swap). Word timing is untouched.
+  - Built for No. 13 (`CHORUS` in `src/cinema/songs/try/look.ts`): the swap at 38.62 moves to 38.92, so the echoed line stays on the card while "(First try!)" is sung under it; the echo's last word then runs 0.2 s under the new line, as it is sung.
+  - To see it without a film edit: `?echoholdsswap=1`.
+
 - Which frames would an option change in a film? `bash tools/mvqa/kitflag.sh <port> holdtocut <video-id>` (or `wholebyfirst`) walks the film with and without the QA flag, no GL, and prints the time ranges whose lyric layer differs, in both aspects. Those ranges are the film's `changed:` lines when it turns the option on.
 
 ### The engraved label (`traffolyte` + `plate`, opt-in; built for No. 14)

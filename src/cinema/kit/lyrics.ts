@@ -167,6 +167,16 @@ export interface LyricLook {
    */
   wholeByFirst?: boolean;
   /**
+   * `clearFirst` on a panel: a swap waits for the older line's own backing echo. A lead line with an echo sung after it
+   * ("It's gotta work on the first try!" ... "(First try!)") was swapped for the next lead at that lead's usual
+   * read-ahead, so the echo was sung under the NEXT line's words (No. 13 at 38.4-39.1, 84.9-85.5, 152.1-152.8). With
+   * this the swap starts no earlier than the echo's last word has lit (its start + REPEAT_HOLD), and at the latest four
+   * frames before the newer line's first word, the two fades shrinking as in any close swap (SWAP), so the newer words
+   * are whole as their first word is sung. The echoed line stays on the card while its echo is sung. Word timing is
+   * untouched. Opt-in; off by default, and then nothing changes. (QA: `?echoholdsswap=1` turns it on for every look.)
+   */
+  echoHoldsSwap?: boolean;
+  /**
    * set by the song runtime (song.ts lyricLooks) and the site's live lyrics (src/i18n/overlay.ts), never by a section:
    * this call's look at another time. With it a line is drawn only while its look puts it where it's sung (PLACE_HOLD):
    * its read-ahead waits for the look's last change before its first word (a cut: No. 01's "Don't have to see it
@@ -270,6 +280,8 @@ const HOLD_TO_CUT_ALL = typeof location !== 'undefined' && new URLSearchParams(l
  * `min` s left it is whole at once. QA: `?wholebyfirst=1` turns the option on for every look of the page */
 const LATE = { under: 0.25, min: 2 / 30 };
 const WHOLE_BY_FIRST_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wholebyfirst') === '1';
+/** QA: `?echoholdsswap=1` turns `LyricLook.echoHoldsSwap` on for every look of the page */
+const ECHO_HOLDS_SWAP_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('echoholdsswap') === '1';
 /** `repeatInPlace`: how long an identical repeat's cross-fade takes (s): the older copy fades out as the repeat fades in */
 const REPEAT_XFADE = 0.25;
 /**
@@ -816,8 +828,24 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       // with room to spare the newer words start at the usual read-ahead; too close even at `min`, the older line goes
       // before its last word ends (once it has lit), and then the newer one arrives late
       const lastT0 = o.words[o.words.length - 1]?.t0 ?? o.t0;
-      const s = room >= sum(low) ? Math.max(from, wn.first - 0.4 - d[0]) : Math.max(lastT0 + REPEAT_HOLD, whole, wn.first - sum(low));
-      p = { from: s - ease, s, gone: s + d[0], arrive: s + d[0], shown: s + sum(d), settled: s + d[0] + ease };
+      let s = room >= sum(low) ? Math.max(from, wn.first - 0.4 - d[0]) : Math.max(lastT0 + REPEAT_HOLD, whole, wn.first - sum(low));
+      let dd = d;
+      // echoHoldsSwap (opt-in): the swap waits until the older line's own echo has lit its last word, but the newer words
+      // are still whole by their first word (the fades shrink toward `min`, as in any close swap)
+      if (look.echoHoldsSwap || ECHO_HOLDS_SWAP_ALL) {
+        let lit = -Infinity;
+        for (const bk of backs) {
+          if (ownerOf(bk) !== o || startOf(bk) >= wn.first) continue;
+          lit = Math.max(lit, (bk.words[bk.words.length - 1]?.t0 ?? bk.t0) + REPEAT_HOLD);
+        }
+        const cap = wn.first - sum(low);
+        if (lit > s && cap > s) {
+          s = Math.min(lit, cap);
+          const left = wn.first - s;
+          dd = left >= sum(nom) ? nom : left > sum(low) ? nom.map((x, k) => low[k] + (x - low[k]) * ((left - sum(low)) / (sum(nom) - sum(low)))) : low;
+        }
+      }
+      p = { from: s - ease, s, gone: s + dd[0], arrive: s + dd[0], shown: s + sum(dd), settled: s + dd[0] + ease };
       // QA: a page that defines window.__lyricPlans gets each swap's schedule against the two lines' words
       (globalThis as { __lyricPlans?: unknown[] }).__lyricPlans?.push({ line: n.words.map((w) => w.text).join(' '), oEnd: wo.end, lastT0, first: wn.first, ...p });
     }
