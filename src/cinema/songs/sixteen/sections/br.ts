@@ -115,6 +115,20 @@ const CAL_RAKE = { pos: V(-1.05, 0.86, 0.95), power: 0.25 };
  *  stand); from behind it leaves the page to the rake and rims the calendar's edges: position, aim, cone, softness,
  *  power */
 const CAL_POOL = { pos: V(-1.75, 1.25, 0.35), at: V(-1.5, 0.76, 1.0), angle: 0.5, penumbra: 0.9, power: 3 };
+/** S7 (round 6): the read-along sits just under the calendar's foot, on the brightest part of the lit bench: the unsung
+ *  half of "And then they'll do what they always do" was grey on pale (the critic's defect 9). A graduated filter over
+ *  the foot of the frame, as S2's: the pool still shows round the calendar's foot and falls off under the line.
+ *  `from` = where it starts (share of the height), `alpha` = how dark at the foot. `on: false`, or `&cal10=0` on the
+ *  studio URL, = as it was */
+const S7_ND = { on: true, l: { from: 0.74, alpha: 0.9 }, p: { from: 0.72, alpha: 0.9 } };
+let calQ: boolean | undefined;
+function calNdOn() {
+  if (calQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    calQ = !(q && q.get('cal10') === '0');
+  }
+  return S7_ND.on && calQ;
+}
 /** S8: the uplink set (world; outside the hall, which is hidden in this shot) and the camera (close → wide, relative to the port) */
 const UPLINK_AT = V(48, 1.0, 30);
 const S8 = { l: { near: V(-0.11, 0.065, 0.17), far: V(-0.3, 0.2, 0.85), fov: 32 }, p: { near: V(-0.08, 0.07, 0.2), far: V(-0.22, 0.22, 1.1), fov: 48 } };
@@ -427,6 +441,7 @@ const section: CinemaSection = {
     if (shot.id === 's1' || shot.id === 's3' || shot.id === 's6') clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/br/clock');
     // S2's read-along is low over the pale sheets: a grad ND under it (drawn before the captions)
     if (shot.id === 's2') gradND(cin, S2_ND);
+    if (shot.id === 's7' && calNdOn()) gradND(cin, cin.portrait ? S7_ND.p : S7_ND.l);
     // the captions: one track across the cuts (CAPS)
     CAPS.forEach((c, i) => {
       const t0 = T[c.at];
