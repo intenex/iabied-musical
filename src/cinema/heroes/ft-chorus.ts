@@ -2004,6 +2004,26 @@ export class CopyPile {
 
 // ================================================================ the zine caption (HUD)
 /** a typed strip of paper taped on (zine-native caption); design px; returns its box */
+/**
+ * How a typed strip arrives and leaves (sweep 10 round 6, critic 4's defect 7; before: `&capdrop=0`). The strips are
+ * paper everywhere else, but `a` used to be an opacity, so for about 0.3 s each one was a see-through grey box with the
+ * copier's lid or the wall showing through its words (44.3-44.7, 90.6-91.0, and every other strip's first frames). Now
+ * a strip is opaque from its first frame and `a` is how far it has been laid down: it starts a little above the
+ * picture (bigger, higher, turned, its shadow soft and far) and settles flat; a strip that leaves lifts the same way.
+ */
+export const CAP_DROP = {
+  /** false = the fade (`&capdrop=0`) */
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('capdrop') === '0'),
+  /** at the top of the drop: how much bigger (x), how far up (design px), how much more turned (rad) */
+  lift: 0.07,
+  rise: 22,
+  turn: 0.022,
+  /** the shadow at the top of the drop: more blur and a longer fall (design px), and how much fainter (0..1) */
+  blur: 22,
+  fall: 16,
+  faint: 0.4,
+};
+
 export function drawZineCaption(cin: Cinema, text: string, o: { id: string; x?: number; y?: number; w?: number; a?: number; size?: number; rot?: number }) {
   const a = o.a ?? 1;
   if (a <= 0.001) return null;
@@ -2014,19 +2034,23 @@ export function drawZineCaption(cin: Cinema, text: string, o: { id: string; x?: 
   const size = o.size ?? (port ? 40 : 34);
   const cx = (o.x ?? 0.5) * W;
   const cy = (o.y ?? 0.88) * H;
+  // CAP_DROP: k = how far above the picture the strip still is (1 = just let go, 0 = flat); ink = its opacity
+  const k = CAP_DROP.on ? 1 - a : 0;
+  const ink = CAP_DROP.on ? 1 : a;
   c.save();
-  c.globalAlpha = a;
-  c.translate(cx, cy);
-  c.rotate(o.rot ?? -0.012);
+  c.globalAlpha = ink;
+  c.translate(cx, cy - CAP_DROP.rise * k);
+  c.rotate((o.rot ?? -0.012) - CAP_DROP.turn * k);
+  c.scale(1 + CAP_DROP.lift * k, 1 + CAP_DROP.lift * k);
   // measure lines first
   const r = fitText(c, text, { x: -w / 2 + size * 0.6, y: -size * 3, w: w - size * 1.2, h: size * 6 }, { id: o.id, family: 'Martian Mono', weight: 500, maxSize: size, minSize: size * 0.55, upper: true, align: 'left', valign: 'middle', lineHeight: 1.25, maxLines: port ? 4 : 3, padding: 2 });
   const lh = r.size * 1.25;
   const hBox = r.lines.length * lh + size * 0.9;
   // the strip: copy paper, a hard xerox edge
   c.fillStyle = '#F4F2EC';
-  c.shadowColor = 'rgba(0,0,0,0.35)';
-  c.shadowBlur = 10;
-  c.shadowOffsetY = 3;
+  c.shadowColor = `rgba(0,0,0,${(0.35 * (1 - CAP_DROP.faint * k)).toFixed(3)})`;
+  c.shadowBlur = 10 + CAP_DROP.blur * k;
+  c.shadowOffsetY = 3 + CAP_DROP.fall * k;
   c.fillRect(-w / 2, -hBox / 2, w, hBox);
   c.shadowColor = 'transparent';
   c.strokeStyle = 'rgba(14,14,16,0.85)';
@@ -2037,7 +2061,7 @@ export function drawZineCaption(cin: Cinema, text: string, o: { id: string; x?: 
   c.fillStyle = FT.toner;
   drawFitted(c, r2);
   // a tab of gaffer tape at the left end
-  c.globalAlpha = a * 0.92;
+  c.globalAlpha = ink * 0.92;
   c.fillStyle = '#B4B6B8';
   c.save();
   c.translate(-w / 2 + 6, -hBox / 2 + 6);
