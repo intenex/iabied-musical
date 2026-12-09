@@ -2,11 +2,38 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-12-09 19:25 UTC, round 7 (running)
+## 2026-12-09 21:55 UTC, round 7, the lander (RESUME HERE)
+
+The Opus lander `r7-lander` landed round 7 with `out/queue/merge.sh` (no film numbers, so it appended no lines; tsc clean on each merge) and queued it by hand. This is the last builder round of the pass: the user's word after the reset is in `round7.md` (no round 8).
+
+**Landed** (each tip adds only its record over the gated head, checked with `git diff --stat`): the lyric kit `mv9-kit` (gated `a522357ad`, tip `d264fe51b`) as `9d2318838`; No. 17 (gated `c4ddd55f0`, tip `3ee003a0c`) as `a331f5ccc`; No. 16 (gated `c08d676aa`, tip `d50e28809`) as `78c7521fe`. `round7.md`'s correction and the user's word: `304059842`. No builder added an on-screen string, so no word list was rescanned.
+
+**Round 7's ranges** (half a second of margin, a second for the kit's lyric frames): No. 15 30.67-32.93, 76.63-78.77, 164.13-166.30 (the kit; the 9:16 double print, and 31.67-31.93 in both aspects); No. 08 6.70-10.47 (the kit's `I2_SCRIM`, both aspects); No. 17 31.07-38.45, 47.30-50.65, 87.39-100.24, 103.40-106.75 (`HOOK_FOOT`, 9:16 frames only change) and 118.20-122.00 (`SCI_MIRROR`, both); No. 16 27.30-30.80, 48.40-58.10, 97.50-104.30 (the slides, 9:16), 34.90-38.80 (the SAFE read-along, 16:9), 120.90-123.30 (the glance, both). Nos. 13 and 17's kit frames measured unchanged by the kit builder; every other film is untouched.
+
+**The queue, per film and language** (two shas on purpose: a ranges file is shared by every language at its sha):
+- **Round 7 only, at `304059842`** (masters already at round 6: English jobs 463, 464, 465, 471 done; No. 17's ja and zh-Hans full renders, job 477, done; No. 16 ja, job 478, running round 6): lines 490 `17 en`, 491 `16 en`, 492 `15 en`, 493 `08 en`, 494 `17 ja zh-Hans`, 495 `16 ja`. Ranges `out/queue/ranges/{15,08,17,16}-30405984.txt`.
+- **Round 6 and 7 in one job, at `78c7521fe`** (round 6 not started, so no second render): line 479 `15 ja zh-Hans` (`15-78c7521f.txt`: round 6's file, its first range widened to 30.67-35.60; round 6's ranges already held round 7's other frames), line 485 `08 ja zh-Hans` (`08-78c7521f.txt`: round 6's plus 6.70-10.47), and No. 16 zh-Hans: line 478 was `16 d71347b9 ja zh-Hans` with ja running and zh-Hans not started, so zh-Hans came off line 478 (now `ja` only) and went to the new line 489 `16 78c7521fe zh-Hans` with `16-78c7521f.txt` (round 6's 16.md lines unioned with round 7's). No other job is at that sha for No. 16.
+- **Untouched by round 7:** lines 480-488 for 14, 13, 12, 11, 10, 05, 04, 02 were moved by `merge.sh` to `78c7521fe` with round 6's ranges copied (byte-identical to the `d71347b9` files). Nos. 17 and 18's ja/zh-Hans full renders (477, 476) had started before the merges, so the full-render trap did not arise.
+- No job started while the lander worked (21:52-21:56): running throughout were 476 zh-Hans (No. 18, full, releasing) and 478 ja (No. 16, round 6).
+- **For a later lander:** `merge.sh` moves every unstarted line to its new sha and copies that line's old ranges file; lines 489-495 now share shas with differently ranged jobs, so a merge before they start would mix them. Land nothing more until the queue is empty, or move these lines by hand.
+
+**Jobs left at 21:56:** 2 running (476 zh-Hans, 478 ja) and 28 pending (lines 479-495), about 14 hours at round 6's pace. Daemon pid 58938 (`GATE=warn LANES=2 WORKERS=3`); the after-queue script (pid 60118, `out/queue/queue16-after.sh`, ends after 72 h, at 2026-12-12 08:33 UTC) reads `rolling.txt` on every look, so it waits for lines 489-495 too and then cuts trailer r12, hero and tiles from round 7's films. Trailer shots round 7 touched (9:16 only): No. 17 `r-pay` 104.0 and `b-pay` 105.0, No. 16 `m-kill` 51.0 and `m-ten` 53.1.
+
+**The release log's No. 18 notes** (`note gate shut-it-down failed, released anyway`): ja, `ろ！` ink past a card picture's 456x432 canvas (`heroes/sd-cards-picture.ts:252`, 9:16); zh-Hans, `它！` the same. Both are the known item, left as the user's call; nothing new.
+
+**Open:**
+1. After the queue: read every `FAIL` and `note gate` line in `out/queue/rolling.log` from job 461 on and fix failed jobs; check trailer r12 (`tail out/queue/queue16-after.log out/queue/queue16-trailer.log`); then `bash tools/dev/retire-dropbox.sh` (dry run) and `--go` when idle.
+2. Shared render determinism: stays open (not visible to a viewer; it would need a full render of every film).
+3. No. 17: the lit windows' falloff, the NOTICE's sheen, the scientist's stand (no frame or standoffs), the 9:16 'darkrow' signs (100.7-103.9).
+4. No. 16: the hands, the slides' brass carrier, the cartoon's 16:9 rails.
+5. The kit: No. 13's 23.10-23.37 needs a change to every film with `clearFirst` hand-offs; No. 17's 9:16 68.57-68.63 stays held.
+6. Round 6's open items 3 (builder-written translations unread by a native speaker) and 4 (No. 04's "do" at 62.10-62.40) stand.
+
+## 2026-12-09 19:25 UTC, round 7 (landed: see the entry above)
 
 The user lifted the 95% cap to 100% of the week ("for whatever you need including more fixes I'm going to reset once you hit it"). Rules and plan: `round7.md`. Three Fable builders from 19:25 UTC: `r7-17` (No. 17's 9:16 hooks, branch `mv9-17`), `r7-16` (No. 16's lantern slides on a phone, `mv9-16`), `r7-kit` (the lyric kit's `wholeByFirst` and `holdToCut` refinements with No. 15's double print, `mv9-kit`). Nothing of round 7 is merged until a lander's entry appears above this one. If the session died: read `17.md`, `16.md` and `kit.md` for a `Gated head:` newer than main and land it with `out/queue/merge.sh` (the kit first), queue lines after 488. Round 6's releases (lines 461-488) and its after-queue script are still running; the entry below is their state.
 
-## 2026-12-09 08:50 UTC, round 6, the lander (RESUME HERE)
+## 2026-12-09 08:50 UTC, round 6, the lander (superseded)
 
 The Opus lander (from 08:18 UTC) landed round 6 with `out/queue/merge.sh` (tsc clean on each merge and on main after the last), queued every landed film and started the after-queue script.
 
