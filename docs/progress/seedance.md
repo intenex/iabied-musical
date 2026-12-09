@@ -152,6 +152,18 @@ JUNE:  [soft] That's the thing about the future, Felix.
 
 **book-02 (So Far), 2026-12-08:** all 16 takes filed and judged (`show/seedance/02/takes.jsonl`). Test cut 2 is `out/seedance/02/so-far-test.mp4`: 69.7 s, every line once, in order. It opens on the phone insert, then w01-a's two-shot (`show/seedance/02/edit.json`). Next: the user listens to the voice change at the first cut. Retakes use `kitchen-tonight`; open items are in the edit map's Test cut 2 section.
 
+**The user's review of book-02, book-03 and book-04, 2026-12-09.** Fixed now:
+- 02: no ice-cube insert at the end; the scene ends on the two-shot.
+- 04: Felix's "...In a sense." takes its sound from w02-a, so it no longer comes out in another voice.
+- New check, `tools/seedance/voices.py NN <cut>`: run it on every cut before it goes out, and listen to each flagged line (see "One voice per character" in `show/seedance/01/EDIT.md`). The root cause stays: Seedance makes up the voices anew in every clip. Only one fixed voice per character would end it, for example each line converted into the cast's ElevenLabs voices (Sarah, Roger) with speech-to-speech, which keeps the mouth timing.
+- 04's "Say that again. Louder." is unclear to a first-time viewer. The proposed line is in `show/seedance/04/EDIT.md`, waiting for the user.
+
+For later (the user: no change needed now; do it when a scene is next retaken or recut):
+- **Pauses that read as a glitch,** e.g. after June's "...it gets shorter". Cap the gap between lines in the edit (about 0.6 s unless the script asks for a beat), and write shorter silent beats into `beats`.
+- **Laughs sound unnatural.** Ask for "a small smile" or "amused" rather than laughing, and cut a laugh out where the take allows.
+- **Hard names get mispronounced** ("Abraham Lincoln" in 02). Swap such names for ones the model says reliably.
+- **Show whoever is talking.** A cut to the listener during a line can look like a mistake. Prefer the speaker; when the listener is on screen, they should visibly react (a look, a smile, a lowered sandwich) so it reads as meant.
+
 **book-04 (Going Hard), 2026-12-08:** all 17 takes filed and judged (`show/seedance/04/takes.jsonl`). Test cut 1 is `out/seedance/04/going-hard-test.mp4`: 65.4 s, every line once, in order, with Felix's reverses cut from pass 2 and four listener cutaways that keep the speaker's sound (`show/seedance/04/edit.json`). The Prologue's doorway frame hit w04-a and w06-b and shows behind the insert; the cut avoids all three. Next: the user's verdict on the cut and on script v2, then a w01-d retake (macro, no reference; see the edit map's Test cut 1 section).
 
 **book-03 (The Greenhouse), 2026-12-06:** script v2 for the user's review (`show/seedance/03/SCRIPT.md`): Felix's sandwich becomes the training example ("peanut butter and…": the untrained first guess is "giraffe", and a program nudges every number toward "jelly", from Ch. 2's recipe), and June turns her succulent toward him on "You build the greenhouse. Nobody builds the plant." The button ("Once upon a…" / "Time." / "You're a chatbot.") is unchanged. 17 shots over 7 windows (`show/seedance/03/shots.json`, edit map `show/seedance/03/EDIT.md`); batch in `~/Downloads/seedance/book-03/`, run sheet `out/seedance/03/batch.html`. Next: when the takes are downloaded, the same intake, review and stitch as book-01.

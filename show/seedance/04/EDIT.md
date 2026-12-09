@@ -106,3 +106,9 @@ Still worth a retake, in order:
 3. **w06-b** (optional): the clean part already serves the cut.
 
 The fixed versions of w02-b, w03-b, w05-b, w07-b and w08-b in `~/Downloads/seedance/retakes/book-04/` are no longer needed.
+
+## The user's review (2026-12-09)
+
+- **"...In a sense." changed voice.** It was Felix's single (w02-b) with its own sound, between two of June's lines from w02-a, and the user heard a different voice. Both rough measures (timbre, and Whisper's encoder) put w02-b's version nearer June. The cut now keeps w02-b's picture but takes the sound from w02-a, after w02-a's extra "Oh," (`audio_in_frame` 78, so w02-a's "in" at 3.60 s lands on Felix's mouth at w02-b 4.22 s). Both measures put that version nearer Felix. The line is short, so `voices.py` can't judge it either way: listen to it. Still 65.4 s.
+- `voices.py 04` also flags June's "Didn't say it feels..." (w05-a): it is lower (about 147 Hz against her usual 160-190) and sounds nearer Felix than June on that measure. Listen to it.
+- **"Say that again. Louder." isn't clear.** It means "listen to yourself". A machine that won't stop until it solves the problem is what June has just called wanting. It is also a cue: the song's Professor opens by booming Felix's own sentence ("Behold! A machine that solves problems, without wanting anything at all."). A first-time viewer knows neither of those yet. The proposed replacement, waiting for the user's yes, then a w08-a and w08-b retake: JUNE: "Felix. It won't stop until the problem's solved. That's what wanting *is*."

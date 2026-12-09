@@ -28,8 +28,16 @@
  {
   "file": "out/seedance/04/takes/w02-b-t01.mp4",
   "in_frame": 77,
+  "out_frame": 93,
+  "what": "Felix with the offer letter, wary, before he answers (w02-b's own sound: room tone only)"
+ },
+ {
+  "file": "out/seedance/04/takes/w02-b-t01.mp4",
+  "in_frame": 93,
   "out_frame": 134,
-  "what": "Felix with the offer letter: ...In a sense."
+  "audio_file": "out/seedance/04/takes/w02-a-t01.mp4",
+  "audio_in_frame": 78,
+  "what": "Felix: ...In a sense. Sound from w02-a after its extra 'Oh,', laid on his mouth (w02-a 3.60 s = w02-b 4.22 s), so he keeps the voice of the June lines around it; w02-b's own voice for this line was a third voice (the user, 2026-12-09)"
  },
  {
   "file": "out/seedance/04/takes/w02-a-t01.mp4",
