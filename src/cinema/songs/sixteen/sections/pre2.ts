@@ -60,6 +60,19 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** P2: the legend's height in 16:9 (share of the frame; sweep 7: 0.25 → 0.205, under the caption and clear of the box's
  *  top tape now that the camera aims short of the glass) */
 const P2_LEGEND_Y = 0.205;
+/** P2's legend in 16:9 (round 6; the critic's defect 14): at P2_LEGEND_Y it butted the caption's lower edge and the two
+ *  read as one block. It is a tag on the brightest endpoint now, with a leader to it: `dx`, `dy` = the tag's place from
+ *  that endpoint (shares of the frame's width and height). `on: false`, or `&legend10=0` on the studio URL, = as it
+ *  was. 9:16 keeps its place under the caption (a gap there) */
+const P2_LEGEND_L = { on: true, dx: -0.15, dy: 0.13 };
+let legendQ: boolean | undefined;
+function legendOn() {
+  if (legendQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    legendQ = !(q && q.get('legend10') === '0');
+  }
+  return P2_LEGEND_L.on && legendQ;
+}
 const CAM = {
   // P1: high over the strip in front of the glass (landscape: from down the aisle; portrait: along the strip); 16:9 aims
   // short of the glass (tgt z -2.85, was -1.75), so the printer on its stand by the glass stays out of the frame's top
@@ -319,7 +332,11 @@ const section: CinemaSection = {
     }
     if (shot === 'P2') {
       caption(cin, PRE2.caption, { id: 'sixteen/pre2/cap-fact', y: P ? 0.13 : 0.12, a: seg(t, T.fact, T.fact + 0.3), frame: 22 });
-      tag(cin, PRE2.legend, cin.W * 0.5, cin.H * (P ? 0.24 : P2_LEGEND_Y), { id: 'sixteen/pre2/tag-legend', a: seg(t, T.its2 + 0.1, T.its2 + 0.4), size: P ? 26 : 22, color: '#D9C9FF' });
+      const aL = seg(t, T.its2 + 0.1, T.its2 + 0.4);
+      if (!P && legendOn()) {
+        const g = cin.project(S.map.goalWorld().setY(0.04)); // the endpoint on the floor (goalWorld is the box's middle)
+        tag(cin, PRE2.legend, g.x + cin.W * P2_LEGEND_L.dx, g.y + cin.H * P2_LEGEND_L.dy, { id: 'sixteen/pre2/tag-legend', a: aL, size: 22, color: '#D9C9FF', tx: g.x, ty: g.y });
+      } else tag(cin, PRE2.legend, cin.W * 0.5, cin.H * (P ? 0.24 : P2_LEGEND_Y), { id: 'sixteen/pre2/tag-legend', a: aL, size: P ? 26 : 22, color: '#D9C9FF' });
     }
     if (shot === 'P3' || shot === 'P4') {
       const a = seg(t, T.i, T.i + GOAL_CAP.fadeIn) * (1 - seg(t, T.t1 - GOAL_CAP.fadeOut, T.t1));
